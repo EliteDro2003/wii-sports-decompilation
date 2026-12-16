@@ -1,0 +1,111 @@
+# Handoff
+
+Current state of this repo, for whoever picks it up next: a person or a Claude session.
+Update it at the end of every working session. The plan lives in [ROADMAP.md](ROADMAP.md).
+
+_Last updated: 2026-12-15_
+
+## Goal
+
+Run Wii Sports (US) natively on Meta Quest 3, as a source port built from a decompilation.
+This is "option 3" from the research doc: a decomp source port on [Aurora](https://github.com/encounter/aurora), plus OpenXR.
+Static recompilation and emulation (DolphinXR) were considered and set aside as the main route.
+
+Background research: "Decompiling Wii Sports to run outside the Wii" (private notes).
+
+## Repository
+
+| Item | Value |
+| --- | --- |
+| This repo | [EliteDro2003/wii-sports-decompilation](https://github.com/EliteDro2003/wii-sports-decompilation), private |
+| Forked from | [doldecomp/ogws](https://github.com/doldecomp/ogws) at `61640c9c`, 14 Dec 2026, CC0, full history kept |
+| Remotes | `origin` = this repo, `upstream` = doldecomp/ogws (`git fetch upstream` to pull their matches) |
+| Default branch | `master` |
+| Commit identity | Repo-local: `EliteDro2003` / no email |
+| `gh` default repo | Set to this repo (otherwise `gh` targets upstream) |
+
+Changes from upstream so far:
+
+- `9aa8d606` removed `.github/workflows/build.yml`. It needs doldecomp's `ghcr.io/doldecomp/ogws-build` container, which supplies the game files, so it can't run here. There is no CI.
+
+This is a spin-off for full freedom, not a contribution fork. Upstream's rules still matter if code is ever sent back.
+Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026, but never on SDK code, and the leads have the final say.
+
+## Environment (Windows 11 dev machine)
+
+| Tool | Version | Location / note |
+| --- | --- | --- |
+| Python | 3.12.10 (winget, user scope) | `C:\Users\<user>\AppData\Local\Programs\Python\Python312\python.exe` |
+| ninja | 1.13.2 (winget) | `...\AppData\Local\Microsoft\WinGet\Packages\Ninja-build.Ninja_Microsoft.Winget.Source_8wekyb3d8bbwe\ninja.exe` |
+| decomp-toolkit | v1.7.1 | Downloaded by the build into `build\tools\dtk.exe` |
+| git, gh | gh 2.106.1 | gh logged in as EliteDro2003 |
+
+- Shells opened before the install don't have the new PATH, so restart the terminal or use the full paths above.
+- Bare `python` may still resolve to the Microsoft Store placeholder. Prefer the full path or `py`.
+- winget's `msstore` source fails here with a certificate error (`0x8a15005e`). Pass `--source winget`.
+- Another Claude session may also be installing or using Python on this machine. Check before installing anything.
+
+## Build status
+
+- `configure.py` works, and decomp-toolkit downloads.
+- `ninja` stops at `orig/RSPE01_01/sys/main.dol not found`, as expected. **Blocked on a disc image.**
+- Needed: the owner's own dump of US Rev 1, build date 2007/07/05. Put it in `orig/RSPE01_01/` (ISO, RVZ, WBFS and other formats work).
+  The build checks `sys/main.dol` against SHA-1 `8bb422971b88b5551a37de98db69557df7b46637`.
+- Rev 0 (build date 2006/10/07) has its own config in `config/RSPE01_00`. Put that disc in `orig/RSPE01_00/` and build with `configure.py --version RSPE01_00`. Rev 0 support is newer and partial.
+- Don't use downloaded copies of the game. The project is bring-your-own-disc.
+- `objdiff.json` appears after the first successful build. Open the project folder in [objdiff](https://github.com/encounter/objdiff).
+
+## Decomp progress snapshot
+
+Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `61640c9`, 14 Dec 2026: 35.4% overall, 28.9% fully linked.
+
+| Area | Matched | Size |
+| --- | --- | --- |
+| NW4R | 84.9% | 499 KB |
+| EGG | 66.9% | 184 KB |
+| RVL SDK | 51.9% | 738 KB (mostly replaced by Aurora/shims in a port) |
+| RVLFaceLib / Home Menu lib | 100% | 62 / 46 KB |
+| RP Kernel / System / Graphics / Audio | 59.9 / 85.5 / 55.4 / 83.0% | 97 / 50 / 56 / 14 KB |
+| RP Utility | 2.3% | 77 KB |
+| RP Sports Common | 0.1% | 286 KB |
+| Tennis / Baseball / Golf / Boxing | 0.0 / 0.0 / 0.1 / 0.0% | 232 / 255 / 230 / 302 KB |
+| Bowling | 6.6% | 264 KB |
+
+## Lessons from upstream
+
+- [doldecomp/ogws#182](https://github.com/doldecomp/ogws/pull/182), a whole-Tennis PR at 171/1,045 functions, was closed unmerged on 13 Dec 2026. The review flagged:
+  - The scope was too big.
+  - Fakematches: raw pointer offsets where a struct belongs.
+  - Unsupported names.
+  - Heavy `extern`s into the unfinished RPUtility and RPSportsCommon.
+
+  Work bottom-up.
+- [doldecomp/ogws#176](https://github.com/doldecomp/ogws/pull/176) (open) touches `RPBowManagerContext`. Check it before working on Bowling.
+- `configure.py` has `Equivalent` objects, which link only with `--non-matching`. That is how functionally correct but non-byte-matching code can feed the PC port early.
+
+## References
+
+- [kiwi515/ogws_info](https://github.com/kiwi515/ogws_info) has RP engine headers and US Rev 1 symbol maps for Ghidra (`.map`) and Dolphin (`.dmap`).
+  Frozen since 4 Nov 2022. The archive.org copy of it is identical (same commit `bcf62e22`).
+- Precedents:
+  - [Dusklight](https://github.com/TwilitRealm/dusklight): the Twilight Princess decomp plus Aurora.
+  - [Shipwright-VR (Quest)](https://github.com/ChocoTorp/Shipwright-VR) and [oot-vr](https://github.com/gibranfelix/oot-vr): a decomp running natively on Quest 3 with OpenXR and GLES multiview.
+  - [DolphinXR](https://github.com/iChris4/dolphinXR): an emulated baseline on Quest 3.
+
+## Open decisions
+
+- [ ] Which disc revision does the owner have, Rev 1 or Rev 0?
+- [ ] Should matches ever go back upstream? If yes, follow upstream's style and LLM rules from the start.
+- [ ] Does the PC/Quest port live in this repo (a `port/` directory or branch) or in a separate repo?
+
+## Session log
+
+Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-15**
+  - Researched decomp and porting routes and chose the source-port route to Quest 3.
+  - Cloned ogws with full history, created this private repo and pushed it.
+  - Removed upstream CI.
+  - Installed Python and ninja and verified that configure and dtk work.
+  - Started HANDOFF.md and ROADMAP.md.
+  - Next: the owner dumps the disc and runs the first full `ninja` build.
