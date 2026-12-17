@@ -30,8 +30,9 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
 
 ## Phase 2: Shared foundations
 
-- [ ] **RP Utility**: 5.7% matched, 77 KB
+- [ ] **RP Utility**: 9.2% matched, 77 KB
   - [x] `RPUtlAccAnalyzer`
+  - [ ] `RPUtlRigid` (10/13 functions)
 - [ ] **RP Sports Common**: 0.1%, 286 KB; players, Miis, shared sports logic
 - [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on
 - [ ] `git fetch upstream` regularly and merge their matches to avoid duplicate work

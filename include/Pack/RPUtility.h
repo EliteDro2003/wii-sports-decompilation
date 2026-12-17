@@ -6,6 +6,7 @@
 #include <Pack/RPUtility/RPUtlLoadSaveDataScene.h>
 #include <Pack/RPUtility/RPUtlLytBase.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
+#include <Pack/RPUtility/RPUtlRigid.h>
 #include <Pack/RPUtility/RPUtlShadowDrawer.h>
 #include <Pack/RPUtility/RPUtlSimpleShadow.h>
 

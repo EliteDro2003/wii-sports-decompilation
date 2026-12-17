@@ -75,7 +75,7 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 | RVL SDK | 51.9% | 738 KB (mostly replaced by Aurora/shims in a port) |
 | RVLFaceLib / Home Menu lib | 100% | 62 / 46 KB |
 | RP Kernel / System / Graphics / Audio | 59.9 / 85.5 / 55.4 / 83.0% | 97 / 50 / 56 / 14 KB |
-| RP Utility | 5.7% (2.3% upstream + `RPUtlAccAnalyzer` here) | 77 KB |
+| RP Utility | 9.2% (2.3% upstream + `RPUtlAccAnalyzer` and most of `RPUtlRigid` here) | 77 KB |
 | RP Sports Common | 0.1% | 286 KB |
 | Tennis / Baseball / Golf / Boxing | 0.0 / 0.0 / 0.1 / 0.0% | 232 / 255 / 230 / 302 KB |
 | Bowling | 6.6% | 264 KB |
@@ -85,6 +85,7 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 | Unit | Branch | Notes |
 | --- | --- | --- |
 | `Pack/RPUtility/RPUtlAccAnalyzer.cpp` | `rputl-acc-analyzer` | 31/31 functions, linked. Accelerometer smoother plus a `RPUtlRingBuffer<T>` template. All names are guesses (no symbols). |
+| `Pack/RPUtility/RPUtlRigid.cpp` | `rputl-rigid` (stacked on `rputl-acc-analyzer`) | 10/13 functions match; still `NonMatching`. Rigid-body physics (inertia, forces, collision response). `getSpinQuat`, `collide` and `collideVelocity` differ only in register allocation. `getSpinQuat` keeps an original bug: its Y and Z rows read the wrong momentum components. |
 
 ### Matching tips learned
 
@@ -93,6 +94,11 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 - A small inline helper (like `getIndex`) can fix register allocation differences that no rewrite of the expression fixes.
 - A zero-initialized global that sits in `.sdata` (not `.sbss`) needs `#pragma explicit_zero_data on`.
 - A "file-local" object can be read by other units. If the link fails with an undefined symbol from an `_unsplit` object, make it a real global.
+- MWCC folds a literal `x - 0.0f` away. To keep a real subtraction of zero, put the zero in a local variable or pass it into an inline helper.
+- A temporary local (a conjugate quaternion, a `VEC3` built with the 3-argument constructor) can add stack slots or `frsp`. Writing the fields one by one, or inlining the expression, often removes them.
+- Order matters: assignment chains (`a = b = 1.0f`), which local is declared first and whether a factor like `step * mInvMass` gets its own variable all change the emitted code.
+- Reusing a parameter as a temporary (`restitution = -dot * (1 + restitution)`) can match the original's register choice.
+- [kiwi515/ogws_info](https://github.com/kiwi515/ogws_info)'s map has no names for the RPUtility units done so far, only `FUN_` addresses.
 - Tools for one unit: `ninja build\RSPE01_01\src\<path>.o`, then `build\tools\dtk.exe elf disasm` on both that object and `build/RSPE01_01/obj/<path>.o`, and `build\tools\objdiff-cli.exe report generate` for per-function scores.
 - After renaming symbols in `symbols.txt`, the next `ninja` re-splits (a few seconds). `dtk dol diff config/RSPE01_01/config.yml build/RSPE01_01/main.elf` names the first misplaced symbol when the SHA-1 fails.
 
@@ -126,6 +132,12 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 ## Session log
 
 Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-16 (evening)**
+  - Checked ogws_info for RPUtility names: none for `RPUtlAccAnalyzer` or `RPUtlRigid`, so the guessed names stay.
+  - Decompiled `RPUtlRigid.cpp` on branch `rputl-rigid`: header, 14 symbol names, 10 of 13 functions byte-matching. The unit stays `NonMatching` until `getSpinQuat` (89%), `collide` (96.8%) and `collideVelocity` (96.4%) match; they differ only in register allocation.
+  - The full build still hashes to `8bb42297…`. Progress: RPUtility 9.2% (48/446 functions); overall 35.56% matched.
+  - Next: finish those three functions (or ask for help on decomp.me), then merge both branches.
 
 - **2026-12-16 (later)**
   - Matched `RPUtlAccAnalyzer.cpp` (31 functions) on branch `rputl-acc-analyzer` and marked it `Matching`. The full build still hashes to `8bb42297…`.
