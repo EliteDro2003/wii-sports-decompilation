@@ -84,8 +84,8 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 
 | Unit | Branch | Notes |
 | --- | --- | --- |
-| `Pack/RPUtility/RPUtlAccAnalyzer.cpp` | `rputl-acc-analyzer` | 31/31 functions, linked. Accelerometer smoother plus a `RPUtlRingBuffer<T>` template. All names are guesses (no symbols). |
-| `Pack/RPUtility/RPUtlRigid.cpp` | `rputl-rigid` (stacked on `rputl-acc-analyzer`) | 10/13 functions match; still `NonMatching`. Rigid-body physics (inertia, forces, collision response). `getSpinQuat`, `collide` and `collideVelocity` differ only in register allocation. `getSpinQuat` keeps an original bug: its Y and Z rows read the wrong momentum components. |
+| `Pack/RPUtility/RPUtlAccAnalyzer.cpp` | `master` | 31/31 functions, linked. Accelerometer smoother plus a `RPUtlRingBuffer<T>` template. All names are guesses (no symbols). |
+| `Pack/RPUtility/RPUtlRigid.cpp` | `master` | 10/13 functions match; still `NonMatching`. Rigid-body physics (inertia, forces, collision response). `getSpinQuat`, `collide` and `collideVelocity` differ only in register allocation. `getSpinQuat` keeps an original bug: its Y and Z rows read the wrong momentum components. |
 
 ### Matching tips learned
 
@@ -137,7 +137,7 @@ Newest first. One entry per working session: what changed, what's next.
   - Checked ogws_info for RPUtility names: none for `RPUtlAccAnalyzer` or `RPUtlRigid`, so the guessed names stay.
   - Decompiled `RPUtlRigid.cpp` on branch `rputl-rigid`: header, 14 symbol names, 10 of 13 functions byte-matching. The unit stays `NonMatching` until `getSpinQuat` (89%), `collide` (96.8%) and `collideVelocity` (96.4%) match; they differ only in register allocation.
   - The full build still hashes to `8bb42297…`. Progress: RPUtility 9.2% (48/446 functions); overall 35.56% matched.
-  - Next: finish those three functions (or ask for help on decomp.me), then merge both branches.
+  - Next: finish those three functions (or ask for help on decomp.me). Both branches are merged into `master` and pushed.
 
 - **2026-12-16 (later)**
   - Matched `RPUtlAccAnalyzer.cpp` (31 functions) on branch `rputl-acc-analyzer` and marked it `Matching`. The full build still hashes to `8bb42297…`.
