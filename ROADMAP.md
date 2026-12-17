@@ -3,7 +3,7 @@
 The path from the ogws matching decompilation to native Wii Sports on Meta Quest 3.
 Current state and blockers live in [HANDOFF.md](HANDOFF.md). Tick items here as they land, and add a dated line to the handoff log.
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-16_
 
 The phases run in order, except that phases 4 and 5 can start once phase 3 has one sport playable.
 Ordering principle: decompile bottom-up (shared libraries before sports), and within each sport do **camera and input code first**, because the VR layer hooks them.
@@ -13,8 +13,8 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
 - [x] Fork ogws with full history into a private repo, keeping the `upstream` remote
 - [x] Remove the upstream CI that can't run here
 - [x] Install Python 3.12 and ninja; confirm `configure.py` and the dtk download work
-- [ ] Dump your own disc (US Rev 1) into `orig/RSPE01_01/`
-- [ ] First full `ninja` build passes the SHA-1 check, and `objdiff.json` is generated
+- [x] Dump your own disc (US Rev 1) into `orig/RSPE01_01/`
+- [x] First full `ninja` build passes the SHA-1 check, and `objdiff.json` is generated
 - [ ] Set up objdiff, plus Ghidra with the GameCube loader and the ogws_info `.map`
 - [ ] Decide whether to add CI to this repo. It would need a self-hosted runner or a private build image that holds the game files.
 

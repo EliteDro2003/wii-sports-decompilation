@@ -3,7 +3,7 @@
 Current state of this repo, for whoever picks it up next: a person or a Claude session.
 Update it at the end of every working session. The plan lives in [ROADMAP.md](ROADMAP.md).
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-16_
 
 ## Goal
 
@@ -47,10 +47,19 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Build status
 
-- `configure.py` works, and decomp-toolkit downloads.
-- `ninja` stops at `orig/RSPE01_01/sys/main.dol not found`, as expected. **Blocked on a disc image.**
-- Needed: the owner's own dump of US Rev 1, build date 2007/07/05. Put it in `orig/RSPE01_01/` (ISO, RVZ, WBFS and other formats work).
-  The build checks `sys/main.dol` against SHA-1 `8bb422971b88b5551a37de98db69557df7b46637`.
+- The owner's own dump is in place: `orig/RSPE01_01/RSPE01.iso`, 4.7 GB, ignored by git.
+  - The disc header says `RSPE01`, disc version `01`, which is **US Rev 1**.
+  - Its `sys/main.dol` SHA-1 is `8bb422971b88b5551a37de98db69557df7b46637`, matching `config/RSPE01_01/config.yml`.
+  - The original is still at its old place, outside the repository.
+- The disc splits cleanly: dtk found 14,122 functions and wrote 845 objects, with one alignment warning in `RPSports_801E7EB4.cpp` `.rodata`.
+- **The full matching build works** (first run on 2026-12-16).
+  - `ninja` runs all 633 steps.
+  - The rebuilt `build/RSPE01_01/main.dol` hashes to `8bb42297…`, identical to the original.
+  - `objdiff.json` and `build/RSPE01_01/report.json` are generated, and the progress figures match the snapshot below.
+  - A clean build takes about an hour on this machine.
+- The CodeWarrior compilers are cached in `build/compilers`, from `files.decomp.dev/compilers_20250812.zip`.
+  - The ISP's filter (Spectrum Security Shield / CUJO) blocks `files.decomp.dev`. Over HTTPS this shows up as `SSL: WRONG_VERSION_NUMBER`.
+  - The owner paused the shield to download them. Pause it again if `build/` is deleted or a new tool or compiler tag needs downloading.
 - Rev 0 (build date 2006/10/07) has its own config in `config/RSPE01_00`. Put that disc in `orig/RSPE01_00/` and build with `configure.py --version RSPE01_00`. Rev 0 support is newer and partial.
 - Don't use downloaded copies of the game. The project is bring-your-own-disc.
 - `objdiff.json` appears after the first successful build. Open the project folder in [objdiff](https://github.com/encounter/objdiff).
@@ -94,7 +103,7 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 
 ## Open decisions
 
-- [ ] Which disc revision does the owner have, Rev 1 or Rev 0?
+- [x] Which disc revision does the owner have? US Rev 1, confirmed by header and hash on 2026-12-16.
 - [ ] Should matches ever go back upstream? If yes, follow upstream's style and LLM rules from the start.
 - [ ] Does the PC/Quest port live in this repo (a `port/` directory or branch) or in a separate repo?
 
@@ -102,6 +111,10 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-16**
+  - Identified the owner's dump as US Rev 1 from the header and the `main.dol` hash, and copied it into `orig/RSPE01_01/`.
+  - The ISP filter blocked the compiler download until the owner paused it. After that, the full build matched the original SHA-1.
+  - Next: phase 0's tool setup (objdiff GUI, Ghidra and its loader), then phase 1, the first matches.
 - **2026-12-15**
   - Researched decomp and porting routes and chose the source-port route to Quest 3.
   - Cloned ogws with full history, created this private repo and pushed it.
