@@ -22,7 +22,7 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
 
 ## Phase 1: Learn the workflow
 
-- [ ] Match 5–10 small functions in already-split RP units with objdiff
+- [x] Match 5–10 small functions in already-split RP units with objdiff (`RPUtlAccAnalyzer`, 31 functions, 2026-12-16)
 - [ ] Learn the `splits.txt` / `symbols.txt` workflow (dtk-template docs) by splitting one new unit
 - [ ] Write up the project's conventions (headers, naming, `Matching` / `NonMatching` / `Equivalent`) for later sessions
 
@@ -30,7 +30,8 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
 
 ## Phase 2: Shared foundations
 
-- [ ] **RP Utility**: 2.3% matched, 77 KB
+- [ ] **RP Utility**: 5.7% matched, 77 KB
+  - [x] `RPUtlAccAnalyzer`
 - [ ] **RP Sports Common**: 0.1%, 286 KB; players, Miis, shared sports logic
 - [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on
 - [ ] `git fetch upstream` regularly and merge their matches to avoid duplicate work

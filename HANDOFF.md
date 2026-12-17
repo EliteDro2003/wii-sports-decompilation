@@ -75,10 +75,26 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 | RVL SDK | 51.9% | 738 KB (mostly replaced by Aurora/shims in a port) |
 | RVLFaceLib / Home Menu lib | 100% | 62 / 46 KB |
 | RP Kernel / System / Graphics / Audio | 59.9 / 85.5 / 55.4 / 83.0% | 97 / 50 / 56 / 14 KB |
-| RP Utility | 2.3% | 77 KB |
+| RP Utility | 5.7% (2.3% upstream + `RPUtlAccAnalyzer` here) | 77 KB |
 | RP Sports Common | 0.1% | 286 KB |
 | Tennis / Baseball / Golf / Boxing | 0.0 / 0.0 / 0.1 / 0.0% | 232 / 255 / 230 / 302 KB |
 | Bowling | 6.6% | 264 KB |
+
+## Matched in this repo
+
+| Unit | Branch | Notes |
+| --- | --- | --- |
+| `Pack/RPUtility/RPUtlAccAnalyzer.cpp` | `rputl-acc-analyzer` | 31/31 functions, linked. Accelerometer smoother plus a `RPUtlRingBuffer<T>` template. All names are guesses (no symbols). |
+
+### Matching tips learned
+
+- MWCC puts the vtable pointer where the class declares it relative to data members. If the original has it after the members, declare the data members before the first virtual function.
+- Weak template function order in `.text` depends on which members are defined inside the class body and which out of line. Try the combinations when only the order is off.
+- A small inline helper (like `getIndex`) can fix register allocation differences that no rewrite of the expression fixes.
+- A zero-initialized global that sits in `.sdata` (not `.sbss`) needs `#pragma explicit_zero_data on`.
+- A "file-local" object can be read by other units. If the link fails with an undefined symbol from an `_unsplit` object, make it a real global.
+- Tools for one unit: `ninja build\RSPE01_01\src\<path>.o`, then `build\tools\dtk.exe elf disasm` on both that object and `build/RSPE01_01/obj/<path>.o`, and `build\tools\objdiff-cli.exe report generate` for per-function scores.
+- After renaming symbols in `symbols.txt`, the next `ninja` re-splits (a few seconds). `dtk dol diff config/RSPE01_01/config.yml build/RSPE01_01/main.elf` names the first misplaced symbol when the SHA-1 fails.
 
 ## Lessons from upstream
 
@@ -110,6 +126,12 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 ## Session log
 
 Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-16 (later)**
+  - Matched `RPUtlAccAnalyzer.cpp` (31 functions) on branch `rputl-acc-analyzer` and marked it `Matching`. The full build still hashes to `8bb42297…`.
+  - Named its 37 symbols in `symbols.txt`. Its rest-acceleration vector is a global that Boxing also reads, so it is `RPUtlAccAnalyzer::sRestAcc`.
+  - Progress: RPUtility 2.3% to 5.7% (38/446 functions); overall 35.48% matched, 29.01% linked.
+  - Next: merge the branch, then another small RPUtility unit (`RPUtlRigid` is next to it in the DOL).
 
 - **2026-12-16**
   - Identified the owner's dump as US Rev 1 from the header and the `main.dol` hash, and copied it into `orig/RSPE01_01/`.
