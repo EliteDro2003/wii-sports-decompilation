@@ -48,6 +48,7 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **Repeated `if (mode == N)` blocks are not a loop.** MWCC will not unroll `for (i...) if (mode == i)` into five compares. Write them out. A loop can also make the function small enough to be inlined into its caller.
 - **Declaration order picks callee-saved registers.** In `fn_80316B08` the original kept the holder in `r30` and a Mii pointer in `r31`. Declaring the two Mii pointers first (`RPSysKokeshi* pReal; RPSysKokeshi* pReflection;`) and assigning them after the holder fixed it.
 - **Check which virtual a vtable slot is.** A call through `lwz r12, 0x44(r3)` uses a vtable stored at 0x44 in the object. For `RPGrpModel`, slot 0x1C is `SetReverseCulling`, not `SetVisible` (which is inline).
+- **`u32` and `unsigned int` overloads use different vtable slots.** `RPSndAudioMgr` has `startSound(handle, u32)` and `startSound(handle, unsigned int)`. In `fn_8032C144` the original calls slot 0xB8, the `unsigned int` one, so `startSystemSe` takes `unsigned int`. It also checks `mIsDisableFanfare` before it looks up the label, then starts the sound by ID.
 - **Declared but undefined members.** Search the header before inventing a name. `RPBowLaneDataHolder::SetDrawGroup` and `SetVisibility` were already declared for `fn_8031F114` and `fn_8031F180`.
 
 ## Still blocked

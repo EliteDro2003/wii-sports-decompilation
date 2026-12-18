@@ -183,8 +183,15 @@ public:
      * @param id Sound ID
      * @return Success
      */
-    bool startSystemSe(u32 id) {
-        return startSystemSe(getSoundArchive().GetSoundLabelString(id));
+    bool startSystemSe(unsigned int id) {
+        if (mIsDisableFanfare) {
+            const char* pName = getSoundArchive().GetSoundLabelString(id);
+            if (pName[7] == 'B' && pName[8] == 'G' && pName[9] == 'M') {
+                return false;
+            }
+        }
+
+        return startSound(&mHandleSystemSe, id);
     }
     /**
      * @brief Attempts to start the specified system sound effect

@@ -1,4 +1,5 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPAudio/RPSndAudioMgr.h>
 
 // TODO: Only a few small functions are decompiled.
 
@@ -59,6 +60,53 @@ struct RPBowGameManagerC {
     u8 _18[0x5A];
     bool field_0x72;                  // at 0x72
 };
+
+// The input flags the intro handler clears
+struct RPBowIntroInput {
+    u8 _00[0x8];
+    bool active;  // at 0x8
+    u8 _09[0x19];
+    bool pressed; // at 0x22
+};
+
+// Holds the lane progress the intro waits for
+struct RPBowIntroLaneState {
+    u8 _00[0x1FD4];
+    f32 progress; // at 0x1FD4
+};
+
+struct RPBowIntroLanes {
+    u8 _00[0x4];
+    RPBowIntroLaneState* pState; // at 0x4
+};
+
+// The scene parts the intro handler touches
+struct RPBowIntroSceneC {
+    u8 _00[0x4];
+    RPBowIntroInput* pInput;             // at 0x4
+    u8 _08[0x4];
+    void* pResult;                       // at 0xC
+    RPBowCameraTransform* pCamTransform; // at 0x10
+    u8 _14[0x8];
+    RPBowIntroLanes* pLanes;             // at 0x1C
+    u8 _20[0x8];
+    void* pController;                   // at 0x28
+    u8 _2C[0x10];
+    int mode;                            // at 0x3C
+    int timer;                           // at 0x40
+    u8 _44[0x28];
+    int skipCount;                       // at 0x6C
+};
+
+static inline bool IsLanePast(RPBowIntroSceneC* pScene) {
+    return pScene->pLanes->pState->progress > 1.7f;
+}
+
+extern int lbl_804BF9F0;
+extern int lbl_804BF9F4;
+
+extern "C" bool fn_80347AC4(void* pController);
+extern "C" void fn_8031F28C(void* pResult, int arg);
 
 extern u8 lbl_804BF9D8;
 
@@ -126,6 +174,51 @@ void fn_8032B558(RPBowGameManagerC* pMgr, bool hide) {
     }
 
     pMgr->field_0x72 = hide;
+}
+
+/**
+ * @brief Steps the intro sequence and lets the player skip it
+ */
+void fn_8032C144(RPBowIntroSceneC* pScene) {
+    if (pScene->timer == 0) {
+        RPBowIntroInput* pInput = pScene->pInput;
+        pInput->active = true;
+        pInput->pressed = false;
+        pScene->skipCount = 0;
+        RPSndAudioMgr::instance()->startSystemSe(0x87);
+    }
+
+    if (pScene->timer == 50 && IsLanePast(pScene)) {
+        RPSndAudioMgr::instance()->startSystemSe(0x38);
+    }
+
+    if (pScene->timer == 80 && IsLanePast(pScene)) {
+        lbl_804BF9F0 = 1;
+        lbl_804BF9F4++;
+    }
+
+    if (pScene->timer > 65) {
+        if (fn_80347AC4(pScene->pController)) {
+            RPBowIntroInput* pInput = pScene->pInput;
+            pInput->active = false;
+            pInput->pressed = false;
+            if (pScene->skipCount == 0) {
+                RPSndAudioMgr::instance()->startSystemSe(0x88);
+            }
+            pScene->skipCount++;
+        }
+
+        RPBowIntroInput* pInput = pScene->pInput;
+        if (pInput->pressed) {
+            pScene->mode = 2;
+            pScene->timer = -1;
+            pInput->active = false;
+            pInput->pressed = false;
+        }
+    }
+
+    pScene->pCamTransform->fn_8031B3C0();
+    fn_8031F28C(pScene->pResult, 0);
 }
 
 void fn_8032EFF8() {}
