@@ -44,19 +44,18 @@ struct RPUtlKclOwner {
     RPUtlKclHeader* pKcl; // at 0x44
 };
 
-struct RPUtlKclHitData {
-    BOOL hit;              // at 0x0
-    char unk4[0x10 - 0x4]; // at 0x4
-    nw4r::math::VEC3 sum;  // at 0x10
-    char unk1C[0x20 - 0x1C]; // at 0x1C
-};
-
-RPUtlKclHitData lbl_804A4848;
+RPUtlColliderHit lbl_804A4848;
 nw4r::math::VEC3 lbl_804A4868[2];
 
 static inline f32 Dot(const nw4r::math::VEC3* pA,
                       const nw4r::math::VEC3* pB) {
     return pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
+}
+
+static inline void SwapPush() {
+    nw4r::math::VEC3 tmp = lbl_804A4868[0];
+    lbl_804A4868[0] = lbl_804A4868[1];
+    lbl_804A4868[1] = tmp;
 }
 
 /**
@@ -244,9 +243,124 @@ inside:
     return 1;
 }
 
-void RPUtlCollider::VF_0x14() {}
+void RPUtlCollider::OnSeparate(nw4r::math::VEC3* /* pDiff */,
+                               nw4r::math::VEC3* /* pGap */) {}
 
-void RPUtlCollider::VF_0x1C() {}
+int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
+    RPUtlColliderHit* pHit = &lbl_804A4848;
+    nw4r::math::VEC3* pDiff = &pHit->diff;
+
+    f32 dx = pHit->diff.x = pB->mPos.x - pA->mPos.x;
+    f32 dy = pHit->diff.y = pB->mPos.y - pA->mPos.y;
+    f32 dz = pHit->diff.z = pB->mPos.z - pA->mPos.z;
+
+    nw4r::math::VEC3 gap(
+        nw4r::math::FAbs(dx) - (pB->mExtent.x + pA->mExtent.x),
+        nw4r::math::FAbs(dy) - (pB->mExtent.y + pA->mExtent.y),
+        nw4r::math::FAbs(dz) - (pB->mExtent.z + pA->mExtent.z));
+
+    if (gap.x > 0.0f || gap.y > 0.0f || gap.z > 0.0f) {
+        pA->OnSeparate(pDiff, &gap);
+        nw4r::math::VEC3 neg = -*pDiff;
+        pB->OnSeparate(pDiff, &gap);
+        return 3;
+    }
+
+    lbl_804A4848.hit = FALSE;
+    lbl_804A4868[0].x = lbl_804A4868[0].y = lbl_804A4868[0].z =
+        lbl_804A4868[1].x = lbl_804A4868[1].y = lbl_804A4868[1].z = 0.0f;
+
+    switch (pB->mType) {
+    case EType_Sphere: {
+        switch (pA->mType) {
+        case EType_Sphere: {
+            f32 radius = pA->mRadius + pB->mRadius;
+            f32 distSq = dx * dx + dy * dy + dz * dz;
+            if (0.0f < distSq && distSq < radius * radius) {
+                f32 inv = 1.0f / nw4r::math::FSqrt(distSq);
+                nw4r::math::VEC3Scale(&lbl_804A4848.normal, &lbl_804A4848.diff,
+                                      -radius * inv + 1.0f);
+                nw4r::math::VEC3Scale(&lbl_804A4868[0], &lbl_804A4848.diff,
+                                      pA->mRadius * inv);
+                nw4r::math::VEC3Scale(&lbl_804A4868[1], &lbl_804A4848.diff,
+                                      -pB->mRadius * inv);
+                lbl_804A4848.hit = TRUE;
+            }
+            break;
+        }
+        case EType_Kcl: {
+            pB->CollideKcl(*pDiff, pB->mRadius,
+                           reinterpret_cast<RPUtlKclOwner*>(pA));
+            SwapPush();
+            break;
+        }
+        case EType_Plane: {
+            nw4r::math::VEC3* pNormal = pA->GetPlaneNormal();
+            f32 depth = -nw4r::math::VEC3Dot(pNormal, &pB->mPos) - pB->mRadius;
+            if (depth < 0.0f) {
+                depth = -depth;
+                nw4r::math::VEC3Scale(&lbl_804A4848.normal, pNormal, depth);
+                nw4r::math::VEC3Scale(&lbl_804A4868[0], pNormal, -pB->mRadius);
+                lbl_804A4848.hit = TRUE;
+            }
+            nw4r::math::VEC3 tmp = lbl_804A4868[0];
+            lbl_804A4868[0] = lbl_804A4868[1];
+            lbl_804A4868[1] = tmp;
+            break;
+        }
+        }
+        break;
+    }
+    case EType_Kcl: {
+        switch (pA->mType) {
+        case EType_Sphere:
+            pA->CollideKcl(*pDiff, pA->mRadius,
+                           reinterpret_cast<RPUtlKclOwner*>(pB));
+            break;
+        }
+        break;
+    }
+    case EType_Plane: {
+        switch (pA->mType) {
+        case EType_Sphere: {
+            nw4r::math::VEC3* pNormal = pB->GetPlaneNormal();
+            f32 depth = -nw4r::math::VEC3Dot(pNormal, pDiff) - pA->mRadius;
+            if (depth < 0.0f) {
+                depth = -depth;
+                nw4r::math::VEC3Scale(&lbl_804A4848.normal, pNormal, depth);
+                nw4r::math::VEC3Scale(&lbl_804A4868[0], pNormal, -pA->mRadius);
+                lbl_804A4848.hit = TRUE;
+            }
+            break;
+        }
+        }
+        break;
+    }
+    }
+
+    if (lbl_804A4848.hit == TRUE) {
+        lbl_804A4848.pPush = &lbl_804A4868[0];
+        pA->OnHit(pB, &lbl_804A4848, step);
+        if (step != 0.0f) {
+            pA->AddPush(&lbl_804A4848.normal, step);
+        }
+
+        lbl_804A4848.diff.x *= -1.0f;
+        lbl_804A4848.diff.y *= -1.0f;
+        lbl_804A4848.diff.z *= -1.0f;
+        lbl_804A4848.pPush = &lbl_804A4868[1];
+        pB->OnHit(pA, &lbl_804A4848, step - 1.0f);
+        if (step - 1.0f != 0.0f) {
+            pB->AddPush(&lbl_804A4848.normal, step - 1.0f);
+        }
+        return 1;
+    }
+
+    return 0;
+}
+
+void RPUtlCollider::OnHit(RPUtlCollider* /* pOther */,
+                          RPUtlColliderHit* /* pHit */, f32 /* step */) {}
 
 int RPUtlCollider::OnKclHit(RPUtlKclOwner* /* pOwner */,
                             RPUtlKclPrism* /* pPrism */,
@@ -339,13 +453,13 @@ void RPUtlCollider::CollideKcl(const nw4r::math::VEC3& rPos,
     }
 
     if (lbl_804A4848.hit == TRUE) {
-        lbl_804A4848.sum.x = bounds[0].x + bounds[1].x;
-        lbl_804A4848.sum.y = bounds[0].y + bounds[1].y;
-        lbl_804A4848.sum.z = bounds[0].z + bounds[1].z;
+        lbl_804A4848.normal.x = bounds[0].x + bounds[1].x;
+        lbl_804A4848.normal.y = bounds[0].y + bounds[1].y;
+        lbl_804A4848.normal.z = bounds[0].z + bounds[1].z;
 
-        f32 len = nw4r::math::VEC3Len(&lbl_804A4848.sum);
+        f32 len = nw4r::math::VEC3Len(&lbl_804A4848.normal);
         if (len > 0.0f) {
-            nw4r::math::VEC3Scale(&lbl_804A4868[0], &lbl_804A4848.sum,
+            nw4r::math::VEC3Scale(&lbl_804A4868[0], &lbl_804A4848.normal,
                                   -rRadius / len);
             lbl_804A4868[1] = lbl_804A4868[0];
         }

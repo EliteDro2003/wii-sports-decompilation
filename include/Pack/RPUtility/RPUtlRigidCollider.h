@@ -19,6 +19,16 @@ struct RPUtlKclPrism;
 struct RPUtlKclHeader;
 struct RPUtlKclOwner;
 
+/**
+ * @brief Result of the last collider test
+ */
+struct RPUtlColliderHit {
+    BOOL hit;                   // at 0x0
+    nw4r::math::VEC3 diff;      // at 0x4
+    nw4r::math::VEC3 normal;    // at 0x10
+    nw4r::math::VEC3* pPush;    // at 0x1C
+};
+
 class RPUtlCollider {
 public:
     enum EFlag {
@@ -28,6 +38,13 @@ public:
     enum EState {
         EState_None,
         EState_Hit,
+    };
+
+    enum EType {
+        EType_None,
+        EType_Sphere,
+        EType_Kcl,
+        EType_Plane,
     };
 
 public:
@@ -63,7 +80,7 @@ public:
     }
 
     void SetRadius(f32 radius) {
-        mEnabled = TRUE;
+        mType = EType_Sphere;
         mRadius = radius;
 
         if (!(mFlags & EFlag_FixedExtent)) {
@@ -73,7 +90,7 @@ public:
 
 public:
     u8 mFlags;                    // at 0x0
-    BOOL mEnabled;                // at 0x4
+    s32 mType;                    // at 0x4
     nw4r::math::VEC3 mPos;        // at 0x8
     nw4r::math::VEC3 mExtent;     // at 0x14
     s32 mState;                   // at 0x20
@@ -89,7 +106,8 @@ public:
     virtual ~RPUtlCollider(); // at 0x8
     virtual void VF_0xC();    // at 0xC
     virtual void Reset();     // at 0x10
-    virtual void VF_0x14();   // at 0x14
+    virtual void OnSeparate(nw4r::math::VEC3* pDiff,
+                            nw4r::math::VEC3* pGap); // at 0x14
 
     /**
      * @brief Called for each prism the sphere touches
@@ -98,7 +116,38 @@ public:
      */
     virtual int OnKclHit(RPUtlKclOwner* pOwner, RPUtlKclPrism* pPrism,
                          nw4r::math::VEC3* pNormal, f32 depth); // at 0x18
-    virtual void VF_0x1C(); // at 0x1C
+    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+                       f32 step); // at 0x1C
+
+    // A plane collider keeps its normal where a sphere keeps its radius
+    nw4r::math::VEC3* GetPlaneNormal() {
+        return reinterpret_cast<nw4r::math::VEC3*>(&mRadius);
+    }
+
+    void AddPush(const nw4r::math::VEC3* pNormal, f32 scale) {
+        mState = EState_Hit;
+        f32 x = pNormal->x * scale;
+        f32 z = pNormal->z * scale;
+        f32 y = pNormal->y * scale;
+
+        if (x < mPush.x) {
+            mPush.x = x;
+        } else if (x > mPushOther.x) {
+            mPushOther.x = x;
+        }
+
+        if (y < mPush.y) {
+            mPush.y = y;
+        } else if (y > mPushOther.y) {
+            mPushOther.y = y;
+        }
+
+        if (z < mPush.z) {
+            mPush.z = z;
+        } else if (z > mPushOther.z) {
+            mPushOther.z = z;
+        }
+    }
 };
 
 /**
