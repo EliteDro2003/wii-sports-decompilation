@@ -2,8 +2,8 @@
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-// TODO: RPUtlCollider::Collide (0x801C01C8) and the empty static initializer
-// are not decompiled yet. TestPrism differs only in float register allocation.
+// TODO: The empty static initializer is not emitted yet. TestPrism (94.6%)
+// and Collide (97.5%) differ only in float registers and scheduling.
 
 /**
  * @brief One KCL collision prism
@@ -250,9 +250,12 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
     RPUtlColliderHit* pHit = &lbl_804A4848;
     nw4r::math::VEC3* pDiff = &pHit->diff;
 
-    f32 dx = pHit->diff.x = pB->mPos.x - pA->mPos.x;
-    f32 dy = pHit->diff.y = pB->mPos.y - pA->mPos.y;
-    f32 dz = pHit->diff.z = pB->mPos.z - pA->mPos.z;
+    f32 dx = pB->mPos.x - pA->mPos.x;
+    pHit->diff.x = dx;
+    f32 dy = pB->mPos.y - pA->mPos.y;
+    pHit->diff.y = dy;
+    f32 dz = pB->mPos.z - pA->mPos.z;
+    pHit->diff.z = dz;
 
     nw4r::math::VEC3 gap(
         nw4r::math::FAbs(dx) - (pB->mExtent.x + pA->mExtent.x),
@@ -274,8 +277,8 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
     case EType_Sphere: {
         switch (pA->mType) {
         case EType_Sphere: {
-            f32 radius = pA->mRadius + pB->mRadius;
             f32 distSq = dx * dx + dy * dy + dz * dz;
+            f32 radius = pA->mRadius + pB->mRadius;
             if (0.0f < distSq && distSq < radius * radius) {
                 f32 inv = 1.0f / nw4r::math::FSqrt(distSq);
                 nw4r::math::VEC3Scale(&lbl_804A4848.normal, &lbl_804A4848.diff,
@@ -298,8 +301,7 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
             nw4r::math::VEC3* pNormal = pA->GetPlaneNormal();
             f32 depth = -nw4r::math::VEC3Dot(pNormal, &pB->mPos) - pB->mRadius;
             if (depth < 0.0f) {
-                depth = -depth;
-                nw4r::math::VEC3Scale(&lbl_804A4848.normal, pNormal, depth);
+                nw4r::math::VEC3Scale(&lbl_804A4848.normal, pNormal, -depth);
                 nw4r::math::VEC3Scale(&lbl_804A4868[0], pNormal, -pB->mRadius);
                 lbl_804A4848.hit = TRUE;
             }
@@ -317,6 +319,10 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
             pA->CollideKcl(*pDiff, pA->mRadius,
                            reinterpret_cast<RPUtlKclOwner*>(pB));
             break;
+        case EType_Kcl:
+            break;
+        case EType_Plane:
+            break;
         }
         break;
     }
@@ -326,13 +332,16 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
             nw4r::math::VEC3* pNormal = pB->GetPlaneNormal();
             f32 depth = -nw4r::math::VEC3Dot(pNormal, pDiff) - pA->mRadius;
             if (depth < 0.0f) {
-                depth = -depth;
-                nw4r::math::VEC3Scale(&lbl_804A4848.normal, pNormal, depth);
+                nw4r::math::VEC3Scale(&lbl_804A4848.normal, pNormal, -depth);
                 nw4r::math::VEC3Scale(&lbl_804A4868[0], pNormal, -pA->mRadius);
                 lbl_804A4848.hit = TRUE;
             }
             break;
         }
+        case EType_Kcl:
+            break;
+        case EType_Plane:
+            break;
         }
         break;
     }
