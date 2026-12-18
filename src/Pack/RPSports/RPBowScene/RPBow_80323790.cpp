@@ -62,8 +62,8 @@ struct RPBowRecord28 {
     u8 data[0x28];
 };
 
-extern "C" void fn_801C3AB8(void* p);
-extern "C" void fn_801C3ABC(void* p);
+extern "C" void fn_801C3AB8();
+extern "C" void fn_801C3ABC(f32 x, f32 y, f32 z);
 
 // Work buffer for the lane physics, and the pointer to it
 extern "C" u32 lbl_804AA218[0x12000 / 4];
@@ -394,12 +394,12 @@ void fn_8032725C(RPBowRecorderRing* pRing, void* pSource) {
     }
 }
 
-void fn_80323D08(void* p) {
-    fn_801C3ABC(p);
+void fn_80323D08(f32 x, f32 y, f32 z) {
+    fn_801C3ABC(x, y, z);
 }
 
-void fn_80323D04(void* p) {
-    fn_801C3AB8(p);
+void fn_80323D04() {
+    fn_801C3AB8();
 }
 
 f32 fn_80327E60() {
@@ -720,6 +720,60 @@ Vec* fn_80323A58(Vec* p) {
 }
 
 } // extern "C"
+
+extern "C" void fn_80329350(LaneBvhData* pBvh);
+extern "C" void fn_80329658(PinPhysicsBody* pBody, bool flag0, bool flag1,
+                            bool flag2);
+extern "C" void fn_801C3AD0(u32 color, int arg1, int arg2);
+
+// The original calls fn_803248F0 here instead of inlining it
+#pragma push
+#pragma dont_inline on
+/**
+ * @brief Steps the pins, then draws the lane's debug outline when enabled
+ */
+void LaneContext::fn_80325154() {
+    BowlingPhysicsData* pData = &gBowlingPhysicsData;
+
+    fn_80329350(pLaneBvhData);
+
+    for (int i = 0; i < pinCount; i++) {
+        if (fn_803248F0(pPinManager->pPinBodies[i])) {
+            fn_80329658(pPinManager->pPinBodies[i],
+                        pData->flag_00 != 0,
+                        pData->flag_01 != 0,
+                        pData->flag_02 != 0);
+        }
+    }
+
+    fn_803345F0();
+    fn_80323A60(pData);
+
+    if (pData->flag_04) {
+        f32 halfWidth = 10.0f * pData->field_14;
+
+        fn_801C3AD0(0xFF50FF50, 4, 1);
+        fn_80323D08(-halfWidth, 10.0f, pData->field_2BC);
+        fn_80323D08(halfWidth, 10.0f, pData->field_2BC);
+        fn_80323D08(-halfWidth, pData->field_2C8,
+                    pData->field_2C0);
+        fn_80323D08(halfWidth, pData->field_2C8,
+                    pData->field_2C0);
+        fn_80323D04();
+
+        fn_801C3AD0(0xFF50C050, 4, 1);
+        fn_80323D08(-halfWidth, pData->field_2C8,
+                    pData->field_2C0);
+        fn_80323D08(halfWidth, pData->field_2C8,
+                    pData->field_2C0);
+        fn_80323D08(-halfWidth, pData->field_2CC,
+                    pData->field_2C4);
+        fn_80323D08(halfWidth, pData->field_2CC,
+                    pData->field_2C4);
+        fn_80323D04();
+    }
+}
+#pragma pop
 
 // The lane fields read by the pin status refresh
 struct RPBowPinLane {
