@@ -214,6 +214,14 @@ public:
         return mpModelEx->getScnRfl();
     }
 
+    void SetDrawScene(u8 scene) {
+        mDrawScene = scene;
+    }
+
+    void SetDrawGroup(u8 group) {
+        mDrawGroup = group;
+    }
+
     RPGrpModelBoundingInfo* GetBoundingInfo() const {
         return mpBoundingInfo;
     }
