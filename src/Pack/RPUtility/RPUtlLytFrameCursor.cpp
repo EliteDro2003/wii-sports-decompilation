@@ -171,6 +171,61 @@ void RPUtlLytFrameCursor::SetFrame(int idx) {
     mpFramePanes[mFrame]->SetVisible(true);
 }
 
+void RPUtlLytFrameCursor::UpdateFrame(int idx) {
+    if (++unk24C < 0 || unk24C > unk250) {
+        unk24C = 0;
+    }
+
+    int half = unk250 / 2;
+    int count = unk24C;
+    if (count > half) {
+        count = unk250 - count;
+    }
+
+    f32 offset = 2.0f * (2.0f * (static_cast<f32>(count) / half)) + -2.0f;
+
+    nw4r::math::VEC2 base;
+    if (mAlignH == 0) {
+        base.x = unk22C.x * 0.5f * unk234.x + unk23C.x;
+    } else if (mAlignH == 1) {
+        base.x = unk23C.x;
+    } else {
+        base.x = unk23C.x + -(unk22C.x * 0.5f * unk234.x);
+    }
+
+    if (mAlignV == 0) {
+        base.y = unk23C.y + -(unk22C.y * 0.5f * unk234.y);
+    } else if (mAlignV == 1) {
+        base.y = unk23C.y;
+    } else {
+        base.y = unk22C.y * 0.5f * unk234.y + unk23C.y;
+    }
+
+    for (int i = 0; i < 4; i++) {
+        nw4r::lyt::Pane* pPane =
+            mpLayout->findPane(sTargetPaneNames[idx * 4 + i]);
+
+        if (unk14 == 1) {
+            pPane->SetAlpha(CalcAlpha());
+        }
+
+        nw4r::math::VEC2 pos;
+        if (i % 2 == 0) {
+            pos.x = base.x + -(unk22C.x * 0.5f * unk234.x + offset);
+        } else {
+            pos.x = base.x + (unk22C.x * 0.5f * unk234.x + offset);
+        }
+
+        if (i / 2 == 0) {
+            pos.y = base.y + (unk22C.y * 0.5f * unk234.y + offset);
+        } else {
+            pos.y = base.y + -(unk22C.y * 0.5f * unk234.y + offset);
+        }
+
+        pPane->SetTranslate(pos);
+    }
+}
+
 EGG::Vector2f RPUtlLytFrameCursor::GetTargetScreenPos() {
     EGG::Vector2f pos(0.0f, 0.0f);
 

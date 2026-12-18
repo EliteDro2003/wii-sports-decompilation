@@ -88,6 +88,7 @@ public:
     void SetFrame(int idx);
 
     void UpdateFrame(int idx);
+    u8 CalcAlpha();
 
     EGG::Vector2f GetTargetScreenPos();
 
@@ -111,7 +112,8 @@ private:
     nw4r::math::VEC2 unk22C;           // at 0x22C
     nw4r::math::VEC2 unk234;           // at 0x234
     nw4r::math::VEC3 unk23C;           // at 0x23C
-    u32 unk248;                        // at 0x248
+    u8 mAlignH;                        // at 0x248
+    u8 mAlignV;                        // at 0x249
     int unk24C;                        // at 0x24C
     int unk250;                        // at 0x250
     RPSysLayout* mpLayout;             // at 0x254
