@@ -159,6 +159,16 @@ public:
      *
      * @param type New camera type
      */
+    void SetPosition(const nw4r::math::VEC3& rPos) {
+        mPosition = rPos;
+    }
+    void SetTarget(const nw4r::math::VEC3& rTarget) {
+        mTarget = rTarget;
+    }
+    void SetUp(const nw4r::math::VEC3& rUp) {
+        mUp = rUp;
+    }
+
     void SetCameraType(ECameraType type) {
         mCameraType = type;
     }

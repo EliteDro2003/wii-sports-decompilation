@@ -231,6 +231,7 @@ Newest first. One entry per working session: what changed, what's next.
   - `RPBowNpcMovementState::CalcWalkPos` (was `fn_803466E4`; walks the NPC to its spot, waits, then walks it to the lane front) matches. It needed an inline helper for the seat position and named `f32` ratio locals; see the new guide entry on stack slots. The same changes did not help `CalcReturnPos`.
   - `RPBowNpcMovementState::CalcWalkOutPos` (was `fn_803468FC`; the walk from the seat out to the lane front) is in at 93.7%. Only the scheduling of the `laneIdx`/`npcIdx` loads and index multiplies at the start differs. It reads a per-lane start-frame table, `lbl_803CA898`, in `.data`.
   - `CalculateNpcBallTransform` (the ball matrix in an NPC's right hand) matches; declaring the translation before the rotation vector fixed the stack slots. Its twin in the lane holder, `fn_8031EFE4`, is in at 92.1%: only where the `mCurrentGroup` load is scheduled differs.
+  - `fn_80319C98` in RPBowCameraTransform (three preset camera views of the lane, offset by the lane's X, with a 45-degree field of view) is in at 96.6%. It needed new inline setters on `RPGrpCamera` (`SetPosition`, `SetTarget`, `SetUp`) and uses `EGG::Frustum::SetFovy` on the projection. Only register choice in the final stores differs.
 - **2026-12-18 (second machine, later)**
   - Overall 36.79% matched, 30.97% linked; Bowling 15.69% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
