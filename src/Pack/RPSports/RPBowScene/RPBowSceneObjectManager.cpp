@@ -131,3 +131,15 @@ extern "C" void fn_80316B08(RPBowSceneObjectManager* pMgr, int idx, u8 value) {
 
     pHolder->mFlags[idx] = value;
 }
+
+/**
+ * @brief Base of the Bowling scene entities. Its other virtuals are the empty
+ * stubs listed under RPBowSceneObjectManager in the symbol map.
+ * @note The name is a guess; no official symbol exists.
+ */
+class RPBowSceneEntityBase : public RP_DEBUG_STUB_1 {
+public:
+    virtual ~RPBowSceneEntityBase();
+};
+
+RPBowSceneEntityBase::~RPBowSceneEntityBase() {}
