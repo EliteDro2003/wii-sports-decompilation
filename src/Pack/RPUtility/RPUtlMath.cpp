@@ -236,9 +236,12 @@ void RPUtlMath::MultVec(nw4r::math::VEC3* pOut, const nw4r::math::MTX34& rMtx,
 
 void RPUtlMath::GetColumn(nw4r::math::VEC3* pOut,
                           const nw4r::math::MTX34& rMtx, int col) {
-    pOut->x = rMtx.m[0][col];
-    pOut->y = rMtx.m[1][col];
-    pOut->z = rMtx.m[2][col];
+    f32 z = rMtx.m[2][col];
+    f32 y = rMtx.m[1][col];
+    f32 x = rMtx.m[0][col];
+    pOut->x = x;
+    pOut->y = y;
+    pOut->z = z;
 }
 
 int RPUtlMath::RandI(int max) {
