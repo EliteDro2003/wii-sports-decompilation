@@ -38,7 +38,7 @@ public:
      * @param drawScene Draw scene
      * @param bufferOption Model buffer option
      */
-    void Construct(u16 handle, const char* pName, u8 viewNo, s32 drawGroup,
+    void Construct(u16 handle, const char* pName, s32 viewNo, s32 drawGroup,
                    u8 drawScene, u32 bufferOption);
 
     /**

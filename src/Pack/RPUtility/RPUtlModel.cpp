@@ -11,13 +11,19 @@ void RPUtlModel::SetDefaultDrawGroup(s32 group) {
     sDefaultDrawGroup = group;
 }
 
-RPUtlModel::RPUtlModel()
-    : mpModel(NULL),
-      mPos(RPUtlDirMath::VEC3_ZERO),
-      mDir(RPUtlDirMath::DIR_IDENTITY),
-      mScale(RPUtlDirMath::VEC3_ONE) {}
+RPUtlModel::RPUtlModel() : mpModel(NULL) {
+    mPos.x = RPUtlDirMath::VEC3_ZERO.x;
+    mPos.y = RPUtlDirMath::VEC3_ZERO.y;
+    mPos.z = RPUtlDirMath::VEC3_ZERO.z;
 
-void RPUtlModel::Construct(u16 handle, const char* pName, u8 viewNo,
+    mDir = RPUtlDirMath::DIR_IDENTITY;
+
+    mScale.x = RPUtlDirMath::VEC3_ONE.x;
+    mScale.y = RPUtlDirMath::VEC3_ONE.y;
+    mScale.z = RPUtlDirMath::VEC3_ONE.z;
+}
+
+void RPUtlModel::Construct(u16 handle, const char* pName, s32 viewNo,
                            s32 drawGroup, u8 drawScene, u32 bufferOption) {
     if (drawGroup == -1) {
         drawGroup = sDefaultDrawGroup;
