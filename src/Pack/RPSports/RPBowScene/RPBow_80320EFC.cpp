@@ -2,6 +2,7 @@
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 
+#include <cstdio>
 #include <cstring>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
@@ -136,11 +137,18 @@ struct RPBowAimSwing {
     u8 _20[0x4];
     f32 tilt;       // at 0x24
     f32 angle;      // at 0x28
-    u8 _2C[0x20];
+    f32 twist;      // at 0x2C
+    u8 _30[0x1C];
     f32 power;      // at 0x4C
     u8 _50[0x8];
     f32 speed;      // at 0x58
     f32 spin;       // at 0x5C
+    int frame;      // at 0x60
+    u8 _64[0x3C];
+    f32 area1;      // at 0xA0
+    f32 area2;      // at 0xA4
+    f32 sideA;      // at 0xA8
+    f32 sideB;      // at 0xAC
 };
 
 // The ball holder at 0x520 of the aim state
@@ -171,7 +179,10 @@ struct RPBowAimState {
     f32 maxSpeedRatio;   // at 0x47C
     nw4r::math::VEC3 spinAxis; // at 0x480
     nw4r::math::VEC3 spinBase; // at 0x48C
-    u8 _498[0x3C];
+    u8 debugDraw;        // at 0x498
+    u8 _499[0x13];
+    int areaFrames;      // at 0x4AC
+    u8 _4B0[0x24];
     f32 liftScale;       // at 0x4D4
     int holdFrames;      // at 0x4D8
     f32 speedBlend;      // at 0x4DC
@@ -190,7 +201,7 @@ struct RPBowAimState {
     u8 leftHanded;       // at 0x4FE
     u8 _4FF;
     f32 center;          // at 0x500
-    u8 _504[0x4];
+    int judge;           // at 0x504
     int hitSide;         // at 0x508
     bool fast;           // at 0x50C
     u8 _50D[0x3];
@@ -427,6 +438,316 @@ f32 fn_80321FB0(void* /* pThis */, f32 column, f32 row) {
     }
 
     return rowFrac * (values[rowIdx + 1] - values[rowIdx]) + values[rowIdx];
+}
+
+// Debug drawing helpers of RPUtlLytBase. The colors are packed RGBA words.
+void fn_801C38B8(const char* pText, u32 color, int center, f32 x, f32 y,
+                 f32 scale);
+void fn_801C39CC(f32 x, f32 y);
+void fn_801C39E4();
+void beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(u32 color, u16 num, u8 width);
+void fn_801C3B94(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
+void fn_801C3CB0(u32 color, f32 x0, f32 y0, f32 x1, f32 y1);
+void fn_801C3D40(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
+
+// The last swing areas shown by the debug view
+static f32 lbl_804BF9B0[2];
+
+// The launch angle for a swing angle (same as in fn_8032212C)
+static inline f32 CalcLaunchAngle(const RPBowAimState* pState, f32 angle) {
+    if (angle > 1.570795f) {
+        angle = 1.570795f + angle;
+        return pState->curveHigh * (3.14159f - angle) + angle;
+    } else if (angle < -1.570795f) {
+        return pState->curveLow;
+    } else {
+        return -(1.570795f - angle) * pState->curveScale + 3.14159f;
+    }
+}
+
+// Reads column 7 of the Excel table at a fractional row
+static inline f32 GetStraightRate(f32 x) {
+    int idx = (int)x;
+    f32 frac = x - idx;
+    if (idx < 0) {
+        idx = 0;
+    }
+
+    if (idx >= lbl_804C5DC8 - 1) {
+        int last = lbl_804C5DC8 - 1;
+        return static_cast<RPBowExcelTable*>(RPBowExcelData::sInstance->pGlobalFile)->rows[last][7];
+    }
+    RPBowExcelTable* pTable = static_cast<RPBowExcelTable*>(RPBowExcelData::sInstance->pGlobalFile);
+    return frac * (pTable->rows[idx + 1][7] - pTable->rows[idx][7]) +
+           pTable->rows[idx][7];
+}
+
+// Reads the speed table at a fractional index
+static inline f32 GetSpeedValue(f32 x) {
+    int idx = (int)x;
+    f32 frac = x - idx;
+    if (idx < 0) {
+        idx = 0;
+    }
+
+    if (idx >= lbl_804C5DCC - 1) {
+        int last = lbl_804C5DCC - 1;
+        return static_cast<RPBowExcelSpeeds*>(RPBowExcelData::sInstance->pGlobalFile)->values[last];
+    }
+    RPBowExcelSpeeds* pSpeeds = static_cast<RPBowExcelSpeeds*>(RPBowExcelData::sInstance->pGlobalFile);
+    return frac * (pSpeeds->values[idx + 1] - pSpeeds->values[idx]) +
+           pSpeeds->values[idx];
+}
+
+/**
+ * @brief Draws the debug view of the throw: the swing dial, the curve table
+ * and the speed table
+ *
+ * TODO: 98.8%. The code is the same; only float register numbers differ
+ * (the launch angle and 15.0f in the first loop, the point in the second
+ * loop, and the graph locals are one register lower).
+ */
+void fn_80320EFC(RPBowAimState* pState) {
+    char buf3[256];
+    char buf2[256];
+    char buf1[256];
+    char buf0[256];
+
+    if (!pState->debugDraw) {
+        return;
+    }
+
+    // Swing dial
+    {
+        f32 left = 50.0f;
+        f32 right = 180.0f;
+        f32 top = 300.0f;
+        f32 bottom = 430.0f;
+        f32 cx = 0.5f * (left + right);
+        f32 cy = 0.5f * (top + bottom);
+
+        fn_801C3B94(0x60FFFFFF, 8, left, cy, right, cy);
+        fn_801C3B94(0x60FFFFFF, 8, cx, top, cx, bottom);
+        fn_801C3D40(0x60FFFFFF, 8, left, top, right, bottom);
+        f32 s = (f32)std::sin(pState->pSwing->tilt);
+        f32 c = (f32)std::cos(pState->pSwing->tilt);
+        fn_801C3B94(0xFFFFFF00, 24, cx, cy, 60.0f * c + cx, 60.0f * s + cy);
+
+        for (int i = 0; i < 32; i++) {
+            f32 a = 2.0f * (3.14159f * (i / 32.0f)) - 3.14159f;
+            f32 px = 60.0f * (f32)std::cos(a) + cx;
+            f32 py = 60.0f * (f32)std::sin(a) + cy;
+            fn_801C3CB0(0xC0FF0000, cx - 2.0f, cy - 2.0f, 2.0f + cx,
+                        2.0f + cy);
+            f32 launch = CalcLaunchAngle(pState, a);
+            f32 ls = (f32)std::sin(CalcLaunchAngle(pState, a));
+            f32 lc = (f32)std::cos(launch);
+            fn_801C3B94(0xC0FFFFFF, 8, px, py, px - 15.0f * lc,
+                        py - 15.0f * ls);
+        }
+
+        f32 a;
+        a = 0.0f;
+        s = (f32)std::sin(a);
+        c = (f32)std::cos(a);
+        fn_801C38B8("0", 0xFFFFFFFF, 1, 80.0f * c + cx, 80.0f * s + cy,
+                    1.0f);
+        a = 1.570795f;
+        s = (f32)std::sin(a);
+        c = (f32)std::cos(a);
+        fn_801C38B8("90", 0xFFFFFFFF, 1, 80.0f * c + cx, 80.0f * s + cy - 5.0f,
+                    1.0f);
+        a = -1.570795f;
+        s = (f32)std::sin(a);
+        c = (f32)std::cos(a);
+        fn_801C38B8("-90", 0xFFFFFFFF, 1, 80.0f * c + cx, 80.0f * s + cy,
+                    1.0f);
+        a = -2.9670572f;
+        s = (f32)std::sin(a);
+        c = (f32)std::cos(a);
+        fn_801C38B8("-180", 0xFFFFFFFF, 1, 80.0f * c + cx, 80.0f * s + cy - 3.0f,
+                    1.0f);
+        a = 3.14159f;
+        s = (f32)std::sin(a);
+        c = (f32)std::cos(a);
+        fn_801C38B8("180", 0xFFFFFFFF, 1, 80.0f * c + cx, 80.0f * s + cy,
+                    1.0f);
+
+        for (int i = 0; i < 64; i++) {
+            f32 a = 2.0f * (3.14159f * (i / 64.0f)) - 3.14159f;
+            f32 px = 50.0f * (f32)std::cos(a) + cx;
+            f32 py = 50.0f * (f32)std::sin(a) + cy;
+            u8 c = 255.0f *
+                   fn_80321F0C(reinterpret_cast<RPBowAngleMaps*>(pState), a);
+            fn_801C3CB0(0xFF000000 | c << 16 | c << 8 | c, px - 3.0f,
+                        py - 3.0f, 3.0f + px, 3.0f + py);
+        }
+
+        if (pState->pSwing->active) {
+            c = (f32)std::cos(WrapAngle(pState->pSwing->angle));
+            s = (f32)std::sin(WrapAngle(pState->pSwing->angle));
+            fn_801C3B94(0xFFA00000, 16, cx, cy, 80.0f * c + cx,
+                        80.0f * s + cy);
+            s = (f32)std::sin(pState->pSwing->twist);
+            c = (f32)std::cos(pState->pSwing->twist);
+            fn_801C3B94(0xFFFF00FF, 16, cx, cy, 80.0f * c + cx,
+                        80.0f * s + cy);
+        }
+    }
+
+    // Curve table
+    {
+        f32 x0 = 570.0f;
+        f32 y0 = 350.0f;
+        f32 w = 200.0f;
+        f32 h = 330.0f;
+        f32 sx = 12.0f;
+        f32 sy = 28.0f;
+
+        fn_801C3CB0(0xA0000000, x0 - 80.0f, y0 - h - 50.0f, x0 + w + 50.0f,
+                    y0 + 300.0f);
+        fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0 + w, y0);
+        fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0, y0 - h);
+
+        for (f32 col = 1.0f; col <= 16.0f; col += 1.0f) {
+            f32 x;
+            f32 y;
+            beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFF808000, 16, 8);
+            for (int i = 0; i < 16; i++) {
+                f32 t = 16.0f * (i / 16.0f);
+                y = y0 - sy * fn_80321FB0(pState, col, t);
+                x = sx * t + x0;
+                fn_801C39CC(x, y);
+            }
+            fn_801C39E4();
+            std::sprintf(buf2, "P=%3.2f", col);
+            fn_801C38B8(buf2, 0xFFFF00FF, 0, x, y, 0.7f);
+        }
+
+        beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFF80FF80, 16, 8);
+        for (int i = 0; i < 16; i++) {
+            f32 t = 16.0f * (i / 16.0f);
+            fn_801C39CC(sx * t + x0,
+                        y0 - sy * (10.0f * GetStraightRate(t)));
+        }
+        fn_801C39E4();
+
+        if (pState->pSwing->spinReady) {
+            f32 x = sx * (10.0f * pState->pSwing->spin) + x0;
+            fn_801C3B94(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
+            std::sprintf(buf3, "%3.2f", 10.0f * pState->pSwing->spin);
+            fn_801C38B8(buf3, 0xFFFF00FF, 1,
+                        sx * (10.0f * pState->pSwing->spin) + x0,
+                        36.0f + y0, 1.0f);
+
+            beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFFFFFF00, 16, 8);
+            for (int i = 0; i < 16; i++) {
+                f32 t = 16.0f * (i / 16.0f);
+                f32 v = fn_80321FB0(pState, pState->pSwing->speed, t);
+                fn_801C39CC(sx * t + x0, y0 - sy * v);
+            }
+            fn_801C39E4();
+
+            f32 v = fn_80321FB0(pState, pState->pSwing->speed,
+                                10.0f * pState->pSwing->spin);
+            fn_801C3B94(0xFFFF00FF, 8, x0 - 20.0f, y0 - sy * v, x0 + w,
+                        y0 - sy * v);
+            std::sprintf(buf3, "%3.2f", v);
+            fn_801C38B8(buf3, 0xFFFF00FF, 1, x0 - 42.0f, y0 - sy * v, 1.0f);
+            std::sprintf(buf3, "\x83\x70\x83\x8F\x81\x5B:%3.2f",
+                         pState->pSwing->speed);
+            fn_801C38B8(buf3, 0xFFFF00FF, 1, 0.8f * w + x0, y0 - 30.0f, 1.0f);
+        }
+
+        if (pState->pSwing->speedReady && pState->pSwing->speedMode == 2) {
+            std::sprintf(
+                buf3,
+                "\x83\x58\x83\x67\x83\x8C\x81\x5B\x83\x67\x90\xAC\x97\xA7:%5.2f",
+                GetStraightRate(10.0f * pState->pSwing->spin));
+            fn_801C38B8(buf3, 0xFF40FF40, 1, w * 0.5f + x0,
+                        y0 - h * 0.5f - 80.0f, 1.0f);
+            f32 y =
+                y0 - sy * (10.0f * GetStraightRate(10.0f * pState->pSwing->spin));
+            fn_801C3B94(0xFF40FF40, 8, x0 - 20.0f, y, x0 + w, y);
+        }
+    }
+
+    // Speed table
+    {
+        f32 x0 = 80.0f;
+        f32 y0 = 200.0f;
+        f32 w = 200.0f;
+        f32 h = 180.0f;
+        f32 sx = 12.0f;
+        f32 sy = 17.0f;
+
+        fn_801C3CB0(0xA0000000, x0 - 80.0f, y0 - h - 50.0f, x0 + w + 50.0f,
+                    y0 + 45.0f);
+        fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0 + w, y0);
+        fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0, y0 - h);
+
+        beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFFFFFF00, 32, 8);
+        for (int i = 0; i < 32; i++) {
+            f32 t = 16.0f * (i / 32.0f);
+            fn_801C39CC(sx * t + x0, y0 - sy * GetSpeedValue(t));
+        }
+        fn_801C39E4();
+
+        if (pState->pSwing->active) {
+            f32 x = sx * pState->pSwing->speed + x0;
+            fn_801C3B94(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
+            std::sprintf(buf1, "%3.2f", pState->pSwing->speed);
+            fn_801C38B8(buf1, 0xFFFF00FF, 1,
+                        sx * pState->pSwing->speed + x0, 36.0f + y0, 1.0f);
+
+            f32 v = GetSpeedValue(pState->pSwing->speed);
+            fn_801C3B94(0xFFFF00FF, 8, x0 - 20.0f, y0 - sy * v, x0 + w,
+                        y0 - sy * v);
+            std::sprintf(buf1, "%3.2f", v);
+            fn_801C38B8(buf1, 0xFFFF00FF, 1, x0 - 42.0f, y0 - sy * v, 1.0f);
+        }
+    }
+
+    // Swing areas and the judgement
+    if (pState->pSwing->active) {
+        if (pState->pSwing->frame < pState->areaFrames) {
+            f32 a1 = pState->pSwing->area1;
+            f32 a2 = pState->pSwing->area2;
+            lbl_804BF9B0[0] = a1;
+            lbl_804BF9B0[1] = a2;
+        }
+
+        std::sprintf(buf0,
+                     "\x96\xCA\x90\xCF\x31:%3.2f  \x96\xCA\x90\xCF\x32:%3.2f",
+                     lbl_804BF9B0[0], lbl_804BF9B0[1]);
+        fn_801C38B8(buf0, 0xFFFFFFFF, 0, 570.0f, 400.0f, 1.0f);
+        std::sprintf(buf0, "-:%3.2f%%",
+                     pState->pSwing->sideA /
+                         (pState->pSwing->sideA + pState->pSwing->sideB));
+        fn_801C38B8(buf0, 0xFFFFFFFF, 0, 570.0f, 420.0f, 1.0f);
+
+        if (pState->judge == 1) {
+            fn_801C38B8("\x90\xE2\x91\xCE\x81\x40\x89\x45", 0xFFFFFFFF, 0,
+                        570.0f, 440.0f, 1.0f);
+        }
+        if (pState->judge == 2) {
+            fn_801C38B8("\x90\xE2\x91\xCE\x81\x40\x8D\xB6", 0xFFFFFFFF, 0,
+                        570.0f, 440.0f, 1.0f);
+        }
+        if (pState->judge == 3) {
+            fn_801C38B8("\x89\x89\x8F\x6F\x81\x40\x89\x45", 0xFFFFFFFF, 0,
+                        570.0f, 440.0f, 1.0f);
+        }
+        if (pState->judge == 4) {
+            fn_801C38B8("\x89\x89\x8F\x6F\x81\x40\x8D\xB6", 0xFFFFFFFF, 0,
+                        570.0f, 440.0f, 1.0f);
+        }
+        if (pState->judge == 5) {
+            fn_801C38B8("\x82\x77\x83\x8C\x81\x5B\x83\x67\x82\xC5\x83\x41"
+                        "\x83\x45\x83\x67",
+                        0xFFFFFFFF, 0, 570.0f, 440.0f, 1.0f);
+        }
+    }
 }
 
 /**
