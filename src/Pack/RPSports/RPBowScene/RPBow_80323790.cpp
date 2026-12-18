@@ -240,6 +240,22 @@ void LaneContext::fn_80323DD0() {
 }
 #pragma pop
 
+extern "C" void fn_8032781C(LaneContext* pLane);
+
+/**
+ * @brief Resets the lane's throw state and its pins
+ */
+void LaneContext::fn_803277B4() {
+    field_1EE0 = -1;
+    field_1EE4 = -1;
+    field_1EF4 = -1;
+    std::memset(&throwContext, 0, sizeof(ThrowContext));
+    field_1EC0 = 0;
+    field_1EC4 = 0;
+    ResetPinSetterState(0);
+    ::fn_8032781C(this);
+}
+
 extern "C" {
 
 /**
@@ -654,6 +670,18 @@ void fn_80324AA8(RPBowIdQuad* p) {
 void fn_80324AA0(RPBowIdQuad* p, int extra) {
     p->extra = extra;
 }
+
+#pragma push
+#pragma dont_inline on
+/**
+ * @brief Resets the lane's pins to a full rack
+ */
+void fn_8032781C(LaneContext* pLane) {
+    RPBowIdQuad status;
+    fn_80324AC0(&status);
+    pLane->fn_80327330(reinterpret_cast<PinStatus*>(&status));
+}
+#pragma pop
 
 bool fn_8032498C(PinPhysicsBody* pBody) {
     return pBody->unkFlag_0x250;
