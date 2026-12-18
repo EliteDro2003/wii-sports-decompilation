@@ -217,8 +217,9 @@ Newest first. One entry per working session: what changed, what's next.
   - `fn_80316B08` (sets reverse culling on a lane NPC's Mii models) matches. `RPBowLaneDataHolder::SetVisibility` now matches too, as a side effect of the base-class fix; `SetDrawGroup` is still at 98.5%.
   - `RPBowNpcContext::fn_80334270` (resets the action state and picks a random heading) matches on the first try from the m2c draft. Still near-misses after variant tries: `LinkNpcLanes` (two loop registers swapped), `Reset` in `RPBowBackgroundNpcManager` (same), `SetDrawGroup` (index add order), `fn_8032E43C` (one `subi`).
   - `LaneContext::fn_803394C0` (a limit check around `fn_8033C3B0`) matches; both now use their mangled member names in `symbols.txt`. Not started because they build templated sound actors: `fn_803380DC`, `fn_80346440`, `fn_80327AF0`.
+  - `fn_80313CCC` (ends the current Bowling game mode and starts another) matches. The scene root holds five `IRPBowGameMode` pointers at 0xB4 and the active one at 0x120. Its caller `fn_80313F60` (new-game setup) is in, but one register still differs: the original keeps the constant 1 in `r0` and loads the mode into `r3`.
 - **2026-12-18 (second machine, later)**
-  - Overall 36.67% matched, 30.97% linked; Bowling 14.15% matched. None of the new units link yet.
+  - Overall 36.68% matched, 30.97% linked; Bowling 14.31% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.

@@ -84,21 +84,66 @@ public:
 };
 
 // The scene parts reset when a game restarts
+// One of the five Bowling game modes
+class IRPBowGameMode {
+public:
+    virtual void Start(s32 playerNum, u8 arg2, bool* pFlags, u8 arg4, s32 arg5,
+                       s32 arg6, bool arg7) = 0; // at 0x8
+    virtual void VF_0xC() = 0;                   // at 0xC
+    virtual void VF_0x10() = 0;                  // at 0x10
+    virtual void End() = 0;                      // at 0x14
+};
+
 struct RPBowSceneRoot {
     u8 _00[0xA4];
     RPBowGlobalLaneManager* pLanes;       // at 0xA4
     LaneContext* pLaneA;                  // at 0xA8
     LaneContext* pLaneB;                  // at 0xAC
-    u8 _B0[0x2C];
+    u8 _B0[0x4];
+    IRPBowGameMode* pModes[5];            // at 0xB4
+    u8 _C8[0x14];
     RPBowSceneHelper* pHelper;            // at 0xDC
     u8 _E0[0x4];
     void* pSwing;                         // at 0xE4
-    u8 _E8[0x4];
+    f32 field_0xE8;                       // at 0xE8
     RPBowCameraTransform* pCamTransform;  // at 0xEC
     RPBowCameraController* pCamController; // at 0xF0
     RPBowSceneObjectManager* pObjMgr;     // at 0xF4
     void* pGameMode;                      // at 0xF8
+    u8 _FC[0x10];
+    bool field_0x10C[4];                  // at 0x10C
+    u8 field_0x110;                       // at 0x110
+    u8 _111[0x1];
+    u8 field_0x112;                       // at 0x112
+    u8 _113[0x5];
+    s32 field_0x118;                      // at 0x118
+    s32 field_0x11C;                      // at 0x11C
+    IRPBowGameMode* pMode;                // at 0x120
+    s32 field_0x124;                      // at 0x124
+    u8 field_0x128;                       // at 0x128
+    s32 field_0x12C;                      // at 0x12C
+    s32 field_0x130;                      // at 0x130
+    u8 _134[0x4];
+    bool field_0x138;                     // at 0x138
 };
+
+// Game setup passed in from the menu
+struct RPBowGameSetup {
+    bool IsMode0() const { return field_0x8 == 0; }
+    bool IsMode1() const { return field_0x8 == 1; }
+    s32 GetMode() const { return field_0x8; }
+
+    u8 _00[0x8];
+    s32 field_0x8; // at 0x8
+    s32 field_0xC; // at 0xC
+};
+
+extern "C" void* lbl_804BF740;
+extern "C" RPBowGameSetup* lbl_804BF708;
+extern "C" s32 fn_801F9410(void* pMgr);
+extern "C" void* fn_801F9390(void* pMgr, s32 playerNo);
+extern "C" BOOL fn_801F8494(void* pPlayer);
+extern u8 lbl_804BF998;
 
 extern "C" void fn_8031EB70(void* pSwing);
 extern "C" void fn_803305D8(void* pGameMode);
@@ -152,6 +197,63 @@ RPBowScene::~RPBowScene() {}
 
 extern "C" {
 
+void fn_80313E68(RPBowSceneRoot* pRoot);
+
+/**
+ * @brief Ends the current game mode and starts another
+ */
+void fn_80313CCC(RPBowSceneRoot* pRoot, s32 mode) {
+    pRoot->field_0x118 = mode;
+
+    if (pRoot->pMode != NULL) {
+        pRoot->pMode->End();
+        fn_80313E68(pRoot);
+        pRoot->pMode = NULL;
+    }
+
+    if (mode == 0) {
+        pRoot->pMode = pRoot->pModes[0];
+        pRoot->pMode->Start(pRoot->field_0x124, pRoot->field_0x128,
+                            pRoot->field_0x10C, pRoot->field_0x110,
+                            pRoot->field_0x12C, pRoot->field_0x130,
+                            pRoot->field_0x138);
+    }
+
+    if (mode == 1) {
+        pRoot->pMode = pRoot->pModes[1];
+        pRoot->pMode->Start(pRoot->field_0x124, pRoot->field_0x128,
+                            pRoot->field_0x10C, pRoot->field_0x110,
+                            pRoot->field_0x12C, pRoot->field_0x130,
+                            pRoot->field_0x138);
+    }
+
+    if (mode == 2) {
+        pRoot->pMode = pRoot->pModes[2];
+        pRoot->pMode->Start(pRoot->field_0x124, pRoot->field_0x128,
+                            pRoot->field_0x10C, pRoot->field_0x110,
+                            pRoot->field_0x12C, pRoot->field_0x130,
+                            pRoot->field_0x138);
+    }
+
+    if (mode == 3) {
+        pRoot->pMode = pRoot->pModes[3];
+        pRoot->pMode->Start(pRoot->field_0x124, pRoot->field_0x128,
+                            pRoot->field_0x10C, pRoot->field_0x110,
+                            pRoot->field_0x12C, pRoot->field_0x130,
+                            pRoot->field_0x138);
+    }
+
+    if (mode == 4) {
+        pRoot->pMode = pRoot->pModes[4];
+        pRoot->pMode->Start(pRoot->field_0x124, pRoot->field_0x128,
+                            pRoot->field_0x10C, pRoot->field_0x110,
+                            pRoot->field_0x12C, pRoot->field_0x130,
+                            pRoot->field_0x138);
+    }
+
+    lbl_804BF998 = pRoot->field_0x112;
+}
+
 /**
  * @brief Resets the scene for a new game
  */
@@ -196,6 +298,55 @@ void fn_80313E68(RPBowSceneRoot* pRoot) {
 
     pRoot->pCamController->ResetCameraController();
     fn_8034FA68(lbl_804BFA00);
+}
+
+/**
+ * @brief Resets the scene and applies the game setup
+ */
+void fn_80313F60(RPBowSceneRoot* pRoot) {
+    fn_80313E68(pRoot);
+    pRoot->pMode = NULL;
+    pRoot->field_0xE8 = 3.4f;
+    pRoot->field_0x11C = 0;
+
+    if (lbl_804BF740 != NULL) {
+        pRoot->field_0x124 = fn_801F9410(lbl_804BF740);
+        if (pRoot->field_0x124 < 1) {
+            pRoot->field_0x124 = 1;
+        }
+    }
+
+    for (int i = 0; i < 4; i++) {
+        void* pPlayer = fn_801F9390(lbl_804BF740, i);
+        if (pPlayer != NULL) {
+            pRoot->field_0x10C[i] = !fn_801F8494(pPlayer);
+        }
+    }
+
+    if (lbl_804BF708 != NULL) {
+        if (lbl_804BF708->GetMode() == 0 || lbl_804BF708->GetMode() == 1) {
+            pRoot->field_0x124 = 1;
+            if (lbl_804BF708->GetMode() == 0) {
+                pRoot->field_0x138 = 1;
+            } else {
+                pRoot->field_0x138 = 0;
+            }
+
+            switch (lbl_804BF708->field_0xC) {
+            case 0:
+                fn_80313CCC(pRoot, 3);
+                break;
+            case 1:
+                fn_80313CCC(pRoot, 1);
+                break;
+            case 2:
+                fn_80313CCC(pRoot, 2);
+                break;
+            }
+        } else {
+            fn_80313CCC(pRoot, 0);
+        }
+    }
 }
 
 /**
