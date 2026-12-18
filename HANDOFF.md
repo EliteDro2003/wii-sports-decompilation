@@ -238,6 +238,7 @@ Newest first. One entry per working session: what changed, what's next.
   - `PhysicsBody::fn_80329088` (clears the body state, sets radius and damping, resets the basis) matches. The constant axis locals must be declared after the damping stores to get the original order of the dead stack stores.
   - `fn_80328C00` (one physics body step: damp the velocities, add this frame's deltas) matches. Writing `position += min + max` inline, not through named delta locals, took it from 94 differing lines to 0.
   - `fn_80329184` (zeroes every body state vector through `VEC3(0,0,0)` temporaries) matches.
+  - `fn_80328994` (re-orthonormalizes the body basis: each axis moves halfway toward the cross product of the other two until the three lengths sum to 2.8) is in at 94.3%. An EGG-style cross helper with named `fx`/`fy`/`fz` brought it from 68 to 52 differing lines; the rest is float register allocation.
 - **2026-12-18 (second machine, later)**
   - Overall 36.83% matched, 30.97% linked; Bowling 16.22% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.

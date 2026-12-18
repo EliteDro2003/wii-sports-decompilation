@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
+#include <cmath>
 #include <cstring>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
@@ -140,4 +141,58 @@ extern "C" void fn_80329184(PhysicsBody* pBody) {
     rState.minAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
     rState.maxAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
     rState.previousPosition = rState.position;
+}
+
+static inline nw4r::math::VEC3 CrossVec(const nw4r::math::VEC3& rA,
+                                        const nw4r::math::VEC3& rB) {
+    f32 fx = rA.y * rB.z - rA.z * rB.y;
+    f32 fy = rA.z * rB.x - rA.x * rB.z;
+    f32 fz = rA.x * rB.y - rA.y * rB.x;
+    return nw4r::math::VEC3(fx, fy, fz);
+}
+
+/**
+ * @brief Pulls the body's basis back to orthonormal. Each axis is moved
+ * halfway towards the cross product of the other two until the three cross
+ * products are close to unit length.
+ */
+extern "C" void fn_80328994(PhysicsBody* pBody) {
+    f32 total;
+
+    do {
+        PSVECNormalize(pBody->state.basisX, pBody->state.basisX);
+        PSVECNormalize(pBody->state.basisY, pBody->state.basisY);
+        PSVECNormalize(pBody->state.basisZ, pBody->state.basisZ);
+
+        nw4r::math::VEC3 crossYZ =
+            CrossVec(pBody->state.basisY, pBody->state.basisZ);
+        nw4r::math::VEC3 crossZX =
+            CrossVec(pBody->state.basisZ, pBody->state.basisX);
+        nw4r::math::VEC3 crossXY =
+            CrossVec(pBody->state.basisX, pBody->state.basisY);
+
+        f32 len = std::sqrtf(crossYZ.x * crossYZ.x + crossYZ.y * crossYZ.y +
+                             crossYZ.z * crossYZ.z);
+        f32 inv = 1.0f / len;
+        pBody->state.basisX.x = 0.5f * (pBody->state.basisX.x + inv * crossYZ.x);
+        pBody->state.basisX.y = 0.5f * (pBody->state.basisX.y + inv * crossYZ.y);
+        pBody->state.basisX.z = 0.5f * (pBody->state.basisX.z + inv * crossYZ.z);
+        total = len;
+
+        len = std::sqrtf(crossZX.x * crossZX.x + crossZX.y * crossZX.y +
+                             crossZX.z * crossZX.z);
+        inv = 1.0f / len;
+        pBody->state.basisY.x = 0.5f * (pBody->state.basisY.x + inv * crossZX.x);
+        pBody->state.basisY.y = 0.5f * (pBody->state.basisY.y + inv * crossZX.y);
+        pBody->state.basisY.z = 0.5f * (pBody->state.basisY.z + inv * crossZX.z);
+        total += len;
+
+        len = std::sqrtf(crossXY.x * crossXY.x + crossXY.y * crossXY.y +
+                             crossXY.z * crossXY.z);
+        inv = 1.0f / len;
+        pBody->state.basisZ.x = 0.5f * (pBody->state.basisZ.x + inv * crossXY.x);
+        pBody->state.basisZ.y = 0.5f * (pBody->state.basisZ.y + inv * crossXY.y);
+        pBody->state.basisZ.z = 0.5f * (pBody->state.basisZ.z + inv * crossXY.z);
+        total += len;
+    } while (total < 2.8f);
 }
