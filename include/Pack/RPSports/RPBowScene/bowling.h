@@ -760,14 +760,11 @@ struct KokeshiGroupPair {
     RPSysKokeshi* reflectionKokeshi;  // offset 0x4, size 0x4
 };
 
-class RPBowLaneDataHolder : public IRPSysHostIOSocket {
+class RPBowLaneDataHolder : public RPBowDebugObject, public IRPSysHostIOSocket {
 public:
     // total size: 0x130
     virtual ~RPBowLaneDataHolder();
-    virtual void VF_0x08();  // vtable index 2 (offset 0x8)
-    virtual void VF_0x0C(int);  // vtable index 3 (offset 0xC)
 
-    void* unkPtr_0x04;            // offset 0x4, size 0x4
     u32 mCurrentGroup;            // offset 0x8, size 0x4
     float field_0x0C;             // offset 0xC, size 0x4
     float field_0x10;             // offset 0x10, size 0x4
@@ -2544,4 +2541,13 @@ public:
     u8 _0D[0x3];
     u8 data[0xDC];  // at 0x10
     u8 _EC[0x60];   // at 0xEC
+};
+
+// The scene's sound state (scene offset 0xA0, 0x538 bytes; set up by
+// fn_80323228). The name is a guess.
+class RPBowSoundManager : public IRPSysHostIOSocket {
+public:
+    virtual ~RPBowSoundManager();
+
+    u8 _04[0x534];
 };

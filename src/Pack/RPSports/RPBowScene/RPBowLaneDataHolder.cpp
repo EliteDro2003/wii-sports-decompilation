@@ -5,12 +5,14 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
-// TODO: Only the small functions are decompiled. The two thunks
-// fn_80320D8C and fn_80320D94 are left, as are the large lane NPC
-// functions.
+// TODO: Only the small functions are decompiled. The sound actor
+// destructor fn_80320C7C and its thunk fn_80320D94 are left, as are the
+// large lane NPC functions.
 
 extern "C" void fn_80320830(RPBowLaneDataHolder* pHolder, int, int);
 extern "C" void fn_801FFE90(void* pModelData, RPGrpModel* pModel);
+
+RPBowLaneDataHolder::~RPBowLaneDataHolder() {}
 
 RPBowExcelData* RPBowExcelData::sInstance;
 

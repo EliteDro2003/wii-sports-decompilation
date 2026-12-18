@@ -120,6 +120,8 @@ RPBowSceneObjectManager::~RPBowSceneObjectManager() {}
 
 RPBowSwingTrack::~RPBowSwingTrack() {}
 
+RPBowSoundManager::~RPBowSoundManager() {}
+
 RPBowGetterA::~RPBowGetterA() {}
 
 RPBowFxSetter::~RPBowFxSetter() {}
