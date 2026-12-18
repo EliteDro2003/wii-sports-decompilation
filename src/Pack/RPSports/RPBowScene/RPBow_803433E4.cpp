@@ -44,7 +44,9 @@ struct RPBowLaneStatusView {
     u8 _B2[0x2];
     s32 forced;   // at 0xB4
     s32 limit;    // at 0xB8
-    u8 _BC[0x14];
+    PinStatus pins; // at 0xBC
+
+    void SetPins(const PinStatus& p) { pins = p; }
     s32 current;  // at 0xD0
     bool flagD4;  // at 0xD4
     u8 _D5[0x3];
@@ -95,6 +97,15 @@ struct RPBowStartControllers {
     s32 directions[4]; // at 0xC
 };
 
+// Saved pin and obstacle poses for one lane
+struct RPBowLaneSnapshot {
+    u8 _000[0xBE8];
+    s32 pinCount;                           // at 0xBE8
+    nw4r::math::MTX34 obstacleMtx[16];      // at 0xBEC
+    f32 obstacleScale[16];                  // at 0xEEC
+    s32 obstacleCount;                      // at 0xF2C
+};
+
 struct RPBowStartScene {
     u8 _00[0x4];
     union {
@@ -108,10 +119,11 @@ struct RPBowStartScene {
     void* pModeOwner;                  // at 0x18
     LaneContext* pLane;                // at 0x1C
     void* pModeHolder;                 // at 0x20
-    void* pPinManager;                 // at 0x24
+    RPBowObstacleManager* pObstacleMgr; // at 0x24
     RPBowStartControllers* pControllers; // at 0x28
     void* pModeVal;                    // at 0x2C
-    u8 _30[0x1C7A4];
+    RPBowLaneSnapshot snapshots[20]; // at 0x30
+    u8 _12FF0[0x97E4];
     s32 mode;      // at 0x1C7D4
     s32 step;      // at 0x1C7D8
     u8 option;     // at 0x1C7DC
@@ -136,7 +148,7 @@ extern "C" void fn_8031F28C(RPBowStartHolder* pHolder, int arg);
 extern "C" void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowStartHolder* pHolder);
 extern "C" void fn_80347C9C(RPBowStartControllers* pCtrl, s32 playerNo);
 extern "C" void fn_80345D88(RPBowStartScene* pScene, u8 pos);
-extern "C" void fn_80344650(RPBowStartScene* pScene, s32 status, u8 pos, int arg);
+void UpdatePinHitState(PinStatus* pOut, RPBowObstacleManager* pMgr, u32 status, u32 pos);
 extern "C" void fn_80347BA8(RPBowStartControllers* pCtrl);
 extern "C" void fn_803305D8(void* pGameMode);
 extern "C" void fn_8032F6A4(void* pGameMode, void* pModeVal, void* pMode);
@@ -196,6 +208,86 @@ void fn_80344400(RPBowStartScene* pScene) {
 }
 
 /**
+ * @brief Places the neighbouring lanes' obstacles and resets the pins
+ *
+ * TODO: Not matching yet. The record pointer, the snapshot base and the
+ * scale pointer get r26-r28 in a different order than the original.
+ */
+void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg) {
+    pScene->pLane->laneXOffset = pScene->angle;
+    pScene->pObstacleMgr->ResetLaneObstacles(status, pos, pScene->angle);
+
+    f32 rightShift = 17.23f;
+    f32 leftShift = 16.47f;
+    ObstacleInstance* pInst;
+    for (int side = 0; side < 2; side++) {
+        pInst = &pScene->pObstacleMgr->obstacles[(side + 1) * 16];
+        int lane;
+        if (side == 0) {
+            lane = status - 1;
+        } else {
+            lane = status + 1;
+        }
+
+        if (lane >= 0 && lane < 20) {
+            for (int j = 0; j < 16; j++) {
+                pInst[j].active = 0;
+            }
+
+            for (int i = 0; i < pScene->snapshots[lane].obstacleCount; i++) {
+                nw4r::math::MTX34 mtx = pScene->snapshots[lane].obstacleMtx[i];
+                f32 offset;
+                if ((status & 1) == 0) {
+                    if (side == 0) {
+                        offset = -leftShift;
+                    } else {
+                        offset = rightShift;
+                    }
+                } else if (side == 0) {
+                    offset = 0.0f;
+                } else {
+                    offset = rightShift + leftShift;
+                }
+                mtx._03 += offset;
+
+                pInst->body.fn_80329088(10.0f, 0.5f, 1.0f, 0.0f);
+                pInst->body.state.position = nw4r::math::VEC3(mtx._03, mtx._13, mtx._23);
+                pInst->body.state.basisX = nw4r::math::VEC3(mtx._00, mtx._10, mtx._20);
+                pInst->body.state.basisY = nw4r::math::VEC3(mtx._01, mtx._11, mtx._21);
+                pInst->body.state.basisZ = nw4r::math::VEC3(mtx._02, mtx._12, mtx._22);
+                pInst->baseScale = pScene->snapshots[lane].obstacleScale[i];
+                pInst->active = 1;
+                pInst++;
+            }
+        }
+    }
+
+    pScene->pObstacleMgr->UpdateObstacleCollisionBounds();
+    // The lane status at 0x20CC is not named in the header yet
+    *reinterpret_cast<s32*>(static_cast<LaneContextExt*>(pScene->pLane)->pad_0x20CC) = status;
+
+    PinStatus pins;
+    UpdatePinHitState(&pins, pScene->pObstacleMgr, status, pos);
+    pScene->pLane->fn_80327330(&pins);
+    pScene->pLane->ResetPinSetterState(0);
+    LaneContext* pLane = pScene->pLane;
+    pLane->field_1EC4 = 0;
+    pLane->field_1EC0 = 0;
+
+    PinStatus copy;
+    PinStatus hit;
+    UpdatePinHitState(&hit, pScene->pObstacleMgr, status, pos);
+    copy = hit;
+    pScene->pStatus->SetPins(copy);
+
+    if (arg) {
+        fn_8031FDC4(pScene->pHolder, 0, 1);
+    } else {
+        fn_8031FDC4(pScene->pHolder, 1, 0);
+    }
+}
+
+/**
  * @brief Sets up a new game on the lane
  */
 void fn_803460FC(RPBowStartScene* pScene, int, u8 option, u8* pPositions,
@@ -205,7 +297,7 @@ void fn_803460FC(RPBowStartScene* pScene, int, u8 option, u8* pPositions,
     }
 
     static_cast<LaneContextExt*>(pScene->pLane)->powerThrowsPinManager =
-        static_cast<RPBowPowerThrowsPinManager*>(pScene->pPinManager);
+        reinterpret_cast<RPBowPowerThrowsPinManager*>(pScene->pObstacleMgr);
     fn_80345D88(pScene, *pPositions);
 
     if (restart) {
