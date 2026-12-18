@@ -1378,7 +1378,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPUtility/RPUtlObject.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtl_801BFEA8.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtl_801C0D90.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlKokeshi.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlKokeshi.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlResourceManager.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlModelDebug.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlDohGraphSun.cpp"),
