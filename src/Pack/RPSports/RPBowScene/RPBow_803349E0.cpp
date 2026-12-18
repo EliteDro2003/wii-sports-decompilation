@@ -1,9 +1,10 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPAudio/RPSndAudioMgr.h>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
 // TODO: The relocation helper and the sphere searches fn_8033554C and
-// fn_803358B4 are decompiled. The large functions fn_803349E0,
-// fn_80334EFC and fn_80335DB0 are left.
+// fn_803358B4 and the demo step fn_80335DB0 are decompiled. The large
+// functions fn_803349E0 and fn_80334EFC are left.
 
 // A resource header whose first four words are offsets from its start
 struct RPBowResHeader {
@@ -66,6 +67,130 @@ static inline u16 GetPrismAttribute(u8* pPrism) {
 static inline f32 GetPrismNormalX(RPBowResHolder* pHolder, u8* pPrism) {
     u8* pNormals = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader)->pNormals;
     return *reinterpret_cast<f32*>(pNormals + *reinterpret_cast<u16*>(pPrism + 0x6) * 0xC);
+}
+
+// The training flags the demo step sets. Each change also clears "pressed".
+struct RPBowTrFlags {
+    u8 _00[0x7];
+    bool field_0x7;  // at 0x7
+    u8 _08[0xF];
+    bool field_0x17; // at 0x17
+    u8 _18[0x2];
+    bool field_0x1A; // at 0x1A
+    u8 _1B[0x3];
+    bool field_0x1E; // at 0x1E
+    u8 _1F[0x1];
+    bool field_0x20; // at 0x20
+    u8 _21[0x1];
+    bool pressed;    // at 0x22
+};
+
+// The camera parts the demo step touches
+struct RPBowTrCamera {
+    u8 _00[0x234];
+    int field_0x234; // at 0x234
+    u8 _238[0xF0];
+    int state;        // at 0x328
+    int counter;      // at 0x32C
+    u8 _330[0x4];
+    bool animFinished; // at 0x334
+};
+
+// A set of flags packed 30 to a word
+struct RPBowTrFlagSet {
+    u32 words[4]; // at 0x0
+    int count;    // at 0x10
+};
+
+// The score parts the demo step touches
+class RPBowTrScore {
+public:
+    virtual void VF_0x8();
+    virtual void VF_0xC();
+    virtual void VF_0x10();
+    virtual void VF_0x14();
+    virtual BOOL VF_0x18(); // at 0x18
+
+    u8 _04[0x39C];
+    RPBowTrFlagSet flags; // at 0x3A0
+    u8 _3B4[0x14];
+    bool field_0x3C8;     // at 0x3C8
+    bool field_0x3C9;     // at 0x3C9
+};
+
+// The lane parts the demo step touches
+struct RPBowTrLane {
+    u8 _00[0x1F50];
+    u8 field_0x1F50;  // at 0x1F50
+    u8 _1F51[0x53];
+    u8 field_0x1FA4;  // at 0x1FA4
+    u8 _1FA5[0x4C];
+    u8 field_0x1FF1;  // at 0x1FF1
+    u8 _1FF2[0x1];
+    u8 field_0x1FF3;  // at 0x1FF3
+    u8 _1FF4[0x8];
+    int field_0x1FFC; // at 0x1FFC
+    u8 _2000[0x950];
+    u8 field_0x2950;  // at 0x2950
+    u8 field_0x2951;  // at 0x2951
+    u8 _2952[0x86];
+    u8 field_0x29D8;  // at 0x29D8
+};
+
+// The training scene parts the demo step touches
+struct RPBowTrSceneC {
+    u8 _00[0x4];
+    RPBowTrFlags* pFlags;    // at 0x4
+    u8 _08[0x8];
+    RPBowTrCamera* pCamera;  // at 0x10
+    RPBowTrScore* pScore;    // at 0x14
+    u8 _18[0x4];
+    LaneContext* pLane;      // at 0x1C
+    u8 _20[0x4];
+    void* pController;       // at 0x24
+    u8 _28[0xC];
+    int mode;                // at 0x34
+    int timer;               // at 0x38
+    bool field_0x3C;         // at 0x3C
+    u8 _3D[0xB];
+    int field_0x48;          // at 0x48
+    u8 _4C[0x5];
+    bool field_0x51;         // at 0x51
+    u8 _52[0xE];
+    bool field_0x60;         // at 0x60
+    bool field_0x61;         // at 0x61
+    u8 _62[0x6];
+    int field_0x68;          // at 0x68
+};
+
+static inline RPBowTrLane* GetTrLane(RPBowTrSceneC* pScene) {
+    return reinterpret_cast<RPBowTrLane*>(pScene->pLane);
+}
+
+static inline void ResetTrLane(RPBowTrLane* pLane) {
+    pLane->field_0x1FA4 = 1;
+    pLane->field_0x1F50 = 0;
+    pLane->field_0x1FFC = 0;
+}
+
+static inline void SetTrCameraState(RPBowTrCamera* pCamera, int state) {
+    if (pCamera->state != state) {
+        pCamera->state = state;
+        pCamera->counter = -1;
+        pCamera->animFinished = false;
+    }
+}
+
+static inline int CountTrFlags(const RPBowTrFlagSet* pSet) {
+    int i;
+    int num = 0;
+    for (i = 0; i < pSet->count; i++) {
+        if (pSet->words[i / 30] & (1 << (i % 30))) {
+            num++;
+        }
+    }
+
+    return num;
 }
 
 extern "C" {
@@ -396,6 +521,173 @@ int fn_803358B4(RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
     } while (z <= maxZ);
 
     return num;
+}
+
+
+bool fn_80347AC4(void* pController);
+int fn_80347B0C(void* pController);
+
+/**
+ * @brief Steps the training demo and lets the player skip it
+ */
+void fn_80335DB0(RPBowTrSceneC* pScene) {
+    if (pScene->timer == 0) {
+        GetTrLane(pScene)->field_0x29D8 = 0;
+        if (!pScene->field_0x61) {
+            ResetTrLane(GetTrLane(pScene));
+        }
+
+        RPBowTrFlags* pFlags = pScene->pFlags;
+        pFlags->field_0x7 = true;
+        pFlags->pressed = false;
+        pScene->field_0x60 = false;
+
+        if (!pScene->pScore->VF_0x18()) {
+            RPBowTrFlags* pFlags = pScene->pFlags;
+            pFlags->field_0x20 = true;
+            pFlags->pressed = false;
+            pScene->field_0x60 = true;
+        }
+
+        RPBowTrLane* pLane = GetTrLane(pScene);
+        pLane->field_0x2951 = 0;
+        pLane->field_0x2950 = 0;
+        pScene->field_0x68 = 0;
+    }
+
+    RPBowTrLane* pLane = GetTrLane(pScene);
+    if ((pLane->field_0x1FF1 && pScene->timer != 0 && !pScene->field_0x60) ||
+        pLane->field_0x1FFC > 90) {
+        RPBowTrFlags* pFlags = pScene->pFlags;
+        pFlags->field_0x20 = true;
+        pFlags->pressed = false;
+
+        if (pScene->field_0x51) {
+            RPBowTrFlags* pFlags = pScene->pFlags;
+            pFlags->field_0x1E = true;
+            pFlags->pressed = false;
+        }
+    }
+
+    pScene->pLane->ResetPinSetterState(0);
+
+    BOOL done = FALSE;
+    if (pScene->field_0x61) {
+        if (pScene->timer == 0) {
+            RPBowTrFlags* pFlags = pScene->pFlags;
+            pFlags->field_0x1A = true;
+            pFlags->pressed = false;
+            SetTrCameraState(pScene->pCamera, 6);
+        }
+
+        if (pScene->timer > 180) {
+            pScene->field_0x68 = 180;
+        }
+    } else if (CountTrFlags(&pScene->pScore->flags) == 0) {
+        if (pScene->timer == 0) {
+            SetTrCameraState(pScene->pCamera, 14);
+            ResetTrLane(GetTrLane(pScene));
+            RPBowTrLane* pLane = GetTrLane(pScene);
+            pLane->field_0x2951 = 0;
+            pLane->field_0x2950 = 0;
+            pScene->pCamera->field_0x234 = 0;
+        }
+
+        if (pScene->timer == 120) {
+            ResetTrLane(GetTrLane(pScene));
+            RPBowTrLane* pLane = GetTrLane(pScene);
+            pLane->field_0x2951 = 0;
+            pLane->field_0x2950 = 0;
+            SetTrCameraState(pScene->pCamera, 15);
+            pScene->pCamera->field_0x234 = 0;
+        }
+
+        if (pScene->timer == 240) {
+            ResetTrLane(GetTrLane(pScene));
+            RPBowTrLane* pLane = GetTrLane(pScene);
+            pLane->field_0x2951 = 0;
+            pLane->field_0x2950 = 0;
+            SetTrCameraState(pScene->pCamera, 13);
+            pScene->pCamera->field_0x234 = 0;
+        }
+
+        if (pScene->timer > 360 && pScene->pLane->fn_80324B10() &&
+            pScene->field_0x68 == 0) {
+            pScene->field_0x68 = 1;
+        }
+    } else {
+        if (pScene->timer == 0) {
+            SetTrCameraState(pScene->pCamera, 13);
+            ResetTrLane(GetTrLane(pScene));
+            RPBowTrLane* pLane = GetTrLane(pScene);
+            pLane->field_0x2951 = 0;
+            pLane->field_0x2950 = 0;
+        }
+
+        if (pScene->timer > 120 && pScene->pLane->fn_80324B10() &&
+            pScene->field_0x68 == 0) {
+            pScene->field_0x68 = 1;
+        }
+    }
+
+    if (pScene->field_0x68 != 0) {
+        if (++pScene->field_0x68 > 120) {
+            done = TRUE;
+        }
+        GetTrLane(pScene)->field_0x1FF3 = 1;
+    }
+
+    if (pScene->field_0x3C) {
+        done = FALSE;
+    }
+
+    if (pScene->timer > 5 && fn_80347AC4(pScene->pController)) {
+        RPSndAudioMgr::instance()->startSystemSeWithRemote(
+            "SE_TR_Common_Sports_DemoSkipButton",
+            fn_80347B0C(pScene->pController));
+        RPSndAudioMgr::instance()->startSystemSeWithRemote(
+            "SE_TR_Common_Sports_DemoSkipButton_TVSP",
+            fn_80347B0C(pScene->pController));
+        done = TRUE;
+    }
+
+    if (done) {
+        if (pScene->pScore->field_0x3C8) {
+            pScene->mode = 5;
+            pScene->timer = -1;
+        } else if (pScene->pScore->field_0x3C9) {
+            pScene->mode = 1;
+            pScene->timer = -1;
+        } else {
+            pScene->mode = 2;
+            pScene->timer = -1;
+        }
+
+        pScene->field_0x48++;
+
+        RPBowTrFlags* pFlags = pScene->pFlags;
+        pFlags->field_0x7 = false;
+        pFlags->pressed = false;
+        pFlags = pScene->pFlags;
+        pFlags->field_0x1E = false;
+        pFlags->pressed = false;
+        pFlags = pScene->pFlags;
+        pFlags->field_0x17 = false;
+        pFlags->pressed = false;
+        pFlags = pScene->pFlags;
+        pFlags->field_0x20 = false;
+        pFlags->pressed = false;
+        pFlags = pScene->pFlags;
+        pFlags->field_0x1A = false;
+        pFlags->pressed = false;
+    }
+
+    if (GetTrLane(pScene)->field_0x1FFC != 0) {
+        RPBowTrCamera* pCamera = pScene->pCamera;
+        if (pCamera->field_0x234 == 0) {
+            pCamera->field_0x234 = 1;
+        }
+    }
 }
 
 } // extern "C"
