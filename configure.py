@@ -1377,7 +1377,7 @@ config.libs = [
             Object(Matching, "Pack/RPUtility/RPUtlShadowDrawer.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlObject.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtl_801BFEA8.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtl_801C0D90.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtl_801C0D90.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlKokeshi.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlResourceManager.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlModelDebug.cpp"),

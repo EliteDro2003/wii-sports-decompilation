@@ -1,0 +1,172 @@
+#ifndef RP_UTILITY_RIGID_COLLIDER_H
+#define RP_UTILITY_RIGID_COLLIDER_H
+#include <Pack/types_pack.h>
+
+#include <Pack/RPUtility/RPUtlRigid.h>
+
+#include <nw4r/math.h>
+
+//! @addtogroup rp_utility
+//! @{
+
+// NOTE: No official symbols exist for these classes. Every name below is a
+// guess based on behavior.
+
+/**
+ * @brief Collision sphere shared with the collision checker
+ */
+class RPUtlCollider {
+public:
+    enum EFlag {
+        EFlag_FixedExtent = 1 << 0,
+    };
+
+    enum EState {
+        EState_None,
+        EState_Hit,
+    };
+
+public:
+    /**
+     * @brief Tests two colliders against each other
+     *
+     * @param pA First collider
+     * @param pB Second collider
+     * @param step Time step
+     * @return Test result (1 on a hit)
+     */
+    static int Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step);
+
+    /**
+     * @brief Clears the hit state from the last test
+     */
+    void ClearHit();
+
+    void SetPos(const nw4r::math::VEC3& rPos) {
+        mPos.x = rPos.x;
+        mPos.y = rPos.y;
+        mPos.z = rPos.z;
+    }
+
+    void SetRadius(f32 radius) {
+        mEnabled = TRUE;
+        mRadius = radius;
+
+        if (!(mFlags & EFlag_FixedExtent)) {
+            mExtent.x = mExtent.y = mExtent.z = radius;
+        }
+    }
+
+public:
+    u8 mFlags;                    // at 0x0
+    BOOL mEnabled;                // at 0x4
+    nw4r::math::VEC3 mPos;        // at 0x8
+    nw4r::math::VEC3 mExtent;     // at 0x14
+    s32 mState;                   // at 0x20
+    nw4r::math::VEC3 mPush;       // at 0x24
+    nw4r::math::VEC3 mPushOther;  // at 0x30
+    char unk3C[0x44 - 0x3C];      // at 0x3C
+    f32 mRadius;                  // at 0x44
+    char unk48[0x5C - 0x48];      // at 0x48
+
+    // The vtable pointer follows the data members, at 0x5C
+
+public:
+    virtual ~RPUtlCollider(); // at 0x8
+    virtual void VF_0xC();    // at 0xC
+    virtual void Reset();     // at 0x10
+};
+
+/**
+ * @brief Rigid body that carries a set of collision spheres
+ */
+class RPUtlRigidCollider : public RPUtlRigid {
+public:
+    /**
+     * @brief Collision sphere attached to the body
+     */
+    struct Sphere {
+        //! Collider used for the tests
+        RPUtlCollider* pCollider; // at 0x0
+        //! Position when the sphere was set
+        nw4r::math::VEC3 basePos; // at 0x4
+        //! Position (body space)
+        nw4r::math::VEC3 localPos; // at 0x10
+        //! Movement in the last update (world space)
+        nw4r::math::VEC3 delta; // at 0x1C
+        //! Push from the last hit
+        nw4r::math::VEC3 push; // at 0x28
+        //! Length of the push
+        f32 pushLen; // at 0x34
+        //! Scale applied to the push
+        f32 pushScale; // at 0x38
+
+        Sphere();
+    };
+
+public:
+    RPUtlRigidCollider(int sphereNum);
+    virtual ~RPUtlRigidCollider(); // at 0x8
+
+    virtual void init(); // at 0xC
+
+    /**
+     * @brief Sets up one collision sphere
+     *
+     * @param idx Sphere index
+     * @param rPos Position (body space)
+     * @param radius Radius
+     */
+    void SetSphere(int idx, const nw4r::math::VEC3& rPos, f32 radius);
+
+    /**
+     * @brief Moves the spheres with the body
+     *
+     * @param rMtx Body matrix
+     */
+    void UpdateSpheres(const nw4r::math::MTX34& rMtx);
+
+    /**
+     * @brief Clears the hit state of every sphere
+     */
+    void ClearHits();
+
+    /**
+     * @brief Tests every sphere against one collider
+     *
+     * @param pCollider Collider to test against
+     * @param step Time step
+     * @return Whether any sphere hit
+     */
+    bool Collide(RPUtlCollider* pCollider, f32 step);
+
+    /**
+     * @brief Tests every sphere against every sphere of another body
+     *
+     * @param pOther Body to test against
+     * @param step Time step
+     * @return Whether any sphere hit
+     */
+    bool Collide(RPUtlRigidCollider* pOther, f32 step);
+
+    /**
+     * @brief Gathers the pushes from the last hits
+     *
+     * @param pPush Combined push
+     * @return Whether any sphere was hit
+     */
+    bool CalcPush(nw4r::math::VEC3* pPush);
+
+    void ResetPushScale(int idx);
+
+private:
+    u8 mSphereNum;            // at 0xE8
+    Sphere* mpSpheres;        // at 0xEC
+    nw4r::math::VEC3 mPushMin; // at 0xF0
+    nw4r::math::VEC3 mPushMax; // at 0xFC
+    bool mIsHit;              // at 0x108
+};
+
+//! @}
+
+#endif
