@@ -30,7 +30,7 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
 
 ## Phase 2: Shared foundations
 
-- [ ] **RP Utility**: 9.2% matched, 77 KB
+- [ ] **RP Utility**: 27.7% matched, 77 KB
   - [x] `RPUtlAccAnalyzer`
   - [ ] `RPUtlRigid` (10/13 functions)
   - [x] `RPUtlObject`, `RPUtlViewClipper`, `RPUtlModel`, `RPUtlKokeshi`, `RPUtlBaseSequence`, `RPUtlLyt`, `RPUtlRigidCollider` (`RPUtl_801C0D90`) and the debug stubs
