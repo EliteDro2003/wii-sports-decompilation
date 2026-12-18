@@ -246,8 +246,13 @@ Newest first. One entry per working session: what changed, what's next.
   - Two parallel sessions worked in their own worktrees and were merged in:
     - RPBowGameManager: `fn_8032C144` (intro step), `fn_8032EFFC` (new-game reset), `fn_8032E71C` (outro step), `fn_8032B6B4` (results step), `fn_8032EB10` (per-frame update), `fn_8032E528` (next-turn setup) and `fn_8032B3D8` (final score step) match. `fn_8032BA7C` (roll step) is at 97.7%. `RPSndAudioMgr.h` changed: `startSystemSe`/`startWaveSound` take `unsigned int`, and four inline helpers were added. `fn_803231A4` and `fn_8031663C` are declared differently here than in other units; reconcile them when one is decompiled. Left: `fn_8032F2B8` (sound actors), `fn_8032F514` (Shift-JIS), `fn_803305D8` (memberwise copy), and the large `fn_8032C39C` and `fn_8032F6F8`.
     - RPBow_80340C34 and RPBow_803433E4: `fn_80344400`, `fn_80340C48`, `fn_80340FEC`, `fn_803460FC` and `fn_80345D88` match; `fn_80344650` (98.9%), `fn_8034588C` (98.4%) and `fn_803415D8` (99.5%) are near-misses. `fn_80342E9C` reads strings placed in RPBow_803433E4's `.rodata`, so the two units are probably one source file. `fn_80343F84` also needs `RPSndAudioMgr::startFanfare(const char*)` inline in the header.
+    - A second round of both sessions was merged in:
+      - RPBow_80315998: `fn_80315998`, `fn_80315A88`, `fn_80315C58`, `fn_80315F14`, `fn_80316070`, `fn_8031617C` and `fn_8031630C` (sound volume helpers) match; `fn_80315DB0` is at 99.8%. They were thought to be blocked by sound actors, but they only call three virtuals at vtable offset 0x78, so a local struct is enough.
+      - RPBow_803349E0: `fn_8033554C` (92.9%), `fn_803358B4` (94.0%), `fn_80335DB0` (99.9%), `fn_80334EFC` (98.9%) and `fn_803349E0` (89.6%) are near-misses. The collision searches differ only in instruction order at the start.
+      - `fn_80322B68` (aim step) matches. `fn_803433E4` is at 99.8% and `fn_8032212C` at 93.5%.
+      - Still left: `fn_8032C39C` and `fn_8032F6F8` in RPBowGameManager (large), `fn_80320EFC` (4 KB), and `fn_80344A6C` (jump table m2c can't read). `fn_80341390`/`fn_80341504` need a real `ObstacleInstance` constructor in `bowling.h`. `fn_80341CD8` shares the string-pool blocker with `fn_80342E9C`.
 - **2026-12-18 (second machine, later)**
-  - Overall 37.15% matched, 30.97% linked; Bowling 20.31% matched. None of the new units link yet.
+  - Overall 37.26% matched, 30.97% linked; Bowling 21.77% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.
