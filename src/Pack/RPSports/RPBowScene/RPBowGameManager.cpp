@@ -108,6 +108,85 @@ extern int lbl_804BF9F4;
 extern "C" bool fn_80347AC4(void* pController);
 extern "C" void fn_8031F28C(void* pResult, int arg);
 
+// One frame of the score card as the new-game reset sees it
+struct RPBowResetFrame {
+    u8 _00[0x8];
+    u8 flagA; // at 0x8
+    u8 flagB; // at 0x9
+    u8 flagC; // at 0xA
+    u8 _0B[0x5];
+    u8 flagD; // at 0x10
+    u8 _11[0x3B];
+};
+
+// The score state as the new-game reset sees it
+struct RPBowScoreResetC {
+    u8 _00[0x8];
+    int frame;                       // at 0x8
+    int throwNum;                    // at 0xC
+    int player;                      // at 0x10
+    int field_0x14;                  // at 0x14
+    int lastFrame;                   // at 0x18
+    u8 field_0x1C;                   // at 0x1C
+    u8 field_0x1D;                   // at 0x1D
+    int field_0x20;                  // at 0x20
+    u8 field_0x24;                   // at 0x24
+    const u8* pPlayerIds;            // at 0x28
+    u8 _2C[0x8];
+    int playerNum;                   // at 0x34
+    int results[4];                  // at 0x38
+    int field_0x48;                  // at 0x48
+    u8 _4C[0x5C];
+    RPBowResetFrame frames[4][11];   // at 0xA8
+};
+
+struct RPBowControllerSet;
+struct RPBowModeOwner;
+struct RPBowModeHolder;
+struct UnkModeVal5;
+
+// The game manager as the new-game reset sees it
+struct RPBowGameManagerResetC {
+    u8 _00[0x4];
+    RPBowGameModeState* pModeState;      // at 0x4
+    RPBowSceneObjectManager* pObjMgr;    // at 0x8
+    void* field_0xC;                     // at 0xC
+    RPBowCameraTransform* pCamTransform; // at 0x10
+    RPBowScoreResetC* pScore;            // at 0x14
+    RPBowModeOwner* pOwner;              // at 0x18
+    RPBowGlobalLaneManager* pLanes;      // at 0x1C
+    RPBowModeHolder* pHolder;            // at 0x20
+    RPBowManagerContext* pContext;       // at 0x24
+    RPBowControllerSet* pControllers;    // at 0x28
+    UnkModeVal5* pModeVal5;              // at 0x2C
+    u8 _30[0xC];
+    int mode;                            // at 0x3C
+    int timer;                           // at 0x40
+    u8 _44[0x8];
+    u8 field_0x4C;                       // at 0x4C
+    const u8* pPlayerIds;                // at 0x50
+    u8 field_0x54;                       // at 0x54
+    f32 field_0x58;                      // at 0x58
+    f32 field_0x5C;                      // at 0x5C
+    u8 _60[0x11];
+    u8 field_0x71;                       // at 0x71
+    u8 field_0x72;                       // at 0x72
+};
+
+extern bool gGameStateFlag1_804BF9E8;
+extern bool gGameStateFlag2_804BF9E9;
+
+extern "C" void fn_80347BA8(RPBowControllerSet* pSet);
+extern "C" void fn_803305D8(RPBowGameModeState* pState);
+extern "C" void fn_8032F6C0(RPBowGameModeState* pState, UnkModeVal5* pModeVal5,
+                            void* pMode);
+// The flag comes before the float here: the caller loads it first.
+// RPBow_80320EFC.cpp declares them the other way round; the registers are the same.
+extern "C" void fn_803231A4(RPBowModeOwner* pOwner, void* pController,
+                            RPBowModeHolder* pHolder, void* p51C, void* p520,
+                            u8 flag, f32 value);
+extern "C" void fn_80316B08(RPBowSceneObjectManager* pMgr, int idx, u8 value);
+
 extern u8 lbl_804BF9D8;
 
 extern "C" void fn_8031641C(RPBowSceneObjectManager* pMgr, u32 state, f32 rate);
@@ -116,6 +195,76 @@ extern "C" void fn_8032F514(void* pGameMode);
 extern "C" void fn_80320EFC(void* pLaneData);
 
 extern "C" {
+
+/**
+ * @brief Resets the game state for a new game
+ */
+void fn_8032EFFC(RPBowGameManagerResetC* pMgr, int playerNum, u8 arg2,
+                 const u8* pPlayerIds, u8 arg4, int, int lastFrame) {
+    fn_80347BA8(pMgr->pControllers);
+
+    RPBowScoreResetC* pScore = pMgr->pScore;
+    pMgr->mode = 0;
+    pMgr->timer = 0;
+    pScore->pPlayerIds = pPlayerIds;
+    pScore->frame = 0;
+    pScore->throwNum = 0;
+    pScore->player = 0;
+    pScore->field_0x14 = 0;
+    pScore->results[0] = pScore->results[1] = pScore->results[2] =
+        pScore->results[3] = -1;
+    pScore->field_0x48 = 10;
+    pScore->lastFrame = lastFrame >= 0 ? lastFrame : 9;
+    pScore->field_0x1C = 0;
+    pScore->field_0x1D = 0;
+    pScore->field_0x20 = 0;
+    pScore->playerNum = playerNum;
+    pScore->field_0x24 = arg4;
+
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 11; j++) {
+            pScore->frames[i][j].flagA = pScore->frames[i][j].flagB =
+                pScore->frames[i][j].flagC = pScore->frames[i][j].flagD = 0;
+        }
+    }
+
+    pMgr->pLanes->ResetLanePinsAndAnimations();
+    fn_803305D8(pMgr->pModeState);
+    fn_8032F6C0(pMgr->pModeState, pMgr->pModeVal5, pMgr->pScore);
+    fn_803231A4(pMgr->pOwner, pMgr->pControllers, pMgr->pHolder,
+                pMgr->pLanes->pLanes[0], pMgr->field_0xC,
+                *pPlayerIds, 0.0f);
+    pMgr->pContext->LinkNpcLanes(pMgr->pLanes, pMgr->pObjMgr);
+    pMgr->pCamTransform->ResetCameraTransform();
+    pMgr->field_0x4C = arg2;
+
+    for (int i = 0; i < playerNum; i++) {
+        fn_80316B08(pMgr->pObjMgr, i, pPlayerIds[i]);
+    }
+
+    pMgr->pPlayerIds = pPlayerIds;
+
+    for (int i = 0; i < 4; i++) {
+        pMgr->pObjMgr->entities.playerLaneNpcs[i]->HideActiveBowler();
+    }
+
+    for (int i = 0; i < 4; i++) {
+        pMgr->pObjMgr->entities.backgroundNpcs[i]->Reset();
+    }
+
+    pMgr->pObjMgr->bDrawGroupA = 1;
+    pMgr->pObjMgr->bDrawPropsActive = 1;
+    pMgr->pObjMgr->SetAlternateMode(0);
+    pMgr->field_0x54 = 0;
+    pMgr->field_0x71 = 0;
+    pMgr->field_0x72 = 1;
+    pMgr->field_0x5C = 0.0f;
+    pMgr->field_0x58 = 0.0f;
+    pMgr->pObjMgr->entities.balls[0]->index =
+        reinterpret_cast<const int*>(pMgr->pControllers)[3];
+    gGameStateFlag2_804BF9E9 = false;
+    gGameStateFlag1_804BF9E8 = false;
+}
 
 /**
  * @brief Runs debug actions for the scene
