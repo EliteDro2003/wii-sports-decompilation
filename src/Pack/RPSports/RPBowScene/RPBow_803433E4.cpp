@@ -100,7 +100,8 @@ struct RPBowStartControllers {
 // Saved pin and obstacle poses for one lane
 struct RPBowLaneSnapshot {
     nw4r::math::MTX34 pinMtx[10];           // at 0x0
-    u8 _1E0[0xA08];
+    PhysicsBody pinBodies[10];              // at 0x1E0
+    u8 _BB8[0x30];
     s32 pinCount;                           // at 0xBE8
     nw4r::math::MTX34 obstacleMtx[16];      // at 0xBEC
     f32 obstacleScale[16];                  // at 0xEEC
@@ -158,6 +159,8 @@ struct RPBowStartScene {
     f32 value1C7F4; // at 0x1C7F4
     s32 value1C7F8; // at 0x1C7F8
     u8 restart;    // at 0x1C7FC
+
+    RPBowLaneSnapshot& CurrentSnapshot() { return snapshots[pStatus->current]; }
 };
 
 extern "C" void* lbl_804BF740;
@@ -303,6 +306,50 @@ void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg) {
         fn_8031FDC4(pScene->pHolder, 0, 1);
     } else {
         fn_8031FDC4(pScene->pHolder, 1, 0);
+    }
+}
+
+/**
+ * @brief Saves the current lane's standing pins and obstacles
+ *
+ * TODO: Not matching yet. Some snapshot addresses add the lane offset and
+ * the slot offset in the other operand order.
+ */
+void fn_8034588C(RPBowStartScene* pScene) {
+    int n = 0;
+    for (int i = 0; i < 10; i++) {
+        LaneContext* pLane = pScene->pLane;
+        int count = pLane->pinCount;
+        if (i >= count ? false : pLane->pPinManager->pPinBodies[i]->isActive) {
+            pScene->CurrentSnapshot().pinMtx[n] = GetPinMtx(pLane, i, count);
+            pScene->CurrentSnapshot().pinMtx[n]._03 -= pScene->angle;
+
+            nw4r::math::MTX34 mtx = pScene->CurrentSnapshot().pinMtx[n];
+            pScene->CurrentSnapshot().pinBodies[n] =
+                *pScene->pLane->pPinManager->pPinBodies[i];
+            pScene->CurrentSnapshot().pinBodies[n].state.position =
+                nw4r::math::VEC3(mtx._03, mtx._13, mtx._23);
+            pScene->CurrentSnapshot().pinBodies[n].state.basisX =
+                nw4r::math::VEC3(mtx._00, mtx._10, mtx._20);
+            pScene->CurrentSnapshot().pinBodies[n].state.basisY =
+                nw4r::math::VEC3(mtx._01, mtx._11, mtx._21);
+            pScene->CurrentSnapshot().pinBodies[n].state.basisZ =
+                nw4r::math::VEC3(mtx._02, mtx._12, mtx._22);
+            n++;
+            pScene->value1C7F8 = pScene->pStatus->current;
+        }
+    }
+
+    int m = 0;
+    for (int i = 0; i < 16; i++) {
+        ObstacleInstance* pInst = &pScene->pObstacleMgr->obstacles[i];
+        if (pInst->active) {
+            nw4r::math::MTX34 mtx = GetBodyMtx(pInst->body);
+            pScene->CurrentSnapshot().obstacleScale[m] = pInst->baseScale;
+            pScene->CurrentSnapshot().obstacleMtx[m] = mtx;
+            pScene->CurrentSnapshot().obstacleMtx[m]._03 -= pScene->angle;
+            m++;
+        }
     }
 }
 
