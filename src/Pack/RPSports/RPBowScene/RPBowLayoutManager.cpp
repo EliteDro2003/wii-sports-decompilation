@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
+#include <Pack/RPAudio/RPSndAudioMgr.h>
 
 // --------------------
 
@@ -33,7 +34,67 @@ void RPBowGuidanceLayout::Reset() {
     mFlag28 = 1;
 }
 
-// void fn_80352ED8()
+// The guidance flag at the end of the scene context
+struct RPBowGuidanceContext {
+    u8 pad_0x0[0xC64];
+    bool showGuidance; // at 0xC64
+};
+
+/**
+ * @brief Updates the guidance layout: plays the in and out animations,
+ * shows the text pane while guidance is on, and plays a sound when it
+ * turns on
+ */
+extern "C" void fn_80352ED8(RPBowGuidanceLayout* pLyt,
+                            RPBowGuidanceContext* pCtx) {
+    if (pLyt->mAnimationState == 0 || pLyt->mAnimationState == 3) {
+        if (pLyt->unk04) {
+            pLyt->mpLayout->unbindAllAnmObj();
+            pLyt->mpLayout->bindAnmObj(pLyt->mpAnm1);
+
+            RPSysLytAnmObj* pAnm = pLyt->mpAnm1;
+            pAnm->setFrame(pAnm->getStartFrame());
+            pAnm->setFlags(0);
+            pAnm->setEnabled(1);
+
+            pLyt->mAnimationState = 1;
+        }
+    }
+
+    if (pLyt->mAnimationState == 1 || pLyt->mAnimationState == 2) {
+        if (!pLyt->unk04) {
+            pLyt->mpLayout->unbindAllAnmObj();
+            pLyt->mpLayout->bindAnmObj(pLyt->mpAnm2);
+
+            RPSysLytAnmObj* pAnm = pLyt->mpAnm2;
+            pAnm->setFrame(pAnm->getStartFrame());
+            pAnm->setFlags(0);
+            pAnm->setEnabled(1);
+
+            pLyt->mAnimationState = 3;
+        }
+    }
+
+    if (pLyt->mAnimationState == 1 && pLyt->mpAnm1->isFinished()) {
+        pLyt->mAnimationState = 2;
+        pLyt->mFlag28 = 1;
+    }
+
+    if (pLyt->mAnimationState == 3 && pLyt->mpAnm2->isFinished()) {
+        pLyt->mAnimationState = 0;
+    }
+
+    pLyt->mpTextBox1->setMessage(pLyt->mpMessage, 0x6590, 0, 0);
+    pLyt->mpPane1->SetVisible(pCtx->showGuidance);
+    pLyt->mpLayout->calc();
+
+    if (pLyt->mAnimationState == 2) {
+        if (!pLyt->mFlag28 && pCtx->showGuidance) {
+            RPSndAudioMgr::instance()->startSystemSe(0x8D);
+        }
+        pLyt->mFlag28 = pCtx->showGuidance;
+    }
+}
 
 /**
  * @brief Draws the layout
