@@ -100,10 +100,7 @@ struct PinPhysicsBody : public PhysicsBody {
     // total size: 0x2B4
     // PhysicsBody                  // offset 0x0, size 0xFC
     nw4r::math::VEC3 field_0xFC;    // offset 0xFC, size 0xC
-    nw4r::math::VEC3 unkVec_0x108;  // offset 0x108, size 0xC
-    nw4r::math::VEC3 unkVec_0x114;  // offset 0x114, size 0xC
-    nw4r::math::VEC3 unkVec_0x120;  // offset 0x120, size 0xC
-    nw4r::math::VEC3 unkVec_0x12C;  // offset 0x12C, size 0xC
+    nw4r::math::MTX34 restMtx;      // offset 0x108, size 0x30
     nw4r::math::VEC3 unkVec_0x138;  // offset 0x138, size 0xC
     nw4r::math::VEC3 unkVec_0x144;  // offset 0x144, size 0xC
     nw4r::math::VEC3 unkVec_0x150;  // offset 0x150, size 0xC

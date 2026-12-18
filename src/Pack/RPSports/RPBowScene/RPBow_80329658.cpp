@@ -2,7 +2,7 @@
 
 // NOTE: No official symbols exist for this unit. These functions belong to
 // PinPhysicsBody. Names are guesses.
-// TODO: fn_80329658, fn_80329E04, fn_80329F18, fn_8032A0A0 (virtual call
+// TODO: fn_80329658, fn_80329F18, fn_8032A0A0 (virtual call
 // through an object whose vtable is at offset 0x78), fn_8032A0BC,
 // fn_8032A404, fn_8032A81C and the constructor fn_8032A9C8 are not
 // decompiled.
@@ -10,6 +10,27 @@
 extern "C" {
 
 void fn_8032A9E4() {}
+
+/**
+ * @brief Stands the pin upright at its rest height
+ */
+void fn_80329E04(PinPhysicsBody* pBody) {
+    nw4r::math::VEC3 axisX(1.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 axisY(0.0f, 1.0f, 0.0f);
+    nw4r::math::VEC3 axisZ(0.0f, 0.0f, 1.0f);
+    f32 y = pBody->field_0xFC.y + pBody->field_0x16C;
+    f32 x = pBody->state.position.x;
+    f32 z = pBody->state.position.z;
+    nw4r::math::MTX34 mtx(axisX.x, axisY.x, axisZ.x, x,
+                          axisX.y, axisY.y, axisZ.y, y,
+                          axisX.z, axisY.z, axisZ.z, z);
+
+    pBody->state.basisX = axisX;
+    pBody->state.basisY = axisY;
+    pBody->state.basisZ = axisZ;
+    pBody->state.position.y = y;
+    pBody->restMtx = mtx;
+}
 
 /**
  * @brief Sets up a pin's start position and parameters

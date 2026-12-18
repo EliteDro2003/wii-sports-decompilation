@@ -560,8 +560,8 @@ void fn_803268EC(PinPhysicsBody* pBody, bool value) {
     pBody->unkFlag_0x250 = value;
 }
 
-nw4r::math::VEC3* fn_803268E4(PinPhysicsBody* pBody) {
-    return &pBody->unkVec_0x108;
+nw4r::math::MTX34* fn_803268E4(PinPhysicsBody* pBody) {
+    return &pBody->restMtx;
 }
 
 RPBowMtxPtr fn_8032685C(RPBowMtxPtr p) {

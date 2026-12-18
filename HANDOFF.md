@@ -224,8 +224,9 @@ Newest first. One entry per working session: what changed, what's next.
   - The static initializer of `RPBow_8034656C.cpp` (was `fn_80346C18`) matches. It fills two tables: `lbl_804BD150` (six lanes by three seats) and `lbl_804BD228` (one more position per lane). The third Bowling initializer, `fn_80327E70`, builds four 0x58-byte objects through `fn_80327E90`, which needs the out-of-line `VEC3` constructor.
   - `RPBowNpcMovementState::CalcReturnPos` (was `fn_8034656C`) is in at 83.7%. The original keeps a few dead `VEC3` stores on a larger stack frame (0x70 against our 0x40). Its neighbors `fn_803466E4` and `fn_803468FC` have the same pattern, including a full dead `VEC3(0, 0, k)` at 0x5C.
   - `fn_80320830` in the lane holder (starts two body animations on both Miis of the current NPC) matches. It calls `RPGrpModelAnm::Start`, whose vtable sits at 0x68 in the animation object.
+  - `fn_80329E04` (stands a pin upright at its rest height) matches. `PinPhysicsBody` now has an `MTX34 restMtx` at 0x108 in place of four unknown vectors, and `fn_803268E4` returns it. The trick was three constant axis locals declared in X, Y, Z order; see the new guide entry on dead stack stores. The same trick may finish `CalcReturnPos`.
 - **2026-12-18 (second machine, later)**
-  - Overall 36.73% matched, 30.97% linked; Bowling 14.92% matched. None of the new units link yet.
+  - Overall 36.74% matched, 30.97% linked; Bowling 15.02% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.
