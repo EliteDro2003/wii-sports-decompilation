@@ -130,6 +130,8 @@ LaneContextSubClassB::LaneContextSubClassB() {
     ThrowContext.field_0x9C = 0.0f;
 }
 
+LaneContext::~LaneContext() {}
+
 RPBowCameraController::~RPBowCameraController() {}
 
 RPBowManagerContext::~RPBowManagerContext() {}

@@ -40,6 +40,7 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **Plain negation can still give `fneg` plus `frsp`.** `-x` on an `f32` passed to a `VEC3` constructor matched `fneg`/`frsp`. `-1.0 * x` and casts through `f64` did not.
 - **Find a singleton's class through its create function.** `new(size)` followed by a vtable store tells you the class size and vtable. A destructor in that vtable belongs to that class, not to whatever unit it sits in.
 - **Read a destructor's base classes from its shape.** `addic. r3, r3, 0x5c` then a socket destructor is a member object at 0x5C whose implicit destructor was inlined. A plain `addi r3, r3, 0x4` is a second base class. A final `__dt__15RP_DEBUG_STUB_1Fv` call means the first base is `RPBowDebugObject`. The vtable confirms it: `IRPSysHostIOSocket` puts `ListenPropertyEvent` and `GenMessage` at 0xC and 0x10.
+- **Destructors in a create function's unit.** A run of small destructors next to a big create function are usually implicit destructors emitted for the objects it constructs. Defining `X::~X() {}` in that unit matches them for now, but a subclass in another unit that inlines the base destructor needs it inline instead.
 - **Declared but undefined members.** Search the header before inventing a name. `RPBowLaneDataHolder::SetDrawGroup` and `SetVisibility` were already declared for `fn_8031F114` and `fn_8031F180`.
 
 ## Still blocked
