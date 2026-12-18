@@ -1368,7 +1368,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPUtility/RPUtlSimpleShadow.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlGameResourceMgr.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlDirMath.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlRand.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlRand.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlModel.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlViewClipper.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlRandom.cpp"),
