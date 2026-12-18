@@ -3,7 +3,7 @@
 Current state of this repo, for whoever picks it up next: a person or a Claude session.
 Update it at the end of every working session. The plan lives in [ROADMAP.md](ROADMAP.md).
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-18_
 
 ## Goal
 
@@ -75,7 +75,7 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 | RVL SDK | 51.9% | 738 KB (mostly replaced by Aurora/shims in a port) |
 | RVLFaceLib / Home Menu lib | 100% | 62 / 46 KB |
 | RP Kernel / System / Graphics / Audio | 59.9 / 85.5 / 55.4 / 83.0% | 97 / 50 / 56 / 14 KB |
-| RP Utility | 9.2% (2.3% upstream + `RPUtlAccAnalyzer` and most of `RPUtlRigid` here) | 77 KB |
+| RP Utility | ~10% (2.3% upstream + `RPUtlAccAnalyzer`, most of `RPUtlRigid`, two debug stubs and two resource managers here) | 77 KB |
 | RP Sports Common | 0.1% | 286 KB |
 | Tennis / Baseball / Golf / Boxing | 0.0 / 0.0 / 0.1 / 0.0% | 232 / 255 / 230 / 302 KB |
 | Bowling | 6.6% | 264 KB |
@@ -86,12 +86,19 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 | --- | --- | --- |
 | `Pack/RPUtility/RPUtlAccAnalyzer.cpp` | `master` | 31/31 functions, linked. Accelerometer smoother plus a `RPUtlRingBuffer<T>` template. All names are guesses (no symbols). |
 | `Pack/RPUtility/RPUtlRigid.cpp` | `master` | 10/13 functions match; still `NonMatching`. Rigid-body physics (inertia, forces, collision response). `getSpinQuat`, `collide` and `collideVelocity` differ only in register allocation. `getSpinQuat` keeps an original bug: its Y and Z rows read the wrong momentum components. |
+| `Pack/RPUtility/RP_DEBUG_STUB_2.cpp` | `master` | 2/2, linked. Release-stubbed debug base class (derives `RP_DEBUG_STUB_1`). |
+| `Pack/RPUtility/RPUtlDebugStub3.cpp` | `master` | 1/1, linked. Release-stubbed class with only a virtual destructor; `RP_DEBUG_STUB_3` is a placeholder name. Boxing embeds it. |
+| `Pack/RPUtility/RPUtlGameResourceMgr.cpp` | `master` | 5/5, linked. Singleton holding a sport scene's archives. |
+| `Pack/RPUtility/RPUtlResourceManager.cpp` | `master` | 8/8, linked. Near twin of the above without the debug base. Baseball uses it. |
 
 ### Matching tips learned
 
 - MWCC puts the vtable pointer where the class declares it relative to data members. If the original has it after the members, declare the data members before the first virtual function.
 - Weak template function order in `.text` depends on which members are defined inside the class body and which out of line. Try the combinations when only the order is off.
 - A small inline helper (like `getIndex`) can fix register allocation differences that no rewrite of the expression fixes.
+- This build uses `-inline deferred`, so MWCC emits functions in **reverse** source order. Write the .cpp bottom-up from the DOL order.
+- A backward fill loop (`subic.` counter, store, pointer decrement) came from `int i = N - 1; do { a[i] = 0; } while (--i >= 0);`. A plain `for` loop over 5 entries unrolls instead.
+- An inline constructor that needs a header which would create an include cycle can be defined `inline` in the .cpp, above its first use.
 - A zero-initialized global that sits in `.sdata` (not `.sbss`) needs `#pragma explicit_zero_data on`.
 - A "file-local" object can be read by other units. If the link fails with an undefined symbol from an `_unsplit` object, make it a real global.
 - MWCC folds a literal `x - 0.0f` away. To keep a real subtraction of zero, put the zero in a local variable or pass it into an inline helper.
@@ -132,6 +139,13 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 ## Session log
 
 Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-18**
+  - Set up the build in this Windows account. The working build and disc live in the other account's checkout, `C:\Users\<user>\Desktop\projects\wii-sports-decomp`. Copied its `build/`, `.ninja_log`, `.ninja_deps` and `orig/RSPE01_01/sys/main.dol` here (all git-ignored). Python and ninja run from the `Development` paths in the table above.
+  - After copying, run `touch build/tools/* build/compilers` and `ninja -t restat` on them. Otherwise ninja tries to re-download the tools and hits the ISP filter.
+  - Matched `RP_DEBUG_STUB_2`, `RPUtlDebugStub3`, `RPUtlGameResourceMgr` and `RPUtlResourceManager` (16 functions), all linked. The full build still hashes to `8bb42297…`. Overall: 35.59% matched, 29.04% linked.
+  - Tried more source shapes for `RPUtlRigid`'s three register-allocation holdouts. None matched. A local `f32 half = 0.5f` gets `getSpinQuat` closest.
+  - Next: `RPUtlModelDebug`. It needs public accessors on `RPGrpModel` and on the bounding info's `unk4`. `RPUtlModel` and `RPUtlKokeshi` share that pattern.
 
 - **2026-12-17**
   - Added the caveman skill ([juliusbrussee/caveman](https://github.com/juliusbrussee/caveman) v5.1.0, Apache-2.0) as project skills in `.claude/skills/caveman` and `.claude/skills/ultracave`.

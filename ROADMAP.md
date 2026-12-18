@@ -23,7 +23,7 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
 ## Phase 1: Learn the workflow
 
 - [x] Match 5–10 small functions in already-split RP units with objdiff (`RPUtlAccAnalyzer`, 31 functions, 2026-12-16)
-- [ ] Learn the `splits.txt` / `symbols.txt` workflow (dtk-template docs) by splitting one new unit
+- [x] Learn the `splits.txt` / `symbols.txt` workflow (dtk-template docs) by splitting one new unit
 - [ ] Write up the project's conventions (headers, naming, `Matching` / `NonMatching` / `Equivalent`) for later sessions
 
 **Exit:** a unit split, matched and linked without help.
