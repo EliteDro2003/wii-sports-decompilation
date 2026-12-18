@@ -40,7 +40,8 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
 - [ ] **RP Sports Common**: 0.1%, 286 KB; players, Miis, shared sports logic
 - [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on
   - [x] `RPGrpTexture`, `RPGrpShadowTexture`, `RPGrpModelResManager` (2026-12-18)
-  - [ ] `RPGrpProjectionObject`, `RPSysFontManager` (one function each), `RPGrpModelImplement` (one constructor)
+  - [x] `RPSysFontManager` (2026-12-18)
+  - [ ] `RPGrpProjectionObject` (one function, stack order only), `RPGrpModelImplement` (one constructor)
 - [ ] `git fetch upstream` regularly and merge their matches to avoid duplicate work
 
 **Exit:** both libraries complete enough that a sport scene compiles without guessed `extern`s.
@@ -54,6 +55,8 @@ Bowling is chosen because it is furthest along (6.6%) and its VR camera is simpl
 - [ ] Input and swing handling
 - [ ] The rest of `RPBowScene`, to 100% `Matching`, or `Equivalent` where matching stalls
   - [x] Class bases from the vtables (`RPBowDebugObject`, `IRPSysHostIOSocket`), destructor thunk names and four split boundaries; linked `RPBowMotionBlur`, `RPBowScoreLayout`, `RPBowBallHistoryEntry` and `RPBowPerfectGameUI` (2026-12-18)
+  - [x] Linked `RPBowTrajectoryGuide`; `RPBowAimGuideLayout::Calc` and `RPBowPowerThrowsPinLayout::Update` above 99.5% (2026-12-18)
+  - [x] Linked `RPBowPowerThrowsPinManager` and the new `RPBow_80329350` (lane BVH queries); new `RPBowScoreManager` source at 2 of 4, with the real frame layout (2026-12-18)
 
 **Exit:** all of Bowling builds from source (with `--non-matching` allowed).
 

@@ -47,7 +47,7 @@ NWC24Err NWC24iEpochSecondsToDate(NWC24Date* pDate, s64 timestamp) {
     s32 days;
 
     if (timestamp + EPOCH_BASE < 0) {
-        timestamp = -EPOCH_BASE;
+        timestamp = -(s64)EPOCH_BASE;
     }
 
     pDate->sec = (timestamp + EPOCH_BASE) % NWC24i_MIN_MAX;

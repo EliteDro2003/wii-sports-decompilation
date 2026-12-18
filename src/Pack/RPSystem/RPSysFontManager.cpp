@@ -108,17 +108,12 @@ void* RPSysFontManager::GetResFontData(const char* pName) const {
  * @param idx Font index
  * @param pArchive Font archive
  */
-void RPSysFontManager::LoadResFont(u8 idx, EGG::Archive* pArchive) {
-    // TODO(kiwi) Inline?
-    ResFontType type = static_cast<ResFontType>(idx);
-
-    void* pResFontData =
+inline void RPSysFontManager::LoadResFont(u8 idx, EGG::Archive* pArchive) {
+    mpResFontData[idx] =
         RPSysResourceManager::GetFileFromArchive(pArchive, RES_FONT_NAMES[idx]);
 
-    mpResFontData[idx] = pResFontData;
-
-    if (!mpResFonts[type]->IsManaging(pResFontData)) {
-        mpResFonts[type]->SetResource(pResFontData);
-        mpResFonts[type]->SetAlternateChar(L'?');
+    if (!mpResFonts[idx]->IsManaging(mpResFontData[idx])) {
+        mpResFonts[idx]->SetResource(mpResFontData[idx]);
+        mpResFonts[idx]->SetAlternateChar(L'?');
     }
 }

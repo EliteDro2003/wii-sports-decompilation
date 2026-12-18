@@ -583,7 +583,6 @@ public:
     PinMatrixPair mMatrixPairs[91];  // offset 0x10, size 0x2220
 
     RPBowPowerThrowsPinManager();
-    void fn_80340304();
     void SetModels(RPGrpModel* pRealModel, RPGrpModel* pReflectionModel);
     void fn_8034021C();
     void UpdateModels();
@@ -1704,13 +1703,12 @@ struct BowlerContext {
 
 struct BowlingRoundData {
     // total size: 0x4C
-    u8 throws[3];          // offset 0x0, size 0x3
-    u8 pad_0x03[0x1];      // offset 0x3, size 0x1
-    int roundScore;        // offset 0x4, size 0x4
-    u8 field_0x08;         // offset 0x8, size 0x1
-    u8 pad_0x9[0x3];       // offset 0x9, size 0x3
-    u8 pad_0x0C[0x4];      // offset 0xC, size 0x4
-    PinStatus bonuses[3];  // offset 0x10, size 0x3C
+    PinStatus pins[3];     // offset 0x0, size 0x3C (pins standing after each throw)
+    u8 throws[3];          // offset 0x3C, size 0x3
+    u8 pad_0x3F[0x1];      // offset 0x3F, size 0x1
+    int roundScore;        // offset 0x40, size 0x4
+    u8 field_0x44;         // offset 0x44, size 0x1
+    u8 pad_0x45[0x7];      // offset 0x45, size 0x7
 };
 
 class RPBowScoreManager {
@@ -1737,19 +1735,41 @@ public:
     int consecutiveStrikes;                // offset 0x30, size 0x4
     int field_0x34;                        // offset 0x34, size 0x4
     PinStatus prevBonuses1[2];             // offset 0x38, size 0x28
-    float unkFloat_0x60;                   // offset 0x60, size 0x4
-    float unkFloat_0x64;                   // offset 0x64, size 0x4
-    float unkFloat_0x68;                   // offset 0x68, size 0x4
-    float unkFloat_0x6C;                   // offset 0x6C, size 0x4
-    float unkFloat_0x70;                   // offset 0x70, size 0x4
-    PinStatus prevBonuses2[3];             // offset 0x74, size 0x3C
-    BowlingRoundData playerFrames[4][11];  // offset 0xB0, size 0xD10
-
-    void fn_8032B3AC();
-    float CalcNewSkill(u32 playerIdx, float currentSkill);
-    void fn_8032AE9C();
-    float fn_8032AE54();
+    float mSkillKeep;                      // offset 0x60, size 0x4
+    float mPinScale;                       // offset 0x64, size 0x4
+    float mPinWeight;                      // offset 0x68, size 0x4
+    float mScoreKeep;                      // offset 0x6C, size 0x4
+    float mScoreWeight;                    // offset 0x70, size 0x4
+    BowlingRoundData playerFrames[4][11];  // offset 0x74, size 0xD10
+    u8 pad_0xD84[0x3C];                    // offset 0xD84, size 0x3C
 };
+
+/**
+ * @brief Per-player record read by the skill bonus functions
+ * @note Layout is a guess from the accesses alone.
+ */
+struct RPBowSkillFlags {
+    // total size: 0xCC
+    u32 field_0x0;   // offset 0x0, size 0x4
+    int numFlags;    // offset 0x4, size 0x4
+    u8 flags[0xC4];  // offset 0x8, size 0xC4
+};
+
+struct RPBowSkillRecord {
+    u8 pad_0x0[0xC];         // offset 0x0, size 0xC
+    RPBowSkillFlags mFlags;  // offset 0xC, size 0xCC
+    int field_0xD8;    // offset 0xD8, size 0x4
+    f32 field_0xDC;    // offset 0xDC, size 0x4
+    u8 pad_0xE0[0x300];  // offset 0xE0, size 0x300
+    f32 field_0x3E0;   // offset 0x3E0, size 0x4
+};
+
+extern "C" {
+void fn_8032AE54(RPBowSkillRecord* pRecord);
+void fn_8032AE9C(RPBowSkillRecord* pRecord);
+f32 fn_8032AFE4(RPBowScoreManager* pMgr, int playerIdx, f32 currentSkill);
+void fn_8032B3AC(RPBowScoreManager* pMgr);
+}
 
 struct DebugOverlaySettings {
     // total size: 0x34
@@ -2359,7 +2379,7 @@ public:
     virtual ~RPBowAimGuideLayout();
 
     RPSysLayout* mpLayout;              // offset 0x10, size 0x4
-    u32 mState;                         // offset 0x14, size 0x4
+    s32 mState;                         // offset 0x14, size 0x4
     nw4r::lyt::Pane* mpRootPane;        // offset 0x18, size 0x4
     RPSysLytAnmObj* mpBlinkAnm;         // offset 0x1C, size 0x4
     nw4r::lyt::Pane* mpPlusButton00;    // offset 0x20, size 0x4
@@ -2371,13 +2391,12 @@ public:
     u32 mUnk38;                         // offset 0x38, size 0x4
     s32 mUnk3C;                         // offset 0x3C, size 0x4
     u32 mUnk40;                         // offset 0x40, size 0x4
-    u32 mUnk44;                         // offset 0x44, size 0x4
+    s32 mUnk44;                         // offset 0x44, size 0x4
     RPSysLytAnmObj* mpChangeAnm[2];     // offset 0x48, size 0x8
     nw4r::lyt::Pane* mpChangePanes[2];  // offset 0x50, size 0x8
-    RPSysLytAnmObj* mpOnAnm[2];         // offset 0x58, size 0x8
-    RPSysLytAnmObj* mpOffAnm[2];        // offset 0x60, size 0x8
+    RPSysLytAnmObj* mpOnOffAnm[2][2];   // offset 0x58, size 0x10: [0] "on", [1] "off", indexed by mUnk70
     nw4r::lyt::Pane* mpOnOffPanes[2];   // offset 0x68, size 0x8
-    u32 mUnk70;                         // offset 0x70, size 0x4
+    s32 mUnk70;                         // offset 0x70, size 0x4
 
     void Init(EGG::Heap* pHeap, RPSysMessage* pMsg);
     void Reset();

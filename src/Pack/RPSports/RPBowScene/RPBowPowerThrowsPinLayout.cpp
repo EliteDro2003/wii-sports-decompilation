@@ -1,6 +1,6 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
-extern nw4r::math::VEC2 lbl_803CABF0[2][4];
+extern nw4r::math::VEC2 lbl_803CABF0[2][2];
 
 /**
  * @brief Destructor
@@ -95,15 +95,16 @@ void RPBowPowerThrowsPinLayout::Update(SceneContext* pContext) {
 
     for (int i = 0; i < 10; i++) {
         if (mStages[i].lineBG != NULL) {
-            mStages[i].lineBG->SetVisible(i < pContext->field_0xC38);
+            mStages[i].lineBG->SetVisible(i <= pContext->field_0xC38);
         }
         if (mStages[i].line != NULL) {
-            mStages[i].line->SetVisible(i < pContext->field_0xC38);
+            mStages[i].line->SetVisible(i <= pContext->field_0xC38);
         }
     }
 
+    u32* pPinBits = pContext->pinStatus.pinBits;
     for (int i = 0; i < 91; i++) {
-        if (pContext->pinStatus.pinBits[i / 30] & (1 << (i % 30))) {
+        if (pPinBits[i / 30] & (1 << (i % 30))) {
             mpPins[i]->SetVisible(true);
         } else {
             mpPins[i]->SetVisible(false);

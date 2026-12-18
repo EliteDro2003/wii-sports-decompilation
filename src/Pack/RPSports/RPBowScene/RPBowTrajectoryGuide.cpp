@@ -1,15 +1,16 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
 /**
- * @brief Updates the controller state bitmask
+ * @brief Checks a trigger on controller 0 and does nothing with it
+ * (likely a debug check whose body was compiled out)
  *
  * @param pObj Unknown object data array
  */
 void UpdateControllerState(u32* pObj) {
     if (pObj[3] != 0) {
-        EGG::CoreController* pCtrl = EGG::CoreControllerMgr::instance()->getNthController(0);
-
-        pObj[3] &= 0x100;
+        if (EGG::CoreControllerMgr::instance()->getNthController(0)->downTrigger(0x100)) {
+            return;
+        }
     }
 }
 
@@ -82,13 +83,13 @@ void RPBowTrajectoryGuide::Draw() {
     nw4r::math::VEC3 vecCross;
     nw4r::math::VEC3Cross(&vecCross, &vecB, &vecA);
 
-    nw4r::math::MTX34 mtx(
-        1.0f, 0.0f, 0.0f, mStartX,
-        0.0f, 1.0f, 0.0f, vecB.y + 0.03f,
-        0.0f, 0.0f, 1.0f, 20.0f
-    );
-
     nw4r::math::VEC3 vecBase(mStartX, 0.0f, 20.0f);
+
+    nw4r::math::MTX34 mtx(
+        1.0f, 0.0f, 0.0f, vecBase.x,
+        0.0f, 1.0f, 0.0f, vecBase.y + 0.03f,
+        0.0f, 0.0f, 1.0f, vecBase.z
+    );
 
     if (nw4r::g3d::ScnObj* pScnObj1 = (&mpMainModel)[mActiveModelIndex]->GetScnObj()) {
         pScnObj1->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &mtx);
@@ -107,9 +108,10 @@ void RPBowTrajectoryGuide::Draw() {
     for (int i = 0; i < 16; i++) {
         nw4r::math::VEC3 vecFinal = vecBase + ((vecB * 6.0f) * static_cast<f32>(i));
 
+        f32 width = mLimitWidth;
         f32 diffX = vecFinal.x - mLimitCenter;
 
-        if (diffX < -mLimitWidth || diffX > mLimitWidth) {
+        if (diffX < -width || diffX > width) {
             if (vecFinal.z < -6.0f) {
                 continue;
             }

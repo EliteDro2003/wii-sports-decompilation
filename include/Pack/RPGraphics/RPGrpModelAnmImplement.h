@@ -61,10 +61,7 @@ public:
     virtual void ReBindChrAnmNode(u16, u16, BindType type);           // at 0x2C
     virtual void ReleaseChrAnmNode(u16, u16, BindType type) override; // at 0x30
 
-    virtual bool StartNoBlend(Anm anm, u16 idx,
-                              f32 frame = 0.0f) override; // at 0x34
-    virtual bool StartBlend(Anm anm, u16 idx, f32 weight = 0.0f,
-                            f32 frame = 0.0f) override; // at 0x38
+    // StartNoBlend (0x34) and StartBlend (0x38) are not overridden.
 
     virtual bool Cancel(Anm anm, AnmIdx idx) override; // at 0x3C
     virtual bool Start(Anm anm, AnmIdx idx,

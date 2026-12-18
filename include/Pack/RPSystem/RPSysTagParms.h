@@ -34,33 +34,39 @@ public:
      *
      * @param rStream Input stream
      */
-    virtual void read(EGG::Stream& /* rStream */) {} // at 0x8
+    virtual void read(EGG::Stream& rStream); // at 0x8
     /**
      * @brief Writes the parameter's value
      *
      * @param rStream Output stream
      */
-    virtual void write(EGG::Stream& /* rStream */) {} // at 0xC
+    virtual void write(EGG::Stream& rStream); // at 0xC
     /**
      * @brief Prints the parameter's value
      */
-    virtual void dump() {} // at 0x10
+    virtual void dump(); // at 0x10
 
     /**
      * @brief Gets the parameter's tag name
      */
-    TagType getTag();
+    TagType getTag() {
+        return mpTag;
+    }
 
     /**
      * @brief Accesses the next parameter
      */
-    RPSysTagParm* getNext();
+    RPSysTagParm* getNext() {
+        return mpNext;
+    }
     /**
      * @brief Sets the next parameter
      *
      * @param pNext Next parameter
      */
-    void setNext(RPSysTagParm* pNext);
+    void setNext(RPSysTagParm* pNext) {
+        mpNext = pNext;
+    }
 
 private:
     //! Parameter tag
@@ -191,7 +197,14 @@ public:
      *
      * @param pChild Child parameter
      */
-    void add(RPSysTagParm* pChild);
+    void add(RPSysTagParm* pChild) {
+        if (mpParameters != NULL) {
+            pChild->setNext(mpParameters);
+            mpParameters = pChild;
+        } else {
+            mpParameters = pChild;
+        }
+    }
 
 private:
     //! Name of parameter group

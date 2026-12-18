@@ -41,15 +41,14 @@ void RPSysParticleManager::Calc() {
 
     RP_NW4R_LIST_FOREACH (nw4r::ef::Particle, it,
                           GetParticleList()->mActiveList) {
+        nw4r::ef::ReferencedObject::LifeStatus status = it->GetLifeStatus();
+
         if (it->mTick != 1) {
             continue;
         }
 
-        if (it->GetLifeStatus() ==
-                nw4r::ef::ReferencedObject::NW4R_EF_LS_WAIT ||
-            it->GetLifeStatus() ==
-                nw4r::ef::ReferencedObject::NW4R_EF_LS_CLOSING) {
-
+        if (!(status == nw4r::ef::ReferencedObject::NW4R_EF_LS_ACTIVE ||
+              status == nw4r::ef::ReferencedObject::NW4R_EF_LS_WAIT)) {
             continue;
         }
 

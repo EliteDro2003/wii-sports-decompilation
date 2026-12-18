@@ -1,6 +1,6 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
-extern const nw4r::math::VEC2 lbl_803CAE40[2][16];
+extern const nw4r::math::VEC2 lbl_803CAE40[2][2];
 extern const f32 lbl_804BFA08[2];
 
 /**
@@ -37,8 +37,8 @@ void RPBowAimGuideLayout::Init(EGG::Heap* pHeap, RPSysMessage* pMsg) {
     mpChangePanes[1] = mpLayout->findPane("N_plusText_00");
 
     for (int i = 0; i < 2; i++) {
-        mpOnAnm[i] = mpLayout->createAnmObj((EGG::Heap*)NULL, (RPSysLytResAccessor*)pHeap, "bwgMoveExp_00_on_00.brlan");
-        mpOffAnm[i] = mpLayout->createAnmObj((EGG::Heap*)NULL, (RPSysLytResAccessor*)pHeap, "bwgMoveExp_00_off_00.brlan");
+        mpOnOffAnm[0][i] = mpLayout->createAnmObj((EGG::Heap*)NULL, (RPSysLytResAccessor*)pHeap, "bwgMoveExp_00_on_00.brlan");
+        mpOnOffAnm[1][i] = mpLayout->createAnmObj((EGG::Heap*)NULL, (RPSysLytResAccessor*)pHeap, "bwgMoveExp_00_off_00.brlan");
     }
 
     mpOnOffPanes[0] = mpLayout->findPane("N_plusButton_01");
@@ -84,15 +84,17 @@ void RPBowAimGuideLayout::Calc(SceneContext* pContext) {
             mpLayout->unbindAllAnmObj();
             RPSysLayout::bindAnmObjToPane(mpBlinkAnm, mpPlusButton00, true);
 
-            mpBlinkAnm->setFrame(mpBlinkAnm->getStartFrame());
-            mpBlinkAnm->setFlags(0);
-            mpBlinkAnm->setEnabled(1);
+            RPSysLytAnmObj* pBlink = mpBlinkAnm;
+            pBlink->setFrame(pBlink->getStartFrame());
+            pBlink->setFlags(0);
+            pBlink->setEnabled(1);
 
             mUnk70 = 1;
 
             for (int i = 0; i < 2; i++) {
-                RPSysLayout::bindAnmObjToPane(mpOnAnm[i], mpOnOffPanes[i], true);
-                mpOnAnm[i]->play((s16)(mpOnAnm[i]->getFrameMax() - 1.0f));
+                RPSysLayout::bindAnmObjToPane(mpOnOffAnm[mUnk70][i], mpOnOffPanes[i], true);
+                RPSysLytAnmObj* pAnm = mpOnOffAnm[mUnk70][i];
+                pAnm->play((s16)(pAnm->getFrameMax() - 1.0f));
             }
 
             mpLayout->startDynAnmIn(animSpeed);
@@ -139,24 +141,24 @@ void RPBowAimGuideLayout::Calc(SceneContext* pContext) {
     if (mUnk38 != mUnk3C) {
         mUnk44++;
         if (mUnk44 >= 4) {
-            mpPlusText00->setMessage(mpMessage, 0x65B8, 0, 0);
+            mpPlusText00->setMessage(mpMessage, 0x65B8, mUnk38, 0);
             mpPlusText01->setMessage(mpMessage, 0x65B8, mUnk38, 0);
-            mUnk44 = 0;
             mUnk3C = mUnk38;
+            mUnk44 = 0;
         }
     }
 
-    u32 cond = (pContext->mUnkC5D == 0) ? 1 : 0;
+    s32 cond = (pContext->mUnkC5D == 0) ? 1 : 0;
     if (mUnk70 != cond) {
-        RPSysLayout::unbindAnmObjToPane(mpOnAnm[0], mpOnOffPanes[0], true);
-        RPSysLayout::unbindAnmObjToPane(mpOnAnm[1], mpOnOffPanes[1], true);
-        RPSysLayout::unbindAnmObjToPane(mpOffAnm[0], mpOnOffPanes[0], true);
-        RPSysLayout::unbindAnmObjToPane(mpOffAnm[1], mpOnOffPanes[1], true);
+        RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[0][0], mpOnOffPanes[0], true);
+        RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[0][1], mpOnOffPanes[1], true);
+        RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[1][0], mpOnOffPanes[0], true);
+        RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[1][1], mpOnOffPanes[1], true);
 
         for (int i = 0; i < 2; i++) {
-            RPSysLytAnmObj* pAnm = mpOnAnm[i];
-            RPSysLayout::bindAnmObjToPane(pAnm, mpOnOffPanes[i], true);
+            RPSysLayout::bindAnmObjToPane(mpOnOffAnm[cond][i], mpOnOffPanes[i], true);
 
+            RPSysLytAnmObj* pAnm = mpOnOffAnm[cond][i];
             pAnm->setFrame(pAnm->getStartFrame());
             pAnm->setFlags(0);
             pAnm->setEnabled(1);
@@ -165,11 +167,13 @@ void RPBowAimGuideLayout::Calc(SceneContext* pContext) {
         mUnk70 = cond;
     }
 
-    bool isTvMode = EGG::Screen::GetTVMode();
-    nw4r::math::VEC2 pos(
-        lbl_803CAE40[isTvMode][pContext->mUnkC1C].x,
-        lbl_804BFA08[isTvMode] * (pContext->mUnk4 - 1) + lbl_803CAE40[isTvMode][pContext->mUnkC1C].y
-    );
+    int typeIdx = pContext->mUnkC1C;
+    bool tvIdx = EGG::Screen::GetTVMode();
+    const f32* pFloats = (const f32*)lbl_803CAE40[tvIdx];
+
+    f32 x = pFloats[typeIdx * 2];
+    f32 y = lbl_804BFA08[tvIdx] * (s32)(pContext->mUnk4 - 1) + pFloats[typeIdx * 2 + 1];
+    nw4r::math::VEC2 pos(x, y);
 
     mpRootPane->SetTranslate(nw4r::math::VEC3(pos.x, pos.y, 0.0f));
 

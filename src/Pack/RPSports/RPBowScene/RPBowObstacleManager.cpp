@@ -202,3 +202,11 @@ void RPBowObstacleManager::UpdateObstacleCollisionBounds() {
         }
     }
 }
+
+/**
+ * @brief Unknown empty function. It is emitted first in this unit, so it is
+ * defined last; its only caller is in the next unit.
+ */
+extern "C" void fn_80340304() {
+    ;
+}

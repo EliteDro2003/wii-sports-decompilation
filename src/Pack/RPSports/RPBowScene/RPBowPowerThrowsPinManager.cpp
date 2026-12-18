@@ -1,12 +1,5 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
-/**
- * @brief Stub
- */
-void RPBowPowerThrowsPinManager::fn_80340304() {
-    ;
-}
-
 // Calls destructor
 // fn_803402FC()
 

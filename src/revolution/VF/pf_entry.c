@@ -1,7 +1,6 @@
 #include <revolution/VF.h>
 
 extern PF_VOLUME_SET VFipf_vol_set;
-static u8 FAT_DELETED = 0xE5;
 
 static u32 VFiPFENT_compareAttr(u8 attr, u8 attr_required, u8 attr_unwanted) {
     u32 is_valid;
@@ -818,9 +817,8 @@ s32 VFiPFENT_RemoveEntry(struct PF_DIR_ENT* p_ent, struct PF_ENT_ITER* p_iter) {
     u16 entry_offset;
     u32 i;
     struct PF_VOLUME* p_vol;
-    u8 dir_fb_free[1];
+    u8 dir_fb_free[1] = {0xE5};
 
-    dir_fb_free[0] = FAT_DELETED;
     p_vol = p_ent->p_vol;
 
     if (!p_vol) {
