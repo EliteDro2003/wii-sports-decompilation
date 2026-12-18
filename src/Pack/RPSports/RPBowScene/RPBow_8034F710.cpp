@@ -1,8 +1,10 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPGraphics.h>
+#include <egg/gfxe.h>
 
 // NOTE: No official symbols exist for this unit. It manages 18 bowling
 // layouts (show, hide, update). Names are guesses.
-// TODO: fn_8034F570, fn_8034F710 (capture and draw),
+// TODO: fn_8034F570
 // and fn_8034FBE8 (create) are not decompiled. The class's vtable
 // (__vt__14RPBowLayoutSet) is not in this unit's split, and fn_8034F570 copies an
 // array from .rodata (lbl_80393350) that the split gives to the unit before.
@@ -160,6 +162,80 @@ bool fn_8034F53C(RPBowLayoutSet* pSet) {
     }
 
     return pSet->entries[pSet->current].pLayout->IsFinished();
+}
+
+// The depth the first layout draws the captured screen at
+struct RPBowLayoutDepthView {
+    u8 pad_0x0[0xBC8];
+    f32 depth; // at 0xBC8
+};
+
+/**
+ * @brief Draws the layouts for one draw scene and pass. Layout 15 draws in
+ * the other scenes. With capture on, the first scene captures the screen
+ * and draws it back as a quad.
+ */
+void fn_8034F710(RPBowLayoutSet* pSet, u32 scene, int pass) {
+    if (pSet->field_0x100 == 1 && scene == pSet->_04[2]) {
+        if (pass == 5) {
+            EGG::StateGX::GXSetAlphaUpdate_(true);
+            pSet->entries[0].pLayout->VF_0x1C();
+        }
+
+        if (pass == 3) {
+            pSet->pCapture->Capture(-1);
+            pSet->field_0x100 = 2;
+        }
+    }
+
+    if ((scene == pSet->_04[0] || scene == pSet->_04[3]) && pass == 5) {
+        RPBowLayoutEntry* pEntry = pSet->entries;
+        for (int i = 0; i < 18; i++, pEntry++) {
+            if (i == 15) {
+                if (scene == pSet->_04[0]) {
+                    continue;
+                }
+            } else if (scene != pSet->_04[0]) {
+                continue;
+            }
+
+            if (pEntry->active) {
+                pEntry->pLayout->VF_0x18();
+                if (pSet->field_0x100 == 0) {
+                    pEntry->pLayout->VF_0x1C();
+                }
+            }
+        }
+    }
+
+    if (scene == pSet->_04[4] && pass == 5) {
+        int i;
+        RPBowLayoutEntry* pEntry = pSet->entries;
+        for (i = 0; i < 18; i++, pEntry++) {
+            if (pEntry->active) {
+                pEntry->pLayout->VF_0x20();
+            }
+        }
+    }
+
+    if (pSet->field_0x100 == 2 && scene == pSet->_04[0] && pass == 3) {
+        RPGrpScreen* pScreen = RPGrpRenderer::GetCurrentScreen();
+
+        nw4r::math::MTX34 mtx;
+        PSMTXIdentity(mtx);
+        mtx._00 = static_cast<u16>(pScreen->GetSize().x);
+        mtx._11 = static_cast<u16>(pScreen->GetSize().y) / 2;
+        mtx._13 = reinterpret_cast<RPBowLayoutDepthView*>(
+                      pSet->entries[0].pLayout)->depth;
+
+        EGG::DrawGX::BeginDrawQuad(EGG::DrawGX::COLORCHAN_COLOR,
+                                   EGG::DrawGX::ZMODE_ALWAYS,
+                                   EGG::DrawGX::BLEND_NORMAL, true, false);
+        pSet->pCapture->GetCapTexture()->load(GX_TEXMAP0);
+
+        GXColor white = {255, 255, 255, 255};
+        EGG::DrawGX::DrawDL(EGG::DrawGX::DL_QUAD_TEXTURE, mtx, white);
+    }
 }
 
 } // extern "C"

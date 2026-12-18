@@ -2487,6 +2487,8 @@ public:
     static RPBowExcelData* sInstance;
 };
 
+class RPGrpCaptureTexture;
+
 class RPBowLayoutObj {
 public:
     virtual void VF_0x08();
@@ -2529,7 +2531,8 @@ public:
     void* pScorecardArc;              // at 0xEC
     RPBowLayoutResource* pResource;   // at 0xF0
     int current;                      // at 0xF4
-    u8 _F8[0x8];                      // at 0xF8
+    u8 _F8[0x4];                      // at 0xF8
+    RPGrpCaptureTexture* pCapture;    // at 0xFC
     int field_0x100;                  // at 0x100
 };
 
