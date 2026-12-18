@@ -2456,3 +2456,72 @@ struct BackgroundNpcConfig {
 
 extern BallReturnRackConstants gBallReturnRackConstants;
 extern BowlingPhysicsData gBowlingPhysicsData;
+
+namespace EGG {
+class Archive;
+}
+
+// Holds the bowling archives and the global parameter file
+class RPBowExcelData : public IRPSysHostIOSocket {
+public:
+    static void CreateInstance();
+    static void DestroyInstance();
+
+    RPBowExcelData() : pGlobalFile(NULL) {}
+    virtual ~RPBowExcelData();
+
+    void* pGlobalFile;         // at 0x4
+    EGG::Archive* pCommonArc;  // at 0x8
+    EGG::Archive* pLocalArc;   // at 0xC
+
+    static RPBowExcelData* sInstance;
+};
+
+class RPBowLayoutObj {
+public:
+    virtual void VF_0x08();
+    virtual void Load(void* pArc, void* pArg); // at 0xC
+    virtual void Reset();                  // at 0x10
+    virtual void Calc(void* pResource);    // at 0x14
+    virtual void VF_0x18();
+    virtual void VF_0x1C();
+    virtual void VF_0x20();
+    virtual void SetVisible(bool visible); // at 0x24
+    virtual bool IsHidden();               // at 0x28
+    virtual bool IsFinished();             // at 0x2C
+};
+
+struct RPBowLayoutEntry {
+    RPBowLayoutObj* pLayout; // at 0x0
+    bool visible;            // at 0x4
+    bool active;             // at 0x5
+    u8 pad_0x6[2];           // at 0x6
+    int timer;               // at 0x8
+};
+
+struct RPBowLayoutResource {
+    u8 _00[0x34];
+    bool field_0x34; // at 0x34
+};
+
+class RPBowLayoutSet {
+public:
+    static void CreateInstance();
+    static void DestroyInstance();
+
+    RPBowLayoutSet() : pResource(NULL) {}
+    virtual ~RPBowLayoutSet();
+
+    u8 _04[0x8];                      // at 0x4
+    RPBowLayoutEntry entries[18];     // at 0xC
+    void* pBowlingArc;                // at 0xE4
+    void* pIntroArc;                  // at 0xE8
+    void* pScorecardArc;              // at 0xEC
+    RPBowLayoutResource* pResource;   // at 0xF0
+    int current;                      // at 0xF4
+    u8 _F8[0x8];                      // at 0xF8
+    int field_0x100;                  // at 0x100
+};
+
+// The layout set singleton
+extern "C" RPBowLayoutSet* lbl_804BFA00;

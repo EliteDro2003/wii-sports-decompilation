@@ -1,5 +1,8 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
+#include <Pack/RPAudio.h>
+#include <Pack/RPUtility.h>
+
 // NOTE: No official symbols exist for this unit. It holds the bowling
 // scene and many small virtual getters of its helper classes. Names are
 // guesses.
@@ -39,13 +42,21 @@ struct RPBowGetterC {
     void* field_0xD8; // at 0xD8
 };
 
+// A scene part with a virtual destructor (class not identified)
+class RPBowSceneHelper {
+public:
+    virtual ~RPBowSceneHelper();
+};
+
 // The scene parts reset when a game restarts
 struct RPBowSceneRoot {
     u8 _00[0xA4];
     RPBowGlobalLaneManager* pLanes;       // at 0xA4
     LaneContext* pLaneA;                  // at 0xA8
     LaneContext* pLaneB;                  // at 0xAC
-    u8 _B0[0x34];
+    u8 _B0[0x2C];
+    RPBowSceneHelper* pHelper;            // at 0xDC
+    u8 _E0[0x4];
     void* pSwing;                         // at 0xE4
     u8 _E8[0x4];
     RPBowCameraTransform* pCamTransform;  // at 0xEC
@@ -53,9 +64,6 @@ struct RPBowSceneRoot {
     RPBowSceneObjectManager* pObjMgr;     // at 0xF4
     void* pGameMode;                      // at 0xF8
 };
-
-// The score layout, reset with the scene
-extern "C" void* lbl_804BFA00;
 
 extern "C" void fn_8031EB70(void* pSwing);
 extern "C" void fn_803305D8(void* pGameMode);
@@ -113,6 +121,17 @@ void fn_80313E68(RPBowSceneRoot* pRoot) {
 
     pRoot->pCamController->ResetCameraController();
     fn_8034FA68(lbl_804BFA00);
+}
+
+/**
+ * @brief Destroys the scene's singletons when the scene exits
+ */
+void fn_803140B4(RPBowSceneRoot* pRoot) {
+    delete pRoot->pHelper;
+    RPBowExcelData::DestroyInstance();
+    RP_DEBUG_STUB_4::DestroyInstance();
+    RPBowLayoutSet::DestroyInstance();
+    RPSndAudioMgr::instance()->changeScene();
 }
 
 /**

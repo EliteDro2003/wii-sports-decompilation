@@ -12,22 +12,6 @@
 extern "C" void fn_80320830(RPBowLaneDataHolder* pHolder, int, int);
 extern "C" void fn_801FFE90(void* pModelData, RPGrpModel* pModel);
 
-// Holds the bowling archives and the global parameter file
-class RPBowExcelData : public IRPSysHostIOSocket {
-public:
-    static void CreateInstance();
-    static void DestroyInstance();
-
-    RPBowExcelData() : pGlobalFile(NULL) {}
-    virtual ~RPBowExcelData();
-
-    void* pGlobalFile;         // at 0x4
-    EGG::Archive* pCommonArc;  // at 0x8
-    EGG::Archive* pLocalArc;   // at 0xC
-
-    static RPBowExcelData* sInstance;
-};
-
 RPBowExcelData* RPBowExcelData::sInstance;
 
 RPBowExcelData::~RPBowExcelData() {}
