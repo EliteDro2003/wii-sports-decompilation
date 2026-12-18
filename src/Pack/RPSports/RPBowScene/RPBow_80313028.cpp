@@ -110,6 +110,26 @@ LaneContextSubClassB::~LaneContextSubClassB() {}
 
 LaneContextSubClassA::~LaneContextSubClassA() {}
 
+/**
+ * @brief Sets the two epsilon limits and clears the two values after them
+ */
+LaneContextSubClassA::LaneContextSubClassA() {
+    unkFloats[4] = 1.1920929e-7f;
+    unkFloats[5] = 1.1920929e-7f;
+    unkFloats[6] = 0.0f;
+    unkFloats[7] = 0.0f;
+}
+
+/**
+ * @brief Sets the two epsilon limits and clears the two values after them
+ */
+LaneContextSubClassB::LaneContextSubClassB() {
+    ThrowContext.field_0x90 = 1.1920929e-7f;
+    ThrowContext.field_0x94 = 1.1920929e-7f;
+    ThrowContext.field_0x98 = 0.0f;
+    ThrowContext.field_0x9C = 0.0f;
+}
+
 RPBowCameraController::~RPBowCameraController() {}
 
 RPBowManagerContext::~RPBowManagerContext() {}

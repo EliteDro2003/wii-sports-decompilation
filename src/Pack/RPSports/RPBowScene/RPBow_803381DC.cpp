@@ -3,6 +3,8 @@
 // NOTE: No official symbols exist for this unit. Names are guesses.
 // TODO: Only the small functions are decompiled.
 
+ThrowPosState_A::ThrowPosState_A() {}
+
 struct RPBowBoundsPair;
 extern "C" void fn_8032889C(RPBowBoundsPair* pBounds,
                             const nw4r::math::VEC3* pPoint);
