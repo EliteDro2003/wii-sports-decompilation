@@ -50,6 +50,10 @@ public:
 
     void calc();
 
+    void setScale(f32 scale) {
+        unk4 = scale;
+    }
+
     SphereShape& getShapeSphere() const {
 #line 99
         EGG_ASSERT(m_pSphere);

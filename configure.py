@@ -1380,7 +1380,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPUtility/RPUtl_801C0D90.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlKokeshi.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlResourceManager.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlModelDebug.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlModelDebug.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlDohGraphSun.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlDebugStub1.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlDebugStub2.cpp"),

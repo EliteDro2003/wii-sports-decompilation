@@ -214,6 +214,10 @@ public:
         return mpModelEx->getScnRfl();
     }
 
+    RPGrpModelBoundingInfo* GetBoundingInfo() const {
+        return mpBoundingInfo;
+    }
+
     const nw4r::math::VEC3& GetBaseScale() const {
         return mBaseScale;
     }
