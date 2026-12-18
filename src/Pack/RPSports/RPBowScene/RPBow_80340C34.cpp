@@ -10,7 +10,9 @@ extern "C" void fn_803256C4(void* pLane, BowlingPhysicsData* pData);
 extern "C" void fn_80327558(void* pLane);
 extern "C" void fn_80340304(void* pSub);
 
-// One saved lane record. Field meanings are not known yet.
+// One saved obstacle record. It has the layout of ObstacleInstance (the gap
+// at 0x424 is PhysicsBody's vtable pointer), but copying ObstacleInstance
+// itself does not give the original code, so this copy uses stand-in types.
 struct RPBowLaneRecordBlockA {
     u32 words[0x108];
 };
