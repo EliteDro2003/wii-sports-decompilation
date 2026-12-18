@@ -2013,10 +2013,19 @@ struct UnkBowlingObj1 {
     u8 pad29DC[0x3];                // offset 0x29D9, size 0x3
 };
 
-struct RPBowSceneDirector : public IRPSysHostIOSocket {
+// The scene director's interface (its vtable lbl_803CA398 has four pure
+// virtual slots and no destructor)
+class IRPBowSceneDirector {
+public:
+    virtual void fn_8034C6B0(int param1, int param2, u8* param3, int param4, int frame) = 0;
+    virtual void fn_8034C230() = 0;
+    virtual void fn_8034C1AC(u32 state, int p3) = 0;
+    virtual void fn_8034C6AC() = 0;
+};
+
+struct RPBowSceneDirector : public IRPBowSceneDirector, public IRPSysHostIOSocket {
     virtual ~RPBowSceneDirector();
 
-    void* unkPtr_0x4;                         // offset 0x4, size 0x4
     RPBowSceneObjectManager* objectManager;   // offset 0x8, size 0x4
     RPBowCameraController* cameraController;  // offset 0xC, size 0x4
     CameraProjection* cameraProjection;       // offset 0x10, size 0x4
@@ -2026,10 +2035,10 @@ struct RPBowSceneDirector : public IRPSysHostIOSocket {
     int frame;                                // offset 0x20, size 0x4
 
     void fn_8034C8D4(RPBowSceneObjectManager* objectManager, RPBowCameraController* camController, RPBowCameraTransform* cameraTransform, CameraProjection* cameraProjection, RPBowLaneDataHolder* laneData, LaneContext* laneContext);
-    void fn_8034C6B0(int param1, int param2, u8* param3, int param4, int frame);
-    void fn_8034C6AC();
-    void fn_8034C230();
-    void fn_8034C1AC(u32 state, int p3);
+    virtual void fn_8034C6B0(int param1, int param2, u8* param3, int param4, int frame);
+    virtual void fn_8034C230();
+    virtual void fn_8034C1AC(u32 state, int p3);
+    virtual void fn_8034C6AC();
 };
 
 struct SceneContext {

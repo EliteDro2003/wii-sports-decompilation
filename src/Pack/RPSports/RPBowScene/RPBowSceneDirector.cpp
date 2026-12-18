@@ -1,13 +1,12 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
 // TODO: fn_8034C230 (per-frame camera and pin update) is not decompiled.
-// TODO: The destructor (fn_8034C8F8) and its thunk (fn_8034C954) destroy an
-// IRPSysHostIOSocket at offset 0x4, so this class has another base at 0x0.
-// The header does not model that yet.
 
 extern "C" void fn_8031641C(RPBowSceneObjectManager* pMgr, f32 rate);
 extern "C" void fn_80316B08(RPBowSceneObjectManager* pMgr, int arg, u8 value);
 extern "C" void fn_8031FDC4(RPBowLaneDataHolder* pData, int alternate, u8 flag);
+
+RPBowSceneDirector::~RPBowSceneDirector() {}
 
 /**
  * @brief Stores the scene's subsystems
