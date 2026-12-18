@@ -4,6 +4,7 @@
 
 #include <Pack/RPUtility/RPSportsUtlModel.h>
 
+#include <egg/geom.h>
 #include <egg/math.h>
 #include <nw4r/math.h>
 
@@ -70,6 +71,15 @@ public:
      */
     void ApplyContact(const EGG::Vector3f& rPoint, const EGG::Vector3f& rVel,
                       f32 linRate, f32 angRate, f32 friction);
+
+    /**
+     * @brief Gets how the body moves against a surface
+     *
+     * @param rNormal Surface normal
+     * @param[out] pVel Velocity of the contact point (optional)
+     * @return 0 if at rest, 2 if rolling without slipping, otherwise 1
+     */
+    int GetContactState(const EGG::Vector3f& rNormal, EGG::Vector3f* pVel);
 
     /**
      * @brief Rebuilds the rotation matrix and its inverse from the axes

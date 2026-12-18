@@ -4,7 +4,7 @@ namespace EGG {
 
 DECOMP_FORCEACTIVE(eggPlane_cpp, Vector3f::multScalar);
 
-Vector3f Plane3f::project(const Vector3f& rVec) {
+Vector3f Plane3f::project(const Vector3f& rVec) const {
     f32 s = normal.dot(rVec) - depth;
     Vector3f work(rVec);
 

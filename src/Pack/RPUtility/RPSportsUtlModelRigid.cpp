@@ -137,6 +137,34 @@ void RPSportsUtlModelRigid::UpdateMtx() {
     Transpose(&mInvMtx, &mMtx);
 }
 
+int RPSportsUtlModelRigid::GetContactState(const EGG::Vector3f& rNormal,
+                                           EGG::Vector3f* pVel) {
+    EGG::Plane3f plane(rNormal, EGG::Vector3f::zero);
+    EGG::Vector3f slideVel = plane.project(AsVec(mVec1C));
+    EGG::Vector3f arm = -rNormal * mParam.radius;
+    EGG::Vector3f spin = fn_801C3250(mMtx, mVecE0);
+    EGG::Vector3f spinVel = spin.cross(arm);
+    EGG::Vector3f vel = slideVel + spinVel;
+
+    if (pVel != NULL) {
+        *pVel = vel;
+    }
+
+    f32 slideSpeed = slideVel.length();
+    f32 spinSpeed = spinVel.length();
+    if (slideSpeed <= mParam.unk14 && spinSpeed <= mParam.unk14) {
+        return 0;
+    }
+
+    f32 speed = vel.length();
+    if (slideSpeed > mParam.unk14 && spinSpeed > mParam.unk14 &&
+        speed <= mParam.unk14) {
+        return 2;
+    }
+
+    return 1;
+}
+
 void RPSportsUtlModelRigid::ApplyContact(const EGG::Vector3f& rPoint,
                                          const EGG::Vector3f& rVel,
                                          f32 linRate, f32 angRate,
