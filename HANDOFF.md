@@ -149,7 +149,8 @@ Newest first. One entry per working session: what changed, what's next.
   - Tried more source shapes for `RPUtlRigid`'s three register-allocation holdouts. None matched. A local `f32 half = 0.5f` gets `getSpinQuat` closest.
   - Matched `RPUtlModelDebug` (8 functions, linked). Added `RPGrpModel::GetBoundingInfo` and `EGG::ModelBoundingInfo::setScale` (the field upstream calls `unk4`).
   - Decompiled `RPUtlDirMath`: 13 of 14 functions match, so it stays `NonMatching`. It holds the `RPUtlDir` basis type (three axis vectors), constant vectors and matrices, and basis/matrix helpers. Tennis uses it heavily. Only `Hermite` differs: the original keeps more values live and spills into f29–f31.
-  - Next: match `Hermite`, then `RPUtlModel`, which stores a position, an `RPUtlDir` and a scale. `RPUtlKokeshi` follows the same bounding-info pattern.
+  - Started `RPUtlModel` (3 of 6 functions match, `NonMatching`). It stores a position, an `RPUtlDir` and a scale. Added `RPGrpModel::SetDrawScene` and `SetDrawGroup`. The ctor copies the position as floats in the original; `Construct` passes the draw group as a `u8` in a different argument order.
+  - Next: finish `RPUtlModel`, match `Hermite`, then `RPUtlKokeshi`. All work is on branch `rputl-rigid-finish`, not yet merged or pushed.
 
 - **2026-12-17**
   - Added the caveman skill ([juliusbrussee/caveman](https://github.com/juliusbrussee/caveman) v5.1.0, Apache-2.0) as project skills in `.claude/skills/caveman` and `.claude/skills/ultracave`.
