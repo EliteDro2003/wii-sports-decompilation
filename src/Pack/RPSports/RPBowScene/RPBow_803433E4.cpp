@@ -99,12 +99,31 @@ struct RPBowStartControllers {
 
 // Saved pin and obstacle poses for one lane
 struct RPBowLaneSnapshot {
-    u8 _000[0xBE8];
+    nw4r::math::MTX34 pinMtx[10];           // at 0x0
+    u8 _1E0[0xA08];
     s32 pinCount;                           // at 0xBE8
     nw4r::math::MTX34 obstacleMtx[16];      // at 0xBEC
     f32 obstacleScale[16];                  // at 0xEEC
     s32 obstacleCount;                      // at 0xF2C
 };
+
+// Builds a body's pose as a matrix
+static inline nw4r::math::MTX34 GetBodyMtx(const PhysicsBody& rBody) {
+    const PhysicsBodyState& st = rBody.state;
+    return nw4r::math::MTX34(st.basisX.x, st.basisY.x, st.basisZ.x, st.position.x,
+                             st.basisX.y, st.basisY.y, st.basisZ.y, st.position.y,
+                             st.basisX.z, st.basisY.z, st.basisZ.z, st.position.z);
+}
+
+// Gets a pin's pose, or the identity if the pin does not exist
+static inline nw4r::math::MTX34 GetPinMtx(const LaneContext* pLane, int i, int count) {
+    if (i >= count) {
+        nw4r::math::MTX34 mtx;
+        PSMTXIdentity(mtx);
+        return mtx;
+    }
+    return GetBodyMtx(*pLane->pPinManager->pPinBodies[i]);
+}
 
 struct RPBowStartScene {
     u8 _00[0x4];
@@ -284,6 +303,44 @@ void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg) {
         fn_8031FDC4(pScene->pHolder, 0, 1);
     } else {
         fn_8031FDC4(pScene->pHolder, 1, 0);
+    }
+}
+
+/**
+ * @brief Saves the pin and obstacle poses of every lane
+ */
+void fn_80345D88(RPBowStartScene* pScene, u8 pos) {
+    for (int lane = 0; lane < 20; lane++) {
+        pScene->pLane->laneXOffset = 0.0f;
+        pScene->pObstacleMgr->ResetLaneObstacles(lane, pos, 0.0f);
+        pScene->pObstacleMgr->UpdateObstacleCollisionBounds();
+
+        PinStatus pins;
+        UpdatePinHitState(&pins, pScene->pObstacleMgr, lane, pos);
+        pScene->pLane->fn_80327330(&pins);
+
+        pScene->snapshots[lane].pinCount = 0;
+        for (int i = 0; i < 10; i++) {
+            LaneContext* pLane = pScene->pLane;
+            int count = pLane->pinCount;
+            if (i >= count ? false : pLane->pPinManager->pPinBodies[i]->isActive) {
+                pScene->snapshots[lane].pinMtx[pScene->snapshots[lane].pinCount] =
+                    GetPinMtx(pLane, i, count);
+                pScene->snapshots[lane].pinCount++;
+            }
+        }
+
+        pScene->snapshots[lane].obstacleCount = 0;
+        for (int i = 0; i < 16; i++) {
+            ObstacleInstance* pInst = &pScene->pObstacleMgr->obstacles[i];
+            if (pInst->active) {
+                nw4r::math::MTX34 mtx = GetBodyMtx(pInst->body);
+                pScene->snapshots[lane].obstacleScale[pScene->snapshots[lane].obstacleCount] =
+                    pInst->baseScale;
+                pScene->snapshots[lane].obstacleMtx[pScene->snapshots[lane].obstacleCount] = mtx;
+                pScene->snapshots[lane].obstacleCount++;
+            }
+        }
     }
 }
 
