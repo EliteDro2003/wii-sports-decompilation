@@ -134,7 +134,8 @@ struct PinPhysicsBody : public PhysicsBody {
     u8 pad_0x29D[0x3];              // offset 0x29D, size 0x3
     void* unkPtr_0x2A0;             // offset 0x2A0, size 0x4
     int unkCounter_0x2A4;           // offset 0x2A4, size 0x4
-    void* field_0x2A8;              // offset 0x2A8, size 0x4
+    bool isSettled;                 // offset 0x2A8, size 0x1
+    u8 pad_0x2A9[0x3];              // offset 0x2A9, size 0x3
     int unkCounter_0x2AC;           // offset 0x2AC, size 0x4
     f32 field_0x2B0;                // offset 0x2B0, size 0x4
 

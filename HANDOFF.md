@@ -242,8 +242,9 @@ Newest first. One entry per working session: what changed, what's next.
   - `fn_80319E94` in RPBowCameraTransform (follows the ball down the lane; the field of view comes from an Excel curve at the ball's progress) is in at 67.8%. The logic is complete; the float scheduling and register use differ throughout.
   - `fn_80337EA4` in RPBow_803363D0 (a game mode's `Start`: resets the score state, pins, camera and lane flags) matches. The score reset must be an inline function taking the score pointer and the player entry as arguments, so the player lookup runs before the score pointer load. New local types `RPBowModeScore` and `RPBowGameModeA` model the parts it touches; `ThrowContext` gained `flag_0xFB`.
   - `RPBowCameraTransform::InitCameraTransformConstants` (was `fn_8031C0D4`; sets about 50 tuning constants) matches. With more constants than float registers, MWCC spills the ones used last through stack doubles, so statement order decides which fields show the `stfd`/`lfd` pattern. Move fields around until the spilled ones match.
+  - `fn_80329F18` in RPBow_80329658 (decides whether a pin has come to rest) matches. `PinPhysicsBody::field_0x2A8` is now `bool isSettled`.
 - **2026-12-18 (second machine, later)**
-  - Overall 36.87% matched, 30.97% linked; Bowling 16.69% matched. None of the new units link yet.
+  - Overall 36.88% matched, 30.97% linked; Bowling 16.83% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.

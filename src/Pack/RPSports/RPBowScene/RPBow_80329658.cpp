@@ -2,7 +2,7 @@
 
 // NOTE: No official symbols exist for this unit. These functions belong to
 // PinPhysicsBody. Names are guesses.
-// TODO: fn_80329658, fn_80329F18, fn_8032A0A0 (virtual call
+// TODO: fn_80329658, fn_8032A0A0 (virtual call
 // through an object whose vtable is at offset 0x78), fn_8032A0BC,
 // fn_8032A404, fn_8032A81C and the constructor fn_8032A9C8 are not
 // decompiled.
@@ -65,3 +65,52 @@ void fn_8032A3C0(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
 }
 
 } // extern "C"
+
+/**
+ * @brief Decides whether the pin has come to rest. A pin that fell off the
+ * back of the deck counts as settled at once; otherwise it must stay still
+ * for more than 20 frames.
+ */
+extern "C" void fn_80329F18(PinPhysicsBody* pBody) {
+    if (pBody->state.position.y < -0.2f && pBody->state.position.z < -193.1f) {
+        pBody->isSettled = true;
+        return;
+    }
+
+    f32 scale = 1.0f;
+    if (pBody->state.basisY.y < 0.5f) {
+        scale = 2.0f;
+    }
+
+    f32 maxMove;
+    f32 maxSpin;
+    if (pBody->unkFlag_0x250) {
+        maxMove = 0.7f * (pBody->field_0x27C * scale);
+        maxSpin = 0.7f * (pBody->field_0x280 * scale);
+    } else {
+        maxMove = 0.2f * pBody->field_0x284;
+        maxSpin = 0.15f * pBody->field_0x288;
+    }
+
+    nw4r::math::VEC3 move = pBody->state.position - pBody->state.previousPosition;
+    if (PSVECMag(move) > maxMove) {
+        pBody->unkCounter_0x2A4 = 0;
+        pBody->isSettled = false;
+        return;
+    }
+
+    if (PSVECMag(pBody->state.angularVelXY) > maxSpin ||
+        PSVECMag(pBody->state.angularVelYZ) > maxSpin ||
+        PSVECMag(pBody->state.angularVelZX) > maxSpin) {
+        pBody->unkCounter_0x2A4 = 0;
+        pBody->isSettled = false;
+        return;
+    }
+
+    if (++pBody->unkCounter_0x2A4 > 20 || pBody->unkFlag_0x250) {
+        pBody->isSettled = true;
+        return;
+    }
+
+    pBody->isSettled = false;
+}
