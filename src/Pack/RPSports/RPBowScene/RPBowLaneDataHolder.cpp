@@ -9,7 +9,7 @@
 // destructor fn_80320C7C and its thunk fn_80320D94 are left, as are the
 // large lane NPC functions.
 
-extern "C" void fn_80320830(RPBowLaneDataHolder* pHolder, int, int);
+extern "C" void fn_80320830(RPBowLaneDataHolder* pHolder, u16 animA, u16 animB);
 extern "C" void fn_801FFE90(void* pModelData, RPGrpModel* pModel);
 
 RPBowLaneDataHolder::~RPBowLaneDataHolder() {}
@@ -147,6 +147,35 @@ void fn_8031FDA8(RPBowLaneDataHolder* pHolder) {
     pHolder->mSubData.mState = 1;
     pHolder->mSubData.mTimer = -1;
     fn_80320830(pHolder, 0, 1);
+}
+
+/**
+ * @brief Starts two body animations on the current NPC and remembers the
+ * previous ones
+ */
+void fn_80320830(RPBowLaneDataHolder* pHolder, u16 animA, u16 animB) {
+    pHolder->mPrevAnimIdA = pHolder->mAnimIdA;
+    pHolder->mPrevAnimIdB = pHolder->mAnimIdB;
+    pHolder->mPrevAnimFrameA = pHolder->mAnimFrameA;
+    pHolder->mPrevAnimFrameB = pHolder->mAnimFrameB;
+    pHolder->mAnimIdA = animA;
+    pHolder->mAnimIdB = animB;
+    pHolder->mAnimFrameA = 0.0f;
+    pHolder->mAnimFrameB = 0.0f;
+
+    for (int i = 0; i < 2; i++) {
+        (&pHolder->mGroups[pHolder->mCurrentGroup].realKokeshi)[i]
+            ->GetBodyModel()
+            ->GetModelAnm()
+            ->Start(RPGrpModelAnm::Anm_Chr, animA, 0.0f);
+        (&pHolder->mGroups[pHolder->mCurrentGroup].realKokeshi)[i]
+            ->GetBodyModel()
+            ->GetModelAnm()
+            ->Start(RPGrpModelAnm::Anm_Chr, animB, 0.0f);
+    }
+
+    pHolder->mAnimWeightA = 0.0f;
+    pHolder->mAnimWeightB = 0.0f;
 }
 
 } // extern "C"
