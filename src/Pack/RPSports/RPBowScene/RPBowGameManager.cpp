@@ -64,11 +64,14 @@ struct RPBowGameManagerC {
 
 // The input flags the intro handler clears
 struct RPBowIntroInput {
-    bool field_0x0; // at 0x0
-    u8 _01[0x7];
-    bool active;  // at 0x8
-    u8 _09[0x19];
-    bool pressed; // at 0x22
+    bool field_0x0;  // at 0x0
+    bool field_0x1;  // at 0x1
+    u8 _02[0x6];
+    bool active;     // at 0x8
+    bool field_0x9;  // at 0x9
+    u8 _0A[0x18];
+    bool pressed;    // at 0x22
+    bool field_0x23; // at 0x23
 };
 
 // Holds the lane progress the intro waits for
@@ -195,6 +198,67 @@ extern "C" void fn_803231A4(RPBowModeOwner* pOwner, void* pController,
                             RPBowModeHolder* pHolder, void* p51C, void* p520,
                             u8 flag, f32 value);
 extern "C" void fn_80316B08(RPBowSceneObjectManager* pMgr, int idx, u8 value);
+
+// One frame of the score card as the results step sees it
+struct RPBowResultFrame {
+    u8 _00[0x48];
+    int total; // at 0x48
+};
+
+// The score manager as the results step sees it
+class RPBowScoreResultC {
+public:
+    virtual int GetPlayerNum(); // at 0x8
+
+    u8 _04[0x14];
+    int lastFrame;                  // at 0x18
+    u8 _1C[0x10];
+    bool isNewBest[4];              // at 0x2C
+    u8 _30[0x44];
+    RPBowResultFrame frames[4][11]; // at 0x74
+};
+
+// The skill tracker the results step updates
+struct RPBowSkillHolder {
+    u8 _00[0x68];
+    void* pSkills; // at 0x68
+};
+
+// A player's saved Bowling record
+struct RPBowSaveRecord {
+    u8 _00[0x3A];
+    bool hasPerfectGame; // at 0x3A
+};
+
+// The scene parts the results step touches
+struct RPBowResultSceneC {
+    u8 _00[0x4];
+    RPBowIntroInput* pInput;             // at 0x4
+    u8 _08[0x4];
+    void* pResult;                       // at 0xC
+    RPBowCameraTransform* pCamTransform; // at 0x10
+    RPBowScoreResultC* pScore;           // at 0x14
+    u8 _18[0x4];
+    RPBowGlobalLaneManager* pLanes;      // at 0x1C
+    u8 _20[0xC];
+    RPBowSkillHolder* pSkill;            // at 0x2C
+    u8 _30[0xC];
+    int mode;                            // at 0x3C
+    int timer;                           // at 0x40
+};
+
+extern "C" void fn_801EE518(RPBowSkillHolder* pHolder, int arg);
+extern "C" f32 fn_801EFA00(void* pSkills, int playerIdx);
+extern "C" void fn_801EF944(void* pSkills, int playerIdx, f32 skill);
+extern "C" void* lbl_804BF740;
+extern "C" RPBowSaveRecord* fn_801F9390(void* pMgr, s32 playerNo);
+extern "C" u16 fn_801F7E54(RPBowSaveRecord* pRecord);
+extern "C" void fn_801F7E38(RPBowSaveRecord* pRecord, u16 score);
+extern "C" u8 fn_801F7E1C(RPBowSaveRecord* pRecord);
+extern "C" void fn_801F7E00(RPBowSaveRecord* pRecord, u8 num);
+extern bool lbl_804BF9E0;
+extern u8 lbl_804BF9D9;
+extern u8 lbl_804BF9F8;
 
 extern u8 lbl_804BF9D8;
 
@@ -387,6 +451,103 @@ void fn_8032B558(RPBowGameManagerC* pMgr, bool hide) {
     }
 
     pMgr->field_0x72 = hide;
+}
+
+/**
+ * @brief Shows the results, saves the best scores and lets the player go on
+ */
+void fn_8032B6B4(RPBowResultSceneC* pScene) {
+    if (pScene->timer == 0) {
+        fn_801EE518(pScene->pSkill, 0);
+        gGameStateFlag2_804BF9E9 = false;
+
+        for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {
+            fn_801EF944(pScene->pSkill->pSkills, i,
+                        fn_8032AFE4(reinterpret_cast<RPBowScoreManager*>(pScene->pScore), i,
+                                    fn_801EFA00(pScene->pSkill->pSkills, i)));
+        }
+
+        for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {
+            RPBowSaveRecord* pRecord = fn_801F9390(lbl_804BF740, i);
+            u16 best = fn_801F7E54(pRecord);
+            u16 score =
+                pScene->pScore->frames[i][pScene->pScore->lastFrame].total;
+
+            if (best <= score) {
+                fn_801F7E38(pRecord, score);
+            }
+
+            if (score == 300) {
+                pRecord->hasPerfectGame = true;
+                if (fn_801F7E1C(pRecord) < 0xFF) {
+                    fn_801F7E00(pRecord, fn_801F7E1C(pRecord) + 1);
+                }
+            }
+
+            if (best < score) {
+                pScene->pScore->isNewBest[i] = true;
+            } else {
+                pScene->pScore->isNewBest[i] = false;
+            }
+        }
+
+        fn_8031FDC4(pScene->pResult, 0, 1);
+
+        LaneContext* pLane = pScene->pLanes->pLanes[0];
+        PinStatus status;
+        status.pinBits[0] = status.pinBits[1] = status.pinBits[2] =
+            status.pinBits[3] = -1;
+        status.pinCount = 10;
+        pLane->fn_80327330(&status);
+        pScene->pLanes->pLanes[0]->throwContext.throwState = 0;
+        pScene->pLanes->pLanes[0]->ResetPinSetterState(0);
+
+        RPBowIntroInput* pInput = pScene->pInput;
+        pInput->field_0x9 = true;
+        pInput->pressed = false;
+        pScene->pInput->field_0x23 = true;
+        pInput = pScene->pInput;
+        pInput->field_0x1 = true;
+        pInput->pressed = false;
+
+        RPBowCameraTransform* pCam = pScene->pCamTransform;
+        if (pCam->state != 9) {
+            pCam->state = (BowlingCameraStates)9;
+            pCam->counter = -1;
+            pCam->animFinished = false;
+        }
+
+        RPSndAudioMgr::instance()->stopStream(30);
+        RPSndAudioMgr::instance()->startStreamOnce(0x3F);
+    }
+
+    bool skip = false;
+    if (pScene->timer != 0 && pScene->pInput->pressed) {
+        skip = true;
+    }
+
+    if (skip) {
+        RPBowIntroInput* pInput = pScene->pInput;
+        pInput->field_0x9 = false;
+        pInput->pressed = false;
+        pInput = pScene->pInput;
+        pInput->field_0x1 = false;
+        pInput->pressed = false;
+        pScene->mode = 7;
+        pScene->timer = -1;
+    }
+
+    if (pScene->timer == 0) {
+        pScene->pCamTransform->fn_8031B3C0();
+        fn_8031F28C(pScene->pResult, 0);
+        nw4r::math::MTX34 mtx;
+        fn_8031EFE4(&mtx, pScene->pResult);
+        pScene->pLanes->pLanes[0]->throwContext.ballMtx = mtx;
+    }
+
+    lbl_804BF9E0 = false;
+    lbl_804BF9D9 = 0;
+    lbl_804BF9F8 = 1;
 }
 
 /**

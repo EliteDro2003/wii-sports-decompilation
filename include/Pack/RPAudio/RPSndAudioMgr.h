@@ -264,6 +264,35 @@ public:
         }
     }
     /**
+     * @brief Stops the current stream sound
+     *
+     * @param frames Fade-out length
+     */
+    void stopStream(int frames) {
+        if (mHandleStream.IsAttachedSound()) {
+            mHandleStream.Stop(frames);
+        }
+    }
+    /**
+     * @brief Starts the specified stream sound unless it is already playing
+     *
+     * @param id Sound ID
+     */
+    void startStreamOnce(unsigned int id) {
+        if (mHandleStream.IsAttachedSound() && mHandleStream.GetId() == id) {
+            return;
+        }
+
+        if (mIsDisableFanfare) {
+            return;
+        }
+
+        mHandleStream.Stop(0);
+        unk940 = OSGetTick();
+        mStreamPlayTick = 0;
+        startSound(&mHandleStream, id);
+    }
+    /**
      * @brief Starts the specified stream sound unless it is already playing,
      * and applies the effect send from its user parameter
      *
