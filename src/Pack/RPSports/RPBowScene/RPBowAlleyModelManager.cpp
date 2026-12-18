@@ -94,18 +94,21 @@ inline void RPBowAlleyModelManager::UpdateModelsLoop2(nw4r::math::MTX34* pMtx) {
         const f32* pLaneXOffset = gLaneXOffsets;
 
         for (int i = 0; i < 4; i++) {
-            RPGrpModel* pCurrentModel = (i == mCurrentSlotIndex) ? mSlotAltModels[i] : mSlotModels[i];
+            // The two slot arrays as one [2][4] table, indexed without a branch.
+            // TODO: The loop counter, offset pointer and model address get other
+            // saved registers than in the original.
+            RPGrpModel*& rModel = reinterpret_cast<RPGrpModel*(*)[4]>(mSlotModels)[i == mCurrentSlotIndex][i];
 
             pMtx->m[0][3] = *pLaneXOffset;
 
-            nw4r::g3d::ScnObj* pScnObj = pCurrentModel->GetScnObj();
+            nw4r::g3d::ScnObj* pScnObj = rModel->GetScnObj();
             if (pScnObj != NULL) {
                 pScnObj->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, pMtx);
             }
 
-            pCurrentModel->UpdateFrame();
-            pCurrentModel->Calc();
-            pCurrentModel->Entry();
+            rModel->UpdateFrame();
+            rModel->Calc();
+            rModel->Entry();
 
             pLaneXOffset++;
         }
