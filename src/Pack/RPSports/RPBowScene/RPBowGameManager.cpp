@@ -8,6 +8,25 @@ struct RPBowFlagSet {
     int count;    // at 0x10
 };
 
+// One frame of a player's score card
+struct RPBowFrame {
+    u8 _00[0x18];
+    RPBowFlagSet throws[2]; // at 0x18
+    u8 _40[0xC];
+};
+
+// The score state the game manager keeps
+struct RPBowScoreState {
+    u8 _00[0x8];
+    int frame;                   // at 0x8
+    int throwNum;                // at 0xC
+    int player;                  // at 0x10
+    u8 _14[0x4];
+    int lastFrame;               // at 0x18
+    u8 _1C[0x40];
+    RPBowFrame frames[][11];     // at 0x5C
+};
+
 // The scene parts the debug handler touches
 struct RPBowDebugSceneC {
     u8 _00[0x4];
@@ -56,6 +75,36 @@ void fn_8032EA58(RPBowDebugSceneC* pScene, u32 state, int action) {
 }
 
 void fn_8032EFF8() {}
+
+int fn_8032E4B4(const RPBowFlagSet* pSet);
+
+/**
+ * @brief Checks whether the current throw follows an earlier one in the frame.
+ * In the last frame, it also needs flags set in the earlier throw.
+ */
+BOOL fn_8032E2C4(RPBowScoreState* pState) {
+    if (pState->frame == pState->lastFrame) {
+        if (pState->throwNum == 0) {
+            return FALSE;
+        }
+
+        if (pState->throwNum == 1 &&
+            fn_8032E4B4(&pState->frames[pState->player][pState->frame]
+                             .throws[0]) == 0) {
+            return FALSE;
+        }
+
+        if (pState->throwNum == 2 &&
+            fn_8032E4B4(&pState->frames[pState->player][pState->frame]
+                             .throws[1]) == 0) {
+            return FALSE;
+        }
+
+        return TRUE;
+    }
+
+    return pState->throwNum == 1;
+}
 
 /**
  * @brief Counts the set flags
