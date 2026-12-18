@@ -8,6 +8,7 @@ Commands:
   diff     Rebuild a unit and diff functions against the original.
   try      Try several replacements for one piece of source and keep the best.
   twins    List unmatched functions with the same opcodes as a matched one.
+  m2c      Print a first-draft C/C++ version of a function (needs m2c installed).
 
 Units are paths under src/ without the extension, for example
 Pack/RPSports/RPBowScene/RPBowSwing. A bare name such as RPBowSwing is also
@@ -277,6 +278,19 @@ def cmd_twins(args):
     print(f"{shown} groups")
 
 
+def cmd_m2c(args):
+    unit = resolve_unit(args.unit)
+    asm = os.path.join(BUILD, "asm", unit + ".s")
+    cmd = [sys.executable, "-m", "m2c.main", "--target", args.target, "--function", args.function]
+    if args.context:
+        cmd += ["--context", args.context]
+    cmd += args.extra + [asm]
+    r = subprocess.run(cmd, cwd=ROOT)
+    if r.returncode != 0:
+        print("m2c failed. Install it with: python -m pip install --user git+https://github.com/matt-kempster/m2c.git")
+        sys.exit(r.returncode)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -317,6 +331,14 @@ def main():
     s.add_argument("--min-len", type=int, default=12, help="ignore shorter functions")
     s.add_argument("--limit", type=int, default=40)
     s.set_defaults(func=cmd_twins)
+
+    s = sub.add_parser("m2c", help="first-draft decompilation with m2c")
+    s.add_argument("unit")
+    s.add_argument("function")
+    s.add_argument("--target", default="ppc-mwcc-c++", help="ppc-mwcc-c or ppc-mwcc-c++")
+    s.add_argument("--context", help="C header with types (see tools/decompctx.py)")
+    s.add_argument("extra", nargs=argparse.REMAINDER, help="more m2c options after --")
+    s.set_defaults(func=cmd_m2c)
 
     args = p.parse_args()
     os.chdir(ROOT)

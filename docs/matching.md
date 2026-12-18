@@ -6,7 +6,7 @@ This guide covers the loop for matching one function at a time, the helper scrip
 
 1. Pick a target: `python tools/match.py todo --unit RPBowScene --max 0xC0`. Add `--by-percent` to see near-matches first.
 2. Look for a template: `python tools/match.py twins --dir Pack/RPSports/RPBowScene`. It lists unmatched functions whose instruction sequence equals a matched one. A matched twin often only needs new offsets or callees.
-3. Read the original: `python tools/match.py asm <unit> <function>`. It prints one basic block per line. Use `python tools/match.py consts <unit> <label>...` for float constants.
+3. Read the original: `python tools/match.py asm <unit> <function>`. It prints one basic block per line. Use `python tools/match.py consts <unit> <label>...` for float constants. For a larger function, get a first draft with `python tools/match.py m2c <unit> <function>`. m2c fills in float constants and demangled callee names, but it does not know field names or which calls are members.
 4. Write the source and check it: `python tools/match.py diff <unit> <function>...`. It rebuilds the unit and stops with the compiler error if the build fails.
 5. When only scheduling or registers differ, write the candidate rewrites into a small Python file (see below) and run `python tools/match.py try <unit> <function> <file>`. It builds each variant, prints its diff count and keeps the best version in the source file.
 6. After a batch, run `ninja`, then `build/tools/dtk.exe shasum -c config/RSPE01_01/build.sha1` and `ninja progress`. The hash must still say `OK`.
@@ -44,11 +44,9 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **Destructors of unnamed classes.** The empty destructors in vtables (for example in `RPBow_80313028` and `RPBowNpcContext`) need real derived classes. An explicit `Base::~Base()` call passes -1 where the compiler-made one passes 0.
 - **Index operand order.** `mGroups[mCurrentGroup]` gives `add r5, r3, r0` where the original has `add r5, r0, r3`. Inline getters, pointer math and 2D arrays did not change it.
 
-## Tools worth trying next
+## Other tools
 
-None of these are set up yet. Each needs a download, so ask before installing.
-
-- **m2c** ([matt-kempster/m2c](https://github.com/matt-kempster/m2c)) turns PowerPC assembly into a C or C++ first draft. It has `ppc-mwcc-c` and `ppc-mwcc-c++` targets and demangles CodeWarrior names. It would save time on functions over about 0x100 bytes, where writing the first draft by hand is slow. The Melee decomp runs it through its own script ([doldecomp/melee](https://github.com/doldecomp/Melee)).
-- **decomp-permuter** randomly rewrites a function and keeps the versions that score better. It fits the "registers only" near-matches above. Its MWCC support on Windows is not confirmed, so check the repository first.
+- **m2c** ([matt-kempster/m2c](https://github.com/matt-kempster/m2c)) is installed for the user's Python with `python -m pip install --user git+https://github.com/matt-kempster/m2c.git`. `match.py m2c` runs it on the unit's assembly with the `ppc-mwcc-c++` target. Pass `--target ppc-mwcc-c` for plain C output, or `--context <header>` to give it types.
+- **decomp-permuter** ([simonlindholm/decomp-permuter](https://github.com/simonlindholm/decomp-permuter)) supports PowerPC and ships an `mwcceppc` compile example. It parses C only, so C++ code needs `PERM_IGNORE`/`PERM_PRETEND` wrapping, and its distributed mode does not run on native Windows. It is not set up here. Use `match.py try` with hand-written variants instead.
 - **decomp.me** has GameCube and Wii compiler presets, and `tools/decompctx.py` already builds a context file for it. Scratches on decomp.me are public, so only use it for code you are fine sharing.
 - **objdiff GUI** (`objdiff` from the same author as `objdiff-cli`) shows a live side-by-side diff that updates on save. `objdiff-cli diff` in this repo is interactive only, which is why `match.py` has its own diff.
