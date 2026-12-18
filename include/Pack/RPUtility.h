@@ -2,6 +2,7 @@
 #define RP_PUBLIC_UTILITY_H
 
 #include <Pack/RPUtility/RPUtlAccAnalyzer.h>
+#include <Pack/RPUtility/RPUtlDirMath.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_2.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_3.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
