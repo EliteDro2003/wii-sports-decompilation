@@ -63,6 +63,16 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **Declare a table's last index inside the branch.** `if (idx >= n - 1) { int last = n - 1; return t[last]; }` keeps `n` (a `const` global) in a saved register across calls and recomputes `last` each time. Declaring `last` before the test made MWCC keep `last` instead, and writing `t[n - 1]` folded the `- 1` into the offset.
 - **Two loads before two stores need temps.** `f32 a = p->x; f32 b = p->y; g[0] = a; g[1] = b;` gives load, load, store, store. Direct assignments reload `p` between the stores, because the store may alias it.
 - **Non-const locals with equal values share a register.** In `fn_80320EFC`, `y0 = 200.0f` and `w = 200.0f` both used `f21`. Making the locals `const` folded the sums into new constants instead.
+- **Operand order with a constant.** `t * 3.1415927f` compiles with the constant first (`fmuls f1, f0, f1`). `t * EGG::Math<f32>::pi()` keeps `t` first, as `fn_801C32BC` in `RPUtlLytBase` needed.
+- **Colors packed as 0xAARRGGBB.** `srwi 24` / `extrwi 8,8` / `extrwi 8,16` before four `stb` is an ARGB `u32` turned into a `GXColor`. The order of the four byte assignments sets the store order: `RPUtlLytBase` needed `a, r, g, b` in one helper and the four-int `ut::Color` constructor (`r, g, b, a`) in another.
+- **A function body that the original inlines elsewhere.** If one function is a standalone copy of a body the original inlines in a second function, the two may need different source: a plain function for the first and an `inline` helper for the second (`fn_801C3B94` and `fn_801C3D40`). Their stack slot order differs.
+- **Index arrays directly in an unrolled loop.** A `const VEC3& n = a[i];` reference made MWCC step a pointer from a new base. Writing `a[i].x` in the expression kept the original's offsets from `this` (`fn_801C3490`).
+- **`add` operand order.** `add r5, r6, r30` (entry pointer first) needed a pointer local, `GXColor* pColors = pEntry->colors; pColors[idx] = c;`. Indexing `pEntry->colors[idx]` directly reversed the operands.
+- **Scalar dot products.** `VEC3Dot` compiles to paired singles. If the original has `fmuls` then two `fmadds`, write the dot product out or use a scalar helper.
+- **`fctiwz` into a `u32`.** Cast the float to `s32` first. A direct `u32` conversion calls a runtime helper.
+- **An extra `blt` in a switch.** A nested switch with one real case needed empty `case 2: break; case 3: break;` entries to get the original's extra `blt` to the end (`RPUtlCollider::Collide`).
+- **A negated argument.** `VEC3Scale(&out, &n, -depth)` matched. `depth = -depth;` followed by passing `depth` put the result in a new register.
+- **Pointer locals and saved registers.** An initialized pointer local (`RPUtlKclHeader* pKcl = pOwner->pKcl;`) placed the load early, as the original does. A pointer local to a global took a new saved register; using the global directly did not.
 
 ## Still blocked
 
