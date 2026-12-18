@@ -85,3 +85,32 @@ void PhysicsBody::fn_80329088(f32 radius, f32 responseScale,
     pState->basisZ = axisZ;
     flags = 0;
 }
+
+/**
+ * @brief Steps the body: damps its velocities, then applies this frame's
+ * position and velocity changes
+ */
+extern "C" void fn_80328C00(PhysicsBody* pBody) {
+    PhysicsBodyState& rState = pBody->state;
+
+    rState.position += rState.minPositionDelta + rState.maxPositionDelta;
+    rState.linearVelocity *= rState.linearDamping;
+    rState.linearVelocity += rState.minVelocityDelta + rState.maxVelocityDelta;
+
+    rState.angularVelXY *= rState.angularDamping;
+    rState.angularVelYZ *= rState.angularDamping;
+    rState.angularVelZX *= rState.angularDamping;
+
+    rState.angularVelXY.x +=
+        rState.minAngularDeltaXY.x + rState.maxAngularDeltaXY.x;
+    rState.angularVelXY.y +=
+        rState.minAngularDeltaXY.y + rState.maxAngularDeltaXY.y;
+    rState.angularVelYZ.x +=
+        rState.minAngularDeltaYZ.x + rState.maxAngularDeltaYZ.x;
+    rState.angularVelYZ.y +=
+        rState.minAngularDeltaYZ.y + rState.maxAngularDeltaYZ.y;
+    rState.angularVelZX.x +=
+        rState.minAngularDeltaZX.x + rState.maxAngularDeltaZX.x;
+    rState.angularVelZX.y +=
+        rState.minAngularDeltaZX.y + rState.maxAngularDeltaZX.y;
+}
