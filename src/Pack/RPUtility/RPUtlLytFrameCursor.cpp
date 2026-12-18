@@ -20,11 +20,6 @@ const char* sTargetPaneNames[] = {
     "P_cPadCuTL_02", "P_cPadCuTR_02", "P_cPadCuBL_02", "P_cPadCuBR_02",
 };
 
-inline void RPUtlLytFrameCursor::Target::Clear() {
-    mIsValid = false;
-    std::strcpy(mName, "");
-}
-
 inline bool RPUtlLytFrameCursor::IsPaneMissing() const {
     for (int i = 0; i < 3; i++) {
         if (mpFramePanes[i] == NULL) {
@@ -102,15 +97,20 @@ void RPUtlLytFrameCursor::Reset() {
     mPrevEnable = 0;
     unk14 = 1;
 
-    mTargets[0].Clear();
-    mTargets[1].Clear();
+    mTargets[0].mIsValid = false;
+    std::strcpy(mTargets[0].mName, "");
+    mTargets[1].mIsValid = false;
+    std::strcpy(mTargets[1].mName, "");
 
     mState = EState_1;
     mTimer = 0;
-    mTargets[1].Clear();
+    mTargets[1].mIsValid = false;
+    std::strcpy(mTargets[1].mName, "");
 
-    mTargets[0].Clear();
-    mTargets[2].Clear();
+    mTargets[0].mIsValid = false;
+    std::strcpy(mTargets[0].mName, "");
+    mTargets[2].mIsValid = false;
+    std::strcpy(mTargets[2].mName, "");
 }
 
 void RPUtlLytFrameCursor::Calc() {
@@ -169,4 +169,16 @@ void RPUtlLytFrameCursor::SetFrame(int idx) {
     mpFramePanes[1]->SetVisible(false);
     mpFramePanes[2]->SetVisible(false);
     mpFramePanes[mFrame]->SetVisible(true);
+}
+
+EGG::Vector2f RPUtlLytFrameCursor::GetTargetScreenPos() {
+    EGG::Vector2f pos(0.0f, 0.0f);
+
+    Target target = mTargets[1];
+    if (target.mIsValid) {
+        pos.x = mTargets[1].unk70.x / (u16)(EGG::Screen::GetSizeXMax() / 2);
+        pos.y = mTargets[1].unk70.y / (u16)(EGG::Screen::GetSizeYMax() / 2);
+    }
+
+    return pos;
 }

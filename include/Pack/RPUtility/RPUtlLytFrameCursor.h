@@ -6,6 +6,7 @@
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
 
 #include <egg/core.h>
+#include <egg/gfxe.h>
 
 #include <cstring>
 #include <nw4r/lyt.h>
@@ -46,17 +47,24 @@ public:
     struct Target {
         bool mIsValid;   // at 0x0
         char mName[100]; // at 0x1
-        f32 unk68;       // at 0x68
-        f32 unk6C;       // at 0x6C
-        u32 unk70;       // at 0x70
-        u32 unk74;       // at 0x74
-        f32 unk78;       // at 0x78
-        f32 unk7C;       // at 0x7C
-        u32 unk80;       // at 0x80
-        u8 unk84;        // at 0x84
-        u8 unk85;        // at 0x85
+        /**
+         * @brief Unknown 0x14-byte block
+         */
+        struct Rect {
+            u32 unk0;      // at 0x0
+            u32 unk4;      // at 0x4
+            f32 x;         // at 0x8
+            f32 y;         // at 0xC
+            u32 unk10;     // at 0x10
+        };
 
-        void Clear();
+        f32 unk68;              // at 0x68
+        f32 unk6C;              // at 0x6C
+        Rect unk70;             // at 0x70
+        u8 unk84;               // at 0x84
+        u8 unk85;               // at 0x85
+
+        Target() {}
     };
 
     enum EState {
@@ -81,8 +89,14 @@ public:
 
     void UpdateFrame(int idx);
 
+    EGG::Vector2f GetTargetScreenPos();
+
 private:
     bool IsPaneMissing() const;
+
+    Target GetTarget(int idx) const {
+        return mTargets[idx];
+    }
 
 private:
     int mEnable;                       // at 0x8
