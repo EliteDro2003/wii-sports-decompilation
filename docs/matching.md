@@ -49,6 +49,7 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **Repeated `if (mode == N)` blocks are not a loop.** MWCC will not unroll `for (i...) if (mode == i)` into five compares. Write them out. A loop can also make the function small enough to be inlined into its caller.
 - **Declaration order picks callee-saved registers.** In `fn_80316B08` the original kept the holder in `r30` and a Mii pointer in `r31`. Declaring the two Mii pointers first (`RPSysKokeshi* pReal; RPSysKokeshi* pReflection;`) and assigning them after the holder fixed it.
 - **Check which virtual a vtable slot is.** A call through `lwz r12, 0x44(r3)` uses a vtable stored at 0x44 in the object. For `RPGrpModel`, slot 0x1C is `SetReverseCulling`, not `SetVisible` (which is inline).
+- **A struct copy that skips a word.** If a default copy jumps over 4 bytes (in `fn_80340C48` the loop copied 0x4-0x424, then started again at 0x428), the skipped word is likely a vtable pointer (here `PhysicsBody` at 0x424 inside `ObstacleInstance`). Copying the real type did not match, so the match uses stand-in types. An empty struct in the gap still copies a byte, and an unnamed bitfield made it worse. A member type with `T& operator=(const T&) { return *this; }` matched.
 - **Declared but undefined members.** Search the header before inventing a name. `RPBowLaneDataHolder::SetDrawGroup` and `SetVisibility` were already declared for `fn_8031F114` and `fn_8031F180`.
 
 ## Still blocked
