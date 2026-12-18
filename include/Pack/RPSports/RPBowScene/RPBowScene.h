@@ -12,6 +12,9 @@
  * @brief Sports Pack Bowling scene
  */
 class RPBowScene : public RPSportsBaseScene, public IRPSysHostIOSocket {
+public:
+    virtual ~RPBowScene();
+
 private:
     char unkA0[0x13C - 0xA0];
 };

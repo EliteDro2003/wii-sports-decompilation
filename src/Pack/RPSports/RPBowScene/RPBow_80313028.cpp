@@ -1,4 +1,5 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowScene.h>
 
 #include <Pack/RPAudio.h>
 #include <Pack/RPUtility.h>
@@ -122,6 +123,8 @@ RPBowSwingTrack::~RPBowSwingTrack() {}
 RPBowGetterA::~RPBowGetterA() {}
 
 RPBowFxSetter::~RPBowFxSetter() {}
+
+RPBowScene::~RPBowScene() {}
 
 extern "C" {
 
