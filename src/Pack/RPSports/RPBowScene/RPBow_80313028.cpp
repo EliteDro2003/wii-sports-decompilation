@@ -2,6 +2,7 @@
 
 #include <Pack/RPAudio.h>
 #include <Pack/RPUtility.h>
+#include <egg/core/eggDisposer.h>
 
 // NOTE: No official symbols exist for this unit. It holds the bowling
 // scene and many small virtual getters of its helper classes. Names are
@@ -12,8 +13,23 @@
 // Set while the game is paused (read by the sound helpers)
 extern "C" u8 lbl_804BF9A4;
 
-struct RPBowGetterA {
-    u8 _00[0x10];
+// The interface of RPBowGetterA (vtable __vt__13IRPBowGetterA). The five
+// getters below fill its slots.
+class IRPBowGetterA {
+public:
+    virtual void* GetField34() = 0;
+    virtual void* GetField10() = 0;
+    virtual u8 GetField1C() = 0;
+    virtual u8 GetField1D() = 0;
+    virtual void* GetField20() = 0;
+};
+
+// A 0xD84-byte scene part (class not identified)
+class RPBowGetterA : public IRPBowGetterA, public IRPSysHostIOSocket {
+public:
+    virtual ~RPBowGetterA();
+
+    u8 _08[0x8];
     void* field_0x10; // at 0x10
     u8 _14[0x8];
     u8 field_0x1C;    // at 0x1C
@@ -46,6 +62,24 @@ struct RPBowGetterC {
 class RPBowSceneHelper {
 public:
     virtual ~RPBowSceneHelper();
+};
+
+// A sound effect setter shared by the sports scenes (its vtable,
+// lbl_803C3860, is in the Tennis split)
+class RPSportsFxSetter : public EGG::Disposer {
+public:
+    virtual ~RPSportsFxSetter() {}
+    virtual void Apply(int arg) = 0; // at 0xC
+
+    int field_0x10;   // at 0x10
+    void* pAudioMgr;  // at 0x14
+};
+
+// The bowling scene's sound effect setter
+class RPBowFxSetter : public RPSportsFxSetter {
+public:
+    virtual ~RPBowFxSetter();
+    virtual void Apply(int arg);
 };
 
 // The scene parts reset when a game restarts
@@ -82,6 +116,12 @@ RPBowManagerContext::~RPBowManagerContext() {}
 RPBowGlobalLaneManager::~RPBowGlobalLaneManager() {}
 
 RPBowSceneObjectManager::~RPBowSceneObjectManager() {}
+
+RPBowSwingTrack::~RPBowSwingTrack() {}
+
+RPBowGetterA::~RPBowGetterA() {}
+
+RPBowFxSetter::~RPBowFxSetter() {}
 
 extern "C" {
 

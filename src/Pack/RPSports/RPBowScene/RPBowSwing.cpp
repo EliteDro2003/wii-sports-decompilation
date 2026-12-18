@@ -6,13 +6,6 @@
 // TODO: Only the small functions are decompiled. The owning classes are not
 // in bowling.h, so local structs model the fields these functions touch.
 
-struct RPBowSwingTrack {
-    u8 _00[0xC];
-    bool active;   // at 0xC
-    u8 _0D[0x3];
-    u8 data[0xDC]; // at 0x10
-};
-
 struct RPBowSwingHistory {
     u8 _00[0x198];
     int entryA; // at 0x198

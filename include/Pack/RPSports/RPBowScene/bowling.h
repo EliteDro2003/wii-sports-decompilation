@@ -2533,3 +2533,15 @@ public:
 
 // The layout set singleton
 extern "C" RPBowLayoutSet* lbl_804BFA00;
+
+// The swing track (the scene's create function allocates 0x14C bytes)
+class RPBowSwingTrack : public IRPSysHostIOSocket {
+public:
+    virtual ~RPBowSwingTrack();
+
+    u8 _04[0x8];
+    bool active;    // at 0xC
+    u8 _0D[0x3];
+    u8 data[0xDC];  // at 0x10
+    u8 _EC[0x60];   // at 0xEC
+};
