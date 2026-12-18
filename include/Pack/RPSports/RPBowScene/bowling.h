@@ -893,6 +893,7 @@ public:
     nw4r::math::VEC3 returnStartPos;  // offset 0x10, size 0xC
 
     void fn_80346568();
+    nw4r::math::VEC3 CalcReturnPos(f32 frame);
     void fn_80346E5C();
     nw4r::math::VEC3 CalculateLaneSeatCenter() const;
     void InitNpcMovementState(int laneIdx, int npcIdx);

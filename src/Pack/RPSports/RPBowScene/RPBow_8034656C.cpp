@@ -1,6 +1,6 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
-// TODO: fn_8034656C, fn_803466E4 and fn_803468FC are not decompiled.
+// TODO: fn_803466E4 and fn_803468FC are not decompiled.
 // TODO: The two seat tables below live in .bss outside this unit's split, so
 // they keep their lbl_ names.
 
@@ -51,6 +51,27 @@ nw4r::math::VEC3 lbl_804BD228[6] = {
 // Sideways offset from each lane to its ball return
 static const f32 sBallReturnOffsetX[6] = {-16.0f, 17.23f, -33.6f,
                                           33.7f,  -49.89f, 51.29f};
+
+/**
+ * @brief Moves the NPC from where it started back to its seat over three
+ * seconds, and flags the move as complete when the time is up
+ */
+nw4r::math::VEC3 RPBowNpcMovementState::CalcReturnPos(f32 frame) {
+    f32 t = frame / 3.0f / 60.0f;
+    isMovementComplete = false;
+
+    nw4r::math::VEC3 pos = lbl_804BD150[laneIdx][npcIdx] -
+                           nw4r::math::VEC3(sBallReturnOffsetX[laneIdx], 0.0f, 0.0f);
+
+    if (t > 1.0f) {
+        t = 1.0f;
+        isMovementComplete = true;
+    }
+
+    pos = returnStartPos + (pos - returnStartPos) * t;
+    pos.x += sBallReturnOffsetX[laneIdx];
+    return pos;
+}
 
 void RPBowNpcMovementState::fn_80346E5C() {}
 

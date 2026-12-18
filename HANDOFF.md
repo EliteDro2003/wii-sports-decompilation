@@ -222,6 +222,7 @@ Newest first. One entry per working session: what changed, what's next.
   - `fn_8032B558` (shows or hides the lane and background NPCs) matches on the first try. The game manager holds the scene object manager at 0x8 and a turn source at 0x14 whose slot 0xC returns the current player.
   - The static initializer of `RPBowPlayerLaneNpc.cpp` (was `fn_80347574`) matches: it fills a global `VEC3[4]` seat table. The table keeps its `lbl_804BD270` name because its `.bss` is not in the split yet. `UpdateNpcLane` is still open: its caller passes a 0x4C-byte buffer, but the callee returns a `VEC3`.
   - The static initializer of `RPBow_8034656C.cpp` (was `fn_80346C18`) matches. It fills two tables: `lbl_804BD150` (six lanes by three seats) and `lbl_804BD228` (one more position per lane). The third Bowling initializer, `fn_80327E70`, builds four 0x58-byte objects through `fn_80327E90`, which needs the out-of-line `VEC3` constructor.
+  - `RPBowNpcMovementState::CalcReturnPos` (was `fn_8034656C`) is in at 83.7%. The original keeps a few dead `VEC3` stores on a larger stack frame (0x70 against our 0x40). Its neighbors `fn_803466E4` and `fn_803468FC` have the same pattern, including a full dead `VEC3(0, 0, k)` at 0x5C.
 - **2026-12-18 (second machine, later)**
   - Overall 36.72% matched, 30.97% linked; Bowling 14.83% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
