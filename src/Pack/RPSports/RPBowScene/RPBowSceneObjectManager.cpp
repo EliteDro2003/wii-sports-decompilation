@@ -1,4 +1,5 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPGraphics.h>
 
 // TODO: Only the small methods are decompiled.
 
@@ -14,7 +15,28 @@ namespace {
 // its first own virtual
 class RPBowSceneEntity : public IRPSysHostIOSocket {
 public:
-    virtual void Update(); // at 0x14
+    virtual void Update();             // at 0x14
+    virtual void fn_18();              // at 0x18
+    virtual void SetActive(bool on);   // at 0x1C
+    virtual void SetXluDraw(bool on);  // at 0x20
+};
+
+// The private XluSnap pointers of the draw path manager and its path
+struct RPBowDrawPathManagerView {
+    u8 pad_0x0[0x20];
+    RPGrpDrawPath* pXluSnap; // at 0x20
+};
+
+// The fade fields of EGG::DrawPathXluSnap, which are private there
+struct RPBowXluSnapView {
+    u8 pad_0x0[0x7C];
+    u8 flags; // at 0x7C
+    u8 alpha; // at 0x7D
+};
+
+struct RPBowXluSnapPathView {
+    u8 pad_0x0[0xC];
+    RPBowXluSnapView* pXluSnap; // at 0xC
 };
 
 // The same entities seen through their reset virtual
@@ -102,6 +124,49 @@ void RPBowSceneObjectManager::UpdateAllEntities() {
         if (pList->entities[i] != NULL) {
             pList->entities[i]->Update();
         }
+    }
+}
+
+/**
+ * @brief Switches the scene between normal and fading draw. While fading,
+ * the lane and the first ball draw translucent, and the XluSnap pass gets
+ * the fade alpha.
+ */
+extern "C" void fn_8031641C(RPBowSceneObjectManager* pMgr, u32 state,
+                            f32 rate) {
+    RPGrpDrawPath* pPath;
+    if (state != 1) {
+        for (int i = 0; i < 120; i++) {
+            if (reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[i] != NULL) {
+                reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[i]->SetActive(false);
+            }
+        }
+        return;
+    }
+
+    for (int i = 0; i < 120; i++) {
+        if (reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[i] != NULL) {
+            reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[i]->SetActive(true);
+            reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[i]->SetXluDraw(false);
+        }
+    }
+
+    if (state == 1 && rate < 0.95f) {
+        reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[1]->SetXluDraw(true);
+        reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[11]->SetXluDraw(true);
+    }
+
+    pPath = reinterpret_cast<RPBowDrawPathManagerView*>(
+        RPGrpModelManager::GetCurrent()->GetDrawPathManager(0))->pXluSnap;
+
+    if (state == 1 && rate < 0.95f) {
+        pPath->On();
+        reinterpret_cast<RPBowXluSnapPathView*>(pPath)->pXluSnap->alpha =
+            255.0f * rate;
+        reinterpret_cast<RPBowXluSnapPathView*>(pPath)->pXluSnap->flags |= 4;
+    } else {
+        pPath->Off();
+        reinterpret_cast<RPBowXluSnapPathView*>(pPath)->pXluSnap->alpha = 0;
     }
 }
 
