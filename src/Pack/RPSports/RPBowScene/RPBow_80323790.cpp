@@ -623,8 +623,7 @@ void fn_80324A54(RPBowFlagSet* pSet, int idx) {
 bool fn_80324548(void* /* pThis */, const nw4r::math::VEC3* pStart,
                  const nw4r::math::VEC3* pDir, const nw4r::math::VEC3* pPoint,
                  f32 margin) {
-    f32 slope = pDir->x / pDir->z;
-    f32 x = (pPoint->z - pStart->z) * slope;
+    f32 x = (pPoint->z - pStart->z) * (pDir->x / pDir->z);
     x += pStart->x;
     return x < pPoint->x + margin;
 }

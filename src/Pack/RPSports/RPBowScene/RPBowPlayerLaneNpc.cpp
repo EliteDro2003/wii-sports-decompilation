@@ -34,7 +34,7 @@ void RPBowPlayerLaneNpc::SetSeatPosition() {
         {-4.0f, 74.0f},
     };
 
-    pos = nw4r::math::VEC3(-1.0 * seats[index][0], 0.0f, seats[index][1]);
+    pos = nw4r::math::VEC3(-seats[index][0], 0.0f, seats[index][1]);
     rot = nw4r::math::VEC3(0.0f, 180.0f, 0.0f);
 }
 

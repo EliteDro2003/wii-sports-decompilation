@@ -36,6 +36,9 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **`bool` versus `u8`.** A getter that returns a `bool` field compiles to a plain load; returning a `u8` adds a normalize. Make the field `bool` when callers compare it with `cmpwi`.
 - **Struct copies.** A default copy of a struct with array members copies in pairs; separate named members copy one by one. A by-value `return *pSrc;` gives `lwz`/`stw`, while member-wise assignment gives `lfs`/`stfs`.
 - **Empty functions that return their argument.** A function that is only `blr` may be `T* f(T* p) { return p; }`, not `void f() {}`. Check how callers use `r3`.
+- **Float temporaries change register numbers.** A named temp for a quotient (`f32 slope = a / b;`) put the result in a new register. Writing the divide inside the larger expression (`(z1 - z0) * (a / b)`) reused the source register, as the original did.
+- **Plain negation can still give `fneg` plus `frsp`.** `-x` on an `f32` passed to a `VEC3` constructor matched `fneg`/`frsp`. `-1.0 * x` and casts through `f64` did not.
+- **Find a singleton's class through its create function.** `new(size)` followed by a vtable store tells you the class size and vtable. A destructor in that vtable belongs to that class, not to whatever unit it sits in.
 - **Declared but undefined members.** Search the header before inventing a name. `RPBowLaneDataHolder::SetDrawGroup` and `SetVisibility` were already declared for `fn_8031F114` and `fn_8031F180`.
 
 ## Still blocked
