@@ -102,6 +102,8 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 | `Pack/RPUtility/RPUtl_801C4704.cpp` | `master` | 5/5, linked. `RPUtlLytAnmSocket`: host I/O socket that rewinds a layout animation. |
 | `Pack/RPUtility/RPUtlViewClipper.cpp` | `master` | 4/4, linked. Incremental sphere-versus-frustum test for Baseball. |
 | `Pack/RPUtility/RPUtlObject.cpp` | `master` | 21/21, linked. Priority-sorted object list with per-frame hooks, used by Baseball. |
+| `Pack/RPUtility/RPUtl_801C0D90.cpp` | `master` | 11/11, linked. `RPUtlRigidCollider`, a rigid body with collision spheres. |
+| `Pack/RPUtility/RPUtlMath.cpp` | `master` | 15/21, not linked. Vector, matrix and random helpers. |
 
 ### Matching tips learned
 
@@ -126,6 +128,9 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 - A `switch` whose compare tree starts at the middle value may need an empty `case 0: break;` to get the same tree.
 - A struct copy that stores the first word early with `stwu` matched when the first member was a nested 4-byte struct.
 - When only the order of `.sdata2` constants differs, move a subexpression into a local (for example `f32 halfFovy = 0.5f * fovy;` before an inline call).
+- Float constants are pooled in the order the functions are generated, which is reverse source order. If a constant must come first but no emitted function uses it first, the original likely had a function the linker stripped. Add one at the end of the file (see `RPUtl_801C0D90.cpp`).
+- Out-of-line helpers that the original calls with `bl` but that MWCC would inline (such as `RPUtlMath::Sub`) can be kept out of line with `DECOMP_DONT_INLINE` on the declaration.
+- When a field-by-field copy reloads the base pointer between groups of stores, each group was probably one inline call (see `CopyVec` and `RPUtlCollider::SetPos`).
 - Release builds turn unused parameters into errors (`-w err`). Comment out the names of a stubbed function's parameters.
 
 ## Lessons from upstream
@@ -170,7 +175,8 @@ Newest first. One entry per working session: what changed, what's next.
   - Matched `RPUtlKokeshi` (7), `RPUtl_801C4828` (7), `RPUtlDebugStub1` (11), `RPUtlDebugStub2` (13), `RPUtlBaseSequence` (11), `RPUtlRand` (data only) and `RPUtl_801C4704` (5). All link, and the full build still hashes to `8bb42297…`. Overall: 35.77% matched, 29.15% linked.
   - Several of these are release-stubbed debug classes with placeholder names (`RP_DEBUG_STUB_4` to `RP_DEBUG_STUB_7`). Their callers are in the Bowling, Boxing and Baseball scenes.
   - Matched `RPUtlViewClipper` (4) and `RPUtlObject` (21). Overall: 35.84% matched, 29.21% linked.
-  - Next: match `Hermite`, then `RPUtlMath`, `RPUtl_801BFEA8` and `RPUtl_801C0D90`. All work is on branch `rputl-rigid-finish`, not yet merged or pushed.
+  - Matched `RPUtl_801C0D90` (11, now `RPUtlRigidCollider`: a rigid body with collision spheres). Decompiled `RPUtlMath` (15 of 21 match; still NonMatching).
+  - Next: finish `RPUtlMath` (LerpBasis, SlerpMtx, RandF, RandI, ClampComponent, MakeVectorRotation), match `Hermite`, then `RPUtl_801BFEA8` (the `RPUtlCollider` class). All work is on branch `rputl-rigid-finish`, not yet merged or pushed.
 
 - **2026-12-17**
   - Added the caveman skill ([juliusbrussee/caveman](https://github.com/juliusbrussee/caveman) v5.1.0, Apache-2.0) as project skills in `.claude/skills/caveman` and `.claude/skills/ultracave`.
