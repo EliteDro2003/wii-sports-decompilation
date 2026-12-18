@@ -463,6 +463,28 @@ Vec* fn_80323A00(Vec* pDst, Vec* pSrc) {
     return pDst;
 }
 
+// A pointer to a 3x4 matrix
+typedef f32 (*RPBowMtxPtr)[4];
+
+RPBowMtxPtr fn_8032685C(RPBowMtxPtr p);
+// Multiplies a vector by a matrix (in RPUtility)
+void fn_801C3250(void* pOut, const void* pMtx, const void* pVec);
+
+/**
+ * @brief Resets a matrix to identity
+ */
+RPBowMtxPtr fn_803274D0(RPBowMtxPtr p) {
+    PSMTXIdentity(fn_8032685C(p));
+    return p;
+}
+
+/**
+ * @brief Transforms the body's offset vector by its matrix
+ */
+void fn_803271D4(void* pOut, u8* pBody) {
+    fn_801C3250(pOut, pBody + 0x80, pBody + 0xE0);
+}
+
 /**
  * @brief Gets the length of a vector
  */
@@ -526,7 +548,9 @@ nw4r::math::VEC3* fn_803268E4(PinPhysicsBody* pBody) {
     return &pBody->unkVec_0x108;
 }
 
-void fn_8032685C() {}
+RPBowMtxPtr fn_8032685C(RPBowMtxPtr p) {
+    return p;
+}
 
 void fn_803267FC(PinPhysicsBody* pBody, bool value) {
     pBody->isActive = value;

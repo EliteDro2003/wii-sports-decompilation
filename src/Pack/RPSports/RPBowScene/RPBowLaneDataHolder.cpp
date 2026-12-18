@@ -6,22 +6,46 @@
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
 // TODO: Only the small functions are decompiled. The two thunks
-// fn_80320D8C and fn_80320D94 and the
-// singleton functions fn_80320E60 and fn_80320EA4 (vtable lbl_803CA570)
-// are left, as are the large lane NPC functions.
+// fn_80320D8C and fn_80320D94 are left, as are the large lane NPC
+// functions.
 
 extern "C" void fn_80320830(RPBowLaneDataHolder* pHolder, int, int);
 extern "C" void fn_801FFE90(void* pModelData, RPGrpModel* pModel);
 
 // Holds the bowling archives and the global parameter file
-struct RPBowExcelData {
-    void* vtable;              // at 0x0
+class RPBowExcelData : public IRPSysHostIOSocket {
+public:
+    static void CreateInstance();
+    static void DestroyInstance();
+
+    RPBowExcelData() : pGlobalFile(NULL) {}
+    virtual ~RPBowExcelData();
+
     void* pGlobalFile;         // at 0x4
     EGG::Archive* pCommonArc;  // at 0x8
     EGG::Archive* pLocalArc;   // at 0xC
+
+    static RPBowExcelData* sInstance;
 };
 
-RPBowLaneDataHolder::~RPBowLaneDataHolder() {}
+RPBowExcelData* RPBowExcelData::sInstance;
+
+RPBowExcelData::~RPBowExcelData() {}
+
+/**
+ * @brief Destroys the archive holder
+ */
+void RPBowExcelData::DestroyInstance() {
+    delete sInstance;
+    sInstance = NULL;
+}
+
+/**
+ * @brief Creates the archive holder
+ */
+void RPBowExcelData::CreateInstance() {
+    sInstance = new RPBowExcelData();
+}
 
 extern "C" {
 
