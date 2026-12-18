@@ -24,6 +24,40 @@ inline void SetArgb(GXColor& rColor, u32 argb) {
     rColor.b = argb;
 }
 
+// The same body as fn_801C3B94, which the original inlines in fn_801C3D40.
+inline void DrawLine2D(u32 argb, u8 width, f32 x1, f32 y1, f32 x2, f32 y2) {
+    GXColor color;
+    SetArgb(color, argb);
+
+    nw4r::math::MTX34 ident;
+    ident._00 = 1.0f;
+    ident._01 = 0.0f;
+    ident._02 = 0.0f;
+    ident._03 = 0.0f;
+    ident._10 = 0.0f;
+    ident._11 = 1.0f;
+    ident._12 = 0.0f;
+    ident._13 = 0.0f;
+    ident._20 = 0.0f;
+    ident._21 = 0.0f;
+    ident._22 = 1.0f;
+    ident._23 = 0.0f;
+
+    GXLoadPosMtxImm(ident, GX_PNMTX0);
+    EGG::DrawGX::BeginDrawLine(EGG::DrawGX::COLORCHAN_COLOR,
+                               EGG::DrawGX::ZMODE_ALWAYS);
+
+    nw4r::math::VEC3 points[2];
+    points[0].x = x1;
+    points[0].y = y1;
+    points[0].z = 0.0f;
+    points[1].x = x2;
+    points[1].y = y2;
+    points[1].z = 0.0f;
+    EGG::DrawGX::DrawLine(points, 2, color, width);
+}
+
+
 extern "C" void fn_801C40C0() {}
 
 extern "C" void fn_801C40BC() {}
@@ -38,9 +72,51 @@ extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
 
 extern "C" void fn_801C4030() {}
 
+extern "C" void fn_801C3D40(u32 argb, u8 width, f32 left, f32 top, f32 right,
+                            f32 bottom) {
+    DrawLine2D(argb, width, left, top, right, top);
+    DrawLine2D(argb, width, left, top, left, bottom);
+    DrawLine2D(argb, width, right, top, right, bottom);
+    DrawLine2D(argb, width, left, bottom, right, bottom);
+}
+
 extern "C" void fn_801C3ABC(f32 x, f32 y, f32 z) {
     GXPosition3f32(x, y, z);
 }
+
+extern "C" void fn_801C3B94(u32 argb, u8 width, f32 x1, f32 y1, f32 x2,
+                            f32 y2) {
+    GXColor color;
+    SetArgb(color, argb);
+
+    nw4r::math::MTX34 ident;
+    ident._00 = 1.0f;
+    ident._01 = 0.0f;
+    ident._02 = 0.0f;
+    ident._03 = 0.0f;
+    ident._10 = 0.0f;
+    ident._11 = 1.0f;
+    ident._12 = 0.0f;
+    ident._13 = 0.0f;
+    ident._20 = 0.0f;
+    ident._21 = 0.0f;
+    ident._22 = 1.0f;
+    ident._23 = 0.0f;
+
+    GXLoadPosMtxImm(ident, GX_PNMTX0);
+    EGG::DrawGX::BeginDrawLine(EGG::DrawGX::COLORCHAN_COLOR,
+                               EGG::DrawGX::ZMODE_ALWAYS);
+
+    nw4r::math::VEC3 points[2];
+    points[0].x = x1;
+    points[0].y = y1;
+    points[0].z = 0.0f;
+    points[1].x = x2;
+    points[1].y = y2;
+    points[1].z = 0.0f;
+    EGG::DrawGX::DrawLine(points, 2, color, width);
+}
+
 
 extern "C" void fn_801C3CB0(u32 argb, f32 x1, f32 y1, f32 x2,
                             f32 y2) {
