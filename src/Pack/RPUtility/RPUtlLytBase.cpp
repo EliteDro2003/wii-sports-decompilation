@@ -187,13 +187,50 @@ extern "C" void fn_801C39CC(f32 x, f32 y) {
 struct RPUtlLytColorEntry {
     u32 flags;  // at 0x0
     char UNK_0x4[0x20 - 0x4];
-    u32 colors[4]; // at 0x20
+    GXColor colors[4]; // at 0x20
 };
 
 struct RPUtlLytColorOwner {
     char UNK_0x0[0x30];
     RPUtlLytColorEntry** ppEntries; // at 0x30
+    char UNK_0x34[0x44 - 0x34];
+
+    // The vtable pointer is at 0x44, after the data members.
+    virtual void VF_0x08();
+    virtual void VF_0x0C();
+    virtual void VF_0x10();
+    virtual void VF_0x14();
+    virtual void VF_0x18();
+    virtual void VF_0x1C();
+    virtual void VF_0x20();
+    virtual void VF_0x24();
+    virtual void VF_0x28();
+    virtual void VF_0x2C();
+    virtual void VF_0x30();
+    virtual void VF_0x34();
+    virtual void VF_0x38();
+    virtual void VF_0x3C();
+    virtual void VF_0x40();
+    virtual void VF_0x44();
+    virtual void VF_0x48();
+    virtual void VF_0x4C();
+    virtual void VF_0x50();
+    virtual void VF_0x54();
+    virtual void VF_0x58();
+    virtual u16 GetEntryNum(); // at 0x5C
 };
+
+extern "C" void fn_801C37EC(RPUtlLytColorOwner* pOwner, u16 entry, u8 idx,
+                            const GXColor* pColor) {
+    for (int i = 0; i < pOwner->GetEntryNum(); i++) {
+        if (i == entry || entry == 0xFFFF) {
+            RPUtlLytColorEntry* pEntry = pOwner->ppEntries[i];
+            GXColor* pColors = pEntry->colors;
+            pColors[idx] = *pColor;
+            pEntry->flags |= 0x10;
+        }
+    }
+}
 
 extern "C" void fn_801C38B8(const char* pMsg, u32 argb,
                             BOOL shadow, f32 x, f32 y, f32 scale) {
@@ -221,7 +258,7 @@ extern "C" void fn_801C38B8(const char* pMsg, u32 argb,
 }
 
 extern "C" u32 fn_801C389C(RPUtlLytColorOwner* pOwner, u16 entry, u8 idx) {
-    return pOwner->ppEntries[entry]->colors[idx];
+    return *reinterpret_cast<u32*>(&pOwner->ppEntries[entry]->colors[idx]);
 }
 
 extern "C" void fn_801C348C() {}
