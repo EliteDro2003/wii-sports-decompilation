@@ -3,7 +3,7 @@
 Current state of this repo, for whoever picks it up next: a person or a Claude session.
 Update it at the end of every working session. The plan lives in [ROADMAP.md](ROADMAP.md).
 
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-17_
 
 ## Goal
 
@@ -132,6 +132,11 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 ## Session log
 
 Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-17**
+  - Added the caveman skill ([juliusbrussee/caveman](https://github.com/juliusbrussee/caveman) v5.1.0, Apache-2.0) as project skills in `.claude/skills/caveman` and `.claude/skills/ultracave`.
+  - CLAUDE.md now turns caveman on by default for chat replies. Files, commits and docs stay in plain prose.
+  - Not installed: the upstream plugin, hooks, statusline and proxy. Those change user-level settings, not this repo.
 
 - **2026-12-16 (evening)**
   - Checked ogws_info for RPUtility names: none for `RPUtlAccAnalyzer` or `RPUtlRigid`, so the guessed names stay.

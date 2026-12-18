@@ -9,3 +9,4 @@ This is a private spin-off of doldecomp/ogws (the Wii Sports matching decompilat
 - Never commit game files or anything from `orig/`. Never use downloaded copies of the game. The project is bring-your-own-disc.
 - Other sessions may be working on this machine at the same time. Check `git status` and running installs before changing shared state.
 - For project structure and code style, see [docs/contributing.md](docs/contributing.md). For build steps, see [docs/getting_started.md](docs/getting_started.md).
+- Chat replies use caveman mode by default: follow [.claude/skills/caveman/SKILL.md](.claude/skills/caveman/SKILL.md). Files, commits, docs and HANDOFF.md stay in plain prose. Say "stop caveman" or "normal mode" to turn it off for a session. Use `/ultracave` for maximum compression. Vendored from [juliusbrussee/caveman](https://github.com/juliusbrussee/caveman) v5.1.0 (Apache-2.0; license and notice are in that folder).
