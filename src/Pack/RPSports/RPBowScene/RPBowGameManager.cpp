@@ -367,7 +367,8 @@ struct RPBowMainFlags {
     bool field_0x5;  // at 0x5
     u8 _06[0x4];
     bool field_0xA;  // at 0xA
-    u8 _0B[0xE];
+    bool field_0xB;  // at 0xB
+    u8 _0C[0xD];
     bool field_0x19; // at 0x19
     u8 _1A[0x8];
     bool pressed;    // at 0x22
@@ -439,6 +440,8 @@ struct RPBowMainSceneC {
     u8 field_0x70;                       // at 0x70
     u8 _71[0x1];
     u8 field_0x72;                       // at 0x72
+    u8 _73[0x1];
+    int exitTimer;                       // at 0x74
 };
 
 static inline int GetDirection(void* pControllers, int player) {
@@ -463,6 +466,7 @@ extern "C" void fn_8032BA7C(RPBowRollSceneC* pScene);
 extern "C" void fn_8032B6B4(RPBowResultSceneC* pScene);
 extern "C" void fn_8032E528(RPBowMainSceneC* pScene);
 extern "C" void fn_8032C39C(RPBowMainSceneC* pScene);
+extern "C" void fn_801F5634(void* p, int arg1, int arg2, GXColor* pColor);
 extern "C" void fn_80347C9C(void* pControllers, int player);
 extern "C" BOOL fn_8034F570(RPBowLayoutSet* pSet, int arg);
 extern "C" void fn_8032B3D8(RPBowMainSceneC* pScene);
@@ -539,6 +543,37 @@ void fn_8032E71C(RPBowIntroSceneC* pScene) {
     nw4r::math::MTX34 mtx;
     fn_8031EFE4(&mtx, pScene->pResult);
     pScene->pLanes->pState->ballMtx = mtx;
+}
+
+/**
+ * @brief Shows the final scores and fades out once the player confirms
+ */
+void fn_8032B3D8(RPBowMainSceneC* pScene) {
+    if (pScene->timer == 0) {
+        RPBowMainFlags* pFlags = pScene->pFlags;
+        pFlags->field_0xB = true;
+        pFlags->pressed = false;
+        RPSndAudioMgr::instance()->stopStream(60);
+        RPSndAudioMgr::instance()->startWaveSound(0x49);
+        pScene->exitTimer = 0;
+    }
+
+    RPBowMainFlags* pFlags = pScene->pFlags;
+    if (pFlags->pressed && pScene->exitTimer == 0) {
+        pScene->exitTimer = 1;
+        pFlags->field_0xB = false;
+        pFlags->pressed = false;
+    }
+
+    if (pScene->exitTimer != 0 && ++pScene->exitTimer == 20) {
+        RPBowMainFlags* pFlags = pScene->pFlags;
+        pFlags->field_0xB = false;
+        pFlags->pressed = false;
+        GXColor color = {255, 255, 255, 255};
+        fn_801F5634(((void**)pScene->pSkill)[0x6C / 4], 1, 0, &color);
+        pScene->mode = 5;
+        pScene->timer = -1;
+    }
 }
 
 /**
