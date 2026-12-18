@@ -4008,11 +4008,11 @@ Pack/RPSports/RPBowScene/RPBowSwing.cpp:
 
 Pack/RPSports/RPBowScene/RPBowAlleyModelManager.cpp:
 	.text       start:0x8031ECB4 end:0x8031EFE4
-	.rodata     start:0x803929C8 end:0x803929E0
 	.sdata2     start:0x804C5D28 end:0x804C5D30
 
 Pack/RPSports/RPBowScene/RPBowLaneDataHolder.cpp:
 	.text       start:0x8031EFE4 end:0x80320EFC
+	.rodata     start:0x803929C8 end:0x803929E0
 	.sdata2     start:0x804C5D30 end:0x804C5DC8
 
 Pack/RPSports/RPBowScene/RPBow_80320EFC.cpp:

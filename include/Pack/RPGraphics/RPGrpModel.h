@@ -258,6 +258,13 @@ public:
     bool IsVisible() const {
         return (mFlags & EFlag_Visible) ? true : false;
     }
+    void SetVisible(bool visible) {
+        if (visible) {
+            mFlags |= EFlag_Visible;
+        } else {
+            mFlags &= ~EFlag_Visible;
+        }
+    }
 
     /**
      * @brief Gets the allocator used for model-related allocations

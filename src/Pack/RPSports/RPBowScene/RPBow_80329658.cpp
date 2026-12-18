@@ -1,0 +1,46 @@
+#include <Pack/RPSports/RPBowScene/bowling.h>
+
+// NOTE: No official symbols exist for this unit. These functions belong to
+// PinPhysicsBody. Names are guesses.
+// TODO: fn_80329658, fn_80329E04, fn_80329F18, fn_8032A0A0 (virtual call
+// through an object whose vtable is at offset 0x78), fn_8032A0BC,
+// fn_8032A404, fn_8032A81C and the constructor fn_8032A9C8 are not
+// decompiled.
+
+extern "C" {
+
+void fn_8032A9E4() {}
+
+/**
+ * @brief Sets up a pin's start position and parameters
+ */
+void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
+                 f32 param168, f32 param16C, void* p258, void* p260,
+                 void* p254, f32 param294, void* p25C) {
+    pBody->field_0xFC.x = pPos->x;
+    pBody->field_0xFC.y = pPos->y;
+    pBody->field_0xFC.z = pPos->z;
+    pBody->field_0x168 = param168;
+    pBody->field_0x16C = param16C;
+    pBody->unkPtr_0x254 = p254;
+    pBody->unkPtr_0x258 = p258;
+    pBody->unkPtr_0x260 = p260;
+    pBody->field_0x294 = param294;
+    pBody->unkPtr_0x25C = p25C;
+}
+
+/**
+ * @brief Gets one of the pin's stored vector pairs
+ */
+void fn_8032A3C0(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
+                 f32* pValue, nw4r::math::VEC3* pVec2) {
+    pVec1->x = pBody->pinVecs[idx].vec1.x;
+    pVec1->y = pBody->pinVecs[idx].vec1.y;
+    pVec1->z = pBody->pinVecs[idx].vec1.z;
+    pVec2->x = pBody->pinVecs[idx].vec2.x;
+    pVec2->y = pBody->pinVecs[idx].vec2.y;
+    pVec2->z = pBody->pinVecs[idx].vec2.z;
+    *pValue = pBody->pinVecs[idx].field_0x18;
+}
+
+} // extern "C"

@@ -1,0 +1,63 @@
+#include <Pack/RPSports/RPBowScene/bowling.h>
+
+// NOTE: No official symbols exist for this unit. Names are guesses.
+// TODO: Only the two bounds helpers are decompiled. The owning object is
+// not identified, so a local struct models the two boxes.
+
+struct RPBowBoundsPair {
+    u8 _00[0x28];
+    nw4r::math::VEC3 innerMin; // at 0x28
+    nw4r::math::VEC3 innerMax; // at 0x34
+    nw4r::math::VEC3 outerMin; // at 0x40
+    nw4r::math::VEC3 outerMax; // at 0x4C
+};
+
+extern "C" {
+
+/**
+ * @brief Grows the inner box to include a point
+ */
+void fn_80328918(RPBowBoundsPair* pBounds, const nw4r::math::VEC3* pPoint) {
+    if (pPoint->x < pBounds->innerMin.x) {
+        pBounds->innerMin.x = pPoint->x;
+    } else if (pPoint->x > pBounds->innerMax.x) {
+        pBounds->innerMax.x = pPoint->x;
+    }
+
+    if (pPoint->y < pBounds->innerMin.y) {
+        pBounds->innerMin.y = pPoint->y;
+    } else if (pPoint->y > pBounds->innerMax.y) {
+        pBounds->innerMax.y = pPoint->y;
+    }
+
+    if (pPoint->z < pBounds->innerMin.z) {
+        pBounds->innerMin.z = pPoint->z;
+    } else if (pPoint->z > pBounds->innerMax.z) {
+        pBounds->innerMax.z = pPoint->z;
+    }
+}
+
+/**
+ * @brief Grows the outer box to include a point
+ */
+void fn_8032889C(RPBowBoundsPair* pBounds, const nw4r::math::VEC3* pPoint) {
+    if (pPoint->x < pBounds->outerMin.x) {
+        pBounds->outerMin.x = pPoint->x;
+    } else if (pPoint->x > pBounds->outerMax.x) {
+        pBounds->outerMax.x = pPoint->x;
+    }
+
+    if (pPoint->y < pBounds->outerMin.y) {
+        pBounds->outerMin.y = pPoint->y;
+    } else if (pPoint->y > pBounds->outerMax.y) {
+        pBounds->outerMax.y = pPoint->y;
+    }
+
+    if (pPoint->z < pBounds->outerMin.z) {
+        pBounds->outerMin.z = pPoint->z;
+    } else if (pPoint->z > pBounds->outerMax.z) {
+        pBounds->outerMax.z = pPoint->z;
+    }
+}
+
+} // extern "C"

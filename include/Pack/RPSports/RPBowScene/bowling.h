@@ -83,7 +83,7 @@ struct PhysicsBody {
 
     PhysicsBodyState state;  // offset 0x4, size 0xF4
     u8 flags;                // offset 0xF8, size 0x1
-    u8 pad_F9[0x3];          // offset 0xF9, size 0x3
+    // 3 bytes of padding (not a member: the copy assignment skips them)
 
     void fn_8032A81C();
     void fn_80329088(float, float, float, float);
@@ -894,6 +894,7 @@ public:
     u8 pad0D[3];                      // offset 0xD, size 0x3
     nw4r::math::VEC3 returnStartPos;  // offset 0x10, size 0xC
 
+    void fn_80346568();
     void fn_80346E5C();
     nw4r::math::VEC3 CalculateLaneSeatCenter() const;
     void InitNpcMovementState(int laneIdx, int npcIdx);
@@ -944,7 +945,7 @@ public:
     void InitNpcBoundingBoxes(void* unkPtr);
     void ResetNpcState();
     void fn_80334270();
-    void fn_80332C60(int val);
+    void fn_80332C60(bool visible);
     void fn_80332C2C(u8 val);
     void fn_80332C24();
 };
@@ -2102,9 +2103,9 @@ public:
     RPSysKokeshiIcon* mpIcons[4];        // offset 0xB80, size 0x10
     nw4r::lyt::Pane* mpPlayerIconP[4];   // offset 0xB90, size 0x10
 
-    u32 unkBA0;                          // offset 0xBA0, size 0x4
-    u32 unkBA4;                          // offset 0xBA4, size 0x4
-    u32 unkBA8;                          // offset 0xBA8, size 0x4
+    s32 unkBA0;                          // offset 0xBA0, size 0x4
+    s32 unkBA4;                          // offset 0xBA4, size 0x4
+    s32 unkBA8;                          // offset 0xBA8, size 0x4
 
     nw4r::math::VEC3 mScoreRoot;         // offset 0xBAC, size 0xC
 

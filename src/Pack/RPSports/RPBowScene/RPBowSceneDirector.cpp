@@ -6,7 +6,6 @@
 // The header does not model that yet.
 
 extern "C" void fn_8031641C(RPBowSceneObjectManager* pMgr, f32 rate);
-extern "C" void fn_803165D8(RPBowSceneObjectManager* pMgr);
 extern "C" void fn_80316B08(RPBowSceneObjectManager* pMgr, int arg, u8 value);
 extern "C" void fn_80316C04(RPBowSceneObjectManager* pMgr, int arg);
 extern "C" void fn_8031FDC4(RPBowLaneDataHolder* pData, int a, int b);
@@ -81,7 +80,7 @@ void RPBowSceneDirector::fn_8034C1AC(u32 state, int p3) {
     }
 
     if (state == 1 && p3 == 3) {
-        fn_803165D8(objectManager);
+        objectManager->UpdateAllEntities();
     }
 
     if (state == 3 && p3 == 3) {
