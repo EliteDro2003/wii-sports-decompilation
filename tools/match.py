@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""Small helpers for matching single functions.
+
+Commands:
+  todo     List functions that do not match yet, from build/<ver>/report.json.
+  asm      Print the original assembly of a function, one block per line.
+  consts   Print the values of float constants (lbl_ names) in a unit.
+  diff     Rebuild a unit and diff functions against the original.
+  try      Try several replacements for one piece of source and keep the best.
+  twins    List unmatched functions with the same opcodes as a matched one.
+
+Units are paths under src/ without the extension, for example
+Pack/RPSports/RPBowScene/RPBowSwing. A bare name such as RPBowSwing is also
+accepted when it is unique.
+
+The diff ignores addresses, branch label names and data label names. It is a
+quick check: objdiff (report.json) is still the final word on a match.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from difflib import unified_diff
+from typing import Dict, List, Optional
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+VERSION = "RSPE01_01"
+BUILD = os.path.join(ROOT, "build", VERSION)
+EXE = ".exe" if os.name == "nt" else ""
+
+
+def find_ninja() -> str:
+    for cand in (shutil.which("ninja"), "C:/Tools/ninja.exe"):
+        if cand and os.path.exists(cand):
+            return cand
+    sys.exit("ninja not found")
+
+
+def dtk() -> str:
+    return os.path.join(ROOT, "build", "tools", "dtk" + EXE)
+
+
+def resolve_unit(name: str) -> str:
+    name = name.replace("\\", "/")
+    for ext in (".cpp", ".c", ".o", ".s"):
+        if name.endswith(ext):
+            name = name[: -len(ext)]
+    if name.startswith("src/"):
+        name = name[4:]
+    if os.path.exists(os.path.join(ROOT, "src", name + ".cpp")) or "/" in name:
+        return name
+    hits = []
+    for dirpath, _, files in os.walk(os.path.join(ROOT, "src")):
+        for f in files:
+            if os.path.splitext(f)[0] == name:
+                rel = os.path.relpath(os.path.join(dirpath, f), os.path.join(ROOT, "src"))
+                hits.append(os.path.splitext(rel)[0].replace("\\", "/"))
+    if len(hits) != 1:
+        sys.exit(f"unit '{name}' matched {len(hits)} files: {hits}")
+    return hits[0]
+
+
+def build_unit(unit: str) -> bool:
+    """Builds our object. Prints the compiler output and returns False on error."""
+    target = f"build/{VERSION}/src/{unit}.o"
+    r = subprocess.run([find_ninja(), target], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        lines = [l for l in r.stdout.splitlines() if l.startswith("#")]
+        print("BUILD FAILED\n" + "\n".join(lines[-25:] or r.stdout.splitlines()[-25:]))
+        return False
+    return True
+
+
+def disasm(obj: str) -> str:
+    out = os.path.join(tempfile.gettempdir(), "match_" + os.path.basename(obj) + ".s")
+    subprocess.run([dtk(), "elf", "disasm", obj, out], cwd=ROOT, capture_output=True, check=True)
+    with open(out, encoding="utf-8") as f:
+        return f.read()
+
+
+ADDR = re.compile(r"^\s*/\*[^*]*\*/\s*")
+LABEL = re.compile(r"\.L_[0-9A-Fa-f]+")
+DATA = re.compile(r'lbl_[0-9A-F]+|"@[^"]*"|@stringBase\d*|"@stringBase\d*"')
+
+
+def function_lines(asm: str, fn: str, normalize: bool = True) -> Optional[List[str]]:
+    lines = asm.splitlines()
+    start = None
+    for i, l in enumerate(lines):
+        m = re.match(r"^\.fn (\S+),", l)
+        if m and (m.group(1) == fn or (start is None and fn in m.group(1))):
+            start = i
+            if m.group(1) == fn:
+                break
+    if start is None:
+        return None
+    body = []
+    for l in lines[start:]:
+        l = ADDR.sub("", l).rstrip()
+        if not l or l.startswith("#"):
+            continue
+        if normalize:
+            l = DATA.sub("LBL", LABEL.sub(".L", l))
+        body.append(l)
+        if l.startswith(".endfn"):
+            break
+    return body
+
+
+def diff_count(unit: str, fn: str, show: int = 0) -> int:
+    """Number of differing lines, or -1 if the function is missing."""
+    a = function_lines(disasm(f"build/{VERSION}/obj/{unit}.o"), fn)
+    b = function_lines(disasm(f"build/{VERSION}/src/{unit}.o"), fn)
+    if a is None:
+        print(f"{fn}: not in the original object")
+        return -1
+    if b is None:
+        print(f"{fn}: MISSING from our object (not defined, inlined, or renamed?)")
+        return -1
+    d = [l for l in unified_diff(a, b, "orig", "ours", n=0, lineterm="")
+         if l[:1] in "+-" and not l.startswith(("+++", "---"))]
+    if show and d:
+        for l in list(unified_diff(a, b, "orig", "ours", n=1, lineterm=""))[2:show + 2]:
+            print("   " + l)
+    return len(d)
+
+
+def cmd_diff(args):
+    unit = resolve_unit(args.unit)
+    if not build_unit(unit):
+        sys.exit(1)
+    for fn in args.functions:
+        n = diff_count(unit, fn, args.show)
+        if n >= 0:
+            print(f"{fn}: {'MATCH' if n == 0 else f'{n} lines differ'}")
+
+
+def cmd_try(args):
+    """Variants file: a Python file defining OLD (text to replace) and VARIANTS (name -> text)."""
+    unit = resolve_unit(args.unit)
+    src = os.path.join(ROOT, "src", unit + ".cpp")
+    ns: Dict[str, object] = {}
+    with open(args.variants, encoding="utf-8") as f:
+        exec(f.read(), ns)
+    old, variants = ns["OLD"], ns["VARIANTS"]
+    with open(src, encoding="utf-8") as f:
+        base = f.read()
+    if base.count(old) != 1:
+        sys.exit(f"OLD occurs {base.count(old)} times in {src}; it must occur once")
+    best_name, best_score, best_text = "(original)", None, base
+    if build_unit(unit):
+        best_score = diff_count(unit, args.function)
+        print(f"(original): {best_score}")
+    try:
+        for name, text in variants.items():
+            trial = base.replace(old, text)
+            with open(src, "w", encoding="utf-8", newline="\n") as f:
+                f.write(trial)
+            if not build_unit(unit):
+                print(f"{name}: build failed")
+                continue
+            n = diff_count(unit, args.function)
+            print(f"{name}: {n}")
+            if n >= 0 and (best_score is None or best_score < 0 or n < best_score):
+                best_name, best_score, best_text = name, n, trial
+    finally:
+        with open(src, "w", encoding="utf-8", newline="\n") as f:
+            f.write(best_text)
+        build_unit(unit)
+    print(f"kept: {best_name} ({best_score})")
+
+
+def cmd_asm(args):
+    unit = resolve_unit(args.unit)
+    path = os.path.join(BUILD, "asm", unit + ".s")
+    with open(path, encoding="utf-8") as f:
+        asm = f.read()
+    for fn in args.functions:
+        body = function_lines(asm, fn, normalize=False)
+        if body is None:
+            print(f"{fn}: not found in {path}")
+            continue
+        text = ";".join(body)
+        print(re.sub(r";(\.L_[0-9A-F]+:)", r"\n\1", text))
+
+
+def cmd_consts(args):
+    unit = resolve_unit(args.unit)
+    with open(os.path.join(BUILD, "asm", unit + ".s"), encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    want = set(args.labels)
+    for i, l in enumerate(lines):
+        m = re.match(r"^\.obj (lbl_[0-9A-F]+),", l)
+        if m and (not want or m.group(1) in want or m.group(1)[4:] in want):
+            vals = []
+            for v in lines[i + 1:]:
+                if v.startswith(".endobj"):
+                    break
+                vals.append(v.strip())
+            print(m.group(1), " ".join(vals)[:120])
+
+
+def cmd_todo(args):
+    with open(os.path.join(BUILD, "report.json"), encoding="utf-8") as f:
+        report = json.load(f)
+    rows = []
+    for u in report["units"]:
+        if args.unit and args.unit not in u["name"]:
+            continue
+        for fn in u.get("functions", []):
+            size = int(fn.get("size", 0))
+            pct = fn.get("fuzzy_match_percent", 0.0)
+            if pct >= 100 or not (args.min <= size <= args.max):
+                continue
+            if not args.dtors and fn["name"].startswith("__"):
+                continue
+            rows.append((size, u["name"].split("/")[-1], fn["name"], pct))
+    rows.sort(key=lambda r: (-r[3], r[0]) if args.by_percent else (r[0], r[1]))
+    for size, unit, name, pct in rows[: args.limit]:
+        print(f"{size:#6x} {pct:6.1f}%  {unit}  {name}")
+    print(f"{len(rows)} functions")
+
+
+def cmd_twins(args):
+    """Groups functions by their opcode sequence and shows groups where one
+    function already matches and another does not. A matched twin is a ready
+    template for the other."""
+    with open(os.path.join(BUILD, "report.json"), encoding="utf-8") as f:
+        report = json.load(f)
+    pct: Dict[str, float] = {}
+    unit_of: Dict[str, str] = {}
+    for u in report["units"]:
+        for fn in u.get("functions", []):
+            pct[fn["name"]] = fn.get("fuzzy_match_percent", 0.0)
+            unit_of[fn["name"]] = u["name"].split("/", 1)[-1]
+    groups: Dict[tuple, List[str]] = {}
+    asm_root = os.path.join(BUILD, "asm")
+    for dirpath, _, files in os.walk(asm_root):
+        if args.dir and args.dir.replace("/", os.sep) not in dirpath:
+            continue
+        for name in files:
+            if not name.endswith(".s"):
+                continue
+            with open(os.path.join(dirpath, name), encoding="utf-8") as f:
+                cur, ops = None, []
+                for line in f:
+                    m = re.match(r"^\.fn (\S+),", line)
+                    if m:
+                        cur, ops = m.group(1), []
+                        continue
+                    if cur is None:
+                        continue
+                    if line.startswith(".endfn"):
+                        if len(ops) >= args.min_len:
+                            groups.setdefault(tuple(ops), []).append(cur)
+                        cur = None
+                        continue
+                    body = ADDR.sub("", line).strip()
+                    if body and not body.startswith((".", "#")):
+                        ops.append(body.split()[0])
+    shown = 0
+    for ops, names in sorted(groups.items(), key=lambda kv: -len(kv[0])):
+        done = [n for n in names if pct.get(n, 0) >= 100]
+        todo = [n for n in names if n in pct and pct[n] < 100]
+        if done and todo:
+            print(f"{len(ops)} instructions: template {done[0]} ({unit_of.get(done[0])})")
+            for n in todo:
+                print(f"    {pct[n]:5.1f}%  {n} ({unit_of.get(n)})")
+            shown += 1
+            if shown >= args.limit:
+                break
+    print(f"{shown} groups")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("diff", help="rebuild a unit and diff functions")
+    s.add_argument("unit")
+    s.add_argument("functions", nargs="+")
+    s.add_argument("--show", type=int, default=20, help="diff lines to print (0 for none)")
+    s.set_defaults(func=cmd_diff)
+
+    s = sub.add_parser("try", help="try source variants for one function")
+    s.add_argument("unit")
+    s.add_argument("function")
+    s.add_argument("variants", help="Python file defining OLD and VARIANTS")
+    s.set_defaults(func=cmd_try)
+
+    s = sub.add_parser("asm", help="print original assembly")
+    s.add_argument("unit")
+    s.add_argument("functions", nargs="+")
+    s.set_defaults(func=cmd_asm)
+
+    s = sub.add_parser("consts", help="print data labels and their values")
+    s.add_argument("unit")
+    s.add_argument("labels", nargs="*")
+    s.set_defaults(func=cmd_consts)
+
+    s = sub.add_parser("todo", help="list unmatched functions from report.json")
+    s.add_argument("--unit", help="substring of the unit name")
+    s.add_argument("--min", type=lambda x: int(x, 0), default=0)
+    s.add_argument("--max", type=lambda x: int(x, 0), default=0x100)
+    s.add_argument("--limit", type=int, default=60)
+    s.add_argument("--dtors", action="store_true", help="include __ct/__dt and other __ names")
+    s.add_argument("--by-percent", action="store_true", help="closest matches first")
+    s.set_defaults(func=cmd_todo)
+
+    s = sub.add_parser("twins", help="unmatched functions shaped like matched ones")
+    s.add_argument("--dir", help="only asm under this folder, e.g. Pack/RPSports")
+    s.add_argument("--min-len", type=int, default=12, help="ignore shorter functions")
+    s.add_argument("--limit", type=int, default=40)
+    s.set_defaults(func=cmd_twins)
+
+    args = p.parse_args()
+    os.chdir(ROOT)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

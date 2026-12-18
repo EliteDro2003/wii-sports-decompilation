@@ -193,6 +193,10 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-18 (tooling)**
+  - New `tools/match.py` replaces the temporary helper scripts. Commands: `todo`, `twins`, `asm`, `consts`, `diff` and `try`. The `diff` command stops with the compiler error when a build fails; the old script reported 0 differences instead.
+  - `twins` finds unmatched functions whose instruction sequence equals a matched one. There are 610 such functions in the whole game, 21 of them in Bowling and 12 of 30 or more instructions. Start there.
+  - New `docs/matching.md`: the matching loop, the MWCC habits found in Bowling, what is still blocked, and tools to try next (m2c, decomp-permuter, decomp.me, the objdiff GUI). None of those are installed.
 - **2026-12-18 (second machine, later)**
   - Overall 36.56% matched, 30.97% linked; Bowling 12.70% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.

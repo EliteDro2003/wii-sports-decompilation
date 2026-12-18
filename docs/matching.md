@@ -1,0 +1,54 @@
+# Matching functions
+
+This guide covers the loop for matching one function at a time, the helper script, and the MWCC habits that came up while matching Bowling code.
+
+## The loop
+
+1. Pick a target: `python tools/match.py todo --unit RPBowScene --max 0xC0`. Add `--by-percent` to see near-matches first.
+2. Look for a template: `python tools/match.py twins --dir Pack/RPSports/RPBowScene`. It lists unmatched functions whose instruction sequence equals a matched one. A matched twin often only needs new offsets or callees.
+3. Read the original: `python tools/match.py asm <unit> <function>`. It prints one basic block per line. Use `python tools/match.py consts <unit> <label>...` for float constants.
+4. Write the source and check it: `python tools/match.py diff <unit> <function>...`. It rebuilds the unit and stops with the compiler error if the build fails.
+5. When only scheduling or registers differ, write the candidate rewrites into a small Python file (see below) and run `python tools/match.py try <unit> <function> <file>`. It builds each variant, prints its diff count and keeps the best version in the source file.
+6. After a batch, run `ninja`, then `build/tools/dtk.exe shasum -c config/RSPE01_01/build.sha1` and `ninja progress`. The hash must still say `OK`.
+
+A variants file defines `OLD`, the exact text to replace (it must occur once in the unit), and `VARIANTS`, a dict from a name to the replacement text:
+
+```python
+OLD = "    if (pData->flag == 0) {\n"
+VARIANTS = {
+    "not": "    if (!pData->flag) {\n",
+    "switch": "    switch (pData->flag) {\n    case 0:\n",
+}
+```
+
+`match.py diff` ignores addresses and label names, so it can say `MATCH` when only a data reference differs. The report (`build/RSPE01_01/report.json`, written by `ninja`) is the final word.
+
+## MWCC habits seen so far
+
+These all came up in `RPBowScene`. Each one turned a near-match into a match.
+
+- **Deferred inlining.** The project builds with `-inline auto -inline deferred`, so a small function defined anywhere in the file can be inlined into a caller. Wrap a caller in `#pragma push`, `#pragma dont_inline on`, `#pragma pop` when the original keeps the call.
+- **Pointer locals change register order.** If the original loads a global's address into a high register before the loop counter, read the global through a local pointer (`BowlingPhysicsData* pData = &gBowlingPhysicsData;`). The same trick fixed a table lookup: two row pointers (`p0 = &table[i]`, `p1 = &table[i + 1]`) instead of indexing twice.
+- **Keep a non-const local for a repeated constant.** `f32 step = -192.0f;` keeps the constant in a register; `const f32` folds it and changes the code.
+- **Reload through a local when the original keeps the tested value.** `LaneContext* pLane = pRoot->pLaneA; if (pLane != NULL) { pLane->Call(); ... }` keeps the pointer in `r3` for the first call.
+- **Branch shape.** A `beq` to the body followed by `b` to the end came from `switch (x) { case 0: ... }`, not from `if (x == 0)`. A `subi`/`cmplwi` range test came from `i == 2 || i == 3`, not from a `switch`.
+- **Ternaries become branch-free code.** `x ? 4 : 5` compiles to `neg`/`or`/`srawi`. Use an `if` when the original branches.
+- **`bool` versus `u8`.** A getter that returns a `bool` field compiles to a plain load; returning a `u8` adds a normalize. Make the field `bool` when callers compare it with `cmpwi`.
+- **Struct copies.** A default copy of a struct with array members copies in pairs; separate named members copy one by one. A by-value `return *pSrc;` gives `lwz`/`stw`, while member-wise assignment gives `lfs`/`stfs`.
+- **Empty functions that return their argument.** A function that is only `blr` may be `T* f(T* p) { return p; }`, not `void f() {}`. Check how callers use `r3`.
+- **Declared but undefined members.** Search the header before inventing a name. `RPBowLaneDataHolder::SetDrawGroup` and `SetVisibility` were already declared for `fn_8031F114` and `fn_8031F180`.
+
+## Still blocked
+
+- **Out-of-line helper calls.** Some Bowling code calls the global out-of-line `nw4r::math::VEC3` constructor and `operator=`. Our compile inlines them, so those functions cannot match yet.
+- **Destructors of unnamed classes.** The empty destructors in vtables (for example in `RPBow_80313028` and `RPBowNpcContext`) need real derived classes. An explicit `Base::~Base()` call passes -1 where the compiler-made one passes 0.
+- **Index operand order.** `mGroups[mCurrentGroup]` gives `add r5, r3, r0` where the original has `add r5, r0, r3`. Inline getters, pointer math and 2D arrays did not change it.
+
+## Tools worth trying next
+
+None of these are set up yet. Each needs a download, so ask before installing.
+
+- **m2c** ([matt-kempster/m2c](https://github.com/matt-kempster/m2c)) turns PowerPC assembly into a C or C++ first draft. It has `ppc-mwcc-c` and `ppc-mwcc-c++` targets and demangles CodeWarrior names. It would save time on functions over about 0x100 bytes, where writing the first draft by hand is slow. The Melee decomp runs it through its own script ([doldecomp/melee](https://github.com/doldecomp/Melee)).
+- **decomp-permuter** randomly rewrites a function and keeps the versions that score better. It fits the "registers only" near-matches above. Its MWCC support on Windows is not confirmed, so check the repository first.
+- **decomp.me** has GameCube and Wii compiler presets, and `tools/decompctx.py` already builds a context file for it. Scratches on decomp.me are public, so only use it for code you are fine sharing.
+- **objdiff GUI** (`objdiff` from the same author as `objdiff-cli`) shows a live side-by-side diff that updates on save. `objdiff-cli diff` in this repo is interactive only, which is why `match.py` has its own diff.
