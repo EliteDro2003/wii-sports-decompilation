@@ -50,6 +50,7 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **Check which virtual a vtable slot is.** A call through `lwz r12, 0x44(r3)` uses a vtable stored at 0x44 in the object. For `RPGrpModel`, slot 0x1C is `SetReverseCulling`, not `SetVisible` (which is inline).
 - **`u32` and `unsigned int` overloads use different vtable slots.** `RPSndAudioMgr` has `startSound(handle, u32)` and `startSound(handle, unsigned int)`. In `fn_8032C144` the original calls slot 0xB8, the `unsigned int` one, so `startSystemSe` takes `unsigned int`. It also checks `mIsDisableFanfare` before it looks up the label, then starts the sound by ID.
 - **A float test as a plain condition flips the `fcmpu` operands.** `if (send != 0.0f)` gives `fcmpu cr0, f0, f1` (constant first). `if (send)` gives `fcmpu cr0, f1, f0`, which `fn_8032E71C` needed.
+- **An inline getter can flip the index `add` operands.** In `fn_8032E528`, `p->directions[GetPlayer()]` gave `add r5, r0, r5`. Moving the lookup into `static inline int GetDirection(void* p, int player)` gave the original `add r5, r5, r0`. Try this before treating index order as blocked.
 - **Declared but undefined members.** Search the header before inventing a name. `RPBowLaneDataHolder::SetDrawGroup` and `SetVisibility` were already declared for `fn_8031F114` and `fn_8031F180`.
 
 ## Still blocked

@@ -360,18 +360,32 @@ extern "C" int fn_8032E4B4(const RPBowFlagSet* pSet);
 
 // The mode flags the main update sets
 struct RPBowMainFlags {
-    u8 _00[0xA];
+    u8 _00[0x1];
+    bool field_0x1;  // at 0x1
+    u8 _02[0x2];
+    bool field_0x4;  // at 0x4
+    bool field_0x5;  // at 0x5
+    u8 _06[0x4];
     bool field_0xA;  // at 0xA
     u8 _0B[0xE];
     bool field_0x19; // at 0x19
     u8 _1A[0x8];
     bool pressed;    // at 0x22
-    u8 _23[0x59];
+    bool field_0x23; // at 0x23
+    u8 _24[0x58];
     int field_0x7C;  // at 0x7C
 };
 
+// The controller directions, one per player
+struct RPBowControllerDirs {
+    u8 _00[0xC];
+    int directions[4]; // at 0xC
+};
+
 struct RPBowMainHolder {
-    u8 _00[0x44];
+    u8 _00[0x8];
+    int player;     // at 0x8
+    u8 _0C[0x38];
     f32 field_0x44; // at 0x44
 };
 
@@ -427,6 +441,10 @@ struct RPBowMainSceneC {
     u8 field_0x72;                       // at 0x72
 };
 
+static inline int GetDirection(void* pControllers, int player) {
+    return ((RPBowControllerDirs*)pControllers)->directions[player];
+}
+
 static inline bool IsPlayerCamera(RPBowCameraTransform* pCam) {
     if (pCam->state >= 3 && pCam->state <= 6) {
         return true;
@@ -445,6 +463,8 @@ extern "C" void fn_8032BA7C(RPBowRollSceneC* pScene);
 extern "C" void fn_8032B6B4(RPBowResultSceneC* pScene);
 extern "C" void fn_8032E528(RPBowMainSceneC* pScene);
 extern "C" void fn_8032C39C(RPBowMainSceneC* pScene);
+extern "C" void fn_80347C9C(void* pControllers, int player);
+extern "C" BOOL fn_8034F570(RPBowLayoutSet* pSet, int arg);
 extern "C" void fn_8032B3D8(RPBowMainSceneC* pScene);
 extern "C" void fn_8032F6F8(RPBowMainFlags* pFlags);
 extern "C" BOOL fn_801F54FC(void* p);
@@ -519,6 +539,50 @@ void fn_8032E71C(RPBowIntroSceneC* pScene) {
     nw4r::math::MTX34 mtx;
     fn_8031EFE4(&mtx, pScene->pResult);
     pScene->pLanes->pState->ballMtx = mtx;
+}
+
+/**
+ * @brief Sets up the next player's turn and waits to start the throw
+ */
+void fn_8032E528(RPBowMainSceneC* pScene) {
+    if (pScene->timer == 0) {
+        SetCameraState(pScene->pCamTransform, 1);
+        fn_8031FDC4(pScene->pHolder, 0, 1);
+        pScene->pLanes->pLanes[0]->throwContext.throwState = 0;
+        pScene->pFlags->field_0x23 = true;
+
+        RPBowMainFlags* pFlags = pScene->pFlags;
+        pFlags->field_0x1 = true;
+        pFlags->pressed = false;
+        pFlags = pScene->pFlags;
+        pFlags->field_0x4 = true;
+        pFlags->pressed = false;
+        pFlags = pScene->pFlags;
+        pFlags->field_0x5 = true;
+        pFlags->pressed = false;
+
+        fn_80347C9C(pScene->pController, pScene->pScore->VF_0xC());
+        pScene->pHolder->player = pScene->pScore->VF_0xC();
+        RPBowActiveBall* pBall = pScene->pObjMgr->entities.balls[0];
+        pBall->index = GetDirection(pScene->pController, pScene->pScore->VF_0xC());
+        fn_8032B558((RPBowGameManagerC*)pScene, false);
+    }
+
+    BOOL next = FALSE;
+    if (pScene->timer != 0 && fn_8034F570(lbl_804BFA00, 2)) {
+        next = TRUE;
+    }
+
+    if (next) {
+        pScene->mode = 2;
+        pScene->timer = -1;
+    }
+
+    pScene->pCamTransform->fn_8031B3C0();
+    fn_8031F28C(pScene->pHolder, 0);
+    nw4r::math::MTX34 mtx;
+    fn_8031EFE4(&mtx, pScene->pHolder);
+    pScene->pLanes->pLanes[0]->throwContext.ballMtx = mtx;
 }
 
 /**
