@@ -1,5 +1,7 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
+#include <cstring>
+
 // NOTE: No official symbols exist for this unit. Names are guesses.
 // TODO: Only the two bounds helpers are decompiled. The owning object is
 // not identified, so a local struct models the two boxes.
@@ -61,3 +63,25 @@ void fn_8032889C(RPBowBoundsPair* pBounds, const nw4r::math::VEC3* pPoint) {
 }
 
 } // extern "C"
+
+/**
+ * @brief Clears the body's state and sets its size and damping
+ */
+void PhysicsBody::fn_80329088(f32 radius, f32 responseScale,
+                              f32 linearDamping, f32 angularDamping) {
+    PhysicsBodyState* pState = &state;
+    memset(pState, 0, sizeof(PhysicsBodyState));
+
+    pState->linearDamping = linearDamping;
+    pState->angularDamping = angularDamping;
+    pState->interactionRadius = radius;
+    pState->angularResponseScale = responseScale;
+
+    nw4r::math::VEC3 axisX(1.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 axisY(0.0f, 1.0f, 0.0f);
+    nw4r::math::VEC3 axisZ(0.0f, 0.0f, 1.0f);
+    pState->basisX = axisX;
+    pState->basisY = axisY;
+    pState->basisZ = axisZ;
+    flags = 0;
+}
