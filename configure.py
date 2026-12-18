@@ -1382,7 +1382,7 @@ config.libs = [
             Object(Matching, "Pack/RPUtility/RPUtlResourceManager.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlModelDebug.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlDohGraphSun.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlDebugStub1.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlDebugStub1.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlDebugStub2.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlDebugStub3.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPSportsUtlModel_unsplit.cpp"),
