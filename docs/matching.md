@@ -57,6 +57,11 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **An inline getter can flip the index `add` operands.** In `fn_8032E528`, `p->directions[GetPlayer()]` gave `add r5, r0, r5`. Moving the lookup into `static inline int GetDirection(void* p, int player)` gave the original `add r5, r5, r0`. Try this before treating index order as blocked.
 - **A product in its own statement stays unfused.** `x = a - 0.15f * b;` gives one `fnmsubs`. Writing `f32 r = 0.15f * b;` then `x = a - r;` gives the separate `fmuls` and `fsubs` that `fn_8031617C` needed.
 - **Declared but undefined members.** Search the header before inventing a name. `RPBowLaneDataHolder::SetDrawGroup` and `SetVisibility` were already declared for `fn_8031F114` and `fn_8031F180`.
+- **Divide a loop counter by a power of two.** `i * 0.03125f` loads the constant as the first `fmuls` operand. `i / 32.0f` compiles to the same multiply with the counter first (`fmuls f0, f0, fK`), as `fn_80320EFC` needed.
+- **Keep `sin`/`cos` results in locals.** When the original saves a raw `sin` result (`frsp f18, f1`) and does the arithmetic only after the `cos` call, write `f32 s = sin(a); f32 c = cos(a);` and use them in the call. Putting the calls in the arguments makes MWCC finish each argument right after its call. A repeated angle constant also needs a plain `f32 a` local, or MWCC passes a folded double.
+- **Declare a table's last index inside the branch.** `if (idx >= n - 1) { int last = n - 1; return t[last]; }` keeps `n` (a `const` global) in a saved register across calls and recomputes `last` each time. Declaring `last` before the test made MWCC keep `last` instead, and writing `t[n - 1]` folded the `- 1` into the offset.
+- **Two loads before two stores need temps.** `f32 a = p->x; f32 b = p->y; g[0] = a; g[1] = b;` gives load, load, store, store. Direct assignments reload `p` between the stores, because the store may alias it.
+- **Non-const locals with equal values share a register.** In `fn_80320EFC`, `y0 = 200.0f` and `w = 200.0f` both used `f21`. Making the locals `const` folded the sums into new constants instead.
 
 ## Still blocked
 
