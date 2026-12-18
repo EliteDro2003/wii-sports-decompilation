@@ -13,6 +13,17 @@
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 // The helpers below have unknown owners, so they keep their address names.
 
+// Converts a 0xAARRGGBB color.
+#define ARGB_TO_COLOR(argb)                                                    \
+    nw4r::ut::Color((argb) >> 16, (argb) >> 8, (argb), (argb) >> 24)
+
+inline void SetArgb(GXColor& rColor, u32 argb) {
+    rColor.a = argb >> 24;
+    rColor.r = argb >> 16;
+    rColor.g = argb >> 8;
+    rColor.b = argb;
+}
+
 extern "C" void fn_801C40C0() {}
 
 extern "C" void fn_801C40BC() {}
@@ -29,6 +40,39 @@ extern "C" void fn_801C4030() {}
 
 extern "C" void fn_801C3ABC(f32 x, f32 y, f32 z) {
     GXPosition3f32(x, y, z);
+}
+
+extern "C" void fn_801C3CB0(u32 argb, f32 x1, f32 y1, f32 x2,
+                            f32 y2) {
+    RPGrpRenderer::GetCurrentScreen()->BeginDrawQuad();
+    GXColor color;
+    SetArgb(color, argb);
+    RPGrpRenderer::GetCurrentScreen()->DrawQuad(x1, y1, x2, y2, color);
+}
+
+extern "C" void fn_801C3AD0(u32 argb, int verts,
+                            EGG::DrawGX::ZMode zmode) {
+    GXColor color;
+    SetArgb(color, argb);
+    nw4r::math::MTX34 ident;
+
+    ident._00 = 1.0f;
+    ident._01 = 0.0f;
+    ident._02 = 0.0f;
+    ident._03 = 0.0f;
+    ident._10 = 0.0f;
+    ident._11 = 1.0f;
+    ident._12 = 0.0f;
+    ident._13 = 0.0f;
+    ident._20 = 0.0f;
+    ident._21 = 0.0f;
+    ident._22 = 1.0f;
+    ident._23 = 0.0f;
+
+    GXLoadPosMtxImm(ident, GX_PNMTX0);
+    EGG::DrawGX::BeginDrawLine(EGG::DrawGX::COLORCHAN_COLOR, zmode);
+    GXSetChanMatColor(GX_COLOR0A0, color);
+    GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, verts);
 }
 
 extern "C" void fn_801C3AB8() {}
@@ -73,6 +117,31 @@ struct RPUtlLytColorOwner {
     char UNK_0x0[0x30];
     RPUtlLytColorEntry** ppEntries; // at 0x30
 };
+
+extern "C" void fn_801C38B8(const char* pMsg, u32 argb,
+                            BOOL shadow, f32 x, f32 y, f32 scale) {
+    RPSysTextWriter* pWriter = RPSysTextWriter::instance();
+    if (pWriter == NULL) {
+        return;
+    }
+
+    pWriter->Begin();
+
+    u32 oldFlag = pWriter->GetDrawFlag();
+    if (!shadow) {
+        pWriter->SetDrawFlag(0x100);
+    } else {
+        pWriter->SetDrawFlag(0x110);
+    }
+
+    pWriter->SetTextColor(ARGB_TO_COLOR(argb));
+    f32 size = 0.7f * scale;
+    pWriter->SetScale(size, size);
+    pWriter->Printf(x, y, pMsg);
+
+    pWriter->SetDrawFlag(oldFlag);
+    pWriter->End();
+}
 
 extern "C" u32 fn_801C389C(RPUtlLytColorOwner* pOwner, u16 entry, u8 idx) {
     return pOwner->ppEntries[entry]->colors[idx];
