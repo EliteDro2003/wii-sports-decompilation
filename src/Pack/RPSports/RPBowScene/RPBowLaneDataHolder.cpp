@@ -2,6 +2,7 @@
 
 #include <Pack/RPSystem.h>
 
+#include <cmath>
 #include <cstring>
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
@@ -204,6 +205,31 @@ void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowLaneDataHolder* pHolder) {
     PSMTXTransApply(*pOutMtx, *pOutMtx, trans.x, trans.y, trans.z);
     PSMTXConcat(*pOutMtx, rotMtx, *pOutMtx);
     PSMTXConcat(handMtx, *pOutMtx, *pOutMtx);
+}
+
+/**
+ * @brief Aim settings that place a point on a circle around the lane
+ * @note Only the fields this unit reads are known.
+ */
+struct RPBowAimCircle {
+    u8 pad_0x0[0x40];  // offset 0x0, size 0x40
+    f32 radius;        // offset 0x40, size 0x4
+    f32 depth;         // offset 0x44, size 0x4
+    f32 angle;         // offset 0x48, size 0x4
+    f32 offsetX;       // offset 0x4C, size 0x4
+};
+
+/**
+ * @brief Gets the point at the circle's angle, pushed out to its depth and
+ * shifted by its X offset
+ */
+nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle) {
+    nw4r::math::VEC3 dir(std::sinf(pCircle->angle), 0.0f,
+                         -std::cosf(pCircle->angle));
+    nw4r::math::VEC3 pos = nw4r::math::VEC3(0.0f, 0.0f, pCircle->depth) +
+                           dir * pCircle->radius * pCircle->depth;
+    pos += nw4r::math::VEC3(pCircle->offsetX, 0.0f, 0.0f);
+    return pos;
 }
 
 } // extern "C"

@@ -233,8 +233,10 @@ Newest first. One entry per working session: what changed, what's next.
   - `CalculateNpcBallTransform` (the ball matrix in an NPC's right hand) matches; declaring the translation before the rotation vector fixed the stack slots. Its twin in the lane holder, `fn_8031EFE4`, is in at 92.1%: only where the `mCurrentGroup` load is scheduled differs.
   - `fn_80319C98` in RPBowCameraTransform (three preset camera views of the lane, offset by the lane's X, with a 45-degree field of view) is in at 96.6%. It needed new inline setters on `RPGrpCamera` (`SetPosition`, `SetTarget`, `SetUp`) and uses `EGG::Frustum::SetFovy` on the projection. Only register choice in the final stores differs.
   - `RPBowSceneEntityBase::~RPBowSceneEntityBase` (was `fn_80318E58`, the destructor in the entity vtable at `lbl_803CA3C4`) matches. The class must derive from `RP_DEBUG_STUB_1` directly: going through `RPBowDebugObject` adds a second null check from its inline destructor.
+  - The two LaneContext subclass destructors (`fn_8033B5D8`, `fn_80342E0C`) match only when `~LaneContext` is inline in the header (`virtual ~LaneContext() {}`). That removes the out-of-line `__dt__11LaneContextFv` from RPBow_80313028, which matches today, because no decompiled code there emits the LaneContext vtable. Left as is until the LaneContext constructor is found.
+  - `fn_8031FCB4` in RPBowLaneDataHolder (a point on an aim circle: `(0,0,depth) + (sin a, 0, -cos a) * radius * depth`, then shifted by an X offset) matches. Its argument type, `RPBowAimCircle`, is new and only the fields at 0x40-0x4C are known.
 - **2026-12-18 (second machine, later)**
-  - Overall 36.79% matched, 30.97% linked; Bowling 15.72% matched. None of the new units link yet.
+  - Overall 36.80% matched, 30.97% linked; Bowling 15.81% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.
