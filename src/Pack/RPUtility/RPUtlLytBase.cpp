@@ -261,6 +261,30 @@ extern "C" u32 fn_801C389C(RPUtlLytColorOwner* pOwner, u16 entry, u8 idx) {
     return *reinterpret_cast<u32*>(&pOwner->ppEntries[entry]->colors[idx]);
 }
 
+// An unknown object with four clip plane normals and an origin.
+struct RPUtlLytClipper {
+    char UNK_0x0[0x90];
+    nw4r::math::VEC3 mNormals[4]; // at 0x90
+    nw4r::math::VEC3 mOrigin;     // at 0xC0
+};
+
+extern "C" BOOL fn_801C3490(const RPUtlLytClipper* pClipper,
+                            const nw4r::math::VEC3* pPos, f32 radius) {
+    nw4r::math::VEC3 delta;
+    nw4r::math::VEC3Sub(&delta, pPos, &pClipper->mOrigin);
+
+    for (int i = 0; i < 4; i++) {
+        if (delta.x * pClipper->mNormals[i].x +
+                delta.y * pClipper->mNormals[i].y +
+                delta.z * pClipper->mNormals[i].z <
+            -radius) {
+            return FALSE;
+        }
+    }
+
+    return TRUE;
+}
+
 extern "C" void fn_801C348C() {}
 
 // Two unknown layout objects that each pick one animation from a table and
