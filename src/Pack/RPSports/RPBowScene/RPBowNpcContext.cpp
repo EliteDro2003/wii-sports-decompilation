@@ -6,7 +6,7 @@
 #include <cstring>
 
 // TODO: Only the small methods are decompiled. Left: the large update
-// fn_80332D14, CalculateNpcBallTransform, UpdateNpcLane (its
+// fn_80332D14, UpdateNpcLane (its
 // symbol name has a u8* parameter, but the code returns a VEC3 by value).
 
 RPBowNpcMovementState::~RPBowNpcMovementState() {}
@@ -106,4 +106,35 @@ void RPBowNpcContext::fn_80334270() {
     lbl_804BF9D8 = 0;
     fn_8034CFC4(&subStruct, laneIdx + 1, npcIdx);
     lbl_804BF9D9 = 1;
+}
+
+/**
+ * @brief Gets the matrix of the ball in the NPC's right hand. While the NPC is
+ * idle, the ball is parked far away.
+ */
+void CalculateNpcBallTransform(nw4r::math::MTX34* pOutMtx,
+                               const RPBowNpcContext* pContext) {
+    if (pContext->actionState.npcState == NPC_STATE_IDLE) {
+        nw4r::math::MTX34 parked(1.0f, 0.0f, 0.0f, 0.0f,
+                                 0.0f, 1.0f, 0.0f, 0.0f,
+                                 0.0f, 0.0f, 1.0f, 9999.0f);
+        *pOutMtx = parked;
+        return;
+    }
+
+    EGG::Matrix34f handMtx;
+    pContext->mpKokeshi[0]->GetRightHandJointMtx(&handMtx);
+
+    nw4r::math::VEC3 trans(0.0f, -1.2f, 0.6f);
+    nw4r::math::VEC3 rot(0.0f, 90.0f, 180.0f);
+
+    nw4r::math::MTX34 rotMtx;
+    nw4r::math::MTX34RotXYZDeg(&rotMtx, rot.x, rot.y, rot.z);
+
+    nw4r::math::MTX34 mtx;
+    PSMTXIdentity(mtx);
+    PSMTXTransApply(mtx, mtx, trans.x, trans.y, trans.z);
+    PSMTXConcat(mtx, rotMtx, mtx);
+    PSMTXConcat(handMtx, mtx, mtx);
+    *pOutMtx = mtx;
 }

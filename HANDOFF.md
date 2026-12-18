@@ -230,8 +230,9 @@ Newest first. One entry per working session: what changed, what's next.
   - `fn_80321FB0` (reads a Bowling Excel table at a fractional column and row) is in at 96.6%. The original keeps two separate row pointers in the loop, one per column index; ours shares one. Also looked at and skipped: `fn_80326AF4` and `fn_80326D54` (member-wise copy assignments with array members), `fn_80327558` (out-of-line `VEC3` constructor), `fn_8032F514` (Shift-JIS debug strings), and `RPBow_8033B690`, which has no source file yet.
   - `RPBowNpcMovementState::CalcWalkPos` (was `fn_803466E4`; walks the NPC to its spot, waits, then walks it to the lane front) matches. It needed an inline helper for the seat position and named `f32` ratio locals; see the new guide entry on stack slots. The same changes did not help `CalcReturnPos`.
   - `RPBowNpcMovementState::CalcWalkOutPos` (was `fn_803468FC`; the walk from the seat out to the lane front) is in at 93.7%. Only the scheduling of the `laneIdx`/`npcIdx` loads and index multiplies at the start differs. It reads a per-lane start-frame table, `lbl_803CA898`, in `.data`.
+  - `CalculateNpcBallTransform` (the ball matrix in an NPC's right hand) matches; declaring the translation before the rotation vector fixed the stack slots. Its twin in the lane holder, `fn_8031EFE4`, is in at 92.1%: only where the `mCurrentGroup` load is scheduled differs.
 - **2026-12-18 (second machine, later)**
-  - Overall 36.78% matched, 30.97% linked; Bowling 15.52% matched. None of the new units link yet.
+  - Overall 36.79% matched, 30.97% linked; Bowling 15.69% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.

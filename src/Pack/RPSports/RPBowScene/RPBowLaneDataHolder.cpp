@@ -178,6 +178,34 @@ void fn_80320830(RPBowLaneDataHolder* pHolder, u16 animA, u16 animB) {
     pHolder->mAnimWeightB = 0.0f;
 }
 
+/**
+ * @brief Gets the matrix of the ball in the current NPC's right hand. The ball
+ * is mirrored in Z unless the NPC's flag is set.
+ */
+void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowLaneDataHolder* pHolder) {
+    EGG::Matrix34f handMtx;
+    pHolder->mGroups[pHolder->mCurrentGroup].realKokeshi->GetRightHandJointMtx(
+        &handMtx);
+
+    nw4r::math::VEC3 trans(0.6f, 0.0f, -1.2f);
+    nw4r::math::VEC3 rot(-90.0f, 0.0f, 180.0f);
+
+    nw4r::math::MTX34 rotMtx;
+    nw4r::math::MTX34RotXYZDeg(&rotMtx, rot.x, rot.y, rot.z);
+
+    if (pHolder->mFlags[pHolder->mCurrentGroup] == 0) {
+        nw4r::math::MTX34 flip(1.0f, 0.0f, 0.0f, 0.0f,
+                               0.0f, 1.0f, 0.0f, 0.0f,
+                               0.0f, 0.0f, -1.0f, 0.0f);
+        PSMTXConcat(rotMtx, flip, rotMtx);
+    }
+
+    PSMTXIdentity(*pOutMtx);
+    PSMTXTransApply(*pOutMtx, *pOutMtx, trans.x, trans.y, trans.z);
+    PSMTXConcat(*pOutMtx, rotMtx, *pOutMtx);
+    PSMTXConcat(handMtx, *pOutMtx, *pOutMtx);
+}
+
 } // extern "C"
 
 /**
