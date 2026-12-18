@@ -253,7 +253,8 @@ Newest first. One entry per working session: what changed, what's next.
     - `RPBowSceneDirector::fn_8034C230` (per-frame camera and pin update; symbol renamed, returns `int`) is at 99.9%: one register pair is swapped.
     - `fn_8031663C` (scene render pass) is at 100.0% by bytes, but three VEC3 temporaries sit in other stack slots. `fn_801C3574` takes the projection and camera too.
     - `RPBowPlayerLaneNpc::UpdateModels` (was `fn_80346E60`) matches.
-    - Two more parallel sessions are running on their own branches: one on the large RPBowGameManager functions, one on the large throw and pin functions.
+    - A third round of parallel sessions stopped near the weekly cap. The throw session's branch was merged: `fn_80320EFC` (throw debug view, `RPBow_80320EFC.cpp`) went from 0% to 98.8%; only float register numbers differ. Its debug-draw helpers take colors as packed `u32`. It also added five MWCC habits to `docs/matching.md`. The game manager session made no commits; `fn_8032C39C` and `fn_8032F6F8` are still untouched.
+    - Worktree builds: link `orig/RSPE01_01` (junction for `sys`, hard link for the ISO), but copy `build/compilers` instead of linking it. A linked folder makes the worktree build re-extract the compilers into the main checkout.
     - A second round of both sessions was merged in:
       - RPBow_80315998: `fn_80315998`, `fn_80315A88`, `fn_80315C58`, `fn_80315F14`, `fn_80316070`, `fn_8031617C` and `fn_8031630C` (sound volume helpers) match; `fn_80315DB0` is at 99.8%. They were thought to be blocked by sound actors, but they only call three virtuals at vtable offset 0x78, so a local struct is enough.
       - RPBow_803349E0: `fn_8033554C` (92.9%), `fn_803358B4` (94.0%), `fn_80335DB0` (99.9%), `fn_80334EFC` (98.9%) and `fn_803349E0` (89.6%) are near-misses. The collision searches differ only in instruction order at the start.
