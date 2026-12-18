@@ -149,14 +149,20 @@ void RPGrpModelRfl::InternalCalc() {
     }
 }
 
+namespace {
+inline bool OnBit(const u16& rFlags, u16 mask) { return rFlags & mask; }
+inline void SetBit(u16& rFlags, u16 mask) { rFlags |= mask; }
+inline void ResetBit(u16& rFlags, u16 mask) { rFlags &= ~mask; }
+} // namespace
+
 void RPGrpModelRfl::CalcBeforeDraw() {
     RPGrpModel::CalcBeforeDraw();
 
-    if (mFlagsRfl & 0x100) {
+    if (OnBit(mFlagsRfl, 0x100)) {
         mpModelEx->setVisible(false);
-        mFlagsRfl |= 0x200;
+        SetBit(mFlagsRfl, 0x200);
     } else {
-        mFlagsRfl &= ~0x200;
+        ResetBit(mFlagsRfl, 0x200);
     }
 }
 

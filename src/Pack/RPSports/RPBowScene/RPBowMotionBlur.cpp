@@ -1,14 +1,7 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
 // Appears to check frustum culling
-extern bool fn_801C3490(void* pCullingCtx, const nw4r::math::VEC3* pos, f32 radius);
-
-/**
- * @brief Unknown stub
- */
-void RPBowMotionBlur::fn_8034D4F0() {
-    ;
-}
+extern "C" bool fn_801C3490(void* pCullingCtx, const nw4r::math::VEC3* pos, f32 radius);
 
 /**
  * @brief Destructor
@@ -110,4 +103,11 @@ void RPBowMotionBlur::DrawBlur(void* pCullingCtx) {
         models[i].pReflectionModel->Calc();
         models[i].pReflectionModel->Entry();
     }
+}
+
+/**
+ * @brief Unknown stub (vtable slot 0x14)
+ */
+void RPBowMotionBlur::fn_8034D124() {
+    ;
 }

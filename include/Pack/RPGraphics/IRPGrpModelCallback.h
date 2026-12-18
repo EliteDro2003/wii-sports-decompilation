@@ -15,7 +15,7 @@ class RPGrpModel;
  */
 class IRPGrpModelCallback {
 public:
-    virtual ~IRPGrpModelCallback() = 0; // at 0x8
+    virtual ~IRPGrpModelCallback() {} // at 0x8
 
     virtual void EditJointLocalMtx(RPGrpModel*, u16, nw4r::math::MTX34*,
                                    nw4r::math::VEC3*) {} // at 0xC

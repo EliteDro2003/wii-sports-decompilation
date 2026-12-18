@@ -10,7 +10,7 @@ void RPBowPowerThrowsPinManager::fn_80340304() {
 // Calls destructor
 // fn_803402FC()
 
-// Calls RPBowPowerThrowsPinManager::CopyMatrices
+// Calls RPBowPowerThrowsPinManager::EditWorldMtx
 // fn_803402F4()
 
 /**
@@ -71,13 +71,13 @@ void RPBowPowerThrowsPinManager::fn_80340194() {
  *
  * @param pOther Target model
  */
-void RPBowPowerThrowsPinManager::CopyMatrices(RPGrpModel* pOther) {
+void RPBowPowerThrowsPinManager::EditWorldMtx(RPGrpModel* pOther) {
     for (int i = 0; i < 2; i++) {
         if (pOther == mpModels[i]) {
             for (u16 j = 0; j < 91; j++) {
+                // Model 0 gets the real matrix, model 1 the reflection matrix
                 nw4r::math::MTX34* pDst = pOther->ReferWorldMtx(j + 1);
-                const nw4r::math::MTX34* pSrc = &mMatrixPairs[j].realMtx;
-                *pDst = *pSrc;
+                *pDst = (&mMatrixPairs[j].realMtx)[i];
             }
         }
     }

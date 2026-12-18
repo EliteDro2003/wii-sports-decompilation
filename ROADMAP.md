@@ -3,7 +3,7 @@
 The path from the ogws matching decompilation to native Wii Sports on Meta Quest 3.
 Current state and blockers live in [HANDOFF.md](HANDOFF.md). Tick items here as they land, and add a dated line to the handoff log.
 
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-18_
 
 The phases run in order, except that phases 4 and 5 can start once phase 3 has one sport playable.
 Ordering principle: decompile bottom-up (shared libraries before sports), and within each sport do **camera and input code first**, because the VR layer hooks them.
@@ -30,13 +30,17 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
 
 ## Phase 2: Shared foundations
 
-- [ ] **RP Utility**: 27.7% matched, 77 KB
+- [ ] **RP Utility**: 29.2% matched, 77 KB
   - [x] `RPUtlAccAnalyzer`
   - [ ] `RPUtlRigid` (10/13 functions)
   - [x] `RPUtlObject`, `RPUtlViewClipper`, `RPUtlModel`, `RPUtlKokeshi`, `RPUtlBaseSequence`, `RPUtlLyt`, `RPUtlRigidCollider` (`RPUtl_801C0D90`) and the debug stubs
+  - [x] `RPUtlSimpleShadow`, `RPSportsUtlModel`
+  - [ ] `RPSportsUtlModelRigid`, `RPUtl_801BFEA8` (`RPUtlCollider`)
   - [ ] `RPUtlMath` (15/21), `RPUtlDirMath` (13/14), `RPUtlMapData` (3/4)
 - [ ] **RP Sports Common**: 0.1%, 286 KB; players, Miis, shared sports logic
 - [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on
+  - [x] `RPGrpTexture`, `RPGrpShadowTexture`, `RPGrpModelResManager` (2026-12-18)
+  - [ ] `RPGrpProjectionObject`, `RPSysFontManager` (one function each), `RPGrpModelImplement` (one constructor)
 - [ ] `git fetch upstream` regularly and merge their matches to avoid duplicate work
 
 **Exit:** both libraries complete enough that a sport scene compiles without guessed `extern`s.
@@ -49,6 +53,7 @@ Bowling is chosen because it is furthest along (6.6%) and its VR camera is simpl
 - [ ] Camera classes
 - [ ] Input and swing handling
 - [ ] The rest of `RPBowScene`, to 100% `Matching`, or `Equivalent` where matching stalls
+  - [x] Class bases from the vtables (`RPBowDebugObject`, `IRPSysHostIOSocket`), destructor thunk names and four split boundaries; linked `RPBowMotionBlur`, `RPBowScoreLayout`, `RPBowBallHistoryEntry` and `RPBowPerfectGameUI` (2026-12-18)
 
 **Exit:** all of Bowling builds from source (with `--non-matching` allowed).
 

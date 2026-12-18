@@ -12,18 +12,18 @@ void RPBowPowerThrowsRoundsLayout::Init(RPSysLytResAccessor* pAcc, RPSysMessage*
     mpRootPane = mpLayout->findPane("RootPane");
 
     char buf[64];
-    PowerThrowsRoundPane* pPane = mAnmPanes;
-    for (int i = 0; i < 10; i++, pPane++) {
+    for (int i = 0; i < 10; i++) {
+        PowerThrowsRoundPane* pPane = &mAnmPanes[i];
+
         sprintf(buf, "N_ball_%02d", i);
         pPane->pane1 = mpLayout->findPane(buf);
 
         sprintf(buf, "P_check_%02d", i);
         pPane->pane2 = mpLayout->findPane(buf);
 
-        RPSysLytAnmObj** ppAnm = pPane->anmObjs;
-        for (int j = 0; j < 4; j++, ppAnm++) {
+        for (int j = 0; j < 4; j++) {
             sprintf(buf, "bwgCount_01_ballColor_%02d.brlan", j);
-            *ppAnm = mpLayout->createAnmObj(NULL, pAcc, buf);
+            pPane->anmObjs[j] = mpLayout->createAnmObj(NULL, pAcc, buf);
         }
     }
 

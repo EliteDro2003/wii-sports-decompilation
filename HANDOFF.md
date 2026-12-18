@@ -44,6 +44,8 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 - Bare `python` may still resolve to the Microsoft Store placeholder. Prefer the full path or `py`.
 - winget's `msstore` source fails here with a certificate error (`0x8a15005e`). Pass `--source winget`.
 - Another Claude session may also be installing or using Python on this machine. Check before installing anything.
+- **Second machine (second account, checkout in `C:\Users\<user>\Desktop\personal-projects\wii-sports-decomp`).** It has no winget. Python 3.12.10 is installed per-user from python.org at `C:\Users\<user>\AppData\Local\Programs\Python\Python312\python.exe`, and ninja 1.13.2 is at `C:\Tools\ninja.exe`. The disc is in `orig/RSPE01_01/`. The ISP filter did not block `files.decomp.dev` here on 2026-12-18. A clean build takes only a few minutes on this machine.
+  - The per-user Python installer fails with `0x80070003` when Claude Code runs it, because the app sandboxes AppData. Run it from a real terminal instead.
 
 ## Build status
 
@@ -75,7 +77,7 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 | RVL SDK | 51.9% | 738 KB (mostly replaced by Aurora/shims in a port) |
 | RVLFaceLib / Home Menu lib | 100% | 62 / 46 KB |
 | RP Kernel / System / Graphics / Audio | 59.9 / 85.5 / 55.4 / 83.0% | 97 / 50 / 56 / 14 KB |
-| RP Utility | ~10% (2.3% upstream + `RPUtlAccAnalyzer`, most of `RPUtlRigid`, two debug stubs and two resource managers here) | 77 KB |
+| RP Utility | 29.2% matched, 20.4% linked (253/446 functions, 2026-12-18) | 77 KB |
 | RP Sports Common | 0.1% | 286 KB |
 | Tennis / Baseball / Golf / Boxing | 0.0 / 0.0 / 0.1 / 0.0% | 232 / 255 / 230 / 302 KB |
 | Bowling | 6.6% | 264 KB |
@@ -106,6 +108,13 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 | `Pack/RPUtility/RPUtlMath.cpp` | `master` | 15/21, not linked. Vector, matrix and random helpers. |
 | `Pack/RPUtility/RPUtlMapData.cpp` | `master` | 3/4, not linked. Relocatable map file with objects, paths and points. `Relocate` differs in register allocation. |
 | `Pack/RPUtility/RPUtlLyt.cpp` | `master` | 30/30, linked. Layout object with an animation table (`RPUtlLytAnm`) and a pane table. |
+| `Pack/RPUtility/RPUtlSimpleShadow.cpp` | `master` | 4/4, linked. Blob shadow drawn as a translucent textured quad. Named `RPGrpRenderer::sViewMtx`, the current view matrix. Tennis uses it. |
+| `Pack/RPGraphics/RPGrpTexture.cpp` | `master` | Upstream unit, now 4/4 and linked. The by-name constructor matched once the `ResFile` was a named local: `ResFile file = mgr->GetData<Type_ResFile>(handle);` then `file.GetResTex(pName)`. |
+| `Pack/RPGraphics/RPGrpShadowTexture.cpp` | `master` | Upstream unit, now 3/3 and linked. `Replace`'s buffer must not be a multiple of 8 bytes, or MWCC 8-aligns it. 255 is a guess; 257 and 260 also match. |
+| `Pack/RPGraphics/RPGrpModelResManager.cpp` | `master` | Upstream unit, now 14/14 and linked. Upstream's source called `GetResAnmShp` in three places where the original calls `GetResAnmScn`, and looped with a `u32` where the original passes `int`. objdiff still scored those functions 100%, but the linker pulled in the wrong `ResFile` overloads. `CreateData`'s free-slot search checks `type == Type_None` in `while (handle > 0 && mpResList[--handle].type != Type_None)`. |
+| `Pack/RPSports/RPBowScene/RPBowMotionBlur.cpp` | `master` | Upstream unit, now 6/6 and linked. Needed the `RPBowDebugObject` intermediate base and `extern "C"` on `fn_801C3490`. |
+| `Pack/RPSystem/RP_80186E40.cpp` | `master` | 2/2 match, not linked (`NonMatching`). One unreferenced global, `EGG::Vector3f lbl_804A3DB0[4]`, plus its static init and array destructor. Linking it fails because nothing references the object, so the linker drops it. The static init is local in our object, so `dtk`'s `FORCEACTIVE` list can't keep it, and a `force_active` flag on the array changed nothing. |
+| `Pack/RPUtility/RPSportsUtlModel.cpp` | `master` | 21/21, linked. Renamed from `RPSportsUtlModel_unsplit.cpp`. Model with a position, two unknown vectors, an X/Y/Z basis, a uniform scale and an `RPGrpModel*`, behind virtual getters and setters. Bases: `RP_DEBUG_STUB_1`, `IRPSysHostIOSocket`, `IRPGrpDrawObject`. |
 
 ### Matching tips learned
 
@@ -135,6 +144,14 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 - When an inline helper reads a member pointer once and uses it several times (for example rewinding an `RPSysLytAnmObj`), copy the pointer into a local inside the inline. Otherwise MWCC reloads it after every store.
 - When a field-by-field copy reloads the base pointer between groups of stores, each group was probably one inline call (see `CopyVec` and `RPUtlCollider::SetPos`).
 - Release builds turn unused parameters into errors (`-w err`). Comment out the names of a stubbed function's parameters.
+- A `static const` member that the original loads with `lbz`/`lwz` from `.sdata2` was defined after the functions that use it. Defined above them, MWCC folds it into an immediate.
+- If the original reloads a member in an `else` branch that the `if` test already loaded, try inline helper functions that take the member by reference.
+- objdiff ignores which function a `bl` targets. A unit can score 100% and still fail the SHA-1 check, because the linker keeps a different overload. Compare the called symbols with `grep -o "bl [^ ]*"` on both disassemblies.
+- MWCC 8-aligns a local `char` array whose size is a multiple of 8. If the original's buffer sits 4 bytes lower, try a size like 255.
+- MWCC appends a class's new virtual functions after **all** base-class vtable groups, not after the primary group. A vtable whose own entries follow the last base's entries is still an ordinary single class.
+- Dead stack stores of identity vectors in a constructor (`RPSportsUtlModel`) came from a local array, `VEC3 axes[3] = {VEC3(1, 0, 0), ...}`, copied into the members. Separate temporaries or locals put them in the wrong stack slots.
+- A one-load scheduling difference in a clamp matched once the clamp went through an inline helper: `Max(0.001f, mScale)` with `a > b ? a : b`.
+- A getter that the original calls with `bl` but that is defined above its caller needs `DECOMP_DONT_INLINE`, even when it is a plain non-inline member.
 
 ## Lessons from upstream
 
@@ -152,6 +169,11 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 
 - [kiwi515/ogws_info](https://github.com/kiwi515/ogws_info) has RP engine headers and US Rev 1 symbol maps for Ghidra (`.map`) and Dolphin (`.dmap`).
   Frozen since 4 Nov 2022. The archive.org copy of it is identical (same commit `bcf62e22`).
+- [Hottuck71/SportsRecomp](https://github.com/Hottuck71/SportsRecomp) (GPL-3.0, v0.2.0, Dec 2026) already runs Wii Sports US Rev 1 natively on Windows. It is a **static recompilation** (DolRecomp translates `main.dol` to C on the player's PC) plus a hand-written runtime on Aurora and Dawn. It ships no game code or assets and names its hook addresses from ogws's `symbols.txt`. It doesn't help with matching, but its docs record facts our port will need:
+  - Aurora fixes (`native/patches/aurora-gx-fixes.patch`). The game draws Mii light maps into the frame buffer lines below the 456-line picture, so the buffer must stay 640×528. A TEV alpha-read bug in Aurora made Mii bodies black. EFB copies need stamps written on the CPU thread.
+  - The 2006 SDK's WPAD never reads a remote's own accelerometer calibration, and KPAD status is 0x84 bytes.
+  - Per-sport motion thresholds, useful for driving the game from Quest controllers. For example, the Tennis swing detector (`0x8024BE00`) starts at 1.075 g along the remote, and a serve toss is about 2 g out of its face.
+  - Its code is GPL-3.0. Reuse ideas and facts, not code, unless this port accepts GPL. Upstream ogws is CC0 and can't take GPL code.
 - Precedents:
   - [Dusklight](https://github.com/TwilitRealm/dusklight): the Twilight Princess decomp plus Aurora.
   - [Shipwright-VR (Quest)](https://github.com/ChocoTorp/Shipwright-VR) and [oot-vr](https://github.com/gibranfelix/oot-vr): a decomp running natively on Quest 3 with OpenXR and GLES multiview.
@@ -166,6 +188,54 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 ## Session log
 
 Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-18 (second machine)**
+  - Stashed local `CLAUDE.md` and `HANDOFF.md` edits (`stash@{0}`, not reapplied) and pulled `master` to `b3cea385`.
+  - Set up the build on the second machine (see Environment). The first full build hashed to `8bb42297…`.
+  - Tried nine more source shapes for `RPUtlMath::RandI` and `RandF`. None matched. The original computes the whole `RandU16` value (shift, mask, `clrlwi`) before calling `rand()` and keeps it in r31. Ours keeps the raw seed and finishes the math after the call.
+  - Matched `RPUtlSimpleShadow` (4) and `RPSportsUtlModel` (21). Both link, and the full build still hashes to `8bb42297…`. Overall: 36.01% matched, 29.34% linked.
+  - Looked at `RPSportsUtlModelRigid` (derives from `RPSportsUtlModel`). Its 0x2D8-byte constructor builds a rigid body inline (inertia 0.4·m·r², three `new`'d pairs of zero vectors) and reads float constants from `RPUtl_801C4B7C`'s `.sdata2`. Check that split boundary first. Its destructor has the double-`beq` pattern, so there is an intermediate base with an inline destructor.
+  - `RPUtl_801BFEA8` (`RPUtlCollider`) is mostly two float-heavy functions of about 0x600 bytes each. Expect register-allocation work.
+  - Decompiled `RP_80186E40` (2 functions match but don't link; see the table). Ranked the unfinished RP units by remaining size. Five upstream units lack just one small function each: `RPGrpTexture`, `RPGrpProjectionObject`, `RPGrpModelResManager`, `RPSysFontManager` and `RPGrpShadowTexture`. Try those next.
+  - Matched the missing functions in `RPGrpTexture` and `RPGrpShadowTexture`, so both upstream units now link. Overall: 36.02% matched, 29.36% linked.
+  - Still open in that group: `RPGrpProjectionObject::LoadScnCamera` (the `ResAnmScn` local sits at `0xc`, not `0x8`; six shapes tried), `RPSysFontManager::LoadResFonts` (the original keeps `this + i*4` in a saved register across the call; ours recomputes it) and `RPGrpModelResManager::CreateData`, which now matches (see the table).
+  - `RPGrpModelImplement`: declaring `pScnObj` and `size` first fixed the `idx` and `pName` `RPGrpModelG3D` constructors. The handle-only constructor still puts `size` at `0x10` instead of `0x8` after nine shapes, so the unit stays `NonMatching`.
+  - `RPSysSaveDataMgr::existNandMemorySync` now matches: its inlined size counts 16 KB clusters, unlike `getUserBlockSize`'s 128 KB blocks (maybe an original bug). `initBanner` differs only in string label names. `update` (92.6%) is the unit's last real difference.
+  - `RPSysSaveDataMgr::update` inlines `isErrorOccured` with one result register in the original and two in ours. Three rewrites of `isErrorOccured` didn't help.
+  - `RPSysKokeshiManager::Reset` and its constructor now match: `DEFAULT_OUTPUT_ALPHA` is defined at the end of the .cpp, so MWCC loads it from `.sdata2` instead of folding it. Named the symbol. `SetMatColor` (87%) and `GetModelBaseScaleInvalidatedMtx` (57%) remain.
+  - `RPSysParticleManager::SetParticleSize` (32 bytes): the original sets the flag, then loads `y` before `x`. Four copy shapes didn't match.
+  - `RPSysResourceManager::LoadCompressed`: ours keeps `this + 0x10` in a saved register; the original recomputes it in the inlined `FindFile` loop. Three shapes didn't help.
+  - Bowling: the destructors of `RPBowActiveBall`, `RPBowPinSetterModel`, `RPBowMotionBlur` and `RPBowAlleyModelManager` test `this` twice before calling `~RP_DEBUG_STUB_1`. That is an inline-destructor class in between. `bowling.h` now has `RPBowDebugObject` (placeholder name) for it, which fixed all four. `RPBowMotionBlur` is now 6/6 and linked; its `fn_801C3490` declaration needed `extern "C"`.
+  - `RPBowActiveBall::RenderModelSet` (97.6%): the color bytes are r = bits 24-31 down to b = bits 8-15, then a. The helpers are `extern "C"`. Instruction scheduling still differs.
+  - `RPBowManagerContext::LinkNpcLanes` and `UpdateNpcs` differ only in register allocation.
+  - `RPGrpModelRfl::CalcBeforeDraw` now matches. The original reloads the flags in the `else` branch, which happens when the bit test and the reset go through inline helpers that take the flags by reference (`OnBit`, `SetBit`, `ResetBit` in an anonymous namespace). Only `DrawGX` (2300 bytes, 94.1%) is left in that unit.
+  - `RPSysKokeshiIcon::Construct` differs only in register allocation. `EGG::CpuTexture::setColor` (I8 case) adds block + pixel in the other order; seven shapes didn't match.
+  - `RPBowPowerThrowsRoundsLayout::Init` now matches with `PowerThrowsRoundPane* pPane = &mAnmPanes[i];` inside the loop and indexed `anmObjs[j]`. `Update` (98.3%) uses one more saved register than ours; the same loop change and three tail rewrites didn't help.
+  - Linked seven units whose functions already all matched: `RPBowBallHistoryEntry`, `RPBowPerfectGameUI`, `runtime/global_destructor_chain`, `revolution/OS/__ppc_eabi_init`, `revolution/NWC24/NWC24StdApi`, `revolution/NWC24/NWC24Mime` and `revolution/VF/d_hash`. The US Rev 1 hash passes. These flags also apply to `RSPE01_00` (Rev 0), which I can't build here; if Rev 0 breaks, upstream may have left them `NonMatching` on purpose.
+  - Fully matched but still failing the hash when linked (data or ordering differences): `RPSysTagParms`, `RPGrpModelMisc`, `eggDrawPathBase`, `RPSysSceneCreator`, `revolution/CNT/cnt`, `NETVersion`, and the VF units `pf_entry`, `pf_path`, `d_vf_sys` and `nand_drv`. `RPGrpModelAnmImplement` and `eggController` hit undefined symbols (`eggController` needs `lbl_803982FC`).
+  - `NETVersion`: when linked, its 0x39-byte version string vanishes from `.data` (the section is 0x40 bytes short), though the object contains it.
+  - `RPGrpModelMisc`: our object emits `__vt__14RPGrpModelMisc` as a global and `spExtension` in `.sdata`. In the original the vtable is a weak symbol in `RPGrpModelManager`'s `.data` (0x803BA3F8), and the unit has no `.data` or `.sdata` of its own.
+  - Helper script for this: it flips one unit to `Matching`, builds, keeps the flip only if ninja succeeds and the SHA-1 passes. Check ninja's exit code, not only the hash: a failed link leaves the old DOL in place, which still passes.
+  - `RPBowScoreLayout` is now matched and linked: `fn_80351424` was its destructor thunk, renamed `@12@__dt__16RPBowScoreLayoutFv` (scope weak). Many other 8-byte `fn_` symbols are probably thunks (`subi r3, r3, N; b X`, named `@N@X`), most in units that have no source yet.
+  - Bowling pin managers. The original vtables at 0x803CA7C0 (`RPBowPowerThrowsPinManager`) and 0x803CA9D8 (`RPBowRegularPinManager`) show:
+    - Both derive from `RPBowDebugObject` and `IRPGrpModelCallback`.
+    - `RPBowDebugObject` has six virtuals at 0xC-0x20. The pin managers override 0xC-0x14; 0x18-0x20 are `fn_80316418`, `fn_803165D4` and `fn_803165D0`.
+    - The old `CopyMatrices`/`CopyMatricesToModel` are the `EditWorldMtx` overrides (renamed in source and `symbols.txt`, thunks too).
+    - `IRPGrpModelCallback`'s destructor is inline (the original has no symbol for it), so the header now defines it as `{}`.
+    - `RPBowPowerThrowsPinManager::EditWorldMtx` copies `realMtx` to model 0 and `reflectionMtx` to model 1. Our old code always copied `realMtx`, a real behavior bug, now fixed.
+    - That unit is now 11/11 but still won't link: the original places the 4-byte stub `fn_80340304` after the two thunks, so it is probably a weak inline function from a header. Ours comes before them.
+  - Bowling layout fixes from the vtables:
+    - `RPBowBackgroundNpcManager` derives from `RPBowDebugObject` and `IRPSysHostIOSocket` (the old `unkPtr_0x04` was that vtable pointer). `NpcIdleState` derives from `IRPSysHostIOSocket` (the old `vtable` field). Its destructor and thunk now match.
+    - `RPBowBallReturnRack` derives from the same two bases. `mModels` really starts at 0x8, so the old `mModels[index + 1]` and `pModelPair[1]` workarounds are gone. `fn_8034DC98` is its destructor.
+  - Split boundary fix. In these bowling classes the 4-byte override for vtable slot 0x14 is the first function of its own unit, so these splits started 4 bytes late. Now `RPBowMotionBlur` starts at 0x8034D124 (`fn_8034D124` is its slot 0x14 stub; still linked) and `RPBowBallReturnRack` at 0x8034D4F0. `RPBowPowerThrowsPinManager`'s trailing `fn_80340304` is not explained by this: `RPBowObstacleManager` has no vtable, and the only caller (0x803415C0) is in a later unit.
+  - 0x8034DD08 is `__sinit_\RPBowBackgroundNpcManager_cpp` (the `.ctors` entry points there). `@4@__dt__19RPBowBallReturnRackFv` at 0x8034DD0C sits in the `RPBowBackgroundNpcManager` range, so that unit seems to emit the rack's thunk.
+  - Renamed four more `@12@__dt__` thunks (`RPBowNormalPinLayout`, `RPBowPowerThrowsPinLayout`, `RPBowTrainingLivesLayout`, `RPBowAimGuideLayout`). Moved the `RPBowAimGuideLayout`/`RPBowTrajectoryGuide` boundary to 0x803543A4: `fn_803543A4` is the trajectory guide's slot 0x14 stub, and that class also derives from `RPBowDebugObject`. Its destructor now matches.
+  - Tip: to find a class's vtable, search the DOL for a word equal to its destructor's address. Slot 0x14 entries that point 4 bytes before a split start mean the boundary is off.
+  - `RPBowTrainingLivesLayout::Init` now matches with the same per-iteration `&mAnmPanes[i]` pointer as the rounds layout. Its `Update` didn't respond to that change.
+  - Overall now: 36.09% matched, 29.80% linked (560 of 845 files). The full build still hashes to `8bb42297…`.
+  - Nothing committed yet. Weekly usage was 76% at this point.
+  - Reviewed [Hottuck71/SportsRecomp](https://github.com/Hottuck71/SportsRecomp) (see References).
+  - Nothing committed yet.
 
 - **2026-12-18**
   - Set up the build in this Windows account. The working build and disc live in the other account's checkout, `C:\Users\<user>\Desktop\projects\wii-sports-decomp`. Copied its `build/`, `.ninja_log`, `.ninja_deps` and `orig/RSPE01_01/sys/main.dol` here (all git-ignored). Python and ninja run from the `Development` paths in the table above.

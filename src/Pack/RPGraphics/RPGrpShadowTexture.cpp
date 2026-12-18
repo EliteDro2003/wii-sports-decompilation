@@ -10,7 +10,9 @@
  * @param ... Format string arguments
  */
 void RPGrpShadowTexture::Replace(RPGrpModel* pModel, const char* pName, ...) {
-    char buffer[256];
+    // Not a multiple of 8, so that MWCC aligns it to 4 like the original.
+    // 255 is a guess; 257 and 260 also match.
+    char buffer[255];
 
     std::va_list list;
     va_start(list, pName);

@@ -7,7 +7,15 @@ struct RPGrpModelPair {
     RPGrpModel* pReflectionModel;  // offset 0x4, size 0x4
 };
 
-class RPBowActiveBall : public RP_DEBUG_STUB_1 {
+// Placeholder name. The original has an inline-destructor class between
+// RP_DEBUG_STUB_1 and these bowling objects: their destructors test `this`
+// twice before calling ~RP_DEBUG_STUB_1.
+class RPBowDebugObject : public RP_DEBUG_STUB_1 {
+public:
+    virtual ~RPBowDebugObject() {}
+};
+
+class RPBowActiveBall : public RPBowDebugObject {
 public:
     // total size: 0x88
     virtual ~RPBowActiveBall();          // offset 0x0, size 0x4
@@ -179,7 +187,7 @@ struct LaneBvhData {
     BvhEntryHeader* pObj2;  // offset 0x1C, size 0x4
 };
 
-class RPBowPinSetterModel : public RP_DEBUG_STUB_1 {
+class RPBowPinSetterModel : public RPBowDebugObject {
 public:
     // total size: 0x4C
     virtual ~RPBowPinSetterModel();
@@ -563,12 +571,13 @@ struct PinMatrixPair {
     nw4r::math::MTX34 reflectionMtx;  // offset 0x30, size 0x30
 };
 
-class RPBowPowerThrowsPinManager : public RP_DEBUG_STUB_1, public IRPGrpModelCallback {
+class RPBowPowerThrowsPinManager : public RPBowDebugObject, public IRPGrpModelCallback {
 public:
     virtual ~RPBowPowerThrowsPinManager();
     virtual void VF_0x0C();                         // at 0xC
     virtual void VF_0x10();                         // at 0x10
-    virtual void CopyMatrices(RPGrpModel* pOther);  // at 0x14
+    // Overrides IRPGrpModelCallback. Copies the pin matrices into the model.
+    virtual void EditWorldMtx(RPGrpModel* pOther);
 
     RPGrpModel* mpModels[2];         // offset 0x8, size 0x8
     PinMatrixPair mMatrixPairs[91];  // offset 0x10, size 0x2220
@@ -815,10 +824,11 @@ public:
     void SetDrawGroup(u8 drawGroup);
 };
 
-class RPBowTrajectoryGuide : public RP_DEBUG_STUB_1 {
+class RPBowTrajectoryGuide : public RPBowDebugObject {
 public:
     // total size: 0x6C
     virtual ~RPBowTrajectoryGuide();  // offset 0x0, size 0x4
+    void fn_803543A4();               // vtable slot 0x14
     RPGrpModel* mpMainModel;          // offset 0x4, size 0x4
     RPGrpModel* mpUnkModel;           // offset 0x8, size 0x4
     RPGrpModel* mpDotModels[16];      // offset 0xC, size 0x40
@@ -858,9 +868,8 @@ struct NpcIdleStateSub {
     u8 pad_0x39[3];          // offset 0x39, size 0x3
 };
 
-struct NpcIdleState {
+struct NpcIdleState : public IRPSysHostIOSocket {
     // total size: 0x48
-    void* vtable;         // offset 0x0, size 0x4
     int unk_0x04;         // offset 0x4, size 0x4
     int unk_0x08;         // offset 0x8, size 0x4
     NpcIdleStateSub sub;  // offset 0xC, size 0x3C
@@ -972,12 +981,14 @@ struct BallReturnBall {
     char pad_0x26[0x2];           // offset 0x26, size 0x2
 };
 
-class RPBowBallReturnRack {
+// Its vtable (0x803CA968) has ResetRackBallStates at 0xC, UpdateBallReturnRack
+// at 0x10 and fn_8034D4F0 at 0x14. They are kept non-virtual here for now.
+class RPBowBallReturnRack : public RPBowDebugObject, public IRPSysHostIOSocket {
 public:
     // total size: 0xDC
-    RPGrpModelPair mModels[4];    // offset 0x0, size 0x20
-    void* unkPtr_0x20;            // offset 0x20, size 0x4
-    void* unkPtr_0x24;            // offset 0x24, size 0x4
+    virtual ~RPBowBallReturnRack();
+
+    RPGrpModelPair mModels[4];    // offset 0x8, size 0x20
     s32 mSlotIndices[4];          // offset 0x28, size 0x10
     int mRackIndex;               // offset 0x38, size 0x4
     BallReturnBall mBalls[4];     // offset 0x3C, size 0xA0 (Order: Blue, Red, Green, Yellow)
@@ -992,6 +1003,7 @@ public:
     void ReleaseBallFromNPC(s32 index);
     s32 GetBallSlotIndex(s32 index);
     void UpdateBallReturnRack(s32 index);
+    void fn_8034D4F0();
 };
 
 struct BackgroundNpcMovement {
@@ -1004,11 +1016,10 @@ struct BackgroundNpcMovement {
     int animationState;         // offset 0x2C, size 0x4
 };
 
-class RPBowBackgroundNpcManager : public RP_DEBUG_STUB_1 {
+class RPBowBackgroundNpcManager : public RPBowDebugObject, public IRPSysHostIOSocket {
 public:
     // total size: 0x9C
     virtual ~RPBowBackgroundNpcManager();  // offset 0x0, size 0x4
-    void* unkPtr_0x04;                     // offset 0x4, size 0x4
     BackgroundNpcMovement mMovement;       // offset 0x8, size 0x30
     RPSysKokeshi* mModelGroups[2][2];      // offset 0x38, size 0x10
     int mConfigIndex;                      // offset 0x48, size 0x4
@@ -1017,7 +1028,6 @@ public:
     u8 pad_0x95[3];                        // offset 0x95, size 0x3
     s32 mModelGroupSet;                    // offset 0x98, size 0x4
 
-    void fn_8034E96C();
     void InitializeConfig(int index);
     void SetModelGroups(int managerIndex, RPSysKokeshi* realKokeshi, RPSysKokeshi* reflectionKokeshi);
     void fn_8034E83C();
@@ -1025,8 +1035,6 @@ public:
     void UpdateMovement(nw4r::math::VEC3* outPosition, bool* outStateFlag);
     void Render();
     void fn_8034DD14();
-    void fn_8034DD0C();
-    void fn_8034DD08();
 };
 
 struct CameraProjection {
@@ -1098,7 +1106,7 @@ public:
     }
 };
 
-class RPBowMotionBlur : public RP_DEBUG_STUB_1 {
+class RPBowMotionBlur : public RPBowDebugObject {
 public:
     // total size: 0xB4
     virtual ~RPBowMotionBlur();     // offset 0x0, size 0x4
@@ -1108,7 +1116,7 @@ public:
     u8 pad1[3];                     // offset 0xAD, size 0x3
     f32 speed;                      // offset 0xB0, size 0x4
 
-    void fn_8034D4F0();
+    void fn_8034D124();
     void SetBlurModels(RPGrpModel* pReal1, RPGrpModel* pReal2, RPGrpModel* pReal3, RPGrpModel* pRefl1, RPGrpModel* pRefl2, RPGrpModel* pRefl3);
     void DeactivateBlur();
     void UpdateBlurTransform(const nw4r::math::MTX34* pBaseMtx, f32 speed);
@@ -1314,7 +1322,7 @@ public:
     void UseReplayCamera(int type);
 };
 
-class RPBowAlleyModelManager : public RP_DEBUG_STUB_1 {
+class RPBowAlleyModelManager : public RPBowDebugObject {
 public:
 virtual ~RPBowAlleyModelManager();
     RPGrpModel* mSlotModels[4];     // offset 0x4, size 0x10
@@ -1377,7 +1385,7 @@ struct Obj208Data {
     nw4r::math::VEC3 vec;  // offset 0x78, size 0xC
 };
 
-class RPBowRegularPinManager : public RP_DEBUG_STUB_1, public IRPGrpModelCallback {
+class RPBowRegularPinManager : public RPBowDebugObject, public IRPGrpModelCallback {
 public:
     // total size: 0x3D8
     virtual ~RPBowRegularPinManager();
@@ -1391,7 +1399,8 @@ public:
     void fn_8034F440();
     void Calc();
     void fn_8034F164();
-    void CopyMatricesToModel(RPGrpModel* pModel);
+    // Overrides IRPGrpModelCallback. Copies the pin matrices into the model.
+    virtual void EditWorldMtx(RPGrpModel* pModel);
     void CalculatePinTransforms(int index, f32 yOffset, nw4r::math::MTX34* pMtxA, nw4r::math::MTX34* pMtxB, nw4r::math::MTX34* pMtxC);
     void HideExcessPins(int count);
 };

@@ -15,8 +15,8 @@ void RPBowTrainingLivesLayout::Init(RPSysLytResAccessor* pAcc) {
     mpRootPane = mpLayout->findPane("RootPane");
 
     char buf[64];
-    TrainingLifePane* pPane = mAnmPanes;
-    for (int i = 0; i < 5; i++, pPane++) {
+    for (int i = 0; i < 5; i++) {
+        TrainingLifePane* pPane = &mAnmPanes[i];
         pPane->bigBallObj = mpLayout->createAnmObj(NULL, pAcc, "bwgCount_00_bigBall_00.brlan");
         pPane->smallBallObj = mpLayout->createAnmObj(NULL, pAcc, "bwgCount_00_smallBall_00.brlan");
 

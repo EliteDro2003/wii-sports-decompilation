@@ -128,3 +128,10 @@ void RPBowTrajectoryGuide::Draw() {
         mpDotModels[i]->Entry();
     }
 }
+
+/**
+ * @brief Unknown stub (vtable slot 0x14)
+ */
+void RPBowTrajectoryGuide::fn_803543A4() {
+    ;
+}

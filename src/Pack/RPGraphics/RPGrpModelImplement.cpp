@@ -5,11 +5,9 @@
 RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, u8 viewNo, u32 typeOption,
                              u32 bufferOption)
     : RPGrpModel(viewNo) {
-
     const nw4r::g3d::ResMdl mdl =
         RPGrpModelResManager::GetCurrent()
             ->GetData<RPGrpModelResManager::Type_ResMdl>(handle);
-
     nw4r::g3d::ScnObj* pScnObj;
     u32 size;
 
@@ -27,6 +25,8 @@ RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, u8 viewNo, u32 typeOption,
 RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, int idx, u8 viewNo,
                              u32 typeOption, u32 bufferOption)
     : RPGrpModel(viewNo) {
+    nw4r::g3d::ScnObj* pScnObj;
+    u32 size;
 
     const nw4r::g3d::ResFile file =
         RPGrpModelResManager::GetCurrent()
@@ -34,8 +34,6 @@ RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, int idx, u8 viewNo,
 
     const nw4r::g3d::ResMdl mdl = file.GetResMdl(idx);
 
-    nw4r::g3d::ScnObj* pScnObj;
-    u32 size;
 
     if (bufferOption == 0 && !(typeOption & TypeOption_NoSimple)) {
         pScnObj =
@@ -51,6 +49,8 @@ RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, int idx, u8 viewNo,
 RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, const char* pName, u8 viewNo,
                              u32 typeOption, u32 bufferOption)
     : RPGrpModel(viewNo) {
+    nw4r::g3d::ScnObj* pScnObj;
+    u32 size;
 
     const nw4r::g3d::ResFile file =
         RPGrpModelResManager::GetCurrent()
@@ -58,8 +58,6 @@ RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, const char* pName, u8 viewNo,
 
     const nw4r::g3d::ResMdl mdl = file.GetResMdl(pName);
 
-    nw4r::g3d::ScnObj* pScnObj;
-    u32 size;
 
     if (bufferOption == 0 && !(typeOption & TypeOption_NoSimple)) {
         pScnObj =

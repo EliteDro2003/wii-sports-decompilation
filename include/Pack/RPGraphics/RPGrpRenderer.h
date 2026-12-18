@@ -4,6 +4,8 @@
 
 #include <egg/core.h>
 
+#include <nw4r/math.h>
+
 //! @addtogroup rp_graphics
 //! @{
 
@@ -87,6 +89,13 @@ private:
     static u8 sCurrentViewID;
     //! Draw pass currently running
     static s32 sDrawPass;
+
+public:
+    // NOTE: Name is a guess.
+    //! View matrix of the view currently being drawn
+    static nw4r::math::MTX34 sViewMtx;
+
+private:
 
     char unk0[0xC];
     IRPGrpDrawObject* mpDrawList; // at 0xC

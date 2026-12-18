@@ -22,13 +22,6 @@ public:
 };
 
 /**
- * @brief Unknown stub
- */
-// void RPBowBackgroundNpcManager::fn_8034E96C() {
-//     ;
-// }
-
-/**
  * @brief Destructor
  */
 RPBowBackgroundNpcManager::~RPBowBackgroundNpcManager() {}
@@ -349,19 +342,5 @@ void RPBowBackgroundNpcManager::Render() {
  * @brief Unknown stub
  */
 void RPBowBackgroundNpcManager::fn_8034DD14() {
-    ;
-}
-
-/**
- * @brief Unknown stub
- */
-void RPBowBackgroundNpcManager::fn_8034DD0C() {
-    ;
-}
-
-/**
- * @brief Unknown stub
- */
-void RPBowBackgroundNpcManager::fn_8034DD08() {
     ;
 }

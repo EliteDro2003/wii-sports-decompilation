@@ -3556,7 +3556,7 @@ Pack/RPUtility/RPUtlDebugStub3.cpp:
 	.text       start:0x801C2EB4 end:0x801C2EF4
 	.data       start:0x803C1900 end:0x803C1910
 
-Pack/RPUtility/RPSportsUtlModel_unsplit.cpp:
+Pack/RPUtility/RPSportsUtlModel.cpp:
 	.text       start:0x801C2EF4 end:0x801C3250
 	.data       start:0x803C1910 end:0x803C1988
 	.sdata2     start:0x804C1B20 end:0x804C1B30
@@ -4158,15 +4158,15 @@ Pack/RPSports/RPBowScene/RPBowSceneDirector.cpp:
 	.sdata2     start:0x804C67C8 end:0x804C67E0
 
 Pack/RPSports/RPBowScene/RPBow_8034C95C.cpp:
-	.text       start:0x8034C95C end:0x8034D128
+	.text       start:0x8034C95C end:0x8034D124
 	.sdata2     start:0x804C67E0 end:0x804C6838
 
 Pack/RPSports/RPBowScene/RPBowMotionBlur.cpp:
-	.text       start:0x8034D128 end:0x8034D4F4
+	.text       start:0x8034D124 end:0x8034D4F0
 	.sdata2     start:0x804C6838 end:0x804C6848
 
 Pack/RPSports/RPBowScene/RPBowBallReturnRack.cpp:
-	.text       start:0x8034D4F4 end:0x8034DD08
+	.text       start:0x8034D4F0 end:0x8034DD08
 	.sdata2     start:0x804C6848 end:0x804C6898
 
 Pack/RPSports/RPBowScene/RPBowBackgroundNpcManager.cpp:
@@ -4222,12 +4222,12 @@ Pack/RPSports/RPBowScene/RPBowPowerThrowsRoundsLayout.cpp:
 	.sdata2     start:0x804C6980 end:0x804C6988
 
 Pack/RPSports/RPBowScene/RPBowAimGuideLayout.cpp:
-	.text       start:0x80353C8C end:0x803543A8
+	.text       start:0x80353C8C end:0x803543A4
 	.rodata     start:0x803938C8 end:0x803939F0
 	.sdata2     start:0x804C6988 end:0x804C6998
 
 Pack/RPSports/RPBowScene/RPBowTrajectoryGuide.cpp:
-	.text       start:0x803543A8 end:0x803547A4
+	.text       start:0x803543A4 end:0x803547A4
 	.sdata2     start:0x804C6998 end:0x804C69C0
 
 Pack/RPSports/RPBowScene/RPBowBallHistoryEntry.cpp:
