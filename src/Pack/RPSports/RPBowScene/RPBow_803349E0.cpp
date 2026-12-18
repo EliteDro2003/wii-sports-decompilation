@@ -4,8 +4,8 @@
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
 // TODO: The relocation helper and the sphere searches fn_8033554C and
-// fn_803358B4, the sphere-prism test fn_80334EFC and the demo step
-// fn_80335DB0 are decompiled. The large fn_803349E0 is left.
+// fn_803358B4, the sphere-prism tests fn_803349E0 and fn_80334EFC and the
+// demo step fn_80335DB0 are decompiled.
 
 // A resource header whose first four words are offsets from its start
 struct RPBowResHeader {
@@ -243,6 +243,186 @@ void fn_80335CE4(RPBowResHolder* pHolder, RPBowResHeader* pSrc) {
     pHolder->header.offset3 = reinterpret_cast<u32>(pSrc) + pSrc->offset3;
 }
 
+
+/**
+ * @brief Tests a sphere against a prism given by its vectors
+ */
+BOOL fn_803349E0(RPBowKclContact* pHit, RPBowKclPoint* pPos,
+                 RPBowKclPoint* pVertex, RPBowKclPoint* pFace,
+                 RPBowKclPoint* pEdge0, RPBowKclPoint* pEdge2,
+                 RPBowKclPoint* pEdge1, f32 radius, f32 height) {
+    f32 radiusSq = radius * radius;
+
+    RPBowKclPoint rel;
+    f32 d[4];
+    f32 dist;
+    f32 cos;
+    f32 sq;
+
+    rel.y = pPos->y - pVertex->y;
+    rel.x = pPos->x - pVertex->x;
+    rel.z = pPos->z - pVertex->z;
+
+    d[1] = KclDot(&rel, pEdge0);
+    if (d[1] >= radius) {
+        return FALSE;
+    }
+
+    d[2] = KclDot(&rel, pEdge1);
+    if (d[2] >= radius) {
+        return FALSE;
+    }
+
+    d[3] = KclDot(&rel, pEdge2) - height;
+    if (d[3] >= radius) {
+        return FALSE;
+    }
+
+    d[0] = KclDot(&rel, pFace);
+    dist = radius - d[0];
+    if (dist < 0.0f || dist > 1.8f) {
+        return FALSE;
+    }
+
+    if (d[1] > d[2]) {
+        if (!(d[1] > d[3])) {
+            goto max2;
+        }
+        goto max0;
+    } else {
+        if (!(d[2] > d[3])) {
+            goto max2;
+        }
+        goto max1;
+    }
+
+max0:
+    if (d[1] <= 0.0f) {
+        goto hit;
+    }
+    if (d[2] > d[3]) {
+        cos = KclDot(pEdge0, pEdge1);
+        if (!(cos * d[1] > d[2])) {
+            goto edge01;
+        }
+        goto corner0;
+    } else {
+        cos = KclDot(pEdge0, pEdge2);
+        if (!(cos * d[1] > d[3])) {
+            goto edge20;
+        }
+        goto corner0;
+    }
+
+max1:
+    if (d[2] <= 0.0f) {
+        goto hit;
+    }
+    if (d[3] > d[1]) {
+        cos = KclDot(pEdge1, pEdge2);
+        if (!(cos * d[2] > d[3])) {
+            goto edge12;
+        }
+        goto corner1;
+    } else {
+        cos = KclDot(pEdge1, pEdge0);
+        if (!(cos * d[2] > d[1])) {
+            goto edge01;
+        }
+        goto corner1;
+    }
+
+max2:
+    if (d[3] <= 0.0f) {
+        goto hit;
+    }
+    if (d[1] > d[2]) {
+        cos = KclDot(pEdge2, pEdge0);
+        if (!(cos * d[3] > d[1])) {
+            goto edge20;
+        }
+        goto corner2;
+    } else {
+        cos = KclDot(pEdge2, pEdge1);
+        if (!(cos * d[3] > d[2])) {
+            goto edge12;
+        }
+        goto corner2;
+    }
+
+corner0:
+    if (d[1] > d[0]) {
+        return FALSE;
+    }
+    sq = radiusSq - d[1] * d[1];
+    goto check;
+
+corner1:
+    if (d[2] > d[0]) {
+        return FALSE;
+    }
+    sq = radiusSq - d[2] * d[2];
+    goto check;
+
+corner2:
+    if (d[3] > d[0]) {
+        return FALSE;
+    }
+    sq = radiusSq - d[3] * d[3];
+    goto check;
+
+edge01: {
+    f32 t = (cos * d[2] - d[1]) / (cos * cos - 1.0f);
+    f32 s = d[2] - t * cos;
+    rel.x = t * pEdge0->x + s * pEdge1->x;
+    rel.y = t * pEdge0->y + s * pEdge1->y;
+    rel.z = t * pEdge0->z + s * pEdge1->z;
+    goto edge;
+}
+
+edge12: {
+    f32 t = (cos * d[3] - d[2]) / (cos * cos - 1.0f);
+    f32 s = d[3] - t * cos;
+    rel.x = t * pEdge1->x + s * pEdge2->x;
+    rel.y = t * pEdge1->y + s * pEdge2->y;
+    rel.z = t * pEdge1->z + s * pEdge2->z;
+    goto edge;
+}
+
+edge20: {
+    f32 t = (cos * d[1] - d[3]) / (cos * cos - 1.0f);
+    f32 s = d[1] - t * cos;
+    rel.x = t * pEdge2->x + s * pEdge0->x;
+    rel.y = t * pEdge2->y + s * pEdge0->y;
+    rel.z = t * pEdge2->z + s * pEdge0->z;
+}
+
+edge: {
+    f32 lenSq = rel.x * rel.x + rel.y * rel.y + rel.z * rel.z;
+    f32 len = sqrtf(lenSq);
+    if (len > d[0] || len >= radius) {
+        return FALSE;
+    }
+    sq = radiusSq - lenSq;
+}
+
+check:
+    dist = sqrtf(sq) - d[0];
+    if (dist < 0.0f) {
+        return FALSE;
+    }
+
+hit:
+    pHit->pos.x = pVertex->x;
+    pHit->pos.y = pVertex->y;
+    pHit->pos.z = pVertex->z;
+    pHit->face.x = pFace->x;
+    pHit->face.y = pFace->y;
+    pHit->face.z = pFace->z;
+    pHit->dist = dist;
+    pHit->attribute = 0;
+    return TRUE;
+}
 
 /**
  * @brief Tests a sphere against one prism and records the contact
