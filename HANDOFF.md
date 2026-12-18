@@ -237,8 +237,9 @@ Newest first. One entry per working session: what changed, what's next.
   - `fn_8031FCB4` in RPBowLaneDataHolder (a point on an aim circle: `(0,0,depth) + (sin a, 0, -cos a) * radius * depth`, then shifted by an X offset) matches. Its argument type, `RPBowAimCircle`, is new and only the fields at 0x40-0x4C are known.
   - `PhysicsBody::fn_80329088` (clears the body state, sets radius and damping, resets the basis) matches. The constant axis locals must be declared after the damping stores to get the original order of the dead stack stores.
   - `fn_80328C00` (one physics body step: damp the velocities, add this frame's deltas) matches. Writing `position += min + max` inline, not through named delta locals, took it from 94 differing lines to 0.
+  - `fn_80329184` (zeroes every body state vector through `VEC3(0,0,0)` temporaries) matches.
 - **2026-12-18 (second machine, later)**
-  - Overall 36.82% matched, 30.97% linked; Bowling 16.05% matched. None of the new units link yet.
+  - Overall 36.83% matched, 30.97% linked; Bowling 16.22% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.

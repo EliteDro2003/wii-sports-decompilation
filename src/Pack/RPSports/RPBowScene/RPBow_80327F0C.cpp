@@ -114,3 +114,30 @@ extern "C" void fn_80328C00(PhysicsBody* pBody) {
     rState.angularVelZX.y +=
         rState.minAngularDeltaZX.y + rState.maxAngularDeltaZX.y;
 }
+
+/**
+ * @brief Zeroes the body's position, basis and every velocity and delta
+ */
+extern "C" void fn_80329184(PhysicsBody* pBody) {
+    PhysicsBodyState& rState = pBody->state;
+
+    rState.position = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.linearVelocity = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.basisX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.basisY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.basisZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.angularVelXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.angularVelYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.angularVelZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.previousPosition = rState.position;
+}
