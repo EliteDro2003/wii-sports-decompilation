@@ -1387,7 +1387,7 @@ config.libs = [
             Object(Matching, "Pack/RPUtility/RPUtlDebugStub3.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPSportsUtlModel_unsplit.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlLytBase.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlLyt.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlLyt.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtl_801C4704.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtl_801C4828.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlBaseSequence.cpp"),

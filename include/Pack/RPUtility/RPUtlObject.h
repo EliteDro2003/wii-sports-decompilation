@@ -82,6 +82,10 @@ public:
     RPUtlObject();
     virtual ~RPUtlObject(); // at 0x8
 
+    static const RPUtlObjectConfig& GetConfig() {
+        return sConfig;
+    }
+
     virtual void VF_0xC();  // at 0xC
     virtual void VF_0x10(); // at 0x10
     virtual void VF_0x14(); // at 0x14

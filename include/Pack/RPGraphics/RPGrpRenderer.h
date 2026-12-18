@@ -46,6 +46,13 @@ public:
         return spCurrentScreen;
     }
 
+    static u8 GetCurrentViewID() {
+        return sCurrentViewID;
+    }
+    static s32 GetDrawPass() {
+        return sDrawPass;
+    }
+
     static void Begin();
     static void End();
 
@@ -74,6 +81,12 @@ private:
     static RPGrpView* spCurrentView;
     //! Screen currently being rendered to
     static RPGrpScreen* spCurrentScreen;
+
+    // NOTE: Names are guesses.
+    //! ID of the view currently being drawn
+    static u8 sCurrentViewID;
+    //! Draw pass currently running
+    static s32 sDrawPass;
 
     char unk0[0xC];
     IRPGrpDrawObject* mpDrawList; // at 0xC
