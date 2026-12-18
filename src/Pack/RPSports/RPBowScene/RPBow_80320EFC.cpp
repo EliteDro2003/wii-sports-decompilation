@@ -633,9 +633,6 @@ void fn_8032212C(RPBowAimState* pState) {
 
 /**
  * @brief Moves or turns the bowler from the D-pad before the throw
- *
- * TODO: Near-match. The lane width and the cosine swap f0 and f1 in the
- * lane check.
  */
 void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
                  f32 turnLimit) {
@@ -668,8 +665,8 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
         f32 sn = (f32)std::sin(pState->rotation);
         nw4r::math::VEC3 dir(sn, 0.0f, c);
         f32 dist = 20.0f;
-        f32 room = moveLimit - pState->laneHalfWidth;
         f32 slope = dir.x / dir.z;
+        f32 room = moveLimit - pState->laneHalfWidth;
         f32 x = -slope * dist + pState->position;
         if (x < -room) {
             canLeft = FALSE;
