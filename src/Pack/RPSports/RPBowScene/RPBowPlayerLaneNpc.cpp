@@ -4,8 +4,8 @@
 #include <Pack/RPUtility/RPUtlRandom.h>
 
 // TODO: UpdateModels (fn_80346E60) is not decompiled.
-// TODO: The static initializer (fn_80347574) fills a 4-element VEC3 table in
-// .bss (lbl_804BD270), which is not in this unit's split yet.
+// TODO: The VEC3 table lbl_804BD270 lives in .bss, which is not in this
+// unit's split yet. Its static initializer is the last function below.
 
 RPBowPlayerLaneNpc::~RPBowPlayerLaneNpc() {}
 
@@ -55,3 +55,11 @@ void RPBowPlayerLaneNpc::HideActiveBowler() {
     fn_8034CFC4(&npcIdleState, 0, index);
     lbl_804BF9E0 = true;
 }
+
+// One offset per seat, filled in by the static initializer
+nw4r::math::VEC3 lbl_804BD270[4] = {
+    nw4r::math::VEC3(-4.5f, 0.0f, 53.0f),
+    nw4r::math::VEC3(-3.0f, -0.5f, 60.0f),
+    nw4r::math::VEC3(-0.7f, -1.0f, 70.0f),
+    nw4r::math::VEC3(6.0f, -1.0f, 72.0f),
+};
