@@ -33,6 +33,8 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
 - [ ] **RP Utility**: 9.2% matched, 77 KB
   - [x] `RPUtlAccAnalyzer`
   - [ ] `RPUtlRigid` (10/13 functions)
+  - [x] `RPUtlObject`, `RPUtlViewClipper`, `RPUtlModel`, `RPUtlKokeshi`, `RPUtlBaseSequence`, `RPUtlLyt`, `RPUtlRigidCollider` (`RPUtl_801C0D90`) and the debug stubs
+  - [ ] `RPUtlMath` (15/21), `RPUtlDirMath` (13/14), `RPUtlMapData` (3/4)
 - [ ] **RP Sports Common**: 0.1%, 286 KB; players, Miis, shared sports logic
 - [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on
 - [ ] `git fetch upstream` regularly and merge their matches to avoid duplicate work
