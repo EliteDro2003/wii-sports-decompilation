@@ -243,8 +243,55 @@ public:
      * @param id Sound ID
      * @return Success
      */
-    bool startWaveSound(u32 id) {
-        return startWaveSound(getSoundArchive().GetSoundLabelString(id));
+    bool startWaveSound(unsigned int id) {
+        if (mIsDisableFanfare) {
+            const char* pName = getSoundArchive().GetSoundLabelString(id);
+            if (pName[0] == 'B' && pName[1] == 'g' && pName[2] == 'm') {
+                return false;
+            }
+        }
+
+        return startSound(&mHandleWaveSound, id);
+    }
+    /**
+     * @brief Stops the current wave sound
+     *
+     * @param frames Fade-out length
+     */
+    void stopWaveSound(int frames) {
+        if (mHandleWaveSound.IsAttachedSound()) {
+            mHandleWaveSound.Stop(frames);
+        }
+    }
+    /**
+     * @brief Starts the specified stream sound unless it is already playing,
+     * and applies the effect send from its user parameter
+     *
+     * @param id Sound ID
+     */
+    void restartStream(unsigned int id) {
+        if (mHandleStream.IsAttachedSound() && mHandleStream.GetId() == id) {
+            return;
+        }
+
+        if (mIsDisableFanfare) {
+            return;
+        }
+
+        mHandleStream.Stop(0);
+        unk940 = OSGetTick();
+        mStreamPlayTick = 0;
+        startSound(&mHandleStream, id);
+
+        if (mHandleStream.IsAttachedSound()) {
+            f32 send = static_cast<u8>(getSoundArchive().GetSoundUserParam(
+                           mHandleStream.GetId())) /
+                       127.0f;
+            if (send && mHandleStream.IsAttachedSound()) {
+                mHandleStream.detail_GetAttachedSound()->SetFxSend(
+                    nw4r::snd::AUX_A, send);
+            }
+        }
     }
     /**
      * @brief Attempts to start the specified wave sound

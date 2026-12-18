@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPUtility/RPUtlRandom.h>
 
 // TODO: Only a few small functions are decompiled.
 
@@ -63,7 +64,8 @@ struct RPBowGameManagerC {
 
 // The input flags the intro handler clears
 struct RPBowIntroInput {
-    u8 _00[0x8];
+    bool field_0x0; // at 0x0
+    u8 _01[0x7];
     bool active;  // at 0x8
     u8 _09[0x19];
     bool pressed; // at 0x22
@@ -71,7 +73,9 @@ struct RPBowIntroInput {
 
 // Holds the lane progress the intro waits for
 struct RPBowIntroLaneState {
-    u8 _00[0x1FD4];
+    u8 _00[0x1EFC];
+    nw4r::math::MTX34 ballMtx; // at 0x1EFC
+    u8 _1F2C[0xA8];
     f32 progress; // at 0x1FD4
 };
 
@@ -94,7 +98,8 @@ struct RPBowIntroSceneC {
     u8 _2C[0x10];
     int mode;                            // at 0x3C
     int timer;                           // at 0x40
-    u8 _44[0x28];
+    u8 _44[0x24];
+    int outroType;                       // at 0x68
     int skipCount;                       // at 0x6C
 };
 
@@ -107,6 +112,10 @@ extern int lbl_804BF9F4;
 
 extern "C" bool fn_80347AC4(void* pController);
 extern "C" void fn_8031F28C(void* pResult, int arg);
+extern "C" bool fn_80347AB4(void* pController);
+extern "C" void fn_8031FDC4(void* pHolder, int alternate, u8 flag);
+extern "C" void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, void* pHolder);
+extern "C" void fn_8032B558(RPBowGameManagerC* pMgr, bool hide);
 
 // One frame of the score card as the new-game reset sees it
 struct RPBowResetFrame {
@@ -195,6 +204,61 @@ extern "C" void fn_8032F514(void* pGameMode);
 extern "C" void fn_80320EFC(void* pLaneData);
 
 extern "C" {
+
+/**
+ * @brief Steps the outro sequence and lets the player skip it
+ */
+void fn_8032E71C(RPBowIntroSceneC* pScene) {
+    if (pScene->timer == 0) {
+        pScene->outroType = RPUtlRandom::getU32() % 3;
+        RPBowIntroInput* pInput = pScene->pInput;
+        pInput->field_0x0 = true;
+        pInput->pressed = false;
+
+        RPBowCameraTransform* pCam = pScene->pCamTransform;
+        int type = pScene->outroType;
+        if (pCam->state != 0) {
+            pCam->state = (BowlingCameraStates)0;
+            pCam->counter = -1;
+            pCam->animFinished = false;
+        }
+        pCam->initialDemoType = type;
+
+        fn_8031FDC4(pScene->pResult, 0, 1);
+        RPSndAudioMgr::instance()->startWaveSound(0x4A);
+    }
+
+    if (pScene->outroType == 2) {
+        fn_8032B558(reinterpret_cast<RPBowGameManagerC*>(pScene), false);
+    } else {
+        fn_8032B558(reinterpret_cast<RPBowGameManagerC*>(pScene), true);
+    }
+
+    if (pScene->timer == 300) {
+        RPBowIntroInput* pInput = pScene->pInput;
+        pInput->field_0x0 = false;
+        pInput->pressed = false;
+    }
+
+    if (pScene->timer > 10 && fn_80347AB4(pScene->pController)) {
+        RPBowIntroInput* pInput = pScene->pInput;
+        pInput->field_0x0 = false;
+        pInput->pressed = false;
+    }
+
+    if (pScene->pInput->pressed) {
+        pScene->mode = 1;
+        pScene->timer = -1;
+        RPSndAudioMgr::instance()->stopWaveSound(60);
+        RPSndAudioMgr::instance()->restartStream(0x3E);
+    }
+
+    pScene->pCamTransform->fn_8031B3C0();
+    fn_8031F28C(pScene->pResult, 0);
+    nw4r::math::MTX34 mtx;
+    fn_8031EFE4(&mtx, pScene->pResult);
+    pScene->pLanes->pState->ballMtx = mtx;
+}
 
 /**
  * @brief Resets the game state for a new game
