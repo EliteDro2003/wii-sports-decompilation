@@ -92,6 +92,14 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 | `Pack/RPUtility/RPUtlResourceManager.cpp` | `master` | 8/8, linked. Near twin of the above without the debug base. Baseball uses it. |
 | `Pack/RPUtility/RPUtlModelDebug.cpp` | `master` | 8/8, linked. Model wrapper loading through `RPUtlResourceManager`. |
 | `Pack/RPUtility/RPUtlDirMath.cpp` | `master` | 13/14; still `NonMatching`. Basis (`RPUtlDir`) and matrix helpers plus constant globals. `Hermite` differs in register allocation. |
+| `Pack/RPUtility/RPUtlModel.cpp` | `master` | 6/6, linked. Model with a position, an `RPUtlDir` orientation and a scale. |
+| `Pack/RPUtility/RPUtlKokeshi.cpp` | `master` | 7/7, linked. `RPSysKokeshi` subclass with bounding info and reverse-culling helpers. |
+| `Pack/RPUtility/RPUtl_801C4828.cpp` | `master` | 7/7, linked. `RP_DEBUG_STUB_4` (stubbed Bowling singleton) and `RP_DEBUG_STUB_5`. Placeholder names. |
+| `Pack/RPUtility/RPUtlDebugStub1.cpp` | `master` | 11/11, linked. `RP_DEBUG_STUB_6`: stubbed objects kept in an all-objects list and an active list. |
+| `Pack/RPUtility/RPUtlDebugStub2.cpp` | `master` | 13/13, linked. `RP_DEBUG_STUB_7`: Boxing debug manager that drives the `RP_DEBUG_STUB_6` lists. |
+| `Pack/RPUtility/RPUtlBaseSequence.cpp` | `master` | 11/11, linked. State-driven base class; states call owner member functions through pointers to members. |
+| `Pack/RPUtility/RPUtlRand.cpp` | `master` | Data only, linked. LCG and LFSR state that Tennis advances inline. |
+| `Pack/RPUtility/RPUtl_801C4704.cpp` | `master` | 5/5, linked. `RPUtlLytAnmSocket`: host I/O socket that rewinds a layout animation. |
 
 ### Matching tips learned
 
@@ -110,6 +118,10 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 - [kiwi515/ogws_info](https://github.com/kiwi515/ogws_info)'s map has no names for the RPUtility units done so far, only `FUN_` addresses.
 - Tools for one unit: `ninja build\RSPE01_01\src\<path>.o`, then `build\tools\dtk.exe elf disasm` on both that object and `build/RSPE01_01/obj/<path>.o`, and `build\tools\objdiff-cli.exe report generate` for per-function scores.
 - After renaming symbols in `symbols.txt`, the next `ninja` re-splits (a few seconds). `dtk dol diff config/RSPE01_01/config.yml build/RSPE01_01/main.elf` names the first misplaced symbol when the SHA-1 fails.
+- A derived destructor with two `beq` in a row (a second `this` check before the base destructor call) comes from an intermediate base class with an inline destructor.
+- To get a template member as a normal global function in source order, declare it in the class without a body, give the generic body out of line in the header, and define an explicit specialization (`template <>`) in the .cpp.
+- Float-to-int comparisons: storing the old value as `s32 prev = sFrame;` before `sFrame += step;` matched where an `f32` local did not.
+- Release builds turn unused parameters into errors (`-w err`). Comment out the names of a stubbed function's parameters.
 
 ## Lessons from upstream
 
@@ -149,8 +161,10 @@ Newest first. One entry per working session: what changed, what's next.
   - Tried more source shapes for `RPUtlRigid`'s three register-allocation holdouts. None matched. A local `f32 half = 0.5f` gets `getSpinQuat` closest.
   - Matched `RPUtlModelDebug` (8 functions, linked). Added `RPGrpModel::GetBoundingInfo` and `EGG::ModelBoundingInfo::setScale` (the field upstream calls `unk4`).
   - Decompiled `RPUtlDirMath`: 13 of 14 functions match, so it stays `NonMatching`. It holds the `RPUtlDir` basis type (three axis vectors), constant vectors and matrices, and basis/matrix helpers. Tennis uses it heavily. Only `Hermite` differs: the original keeps more values live and spills into f29–f31.
-  - Started `RPUtlModel` (3 of 6 functions match, `NonMatching`). It stores a position, an `RPUtlDir` and a scale. Added `RPGrpModel::SetDrawScene` and `SetDrawGroup`. The ctor copies the position as floats in the original; `Construct` passes the draw group as a `u8` in a different argument order.
-  - Next: finish `RPUtlModel`, match `Hermite`, then `RPUtlKokeshi`. All work is on branch `rputl-rigid-finish`, not yet merged or pushed.
+  - Matched `RPUtlModel` (6 functions). It stores a position, an `RPUtlDir` and a scale. Added `RPGrpModel::SetDrawScene` and `SetDrawGroup`. The ctor sets the position and scale one component at a time, and `Construct` takes the view number as an `s32`.
+  - Matched `RPUtlKokeshi` (7), `RPUtl_801C4828` (7), `RPUtlDebugStub1` (11), `RPUtlDebugStub2` (13), `RPUtlBaseSequence` (11), `RPUtlRand` (data only) and `RPUtl_801C4704` (5). All link, and the full build still hashes to `8bb42297…`. Overall: 35.77% matched, 29.15% linked.
+  - Several of these are release-stubbed debug classes with placeholder names (`RP_DEBUG_STUB_4` to `RP_DEBUG_STUB_7`). Their callers are in the Bowling, Boxing and Baseball scenes.
+  - Next: match `Hermite`, then the larger RPUtility units (`RPUtlViewClipper`, `RPUtlObject`, `RPUtlMath`). All work is on branch `rputl-rigid-finish`, not yet merged or pushed.
 
 - **2026-12-17**
   - Added the caveman skill ([juliusbrussee/caveman](https://github.com/juliusbrussee/caveman) v5.1.0, Apache-2.0) as project skills in `.claude/skills/caveman` and `.claude/skills/ultracave`.
