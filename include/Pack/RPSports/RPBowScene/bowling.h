@@ -2020,7 +2020,7 @@ struct UnkBowlingObj1 {
 class IRPBowSceneDirector {
 public:
     virtual void fn_8034C6B0(int param1, int param2, u8* param3, int param4, int frame) = 0;
-    virtual void fn_8034C230() = 0;
+    virtual int fn_8034C230() = 0;
     virtual void fn_8034C1AC(u32 state, int p3) = 0;
     virtual void fn_8034C6AC() = 0;
 };
@@ -2038,7 +2038,7 @@ struct RPBowSceneDirector : public IRPBowSceneDirector, public IRPSysHostIOSocke
 
     void fn_8034C8D4(RPBowSceneObjectManager* objectManager, RPBowCameraController* camController, RPBowCameraTransform* cameraTransform, CameraProjection* cameraProjection, RPBowLaneDataHolder* laneData, LaneContext* laneContext);
     virtual void fn_8034C6B0(int param1, int param2, u8* param3, int param4, int frame);
-    virtual void fn_8034C230();
+    virtual int fn_8034C230();
     virtual void fn_8034C1AC(u32 state, int p3);
     virtual void fn_8034C6AC();
 };
