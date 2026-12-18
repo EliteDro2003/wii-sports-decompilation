@@ -82,6 +82,11 @@ public:
     int GetContactState(const EGG::Vector3f& rNormal, EGG::Vector3f* pVel);
 
     /**
+     * @brief Advances the body by one frame
+     */
+    void Step();
+
+    /**
      * @brief Rebuilds the rotation matrix and its inverse from the axes
      */
     void UpdateMtx();
@@ -92,7 +97,7 @@ protected:
     nw4r::math::MTX34 mInvMtx;            // at 0xB0
     EGG::Vector3f mVecE0;                 // at 0xE0
     f32 mInertia;                         // at 0xEC
-    u8 unkF0[0xFC - 0xF0];                // at 0xF0
+    EGG::Vector3f mPrevPos;               // at 0xF0
     RPSportsUtlModelRigidVecPair* mpPair0; // at 0xFC
     RPSportsUtlModelRigidVecPair* mpPair1; // at 0x100
     RPSportsUtlModelRigidVecPair* mpPair2; // at 0x104
