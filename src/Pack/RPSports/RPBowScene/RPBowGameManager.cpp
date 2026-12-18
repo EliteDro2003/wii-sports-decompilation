@@ -260,6 +260,104 @@ extern bool lbl_804BF9E0;
 extern u8 lbl_804BF9D9;
 extern u8 lbl_804BF9F8;
 
+// The input flags the roll step sets
+struct RPBowRollInput {
+    u8 _00[0x1E];
+    bool field_0x1E; // at 0x1E
+    bool field_0x1F; // at 0x1F
+    bool field_0x20; // at 0x20
+    u8 _21[0x1];
+    bool pressed;    // at 0x22
+    u8 _23[0x4];
+    bool field_0x27; // at 0x27
+    u8 _28[0x5];
+    u8 field_0x2D;   // at 0x2D
+    u8 _2E[0x2];
+    int field_0x30;  // at 0x30
+};
+
+// The score manager as the roll step sees it
+class RPBowScoreRollC {
+public:
+    virtual int VF_0x8();   // at 0x8
+    virtual int VF_0xC();   // at 0xC
+    virtual BOOL VF_0x10(); // at 0x10
+    virtual BOOL VF_0x14(); // at 0x14
+    virtual BOOL VF_0x18(); // at 0x18
+
+    u8 _04[0x4];
+    int frame;          // at 0x8
+    int throwNum;       // at 0xC
+    int player;         // at 0x10
+    u8 _14[0x4];
+    int lastFrame;      // at 0x18
+    u8 _1C[0x9];
+    bool isGameOver;    // at 0x25
+    u8 _26[0x26];
+    PinStatus pins;     // at 0x4C
+};
+
+// The lane state as the roll step sees it
+struct RPBowRollLane {
+    u8 _00[0x1F50];
+    u8 field_0x1F50;  // at 0x1F50
+    u8 _1F51[0x53];
+    u8 field_0x1FA4;  // at 0x1FA4
+    u8 _1FA5[0x3];
+    int field_0x1FA8; // at 0x1FA8
+    u8 _1FAC[0xC];
+    int field_0x1FB8; // at 0x1FB8
+    u8 _1FBC[0x35];
+    u8 field_0x1FF1;  // at 0x1FF1
+    u8 _1FF2[0xA];
+    int field_0x1FFC; // at 0x1FFC
+};
+
+// The scene parts the roll step touches
+struct RPBowRollSceneC {
+    u8 _00[0x4];
+    RPBowRollInput* pInput;              // at 0x4
+    u8 _08[0x8];
+    RPBowCameraTransform* pCamTransform; // at 0x10
+    RPBowScoreRollC* pScore;             // at 0x14
+    u8 _18[0x4];
+    RPBowGlobalLaneManager* pLanes;      // at 0x1C
+    u8 _20[0x8];
+    void* pController;                   // at 0x28
+    RPBowSkillHolder* pSkill;            // at 0x2C
+    u8 _30[0xC];
+    int mode;                            // at 0x3C
+    int timer;                           // at 0x40
+    int rollCount;                       // at 0x44
+    int rollTimer;                       // at 0x48
+    u8 field_0x4C;                       // at 0x4C
+    u8 _4D[0x7];
+    u8 field_0x54;                       // at 0x54
+    u8 _55[0xF];
+    u8 field_0x64;                       // at 0x64
+    u8 _65[0xC];
+    u8 field_0x71;                       // at 0x71
+};
+
+static inline void SetCameraState(RPBowCameraTransform* pCam, int state) {
+    if (pCam->state != state) {
+        pCam->state = (BowlingCameraStates)state;
+        pCam->counter = -1;
+        pCam->animFinished = false;
+    }
+}
+
+static inline void ResetRollLane(RPBowRollLane* pLane) {
+    pLane->field_0x1FA4 = 1;
+    pLane->field_0x1F50 = 0;
+    pLane->field_0x1FFC = 0;
+}
+
+extern "C" int fn_80347B0C(void* pController);
+extern "C" void fn_801F5524(void* p, int arg1, int arg2);
+extern "C" BOOL fn_8032E2C4(RPBowScoreState* pState);
+extern "C" int fn_8032E4B4(const RPBowFlagSet* pSet);
+
 extern u8 lbl_804BF9D8;
 
 extern "C" void fn_8031641C(RPBowSceneObjectManager* pMgr, u32 state, f32 rate);
@@ -548,6 +646,140 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
     lbl_804BF9E0 = false;
     lbl_804BF9D9 = 0;
     lbl_804BF9F8 = 1;
+}
+
+/**
+ * @brief Steps the roll: waits for the pins, moves the camera and picks the
+ * next mode
+ */
+void fn_8032BA7C(RPBowRollSceneC* pScene) {
+    if (pScene->timer == 0) {
+        SetCameraState(pScene->pCamTransform, 10);
+        ResetRollLane((RPBowRollLane*)pScene->pLanes->pLanes[0]);
+        pScene->field_0x64 = 0;
+
+        if (pScene->pScore->VF_0x10()) {
+            RPBowRollInput* pInput = pScene->pInput;
+            pInput->field_0x1E = true;
+            pInput->pressed = false;
+            pScene->field_0x64 = 1;
+        } else if (!pScene->pScore->VF_0x18()) {
+            RPBowRollInput* pInput = pScene->pInput;
+            pInput->field_0x20 = true;
+            pInput->pressed = false;
+            pScene->field_0x64 = 1;
+        }
+
+        pScene->rollCount = 0;
+        pScene->rollTimer = 0;
+        RPBowRollInput* pInput = pScene->pInput;
+        pInput->field_0x27 = true;
+        pInput->pressed = false;
+        gGameStateFlag1_804BF9E8 = true;
+        gGameStateFlag2_804BF9E9 = true;
+    }
+
+    BOOL done = FALSE;
+    if (((RPBowRollLane*)pScene->pLanes->pLanes[0])->field_0x1FF1 &&
+        pScene->timer != 0 && !pScene->field_0x64) {
+        if (pScene->pScore->VF_0x14()) {
+            RPBowRollInput* pInput = pScene->pInput;
+            u8 value = pScene->field_0x71;
+            pInput->field_0x1F = true;
+            pInput->field_0x2D = value;
+            pInput->pressed = false;
+        } else {
+            RPBowRollInput* pInput = pScene->pInput;
+            pInput->field_0x20 = true;
+            pInput->pressed = false;
+        }
+    }
+
+    if (pScene->pLanes->pLanes[0]->fn_80324B10()) {
+        pScene->rollCount++;
+        if (pScene->pScore->pins.GetStandingPinCount() == 0) {
+            if (pScene->rollCount == 1) {
+                gGameStateFlag2_804BF9E9 = false;
+                ResetRollLane((RPBowRollLane*)pScene->pLanes->pLanes[0]);
+                SetCameraState(pScene->pCamTransform, 11);
+                pScene->rollTimer = 0;
+            }
+
+            if (pScene->rollCount == 2) {
+                gGameStateFlag2_804BF9E9 = true;
+                ResetRollLane((RPBowRollLane*)pScene->pLanes->pLanes[0]);
+                SetCameraState(pScene->pCamTransform, 12);
+                pScene->rollTimer = 0;
+            }
+
+            if (pScene->rollCount >= 3 && pScene->rollTimer > 180) {
+                done = TRUE;
+            }
+        } else if (pScene->rollTimer > 140) {
+            done = TRUE;
+        }
+    }
+
+    if (pScene->rollCount >= 2) {
+        ((RPBowRollLane*)pScene->pLanes->pLanes[0])->field_0x1FA8 = 90;
+    }
+
+    pScene->rollTimer++;
+    ((RPBowRollLane*)pScene->pLanes->pLanes[0])->field_0x1FB8 =
+        (pScene->rollCount >= 2) + 1;
+
+    if (pScene->field_0x4C) {
+        done = FALSE;
+    }
+
+    if (fn_80347AC4(pScene->pController)) {
+        RPSndAudioMgr::instance()->startSystemSeWithRemote(
+            "SE_TR_Common_Sports_DemoSkipButton",
+            fn_80347B0C(pScene->pController));
+        RPSndAudioMgr::instance()->startSystemSeWithRemote(
+            "SE_TR_Common_Sports_DemoSkipButton_TVSP",
+            fn_80347B0C(pScene->pController));
+        pScene->pInput->field_0x30 = 0;
+        done = TRUE;
+    }
+
+    if (done) {
+        RPBowScoreRollC* pScore = pScene->pScore;
+        if (pScore->isGameOver) {
+            pScene->mode = 6;
+            pScene->timer = -1;
+        } else if (pScore->frame > pScore->lastFrame) {
+            pScene->mode = 9;
+            pScene->timer = -1;
+        } else {
+            if (fn_8032E2C4((RPBowScoreState*)pScore)) {
+                pScene->mode = 2;
+                pScene->timer = -1;
+            } else {
+                pScene->mode = 1;
+                pScene->timer = -1;
+            }
+
+            if (pScene->field_0x54) {
+                fn_801F5524(((void**)pScene->pSkill)[0x6C / 4], 1, 0);
+            }
+        }
+
+        RPBowRollInput* pInput = pScene->pInput;
+        pInput->field_0x1E = false;
+        pInput->pressed = false;
+        pInput = pScene->pInput;
+        pInput->field_0x1F = false;
+        pInput->field_0x2D = 0;
+        pInput->pressed = false;
+        pInput = pScene->pInput;
+        pInput->field_0x20 = false;
+        pInput->pressed = false;
+        pInput = pScene->pInput;
+        pInput->field_0x27 = false;
+        pInput->pressed = false;
+        pScene->pLanes->field_0x21 = 0;
+    }
 }
 
 /**
