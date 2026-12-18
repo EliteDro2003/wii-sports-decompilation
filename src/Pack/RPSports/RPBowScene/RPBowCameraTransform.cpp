@@ -74,3 +74,51 @@ extern "C" void fn_80319C98(RPBowCameraTransform* pCamera, int preset) {
     // The projection is the scene's EGG frustum
     reinterpret_cast<EGG::Frustum*>(pCamera->projection)->SetFovy(45.0f);
 }
+
+// The field-of-view curve in the Bowling Excel file
+struct RPBowCameraFovTable {
+    u8 _00[0x1494];
+    f32 values[]; // at 0x1494
+};
+
+// The number of points on that curve
+extern const s32 lbl_804C5BDC;
+
+/**
+ * @brief Follows the ball down the lane. The field of view comes from the
+ * Excel curve at the ball's progress, scaled between fovStart and fovEnd.
+ */
+extern "C" void fn_80319E94(RPBowCameraTransform* pCamera) {
+    if (pCamera->counter == 0) {
+        pCamera->ctSub.unk_0xD4 = 10.0f;
+        pCamera->ctSub.unk_0xC0 = pCamera->ctSub.target.z + pCamera->ctSub.unk_0xD4;
+    }
+
+    nw4r::math::VEC3 pos(0.0f, pCamera->posY, pCamera->posZ);
+    nw4r::math::VEC3 target(0.0f, pCamera->targetY, pCamera->ctSub.target.z);
+    f32 t = -pCamera->ctSub.target.z / 182.6f;
+
+    if (t < 0.0f) {
+        t = 0.0f;
+    }
+    if (t > 1.0f) {
+        t = 1.0f;
+    }
+
+    RPBowCameraFovTable* pTable =
+        static_cast<RPBowCameraFovTable*>(RPBowExcelData::sInstance->pGlobalFile);
+    f32 pos_ = t * (lbl_804C5BDC - 3);
+    int i = pos_;
+    f32 curve = (pos_ - i) * (pTable->values[i + 1] - pTable->values[i]) +
+                pTable->values[i];
+    f32 fov = curve * (pCamera->fovEnd - pCamera->fovStart) + pCamera->fovStart;
+
+    pCamera->SetPosition(
+        pos + nw4r::math::VEC3(pCamera->ctSub.offsetX, 0.0f, 0.0f));
+    pCamera->SetTarget(
+        target + nw4r::math::VEC3(pCamera->ctSub.offsetX, 0.0f, 0.0f));
+
+    pCamera->SetUp(nw4r::math::VEC3(0.0f, 1.0f, 0.0f));
+
+    reinterpret_cast<EGG::Frustum*>(pCamera->projection)->SetFovy(fov);
+}
