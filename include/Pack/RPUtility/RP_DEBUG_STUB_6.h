@@ -16,6 +16,8 @@
  * scene uses it.
  */
 class RP_DEBUG_STUB_6 : public RP_DEBUG_STUB_1 {
+    friend class RP_DEBUG_STUB_7;
+
 public:
     /**
      * @brief Empties the active list

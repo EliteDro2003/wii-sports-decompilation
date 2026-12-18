@@ -1,0 +1,56 @@
+#ifndef RP_UTILITY_DEBUG_STUB_7_H
+#define RP_UTILITY_DEBUG_STUB_7_H
+#include <Pack/types_pack.h>
+
+//! @addtogroup rp_utility
+//! @{
+
+// Forward declarations
+class RPGrpModel;
+
+// NOTE: No official symbols exist for this class. Names are placeholders.
+
+/**
+ * @brief Release-stubbed manager that drives every RP_DEBUG_STUB_6 object
+ * @details The Boxing scene creates it. Most hooks forward to the objects in
+ * the all-objects list or the active list. It also keeps a frame counter and
+ * a list of models to enter each frame.
+ */
+class RP_DEBUG_STUB_7 {
+private:
+    static const int MODEL_MAX = 256;
+
+    u32 unk0;                           // at 0x0
+    u16 mModelNum;                      // at 0x4
+    RPGrpModel* mpModels[MODEL_MAX];    // at 0x8
+
+public:
+    RP_DEBUG_STUB_7();
+    virtual ~RP_DEBUG_STUB_7(); // at 0x8
+
+    virtual void VF_0xC();  // at 0xC
+    virtual void VF_0x10(); // at 0x10
+    virtual void Reset();   // at 0x14
+    virtual void ClearModels(); // at 0x18
+    virtual void Calc();    // at 0x1C
+    virtual void VF_0x20(); // at 0x20
+    virtual void Entry();   // at 0x24
+    virtual void Exit();    // at 0x28
+    virtual void VF_0x2C(); // at 0x2C
+    virtual void VF_0x30(); // at 0x30
+    virtual void VF_0x34(); // at 0x34
+
+private:
+    static s32 sUnk0;
+    static f32 sUnk1;
+    static f32 sFrameStep;
+    static f32 sUnk2;
+
+    static f32 sFrame;
+    static bool sFrameTick;
+    static RP_DEBUG_STUB_7* spInstance;
+};
+
+//! @}
+
+#endif

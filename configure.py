@@ -1383,7 +1383,7 @@ config.libs = [
             Object(Matching, "Pack/RPUtility/RPUtlModelDebug.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlDohGraphSun.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlDebugStub1.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlDebugStub2.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlDebugStub2.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlDebugStub3.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPSportsUtlModel_unsplit.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlLytBase.cpp"),
