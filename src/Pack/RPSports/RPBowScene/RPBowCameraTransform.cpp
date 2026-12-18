@@ -122,3 +122,65 @@ extern "C" void fn_80319E94(RPBowCameraTransform* pCamera) {
 
     reinterpret_cast<EGG::Frustum*>(pCamera->projection)->SetFovy(fov);
 }
+
+/**
+ * @brief Sets the camera's tuning constants and links its projection and
+ * controller
+ */
+void RPBowCameraTransform::InitCameraTransformConstants(
+    CameraProjection* proj, RPBowCameraController* ctrl) {
+    projection = proj;
+    cameraController = ctrl;
+    unk_0x258 = -1.0f;
+    unk_0x25C = 160.0f;
+    unk_0x260 = 0.01f;
+    unk_0x264 = 10.0f;
+    unk_0x268 = -150.0f;
+    unk_0x26C = -15.0f;
+    unk_0x270 = 0.035f;
+    unk_0x274 = 191.0f;
+    unk_0x278 = 2.0f;
+    unk_0x27C = 0.0f;
+    unk_0x280 = 20.0f;
+    unk_0x284 = 20.0f;
+    unk_0x288 = 35.0f;
+    unk_0x28C = 6.0f;
+    unk_0x290 = 0.3f;
+    unk_0x294 = 0.25f;
+    unk_0x298 = 0.02f;
+    unk_0x29C = 5.0f;
+    unk_0x2A0 = 5.0f;
+    unk_0x2A4 = 3.0f;
+    unk_0x2A8 = 0.98f;
+    unk_0x2AC = 6.0f;
+    unk_0x2B0 = 6.0f;
+    unk_0x2B4 = 6.0f;
+    unk_0x2B8 = 6.0f;
+    unk_0x2BC = 6.0f;
+    unk_0x2C0 = 6.0f;
+    unk_0x2C4 = 7.0f;
+    unk_0x2C8 = 8.0f;
+    unk_0x2CC = 9.0f;
+    unk_0x2D0 = 10.0f;
+    fovStart = 20.0f;
+    unk_0x2E0 = 0.5f;
+    unk_0x2D8 = -170.0f;
+    unk_0x2E4 = 1.5f;
+    unk_0x2DC = -150.0f;
+    unk_0x2E8 = 0.95f;
+    targetY = 2.0f;
+    unk_0x2F0 = 0.02f;
+    unk_0x2F4 = 0.04f;
+    posY = 15.0f;
+    unk_0x2FC = 10.0f;
+    posZ = 40.0f;
+    fovEnd = 4.0f;
+    unk_0x308 = 0.96f;
+    unk_0x320 = -0.6f;
+    unk_0x324 = 0.4f;
+    unk_0x31C = 0.03f;
+    unk_0x30C = 0.8f;
+    unk_0x310 = 3.0f;
+    unk_0x314 = 20;
+    unk_0x318 = 0.03f;
+}
