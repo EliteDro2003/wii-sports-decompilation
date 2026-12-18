@@ -697,7 +697,8 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
 
     if (pScene->pLanes->pLanes[0]->fn_80324B10()) {
         pScene->rollCount++;
-        if (pScene->pScore->pins.GetStandingPinCount() == 0) {
+        PinStatus* pPins = &pScene->pScore->pins;
+        if (pPins->GetStandingPinCount() == 0) {
             if (pScene->rollCount == 1) {
                 gGameStateFlag2_804BF9E9 = false;
                 ResetRollLane((RPBowRollLane*)pScene->pLanes->pLanes[0]);
