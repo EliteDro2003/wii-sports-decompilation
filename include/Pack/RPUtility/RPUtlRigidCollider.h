@@ -15,6 +15,10 @@
 /**
  * @brief Collision sphere shared with the collision checker
  */
+struct RPUtlKclPrism;
+struct RPUtlKclHeader;
+struct RPUtlKclOwner;
+
 class RPUtlCollider {
 public:
     enum EFlag {
@@ -36,6 +40,16 @@ public:
      * @return Test result (1 on a hit)
      */
     static int Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step);
+
+    /**
+     * @brief Tests the sphere against a KCL collision model
+     *
+     * @param rPos Position (negated before the test)
+     * @param rRadius Sphere radius
+     * @param pOwner Object that holds the collision model
+     */
+    void CollideKcl(const nw4r::math::VEC3& rPos, const f32& rRadius,
+                    RPUtlKclOwner* pOwner);
 
     /**
      * @brief Clears the hit state from the last test
@@ -75,6 +89,16 @@ public:
     virtual ~RPUtlCollider(); // at 0x8
     virtual void VF_0xC();    // at 0xC
     virtual void Reset();     // at 0x10
+    virtual void VF_0x14();   // at 0x14
+
+    /**
+     * @brief Called for each prism the sphere touches
+     *
+     * @return 0 or 2 to count the push, 2 or 3 to stop the search
+     */
+    virtual int OnKclHit(RPUtlKclOwner* pOwner, RPUtlKclPrism* pPrism,
+                         nw4r::math::VEC3* pNormal, f32 depth); // at 0x18
+    virtual void VF_0x1C(); // at 0x1C
 };
 
 /**
