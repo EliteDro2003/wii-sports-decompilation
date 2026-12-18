@@ -4,6 +4,7 @@
 
 #include <Pack/RPUtility/RPSportsUtlModel.h>
 
+#include <egg/math.h>
 #include <nw4r/math.h>
 
 //! @addtogroup rp_utility
@@ -45,11 +46,41 @@ public:
     RPSportsUtlModelRigid(const RPSportsUtlModelRigidParam& rParam);
     virtual ~RPSportsUtlModelRigid();
 
+    /**
+     * @brief Gets the velocity that the spin gives a point
+     *
+     * @param rOffset Offset of the point from the center
+     */
+    EGG::Vector3f GetSpinVelocity(const EGG::Vector3f& rOffset);
+
+    /**
+     * @brief Computes the velocity changes from a contact
+     *
+     * @param[out] pLinVel Linear velocity change
+     * @param[out] pAngVel Angular velocity change
+     * @param rPoint Contact point
+     * @param rVel Contact velocity
+     */
+    void CalcContact(EGG::Vector3f* pLinVel, EGG::Vector3f* pAngVel,
+                     const EGG::Vector3f& rPoint, const EGG::Vector3f& rVel,
+                     f32 linRate, f32 angRate, f32 friction);
+
+    /**
+     * @brief Applies the velocity changes from a contact
+     */
+    void ApplyContact(const EGG::Vector3f& rPoint, const EGG::Vector3f& rVel,
+                      f32 linRate, f32 angRate, f32 friction);
+
+    /**
+     * @brief Rebuilds the rotation matrix and its inverse from the axes
+     */
+    void UpdateMtx();
+
 protected:
     RPSportsUtlModelRigidParam mParam;     // at 0x60
     nw4r::math::MTX34 mMtx;               // at 0x80
     nw4r::math::MTX34 mInvMtx;            // at 0xB0
-    nw4r::math::VEC3 mVecE0;              // at 0xE0
+    EGG::Vector3f mVecE0;                 // at 0xE0
     f32 mInertia;                         // at 0xEC
     u8 unkF0[0xFC - 0xF0];                // at 0xF0
     RPSportsUtlModelRigidVecPair* mpPair0; // at 0xFC
