@@ -64,7 +64,6 @@ struct RPBowRecord28 {
 
 extern "C" void fn_801C3AB8(void* p);
 extern "C" void fn_801C3ABC(void* p);
-extern "C" void* fn_80325638(void* p);
 
 // Work buffer for the lane physics, and the pointer to it
 extern "C" u32 lbl_804AA218[0x12000 / 4];
@@ -253,6 +252,11 @@ u32* fn_80327E24(int size) {
     return pBlock;
 }
 
+RPBowBlock30* fn_80325638(RPBowBlock30* pDst, const RPBowBlock30* pSrc) {
+    *pDst = *pSrc;
+    return pDst;
+}
+
 RPBowBlock30* fn_80326860(RPBowBlock30* pDst, const RPBowBlock30* pSrc) {
     *pDst = *pSrc;
     return pDst;
@@ -266,15 +270,19 @@ u8* fn_80327200(u8* p) {
     return p + 0x60;
 }
 
-void* fn_80325608(void* p) {
-    fn_80325638(p);
-    return p;
+#pragma push
+#pragma dont_inline on
+void* fn_80325608(void* pDst, const void* pSrc) {
+    fn_80325638(static_cast<RPBowBlock30*>(pDst),
+                static_cast<const RPBowBlock30*>(pSrc));
+    return pDst;
 }
+#pragma pop
 
 #pragma push
 #pragma dont_inline on
-void fn_8032680C(u8* p) {
-    fn_80325608(p + 0x138);
+void fn_8032680C(u8* p, const void* pSrc) {
+    fn_80325608(p + 0x138, pSrc);
 }
 #pragma pop
 
@@ -453,6 +461,20 @@ Vec* fn_80323A00(Vec* pDst, Vec* pSrc) {
     Vec* pOut = fn_80323A58(pDst);
     PSVECNormalize(fn_80323A5C(pSrc), pOut);
     return pDst;
+}
+
+/**
+ * @brief Gets the length of a vector
+ */
+f32 fn_803255E4(Vec* p) {
+    return PSVECMag(fn_80323A5C(p));
+}
+
+/**
+ * @brief Gets an absolute value
+ */
+f32 fn_80327E20(f32 x) {
+    return fabsf(x);
 }
 
 /**

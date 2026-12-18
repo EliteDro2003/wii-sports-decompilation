@@ -61,6 +61,12 @@ extern "C" void fn_8031EB70(void* pSwing);
 extern "C" void fn_803305D8(void* pGameMode);
 extern "C" void fn_8034FA68(void* pLayout);
 
+ThrowPosState_A::~ThrowPosState_A() {}
+
+LaneContextSubClassB::~LaneContextSubClassB() {}
+
+LaneContextSubClassA::~LaneContextSubClassA() {}
+
 extern "C" {
 
 /**
@@ -107,6 +113,17 @@ void fn_80313E68(RPBowSceneRoot* pRoot) {
 
     pRoot->pCamController->ResetCameraController();
     fn_8034FA68(lbl_804BFA00);
+}
+
+/**
+ * @brief Destroys a helper that has no destructor of its own
+ */
+void* fn_80315790(void* p, short del) {
+    if (p != NULL && del > 0) {
+        operator delete(p);
+    }
+
+    return p;
 }
 
 void fn_80315990(u8 paused) {

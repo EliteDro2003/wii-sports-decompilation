@@ -3,8 +3,8 @@
 // NOTE: No official symbols exist for this unit. It manages 18 bowling
 // layouts (show, hide, update). Names are guesses.
 // TODO: fn_8034F570, fn_8034F710 (capture and draw),
-// fn_8034FBE8 (create), and the singleton functions fn_80350058,
-// fn_80350098 and fn_803500DC are not decompiled. The class's vtable
+// fn_8034FBE8 (create), and the singleton functions fn_80350098 and
+// fn_803500DC are not decompiled. The class's vtable
 // (lbl_803CAA20) is not in this unit's split, and fn_8034F570 copies an
 // array from .rodata (lbl_80393350) that the split gives to the unit before.
 
@@ -52,6 +52,17 @@ struct RPBowLayoutSet {
 extern "C" void fn_801C4034(void* pLoader, const char* pName, void* pArc);
 
 extern "C" {
+
+/**
+ * @brief Destroys a helper that has no destructor of its own
+ */
+void* fn_80350058(void* p, short del) {
+    if (p != NULL && del > 0) {
+        operator delete(p);
+    }
+
+    return p;
+}
 
 /**
  * @brief Finds the three layout archives and loads every layout

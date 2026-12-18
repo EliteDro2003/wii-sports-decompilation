@@ -6,7 +6,7 @@
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
 // TODO: Only the small functions are decompiled. The two thunks
-// fn_80320D8C and fn_80320D94, the destructor fn_80320DA8 and the
+// fn_80320D8C and fn_80320D94 and the
 // singleton functions fn_80320E60 and fn_80320EA4 (vtable lbl_803CA570)
 // are left, as are the large lane NPC functions.
 
@@ -20,6 +20,8 @@ struct RPBowExcelData {
     EGG::Archive* pCommonArc;  // at 0x8
     EGG::Archive* pLocalArc;   // at 0xC
 };
+
+RPBowLaneDataHolder::~RPBowLaneDataHolder() {}
 
 extern "C" {
 
