@@ -4,10 +4,10 @@
 #include <Pack/RPUtility/RPUtlRandom.h>
 
 // TODO: UpdateModels (fn_80346E60) is not decompiled.
-// TODO: The destructor (fn_803474F4) and its thunk (fn_803475DC) destroy
-// IRPSysHostIOSocket bases at 0x4 and 0x30, which bowling.h does not model.
 // TODO: The static initializer (fn_80347574) fills a 4-element VEC3 table in
 // .bss (lbl_804BD270), which is not in this unit's split yet.
+
+RPBowPlayerLaneNpc::~RPBowPlayerLaneNpc() {}
 
 void fn_8034CFC4(NpcIdleState* pIdleState, int param_2, int param_3);
 
