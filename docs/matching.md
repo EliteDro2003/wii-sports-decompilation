@@ -41,6 +41,8 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **Find a singleton's class through its create function.** `new(size)` followed by a vtable store tells you the class size and vtable. A destructor in that vtable belongs to that class, not to whatever unit it sits in.
 - **Read a destructor's base classes from its shape.** `addic. r3, r3, 0x5c` then a socket destructor is a member object at 0x5C whose implicit destructor was inlined. A plain `addi r3, r3, 0x4` is a second base class. A final `__dt__15RP_DEBUG_STUB_1Fv` call means the first base is `RPBowDebugObject`. The vtable confirms it: `IRPSysHostIOSocket` puts `ListenPropertyEvent` and `GenMessage` at 0xC and 0x10.
 - **Destructors in a create function's unit.** A run of small destructors next to a big create function are usually implicit destructors emitted for the objects it constructs. Defining `X::~X() {}` in that unit matches them for now, but a subclass in another unit that inlines the base destructor needs it inline instead.
+- **Declaration order picks callee-saved registers.** In `fn_80316B08` the original kept the holder in `r30` and a Mii pointer in `r31`. Declaring the two Mii pointers first (`RPSysKokeshi* pReal; RPSysKokeshi* pReflection;`) and assigning them after the holder fixed it.
+- **Check which virtual a vtable slot is.** A call through `lwz r12, 0x44(r3)` uses a vtable stored at 0x44 in the object. For `RPGrpModel`, slot 0x1C is `SetReverseCulling`, not `SetVisible` (which is inline).
 - **Declared but undefined members.** Search the header before inventing a name. `RPBowLaneDataHolder::SetDrawGroup` and `SetVisibility` were already declared for `fn_8031F114` and `fn_8031F180`.
 
 ## Still blocked

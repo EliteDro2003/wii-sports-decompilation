@@ -108,3 +108,26 @@ void RPBowSceneObjectManager::UpdateAllEntities() {
 void RPBowSceneObjectManager::fn_803165D4() {}
 
 void RPBowSceneObjectManager::fn_803165D0() {}
+
+/**
+ * @brief Sets reverse culling on a lane NPC's Mii models and stores the flag
+ */
+extern "C" void fn_80316B08(RPBowSceneObjectManager* pMgr, int idx, u8 value) {
+    RPSysKokeshi* pReal;
+    RPSysKokeshi* pReflection;
+    RPBowLaneDataHolder* pHolder = pMgr->entities.laneData;
+    pReal = pHolder->mGroups[idx].realKokeshi;
+    pReflection = pHolder->mGroups[idx].reflectionKokeshi;
+
+    if (!value) {
+        pReal->GetBodyModel()->SetReverseCulling(true);
+        pReflection->GetBodyModel()->SetReverseCulling(true);
+        pReflection->GetNigaoeModel()->SetReverseCulling(true);
+    } else {
+        pReal->GetBodyModel()->SetReverseCulling(false);
+        pReflection->GetBodyModel()->SetReverseCulling(false);
+        pReflection->GetNigaoeModel()->SetReverseCulling(true);
+    }
+
+    pHolder->mFlags[idx] = value;
+}
