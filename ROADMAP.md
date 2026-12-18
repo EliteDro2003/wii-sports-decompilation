@@ -57,7 +57,7 @@ Bowling is chosen because it is furthest along (6.6%) and its VR camera is simpl
   - [x] Class bases from the vtables (`RPBowDebugObject`, `IRPSysHostIOSocket`), destructor thunk names and four split boundaries; linked `RPBowMotionBlur`, `RPBowScoreLayout`, `RPBowBallHistoryEntry` and `RPBowPerfectGameUI` (2026-12-18)
   - [x] Linked `RPBowTrajectoryGuide`; `RPBowAimGuideLayout::Calc` and `RPBowPowerThrowsPinLayout::Update` above 99.5% (2026-12-18)
   - [x] Linked `RPBowPowerThrowsPinManager` and the new `RPBow_80329350` (lane BVH queries); new `RPBowScoreManager` source at 2 of 4, with the real frame layout (2026-12-18)
-  - [x] New source for `RPBowCameraController` (6 of 7 methods), the Wii Remote wrapper `RPBow_80347574` (20 of 23), `RPBowSceneDirector` (4 of 7), `RPBowPlayerLaneNpc` (3 of 7) and `CalculateNpcThrowVelocity` (98.8%); not linked yet (2026-12-18)
+  - [x] New source for `RPBowCameraController` (6 of 7 methods), the Wii Remote wrapper `RPBow_80347574` (20 of 23), `RPBowSceneDirector` (4 of 7), `RPBowPlayerLaneNpc` (3 of 7), the NPC idle state machine `RPBow_8034C95C` (2 of 3), `RPBow_8034656C` (4 of 8), the layout manager `RPBow_8034F710` (5 of 12) and `CalculateNpcThrowVelocity` (98.8%); not linked yet (2026-12-18)
 
 **Exit:** all of Bowling builds from source (with `--non-matching` allowed).
 

@@ -4179,12 +4179,11 @@ Pack/RPSports/RPBowScene/RPBowBackgroundNpcManager.cpp:
 
 Pack/RPSports/RPBowScene/RPBowRegularPinManager.cpp:
 	.text       start:0x8034E974 end:0x8034F53C
-	.rodata     start:0x80393350 end:0x80393360
 	.sdata2     start:0x804C68F8 end:0x804C6930
 
 Pack/RPSports/RPBowScene/RPBow_8034F710.cpp:
 	.text       start:0x8034F53C end:0x80350120
-	.rodata     start:0x80393360 end:0x80393398
+	.rodata     start:0x80393350 end:0x80393398
 	.sdata2     start:0x804C6930 end:0x804C6948
 
 Pack/RPSports/RPBowScene/RPBow_803501D8.cpp:
