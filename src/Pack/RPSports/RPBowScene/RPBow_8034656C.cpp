@@ -1,11 +1,52 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
 // TODO: fn_8034656C, fn_803466E4 and fn_803468FC are not decompiled.
-// TODO: The static initializer (fn_80346C18) fills the seat table below,
-// which lives in .bss outside this unit's split.
+// TODO: The two seat tables below live in .bss outside this unit's split, so
+// they keep their lbl_ names.
 
 // Three seat positions for each of the six lanes
-extern nw4r::math::VEC3 lbl_804BD150[6][3];
+nw4r::math::VEC3 lbl_804BD150[6][3] = {
+    {
+        nw4r::math::VEC3(-11.8f, 0.0f, 53.0f),
+        nw4r::math::VEC3(-15.0f, -1.0f, 63.0f),
+        nw4r::math::VEC3(-19.0f, -1.0f, 72.0f),
+    },
+    {
+        nw4r::math::VEC3(22.0f, 0.0f, 53.0f),
+        nw4r::math::VEC3(19.0f, -1.0f, 63.0f),
+        nw4r::math::VEC3(16.0f, -1.0f, 72.0f),
+    },
+    {
+        nw4r::math::VEC3(-38.0f, 0.0f, 53.0f),
+        nw4r::math::VEC3(-35.0f, -1.0f, 63.0f),
+        nw4r::math::VEC3(-31.0f, -1.0f, 72.0f),
+    },
+    {
+        nw4r::math::VEC3(29.0f, 0.0f, 53.0f),
+        nw4r::math::VEC3(32.0f, -1.0f, 63.0f),
+        nw4r::math::VEC3(36.0f, -1.0f, 72.0f),
+    },
+    {
+        nw4r::math::VEC3(-45.3f, 0.0f, 53.0f),
+        nw4r::math::VEC3(-48.0f, -1.0f, 63.0f),
+        nw4r::math::VEC3(-52.0f, -1.0f, 72.0f),
+    },
+    {
+        nw4r::math::VEC3(55.7f, 0.0f, 53.0f),
+        nw4r::math::VEC3(52.0f, -1.0f, 63.0f),
+        nw4r::math::VEC3(49.0f, -1.0f, 72.0f),
+    },
+};
+
+// One more position for each of the six lanes
+nw4r::math::VEC3 lbl_804BD228[6] = {
+    nw4r::math::VEC3(-21.0f, 0.0f, 40.0f),
+    nw4r::math::VEC3(12.0f, 0.0f, 40.0f),
+    nw4r::math::VEC3(-29.0f, 0.0f, 40.0f),
+    nw4r::math::VEC3(38.0f, 0.0f, 40.0f),
+    nw4r::math::VEC3(-55.0f, 0.0f, 40.0f),
+    nw4r::math::VEC3(47.0f, 0.0f, 40.0f),
+};
 
 // Sideways offset from each lane to its ball return
 static const f32 sBallReturnOffsetX[6] = {-16.0f, 17.23f, -33.6f,

@@ -221,8 +221,9 @@ Newest first. One entry per working session: what changed, what's next.
   - `fn_8032E2C4` in the game manager (a throw-order check on the score card) matches. The score state holds `RPBowFrame frames[players][11]` at 0x5C; each frame is 0x4C bytes with two `RPBowFlagSet`s at 0x18. Skipped for now: the `RPBow_80315998` sound helpers, which call sound-actor virtuals at 0x5C and 0x80 that are not modeled yet.
   - `fn_8032B558` (shows or hides the lane and background NPCs) matches on the first try. The game manager holds the scene object manager at 0x8 and a turn source at 0x14 whose slot 0xC returns the current player.
   - The static initializer of `RPBowPlayerLaneNpc.cpp` (was `fn_80347574`) matches: it fills a global `VEC3[4]` seat table. The table keeps its `lbl_804BD270` name because its `.bss` is not in the split yet. `UpdateNpcLane` is still open: its caller passes a 0x4C-byte buffer, but the callee returns a `VEC3`.
+  - The static initializer of `RPBow_8034656C.cpp` (was `fn_80346C18`) matches. It fills two tables: `lbl_804BD150` (six lanes by three seats) and `lbl_804BD228` (one more position per lane). The third Bowling initializer, `fn_80327E70`, builds four 0x58-byte objects through `fn_80327E90`, which needs the out-of-line `VEC3` constructor.
 - **2026-12-18 (second machine, later)**
-  - Overall 36.71% matched, 30.97% linked; Bowling 14.61% matched. None of the new units link yet.
+  - Overall 36.72% matched, 30.97% linked; Bowling 14.83% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.
