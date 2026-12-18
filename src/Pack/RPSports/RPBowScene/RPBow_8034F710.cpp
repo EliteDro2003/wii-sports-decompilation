@@ -2,7 +2,7 @@
 
 // NOTE: No official symbols exist for this unit. It manages 18 bowling
 // layouts (show, hide, update). Names are guesses.
-// TODO: fn_8034F570, fn_8034F710 (capture and draw), fn_8034FAF4,
+// TODO: fn_8034F570, fn_8034F710 (capture and draw),
 // fn_8034FBE8 (create), and the singleton functions fn_80350058,
 // fn_80350098 and fn_803500DC are not decompiled. The class's vtable
 // (lbl_803CAA20) is not in this unit's split, and fn_8034F570 copies an
@@ -11,7 +11,7 @@
 class RPBowLayoutObj {
 public:
     virtual void VF_0x08();
-    virtual void VF_0x0C();
+    virtual void Load(void* pArc, void* pArg); // at 0xC
     virtual void Reset();                  // at 0x10
     virtual void Calc(void* pResource);    // at 0x14
     virtual void VF_0x18();
@@ -39,14 +39,39 @@ struct RPBowLayoutSet {
     void* vtable;                     // at 0x0
     u8 _04[0x8];                      // at 0x4
     RPBowLayoutEntry entries[18];     // at 0xC
-    u8 _E4[0xC];                      // at 0xE4
+    void* pBowlingArc;                // at 0xE4
+    void* pIntroArc;                  // at 0xE8
+    void* pScorecardArc;              // at 0xEC
     RPBowLayoutResource* pResource;   // at 0xF0
     int current;                      // at 0xF4
     u8 _F8[0x8];                      // at 0xF8
     int field_0x100;                  // at 0x100
 };
 
+// Finds an archive by name (in RPUtility)
+extern "C" void fn_801C4034(void* pLoader, const char* pName, void* pArc);
+
 extern "C" {
+
+/**
+ * @brief Finds the three layout archives and loads every layout
+ */
+void fn_8034FAF4(RPBowLayoutSet* pSet, void* pLoaderA, void* pLoaderB,
+                 void* pArg) {
+    fn_801C4034(pLoaderA, "bowling.arc", pSet->pBowlingArc);
+    fn_801C4034(pLoaderB, "playerIntroduction.arc", pSet->pIntroArc);
+    fn_801C4034(pLoaderA, "BwgGlfScorecard.arc", pSet->pScorecardArc);
+
+    for (int i = 0; i < 18; i++) {
+        if (i == 13) {
+            pSet->entries[i].pLayout->Load(pSet->pScorecardArc, pArg);
+        } else if (i == 2 || i == 3) {
+            pSet->entries[i].pLayout->Load(pSet->pIntroArc, pArg);
+        } else {
+            pSet->entries[i].pLayout->Load(pSet->pBowlingArc, pArg);
+        }
+    }
+}
 
 /**
  * @brief Hides every layout and stops them

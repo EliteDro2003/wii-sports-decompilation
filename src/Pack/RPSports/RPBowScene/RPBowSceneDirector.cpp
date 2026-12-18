@@ -7,8 +7,7 @@
 
 extern "C" void fn_8031641C(RPBowSceneObjectManager* pMgr, f32 rate);
 extern "C" void fn_80316B08(RPBowSceneObjectManager* pMgr, int arg, u8 value);
-extern "C" void fn_80316C04(RPBowSceneObjectManager* pMgr, int arg);
-extern "C" void fn_8031FDC4(RPBowLaneDataHolder* pData, int a, int b);
+extern "C" void fn_8031FDC4(RPBowLaneDataHolder* pData, int alternate, u8 flag);
 
 /**
  * @brief Stores the scene's subsystems
@@ -66,7 +65,7 @@ void RPBowSceneDirector::fn_8034C6B0(int, int, u8* param3, int, int frame) {
     static_cast<LaneContextExt*>(laneContext)->field_0x294C = frame + 3;
     laneContext->fn_80327330(&status);
     laneContext->ResetPinSetterState(0);
-    fn_80316C04(objectManager, 1);
+    objectManager->SetAlternateMode(1);
 }
 
 void RPBowSceneDirector::fn_8034C6AC() {}

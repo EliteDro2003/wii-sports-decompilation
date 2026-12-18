@@ -27,7 +27,40 @@ struct RPBowLaneVariant {
     u8 work[0x30];        // at 0x20D1
 };
 
+// Tuning values stored after the base lane context
+struct RPBowLaneTuning {
+    u8 _00[0x2080];
+    f32 values[18]; // at 0x2080
+};
+
 extern "C" {
+
+/**
+ * @brief Sets up the pin setter and the lane's tuning values
+ */
+void fn_80342D60(LaneContext* pLane, RPBowPinSetterModel* pPinSetter) {
+    pLane->fn_80327858(2, 10, 0.0f, pPinSetter);
+
+    f32* pValues = reinterpret_cast<RPBowLaneTuning*>(pLane)->values;
+    pValues[0] = 0.05f;
+    pValues[1] = 1.0f;
+    pValues[2] = 0.9f;
+    pValues[3] = 0.9f;
+    pValues[4] = 8.0f;
+    pValues[5] = 0.5f;
+    pValues[12] = 1.0f;
+    pValues[10] = 0.05f;
+    pValues[13] = 5.0f;
+    pValues[11] = 0.1f;
+    pValues[6] = 1.0f;
+    pValues[8] = 0.8f;
+    pValues[7] = 5.0f;
+    pValues[9] = 0.2f;
+    pValues[14] = 0.2f;
+    pValues[15] = 0.5f;
+    pValues[16] = 0.6f;
+    pValues[17] = 1.0f;
+}
 
 void fn_80342D58(RPBowLaneVariant* pLane) {
     fn_80340FEC(pLane->pSub);

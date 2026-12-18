@@ -39,7 +39,75 @@ struct RPBowGetterC {
     void* field_0xD8; // at 0xD8
 };
 
+// The scene parts reset when a game restarts
+struct RPBowSceneRoot {
+    u8 _00[0xA4];
+    RPBowGlobalLaneManager* pLanes;       // at 0xA4
+    LaneContext* pLaneA;                  // at 0xA8
+    LaneContext* pLaneB;                  // at 0xAC
+    u8 _B0[0x34];
+    void* pSwing;                         // at 0xE4
+    u8 _E8[0x4];
+    RPBowCameraTransform* pCamTransform;  // at 0xEC
+    RPBowCameraController* pCamController; // at 0xF0
+    RPBowSceneObjectManager* pObjMgr;     // at 0xF4
+    void* pGameMode;                      // at 0xF8
+};
+
+// The score layout, reset with the scene
+extern "C" void* lbl_804BFA00;
+
+extern "C" void fn_8031EB70(void* pSwing);
+extern "C" void fn_803305D8(void* pGameMode);
+extern "C" void fn_8034FA68(void* pLayout);
+
 extern "C" {
+
+/**
+ * @brief Resets the scene for a new game
+ */
+void fn_80313E68(RPBowSceneRoot* pRoot) {
+    fn_8031EB70(pRoot->pSwing);
+    pRoot->pCamTransform->ResetCameraTransform();
+    pRoot->pObjMgr->ResetAllEntities();
+    fn_803305D8(pRoot->pGameMode);
+
+    if (pRoot->pLaneA != NULL) {
+        LaneContext* pLane = pRoot->pLaneA;
+        PinStatus status;
+        status.pinBits[3] = -1;
+        status.pinBits[2] = -1;
+        status.pinBits[1] = -1;
+        status.pinBits[0] = -1;
+        status.pinCount = 10;
+
+        pLane->fn_80327330(&status);
+        pRoot->pLaneA->ResetPinSetterState(0);
+        pRoot->pLaneA->fn_803277B4();
+    }
+
+    if (pRoot->pLaneB != NULL) {
+        LaneContext* pLane = pRoot->pLaneB;
+        PinStatus status;
+        status.pinBits[3] = -1;
+        status.pinBits[2] = -1;
+        status.pinBits[1] = -1;
+        status.pinBits[0] = -1;
+        status.pinCount = 10;
+
+        pLane->fn_80327330(&status);
+        pRoot->pLaneB->ResetPinSetterState(0);
+        pRoot->pLaneB->fn_803277B4();
+    }
+
+    if (pRoot->pLanes != NULL) {
+        pRoot->pLanes->ResetLanePinsAndAnimations();
+        pRoot->pLanes->InitializeBallManagerLanes();
+    }
+
+    pRoot->pCamController->ResetCameraController();
+    fn_8034FA68(lbl_804BFA00);
+}
 
 void fn_80315990(u8 paused) {
     lbl_804BF9A4 = paused;

@@ -111,8 +111,8 @@ struct PinPhysicsBody : public PhysicsBody {
     float field_0x168;              // offset 0x168, size 0x4
     float field_0x16C;              // offset 0x16C, size 0x4
     PinSubVecs pinVecs[8];          // offset 0x170, size 0xE0
-    u8 unkFlag_0x250;               // offset 0x250, size 0x1
-    u8 isActive;                    // offset 0x251, size 0x1
+    bool unkFlag_0x250;             // offset 0x250, size 0x1
+    bool isActive;                  // offset 0x251, size 0x1
     u8 pad_0x252[0x2];              // offset 0x252, size 0x2
     void* unkPtr_0x254;             // offset 0x254, size 0x4
     void* unkPtr_0x258;             // offset 0x258, size 0x4
@@ -1451,7 +1451,7 @@ public:
     float panBoundary;                // offset 0x210, size 0x4
     float panScale;                   // offset 0x214, size 0x4
 
-    void SetAlternateMode(bool flag);
+    void SetAlternateMode(u8 flag);
     void SetLaneGroupVisibility(int laneIdx, u8 isVisible);
     void fn_80316B04();
     void ResetAllEntities();
