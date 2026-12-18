@@ -2,6 +2,8 @@
 
 #include <Pack/RPAudio.h>
 
+#include <cstring>
+
 // NOTE: No official symbols exist for this unit. It holds the lane context
 // and many small accessors of the lane, pin and ball classes. Names are
 // guesses.
@@ -771,6 +773,43 @@ void LaneContext::fn_80325154() {
         fn_80323D08(halfWidth, pData->field_2CC,
                     pData->field_2C4);
         fn_80323D04();
+    }
+}
+
+/**
+ * @brief Sets the pins up from a pin status and clears the throw state
+ */
+void LaneContext::fn_80327330(PinStatus* pStatus) {
+    BowlingPhysicsData* pData = &gBowlingPhysicsData;
+    VF_0x1C();
+
+    for (int i = 0; i < pinCount; i++) {
+        if (fn_80327504(reinterpret_cast<RPBowFlagSet*>(pStatus), i)) {
+            fn_803267FC(pPinManager->pPinBodies[i], true);
+        } else {
+            fn_803267FC(pPinManager->pPinBodies[i], false);
+        }
+
+        pPinManager->pPinBodies[i]->VF_0x0C();
+        fn_803267D8(pPinManager->pPinBodies[i], pData->field_204,
+                    pData->field_208, pData->field_204, pData->field_208);
+    }
+
+    std::memset(&throwContext, 0, sizeof(ThrowContext));
+    fn_803274D0(throwContext.ballMtx.m);
+    fn_803274A4(reinterpret_cast<RPBowIdQuad*>(&pinStatus),
+                reinterpret_cast<RPBowIdQuad*>(pStatus));
+
+    if (flag_0x2070) {
+        for (int i = 0; i < pinCount; i++) {
+            static_cast<RPSysEffect*>(fn_803267C0(pPinManager->pPinBodies[i]))
+                ->forceKill();
+        }
+        flag_0x2070 = false;
+    }
+
+    for (int i = 0; i < 16; i++) {
+        effects[i]->forceKill();
     }
 }
 #pragma pop

@@ -226,8 +226,9 @@ Newest first. One entry per working session: what changed, what's next.
   - `fn_80320830` in the lane holder (starts two body animations on both Miis of the current NPC) matches. It calls `RPGrpModelAnm::Start`, whose vtable sits at 0x68 in the animation object.
   - `fn_80329E04` (stands a pin upright at its rest height) matches. `PinPhysicsBody` now has an `MTX34 restMtx` at 0x108 in place of four unknown vectors, and `fn_803268E4` returns it. The trick was three constant axis locals declared in X, Y, Z order; see the new guide entry on dead stack stores. The same trick may finish `CalcReturnPos`.
   - `LaneContext::fn_80325154` (steps the pins, then draws a debug outline of the lane) matches. It needs `#pragma dont_inline on`, because the original calls `fn_803248F0` rather than inlining it. `fn_80323D08` and `fn_80323D04` are now typed as the float line-vertex and line-end wrappers they are, and `fn_80323A60` uses its member name.
+  - `LaneContext::fn_80327330` (sets the pins up from a `PinStatus` and clears the throw state) matches on the first try, in the same `dont_inline` block. The `RPSysEffect` calls are `forceKill` (slot 0x18).
 - **2026-12-18 (second machine, later)**
-  - Overall 36.75% matched, 30.97% linked; Bowling 15.18% matched. None of the new units link yet.
+  - Overall 36.76% matched, 30.97% linked; Bowling 15.32% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.
