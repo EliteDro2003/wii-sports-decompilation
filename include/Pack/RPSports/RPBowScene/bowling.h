@@ -912,7 +912,7 @@ struct NpcActionState {
     float targetZPos;       // offset 0x10, size 0x4
 };
 
-class RPBowNpcContext : public IRPSysHostIOSocket {
+class RPBowNpcContext : public RPBowDebugObject {
 public:
     // total size: 0xA8
     virtual ~RPBowNpcContext();

@@ -39,6 +39,7 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **Float temporaries change register numbers.** A named temp for a quotient (`f32 slope = a / b;`) put the result in a new register. Writing the divide inside the larger expression (`(z1 - z0) * (a / b)`) reused the source register, as the original did.
 - **Plain negation can still give `fneg` plus `frsp`.** `-x` on an `f32` passed to a `VEC3` constructor matched `fneg`/`frsp`. `-1.0 * x` and casts through `f64` did not.
 - **Find a singleton's class through its create function.** `new(size)` followed by a vtable store tells you the class size and vtable. A destructor in that vtable belongs to that class, not to whatever unit it sits in.
+- **Read a destructor's base classes from its shape.** `addic. r3, r3, 0x5c` then a socket destructor is a member object at 0x5C whose implicit destructor was inlined. A plain `addi r3, r3, 0x4` is a second base class. A final `__dt__15RP_DEBUG_STUB_1Fv` call means the first base is `RPBowDebugObject`. The vtable confirms it: `IRPSysHostIOSocket` puts `ListenPropertyEvent` and `GenMessage` at 0xC and 0x10.
 - **Declared but undefined members.** Search the header before inventing a name. `RPBowLaneDataHolder::SetDrawGroup` and `SetVisibility` were already declared for `fn_8031F114` and `fn_8031F180`.
 
 ## Still blocked

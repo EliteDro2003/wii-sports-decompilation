@@ -6,8 +6,22 @@
 
 // TODO: Only the small methods are decompiled. Left: the large update
 // fn_80332D14, CalculateNpcBallTransform, fn_80334270, UpdateNpcLane (its
-// symbol name has a u8* parameter, but the code returns a VEC3 by value),
-// InitNpcInstance (fn_803344BC) and the two destructors.
+// symbol name has a u8* parameter, but the code returns a VEC3 by value).
+
+RPBowNpcMovementState::~RPBowNpcMovementState() {}
+
+RPBowNpcContext::~RPBowNpcContext() {}
+
+/**
+ * @brief Stores the NPC's two models and creates its movement state
+ */
+void RPBowNpcContext::InitNpcInstance(RPSysKokeshi* realKokeshi,
+                                      RPSysKokeshi* reflectionKokeshi) {
+    mpKokeshi[0] = realKokeshi;
+    mpKokeshi[1] = reflectionKokeshi;
+    movementState = new RPBowNpcMovementState();
+    field_0x28 = 0.0f;
+}
 
 /**
  * @brief Stores the NPC's lane and seat
