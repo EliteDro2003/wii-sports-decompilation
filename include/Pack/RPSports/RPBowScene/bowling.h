@@ -1202,10 +1202,10 @@ struct CameraTimeState {
     u8 pad_0x9[0x3];   // offset 0x9, size 0x3
 };
 
-class RPBowCameraController {
+class RPBowCameraController : public IRPSysHostIOSocket {
 public:
-    // total size: 0x17D0
-    void* vtable;               // offset 0x0, size 0x4
+    // total size: 0x17D4 (new in the scene's create function)
+    virtual ~RPBowCameraController();
     CameraState state;          // offset 0x4, size 0x2C
     u32 currentNodeIdx;         // offset 0x30, size 0x4
     CameraAnimNode nodes[52];   // offset 0x34, size 0x1790
@@ -1421,10 +1421,10 @@ struct SceneEntities {
     void* unkPtr_0x1DC;                            // offset 0x1DC, size 0x4
 };
 
-class RPBowSceneObjectManager {
+class RPBowSceneObjectManager : public IRPSysHostIOSocket {
 public:
     // total size: 0x218
-    void* vtable;                     // offset 0x0, size 0x4
+    virtual ~RPBowSceneObjectManager();
     SceneEntities entities;           // offset 0x4, size 0x1E0
     u8 bDrawLane;                     // offset 0x1E4, size 0x1
     u8 pad_0x1E5;                     // offset 0x1E5, size 0x1
@@ -1464,10 +1464,10 @@ public:
     void UpdateRenderModeAlpha(u32 mode, float fVal);
 };
 
-class RPBowGlobalLaneManager {
+class RPBowGlobalLaneManager : public IRPSysHostIOSocket {
 public:
     // total size: 0x24
-    u8 pad_00[0x04];         // offset 0x0, size 0x4
+    virtual ~RPBowGlobalLaneManager();
     LaneContext* pLanes[7];  // offset 0x4, size 0x1C
     u8 isInitialized;        // offset 0x20, size 0x1
     u8 field_0x21;           // offset 0x21, size 0x1
@@ -1484,10 +1484,10 @@ public:
     void UpdateBallsMdl(RPBowSceneObjectManager* pObjectManager);
 };
 
-class RPBowManagerContext {
+class RPBowManagerContext : public IRPSysHostIOSocket {
 public:
-    // total size: 0x34
-    void* vtable;                    // offset 0x0, size 0x4
+    // total size: 0x34 (the scene's create function allocates only 0x24)
+    virtual ~RPBowManagerContext();
     RPBowNpcManager* mpManagers[6];  // offset 0x4, size 0x18
     int field_0x1C;                  // offset 0x1C, size 0x4
     u8 mIsEnabled;                   // offset 0x20, size 0x1

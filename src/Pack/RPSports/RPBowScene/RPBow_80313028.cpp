@@ -75,6 +75,14 @@ LaneContextSubClassB::~LaneContextSubClassB() {}
 
 LaneContextSubClassA::~LaneContextSubClassA() {}
 
+RPBowCameraController::~RPBowCameraController() {}
+
+RPBowManagerContext::~RPBowManagerContext() {}
+
+RPBowGlobalLaneManager::~RPBowGlobalLaneManager() {}
+
+RPBowSceneObjectManager::~RPBowSceneObjectManager() {}
+
 extern "C" {
 
 /**
