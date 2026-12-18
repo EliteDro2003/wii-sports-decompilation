@@ -1370,7 +1370,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPUtility/RPUtlDirMath.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlRand.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlModel.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlViewClipper.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlViewClipper.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlRandom.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlMath.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlMapData.cpp"),
