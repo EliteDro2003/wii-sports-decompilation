@@ -1,6 +1,5 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
-// TODO: fn_803468FC is not decompiled.
 // TODO: The two seat tables below live in .bss outside this unit's split, so
 // they keep their lbl_ names.
 
@@ -51,6 +50,14 @@ nw4r::math::VEC3 lbl_804BD228[6] = {
 // Sideways offset from each lane to its ball return
 static const f32 sBallReturnOffsetX[6] = {-16.0f, 17.23f, -33.6f,
                                           33.7f,  -49.89f, 51.29f};
+
+static inline nw4r::math::VEC3 GetSeatPos(int laneIdx, int npcIdx) {
+    return lbl_804BD150[laneIdx][npcIdx] -
+           nw4r::math::VEC3(sBallReturnOffsetX[laneIdx], 0.0f, 0.0f);
+}
+
+// Frame at which each lane's NPC is ready to bowl
+extern f32 lbl_803CA898[6];
 
 // The original builds the walk target in an inline function: its temporary
 // takes the lowest stack slot.
@@ -114,6 +121,59 @@ nw4r::math::VEC3 RPBowNpcMovementState::CalcWalkPos(f32 frame, f32 seatZ,
         *pSeated = false;
     } else {
         *pSeated = true;
+    }
+
+    pos.x += sBallReturnOffsetX[laneIdx];
+    return pos;
+}
+
+/**
+ * @brief Walks the NPC from its seat to its spot, waits, then walks it to the
+ * front of the lane. pReady is set once the lane's start frame has passed, and
+ * pRatio, if given, gets the progress of a 30-frame fade after the first walk.
+ */
+nw4r::math::VEC3 RPBowNpcMovementState::CalcWalkOutPos(f32 frame, f32 spotZ,
+                                                       bool* pReady,
+                                                       f32* pRatio) {
+    int lane = laneIdx;
+    nw4r::math::VEC3 seat = GetSeatPos(lane, npcIdx);
+    nw4r::math::VEC3 spot = GetWalkSeatPos(laneIdx);
+    nw4r::math::VEC3 target(0.0f, 0.0f, 24.0f);
+    nw4r::math::VEC3 pos;
+
+    isMovementComplete = false;
+
+    if (spotZ > 0.0f) {
+        spot.z = spotZ;
+    }
+
+    if (frame < 120.0f) {
+        f32 t = frame / 120.0f;
+        pos = seat + (spot - seat) * t;
+    } else if (frame < 140.0f) {
+        pos = spot;
+    } else if (frame < 270.0f) {
+        f32 t = (frame - 140.0f) / 130.0f;
+        pos = (target - spot) * t + spot;
+    } else {
+        pos = target;
+        isMovementComplete = true;
+    }
+
+    if (frame < lbl_803CA898[laneIdx]) {
+        *pReady = false;
+    } else {
+        *pReady = true;
+    }
+
+    if (pRatio != NULL) {
+        *pRatio = (frame - 120.0f) / 30.0f;
+        if (*pRatio < 0.0f) {
+            *pRatio = 0.0f;
+        }
+        if (*pRatio > 1.0f) {
+            *pRatio = 1.0f;
+        }
     }
 
     pos.x += sBallReturnOffsetX[laneIdx];
