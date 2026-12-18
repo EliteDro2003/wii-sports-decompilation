@@ -6,6 +6,8 @@
  * @brief LCG random number generator
  */
 class RPUtlRandom {
+    friend class RPUtlMath;
+
 public:
     /**
      * @brief Seeds the generator using the system clock
