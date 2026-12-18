@@ -63,6 +63,10 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **Declare a table's last index inside the branch.** `if (idx >= n - 1) { int last = n - 1; return t[last]; }` keeps `n` (a `const` global) in a saved register across calls and recomputes `last` each time. Declaring `last` before the test made MWCC keep `last` instead, and writing `t[n - 1]` folded the `- 1` into the offset.
 - **Two loads before two stores need temps.** `f32 a = p->x; f32 b = p->y; g[0] = a; g[1] = b;` gives load, load, store, store. Direct assignments reload `p` between the stores, because the store may alias it.
 - **Non-const locals with equal values share a register.** In `fn_80320EFC`, `y0 = 200.0f` and `w = 200.0f` both used `f21`. Making the locals `const` folded the sums into new constants instead.
+- **MWCC forwards stored member values, but not out of a loop.** In the `RPSportsUtlModelRigid` constructor the original copies a transposed matrix with loads from the source matrix it had just filled with constants. Named fields, `m[i][j]`, an inline helper and raw `f32*` casts all got the constants forwarded into the copy. A nested `for (i) for (j) pDst->m[i][j] = pSrc->m[j][i];` loop, which MWCC unrolls later, kept the loads.
+- **Where a constant local is declared can pick its float register.** Declaring the three axis `VEC3` locals right before the first statement that uses them (after unrelated zero-vector copies) gave the original `f0`/`f9` split for 1.0 and 0.0. Declaring them earlier swapped registers with a nearby product.
+- **Constants that a split puts in the wrong unit.** `RPSportsUtlModelRigid` reads `.sdata2` floats that the split assigns to `RPUtl_801C4B7C`, so both are one translation unit. Until the splits are merged, `extern const f32 lbl_...;` used directly in each expression (no local copy) matched and links.
+- **Load order for a few reads into an out pointer.** `GetColumn` loads row 0, then row 2, then row 1. Locals read in z, y, x order (`f32 z = ...; f32 y = ...; f32 x = ...;`) then stored x, y, z matched.
 
 ## Still blocked
 
