@@ -80,7 +80,7 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 | RP Utility | 29.2% matched, 20.4% linked (253/446 functions, 2026-12-18) | 77 KB |
 | RP Sports Common | 0.1% | 286 KB |
 | Tennis / Baseball / Golf / Boxing | 0.0 / 0.0 / 0.1 / 0.0% | 232 / 255 / 230 / 302 KB |
-| Bowling | 6.6% | 264 KB |
+| Bowling | 9.1% matched, 2.9% linked (2026-12-18) | 264 KB |
 
 ## Matched in this repo
 
@@ -193,8 +193,21 @@ Matched code from [decomp.dev](https://decomp.dev/doldecomp/ogws) at upstream `6
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-18 (second machine, later)**
+  - Overall 36.29% matched, 30.97% linked; Bowling 9.22% matched. None of the new units link yet.
+  - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
+  - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
+    - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.
+    - `InitCameraAnimations` must be defined before `ResetCameraController` in the source, or MWCC inlines it. That breaks the reverse-order rule for these two, so the real source order is still unknown.
+    - `UpdateCameraAnimation` matches only when it reads `timeState.linearTime` directly instead of through a local.
+    - In `CalculateCameraPose`, the start/end positions are copied into locals with the three-float constructor, and the `up` vector is a temporary. The original loads `posOffset` once and reuses it after storing to the state; ours reloads it.
+  - New `RPBow_80347574.cpp`: a Wii Remote wrapper (`extern "C"` functions over `EGG::CoreController`). 20 of 23 match; the other three differ by one load's scheduling. The float table at 0x80393180 is only used by `RPBowPlayerLaneNpc`, so its .rodata split moved there.
+  - New `RPBowSceneDirector.cpp`: `fn_8034C1AC`, `fn_8034C6AC`, `fn_8034C6B0` and `fn_8034C8D4` match (symbols now mangled). Left: `fn_8034C230` (0x47C bytes), and the destructor `fn_8034C8F8` and its thunk `fn_8034C954`. The destructor destroys an `IRPSysHostIOSocket` at offset 0x4, so the class has another base at 0x0 that `bowling.h` does not model.
+  - New `RPBowPlayerLaneNpc.cpp`: `Init` and `HideActiveBowler` match; `SetSeatPosition` is close (the x coordinate goes through a double negation; float register numbers differ). Left: `UpdateModels` (`fn_80346E60`, 0x48C bytes); the destructor, which destroys `IRPSysHostIOSocket` bases at 0x4 and 0x30; and the static initializer `fn_80347574`, which fills a 4-element VEC3 table at `lbl_804BD270` in .bss that is not in this unit's split.
 - **2026-12-18 (second machine)**
   - Linked `d_vf_sys` and `nand_drv` (both already 100% code). `d_vf_sys`: `l_dev_nandflash_init_info` is initialized data (`{VFi_nanddrv_init_drv_tbl, 0}` in .sdata), not .bss. `nand_drv`: `VFi_NandOpen`, `VFi_NandWrite` and `VFi_NandSeek` are inlined in the original (now `static inline`), `VFi_NandSetNANDFuncNormal` stores `VFi_NANDPrivateOpen` as the open function, and `VF_nand_sleep_msec` is declared before `VF_nand_retry_max` (.sbss order is reversed). Later also linked `pf_entry` and `pf_path`. `pf_entry`: `dir_fb_free` in `VFiPFENT_RemoveEntry` is a local initializer, `u8 dir_fb_free[1] = {0xE5};`; MWCC copies it from .sdata2 (the `FAT_DELETED` global was a guess and folds to an immediate even when `const volatile`). `pf_path`: objdiff scored it 100% with wrong string literals, because it does not compare what a relocation points to. The fixes were `""` (end of string) in place of `"\\"` in three checks, `"*."` in place of `"*.*"`, `"?"`/`"*"` wildcards in `VFiPFPATH_CheckExtShortName`, swapped `" "`/`""` pairs, and the short-name signature is `s8 sig[2] = {1, 2};` (not `"~"`/`"1"`). Lesson: for a 100% unit that won't link, compare the literal each relocation points to, in order.
+  - `eggModelEx` is now 100% code: the assert in `drawShapeDirectly` is `!( drawFlag & cDrawShape_None )` with inner spaces (EGG_ASSERT stringizes it). The .sdata strings `pMtx`, `pAABB` and `pSphere` (0x804BD4C0–0x804BD4D8) moved from `eggModelEx` to `eggModelBoundingInfo` in splits.txt. It still won't link: `eggShadowTexture` (not decompiled) references the `"eggG3DUtility.h"` string in `eggModelEx`'s .data, the same cross-object sharing as `eggController`.
+  - `TRK_fill_mem` (98.2%): two registers swapped. The MSL `__fill_mem` shape and compilers GC/2.5 to 3.0a5.2 gave the same or worse.
   - Tried and left: `NETVersion` (the linker strips its version string, which nothing references; the original keeps it, and a `force_active` tag in symbols.txt does not reach the linker script), `eggDrawPathBase` (our object emits dozens of header inlines such as `GXSetTexCoordGen` and the MEM heap helpers as standalone functions, so look at its compile flags), and `eggCpuTexture::setColor` (99.6%, one register swap in the I8 case).
   - `RPGrpModelAnmImplement` (100% code) no longer has undefined symbols: the template does not override `StartNoBlend`/`StartBlend` (no symbols exist; the vtable uses the base versions), so the overrides were removed from the header. It still won't link: our .text is 0x2794 bytes against 0x21A4, with extra functions such as `RegistAnmShp` and an .sdata the original lacks.
   - New source for `RPBowScoreManager.cpp` (NonMatching, 2 of 4). The skill update `fn_8032AFE4` showed the real frame layout: each 0x4C-byte `BowlingRoundData` starts with `PinStatus pins[3]`, then `throws[3]` at 0x3C and `roundScore` at 0x40, and `playerFrames` starts at 0x74 (the old `prevBonuses2` was the first frame's pins). `bowling.h` is updated; no other source used these fields. The four functions are `extern "C"` (unmangled symbols). `fn_8032AE54` and `fn_8032AE9C` take a separate per-player record (`RPBowSkillRecord`, a guess). `fn_8032AFE4` (98.0%) and `fn_8032AE9C` (97.8%) differ only in register allocation.

@@ -1058,13 +1058,14 @@ egg/gfxe/eggModelBoundingInfo.cpp:
 	.text       start:0x80093C98 end:0x80094C58
 	.rodata     start:0x803798F8 end:0x80379970
 	.data       start:0x80397B28 end:0x80397B78
+	.sdata      start:0x804BD4C0 end:0x804BD4D8
 	.sdata2     start:0x804C0778 end:0x804C0788
 
 egg/gfxe/eggModelEx.cpp:
 	.text       start:0x80094C58 end:0x80096550
 	.rodata     start:0x80379970 end:0x80379AD8
 	.data       start:0x80397B78 end:0x80397C30
-	.sdata      start:0x804BD4C0 end:0x804BD4E8
+	.sdata      start:0x804BD4D8 end:0x804BD4E8
 
 egg/gfxe/eggModelSnapshot.cpp:
 	.text       start:0x80096550 end:0x800969F4
@@ -4134,11 +4135,11 @@ Pack/RPSports/RPBowScene/RPBow_8034656C.cpp:
 Pack/RPSports/RPBowScene/RPBowPlayerLaneNpc.cpp:
 	.text       start:0x80346E60 end:0x803475E4
 	.ctors      start:0x80355254 end:0x80355258
+	.rodata     start:0x80393180 end:0x803931A0
 	.sdata2     start:0x804C65C0 end:0x804C6610
 
 Pack/RPSports/RPBowScene/RPBow_80347574.cpp:
 	.text       start:0x803475E4 end:0x80347D0C
-	.rodata     start:0x80393180 end:0x803931A0
 
 Pack/RPSports/RPBowScene/RPBowPinSetterModel.cpp:
 	.text       start:0x80347D0C end:0x80348158
