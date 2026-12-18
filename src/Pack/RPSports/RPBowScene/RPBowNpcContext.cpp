@@ -1,11 +1,12 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPUtility.h>
 
 #include <cstring>
 
 // TODO: Only the small methods are decompiled. Left: the large update
-// fn_80332D14, CalculateNpcBallTransform, fn_80334270, UpdateNpcLane (its
+// fn_80332D14, CalculateNpcBallTransform, UpdateNpcLane (its
 // symbol name has a u8* parameter, but the code returns a VEC3 by value).
 
 RPBowNpcMovementState::~RPBowNpcMovementState() {}
@@ -84,4 +85,25 @@ void RPBowNpcContext::fn_80332C2C(u8 group) {
 
 void RPBowNpcContext::fn_80332C24() {
     movementState->fn_80346568();
+}
+
+// Cleared and set when an NPC state is reset (read elsewhere)
+extern u8 lbl_804BF9D8;
+extern u8 lbl_804BF9D9;
+
+void fn_8034CFC4(NpcIdleState* pIdleState, int param_2, int param_3);
+
+/**
+ * @brief Resets the NPC's action state and turns it to a random heading
+ */
+void RPBowNpcContext::fn_80334270() {
+    std::memset(&actionState, 0, sizeof(NpcActionState));
+    rot_0x1C.x = 0.0f;
+    rot_0x1C.y = 40.0f * RPUtlRandom::getF32() + 180.0f - 20.0f;
+    rot_0x1C.z = 0.0f;
+    field_0x44 = 1;
+    field_0x4C = -1;
+    lbl_804BF9D8 = 0;
+    fn_8034CFC4(&subStruct, laneIdx + 1, npcIdx);
+    lbl_804BF9D9 = 1;
 }

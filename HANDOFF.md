@@ -215,8 +215,9 @@ Newest first. One entry per working session: what changed, what's next.
   - `LaneContext::~LaneContext` (was `fn_803152F4`) matches. Note for later: the destructors defined in `RPBow_80313028.cpp` are most likely implicit destructors that the compiler emitted there because the scene's create function `fn_803144E0` constructs those objects. The derived lane classes' destructors `fn_80342E0C` and `fn_8033B5D8` inline `LaneContext`'s destructor, so they need it inline in the header. Once `fn_803144E0` is decompiled, drop the explicit definitions and make the destructors implicit.
   - `LaneContext::fn_803277B4` (resets the throw state) and `fn_8032781C` (resets the pins to a full rack; a C function, not the member `bowling.h` declares) match, drafted with `match.py m2c`.
   - `fn_80316B08` (sets reverse culling on a lane NPC's Mii models) matches. `RPBowLaneDataHolder::SetVisibility` now matches too, as a side effect of the base-class fix; `SetDrawGroup` is still at 98.5%.
+  - `RPBowNpcContext::fn_80334270` (resets the action state and picks a random heading) matches on the first try from the m2c draft. Still near-misses after variant tries: `LinkNpcLanes` (two loop registers swapped), `Reset` in `RPBowBackgroundNpcManager` (same), `SetDrawGroup` (index add order), `fn_8032E43C` (one `subi`).
 - **2026-12-18 (second machine, later)**
-  - Overall 36.65% matched, 30.97% linked; Bowling 13.96% matched. None of the new units link yet.
+  - Overall 36.66% matched, 30.97% linked; Bowling 14.05% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.
