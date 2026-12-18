@@ -228,8 +228,9 @@ Newest first. One entry per working session: what changed, what's next.
   - `LaneContext::fn_80325154` (steps the pins, then draws a debug outline of the lane) matches. It needs `#pragma dont_inline on`, because the original calls `fn_803248F0` rather than inlining it. `fn_80323D08` and `fn_80323D04` are now typed as the float line-vertex and line-end wrappers they are, and `fn_80323A60` uses its member name.
   - `LaneContext::fn_80327330` (sets the pins up from a `PinStatus` and clears the throw state) matches on the first try, in the same `dont_inline` block. The `RPSysEffect` calls are `forceKill` (slot 0x18).
   - `fn_80321FB0` (reads a Bowling Excel table at a fractional column and row) is in at 96.6%. The original keeps two separate row pointers in the loop, one per column index; ours shares one. Also looked at and skipped: `fn_80326AF4` and `fn_80326D54` (member-wise copy assignments with array members), `fn_80327558` (out-of-line `VEC3` constructor), `fn_8032F514` (Shift-JIS debug strings), and `RPBow_8033B690`, which has no source file yet.
+  - `RPBowNpcMovementState::CalcWalkPos` (was `fn_803466E4`; walks the NPC to its spot, waits, then walks it to the lane front) matches. It needed an inline helper for the seat position and named `f32` ratio locals; see the new guide entry on stack slots. The same changes did not help `CalcReturnPos`.
 - **2026-12-18 (second machine, later)**
-  - Overall 36.76% matched, 30.97% linked; Bowling 15.32% matched. None of the new units link yet.
+  - Overall 36.78% matched, 30.97% linked; Bowling 15.52% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.

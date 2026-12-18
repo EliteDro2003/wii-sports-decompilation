@@ -1,6 +1,6 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
-// TODO: fn_803466E4 and fn_803468FC are not decompiled.
+// TODO: fn_803468FC is not decompiled.
 // TODO: The two seat tables below live in .bss outside this unit's split, so
 // they keep their lbl_ names.
 
@@ -52,6 +52,13 @@ nw4r::math::VEC3 lbl_804BD228[6] = {
 static const f32 sBallReturnOffsetX[6] = {-16.0f, 17.23f, -33.6f,
                                           33.7f,  -49.89f, 51.29f};
 
+// The original builds the walk target in an inline function: its temporary
+// takes the lowest stack slot.
+static inline nw4r::math::VEC3 GetWalkSeatPos(int laneIdx) {
+    return lbl_804BD228[laneIdx] -
+           nw4r::math::VEC3(sBallReturnOffsetX[laneIdx], 0.0f, 0.0f);
+}
+
 /**
  * @brief Moves the NPC from where it started back to its seat over three
  * seconds, and flags the move as complete when the time is up
@@ -69,6 +76,46 @@ nw4r::math::VEC3 RPBowNpcMovementState::CalcReturnPos(f32 frame) {
     }
 
     pos = returnStartPos + (pos - returnStartPos) * t;
+    pos.x += sBallReturnOffsetX[laneIdx];
+    return pos;
+}
+
+/**
+ * @brief Walks the NPC from where it started to its spot, waits, then walks
+ * it to the front of the lane. Sets pSeated once the wait has ended.
+ */
+nw4r::math::VEC3 RPBowNpcMovementState::CalcWalkPos(f32 frame, f32 seatZ,
+                                                    bool* pSeated) {
+    nw4r::math::VEC3 start = returnStartPos;
+    nw4r::math::VEC3 seat = GetWalkSeatPos(laneIdx);
+    nw4r::math::VEC3 target(0.0f, 0.0f, 24.0f);
+    nw4r::math::VEC3 pos;
+
+    isMovementComplete = false;
+
+    if (seatZ > 0.0f) {
+        seat.z = seatZ;
+    }
+
+    if (frame < 120.0f) {
+        f32 t = frame / 120.0f;
+        pos = start + (seat - start) * t;
+    } else if (frame < 130.0f) {
+        pos = seat;
+    } else if (frame < 250.0f) {
+        f32 t = (frame - 130.0f) / 120.0f;
+        pos = (target - seat) * t + seat;
+    } else {
+        pos = target;
+        isMovementComplete = true;
+    }
+
+    if (frame < 130.0f) {
+        *pSeated = false;
+    } else {
+        *pSeated = true;
+    }
+
     pos.x += sBallReturnOffsetX[laneIdx];
     return pos;
 }
