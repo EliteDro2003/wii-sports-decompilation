@@ -133,4 +133,70 @@ bool fn_80322114(RPBowModeOwner* pOwner) {
     return pOwner->pHolder->mode == 2;
 }
 
+// A table in the Bowling Excel file: one row of 16 values per entry
+struct RPBowExcelTable {
+    u8 _00[0x17B4];
+    f32 rows[][16]; // at 0x17B4
+};
+
+// The number of rows in that table
+extern const s32 lbl_804C5DC8;
+
+/**
+ * @brief Reads the Excel table at a fractional column and a fractional row,
+ * interpolating linearly in both
+ */
+f32 fn_80321FB0(f32 column, f32 row) {
+    f32 values[32];
+
+    f32 col = column - 1.0f;
+    int colIdx = (int)col;
+    if (colIdx >= 14) {
+        colIdx = 14;
+    }
+
+    f32 colFrac = col - colIdx;
+    if (colIdx < 0) {
+        colIdx = 0;
+        colFrac = 0.0f;
+    }
+
+    for (int i = 0; i < lbl_804C5DC8; i++) {
+        int idx0 = colIdx;
+        int idx1 = colIdx + 1;
+        if (idx0 >= 6) {
+            idx0 = 6;
+        }
+        if (idx1 >= 6) {
+            idx1 = 6;
+        }
+
+        RPBowExcelTable* pTable =
+            static_cast<RPBowExcelTable*>(RPBowExcelData::sInstance->pGlobalFile);
+        f32 v0 = pTable->rows[i][idx0];
+        f32 v1 = pTable->rows[i][idx1];
+        if (v0 < 0.0f) {
+            v0 = 0.0f;
+        }
+        if (v1 < 0.0f) {
+            v1 = 0.0f;
+        }
+
+        values[i] = colFrac * (v1 - v0) + v0;
+    }
+
+    int rowIdx = (int)row;
+    f32 rowFrac = row - rowIdx;
+    if (rowIdx < 0) {
+        rowIdx = 0;
+    }
+
+    int last = lbl_804C5DC8 - 1;
+    if (rowIdx >= last) {
+        return values[last];
+    }
+
+    return rowFrac * (values[rowIdx + 1] - values[rowIdx]) + values[rowIdx];
+}
+
 } // extern "C"
