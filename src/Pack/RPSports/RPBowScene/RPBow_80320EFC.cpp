@@ -1,5 +1,7 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 
+#include <Pack/RPAudio/RPSndAudioMgr.h>
+
 #include <cstring>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
@@ -57,6 +59,92 @@ struct RPBowAngleMaps {
 
 extern "C" void fn_8031EB18(void* pTrack);
 extern "C" void fn_80347A2C(void* pController);
+
+// The aim sound player at 0x52C of the aim state
+class RPBowAimSePlayer {
+public:
+    virtual void Slot08() = 0;
+    virtual void Slot0C() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1C() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2C() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3C() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4C() = 0;
+    virtual void Slot50() = 0;
+    virtual void StartSe(u32 id, u32 playerFlag) = 0; // at 0x54
+
+    u8 _04[0x64];
+    u32 playerFlag; // at 0x68
+};
+
+// The second sound object at 0x530 of the aim state
+struct RPBowAimSeObject {
+    u8 _00[0x80];
+    u32 playerFlag; // at 0x80
+};
+
+// The aim state of the throw (same layout as BowlerContext)
+struct RPBowAimState {
+    u8 _00[0x454];
+    f32 moveStep;        // at 0x454
+    f32 turnStep;        // at 0x458
+    f32 fastMoveStep;    // at 0x45C
+    f32 fastTurnStep;    // at 0x460
+    u8 _464[0x8];
+    f32 moveLimit;       // at 0x46C
+    f32 turnLimit;       // at 0x470
+    u8 _474[0x6C];
+    f32 laneHalfWidth;   // at 0x4E0
+    u8 _4E4[0x8];
+    f32 rotation;        // at 0x4EC
+    f32 position;        // at 0x4F0
+    int turnMode;        // at 0x4F4
+    u8 locked;           // at 0x4F8
+    u8 _4F9[0x7];
+    f32 center;          // at 0x500
+    u8 _504[0x8];
+    bool fast;           // at 0x50C
+    u8 _50D[0x3];
+    int idleFrames;      // at 0x510
+    u8 blocked;          // at 0x514
+    u8 _515[0xF];
+    void* pController;   // at 0x524
+    u8 _528[0x4];
+    RPBowAimSePlayer* pSePlayer; // at 0x52C
+    RPBowAimSeObject* pSeObject; // at 0x530
+};
+
+extern "C" u32 fn_80347B0C(void* pController);
+
+// Plays a system sound through the remote speakers. This uses the
+// "unsigned int" startSound overload (at 0xB8), which the shared
+// startSystemSeWithRemote does not, and the system handle is private, so it
+// is reached by its offset.
+static inline void StartAimSe(unsigned int id, u32 playerFlag) {
+    RPSndAudioMgr* pMgr = RPSndAudioMgr::instance();
+    nw4r::snd::SoundHandle* pHandle =
+        reinterpret_cast<nw4r::snd::SoundHandle*>(
+            reinterpret_cast<u8*>(pMgr) + 0x928);
+    if (pMgr->startSound(pHandle, id)) {
+        pMgr->setRemote(playerFlag);
+    }
+}
+extern "C" bool fn_80347A38(void* pController);
+extern "C" bool fn_803477C0(void* pController);
+extern "C" bool fn_80347778(void* pController);
+extern "C" bool fn_80347850(void* pController);
+extern "C" bool fn_80347960(void* pController);
 
 extern "C" {
 
@@ -197,6 +285,162 @@ f32 fn_80321FB0(f32 column, f32 row) {
     }
 
     return rowFrac * (values[rowIdx + 1] - values[rowIdx]) + values[rowIdx];
+}
+
+/**
+ * @brief Moves or turns the bowler from the D-pad before the throw
+ *
+ * TODO: Near-match. The lane width and the cosine swap f0 and f1 in the
+ * lane check.
+ */
+void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
+                 f32 turnLimit) {
+    pState->pSePlayer->playerFlag = fn_80347B0C(pState->pController);
+    pState->pSeObject->playerFlag = fn_80347B0C(pState->pController);
+
+    if (moveLimit < 0.0f) {
+        moveLimit = pState->moveLimit;
+    }
+    if (turnLimit < 0.0f) {
+        turnLimit = pState->turnLimit;
+    }
+
+    if (pState->locked) {
+        return;
+    }
+
+    if (fn_80347A38(pState->pController)) {
+        pState->turnMode = 1 - pState->turnMode;
+        StartAimSe(
+            0xB, fn_80347B0C(pState->pController));
+        StartAimSe(
+            0xC, fn_80347B0C(pState->pController));
+    }
+
+    BOOL canLeft = TRUE;
+    BOOL canRight = TRUE;
+    if (checkLane) {
+        f32 c = -(f32)std::cos(pState->rotation);
+        f32 sn = (f32)std::sin(pState->rotation);
+        nw4r::math::VEC3 dir(sn, 0.0f, c);
+        f32 dist = 20.0f;
+        f32 room = moveLimit - pState->laneHalfWidth;
+        f32 slope = dir.x / dir.z;
+        f32 x = -slope * dist + pState->position;
+        if (x < -room) {
+            canLeft = FALSE;
+        }
+        if (x > room) {
+            canRight = FALSE;
+        }
+    }
+
+    BOOL moved = FALSE;
+    BOOL hitLimit = FALSE;
+    if (pState->turnMode == 0) {
+        f32 step = pState->fast ? pState->fastMoveStep : pState->moveStep;
+        if (fn_803477C0(pState->pController)) {
+            if (canLeft) {
+                moved = TRUE;
+                pState->position -= step;
+            } else {
+                hitLimit = TRUE;
+            }
+        }
+        if (fn_80347778(pState->pController)) {
+            if (canRight) {
+                moved = TRUE;
+                pState->position += step;
+            } else {
+                hitLimit = TRUE;
+            }
+        }
+    } else {
+        f32 step = pState->fast ? pState->fastTurnStep : pState->turnStep;
+        if (fn_803477C0(pState->pController)) {
+            if (canLeft) {
+                moved = TRUE;
+                pState->rotation -= step;
+            } else {
+                hitLimit = TRUE;
+            }
+        }
+        if (fn_80347778(pState->pController) && canRight) {
+            moved = TRUE;
+            pState->rotation += step;
+        }
+    }
+
+    if (pState->position < -moveLimit + pState->center) {
+        pState->position = -moveLimit + pState->center;
+        hitLimit = TRUE;
+    }
+    if (pState->position > moveLimit + pState->center) {
+        pState->position = moveLimit + pState->center;
+        hitLimit = TRUE;
+    }
+    if (pState->rotation < -turnLimit) {
+        pState->rotation = -turnLimit;
+        hitLimit = TRUE;
+    }
+    if (pState->rotation > turnLimit) {
+        pState->rotation = turnLimit;
+        hitLimit = TRUE;
+    }
+
+    u8 wasBlocked = pState->blocked;
+    pState->blocked = FALSE;
+    if (hitLimit) {
+        if (!wasBlocked) {
+            StartAimSe(
+                0x29, fn_80347B0C(pState->pController));
+            StartAimSe(
+                0x2A, fn_80347B0C(pState->pController));
+        }
+        pState->blocked = TRUE;
+    } else if (moved) {
+        if (pState->turnMode == 0) {
+            pState->pSePlayer->StartSe(5, fn_80347B0C(pState->pController));
+            pState->pSePlayer->StartSe(6, fn_80347B0C(pState->pController));
+        } else {
+            pState->pSePlayer->StartSe(7, fn_80347B0C(pState->pController));
+            pState->pSePlayer->StartSe(8, fn_80347B0C(pState->pController));
+        }
+    }
+
+    BOOL toggle = FALSE;
+    if (pState->fast && (fn_80347850(pState->pController) ||
+                         fn_80347960(pState->pController))) {
+        toggle = TRUE;
+        if (fn_80347960(pState->pController)) {
+            pState->idleFrames = 0;
+        }
+    }
+    if (!pState->fast && fn_80347850(pState->pController)) {
+        toggle = TRUE;
+    }
+
+    if (toggle) {
+        pState->fast = !pState->fast;
+        pState->idleFrames = 0;
+        if (pState->fast) {
+            StartAimSe(
+                0xD, fn_80347B0C(pState->pController));
+            StartAimSe(
+                0xE, fn_80347B0C(pState->pController));
+        } else {
+            StartAimSe(
+                0xF, fn_80347B0C(pState->pController));
+            StartAimSe(
+                0x10, fn_80347B0C(pState->pController));
+        }
+    }
+
+    if (pState->fast) {
+        pState->idleFrames = 0;
+    } else {
+        pState->idleFrames++;
+    }
 }
 
 } // extern "C"
