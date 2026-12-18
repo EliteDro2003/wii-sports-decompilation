@@ -219,8 +219,9 @@ Newest first. One entry per working session: what changed, what's next.
   - `LaneContext::fn_803394C0` (a limit check around `fn_8033C3B0`) matches; both now use their mangled member names in `symbols.txt`. Not started because they build templated sound actors: `fn_803380DC`, `fn_80346440`, `fn_80327AF0`.
   - `fn_80313CCC` (ends the current Bowling game mode and starts another) matches. The scene root holds five `IRPBowGameMode` pointers at 0xB4 and the active one at 0x120. Its caller `fn_80313F60` (new-game setup) is in, but one register still differs: the original keeps the constant 1 in `r0` and loads the mode into `r3`.
   - `fn_8032E2C4` in the game manager (a throw-order check on the score card) matches. The score state holds `RPBowFrame frames[players][11]` at 0x5C; each frame is 0x4C bytes with two `RPBowFlagSet`s at 0x18. Skipped for now: the `RPBow_80315998` sound helpers, which call sound-actor virtuals at 0x5C and 0x80 that are not modeled yet.
+  - `fn_8032B558` (shows or hides the lane and background NPCs) matches on the first try. The game manager holds the scene object manager at 0x8 and a turn source at 0x14 whose slot 0xC returns the current player.
 - **2026-12-18 (second machine, later)**
-  - Overall 36.69% matched, 30.97% linked; Bowling 14.45% matched. None of the new units link yet.
+  - Overall 36.70% matched, 30.97% linked; Bowling 14.57% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
   - New `RPBowCameraController.cpp`: 6 of 7 methods at 99.5% or better; `CalculateCameraPose` is at 63.8%. Its symbols in symbols.txt are now mangled method names. Findings:
     - The string pool at 0x803931C0 is shared with `RPBow_80348858` (the 14 KB camera table setup), so the two are one source file. Neither can link until that function is done.

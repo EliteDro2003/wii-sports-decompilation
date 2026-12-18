@@ -43,6 +43,25 @@ struct RPBowDebugSceneC {
     int mode;                            // at 0x3C
 };
 
+// Gives the number of the player whose turn it is
+class IRPBowTurnSource {
+public:
+    virtual void VF_0x8() = 0; // at 0x8
+    virtual int GetPlayer() = 0; // at 0xC
+};
+
+// The parts of the game manager these functions touch
+struct RPBowGameManagerC {
+    u8 _00[0x8];
+    RPBowSceneObjectManager* pObjMgr; // at 0x8
+    u8 _0C[0x8];
+    IRPBowTurnSource* pTurn;          // at 0x14
+    u8 _18[0x5A];
+    bool field_0x72;                  // at 0x72
+};
+
+extern u8 lbl_804BF9D8;
+
 extern "C" void fn_8031641C(RPBowSceneObjectManager* pMgr, u32 state, f32 rate);
 extern "C" void fn_80320EF8(void* pLaneData);
 extern "C" void fn_8032F514(void* pGameMode);
@@ -72,6 +91,41 @@ void fn_8032EA58(RPBowDebugSceneC* pScene, u32 state, int action) {
         fn_80320EFC(pScene->pLaneData);
         pScene->pContext->DebugPrintStates();
     }
+}
+
+/**
+ * @brief Shows or hides the player lane NPCs and background NPCs
+ */
+void fn_8032B558(RPBowGameManagerC* pMgr, bool hide) {
+    if (hide) {
+        lbl_804BF9D8 = 0;
+        pMgr->pObjMgr->entities.playerLaneNpcs[0]->isVisible = 0;
+        pMgr->pObjMgr->entities.playerLaneNpcs[1]->isVisible = 0;
+        pMgr->pObjMgr->entities.playerLaneNpcs[2]->isVisible = 0;
+        pMgr->pObjMgr->entities.playerLaneNpcs[3]->isVisible = 0;
+        pMgr->pObjMgr->entities.backgroundNpcs[0]->isVisible = false;
+        pMgr->pObjMgr->entities.backgroundNpcs[1]->isVisible = false;
+        pMgr->pObjMgr->entities.backgroundNpcs[2]->isVisible = false;
+        pMgr->pObjMgr->entities.backgroundNpcs[3]->isVisible = false;
+        pMgr->pObjMgr->bDrawGroupC = 1;
+        pMgr->pObjMgr->entities.alleyModels->mSceneFlags = 5;
+    } else {
+        lbl_804BF9D8 = 1;
+        for (int i = 0; i < 4; i++) {
+            RPBowPlayerLaneNpc* pNpc = pMgr->pObjMgr->entities.playerLaneNpcs[i];
+            if (i != pMgr->pTurn->GetPlayer()) {
+                pNpc->isVisible = 1;
+            }
+        }
+        pMgr->pObjMgr->entities.backgroundNpcs[0]->isVisible = true;
+        pMgr->pObjMgr->entities.backgroundNpcs[1]->isVisible = true;
+        pMgr->pObjMgr->entities.backgroundNpcs[2]->isVisible = true;
+        pMgr->pObjMgr->entities.backgroundNpcs[3]->isVisible = true;
+        pMgr->pObjMgr->bDrawGroupC = 0;
+        pMgr->pObjMgr->entities.alleyModels->mSceneFlags = 8;
+    }
+
+    pMgr->field_0x72 = hide;
 }
 
 void fn_8032EFF8() {}
