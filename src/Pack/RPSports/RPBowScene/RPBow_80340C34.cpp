@@ -9,8 +9,37 @@
 extern "C" void fn_803256C4(void* pLane, BowlingPhysicsData* pData);
 extern "C" void fn_80327558(void* pLane);
 extern "C" void fn_80340304(void* pSub);
-extern "C" void fn_80340C48(void* pSub);
-extern "C" void fn_80340FEC(void* pSub);
+
+// One saved lane record. Field meanings are not known yet.
+struct RPBowLaneRecordBlockA {
+    u32 words[0x108];
+};
+
+struct RPBowLaneRecordBlockB {
+    u32 words[0x3D];
+};
+
+// A word the record copy skips: its assignment does nothing
+struct RPBowLaneRecordEmpty {
+    u32 unused;
+
+    RPBowLaneRecordEmpty& operator=(const RPBowLaneRecordEmpty&) { return *this; }
+};
+
+struct RPBowLaneRecord {
+    u8 flag;                      // at 0x0
+    RPBowLaneRecordBlockA blockA; // at 0x4
+    RPBowLaneRecordEmpty gap;     // at 0x424 (not copied)
+    RPBowLaneRecordBlockB blockB; // at 0x428
+    u8 flag2;                     // at 0x51C
+    f32 value;                    // at 0x520
+};
+
+// Two record buffers that can be copied into each other
+struct RPBowLaneRecordStore {
+    RPBowLaneRecord* pWork;  // at 0x0
+    RPBowLaneRecord* pSaved; // at 0x4
+};
 
 struct RPBowLaneSlot {
     u8 _00[0x30];
@@ -62,13 +91,34 @@ void fn_80342D60(LaneContext* pLane, RPBowPinSetterModel* pPinSetter) {
     pValues[17] = 1.0f;
 }
 
+/**
+ * @brief Copies the saved records back into the work buffer
+ */
+void fn_80340C48(RPBowLaneRecordStore* pStore) {
+    for (int i = 0; i < 48; i++) {
+        pStore->pWork[i] = pStore->pSaved[i];
+    }
+}
+
+/**
+ * @brief Saves the work buffer's records
+ */
+void fn_80340FEC(RPBowLaneRecordStore* pStore) {
+    for (int i = 0; i < 48; i++) {
+        pStore->pSaved[i] = pStore->pWork[i];
+    }
+}
+
+#pragma push
+#pragma dont_inline on
 void fn_80342D58(RPBowLaneVariant* pLane) {
-    fn_80340FEC(pLane->pSub);
+    fn_80340FEC(static_cast<RPBowLaneRecordStore*>(pLane->pSub));
 }
 
 void fn_80342D50(RPBowLaneVariant* pLane) {
-    fn_80340C48(pLane->pSub);
+    fn_80340C48(static_cast<RPBowLaneRecordStore*>(pLane->pSub));
 }
+#pragma pop
 
 /**
  * @brief Resets the lane, then clears the extra work area
