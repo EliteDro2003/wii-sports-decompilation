@@ -73,6 +73,8 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **An extra `blt` in a switch.** A nested switch with one real case needed empty `case 2: break; case 3: break;` entries to get the original's extra `blt` to the end (`RPUtlCollider::Collide`).
 - **A negated argument.** `VEC3Scale(&out, &n, -depth)` matched. `depth = -depth;` followed by passing `depth` put the result in a new register.
 - **Pointer locals and saved registers.** An initialized pointer local (`RPUtlKclHeader* pKcl = pOwner->pKcl;`) placed the load early, as the original does. A pointer local to a global took a new saved register; using the global directly did not.
+- **An empty static initializer.** A `.ctors` entry that points to a bare `blr` came from `VEC3 arr[2] = {VEC3(), VEC3()};`. A plain `VEC3 arr[2];` emits no initializer.
+- **Float register order follows declaration order.** Declaring `dz`, `dy`, `dx` first and assigning them later reversed their register numbers to match the original.
 
 ## Still blocked
 
