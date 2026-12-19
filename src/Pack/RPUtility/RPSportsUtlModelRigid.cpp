@@ -9,6 +9,7 @@
 extern const f32 lbl_804C1B88; // FLT_EPSILON
 extern const f32 lbl_804C1B8C; // 1.0f
 extern const f32 lbl_804C1B90; // 0.0f
+extern const f32 lbl_804C1B94; // -0.4f
 
 inline RPSportsUtlModel::~RPSportsUtlModel() {}
 
@@ -93,6 +94,9 @@ inline EGG::Vector3f& AsVec(nw4r::math::VEC3& rVec) {
 }
 } // namespace
 
+// Sum of a box's corners (in RPUtility)
+extern "C" EGG::Vector3f fn_801C32B4(const RPSportsUtlModelRigidVecPair* pBox);
+
 // Multiplies a vector by a matrix (in RPUtility)
 extern "C" EGG::Vector3f fn_801C3250(const nw4r::math::MTX34& rMtx,
                                      const EGG::Vector3f& rVec);
@@ -130,6 +134,139 @@ RPSportsUtlModelRigid::RPSportsUtlModelRigid(
     mpPair0 = new RPSportsUtlModelRigidVecPair();
     mpPair1 = new RPSportsUtlModelRigidVecPair();
     mpPair2 = new RPSportsUtlModelRigidVecPair();
+}
+
+void RPSportsUtlModelRigid::Collide(int num,
+                                    const RPSportsUtlModelRigidContact* pContacts,
+                                    EGG::Vector3f* pResponse,
+                                    RPSportsUtlModelRigidHit* pHits,
+                                    int noBounce) {
+    mpPair0->Reset(EGG::Vector3f::zero);
+    mpPair1->Reset(EGG::Vector3f::zero);
+    mpPair2->Reset(EGG::Vector3f::zero);
+
+    const RPSportsUtlModelRigidContact* pContact = pContacts;
+    RPSportsUtlModelRigidHit* pHit = pHits;
+    for (int i = 0; i < num; i++, pContact++, pHit++) {
+        mpPair0->Extend(pContact->normal * pContact->depth);
+
+        if (AsVec(mVec1C).dot(pContact->normal) < lbl_804C1B90) {
+            EGG::Vector3f linVel(EGG::Vector3f::zero);
+            EGG::Vector3f angVel(EGG::Vector3f::zero);
+            EGG::Plane3f plane(pContact->normal, EGG::Vector3f::zero);
+
+            EGG::Vector3f slideVel = plane.project(AsVec(mVec1C));
+            int state = GetContactState(pContact->normal, NULL);
+            EGG::Vector3f arm = -pContact->normal * mParam.radius;
+            EGG::Vector3f spin = fn_801C3250(mMtx, mVecE0);
+            EGG::Vector3f spinVel = spin.cross(arm);
+            f32 spinSpeed = spinVel.length();
+            EGG::Vector3f vel = slideVel + spinVel;
+            f32 speed = vel.length();
+
+            EGG::Vector3f normVel =
+                pContact->normal * AsVec(mVec1C).dot(pContact->normal);
+            EGG::Vector3f bounceVel = -normVel;
+            EGG::Vector3f negNormal = -pContact->normal;
+            f32 impulse = (lbl_804C1B8C + pContact->restitution) *
+                          -bounceVel.length() /
+                          (lbl_804C1B8C / mParam.mass + lbl_804C1B90);
+
+            f32 friction = pContact->staticFriction;
+            if (state == 1) {
+                friction = pContact->kineticFriction;
+            }
+
+            EGG::Vector3f dir(EGG::Vector3f::zero);
+            if (state == 2) {
+                dir = slideVel;
+            } else {
+                dir = vel;
+            }
+            dir.normalise();
+
+            EGG::Vector3f force =
+                negNormal * impulse + (dir * friction) * impulse;
+            EGG::Vector3f dLin = force / mParam.mass;
+            EGG::Vector3f dAng = arm.cross(force) / mInertia;
+            EGG::Vector3f dLinPlane = plane.project(dLin);
+            f32 slide = dLinPlane.length();
+            if (slide <= lbl_804C1B88) {
+                slide = lbl_804C1B88;
+            }
+
+            if (state == 2) {
+                dAng *= lbl_804C1B94;
+            }
+
+            EGG::Vector3f dAngLocal = fn_801C3250(mInvMtx, dAng);
+
+            if (state == 2) {
+                EGG::Vector3f next = plane.project(AsVec(mVec1C) + dLin);
+                if (slideVel.dot(next) < lbl_804C1B90) {
+                    dLin = -slideVel +
+                           pContact->normal * dLin.dot(pContact->normal);
+                    dAngLocal *= plane.project(dLin).length() / slide;
+                }
+            }
+
+            if (state == 1) {
+                EGG::Vector3f next = dLin + dAng.cross(arm);
+                next = plane.project(next);
+                f32 nextSpeed = next.length();
+                if (nextSpeed > speed) {
+                    if (nextSpeed <= lbl_804C1B88) {
+                        dLin = -slideVel +
+                               pContact->normal * dLin.dot(pContact->normal);
+                        dAngLocal *= plane.project(dLin).length() / slide;
+                    } else {
+                        EGG::Vector3f tan = plane.project(dLin);
+                        dLin -= tan * (lbl_804C1B8C - speed / nextSpeed);
+                        dAngLocal *= plane.project(dLin).length() / slide;
+                    }
+                }
+            }
+
+            EGG::Vector3f localNormal = fn_801C3250(mInvMtx, pContact->normal);
+            EGG::Vector3f normSpin = localNormal * mVecE0.dot(localNormal);
+            if (state == 0) {
+                dLin += pContact->normal * AsVec(mVec1C).dot(pContact->normal) -
+                        AsVec(mVec1C);
+                dAngLocal = normSpin - mVecE0;
+            }
+
+            EGG::Vector3f spinDir = normSpin;
+            if (spinDir.normalise() <= pContact->spinFriction) {
+                angVel -= normSpin;
+            } else {
+                angVel -= spinDir * pContact->spinFriction;
+            }
+
+            linVel += dLin;
+            angVel += dAngLocal;
+            mpPair1->Extend(linVel);
+            mpPair2->Extend(angVel);
+
+            if (pHits != NULL) {
+                pHit->hit = true;
+                pHit->pos = AsVec(mPos) + arm;
+                pHit->impulse = mParam.mass * linVel.length();
+            }
+        } else if (pHits != NULL) {
+            pHit->hit = false;
+        }
+    }
+
+    pResponse[0] = fn_801C32B4(mpPair0);
+    pResponse[1] = fn_801C32B4(mpPair1);
+    pResponse[2] = fn_801C32B4(mpPair2);
+
+    if (noBounce) {
+        f32 y = mVec1C.y + pResponse[1].y;
+        if (y > lbl_804C1B90 && y <= mParam.unk8) {
+            pResponse[1].y = -mVec1C.y;
+        }
+    }
 }
 
 void RPSportsUtlModelRigid::Step() {

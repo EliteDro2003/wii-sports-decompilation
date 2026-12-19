@@ -35,8 +35,57 @@ struct RPSportsUtlModelRigidParam {
 struct RPSportsUtlModelRigidVecPair {
     RPSportsUtlModelRigidVecPair();
 
-    nw4r::math::VEC3 first;  // at 0x0
-    nw4r::math::VEC3 second; // at 0xC
+    void Reset(const EGG::Vector3f& rVec) {
+        second = rVec;
+        for (int i = 0; i < 3; i++) {
+            first(i) = second(i);
+        }
+    }
+
+    void Extend(const EGG::Vector3f& rVec) {
+        if (rVec.x < first.x) {
+            first.x = rVec.x;
+        }
+        if (rVec.y < first.y) {
+            first.y = rVec.y;
+        }
+        if (rVec.z < first.z) {
+            first.z = rVec.z;
+        }
+        if (rVec.x > second.x) {
+            second.x = rVec.x;
+        }
+        if (rVec.y > second.y) {
+            second.y = rVec.y;
+        }
+        if (rVec.z > second.z) {
+            second.z = rVec.z;
+        }
+    }
+
+    EGG::Vector3f first;  // at 0x0 (minimum)
+    EGG::Vector3f second; // at 0xC (maximum)
+};
+
+/**
+ * @brief Contact plane passed to RPSportsUtlModelRigid::Collide
+ */
+struct RPSportsUtlModelRigidContact {
+    f32 restitution;      // at 0x0
+    f32 staticFriction;   // at 0x4
+    f32 kineticFriction;  // at 0x8
+    EGG::Vector3f normal; // at 0xC
+    f32 depth;            // at 0x18
+    f32 spinFriction;     // at 0x1C
+};
+
+/**
+ * @brief Per-contact result of RPSportsUtlModelRigid::Collide
+ */
+struct RPSportsUtlModelRigidHit {
+    bool hit;          // at 0x0
+    EGG::Vector3f pos; // at 0x4
+    f32 impulse;       // at 0x10
 };
 
 /**
@@ -80,6 +129,19 @@ public:
      * @return 0 if at rest, 2 if rolling without slipping, otherwise 1
      */
     int GetContactState(const EGG::Vector3f& rNormal, EGG::Vector3f* pVel);
+
+    /**
+     * @brief Responds to a set of contact planes
+     *
+     * @param num Number of contacts
+     * @param pContacts Contacts
+     * @param[out] pResponse Push-out, linear and angular velocity changes
+     * @param[out] pHits Per-contact results (optional)
+     * @param noBounce Whether to cancel small upward bounces
+     */
+    void Collide(int num, const RPSportsUtlModelRigidContact* pContacts,
+                 EGG::Vector3f* pResponse, RPSportsUtlModelRigidHit* pHits,
+                 int noBounce);
 
     /**
      * @brief Advances the body by one frame
