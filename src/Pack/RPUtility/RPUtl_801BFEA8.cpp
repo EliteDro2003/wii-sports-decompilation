@@ -2,7 +2,7 @@
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-// TODO: The empty static initializer is not emitted yet. TestPrism (94.6%)
+// TODO: TestPrism (94.6%)
 // and Collide (97.5%) differ only in float registers and scheduling.
 
 /**
@@ -45,7 +45,7 @@ struct RPUtlKclOwner {
 };
 
 RPUtlColliderHit lbl_804A4848;
-nw4r::math::VEC3 lbl_804A4868[2];
+nw4r::math::VEC3 lbl_804A4868[2] = {nw4r::math::VEC3(), nw4r::math::VEC3()};
 
 static inline f32 Dot(const nw4r::math::VEC3* pA,
                       const nw4r::math::VEC3* pB) {
