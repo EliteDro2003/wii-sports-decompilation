@@ -5,19 +5,14 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
-// TODO: Use literals once every function in the unit is written.
-extern const f32 lbl_804C1B88; // FLT_EPSILON
-extern const f32 lbl_804C1B8C; // 1.0f
-extern const f32 lbl_804C1B90; // 0.0f
-extern const f32 lbl_804C1B94; // -0.4f
 
 inline RPSportsUtlModel::~RPSportsUtlModel() {}
 
 inline RPSportsUtlModelRigidParam::RPSportsUtlModelRigidParam() {
-    unk10 = lbl_804C1B88;
-    unk14 = lbl_804C1B88;
-    unk18 = lbl_804C1B90;
-    unk1C = lbl_804C1B90;
+    unk10 = FLT_EPSILON;
+    unk14 = FLT_EPSILON;
+    unk18 = 0.0f;
+    unk1C = 0.0f;
 }
 
 inline RPSportsUtlModelRigidVecPair::RPSportsUtlModelRigidVecPair()
@@ -76,7 +71,7 @@ inline void SetMtx9RT(nw4r::math::MTX34* pMtx, f32 zz, f32 zy, f32 zx, f32 yz,
 }
 
 inline bool IsZeroSq(const EGG::Vector3f& rVec) {
-    return rVec.squaredLength() <= lbl_804C1B88;
+    return rVec.squaredLength() <= FLT_EPSILON;
 }
 
 inline void Transpose(nw4r::math::MTX34* pDst, const nw4r::math::MTX34* pSrc) {
@@ -119,9 +114,9 @@ RPSportsUtlModelRigid::RPSportsUtlModelRigid(
 
     mPos = EGG::Vector3f::zero;
     mVec1C = EGG::Vector3f::zero;
-    nw4r::math::VEC3 axisX(lbl_804C1B8C, lbl_804C1B90, lbl_804C1B90);
-    nw4r::math::VEC3 axisY(lbl_804C1B90, lbl_804C1B8C, lbl_804C1B90);
-    nw4r::math::VEC3 axisZ(lbl_804C1B90, lbl_804C1B90, lbl_804C1B8C);
+    nw4r::math::VEC3 axisX(1.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 axisY(0.0f, 1.0f, 0.0f);
+    nw4r::math::VEC3 axisZ(0.0f, 0.0f, 1.0f);
 
     mAxisX = axisX;
     mAxisY = axisY;
@@ -141,16 +136,17 @@ void RPSportsUtlModelRigid::Collide(int num,
                                     EGG::Vector3f* pResponse,
                                     RPSportsUtlModelRigidHit* pHits,
                                     int noBounce) {
+    f32 zero = 0.0f;
     mpPair0->Reset(EGG::Vector3f::zero);
     mpPair1->Reset(EGG::Vector3f::zero);
     mpPair2->Reset(EGG::Vector3f::zero);
 
     const RPSportsUtlModelRigidContact* pContact = pContacts;
     RPSportsUtlModelRigidHit* pHit = pHits;
-    for (int i = 0; i < num; i++, pContact++, pHit++) {
+    for (int i = 0; i < num; i++) {
         mpPair0->Extend(pContact->normal * pContact->depth);
 
-        if (AsVec(mVec1C).dot(pContact->normal) < lbl_804C1B90) {
+        if (AsVec(mVec1C).dot(pContact->normal) < zero) {
             EGG::Vector3f linVel(EGG::Vector3f::zero);
             EGG::Vector3f angVel(EGG::Vector3f::zero);
             EGG::Plane3f plane(pContact->normal, EGG::Vector3f::zero);
@@ -168,9 +164,9 @@ void RPSportsUtlModelRigid::Collide(int num,
                 pContact->normal * AsVec(mVec1C).dot(pContact->normal);
             EGG::Vector3f bounceVel = -normVel;
             EGG::Vector3f negNormal = -pContact->normal;
-            f32 impulse = (lbl_804C1B8C + pContact->restitution) *
+            f32 impulse = (1.0f + pContact->restitution) *
                           -bounceVel.length() /
-                          (lbl_804C1B8C / mParam.mass + lbl_804C1B90);
+                          (1.0f / mParam.mass + zero);
 
             f32 friction = pContact->staticFriction;
             if (state == 1) {
@@ -191,19 +187,19 @@ void RPSportsUtlModelRigid::Collide(int num,
             EGG::Vector3f dAng = arm.cross(force) / mInertia;
             EGG::Vector3f dLinPlane = plane.project(dLin);
             f32 slide = dLinPlane.length();
-            if (slide <= lbl_804C1B88) {
-                slide = lbl_804C1B88;
+            if (slide <= FLT_EPSILON) {
+                slide = FLT_EPSILON;
             }
 
             if (state == 2) {
-                dAng *= lbl_804C1B94;
+                dAng *= -0.4f;
             }
 
             EGG::Vector3f dAngLocal = fn_801C3250(mInvMtx, dAng);
 
             if (state == 2) {
                 EGG::Vector3f next = plane.project(AsVec(mVec1C) + dLin);
-                if (slideVel.dot(next) < lbl_804C1B90) {
+                if (slideVel.dot(next) < zero) {
                     dLin = -slideVel +
                            pContact->normal * dLin.dot(pContact->normal);
                     dAngLocal *= plane.project(dLin).length() / slide;
@@ -215,13 +211,13 @@ void RPSportsUtlModelRigid::Collide(int num,
                 next = plane.project(next);
                 f32 nextSpeed = next.length();
                 if (nextSpeed > speed) {
-                    if (nextSpeed <= lbl_804C1B88) {
+                    if (nextSpeed <= FLT_EPSILON) {
                         dLin = -slideVel +
                                pContact->normal * dLin.dot(pContact->normal);
                         dAngLocal *= plane.project(dLin).length() / slide;
                     } else {
                         EGG::Vector3f tan = plane.project(dLin);
-                        dLin -= tan * (lbl_804C1B8C - speed / nextSpeed);
+                        dLin -= tan * (1.0f - speed / nextSpeed);
                         dAngLocal *= plane.project(dLin).length() / slide;
                     }
                 }
@@ -255,6 +251,8 @@ void RPSportsUtlModelRigid::Collide(int num,
         } else if (pHits != NULL) {
             pHit->hit = false;
         }
+        pContact++;
+        pHit++;
     }
 
     pResponse[0] = fn_801C32B4(mpPair0);
@@ -263,7 +261,7 @@ void RPSportsUtlModelRigid::Collide(int num,
 
     if (noBounce) {
         f32 y = mVec1C.y + pResponse[1].y;
-        if (y > lbl_804C1B90 && y <= mParam.unk8) {
+        if (y > 0.0f && y <= mParam.unk8) {
             pResponse[1].y = -mVec1C.y;
         }
     }
@@ -297,7 +295,7 @@ void RPSportsUtlModelRigid::Step() {
     EGG::Matrix34f rot;
     EGG::Vector3f axis = fn_801C3250(mtx, mVecE0);
     f32 angle = axis.normalise();
-    if (angle > lbl_804C1B88) {
+    if (angle > FLT_EPSILON) {
         EGG::Vector3f newX;
         EGG::Vector3f newY;
         EGG::Vector3f newZ;
@@ -320,7 +318,7 @@ void RPSportsUtlModelRigid::Step() {
         newX = newY.cross(newZ);
         newX.normalise();
         if (IsZeroSq(newX)) {
-            newX = EGG::Vector3f(-newZ.z, lbl_804C1B90, newZ.x);
+            newX = EGG::Vector3f(-newZ.z, 0.0f, newZ.x);
             newX.normalise();
             newY = newZ.cross(newX);
             newX = newY.cross(newZ);
@@ -394,7 +392,7 @@ void RPSportsUtlModelRigid::CalcContact(EGG::Vector3f* pLinVel,
 
     EGG::Vector3f dir = rVel;
     dir.normalise();
-    bool zero = dir.squaredLength() <= lbl_804C1B88;
+    bool zero = dir.squaredLength() <= FLT_EPSILON;
     if (zero) {
         return;
     }
