@@ -1391,7 +1391,6 @@ config.libs = [
             Object(Matching, "Pack/RPUtility/RPUtl_801C4704.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtl_801C4828.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlBaseSequence.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtl_801C4B7C.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPSportsUtlModelRigid.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtl_801C67B8.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlLytFrameCursor.cpp"),

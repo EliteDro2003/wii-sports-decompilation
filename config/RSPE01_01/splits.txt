@@ -3588,14 +3588,10 @@ Pack/RPUtility/RPUtlBaseSequence.cpp:
 	.text       start:0x801C4900 end:0x801C4B7C
 	.data       start:0x803C1A08 end:0x803C1A60
 
-Pack/RPUtility/RPUtl_801C4B7C.cpp:
-	.text       start:0x801C4B7C end:0x801C6464
-	.sdata2     start:0x804C1B88 end:0x804C1B98
-
 Pack/RPUtility/RPSportsUtlModelRigid.cpp:
-	.text       start:0x801C6464 end:0x801C67B8
+	.text       start:0x801C4B7C end:0x801C67B8
 	.data       start:0x803C1A60 end:0x803C1AD8
-	.sdata2     start:0x804C1B98 end:0x804C1BA0
+	.sdata2     start:0x804C1B88 end:0x804C1BA0
 
 Pack/RPUtility/RPUtl_801C67B8.cpp:
 	.text       start:0x801C67B8 end:0x801C8330
