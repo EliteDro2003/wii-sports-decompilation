@@ -184,6 +184,7 @@ void RPUtlLytFrameCursor::UpdateFrame(int idx) {
 
     f32 offset = 2.0f * (2.0f * (static_cast<f32>(count) / half)) + -2.0f;
 
+    nw4r::math::VEC3 pos;
     nw4r::math::VEC2 base;
     if (mAlignH == 0) {
         base.x = unk22C.x * 0.5f * unk234.x + unk23C.x;
@@ -209,7 +210,6 @@ void RPUtlLytFrameCursor::UpdateFrame(int idx) {
             pPane->SetAlpha(CalcAlpha());
         }
 
-        nw4r::math::VEC2 pos;
         if (i % 2 == 0) {
             pos.x = base.x + -(unk22C.x * 0.5f * unk234.x + offset);
         } else {
@@ -222,6 +222,7 @@ void RPUtlLytFrameCursor::UpdateFrame(int idx) {
             pos.y = base.y + -(unk22C.y * 0.5f * unk234.y + offset);
         }
 
+        pos.z = 0.0f;
         pPane->SetTranslate(pos);
     }
 }
