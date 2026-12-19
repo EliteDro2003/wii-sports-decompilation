@@ -1,6 +1,7 @@
 #include <Pack/RPKernel.h>
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility.h>
+#include <Pack/RPUtility/RPUtlLytFrameCursor.h>
 #include <Pack/RPUtility/RPUtlLytAnmSocket.h>
 
 #include <egg/core.h>
@@ -59,11 +60,15 @@ inline void DrawLine2D(u32 argb, u8 width, f32 x1, f32 y1, f32 x2, f32 y2) {
 }
 
 
-extern "C" void fn_801C40C0() {}
+void RPUtlLytFrameBase::Draw() {}
 
-extern "C" void fn_801C40BC() {}
+void RPUtlLytFrameBase::Calc() {}
 
-extern "C" void fn_801C40B8() {}
+void RPUtlLytFrameBase::Reset() {}
+
+RPUtlLytFrameBase::RPUtlLytFrameBase() {
+    mpAccessor = RPSysLytResAccessor::create(NULL);
+}
 
 extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
                             RPSysLytResAccessor* pAccessor) {
@@ -285,7 +290,7 @@ extern "C" BOOL fn_801C3490(const RPUtlLytClipper* pClipper,
     return TRUE;
 }
 
-extern "C" void fn_801C348C() {}
+void RPUtlLytFrameBase::VF_0x18() {}
 
 // Two unknown layout objects that each pick one animation from a table and
 // start it from the beginning.

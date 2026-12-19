@@ -30,13 +30,13 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
 
 ## Phase 2: Shared foundations
 
-- [ ] **RP Utility**: 29.2% matched, 77 KB
+- [ ] **RP Utility**: 40.7% matched, 77 KB
   - [x] `RPUtlAccAnalyzer`
   - [ ] `RPUtlRigid` (10/13 functions)
   - [x] `RPUtlObject`, `RPUtlViewClipper`, `RPUtlModel`, `RPUtlKokeshi`, `RPUtlBaseSequence`, `RPUtlLyt`, `RPUtlRigidCollider` (`RPUtl_801C0D90`) and the debug stubs
   - [x] `RPUtlSimpleShadow`, `RPSportsUtlModel`
   - [ ] `RPSportsUtlModelRigid`, `RPUtl_801BFEA8` (`RPUtlCollider`)
-  - [ ] `RPUtlMath` (15/21), `RPUtlDirMath` (13/14), `RPUtlMapData` (3/4), `RPUtlLytBase` (23/28)
+  - [ ] `RPUtlMath` (15/21), `RPUtlDirMath` (13/14), `RPUtlMapData` (3/4), `RPUtlLytBase` (24/28), `RPUtlLytFrameCursor` (11/13), `RPUtl_801BFEA8` (5/7), `RPSportsUtlModelRigid` (98.8%)
 - [ ] **RP Sports Common**: 0.1%, 286 KB; players, Miis, shared sports logic
 - [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on
   - [x] `RPGrpTexture`, `RPGrpShadowTexture`, `RPGrpModelResManager` (2026-12-18)

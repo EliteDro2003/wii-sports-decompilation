@@ -3,7 +3,7 @@
 Current state of this repo, for whoever picks it up next: a person or a Claude session.
 Update it at the end of every working session. The plan lives in [ROADMAP.md](ROADMAP.md).
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
 
 ## Goal
 
@@ -68,7 +68,7 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-18 (`ninja progress`): 37.34% matched overall, 30.97% fully linked. The upstream figure on [decomp.dev](https://decomp.dev/doldecomp/ogws) at `61640c9` (14 Dec 2026) was 35.4% and 28.9%.
+Local build on 2026-12-19 (`ninja progress`): 37.60% matched overall, 30.97% fully linked. The upstream figure on [decomp.dev](https://decomp.dev/doldecomp/ogws) at `61640c9` (14 Dec 2026) was 35.4% and 28.9%.
 
 | Area | Matched | Size |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Local build on 2026-12-18 (`ninja progress`): 37.34% matched overall, 30.97% ful
 | RVL SDK | 51.9% | 738 KB (mostly replaced by Aurora/shims in a port) |
 | RVLFaceLib / Home Menu lib | 100% | 62 / 46 KB |
 | RP Kernel / System / Graphics / Audio | 60.5 / 86.9 / 56.4 / 83.0% | 97 / 50 / 56 / 14 KB |
-| RP Utility | 29.2% matched, 20.4% linked (253/446 functions, 2026-12-18) | 77 KB |
+| RP Utility | 40.65% matched, 20.40% linked (2026-12-19) | 77 KB |
 | RP Sports Common | 0.1% | 286 KB |
 | Tennis / Baseball / Golf / Boxing | 0.0 / 0.0 / 0.1 / 0.0% | 232 / 255 / 230 / 302 KB |
 | Bowling | 22.8% matched, 2.9% linked (464/629 functions, 2026-12-18) | 264 KB |
@@ -108,7 +108,9 @@ Local build on 2026-12-18 (`ninja progress`): 37.34% matched overall, 30.97% ful
 | `Pack/RPUtility/RPUtlMath.cpp` | `master` | 15/21, not linked. Vector, matrix and random helpers. |
 | `Pack/RPUtility/RPUtlMapData.cpp` | `master` | 3/4, not linked. Relocatable map file with objects, paths and points. `Relocate` differs in register allocation. |
 | `Pack/RPUtility/RPUtlLyt.cpp` | `master` | 30/30, linked. Layout object with an animation table (`RPUtlLytAnm`) and a pane table. |
-| `Pack/RPUtility/RPUtlLytBase.cpp` | `master` | 23/28, not linked. Debug draw, easing, color and clip helpers with unknown owners, mostly `extern "C"`. |
+| `Pack/RPUtility/RPUtlLytBase.cpp` | `master` | 24/28, not linked. Debug draw, easing, color and clip helpers with unknown owners, mostly `extern "C"`, plus the `RPUtlLytFrameBase` base class (constructor and empty virtuals). |
+| `Pack/RPUtility/RPUtlLytFrameCursor.cpp` | `master` | 11/13, not linked. Cursor that moves between three screen targets. `UpdateFrame` is at 92.7%; `fn_801C8A08` (0xD04) is not written. |
+| `Pack/RPUtility/RPUtl_801BFEA8.cpp` | `master` | 5/7, not linked. `RPUtlCollider` with KCL collision. `Collide` is at 97.8%, `TestPrism` at 94.6%. |
 | `Pack/RPUtility/RPUtlSimpleShadow.cpp` | `master` | 4/4, linked. Blob shadow drawn as a translucent textured quad. Named `RPGrpRenderer::sViewMtx`, the current view matrix. Tennis uses it. |
 | `Pack/RPGraphics/RPGrpTexture.cpp` | `master` | Upstream unit, now 4/4 and linked. The by-name constructor matched once the `ResFile` was a named local: `ResFile file = mgr->GetData<Type_ResFile>(handle);` then `file.GetResTex(pName)`. |
 | `Pack/RPGraphics/RPGrpShadowTexture.cpp` | `master` | Upstream unit, now 3/3 and linked. `Replace`'s buffer must not be a multiple of 8 bytes, or MWCC 8-aligns it. 255 is a guess; 257 and 260 also match. |
@@ -118,6 +120,7 @@ Local build on 2026-12-18 (`ninja progress`): 37.34% matched overall, 30.97% ful
 | `Pack/RPSystem/RPSysLoadScene.cpp` | `master` | Upstream unit, now 11/11 and linked once `drawTimeStamp` moved to the next unit (see below). |
 | `Pack/RPSystem/RPSysTagParms.cpp` | `master` | Upstream unit, now linked. `RPSysTagParameters::add` and the `RPSysTagParm` accessors are inline in the header; `RPSysTagParm::read/write/dump` are defined at the end of the `.cpp`. |
 | `Pack/RPUtility/RPSportsUtlModel.cpp` | `master` | 21/21, linked. Renamed from `RPSportsUtlModel_unsplit.cpp`. Model with a position, two unknown vectors, an X/Y/Z basis, a uniform scale and an `RPGrpModel*`, behind virtual getters and setters. Bases: `RP_DEBUG_STUB_1`, `IRPSysHostIOSocket`, `IRPGrpDrawObject`. |
+| `Pack/RPUtility/RPSportsUtlModelRigid.cpp` | `master` | 98.8%, not linked. Merged with the old `RPUtl_801C4B7C` split, which belongs to the same source file. Left: the `Collide` loop entry, `GetSpinVelocity`, `CalcContact` and the `.sdata2` order. |
 | `Pack/RPSystem/RPSysFontManager.cpp` | `master` | Upstream unit, now 5/5 and linked. `LoadResFont` is inline-only (no symbol in the original) and assigns `mpResFontData[idx]` directly from `GetFileFromArchive`. |
 | `Pack/RPSports/RPBowScene/RPBowTrajectoryGuide.cpp` | `master` | Upstream unit, now 8/8 and linked. Needed the `RPBowDebugObject` base, the slot 0x14 stub and the split fix. |
 
@@ -196,13 +199,13 @@ Newest first. One entry per working session: what changed, what's next.
 
 - **2026-12-18 (RP Utility, parallel sessions)**
   - `RPUtlLytBase.cpp` (on `master`): 23 of 28 functions match; the unit stays NonMatching. It is a grab bag of helpers with unknown owners, so most keep their address names as `extern "C"` functions over local structs: an easing curve (`fn_801C32BC`), a 3x3 rotate, GX position writers, debug line, quad, strip and text helpers that take a 0xAARRGGBB color, two animation-start helpers, a color-slot loop and a four-plane sphere test. Left: `fn_801C3D40` (rectangle outline, register allocation only), `fn_801C3574` (frustum setup, 0x278 bytes), `fn_801C32B4` (calls `EGG::Vector3f::operator+` out of line), the constructor `fn_801C4074` and the static initializer.
-  - Three sessions worked in worktrees. Their branches are **not merged into `master` yet**; each says the full build still hashes to `8bb42297…`.
+  - Three sessions worked in worktrees. Their branches are now merged into `master`, and the full build still hashes to `8bb42297…`. On merge, the four empty `extern "C"` stubs that the `RPUtlLytFrameBase` vtable points to became its `Reset`, `Calc`, `Draw` and `VF_0x18`, and its constructor (`fn_801C4074`) matched.
     - `refs/heads/claude/rputl-model-rigid-37c544`: `RPSportsUtlModelRigid` matched and linked (0x108-byte rigid model that Bowling's ball uses), and `RPUtlMath::GetColumn` matches. It then merged the `RPUtl_801C4B7C` split into the same unit, because the constructor reads that split's floats. 5 of its 8 functions match, `CalcContact` and `GetSpinVelocity` are close, and `fn_801C5240` (0xBF8, contact against several planes) is not written. The merged unit is NonMatching for now, so it no longer counts as linked. It reads the floats through `extern` declarations until every function matches. `EGG::Plane3f` gained a `(normal, point)` constructor and a `const` `project`. Notes for `fn_801C5240` are in `rputl-model-rigid.md` in the app's shared notes folder.
     - `refs/heads/claude/rputl-collider-489e48`: `RPUtl_801BFEA8.cpp` (`RPUtlCollider`). `CollideKcl` and three virtuals match, `Collide` is at 97.5% and `TestPrism` at 94.6%. The collision model is the KCL format. The collider field at 0x4 is a shape type (`mType`: sphere, KCL, plane), not an enable flag. A plane keeps its normal at 0x44, where a sphere keeps its radius. Bowling's `RPBow_803349E0.cpp` has its own copy of the KCL structs.
     - `refs/heads/claude/rputl-lyt-frame-cursor-b7389e`: `RPUtlLytFrameCursor.cpp`, 10 of 13 functions match and `UpdateFrame` is at 91%. `CalcAlpha` (0x314) and `fn_801C8A08` (0xD04) are not written. Its base class `RPUtlLytFrameBase` lives in `RPUtlLytBase.cpp`, and the branch renames `fn_801C4074` and `fn_801C348C` to that class's constructor and `VF_0x18`. `master` still defines `fn_801C348C` as an `extern "C"` function, so merging needs a small fix in `RPUtlLytBase.cpp`.
     - Later round (all three stopped at 96% weekly usage): the model rigid branch decompiled `fn_801C5240` (a contact-plane loop with bounce, friction and spin damping; 21 lines differ, only at the loop entry) and switched the merged unit to literals, so the extern floats are gone. It is at 98.8%; left are that loop entry, `GetSpinVelocity`, `CalcContact` and the `.sdata2` order (EPS, 1.0, 0.0, -0.4, 0.4). The collider branch matched the static initializer and has `Collide` at 97.8% (unit 97.1%). The frame cursor branch matched `CalcAlpha` (11 of 13) and has `UpdateFrame` at 92.7%; `fn_801C8A08` (0xD04) is not started.
   - New MWCC habits from all four are in `docs/matching.md`. The frame cursor's notes on where string literals are pooled are on its branch.
-  - Next: merge the three branches (fix the `RPUtlLytBase.cpp` names), then finish `fn_801C5240`, `Collide`, `TestPrism` and `UpdateFrame`.
+  - Next: finish `fn_801C5240`, `Collide`, `TestPrism` and `UpdateFrame`.
 - **2026-12-18 (second machine, later: parallel sessions)**
   - Overall 37.34% matched, 30.97% linked; Bowling 22.80% matched. None of the new units link yet.
   - New `RPBow_80330FE8.cpp`: `CalculateNpcThrowVelocity` at 98.8%. Only float register numbers differ in the random-velocity part.
