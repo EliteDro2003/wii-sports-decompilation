@@ -281,12 +281,10 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
             f32 radius = pA->mRadius + pB->mRadius;
             if (0.0f < distSq && distSq < radius * radius) {
                 f32 inv = 1.0f / nw4r::math::FSqrt(distSq);
-                nw4r::math::VEC3Scale(&lbl_804A4848.normal, &lbl_804A4848.diff,
+                nw4r::math::VEC3Scale(&lbl_804A4848.normal, pDiff,
                                       -radius * inv + 1.0f);
-                nw4r::math::VEC3Scale(&lbl_804A4868[0], &lbl_804A4848.diff,
-                                      pA->mRadius * inv);
-                nw4r::math::VEC3Scale(&lbl_804A4868[1], &lbl_804A4848.diff,
-                                      -pB->mRadius * inv);
+                nw4r::math::VEC3Scale(&lbl_804A4868[0], pDiff, pA->mRadius * inv);
+                nw4r::math::VEC3Scale(&lbl_804A4868[1], pDiff, -pB->mRadius * inv);
                 lbl_804A4848.hit = TRUE;
             }
             break;
