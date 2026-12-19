@@ -250,11 +250,14 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
     RPUtlColliderHit* pHit = &lbl_804A4848;
     nw4r::math::VEC3* pDiff = &pHit->diff;
 
-    f32 dx = pB->mPos.x - pA->mPos.x;
+    f32 dz;
+    f32 dy;
+    f32 dx;
+    dx = pB->mPos.x - pA->mPos.x;
     pHit->diff.x = dx;
-    f32 dy = pB->mPos.y - pA->mPos.y;
+    dy = pB->mPos.y - pA->mPos.y;
     pHit->diff.y = dy;
-    f32 dz = pB->mPos.z - pA->mPos.z;
+    dz = pB->mPos.z - pA->mPos.z;
     pHit->diff.z = dz;
 
     nw4r::math::VEC3 gap(
