@@ -227,6 +227,64 @@ void RPUtlLytFrameCursor::UpdateFrame(int idx) {
     }
 }
 
+static inline u8 CalcFade(int num, int den) {
+    u8 max = 255;
+    int d = den;
+    return max * (static_cast<f32>(num) / d);
+}
+
+u8 RPUtlLytFrameCursor::CalcAlpha() {
+    if (mState == EState_1) {
+        u8 alpha = 255;
+
+        if (mTimer > 0) {
+            f32 t = static_cast<f32>(mTimer);
+            int n = static_cast<int>(t > 0.0f ? t : -t);
+            int den = 0;
+            alpha = CalcFade(n, den);
+            mTimer--;
+        }
+
+        return alpha;
+    }
+
+    if (mState == EState_Appear) {
+        u8 alpha = 255;
+
+        if (mTimer > 0) {
+            alpha = CalcFade(mTimer, 60);
+            mTimer--;
+        } else {
+            mState = EState_1;
+            unk14 = 1;
+            mTargets[0].mIsValid = false;
+            std::strcpy(mTargets[0].mName, "");
+            mTargets[1].mIsValid = false;
+            std::strcpy(mTargets[1].mName, "");
+        }
+
+        return alpha;
+    }
+
+    if (mState == EState_Disappear) {
+        u8 alpha = 255;
+
+        if (mTimer < 120) {
+            alpha = CalcFade(mTimer, 120);
+            mTimer++;
+        } else {
+            mState = EState_1;
+            mTimer = 0;
+            Target target = mTargets[2];
+            mTargets[1] = target;
+        }
+
+        return alpha;
+    }
+
+    return 255;
+}
+
 EGG::Vector2f RPUtlLytFrameCursor::GetTargetScreenPos() {
     EGG::Vector2f pos(0.0f, 0.0f);
 

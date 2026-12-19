@@ -51,11 +51,11 @@ public:
          * @brief Unknown 0x14-byte block
          */
         struct Rect {
-            u32 unk0;      // at 0x0
-            u32 unk4;      // at 0x4
-            f32 x;         // at 0x8
-            f32 y;         // at 0xC
-            u32 unk10;     // at 0x10
+            f32 unk0;  // at 0x0
+            f32 unk4;  // at 0x4
+            f32 x;     // at 0x8
+            f32 y;     // at 0xC
+            f32 unk10; // at 0x10
         };
 
         f32 unk68;              // at 0x68
@@ -65,6 +65,21 @@ public:
         u8 unk85;               // at 0x85
 
         Target() {}
+
+        Target& operator=(const Target& rOther) {
+            mIsValid = rOther.mIsValid;
+            std::strcpy(mName, rOther.mName);
+            unk68 = rOther.unk68;
+            unk6C = rOther.unk6C;
+            unk70.unk0 = rOther.unk70.unk0;
+            unk70.unk4 = rOther.unk70.unk4;
+            unk70.x = rOther.unk70.x;
+            unk70.y = rOther.unk70.y;
+            unk70.unk10 = rOther.unk70.unk10;
+            unk84 = rOther.unk84;
+            unk85 = rOther.unk85;
+            return *this;
+        }
     };
 
     enum EState {
