@@ -172,6 +172,84 @@ void RPUtlLytFrameCursor::SetFrame(int idx) {
     mpFramePanes[mFrame]->SetVisible(true);
 }
 
+static inline bool IsSamePane(const RPUtlLytFrameCursor::Target& rCur,
+                               nw4r::lyt::Pane* pPane) {
+    RPUtlLytFrameCursor::Target next;
+    next.mSize.width = 0.0f;
+    next.mSize.height = 0.0f;
+    next.Set(pPane);
+    return std::strcmp(pPane->GetName(), rCur.mName) == 0;
+}
+
+static inline bool IsTargetValid(const RPUtlLytFrameCursor::Target& rTarget) {
+    RPUtlLytFrameCursor::Target target = rTarget;
+    return target.mIsValid;
+}
+
+void RPUtlLytFrameCursor::SetTarget(nw4r::lyt::Pane* pPane) {
+    if (IsPaneMissing()) {
+        return;
+    }
+    Target x1;
+    Target x2;
+    x1.mSize.width = 0.0f;
+    x1.mSize.height = 0.0f;
+    x2.mSize.width = 0.0f;
+    x2.mSize.height = 0.0f;
+    x1.mIsValid = false;
+    x2.mIsValid = false;
+
+    if (mEnable != 1 && mState != EState_Appear) {
+        return;
+    }
+
+    if (unk14 == 1) {
+        Target cur = GetTarget(1);
+        if (cur.mIsValid && mState == EState_Appear) {
+            mTargets[2].Set(pPane);
+            Target prev = GetTarget(1);
+            mCurrent.Copy(prev);
+            return;
+        }
+
+        Target cur2 = GetTarget(1);
+        if (cur2.mIsValid) {
+            if (!IsSamePane(mTargets[1], pPane)) {
+                mTimer = 0;
+                Target old = GetTarget(1);
+                mTargets[0].Copy(old);
+                mTargets[1].Set(pPane);
+                Target from = GetTarget(0);
+                mCurrent.Copy(from);
+                mState = EState_1;
+                return;
+            }
+        }
+
+        if (mState == EState_1) {
+            mTargets[1].Set(pPane);
+            if (mTimer > 0) {
+                if (IsTargetValid(mTargets[0])) {
+                    mCurrent = mTargets[0];
+                    return;
+                }
+            }
+            mCurrent = mTargets[1];
+            return;
+        }
+
+        Target cur3 = GetTarget(1);
+        if (cur3.mIsValid && mState == EState_Disappear) {
+            mCurrent.Set(pPane);
+            mTargets[1].Set(pPane);
+            mTargets[2].Set(pPane);
+            return;
+        }
+    }
+
+    mCurrent.Set(pPane);
+}
+
 void RPUtlLytFrameCursor::UpdateFrame(int idx) {
     if (++unk24C < 0 || unk24C > unk250) {
         unk24C = 0;
