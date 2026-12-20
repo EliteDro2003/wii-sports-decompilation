@@ -27,3 +27,10 @@ extern "C" void fn_801C734C(SmoothValue* pSmooth, const f32* pTarget,
         pSmooth->value = pSmooth->value + diff * (farRate * scale);
     }
 }
+
+// Not in the final game (stripped by the linker), but needed to order the
+// float constants. The name and body are guesses.
+extern "C" void SmoothValue_Init(SmoothValue* pSmooth) {
+    pSmooth->count = 0;
+    pSmooth->value = 0.0f;
+}
