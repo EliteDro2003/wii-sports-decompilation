@@ -109,6 +109,14 @@ public:
     /**
      * @brief Gets the starting frame of this animation
      */
+    s16 getEndFrame() const {
+        return mEndFrame;
+    }
+
+    void setLoopFrame(s16 frame) {
+        mLoopFrame = frame;
+    }
+
     s16 getStartFrame() {
         return mStartFrame;
     }

@@ -109,6 +109,29 @@ public:
     }
 
     /**
+     * @brief Gets the last frame of this animation
+     */
+    s16 getEndFrame() const {
+        return mFrameCtrl.getEndFrame();
+    }
+
+    /**
+     * @brief Sets the frame offset applied when looping
+     *
+     * @param frame New loop frame
+     */
+    void setLoopFrame(s16 frame) {
+        mFrameCtrl.setLoopFrame(frame);
+    }
+
+    /**
+     * @brief Gets the current animation position
+     */
+    f32 getFrame() const {
+        return mFrameCtrl.getFrame();
+    }
+
+    /**
      * @brief Sets the current animation position
      *
      * @param frame New frame
