@@ -1408,7 +1408,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSports_801CD384.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSports_801CDD90.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsAppMiiManager.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSports_801CE7F8.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPSports_801CE7F8.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsNWC24Manager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsKokeshiLyt.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsKokeshiLytDebug.cpp"),
