@@ -69,6 +69,10 @@ static inline f32 CalcPixelSize2(const RPGrpScreen* pScreen, f32 size) {
     return 0.5f * pScreen->GetSize().y * (size * invTan);
 }
 
+static inline void SetModelVisible(RPGrpModel* pModel, bool visible) {
+    pModel->SetVisible(visible);
+}
+
 static inline f32 LerpT(f32 t, f32 a, f32 b) {
     return a * (1.0f - t) + b * t;
 }
