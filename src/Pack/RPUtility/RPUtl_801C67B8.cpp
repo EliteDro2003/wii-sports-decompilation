@@ -65,8 +65,8 @@ static inline Vec2 Hermite(const nw4r::math::VEC2& rP0,
     f32 h11 = t * t * t - t * t;
 
     Vec2 out;
-    out.x = h00 * rP0.x + h01 * rP1.x + h10 * rT0.x + h11 * rT1.x;
-    out.y = h00 * rP0.y + h01 * rP1.y + h10 * rT0.y + h11 * rT1.y;
+    out.x = rP0.x * h00 + rP1.x * h01 + rT0.x * h10 + rT1.x * h11;
+    out.y = rP0.y * h00 + rP1.y * h01 + rT0.y * h10 + rT1.y * h11;
     return out;
 }
 
@@ -161,25 +161,26 @@ void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc) {
 void fn_801C67B8(AccHistory* pHistory, int extra, f32 scale0, f32 scale1) {
     f32 threshold = pHistory->threshold;
 
+    int start;
     for (int axis = 0; axis < 3; axis++) {
-        int start = pHistory->spikeStart[axis];
+        start = pHistory->spikeStart[axis];
         if (start >= 0) {
             int end = pHistory->head;
             if (end < start) {
                 end += pHistory->size;
             }
 
+            nw4r::math::VEC2 t0;
+            t0.x = 1.0f;
             f32 slope = pHistory->Filtered(start - 1, axis) -
                         pHistory->Filtered(start - 2, axis);
             int count = end - start;
-
-            nw4r::math::VEC2 t0(
-                1.0f, slope * (scale0 * (extra + count) +
-                               pHistory->slopeBase[0]));
-            nw4r::math::VEC2 t1(
-                1.0f, -slope * (scale1 * (extra + count) +
-                                pHistory->slopeBase[1]));
-            nw4r::math::VEC2 p0(0.0f, pHistory->Filtered(start - 1, axis));
+            nw4r::math::VEC2 t1(1.0f, -slope);
+            nw4r::math::VEC2 p0;
+            p0.x = 0.0f;
+            t0.y = slope * (scale0 * (extra + count) + pHistory->slopeBase[0]);
+            t1.y *= scale1 * (extra + count) + pHistory->slopeBase[1];
+            p0.y = pHistory->Filtered(start - 1, axis);
             nw4r::math::VEC2 p1(extra + count + 1, threshold);
 
             for (int i = start; i < end; i++) {
