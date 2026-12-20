@@ -3,6 +3,7 @@
 
 #include <Pack/RPAudio.h>
 #include <Pack/RPUtility.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <egg/core/eggDisposer.h>
 
 // NOTE: No official symbols exist for this unit. It holds the bowling
@@ -127,19 +128,8 @@ struct RPBowSceneRoot {
     bool field_0x138;                     // at 0x138
 };
 
-// Game setup passed in from the menu
-struct RPBowGameSetup {
-    bool IsMode0() const { return field_0x8 == 0; }
-    bool IsMode1() const { return field_0x8 == 1; }
-    s32 GetMode() const { return field_0x8; }
-
-    u8 _00[0x8];
-    s32 field_0x8; // at 0x8
-    s32 field_0xC; // at 0xC
-};
 
 extern "C" void* lbl_804BF740;
-extern "C" RPBowGameSetup* lbl_804BF708;
 extern "C" s32 fn_801F9410(void* pMgr);
 extern "C" void* fn_801F9390(void* pMgr, s32 playerNo);
 extern "C" BOOL fn_801F8494(void* pPlayer);
@@ -323,16 +313,16 @@ void fn_80313F60(RPBowSceneRoot* pRoot) {
         }
     }
 
-    if (lbl_804BF708 != NULL) {
-        if (lbl_804BF708->GetMode() == 0 || lbl_804BF708->GetMode() == 1) {
+    if (RPSportsStaticMem::instance() != NULL) {
+        if (RPSportsStaticMem::instance()->GetMode() == 0 || RPSportsStaticMem::instance()->GetMode() == 1) {
             pRoot->field_0x124 = 1;
-            if (lbl_804BF708->GetMode() == 0) {
+            if (RPSportsStaticMem::instance()->GetMode() == 0) {
                 pRoot->field_0x138 = 1;
             } else {
                 pRoot->field_0x138 = 0;
             }
 
-            switch (lbl_804BF708->field_0xC) {
+            switch (RPSportsStaticMem::instance()->mUnkC) {
             case 0:
                 fn_80313CCC(pRoot, 3);
                 break;

@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPBowScene/bowling.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsButtonA.h>
 
 // --------------------
 
@@ -596,11 +597,7 @@ struct UnkTutorialHelper {
 };
 
 extern "C" {
-    bool fn_801CFCD4(UnkTutorialHelper*);
-    bool fn_801CFCC4(UnkTutorialHelper*);
     void fn_801CFFE8(UnkTutorialHelper*);
-    void fn_801CFCE8(UnkTutorialHelper*);
-    void fn_801CFD64(UnkTutorialHelper*, nw4r::lyt::Pane*, f32, f32);
     void fn_801CFEA8(UnkTutorialHelper*);
     void fn_801D0044(UnkTutorialHelper*, void*, int);
     void fn_801CFE90(UnkTutorialHelper*);
@@ -671,13 +668,13 @@ void RPBowTutorialLayout::Update() {
             pIn3->setEnabled(1);
 
             fn_801CFFE8((UnkTutorialHelper*)mpTutorialHelper);
-            fn_801CFD64((UnkTutorialHelper*)mpTutorialHelper, mpPane1, 0.0f, 0.0f);
+            ((RPSportsButtonA*)mpTutorialHelper)->Open(mpPane1, 0.0f, 0.0f);
         }
     }
 
     if (mAnimationState == 1 || mAnimationState == 2) {
         if (!unk04) {
-            if (fn_801CFCD4((UnkTutorialHelper*)mpTutorialHelper)) {
+            if (((RPSportsButtonA*)mpTutorialHelper)->IsWait()) {
                 mpLayout->unbindAllAnmObj();
                 mpLayout->bindAnmObj(mpObj2);
 
@@ -688,7 +685,7 @@ void RPBowTutorialLayout::Update() {
                 pIn2->setEnabled(1);
 
                 mAnimationState = 3;
-                fn_801CFCE8((UnkTutorialHelper*)mpTutorialHelper);
+                ((RPSportsButtonA*)mpTutorialHelper)->Close();
             }
         }
     }
@@ -701,7 +698,7 @@ void RPBowTutorialLayout::Update() {
 
     if (mAnimationState == 3) {
         if (mpObj2->isFinished()) {
-            if (fn_801CFCC4((UnkTutorialHelper*)mpTutorialHelper)) {
+            if (((RPSportsButtonA*)mpTutorialHelper)->IsClosed()) {
                 mAnimationState = 0;
             }
         }
