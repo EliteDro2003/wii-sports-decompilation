@@ -261,24 +261,25 @@ void RPUtlLytFrameCursor::UpdateFrame(int idx) {
         count = unk250 - count;
     }
 
-    f32 offset = 2.0f * (2.0f * (static_cast<f32>(count) / half)) + -2.0f;
+    f32 amp = 2.0f;
+    f32 offset = 2.0f * (amp * (static_cast<f32>(count) / half)) + -amp;
 
     nw4r::math::VEC3 pos;
     nw4r::math::VEC2 base;
     if (mCurrent.mAlignH == 0) {
-        base.x = mCurrent.mSize.width * 0.5f * mCurrent.mScale.x + mCurrent.mTrans.x;
+        base.x = mCurrent.mSize.width / 2.0f * mCurrent.mScale.x + mCurrent.mTrans.x;
     } else if (mCurrent.mAlignH == 1) {
         base.x = mCurrent.mTrans.x;
     } else {
-        base.x = mCurrent.mTrans.x + -(mCurrent.mSize.width * 0.5f * mCurrent.mScale.x);
+        base.x = mCurrent.mTrans.x + -(mCurrent.mSize.width / 2.0f * mCurrent.mScale.x);
     }
 
     if (mCurrent.mAlignV == 0) {
-        base.y = mCurrent.mTrans.y + -(mCurrent.mSize.height * 0.5f * mCurrent.mScale.y);
+        base.y = mCurrent.mTrans.y + -(mCurrent.mSize.height / 2.0f * mCurrent.mScale.y);
     } else if (mCurrent.mAlignV == 1) {
         base.y = mCurrent.mTrans.y;
     } else {
-        base.y = mCurrent.mSize.height * 0.5f * mCurrent.mScale.y + mCurrent.mTrans.y;
+        base.y = mCurrent.mSize.height / 2.0f * mCurrent.mScale.y + mCurrent.mTrans.y;
     }
 
     for (int i = 0; i < 4; i++) {
@@ -290,15 +291,15 @@ void RPUtlLytFrameCursor::UpdateFrame(int idx) {
         }
 
         if (i % 2 == 0) {
-            pos.x = base.x + -(mCurrent.mSize.width * 0.5f * mCurrent.mScale.x + offset);
+            pos.x = base.x + -(mCurrent.mSize.width / 2.0f * mCurrent.mScale.x + offset);
         } else {
-            pos.x = base.x + (mCurrent.mSize.width * 0.5f * mCurrent.mScale.x + offset);
+            pos.x = base.x + (mCurrent.mSize.width / 2.0f * mCurrent.mScale.x + offset);
         }
 
         if (i / 2 == 0) {
-            pos.y = base.y + (mCurrent.mSize.height * 0.5f * mCurrent.mScale.y + offset);
+            pos.y = base.y + (mCurrent.mSize.height / 2.0f * mCurrent.mScale.y + offset);
         } else {
-            pos.y = base.y + -(mCurrent.mSize.height * 0.5f * mCurrent.mScale.y + offset);
+            pos.y = base.y + -(mCurrent.mSize.height / 2.0f * mCurrent.mScale.y + offset);
         }
 
         pos.z = 0.0f;
