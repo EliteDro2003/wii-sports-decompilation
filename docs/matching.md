@@ -84,6 +84,47 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **EGG vector operators stay calls.** With the current `eggVector.h`, `Vector3f::operator+`, `-`, `*`, `/`, unary `-`, `cross` and `normalise` compile to calls, while `+=`, `*=`, `dot` and `squaredLength` inline, as the originals do. A weak copy of `operator/` lands in whichever unit first uses it (`__dv__Q23EGG8Vector3fCFf` in `RPSportsUtlModelRigid`).
 - **`EGG::Plane3f(normal, point)`.** A plane copy of the normal with `lfs`/`stfs` followed by the dot product with the point comes from the `(normal, point)` constructor, not `(normal, normal.dot(point))`.
 
+### Habits found on 2026-12-20 (RP Utility and RP Sports Common)
+
+- **The key function decides where a vtable goes.** If a class's first declared virtual is left undefined (not pure), MWCC emits no vtable in that unit. `RPUtlLoadSaveDataScene` needed this: no base vtable exists in the DOL, and declaring `VF_0x5C` as `= 0` emitted one.
+- **Inline virtuals come out weak at the end of `.text`, in vtable order.** Mark them `scope:weak` in `symbols.txt`. Every unit that emits them must use the same names. Two names for one weak function make the DOL 0x20 bytes bigger and break the hash (`RPSportsLayoutBase`).
+- **A global destructor needs an out-of-line `~X() {}`.** The implicit destructor comes out weak, even when its code matches (`RPSysBootScene`).
+- **Write the unit in reverse address order.** Under `-inline deferred` the whole `.text` comes out in reverse source order, not just the string pool. Getting it right fixes the function order and the string offsets together (`RPSysBootScene`, `RPSportsStaticMem`). A full DOL diff catches order errors that `match.py diff` misses.
+- **Include narrowly.** `RPKernel.h` added g3d's `cm2hw` and a pooled constant to `.sdata2` and held a section at 85%. Including only the headers the unit uses brought it to 100% (`RPUtlLytButton`).
+- **A stripped helper at the end of the file can fix the `.sdata2` constant order** (`RPUtl_801C73B0`, `SmoothValue_Init`). See also the note on float constants in HANDOFF.md.
+- **An unused file-scope `const u8` table** stays in `.rodata` ahead of the string pool when it is declared `extern` first (`RPSports_801CCB70`).
+- **A `static const u16` member defined at the end of the file** is loaded from `.sdata2` instead of being folded (`RPSportsBodyManager::GetFriendClothesStartIndex`).
+- **A constructor body without a vtable store** means the real constructor is inline and calls a member such as `Reset()`; the caller stores the vtable (`RPSportsStaticMem::CreateInstance`).
+- **An inline `{}` destructor on a base interface** removes the base destructor call (`IRPSysKokeshiBodyManager`, for `RPSportsBodyManager`).
+- **`const` pointer parameters let MWCC keep loaded values.** When the original reloads after each store (strict load/store pairs), make the parameter, or the method, non-const (`RPUtlCollisionChecker::TestPoint` went from 121 differing lines to a match; `RPSportsStaticMem::GetPhysicalEvent`).
+- **Keep one call out of line with `DECOMP_DONT_INLINE` on the callee.** `#pragma dont_inline` on the caller also turned a `_VEC3` copy into a call (`RPUtlCollisionChecker::Next`).
+- **A trailing `li rN, 0` before a call is a defaulted parameter.** Wii Sports' signature has one more argument than the mangled name suggests (`RPGrpModelAnm::Regist` and `RegistFromResFile` take a trailing `u32 = 0`).
+- **Fill a `VEC3` member by member.** `VEC3 d; d.x = ...; d.y = ...; d.z = ...;` matched where the three-argument constructor swapped float registers (`fn_801CBE74`, `RPUtlCollisionChecker::SetBox`). Loading x, y, z into `f32` locals before the constructor fixes a load order instead (`RPUtlMotionRecorder::GetMtx`).
+- **A whole `VEC3` copy reloads the source member.** If the original reloads instead of reusing a register, copy the vector, not three fields (`RPUtlLytFrameCursorCircle::UpdateFrame`).
+- **Chained assignments store in the wrong order.** Write `a = 1.0f; b = 1.0f;` instead of `a = b = 1.0f` (`RPSysKokeshiHead::Reset`, `fn_801C71F4`).
+- **`EGG::Matrix34f` copies in a loop,** giving paired `lfs`/`stfs` for a matrix copy (`RPSysKokeshiHead::SetMtx`).
+- **A nested struct with a user copy constructor** copies as `lfs`/`stfs`, but its implicit `operator=` copies `lwz`/`stw` words (`RPUtlLytFrameCursor::Target::Size`). `nw4r::lyt::Size` can't stand in there: its zeroing constructor makes MWCC emit an array loop.
+- **Lerp with `t` first.** A lerp that keeps `fmuls 1.0, t` needs an inline `LerpT(t, a, b) { return a * (1.0f - t) + b * t; }`. Plain expressions fold the 1.0 (`RPUtlDohGraphSun::CalcVisibility`).
+- **Inline arguments are evaluated last to first.** Wrapping a call as `Convert(screen, pos.x, pos.y, &pos.x, &pos.y)` loads `y` before `x` (`RPUtlDohGraphSun::Calc`).
+- **`x / 2.0f` keeps `x` first** in the `fmuls`; `x * 0.5f` puts the constant first. A `fneg` of a reused constant register came from a non-const local (`f32 amp = 2.0f; ... + -amp`).
+- **Hermite operand order.** `p.x * h00` instead of `h00 * p.x` fixed the `fmadds` operand order (`RPUtl_801C67B8`).
+- **`ut::Color c; c.Set(255, 255, 255, 255);`** gives a stack color stored as `-1` and then four `0xFF` bytes, copied for a by-value argument. The four-argument constructor builds it in place (`RPUtlLytFrameCursorCircle::Reset`).
+- **A one-element `for (i < 1)` test in an inline** gives the `li r0, 1` / `li r0, 0` flag; a plain `== NULL` gives `cntlzw` (`IsPaneMissing`).
+- **An early return placed at the end.** When the original puts `li r3, 0` after the body, write `if (cur != idx) { ...; return true; } return false;` (`RPUtlLytButton::StartAnm`).
+- **Assign a min/max result before the inner test.** `depth = dy; n.x = 0; if (depth <= dz) ...` put the `fmr` before the branch (`fn_801CBE74`).
+- **Declare a loop-body local outside the loop.** `int start;` above the `for` changed register allocation a lot (`fn_801C67B8`, 47 to 19 differing lines). `&a[n]; n++;` and `&a[n++]` also give different register orders (`AddKey`).
+- **Use `do`/`while` for loops without an entry check** (`RPUtlMotionKeyFrames` constructor, the `Clear` loops).
+- **Small loops unroll on their own.** A 4-iteration loop over panes unrolls, so write a plain `for`. A `for (n < 256)` bubble sort with a `break` comes out unrolled by 2 with `mtctr 0x80` (`RPSportsRecordLyt`).
+- **`mRows[n - 1].field` folds the `- 1` into the load offset.** `int last = n - 1; mRows[last]` gives the original `subi` and `mulli`.
+- **Cache a member pointer in a local** (`RPSysLytAnmObj* p = mpAnmObj;`) to stop a reload before each inline setter. Put a call's result in a local before loading another singleton (`s32 id = getBootScene(); creator->change(id);`) to get the original load order (`RPSysBootScene`).
+- **Inline setters fold a constant parameter.** If the original multiplies at run time, compute from the member just stored (`mFovY / 2.0f` in `EGG::Frustum::SetFovy`, which also fixed Bowling's `fn_80319C98`).
+- **An `int` index gives `cmpwi`/`bgt` in an assert against a `u16` count;** a `u16` index gives `bne` (`EGG::LightManager::GetAmbientColor`).
+- **Inline helpers show in the stack slots.** A local inside an inlined helper gets a slot below every caller local, so slot order reveals which checks were helpers (`IsSamePane` in the cursor `SetTarget`).
+- **Moving a loop into an inline member** changes which variables get the high callee-saved registers. It cut `RPSportsPlayerIntroLyt::Calc` from 270 to 194 differing lines.
+- **Unused named parameters are errors** (`-w err`, error 10182). Leave them unnamed: `Calc(const T* /* pArg */)`.
+- **Don't write sources with PowerShell 5.1 `Set-Content -Encoding utf8`.** It adds a byte order mark, and MWCC rejects the file through `sjiswrap`.
+- **`match.py todo` can report 0 functions left** while `report.json` still shows some below 100%. Trust the report.
+
 ## Still blocked
 
 - **Out-of-line helper calls.** Some Bowling code calls the global out-of-line `nw4r::math::VEC3` constructor and `operator=`. Our compile inlines them, so those functions cannot match yet.
