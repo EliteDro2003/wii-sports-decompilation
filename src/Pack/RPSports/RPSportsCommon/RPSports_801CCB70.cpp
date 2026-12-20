@@ -44,8 +44,8 @@ const u8 lbl_80383990[24] = {0, 2, 1, 4, 2, 3, 3, 1, 4, 4, 5, 2,
 
 s32 lbl_804BF6E8;
 
-void RPSportsPlayerIntroLyt::Create(RPSysLytResAccessor* pAccessor,
-                                    RPSysMessage* pMessage) {
+void RPSportsPlayerIntroLyt::Init(RPSysLytResAccessor* pAccessor,
+                                  RPSysMessage* pMessage) {
     mpMessage = pMessage;
 
     mpLayout =
@@ -88,7 +88,7 @@ void RPSportsPlayerIntroLyt::Reset() {
     mIsSePlayed = false;
 }
 
-inline void RPSportsPlayerIntroLyt::CalcLeds(const RPSportsPlayerIntroArg* pArg) {
+inline void RPSportsPlayerIntroLyt::CalcLeds(const RPSportsLayoutArg* pArg) {
     for (int i = 0; i < LED_MAX; i++) {
         int on = 0;
         s32 remote = fn_801F93C4(lbl_804BF740, pArg->player);
@@ -118,7 +118,7 @@ inline void RPSportsPlayerIntroLyt::CalcLeds(const RPSportsPlayerIntroArg* pArg)
     }
 }
 
-void RPSportsPlayerIntroLyt::Calc(const RPSportsPlayerIntroArg* pArg) {
+void RPSportsPlayerIntroLyt::Calc(const RPSportsLayoutArg* pArg) {
     if ((mState == 1 || mState == 2) && !mIsSePlayed) {
         if (lbl_804BF6E8 == 1 || pArg->timer > 30) {
             u32 playerFlag = 0;
@@ -149,7 +149,7 @@ void RPSportsPlayerIntroLyt::Calc(const RPSportsPlayerIntroArg* pArg) {
 
     switch (mState) {
     case 0: {
-        if (!mStart) {
+        if (!mIsOpen) {
             break;
         }
 
@@ -265,7 +265,7 @@ void RPSportsPlayerIntroLyt::Draw() {
     mpLayout->draw();
 }
 
-bool RPSportsPlayerIntroLyt::IsIdle() const {
+bool RPSportsPlayerIntroLyt::IsClosed() {
     return mState == 0;
 }
 
