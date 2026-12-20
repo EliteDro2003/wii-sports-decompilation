@@ -15,7 +15,8 @@
 struct RPSportsLayoutArg {
     s32 player;    // at 0x0
     s32 playerNum; // at 0x4
-    u8 _08[0x1C - 0x08];
+    s32 totals[4];  // at 0x8
+    bool flags[4];  // at 0x18
     bool noRanking; // at 0x1C
     s32 scores[4];  // at 0x20
     s32 timer;      // at 0x30
