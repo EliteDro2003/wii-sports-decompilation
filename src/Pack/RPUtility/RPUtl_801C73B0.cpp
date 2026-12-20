@@ -21,6 +21,7 @@ struct RPUtlMotionKey {
     u32 data; // at 0xC
 
     RPUtlMotionKey();
+    void GetMtx(Mtx mtx) const;
 
     void Clear() {
         id = 0xFFFF;
@@ -111,16 +112,7 @@ private:
             RPUtlMotionKey* pKey = &ppFrames[frame][i];
             if (pKey->id != 0xFFFF) {
                 Mtx mtx;
-                nw4r::math::VEC3 pos((s16)pKey->tx / 64.0f, (s16)pKey->ty / 64.0f, (s16)pKey->tz / 64.0f);
-                Quaternion q;
-                q.x = pKey->qx / 64.0f;
-                q.y = pKey->qy / 64.0f;
-                q.z = pKey->qz / 64.0f;
-                q.w = pKey->qw / 64.0f;
-                PSMTXQuat(mtx, &q);
-                mtx[0][3] = pos.x;
-                mtx[1][3] = pos.y;
-                mtx[2][3] = pos.z;
+                pKey->GetMtx(mtx);
                 ApplyKey(pKey->id, mtx, pKey->data);
             }
         } while (--i >= 0);
@@ -423,3 +415,21 @@ void RPUtlMotionKeyFrames::Clear(RPUtlMotionKey** ppKeys) {
 
 void RPUtlMotionRecorder::ApplyKey(u16 /* id */, const Mtx /* mtx */,
                                    u32 /* data */) {}
+
+// Not in the final game (stripped by the linker), but inlined into Advance and
+// needed to order the float constants.
+void RPUtlMotionKey::GetMtx(Mtx mtx) const {
+    f32 x = (s16)tx / 64.0f;
+    f32 y = (s16)ty / 64.0f;
+    f32 z = (s16)tz / 64.0f;
+    nw4r::math::VEC3 pos(x, y, z);
+    Quaternion q;
+    q.x = qx / 64.0f;
+    q.y = qy / 64.0f;
+    q.z = qz / 64.0f;
+    q.w = qw / 64.0f;
+    PSMTXQuat(mtx, &q);
+    mtx[0][3] = pos.x;
+    mtx[1][3] = pos.y;
+    mtx[2][3] = pos.z;
+}
