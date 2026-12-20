@@ -45,40 +45,65 @@ public:
      * @brief Cursor target
      */
     struct Target {
-        bool mIsValid;   // at 0x0
-        char mName[100]; // at 0x1
         /**
-         * @brief Unknown 0x14-byte block
+         * @brief Pane size. Like nw4r::lyt::Size, but the default constructor
+         * leaves it uninitialized.
          */
-        struct Rect {
-            f32 unk0;  // at 0x0
-            f32 unk4;  // at 0x4
-            f32 x;     // at 0x8
-            f32 y;     // at 0xC
-            f32 unk10; // at 0x10
+        struct Size {
+            f32 width;  // at 0x0
+            f32 height; // at 0x4
+
+            Size() {}
+            Size(const Size& rOther)
+                : width(rOther.width), height(rOther.height) {}
         };
 
-        f32 unk68;              // at 0x68
-        f32 unk6C;              // at 0x6C
-        Rect unk70;             // at 0x70
-        u8 unk84;               // at 0x84
-        u8 unk85;               // at 0x85
+        bool mIsValid;              // at 0x0
+        char mName[100];            // at 0x1
+        Size mSize;                 // at 0x68
+        nw4r::math::VEC2 mScale;    // at 0x70
+        nw4r::math::VEC3 mTrans;    // at 0x78
+        u8 mAlignH;                 // at 0x84
+        u8 mAlignV;                 // at 0x85
 
         Target() {}
 
-        Target& operator=(const Target& rOther) {
+        // The implicit operator= copies the floats as words. This one copies
+        // the name with strcpy and the floats one by one.
+        void Copy(const Target& rOther) {
             mIsValid = rOther.mIsValid;
             std::strcpy(mName, rOther.mName);
-            unk68 = rOther.unk68;
-            unk6C = rOther.unk6C;
-            unk70.unk0 = rOther.unk70.unk0;
-            unk70.unk4 = rOther.unk70.unk4;
-            unk70.x = rOther.unk70.x;
-            unk70.y = rOther.unk70.y;
-            unk70.unk10 = rOther.unk70.unk10;
-            unk84 = rOther.unk84;
-            unk85 = rOther.unk85;
-            return *this;
+            mSize.width = rOther.mSize.width;
+            mSize.height = rOther.mSize.height;
+            mScale.x = rOther.mScale.x;
+            mScale.y = rOther.mScale.y;
+            mTrans.x = rOther.mTrans.x;
+            mTrans.y = rOther.mTrans.y;
+            mTrans.z = rOther.mTrans.z;
+            mAlignH = rOther.mAlignH;
+            mAlignV = rOther.mAlignV;
+        }
+
+        void Set(nw4r::lyt::Pane* pPane) {
+            mIsValid = true;
+            std::strcpy(mName, pPane->GetName());
+            u8 alignH = pPane->GetBasePositionH();
+            u8 alignV = pPane->GetBasePositionV();
+            nw4r::math::MTX34 mtx = pPane->GetGlobalMtx();
+            f32 width = pPane->GetSize().width;
+            f32 height = pPane->GetSize().height;
+            f32 transX = mtx._03;
+            f32 transY = mtx._13;
+            f32 scaleX = mtx._00;
+            f32 scaleY = mtx._11;
+            mSize.width = width;
+            mSize.height = height;
+            mTrans.x = transX;
+            mTrans.y = transY;
+            mScale.x = scaleX;
+            mScale.y = scaleY;
+            mAlignH = alignH;
+            mAlignV = alignV;
         }
     };
 
@@ -102,6 +127,7 @@ public:
     bool IsEnable() const;
     void SetFrame(int idx);
 
+    void SetTarget(nw4r::lyt::Pane* pPane);
     void UpdateFrame(int idx);
     u8 CalcAlpha();
 
@@ -123,12 +149,7 @@ private:
     int mTimer;                        // at 0x1C
     Target mTargets[3];                // at 0x20
     nw4r::lyt::Pane* mpFramePanes[3]; // at 0x1B8
-    u8 unk1C4[0x22C - 0x1C4];          // at 0x1C4
-    nw4r::math::VEC2 unk22C;           // at 0x22C
-    nw4r::math::VEC2 unk234;           // at 0x234
-    nw4r::math::VEC3 unk23C;           // at 0x23C
-    u8 mAlignH;                        // at 0x248
-    u8 mAlignV;                        // at 0x249
+    Target mCurrent;                   // at 0x1C4
     int unk24C;                        // at 0x24C
     int unk250;                        // at 0x250
     RPSysLayout* mpLayout;             // at 0x254

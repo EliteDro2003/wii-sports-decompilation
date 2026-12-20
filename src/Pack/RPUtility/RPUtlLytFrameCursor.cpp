@@ -49,14 +49,14 @@ void RPUtlLytFrameCursor::Load(EGG::Archive* pArchive) {
 }
 
 RPUtlLytFrameCursor::RPUtlLytFrameCursor() {
-    mTargets[0].unk68 = 0.0f;
-    mTargets[0].unk6C = 0.0f;
-    mTargets[1].unk68 = 0.0f;
-    mTargets[1].unk6C = 0.0f;
-    mTargets[2].unk68 = 0.0f;
-    mTargets[2].unk6C = 0.0f;
-    unk22C.x = 0.0f;
-    unk22C.y = 0.0f;
+    mTargets[0].mSize.width = 0.0f;
+    mTargets[0].mSize.height = 0.0f;
+    mTargets[1].mSize.width = 0.0f;
+    mTargets[1].mSize.height = 0.0f;
+    mTargets[2].mSize.width = 0.0f;
+    mTargets[2].mSize.height = 0.0f;
+    mCurrent.mSize.width = 0.0f;
+    mCurrent.mSize.height = 0.0f;
     mpFramePanes[0] = NULL;
     mpFramePanes[1] = NULL;
     mpFramePanes[2] = NULL;
@@ -89,9 +89,10 @@ void RPUtlLytFrameCursor::Reset() {
     SetEnable(false);
     SetFrame(0);
 
-    unk22C = sDefaultVec2A;
-    unk234 = sDefaultVec2B;
-    unk23C = sDefaultVec3;
+    mCurrent.mSize.width = sDefaultVec2A.x;
+    mCurrent.mSize.height = sDefaultVec2A.y;
+    mCurrent.mScale = sDefaultVec2B;
+    mCurrent.mTrans = sDefaultVec3;
     unk24C = 0;
     unk250 = 35;
     mPrevEnable = 0;
@@ -171,6 +172,84 @@ void RPUtlLytFrameCursor::SetFrame(int idx) {
     mpFramePanes[mFrame]->SetVisible(true);
 }
 
+static inline bool IsSamePane(const RPUtlLytFrameCursor::Target& rCur,
+                               nw4r::lyt::Pane* pPane) {
+    RPUtlLytFrameCursor::Target next;
+    next.mSize.width = 0.0f;
+    next.mSize.height = 0.0f;
+    next.Set(pPane);
+    return std::strcmp(pPane->GetName(), rCur.mName) == 0;
+}
+
+static inline bool IsTargetValid(const RPUtlLytFrameCursor::Target& rTarget) {
+    RPUtlLytFrameCursor::Target target = rTarget;
+    return target.mIsValid;
+}
+
+void RPUtlLytFrameCursor::SetTarget(nw4r::lyt::Pane* pPane) {
+    if (IsPaneMissing()) {
+        return;
+    }
+    Target x1;
+    Target x2;
+    x1.mSize.width = 0.0f;
+    x1.mSize.height = 0.0f;
+    x2.mSize.width = 0.0f;
+    x2.mSize.height = 0.0f;
+    x1.mIsValid = false;
+    x2.mIsValid = false;
+
+    if (mEnable != 1 && mState != EState_Appear) {
+        return;
+    }
+
+    if (unk14 == 1) {
+        Target cur = GetTarget(1);
+        if (cur.mIsValid && mState == EState_Appear) {
+            mTargets[2].Set(pPane);
+            Target prev = GetTarget(1);
+            mCurrent.Copy(prev);
+            return;
+        }
+
+        Target cur2 = GetTarget(1);
+        if (cur2.mIsValid) {
+            if (!IsSamePane(mTargets[1], pPane)) {
+                mTimer = 0;
+                Target old = GetTarget(1);
+                mTargets[0].Copy(old);
+                mTargets[1].Set(pPane);
+                Target from = GetTarget(0);
+                mCurrent.Copy(from);
+                mState = EState_1;
+                return;
+            }
+        }
+
+        if (mState == EState_1) {
+            mTargets[1].Set(pPane);
+            if (mTimer > 0) {
+                if (IsTargetValid(mTargets[0])) {
+                    mCurrent = mTargets[0];
+                    return;
+                }
+            }
+            mCurrent = mTargets[1];
+            return;
+        }
+
+        Target cur3 = GetTarget(1);
+        if (cur3.mIsValid && mState == EState_Disappear) {
+            mCurrent.Set(pPane);
+            mTargets[1].Set(pPane);
+            mTargets[2].Set(pPane);
+            return;
+        }
+    }
+
+    mCurrent.Set(pPane);
+}
+
 void RPUtlLytFrameCursor::UpdateFrame(int idx) {
     if (++unk24C < 0 || unk24C > unk250) {
         unk24C = 0;
@@ -182,24 +261,25 @@ void RPUtlLytFrameCursor::UpdateFrame(int idx) {
         count = unk250 - count;
     }
 
-    f32 offset = 2.0f * (2.0f * (static_cast<f32>(count) / half)) + -2.0f;
+    f32 amp = 2.0f;
+    f32 offset = 2.0f * (amp * (static_cast<f32>(count) / half)) + -amp;
 
     nw4r::math::VEC3 pos;
     nw4r::math::VEC2 base;
-    if (mAlignH == 0) {
-        base.x = unk22C.x * 0.5f * unk234.x + unk23C.x;
-    } else if (mAlignH == 1) {
-        base.x = unk23C.x;
+    if (mCurrent.mAlignH == 0) {
+        base.x = mCurrent.mSize.width / 2.0f * mCurrent.mScale.x + mCurrent.mTrans.x;
+    } else if (mCurrent.mAlignH == 1) {
+        base.x = mCurrent.mTrans.x;
     } else {
-        base.x = unk23C.x + -(unk22C.x * 0.5f * unk234.x);
+        base.x = mCurrent.mTrans.x + -(mCurrent.mSize.width / 2.0f * mCurrent.mScale.x);
     }
 
-    if (mAlignV == 0) {
-        base.y = unk23C.y + -(unk22C.y * 0.5f * unk234.y);
-    } else if (mAlignV == 1) {
-        base.y = unk23C.y;
+    if (mCurrent.mAlignV == 0) {
+        base.y = mCurrent.mTrans.y + -(mCurrent.mSize.height / 2.0f * mCurrent.mScale.y);
+    } else if (mCurrent.mAlignV == 1) {
+        base.y = mCurrent.mTrans.y;
     } else {
-        base.y = unk22C.y * 0.5f * unk234.y + unk23C.y;
+        base.y = mCurrent.mSize.height / 2.0f * mCurrent.mScale.y + mCurrent.mTrans.y;
     }
 
     for (int i = 0; i < 4; i++) {
@@ -211,15 +291,15 @@ void RPUtlLytFrameCursor::UpdateFrame(int idx) {
         }
 
         if (i % 2 == 0) {
-            pos.x = base.x + -(unk22C.x * 0.5f * unk234.x + offset);
+            pos.x = base.x + -(mCurrent.mSize.width / 2.0f * mCurrent.mScale.x + offset);
         } else {
-            pos.x = base.x + (unk22C.x * 0.5f * unk234.x + offset);
+            pos.x = base.x + (mCurrent.mSize.width / 2.0f * mCurrent.mScale.x + offset);
         }
 
         if (i / 2 == 0) {
-            pos.y = base.y + (unk22C.y * 0.5f * unk234.y + offset);
+            pos.y = base.y + (mCurrent.mSize.height / 2.0f * mCurrent.mScale.y + offset);
         } else {
-            pos.y = base.y + -(unk22C.y * 0.5f * unk234.y + offset);
+            pos.y = base.y + -(mCurrent.mSize.height / 2.0f * mCurrent.mScale.y + offset);
         }
 
         pos.z = 0.0f;
@@ -276,7 +356,7 @@ u8 RPUtlLytFrameCursor::CalcAlpha() {
             mState = EState_1;
             mTimer = 0;
             Target target = mTargets[2];
-            mTargets[1] = target;
+            mTargets[1].Copy(target);
         }
 
         return alpha;
@@ -290,8 +370,8 @@ EGG::Vector2f RPUtlLytFrameCursor::GetTargetScreenPos() {
 
     Target target = mTargets[1];
     if (target.mIsValid) {
-        pos.x = mTargets[1].unk70.x / (u16)(EGG::Screen::GetSizeXMax() / 2);
-        pos.y = mTargets[1].unk70.y / (u16)(EGG::Screen::GetSizeYMax() / 2);
+        pos.x = mTargets[1].mTrans.x / (u16)(EGG::Screen::GetSizeXMax() / 2);
+        pos.y = mTargets[1].mTrans.y / (u16)(EGG::Screen::GetSizeYMax() / 2);
     }
 
     return pos;
