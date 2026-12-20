@@ -8,6 +8,20 @@
 //! @{
 
 /**
+ * @brief Scene state passed to the layouts' Calc
+ * @details The name is not from the game. RPSportsPlayerIntroArg describes
+ * the same data.
+ */
+struct RPSportsLayoutArg {
+    s32 player;    // at 0x0
+    s32 playerNum; // at 0x4
+    u8 _08[0x1C - 0x08];
+    bool noRanking; // at 0x1C
+    s32 scores[4];  // at 0x20
+    s32 timer;      // at 0x30
+};
+
+/**
  * @brief Base class of the small pop-up layouts in RPSportsCommon
  * @details The name is not from the game. The empty virtual functions are
  * emitted as weak copies at the end of RPSports_801CCB70.cpp (0x801CD368 to
@@ -28,7 +42,7 @@ public:
                       RPSysMessage* pMessage) = 0; // at 0xC
 
     virtual void Reset() = 0; // at 0x10
-    virtual void Calc() = 0;  // at 0x14
+    virtual void Calc(const RPSportsLayoutArg* pArg) = 0; // at 0x14
     virtual void Draw() = 0;  // at 0x18
 
     virtual void VF_0x1C() {} // at 0x1C
