@@ -3594,9 +3594,21 @@ Pack/RPUtility/RPSportsUtlModelRigid.cpp:
 	.sdata2     start:0x804C1B88 end:0x804C1BA0
 
 Pack/RPUtility/RPUtl_801C67B8.cpp:
-	.text       start:0x801C67B8 end:0x801C8330
+	.text       start:0x801C67B8 end:0x801C72E8
+	.sdata2     start:0x804C1BA0 end:0x804C1BD0
+
+Pack/RPUtility/RPUtl_801C72E8.cpp:
+	.text       start:0x801C72E8 end:0x801C734C
+	.sdata2     start:0x804C1BD0 end:0x804C1BD8
+
+Pack/RPUtility/RPUtl_801C734C.cpp:
+	.text       start:0x801C734C end:0x801C73B0
+	.sdata2     start:0x804C1BD8 end:0x804C1BE0
+
+Pack/RPUtility/RPUtl_801C73B0.cpp:
+	.text       start:0x801C73B0 end:0x801C8330
 	.data       start:0x803C1AD8 end:0x803C1B18
-	.sdata2     start:0x804C1BA0 end:0x804C1C10
+	.sdata2     start:0x804C1BE0 end:0x804C1C10
 
 Pack/RPUtility/RPUtlLytFrameCursor.cpp:
 	.text       start:0x801C8330 end:0x801C9E7C
