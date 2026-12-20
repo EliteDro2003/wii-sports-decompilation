@@ -58,6 +58,13 @@ public:
     void disableConnection() const;
 
     /**
+     * @brief Finds controllers by their address from now on
+     */
+    void setSearchTypeAddress() {
+        mSearchType = ESearchType_Address;
+    }
+
+    /**
      * @brief Tests whether DPD control is enabled for the specified remote
      * channel
      *
