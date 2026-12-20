@@ -20,8 +20,11 @@ private:
         UnkStruct() : unk0(0), unk4(0), unk8(0) {}
     };
 
+public:
+    virtual void VF_0x5C(); // at 0x5C
+    virtual void VF_0xB4(); // at 0xB4
+
 private:
-    char unk44[0x54 - 0x44];
     UnkStruct unk60[(0x84 - 0x54) / sizeof(UnkStruct)];
     char unk84[0xA0 - 0x84];
 };
