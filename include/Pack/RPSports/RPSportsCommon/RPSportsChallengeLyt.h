@@ -25,7 +25,7 @@ public:
     virtual void Init(RPSysLytResAccessor* pAccessor,
                       RPSysMessage* pMessage); // at 0xC
     virtual void Reset();                       // at 0x10
-    virtual void Calc();                        // at 0x14
+    virtual void Calc(const RPSportsLayoutArg* pArg); // at 0x14
     virtual void Draw();                        // at 0x18
     virtual bool IsClosed();                    // at 0x28
 

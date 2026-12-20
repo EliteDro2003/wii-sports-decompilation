@@ -34,7 +34,7 @@ void RPSportsChallengeLyt::Reset() {
 /**
  * @brief Plays the in and out animations as requested
  */
-void RPSportsChallengeLyt::Calc() {
+void RPSportsChallengeLyt::Calc(const RPSportsLayoutArg* /* pArg */) {
     if (mState == EState_Closed || mState == EState_Out) {
         if (mIsOpen) {
             mpLayout->unbindAllAnmObj();
