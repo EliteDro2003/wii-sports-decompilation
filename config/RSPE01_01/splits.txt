@@ -3607,7 +3607,7 @@ Pack/RPUtility/RPUtlLytFrameCursor.cpp:
 	.sbss       start:0x804BF6C8 end:0x804BF6D8
 	.sdata2     start:0x804C1C10 end:0x804C1C40
 
-Pack/RPUtility/RPUtl_801C9E7C.cpp:
+Pack/RPUtility/RPUtlLytFrameCursorCircle.cpp:
 	.text       start:0x801C9E7C end:0x801CB500
 	.ctors      start:0x8035515C end:0x80355160
 	.rodata     start:0x80383948 end:0x80383990
