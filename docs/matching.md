@@ -123,6 +123,12 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **Moving a loop into an inline member** changes which variables get the high callee-saved registers. It cut `RPSportsPlayerIntroLyt::Calc` from 270 to 194 differing lines.
 - **Unused named parameters are errors** (`-w err`, error 10182). Leave them unnamed: `Calc(const T* /* pArg */)`.
 - **Don't write sources with PowerShell 5.1 `Set-Content -Encoding utf8`.** It adds a byte order mark, and MWCC rejects the file through `sjiswrap`.
+- **A swapped pointer and counter in an unrolled search loop** went away when the loop moved into a `static inline` helper (`FindIdx` in `RPSportsLytButtonList`). Declaration order alone did not fix it.
+- **`cmplwi r3, 1; bne` after a call that takes a temporary `EGG::Vector2f`** needs the temporary as a named local, or the result kept in a `bool` first. A temporary in the call gives `cntlzw`.
+- **An integer times a float through the unsigned 2^52 conversion constant** came from a `u32 alpha = 255;` local multiplied by a float ratio (`RPSportsLytFader::Calc`).
+- **A pointer kept in one register across several loops** is a named local (`Row* pRows = mRows;`), which adds the extra saved register (`RPSportsKokeshiLyt`).
+- **An out-of-line one-line getter that other units call** needs `DECOMP_DONT_INLINE` on its declaration. `#pragma dont_inline` around its body turned the body into a call (`fn_801CEFC4`).
+- **A call argument loaded before an earlier argument's call** was copied into a local first.
 - **`match.py todo` can report 0 functions left** while `report.json` still shows some below 100%. Trust the report.
 
 ## Still blocked

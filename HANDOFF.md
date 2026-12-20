@@ -3,7 +3,7 @@
 Current state of this repo, for whoever picks it up next: a person or a Claude session.
 Update it at the end of every working session. The plan lives in [ROADMAP.md](ROADMAP.md).
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-20_
 
 ## Goal
 
@@ -44,6 +44,7 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 - Bare `python` may still resolve to the Microsoft Store placeholder. Prefer the full path or `py`.
 - winget's `msstore` source fails here with a certificate error (`0x8a15005e`). Pass `--source winget`.
 - Another Claude session may also be installing or using Python on this machine. Check before installing anything.
+- **main account.** Python and ninja are not on PATH here; use the `Development` paths above. For parallel work in a git worktree, run `powershell -ExecutionPolicy Bypass -File tools\setup_worktree.ps1` inside it. It links the disc, copies `build/`, marks the copied outputs current with `ninja -t restat` and builds in about a minute. `orig/RSPE01_01/sys` in a worktree is a junction to the main checkout: to remove a worktree, delete the junction first with `cmd /c rmdir`. This checkout has only `sys/main.dol`, no ISO.
 - **Second machine (second account, checkout in `C:\Users\<user>\Desktop\personal-projects\wii-sports-decomp`).** It has no winget. Python 3.12.10 is installed per-user from python.org at `C:\Users\<user>\AppData\Local\Programs\Python\Python312\python.exe`, and ninja 1.13.2 is at `C:\Tools\ninja.exe`. The disc is in `orig/RSPE01_01/`. The ISP filter did not block `files.decomp.dev` here on 2026-12-18. A clean build takes only a few minutes on this machine.
   - The per-user Python installer fails with `0x80070003` when Claude Code runs it, because the app sandboxes AppData. Run it from a real terminal instead.
 
@@ -68,7 +69,7 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-19 (`ninja progress`): 37.60% matched overall, 30.97% fully linked. The upstream figure on [decomp.dev](https://decomp.dev/doldecomp/ogws) at `61640c9` (14 Dec 2026) was 35.4% and 28.9%.
+Local build on 2026-12-20 (`ninja progress`): 38.44% matched overall, 31.44% fully linked (586 of 851 files). The upstream figure on [decomp.dev](https://decomp.dev/doldecomp/ogws) at `61640c9` (14 Dec 2026) was 35.4% and 28.9%.
 
 | Area | Matched | Size |
 | --- | --- | --- |
@@ -77,10 +78,10 @@ Local build on 2026-12-19 (`ninja progress`): 37.60% matched overall, 30.97% ful
 | RVL SDK | 51.9% | 738 KB (mostly replaced by Aurora/shims in a port) |
 | RVLFaceLib / Home Menu lib | 100% | 62 / 46 KB |
 | RP Kernel / System / Graphics / Audio | 60.5 / 86.9 / 56.4 / 83.0% | 97 / 50 / 56 / 14 KB |
-| RP Utility | 40.65% matched, 20.40% linked (2026-12-19) | 77 KB |
-| RP Sports Common | 0.1% | 286 KB |
+| RP Utility | 59.79% matched, 26.31% linked (412/446 functions, 2026-12-20) | 77 KB |
+| RP Sports Common | 5.03% matched, 4.04% linked (113/1197 functions, 2026-12-20) | 286 KB |
 | Tennis / Baseball / Golf / Boxing | 0.0 / 0.0 / 0.1 / 0.0% | 232 / 255 / 230 / 302 KB |
-| Bowling | 22.8% matched, 2.9% linked (464/629 functions, 2026-12-18) | 264 KB |
+| Bowling | 22.98% matched, 2.87% linked (465/629 functions, 2026-12-20) | 264 KB |
 
 ## Matched in this repo
 
@@ -109,8 +110,24 @@ Local build on 2026-12-19 (`ninja progress`): 37.60% matched overall, 30.97% ful
 | `Pack/RPUtility/RPUtlMapData.cpp` | `master` | 3/4, not linked. Relocatable map file with objects, paths and points. `Relocate` differs in register allocation. |
 | `Pack/RPUtility/RPUtlLyt.cpp` | `master` | 30/30, linked. Layout object with an animation table (`RPUtlLytAnm`) and a pane table. |
 | `Pack/RPUtility/RPUtlLytBase.cpp` | `master` | 24/28, not linked. Debug draw, easing, color and clip helpers with unknown owners, mostly `extern "C"`, plus the `RPUtlLytFrameBase` base class (constructor and empty virtuals). |
-| `Pack/RPUtility/RPUtlLytFrameCursor.cpp` | `master` | 11/13, not linked. Cursor that moves between three screen targets. `UpdateFrame` is at 92.7%; `fn_801C8A08` (0xD04) is not written. |
+| `Pack/RPUtility/RPUtlLytFrameCursor.cpp` | `master` | 11/13, not linked. Cursor that moves between three screen targets. `UpdateFrame` is at 96.2%; `SetTarget` (was `fn_801C8A08`) is at 91.1%. |
 | `Pack/RPUtility/RPUtl_801BFEA8.cpp` | `master` | 5/7, not linked. `RPUtlCollider` with KCL collision. `Collide` is at 97.8%, `TestPrism` at 94.6%. |
+| `Pack/RPUtility/RPUtlLytFrameCursorCircle.cpp` | `master` | 9/10, not linked. Was `RPUtl_801C9E7C`. One-pane sibling of the frame cursor (`cCursorCircle.arc`). `SetTarget` is at 91.0%, the same difference as the cursor's. |
+| `Pack/RPUtility/RPUtlDohGraphSun.cpp` | `master` | 7/9, not linked. Sun billboard and lens flare for Baseball and Golf. `Calc` 99.8% and `Draw` 93.1%, registers only. |
+| `Pack/RPUtility/RPUtl_801CB500.cpp` | `master` | 18/18, linked. `RPUtlLytButton` (guessed name): a pane with 8 animations. |
+| `Pack/RPUtility/RPUtl_801CBB98.cpp` | `master` | 2/3, not linked. Oriented box helpers; `fn_801CBB98` is at 62.5% (float registers). |
+| `Pack/RPUtility/RPUtlLoadSaveDataScene.cpp` | `master` | 40/40, linked. Save-data scene state machine on `RPSysScene`. |
+| `Pack/RPUtility/RPUtlCollisionModel.cpp` | `master` | 0/3, not linked. KCL model; `Init` 99.6%, `TestPrism` 98.6%, `CheckSphere` 93.0%. |
+| `Pack/RPUtility/RPUtlCollisionChecker.cpp` | `master` | 8/10, not linked. KCL shape checker that Tennis creates; `NextSphere` 99.5%, `TestSegment` 94.4%. |
+| `Pack/RPUtility/RPUtl_801C67B8.cpp` | `master` | 3/5, not linked. Accelerometer history for Bowling and Boxing; `fn_801C6B64` 94.8%, `fn_801C67B8` 97.1%. |
+| `Pack/RPUtility/RPUtl_801C72E8.cpp`, `RPUtl_801C734C.cpp` | `master` | 1/1 and 2/2, linked. Boxing history setup and a value smoother. |
+| `Pack/RPUtility/RPUtl_801C73B0.cpp` | `master` | 20/21, not linked. `RPUtlMotionRecorder` for Tennis; `Advance` is at 97.9%. |
+| `Pack/RPSports/RPSportsCommon/RPSportsAppMiiManager.cpp`, `RPSysKokeshiHead.cpp`, `RPSportsBodyManager.cpp`, `RPSports_801CE7F8.cpp` (`RPSportsChallengeLyt`), `RPSportsNWC24Manager.cpp`, `RPSportsStaticMem.cpp`, `RPSportsMenuBgModel.cpp`, `RPPartyMenuBgModel.cpp`, `RPSysBootScene.cpp`, `RPSports_801CDD90.cpp` | `master` | All functions match, all linked (2026-12-20). |
+| `Pack/RPSports/RPSportsCommon/RPSports_801CCB70.cpp` | `master` | 13/14, not linked. `RPSportsPlayerIntroLyt`; `Calc` 98.8%, registers only. |
+| `Pack/RPSports/RPSportsCommon/RPSports_801CD384.cpp` | `master` | 4/5, not linked. `RPSportsRecordLyt`; `Calc` 99.6%, one register pair. |
+| `Pack/RPSports/RPSportsCommon/RPSportsKokeshiLyt.cpp` | `master` | 6/8, not linked. Bowling and Golf scorecard (`BwgGlfScorecard_00.brlyt`). `Init` 99.3%, `Calc` 96.9%, registers. |
+| `Pack/RPSports/RPSportsCommon/RPSportsKokeshiLytDebug.cpp` | `master` | 1/1, not linked: the original's vtable is stripped. |
+| `Pack/RPSports/RPSportsCommon/RPSportsButtonA.cpp` | `master` | 4 functions match (`Open`, `Close`, `IsWait`, `IsClosed`), not linked. |
 | `Pack/RPUtility/RPUtlSimpleShadow.cpp` | `master` | 4/4, linked. Blob shadow drawn as a translucent textured quad. Named `RPGrpRenderer::sViewMtx`, the current view matrix. Tennis uses it. |
 | `Pack/RPGraphics/RPGrpTexture.cpp` | `master` | Upstream unit, now 4/4 and linked. The by-name constructor matched once the `ResFile` was a named local: `ResFile file = mgr->GetData<Type_ResFile>(handle);` then `file.GetResTex(pName)`. |
 | `Pack/RPGraphics/RPGrpShadowTexture.cpp` | `master` | Upstream unit, now 3/3 and linked. `Replace`'s buffer must not be a multiple of 8 bytes, or MWCC 8-aligns it. 255 is a guess; 257 and 260 also match. |
@@ -197,6 +214,25 @@ Local build on 2026-12-19 (`ninja progress`): 37.60% matched overall, 30.97% ful
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-20 (RP Utility and RP Sports Common, parallel agents)**
+  - New `tools/setup_worktree.ps1` (see Environment). Twelve agents worked in worktrees, one or two units each; every branch is merged into `master`, and the full build hashes to `8bb42297…` after each merge. Overall 37.60% to 38.44% matched, 30.97% to 31.44% linked. RP Utility 40.65% to 59.79% matched; RP Sports Common 0.1% to 5.03%.
+  - Newly linked: `RPUtlLoadSaveDataScene` (40), `RPUtl_801CB500` (`RPUtlLytButton`, 18), `RPUtl_801C72E8`, `RPUtl_801C734C`, `RPSportsAppMiiManager`, `RPSysKokeshiHead`, `RPSportsBodyManager`, `RPSports_801CE7F8` (`RPSportsChallengeLyt`), `RPSportsNWC24Manager`, `RPSportsStaticMem`, `RPSportsMenuBgModel`, `RPPartyMenuBgModel`, `RPSysBootScene` and `RPSports_801CDD90` (`RPSportsLytButtonList` and `RPSportsLytFader`). See the table for the units that are close but not linked.
+  - Split changes: the old `RPUtlLoadSaveDataScene` range was three units (`RPUtl_801CB500`, `RPUtl_801CBB98`, `RPUtlLoadSaveDataScene`), each with its own `.sdata2` constants. `RPUtl_801C67B8` was four (`RPUtl_801C72E8`, `RPUtl_801C734C`, `RPUtl_801C73B0` split off). `RPSports_801CE7F8` lost `RPSportsNWC24Manager`, `RPSportsStaticMem` lost `RPSports_801E74FC`, and the `RPSportsKokeshiLytDebug`/`RPSportsButtonA` boundary moved to 0x801CFCC4. `RPUtl_801C9E7C` is now `RPUtlLytFrameCursorCircle`.
+  - Classes found (names are guesses unless a string gave them):
+    - `RPUtlLoadSaveDataScene`: a save-data scene on `RPSysScene`. `mState` at 0x44, a window argument at 0x48, `RPSysSaveDataMgr*` at 0x4C, `RPSysSystemWinMgr*` at 0x50, size 0x54. Virtuals 0x60-0xA0 enter states 0-16, 0xA4-0xE4 update them; slots 0x5C and 0xB4 are defined only by the derived title scenes.
+    - `RPUtlLytButton` (0xBC): a bounding pane, a pane and 8 animations; animations 2 and 6 play backwards. `RPUtlLytButtonFrameTable` holds its loop and start frames. `RPSportsLytButtonList` holds 100 of them.
+    - `RPUtlCollisionModel` (a KCL file pointer and a copy of its header; Baseball) and `RPUtlCollisionChecker` (0x180; Tennis; shapes 0 sphere, 1 point, 2 segment, 3 box). The KCL structs now live in `RPUtlKcl.h` and `RPUtl_801BFEA8` uses them.
+    - `RPUtlDohGraphSun` (0x54, `IRPGrpModelCallback`): the sun and lens flare of Baseball and Golf (`G3D/sun.brres`, `G3D/lensfx.brres`).
+    - `RPUtl_801C67B8`: an accelerometer history ring buffer for Bowling and Boxing that replaces saturated spikes with a Hermite curve. `RPUtl_801C73B0`: `RPUtlMotionRecorder`, Tennis's key-frame recorder (quaternion as `s8`, translation as `s16`, both scaled by 64).
+    - `RPUtlLytFrameCursor::Target` is now fully typed (name, size, scale, translation, alignment), and the cursor's `unk1C4` block is `Target mCurrent`. `SetTarget` fills a target from a pane. Both cursor classes' `SetTarget` are at 91%; only scheduling inside the inlined `Target::Set` differs.
+    - `RPSportsLayoutBase`: base of the small RP Sports Common layouts (`RPSportsPlayerIntroLyt`, `RPSportsRecordLyt`, `RPSportsChallengeLyt`, `RPSportsKokeshiLyt`). `Calc` takes `const RPSportsLayoutArg*`. Its weak virtuals at 0x801CD368-0x801CD37C must keep these names: a second name for the same weak function makes the DOL 0x20 bytes bigger. The same vtable layout appears in `RPBowSceneObjectManager` and `RPGolScene`.
+    - `RPSportsStaticMem` (0xD0 singleton): the game mode at 0x8 (Bowling reads it) and the fitness test's three events. `RPBow_80313028` now uses it, which took `fn_80313F60` from 16 to 10 differing lines. `RPSportsNWC24Manager` posts message-board mail with a daily limit.
+    - `RPSysBootScene`: the Wii Remote strap warning. It picks one of nine `strap_00_*` layouts by region and language, then waits for a button or 1200 frames.
+    - `RPSportsKokeshiLyt`: the Bowling and Golf scorecard. `lbl_804BF6E8` is the game mode (0 Bowling, 1 Golf). `RPSportsKokeshiLytDebug`'s text and vtable follow it directly, so the debug class is probably that file's weak tail.
+  - Shared changes: `RPGrpModelAnm::Regist` and `RegistFromResFile` take a trailing `u32 = 0`. `EGG::Frustum::SetFovy` now computes from `mFovY`, which also made Bowling's `fn_80319C98` match. `RPGrpRenderer::CreateView3D` and `RPGrpModelManager::GetLightManager` are named (guesses).
+  - About 40 new MWCC habits are in `docs/matching.md` under 2026-12-20.
+  - Commits up to `339368a9` carry a `Co-Authored-By: Claude` line, which the organization's AI policy forbids. Nothing is pushed. Strip those lines before pushing.
+  - Next: the near-misses listed in the table (most are register allocation only); `RPSports_801E74FC` (player lamp layout, not started); `RPSportsButtonA`; the `RegistFromResFile(...PCc)` symbol in `RPGrpModelAnmImplement`, which should be renamed `...PCcUl`; `spInstance__18RPPartyMenuBgModel` (0x804BF6F8), which sits in `RPSysPlayerSelectScene`'s `.sbss` range; and the large untouched RP Sports Common units (`RPSysLytPlayerSelect`, `RPSports_801DF984`, `RPSysLytMenuFrame`, `RPSysPlayerSelectScene`).
 - **2026-12-18 (RP Utility, parallel sessions)**
   - `RPUtlLytBase.cpp` (on `master`): 23 of 28 functions match; the unit stays NonMatching. It is a grab bag of helpers with unknown owners, so most keep their address names as `extern "C"` functions over local structs: an easing curve (`fn_801C32BC`), a 3x3 rotate, GX position writers, debug line, quad, strip and text helpers that take a 0xAARRGGBB color, two animation-start helpers, a color-slot loop and a four-plane sphere test. Left: `fn_801C3D40` (rectangle outline, register allocation only), `fn_801C3574` (frustum setup, 0x278 bytes), `fn_801C32B4` (calls `EGG::Vector3f::operator+` out of line), the constructor `fn_801C4074` and the static initializer.
   - Three sessions worked in worktrees. Their branches are now merged into `master`, and the full build still hashes to `8bb42297…`. On merge, the four empty `extern "C"` stubs that the `RPUtlLytFrameBase` vtable points to became its `Reset`, `Calc`, `Draw` and `VF_0x18`, and its constructor (`fn_801C4074`) matched.

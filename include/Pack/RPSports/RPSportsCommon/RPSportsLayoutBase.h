@@ -9,8 +9,7 @@
 
 /**
  * @brief Scene state passed to the layouts' Calc
- * @details The name is not from the game. RPSportsPlayerIntroArg describes
- * the same data.
+ * @details The name is not from the game.
  */
 struct RPSportsLayoutArg {
     s32 player;    // at 0x0

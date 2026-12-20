@@ -3,7 +3,7 @@
 The path from the ogws matching decompilation to native Wii Sports on Meta Quest 3.
 Current state and blockers live in [HANDOFF.md](HANDOFF.md). Tick items here as they land, and add a dated line to the handoff log.
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-20_
 
 The phases run in order, except that phases 4 and 5 can start once phase 3 has one sport playable.
 Ordering principle: decompile bottom-up (shared libraries before sports), and within each sport do **camera and input code first**, because the VR layer hooks them.
@@ -30,14 +30,19 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
 
 ## Phase 2: Shared foundations
 
-- [ ] **RP Utility**: 40.7% matched, 77 KB
+- [ ] **RP Utility**: 59.8% matched, 26.3% linked, 77 KB
   - [x] `RPUtlAccAnalyzer`
   - [ ] `RPUtlRigid` (10/13 functions)
   - [x] `RPUtlObject`, `RPUtlViewClipper`, `RPUtlModel`, `RPUtlKokeshi`, `RPUtlBaseSequence`, `RPUtlLyt`, `RPUtlRigidCollider` (`RPUtl_801C0D90`) and the debug stubs
   - [x] `RPUtlSimpleShadow`, `RPSportsUtlModel`
   - [ ] `RPSportsUtlModelRigid`, `RPUtl_801BFEA8` (`RPUtlCollider`)
   - [ ] `RPUtlMath` (15/21), `RPUtlDirMath` (13/14), `RPUtlMapData` (3/4), `RPUtlLytBase` (24/28), `RPUtlLytFrameCursor` (11/13), `RPUtl_801BFEA8` (5/7), `RPSportsUtlModelRigid` (98.8%)
-- [ ] **RP Sports Common**: 0.1%, 286 KB; players, Miis, shared sports logic
+  - [x] `RPUtlLoadSaveDataScene`, `RPUtlLytButton` (`RPUtl_801CB500`), `RPUtl_801C72E8`, `RPUtl_801C734C` (2026-12-20)
+  - [ ] `RPUtlCollisionModel` (0/3, all above 93%), `RPUtlCollisionChecker` (8/10), `RPUtlDohGraphSun` (7/9), `RPUtlLytFrameCursorCircle` (9/10), `RPUtl_801C67B8` (3/5), `RPUtl_801C73B0` (20/21), `RPUtl_801CBB98` (2/3)
+- [ ] **RP Sports Common**: 5.0% matched, 4.0% linked, 286 KB; players, Miis, shared sports logic
+  - [x] `RPSportsAppMiiManager`, `RPSysKokeshiHead`, `RPSportsBodyManager`, `RPSportsChallengeLyt`, `RPSportsNWC24Manager`, `RPSportsStaticMem`, `RPSportsMenuBgModel`, `RPPartyMenuBgModel`, `RPSysBootScene`, `RPSports_801CDD90` (2026-12-20)
+  - [ ] `RPSportsPlayerIntroLyt` (13/14), `RPSportsRecordLyt` (4/5), `RPSportsKokeshiLyt` (6/8), `RPSportsKokeshiLytDebug` (vtable), `RPSportsButtonA`, `RPSports_801E74FC`
+  - [ ] The large units: `RPSysLytPlayerSelect`, `RPSports_801DF984`, `RPSysLytMenuFrame`, `RPSysPlayerSelectScene`, `RPSports_801E7EB4`, `RPSports_801E51B4`, `RPSysMenuKokeshiMgr`, `RPSysNunchukCheckScene`, `RPSysLytRimoconEntry`, and `RPSportsCommon_unsplit` (172 KB)
 - [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on
   - [x] `RPGrpTexture`, `RPGrpShadowTexture`, `RPGrpModelResManager` (2026-12-18)
   - [x] `RPSysFontManager` (2026-12-18)
