@@ -3658,16 +3658,15 @@ Pack/RPSports/RPSportsCommon/RPSportsKokeshiLyt.cpp:
 	.sdata2     start:0x804C1CD8 end:0x804C1CE8
 
 Pack/RPSports/RPSportsCommon/RPSportsKokeshiLytDebug.cpp:
-	.text       start:0x801CFC60 end:0x801CFE90
+	.text       start:0x801CFC60 end:0x801CFCC4
 	.data       start:0x803C1D00 end:0x803C1D18
-	.sdata2     start:0x804C1CE8 end:0x804C1CF8
 
 Pack/RPSports/RPSportsCommon/RPSportsButtonA.cpp:
-	.text       start:0x801CFE90 end:0x801D1408
+	.text       start:0x801CFCC4 end:0x801D1408
 	.rodata     start:0x80383E60 end:0x80384070
 	.data       start:0x803C1D18 end:0x803C1D68
 	.sdata      start:0x804BDC40 end:0x804BDC58
-	.sdata2     start:0x804C1CF8 end:0x804C1D38
+	.sdata2     start:0x804C1CE8 end:0x804C1D38
 
 Pack/RPSports/RPSportsCommon/RPSports_801D1408.cpp:
 	.text       start:0x801D1408 end:0x801D26E0
