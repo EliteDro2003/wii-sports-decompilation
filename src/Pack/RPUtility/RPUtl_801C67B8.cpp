@@ -39,6 +39,11 @@ struct AccHistory {
         return i;
     }
 
+    f32& Raw(int i, int axis) {
+        AccHistoryEntry* pEntry = &pEntries[Wrap(i)];
+        return (&pEntry->raw.x)[axis];
+    }
+
     f32& Filtered(int i, int axis) {
         AccHistoryEntry* pEntry = &pEntries[Wrap(i)];
         return (&pEntry->filtered.x)[axis];
@@ -110,12 +115,13 @@ void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc) {
 
     f32 threshold = pHistory->threshold;
 
+    int head;
+    int start;
     for (int axis = 0; axis < 3; axis++) {
-        int head = pHistory->head;
-        pHistory->Filtered(head, axis) =
-            (&pHistory->pEntries[pHistory->Wrap(head)].raw.x)[axis];
+        head = pHistory->head;
+        pHistory->Filtered(head, axis) = pHistory->Raw(head, axis);
 
-        int start = pHistory->spikeStart[axis];
+        start = pHistory->spikeStart[axis];
         if (start >= 0) {
             int end = pHistory->head;
             if (Abs(pHistory->Filtered(end, axis)) < threshold &&
@@ -124,20 +130,21 @@ void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc) {
                     end += pHistory->size;
                 }
 
-                f32 slope = pHistory->Filtered(start - 1, axis) -
-                            pHistory->Filtered(start - 2, axis);
+                nw4r::math::VEC2 t0;
+                t0.x = 1.0f;
+                t0.y = pHistory->Filtered(start - 1, axis) -
+                       pHistory->Filtered(start - 2, axis);
+                nw4r::math::VEC2 t1;
+                t1.x = 1.0f;
+                f32 endSlope = pHistory->Filtered(end, axis) -
+                               pHistory->Filtered(end - 1, axis);
                 int count = end - start;
-
-                nw4r::math::VEC2 t0(
-                    1.0f, slope * (pHistory->slopeScale[0] * count +
-                                   pHistory->slopeBase[0]));
-                nw4r::math::VEC2 t1(
-                    1.0f, -slope * (pHistory->slopeScale[1] * count +
-                                    pHistory->slopeBase[1]));
-                nw4r::math::VEC2 p0(0.0f,
-                                    pHistory->Filtered(start - 1, axis));
-                nw4r::math::VEC2 p1(count + 1,
-                                    pHistory->Filtered(end, axis));
+                nw4r::math::VEC2 p0;
+                p0.x = 0.0f;
+                t0.y *= pHistory->slopeScale[0] * count + pHistory->slopeBase[0];
+                t1.y = endSlope * (pHistory->slopeScale[1] * count + pHistory->slopeBase[1]);
+                p0.y = pHistory->Filtered(start - 1, axis);
+                nw4r::math::VEC2 p1(count + 1, pHistory->Filtered(end - 1, axis));
 
                 for (int i = start; i < end; i++) {
                     f32 t = (f32)(i + 1 - start) / (count + 1);
