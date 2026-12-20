@@ -24,14 +24,14 @@ void RPUtlLytFrameCursorCircle::Load(EGG::Archive* pArchive) {
 }
 
 RPUtlLytFrameCursorCircle::RPUtlLytFrameCursorCircle() {
-    mTargets[0].unk68 = 0.0f;
-    mTargets[0].unk6C = 0.0f;
-    mTargets[1].unk68 = 0.0f;
-    mTargets[1].unk6C = 0.0f;
-    mTargets[2].unk68 = 0.0f;
-    mTargets[2].unk6C = 0.0f;
-    mCurrent.unk68 = 0.0f;
-    mCurrent.unk6C = 0.0f;
+    mTargets[0].mSize.width = 0.0f;
+    mTargets[0].mSize.height = 0.0f;
+    mTargets[1].mSize.width = 0.0f;
+    mTargets[1].mSize.height = 0.0f;
+    mTargets[2].mSize.width = 0.0f;
+    mTargets[2].mSize.height = 0.0f;
+    mCurrent.mSize.width = 0.0f;
+    mCurrent.mSize.height = 0.0f;
 }
 
 void RPUtlLytFrameCursorCircle::Reset() {
@@ -42,13 +42,13 @@ void RPUtlLytFrameCursorCircle::Reset() {
     SetEnable(false);
     SetFrame(0);
 
-    mCurrent.unk68 = sDefaultVec2A.x;
-    mCurrent.unk6C = sDefaultVec2A.y;
-    mCurrent.unk70.unk0 = sDefaultVec2B.x;
-    mCurrent.unk70.unk4 = sDefaultVec2B.y;
-    mCurrent.unk70.x = sDefaultVec3.x;
-    mCurrent.unk70.y = sDefaultVec3.y;
-    mCurrent.unk70.unk10 = sDefaultVec3.z;
+    mCurrent.mSize.width = sDefaultVec2A.x;
+    mCurrent.mSize.height = sDefaultVec2A.y;
+    mCurrent.mScale.x = sDefaultVec2B.x;
+    mCurrent.mScale.y = sDefaultVec2B.y;
+    mCurrent.mTrans.x = sDefaultVec3.x;
+    mCurrent.mTrans.y = sDefaultVec3.y;
+    mCurrent.mTrans.z = sDefaultVec3.z;
     unk244 = 0;
     unk248 = 35;
     mPrevEnable = 0;
@@ -115,6 +115,84 @@ void RPUtlLytFrameCursorCircle::SetEnable(bool enable) {
     }
 }
 
+static inline bool IsSamePane(const RPUtlLytFrameCursor::Target& rCur,
+                               nw4r::lyt::Pane* pPane) {
+    RPUtlLytFrameCursor::Target next;
+    next.mSize.width = 0.0f;
+    next.mSize.height = 0.0f;
+    next.Set(pPane);
+    return std::strcmp(pPane->GetName(), rCur.mName) == 0;
+}
+
+static inline bool IsTargetValid(const RPUtlLytFrameCursor::Target& rTarget) {
+    RPUtlLytFrameCursor::Target target = rTarget;
+    return target.mIsValid;
+}
+
+void RPUtlLytFrameCursorCircle::SetTarget(nw4r::lyt::Pane* pPane) {
+    if (IsPaneMissing()) {
+        return;
+    }
+    Target x1;
+    Target x2;
+    x1.mSize.width = 0.0f;
+    x1.mSize.height = 0.0f;
+    x2.mSize.width = 0.0f;
+    x2.mSize.height = 0.0f;
+    x1.mIsValid = false;
+    x2.mIsValid = false;
+
+    if (mEnable != 1 && mState != EState_Appear) {
+        return;
+    }
+
+    if (unk14 == 1) {
+        Target cur = GetTarget(1);
+        if (cur.mIsValid && mState == EState_Appear) {
+            mTargets[2].Set(pPane);
+            Target prev = GetTarget(1);
+            mCurrent.Copy(prev);
+            return;
+        }
+
+        Target cur2 = GetTarget(1);
+        if (cur2.mIsValid) {
+            if (!IsSamePane(mTargets[1], pPane)) {
+                mTimer = 0;
+                Target old = GetTarget(1);
+                mTargets[0].Copy(old);
+                mTargets[1].Set(pPane);
+                Target from = GetTarget(0);
+                mCurrent.Copy(from);
+                mState = EState_1;
+                return;
+            }
+        }
+
+        if (mState == EState_1) {
+            mTargets[1].Set(pPane);
+            if (mTimer > 0) {
+                if (IsTargetValid(mTargets[0])) {
+                    mCurrent = mTargets[0];
+                    return;
+                }
+            }
+            mCurrent = mTargets[1];
+            return;
+        }
+
+        Target cur3 = GetTarget(1);
+        if (cur3.mIsValid && mState == EState_Disappear) {
+            mCurrent.Set(pPane);
+            mTargets[1].Set(pPane);
+            mTargets[2].Set(pPane);
+            return;
+        }
+    }
+
+    mCurrent.Set(pPane);
+}
+
 void RPUtlLytFrameCursorCircle::UpdateFrame(int idx) {
     nw4r::math::VEC3 pos;
     nw4r::math::VEC2 scale;
@@ -139,38 +217,36 @@ void RPUtlLytFrameCursorCircle::UpdateFrame(int idx) {
         mpFramePanes[idx]->SetAlpha(CalcAlpha());
     }
 
-    mCurrent.unk70.unk10 = -30.0f;
-    // The original copies x, y and unk10 as one VEC3, so they are likely a
-    // single VEC3 member in the real Target type.
-    pos = *reinterpret_cast<nw4r::math::VEC3*>(&mCurrent.unk70.x);
+    mCurrent.mTrans.z = -30.0f;
+    pos = mCurrent.mTrans;
     scale.x = mpFramePanes[idx]->GetScale().x;
     scale.y = mpFramePanes[idx]->GetScale().y;
 
-    if (mCurrent.unk84 == 0) {
-        pos.x = mCurrent.unk70.x +
-                -(mCurrent.unk68 / 2.0f * mCurrent.unk70.unk0) / scale.x;
-    } else if (mCurrent.unk84 == 1) {
-        base.x = mCurrent.unk70.x;
+    if (mCurrent.mAlignH == 0) {
+        pos.x = mCurrent.mTrans.x +
+                -(mCurrent.mSize.width / 2.0f * mCurrent.mScale.x) / scale.x;
+    } else if (mCurrent.mAlignH == 1) {
+        base.x = mCurrent.mTrans.x;
     } else {
-        pos.x = mCurrent.unk70.x +
-                (mCurrent.unk68 / 2.0f * mCurrent.unk70.unk0) / scale.x;
+        pos.x = mCurrent.mTrans.x +
+                (mCurrent.mSize.width / 2.0f * mCurrent.mScale.x) / scale.x;
     }
 
-    if (mCurrent.unk85 == 0) {
-        pos.y = mCurrent.unk70.y +
-                -(mCurrent.unk6C / 2.0f * mCurrent.unk70.unk4) / scale.y;
-    } else if (mCurrent.unk85 == 1) {
-        base.y = mCurrent.unk70.y;
+    if (mCurrent.mAlignV == 0) {
+        pos.y = mCurrent.mTrans.y +
+                -(mCurrent.mSize.height / 2.0f * mCurrent.mScale.y) / scale.y;
+    } else if (mCurrent.mAlignV == 1) {
+        base.y = mCurrent.mTrans.y;
     } else {
-        pos.y = mCurrent.unk70.y +
-                (mCurrent.unk6C / 2.0f * mCurrent.unk70.unk4) / scale.y;
+        pos.y = mCurrent.mTrans.y +
+                (mCurrent.mSize.height / 2.0f * mCurrent.mScale.y) / scale.y;
     }
 
     mpFramePanes[idx]->SetTranslate(pos);
 
     size = mpFramePanes[idx]->GetSize();
-    size.width = mCurrent.unk68 * mCurrent.unk70.unk0 / scale.x;
-    size.height = mCurrent.unk6C * mCurrent.unk70.unk4 / scale.y;
+    size.width = mCurrent.mSize.width * mCurrent.mScale.x / scale.x;
+    size.height = mCurrent.mSize.height * mCurrent.mScale.y / scale.y;
     mpFramePanes[idx]->SetSize(size);
 }
 
@@ -225,7 +301,7 @@ u8 RPUtlLytFrameCursorCircle::CalcAlpha() {
             mState = EState_1;
             mTimer = 0;
             Target target = mTargets[2];
-            mTargets[1] = target;
+            mTargets[1].Copy(target);
         }
 
         return alpha;
