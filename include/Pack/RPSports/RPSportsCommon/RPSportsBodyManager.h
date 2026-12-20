@@ -46,7 +46,8 @@ public:
                                       EGG::Matrix34f* pMtx); // at 0x28
 
 private:
-    // . . .
+    //! First clothes index used for friends (out of 24)
+    static const u16 FRIEND_CLOTHES_START;
 };
 
 //! @}

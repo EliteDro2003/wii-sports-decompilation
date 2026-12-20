@@ -40,7 +40,7 @@ public:
     virtual void GetRightHandJointMtx(u16 bodyType, RPGrpModel* pBodyModel,
                                       EGG::Matrix34f* pMtx) = 0; // at 0x28
 
-    virtual ~IRPSysKokeshiBodyManager() = 0; // at 0x2C
+    virtual ~IRPSysKokeshiBodyManager() {} // at 0x2C
 };
 
 //! @}

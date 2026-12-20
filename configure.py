@@ -1413,7 +1413,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsKokeshiLytDebug.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsButtonA.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSports_801D1408.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsBodyManager.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsBodyManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSysBootScene.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSysPlayerSelectScene.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.cpp"),
