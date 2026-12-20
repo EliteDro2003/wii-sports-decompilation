@@ -176,6 +176,20 @@ public:
     /**
      * @brief Accesses the saved state of the view matrix
      */
+    const nw4r::math::MTX34& GetViewMtx() const {
+        return mViewMtx;
+    }
+    const nw4r::math::MTX34& GetWorldMtx() const {
+        return mWorldMtx;
+    }
+
+    const nw4r::math::VEC3& GetUp() const {
+        return mUp;
+    }
+    const nw4r::math::VEC3& GetForward() const {
+        return mForward;
+    }
+
     const nw4r::math::MTX34& GetSavedCameraMatrix() const {
         return mSavedViewMtx;
     }

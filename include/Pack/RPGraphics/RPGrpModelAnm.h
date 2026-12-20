@@ -79,8 +79,10 @@ public:
 
     virtual void Regist(Anm anm, u16 idx, RPGrpHandle handle) = 0; // at 0xC
 
+    // Callers pass a fifth argument (always 0 so far). Its use is unknown.
     virtual void RegistFromResFile(Anm anm, u16 idx, RPGrpHandle handle,
-                                   const char* pName) = 0; // at 0x10
+                                   const char* pName,
+                                   u32 arg4 = 0) = 0; // at 0x10
 
     virtual void RegistFromResFile(Anm anm, u16 idx, RPGrpHandle handle,
                                    u32 id) = 0; // at 0x14

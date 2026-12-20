@@ -106,6 +106,13 @@ public:
         return sTVMode;
     }
 
+    static f32 GetTVModeRatioX() {
+        return sTVModeRatios[sTVMode].widthRatio;
+    }
+    static f32 GetTVModeRatioY() {
+        return sTVModeRatios[sTVMode].heightRatio;
+    }
+
 private:
     enum {
         FLAG_ALIGN_EFB_POS = 1 << 1,
