@@ -1426,7 +1426,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSysLytPlayerSelect.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSports_801DF984.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSysNunchukCheckScene.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPPartyMenuBgModel.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPPartyMenuBgModel.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSports_801E51B4.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsStaticMem.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSports_801E7EB4.cpp"),
