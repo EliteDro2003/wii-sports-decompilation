@@ -33,6 +33,10 @@ public:
     /**
      * @brief Gets the game mode
      */
+    u32 GetUnkAC() const {
+        return mUnkAC;
+    }
+
     s32 GetMode() const {
         return mMode;
     }
