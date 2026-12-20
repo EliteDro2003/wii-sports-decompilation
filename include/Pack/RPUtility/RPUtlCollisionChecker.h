@@ -31,10 +31,10 @@ public:
      * @brief One prism the shape touches
      */
     struct Hit {
-        nw4r::math::_VEC3 normal; // at 0x0
+        nw4r::math::VEC3 normal;  // at 0x0
         f32 depth;                // at 0xC
         u16 attribute;            // at 0x10
-        nw4r::math::_VEC3 pos;    // at 0x14
+        nw4r::math::VEC3 pos;     // at 0x14
     };
 
     /**
@@ -86,9 +86,9 @@ public:
 private:
     BOOL FindBlock(const nw4r::math::VEC3* pPos);
     BOOL NextSphere(Hit* pHit);
-    BOOL NextSegment(Hit* pHit);
-    BOOL TestPoint(const nw4r::math::_VEC3* pPoint, Hit* pHit);
-    BOOL TestSegment(const Segment* pSegment, Hit* pHit);
+    BOOL NextSegment(Hit* pHit) DECOMP_DONT_INLINE;
+    BOOL TestPoint(nw4r::math::_VEC3* pPoint, Hit* pHit);
+    BOOL TestSegment(Segment* pSegment, Hit* pHit);
 
 private:
     RPUtlKclHeader* mpKcl;            // at 0x0

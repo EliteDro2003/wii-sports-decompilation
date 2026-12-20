@@ -51,7 +51,10 @@ BOOL RPUtlCollisionChecker::SetBox(const nw4r::math::VEC3* pPos,
         return FALSE;
     }
 
-    nw4r::math::VEC3 half(pSize->x * 0.5f, pSize->y * 0.5f, pSize->z * 0.5f);
+    nw4r::math::VEC3 half;
+    half.x = pSize->x * 0.5f;
+    half.y = pSize->y * 0.5f;
+    half.z = pSize->z * 0.5f;
 
     f32 axX = pAxes[0].x * half.x;
     f32 axY = pAxes[0].y * half.x;
@@ -109,7 +112,7 @@ BOOL RPUtlCollisionChecker::SetSphere(const nw4r::math::VEC3* pPos,
     return TRUE;
 }
 
-BOOL RPUtlCollisionChecker::TestSegment(const Segment* pSegment, Hit* pHit) {
+BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
     RPUtlKclHeader* pKcl = mpKcl;
     RPUtlKclPrism* pPrism = &pKcl->pPrisms[*mpPrismList];
     nw4r::math::VEC3* pVertex = &pKcl->pPositions[pPrism->posIndex];
@@ -142,36 +145,36 @@ BOOL RPUtlCollisionChecker::TestSegment(const Segment* pSegment, Hit* pHit) {
         return FALSE;
     }
 
+    f32 t = -da / (db - da);
     f32 len = db - da;
-    f32 t = -da / len;
     nw4r::math::VEC3 p(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y),
                        a.z + t * (b.z - a.z));
 
     nw4r::math::VEC3* pEdge0 = &pKcl->pNormals[pPrism->edge0];
-    if (Dot(&p, pEdge0) > 0.0f) {
+    if ((p.x * pEdge0->x + p.y * pEdge0->y + p.z * pEdge0->z) > 0.0f) {
         return FALSE;
     }
 
     nw4r::math::VEC3* pEdge1 = &pKcl->pNormals[pPrism->edge1];
-    if (Dot(&p, pEdge1) > 0.0f) {
+    if ((p.x * pEdge1->x + p.y * pEdge1->y + p.z * pEdge1->z) > 0.0f) {
         return FALSE;
     }
 
     nw4r::math::VEC3* pEdge2 = &pKcl->pNormals[pPrism->edge2];
-    if (Dot(&p, pEdge2) - pPrism->height > 0.0f) {
+    if ((p.x * pEdge2->x + p.y * pEdge2->y + p.z * pEdge2->z) - pPrism->height > 0.0f) {
         return FALSE;
     }
 
     f32 depth = -da;
     f32 da2;
-    if ((da2 = Dot(&a, pEdge0)) > 0.0f) {
-        f32 db2 = Dot(&b, pEdge0);
+    if ((da2 = (a.x * pEdge0->x + a.y * pEdge0->y + a.z * pEdge0->z)) > 0.0f) {
+        f32 db2 = (b.x * pEdge0->x + b.y * pEdge0->y + b.z * pEdge0->z);
         depth = -db - db2 * len / (da2 - db2);
-    } else if ((da2 = Dot(&a, pEdge1)) > 0.0f) {
-        f32 db2 = Dot(&b, pEdge1);
+    } else if ((da2 = (a.x * pEdge1->x + a.y * pEdge1->y + a.z * pEdge1->z)) > 0.0f) {
+        f32 db2 = (b.x * pEdge1->x + b.y * pEdge1->y + b.z * pEdge1->z);
         depth = -db - db2 * len / (da2 - db2);
-    } else if ((da2 = Dot(&a, pEdge2) - pPrism->height) > 0.0f) {
-        f32 db2 = Dot(&b, pEdge2) - pPrism->height;
+    } else if ((da2 = (a.x * pEdge2->x + a.y * pEdge2->y + a.z * pEdge2->z) - pPrism->height) > 0.0f) {
+        f32 db2 = (b.x * pEdge2->x + b.y * pEdge2->y + b.z * pEdge2->z) - pPrism->height;
         depth = -db - db2 * len / (da2 - db2);
     }
 
@@ -200,9 +203,10 @@ BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
     while (*++mpPrismList != 0) {
         RPUtlKclPrism* pPrism = &mpKcl->pPrisms[*mpPrismList];
         nw4r::math::VEC3* pVertex = &mpKcl->pPositions[pPrism->posIndex];
-        nw4r::math::VEC3 d(mSpherePos.x - pVertex->x,
-                           mSpherePos.y - pVertex->y,
-                           mSpherePos.z - pVertex->z);
+        nw4r::math::VEC3 d;
+        d.x = mSpherePos.x - pVertex->x;
+        d.y = mSpherePos.y - pVertex->y;
+        d.z = mSpherePos.z - pVertex->z;
         f32 dist[4];
         nw4r::math::VEC3* pNormals = mpKcl->pNormals;
 
@@ -375,13 +379,15 @@ BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
     return FALSE;
 }
 
-BOOL RPUtlCollisionChecker::TestPoint(const nw4r::math::_VEC3* pPoint,
+BOOL RPUtlCollisionChecker::TestPoint(nw4r::math::_VEC3* pPoint,
                                       Hit* pHit) {
     RPUtlKclHeader* pKcl = mpKcl;
     RPUtlKclPrism* pPrism = &pKcl->pPrisms[*mpPrismList];
     nw4r::math::VEC3* pVertex = &pKcl->pPositions[pPrism->posIndex];
-    nw4r::math::VEC3 d(pPoint->x - pVertex->x, pPoint->y - pVertex->y,
-                       pPoint->z - pVertex->z);
+    nw4r::math::VEC3 d;
+    d.x = pPoint->x - pVertex->x;
+    d.y = pPoint->y - pVertex->y;
+    d.z = pPoint->z - pVertex->z;
     nw4r::math::VEC3* pNormals = pKcl->pNormals;
 
     if (Dot(&d, &pNormals[pPrism->edge0]) > 0.0f) {
