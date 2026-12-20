@@ -48,7 +48,7 @@ public:
 
 private:
     BOOL TestPrism(Contact* pContacts, int* pNum, int maxContacts,
-                   RPUtlKclPrism* pPrism, const nw4r::math::VEC3* pPos,
+                   RPUtlKclPrism* pPrism, nw4r::math::VEC3* pPos,
                    f32 radius);
 
 private:

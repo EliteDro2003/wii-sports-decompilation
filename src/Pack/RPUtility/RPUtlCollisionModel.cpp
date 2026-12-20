@@ -22,7 +22,7 @@ static inline f32 Dot(const nw4r::math::VEC3* pA,
  */
 BOOL RPUtlCollisionModel::TestPrism(Contact* pContacts, int* pNum,
                                     int maxContacts, RPUtlKclPrism* pPrism,
-                                    const nw4r::math::VEC3* pPos, f32 radius) {
+                                    nw4r::math::VEC3* pPos, f32 radius) {
     RPUtlKclHeader* pKcl = mpKcl;
     f32 r2 = radius * radius;
     nw4r::math::VEC3* pVertex = &pKcl->pPositions[pPrism->posIndex];
@@ -211,15 +211,15 @@ int RPUtlCollisionModel::CheckSphere(Contact* pContacts, int maxContacts,
     f32 px = pPos->x;
     f32 py = pPos->y;
     f32 pz = pPos->z;
-    nw4r::math::VEC3 pos;
+    nw4r::math::_VEC3 pos;
     pos.x = px;
     pos.y = py;
     pos.z = pz;
-    nw4r::math::VEC3 min;
-    nw4r::math::VEC3 max;
+    nw4r::math::_VEC3 min;
+    nw4r::math::_VEC3 max;
     RPUtlKclHeader* pKcl = mpKcl;
     int num = 0;
-    nw4r::math::VEC3* pPoint = &pos;
+    nw4r::math::VEC3* pPoint = static_cast<nw4r::math::VEC3*>(&pos);
 
     min.x = pos.x - radius;
     min.y = pos.y - radius;
