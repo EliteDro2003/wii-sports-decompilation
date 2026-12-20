@@ -5,7 +5,6 @@
 
 #include <egg/gfxe.h>
 
-#include <cmath>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
@@ -37,76 +36,13 @@ static inline f32 CalcRate(f32 x, f32 start) {
     return t;
 }
 
-static inline f32 CalcRate2(f32 x, f32 start) {
-    if (x <= start) {
-        return 0.0f;
-    }
-    if (x >= 1.0f) {
-        return 1.0f;
-    }
-    return (x - start) / (1.0f - start);
-}
-
-static inline void ApplyTVRatio(f32* pX, f32* pY) {
-    *pX *= EGG::Screen::GetTVModeRatioX();
-    *pY *= EGG::Screen::GetTVModeRatioY();
-}
-
-static inline void ApplyTVRatio2(nw4r::math::VEC3* pPos) {
-    pPos->x *= EGG::Screen::GetTVModeRatioX();
-    pPos->y *= EGG::Screen::GetTVModeRatioY();
-}
-
-static inline f32 CalcPixelSize(const RPGrpScreen* pScreen, f32 size,
-                                f32 z) {
-    f32 invTan = 1.0f / pScreen->GetTanFovy();
-    return 0.5f * pScreen->GetSize().y * (size * invTan) /
-           nw4r::math::FAbs(z);
-}
-
-static inline f32 CalcPixelSize2(const RPGrpScreen* pScreen, f32 size) {
+static inline f32 CalcPixelSize(const RPGrpScreen* pScreen, f32 size) {
     f32 invTan = 1.0f / pScreen->GetTanFovy();
     return 0.5f * pScreen->GetSize().y * (size * invTan);
 }
 
-static inline void SetModelVisible(RPGrpModel* pModel, bool visible) {
-    pModel->SetVisible(visible);
-}
-
 static inline f32 LerpT(f32 t, f32 a, f32 b) {
     return a * (1.0f - t) + b * t;
-}
-
-static inline f32 LerpR(f32 a, f32 b, f32 t) {
-    f32 r = a * (1.0f - t) + b * t;
-    return r;
-}
-
-static inline f32 LerpS(f32 a, f32 b, f32 t) {
-    f32 s = 1.0f - t;
-    return a * s + b * t;
-}
-
-static inline bool IsEntryVisibleRef(const RPUtlDohGraphSun::Entry& rEntry,
-                                     u8 viewID) {
-    bool visible = false;
-
-    if (rEntry.viewID == viewID && rEntry.enable) {
-        visible = true;
-    }
-
-    return visible;
-}
-
-static inline bool IsEntryVisibleI(const RPUtlDohGraphSun::Entry* pEntries,
-                                   int i, u8 viewID) {
-    bool visible = false;
-
-    if (pEntries[i].viewID == viewID && pEntries[i].enable) {
-        visible = true;
-    }
-
-    return visible;
 }
 
 static inline bool IsEntryVisible(const RPUtlDohGraphSun::Entry* pEntry,
@@ -285,7 +221,8 @@ void RPUtlDohGraphSun::Calc(const nw4r::math::VEC3& rPos) {
             pEntry->glare = 0.0f;
         }
 
-        f32 pixels = CalcPixelSize2(pScreen, mSunRadius) / nw4r::math::FAbs(viewPos.z);
+        f32 pixels = CalcPixelSize(pScreen, mSunRadius) /
+                     nw4r::math::FAbs(viewPos.z);
 
         if (pixels > 0.0f) {
             f32 scale = mSunSize / pixels;
@@ -377,7 +314,7 @@ void RPUtlDohGraphSun::CalcVisibility() {
 
         for (int ring = 0; ring < 6; ring++) {
             f32 t = ring / 5.0f;
-            int num = Lerp(1.0f, 32.0f, t);
+            int num = LerpT(t, 1.0f, 32.0f);
             f32 radius = mSampleRadius * t;
 
             for (int j = 0; j < num; j++) {

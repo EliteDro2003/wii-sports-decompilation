@@ -131,6 +131,7 @@ void RPUtlLytFrameCursorCircle::UpdateFrame(int idx) {
         count = unk248 - count;
     }
 
+    // Unused here, but the original still converts both values to float.
     f32 offset = 2.0f * (2.0f * (static_cast<f32>(count) / half)) + -2.0f;
     (void)offset;
 
@@ -139,6 +140,8 @@ void RPUtlLytFrameCursorCircle::UpdateFrame(int idx) {
     }
 
     mCurrent.unk70.unk10 = -30.0f;
+    // The original copies x, y and unk10 as one VEC3, so they are likely a
+    // single VEC3 member in the real Target type.
     pos = *reinterpret_cast<nw4r::math::VEC3*>(&mCurrent.unk70.x);
     scale.x = mpFramePanes[idx]->GetScale().x;
     scale.y = mpFramePanes[idx]->GetScale().y;
