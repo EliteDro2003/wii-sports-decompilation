@@ -100,7 +100,8 @@ bool RPUtlLytButton::StartAnm(int idx, RPSysLayout* pLayout) {
             }
 
             if (mForceBind) {
-                RPSysLayout::forceBindAnmObjToPane(mpAnmObjs[idx], mpPane, true);
+                RPSysLayout::forceBindAnmObjToPane(mpAnmObjs[idx], mpPane,
+                                                   true);
             } else {
                 RPSysLayout::bindAnmObjToPane(mpAnmObjs[idx], mpPane, true);
             }
