@@ -184,7 +184,7 @@ public:
         mFovY = fovy;
 
         f32 sin, cos;
-        nw4r::math::SinCosDeg(&sin, &cos, fovy / 2.0f);
+        nw4r::math::SinCosDeg(&sin, &cos, mFovY / 2.0f);
         mTanFovY = sin / cos;
     }
 

@@ -7,6 +7,7 @@
 
 // Forward declarations
 class RPGrpDrawPathManager;
+class RPGrpLightManager;
 class RPGrpModelScene;
 
 /**
@@ -26,6 +27,8 @@ public:
     }
 
     RPGrpDrawPathManager* GetDrawPathManager(u8 drawScene) const;
+    // NOTE: Name is a guess.
+    RPGrpLightManager* GetLightManager(u8 drawScene) const;
 
     RPGrpModelScene* GetModelScene(int i) {
         return mpModelScenes[i];

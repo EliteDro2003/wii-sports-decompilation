@@ -454,7 +454,8 @@ void RPGrpModelAnmG3D::InternalSetAnmObj(Anm anm) {
     }
 }
 
-void RPGrpModelAnmG3D::Regist(Anm anm, AnmIdx idx, RPGrpHandle handle) {
+void RPGrpModelAnmG3D::Regist(Anm anm, AnmIdx idx, RPGrpHandle handle,
+                              u32 /* arg3 */) {
     InternalRegist(anm, idx);
 
     switch (anm) {

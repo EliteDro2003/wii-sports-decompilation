@@ -11,6 +11,7 @@
 
 // Forward declarations
 class IRPGrpDrawObject;
+class RPGrpCamera;
 class RPGrpScreen;
 class RPGrpView;
 
@@ -65,6 +66,10 @@ public:
     void Rendering();
     void Destruct();
     void BecomeCurrent();
+
+    // NOTE: Name is a guess.
+    //! Creates a 3D view with the given camera and screen in slot `id`
+    void CreateView3D(u8 id, RPGrpCamera* pCamera, RPGrpScreen* pScreen);
 
     void AppendDrawObject(IRPGrpDrawObject* pObject);
     void AppendDrawObject(IRPGrpDrawObject& rObject) {
