@@ -3616,10 +3616,18 @@ Pack/RPUtility/RPUtl_801C9E7C.cpp:
 	.sbss       start:0x804BF6D8 end:0x804BF6E8
 	.sdata2     start:0x804C1C40 end:0x804C1C70
 
+Pack/RPUtility/RPUtl_801CB500.cpp:
+	.text       start:0x801CB500 end:0x801CBB98
+	.data       start:0x803C1B88 end:0x803C1BA8
+	.sdata2     start:0x804C1C70 end:0x804C1C88
+
+Pack/RPUtility/RPUtl_801CBB98.cpp:
+	.text       start:0x801CBB98 end:0x801CC0BC
+	.sdata2     start:0x804C1C88 end:0x804C1C98
+
 Pack/RPUtility/RPUtlLoadSaveDataScene.cpp:
-	.text       start:0x801CB500 end:0x801CCB70
-	.data       start:0x803C1B88 end:0x803C1BF0
-	.sdata2     start:0x804C1C70 end:0x804C1C98
+	.text       start:0x801CC0BC end:0x801CCB70
+	.data       start:0x803C1BA8 end:0x803C1BF0
 
 Pack/RPSports/RPSportsCommon/RPSports_801CCB70.cpp:
 	.text       start:0x801CCB70 end:0x801CD384

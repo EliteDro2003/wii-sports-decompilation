@@ -11,7 +11,12 @@
  * @brief Party Pack title screen scene
  */
 class RPPartyPackTitleScene : public RPUtlLoadSaveDataScene {
-    char unk44[0x68 - 0x44];
+public:
+    virtual void VF_0x5C(); // at 0x5C
+    virtual void VF_0xB4(); // at 0xB4
+
+private:
+    char unk54[0x68 - 0x54];
 };
 
 //! @}

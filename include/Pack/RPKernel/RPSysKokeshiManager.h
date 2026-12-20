@@ -370,6 +370,14 @@ private:
         LoadError_Busy,    //!< Processor is busy
     };
 
+public:
+    /**
+     * @brief Gets the last resource load error
+     */
+    LoadError GetLoadError() const {
+        return mLoadError;
+    }
+
 private:
     /**
      * @brief Gets the index of the controller resource heap that is the current
