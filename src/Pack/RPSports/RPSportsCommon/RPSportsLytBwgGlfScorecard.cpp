@@ -145,14 +145,18 @@ void RPSportsLytBwgGlfScorecard::Reset() {
     mState = EState_Closed;
 }
 
+static inline s32 GetPlayerNum(const RPSportsLayoutArg* pArg) {
+    return pArg->playerNum;
+}
+
 /**
  * @brief Sorts the players by score and plays the animations
  */
 void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
-    s32 num;
+    u16 frame = lbl_804BF6E8 == 0 ? 8 : 0;
     Row* pRows;
+    s32 num;
     bool opened = false;
-    int frame = lbl_804BF6E8 == 0 ? 8 : 0;
 
     if (mState == EState_Closed && mIsOpen) {
         mState = EState_In;
@@ -161,16 +165,10 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
         for (int i = 0; i < 4; i++) {
             Row& row = mRows[i];
             RPSysLayout::bindAnmObjToPane(row.pJumpAnm, row.pRecord, true);
-            RPSysLytAnmObj* pAnm = row.pJumpAnm;
-            pAnm->setFrame(pAnm->getStartFrame());
-            pAnm->setFlags(0);
-            pAnm->setEnabled(1);
+            row.pJumpAnm->play();
 
             RPSysLayout::bindAnmObjToPane(row.pBlinkAnm, row.pRank, true);
-            pAnm = row.pBlinkAnm;
-            pAnm->setFrame(pAnm->getStartFrame());
-            pAnm->setFlags(0);
-            pAnm->setEnabled(1);
+            row.pBlinkAnm->play();
         }
 
         for (int i = 0; i < 3; i++) {
@@ -215,7 +213,7 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
-    num = pArg->playerNum;
+    num = GetPlayerNum(pArg);
     pRows = mRows;
 
     for (int i = 0; i < 4; i++) {
@@ -227,9 +225,10 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
     }
 
     bool showRanking = num != 1;
-    for (int i = 0; i < 4; i++) {
-        mRows[i].pRanking->SetVisible(showRanking);
-    }
+    mRows[0].pRanking->SetVisible(showRanking);
+    mRows[1].pRanking->SetVisible(showRanking);
+    mRows[2].pRanking->SetVisible(showRanking);
+    mRows[3].pRanking->SetVisible(showRanking);
 
     int order[4] = {0, 1, 2, 3};
 
