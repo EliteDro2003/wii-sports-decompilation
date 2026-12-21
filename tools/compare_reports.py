@@ -16,6 +16,7 @@ and symbol renames between the two builds don't matter. It prints:
 
 Exit status is 1 if any function was lost or got worse, so it can gate a step.
 --area limits the function checks to units whose name contains PREFIX.
+--range START-END (hex addresses) limits them to functions in that range.
 """
 
 import argparse
@@ -23,7 +24,7 @@ import json
 import sys
 
 
-def load(path, area=None):
+def load(path, area=None, lo=0, hi=1 << 32):
     with open(path, encoding="utf-8") as f:
         report = json.load(f)
     funcs = {}
@@ -37,6 +38,8 @@ def load(path, area=None):
             if va is None:
                 continue
             addr = int(va)
+            if not lo <= addr < hi:
+                continue
             addrs.append(addr)
             funcs[addr] = (fn.get("fuzzy_match_percent", 0.0), fn["name"], u["name"])
         if u.get("metadata", {}).get("complete") and addrs:
@@ -49,11 +52,16 @@ def main():
     ap.add_argument("old")
     ap.add_argument("new")
     ap.add_argument("--area", help="only units whose name contains this")
+    ap.add_argument("--range", help="only functions in START-END, hex")
     ap.add_argument("--all", action="store_true", help="also list gained functions")
     args = ap.parse_args()
 
-    old_m, old_f, old_linked = load(args.old, args.area)
-    new_m, new_f, new_linked = load(args.new, args.area)
+    lo, hi = 0, 1 << 32
+    if args.range:
+        a, b = args.range.split("-")
+        lo, hi = int(a, 16), int(b, 16)
+    old_m, old_f, old_linked = load(args.old, args.area, lo, hi)
+    new_m, new_f, new_linked = load(args.new, args.area, lo, hi)
 
     lost, worse, gained = [], [], []
     for addr, (pct, name, unit) in old_f.items():
