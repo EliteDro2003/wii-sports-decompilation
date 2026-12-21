@@ -8,7 +8,10 @@
 class RPUtlLytBase {
 
 public:
-    static void beginDrawLine(GXColor color, u16 num, u8 width);
+    /**
+     * @brief Starts a line strip in a 0xAARRGGBB color
+     */
+    static void beginDrawLine(u32 argb, int num, u8 width);
 };
 
 #endif

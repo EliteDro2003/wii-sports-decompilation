@@ -5,7 +5,8 @@
 #include <egg/math.h>
 #include <egg/prim.h>
 
-#include <nw4r/g3d.h>
+#include <nw4r/g3d/g3d_camera.h>
+#include <nw4r/g3d/res/g3d_resanmscn.h>
 #include <nw4r/math.h>
 
 #include <revolution/GX.h>

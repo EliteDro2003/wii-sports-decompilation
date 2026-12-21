@@ -4,6 +4,7 @@
 
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
+#include <Pack/RPUtility/RPUtlLytFrameBase.h>
 
 #include <egg/core.h>
 #include <egg/gfxe.h>
@@ -17,24 +18,6 @@
 
 // NOTE: No official symbols exist for these classes. Every name below is a
 // guess based on behavior.
-
-/**
- * @brief Base for simple layout objects (RPUtlLytBase.cpp)
- */
-class RPUtlLytFrameBase {
-public:
-    RPUtlLytFrameBase();
-
-    virtual void Load(EGG::Archive* pArchive) = 0; // at 0x8
-    virtual void Reset();                         // at 0xC
-    virtual void Calc();                          // at 0x10
-    virtual void Draw();                          // at 0x14
-    virtual void VF_0x18();                       // at 0x18
-    virtual void VF_0x1C() = 0;                   // at 0x1C
-
-protected:
-    RPSysLytResAccessor* mpAccessor; // at 0x4
-};
 
 /**
  * @brief Frame cursor that points at a target on the screen

@@ -1,0 +1,36 @@
+#ifndef RP_UTILITY_LYT_FRAME_BASE_H
+#define RP_UTILITY_LYT_FRAME_BASE_H
+#include <Pack/types_pack.h>
+
+//! @addtogroup rp_utility
+//! @{
+
+// Forward declarations
+class RPSysLytResAccessor;
+namespace EGG {
+class Archive;
+}
+
+// NOTE: No official symbols exist for this class. Names are guesses.
+
+/**
+ * @brief Base for simple layout objects (RPUtlLytFrameBase.cpp)
+ */
+class RPUtlLytFrameBase {
+public:
+    RPUtlLytFrameBase();
+
+    virtual void Load(EGG::Archive* pArchive) = 0; // at 0x8
+    virtual void Reset();                         // at 0xC
+    virtual void Calc();                          // at 0x10
+    virtual void Draw();                          // at 0x14
+    virtual void VF_0x18();                       // at 0x18
+    virtual void VF_0x1C() = 0;                   // at 0x1C
+
+protected:
+    RPSysLytResAccessor* mpAccessor; // at 0x4
+};
+
+//! @}
+
+#endif
