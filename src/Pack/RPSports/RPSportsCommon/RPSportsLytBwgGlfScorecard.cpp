@@ -1,6 +1,6 @@
 #include <Pack/RPKernel.h>
 #include <Pack/RPGraphics.h>
-#include <Pack/RPSports/RPSportsCommon/RPSportsKokeshiLyt.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytBwgGlfScorecard.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 
 #include <egg/gfxe.h>
@@ -8,7 +8,8 @@
 
 #include <cstdio>
 
-// NOTE: No official symbols exist for this translation unit. Names are guesses.
+// NOTE: Only the class name is official (from upstream's unit name). The
+// other names are guesses.
 
 struct UnkSceneObj {
     u8 _00[0x7C];
@@ -42,7 +43,7 @@ f32 lbl_803C1CB0[EGG::Screen::TV_MODE_MAX][4] = {
 /**
  * @brief Creates the players' Mii icons
  */
-void RPSportsKokeshiLyt::VF_0x08() {
+void RPSportsLytBwgGlfScorecard::VF_0x08() {
     for (int i = 0; i < 4; i++) {
         RPSysKokeshiGenInfo info;
         GXColor color = {0, 0, 0, 0};
@@ -65,7 +66,7 @@ void RPSportsKokeshiLyt::VF_0x08() {
  * @param pAccessor Layout resource accessor
  * @param pMessage Message resource
  */
-void RPSportsKokeshiLyt::Init(RPSysLytResAccessor* pAccessor,
+void RPSportsLytBwgGlfScorecard::Init(RPSysLytResAccessor* pAccessor,
                               RPSysMessage* pMessage) {
     mpLayout = RPSysLayout::create(NULL, pAccessor, "BwgGlfScorecard_00.brlyt");
     mpPlayerRoot = mpLayout->findPane("N_playerRoot_00");
@@ -137,7 +138,7 @@ void RPSportsKokeshiLyt::Init(RPSysLytResAccessor* pAccessor,
 /**
  * @brief Hides the layout
  */
-void RPSportsKokeshiLyt::Reset() {
+void RPSportsLytBwgGlfScorecard::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     fn_801FFC74(lbl_804BF730->pButtonA);
@@ -147,7 +148,7 @@ void RPSportsKokeshiLyt::Reset() {
 /**
  * @brief Sorts the players by score and plays the animations
  */
-void RPSportsKokeshiLyt::Calc(const RPSportsLayoutArg* pArg) {
+void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
     s32 num;
     Row* pRows;
     bool opened = false;
@@ -336,7 +337,7 @@ extern "C" RPGrpScreen* fn_801CEFC4() {
 /**
  * @brief Draws the layout without the score and record panes, then the icons
  */
-void RPSportsKokeshiLyt::Draw() {
+void RPSportsLytBwgGlfScorecard::Draw() {
     for (int i = 0; i < mPlayerNum; i++) {
         mRankVisible[i] = mRows[i].pRank->IsVisible();
         mRows[i].pRank->SetVisible(false);
@@ -361,7 +362,7 @@ void RPSportsKokeshiLyt::Draw() {
 /**
  * @brief Draws the panes that Draw hid, over the icons
  */
-void RPSportsKokeshiLyt::VF_0x20() {
+void RPSportsLytBwgGlfScorecard::VF_0x20() {
     for (int i = 0; i < mPlayerNum; i++) {
         mRows[i].pRank->SetVisible(mRankVisible[i]);
         mRows[i].pRank->Draw(*mpLayout->getDrawInfo());
@@ -382,6 +383,40 @@ void RPSportsKokeshiLyt::VF_0x20() {
 /**
  * @brief Tests whether the layout is closed
  */
-bool RPSportsKokeshiLyt::IsClosed() {
+bool RPSportsLytBwgGlfScorecard::IsClosed() {
     return mState == EState_Closed;
 }
+
+// TODO: The destructor below matches, but it was its own unit
+// (RPSportsKokeshiLytDebug.cpp) before upstream's split, and two problems
+// kept that unit from linking:
+// - Nothing references the vtable (the constructor was stripped from the
+//   game), so the linker strips the vtable, the destructor and its thunk.
+// - The original vtable is 0x18 bytes: one (0, 0) header, the thunk, the two
+//   socket virtuals and the destructor. MWCC gives this class a 0x20-byte
+//   vtable with a second, empty header in front.
+// Both suggest it is really an implicit destructor and vtable emitted by this
+// unit. Upstream's split agrees: this code is part of
+// RPSportsLytBwgGlfScorecard.cpp. Check both points again once Calc matches.
+
+/**
+ * @brief Unknown data base class
+ * @details The class below keeps a host I/O socket after 0xC bytes of
+ * non-polymorphic data.
+ */
+struct RPSportsKokeshiLytDebugData {
+    u32 unk0;
+    u32 unk4;
+    u32 unk8;
+};
+
+/**
+ * @brief Debug socket left over from a stripped class
+ */
+class RPSportsKokeshiLytDebug : public RPSportsKokeshiLytDebugData,
+                                public IRPSysHostIOSocket {
+public:
+    virtual ~RPSportsKokeshiLytDebug();
+};
+
+RPSportsKokeshiLytDebug::~RPSportsKokeshiLytDebug() {}

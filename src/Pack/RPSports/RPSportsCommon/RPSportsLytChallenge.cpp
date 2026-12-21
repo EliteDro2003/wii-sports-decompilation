@@ -1,5 +1,5 @@
 #include <Pack/RPKernel.h>
-#include <RPSports/RPSportsCommon/RPSportsChallengeLyt.h>
+#include <RPSports/RPSportsCommon/RPSportsLytChallenge.h>
 
 /**
  * @brief Builds the layout
@@ -7,7 +7,7 @@
  * @param pAccessor Layout resource accessor
  * @param pMessage Message resource
  */
-void RPSportsChallengeLyt::Init(RPSysLytResAccessor* pAccessor,
+void RPSportsLytChallenge::Init(RPSysLytResAccessor* pAccessor,
                                 RPSysMessage* pMessage) {
     mpLayout = RPSysLayout::create(NULL, pAccessor, "challenge_00.brlyt");
     mpInAnm = mpLayout->createAnmObj(NULL, pAccessor,
@@ -25,7 +25,7 @@ void RPSportsChallengeLyt::Init(RPSysLytResAccessor* pAccessor,
 /**
  * @brief Hides the layout
  */
-void RPSportsChallengeLyt::Reset() {
+void RPSportsLytChallenge::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mState = EState_Closed;
@@ -34,7 +34,7 @@ void RPSportsChallengeLyt::Reset() {
 /**
  * @brief Plays the in and out animations as requested
  */
-void RPSportsChallengeLyt::Calc(const RPSportsLayoutArg* /* pArg */) {
+void RPSportsLytChallenge::Calc(const RPSportsLayoutArg* /* pArg */) {
     if (mState == EState_Closed || mState == EState_Out) {
         if (mIsOpen) {
             mpLayout->unbindAllAnmObj();
@@ -81,13 +81,13 @@ void RPSportsChallengeLyt::Calc(const RPSportsLayoutArg* /* pArg */) {
 /**
  * @brief Draws the layout
  */
-void RPSportsChallengeLyt::Draw() {
+void RPSportsLytChallenge::Draw() {
     mpLayout->draw();
 }
 
 /**
  * @brief Tests whether the layout is closed
  */
-bool RPSportsChallengeLyt::IsClosed() {
+bool RPSportsLytChallenge::IsClosed() {
     return mState == EState_Closed;
 }

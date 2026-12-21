@@ -7,14 +7,14 @@
 //! @addtogroup rp_sports
 //! @{
 
-// NOTE: No official symbols exist for this class. Every name below is a guess
-// based on behavior.
+// NOTE: Only the class name is official (from upstream's unit name). The
+// other names are guesses.
 
 /**
  * @brief "playerIntroduction_01" layout: announces whose turn it is
- * (RPSports_801CCB70.cpp)
+ * (RPSportsLytPlayerChange.cpp)
  */
-class RPSportsPlayerIntroLyt : public RPSportsLayoutBase {
+class RPSportsLytPlayerChange : public RPSportsLayoutBase {
 public:
     static const int LED_MAX = 4;
 

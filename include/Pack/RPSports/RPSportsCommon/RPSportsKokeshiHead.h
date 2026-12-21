@@ -14,7 +14,7 @@
  * @brief Mii (kokeshi) that is drawn from a free transform, as in the menus
  * @details RPSysMenuKokeshiMgr creates these (0xF8 bytes each).
  */
-class RPSysKokeshiHead : public RPSysKokeshi, public IRPSysHostIOSocket {
+class RPSportsKokeshiHead : public RPSysKokeshi, public IRPSysHostIOSocket {
 public:
     enum {
         EFlag_Entry = 1 << 0, //!< Queue the models for drawing in Calc
@@ -26,12 +26,12 @@ public:
      *
      * @param pGenInfo Mii generation parameters
      */
-    explicit RPSysKokeshiHead(const RPSysKokeshiGenInfo* pGenInfo);
+    explicit RPSportsKokeshiHead(const RPSysKokeshiGenInfo* pGenInfo);
 
     /**
      * @brief Destructor
      */
-    virtual ~RPSysKokeshiHead(); // at 0x8
+    virtual ~RPSportsKokeshiHead(); // at 0x8
 
     /**
      * @brief Resets the transform to identity and unit scale

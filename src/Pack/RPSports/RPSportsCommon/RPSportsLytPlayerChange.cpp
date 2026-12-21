@@ -1,14 +1,14 @@
 #include <Pack/RPAudio.h>
 #include <Pack/RPKernel.h>
-#include <Pack/RPSports/RPSportsCommon/RPSportsPlayerIntroLyt.h>
-#include <Pack/RPUtility/RPUtlLytButton.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerChange.h>
 
 #include <egg/core.h>
 #include <nw4r/lyt.h>
 
 #include <cstdio>
 
-// NOTE: No official symbols exist for this translation unit. Names are guesses.
+// NOTE: Only the class name is official (from upstream's unit name). The
+// other names are guesses.
 
 struct UnkSceneObj {
     u8 _00[0x7C];
@@ -44,7 +44,7 @@ const u8 lbl_80383990[24] = {0, 2, 1, 4, 2, 3, 3, 1, 4, 4, 5, 2,
 
 s32 lbl_804BF6E8;
 
-void RPSportsPlayerIntroLyt::Init(RPSysLytResAccessor* pAccessor,
+void RPSportsLytPlayerChange::Init(RPSysLytResAccessor* pAccessor,
                                   RPSysMessage* pMessage) {
     mpMessage = pMessage;
 
@@ -71,7 +71,7 @@ void RPSportsPlayerIntroLyt::Init(RPSysLytResAccessor* pAccessor,
     mpNameText = mpLayout->findTextBox("T_pName_00");
 }
 
-void RPSportsPlayerIntroLyt::Reset() {
+void RPSportsLytPlayerChange::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
 
@@ -88,7 +88,7 @@ void RPSportsPlayerIntroLyt::Reset() {
     mIsSePlayed = false;
 }
 
-inline void RPSportsPlayerIntroLyt::CalcLed(const RPSportsLayoutArg* pArg,
+inline void RPSportsLytPlayerChange::CalcLed(const RPSportsLayoutArg* pArg,
                                             int i) {
     int on = 0;
     s32 remote = fn_801F93C4(lbl_804BF740, pArg->player);
@@ -117,13 +117,13 @@ inline void RPSportsPlayerIntroLyt::CalcLed(const RPSportsLayoutArg* pArg,
     }
 }
 
-inline void RPSportsPlayerIntroLyt::CalcLeds(const RPSportsLayoutArg* pArg) {
+inline void RPSportsLytPlayerChange::CalcLeds(const RPSportsLayoutArg* pArg) {
     for (int i = 0; i < LED_MAX; i++) {
         CalcLed(pArg, i);
     }
 }
 
-void RPSportsPlayerIntroLyt::Calc(const RPSportsLayoutArg* pArg) {
+void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
     if ((mState == 1 || mState == 2) && !mIsSePlayed) {
         if (lbl_804BF6E8 == 1 || pArg->timer > 30) {
             u32 playerFlag = 0;
@@ -266,34 +266,10 @@ void RPSportsPlayerIntroLyt::Calc(const RPSportsLayoutArg* pArg) {
     mpLayout->calc();
 }
 
-void RPSportsPlayerIntroLyt::Draw() {
+void RPSportsLytPlayerChange::Draw() {
     mpLayout->draw();
 }
 
-bool RPSportsPlayerIntroLyt::IsClosed() {
+bool RPSportsLytPlayerChange::IsClosed() {
     return mState == 0;
-}
-
-RPUtlLytButtonFrameTable::RPUtlLytButtonFrameTable() {
-    for (int i = 0; i < 8; i++) {
-        mEntries[i].mIsSet = false;
-        mEntries[i].mFrame = 0;
-    }
-}
-
-void RPUtlLytButtonFrameTable::Set(int idx, s32 frame) {
-    mEntries[idx].mIsSet = true;
-    mEntries[idx].mFrame = frame;
-}
-
-bool RPUtlLytButtonFrameTable::IsSet(int idx) const {
-    return mEntries[idx].mIsSet;
-}
-
-s32 RPUtlLytButtonFrameTable::Get(int idx) const {
-    if (mEntries[idx].mIsSet) {
-        return mEntries[idx].mFrame;
-    }
-
-    return -1;
 }

@@ -11,14 +11,15 @@
 class RPGrpCamera;
 class RPGrpModel;
 
-// NOTE: No official symbols exist for this class. Names are guesses.
+// NOTE: Only the class name is official (from upstream's unit name). The
+// other names are guesses.
 
 /**
  * @brief Background model of the Wii Play (party pack) menus
  * @details Draws "PT_menu_BG_model" through its own view, camera and screen.
  * Optionally adds a TV model whose animation turns to the selected game.
  */
-class RPPartyMenuBgModel : public RPSportsUtlModel {
+class RPSportsPTMenuBgModel : public RPSportsUtlModel {
 public:
     /**
      * @brief Creates the singleton instance
@@ -34,12 +35,12 @@ public:
      */
     static void DestroyInstance();
 
-    static RPPartyMenuBgModel* GetInstance() {
+    static RPSportsPTMenuBgModel* GetInstance() {
         return spInstance;
     }
 
-    RPPartyMenuBgModel(u8 viewNo, u8 drawScene, bool hasTv);
-    virtual ~RPPartyMenuBgModel();
+    RPSportsPTMenuBgModel(u8 viewNo, u8 drawScene, bool hasTv);
+    virtual ~RPSportsPTMenuBgModel();
 
     /**
      * @brief Loads the models and their animations
@@ -62,7 +63,7 @@ private:
     void UpdateTv();
 
 private:
-    static RPPartyMenuBgModel* spInstance;
+    static RPSportsPTMenuBgModel* spInstance;
 
     u8 mViewNo;              // at 0x60
     u8 mDrawScene;           // at 0x61

@@ -10,9 +10,9 @@
 
 /**
  * @brief "Challenge" pop-up (challenge_00.brlyt)
- * @details The name is from the layout file, not from the game's symbols.
+ * @details The class name is from upstream's unit name.
  */
-class RPSportsChallengeLyt : public RPSportsLayoutBase {
+class RPSportsLytChallenge : public RPSportsLayoutBase {
 public:
     enum EState {
         EState_Closed,

@@ -1,6 +1,6 @@
 #include <Pack/RPGraphics.h>
 #include <Pack/RPKernel.h>
-#include <RPSports/RPSportsCommon/RPSysKokeshiHead.h>
+#include <RPSports/RPSportsCommon/RPSportsKokeshiHead.h>
 
 #include <egg/math.h>
 #include <nw4r/g3d.h>
@@ -11,7 +11,7 @@
  *
  * @param pGenInfo Mii generation parameters
  */
-RPSysKokeshiHead::RPSysKokeshiHead(const RPSysKokeshiGenInfo* pGenInfo)
+RPSportsKokeshiHead::RPSportsKokeshiHead(const RPSysKokeshiGenInfo* pGenInfo)
     : RPSysKokeshi(pGenInfo),
       IRPSysHostIOSocket("Kokeshi Head"),
       mFlags(0) {}
@@ -19,12 +19,12 @@ RPSysKokeshiHead::RPSysKokeshiHead(const RPSysKokeshiGenInfo* pGenInfo)
 /**
  * @brief Destructor
  */
-RPSysKokeshiHead::~RPSysKokeshiHead() {}
+RPSportsKokeshiHead::~RPSportsKokeshiHead() {}
 
 /**
  * @brief Resets the transform to identity and unit scale
  */
-void RPSysKokeshiHead::Reset() {
+void RPSportsKokeshiHead::Reset() {
     mFlags |= EFlag_Entry;
     mScale.x = 1.0f;
     mScale.y = 1.0f;
@@ -37,7 +37,7 @@ void RPSysKokeshiHead::Reset() {
  *
  * @param front Whether to use the front draw group
  */
-void RPSysKokeshiHead::Calc(bool front) {
+void RPSportsKokeshiHead::Calc(bool front) {
     RPGrpModel* pBody = GetBodyModel();
     if (pBody->GetScnObj() != NULL) {
         pBody->GetScnObj()->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &mMtx);
@@ -77,7 +77,7 @@ void RPSysKokeshiHead::Calc(bool front) {
  * @param rMtx Body transform
  * @param rScale Model scale
  */
-void RPSysKokeshiHead::SetMtx(const EGG::Matrix34f& rMtx,
+void RPSportsKokeshiHead::SetMtx(const EGG::Matrix34f& rMtx,
                               const nw4r::math::VEC3& rScale) {
     mMtx = rMtx;
     mScale = rScale;

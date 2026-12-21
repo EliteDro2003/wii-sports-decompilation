@@ -14,7 +14,7 @@
  * @details Bowling's tutorial and RPSysTutorialWinMgr attach it to a pane of
  * their own layout.
  */
-class RPSportsButtonA {
+class RPSportsLytAButton {
 public:
     enum EState {
         EState_Closed, //!< Hidden

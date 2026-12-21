@@ -14,10 +14,10 @@
 /**
  * @brief Sports Pack message board (NWC24) manager
  * @details Posts results to the Wii Message Board, with a daily limit for
- * fitness test results. It also wraps a few per-player and renderer queries
- * that the sports scenes share.
+ * fitness test results. It also wraps a few per-player queries that the
+ * sports scenes share.
  */
-class RPSportsNWC24Manager : public RPSysNwc24Manager {
+class RPSportsNwc24Manager : public RPSysNwc24Manager {
 public:
     /**
      * @brief Mail kind, which selects the daily limit
@@ -34,12 +34,12 @@ public:
      *
      * @param pHeap Heap to use for allocations
      */
-    explicit RPSportsNWC24Manager(EGG::Heap* pHeap);
+    explicit RPSportsNwc24Manager(EGG::Heap* pHeap);
 
     /**
      * @brief Destructor
      */
-    virtual ~RPSportsNWC24Manager(); // at 0x8
+    virtual ~RPSportsNwc24Manager(); // at 0x8
 
     /**
      * @brief Posts a message board mail, within the daily limit
@@ -84,16 +84,6 @@ public:
      * @param player Player index
      */
     void SetFirstPlay(s32 player);
-
-    /**
-     * @brief Gets the renderer's current draw pass
-     */
-    static s32 GetDrawPass();
-
-    /**
-     * @brief Gets the renderer's current view
-     */
-    static u8 GetCurrentViewID();
 };
 
 //! @}
