@@ -50,7 +50,7 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
   - [x] `RPSysFontManager` (2026-12-18)
   - [ ] `RPGrpProjectionObject` (one function, stack order only), `RPGrpModelImplement` (one constructor)
 - [x] Daily sync that fetches upstream and chosen forks, merges what applies cleanly and reports progress for each (`tools/daily_sync.py`, 2026-12-21)
-- [ ] Adopt upstream's full re-split (#183): port our matched functions onto its units and names, so upstream and kiwi515 merge cleanly again
+- [ ] Adopt upstream's full re-split (#183): port our matched functions onto its units and names, so upstream and kiwi515 merge cleanly again. Plan: [docs/port_upstream_split.md](docs/port_upstream_split.md)
 
 **Exit:** both libraries complete enough that a sport scene compiles without guessed `extern`s.
 
