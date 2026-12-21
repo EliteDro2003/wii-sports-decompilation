@@ -1,4 +1,6 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowCamera.h>
+#include <Pack/RPSports/RPBowScene/RPBowCameraData.h>
+#include <Pack/RPSports/RPBowScene/RPBowResourceManager.h>
 
 #include <cstring>
 #include <egg/gfxe/eggFrustum.h>
@@ -8,9 +10,9 @@
 /**
  * @brief Resets the camera to its idle state
  */
-void RPBowCameraTransform::ResetCameraTransform() {
+void RPBowCamera::resetCameraTransform() {
     projection->field_0x18 = 1.0f;
-    cameraController->ResetCameraController();
+    cameraController->resetCameraController();
     std::memset(&ctSub, 0, sizeof(CameraTransformSub));
     state = BOWLING_CAMERA_STATE_NULL;
     animFinished = false;
@@ -19,7 +21,7 @@ void RPBowCameraTransform::ResetCameraTransform() {
 /**
  * @brief Gets the second blend scale while the player is bowling
  */
-float RPBowCameraTransform::fn_8031B3C0() {
+float RPBowCamera::fn_8031B3C0() {
     if (state == BOWLING_CAMERA_STATE_ADJUSTING_SHOT ||
         state == BOWLING_CAMERA_STATE_THROWING) {
         return ctSub.unk_0x98 * (-unk_0x290 * ctSub.unk_0x38 + unk_0x290);
@@ -31,7 +33,7 @@ float RPBowCameraTransform::fn_8031B3C0() {
 /**
  * @brief Gets the first blend scale while the player is bowling
  */
-float RPBowCameraTransform::fn_8031B388() {
+float RPBowCamera::fn_8031B388() {
     if (state == BOWLING_CAMERA_STATE_ADJUSTING_SHOT ||
         state == BOWLING_CAMERA_STATE_THROWING) {
         return ctSub.unk_0x98 *
@@ -45,7 +47,7 @@ float RPBowCameraTransform::fn_8031B388() {
  * @brief Moves the camera to one of three preset views of the lane and sets a
  * 45-degree field of view
  */
-extern "C" void fn_80319C98(RPBowCameraTransform* pCamera, int preset) {
+extern "C" void fn_80319C98(RPBowCamera* pCamera, int preset) {
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3 target;
 
@@ -88,7 +90,7 @@ extern const s32 lbl_804C5BDC;
  * @brief Follows the ball down the lane. The field of view comes from the
  * Excel curve at the ball's progress, scaled between fovStart and fovEnd.
  */
-extern "C" void fn_80319E94(RPBowCameraTransform* pCamera) {
+extern "C" void fn_80319E94(RPBowCamera* pCamera) {
     if (pCamera->counter == 0) {
         pCamera->ctSub.unk_0xD4 = 10.0f;
         pCamera->ctSub.unk_0xC0 = pCamera->ctSub.target.z + pCamera->ctSub.unk_0xD4;
@@ -106,7 +108,7 @@ extern "C" void fn_80319E94(RPBowCameraTransform* pCamera) {
     }
 
     RPBowCameraFovTable* pTable =
-        static_cast<RPBowCameraFovTable*>(RPBowExcelData::sInstance->pGlobalFile);
+        static_cast<RPBowCameraFovTable*>(RPBowResourceManager::sInstance->pGlobalFile);
     f32 pos_ = t * (lbl_804C5BDC - 3);
     int i = pos_;
     f32 curve = (pos_ - i) * (pTable->values[i + 1] - pTable->values[i]) +
@@ -127,8 +129,8 @@ extern "C" void fn_80319E94(RPBowCameraTransform* pCamera) {
  * @brief Sets the camera's tuning constants and links its projection and
  * controller
  */
-void RPBowCameraTransform::InitCameraTransformConstants(
-    CameraProjection* proj, RPBowCameraController* ctrl) {
+void RPBowCamera::initCameraTransformConstants(
+    CameraProjection* proj, RPBowCameraData* ctrl) {
     projection = proj;
     cameraController = ctrl;
     unk_0x258 = -1.0f;

@@ -1,10 +1,11 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowAccAnalyzer.h>
 
 #include <cstring>
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
-// TODO: Only the small functions are decompiled. The owning classes are not
-// in bowling.h, so local structs model the fields these functions touch.
+// TODO: Only the small functions are decompiled. The setup, owner and timer
+// views below are likely RPBowAccAnalyzer itself (their fields fit its
+// 0x14C bytes); they are kept as local structs for now.
 
 struct RPBowSwingHistory {
     u8 _00[0x198];
@@ -62,7 +63,7 @@ struct RPBowSwingTimer {
     int result;      // at 0x120
 };
 
-static inline void ResetTrack(RPBowSwingTrack* pTrack) {
+static inline void ResetTrack(RPBowAccAnalyzer* pTrack) {
     std::memset(pTrack->data, 0, sizeof(pTrack->data));
     std::memset(&pTrack->active, 0, sizeof(pTrack->active));
     *reinterpret_cast<int*>(pTrack->data + 0xC) = 0;
@@ -109,19 +110,17 @@ void fn_8031EBC8(RPBowSwingSetup* pSetup, void* pOwner) {
     pSetup->field_0x148 = 10;
 }
 
-void fn_8031ECB0() {}
-
 /**
  * @brief Resets a swing track
  */
-void fn_8031EB70(RPBowSwingTrack* pTrack) {
+void fn_8031EB70(RPBowAccAnalyzer* pTrack) {
     ResetTrack(pTrack);
 }
 
 /**
  * @brief Resets a swing track (second copy)
  */
-void fn_8031EB18(RPBowSwingTrack* pTrack) {
+void fn_8031EB18(RPBowAccAnalyzer* pTrack) {
     ResetTrack(pTrack);
 }
 
