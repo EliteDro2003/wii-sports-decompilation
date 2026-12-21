@@ -36,7 +36,7 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
   - [x] `RPUtlObject`, `RPUtlViewClipper`, `RPUtlModel`, `RPUtlKokeshi`, `RPUtlBaseSequence`, `RPUtlLyt`, `RPUtlRigidCollider` (`RPUtl_801C0D90`) and the debug stubs
   - [x] `RPUtlSimpleShadow`, `RPSportsUtlModel`
   - [ ] `RPSportsUtlModelRigid`, `RPUtl_801BFEA8` (`RPUtlCollider`)
-  - [ ] `RPUtlMath` (17/21), `RPUtlDirMath` (13/14), `RPUtlMapData` (3/4), `RPUtlLytFrameCursor` (12/13), `RPUtl_801BFEA8` (5/7), `RPSportsUtlModelRigid` (98.8%)
+  - [ ] `RPUtlMath` (17/21), `RPUtlDirMath` (13/14), `RPUtlLytFrameCursor` (12/13), `RPUtl_801BFEA8` (5/7), `RPSportsUtlModelRigid` (98.8%)
   - [x] `RPUtlLoadSaveDataScene`, `RPUtlLytButton` (`RPUtl_801CB500`), `RPUtl_801C72E8`, `RPUtl_801C734C` (2026-12-20)
   - [ ] `RPUtlCollisionModel` (0/3, all above 93%), `RPUtlCollisionChecker` (8/10), `RPUtlDohGraphSun` (7/9), `RPUtlLytFrameCursorCircle` (9/10), `RPUtl_801C67B8` (3/5), `RPUtl_801C73B0` (20/21), `RPUtl_801CBB98` (2/3)
 - [ ] **RP Sports Common**: 5.0% matched, 4.0% linked, 286 KB; players, Miis, shared sports logic
@@ -76,6 +76,7 @@ Bowling comes first because it was furthest along when this fork started.
   - [x] Bowling at 22.8% matched (464 of 629 functions) after three rounds of parallel sessions: game manager steps, scene director, render and fade passes, layout capture, sound volume helpers, collision searches and pin unit functions; still 7 of 55 files linked (2026-12-18)
   - [x] Single-function round: linked `RPBowSequenceEditor`, `RPBowNPCManager`, `RPBowLaneManager`, `RPBowPinsetterLane`, `RPBowLytPin`, `RPBowLytPinNagitaoshi` and `RPBowNPCBall`; six more Bowling functions above 99.6% (2026-12-21)
   - [x] Near-miss round 2: linked `RPBowSound` and `RPBowLytMoveExplain`; `RPBowLytCount`, `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain, each one register or scheduling swap away (2026-12-21)
+  - [x] Near-miss round 3: linked `RPBowLytCount`; `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain (2026-12-21)
 
 **Exit:** all of Bowling builds from source (with `--non-matching` allowed).
 
