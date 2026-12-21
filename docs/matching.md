@@ -131,6 +131,47 @@ These all came up in `RPBowScene`. Each one turned a near-match into a match.
 - **A call argument loaded before an earlier argument's call** was copied into a local first.
 - **`match.py todo` can report 0 functions left** while `report.json` still shows some below 100%. Trust the report.
 
+### Habits found on 2026-12-21 (near-miss round)
+
+Split points and data:
+
+- **Repeated constants in one split's `.sdata2` mean several source files.** Where the pool of float constants starts over (0.0 and 1.0 appear again), a new file begins. The old `RPUtlLytBase` split was four files: `RPUtl_801C3250`, `RPUtl_801C3374`, `RPUtlLytBase` and `RPUtlLytFrameBase`.
+- **Two `.sdata2` entries with the same value, where the first is not pooled, are a `static const` member.** Define it at the end of the file and use the member name in the expression, not a local copy, or the float registers change (`RPUtlLytFrameCursor::FRAME_AMPLITUDE`).
+- **Umbrella headers add constants to `.sdata2`.** `Pack/RPGraphics.h` and `nw4r/g3d.h` add g3d's `cm2hw`, and `egg/gfxe.h` adds `0xD7D7D7D7` (the PostEffectBlur color). Include the specific headers instead (`RPSportsUtlModelRigid`).
+- **An empty static initializer can come from an unused `static VEC3 arr[2] = {VEC3(), VEC3()};`.** It links even when the split has no `.bss`.
+- **A by-value `GXColor` parameter never arrives in `r3`.** If `r3` is split into bytes, the parameter is a `u32` 0xAARRGGBB. A `clrlwi 16` before `GXBegin` means the vertex count is an `int` (`RPUtlLytBase::beginDrawLine`).
+
+Registers and scheduling:
+
+- **Fill a `VEC3` field by field when the original loads in x, y, z order.** The three-argument constructor loads z, y, x. Field-by-field fills took `RPUtlCollisionChecker::TestSegment` from 232 to 42 differing lines and removed a saved float register.
+- **`VEC2` likewise:** `p.x = ...; p.y = ...;` computes x first; the two-argument constructor evaluates y first.
+- **Read a field into a local before scaling it.** `f32 x = p->f; p->f = x * k;` puts `x` in `f1` and `k` in `f0`; `p->f *= k` gives the opposite.
+- **A local `f32 v[3]` array, not a `VEC3` indexed through an `f32*`,** fixed a swapped float register pair (`RPUtlMath::ClampComponent`).
+- **Index a member array at every use instead of through a reference.** `Row& r = mRows[row];` took a different saved register than `mRows[row].x` (`RPSportsRecordLyt::Calc`).
+- **Locals found together and used together can be a two-element array.** A text box and its drop shadow matched as `RPSysLytTextBox* pRecordText[2];` (`RPSportsKokeshiLyt::Init`).
+- **A table index computed as `subi` then `slwi`** needs the index and the loaded value in their own locals (`int idx = num - 1; f32 x = t[tv][idx];`). Otherwise MWCC folds the `- 1` into a `-0x4` load offset.
+- **`int on = 0; if (...) on = 1;` keeps a branch.** An `if`/`else` that sets 1 or 0, or an inline returning 1 or 0, compiles branch-free with `cntlzw`/`srwi`.
+- **A reference local to a member taken before an inlined call that rewrites it** (`MTX34& rInv = mInvMtx; UpdateMtx(); f(rInv, v);`) sets up that argument (`addi r4`) before the result pointer (`addi r3`).
+- **A reference to a global taken at the top** (`const Vector3f& z = Vector3f::zero;`) moves the `lis`/`addi` of its address to the top of the function.
+- **Declaring a pointer local early moves its load early.** `VEC3* pFace = &pKcl->pNormals[i];` next to `pVertex`, before the vectors it is used with, matched the original's load order.
+- **A local entry pointer shared with an inline helper** (`Entry* pEntry = &a[i]; IsVisible(pEntry); pEntry->...`) computes the address once. Passing `&a[i]` to each use recomputes it.
+- **Test a field, then load it into a block-scoped local** (`if (p->a[i] >= 0) { int s = p->a[i]; ... }`). This gave a different register for `s` than loading first and testing the local. A block-scoped `int h = p->head;` in an `else` fixed the address order there too.
+- **`end += p->GetSize()` through a `const int&` getter reloads the field.** `end += p->size` reused a register that already held it.
+- **A dot product: written out or through a helper, depending on the function.** Writing `d.x * n->x + ...` matched `RPUtlCollisionChecker::NextSphere` and made `RPUtlCollisionModel::TestPrism` worse. A `const VEC3*` helper, a `const VEC3&` helper and a non-const pointer helper each compile differently.
+- **Write a product before an unrelated divide to set constant order.** `pOut->w = 0.5f * s;` before `f32 inv = 1.0f / s;` loaded the constants in the original order (`RPUtlMath::MakeVectorRotation`).
+- **Masking each color byte in an inline helper** (`(argb >> 16) & 0xFF`) let MWCC keep the four components in saved registers across four inlined calls.
+- **A `VEC3` array filled from temporaries gets the temporaries' stack slots and `frsp` copies.** Aggregate initialization builds the array in place.
+- **`VEC3Normalize(&v[i], &v[i])` gives two loop pointers; `PSVECNormalize` called directly gives one.**
+- **A non-const `f32 scale = 1.0f;` keeps a multiply by 1.**
+- **`s16` fields change a struct's default copy** from `lhz` to `lha`. To get `lha` in one function without breaking a copy elsewhere, keep the field `u16` and cast to `s16` at the use (`RPUtlMotionRecorder`).
+- **Commutative float products compile the same either way.** `(a * b) * (c * d)` and `(c * d) * (a * b)` give identical code.
+
+Tools:
+
+- **`match.py diff` line counts and objdiff scores can disagree.** A rewrite that cut `RPUtlMotionRecorder::Advance` from 44 differing lines to 24 scored lower in objdiff. Check `report.json` before keeping a change.
+- **`match.py` looked functions up by substring** and took the first hit, so `Collide` resolved to `CollideKcl`. It now prefers the exact name, then a mangled name starting with `<name>__`.
+- **Diagnostics, not fixes:** `#pragma optimization_level 3` makes `RPUtlMath::RandI` and `RandF` match except one `mullw` operand order, so their difference comes from the -O4 optimizer, not the code shape. `#pragma scheduling off` makes the tail of `SlerpMtx` match but breaks its prologue.
+
 ## Still blocked
 
 - **Out-of-line helper calls.** Some Bowling code calls the global out-of-line `nw4r::math::VEC3` constructor and `operator=`. Our compile inlines them, so those functions cannot match yet.
