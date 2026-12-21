@@ -1,14 +1,19 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytScore.h>
 
+// TODO: Calc (0x80350278, 0xD00 bytes) is not decompiled.
+
+// Gets RPGrpRenderer's current screen (out-of-line, in RPSportsKokeshiLyt)
+extern "C" RPGrpScreen* fn_801CEFC4();
+
 /**
  * @brief Destructor
  */
 RPBowLytScore::~RPBowLytScore() {}
 
 /**
- * @brief Initializes the player icons for the score layout
+ * @brief Creates the player icons for the score layout
  */
-void RPBowLytScore::initIcons() {
+void RPBowLytScore::VF_0x08() {
     for (int i = 0; i < 4; i++) {
         RPSysKokeshiGenInfo info;
         GXColor color = {0, 0, 0, 0};
@@ -31,10 +36,10 @@ void RPBowLytScore::initIcons() {
  * @brief Initializes the main scoring layout elements
  *
  * @param pAcc Layout resource accessor
- * @param unk Unknown configuration parameter
+ * @param pMessage Message resource
  */
-void RPBowLytScore::init(RPSysLytResAccessor* pAcc, u32 unk) {
-    unkB7C = unk;
+void RPBowLytScore::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMessage) {
+    mpMessage = pMessage;
     mpLayout = RPSysLayout::create(NULL, pAcc, "score_00.brlyt");
 
     char buf[64];
@@ -102,7 +107,7 @@ void RPBowLytScore::init(RPSysLytResAccessor* pAcc, u32 unk) {
 /**
  * @brief Resets the layout components and state tracking variables
  */
-void RPBowLytScore::reset() {
+void RPBowLytScore::Reset() {
     mpLayout->reset();
 
     for (int p = 0; p < 4; p++) {
@@ -115,4 +120,41 @@ void RPBowLytScore::reset() {
     unkBA0 = 0;
     unkBA8 = 0;
     unkBCC = 0;
+}
+
+/**
+ * @brief Draws every player's Mii icon
+ */
+void RPBowLytScore::Draw() {
+    mpLayout->draw();
+
+    for (int i = 0; i < unkBA8; i++) {
+        GXColor color = {255, 255, 255, mpPlayerIconP[i]->GetGlbAlpha()};
+        RPSysLayout::drawKokeshiIcon(fn_801CEFC4(), mpPlayerIconP[i],
+                                     mpIcons[i], color);
+    }
+}
+
+/**
+ * @brief Draws the visible frames for every player
+ * @details With three frames shown, the tenth frame uses its own layout.
+ */
+void RPBowLytScore::VF_0x1C() {
+    for (int row = 0; row < unkBA8; row++) {
+        for (int col = 0; col < unkBA4; col++) {
+            int idx = col;
+            if (unkBA4 == 3 && unkBA0 + col == 9) {
+                idx = 10;
+            }
+
+            mFrames[row][idx].layout->draw();
+        }
+    }
+}
+
+/**
+ * @brief Tells whether the layout is idle
+ */
+bool RPBowLytScore::IsClosed() {
+    return unkBCC == 0;
 }
