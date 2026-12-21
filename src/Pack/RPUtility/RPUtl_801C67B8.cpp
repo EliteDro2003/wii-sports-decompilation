@@ -110,8 +110,7 @@ AccHistory* fn_801C71F4(AccHistory* pHistory, int size) {
 void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc) {
     pHistory->pEntries[pHistory->head].raw = *pAcc;
 
-    AccHistoryEntry* pPrev = &pHistory->pEntries[pHistory->Wrap(pHistory->head - 1)];
-    pHistory->pEntries[pHistory->head].diff = *pAcc - pPrev->raw;
+    pHistory->pEntries[pHistory->head].diff = *pAcc - pHistory->pEntries[pHistory->Wrap(pHistory->head - 1)].raw;
     pHistory->pEntries[pHistory->head].prevDiff =
         pHistory->pEntries[pHistory->head].diff;
 
@@ -160,9 +159,11 @@ void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc) {
 
                 pHistory->spikeStart[axis] = -1;
             }
-        } else if (Abs(pHistory->Filtered(pHistory->head, axis)) >=
-                   threshold) {
-            pHistory->spikeStart[axis] = pHistory->head;
+        } else {
+            int h = pHistory->head;
+            if (Abs(pHistory->Filtered(h, axis)) >= threshold) {
+                pHistory->spikeStart[axis] = h;
+            }
         }
     }
 
