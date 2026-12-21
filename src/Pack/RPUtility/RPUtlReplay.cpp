@@ -105,11 +105,10 @@ private:
         return next;
     }
 
-    void ApplyFrame(u16 frame) {
-        RPUtlMotionKey** ppFrames = mpFrames->mppFrames;
+    void ApplyFrame(RPUtlMotionKey** ppKeys) {
         int i = mKeyNum - 1;
         do {
-            RPUtlMotionKey* pKey = &ppFrames[frame][i];
+            RPUtlMotionKey* pKey = &(*ppKeys)[i];
             if (pKey->id != 0xFFFF) {
                 Mtx mtx;
                 pKey->GetMtx(mtx);
@@ -299,7 +298,7 @@ void RPUtlMotionRecorder::Advance(f32 delta) {
             }
 
             if ((u16)mFrame != frame) {
-                ApplyFrame(frame);
+                ApplyFrame(&mpFrames->mppFrames[frame]);
             }
 
             if ((u16)mFrame == last) {
@@ -326,7 +325,7 @@ void RPUtlMotionRecorder::Advance(f32 delta) {
             }
 
             if ((u16)mFrame != frame) {
-                ApplyFrame(frame);
+                ApplyFrame(&mpFrames->mppFrames[frame]);
             }
 
             if ((u16)mFrame == first) {
@@ -416,6 +415,8 @@ void RPUtlMotionKeyFrames::Clear(RPUtlMotionKey** ppKeys) {
 void RPUtlMotionRecorder::ApplyKey(u16 /* id */, const Mtx /* mtx */,
                                    u32 /* data */) {}
 
+static inline f32 FromFixed(int v) { return v / 64.0f; }
+
 // Not in the final game (stripped by the linker), but inlined into Advance and
 // needed to order the float constants.
 void RPUtlMotionKey::GetMtx(Mtx mtx) const {
@@ -424,10 +425,10 @@ void RPUtlMotionKey::GetMtx(Mtx mtx) const {
     f32 z = (s16)tz / 64.0f;
     nw4r::math::VEC3 pos(x, y, z);
     Quaternion q;
-    q.x = qx / 64.0f;
-    q.y = qy / 64.0f;
-    q.z = qz / 64.0f;
-    q.w = qw / 64.0f;
+    q.x = FromFixed(qx);
+    q.y = FromFixed(qy);
+    q.z = FromFixed(qz);
+    q.w = FromFixed(qw);
     PSMTXQuat(mtx, &q);
     mtx[0][3] = pos.x;
     mtx[1][3] = pos.y;
