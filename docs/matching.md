@@ -209,3 +209,14 @@ Tools:
 - **A ternary on a `bool` field colors registers differently from negation.** `int playerIdx = ctx->flag ? -1 : 0;` gave `playerIdx` the register the original used; `-ctx->flag` did not. With the field typed `u8`, the ternary added a `neg`/`or`/`srwi` step that turns the byte into 0 or 1; typing the field `bool` removed it.
 - **Fetching a pointer through a static inline helper can move it to a higher callee-saved register.** `pRound = GetRound(ctx, p, r);` with `static inline const T* GetRound(...) { return &ctx->mRounds[p][r]; }` put `pRound` above the two walker pointers, as in the original. Moving the declaration or indexing a row pointer did not.
 - **Rewriting only one loop as `do`/`while` moves its pointer register.** Try loop forms one at a time when only register numbers differ.
+
+## Habits found on 2026-12-21 (Sports Common layout Calc functions)
+
+- **When only saved-register numbers differ, change how the code is split into functions.** In `RPSportsLytPlayerChange::Calc`, many reorderings all landed on the same 284-line diff. Moving the per-item body into a `static inline` free function that takes the member arrays as parameters fixed it; a member inline did not.
+- **One extra value kept across a call can push other variables to the top saved registers.** Fixing the order of a global load (`sInstance` after the call, as in the original) let the loop variables drop back to the bottom registers.
+- **Inside a loop, declaration order decides where a constant init is scheduled.** `int on = 0;` declared before the call's result local put `li on, 0` before the call.
+- **Separate calls sharing a `bool` local can match where a loop does not.** Four `SetVisible(b)` statements gave the original's early register copies; a `for` loop gave one `mr` per call.
+- **A `u16` local passed to an `s16` parameter takes a different saved register than `int`,** with the same `extsh` at each use.
+- **MWCC emits vtables in reverse order of class declaration.** Where a class is declared, not where its key function is, decides the `.data` order. Defining the destructor first in a `.cpp` put it last in `.text`.
+- **A class whose first base is non-polymorphic and whose polymorphic base sits at 0xC gets its own vtable pointer after the bases,** and a vtable with two (0, 0) headers (8 bytes larger).
+- **dtk's automatic FORCEACTIVE list does not cover unreferenced vtables.** Add them to `force_active:` in `config/RSPE01_01/config.yml`.
