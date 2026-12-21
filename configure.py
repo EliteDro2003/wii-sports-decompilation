@@ -1404,7 +1404,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPUtility/RPUtlAccComplementer.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtl_801C72A0.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlStableValue.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlReplay.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlReplay.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlLytFrameCursor.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlLytCircleCursor.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlLytButton.cpp"),
