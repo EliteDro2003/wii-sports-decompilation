@@ -98,8 +98,14 @@ nw4r::math::VEC3 RPUtlMath::Sub(const nw4r::math::VEC3& rA,
 void RPUtlMath::MakeVectorRotation(nw4r::math::QUAT* pOut,
                                    const nw4r::math::VEC3& rFrom,
                                    const nw4r::math::VEC3& rTo) {
-    nw4r::math::VEC3 from(rFrom.x, rFrom.y, rFrom.z);
-    nw4r::math::VEC3 to(rTo.x, rTo.y, rTo.z);
+    nw4r::math::VEC3 from;
+    from.x = rFrom.x;
+    from.y = rFrom.y;
+    from.z = rFrom.z;
+    nw4r::math::VEC3 to;
+    to.x = rTo.x;
+    to.y = rTo.y;
+    to.z = rTo.z;
 
     PSVECNormalize(from, from);
     PSVECNormalize(to, to);
@@ -114,9 +120,8 @@ void RPUtlMath::MakeVectorRotation(nw4r::math::QUAT* pOut,
     }
 
     f32 s = nw4r::math::FSqrt(2.0f * (1.0f + dot));
-    f32 inv = 1.0f / s;
-
     pOut->w = 0.5f * s;
+    f32 inv = 1.0f / s;
     pOut->x = axis.x * inv;
     pOut->y = axis.y * inv;
     pOut->z = axis.z * inv;
@@ -185,12 +190,11 @@ void RPUtlMath::LerpBasis(nw4r::math::MTX34* pOut,
 
 bool RPUtlMath::ClampComponent(nw4r::math::VEC3* pVec, int axis, int sign,
                                f32 limit) {
-    nw4r::math::VEC3 vec;
-    vec.x = pVec->x;
-    vec.y = pVec->y;
-    vec.z = pVec->z;
-    f32* pComp = &vec.x;
-    f32 comp = pComp[axis];
+    f32 vec[3];
+    vec[0] = pVec->x;
+    vec[1] = pVec->y;
+    vec[2] = pVec->z;
+    f32 comp = vec[axis];
 
     bool clamped = false;
     if (sign > 0) {
@@ -204,9 +208,9 @@ bool RPUtlMath::ClampComponent(nw4r::math::VEC3* pVec, int axis, int sign,
     }
 
     if (clamped) {
-        pComp[axis] = 0.0f;
+        vec[axis] = 0.0f;
 
-        nw4r::math::VEC3 dir(vec.x, vec.y, vec.z);
+        nw4r::math::VEC3 dir(vec[0], vec[1], vec[2]);
         if (0.0f != dir.x || 0.0f != dir.y || 0.0f != dir.z) {
             PSVECNormalize(dir, dir);
         }
@@ -216,14 +220,14 @@ bool RPUtlMath::ClampComponent(nw4r::math::VEC3* pVec, int axis, int sign,
         dir.y *= len;
         dir.z *= len;
 
-        vec.x = dir.x;
-        vec.y = dir.y;
-        vec.z = dir.z;
+        vec[0] = dir.x;
+        vec[1] = dir.y;
+        vec[2] = dir.z;
 
-        pComp[axis] = limit;
-        pVec->x = vec.x;
-        pVec->y = vec.y;
-        pVec->z = vec.z;
+        vec[axis] = limit;
+        pVec->x = vec[0];
+        pVec->y = vec[1];
+        pVec->z = vec[2];
     }
 
     return clamped;
