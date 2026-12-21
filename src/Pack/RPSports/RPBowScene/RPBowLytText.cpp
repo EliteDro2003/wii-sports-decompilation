@@ -2,7 +2,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
-#include <Pack/RPSports/RPSportsCommon/RPSportsButtonA.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytAButton.h>
 
 // --------------------
 
@@ -677,13 +677,13 @@ void RPBowTutorialLayout::Calc(const RPSportsLayoutArg*) {
             pIn3->setEnabled(1);
 
             fn_801CFFE8((UnkTutorialHelper*)mpTutorialHelper);
-            ((RPSportsButtonA*)mpTutorialHelper)->Open(mpPane1, 0.0f, 0.0f);
+            ((RPSportsLytAButton*)mpTutorialHelper)->Open(mpPane1, 0.0f, 0.0f);
         }
     }
 
     if (mAnimationState == 1 || mAnimationState == 2) {
         if (!mIsOpen) {
-            if (((RPSportsButtonA*)mpTutorialHelper)->IsWait()) {
+            if (((RPSportsLytAButton*)mpTutorialHelper)->IsWait()) {
                 mpLayout->unbindAllAnmObj();
                 mpLayout->bindAnmObj(mpObj2);
 
@@ -694,7 +694,7 @@ void RPBowTutorialLayout::Calc(const RPSportsLayoutArg*) {
                 pIn2->setEnabled(1);
 
                 mAnimationState = 3;
-                ((RPSportsButtonA*)mpTutorialHelper)->Close();
+                ((RPSportsLytAButton*)mpTutorialHelper)->Close();
             }
         }
     }
@@ -707,7 +707,7 @@ void RPBowTutorialLayout::Calc(const RPSportsLayoutArg*) {
 
     if (mAnimationState == 3) {
         if (mpObj2->isFinished()) {
-            if (((RPSportsButtonA*)mpTutorialHelper)->IsClosed()) {
+            if (((RPSportsLytAButton*)mpTutorialHelper)->IsClosed()) {
                 mAnimationState = 0;
             }
         }
