@@ -88,38 +88,28 @@ void RPSportsLytPlayerChange::Reset() {
     mIsSePlayed = false;
 }
 
-inline void RPSportsLytPlayerChange::CalcLed(const RPSportsLayoutArg* pArg,
-                                            int i) {
-    int on = 0;
-    s32 remote = fn_801F93C4(lbl_804BF740, pArg->player);
+static inline void ShowButton(RPSysLayout* pLayout) {
+    void* p = lbl_804BF730->p7C;
+    fn_801FF9D0(p, pLayout->findPane("N_ABuPosition_00"), 1, 0.0f, 0.0f);
+}
 
-    if (i == EGG_GET_INSTANCE(EGG::CoreControllerMgr)
-                 ->getNthController(remote)
-                 ->getChannelID()) {
-        on = 1;
-    }
-
-    if (on != mLedStates[i]) {
-        if (mLedStates[i] >= 0) {
-            RPSysLayout::unbindAnmObjToPane(mpLedAnms[i][mLedStates[i]],
-                                            mpLedPanes[i], true);
+static inline void UpdateLed(RPSysLytAnmObj* (*pAnms)[2],
+                             nw4r::lyt::Pane** ppPanes, s32* pStates, int i,
+                             int on) {
+    if (on != pStates[i]) {
+        if (pStates[i] >= 0) {
+            RPSysLayout::unbindAnmObjToPane(pAnms[i][pStates[i]], ppPanes[i],
+                                            true);
         }
 
-        RPSysLayout::bindAnmObjToPane(mpLedAnms[i][on], mpLedPanes[i],
-                                      true);
+        RPSysLayout::bindAnmObjToPane(pAnms[i][on], ppPanes[i], true);
 
-        RPSysLytAnmObj* pAnm = mpLedAnms[i][on];
+        RPSysLytAnmObj* pAnm = pAnms[i][on];
         pAnm->setFrame(pAnm->getStartFrame());
         pAnm->setFlags(0);
         pAnm->setEnabled(true);
 
-        mLedStates[i] = on;
-    }
-}
-
-inline void RPSportsLytPlayerChange::CalcLeds(const RPSportsLayoutArg* pArg) {
-    for (int i = 0; i < LED_MAX; i++) {
-        CalcLed(pArg, i);
+        pStates[i] = on;
     }
 }
 
@@ -184,9 +174,7 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
         mWaitTimer = 0;
 
         if (!mIsAuto) {
-            void* p = lbl_804BF730->p7C;
-            fn_801FF9D0(p, mpLayout->findPane("N_ABuPosition_00"), 1, 0.0f,
-                        0.0f);
+            ShowButton(mpLayout);
         }
         break;
     }
@@ -248,7 +236,17 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
     }
     }
 
-    CalcLeds(pArg);
+    for (int i = 0; i < LED_MAX; i++) {
+        int on = 0;
+        s32 remote = fn_801F93C4(lbl_804BF740, pArg->player);
+        if (i == EGG_GET_INSTANCE(EGG::CoreControllerMgr)
+                     ->getNthController(remote)
+                     ->getChannelID()) {
+            on = 1;
+        }
+
+        UpdateLed(mpLedAnms, mpLedPanes, mLedStates, i, on);
+    }
 
     void* pSaveMgr = lbl_804BF740;
     bool visible = false;

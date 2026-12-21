@@ -26,9 +26,6 @@ public:
     virtual void Draw();                              // at 0x18
     virtual bool IsClosed();                          // at 0x28
 
-    void CalcLeds(const RPSportsLayoutArg* pArg);
-    void CalcLed(const RPSportsLayoutArg* pArg, int i);
-
 private:
     RPSysLayout* mpLayout;                 // at 0xC
     RPSysLytAnmObj* mpAnmIn;               // at 0x10

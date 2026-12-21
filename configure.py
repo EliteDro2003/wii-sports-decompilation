@@ -1419,7 +1419,7 @@ config.libs = [
         "cflags": cflags_rp_pch,
         "progress_category": "sports",  # str | List[str]
         "objects": [
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsLytPlayerChange.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytPlayerChange.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytPlayerRecord.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsAlphaCtrl.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLayoutButtonMgr.cpp"),
