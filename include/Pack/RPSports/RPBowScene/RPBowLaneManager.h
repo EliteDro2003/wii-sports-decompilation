@@ -12,10 +12,10 @@ class RPBowObjManager;
 //! @addtogroup rp_bow
 //! @{
 
-class RPBowLaneManager {
+class RPBowLaneManager : public IRPSysHostIOSocket {
 public:
     // total size: 0x24
-    u8 pad_00[0x04];         // offset 0x0, size 0x4
+    virtual ~RPBowLaneManager();
     RPBowLane* pLanes[7];  // offset 0x4, size 0x1C
     u8 isInitialized;        // offset 0x20, size 0x1
     u8 field_0x21;           // offset 0x21, size 0x1
