@@ -408,11 +408,11 @@ void fn_803433E4(RPBowStartScene* pScene) {
             pScene->pUi->SetTurnHint(1);
             pScene->pUi->SetAimHint(1);
             if (pScene->special) {
-                RPSndAudioMgr::instance()->startStreamOnce(0x41);
+                RPSndAudioMgr::GetInstance()->startStreamOnce(0x41);
             } else {
-                RPSndAudioMgr::instance()->startStreamOnce(0x43);
+                RPSndAudioMgr::GetInstance()->startStreamOnce(0x43);
             }
-            RPSndAudioMgr::instance()->stopWaveSound(0x19);
+            RPSndAudioMgr::GetInstance()->stopWaveSound(0x19);
         }
 
         pScene->idleCount = 0;
@@ -425,7 +425,7 @@ void fn_803433E4(RPBowStartScene* pScene) {
             pScene->pUi->SetAimHint(1);
             pScene->pControllers->enabled = 1;
             pScene->started = 0;
-            RPSndAudioMgr::instance()->stopWaveSound(0x19);
+            RPSndAudioMgr::GetInstance()->stopWaveSound(0x19);
         }
     }
 
@@ -535,14 +535,14 @@ void fn_803433E4(RPBowStartScene* pScene) {
     if (!pScene->streamStopped &&
         (pScene->pLane->throwContext.pad_0xE0[0x19] ||
          pScene->pLane->throwContext.flag_0xA9)) {
-        RPSndAudioMgr::instance()->stopStream(5);
+        RPSndAudioMgr::GetInstance()->stopStream(5);
         pScene->streamStopped = 1;
     }
 
     if (pScene->pLane->fn_80324B10()) {
         fn_801EE518(pScene->pModeVal, 1);
         if (!pScene->streamStopped) {
-            RPSndAudioMgr::instance()->stopStream(5);
+            RPSndAudioMgr::GetInstance()->stopStream(5);
         }
 
         nw4r::math::MTX34& rBall = pScene->pLane->throwContext.ballMtx;

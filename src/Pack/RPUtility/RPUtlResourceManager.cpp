@@ -11,9 +11,9 @@ inline RPUtlResourceManager::RPUtlResourceManager() {
     }
 
     mpArchives[EArchive_StaticCommon] =
-        RPSysResourceManager::instance()->GetStaticCommonArchive();
+        RPSysResourceManager::GetInstance()->GetStaticCommonArchive();
     mpArchives[EArchive_StaticLocal] =
-        RPSysResourceManager::instance()->GetStaticLocalArchive();
+        RPSysResourceManager::GetInstance()->GetStaticLocalArchive();
 }
 
 void RPUtlResourceManager::CreateInstance() {

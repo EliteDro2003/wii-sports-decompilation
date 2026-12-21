@@ -92,7 +92,7 @@ void RPBowGuidanceLayout::Calc(const RPSportsLayoutArg* pArg) {
 
     if (mAnimationState == 2) {
         if (!mFlag28 && pCtx->showGuidance) {
-            RPSndAudioMgr::instance()->startSystemSe(0x8D);
+            RPSndAudioMgr::GetInstance()->startSystemSe(0x8D);
         }
         mFlag28 = pCtx->showGuidance;
     }

@@ -370,7 +370,7 @@ void fn_803140B4(RPBowSceneRoot* pRoot) {
     RPBowResourceManager::DestroyInstance();
     RP_DEBUG_STUB_4::DestroyInstance();
     fn_80350098();
-    RPSndAudioMgr::instance()->changeScene();
+    RPSndAudioMgr::GetInstance()->changeScene();
 }
 
 /**

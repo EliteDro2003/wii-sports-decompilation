@@ -219,7 +219,7 @@ extern "C" u32 fn_80347B0C(void* pController);
 // startSystemSeWithRemote does not, and the system handle is private, so it
 // is reached by its offset.
 static inline void StartAimSe(unsigned int id, u32 playerFlag) {
-    RPSndAudioMgr* pMgr = RPSndAudioMgr::instance();
+    RPSndAudioMgr* pMgr = RPSndAudioMgr::GetInstance();
     nw4r::snd::SoundHandle* pHandle =
         reinterpret_cast<nw4r::snd::SoundHandle*>(
             reinterpret_cast<u8*>(pMgr) + 0x928);

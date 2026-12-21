@@ -21,7 +21,7 @@ RPSportsAppMiiManager::~RPSportsAppMiiManager() {}
  */
 void RPSportsAppMiiManager::LoadResource() {
     EGG::Archive* pArchive =
-        RPSysResourceManager::instance()->GetStaticCommonArchive();
+        RPSysResourceManager::GetInstance()->GetStaticCommonArchive();
 
     for (u16 i = 0; i < mNumData; i++) {
         char number[4];

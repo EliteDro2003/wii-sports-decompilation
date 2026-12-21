@@ -31,8 +31,8 @@ from tools.project import (
 )
 
 # Game versions
-RSPE01_00 = "RSPE01_00" # USA, Revision 0
-RSPE01_01 = "RSPE01_01" # USA, Revision 1
+RSPE01_00 = "RSPE01_00"  # USA, Revision 0
+RSPE01_01 = "RSPE01_01"  # USA, Revision 1
 
 VERSIONS = [
     RSPE01_00,
@@ -149,8 +149,11 @@ version_num = VERSIONS.index(config.version)
 # Extra flags for clangd parser
 config.extra_clang_flags = [
     "-Iinclude/MSL/internal",  # Allow clangd to see internal MSL headers
-    "-Wno-invalid-offsetof",  # Silence non-POD offsetof
-    "-fshort-wchar",          # Force wide characters as 16-bit
+    "-Wno-invalid-offsetof",   # Silence non-POD offsetof
+    "-fshort-wchar",           # Force wide characters as 16-bit
+    "-DRP_DEBUG",              # Expand debug features in IDEs
+    "-DEGG_DEBUG",             # Expand debug features in IDEs
+    "-DNW4R_DEBUG",            # Expand debug features in IDEs
 ]
 
 
@@ -660,7 +663,7 @@ config.libs = [
             Object(Matching, "nw4r/g3d/res/g3d_resfile.cpp"),
             Object(Matching, "nw4r/g3d/res/g3d_resmdl.cpp"),
             Object(Matching, "nw4r/g3d/res/g3d_resshp.cpp"),
-            Object(Matching, "nw4r/g3d/res/g3d_restev.cpp", mw_version = "GC/3.0a5.2"),
+            Object(Matching, "nw4r/g3d/res/g3d_restev.cpp", mw_version="GC/3.0a5.2"),
             Object(Matching, "nw4r/g3d/res/g3d_resmat.cpp"),
             Object(Matching, "nw4r/g3d/res/g3d_resvtx.cpp"),
             Object(Matching, "nw4r/g3d/res/g3d_restex.cpp"),
@@ -1226,26 +1229,26 @@ config.libs = [
             Object(Matching, "Pack/RPKernel/RP_DEBUG_STUB_0.cpp"),
             Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysTextWriter.cpp"),
             Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysMessage.cpp"),
-            Object(NonMatching, "Pack/RPKernel/RPSysKokeshi.cpp"),
-            Object(NonMatching, "Pack/RPKernel/RPSysKokeshiManager.cpp"),
+            Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysKokeshi.cpp"),
+            Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysKokeshiManager.cpp"),
             Object(Matching, "Pack/RPKernel/RP_DEBUG_STUB_1.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysEffectMgr.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysEffectBase.cpp"),
-            Object(NonMatching, "Pack/RPKernel/RPSysLayout.cpp"),
+            Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysLayout.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysFrameCtrl.cpp"),
-            Object(Matching, "Pack/RPKernel/RPSysEffectCreator.cpp"),
+            Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysEffectCreator.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysWideTextWriter.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysLytAnmObj.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysLytResAccessor.cpp"),
             Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysLytTextBox.cpp"),
-            Object(NonMatching, "Pack/RPKernel/RPSysLytBounding.cpp"),
+            Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysLytBounding.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysFile.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysAvatar.cpp"),
             Object(NonMatching, "Pack/RPKernel/RPSysMessageWinMgr.cpp"),
             Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysLytPicture.cpp"),
             Object(NonMatching, "Pack/RPKernel/RPSysTagProcessor.cpp"),
             Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysController.cpp"),
-            Object(NonMatching, "Pack/RPKernel/RPSysKokeshiIcon.cpp"),
+            Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysKokeshiIcon.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysKokeshiGenInfo.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysKokeshiLocation.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysKokeshiOverloadInfo.cpp"),
@@ -1254,7 +1257,7 @@ config.libs = [
             Object(Matching, "Pack/RPKernel/RPSysLytAllocator.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysLytDynamicAnm.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysKokeshiIterater.cpp"),
-            Object(NonMatching, "Pack/RPKernel/RPSysCursorDrawMgr.cpp"),
+            Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysCursorDrawMgr.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysStringUtility.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysCoreconDB.cpp"),
             Object(NonMatching, "Pack/RPKernel/RPSysPauseMenu.cpp"),
@@ -1266,7 +1269,7 @@ config.libs = [
             Object(Matching, "Pack/RPKernel/RPSysConKokeStoreManager.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysAppMiiManager.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysPairingMgr.cpp"),
-            Object(NonMatching, "Pack/RPKernel/RPSysControllerMgr.cpp"),
+            Object(MatchingFor("RSPE01_01"), "Pack/RPKernel/RPSysControllerMgr.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysNwc24Manager.cpp"),
             Object(NonMatching, "Pack/RPKernel/RPSysParticleManager.cpp"),
         ],

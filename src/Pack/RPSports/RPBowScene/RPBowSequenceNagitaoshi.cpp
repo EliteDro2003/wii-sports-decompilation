@@ -255,10 +255,10 @@ void fn_80335DB0(RPBowTrSceneC* pScene) {
     }
 
     if (pScene->timer > 5 && fn_80347AC4(pScene->pController)) {
-        RPSndAudioMgr::instance()->startSystemSeWithRemote(
+        RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton",
             fn_80347B0C(pScene->pController));
-        RPSndAudioMgr::instance()->startSystemSeWithRemote(
+        RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton_TVSP",
             fn_80347B0C(pScene->pController));
         done = TRUE;

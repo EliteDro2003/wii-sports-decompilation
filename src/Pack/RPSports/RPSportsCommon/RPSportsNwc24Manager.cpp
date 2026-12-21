@@ -56,7 +56,7 @@ void RPSportsNwc24Manager::CommitMailV(const wchar_t* pAltName,
                                        const wchar_t* pMsg, RPTime16 date,
                                        const RPSysAvatar* pAvatar, int type,
                                        int argc, va_list argv) {
-    RPSysSaveDataMgr* pSaveMgr = RPSysSaveDataMgr::instance();
+    RPSysSaveDataMgr* pSaveMgr = RPSysSaveDataMgr::GetInstance();
     RPSportsSystemData data = pSaveMgr->getSportsSystemData();
 
     u8 count;
@@ -85,9 +85,9 @@ void RPSportsNwc24Manager::CommitMailV(const wchar_t* pAltName,
  * @param player Player index
  */
 bool RPSportsNwc24Manager::IsFirstPlay(s32 player) {
-    return RPSysPlayerMgr::instance()
+    return RPSysPlayerMgr::GetInstance()
         ->getPlayer(player)
-        .getSportsPlayerData()
+        ->getSportsPlayerData()
         ->isFirstPlay();
 }
 
@@ -97,8 +97,8 @@ bool RPSportsNwc24Manager::IsFirstPlay(s32 player) {
  * @param player Player index
  */
 void RPSportsNwc24Manager::SetFirstPlay(s32 player) {
-    RPSysPlayerMgr::instance()
+    RPSysPlayerMgr::GetInstance()
         ->getPlayer(player)
-        .getSportsPlayerData()
+        ->getSportsPlayerData()
         ->setFirstPlay();
 }

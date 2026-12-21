@@ -439,7 +439,7 @@ f32 fn_80327E60() {
 }
 
 RPSndAudioMgr* fn_80327E18() {
-    return RPSndAudioMgr::instance();
+    return RPSndAudioMgr::GetInstance();
 }
 
 void* fn_80327E10(RPBowMisc* p) {

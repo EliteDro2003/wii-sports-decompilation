@@ -28,9 +28,9 @@ void RPUtlGameResourceMgr::Load(const char* pStageName) {
     }
 
     mpArchives[EArchive_StaticCommon] =
-        RPSysResourceManager::instance()->GetStaticCommonArchive();
+        RPSysResourceManager::GetInstance()->GetStaticCommonArchive();
     mpArchives[EArchive_StaticLocal] =
-        RPSysResourceManager::instance()->GetStaticLocalArchive();
+        RPSysResourceManager::GetInstance()->GetStaticLocalArchive();
 }
 
 void* RPUtlGameResourceMgr::GetFile(const char* pName, EArchive archive) {

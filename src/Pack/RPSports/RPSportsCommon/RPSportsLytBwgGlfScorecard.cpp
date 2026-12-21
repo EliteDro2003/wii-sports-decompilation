@@ -48,13 +48,13 @@ void RPSportsLytBwgGlfScorecard::VF_0x08() {
         RPSysKokeshiGenInfo info;
         GXColor color = {0, 0, 0, 0};
 
-        info.SetGenType(RPSysKokeshiManager::GenType_Player);
+        info.SetGenType(RPSysKokeshiManager::cGenType_Player);
         info.SetPlayerNo(i);
-        info.SetIconWidth(80);
-        info.SetIconHeight(80);
+        info.SetWidth(80);
+        info.SetHeight(80);
         info.SetIconBGType((RFLIconBGType)1);
         info.SetIconBGColor(color);
-        info.SetIconMipMap(true);
+        info.SetOverSampling(true);
 
         mpIcons[i] = new RPSysKokeshiIcon(&info);
     }

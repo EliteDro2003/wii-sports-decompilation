@@ -531,7 +531,7 @@ void fn_8032E71C(RPBowIntroSceneC* pScene) {
         pCam->initialDemoType = type;
 
         fn_8031FDC4(pScene->pResult, 0, 1);
-        RPSndAudioMgr::instance()->startWaveSound(0x4A);
+        RPSndAudioMgr::GetInstance()->startWaveSound(0x4A);
     }
 
     if (pScene->outroType == 2) {
@@ -555,8 +555,8 @@ void fn_8032E71C(RPBowIntroSceneC* pScene) {
     if (pScene->pInput->pressed) {
         pScene->mode = 1;
         pScene->timer = -1;
-        RPSndAudioMgr::instance()->stopWaveSound(60);
-        RPSndAudioMgr::instance()->restartStream(0x3E);
+        RPSndAudioMgr::GetInstance()->stopWaveSound(60);
+        RPSndAudioMgr::GetInstance()->restartStream(0x3E);
     }
 
     pScene->pCamTransform->fn_8031B3C0();
@@ -574,8 +574,8 @@ void fn_8032B3D8(RPBowMainSceneC* pScene) {
         RPBowMainFlags* pFlags = pScene->pFlags;
         pFlags->field_0xB = true;
         pFlags->pressed = false;
-        RPSndAudioMgr::instance()->stopStream(60);
-        RPSndAudioMgr::instance()->startWaveSound(0x49);
+        RPSndAudioMgr::GetInstance()->stopStream(60);
+        RPSndAudioMgr::GetInstance()->startWaveSound(0x49);
         pScene->exitTimer = 0;
     }
 
@@ -990,8 +990,8 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
             pCam->animFinished = false;
         }
 
-        RPSndAudioMgr::instance()->stopStream(30);
-        RPSndAudioMgr::instance()->startStreamOnce(0x3F);
+        RPSndAudioMgr::GetInstance()->stopStream(30);
+        RPSndAudioMgr::GetInstance()->startStreamOnce(0x3F);
     }
 
     bool skip = false;
@@ -1109,10 +1109,10 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
     }
 
     if (fn_80347AC4(pScene->pController)) {
-        RPSndAudioMgr::instance()->startSystemSeWithRemote(
+        RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton",
             fn_80347B0C(pScene->pController));
-        RPSndAudioMgr::instance()->startSystemSeWithRemote(
+        RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton_TVSP",
             fn_80347B0C(pScene->pController));
         pScene->pInput->field_0x30 = 0;
@@ -1167,11 +1167,11 @@ void fn_8032C144(RPBowIntroSceneC* pScene) {
         pInput->active = true;
         pInput->pressed = false;
         pScene->skipCount = 0;
-        RPSndAudioMgr::instance()->startSystemSe(0x87);
+        RPSndAudioMgr::GetInstance()->startSystemSe(0x87);
     }
 
     if (pScene->timer == 50 && IsLanePast(pScene)) {
-        RPSndAudioMgr::instance()->startSystemSe(0x38);
+        RPSndAudioMgr::GetInstance()->startSystemSe(0x38);
     }
 
     if (pScene->timer == 80 && IsLanePast(pScene)) {
@@ -1185,7 +1185,7 @@ void fn_8032C144(RPBowIntroSceneC* pScene) {
             pInput->active = false;
             pInput->pressed = false;
             if (pScene->skipCount == 0) {
-                RPSndAudioMgr::instance()->startSystemSe(0x88);
+                RPSndAudioMgr::GetInstance()->startSystemSe(0x88);
             }
             pScene->skipCount++;
         }

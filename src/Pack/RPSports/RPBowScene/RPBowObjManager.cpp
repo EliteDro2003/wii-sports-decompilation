@@ -339,11 +339,11 @@ void RPBowObjManager::setLaneGroupVisibility(int idx, u8 value) {
     if (!value) {
         pReal->GetBodyModel()->SetReverseCulling(true);
         pReflection->GetBodyModel()->SetReverseCulling(true);
-        pReflection->GetNigaoeModel()->SetReverseCulling(true);
+        pReflection->GetHeadModel()->SetReverseCulling(true);
     } else {
         pReal->GetBodyModel()->SetReverseCulling(false);
         pReflection->GetBodyModel()->SetReverseCulling(false);
-        pReflection->GetNigaoeModel()->SetReverseCulling(true);
+        pReflection->GetHeadModel()->SetReverseCulling(true);
     }
 
     pHolder->mFlags[idx] = value;

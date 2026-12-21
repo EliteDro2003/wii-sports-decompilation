@@ -68,13 +68,13 @@ void RPBowLytScore::VF_0x08() {
         RPSysKokeshiGenInfo info;
         GXColor color = {0, 0, 0, 0};
 
-        info.SetGenType(RPSysKokeshiManager::GenType_Player);
+        info.SetGenType(RPSysKokeshiManager::cGenType_Player);
         info.SetPlayerNo(i);
-        info.SetIconWidth(48);
-        info.SetIconHeight(48);
+        info.SetWidth(48);
+        info.SetHeight(48);
         info.SetIconBGType((RFLIconBGType)1);
         info.SetIconBGColor(color);
-        info.SetIconMipMap(true);
+        info.SetOverSampling(true);
 
         mpIcons[i] = new RPSysKokeshiIcon(&info);
     }
@@ -118,12 +118,15 @@ void RPBowLytScore::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMessage) {
     for (int p = 0; p < 4; p++) {
         for (int f = 0; f < 11; f++) {
             if (f < 9) {
-                mFrames[p][f].layout = RPSysLayout::create(NULL, pAcc, "score_01.brlyt");
+                mFrames[p][f].layout =
+                    RPSysLayout::create(NULL, pAcc, "score_01.brlyt");
             } else {
-                mFrames[p][f].layout = RPSysLayout::create(NULL, pAcc, "score_02.brlyt");
+                mFrames[p][f].layout =
+                    RPSysLayout::create(NULL, pAcc, "score_02.brlyt");
             }
 
-            mFrames[p][f].scoreBG = mFrames[p][f].layout->findPane("P_scoreBG_00");
+            mFrames[p][f].scoreBG =
+                mFrames[p][f].layout->findPane("P_scoreBG_00");
             mFrames[p][f].rootPane = mFrames[p][f].layout->findPane("RootPane");
             mFrames[p][f].alpha = mFrames[p][f].scoreBG->GetAlpha();
 
@@ -132,7 +135,8 @@ void RPBowLytScore::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMessage) {
 
             for (int t = 0; t < 3; t++) {
                 sprintf(buf, "T_throw%d_00", t + 1);
-                mFrames[p][f].throwT[t] = mFrames[p][f].layout->findTextBox(buf);
+                mFrames[p][f].throwT[t] =
+                    mFrames[p][f].layout->findTextBox(buf);
 
                 sprintf(buf, "P_strike%d_00", t + 1);
                 mFrames[p][f].strikeP[t] = mFrames[p][f].layout->findPane(buf);
@@ -141,7 +145,8 @@ void RPBowLytScore::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMessage) {
                 mFrames[p][f].spareP[t] = mFrames[p][f].layout->findPane(buf);
             }
 
-            mFrames[p][f].totalT = mFrames[p][f].layout->findTextBox("T_total_00");
+            mFrames[p][f].totalT =
+                mFrames[p][f].layout->findTextBox("T_total_00");
         }
     }
 
@@ -243,7 +248,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
     bool reverse = type != 0 && allFrames == 0;
 
     int playerIdx = -pContext->mUnkC34;
-    mpLayout->reverseAnmHDirection(reverse);
+    mpLayout->reverseDynAnmHDirection(reverse);
 
     if (unkBCC == 0 || unkBCC == 3) {
         if (mIsOpen) {
@@ -251,7 +256,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
             for (int p = 0; p < 4; p++) {
                 for (int f = 0; f < 11; f++) {
                     mFrames[p][f].layout->startDynAnmIn(playerIdx);
-                    mFrames[p][f].layout->reverseAnmHDirection(reverse);
+                    mFrames[p][f].layout->reverseDynAnmHDirection(reverse);
                 }
             }
             unkBCC = 1;
@@ -264,7 +269,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
             for (int p = 0; p < 4; p++) {
                 for (int f = 0; f < 11; f++) {
                     mFrames[p][f].layout->startDynAnmOut(playerIdx);
-                    mFrames[p][f].layout->reverseAnmHDirection(reverse);
+                    mFrames[p][f].layout->reverseDynAnmHDirection(reverse);
                 }
             }
             unkBCC = 3;

@@ -87,7 +87,7 @@ void RPSportsBodyManager::GetClothesName(u16 clothesType, RFLSex sex,
 void RPSportsBodyManager::GetHeadJointMtx(u16 /* bodyType */,
                                           RPGrpModel* pBodyModel,
                                           EGG::Matrix34f* pMtx) {
-    RPSysKokeshiManager* pManager = RPSysKokeshiManager::instance();
+    RPSysKokeshiManager* pManager = RPSysKokeshiManager::GetInstance();
 
     u16 joint = pBodyModel->GetJointIndex("head_set");
     pBodyModel->GetWorldMtx(joint, pMtx);
@@ -97,7 +97,7 @@ void RPSportsBodyManager::GetHeadJointMtx(u16 /* bodyType */,
 void RPSportsBodyManager::GetLeftHandJointMtx(u16 bodyType,
                                               RPGrpModel* pBodyModel,
                                               EGG::Matrix34f* pMtx) {
-    RPSysKokeshiManager* pManager = RPSysKokeshiManager::instance();
+    RPSysKokeshiManager* pManager = RPSysKokeshiManager::GetInstance();
     u16 joint;
 
     switch (bodyType) {
@@ -119,7 +119,7 @@ void RPSportsBodyManager::GetLeftHandJointMtx(u16 bodyType,
 void RPSportsBodyManager::GetRightHandJointMtx(u16 bodyType,
                                               RPGrpModel* pBodyModel,
                                               EGG::Matrix34f* pMtx) {
-    RPSysKokeshiManager* pManager = RPSysKokeshiManager::instance();
+    RPSysKokeshiManager* pManager = RPSysKokeshiManager::GetInstance();
     u16 joint;
 
     switch (bodyType) {

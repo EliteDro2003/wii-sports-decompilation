@@ -32,10 +32,10 @@ void RPSportsStaticMem::SetCurrentPhysicalScore(u16 score) {
  */
 void RPSportsStaticMem::ChangePhysicalScene() {
     if (mPhysicalNo < PHYSICAL_EVENT_NUM) {
-        RPSysSceneCreator::instance()->changeSceneAfterFade(
+        RPSysSceneCreator::GetInstance()->changeSceneAfterFade(
             RPSysSceneCreator::ESceneID_RPSportsPhysicalPreviewScene);
     } else {
-        RPSysSceneCreator::instance()->changeSceneAfterFade(
+        RPSysSceneCreator::GetInstance()->changeSceneAfterFade(
             RPSysSceneCreator::ESceneID_RPSportsPhysicalResultScene);
     }
 }

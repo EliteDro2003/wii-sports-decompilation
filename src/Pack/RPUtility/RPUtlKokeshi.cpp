@@ -23,7 +23,7 @@ void RPUtlKokeshi::CreateBoundingInfo() {
     pModel->CreateBoundingInfo(TRUE);
     pModel->GetBoundingInfo()->setScale(sBoundingScale);
 
-    pModel = GetNigaoeModel();
+    pModel = GetHeadModel();
     pModel->CreateBoundingInfo(TRUE);
     pModel->GetBoundingInfo()->setScale(sBoundingScale);
 

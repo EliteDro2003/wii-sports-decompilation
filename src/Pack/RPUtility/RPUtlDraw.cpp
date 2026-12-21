@@ -216,7 +216,7 @@ struct RPUtlLytColorOwner {
 
 extern "C" void fn_801C38B8(const char* pMsg, u32 argb,
                             BOOL shadow, f32 x, f32 y, f32 scale) {
-    RPSysTextWriter* pWriter = RPSysTextWriter::instance();
+    RPSysTextWriter* pWriter = RPSysTextWriter::GetInstance();
     if (pWriter == NULL) {
         return;
     }

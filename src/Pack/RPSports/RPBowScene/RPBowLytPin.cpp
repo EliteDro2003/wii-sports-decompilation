@@ -57,7 +57,7 @@ void RPBowLytPin::Calc(const RPSportsLayoutArg* pArg) {
     }
 
     int playerIdx = -pContext->mUnkC34;
-    mpLayout->reverseAnmHDirection(revAnm);
+    mpLayout->reverseDynAnmHDirection(revAnm);
 
     if (mAnimationState == 0 || mAnimationState == 3) {
         if (mIsOpen) {

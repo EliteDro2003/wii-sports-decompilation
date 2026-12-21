@@ -47,7 +47,7 @@ void RPBowNPCPlayer::initNpcContext(int laneIdx, int npcIdx) {
 void RPBowNPCPlayer::initNpcBoundingBoxes(void* unkPtr) {
     for (int i = 0; i < 2; i++) {
         mpKokeshi[i]->GetBodyModel()->CreateBoundingInfo(1);
-        mpKokeshi[i]->GetNigaoeModel()->CreateBoundingInfo(1);
+        mpKokeshi[i]->GetHeadModel()->CreateBoundingInfo(1);
         mpKokeshi[i]->GetLeftHandModel()->CreateBoundingInfo(1);
         mpKokeshi[i]->GetRightHandModel()->CreateBoundingInfo(1);
     }
@@ -69,7 +69,7 @@ void RPBowNPCPlayer::Reset() {
  */
 void RPBowNPCPlayer::SetVisible(bool visible) {
     mpKokeshi[0]->GetBodyModel()->SetVisible(visible);
-    mpKokeshi[0]->GetNigaoeModel()->SetVisible(visible);
+    mpKokeshi[0]->GetHeadModel()->SetVisible(visible);
     mpKokeshi[0]->GetLeftHandModel()->SetVisible(visible);
     mpKokeshi[0]->GetRightHandModel()->SetVisible(visible);
 }
@@ -79,7 +79,7 @@ void RPBowNPCPlayer::SetVisible(bool visible) {
  */
 void RPBowNPCPlayer::SetDrawGroup(u8 group) {
     mpKokeshi[0]->GetBodyModel()->SetDrawGroup(group);
-    mpKokeshi[0]->GetNigaoeModel()->SetDrawGroup(group);
+    mpKokeshi[0]->GetHeadModel()->SetDrawGroup(group);
     mpKokeshi[0]->GetLeftHandModel()->SetDrawGroup(group);
     mpKokeshi[0]->GetRightHandModel()->SetDrawGroup(group);
 }

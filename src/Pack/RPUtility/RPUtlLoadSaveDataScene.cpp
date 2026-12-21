@@ -201,7 +201,7 @@ void RPUtlLoadSaveDataScene::VF_0xA0() {
 }
 
 void RPUtlLoadSaveDataScene::VF_0xA4() {
-    switch (RP_GET_INSTANCE(RPSysKokeshiManager)->GetLoadError()) {
+    switch (RP_GET_INSTANCE(RPSysKokeshiManager)->GetLoadResult()) {
     case 0: {
         VF_0x64();
         break;

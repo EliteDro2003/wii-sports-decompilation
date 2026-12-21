@@ -49,24 +49,24 @@ void RPSportsKokeshiHead::Calc(bool front) {
     EGG::Matrix34f headMtx;
     GetHeadJointMtx(&headMtx);
 
-    RPGrpModel* pFace = GetNigaoeModel();
+    RPGrpModel* pFace = GetHeadModel();
     if (pFace->GetScnObj() != NULL) {
         pFace->GetScnObj()->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &headMtx);
     }
 
-    GetNigaoeModel()->SetBaseScale(mScale);
-    GetNigaoeModel()->Calc();
+    GetHeadModel()->SetBaseScale(mScale);
+    GetHeadModel()->Calc();
 
     if (front) {
-        GetNigaoeModel()->SetDrawGroup(1);
+        GetHeadModel()->SetDrawGroup(1);
         GetBodyModel()->SetDrawGroup(1);
     } else {
-        GetNigaoeModel()->SetDrawGroup(0);
+        GetHeadModel()->SetDrawGroup(0);
         GetBodyModel()->SetDrawGroup(0);
     }
 
     if (mFlags & EFlag_Entry) {
-        GetNigaoeModel()->Entry();
+        GetHeadModel()->Entry();
         GetBodyModel()->Entry();
     }
 }

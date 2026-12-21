@@ -123,13 +123,13 @@ void RPBowWaitPlayer::Draw(nw4r::math::MTX34* /* pViewMtx */) {
                 nw4r::math::MTX34Mult(&headMtx, &headMtx, &flipMtx);
             }
 
-            if (mKokeshis[i]->GetNigaoeModel()->GetScnObj() != NULL) {
-                mKokeshis[i]->GetNigaoeModel()->GetScnObj()->SetMtx(
+            if (mKokeshis[i]->GetHeadModel()->GetScnObj() != NULL) {
+                mKokeshis[i]->GetHeadModel()->GetScnObj()->SetMtx(
                     nw4r::g3d::ScnObj::MTX_LOCAL, &headMtx);
             }
-            mKokeshis[i]->GetNigaoeModel()->SetBaseScale(scale);
-            mKokeshis[i]->GetNigaoeModel()->UpdateFrame();
-            mKokeshis[i]->GetNigaoeModel()->Calc();
+            mKokeshis[i]->GetHeadModel()->SetBaseScale(scale);
+            mKokeshis[i]->GetHeadModel()->UpdateFrame();
+            mKokeshis[i]->GetHeadModel()->Calc();
 
             if (mKokeshis[i]->GetLeftHandModel()->GetScnObj() != NULL) {
                 mKokeshis[i]->GetLeftHandModel()->GetScnObj()->SetMtx(
@@ -149,7 +149,7 @@ void RPBowWaitPlayer::Draw(nw4r::math::MTX34* /* pViewMtx */) {
 
             if (i != 1 || lbl_804BF9E0) {
                 mKokeshis[i]->GetBodyModel()->Entry();
-                mKokeshis[i]->GetNigaoeModel()->Entry();
+                mKokeshis[i]->GetHeadModel()->Entry();
                 mKokeshis[i]->GetLeftHandModel()->Entry();
                 mKokeshis[i]->GetRightHandModel()->Entry();
             }

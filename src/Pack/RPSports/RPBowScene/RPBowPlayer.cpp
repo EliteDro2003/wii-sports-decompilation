@@ -87,7 +87,7 @@ void RPBowPlayer::registerGroups(int idx, RPSysKokeshi* pRealKokeshi,
     mGroups[idx].realKokeshi = pRealKokeshi;
     mGroups[idx].reflectionKokeshi = pReflectionKokeshi;
     fn_801FFE90(mpModelDataArray[idx],
-                pRealKokeshi->GetNigaoeModel());
+                pRealKokeshi->GetHeadModel());
 }
 
 /**
@@ -201,7 +201,7 @@ nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle) {
  */
 void RPBowPlayer::SetDrawGroup(u8 drawGroup) {
     mGroups[mCurrentGroup].realKokeshi->GetBodyModel()->SetDrawGroup(drawGroup);
-    mGroups[mCurrentGroup].realKokeshi->GetNigaoeModel()->SetDrawGroup(drawGroup);
+    mGroups[mCurrentGroup].realKokeshi->GetHeadModel()->SetDrawGroup(drawGroup);
     mGroups[mCurrentGroup].realKokeshi->GetLeftHandModel()->SetDrawGroup(
         drawGroup);
     mGroups[mCurrentGroup].realKokeshi->GetRightHandModel()->SetDrawGroup(
@@ -214,7 +214,7 @@ void RPBowPlayer::SetDrawGroup(u8 drawGroup) {
  */
 void RPBowPlayer::SetVisible(bool enable) {
     mGroups[mCurrentGroup].realKokeshi->GetBodyModel()->SetVisible(enable);
-    mGroups[mCurrentGroup].realKokeshi->GetNigaoeModel()->SetVisible(enable);
+    mGroups[mCurrentGroup].realKokeshi->GetHeadModel()->SetVisible(enable);
     mGroups[mCurrentGroup].realKokeshi->GetLeftHandModel()->SetVisible(enable);
     mGroups[mCurrentGroup].realKokeshi->GetRightHandModel()->SetVisible(enable);
     mpExtraModel->SetVisible(enable);

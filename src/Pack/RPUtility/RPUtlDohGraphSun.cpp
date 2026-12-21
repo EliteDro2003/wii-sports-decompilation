@@ -237,7 +237,7 @@ void RPUtlDohGraphSun::Calc(const nw4r::math::VEC3& rPos) {
 
         RPGrpModel* pSun = pEntry->pSunModel;
         RPGrpModelMaterial* pMaterial = pSun->GetMaterial("_mat24");
-        pMaterial->SetTevColorAlpha(RPGrpModelMaterial::ETevColor_Reg0,
+        pMaterial->GetMatTevColor()->SetTevColorAlpha(RPGrpModelMaterial::ETevColor_Reg0,
                                     mSunAlpha);
         pMaterial->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResMatTev);
 
@@ -253,7 +253,7 @@ void RPUtlDohGraphSun::Calc(const nw4r::math::VEC3& rPos) {
         u8 alpha = 255.0f * glare;
         for (u16 j = 0; j < pEntry->pLensModel->GetMaterialNum(); j++) {
             RPGrpModelMaterial* pLensMat = pEntry->pLensModel->GetMaterial(j);
-            pLensMat->SetTevColorAlpha(RPGrpModelMaterial::ETevColor_Reg0,
+            pLensMat->GetMatTevColor()->SetTevColorAlpha(RPGrpModelMaterial::ETevColor_Reg0,
                                        alpha);
             pLensMat->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResMatTev);
         }

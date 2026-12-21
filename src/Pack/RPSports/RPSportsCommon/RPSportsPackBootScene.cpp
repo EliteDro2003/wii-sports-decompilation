@@ -143,7 +143,7 @@ void RPSysBootScene::Configure() {
     mpLayout = RPSysLayout::create(NULL, pAccessor, pLytName);
     mpAnmObj = mpLayout->createAnmObj(NULL, pAccessor, pAnmName);
     mpLayout->bindAnmObj(mpAnmObj);
-    mpAnmObj->setPlayMode(RPSysFrameCtrl::EPlayMode_OneTime);
+    mpAnmObj->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
     mpAnmObj->stop();
 
     if (lbl_804BDC60) {
@@ -285,7 +285,7 @@ void RPSysBootScene::Exit() {
     fn_801B0004(0, 0, 0);
 
     if (mpProjectLocal->getPack() != RPSysSceneCreator::EPackID_HealthPack) {
-        RP_GET_INSTANCE(RPSysCoreControllerMgr)->setSearchTypeAddress();
+        RP_GET_INSTANCE(RPSysCoreControllerMgr)->setSearchType(RPSysCoreControllerMgr::cSearchType_Address);
     }
 }
 

@@ -135,19 +135,19 @@ void RPUtlLytAnm::ForceBind(nw4r::lyt::Pane* pPane) {
 }
 
 void RPUtlLytAnm::PlayLoop() {
-    mpAnmObj->setPlayMode(RPSysFrameCtrl::EPlayMode_Loop);
+    mpAnmObj->setPlayMode(RPSysFrameCtrl::cPlayMode_Loop);
     mpAnmObj->setRate(1.0f);
     Rewind();
 }
 
 void RPUtlLytAnm::Play() {
-    mpAnmObj->setPlayMode(RPSysFrameCtrl::EPlayMode_OneTime);
+    mpAnmObj->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
     mpAnmObj->setRate(1.0f);
     Rewind();
 }
 
 void RPUtlLytAnm::PlayReverse() {
-    mpAnmObj->setPlayMode(RPSysFrameCtrl::EPlayMode_Reset);
+    mpAnmObj->setPlayMode(RPSysFrameCtrl::cPlayMode_Rewind);
     mpAnmObj->setRate(-1.0f);
     PlayLastFrame();
 }

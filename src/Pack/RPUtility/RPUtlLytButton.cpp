@@ -78,7 +78,7 @@ bool RPUtlLytButton::StartAnm(int idx, RPSysLayout* pLayout) {
 
         if (idx == 2 || idx == 6) {
             pLayout->unbindAnmObj(mpAnmObjs[idx]);
-            mpAnmObjs[idx]->setPlayMode(RPSysFrameCtrl::EPlayMode_Reset);
+            mpAnmObjs[idx]->setPlayMode(RPSysFrameCtrl::cPlayMode_Rewind);
 
             RPSysLytAnmObj* pAnmObj = mpAnmObjs[idx];
             pAnmObj->play(static_cast<s16>(pAnmObj->getFrameMax() - 1.0f));
@@ -113,9 +113,9 @@ bool RPUtlLytButton::StartAnm(int idx, RPSysLayout* pLayout) {
 
         if (mLoopFrames.IsSet(idx)) {
             mpAnmObjs[idx]->setLoopFrame(mLoopFrames.Get(idx));
-            mpAnmObjs[idx]->setPlayMode(RPSysFrameCtrl::EPlayMode_Loop);
+            mpAnmObjs[idx]->setPlayMode(RPSysFrameCtrl::cPlayMode_Loop);
         } else {
-            mpAnmObjs[idx]->setPlayMode(RPSysFrameCtrl::EPlayMode_OneTime);
+            mpAnmObjs[idx]->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
         }
 
         RPSysLytAnmObj* pAnmObj = mpAnmObjs[idx];
