@@ -21,7 +21,7 @@ struct SceneContext {
     u8 mUnkC1C;           // offset 0xC1C, size 0x1
     u8 pad_0xC1D[0x3];    // offset 0xC1D, size 0x3
     PinStatus pinStatus;  // offset 0xC20, size 0x14
-    u8 mUnkC34;           // offset 0xC34, size 0x1
+    bool mUnkC34;         // offset 0xC34, size 0x1
     u8 pad_0xC35[0x3];    // offset 0xC35, size 0x3
     s32 field_0xC38;      // offset 0xC38, size 0x4
     s32 field_0xC3C;      // offset 0xC3C, size 0x4

@@ -178,6 +178,13 @@ void RPBowLytScore::Reset() {
 }
 
 /**
+ * @brief Gets a player's data for one round
+ */
+static inline const BowlingRoundData* GetRound(const SceneContext* pContext, int p, int r) {
+    return &pContext->mRounds[p][r];
+}
+
+/**
  * @brief Tells whether the pins left standing are a split
  * @details Each pin maps to a column. It is a split when a standing column
  * has an empty column right of it and another standing column further on.
@@ -247,7 +254,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
 
     bool reverse = type != 0 && allFrames == 0;
 
-    int playerIdx = -pContext->mUnkC34;
+    int playerIdx = pContext->mUnkC34 ? -1 : 0;
     mpLayout->reverseDynAnmHDirection(reverse);
 
     if (unkBCC == 0 || unkBCC == 3) {
@@ -360,7 +367,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
                 mDepth = unkBC4 + lbl_803CAB30[tvIdx][1];
             }
 
-            pRound = &pContext->mRounds[p][unkBA0 + f];
+            pRound = GetRound(pContext, p, unkBA0 + f);
             int throwNum = 2;
             if (idx >= 9) {
                 throwNum = 3;
