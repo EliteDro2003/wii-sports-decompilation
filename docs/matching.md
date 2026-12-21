@@ -257,3 +257,18 @@ Calls, data and linking:
 - **Assert strings of a header inline break the hash when their owning unit is unlinked.** If that unit's labels are plain `lbl_` names (as for `EGG::Frustum::SetFovy`), rename them in `symbols.txt` to `@STRING@<func>` / `@STRING@<func>@0` with `scope:weak` so the weak copies fold.
 - **A file-scope `static const` table comes out in `.rodata` before any function-local const array.** To put the local array first, declare the table `extern const` at the top and define it at the end of the file. Turning a local `const int[]` into a file-scope table made MWCC hoist its copy out of the loop.
 - **A unit may need to define a table it reads** (`lbl_803CAB88` in `RPBowLytPin`) before it can link.
+
+## Habits found on 2026-12-21 (near-miss round 2)
+
+- **The order a value is first created in the source decides its register.** In `RPBowSound`'s random step, computing the new seed into a local, then reading the count, then storing the seed gave the original registers. A load can't move past the global store, so the read has to sit before the store in the source. An LCG seed like `nw4r::snd::Util::CalcRandom`'s must be `u32`; as `int` the two shifts fold into one `srwi`.
+- **Loop walkers are incremented in the order of the counters that drive them.** When two arrays indexed by the same `i` get their pointer increments in the wrong order, give the second array its own counter in the `for` header: `int j = 0; for (int i = 0; i < n; i++, j++)`. Incrementing `j` at the end of the body did not work.
+- **To scale an index before loading a loop bound** (`clrlslwi` first, then `lwzx base, idx` in the loop), pass `&array[idx]` to the inline helper and index `(*pp)[i]` there.
+- **Moving an int-to-float conversion into a `static inline` helper** (`FromFixed(int v) { return v / 64.0f; }`) changes float registers even when the instructions are identical.
+- **Declaring a float local at the top of the function can change its register** even when it is first assigned much later.
+- **Pointer locals used only for a struct swap** (`VEC3* pA = &a; tmp = *pA; *pA = *pB; *pB = tmp;`) keep the structs address-taken while dot products on them stay written out. Address-taken locals change integer CSE elsewhere (kept pointers, reloads).
+- **A loop guard written as `if (i < n)` after `u16 i = 0;`, around `for (; i < n; i++)`,** puts the counter's `li` before the guard and gives "two `beq` in a row" with the unroller's own check. A header local reassigned only inside that guard lets the zero-count path skip the reload.
+- **Units compiled with `-inline deferred` emit functions in reverse source order,** and their `.sdata2` constants too: write the definitions in reverse address order (`RPBowSound`, `RPUtlKColChecker`).
+- **A stripped function can be needed to place constants.** `RPBowSound` has `RPBowSndStripped` at the end of the file only to put `.sdata2` in the original order; its name and body are guesses.
+- **Saved registers are assigned across the whole function.** Reordering declarations in an earlier inlined loop moves a later loop's registers, so a later loop can't always be fixed alone. Within one loop, a user variable declared later gets the higher register.
+- **The order of `addi rN, r1, off` argument setups comes from the scheduler.** Inline wrappers, pointer locals and argument expressions don't change it.
+- **A `pAnm` local that only lives in r3 can still shift other registers.** In `RPBowLytCountNagitaoshi::Calc`, using `pAnm->play()` instead of the hand-written calls moved almost every saved register; in `RPBowLytCount::Calc` it changed nothing.

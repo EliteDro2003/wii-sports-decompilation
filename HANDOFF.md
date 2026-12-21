@@ -106,7 +106,7 @@ Local build on 2026-12-21 after the port (`ninja progress`): 39.30% matched over
 | `Pack/RPUtility/RPUtlObject.cpp` | `master` | 21/21, linked. Priority-sorted object list with per-frame hooks, used by Baseball. |
 | `Pack/RPUtility/RPUtl_801C0D90.cpp` | `master` | 11/11, linked. `RPUtlRigidCollider`, a rigid body with collision spheres. |
 | `Pack/RPUtility/RPUtlMath.cpp` | `master` | 15/21, not linked. Vector, matrix and random helpers. |
-| `Pack/RPUtility/RPUtlMapData.cpp` | `master` | 3/4, not linked. Relocatable map file with objects, paths and points. `Relocate` 98.95%, register allocation. |
+| `Pack/RPUtility/RPUtlMapData.cpp` | `master` | 3/4, not linked. Relocatable map file with objects, paths and points. `Relocate` 99.62%, register allocation. |
 | `Pack/RPUtility/RPUtlLyt.cpp` | `master` | 30/30, linked. Layout object with an animation table (`RPUtlLytAnm`) and a pane table. |
 | `Pack/RPUtility/RPUtl_801C3250.cpp`, `RPUtl_801C3374.cpp`, `RPUtlLytBase.cpp`, `RPUtlLytFrameBase.cpp` | `master` | All matched and linked (2026-12-21). The old `RPUtlLytBase` split was four files: its `.sdata2` constant pool starts over three times. Debug draw, easing, color, frustum and clip helpers with unknown owners, mostly `extern "C"`; `RPUtlLytBase.cpp` keeps an empty static initializer; `RPUtlLytFrameBase` has its own header now. |
 | `Pack/RPUtility/RPUtlLytFrameCursor.cpp` | `master` | 12/13, not linked. Cursor that moves between three screen targets. `SetTarget` (was `fn_801C8A08`) is at 91.1%. |
@@ -117,7 +117,7 @@ Local build on 2026-12-21 after the port (`ninja progress`): 39.30% matched over
 | `Pack/RPUtility/RPUtl_801CBB98.cpp` | `master` | 2/3, not linked. Oriented box helpers; `fn_801CBB98` is at 62.5% (float registers). |
 | `Pack/RPUtility/RPUtlLoadSaveDataScene.cpp` | `master` | 40/40, linked. Save-data scene state machine on `RPSysScene`. |
 | `Pack/RPUtility/RPUtlCollisionModel.cpp` | `master` | 0/3, not linked. KCL model; `Init` 99.6%, `TestPrism` 98.6%, `CheckSphere` 93.0%. |
-| `Pack/RPUtility/RPUtlCollisionChecker.cpp` | `master` | 9/10, not linked. KCL shape checker that Tennis creates; `TestSegment` 98.8%. |
+| `Pack/RPUtility/RPUtlCollisionChecker.cpp` | `master` | 10/10, linked. KCL shape checker that Tennis creates. |
 | `Pack/RPUtility/RPUtl_801C67B8.cpp` | `master` | 3/5, not linked. Accelerometer history for Bowling and Boxing; `fn_801C6B64` scores 100.0% but one register pair is swapped, `fn_801C67B8` 97.1%. |
 | `Pack/RPUtility/RPUtl_801C72E8.cpp`, `RPUtl_801C734C.cpp` | `master` | 1/1 and 2/2, linked. Boxing history setup and a value smoother. |
 | `Pack/RPUtility/RPUtl_801C73B0.cpp` | `master` | 20/21, not linked. `RPUtlMotionRecorder` for Tennis; `Advance` is at 97.9%. |
@@ -223,17 +223,13 @@ Newest first. One entry per working session: what changed, what's next.
   - Daily sync after the port: upstream (`c8874439`) and kiwi515 (`52ebe906`) are already merged, so nothing new came in. Every source builds and passes the hash; `master` is at 39.30% matched and 32.62% linked.
   - Sports Common `Calc` round: `RPSportsLytPlayerChange::Calc` matches and the unit links (`c75f8034`). `RPSportsLytBwgGlfScorecard::Calc` is at 99.78% (one saved-register swap: `pRows` should be r24, the `mRows[player]` pointer r23); the unit's code and vtable order now match the game. A follow-up (`f7e3c3b1`) found there is no separate debug class: the game's 0x18-byte "`RPSportsKokeshiLytDebug`" vtable is the second half of the scorecard's own, which derives from `RPSportsLayoutBase` and `IRPSysHostIOSocket` (at 0xC). The unit's data now matches (99.89% overall); only the `Calc` register swap blocks linking, and about 250 more variants didn't fix it. Overall 39.34% matched, 32.68% linked.
   - Single-function round: 7 parallel agents took the 18 game-code units that had one function at 95% or more left. 9 now match and link: `RPGrpProjectionObject`, `RPSysResourceManager`, `RPBowSequenceEditor`, `RPBowNPCManager`, `RPBowLaneManager`, `RPBowPinsetterLane`, `RPBowLytPin`, `RPBowLytPinNagitaoshi` and `RPBowNPCBall`. Two `symbols.txt` changes came with them: the `EGG::Frustum::SetFovy` assert strings are now weak `@STRING@` labels, and `fn_80327858` has the `RPBowLane` signature. The gate on `master` after all merges: 0 lost, 0 worse, 9 gained; 39.51% matched, 33.08% linked (was 39.34% / 32.68%).
-  - Left at the end of the round (all real C++, all register or scheduling only):
-    - `RPBowLytMoveExplain::Calc` 99.93%: two pointer increments at the loop end in the wrong order.
-    - `RPBowBallModel::Draw` 99.95%: `addi r3` and `addi r4` swapped before `PSMTXMultVec`.
-    - `RPBowLytCount::Calc` 99.86%: `anmVal2` in r22, original r24.
-    - `RPBowLytCountNagitaoshi::Calc` 99.84%: `score`/`msgIdx` in r23, original r25.
-    - `RPBowSound` `fn_80315DB0` 99.78%: one register pair at the start of the random block; untried lead: the seed `lbl_804BE960` as a two-word struct.
-    - `RPBowField::Draw` 99.65%: `gLaneXOffsets` pointer and model address swapped (r30/r28).
-    - `RPUtlMapData::Relocate` 98.95%: outer loop bound register, and a second `beq` before the unrolled path loop.
-    - `RPUtlCollisionChecker::TestSegment` 98.80%: the `da`/`db` swap; written-out dot products give the right swap but drop the vectors' address-taken status. Lead: write them out and keep `a`/`b` address-taken some other way.
-    - `RPUtlMotionRecorder::Advance` 97.90%: load order before the `ApplyFrame` loop and inside the inlined `GetMtx`.
-  - Next: the next daily sync. Then these near-misses, `RPSportsLytBwgGlfScorecard::Calc`, both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`) and `RPUtlCollisionModel` (0/3, all above 93%).
+  - Near-miss round 2: 7 agents on the 9 functions left from the first round, each told what had already failed. 4 more units match and link: `RPBowSound`, `RPUtlReplay` (`Advance`), `RPBowLytMoveExplain` and `RPUtlKColChecker` (`TestSegment`). `RPBowSound` ends with `RPBowSndStripped`, a stand-in for a stripped function that only places `.sdata2` constants; its name and body are guesses. Gate on `master`: 0 lost, 0 worse, 4 gained; 39.62% matched, 33.45% linked.
+  - Still left (all real C++, register or scheduling only):
+    - `RPBowBallModel::Draw` 99.95%: `addi r3` and `addi r4` swapped before `PSMTXMultVec`. Round 2 found this is the scheduler: no argument or wrapper shape changes it.
+    - `RPBowLytCount::Calc` 99.86% and `RPBowLytCountNagitaoshi::Calc` 99.84%: the wrong register is exactly the one loop 1's inlined `anmVal` used. In the original that value seems to stay live past loop 1. Next try: a shape where it does.
+    - `RPBowField::Draw` 99.65%: loop 2's `gLaneXOffsets` pointer and model address swapped (r30/r28). Changing loop 1 moves loop 2's registers; try changing loops 1 and 3 together.
+    - `RPUtlMapData::Relocate` 99.62%: five registers in the object loop (outer bound, header, inner bound, counter, group). Lead: MWCC may pick saved registers by use count, so the original may read the outer bound more often.
+  - Next: the next daily sync. Then the five above, `RPSportsLytBwgGlfScorecard::Calc`, both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`) and `RPUtlCollisionModel` (0/3, all above 93%).
 
 - **2026-12-20 (RP Utility and RP Sports Common, parallel agents)**
   - New `tools/setup_worktree.ps1` (see Environment). Twelve agents worked in worktrees, one or two units each; every branch is merged into `master`, and the full build hashes to `8bb42297…` after each merge. Overall 37.60% to 38.44% matched, 30.97% to 31.44% linked. RP Utility 40.65% to 59.79% matched; RP Sports Common 0.1% to 5.03%.
