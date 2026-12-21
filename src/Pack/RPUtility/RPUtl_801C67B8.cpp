@@ -39,6 +39,8 @@ struct AccHistory {
         return i;
     }
 
+    const int& GetSize() const { return size; }
+
     f32& Raw(int i, int axis) {
         AccHistoryEntry* pEntry = &pEntries[Wrap(i)];
         return (&pEntry->raw.x)[axis];
@@ -127,7 +129,7 @@ void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc) {
             if (Abs(pHistory->Filtered(end, axis)) < threshold &&
                 Abs(pHistory->Filtered(end - 1, axis)) < threshold) {
                 if (end < start) {
-                    end += pHistory->size;
+                    end += pHistory->GetSize();
                 }
 
                 nw4r::math::VEC2 t0;
@@ -144,7 +146,9 @@ void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc) {
                 t0.y *= pHistory->slopeScale[0] * count + pHistory->slopeBase[0];
                 t1.y = endSlope * (pHistory->slopeScale[1] * count + pHistory->slopeBase[1]);
                 p0.y = pHistory->Filtered(start - 1, axis);
-                nw4r::math::VEC2 p1(count + 1, pHistory->Filtered(end - 1, axis));
+                nw4r::math::VEC2 p1;
+                p1.x = count + 1;
+                p1.y = pHistory->Filtered(end - 1, axis);
 
                 for (int i = start; i < end; i++) {
                     f32 t = (f32)(i + 1 - start) / (count + 1);
