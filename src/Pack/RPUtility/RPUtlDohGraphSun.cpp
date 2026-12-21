@@ -175,8 +175,10 @@ void RPUtlDohGraphSun::Calc(const nw4r::math::VEC3& rPos) {
         ConvertToCanvasLU(pScreen, pEntry->screenPos.x, pEntry->screenPos.y,
                           &pEntry->screenPos.x, &pEntry->screenPos.y);
 
-        pEntry->screenPos.x *= EGG::Screen::GetTVModeRatioX();
-        pEntry->screenPos.y *= EGG::Screen::GetTVModeRatioY();
+        f32 x = pEntry->screenPos.x;
+        pEntry->screenPos.x = x * EGG::Screen::GetTVModeRatioX();
+        f32 y = pEntry->screenPos.y;
+        pEntry->screenPos.y = y * EGG::Screen::GetTVModeRatioY();
 
         const EGG::Screen::DataEfb& rEfb = pScreen->GetDataEfb();
         pEntry->screenMin.x = rEfb.vp.x;
