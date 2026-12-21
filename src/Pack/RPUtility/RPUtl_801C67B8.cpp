@@ -117,13 +117,12 @@ void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc) {
     f32 threshold = pHistory->threshold;
 
     int head;
-    int start;
     for (int axis = 0; axis < 3; axis++) {
         head = pHistory->head;
         pHistory->Filtered(head, axis) = pHistory->Raw(head, axis);
 
-        start = pHistory->spikeStart[axis];
-        if (start >= 0) {
+        if (pHistory->spikeStart[axis] >= 0) {
+            int start = pHistory->spikeStart[axis];
             int end = pHistory->head;
             if (Abs(pHistory->Filtered(end, axis)) < threshold &&
                 Abs(pHistory->Filtered(end - 1, axis)) < threshold) {
