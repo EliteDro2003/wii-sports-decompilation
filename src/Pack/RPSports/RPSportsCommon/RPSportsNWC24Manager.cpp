@@ -14,7 +14,7 @@ static const u16 sMailLimits[] = {20, 30, 0xFFFF};
  * @param pHeap Heap to use for allocations
  */
 RPSportsNWC24Manager::RPSportsNWC24Manager(EGG::Heap* pHeap)
-    : RPSysNWC24Manager(pHeap) {}
+    : RPSysNwc24Manager(pHeap) {}
 
 /**
  * @brief Destructor

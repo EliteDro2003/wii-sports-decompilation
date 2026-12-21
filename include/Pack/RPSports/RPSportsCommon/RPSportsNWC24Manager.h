@@ -17,7 +17,7 @@
  * fitness test results. It also wraps a few per-player and renderer queries
  * that the sports scenes share.
  */
-class RPSportsNWC24Manager : public RPSysNWC24Manager {
+class RPSportsNWC24Manager : public RPSysNwc24Manager {
 public:
     /**
      * @brief Mail kind, which selects the daily limit

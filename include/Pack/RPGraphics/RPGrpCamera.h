@@ -156,13 +156,18 @@ public:
                              f32 frame = 0.0f);
 
     /**
-     * @brief Sets the type of this camera
+     * @brief Getter for position
      *
-     * @param type New camera type
+     * @return nw4r::math::VEC3 Camera position
      */
-    void SetPosition(const nw4r::math::VEC3& rPos) {
-        mPosition = rPos;
+    nw4r::math::VEC3 GetPosition() {
+        return mPosition;
     }
+
+    void SetPosition(nw4r::math::VEC3 newPos) {
+        mPosition = newPos;
+    }
+
     void SetTarget(const nw4r::math::VEC3& rTarget) {
         mTarget = rTarget;
     }
@@ -170,6 +175,11 @@ public:
         mUp = rUp;
     }
 
+    /**
+     * @brief Sets the type of this camera
+     *
+     * @param type New camera type
+     */
     void SetCameraType(ECameraType type) {
         mCameraType = type;
     }

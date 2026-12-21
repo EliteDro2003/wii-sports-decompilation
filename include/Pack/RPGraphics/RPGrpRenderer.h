@@ -2,6 +2,9 @@
 #define RP_GRAPHICS_RENDERER_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPGraphics/RPGrpCamera.h>
+#include <Pack/RPGraphics/RPGrpViewRender3D.h>
+
 #include <egg/core.h>
 
 #include <nw4r/math.h>
@@ -20,8 +23,27 @@ class RPGrpView;
  */
 class RPGrpRenderer {
 public:
+    enum RenderPassState {
+        RENDERPASS_SYSCALC,
+        RENDERPASS_SYSDRAW,
+        RENDERPASS_DRAWBEFORE,
+        RENDERPASS_DRAW,
+        RENDERPASS_DRAWDONE,
+        RENDERPASS_DRAW2D,
+        RENDERPASS_3DOPA,
+        RENDERPASS_3DXLU,
+        RENDERPASS_SVBEFORE,
+        RENDERPASS_SV,
+        RENDERPASS_EFFECT_2,
+        RENDERPASS_BEGIN,
+        RENDERPASS_END,
+        RENDERPASS_NULL,
+    };
+
     //! Maximum number of renderer views
     static const int MAX_VIEW = 32;
+    static bool sRendering;
+    static RenderPassState sRenderPass;
 
 public:
     /**
@@ -53,9 +75,12 @@ public:
         return sCurrentViewID;
     }
     static s32 GetDrawPass() {
-        return sDrawPass;
+        return sRenderPass;
     }
 
+    /**
+     * @brief Sets up a GX context for rendering
+     */
     static void Begin();
     static void End();
 
@@ -67,14 +92,13 @@ public:
     void Destruct();
     void BecomeCurrent();
 
-    // NOTE: Name is a guess.
-    //! Creates a 3D view with the given camera and screen in slot `id`
-    void CreateView3D(u8 id, RPGrpCamera* pCamera, RPGrpScreen* pScreen);
-
     void AppendDrawObject(IRPGrpDrawObject* pObject);
     void AppendDrawObject(IRPGrpDrawObject& rObject) {
         AppendDrawObject(&rObject);
     }
+
+    RPGrpViewRender3D* CreateView3D(u8 viewNo, RPGrpCamera* camera,
+                                    RPGrpScreen* screen);
 
     void PreCalculate();
     void PostCalculate();
@@ -89,11 +113,9 @@ private:
     //! Screen currently being rendered to
     static RPGrpScreen* spCurrentScreen;
 
-    // NOTE: Names are guesses.
+    // NOTE: Name is a guess.
     //! ID of the view currently being drawn
     static u8 sCurrentViewID;
-    //! Draw pass currently running
-    static s32 sDrawPass;
 
 public:
     // NOTE: Name is a guess.
@@ -103,8 +125,8 @@ public:
 private:
 
     char unk0[0xC];
-    IRPGrpDrawObject* mpDrawList; // at 0xC
-    char unk10[0x14 - 0x10];
+    IRPGrpDrawObject* mpDrawList;     // at 0xC
+    IRPGrpDrawObject* mpDrawObj;      // at 0x10
     RPGrpView* mpDrawViews[MAX_VIEW]; // at 0x14
 };
 

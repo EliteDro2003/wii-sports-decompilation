@@ -26,6 +26,10 @@ public:
     void Calc(nw4r::g3d::ScnRoot*);
     void CalcView(const nw4r::math::MTX34&, u8, nw4r::g3d::ScnRoot*);
 
+    void SetChanAmbColor() const;
+
+    void LoadObjIndxGX() const;
+
     void DoneDraw();
 
     void LoadScnLightInner(nw4r::g3d::ResAnmScn, f32, u32);
@@ -39,7 +43,7 @@ public:
     GXColor& GetAmbientColor(int idx) {
 #line 174
         EGG_ASSERT(0 <= idx && idx < GetAmbientNum());
-        return m_pAmbientColors[idx];
+        return m_pAmbColor0[idx];
     }
 
     u16 GetAmbientNum() const {
@@ -60,8 +64,8 @@ private:
     u16 m_numLight;   // at 0x4
     u16 m_numAmbient; // at 0x6
     char UNK_0x8[0xC - 0x8];
-    LightObj** m_ppLightSet;   // at 0xC
-    GXColor* m_pAmbientColors; // at 0x10
+    LightObj** m_ppLightSet; // at 0xC
+    GXColor* m_pAmbColor0;   // at 0x10
     char UNK_0X14[0x18 - 0x14];
     u8 m_viewNum;     // at 0x18
     u8 m_currentView; // at 0x19

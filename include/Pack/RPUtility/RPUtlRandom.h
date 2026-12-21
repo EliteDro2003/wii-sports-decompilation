@@ -45,7 +45,11 @@ public:
     }
     f32 getRandF32() {
         // Limited to u16 bounds
+#if defined(VERSION_RSPE01_00)
+        u16 iRnd = static_cast<u16>(RANDF_MAX & getRandU32());
+#else
         u16 iRnd = static_cast<u16>(RANDF_MAX & (getRandU32() >> RANDF_SHIFT));
+#endif
 
         // Convert to float
         f32 fRnd = static_cast<f32>(iRnd);
@@ -76,7 +80,7 @@ private:
 
     //! Global RNG
     static RPUtlRandom sRandom;
-    
+
     //! Generator seed
     u32 mSeed;
 };

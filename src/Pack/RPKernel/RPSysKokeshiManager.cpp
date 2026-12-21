@@ -75,10 +75,10 @@ RPSysKokeshiManager::RPSysKokeshiManager()
     mpOfficialDB = new RPSysOfficialDB();
 
     for (int i = 0; i < RP_MAX_CONTROLLERS; i++) {
-        mppCtrlDataLoaders[i] = new RPSysKokeshiCtrlDataLoader(i);
+        mppCtrlDataLoaders[i] = new RPSysCoreconDB(i);
     }
 
-    mpCtrlMgr = NULL;
+    mpStoreManager = NULL;
     mpBodyManager = NULL;
 
     RPSysHostIOSocketManager::AddHostIOSocket(this);
@@ -113,15 +113,22 @@ void RPSysKokeshiManager::CreateLightTexture(u8 drawScene) {
  */
 void RPSysKokeshiManager::ChangeExpression(RPGrpModel* pModel,
                                            RFLExpression expr) {
+//! TODO(texline) Fix this
+#if defined(VERSION_RSPE01_00)
+#pragma unused(expr)
+#endif
+
     if (pModel->GetKind() != RPGrpModel::Kind_RFL) {
         return;
     }
 
+#if defined(VERSION_RSPE01_01)
     nw4r::g3d::ScnRfl* pScnRfl = pModel->GetScnRfl();
 
     if (pScnRfl->GetExpressionFlag() & (1 << expr)) {
         pScnRfl->SetExpression(expr);
     }
+#endif
 }
 
 /**
@@ -130,15 +137,20 @@ void RPSysKokeshiManager::ChangeExpression(RPGrpModel* pModel,
  * @param pModel Mii model
  */
 RFLExpression RPSysKokeshiManager::GetExpression(RPGrpModel* pModel) {
+    //! TODO(texline) Fix this
     if (pModel->GetKind() != RPGrpModel::Kind_RFL) {
         return RFLExp_Normal;
     }
+
+#if defined(VERSION_RSPE01_01)
 
     nw4r::g3d::ScnRfl* pScnRfl = pModel->GetScnRfl();
 
     RFLExpression expr;
     pScnRfl->GetExpression(&expr);
-    return expr;
+
+#endif
+    return RFLExp_Max;
 }
 
 /**
@@ -296,7 +308,7 @@ RPGrpModel* RPSysKokeshiManager::CreateModel(void* pFile, u16 index, u8 viewNo,
     s32 chan = -1;
     bool ctrlFile = false;
 
-    if (mpCtrlMgr != NULL) {
+    if (mpStoreManager != NULL) {
         chan = GetCurrentCtrlHeap();
 
         if (chan != -1 && pResManager->SearchData(pFile) == -1) {
@@ -318,13 +330,13 @@ RPGrpModel* RPSysKokeshiManager::CreateModel(void* pFile, u16 index, u8 viewNo,
             nw4r::g3d::ScnMdl::BUFFER_RESGENMODE |
             nw4r::g3d::ScnMdl::BUFFER_RESTEVCOLOR);
 
-    if (mpCtrlMgr != NULL && chan != -1) {
+    if (mpStoreManager != NULL && chan != -1) {
         if (ctrlFile) {
-            mpCtrlMgr->appendFile(chan, fileHandle);
-            mpCtrlMgr->appendFile(chan, mdlHandle);
+            mpStoreManager->appendFile(chan, fileHandle);
+            mpStoreManager->appendFile(chan, mdlHandle);
         }
 
-        mpCtrlMgr->appendModel(chan, pModel);
+        mpStoreManager->appendModel(chan, pModel);
     }
 
     return pModel;
@@ -344,7 +356,7 @@ RPSysKokeshiManager::CreateNigaoeModel(const RPSysKokeshiLocation& rLocation,
                                        u8 viewNo) {
     s32 chan = -1;
 
-    if (mpCtrlMgr != NULL) {
+    if (mpStoreManager != NULL) {
         chan = GetCurrentCtrlHeap();
     }
 
@@ -361,8 +373,8 @@ RPSysKokeshiManager::CreateNigaoeModel(const RPSysKokeshiLocation& rLocation,
         rLocation.GetDataSource(), index, pMiddleDB, resolution,
         exprFlags | RFLExpFlag_Normal, viewNo);
 
-    if (mpCtrlMgr != NULL && chan != -1) {
-        mpCtrlMgr->appendModel(chan, pNigaoeModel);
+    if (mpStoreManager != NULL && chan != -1) {
+        mpStoreManager->appendModel(chan, pNigaoeModel);
     }
 
     return pNigaoeModel;
@@ -381,7 +393,7 @@ RPGrpTexture* RPSysKokeshiManager::CreateTexture(void* pFile,
     s32 chan = -1;
     bool ctrlFile = false;
 
-    if (mpCtrlMgr != NULL) {
+    if (mpStoreManager != NULL) {
         chan = GetCurrentCtrlHeap();
 
         if (chan != -1 && pResManager->SearchData(pFile) == -1) {
@@ -399,10 +411,10 @@ RPGrpTexture* RPSysKokeshiManager::CreateTexture(void* pFile,
 
     RPGrpTexture* pTexture = new RPGrpTexture(fileHandle, pName);
 
-    if (mpCtrlMgr != NULL && chan != -1) {
+    if (mpStoreManager != NULL && chan != -1) {
         if (ctrlFile) {
-            mpCtrlMgr->appendFile(chan, fileHandle);
-            mpCtrlMgr->appendFile(chan, texHandle);
+            mpStoreManager->appendFile(chan, fileHandle);
+            mpStoreManager->appendFile(chan, texHandle);
         }
     }
 
@@ -692,25 +704,26 @@ void RPSysKokeshiManager::RegistLocation(
 /**
  * @brief Sets the active controller manager
  *
- * @param pCtrlMgr Controller manager
+ * @param pStoreManager Controller manager
  */
-void RPSysKokeshiManager::SetCtrlMgr(RPSysKokeshiCtrlMgr* pCtrlMgr) {
-    mpCtrlMgr = pCtrlMgr;
+void RPSysKokeshiManager::SetStoreManager(
+    RPSysConKokeStoreManager* pStoreManager) {
+    mpStoreManager = pStoreManager;
 }
 
 /**
  * @brief Clears the active controller manager
  */
-void RPSysKokeshiManager::ClearCtrlMgr() {
-    mpCtrlMgr = NULL;
+void RPSysKokeshiManager::ClearStoreManager() {
+    mpStoreManager = NULL;
 }
 
 /**
  * @brief Updates the active controller manager's state
  */
-void RPSysKokeshiManager::UpdateCtrlMgr() {
-    if (mpCtrlMgr != NULL) {
-        mpCtrlMgr->calc();
+void RPSysKokeshiManager::UpdateStoreManager() {
+    if (mpStoreManager != NULL) {
+        mpStoreManager->calc();
     }
 }
 
@@ -724,7 +737,7 @@ s32 RPSysKokeshiManager::GetCurrentCtrlHeap() const {
     EGG::Heap* pCurrentHeap = EGG::Heap::getCurrentHeap();
 
     for (int i = 0; i < RP_MAX_CONTROLLERS; i++) {
-        if (mpCtrlMgr->getResourceHeap(i) == pCurrentHeap) {
+        if (mpStoreManager->getResourceHeap(i) == pCurrentHeap) {
             return i;
         }
     }
