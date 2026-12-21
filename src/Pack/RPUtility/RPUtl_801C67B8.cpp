@@ -5,6 +5,8 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
+// TODO: fn_801C67B8 recomputes extra + count for p1 where MWCC reuses it, and
+// fn_801C6B64 swaps two integer registers near the end.
 // Bowling and Boxing keep a history of accelerometer samples. When one axis
 // stays above a threshold (the sensor saturated), the samples are later
 // replaced with a Hermite curve that continues the slope from before the
@@ -110,7 +112,8 @@ AccHistory* fn_801C71F4(AccHistory* pHistory, int size) {
 void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc) {
     pHistory->pEntries[pHistory->head].raw = *pAcc;
 
-    pHistory->pEntries[pHistory->head].diff = *pAcc - pHistory->pEntries[pHistory->Wrap(pHistory->head - 1)].raw;
+    pHistory->pEntries[pHistory->head].diff =
+        *pAcc - pHistory->pEntries[pHistory->Wrap(pHistory->head - 1)].raw;
     pHistory->pEntries[pHistory->head].prevDiff =
         pHistory->pEntries[pHistory->head].diff;
 

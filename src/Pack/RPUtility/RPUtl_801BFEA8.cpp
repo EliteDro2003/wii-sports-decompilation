@@ -3,8 +3,8 @@
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-// TODO: TestPrism (94.6%)
-// and Collide (97.5%) differ only in float registers and scheduling.
+// TODO: TestPrism (94.6%) and Collide (97.6%) differ only in float registers
+// and scheduling.
 
 /**
  * @brief Object that holds a KCL collision model
