@@ -11,10 +11,10 @@ class RPBowObjManager;
 //! @addtogroup rp_bow
 //! @{
 
-class RPBowNPCManager {
+class RPBowNPCManager : public IRPSysHostIOSocket {
 public:
-    // total size: 0x34
-    void* vtable;                    // offset 0x0, size 0x4
+    // total size: 0x34 (the scene's create function allocates only 0x24)
+    virtual ~RPBowNPCManager();
     RPBowNPC* mpManagers[6];  // offset 0x4, size 0x18
     int field_0x1C;                  // offset 0x1C, size 0x4
     u8 mIsEnabled;                   // offset 0x20, size 0x1
