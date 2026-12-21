@@ -261,8 +261,7 @@ void RPUtlLytFrameCursor::UpdateFrame(int idx) {
         count = unk250 - count;
     }
 
-    f32 amp = 2.0f;
-    f32 offset = 2.0f * (amp * (static_cast<f32>(count) / half)) + -amp;
+    f32 offset = 2.0f * (FRAME_AMPLITUDE * (static_cast<f32>(count) / half)) + -FRAME_AMPLITUDE;
 
     nw4r::math::VEC3 pos;
     nw4r::math::VEC2 base;
@@ -376,3 +375,5 @@ EGG::Vector2f RPUtlLytFrameCursor::GetTargetScreenPos() {
 
     return pos;
 }
+
+const f32 RPUtlLytFrameCursor::FRAME_AMPLITUDE = 2.0f;
