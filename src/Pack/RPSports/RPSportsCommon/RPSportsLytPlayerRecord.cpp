@@ -1,12 +1,13 @@
 #include <Pack/RPKernel.h>
-#include <Pack/RPSports/RPSportsCommon/RPSportsRecordLyt.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerRecord.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 
 #include <nw4r/lyt.h>
 
 #include <cstdio>
 
-// NOTE: No official symbols exist for this translation unit. Names are guesses.
+// NOTE: Only the class name is official (from upstream's unit name). The
+// other names are guesses.
 
 extern "C" s32 lbl_804BF6E8;
 extern "C" void* lbl_804BF740;
@@ -18,7 +19,7 @@ extern "C" f32 fn_801F8360(void* pRecord, int x);
 extern "C" u16 fn_801F8118(void* pRecord);
 extern "C" s32 fn_801F8534(void* pRecord);
 
-void RPSportsRecordLyt::Init(RPSysLytResAccessor* pAccessor,
+void RPSportsLytPlayerRecord::Init(RPSysLytResAccessor* pAccessor,
                                RPSysMessage* pMessage) {
     mpMessage = pMessage;
 
@@ -63,13 +64,13 @@ void RPSportsRecordLyt::Init(RPSysLytResAccessor* pAccessor,
     mpBLineS = mpLayout->findPane("P_bLineS_00");
 }
 
-void RPSportsRecordLyt::Reset() {
+void RPSportsLytPlayerRecord::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mState = 0;
 }
 
-void RPSportsRecordLyt::Calc(const RPSportsLayoutArg* pArg) {
+void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
     if ((mState == 0 || mState == 3) && mIsOpen) {
         mpLayout->unbindAllAnmObj();
         mpLayout->bindAnmObj(mpAnmIn);
@@ -219,10 +220,10 @@ void RPSportsRecordLyt::Calc(const RPSportsLayoutArg* pArg) {
     mpLayout->calc();
 }
 
-void RPSportsRecordLyt::Draw() {
+void RPSportsLytPlayerRecord::Draw() {
     mpLayout->draw();
 }
 
-bool RPSportsRecordLyt::IsClosed() {
+bool RPSportsLytPlayerRecord::IsClosed() {
     return mState == 0;
 }

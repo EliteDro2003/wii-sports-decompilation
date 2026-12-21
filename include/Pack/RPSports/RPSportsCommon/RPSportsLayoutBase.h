@@ -24,9 +24,10 @@ struct RPSportsLayoutArg {
 /**
  * @brief Base class of the small pop-up layouts in RPSportsCommon
  * @details The name is not from the game. The empty virtual functions are
- * emitted as weak copies at the end of RPSports_801CCB70.cpp (0x801CD368 to
- * 0x801CD37C). RPSportsChallengeLyt, RPSportsKokeshiLyt and the classes in
- * RPSports_801CCB70.cpp and RPSports_801CD384.cpp derive from it.
+ * emitted as weak copies at the end of RPSportsLytPlayerChange.cpp
+ * (0x801CD368 to 0x801CD37C). RPSportsLytPlayerChange,
+ * RPSportsLytPlayerRecord, RPSportsLytChallenge and
+ * RPSportsLytBwgGlfScorecard derive from it.
  */
 class RPSportsLayoutBase {
 public:

@@ -1,5 +1,5 @@
 #include <Pack/RPKernel.h>
-#include <RPSports/RPSportsCommon/RPSportsButtonA.h>
+#include <RPSports/RPSportsCommon/RPSportsLytAButton.h>
 
 #include <nw4r/lyt.h>
 #include <nw4r/math.h>
@@ -16,7 +16,7 @@
  * @param x Position relative to the parent
  * @param y Position relative to the parent
  */
-void RPSportsButtonA::Open(nw4r::lyt::Pane* pParent, f32 x, f32 y) {
+void RPSportsLytAButton::Open(nw4r::lyt::Pane* pParent, f32 x, f32 y) {
     if (pParent != NULL) {
         if (mpRootPane->GetParent() != NULL) {
             mpRootPane->GetParent()->RemoveChild(mpRootPane);
@@ -45,7 +45,7 @@ void RPSportsButtonA::Open(nw4r::lyt::Pane* pParent, f32 x, f32 y) {
 /**
  * @brief Starts the out animation
  */
-void RPSportsButtonA::Close() {
+void RPSportsLytAButton::Close() {
     mpLayout->unbindAllAnmObj();
     mpLayout->bindAnmObj(mpOutAnm);
 
@@ -60,13 +60,13 @@ void RPSportsButtonA::Close() {
 /**
  * @brief Tests whether the prompt is fully shown
  */
-bool RPSportsButtonA::IsWait() const {
+bool RPSportsLytAButton::IsWait() const {
     return mState == EState_Wait;
 }
 
 /**
  * @brief Tests whether the prompt is hidden
  */
-bool RPSportsButtonA::IsClosed() const {
+bool RPSportsLytAButton::IsClosed() const {
     return mState == EState_Closed;
 }

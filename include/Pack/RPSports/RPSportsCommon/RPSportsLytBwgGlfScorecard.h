@@ -11,9 +11,10 @@
 /**
  * @brief Bowling and Golf scorecard with the players' Mii icons
  * (BwgGlfScorecard_00.brlyt)
- * @details The name is from the unit name, not from the game's symbols.
+ * @details The class name is from upstream's unit name. We first called it
+ * RPSportsKokeshiLyt.
  */
-class RPSportsKokeshiLyt : public RPSportsLayoutBase {
+class RPSportsLytBwgGlfScorecard : public RPSportsLayoutBase {
 public:
     enum EState {
         EState_Closed,

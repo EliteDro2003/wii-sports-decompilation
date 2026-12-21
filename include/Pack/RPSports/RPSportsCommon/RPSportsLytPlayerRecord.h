@@ -7,14 +7,14 @@
 //! @addtogroup rp_sports
 //! @{
 
-// NOTE: No official symbols exist for this class. Every name below is a guess
-// based on behavior.
+// NOTE: Only the class name is official (from upstream's unit name). The
+// other names are guesses.
 
 /**
  * @brief "pIRecord_00" layout: per-player name, skill and best record board
- * (RPSports_801CD384.cpp)
+ * (RPSportsLytPlayerRecord.cpp)
  */
-class RPSportsRecordLyt : public RPSportsLayoutBase {
+class RPSportsLytPlayerRecord : public RPSportsLayoutBase {
 public:
     static const int PLAYER_MAX = 4;
 

@@ -1,5 +1,5 @@
 #include <Pack/RPGraphics.h>
-#include <Pack/RPSports/RPSportsCommon/RPPartyMenuBgModel.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPTMenuBgModel.h>
 #include <Pack/RPSystem/RPPartySystemData.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPSystem/RPSysSaveDataMgr.h>
@@ -7,9 +7,10 @@
 #include <egg/gfxe.h>
 #include <egg/math.h>
 
-// NOTE: No official symbols exist for this translation unit. Names are guesses.
+// NOTE: Only the class name is official (from upstream's unit name). The
+// other names are guesses.
 
-// Defined in RPSports_801E51B4. They map a party game to its menu slot and
+// Defined in RPSportsPTUtility.cpp. They map a party game to its menu slot and
 // back.
 extern "C" s32 fn_801E7118(s32 game);
 extern "C" s32 fn_801E718C(s32 slot);
@@ -19,21 +20,23 @@ static f32 sTvRateIdle = 0.3f;
 //! TV animation rate while it turns to the selected game
 static f32 sTvRateTurn = 0.3f;
 
+RPSportsPTMenuBgModel* RPSportsPTMenuBgModel::spInstance = NULL;
+
 // The original inlines the base destructor here.
 inline RPSportsUtlModel::~RPSportsUtlModel() {}
 
-void RPPartyMenuBgModel::CreateInstance(u8 viewNo, u8 drawScene, bool hasTv) {
-    spInstance = new RPPartyMenuBgModel(viewNo, drawScene, hasTv);
+void RPSportsPTMenuBgModel::CreateInstance(u8 viewNo, u8 drawScene, bool hasTv) {
+    spInstance = new RPSportsPTMenuBgModel(viewNo, drawScene, hasTv);
 }
 
-RPPartyMenuBgModel::~RPPartyMenuBgModel() {}
+RPSportsPTMenuBgModel::~RPSportsPTMenuBgModel() {}
 
-void RPPartyMenuBgModel::DestroyInstance() {
+void RPSportsPTMenuBgModel::DestroyInstance() {
     delete spInstance;
     spInstance = NULL;
 }
 
-RPPartyMenuBgModel::RPPartyMenuBgModel(u8 viewNo, u8 drawScene, bool hasTv)
+RPSportsPTMenuBgModel::RPSportsPTMenuBgModel(u8 viewNo, u8 drawScene, bool hasTv)
     : mViewNo(viewNo), mDrawScene(drawScene), mHasTv(hasTv) {
     mpModel = NULL;
 
@@ -48,7 +51,7 @@ RPPartyMenuBgModel::RPPartyMenuBgModel(u8 viewNo, u8 drawScene, bool hasTv)
     RPGrpRenderer::GetCurrent()->GetView(mViewNo)->SetDrawScene(mDrawScene);
 }
 
-void RPPartyMenuBgModel::LoadResource() {
+void RPSportsPTMenuBgModel::LoadResource() {
     EGG::Archive* pArchive =
         RP_GET_INSTANCE(RPSysResourceManager)->GetStaticCommonArchive();
     RPGrpModelResManager* pResMgr = RPGrpModelResManager::GetCurrent();
@@ -98,7 +101,7 @@ void RPPartyMenuBgModel::LoadResource() {
     }
 }
 
-void RPPartyMenuBgModel::Reset(s32 game) {
+void RPSportsPTMenuBgModel::Reset(s32 game) {
     nw4r::math::VEC3 pos(0.0f, 0.0f, 65.0f);
     nw4r::math::VEC3 target(0.0f, 0.0f, 0.0f);
     nw4r::math::VEC3 up(0.0f, 1.0f, 0.0f);
@@ -144,7 +147,7 @@ void RPPartyMenuBgModel::Reset(s32 game) {
     }
 }
 
-void RPPartyMenuBgModel::Update() {
+void RPSportsPTMenuBgModel::Update() {
     mpCamera->CalcMatrix();
 
     EGG::Matrix34f mtx;
@@ -167,7 +170,7 @@ void RPPartyMenuBgModel::Update() {
     }
 }
 
-void RPPartyMenuBgModel::UpdateTv() {
+void RPSportsPTMenuBgModel::UpdateTv() {
     f32 frame =
         mpTvModel->GetModelAnm()->GetFrame(RPGrpModelAnm::Anm_Chr, 0);
 

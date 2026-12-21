@@ -1,7 +1,6 @@
-#include <Pack/RPGraphics.h>
 #include <Pack/RPKernel.h>
 #include <Pack/RPSystem.h>
-#include <RPSports/RPSportsCommon/RPSportsNWC24Manager.h>
+#include <RPSports/RPSportsCommon/RPSportsNwc24Manager.h>
 
 #include <stdarg.h>
 
@@ -13,13 +12,13 @@ static const u16 sMailLimits[] = {20, 30, 0xFFFF};
  *
  * @param pHeap Heap to use for allocations
  */
-RPSportsNWC24Manager::RPSportsNWC24Manager(EGG::Heap* pHeap)
+RPSportsNwc24Manager::RPSportsNwc24Manager(EGG::Heap* pHeap)
     : RPSysNwc24Manager(pHeap) {}
 
 /**
  * @brief Destructor
  */
-RPSportsNWC24Manager::~RPSportsNWC24Manager() {}
+RPSportsNwc24Manager::~RPSportsNwc24Manager() {}
 
 /**
  * @brief Posts a message board mail, within the daily limit
@@ -32,7 +31,7 @@ RPSportsNWC24Manager::~RPSportsNWC24Manager() {}
  * @param argc Number of format arguments
  * @param ... Format arguments
  */
-void RPSportsNWC24Manager::CommitMail(const wchar_t* pAltName,
+void RPSportsNwc24Manager::CommitMail(const wchar_t* pAltName,
                                       const wchar_t* pMsg, RPTime16 date,
                                       const RPSysAvatar* pAvatar, int type,
                                       int argc, ...) {
@@ -53,7 +52,7 @@ void RPSportsNWC24Manager::CommitMail(const wchar_t* pAltName,
  * @param argc Number of format arguments
  * @param argv Format arguments
  */
-void RPSportsNWC24Manager::CommitMailV(const wchar_t* pAltName,
+void RPSportsNwc24Manager::CommitMailV(const wchar_t* pAltName,
                                        const wchar_t* pMsg, RPTime16 date,
                                        const RPSysAvatar* pAvatar, int type,
                                        int argc, va_list argv) {
@@ -85,7 +84,7 @@ void RPSportsNWC24Manager::CommitMailV(const wchar_t* pAltName,
  *
  * @param player Player index
  */
-bool RPSportsNWC24Manager::IsFirstPlay(s32 player) {
+bool RPSportsNwc24Manager::IsFirstPlay(s32 player) {
     return RPSysPlayerMgr::instance()
         ->getPlayer(player)
         .getSportsPlayerData()
@@ -97,23 +96,9 @@ bool RPSportsNWC24Manager::IsFirstPlay(s32 player) {
  *
  * @param player Player index
  */
-void RPSportsNWC24Manager::SetFirstPlay(s32 player) {
+void RPSportsNwc24Manager::SetFirstPlay(s32 player) {
     RPSysPlayerMgr::instance()
         ->getPlayer(player)
         .getSportsPlayerData()
         ->setFirstPlay();
-}
-
-/**
- * @brief Gets the renderer's current draw pass
- */
-s32 RPSportsNWC24Manager::GetDrawPass() {
-    return RPGrpRenderer::GetDrawPass();
-}
-
-/**
- * @brief Gets the renderer's current view
- */
-u8 RPSportsNWC24Manager::GetCurrentViewID() {
-    return RPGrpRenderer::GetCurrentViewID();
 }
