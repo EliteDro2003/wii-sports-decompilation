@@ -15,7 +15,8 @@
 class RPGrpCamera;
 class RPGrpModel;
 
-// NOTE: No official symbols exist for this class. Names are guesses.
+// NOTE: calcView, initCamera, createData and the constructor's signature are
+// from upstream's symbols. The rest are guesses.
 
 /**
  * @brief Background model of the Wii Sports menus
@@ -30,7 +31,7 @@ public:
      * @param drawScene Model scene to draw into
      * @param colorFrame Frame of the color animation
      */
-    RPSportsMenuBgModel(u8 viewNo, u8 drawScene, u8 colorFrame);
+    RPSportsMenuBgModel(u8 viewNo, u8 drawScene, u16 colorFrame);
     virtual ~RPSportsMenuBgModel(); // at 0x8
 
     /**
@@ -39,17 +40,17 @@ public:
      * @param pArchive Archive to load from (defaults to the game's common
      * archive)
      */
-    void LoadResource(EGG::Archive* pArchive);
+    void createData(EGG::Archive* pArchive);
 
     /**
      * @brief Resets the camera, the transform and the animations
      */
-    void Reset();
+    void initCamera();
 
     /**
      * @brief Updates the camera and the model
      */
-    void Calc();
+    void calcView();
 
 private:
     u8 mViewNo;                // at 0x4
