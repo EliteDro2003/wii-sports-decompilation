@@ -43,23 +43,36 @@ struct UnkBowlingObj1 {
     u8 pad29DC[0x3];                // offset 0x29D9, size 0x3
 };
 
-struct RPBowSequenceEditor : public IRPSysHostIOSocket {
+/**
+ * @brief Interface of the Bowling sequences
+ * @details The name is a placeholder. Its vtable (lbl_803CA398) has four pure
+ * virtual slots and no destructor.
+ */
+class IRPBowSequence {
+public:
+    virtual void fn_8034C6B0(int param1, int param2, u8* param3, int param4, int frame) = 0; // at 0x8
+    virtual int fn_8034C230() = 0;                     // at 0xC
+    virtual void fn_8034C1AC(u32 state, int p3) = 0;  // at 0x10
+    virtual void fn_8034C6AC() = 0;                    // at 0x14
+};
+
+class RPBowSequenceEditor : public IRPBowSequence, public IRPSysHostIOSocket {
+public:
     virtual ~RPBowSequenceEditor();
 
-    void* unkPtr_0x4;                         // offset 0x4, size 0x4
-    RPBowObjManager* objectManager;   // offset 0x8, size 0x4
+    RPBowObjManager* objectManager;     // offset 0x8, size 0x4
     RPBowCameraData* cameraController;  // offset 0xC, size 0x4
-    CameraProjection* cameraProjection;       // offset 0x10, size 0x4
-    RPBowCamera* cameraTransform;    // offset 0x14, size 0x4
-    RPBowPlayer* laneData;            // offset 0x18, size 0x4
-    RPBowLane* laneContext;                 // offset 0x1C, size 0x4
-    int frame;                                // offset 0x20, size 0x4
+    CameraProjection* cameraProjection; // offset 0x10, size 0x4
+    RPBowCamera* cameraTransform;       // offset 0x14, size 0x4
+    RPBowPlayer* laneData;              // offset 0x18, size 0x4
+    RPBowLane* laneContext;             // offset 0x1C, size 0x4
+    int frame;                          // offset 0x20, size 0x4
 
     void fn_8034C8D4(RPBowObjManager* objectManager, RPBowCameraData* camController, RPBowCamera* cameraTransform, CameraProjection* cameraProjection, RPBowPlayer* laneData, RPBowLane* laneContext);
-    void fn_8034C6B0(int param1, int param2, u8* param3, int param4, int frame);
-    void fn_8034C6AC();
-    void fn_8034C230();
-    void fn_8034C1AC(u32 state, int p3);
+    virtual void fn_8034C6B0(int param1, int param2, u8* param3, int param4, int frame);
+    virtual int fn_8034C230();
+    virtual void fn_8034C1AC(u32 state, int p3);
+    virtual void fn_8034C6AC();
 };
 
 //! @}
