@@ -7,201 +7,94 @@ static inline f32 Dot(const nw4r::math::_VEC3* pA,
     return pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
 }
 
-BOOL RPUtlCollisionChecker::Next(Hit* pHit) {
-    switch (mType) {
-    case EType_Sphere: {
-        return NextSphere(pHit);
-    }
-    case EType_Point: {
-        while (*++mpPrismList != 0) {
-            if (TestPoint(&mPoint, pHit)) {
-                return TRUE;
-            }
-        }
-        return FALSE;
-    }
-    case EType_Segment: {
-        return NextSegment(pHit);
-    }
-    case EType_Box: {
-        while (*mpPrismList != 0) {
-            while (mCornerIdx >= 0) {
-                mPoint = mBoxCorners[mCornerIdx].start;
-                BOOL hit = TestPoint(&mPoint, pHit);
-                mCornerIdx--;
-                if (hit) {
-                    return TRUE;
-                }
-            }
+RPUtlCollisionChecker::RPUtlCollisionChecker() : mpKcl(NULL) {}
 
-            mCornerIdx = 7;
-            mpPrismList++;
-        }
-        return FALSE;
-    }
-    }
-
-    return FALSE;
+void RPUtlCollisionChecker::Init(RPUtlKclHeader* pFile) {
+    mpKcl = pFile;
+    mpKcl->pPositions = reinterpret_cast<nw4r::math::VEC3*>(
+        reinterpret_cast<u32>(mpKcl) + reinterpret_cast<u32>(mpKcl->pPositions));
+    mpKcl->pNormals = reinterpret_cast<nw4r::math::VEC3*>(
+        reinterpret_cast<u32>(mpKcl) + reinterpret_cast<u32>(mpKcl->pNormals));
+    mpKcl->pPrisms = reinterpret_cast<RPUtlKclPrism*>(
+        reinterpret_cast<u32>(mpKcl) + reinterpret_cast<u32>(mpKcl->pPrisms));
+    mpKcl->pBlocks = reinterpret_cast<u8*>(reinterpret_cast<u32>(mpKcl) +
+                                           reinterpret_cast<u32>(mpKcl->pBlocks));
 }
 
-BOOL RPUtlCollisionChecker::SetBox(const nw4r::math::VEC3* pPos,
-                                   const nw4r::math::VEC3* pAxes,
-                                   const nw4r::math::VEC3* pSize) {
-    if (!FindBlock(pPos)) {
+BOOL RPUtlCollisionChecker::FindBlock(const nw4r::math::VEC3* pPos) {
+    RPUtlKclHeader* pKcl = mpKcl;
+
+    u32 x = (s32)(pPos->x - pKcl->areaMin.x);
+    if (x & pKcl->maskX) {
         return FALSE;
     }
 
-    nw4r::math::VEC3 half;
-    half.x = pSize->x * 0.5f;
-    half.y = pSize->y * 0.5f;
-    half.z = pSize->z * 0.5f;
+    u32 y = (s32)(pPos->y - pKcl->areaMin.y);
+    if (y & pKcl->maskY) {
+        return FALSE;
+    }
 
-    f32 axX = pAxes[0].x * half.x;
-    f32 axY = pAxes[0].y * half.x;
-    f32 axZ = pAxes[0].z * half.x;
-    f32 ayX = pAxes[1].x * half.y;
-    f32 ayY = pAxes[1].y * half.y;
-    f32 ayZ = pAxes[1].z * half.y;
-    f32 azX = pAxes[2].x * half.z;
-    f32 azY = pAxes[2].y * half.z;
-    f32 azZ = pAxes[2].z * half.z;
+    u32 z = (s32)(pPos->z - pKcl->areaMin.z);
+    if (z & pKcl->maskZ) {
+        return FALSE;
+    }
 
-    mBoxCorners[0].start.x = pPos->x - axX + ayX + azX;
-    mBoxCorners[0].start.y = pPos->y - axY + ayY + azY;
-    mBoxCorners[0].start.z = pPos->z - axZ + ayZ + azZ;
-    mBoxCorners[1].start.x = pPos->x + axX + ayX + azX;
-    mBoxCorners[1].start.y = pPos->y + axY + ayY + azY;
-    mBoxCorners[1].start.z = pPos->z + axZ + ayZ + azZ;
-    mBoxCorners[2].start.x = pPos->x + axX + ayX - azX;
-    mBoxCorners[2].start.y = pPos->y + axY + ayY - azY;
-    mBoxCorners[2].start.z = pPos->z + axZ + ayZ - azZ;
-    mBoxCorners[3].start.x = pPos->x - axX + ayX - azX;
-    mBoxCorners[3].start.y = pPos->y - axY + ayY - azY;
-    mBoxCorners[3].start.z = pPos->z - axZ + ayZ - azZ;
-    mBoxCorners[4].start.x = pPos->x - axX - ayX + azX;
-    mBoxCorners[4].start.y = pPos->y - axY - ayY + azY;
-    mBoxCorners[4].start.z = pPos->z - axZ - ayZ + azZ;
-    mBoxCorners[5].start.x = pPos->x + axX - ayX + azX;
-    mBoxCorners[5].start.y = pPos->y + axY - ayY + azY;
-    mBoxCorners[5].start.z = pPos->z + axZ - ayZ + azZ;
-    mBoxCorners[6].start.x = pPos->x + axX - ayX - azX;
-    mBoxCorners[6].start.y = pPos->y + axY - ayY - azY;
-    mBoxCorners[6].start.z = pPos->z + axZ - ayZ - azZ;
-    mBoxCorners[7].start.x = pPos->x - axX - ayX - azX;
-    mBoxCorners[7].start.y = pPos->y - axY - ayY - azY;
-    mBoxCorners[7].start.z = pPos->z - axZ - ayZ - azZ;
+    u32 shift = pKcl->blockShift;
+    u8* pBlock = pKcl->pBlocks;
+    u32 offset = ((z >> shift) << pKcl->zShift | (y >> shift) << pKcl->yShift |
+                  x >> shift) *
+                 4;
 
-    mType = EType_Box;
-    mpPrismList++;
-    mCornerIdx = 7;
+    s32 next;
+    while ((next = *reinterpret_cast<s32*>(pBlock + offset)) >= 0) {
+        shift--;
+        pBlock += next;
+        offset = (((z >> shift) & 1) << 2 | ((y >> shift) & 1) << 1 |
+                  ((x >> shift) & 1)) *
+                 4;
+    }
+
+    mpPrismList = reinterpret_cast<u16*>(pBlock + (next & 0x7FFFFFFF));
     return TRUE;
 }
 
-BOOL RPUtlCollisionChecker::SetSphere(const nw4r::math::VEC3* pPos,
-                                      f32 radius) {
-    if (!FindBlock(pPos)) {
-        return FALSE;
-    }
-
-    mSpherePos.x = pPos->x;
-    mSpherePos.y = pPos->y;
-    mSpherePos.z = pPos->z;
-    mRadius = radius;
-    mRadiusSq = radius * radius;
-    mType = EType_Sphere;
-    return TRUE;
-}
-
-BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
+BOOL RPUtlCollisionChecker::TestPoint(nw4r::math::_VEC3* pPoint,
+                                      Hit* pHit) {
     RPUtlKclHeader* pKcl = mpKcl;
     RPUtlKclPrism* pPrism = &pKcl->pPrisms[*mpPrismList];
     nw4r::math::VEC3* pVertex = &pKcl->pPositions[pPrism->posIndex];
-    nw4r::math::VEC3* pFace = &pKcl->pNormals[pPrism->faceIndex];
+    nw4r::math::VEC3 d;
+    d.x = pPoint->x - pVertex->x;
+    d.y = pPoint->y - pVertex->y;
+    d.z = pPoint->z - pVertex->z;
+    nw4r::math::VEC3* pNormals = pKcl->pNormals;
 
-    nw4r::math::VEC3 a;
-    a.x = pSegment->start.x - pVertex->x;
-    a.y = pSegment->start.y - pVertex->y;
-    a.z = pSegment->start.z - pVertex->z;
-    nw4r::math::VEC3 b;
-    b.x = a.x + pSegment->dir.x;
-    b.y = a.y + pSegment->dir.y;
-    b.z = a.z + pSegment->dir.z;
-
-    f32 da = Dot(&a, pFace);
-    f32 db = Dot(&b, pFace);
-
-    if (da > db) {
-        nw4r::math::VEC3 tmp = a;
-        a = b;
-        b = tmp;
-
-        f32 t = db;
-        db = da;
-        da = t;
-    }
-
-    if (da >= 0.0f) {
+    if (Dot(&d, &pNormals[pPrism->edge0]) > 0.0f) {
         return FALSE;
     }
 
-    if (db <= 0.0f) {
+    if (Dot(&d, &pNormals[pPrism->edge1]) > 0.0f) {
         return FALSE;
     }
 
-    f32 t = -da / (db - da);
-    f32 len = db - da;
-    nw4r::math::VEC3 p;
-    p.x = a.x + t * (b.x - a.x);
-    p.y = a.y + t * (b.y - a.y);
-    p.z = a.z + t * (b.z - a.z);
-
-    nw4r::math::VEC3* pEdge0 = &pKcl->pNormals[pPrism->edge0];
-    if ((p.x * pEdge0->x + p.y * pEdge0->y + p.z * pEdge0->z) > 0.0f) {
+    if (Dot(&d, &pNormals[pPrism->edge2]) > pPrism->height) {
         return FALSE;
     }
 
-    nw4r::math::VEC3* pEdge1 = &pKcl->pNormals[pPrism->edge1];
-    if ((p.x * pEdge1->x + p.y * pEdge1->y + p.z * pEdge1->z) > 0.0f) {
+    nw4r::math::VEC3* pFace = &pNormals[pPrism->faceIndex];
+    pHit->depth = -d.x * pFace->x - d.y * pFace->y - d.z * pFace->z;
+    if (pHit->depth < 0.0f || pHit->depth > mpKcl->thickness) {
         return FALSE;
     }
 
-    nw4r::math::VEC3* pEdge2 = &pKcl->pNormals[pPrism->edge2];
-    if ((p.x * pEdge2->x + p.y * pEdge2->y + p.z * pEdge2->z) - pPrism->height > 0.0f) {
-        return FALSE;
-    }
-
-    f32 depth = -da;
-    f32 da2;
-    if ((da2 = (a.x * pEdge0->x + a.y * pEdge0->y + a.z * pEdge0->z)) > 0.0f) {
-        f32 db2 = (b.x * pEdge0->x + b.y * pEdge0->y + b.z * pEdge0->z);
-        depth = -db - db2 * len / (da2 - db2);
-    } else if ((da2 = (a.x * pEdge1->x + a.y * pEdge1->y + a.z * pEdge1->z)) > 0.0f) {
-        f32 db2 = (b.x * pEdge1->x + b.y * pEdge1->y + b.z * pEdge1->z);
-        depth = -db - db2 * len / (da2 - db2);
-    } else if ((da2 = (a.x * pEdge2->x + a.y * pEdge2->y + a.z * pEdge2->z) - pPrism->height) > 0.0f) {
-        f32 db2 = (b.x * pEdge2->x + b.y * pEdge2->y + b.z * pEdge2->z) - pPrism->height;
-        depth = -db - db2 * len / (da2 - db2);
-    }
-
-    pHit->depth = depth;
     pHit->normal.x = pFace->x;
     pHit->normal.y = pFace->y;
     pHit->normal.z = pFace->z;
     pHit->attribute = pPrism->attribute;
-    pHit->pos.x = p.x + pVertex->x;
-    pHit->pos.y = p.y + pVertex->y;
-    pHit->pos.z = p.z + pVertex->z;
+    pHit->pos.x = pPoint->x;
+    pHit->pos.y = pPoint->y;
+    pHit->pos.z = pPoint->z;
     return TRUE;
-}
-
-BOOL RPUtlCollisionChecker::NextSegment(Hit* pHit) {
-    while (*++mpPrismList != 0) {
-        if (TestSegment(&mSegment, pHit)) {
-            return TRUE;
-        }
-    }
-
-    return FALSE;
 }
 
 BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
@@ -384,92 +277,202 @@ BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
     return FALSE;
 }
 
-BOOL RPUtlCollisionChecker::TestPoint(nw4r::math::_VEC3* pPoint,
-                                      Hit* pHit) {
+BOOL RPUtlCollisionChecker::NextSegment(Hit* pHit) {
+    while (*++mpPrismList != 0) {
+        if (TestSegment(&mSegment, pHit)) {
+            return TRUE;
+        }
+    }
+
+    return FALSE;
+}
+
+BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
     RPUtlKclHeader* pKcl = mpKcl;
     RPUtlKclPrism* pPrism = &pKcl->pPrisms[*mpPrismList];
     nw4r::math::VEC3* pVertex = &pKcl->pPositions[pPrism->posIndex];
-    nw4r::math::VEC3 d;
-    d.x = pPoint->x - pVertex->x;
-    d.y = pPoint->y - pVertex->y;
-    d.z = pPoint->z - pVertex->z;
-    nw4r::math::VEC3* pNormals = pKcl->pNormals;
+    nw4r::math::VEC3* pFace = &pKcl->pNormals[pPrism->faceIndex];
 
-    if (Dot(&d, &pNormals[pPrism->edge0]) > 0.0f) {
+    f32 depth;
+    nw4r::math::VEC3 a;
+    a.x = pSegment->start.x - pVertex->x;
+    a.y = pSegment->start.y - pVertex->y;
+    a.z = pSegment->start.z - pVertex->z;
+    nw4r::math::VEC3 b;
+    b.x = a.x + pSegment->dir.x;
+    b.y = a.y + pSegment->dir.y;
+    b.z = a.z + pSegment->dir.z;
+
+    nw4r::math::VEC3* pA = &a;
+    nw4r::math::VEC3* pB = &b;
+    f32 da = a.x * pFace->x + a.y * pFace->y + a.z * pFace->z;
+    f32 db = b.x * pFace->x + b.y * pFace->y + b.z * pFace->z;
+
+    if (da > db) {
+        nw4r::math::VEC3 tmp = *pA;
+        *pA = *pB;
+        *pB = tmp;
+
+        f32 t = da;
+        da = db;
+        db = t;
+    }
+
+    if (da >= 0.0f) {
         return FALSE;
     }
 
-    if (Dot(&d, &pNormals[pPrism->edge1]) > 0.0f) {
+    if (db <= 0.0f) {
         return FALSE;
     }
 
-    if (Dot(&d, &pNormals[pPrism->edge2]) > pPrism->height) {
+    f32 t = -da / (db - da);
+    f32 len = db - da;
+    nw4r::math::VEC3 p;
+    p.x = a.x + t * (b.x - a.x);
+    p.y = a.y + t * (b.y - a.y);
+    p.z = a.z + t * (b.z - a.z);
+
+    nw4r::math::VEC3* pEdge0 = &pKcl->pNormals[pPrism->edge0];
+    if ((p.x * pEdge0->x + p.y * pEdge0->y + p.z * pEdge0->z) > 0.0f) {
         return FALSE;
     }
 
-    nw4r::math::VEC3* pFace = &pNormals[pPrism->faceIndex];
-    pHit->depth = -d.x * pFace->x - d.y * pFace->y - d.z * pFace->z;
-    if (pHit->depth < 0.0f || pHit->depth > mpKcl->thickness) {
+    nw4r::math::VEC3* pEdge1 = &pKcl->pNormals[pPrism->edge1];
+    if ((p.x * pEdge1->x + p.y * pEdge1->y + p.z * pEdge1->z) > 0.0f) {
         return FALSE;
     }
 
+    nw4r::math::VEC3* pEdge2 = &pKcl->pNormals[pPrism->edge2];
+    if ((p.x * pEdge2->x + p.y * pEdge2->y + p.z * pEdge2->z) - pPrism->height > 0.0f) {
+        return FALSE;
+    }
+
+    depth = -da;
+    f32 da2;
+    if ((da2 = (a.x * pEdge0->x + a.y * pEdge0->y + a.z * pEdge0->z)) > 0.0f) {
+        f32 db2 = (b.x * pEdge0->x + b.y * pEdge0->y + b.z * pEdge0->z);
+        depth = -db - db2 * len / (da2 - db2);
+    } else if ((da2 = (a.x * pEdge1->x + a.y * pEdge1->y + a.z * pEdge1->z)) > 0.0f) {
+        f32 db2 = (b.x * pEdge1->x + b.y * pEdge1->y + b.z * pEdge1->z);
+        depth = -db - db2 * len / (da2 - db2);
+    } else if ((da2 = (a.x * pEdge2->x + a.y * pEdge2->y + a.z * pEdge2->z) - pPrism->height) > 0.0f) {
+        f32 db2 = (b.x * pEdge2->x + b.y * pEdge2->y + b.z * pEdge2->z) - pPrism->height;
+        depth = -db - db2 * len / (da2 - db2);
+    }
+
+    pHit->depth = depth;
     pHit->normal.x = pFace->x;
     pHit->normal.y = pFace->y;
     pHit->normal.z = pFace->z;
     pHit->attribute = pPrism->attribute;
-    pHit->pos.x = pPoint->x;
-    pHit->pos.y = pPoint->y;
-    pHit->pos.z = pPoint->z;
+    pHit->pos.x = p.x + pVertex->x;
+    pHit->pos.y = p.y + pVertex->y;
+    pHit->pos.z = p.z + pVertex->z;
     return TRUE;
 }
 
-BOOL RPUtlCollisionChecker::FindBlock(const nw4r::math::VEC3* pPos) {
-    RPUtlKclHeader* pKcl = mpKcl;
-
-    u32 x = (s32)(pPos->x - pKcl->areaMin.x);
-    if (x & pKcl->maskX) {
+BOOL RPUtlCollisionChecker::SetSphere(const nw4r::math::VEC3* pPos,
+                                      f32 radius) {
+    if (!FindBlock(pPos)) {
         return FALSE;
     }
 
-    u32 y = (s32)(pPos->y - pKcl->areaMin.y);
-    if (y & pKcl->maskY) {
-        return FALSE;
-    }
-
-    u32 z = (s32)(pPos->z - pKcl->areaMin.z);
-    if (z & pKcl->maskZ) {
-        return FALSE;
-    }
-
-    u32 shift = pKcl->blockShift;
-    u8* pBlock = pKcl->pBlocks;
-    u32 offset = ((z >> shift) << pKcl->zShift | (y >> shift) << pKcl->yShift |
-                  x >> shift) *
-                 4;
-
-    s32 next;
-    while ((next = *reinterpret_cast<s32*>(pBlock + offset)) >= 0) {
-        shift--;
-        pBlock += next;
-        offset = (((z >> shift) & 1) << 2 | ((y >> shift) & 1) << 1 |
-                  ((x >> shift) & 1)) *
-                 4;
-    }
-
-    mpPrismList = reinterpret_cast<u16*>(pBlock + (next & 0x7FFFFFFF));
+    mSpherePos.x = pPos->x;
+    mSpherePos.y = pPos->y;
+    mSpherePos.z = pPos->z;
+    mRadius = radius;
+    mRadiusSq = radius * radius;
+    mType = EType_Sphere;
     return TRUE;
 }
 
-void RPUtlCollisionChecker::Init(RPUtlKclHeader* pFile) {
-    mpKcl = pFile;
-    mpKcl->pPositions = reinterpret_cast<nw4r::math::VEC3*>(
-        reinterpret_cast<u32>(mpKcl) + reinterpret_cast<u32>(mpKcl->pPositions));
-    mpKcl->pNormals = reinterpret_cast<nw4r::math::VEC3*>(
-        reinterpret_cast<u32>(mpKcl) + reinterpret_cast<u32>(mpKcl->pNormals));
-    mpKcl->pPrisms = reinterpret_cast<RPUtlKclPrism*>(
-        reinterpret_cast<u32>(mpKcl) + reinterpret_cast<u32>(mpKcl->pPrisms));
-    mpKcl->pBlocks = reinterpret_cast<u8*>(reinterpret_cast<u32>(mpKcl) +
-                                           reinterpret_cast<u32>(mpKcl->pBlocks));
+BOOL RPUtlCollisionChecker::SetBox(const nw4r::math::VEC3* pPos,
+                                   const nw4r::math::VEC3* pAxes,
+                                   const nw4r::math::VEC3* pSize) {
+    if (!FindBlock(pPos)) {
+        return FALSE;
+    }
+
+    nw4r::math::VEC3 half;
+    half.x = pSize->x * 0.5f;
+    half.y = pSize->y * 0.5f;
+    half.z = pSize->z * 0.5f;
+
+    f32 axX = pAxes[0].x * half.x;
+    f32 axY = pAxes[0].y * half.x;
+    f32 axZ = pAxes[0].z * half.x;
+    f32 ayX = pAxes[1].x * half.y;
+    f32 ayY = pAxes[1].y * half.y;
+    f32 ayZ = pAxes[1].z * half.y;
+    f32 azX = pAxes[2].x * half.z;
+    f32 azY = pAxes[2].y * half.z;
+    f32 azZ = pAxes[2].z * half.z;
+
+    mBoxCorners[0].start.x = pPos->x - axX + ayX + azX;
+    mBoxCorners[0].start.y = pPos->y - axY + ayY + azY;
+    mBoxCorners[0].start.z = pPos->z - axZ + ayZ + azZ;
+    mBoxCorners[1].start.x = pPos->x + axX + ayX + azX;
+    mBoxCorners[1].start.y = pPos->y + axY + ayY + azY;
+    mBoxCorners[1].start.z = pPos->z + axZ + ayZ + azZ;
+    mBoxCorners[2].start.x = pPos->x + axX + ayX - azX;
+    mBoxCorners[2].start.y = pPos->y + axY + ayY - azY;
+    mBoxCorners[2].start.z = pPos->z + axZ + ayZ - azZ;
+    mBoxCorners[3].start.x = pPos->x - axX + ayX - azX;
+    mBoxCorners[3].start.y = pPos->y - axY + ayY - azY;
+    mBoxCorners[3].start.z = pPos->z - axZ + ayZ - azZ;
+    mBoxCorners[4].start.x = pPos->x - axX - ayX + azX;
+    mBoxCorners[4].start.y = pPos->y - axY - ayY + azY;
+    mBoxCorners[4].start.z = pPos->z - axZ - ayZ + azZ;
+    mBoxCorners[5].start.x = pPos->x + axX - ayX + azX;
+    mBoxCorners[5].start.y = pPos->y + axY - ayY + azY;
+    mBoxCorners[5].start.z = pPos->z + axZ - ayZ + azZ;
+    mBoxCorners[6].start.x = pPos->x + axX - ayX - azX;
+    mBoxCorners[6].start.y = pPos->y + axY - ayY - azY;
+    mBoxCorners[6].start.z = pPos->z + axZ - ayZ - azZ;
+    mBoxCorners[7].start.x = pPos->x - axX - ayX - azX;
+    mBoxCorners[7].start.y = pPos->y - axY - ayY - azY;
+    mBoxCorners[7].start.z = pPos->z - axZ - ayZ - azZ;
+
+    mType = EType_Box;
+    mpPrismList++;
+    mCornerIdx = 7;
+    return TRUE;
 }
 
-RPUtlCollisionChecker::RPUtlCollisionChecker() : mpKcl(NULL) {}
+BOOL RPUtlCollisionChecker::Next(Hit* pHit) {
+    switch (mType) {
+    case EType_Sphere: {
+        return NextSphere(pHit);
+    }
+    case EType_Point: {
+        while (*++mpPrismList != 0) {
+            if (TestPoint(&mPoint, pHit)) {
+                return TRUE;
+            }
+        }
+        return FALSE;
+    }
+    case EType_Segment: {
+        return NextSegment(pHit);
+    }
+    case EType_Box: {
+        while (*mpPrismList != 0) {
+            while (mCornerIdx >= 0) {
+                mPoint = mBoxCorners[mCornerIdx].start;
+                BOOL hit = TestPoint(&mPoint, pHit);
+                mCornerIdx--;
+                if (hit) {
+                    return TRUE;
+                }
+            }
+
+            mCornerIdx = 7;
+            mpPrismList++;
+        }
+        return FALSE;
+    }
+    }
+
+    return FALSE;
+}
