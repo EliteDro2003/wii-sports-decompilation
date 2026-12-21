@@ -7,11 +7,9 @@ _Last updated: 2026-12-21_
 
 ## Goal
 
-Run Wii Sports (US) natively on Meta Quest 3, as a source port built from a decompilation.
-This is "option 3" from the research doc: a decomp source port on [Aurora](https://github.com/encounter/aurora), plus OpenXR.
-Static recompilation and emulation (DolphinXR) were considered and set aside as the main route.
+Finish the matching decompilation of Wii Sports (US Rev 1): C++ source that compiles back to the original game, byte for byte, while staying in step with upstream [doldecomp/ogws](https://github.com/doldecomp/ogws).
 
-Background research: "Decompiling Wii Sports to run outside the Wii" (private notes).
+A native port is planned as a separate repository, later. Port work is out of scope here; notes kept for it are in [docs/future_port_notes.md](docs/future_port_notes.md).
 
 ## Repository
 
@@ -76,7 +74,7 @@ Local build on 2026-12-21 after the port (`ninja progress`): 39.30% matched over
 | --- | --- | --- |
 | NW4R | 84.9% | 499 KB |
 | EGG | 67.1% | 184 KB |
-| RVL SDK | 51.9% | 738 KB (mostly replaced by Aurora/shims in a port) |
+| RVL SDK | 51.9% | 738 KB |
 | RVLFaceLib / Home Menu lib | 100% | 62 / 46 KB |
 | RP Kernel / System / Graphics / Audio | 60.5 / 86.9 / 56.4 / 83.0% | 97 / 50 / 56 / 14 KB |
 | RP Utility | 66.59% matched, 31.02% linked (2026-12-21) | 77 KB |
@@ -190,27 +188,18 @@ Local build on 2026-12-21 after the port (`ninja progress`): 39.30% matched over
   Work bottom-up.
 - [doldecomp/ogws#176](https://github.com/doldecomp/ogws/pull/176) (open) touches `RPBowManagerContext`. Check it before working on Bowling.
 - **Upstream re-split everything on 2026-12-19** ([doldecomp/ogws#183](https://github.com/doldecomp/ogws/pull/183), "split it all (rev 1)", by kiwi515). Upstream now has 1,115 units against our 854; RP Utility plus RP Sports Common went from 72 units to 124. Bowling was renamed throughout (`RPBowActiveBall` is `RPBowBallModel`, `RPBowTrajectoryGuide` is `RPBowThrowLine`, and so on), `bowling.h` became about 45 per-class headers, and upstream's Bowling code dropped to 0.1% matched. A plain merge conflicts in `splits.txt`, `symbols.txt`, `configure.py`, the Bowling sources and a few RPGraphics, RPKernel and EGG files. Taking upstream's work means porting our matched functions onto its unit layout and names. **Done on 2026-12-21:** `master` is now on upstream's layout and contains `upstream/master` and `kiwi515/master` (see the plan's Progress section). Unit names in older session-log entries and in the unit table may be the old ones; `.sync/port_unit_map.csv` maps old units to new.
-- `configure.py` has `Equivalent` objects, which link only with `--non-matching`. That is how functionally correct but non-byte-matching code can feed the PC port early.
+- `configure.py` has `Equivalent` objects, which link only with `--non-matching`. They let functionally correct code that doesn't match yet build with `--non-matching`.
 
 ## References
 
 - [kiwi515/ogws_info](https://github.com/kiwi515/ogws_info) has RP engine headers and US Rev 1 symbol maps for Ghidra (`.map`) and Dolphin (`.dmap`).
   Frozen since 4 Nov 2022. The archive.org copy of it is identical (same commit `bcf62e22`).
-- [Hottuck71/SportsRecomp](https://github.com/Hottuck71/SportsRecomp) (GPL-3.0, v0.2.0, Dec 2026) already runs Wii Sports US Rev 1 natively on Windows. It is a **static recompilation** (DolRecomp translates `main.dol` to C on the player's PC) plus a hand-written runtime on Aurora and Dawn. It ships no game code or assets and names its hook addresses from ogws's `symbols.txt`. It doesn't help with matching, but its docs record facts our port will need:
-  - Aurora fixes (`native/patches/aurora-gx-fixes.patch`). The game draws Mii light maps into the frame buffer lines below the 456-line picture, so the buffer must stay 640×528. A TEV alpha-read bug in Aurora made Mii bodies black. EFB copies need stamps written on the CPU thread.
-  - The 2006 SDK's WPAD never reads a remote's own accelerometer calibration, and KPAD status is 0x84 bytes.
-  - Per-sport motion thresholds, useful for driving the game from Quest controllers. For example, the Tennis swing detector (`0x8024BE00`) starts at 1.075 g along the remote, and a serve toss is about 2 g out of its face.
-  - Its code is GPL-3.0. Reuse ideas and facts, not code, unless this port accepts GPL. Upstream ogws is CC0 and can't take GPL code.
-- Precedents:
-  - [Dusklight](https://github.com/TwilitRealm/dusklight): the Twilight Princess decomp plus Aurora.
-  - [Shipwright-VR (Quest)](https://github.com/ChocoTorp/Shipwright-VR) and [oot-vr](https://github.com/gibranfelix/oot-vr): a decomp running natively on Quest 3 with OpenXR and GLES multiview.
-  - [DolphinXR](https://github.com/iChris4/dolphinXR): an emulated baseline on Quest 3.
 
 ## Open decisions
 
 - [x] Which disc revision does the owner have? US Rev 1, confirmed by header and hash on 2026-12-16.
 - [ ] Should matches ever go back upstream? If yes, follow upstream's style and LLM rules from the start.
-- [ ] Does the PC/Quest port live in this repo (a `port/` directory or branch) or in a separate repo?
+- [x] Where does the native port live? In a separate repository, later (decided 2026-12-21). This one stays the matching decompilation.
 
 ## Session log
 
@@ -229,6 +218,8 @@ Newest first. One entry per working session: what changed, what's next.
   - Areas A–D are ported and merged into `port/upstream-split` (2c23741f): 0 functions lost against master, 38.70% matched, 31.50% linked, hash OK. A follow-up linked four more Bowling units (`9cdf8b8c`): linked code is now 31.65%, above master's 31.62%. Only `RPBowLytScore` (master's `RPBowScoreLayout`) is still unlinked; its `Calc` is at 99.65%.
   - Step E: `kiwi515/master` is merged into the port branch (8 conflicting files; kiwi515 renamed `instance()` to `GetInstance()`, enum prefixes from `E` to `c`, and a few accessors, so our code was updated). `master` is fast-forwarded to it (`a81c00de`) and builds with the hash OK: 39.21% matched, 32.48% linked, 602 of 1,115 units. Against master before the port, kiwi515 and upstream, no matched function is lost or worse. The one master-linked unit not linked is `RPBowLytScore` (old `RPBowScoreLayout`), whose `Calc` is at 99.65%.
   - `RPBowLytScore::Calc` now matches and the unit links (`a024f900`): 39.30% matched, 32.62% linked. Every unit that master linked before the port is linked again.
+  - `master` pushed to `origin` (`1dae0ce9`). The port and old agent worktrees are removed, with their disc junctions unlinked first.
+  - Scope change: this repository is now the matching decompilation only. A native port (PC, then Quest 3) will be a separate repository later. The goal in CLAUDE.md, this file, ROADMAP.md and README.md says so; the port research, references and phases moved to [docs/future_port_notes.md](docs/future_port_notes.md). The README is rewritten for the fork, with credits to ogws and its contributors and a note that the fork is AI-agent assisted.
   - Next: the next daily sync should merge upstream and kiwi515 without conflicts again. Then the remaining near-misses: both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`), `RPUtlCollisionModel` (0/3, all above 93%), `RPSportsPlayerIntroLyt::Calc` and `RPSportsKokeshiLyt::Calc`.
 
 - **2026-12-20 (RP Utility and RP Sports Common, parallel agents)**

@@ -1,85 +1,87 @@
-# Wii Sports  
+# Wii Sports decompilation
 
-[![Build Status]][actions] [![Code Progress]][progress] [![Data Progress]][progress] [![Discord Badge]][discord]
+A private spin-off of [doldecomp/ogws](https://github.com/doldecomp/ogws), the matching decompilation of Wii Sports.
+It works on the decompilation only: C++ source that compiles back to the original game, byte for byte.
 
-[Build Status]: https://github.com/doldecomp/ogws/actions/workflows/build.yml/badge.svg
-[actions]: https://github.com/doldecomp/ogws/actions/workflows/build.yml
-[Code Progress]: https://decomp.dev/doldecomp/ogws.svg?mode=shield&measure=code&label=Code
-[Data Progress]: https://decomp.dev/doldecomp/ogws.svg?mode=shield&measure=data&label=Data
-[progress]: https://decomp.dev/doldecomp/ogws
-[Discord Badge]: https://img.shields.io/discord/727908905392275526?color=%237289DA&logo=discord&logoColor=%23FFFFFF
-[discord]: https://discord.gg/hKx3FJJgrV
-
-<!-- markdownlint-disable MD033 -->
-[<img src="https://decomp.dev/doldecomp/ogws.svg?w=512&h=256" width="512" height="256" alt="A visual">][Progress]
-<!-- markdownlint-enable MD033 -->
-
-A work-in-progress decompilation of Wii Sports.
+> [!NOTE]
+> This fork is developed with heavy help from AI coding agents.
+> A person directs the work and reviews every result before it is merged, and every merge must still rebuild the original executable byte for byte.
+> See [AI-assisted work](#ai-assisted-work) below.
 
 > [!IMPORTANT]
-> This repository does **not** contain any game assets or assembly whatsoever.
-An existing copy of the game is required.
+> This repository does **not** contain any game assets or assembly.
+> You need your own copy of the game. The project is bring-your-own-disc.
 
-Supported versions:
+## Credits
+
+Almost everything here is the work of the [doldecomp/ogws](https://github.com/doldecomp/ogws) project and its contributors.
+This fork started from their repository on 14 December 2026 and keeps its full history.
+It regularly merges their new work.
+
+Thank you to everyone who has contributed to ogws:
+
+- [kiwi515](https://github.com/kiwi515), the project lead and by far its largest contributor
+- [GibHaltmannKill](https://github.com/GibHaltmannKill)
+- [Tanline666](https://github.com/Tanline666)
+- [vabold](https://github.com/vabold)
+- [snailspeed3](https://github.com/snailspeed3)
+- [Alex9303](https://github.com/Alex9303)
+- [jpeisach](https://github.com/jpeisach)
+- [encounter](https://github.com/encounter), who also makes [decomp-toolkit](https://github.com/encounter/decomp-toolkit) and [objdiff](https://github.com/encounter/objdiff), which this work depends on
+- [plyd823](https://github.com/plyd823)
+- [akiramusic000](https://github.com/akiramusic000)
+- [ThePlayerRolo](https://github.com/ThePlayerRolo)
+
+This fork also merges work from [kiwi515/ogws](https://github.com/kiwi515/ogws) and follows Alex9303's [Bowling branch](https://github.com/Alex9303/ogws/tree/Bowling).
+For upstream's live progress, see [decomp.dev](https://decomp.dev/doldecomp/ogws), and join their [Discord](https://discord.gg/hKx3FJJgrV) to take part.
+
+ogws is released under [CC0 1.0](LICENSE). This fork keeps that license.
+
+## Status
 
 | Version         | SHA-1 hash                                 |
 | --------------- | ------------------------------------------ |
 | US (Revision 1) | `8bb422971b88b5551a37de98db69557df7b46637` |
 
-## Getting Started
+On 21 December 2026, a local build was 39.30% matched and 32.62% linked (603 of 1,115 units).
+[progress/latest.md](progress/latest.md) compares this fork with upstream and the tracked forks.
+[HANDOFF.md](HANDOFF.md) describes the current state, and [ROADMAP.md](ROADMAP.md) describes the plan.
 
-Once you have confirmed that your copy of the game is a supported version,
-please dump your copy and follow the build instructions in [this document](docs/getting_started.md).
+## Getting started
+
+Check that your copy of the game is a supported version.
+Then dump it and follow the build steps in [docs/getting_started.md](docs/getting_started.md).
 
 > [!TIP]
 > Not sure which version you have?
 >
-> Enter the following button combination on the title screen using any remote:
+> Enter this button combination on the title screen, using any remote:
 >
 > ```text
 > A, D-Up, 2, D-Down, B, 1, 1, B, D-Left, A, D-Right
 > ```
-
-You should see information on the game's build date in either the bottom-left
-or bottom-right corner of the screen.
-
-Reference the following table to determine exactly which version you have:
+>
+> The build date appears in the bottom-left or bottom-right corner of the screen.
 
 | Build date  | Version         |
 | ----------- | --------------- |
 | 2006/10/07  | US (Revision 0) |
 | 2007/07/05  | US (Revision 1) |
 
+## AI-assisted work
+
+Most of this fork's own changes were written by AI coding agents, working on tasks a person assigned and reviewed.
+A function counts as matched only when the compiled code is identical to the original game.
+Each merge must still rebuild the original executable with the SHA-1 hash above.
+
+Upstream does not accept SDK code written by or with the help of large language models (see their [AI/LLM policy](https://github.com/doldecomp/ogws#aillm-policy)).
+For that reason, this fork's changes are not submitted upstream as they are.
+Anything offered upstream should first be reviewed against their rules by a person.
+
 ## Contributing
 
-Thank you for your interest in the project! We ask that you please follow our
-contribution guidelines outlined in [this document](docs/contributing.md) to
-ensure consistency across the codebase and its documentation.
+Follow [docs/contributing.md](docs/contributing.md) for code style and structure, and [docs/matching.md](docs/matching.md) for matching single functions.
 
-<!-- markdownlint-disable MD028 -->
 > [!CAUTION]
-> Please avoid utilizing leaked material! We want to stay as clean-room as
-> possible, and have this repository be freely usable by other projects without
-> the worry of being associated with leaks.
->
-> "Leaked material" includes, but is not limited to:
->
-> - Source code leaked online, pertaining to any software libraries linked
-> within this game
-> - Source code acquired through means only intended for licensed developers, such as a software development kit (SDK) distribution
-
-> [!IMPORTANT]
-> "Leaked material" does **NOT** include debugging information **left behind in retail games**, such as:
->
-> - A linker or symbol map file
-> - Debug builds of the executable
-> - Binary object files (`*.o`), and static libraries (`*.a`) that may contain them
-<!-- markdownlint-enable MD028 -->
-
-## AI/LLM Policy
-
-Due to concerns of leaked material in training sets, decompilation of SDK code created by or with the assistance of large language models (LLMs) **will not be accepted**. The use of such tools is permitted for game code (Pack Project engine) only, with some restrictions.
-
-The main goal of this repo is to produce sensible, maintainable source code. Pull requests containing heavy use of raw pointer arithmetic and other non-portable expressions may still be rejected when the future effort required for refactoring is deemed to be too much.
-
-**As such, project leads reserve the right to make the final call on whether to accept these types of contributions.**
+> Do not use leaked material, such as leaked source code or SDK material meant only for licensed developers.
+> Debugging information left behind in retail games, such as symbol maps, debug builds or object files, is fine.

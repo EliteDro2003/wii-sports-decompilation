@@ -1,6 +1,6 @@
 # Notes for Claude sessions
 
-This is a private spin-off of doldecomp/ogws (the Wii Sports matching decompilation). Its goal is a native source port to Meta Quest 3.
+This is a private spin-off of doldecomp/ogws (the Wii Sports matching decompilation). Its goal is the matching decompilation only. A native port will be a separate repository later, so keep port work out of this one.
 
 - At the start of a session, read [HANDOFF.md](HANDOFF.md) (current state, environment, blockers) and [ROADMAP.md](ROADMAP.md) (the plan).
 - Daily sync: if [progress/latest.md](progress/latest.md) is missing or not dated today, run the daily sync in the background at the start of the session, following [docs/daily_sync.md](docs/daily_sync.md). Show the owner its progress table when it finishes.
