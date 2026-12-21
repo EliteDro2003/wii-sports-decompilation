@@ -3,11 +3,13 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPGraphics.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
 
 //! @addtogroup rp_bow
 //! @{
 
-class RPBowPinModel : public RP_DEBUG_STUB_1, public IRPGrpModelCallback {
+class RPBowPinModel : public RPBowDebugObject, public IRPGrpModelCallback {
 public:
     // total size: 0x3D8
     virtual ~RPBowPinModel();
@@ -21,7 +23,8 @@ public:
     void fn_8034F440();
     void calc();
     void fn_8034F164();
-    void copyMatricesToModel(RPGrpModel* pModel);
+    // Overrides IRPGrpModelCallback. Copies the pin matrices into the model.
+    virtual void EditWorldMtx(RPGrpModel* pModel);
     void calculatePinTransforms(int index, f32 yOffset, nw4r::math::MTX34* pMtxA, nw4r::math::MTX34* pMtxB, nw4r::math::MTX34* pMtxC);
     void hideExcessPins(int count);
 };
