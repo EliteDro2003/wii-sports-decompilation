@@ -1,4 +1,6 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowLane.h>
+#include <Pack/RPSports/RPBowScene/RPBowPlayer.h>
+#include <Pack/RPSports/RPBowScene/RPBowResourceManager.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 
@@ -7,16 +9,6 @@
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
 // TODO: Only the small functions are decompiled.
-
-struct RPBowZone {
-    u8 _00[0x10];
-    f32 minZ;  // at 0x10
-    u8 _14[0x38];
-    f32 minX;  // at 0x4C
-    f32 maxX;  // at 0x50
-    f32 innerMinZ; // at 0x54
-    f32 innerMaxZ; // at 0x58
-};
 
 struct RPBowModeHolder {
     u8 _00[0x78];
@@ -57,6 +49,8 @@ struct RPBowAngleMaps {
     RPBowRangeMap negative; // at 0x4B4
     RPBowRangeMap positive; // at 0x4C4
 };
+
+extern "C" void fn_80320EF8() {}
 
 extern "C" void fn_8031EB18(void* pTrack);
 extern "C" void fn_80347A2C(void* pController);
@@ -210,7 +204,7 @@ struct RPBowAimState {
     u8 curve;            // at 0x515
     u8 _516[0x2];
     RPBowAimSwing* pSwing;       // at 0x518
-    LaneContext* pLane;          // at 0x51C
+    RPBowLane* pLane;          // at 0x51C
     RPBowAimHolder* pHolder;     // at 0x520
     void* pController;           // at 0x524
     u8 _528[0x4];
@@ -240,7 +234,7 @@ extern "C" bool fn_80347850(void* pController);
 extern "C" bool fn_80347960(void* pController);
 extern "C" bool fn_803479A8(void* pController);
 
-extern "C" int fn_80324584(LaneContext* pLane, const nw4r::math::VEC3* pPos,
+extern "C" int fn_80324584(RPBowLane* pLane, const nw4r::math::VEC3* pPos,
                            const nw4r::math::VEC3* pDir, f32 offset);
 extern "C" void fn_8034771C(void* pController, f32 radius, f32 sensitivity);
 extern "C" s32 fn_803476EC(void* pController);
@@ -250,7 +244,6 @@ extern "C" void fn_8031C3F8(RPBowAimSwing* pSwing, nw4r::math::VEC3* pPoints,
                             int count, BOOL held, u8 leftHanded, f32 scale);
 extern "C" bool fn_8031C388(RPBowAimSwing* pSwing, f32* pPower, int* pFrame);
 extern "C" void fn_803475E4(void* pController, f32 power, int frame);
-extern "C" void fn_8031FDA8(RPBowAimHolder* pHolder);
 extern "C" void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowAimHolder* pHolder);
 extern "C" nw4r::math::VEC3 fn_8031FCB4(RPBowAimHolder* pHolder);
 extern "C" f32 fn_80321F0C(const RPBowAngleMaps* pMaps, f32 rad);
@@ -291,7 +284,7 @@ static inline nw4r::math::VEC3 RotateDir(nw4r::math::VEC3 dir, f32 angle) {
 }
 
 // The ball velocity kept by the lane
-static inline nw4r::math::VEC3 GetBallVelocity(LaneContext* pLane) {
+static inline nw4r::math::VEC3 GetBallVelocity(RPBowLane* pLane) {
     return *reinterpret_cast<nw4r::math::VEC3*>(
         &pLane->throwContext.pad_0x34[0xC]);
 }
@@ -317,23 +310,6 @@ void fn_803231A4(RPBowModeOwner* pOwner, void* pController,
     pWork->field_0x4F0 = value;
     pWork->field_0x510 = 1000;
     fn_80347A2C(pOwner->pController);
-}
-
-/**
- * @brief Tells whether a point is outside the zone's inner box
- */
-bool fn_80323734(void* /* pThis */, const nw4r::math::VEC3* pPos,
-                 const RPBowZone* pZone) {
-    if (pPos->z < pZone->minZ) {
-        return false;
-    }
-
-    if (pPos->x > pZone->minX && pPos->x < pZone->maxX &&
-        pPos->z > pZone->innerMinZ && pPos->z < pZone->innerMaxZ) {
-        return false;
-    }
-
-    return true;
 }
 
 #pragma push
@@ -413,7 +389,7 @@ f32 fn_80321FB0(void* /* pThis */, f32 column, f32 row) {
         }
 
         RPBowExcelTable* pTable =
-            static_cast<RPBowExcelTable*>(RPBowExcelData::sInstance->pGlobalFile);
+            static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->pGlobalFile);
         f32 v0 = pTable->rows[i][idx0];
         f32 v1 = pTable->rows[i][idx1];
         if (v0 < 0.0f) {
@@ -445,7 +421,7 @@ void fn_801C38B8(const char* pText, u32 color, int center, f32 x, f32 y,
                  f32 scale);
 void fn_801C39CC(f32 x, f32 y);
 void fn_801C39E4();
-void beginDrawLine__12RPUtlLytBaseFUliUc(u32 color, int num, u8 width);
+void beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(u32 color, int num, u8 width);
 void fn_801C3B94(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
 void fn_801C3CB0(u32 color, f32 x0, f32 y0, f32 x1, f32 y1);
 void fn_801C3D40(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
@@ -475,9 +451,9 @@ static inline f32 GetStraightRate(f32 x) {
 
     if (idx >= lbl_804C5DC8 - 1) {
         int last = lbl_804C5DC8 - 1;
-        return static_cast<RPBowExcelTable*>(RPBowExcelData::sInstance->pGlobalFile)->rows[last][7];
+        return static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->pGlobalFile)->rows[last][7];
     }
-    RPBowExcelTable* pTable = static_cast<RPBowExcelTable*>(RPBowExcelData::sInstance->pGlobalFile);
+    RPBowExcelTable* pTable = static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->pGlobalFile);
     return frac * (pTable->rows[idx + 1][7] - pTable->rows[idx][7]) +
            pTable->rows[idx][7];
 }
@@ -492,9 +468,9 @@ static inline f32 GetSpeedValue(f32 x) {
 
     if (idx >= lbl_804C5DCC - 1) {
         int last = lbl_804C5DCC - 1;
-        return static_cast<RPBowExcelSpeeds*>(RPBowExcelData::sInstance->pGlobalFile)->values[last];
+        return static_cast<RPBowExcelSpeeds*>(RPBowResourceManager::sInstance->pGlobalFile)->values[last];
     }
-    RPBowExcelSpeeds* pSpeeds = static_cast<RPBowExcelSpeeds*>(RPBowExcelData::sInstance->pGlobalFile);
+    RPBowExcelSpeeds* pSpeeds = static_cast<RPBowExcelSpeeds*>(RPBowResourceManager::sInstance->pGlobalFile);
     return frac * (pSpeeds->values[idx + 1] - pSpeeds->values[idx]) +
            pSpeeds->values[idx];
 }
@@ -612,7 +588,7 @@ void fn_80320EFC(RPBowAimState* pState) {
         for (f32 col = 1.0f; col <= 16.0f; col += 1.0f) {
             f32 x;
             f32 y;
-            beginDrawLine__12RPUtlLytBaseFUliUc(0xFF808000, 16, 8);
+            beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFF808000, 16, 8);
             for (int i = 0; i < 16; i++) {
                 f32 t = 16.0f * (i / 16.0f);
                 y = y0 - sy * fn_80321FB0(pState, col, t);
@@ -624,7 +600,7 @@ void fn_80320EFC(RPBowAimState* pState) {
             fn_801C38B8(buf2, 0xFFFF00FF, 0, x, y, 0.7f);
         }
 
-        beginDrawLine__12RPUtlLytBaseFUliUc(0xFF80FF80, 16, 8);
+        beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFF80FF80, 16, 8);
         for (int i = 0; i < 16; i++) {
             f32 t = 16.0f * (i / 16.0f);
             fn_801C39CC(sx * t + x0,
@@ -640,7 +616,7 @@ void fn_80320EFC(RPBowAimState* pState) {
                         sx * (10.0f * pState->pSwing->spin) + x0,
                         36.0f + y0, 1.0f);
 
-            beginDrawLine__12RPUtlLytBaseFUliUc(0xFFFFFF00, 16, 8);
+            beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFFFFFF00, 16, 8);
             for (int i = 0; i < 16; i++) {
                 f32 t = 16.0f * (i / 16.0f);
                 f32 v = fn_80321FB0(pState, pState->pSwing->speed, t);
@@ -686,7 +662,7 @@ void fn_80320EFC(RPBowAimState* pState) {
         fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0 + w, y0);
         fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0, y0 - h);
 
-        beginDrawLine__12RPUtlLytBaseFUliUc(0xFFFFFF00, 32, 8);
+        beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFFFFFF00, 32, 8);
         for (int i = 0; i < 32; i++) {
             f32 t = 16.0f * (i / 32.0f);
             fn_801C39CC(sx * t + x0, y0 - sy * GetSpeedValue(t));
@@ -798,7 +774,8 @@ void fn_8032212C(RPBowAimState* pState) {
     u8 releasedNow = pSwing->releasedNow;
     pSwing->releasedNow = 0;
     if (releasedNow) {
-        fn_8031FDA8(pState->pHolder);
+        // The holder is the lane NPC (RPBowPlayer); see RPBowAimHolder
+        reinterpret_cast<RPBowPlayer*>(pState->pHolder)->startThrow();
         pState->locked = 1;
         StartAimSe(9, fn_80347B0C(pState->pController));
         StartAimSe(10, fn_80347B0C(pState->pController));
@@ -857,7 +834,7 @@ void fn_8032212C(RPBowAimState* pState) {
                 }
 
                 RPBowExcelSpeeds* pSpeeds = static_cast<RPBowExcelSpeeds*>(
-                    RPBowExcelData::sInstance->pGlobalFile);
+                    RPBowResourceManager::sInstance->pGlobalFile);
                 f32 scale;
                 if (idx >= lbl_804C5DCC - 1) {
                     scale = pSpeeds->values[lbl_804C5DCC - 1];
@@ -931,7 +908,7 @@ void fn_8032212C(RPBowAimState* pState) {
                 }
 
                 RPBowExcelTable* pTable = static_cast<RPBowExcelTable*>(
-                    RPBowExcelData::sInstance->pGlobalFile);
+                    RPBowResourceManager::sInstance->pGlobalFile);
                 f32 blend;
                 if (idx >= lbl_804C5DC8 - 1) {
                     blend = pTable->rows[lbl_804C5DC8 - 1][7];
