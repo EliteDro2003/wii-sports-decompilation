@@ -43,7 +43,7 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
   - [x] `RPSportsAppMiiManager`, `RPSysKokeshiHead`, `RPSportsBodyManager`, `RPSportsChallengeLyt`, `RPSportsNWC24Manager`, `RPSportsStaticMem`, `RPSportsMenuBgModel`, `RPPartyMenuBgModel`, `RPSysBootScene`, `RPSports_801CDD90` (2026-12-20)
   - [x] `RPSportsRecordLyt` linked; `RPSportsKokeshiLyt::Init` (2026-12-21)
   - [x] `RPSportsLytPlayerChange` (was `RPSportsPlayerIntroLyt`) matched and linked (2026-12-21)
-  - [ ] `RPSportsLytBwgGlfScorecard` (was `RPSportsKokeshiLyt` plus its debug class): `Calc` at 99.78%, debug vtable 8 bytes too large
+  - [ ] `RPSportsLytBwgGlfScorecard` (was `RPSportsKokeshiLyt` plus its debug class): `Calc` at 99.78% (one saved-register swap); data and vtable match
   - [ ] `RPSportsLytAButton` (was `RPSportsButtonA`), `RPSports_801E74FC`
   - [ ] The large units: `RPSysLytPlayerSelect`, `RPSports_801DF984`, `RPSysLytMenuFrame`, `RPSysPlayerSelectScene`, `RPSports_801E7EB4`, `RPSports_801E51B4`, `RPSysMenuKokeshiMgr`, `RPSysNunchukCheckScene`, `RPSysLytRimoconEntry`, and `RPSportsCommon_unsplit` (172 KB)
 - [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on

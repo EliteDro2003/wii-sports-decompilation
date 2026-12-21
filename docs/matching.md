@@ -220,3 +220,10 @@ Tools:
 - **MWCC emits vtables in reverse order of class declaration.** Where a class is declared, not where its key function is, decides the `.data` order. Defining the destructor first in a `.cpp` put it last in `.text`.
 - **A class whose first base is non-polymorphic and whose polymorphic base sits at 0xC gets its own vtable pointer after the bases,** and a vtable with two (0, 0) headers (8 bytes larger).
 - **dtk's automatic FORCEACTIVE list does not cover unreferenced vtables.** Add them to `force_active:` in `config/RSPE01_01/config.yml`.
+
+## Habits found on 2026-12-21 (RPSportsLytBwgGlfScorecard)
+
+- **A vtable split into two symbols can be one class with two polymorphic bases.** A 0x18-byte "vtable" with a `@12@` destructor thunk right after a class's vtable is the second half of that class's own vtable (a base such as `IRPSysHostIOSocket` at 0xC). Check the constructor, or its inlined copies, for "vtable + offset" stores before inventing a separate class.
+- **Changing a local from `s32` (`long`) to `int` can move it many registers,** because mixed `int`/`long` comparisons create conversion temporaries.
+- **Declaration order sets the saved-register order of user variables, not of compiler temporaries.** Declaring one long-lived local before or after another swaps them, but temporaries such as `i * 4` and `&array[i]` keep their own place.
+- **PowerShell `Copy-Item` keeps the source file's modified time,** so ninja may not rebuild after a copy and you diff a stale object. Use `cp` in bash, or touch the file.
