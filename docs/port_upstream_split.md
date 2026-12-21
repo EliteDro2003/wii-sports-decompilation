@@ -1,6 +1,15 @@
 # Plan: port our work onto upstream's re-split
 
-Status: proposed, 2026-12-21. Nothing here has been done yet.
+Status: step 0 done on 2026-12-21; areas A–E not started.
+
+## Progress
+
+- **Step 0 (done, 2026-12-21).** Branch `port/upstream-split`, worktree `.sync/port`. Merge commit `a1c9ea08` has `upstream/master` as a parent, builds, and passes the SHA-1 check.
+  - Resolution: upstream's `splits.txt`, `configure.py` and Bowling files. `symbols.txt` was merged by `tools/port_merge_symbols.py`: upstream's names win; ours fill in where upstream still has automatic names, except inside Bowling. It also drops upstream's automatic symbols that one of our larger symbols covers (dtk refuses overlaps). Our Bowling-only files and `bowling.h` are kept, unbuilt.
+  - Hand merges: `RPGrpRenderer.h` (our `sDrawPass` is upstream's `sRenderPass`; upstream's `CreateView3D` returns `RPGrpViewRender3D*`), `eggLightManager.h` (`m_pAmbColor0`), `RPGrpModel.h` and `RPGrpCamera.h` (upstream added `SetDrawScene` and a by-value `SetPosition`; ours were removed), `RPSportsNWC24Manager` (base class is now `RPSysNwc24Manager`).
+  - **Windows trap:** upstream's unit `RPSportsNwc24Manager` and our file `RPSportsNWC24Manager.cpp` differ only in case, so the build compiles our file for upstream's unit. Rename our files to upstream's spelling in area C.
+  - `tools/compare_reports.py <master report> <port report>`: 831 functions lost (461 Bowling; the rest in units upstream renamed or re-split), 81 worse, 9 gained, 65 linked units unlinked. 17 of those unlinked units keep their name upstream and only need their `Matching` flag back (RVL VF, NWC24, OS, runtime, `RPSysTagParms`, `RPSysLoadScene`, `RPSysFontManager`, `RPGrpTexture`, `RPGrpShadowTexture`, `RPGrpModelResManager`).
+  - Baseline for the gate: `master`'s `build/RSPE01_01/report.json` at `d5d474f7`.
 
 ## Why
 
