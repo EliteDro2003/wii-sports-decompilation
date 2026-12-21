@@ -100,6 +100,12 @@ public:
      */
     Object* GetObject(u16 idx) const;
 
+    /**
+     * @brief Gets an object in the group by index (inline copy used by
+     * Relocate)
+     */
+    inline Object* FindObject(u16 idx) const;
+
 private:
     RPUtlMapData(void* pData, u16 group)
         : mpHeader(static_cast<Header*>(pData)), mGroup(group) {}

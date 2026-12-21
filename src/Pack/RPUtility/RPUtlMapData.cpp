@@ -3,6 +3,25 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
+inline RPUtlMapData::Object* RPUtlMapData::FindObject(u16 idx) const {
+    u16 i;
+    Object* pResult = NULL;
+    u16 found = 0;
+
+    for (i = 0; i < mpHeader->objectNum; i++) {
+        if (mpHeader->pObjects[i].IsInGroup(mGroup)) {
+            if (found == idx) {
+                pResult = &mpHeader->pObjects[i];
+                break;
+            }
+
+            found++;
+        }
+    }
+
+    return pResult;
+}
+
 void RPUtlMapData::Relocate() {
     if (mpHeader->flags & EFlag_Relocated) {
         return;
@@ -34,7 +53,7 @@ void RPUtlMapData::Relocate() {
 
     u16 objectNum = mpHeader->objectNum;
     for (u16 i = 0; i < objectNum; i++) {
-        Object* pObject = GetObject(i);
+        Object* pObject = FindObject(i);
         if (pObject == NULL) {
             continue;
         }
