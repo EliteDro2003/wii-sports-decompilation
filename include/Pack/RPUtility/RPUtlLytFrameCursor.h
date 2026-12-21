@@ -136,6 +136,8 @@ public:
 private:
     bool IsPaneMissing() const;
 
+    static const f32 FRAME_AMPLITUDE;
+
     Target GetTarget(int idx) const {
         return mTargets[idx];
     }
