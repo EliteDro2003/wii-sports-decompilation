@@ -3,8 +3,8 @@
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-// TODO: TestPrism (94.6%)
-// and Collide (97.5%) differ only in float registers and scheduling.
+// TODO: TestPrism (94.6%) and Collide (97.6%) differ only in float registers
+// and scheduling.
 
 /**
  * @brief Object that holds a KCL collision model
@@ -254,10 +254,10 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
             f32 radius = pA->mRadius + pB->mRadius;
             if (0.0f < distSq && distSq < radius * radius) {
                 f32 inv = 1.0f / nw4r::math::FSqrt(distSq);
-                nw4r::math::VEC3Scale(&lbl_804A4848.normal, pDiff,
+                nw4r::math::VEC3Scale(&lbl_804A4848.normal, &lbl_804A4848.diff,
                                       -radius * inv + 1.0f);
-                nw4r::math::VEC3Scale(&lbl_804A4868[0], pDiff, pA->mRadius * inv);
-                nw4r::math::VEC3Scale(&lbl_804A4868[1], pDiff, -pB->mRadius * inv);
+                nw4r::math::VEC3Scale(&lbl_804A4868[0], &lbl_804A4848.diff, pA->mRadius * inv);
+                nw4r::math::VEC3Scale(&lbl_804A4868[1], &lbl_804A4848.diff, -pB->mRadius * inv);
                 lbl_804A4848.hit = TRUE;
             }
             break;
