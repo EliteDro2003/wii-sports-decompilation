@@ -1,4 +1,4 @@
-#include <Pack/RPGraphics.h>
+#include <Pack/RPGraphics/IRPGrpDrawObject.h>
 #include <Pack/RPUtility/RPSportsUtlModelRigid.h>
 
 #include <egg/math.h>
@@ -129,6 +129,79 @@ RPSportsUtlModelRigid::RPSportsUtlModelRigid(
     mpPair0 = new RPSportsUtlModelRigidVecPair();
     mpPair1 = new RPSportsUtlModelRigidVecPair();
     mpPair2 = new RPSportsUtlModelRigidVecPair();
+}
+
+void RPSportsUtlModelRigid::Step() {
+    mPrevPos = AsVec(mPos);
+
+    bool rest;
+    if (AsVec(mVec1C).length() > mParam.unk14) {
+        rest = false;
+    } else {
+        rest = !(mVecE0.length() > mParam.unk14 / mParam.mass);
+    }
+
+    if (rest) {
+        AsVec(mVec1C) = EGG::Vector3f::zero;
+        mVecE0 = EGG::Vector3f::zero;
+    }
+
+    AsVec(mVec1C) -= AsVec(mVec1C) * mParam.unk18;
+    mVecE0 -= mVecE0 * mParam.unk18;
+    mVec1C.y -= mParam.unk8;
+    AsVec(mPos) += AsVec(mVec1C);
+
+    EGG::Matrix34f mtx;
+    mtx.setBase(0, AsVec(mAxisX));
+    mtx.setBase(1, AsVec(mAxisY));
+    mtx.setBase(2, AsVec(mAxisZ));
+
+    EGG::Matrix34f rot;
+    EGG::Vector3f axis = fn_801C3250(mtx, mVecE0);
+    f32 angle = axis.normalise();
+    if (angle > FLT_EPSILON) {
+        EGG::Vector3f newX;
+        EGG::Vector3f newY;
+        EGG::Vector3f newZ;
+
+        rot.setAxisRotation(axis, angle);
+        newX = fn_801C3250(rot, AsVec(mAxisX));
+        newY = fn_801C3250(rot, AsVec(mAxisY));
+        newZ = fn_801C3250(rot, AsVec(mAxisZ));
+
+        newZ.normalise();
+        if (IsZeroSq(newZ)) {
+            newZ = AsVec(mAxisZ);
+        }
+
+        newY.normalise();
+        if (IsZeroSq(newY)) {
+            newY = AsVec(mAxisY);
+        }
+
+        newX = newY.cross(newZ);
+        newX.normalise();
+        if (IsZeroSq(newX)) {
+            newX = EGG::Vector3f(-newZ.z, 0.0f, newZ.x);
+            newX.normalise();
+            newY = newZ.cross(newX);
+            newX = newY.cross(newZ);
+            newX.normalise();
+        } else {
+            newY = newZ.cross(newX);
+        }
+
+        AsVec(mAxisX) = newX;
+        AsVec(mAxisY) = newY;
+        AsVec(mAxisZ) = newZ;
+    }
+
+    UpdateMtx();
+}
+
+void RPSportsUtlModelRigid::UpdateMtx() {
+    SetAxes(&mMtx, mAxisX, mAxisY, mAxisZ);
+    Transpose(&mInvMtx, &mMtx);
 }
 
 void RPSportsUtlModelRigid::Collide(int num,
@@ -267,79 +340,6 @@ void RPSportsUtlModelRigid::Collide(int num,
     }
 }
 
-void RPSportsUtlModelRigid::Step() {
-    mPrevPos = AsVec(mPos);
-
-    bool rest;
-    if (AsVec(mVec1C).length() > mParam.unk14) {
-        rest = false;
-    } else {
-        rest = !(mVecE0.length() > mParam.unk14 / mParam.mass);
-    }
-
-    if (rest) {
-        AsVec(mVec1C) = EGG::Vector3f::zero;
-        mVecE0 = EGG::Vector3f::zero;
-    }
-
-    AsVec(mVec1C) -= AsVec(mVec1C) * mParam.unk18;
-    mVecE0 -= mVecE0 * mParam.unk18;
-    mVec1C.y -= mParam.unk8;
-    AsVec(mPos) += AsVec(mVec1C);
-
-    EGG::Matrix34f mtx;
-    mtx.setBase(0, AsVec(mAxisX));
-    mtx.setBase(1, AsVec(mAxisY));
-    mtx.setBase(2, AsVec(mAxisZ));
-
-    EGG::Matrix34f rot;
-    EGG::Vector3f axis = fn_801C3250(mtx, mVecE0);
-    f32 angle = axis.normalise();
-    if (angle > FLT_EPSILON) {
-        EGG::Vector3f newX;
-        EGG::Vector3f newY;
-        EGG::Vector3f newZ;
-
-        rot.setAxisRotation(axis, angle);
-        newX = fn_801C3250(rot, AsVec(mAxisX));
-        newY = fn_801C3250(rot, AsVec(mAxisY));
-        newZ = fn_801C3250(rot, AsVec(mAxisZ));
-
-        newZ.normalise();
-        if (IsZeroSq(newZ)) {
-            newZ = AsVec(mAxisZ);
-        }
-
-        newY.normalise();
-        if (IsZeroSq(newY)) {
-            newY = AsVec(mAxisY);
-        }
-
-        newX = newY.cross(newZ);
-        newX.normalise();
-        if (IsZeroSq(newX)) {
-            newX = EGG::Vector3f(-newZ.z, 0.0f, newZ.x);
-            newX.normalise();
-            newY = newZ.cross(newX);
-            newX = newY.cross(newZ);
-            newX.normalise();
-        } else {
-            newY = newZ.cross(newX);
-        }
-
-        AsVec(mAxisX) = newX;
-        AsVec(mAxisY) = newY;
-        AsVec(mAxisZ) = newZ;
-    }
-
-    UpdateMtx();
-}
-
-void RPSportsUtlModelRigid::UpdateMtx() {
-    SetAxes(&mMtx, mAxisX, mAxisY, mAxisZ);
-    Transpose(&mInvMtx, &mMtx);
-}
-
 int RPSportsUtlModelRigid::GetContactState(const EGG::Vector3f& rNormal,
                                            EGG::Vector3f* pVel) {
     EGG::Plane3f plane(rNormal, EGG::Vector3f::zero);
@@ -413,7 +413,8 @@ void RPSportsUtlModelRigid::CalcContact(EGG::Vector3f* pLinVel,
 EGG::Vector3f
 RPSportsUtlModelRigid::GetSpinVelocity(const EGG::Vector3f& rOffset) {
     nw4r::math::MTX34 mtx;
-    SetMtx12R(&mtx, EGG::Vector3f::zero.z, EGG::Vector3f::zero.y, EGG::Vector3f::zero.x, mAxisZ.z, mAxisZ.y, mAxisZ.x, mAxisY.z, mAxisY.y, mAxisY.x, mAxisX.z, mAxisX.y, mAxisX.x);
+    const EGG::Vector3f& z0 = EGG::Vector3f::zero;
+    SetMtx12R(&mtx, z0.z, z0.y, z0.x, mAxisZ.z, mAxisZ.y, mAxisZ.x, mAxisY.z, mAxisY.y, mAxisY.x, mAxisX.z, mAxisX.y, mAxisX.x);
     EGG::Vector3f spin = fn_801C3250(mtx, mVecE0);
     return spin.cross(rOffset);
 }
