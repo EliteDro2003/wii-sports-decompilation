@@ -56,7 +56,7 @@ public:
     virtual void VF_0x10();     // at 0x10
     virtual void VF_0x14();     // at 0x14
     virtual void VF_0x18();     // at 0x18
-    virtual void VF_0x1C() = 0; // at 0x1C
+    // The last vtable word (0x1C) is alignment padding, not a slot.
 
     void SetVisible(bool visible);
     void SetStartFrame(int idx, s32 frame);
@@ -72,6 +72,16 @@ public:
     bool StartAnm(int idx, RPSysLayout* pLayout);
     bool IsInside(const EGG::Vector2f& rPos, RPSysLayout* pLayout);
     void ResetAnm(RPSysLayout* pLayout);
+
+    void SetDefaultAnm(s32 idx) {
+        mDefaultAnm = idx;
+    }
+    void SetBringToFront(bool enable) {
+        mBringToFront = enable;
+    }
+    void SetForceBind(bool enable) {
+        mForceBind = enable;
+    }
 
 protected:
     nw4r::lyt::Pane* mpBoundingPane;     // at 0x4
