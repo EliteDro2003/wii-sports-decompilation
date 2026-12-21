@@ -227,3 +227,33 @@ Tools:
 - **Changing a local from `s32` (`long`) to `int` can move it many registers,** because mixed `int`/`long` comparisons create conversion temporaries.
 - **Declaration order sets the saved-register order of user variables, not of compiler temporaries.** Declaring one long-lived local before or after another swaps them, but temporaries such as `i * 4` and `&array[i]` keep their own place.
 - **PowerShell `Copy-Item` keeps the source file's modified time,** so ninja may not rebuild after a copy and you diff a stale object. Use `cp` in bash, or touch the file.
+
+## Habits found on 2026-12-21 (single-function round, 18 units)
+
+Saved registers and loops:
+- **Moving part of a loop body into a `static inline` free function fixed swapped saved registers in four functions** (`RPBowSequenceEditor::fn_8034C230`, `RPBowNPCManager::linkNpcLanes`, `RPBowLaneManager::updateLaneItems`, both Bowling count `Calc`s). Declaration order alone did not.
+- **A pointer set in both branches of an if/else** took a lower saved register than the loop's `j*4` temporary. A static inline helper that returns the pointer (`return pOut;` from both branches) fixed it, and also gave "`addi rX, r1, off` in each branch" for a pointer to a local matrix.
+- **A list address kept in a saved register.** When an inlined member search loop keeps `this + offset` in a saved register and the original recomputes `addi` on each pass, write the search as a free `static inline` function that takes the list by reference (`RPSysResourceManager::LoadCompressed`).
+- **A member inline can place a local where a static inline cannot.** Moving the open/close state machine into `inline void X::CalcState(const Ctx*)`, with `playerIdx` computed inside, gave `playerIdx` the original's register; passing it in as a parameter did not.
+- **Calling a member through a static inline getter** (`GetPins(ctx)->isStanding(i)`) hoists the base address as a compiler temporary. A pointer local, a reference or a plain helper taking the pointer kept the wrong order.
+- **Two walkers swapped in a loop that binds and then plays an animation:** load the element before the call and again after it (`p = a[k][i]; bind(p, panes[i]); p = a[k][i]; p->play();`).
+- **A loop pointer declared inside the body** (`T* p = &arr[i];`, with the other array indexed directly) gave the original's base register; an outer pointer stepped with `p++` did not.
+- **A ternary for a loop value can pick a different saved register than if/else,** even when both give the same branches. In an inline helper's loop, declaring the value local outside the loop swapped it with the counter.
+- **An inline copy of a lookup can need a different declaration order than the out-of-line function** with the same body (`RPUtlMapData::Relocate` needed `u16 i;` first).
+- **Passing a value already loaded as a parameter,** instead of re-reading the member inside the helper, fixed an r4/r5 swap.
+
+Stack and floats:
+- **By-value class arguments get stack slots top-down in creation order.** If the first call's copy sits below the second's in the original, route the first call through a static inline helper: temporaries made inside an inline get the lowest slots. Constant locals in an inline helper also sit below the caller's.
+- **An inline helper that loads a member argument too early:** take that parameter by `const&` to delay the load.
+- **A temporary built float by float, copied word by word to a second slot, then float by float into a member** is a `VEC3` passed by value to an inline setter.
+- **Dead stores to a struct local stay; dead `f32` locals are removed.** A `VEC2` filled field by field and never read reproduces unused stack stores, and replaces `volatile` float stand-ins.
+- **An `fmadds` with the int-to-float value first:** read the other factor through a pointer local (`*pScale * n`). Swapping the operands changes nothing.
+- **`__fabs` on an `f32` difference stays double.** To get one `fabs` + `frsp` that is reused, assign `static inline f32 AbsF(f32 x) { return __fabs(x); }` to an `f32` local. Locals for loaded float operands can also shift float register numbers; reading fields in place may be needed.
+- **A swap right after inline-helper results** (`da = Dot(); db = Dot(); t = db; db = da; da = t;`): MWCC merges the swap temp with the helper's return value and adds an `fmr`.
+
+Calls, data and linking:
+- **A 4-byte POD struct returned in r3.** When a result is split into bytes stored one by one through r0, the callee returns a `GXColor` by value (`GXColor c = fn(); c.a = x;`). Make sure such C functions are declared `extern "C"`.
+- **Hand-written `setFrame(getStartFrame())`, `setFlags(0)`, `setEnabled(1)` is `RPSysLytAnmObj::play()`,** and `play((s16)(getFrameMax() - 1.0f))` is `playFromEnd()`.
+- **Assert strings of a header inline break the hash when their owning unit is unlinked.** If that unit's labels are plain `lbl_` names (as for `EGG::Frustum::SetFovy`), rename them in `symbols.txt` to `@STRING@<func>` / `@STRING@<func>@0` with `scope:weak` so the weak copies fold.
+- **A file-scope `static const` table comes out in `.rodata` before any function-local const array.** To put the local array first, declare the table `extern const` at the top and define it at the end of the file. Turning a local `const int[]` into a file-scope table made MWCC hoist its copy out of the loop.
+- **A unit may need to define a table it reads** (`lbl_803CAB88` in `RPBowLytPin`) before it can link.
