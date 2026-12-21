@@ -183,6 +183,9 @@ public:
         return mWorldMtx;
     }
 
+    const nw4r::math::VEC3& GetPosition() const {
+        return mPosition;
+    }
     const nw4r::math::VEC3& GetUp() const {
         return mUp;
     }

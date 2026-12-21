@@ -271,12 +271,58 @@ extern "C" u32 fn_801C389C(RPUtlLytColorOwner* pOwner, u16 entry, u8 idx) {
     return *reinterpret_cast<u32*>(&pOwner->ppEntries[entry]->colors[idx]);
 }
 
-// An unknown object with four clip plane normals and an origin.
+// An unknown object with the four side planes of a view frustum.
 struct RPUtlLytClipper {
-    char UNK_0x0[0x90];
-    nw4r::math::VEC3 mNormals[4]; // at 0x90
-    nw4r::math::VEC3 mOrigin;     // at 0xC0
+    nw4r::math::VEC3 mLocalEdges[4];   // at 0x0
+    nw4r::math::VEC3 mEdges[4];        // at 0x30
+    nw4r::math::VEC3 mLocalNormals[4]; // at 0x60
+    nw4r::math::VEC3 mNormals[4];      // at 0x90
+    nw4r::math::VEC3 mOrigin;          // at 0xC0
 };
+
+extern "C" void fn_801C3574(RPUtlLytClipper* pClipper,
+                            const EGG::Frustum* pFrustum,
+                            const RPGrpCamera* pCamera) {
+    f32 near = pFrustum->GetNearZ();
+    f32 aspect = static_cast<f32>(EGG::Screen::GetSizeXMax()) /
+                 static_cast<f32>(EGG::Screen::GetSizeYMax());
+    f32 scale = 1.0f;
+    f32 h = scale * (near * pFrustum->GetTanFovy());
+    f32 w = h * aspect;
+
+    nw4r::math::VEC3 edges[4];
+    edges[0] = nw4r::math::VEC3(-w, 0.0f, -near);
+    edges[1] = nw4r::math::VEC3(0.0f, h, -near);
+    edges[2] = nw4r::math::VEC3(w, 0.0f, -near);
+    edges[3] = nw4r::math::VEC3(0.0f, -h, -near);
+
+    for (int i = 0; i < 4; i++) {
+        nw4r::math::VEC3Normalize(&edges[i], &edges[i]);
+        pClipper->mLocalEdges[i] = edges[i];
+        nw4r::math::VEC3TransformNormal(&pClipper->mEdges[i],
+                                        &pCamera->GetWorldMtx(),
+                                        &pClipper->mLocalEdges[i]);
+    }
+
+    pClipper->mLocalNormals[0] =
+        nw4r::math::VEC3(-edges[0].z, 0.0f, edges[0].x);
+    pClipper->mLocalNormals[1] =
+        nw4r::math::VEC3(0.0f, edges[1].z, -edges[1].y);
+    pClipper->mLocalNormals[2] =
+        nw4r::math::VEC3(edges[2].z, 0.0f, -edges[2].x);
+    pClipper->mLocalNormals[3] =
+        nw4r::math::VEC3(0.0f, -edges[3].z, edges[3].y);
+
+    for (int i = 0; i < 4; i++) {
+        nw4r::math::VEC3Normalize(&pClipper->mLocalNormals[i],
+                                  &pClipper->mLocalNormals[i]);
+        nw4r::math::VEC3TransformNormal(&pClipper->mNormals[i],
+                                        &pCamera->GetWorldMtx(),
+                                        &pClipper->mLocalNormals[i]);
+    }
+
+    pClipper->mOrigin = pCamera->GetPosition();
+}
 
 extern "C" BOOL fn_801C3490(const RPUtlLytClipper* pClipper,
                             const nw4r::math::VEC3* pPos, f32 radius) {
