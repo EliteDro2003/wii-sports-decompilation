@@ -507,6 +507,26 @@ void RPSysResourceManager::LoadFontArchive() {
 }
 
 /**
+ * @brief Searches a resource list for the provided filepath
+ * @details LoadCompressed uses this free function instead of FindFile. With
+ * the member, MWCC keeps the first list's address in a saved register, which
+ * the original does not do.
+ *
+ * @param rList Resource list
+ * @param pPath File path
+ */
+static inline RPSysFile* FindFileInList(const nw4r::ut::List& rList,
+                                        const char* pPath) {
+    RP_NW4R_LIST_FOREACH (RPSysFile, it, rList) {
+        if (std::strcmp(pPath, it->GetPath()) == 0) {
+            return it;
+        }
+    }
+
+    return NULL;
+}
+
+/**
  * @brief Loads the specified file from the DVD, decompressing its contents
  * if applicable
  *
@@ -518,13 +538,13 @@ u8* RPSysResourceManager::LoadCompressed(const char* pPath, EGG::Heap* pHeap) {
     RPSysFile* pFile = NULL;
 
     // See if the file has already been decompressed
-    pFile = FindFile(pPath, EList_FileList);
+    pFile = FindFileInList(mResourceLists[EList_FileList], pPath);
     if (pFile != NULL) {
         return const_cast<u8*>(pFile->GetData());
     }
 
     s32 fileSize = 0;
-    pFile = FindFile(pPath, EList_FileCache);
+    pFile = FindFileInList(mResourceLists[EList_FileCache], pPath);
 
     // If the file is waiting in the cache, decompress it
     if (pFile != NULL) {
