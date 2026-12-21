@@ -230,7 +230,16 @@ Newest first. One entry per working session: what changed, what's next.
     - `RPBowField::Draw` 18 lines: loop 2's lane walker and model address swapped (original r30/r28). The model address takes r30 in every variant tried across three rounds; loop 1 and loop 2 values share saved registers in pairs.
     - `RPBowBallModel::Draw` 4 lines: `addi r3`/`addi r4` order before `PSMTXMultVec`. MWCC always schedules them in register order when nothing reads them; three rounds found no source shape that changes it. Untested: another MWCC build or flags for this unit. Recommend parking it.
   - Parked on 2026-12-21: the three above and `RPSportsLytBwgGlfScorecard::Calc`, to revisit later with fresh ideas. Work moves to Sports Common.
-  - Next: the next daily sync. Then the Sports Common round, and later `RPSportsLytBwgGlfScorecard::Calc`, both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`) and `RPUtlCollisionModel` (0/3, all above 93%).
+  - **Paused mid-round (Sports Common round 1).** 7 agents started on 31 small Sports Common units; the owner paused the session before they reported, and each was asked to commit its progress and stop. The shared brief is `.sync/sc_brief.md` (not committed; `.sync/` is local). Gate baseline: `.sync/baseline_sc_round.json` (master `d6fe4b72`). Worktrees and branches (all under `.sync/`, branch `sc/<name>`):
+    - `sc-util`: RPSportsBuildTimeViewer, RPSportsPadCommand, RPSportsPTUtility, RPSportsLayoutUtility, RPSportsFaceChanger, RPSportsLinerAnimS32, RPSportsLinerAnimVEC2, RPSportsPlayerList, RPSportsCpuData.
+    - `sc-player`: RPSportsPlayerMgr, RPSportsScore, RPSportsPlayer.
+    - `sc-lytbtn`: finish RPSportsLytAButton (4/10), then RPSportsLytReplay, RPSportsSkipAButton, RPSportsLayoutCursorBase, RPSportsLytButton, RPSportsLytGameStart.
+    - `sc-scene`: RPSportsMainScene, RPSportsPhysicalResultScene, RPSportsPhysicalMenuScene, RPSportsPackTitleScene, RPSportsPhysicalExplainScene.
+    - `sc-title`: RPSportsTitleBgCamera, RPSportsLogoModel, RPSportsTitleBgModel, RPSportsLytTitle.
+    - `sc-phys`: RPSportsPhysicalText, RPSportsLytPhysicalExplain, RPSportsLytTrainingExplain.
+    - `sc-tag`: RPSportsLytPlayerTag, RPSportsLytVsPlayer, RPSportsLytPlayAdvice.
+  - To resume: for each branch, check `git log master..sc/<name>` and the worktree's uncommitted changes. Merge a branch only after a full `ninja` exits 0, the hash is OK and `compare_reports` against the baseline shows 0 lost and 0 worse. Then restart unfinished groups from their branch with the same brief, update this file and docs/matching.md, and remove the worktrees (run `cmd /c rmdir` on each `orig/RSPE01_01/sys` junction first).
+  - Next: finish and merge the Sports Common round. Then the next daily sync, and later `RPSportsLytBwgGlfScorecard::Calc`, both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`) and `RPUtlCollisionModel` (0/3, all above 93%).
 
 - **2026-12-20 (RP Utility and RP Sports Common, parallel agents)**
   - New `tools/setup_worktree.ps1` (see Environment). Twelve agents worked in worktrees, one or two units each; every branch is merged into `master`, and the full build hashes to `8bb42297…` after each merge. Overall 37.60% to 38.44% matched, 30.97% to 31.44% linked. RP Utility 40.65% to 59.79% matched; RP Sports Common 0.1% to 5.03%.
