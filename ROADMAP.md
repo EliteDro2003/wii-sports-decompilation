@@ -51,6 +51,8 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
   - [ ] `RPGrpProjectionObject` (one function, stack order only), `RPGrpModelImplement` (one constructor)
 - [x] Daily sync that fetches upstream and chosen forks, merges what applies cleanly and reports progress for each (`tools/daily_sync.py`, 2026-12-21)
 - [ ] Adopt upstream's full re-split (#183): port our matched functions onto its units and names, so upstream and kiwi515 merge cleanly again. Plan: [docs/port_upstream_split.md](docs/port_upstream_split.md)
+  - [x] Step 0: merge commit on `port/upstream-split` and `tools/compare_reports.py` (2026-12-21)
+  - [ ] Areas A–D (Kernel/System/Graphics, Utility, Sports Common, Bowling) and E (merge, then kiwi515)
 
 **Exit:** both libraries complete enough that a sport scene compiles without guessed `extern`s.
 
