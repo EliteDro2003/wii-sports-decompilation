@@ -1,6 +1,6 @@
 # Plan: port our work onto upstream's re-split
 
-Status: step 0 and areas A–D done on 2026-12-21; four Bowling units still need linking, then E.
+Status: step 0 and areas A–D done on 2026-12-21; one Bowling unit (`RPBowLytScore`) still needs linking, then E.
 
 ## Progress
 
@@ -18,6 +18,7 @@ Status: step 0 and areas A–D done on 2026-12-21; four Bowling units still need
   - Fixes made while merging: `RPGrpCamera::SetPosition` takes `const VEC3&` again (step 0 had kept upstream's by-value copy, which lost 4 functions); `RPBowCtrl.cpp` calls `beginDrawLine` by our symbol; the RPBowScene destructors of `RPBowCameraData`, `RPBowNPCManager` and `RPBowLaneManager` are back.
   - Decisions where we kept our version against upstream, worth sending upstream: `RPGrpModelAnmImplement<1>::Regist` takes four arguments (callers set r7); `RPUtlLytBase::beginDrawLine` takes `(u32, int, u8)` (100% against 67%); 0x803400A0 is the `EditWorldMtx` override, not `copyMatrices`; `RPBowScoreManager` and `BowlingRoundData` layouts.
   - RP Utility class names are still ours; upstream only has unit file names there. Renaming the classes is a separate pass.
+  - **Linking follow-up (2026-12-21, branch `port/link-bowling`, fast-forwarded into `port/upstream-split` at `9cdf8b8c`).** `RPBowDebugObject` now declares its full vtable (at 0x803CA3C4: dtor, `Reset`, `Draw(MTX34*)`, `Update`, `fn_80316418`, `SetVisible(bool)`, `SetDrawGroup(u8)`); 51 derived symbols were renamed to match. `RPBowPinModelNagitaoshi`, `RPBowGate`, `RPBowThrowLine` and `RPBowWaitPlayer` now link. `RPBowLytScore::Calc` is written but at 99.65% (register numbering in the animation and throw loops), so that unit, master's `RPBowScoreLayout`, is the one master-linked unit still unlinked. Against master: 0 lost, 0 worse, 38.70% matched, 31.65% linked (master 31.62%).
   - Case-only renames for Windows: `RPSportsNwc24Manager` and `RPBowNPCManager` now use upstream's exact file names.
 
 ## Why

@@ -192,3 +192,14 @@ Tools:
 - **`extrwi rX, rX, 16, 15` before an unsigned int-to-float conversion is `(u16)(u16Value / 2)`.** A plain `/ 2` or `/ 2u` gives `srwi` alone.
 - **An inline helper parameter blocks int-to-float folding only through a local.** In `RPUtlLytFrameCursor::CalcAlpha` the original converts the constant 60 at run time (`li`, `xoris`, `lfd`). `CalcFade(mTimer, 60)` folded it into a float constant until the helper copied the parameter into a local first (`int d = den;`). A `0` passed the same way needs a local at the call site too, or MWCC reports a division by zero.
 - **A struct copy followed by `strcpy` and per-field `lfs`/`stfs` is a user `operator=`.** `Target tmp = mTargets[2]; mTargets[1] = tmp;` with an `operator=` that copies the name with `strcpy` and the floats one by one matched `CalcAlpha`.
+
+## Habits found on 2026-12-21 (Bowling linking, port branch)
+
+- **An unused parameter must be unnamed in the definition.** The build passes `-w unused` with warnings as errors, so a named but unused parameter stops the build.
+- **Renaming a function in source needs the same rename in `symbols.txt`.** objdiff pairs functions by symbol name, so moving a base class's virtual bodies into named members makes them read as lost until `symbols.txt` agrees.
+- **A trailing zero word after a derived vtable is alignment padding, not a slot.**
+- **A variable that a unit owns in `.sbss` must be defined in that unit, not declared `extern`,** or the unit's data does not match when it links.
+- **With `-inline deferred`, `.text` and `.sdata2` constants come out in reverse source order.** If a newly linked unit fails the hash, try reversing the order of its definitions.
+- **`x = a; if (c) x = b;` and `x = c ? b : a;` allocate surrounding loop pointers differently.** Try both when only register numbers differ.
+- **For a `VEC2` read from a table, assign `.x` and `.y` separately.** The two-argument constructor swapped which float register each load used.
+- **`bool r = a && b;` emits differently from `bool r = false; if (a && b) r = true;`.**
