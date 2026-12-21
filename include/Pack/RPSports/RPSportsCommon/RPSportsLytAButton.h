@@ -25,6 +25,29 @@ public:
 
 public:
     /**
+     * @brief Loads the layout from AButton.arc
+     *
+     * @param pArchive Archive holding AButton.arc
+     * @param pHeap Heap for the layout
+     */
+    void Init(EGG::Archive* pArchive, EGG::Heap* pHeap);
+
+    /**
+     * @brief Detaches and hides the prompt
+     */
+    void Reset();
+
+    /**
+     * @brief Updates the animations
+     */
+    void Calc();
+
+    /**
+     * @brief Draws the prompt if it is shown
+     */
+    void Draw();
+
+    /**
      * @brief Attaches the prompt to a pane and starts the in animation
      *
      * @param pParent New parent pane (NULL keeps the current one)

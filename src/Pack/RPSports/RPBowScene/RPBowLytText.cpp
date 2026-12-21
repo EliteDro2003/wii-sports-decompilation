@@ -605,13 +605,6 @@ struct UnkTutorialHelper {
     u8 data[0x24];
 };
 
-extern "C" {
-    void fn_801CFFE8(UnkTutorialHelper*);
-    void fn_801CFEA8(UnkTutorialHelper*);
-    void fn_801D0044(UnkTutorialHelper*, void*, int);
-    void fn_801CFE90(UnkTutorialHelper*);
-}
-
 /**
  * @brief Initializes the bowling tutorial layout and its components
  * @details Creates the layout showing the "Swing your arm while holding down B,
@@ -637,7 +630,8 @@ void RPBowTutorialLayout::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
     mpTutorialHelper = new UnkTutorialHelper();
 
     void* pField30 = *(void**)((u8*)RP_GET_INSTANCE(RPSysResourceManager) + 0x30);
-    fn_801D0044((UnkTutorialHelper*)mpTutorialHelper, pField30, 0);
+    ((RPSportsLytAButton*)mpTutorialHelper)
+        ->Init(static_cast<EGG::Archive*>(pField30), NULL);
 }
 
 /**
@@ -647,7 +641,7 @@ void RPBowTutorialLayout::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mAnimationState = 0;
-    fn_801CFFE8((UnkTutorialHelper*)mpTutorialHelper);
+    ((RPSportsLytAButton*)mpTutorialHelper)->Reset();
 }
 
 /**
@@ -676,7 +670,7 @@ void RPBowTutorialLayout::Calc(const RPSportsLayoutArg*) {
             pIn3->setFlags(0);
             pIn3->setEnabled(1);
 
-            fn_801CFFE8((UnkTutorialHelper*)mpTutorialHelper);
+            ((RPSportsLytAButton*)mpTutorialHelper)->Reset();
             ((RPSportsLytAButton*)mpTutorialHelper)->Open(mpPane1, 0.0f, 0.0f);
         }
     }
@@ -721,7 +715,7 @@ void RPBowTutorialLayout::Calc(const RPSportsLayoutArg*) {
     }
 
     mpLayout->calc();
-    fn_801CFEA8((UnkTutorialHelper*)mpTutorialHelper);
+    ((RPSportsLytAButton*)mpTutorialHelper)->Calc();
 }
 
 /**
@@ -729,7 +723,7 @@ void RPBowTutorialLayout::Calc(const RPSportsLayoutArg*) {
  */
 void RPBowTutorialLayout::Draw() {
     mpLayout->draw();
-    fn_801CFE90((UnkTutorialHelper*)mpTutorialHelper);
+    ((RPSportsLytAButton*)mpTutorialHelper)->Draw();
 }
 
 /**
