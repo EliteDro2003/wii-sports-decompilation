@@ -48,6 +48,10 @@ public:
 
     void Entry();
 
+    RPGrpModel* GetModel() const {
+        return mpModel;
+    }
+
 private:
     RPGrpModel* mpModel;           // at 0x4
     nw4r::math::VEC3 mPos;         // at 0x8
