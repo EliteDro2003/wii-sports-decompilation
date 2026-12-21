@@ -106,10 +106,10 @@ private:
     }
 
     void ApplyFrame(u16 frame) {
-        RPUtlMotionKey** ppFrames = mpFrames->mppFrames;
+        RPUtlMotionKey** ppFrames = &mpFrames->mppFrames[frame];
         int i = mKeyNum - 1;
         do {
-            RPUtlMotionKey* pKey = &ppFrames[frame][i];
+            RPUtlMotionKey* pKey = &(*ppFrames)[i];
             if (pKey->id != 0xFFFF) {
                 Mtx mtx;
                 pKey->GetMtx(mtx);
