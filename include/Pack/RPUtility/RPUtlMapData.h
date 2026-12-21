@@ -101,10 +101,10 @@ public:
     Object* GetObject(u16 idx) const;
 
     /**
-     * @brief Gets an object in the group by index (inline copy used by
-     * Relocate)
+     * @brief Gets an object in the group by index, given a header and object
+     * count read by the caller (inline copy used by Relocate)
      */
-    inline Object* FindObject(u16 idx) const;
+    inline Object* FindObjectIn(Header* pHeader, u16 num, u16 idx) const;
 
 private:
     RPUtlMapData(void* pData, u16 group)
