@@ -29,7 +29,10 @@ inline void SetArgb(GXColor& rColor, u32 argb) {
 // The same body as fn_801C3B94, which the original inlines in fn_801C3D40.
 inline void DrawLine2D(u32 argb, u8 width, f32 x1, f32 y1, f32 x2, f32 y2) {
     GXColor color;
-    SetArgb(color, argb);
+    color.a = (argb >> 24) & 0xFF;
+    color.r = (argb >> 16) & 0xFF;
+    color.g = (argb >> 8) & 0xFF;
+    color.b = argb & 0xFF;
 
     nw4r::math::MTX34 ident;
     ident._00 = 1.0f;
@@ -82,8 +85,8 @@ extern "C" void fn_801C3D40(u32 argb, u8 width, f32 left, f32 top, f32 right,
                             f32 bottom) {
     DrawLine2D(argb, width, left, top, right, top);
     DrawLine2D(argb, width, left, top, left, bottom);
-    DrawLine2D(argb, width, right, top, right, bottom);
     DrawLine2D(argb, width, left, bottom, right, bottom);
+    DrawLine2D(argb, width, right, top, right, bottom);
 }
 
 extern "C" void fn_801C3ABC(f32 x, f32 y, f32 z) {
@@ -159,7 +162,9 @@ extern "C" void fn_801C3AD0(u32 argb, int verts,
 
 extern "C" void fn_801C3AB8() {}
 
-void RPUtlLytBase::beginDrawLine(GXColor color, u16 verts, u8 width) {
+void RPUtlLytBase::beginDrawLine(u32 argb, int verts, u8 width) {
+    GXColor color;
+    SetArgb(color, argb);
     nw4r::math::MTX34 ident;
 
     ident._00 = 1.0f;

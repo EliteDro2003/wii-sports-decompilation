@@ -445,7 +445,7 @@ void fn_801C38B8(const char* pText, u32 color, int center, f32 x, f32 y,
                  f32 scale);
 void fn_801C39CC(f32 x, f32 y);
 void fn_801C39E4();
-void beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(u32 color, u16 num, u8 width);
+void beginDrawLine__12RPUtlLytBaseFUliUc(u32 color, int num, u8 width);
 void fn_801C3B94(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
 void fn_801C3CB0(u32 color, f32 x0, f32 y0, f32 x1, f32 y1);
 void fn_801C3D40(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
@@ -612,7 +612,7 @@ void fn_80320EFC(RPBowAimState* pState) {
         for (f32 col = 1.0f; col <= 16.0f; col += 1.0f) {
             f32 x;
             f32 y;
-            beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFF808000, 16, 8);
+            beginDrawLine__12RPUtlLytBaseFUliUc(0xFF808000, 16, 8);
             for (int i = 0; i < 16; i++) {
                 f32 t = 16.0f * (i / 16.0f);
                 y = y0 - sy * fn_80321FB0(pState, col, t);
@@ -624,7 +624,7 @@ void fn_80320EFC(RPBowAimState* pState) {
             fn_801C38B8(buf2, 0xFFFF00FF, 0, x, y, 0.7f);
         }
 
-        beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFF80FF80, 16, 8);
+        beginDrawLine__12RPUtlLytBaseFUliUc(0xFF80FF80, 16, 8);
         for (int i = 0; i < 16; i++) {
             f32 t = 16.0f * (i / 16.0f);
             fn_801C39CC(sx * t + x0,
@@ -640,7 +640,7 @@ void fn_80320EFC(RPBowAimState* pState) {
                         sx * (10.0f * pState->pSwing->spin) + x0,
                         36.0f + y0, 1.0f);
 
-            beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFFFFFF00, 16, 8);
+            beginDrawLine__12RPUtlLytBaseFUliUc(0xFFFFFF00, 16, 8);
             for (int i = 0; i < 16; i++) {
                 f32 t = 16.0f * (i / 16.0f);
                 f32 v = fn_80321FB0(pState, pState->pSwing->speed, t);
@@ -686,7 +686,7 @@ void fn_80320EFC(RPBowAimState* pState) {
         fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0 + w, y0);
         fn_801C3B94(0xFFFFFFFF, 16, x0, y0, x0, y0 - h);
 
-        beginDrawLine__12RPUtlLytBaseF8_GXColorUsUc(0xFFFFFF00, 32, 8);
+        beginDrawLine__12RPUtlLytBaseFUliUc(0xFFFFFF00, 32, 8);
         for (int i = 0; i < 32; i++) {
             f32 t = 16.0f * (i / 32.0f);
             fn_801C39CC(sx * t + x0, y0 - sy * GetSpeedValue(t));
