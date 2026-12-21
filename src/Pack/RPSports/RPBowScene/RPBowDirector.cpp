@@ -1,4 +1,4 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowGameModeState.h>
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
 // TODO: The debug overlay draw fn_8032F514, the large update fn_8032F6F8,

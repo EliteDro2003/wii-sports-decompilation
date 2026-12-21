@@ -1,4 +1,4 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 
 // NOTE: No official symbols exist for this unit. These functions belong to
 // PinPhysicsBody. Names are guesses.
@@ -9,7 +9,6 @@
 
 extern "C" {
 
-void fn_8032A9E4() {}
 
 /**
  * @brief Stands the pin upright at its rest height

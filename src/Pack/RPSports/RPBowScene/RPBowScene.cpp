@@ -190,10 +190,11 @@ LaneContextSubClassB::LaneContextSubClassB() {
 
 RPBowLane::~RPBowLane() {}
 
-// TODO: The destructors of RPBowCameraData (fn_8031557C), RPBowNPCManager
-// (fn_803155D4) and RPBowLaneManager (fn_8031562C) go here. They need those
-// classes to derive from IRPSysHostIOSocket with a virtual destructor in
-// place of their raw vtable pointer or padding at 0x0.
+RPBowCameraData::~RPBowCameraData() {}
+
+RPBowNPCManager::~RPBowNPCManager() {}
+
+RPBowLaneManager::~RPBowLaneManager() {}
 
 RPBowObjManager::~RPBowObjManager() {}
 

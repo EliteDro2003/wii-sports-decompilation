@@ -1,4 +1,5 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowCameraData.h>
+#include <Pack/RPSports/RPBowScene/RPBowCamera.h>
 
 #include <cmath>
 #include <cstdio>
@@ -21,7 +22,7 @@ extern "C" UnkSceneObj* lbl_804BF730;
 /**
  * @brief Computes each animation's easing normalization factor
  */
-void RPBowCameraController::InitCameraAnimations() {
+void RPBowCameraData::initCameraAnimations() {
     CameraAnimNode* pNode = nodes;
 
     for (int i = 0; i < 52; i++, pNode++) {
@@ -42,7 +43,7 @@ void RPBowCameraController::InitCameraAnimations() {
 /**
  * @brief Starts a camera animation
  */
-void RPBowCameraController::SetCameraAnimationNode(s32 nodeIndex) {
+void RPBowCameraData::setCameraAnimationNode(s32 nodeIndex) {
     std::memset(&timeState, 0, sizeof(CameraTimeState));
     currentNodeIdx = nodeIndex;
 }
@@ -50,23 +51,23 @@ void RPBowCameraController::SetCameraAnimationNode(s32 nodeIndex) {
 /**
  * @brief Resets the controller to the first animation
  */
-void RPBowCameraController::ResetCameraController() {
+void RPBowCameraData::resetCameraController() {
     std::memset(&timeState, 0, sizeof(CameraTimeState));
     currentNodeIdx = 0;
-    InitCameraAnimations();
+    initCameraAnimations();
 }
 
 /**
  * @brief Tells whether the current animation has finished
  */
-bool RPBowCameraController::IsCameraAnimFinished() {
+bool RPBowCameraData::isCameraAnimFinished() {
     return timeState.linearTime >= 0.999f;
 }
 
 /**
  * @brief Advances the current camera animation by one frame
  */
-void RPBowCameraController::UpdateCameraAnimation() {
+void RPBowCameraData::updateCameraAnimation() {
     CameraAnimNode* pNode = &nodes[currentNodeIdx];
     CameraState* pState = &state;
     f32 prevTime = timeState.linearTime;
@@ -95,7 +96,7 @@ void RPBowCameraController::UpdateCameraAnimation() {
 
     switch (pNode->animType) {
     case 0:
-        CalculateCameraPose(pState, pNode,
+        calculateCameraPose(pState, pNode,
                             timeState.easedTime * pNode->normalizationFactor);
         break;
     }
@@ -106,14 +107,14 @@ void RPBowCameraController::UpdateCameraAnimation() {
             fn_801F5634(lbl_804BF730->pFader, 1, 0, &color);
         }
 
-        SetCameraAnimationNode(pNode->nextNodeIdx);
+        setCameraAnimationNode(pNode->nextNodeIdx);
     }
 }
 
 /**
  * @brief Interpolates a node's position and angles into a camera pose
  */
-void RPBowCameraController::CalculateCameraPose(CameraState* pState,
+void RPBowCameraData::calculateCameraPose(CameraState* pState,
                                                 CameraAnimNode* pNode,
                                                 f32 progress) {
     f32 startPitch = 3.14159f * (pNode->startPitch / 180.0f);
@@ -145,7 +146,7 @@ void RPBowCameraController::CalculateCameraPose(CameraState* pState,
 /**
  * @brief Prints the current animation's name and progress to the screen
  */
-void RPBowCameraController::DebugPrintCameraInfo() {
+void RPBowCameraData::debugPrintCameraInfo() {
     char buffer[256];
     CameraAnimNode* pNode = &nodes[currentNodeIdx];
 

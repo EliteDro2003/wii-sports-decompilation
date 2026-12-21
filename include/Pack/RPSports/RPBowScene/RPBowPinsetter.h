@@ -3,11 +3,12 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
 
 //! @addtogroup rp_bow
 //! @{
 
-class RPBowPinsetter : public RP_DEBUG_STUB_1 {
+class RPBowPinsetter : public RPBowDebugObject {
 public:
     // total size: 0x4C
     virtual ~RPBowPinsetter();

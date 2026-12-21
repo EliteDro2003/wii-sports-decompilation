@@ -18,6 +18,11 @@ public:
     u8 pad0D[3];                      // offset 0xD, size 0x3
     nw4r::math::VEC3 returnStartPos;  // offset 0x10, size 0xC
 
+    void fn_80346568();
+    nw4r::math::VEC3 CalcReturnPos(f32 frame);
+    nw4r::math::VEC3 CalcWalkPos(f32 frame, f32 seatZ, bool* pSeated);
+    nw4r::math::VEC3 CalcWalkOutPos(f32 frame, f32 spotZ, bool* pReady,
+                                    f32* pRatio);
     void fn_80346E5C();
     nw4r::math::VEC3 calculateLaneSeatCenter() const;
     void initNpcMovementState(int laneIdx, int npcIdx);

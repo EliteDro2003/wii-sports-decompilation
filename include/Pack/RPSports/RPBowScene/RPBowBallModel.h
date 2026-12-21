@@ -3,12 +3,13 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowModelPair.h>
 
 //! @addtogroup rp_bow
 //! @{
 
-class RPBowBallModel : public RP_DEBUG_STUB_1 {
+class RPBowBallModel : public RPBowDebugObject {
 public:
     // total size: 0x88
     virtual ~RPBowBallModel();          // offset 0x0, size 0x4

@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
 
 //! @addtogroup rp_bow
 //! @{
@@ -13,18 +14,18 @@ struct PinMatrixPair {
     nw4r::math::MTX34 reflectionMtx;  // offset 0x30, size 0x30
 };
 
-class RPBowPinModelNagitaoshi : public RP_DEBUG_STUB_1, public IRPGrpModelCallback {
+class RPBowPinModelNagitaoshi : public RPBowDebugObject, public IRPGrpModelCallback {
 public:
     virtual ~RPBowPinModelNagitaoshi();
     virtual void VF_0x0C();                         // at 0xC
     virtual void VF_0x10();                         // at 0x10
-    virtual void copyMatrices(RPGrpModel* pOther);  // at 0x14
+    // Overrides IRPGrpModelCallback. Copies the pin matrices into the model.
+    virtual void EditWorldMtx(RPGrpModel* pOther);
 
     RPGrpModel* mpModels[2];         // offset 0x8, size 0x8
     PinMatrixPair mMatrixPairs[91];  // offset 0x10, size 0x2220
 
     RPBowPinModelNagitaoshi();
-    void fn_80340304();
     void setModels(RPGrpModel* pRealModel, RPGrpModel* pReflectionModel);
     void fn_8034021C();
     void updateModels();

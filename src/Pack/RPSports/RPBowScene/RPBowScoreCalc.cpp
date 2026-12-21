@@ -1,12 +1,6 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowScoreManager.h>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
-
-/**
- * @brief Unused table. The values look like pin columns in rack order.
- */
-extern const int lbl_80392B30[10];
-const int lbl_80392B30[10] = {3, 2, 4, 1, 3, 5, 0, 2, 4, 6};
 
 extern "C" {
 
@@ -37,12 +31,12 @@ f32 fn_8032AFE4(RPBowScoreManager* pMgr, int playerIdx, f32 currentSkill) {
             }
 
             int knocked;
-            if (i == 0 || pMgr->playerFrames[playerIdx][round].pins[i - 1].GetStandingPinCount() == 0) {
+            if (i == 0 || pMgr->playerFrames[playerIdx][round].pins[i - 1].getStandingPinCount() == 0) {
                 knocked = pMgr->playerFrames[playerIdx][round].pins[i].pinCount -
-                          pMgr->playerFrames[playerIdx][round].pins[i].GetStandingPinCount();
+                          pMgr->playerFrames[playerIdx][round].pins[i].getStandingPinCount();
             } else {
-                knocked = pMgr->playerFrames[playerIdx][round].pins[i - 1].GetStandingPinCount() -
-                          pMgr->playerFrames[playerIdx][round].pins[i].GetStandingPinCount();
+                knocked = pMgr->playerFrames[playerIdx][round].pins[i - 1].getStandingPinCount() -
+                          pMgr->playerFrames[playerIdx][round].pins[i].getStandingPinCount();
             }
 
             currentSkill = currentSkill * pMgr->mSkillKeep +

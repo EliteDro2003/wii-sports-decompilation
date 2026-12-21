@@ -1,4 +1,5 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowNPCPlayer.h>
+#include <Pack/RPSports/RPBowScene/RPBowNPCMove.h>
 
 #include <Pack/RPKernel.h>
 #include <Pack/RPUtility.h>
@@ -9,18 +10,18 @@
 // fn_80332D14, UpdateNpcLane (its
 // symbol name has a u8* parameter, but the code returns a VEC3 by value).
 
-RPBowNpcMovementState::~RPBowNpcMovementState() {}
+RPBowNPCMove::~RPBowNPCMove() {}
 
-RPBowNpcContext::~RPBowNpcContext() {}
+RPBowNPCPlayer::~RPBowNPCPlayer() {}
 
 /**
  * @brief Stores the NPC's two models and creates its movement state
  */
-void RPBowNpcContext::InitNpcInstance(RPSysKokeshi* realKokeshi,
+void RPBowNPCPlayer::initNpcInstance(RPSysKokeshi* realKokeshi,
                                       RPSysKokeshi* reflectionKokeshi) {
     mpKokeshi[0] = realKokeshi;
     mpKokeshi[1] = reflectionKokeshi;
-    movementState = new RPBowNpcMovementState();
+    movementState = new RPBowNPCMove();
     field_0x28 = 0.0f;
 }
 
@@ -28,8 +29,8 @@ void RPBowNpcContext::InitNpcInstance(RPSysKokeshi* realKokeshi,
  * @brief Stores the NPC's lane and seat
  * @details The first NPC on lane 1 starts with flag_51 set.
  */
-void RPBowNpcContext::InitNpcContext(int laneIdx, int npcIdx) {
-    movementState->InitNpcMovementState(laneIdx, npcIdx);
+void RPBowNPCPlayer::initNpcContext(int laneIdx, int npcIdx) {
+    movementState->initNpcMovementState(laneIdx, npcIdx);
 
     flag_51 = false;
     if (laneIdx == 1 && npcIdx == 0) {
@@ -43,7 +44,7 @@ void RPBowNpcContext::InitNpcContext(int laneIdx, int npcIdx) {
 /**
  * @brief Creates bounding info for both NPC models
  */
-void RPBowNpcContext::InitNpcBoundingBoxes(void* unkPtr) {
+void RPBowNPCPlayer::initNpcBoundingBoxes(void* unkPtr) {
     for (int i = 0; i < 2; i++) {
         mpKokeshi[i]->GetBodyModel()->CreateBoundingInfo(1);
         mpKokeshi[i]->GetNigaoeModel()->CreateBoundingInfo(1);
@@ -57,7 +58,7 @@ void RPBowNpcContext::InitNpcBoundingBoxes(void* unkPtr) {
 /**
  * @brief Clears the NPC's action state
  */
-void RPBowNpcContext::ResetNpcState() {
+void RPBowNPCPlayer::resetNpcState() {
     std::memset(&actionState, 0, sizeof(NpcActionState));
     field_0x44 = 0;
     pos_0x10.z = 9999.0f;
@@ -66,7 +67,7 @@ void RPBowNpcContext::ResetNpcState() {
 /**
  * @brief Shows or hides the NPC's models
  */
-void RPBowNpcContext::fn_80332C60(bool visible) {
+void RPBowNPCPlayer::fn_80332C60(bool visible) {
     mpKokeshi[0]->GetBodyModel()->SetVisible(visible);
     mpKokeshi[0]->GetNigaoeModel()->SetVisible(visible);
     mpKokeshi[0]->GetLeftHandModel()->SetVisible(visible);
@@ -76,14 +77,14 @@ void RPBowNpcContext::fn_80332C60(bool visible) {
 /**
  * @brief Sets the draw group of the NPC's models
  */
-void RPBowNpcContext::fn_80332C2C(u8 group) {
+void RPBowNPCPlayer::fn_80332C2C(u8 group) {
     mpKokeshi[0]->GetBodyModel()->SetDrawGroup(group);
     mpKokeshi[0]->GetNigaoeModel()->SetDrawGroup(group);
     mpKokeshi[0]->GetLeftHandModel()->SetDrawGroup(group);
     mpKokeshi[0]->GetRightHandModel()->SetDrawGroup(group);
 }
 
-void RPBowNpcContext::fn_80332C24() {
+void RPBowNPCPlayer::fn_80332C24() {
     movementState->fn_80346568();
 }
 
@@ -96,7 +97,7 @@ void fn_8034CFC4(NpcIdleState* pIdleState, int param_2, int param_3);
 /**
  * @brief Resets the NPC's action state and turns it to a random heading
  */
-void RPBowNpcContext::fn_80334270() {
+void RPBowNPCPlayer::fn_80334270() {
     std::memset(&actionState, 0, sizeof(NpcActionState));
     rot_0x1C.x = 0.0f;
     rot_0x1C.y = 40.0f * RPUtlRandom::getF32() + 180.0f - 20.0f;
@@ -113,7 +114,7 @@ void RPBowNpcContext::fn_80334270() {
  * idle, the ball is parked far away.
  */
 void CalculateNpcBallTransform(nw4r::math::MTX34* pOutMtx,
-                               const RPBowNpcContext* pContext) {
+                               const RPBowNPCPlayer* pContext) {
     if (pContext->actionState.npcState == NPC_STATE_IDLE) {
         nw4r::math::MTX34 parked(1.0f, 0.0f, 0.0f, 0.0f,
                                  0.0f, 1.0f, 0.0f, 0.0f,

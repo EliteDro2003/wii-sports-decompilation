@@ -1,4 +1,4 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowLane.h>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
 

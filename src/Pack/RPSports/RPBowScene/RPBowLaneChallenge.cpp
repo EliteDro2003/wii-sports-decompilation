@@ -1,4 +1,8 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowChallengeDataManager.h>
+#include <Pack/RPSports/RPBowScene/RPBowLane.h>
+#include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
+#include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
+#include <Pack/RPSports/RPBowScene/RPBowPinsetter.h>
 
 #include <cstring>
 
@@ -102,6 +106,8 @@ extern "C" void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
 extern "C" void fn_8032A404(PinPhysicsBody* pBody);
 extern "C" void fn_8032A0BC(PinPhysicsBody* pBody, f32 step);
 extern "C" void fn_80328C00(PhysicsBody* pBody);
+extern "C" void fn_80340C48(RPBowLaneRecordStore* pStore);
+extern "C" void fn_80340FEC(RPBowLaneRecordStore* pStore);
 
 static inline void SetupPreviewPin(PinPhysicsBody* pBody, BowlingPhysicsData* pData) {
     nw4r::math::VEC3 zero(0.0f, 0.0f, 0.0f);
@@ -161,7 +167,7 @@ nw4r::math::MTX34 fn_803415D8(RPBowPinCollider* pCollider, PhysicsBody* pBall) {
 /**
  * @brief Sets up the pin setter and the lane's tuning values
  */
-void fn_80342D60(LaneContext* pLane, RPBowPinSetterModel* pPinSetter) {
+void fn_80342D60(RPBowLane* pLane, RPBowPinsetter* pPinSetter) {
     pLane->fn_80327858(2, 10, 0.0f, pPinSetter);
 
     f32* pValues = reinterpret_cast<RPBowLaneTuning*>(pLane)->values;
@@ -184,25 +190,6 @@ void fn_80342D60(LaneContext* pLane, RPBowPinSetterModel* pPinSetter) {
     pValues[16] = 0.6f;
     pValues[17] = 1.0f;
 }
-
-/**
- * @brief Copies the saved records back into the work buffer
- */
-void fn_80340C48(RPBowLaneRecordStore* pStore) {
-    for (int i = 0; i < 48; i++) {
-        pStore->pWork[i] = pStore->pSaved[i];
-    }
-}
-
-/**
- * @brief Saves the work buffer's records
- */
-void fn_80340FEC(RPBowLaneRecordStore* pStore) {
-    for (int i = 0; i < 48; i++) {
-        pStore->pSaved[i] = pStore->pWork[i];
-    }
-}
-
 #pragma push
 #pragma dont_inline on
 void fn_80342D58(RPBowLaneVariant* pLane) {
@@ -236,15 +223,8 @@ void fn_80341CD4() {}
  * @brief Runs the base update, then the sub-object's update
  */
 void fn_803415A4(RPBowLaneVariant* pLane) {
-    reinterpret_cast<LaneContext*>(pLane)->fn_80325154();
+    reinterpret_cast<RPBowLane*>(pLane)->fn_80325154();
     fn_80340304(pLane->pSub);
-}
-
-/**
- * @brief Gets the byte offset of the current slot's record
- */
-int fn_80340C34(RPBowLaneVariant* pLane) {
-    return pLane->pSlot->index * 0x150 + 0x44;
 }
 
 } // extern "C"

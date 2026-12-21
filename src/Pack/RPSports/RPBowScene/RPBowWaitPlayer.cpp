@@ -1,4 +1,6 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowWaitPlayer.h>
+#include <Pack/RPSports/RPBowScene/RPBowNPCMove.h>
+#include <Pack/RPSports/RPBowScene/RPBowNpcIdleState.h>
 #include <Pack/RPGraphics/RPGrpModel.h>
 #include <Pack/RPGraphics/RPGrpModelAnm.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
@@ -7,7 +9,9 @@
 // TODO: The VEC3 table lbl_804BD270 lives in .bss, which is not in this
 // unit's split yet. Its static initializer is the last function below.
 
-RPBowPlayerLaneNpc::~RPBowPlayerLaneNpc() {}
+void RPBowNPCMove::fn_80346E5C() {}
+
+RPBowWaitPlayer::~RPBowWaitPlayer() {}
 
 void fn_8034CFC4(NpcIdleState* pIdleState, int param_2, int param_3);
 
@@ -20,7 +24,7 @@ extern nw4r::math::VEC3 lbl_804BD270[4];
  * @brief Moves the NPC with its idle animation and poses its real and
  * mirrored models
  */
-void RPBowPlayerLaneNpc::UpdateModels() {
+void RPBowWaitPlayer::updateModels() {
     NpcIdleStateSub* pSub = fn_8034C95C(&npcIdleState);
 
     pos = lbl_804BD270[index] + pSub->pos;
@@ -118,7 +122,7 @@ void RPBowPlayerLaneNpc::UpdateModels() {
 /**
  * @brief Stores the NPC's two avatars and its seat index
  */
-void RPBowPlayerLaneNpc::Init(RPSysKokeshi* realKokeshi,
+void RPBowWaitPlayer::init(RPSysKokeshi* realKokeshi,
                               RPSysKokeshi* reflectionKokeshi, int index) {
     mKokeshis[0] = realKokeshi;
     mKokeshis[1] = reflectionKokeshi;
@@ -128,7 +132,7 @@ void RPBowPlayerLaneNpc::Init(RPSysKokeshi* realKokeshi,
 /**
  * @brief Places the NPC at its seat behind the lane
  */
-void RPBowPlayerLaneNpc::SetSeatPosition() {
+void RPBowWaitPlayer::setSeatPosition() {
     const f32 seats[4][2] = {
         {0.0f, 55.0f},
         {0.0f, 61.0f},
@@ -143,7 +147,7 @@ void RPBowPlayerLaneNpc::SetSeatPosition() {
 /**
  * @brief Hides the NPC and restarts its idle animation at a random frame
  */
-void RPBowPlayerLaneNpc::HideActiveBowler() {
+void RPBowWaitPlayer::hideActiveBowler() {
     f32 frame = RPUtlRandom::getF32() *
                 mKokeshis[0]->GetBodyModel()->GetModelAnm()->GetNumFrame(
                     RPGrpModelAnm::Anm_Chr, 0);

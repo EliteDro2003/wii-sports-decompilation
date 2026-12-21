@@ -34,7 +34,6 @@ static inline EGG::CoreController* GetController(const RPBowController* pCtrl) {
 
 extern "C" {
 
-void fn_80347D08() {}
 
 void fn_80347CF8(RPBowUnk_80347CF8* pObj) {
     pObj->field_0x0 = 0;
