@@ -91,12 +91,19 @@ DATA = re.compile(r'lbl_[0-9A-F]+|"@[^"]*"|@stringBase\d*|"@stringBase\d*"')
 
 def function_lines(asm: str, fn: str, normalize: bool = True) -> Optional[List[str]]:
     lines = asm.splitlines()
-    start = None
+    # Best match wins: the exact name, then a mangled name whose base is fn
+    # ("Collide" -> "Collide__13RPUtlCollider...", not "CollideKcl__..."),
+    # then the first name that contains fn.
+    start, rank = None, 0
     for i, l in enumerate(lines):
         m = re.match(r"^\.fn (\S+),", l)
-        if m and (m.group(1) == fn or (start is None and fn in m.group(1))):
-            start = i
-            if m.group(1) == fn:
+        if not m:
+            continue
+        name = m.group(1)
+        r = 3 if name == fn else 2 if name.startswith(fn + "__") else 1 if fn in name else 0
+        if r > rank:
+            start, rank = i, r
+            if r == 3:
                 break
     if start is None:
         return None
