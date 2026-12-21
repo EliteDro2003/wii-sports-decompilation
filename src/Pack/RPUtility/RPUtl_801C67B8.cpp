@@ -172,10 +172,9 @@ void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc) {
 void fn_801C67B8(AccHistory* pHistory, int extra, f32 scale0, f32 scale1) {
     f32 threshold = pHistory->threshold;
 
-    int start;
     for (int axis = 0; axis < 3; axis++) {
-        start = pHistory->spikeStart[axis];
-        if (start >= 0) {
+        if (pHistory->spikeStart[axis] >= 0) {
+            int start = pHistory->spikeStart[axis];
             int end = pHistory->head;
             if (end < start) {
                 end += pHistory->size;
