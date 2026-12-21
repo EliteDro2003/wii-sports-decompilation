@@ -211,25 +211,25 @@ BOOL RPUtlCollisionChecker::NextSphere(Hit* pHit) {
         nw4r::math::VEC3* pNormals = mpKcl->pNormals;
 
         nw4r::math::VEC3* pN0 = &pNormals[pPrism->edge0];
-        dist[1] = Dot(&d, pN0);
+        dist[1] = d.x * pN0->x + d.y * pN0->y + d.z * pN0->z;
         if (dist[1] >= mRadius) {
             continue;
         }
 
         nw4r::math::VEC3* pN1 = &pNormals[pPrism->edge1];
-        dist[2] = Dot(&d, pN1);
+        dist[2] = d.x * pN1->x + d.y * pN1->y + d.z * pN1->z;
         if (dist[2] >= mRadius) {
             continue;
         }
 
         nw4r::math::VEC3* pN2 = &pNormals[pPrism->edge2];
-        dist[3] = Dot(&d, pN2) - pPrism->height;
+        dist[3] = d.x * pN2->x + d.y * pN2->y + d.z * pN2->z - pPrism->height;
         if (dist[3] >= mRadius) {
             continue;
         }
 
         nw4r::math::VEC3* pFace = &pNormals[pPrism->faceIndex];
-        dist[0] = Dot(&d, pFace);
+        dist[0] = d.x * pFace->x + d.y * pFace->y + d.z * pFace->z;
 
         pHit->depth = mRadius - dist[0];
         if (pHit->depth < 0.0f || pHit->depth > mpKcl->thickness) {
