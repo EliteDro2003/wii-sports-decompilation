@@ -28,6 +28,7 @@ public:
 
     void CalcState(const SceneContext* pContext);
     void CalcText(const SceneContext* pContext);
+    void CalcPanes(const SceneContext* pContext);
 
     RPSysLayout* mpLayout;               // offset 0xC, size 0x4
     s32 mAnimationState;                 // offset 0x10, size 0x4

@@ -110,6 +110,28 @@ inline void RPBowLytCountNagitaoshi::CalcState(const SceneContext* pContext) {
     }
 }
 
+inline void RPBowLytCountNagitaoshi::CalcPanes(const SceneContext* pContext) {
+    UpdatePanes(mAnmPanes, pContext);
+
+    for (int j = 0; j < 10; j++) {
+        PowerThrowsRoundPane* pPaneRev = &mAnmPanes[9 - j];
+        if (j < pContext->field_0xC40) {
+            pPaneRev->pane1->SetVisible(false);
+        } else {
+            pPaneRev->pane1->SetVisible(true);
+        }
+    }
+
+    for (int j = 0; j < 10; j++) {
+        PowerThrowsRoundPane* pPaneRev = &mAnmPanes[9 - j];
+        if (j < pContext->field_0xC40 && pContext->unkC45[j] != 0) {
+            pPaneRev->pane2->SetVisible(true);
+        } else {
+            pPaneRev->pane2->SetVisible(false);
+        }
+    }
+}
+
 inline void RPBowLytCountNagitaoshi::CalcText(const SceneContext* pContext) {
     s32 score = pContext->unkC50;
     u32 msgIdx = !RPSysStringUtility::IsSingular(score);
@@ -137,25 +159,7 @@ void RPBowLytCountNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
 
     CalcState(pContext);
 
-    UpdatePanes(mAnmPanes, pContext);
-
-    for (int j = 0; j < 10; j++) {
-        PowerThrowsRoundPane* pPaneRev = &mAnmPanes[9 - j];
-        if (j < pContext->field_0xC40) {
-            pPaneRev->pane1->SetVisible(false);
-        } else {
-            pPaneRev->pane1->SetVisible(true);
-        }
-    }
-
-    for (int j = 0; j < 10; j++) {
-        PowerThrowsRoundPane* pPaneRev = &mAnmPanes[9 - j];
-        if (j < pContext->field_0xC40 && pContext->unkC45[j] != 0) {
-            pPaneRev->pane2->SetVisible(true);
-        } else {
-            pPaneRev->pane2->SetVisible(false);
-        }
-    }
+    CalcPanes(pContext);
 
     CalcText(pContext);
 
