@@ -30,7 +30,6 @@ public:
     void setModelSlot(int index, RPGrpModel* model, RPGrpModel* altModel) ;
     virtual void Reset();
     void updateModelsLoop1(nw4r::math::MTX34* mtx);
-    void updateModelsLoop2(nw4r::math::MTX34* mtx);
     void updateModelsLoop3(nw4r::math::MTX34* mtx);
     virtual void Draw(nw4r::math::MTX34* pViewMtx);
     virtual void Update();

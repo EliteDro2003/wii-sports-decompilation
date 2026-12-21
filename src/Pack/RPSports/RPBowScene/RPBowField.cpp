@@ -80,37 +80,6 @@ inline void RPBowField::updateModelsLoop1(nw4r::math::MTX34* pMtx) {
 }
 
 /**
- * @brief Performs the second loop update on the scene models
- *
- * @param pMtx Transformation matrix
- */
-inline void RPBowField::updateModelsLoop2(nw4r::math::MTX34* pMtx) {
-    if (mSceneFlags & 1) {
-        const f32* pLaneXOffset = gLaneXOffsets;
-
-        for (int i = 0; i < 4; i++) {
-            // The two slot arrays as one [2][4] table, indexed without a branch.
-            // TODO: The loop counter, offset pointer and model address get other
-            // saved registers than in the original.
-            RPGrpModel*& rModel = reinterpret_cast<RPGrpModel*(*)[4]>(mSlotModels)[i == mCurrentSlotIndex][i];
-
-            pMtx->m[0][3] = *pLaneXOffset;
-
-            nw4r::g3d::ScnObj* pScnObj = rModel->GetScnObj();
-            if (pScnObj != NULL) {
-                pScnObj->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, pMtx);
-            }
-
-            rModel->UpdateFrame();
-            rModel->Calc();
-            rModel->Entry();
-
-            pLaneXOffset++;
-        }
-    }
-}
-
-/**
  * @brief Performs the third loop update on the scene models
  *
  * @param pMtx Transformation matrix
@@ -159,6 +128,26 @@ void RPBowField::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     PSMTXIdentity(mtx.mtx);
 
     updateModelsLoop1(&mtx);
-    updateModelsLoop2(&mtx);
+    // The lane slots. The two slot arrays work as one [2][4] table, indexed
+    // without a branch.
+    // TODO: The offset pointer and the model address swap saved registers
+    // (r28 and r30) with the original.
+    if (mSceneFlags & 1) {
+        for (int i = 0; i < 4; i++) {
+            f32 x = gLaneXOffsets[i];
+            RPGrpModel*& rModel = reinterpret_cast<RPGrpModel*(*)[4]>(mSlotModels)[i == mCurrentSlotIndex][i];
+
+            mtx.m[0][3] = x;
+
+            nw4r::g3d::ScnObj* pScnObj = rModel->GetScnObj();
+            if (pScnObj != NULL) {
+                pScnObj->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &mtx);
+            }
+
+            rModel->UpdateFrame();
+            rModel->Calc();
+            rModel->Entry();
+        }
+    }
     updateModelsLoop3(&mtx);
 }

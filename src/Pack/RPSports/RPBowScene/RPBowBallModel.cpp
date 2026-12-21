@@ -1,7 +1,8 @@
 #include <Pack/RPSports/RPBowScene/RPBowBallModel.h>
 
-// Returns a packed 32-bit color (RGBA) from the model
-extern "C" u32 fn_801C389C(RPGrpModel* pModel, int unk1, int unk2);
+// Returns a model color. A 4-byte struct comes back in r3, which the caller
+// splits into bytes.
+extern "C" GXColor fn_801C389C(RPGrpModel* pModel, int unk1, int unk2);
 
 // Applies the given color to the model
 extern "C" void fn_801C37EC(RPGrpModel* pModel, int unk1, int unk2, GXColor* pColor);
@@ -72,12 +73,7 @@ void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     worldMtx._21 *= scale;
     worldMtx._22 *= scale;
 
-    u32 packedColor = fn_801C389C(models[index].pRealModel, 0, 0);
-
-    GXColor color;
-    color.r = packedColor >> 24;
-    color.g = packedColor >> 16;
-    color.b = packedColor >> 8;
+    GXColor color = fn_801C389C(models[index].pRealModel, 0, 0);
     color.a = (s8) (255.0f * alpha);
 
     GXColor modelColor = color;
