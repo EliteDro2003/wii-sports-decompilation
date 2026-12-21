@@ -5,7 +5,8 @@
 #include <egg/gfxe.h>
 #include <egg/math.h>
 
-// NOTE: No official symbols exist for this translation unit. Names are guesses.
+// NOTE: calcView, initCamera, createData and the constructor's signature are
+// from upstream's symbols. The rest are guesses.
 
 static inline RPGrpHandle CreateSubData(RPGrpModelResManager* pResMgr,
                                         RPGrpModelResManager::Type type,
@@ -17,7 +18,7 @@ static inline RPGrpHandle CreateSubData(RPGrpModelResManager* pResMgr,
 RPSportsMenuBgModel::~RPSportsMenuBgModel() {}
 
 RPSportsMenuBgModel::RPSportsMenuBgModel(u8 viewNo, u8 drawScene,
-                                         u8 colorFrame)
+                                         u16 colorFrame)
     : mViewNo(viewNo),
       mDrawScene(drawScene),
       mColorFrame(colorFrame),
@@ -38,7 +39,7 @@ RPSportsMenuBgModel::RPSportsMenuBgModel(u8 viewNo, u8 drawScene,
         ->GetAmbientColor(0) = ambient;
 }
 
-void RPSportsMenuBgModel::LoadResource(EGG::Archive* pArchive) {
+void RPSportsMenuBgModel::createData(EGG::Archive* pArchive) {
     if (pArchive == NULL) {
         pArchive = RPSysResourceManager::LoadGameCommonArchive(-1, NULL);
     }
@@ -67,7 +68,7 @@ void RPSportsMenuBgModel::LoadResource(EGG::Archive* pArchive) {
     mpModel->SetDrawScene(mDrawScene);
 }
 
-void RPSportsMenuBgModel::Reset() {
+void RPSportsMenuBgModel::initCamera() {
     nw4r::math::VEC3 camPos(0.0f, 0.0f, 65.0f);
     mpCamera->SetPosition(camPos);
 
@@ -85,7 +86,7 @@ void RPSportsMenuBgModel::Reset() {
     mpModel->GetModelAnm()->SetUpdateRate(RPGrpModelAnm::Anm_Clr, 0, 0.0f);
 }
 
-void RPSportsMenuBgModel::Calc() {
+void RPSportsMenuBgModel::calcView() {
     mpCamera->CalcMatrix();
 
     EGG::Matrix34f mtx;

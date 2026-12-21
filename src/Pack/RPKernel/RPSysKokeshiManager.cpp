@@ -143,14 +143,14 @@ RFLExpression RPSysKokeshiManager::GetExpression(RPGrpModel* pModel) {
     }
 
 #if defined(VERSION_RSPE01_01)
-
     nw4r::g3d::ScnRfl* pScnRfl = pModel->GetScnRfl();
 
     RFLExpression expr;
     pScnRfl->GetExpression(&expr);
-
-#endif
+    return expr;
+#else
     return RFLExp_Max;
+#endif
 }
 
 /**
