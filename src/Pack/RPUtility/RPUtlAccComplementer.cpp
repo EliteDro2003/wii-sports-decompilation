@@ -54,12 +54,6 @@ struct AccHistory {
     }
 };
 
-struct BoxPadState {
-    u8 _00[0x4];
-    u8 data0[0xC];  // at 0x4
-    u8 data1[0x20]; // at 0x10
-};
-
 static inline f32 Abs(f32 x) {
     return x > 0.0f ? x : -x;
 }
@@ -77,15 +71,6 @@ static inline Vec2 Hermite(const nw4r::math::VEC2& rP0,
     out.x = rP0.x * h00 + rP1.x * h01 + rT0.x * h10 + rT1.x * h11;
     out.y = rP0.y * h00 + rP1.y * h01 + rT0.y * h10 + rT1.y * h11;
     return out;
-}
-
-extern "C" {
-
-void fn_801C72A0(BoxPadState* pState) {
-    std::memset(pState->data1, 0, sizeof(pState->data1));
-    std::memset(pState->data0, 0, sizeof(pState->data0));
-}
-
 }
 
 AccHistoryEntry::AccHistoryEntry() {}

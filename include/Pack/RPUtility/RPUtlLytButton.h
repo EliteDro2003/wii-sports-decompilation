@@ -21,7 +21,7 @@ class Pane;
 
 /**
  * @brief Optional frame number per button animation
- * (RPSports_801CCB70.cpp)
+ * (RPUtlVarTable.cpp)
  */
 class RPUtlLytButtonFrameTable {
 public:
@@ -41,7 +41,7 @@ private:
 };
 
 /**
- * @brief Layout pane with one animation per state (RPUtl_801CB500.cpp)
+ * @brief Layout pane with one animation per state (RPUtlLytButton.cpp)
  * @details Animations 2 and 6 play backwards from the end.
  */
 class RPUtlLytButton {
