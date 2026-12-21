@@ -56,7 +56,7 @@ struct PhysicsBody {
 
     PhysicsBodyState state;  // offset 0x4, size 0xF4
     u8 flags;                // offset 0xF8, size 0x1
-    u8 pad_F9[0x3];          // offset 0xF9, size 0x3
+    // 3 bytes of padding (not a member: the copy assignment skips them)
 
     void fn_8032A81C();
     void fn_80329088(float, float, float, float);
@@ -73,10 +73,7 @@ struct PinPhysicsBody : public PhysicsBody {
     // total size: 0x2B4
     // PhysicsBody                  // offset 0x0, size 0xFC
     nw4r::math::VEC3 field_0xFC;    // offset 0xFC, size 0xC
-    nw4r::math::VEC3 unkVec_0x108;  // offset 0x108, size 0xC
-    nw4r::math::VEC3 unkVec_0x114;  // offset 0x114, size 0xC
-    nw4r::math::VEC3 unkVec_0x120;  // offset 0x120, size 0xC
-    nw4r::math::VEC3 unkVec_0x12C;  // offset 0x12C, size 0xC
+    nw4r::math::MTX34 restMtx;      // offset 0x108, size 0x30
     nw4r::math::VEC3 unkVec_0x138;  // offset 0x138, size 0xC
     nw4r::math::VEC3 unkVec_0x144;  // offset 0x144, size 0xC
     nw4r::math::VEC3 unkVec_0x150;  // offset 0x150, size 0xC
@@ -84,8 +81,8 @@ struct PinPhysicsBody : public PhysicsBody {
     float field_0x168;              // offset 0x168, size 0x4
     float field_0x16C;              // offset 0x16C, size 0x4
     PinSubVecs pinVecs[8];          // offset 0x170, size 0xE0
-    u8 unkFlag_0x250;               // offset 0x250, size 0x1
-    u8 isActive;                    // offset 0x251, size 0x1
+    bool unkFlag_0x250;             // offset 0x250, size 0x1
+    bool isActive;                  // offset 0x251, size 0x1
     u8 pad_0x252[0x2];              // offset 0x252, size 0x2
     void* unkPtr_0x254;             // offset 0x254, size 0x4
     void* unkPtr_0x258;             // offset 0x258, size 0x4
@@ -110,7 +107,8 @@ struct PinPhysicsBody : public PhysicsBody {
     u8 pad_0x29D[0x3];              // offset 0x29D, size 0x3
     void* unkPtr_0x2A0;             // offset 0x2A0, size 0x4
     int unkCounter_0x2A4;           // offset 0x2A4, size 0x4
-    void* field_0x2A8;              // offset 0x2A8, size 0x4
+    bool isSettled;                 // offset 0x2A8, size 0x1
+    u8 pad_0x2A9[0x3];              // offset 0x2A9, size 0x3
     int unkCounter_0x2AC;           // offset 0x2AC, size 0x4
     f32 field_0x2B0;                // offset 0x2B0, size 0x4
 
