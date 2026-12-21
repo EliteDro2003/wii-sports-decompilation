@@ -1,0 +1,9 @@
+# Sources for tools/daily_sync.py, one per line:
+#   name  url  branch  mode
+# mode "merge":  merge into this fork (in file order) and measure progress.
+# mode "report": measure progress only.
+# Lines starting with # are ignored. The remote is added as <name> if missing.
+
+upstream  https://github.com/doldecomp/ogws.git     master  merge
+kiwi515   https://github.com/kiwi515/ogws.git       master  merge
+alex9303  https://github.com/Alex9303/ogws.git      Bowling report

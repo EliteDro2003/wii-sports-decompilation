@@ -3,6 +3,7 @@
 This is a private spin-off of doldecomp/ogws (the Wii Sports matching decompilation). Its goal is a native source port to Meta Quest 3.
 
 - At the start of a session, read [HANDOFF.md](HANDOFF.md) (current state, environment, blockers) and [ROADMAP.md](ROADMAP.md) (the plan).
+- Daily sync: if [progress/latest.md](progress/latest.md) is missing or not dated today, run the daily sync in the background at the start of the session, following [docs/daily_sync.md](docs/daily_sync.md). Show the owner its progress table when it finishes.
 - At the end of a session that changed anything:
   - Update HANDOFF.md: the "Last updated" date, any changed state, and a new entry at the top of the session log.
   - Tick the finished items in ROADMAP.md.

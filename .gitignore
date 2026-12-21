@@ -34,3 +34,6 @@ compile_commands.json
 /*.txt
 *.exe
 *.DS_Store
+
+# Daily sync worktrees (tools/daily_sync.py)
+.sync/
