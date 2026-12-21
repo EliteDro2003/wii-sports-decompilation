@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
 
 //! @addtogroup rp_bow
 //! @{
@@ -43,14 +44,11 @@ struct KokeshiGroupPair {
     RPSysKokeshi* reflectionKokeshi; // offset 0x4, size 0x4
 };
 
-class RPBowPlayer : public IRPSysHostIOSocket {
+class RPBowPlayer : public RPBowDebugObject, public IRPSysHostIOSocket {
 public:
     // total size: 0x130
     virtual ~RPBowPlayer();
-    virtual void VF_0x08();    // vtable index 2 (offset 0x8)
-    virtual void VF_0x0C(int); // vtable index 3 (offset 0xC)
 
-    void* unkPtr_0x04;           // offset 0x4, size 0x4
     u32 mCurrentGroup;           // offset 0x8, size 0x4
     float field_0x0C;            // offset 0xC, size 0x4
     float field_0x10;            // offset 0x10, size 0x4
@@ -99,9 +97,9 @@ public:
     void initialize();
     void registerGroups(int index, RPSysKokeshi* realKokeshi,
                         RPSysKokeshi* reflectionKokeshi);
-    void setModelData(s16 arg1, s16 arg2, s16 arg3, RPGrpModel* model);
+    void setModelData(u16 idD4, u16 idD6, u16 idD8, RPGrpModel* model);
     void setAnimation(u16 indexA, u16 indexB);
-    void reset(int arg1, int arg2);
+    void reset(int alternate, u8 flag);
     void startThrow();
     void setVisibility(bool enable);
     void setDrawGroup(u8 drawGroup);
