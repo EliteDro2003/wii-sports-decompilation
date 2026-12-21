@@ -54,23 +54,14 @@ public:
 
 extern "C" {
 
-extern u8 lbl_804BF9A4;
-extern f32 lbl_804BF9A0;
+f32 lbl_804BF9A0;
+u8 lbl_804BF9A4;
 extern u32 lbl_804BE960;
 
-/**
- * @brief Sets the paused flag the sound helpers check
- */
-void fn_80315990(u8 paused) {
-    lbl_804BF9A4 = paused;
-}
+// With -inline deferred, MWCC emits functions in reverse source order, so
+// they are written here from the highest address down.
 
-static inline u16 RPBowSndRandom() {
-    lbl_804BE960 = lbl_804BE960 * 0x19660D + 0x3C6EF35F;
-    return lbl_804BE960 >> 16;
-}
-
-void fn_80315998(RPBowSndObject* pObj, u32 id, int num, f32 strength) {
+void fn_8031630C(RPBowSndObject* pObj, int type, f32 strength) {
     if (lbl_804BF9A4 == 1) {
         return;
     }
@@ -79,16 +70,214 @@ void fn_80315998(RPBowSndObject* pObj, u32 id, int num, f32 strength) {
         return;
     }
 
-    nw4r::snd::SoundHandle* pHandle = pObj->StartSound(id, 0);
+    nw4r::snd::SoundHandle* pHandle;
+    if (type == 0) {
+        pHandle = pObj->StartSoundB(0x15, 0);
+    } else {
+        pHandle = pObj->StartSoundB(0x16, 0);
+    }
+
     if (pHandle == NULL) {
         return;
     }
 
-    if (num > 20) {
-        num = 20;
+    f32 volume = 0.5f * strength + 0.5f;
+    if (volume > 1.0f) {
+        volume = 1.0f;
+    }
+    if (volume < 0.0f) {
+        volume = 0.0f;
+    }
+    pHandle->SetVolume(volume, 0);
+    pHandle->SetPitch(0.2f * strength + 0.9f);
+}
+
+void fn_8031617C(RPBowSndObject* pObj, int type, f32 strength) {
+    if (lbl_804BF9A4 == 1) {
+        return;
     }
 
-    f32 volume = (0.5f * strength + 0.5f) * (-0.05f * num + 1.0f) + 0.1f;
+    if (strength < 0.002f) {
+        return;
+    }
+
+    f32 value;
+    if (1.0f == strength && 1.0f == lbl_804BF9A0) {
+        f32 r = 0.15f * RPUtlRandom::getF32();
+        value = strength - r;
+    } else {
+        value = strength;
+    }
+    lbl_804BF9A0 = strength;
+
+    nw4r::snd::SoundHandle* pHandle;
+    if (type == 0) {
+        pHandle = pObj->StartSoundB(0x19, 0);
+    } else {
+        pHandle = pObj->StartSoundB(0x1A, 0);
+    }
+
+    if (pHandle == NULL) {
+        return;
+    }
+
+    f32 volume = 0.5f * value + 0.5f;
+    if (volume > 1.0f) {
+        volume = 1.0f;
+    }
+    if (volume < 0.0f) {
+        volume = 0.0f;
+    }
+    pHandle->SetVolume(volume, 0);
+    pHandle->SetPitch(0.2f * value + 0.9f);
+}
+
+void fn_80316070(RPBowSndObject* pObj, int type, f32 strength) {
+    if (lbl_804BF9A4 == 1) {
+        return;
+    }
+
+    if (strength < 0.002f) {
+        return;
+    }
+
+    nw4r::snd::SoundHandle* pHandle;
+    if (type == 0) {
+        pHandle = pObj->StartSoundB(0x1B, 0);
+    } else {
+        pHandle = pObj->StartSoundB(0x1C, 0);
+    }
+
+    if (pHandle == NULL) {
+        return;
+    }
+
+    f32 volume = 0.5f * strength + 0.5f;
+    if (volume > 1.0f) {
+        volume = 1.0f;
+    }
+    if (volume < 0.0f) {
+        volume = 0.0f;
+    }
+    pHandle->SetVolume(volume, 0);
+    pHandle->SetPitch(0.2f * strength + 0.9f);
+}
+
+void fn_80315F14(RPBowSndObject* pObj, int type, f32 strength) {
+    if (lbl_804BF9A4 == 1) {
+        return;
+    }
+
+    if (strength < 0.002f) {
+        return;
+    }
+
+    nw4r::snd::SoundHandle* pHandle;
+    if (strength > 0.7f) {
+        if (type == 0) {
+            pHandle = pObj->StartSoundB(0x1E, 0);
+        } else {
+            pHandle = pObj->StartSoundB(0x1F, 0);
+        }
+    } else {
+        if (type == 0) {
+            pHandle = pObj->StartSoundB(0x20, 0);
+        } else {
+            pHandle = pObj->StartSoundB(0x21, 0);
+        }
+    }
+
+    if (pHandle == NULL) {
+        return;
+    }
+
+    f32 volume = 0.5f * strength + 0.5f;
+    if (volume > 1.0f) {
+        volume = 1.0f;
+    }
+    if (volume < 0.0f) {
+        volume = 0.0f;
+    }
+    pHandle->SetVolume(volume, 0);
+    pHandle->SetPitch(0.2f * strength + 0.9f);
+}
+
+void fn_80315DB0(RPBowSndObject* pObj, f32 strength) {
+    if (lbl_804BF9A4 == 1) {
+        return;
+    }
+
+    // The new seed is computed before the parity read and stored after it.
+    // Storing it first moves the count load after the store.
+    u32 seed = lbl_804BE960 * 0x19660D + 0x3C6EF35F;
+    int odd = pObj->count & 1;
+    lbl_804BE960 = seed;
+    u16 rnd = (u16)(seed >> 16) >> 14;
+    int id;
+    if (odd == 1) {
+        if (rnd == 3 && !pObj->altLeft && !pObj->altRight) {
+            pObj->altLeft = TRUE;
+            id = 0;
+        } else {
+            pObj->altLeft = FALSE;
+            id = 1;
+        }
+    } else {
+        if (rnd == 3 && !pObj->altLeft && !pObj->altRight) {
+            pObj->altRight = TRUE;
+            id = 2;
+        } else {
+            pObj->altRight = FALSE;
+            id = 3;
+        }
+    }
+
+    pObj->count++;
+    nw4r::snd::SoundHandle* pHandle = pObj->StartSound(id + 0x23, 0);
+    if (pHandle == NULL) {
+        return;
+    }
+
+    if (strength > 1.0f) {
+        strength = 1.0f;
+    }
+    if (strength < 0.0f) {
+        strength = 0.0f;
+    }
+    pHandle->SetVolume(strength, 0);
+}
+
+void fn_80315C58(RPBowSndObject* pObj, u32 id, int type, f32 strength) {
+    if (lbl_804BF9A4 == 1) {
+        return;
+    }
+
+    nw4r::snd::SoundHandle* pHandle = NULL;
+    if (strength < 0.002f) {
+        return;
+    }
+
+    if (id == 0x11) {
+        if (type == 0) {
+            pHandle = pObj->StartSoundC(0x11, 0);
+        } else {
+            pHandle = pObj->StartSoundC(0x12, 0);
+        }
+    }
+
+    if (id == 0x13) {
+        if (type == 0) {
+            pHandle = pObj->StartSoundC(0x13, 0);
+        } else {
+            pHandle = pObj->StartSoundC(0x14, 0);
+        }
+    }
+
+    if (pHandle == NULL) {
+        return;
+    }
+
+    f32 volume = 2.0f * strength;
     if (volume > 1.0f) {
         volume = 1.0f;
     }
@@ -155,37 +344,25 @@ void fn_80315A88(RPBowSndObject* pObj, u32 id, int type, f32 strength) {
     }
 }
 
-void fn_80315C58(RPBowSndObject* pObj, u32 id, int type, f32 strength) {
+void fn_80315998(RPBowSndObject* pObj, u32 id, int num, f32 strength) {
     if (lbl_804BF9A4 == 1) {
         return;
     }
 
-    nw4r::snd::SoundHandle* pHandle = NULL;
     if (strength < 0.002f) {
         return;
     }
 
-    if (id == 0x11) {
-        if (type == 0) {
-            pHandle = pObj->StartSoundC(0x11, 0);
-        } else {
-            pHandle = pObj->StartSoundC(0x12, 0);
-        }
-    }
-
-    if (id == 0x13) {
-        if (type == 0) {
-            pHandle = pObj->StartSoundC(0x13, 0);
-        } else {
-            pHandle = pObj->StartSoundC(0x14, 0);
-        }
-    }
-
+    nw4r::snd::SoundHandle* pHandle = pObj->StartSound(id, 0);
     if (pHandle == NULL) {
         return;
     }
 
-    f32 volume = 2.0f * strength;
+    if (num > 20) {
+        num = 20;
+    }
+
+    f32 volume = (0.5f * strength + 0.5f) * (-0.05f * num + 1.0f) + 0.1f;
     if (volume > 1.0f) {
         volume = 1.0f;
     }
@@ -195,187 +372,25 @@ void fn_80315C58(RPBowSndObject* pObj, u32 id, int type, f32 strength) {
     pHandle->SetVolume(volume, 0);
 }
 
-void fn_80315DB0(RPBowSndObject* pObj, f32 strength) {
-    if (lbl_804BF9A4 == 1) {
-        return;
-    }
+/**
+ * @brief Sets the paused flag the sound helpers check
+ */
+void fn_80315990(u8 paused) {
+    lbl_804BF9A4 = paused;
+}
 
-    int odd = pObj->count & 1;
-    u16 rnd = RPBowSndRandom() >> 14;
-    int id;
-    if (odd == 1) {
-        if (rnd == 3 && !pObj->altLeft && !pObj->altRight) {
-            pObj->altLeft = TRUE;
-            id = 0;
-        } else {
-            pObj->altLeft = FALSE;
-            id = 1;
-        }
-    } else {
-        if (rnd == 3 && !pObj->altLeft && !pObj->altRight) {
-            pObj->altRight = TRUE;
-            id = 2;
-        } else {
-            pObj->altRight = FALSE;
-            id = 3;
-        }
-    }
 
-    pObj->count++;
-    nw4r::snd::SoundHandle* pHandle = pObj->StartSound(id + 0x23, 0);
-    if (pHandle == NULL) {
-        return;
-    }
-
-    if (strength > 1.0f) {
-        strength = 1.0f;
-    }
+// Not in the final game (stripped by the linker), but needed to order the
+// float constants. The name and body are guesses.
+f32 RPBowSndStripped(f32 strength, int num, u32 count) {
     if (strength < 0.0f) {
-        strength = 0.0f;
+        return 0.0f;
     }
-    pHandle->SetVolume(strength, 0);
-}
-
-void fn_80315F14(RPBowSndObject* pObj, int type, f32 strength) {
-    if (lbl_804BF9A4 == 1) {
-        return;
-    }
-
     if (strength < 0.002f) {
-        return;
+        return 0.0f;
     }
-
-    nw4r::snd::SoundHandle* pHandle;
-    if (strength > 0.7f) {
-        if (type == 0) {
-            pHandle = pObj->StartSoundB(0x1E, 0);
-        } else {
-            pHandle = pObj->StartSoundB(0x1F, 0);
-        }
-    } else {
-        if (type == 0) {
-            pHandle = pObj->StartSoundB(0x20, 0);
-        } else {
-            pHandle = pObj->StartSoundB(0x21, 0);
-        }
-    }
-
-    if (pHandle == NULL) {
-        return;
-    }
-
-    f32 volume = 0.5f * strength + 0.5f;
-    if (volume > 1.0f) {
-        volume = 1.0f;
-    }
-    if (volume < 0.0f) {
-        volume = 0.0f;
-    }
-    pHandle->SetVolume(volume, 0);
-    pHandle->SetPitch(0.2f * strength + 0.9f);
+    f32 volume = (0.5f * strength + 0.5f) * (-0.05f * num + 1.0f) + 0.1f;
+    return volume + count;
 }
-
-void fn_80316070(RPBowSndObject* pObj, int type, f32 strength) {
-    if (lbl_804BF9A4 == 1) {
-        return;
-    }
-
-    if (strength < 0.002f) {
-        return;
-    }
-
-    nw4r::snd::SoundHandle* pHandle;
-    if (type == 0) {
-        pHandle = pObj->StartSoundB(0x1B, 0);
-    } else {
-        pHandle = pObj->StartSoundB(0x1C, 0);
-    }
-
-    if (pHandle == NULL) {
-        return;
-    }
-
-    f32 volume = 0.5f * strength + 0.5f;
-    if (volume > 1.0f) {
-        volume = 1.0f;
-    }
-    if (volume < 0.0f) {
-        volume = 0.0f;
-    }
-    pHandle->SetVolume(volume, 0);
-    pHandle->SetPitch(0.2f * strength + 0.9f);
-}
-
-void fn_8031617C(RPBowSndObject* pObj, int type, f32 strength) {
-    if (lbl_804BF9A4 == 1) {
-        return;
-    }
-
-    if (strength < 0.002f) {
-        return;
-    }
-
-    f32 value;
-    if (1.0f == strength && 1.0f == lbl_804BF9A0) {
-        f32 r = 0.15f * RPUtlRandom::getF32();
-        value = strength - r;
-    } else {
-        value = strength;
-    }
-    lbl_804BF9A0 = strength;
-
-    nw4r::snd::SoundHandle* pHandle;
-    if (type == 0) {
-        pHandle = pObj->StartSoundB(0x19, 0);
-    } else {
-        pHandle = pObj->StartSoundB(0x1A, 0);
-    }
-
-    if (pHandle == NULL) {
-        return;
-    }
-
-    f32 volume = 0.5f * value + 0.5f;
-    if (volume > 1.0f) {
-        volume = 1.0f;
-    }
-    if (volume < 0.0f) {
-        volume = 0.0f;
-    }
-    pHandle->SetVolume(volume, 0);
-    pHandle->SetPitch(0.2f * value + 0.9f);
-}
-
-void fn_8031630C(RPBowSndObject* pObj, int type, f32 strength) {
-    if (lbl_804BF9A4 == 1) {
-        return;
-    }
-
-    if (strength < 0.002f) {
-        return;
-    }
-
-    nw4r::snd::SoundHandle* pHandle;
-    if (type == 0) {
-        pHandle = pObj->StartSoundB(0x15, 0);
-    } else {
-        pHandle = pObj->StartSoundB(0x16, 0);
-    }
-
-    if (pHandle == NULL) {
-        return;
-    }
-
-    f32 volume = 0.5f * strength + 0.5f;
-    if (volume > 1.0f) {
-        volume = 1.0f;
-    }
-    if (volume < 0.0f) {
-        volume = 0.0f;
-    }
-    pHandle->SetVolume(volume, 0);
-    pHandle->SetPitch(0.2f * strength + 0.9f);
-}
-
 
 } // extern "C"

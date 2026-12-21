@@ -1777,7 +1777,7 @@ config.libs = [
         "progress_category": "bowling",  # str | List[str]
         "objects": [
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowScene.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowSound.cpp"),
+            Object(Matching, "Pack/RPSports/RPBowScene/RPBowSound.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowObjManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowCamera.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowAccAnalyzer.cpp"),
