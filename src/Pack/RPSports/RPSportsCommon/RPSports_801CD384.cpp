@@ -1,5 +1,6 @@
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsRecordLyt.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 
 #include <nw4r/lyt.h>
 
@@ -7,18 +8,12 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
-struct UnkGameSetup {
-    u8 _00[0xAC];
-    void* pAC; // at 0xAC
-};
-
 extern "C" s32 lbl_804BF6E8;
-extern "C" UnkGameSetup* lbl_804BF708;
 extern "C" void* lbl_804BF740;
 
 extern "C" void* fn_801F9390(void* pMgr, s32 player);
 extern "C" u16 fn_801F7E54(void* pRecord);
-extern "C" s8 fn_801F7DE4(void* pRecord, void* p);
+extern "C" s8 fn_801F7DE4(void* pRecord, u32 x);
 extern "C" f32 fn_801F8360(void* pRecord, int x);
 extern "C" u16 fn_801F8118(void* pRecord);
 extern "C" s32 fn_801F8534(void* pRecord);
@@ -160,7 +155,9 @@ void RPSportsRecordLyt::Calc(const RPSportsLayoutArg* pArg) {
             RPSysStringUtility::GetStringHalfSizeNumber(0, skill, 32, false);
         } else {
             RPSysStringUtility::GetStringHalfSizeNumber(
-                fn_801F7DE4(pRecord, lbl_804BF708->pAC), best, 32, true);
+                fn_801F7DE4(pRecord,
+                            RPSportsStaticMem::instance()->GetUnkAC()),
+                best, 32, true);
             RPSysStringUtility::GetStringHalfSizeNumber(
                 (s32)fn_801F8360(pRecord, 0), skill, 32, false);
         }
@@ -170,47 +167,48 @@ void RPSportsRecordLyt::Calc(const RPSportsLayoutArg* pArg) {
             noRecord = true;
         }
         if (lbl_804BF6E8 == 1 &&
-            fn_801F7DE4(pRecord, lbl_804BF708->pAC) == 99) {
+            fn_801F7DE4(pRecord, RPSportsStaticMem::instance()->GetUnkAC()) ==
+                99) {
             noRecord = true;
         }
 
-        Row& r = mRows[row];
-        r.pRoot->SetVisible(true);
+        mRows[row].pRoot->SetVisible(true);
 
         if (noRecord && !ranked) {
-            r.pNumBest->setText(L"---", 0);
+            mRows[row].pNumBest->setText(L"---", 0);
         } else {
-            r.pNumBest->setText(best, 0);
+            mRows[row].pNumBest->setText(best, 0);
         }
 
-        r.pNumSkill->setText(skill, 0);
-        r.pBaseL->applyPlayerColor(player);
-        r.pBaseS->applyPlayerColor(player);
-        r.pName->setMessage(mpMessage, 0x5A47, 0, 1, fn_801F8534(pRecord));
+        mRows[row].pNumSkill->setText(skill, 0);
+        mRows[row].pBaseL->applyPlayerColor(player);
+        mRows[row].pBaseS->applyPlayerColor(player);
+        mRows[row].pName->setMessage(mpMessage, 0x5A47, 0, 1,
+                                     fn_801F8534(pRecord));
 
         if (!ranked) {
-            r.pSkill->setMessage(mpMessage, 0x5A4A, 0, 0);
-            r.pBest->setMessage(mpMessage, 0x5A48, 0, 0);
-            r.pNumSkill->SetVisible(true);
-            r.pSkill->SetVisible(true);
-            r.pBaseL->SetVisible(true);
-            r.pBaseS->SetVisible(false);
-            r.pBgL->SetVisible(true);
-            r.pBgS->SetVisible(false);
-            r.pTLineL->SetVisible(true);
-            r.pTLineS->SetVisible(false);
+            mRows[row].pSkill->setMessage(mpMessage, 0x5A4A, 0, 0);
+            mRows[row].pBest->setMessage(mpMessage, 0x5A48, 0, 0);
+            mRows[row].pNumSkill->SetVisible(true);
+            mRows[row].pSkill->SetVisible(true);
+            mRows[row].pBaseL->SetVisible(true);
+            mRows[row].pBaseS->SetVisible(false);
+            mRows[row].pBgL->SetVisible(true);
+            mRows[row].pBgS->SetVisible(false);
+            mRows[row].pTLineL->SetVisible(true);
+            mRows[row].pTLineS->SetVisible(false);
             mpBLineL->SetVisible(true);
             mpBLineS->SetVisible(false);
         } else {
-            r.pBest->setMessage(mpMessage, 0x5A4C, 0, 0);
-            r.pNumSkill->SetVisible(false);
-            r.pSkill->SetVisible(false);
-            r.pBaseL->SetVisible(false);
-            r.pBaseS->SetVisible(true);
-            r.pBgL->SetVisible(false);
-            r.pBgS->SetVisible(true);
-            r.pTLineL->SetVisible(false);
-            r.pTLineS->SetVisible(true);
+            mRows[row].pBest->setMessage(mpMessage, 0x5A4C, 0, 0);
+            mRows[row].pNumSkill->SetVisible(false);
+            mRows[row].pSkill->SetVisible(false);
+            mRows[row].pBaseL->SetVisible(false);
+            mRows[row].pBaseS->SetVisible(true);
+            mRows[row].pBgL->SetVisible(false);
+            mRows[row].pBgS->SetVisible(true);
+            mRows[row].pTLineL->SetVisible(false);
+            mRows[row].pTLineS->SetVisible(true);
             mpBLineL->SetVisible(false);
             mpBLineS->SetVisible(true);
         }

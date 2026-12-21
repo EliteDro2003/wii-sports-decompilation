@@ -88,33 +88,38 @@ void RPSportsPlayerIntroLyt::Reset() {
     mIsSePlayed = false;
 }
 
+inline void RPSportsPlayerIntroLyt::CalcLed(const RPSportsLayoutArg* pArg,
+                                            int i) {
+    int on = 0;
+    s32 remote = fn_801F93C4(lbl_804BF740, pArg->player);
+
+    if (i == EGG_GET_INSTANCE(EGG::CoreControllerMgr)
+                 ->getNthController(remote)
+                 ->getChannelID()) {
+        on = 1;
+    }
+
+    if (on != mLedStates[i]) {
+        if (mLedStates[i] >= 0) {
+            RPSysLayout::unbindAnmObjToPane(mpLedAnms[i][mLedStates[i]],
+                                            mpLedPanes[i], true);
+        }
+
+        RPSysLayout::bindAnmObjToPane(mpLedAnms[i][on], mpLedPanes[i],
+                                      true);
+
+        RPSysLytAnmObj* pAnm = mpLedAnms[i][on];
+        pAnm->setFrame(pAnm->getStartFrame());
+        pAnm->setFlags(0);
+        pAnm->setEnabled(true);
+
+        mLedStates[i] = on;
+    }
+}
+
 inline void RPSportsPlayerIntroLyt::CalcLeds(const RPSportsLayoutArg* pArg) {
     for (int i = 0; i < LED_MAX; i++) {
-        int on = 0;
-        s32 remote = fn_801F93C4(lbl_804BF740, pArg->player);
-
-        if (i == EGG_GET_INSTANCE(EGG::CoreControllerMgr)
-                     ->getNthController(remote)
-                     ->getChannelID()) {
-            on = 1;
-        }
-
-        if (on != mLedStates[i]) {
-            if (mLedStates[i] >= 0) {
-                RPSysLayout::unbindAnmObjToPane(mpLedAnms[i][mLedStates[i]],
-                                                mpLedPanes[i], true);
-            }
-
-            RPSysLayout::bindAnmObjToPane(mpLedAnms[i][on], mpLedPanes[i],
-                                          true);
-
-            RPSysLytAnmObj* pAnm = mpLedAnms[i][on];
-            pAnm->setFrame(pAnm->getStartFrame());
-            pAnm->setFlags(0);
-            pAnm->setEnabled(true);
-
-            mLedStates[i] = on;
-        }
+        CalcLed(pArg, i);
     }
 }
 

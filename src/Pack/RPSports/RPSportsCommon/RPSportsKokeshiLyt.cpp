@@ -69,8 +69,7 @@ void RPSportsKokeshiLyt::Init(RPSysLytResAccessor* pAccessor,
                               RPSysMessage* pMessage) {
     mpLayout = RPSysLayout::create(NULL, pAccessor, "BwgGlfScorecard_00.brlyt");
     mpPlayerRoot = mpLayout->findPane("N_playerRoot_00");
-    RPSysLytTextBox* pRecord;
-    RPSysLytTextBox* pRecordSD;
+    RPSysLytTextBox* pRecordText[2]; // The text and its drop shadow
 
     for (int i = 0; i < 4; i++) {
         char name[64];
@@ -90,11 +89,11 @@ void RPSportsKokeshiLyt::Init(RPSysLytResAccessor* pAccessor,
         row.pRecord = mpLayout->findPane(name);
 
         std::sprintf(name, "T_record_%02d", i);
-        pRecord = mpLayout->findTextBox(name);
+        pRecordText[0] = mpLayout->findTextBox(name);
         std::sprintf(name, "T_recordSD_%02d", i);
-        pRecordSD = mpLayout->findTextBox(name);
-        pRecord->setMessage(pMessage, 0x65A5, 0, 0);
-        pRecordSD->setMessage(pMessage, 0x65A5, 0, 0);
+        pRecordText[1] = mpLayout->findTextBox(name);
+        pRecordText[0]->setMessage(pMessage, 0x65A5, 0, 0);
+        pRecordText[1]->setMessage(pMessage, 0x65A5, 0, 0);
 
         std::sprintf(name, "T_ranking_%02d", i);
         row.pRankingText = mpLayout->findTextBox(name);
@@ -149,6 +148,8 @@ void RPSportsKokeshiLyt::Reset() {
  * @brief Sorts the players by score and plays the animations
  */
 void RPSportsKokeshiLyt::Calc(const RPSportsLayoutArg* pArg) {
+    s32 num;
+    Row* pRows;
     bool opened = false;
     int frame = lbl_804BF6E8 == 0 ? 8 : 0;
 
@@ -198,9 +199,9 @@ void RPSportsKokeshiLyt::Calc(const RPSportsLayoutArg* pArg) {
                 mpOutAnm[i]->play(frame);
             }
 
+            pRows = mRows;
             for (int i = 0; i < 4; i++) {
-                Row& row = mRows[i];
-                row.pEffect->fade();
+                pRows[i].pEffect->fade();
             }
 
             mState = EState_Out;
@@ -213,8 +214,8 @@ void RPSportsKokeshiLyt::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
-    s32 num = pArg->playerNum;
-    Row* pRows = mRows;
+    num = pArg->playerNum;
+    pRows = mRows;
 
     for (int i = 0; i < 4; i++) {
         if (i < num) {
@@ -298,10 +299,11 @@ void RPSportsKokeshiLyt::Calc(const RPSportsLayoutArg* pArg) {
         pRows[i].pIcon = mpIcons[player];
     }
 
-    nw4r::math::VEC2 pos(
+    int idx = num - 1;
+    f32 x =
         lbl_803C1CB0[EGG::Screen::GetTVMode() != EGG::Screen::TV_MODE_STD]
-                    [num - 1],
-        mpPlayerRoot->GetTranslate().y);
+                    [idx];
+    nw4r::math::VEC2 pos(x, mpPlayerRoot->GetTranslate().y);
     mpPlayerRoot->SetTranslate(pos);
 
     mpLayout->calc();
