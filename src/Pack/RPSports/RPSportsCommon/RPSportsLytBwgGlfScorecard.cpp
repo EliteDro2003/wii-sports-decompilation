@@ -34,6 +34,22 @@ extern "C" s8 fn_801F7AB0(void* pRecord, u32 x);
 // Out-of-line copy of RPGrpRenderer::GetCurrentScreen (Bowling calls it)
 extern "C" RPGrpScreen* fn_801CEFC4() DECOMP_DONT_INLINE;
 
+// TODO: The destructor below matches, and defining it first puts it last in
+// .text, as in the game. Two problems remain before this unit can link:
+// - Nothing references the vtable (the constructor was stripped from the
+//   game), so the linker strips the vtable, the destructor and its thunk.
+//   Listing __vt__23RPSportsKokeshiLytDebug under force_active in
+//   config/RSPE01_01/config.yml keeps all three at their original addresses
+//   (tested by linking this unit).
+// - The original vtable is 0x18 bytes: one (0, 0) header, the thunk, the two
+//   socket virtuals and the destructor. MWCC gives this class its own vtable
+//   pointer at 0x10 (sizeof is 0x14), so it emits a 0x20-byte vtable with a
+//   second (0, 0) header in front of the socket entries. Base order, an
+//   implicit or inline destructor, an extra derived level, a virtual base and
+//   constructors or destructors on the data base all gave the same layout.
+
+RPSportsKokeshiLytDebug::~RPSportsKokeshiLytDebug() {}
+
 //! Horizontal position of the player root by TV mode and player count
 f32 lbl_803C1CB0[EGG::Screen::TV_MODE_MAX][4] = {
     {200.0f, 130.0f, 60.0f, 0.0f},
@@ -385,37 +401,3 @@ void RPSportsLytBwgGlfScorecard::VF_0x20() {
 bool RPSportsLytBwgGlfScorecard::IsClosed() {
     return mState == EState_Closed;
 }
-
-// TODO: The destructor below matches, but it was its own unit
-// (RPSportsKokeshiLytDebug.cpp) before upstream's split, and two problems
-// kept that unit from linking:
-// - Nothing references the vtable (the constructor was stripped from the
-//   game), so the linker strips the vtable, the destructor and its thunk.
-// - The original vtable is 0x18 bytes: one (0, 0) header, the thunk, the two
-//   socket virtuals and the destructor. MWCC gives this class a 0x20-byte
-//   vtable with a second, empty header in front.
-// Both suggest it is really an implicit destructor and vtable emitted by this
-// unit. Upstream's split agrees: this code is part of
-// RPSportsLytBwgGlfScorecard.cpp. Check both points again once Calc matches.
-
-/**
- * @brief Unknown data base class
- * @details The class below keeps a host I/O socket after 0xC bytes of
- * non-polymorphic data.
- */
-struct RPSportsKokeshiLytDebugData {
-    u32 unk0;
-    u32 unk4;
-    u32 unk8;
-};
-
-/**
- * @brief Debug socket left over from a stripped class
- */
-class RPSportsKokeshiLytDebug : public RPSportsKokeshiLytDebugData,
-                                public IRPSysHostIOSocket {
-public:
-    virtual ~RPSportsKokeshiLytDebug();
-};
-
-RPSportsKokeshiLytDebug::~RPSportsKokeshiLytDebug() {}

@@ -9,6 +9,28 @@
 //! @{
 
 /**
+ * @brief Unknown data base class
+ * @details The class below keeps a host I/O socket after 0xC bytes of
+ * non-polymorphic data.
+ */
+struct RPSportsKokeshiLytDebugData {
+    u32 unk0;
+    u32 unk4;
+    u32 unk8;
+};
+
+/**
+ * @brief Debug socket left over from a stripped class
+ * @details Declared before RPSportsLytBwgGlfScorecard: MWCC emits the vtables
+ * in reverse order of declaration, and this one comes second in the DOL.
+ */
+class RPSportsKokeshiLytDebug : public RPSportsKokeshiLytDebugData,
+                                public IRPSysHostIOSocket {
+public:
+    virtual ~RPSportsKokeshiLytDebug();
+};
+
+/**
  * @brief Bowling and Golf scorecard with the players' Mii icons
  * (BwgGlfScorecard_00.brlyt)
  * @details The class name is from upstream's unit name. We first called it
