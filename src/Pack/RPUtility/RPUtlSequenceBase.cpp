@@ -1,5 +1,6 @@
 #include <Pack/RPUtility.h>
 #include <Pack/RPUtility/RPUtlBaseSequence.h>
+#include <Pack/RPUtility/RP_DEBUG_STUB_4.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
@@ -43,4 +44,9 @@ bool RPUtlBaseSequence::Reset() {
 bool RPUtlBaseSequence::IsCurrentState(
     const RPUtlSequenceStateBase* pState) const {
     return mpCurrentState == pState;
+}
+
+bool RP_DEBUG_STUB_5::SetPointer(void* p) {
+    mpPtr = p;
+    return true;
 }

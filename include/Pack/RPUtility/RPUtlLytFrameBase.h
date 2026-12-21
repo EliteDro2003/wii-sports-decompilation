@@ -14,7 +14,7 @@ class Archive;
 // NOTE: No official symbols exist for this class. Names are guesses.
 
 /**
- * @brief Base for simple layout objects (RPUtlLytFrameBase.cpp)
+ * @brief Base for simple layout objects (RPUtlLayoutSimpleBase.cpp)
  */
 class RPUtlLytFrameBase {
 public:

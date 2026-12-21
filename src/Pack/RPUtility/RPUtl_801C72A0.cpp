@@ -1,7 +1,9 @@
 #include <Pack/types_pack.h>
 
+#include <cstring>
+
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-// Boxing creates an accelerometer history (see RPUtl_801C67B8.cpp) with its
+// Boxing creates an accelerometer history (see RPUtlAccComplementer.cpp) with its
 // own slope tuning.
 
 struct AccHistory {
@@ -21,7 +23,7 @@ struct AccHistory {
     }
 };
 
-// Builds the history buffer (in RPUtl_801C67B8.cpp)
+// Builds the history buffer (in RPUtlAccComplementer.cpp)
 extern "C" AccHistory* fn_801C71F4(void* pMem, int size);
 
 struct BoxAccTracker {
@@ -47,4 +49,15 @@ extern "C" void fn_801C72E8(BoxAccTracker* pTracker, int arg) {
 // float constants. The name and body are guesses.
 extern "C" void BoxAccTracker_ResetSlopeBase(BoxAccTracker* pTracker) {
     pTracker->pHistory->SetSlopeBase(1.0f);
+}
+
+struct BoxPadState {
+    u8 _00[0x4];
+    u8 data0[0xC];  // at 0x4
+    u8 data1[0x20]; // at 0x10
+};
+
+extern "C" void fn_801C72A0(BoxPadState* pState) {
+    std::memset(pState->data1, 0, sizeof(pState->data1));
+    std::memset(pState->data0, 0, sizeof(pState->data0));
 }

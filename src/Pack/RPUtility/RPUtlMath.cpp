@@ -1,284 +1,239 @@
 #include <Pack/RPUtility.h>
-#include <Pack/RPUtility/RPUtlMath.h>
-
-#include <cmath>
-#include <cstdlib>
+#include <Pack/RPUtility/RPUtlRand.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
-bool RPUtlMath::IsSegmentNear(const nw4r::math::VEC3& rStart,
-                              const nw4r::math::VEC3& rEnd,
-                              const nw4r::math::VEC3& rPoint, f32* pDist,
-                              f32 radius) {
-    nw4r::math::VEC3 toPoint = Sub(rPoint, rStart);
-    nw4r::math::VEC3 dir = Sub(rEnd, rStart);
+const nw4r::math::VEC3 RPUtlDirMath::VEC3_ZERO(0.0f, 0.0f, 0.0f);
+const nw4r::math::VEC3 RPUtlDirMath::VEC3_X(1.0f, 0.0f, 0.0f);
+const nw4r::math::VEC3 RPUtlDirMath::VEC3_Y(0.0f, 1.0f, 0.0f);
+const nw4r::math::VEC3 RPUtlDirMath::VEC3_Z(0.0f, 0.0f, 1.0f);
+const nw4r::math::VEC3 RPUtlDirMath::VEC3_ONE(1.0f, 1.0f, 1.0f);
+const nw4r::math::VEC2 RPUtlDirMath::VEC2_ZERO(0.0f, 0.0f);
+const RPUtlDir RPUtlDirMath::DIR_IDENTITY(VEC3_X, VEC3_Y, VEC3_Z);
+const nw4r::math::MTX34 RPUtlDirMath::MTX34_IDENTITY(1.0f, 0.0f, 0.0f, 0.0f,
+                                                     0.0f, 1.0f, 0.0f, 0.0f,
+                                                     0.0f, 0.0f, 1.0f, 0.0f);
 
-    f32 t = 0.0f;
-    bool degenerate = dir.LenSq() <= FLT_EPSILON;
+u32 RPUtlRand::sLcgState;
+u32 RPUtlRand::sLfsrState;
 
-    if (!degenerate) {
-        f32 s = nw4r::math::VEC3Dot(&toPoint, &dir) /
-                nw4r::math::VEC3LenSq(&dir);
-
-        if (s > 1.0f) {
-            s = 1.0f;
-        } else if (s < t) {
-            s = t;
-        }
-
-        t = s;
-    }
-
-    nw4r::math::VEC3 diff = Sub(Scale(dir, t), toPoint);
-    *pDist = PSVECMag(diff);
-
-    if (*pDist > radius) {
-        return false;
-    } else {
-        return true;
-    }
-}
-
-nw4r::math::VEC3 RPUtlMath::Project(const nw4r::math::VEC3& rVec,
-                                    const nw4r::math::VEC3& rAxis) {
-    return Scale(rAxis, nw4r::math::VEC3Dot(&rVec, &rAxis) /
-                            nw4r::math::VEC3LenSq(&rAxis));
-}
-
-f32 RPUtlMath::Project(const nw4r::math::VEC3& rVec,
-                       const nw4r::math::VEC3& rAxis,
-                       nw4r::math::VEC3* pOut) {
-    f32 t = nw4r::math::VEC3Dot(&rVec, &rAxis) / nw4r::math::VEC3LenSq(&rAxis);
-    *pOut = Scale(rAxis, t);
-    return t;
-}
-
-nw4r::math::VEC3 RPUtlMath::Scale(const nw4r::math::VEC3& rVec, f32 scale) {
-    return nw4r::math::VEC3(rVec.x * scale, rVec.y * scale, rVec.z * scale);
-}
-
-nw4r::math::VEC3 RPUtlMath::Add(const nw4r::math::VEC3& rA,
-                                const nw4r::math::VEC3& rB) {
-    nw4r::math::VEC3 out;
-    nw4r::math::VEC3Add(&out, &rA, &rB);
-    return out;
-}
-
-bool RPUtlMath::IntersectSegmentPlane(nw4r::math::VEC3* pOut,
-                                      const nw4r::math::VEC3& rPoint,
-                                      const nw4r::math::VEC3& rNormal,
-                                      const nw4r::math::VEC3& rStart,
-                                      const nw4r::math::VEC3& rEnd) {
-    nw4r::math::VEC3 dir = Sub(rEnd, rStart);
-
-    f32 denom = nw4r::math::VEC3Dot(&dir, &rNormal);
-    if (0.0f == denom) {
+bool RPUtlDirMath::Normalize(nw4r::math::VEC3* pOut,
+                             const nw4r::math::VEC3& rVec) {
+    f32 len = nw4r::math::VEC3Len(&rVec);
+    if (0.0f == len) {
         return false;
     }
 
-    nw4r::math::VEC3 toPoint = Sub(rPoint, rStart);
-    f32 t = nw4r::math::VEC3Dot(&rNormal, &toPoint) / denom;
-
-    if (t < 0.0f || 1.0f < t) {
-        return false;
-    }
-
-    nw4r::math::VEC3 offset = Scale(dir, t);
-    *pOut = Add(rStart, offset);
+    f32 inv = 1.0f / len;
+    pOut->x = rVec.x * inv;
+    pOut->y = rVec.y * inv;
+    pOut->z = rVec.z * inv;
     return true;
 }
 
-nw4r::math::VEC3 RPUtlMath::Sub(const nw4r::math::VEC3& rA,
-                                const nw4r::math::VEC3& rB) {
-    nw4r::math::VEC3 out;
-    nw4r::math::VEC3Sub(&out, &rA, &rB);
-    return out;
-}
-
-void RPUtlMath::MakeVectorRotation(nw4r::math::QUAT* pOut,
-                                   const nw4r::math::VEC3& rFrom,
-                                   const nw4r::math::VEC3& rTo) {
-    nw4r::math::VEC3 from;
-    from.x = rFrom.x;
-    from.y = rFrom.y;
-    from.z = rFrom.z;
-    nw4r::math::VEC3 to;
-    to.x = rTo.x;
-    to.y = rTo.y;
-    to.z = rTo.z;
-
-    PSVECNormalize(from, from);
-    PSVECNormalize(to, to);
-
-    nw4r::math::VEC3 axis;
-    PSVECCrossProduct(from, to, axis);
-
-    f32 dot = nw4r::math::VEC3Dot(&from, &to);
-    if (dot <= -1.0f) {
-        axis.x = axis.y = axis.z = 0.0f;
-        dot = 1.0f;
+bool RPUtlDirMath::Normalize(nw4r::math::VEC2* pOut,
+                             const nw4r::math::VEC2& rVec) {
+    f32 len = nw4r::math::VEC2Len(&rVec);
+    if (0.0f == len) {
+        return false;
     }
 
-    f32 s = nw4r::math::FSqrt(2.0f * (1.0f + dot));
-    pOut->w = 0.5f * s;
-    f32 inv = 1.0f / s;
-    pOut->x = axis.x * inv;
-    pOut->y = axis.y * inv;
-    pOut->z = axis.z * inv;
+    f32 inv = 1.0f / len;
+    pOut->x = rVec.x * inv;
+    pOut->y = rVec.y * inv;
+    return true;
 }
 
-void RPUtlMath::SlerpMtx(nw4r::math::MTX34* pOut,
-                         const nw4r::math::MTX34& rFrom,
-                         const nw4r::math::MTX34& rTo, f32 t) {
-    nw4r::math::QUAT q;
-    nw4r::math::QUAT from;
-    nw4r::math::QUAT to;
+void RPUtlDirMath::MakeMtx(nw4r::math::MTX34* pOut,
+                           const nw4r::math::VEC3& rPos, const RPUtlDir& rDir) {
+    pOut->_00 = rDir.x.x;
+    pOut->_10 = rDir.x.y;
+    pOut->_20 = rDir.x.z;
 
-    C_QUATMtx(from, rFrom);
-    C_QUATMtx(to, rTo);
-    C_QUATSlerp(from, to, q, t);
-    PSMTXQuat(*pOut, q);
+    pOut->_01 = rDir.y.x;
+    pOut->_11 = rDir.y.y;
+    pOut->_21 = rDir.y.z;
 
-    for (int i = 0; i < 3; i++) {
-        pOut->m[i][3] = rFrom.m[i][3] + t * (rTo.m[i][3] - rFrom.m[i][3]);
-    }
+    pOut->_02 = rDir.z.x;
+    pOut->_12 = rDir.z.y;
+    pOut->_22 = rDir.z.z;
+
+    pOut->_03 = rPos.x;
+    pOut->_13 = rPos.y;
+    pOut->_23 = rPos.z;
 }
 
-static inline void LerpColumn(nw4r::math::VEC3* pOut,
-                              const nw4r::math::MTX34& rFrom,
-                              const nw4r::math::MTX34& rTo, int col, f32 t) {
-    f32* p = reinterpret_cast<f32*>(pOut);
-    for (int i = 0; i < 3; i++) {
-        p[i] = rFrom.m[i][col] + t * (rTo.m[i][col] - rFrom.m[i][col]);
-    }
+void RPUtlDirMath::MakeMtx(nw4r::math::MTX34* pOut,
+                           const nw4r::math::VEC3& rPos, const RPUtlDir& rDir,
+                           const nw4r::math::VEC3& rScale) {
+    pOut->_00 = rDir.x.x * rScale.x;
+    pOut->_10 = rDir.x.y * rScale.x;
+    pOut->_20 = rDir.x.z * rScale.x;
+
+    pOut->_01 = rDir.y.x * rScale.y;
+    pOut->_11 = rDir.y.y * rScale.y;
+    pOut->_21 = rDir.y.z * rScale.y;
+
+    pOut->_02 = rDir.z.x * rScale.z;
+    pOut->_12 = rDir.z.y * rScale.z;
+    pOut->_22 = rDir.z.z * rScale.z;
+
+    pOut->_03 = rPos.x;
+    pOut->_13 = rPos.y;
+    pOut->_23 = rPos.z;
 }
 
-void RPUtlMath::LerpBasis(nw4r::math::MTX34* pOut,
-                          const nw4r::math::MTX34& rFrom,
-                          const nw4r::math::MTX34& rTo, int axis0, int axis1,
-                          int axis2, f32 t) {
-    nw4r::math::VEC3 cols[4];
-    nw4r::math::VEC3* pAxis0 = &cols[axis0];
-    nw4r::math::VEC3* pAxis1 = &cols[axis1];
-    nw4r::math::VEC3* pAxis2 = &cols[axis2];
+void RPUtlDirMath::InverseRigid(nw4r::math::MTX34* pOut,
+                                const nw4r::math::MTX34& rMtx) {
+    pOut->_00 = rMtx._00;
+    pOut->_10 = rMtx._01;
+    pOut->_20 = rMtx._02;
 
-    LerpColumn(&cols[0], rFrom, rTo, 0, t);
-    LerpColumn(&cols[1], rFrom, rTo, 1, t);
-    LerpColumn(&cols[2], rFrom, rTo, 2, t);
-    LerpColumn(&cols[3], rFrom, rTo, 3, t);
+    pOut->_01 = rMtx._10;
+    pOut->_11 = rMtx._11;
+    pOut->_21 = rMtx._12;
 
-    PSVECCrossProduct(*pAxis0, *pAxis1, *pAxis2);
-    PSVECCrossProduct(*pAxis1, *pAxis2, *pAxis0);
+    pOut->_02 = rMtx._20;
+    pOut->_12 = rMtx._21;
+    pOut->_22 = rMtx._22;
 
-    PSVECNormalize(*pAxis0, *pAxis0);
-    PSVECNormalize(*pAxis1, *pAxis1);
-    PSVECNormalize(*pAxis2, *pAxis2);
-
-    pOut->_00 = cols[0].x;
-    pOut->_10 = cols[0].y;
-    pOut->_20 = cols[0].z;
-    pOut->_01 = cols[1].x;
-    pOut->_11 = cols[1].y;
-    pOut->_21 = cols[1].z;
-    pOut->_02 = cols[2].x;
-    pOut->_12 = cols[2].y;
-    pOut->_22 = cols[2].z;
-    pOut->_03 = cols[3].x;
-    pOut->_13 = cols[3].y;
-    pOut->_23 = cols[3].z;
+    pOut->_03 = -(rMtx._03 * rMtx._00 + rMtx._13 * rMtx._10 +
+                  rMtx._23 * rMtx._20);
+    pOut->_13 = -(rMtx._03 * rMtx._01 + rMtx._13 * rMtx._11 +
+                  rMtx._23 * rMtx._21);
+    pOut->_23 = -(rMtx._03 * rMtx._02 + rMtx._13 * rMtx._12 +
+                  rMtx._23 * rMtx._22);
 }
 
-bool RPUtlMath::ClampComponent(nw4r::math::VEC3* pVec, int axis, int sign,
-                               f32 limit) {
-    f32 vec[3];
-    vec[0] = pVec->x;
-    vec[1] = pVec->y;
-    vec[2] = pVec->z;
-    f32 comp = vec[axis];
 
-    bool clamped = false;
-    if (sign > 0) {
-        if (comp > limit) {
-            clamped = true;
-        }
-    } else {
-        if (comp < limit) {
-            clamped = true;
-        }
-    }
-
-    if (clamped) {
-        vec[axis] = 0.0f;
-
-        nw4r::math::VEC3 dir(vec[0], vec[1], vec[2]);
-        if (0.0f != dir.x || 0.0f != dir.y || 0.0f != dir.z) {
-            PSVECNormalize(dir, dir);
-        }
-
-        f32 len = nw4r::math::FSqrt(1.0f - limit * limit);
-        dir.x *= len;
-        dir.y *= len;
-        dir.z *= len;
-
-        vec[0] = dir.x;
-        vec[1] = dir.y;
-        vec[2] = dir.z;
-
-        vec[axis] = limit;
-        pVec->x = vec[0];
-        pVec->y = vec[1];
-        pVec->z = vec[2];
-    }
-
-    return clamped;
-}
-
-void RPUtlMath::MultVec(nw4r::math::VEC3* pOut, const nw4r::math::MTX34& rMtx,
-                        const nw4r::math::VEC3& rVec) {
-    PSMTXMultVec(rMtx, rVec, *pOut);
-}
-
-void RPUtlMath::GetColumn(nw4r::math::VEC3* pOut,
-                          const nw4r::math::MTX34& rMtx, int col) {
-    f32 z = rMtx.m[2][col];
-    f32 y = rMtx.m[1][col];
-    f32 x = rMtx.m[0][col];
-    pOut->x = x;
-    pOut->y = y;
-    pOut->z = z;
-}
-
-int RPUtlMath::RandI(int max) {
-    u16 rnd = RandU16();
-    return (std::rand() * rnd) % max;
-}
-
-f32 RPUtlMath::RandF(f32 max) {
-    return max * (static_cast<f32>((RandU16() *
-         std::rand()) % 32768) / 32767.0f);
-}
-
-void RPUtlMath::Identity(nw4r::math::MTX34* pOut) {
-    PSMTXIdentity(*pOut);
-}
-
-void RPUtlMath::FromQuat(nw4r::math::MTX34* pOut,
-                         const nw4r::math::QUAT& rQuat) {
-    PSMTXQuat(*pOut, rQuat);
-}
-
-void RPUtlMath::RotXYZRad(nw4r::math::MTX34* pOut, f32 rx, f32 ry, f32 rz) {
-    nw4r::math::MTX34RotXYZRad(pOut, rx, ry, rz);
-}
-
-void RPUtlMath::RotAxisRad(nw4r::math::MTX34* pOut,
-                           const nw4r::math::VEC3* pAxis, f32 rad) {
-    nw4r::math::MTX34RotAxisRad(pOut, pAxis, rad);
-}
-
-bool RPUtlMath::Inverse(nw4r::math::MTX34* pOut,
+void RPUtlDirMath::MultLocal(RPUtlDir* pOut, const RPUtlDir& rDir,
                         const nw4r::math::MTX34& rMtx) {
-    return PSMTXInverse(rMtx, *pOut);
+    RPUtlDir dir;
+
+    dir.x.x = rDir.x.x * rMtx._00 + rDir.y.x * rMtx._10 + rDir.z.x * rMtx._20;
+    dir.y.x = rDir.x.x * rMtx._01 + rDir.y.x * rMtx._11 + rDir.z.x * rMtx._21;
+    dir.z.x = rDir.x.x * rMtx._02 + rDir.y.x * rMtx._12 + rDir.z.x * rMtx._22;
+
+    dir.x.y = rDir.x.y * rMtx._00 + rDir.y.y * rMtx._10 + rDir.z.y * rMtx._20;
+    dir.y.y = rDir.x.y * rMtx._01 + rDir.y.y * rMtx._11 + rDir.z.y * rMtx._21;
+    dir.z.y = rDir.x.y * rMtx._02 + rDir.y.y * rMtx._12 + rDir.z.y * rMtx._22;
+
+    dir.x.z = rDir.x.z * rMtx._00 + rDir.y.z * rMtx._10 + rDir.z.z * rMtx._20;
+    dir.y.z = rDir.x.z * rMtx._01 + rDir.y.z * rMtx._11 + rDir.z.z * rMtx._21;
+    dir.z.z = rDir.x.z * rMtx._02 + rDir.y.z * rMtx._12 + rDir.z.z * rMtx._22;
+
+    *pOut = dir;
 }
 
-RPUtlMath::~RPUtlMath() {}
+void RPUtlDirMath::Mult(RPUtlDir* pOut, const RPUtlDir& rDir,
+                        const nw4r::math::MTX34& rMtx) {
+    RPUtlDir dir;
+
+    dir.x.x = rDir.x.x * rMtx._00 + rDir.x.y * rMtx._01 + rDir.x.z * rMtx._02;
+    dir.y.x = rDir.y.x * rMtx._00 + rDir.y.y * rMtx._01 + rDir.y.z * rMtx._02;
+    dir.z.x = rDir.z.x * rMtx._00 + rDir.z.y * rMtx._01 + rDir.z.z * rMtx._02;
+
+    dir.x.y = rDir.x.x * rMtx._10 + rDir.x.y * rMtx._11 + rDir.x.z * rMtx._12;
+    dir.y.y = rDir.y.x * rMtx._10 + rDir.y.y * rMtx._11 + rDir.y.z * rMtx._12;
+    dir.z.y = rDir.z.x * rMtx._10 + rDir.z.y * rMtx._11 + rDir.z.z * rMtx._12;
+
+    dir.x.z = rDir.x.x * rMtx._20 + rDir.x.y * rMtx._21 + rDir.x.z * rMtx._22;
+    dir.y.z = rDir.y.x * rMtx._20 + rDir.y.y * rMtx._21 + rDir.y.z * rMtx._22;
+    dir.z.z = rDir.z.x * rMtx._20 + rDir.z.y * rMtx._21 + rDir.z.z * rMtx._22;
+
+    *pOut = dir;
+}
+
+void RPUtlDirMath::Lerp(RPUtlDir* pOut, const RPUtlDir& rFrom,
+                        const RPUtlDir& rTo, f32 t) {
+    f32 s = 1.0f - t;
+
+    pOut->x.x = rFrom.x.x * s + rTo.x.x * t;
+    pOut->x.y = rFrom.x.y * s + rTo.x.y * t;
+    pOut->x.z = rFrom.x.z * s + rTo.x.z * t;
+
+    pOut->y.x = rFrom.y.x * s + rTo.y.x * t;
+    pOut->y.y = rFrom.y.y * s + rTo.y.y * t;
+    pOut->y.z = rFrom.y.z * s + rTo.y.z * t;
+
+    if (Normalize(&pOut->x, pOut->x) && Normalize(&pOut->y, pOut->y)) {
+        nw4r::math::VEC3Cross(&pOut->z, &pOut->x, &pOut->y);
+
+        if (Normalize(&pOut->z, pOut->z)) {
+            nw4r::math::VEC3Cross(&pOut->x, &pOut->y, &pOut->z);
+            return;
+        }
+    }
+
+    // @bug The Z axis is left partly unset
+    f32 zero = 0.0f;
+    f32 one = 1.0f;
+    pOut->x.z = zero;
+    pOut->y.y = one;
+    pOut->x.x = one;
+    pOut->x.y = zero;
+    pOut->y.z = zero;
+    pOut->y.x = zero;
+    pOut->z.y = zero;
+    pOut->z.x = zero;
+}
+
+void RPUtlDirMath::LocalToWorld(nw4r::math::VEC3* pOut, const RPUtlDir& rDir,
+                                const nw4r::math::VEC3& rVec) {
+    pOut->x = rDir.x.x * rVec.x + rDir.y.x * rVec.y + rDir.z.x * rVec.z;
+    pOut->y = rDir.x.y * rVec.x + rDir.y.y * rVec.y + rDir.z.y * rVec.z;
+    pOut->z = rDir.x.z * rVec.x + rDir.y.z * rVec.y + rDir.z.z * rVec.z;
+}
+
+void RPUtlDirMath::WorldToLocal(nw4r::math::VEC3* pOut, const RPUtlDir& rDir,
+                                const nw4r::math::VEC3& rVec) {
+    pOut->x = rDir.x.x * rVec.x + rDir.x.y * rVec.y + rDir.x.z * rVec.z;
+    pOut->y = rDir.y.x * rVec.x + rDir.y.y * rVec.y + rDir.y.z * rVec.z;
+    pOut->z = rDir.z.x * rVec.x + rDir.z.y * rVec.y + rDir.z.z * rVec.z;
+}
+
+void RPUtlDirMath::Orthonormalize(RPUtlDir* pOut, const RPUtlDir& rDir) {
+    nw4r::math::VEC3Normalize(&pOut->x, &rDir.x);
+    nw4r::math::VEC3Cross(&pOut->z, &pOut->x, &rDir.y);
+    nw4r::math::VEC3Normalize(&pOut->z, &pOut->z);
+    nw4r::math::VEC3Cross(&pOut->y, &pOut->z, &pOut->x);
+}
+
+void RPUtlDirMath::FromMtx(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
+                           const nw4r::math::MTX34& rMtx) {
+    pPos->x = rMtx._03;
+    pPos->y = rMtx._13;
+    pPos->z = rMtx._23;
+
+    pDir->x.x = rMtx._00;
+    pDir->x.y = rMtx._10;
+    pDir->x.z = rMtx._20;
+
+    pDir->y.x = rMtx._01;
+    pDir->y.y = rMtx._11;
+    pDir->y.z = rMtx._21;
+
+    pDir->z.x = rMtx._02;
+    pDir->z.y = rMtx._12;
+    pDir->z.z = rMtx._22;
+}
+
+void RPUtlDirMath::Hermite(nw4r::math::VEC3* pOut,
+                           const nw4r::math::VEC3& rP0,
+                           const nw4r::math::VEC3& rP1,
+                           const nw4r::math::VEC3& rT0,
+                           const nw4r::math::VEC3& rT1, f32 t) {
+    f32 t2 = t * t;
+    f32 s = 1.0f - t;
+    f32 twoT = 2.0f * t;
+    f32 s2 = s * s;
+
+    f32 h00 = (1.0f + twoT) * s2;
+    f32 h10 = t * s2;
+    f32 h11 = -t2 * s;
+    f32 h01 = t2 * (3.0f - twoT);
+
+    pOut->x = rP0.x * h00 + rT0.x * h10 + rT1.x * h11 + rP1.x * h01;
+    pOut->y = rP0.y * h00 + rT0.y * h10 + rT1.y * h11 + rP1.y * h01;
+    pOut->z = rP0.z * h00 + rT0.z * h10 + rT1.z * h11 + rP1.z * h01;
+}
