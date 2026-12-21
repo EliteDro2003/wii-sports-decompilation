@@ -2,7 +2,8 @@
 #define RP_GRAPHICS_CAMERA_H
 #include <Pack/types_pack.h>
 
-#include <nw4r/g3d.h>
+#include <nw4r/g3d/g3d_camera.h>
+#include <nw4r/g3d/res/g3d_resanmscn.h>
 #include <nw4r/math.h>
 
 //! @addtogroup rp_graphics

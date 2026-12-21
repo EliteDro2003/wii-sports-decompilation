@@ -2,7 +2,7 @@
 #define RP_GRAPHICS_SCREEN_H
 #include <Pack/types_pack.h>
 
-#include <egg/gfxe.h>
+#include <egg/gfxe/eggScreen.h>
 
 //! @addtogroup rp_graphics
 //! @{
