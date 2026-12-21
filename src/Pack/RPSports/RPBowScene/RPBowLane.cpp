@@ -1,4 +1,6 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowLane.h>
+
+#include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 
 #include <Pack/RPAudio.h>
 
@@ -165,25 +167,53 @@ struct RPBowBodyMotion {
     nw4r::math::VEC3 vecF0;    // at 0xF0
 };
 
+// The zone tested by fn_80323734
+struct RPBowZone {
+    u8 _00[0x10];
+    f32 minZ;  // at 0x10
+    u8 _14[0x38];
+    f32 minX;  // at 0x4C
+    f32 maxX;  // at 0x50
+    f32 innerMinZ; // at 0x54
+    f32 innerMaxZ; // at 0x58
+};
+
+/**
+ * @brief Tells whether a point is outside the zone's inner box
+ */
+extern "C" bool fn_80323734(void* /* pThis */, const nw4r::math::VEC3* pPos,
+                            const RPBowZone* pZone) {
+    if (pPos->z < pZone->minZ) {
+        return false;
+    }
+
+    if (pPos->x > pZone->minX && pPos->x < pZone->maxX &&
+        pPos->z > pZone->innerMinZ && pPos->z < pZone->innerMaxZ) {
+        return false;
+    }
+
+    return true;
+}
+
 extern "C" void fn_803256C4(void* pLane, BowlingPhysicsData* pData);
 
 /**
  * @brief Runs the lane update once the pin setter allows it
  */
-void LaneContext::fn_80327218() {
-    if (UpdatePinSetter()) {
+void RPBowLane::fn_80327218() {
+    if (updatePinSetter()) {
         ::fn_803256C4(this, &gBowlingPhysicsData);
     }
 }
 
-int LaneContext::fn_80324B10() {
+int RPBowLane::fn_80324B10() {
     return throwContext.field_0x58;
 }
 
 /**
  * @brief Looks up two values from the tables for a distance
  */
-void LaneContext::fn_80323D0C(BowlingPhysicsData* bowlingPhysicsData,
+void RPBowLane::fn_80323D0C(BowlingPhysicsData* bowlingPhysicsData,
                               float* out1, float* out2, float val) {
     f32 step = -192.0f;
 
@@ -217,7 +247,7 @@ extern "C" void fn_80323EC4(u8* p, const RPBowThrowRecord* pSrc);
 /**
  * @brief Copies the physics tuning into the throw state and every pin
  */
-void LaneContext::fn_80323DD0() {
+void RPBowLane::fn_80323DD0() {
     BowlingPhysicsData* pData = &gBowlingPhysicsData;
 
     throwContext.field_0x84 = (*pData).field_108;
@@ -242,19 +272,19 @@ void LaneContext::fn_80323DD0() {
 }
 #pragma pop
 
-extern "C" void fn_8032781C(LaneContext* pLane);
+extern "C" void fn_8032781C(RPBowLane* pLane);
 
 /**
  * @brief Resets the lane's throw state and its pins
  */
-void LaneContext::fn_803277B4() {
+void RPBowLane::fn_803277B4() {
     field_1EE0 = -1;
     field_1EE4 = -1;
     field_1EF4 = -1;
     std::memset(&throwContext, 0, sizeof(ThrowContext));
     field_1EC0 = 0;
     field_1EC4 = 0;
-    ResetPinSetterState(0);
+    resetPinSetterState(0);
     ::fn_8032781C(this);
 }
 
@@ -678,7 +708,7 @@ void fn_80324AA0(RPBowIdQuad* p, int extra) {
 /**
  * @brief Resets the lane's pins to a full rack
  */
-void fn_8032781C(LaneContext* pLane) {
+void fn_8032781C(RPBowLane* pLane) {
     RPBowIdQuad status;
     fn_80324AC0(&status);
     pLane->fn_80327330(reinterpret_cast<PinStatus*>(&status));
@@ -734,7 +764,7 @@ extern "C" void fn_801C3AD0(u32 color, int arg1, int arg2);
 /**
  * @brief Steps the pins, then draws the lane's debug outline when enabled
  */
-void LaneContext::fn_80325154() {
+void RPBowLane::fn_80325154() {
     BowlingPhysicsData* pData = &gBowlingPhysicsData;
 
     fn_80329350(pLaneBvhData);
@@ -779,7 +809,7 @@ void LaneContext::fn_80325154() {
 /**
  * @brief Sets the pins up from a pin status and clears the throw state
  */
-void LaneContext::fn_80327330(PinStatus* pStatus) {
+void RPBowLane::fn_80327330(PinStatus* pStatus) {
     BowlingPhysicsData* pData = &gBowlingPhysicsData;
     VF_0x1C();
 
@@ -829,7 +859,7 @@ struct RPBowPinLane {
 /**
  * @brief Rebuilds the pin status from the pins that are still standing
  */
-void fn_80324994(PinStatus* pStatus, LaneContext* pLane) {
+void fn_80324994(PinStatus* pStatus, RPBowLane* pLane) {
     RPBowPinLane* pPins = reinterpret_cast<RPBowPinLane*>(pLane);
     RPBowIdQuad* pQuad = reinterpret_cast<RPBowIdQuad*>(pStatus);
 
