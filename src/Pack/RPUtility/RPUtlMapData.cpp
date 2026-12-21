@@ -3,15 +3,24 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
-inline RPUtlMapData::Object* RPUtlMapData::FindObject(u16 idx) const {
-    u16 i;
+// The original's group test takes the group as an int here, unlike
+// Object::IsInGroup, which GetObject and GetObjectNum use.
+static inline bool InGroup(const RPUtlMapData::Object& o, int g) {
+    bool in = false;
+    if (o.group == 0 || o.group == g) {
+        in = true;
+    }
+    return in;
+}
+
+inline RPUtlMapData::Object* RPUtlMapData::FindObjectIn(Header* pHeader, u16 num, u16 idx) const {
     Object* pResult = NULL;
     u16 found = 0;
 
-    for (i = 0; i < mpHeader->objectNum; i++) {
-        if (mpHeader->pObjects[i].IsInGroup(mGroup)) {
+    for (u16 i = 0; i < num; i++) {
+        if (InGroup(pHeader->pObjects[i], mGroup)) {
             if (found == idx) {
-                pResult = &mpHeader->pObjects[i];
+                pResult = &pHeader->pObjects[i];
                 break;
             }
 
@@ -52,13 +61,17 @@ void RPUtlMapData::Relocate() {
     }
 
     u16 objectNum = mpHeader->objectNum;
+    u16 num;
+    Header* pH;
     for (u16 i = 0; i < objectNum; i++) {
-        Object* pObject = FindObject(i);
+        pH = mpHeader;
+        num = pH->objectNum;
+        Object* pObject = FindObjectIn(pH, num, i);
         if (pObject == NULL) {
             continue;
         }
 
-        Path* pPaths = mpHeader->pPaths;
+        Path* pPaths = pH->pPaths;
         u32 pathIdx = reinterpret_cast<u32>(pObject->pPath);
         if (pathIdx == 0xFFFFFFFF) {
             pObject->pPath = NULL;
