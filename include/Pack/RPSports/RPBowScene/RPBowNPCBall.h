@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowModelPair.h>
 
 //! @addtogroup rp_bow
@@ -20,12 +21,14 @@ struct BallReturnBall {
     char pad_0x26[0x2];           // offset 0x26, size 0x2
 };
 
-class RPBowNPCBall {
+// Its vtable (0x803CA968) has resetRackBallStates at 0xC, updateBallReturnRack
+// at 0x10 and fn_8034D4F0 at 0x14. They are kept non-virtual here for now.
+class RPBowNPCBall : public RPBowDebugObject, public IRPSysHostIOSocket {
 public:
     // total size: 0xDC
-    RPGrpModelPair mModels[4];    // offset 0x0, size 0x20
-    void* unkPtr_0x20;            // offset 0x20, size 0x4
-    void* unkPtr_0x24;            // offset 0x24, size 0x4
+    virtual ~RPBowNPCBall();
+
+    RPGrpModelPair mModels[4];    // offset 0x8, size 0x20
     s32 mSlotIndices[4];          // offset 0x28, size 0x10
     int mRackIndex;               // offset 0x38, size 0x4
     BallReturnBall mBalls[4];     // offset 0x3C, size 0xA0 (Order: Blue, Red, Green, Yellow)
@@ -40,6 +43,7 @@ public:
     void releaseBallFromNPC(s32 index);
     s32 getBallSlotIndex(s32 index);
     void updateBallReturnRack(s32 index);
+    void fn_8034D4F0();
 };
 
 struct BallReturnRackConstants {
