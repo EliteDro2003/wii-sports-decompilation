@@ -1,19 +1,6 @@
 #include <Pack/RPSports/RPBowScene/RPBowThrowLine.h>
 
 /**
- * @brief Updates the controller state bitmask
- *
- * @param pObj Unknown object data array
- */
-void UpdateControllerState(u32* pObj) {
-    if (pObj[3] != 0) {
-        EGG::CoreController* pCtrl = EGG::CoreControllerMgr::instance()->getNthController(0);
-
-        pObj[3] &= 0x100;
-    }
-}
-
-/**
  * @brief Destructor
  */
 RPBowThrowLine::~RPBowThrowLine() {}
@@ -82,13 +69,13 @@ void RPBowThrowLine::draw() {
     nw4r::math::VEC3 vecCross;
     nw4r::math::VEC3Cross(&vecCross, &vecB, &vecA);
 
-    nw4r::math::MTX34 mtx(
-        1.0f, 0.0f, 0.0f, mStartX,
-        0.0f, 1.0f, 0.0f, vecB.y + 0.03f,
-        0.0f, 0.0f, 1.0f, 20.0f
-    );
-
     nw4r::math::VEC3 vecBase(mStartX, 0.0f, 20.0f);
+
+    nw4r::math::MTX34 mtx(
+        1.0f, 0.0f, 0.0f, vecBase.x,
+        0.0f, 1.0f, 0.0f, vecBase.y + 0.03f,
+        0.0f, 0.0f, 1.0f, vecBase.z
+    );
 
     if (nw4r::g3d::ScnObj* pScnObj1 = (&mpMainModel)[mActiveModelIndex]->GetScnObj()) {
         pScnObj1->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &mtx);
@@ -107,9 +94,10 @@ void RPBowThrowLine::draw() {
     for (int i = 0; i < 16; i++) {
         nw4r::math::VEC3 vecFinal = vecBase + ((vecB * 6.0f) * static_cast<f32>(i));
 
+        f32 width = mLimitWidth;
         f32 diffX = vecFinal.x - mLimitCenter;
 
-        if (diffX < -mLimitWidth || diffX > mLimitWidth) {
+        if (diffX < -width || diffX > width) {
             if (vecFinal.z < -6.0f) {
                 continue;
             }
@@ -127,4 +115,11 @@ void RPBowThrowLine::draw() {
         mpDotModels[i]->Calc();
         mpDotModels[i]->Entry();
     }
+}
+
+/**
+ * @brief Unknown stub (vtable slot 0x14)
+ */
+void RPBowThrowLine::fn_803543A4() {
+    ;
 }

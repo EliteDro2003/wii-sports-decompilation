@@ -1,15 +1,6 @@
 #include <Pack/RPSports/RPBowScene/RPBowDebugRecord.h>
 
 /**
- * @brief Tests whether the active entry is null
- *
- * @return true if there is no active entry, false otherwise
- */
-bool RPBowDebugRecord::isActiveEntryNull() {
-    return pActiveEntry == NULL;
-}
-
-/**
  * @brief Constructor
  */
 RPBowBallHistoryEntry::RPBowBallHistoryEntry() {
@@ -255,5 +246,19 @@ void RPBowDebugRecord::addThrowPosStateB(u8 val1, nw4r::math::VEC3* pVec1, nw4r:
         pTarget->vec2.z = v2z;
 
         pTarget->field_00 = currentIndex;
+    }
+}
+
+/**
+ * @brief Checks a trigger on controller 0 and does nothing with it
+ * (likely a debug check whose body was compiled out)
+ *
+ * @param pObj Unknown object data array
+ */
+void UpdateControllerState(u32* pObj) {
+    if (pObj[3] != 0) {
+        if (EGG::CoreControllerMgr::instance()->getNthController(0)->downTrigger(0x100)) {
+            return;
+        }
     }
 }
