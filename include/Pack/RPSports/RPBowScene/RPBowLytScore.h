@@ -62,7 +62,7 @@ public:
     f32 unkBC0;                          // offset 0xBC0, size 0x4
     f32 unkBC4;                          // offset 0xBC4, size 0x4
 
-    u32 unkBC8;                          // offset 0xBC8, size 0x4
+    f32 mDepth;                          // offset 0xBC8, size 0x4: depth of the captured screen quad
     u32 unkBCC;                          // offset 0xBCC, size 0x4
 };
 
