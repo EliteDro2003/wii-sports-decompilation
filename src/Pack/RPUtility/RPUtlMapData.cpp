@@ -67,13 +67,18 @@ void RPUtlMapData::Relocate() {
         }
     }
 
-    u16 pathNum = mpHeader->pathNum;
-    for (u16 i = 0; i < pathNum; i++) {
-        mpHeader->pPaths[i].pPoints = &mpHeader->pPoints[reinterpret_cast<u32>(
-            mpHeader->pPaths[i].pPoints)];
+    Header* pHeader = mpHeader;
+    u16 pathNum = pHeader->pathNum;
+    u16 i = 0;
+    if (i < pathNum) {
+        for (; i < pathNum; i++) {
+            mpHeader->pPaths[i].pPoints = &mpHeader->pPoints[reinterpret_cast<u32>(
+                mpHeader->pPaths[i].pPoints)];
+        }
+        pHeader = mpHeader;
     }
 
-    mpHeader->flags |= EFlag_Relocated;
+    pHeader->flags |= EFlag_Relocated;
 }
 
 RPUtlMapData* RPUtlMapData::Create(void* pData, u16 group, EGG::Heap* pHeap) {
