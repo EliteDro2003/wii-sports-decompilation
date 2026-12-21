@@ -70,7 +70,7 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-21 (`ninja progress`): 38.67% matched overall, 31.62% fully linked (591 of 854 files). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-21 after the port (`ninja progress`): 39.21% matched overall, 32.48% fully linked (602 of 1,115 files, on upstream's layout). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Matched | Size |
 | --- | --- | --- |
@@ -189,7 +189,7 @@ Local build on 2026-12-21 (`ninja progress`): 38.67% matched overall, 31.62% ful
 
   Work bottom-up.
 - [doldecomp/ogws#176](https://github.com/doldecomp/ogws/pull/176) (open) touches `RPBowManagerContext`. Check it before working on Bowling.
-- **Upstream re-split everything on 2026-12-19** ([doldecomp/ogws#183](https://github.com/doldecomp/ogws/pull/183), "split it all (rev 1)", by kiwi515). Upstream now has 1,115 units against our 854; RP Utility plus RP Sports Common went from 72 units to 124. Bowling was renamed throughout (`RPBowActiveBall` is `RPBowBallModel`, `RPBowTrajectoryGuide` is `RPBowThrowLine`, and so on), `bowling.h` became about 45 per-class headers, and upstream's Bowling code dropped to 0.1% matched. A plain merge conflicts in `splits.txt`, `symbols.txt`, `configure.py`, the Bowling sources and a few RPGraphics, RPKernel and EGG files. Taking upstream's work means porting our matched functions onto its unit layout and names.
+- **Upstream re-split everything on 2026-12-19** ([doldecomp/ogws#183](https://github.com/doldecomp/ogws/pull/183), "split it all (rev 1)", by kiwi515). Upstream now has 1,115 units against our 854; RP Utility plus RP Sports Common went from 72 units to 124. Bowling was renamed throughout (`RPBowActiveBall` is `RPBowBallModel`, `RPBowTrajectoryGuide` is `RPBowThrowLine`, and so on), `bowling.h` became about 45 per-class headers, and upstream's Bowling code dropped to 0.1% matched. A plain merge conflicts in `splits.txt`, `symbols.txt`, `configure.py`, the Bowling sources and a few RPGraphics, RPKernel and EGG files. Taking upstream's work means porting our matched functions onto its unit layout and names. **Done on 2026-12-21:** `master` is now on upstream's layout and contains `upstream/master` and `kiwi515/master` (see the plan's Progress section). Unit names in older session-log entries and in the unit table may be the old ones; `.sync/port_unit_map.csv` maps old units to new.
 - `configure.py` has `Equivalent` objects, which link only with `--non-matching`. That is how functionally correct but non-byte-matching code can feed the PC port early.
 
 ## References
@@ -227,7 +227,8 @@ Newest first. One entry per working session: what changed, what's next.
   - The port onto upstream's re-split is planned in [docs/port_upstream_split.md](docs/port_upstream_split.md) (not started). 133 of our units, holding about 115 KB of matched code, differ from upstream's layout; 707 are identical.
   - Port step 0 is done: branch `port/upstream-split` (worktree `.sync/port`) merges `upstream/master` with upstream's layout, builds and passes the hash. `tools/compare_reports.py` is the no-lost-matches gate. Details and the step 0 numbers are in the plan's Progress section.
   - Areas A–D are ported and merged into `port/upstream-split` (2c23741f): 0 functions lost against master, 38.70% matched, 31.50% linked, hash OK. A follow-up linked four more Bowling units (`9cdf8b8c`): linked code is now 31.65%, above master's 31.62%. Only `RPBowLytScore` (master's `RPBowScoreLayout`) is still unlinked; its `Calc` is at 99.65%.
-  - Next: `RPBowLytScore::Calc`, then step E (move `master` to the port branch and merge kiwi515). `master` is unchanged by the port so far. Then the remaining near-misses: both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`), `RPUtlCollisionModel` (0/3, all above 93%), `RPSportsPlayerIntroLyt::Calc` and `RPSportsKokeshiLyt::Calc`.
+  - Step E: `kiwi515/master` is merged into the port branch (8 conflicting files; kiwi515 renamed `instance()` to `GetInstance()`, enum prefixes from `E` to `c`, and a few accessors, so our code was updated). `master` is fast-forwarded to it (`a81c00de`) and builds with the hash OK: 39.21% matched, 32.48% linked, 602 of 1,115 units. Against master before the port, kiwi515 and upstream, no matched function is lost or worse. The one master-linked unit not linked is `RPBowLytScore` (old `RPBowScoreLayout`), whose `Calc` is at 99.65%.
+  - Next: `RPBowLytScore::Calc`. The next daily sync should merge upstream and kiwi515 without conflicts again. Then the remaining near-misses: both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`), `RPUtlCollisionModel` (0/3, all above 93%), `RPSportsPlayerIntroLyt::Calc` and `RPSportsKokeshiLyt::Calc`.
 
 - **2026-12-20 (RP Utility and RP Sports Common, parallel agents)**
   - New `tools/setup_worktree.ps1` (see Environment). Twelve agents worked in worktrees, one or two units each; every branch is merged into `master`, and the full build hashes to `8bb42297…` after each merge. Overall 37.60% to 38.44% matched, 30.97% to 31.44% linked. RP Utility 40.65% to 59.79% matched; RP Sports Common 0.1% to 5.03%.

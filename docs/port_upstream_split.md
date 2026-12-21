@@ -1,6 +1,6 @@
 # Plan: port our work onto upstream's re-split
 
-Status: step 0 and areas A–D done on 2026-12-21; one Bowling unit (`RPBowLytScore`) still needs linking, then E.
+Status: done on 2026-12-21. `master` is on upstream's layout and contains upstream and kiwi515. One Bowling unit (`RPBowLytScore`) still needs `Calc` to link.
 
 ## Progress
 
@@ -19,6 +19,7 @@ Status: step 0 and areas A–D done on 2026-12-21; one Bowling unit (`RPBowLytSc
   - Decisions where we kept our version against upstream, worth sending upstream: `RPGrpModelAnmImplement<1>::Regist` takes four arguments (callers set r7); `RPUtlLytBase::beginDrawLine` takes `(u32, int, u8)` (100% against 67%); 0x803400A0 is the `EditWorldMtx` override, not `copyMatrices`; `RPBowScoreManager` and `BowlingRoundData` layouts.
   - RP Utility class names are still ours; upstream only has unit file names there. Renaming the classes is a separate pass.
   - **Linking follow-up (2026-12-21, branch `port/link-bowling`, fast-forwarded into `port/upstream-split` at `9cdf8b8c`).** `RPBowDebugObject` now declares its full vtable (at 0x803CA3C4: dtor, `Reset`, `Draw(MTX34*)`, `Update`, `fn_80316418`, `SetVisible(bool)`, `SetDrawGroup(u8)`); 51 derived symbols were renamed to match. `RPBowPinModelNagitaoshi`, `RPBowGate`, `RPBowThrowLine` and `RPBowWaitPlayer` now link. `RPBowLytScore::Calc` is written but at 99.65% (register numbering in the animation and throw loops), so that unit, master's `RPBowScoreLayout`, is the one master-linked unit still unlinked. Against master: 0 lost, 0 worse, 38.70% matched, 31.65% linked (master 31.62%).
+- **Step E (done, 2026-12-21).** `kiwi515/master` merged into `port/upstream-split` at `a81c00de`; `master` fast-forwarded to it. Eight files conflicted; kiwi515's versions were taken and our extra accessors added back. kiwi515 renamed APIs across RPKernel and RPSystem (`X::instance()` to `X::GetInstance()`, enumerators from `EFoo_Bar` to `cFoo_Bar`, `GetNigaoeModel` to `GetHeadModel`, `reverseAnmHDirection` to `reverseDynAnmHDirection`, GenInfo's `SetIcon*` setters, `MatTevColor`), and our code follows. `RegistFromResFile` at 0x801AC6F4 keeps our five-argument symbol, like `Regist`. Result: 39.21% matched, 32.48% linked, hash OK; no matched function lost or worse against master before the port, kiwi515 or upstream.
   - Case-only renames for Windows: `RPSportsNwc24Manager` and `RPBowNPCManager` now use upstream's exact file names.
 
 ## Why

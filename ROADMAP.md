@@ -55,7 +55,7 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
   - [x] Areas A–D (Kernel/System/Graphics, Utility, Sports Common, Bowling), merged into `port/upstream-split` (2026-12-21)
   - [x] Link the Bowling units left unlinked: `RPBowDebugObject` vtable; PinModelNagitaoshi, Gate, ThrowLine and WaitPlayer link (2026-12-21)
   - [ ] `RPBowLytScore::Calc` from 99.65% to 100%, then link `RPBowLytScore`
-  - [ ] E: fast-forward `master` to the port, then merge kiwi515
+  - [x] E: merge kiwi515, then fast-forward `master` to the port (2026-12-21)
 
 **Exit:** both libraries complete enough that a sport scene compiles without guessed `extern`s.
 
