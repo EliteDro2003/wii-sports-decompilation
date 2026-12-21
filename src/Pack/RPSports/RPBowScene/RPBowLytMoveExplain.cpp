@@ -1,8 +1,14 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytMoveExplain.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
 
-extern const nw4r::math::VEC2 lbl_803CAE40[2][2];
-extern const f32 lbl_804BFA08[2];
+// Root pane position per layout type, one row per TV mode
+f32 lbl_803CAE40[2][4] = {
+    {-278.0f, -64.0f, -278.0f, -64.0f},
+    {-376.0f, -64.0f, -376.0f, -64.0f},
+};
+
+// Vertical step per player, one entry per TV mode
+f32 lbl_804BFA08[2];
 
 /**
  * @brief Destructor
@@ -154,10 +160,11 @@ void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
         RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[1][0], mpOnOffPanes[0], true);
         RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[1][1], mpOnOffPanes[1], true);
 
-        for (int i = 0; i < 2; i++) {
-            RPSysLytAnmObj* pAnm = mpOnOffAnm[cond][i];
+        int j = 0;
+        for (int i = 0; i < 2; i++, j++) {
+            RPSysLytAnmObj* pAnm = mpOnOffAnm[cond][j];
             RPSysLayout::bindAnmObjToPane(pAnm, mpOnOffPanes[i], true);
-            pAnm = mpOnOffAnm[cond][i];
+            pAnm = mpOnOffAnm[cond][j];
             pAnm->play();
         }
 
