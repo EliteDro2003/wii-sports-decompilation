@@ -8,11 +8,7 @@ struct WeightedLanes {
     u8 data[15];
 };
 
-static const WeightedLanes sTargetLaneWeights = {{
-    0x00, 0x00, 0x00, 0x00, 0x00,
-    0x01, 0x01, 0x01, 0x01, 0x02,
-    0x02, 0x03, 0x03, 0x04, 0x05
-}};
+extern const WeightedLanes sTargetLaneWeights;
 
 /**
  * @brief Initializes the manager context and its sub-managers
@@ -25,6 +21,12 @@ void RPBowNPCManager::initialize() {
     mIsEnabled = 0;
 }
 
+// Gets the ball return that NPC lane i shares
+static inline RPBowNPCBall* GetBallReturn(RPBowObjManager* pSceneObjectManager, int i) {
+    const int sBallReturnMapping[] = { 0, 1, 0, 3, 2, 3 };
+    return pSceneObjectManager->entities.ballReturns[sBallReturnMapping[i]];
+}
+
 /**
  * @brief Links NPC lanes to ball returns and balls
  *
@@ -33,15 +35,13 @@ void RPBowNPCManager::initialize() {
  */
 void RPBowNPCManager::linkNpcLanes(RPBowLaneManager* pLaneManager, RPBowObjManager* pSceneObjectManager) {
     for (int i = 0; i < 6; i++) {
-        const int sBallReturnMapping[] = { 0, 1, 0, 3, 2, 3 };
-
         mpManagers[i]->setup(
             pLaneManager->pLanes[i + 1],
             pSceneObjectManager->entities.npcs[i * 3 + 0],
             pSceneObjectManager->entities.npcs[i * 3 + 1],
             pSceneObjectManager->entities.npcs[i * 3 + 2],
             i,
-            pSceneObjectManager->entities.ballReturns[sBallReturnMapping[i]],
+            GetBallReturn(pSceneObjectManager, i),
             pSceneObjectManager->entities.balls[i + 1]
         );
     }
@@ -104,3 +104,10 @@ void RPBowNPCManager::debugPrintStates() {
         }
     }
 }
+
+// Lane choices for a new NPC turn, weighted toward the player
+extern const WeightedLanes sTargetLaneWeights = {{
+    0x00, 0x00, 0x00, 0x00, 0x00,
+    0x01, 0x01, 0x01, 0x01, 0x02,
+    0x02, 0x03, 0x03, 0x04, 0x05
+}};
