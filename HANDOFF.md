@@ -229,7 +229,8 @@ Newest first. One entry per working session: what changed, what's next.
     - `RPBowLytCountNagitaoshi::Calc` 4 lines: the `msgIdx*8` temporary takes r23 (loop 1's `anmVal`) instead of r24 (loop 1's walker). The pane loops are now in a member inline `CalcPanes`. `RPBowLytCount`'s fix does not apply: this original steps a walker.
     - `RPBowField::Draw` 18 lines: loop 2's lane walker and model address swapped (original r30/r28). The model address takes r30 in every variant tried across three rounds; loop 1 and loop 2 values share saved registers in pairs.
     - `RPBowBallModel::Draw` 4 lines: `addi r3`/`addi r4` order before `PSMTXMultVec`. MWCC always schedules them in register order when nothing reads them; three rounds found no source shape that changes it. Untested: another MWCC build or flags for this unit. Recommend parking it.
-  - Next: the next daily sync. Then the three above, `RPSportsLytBwgGlfScorecard::Calc`, both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`) and `RPUtlCollisionModel` (0/3, all above 93%).
+  - Parked on 2026-12-21: the three above and `RPSportsLytBwgGlfScorecard::Calc`, to revisit later with fresh ideas. Work moves to Sports Common.
+  - Next: the next daily sync. Then the Sports Common round, and later `RPSportsLytBwgGlfScorecard::Calc`, both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`) and `RPUtlCollisionModel` (0/3, all above 93%).
 
 - **2026-12-20 (RP Utility and RP Sports Common, parallel agents)**
   - New `tools/setup_worktree.ps1` (see Environment). Twelve agents worked in worktrees, one or two units each; every branch is merged into `master`, and the full build hashes to `8bb42297…` after each merge. Overall 37.60% to 38.44% matched, 30.97% to 31.44% linked. RP Utility 40.65% to 59.79% matched; RP Sports Common 0.1% to 5.03%.
