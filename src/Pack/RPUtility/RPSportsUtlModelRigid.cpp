@@ -404,8 +404,9 @@ void RPSportsUtlModelRigid::CalcContact(EGG::Vector3f* pLinVel,
 
     EGG::Vector3f tanVel = rVel - normVel;
     tanVel *= angRate;
+    nw4r::math::MTX34& rInv = mInvMtx;
     UpdateMtx();
-    EGG::Vector3f localVel = fn_801C3250(mInvMtx, tanVel);
+    EGG::Vector3f localVel = fn_801C3250(rInv, tanVel);
     EGG::Vector3f localArm = fn_801C3250(mInvMtx, -arm);
     *pAngVel = localArm.cross(localVel) / mInertia;
 }
