@@ -70,7 +70,7 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-21 after the port (`ninja progress`): 39.21% matched overall, 32.48% fully linked (602 of 1,115 files, on upstream's layout). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-21 after the port (`ninja progress`): 39.30% matched overall, 32.62% fully linked (603 of 1,115 files, on upstream's layout). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Matched | Size |
 | --- | --- | --- |
@@ -228,7 +228,8 @@ Newest first. One entry per working session: what changed, what's next.
   - Port step 0 is done: branch `port/upstream-split` (worktree `.sync/port`) merges `upstream/master` with upstream's layout, builds and passes the hash. `tools/compare_reports.py` is the no-lost-matches gate. Details and the step 0 numbers are in the plan's Progress section.
   - Areas A–D are ported and merged into `port/upstream-split` (2c23741f): 0 functions lost against master, 38.70% matched, 31.50% linked, hash OK. A follow-up linked four more Bowling units (`9cdf8b8c`): linked code is now 31.65%, above master's 31.62%. Only `RPBowLytScore` (master's `RPBowScoreLayout`) is still unlinked; its `Calc` is at 99.65%.
   - Step E: `kiwi515/master` is merged into the port branch (8 conflicting files; kiwi515 renamed `instance()` to `GetInstance()`, enum prefixes from `E` to `c`, and a few accessors, so our code was updated). `master` is fast-forwarded to it (`a81c00de`) and builds with the hash OK: 39.21% matched, 32.48% linked, 602 of 1,115 units. Against master before the port, kiwi515 and upstream, no matched function is lost or worse. The one master-linked unit not linked is `RPBowLytScore` (old `RPBowScoreLayout`), whose `Calc` is at 99.65%.
-  - Next: `RPBowLytScore::Calc`. The next daily sync should merge upstream and kiwi515 without conflicts again. Then the remaining near-misses: both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`), `RPUtlCollisionModel` (0/3, all above 93%), `RPSportsPlayerIntroLyt::Calc` and `RPSportsKokeshiLyt::Calc`.
+  - `RPBowLytScore::Calc` now matches and the unit links (`a024f900`): 39.30% matched, 32.62% linked. Every unit that master linked before the port is linked again.
+  - Next: the next daily sync should merge upstream and kiwi515 without conflicts again. Then the remaining near-misses: both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`), `RPUtlCollisionModel` (0/3, all above 93%), `RPSportsPlayerIntroLyt::Calc` and `RPSportsKokeshiLyt::Calc`.
 
 - **2026-12-20 (RP Utility and RP Sports Common, parallel agents)**
   - New `tools/setup_worktree.ps1` (see Environment). Twelve agents worked in worktrees, one or two units each; every branch is merged into `master`, and the full build hashes to `8bb42297…` after each merge. Overall 37.60% to 38.44% matched, 30.97% to 31.44% linked. RP Utility 40.65% to 59.79% matched; RP Sports Common 0.1% to 5.03%.

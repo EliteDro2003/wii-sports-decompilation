@@ -203,3 +203,9 @@ Tools:
 - **`x = a; if (c) x = b;` and `x = c ? b : a;` allocate surrounding loop pointers differently.** Try both when only register numbers differ.
 - **For a `VEC2` read from a table, assign `.x` and `.y` separately.** The two-argument constructor swapped which float register each load used.
 - **`bool r = a && b;` emits differently from `bool r = false; if (a && b) r = true;`.**
+
+## Habits found on 2026-12-21 (RPBowLytScore::Calc)
+
+- **A ternary on a `bool` field colors registers differently from negation.** `int playerIdx = ctx->flag ? -1 : 0;` gave `playerIdx` the register the original used; `-ctx->flag` did not. With the field typed `u8`, the ternary added a `neg`/`or`/`srwi` step that turns the byte into 0 or 1; typing the field `bool` removed it.
+- **Fetching a pointer through a static inline helper can move it to a higher callee-saved register.** `pRound = GetRound(ctx, p, r);` with `static inline const T* GetRound(...) { return &ctx->mRounds[p][r]; }` put `pRound` above the two walker pointers, as in the original. Moving the declaration or indexing a row pointer did not.
+- **Rewriting only one loop as `do`/`while` moves its pointer register.** Try loop forms one at a time when only register numbers differ.

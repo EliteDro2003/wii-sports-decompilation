@@ -1,6 +1,6 @@
 # Plan: port our work onto upstream's re-split
 
-Status: done on 2026-12-21. `master` is on upstream's layout and contains upstream and kiwi515. One Bowling unit (`RPBowLytScore`) still needs `Calc` to link.
+Status: done on 2026-12-21. `master` is on upstream's layout and contains upstream and kiwi515. `RPBowLytScore::Calc` was matched afterwards (`a024f900`), so every unit master linked before the port links again.
 
 ## Progress
 
