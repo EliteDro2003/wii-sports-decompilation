@@ -1,10 +1,15 @@
 #include <Pack/RPSports/RPBowScene/RPBowBallModel.h>
 
 // Returns a packed 32-bit color (RGBA) from the model
-u32 fn_801C389C(RPGrpModel* pModel, int unk1, int unk2);
+extern "C" u32 fn_801C389C(RPGrpModel* pModel, int unk1, int unk2);
 
 // Applies the given color to the model
-void fn_801C37EC(RPGrpModel* pModel, int unk1, int unk2, GXColor* pColor);
+extern "C" void fn_801C37EC(RPGrpModel* pModel, int unk1, int unk2, GXColor* pColor);
+
+/**
+ * @brief Empty function (padding after the pin code)
+ */
+extern "C" void fn_8032A9E4() {}
 
 /**
  * @brief Destructor
@@ -70,10 +75,10 @@ void RPBowBallModel::renderModelSet() {
     u32 packedColor = fn_801C389C(models[index].pRealModel, 0, 0);
 
     GXColor color;
+    color.r = packedColor >> 24;
+    color.g = packedColor >> 16;
+    color.b = packedColor >> 8;
     color.a = (s8) (255.0f * alpha);
-    color.r = GX_BITGET(packedColor, 16, 8);
-    color.g = GX_BITGET(packedColor, 8, 8);
-    color.b = GX_BITGET(packedColor, 0, 8);
 
     GXColor modelColor = color;
 
