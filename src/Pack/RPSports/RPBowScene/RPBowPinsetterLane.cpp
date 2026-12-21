@@ -8,6 +8,21 @@
 #define SWEEPER_FRAME_PLACE_PINS 0xF5
 #define SWEEPER_FRAME_END 0x1B8
 
+// Moves a pin body to a position (the argument is copied by value)
+static inline void SetPinPos(PinPhysicsBody* p, nw4r::math::VEC3 pos) {
+    p->state.position = pos;
+}
+
+// Resets a pin body's orientation to the identity
+static inline void ResetBasis(PinPhysicsBody* p) {
+    nw4r::math::VEC3 basisX(1.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 basisY(0.0f, 1.0f, 0.0f);
+    nw4r::math::VEC3 basisZ(0.0f, 0.0f, 1.0f);
+    p->state.basisX = basisX;
+    p->state.basisY = basisY;
+    p->state.basisZ = basisZ;
+}
+
 /**
  * @brief Resets the pin setter state
  *
@@ -57,10 +72,7 @@ int RPBowLane::updatePinSetter() {
             pPinManager->pPinBodies[i]->mode_0x28C = 0;
         }
 
-        float z = throwContext.ballMtx._23;
-        float y = throwContext.ballMtx._13;
-        float x = throwContext.ballMtx._03;
-        nw4r::math::VEC3 ballPos(x, y, z);
+        nw4r::math::VEC3 ballPos(throwContext.ballMtx._03, throwContext.ballMtx._13, throwContext.ballMtx._23);
 
         if (ballPos.z < SWEEPER_BALL_Z_TRIGGER) {
             pPinSetter->mSequencePhase = 1;
@@ -104,32 +116,11 @@ int RPBowLane::updatePinSetter() {
         for (int i = 0; i < pinCount; i++) {
             pPinManager->pPinBodies[i]->VF_0x0C();
 
-            nw4r::math::VEC3 basisZ;
-            nw4r::math::VEC3 basisY;
-            nw4r::math::VEC3 basisX;
-
             pPinManager->pPinBodies[i]->isActive = 1;
 
             PinPhysicsBody* pBody = pPinManager->pPinBodies[i];
-            nw4r::math::VEC3 pos = pBody->field_0xFC;
-            pos.y = 8.0f;
-
-            pBody->state.position = pos;
-
-            basisX.x = 1.0f;
-            basisX.y = 0.0f;
-            basisX.z = 0.0f;
-            pBody->state.basisX = basisX;
-
-            basisY.x = 0.0f;
-            basisY.y = 1.0f;
-            basisY.z = 0.0f;
-            pBody->state.basisY = basisY;
-
-            basisZ.x = 0.0f;
-            basisZ.y = 0.0f;
-            basisZ.z = 1.0f;
-            pBody->state.basisZ = basisZ;
+            SetPinPos(pBody, nw4r::math::VEC3(pBody->field_0xFC.x, 8.0f, pBody->field_0xFC.z));
+            ResetBasis(pBody);
 
             pPinManager->pPinBodies[i]->mode_0x28C = 3;
         }
