@@ -288,8 +288,9 @@ void RPUtlDohGraphSun::Draw() {
         u8 viewID = RPGrpRenderer::GetCurrentViewID();
 
         for (int i = 0; i < mViewNum; i++) {
-            bool visible = IsEntryVisible(&mpEntries[i], viewID);
-            mpEntries[i].pSunModel->SetVisible(visible);
+            Entry* pEntry = &mpEntries[i];
+            bool visible = IsEntryVisible(pEntry, viewID);
+            pEntry->pSunModel->SetVisible(visible);
             mpEntries[i].pLensModel->SetVisible(visible);
         }
     } else if (RPGrpRenderer::GetDrawPass() == 4) {
