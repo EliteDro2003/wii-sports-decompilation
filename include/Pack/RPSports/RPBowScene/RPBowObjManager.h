@@ -72,10 +72,11 @@ struct SceneEntities {
     void* unkPtr_0x1DC;                            // offset 0x1DC, size 0x4
 };
 
-class RPBowObjManager {
+class RPBowObjManager : public IRPSysHostIOSocket {
 public:
     // total size: 0x218
-    void* vtable;                     // offset 0x0, size 0x4
+    virtual ~RPBowObjManager();
+
     SceneEntities entities;           // offset 0x4, size 0x1E0
     u8 bDrawLane;                     // offset 0x1E4, size 0x1
     u8 pad_0x1E5;                     // offset 0x1E5, size 0x1
@@ -101,7 +102,7 @@ public:
     float panBoundary;                // offset 0x210, size 0x4
     float panScale;                   // offset 0x214, size 0x4
 
-    void setAlternateMode(bool flag);
+    void setAlternateMode(u8 flag);
     void setLaneGroupVisibility(int laneIdx, u8 isVisible);
     void fn_80316B04();
     void resetAllEntities();

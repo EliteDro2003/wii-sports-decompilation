@@ -1,4 +1,4 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/types_pack.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
 #include <nw4r/snd.h>
 
@@ -57,6 +57,13 @@ extern "C" {
 extern u8 lbl_804BF9A4;
 extern f32 lbl_804BF9A0;
 extern u32 lbl_804BE960;
+
+/**
+ * @brief Sets the paused flag the sound helpers check
+ */
+void fn_80315990(u8 paused) {
+    lbl_804BF9A4 = paused;
+}
 
 static inline u16 RPBowSndRandom() {
     lbl_804BE960 = lbl_804BE960 * 0x19660D + 0x3C6EF35F;
@@ -370,6 +377,5 @@ void fn_8031630C(RPBowSndObject* pObj, int type, f32 strength) {
     pHandle->SetPitch(0.2f * strength + 0.9f);
 }
 
-void fn_80316418() {}
 
 } // extern "C"

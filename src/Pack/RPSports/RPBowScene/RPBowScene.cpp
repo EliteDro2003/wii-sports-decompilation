@@ -1,5 +1,14 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
 #include <Pack/RPSports/RPBowScene/RPBowScene.h>
+
+#include <Pack/RPSports/RPBowScene/RPBowAccAnalyzer.h>
+#include <Pack/RPSports/RPBowScene/RPBowCamera.h>
+#include <Pack/RPSports/RPBowScene/RPBowCameraData.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugRecord.h>
+#include <Pack/RPSports/RPBowScene/RPBowLane.h>
+#include <Pack/RPSports/RPBowScene/RPBowLaneManager.h>
+#include <Pack/RPSports/RPBowScene/RPBowNPCManager.h>
+#include <Pack/RPSports/RPBowScene/RPBowObjManager.h>
+#include <Pack/RPSports/RPBowScene/RPBowResourceManager.h>
 
 #include <Pack/RPAudio.h>
 #include <Pack/RPUtility.h>
@@ -84,6 +93,20 @@ public:
     virtual void Apply(int arg);
 };
 
+// The scene's sound state (scene offset 0xA0, 0x538 bytes; set up by
+// fn_80323228). The name is a guess.
+class RPBowSoundManager : public IRPSysHostIOSocket {
+public:
+    virtual ~RPBowSoundManager();
+
+    u8 _04[0x534];
+};
+
+// The layout set singleton (in RPBowLayoutManager) and its destroy
+// function, DestroyInstance in our old layout
+extern "C" void* lbl_804BFA00;
+extern "C" void fn_80350098();
+
 // The scene parts reset when a game restarts
 // One of the five Bowling game modes
 class IRPBowGameMode {
@@ -97,9 +120,9 @@ public:
 
 struct RPBowSceneRoot {
     u8 _00[0xA4];
-    RPBowGlobalLaneManager* pLanes;       // at 0xA4
-    LaneContext* pLaneA;                  // at 0xA8
-    LaneContext* pLaneB;                  // at 0xAC
+    RPBowLaneManager* pLanes;       // at 0xA4
+    RPBowLane* pLaneA;                  // at 0xA8
+    RPBowLane* pLaneB;                  // at 0xAC
     u8 _B0[0x4];
     IRPBowGameMode* pModes[5];            // at 0xB4
     u8 _C8[0x14];
@@ -107,9 +130,9 @@ struct RPBowSceneRoot {
     u8 _E0[0x4];
     void* pSwing;                         // at 0xE4
     f32 field_0xE8;                       // at 0xE8
-    RPBowCameraTransform* pCamTransform;  // at 0xEC
-    RPBowCameraController* pCamController; // at 0xF0
-    RPBowSceneObjectManager* pObjMgr;     // at 0xF4
+    RPBowCamera* pCamTransform;  // at 0xEC
+    RPBowCameraData* pCamController; // at 0xF0
+    RPBowObjManager* pObjMgr;     // at 0xF4
     void* pGameMode;                      // at 0xF8
     u8 _FC[0x10];
     bool field_0x10C[4];                  // at 0x10C
@@ -165,17 +188,16 @@ LaneContextSubClassB::LaneContextSubClassB() {
     ThrowContext.field_0x9C = 0.0f;
 }
 
-LaneContext::~LaneContext() {}
+RPBowLane::~RPBowLane() {}
 
-RPBowCameraController::~RPBowCameraController() {}
+// TODO: The destructors of RPBowCameraData (fn_8031557C), RPBowNPCManager
+// (fn_803155D4) and RPBowLaneManager (fn_8031562C) go here. They need those
+// classes to derive from IRPSysHostIOSocket with a virtual destructor in
+// place of their raw vtable pointer or padding at 0x0.
 
-RPBowManagerContext::~RPBowManagerContext() {}
+RPBowObjManager::~RPBowObjManager() {}
 
-RPBowGlobalLaneManager::~RPBowGlobalLaneManager() {}
-
-RPBowSceneObjectManager::~RPBowSceneObjectManager() {}
-
-RPBowSwingTrack::~RPBowSwingTrack() {}
+RPBowAccAnalyzer::~RPBowAccAnalyzer() {}
 
 RPBowSoundManager::~RPBowSoundManager() {}
 
@@ -249,12 +271,12 @@ void fn_80313CCC(RPBowSceneRoot* pRoot, s32 mode) {
  */
 void fn_80313E68(RPBowSceneRoot* pRoot) {
     fn_8031EB70(pRoot->pSwing);
-    pRoot->pCamTransform->ResetCameraTransform();
-    pRoot->pObjMgr->ResetAllEntities();
+    pRoot->pCamTransform->resetCameraTransform();
+    pRoot->pObjMgr->resetAllEntities();
     fn_803305D8(pRoot->pGameMode);
 
     if (pRoot->pLaneA != NULL) {
-        LaneContext* pLane = pRoot->pLaneA;
+        RPBowLane* pLane = pRoot->pLaneA;
         PinStatus status;
         status.pinBits[3] = -1;
         status.pinBits[2] = -1;
@@ -263,12 +285,12 @@ void fn_80313E68(RPBowSceneRoot* pRoot) {
         status.pinCount = 10;
 
         pLane->fn_80327330(&status);
-        pRoot->pLaneA->ResetPinSetterState(0);
+        pRoot->pLaneA->resetPinSetterState(0);
         pRoot->pLaneA->fn_803277B4();
     }
 
     if (pRoot->pLaneB != NULL) {
-        LaneContext* pLane = pRoot->pLaneB;
+        RPBowLane* pLane = pRoot->pLaneB;
         PinStatus status;
         status.pinBits[3] = -1;
         status.pinBits[2] = -1;
@@ -277,16 +299,16 @@ void fn_80313E68(RPBowSceneRoot* pRoot) {
         status.pinCount = 10;
 
         pLane->fn_80327330(&status);
-        pRoot->pLaneB->ResetPinSetterState(0);
+        pRoot->pLaneB->resetPinSetterState(0);
         pRoot->pLaneB->fn_803277B4();
     }
 
     if (pRoot->pLanes != NULL) {
-        pRoot->pLanes->ResetLanePinsAndAnimations();
-        pRoot->pLanes->InitializeBallManagerLanes();
+        pRoot->pLanes->resetLanePinsAndAnimations();
+        pRoot->pLanes->initializeBallManagerLanes();
     }
 
-    pRoot->pCamController->ResetCameraController();
+    pRoot->pCamController->resetCameraController();
     fn_8034FA68(lbl_804BFA00);
 }
 
@@ -344,9 +366,9 @@ void fn_80313F60(RPBowSceneRoot* pRoot) {
  */
 void fn_803140B4(RPBowSceneRoot* pRoot) {
     delete pRoot->pHelper;
-    RPBowExcelData::DestroyInstance();
+    RPBowResourceManager::DestroyInstance();
     RP_DEBUG_STUB_4::DestroyInstance();
-    RPBowLayoutSet::DestroyInstance();
+    fn_80350098();
     RPSndAudioMgr::instance()->changeScene();
 }
 
@@ -359,10 +381,6 @@ void* fn_80315790(void* p, short del) {
     }
 
     return p;
-}
-
-void fn_80315990(u8 paused) {
-    lbl_804BF9A4 = paused;
 }
 
 int fn_80315914() {

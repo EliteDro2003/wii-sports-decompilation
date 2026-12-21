@@ -84,7 +84,9 @@ struct ThrowContext {
     int field_0xCC;             // offset 0xCC, size 0x4
     u8 pad_0xD0[0x4];           // offset 0xD0, size 0x4
     nw4r::math::VEC3 vec_0xD4;  // offset 0xD4, size 0xC
-    u8 pad_0xE0[0x24];          // offset 0xE0, size 0x24
+    u8 pad_0xE0[0x1B];          // offset 0xE0, size 0x1B
+    u8 flag_0xFB;               // offset 0xFB, size 0x1
+    u8 pad_0xFC[0x8];           // offset 0xFC, size 0x8
     int field_0x104;            // offset 0x104, size 0x4
 };
 
@@ -158,6 +160,7 @@ class RPBowLane : public IRPSysHostIOSocket {
 public:
     // total size: 0x2080. confirmed by RPBowLaneManager::InitializeLaneContexts.
     // first virtual functions are taken up by rtti and IRPSysHostIOSocket's virtual functions.
+    virtual ~RPBowLane();
     virtual float VF_0x14(); // at 0x14
     virtual void VF_0x18(); // at 0x18
     virtual void VF_0x1C(); // at 0x1C

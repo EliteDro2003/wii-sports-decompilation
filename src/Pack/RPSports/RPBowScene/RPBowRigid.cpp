@@ -1,4 +1,4 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 
 #include <cmath>
 #include <cstring>

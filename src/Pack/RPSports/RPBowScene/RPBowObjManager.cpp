@@ -1,11 +1,17 @@
-#include <Pack/RPSports/RPBowScene/bowling.h>
+#include <Pack/RPSports/RPBowScene/RPBowObjManager.h>
+
 #include <Pack/RPGraphics.h>
+#include <Pack/RPSports/RPBowScene/RPBowBallModel.h>
+#include <Pack/RPSports/RPBowScene/RPBowCamera.h>
+#include <Pack/RPSports/RPBowScene/RPBowPlayer.h>
+
+extern "C" void fn_80316418() {}
 
 // TODO: Only the small methods are decompiled.
 
 // Updates the render matrix (in RPUtlLytBase)
 extern "C" void fn_801C3574(nw4r::math::MTX34* pMtx, CameraProjection* pProj,
-                            RPBowCameraTransform* pCam);
+                            RPBowCamera* pCam);
 // Enable and disable a render view in a model scene (in RPGrpModelScene)
 extern "C" void fn_801B1A94(RPGrpModelScene* pScene, void* pView);
 extern "C" void fn_801B1AAC(RPGrpModelScene* pScene, void* pView);
@@ -102,7 +108,7 @@ struct RPBowSceneEntityList {
 /**
  * @brief Swaps which render view the main model scene uses
  */
-void RPBowSceneObjectManager::SetAlternateMode(u8 flag) {
+void RPBowObjManager::setAlternateMode(u8 flag) {
     isAlternateMode = flag;
 
     if (isAlternateMode) {
@@ -118,14 +124,14 @@ void RPBowSceneObjectManager::SetAlternateMode(u8 flag) {
     }
 }
 
-void RPBowSceneObjectManager::fn_80316B04() {}
+void RPBowObjManager::fn_80316B04() {}
 
 /**
  * @brief Updates the render matrix
  */
 nw4r::math::MTX34*
-RPBowSceneObjectManager::ProcessCamera(CameraProjection* proj,
-                                       RPBowCameraTransform* transform) {
+RPBowObjManager::processCamera(CameraProjection* proj,
+                                       RPBowCamera* transform) {
     fn_801C3574(renderMatrix, proj, transform);
     return renderMatrix;
 }
@@ -133,7 +139,7 @@ RPBowSceneObjectManager::ProcessCamera(CameraProjection* proj,
 /**
  * @brief Resets every scene entity and the draw flags
  */
-void RPBowSceneObjectManager::ResetAllEntities() {
+void RPBowObjManager::resetAllEntities() {
     RPBowResettableList* pList = reinterpret_cast<RPBowResettableList*>(this);
 
     for (int i = 0; i < 120; i++) {
@@ -149,14 +155,14 @@ void RPBowSceneObjectManager::ResetAllEntities() {
     bDrawGroupC = true;
 }
 
-void RPBowSceneObjectManager::fn_80316A44() {}
+void RPBowObjManager::fn_80316A44() {}
 
-void RPBowSceneObjectManager::fn_80316638() {}
+void RPBowObjManager::fn_80316638() {}
 
 /**
  * @brief Updates every scene entity
  */
-void RPBowSceneObjectManager::UpdateAllEntities() {
+void RPBowObjManager::updateAllEntities() {
     RPBowSceneEntityList* pList =
         reinterpret_cast<RPBowSceneEntityList*>(this);
 
@@ -172,8 +178,8 @@ void RPBowSceneObjectManager::UpdateAllEntities() {
  * the lane and the first ball draw translucent, and the XluSnap pass gets
  * the fade alpha.
  */
-extern "C" void fn_8031641C(RPBowSceneObjectManager* pMgr, u32 state,
-                            f32 rate) {
+void RPBowObjManager::updateRenderModeAlpha(u32 state, f32 rate) {
+    RPBowObjManager* pMgr = this;
     RPGrpDrawPath* pPath;
     if (state != 1) {
         for (int i = 0; i < 120; i++) {
@@ -214,13 +220,10 @@ extern "C" void fn_8031641C(RPBowSceneObjectManager* pMgr, u32 state,
  * @brief Pans the camera with the first ball, then draws each entity group
  * whose draw flags are set
  *
- * TODO: Near-miss. Only the stack slots of the three VEC3 temporaries differ:
- * the original puts the ball position lowest (0x8), then the else-branch
- * offset (0x14), then the if-branch offset (0x20).
  */
-extern "C" void fn_8031663C(RPBowSceneObjectManager* pMgr,
-                            CameraProjection* pProj,
-                            RPBowCameraTransform* pCam) {
+void RPBowObjManager::renderEntities(CameraProjection* pProj,
+                                             RPBowCamera* pCam) {
+    RPBowObjManager* pMgr = this;
     RPBowDrawableEntities* pList =
         reinterpret_cast<RPBowDrawableEntities*>(pMgr);
 
@@ -317,17 +320,18 @@ extern "C" void fn_8031663C(RPBowSceneObjectManager* pMgr,
     }
 }
 
-void RPBowSceneObjectManager::fn_803165D4() {}
+void RPBowObjManager::fn_803165D4() {}
 
-void RPBowSceneObjectManager::fn_803165D0() {}
+void RPBowObjManager::fn_803165D0() {}
 
 /**
  * @brief Sets reverse culling on a lane NPC's Mii models and stores the flag
  */
-extern "C" void fn_80316B08(RPBowSceneObjectManager* pMgr, int idx, u8 value) {
+void RPBowObjManager::setLaneGroupVisibility(int idx, u8 value) {
+    RPBowObjManager* pMgr = this;
     RPSysKokeshi* pReal;
     RPSysKokeshi* pReflection;
-    RPBowLaneDataHolder* pHolder = pMgr->entities.laneData;
+    RPBowPlayer* pHolder = pMgr->entities.laneData;
     pReal = pHolder->mGroups[idx].realKokeshi;
     pReflection = pHolder->mGroups[idx].reflectionKokeshi;
 
@@ -346,7 +350,7 @@ extern "C" void fn_80316B08(RPBowSceneObjectManager* pMgr, int idx, u8 value) {
 
 /**
  * @brief Base of the Bowling scene entities. Its other virtuals are the empty
- * stubs listed under RPBowSceneObjectManager in the symbol map.
+ * stubs listed under RPBowObjManager in the symbol map.
  * @note The name is a guess; no official symbol exists.
  */
 class RPBowSceneEntityBase : public RP_DEBUG_STUB_1 {
