@@ -110,17 +110,37 @@ void RPBowSequenceEditor::fn_8034C6B0(int, int, u8* param3, int, int frame) {
 
 void RPBowSequenceEditor::fn_8034C6AC() {}
 
+// Whether pin i is standing; pins past the lane's count never are
+static inline bool IsPinActive(RPBowLane* pLane, int i) {
+    if (i >= pLane->pinCount) {
+        return false;
+    }
+    return pLane->pPinManager->pPinBodies[i]->isActive;
+}
+
+// Fills pOut with pin i's pose, or the identity if the pin does not exist
+static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int i,
+                                          nw4r::math::MTX34* pOut) {
+    if (i >= pLane->pinCount) {
+        nw4r::math::MTX34 identity;
+        PSMTXIdentity(identity);
+        *pOut = identity;
+        return pOut;
+    }
+    const PhysicsBodyState& rState = pLane->pPinManager->pPinBodies[i]->state;
+    SetPinMtx(*pOut, rState.basisX.x, rState.basisY.x, rState.basisZ.x,
+              rState.position.x, rState.basisX.y, rState.basisY.y,
+              rState.basisZ.y, rState.position.y, rState.basisX.z,
+              rState.basisY.z, rState.basisZ.z, rState.position.z);
+    return pOut;
+}
+
 /**
  * @brief Per-frame update: moves the camera along its animation, sets the
  * alley mode from the rack size, and places the Power Throws pins
- *
- * TODO: Near-miss. The original keeps the pin array offset in r30 and the
- * matrix pointer in r31; here they are swapped. Moving the declarations
- * and using accessor helpers did not change it.
  */
 int RPBowSequenceEditor::fn_8034C230() {
     nw4r::math::MTX34 mtx;
-    nw4r::math::MTX34* pMtx;
 
     laneData->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
 
@@ -159,33 +179,8 @@ int RPBowSequenceEditor::fn_8034C230() {
 
     int count = 0;
     for (int i = 0; i < 91; i++) {
-        RPBowLane* pLane = laneContext;
-        int limit = pLane->pinCount;
-        bool active;
-
-        if (i >= limit) {
-            active = false;
-        } else {
-            active = pLane->pPinManager->pPinBodies[i]->isActive;
-        }
-
-        if (active && i < pinTotal) {
-
-            if (i >= limit) {
-                nw4r::math::MTX34 identity;
-                PSMTXIdentity(identity);
-                mtx = identity;
-                pMtx = &mtx;
-            } else {
-                const PhysicsBodyState& rState =
-                    pLane->pPinManager->pPinBodies[i]->state;
-                pMtx = &mtx;
-                SetPinMtx(mtx, rState.basisX.x, rState.basisY.x, rState.basisZ.x,
-                          rState.position.x, rState.basisX.y, rState.basisY.y,
-                          rState.basisZ.y, rState.position.y, rState.basisX.z,
-                          rState.basisY.z, rState.basisZ.z, rState.position.z);
-            }
-
+        if (IsPinActive(laneContext, i) && i < pinTotal) {
+            const nw4r::math::MTX34* pMtx = GetPinMtx(laneContext, i, &mtx);
             pPins->transformMatrix(count, pMtx, laneContext->VF_0x14());
             count++;
         }
