@@ -220,6 +220,7 @@ Newest first. One entry per working session: what changed, what's next.
   - `RPBowLytScore::Calc` now matches and the unit links (`a024f900`): 39.30% matched, 32.62% linked. Every unit that master linked before the port is linked again.
   - `master` pushed to `origin` (`1dae0ce9`). The port and old agent worktrees are removed, with their disc junctions unlinked first.
   - Scope change: this repository is now the matching decompilation only. A native port (PC, then Quest 3) will be a separate repository later. The goal in CLAUDE.md, this file, ROADMAP.md and README.md says so; the port research, references and phases moved to [docs/future_port_notes.md](docs/future_port_notes.md). The README is rewritten for the fork, with credits to ogws and its contributors and a note that the fork is AI-agent assisted.
+  - Daily sync after the port: upstream (`c8874439`) and kiwi515 (`52ebe906`) are already merged, so nothing new came in. Every source builds and passes the hash; `master` is at 39.30% matched and 32.62% linked.
   - Next: the next daily sync should merge upstream and kiwi515 without conflicts again. Then the remaining near-misses: both `SetTarget`s (91%, inline `Target::Set` load order), `RPSportsUtlModelRigid` (`Collide`, `GetSpinVelocity`), `RPUtlCollisionModel` (0/3, all above 93%), `RPSportsPlayerIntroLyt::Calc` and `RPSportsKokeshiLyt::Calc`.
 
 - **2026-12-20 (RP Utility and RP Sports Common, parallel agents)**
