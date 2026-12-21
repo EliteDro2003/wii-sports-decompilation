@@ -1,5 +1,10 @@
 #include <Pack/RPSports/RPBowScene/RPBowPinsetter.h>
 
+/**
+ * @brief Empty function (end of the controller helpers)
+ */
+extern "C" void fn_80347D08() {}
+
 extern bool gGameStateFlag1_804BF9E8;
 extern bool gGameStateFlag2_804BF9E9;
 
