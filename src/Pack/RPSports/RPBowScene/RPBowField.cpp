@@ -3,7 +3,7 @@
 // External table used by the priority loop (defined elsewhere)
 extern const f32 gLaneXOffsets[];
 
-extern "C" void fn_8031ECB0() {}
+void RPBowField::Update() {}
 
 /**
  * @brief Destructor
@@ -48,7 +48,7 @@ void RPBowField::setModelSlot(int index, RPGrpModel* pModel, RPGrpModel* pAltMod
 /**
  * @brief Resets scene variables to default
  */
-void RPBowField::resetSceneParams() {
+void RPBowField::Reset() {
     mSceneFlags = 1;
     mCurrentSlotIndex = 0;
     mBumperPosition = 0.0f;
@@ -154,7 +154,7 @@ inline void RPBowField::updateModelsLoop3(nw4r::math::MTX34* pMtx) {
 /**
  * @brief Updates all models bound to the alley manager
  */
-void RPBowField::updateModels() {
+void RPBowField::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     nw4r::math::MTX34 mtx;
     PSMTXIdentity(mtx.mtx);
 

@@ -22,9 +22,10 @@ public:
     NpcIdleState npcIdleState;      // offset 0x30, size 0x48
 
     void init(RPSysKokeshi* realKokeshi, RPSysKokeshi* reflectionKokeshi, int index);
-    void setSeatPosition();
+    virtual void Reset();
     void hideActiveBowler();
-    void updateModels();
+    virtual void Draw(nw4r::math::MTX34* pViewMtx);
+    virtual void Update();
 };
 
 //! @}

@@ -23,7 +23,6 @@ public:
     nw4r::math::VEC3 CalcWalkPos(f32 frame, f32 seatZ, bool* pSeated);
     nw4r::math::VEC3 CalcWalkOutPos(f32 frame, f32 spotZ, bool* pReady,
                                     f32* pRatio);
-    void fn_80346E5C();
     nw4r::math::VEC3 calculateLaneSeatCenter() const;
     void initNpcMovementState(int laneIdx, int npcIdx);
     void setNpcReturnStartPos(const nw4r::math::VEC3 *pCurrentPos);

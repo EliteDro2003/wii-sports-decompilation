@@ -12,7 +12,7 @@ class RPBowThrowLine : public RPBowDebugObject {
 public:
     // total size: 0x6C
     virtual ~RPBowThrowLine();  // offset 0x0, size 0x4
-    void fn_803543A4();         // vtable slot 0x14
+    virtual void Update();      // at 0x14
     RPGrpModel* mpMainModel;          // offset 0x4, size 0x4
     RPGrpModel* mpUnkModel;           // offset 0x8, size 0x4
     RPGrpModel* mpDotModels[16];      // offset 0xC, size 0x40
@@ -28,9 +28,9 @@ public:
 
     void setMainModels(RPGrpModel* pMainModel, RPGrpModel* pUnkModel);
     void setDotModel(u32 index, RPGrpModel* pDotModel);
-    void initialize();
+    virtual void Reset();
     void reset();
-    void draw();
+    virtual void Draw(nw4r::math::MTX34* pViewMtx);
 };
 
 //! @}

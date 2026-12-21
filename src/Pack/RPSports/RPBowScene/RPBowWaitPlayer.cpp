@@ -9,7 +9,7 @@
 // TODO: The VEC3 table lbl_804BD270 lives in .bss, which is not in this
 // unit's split yet. Its static initializer is the last function below.
 
-void RPBowNPCMove::fn_80346E5C() {}
+void RPBowWaitPlayer::Update() {}
 
 RPBowWaitPlayer::~RPBowWaitPlayer() {}
 
@@ -24,7 +24,7 @@ extern nw4r::math::VEC3 lbl_804BD270[4];
  * @brief Moves the NPC with its idle animation and poses its real and
  * mirrored models
  */
-void RPBowWaitPlayer::updateModels() {
+void RPBowWaitPlayer::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     NpcIdleStateSub* pSub = fn_8034C95C(&npcIdleState);
 
     pos = lbl_804BD270[index] + pSub->pos;
@@ -132,7 +132,7 @@ void RPBowWaitPlayer::init(RPSysKokeshi* realKokeshi,
 /**
  * @brief Places the NPC at its seat behind the lane
  */
-void RPBowWaitPlayer::setSeatPosition() {
+void RPBowWaitPlayer::Reset() {
     const f32 seats[4][2] = {
         {0.0f, 55.0f},
         {0.0f, 61.0f},

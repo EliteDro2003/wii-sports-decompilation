@@ -29,7 +29,7 @@ void RPBowThrowLine::setDotModel(u32 index, RPGrpModel* pDotModel) {
 /**
  * @brief Initializes the trajectory guide state upon scene startup
  */
-void RPBowThrowLine::initialize() {
+void RPBowThrowLine::Reset() {
     mActiveModelIndex = 0;
     mIsVisible = 0;
     mStartX = 0.0f;
@@ -57,7 +57,7 @@ void RPBowThrowLine::reset() {
  * @details Computes transforms and pushes both the main indicator (arrow) and
  * the individual path dots to the renderer to visually represent the player's aim.
  */
-void RPBowThrowLine::draw() {
+void RPBowThrowLine::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     if (mIsVisible == 0) return;
 
     f32 cosAngle = std::cos(mAngle);
@@ -120,6 +120,6 @@ void RPBowThrowLine::draw() {
 /**
  * @brief Unknown stub (vtable slot 0x14)
  */
-void RPBowThrowLine::fn_803543A4() {
+void RPBowThrowLine::Update() {
     ;
 }

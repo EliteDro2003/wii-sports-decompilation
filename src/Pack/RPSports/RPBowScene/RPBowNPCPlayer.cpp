@@ -7,7 +7,7 @@
 #include <cstring>
 
 // TODO: Only the small methods are decompiled. Left: the large update
-// fn_80332D14, UpdateNpcLane (its
+// Draw (fn_80332D14), UpdateNpcLane (its
 // symbol name has a u8* parameter, but the code returns a VEC3 by value).
 
 RPBowNPCMove::~RPBowNPCMove() {}
@@ -58,7 +58,7 @@ void RPBowNPCPlayer::initNpcBoundingBoxes(void* unkPtr) {
 /**
  * @brief Clears the NPC's action state
  */
-void RPBowNPCPlayer::resetNpcState() {
+void RPBowNPCPlayer::Reset() {
     std::memset(&actionState, 0, sizeof(NpcActionState));
     field_0x44 = 0;
     pos_0x10.z = 9999.0f;
@@ -67,7 +67,7 @@ void RPBowNPCPlayer::resetNpcState() {
 /**
  * @brief Shows or hides the NPC's models
  */
-void RPBowNPCPlayer::fn_80332C60(bool visible) {
+void RPBowNPCPlayer::SetVisible(bool visible) {
     mpKokeshi[0]->GetBodyModel()->SetVisible(visible);
     mpKokeshi[0]->GetNigaoeModel()->SetVisible(visible);
     mpKokeshi[0]->GetLeftHandModel()->SetVisible(visible);
@@ -77,14 +77,14 @@ void RPBowNPCPlayer::fn_80332C60(bool visible) {
 /**
  * @brief Sets the draw group of the NPC's models
  */
-void RPBowNPCPlayer::fn_80332C2C(u8 group) {
+void RPBowNPCPlayer::SetDrawGroup(u8 group) {
     mpKokeshi[0]->GetBodyModel()->SetDrawGroup(group);
     mpKokeshi[0]->GetNigaoeModel()->SetDrawGroup(group);
     mpKokeshi[0]->GetLeftHandModel()->SetDrawGroup(group);
     mpKokeshi[0]->GetRightHandModel()->SetDrawGroup(group);
 }
 
-void RPBowNPCPlayer::fn_80332C24() {
+void RPBowNPCPlayer::Update() {
     movementState->fn_80346568();
 }
 

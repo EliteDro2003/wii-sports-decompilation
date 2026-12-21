@@ -14,7 +14,7 @@ extern "C" void fn_801FFE90(void* pModelData, RPGrpModel* pModel);
 
 RPBowPlayer::~RPBowPlayer() {}
 
-extern "C" void fn_8031EFE0() {}
+void RPBowPlayer::Update() {}
 
 /**
  * @brief Resets the lane NPC state and its animations
@@ -54,7 +54,7 @@ void RPBowPlayer::reset(int alternate, u8 flag) {
 /**
  * @brief Sets the lane NPC tuning and resets its state
  */
-void RPBowPlayer::initialize() {
+void RPBowPlayer::Reset() {
     field_0x18 = 0.7f;
     field_0x1C = 5.0f;
     field_0x20 = 1.8f;
@@ -199,7 +199,7 @@ nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle) {
 /**
  * @brief Sets the draw group of the current NPC and the extra model
  */
-void RPBowPlayer::setDrawGroup(u8 drawGroup) {
+void RPBowPlayer::SetDrawGroup(u8 drawGroup) {
     mGroups[mCurrentGroup].realKokeshi->GetBodyModel()->SetDrawGroup(drawGroup);
     mGroups[mCurrentGroup].realKokeshi->GetNigaoeModel()->SetDrawGroup(drawGroup);
     mGroups[mCurrentGroup].realKokeshi->GetLeftHandModel()->SetDrawGroup(
@@ -212,7 +212,7 @@ void RPBowPlayer::setDrawGroup(u8 drawGroup) {
 /**
  * @brief Shows or hides the current NPC and the extra model
  */
-void RPBowPlayer::setVisibility(bool enable) {
+void RPBowPlayer::SetVisible(bool enable) {
     mGroups[mCurrentGroup].realKokeshi->GetBodyModel()->SetVisible(enable);
     mGroups[mCurrentGroup].realKokeshi->GetNigaoeModel()->SetVisible(enable);
     mGroups[mCurrentGroup].realKokeshi->GetLeftHandModel()->SetVisible(enable);

@@ -20,9 +20,9 @@ public:
     u32 mUseShadows;                      // offset 0x3D4, size 0x4
 
     void initializeModels(RPGrpModel* realModel, RPGrpModel* reflectionModel);
-    void fn_8034F440();
-    void calc();
-    void fn_8034F164();
+    virtual void Reset();
+    virtual void Draw(nw4r::math::MTX34* pViewMtx);
+    virtual void Update();
     // Overrides IRPGrpModelCallback. Copies the pin matrices into the model.
     virtual void EditWorldMtx(RPGrpModel* pModel);
     void calculatePinTransforms(int index, f32 yOffset, nw4r::math::MTX34* pMtxA, nw4r::math::MTX34* pMtxB, nw4r::math::MTX34* pMtxC);

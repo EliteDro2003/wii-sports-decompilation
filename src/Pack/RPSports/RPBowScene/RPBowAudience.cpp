@@ -72,7 +72,7 @@ void RPBowAudience::setModelGroups(int managerIndex, RPSysKokeshi* realKokeshi, 
 /**
  * @brief Unknown stub
  */
-void RPBowAudience::fn_8034E83C() {
+void RPBowAudience::Reset() {
     ;
 }
 
@@ -243,7 +243,7 @@ void RPBowAudience::updateMovement(nw4r::math::VEC3* pOutPosition, bool* pOutSta
 /**
  * @brief Renders the background NPC
  */
-void RPBowAudience::render() {
+void RPBowAudience::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     bool stateFlag = true;
     nw4r::math::VEC3 position(0.0f, 0.0f, 0.0f);
     BackgroundNpcConfig* pConfig = &gBackgroundNpcParams;
@@ -341,6 +341,6 @@ void RPBowAudience::render() {
 /**
  * @brief Unknown stub
  */
-void RPBowAudience::fn_8034DD14() {
+void RPBowAudience::Update() {
     ;
 }

@@ -23,9 +23,10 @@ public:
     void fn_80323790();
 
     void setModels(RPGrpModel* pModel0, RPGrpModel* pModel1);
-    void reset();
+    virtual void Reset();
     void setOffsetXZ(f32 x, f32 z);
-    void calc();
+    virtual void Draw(nw4r::math::MTX34* pViewMtx);
+    virtual void Update();
 };
 
 //! @}

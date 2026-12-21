@@ -24,8 +24,9 @@ public:
 
     void fn_8032ADF4(void);
     void setModelSet(u32 index, RPGrpModel* modelA, RPGrpModel* modelB);
-    void resetRenderState();
-    void renderModelSet();
+    virtual void Reset();
+    virtual void Draw(nw4r::math::MTX34* pViewMtx);
+    virtual void Update();
 };
 
 //! @}

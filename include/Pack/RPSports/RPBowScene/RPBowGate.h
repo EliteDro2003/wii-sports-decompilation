@@ -19,11 +19,11 @@ public:
     u8 pad1[3];                     // offset 0xAD, size 0x3
     f32 speed;                      // offset 0xB0, size 0x4
 
-    void fn_8034D124();
+    virtual void Update();
     void setBlurModels(RPGrpModel* pReal1, RPGrpModel* pReal2, RPGrpModel* pReal3, RPGrpModel* pRefl1, RPGrpModel* pRefl2, RPGrpModel* pRefl3);
-    void deactivateBlur();
+    virtual void Reset();
     void updateBlurTransform(const nw4r::math::MTX34* pBaseMtx, f32 speed);
-    void drawBlur(void* pCullingCtx);
+    virtual void Draw(nw4r::math::MTX34* pViewMtx);
 };
 
 //! @}

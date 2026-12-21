@@ -21,8 +21,6 @@ struct BallReturnBall {
     char pad_0x26[0x2];           // offset 0x26, size 0x2
 };
 
-// Its vtable (0x803CA968) has resetRackBallStates at 0xC, updateBallReturnRack
-// at 0x10 and fn_8034D4F0 at 0x14. They are kept non-virtual here for now.
 class RPBowNPCBall : public RPBowDebugObject, public IRPSysHostIOSocket {
 public:
     // total size: 0xDC
@@ -35,15 +33,15 @@ public:
 
     void initBallReturnRack(s32 index);
     void initBallSlotResources(s32 index, RPGrpModel* realModel, RPGrpModel* reflectionModel, s32 slotIndex);
-    void resetRackBallStates();
+    virtual void Reset();
     int selectBallForNPC();
     void removeBallFromRack(s32 index);
     u8 isBallOnRack(s32 index);
     void spawnBallOnRack(s32 index);
     void releaseBallFromNPC(s32 index);
     s32 getBallSlotIndex(s32 index);
-    void updateBallReturnRack(s32 index);
-    void fn_8034D4F0();
+    virtual void Draw(nw4r::math::MTX34* pViewMtx);
+    virtual void Update();
 };
 
 struct BallReturnRackConstants {

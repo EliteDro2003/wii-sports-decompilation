@@ -9,7 +9,7 @@ extern "C" void fn_801C37EC(RPGrpModel* pModel, int unk1, int unk2, GXColor* pCo
 /**
  * @brief Empty function (padding after the pin code)
  */
-extern "C" void fn_8032A9E4() {}
+void RPBowBallModel::Update() {}
 
 /**
  * @brief Destructor
@@ -36,7 +36,7 @@ void RPBowBallModel::setModelSet(u32 index, RPGrpModel* realModel, RPGrpModel* r
 /**
  * @brief Initializes the render object to its default state
  */
-void RPBowBallModel::resetRenderState() {
+void RPBowBallModel::Reset() {
     MTX34Identity(&mtx);
 
     field_0x74 = 0.0f;
@@ -52,7 +52,7 @@ void RPBowBallModel::resetRenderState() {
  * Updates the main model's transform and color, renders a mirrored version used
  * for reflections, and optionally submits the model to the shadow texture renderer.
  */
-void RPBowBallModel::renderModelSet() {
+void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     if (mtx._23 > 49.0f) {
         return;
     }

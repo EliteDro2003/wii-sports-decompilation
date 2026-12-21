@@ -94,15 +94,16 @@ public:
     float field_0x11C;           // offset 0x11C, size 0x4
     void* mpModelDataArray[0x4]; // offset 0x120, size 0x10
 
-    void initialize();
+    virtual void Reset();
+    virtual void Update();
     void registerGroups(int index, RPSysKokeshi* realKokeshi,
                         RPSysKokeshi* reflectionKokeshi);
     void setModelData(u16 idD4, u16 idD6, u16 idD8, RPGrpModel* model);
     void setAnimation(u16 indexA, u16 indexB);
     void reset(int alternate, u8 flag);
     void startThrow();
-    void setVisibility(bool enable);
-    void setDrawGroup(u8 drawGroup);
+    virtual void SetVisible(bool visible);
+    virtual void SetDrawGroup(u8 drawGroup);
 };
 
 //! @}

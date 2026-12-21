@@ -28,14 +28,14 @@ void RPBowPinModelNagitaoshi::setModels(RPGrpModel* pRealModel, RPGrpModel* pRef
 /**
  * @brief Stub
  */
-void RPBowPinModelNagitaoshi::fn_8034021C() {
+void RPBowPinModelNagitaoshi::Reset() {
     ;
 }
 
 /**
  * @brief Updates frames and matrices for the models
  */
-void RPBowPinModelNagitaoshi::updateModels() {
+void RPBowPinModelNagitaoshi::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     nw4r::math::MTX34 identityMtx;
     PSMTXIdentity(identityMtx);
 
@@ -55,7 +55,7 @@ void RPBowPinModelNagitaoshi::updateModels() {
 /**
  * @brief Stub
  */
-void RPBowPinModelNagitaoshi::fn_80340194() {
+void RPBowPinModelNagitaoshi::Update() {
     ;
 }
 

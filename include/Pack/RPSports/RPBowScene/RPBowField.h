@@ -28,11 +28,12 @@ public:
 
     void setModels(RPGrpModel* laneModel, RPGrpModel* powerThrowsRoomModel, RPGrpModel* staticPinsModel, RPGrpModel* loungeModel, RPGrpModel* leftBumperModel, RPGrpModel* leftBumperReflModel, RPGrpModel* rightBumperModel, RPGrpModel* rightBumperReflModel);
     void setModelSlot(int index, RPGrpModel* model, RPGrpModel* altModel) ;
-    void resetSceneParams();
+    virtual void Reset();
     void updateModelsLoop1(nw4r::math::MTX34* mtx);
     void updateModelsLoop2(nw4r::math::MTX34* mtx);
     void updateModelsLoop3(nw4r::math::MTX34* mtx);
-    void updateModels();
+    virtual void Draw(nw4r::math::MTX34* pViewMtx);
+    virtual void Update();
 };
 
 //! @}

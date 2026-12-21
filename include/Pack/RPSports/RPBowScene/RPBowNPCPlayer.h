@@ -62,11 +62,12 @@ public:
     void initNpcContext(int laneIdx, int npcIdx);
     void updateNpcLane();
     void initNpcBoundingBoxes(void* unkPtr);
-    void resetNpcState();
+    virtual void Reset();
+    virtual void Draw(nw4r::math::MTX34* pViewMtx);
     void fn_80334270();
-    void fn_80332C60(bool visible);
-    void fn_80332C2C(u8 val);
-    void fn_80332C24();
+    virtual void SetVisible(bool visible);
+    virtual void SetDrawGroup(u8 group);
+    virtual void Update();
 };
 
 //! @}

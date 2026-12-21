@@ -104,15 +104,10 @@ public:
 
     void setAlternateMode(u8 flag);
     void setLaneGroupVisibility(int laneIdx, u8 isVisible);
-    void fn_80316B04();
     void resetAllEntities();
     nw4r::math::MTX34* processCamera(CameraProjection* proj, RPBowCamera* transform);
-    void fn_80316A44();
     void renderEntities(CameraProjection* proj, RPBowCamera* transform);
-    void fn_80316638();
     void updateAllEntities();
-    void fn_803165D4();
-    void fn_803165D0();
     void updateRenderModeAlpha(u32 mode, float fVal);
 };
 

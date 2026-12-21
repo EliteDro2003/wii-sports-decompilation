@@ -19,8 +19,6 @@ struct BackgroundNpcMovement {
     int animationState;         // offset 0x2C, size 0x4
 };
 
-// Its vtable (0x803CA9A0) has fn_8034E83C at 0xC, render at 0x10 and
-// fn_8034DD14 at 0x14. They are kept non-virtual here for now.
 class RPBowAudience : public RPBowDebugObject, public IRPSysHostIOSocket {
 public:
     // total size: 0x9C
@@ -35,11 +33,11 @@ public:
 
     void initializeConfig(int index);
     void setModelGroups(int managerIndex, RPSysKokeshi* realKokeshi, RPSysKokeshi* reflectionKokeshi);
-    void fn_8034E83C();
+    virtual void Reset();
     void reset();
     void updateMovement(nw4r::math::VEC3* outPosition, bool* outStateFlag);
-    void render();
-    void fn_8034DD14();
+    virtual void Draw(nw4r::math::MTX34* pViewMtx);
+    virtual void Update();
 };
 
 struct BackgroundNpcConfig {

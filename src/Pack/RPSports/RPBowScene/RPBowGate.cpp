@@ -30,7 +30,7 @@ void RPBowGate::setBlurModels(RPGrpModel* pReal1, RPGrpModel* pReal2, RPGrpModel
 /**
  * @brief Deactivates the motion blur effect
  */
-void RPBowGate::deactivateBlur() {
+void RPBowGate::Reset() {
     isActive = false;
 }
 
@@ -74,13 +74,13 @@ void RPBowGate::updateBlurTransform(const nw4r::math::MTX34* pBaseMtx, f32 blurS
  *
  * @param pCullingCtx Frustum culling context
  */
-void RPBowGate::drawBlur(void* pCullingCtx) {
+void RPBowGate::Draw(nw4r::math::MTX34* pViewMtx) {
     if (!isActive) {
         return;
     }
 
     nw4r::math::VEC3 pos(blurMtxs[1]._03, blurMtxs[1]._13, blurMtxs[1]._23);
-    if (!fn_801C3490(pCullingCtx, &pos, speed * 2.0f)) {
+    if (!fn_801C3490(pViewMtx, &pos, speed * 2.0f)) {
         return;
     }
 
@@ -108,6 +108,6 @@ void RPBowGate::drawBlur(void* pCullingCtx) {
 /**
  * @brief Unknown stub (vtable slot 0x14)
  */
-void RPBowGate::fn_8034D124() {
+void RPBowGate::Update() {
     ;
 }

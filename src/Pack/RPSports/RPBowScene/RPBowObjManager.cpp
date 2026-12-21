@@ -3,9 +3,10 @@
 #include <Pack/RPGraphics.h>
 #include <Pack/RPSports/RPBowScene/RPBowBallModel.h>
 #include <Pack/RPSports/RPBowScene/RPBowCamera.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowPlayer.h>
 
-extern "C" void fn_80316418() {}
+void RPBowDebugObject::fn_80316418() {}
 
 // TODO: Only the small methods are decompiled.
 
@@ -124,7 +125,7 @@ void RPBowObjManager::setAlternateMode(u8 flag) {
     }
 }
 
-void RPBowObjManager::fn_80316B04() {}
+void RPBowDebugObject::Reset() {}
 
 /**
  * @brief Updates the render matrix
@@ -155,9 +156,9 @@ void RPBowObjManager::resetAllEntities() {
     bDrawGroupC = true;
 }
 
-void RPBowObjManager::fn_80316A44() {}
+void RPBowDebugObject::Draw(nw4r::math::MTX34* /* pViewMtx */) {}
 
-void RPBowObjManager::fn_80316638() {}
+void RPBowDebugObject::Update() {}
 
 /**
  * @brief Updates every scene entity
@@ -320,9 +321,9 @@ void RPBowObjManager::renderEntities(CameraProjection* pProj,
     }
 }
 
-void RPBowObjManager::fn_803165D4() {}
+void RPBowDebugObject::SetVisible(bool /* visible */) {}
 
-void RPBowObjManager::fn_803165D0() {}
+void RPBowDebugObject::SetDrawGroup(u8 /* group */) {}
 
 /**
  * @brief Sets reverse culling on a lane NPC's Mii models and stores the flag
@@ -347,15 +348,3 @@ void RPBowObjManager::setLaneGroupVisibility(int idx, u8 value) {
 
     pHolder->mFlags[idx] = value;
 }
-
-/**
- * @brief Base of the Bowling scene entities. Its other virtuals are the empty
- * stubs listed under RPBowObjManager in the symbol map.
- * @note The name is a guess; no official symbol exists.
- */
-class RPBowSceneEntityBase : public RP_DEBUG_STUB_1 {
-public:
-    virtual ~RPBowSceneEntityBase();
-};
-
-RPBowSceneEntityBase::~RPBowSceneEntityBase() {}

@@ -2,7 +2,7 @@
 #include <Pack/RPUtility/RPUtlRandom.h>
 
 // Extern Functions
-int fn_801C3490(int arg0, float arg1, void* pArg2);
+extern "C" int fn_801C3490(nw4r::math::MTX34* pViewMtx, float radius, void* pPos);
 u32 fn_801C389C(RPGrpModel* pModel, int arg1, int arg2);
 void fn_801C37EC(RPGrpModel* pModel, int arg1, int arg2, void* pColor);
 
@@ -49,7 +49,7 @@ void RPBowNPCBall::initBallSlotResources(s32 index, RPGrpModel* pRealModel, RPGr
 /**
  * @brief Sets up the graphical models for all of the NPC balls
  */
-void RPBowNPCBall::resetRackBallStates() {
+void RPBowNPCBall::Reset() {
     BallReturnBall* pBall;
     BallReturnRackConstants* pConstants = &gBallReturnRackConstants;
 
@@ -162,11 +162,11 @@ s32 RPBowNPCBall::getBallSlotIndex(s32 index) {
 }
 
 /**
- * @brief Main update function for the bowling scene entities
+ * @brief Moves the balls on the rack, then draws the ones in view
  *
- * @param index Rack index
+ * @param pViewMtx View matrix used for culling
  */
-void RPBowNPCBall::updateBallReturnRack(s32 index) {
+void RPBowNPCBall::Draw(nw4r::math::MTX34* pViewMtx) {
     BallReturnBall* pBall;
     RPGrpModelPair* pModelPair;
     BallReturnRackConstants* pConstants = &gBallReturnRackConstants;
@@ -238,7 +238,7 @@ void RPBowNPCBall::updateBallReturnRack(s32 index) {
         pModelPair->pRealModel->UpdateFrame();
         pModelPair->pRealModel->Calc();
 
-        if (fn_801C3490(index, pConstants->mRepulsionThreshold, &worldPos) != 0) {
+        if (fn_801C3490(pViewMtx, pConstants->mRepulsionThreshold, &worldPos) != 0) {
             u32 colorVal = fn_801C389C(pModelPair->pRealModel, 0, 0);
 
             GXColor color;
@@ -272,7 +272,7 @@ void RPBowNPCBall::updateBallReturnRack(s32 index) {
         reflPosFinal.y = reflectionMtx.m[1][3];
         reflPosFinal.z = reflectionMtx.m[2][3];
 
-        if (fn_801C3490(index, pConstants->mRepulsionThreshold, &reflPosFinal) != 0) {
+        if (fn_801C3490(pViewMtx, pConstants->mRepulsionThreshold, &reflPosFinal) != 0) {
             pModelPair->pReflectionModel->Entry();
         }
     }
@@ -281,6 +281,6 @@ void RPBowNPCBall::updateBallReturnRack(s32 index) {
 /**
  * @brief Unknown stub (vtable slot 0x14)
  */
-void RPBowNPCBall::fn_8034D4F0() {
+void RPBowNPCBall::Update() {
     ;
 }

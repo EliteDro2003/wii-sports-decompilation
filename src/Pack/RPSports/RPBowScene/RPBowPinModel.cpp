@@ -33,14 +33,14 @@ void RPBowPinModel::initializeModels(RPGrpModel* pRealModel, RPGrpModel* pReflec
 /**
  * @brief Stub
  */
-void RPBowPinModel::fn_8034F440() {
+void RPBowPinModel::Reset() {
     ;
 }
 
 /**
  * @brief Calculates bounding volume and shadow rendering matrices
  */
-void RPBowPinModel::calc() {
+void RPBowPinModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     nw4r::math::MTX34 mtx;
     nw4r::math::MTX34Identity(&mtx);
 
@@ -112,7 +112,7 @@ void RPBowPinModel::calc() {
 /**
  * @brief Stub
  */
-void RPBowPinModel::fn_8034F164() {
+void RPBowPinModel::Update() {
     ;
 }
 
