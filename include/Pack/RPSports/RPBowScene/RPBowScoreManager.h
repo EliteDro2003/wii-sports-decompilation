@@ -16,8 +16,9 @@ struct BowlingRoundData {
     u8 throws[3];          // offset 0x3C, size 0x3
     u8 pad_0x3F[0x1];      // offset 0x3F, size 0x1
     int roundScore;        // offset 0x40, size 0x4
-    u8 field_0x44;         // offset 0x44, size 0x1
-    u8 pad_0x45[0x7];      // offset 0x45, size 0x7
+    u8 field_0x44;         // offset 0x44, size 0x1 (total is known)
+    u8 pad_0x45[0x3];      // offset 0x45, size 0x3
+    s32 totalScore;        // offset 0x48, size 0x4 (running total)
 };
 
 class RPBowScoreManager {
