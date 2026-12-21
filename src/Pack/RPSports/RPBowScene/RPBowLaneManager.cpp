@@ -22,6 +22,41 @@ float gLaneXOffsets[8] = {
     0
 };
 
+// Fills a matrix from twelve values (arguments are evaluated last to first)
+static inline void SetPinMtx(nw4r::math::MTX34& m, f32 _00, f32 _01, f32 _02, f32 _03,
+                             f32 _10, f32 _11, f32 _12, f32 _13, f32 _20, f32 _21,
+                             f32 _22, f32 _23) {
+    m._00 = _00;
+    m._01 = _01;
+    m._02 = _02;
+    m._03 = _03;
+    m._10 = _10;
+    m._11 = _11;
+    m._12 = _12;
+    m._13 = _13;
+    m._20 = _20;
+    m._21 = _21;
+    m._22 = _22;
+    m._23 = _23;
+}
+
+// Copies a pin body's transform into pOut, or the identity past the lane's pin count
+static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int j, int limit, nw4r::math::MTX34* pOut) {
+    if (j >= limit) {
+        nw4r::math::MTX34 mtxTemp;
+        MTX34Identity(&mtxTemp);
+        *pOut = mtxTemp;
+        return pOut;
+    } else {
+        const PhysicsBodyState& rState = pLane->pPinManager->pPinBodies[j]->state;
+        SetPinMtx(*pOut, rState.basisX.x, rState.basisY.x, rState.basisZ.x,
+                  rState.position.x, rState.basisX.y, rState.basisY.y,
+                  rState.basisZ.y, rState.position.y, rState.basisX.z,
+                  rState.basisY.z, rState.basisZ.z, rState.position.z);
+        return pOut;
+    }
+}
+
 extern void* lbl_803CA5F0[];
 
 // Extern Functions
@@ -141,6 +176,7 @@ void RPBowLaneManager::tickNpcLanes() {
 void RPBowLaneManager::updateLaneItems(RPBowCamera* transform, CameraProjection* pObj, RPBowObjManager* pObjectManager, bool isPlayerTurn) {
     if (isInitialized == 0) return;
 
+    nw4r::math::MTX34* pMtx;
     nw4r::math::MTX34* pResultMtx = pObjectManager->processCamera(pObj, transform);
 
     for (int i = 0; i < 7; i++) {
@@ -161,44 +197,8 @@ void RPBowLaneManager::updateLaneItems(RPBowCamera* transform, CameraProjection*
 
             if (isValid != 0) {
                 nw4r::math::MTX34 mtx;
-                nw4r::math::MTX34* pMtx;
 
-                if (j >= limit) {
-                    nw4r::math::MTX34 mtxTemp;
-                    MTX34Identity(&mtxTemp);
-                    mtx = mtxTemp;
-                    pMtx = &mtx;
-                } else {
-                    PinPhysicsBody* pBody = pLane->pPinManager->pPinBodies[j];
-                    pMtx = &mtx;
-
-                    // Same issue occurs in fn_8034C230
-                    f32 t23 = pBody->state.position.z;
-                    f32 t22 = pBody->state.basisZ.z;
-                    f32 t21 = pBody->state.basisZ.y;
-                    f32 t20 = pBody->state.basisZ.x;
-                    f32 t13 = pBody->state.position.y;
-                    f32 t12 = pBody->state.basisY.z;
-                    f32 t11 = pBody->state.basisY.y;
-                    f32 t10 = pBody->state.basisY.x;
-                    f32 t03 = pBody->state.position.x;
-                    f32 t02 = pBody->state.basisX.z;
-                    f32 t01 = pBody->state.basisX.y;
-                    // f32 t00 = pBody->state.basisX.x;
-
-                    mtx._00 = pBody->state.basisX.x;
-                    mtx._01 = t01;
-                    mtx._02 = t02;
-                    mtx._03 = t03;
-                    mtx._10 = t10;
-                    mtx._11 = t11;
-                    mtx._12 = t12;
-                    mtx._13 = t13;
-                    mtx._20 = t20;
-                    mtx._21 = t21;
-                    mtx._22 = t22;
-                    mtx._23 = t23;
-                }
+                pMtx = GetPinMtx(pLane, j, limit, &mtx);
 
                 u32 flag = 0;
                 if (i == 0 && isPlayerTurn != 0) {
