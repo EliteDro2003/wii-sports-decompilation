@@ -51,6 +51,11 @@ Ordering principle: decompile bottom-up (shared libraries before sports), and wi
   - [ ] `RPGrpProjectionObject` (one function, stack order only), `RPGrpModelImplement` (one constructor)
 - [x] Daily sync that fetches upstream and chosen forks, merges what applies cleanly and reports progress for each (`tools/daily_sync.py`, 2026-12-21)
 - [ ] Adopt upstream's full re-split (#183): port our matched functions onto its units and names, so upstream and kiwi515 merge cleanly again. Plan: [docs/port_upstream_split.md](docs/port_upstream_split.md)
+  - [x] Step 0: merge commit on `port/upstream-split` and `tools/compare_reports.py` (2026-12-21)
+  - [x] Areas A–D (Kernel/System/Graphics, Utility, Sports Common, Bowling), merged into `port/upstream-split` (2026-12-21)
+  - [x] Link the Bowling units left unlinked: `RPBowDebugObject` vtable; PinModelNagitaoshi, Gate, ThrowLine and WaitPlayer link (2026-12-21)
+  - [ ] `RPBowLytScore::Calc` from 99.65% to 100%, then link `RPBowLytScore`
+  - [ ] E: fast-forward `master` to the port, then merge kiwi515
 
 **Exit:** both libraries complete enough that a sport scene compiles without guessed `extern`s.
 

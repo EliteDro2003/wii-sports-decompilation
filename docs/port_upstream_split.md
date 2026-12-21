@@ -1,6 +1,6 @@
 # Plan: port our work onto upstream's re-split
 
-Status: step 0 done on 2026-12-21; areas A–E not started.
+Status: step 0 and areas A–D done on 2026-12-21; one Bowling unit (`RPBowLytScore`) still needs linking, then E.
 
 ## Progress
 
@@ -10,6 +10,16 @@ Status: step 0 done on 2026-12-21; areas A–E not started.
   - **Windows trap:** upstream's unit `RPSportsNwc24Manager` and our file `RPSportsNWC24Manager.cpp` differ only in case, so the build compiles our file for upstream's unit. Rename our files to upstream's spelling in area C.
   - `tools/compare_reports.py <master report> <port report>`: 831 functions lost (461 Bowling; the rest in units upstream renamed or re-split), 81 worse, 9 gained, 65 linked units unlinked. 17 of those unlinked units keep their name upstream and only need their `Matching` flag back (RVL VF, NWC24, OS, runtime, `RPSysTagParms`, `RPSysLoadScene`, `RPSysFontManager`, `RPGrpTexture`, `RPGrpShadowTexture`, `RPGrpModelResManager`).
   - Baseline for the gate: `master`'s `build/RSPE01_01/report.json` at `d5d474f7`.
+- **Areas A–D (done, 2026-12-21).** Six agents worked in `.sync/port-<area>` on branches `port/area-A`, `-B`, `-C`, `-D1`, `-D2`, `-D3`, each with an address range. All are merged into `port/upstream-split` (head after D3: `2c23741f`).
+  - Result against `master`: 0 functions lost, 0 worse, 16 gained. Matched code 38.70% (master 38.67%), linked code 31.50% (master 31.62%), 591 of 1,115 units linked. Hash OK.
+  - Four Bowling units that were linked on master are not linked yet; all their functions match:
+    - `RPBowPinModelNagitaoshi` (master `RPBowPowerThrowsPinManager`), `RPBowGate` (master `RPBowMotionBlur`) and `RPBowThrowLine` (master `RPBowTrajectoryGuide`): upstream's split gives each unit its vtable, and our classes don't produce it yet. They need `RPBowDebugObject` to declare its full virtual interface (slots 0xC reset-like, 0x10 `draw(void*)`, 0x14 debug stub, 0x18–0x20 the base bodies `fn_80316418`, `fn_803165D4`, `fn_803165D0`). This changes every derived class's vtable, so it is one coordinated change.
+    - `RPBowLytScore` (master `RPBowScoreLayout`): upstream's unit also holds `Calc` at 0x80350278, which is not decompiled.
+  - Fixes made while merging: `RPGrpCamera::SetPosition` takes `const VEC3&` again (step 0 had kept upstream's by-value copy, which lost 4 functions); `RPBowCtrl.cpp` calls `beginDrawLine` by our symbol; the RPBowScene destructors of `RPBowCameraData`, `RPBowNPCManager` and `RPBowLaneManager` are back.
+  - Decisions where we kept our version against upstream, worth sending upstream: `RPGrpModelAnmImplement<1>::Regist` takes four arguments (callers set r7); `RPUtlLytBase::beginDrawLine` takes `(u32, int, u8)` (100% against 67%); 0x803400A0 is the `EditWorldMtx` override, not `copyMatrices`; `RPBowScoreManager` and `BowlingRoundData` layouts.
+  - RP Utility class names are still ours; upstream only has unit file names there. Renaming the classes is a separate pass.
+  - **Linking follow-up (2026-12-21, branch `port/link-bowling`, fast-forwarded into `port/upstream-split` at `9cdf8b8c`).** `RPBowDebugObject` now declares its full vtable (at 0x803CA3C4: dtor, `Reset`, `Draw(MTX34*)`, `Update`, `fn_80316418`, `SetVisible(bool)`, `SetDrawGroup(u8)`); 51 derived symbols were renamed to match. `RPBowPinModelNagitaoshi`, `RPBowGate`, `RPBowThrowLine` and `RPBowWaitPlayer` now link. `RPBowLytScore::Calc` is written but at 99.65% (register numbering in the animation and throw loops), so that unit, master's `RPBowScoreLayout`, is the one master-linked unit still unlinked. Against master: 0 lost, 0 worse, 38.70% matched, 31.65% linked (master 31.62%).
+  - Case-only renames for Windows: `RPSportsNwc24Manager` and `RPBowNPCManager` now use upstream's exact file names.
 
 ## Why
 
