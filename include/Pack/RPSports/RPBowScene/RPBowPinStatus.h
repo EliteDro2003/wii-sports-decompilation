@@ -13,6 +13,10 @@ struct PinStatus {
                     // 1=standing)
     s32 pinCount;   // 0x10
 
+    bool isStanding(int i) const {
+        return pinBits[i / 30] & (1 << (i % 30));
+    }
+
     int getStandingPinCount() const {
         int count = 0;
         for (int i = 0; i < pinCount; ++i) {

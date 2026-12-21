@@ -1,7 +1,18 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytPinNagitaoshi.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
 
-extern nw4r::math::VEC2 lbl_803CABF0[2][2];
+// Root pane position per TV mode (standard, wide) and layout type: x, y pairs
+f32 lbl_803CABF0[2][4] = {
+    {230.0f, 165.0f, -230.0f, 165.0f},
+    {320.0f, 164.0f, -320.0f, 164.0f},
+};
+
+/**
+ * @brief Gets the scene's pin state
+ */
+static inline const PinStatus* GetPins(const SceneContext* pContext) {
+    return &pContext->pinStatus;
+}
 
 /**
  * @brief Destructor
@@ -105,9 +116,8 @@ void RPBowLytPinNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
-    const u32* pPinBits = pContext->pinStatus.pinBits;
     for (int i = 0; i < 91; i++) {
-        if (pPinBits[i / 30] & (1 << (i % 30))) {
+        if (GetPins(pContext)->isStanding(i)) {
             mpPins[i]->SetVisible(true);
         } else {
             mpPins[i]->SetVisible(false);
@@ -118,8 +128,9 @@ void RPBowLytPinNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
     int typeIdx = pContext->mUnkC1C;
 
     f32* pFloats = (f32*)lbl_803CABF0[tvIdx];
-    volatile f32 dummyX = pFloats[typeIdx * 2];
-    volatile f32 dummyY = pFloats[typeIdx * 2 + 1];
+    nw4r::math::VEC2 pos;
+    pos.x = pFloats[typeIdx * 2];
+    pos.y = pFloats[typeIdx * 2 + 1];
 
     mpLayout->calc();
 }
