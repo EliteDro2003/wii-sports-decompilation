@@ -18,8 +18,8 @@ void RPBowLytCount::Init(RPSysLytResAccessor* pAcc, RPSysMessage*) {
     char buf[64];
     for (int i = 0; i < 5; i++) {
         TrainingLifePane* pPane = &mAnmPanes[i];
-        pPane->bigBallObj = mpLayout->createAnmObj(NULL, pAcc, "bwgCount_00_bigBall_00.brlan");
-        pPane->smallBallObj = mpLayout->createAnmObj(NULL, pAcc, "bwgCount_00_smallBall_00.brlan");
+        pPane->ballObjs[0] = mpLayout->createAnmObj(NULL, pAcc, "bwgCount_00_bigBall_00.brlan");
+        pPane->ballObjs[1] = mpLayout->createAnmObj(NULL, pAcc, "bwgCount_00_smallBall_00.brlan");
 
         sprintf(buf, "N_ball_%02d", i);
         pPane->pane = mpLayout->findPane(buf);
@@ -56,14 +56,33 @@ void RPBowLytCount::Reset() {
 // Global lookup array referenced for scaling
 extern nw4r::math::VEC2 lbl_803CADA8[2][2];
 
-/**
- * @brief Updates the training lives logic and pane states
- *
- * @param pArg Bowling scene context
- */
-void RPBowLytCount::Calc(const RPSportsLayoutArg* pArg) {
-    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+static inline void UpdateBalls(TrainingLifePane* pPane, const SceneContext* pContext) {
+    s32 anmVal;
+    for (int i = 0; i < 5; i++, pPane++) {
+        anmVal = 1;
+        if (i == pContext->field_0xC40) {
+            anmVal = 0;
+        }
 
+        if (pPane->activeIdx1 != anmVal) {
+            if (pPane->activeIdx1 >= 0) {
+                RPSysLayout::unbindAnmObjToPane(
+                    pPane->ballObjs[pPane->activeIdx1], pPane->pane, true);
+            }
+
+            RPSysLayout::bindAnmObjToPane(pPane->ballObjs[anmVal], pPane->pane, true);
+
+            RPSysLytAnmObj* pAnm = pPane->ballObjs[anmVal];
+            pAnm->setFrame(pAnm->getStartFrame());
+            pAnm->setFlags(0);
+            pAnm->setEnabled(1);
+
+            pPane->activeIdx1 = anmVal;
+        }
+    }
+}
+
+inline void RPBowLytCount::CalcState(const SceneContext* pContext) {
     int playerIdx = -pContext->mUnkC34;
 
     if (mAnimationState == 0 || mAnimationState == 3) {
@@ -102,41 +121,23 @@ void RPBowLytCount::Calc(const RPSportsLayoutArg* pArg) {
             mAnimationState = 0;
         }
     }
+}
+
+/**
+ * @brief Updates the training lives logic and pane states
+ *
+ * @param pArg Bowling scene context
+ */
+void RPBowLytCount::Calc(const RPSportsLayoutArg* pArg) {
+    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+
+    CalcState(pContext);
 
     TrainingLifePane* pPaneBase = mAnmPanes;
-    TrainingLifePane* pPane = pPaneBase;
-
-    for (int i = 0; i < 5; i++, pPane++) {
-        s32 anmVal1 = 1;
-        if (i == pContext->field_0xC40) {
-            anmVal1 = 0;
-        }
-
-        if (pPane->activeIdx1 != anmVal1) {
-            if (pPane->activeIdx1 >= 0) {
-                RPSysLayout::unbindAnmObjToPane(
-                    ((RPSysLytAnmObj**)pPane)[pPane->activeIdx1],
-                    pPane->pane, true);
-            }
-
-            RPSysLayout::bindAnmObjToPane(((RPSysLytAnmObj**)pPane)[anmVal1], pPane->pane, true);
-
-            s16 len = ((RPSysLytAnmObj**)pPane)[anmVal1]->getStartFrame();
-            ((RPSysLytAnmObj**)pPane)[anmVal1]->setFrame(len);
-            ((RPSysLytAnmObj**)pPane)[anmVal1]->setFlags(0);
-            ((RPSysLytAnmObj**)pPane)[anmVal1]->setEnabled(1);
-
-            pPane->activeIdx1 = anmVal1;
-        }
-    }
+    UpdateBalls(pPaneBase, pContext);
 
     for (int j = 0; j < 5; j++, pPaneBase++) {
-        s32 anmVal2;
-        if (j < pContext->field_0xC40) {
-            anmVal2 = 0;
-        } else {
-            anmVal2 = (pContext->unkC60 % 4) + 1;
-        }
+        s32 anmVal2 = (j < pContext->field_0xC40) ? 0 : (pContext->unkC60 % 4) + 1;
 
         if (pPaneBase->activeIdx2 != anmVal2) {
             if (pPaneBase->activeIdx2 >= 0) {
@@ -149,22 +150,21 @@ void RPBowLytCount::Calc(const RPSportsLayoutArg* pArg) {
 
             RPSysLayout::bindAnmObjToPane(pPaneBase->colors[anmVal2], pPaneBase->pane, true);
 
-            s16 len2 = pPaneBase->colors[anmVal2]->getStartFrame();
-            pPaneBase->colors[anmVal2]->setFrame(len2);
-            pPaneBase->colors[anmVal2]->setFlags(0);
-            pPaneBase->colors[anmVal2]->setEnabled(1);
+            RPSysLytAnmObj* pAnm = pPaneBase->colors[anmVal2];
+            pAnm->setFrame(pAnm->getStartFrame());
+            pAnm->setFlags(0);
+            pAnm->setEnabled(1);
 
             pPaneBase->activeIdx2 = anmVal2;
         }
     }
 
-    int tvIdx = (EGG::Screen::GetTVMode() != EGG::Screen::TV_MODE_STD);
-    int typeIdx = pContext->mUnkC1C;
-
-    f32* pFloats = (f32*)lbl_803CADA8[tvIdx];
-    volatile f32 dummyX = pFloats[typeIdx * 2];
-    volatile f32 dummyY = pFloats[typeIdx * 2 + 1];
-
+    // The original reads a scale for the TV mode and never uses it.
+    const f32* p = (const f32*)lbl_803CADA8[EGG::Screen::GetTVMode() != EGG::Screen::TV_MODE_STD];
+    int type = pContext->mUnkC1C;
+    nw4r::math::VEC2 v;
+    v.x = p[type * 2];
+    v.y = p[type * 2 + 1];
     mpLayout->calc();
 }
 

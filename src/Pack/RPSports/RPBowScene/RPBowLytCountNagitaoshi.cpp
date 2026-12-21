@@ -49,14 +49,27 @@ void RPBowLytCountNagitaoshi::Reset() {
     }
 }
 
-/**
- * @brief Updates the scoring text boxes and active animations for current frame
- *
- * @param pArg Bowling scene context
- */
-void RPBowLytCountNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
-    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+static inline void UpdatePanes(PowerThrowsRoundPane* pPane, const SceneContext* pContext) {
+    for (int i = 0; i < 10; i++, pPane++) {
+        s32 anmVal = pContext->unkC60 % 4;
+        if (pPane->activeIdx != anmVal) {
+            if (pPane->activeIdx >= 0) {
+                RPSysLayout::unbindAnmObjToPane(pPane->anmObjs[pPane->activeIdx], pPane->pane1, true);
+            }
 
+            RPSysLayout::bindAnmObjToPane(pPane->anmObjs[anmVal], pPane->pane1, true);
+
+            RPSysLytAnmObj* pAnm = pPane->anmObjs[anmVal];
+            pAnm->setFrame(pAnm->getStartFrame());
+            pAnm->setFlags(0);
+            pAnm->setEnabled(1);
+
+            pPane->activeIdx = anmVal;
+        }
+    }
+}
+
+inline void RPBowLytCountNagitaoshi::CalcState(const SceneContext* pContext) {
     int playerIdx = -pContext->mUnkC34;
 
     if (mAnimationState == 0 || mAnimationState == 3) {
@@ -95,30 +108,36 @@ void RPBowLytCountNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
             mAnimationState = 0;
         }
     }
+}
 
-    PowerThrowsRoundPane* pPane = mAnmPanes;
-    for (int i = 0; i < 10; i++, pPane++) {
-        s32 anmVal = pContext->unkC60 % 4;
+inline void RPBowLytCountNagitaoshi::CalcText(const SceneContext* pContext) {
+    s32 score = pContext->unkC50;
+    u32 msgIdx = !RPSysStringUtility::IsSingular(score);
 
-        if (pPane->activeIdx != anmVal) {
-            if (pPane->activeIdx >= 0) {
-                RPSysLayout::unbindAnmObjToPane(
-                    pPane->anmObjs[pPane->activeIdx],
-                    pPane->pane1,
-                    true
-                );
-            }
+    wchar_t buffer[32];
+    RPSysStringUtility::GetStringHalfSizeNumber(score, buffer, 32, false);
 
-            RPSysLayout::bindAnmObjToPane(pPane->anmObjs[anmVal], pPane->pane1, true);
+    mpTextBoxes[msgIdx][0]->setMessage(mpMessage, 0x6720, msgIdx, 1, buffer);
+    mpTextBoxes[msgIdx][1]->setMessage(mpMessage, 0x6720, msgIdx, 1, buffer);
 
-            RPSysLytAnmObj* pAnm = pPane->anmObjs[anmVal];
-            pAnm->setFrame(pAnm->getStartFrame());
-            pAnm->setFlags(0);
-            pAnm->setEnabled(1);
+    u32 otherIdx = 1 - msgIdx;
+    mpTextBoxes[msgIdx][0]->SetVisible(true);
+    mpTextBoxes[msgIdx][1]->SetVisible(true);
+    mpTextBoxes[otherIdx][0]->SetVisible(false);
+    mpTextBoxes[otherIdx][1]->SetVisible(false);
+}
 
-            pPane->activeIdx = anmVal;
-        }
-    }
+/**
+ * @brief Updates the scoring text boxes and active animations for current frame
+ *
+ * @param pArg Bowling scene context
+ */
+void RPBowLytCountNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
+    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+
+    CalcState(pContext);
+
+    UpdatePanes(mAnmPanes, pContext);
 
     for (int j = 0; j < 10; j++) {
         PowerThrowsRoundPane* pPaneRev = &mAnmPanes[9 - j];
@@ -138,20 +157,7 @@ void RPBowLytCountNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
-    s32 score = pContext->unkC50;
-    u32 msgIdx = !RPSysStringUtility::IsSingular(score);
-
-    wchar_t buffer[32];
-    RPSysStringUtility::GetStringHalfSizeNumber(score, buffer, 32, false);
-
-    mpTextBoxes[msgIdx][0]->setMessage(mpMessage, 0x6720, msgIdx, 1, buffer);
-    mpTextBoxes[msgIdx][1]->setMessage(mpMessage, 0x6720, msgIdx, 1, buffer);
-
-    u32 otherIdx = 1 - msgIdx;
-    mpTextBoxes[msgIdx][0]->SetVisible(true);
-    mpTextBoxes[msgIdx][1]->SetVisible(true);
-    mpTextBoxes[otherIdx][0]->SetVisible(false);
-    mpTextBoxes[otherIdx][1]->SetVisible(false);
+    CalcText(pContext);
 
     mpLayout->calc();
 }
