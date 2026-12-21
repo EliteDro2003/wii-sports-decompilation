@@ -15,9 +15,9 @@ struct RPUtlMotionKey {
     s8 qy;    // at 0x3
     s8 qz;    // at 0x4
     s8 qw;    // at 0x5
-    u16 tx;   // at 0x6
-    u16 ty;   // at 0x8
-    u16 tz;   // at 0xA
+    s16 tx;   // at 0x6
+    s16 ty;   // at 0x8
+    s16 tz;   // at 0xA
     u32 data; // at 0xC
 
     RPUtlMotionKey();
@@ -419,9 +419,9 @@ void RPUtlMotionRecorder::ApplyKey(u16 /* id */, const Mtx /* mtx */,
 // Not in the final game (stripped by the linker), but inlined into Advance and
 // needed to order the float constants.
 void RPUtlMotionKey::GetMtx(Mtx mtx) const {
-    f32 x = (s16)tx / 64.0f;
-    f32 y = (s16)ty / 64.0f;
-    f32 z = (s16)tz / 64.0f;
+    f32 x = tx / 64.0f;
+    f32 y = ty / 64.0f;
+    f32 z = tz / 64.0f;
     nw4r::math::VEC3 pos(x, y, z);
     Quaternion q;
     q.x = qx / 64.0f;
