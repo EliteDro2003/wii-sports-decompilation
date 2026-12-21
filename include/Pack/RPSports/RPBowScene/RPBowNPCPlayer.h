@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowNpcIdleState.h>
 
 class RPBowNPCMove;
@@ -30,7 +31,7 @@ struct NpcActionState {
     float targetZPos;       // offset 0x10, size 0x4
 };
 
-class RPBowNPCPlayer : public IRPSysHostIOSocket {
+class RPBowNPCPlayer : public RPBowDebugObject {
 public:
     // total size: 0xA8
     virtual ~RPBowNPCPlayer();
@@ -63,7 +64,7 @@ public:
     void initNpcBoundingBoxes(void* unkPtr);
     void resetNpcState();
     void fn_80334270();
-    void fn_80332C60(int val);
+    void fn_80332C60(bool visible);
     void fn_80332C2C(u8 val);
     void fn_80332C24();
 };
