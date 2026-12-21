@@ -3,19 +3,22 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBowScene/RPBowLytBase.h>
 
 struct SceneContext;
 
 //! @addtogroup rp_bow
 //! @{
 
-class RPBowGuidanceLayout {
+class RPBowGuidanceLayout : public RPSportsLayoutBase {
 public:
+    virtual void Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage); // at 0xC
+    virtual void Reset();                              // at 0x10
+    virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
+    virtual void Draw();                               // at 0x18
+    virtual bool IsClosed();                           // at 0x28
+
     // total size: 0x24
-    void* vtable;                 // offset 0x0, size 0x4
-    bool unk04;                   // offset 0x4, size 0x1
-    u8 pad_0x5[0x3];              // offset 0x5, size 0x3
-    u8 pad_0x8[0x4];              // offset 0x8, size 0x4
     RPSysLayout* mpLayout;        // offset 0xC, size 0x4
     s32 mAnimationState;          // offset 0x10, size 0x4
     RPSysLytAnmObj* mpAnm1;       // offset 0x14, size 0x4
@@ -25,20 +28,17 @@ public:
     nw4r::lyt::Pane* mpPane1;     // offset 0x24, size 0x4
     u8 mFlag28;                   // offset 0x28, size 0x1
     u8 pad_29[0x3];               // offset 0x29, size 0x3
-
-    void init(RPSysLytResAccessor* acc, RPSysMessage* msg);
-    void reset();
-    void draw();
-    bool isFinished() const;
 };
 
-class RPBowEventTextLayout {
+class RPBowEventTextLayout : public RPSportsLayoutBase {
 public:
+    virtual void Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage); // at 0xC
+    virtual void Reset();                              // at 0x10
+    virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
+    virtual void Draw();                               // at 0x18
+    virtual bool IsClosed();                           // at 0x28
+
     // total size: 0x24
-    void* vtable;                        // offset 0x0, size 0x4
-    bool unk04;                          // offset 0x4, size 0x1
-    u8 pad_0x5[0x3];                     // offset 0x5, size 0x3
-    u8 pad_0x8[0x4];                     // offset 0x8, size 0x4
     RPSysLayout* mpLayout;               // offset 0xC, size 0x4
     RPSysLytTextBox* mpTextBoxes[2][2];  // offset 0x10, size 0x10
     RPSysMessage* mpMessage;             // offset 0x20, size 0x4
@@ -52,41 +52,33 @@ public:
     RPSysLytAnmObj* mpAnm3;              // offset 0x40, size 0x4
     nw4r::lyt::Pane* mpPane3;            // offset 0x44, size 0x4
     s32 mField48;                        // offset 0x48, size 0x4
-
-    void init(RPSysLytResAccessor* acc, RPSysMessage* msg);
-    void reset();
-    void update(SceneContext* pContext);
-    void draw();
-    bool isFinished() const;
 };
 
-class RPBowTrainingStageLayout {
+class RPBowTrainingStageLayout : public RPSportsLayoutBase {
 public:
+    virtual void Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage); // at 0xC
+    virtual void Reset();                              // at 0x10
+    virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
+    virtual void Draw();                               // at 0x18
+    virtual bool IsClosed();                           // at 0x28
+
     // total size: 0x24
-    void* vtable;                 // offset 0x0, size 0x4
-    bool unk04;                   // offset 0x4, size 0x1
-    u8 pad_0x5[0x3];              // offset 0x5, size 0x3
-    u8 pad_0x8[0x4];              // offset 0x8, size 0x4
     RPSysLayout* mpLayout;        // offset 0xC, size 0x4
     s32 mAnimationState;          // offset 0x10, size 0x4
     RPSysLytTextBox* mpTextBox1;  // offset 0x14, size 0x4
     RPSysLytTextBox* mpTextBox2;  // offset 0x18, size 0x4
     RPSysMessage* mpMessage;      // offset 0x1C, size 0x4
-
-    void init(RPSysLytResAccessor* acc, RPSysMessage* msg);
-    void reset();
-    void update(SceneContext* pContext);
-    void draw();
-    bool isFinished() const;
 };
 
-class RPBowPowerThrowsStageLayout {
+class RPBowPowerThrowsStageLayout : public RPSportsLayoutBase {
 public:
+    virtual void Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage); // at 0xC
+    virtual void Reset();                              // at 0x10
+    virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
+    virtual void Draw();                               // at 0x18
+    virtual bool IsClosed();                           // at 0x28
+
     // total size: 0x24
-    void* vtable;                 // offset 0x0, size 0x4
-    bool unk04;                   // offset 0x4, size 0x1
-    u8 pad_0x5[0x3];              // offset 0x5, size 0x3
-    u8 pad_0x8[0x4];              // offset 0x8, size 0x4
     RPSysLayout* mpLayout;        // offset 0xC, size 0x4
     s32 mAnimationState;          // offset 0x10, size 0x4
     RPSysLytTextBox* mpTextBox1;  // offset 0x14, size 0x4
@@ -94,63 +86,51 @@ public:
     RPSysLytTextBox* mpTextBox3;  // offset 0x1C, size 0x4
     RPSysLytTextBox* mpTextBox4;  // offset 0x20, size 0x4
     RPSysMessage* mpMessage;      // offset 0x24, size 0x4
-
-    void init(RPSysLytResAccessor* acc, RPSysMessage* msg);
-    void reset();
-    void update(SceneContext* pContext);
-    void draw();
-    bool isFinished() const;
 };
 
-class RPBowGameOverLayout {
+class RPBowGameOverLayout : public RPSportsLayoutBase {
 public:
+    virtual void Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage); // at 0xC
+    virtual void Reset();                              // at 0x10
+    virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
+    virtual void Draw();                               // at 0x18
+    virtual bool IsClosed();                           // at 0x28
+
     // total size: 0x24
-    void* vtable;                 // offset 0x0, size 0x4
-    bool unk04;                   // offset 0x4, size 0x1
-    u8 pad_0x5[0x3];              // offset 0x5, size 0x3
-    u8 pad_0x8[0x4];              // offset 0x8, size 0x4
     RPSysLayout* mpLayout;        // offset 0xC, size 0x4
     s32 mAnimationState;          // offset 0x10, size 0x4
     RPSysLytAnmObj* mpUnkAnim;    // offset 0x14, size 0x4
     RPSysLytTextBox* mpTextBox1;  // offset 0x18, size 0x4
     RPSysLytTextBox* mpTextBox2;  // offset 0x1C, size 0x4
     RPSysMessage* mpMessage;      // offset 0x20, size 0x4
-
-    void init(RPSysLytResAccessor* acc, RPSysMessage* msg);
-    void reset();
-    void update();
-    void draw();
-    bool isFinished() const;
 };
 
-class RPBowStrikeLayout {
+class RPBowStrikeLayout : public RPSportsLayoutBase {
 public:
+    virtual void Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage); // at 0xC
+    virtual void Reset();                              // at 0x10
+    virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
+    virtual void Draw();                               // at 0x18
+    virtual bool IsClosed();                           // at 0x28
+
     // total size: 0x24
-    void* vtable;                  // offset 0x0, size 0x4
-    bool unk04;                    // offset 0x4, size 0x1
-    u8 pad_0x5[0x3];               // offset 0x5, size 0x3
-    u8 pad_0x8[0x4];               // offset 0x8, size 0x4
     RPSysLayout* mpLayout;         // offset 0xC, size 0x4
     s32 mAnimationState;           // offset 0x10, size 0x4
     RPSysLytAnmObj* mpStrikeAnim;  // offset 0x14, size 0x4
     RPSysLytTextBox* mpTextBox1;   // offset 0x18, size 0x4
     RPSysLytTextBox* mpTextBox2;   // offset 0x1C, size 0x4
     RPSysMessage* mpMessage;       // offset 0x20, size 0x4
-
-    void init(RPSysLytResAccessor* pAccessor, RPSysMessage* msg);
-    void reset();
-    void update(SceneContext* pContext);
-    void draw();
-    bool isFinished() const;
 };
 
-class RPBowTutorialLayout {
+class RPBowTutorialLayout : public RPSportsLayoutBase {
 public:
+    virtual void Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage); // at 0xC
+    virtual void Reset();                              // at 0x10
+    virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
+    virtual void Draw();                               // at 0x18
+    virtual bool IsClosed();                           // at 0x28
+
     // total size: 0x30
-    void* vtable;              // offset 0x0, size 0x4
-    bool unk04;                // offset 0x4, size 0x1
-    u8 pad_0x5[0x3];           // offset 0x5, size 0x3
-    u8 pad_0x8[0x4];           // offset 0x8, size 0x4
     RPSysLayout* mpLayout;     // offset 0xC, size 0x4
     s32 mAnimationState;       // offset 0x10, size 0x4
     RPSysLytAnmObj* mpObj1;    // offset 0x14, size 0x4
@@ -160,12 +140,6 @@ public:
     nw4r::lyt::Pane* mpPane1;  // offset 0x24, size 0x4
     void* mpTutorialHelper;    // offset 0x28, size 0x4
     nw4r::lyt::Pane* mpPane2;  // offset 0x2C, size 0x4
-
-    void init(RPSysLytResAccessor* acc, RPSysMessage* msg);
-    void reset();
-    void update();
-    void draw();
-    bool isFinished() const;
 };
 
 //! @}

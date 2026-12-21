@@ -1,6 +1,8 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytText.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
+#include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsButtonA.h>
 
 // --------------------
 
@@ -10,7 +12,7 @@
  * @param pAcc Layout resource accessor
  * @param pMsg System message configuration
  */
-void RPBowGuidanceLayout::init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
+void RPBowGuidanceLayout::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
     mpMessage = pMsg;
 
     mpLayout = RPSysLayout::create(NULL, pAcc, "bwgText_00.brlyt");
@@ -27,19 +29,79 @@ void RPBowGuidanceLayout::init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
 /**
  * @brief Resets the layout and unbinds objects
  */
-void RPBowGuidanceLayout::reset() {
+void RPBowGuidanceLayout::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mAnimationState = 0;
     mFlag28 = 1;
 }
 
-// void fn_80352ED8()
+// The guidance flag at the end of the scene context
+struct RPBowGuidanceContext {
+    u8 pad_0x0[0xC64];
+    bool showGuidance; // at 0xC64
+};
+
+/**
+ * @brief Updates the guidance layout: plays the in and out animations,
+ * shows the text pane while guidance is on, and plays a sound when it
+ * turns on
+ */
+void RPBowGuidanceLayout::Calc(const RPSportsLayoutArg* pArg) {
+    const RPBowGuidanceContext* pCtx = reinterpret_cast<const RPBowGuidanceContext*>(pArg);
+    if (mAnimationState == 0 || mAnimationState == 3) {
+        if (mIsOpen) {
+            mpLayout->unbindAllAnmObj();
+            mpLayout->bindAnmObj(mpAnm1);
+
+            RPSysLytAnmObj* pAnm = mpAnm1;
+            pAnm->setFrame(pAnm->getStartFrame());
+            pAnm->setFlags(0);
+            pAnm->setEnabled(1);
+
+            mAnimationState = 1;
+        }
+    }
+
+    if (mAnimationState == 1 || mAnimationState == 2) {
+        if (!mIsOpen) {
+            mpLayout->unbindAllAnmObj();
+            mpLayout->bindAnmObj(mpAnm2);
+
+            RPSysLytAnmObj* pAnm = mpAnm2;
+            pAnm->setFrame(pAnm->getStartFrame());
+            pAnm->setFlags(0);
+            pAnm->setEnabled(1);
+
+            mAnimationState = 3;
+        }
+    }
+
+    if (mAnimationState == 1 && mpAnm1->isFinished()) {
+        mAnimationState = 2;
+        mFlag28 = 1;
+    }
+
+    if (mAnimationState == 3 && mpAnm2->isFinished()) {
+        mAnimationState = 0;
+    }
+
+    mpTextBox1->setMessage(mpMessage, 0x6590, 0, 0);
+    mpPane1->SetVisible(pCtx->showGuidance);
+    mpLayout->calc();
+
+    if (mAnimationState == 2) {
+        if (!mFlag28 && pCtx->showGuidance) {
+            RPSndAudioMgr::instance()->startSystemSe(0x8D);
+        }
+        mFlag28 = pCtx->showGuidance;
+    }
+}
 
 /**
  * @brief Draws the layout
  */
-void RPBowGuidanceLayout::draw() {
+void RPBowGuidanceLayout::Draw() {
     mpLayout->draw();
 }
 
@@ -48,7 +110,7 @@ void RPBowGuidanceLayout::draw() {
  *
  * @return True if animation state is 0, false otherwise
  */
-bool RPBowGuidanceLayout::isFinished() const {
+bool RPBowGuidanceLayout::IsClosed() {
     return mAnimationState == 0;
 }
 
@@ -60,7 +122,7 @@ bool RPBowGuidanceLayout::isFinished() const {
  * @param pAcc Layout resource accessor
  * @param pMsg System message configuration
  */
-void RPBowEventTextLayout::init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
+void RPBowEventTextLayout::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
     mpMessage = pMsg;
 
     mpLayout = RPSysLayout::create(NULL, pAcc, "bwgText_01.brlyt");
@@ -87,7 +149,7 @@ void RPBowEventTextLayout::init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
 /**
  * @brief Resets the layout and unbinds objects
  */
-void RPBowEventTextLayout::reset() {
+void RPBowEventTextLayout::Reset() {
     mpLayout->reset();
     mAnimationState = 0;
     mpLayout->unbindAllAnmObj();
@@ -97,11 +159,13 @@ void RPBowEventTextLayout::reset() {
 /**
  * @brief Updates the event text animation each frame
  *
- * @param pContext Bowling scene context
+ * @param pArg Bowling scene context
  */
-void RPBowEventTextLayout::update(SceneContext* pContext) {
+void RPBowEventTextLayout::Calc(const RPSportsLayoutArg* pArg) {
+    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+
     if (mAnimationState == 0 || mAnimationState == 3) {
-        if (unk04) {
+        if (mIsOpen) {
             mpLayout->unbindAllAnmObj();
             mpLayout->bindAnmObjToPane(mpAnm1, mpPane1, true);
             mpLayout->bindAnmObjToPane(mpAnm2, mpPane2, true);
@@ -110,21 +174,21 @@ void RPBowEventTextLayout::update(SceneContext* pContext) {
             bool isC55 = pContext->mUnkC55;
 
             pTempAnm1->setFrame(pTempAnm1->getStartFrame());
-            // pTempAnm1->setFlags(0);
-            // pTempAnm1->setEnabled(1);
+            pTempAnm1->setFlags(0);
+            pTempAnm1->setEnabled(1);
 
             RPSysLytAnmObj* pTempAnm2 = mpAnm2;
             pTempAnm2->setFrame(pTempAnm2->getStartFrame());
-            // pTempAnm2->setFlags(0);
-            // pTempAnm2->setEnabled(1);
+            pTempAnm2->setFlags(0);
+            pTempAnm2->setEnabled(1);
 
             if (isC55) {
                 mpLayout->bindAnmObjToPane(mpAnm3, mpPane3, true);
 
                 RPSysLytAnmObj* pTempAnm3 = mpAnm3;
                 pTempAnm3->setFrame(pTempAnm3->getStartFrame());
-                // pTempAnm3->setFlags(0);
-                // pTempAnm3->setEnabled(1);
+                pTempAnm3->setFlags(0);
+                pTempAnm3->setEnabled(1);
 
                 mpPane3->SetVisible(true);
             } else {
@@ -137,7 +201,7 @@ void RPBowEventTextLayout::update(SceneContext* pContext) {
     }
 
     if (mAnimationState == 1 || mAnimationState == 2) {
-        if (!unk04) {
+        if (!mIsOpen) {
             mAnimationState = 0;
         }
     }
@@ -160,13 +224,10 @@ void RPBowEventTextLayout::update(SceneContext* pContext) {
         s32 pluralOffset = !RPSysStringUtility::IsSingular(fieldC3C) + 2;
 
         wchar_t buffer[32];
-        RPSysStringUtility::GetStringHalfSizeNumber(fieldC3C, buffer, 32,
-                                                    false);
+        RPSysStringUtility::GetStringHalfSizeNumber(fieldC3C, buffer, 32, false);
 
-        mpTextBoxes[1][0]->setMessage(mpMessage, 0x659A, pluralOffset, 1,
-                                      buffer);
-        mpTextBoxes[1][1]->setMessage(mpMessage, 0x659A, pluralOffset, 1,
-                                      buffer);
+        mpTextBoxes[1][0]->setMessage(mpMessage, 0x659A, pluralOffset, 1, buffer);
+        mpTextBoxes[1][1]->setMessage(mpMessage, 0x659A, pluralOffset, 1, buffer);
     }
 
     mpTextBoxes[bActive][0]->SetVisible(true);
@@ -181,7 +242,7 @@ void RPBowEventTextLayout::update(SceneContext* pContext) {
 /**
  * @brief Draws the layout
  */
-void RPBowEventTextLayout::draw() {
+void RPBowEventTextLayout::Draw() {
     mpLayout->draw();
 }
 
@@ -190,7 +251,7 @@ void RPBowEventTextLayout::draw() {
  *
  * @return True if animation state is 0, false otherwise
  */
-bool RPBowEventTextLayout::isFinished() const {
+bool RPBowEventTextLayout::IsClosed() {
     return mAnimationState == 0;
 }
 
@@ -202,8 +263,7 @@ bool RPBowEventTextLayout::isFinished() const {
  * @param pAcc Layout resource accessor
  * @param pMsg System message configuration
  */
-void RPBowTrainingStageLayout::init(RPSysLytResAccessor* pAcc,
-                                    RPSysMessage* pMsg) {
+void RPBowTrainingStageLayout::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
     mpMessage = pMsg;
 
     mpLayout = RPSysLayout::create(NULL, pAcc, "bwgText_02.brlyt");
@@ -216,7 +276,7 @@ void RPBowTrainingStageLayout::init(RPSysLytResAccessor* pAcc,
 /**
  * @brief Resets the layout and unbinds objects
  */
-void RPBowTrainingStageLayout::reset() {
+void RPBowTrainingStageLayout::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mAnimationState = 0;
@@ -225,18 +285,20 @@ void RPBowTrainingStageLayout::reset() {
 /**
  * @brief Updates the training stage animation each frame
  *
- * @param pContext Bowling scene context
+ * @param pArg Bowling scene context
  */
-void RPBowTrainingStageLayout::update(SceneContext* pContext) {
+void RPBowTrainingStageLayout::Calc(const RPSportsLayoutArg* pArg) {
+    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+
     if (mAnimationState == 0 || mAnimationState == 3) {
-        if (unk04) {
+        if (mIsOpen) {
             mpLayout->startDynAnmIn(0);
             mAnimationState = 1;
         }
     }
 
     if (mAnimationState == 1 || mAnimationState == 2) {
-        if (!unk04) {
+        if (!mIsOpen) {
             mpLayout->startDynAnmOut(0);
             mAnimationState = 3;
         }
@@ -255,8 +317,7 @@ void RPBowTrainingStageLayout::update(SceneContext* pContext) {
     }
 
     wchar_t buffer[32];
-    RPSysStringUtility::GetStringHalfSizeNumber(pContext->field_0xC38 + 1,
-                                                buffer, 32, false);
+    RPSysStringUtility::GetStringHalfSizeNumber(pContext->field_0xC38 + 1, buffer, 32, false);
 
     mpTextBox1->setMessage(mpMessage, 0x65F4, 0, 1, buffer);
     mpTextBox2->setMessage(mpMessage, 0x65F4, 0, 1, buffer);
@@ -267,7 +328,7 @@ void RPBowTrainingStageLayout::update(SceneContext* pContext) {
 /**
  * @brief Draws the layout
  */
-void RPBowTrainingStageLayout::draw() {
+void RPBowTrainingStageLayout::Draw() {
     mpLayout->draw();
 }
 
@@ -276,7 +337,7 @@ void RPBowTrainingStageLayout::draw() {
  *
  * @return True if animation state is 0, false otherwise
  */
-bool RPBowTrainingStageLayout::isFinished() const {
+bool RPBowTrainingStageLayout::IsClosed() {
     return mAnimationState == 0;
 }
 
@@ -288,8 +349,7 @@ bool RPBowTrainingStageLayout::isFinished() const {
  * @param pAcc Layout resource accessor
  * @param pMsg System message configuration
  */
-void RPBowPowerThrowsStageLayout::init(RPSysLytResAccessor* pAcc,
-                                       RPSysMessage* pMsg) {
+void RPBowPowerThrowsStageLayout::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
     mpMessage = pMsg;
 
     mpLayout = RPSysLayout::create(NULL, pAcc, "bwgText_03.brlyt");
@@ -304,7 +364,7 @@ void RPBowPowerThrowsStageLayout::init(RPSysLytResAccessor* pAcc,
 /**
  * @brief Resets the layout and unbinds objects
  */
-void RPBowPowerThrowsStageLayout::reset() {
+void RPBowPowerThrowsStageLayout::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mAnimationState = 0;
@@ -313,18 +373,20 @@ void RPBowPowerThrowsStageLayout::reset() {
 /**
  * @brief Updates the Power Throws stage animation each frame
  *
- * @param pContext Bowling scene context
+ * @param pArg Bowling scene context
  */
-void RPBowPowerThrowsStageLayout::update(SceneContext* pContext) {
+void RPBowPowerThrowsStageLayout::Calc(const RPSportsLayoutArg* pArg) {
+    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+
     if (mAnimationState == 0 || mAnimationState == 3) {
-        if (unk04) {
+        if (mIsOpen) {
             mpLayout->startDynAnmIn(0);
             mAnimationState = 1;
         }
     }
 
     if (mAnimationState == 1 || mAnimationState == 2) {
-        if (!unk04) {
+        if (!mIsOpen) {
             mpLayout->startDynAnmOut(0);
             mAnimationState = 3;
         }
@@ -343,8 +405,7 @@ void RPBowPowerThrowsStageLayout::update(SceneContext* pContext) {
     }
 
     wchar_t buffer1[32];
-    RPSysStringUtility::GetStringHalfSizeNumber(pContext->field_0xC38 + 1,
-                                                buffer1, 32, false);
+    RPSysStringUtility::GetStringHalfSizeNumber(pContext->field_0xC38 + 1, buffer1, 32, false);
     mpTextBox1->setMessage(mpMessage, 0x65F6, 0, 1, buffer1);
     mpTextBox2->setMessage(mpMessage, 0x65F6, 0, 1, buffer1);
 
@@ -365,16 +426,16 @@ void RPBowPowerThrowsStageLayout::update(SceneContext* pContext) {
 /**
  * @brief Draws the layout
  */
-void RPBowPowerThrowsStageLayout::draw() {
+void RPBowPowerThrowsStageLayout::Draw() {
     mpLayout->draw();
 }
 
 /**
  * @brief Tests whether the layout animation has finished
- *
+ * 
  * @return True if animation state is 0, false otherwise
  */
-bool RPBowPowerThrowsStageLayout::isFinished() const {
+bool RPBowPowerThrowsStageLayout::IsClosed() {
     return mAnimationState == 0;
 }
 
@@ -386,7 +447,7 @@ bool RPBowPowerThrowsStageLayout::isFinished() const {
  * @param pAcc Layout resource accessor
  * @param pMsg System message configuration
  */
-void RPBowGameOverLayout::init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
+void RPBowGameOverLayout::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
     mpLayout = RPSysLayout::create(NULL, pAcc, "bwgText_04.brlyt");
     mpUnkAnim = mpLayout->createAnmObj(NULL, pAcc, "bwgText_04_inOut_00.brlan");
 
@@ -402,7 +463,7 @@ void RPBowGameOverLayout::init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
 /**
  * @brief Resets the layout and unbinds objects
  */
-void RPBowGameOverLayout::reset() {
+void RPBowGameOverLayout::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mAnimationState = 0;
@@ -411,16 +472,16 @@ void RPBowGameOverLayout::reset() {
 /**
  * @brief Updates the Game Over layout animation each frame
  */
-void RPBowGameOverLayout::update() {
+void RPBowGameOverLayout::Calc(const RPSportsLayoutArg*) {
     if (mAnimationState == 0) {
-        if (unk04) {
+        if (mIsOpen) {
             mpLayout->unbindAllAnmObj();
             mpLayout->bindAnmObj(mpUnkAnim);
 
             RPSysLytAnmObj* pTempObj = mpUnkAnim;
             pTempObj->setFrame(pTempObj->getStartFrame());
-            // pTempObj->setFlags(0);
-            // pTempObj->setEnabled(1);
+            pTempObj->setFlags(0);
+            pTempObj->setEnabled(1);
 
             mAnimationState = 1;
         }
@@ -439,7 +500,7 @@ void RPBowGameOverLayout::update() {
 /**
  * @brief Draws the layout
  */
-void RPBowGameOverLayout::draw() {
+void RPBowGameOverLayout::Draw() {
     mpLayout->draw();
 }
 
@@ -448,7 +509,7 @@ void RPBowGameOverLayout::draw() {
  *
  * @return True if animation state is 0, false otherwise
  */
-bool RPBowGameOverLayout::isFinished() const {
+bool RPBowGameOverLayout::IsClosed() {
     return mAnimationState == 0;
 }
 
@@ -460,14 +521,12 @@ bool RPBowGameOverLayout::isFinished() const {
  * @param pAccessor Layout resource accessor
  * @param pMsg System message configuration
  */
-void RPBowStrikeLayout::init(RPSysLytResAccessor* pAccessor,
-                             RPSysMessage* pMsg) {
+void RPBowStrikeLayout::Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMsg) {
     mpMessage = pMsg;
 
     mpLayout = RPSysLayout::create(NULL, pAccessor, "bwgStrike_00.brlyt");
 
-    mpStrikeAnim =
-        mpLayout->createAnmObj(NULL, pAccessor, "bwgStrike_00_inOut_00.brlan");
+    mpStrikeAnim = mpLayout->createAnmObj(NULL, pAccessor, "bwgStrike_00_inOut_00.brlan");
 
     mpTextBox1 = mpLayout->findTextBox("T_strike_00");
     mpTextBox2 = mpLayout->findTextBox("T_strike_01");
@@ -478,7 +537,7 @@ void RPBowStrikeLayout::init(RPSysLytResAccessor* pAccessor,
 /**
  * @brief Resets the layout and unbinds objects
  */
-void RPBowStrikeLayout::reset() {
+void RPBowStrikeLayout::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mAnimationState = 0;
@@ -487,19 +546,21 @@ void RPBowStrikeLayout::reset() {
 /**
  * @brief Updates the strike layout animation each frame
  *
- * @param pContext Bowling scene context
+ * @param pArg Bowling scene context
  */
-void RPBowStrikeLayout::update(SceneContext* pContext) {
+void RPBowStrikeLayout::Calc(const RPSportsLayoutArg* pArg) {
+    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+
     if (pContext->field_0xC58 >= 2) {
         if (mAnimationState == 0) {
-            if (unk04) {
+            if (mIsOpen) {
                 mpLayout->unbindAllAnmObj();
                 mpLayout->bindAnmObj(mpStrikeAnim);
 
                 RPSysLytAnmObj* pTempObj = mpStrikeAnim;
                 pTempObj->setFrame(pTempObj->getStartFrame());
-                // pTempObj->setFlags(0);
-                // pTempObj->setEnabled(1);
+                pTempObj->setFlags(0);
+                pTempObj->setEnabled(1);
 
                 mAnimationState = 1;
             }
@@ -524,7 +585,7 @@ void RPBowStrikeLayout::update(SceneContext* pContext) {
 /**
  * @brief Draws the layout
  */
-void RPBowStrikeLayout::draw() {
+void RPBowStrikeLayout::Draw() {
     mpLayout->draw();
 }
 
@@ -533,7 +594,7 @@ void RPBowStrikeLayout::draw() {
  *
  * @return True if animation state is 0, false otherwise
  */
-bool RPBowStrikeLayout::isFinished() const {
+bool RPBowStrikeLayout::IsClosed() {
     return mAnimationState == 0;
 }
 
@@ -545,14 +606,10 @@ struct UnkTutorialHelper {
 };
 
 extern "C" {
-bool fn_801CFCD4(UnkTutorialHelper*);
-bool fn_801CFCC4(UnkTutorialHelper*);
-void fn_801CFFE8(UnkTutorialHelper*);
-void fn_801CFCE8(UnkTutorialHelper*);
-void fn_801CFD64(UnkTutorialHelper*, nw4r::lyt::Pane*, f32, f32);
-void fn_801CFEA8(UnkTutorialHelper*);
-void fn_801D0044(UnkTutorialHelper*, void*, int);
-void fn_801CFE90(UnkTutorialHelper*);
+    void fn_801CFFE8(UnkTutorialHelper*);
+    void fn_801CFEA8(UnkTutorialHelper*);
+    void fn_801D0044(UnkTutorialHelper*, void*, int);
+    void fn_801CFE90(UnkTutorialHelper*);
 }
 
 /**
@@ -563,7 +620,7 @@ void fn_801CFE90(UnkTutorialHelper*);
  * @param pAcc Layout resource accessor
  * @param pMsg System message configuration
  */
-void RPBowTutorialLayout::init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
+void RPBowTutorialLayout::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
     mpMessage = pMsg;
 
     mpLayout = RPSysLayout::create(NULL, pAcc, "bwgTutorial_00.brlyt");
@@ -579,15 +636,14 @@ void RPBowTutorialLayout::init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
     mAnimationState = 0;
     mpTutorialHelper = new UnkTutorialHelper();
 
-    void* pField30 =
-        *(void**)((u8*)RP_GET_INSTANCE(RPSysResourceManager) + 0x30);
+    void* pField30 = *(void**)((u8*)RP_GET_INSTANCE(RPSysResourceManager) + 0x30);
     fn_801D0044((UnkTutorialHelper*)mpTutorialHelper, pField30, 0);
 }
 
 /**
  * @brief Resets the tutorial layout to its initial state
  */
-void RPBowTutorialLayout::reset() {
+void RPBowTutorialLayout::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mAnimationState = 0;
@@ -597,9 +653,9 @@ void RPBowTutorialLayout::reset() {
 /**
  * @brief Updates the tutorial animation each frame
  */
-void RPBowTutorialLayout::update() {
+void RPBowTutorialLayout::Calc(const RPSportsLayoutArg*) {
     if (mAnimationState == 0 || mAnimationState == 3) {
-        if (unk04) {
+        if (mIsOpen) {
             mpLayout->reset();
             mpLayout->unbindAllAnmObj();
             mpLayout->bindAnmObj(mpObj1);
@@ -607,8 +663,8 @@ void RPBowTutorialLayout::update() {
             RPSysLytAnmObj* pIn1 = mpObj1;
             s16 len1 = pIn1->getStartFrame();
             pIn1->setFrame(len1);
-            // pIn1->setFlags(0);
-            // pIn1->setEnabled(1);
+            pIn1->setFlags(0);
+            pIn1->setEnabled(1);
 
             mAnimationState = 1;
 
@@ -617,29 +673,28 @@ void RPBowTutorialLayout::update() {
             RPSysLytAnmObj* pIn3 = mpObj3;
             s16 len3 = pIn3->getStartFrame();
             pIn3->setFrame(len3);
-            // pIn3->setFlags(0);
-            // pIn3->setEnabled(1);
+            pIn3->setFlags(0);
+            pIn3->setEnabled(1);
 
             fn_801CFFE8((UnkTutorialHelper*)mpTutorialHelper);
-            fn_801CFD64((UnkTutorialHelper*)mpTutorialHelper, mpPane1, 0.0f,
-                        0.0f);
+            ((RPSportsButtonA*)mpTutorialHelper)->Open(mpPane1, 0.0f, 0.0f);
         }
     }
 
     if (mAnimationState == 1 || mAnimationState == 2) {
-        if (!unk04) {
-            if (fn_801CFCD4((UnkTutorialHelper*)mpTutorialHelper)) {
+        if (!mIsOpen) {
+            if (((RPSportsButtonA*)mpTutorialHelper)->IsWait()) {
                 mpLayout->unbindAllAnmObj();
                 mpLayout->bindAnmObj(mpObj2);
 
                 RPSysLytAnmObj* pIn2 = mpObj2;
                 s16 len2 = pIn2->getStartFrame();
                 pIn2->setFrame(len2);
-                // pIn2->setFlags(0);
-                // pIn2->setEnabled(1);
+                pIn2->setFlags(0);
+                pIn2->setEnabled(1);
 
                 mAnimationState = 3;
-                fn_801CFCE8((UnkTutorialHelper*)mpTutorialHelper);
+                ((RPSportsButtonA*)mpTutorialHelper)->Close();
             }
         }
     }
@@ -652,7 +707,7 @@ void RPBowTutorialLayout::update() {
 
     if (mAnimationState == 3) {
         if (mpObj2->isFinished()) {
-            if (fn_801CFCC4((UnkTutorialHelper*)mpTutorialHelper)) {
+            if (((RPSportsButtonA*)mpTutorialHelper)->IsClosed()) {
                 mAnimationState = 0;
             }
         }
@@ -672,7 +727,7 @@ void RPBowTutorialLayout::update() {
 /**
  * @brief Draws the layout
  */
-void RPBowTutorialLayout::draw() {
+void RPBowTutorialLayout::Draw() {
     mpLayout->draw();
     fn_801CFE90((UnkTutorialHelper*)mpTutorialHelper);
 }
@@ -682,6 +737,6 @@ void RPBowTutorialLayout::draw() {
  *
  * @return True if animation state is 0, false otherwise
  */
-bool RPBowTutorialLayout::isFinished() const {
+bool RPBowTutorialLayout::IsClosed() {
     return mAnimationState == 0;
 }
