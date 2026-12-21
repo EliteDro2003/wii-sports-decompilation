@@ -1,6 +1,12 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytCount.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
 
+// Layout positions by TV mode, then by type
+f32 lbl_803CADA8[2][4] = {
+    {230.0f, 165.0f, -230.0f, 165.0f},
+    {320.0f, 164.0f, -320.0f, 164.0f},
+};
+
 /**
  * @brief Destructor
  */
@@ -51,35 +57,6 @@ void RPBowLytCount::Reset() {
     mAnmPanes[3].activeIdx1 = -1;
     mAnmPanes[4].activeIdx2 = -1;
     mAnmPanes[4].activeIdx1 = -1;
-}
-
-// Global lookup array referenced for scaling
-extern nw4r::math::VEC2 lbl_803CADA8[2][2];
-
-static inline void UpdateBalls(TrainingLifePane* pPane, const SceneContext* pContext) {
-    s32 anmVal;
-    for (int i = 0; i < 5; i++, pPane++) {
-        anmVal = 1;
-        if (i == pContext->field_0xC40) {
-            anmVal = 0;
-        }
-
-        if (pPane->activeIdx1 != anmVal) {
-            if (pPane->activeIdx1 >= 0) {
-                RPSysLayout::unbindAnmObjToPane(
-                    pPane->ballObjs[pPane->activeIdx1], pPane->pane, true);
-            }
-
-            RPSysLayout::bindAnmObjToPane(pPane->ballObjs[anmVal], pPane->pane, true);
-
-            RPSysLytAnmObj* pAnm = pPane->ballObjs[anmVal];
-            pAnm->setFrame(pAnm->getStartFrame());
-            pAnm->setFlags(0);
-            pAnm->setEnabled(1);
-
-            pPane->activeIdx1 = anmVal;
-        }
-    }
 }
 
 inline void RPBowLytCount::CalcState(const SceneContext* pContext) {
@@ -133,29 +110,36 @@ void RPBowLytCount::Calc(const RPSportsLayoutArg* pArg) {
 
     CalcState(pContext);
 
-    TrainingLifePane* pPaneBase = mAnmPanes;
-    UpdateBalls(pPaneBase, pContext);
+    for (int i = 0; i < 5; i++) {
+        TrainingLifePane* pPane = &mAnmPanes[i];
+        s32 anmVal = 1;
+        if (i == pContext->field_0xC40) {
+            anmVal = 0;
+        }
 
-    for (int j = 0; j < 5; j++, pPaneBase++) {
+        if (pPane->activeIdx1 != anmVal) {
+            if (pPane->activeIdx1 >= 0) {
+                RPSysLayout::unbindAnmObjToPane(pPane->ballObjs[pPane->activeIdx1], pPane->pane, true);
+            }
+            RPSysLayout::bindAnmObjToPane(pPane->ballObjs[anmVal], pPane->pane, true);
+            RPSysLytAnmObj* pAnm = pPane->ballObjs[anmVal];
+            pAnm->play();
+            pPane->activeIdx1 = anmVal;
+        }
+    }
+
+    for (int j = 0; j < 5; j++) {
+        TrainingLifePane* pPane = &mAnmPanes[j];
         s32 anmVal2 = (j < pContext->field_0xC40) ? 0 : (pContext->unkC60 % 4) + 1;
 
-        if (pPaneBase->activeIdx2 != anmVal2) {
-            if (pPaneBase->activeIdx2 >= 0) {
-                RPSysLayout::unbindAnmObjToPane(
-                    pPaneBase->colors[pPaneBase->activeIdx2],
-                    pPaneBase->pane,
-                    true
-                );
+        if (pPane->activeIdx2 != anmVal2) {
+            if (pPane->activeIdx2 >= 0) {
+                RPSysLayout::unbindAnmObjToPane(pPane->colors[pPane->activeIdx2], pPane->pane, true);
             }
-
-            RPSysLayout::bindAnmObjToPane(pPaneBase->colors[anmVal2], pPaneBase->pane, true);
-
-            RPSysLytAnmObj* pAnm = pPaneBase->colors[anmVal2];
-            pAnm->setFrame(pAnm->getStartFrame());
-            pAnm->setFlags(0);
-            pAnm->setEnabled(1);
-
-            pPaneBase->activeIdx2 = anmVal2;
+            RPSysLayout::bindAnmObjToPane(pPane->colors[anmVal2], pPane->pane, true);
+            RPSysLytAnmObj* pAnm = pPane->colors[anmVal2];
+            pAnm->play();
+            pPane->activeIdx2 = anmVal2;
         }
     }
 
