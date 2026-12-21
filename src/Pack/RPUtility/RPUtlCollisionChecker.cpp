@@ -117,11 +117,14 @@ BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
     RPUtlKclPrism* pPrism = &pKcl->pPrisms[*mpPrismList];
     nw4r::math::VEC3* pVertex = &pKcl->pPositions[pPrism->posIndex];
 
-    nw4r::math::VEC3 a(pSegment->start.x - pVertex->x,
-                       pSegment->start.y - pVertex->y,
-                       pSegment->start.z - pVertex->z);
-    nw4r::math::VEC3 b(a.x + pSegment->dir.x, a.y + pSegment->dir.y,
-                       a.z + pSegment->dir.z);
+    nw4r::math::VEC3 a;
+    a.x = pSegment->start.x - pVertex->x;
+    a.y = pSegment->start.y - pVertex->y;
+    a.z = pSegment->start.z - pVertex->z;
+    nw4r::math::VEC3 b;
+    b.x = a.x + pSegment->dir.x;
+    b.y = a.y + pSegment->dir.y;
+    b.z = a.z + pSegment->dir.z;
 
     nw4r::math::VEC3* pFace = &pKcl->pNormals[pPrism->faceIndex];
     f32 da = Dot(&a, pFace);
@@ -132,9 +135,9 @@ BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
         a = b;
         b = tmp;
 
-        f32 t = da;
-        da = db;
-        db = t;
+        f32 t = db;
+        db = da;
+        da = t;
     }
 
     if (da >= 0.0f) {
@@ -147,8 +150,10 @@ BOOL RPUtlCollisionChecker::TestSegment(Segment* pSegment, Hit* pHit) {
 
     f32 t = -da / (db - da);
     f32 len = db - da;
-    nw4r::math::VEC3 p(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y),
-                       a.z + t * (b.z - a.z));
+    nw4r::math::VEC3 p;
+    p.x = a.x + t * (b.x - a.x);
+    p.y = a.y + t * (b.y - a.y);
+    p.z = a.z + t * (b.z - a.z);
 
     nw4r::math::VEC3* pEdge0 = &pKcl->pNormals[pPrism->edge0];
     if ((p.x * pEdge0->x + p.y * pEdge0->y + p.z * pEdge0->z) > 0.0f) {
