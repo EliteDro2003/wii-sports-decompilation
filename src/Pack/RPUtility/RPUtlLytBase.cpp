@@ -377,6 +377,16 @@ extern "C" f32 fn_801C32BC(int type, f32 t) {
     return 0.0f;
 }
 
+// An unknown pair of points.
+struct RPUtlLytPointPair {
+    EGG::Vector3f mFirst;  // at 0x0
+    EGG::Vector3f mSecond; // at 0xC
+};
+
+extern "C" EGG::Vector3f fn_801C32B4(const RPUtlLytPointPair* pPair) {
+    return pPair->mFirst + pPair->mSecond;
+}
+
 extern "C" void fn_801C3250(nw4r::math::VEC3* pOut,
                             const nw4r::math::MTX34* pMtx,
                             const nw4r::math::VEC3* pVec) {
