@@ -13,7 +13,7 @@ RPBowLytPin::~RPBowLytPin() {}
  *
  * @param pAcc Layout resource accessor
  */
-void RPBowLytPin::init(RPSysLytResAccessor* pAcc) {
+void RPBowLytPin::Init(RPSysLytResAccessor* pAcc, RPSysMessage*) {
     mpLayout = RPSysLayout::create(NULL, pAcc, "pin_00.brlyt");
     mpRootPane = mpLayout->findPane("RootPane");
 
@@ -30,7 +30,7 @@ void RPBowLytPin::init(RPSysLytResAccessor* pAcc) {
 /**
  * @brief Resets the layout and animation state
  */
-void RPBowLytPin::reset() {
+void RPBowLytPin::Reset() {
     mpLayout->reset();
     mAnimationState = 0;
 }
@@ -38,9 +38,11 @@ void RPBowLytPin::reset() {
 /**
  * @brief Updates the pin layout logic and animations for the current frame
  *
- * @param pContext Bowling scene context
+ * @param pArg Bowling scene context
  */
-void RPBowLytPin::update(SceneContext* pContext) {
+void RPBowLytPin::Calc(const RPSportsLayoutArg* pArg) {
+    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+
     int typeIdx = pContext->mUnkC1C;
 
     if (pContext->mUnkC44 != 0) {
@@ -58,14 +60,14 @@ void RPBowLytPin::update(SceneContext* pContext) {
     mpLayout->reverseAnmHDirection(revAnm);
 
     if (mAnimationState == 0 || mAnimationState == 3) {
-        if (mUnk4) {
+        if (mIsOpen) {
             mpLayout->startDynAnmIn((short)playerIdx);
             mAnimationState = 1;
         }
     }
 
     if (mAnimationState == 1 || mAnimationState == 2) {
-        if (!mUnk4) {
+        if (!mIsOpen) {
             mpLayout->startDynAnmOut((short)playerIdx);
             mAnimationState = 3;
         }
@@ -83,7 +85,7 @@ void RPBowLytPin::update(SceneContext* pContext) {
         }
     }
 
-    u32* pPinBits = pContext->pinStatus.pinBits;
+    const u32* pPinBits = pContext->pinStatus.pinBits;
     for (int i = 0; i < 10; i++) {
         if (pPinBits[i / 30] & (1 << (i % 30))) {
             mpPinPanes[i]->SetVisible(true);
@@ -108,7 +110,7 @@ void RPBowLytPin::update(SceneContext* pContext) {
 /**
  * @brief Draws the layout
  */
-void RPBowLytPin::draw() {
+void RPBowLytPin::Draw() {
     mpLayout->draw();
 }
 
@@ -117,6 +119,6 @@ void RPBowLytPin::draw() {
  *
  * @return True if animation state is 0, false otherwise
  */
-bool RPBowLytPin::isFinished() const {
+bool RPBowLytPin::IsClosed() {
     return mAnimationState == 0;
 }

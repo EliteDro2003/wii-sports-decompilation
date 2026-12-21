@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBowScene/RPBowLytBase.h>
 
 struct SceneContext;
 
@@ -17,11 +18,14 @@ struct PowerThrowsRoundPane {
     nw4r::lyt::Pane* pane2;      // offset 0x18, size 0x4
 };
 
-class RPBowLytCountNagitaoshi {
+class RPBowLytCountNagitaoshi : public RPSportsLayoutBase {
 public:
-    u8 pad_0[0x4];                       // offset 0x0, size 0x4
-    bool unk04;                          // offset 0x4, size 0x1
-    u8 pad_5[0x7];                       // offset 0x5, size 0x7
+    virtual void Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage); // at 0xC
+    virtual void Reset();                              // at 0x10
+    virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
+    virtual void Draw();                               // at 0x18
+    virtual bool IsClosed();                           // at 0x28
+
     RPSysLayout* mpLayout;               // offset 0xC, size 0x4
     s32 mAnimationState;                 // offset 0x10, size 0x4
     nw4r::lyt::Pane* mpRootPane;         // offset 0x14, size 0x4
@@ -29,11 +33,6 @@ public:
     RPSysLytTextBox* mpTextBoxes[2][2];  // offset 0x130, size 0x10
     RPSysMessage* mpMessage;             // offset 0x140, size 0x4
 
-    void init(RPSysLytResAccessor* acc, RPSysMessage* msg);
-    void reset();
-    void update(SceneContext* pContext);
-    void draw();
-    bool isFinished() const;
 };
 
 //! @}

@@ -20,20 +20,21 @@ struct TrainingLifePane {
     nw4r::lyt::Pane* pane;         // offset 0x24, size 0x4
 };
 
-class RPBowLytCount : public DummyLayoutBase, public IRPSysHostIOSocket {
+class RPBowLytCount : public RPSportsLayoutBase, public IRPSysHostIOSocket {
 public:
     virtual ~RPBowLytCount();
+
+    virtual void Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage); // at 0xC
+    virtual void Reset();                              // at 0x10
+    virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
+    virtual void Draw();                               // at 0x18
+    virtual bool IsClosed();                           // at 0x28
 
     RPSysLayout* mpLayout;          // offset 0x10, size 0x4
     s32 mAnimationState;            // offset 0x14, size 0x4
     nw4r::lyt::Pane* mpRootPane;    // offset 0x18, size 0x4
     TrainingLifePane mAnmPanes[5];  // offset 0x1C, size 0xC8
 
-    void init(RPSysLytResAccessor* acc);
-    void reset();
-    void update(SceneContext* pContext);
-    void draw();
-    bool isFinished() const;
 };
 
 //! @}

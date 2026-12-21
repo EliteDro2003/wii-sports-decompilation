@@ -17,9 +17,15 @@ struct StagePane {
     RPSysLytAnmObj* stageAnm;  // offset 0x8, size 0x4
 };
 
-class RPBowLytPinNagitaoshi : public DummyLayoutBase, public IRPSysHostIOSocket {
+class RPBowLytPinNagitaoshi : public RPSportsLayoutBase, public IRPSysHostIOSocket {
 public:
     virtual ~RPBowLytPinNagitaoshi();
+
+    virtual void Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage); // at 0xC
+    virtual void Reset();                              // at 0x10
+    virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
+    virtual void Draw();                               // at 0x18
+    virtual bool IsClosed();                           // at 0x28
 
     RPSysLayout* mpLayout;        // offset 0x10, size 0x4
     s32 mAnimationState;          // offset 0x14, size 0x4
@@ -27,11 +33,6 @@ public:
     StagePane mStages[10];        // offset 0x1C, size 0x78
     nw4r::lyt::Pane* mpPins[91];  // offset 0x94, size 0x16C
 
-    void init(RPSysLytResAccessor* acc);
-    void reset();
-    void update(SceneContext* pContext);
-    void draw();
-    bool isFinished() const;
 };
 
 //! @}

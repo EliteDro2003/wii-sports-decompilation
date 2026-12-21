@@ -1,7 +1,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytPinNagitaoshi.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
 
-extern nw4r::math::VEC2 lbl_803CABF0[2][4];
+extern nw4r::math::VEC2 lbl_803CABF0[2][2];
 
 /**
  * @brief Destructor
@@ -13,7 +13,7 @@ RPBowLytPinNagitaoshi::~RPBowLytPinNagitaoshi() {}
  *
  * @param pAcc Layout resource accessor
  */
-void RPBowLytPinNagitaoshi::init(RPSysLytResAccessor* pAcc) {
+void RPBowLytPinNagitaoshi::Init(RPSysLytResAccessor* pAcc, RPSysMessage*) {
     mpLayout = RPSysLayout::create(NULL, pAcc, "pin_01.brlyt");
     mpRootPane = mpLayout->findPane("RootPane");
 
@@ -47,7 +47,7 @@ void RPBowLytPinNagitaoshi::init(RPSysLytResAccessor* pAcc) {
 /**
  * @brief Resets the layout and animation objects
  */
-void RPBowLytPinNagitaoshi::reset() {
+void RPBowLytPinNagitaoshi::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mAnimationState = 0;
@@ -56,11 +56,13 @@ void RPBowLytPinNagitaoshi::reset() {
 /**
  * @brief Updates the pin layout logic for the Power Throws mode
  *
- * @param pContext Bowling scene context
+ * @param pArg Bowling scene context
  */
-void RPBowLytPinNagitaoshi::update(SceneContext* pContext) {
+void RPBowLytPinNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
+    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+
     if (mAnimationState == 0 || mAnimationState == 3) {
-        if (mUnk4) {
+        if (mIsOpen) {
             mpLayout->startDynAnmIn(0);
             mAnimationState = 1;
             mpLayout->unbindAllAnmObj();
@@ -70,13 +72,13 @@ void RPBowLytPinNagitaoshi::update(SceneContext* pContext) {
             RPSysLytAnmObj* pTempAnm = mStages[pContext->field_0xC38].stageAnm;
             s16 startFrame = pTempAnm->getStartFrame();
             pTempAnm->setFrame((float)startFrame);
-            // pTempAnm->setFlags(0);
-            // pTempAnm->setEnabled(1);
+            pTempAnm->setFlags(0);
+            pTempAnm->setEnabled(1);
         }
     }
 
     if (mAnimationState == 1 || mAnimationState == 2) {
-        if (!mUnk4) {
+        if (!mIsOpen) {
             mpLayout->startDynAnmOut(0);
             mAnimationState = 3;
         }
@@ -96,15 +98,16 @@ void RPBowLytPinNagitaoshi::update(SceneContext* pContext) {
 
     for (int i = 0; i < 10; i++) {
         if (mStages[i].lineBG != NULL) {
-            mStages[i].lineBG->SetVisible(i < pContext->field_0xC38);
+            mStages[i].lineBG->SetVisible(i <= pContext->field_0xC38);
         }
         if (mStages[i].line != NULL) {
-            mStages[i].line->SetVisible(i < pContext->field_0xC38);
+            mStages[i].line->SetVisible(i <= pContext->field_0xC38);
         }
     }
 
+    const u32* pPinBits = pContext->pinStatus.pinBits;
     for (int i = 0; i < 91; i++) {
-        if (pContext->pinStatus.pinBits[i / 30] & (1 << (i % 30))) {
+        if (pPinBits[i / 30] & (1 << (i % 30))) {
             mpPins[i]->SetVisible(true);
         } else {
             mpPins[i]->SetVisible(false);
@@ -124,7 +127,7 @@ void RPBowLytPinNagitaoshi::update(SceneContext* pContext) {
 /**
  * @brief Draws the layout
  */
-void RPBowLytPinNagitaoshi::draw() {
+void RPBowLytPinNagitaoshi::Draw() {
     mpLayout->draw();
 }
 
@@ -133,6 +136,6 @@ void RPBowLytPinNagitaoshi::draw() {
  *
  * @return True if animation state is 0, false otherwise
  */
-bool RPBowLytPinNagitaoshi::isFinished() const {
+bool RPBowLytPinNagitaoshi::IsClosed() {
     return mAnimationState == 0;
 }

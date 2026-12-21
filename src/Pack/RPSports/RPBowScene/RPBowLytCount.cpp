@@ -11,17 +11,15 @@ RPBowLytCount::~RPBowLytCount() {}
  *
  * @param pAcc Layout resource accessor
  */
-void RPBowLytCount::init(RPSysLytResAccessor* pAcc) {
+void RPBowLytCount::Init(RPSysLytResAccessor* pAcc, RPSysMessage*) {
     mpLayout = RPSysLayout::create(NULL, pAcc, "bwgCount_00.brlyt");
     mpRootPane = mpLayout->findPane("RootPane");
 
     char buf[64];
-    TrainingLifePane* pPane = mAnmPanes;
-    for (int i = 0; i < 5; i++, pPane++) {
-        pPane->bigBallObj =
-            mpLayout->createAnmObj(NULL, pAcc, "bwgCount_00_bigBall_00.brlan");
-        pPane->smallBallObj = mpLayout->createAnmObj(
-            NULL, pAcc, "bwgCount_00_smallBall_00.brlan");
+    for (int i = 0; i < 5; i++) {
+        TrainingLifePane* pPane = &mAnmPanes[i];
+        pPane->bigBallObj = mpLayout->createAnmObj(NULL, pAcc, "bwgCount_00_bigBall_00.brlan");
+        pPane->smallBallObj = mpLayout->createAnmObj(NULL, pAcc, "bwgCount_00_smallBall_00.brlan");
 
         sprintf(buf, "N_ball_%02d", i);
         pPane->pane = mpLayout->findPane(buf);
@@ -38,7 +36,7 @@ void RPBowLytCount::init(RPSysLytResAccessor* pAcc) {
 /**
  * @brief Resets the layout and animation objects
  */
-void RPBowLytCount::reset() {
+void RPBowLytCount::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mAnimationState = 0;
@@ -61,13 +59,15 @@ extern nw4r::math::VEC2 lbl_803CADA8[2][2];
 /**
  * @brief Updates the training lives logic and pane states
  *
- * @param pContext Bowling scene context
+ * @param pArg Bowling scene context
  */
-void RPBowLytCount::update(SceneContext* pContext) {
+void RPBowLytCount::Calc(const RPSportsLayoutArg* pArg) {
+    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+
     int playerIdx = -pContext->mUnkC34;
 
     if (mAnimationState == 0 || mAnimationState == 3) {
-        if (mUnk4) {
+        if (mIsOpen) {
             mpLayout->startDynAnmIn((short)playerIdx);
             mAnimationState = 1;
             mpLayout->unbindAllAnmObj();
@@ -86,7 +86,7 @@ void RPBowLytCount::update(SceneContext* pContext) {
     }
 
     if (mAnimationState == 1 || mAnimationState == 2) {
-        if (!mUnk4) {
+        if (!mIsOpen) {
             mpLayout->startDynAnmOut((short)playerIdx);
             mAnimationState = 3;
         }
@@ -115,17 +115,16 @@ void RPBowLytCount::update(SceneContext* pContext) {
         if (pPane->activeIdx1 != anmVal1) {
             if (pPane->activeIdx1 >= 0) {
                 RPSysLayout::unbindAnmObjToPane(
-                    ((RPSysLytAnmObj**)pPane)[pPane->activeIdx1], pPane->pane,
-                    true);
+                    ((RPSysLytAnmObj**)pPane)[pPane->activeIdx1],
+                    pPane->pane, true);
             }
 
-            RPSysLayout::bindAnmObjToPane(((RPSysLytAnmObj**)pPane)[anmVal1],
-                                          pPane->pane, true);
+            RPSysLayout::bindAnmObjToPane(((RPSysLytAnmObj**)pPane)[anmVal1], pPane->pane, true);
 
             s16 len = ((RPSysLytAnmObj**)pPane)[anmVal1]->getStartFrame();
             ((RPSysLytAnmObj**)pPane)[anmVal1]->setFrame(len);
-            // ((RPSysLytAnmObj**)pPane)[anmVal1]->setFlags(0);
-            // ((RPSysLytAnmObj**)pPane)[anmVal1]->setEnabled(1);
+            ((RPSysLytAnmObj**)pPane)[anmVal1]->setFlags(0);
+            ((RPSysLytAnmObj**)pPane)[anmVal1]->setEnabled(1);
 
             pPane->activeIdx1 = anmVal1;
         }
@@ -142,17 +141,18 @@ void RPBowLytCount::update(SceneContext* pContext) {
         if (pPaneBase->activeIdx2 != anmVal2) {
             if (pPaneBase->activeIdx2 >= 0) {
                 RPSysLayout::unbindAnmObjToPane(
-                    pPaneBase->colors[pPaneBase->activeIdx2], pPaneBase->pane,
-                    true);
+                    pPaneBase->colors[pPaneBase->activeIdx2],
+                    pPaneBase->pane,
+                    true
+                );
             }
 
-            RPSysLayout::bindAnmObjToPane(pPaneBase->colors[anmVal2],
-                                          pPaneBase->pane, true);
+            RPSysLayout::bindAnmObjToPane(pPaneBase->colors[anmVal2], pPaneBase->pane, true);
 
             s16 len2 = pPaneBase->colors[anmVal2]->getStartFrame();
             pPaneBase->colors[anmVal2]->setFrame(len2);
-            // pPaneBase->colors[anmVal2]->setFlags(0);
-            // pPaneBase->colors[anmVal2]->setEnabled(1);
+            pPaneBase->colors[anmVal2]->setFlags(0);
+            pPaneBase->colors[anmVal2]->setEnabled(1);
 
             pPaneBase->activeIdx2 = anmVal2;
         }
@@ -171,7 +171,7 @@ void RPBowLytCount::update(SceneContext* pContext) {
 /**
  * @brief Draws the layout
  */
-void RPBowLytCount::draw() {
+void RPBowLytCount::Draw() {
     mpLayout->draw();
 }
 
@@ -180,6 +180,6 @@ void RPBowLytCount::draw() {
  *
  * @return True if animation state is 0, false otherwise
  */
-bool RPBowLytCount::isFinished() const {
+bool RPBowLytCount::IsClosed() {
     return mAnimationState == 0;
 }

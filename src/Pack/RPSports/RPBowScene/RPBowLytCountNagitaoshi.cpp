@@ -7,25 +7,24 @@
  * @param pAcc Layout resource accessor
  * @param pMsg System message configuration
  */
-void RPBowLytCountNagitaoshi::init(RPSysLytResAccessor* pAcc,
-                                        RPSysMessage* pMsg) {
+void RPBowLytCountNagitaoshi::Init(RPSysLytResAccessor* pAcc, RPSysMessage* pMsg) {
     mpMessage = pMsg;
     mpLayout = RPSysLayout::create(NULL, pAcc, "bwgCount_01.brlyt");
     mpRootPane = mpLayout->findPane("RootPane");
 
     char buf[64];
-    PowerThrowsRoundPane* pPane = mAnmPanes;
-    for (int i = 0; i < 10; i++, pPane++) {
+    for (int i = 0; i < 10; i++) {
+        PowerThrowsRoundPane* pPane = &mAnmPanes[i];
+
         sprintf(buf, "N_ball_%02d", i);
         pPane->pane1 = mpLayout->findPane(buf);
 
         sprintf(buf, "P_check_%02d", i);
         pPane->pane2 = mpLayout->findPane(buf);
 
-        RPSysLytAnmObj** ppAnm = pPane->anmObjs;
-        for (int j = 0; j < 4; j++, ppAnm++) {
+        for (int j = 0; j < 4; j++) {
             sprintf(buf, "bwgCount_01_ballColor_%02d.brlan", j);
-            *ppAnm = mpLayout->createAnmObj(NULL, pAcc, buf);
+            pPane->anmObjs[j] = mpLayout->createAnmObj(NULL, pAcc, buf);
         }
     }
 
@@ -39,7 +38,7 @@ void RPBowLytCountNagitaoshi::init(RPSysLytResAccessor* pAcc,
 /**
  * @brief Resets the layout components and state tracking variables
  */
-void RPBowLytCountNagitaoshi::reset() {
+void RPBowLytCountNagitaoshi::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mAnimationState = 0;
@@ -53,13 +52,15 @@ void RPBowLytCountNagitaoshi::reset() {
 /**
  * @brief Updates the scoring text boxes and active animations for current frame
  *
- * @param pContext Bowling scene context
+ * @param pArg Bowling scene context
  */
-void RPBowLytCountNagitaoshi::update(SceneContext* pContext) {
+void RPBowLytCountNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
+    const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+
     int playerIdx = -pContext->mUnkC34;
 
     if (mAnimationState == 0 || mAnimationState == 3) {
-        if (unk04) {
+        if (mIsOpen) {
             mpLayout->startDynAnmIn(playerIdx);
             mAnimationState = 1;
             mpLayout->unbindAllAnmObj();
@@ -77,7 +78,7 @@ void RPBowLytCountNagitaoshi::update(SceneContext* pContext) {
     }
 
     if (mAnimationState == 1 || mAnimationState == 2) {
-        if (!unk04) {
+        if (!mIsOpen) {
             mpLayout->startDynAnmOut(playerIdx);
             mAnimationState = 3;
         }
@@ -102,16 +103,18 @@ void RPBowLytCountNagitaoshi::update(SceneContext* pContext) {
         if (pPane->activeIdx != anmVal) {
             if (pPane->activeIdx >= 0) {
                 RPSysLayout::unbindAnmObjToPane(
-                    pPane->anmObjs[pPane->activeIdx], pPane->pane1, true);
+                    pPane->anmObjs[pPane->activeIdx],
+                    pPane->pane1,
+                    true
+                );
             }
 
-            RPSysLayout::bindAnmObjToPane(pPane->anmObjs[anmVal], pPane->pane1,
-                                          true);
+            RPSysLayout::bindAnmObjToPane(pPane->anmObjs[anmVal], pPane->pane1, true);
 
             RPSysLytAnmObj* pAnm = pPane->anmObjs[anmVal];
             pAnm->setFrame(pAnm->getStartFrame());
-            // pAnm->setFlags(0);
-            // pAnm->setEnabled(1);
+            pAnm->setFlags(0);
+            pAnm->setEnabled(1);
 
             pPane->activeIdx = anmVal;
         }
@@ -156,7 +159,7 @@ void RPBowLytCountNagitaoshi::update(SceneContext* pContext) {
 /**
  * @brief Draws the layout
  */
-void RPBowLytCountNagitaoshi::draw() {
+void RPBowLytCountNagitaoshi::Draw() {
     mpLayout->draw();
 }
 
@@ -165,6 +168,6 @@ void RPBowLytCountNagitaoshi::draw() {
  *
  * @return True if animation state is 0, false otherwise
  */
-bool RPBowLytCountNagitaoshi::isFinished() const {
+bool RPBowLytCountNagitaoshi::IsClosed() {
     return mAnimationState == 0;
 }
