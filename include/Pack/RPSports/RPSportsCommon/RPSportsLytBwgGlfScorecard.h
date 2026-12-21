@@ -9,34 +9,15 @@
 //! @{
 
 /**
- * @brief Unknown data base class
- * @details The class below keeps a host I/O socket after 0xC bytes of
- * non-polymorphic data.
- */
-struct RPSportsKokeshiLytDebugData {
-    u32 unk0;
-    u32 unk4;
-    u32 unk8;
-};
-
-/**
- * @brief Debug socket left over from a stripped class
- * @details Declared before RPSportsLytBwgGlfScorecard: MWCC emits the vtables
- * in reverse order of declaration, and this one comes second in the DOL.
- */
-class RPSportsKokeshiLytDebug : public RPSportsKokeshiLytDebugData,
-                                public IRPSysHostIOSocket {
-public:
-    virtual ~RPSportsKokeshiLytDebug();
-};
-
-/**
  * @brief Bowling and Golf scorecard with the players' Mii icons
  * (BwgGlfScorecard_00.brlyt)
  * @details The class name is from upstream's unit name. We first called it
- * RPSportsKokeshiLyt.
+ * RPSportsKokeshiLyt. The host I/O socket base sits at 0xC. The
+ * constructor is inlined into the Bowling and Golf layout managers, which
+ * store the vtable at 0x0 and the vtable + 0x30 at 0xC.
  */
-class RPSportsLytBwgGlfScorecard : public RPSportsLayoutBase {
+class RPSportsLytBwgGlfScorecard : public RPSportsLayoutBase,
+                                   public IRPSysHostIOSocket {
 public:
     enum EState {
         EState_Closed,
@@ -46,6 +27,8 @@ public:
     };
 
 public:
+    virtual ~RPSportsLytBwgGlfScorecard();
+
     virtual void VF_0x08(); // at 0x8
     virtual void Init(RPSysLytResAccessor* pAccessor,
                       RPSysMessage* pMessage);         // at 0xC
@@ -74,7 +57,6 @@ private:
         RPSysLytAnmObj* pBlinkAnm;       // at 0x34
     };
 
-    u32 mUnkC;                         // at 0xC
     RPSysLayout* mpLayout;             // at 0x10
     nw4r::lyt::Pane* mpPlayerRoot;     // at 0x14
     Row mRows[4];                      // at 0x18

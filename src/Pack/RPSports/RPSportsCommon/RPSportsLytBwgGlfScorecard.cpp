@@ -34,21 +34,9 @@ extern "C" s8 fn_801F7AB0(void* pRecord, u32 x);
 // Out-of-line copy of RPGrpRenderer::GetCurrentScreen (Bowling calls it)
 extern "C" RPGrpScreen* fn_801CEFC4() DECOMP_DONT_INLINE;
 
-// TODO: The destructor below matches, and defining it first puts it last in
-// .text, as in the game. Two problems remain before this unit can link:
-// - Nothing references the vtable (the constructor was stripped from the
-//   game), so the linker strips the vtable, the destructor and its thunk.
-//   Listing __vt__23RPSportsKokeshiLytDebug under force_active in
-//   config/RSPE01_01/config.yml keeps all three at their original addresses
-//   (tested by linking this unit).
-// - The original vtable is 0x18 bytes: one (0, 0) header, the thunk, the two
-//   socket virtuals and the destructor. MWCC gives this class its own vtable
-//   pointer at 0x10 (sizeof is 0x14), so it emits a 0x20-byte vtable with a
-//   second (0, 0) header in front of the socket entries. Base order, an
-//   implicit or inline destructor, an extra derived level, a virtual base and
-//   constructors or destructors on the data base all gave the same layout.
-
-RPSportsKokeshiLytDebug::~RPSportsKokeshiLytDebug() {}
+// Defining the destructor first puts it last in .text, as in the game. The
+// constructor is inlined into the Bowling and Golf layout managers.
+RPSportsLytBwgGlfScorecard::~RPSportsLytBwgGlfScorecard() {}
 
 //! Horizontal position of the player root by TV mode and player count
 f32 lbl_803C1CB0[EGG::Screen::TV_MODE_MAX][4] = {
@@ -165,6 +153,10 @@ static inline s32 GetPlayerNum(const RPSportsLayoutArg* pArg) {
     return pArg->playerNum;
 }
 
+// TODO: One saved-register swap is left. The original keeps pRows in r24
+// and the player * 4 temporary (and &mRows[player] in the last loop) in
+// r23; this code swaps them. Declaring pRows after opened moves pRows to r22
+// and swaps opened with the first loop counter instead.
 /**
  * @brief Sorts the players by score and plays the animations
  */
