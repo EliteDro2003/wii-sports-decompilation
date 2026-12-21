@@ -80,7 +80,7 @@ void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
         mUnk38 = 1;
     }
 
-    s32 animSpeed = -pContext->mUnkC34;
+    int animSpeed = pContext->mUnkC34 ? -1 : 0;
 
     if (mState == 0 || mState == 3) {
         if (mIsOpen != 0) {
@@ -88,16 +88,14 @@ void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
             RPSysLayout::bindAnmObjToPane(mpBlinkAnm, mpPlusButton00, true);
 
             RPSysLytAnmObj* pBlink = mpBlinkAnm;
-            pBlink->setFrame(pBlink->getStartFrame());
-            pBlink->setFlags(0);
-            pBlink->setEnabled(1);
+            pBlink->play();
 
             mUnk70 = 1;
 
             for (int i = 0; i < 2; i++) {
                 RPSysLayout::bindAnmObjToPane(mpOnOffAnm[mUnk70][i], mpOnOffPanes[i], true);
                 RPSysLytAnmObj* pAnm = mpOnOffAnm[mUnk70][i];
-                pAnm->play((s16)(pAnm->getFrameMax() - 1.0f));
+                pAnm->playFromEnd();
             }
 
             mpLayout->startDynAnmIn(animSpeed);
@@ -134,9 +132,7 @@ void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
             RPSysLayout::bindAnmObjToPane(mpChangeAnm[i], mpChangePanes[i], true);
 
             RPSysLytAnmObj* pTempAnm = mpChangeAnm[i];
-            pTempAnm->setFrame(pTempAnm->getStartFrame());
-            pTempAnm->setFlags(0);
-            pTempAnm->setEnabled(1);
+            pTempAnm->play();
         }
         mUnk40 = mUnk38;
     }
@@ -159,12 +155,10 @@ void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
         RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[1][1], mpOnOffPanes[1], true);
 
         for (int i = 0; i < 2; i++) {
-            RPSysLayout::bindAnmObjToPane(mpOnOffAnm[cond][i], mpOnOffPanes[i], true);
-
             RPSysLytAnmObj* pAnm = mpOnOffAnm[cond][i];
-            pAnm->setFrame(pAnm->getStartFrame());
-            pAnm->setFlags(0);
-            pAnm->setEnabled(1);
+            RPSysLayout::bindAnmObjToPane(pAnm, mpOnOffPanes[i], true);
+            pAnm = mpOnOffAnm[cond][i];
+            pAnm->play();
         }
 
         mUnk70 = cond;
@@ -175,7 +169,8 @@ void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
     const f32* pFloats = (const f32*)lbl_803CAE40[tvIdx];
 
     f32 x = pFloats[typeIdx * 2];
-    f32 y = lbl_804BFA08[tvIdx] * (s32)(pContext->mUnk4 - 1) + pFloats[typeIdx * 2 + 1];
+    const f32* pScale = &lbl_804BFA08[tvIdx];
+    f32 y = *pScale * (s32)(pContext->mUnk4 - 1) + pFloats[typeIdx * 2 + 1];
     nw4r::math::VEC2 pos(x, y);
 
     mpRootPane->SetTranslate(nw4r::math::VEC3(pos.x, pos.y, 0.0f));
