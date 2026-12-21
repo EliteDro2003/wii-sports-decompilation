@@ -1,5 +1,4 @@
 #include <Pack/RPSports/RPBowScene/RPBowAudience.h>
-#include <Pack/RPSports/RPBowScene/RPBowNpcIdleState.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
 
 // Forward declarations
@@ -21,13 +20,6 @@ public:
         pModel->*(&RPGrpModelAccessor::mBaseScale) = rScale;
     }
 };
-
-/**
- * @brief Unknown stub
- */
-// void RPBowAudience::fn_8034E96C() {
-//     ;
-// }
 
 /**
  * @brief Destructor
@@ -350,19 +342,5 @@ void RPBowAudience::render() {
  * @brief Unknown stub
  */
 void RPBowAudience::fn_8034DD14() {
-    ;
-}
-
-/**
- * @brief Unknown stub
- */
-void RPBowAudience::fn_8034DD0C() {
-    ;
-}
-
-/**
- * @brief Unknown stub
- */
-void RPBowAudience::fn_8034DD08() {
     ;
 }

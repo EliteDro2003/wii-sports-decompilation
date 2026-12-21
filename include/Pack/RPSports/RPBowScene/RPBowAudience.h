@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowNpcIdleState.h>
 
 //! @addtogroup rp_bow
@@ -18,11 +19,12 @@ struct BackgroundNpcMovement {
     int animationState;         // offset 0x2C, size 0x4
 };
 
-class RPBowAudience : public RP_DEBUG_STUB_1 {
+// Its vtable (0x803CA9A0) has fn_8034E83C at 0xC, render at 0x10 and
+// fn_8034DD14 at 0x14. They are kept non-virtual here for now.
+class RPBowAudience : public RPBowDebugObject, public IRPSysHostIOSocket {
 public:
     // total size: 0x9C
     virtual ~RPBowAudience();  // offset 0x0, size 0x4
-    void* unkPtr_0x04;                     // offset 0x4, size 0x4
     BackgroundNpcMovement mMovement;       // offset 0x8, size 0x30
     RPSysKokeshi* mModelGroups[2][2];      // offset 0x38, size 0x10
     int mConfigIndex;                      // offset 0x48, size 0x4
@@ -31,7 +33,6 @@ public:
     u8 pad_0x95[3];                        // offset 0x95, size 0x3
     s32 mModelGroupSet;                    // offset 0x98, size 0x4
 
-    void fn_8034E96C();
     void initializeConfig(int index);
     void setModelGroups(int managerIndex, RPSysKokeshi* realKokeshi, RPSysKokeshi* reflectionKokeshi);
     void fn_8034E83C();
@@ -39,8 +40,6 @@ public:
     void updateMovement(nw4r::math::VEC3* outPosition, bool* outStateFlag);
     void render();
     void fn_8034DD14();
-    void fn_8034DD0C();
-    void fn_8034DD08();
 };
 
 struct BackgroundNpcConfig {
@@ -60,6 +59,8 @@ struct BackgroundNpcConfig {
     float idleCenterZoneX;           // offset 0x3C, size 0x4
     u32 minStateDuration;            // offset 0x40, size 0x4
 };
+
+extern BackgroundNpcConfig gBackgroundNpcParams;
 
 //! @}
 
