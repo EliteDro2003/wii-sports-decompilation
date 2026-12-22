@@ -1,0 +1,189 @@
+#include <Pack/RPGraphics.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsBallManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsObjPool.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
+
+#include <nw4r/math.h>
+
+/**
+ * @brief Constructor
+ */
+RPTnsBallManager::RPTnsBallManager() {
+    switch (RPTnsConfig::GetInstance()->GetGameMode()) {
+    case RPTnsConfig::EGameMode_Vs:
+        mBallNum = 50;
+        break;
+
+    default:
+        mBallNum = 50;
+        break;
+    }
+
+    mpPool = new RPTnsObjPool<RPTnsBall>(mBallNum);
+
+    int i = mBallNum - 1;
+    do {
+        mpPool->Get(i)->mpManager = this;
+    } while (--i >= 0);
+
+    mRadius = 1.25f;
+    mRadiusSq = mRadius * mRadius;
+    mDiameter = 2.5f;
+    mDiameterSq = mDiameter * mDiameter;
+    mDistPerDegree = 2.0f * NW4R_MATH_PI * mRadius / 360.0f;
+    mDegreePerDist = 360.0f / (2.0f * NW4R_MATH_PI * mRadius);
+    mpRecord = NULL;
+}
+
+void RPTnsBallManager::LoadResource() {
+    int i = mBallNum - 1;
+    do {
+        mpPool->Get(i)->LoadResource();
+    } while (--i >= 0);
+}
+
+void RPTnsBallManager::CreateRecord(u16 frames, RPGrpModel* pModel) {
+    mpRecord = new RPGrpModelRecord(frames, pModel);
+    mpRecord->Clear();
+}
+
+void RPTnsBallManager::Reset() {
+    mpPool->FreeAll();
+
+    int i = mBallNum - 1;
+    do {
+        mpPool->Get(i)->Reset();
+    } while (--i >= 0);
+}
+
+void RPTnsBallManager::ReleaseAll() {
+    mpPool->FreeAll();
+
+    int i = mBallNum - 1;
+    do {
+        mpPool->Get(i)->Reset();
+    } while (--i >= 0);
+}
+
+void RPTnsBallManager::PreCalc() {
+    RPTnsBall* pBall;
+    mpPool->Rewind();
+    while ((pBall = mpPool->Next()) != NULL) {
+        pBall->PreCalc();
+    }
+}
+
+void RPTnsBallManager::SubCalc() {
+    RPTnsBall* pBall;
+    mpPool->Rewind();
+    while ((pBall = mpPool->Next()) != NULL) {
+        pBall->SubCalc();
+    }
+
+    CollideBalls();
+}
+
+void RPTnsBallManager::Calc() {
+    RPTnsBall* pBall;
+    mpPool->Rewind();
+    while ((pBall = mpPool->Next()) != NULL) {
+        pBall->Calc();
+    }
+
+    int i = mBallNum - 1;
+    do {
+        mpPool->Get(i)->CalcModel();
+    } while (--i >= 0);
+}
+
+void RPTnsBallManager::CalcModel() {
+    int i = mBallNum - 1;
+    do {
+        mpPool->Get(i)->Entry();
+    } while (--i >= 0);
+}
+
+void RPTnsBallManager::DrawShadow() {
+    int i = mBallNum - 1;
+    do {
+        mpPool->Get(i)->DrawShadow();
+    } while (--i >= 0);
+}
+
+void RPTnsBallManager::Draw() {
+    RPTnsBall* pBall;
+    mpPool->Rewind();
+    while ((pBall = mpPool->Next()) != NULL) {
+        pBall->Draw();
+    }
+}
+
+RPTnsBall* RPTnsBallManager::CreateBall() {
+    RPTnsBall* pBall = mpPool->Alloc();
+
+    if (pBall == NULL) {
+        // Take the slow practice ball that is the farthest away
+        RPTnsBall* pIt;
+        mpPool->Rewind();
+        while ((pIt = mpPool->Next()) != NULL) {
+            if (pBall == NULL || (pIt->mState == RPTnsBall::EState_Practice &&
+                                  pIt->mSpeedRate < 0.1f &&
+                                  pIt->mPos.z < pBall->mPos.z)) {
+                pBall = pIt;
+            }
+        }
+
+        if (pBall == NULL) {
+            return NULL;
+        }
+
+        ReleaseBall(pBall);
+        pBall = mpPool->Alloc();
+    }
+
+    pBall->Reset();
+    pBall->mIsActive = TRUE;
+    return pBall;
+}
+
+void RPTnsBallManager::ReleaseBall(RPTnsBall* pBall) {
+    pBall->mIsActive = FALSE;
+    RPTnsMain::GetInstance()->GetPlayerManager()->RemoveBall(pBall, FALSE);
+    mpPool->Free(pBall);
+}
+
+RPTnsBall* RPTnsBallManager::GetFirstBall() const {
+    return mpPool->GetFirst();
+}
+
+void RPTnsBallManager::CollideBalls() {
+    int i = mBallNum - 1;
+    do {
+        mpPool->Get(i)->ClearCollision();
+    } while (--i >= 0);
+
+    i = mBallNum - 1;
+    do {
+        RPTnsBall* pBall = mpPool->Get(i);
+        if (!pBall->mIsActive || pBall->mState != RPTnsBall::EState_Practice) {
+            continue;
+        }
+
+        int j = i - 1;
+        do {
+            RPTnsBall* pOther = mpPool->Get(j);
+            if (pOther->mIsActive &&
+                pOther->mState == RPTnsBall::EState_Practice) {
+                pBall->CollideBall(pOther);
+            }
+        } while (--j >= 0);
+    } while (--i >= 1);
+
+    i = mBallNum - 1;
+    do {
+        mpPool->Get(i)->ApplyCollision();
+    } while (--i >= 0);
+}
