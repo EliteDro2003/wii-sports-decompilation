@@ -11,6 +11,12 @@
  * @brief Sports Pack Golf scene
  */
 class RPGolScene : public RPSportsBaseScene {
+public:
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPGolScene(); // at 0x8
+
 private:
     char unk9C[0xA0 - 0x9C];
 };

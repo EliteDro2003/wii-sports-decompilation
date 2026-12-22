@@ -121,6 +121,13 @@ public:
         return mpSportsPlayerData;
     }
 
+    /**
+     * @brief Accesses the player's Party Pack save data
+     */
+    RPPartyPlayerData* getPartyPlayerData() const {
+        return mpPartyPlayerData;
+    }
+
 private:
     //! Controller channel
     u8 mChannel; // at 0x0

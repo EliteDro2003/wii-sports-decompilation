@@ -270,17 +270,13 @@ void RPUtlRigid::getSpinQuat(nw4r::math::QUAT* pSpin) const {
 
     // Angular velocity
     // @bug The Y and Z rows read the wrong momentum components (should be X)
-    f32 x = mAngMomentum.x * rI._00 + mAngMomentum.y * rI._01 +
-            mAngMomentum.z * rI._02;
-    f32 y = mAngMomentum.y * rI._10 + mAngMomentum.y * rI._11 +
-            mAngMomentum.z * rI._12;
-    f32 z = mAngMomentum.z * rI._20 + mAngMomentum.y * rI._21 +
-            mAngMomentum.z * rI._22;
-
+    pSpin->x = 0.5f * (mAngMomentum.x * rI._00 + mAngMomentum.y * rI._01 +
+                       mAngMomentum.z * rI._02);
+    pSpin->y = 0.5f * (mAngMomentum.y * rI._10 + mAngMomentum.y * rI._11 +
+                       mAngMomentum.z * rI._12);
+    pSpin->z = 0.5f * (mAngMomentum.z * rI._20 + mAngMomentum.y * rI._21 +
+                       mAngMomentum.z * rI._22);
     pSpin->w = 1.0f;
-    pSpin->x = 0.5f * x;
-    pSpin->y = 0.5f * y;
-    pSpin->z = 0.5f * z;
 }
 
 void RPUtlRigid::integrate(f32 step) {

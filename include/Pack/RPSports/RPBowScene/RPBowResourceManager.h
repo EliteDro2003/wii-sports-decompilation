@@ -2,7 +2,7 @@
 #define RP_SPORTS_BOW_RESOURCE_MANAGER_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPKernel.h>
+#include <Pack/RPKernel/IRPSysHostIOSocket.h>
 
 namespace EGG {
 class Archive;

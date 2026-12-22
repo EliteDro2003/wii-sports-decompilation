@@ -1,17 +1,27 @@
 #include <Pack/RPSports/RPBowScene/RPBowResourceManager.h>
 
-#include <Pack/RPSystem.h>
+#include <Pack/RPSystem/RPSysResourceManager.h>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
 
-extern "C" {
+RPBowResourceManager* RPBowResourceManager::sInstance;
 
 /**
- * @brief Gets a file from the common archive
+ * @brief Creates the archive holder
  */
-void* fn_80320D9C(RPBowResourceManager* pData, const char* pName) {
-    return RPSysResourceManager::GetFileFromArchive(pData->pCommonArc, pName);
+void RPBowResourceManager::CreateInstance() {
+    sInstance = new RPBowResourceManager();
 }
+
+/**
+ * @brief Destroys the archive holder
+ */
+void RPBowResourceManager::DestroyInstance() {
+    delete sInstance;
+    sInstance = NULL;
+}
+
+extern "C" {
 
 /**
  * @brief Loads the bowling archives and the global parameter file
@@ -25,21 +35,15 @@ void fn_80320E00(RPBowResourceManager* pData) {
 
 } // extern "C"
 
-RPBowResourceManager* RPBowResourceManager::sInstance;
-
 RPBowResourceManager::~RPBowResourceManager() {}
 
-/**
- * @brief Destroys the archive holder
- */
-void RPBowResourceManager::DestroyInstance() {
-    delete sInstance;
-    sInstance = NULL;
-}
+extern "C" {
 
 /**
- * @brief Creates the archive holder
+ * @brief Gets a file from the common archive
  */
-void RPBowResourceManager::CreateInstance() {
-    sInstance = new RPBowResourceManager();
+void* fn_80320D9C(RPBowResourceManager* pData, const char* pName) {
+    return RPSysResourceManager::GetFileFromArchive(pData->pCommonArc, pName);
 }
+
+} // extern "C"

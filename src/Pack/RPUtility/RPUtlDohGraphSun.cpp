@@ -36,9 +36,12 @@ static inline f32 CalcRate(f32 x, f32 start) {
     return t;
 }
 
+static inline f32 InvTan(const RPGrpScreen* pScreen) {
+    return 1.0f / pScreen->GetTanFovy();
+}
+
 static inline f32 CalcPixelSize(const RPGrpScreen* pScreen, f32 size) {
-    f32 invTan = 1.0f / pScreen->GetTanFovy();
-    return 0.5f * pScreen->GetSize().y * (size * invTan);
+    return 0.5f * pScreen->GetSize().y * (size * InvTan(pScreen));
 }
 
 static inline f32 LerpT(f32 t, f32 a, f32 b) {
@@ -284,6 +287,7 @@ static inline f32 Lerp(f32 a, f32 b, f32 t) {
 }
 
 void RPUtlDohGraphSun::Draw() {
+    // TODO: The entry pointer (r4) and visible (r5) swap registers
     if (RPGrpRenderer::GetDrawPass() == 2) {
         u8 viewID = RPGrpRenderer::GetCurrentViewID();
 

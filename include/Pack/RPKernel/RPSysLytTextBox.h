@@ -92,6 +92,24 @@ public:
         return mTextLen;
     }
 
+    /**
+     * @brief Sets the alpha of this textbox's font colors
+     *
+     * @param alpha New alpha
+     */
+    void setTextAlpha(u8 alpha) {
+        for (int i = 0; i < nw4r::lyt::TEXTCOLOR_MAX; i++) {
+            mTextColors[i].a = alpha;
+        }
+    }
+
+    /**
+     * @brief Gets the alpha of this textbox's (top) font color
+     */
+    u8 getTextAlpha() const {
+        return mTextColors[0].a;
+    }
+
 private:
     //! Size of the text work buffer
     static const int cStrExpBufferSize = 512;

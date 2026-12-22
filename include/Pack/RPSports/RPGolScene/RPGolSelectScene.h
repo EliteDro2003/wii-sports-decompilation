@@ -11,6 +11,13 @@
  * @brief Sports Pack golf course select scene
  */
 class RPGolCourseSelectScene : public RPSysScene {
+public:
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPGolCourseSelectScene(); // at 0x8
+
+private:
     char unk44[0xE4 - 0x44];
 };
 

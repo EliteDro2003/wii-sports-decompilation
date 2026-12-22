@@ -104,6 +104,11 @@ public:
     u8 GetAlpha();
     const wchar_t* GetName(int group, int index);
 
+    //! Gets the number of Miis in a group
+    u8 GetHeadNum(int group) const {
+        return mHeadNum[group];
+    }
+
 private:
     //! Panes that the heads follow
     struct PaneSet {

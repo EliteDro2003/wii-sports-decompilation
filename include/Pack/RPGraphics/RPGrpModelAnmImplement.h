@@ -117,7 +117,7 @@ private:
 
 private:
     explicit RPGrpModelAnmImplement(RPGrpModel* pModel);
-    virtual ~RPGrpModelAnmImplement() override {} // at 0x7C
+    virtual ~RPGrpModelAnmImplement() override; // at 0x7C
 
     virtual void SetAnmObj(Anm anm,
                            nw4r::g3d::AnmObj** ppAnmObjs) override; // at 0x80
@@ -137,7 +137,7 @@ private:
 
 private:
     //! Animation object type conversion table
-    static const nw4r::g3d::ScnMdlSimple::AnmObjType TO_G3D_TYPE[Anm_Max];
+    static const nw4r::g3d::ScnMdlSimple::AnmObjType TO_G3D_TYPE[];
     //! Animation play policy conversion table
     static const AnmPlayPolicy FROM_G3D_POLICY[];
 
@@ -166,6 +166,72 @@ private:
     ChrBlendInfo* mpChrBlendInfo; // at 0xE0
     ShpBlendInfo* mpShpBlendInfo; // at 0xE4
 };
+
+inline void RPGrpModelAnmG3D::RegistAnmChr(AnmIdx idx,
+                                    const nw4r::g3d::ResAnmChr chr) {
+    const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
+
+    u32 size;
+    mppAnmObjChrRes[idx] = nw4r::g3d::AnmObjChrRes::Construct(
+        RPGrpModel::GetAllocator(), &size, chr, mdl, false);
+
+    mppAnmObjChrRes[idx]->Bind(mdl);
+}
+
+inline void RPGrpModelAnmG3D::RegistAnmClr(AnmIdx idx,
+                                    const nw4r::g3d::ResAnmClr clr) {
+    const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
+
+    u32 size;
+    mppAnmObjMatClrRes[idx] = nw4r::g3d::AnmObjMatClrRes::Construct(
+        RPGrpModel::GetAllocator(), &size, clr, mdl, false);
+
+    mppAnmObjMatClrRes[idx]->Bind(mdl);
+}
+
+inline void RPGrpModelAnmG3D::RegistAnmTexPat(AnmIdx idx,
+                                       const nw4r::g3d::ResAnmTexPat pat) {
+    const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
+
+    u32 size;
+    mppAnmObjTexPatRes[idx] = nw4r::g3d::AnmObjTexPatRes::Construct(
+        RPGrpModel::GetAllocator(), &size, pat, mdl, false);
+
+    mppAnmObjTexPatRes[idx]->Bind(mdl);
+}
+
+inline void RPGrpModelAnmG3D::RegistAnmTexSrt(AnmIdx idx,
+                                       const nw4r::g3d::ResAnmTexSrt srt) {
+    const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
+
+    u32 size;
+    mppAnmObjTexSrtRes[idx] = nw4r::g3d::AnmObjTexSrtRes::Construct(
+        RPGrpModel::GetAllocator(), &size, srt, mdl, false);
+
+    mppAnmObjTexSrtRes[idx]->Bind(mdl);
+}
+
+inline void RPGrpModelAnmG3D::RegistAnmVis(AnmIdx idx,
+                                    const nw4r::g3d::ResAnmVis vis) {
+    const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
+
+    u32 size;
+    mppAnmObjVisRes[idx] = nw4r::g3d::AnmObjVisRes::Construct(
+        RPGrpModel::GetAllocator(), &size, vis, mdl);
+
+    mppAnmObjVisRes[idx]->Bind(mdl);
+}
+
+inline void RPGrpModelAnmG3D::RegistAnmShp(AnmIdx idx,
+                                    const nw4r::g3d::ResAnmShp chr) {
+    const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
+
+    u32 size;
+    mppAnmObjShpRes[idx] = nw4r::g3d::AnmObjShpRes::Construct(
+        RPGrpModel::GetAllocator(), &size, chr, mdl, false);
+
+    mppAnmObjShpRes[idx]->Bind(mdl);
+}
 
 //! @}
 
