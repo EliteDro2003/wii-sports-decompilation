@@ -201,13 +201,13 @@ void RPTnsWallBlock::DrawFixed(void* pDisplayList, u32 size) {
     }
 
     nw4r::math::MTX34 mtx;
-    nw4r::math::VEC3 scale(4.0f, 4.0f, 4.0f);
     GXColor color;
     f32 weak = 1.0f - mStrength;
     color.r = sColorFull.r * mStrength + sColorWeak.r * weak;
     color.g = sColorFull.g * mStrength + sColorWeak.g * weak;
     color.b = sColorFull.b * mStrength + sColorWeak.b * weak;
     color.a = 0;
+    nw4r::math::VEC3 scale(4.0f, 4.0f, 4.0f);
 
     RPUtlDirMath::MakeMtx(&mtx, mPos, mDir, scale);
     PSMTXConcat(RPUtlSimpleShadow::GetViewMtx(), mtx, mtx);
@@ -217,10 +217,6 @@ void RPTnsWallBlock::DrawFixed(void* pDisplayList, u32 size) {
     GXCallDisplayList(pDisplayList, size);
 }
 
-static inline f32 Lerp(u8 a, u8 b, f32 t) {
-    return a * t + b * (1.0f - t);
-}
-
 void RPTnsWallBlock::DrawFlying(void* pDisplayList, u32 size) {
     if (mState != EState_Flying) {
         return;
@@ -228,10 +224,11 @@ void RPTnsWallBlock::DrawFlying(void* pDisplayList, u32 size) {
 
     nw4r::math::MTX34 mtx;
     GXColor color;
-    color.r = Lerp(sColorFull.r, sColorWeak.r, mStrength);
-    color.g = Lerp(sColorFull.g, sColorWeak.g, mStrength);
-    color.b = Lerp(sColorFull.b, sColorWeak.b, mStrength);
-    color.a = mAlpha * Lerp(sColorFull.a, sColorWeak.a, mStrength);
+    f32 w = 1.0f - mStrength;
+    color.r = sColorFull.r * mStrength + sColorWeak.r * w;
+    color.g = sColorFull.g * mStrength + sColorWeak.g * w;
+    color.b = sColorFull.b * mStrength + sColorWeak.b * w;
+    color.a = mAlpha * (sColorFull.a * mStrength + sColorWeak.a * w);
     nw4r::math::VEC3 scale(4.0f, 4.0f, 4.0f);
 
     RPUtlDirMath::MakeMtx(&mtx, mPos, mDir, scale);
