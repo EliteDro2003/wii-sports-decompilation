@@ -1,19 +1,9 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsLytText.h>
 
+#include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
-
-// TODO: use RPTnsMain.h
-struct RPTnsMainView {
-    u8 unk0[0x34];
-    RPSysMessage* mpMessage; // at 0x34
-
-    RPSysMessage* GetMessage() const {
-        return mpMessage;
-    }
-};
-extern "C" RPTnsMainView* lbl_804BF768;
 
 RPTnsLytText::~RPTnsLytText() {}
 
@@ -139,7 +129,7 @@ void RPTnsLytText::Show(EText text) {
     }
     }
 
-    RPSysMessage* pMessage = lbl_804BF768->GetMessage();
+    RPSysMessage* pMessage = RPTnsMain::GetInstance()->GetMessage();
     mpTexts[0]->setMessage(pMessage, group, index);
     mpTexts[1]->setMessage(pMessage, group, index);
 

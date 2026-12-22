@@ -1,20 +1,10 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsLytVsScore.h>
 
+#include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPGraphics/RPGrpRenderer.h>
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
-
-// TODO: use RPTnsMain.h
-struct RPTnsMainView {
-    u8 unk0[0x34];
-    RPSysMessage* mpMessage; // at 0x34
-
-    RPSysMessage* GetMessage() const {
-        return mpMessage;
-    }
-};
-extern "C" RPTnsMainView* lbl_804BF768;
 
 RPTnsLytVsScore::~RPTnsLytVsScore() {}
 
@@ -131,7 +121,7 @@ void RPTnsLytVsScore::UpdateScore() {
         u32 index;
     };
 
-    RPSysMessage* pMessage = lbl_804BF768->GetMessage();
+    RPSysMessage* pMessage = RPTnsMain::GetInstance()->GetMessage();
 
     const Message messages[] = {
         {0x528A, 0}, // EScore_0
