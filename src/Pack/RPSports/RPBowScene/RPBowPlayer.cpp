@@ -487,3 +487,224 @@ extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer) {
         pPlayer->mpModelDataArray[pPlayer->mCurrentGroup])
         ->Calc();
 }
+
+// The sound object's virtual functions by slot. TRPSndObject puts
+// set3DPosition one slot too low, so the position call goes through this.
+struct RPBowSoundBase {
+    u8 _00[0x78];
+};
+
+struct RPBowSoundView : public RPBowSoundBase {
+    virtual void VF_0x08();
+    virtual void VF_0x0C();
+    virtual void VF_0x10();
+    virtual void VF_0x14();
+    virtual void VF_0x18();
+    virtual void VF_0x1C();
+    virtual void VF_0x20();
+    virtual void VF_0x24();
+    virtual void VF_0x28();
+    virtual void VF_0x2C();
+    virtual void VF_0x30();
+    virtual void VF_0x34();
+    virtual void VF_0x38();
+    virtual void VF_0x3C();
+    virtual void VF_0x40();
+    virtual void VF_0x44();
+    virtual void Set3DPosition(const nw4r::math::VEC3& rPos); // at 0x48
+};
+
+extern "C" void fn_80315DB0(void* pSound, f32 strength);
+extern "C" void fn_801C37EC(RPGrpModel* pModel, int arg1, int arg2,
+                            GXColor* pColor);
+
+static const s32 THROW_FRAMES[1] = {30};
+
+#define KOKESHI (&pPlayer->mGroups[pPlayer->mCurrentGroup].realKokeshi)[i]
+
+// The player's position and rotation matrix. The header has them as single
+// floats.
+#define PLAYER_POS (*reinterpret_cast<nw4r::math::VEC3*>(&pPlayer->field_0x0C))
+#define PLAYER_ROT_MTX                                                         \
+    (*reinterpret_cast<nw4r::math::MTX34*>(&pPlayer->mSubData.field_0x20))
+
+/**
+ * @brief Moves the current NPC, advances its animations and submits its models
+ * and their reflections for drawing
+ */
+extern "C" void fn_8031F28C(RPBowPlayer* pPlayer, f32 time) {
+    switch (pPlayer->mSubData.mState) {
+    case 1:
+        pPlayer->mSubData.mScale += 1.0f / 180.0f;
+        if (pPlayer->mSubData.mScale > 1.0f) {
+            pPlayer->mSubData.mState = 2;
+            pPlayer->mSubData.mTimer = -1;
+        }
+        break;
+    }
+
+    pPlayer->mSubData.mTimer++;
+
+    nw4r::math::VEC3 front(std::sinf(pPlayer->mSubData.mRotY), 0.0f,
+                           -std::cosf(pPlayer->mSubData.mRotY));
+    nw4r::math::VEC3 right(front.z, 0.0f, -front.x);
+
+    PLAYER_POS = nw4r::math::VEC3(0.0f, 0.0f, pPlayer->mSubData.mOffsetZ) +
+           front * pPlayer->mSubData.mScale * pPlayer->mSubData.mOffsetZ;
+    PLAYER_POS += nw4r::math::VEC3(pPlayer->mSubData.mOffsetX, 0.0f, 0.0f);
+    PLAYER_POS += pPlayer->mSpawnPos;
+
+    nw4r::math::MTX34RotXYZRad(&PLAYER_ROT_MTX, 0.0f, -pPlayer->mSubData.mRotY, 0.0f);
+
+    fn_8031FEB8(pPlayer);
+
+    if (pPlayer->mAnimIdA == 0 && pPlayer->mSubData.field_0x58 < 4) {
+        if (pPlayer->mAnimFrameA >
+            (&pPlayer->field_0xF8)[pPlayer->mSubData.field_0x58]) {
+            fn_80315DB0(pPlayer->unkPtr_0xF4,
+                        (&pPlayer->field_0x108)[pPlayer->mSubData.field_0x58]);
+            pPlayer->mSubData.field_0x58++;
+        }
+    }
+
+    static_cast<RPBowSoundView*>(pPlayer->unkPtr_0xF4)->Set3DPosition(PLAYER_POS);
+
+    nw4r::math::MTX34 mtx;
+    nw4r::math::MTX34 turnMtx;
+    nw4r::math::MTX34RotXYZDeg(&turnMtx, 0.0f, 180.0f, 0.0f);
+
+    PSMTXIdentity(mtx);
+    PSMTXConcat(turnMtx, mtx, mtx);
+    PSMTXConcat(PLAYER_ROT_MTX, mtx, mtx);
+
+    f32 side = pPlayer->mFlags[pPlayer->mCurrentGroup] != 0
+                   ? pPlayer->field_0x24
+                   : -pPlayer->field_0x24;
+    if (pPlayer->mSubData.flag_0x55 != 0) {
+        side = 0.0f;
+    }
+
+    nw4r::math::VEC3 trans =
+        nw4r::math::VEC3(
+            pPlayer->mSubData.mOffsetX -
+                nw4r::math::VEC3Dot(&pPlayer->mSpawnPos, &right),
+            pPlayer->mSpawnPos.y,
+            pPlayer->mSubData.mOffsetZ +
+                nw4r::math::VEC3Dot(&pPlayer->mSpawnPos, &front)) +
+        right * side;
+    PSMTXTransApply(mtx, mtx, trans.x, trans.y, trans.z);
+
+    nw4r::math::VEC3 scale(pPlayer->field_0x18, pPlayer->field_0x18,
+                           pPlayer->field_0x18);
+
+    nw4r::math::MTX34 reflectionMtx = mtx;
+    reflectionMtx._10 *= -1.0f;
+    reflectionMtx._11 *= -1.0f;
+    reflectionMtx._12 *= -1.0f;
+    reflectionMtx._13 *= -1.0f;
+
+    for (int i = 0; i < 2; i++) {
+        if (KOKESHI->GetBodyModel()->GetScnObj() != NULL) {
+            KOKESHI->GetBodyModel()->GetScnObj()->SetMtx(
+                nw4r::g3d::ScnObj::MTX_LOCAL, i == 0 ? &mtx : &reflectionMtx);
+        }
+        KOKESHI->GetBodyModel()->SetBaseScale(scale);
+        KOKESHI->GetBodyModel()->UpdateFrame();
+        KOKESHI->GetBodyModel()->Calc();
+
+        EGG::Matrix34f leftMtx;
+        EGG::Matrix34f rightMtx;
+        EGG::Matrix34f headMtx;
+        KOKESHI->GetHeadJointMtx(&headMtx);
+        KOKESHI->GetLeftHandJointMtx(&leftMtx);
+        KOKESHI->GetRightHandJointMtx(&rightMtx);
+
+        if (i == 0) {
+            f32 ratio = pPlayer->mSpawnPos.z / pPlayer->mSubData.mOffsetZ;
+            f32 step = ratio * (THROW_FRAMES[0] - 2);
+            int idx = static_cast<int>(step);
+            f32 rest = step - idx;
+
+            nw4r::math::MTX34 extraMtx = mtx;
+            extraMtx._03 = headMtx._03;
+            extraMtx._13 = pPlayer->field_0x11C;
+            extraMtx._23 = headMtx._23;
+
+            if (pPlayer->mpExtraModel->GetScnObj() != NULL) {
+                pPlayer->mpExtraModel->GetScnObj()->SetMtx(
+                    nw4r::g3d::ScnObj::MTX_LOCAL, &extraMtx);
+            }
+            pPlayer->mpExtraModel->SetBaseScale(scale * 1.0f);
+            pPlayer->mpExtraModel->UpdateFrame();
+            pPlayer->mpExtraModel->Calc();
+            pPlayer->mpExtraModel->Entry();
+
+            GXColor color;
+            color.r = color.g = color.b = 0;
+            f32 alpha = time * pPlayer->mWaitTime;
+            if (alpha > 1.0f) {
+                alpha = 1.0f;
+            }
+            color.a = static_cast<u8>(60.0f * alpha);
+            GXColor arg = color;
+            fn_801C37EC(pPlayer->mpExtraModel, 0, 0, &arg);
+        }
+
+        nw4r::math::VEC3 rightRot(90.0f, 0.0f, 0.0f);
+        nw4r::math::MTX34 rightRotMtx;
+        nw4r::math::MTX34RotXYZDeg(&rightRotMtx, rightRot.x, rightRot.y,
+                                   rightRot.z);
+        PSMTXConcat(rightMtx, rightRotMtx, rightMtx);
+
+        nw4r::math::VEC3 leftRot(-90.0f, 0.0f, 0.0f);
+        nw4r::math::MTX34 leftRotMtx;
+        nw4r::math::MTX34RotXYZDeg(&leftRotMtx, leftRot.x, leftRot.y,
+                                   leftRot.z);
+        PSMTXConcat(leftMtx, leftRotMtx, leftMtx);
+
+        if (pPlayer->mFlags[pPlayer->mCurrentGroup] == 0) {
+            nw4r::math::MTX34 flip(1.0f, 0.0f, 0.0f, 0.0f,
+                                   0.0f, 1.0f, 0.0f, 0.0f,
+                                   0.0f, 0.0f, -1.0f, 0.0f);
+            PSMTXConcat(headMtx, flip, headMtx);
+            PSMTXConcat(leftMtx, flip, leftMtx);
+            PSMTXConcat(rightMtx, flip, rightMtx);
+        }
+
+        if (i != 0) {
+            nw4r::math::MTX34 flip(-1.0f, 0.0f, 0.0f, 0.0f,
+                                   0.0f, 1.0f, 0.0f, 0.0f,
+                                   0.0f, 0.0f, 1.0f, 0.0f);
+            PSMTXConcat(headMtx, flip, headMtx);
+        }
+
+        if (KOKESHI->GetHeadModel()->GetScnObj() != NULL) {
+            KOKESHI->GetHeadModel()->GetScnObj()->SetMtx(
+                nw4r::g3d::ScnObj::MTX_LOCAL, &headMtx);
+        }
+        KOKESHI->GetHeadModel()->SetBaseScale(scale);
+        KOKESHI->GetHeadModel()->UpdateFrame();
+        KOKESHI->GetHeadModel()->Calc();
+
+        if (KOKESHI->GetLeftHandModel()->GetScnObj() != NULL) {
+            KOKESHI->GetLeftHandModel()->GetScnObj()->SetMtx(
+                nw4r::g3d::ScnObj::MTX_LOCAL, &leftMtx);
+        }
+        KOKESHI->GetLeftHandModel()->SetBaseScale(scale);
+        KOKESHI->GetLeftHandModel()->UpdateFrame();
+        KOKESHI->GetLeftHandModel()->Calc();
+
+        if (KOKESHI->GetRightHandModel()->GetScnObj() != NULL) {
+            KOKESHI->GetRightHandModel()->GetScnObj()->SetMtx(
+                nw4r::g3d::ScnObj::MTX_LOCAL, &rightMtx);
+        }
+        KOKESHI->GetRightHandModel()->SetBaseScale(scale);
+        KOKESHI->GetRightHandModel()->UpdateFrame();
+        KOKESHI->GetRightHandModel()->Calc();
+
+        KOKESHI->GetBodyModel()->Entry();
+        KOKESHI->GetHeadModel()->Entry();
+        KOKESHI->GetLeftHandModel()->Entry();
+        KOKESHI->GetRightHandModel()->Entry();
+    }
+}
