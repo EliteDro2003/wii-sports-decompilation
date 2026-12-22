@@ -7,7 +7,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceManager.h>
 
-#include <Pack/RPSports/RPTnsScene/RPTnsRuleBase.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsRuleMatch.h>
 
 #include <nw4r/math.h>
 
@@ -86,46 +86,6 @@ class RPTnsPlayerMoveSelect {
 public:
     u8 _00[0x64];
     BOOL unk64; // at 0x64
-};
-
-class RPTnsRuleMatch : public RPTnsRuleBase {
-public:
-    enum { cTeamNum = 2 };
-
-    /**
-     * @brief What the last point ended
-     */
-    enum EResult {
-        EResult_Point,
-        EResult_Game,
-        EResult_ChangeCourt,
-        EResult_Match,
-    };
-
-public:
-    void StartGame();
-    void StartMatch();
-
-    BOOL IsScore(int score0, int score1) const {
-        return mScores[0] == score0 && mScores[1] == score1;
-    }
-
-public:
-    u8 _38[0x68 - 0x38];
-    int mScores[cTeamNum]; // at 0x68
-    int mText;             // at 0x70
-    int unk74;             // at 0x74
-    int mGames[cTeamNum];  // at 0x78
-    int unk80;             // at 0x80
-    int unk84;             // at 0x84
-    int mResult;           // at 0x88
-    int unk8C;             // at 0x8C
-    int mDeuceNum;         // at 0x90
-    int mWinner;           // at 0x94
-    int mPointPlayer;      // at 0x98
-    int unk9C;             // at 0x9C
-    nw4r::math::VEC3 unkA0; // at 0xA0
-    int mGameNum;          // at 0xAC
 };
 
 /**

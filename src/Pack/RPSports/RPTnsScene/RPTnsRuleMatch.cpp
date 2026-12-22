@@ -37,18 +37,18 @@ void RPTnsRuleMatch::OnReset() {
 
     mSets[0] = 0;
     mSets[1] = 0;
-    mPoints[0] = mPoints[1] = 0;
-    mChance = EChance_None;
+    mScores[0] = mScores[1] = 0;
+    mText = EText_None;
     unk74 = 0;
     mSet = 0;
     mGameCount = 0;
-    mResult = EResult_None;
+    mBallResult = EBallResult_None;
     mFaultNum = -1;
-    mFinish = EFinish_None;
+    mResult = EResult_Point;
     unkC = 0;
     mDeuceNum = 0;
-    mWinTeam = 0;
-    mWinPlayer = 0;
+    mWinner = 0;
+    mPointPlayer = 0;
     mLastPlayer = 0;
     mBallPos = RPUtlDirMath::VEC3_ZERO;
     mGameNum = 0;
@@ -75,7 +75,7 @@ void RPTnsRuleMatch::Calc() {
  */
 void RPTnsRuleMatch::OnStartPoint() {
     if (mFaultNum < 0) {
-        if (mFinish == EFinish_Game || mFinish == EFinish_Set) {
+        if (mResult == EResult_Game || mResult == EResult_Set) {
             int server = mServerPosition;
             unkC = 1;
             mServerPosition = server ^ 1;
@@ -100,7 +100,7 @@ void RPTnsRuleMatch::OnStartPoint() {
 
         int receiver = mServerPosition ^ 1;
         int receiver2 = mServerPosition ^ 3;
-        if ((mPoints[0] + mPoints[1]) & 1) {
+        if ((mScores[0] + mScores[1]) & 1) {
             int temp = receiver;
             receiver = receiver2;
             receiver2 = temp;
@@ -113,8 +113,8 @@ void RPTnsRuleMatch::OnStartPoint() {
         UpdatePlayers();
     }
 
-    mResult = EResult_None;
-    mFinish = EFinish_None;
+    mBallResult = EBallResult_None;
+    mResult = EResult_Point;
     mState = EState_Ready;
     unk10 = mServerPosition;
     mServeTimer = 1800;
@@ -126,22 +126,24 @@ void RPTnsRuleMatch::StartMatch() {
 }
 
 void RPTnsRuleMatch::StartGame() {
-    mPoints[0] = mPoints[1] = 0;
+    mScores[0] = mScores[1] = 0;
     StartPoint();
 }
 
 /**
  * @brief Gives a point to a team and updates the score
  */
+// TODO: Eight instructions differ. setNum and the pointer of the first loop have
+// swapped registers (r4 and r5).
 void RPTnsRuleMatch::AddPoint(RPTnsBall* pBall, int team) {
     int last = mLastPlayer;
     if (team == GetTeam(last)) {
-        mWinPlayer = last;
+        mPointPlayer = last;
     }
 
     mBallPos = pBall->GetPos();
     RPTnsMain::GetInstance()->GetPlayerManager()->fn_80220B38(1);
-    mWinTeam = team;
+    mWinner = team;
 
     int other = team ^ 1;
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -156,8 +158,8 @@ void RPTnsRuleMatch::AddPoint(RPTnsBall* pBall, int team) {
     pWinner0->StartEffect(TRUE);
     pWinner1->StartEffect(TRUE);
 
-    int& rPoint = mPoints[team];
-    int& rOther = mPoints[other];
+    int& rPoint = mScores[team];
+    int& rOther = mScores[other];
     mFaultNum = -1;
     NotifyBallEvent(pBall, EEvent_End);
 
@@ -167,13 +169,13 @@ void RPTnsRuleMatch::AddPoint(RPTnsBall* pBall, int team) {
             rPoint = 3;
             rOther = 3;
         } else if (rOther < 3) {
-            mFinish = EFinish_Game;
+            mResult = EResult_Game;
             mGameCount++;
             RPTnsMain::GetInstance()->GetPlayerManager()->fn_80220B38(0);
             AddGame(team);
         }
     } else if (rPoint == 5) {
-        mFinish = EFinish_Game;
+        mResult = EResult_Game;
         mGameCount++;
         RPTnsMain::GetInstance()->GetPlayerManager()->fn_80220B38(0);
         AddGame(team);
@@ -185,18 +187,18 @@ void RPTnsRuleMatch::AddPoint(RPTnsBall* pBall, int team) {
 
     int setNum = RPTnsConfig::GetInstance()->unkC;
     int gameNum = mGameNum;
-    mChance = EChance_None;
+    mText = EText_None;
 
     int i = cTeamNum - 1;
     do {
-        int point = mPoints[i];
-        int otherPoint = mPoints[i ^ 1];
+        int point = mScores[i];
+        int otherPoint = mScores[i ^ 1];
 
         if ((point == 3 && otherPoint < 3) || (point == 4 && otherPoint == 3)) {
             if (gameNum == mGames[i][mSet] + 1 && mSet + 1 == setNum) {
-                mChance = EChance_Match;
+                mText = EText_Match;
             } else {
-                mChance = i == mServerPosition ? EChance_Game : EChance_Break;
+                mText = i == mServerPosition ? EText_Game : EText_Break;
             }
             break;
         }
@@ -204,9 +206,9 @@ void RPTnsRuleMatch::AddPoint(RPTnsBall* pBall, int team) {
 
     i = cTeamNum - 1;
     do {
-        int score = mPoints[i];
-        if (mFinish == EFinish_Game || mFinish == EFinish_Set ||
-            mFinish == EFinish_Match) {
+        int score = mScores[i];
+        if (mResult == EResult_Game || mResult == EResult_Set ||
+            mResult == EResult_Match) {
             score = 5;
         }
 
@@ -229,7 +231,7 @@ void RPTnsRuleMatch::OnShot(RPTnsPlayer* pPlayer, BOOL isAfter) {
 
     case TRUE: {
         int team = GetTeam(pPlayer->mIndex);
-        mWinPlayer = mLastPlayer;
+        mPointPlayer = mLastPlayer;
         unk10 = team ^ 1;
         mLastPlayer = pPlayer->mIndex;
         break;
@@ -246,7 +248,7 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
         if (mState == EState_Play) {
             PlaySystemSe(0x36);
             AddPoint(pBall, unk10);
-            mResult = EResult_Out;
+            mBallResult = EBallResult_Out;
             ShowMiss(pBall, 0, -1);
         }
         break;
@@ -279,10 +281,10 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
         }
 
         if (mFaultNum == 1) {
-            mResult = EResult_Fault;
+            mBallResult = EBallResult_Fault;
             NotifyBallEvent(pBall, EEvent_End);
         } else {
-            mResult = EResult_DoubleFault;
+            mBallResult = EBallResult_DoubleFault;
             AddPoint(pBall, unk10);
         }
         break;
@@ -291,7 +293,7 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
     case EEvent_Let: {
         PlaySystemSe(0x38);
         NotifyBallEvent(pBall, EEvent_End);
-        mResult = EResult_Let;
+        mBallResult = EBallResult_Let;
 
         if (mFaultNum == -1) {
             mFaultNum = 0;
@@ -328,10 +330,10 @@ void RPTnsRuleMatch::AddGame(int team) {
             mSets[team]++;
 
             if ((setNum + 1) / 2 == mSets[team]) {
-                mFinish = EFinish_Match;
+                mResult = EResult_Match;
                 PlaySystemSe(0x39);
             } else {
-                mFinish = EFinish_Set;
+                mResult = EResult_Set;
                 mSet++;
                 mGames[0][mSet] = 0;
                 mGames[1][mSet] = 0;
