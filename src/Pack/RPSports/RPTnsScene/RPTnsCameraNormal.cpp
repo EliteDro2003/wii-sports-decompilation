@@ -106,14 +106,12 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
     if (!RPTnsMain::GetInstance()->GetDrawManager()->mIsSplit) {
         RPTnsRuleBase* pRule =
             RPTnsMain::GetInstance()->GetSequenceManager()->GetRule();
-        int kind1 = RPTnsMain::GetInstance()
-                        ->GetPlayerManager()
-                        ->GetPlayer(pRule->mPlayers[1])
-                        ->mCtrlKind;
-        int kind3 = RPTnsMain::GetInstance()
-                        ->GetPlayerManager()
-                        ->GetPlayer(pRule->mPlayers[3])
-                        ->mCtrlKind;
+        RPTnsPlayerManager* pManager =
+            RPTnsMain::GetInstance()->GetPlayerManager();
+        RPTnsPlayer* pPlayer1 = pManager->GetPlayer(pRule->mPlayers[1]);
+        RPTnsPlayer* pPlayer3 = pManager->GetPlayer(pRule->mPlayers[3]);
+        int kind1 = pPlayer1->mCtrlKind;
+        int kind3 = pPlayer3->mCtrlKind;
         if (kind1 == 1 || kind3 == 1) {
             side = 1;
         }
@@ -318,14 +316,16 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
             goto back;
         }
         if (isBallOut) {
-            if (isFrontOut && frontSide == (ballSide ^ 1)) {
+            int other = ballSide ^ 1;
+            if (isFrontOut && frontSide == other) {
                 goto back;
             }
-            if (isBackOut && backSide == (ballSide ^ 1)) {
+            if (isBackOut && backSide == other) {
                 goto back;
             }
         } else if (isFrontOut) {
-            if (isBackOut && backSide == (frontSide ^ 1)) {
+            int other = frontSide ^ 1;
+            if (isBackOut && backSide == other) {
                 goto back;
             }
             ballSide = frontSide;
@@ -486,7 +486,8 @@ void RPTnsCameraNormal::GetViewDirect(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     if (up.x > 1.0f) {
         up.x = 1.0f;
     }
-    up.x = 0.1f * (up.x * up.x - 1.0f);
+    f32 square = up.x * up.x;
+    up.x = 0.1f * (square - 1.0f);
     up.y = 1.0f;
     up.z = 0.0f;
     nw4r::math::VEC3Normalize(&pDir->y, &up);
