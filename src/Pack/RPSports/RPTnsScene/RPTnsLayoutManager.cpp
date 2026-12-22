@@ -1,4 +1,5 @@
 #include <Pack/RPSports/RPSportsCommon.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsBallScore2D.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLayoutManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLytBase.h>
@@ -8,34 +9,9 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsLytTrainingPoint.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLytTrainingRemains.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLytVsScore.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsMiss2D.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsNameIcon2D.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsServerIcon2D.h>
-
-// TODO: use RPTnsMiss2D.h
-class RPTnsMiss2D : public RPTnsLytBase {
-public:
-    RPTnsMiss2D();
-
-private:
-    u8 mData[0xC - sizeof(RPTnsLytBase)]; // at 0x8
-};
-
-// TODO: use RPTnsBallScore2D.h
-class RPTnsBallScore2D : public RPTnsLytBase {
-public:
-    RPTnsBallScore2D();
-
-private:
-    u8 mData[0x14 - sizeof(RPTnsLytBase)]; // at 0x8
-};
-
-// TODO: use RPTnsNameIcon2D.h
-class RPTnsNameIcon2D : public RPTnsLytBase {
-public:
-    RPTnsNameIcon2D();
-
-private:
-    u8 mData[0x20 - sizeof(RPTnsLytBase)]; // at 0x8
-};
 
 RPTnsLayoutManager::~RPTnsLayoutManager() {}
 

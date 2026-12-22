@@ -83,12 +83,13 @@ public:
      * @return The element, or NULL if the list is empty
      */
     T PopFront() {
+        T data;
         Node* pNode = mUsed.pNext;
         if (pNode == NULL) {
             return NULL;
         }
 
-        T data = *pNode->pData;
+        data = *pNode->pData;
         FreeNode(pNode);
         return data;
     }

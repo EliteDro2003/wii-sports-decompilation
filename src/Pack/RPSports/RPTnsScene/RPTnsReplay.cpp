@@ -1,14 +1,10 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsReplay.h>
 
+#include <Pack/RPSports/RPTnsScene/RPTnsAudience.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsNet.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsObjManager.h>
 #include <Pack/RPSystem.h>
-
-// TODO: use RPTnsAudience.h
-extern "C" void fn_8022A988(RPTnsAudience* pAudience);
-// TODO: use RPTnsNet.h
-class RPTnsNet;
-extern "C" void fn_8023C0F8(RPTnsNet* pNet, int side, f32 speed);
 
 RPTnsReplay::RPTnsReplay()
     : RPUtlMotionRecorder(300, 12), mEndFrame(0.0f), mRemainFrame(0.0f) {}
@@ -63,15 +59,15 @@ void RPTnsReplay::ApplyKey(u16 id, const Mtx mtx, u32 data) {
         break;
     }
     case EKey_Audience: {
-        fn_8022A988(RPTnsMain::GetInstance()->GetObjManager()->mpAudience);
+        RPTnsMain::GetInstance()->GetObjManager()->GetAudience()->Cheer();
         break;
     }
     case EKey_Net: {
         RPTnsNet* pNet = reinterpret_cast<RPTnsNet*>(data);
         if (mtx[2][3] >= 0.0f) {
-            fn_8023C0F8(pNet, 0, 0.5f);
+            pNet->StartAnm(0, 0.5f);
         } else {
-            fn_8023C0F8(pNet, 1, 0.5f);
+            pNet->StartAnm(1, 0.5f);
         }
         break;
     }
