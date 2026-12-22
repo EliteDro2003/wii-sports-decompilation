@@ -16,7 +16,7 @@
 // TODO: use RPTnsCtrlCpuTrainer.h
 class RPTnsCtrlCpuTrainer {
 public:
-    void fn_8022DF20();
+    void LowerLevel();
 };
 
 /**
@@ -136,7 +136,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
                 RPTnsMain::GetInstance()
                     ->GetPlayerManager()
                     ->mpCtrlCpuTrainers[1]
-                    ->fn_8022DF20();
+                    ->LowerLevel();
             }
         } else {
             mState = EState_End;
