@@ -25,7 +25,7 @@ public:
     virtual void Calc();                          // at 0x10
     virtual void Draw();                          // at 0x14
     virtual void VF_0x18();                       // at 0x18
-    virtual void VF_0x1C() = 0;                   // at 0x1C
+    // The last vtable word (0x1C) is alignment padding, not a slot.
 
 protected:
     RPSysLytResAccessor* mpAccessor; // at 0x4
