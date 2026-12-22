@@ -8,6 +8,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsCameraGameSet.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsCameraIntro.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsCameraNormal.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsDemoCameraCtrl.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLytBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsNameIcon2D.h>
@@ -37,12 +38,6 @@ class RPTnsCameraReplay {
 public:
     u8 _00[0x60];
     RPTnsBall* mpBall; // at 0x60
-};
-
-class RPTnsDemoCameraCtrl {
-public:
-    void SetControl(BOOL isEnable);
-    void SetDemo(BOOL isDemo);
 };
 
 class RPTnsCtrlCpuTrainer {
