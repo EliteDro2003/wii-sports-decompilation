@@ -230,7 +230,6 @@ private:
     enum EBound { EBound_LB, EBound_RB, EBound_LT, EBound_RT, EBound_Max };
 
 private:
-    void CalcCorners(RPSysLayout* pLayout);
     void HideMonthPanes();
     void ShowMonthPane();
 
@@ -252,7 +251,7 @@ private:
     void StartTriangleAnm();
     void AddTriangleKey(s32 frame, int offset, Triangle triangle);
     void DrawTriangleAnm(u8 alpha);
-    int CalcResultAge();
+    int CalcResultAge() DECOMP_DONT_INLINE;
 
     BOOL IsFinishedToday() const;
     int GetLineOffset() const;

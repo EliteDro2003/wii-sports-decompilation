@@ -75,7 +75,8 @@ static f32 sMinRate = 0.1f;
 /**
  * @brief Multiplies the alpha of a color
  */
-static inline GXColor GetAlphaColor(GXColor color, u8 alpha) {
+static inline GXColor GetAlphaColor(const GXColor& rColor, u8 alpha) {
+    GXColor color = rColor;
     f32 rate = alpha / 255.0f;
     color.a = color.a * rate;
     return color;
@@ -142,7 +143,7 @@ void RPSportsPhysicalGraph::Reset() {
 
 void RPSportsPhysicalGraph::SetLayout(RPSysLayout* pLayout) {
     pLayout->calc();
-    CalcCorners(pLayout);
+    UpdateCorners(pLayout);
 }
 
 inline void RPSportsPhysicalGraph::HideMonthPanes() {
@@ -182,8 +183,10 @@ void RPSportsPhysicalGraph::SetMonthPanes(nw4r::lyt::Pane* pPane1,
 }
 
 void RPSportsPhysicalGraph::ChangeMonthNum() {
-    mMonthNum++;
-    mMonthNum %= 3;
+    int num = mMonthNum;
+    num++;
+    num %= 3;
+    mMonthNum = num;
     ShowMonthPane();
 
     if (mpText != NULL) {
@@ -191,7 +194,7 @@ void RPSportsPhysicalGraph::ChangeMonthNum() {
     }
 }
 
-inline void RPSportsPhysicalGraph::CalcCorners(RPSysLayout* pLayout) {
+void RPSportsPhysicalGraph::UpdateCorners(RPSysLayout* pLayout) {
     for (int i = 0; i < ECorner_Max; i++) {
         nw4r::math::VEC2 pos;
         pos = RPSportsLayoutUtility::GetPaneCenter(
@@ -206,10 +209,6 @@ inline void RPSportsPhysicalGraph::CalcCorners(RPSysLayout* pLayout) {
         mBounds[i] = RPSportsLayoutUtility::GetPaneCenter(
             pLayout->findPane(sBoundNames[i]));
     }
-}
-
-void RPSportsPhysicalGraph::UpdateCorners(RPSysLayout* pLayout) {
-    CalcCorners(pLayout);
 }
 
 void RPSportsPhysicalGraph::Load(const void* pArg) {
@@ -347,57 +346,60 @@ void RPSportsPhysicalGraph::MergeMonths() {
         max = 4;
     }
 
+    Month* pSrc = mDayMonths;
+    Month* pDst = mMergedMonths;
+
     // Join each pair of days once there are too many points
     for (int i = 0; i < MONTH_MAX; i++) {
-        mMergedMonths[i].isValid = true;
-        mMergedMonths[i].num = mDayMonths[i].num;
+        pDst[i].isValid = true;
+        pDst[i].num = pSrc[i].num;
 
-        for (int j = mDayMonths[i].num; j >= 0; j -= 2) {
+        for (int j = pSrc[i].num; j >= 0; j -= 2) {
             int prev = j - 1;
             if (prev < 0) {
                 prev = 0;
             }
 
-            int age = mDayMonths[i].points[j].age;
-            bool valid = mDayMonths[i].points[j].isValid;
-            int prevAge = mDayMonths[i].points[prev].age;
-            bool prevValid = mDayMonths[i].points[prev].isValid;
+            int age = pSrc[i].points[j].age;
+            bool valid = pSrc[i].points[j].isValid;
+            int prevAge = pSrc[i].points[prev].age;
+            bool prevValid = pSrc[i].points[prev].isValid;
 
             if (valid == true && prevValid == true) {
                 int average = (age + prevAge) / 2;
 
                 if (num >= max) {
-                    mMergedMonths[i].points[j].isValid = false;
-                    mMergedMonths[i].points[prev].isValid = true;
+                    pDst[i].points[j].isValid = false;
+                    pDst[i].points[prev].isValid = true;
 
+                    int merged;
                     if (last < average) {
-                        mMergedMonths[i].points[prev].age =
-                            age >= prevAge ? age : prevAge;
+                        merged = age < prevAge ? prevAge : age;
                     } else {
-                        mMergedMonths[i].points[prev].age =
-                            age < prevAge ? age : prevAge;
+                        merged = age < prevAge ? age : prevAge;
                     }
+                    pDst[i].points[prev].age = merged;
                 }
 
                 num += 2;
-                last = mMergedMonths[i].points[prev].age;
+                last = pDst[i].points[prev].age;
             } else if (valid == true && !prevValid) {
                 if (num >= max) {
-                    mMergedMonths[i].points[j].isValid = false;
-                    mMergedMonths[i].points[prev].isValid = true;
+                    pDst[i].points[j].isValid = false;
+                    pDst[i].points[prev].isValid = true;
                 }
 
-                mMergedMonths[i].points[prev].age = age;
+                pDst[i].points[prev].age = age;
                 last = age;
                 num++;
             } else if (!valid && prevValid == true) {
-                mMergedMonths[i].points[j].isValid = false;
-                mMergedMonths[i].points[prev].isValid = true;
-                mMergedMonths[i].points[prev].age = prevAge;
+                pDst[i].points[j].isValid = false;
+                pDst[i].points[prev].isValid = true;
+                pDst[i].points[prev].age = prevAge;
                 last = prevAge;
             } else {
-                mMergedMonths[i].points[j].isValid = false;
-                mMergedMonths[i].points[prev].isValid = false;
+                pDst[i].points[j].isValid = false;
+                pDst[i].points[prev].isValid = false;
             }
         }
     }
@@ -406,21 +408,21 @@ void RPSportsPhysicalGraph::MergeMonths() {
     num = 0;
     int limit = max;
     for (int i = 0; i < MONTH_MAX; i++) {
-        mMergedMonths[i].isValid = true;
+        pDst[i].isValid = true;
 
-        for (int j = mDayMonths[i].num; j >= 0; j--) {
+        for (int j = pSrc[i].num; j >= 0; j--) {
             if (num >= limit) {
                 break;
             }
 
-            if (mDayMonths[i].points[j].isValid == true) {
-                mMergedMonths[i].points[j].isValid = true;
-                mMergedMonths[i].points[j].age = mDayMonths[i].points[j].age;
+            if (pSrc[i].points[j].isValid == true) {
+                pDst[i].points[j].isValid = true;
+                pDst[i].points[j].age = pSrc[i].points[j].age;
                 num++;
 
-                if (num == limit && (mDayMonths[i].num - j) % 2 == 0 &&
+                if (num == limit && (pSrc[i].num - j) % 2 == 0 &&
                     j - 1 >= 0 &&
-                    mDayMonths[i].points[j - 1].isValid == true) {
+                    pSrc[i].points[j - 1].isValid == true) {
                     limit = max + 1;
                 }
             }
@@ -434,19 +436,24 @@ void RPSportsPhysicalGraph::MergeMonths() {
 
 void RPSportsPhysicalGraph::CalcMonth(Month* pMonth, int range) {
     if (pMonth->isValid) {
-        f32 max;
         f32 min;
+        f32 max;
         GetRange(range, &min, &max);
 
         f32 width = std::fabs(max - min);
         f32 height = std::fabs(mBounds[EBound_RB].y - mBounds[EBound_LT].y);
-        nw4r::math::VEC2 base(min, mBounds[EBound_LT].y);
+        nw4r::math::VEC2 base;
+        base.x = min;
+        base.y = mBounds[EBound_LT].y;
 
         for (int i = 0; i < pMonth->num; i++) {
             if (pMonth->points[i].isValid == true) {
-                pMonth->points[i].pos = nw4r::math::VEC2(
-                    min + width * (static_cast<f32>(i) / pMonth->num),
-                    base.y + -height * (pMonth->points[i].age - 20) / 60.0f);
+                f32 x = min + width * (static_cast<f32>(i) / pMonth->num);
+                f32 y =
+                    base.y + -height * (pMonth->points[i].age - 20) / 60.0f;
+
+                pMonth->points[i].pos.x = x;
+                pMonth->points[i].pos.y = y;
             }
         }
     }
@@ -470,7 +477,7 @@ void RPSportsPhysicalGraph::GetRange(int range, f32* pMin, f32* pMax) {
     f32 x[5];
     x[0] = left;
     x[1] = left + width / 3.0f;
-    x[2] = left + 0.5f * width;
+    x[2] = left + width / 2.0f;
     x[3] = left + 2.0f * width / 3.0f;
     x[4] = left + width;
 
@@ -549,7 +556,11 @@ void RPSportsPhysicalGraph::Calc() {
 }
 
 inline BOOL RPSportsPhysicalGraph::IsFinishedToday() const {
-    return !mIsNewDate && fn_80209320() == 0;
+    if (!mIsNewDate && fn_80209320() == 0) {
+        return TRUE;
+    }
+
+    return FALSE;
 }
 
 inline void RPSportsPhysicalGraph::FillTriangle(u8 alpha) {
@@ -597,11 +608,13 @@ void RPSportsPhysicalGraph::Draw3D(u8 alpha) {
 void RPSportsPhysicalGraph::DrawLines(u8 alpha) {
     SetupPoints(mMonthNum);
 
+    PointList& rList = mPointList;
+    int count = rList.num;
     int prev = 0;
     int num = 0;
 
-    for (int i = mPointList.num - 1; i >= 0; i--) {
-        if (mPointList.pPoints[i]->isValid == true) {
+    for (int i = count - 1; i >= 0; i--) {
+        if (rList.pPoints[i]->isValid == true) {
             if (num == 1) {
                 GXColor color;
                 if (mIsResult || IsFinishedToday()) {
@@ -611,14 +624,14 @@ void RPSportsPhysicalGraph::DrawLines(u8 alpha) {
                 }
 
                 if (mIsFinished) {
-                    DrawLine(mPointList.pPoints[i]->pos,
-                             mPointList.pPoints[prev]->pos, color, 16.0f, 0.0f,
+                    DrawLine(rList.pPoints[i]->pos,
+                             rList.pPoints[prev]->pos, color, 16.0f, 0.0f,
                              0.0f);
                 }
             } else if (num > 1) {
-                if (mPointList.pPoints[prev]->isValid == true) {
-                    DrawLine(mPointList.pPoints[i]->pos,
-                             mPointList.pPoints[prev]->pos,
+                if (rList.pPoints[prev]->isValid == true) {
+                    DrawLine(rList.pPoints[i]->pos,
+                             rList.pPoints[prev]->pos,
                              GetAlphaColor(sLineColor, alpha), 16.0f, 0.0f,
                              0.0f);
                 }
@@ -633,11 +646,13 @@ void RPSportsPhysicalGraph::DrawLines(u8 alpha) {
 void RPSportsPhysicalGraph::DrawPoints(u8 alpha) {
     SetupPoints(mMonthNum);
 
+    PointList& rList = mPointList;
+    int count = rList.num;
     int num = 0;
     mpScreen->BeginDrawQuadTexture(false);
 
-    for (int i = mPointList.num - 1; i >= 0; i--) {
-        if (mPointList.pPoints[i]->isValid == true) {
+    for (int i = count - 1; i >= 0; i--) {
+        if (rList.pPoints[i]->isValid == true) {
             if (num == 0) {
                 GXColor color;
                 int size;
@@ -651,20 +666,20 @@ void RPSportsPhysicalGraph::DrawPoints(u8 alpha) {
 
                 if (mIsFinished) {
                     mpScreen->DrawQuadTexture(
-                        mPointList.pPoints[i]->pos.x - size,
-                        size + mPointList.pPoints[i]->pos.y,
-                        size + mPointList.pPoints[i]->pos.x,
-                        mPointList.pPoints[i]->pos.y - size,
+                        rList.pPoints[i]->pos.x - size,
+                        size + rList.pPoints[i]->pos.y,
+                        size + rList.pPoints[i]->pos.x,
+                        rList.pPoints[i]->pos.y - size,
                         static_cast<EGG::ResTIMG*>(mpPointTexture), color);
                 }
             } else {
                 GXColor color = GetAlphaColor(sPointColor, alpha);
 
                 mpScreen->DrawQuadTexture(
-                    mPointList.pPoints[i]->pos.x - 3.0f,
-                    3.0f + mPointList.pPoints[i]->pos.y,
-                    3.0f + mPointList.pPoints[i]->pos.x,
-                    mPointList.pPoints[i]->pos.y - 3.0f,
+                    rList.pPoints[i]->pos.x - 3.0f,
+                    3.0f + rList.pPoints[i]->pos.y,
+                    3.0f + rList.pPoints[i]->pos.x,
+                    rList.pPoints[i]->pos.y - 3.0f,
                     static_cast<EGG::ResTIMG*>(mpPointTexture), color);
             }
 
@@ -703,7 +718,8 @@ void RPSportsPhysicalGraph::SetupPoints(int monthNum) {
             int count = pMonth3->num;
             num += count;
             for (int i = 0; i < count; i++) {
-                mPointList.pPoints[idx++] = &pMonth3->points[i];
+                mPointList.pPoints[idx] = &pMonth3->points[i];
+                idx++;
             }
         }
         // FALLTHROUGH
@@ -714,7 +730,8 @@ void RPSportsPhysicalGraph::SetupPoints(int monthNum) {
             int count = pMonth2->num;
             num += count;
             for (int i = 0; i < count; i++) {
-                mPointList.pPoints[idx++] = &pMonth2->points[i];
+                mPointList.pPoints[idx] = &pMonth2->points[i];
+                idx++;
             }
         }
         // FALLTHROUGH
@@ -725,7 +742,8 @@ void RPSportsPhysicalGraph::SetupPoints(int monthNum) {
             int count = pMonth1->num;
             num += count;
             for (int i = 0; i < count; i++) {
-                mPointList.pPoints[idx++] = &pMonth1->points[i];
+                mPointList.pPoints[idx] = &pMonth1->points[i];
+                idx++;
             }
         }
         break;
@@ -838,20 +856,22 @@ void RPSportsPhysicalGraph::StartPointAnm() {
         start.x = mBounds[EBound_RB].x;
         start.y = mBounds[EBound_RB].y;
     } else {
-        start.x = pMonth[mLastMonth].points[mLastPoint].pos.x;
-        start.y = pMonth[mLastMonth].points[mLastPoint].pos.y;
+        start.x = mMergedMonths[mLastMonth].points[mLastPoint].pos.x;
+        start.y = mMergedMonths[mLastMonth].points[mLastPoint].pos.y;
     }
 
     nw4r::math::VEC2 end;
     end.x = pMonth->points[mNewPoint].pos.x;
     end.y = pMonth->points[mNewPoint].pos.y;
 
-    start.x = mNewPoint != -1 ? pMonth->points[mNewPoint].pos.x
+    nw4r::math::VEC2 up;
+    nw4r::math::VEC2 down;
+    up.x = down.x = start.x = mNewPoint != -1 ? pMonth->points[mNewPoint].pos.x
                               : mBounds[EBound_RB].x;
 
     f32 range = (mBounds[EBound_RT].y - mBounds[EBound_RB].y) / 10.0f;
-    nw4r::math::VEC2 up(start.x, start.y + range);
-    nw4r::math::VEC2 down(start.x, start.y - range);
+    up.y = start.y + range;
+    down.y = start.y - range;
 
     if (up.y >= mBounds[EBound_RT].y) {
         up.y = mBounds[EBound_RT].y;
@@ -873,7 +893,9 @@ void RPSportsPhysicalGraph::StartPointAnm() {
         }
     }
 
-    nw4r::math::VEC2 last(end.x, start.y);
+    nw4r::math::VEC2 last;
+    last.x = end.x;
+    last.y = start.y;
     mpPointAnm->AddKey(frame - rest - 15, last);
     mpPointAnm->AddKey(frame, end);
     mpPointAnm->Play();
@@ -937,7 +959,9 @@ void RPSportsPhysicalGraph::AddTriangleKey(s32 frame, int offset,
     CalcTriangle(&key);
 
     for (int i = 0; i < STAT_MAX; i++) {
-        nw4r::math::VEC2 pos(key.points[i].x, key.points[i].y);
+        nw4r::math::VEC2 pos;
+        pos.x = key.points[i].x;
+        pos.y = key.points[i].y;
         mpCornerAnms[i]->AddKey(frame, pos);
     }
 }
@@ -992,22 +1016,18 @@ int RPSportsPhysicalGraph::CalcResultAge() {
     mSpAge = fn_8020943C(mTriangle.stats[0] + mTriangle.stats[1] +
                          mTriangle.stats[2]);
 
-    int age;
-    if (rand - 5 >= 0) {
-        age = mSpAge + rand + 5;
-    } else {
-        age = mSpAge + rand - 15;
-    }
+    int base = mSpAge + rand;
+    int age = rand - 5 >= 0 ? base + 5 : base - 15;
 
     if (age < 20) {
         age = 20;
         if (mSpAge == 20) {
-            age = RPUtlRandom::getU32(5) + 30;
+            age = age + RPUtlRandom::getU32(5) + 10;
         }
     } else if (age > 80) {
         age = 80;
         if (mSpAge == 80) {
-            age = 80 - RPUtlRandom::getU32(5) - 10;
+            age = age - RPUtlRandom::getU32(5) - 10;
         }
     }
 
