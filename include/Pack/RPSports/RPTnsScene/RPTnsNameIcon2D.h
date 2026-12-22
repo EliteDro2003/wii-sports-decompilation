@@ -124,6 +124,16 @@ public:
      */
     void Hide();
 
+    /**
+     * @brief Lets Show work again at once
+     */
+    void ClearWaitTime() {
+        mWaitTime = 0;
+    }
+
+    void SetClamp(BOOL isClamp) {
+        mIsClamp = isClamp;
+    }
     BOOL IsClamp() const {
         return mIsClamp;
     }

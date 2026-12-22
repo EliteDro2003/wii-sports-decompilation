@@ -29,7 +29,7 @@ public:
      */
     void SetPose(int pose);
 
-private:
+public:
     int mPose;        // at 0x60
     BOOL mIsMirrored; // at 0x64, shows the other end of the court
 };

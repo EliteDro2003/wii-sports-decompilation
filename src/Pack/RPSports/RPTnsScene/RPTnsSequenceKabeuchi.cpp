@@ -189,7 +189,8 @@ void RPTnsSequenceKabeuchi::PhysicalResult::Calc() {
         pMain->GetLayoutManager()->mpServerIcon->Reset();
         pMain->GetLayoutManager()->mpMiss->Reset();
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, FALSE);
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->unk70 = 0;
+        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mBlendType =
+            RPTnsCameraNormal::EBlend_None;
         SetNextPhase(EPhase_Play);
         return;
     }

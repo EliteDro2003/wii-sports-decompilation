@@ -190,13 +190,13 @@ void RPTnsSequenceSelect::Vs::Calc() {
         if (cpuNum == RPTnsPlayerManager::cPlayerNum) {
             // Demo with four CPUs
             pMain->GetObjManager()->mpDemoCameraCtrl->SetDemo(TRUE);
-            pMain->GetLayoutManager()->mpNameIcon->mIsClamp = FALSE;
+            pMain->GetLayoutManager()->mpNameIcon->SetClamp(FALSE);
             RPSportsBaseScene::GetInstance()->setDimming(false);
             if (pAudience != NULL) {
                 pAudience->SetRatio(1.0f);
             }
         } else {
-            pMain->GetLayoutManager()->mpNameIcon->mIsClamp = TRUE;
+            pMain->GetLayoutManager()->mpNameIcon->SetClamp(TRUE);
             if (pAudience != NULL) {
                 if (pMain->GetSequenceManager()->IsVersus()) {
                     pAudience->SetRatio(1.0f);
@@ -286,9 +286,9 @@ void RPTnsSequenceSelect::VsStart::Calc() {
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, TRUE);
         pMain->GetDrawManager()->GetCameraManager(1)->ChangeCamera(0, TRUE);
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags |=
-            2;
+            RPTnsCameraNormal::EFlag_ServeView;
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mFlags |=
-            2;
+            RPTnsCameraNormal::EFlag_ServeView;
 
         pPlayerMgr->ClearFlag(4);
         SetNextPhase(RPTnsSequenceVs::EPhase_Start);
@@ -335,7 +335,8 @@ void RPTnsSequenceSelect::IntroEnd::Calc() {
 
     if (IsFirst(534)) {
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, FALSE);
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->unk70 = 0;
+        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mBlendType =
+            RPTnsCameraNormal::EBlend_None;
 
         f32 offset = 0.0f;
         if (pMain->GetPlayerManager()->GetPlayer(0)->mpData->mHand != 0 &&
@@ -375,7 +376,8 @@ void RPTnsSequenceSelect::Retry::Calc() {
 
     if (IsFirst(578)) {
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, FALSE);
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->unk70 = 0;
+        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mBlendType =
+            RPTnsCameraNormal::EBlend_None;
     }
 
     if (Wait(581, 30)) {
