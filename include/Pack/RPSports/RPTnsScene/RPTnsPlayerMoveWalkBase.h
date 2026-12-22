@@ -50,6 +50,18 @@ public:
      */
     virtual BOOL VF_0x50(const nw4r::math::VEC3* pPos);   // at 0x50
 
+    /**
+     * @brief Reacts to a surface that a part of the player touches
+     *
+     * @param pNormal Normal of the surface
+     * @param part Part of the player
+     * @param depth How deep the player is in the surface
+     * @param friction Friction of the surface
+     * @param bounce Part of the speed that is kept
+     */
+    void Collide(const nw4r::math::VEC3* pNormal, int part, f32 depth,
+                 f32 friction, f32 bounce);
+
 protected:
     nw4r::math::VEC3 unk4C;     // at 0x4C
     Target mTargets[cTargetNum]; // at 0x58
