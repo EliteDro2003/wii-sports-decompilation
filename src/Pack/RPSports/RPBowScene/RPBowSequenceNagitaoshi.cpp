@@ -73,6 +73,10 @@ public:
         return frames[frame].stage;
     }
 
+    const PinStatus& GetLastPins() const {
+        return lastPins;
+    }
+
     inline void Reset(u8 allStrike, int stage, int dir);
     inline void RecordThrow(PinStatus& rPins);
 };
@@ -533,7 +537,7 @@ extern "C" void fn_80337204(RPBowStageSequence* pSeq) {
         pSeq->pLane->resetPinSetterState(0);
         fn_80347C9C(pSeq->pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
         pSeq->pPlayer->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        RPBowBallModel* pBall = pSeq->pObjMgr->entities.balls[0];
+        RPBowBallModel* pBall = GetBall(pSeq->pObjMgr, 0);
         s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         pBall->index = pSeq->pControllers->directions[playerNo];
         RPSndAudioMgr::GetInstance()->startWaveSound("FANFARE_Training_Nagitaoshi");
@@ -724,7 +728,7 @@ extern "C" void fn_803363D0(RPBowStageSequence* pSeq) {
 
     pAim = pSeq->pAim;
     SetGuideAim(pGuide, pAim->GetPosition(), pAim->GetRotation(), pAim->turnMode == 1,
-                pAim->fast, 0.0f, 0.5f * lbl_804BCE80.field_14);
+                pAim->IsFast(), 0.0f, 0.5f * lbl_804BCE80.field_14);
     pGuide->mIsVisible = !pSeq->pAim->locked && !pSeq->started;
 
     if (pSeq->pAim->thrown) {
@@ -825,18 +829,6 @@ static inline void ResetTrLane(RPBowStageLane* pLane) {
 /**
  * @brief Steps the training demo and lets the player skip it
  */
-static inline int CountPins(const PinStatus* pPins) {
-    int i;
-    int num = 0;
-    const PinStatus* p = pPins;
-    for (i = 0; i < p->pinCount; i++) {
-        if (p->pinBits[i / 30] & (1 << (i % 30))) {
-            num++;
-        }
-    }
-    return num;
-}
-
 extern "C" void fn_80335DB0(RPBowStageSequence* pSeq) {
     if (pSeq->timer == 0) {
         pSeq->pLane->field_0x29D8 = 0;
@@ -890,7 +882,7 @@ extern "C" void fn_80335DB0(RPBowStageSequence* pSeq) {
         if (pSeq->timer > 180) {
             pSeq->endCount = 180;
         }
-    } else if (CountPins(&pSeq->pScore->lastPins) == 0) {
+    } else if (pSeq->pScore->GetLastPins().getStandingPinCount() == 0) {
         if (pSeq->timer == 0) {
             SetCamState(pSeq->pCamera, 14);
             ResetTrLane(pSeq->pLane);

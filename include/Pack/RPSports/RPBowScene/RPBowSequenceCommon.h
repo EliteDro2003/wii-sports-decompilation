@@ -4,7 +4,9 @@
 
 #include <Pack/RPKernel.h>
 #include <Pack/RPAudio/RPSndObject.h>
+#include <Pack/RPSports/RPBowScene/RPBowBallModel.h>
 #include <Pack/RPSports/RPBowScene/RPBowCamera.h>
+#include <Pack/RPSports/RPBowScene/RPBowObjManager.h>
 #include <Pack/RPSports/RPBowScene/RPBowThrowLine.h>
 
 //! @addtogroup rp_bow
@@ -185,6 +187,9 @@ struct RPBowSequenceAim {
     f32 GetRotation() const {
         return rotation;
     }
+    u8 IsFast() const {
+        return fast;
+    }
 };
 
 /**
@@ -214,6 +219,13 @@ static inline void SetCamState(RPBowCamera* pCam, int state) {
 
 static inline RPBowSequenceCamera* CamFields(RPBowCamera* pCam) {
     return reinterpret_cast<RPBowSequenceCamera*>(pCam);
+}
+
+/**
+ * @brief Gets a ball model
+ */
+static inline RPBowBallModel* GetBall(RPBowObjManager* pObjMgr, int idx) {
+    return pObjMgr->entities.balls[idx];
 }
 
 extern "C" {

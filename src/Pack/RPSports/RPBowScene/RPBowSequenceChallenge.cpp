@@ -352,7 +352,7 @@ void fn_803433E4(RPBowStartScene* pScene) {
 
     pAim = pScene->pModeOwner;
     SetGuideAim(pGuide, pAim->GetPosition(), pAim->GetRotation(),
-                pAim->turnMode == 1, pAim->fast, pScene->angle, 6.8f);
+                pAim->turnMode == 1, pAim->IsFast(), pScene->angle, 6.8f);
     pGuide->mIsVisible = !pScene->pModeOwner->locked && !pScene->started;
 
     if (pScene->pModeOwner->thrown) {
