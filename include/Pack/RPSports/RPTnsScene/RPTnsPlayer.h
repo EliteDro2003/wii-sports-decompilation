@@ -204,6 +204,15 @@ public:
         f32 timing;            // at 0x34, for the swings of a CPU
     };
 
+    /**
+     * @brief Which data, control and movement a player uses
+     */
+    struct Kinds {
+        int data; // at 0x0, index of the data and the avatar
+        int ctrl; // at 0x4, RPTnsPlayerManager::ECtrl
+        int move; // at 0x8, RPTnsPlayerManager::EMove
+    };
+
 public:
     RPTnsPlayer(int index);
     virtual ~RPTnsPlayer(); // at 0x8
@@ -327,6 +336,15 @@ public:
 
     void AddBall(RPTnsBall* pBall);
     void RemoveBall(RPTnsBall* pBall, BOOL isKeep);
+
+    /**
+     * @brief Sets which data, control and movement the player uses
+     */
+    void SetKinds(const Kinds& rKinds) {
+        mDataIndex = rKinds.data;
+        mCtrlKind = rKinds.ctrl;
+        mMoveKind = rKinds.move;
+    }
 
 private:
     void UpdatePose();

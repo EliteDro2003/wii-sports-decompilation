@@ -8,6 +8,11 @@
 namespace EGG {
 class ShadowTexture : public ModelSnapshot {
 public:
+    // Only the type name is official. The values are the indices of a
+    // table of DrawGX blend modes in SetMaterial.
+    enum Blend { Blend_0, Blend_1, Blend_2, Blend_3 };
+
+public:
     ShadowTexture(u16, int, u16);
 
     virtual void InitList(); // at 0x18
@@ -15,6 +20,7 @@ public:
     void Calc();
     void Draw(Screen*, bool, bool, bool);
 
+    static void BeginDrawQuad(Blend blend);
     void DrawQuad(const nw4r::math::MTX34& rMtx, const GXColor& rColor) const;
 
     void Replace(EGG::ModelEx* pModelEx, const char* pName);
