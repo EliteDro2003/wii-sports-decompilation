@@ -2,6 +2,8 @@
 #define RP_SPORTS_TNS_SOUND_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPAudio/RPSndStopObject.h>
+
 #include <nw4r/snd.h>
 
 //! @addtogroup rp_tns
@@ -11,41 +13,17 @@
 // All member names are guesses.
 
 /**
- * @brief The part of the 3D sound actor before its virtual table
- * @note TODO: use TRPSndObject, once all of its virtual functions are known.
- */
-struct RPTnsSoundBase {
-    u8 _00[0x78];
-};
-
-/**
  * @brief Sounds of one Tennis player or ball
  */
-class RPTnsSound : public RPTnsSoundBase {
+class RPTnsSound : public RPSndStopObject {
 public:
-    virtual void VF_0x8();
-    virtual void VF_0xC();
-    virtual void VF_0x10();
-    virtual void VF_0x14();
-    virtual void VF_0x18();
-    virtual void VF_0x1C();
-    virtual void VF_0x20();
-    virtual void VF_0x24();
-    virtual void VF_0x28();
-    virtual void VF_0x2C();
-    virtual void VF_0x30();
-    virtual void VF_0x34();
-    virtual void VF_0x38();
-    virtual void VF_0x3C();
-    virtual void VF_0x40();
-    virtual void VF_0x44();
-    virtual void VF_0x48();
-    virtual void VF_0x4C();
-    virtual void VF_0x50();
-    virtual void VF_0x54();
-    virtual void VF_0x58();
-    virtual nw4r::snd::SoundHandle* StartSound(u32 id,
-                                               int actor); // at 0x5C
+    RPTnsSound() {
+        mStepNum = 0;
+        mIsAltStepLeft = FALSE;
+        mIsAltStepRight = FALSE;
+    }
+
+    virtual ~RPTnsSound() {} // at 0x40
 
     /**
      * @brief Plays one of the footstep sounds
@@ -80,7 +58,6 @@ private:
     static f32 CalcBallPan(int view, f32 x);
 
 private:
-    u8 _7C[0x84 - 0x7C];
     int mStepNum;         // at 0x84
     BOOL mIsAltStepLeft;  // at 0x88
     BOOL mIsAltStepRight; // at 0x8C

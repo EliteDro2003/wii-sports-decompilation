@@ -51,7 +51,7 @@ void RPTnsSystemSound::Play(u32 id) {
 }
 
 void RPTnsSound::PlayBall(u32 id, int view, f32 volume, f32 x) {
-    nw4r::snd::SoundHandle* pHandle = StartSound(id, IsSplitView() ? view : 0);
+    nw4r::snd::SoundHandle* pHandle = startSound(id, IsSplitView() ? view : 0);
     if (pHandle == NULL) {
         return;
     }
@@ -63,7 +63,7 @@ void RPTnsSound::PlayBall(u32 id, int view, f32 volume, f32 x) {
 }
 
 void RPTnsSound::PlayRacket(u32 id, int player, f32 volume) {
-    nw4r::snd::SoundHandle* pHandle = StartSound(id, GetPlayerActor(player));
+    nw4r::snd::SoundHandle* pHandle = startSound(id, GetPlayerActor(player));
     if (pHandle == NULL) {
         return;
     }
@@ -73,7 +73,7 @@ void RPTnsSound::PlayRacket(u32 id, int player, f32 volume) {
 }
 
 void RPTnsSound::PlayPlayer(u32 id, int player, f32 volume) {
-    nw4r::snd::SoundHandle* pHandle = StartSound(id, GetPlayerActor(player));
+    nw4r::snd::SoundHandle* pHandle = startSound(id, GetPlayerActor(player));
     if (pHandle == NULL) {
         return;
     }
@@ -109,12 +109,12 @@ void RPTnsSound::PlayStep(int player, int type, f32 volume) {
     int actor = GetPlayerActor(player);
     nw4r::snd::SoundHandle* pHandle;
     if (type != 1) {
-        pHandle = StartSound(id + 0x1C, actor);
+        pHandle = startSound(id + 0x1C, actor);
         if (pHandle == NULL) {
             return;
         }
     } else {
-        pHandle = StartSound(id + 0x2C, actor);
+        pHandle = startSound(id + 0x2C, actor);
         if (pHandle == NULL) {
             return;
         }

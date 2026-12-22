@@ -10,8 +10,12 @@ class ShadowTexture : public ModelSnapshot {
 public:
     ShadowTexture(u16, int, u16);
 
+    virtual void InitList(); // at 0x18
+
     void Calc();
     void Draw(Screen*, bool, bool, bool);
+
+    void DrawQuad(const nw4r::math::MTX34& rMtx, const GXColor& rColor) const;
 
     void Replace(EGG::ModelEx* pModelEx, const char* pName);
 
@@ -33,7 +37,8 @@ public:
     u16 SHORT_0x70;
     char UNK_0x72[0x74 - 0x72];
     f32 FLOAT_0x74;
-    char UNK_0x78[0xE4 - 0x78];
+    nw4r::math::VEC3 VEC_0x78;
+    char UNK_0x84[0xE4 - 0x84];
     // TO-DO: May not be base
     PostEffectBase* POST_EFF_0xE4;
     PostEffectBase* POST_EFF_0xE8;
