@@ -238,6 +238,24 @@ public:
     }
     /**
      * @brief Attempts to start the specified system sound effect
+     * @details Same as startSystemSe, but calls the u32 overload of startSound,
+     * which has its own vtable slot.
+     *
+     * @param id Sound ID
+     * @return Success
+     */
+    bool playSystemSe(u32 id) {
+        if (mIsDisableFanfare) {
+            const char* pName = getSoundArchive().GetSoundLabelString(id);
+            if (pName[7] == 'B' && pName[8] == 'G' && pName[9] == 'M') {
+                return false;
+            }
+        }
+
+        return startSound(&mHandleSystemSe, id);
+    }
+    /**
+     * @brief Attempts to start the specified system sound effect
      *
      * @param pName Sound name
      * @return Success
