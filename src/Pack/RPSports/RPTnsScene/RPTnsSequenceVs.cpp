@@ -48,7 +48,8 @@ void RPTnsSequenceVs::Start::Calc() {
 
     pPlayerMgr->ClearFlag(RPTnsPlayer::EFlag_CanToss);
     pRule->StartMatch();
-    pMain->GetDrawManager()->SetSplit(pSequenceMgr->IsVersus());
+    BOOL isSplit = pSequenceMgr->IsVersus();
+    pMain->GetDrawManager()->SetSplit(isSplit);
 
     int i = RPTnsPlayerManager::cPlayerNum - 1;
     do {
@@ -175,8 +176,8 @@ static inline void WatchTeam(RPTnsMain* pMain, int player) {
  */
 void RPTnsSequenceVs::Replay::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
-    RPTnsReplay* pReplay = pMain->GetReplay();
     RPTnsRuleMatch* pRule = pMain->GetSequenceManager()->GetRuleMatch();
+    RPTnsReplay* pReplay = pMain->GetReplay();
 
     if (IsFirst(294)) {
         pMain->GetObjManager()->mpDemoCameraCtrl->SetControl(FALSE);
@@ -235,7 +236,9 @@ void RPTnsSequenceVs::Replay::Calc() {
 
         pReplay->Start(2);
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(3, TRUE);
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraReplay->mpBall =
+        RPTnsCameraReplay* pCamera =
+            pMain->GetDrawManager()->GetCameraManager(0)->mpCameraReplay;
+        pCamera->mpBall =
             RPTnsMain::GetInstance()->GetBallManager()->GetFirstBall();
         pMain->GetDrawManager()->EnableDof();
         pMain->GetDrawManager()->SetSplit(FALSE);
@@ -297,7 +300,7 @@ void RPTnsSequenceVs::Next::Calc() {
     RPTnsSequenceManager* pSequenceMgr = pMain->GetSequenceManager();
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
-    RPTnsRuleMatch* pRule = pSequenceMgr->GetRuleMatch();
+    RPTnsRuleMatch* pRule = pMain->GetSequenceManager()->GetRuleMatch();
 
     if (IsFirst(489)) {
         RPSndAudioMgr::GetInstance()->stopStream(30);
@@ -324,7 +327,8 @@ void RPTnsSequenceVs::Next::Calc() {
             4;
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->unk70 = 0;
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->unk70 = 0;
-        pMain->GetDrawManager()->SetSplit(pSequenceMgr->IsVersus());
+        BOOL isSplit = pSequenceMgr->IsVersus();
+        pMain->GetDrawManager()->SetSplit(isSplit);
         pMain->GetDrawManager()->DisableDof();
         pMain->GetReplay()->Stop();
         RPSportsBaseScene::GetInstance()->GetLytReplay()->Hide();
@@ -362,13 +366,17 @@ void RPTnsSequenceVs::Next::Calc() {
  */
 static inline BOOL IsAllCpu(RPTnsPlayerManager* pPlayerMgr) {
     int i = RPTnsPlayerManager::cPlayerNum - 1;
+    BOOL isAllCpu = TRUE;
+
     do {
-        if (pPlayerMgr->GetPlayer(i)->mCtrlKind != RPTnsPlayerManager::ECtrl_Cpu) {
-            return FALSE;
+        if (pPlayerMgr->GetPlayer(i)->mCtrlKind !=
+            RPTnsPlayerManager::ECtrl_Cpu) {
+            isAllCpu = FALSE;
+            break;
         }
     } while (--i >= 0);
 
-    return TRUE;
+    return isAllCpu;
 }
 
 /**
@@ -385,9 +393,9 @@ static inline BOOL IsTeamPlayer(RPTnsPlayer* pPlayer0, RPTnsPlayer* pPlayer1) {
 void RPTnsSequenceVs::GameSet::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
     RPTnsSequenceManager* pSequenceMgr = pMain->GetSequenceManager();
+    RPTnsRuleMatch* pRule = pMain->GetSequenceManager()->GetRuleMatch();
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
-    RPTnsRuleMatch* pRule = pSequenceMgr->GetRuleMatch();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(601)) {
@@ -399,20 +407,25 @@ void RPTnsSequenceVs::GameSet::Calc() {
     }
 
     if (IsFirst(610)) {
-        pMain->GetDrawManager()->SetSplit(pSequenceMgr->IsVersus());
+        BOOL isSplit = pSequenceMgr->IsVersus();
+        pMain->GetDrawManager()->SetSplit(isSplit);
     }
 
     int winner = pRule->mWinner;
     BOOL isSwap = FALSE;
 
-    if (IsAllCpu(pMain->GetPlayerManager()) && winner == 1) {
+    if (IsAllCpu(pPlayerMgr) && winner == 1) {
         isSwap = TRUE;
         winner = 0;
     }
 
     if (!pMain->GetDrawManager()->mIsSplit) {
-        if (IsTeamPlayer(pPlayerMgr->GetPlayer(pRule->GetPlayerAt(1)),
-                         pPlayerMgr->GetPlayer(pRule->GetPlayerAt(3)))) {
+        RPTnsPlayer* pPlayer0 = pPlayerMgr->GetPlayer(pRule->GetPlayerAt(1));
+        RPTnsPlayer* pPlayer1 = pPlayerMgr->GetPlayer(pRule->GetPlayerAt(3));
+        int kind0 = pPlayer0->mCtrlKind;
+        int kind1 = pPlayer1->mCtrlKind;
+        if (kind0 == RPTnsPlayerManager::ECtrl_Player ||
+            kind1 == RPTnsPlayerManager::ECtrl_Player) {
             winner ^= 1;
             isSwap = TRUE;
         }
@@ -423,7 +436,7 @@ void RPTnsSequenceVs::GameSet::Calc() {
         do {
             pMain->GetDrawManager()
                 ->GetCameraManager(i)
-                ->mpCameraGameSet->SetLoser(winner != i);
+                ->mpCameraGameSet->SetLoser(i != winner);
             pMain->GetDrawManager()
                 ->GetCameraManager(i)
                 ->mpCameraGameSet->unk64 = i == 0 ? isSwap != 0 : TRUE;
@@ -439,18 +452,18 @@ void RPTnsSequenceVs::GameSet::Calc() {
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mFlags &=
             ~2;
 
-        i = RPTnsPlayerManager::cPlayerNum - 1;
+        int j = RPTnsPlayerManager::cPlayerNum - 1;
         do {
-            RPTnsPlayer* pPlayer = pPlayerMgr->GetPlayer(i);
+            RPTnsPlayer* pPlayer = pPlayerMgr->GetPlayer(j);
             pPlayer->StartGameSet();
 
-            if (pRule->mWinner != pPlayer->GetTeam()) {
+            if (pRule->GetWinner() != pPlayer->GetTeam()) {
                 pPlayer->mpMove->unk48 = 0.0f;
                 pPlayer->mFlags |= RPTnsPlayer::EFlag_4;
             } else {
                 pPlayer->mFlags |= RPTnsPlayer::EFlag_2;
             }
-        } while (--i >= 0);
+        } while (--j >= 0);
 
         pMain->GetObjManager()->Disable(RPTnsObjManager::EObj_Net0);
         pMain->GetObjManager()->GetAudience()->Cheer();
@@ -561,11 +574,12 @@ void RPTnsSequenceVs::Result::Calc() {
                 continue;
             }
 
-            // A player that controls both characters keeps the best skill
+            // @bug This compares the skill with that of another channel's
+            // partner. The test for the same channel looks inverted.
             f32 skill = pPlayer->mpData->mSkill;
             if (pPlayer->GetPlayerXor2()->mCtrlKind ==
                     RPTnsPlayerManager::ECtrl_Player &&
-                channel == pPlayer->GetPlayerXor2()->mpData->mChannel) {
+                channel != pPlayer->GetPlayerXor2()->mpData->mChannel) {
                 if (pScene->GetLytSkillGraph()->GetSkillLevel(channel) >
                     skill) {
                     skill = pScene->GetLytSkillGraph()->GetSkillLevel(channel);
@@ -579,8 +593,9 @@ void RPTnsSequenceVs::Result::Calc() {
                 RPSportsPlayerMgr::GetInstance()->GetPlayer(channel);
             pSportsPlayer->AddStandardPlayCount(static_cast<u16>(shotNum));
 
-            if (pPlayer->GetTeam() ==
-                pMain->GetSequenceManager()->GetRuleMatch()->mWinner) {
+            int winner =
+                pMain->GetSequenceManager()->GetRuleMatch()->GetWinner();
+            if (pPlayer->GetTeam() == winner) {
                 int id0 = pOpponent0->mpData->mCpuId;
                 int id1 = pOpponent1->mpData->mCpuId;
                 if (id0 == 0 || id1 == 0) {
