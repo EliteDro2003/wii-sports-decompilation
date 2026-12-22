@@ -94,16 +94,6 @@ extern "C" void fn_80342D00(void* pLane) {
 
 static const int OBSTACLE_MAX = 48;
 
-// The original's assignment from VEC3 copies the components one by one
-struct RPBowPoint : public nw4r::math::VEC3 {
-    RPBowPoint& operator=(const nw4r::math::VEC3& rVec) {
-        x = rVec.x;
-        y = rVec.y;
-        z = rVec.z;
-        return *this;
-    }
-};
-
 static inline nw4r::math::VEC3 ScaleVec(const nw4r::math::VEC3* pVec,
                                         f32 scale) {
     nw4r::math::VEC3 out;

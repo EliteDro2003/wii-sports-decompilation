@@ -14,7 +14,6 @@
 // TODO: RPBowLane::VF_0x28, the pin and ball outline test, is missing.
 // The functions are in reverse order: the compiler emits them last to first.
 
-#define PIN_BOUNDS(pPin) reinterpret_cast<RPBowBoundsPair*>(pPin)
 extern RPBowWallTriangle lbl_804AA0B8[4];
 
 extern "C" {

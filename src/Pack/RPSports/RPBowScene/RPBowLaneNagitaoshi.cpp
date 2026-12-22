@@ -8,8 +8,9 @@
 
 #include <egg/gfxe.h>
 
+#include <cmath>
+
 // NOTE: No official symbols exist for this unit. Names are guesses.
-// TODO: VF_0x20, VF_0x38 and VF_0x3C are not decompiled.
 // The functions are in reverse order: the compiler emits them last to first.
 
 // The Power Throws copy of the physics tuning (defined in
@@ -22,6 +23,8 @@ void fn_801C3ABC(f32 x, f32 y, f32 z);
 void fn_801C3AD0(u32 color, int arg1, int arg2);
 void fn_803256C4(void* pLane, BowlingPhysicsData* pData);
 void fn_80329350(LaneBvhData* pBvh);
+extern f32 lbl_804BF9C0;
+void fn_80329E04(PinPhysicsBody* pBody);
 void fn_80329658(PinPhysicsBody* pBody, bool flag0, bool flag1, bool flag2);
 void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
                  f32 param168, f32 param16C, void* p258, void* p260,
@@ -386,6 +389,278 @@ void RPBowLaneNagitaoshi::VF_0x1C() {
  */
 extern "C" void fn_8033A558(void* pLane) {
     fn_803256C4(pLane, &lbl_804BCE80);
+}
+
+/**
+ * @brief Collides the pin's outline with the floor and the two walls
+ */
+void RPBowLaneNagitaoshi::VF_0x20(PinPhysicsBody* pPin,
+                                  BowlingPhysicsData* pData, ThrowContext*,
+                                  nw4r::math::MTX34* pMtx,
+                                  nw4r::math::MTX34* pRestMtx,
+                                  nw4r::math::MTX34* pInvMtx) {
+    nw4r::math::VEC3 normals[3] = {nw4r::math::VEC3(0.0f, 1.0f, 0.0f),
+                                   nw4r::math::VEC3(1.0f, 0.0f, 0.0f),
+                                   nw4r::math::VEC3(-1.0f, 0.0f, 0.0f)};
+    nw4r::math::VEC3 points[3] = {
+        nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
+        nw4r::math::VEC3(0.5f * -pData->field_14, 0.0f, 0.0f),
+        nw4r::math::VEC3(0.5f * pData->field_14, 0.0f, 0.0f)};
+    f32 rates[3] = {pData->field_9C, field_0x2094, field_0x2094};
+    bool isNear[3] = {true, false, false};
+
+    if (pPin->state.position.x <
+        0.5f * -pData->field_14 + (pData->field_8C - pData->field_90)) {
+        isNear[1] = true;
+    }
+    if (pPin->state.position.x >
+        0.5f * pData->field_14 - (pData->field_8C - pData->field_90)) {
+        isNear[2] = true;
+    }
+
+    nw4r::math::VEC3 toBall = BALL_POS - RPBowVector(pPin->state.position);
+    if (nw4r::math::VEC3Len(&toBall) <
+        1.5f + (pData->field_110 + (pData->field_8C - pData->field_90))) {
+        rates[1] = rates[2] = 1.0f;
+    }
+
+    for (int i = 0; i < 3; i++) {
+        if (!isNear[i]) {
+            continue;
+        }
+
+        nw4r::math::VEC3 up = normals[i];
+        nw4r::math::VEC3 floor = points[i];
+        nw4r::math::VEC3 localUp;
+        nw4r::math::VEC3TransformNormal(&localUp, pInvMtx, &up);
+
+        nw4r::math::VEC3 out;
+        nw4r::math::VEC3 side;
+        nw4r::math::VEC3 axis(0.0f, 1.0f, 0.0f);
+        if (nw4r::math::VEC3Dot(&axis, &localUp) >= 0.999999f) {
+            side = nw4r::math::VEC3(1.0f, 0.0f, 0.0f);
+        } else {
+            nw4r::math::VEC3Cross(&side, &axis, &localUp);
+            nw4r::math::VEC3Normalize(&side, &side);
+        }
+        nw4r::math::VEC3Cross(&out, &axis, &side);
+        nw4r::math::VEC3Normalize(&out, &out);
+
+        for (int j = 0; j < MAX_ROWS; j += 2) {
+            int num = (j == 0) + 1;
+            for (int k = 0; k < num; k++) {
+                RPBowPoint local;
+                if (k != 0) {
+                    local = field_0x2954[j] +
+                            -out * static_cast<f32*>(pPin->unkPtr_0x254)[j];
+                } else {
+                    local = field_0x2954[j] +
+                            out * static_cast<f32*>(pPin->unkPtr_0x254)[j];
+                }
+
+                nw4r::math::VEC3 point;
+                nw4r::math::VEC3Transform(&point, pMtx, &local);
+                nw4r::math::VEC3 rel = point - floor;
+                f32 depth = -nw4r::math::VEC3Dot(&rel, &up);
+                if (depth > 0.0f) {
+                    nw4r::math::VEC3 prev;
+                    nw4r::math::VEC3Transform(&prev, pRestMtx, &local);
+                    nw4r::math::VEC3 vel = point - prev;
+                    f32 speed = -nw4r::math::VEC3Dot(&vel, &up);
+                    fn_80328918(PIN_BOUNDS(pPin), up * depth * pData->field_154);
+
+                    if (speed < 0.0f) {
+                        continue;
+                    }
+                    if (speed < depth) {
+                        speed = depth;
+                    }
+
+                    fn_803281C4(pPin, point,
+                                up * (speed * rates[i] + pData->field_98),
+                                pData->field_F8, 1, 1);
+
+                    if (!PIN_HIT(pPin)->hasLaneSound && pData->field_246 &&
+                        j != 0) {
+                        f32 volume = (speed - pData->field_22C) /
+                                     (pData->field_230 - pData->field_22C);
+                        if (volume > 0.0f) {
+                            if (volume > 1.0f) {
+                                volume = 1.0f;
+                            }
+                            fn_80316070(PIN_HIT(pPin)->pSound, flag_0x2078,
+                                        volume);
+                            PIN_HIT(pPin)->hasLaneSound = true;
+                        }
+                    }
+
+                    if (i == 0) {
+                        nw4r::math::VEC3 slide = vel;
+                        slide.y = 0.0f;
+                        if (0.0f != slide.x * slide.x + slide.z * slide.z) {
+                            nw4r::math::VEC3 friction = -slide;
+                            nw4r::math::VEC3Normalize(&friction, &friction);
+                            friction *= pData->field_A0 * speed;
+                            if (nw4r::math::VEC3Dot(&friction, &friction) >
+                                nw4r::math::VEC3Dot(&slide, &slide)) {
+                                fn_803281C4(pPin, point, -slide,
+                                            pData->field_A4, 1, 1);
+                            } else {
+                                fn_803281C4(pPin, point, friction,
+                                            pData->field_A4, 1, 1);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * @brief Collides the pins with each other
+ */
+void RPBowLaneNagitaoshi::VF_0x38(BowlingPhysicsData* pData,
+                                  ThrowContext* pThrow) {
+#define PIN(i) pPinManager->pPinBodies[i]
+    if (pThrow->flag_0xFB || pThrow->field_0x58) {
+        for (int i = 0; i < pinCount; i++) {
+            if (field_0x2938.pinBits[i / 30] & 1 << i % 30) {
+                fn_80329E04(PIN(i));
+            }
+        }
+    }
+
+    f32 reachSq[8];
+    for (int i = 0; i < 8; i++) {
+        f32 reach = 2.4f + PIN(0)->pinVecs[i].field_0x18;
+        reachSq[i] = reach * reach;
+    }
+
+    for (int i = 0; i < pinCount - 1; i++) {
+        for (int j = i + 1; j < pinCount; j++) {
+            f32 x = PIN(i)->state.position.x - PIN(j)->state.position.x;
+            if (x < -4.7f || x > 4.7f) {
+                continue;
+            }
+            f32 z = PIN(i)->state.position.z - PIN(j)->state.position.z;
+            if (z < -4.7f || z > 4.7f) {
+                continue;
+            }
+            if (x * x + z * z > 22.089998f) {
+                continue;
+            }
+
+            PinSubVecs* pVecsA = PIN(i)->pinVecs;
+            PinSubVecs* pVecsB = PIN(j)->pinVecs;
+            bool isNearA[16];
+            bool isNearB[16];
+            RPBowPoint diff;
+            for (int k = 0; k < 8; k++) {
+                diff = pVecsA[k].vec1 - PIN(j)->state.position;
+                if (nw4r::math::VEC3Dot(&diff, &diff) < reachSq[k]) {
+                    isNearA[k] = true;
+                } else {
+                    isNearA[k] = false;
+                }
+                diff = pVecsB[k].vec1 - PIN(i)->state.position;
+                if (nw4r::math::VEC3Dot(&diff, &diff) < reachSq[k]) {
+                    isNearB[k] = true;
+                } else {
+                    isNearB[k] = false;
+                }
+            }
+
+            for (int k = 0; k < 8; k++) {
+                if (!isNearA[k]) {
+                    continue;
+                }
+
+                for (int l = 0; l < 8; l++) {
+                    if (!isNearB[l]) {
+                        continue;
+                    }
+
+                    f32 reach = pVecsA[k].field_0x18 + pVecsB[l].field_0x18;
+                    nw4r::math::VEC3 delta;
+                    delta.x = pVecsA[k].vec1.x - pVecsB[l].vec1.x;
+                    if (delta.x < -reach || delta.x > reach) {
+                        continue;
+                    }
+                    delta.y = pVecsA[k].vec1.y - pVecsB[l].vec1.y;
+                    if (delta.y < -reach || delta.y > reach) {
+                        continue;
+                    }
+                    delta.z = pVecsA[k].vec1.z - pVecsB[l].vec1.z;
+                    if (delta.z < -reach || delta.z > reach) {
+                        continue;
+                    }
+
+                    f32 distSq = nw4r::math::VEC3Dot(&delta, &delta);
+                    if (distSq < reach * reach) {
+                        f32 dist = std::sqrt(distSq);
+                        nw4r::math::VEC3 normal = delta / dist;
+                        nw4r::math::VEC3 relVel =
+                            pVecsB[l].vec2 - pVecsA[k].vec2;
+                        f32 depth = 0.5f * (pVecsA[k].field_0x18 +
+                                            pVecsB[l].field_0x18 - dist);
+                        f32 speedA = static_cast<f32>(std::fabs(
+                            nw4r::math::VEC3Dot(&normal, &pVecsA[k].vec2)));
+                        f32 speedB = static_cast<f32>(std::fabs(
+                            nw4r::math::VEC3Dot(&normal, &pVecsB[l].vec2)));
+                        f32 speed =
+                            0.5f * nw4r::math::VEC3Dot(&normal, &relVel);
+                        if (speedA < lbl_804BF9C0) {
+                            speedA = lbl_804BF9C0;
+                        }
+                        if (speedB < lbl_804BF9C0) {
+                            speedB = lbl_804BF9C0;
+                        }
+
+                        f32 total = speedA + speedB;
+                        f32 shareA = speedA / total;
+                        f32 shareB = speedB / total;
+                        f32 power =
+                            depth * pData->field_68 + speed * pData->field_6C;
+                        nw4r::math::VEC3 forceA = normal * power * shareB;
+                        nw4r::math::VEC3 forceB = -normal * power * shareA;
+                        if (speed > 0.0f) {
+                            forceA += normal * pData->field_C0 * speed;
+                            forceB += -normal * pData->field_C0 * speed;
+                        }
+
+                        fn_803281C4(PIN(i),
+                                    pVecsA[k].vec1 -
+                                        normal * pVecsA[k].field_0x18,
+                                    forceA, pData->field_C4, 1, 1);
+                        fn_803281C4(PIN(j),
+                                    pVecsB[l].vec1 +
+                                        normal * pVecsB[l].field_0x18,
+                                    forceB, pData->field_C4, 1, 1);
+
+                        if (!(PIN_HIT(PIN(i))->pinSoundFlags[j / 30] &
+                              1 << j % 30) &&
+                            pData->field_245) {
+                            f32 volume = (speed - pData->field_224) /
+                                         (pData->field_228 - pData->field_224);
+                            if (volume > 0.0f) {
+                                if (volume > 1.0f) {
+                                    volume = 1.0f;
+                                }
+                                fn_8031617C(PIN_HIT(PIN(i))->pSound,
+                                            flag_0x2078, volume, volume);
+                                PIN_HIT(PIN(i))->pinSoundFlags[j / 30] |=
+                                    1 << j % 30;
+                                PIN_HIT(PIN(j))->pinSoundFlags[i / 30] |=
+                                    1 << i % 30;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+#undef PIN
 }
 
 /**

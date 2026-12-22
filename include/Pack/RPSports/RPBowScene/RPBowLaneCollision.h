@@ -60,6 +60,7 @@ struct RPBowPinHitState {
 };
 
 #define PIN_HIT(pPin) reinterpret_cast<RPBowPinHitState*>(pPin)
+#define PIN_BOUNDS(pPin) reinterpret_cast<RPBowBoundsPair*>(pPin)
 
 #define LANE_BALL reinterpret_cast<RPSportsUtlModelRigid*>(unkPtr_0x18)
 #define BALL_POS static_cast<EGG::Vector3f&>(LANE_BALL->GetPos())
@@ -114,6 +115,16 @@ static inline const f32& GetBallRadius(const RPBowBallView* pBall) {
 struct RPBowVector : public EGG::Vector3f {
     RPBowVector(const nw4r::math::VEC3& rVec)
         : EGG::Vector3f(rVec.x, rVec.y, rVec.z) {}
+};
+
+// The original's assignment from VEC3 copies the components one by one
+struct RPBowPoint : public nw4r::math::VEC3 {
+    RPBowPoint& operator=(const nw4r::math::VEC3& rVec) {
+        x = rVec.x;
+        y = rVec.y;
+        z = rVec.z;
+        return *this;
+    }
 };
 
 static inline void SetContactPlane(ThrowPosState_A* pContact,
