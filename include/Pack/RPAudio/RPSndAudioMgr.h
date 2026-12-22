@@ -420,8 +420,10 @@ public:
      * @return Success
      */
     bool startWaveSound(const char* pName) {
-        if (pName[0] == 'B' && pName[1] == 'g' && pName[2] == 'm') {
-            return false;
+        if (mIsDisableFanfare) {
+            if (pName[0] == 'B' && pName[1] == 'g' && pName[2] == 'm') {
+                return false;
+            }
         }
 
         return startSound(&mHandleWaveSound, pName);
