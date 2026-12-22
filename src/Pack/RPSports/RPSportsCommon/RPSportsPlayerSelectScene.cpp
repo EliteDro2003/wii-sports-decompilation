@@ -349,55 +349,7 @@ void RPSysPlayerSelectScene::Calculate() {
     } else if (mState == EState_Hand) {
         CalcHandSelect();
     } else if (mState == EState_ConfirmStart) {
-        mIsSaved = false;
-        RP_GET_INSTANCE(RPSysCursorDrawMgr)->createActiveCursor();
-
-        RPSportsPlayerNumSelectMgr::Arg arg;
-
-        // TODO: The two loops below use different saved registers (r27..r29)
-        arg.num = RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
-        for (int i = 0; i < arg.num; i++) {
-            arg.pAvatars[i] = mpKokeshiMgr->GetEntry(i)->pHead;
-            arg.controllers[i] = RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(i);
-        }
-
-        if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
-            if (sLastConfirmTime == 0) {
-                mSkipAdvice = 1;
-            } else if (RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID() ==
-                       RPSysSceneCreator::ESceneID_RPSportsPhysicalMenuScene) {
-                mSkipAdvice = 1;
-            } else if (static_cast<u32>(OS_TICKS_TO_SEC(OSGetTime())) -
-                           sLastConfirmTime <
-                       ADVICE_INTERVAL) {
-                mSkipAdvice = 1;
-            } else {
-                mSkipAdvice = 0;
-            }
-        } else {
-            mSkipAdvice = -1;
-        }
-
-        arg.advice = mSkipAdvice;
-        arg.isABPress = IsABPressScene();
-
-        RPSportsPlayerNumSelectMgr::GetInstance()->Start(arg);
-
-        mpKokeshiMgr->Reset();
-        mpKokeshiMgr->SetLayout(2,
-                    RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum());
-        mpKokeshiMgr->SetVisible(true);
-
-        for (int i = 0; i < RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
-             i++) {
-            mpKokeshiMgr->Show(RPSportsPlayerNumSelectMgr::GetInstance()->Get3DPane(i),
-                        NULL,
-                        mpKokeshiMgr->GetEntry(i)->group,
-                        mpKokeshiMgr->GetEntry(i)->index);
-        }
-
-        mpMenuFrame->HidePlayer();
-        mState = EState_Confirm;
+        StartConfirm();
     } else if (mState == EState_Confirm) {
         CalcConfirm();
     } else if (mState == EState_ChangeScene) {
@@ -553,7 +505,7 @@ void RPSysPlayerSelectScene::StartMiiSelect() {
         ->createPlayerCursor(static_cast<RPSysCursorDrawMgr::EPlayer>(mPlayer));
 
     mpKokeshiMgr->Reset();
-    mpKokeshiMgr->SetLayout(0, 1);
+    mpKokeshiMgr->SetLayout(RPSportsKokeshiMgr::ELayout_Icon, 1);
     mpSelectMgr->Reset(mPlayer);
     mState = EState_Mii;
 }
@@ -668,7 +620,8 @@ void RPSysPlayerSelectScene::StartHandSelect() {
                     player);
 
     // TODO: The compiler merges the last three branches here. The original
-    // keeps all four
+    // keeps all four (12 lines differ). Inline setters, one getter call per
+    // branch, early returns and a switch do not help
     s32 id = RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID();
     if (id == RPSysSceneCreator::ESceneID_RPTnsScene) {
         pLyt->SetSport(RPSportsLytHandSelect::ESport_All);
@@ -682,7 +635,7 @@ void RPSysPlayerSelectScene::StartHandSelect() {
     pLyt->Start();
 
     mpKokeshiMgr->Reset();
-    mpKokeshiMgr->SetLayout(1, 1);
+    mpKokeshiMgr->SetLayout(RPSportsKokeshiMgr::ELayout_1, 1);
     mpKokeshiMgr->SetVisible(true);
     mpKokeshiMgr->Show(mpMenuFrame->GetModelPane(), NULL,
                 mpKokeshiMgr->GetEntry(mPlayer)->group,
@@ -738,6 +691,60 @@ void RPSysPlayerSelectScene::CalcHandSelect() {
     } else if (pLyt->IsBack()) {
         mState = EState_MiiStart;
     }
+}
+
+/**
+ * @brief Sets up the final confirmation
+ */
+inline void RPSysPlayerSelectScene::StartConfirm() {
+    mIsSaved = false;
+    RP_GET_INSTANCE(RPSysCursorDrawMgr)->createActiveCursor();
+
+    RPSportsPlayerNumSelectMgr::Arg arg;
+
+    arg.num = RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
+    for (int i = 0; i < arg.num; i++) {
+        arg.pAvatars[i] = mpKokeshiMgr->GetEntry(i)->pHead;
+        arg.controllers[i] = RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(i);
+    }
+
+    if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
+        if (sLastConfirmTime == 0) {
+            mSkipAdvice = 1;
+        } else if (RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID() ==
+                   RPSysSceneCreator::ESceneID_RPSportsPhysicalMenuScene) {
+            mSkipAdvice = 1;
+        } else if (static_cast<u32>(OS_TICKS_TO_SEC(OSGetTime())) -
+                       sLastConfirmTime <
+                   ADVICE_INTERVAL) {
+            mSkipAdvice = 1;
+        } else {
+            mSkipAdvice = 0;
+        }
+    } else {
+        mSkipAdvice = -1;
+    }
+
+    arg.advice = mSkipAdvice;
+    arg.isABPress = IsABPressScene();
+
+    RPSportsPlayerNumSelectMgr::GetInstance()->Start(arg);
+
+    mpKokeshiMgr->Reset();
+    mpKokeshiMgr->SetLayout(RPSportsKokeshiMgr::ELayout_2,
+                            RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum());
+    mpKokeshiMgr->SetVisible(true);
+
+    for (int i = 0; i < RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
+         i++) {
+        mpKokeshiMgr->Show(
+            RPSportsPlayerNumSelectMgr::GetInstance()->Get3DPane(i), NULL,
+            mpKokeshiMgr->GetEntry(i)->group,
+            mpKokeshiMgr->GetEntry(i)->index);
+    }
+
+    mpMenuFrame->HidePlayer();
+    mState = EState_Confirm;
 }
 
 /**

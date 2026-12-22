@@ -102,6 +102,7 @@ private:
     void CalcOldData();
     void StartHandSelect();
     void CalcHandSelect();
+    void StartConfirm();
     void CalcConfirm();
     void CalcChangeScene();
 
