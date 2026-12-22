@@ -14,11 +14,6 @@
 
 #include <egg/core.h>
 
-// TODO: Method of RPTnsDrawManager that its header doesn't declare yet
-extern "C" void fn_8023191C(const RPTnsDrawManager* pMgr,
-                            const nw4r::math::VEC3* pPos,
-                            nw4r::math::VEC3* pOut);
-
 /**
  * @brief Creates the layout and finds its animations and panes
  */
@@ -107,7 +102,7 @@ void RPTnsNameIcon2DItem::OnUpdate() {
     nw4r::math::VEC3 screen;
     BOOL visible = RPTnsMain::GetInstance()->GetDrawManager()->WorldToScreen(
         mViewNo, &pos, &screen);
-    fn_8023191C(RPTnsMain::GetInstance()->GetDrawManager(), &screen, &screen);
+    RPTnsMain::GetInstance()->GetDrawManager()->AdjustAspect(&screen, &screen);
     screen.y += -35.0f;
 
     if (mpParent->IsClamp()) {

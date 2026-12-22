@@ -7,11 +7,6 @@
 #include <Pack/RPUtility/RPUtlDirMath.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
-// TODO: Method of RPTnsDrawManager that its header doesn't declare yet
-extern "C" void fn_8023191C(const RPTnsDrawManager* pMgr,
-                            const nw4r::math::VEC3* pPos,
-                            nw4r::math::VEC3* pOut);
-
 RPTnsMiss2DItem::RPTnsMiss2DItem() : mFlags(0) {}
 
 /**
@@ -67,7 +62,7 @@ void RPTnsMiss2DItem::OnUpdate() {
         screen.y = bottom;
     }
 
-    fn_8023191C(RPTnsMain::GetInstance()->GetDrawManager(), &screen, &screen);
+    RPTnsMain::GetInstance()->GetDrawManager()->AdjustAspect(&screen, &screen);
     mpPaneRoot->SetTranslate(screen);
 
     mpLayout->calc();
