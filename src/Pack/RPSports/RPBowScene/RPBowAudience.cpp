@@ -2,7 +2,7 @@
 #include <Pack/RPUtility/RPUtlRandom.h>
 
 // Forward declarations
-extern u8 lbl_804BF9F8;
+u8 lbl_804BF9F8;
 extern u32 lbl_804BF9F4;
 
 void fn_8034CFC4(NpcIdleState* pIdleState, int param_2, int param_3);

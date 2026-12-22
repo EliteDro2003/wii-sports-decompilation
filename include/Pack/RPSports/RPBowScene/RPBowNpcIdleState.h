@@ -2,7 +2,8 @@
 #define RP_SPORTS_BOW_NPC_IDLE_STATE_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPKernel.h>
+#include <Pack/RPKernel/IRPSysHostIOSocket.h>
+#include <nw4r/math.h>
 
 //! @addtogroup rp_bow
 //! @{

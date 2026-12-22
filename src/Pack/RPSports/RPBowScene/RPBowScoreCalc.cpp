@@ -2,6 +2,10 @@
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
 
+static inline int GetFallenPinCount(const PinStatus& rPins) {
+    return rPins.pinCount - rPins.getStandingPinCount();
+}
+
 extern "C" {
 
 /**
@@ -24,6 +28,7 @@ void fn_8032B3AC(RPBowScoreManager* pMgr) {
  * @return New skill
  */
 f32 fn_8032AFE4(RPBowScoreManager* pMgr, int playerIdx, f32 currentSkill) {
+    f32 skill = currentSkill;
     for (int round = 0; round <= pMgr->field_0x18; round++) {
         for (int i = 0; i < 3; i++) {
             if (!pMgr->playerFrames[playerIdx][round].throws[i]) {
@@ -32,14 +37,13 @@ f32 fn_8032AFE4(RPBowScoreManager* pMgr, int playerIdx, f32 currentSkill) {
 
             int knocked;
             if (i == 0 || pMgr->playerFrames[playerIdx][round].pins[i - 1].getStandingPinCount() == 0) {
-                knocked = pMgr->playerFrames[playerIdx][round].pins[i].pinCount -
-                          pMgr->playerFrames[playerIdx][round].pins[i].getStandingPinCount();
+                knocked = GetFallenPinCount(pMgr->playerFrames[playerIdx][round].pins[i]);
             } else {
                 knocked = pMgr->playerFrames[playerIdx][round].pins[i - 1].getStandingPinCount() -
                           pMgr->playerFrames[playerIdx][round].pins[i].getStandingPinCount();
             }
 
-            currentSkill = currentSkill * pMgr->mSkillKeep +
+            skill = skill * pMgr->mSkillKeep +
                            pMgr->mPinWeight *
                                ((f32)knocked * (f32)knocked / pMgr->mPinScale);
         }
@@ -50,20 +54,20 @@ f32 fn_8032AFE4(RPBowScoreManager* pMgr, int playerIdx, f32 currentSkill) {
         total += pMgr->playerFrames[playerIdx][round].roundScore;
     }
 
-    return currentSkill * pMgr->mScoreKeep + total * pMgr->mScoreWeight;
+    return skill * pMgr->mScoreKeep + total * pMgr->mScoreWeight;
 }
 
 /**
  * @brief Computes the streak bonus from the flag list
  */
-void fn_8032AE9C(RPBowSkillRecord* pRecord) {
+f32 fn_8032AE9C(RPBowSkillRecord* pRecord) {
     RPBowSkillFlags* pFlags = &pRecord->mFlags;
     int streak = 0;
-    int add;
     int bonus = 0;
 
     for (int i = 0; i < pFlags->numFlags; i++) {
         if (pFlags->flags[i]) {
+            int add;
             streak++;
 
             if (streak >= 1 && streak <= 5) {
@@ -84,9 +88,10 @@ void fn_8032AE9C(RPBowSkillRecord* pRecord) {
     }
 
     int best = 0;
+    int run;
     for (int i = 0; i < pFlags->numFlags - 1; i++) {
         if (pFlags->flags[i]) {
-            int run = 1;
+            run = 1;
             for (i++; i < pFlags->numFlags; i++) {
                 if (!pFlags->flags[i]) {
                     break;
@@ -100,7 +105,9 @@ void fn_8032AE9C(RPBowSkillRecord* pRecord) {
         }
     }
 
-    pRecord->field_0xDC = 0.8f * bonus + best * 10;
+    f32 score = 0.8f * bonus + best * 10;
+    pRecord->field_0xDC = score;
+    return score;
 }
 
 /**

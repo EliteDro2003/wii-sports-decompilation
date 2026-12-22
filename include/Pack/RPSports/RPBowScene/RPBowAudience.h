@@ -2,7 +2,9 @@
 #define RP_SPORTS_BOW_AUDIENCE_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPKernel.h>
+#include <Pack/RPKernel/IRPSysHostIOSocket.h>
+#include <Pack/RPKernel/RPSysKokeshi.h>
+#include <nw4r/math.h>
 #include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowNpcIdleState.h>
 

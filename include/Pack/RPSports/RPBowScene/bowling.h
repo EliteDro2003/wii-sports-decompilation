@@ -1768,7 +1768,8 @@ struct RPBowSkillRecord {
 
 extern "C" {
 void fn_8032AE54(RPBowSkillRecord* pRecord);
-void fn_8032AE9C(RPBowSkillRecord* pRecord);
+// NOTE: The return value is inferred from f1. The known caller ignores it.
+f32 fn_8032AE9C(RPBowSkillRecord* pRecord);
 f32 fn_8032AFE4(RPBowScoreManager* pMgr, int playerIdx, f32 currentSkill);
 void fn_8032B3AC(RPBowScoreManager* pMgr);
 }

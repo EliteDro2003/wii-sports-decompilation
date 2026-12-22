@@ -25,14 +25,14 @@ struct NpcIdleParams {
     f32 jumpVelocity;     // at 0x38
     f32 spinRate;         // at 0x3C
     f32 spinTurnSpeed;    // at 0x40
+    u32 field_0x44;       // at 0x44 (not set or read here)
 };
 
-// TODO: The original fills this table from a static initializer
-// (fn_8034D094), and the table lives in .bss outside this unit's split.
-extern "C" NpcIdleParams lbl_804BD2A0;
+NpcIdleParams lbl_804BD2A0;
 
-extern int lbl_804BF9F0;
-extern int lbl_804BF9F4;
+// The action every NPC reacts to, and a counter that goes up with each one
+int lbl_804BF9F0;
+int lbl_804BF9F4;
 
 enum {
     IDLE_STATE_LOOK,
@@ -41,6 +41,9 @@ enum {
     IDLE_STATE_SPIN_JUMP,
 };
 
+/**
+ * @brief Sets the tuning values of the idle behavior
+ */
 extern "C" void fn_8034D094() {
     lbl_804BD2A0.turnChance = 120;
     lbl_804BD2A0.turnRange = 100.0f;
@@ -193,9 +196,8 @@ NpcIdleStateSub* fn_8034C95C(NpcIdleState* pIdleState) {
             pIdleState->sub.field_0x34 = 1.0f;
         }
 
-        pIdleState->sub.targetRotation =
-            180.0f +
-            2.0f * (360.0f * (f32)std::sin(0.5f * (3.14159f * pIdleState->sub.field_0x34)));
+        f32 spin = std::sin(0.5f * (3.14159f * pIdleState->sub.field_0x34));
+        pIdleState->sub.targetRotation = 180.0f + 2.0f * (360.0f * spin);
 
         if (pIdleState->sub.field_0x34 > 0.99f) {
             pIdleState->sub.targetRotation = 180.0f;
