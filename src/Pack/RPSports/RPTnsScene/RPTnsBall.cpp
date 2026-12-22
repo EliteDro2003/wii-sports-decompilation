@@ -49,34 +49,6 @@ inline void RPTnsBall::ClearTrail() {
  */
 RPTnsBall::~RPTnsBall() {}
 
-// TODO: The vtable of this class comes before the one of RPTnsBall in .data. The
-// original has it after.
-
-/**
- * @brief Recorder of the visibility of a ball
- */
-class RPTnsBallRecorder : public RPGrpModelRecorder<RPTnsBall::Record> {
-public:
-    explicit RPTnsBallRecorder(u16 frames)
-        : RPGrpModelRecorder<RPTnsBall::Record>(frames) {}
-
-    virtual void Copy(RPTnsBall::Record& rDst,
-                      const RPTnsBall::Record& rSrc) const { // at 0xC
-        rDst = rSrc;
-    }
-
-    virtual void Interpolate(RPTnsBall::Record& rDst,
-                             const RPTnsBall::Record& rFrame0,
-                             const RPTnsBall::Record& /* rFrame1 */,
-                             f32 /* t */) const { // at 0x10
-        rDst = rFrame0;
-    }
-
-    virtual void Clear(RPTnsBall::Record& rFrame) const { // at 0x14
-        std::memset(&rFrame, 0, sizeof(RPTnsBall::Record));
-    }
-};
-
 /**
  * @brief Constructor
  */
