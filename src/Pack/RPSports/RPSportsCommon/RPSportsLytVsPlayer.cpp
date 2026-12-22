@@ -39,12 +39,6 @@ struct UnkSceneObj {
 
 extern "C" UnkSceneObj* lbl_804BF730;
 
-// TODO: RPSportsPlayerMgr.h declares this as a static member, but
-// the calls here pass the manager in r3, so it is a normal member. Fix the
-// header, then call it as pMgr->GetProString(skill).
-extern "C" const wchar_t*
-GetProString__17RPSportsPlayerMgrFf(RPSportsPlayerMgr* pMgr, f32 skill);
-
 /**
  * @brief Constructor
  */
@@ -291,17 +285,17 @@ void RPSportsLytVsPlayer::SetName(f32 skill) {
 
             mpLayout->findTextBox("T_pNameR_00")
                 ->setMessage(pMessage, 0x58C0, 0, 2, pName,
-                             GetProString__17RPSportsPlayerMgrFf(pMgr, skill));
+                             pMgr->GetProString(skill));
             mpLayout->findTextBox("T_pNameR_01")
                 ->setMessage(pMessage, 0x58C0, 0, 2, pName,
-                             GetProString__17RPSportsPlayerMgrFf(pMgr, skill));
+                             pMgr->GetProString(skill));
         } else {
             mpLayout->findTextBox("T_pNameR_00")
                 ->setMessage(pMessage, 0x58C0, 0, 2, pPlayerR->GetName(),
-                             GetProString__17RPSportsPlayerMgrFf(pMgr, skill));
+                             pMgr->GetProString(skill));
             mpLayout->findTextBox("T_pNameR_01")
                 ->setMessage(pMessage, 0x58C0, 0, 2, pPlayerR->GetName(),
-                             GetProString__17RPSportsPlayerMgrFf(pMgr, skill));
+                             pMgr->GetProString(skill));
         }
     } else {
         mpLayout->findTextBox("T_pNameR_00")
