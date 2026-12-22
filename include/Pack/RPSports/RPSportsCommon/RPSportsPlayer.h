@@ -46,7 +46,7 @@ public:
     RPSportsScore GetInitBestScore() const;
     bool IsInitPro() const;
     // 0x801F7B08: sets the training best of the current sport and game.
-    void SetTrainingBest(u16 score);
+    void SetTrainingBest(u16 score) DECOMP_DONT_INLINE;
     // 0x801F7B80: stores a score as the best score.
     void SetScore(const RPSportsScore& rScore);
     // 0x801F7D58

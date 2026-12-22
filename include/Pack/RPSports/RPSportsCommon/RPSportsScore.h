@@ -34,6 +34,12 @@ public:
 
     static f32 ConvertDistance(f32 meters);
 
+    void SetInfo(s32 sport, s32 mode, s32 game) {
+        mSport = sport;
+        mMode = mode;
+        mGame = game;
+    }
+
 public:
     //! Sport the score belongs to (5 = none)
     s32 mSport; // at 0x4

@@ -15,7 +15,7 @@ struct RPSportsBaseSceneView {
     RPSysMessage* pMessage; // at 0x60
 };
 extern "C" RPSportsBaseSceneView* lbl_804BF730;
-extern "C" wchar_t lbl_804BF738[];
+extern "C" wchar_t lbl_804BF738[4];
 
 typedef RPSportsPlayerData::ESport ESport;
 typedef RPSportsPlayerData::EGame EGame;
@@ -102,6 +102,8 @@ RPSportsPlayerData::EHand RPSportsPlayer::GetHandSecondary() const {
     return GetData()->getHandSecondary(static_cast<ESport>(mSport));
 }
 
+// TODO (also GetSkillLevel, IsInitPro, GetProString): the original loads
+// mpSysPlayer after the prologue's stw r0; 2 to 4 lines differ.
 bool RPSportsPlayer::IsPro() const {
     return GetData()->getSkillLevel(static_cast<ESport>(mSport)) >= 1000.0f;
 }
@@ -111,9 +113,10 @@ f32 RPSportsPlayer::GetSkillLevel(int back) const {
     f32 skill = pData->getSkillLevel(static_cast<ESport>(mSport));
 
     if (back > 0) {
-        skill += pData->getSkillGraphPoint(static_cast<ESport>(mSport),
-                                           back - 1) *
-                 0.1f;
+        f32 delta = pData->getSkillGraphPoint(static_cast<ESport>(mSport),
+                                              back - 1) *
+                    0.1f;
+        skill += delta;
     }
 
     return skill;
@@ -123,14 +126,15 @@ void RPSportsPlayer::SetSkillLevel(f32 level) {
     RPSportsPlayerData* pData = GetData();
     f32 old = pData->getSkillLevel(static_cast<ESport>(mSport));
 
-    s16 diff = (int)(10.0f * old) - (int)(10.0f * level);
+    int newI = (int)(10.0f * level);
+    int oldI = (int)(10.0f * old);
+    s16 diff = oldI - newI;
 
     u32 j = 48;
     for (int i = 0; i < 48; i++, j--) {
-        pData->setSkillGraphPoint(
-            diff + pData->getSkillGraphPoint(static_cast<ESport>(mSport),
-                                             j - 1),
-            static_cast<ESport>(mSport), j);
+        s16 point = diff + pData->getSkillGraphPoint(
+                               static_cast<ESport>(mSport), j - 1);
+        pData->setSkillGraphPoint(point, static_cast<ESport>(mSport), j);
     }
 
     pData->setSkillGraphPoint(diff, static_cast<ESport>(mSport), j);
@@ -293,16 +297,23 @@ void RPSportsPlayer::SetScore(const RPSportsScore& rScore) {
     switch (mSport) {
     case 0:
         switch (game) {
-        case 0:
-            GetData()->setBsbHomerunRunsBest(score.GetValue(0));
-            GetData()->setBsbHomerunDistBest(score.GetValue(1));
+        case 0: {
+            u8 runs = score.GetValue(0);
+            GetData()->setBsbHomerunRunsBest(runs);
+            u16 dist = score.GetValue(1);
+            GetData()->setBsbHomerunDistBest(dist);
             break;
-        case 1:
-            GetData()->setBsbUchiwakeBest(score.GetValue(0));
+        }
+        case 1: {
+            u8 best = score.GetValue(0);
+            GetData()->setBsbUchiwakeBest(best);
             break;
-        case 2:
-            GetData()->setBsbRenzokuBest(score.GetValue(0));
+        }
+        case 2: {
+            u8 best = score.GetValue(0);
+            GetData()->setBsbRenzokuBest(best);
             break;
+        }
         }
         break;
     case 3:
@@ -317,10 +328,12 @@ void RPSportsPlayer::SetScore(const RPSportsScore& rScore) {
 }
 
 void RPSportsPlayer::SetTrainingBest(u16 score) {
-    RPSportsPlayerData* pData = GetData();
     EGame game = GetGame();
+    RPSportsPlayerData* pData = GetData();
 
     switch (mSport) {
+    case 0:
+        break;
     case 1:
         pData->setTnsTrainingBest(score, game);
         break;
@@ -372,6 +385,8 @@ static inline u16 GetTrainingBest(const RPSportsPlayerData* pData,
     u16 best = 0;
 
     switch (sport) {
+    case 0:
+        break;
     case 1:
         best = pData->getTnsTrainingBest(game);
         break;
@@ -389,14 +404,14 @@ static inline u16 GetTrainingBest(const RPSportsPlayerData* pData,
     return best;
 }
 
+// TODO: 19 lines differ. The original reloads mSport after storing the
+// score's fields, and keeps each getter result in r0 before the clrlwi.
 RPSportsScore
 RPSportsPlayer::GetBestScore(const RPSportsPlayerData* pData) const {
     int game = GetGame();
 
     RPSportsScore score;
-    score.mSport = mSport;
-    score.mMode = 0;
-    score.mGame = game;
+    score.SetInfo(mSport, 0, game);
 
     switch (mSport) {
     case 0:
@@ -449,6 +464,8 @@ static inline bool IsAllMedal(const RPSportsPlayer* pPlayer, int level) {
     return true;
 }
 
+// TODO: 52 lines differ, saved registers only (the data pointer should be
+// r29, the level counter r26).
 void RPSportsPlayer::SetTrainingMedal(u8 medal, int sport, int game) {
     RPSportsPlayerData* pData = GetData();
 
