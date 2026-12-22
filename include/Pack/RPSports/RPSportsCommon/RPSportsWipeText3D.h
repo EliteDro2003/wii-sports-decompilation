@@ -457,6 +457,12 @@ public:
     virtual bool IsLoop();      // at 0x20
 
 private:
+    /**
+     * @brief Moves an effect to the text model
+     */
+    inline void SetEffectPos(RPSysEffect* pEffect);
+
+private:
     int mTextType;          // at 0x44
     RPSysEffect* mpEffect;  // at 0x48
 };
@@ -568,16 +574,6 @@ public:
             EFlag_Number = 1 << 4,
             EFlag_Score = 1 << 5,
         };
-
-        View()
-            : viewNo(0),
-              targetNo(0),
-              pCamera(NULL),
-              pScreen(NULL),
-              pView(NULL),
-              flags(0),
-              textIdx(-1),
-              numberIdx(-1) {}
 
         RPGrpView* pView;     // at 0x0
         u8 viewNo;            // at 0x4

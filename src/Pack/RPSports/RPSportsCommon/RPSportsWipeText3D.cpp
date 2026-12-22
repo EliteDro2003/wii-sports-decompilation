@@ -139,6 +139,16 @@ RPSportsWipeText3D::RPSportsWipeText3D(u8 sport)
       mActiveViews(0),
       mpCaptureBuffer(NULL) {
 
+    for (int i = 0; i < VIEW_MAX; i++) {
+        mViews[i].viewNo = 0;
+        mViews[i].targetNo = 0;
+        mViews[i].pCamera = NULL;
+        mViews[i].pScreen = NULL;
+        mViews[i].pView = NULL;
+        mViews[i].flags = 0;
+        mViews[i].textIdx = -1;
+        mViews[i].numberIdx = -1;
+    }
     for (int i = 0; i < RPSportsText3D::EType_Max; i++) {
         mpText[i] = NULL;
     }
@@ -1197,6 +1207,13 @@ void RPSportsText3D::Reset() {
     RPSportsText3DBase::Reset();
 }
 
+inline void RPSportsText3D::SetEffectPos(RPSysEffect* pEffect) {
+    nw4r::math::VEC3 pos;
+    GetModelPos(&pos, mpModel);
+    pEffect->setPos(pos);
+    pEffect->setScale(mpModel->GetBaseScale());
+}
+
 void RPSportsText3D::Calc() {
     RPSportsText3DBase::Calc();
 
@@ -1206,12 +1223,7 @@ void RPSportsText3D::Calc() {
         case EType_Win:
             if (static_cast<u32>(mState.GetFrame()) == 0) {
                 mpEffect->create();
-
-                RPSysEffect* pEffect = mpEffect;
-                nw4r::math::VEC3 pos;
-                GetModelPos(&pos, mpModel);
-                pEffect->setPos(pos);
-                pEffect->setScale(mpModel->GetBaseScale());
+                SetEffectPos(mpEffect);
                 mpEffect->update();
             }
             break;
@@ -1220,10 +1232,7 @@ void RPSportsText3D::Calc() {
             if (static_cast<u32>(mState.GetFrame()) == 0) {
                 RPSysEffect effect("Scm_bsb_homerun00", 7, 0);
                 effect.create();
-                nw4r::math::VEC3 pos;
-                GetModelPos(&pos, mpModel);
-                effect.setPos(pos);
-                effect.setScale(mpModel->GetBaseScale());
+                SetEffectPos(&effect);
                 effect.update();
             }
             break;
@@ -1232,10 +1241,7 @@ void RPSportsText3D::Calc() {
             if (static_cast<u32>(mState.GetFrame()) == 0) {
                 RPSysEffect effect("Scm_bsb_homerun01", 7, 0);
                 effect.create();
-                nw4r::math::VEC3 pos;
-                GetModelPos(&pos, mpModel);
-                effect.setPos(pos);
-                effect.setScale(mpModel->GetBaseScale());
+                SetEffectPos(&effect);
                 effect.update();
             }
             break;
@@ -1244,10 +1250,7 @@ void RPSportsText3D::Calc() {
             if (static_cast<u32>(mState.GetFrame()) == 31) {
                 RPSysEffect effect("Scm_box_ko_spark", 7, 0);
                 effect.create();
-                nw4r::math::VEC3 pos;
-                GetModelPos(&pos, mpModel);
-                effect.setPos(pos);
-                effect.setScale(mpModel->GetBaseScale());
+                SetEffectPos(&effect);
                 effect.update();
             }
             break;
@@ -1256,10 +1259,7 @@ void RPSportsText3D::Calc() {
             if (static_cast<u32>(mState.GetFrame()) == 0) {
                 RPSysEffect effect("Scm_bow_splitget", 7, 0);
                 effect.create();
-                nw4r::math::VEC3 pos;
-                GetModelPos(&pos, mpModel);
-                effect.setPos(pos);
-                effect.setScale(mpModel->GetBaseScale());
+                SetEffectPos(&effect);
                 effect.update();
             }
             break;
