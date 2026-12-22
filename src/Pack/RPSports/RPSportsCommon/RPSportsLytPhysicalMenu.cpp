@@ -27,10 +27,6 @@
 // other names are guesses. MWCC emits this file's functions in reverse source
 // order, so the definitions run from the highest address down.
 
-// TODO: Use the real member once RPSysSystemWinMgr is decompiled. It gives the
-// window to the active controller.
-extern "C" void fn_801A214C(RPSysSystemWinMgr* pWinMgr);
-
 // The symbol is named after RPSportsAlphaCtrl::Reset, but it is used as the
 // constructor here (the result is kept).
 extern "C" RPSportsAlphaCtrl* Reset__17RPSportsAlphaCtrlFv(void* pMem);
@@ -390,7 +386,7 @@ inline void RPSportsLytPhysicalMenu::PushGraph(int select) {
 inline void RPSportsLytPhysicalMenu::OpenWindow(u32 group) {
     mpWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, group,
                               mpMessage, 0);
-    fn_801A214C(mpWinMgr);
+    mpWinMgr->setCursors();
 }
 
 /**
