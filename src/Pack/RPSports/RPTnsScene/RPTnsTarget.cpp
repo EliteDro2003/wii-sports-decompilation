@@ -211,6 +211,9 @@ inline void RPTnsTargetModel::Break(RPTnsBall* pBall) {
     mpModel->SetUnk4(9);
 }
 
+// TODO: Not matched where it is inlined (OnReset, PlaceNext and Break of the
+// board). The original keeps pMaterial in the lower saved register (r28) and
+// pEffectMtx in the higher one (r29). Everything else matches.
 void RPTnsTargetModel::CalcEffectMtx() {
     RPGrpModelMaterial* pMaterial = mpModel->GetMaterial("mato");
     nw4r::math::MTX34* pEffectMtx = pMaterial->GetEffectMtx(1);
