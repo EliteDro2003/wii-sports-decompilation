@@ -41,7 +41,7 @@ void RPTnsPlayerMoveTraining::OnStartPoint() {
         mPos.x = -mPos.x;
     }
 
-    unk4C = mPos;
+    mWalkPos = mPos;
     SetTargets(mPos, 0.0f, 3);
     mpTarget = &mTargets[0];
 }
@@ -66,7 +66,7 @@ void RPTnsPlayerMoveTraining::VF_0x30() {
 void RPTnsPlayerMoveTraining::OnEnemyShot(RPTnsBall* pBall) {
     if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState !=
         3) {
-        unk300 = 0;
+        mIsReturn = FALSE;
         UpdateTargets(pBall);
     }
 }
@@ -75,19 +75,19 @@ void RPTnsPlayerMoveTraining::OnEnemyShot(RPTnsBall* pBall) {
  * @brief Updates the walking speed
  */
 void RPTnsPlayerMoveTraining::VF_0x48() {
-    if (unk2F8 <= 0) {
-        unk2E8 = 0.25f;
+    if (mSwingTime <= 0) {
+        mWalkSpeed = 0.25f;
     } else {
-        unk2E8 = 0.0f;
+        mWalkSpeed = 0.0f;
     }
-    unk2E8 *= mpPlayer->mAbility.walkSpeed;
+    mWalkSpeed *= mpPlayer->mAbility.walkSpeed;
 }
 
 /**
  * @brief Walks back to the waiting position
  */
 void RPTnsPlayerMoveTraining::VF_0x4C() {
-    unk300 = 1;
+    mIsReturn = TRUE;
 
     nw4r::math::VEC3 pos = spPlace->start;
     if (mpPlayer->mpData->mHand != 0) {
@@ -97,7 +97,7 @@ void RPTnsPlayerMoveTraining::VF_0x4C() {
     SetTargets(pos, 0.0f, 3);
     mTargets[cTargetNum - 1].pos = spPlace->front;
     mpTarget = &mTargets[0];
-    unk2DC *= 0.3f;
+    mStepVelocity *= 0.3f;
 }
 
 /**

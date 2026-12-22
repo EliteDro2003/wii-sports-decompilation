@@ -2,6 +2,7 @@
 #define RP_SPORTS_TNS_PLAYER_MOVE_WALK_BASE_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveBase.h>
 
 //! @addtogroup rp_tns
@@ -23,7 +24,7 @@ public:
     struct Target {
         nw4r::math::VEC3 pos; // at 0x0
         f32 time;             // at 0xC
-        int kind;             // at 0x10
+        int side;             // at 0x10, RPTnsPlayer::ESide or 3
     };
 
 public:
@@ -40,7 +41,7 @@ public:
     virtual void OnSwing();                               // at 0x34
     virtual void OnEnemyBallPath(RPTnsBall* pBall);       // at 0x38
     virtual int VF_0x40() {
-        return mpTarget->kind;
+        return mpTarget->side;
     } // at 0x40
     virtual void VF_0x44(int arg0);                       // at 0x44
     virtual void VF_0x48() {}                             // at 0x48
@@ -67,6 +68,7 @@ protected:
      * @brief Fills the targets from the path of a ball
      */
     void UpdateTargets(RPTnsBall* pBall);
+    inline void FillTargets(RPTnsBall* pBall);
 
     /**
      * @brief Walks to a point between the position and the target
@@ -89,36 +91,44 @@ protected:
      */
     void CalcDir();
     /**
-     * @brief Collides the player with the court
+     * @brief Slows a CPU down as it walks
      */
-    void Collide(int arg0);
+    void CalcTired();
+    /**
+     * @brief Collides the player with the court
+     *
+     * @param arg0 Passed to RPTnsObjManager::CollidePlayer
+     */
+    void CalcCollision(int arg0);
 
     /**
      * @brief Sets every target to one point (does not change mpTarget)
      */
-    void SetTargets(const nw4r::math::VEC3& rPos, f32 time, int kind) {
+    void SetTargets(const nw4r::math::VEC3& rPos, f32 time, int side) {
         Target* p = &mTargets[cTargetNum - 1];
         do {
             p->pos = rPos;
             p->time = time;
-            p->kind = kind;
+            p->side = side;
         } while (--p >= &mTargets[0]);
     }
 
 protected:
-    nw4r::math::VEC3 unk4C;     // at 0x4C
-    Target mTargets[cTargetNum]; // at 0x58
-    Target* mpTarget;           // at 0x2D8
-    nw4r::math::VEC3 unk2DC;    // at 0x2DC
-    f32 unk2E8;                 // at 0x2E8
-    nw4r::math::VEC3 unk2EC;    // at 0x2EC
-    int unk2F8;                 // at 0x2F8
-    int unk2FC;                 // at 0x2FC
-    int unk300;                 // at 0x300
-    int unk304;                 // at 0x304
-    f32 unk308;                 // at 0x308
-    int unk30C;                 // at 0x30C
-    nw4r::math::VEC3 unk310[6]; // at 0x310, three pairs of limits
+    nw4r::math::VEC3 mWalkPos;       // at 0x4C, mPos follows it
+    Target mTargets[cTargetNum];     // at 0x58, last on the path first
+    Target* mpTarget;                // at 0x2D8
+    nw4r::math::VEC3 mStepVelocity;  // at 0x2DC, from the step of a swing
+    f32 mWalkSpeed;                  // at 0x2E8
+    nw4r::math::VEC3 mLean;          // at 0x2EC, added to the up axis
+    int mSwingTime;                  // at 0x2F8, steps until the player walks
+    int mLeanTime;                   // at 0x2FC, mSwingTime to stand up at
+    BOOL mIsReturn;                  // at 0x300, walks back after a shot
+    BOOL mIsStep;                    // at 0x304, until the feet touch the ground
+    f32 mSlideSpeed;                 // at 0x308
+    int mSwingWait;                  // at 0x30C, frames until the next swing
+    RPTnsBall::Range mWalkPosRange;  // at 0x310
+    RPTnsBall::Range mVelocityRange; // at 0x328
+    RPTnsBall::Range mPosRange;      // at 0x340
 };
 
 //! @}

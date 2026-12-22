@@ -8,11 +8,6 @@
 
 #include <nw4r/math.h>
 
-// TODO: Method of RPTnsDrawManager that its header doesn't declare yet
-extern "C" void fn_8023191C(const RPTnsDrawManager* pMgr,
-                            const nw4r::math::VEC3* pPos,
-                            nw4r::math::VEC3* pOut);
-
 RPTnsServerIcon2DItem::RPTnsServerIcon2DItem() : mFlags(0) {}
 
 /**
@@ -92,7 +87,7 @@ void RPTnsServerIcon2DItem::OnUpdate() {
     BOOL visible = RPTnsMain::GetInstance()->GetDrawManager()->WorldToScreen(
         mViewNo, &pos, &screen);
     mpPaneRoot->SetVisible(visible);
-    fn_8023191C(RPTnsMain::GetInstance()->GetDrawManager(), &screen, &screen);
+    RPTnsMain::GetInstance()->GetDrawManager()->AdjustAspect(&screen, &screen);
     mpPaneRoot->SetTranslate(screen);
 
     mpLayout->calc();

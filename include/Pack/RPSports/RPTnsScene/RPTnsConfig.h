@@ -82,8 +82,9 @@ private:
     static RPTnsConfig* spInstance;
 
 public:
-    // Player that controls each court position (0 for a CPU, else 1-4). The
-    // last value is always 0. This is kept when a game is played again.
+    // Player that controls each court position (0 for a CPU, else 1-4), then
+    // the button chosen on the position select screen (see RPTnsLytPosSelect).
+    // This is kept when a game is played again.
     static int sPlayerSelect[cSelectNum];
 };
 

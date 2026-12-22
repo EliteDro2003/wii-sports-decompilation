@@ -32,7 +32,7 @@ void RPTnsPlayerMoveKabeuchi::OnStartPoint() {
         mPos.x = -mPos.x;
     }
 
-    unk4C = mPos;
+    mWalkPos = mPos;
     SetTargets(mPos, 0.0f, 3);
     mpTarget = &mTargets[0];
 }
@@ -76,17 +76,17 @@ void RPTnsPlayerMoveKabeuchi::OnTeamBallPath(RPTnsBall* pBall) {
  * @brief Updates the walking speed
  */
 void RPTnsPlayerMoveKabeuchi::VF_0x48() {
-    if (unk2F8 <= 0) {
-        unk2E8 = 0.5f;
+    if (mSwingTime <= 0) {
+        mWalkSpeed = 0.5f;
     } else {
-        unk2E8 = 0.0f;
+        mWalkSpeed = 0.0f;
     }
-    unk2E8 *= mpPlayer->mAbility.walkSpeed;
+    mWalkSpeed *= mpPlayer->mAbility.walkSpeed;
 }
 
 /**
  * @brief Tests which side of a point the player walks from
  */
 BOOL RPTnsPlayerMoveKabeuchi::VF_0x50(const nw4r::math::VEC3* pPos) {
-    return unk4C.x > pPos->x;
+    return mWalkPos.x > pPos->x;
 }

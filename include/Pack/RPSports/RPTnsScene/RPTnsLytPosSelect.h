@@ -351,20 +351,6 @@ private:
     }
 
     /**
-     * @brief Creates the animations of one button
-     */
-    void CreateButtonAnm(int button, RPSysLytResAccessor* pAccessor,
-                         const char* pActiveName, const char* pPushName) {
-        mButtons[button].mpAnms[Button::EState_Focus] =
-            mpLayout->createAnmObj(NULL, pAccessor, pActiveName);
-        mButtons[button].mpAnms[Button::EState_Off] =
-            mpLayout->createAnmObj(NULL, pAccessor, pActiveName);
-        mButtons[button].mpAnms[Button::EState_Push] =
-            mpLayout->createAnmObj(NULL, pAccessor, pPushName);
-    }
-
-
-    /**
      * @brief Selects the characters that the cursors point at
      */
     void UpdatePlayers();

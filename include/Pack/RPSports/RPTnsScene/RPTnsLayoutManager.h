@@ -24,9 +24,82 @@ class RPTnsServerIcon2D;
 // guesses.
 
 /**
+ * @brief Ring buffer of pointers with a built-in iterator
+ *
+ * @tparam T Element type
+ */
+template <typename T> class RPTnsRingList {
+public:
+    /**
+     * @brief Constructor
+     *
+     * @param capacity Maximum number of elements
+     */
+    RPTnsRingList(int capacity) {
+        // One slot always stays empty, to tell a full ring from an empty one
+        mpBegin = new T[capacity + 1];
+        mpEnd = mpBegin + capacity;
+        mpHead = mpBegin;
+        mpTail = mpBegin;
+        mpIter = mpBegin;
+    }
+
+    /**
+     * @brief Adds an element to the end, unless the ring is full
+     */
+    void PushBack(T data) {
+        if (GetNext(mpTail) != mpHead) {
+            *mpTail = data;
+            mpTail = GetNext(mpTail);
+        }
+    }
+
+    /**
+     * @brief Rewinds the iterator
+     */
+    void Rewind() {
+        mpIter = mpHead;
+    }
+
+    /**
+     * @brief Advances the iterator
+     * @return The next element, or NULL at the end
+     */
+    T Next() {
+        if (mpIter == mpTail) {
+            return NULL;
+        }
+
+        T data = *mpIter;
+        mpIter = GetNext(mpIter);
+        return data;
+    }
+
+private:
+    T* GetNext(T* pSlot) const {
+        pSlot++;
+        if (pSlot > mpEnd) {
+            pSlot = mpBegin;
+        }
+        return pSlot;
+    }
+
+private:
+    T* mpBegin; // at 0x0
+    T* mpEnd;   // at 0x4, last slot
+    T* mpHead;  // at 0x8
+    T* mpTail;  // at 0xC
+    T* mpIter;  // at 0x10
+};
+
+/**
  * @brief Owner of the tennis layouts and 2D icons
  */
 class RPTnsLayoutManager : public RP_DEBUG_STUB_2 {
+public:
+    //! Maximum number of layouts
+    static const int LAYOUT_MAX = 10;
+
 public:
     RPTnsLayoutManager();
     virtual ~RPTnsLayoutManager(); // at 0x8
@@ -39,6 +112,9 @@ public:
      */
     void CalcView();
     void UserDraw();
+    /**
+     * @brief Tells the layouts that the game is paused or continued
+     */
     void PauseCallBack(bool enter);
 
     RPTnsLytPosSelect* GetLytPosSelect() const {
@@ -46,7 +122,7 @@ public:
     }
 
 public:
-    void* mpLayouts; // at 0x4, ring list (0x14, 11 slots) of RPTnsLytBase*
+    RPTnsRingList<RPTnsLytBase*>* mpLayouts;     // at 0x4
     RPTnsServerIcon2D* mpServerIcon;             // at 0x8
     RPTnsMiss2D* mpMiss;                         // at 0xC
     RPTnsBallScore2D* mpBallScore;               // at 0x10
