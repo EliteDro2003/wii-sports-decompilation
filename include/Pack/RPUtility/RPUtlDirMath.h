@@ -37,6 +37,8 @@ public:
     static const RPUtlDir DIR_IDENTITY;
     static const nw4r::math::MTX34 MTX34_IDENTITY;
     static const nw4r::math::VEC2 VEC2_ZERO;
+    static const f32 DEG_TO_RAD;
+    static const f32 RAD_TO_DEG;
 
 public:
     /**

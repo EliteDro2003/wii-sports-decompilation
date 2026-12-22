@@ -11,9 +11,11 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerData.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveBase.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsRacket.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsRuleBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsSwing.h>
 
 #include <Pack/RPGraphics.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
@@ -22,35 +24,6 @@
 
 #include <egg/gfxe.h>
 #include <egg/math.h>
-
-// TODO: use RPTnsSwing.h
-class RPTnsSwing {
-public:
-    void OnToss();
-    RPTnsBall* FindBall();
-    void Load();
-    void Save();
-    void Start(int type);
-    void Calc();
-    void SubCalc();
-    void PreCalc();
-
-public:
-    u8 unk0[0x4];
-    RPTnsPlayer* mpPlayer; // at 0x4
-};
-
-// TODO: use RPTnsRacket.h
-class RPTnsRacket {
-public:
-    RPTnsRacket();
-    void LoadResource();
-
-public:
-    u8 unk0[0x4];
-    RPGrpModel* mpModel; // at 0x4
-    u8 unk8[0x5C - 0x8];
-};
 
 // Sounds of the players. The unsigned type picks the overload of startSound.
 static const unsigned int SOUND_SERVE_REMOTE0 = 2;
@@ -238,13 +211,7 @@ void RPTnsPlayer::UpdateLevel() {
     } while (--i >= 0);
 
     if (isAllCpu) {
-        RPUtlRand::NextLcg();
-        RPUtlRand::NextLfsr();
-        u32 rand = RPUtlRand::sLcgState ^ RPUtlRand::sLfsrState;
-        SetLevel(1.0f + 0.2f * (static_cast<f32>(
-                                    static_cast<int>(rand >> 1 & 0x7FFF) -
-                                    0x4000) /
-                                16383.0f));
+        SetLevel(1.0f + 0.2f * RPUtlRand::RandSignedF());
         return;
     }
 
@@ -252,8 +219,8 @@ void RPTnsPlayer::UpdateLevel() {
         RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(
             GetRule()->GetOpponent(mIndex));
     if (pOpponent->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
-        f32 level = 2.0f * pOpponent->mpData->mDifficulty;
-        SetLevel(level);
+        f32 difficulty = pOpponent->mpData->mDifficulty;
+        SetLevel(2.0f * difficulty);
     } else {
         SetLevel(1.0f);
     }
@@ -399,7 +366,7 @@ void RPTnsPlayer::Swing(int type) {
     mpSwing->Start(type);
     mpMove->OnSwing();
 
-    RPTnsBall* pBall = mpSwing->FindBall();
+    RPTnsBall* pBall = mpSwing->FindHit();
     if (pBall != NULL) {
         mpCtrl->OnSwing(pBall);
         pBall->unk1EC = type;
@@ -433,7 +400,7 @@ BOOL RPTnsPlayer::Toss(f32 power) {
     mpTossBall = pBall;
     pBall->Toss(&pos, power);
     mpAvatar->VF_0x20();
-    mpSwing->OnToss();
+    mpSwing->DisableHit();
 
     if (mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
         mpSoundObject->setRemoteFlag(mpData->GetChannelMask());
@@ -538,12 +505,12 @@ void RPTnsPlayer::RemoveBall(RPTnsBall* pBall, BOOL isKeep) {
 
 void RPTnsPlayer::SaveState() {
     mpMove->VF_0x2C();
-    mpSwing->Save();
+    mpSwing->SaveState();
 }
 
 void RPTnsPlayer::RestoreState() {
     mpMove->VF_0x30();
-    mpSwing->Load();
+    mpSwing->RestoreState();
 }
 
 void RPTnsPlayer::MoveStep(int arg0) {
