@@ -85,6 +85,20 @@ public:
         mIsAcceptInput = accept;
     }
 
+    /**
+     * @brief Gets the ID of the pressed button (-1 if none)
+     */
+    s32 GetDecidedID() const {
+        return mDecidedID;
+    }
+
+    /**
+     * @brief Enables or disables the cursor
+     */
+    void SetEnable(int enable) {
+        mIsEnable = enable;
+    }
+
 private:
     RPSportsLytButton* mpHead;          // at 0x4
     RPSportsLytButton* mpCurrent;       // at 0x8

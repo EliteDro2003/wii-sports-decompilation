@@ -152,6 +152,18 @@ public:
     s32 GetSport() const {
         return mSport;
     }
+    /**
+     * @brief Sets whether the screen blur fades in or out
+     */
+    void SetBlur(BOOL blur) {
+        mIsBlur = blur;
+    }
+    /**
+     * @brief Tests whether the screen blur has fully faded in
+     */
+    bool IsBlurFull() const {
+        return 1.0f == mBlurRatio;
+    }
     BOOL IsPauseEnable() const {
         return mIsPauseEnable;
     }

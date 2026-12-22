@@ -9,7 +9,11 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytGameStart.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerIntro.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytReplay.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytTrainingRanking.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytTrainingResult.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytVsPlayer.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsMailMgr.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsResultSequence.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsSkipAButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
@@ -21,17 +25,8 @@
 
 #include <egg/core.h>
 
-// NOTE: The classes below live in units that are not decompiled yet. The
-// function names are the ones in symbols.txt.
-
-//! Mail manager (RPSportsMailMgr)
-class RPSportsMailMgr;
-extern "C" RPSportsMailMgr* lbl_804BF760;
-extern "C" void fn_8021442C();                      // CreateInstance
-extern "C" void fn_802143E8();                      // DestroyInstance
-extern "C" void fn_80214320(RPSportsMailMgr* pMgr, RPSysMessage* pMessage,
-                            EGG::Heap* pHeap);      // Configure
-extern "C" void fn_80214318(RPSportsMailMgr* pMgr); // Calc
+// NOTE: This class lives in a unit that is not decompiled yet. The function
+// names are the ones in symbols.txt.
 
 // RPSportsLytSkillGraph
 extern "C" void* fn_801F1190(void* pMem); // Constructor
@@ -40,30 +35,6 @@ extern "C" void fn_801F0E00(RPSportsLytSkillGraph* pLyt, EGG::Archive* pArchive,
 extern "C" void fn_801F0B24(RPSportsLytSkillGraph* pLyt); // Reset
 extern "C" void fn_801F062C(RPSportsLytSkillGraph* pLyt); // Calc
 extern "C" void fn_801EFB68(RPSportsLytSkillGraph* pLyt); // Draw
-
-// RPSportsLytTrainingResult
-extern "C" void* fn_802030CC(void* pMem); // Constructor
-extern "C" void fn_80202F04(RPSportsLytTrainingResult* pLyt,
-                            EGG::Archive* pArchive, RPSysMessage* pMessage);
-extern "C" void fn_80202E20(RPSportsLytTrainingResult* pLyt); // Reset
-extern "C" void fn_80202D34(RPSportsLytTrainingResult* pLyt); // Calc
-extern "C" void fn_80202C08(RPSportsLytTrainingResult* pLyt); // Draw
-
-// RPSportsLytTrainingRanking
-extern "C" void* fn_80201194(void* pMem); // Constructor
-extern "C" void fn_80200D38(RPSportsLytTrainingRanking* pLyt,
-                            EGG::Archive* pArchive, RPSysMessage* pMessage);
-extern "C" void fn_80200A88(RPSportsLytTrainingRanking* pLyt); // Reset
-extern "C" void fn_80200600(RPSportsLytTrainingRanking* pLyt); // Calc
-extern "C" void fn_801FFEE0(RPSportsLytTrainingRanking* pLyt); // Draw
-
-// RPSportsResultSequence
-extern "C" void* fn_801FBA3C(void* pMem);                  // Constructor
-extern "C" void fn_801FB91C(RPSportsResultSequence* pSeq); // Reset
-extern "C" void fn_801FB8D8(RPSportsResultSequence* pSeq); // Calc
-extern "C" void fn_801FB8D4(RPSportsResultSequence* pSeq); // Draw
-extern "C" void fn_801FAC60(RPSportsResultSequence* pSeq); // Start (normal)
-extern "C" void fn_801FAC10(RPSportsResultSequence* pSeq); // Start (training)
 
 extern "C" bool fn_8018CF28(RPSysPauseMgr* pPauseMgr, s32 chan);
 extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
@@ -135,7 +106,7 @@ void RPSportsBaseScene::Exit() {
     OnExit();
 
     RPSportsPlayerMgr::DestroyInstance();
-    fn_802143E8();
+    RPSportsMailMgr::DestroyInstance();
 
     spInstance = NULL;
 }
@@ -196,11 +167,7 @@ void RPSportsBaseScene::ConfigureCommon() {
     RPSportsPlayerMgr::GetInstance()->SetSport(mSport);
     RPSportsPlayerMgr::GetInstance()->CreateIcons();
 
-    void* pSequence = operator new(0x114);
-    if (pSequence != NULL) {
-        pSequence = fn_801FBA3C(pSequence);
-    }
-    mpResultSequence = static_cast<RPSportsResultSequence*>(pSequence);
+    mpResultSequence = new RPSportsResultSequence();
 
     void* pBinary =
         RPSysResourceManager::GetMessageResource("sports_message.bmg");
@@ -247,18 +214,9 @@ void RPSportsBaseScene::ConfigureCommon() {
     case EMode_Training: {
         mpLytPlayerIntro = new RPSportsLytPlayerIntro();
 
-        void* pResult = operator new(0x260);
-        if (pResult != NULL) {
-            pResult = fn_802030CC(pResult);
-        }
-        mpLytTrainingResult = static_cast<RPSportsLytTrainingResult*>(pResult);
+        mpLytTrainingResult = new RPSportsLytTrainingResult();
 
-        void* pRanking = operator new(0x88);
-        if (pRanking != NULL) {
-            pRanking = fn_80201194(pRanking);
-        }
-        mpLytTrainingRanking =
-            static_cast<RPSportsLytTrainingRanking*>(pRanking);
+        mpLytTrainingRanking = new RPSportsLytTrainingRanking();
         break;
     }
 
@@ -267,8 +225,8 @@ void RPSportsBaseScene::ConfigureCommon() {
     }
     }
 
-    fn_8021442C();
-    fn_80214320(lbl_804BF760, mpMessage, NULL);
+    RPSportsMailMgr::CreateInstance();
+    RPSportsMailMgr::GetInstance()->Init(mpMessage, NULL);
 
     mpLytABPress = new RPSportsLytABPress();
     mpLytABPress->Configure(true);
@@ -297,10 +255,10 @@ void RPSportsBaseScene::LoadResourceCommon() {
     mpSkipAButton->Init(pArchive);
 
     if (mpLytTrainingResult != NULL) {
-        fn_80202F04(mpLytTrainingResult, pArchive, mpMessage);
+        mpLytTrainingResult->Load(pArchive, mpMessage);
     }
     if (mpLytTrainingRanking != NULL) {
-        fn_80200D38(mpLytTrainingRanking, pArchive, mpMessage);
+        mpLytTrainingRanking->Load(pArchive, mpMessage);
     }
 
     mpLytReplay->Init(pArchive, mpMessage);
@@ -321,7 +279,7 @@ void RPSportsBaseScene::ResetCommon() {
     }
 
     RPSysCoreController::disableDpdCtrlAll();
-    fn_801FB91C(mpResultSequence);
+    mpResultSequence->Reset();
 
     mIsBlur = FALSE;
     mBlurRatio = 0.0f;
@@ -344,10 +302,10 @@ void RPSportsBaseScene::ResetCommon() {
     mpSkipAButton->Reset();
 
     if (mpLytTrainingResult != NULL) {
-        fn_80202E20(mpLytTrainingResult);
+        mpLytTrainingResult->Reset();
     }
     if (mpLytTrainingRanking != NULL) {
-        fn_80200A88(mpLytTrainingRanking);
+        mpLytTrainingRanking->Reset();
     }
 
     mpLytReplay->Reset();
@@ -357,7 +315,7 @@ void RPSportsBaseScene::ResetCommon() {
 }
 
 void RPSportsBaseScene::CalculateCommon() {
-    fn_801FB8D8(mpResultSequence);
+    mpResultSequence->Calc();
     mpWipeText3D->Calc();
     mpLytGameStart->Calc();
 
@@ -371,10 +329,10 @@ void RPSportsBaseScene::CalculateCommon() {
         fn_801F062C(mpLytSkillGraph);
     }
     if (mpLytTrainingResult != NULL) {
-        fn_80202D34(mpLytTrainingResult);
+        mpLytTrainingResult->Update();
     }
     if (mpLytTrainingRanking != NULL) {
-        fn_80200600(mpLytTrainingRanking);
+        mpLytTrainingRanking->Calc();
     }
 
     mpLytReplay->Calc();
@@ -394,7 +352,7 @@ void RPSportsBaseScene::CalculateCommon() {
         ->GetScreenEffect()
         ->SetBlurAlpha(255.0f * mBlurRatio);
 
-    fn_80214318(lbl_804BF760);
+    RPSportsMailMgr::GetInstance()->Calc();
     mpLytABPress->Calc();
 
     mIsFirstFrame = FALSE;
@@ -423,14 +381,14 @@ void RPSportsBaseScene::UserDrawCommon() {
             mpSkipAButton->Draw();
 
             if (mpLytTrainingResult != NULL) {
-                fn_80202C08(mpLytTrainingResult);
+                mpLytTrainingResult->Draw();
             }
             if (mpLytTrainingRanking != NULL) {
-                fn_801FFEE0(mpLytTrainingRanking);
+                mpLytTrainingRanking->Draw();
             }
 
             mpLytReplay->Draw();
-            fn_801FB8D4(mpResultSequence);
+            mpResultSequence->Draw();
             mpLytABPress->Draw();
             break;
         }
@@ -450,11 +408,11 @@ void RPSportsBaseScene::UserDrawCommon() {
 }
 
 void RPSportsBaseScene::StartNormalResult() {
-    fn_801FAC60(mpResultSequence);
+    mpResultSequence->StartNormal();
 }
 
 void RPSportsBaseScene::StartTrainingResult() {
-    fn_801FAC10(mpResultSequence);
+    mpResultSequence->StartTraining();
 }
 
 /**
