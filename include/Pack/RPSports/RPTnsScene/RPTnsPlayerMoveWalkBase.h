@@ -68,6 +68,7 @@ protected:
      * @brief Fills the targets from the path of a ball
      */
     void UpdateTargets(RPTnsBall* pBall);
+    inline void FillTargets(RPTnsBall* pBall);
 
     /**
      * @brief Walks to a point between the position and the target
@@ -89,6 +90,10 @@ protected:
      * @brief Updates the direction of the player
      */
     void CalcDir();
+    /**
+     * @brief Slows a CPU down as it walks
+     */
+    void CalcTired();
     /**
      * @brief Collides the player with the court
      *

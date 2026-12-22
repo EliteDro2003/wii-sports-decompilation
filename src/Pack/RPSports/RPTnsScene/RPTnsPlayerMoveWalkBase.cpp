@@ -33,6 +33,42 @@ static inline BOOL IsValid(const RPTnsBallPredict* pPredict) {
 }
 
 /**
+ * @brief Fills the targets from the path of a ball
+ */
+inline void RPTnsPlayerMoveWalkBase::FillTargets(RPTnsBall* pBall) {
+    RPTnsBallPredict* pPredict = pBall->mpPredict;
+
+    if (IsValid(pPredict)) {
+        Target* p = &mTargets[cTargetNum - 1];
+        int i = 0;
+
+        do {
+            nw4r::math::VEC3 local;
+            nw4r::math::VEC3 pos;
+            f32 step;
+            pPredict->GetPoint(i / 31.0f, &pos, &step);
+            f32 time = step;
+            mpPlayer->Mirror(&local, &pos);
+
+            f32 reach;
+            if (VF_0x50(&local)) {
+                p->side = RPTnsPlayer::ESide_1;
+                reach = 10.0f;
+            } else {
+                reach = -10.0f;
+                p->side = RPTnsPlayer::ESide_0;
+            }
+            p->pos.x = local.x + reach;
+            p->pos.y = local.y;
+            p->pos.z = local.z;
+            p->time = time;
+
+            i++;
+        } while (--p >= &mTargets[0]);
+    }
+}
+
+/**
  * @brief Constructor
  */
 RPTnsPlayerMoveWalkBase::RPTnsPlayerMoveWalkBase() {}
@@ -93,33 +129,7 @@ void RPTnsPlayerMoveWalkBase::OnStartPoint() {
  * @brief Fills the targets from the path of a ball
  */
 void RPTnsPlayerMoveWalkBase::UpdateTargets(RPTnsBall* pBall) {
-    RPTnsBallPredict* pPredict = pBall->mpPredict;
-
-    if (IsValid(pPredict)) {
-        int i = 0;
-        Target* p = &mTargets[cTargetNum - 1];
-
-        do {
-            nw4r::math::VEC3 pos;
-            nw4r::math::VEC3 local;
-            f32 step;
-            pPredict->GetPoint(i / 31.0f, &pos, &step);
-            mpPlayer->Mirror(&local, &pos);
-
-            if (VF_0x50(&local)) {
-                p->side = RPTnsPlayer::ESide_1;
-                p->pos.x = local.x + 10.0f;
-            } else {
-                p->side = RPTnsPlayer::ESide_0;
-                p->pos.x = local.x + -10.0f;
-            }
-            p->pos.y = local.y;
-            p->pos.z = local.z;
-            p->time = step;
-
-            i++;
-        } while (--p >= &mTargets[0]);
-    }
+    FillTargets(pBall);
 }
 
 /**
@@ -154,7 +164,7 @@ void RPTnsPlayerMoveWalkBase::SubCalc() {
     if (mpPlayer->IsTurn() && !mpPlayer->mpBalls->IsEmpty()) {
         RPTnsBall* pBall = mpPlayer->GetBall();
         if (pBall != NULL) {
-            UpdateTargets(pBall);
+            FillTargets(pBall);
         }
     }
 
@@ -175,13 +185,8 @@ void RPTnsPlayerMoveWalkBase::Calc() {
 
     CalcDir();
 
-    if (mpPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Cpu &&
-        RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState ==
-            2) {
-        unk48 -= 0.001f * LenXZ(mVelocity);
-        if (unk48 < 0.0f) {
-            unk48 = 0.0f;
-        }
+    if (mpPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Cpu) {
+        CalcTired();
     }
 }
 
@@ -198,6 +203,7 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
 
     SelectTarget();
 
+    nw4r::math::VEC3 walk;
     nw4r::math::VEC3 diff;
     diff.x = mpTarget->pos.x - mWalkPos.x;
     diff.y = 0.0f;
@@ -205,7 +211,8 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
 
     RPTnsBall* pBall = mpPlayer->GetBall();
     int step = pBall != NULL ? pBall->mStep : 0;
-    f32 time = mpTarget->time - step - 180.0f;
+    f32 time = mpTarget->time - step;
+    time -= 180.0f;
     if (time < 1.0f) {
         time = 1.0f;
     }
@@ -219,7 +226,6 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
         speed = mWalkSpeed;
     }
 
-    nw4r::math::VEC3 walk;
     if (len == 0.0f) {
         walk = RPUtlDirMath::VEC3_ZERO;
     } else {
@@ -277,7 +283,7 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
 
     f32 moveLen = LenXZ(move);
     if (moveLen < 0.075f) {
-        if (LenXZ(rest) <= 0.075f) {
+        if (0.075f >= LenXZ(rest)) {
             move.x = mWalkPos.x - mPos.x;
             move.z = mWalkPos.z - mPos.z;
         } else {
@@ -434,7 +440,7 @@ void RPTnsPlayerMoveWalkBase::OnTeamShot(RPTnsBall* pBall) {
  * @brief Called when the path of a ball of the other team changes
  */
 void RPTnsPlayerMoveWalkBase::OnEnemyBallPath(RPTnsBall* pBall) {
-    UpdateTargets(pBall);
+    FillTargets(pBall);
 }
 
 /**
@@ -469,6 +475,7 @@ void RPTnsPlayerMoveWalkBase::SelectTarget() {
         RPTnsBall* pBall = mpPlayer->GetBall();
         int step = pBall != NULL ? pBall->mStep : 0;
 
+        Target* pLast = &mTargets[21];
         mpTarget = &mTargets[cTargetNum - 1];
         do {
             f32 time = mpTarget->time - step;
@@ -482,10 +489,10 @@ void RPTnsPlayerMoveWalkBase::SelectTarget() {
             if (0.25f * time > LenXZ(diff)) {
                 break;
             }
-        } while (--mpTarget >= &mTargets[21]);
+        } while (--mpTarget >= pLast);
 
-        if (mpTarget < &mTargets[21]) {
-            mpTarget = &mTargets[21];
+        if (mpTarget < pLast) {
+            mpTarget = pLast;
         }
     } else {
         mpTarget = &mTargets[cTargetNum - 1];
@@ -498,7 +505,13 @@ void RPTnsPlayerMoveWalkBase::SelectTarget() {
 void RPTnsPlayerMoveWalkBase::StartSwing() {
     unk44 = 0.0f;
 
-    if (!mpPlayer->IsTurn() || mSwingWait > 0 || mIsStep) {
+    if (!mpPlayer->IsTurn()) {
+        return;
+    }
+    if (mSwingWait > 0) {
+        return;
+    }
+    if (mIsStep) {
         return;
     }
     mIsStep = TRUE;
@@ -568,8 +581,8 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
                 rate = 1.0f;
             }
             f32 speed = 0.25f * rate / len;
-            mStepVelocity.y = 0.2f * rate;
             mStepVelocity.x = diff.x * speed;
+            mStepVelocity.y = 0.2f * rate;
             mStepVelocity.z = diff.z * speed;
         }
         unk44 = rate;
@@ -586,7 +599,7 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
         }
 
         f32 lean = LenXZ(diff);
-        if (lean > 0.0f) {
+        if (0.0f < lean) {
             f32 t = (lean - 7.5f) / 32.5f;
             if (t < 0.0f) {
                 t = 0.0f;
@@ -671,7 +684,7 @@ void RPTnsPlayerMoveWalkBase::CalcDir() {
         dir.z = -1.0f;
     }
 
-    f32 angle = NW4R_MATH_RAD_TO_DEG(std::acosf(-dir.z));
+    f32 angle = 57.29578f * std::acosf(-dir.z);
     if (dir.x < 0.0f) {
         angle = -angle;
     }
@@ -693,6 +706,19 @@ void RPTnsPlayerMoveWalkBase::CalcDir() {
         mDir.x = RPUtlDirMath::VEC3_X;
     }
     nw4r::math::VEC3Cross(&mDir.z, &mDir.x, &mDir.y);
+}
+
+/**
+ * @brief Slows a CPU down as it walks
+ */
+void RPTnsPlayerMoveWalkBase::CalcTired() {
+    if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState ==
+        2) {
+        unk48 -= 0.001f * LenXZ(mVelocity);
+        if (unk48 < 0.0f) {
+            unk48 = 0.0f;
+        }
+    }
 }
 
 /**
