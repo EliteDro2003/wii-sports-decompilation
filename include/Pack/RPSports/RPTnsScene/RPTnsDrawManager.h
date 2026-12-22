@@ -56,6 +56,15 @@ public:
     void SetSplit(BOOL split);
 
     /**
+     * @brief Turns the depth of field off
+     */
+    void DisableDof();
+    /**
+     * @brief Turns the depth of field on
+     */
+    void EnableDof();
+
+    /**
      * @brief Converts a position in the world to the layout screen
      *
      * @return Whether the position is in the view
@@ -66,6 +75,15 @@ public:
      * @brief Converts a position in the world to screen ratios
      */
     void WorldToRatio(int view, const nw4r::math::VEC3* pPos,
+                      nw4r::math::VEC3* pOut) const;
+
+    /**
+     * @brief Scales the X of a layout position to the TV mode
+     *
+     * @param pPos Position for a widescreen layout
+     * @param pOut Output position, which may be the same as pPos
+     */
+    void AdjustAspect(const nw4r::math::VEC3* pPos,
                       nw4r::math::VEC3* pOut) const;
 
     RPTnsCameraManager* GetCameraManager(int view) const {
