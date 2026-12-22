@@ -451,12 +451,14 @@ void RPBowLaneNagitaoshi::VF_0x20(PinPhysicsBody* pPin,
             for (int k = 0; k < isFirst + 1; k++) {
                 RPBowPoint local;
                 if (k != 0) {
+                    const nw4r::math::VEC3& rCenter = field_0x2954[j];
                     f32 radius = static_cast<f32*>(pPin->unkPtr_0x254)[j];
-                    local = field_0x2954[j] +
+                    local = rCenter +
                             -out * radius;
                 } else {
+                    const nw4r::math::VEC3& rCenter = field_0x2954[j];
                     f32 radius = static_cast<f32*>(pPin->unkPtr_0x254)[j];
-                    local = field_0x2954[j] +
+                    local = rCenter +
                             out * radius;
                 }
 
