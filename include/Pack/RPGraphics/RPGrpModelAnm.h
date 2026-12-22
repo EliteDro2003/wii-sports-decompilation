@@ -165,6 +165,13 @@ public:
 
     void InternalRegist(Anm anm, u16 idx);
 
+    /**
+     * @brief Gets the index of the playing animation (negative if none)
+     */
+    s16 GetPlayIndex(Anm anm) const {
+        return mPlayIndex[anm];
+    }
+
     bool StartNoSame(Anm anm, AnmIdx idx, f32 frame = 0.0f) {
         if (mPlayIndex[anm] != idx) {
             return StartNoBlend(anm, idx, frame);
