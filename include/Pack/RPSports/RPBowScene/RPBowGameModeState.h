@@ -5,8 +5,7 @@
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPBowScene/RPBowScoreManager.h>
 
-class RPSportsLytGameStart;
-class RPSportsLytReplay;
+class RPSportsBaseScene;
 
 //! @addtogroup rp_bow
 //! @{
@@ -62,17 +61,6 @@ struct RPBowDirectorFlags {
     bool field_0x2E;   // offset 0x2E, size 0x1
     bool field_0x2F;   // offset 0x2F, size 0x1
     int counter;       // offset 0x30, size 0x4
-};
-
-/**
- * @brief The Sports scene parts the Bowling director uses
- */
-struct UnkModeVal5 {
-    u8 pad_0x0[0x70];                 // offset 0x0, size 0x70
-    RPSportsLytGameStart* pGameStart; // offset 0x70, size 0x4
-    void* field_0x74;                 // offset 0x74, size 0x4
-    u8 pad_0x78[0x10];                // offset 0x78, size 0x10
-    RPSportsLytReplay* pReplay;       // offset 0x88, size 0x4
 };
 
 /**
@@ -198,7 +186,7 @@ struct RPBowGameModeState {
     RPBowChallengeScore* pChallenge;   // offset 0x70, size 0x4
     IRPBowModeScore* pScore;           // offset 0x74, size 0x4
 
-    UnkModeVal5* pScene;            // offset 0x78, size 0x4
+    RPSportsBaseScene* pScene;      // offset 0x78, size 0x4
     int field_0x7C;                 // offset 0x7C, size 0x4
     void* startupModePtr;           // offset 0x80, size 0x4
 };

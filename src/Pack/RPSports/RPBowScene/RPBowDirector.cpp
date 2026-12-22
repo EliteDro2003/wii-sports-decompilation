@@ -2,7 +2,9 @@
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPSports/RPBowScene/RPBowLayoutManager.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytGameStart.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerIntro.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytReplay.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
 
@@ -11,21 +13,12 @@
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
 
-struct UnkSceneObj {
-    u8 _00[0x6C];
-    RPSportsWipeText3D* pWipeText; // at 0x6C
-};
-extern "C" UnkSceneObj* lbl_804BF730;
-
 // Only their strings are left in the original
 static const char* const sPlayerNames[] = {"１Ｐさん", "２Ｐさま", "３Ｐくん", "４Ｐちゃん"};
 
 extern "C" {
 
 void fn_801C38B8(const char* pText, int a, int b, f32 x, f32 y, f32 scale);
-void fn_801EE840(void* pScene);
-bool fn_801FBE84(void* pObj);
-void fn_801FBEB4(void* pObj);
 void fn_8034F6A0(RPBowLayoutManager* pSet, int idx, bool show);
 bool fn_8034F570(RPBowLayoutManager* pSet, int idx);
 bool fn_8034F53C(RPBowLayoutManager* pSet);
@@ -155,9 +148,9 @@ void fn_8032F6F8(RPBowGameModeState* pState) {
     sContext.mUnkC5C = pState->current.field_0x9;
 
     if (pState->current.field_0x27) {
-        pState->pScene->pReplay->Show();
+        pState->pScene->GetLytReplay()->Show();
     } else {
-        pState->pScene->pReplay->Hide();
+        pState->pScene->GetLytReplay()->Hide();
     }
 
     pState->current.field_0x24 = fn_8034F53C(lbl_804BFA00);
@@ -205,7 +198,7 @@ void fn_8032F6F8(RPBowGameModeState* pState) {
     }
 
     if (pState->current.field_0xA && !pState->previous.field_0xA) {
-        fn_801EE840(pState->pScene);
+        pState->pScene->StartNormalResult();
     }
 
     if (pState->current.field_0x1C) {
@@ -217,17 +210,17 @@ void fn_8032F6F8(RPBowGameModeState* pState) {
         if (++pState->current.timer == 60) {
             if (pState->pChallenge != NULL) {
                 if (pState->pChallenge->field_0xD4) {
-                    pState->pScene->pGameStart->Start(0x41);
+                    pState->pScene->GetLytGameStart()->Start(0x41);
                 } else {
-                    pState->pScene->pGameStart->Start(0x43);
+                    pState->pScene->GetLytGameStart()->Start(0x43);
                 }
             } else {
-                pState->pScene->pGameStart->Start(0x42);
+                pState->pScene->GetLytGameStart()->Start(0x42);
             }
         }
 
         if (pState->current.timer > 60 &&
-            !pState->pScene->pGameStart->IsPlaying()) {
+            !pState->pScene->GetLytGameStart()->IsPlaying()) {
             pState->current.pressed = true;
         }
     } else {
@@ -236,23 +229,26 @@ void fn_8032F6F8(RPBowGameModeState* pState) {
 
     if (pState->current.field_0x1D) {
         if (!pState->previous.field_0x1D) {
-            pState->pScene->pGameStart->End();
+            pState->pScene->GetLytGameStart()->End();
         }
-        pState->current.pressed = !pState->pScene->pGameStart->IsPlaying();
+        pState->current.pressed =
+            !pState->pScene->GetLytGameStart()->IsPlaying();
     }
 
     if (pState->current.field_0xC) {
         if (!pState->previous.field_0xC) {
-            fn_801FBEB4(pState->pScene->field_0x74);
+            pState->pScene->GetLytPlayerIntro()->Open();
         }
-        pState->current.pressed = fn_801FBE84(pState->pScene->field_0x74);
+        pState->current.pressed =
+            pState->pScene->GetLytPlayerIntro()->IsClosed();
     }
 
     if (pState->current.field_0x12) {
         if (!pState->previous.field_0x12) {
-            fn_801FBEB4(pState->pScene->field_0x74);
+            pState->pScene->GetLytPlayerIntro()->Open();
         }
-        pState->current.pressed = fn_801FBE84(pState->pScene->field_0x74);
+        pState->current.pressed =
+            pState->pScene->GetLytPlayerIntro()->IsClosed();
     }
 
     int text = 15;
@@ -260,7 +256,8 @@ void fn_8032F6F8(RPBowGameModeState* pState) {
         text = 16;
     }
 
-    RPSportsWipeText3D* pWipeText = lbl_804BF730->pWipeText;
+    RPSportsWipeText3D* const pWipeText =
+        RPSportsBaseScene::GetInstance()->GetWipeText3D();
 
     if (pState->current.field_0x1F && !pState->previous.field_0x1F) {
         pWipeText->StartText(1, text, false, 0.0f, 150.0f);
@@ -288,7 +285,7 @@ void fn_8032F6F8(RPBowGameModeState* pState) {
 /**
  * @brief Selects the 100-pin score
  */
-void fn_8032F6DC(RPBowGameModeState* pState, UnkModeVal5* pScene,
+void fn_8032F6DC(RPBowGameModeState* pState, RPSportsBaseScene* pScene,
                  RPBowNagitaoshiScore* pScore) {
     pState->pNagitaoshi = pScore;
     pState->pStandard = NULL;
@@ -300,7 +297,7 @@ void fn_8032F6DC(RPBowGameModeState* pState, UnkModeVal5* pScene,
 /**
  * @brief Selects the standard score
  */
-void fn_8032F6C0(RPBowGameModeState* pState, UnkModeVal5* pScene,
+void fn_8032F6C0(RPBowGameModeState* pState, RPSportsBaseScene* pScene,
                  RPBowStandardScore* pScore) {
     pState->pStandard = pScore;
     pState->pNagitaoshi = NULL;
@@ -312,7 +309,7 @@ void fn_8032F6C0(RPBowGameModeState* pState, UnkModeVal5* pScene,
 /**
  * @brief Selects the challenge score
  */
-void fn_8032F6A4(RPBowGameModeState* pState, UnkModeVal5* pScene,
+void fn_8032F6A4(RPBowGameModeState* pState, RPSportsBaseScene* pScene,
                  RPBowChallengeScore* pScore) {
     pState->pChallenge = pScore;
     pState->pStandard = NULL;
