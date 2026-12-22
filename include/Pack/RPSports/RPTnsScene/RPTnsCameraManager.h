@@ -52,6 +52,11 @@ public:
     bool ChangeCamera(int id, BOOL checkSame);
 
     /**
+     * @brief Moves the view in from the side of the screen
+     */
+    void StartSlide();
+
+    /**
      * @brief Tests whether a sphere is in the view
      */
     bool IsVisible(const nw4r::math::VEC3* pPos, f32 radius) const;

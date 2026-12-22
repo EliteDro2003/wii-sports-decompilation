@@ -1,0 +1,193 @@
+#include <Pack/RPSports/RPTnsScene/RPTnsBallScore2D.h>
+
+#include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPSystem.h>
+#include <Pack/RPUtility/RPUtlGameResourceMgr.h>
+
+inline void RPTnsBallScore2DItem::UpdateCount() {
+    while (mCount > mShownCount) {
+        mpAnms[EAnm_BallIn + mCount - 1]->play();
+        mShownCount++;
+        mFlags |= EFlag_BallIn;
+
+        if (mSide == 0) {
+            RPSndAudioMgr::GetInstance()->startSystemSe(0x29);
+        } else {
+            RPSndAudioMgr::GetInstance()->startSystemSe(0x2A);
+        }
+    }
+}
+
+/**
+ * @brief Creates the layout and finds its animations and panes
+ */
+void RPTnsBallScore2DItem::OnLoadResource() {
+    RPSysLytResAccessor* pAccessor = RPSysLytResAccessor::create(NULL);
+    pAccessor->mountArchive(RPSysResourceManager::GetFileFromArchive(
+        RPUtlGameResourceMgr::instance()->GetArchive(
+            RPUtlGameResourceMgr::EArchive_GameLocal),
+        "ballScore.arc"));
+
+    mpLayout = RPSysLayout::create(NULL, pAccessor,
+                                   mSide == 0 ? "ballScore_00.brlyt"
+                                              : "ballScore_01.brlyt");
+
+    const char* const anmNames[EAnm_Max][2] = {
+        {"ballScore_00_changeWPane_00.brlan",
+         "ballScore_01_changeWPane_00.brlan"},
+        {"ballScore_00_changeWPane_01.brlan",
+         "ballScore_01_changeWPane_01.brlan"},
+        {"ballScore_00_changeWPane_02.brlan",
+         "ballScore_01_changeWPane_02.brlan"},
+        {"ballScore_00_in_00.brlan", "ballScore_01_in_00.brlan"},
+        {"ballScore_00_in_00.brlan", "ballScore_01_in_00.brlan"},
+        {"ballScore_00_in_00.brlan", "ballScore_01_in_00.brlan"},
+    };
+    int i = EAnm_Max - 1;
+    do {
+        mpAnms[i] = mpLayout->createAnmObj(NULL, pAccessor, anmNames[i][mSide]);
+    } while (--i >= 0);
+
+    const char* const paneNames[EPane_Max] = {
+        "W_window_00", "P_ballOff_00", "P_ballOff_01", "P_ballOff_02",
+        "P_ballOn_00", "P_ballOn_01",  "P_ballOn_02"};
+    i = EPane_Max - 1;
+    do {
+        mpPanes[i] = mpLayout->findPane(paneNames[i]);
+    } while (--i >= 0);
+}
+
+void RPTnsBallScore2DItem::OnReset() {
+    mFlags = EFlag_Finished;
+    mCount = 0;
+    mShownCount = 0;
+    mpLayout->startDynAnmOut(0);
+}
+
+/**
+ * @brief Updates the in/out animation and the balls
+ */
+void RPTnsBallScore2DItem::OnUpdate() {
+    if (mFlags & EFlag_Show) {
+        if (!(mFlags & EFlag_Open)) {
+            mFlags |= EFlag_Open;
+            mFlags &= ~EFlag_Finished;
+            mpLayout->startDynAnmIn(0);
+        } else if (mpLayout->isFinishedDynAnmIn()) {
+            mFlags |= EFlag_Finished;
+        } else {
+            mFlags &= ~EFlag_Finished;
+        }
+    } else {
+        if (mFlags & EFlag_Open) {
+            mFlags &= ~(EFlag_Open | EFlag_Finished);
+            mpLayout->startDynAnmOut(0);
+        } else if (mpLayout->isFinishedDynAnmOut()) {
+            mFlags |= EFlag_Finished;
+        } else {
+            mFlags &= ~EFlag_Finished;
+        }
+    }
+
+    mpLayout->unbindAllAnmObj();
+
+    int num = mpParent->GetBallNum();
+    mpLayout->bindAnmObjToPane(*(mpAnms + EAnm_Window + num - 1),
+                               mpPanes[EPane_Window]);
+    mpPanes[EPane_BallOff + 2]->SetVisible(num >= 3);
+    mpPanes[EPane_BallOff + 1]->SetVisible(num >= 2);
+
+    int i = BALL_MAX - 1;
+    do {
+        if (mShownCount > i) {
+            mpPanes[EPane_BallOn + i]->SetVisible(true);
+            mpLayout->bindAnmObjToPane(mpAnms[EAnm_BallIn + i],
+                                       mpPanes[EPane_BallOn + i]);
+        } else {
+            mpPanes[EPane_BallOn + i]->SetVisible(false);
+        }
+    } while (--i >= 0);
+
+    if ((*(mpAnms + EAnm_BallIn + mCount - 1))->isFinished()) {
+        mFlags &= ~EFlag_BallIn;
+    }
+
+    mpLayout->calc();
+}
+
+void RPTnsBallScore2DItem::OnDraw() {
+    mpLayout->draw();
+}
+
+RPTnsBallScore2D::RPTnsBallScore2D() {
+    int i = SIDE_MAX - 1;
+    do {
+        mpItems[i] = new RPTnsBallScore2DItem(this, i);
+    } while (--i >= 0);
+}
+
+void RPTnsBallScore2D::OnLoadResource() {
+    int i = SIDE_MAX - 1;
+    do {
+        mpItems[i]->LoadResource();
+    } while (--i >= 0);
+}
+
+void RPTnsBallScore2D::OnReset() {
+    mBallNum = 1;
+
+    int i = SIDE_MAX - 1;
+    do {
+        mpItems[i]->Reset();
+    } while (--i >= 0);
+}
+
+void RPTnsBallScore2D::OnUpdate() {
+    int i = SIDE_MAX - 1;
+    do {
+        mpItems[i]->Update();
+    } while (--i >= 0);
+}
+
+void RPTnsBallScore2D::OnDraw() {
+    int i = SIDE_MAX - 1;
+    do {
+        mpItems[i]->Draw();
+    } while (--i >= 0);
+}
+
+void RPTnsBallScore2D::Show() {
+    int i = SIDE_MAX - 1;
+    do {
+        mpItems[i]->Show();
+    } while (--i >= 0);
+}
+
+void RPTnsBallScore2D::Hide() {
+    int i = SIDE_MAX - 1;
+    do {
+        mpItems[i]->Hide();
+    } while (--i >= 0);
+}
+
+void RPTnsBallScore2D::SetCount(int side, int count) {
+    mpItems[side]->SetCount(count);
+}
+
+void RPTnsBallScore2D::UpdateCount() {
+    int i = SIDE_MAX - 1;
+    do {
+        mpItems[i]->UpdateCount();
+    } while (--i >= 0);
+}
+
+BOOL RPTnsBallScore2D::IsFinished() {
+    int i = SIDE_MAX - 1;
+    do {
+        if (mpItems[i]->IsBallIn()) {
+            return FALSE;
+        }
+    } while (--i >= 0);
+
+    return TRUE;
+}
