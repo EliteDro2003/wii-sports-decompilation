@@ -30,18 +30,6 @@ private:
     static RP_DEBUG_STUB_4* spInstance;
 };
 
-/**
- * @brief Object holding one pointer, used by the Baseball scene
- */
-class RP_DEBUG_STUB_5 {
-public:
-    bool SetPointer(void* p);
-
-private:
-    u32 unk0;    // at 0x0
-    void* mpPtr; // at 0x4
-};
-
 //! @}
 
 #endif

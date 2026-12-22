@@ -104,6 +104,16 @@ public:
      */
     int CheckPointer(EGG::Vector2f& rPos, int valid);
 
+    /**
+     * @brief Sets the button that the D-pad selects next
+     *
+     * @param dir Direction
+     * @param pButton Button in that direction
+     */
+    void SetNeighbor(EDirection dir, RPSportsLytButton* pButton) {
+        mpNeighbors[dir] = pButton;
+    }
+
 private:
     s32 mID;                                      // at 0x0
     RPSysLayout* mpLayout;                        // at 0x4
