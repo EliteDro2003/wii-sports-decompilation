@@ -32,30 +32,18 @@ public:
 
     virtual u8 GetVersion() const = 0; // at 0x18
 
-    void SetBinary(const void* bin) {
-#line 93
-        EGG_ASSERT(bin);
-        Bin* pBinary = (Bin*)bin;
-
-        EGG_ASSERT_MSG(GetBinaryType()[0] == pBinary->magic[0]
-                && GetBinaryType()[1] == pBinary->magic[1]
-                && GetBinaryType()[2] == pBinary->magic[2]
-                && GetBinaryType()[3] == pBinary->magic[3],
-                "Not for this class.");
-
-        SetBinaryInner(*pBinary);
-    }
+    void SetBinary(const void* bin) DECOMP_DONT_INLINE;
 
     void GetBinary(void* bin) const {
 #line 105
         EGG_ASSERT(bin);
         Bin* pBinary = (Bin*)bin;
 
-        pBinary->version = GetVersion();
-        pBinary->size = GetBinarySize();
+        pBinary->header.version = GetVersion();
+        pBinary->header.size = GetBinarySize();
 
-        for (int i = 0; i < sizeof(Bin::magic); i++) {
-            pBinary->magic[i] = GetBinaryType()[i];
+        for (int i = 0; i < sizeof(pBinary->header.magic); i++) {
+            pBinary->header.magic[i] = GetBinaryType()[i];
         }
 
         GetBinaryInner(pBinary);
@@ -70,6 +58,20 @@ public:
 private:
     static const char* spExtension;
 };
+
+template <typename T> void IBinary<T>::SetBinary(const void* bin) {
+#line 86
+    EGG_ASSERT(bin);
+    const u8* pMagic = static_cast<const u8*>(bin);
+
+    EGG_ASSERT_MSG(GetBinaryType()[0] == pMagic[0]
+            && GetBinaryType()[1] == pMagic[1]
+            && GetBinaryType()[2] == pMagic[2]
+            && GetBinaryType()[3] == pMagic[3],
+            "Not for this class.");
+
+    SetBinaryInner(*static_cast<const Bin*>(bin));
+}
 
 } // namespace EGG
 

@@ -6,6 +6,7 @@
 #include <Pack/RPKernel/RPSysTagProcessor.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
 #include <Pack/RPSystem/RPSysSystem.h>
+#include <RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <RPSports/RPSportsCommon/RPSportsCpuData.h>
 #include <RPSports/RPSportsCommon/RPSportsMailMgr.h>
 #include <RPSports/RPSportsCommon/RPSportsNwc24Manager.h>
@@ -21,14 +22,6 @@
 #include <revolution/OS.h>
 
 // The functions are written in reverse address order (-inline deferred).
-
-// TODO Stand-in for RPSportsBaseScene, whose members are not in its header
-// yet.
-struct UnkSceneObj {
-    u8 _00[0x90];
-    RPSportsCpuData* pCpuData; // at 0x90
-};
-extern "C" UnkSceneObj* lbl_804BF730;
 
 typedef RPSportsPlayerData::ECourse ECourse;
 
@@ -519,13 +512,19 @@ void RPSportsMailMgr::GetString(u32 group, u32 idx, wchar_t* pBuffer, u32 size,
     if (group == 0x2079) {
         const wchar_t* pChampion;
         if (sport == ESport_Tns) {
-            pChampion = lbl_804BF730->pCpuData->FindTns(0)->GetName();
+            pChampion = RPSportsBaseScene::GetInstance()->GetCpuData()
+                            ->FindTns(0)
+                            ->GetName();
         }
         if (sport == ESport_Bsb) {
-            pChampion = lbl_804BF730->pCpuData->FindBsb(0)->GetName();
+            pChampion = RPSportsBaseScene::GetInstance()->GetCpuData()
+                            ->FindBsb(0)
+                            ->GetName();
         }
         if (sport == ESport_Box) {
-            pChampion = lbl_804BF730->pCpuData->FindBox(0)->GetName();
+            pChampion = RPSportsBaseScene::GetInstance()->GetCpuData()
+                            ->FindBox(0)
+                            ->GetName();
         }
 
         if (pPlayer->IsPro()) {

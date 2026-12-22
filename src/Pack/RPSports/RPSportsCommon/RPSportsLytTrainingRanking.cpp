@@ -9,6 +9,7 @@
 #include <Pack/RPKernel/RPSysLytTextBox.h>
 #include <Pack/RPKernel/RPSysLytWindow.h>
 #include <Pack/RPKernel/RPSysMessage.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTrainingRanking.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayer.h>
@@ -21,19 +22,6 @@
 #include <nw4r/math.h>
 
 // The functions are written in reverse address order (-inline deferred).
-
-/**
- * @brief Current sports scene (RPSportsBaseScene.cpp)
- * @details Only the fields this unit reads are known.
- */
-struct UnkSceneObj {
-    u8 _00[0x48];
-    s32 game;  // at 0x48
-    u8 _4C[0x54 - 0x4C];
-    s32 sport; // at 0x54
-};
-extern "C" UnkSceneObj* lbl_804BF730;
-
 
 namespace {
 
@@ -112,8 +100,8 @@ void RPSportsLytTrainingRanking::Load(EGG::Archive* pArchive,
     u32 title = 0x74A4;
     // TODO: The original keeps the sport in r4 and the game in r0; this gives
     // r0 and r3. Everything else matches.
-    s32 sport = lbl_804BF730->sport;
-    s32 game = lbl_804BF730->game;
+    s32 sport = RPSportsBaseScene::GetInstance()->GetSport();
+    s32 game = RPSportsBaseScene::GetInstance()->GetLevel();
     switch (sport) {
     case ESport_Tns:
         switch (game) {
@@ -456,8 +444,8 @@ void RPSportsLytTrainingRanking::Item::Update() {
     int half = 0;
     u32 id = 0x7472;
     // TODO: Same register difference as in Load (r6 and r0, not r0 and r3)
-    s32 sport = lbl_804BF730->sport;
-    s32 game = lbl_804BF730->game;
+    s32 sport = RPSportsBaseScene::GetInstance()->GetSport();
+    s32 game = RPSportsBaseScene::GetInstance()->GetLevel();
     switch (sport) {
     case ESport_Tns:
         switch (game) {

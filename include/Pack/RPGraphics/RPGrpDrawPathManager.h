@@ -73,6 +73,10 @@ public:
         mpCallback = pCallback;
     }
 
+    RPGrpDrawPathXluSnap* GetDrawPathXluSnap() const {
+        return mpDrawPathXluSnap;
+    }
+
 private:
     RPGrpDrawPathManager(u32 pathFlags, RPGrpModelScene* pModelScene);
 

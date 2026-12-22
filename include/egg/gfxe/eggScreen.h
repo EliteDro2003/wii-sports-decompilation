@@ -95,6 +95,17 @@ public:
         SetSizeY(height);
     }
 
+    // NOTE: Name is a guess (RPSportsKokeshiMgr).
+    void SetPositionX(f32 x) {
+        mFlags |= FLAG_DIRTY;
+        mPosition.x = x;
+    }
+
+    // NOTE: Name is a guess (RPSportsKokeshiMgr).
+    void SetAlignEfb() {
+        mFlags |= FLAG_DIRTY | FLAG_ALIGN_EFB_POS | FLAG_ALIGN_EFB_SIZE;
+    }
+
     static void SetTVMode(TVMode tvMode);
     static void SetTVModeDefault();
 

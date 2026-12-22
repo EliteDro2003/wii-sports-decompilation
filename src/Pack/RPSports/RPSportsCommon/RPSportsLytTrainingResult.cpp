@@ -11,6 +11,7 @@
 #include <Pack/RPKernel/RPSysLytTextBox.h>
 #include <Pack/RPKernel/RPSysLytWindow.h>
 #include <Pack/RPKernel/RPSysMessage.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTrainingResult.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsScore.h>
@@ -26,21 +27,6 @@
 #include <nw4r/math.h>
 
 // The functions are written in reverse address order (-inline deferred).
-
-/**
- * @brief Current sports scene (RPSportsBaseScene.cpp)
- * @details Only the fields this unit reads are known.
- */
-struct UnkSceneObj {
-    u8 _00[0x54];
-    s32 sport; // at 0x54
-    u8 _58[0x60 - 0x58];
-    RPSysMessage* pMessage; // at 0x60
-    u8 _64[0x7C - 0x64];
-    RPSportsSkipAButton* pSkipButton; // at 0x7C
-};
-extern "C" UnkSceneObj* lbl_804BF730;
-
 
 namespace {
 
@@ -274,7 +260,7 @@ inline void RPSportsLytTrainingResult::SetNameText(int text,
     const wchar_t* pPro;
     pPro = pPlayer->GetProString();
     const wchar_t* pName = pPlayer->GetName();
-    pMessage = lbl_804BF730->pMessage;
+    pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
     if (pName != NULL) {
         mpLayout->findTextBox(sTextNames[text])
             ->setMessage(pMessage, group, idx, 2, pName, pPro);
@@ -418,7 +404,7 @@ void RPSportsLytTrainingResult::Reset() {
     mSelect = ESelect_None;
     RPUtlBaseSequence::Reset();
 
-    int sport = lbl_804BF730->sport;
+    int sport = RPSportsBaseScene::GetInstance()->GetSport();
     int game = RPSportsStaticMem::instance()->mUnkC;
     mScoreType = 0;
     switch (sport) {
@@ -553,9 +539,11 @@ void RPSportsLytTrainingResult::EnterRecord() {
     mTimer = 0.0f;
 
     mpLayout->findTextBox(sTextNames[5])
-        ->setMessage(lbl_804BF730->pMessage, 0x7405, 0, 0);
+        ->setMessage(RPSportsBaseScene::GetInstance()->GetMessage(), 0x7405, 0,
+                     0);
     mpLayout->findTextBox(sTextNames[6])
-        ->setMessage(lbl_804BF730->pMessage, 0x7405, 0, 0);
+        ->setMessage(RPSportsBaseScene::GetInstance()->GetMessage(), 0x7405, 0,
+                     0);
 
     if (!RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1)->mIsNewMedal) {
         RP_GET_INSTANCE(RPSndAudioMgr)
@@ -623,7 +611,7 @@ void RPSportsLytTrainingResult::EnterMedal() {
     mpAnms[Anm_TpaMedal]->play(static_cast<s16>(medal));
     mpAnms[Anm_TpaMedal]->setRate(0.0f);
 
-    RPSysMessage* pMessage = lbl_804BF730->pMessage;
+    RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
     const MedalInfo infos[EMedal_Max] = {
         {0x74C5, 0, 3},
         {0x74C4, 0, 2},
@@ -784,7 +772,7 @@ void RPSportsLytTrainingResult::CalcSkip() {
     s32 num = pMgr->GetPlayerNum();
 
     if (mTimer > sSkipWait) {
-        if (lbl_804BF730->pSkipButton->IsPressed()) {
+        if (RPSportsBaseScene::GetInstance()->GetSkipAButton()->IsPressed()) {
             mSelect = ESelect_Skip;
             if (num == 1) {
                 ChangeState(mStateDecided);
@@ -871,7 +859,8 @@ void RPSportsLytTrainingResult::PlayBgm() {
  * @brief Shows the "A button" prompt to the current player
  */
 void RPSportsLytTrainingResult::OpenSkipButton() {
-    RPSportsSkipAButton* pSkipButton = lbl_804BF730->pSkipButton;
+    RPSportsSkipAButton* pSkipButton =
+        RPSportsBaseScene::GetInstance()->GetSkipAButton();
     s32 player = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetCurrentPlayer();
     pSkipButton->Reset();
     pSkipButton->ClearPlayers();
@@ -892,7 +881,7 @@ void RPSportsLytTrainingResult::SetFaceColor() {
  * @brief Fills in the text boxes from the text table
  */
 void RPSportsLytTrainingResult::SetupTexts() {
-    int sport = lbl_804BF730->sport;
+    int sport = RPSportsBaseScene::GetInstance()->GetSport();
     int game = RPSportsStaticMem::instance()->mUnkC;
     RPSportsPlayer* pPlayer = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1);
     int singular = 0;
@@ -914,12 +903,16 @@ void RPSportsLytTrainingResult::SetupTexts() {
             case EKind_Match:
                 if (match) {
                     mpLayout->findTextBox(sTextNames[i])
-                        ->setMessage(lbl_804BF730->pMessage, group, idx, 0);
+                        ->setMessage(
+                            RPSportsBaseScene::GetInstance()->GetMessage(),
+                            group, idx, 0);
                 }
                 break;
             case EKind_Always:
                 mpLayout->findTextBox(sTextNames[i])
-                    ->setMessage(lbl_804BF730->pMessage, group, idx, 0);
+                    ->setMessage(
+                        RPSportsBaseScene::GetInstance()->GetMessage(),
+                        group, idx, 0);
                 break;
             case EKind_Name:
                 SetNameText(i, pPlayer, group, idx);
@@ -932,13 +925,15 @@ void RPSportsLytTrainingResult::SetupTexts() {
                     if (singular) {
                         if (param == 1) {
                             mpLayout->findTextBox(sTextNames[i])
-                                ->setMessage(lbl_804BF730->pMessage, group,
-                                             idx, 0);
+                                ->setMessage(
+                                    RPSportsBaseScene::GetInstance()->GetMessage(),
+                                    group, idx, 0);
                         }
                     } else if (param == 2) {
                         mpLayout->findTextBox(sTextNames[i])
-                            ->setMessage(lbl_804BF730->pMessage, group, idx,
-                                         0);
+                            ->setMessage(
+                                RPSportsBaseScene::GetInstance()->GetMessage(),
+                                group, idx, 0);
                     }
                 }
                 break;
