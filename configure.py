@@ -1261,7 +1261,7 @@ config.libs = [
             Object(Matching, "Pack/RPKernel/RPSysStringUtility.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysCoreconDB.cpp"),
             Object(NonMatching, "Pack/RPKernel/RPSysPauseMenu.cpp"),
-            Object(NonMatching, "Pack/RPKernel/RPSysSystemWinMgr.cpp"),
+            Object(Matching, "Pack/RPKernel/RPSysSystemWinMgr.cpp"),
             Object(NonMatching, "Pack/RPKernel/RPSysHomeMenuMgr.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysOfficialDB.cpp"),
             Object(Matching, "Pack/RPKernel/RPSysLytWindow.cpp"),

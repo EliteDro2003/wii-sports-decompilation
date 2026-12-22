@@ -292,7 +292,7 @@ private:
      * @param cursor Cursor index
      * @return Whether there was any input
      */
-    bool IsKeyInput(u16 cursor);
+    bool IsKeyInput(u16 cursor) DECOMP_DONT_INLINE;
 
     /**
      * @brief Checks whether the specified cursor is pointing at a button
@@ -314,7 +314,7 @@ private:
     /**
      * @brief Updates the window while it waits for any button
      */
-    void CalcInAnyButton();
+    void CalcInAnyButton() DECOMP_DONT_INLINE;
 
     /**
      * @brief Updates the window while it waits for a choice
@@ -488,6 +488,8 @@ private:
     }
 
 private:
+    //! Layout file names of the menu button selection animations (unused)
+    static const char* BUTTON_SELECT_ANM_NAMES[EButtonAnm_Max];
     //! Layout file names of the menu button animations
     static const char* BUTTON_ANM_NAMES[EButtonAnm_Max];
     //! Layout file names of the "any button" animations

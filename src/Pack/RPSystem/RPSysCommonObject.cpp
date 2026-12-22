@@ -12,10 +12,7 @@
 #include <Pack/RPSystem/RPSysPauseMgr.h>
 #include <Pack/RPSystem/RPSysSceneMgr.h>
 
-// Unnamed functions and objects from other units
-extern "C" void fn_801A2EA0(RPSysSystemWinMgr* pWinMgr); // draw
-extern "C" void fn_801A2EFC(RPSysSystemWinMgr* pWinMgr); // update
-extern "C" void fn_801A3AAC(RPSysSystemWinMgr* pWinMgr); // reset
+// Unnamed function from other units
 extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
                             RPGrpScreen* pScreen);
 
@@ -42,7 +39,7 @@ RPSysCommonObject::RPSysCommonObject() {
  */
 void RPSysCommonObject::init() {
     RP_GET_INSTANCE(RPSysMessageWinMgr)->reset();
-    fn_801A3AAC(RP_GET_INSTANCE(RPSysSystemWinMgr));
+    RP_GET_INSTANCE(RPSysSystemWinMgr)->reset();
     RP_GET_INSTANCE(RPSysCursorDrawMgr)->init();
     RP_GET_INSTANCE(RPSysHomeMenuMgr)->init();
     RP_GET_INSTANCE(RPSysPauseMgr)->init();
@@ -79,7 +76,7 @@ void RPSysCommonObject::postUpdate() {
                 ->update(RPSysEffectMgr::cCalcSetting_Cursor);
         } else {
             RP_GET_INSTANCE(RPSysMessageWinMgr)->update();
-            fn_801A2EFC(RP_GET_INSTANCE(RPSysSystemWinMgr));
+            RP_GET_INSTANCE(RPSysSystemWinMgr)->update();
             RP_GET_INSTANCE(RPSysEffectMgr)
                 ->update(RPSysEffectMgr::cCalcSetting_All);
             RP_GET_INSTANCE(RPSysSceneMgr)->calcSceneFader();
@@ -100,7 +97,7 @@ void RPSysCommonObject::UserDraw() {
         } else if (pass == RPGrpRenderer::RENDERPASS_DRAW2D) {
             RP_GET_INSTANCE(RPSysMessageWinMgr)->draw();
             RP_GET_INSTANCE(RPSysPauseMgr)->draw();
-            fn_801A2EA0(RP_GET_INSTANCE(RPSysSystemWinMgr));
+            RP_GET_INSTANCE(RPSysSystemWinMgr)->draw();
         }
     } else if (view == EView_2D_31) {
         if (pass == RPGrpRenderer::RENDERPASS_DRAW2D) {
