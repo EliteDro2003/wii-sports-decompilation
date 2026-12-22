@@ -27,15 +27,10 @@ extern "C" RPBowLayoutSet* lbl_804BFA00;
 // NOTE: No official symbols exist for this unit. Names are guesses.
 
 // A bit set that stores 30 flags per word
-struct RPBowFlagSet {
-    u32 words[4]; // at 0x0
-    int count;    // at 0x10
-};
-
 // One frame of a player's score card
 struct RPBowFrame {
     u8 _00[0x18];
-    RPBowFlagSet throws[2]; // at 0x18
+    PinStatus throws[2]; // at 0x18
     u8 _40[0xC];
 };
 
@@ -152,6 +147,12 @@ struct RPBowSoundView : public RPBowSoundBase {
     virtual void StartSound(u32 id, int arg); // at 0x60
 };
 
+extern "C" int fn_803248F8(RPBowLane* pLane);
+// RPBowLane::resetPinSetterState. The header declares its flag as u8, but the
+// code here only matches with bool.
+extern "C" void resetPinSetterState__9RPBowLaneFUc(RPBowLane* pLane,
+                                                   bool isSecondThrow);
+
 // The whole standard game flow
 struct RPBowGameSequence {
     void* vtable;                           // at 0x0
@@ -193,6 +194,11 @@ struct RPBowGameSequence {
     void ChangeMode(int next) {
         mode = next;
         timer = -1;
+    }
+
+    // fn_803248F8 is defined as a C function in RPBowLane.cpp
+    int CountMovingPins() {
+        return ::fn_803248F8(pLanes->pLanes[0]);
     }
 
     RPBowSoundView* GetSound() {
@@ -511,8 +517,8 @@ static inline void ResetRollLane(RPBowRollLane* pLane) {
 
 extern "C" int fn_80347B0C(void* pController);
 extern "C" void StartScene__18RPSportsWipeText3DFUci(void* p, int arg1, int arg2);
-extern "C" BOOL fn_8032E2C4(RPBowScoreState* pState);
-extern "C" int fn_8032E4B4(const RPBowFlagSet* pSet);
+extern "C" bool fn_8032E2C4(RPBowScoreState* pState);
+extern "C" int fn_8032E4B4(const PinStatus* pPins);
 
 // The mode flags the main update sets
 struct RPBowMainFlags {
@@ -625,7 +631,7 @@ extern "C" void fn_8032C39C(RPBowGameSequence* pSeq);
 extern "C" void fn_803274A4(PinStatus* pDst, const PinStatus* pSrc);
 extern "C" void fn_80324AA8(PinStatus* pPins);
 extern "C" void fn_80324AF4(PinStatus* pPins, int num);
-extern "C" int fn_8032E43C(const RPBowFlagSet* pSet);
+extern "C" int fn_8032E43C(const PinStatus* pPins);
 void fn_80324994(PinStatus* pPinStatus, RPBowLane* pLaneContext);
 extern "C" void StartFade__18RPSportsWipeText3DFUciRC8_GXColor(void* p, int arg1, int arg2, GXColor* pColor);
 extern "C" void fn_80347C9C(void* pControllers, int player);
@@ -636,8 +642,6 @@ extern "C" BOOL IsSceneEnd__18RPSportsWipeText3DFv(void* p);
 extern "C" BOOL IsSceneCovered__18RPSportsWipeText3DFv(void* p);
 extern "C" void fn_80315990(u8 paused);
 extern "C" void fn_8031B3F4(RPBowCamera* pCam);
-extern "C" void fn_8031663C(RPBowObjManager* pMgr, CameraProjection* pProj,
-                            RPBowCamera* pCam);
 struct RPBowAimCircle;
 extern "C" nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle);
 
@@ -896,8 +900,8 @@ BOOL fn_8032EB10(RPBowMainSceneC* pScene) {
                                     pScene->pCamTransform->projection,
                                     pScene->pObjMgr,
                                     IsPlayerCamera(pScene->pCamTransform));
-    fn_8031663C(pScene->pObjMgr, pScene->pCamTransform->projection,
-                pScene->pCamTransform);
+    pScene->pObjMgr->renderEntities(pScene->pCamTransform->projection,
+                                    pScene->pCamTransform);
     fn_8032F6F8(pScene->pFlags);
     return pScene->mode == 8;
 }
@@ -1028,10 +1032,10 @@ void fn_8032E528(RPBowMainSceneC* pScene) {
 /**
  * @brief Counts the set flags
  */
-int fn_8032E4B4(const RPBowFlagSet* pSet) {
+int fn_8032E4B4(const PinStatus* pPins) {
     int num = 0;
-    for (int i = 0; i < pSet->count; i++) {
-        if (pSet->words[i / 30] & (1 << (i % 30))) {
+    for (int i = 0; i < pPins->pinCount; i++) {
+        if (pPins->pinBits[i / 30] & (1 << (i % 30))) {
             num++;
         }
     }
@@ -1042,44 +1046,36 @@ int fn_8032E4B4(const RPBowFlagSet* pSet) {
 /**
  * @brief Counts the clear flags
  */
-int fn_8032E43C(const RPBowFlagSet* pSet) {
-    return pSet->count - fn_8032E4B4(pSet);
+int fn_8032E43C(const PinStatus* pPins) {
+    return pPins->pinCount - fn_8032E4B4(pPins);
 }
 
 /**
  * @brief Checks whether the current throw follows an earlier one in the frame.
  * In the last frame, it also needs flags set in the earlier throw.
  */
-BOOL fn_8032E2C4(RPBowScoreState* pState) {
+bool fn_8032E2C4(RPBowScoreState* pState) {
     if (pState->frame == pState->lastFrame) {
         if (pState->throwNum == 0) {
-            return FALSE;
+            return false;
         }
 
         if (pState->throwNum == 1 &&
             fn_8032E4B4(&pState->frames[pState->player][pState->frame]
                              .throws[0]) == 0) {
-            return FALSE;
+            return false;
         }
 
         if (pState->throwNum == 2 &&
             fn_8032E4B4(&pState->frames[pState->player][pState->frame]
                              .throws[1]) == 0) {
-            return FALSE;
+            return false;
         }
 
-        return TRUE;
+        return true;
     }
 
     return pState->throwNum == 1;
-}
-
-static inline int CountUp(const PinStatus& rPins) {
-    return fn_8032E4B4(reinterpret_cast<const RPBowFlagSet*>(&rPins));
-}
-
-static inline int CountDown(const PinStatus& rPins) {
-    return fn_8032E43C(reinterpret_cast<const RPBowFlagSet*>(&rPins));
 }
 
 // Records a throw, updates the score card and moves on to the next throw
@@ -1101,22 +1097,22 @@ inline void RPBowGameScore::RecordThrow(PinStatus& rPins) {
         if (i == lastFrame) {
             int score = -1;
             if (frames[player][i].isThrown[0] &&
-                CountUp(frames[player][i].throws[0]) == 0) {
+                fn_8032E4B4(&frames[player][i].throws[0]) == 0) {
                 if (frames[player][i].isThrown[1] &&
-                    CountUp(frames[player][i].throws[1]) == 0) {
+                    fn_8032E4B4(&frames[player][i].throws[1]) == 0) {
                     if (frames[player][i].isThrown[2]) {
-                        score = CountDown(frames[player][i].throws[2]) + 20;
+                        score = fn_8032E43C(&frames[player][i].throws[2]) + 20;
                     }
                 } else if (frames[player][i].isThrown[2]) {
-                    score = CountDown(frames[player][i].throws[2]) + 10;
+                    score = fn_8032E43C(&frames[player][i].throws[2]) + 10;
                 }
             } else if (frames[player][i].isThrown[1]) {
-                if (CountUp(frames[player][i].throws[1]) == 0) {
+                if (fn_8032E4B4(&frames[player][i].throws[1]) == 0) {
                     if (frames[player][i].isThrown[2]) {
-                        score = CountDown(frames[player][i].throws[2]) + 10;
+                        score = fn_8032E43C(&frames[player][i].throws[2]) + 10;
                     }
                 } else {
-                    score = CountDown(frames[player][i].throws[1]);
+                    score = fn_8032E43C(&frames[player][i].throws[1]);
                 }
             }
 
@@ -1125,19 +1121,19 @@ inline void RPBowGameScore::RecordThrow(PinStatus& rPins) {
                 frames[player][i].hasScore = 1;
             }
         } else if (frames[player][i].isThrown[0] &&
-                   CountUp(frames[player][i].throws[0]) == 0) {
+                   fn_8032E4B4(&frames[player][i].throws[0]) == 0) {
             int score = -1;
             if (frames[player][i + 1].isThrown[0] &&
-                CountUp(frames[player][i + 1].throws[0]) == 0) {
+                fn_8032E4B4(&frames[player][i + 1].throws[0]) == 0) {
                 if (i + 1 == lastFrame) {
                     if (frames[player][i + 1].isThrown[1]) {
-                        score = CountDown(frames[player][i + 1].throws[1]) + 20;
+                        score = fn_8032E43C(&frames[player][i + 1].throws[1]) + 20;
                     }
                 } else if (frames[player][i + 2].isThrown[0]) {
-                    score = CountDown(frames[player][i + 2].throws[0]) + 20;
+                    score = fn_8032E43C(&frames[player][i + 2].throws[0]) + 20;
                 }
             } else if (frames[player][i + 1].isThrown[1]) {
-                score = CountDown(frames[player][i + 1].throws[1]) + 10;
+                score = fn_8032E43C(&frames[player][i + 1].throws[1]) + 10;
             }
 
             if (score != -1) {
@@ -1145,22 +1141,22 @@ inline void RPBowGameScore::RecordThrow(PinStatus& rPins) {
                 frames[player][i].hasScore = 1;
             }
         } else if (frames[player][i].isThrown[1] &&
-                   CountUp(frames[player][i].throws[1]) == 0) {
+                   fn_8032E4B4(&frames[player][i].throws[1]) == 0) {
             if (frames[player][i + 1].isThrown[0]) {
                 frames[player][i].score =
-                    CountDown(frames[player][i + 1].throws[0]) + 10;
+                    fn_8032E43C(&frames[player][i + 1].throws[0]) + 10;
                 frames[player][i].hasScore = 1;
             }
         } else if (frames[player][i].isThrown[1]) {
-            frames[player][i].score = CountDown(frames[player][i].throws[1]);
+            frames[player][i].score = fn_8032E43C(&frames[player][i].throws[1]);
             frames[player][i].hasScore = 1;
         }
     }
 
     isPerfect = 0;
     if (frame == lastFrame) {
-        if (throwNum == 1 && CountUp(frames[player][frame].throws[0]) != 0 &&
-            CountUp(frames[player][frame].throws[1]) != 0) {
+        if (throwNum == 1 && fn_8032E4B4(&frames[player][frame].throws[0]) != 0 &&
+            fn_8032E4B4(&frames[player][frame].throws[1]) != 0) {
             isEnd = TRUE;
         }
 
@@ -1173,14 +1169,14 @@ inline void RPBowGameScore::RecordThrow(PinStatus& rPins) {
             for (int i = 0; i <= lastFrame; i++) {
                 for (int j = 0; j < 3; j++) {
                     if (frames[player][i].isThrown[j] &&
-                        CountUp(frames[player][i].throws[j]) != 0) {
+                        fn_8032E4B4(&frames[player][i].throws[j]) != 0) {
                         isPerfect = 0;
                     }
                 }
             }
         }
     } else {
-        if (CountUp(rPins) == 0 && throwNum == 0) {
+        if (fn_8032E4B4(&rPins) == 0 && throwNum == 0) {
             isEnd = TRUE;
         }
 
@@ -1189,20 +1185,20 @@ inline void RPBowGameScore::RecordThrow(PinStatus& rPins) {
         }
     }
 
-    if (CountUp(rPins) == 0) {
+    if (fn_8032E4B4(&rPins) == 0) {
         if (throwNum == 0 ||
-            CountUp(frames[player][frame].throws[throwNum - 1]) == 0) {
+            fn_8032E4B4(&frames[player][frame].throws[throwNum - 1]) == 0) {
             isStrike = 1;
         } else {
             isSpare = 1;
         }
         downNum = 10;
     } else if (throwNum == 0 ||
-               CountUp(frames[player][frame].throws[throwNum - 1]) == 0) {
-        downNum = CountDown(rPins);
+               fn_8032E4B4(&frames[player][frame].throws[throwNum - 1]) == 0) {
+        downNum = fn_8032E43C(&rPins);
     } else {
-        downNum = CountDown(rPins) -
-                  CountDown(frames[player][frame].throws[throwNum - 1]);
+        downNum = fn_8032E43C(&rPins) -
+                  fn_8032E43C(&frames[player][frame].throws[throwNum - 1]);
     }
 
     int total = 0;
@@ -1218,8 +1214,8 @@ inline void RPBowGameScore::RecordThrow(PinStatus& rPins) {
         for (int j = 0; j < 3; j++) {
             if (frames[player][i].isThrown[j]) {
                 BOOL strike = FALSE;
-                if (CountUp(frames[player][i].throws[j]) == 0 &&
-                    (j == 0 || CountUp(frames[player][i].throws[j - 1]) == 0)) {
+                if (fn_8032E4B4(&frames[player][i].throws[j]) == 0 &&
+                    (j == 0 || fn_8032E4B4(&frames[player][i].throws[j - 1]) == 0)) {
                     strike = TRUE;
                 }
 
@@ -1246,6 +1242,11 @@ inline void RPBowGameScore::RecordThrow(PinStatus& rPins) {
         fn_80324AF4(&pins, 10);
     }
     field_0x14 = 0;
+}
+
+static inline void SetCamFollow(RPBowCamera* pCam, bool follow) {
+    SetCamState(pCam, 5);
+    CamFields(pCam)->follow = follow;
 }
 
 // Tells whether the head pin is down and the standing pins have a gap
@@ -1288,16 +1289,18 @@ void fn_8032C39C(RPBowGameSequence* pSeq) {
         gGameStateFlag2_804BF9E9 = false;
         gGameStateFlag1_804BF9E8 = false;
         SetCamState(pSeq->pCamera, 3);
+        RPBowLane* pAimLane = pSeq->pLanes->pLanes[0];
+        int player = pSeq->pScore->VF_0xC();
         fn_803231A4(reinterpret_cast<RPBowModeOwner*>(pSeq->pAim),
                     pSeq->pControllers,
                     reinterpret_cast<RPBowModeHolder*>(pSeq->pSwing),
-                    pSeq->pLanes->pLanes[0], pSeq->pPlayer,
-                    pSeq->pPositions[pSeq->pScore->VF_0xC()], 0.0f);
+                    pAimLane, pSeq->pPlayer, pSeq->pPositions[player], 0.0f);
         pSeq->pAim->SetPose(pSeq->aimPosition, pSeq->aimRotation);
         pSeq->pPlayer->reset(1, 0);
         pSeq->pLanes->pLanes[0]->fn_80327330(&pSeq->pScore->pins);
-        BOOL isSecond = fn_8032E2C4(reinterpret_cast<RPBowScoreState*>(pSeq->pScore));
-        pSeq->pLanes->pLanes[0]->resetPinSetterState(isSecond);
+        resetPinSetterState__9RPBowLaneFUc(
+            pSeq->pLanes->pLanes[0], fn_8032E2C4(
+            reinterpret_cast<RPBowScoreState*>(pSeq->pScore)));
         RPBowLane* pLane = pSeq->pLanes->pLanes[0];
         pLane->field_1EC4 = 0;
         pLane->field_1EC0 = 0;
@@ -1353,10 +1356,9 @@ void fn_8032C39C(RPBowGameSequence* pSeq) {
         pSeq->pUi->SetTurnMark(0);
         pSeq->pUi->SetAimHint(0);
         if (pSeq->pAim->released) {
-            bool isPast = pSeq->pLanes->pLanes[0]->throwContext.vec_0xD4.z > 1.7f;
-            RPBowCamera* pCam = pSeq->pCamera;
-            SetCamState(pCam, 5);
-            CamFields(pCam)->follow = isPast;
+            SetCamFollow(
+                pSeq->pCamera,
+                pSeq->pLanes->pLanes[0]->throwContext.vec_0xD4.z > 1.7f);
             pSeq->ChangeMode(3);
             pSeq->pScene->SetPauseEnable(TRUE);
         } else {
@@ -1380,7 +1382,7 @@ void fn_8032C39C(RPBowGameSequence* pSeq) {
     pAim = pSeq->pAim;
     SetGuideAim(pGuide, pAim->GetPosition(), pAim->GetRotation(),
                 pAim->turnMode == 1, pAim->IsFast(), 0.0f, 6.8f);
-    pGuide->mIsVisible = !pSeq->pAim->locked;
+    *reinterpret_cast<bool*>(&pGuide->mIsVisible) = !pSeq->pAim->locked;
 
     if (pSeq->pAim->thrown) {
         pSeq->pUi->SetIdleHint(0);
@@ -1419,12 +1421,12 @@ void fn_8032C39C(RPBowGameSequence* pSeq) {
     }
 
     if (!fn_8032E2C4(reinterpret_cast<RPBowScoreState*>(pSeq->pScore))) {
-        if (!pSeq->field_0x55 && pSeq->pLanes->pLanes[0]->fn_803248F8() >= 7) {
+        if (!pSeq->field_0x55 && pSeq->CountMovingPins() >= 7) {
             RPSndAudioMgr::GetInstance()->startSystemSe(0x31);
             pSeq->field_0x55 = 1;
         }
 
-        if (!pSeq->field_0x56 && pSeq->pLanes->pLanes[0]->fn_803248F8() >= 10) {
+        if (!pSeq->field_0x56 && pSeq->CountMovingPins() >= 10) {
             RPSndAudioMgr::GetInstance()->startSystemSe(0x2F);
             pSeq->GetSound()->StartSound(0x54, 0);
             pSeq->field_0x56 = 1;
