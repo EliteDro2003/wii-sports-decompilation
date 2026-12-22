@@ -196,3 +196,223 @@ extern "C" void fn_80328994(PhysicsBody* pBody) {
         total += len;
     } while (total < 2.8f);
 }
+
+static inline void CopyVec(nw4r::math::VEC3& rOut,
+                           const nw4r::math::VEC3& rIn) {
+    rOut.x = rIn.x;
+    rOut.y = rIn.y;
+    rOut.z = rIn.z;
+}
+
+/**
+ * @brief Moves the body by its velocities, turns its basis by its angular
+ * velocities, then clears every per-frame delta
+ */
+extern "C" void fn_80328D98(PhysicsBody* pBody) {
+    PhysicsBodyState& rState = pBody->state;
+
+    CopyVec(rState.previousPosition, rState.position);
+    rState.position += rState.linearVelocity;
+
+    rState.basisX += rState.basisY * rState.angularVelXY.x +
+                     rState.basisZ * rState.angularVelXY.y;
+    rState.basisY += rState.basisZ * rState.angularVelYZ.x +
+                     rState.basisX * rState.angularVelYZ.y;
+    rState.basisZ += rState.basisX * rState.angularVelZX.x +
+                     rState.basisY * rState.angularVelZX.y;
+
+    fn_80328994(pBody);
+
+    rState.minPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+}
+
+/**
+ * @brief Builds the rotation that an impulse along rForce causes at the
+ * offset rDir
+ */
+extern "C" void fn_80327F0C(PhysicsBody*, nw4r::math::VEC3* pAxisX,
+                            nw4r::math::VEC3* pAxisY, nw4r::math::VEC3* pAxisZ,
+                            const nw4r::math::VEC3* pDir,
+                            const nw4r::math::VEC3* pForce) {
+    nw4r::math::VEC3 dir(pDir->x, pDir->y, pDir->z);
+    nw4r::math::VEC3 force(pForce->x, pForce->y, pForce->z);
+
+    f32 len = std::sqrtf(force.x * force.x + force.y * force.y +
+                         force.z * force.z);
+    if (0.0f == len) {
+        *pAxisX = nw4r::math::VEC3(1.0f, 0.0f, 0.0f);
+        *pAxisY = nw4r::math::VEC3(0.0f, 1.0f, 0.0f);
+        *pAxisZ = nw4r::math::VEC3(0.0f, 0.0f, 1.0f);
+        return;
+    }
+
+    f32 inv = 1.0f / len;
+    force.x *= inv;
+    force.y *= inv;
+    force.z *= inv;
+
+    nw4r::math::VEC3 axis = CrossVec(dir, force);
+
+    f32 sumX = dir.x + pForce->x;
+    f32 sumY = dir.y + pForce->y;
+    f32 sumZ = dir.z + pForce->z;
+    f32 invSum = 1.0f / std::sqrtf(sumX * sumX + sumY * sumY + sumZ * sumZ);
+
+    f32 c = invSum * (sumX * dir.x + sumY * dir.y + sumZ * dir.z);
+    f32 s = invSum * (sumX * force.x + sumY * force.y + sumZ * force.z);
+
+    f32 xx = axis.x * axis.x + c * (dir.x * dir.x + force.x * force.x);
+    f32 yy = axis.y * axis.y + c * (dir.y * dir.y + force.y * force.y);
+    f32 zz = axis.z * axis.z + c * (dir.z * dir.z + force.z * force.z);
+    f32 xy = axis.x * axis.y + c * (dir.x * dir.y + force.x * force.y);
+    f32 yz = axis.y * axis.z + c * (dir.y * dir.z + force.y * force.z);
+    f32 zx = axis.x * axis.z + c * (dir.x * dir.z + force.x * force.z);
+    f32 sx = axis.x * s;
+    f32 sy = axis.y * s;
+    f32 sz = axis.z * s;
+
+    pAxisX->x = xx;
+    pAxisY->y = yy;
+    pAxisZ->z = zz;
+    pAxisX->y = xy + sz;
+    pAxisY->x = xy - sz;
+    pAxisY->z = yz + sx;
+    pAxisZ->y = yz - sx;
+    pAxisZ->x = zx + sy;
+    pAxisX->z = zx - sy;
+}
+
+/**
+ * @brief Keeps the lowest and highest value seen for one delta component
+ */
+static inline void GrowRange(f32& rMin, f32& rMax, f32 value) {
+    if (value < rMin) {
+        rMin = value;
+    } else if (value > rMax) {
+        rMax = value;
+    }
+}
+
+static inline void RotateDelta(nw4r::math::VEC3& rOut,
+                               const nw4r::math::VEC3& rX,
+                               const nw4r::math::VEC3& rY,
+                               const nw4r::math::VEC3& rZ,
+                               const nw4r::math::VEC3& rVec) {
+    f32 fx = rX.x * rVec.x + rY.x * rVec.y + rZ.x * rVec.z;
+    f32 fy = rX.y * rVec.x + rY.y * rVec.y + rZ.y * rVec.z;
+    f32 fz = rX.z * rVec.x + rY.z * rVec.y + rZ.z * rVec.z;
+    rOut.x = fx - rVec.x;
+    rOut.y = fy - rVec.y;
+    rOut.z = fz - rVec.z;
+}
+
+/**
+ * @brief Turns an impulse at an offset into angular velocity deltas
+ */
+extern "C" void fn_803284C4(PhysicsBody* pBody, const nw4r::math::VEC3* pDir,
+                            const nw4r::math::VEC3* pForce) {
+    nw4r::math::VEC3 axisX(1.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 axisY(0.0f, 1.0f, 0.0f);
+    nw4r::math::VEC3 axisZ(0.0f, 0.0f, 1.0f);
+    nw4r::math::VEC3 delta;
+
+    fn_80327F0C(pBody, &axisX, &axisY, &axisZ, pDir, pForce);
+
+    const nw4r::math::VEC3* pX = &pBody->state.basisX;
+    const nw4r::math::VEC3* pY = &pBody->state.basisY;
+    const nw4r::math::VEC3* pZ = &pBody->state.basisZ;
+    f32 scale;
+
+    RotateDelta(delta, axisX, axisY, axisZ, *pX);
+    scale = 1.0f / (1.0f + delta.x * pBody->state.basisX.x +
+                    delta.y * pBody->state.basisX.y +
+                    delta.z * pBody->state.basisX.z);
+    GrowRange(pBody->state.minAngularDeltaXY.x, pBody->state.maxAngularDeltaXY.x,
+              scale * (delta.x * pY->x + delta.y * pY->y + delta.z * pY->z));
+    GrowRange(pBody->state.minAngularDeltaXY.y, pBody->state.maxAngularDeltaXY.y,
+              scale * (delta.x * pZ->x + delta.y * pZ->y + delta.z * pZ->z));
+
+    RotateDelta(delta, axisX, axisY, axisZ, *pY);
+    scale = 1.0f / (1.0f + delta.x * pBody->state.basisY.x +
+                    delta.y * pBody->state.basisY.y +
+                    delta.z * pBody->state.basisY.z);
+    GrowRange(pBody->state.minAngularDeltaYZ.x, pBody->state.maxAngularDeltaYZ.x,
+              scale * (delta.x * pZ->x + delta.y * pZ->y + delta.z * pZ->z));
+    GrowRange(pBody->state.minAngularDeltaYZ.y, pBody->state.maxAngularDeltaYZ.y,
+              scale * (delta.x * pX->x + delta.y * pX->y + delta.z * pX->z));
+
+    RotateDelta(delta, axisX, axisY, axisZ, *pZ);
+    scale = 1.0f / (1.0f + delta.x * pBody->state.basisZ.x +
+                    delta.y * pBody->state.basisZ.y +
+                    delta.z * pBody->state.basisZ.z);
+    GrowRange(pBody->state.minAngularDeltaZX.x, pBody->state.maxAngularDeltaZX.x,
+              scale * (delta.x * pX->x + delta.y * pX->y + delta.z * pX->z));
+    GrowRange(pBody->state.minAngularDeltaZX.y, pBody->state.maxAngularDeltaZX.y,
+              scale * (delta.x * pY->x + delta.y * pY->y + delta.z * pY->z));
+}
+
+/**
+ * @brief Applies a push at a world position: a linear delta, and a spin from
+ * the part of the push that misses the body's centre
+ */
+extern "C" void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3* pPos,
+                            const nw4r::math::VEC3* pPush, BOOL linear,
+                            BOOL angular, f32 scale) {
+    nw4r::math::VEC3 position = pBody->state.position;
+    f32 invRadius = 1.0f / pBody->state.interactionRadius;
+    f32 response = pBody->state.angularResponseScale;
+    f32 factor = 3.17f;
+    if (scale >= 0.0f) {
+        response = scale;
+    }
+
+    f32 len = std::sqrtf(nw4r::math::VEC3Dot(pPush, pPush));
+    if (len <= 0.00001f) {
+        return;
+    }
+
+    nw4r::math::VEC3 offset;
+    nw4r::math::VEC3 push;
+    CopyVec(offset, *pPos - position);
+    CopyVec(push, *pPush * (1.0f / len));
+
+    f32 distSq = nw4r::math::VEC3Dot(&offset, &offset);
+    f32 dot = nw4r::math::VEC3Dot(&push, &offset);
+    f32 missSq = distSq - dot * dot;
+    f32 miss = missSq < 0.000001f ? 0.0f : std::sqrtf(missSq);
+
+    if (0.0f == miss) {
+        if (linear) {
+            fn_8032889C(reinterpret_cast<RPBowBoundsPair*>(pBody), pPush);
+        }
+        return;
+    }
+
+    f32 rate = 1.0f - miss * invRadius;
+    if (rate > 0.0f) {
+        if (rate > 1.0f) {
+            rate = 1.0f;
+        }
+        CopyVec(push, *pPush * rate);
+        if (linear) {
+            fn_8032889C(reinterpret_cast<RPBowBoundsPair*>(pBody), &push);
+        }
+    }
+
+    if (angular) {
+        offset *= 1.0f / std::sqrtf(distSq);
+        f32 along = nw4r::math::VEC3Dot(&offset, pPush);
+        CopyVec(push, (*pPush - offset * along) * (invRadius * response) *
+                          factor);
+        fn_803284C4(pBody, &offset, &push);
+    }
+}
