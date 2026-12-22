@@ -362,24 +362,6 @@ void RPTnsSequenceVs::Next::Calc() {
 }
 
 /**
- * @brief Tests whether nobody plays
- */
-static inline BOOL IsAllCpu(RPTnsPlayerManager* pPlayerMgr) {
-    int i = RPTnsPlayerManager::cPlayerNum - 1;
-    BOOL isAllCpu = TRUE;
-
-    do {
-        if (pPlayerMgr->GetPlayer(i)->mCtrlKind !=
-            RPTnsPlayerManager::ECtrl_Cpu) {
-            isAllCpu = FALSE;
-            break;
-        }
-    } while (--i >= 0);
-
-    return isAllCpu;
-}
-
-/**
  * @brief Tests whether a team has a player that isn't a CPU
  */
 static inline BOOL IsTeamPlayer(RPTnsPlayer* pPlayer0, RPTnsPlayer* pPlayer1) {
@@ -414,7 +396,18 @@ void RPTnsSequenceVs::GameSet::Calc() {
     int winner = pRule->mWinner;
     BOOL isSwap = FALSE;
 
-    if (IsAllCpu(pPlayerMgr) && winner == 1) {
+    // When only CPUs play, the camera always shows the winners
+    BOOL isAllCpu = TRUE;
+    int n = RPTnsPlayerManager::cPlayerNum - 1;
+    do {
+        if (pMain->GetPlayerManager()->GetPlayer(n)->mCtrlKind !=
+            RPTnsPlayerManager::ECtrl_Cpu) {
+            isAllCpu = FALSE;
+            break;
+        }
+    } while (--n >= 0);
+
+    if (isAllCpu && winner == 1) {
         isSwap = TRUE;
         winner = 0;
     }
@@ -478,6 +471,7 @@ void RPTnsSequenceVs::GameSet::Calc() {
     }
 
     if (IsFirst(766)) {
+        bool isWinner1;
         int text0;
         int text1;
         BOOL isWinner0;
@@ -492,7 +486,7 @@ void RPTnsSequenceVs::GameSet::Calc() {
         }
 
         if (pMain->GetDrawManager()->mIsSplit) {
-            bool isWinner1 = !isWinner0;
+            isWinner1 = !isWinner0;
             pWipe->StartText(4, text0, !isWinner1, 0.0f, 0.0f);
             pWipe->StartText(5, text1, isWinner1, 0.0f, 0.0f);
         } else {
