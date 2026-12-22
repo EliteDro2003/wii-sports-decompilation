@@ -16,6 +16,7 @@ class RPSysKokeshi;
 class RPSysKokeshiGenInfo;
 class RPSysKokeshiOverloadInfo;
 class RPTnsPlayerData;
+class RPTnsRacket;
 class RPUtlModel;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
@@ -159,6 +160,11 @@ private:
     void SetMotion(int motion, BOOL isForce);
     void GetMotionAnm(int motion, int* pAnm, int* pReadyAnm) const;
     f32 GetServeWeight() const;
+
+    // TODO unk8 of RPTnsAvatarBase should have this type
+    RPTnsRacket* GetRacket() const {
+        return reinterpret_cast<RPTnsRacket*>(unk8);
+    }
 
 public:
     RPSysKokeshi* mpKokeshi;            // at 0x48

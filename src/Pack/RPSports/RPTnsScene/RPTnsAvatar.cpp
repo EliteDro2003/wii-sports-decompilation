@@ -14,6 +14,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerData.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveBase.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsRacket.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsReplay.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsRuleBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceManager.h>
@@ -25,18 +26,6 @@
 // Degrees per radian, defined in RPUtlMath.cpp
 // TODO Find the class it belongs to
 extern const f32 lbl_804C1A24;
-
-// TODO Use RPTnsRacket.h
-class RPTnsRacket : public RPUtlModel {
-public:
-    void Entry();
-    void Calc(const nw4r::math::VEC3* pPos);
-
-public:
-    RPUtlModel* mpShadowModel; // at 0x44
-    RPUtlModel* mpDarkModel;   // at 0x48
-    BOOL mIsDark;              // at 0x4C
-};
 
 // TODO Use RPTnsSwing.h
 class RPTnsSwing {
@@ -103,20 +92,6 @@ static inline f32 Clamp(f32 x, f32 min, f32 max) {
         x = min;
     }
     return x;
-}
-
-static inline f32 ClampMin(f32 x, f32 min) {
-    if (x < min) {
-        x = min;
-    }
-    return x;
-}
-
-static inline f32 WrapFrame(f32 frame, f32 end) {
-    if (frame < 0.0f) {
-        frame += end;
-    }
-    return frame;
 }
 
 static inline f32 GetRatio(f32 x, f32 min, f32 max) {
@@ -292,7 +267,7 @@ void RPTnsAvatar::Calc() {
         RPSysKokeshiManager::GetInstance()->SetMatTevColorEffect(
             mpHand->GetModel(), 0, 70, 70, 90);
 
-        SetDarkColor(mpRacket->mpDarkModel->GetModel());
+        SetDarkColor(GetRacket()->mpColorModel->GetModel());
     }
 
     RPUtlModel* pBody = mpBody;
@@ -307,12 +282,12 @@ void RPTnsAvatar::Calc() {
     case RPUtlMotionRecorder::STATE_RECORD:
         mpBody->GetModel()->GetRecord()->SetRecord(recordFrame);
         mpHead->GetModel()->GetRecord()->SetRecord(recordFrame);
-        mpRacket->GetModel()->GetRecord()->SetRecord(recordFrame);
+        GetRacket()->GetModel()->GetRecord()->SetRecord(recordFrame);
         break;
     case RPUtlMotionRecorder::STATE_PLAY:
         mpBody->GetModel()->GetRecord()->SetPlay(playFrame);
         mpHead->GetModel()->GetRecord()->SetPlay(playFrame);
-        mpRacket->GetModel()->GetRecord()->SetPlay(playFrame);
+        GetRacket()->GetModel()->GetRecord()->SetPlay(playFrame);
         break;
     case RPUtlMotionRecorder::STATE_STOP:
         break;
@@ -331,14 +306,14 @@ void RPTnsAvatar::Calc() {
 
     CalcRacket();
 
-    mpRacket->mIsDark = mIsDark;
+    GetRacket()->mIsColor = mIsDark;
     nw4r::math::VEC3 pos = pBody->GetPos();
     pos.y += 10.0f;
-    mpRacket->Calc(&pos);
+    GetRacket()->Calc(&pos);
 
     CalcHead();
 
-    const nw4r::math::MTX34* pRacketMtx = mpRacket->GetModel()->GetWorldMtx(0);
+    const nw4r::math::MTX34* pRacketMtx = GetRacket()->GetModel()->GetWorldMtx(0);
     RPUtlDirMath::FromMtx(mpHand->ReferPos(), mpHand->ReferDir(), *pRacketMtx);
 
     mpHead->Calc();
@@ -400,7 +375,7 @@ void RPTnsAvatar::Calc() {
 
         CalcGround();
 
-        mpRacket->GetModel()->GetModelAnm()->SetFrame(
+        GetRacket()->GetModel()->GetModelAnm()->SetFrame(
             RPGrpModelAnm::Anm_TexPat, 0,
             mpPlayer->mpData->mChannel < 0 ? 4 : mpPlayer->mpData->mPlayer);
     }
@@ -410,7 +385,7 @@ void RPTnsAvatar::Entry() {
     mpBody->Entry();
     mpHead->Entry();
     mpHand->Entry();
-    mpRacket->Entry();
+    GetRacket()->Entry();
 }
 
 void RPTnsAvatar::VF_0x20() {
@@ -434,7 +409,7 @@ void RPTnsAvatar::OnSwing(int type) {
 void RPTnsAvatar::OnSetPlayer() {
     Reset();
 
-    mpRacket = mpPlayer->mpRacket;
+    unk8 = reinterpret_cast<int>(mpPlayer->mpRacket);
     mpBody->GetModel()->SetReverseCulling(mpData->mHand != 0);
 
     RPGrpShadowTexture* pShadow = mpPlayer->mpShadow;
@@ -442,7 +417,7 @@ void RPTnsAvatar::OnSetPlayer() {
     pShadow->AddModel(mpHead->GetModel(), 1.0f);
     pShadow->AddModel(mpBody->GetModel(), 1.0f);
     pShadow->AddModel(mpHand->GetModel(), 1.0f);
-    pShadow->AddModelUseMaterial(mpRacket->mpShadowModel->GetModel(), 1.0f);
+    pShadow->AddModelUseMaterial(GetRacket()->mpShadowModel->GetModel(), 1.0f);
 
     mpBody->GetModel()->SetRecord(mpPlayer->mpRecord0);
     mpHead->GetModel()->SetRecord(mpPlayer->mpRecord1);
@@ -623,7 +598,7 @@ void RPTnsAvatar::CalcRacket() {
         nw4r::math::VEC3Scale(&swingDir.z, &swingDir.z, -1.0f);
     }
 
-    RPTnsRacket* pRacket = mpRacket;
+    RPTnsRacket* const pRacket = GetRacket();
     nw4r::math::VEC3Lerp(pRacket->ReferPos(), &handPos, &pSwing->mPos,
                          mRacketBlend);
     RPUtlDirMath::Lerp(pRacket->ReferDir(), handDir, swingDir, mRacketBlend);
