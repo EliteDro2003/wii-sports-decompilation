@@ -272,6 +272,9 @@ private:
 
     BOOL IsFinishedToday() const;
     int GetLineOffset() const;
+    s32 GetSpAge() const {
+        return mSpAge;
+    }
     f32 GetHeight() const {
         return std::fabs(mBounds[EBound_RB].y - mBounds[EBound_LT].y);
     }

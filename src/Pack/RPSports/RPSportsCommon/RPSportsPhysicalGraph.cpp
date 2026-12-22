@@ -280,11 +280,11 @@ BOOL RPSportsPhysicalGraph::LoadGraph() {
 }
 
 BOOL RPSportsPhysicalGraph::IsEmpty() {
+    int num = 0;
     RPSportsPhysicalMgr::MonthResult result;
-    int num;
 
     RPSportsPhysicalMgr::GetMonthResult(mDate, 0, &result);
-    num = result.num;
+    num += result.num;
     RPSportsPhysicalMgr::GetMonthResult(mDate, 1, &result);
     num += result.num;
     RPSportsPhysicalMgr::GetMonthResult(mDate, 2, &result);
@@ -1011,12 +1011,12 @@ int RPSportsPhysicalGraph::CalcResultAge() {
 
     if (age < 20) {
         age = 20;
-        if (mSpAge == 20) {
+        if (GetSpAge() == 20) {
             age = age + RPUtlRandom::getU32(5) + 10;
         }
     } else if (age > 80) {
         age = 80;
-        if (mSpAge == 80) {
+        if (GetSpAge() == 80) {
             age = age - RPUtlRandom::getU32(5) - 10;
         }
     }
