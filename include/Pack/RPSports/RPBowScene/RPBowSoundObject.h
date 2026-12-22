@@ -35,8 +35,6 @@ public:
 
 /**
  * @brief The Bowling sound object
- *
- * NOTE: RPBowSequenceStandard.cpp still has its own copy of this class.
  */
 class RPBowSoundObject : public RPSndStopObject {
 public:
@@ -48,7 +46,6 @@ public:
         lbl_804BF9A4 = 0;
     }
 
-private:
     int field_0x84; // at 0x84
     int field_0x88; // at 0x88
     int field_0x8C; // at 0x8C

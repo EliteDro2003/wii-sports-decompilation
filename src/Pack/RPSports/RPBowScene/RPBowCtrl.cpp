@@ -1,6 +1,9 @@
+#include <Pack/RPSports/RPBowScene/RPBowAccAnalyzer.h>
 #include <Pack/RPSports/RPBowScene/RPBowLane.h>
 #include <Pack/RPSports/RPBowScene/RPBowPlayer.h>
 #include <Pack/RPSports/RPBowScene/RPBowResourceManager.h>
+#include <Pack/RPSports/RPBowScene/RPBowSequenceActor.h>
+#include <Pack/RPSports/RPBowScene/RPBowSoundObject.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 
@@ -8,33 +11,9 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
-// TODO: Only the small functions are decompiled.
-
-struct RPBowModeHolder {
-    u8 _00[0x78];
-    int mode; // at 0x78
-};
-
-struct RPBowModeOwner {
-    u8 _00[0x4E8];
-    u8 work[0x30];            // at 0x4E8 (overlaps the fields below)
-    RPBowModeHolder* pHolder; // at 0x518
-    void* field_0x51C;        // at 0x51C
-    void* field_0x520;        // at 0x520
-    void* pController;        // at 0x524
-};
-
-// Overlay of the work area at 0x4E8
-struct RPBowModeWork {
-    u8 _00[0x4F0];
-    f32 field_0x4F0; // at 0x4F0
-    u8 _4F4[0xA];
-    u8 field_0x4FE;  // at 0x4FE
-    u8 _4FF[0x1];
-    f32 field_0x500; // at 0x500
-    u8 _504[0xC];
-    int field_0x510; // at 0x510
-};
+//
+// This unit is compiled with deferred inlining, so the functions are defined
+// in reverse address order.
 
 // Maps an input range onto an output range
 struct RPBowRangeMap {
@@ -45,43 +24,12 @@ struct RPBowRangeMap {
 };
 
 struct RPBowAngleMaps {
-    u8 _00[0x4B4];
-    RPBowRangeMap negative; // at 0x4B4
-    RPBowRangeMap positive; // at 0x4C4
+    RPBowRangeMap negative; // at 0x0
+    RPBowRangeMap positive; // at 0x10
 };
 
-extern "C" void fn_80320EF8() {}
-
-extern "C" void fn_8031EB18(void* pTrack);
+extern "C" void fn_8031EB18(RPBowAccAnalyzer* pSwing);
 extern "C" void fn_80347A2C(void* pController);
-
-// The aim sound player at 0x52C of the aim state
-class RPBowAimSePlayer {
-public:
-    virtual void Slot08() = 0;
-    virtual void Slot0C() = 0;
-    virtual void Slot10() = 0;
-    virtual void Slot14() = 0;
-    virtual void Slot18() = 0;
-    virtual void Slot1C() = 0;
-    virtual void Slot20() = 0;
-    virtual void Slot24() = 0;
-    virtual void Slot28() = 0;
-    virtual void Slot2C() = 0;
-    virtual void Slot30() = 0;
-    virtual void Slot34() = 0;
-    virtual void Slot38() = 0;
-    virtual void Slot3C() = 0;
-    virtual void Slot40() = 0;
-    virtual void Slot44() = 0;
-    virtual void Slot48() = 0;
-    virtual void Slot4C() = 0;
-    virtual void Slot50() = 0;
-    virtual void StartSe(u32 id, u32 playerFlag) = 0; // at 0x54
-
-    u8 _04[0x64];
-    u32 playerFlag; // at 0x68
-};
 
 // The second sound object at 0x530 of the aim state. Its vtable pointer
 // sits at 0x78, after the data of its first base.
@@ -117,99 +65,92 @@ public:
     u32 playerFlag; // at 0x80
 };
 
-// The swing tracker at 0x518 of the aim state
-struct RPBowAimSwing {
-    u8 _00[0x10];
-    u8 active;      // at 0x10
-    u8 spinReady;   // at 0x11
-    u8 speedReady;  // at 0x12
-    u8 releasedNow; // at 0x13
-    int speedMode;  // at 0x14
-    u8 reversed;    // at 0x18
-    u8 _19[0x3];
-    int phase;      // at 0x1C
-    u8 _20[0x4];
-    f32 tilt;       // at 0x24
-    f32 angle;      // at 0x28
-    f32 twist;      // at 0x2C
-    u8 _30[0x1C];
-    f32 power;      // at 0x4C
-    u8 _50[0x8];
-    f32 speed;      // at 0x58
-    f32 spin;       // at 0x5C
-    int frame;      // at 0x60
-    u8 _64[0x3C];
-    f32 area1;      // at 0xA0
-    f32 area2;      // at 0xA4
-    f32 sideA;      // at 0xA8
-    f32 sideB;      // at 0xAC
-};
-
 // The ball holder at 0x520 of the aim state
 struct RPBowAimHolder {
     u8 _00[0x38];
     f32 power; // at 0x38
-    u8 weak;   // at 0x3C
-    u8 active; // at 0x3D
+    bool weak;   // at 0x3C
+    bool active; // at 0x3D
+
+    void SetSwing(f32 newPower, bool isWeak, bool isActive) {
+        power = newPower;
+        weak = isWeak;
+        active = isActive;
+    }
+};
+
+// The tuning values of the throw. The offsets are those in the aim state.
+struct RPBowAimParam {
+    f32 curveScale;                  // at 0x4
+    f32 curveLow;                    // at 0x8
+    f32 curveHigh;                   // at 0xC
+    u8 _10[0x440];
+    f32 field_0x450;                 // at 0x450
+    f32 moveStep;                    // at 0x454
+    f32 turnStep;                    // at 0x458
+    f32 fastMoveStep;                // at 0x45C
+    f32 fastTurnStep;                // at 0x460
+    f32 sensitivity;                 // at 0x464
+    f32 swingScale;                  // at 0x468
+    f32 moveLimit;                   // at 0x46C
+    f32 turnLimit;                   // at 0x470
+    f32 field_0x474;                 // at 0x474
+    f32 minSpeed;                    // at 0x478
+    f32 maxSpeedRatio;               // at 0x47C
+    nw4r::math::VEC3 spinAxis;       // at 0x480
+    nw4r::math::VEC3 spinBase;       // at 0x48C
+    bool debugDraw;                  // at 0x498
+    f32 field_0x49C;                 // at 0x49C
+    f32 field_0x4A0;                 // at 0x4A0
+    f32 field_0x4A4;                 // at 0x4A4
+    f32 field_0x4A8;                 // at 0x4A8
+    int areaFrames;                  // at 0x4AC
+    f32 field_0x4B0;                 // at 0x4B0
+    RPBowAngleMaps angleMaps;        // at 0x4B4
+    f32 liftScale;                   // at 0x4D4
+    int holdFrames;                  // at 0x4D8
+    f32 speedBlend;                  // at 0x4DC
+    f32 laneHalfWidth;               // at 0x4E0
+    f32 aimOffset;                   // at 0x4E4
+};
+// The part of the aim state that is cleared before every throw
+struct RPBowAimWork {
+    f32 aimDepth;      // at 0x4E8
+    f32 rotation;      // at 0x4EC
+    f32 position;      // at 0x4F0
+    int turnMode;      // at 0x4F4
+    u8 locked;         // at 0x4F8
+    u8 thrown;         // at 0x4F9
+    u8 released;       // at 0x4FA
+    u8 spinSet;        // at 0x4FB
+    u8 _4FC;
+    u8 speedSet;       // at 0x4FD
+    bool leftHanded;   // at 0x4FE
+    u8 _4FF;
+    f32 center;        // at 0x500
+    int judge;         // at 0x504
+    int hitSide;       // at 0x508
+    bool fast;         // at 0x50C
+    u8 _50D[0x3];
+    int idleFrames;    // at 0x510
+    u8 blocked;        // at 0x514
+    u8 curve;          // at 0x515
+    u8 _516[0x2];
 };
 
 // The aim state of the throw (same layout as BowlerContext)
 struct RPBowAimState {
     u8 _00[0x4];
-    f32 curveScale;      // at 0x4
-    f32 curveLow;        // at 0x8
-    f32 curveHigh;       // at 0xC
-    u8 _10[0x444];
-    f32 moveStep;        // at 0x454
-    f32 turnStep;        // at 0x458
-    f32 fastMoveStep;    // at 0x45C
-    f32 fastTurnStep;    // at 0x460
-    f32 sensitivity;     // at 0x464
-    f32 swingScale;      // at 0x468
-    f32 moveLimit;       // at 0x46C
-    f32 turnLimit;       // at 0x470
-    u8 _474[0x4];
-    f32 minSpeed;        // at 0x478
-    f32 maxSpeedRatio;   // at 0x47C
-    nw4r::math::VEC3 spinAxis; // at 0x480
-    nw4r::math::VEC3 spinBase; // at 0x48C
-    u8 debugDraw;        // at 0x498
-    u8 _499[0x13];
-    int areaFrames;      // at 0x4AC
-    u8 _4B0[0x24];
-    f32 liftScale;       // at 0x4D4
-    int holdFrames;      // at 0x4D8
-    f32 speedBlend;      // at 0x4DC
-    f32 laneHalfWidth;   // at 0x4E0
-    f32 aimOffset;       // at 0x4E4
-    f32 aimDepth;        // at 0x4E8
-    f32 rotation;        // at 0x4EC
-    f32 position;        // at 0x4F0
-    int turnMode;        // at 0x4F4
-    u8 locked;           // at 0x4F8
-    u8 thrown;           // at 0x4F9
-    u8 released;         // at 0x4FA
-    u8 spinSet;          // at 0x4FB
-    u8 _4FC;
-    u8 speedSet;         // at 0x4FD
-    u8 leftHanded;       // at 0x4FE
-    u8 _4FF;
-    f32 center;          // at 0x500
-    int judge;           // at 0x504
-    int hitSide;         // at 0x508
-    bool fast;           // at 0x50C
-    u8 _50D[0x3];
-    int idleFrames;      // at 0x510
-    u8 blocked;          // at 0x514
-    u8 curve;            // at 0x515
-    u8 _516[0x2];
-    RPBowAimSwing* pSwing;       // at 0x518
-    RPBowLane* pLane;          // at 0x51C
-    RPBowAimHolder* pHolder;     // at 0x520
-    void* pController;           // at 0x524
+    RPBowAimParam param;           // at 0x4
+    RPBowAimWork work;             // at 0x4E8
+    RPBowAccAnalyzer* pSwing;         // at 0x518
+    RPBowLane* pLane;              // at 0x51C
+    RPBowAimHolder* pHolder;       // at 0x520
+    void* pController;             // at 0x524
     u8 _528[0x4];
-    RPBowAimSePlayer* pSePlayer; // at 0x52C
-    RPBowAimSeObject* pSeObject; // at 0x530
+    RPBowSequenceActor* pSePlayer; // at 0x52C
+    RPBowAimSeObject* pSeObject;   // at 0x530
+    f32 field_0x534;               // at 0x534
 };
 
 extern "C" u32 fn_80347B0C(void* pController);
@@ -239,14 +180,17 @@ extern "C" int fn_80324584(RPBowLane* pLane, const nw4r::math::VEC3* pPos,
 extern "C" void fn_8034771C(void* pController, f32 radius, f32 sensitivity);
 extern "C" s32 fn_803476EC(void* pController);
 extern "C" nw4r::math::VEC3 fn_80347638(void* pController, int index);
-extern "C" bool fn_8031C3C0(RPBowAimSwing* pSwing);
-extern "C" void fn_8031C3F8(RPBowAimSwing* pSwing, nw4r::math::VEC3* pPoints,
-                            int count, BOOL held, u8 leftHanded, f32 scale);
-extern "C" bool fn_8031C388(RPBowAimSwing* pSwing, f32* pPower, int* pFrame);
+extern "C" bool fn_8031C3C0(RPBowAccAnalyzer* pSwing);
+// The call sites load leftHanded last, so scale comes before it here. The
+// definition in RPBowAccAnalyzer.cpp has the two the other way around, which
+// uses the same registers.
+extern "C" void* fn_8031C3F8(RPBowAccAnalyzer* pSwing, nw4r::math::VEC3* pPoints,
+                              int count, bool held, f32 scale, bool leftHanded);
+extern "C" bool fn_8031C388(RPBowAccAnalyzer* pSwing, f32* pPower, int* pFrame);
 extern "C" void fn_803475E4(void* pController, f32 power, int frame);
 extern "C" void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowAimHolder* pHolder);
 extern "C" nw4r::math::VEC3 fn_8031FCB4(RPBowAimHolder* pHolder);
-extern "C" f32 fn_80321F0C(const RPBowAngleMaps* pMaps, f32 rad);
+extern "C" f32 fn_80321F0C(const RPBowAimState* pState, f32 rad);
 extern "C" f32 fn_80321FB0(void* pThis, f32 column, f32 row);
 
 // Speed values of the Bowling Excel file
@@ -289,67 +233,6 @@ static inline nw4r::math::VEC3 GetBallVelocity(RPBowLane* pLane) {
         &pLane->throwContext.pad_0x34[0xC]);
 }
 
-extern "C" {
-
-/**
- * @brief Sets up the throw state with its helpers
- */
-void fn_803231A4(RPBowModeOwner* pOwner, void* pController,
-                 RPBowModeHolder* pHolder, void* p51C, void* p520, f32 value,
-                 u8 flag) {
-    pOwner->pController = pController;
-    pOwner->pHolder = pHolder;
-    pOwner->field_0x51C = p51C;
-    pOwner->field_0x520 = p520;
-    std::memset(pOwner->work, 0, sizeof(pOwner->work));
-
-    RPBowModeWork* pWork = reinterpret_cast<RPBowModeWork*>(pOwner);
-    pWork->field_0x4FE = flag;
-    fn_8031EB18(pOwner->pHolder);
-    pWork->field_0x500 = value;
-    pWork->field_0x4F0 = value;
-    pWork->field_0x510 = 1000;
-    fn_80347A2C(pOwner->pController);
-}
-
-#pragma push
-#pragma dont_inline on
-/**
- * @brief Maps an angle through the range for its sign
- */
-f32 fn_80321F0C(const RPBowAngleMaps* pMaps, f32 rad) {
-    f32 deg = 180.0f * rad / 3.14159f;
-
-    if (deg < 0.0f) {
-        f32 t = (deg - pMaps->negative.inMin) /
-                (pMaps->negative.inMax - pMaps->negative.inMin);
-        if (t < 0.0f) {
-            t = 0.0f;
-        }
-        if (t > 1.0f) {
-            t = 1.0f;
-        }
-        return t * (pMaps->negative.outMax - pMaps->negative.outMin) +
-               pMaps->negative.outMin;
-    }
-
-    f32 t = (deg - pMaps->positive.inMin) /
-            (pMaps->positive.inMax - pMaps->positive.inMin);
-    if (t < 0.0f) {
-        t = 0.0f;
-    }
-    if (t > 1.0f) {
-        t = 1.0f;
-    }
-    return t * (pMaps->positive.outMax - pMaps->positive.outMin) +
-           pMaps->positive.outMin;
-}
-#pragma pop
-
-bool fn_80322114(RPBowModeOwner* pOwner) {
-    return pOwner->pHolder->mode == 2;
-}
-
 // A table in the Bowling Excel file: one row of 16 values per entry
 struct RPBowExcelTable {
     u8 _00[0x17B4];
@@ -359,9 +242,504 @@ struct RPBowExcelTable {
 // The number of rows in that table
 extern const s32 lbl_804C5DC8;
 
+extern "C" {
+
+// Debug drawing helpers of RPUtlLytBase. The colors are packed RGBA words.
+void fn_801C38B8(const char* pText, u32 color, int center, f32 x, f32 y,
+                 f32 scale);
+void fn_801C39CC(f32 x, f32 y);
+void fn_801C39E4();
+void beginDrawLine__12RPUtlLytBaseFUliUc(u32 color, int num, u8 width);
+void fn_801C3B94(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
+void fn_801C3CB0(u32 color, f32 x0, f32 y0, f32 x1, f32 y1);
+void fn_801C3D40(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
+
+} // extern "C"
+
+// The last swing areas shown by the debug view
+static f32 lbl_804BF9B0[2];
+
+// The launch angle for a swing angle (same as in fn_8032212C)
+static inline f32 CalcLaunchAngle(const RPBowAimState* pState, f32 angle) {
+    if (angle > 1.570795f) {
+        angle = 1.570795f + angle;
+        return pState->param.curveHigh * (3.14159f - angle) + angle;
+    } else if (angle < -1.570795f) {
+        return pState->param.curveLow;
+    } else {
+        return -(1.570795f - angle) * pState->param.curveScale + 3.14159f;
+    }
+}
+
+// Tells if the swing was started since the last call
+static inline bool CheckStarted(RPBowAccAnalyzer* pSwing) {
+    bool started = pSwing->track.isStarted;
+    pSwing->track.isStarted = false;
+    return started;
+}
+
+// Throws the ball. The original copies the velocity once more before the
+// call, so it goes through a by-value argument (RPBowNPC has a similar helper)
+static inline void ThrowBall(const RPBowAimState* pState,
+                             nw4r::math::VEC3 velocity) {
+    pState->pLane->fn_80324DD0(&velocity, pState->work.released);
+}
+
+// Reads column 7 of the Excel table at a fractional row
+static inline f32 GetStraightRate(f32 x) {
+    int idx = (int)x;
+    f32 frac = x - idx;
+    if (idx < 0) {
+        idx = 0;
+    }
+
+    if (idx >= lbl_804C5DC8 - 1) {
+        int last = lbl_804C5DC8 - 1;
+        return static_cast<RPBowExcelTable*>(
+                   RPBowResourceManager::sInstance->pGlobalFile)
+            ->rows[last][7];
+    }
+    const f32& rLow =
+        static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->pGlobalFile)
+            ->rows[idx][7];
+    return frac * (static_cast<RPBowExcelTable*>(
+                       RPBowResourceManager::sInstance->pGlobalFile)
+                       ->rows[idx + 1][7] -
+                   rLow) +
+           rLow;
+}
+
+// Reads the speed table at a fractional index
+static inline f32 GetSpeedValue(f32 x) {
+    int idx = (int)x;
+    f32 frac = x - idx;
+    if (idx < 0) {
+        idx = 0;
+    }
+
+    if (idx >= lbl_804C5DCC - 1) {
+        int last = lbl_804C5DCC - 1;
+        return static_cast<RPBowExcelSpeeds*>(
+                   RPBowResourceManager::sInstance->pGlobalFile)
+            ->values[last];
+    }
+    const f32& rLow =
+        static_cast<RPBowExcelSpeeds*>(RPBowResourceManager::sInstance->pGlobalFile)
+            ->values[idx];
+    return frac * (static_cast<RPBowExcelSpeeds*>(
+                       RPBowResourceManager::sInstance->pGlobalFile)
+                       ->values[idx + 1] -
+                   rLow) +
+           rLow;
+}
+
+RPBowSequenceActor::~RPBowSequenceActor() {}
+
+extern "C" {
+
+/**
+ * @brief Creates the sound actors and sets the default parameters
+ */
+void fn_80323228(RPBowAimState* pState) {
+    RPBowAimParam& rParam = pState->param;
+    std::memset(&rParam, 0, sizeof(rParam));
+
+    pState->pSePlayer = new RPBowSequenceActor();
+    pState->pSeObject =
+        reinterpret_cast<RPBowAimSeObject*>(new RPBowSoundObject());
+
+    rParam.curveLow = 2.28f;
+    rParam.curveScale = 0.14f;
+    rParam.curveHigh = 0.57f;
+    rParam.field_0x450 = 2.0f;
+    rParam.moveStep = 0.1f;
+    rParam.turnStep = 0.0015f;
+    rParam.fastMoveStep = 0.05f;
+    rParam.fastTurnStep = 0.0006f;
+    rParam.sensitivity = 0.1f;
+    rParam.swingScale = 3.4f;
+    rParam.moveLimit = 6.0f;
+    rParam.turnLimit = 0.14f;
+    rParam.field_0x474 = 0.3f;
+    rParam.minSpeed = 1.2f;
+    rParam.debugDraw = false;
+    rParam.maxSpeedRatio = 0.01f;
+    rParam.spinBase = nw4r::math::VEC3(-0.22f, 0.0f, -0.22f);
+    rParam.spinAxis = nw4r::math::VEC3(-1.0f, 1.0f, 0.0f);
+    rParam.field_0x49C = 0.22f;
+    rParam.field_0x4A0 = 1.8f;
+    rParam.field_0x4A4 = 1.8f;
+    rParam.field_0x4A8 = 0.22f;
+    rParam.areaFrames = 15;
+    rParam.field_0x4B0 = 85.0f;
+    rParam.sensitivity = 1.0f;
+    rParam.swingScale = 3.4f;
+    rParam.angleMaps.negative.inMin = -90.0f;
+    rParam.angleMaps.negative.inMax = -20.0f;
+    rParam.angleMaps.negative.outMin = 0.2f;
+    rParam.angleMaps.negative.outMax = 1.0f;
+    rParam.angleMaps.positive.inMin = 100.0f;
+    rParam.angleMaps.positive.inMax = 180.0f;
+    rParam.angleMaps.positive.outMin = 1.0f;
+    rParam.angleMaps.positive.outMax = 0.1f;
+    rParam.liftScale = 0.7f;
+    rParam.holdFrames = 50;
+    rParam.speedBlend = 0.8f;
+    rParam.laneHalfWidth = 0.7f;
+    rParam.aimOffset = 0.15f;
+
+    pState->field_0x534 = 0.0f;
+}
+
+/**
+ * @brief Sets up the throw state with its helpers
+ */
+void fn_803231A4(RPBowAimState* pState, void* pController,
+                 RPBowAccAnalyzer* pSwing, RPBowLane* pLane,
+                 RPBowAimHolder* pHolder, f32 center, bool leftHanded) {
+    pState->pController = pController;
+    pState->pSwing = pSwing;
+    pState->pLane = pLane;
+    pState->pHolder = pHolder;
+    std::memset(&pState->work, 0, sizeof(pState->work));
+
+    pState->work.leftHanded = leftHanded;
+    fn_8031EB18(pState->pSwing);
+    pState->work.center = center;
+    pState->work.position = center;
+    pState->work.idleFrames = 1000;
+    fn_80347A2C(pState->pController);
+}
+
+/**
+ * @brief Moves or turns the bowler from the D-pad before the throw
+ */
+void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
+                 f32 turnLimit) {
+    pState->pSePlayer->mRemoteFlag = fn_80347B0C(pState->pController);
+    pState->pSeObject->playerFlag = fn_80347B0C(pState->pController);
+
+    if (moveLimit < 0.0f) {
+        moveLimit = pState->param.moveLimit;
+    }
+    if (turnLimit < 0.0f) {
+        turnLimit = pState->param.turnLimit;
+    }
+
+    if (pState->work.locked) {
+        return;
+    }
+
+    if (fn_80347A38(pState->pController)) {
+        pState->work.turnMode = 1 - pState->work.turnMode;
+        StartAimSe(
+            0xB, fn_80347B0C(pState->pController));
+        StartAimSe(
+            0xC, fn_80347B0C(pState->pController));
+    }
+
+    BOOL canLeft = TRUE;
+    BOOL canRight = TRUE;
+    if (checkLane) {
+        f32 c = -(f32)std::cos(pState->work.rotation);
+        f32 sn = (f32)std::sin(pState->work.rotation);
+        nw4r::math::VEC3 dir(sn, 0.0f, c);
+        f32 dist = 20.0f;
+        f32 slope = dir.x / dir.z;
+        f32 room = moveLimit - pState->param.laneHalfWidth;
+        f32 x = -slope * dist + pState->work.position;
+        if (x < -room) {
+            canLeft = FALSE;
+        }
+        if (x > room) {
+            canRight = FALSE;
+        }
+    }
+
+    BOOL moved = FALSE;
+    BOOL hitLimit = FALSE;
+    if (pState->work.turnMode == 0) {
+        f32 step = pState->work.fast ? pState->param.fastMoveStep : pState->param.moveStep;
+        if (fn_803477C0(pState->pController)) {
+            if (canLeft) {
+                moved = TRUE;
+                pState->work.position -= step;
+            } else {
+                hitLimit = TRUE;
+            }
+        }
+        if (fn_80347778(pState->pController)) {
+            if (canRight) {
+                moved = TRUE;
+                pState->work.position += step;
+            } else {
+                hitLimit = TRUE;
+            }
+        }
+    } else {
+        f32 step = pState->work.fast ? pState->param.fastTurnStep : pState->param.turnStep;
+        if (fn_803477C0(pState->pController)) {
+            if (canLeft) {
+                moved = TRUE;
+                pState->work.rotation -= step;
+            } else {
+                hitLimit = TRUE;
+            }
+        }
+        if (fn_80347778(pState->pController) && canRight) {
+            moved = TRUE;
+            pState->work.rotation += step;
+        }
+    }
+
+    if (pState->work.position < -moveLimit + pState->work.center) {
+        pState->work.position = -moveLimit + pState->work.center;
+        hitLimit = TRUE;
+    }
+    if (pState->work.position > moveLimit + pState->work.center) {
+        pState->work.position = moveLimit + pState->work.center;
+        hitLimit = TRUE;
+    }
+    if (pState->work.rotation < -turnLimit) {
+        pState->work.rotation = -turnLimit;
+        hitLimit = TRUE;
+    }
+    if (pState->work.rotation > turnLimit) {
+        pState->work.rotation = turnLimit;
+        hitLimit = TRUE;
+    }
+
+    u8 wasBlocked = pState->work.blocked;
+    pState->work.blocked = FALSE;
+    if (hitLimit) {
+        if (!wasBlocked) {
+            StartAimSe(
+                0x29, fn_80347B0C(pState->pController));
+            StartAimSe(
+                0x2A, fn_80347B0C(pState->pController));
+        }
+        pState->work.blocked = TRUE;
+    } else if (moved) {
+        if (pState->work.turnMode == 0) {
+            pState->pSePlayer->StartSoundWithRemote(5, fn_80347B0C(pState->pController));
+            pState->pSePlayer->StartSoundWithRemote(6, fn_80347B0C(pState->pController));
+        } else {
+            pState->pSePlayer->StartSoundWithRemote(7, fn_80347B0C(pState->pController));
+            pState->pSePlayer->StartSoundWithRemote(8, fn_80347B0C(pState->pController));
+        }
+    }
+
+    BOOL toggle = FALSE;
+    if (pState->work.fast && (fn_80347850(pState->pController) ||
+                         fn_80347960(pState->pController))) {
+        toggle = TRUE;
+        if (fn_80347960(pState->pController)) {
+            pState->work.idleFrames = 0;
+        }
+    }
+    if (!pState->work.fast && fn_80347850(pState->pController)) {
+        toggle = TRUE;
+    }
+
+    if (toggle) {
+        pState->work.fast = !pState->work.fast;
+        pState->work.idleFrames = 0;
+        if (pState->work.fast) {
+            StartAimSe(
+                0xD, fn_80347B0C(pState->pController));
+            StartAimSe(
+                0xE, fn_80347B0C(pState->pController));
+        } else {
+            StartAimSe(
+                0xF, fn_80347B0C(pState->pController));
+            StartAimSe(
+                0x10, fn_80347B0C(pState->pController));
+        }
+    }
+
+    if (pState->work.fast) {
+        pState->work.idleFrames = 0;
+    } else {
+        pState->work.idleFrames++;
+    }
+}
+
+/**
+ * @brief Tracks the swing and launches the ball when it is released
+ *
+ * TODO: 25 of 655 instructions differ, only in register numbers:
+ * - the cosine of the launch angle is in f30 instead of f29;
+ * - in the inlined GetSpeedValue and GetStraightRate the index is in r5 and
+ *   the table in r4/r5, instead of r4 and r3. fn_80320EFC has the same
+ *   difference where it uses these two outside of a loop. An s32 (long) index
+ *   gives the right registers, but then the compiler folds the "+ 1".
+ */
+void fn_8032212C(RPBowAimState* pState) {
+    if (!pState->work.locked) {
+        f32 c = -(f32)std::cos(pState->work.rotation);
+        f32 sn = (f32)std::sin(pState->work.rotation);
+        nw4r::math::VEC3 dir(sn, 0.0f, c);
+        nw4r::math::VEC3 pos(pState->work.position, 0.0f, pState->work.aimDepth);
+        pState->work.hitSide = fn_80324584(
+            pState->pLane, &pos, &dir,
+            pState->work.leftHanded ? -pState->param.aimOffset
+                                    : pState->param.aimOffset);
+    }
+
+    fn_8034771C(pState->pController, 0.0f, pState->param.sensitivity);
+    int count = fn_803476EC(pState->pController);
+    if (count > 16) {
+        count = 16;
+    }
+
+    nw4r::math::VEC3 points[16];
+    for (int i = 0; i < count; i++) {
+        points[i] = fn_80347638(pState->pController, count - i - 1);
+    }
+
+    fn_8031C3C0(pState->pSwing);
+    bool held = false;
+    if (fn_803479A8(pState->pController) &&
+        pState->work.idleFrames > pState->param.holdFrames) {
+        held = true;
+    }
+    fn_8031C3F8(pState->pSwing, points, count, held,
+                pState->param.swingScale, pState->work.leftHanded);
+
+    f32 power;
+    int frame;
+    if (fn_8031C388(pState->pSwing, &power, &frame)) {
+        fn_803475E4(pState->pController, power, frame);
+    }
+
+    if (CheckStarted(pState->pSwing)) {
+        // The holder is the lane NPC (RPBowPlayer); see RPBowAimHolder
+        reinterpret_cast<RPBowPlayer*>(pState->pHolder)->startThrow();
+        pState->work.locked = 1;
+        StartAimSe(9, fn_80347B0C(pState->pController));
+        StartAimSe(10, fn_80347B0C(pState->pController));
+    }
+
+    RPBowAimHolder* pHolder = pState->pHolder;
+    pHolder->SetSwing(pState->pSwing->track.shownAngle,
+                      pState->pSwing->track.phase <= 2,
+                      pState->pSwing->track.isReleased);
+
+    if (pState->pSwing->track.phase >= RPBowSwingTrack::EPhase_Forward &&
+        pState->pSwing->track.angle > -1.2217295f &&
+        pState->pSwing->track.angle < 3.0543237f) {
+        pState->work.curve = 1;
+    }
+
+    if (!pState->work.thrown) {
+        nw4r::math::MTX34 mtx;
+        fn_8031EFE4(&mtx, pState->pHolder);
+        pState->pLane->throwContext.ballMtx = mtx;
+
+        if (pState->pSwing->track.isReleased) {
+            if (pState->pSwing->track.speed > pState->param.minSpeed) {
+                f32 angle;
+                if (pState->work.curve) {
+                    angle = WrapAngle(pState->pSwing->track.releaseAngle);
+                } else {
+                    angle = 3.0543237f;
+                }
+
+                f32 launch = CalcLaunchAngle(pState, angle);
+                f32 lc = (f32)std::cos(launch);
+                f32 ls = (f32)std::sin(launch);
+                nw4r::math::VEC3 vel(0.0f, ls, lc);
+                if (pState->pSwing->track.isEarlyRelease) {
+                    pState->work.released = 1;
+                    vel = -vel;
+                }
+
+                vel *= GetSpeedValue(pState->pSwing->track.speed);
+
+                nw4r::math::VEC3 out(vel.x, vel.y * pState->param.liftScale,
+                                     vel.z);
+                nw4r::math::MTX34 rot;
+                nw4r::math::MTX34RotXYZRad(&rot, 0.0f, -pState->work.rotation,
+                                           0.0f);
+                nw4r::math::VEC3TransformNormal(&out, &rot, &out);
+                ThrowBall(pState, out);
+            } else {
+                pState->work.released = 1;
+                ThrowBall(pState, nw4r::math::VEC3(0.0f, -0.0001f, 0.0f));
+            }
+
+            pState->pSeObject->StopSe(3, 0);
+            pState->pSeObject->StopSe(4, 0);
+            pState->work.thrown = 1;
+        }
+    }
+
+    if (!pState->work.spinSet && pState->pSwing->track.isPowerReady) {
+        f32 speed = pState->pSwing->track.speed;
+        f32 spin = 10.0f * pState->pSwing->track.twist;
+        f32 curve = fn_80321F0C(pState, WrapAngle(pState->pSwing->track.releaseAngle));
+        f32 amount = fn_80321FB0(pState, speed, spin);
+        amount *= curve;
+        nw4r::math::VEC3 spinVec = pState->param.spinBase * amount;
+        nw4r::math::VEC3 axis = pState->param.spinAxis;
+        if (!pState->work.leftHanded) {
+            axis.x *= -1.0f;
+            spinVec.x *= -1.0f;
+        }
+        if ((pState->work.leftHanded && pState->work.hitSide) ||
+            (!pState->work.leftHanded && !pState->work.hitSide)) {
+            axis.x *= -1.0f;
+            spinVec.x *= -1.0f;
+        }
+
+        nw4r::math::MTX34 rot;
+        nw4r::math::MTX34RotXYZRad(&rot, 0.0f, -pState->work.rotation, 0.0f);
+        nw4r::math::VEC3TransformNormal(&spinVec, &rot, &spinVec);
+        nw4r::math::VEC3TransformNormal(&axis, &rot, &axis);
+        pState->pLane->fn_80324B50(&axis, &spinVec);
+        pState->work.spinSet = 1;
+    }
+
+    if (pState->pSwing->track.isSideReady && !pState->work.speedSet) {
+        if (pState->pSwing->track.side == RPBowSwingTrack::ESide_Turned) {
+            nw4r::math::VEC3 vel = GetBallVelocity(pState->pLane);
+            f32 len = nw4r::math::VEC3Len(&vel);
+            if (len / pState->pSwing->track.speed > pState->param.maxSpeedRatio) {
+                nw4r::math::VEC3Normalize(&vel, &vel);
+                f32 speed = pState->pSwing->track.speed;
+                f32 scale = pState->param.speedBlend *
+                                (pState->param.maxSpeedRatio * speed - len) +
+                            len;
+                vel *= scale;
+
+                f32 blend = GetStraightRate(10.0f * pState->pSwing->track.twist);
+                vel = GetBallVelocity(pState->pLane) +
+                      (vel - GetBallVelocity(pState->pLane)) * blend;
+                pState->pLane->fn_80324B18(&vel);
+            }
+        }
+        pState->work.speedSet = 1;
+    }
+
+    pState->pSeObject->SetPosition(fn_8031FCB4(pState->pHolder) +
+                                   nw4r::math::VEC3(0.0f, 4.0f, 0.0f));
+}
+
+/**
+ * @brief Tells if the speed of the swing is ready to be judged
+ */
+bool fn_80322114(RPBowAimState* pState) {
+    return pState->pSwing->track.readyLevel == 2;
+}
+
 /**
  * @brief Reads the Excel table at a fractional column and a fractional row,
  * interpolating linearly in both
+ *
+ * TODO: Partial match. The original steps two row pointers through the loop,
+ * one for each column; ours shares one. A second loop counter equal to i
+ * gives the two pointers (14 of 89 instructions left, registers only), but
+ * nothing explains such a counter, so it is left out.
  */
 f32 fn_80321FB0(void* /* pThis */, f32 column, f32 row) {
     f32 values[32];
@@ -390,8 +768,8 @@ f32 fn_80321FB0(void* /* pThis */, f32 column, f32 row) {
 
         RPBowExcelTable* pTable =
             static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->pGlobalFile);
-        f32 v0 = pTable->rows[i][idx0];
         f32 v1 = pTable->rows[i][idx1];
+        f32 v0 = pTable->rows[i][idx0];
         if (v0 < 0.0f) {
             v0 = 0.0f;
         }
@@ -416,72 +794,48 @@ f32 fn_80321FB0(void* /* pThis */, f32 column, f32 row) {
     return rowFrac * (values[rowIdx + 1] - values[rowIdx]) + values[rowIdx];
 }
 
-// Debug drawing helpers of RPUtlLytBase. The colors are packed RGBA words.
-void fn_801C38B8(const char* pText, u32 color, int center, f32 x, f32 y,
-                 f32 scale);
-void fn_801C39CC(f32 x, f32 y);
-void fn_801C39E4();
-void beginDrawLine__12RPUtlLytBaseFUliUc(u32 color, int num, u8 width);
-void fn_801C3B94(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
-void fn_801C3CB0(u32 color, f32 x0, f32 y0, f32 x1, f32 y1);
-void fn_801C3D40(u32 color, int width, f32 x0, f32 y0, f32 x1, f32 y1);
+#pragma push
+#pragma dont_inline on
+/**
+ * @brief Maps an angle through the range for its sign
+ */
+f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
+    f32 deg = 180.0f * rad / 3.14159f;
 
-// The last swing areas shown by the debug view
-static f32 lbl_804BF9B0[2];
-
-// The launch angle for a swing angle (same as in fn_8032212C)
-static inline f32 CalcLaunchAngle(const RPBowAimState* pState, f32 angle) {
-    if (angle > 1.570795f) {
-        angle = 1.570795f + angle;
-        return pState->curveHigh * (3.14159f - angle) + angle;
-    } else if (angle < -1.570795f) {
-        return pState->curveLow;
-    } else {
-        return -(1.570795f - angle) * pState->curveScale + 3.14159f;
+    if (deg < 0.0f) {
+        f32 t = (deg - pState->param.angleMaps.negative.inMin) /
+                (pState->param.angleMaps.negative.inMax - pState->param.angleMaps.negative.inMin);
+        if (t < 0.0f) {
+            t = 0.0f;
+        }
+        if (t > 1.0f) {
+            t = 1.0f;
+        }
+        return t * (pState->param.angleMaps.negative.outMax - pState->param.angleMaps.negative.outMin) +
+               pState->param.angleMaps.negative.outMin;
     }
+
+    f32 t = (deg - pState->param.angleMaps.positive.inMin) /
+            (pState->param.angleMaps.positive.inMax - pState->param.angleMaps.positive.inMin);
+    if (t < 0.0f) {
+        t = 0.0f;
+    }
+    if (t > 1.0f) {
+        t = 1.0f;
+    }
+    return t * (pState->param.angleMaps.positive.outMax - pState->param.angleMaps.positive.outMin) +
+           pState->param.angleMaps.positive.outMin;
 }
-
-// Reads column 7 of the Excel table at a fractional row
-static inline f32 GetStraightRate(f32 x) {
-    int idx = (int)x;
-    f32 frac = x - idx;
-    if (idx < 0) {
-        idx = 0;
-    }
-
-    if (idx >= lbl_804C5DC8 - 1) {
-        int last = lbl_804C5DC8 - 1;
-        return static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->pGlobalFile)->rows[last][7];
-    }
-    RPBowExcelTable* pTable = static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->pGlobalFile);
-    return frac * (pTable->rows[idx + 1][7] - pTable->rows[idx][7]) +
-           pTable->rows[idx][7];
-}
-
-// Reads the speed table at a fractional index
-static inline f32 GetSpeedValue(f32 x) {
-    int idx = (int)x;
-    f32 frac = x - idx;
-    if (idx < 0) {
-        idx = 0;
-    }
-
-    if (idx >= lbl_804C5DCC - 1) {
-        int last = lbl_804C5DCC - 1;
-        return static_cast<RPBowExcelSpeeds*>(RPBowResourceManager::sInstance->pGlobalFile)->values[last];
-    }
-    RPBowExcelSpeeds* pSpeeds = static_cast<RPBowExcelSpeeds*>(RPBowResourceManager::sInstance->pGlobalFile);
-    return frac * (pSpeeds->values[idx + 1] - pSpeeds->values[idx]) +
-           pSpeeds->values[idx];
-}
+#pragma pop
 
 /**
  * @brief Draws the debug view of the throw: the swing dial, the curve table
  * and the speed table
  *
- * TODO: 98.8%. The code is the same; only float register numbers differ
- * (the launch angle and 15.0f in the first loop, the point in the second
- * loop, and the graph locals are one register lower).
+ * TODO: 172 of 1028 instructions differ, only in register numbers (nearly all
+ * float registers, see also the note at fn_8032212C). The original seems to
+ * share function level variables between the sections: sharing the angle of
+ * the second loop with the x of the curve loop lowers the count to 161.
  */
 void fn_80320EFC(RPBowAimState* pState) {
     char buf3[256];
@@ -489,7 +843,7 @@ void fn_80320EFC(RPBowAimState* pState) {
     char buf1[256];
     char buf0[256];
 
-    if (!pState->debugDraw) {
+    if (!pState->param.debugDraw) {
         return;
     }
 
@@ -505,8 +859,8 @@ void fn_80320EFC(RPBowAimState* pState) {
         fn_801C3B94(0x60FFFFFF, 8, left, cy, right, cy);
         fn_801C3B94(0x60FFFFFF, 8, cx, top, cx, bottom);
         fn_801C3D40(0x60FFFFFF, 8, left, top, right, bottom);
-        f32 s = (f32)std::sin(pState->pSwing->tilt);
-        f32 c = (f32)std::cos(pState->pSwing->tilt);
+        f32 s = (f32)std::sin(pState->pSwing->track.angle);
+        f32 c = (f32)std::cos(pState->pSwing->track.angle);
         fn_801C3B94(0xFFFFFF00, 24, cx, cy, 60.0f * c + cx, 60.0f * s + cy);
 
         for (int i = 0; i < 32; i++) {
@@ -554,18 +908,18 @@ void fn_80320EFC(RPBowAimState* pState) {
             f32 px = 50.0f * (f32)std::cos(a) + cx;
             f32 py = 50.0f * (f32)std::sin(a) + cy;
             u8 c = 255.0f *
-                   fn_80321F0C(reinterpret_cast<RPBowAngleMaps*>(pState), a);
+                   fn_80321F0C(pState, a);
             fn_801C3CB0(0xFF000000 | c << 16 | c << 8 | c, px - 3.0f,
                         py - 3.0f, 3.0f + px, 3.0f + py);
         }
 
-        if (pState->pSwing->active) {
-            c = (f32)std::cos(WrapAngle(pState->pSwing->angle));
-            s = (f32)std::sin(WrapAngle(pState->pSwing->angle));
+        if (pState->pSwing->track.isReleased) {
+            c = (f32)std::cos(WrapAngle(pState->pSwing->track.releaseAngle));
+            s = (f32)std::sin(WrapAngle(pState->pSwing->track.releaseAngle));
             fn_801C3B94(0xFFA00000, 16, cx, cy, 80.0f * c + cx,
                         80.0f * s + cy);
-            s = (f32)std::sin(pState->pSwing->twist);
-            c = (f32)std::cos(pState->pSwing->twist);
+            s = (f32)std::sin(pState->pSwing->track.topAngle);
+            c = (f32)std::cos(pState->pSwing->track.topAngle);
             fn_801C3B94(0xFFFF00FF, 16, cx, cy, 80.0f * c + cx,
                         80.0f * s + cy);
         }
@@ -608,42 +962,43 @@ void fn_80320EFC(RPBowAimState* pState) {
         }
         fn_801C39E4();
 
-        if (pState->pSwing->spinReady) {
-            f32 x = sx * (10.0f * pState->pSwing->spin) + x0;
+        if (pState->pSwing->track.isPowerReady) {
+            f32 x = sx * (10.0f * pState->pSwing->track.twist) + x0;
             fn_801C3B94(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
-            std::sprintf(buf3, "%3.2f", 10.0f * pState->pSwing->spin);
+            std::sprintf(buf3, "%3.2f", 10.0f * pState->pSwing->track.twist);
             fn_801C38B8(buf3, 0xFFFF00FF, 1,
-                        sx * (10.0f * pState->pSwing->spin) + x0,
+                        sx * (10.0f * pState->pSwing->track.twist) + x0,
                         36.0f + y0, 1.0f);
 
             beginDrawLine__12RPUtlLytBaseFUliUc(0xFFFFFF00, 16, 8);
             for (int i = 0; i < 16; i++) {
                 f32 t = 16.0f * (i / 16.0f);
-                f32 v = fn_80321FB0(pState, pState->pSwing->speed, t);
+                f32 v = fn_80321FB0(pState, pState->pSwing->track.speed, t);
                 fn_801C39CC(sx * t + x0, y0 - sy * v);
             }
             fn_801C39E4();
 
-            f32 v = fn_80321FB0(pState, pState->pSwing->speed,
-                                10.0f * pState->pSwing->spin);
+            f32 v = fn_80321FB0(pState, pState->pSwing->track.speed,
+                                10.0f * pState->pSwing->track.twist);
             fn_801C3B94(0xFFFF00FF, 8, x0 - 20.0f, y0 - sy * v, x0 + w,
                         y0 - sy * v);
             std::sprintf(buf3, "%3.2f", v);
             fn_801C38B8(buf3, 0xFFFF00FF, 1, x0 - 42.0f, y0 - sy * v, 1.0f);
             std::sprintf(buf3, "\x83\x70\x83\x8F\x81\x5B:%3.2f",
-                         pState->pSwing->speed);
+                         pState->pSwing->track.speed);
             fn_801C38B8(buf3, 0xFFFF00FF, 1, 0.8f * w + x0, y0 - 30.0f, 1.0f);
         }
 
-        if (pState->pSwing->speedReady && pState->pSwing->speedMode == 2) {
+        if (pState->pSwing->track.isSideReady &&
+            pState->pSwing->track.side == RPBowSwingTrack::ESide_Turned) {
             std::sprintf(
                 buf3,
                 "\x83\x58\x83\x67\x83\x8C\x81\x5B\x83\x67\x90\xAC\x97\xA7:%5.2f",
-                GetStraightRate(10.0f * pState->pSwing->spin));
-            fn_801C38B8(buf3, 0xFF40FF40, 1, w * 0.5f + x0,
-                        y0 - h * 0.5f - 80.0f, 1.0f);
+                GetStraightRate(10.0f * pState->pSwing->track.twist));
+            fn_801C38B8(buf3, 0xFF40FF40, 1, w / 2.0f + x0,
+                        y0 - h / 2.0f - 80.0f, 1.0f);
             f32 y =
-                y0 - sy * (10.0f * GetStraightRate(10.0f * pState->pSwing->spin));
+                y0 - sy * (10.0f * GetStraightRate(10.0f * pState->pSwing->track.twist));
             fn_801C3B94(0xFF40FF40, 8, x0 - 20.0f, y, x0 + w, y);
         }
     }
@@ -669,14 +1024,14 @@ void fn_80320EFC(RPBowAimState* pState) {
         }
         fn_801C39E4();
 
-        if (pState->pSwing->active) {
-            f32 x = sx * pState->pSwing->speed + x0;
+        if (pState->pSwing->track.isReleased) {
+            f32 x = sx * pState->pSwing->track.speed + x0;
             fn_801C3B94(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
-            std::sprintf(buf1, "%3.2f", pState->pSwing->speed);
+            std::sprintf(buf1, "%3.2f", pState->pSwing->track.speed);
             fn_801C38B8(buf1, 0xFFFF00FF, 1,
-                        sx * pState->pSwing->speed + x0, 36.0f + y0, 1.0f);
+                        sx * pState->pSwing->track.speed + x0, 36.0f + y0, 1.0f);
 
-            f32 v = GetSpeedValue(pState->pSwing->speed);
+            f32 v = GetSpeedValue(pState->pSwing->track.speed);
             fn_801C3B94(0xFFFF00FF, 8, x0 - 20.0f, y0 - sy * v, x0 + w,
                         y0 - sy * v);
             std::sprintf(buf1, "%3.2f", v);
@@ -685,10 +1040,10 @@ void fn_80320EFC(RPBowAimState* pState) {
     }
 
     // Swing areas and the judgement
-    if (pState->pSwing->active) {
-        if (pState->pSwing->frame < pState->areaFrames) {
-            f32 a1 = pState->pSwing->area1;
-            f32 a2 = pState->pSwing->area2;
+    if (pState->pSwing->track.isReleased) {
+        if (pState->pSwing->track.releaseFrame < pState->param.areaFrames) {
+            f32 a1 = pState->pSwing->track.areaNegative;
+            f32 a2 = pState->pSwing->track.areaPositive;
             lbl_804BF9B0[0] = a1;
             lbl_804BF9B0[1] = a2;
         }
@@ -697,28 +1052,28 @@ void fn_80320EFC(RPBowAimState* pState) {
                      "\x96\xCA\x90\xCF\x31:%3.2f  \x96\xCA\x90\xCF\x32:%3.2f",
                      lbl_804BF9B0[0], lbl_804BF9B0[1]);
         fn_801C38B8(buf0, 0xFFFFFFFF, 0, 570.0f, 400.0f, 1.0f);
-        std::sprintf(buf0, "-:%3.2f%%",
-                     pState->pSwing->sideA /
-                         (pState->pSwing->sideA + pState->pSwing->sideB));
+        f32 b = pState->pSwing->track.maxPositiveX;
+        f32 a = pState->pSwing->track.maxNegativeX;
+        std::sprintf(buf0, "-:%3.2f%%", a / (a + b));
         fn_801C38B8(buf0, 0xFFFFFFFF, 0, 570.0f, 420.0f, 1.0f);
 
-        if (pState->judge == 1) {
+        if (pState->work.judge == 1) {
             fn_801C38B8("\x90\xE2\x91\xCE\x81\x40\x89\x45", 0xFFFFFFFF, 0,
                         570.0f, 440.0f, 1.0f);
         }
-        if (pState->judge == 2) {
+        if (pState->work.judge == 2) {
             fn_801C38B8("\x90\xE2\x91\xCE\x81\x40\x8D\xB6", 0xFFFFFFFF, 0,
                         570.0f, 440.0f, 1.0f);
         }
-        if (pState->judge == 3) {
+        if (pState->work.judge == 3) {
             fn_801C38B8("\x89\x89\x8F\x6F\x81\x40\x89\x45", 0xFFFFFFFF, 0,
                         570.0f, 440.0f, 1.0f);
         }
-        if (pState->judge == 4) {
+        if (pState->work.judge == 4) {
             fn_801C38B8("\x89\x89\x8F\x6F\x81\x40\x8D\xB6", 0xFFFFFFFF, 0,
                         570.0f, 440.0f, 1.0f);
         }
-        if (pState->judge == 5) {
+        if (pState->work.judge == 5) {
             fn_801C38B8("\x82\x77\x83\x8C\x81\x5B\x83\x67\x82\xC5\x83\x41"
                         "\x83\x45\x83\x67",
                         0xFFFFFFFF, 0, 570.0f, 440.0f, 1.0f);
@@ -726,360 +1081,10 @@ void fn_80320EFC(RPBowAimState* pState) {
     }
 }
 
-/**
- * @brief Tracks the swing and launches the ball when it is released
- *
- * TODO: Partial match. The logic follows the original, but the stack frame is
- * 0x10 larger and most local slots differ (the pos and dir vectors, the
- * fn_80347638 result and the swing points).
- */
-void fn_8032212C(RPBowAimState* pState) {
-    if (!pState->locked) {
-        f32 c = -(f32)std::cos(pState->rotation);
-        f32 sn = (f32)std::sin(pState->rotation);
-        nw4r::math::VEC3 dir(sn, 0.0f, c);
-        nw4r::math::VEC3 pos(pState->position, 0.0f, pState->aimDepth);
-        pState->hitSide = fn_80324584(
-            pState->pLane, &pos, &dir,
-            pState->leftHanded ? -pState->aimOffset : pState->aimOffset);
-    }
-
-    fn_8034771C(pState->pController, 0.0f, pState->sensitivity);
-    int count = fn_803476EC(pState->pController);
-    if (count > 16) {
-        count = 16;
-    }
-
-    nw4r::math::VEC3 points[16];
-    for (int i = 0; i < count; i++) {
-        points[i] = fn_80347638(pState->pController, count - i - 1);
-    }
-
-    fn_8031C3C0(pState->pSwing);
-    BOOL held = FALSE;
-    if (fn_803479A8(pState->pController) &&
-        pState->idleFrames > pState->holdFrames) {
-        held = TRUE;
-    }
-    fn_8031C3F8(pState->pSwing, points, count, held, pState->leftHanded,
-                pState->swingScale);
-
-    f32 power;
-    int frame;
-    if (fn_8031C388(pState->pSwing, &power, &frame)) {
-        fn_803475E4(pState->pController, power, frame);
-    }
-
-    RPBowAimSwing* pSwing = pState->pSwing;
-    u8 releasedNow = pSwing->releasedNow;
-    pSwing->releasedNow = 0;
-    if (releasedNow) {
-        // The holder is the lane NPC (RPBowPlayer); see RPBowAimHolder
-        reinterpret_cast<RPBowPlayer*>(pState->pHolder)->startThrow();
-        pState->locked = 1;
-        StartAimSe(9, fn_80347B0C(pState->pController));
-        StartAimSe(10, fn_80347B0C(pState->pController));
-    }
-
-    pSwing = pState->pSwing;
-    RPBowAimHolder* pHolder = pState->pHolder;
-    pHolder->power = pSwing->power;
-    pHolder->weak = pSwing->phase <= 2;
-    pHolder->active = pSwing->active;
-
-    pSwing = pState->pSwing;
-    if (pSwing->phase >= 4 && pSwing->tilt > -1.2217295f &&
-        pSwing->tilt < 3.0543237f) {
-        pState->curve = 1;
-    }
-
-    if (!pState->thrown) {
-        nw4r::math::MTX34 mtx;
-        fn_8031EFE4(&mtx, pState->pHolder);
-        pState->pLane->throwContext.ballMtx = mtx;
-
-        pSwing = pState->pSwing;
-        if (pSwing->active) {
-            if (pSwing->speed > pState->minSpeed) {
-                f32 angle;
-                if (pState->curve) {
-                    angle = WrapAngle(pSwing->angle);
-                } else {
-                    angle = 3.0543237f;
-                }
-
-                f32 launch;
-                if (angle > 1.570795f) {
-                    angle = 1.570795f + angle;
-                    launch = pState->curveHigh * (3.14159f - angle) + angle;
-                } else if (angle < -1.570795f) {
-                    launch = pState->curveLow;
-                } else {
-                    launch = -(1.570795f - angle) * pState->curveScale + 3.14159f;
-                }
-
-                f32 lc = (f32)std::cos(launch);
-                f32 ls = (f32)std::sin(launch);
-                nw4r::math::VEC3 vel(0.0f, ls, lc);
-                if (pState->pSwing->reversed) {
-                    pState->released = 1;
-                    vel = -vel;
-                }
-
-                f32 speed = pState->pSwing->speed;
-                int idx = (int)speed;
-                f32 frac = speed - idx;
-                if (idx < 0) {
-                    idx = 0;
-                }
-
-                RPBowExcelSpeeds* pSpeeds = static_cast<RPBowExcelSpeeds*>(
-                    RPBowResourceManager::sInstance->pGlobalFile);
-                f32 scale;
-                if (idx >= lbl_804C5DCC - 1) {
-                    scale = pSpeeds->values[lbl_804C5DCC - 1];
-                } else {
-                    scale = frac * (pSpeeds->values[idx + 1] - pSpeeds->values[idx]) +
-                            pSpeeds->values[idx];
-                }
-
-                vel *= scale;
-                nw4r::math::VEC3 out = RotateDir(
-                    nw4r::math::VEC3(vel.x, vel.y * pState->liftScale, vel.z),
-                    -pState->rotation);
-                pState->pLane->fn_80324DD0(&out, pState->released);
-            } else {
-                nw4r::math::VEC3 tiny(0.0f, -0.0001f, 0.0f);
-                pState->released = 1;
-                nw4r::math::VEC3 out = tiny;
-                pState->pLane->fn_80324DD0(&out, pState->released);
-            }
-
-            pState->pSeObject->StopSe(3, 0);
-            pState->pSeObject->StopSe(4, 0);
-            pState->thrown = 1;
-        }
-    }
-
-    if (!pState->spinSet && pState->pSwing->spinReady) {
-        pSwing = pState->pSwing;
-        f32 speed = pSwing->speed;
-        f32 spin = 10.0f * pSwing->spin;
-        f32 angle = WrapAngle(pSwing->angle);
-        f32 curve = fn_80321F0C(reinterpret_cast<RPBowAngleMaps*>(pState), angle);
-        f32 amount = fn_80321FB0(pState, speed, spin) * curve;
-
-        nw4r::math::VEC3 spinVec = pState->spinBase * amount;
-        nw4r::math::VEC3 axis = pState->spinAxis;
-        if (!pState->leftHanded) {
-            axis.x *= -1.0f;
-            spinVec.x *= -1.0f;
-        }
-        if ((pState->leftHanded && pState->hitSide) ||
-            (!pState->leftHanded && !pState->hitSide)) {
-            axis.x *= -1.0f;
-            spinVec.x *= -1.0f;
-        }
-
-        nw4r::math::MTX34 rot;
-        nw4r::math::MTX34RotXYZRad(&rot, 0.0f, -pState->rotation, 0.0f);
-        nw4r::math::VEC3TransformNormal(&spinVec, &rot, &spinVec);
-        nw4r::math::VEC3TransformNormal(&axis, &rot, &axis);
-        pState->pLane->fn_80324B50(&axis, &spinVec);
-        pState->spinSet = 1;
-    }
-
-    pSwing = pState->pSwing;
-    if (pSwing->speedReady && !pState->speedSet) {
-        if (pSwing->speedMode == 2) {
-            nw4r::math::VEC3 vel = GetBallVelocity(pState->pLane);
-            f32 len = nw4r::math::VEC3Len(&vel);
-            if (len / pState->pSwing->speed > pState->maxSpeedRatio) {
-                nw4r::math::VEC3Normalize(&vel, &vel);
-                vel *= pState->speedBlend *
-                           (pState->maxSpeedRatio * pState->pSwing->speed - len) +
-                       len;
-
-                f32 x = 10.0f * pState->pSwing->spin;
-                int idx = (int)x;
-                f32 frac = x - idx;
-                if (idx < 0) {
-                    idx = 0;
-                }
-
-                RPBowExcelTable* pTable = static_cast<RPBowExcelTable*>(
-                    RPBowResourceManager::sInstance->pGlobalFile);
-                f32 blend;
-                if (idx >= lbl_804C5DC8 - 1) {
-                    blend = pTable->rows[lbl_804C5DC8 - 1][7];
-                } else {
-                    blend = frac * (pTable->rows[idx + 1][7] - pTable->rows[idx][7]) +
-                            pTable->rows[idx][7];
-                }
-
-                vel = GetBallVelocity(pState->pLane) +
-                      (vel - GetBallVelocity(pState->pLane)) * blend;
-                pState->pLane->fn_80324B18(&vel);
-            }
-        }
-        pState->speedSet = 1;
-    }
-
-    nw4r::math::VEC3 offset(0.0f, 4.0f, 0.0f);
-    pState->pSeObject->SetPosition(fn_8031FCB4(pState->pHolder) + offset);
-}
-
-/**
- * @brief Moves or turns the bowler from the D-pad before the throw
- */
-void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
-                 f32 turnLimit) {
-    pState->pSePlayer->playerFlag = fn_80347B0C(pState->pController);
-    pState->pSeObject->playerFlag = fn_80347B0C(pState->pController);
-
-    if (moveLimit < 0.0f) {
-        moveLimit = pState->moveLimit;
-    }
-    if (turnLimit < 0.0f) {
-        turnLimit = pState->turnLimit;
-    }
-
-    if (pState->locked) {
-        return;
-    }
-
-    if (fn_80347A38(pState->pController)) {
-        pState->turnMode = 1 - pState->turnMode;
-        StartAimSe(
-            0xB, fn_80347B0C(pState->pController));
-        StartAimSe(
-            0xC, fn_80347B0C(pState->pController));
-    }
-
-    BOOL canLeft = TRUE;
-    BOOL canRight = TRUE;
-    if (checkLane) {
-        f32 c = -(f32)std::cos(pState->rotation);
-        f32 sn = (f32)std::sin(pState->rotation);
-        nw4r::math::VEC3 dir(sn, 0.0f, c);
-        f32 dist = 20.0f;
-        f32 slope = dir.x / dir.z;
-        f32 room = moveLimit - pState->laneHalfWidth;
-        f32 x = -slope * dist + pState->position;
-        if (x < -room) {
-            canLeft = FALSE;
-        }
-        if (x > room) {
-            canRight = FALSE;
-        }
-    }
-
-    BOOL moved = FALSE;
-    BOOL hitLimit = FALSE;
-    if (pState->turnMode == 0) {
-        f32 step = pState->fast ? pState->fastMoveStep : pState->moveStep;
-        if (fn_803477C0(pState->pController)) {
-            if (canLeft) {
-                moved = TRUE;
-                pState->position -= step;
-            } else {
-                hitLimit = TRUE;
-            }
-        }
-        if (fn_80347778(pState->pController)) {
-            if (canRight) {
-                moved = TRUE;
-                pState->position += step;
-            } else {
-                hitLimit = TRUE;
-            }
-        }
-    } else {
-        f32 step = pState->fast ? pState->fastTurnStep : pState->turnStep;
-        if (fn_803477C0(pState->pController)) {
-            if (canLeft) {
-                moved = TRUE;
-                pState->rotation -= step;
-            } else {
-                hitLimit = TRUE;
-            }
-        }
-        if (fn_80347778(pState->pController) && canRight) {
-            moved = TRUE;
-            pState->rotation += step;
-        }
-    }
-
-    if (pState->position < -moveLimit + pState->center) {
-        pState->position = -moveLimit + pState->center;
-        hitLimit = TRUE;
-    }
-    if (pState->position > moveLimit + pState->center) {
-        pState->position = moveLimit + pState->center;
-        hitLimit = TRUE;
-    }
-    if (pState->rotation < -turnLimit) {
-        pState->rotation = -turnLimit;
-        hitLimit = TRUE;
-    }
-    if (pState->rotation > turnLimit) {
-        pState->rotation = turnLimit;
-        hitLimit = TRUE;
-    }
-
-    u8 wasBlocked = pState->blocked;
-    pState->blocked = FALSE;
-    if (hitLimit) {
-        if (!wasBlocked) {
-            StartAimSe(
-                0x29, fn_80347B0C(pState->pController));
-            StartAimSe(
-                0x2A, fn_80347B0C(pState->pController));
-        }
-        pState->blocked = TRUE;
-    } else if (moved) {
-        if (pState->turnMode == 0) {
-            pState->pSePlayer->StartSe(5, fn_80347B0C(pState->pController));
-            pState->pSePlayer->StartSe(6, fn_80347B0C(pState->pController));
-        } else {
-            pState->pSePlayer->StartSe(7, fn_80347B0C(pState->pController));
-            pState->pSePlayer->StartSe(8, fn_80347B0C(pState->pController));
-        }
-    }
-
-    BOOL toggle = FALSE;
-    if (pState->fast && (fn_80347850(pState->pController) ||
-                         fn_80347960(pState->pController))) {
-        toggle = TRUE;
-        if (fn_80347960(pState->pController)) {
-            pState->idleFrames = 0;
-        }
-    }
-    if (!pState->fast && fn_80347850(pState->pController)) {
-        toggle = TRUE;
-    }
-
-    if (toggle) {
-        pState->fast = !pState->fast;
-        pState->idleFrames = 0;
-        if (pState->fast) {
-            StartAimSe(
-                0xD, fn_80347B0C(pState->pController));
-            StartAimSe(
-                0xE, fn_80347B0C(pState->pController));
-        } else {
-            StartAimSe(
-                0xF, fn_80347B0C(pState->pController));
-            StartAimSe(
-                0x10, fn_80347B0C(pState->pController));
-        }
-    }
-
-    if (pState->fast) {
-        pState->idleFrames = 0;
-    } else {
-        pState->idleFrames++;
-    }
-}
+void fn_80320EF8(RPBowAimState* /* pState */) {}
 
 } // extern "C"
+
+// These are read from memory, so the values come after the functions
+extern const s32 lbl_804C5DC8 = 16;
+extern const s32 lbl_804C5DCC = 16;
