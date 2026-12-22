@@ -42,6 +42,15 @@ public:
     }
 
     /**
+     * @brief Random integer in [0, num)
+     */
+    static int Rand(int num) {
+        NextLcg();
+        NextLfsr();
+        return static_cast<int>((sLcgState ^ sLfsrState) >> 1) % num;
+    }
+
+    /**
      * @brief Random float in [0, 1]
      */
     static f32 RandF() {
