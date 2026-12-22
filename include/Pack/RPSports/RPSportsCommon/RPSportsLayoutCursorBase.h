@@ -86,6 +86,13 @@ public:
     }
 
     /**
+     * @brief Gets the ID of the pressed button (-1 if none)
+     */
+    s32 GetDecidedID() const {
+        return mDecidedID;
+    }
+
+    /**
      * @brief Enables or disables the cursor
      */
     void SetEnable(int enable) {
