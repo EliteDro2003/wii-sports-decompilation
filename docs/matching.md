@@ -170,7 +170,7 @@ Tools:
 
 - **`match.py diff` line counts and objdiff scores can disagree.** A rewrite that cut `RPUtlMotionRecorder::Advance` from 44 differing lines to 24 scored lower in objdiff. Check `report.json` before keeping a change.
 - **`match.py` looked functions up by substring** and took the first hit, so `Collide` resolved to `CollideKcl`. It now prefers the exact name, then a mangled name starting with `<name>__`.
-- **Diagnostics, not fixes:** `#pragma optimization_level 3` makes `RPUtlMath::RandI` and `RandF` match except one `mullw` operand order, so their difference comes from the -O4 optimizer, not the code shape. `#pragma scheduling off` makes the tail of `SlerpMtx` match but breaks its prologue.
+- **Diagnostics, not fixes:** `#pragma optimization_level 3` makes `RPUtlMath::RandI` and `RandF` match except one `mullw` operand order, so their difference comes from the -O4 optimizer, not the code shape. (Solved since: both match at -O4 once `calcRand` stores the seed and then returns it. See the Bowling round notes.) `#pragma scheduling off` makes the tail of `SlerpMtx` match but breaks its prologue.
 
 ## Still blocked
 
@@ -552,3 +552,74 @@ Grouped by the units they came from. Most were seen in one or two functions only
 - VEC3 locals: assign by component and declare in reverse for the stack order. Returning VEC3 from an inline member writes straight to the result.
 - `BOOL` instead of `bool` for a stored comparison changes register allocation.
 - Wrapping a large inline in another inline can stop nested inlining.
+
+## Habits found on 2026-12-22 (Bowling round)
+
+Also things to try, not rules.
+
+### Director, sequences and camera data
+
+- Units without deferred inlining: with it, a GXColor initializer comes first in .sdata2. If the original has it between two functions' floats, the unit was probably compiled without it. Use `-pragma "defer_codegen off"` and put the source in address order.
+- The first non-inline virtual declared decides which file emits the vtable. Moving the destructor's declaration changes the file but not the slots.
+- Vtables come out in reverse order of class declaration, so include order matters.
+- `std::sinf(x)` and `(f32)std::sin(x)` give the same instructions but different float registers.
+- The order of float locals decides the registers. In calculateCameraPose, start pitch, start yaw, end pitch, end yaw, then pitch before yaw went from 22 lines to 0.
+- A function that fills a struct through its first pointer argument often returns it by value. MWCC only builds it in place if the class has a constructor.
+
+### Near-done units and collision
+
+- `const` on a pointer parameter (or a const method) moves loads above stores and changes saved registers. It fixed RPBowRemote and both KCol searches.
+- A const local pointer lets MWCC reuse a loaded field across a store to a local array (pFace in fn_80334EFC).
+- `f32 x = a - b; rel.x = x;` for one component only can fix all float registers (75 lines to 0, together with the const pFace).
+- `x = expr; return x;` forwards the stored global across a later call; `return (x = expr);` does not.
+- RandI/RandF: the old note that they need optimization_level 3 is outdated. With the calcRand change, `(std::rand() * RandU16()) % max` matches at normal -O4.
+- An empty unrolled construct loop in a constructor means the array's element itself holds an array of class objects.
+- A local array with an initializer inside a loop hoists its .rodata address differently from copying a named const global.
+- `add r0, r0, r4` for offset plus base needs integer addition, `offset + (u32)base`.
+- A lone `blr` "function" after a tail call (`bctr`) can be the caller's dead return. Check for references.
+- Loop bounds re-read from memory: write the member expression in the loop condition, not a local.
+- RPSysLytAnmObj::play() replaces hand-written setFrame/setFlags/setEnabled blocks.
+- An inline taking `const PinStatus&` reuses the loaded count; non-const reloads it.
+- A local `const Struct arr[4] = {...}` gives the lwzu word copy. An unused `VEC3 v(0, 0, k)` leaves partial dead stores.
+- Copying a float parameter to a local can fix mr scheduling.
+
+### Pins, rigid bodies, objects and player
+
+- Inline depth changes saved-register choice. Moving code into or out of a small inline can fix a register-only diff.
+- Reusing one variable (`s = 1.0f / len; c = s * a; s *= b;`) fixed 64 lines in fn_80327F0C.
+- A `const` pointer parameter can move a load earlier (fn_8031EFE4).
+- Constants hoisted out of a loop: naming only the loop limit as a local before the loop fixed their load order.
+- `T a[] = {T(), T(), T()}` constructs and destroys each element separately, with no array helper calls.
+- A string passed through an inline helper inside a loop gets hoisted. Pass it directly to keep it in the loop.
+- `const int&` in an inline keeps a reload from memory on each pass; a plain int gets hoisted.
+- A VEC3 inside an inline getter takes a lower stack slot than the caller's temporaries (renderEntities).
+- An unused static const string table is still emitted, and it shifts string offsets.
+- `for (i = 0; i < 1; i++)` gives `add rD, index, base` operand order.
+- `color.r = color.g = color.b = 0` stores b, g, r.
+- Static const objects go ahead of literals in .sdata2.
+- Duplicated strings from an inline in a shared header: give the original's string labels their weak `@STRING@...` names in symbols.txt, or .data grows and the hash fails.
+
+### Lanes and lane collision
+
+- Small inline getters change register allocation a lot. GetPinVecs(PIN(i)), GetVecRadius(pVecs, k), GetObstacle(mgr, i) with IsActive(pObstacle), and GetBallSize() each closed a gap that reordering did not. Try them first when only registers differ.
+- `const f32& rReach = reachSq[k];` declared before the distance math fixes the order of loop pointers.
+- Naming `f32 reach = a + b;` before the vector math fixes float registers.
+- Computing speeds before the relative velocity can fix a whole block.
+- Bind a returned Vector3f to a VEC3 local to get the original's temporary and word copy.
+- Pass temporaries to a pointer parameter through a small const-reference helper. This keeps left-to-right evaluation and the low stack slots.
+- Declaring test-line structs in reverse order of use gives rising stack addresses.
+- Constants go to .sdata2 in order of first use in an expression. Naming a subexpression moves its constants ahead of the outer factor.
+- `v *= 1.0f / dist` and `VEC3Scale(&v, &v, 1.0f / dist)` allocate registers differently.
+- `match.py diff` does not refresh build/.../src/*.o. Build the object with ninja before comparing raw objects.
+
+### Scene, opponents and swing analyzer
+
+- Const matters for reloads. MWCC does not merge a load made through a const pointer with the same load through a non-const one. If the original reloads a field for no clear reason, make one access const (three places in fn_8031C3F8).
+- Try dropping `const` from a pointer or reference parameter when only scheduling differs. It took fn_8031C3F8 from 92 to 4 lines and finished CalculateNpcThrowVelocity. A const_cast in the body did not help there.
+- Copy a member to a local in a wrap loop (`int num = size; while (i >= num) i -= num;`). It fixed register order across the whole function (547 to 287 lines).
+- Assign whole VEC3s between members (`a[i] = b[i].v`) for the original lfs/stfs copies; copying field by field reloads the base pointer each time.
+- A plain (non-inline) helper that is inlined at its only call still places its constants in .sdata2.
+- Read y and z into locals before `atan2(z, -y)` when the argument order is off.
+- By-value struct arguments and returns explain the stack order of temporaries.
+- Calling a function directly, not through an inline getter, put a kept pointer above the string base register (OnLoadResource, 62 to 15 lines).
+- A struct holding the array (RPBowWall) changes the shape of the array constructor loop.
