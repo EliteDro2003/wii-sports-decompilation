@@ -23,6 +23,9 @@ class RPTnsWall;
 
 /**
  * @brief One block of the training wall
+ *
+ * NOTE: The destructor must stay implicit, here and in RPTnsWall. An explicit
+ * one changes the order of the weak destructors.
  */
 class RPTnsWallBlock : public RP_DEBUG_STUB_2 {
 public:
@@ -34,7 +37,6 @@ public:
 
 public:
     RPTnsWallBlock();
-    virtual ~RPTnsWallBlock() {} // at 0x8
 
     /**
      * @brief Puts the block back in the wall, with a random orientation
@@ -145,7 +147,6 @@ public:
 
 public:
     RPTnsWall();
-    virtual ~RPTnsWall() {} // at 0x8
 
     virtual void OnReset();                                 // at 0xC
     virtual void LoadResource();                            // at 0x10

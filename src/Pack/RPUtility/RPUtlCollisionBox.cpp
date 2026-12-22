@@ -1,41 +1,14 @@
+#include <Pack/RPUtility/RPUtlCollisionBox.h>
 #include <Pack/RPUtility/RPUtlDirMath.h>
 
 #include <nw4r/math.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
-/**
- * @brief Oriented box corners and face normals
- */
-struct RPUtlBoxShape {
-    nw4r::math::VEC3 corners[8]; // at 0x0
-    nw4r::math::VEC3 normals[6]; // at 0x60
-};
-
-/**
- * @brief Push-out direction and depth for a point inside a box
- */
-struct RPUtlBoxPushOut {
-    nw4r::math::VEC3 normal; // at 0x0
-    f32 depth;               // at 0xC
-};
-
-/**
- * @brief Tests whether a point is inside an oriented box, and if so finds the
- * nearest face
- *
- * @param rPoint Point to test
- * @param rCenter Box center
- * @param rDir Box axes
- * @param rHalf Box half extents
- * @param pOut Nearest face normal (world space) and distance to it
- * @return Whether the point is inside the box
- */
-extern "C" bool fn_801CBE74(const nw4r::math::VEC3& rPoint,
-                            const nw4r::math::VEC3& rCenter,
-                            const RPUtlDir& rDir,
-                            const nw4r::math::VEC3& rHalf,
-                            RPUtlBoxPushOut* pOut) {
+bool RPUtlBoxShape::TestPoint(const nw4r::math::VEC3& rPoint,
+                              const nw4r::math::VEC3& rCenter,
+                              const RPUtlDir& rDir,
+                              const nw4r::math::VEC3& rHalf, PushOut* pOut) {
     nw4r::math::VEC3 diff;
     diff.x = rPoint.x - rCenter.x;
     diff.y = rPoint.y - rCenter.y;
@@ -120,20 +93,10 @@ extern "C" bool fn_801CBE74(const nw4r::math::VEC3& rPoint,
     return true;
 }
 
-extern "C" void fn_801CBE70() {}
+RPUtlBoxShape::RPUtlBoxShape() {}
 
-/**
- * @brief Builds the corners and face normals of an oriented box
- *
- * @param pOut Box shape
- * @param rCenter Box center
- * @param rDir Box axes
- * @param rHalf Box half extents
- */
-extern "C" void fn_801CBB98(RPUtlBoxShape* pOut,
-                            const nw4r::math::VEC3& rCenter,
-                            const RPUtlDir& rDir,
-                            const nw4r::math::VEC3& rHalf) {
+void RPUtlBoxShape::Set(const nw4r::math::VEC3& rCenter, const RPUtlDir& rDir,
+                        const nw4r::math::VEC3& rHalf) {
     f32 zx, zy, zz;
     f32 xx, xy, xz;
     f32 yx, yy, yz;
@@ -173,54 +136,54 @@ extern "C" void fn_801CBB98(RPUtlBoxShape* pOut,
     f32 ppz = eyz + ezz;
     f32 pmz = eyz - ezz;
 
-    pOut->normals[0].x = yx;
-    pOut->normals[0].y = yy;
-    pOut->normals[0].z = yz;
-    pOut->normals[1].x = zx;
-    pOut->normals[1].y = zy;
-    pOut->normals[1].z = zz;
-    pOut->normals[2].x = xx;
-    pOut->normals[2].y = xy;
-    pOut->normals[2].z = xz;
-    pOut->normals[3].x = -xx;
-    pOut->normals[3].y = -xy;
-    pOut->normals[3].z = -xz;
-    pOut->normals[4].x = -zx;
-    pOut->normals[4].y = -zy;
-    pOut->normals[4].z = -zz;
-    pOut->normals[5].x = -yx;
-    pOut->normals[5].y = -yy;
-    pOut->normals[5].z = -yz;
+    normals[0].x = yx;
+    normals[0].y = yy;
+    normals[0].z = yz;
+    normals[1].x = zx;
+    normals[1].y = zy;
+    normals[1].z = zz;
+    normals[2].x = xx;
+    normals[2].y = xy;
+    normals[2].z = xz;
+    normals[3].x = -xx;
+    normals[3].y = -xy;
+    normals[3].z = -xz;
+    normals[4].x = -zx;
+    normals[4].y = -zy;
+    normals[4].z = -zz;
+    normals[5].x = -yx;
+    normals[5].y = -yy;
+    normals[5].z = -yz;
 
-    pOut->corners[0].x = mxx + ppx;
-    pOut->corners[0].y = mxy + ppy;
-    pOut->corners[0].z = mxz + ppz;
+    corners[0].x = mxx + ppx;
+    corners[0].y = mxy + ppy;
+    corners[0].z = mxz + ppz;
 
-    pOut->corners[1].x = pxx + ppx;
-    pOut->corners[1].y = pxy + ppy;
-    pOut->corners[1].z = pxz + ppz;
+    corners[1].x = pxx + ppx;
+    corners[1].y = pxy + ppy;
+    corners[1].z = pxz + ppz;
 
-    pOut->corners[2].x = pxx + pmx;
-    pOut->corners[2].y = pxy + pmy;
-    pOut->corners[2].z = pxz + pmz;
+    corners[2].x = pxx + pmx;
+    corners[2].y = pxy + pmy;
+    corners[2].z = pxz + pmz;
 
-    pOut->corners[3].x = mxx + pmx;
-    pOut->corners[3].y = mxy + pmy;
-    pOut->corners[3].z = mxz + pmz;
+    corners[3].x = mxx + pmx;
+    corners[3].y = mxy + pmy;
+    corners[3].z = mxz + pmz;
 
-    pOut->corners[4].x = pxx - pmx;
-    pOut->corners[4].y = pxy - pmy;
-    pOut->corners[4].z = pxz - pmz;
+    corners[4].x = pxx - pmx;
+    corners[4].y = pxy - pmy;
+    corners[4].z = pxz - pmz;
 
-    pOut->corners[5].x = mxx - pmx;
-    pOut->corners[5].y = mxy - pmy;
-    pOut->corners[5].z = mxz - pmz;
+    corners[5].x = mxx - pmx;
+    corners[5].y = mxy - pmy;
+    corners[5].z = mxz - pmz;
 
-    pOut->corners[6].x = mxx - ppx;
-    pOut->corners[6].y = mxy - ppy;
-    pOut->corners[6].z = mxz - ppz;
+    corners[6].x = mxx - ppx;
+    corners[6].y = mxy - ppy;
+    corners[6].z = mxz - ppz;
 
-    pOut->corners[7].x = pxx - ppx;
-    pOut->corners[7].y = pxy - ppy;
-    pOut->corners[7].z = pxz - ppz;
+    corners[7].x = pxx - ppx;
+    corners[7].y = pxy - ppy;
+    corners[7].z = pxz - ppz;
 }

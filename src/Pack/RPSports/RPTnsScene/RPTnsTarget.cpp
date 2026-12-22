@@ -1,7 +1,3 @@
-// NOTE: The value is inferred. RPTnsObjPool::FreeAll and the constructors of the
-// pool are only called, not inlined, with a limit below the default.
-#pragma inline_max_size(320)
-
 #include <Pack/RPSports/RPTnsScene/RPTnsTarget.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
@@ -211,12 +207,11 @@ inline void RPTnsTargetModel::Break(RPTnsBall* pBall) {
     mpModel->SetUnk4(9);
 }
 
-// TODO: Not matched where it is inlined (OnReset, PlaceNext and Break of the
-// board). The original keeps pMaterial in the lower saved register (r28) and
-// pEffectMtx in the higher one (r29). Everything else matches.
+// NOTE: Without the const on pEffectMtx, two saved registers swap where this is
+// inlined (OnReset, PlaceNext and Break of the board).
 void RPTnsTargetModel::CalcEffectMtx() {
     RPGrpModelMaterial* pMaterial = mpModel->GetMaterial("mato");
-    nw4r::math::MTX34* pEffectMtx = pMaterial->GetEffectMtx(1);
+    nw4r::math::MTX34* const pEffectMtx = pMaterial->GetEffectMtx(1);
 
     nw4r::math::MTX34 light;
     C_MTXLightOrtho(light, 0.9f, -0.9f, -0.9f, 0.9f, 1.0f, 1.0f, 0.5f, 0.5f);
@@ -304,6 +299,13 @@ RPTnsTargetBoard::RPTnsTargetBoard() : mpOwner(NULL) {
     mpModels = new RPTnsTargetModel[EModel_Max];
 }
 
+// TODO: The original only calls this from RPTnsTarget::LoadResource; ours is
+// inlined there, which also moves the strings. The rest of the unit matches.
+// MWCC keeps the call when inline_max_size is below about 432 (default 512). Each
+// call to RPTnsTargetModel::Load costs about 142 here, and the cost grows with the
+// body of Load, so its source is probably missing about 27. Accessors for the
+// model, the joint, the pieces and the animation reached about 500 and still
+// match, but they are all guesses, so they are not used.
 void RPTnsTargetBoard::LoadResource() {
     mpModels[EModel_Whole].Load("tns_mato_a");
     mpModels[EModel_BreakCenter].Load("tns_mato_b");
