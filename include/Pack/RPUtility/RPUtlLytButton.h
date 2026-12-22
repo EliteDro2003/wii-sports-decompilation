@@ -90,6 +90,13 @@ public:
         mKeepFrame = enable;
     }
 
+    /**
+     * @brief Sets the value at 0xB8
+     */
+    void SetResetFrame(s32 frame) {
+        mResetFrame = frame;
+    }
+
 protected:
     nw4r::lyt::Pane* mpBoundingPane;     // at 0x4
     nw4r::lyt::Pane* mpPane;             // at 0x8

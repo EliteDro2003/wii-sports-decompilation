@@ -37,6 +37,14 @@ public:
     void CreateMessage(EGG::Heap* pHeap);
 
     /**
+     * @brief Sets the layouts that hold the text boxes
+     */
+    void SetLayout(RPSysLayout* pGraphLayout, RPSysLayout* pResultLayout) {
+        mpGraphLayout = pGraphLayout;
+        mpResultLayout = pResultLayout;
+    }
+
+    /**
      * @brief Finds the text boxes and sets their fixed texts
      */
     void Init();

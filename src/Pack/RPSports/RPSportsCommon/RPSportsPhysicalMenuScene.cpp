@@ -7,48 +7,13 @@
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalMenu.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalMenuScene/RPSportsPhysicalMenuScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
-#include <Pack/RPUtility/RPUtlLytFrameCursor.h>
-
-// NOTE: The unit of RPSportsLytPhysicalMenu is not decompiled yet, so only what
-// this scene uses is declared here.
-
-//! Fitness test menu layout (RPSportsLytPhysicalMenu)
-class RPSportsLytPhysicalMenu {
-public:
-    virtual void Init(); // at 0x8
-    virtual void LoadResource(EGG::Archive* pCommon, EGG::Archive* pLocal,
-                              EGG::Archive* pStaticLocal); // at 0xC
-    virtual void Reset(RPGrpScreen* pScreen);              // at 0x10
-    virtual void Calc();                                   // at 0x14
-    virtual void Draw();                                   // at 0x18
-    virtual void Exit();                                   // at 0x1C
-
-private:
-    char _04[0x9C - 0x4];
-
-public:
-    //! Menu frame layout
-    RPSportsLytMenuFrame* mpMenuFrame; // at 0x9C
-
-private:
-    char _A0[0xA8 - 0xA0];
-    RPUtlLytFrameCursor mCursor; // at 0xA8
-    char _300[0x340 - 0x300];
-};
-
-extern "C" void fn_80204254(RPSportsLytPhysicalMenu* pLyt);
-extern "C" void fn_80204268(RPSportsLytPhysicalMenu* pLyt);
-extern "C" void fn_8020427C(RPSportsLytPhysicalMenu* pLyt);
-extern "C" void fn_8020489C(RPSportsLytPhysicalMenu* pLyt);
-extern "C" bool fn_80205504(RPSportsLytPhysicalMenu* pLyt);
-extern "C" bool fn_80205518(RPSportsLytPhysicalMenu* pLyt);
-extern "C" void fn_8020552C(RPSportsLytPhysicalMenu* pLyt);
 
 extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
                             int, int);
@@ -100,7 +65,7 @@ void RPSportsPhysicalMenuScene::LoadResource() {
     mpMenuLyt->LoadResource(
         pCommon, pLocal,
         RP_GET_INSTANCE(RPSysResourceManager)->GetStaticLocalArchive());
-    mpMenuLyt->mpMenuFrame = mpMenuFrame;
+    mpMenuLyt->SetMenuFrame(mpMenuFrame);
 
     mpBgModel->createData(NULL);
 
@@ -118,8 +83,8 @@ void RPSportsPhysicalMenuScene::Reset() {
     pStaticMem->mMode = 1;
 
     mpMenuLyt->Reset(mpScreen);
-    mpMenuLyt->mpMenuFrame = mpMenuFrame;
-    fn_8020552C(mpMenuLyt);
+    mpMenuLyt->SetMenuFrame(mpMenuFrame);
+    mpMenuLyt->Start();
 
     RP_GET_INSTANCE(RPSysCursorDrawMgr)->startDpdCheck();
     RP_GET_INSTANCE(RPSysCursorDrawMgr)->createActiveCursor();
@@ -132,14 +97,14 @@ void RPSportsPhysicalMenuScene::Reset() {
 void RPSportsPhysicalMenuScene::Calculate() {
     mpBgLayout->calc();
 
-    fn_8020489C(mpMenuLyt);
+    mpMenuLyt->UpdateState();
     mpMenuLyt->Calc();
 
-    if (fn_80205504(mpMenuLyt)) {
+    if (mpMenuLyt->IsEnd()) {
         RP_GET_INSTANCE(RPSysSceneCreator)
             ->changeSceneAfterFade(
                 RPSysSceneCreator::ESceneID_RPSportsPhysicalPreviewScene);
-    } else if (fn_80205518(mpMenuLyt)) {
+    } else if (mpMenuLyt->IsBack()) {
         RP_GET_INSTANCE(RPSysSceneCreator)
             ->changeSceneAfterFade(
                 RPSysSceneCreator::ESceneID_RPSportsMainScene);
@@ -159,19 +124,19 @@ void RPSportsPhysicalMenuScene::UserDraw() {
     if (RPSportsRenderUtility::GetCurrentViewID() == 2 &&
         RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_3DOPA) {
-        fn_80204268(mpMenuLyt);
+        mpMenuLyt->DrawGraph3D();
     }
 
     if (RPSportsRenderUtility::GetCurrentViewID() == 3 &&
         RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAW2D) {
-        fn_80204254(mpMenuLyt);
+        mpMenuLyt->DrawGraph();
     }
 
     if (RPSportsRenderUtility::GetCurrentViewID() == 4 &&
         RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAW2D) {
-        fn_8020427C(mpMenuLyt);
+        mpMenuLyt->DrawButton();
     }
 }
 

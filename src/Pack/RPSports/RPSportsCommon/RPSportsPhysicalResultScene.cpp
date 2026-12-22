@@ -5,39 +5,12 @@
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalResult.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalResultScene/RPSportsPhysicalResultScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
-#include <Pack/RPUtility/RPUtlLytFrameCursor.h>
-
-// NOTE: RPSportsLytPhysicalResult's unit is not decompiled yet, so only what
-// this scene uses is declared here.
-
-//! Fitness test results layout (RPSportsLytPhysicalResult)
-class RPSportsLytPhysicalResult {
-public:
-    virtual void Init(); // at 0x8
-    virtual void LoadResource(EGG::Archive* pCommon, EGG::Archive* pLocal,
-                              EGG::Archive* pStaticLocal); // at 0xC
-    virtual void Reset(RPGrpScreen* pScreen);              // at 0x10
-    virtual void Calc();                                   // at 0x14
-    virtual void Draw();                                   // at 0x18
-    virtual void Exit();                                   // at 0x1C
-
-private:
-    char _04[0xA4 - 0x4];
-    RPUtlLytFrameCursor mCursor; // at 0xA4
-    char _2FC[0x348 - 0x2FC];
-};
-
-extern "C" void fn_8020F7C0(RPSportsLytPhysicalResult* pLyt);
-extern "C" void fn_8020F808(RPSportsLytPhysicalResult* pLyt);
-extern "C" void fn_8020F81C(RPSportsLytPhysicalResult* pLyt);
-extern "C" void fn_8021013C(RPSportsLytPhysicalResult* pLyt);
-extern "C" bool fn_8021146C(RPSportsLytPhysicalResult* pLyt);
-extern "C" void fn_80211480(RPSportsLytPhysicalResult* pLyt);
 
 extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
                             int, int);
@@ -108,7 +81,7 @@ void RPSportsPhysicalResultScene::LoadResource() {
 
 void RPSportsPhysicalResultScene::Reset() {
     mpResultLyt->Reset(mpScreen);
-    fn_80211480(mpResultLyt);
+    mpResultLyt->Start();
 
     RP_GET_INSTANCE(RPSysCursorDrawMgr)->startDpdCheck();
     RP_GET_INSTANCE(RPSysCursorDrawMgr)->createActiveCursor();
@@ -120,10 +93,10 @@ void RPSportsPhysicalResultScene::Reset() {
 void RPSportsPhysicalResultScene::Calculate() {
     mpBgLayout->calc();
 
-    fn_8021013C(mpResultLyt);
+    mpResultLyt->UpdateState();
     mpResultLyt->Calc();
 
-    if (fn_8021146C(mpResultLyt)) {
+    if (mpResultLyt->IsEnd()) {
         RP_GET_INSTANCE(RPSysSceneCreator)
             ->changeSceneAfterFade(
                 RPSysSceneCreator::ESceneID_RPSportsMainScene);
@@ -143,19 +116,19 @@ void RPSportsPhysicalResultScene::UserDraw() {
     if (RPSportsRenderUtility::GetCurrentViewID() == 2 &&
         RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_3DOPA) {
-        fn_8020F808(mpResultLyt);
+        mpResultLyt->DrawGraph3D();
     }
 
     if (RPSportsRenderUtility::GetCurrentViewID() == 3 &&
         RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAW2D) {
-        fn_8020F7C0(mpResultLyt);
+        mpResultLyt->DrawGraph();
     }
 
     if (RPSportsRenderUtility::GetCurrentViewID() == 4 &&
         RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAW2D) {
-        fn_8020F81C(mpResultLyt);
+        mpResultLyt->DrawAge();
     }
 }
 

@@ -3,7 +3,9 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsLayoutUtility.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLinerAnimS32.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLinerAnimVEC2.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalResult.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalGraph.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalText.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
 
@@ -17,38 +19,6 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses. MWCC emits this file's functions in reverse source
 // order, so the definitions run from the highest address down.
-
-/**
- * @brief Tests taken in one month (RPSportsPhysicalMgr)
- */
-struct MonthResult {
-    struct Entry {
-        RPTime16 date; // at 0x0
-        u16 sum;       // at 0x2
-    };
-
-    u16 num;           // at 0x0
-    Entry entries[31]; // at 0x2
-};
-
-// TODO: These belong to RPSportsPhysicalMgr and
-// RPSportsLytPhysicalResult. Use the real members once those units are merged.
-extern "C" void fn_80208E64(u32 year, u32 month, u32 mday, wchar_t* pBuffer,
-                            u32 size, int digits);     // FormatDate
-extern "C" u16 fn_802090F4(int stat);                  // GetLastStat
-extern "C" u16 fn_802091B0(int stat);                  // GetCurrentStat
-extern "C" u8 fn_80209294(s32 year, s32 month);        // GetMonthDays
-extern "C" RPTime16 fn_80209320();                     // GetBeginLastDate
-extern "C" RPTime16 fn_80209350();                     // GetEndLastDate
-extern "C" RPTime16 fn_80209380();                     // GetToday
-extern "C" BOOL fn_80209388(RPTime16 date);            // IsNewDate
-extern "C" u8 fn_8020943C(u16 sum);                    // CalcAge
-extern "C" bool fn_802095C8();                         // IsSaveFinish
-extern "C" void fn_802095D0(const void* pArg);         // EndAsync
-extern "C" OSCalendarTime fn_802095E0(RPTime16 time);  // GetCalendarTime
-extern "C" void fn_802096D4(RPTime16 today, int monthsAgo,
-                            MonthResult* pResult);     // GetMonthResult
-extern "C" int fn_8021010C(int type);                  // GetMeasureFrame
 
 // Makes a 3D position from a 2D one (RPSportsLayoutUtility.cpp)
 extern "C" void fn_801D0164(nw4r::math::VEC2 xy, nw4r::math::VEC3* pOut,
@@ -225,9 +195,9 @@ void RPSportsPhysicalGraph::UpdateCorners(RPSysLayout* pLayout) {
     }
 }
 
-void RPSportsPhysicalGraph::Load(const void* pArg) {
+void RPSportsPhysicalGraph::Load(const RPSysAvatar* pAvatar) {
     if (!mIsResult) {
-        mDate = fn_80209380();
+        mDate = RPSportsPhysicalMgr::GetToday();
     } else {
         if (RPUtlRandom::getU32(10) == 9) {
             mIsCrash = true;
@@ -235,44 +205,44 @@ void RPSportsPhysicalGraph::Load(const void* pArg) {
             mIsCrash = false;
         }
 
-        mDate = fn_80209320();
+        mDate = RPSportsPhysicalMgr::GetBeginLastDate();
     }
 
     if (!mIsResult) {
         if (!IsEmpty()) {
             mTriangle.isValid = true;
-            mTriangle.stats[0] = fn_802090F4(1);
-            mTriangle.stats[1] = fn_802090F4(0);
-            mTriangle.stats[2] = fn_802090F4(2);
+            mTriangle.stats[0] = RPSportsPhysicalMgr::GetLastStat(1);
+            mTriangle.stats[1] = RPSportsPhysicalMgr::GetLastStat(0);
+            mTriangle.stats[2] = RPSportsPhysicalMgr::GetLastStat(2);
         }
     } else {
         mTriangle.isValid = true;
-        mTriangle.stats[0] = fn_802091B0(1);
-        mTriangle.stats[1] = fn_802091B0(0);
-        mTriangle.stats[2] = fn_802091B0(2);
+        mTriangle.stats[0] = RPSportsPhysicalMgr::GetCurrentStat(1);
+        mTriangle.stats[1] = RPSportsPhysicalMgr::GetCurrentStat(0);
+        mTriangle.stats[2] = RPSportsPhysicalMgr::GetCurrentStat(2);
 
         if (!IsEmpty()) {
             mLastTriangle.isValid = true;
-            mLastTriangle.stats[0] = fn_802090F4(1);
-            mLastTriangle.stats[1] = fn_802090F4(0);
-            mLastTriangle.stats[2] = fn_802090F4(2);
+            mLastTriangle.stats[0] = RPSportsPhysicalMgr::GetLastStat(1);
+            mLastTriangle.stats[1] = RPSportsPhysicalMgr::GetLastStat(0);
+            mLastTriangle.stats[2] = RPSportsPhysicalMgr::GetLastStat(2);
         }
     }
 
     if (mIsResult) {
-        fn_802095D0(pArg);
+        RPSportsPhysicalMgr::EndAsync(pAvatar);
     }
 
     LoadGraph();
 }
 
 BOOL RPSportsPhysicalGraph::LoadGraph() {
-    if (mIsResult && !fn_802095C8()) {
+    if (mIsResult && !RPSportsPhysicalMgr::IsSaveFinish()) {
         return FALSE;
     }
 
     if (mIsResult) {
-        mDate = fn_80209350();
+        mDate = RPSportsPhysicalMgr::GetEndLastDate();
     }
 
     if (mIsResult) {
@@ -285,13 +255,13 @@ BOOL RPSportsPhysicalGraph::LoadGraph() {
         }
     }
 
-    mIsNewDate = fn_80209388(mDate) != 0;
-    mTime = fn_802095E0(mDate);
+    mIsNewDate = RPSportsPhysicalMgr::IsNewDate(mDate) != 0;
+    mTime = RPSportsPhysicalMgr::GetCalendarTime(mDate);
     mMonth = mTime.month;
     mpText->SetGraphMonths(mTime.month, mMonthNum);
 
     wchar_t date[100];
-    fn_80208E64(mTime.year, mTime.month + 1, mTime.mday, date, LENGTHOF(date), 4);
+    RPSportsPhysicalMgr::FormatDate(mTime.year, mTime.month + 1, mTime.mday, date, LENGTHOF(date), 4);
     mpText->SetDate(date);
     mpText->SetWeek(mTime.wday);
 
@@ -310,14 +280,14 @@ BOOL RPSportsPhysicalGraph::LoadGraph() {
 }
 
 BOOL RPSportsPhysicalGraph::IsEmpty() {
-    MonthResult result;
+    RPSportsPhysicalMgr::MonthResult result;
     int num;
 
-    fn_802096D4(mDate, 0, &result);
+    RPSportsPhysicalMgr::GetMonthResult(mDate, 0, &result);
     num = result.num;
-    fn_802096D4(mDate, 1, &result);
+    RPSportsPhysicalMgr::GetMonthResult(mDate, 1, &result);
     num += result.num;
-    fn_802096D4(mDate, 2, &result);
+    RPSportsPhysicalMgr::GetMonthResult(mDate, 2, &result);
     num += result.num;
 
     return num == 0;
@@ -327,20 +297,20 @@ void RPSportsPhysicalGraph::LoadMonths() {
     for (int i = 0; i < MONTH_MAX; i++) {
         Month& rMonth = mDayMonths[i];
 
-        MonthResult result;
-        fn_802096D4(mDate, static_cast<u8>(i), &result);
-        fn_80209294(mTime.year, (mTime.month + (12 - i)) % 12u + 1);
+        RPSportsPhysicalMgr::MonthResult result;
+        RPSportsPhysicalMgr::GetMonthResult(mDate, static_cast<u8>(i), &result);
+        RPSportsPhysicalMgr::GetMonthDays(mTime.year, (mTime.month + (12 - i)) % 12u + 1);
         mMonthCounts[i] = result.num;
 
         for (int j = 0; j < result.num; j++) {
-            int mday = fn_802095E0(result.entries[j].date).mday;
+            int mday = RPSportsPhysicalMgr::GetCalendarTime(result.entries[j].date).mday;
 
             rMonth.isValid = true;
             rMonth.num =
-                fn_80209294(mTime.year, (mTime.month + (12 - i)) % 12u + 1);
+                RPSportsPhysicalMgr::GetMonthDays(mTime.year, (mTime.month + (12 - i)) % 12u + 1);
             rMonth.points[mday - 1].isValid = true;
             rMonth.points[mday - 1].age =
-                fn_8020943C(result.entries[j].sum);
+                RPSportsPhysicalMgr::CalcAge(result.entries[j].sum);
         }
     }
 
@@ -481,7 +451,7 @@ void RPSportsPhysicalGraph::UpdateSpAge() {
     mSpAge = 80;
 
     if (mTriangle.isValid == true) {
-        mSpAge = fn_8020943C(mTriangle.stats[0] + mTriangle.stats[1] +
+        mSpAge = RPSportsPhysicalMgr::CalcAge(mTriangle.stats[0] + mTriangle.stats[1] +
                              mTriangle.stats[2]);
     }
 
@@ -574,7 +544,7 @@ void RPSportsPhysicalGraph::Calc() {
 }
 
 inline BOOL RPSportsPhysicalGraph::IsFinishedToday() const {
-    if (!mIsNewDate && fn_80209320() == 0) {
+    if (!mIsNewDate && RPSportsPhysicalMgr::GetBeginLastDate() == 0) {
         return TRUE;
     }
 
@@ -899,7 +869,7 @@ void RPSportsPhysicalGraph::StartPointAnm() {
         up.y = mBounds[EBound_RB].y + 2.0f * range;
     }
 
-    int frame = fn_8021010C(mIsCrash);
+    int frame = RPSportsLytPhysicalResult::GetMeasureFrame(mIsCrash);
     int rest = (frame - 30) % 30;
 
     mpPointAnm->AddKey(0, start);
@@ -935,7 +905,7 @@ void RPSportsPhysicalGraph::StartTriangleAnm() {
         base.stats[2] = 500;
     }
 
-    int frame = fn_8021010C(mIsCrash);
+    int frame = RPSportsLytPhysicalResult::GetMeasureFrame(mIsCrash);
     int rest = (frame - 25) % 50;
 
     AddTriangleKey(0, 0, base);
@@ -1030,7 +1000,7 @@ bool RPSportsPhysicalGraph::IsNewDate() {
 int RPSportsPhysicalGraph::CalcResultAge() {
     int rand = RPUtlRandom::getU32(10);
 
-    mSpAge = fn_8020943C(mTriangle.stats[0] + mTriangle.stats[1] +
+    mSpAge = RPSportsPhysicalMgr::CalcAge(mTriangle.stats[0] + mTriangle.stats[1] +
                          mTriangle.stats[2]);
 
     int base = mSpAge + rand;

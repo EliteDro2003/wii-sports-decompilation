@@ -19,6 +19,7 @@ class RPGrpScreen;
 class RPSportsLinerAnimS32;
 class RPSportsLinerAnimVEC2;
 class RPSportsPhysicalText;
+class RPSysAvatar;
 class RPSysLayout;
 
 // NOTE: Only the class name is official (from upstream's unit name). The
@@ -84,9 +85,9 @@ public:
     /**
      * @brief Reads the statistics and the ages
      *
-     * @param pArg Argument for the end of the test
+     * @param pAvatar Argument for the end of the test
      */
-    void Load(const void* pArg);
+    void Load(const RPSysAvatar* pAvatar);
 
     /**
      * @brief Reads the ages after the save has finished
@@ -153,6 +154,20 @@ public:
         mpScreen = pScreen;
         mpPointTexture = pPointTexture;
         mpText = pText;
+    }
+
+    /**
+     * @brief Hides the new point's animation once the result is finished
+     */
+    void SetFinished() {
+        mIsFinished = TRUE;
+    }
+
+    /**
+     * @brief Tests whether the shown age falls over
+     */
+    bool IsCrash() const {
+        return mIsCrash;
     }
 
 private:
