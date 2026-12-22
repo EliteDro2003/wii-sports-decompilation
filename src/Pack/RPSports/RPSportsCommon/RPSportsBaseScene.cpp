@@ -530,8 +530,8 @@ void RPSportsBaseScene::SetPauseEnable(BOOL enable) {
 }
 
 void RPSportsBaseScene::StartTurnSe() {
-    RPSportsPlayerMgr* pMgr = RPSportsPlayerMgr::GetInstance();
-    s32 chan = pMgr->GetChannel(pMgr->GetCurrentPlayer());
+    s32 player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+    s32 chan = RPSportsPlayerMgr::GetInstance()->GetChannel(player);
 
     RP_GET_INSTANCE(RPSndAudioMgr)
         ->startSystemSeWithRemote("SE_TR_Common_Jyunban", 1 << chan);
