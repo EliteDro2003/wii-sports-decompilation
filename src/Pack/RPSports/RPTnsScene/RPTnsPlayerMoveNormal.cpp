@@ -61,14 +61,14 @@ void RPTnsPlayerMoveNormal::OnStartPoint() {
 /**
  * @brief Saves the state of this object
  */
-void RPTnsPlayerMoveNormal::VF_0x2C() {
+void RPTnsPlayerMoveNormal::SaveState() {
     std::memcpy(mpState, this, sizeof(RPTnsPlayerMoveNormal));
 }
 
 /**
  * @brief Loads the state of this object
  */
-void RPTnsPlayerMoveNormal::VF_0x30() {
+void RPTnsPlayerMoveNormal::LoadState() {
     std::memcpy(this, mpState, sizeof(RPTnsPlayerMoveNormal));
 }
 

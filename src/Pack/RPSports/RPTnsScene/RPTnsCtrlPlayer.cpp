@@ -269,6 +269,6 @@ void RPTnsCtrlPlayer::OnSwing(RPTnsBall* pBall) {
     mpAnalyzer->Lock();
 }
 
-void RPTnsCtrlPlayer::OnEnemyShot(RPTnsBall* /* pBall */) {
+void RPTnsCtrlPlayer::OnEnemyShot() {
     mpBall = NULL;
 }

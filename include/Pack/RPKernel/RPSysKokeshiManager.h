@@ -335,6 +335,10 @@ public:
     u8 GetOutputAlpha() const {
         return mOutputAlpha;
     }
+    // NOTE: Name is a guess (RPTnsDrawManager).
+    void SetOutputAlpha(u8 alpha) {
+        mOutputAlpha = alpha;
+    }
 
     /**
      * @brief Gets the last resource load error

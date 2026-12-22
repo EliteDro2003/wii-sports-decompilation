@@ -83,12 +83,13 @@ public:
      * @return The element, or NULL if the list is empty
      */
     T PopFront() {
+        T data;
         Node* pNode = mUsed.pNext;
         if (pNode == NULL) {
             return NULL;
         }
 
-        T data = *pNode->pData;
+        data = *pNode->pData;
         FreeNode(pNode);
         return data;
     }
@@ -106,6 +107,17 @@ public:
         }
 
         return false;
+    }
+
+    /**
+     * @brief Gets the first element, or NULL if the list is empty
+     */
+    T GetFirst() const {
+        if (mUsed.pNext != NULL) {
+            return *mUsed.pNext->pData;
+        }
+
+        return NULL;
     }
 
     /**
@@ -240,6 +252,13 @@ public:
      */
     T* Next() {
         return mpActive->Next();
+    }
+
+    /**
+     * @brief Gets the newest active object, or NULL if every object is free
+     */
+    T* GetFirst() const {
+        return mpActive->GetFirst();
     }
 
     /**

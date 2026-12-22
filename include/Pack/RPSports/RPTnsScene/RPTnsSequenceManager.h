@@ -93,6 +93,7 @@ public:
     RPTnsRuleKabeuchi* GetRuleKabeuchi() const {
         return mpRuleKabeuchi;
     }
+
     RPTnsRuleBase* GetRule() const {
         return mpRule;
     }

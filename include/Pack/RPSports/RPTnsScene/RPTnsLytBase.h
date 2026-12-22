@@ -44,6 +44,13 @@ public:
     void Update();
     void Draw();
 
+    /**
+     * @brief Stops the layout until the next reset
+     */
+    void Disable() {
+        mIsReset = FALSE;
+    }
+
 private:
     //! Whether the layout has been reset at least once
     BOOL mIsReset; // at 0x4

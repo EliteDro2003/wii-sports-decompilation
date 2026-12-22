@@ -70,6 +70,16 @@ public:
      */
     void StartGame();
 
+    /**
+     * @brief Tests whether the last point ended a game
+     */
+    BOOL IsGameEnd() const {
+        return (mResult == EResult_Game) | (mResult == EResult_Set) |
+               (mResult == EResult_Match);
+    }
+    int GetWinner() const {
+        return mWinner;
+    }
     BOOL IsScore(int score0, int score1) const {
         return mScores[0] == score0 && mScores[1] == score1;
     }

@@ -4,6 +4,7 @@
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPAudio/RPSndObject.h>
+#include <Pack/RPAudio/RPSndStopObject.h>
 #include <Pack/RPAudio/RPSndUtility.h>
 
 //! @addtogroup rp_bow
@@ -11,27 +12,6 @@
 
 extern "C" f32 lbl_804BF9A0;
 extern "C" u8 lbl_804BF9A4;
-
-/**
- * @brief Sound object that stops every sound when it is destroyed. Several
- * sports use it as a base class.
- *
- * NOTE: The name is a guess. The three virtual functions after TRPSndObject's
- * are not declared yet.
- */
-class RPSndStopObject : public TRPSndObject<4> {
-public:
-    RPSndStopObject()
-        : TRPSndObject<4>(RPSndAudioMgr::GetInstance()->getPlayer(),
-                          *smCommon3DManager[0]) {}
-
-    virtual ~RPSndStopObject() {
-        for (u32 i = 0; i < RPSndUtility::getPlayer()->GetSoundPlayerCount();
-             i++) {
-            RPSndUtility::getPlayer()->GetSoundPlayer(i).StopAllSound(0);
-        }
-    }
-};
 
 /**
  * @brief The Bowling sound object

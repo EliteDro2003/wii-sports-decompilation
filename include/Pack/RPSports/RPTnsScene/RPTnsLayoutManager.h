@@ -120,6 +120,24 @@ public:
     RPTnsLytPosSelect* GetLytPosSelect() const {
         return mpLytPosSelect;
     }
+    RPTnsServerIcon2D* GetServerIcon() const {
+        return mpServerIcon;
+    }
+    RPTnsMiss2D* GetMiss() const {
+        return mpMiss;
+    }
+    RPTnsBallScore2D* GetBallScore() const {
+        return mpBallScore;
+    }
+    RPTnsNameIcon2D* GetNameIcon() const {
+        return mpNameIcon;
+    }
+    RPTnsLytVsScore* GetLytVsScore() const {
+        return mpLytVsScore;
+    }
+    RPTnsLytText* GetLytText() const {
+        return mpLytText;
+    }
 
 public:
     RPTnsRingList<RPTnsLytBase*>* mpLayouts;     // at 0x4

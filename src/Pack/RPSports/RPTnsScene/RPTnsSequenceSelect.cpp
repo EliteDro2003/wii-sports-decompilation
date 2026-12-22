@@ -16,6 +16,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerData.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveSelect.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceCommon.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceVs.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
@@ -66,7 +67,7 @@ void RPTnsSequenceSelect::PosSelect::Calc() {
         pLytPosSelect->ForcePush(RPTnsLytPosSelect::EButton_Back);
     }
 
-    TNS_WAIT_UNTIL(143, pLytPosSelect->GetEndButton() >= 0);
+    TNS_WAIT_WHILE(143, pLytPosSelect->GetEndButton() < 0);
 
     if (pLytPosSelect->GetEndButton() == RPTnsLytPosSelect::EButton_Back) {
         RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(9);
@@ -189,13 +190,13 @@ void RPTnsSequenceSelect::Vs::Calc() {
         if (cpuNum == RPTnsPlayerManager::cPlayerNum) {
             // Demo with four CPUs
             pMain->GetObjManager()->mpDemoCameraCtrl->SetDemo(TRUE);
-            pMain->GetLayoutManager()->mpNameIcon->mIsClamp = FALSE;
+            pMain->GetLayoutManager()->mpNameIcon->SetClamp(FALSE);
             RPSportsBaseScene::GetInstance()->setDimming(false);
             if (pAudience != NULL) {
                 pAudience->SetRatio(1.0f);
             }
         } else {
-            pMain->GetLayoutManager()->mpNameIcon->mIsClamp = TRUE;
+            pMain->GetLayoutManager()->mpNameIcon->SetClamp(TRUE);
             if (pAudience != NULL) {
                 if (pMain->GetSequenceManager()->IsVersus()) {
                     pAudience->SetRatio(1.0f);
@@ -254,7 +255,7 @@ void RPTnsSequenceSelect::VsStart::Calc() {
 
         int i = RPTnsPlayerManager::cPlayerNum - 1;
         do {
-            pPlayerMgr->mpMoveSelects[i]->unk64 = TRUE;
+            pPlayerMgr->mpMoveSelects[i]->SetCourt();
         } while (--i >= 0);
     }
 
@@ -285,9 +286,9 @@ void RPTnsSequenceSelect::VsStart::Calc() {
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, TRUE);
         pMain->GetDrawManager()->GetCameraManager(1)->ChangeCamera(0, TRUE);
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags |=
-            2;
+            RPTnsCameraNormal::EFlag_ServeView;
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mFlags |=
-            2;
+            RPTnsCameraNormal::EFlag_ServeView;
 
         pPlayerMgr->ClearFlag(4);
         SetNextPhase(RPTnsSequenceVs::EPhase_Start);
@@ -311,9 +312,9 @@ void RPTnsSequenceSelect::Intro::Calc() {
         pMain->GetDrawManager()->EnableDof();
     }
 
-    TNS_WAIT_UNTIL(
+    TNS_WAIT_WHILE(
         482,
-        RPSportsBaseScene::GetInstance()->GetLytPlayerIntro()->IsClosing());
+        !RPSportsBaseScene::GetInstance()->GetLytPlayerIntro()->IsClosing());
 
     SetNextPhase(EPhase_IntroEnd);
 }
@@ -334,7 +335,8 @@ void RPTnsSequenceSelect::IntroEnd::Calc() {
 
     if (IsFirst(534)) {
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, FALSE);
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->unk70 = 0;
+        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mBlendType =
+            RPTnsCameraNormal::EBlend_None;
 
         f32 offset = 0.0f;
         if (pMain->GetPlayerManager()->GetPlayer(0)->mpData->mHand != 0 &&
@@ -374,7 +376,8 @@ void RPTnsSequenceSelect::Retry::Calc() {
 
     if (IsFirst(578)) {
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, FALSE);
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->unk70 = 0;
+        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mBlendType =
+            RPTnsCameraNormal::EBlend_None;
     }
 
     if (Wait(581, 30)) {

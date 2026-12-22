@@ -4,8 +4,14 @@
 
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsAudience.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsCameraGameSet.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsCameraIntro.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsCameraNormal.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLytBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsNameIcon2D.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveSelect.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceManager.h>
 
 #include <Pack/RPSports/RPTnsScene/RPTnsRuleMatch.h>
@@ -27,66 +33,16 @@ class RPTnsPlayer;
 
 // TODO: Replace these views with the headers of the classes
 
-class RPTnsAudience {
-public:
-    void Watch(const nw4r::math::VEC3* pPos);
-    void Settle();
-    void Cheer();
-    void SetRatio(f32 ratio);
-};
-
-class RPTnsCameraNormal {
-public:
-    u8 _00[0x5C];
-    f32 unk5C;  // at 0x5C
-    u8 _60[0x70 - 0x60];
-    int unk70;  // at 0x70
-    u32 mFlags; // at 0x74
-};
-
-class RPTnsCameraIntro {
-public:
-    u8 _00[0x60];
-    RPTnsPlayer* mpPlayer; // at 0x60
-};
-
 class RPTnsCameraReplay {
 public:
     u8 _00[0x60];
     RPTnsBall* mpBall; // at 0x60
 };
 
-class RPTnsCameraGameSet {
-public:
-    void SetLoser(BOOL isLoser);
-
-public:
-    u8 _00[0x60];
-    BOOL mIsLoser; // at 0x60
-    BOOL unk64;    // at 0x64
-};
-
 class RPTnsDemoCameraCtrl {
 public:
     void SetControl(BOOL isEnable);
     void SetDemo(BOOL isDemo);
-};
-
-class RPTnsNameIcon2D : public RPTnsLytBase {
-public:
-    void Show();
-    void Hide();
-
-public:
-    u8 _08[0x18 - 0x8];
-    int mWaitTime; // at 0x18
-    BOOL mIsClamp; // at 0x1C
-};
-
-class RPTnsPlayerMoveSelect {
-public:
-    u8 _00[0x64];
-    BOOL unk64; // at 0x64
 };
 
 class RPTnsCtrlCpuTrainer {
