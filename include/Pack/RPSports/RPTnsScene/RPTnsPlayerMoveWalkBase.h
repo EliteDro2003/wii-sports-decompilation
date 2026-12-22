@@ -63,13 +63,6 @@ public:
     void Collide(const nw4r::math::VEC3* pNormal, int part, f32 depth,
                  f32 friction, f32 bounce);
 
-protected:
-    /**
-     * @brief Fills the targets from the path of a ball
-     */
-    void UpdateTargets(RPTnsBall* pBall);
-    inline void FillTargets(RPTnsBall* pBall);
-
     /**
      * @brief Walks to a point between the position and the target
      *
@@ -77,6 +70,13 @@ protected:
      * @param rate Rate between the position (0) and the target (1)
      */
     void SetTargetRate(const nw4r::math::VEC3* pOffset, f32 rate);
+
+protected:
+    /**
+     * @brief Fills the targets from the path of a ball
+     */
+    void UpdateTargets(RPTnsBall* pBall);
+    inline void FillTargets(RPTnsBall* pBall);
 
     /**
      * @brief Picks the first target that the player can reach in time

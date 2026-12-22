@@ -5,24 +5,12 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsObjManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsTarget.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsWall.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
-
-// TODO: use RPTnsTarget.h
-class RPTnsTarget {
-public:
-    void fn_8023C74C();
-    void fn_8023C760();
-};
-
-// TODO: use RPTnsWall.h
-class RPTnsWall {
-public:
-    char unk0[0x18];
-    int unk18; // at 0x18
-};
 
 /**
  * @brief Destructor
@@ -110,7 +98,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
 
         mState = EState_End;
         RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x3F);
-        RPTnsMain::GetInstance()->GetObjManager()->mpTarget->fn_8023C74C();
+        RPTnsMain::GetInstance()->GetObjManager()->mpTarget->ReduceRange();
         RPTnsMain::GetInstance()->GetObjManager()->mpWall->unk18 = 1;
         mShotNum++;
         mMissNum++;
@@ -169,7 +157,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
             }
         }
 
-        RPTnsMain::GetInstance()->GetObjManager()->mpTarget->fn_8023C760();
+        RPTnsMain::GetInstance()->GetObjManager()->mpTarget->PlaceNext();
         break;
     }
 

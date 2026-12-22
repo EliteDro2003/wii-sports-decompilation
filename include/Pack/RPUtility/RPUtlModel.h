@@ -79,7 +79,7 @@ public:
     RPUtlDir mDir;                 // at 0x14
     nw4r::math::VEC3 mScale;       // at 0x38
 
-private:
+protected:
     static s32 sDefaultDrawGroup;
 };
 
