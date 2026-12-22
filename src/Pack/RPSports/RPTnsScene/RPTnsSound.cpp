@@ -1,29 +1,11 @@
+#include <Pack/RPSports/RPTnsScene/RPTnsDrawManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
 
 #include <nw4r/snd.h>
 
-// TODO: use RPTnsDrawManager.h
-class RPTnsDrawManager {
-public:
-    int GetViewType() const {
-        return mViewType;
-    }
-
-private:
-    u8 _00[0x20];
-    int mViewType; // at 0x20 (1 = one half of the screen for each player)
-};
-
-// TODO: use RPTnsMain.h
-class RPTnsMain {
-public:
-    u8 _00[0x14];
-    RPTnsDrawManager* mpDrawManager; // at 0x14
-};
-extern "C" RPTnsMain* lbl_804BF768;
-
 static inline bool IsSplitView() {
-    return lbl_804BF768->mpDrawManager->GetViewType() == 1;
+    return RPTnsMain::GetInstance()->GetDrawManager()->mIsSplit == TRUE;
 }
 
 // The sound actor for the half of the screen that a player uses
