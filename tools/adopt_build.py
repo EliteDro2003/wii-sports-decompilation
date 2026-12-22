@@ -3,6 +3,7 @@
 
 Usage: python tools/adopt_build.py <checkout the build came from>
        python tools/adopt_build.py --deps-only
+       python tools/adopt_build.py --pch
 
 Used by setup_worktree.ps1, after build/, .ninja_log and .ninja_deps were
 copied with their timestamps. Two things have to be fixed for ninja to rebuild
@@ -13,6 +14,11 @@ exactly what differs:
 - .ninja_deps stores the headers of each object by absolute path, because MWCC
   writes them that way. Those paths still name the other checkout, so a header
   edited here would not rebuild anything. They are changed to this worktree.
+
+Run it once more with --pch after configure.py. Ninja knows the precompiled
+header by absolute path too, so it would rebuild it and then every object that
+uses it. --pch rebuilds only the header, and gives it its old timestamp when
+none of the files it includes changed.
 """
 
 import filecmp
@@ -106,9 +112,31 @@ def move_deps():
     print(f"{len(records)} objects in .ninja_deps, {moved} paths moved to {here}")
 
 
+def rebuild_pch():
+    with open(".ninja_deps", "rb") as f:
+        _, paths, records = read_deps(f.read())
+    for output, (_, inputs) in records.items():
+        pch = paths[output]
+        if not pch.endswith(".mch") or not os.path.exists(pch):
+            continue
+        st = os.stat(pch)
+        changed = [paths[i] for i in inputs if not os.path.exists(paths[i])
+                   or os.stat(paths[i]).st_mtime_ns > st.st_mtime_ns]
+        subprocess.run(["ninja", os.path.abspath(pch).replace("\\", "/")],
+                       stdout=subprocess.DEVNULL, check=True)
+        if changed:
+            print(f"{os.path.basename(pch)}: {changed[0]} changed, its users will rebuild")
+        else:
+            os.utime(pch, ns=(st.st_atime_ns, st.st_mtime_ns))
+            print(f"{os.path.basename(pch)}: rebuilt, nothing it includes changed")
+
+
 if len(sys.argv) != 2:
     sys.exit(__doc__)
 os.chdir(git("rev-parse", "--show-toplevel").strip())
-if sys.argv[1] != "--deps-only":
-    copy_mtimes(sys.argv[1])
-move_deps()
+if sys.argv[1] == "--pch":
+    rebuild_pch()
+else:
+    if sys.argv[1] != "--deps-only":
+        copy_mtimes(sys.argv[1])
+    move_deps()

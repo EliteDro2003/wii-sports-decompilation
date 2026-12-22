@@ -44,7 +44,8 @@ Get-ChildItem "$main\$disc" -Filter *.iso | ForEach-Object {
 }
 
 # Build folder and ninja state
-if (-not (Test-Path "build\RSPE01_01")) {
+$copied = -not (Test-Path "build\RSPE01_01")
+if ($copied) {
     robocopy "$main\build" "build" /E /COPY:DAT /DCOPY:DAT /MT:8 /NFL /NDL /NJH /NJS /NP | Out-Null
     foreach ($f in ".ninja_log", ".ninja_deps") {
         if (Test-Path "$main\$f") { Copy-Item "$main\$f" $f }
@@ -54,6 +55,7 @@ if (-not (Test-Path "build\RSPE01_01")) {
 }
 
 python configure.py | Out-Null
+if ($copied) { python tools\adopt_build.py --pch }
 
 ninja
 if ($LASTEXITCODE -ne 0) { throw "ninja failed" }
