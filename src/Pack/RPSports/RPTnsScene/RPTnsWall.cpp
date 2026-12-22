@@ -123,7 +123,8 @@ BOOL RPTnsWallBlock::HitBall(RPTnsBall* pBall, BOOL force) {
 
     f32 dx = mPos.x - pBall->GetPos().x;
     f32 dy = mPos.y - pBall->GetPos().y;
-    f32 range = 20.0f * pBall->mSpeedRate + 20.0f;
+    f32 rate = pBall->mSpeedRate;
+    f32 range = 20.0f * rate + 20.0f;
 
     f32 ratio = nw4r::math::FSqrt(dx * dx + dy * dy) / range;
     if (ratio >= 1.0f) {
@@ -135,7 +136,9 @@ BOOL RPTnsWallBlock::HitBall(RPTnsBall* pBall, BOOL force) {
     damage *= damage;
 
     mPos.z = -2.0f - 4.0f * (1.0f - mStrength);
-    mStrength -= damage * (0.7f * pBall->mSpeedRate);
+    f32 speedRate = pBall->mSpeedRate;
+    damage *= 0.7f * speedRate;
+    mStrength -= damage;
 
     if (force || mStrength < 0.0f) {
         mState = EState_Flying;
@@ -143,8 +146,8 @@ BOOL RPTnsWallBlock::HitBall(RPTnsBall* pBall, BOOL force) {
 
         nw4r::math::VEC3 dir(dx, dy, -6.0f);
         if (!RPUtlDirMath::Normalize(&dir, dir)) {
-            dir.x = dir.y = 0.0f;
             dir.z = -1.0f;
+            dir.x = dir.y = 0.0f;
         }
 
         f32 lenSq = dir.x * dir.x + dir.y * dir.y;
@@ -401,11 +404,11 @@ BOOL RPTnsWallBlock::Collide(const nw4r::math::VEC3* pPoint,
         slip.z *= scale;
     }
 
-    power *= 1.0f + bounce;
+    f32 bounced = power * (1.0f + bounce);
     nw4r::math::VEC3 force;
-    force.x = pNormal->x * power - slip.x;
-    force.y = pNormal->y * power - slip.y;
-    force.z = pNormal->z * power - slip.z;
+    force.x = pNormal->x * bounced - slip.x;
+    force.y = pNormal->y * bounced - slip.y;
+    force.z = pNormal->z * bounced - slip.z;
     f32 forceLen = nw4r::math::VEC3Len(&force);
     if (0.0f == forceLen) {
         return FALSE;
@@ -501,8 +504,9 @@ void RPTnsWall::OnReset() {
         int col = cColNum - 1;
         do {
             mpPool->Alloc();
+            RPTnsWallBlock* pBlock = GetBlock(col, row);
             pos.x = 4.0f * (-39.5f + col);
-            GetBlock(col, row)->Reset(pos);
+            pBlock->Reset(pos);
         } while (--col >= 0);
     } while (--row >= 0);
 
@@ -530,22 +534,26 @@ void RPTnsWall::SubCalc() {
 
             f32 reach = 0.5f * diagonal;
             int left, top, right, bottom;
-            GetCell(pFlying->mPos.x - reach, pFlying->mPos.y + reach, &left,
+            GetCell(pFlying->mPos.x - reach, reach + pFlying->mPos.y, &left,
                     &top);
-            GetCell(pFlying->mPos.x + reach, pFlying->mPos.y - reach, &right,
+            GetCell(reach + pFlying->mPos.x, pFlying->mPos.y - reach, &right,
                     &bottom);
 
             for (int row = bottom; row <= top; row++) {
-                for (int col = left; col <= right; col++) {
+                int col = left;
+                while (col <= right) {
                     RPTnsWallBlock* pFixed = GetBlock(col, row);
+                    col++;
 
                     if (pFixed->mState != RPTnsWallBlock::EState_Fixed) {
                         continue;
                     }
 
+                    int edge;
+                    int step;
                     BOOL isHit = FALSE;
 
-                    int edge = 11;
+                    edge = 11;
                     do {
                         const RPUtlBoxShape::Edge& rEdge = lbl_80383990[edge];
                         const nw4r::math::VEC3& rCorner =
@@ -553,15 +561,15 @@ void RPTnsWall::SubCalc() {
                         const nw4r::math::VEC3& rNormal =
                             box.normals[rEdge.normal];
 
-                        int step = 3;
+                        step = 3;
                         do {
+                            RPUtlBoxShape::PushOut out;
                             nw4r::math::VEC3 point = rCorner;
-                            f32 dist = step * 0.25f;
+                            f32 dist = step / 4.0f;
                             point.x += rNormal.x * dist;
                             point.y += rNormal.y * dist;
                             point.z += rNormal.z * dist;
 
-                            RPUtlBoxShape::PushOut out;
                             if (RPUtlBoxShape::TestPoint(point, pFixed->mPos, pFixed->mDir,
                                             size, &out)) {
                                 pFlying->Collide(&point, &out.normal,
@@ -652,11 +660,11 @@ void RPTnsWall::CollideBall(RPTnsBall* pBall, int isReal) {
 
     int left, top, right, bottom;
     f32 half = 0.5f * radius;
-    GetCell(pBall->GetPos().x - half, pBall->GetPos().y + half, &left, &top);
-    GetCell(pBall->GetPos().x + half, pBall->GetPos().y - half, &right,
+    GetCell(pBall->GetPos().x - half, half + pBall->GetPos().y, &left, &top);
+    GetCell(half + pBall->GetPos().x, pBall->GetPos().y - half, &right,
             &bottom);
 
-    int row, col;
+    int col, row;
     for (row = bottom; row <= top; row++) {
         for (col = left; col <= right; col++) {
             if (!GetBlock(col, row)->IsBroken()) {
@@ -666,11 +674,15 @@ void RPTnsWall::CollideBall(RPTnsBall* pBall, int isReal) {
     }
 
     // The ball is in a hole
-    if (isReal && pBall->GetPos().z < 0.0f) {
+    if (isReal) {
+        if (pBall->GetPos().z >= 0.0f) {
+            return;
+        }
+
         BOOL isBreak = FALSE;
-        GetCell(pBall->GetPos().x - radius, pBall->GetPos().y + radius, &left,
+        GetCell(pBall->GetPos().x - radius, radius + pBall->GetPos().y, &left,
                 &top);
-        GetCell(pBall->GetPos().x + radius, pBall->GetPos().y - radius, &right,
+        GetCell(radius + pBall->GetPos().x, pBall->GetPos().y - radius, &right,
                 &bottom);
 
         for (row = bottom; row <= top; row++) {
@@ -707,12 +719,12 @@ hit:
                 }
             }
 
-            RPTnsSound* pSound =
-                static_cast<RPTnsSound*>(pBall->mpSoundObject);
             if (isBreak) {
-                pSound->startSound(1u, 0);
+                static_cast<RPTnsSound*>(pBall->mpSoundObject)
+                    ->startSound(1u, 0);
             } else {
-                pSound->startSound(26u, 0);
+                static_cast<RPTnsSound*>(pBall->mpSoundObject)
+                    ->startSound(26u, 0);
             }
 
             RPTnsMain::GetInstance()
