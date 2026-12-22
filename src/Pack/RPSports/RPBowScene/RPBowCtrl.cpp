@@ -518,11 +518,11 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
         pState->work.blocked = TRUE;
     } else if (moved) {
         if (pState->work.turnMode == 0) {
-            pState->pSePlayer->StartSoundWithRemote(5, fn_80347B0C(pState->pController));
-            pState->pSePlayer->StartSoundWithRemote(6, fn_80347B0C(pState->pController));
+            pState->pSePlayer->holdSound(5UL, fn_80347B0C(pState->pController));
+            pState->pSePlayer->holdSound(6UL, fn_80347B0C(pState->pController));
         } else {
-            pState->pSePlayer->StartSoundWithRemote(7, fn_80347B0C(pState->pController));
-            pState->pSePlayer->StartSoundWithRemote(8, fn_80347B0C(pState->pController));
+            pState->pSePlayer->holdSound(7UL, fn_80347B0C(pState->pController));
+            pState->pSePlayer->holdSound(8UL, fn_80347B0C(pState->pController));
         }
     }
 

@@ -18,8 +18,7 @@
 
 /**
  * @brief Sound actor without a 3D position
- * @note RPSndActor2D (RPBowSequenceActor.h) has the same functions for eight
- * handles.
+ * @note Bowling and Baseball use it with eight handles, Tennis with six.
  */
 template <int N1, int N2>
 class TRPSndActor2D : public TRPSndAudioActorBaseWithHandles<N1, N2> {

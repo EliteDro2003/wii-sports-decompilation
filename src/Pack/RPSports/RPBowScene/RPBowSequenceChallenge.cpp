@@ -571,9 +571,9 @@ BOOL RPBowSequenceChallenge::Update() {
 
     if (mode <= 6) {
         if (special) {
-            pActor->StartSound(0x3C);
+            pActor->holdSound(0x3CUL);
         } else {
-            pActor->StartSound(0x3A);
+            pActor->holdSound(0x3AUL);
         }
     }
 

@@ -6,10 +6,11 @@
 
 nw4r::math::MTX34 RPUtlShadowDrawer::sCameraMtx;
 
-//! NOTE: mLocalMtx may be an argument, though this requires
-//! further analysis of RPGrpRenderer.
-void RPUtlShadowDrawer::initMtx() const {
-    sCameraMtx = mLocalMtx;
+/**
+ * @brief Sets the view matrix of the shadows to draw
+ */
+void RPUtlShadowDrawer::SetCameraMtx(const nw4r::math::MTX34& rMtx) {
+    sCameraMtx = rMtx;
 }
 
 /**
