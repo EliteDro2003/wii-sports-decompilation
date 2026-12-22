@@ -82,7 +82,12 @@ private:
     static f32 CalcBallPan(int view, f32 x);
 
 private:
-    u8 _7C[0x84 - 0x7C];
+    u8 _7C[0x80 - 0x7C];
+
+public:
+    u32 mRemoteFlags; // at 0x80, controllers whose speakers play the sounds
+
+private:
     int mStepNum;         // at 0x84
     BOOL mIsAltStepLeft;  // at 0x88
     BOOL mIsAltStepRight; // at 0x8C
