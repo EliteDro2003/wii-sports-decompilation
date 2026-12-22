@@ -65,6 +65,10 @@ public:
     void Load(const char* pName);
     void Reset();
     /**
+     * @brief Makes the pieces fly away from the ball
+     */
+    void Break(RPTnsBall* pBall);
+    /**
      * @brief Fits the effect texture to the orientation
      */
     void CalcEffectMtx();

@@ -238,6 +238,15 @@ inline void RPTnsTargetModel::Reset() {
     mState = EState_Init;
 }
 
+inline void RPTnsTargetModel::Break(RPTnsBall* pBall) {
+    RPTnsTargetPiece* pPiece = &mpPieces[mPieceNum - 1];
+    do {
+        pPiece->Break(pBall);
+    } while (--pPiece >= mpPieces);
+
+    mpModel->SetUnk4(9);
+}
+
 inline void RPTnsTargetModel::CalcEffectMtx() {
     RPGrpModelMaterial* pMaterial = mpModel->GetMaterial(GetMaterialName());
     nw4r::math::MTX34* pEffectMtx = pMaterial->GetEffectMtx(1);
@@ -475,12 +484,7 @@ void RPTnsTargetBoard::Break(RPTnsBall* pBall) {
                                                  0.0f);
     mpModel->SetTransform(mPos, dir);
 
-    RPTnsTargetModel* pModel = mpModel;
-    RPTnsTargetPiece* pPiece = &pModel->mpPieces[pModel->mPieceNum - 1];
-    do {
-        pPiece->Break(pBall);
-    } while (--pPiece >= pModel->mpPieces);
-    pModel->GetModel()->SetUnk4(9);
+    mpModel->Break(pBall);
 
     nw4r::math::VEC3 pos = pBall->GetPos();
     pos.z = 2.0f;
@@ -592,6 +596,7 @@ void RPTnsTarget::PlaceNext() {
 
     nw4r::math::VEC3 pos;
     f32 minDist = 34.0f;
+    minDist *= minDist;
 
     int i = 100;
     do {
@@ -603,7 +608,7 @@ void RPTnsTarget::PlaceNext() {
         diff.x = pos.x - mPos.x;
         diff.y = pos.y - mPos.y;
 
-        if (diff.x * diff.x + diff.y * diff.y >= minDist * minDist) {
+        if (diff.x * diff.x + diff.y * diff.y >= minDist) {
             break;
         }
     } while (--i >= 0);
