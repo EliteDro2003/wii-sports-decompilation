@@ -49,8 +49,8 @@ public:
      * @brief Called when a player of the same team hits a ball
      */
     virtual void OnTeamShot(RPTnsBall* /* pBall */) {} // at 0x28
-    virtual void VF_0x2C() {}                          // at 0x2C
-    virtual void VF_0x30() {}                          // at 0x30
+    virtual void SaveState() {}                        // at 0x2C
+    virtual void LoadState() {}                        // at 0x30
     virtual void OnSwing() {}                          // at 0x34
     /**
      * @brief Called when the path of a ball of the other team changes
