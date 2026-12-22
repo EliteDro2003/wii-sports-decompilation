@@ -13,6 +13,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowWaitPlayer.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
+#include <RPSports/RPSportsCommon/RPSportsLytSkillGraph.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayer.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
@@ -244,7 +245,7 @@ public:
 // The skill tracker the results step updates
 struct RPBowSkillHolder {
     u8 _00[0x68];
-    void* pSkills; // at 0x68
+    RPSportsLytSkillGraph* pSkills; // at 0x68
 };
 
 // The scene parts the results step touches
@@ -265,8 +266,6 @@ struct RPBowResultSceneC {
 };
 
 extern "C" void fn_801EE518(RPBowSkillHolder* pHolder, int arg);
-extern "C" f32 fn_801EFA00(void* pSkills, int playerIdx);
-extern "C" void fn_801EF944(void* pSkills, int playerIdx, f32 skill);
 extern bool lbl_804BF9E0;
 extern u8 lbl_804BF9D9;
 extern u8 lbl_804BF9F8;
@@ -924,9 +923,10 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
         gGameStateFlag2_804BF9E9 = false;
 
         for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {
-            fn_801EF944(pScene->pSkill->pSkills, i,
-                        fn_8032AFE4(reinterpret_cast<RPBowScoreManager*>(pScene->pScore), i,
-                                    fn_801EFA00(pScene->pSkill->pSkills, i)));
+            pScene->pSkill->pSkills->SetSkillLevel(
+                i,
+                fn_8032AFE4(reinterpret_cast<RPBowScoreManager*>(pScene->pScore), i,
+                            pScene->pSkill->pSkills->GetSkillLevel(i)));
         }
 
         for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {

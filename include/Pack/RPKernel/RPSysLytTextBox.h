@@ -85,6 +85,13 @@ public:
      */
     void copyFontColor(const RPSysLytTextBox& other);
 
+    /**
+     * @brief Gets the length of the current string
+     */
+    u16 GetStringLength() const {
+        return mTextLen;
+    }
+
 private:
     //! Size of the text work buffer
     static const int cStrExpBufferSize = 512;

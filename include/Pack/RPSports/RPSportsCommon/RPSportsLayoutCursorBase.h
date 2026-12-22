@@ -72,6 +72,13 @@ public:
     }
 
     /**
+     * @brief Sets whether the cursor is enabled
+     */
+    void SetEnable(int enable) {
+        mIsEnable = enable;
+    }
+
+    /**
      * @brief Tests whether the cursor accepts input
      */
     int IsAcceptInput() const {
