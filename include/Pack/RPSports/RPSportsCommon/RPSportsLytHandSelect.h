@@ -103,7 +103,10 @@ public:
      */
     virtual void Draw(); // at 0x18
 
-    virtual void VF_0x1C(); // at 0x1C
+    /**
+     * @brief Does nothing
+     */
+    virtual void Exit(); // at 0x1C
 
     /**
      * @brief Loads the layout, its animations and the messages
@@ -155,6 +158,15 @@ public:
      * @param player Player index
      */
     void SetPlayer(int controller, int player);
+
+    /**
+     * @brief Sets the sport whose rows are shown
+     *
+     * @param sport Sport
+     */
+    void SetSport(int sport) {
+        mSport = sport;
+    }
 
 private:
     static const int COLUMN_MAX = 2;

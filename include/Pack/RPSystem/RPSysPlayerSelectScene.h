@@ -113,7 +113,7 @@ private:
 
     void LoadBgLayout(EGG::Archive* pArchive);
     bool IsPhysical() const;
-    bool IsFlagScene() const;
+    bool IsABPressScene() const;
 
 private:
     s32 mState;                                // at 0x44

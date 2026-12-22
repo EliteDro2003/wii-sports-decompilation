@@ -5,6 +5,7 @@
 #include <Pack/RPGraphics/RPGrpRenderer.h>
 #include <Pack/RPGraphics/RPGrpScreen.h>
 #include <Pack/RPGraphics/RPGrpView.h>
+#include <Pack/RPKernel/RPSysAvatar.h>
 #include <Pack/RPKernel/RPSysController.h>
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysEffectCreator.h>
@@ -14,11 +15,13 @@
 #include <Pack/RPKernel/RPSysMessage.h>
 #include <Pack/RPKernel/RPSysSystemWinMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLogoModel.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytHandSelect.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPTMenuBgModel.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPlayerNumSelectMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayerSelectMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
-#include <Pack/RPSports/RPSportsCommon/RPSportsStateMachine.h>
 #include <Pack/RPSystem/RPPartyPlayerData.h>
 #include <Pack/RPSystem/RPSportsPlayerData.h>
 #include <Pack/RPSystem/RPSysGameOption.h>
@@ -43,29 +46,15 @@
 // NOTE: The classes below live in units that are not decompiled yet. Only what
 // this scene uses is declared here, and the names are guesses.
 
-//! Menu frame layout (RPSportsLytMenuFrame)
-class RPSportsLytMenuFrame {
-public:
-    virtual void LoadResource(EGG::Archive* pArchive); // at 0x8
-    virtual void Reset();                              // at 0xC
-    virtual void Calc();                               // at 0x10
-    virtual void Draw();                               // at 0x14
-};
-
 //! Mii manager (RPSportsKokeshiMgr)
 class RPSportsKokeshiMgr {
 public:
-    struct Mii {
-        u8 unk0[0x68];
-        RFLAdditionalInfo info; // at 0x68
-    };
-
     struct Entry {
-        Mii* pMii;     // at 0x0
-        s32 group;     // at 0x4
-        u16 index;     // at 0x8
-        s8 dataSource; // at 0xA
-        u16 dataIndex; // at 0xC
+        RPSysAvatar* pAvatar; // at 0x0
+        s32 group;            // at 0x4
+        u16 index;            // at 0x8
+        s8 dataSource;        // at 0xA
+        u16 dataIndex;        // at 0xC
     };
 };
 
@@ -85,66 +74,6 @@ public:
     s32 mPlayer;    // at 0x10
 };
 
-//! Dominant hand selection (RPSportsLytHandSelect)
-class RPSportsLytHandSelect {
-public:
-    virtual ~RPSportsLytHandSelect();                 // at 0x8
-    virtual void Init();                              // at 0xC
-    virtual void Reset(RPSportsLytMenuFrame* pFrame); // at 0x10
-    virtual void Calc();                              // at 0x14
-    virtual void Draw();                              // at 0x18
-    virtual void Exit();                              // at 0x1C
-
-public:
-    u8 unk4[0x5F0 - 0x4];
-    s32 unk5F0; // at 0x5F0
-};
-
-//! Final confirmation (RPSportsPlayerNumSelectMgr)
-class RPSportsPlayerNumSelectMgr {
-public:
-    enum EState {
-        EState_Decide = 7,
-        EState_End = 8,
-    };
-
-    enum EResult {
-        EResult_Start,   //!< Start the game
-        EResult_Restart, //!< Select the Miis again
-        EResult_Back     //!< Go back to the last player
-    };
-
-    struct Arg {
-        s32 playerNum;                      // at 0x0
-        RPSportsKokeshiMgr::Mii* pMiis[4];  // at 0x4
-        s32 channels[4];                    // at 0x14
-        s32 skipAdvice;                     // at 0x24
-        bool unk28;                         // at 0x28
-    };
-
-public:
-    bool IsEnd() const {
-        return mpStateMachine->IsState(EState_End);
-    }
-
-    bool IsDecide() const {
-        return mpStateMachine->IsState(EState_Decide) || IsEnd();
-    }
-
-    s32 GetResult() const {
-        return mResult;
-    }
-
-private:
-    u8 unk0[0x34];
-    RPSportsStateMachine<RPSportsPlayerNumSelectMgr>*
-        mpStateMachine; // at 0x34
-    s32 mResult;        // at 0x38
-};
-
-extern "C" RPSportsLytHandSelect* lbl_804BF700;
-extern "C" RPSportsPlayerNumSelectMgr* lbl_804BF710;
-
 // NOTE: The caller below passes an archive, so the real function most likely
 // takes an (unused) EGG::Archive* parameter that its class does not declare.
 extern "C" void
@@ -157,19 +86,6 @@ extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
 extern "C" void fn_801AF454(RPGrpRenderer* pRenderer);
 extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
                             RPGrpScreen* pScreen);
-
-extern "C" nw4r::lyt::Pane* fn_801D6710(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D6718(RPSportsLytMenuFrame* pFrame,
-                            RPSysMessage* pMessage, u32 id, int,
-                            const wchar_t* pName);
-extern "C" void fn_801D67A8(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D67BC(RPSportsLytMenuFrame* pFrame, int player);
-extern "C" void fn_801D6AE4(RPSportsLytMenuFrame* pFrame, u32 id,
-                            RPSysMessage* pMessage, u32 id2, int, int, ...);
-extern "C" void fn_801D715C(RPSportsLytMenuFrame* pFrame);
-extern "C" EGG::Vector2f fn_801D7960(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D79F0(RPSportsLytMenuFrame* pFrame);
-extern "C" RPSportsLytMenuFrame* fn_801D8654(void* pMem, int pack);
 
 extern "C" void fn_801D930C(RPSportsKokeshiMgr* pMgr, bool fadeIn);
 extern "C" void fn_801D9584(RPSportsKokeshiMgr* pMgr);
@@ -201,34 +117,6 @@ extern "C" RPSportsRimoconEntryMgr* fn_801DDE3C(void* pMem,
                                                 RPSportsLytMenuFrame* pFrame,
                                                 RPUtlLytFrameCursor* pCursor);
 
-extern "C" void fn_801E51B4(RPSportsLytHandSelect* pLyt, s32 channel,
-                            s32 player);
-extern "C" s32 fn_801E5348(RPSportsLytHandSelect* pLyt, int index);
-extern "C" void fn_801E5358(RPSportsLytHandSelect* pLyt, int index, s32 hand);
-extern "C" void fn_801E5398(RPSportsLytHandSelect* pLyt);
-extern "C" bool fn_801E53D8(RPSportsLytHandSelect* pLyt);
-extern "C" bool fn_801E53EC(RPSportsLytHandSelect* pLyt);
-extern "C" void fn_801E6CC0(RPSportsLytHandSelect* pLyt);
-extern "C" void fn_801E6EC0(RPSportsLytHandSelect* pLyt, EGG::Archive* pLocal,
-                            EGG::Archive* pStaticLocal);
-extern "C" void fn_801E707C();
-extern "C" void fn_801E70C0();
-
-extern "C" nw4r::lyt::Pane* fn_801E9650(RPSportsPlayerNumSelectMgr* pMgr,
-                                        int player);
-extern "C" void fn_801E9658(RPSportsPlayerNumSelectMgr* pMgr,
-                            const RPSportsPlayerNumSelectMgr::Arg& rArg);
-extern "C" void fn_801E9710(RPSportsPlayerNumSelectMgr* pMgr);
-extern "C" void fn_801E9784(RPSportsPlayerNumSelectMgr* pMgr);
-extern "C" void fn_801E97C4(RPSportsPlayerNumSelectMgr* pMgr);
-extern "C" void fn_801E9F14(RPSportsPlayerNumSelectMgr* pMgr);
-extern "C" void fn_801E9FF8(RPSportsPlayerNumSelectMgr* pMgr,
-                            RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801EA0D8(RPSportsPlayerNumSelectMgr* pMgr);
-extern "C" void fn_801EA378();
-extern "C" void fn_801EA414(s32 pack);
-extern "C" void fn_801EA458(RPSportsPlayerNumSelectMgr::Arg* pArg);
-
 //! Seconds that the play advice stays hidden after it was shown
 static const u32 ADVICE_INTERVAL = 15 * 60;
 
@@ -249,9 +137,9 @@ inline bool RPSysPlayerSelectScene::IsPhysical() const {
 }
 
 /**
- * @brief Tests whether the next scene has the flag of the final confirmation
+ * @brief Tests whether the next scene needs the A and B Button check
  */
-inline bool RPSysPlayerSelectScene::IsFlagScene() const {
+inline bool RPSysPlayerSelectScene::IsABPressScene() const {
     if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
         s32 id = RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID();
 
@@ -322,16 +210,12 @@ void RPSysPlayerSelectScene::Configure() {
 
     mpBgLayout = NULL;
 
-    void* pMem = operator new(0x288);
-    if (pMem != NULL) {
-        pMem = fn_801D8654(pMem, mPack);
-    }
-    mpMenuFrame = static_cast<RPSportsLytMenuFrame*>(pMem);
+    mpMenuFrame = new RPSportsLytMenuFrame(mPack);
 
     mpCursor = new RPUtlLytFrameCursor();
     mpCursorCircle = new RPUtlLytFrameCursorCircle();
 
-    pMem = operator new(0x28);
+    void* pMem = operator new(0x28);
     if (pMem != NULL) {
         pMem = fn_801DDE3C(pMem, mpMenuFrame, mpCursor);
     }
@@ -346,9 +230,9 @@ void RPSysPlayerSelectScene::Configure() {
     mpSelectMgr = new RPSportsPlayerSelectMgr(mpMenuFrame, mpCursor,
                                               mpCursorCircle, mpKokeshiMgr);
 
-    fn_801E70C0();
-    lbl_804BF700->Init();
-    fn_801EA414(mPack);
+    RPSportsLytHandSelect::CreateInstance();
+    RPSportsLytHandSelect::GetInstance()->Init();
+    RPSportsPlayerNumSelectMgr::CreateInstance(mPack);
 
     RPGrpScreen* pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
@@ -385,14 +269,14 @@ void RPSysPlayerSelectScene::LoadResource() {
 
     LoadBgLayout(pLocal);
 
-    mpMenuFrame->LoadResource(pLocal);
+    mpMenuFrame->Load(pLocal);
     mpCursor->Load(pStaticLocal);
     mpCursorCircle->Load(pStaticLocal);
     fn_801DDE24(mpEntryMgr, pLocal, mpMessage);
     mpSelectMgr->Load(pLocal, mpMessage);
     fn_801DA100(mpKokeshiMgr, pCommon);
-    fn_801E6EC0(lbl_804BF700, pLocal, pStaticLocal);
-    fn_801EA0D8(lbl_804BF710);
+    RPSportsLytHandSelect::GetInstance()->Load(pLocal, pStaticLocal);
+    RPSportsPlayerNumSelectMgr::GetInstance()->Load();
 
     void* pEffect = RPSysResourceManager::GetFileFromArchive(
         pCommon, "pack_sequence.breff", NULL);
@@ -435,7 +319,7 @@ void RPSysPlayerSelectScene::Reset() {
     }
 
     mpMenuFrame->Reset();
-    fn_801D715C(mpMenuFrame);
+    mpMenuFrame->OpenBack();
 
     if (mState == EState_EntryStart) {
         SetFrameText(0x191);
@@ -445,8 +329,8 @@ void RPSysPlayerSelectScene::Reset() {
 
     mpCursor->Reset();
     mpCursorCircle->Reset();
-    lbl_804BF700->Reset(mpMenuFrame);
-    fn_801E9FF8(lbl_804BF710, mpMenuFrame);
+    RPSportsLytHandSelect::GetInstance()->Reset(mpMenuFrame);
+    RPSportsPlayerNumSelectMgr::GetInstance()->Reset(mpMenuFrame);
 
     RPSysCoreController::disableConnection();
 
@@ -478,14 +362,14 @@ void RPSysPlayerSelectScene::Reset() {
 void RPSysPlayerSelectScene::Calculate() {
     if (!mIsDisplayed && isSceneDisplay()) {
         mIsDisplayed = true;
-        fn_801D79F0(mpMenuFrame);
+        mpMenuFrame->OpenFrame();
     }
 
     mpMenuFrame->Calc();
 
     if (mpBgModel != NULL) {
         mpBgModel->calcView();
-        EGG::Vector2f pos = fn_801D7960(mpMenuFrame);
+        EGG::Vector2f pos = mpMenuFrame->GetLogoPos();
         mpLogoModel->setScreenPos(pos);
         mpLogoModel->calcView();
     } else if (RPSportsPTMenuBgModel::GetInstance() != NULL) {
@@ -537,15 +421,13 @@ void RPSysPlayerSelectScene::Calculate() {
         mIsSaved = false;
         RP_GET_INSTANCE(RPSysCursorDrawMgr)->createActiveCursor();
 
-        int i;
         RPSportsPlayerNumSelectMgr::Arg arg;
-        fn_801EA458(&arg);
 
-        // TODO: The pointer that walks over arg is in r27 in the original (r29)
-        arg.playerNum = RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
-        for (i = 0; i < arg.playerNum; i++) {
-            arg.pMiis[i] = fn_801D973C(mpKokeshiMgr, i)->pMii;
-            arg.channels[i] = RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(i);
+        // TODO: The two loops below use different saved registers (r27..r29)
+        arg.num = RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
+        for (int i = 0; i < arg.num; i++) {
+            arg.pAvatars[i] = fn_801D973C(mpKokeshiMgr, i)->pAvatar;
+            arg.controllers[i] = RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(i);
         }
 
         if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
@@ -565,25 +447,26 @@ void RPSysPlayerSelectScene::Calculate() {
             mSkipAdvice = -1;
         }
 
-        arg.skipAdvice = mSkipAdvice;
-        arg.unk28 = IsFlagScene();
+        arg.advice = mSkipAdvice;
+        arg.isABPress = IsABPressScene();
 
-        fn_801E9658(lbl_804BF710, arg);
+        RPSportsPlayerNumSelectMgr::GetInstance()->Start(arg);
 
         fn_801D9D44(mpKokeshiMgr);
         fn_801D9A20(mpKokeshiMgr, 2,
                     RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum());
         fn_801D930C(mpKokeshiMgr, true);
 
-        for (i = 0; i < RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
+        for (int i = 0; i < RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
              i++) {
-            RPSportsPlayerNumSelectMgr* pMgr = lbl_804BF710;
-            fn_801D99C8(mpKokeshiMgr, fn_801E9650(pMgr, i), NULL,
+            fn_801D99C8(mpKokeshiMgr,
+                        RPSportsPlayerNumSelectMgr::GetInstance()->Get3DPane(i),
+                        NULL,
                         fn_801D973C(mpKokeshiMgr, i)->group,
                         fn_801D973C(mpKokeshiMgr, i)->index);
         }
 
-        fn_801D67A8(mpMenuFrame);
+        mpMenuFrame->HidePlayer();
         mState = EState_Confirm;
     } else if (mState == EState_Confirm) {
         CalcConfirm();
@@ -648,23 +531,23 @@ void RPSysPlayerSelectScene::UserDraw() {
             fn_801DD76C(mpEntryMgr);
             mpSelectMgr->Draw();
             if (mState == EState_Hand) {
-                lbl_804BF700->Draw();
+                RPSportsLytHandSelect::GetInstance()->Draw();
             }
-            fn_801E97C4(lbl_804BF710);
+            RPSportsPlayerNumSelectMgr::GetInstance()->Draw();
 
             mpMenuFrame->Draw();
 
             fn_801DD740(mpEntryMgr);
             if (mState == EState_Hand) {
-                fn_801E6CC0(lbl_804BF700);
+                RPSportsLytHandSelect::GetInstance()->DrawCursor();
             }
-            fn_801E9784(lbl_804BF710);
+            RPSportsPlayerNumSelectMgr::GetInstance()->DrawCursor();
         }
     } else if (RPSportsRenderUtility::GetCurrentViewID() == 4) {
         if (RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAW2D) {
             mpSelectMgr->DrawFront();
-            fn_801E9710(lbl_804BF710);
+            RPSportsPlayerNumSelectMgr::GetInstance()->DrawFront();
         }
     }
 }
@@ -673,9 +556,9 @@ void RPSysPlayerSelectScene::UserDraw() {
  * @brief Exits the scene
  */
 void RPSysPlayerSelectScene::Exit() {
-    lbl_804BF700->Exit();
-    fn_801E707C();
-    fn_801EA378();
+    RPSportsLytHandSelect::GetInstance()->Exit();
+    RPSportsLytHandSelect::DestroyInstance();
+    RPSportsPlayerNumSelectMgr::DestroyInstance();
 
     if (RPSportsPTMenuBgModel::GetInstance() != NULL) {
         RPSportsPTMenuBgModel::DestroyInstance();
@@ -759,7 +642,7 @@ void RPSysPlayerSelectScene::CalcMiiSelect() {
         fn_801D983C(mpKokeshiMgr, selection.group, selection.index, mPlayer);
 
         RPSportsKokeshiMgr::Entry entry = *fn_801D973C(mpKokeshiMgr, mPlayer);
-        RFLCreateID createID = entry.pMii->info.createID;
+        RFLCreateID createID = entry.pAvatar->GetAdditionalInfo().createID;
         RP_GET_INSTANCE(RPSysPlayerMgr)
             ->setAvatar(entry.dataSource, entry.dataIndex, createID, mPlayer);
         RP_GET_INSTANCE(RPSysPlayerMgr)->loadData(mPlayer);
@@ -812,7 +695,7 @@ void RPSysPlayerSelectScene::CalcOldData() {
             fn_801D974C(mpKokeshiMgr, dataSource, index, i);
 
             RPSportsKokeshiMgr::Entry entry = *fn_801D973C(mpKokeshiMgr, i);
-            RFLCreateID createID = entry.pMii->info.createID;
+            RFLCreateID createID = entry.pAvatar->GetAdditionalInfo().createID;
             RP_GET_INSTANCE(RPSysPlayerMgr)
                 ->setAvatar(entry.dataSource, entry.dataIndex, createID, i);
             RP_GET_INSTANCE(RPSysPlayerMgr)->loadData(i);
@@ -843,43 +726,46 @@ void RPSysPlayerSelectScene::StartHandSelect() {
     RPSportsPlayerData* pData = RP_GET_INSTANCE(RPSysPlayerMgr)
                                     ->getPlayer(mPlayer)
                                     ->getSportsPlayerData();
-    RPSportsLytHandSelect* pLyt = lbl_804BF700;
-    fn_801E5358(pLyt, 0, pData->getHandPrimary(RPSportsPlayerData::ESport_Tns));
-    fn_801E5358(pLyt, 1, pData->getHandPrimary(RPSportsPlayerData::ESport_Bsb));
-    fn_801E5358(pLyt, 2,
-                pData->getHandSecondary(RPSportsPlayerData::ESport_Bsb));
-    fn_801E5358(pLyt, 3, pData->getHandPrimary(RPSportsPlayerData::ESport_Box));
-    fn_801E5358(pLyt, 4, pData->getHandPrimary(RPSportsPlayerData::ESport_Gol));
-    fn_801E5358(pLyt, 5, pData->getHandPrimary(RPSportsPlayerData::ESport_Bow));
+    RPSportsLytHandSelect* pLyt = RPSportsLytHandSelect::GetInstance();
+    // TODO: The original passes the hand without a conversion to bool. With
+    // SetHand(int, u32) only the branches further down differ
+    pLyt->SetHand(0, pData->getHandPrimary(RPSportsPlayerData::ESport_Tns));
+    pLyt->SetHand(1, pData->getHandPrimary(RPSportsPlayerData::ESport_Bsb));
+    pLyt->SetHand(2, pData->getHandSecondary(RPSportsPlayerData::ESport_Bsb));
+    pLyt->SetHand(3, pData->getHandPrimary(RPSportsPlayerData::ESport_Box));
+    pLyt->SetHand(4, pData->getHandPrimary(RPSportsPlayerData::ESport_Gol));
+    pLyt->SetHand(5, pData->getHandPrimary(RPSportsPlayerData::ESport_Bow));
 
     s32 player = mPlayer;
-    fn_801E51B4(pLyt, RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(player),
-                player);
+    pLyt->SetPlayer(RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(player),
+                    player);
 
     // TODO: The compiler merges the last three branches here. The original
     // keeps all four
     s32 id = RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID();
     if (id == RPSysSceneCreator::ESceneID_RPTnsScene) {
-        pLyt->unk5F0 = 5;
+        pLyt->SetSport(RPSportsLytHandSelect::ESport_All);
     } else if (id == RPSysSceneCreator::ESceneID_RPBsbScene) {
-        pLyt->unk5F0 = 5;
+        pLyt->SetSport(RPSportsLytHandSelect::ESport_All);
     } else if (id == RPSysSceneCreator::ESceneID_RPBowScene) {
-        pLyt->unk5F0 = 5;
+        pLyt->SetSport(RPSportsLytHandSelect::ESport_All);
     } else {
-        pLyt->unk5F0 = 5;
+        pLyt->SetSport(RPSportsLytHandSelect::ESport_All);
     }
-    fn_801E5398(pLyt);
+    pLyt->Start();
 
     fn_801D9D44(mpKokeshiMgr);
     fn_801D9A20(mpKokeshiMgr, 1, 1);
     fn_801D930C(mpKokeshiMgr, true);
-    fn_801D99C8(mpKokeshiMgr, fn_801D6710(mpMenuFrame), NULL,
+    fn_801D99C8(mpKokeshiMgr, mpMenuFrame->GetModelPane(), NULL,
                 fn_801D973C(mpKokeshiMgr, mPlayer)->group,
                 fn_801D973C(mpKokeshiMgr, mPlayer)->index);
 
-    fn_801D67BC(mpMenuFrame, mPlayer);
-    fn_801D6718(mpMenuFrame, mpMessage, 0x1C7, 0,
-                fn_801D973C(mpKokeshiMgr, mPlayer)->pMii->info.name);
+    mpMenuFrame->SetPlayer(mPlayer);
+    mpMenuFrame->SetPlayerName(mpMessage, 0x1C7, 0,
+                               fn_801D973C(mpKokeshiMgr, mPlayer)
+                                   ->pAvatar->GetAdditionalInfo()
+                                   .name);
     mState = EState_Hand;
 }
 
@@ -887,34 +773,34 @@ void RPSysPlayerSelectScene::StartHandSelect() {
  * @brief Updates the hand selection
  */
 void RPSysPlayerSelectScene::CalcHandSelect() {
-    RPSportsLytHandSelect* pLyt = lbl_804BF700;
+    RPSportsLytHandSelect* pLyt = RPSportsLytHandSelect::GetInstance();
     pLyt->Calc();
 
-    fn_801D67BC(mpMenuFrame, mPlayer);
+    mpMenuFrame->SetPlayer(mPlayer);
     fn_801D9BC0(mpKokeshiMgr);
 
-    if (fn_801E53EC(pLyt)) {
+    if (pLyt->IsEnd()) {
         RPSportsPlayerData* pData = RP_GET_INSTANCE(RPSysPlayerMgr)
                                         ->getPlayer(mPlayer)
                                         ->getSportsPlayerData();
 
         pData->setHandPrimary(
-            static_cast<RPSportsPlayerData::EHand>(fn_801E5348(pLyt, 0)),
+            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(0)),
             RPSportsPlayerData::ESport_Tns);
         pData->setHandPrimary(
-            static_cast<RPSportsPlayerData::EHand>(fn_801E5348(pLyt, 1)),
+            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(1)),
             RPSportsPlayerData::ESport_Bsb);
         pData->setHandSecondary(
-            static_cast<RPSportsPlayerData::EHand>(fn_801E5348(pLyt, 2)),
+            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(2)),
             RPSportsPlayerData::ESport_Bsb);
         pData->setHandPrimary(
-            static_cast<RPSportsPlayerData::EHand>(fn_801E5348(pLyt, 3)),
+            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(3)),
             RPSportsPlayerData::ESport_Box);
         pData->setHandPrimary(
-            static_cast<RPSportsPlayerData::EHand>(fn_801E5348(pLyt, 4)),
+            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(4)),
             RPSportsPlayerData::ESport_Gol);
         pData->setHandPrimary(
-            static_cast<RPSportsPlayerData::EHand>(fn_801E5348(pLyt, 5)),
+            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(5)),
             RPSportsPlayerData::ESport_Bow);
 
         if (mPlayer + 1 >= mpEntryMgr->mPlayer + 1) {
@@ -922,7 +808,7 @@ void RPSysPlayerSelectScene::CalcHandSelect() {
         } else {
             SetState(EState_MiiNext, EWindow_NewPlayer);
         }
-    } else if (fn_801E53D8(pLyt)) {
+    } else if (pLyt->IsBack()) {
         mState = EState_MiiStart;
     }
 }
@@ -931,35 +817,36 @@ void RPSysPlayerSelectScene::CalcHandSelect() {
  * @brief Updates the final confirmation
  */
 void RPSysPlayerSelectScene::CalcConfirm() {
-    RPSportsPlayerNumSelectMgr* pMgr = lbl_804BF710;
-    fn_801E9F14(pMgr);
+    RPSportsPlayerNumSelectMgr* pMgr =
+        RPSportsPlayerNumSelectMgr::GetInstance();
+    pMgr->Calc();
 
-    if (lbl_804BF710->IsDecide() &&
-        pMgr->GetResult() != RPSportsPlayerNumSelectMgr::EResult_Start) {
+    if (RPSportsPlayerNumSelectMgr::GetInstance()->IsDecide() &&
+        pMgr->GetResult() != RPSportsPlayerNumSelectMgr::EResult_Decide) {
         fn_801D930C(mpKokeshiMgr, false);
     }
 
-    fn_801D67A8(mpMenuFrame);
+    mpMenuFrame->HidePlayer();
     fn_801D9BC0(mpKokeshiMgr);
 
     if (!mIsSaved &&
-        pMgr->GetResult() == RPSportsPlayerNumSelectMgr::EResult_Start) {
+        pMgr->GetResult() == RPSportsPlayerNumSelectMgr::EResult_Decide) {
         mIsSaved = true;
         RP_GET_INSTANCE(RPSysPlayerMgr)->saveAllData();
         RP_GET_INSTANCE(RPSysPlayerMgr)->calcOldData();
         RP_GET_INSTANCE(RPSysPlayerMgr)->saveOldData();
         RP_GET_INSTANCE(RPSysSaveDataMgr)->saveAsync();
-    } else if (lbl_804BF710->IsEnd() &&
+    } else if (RPSportsPlayerNumSelectMgr::GetInstance()->IsEnd() &&
                RP_GET_INSTANCE(RPSysSaveDataMgr)->isAsyncFinish()) {
-        s32 result = lbl_804BF710->GetResult();
+        s32 result = RPSportsPlayerNumSelectMgr::GetInstance()->GetResult();
 
-        if (mIsSaved && result == RPSportsPlayerNumSelectMgr::EResult_Start) {
+        if (mIsSaved && result == RPSportsPlayerNumSelectMgr::EResult_Decide) {
             if (sLastConfirmTime == 0 || mSkipAdvice == 0) {
                 sLastConfirmTime = OS_TICKS_TO_SEC(OSGetTime());
             }
 
             mState = EState_ChangeScene;
-        } else if (result == RPSportsPlayerNumSelectMgr::EResult_Restart) {
+        } else if (result == RPSportsPlayerNumSelectMgr::EResult_Cancel) {
             mIsOldData = false;
             mState = EState_Restart;
         } else if (mIsOldData) {
@@ -1045,7 +932,7 @@ void RPSysPlayerSelectScene::SetState(s32 state, s32 window) {
         RPPartyPlayerData* pPartyData = pPlayer->getPartyPlayerData();
 
         RPSportsKokeshiMgr::Entry entry = *fn_801D973C(mpKokeshiMgr, mPlayer);
-        RFLCreateID createID = entry.pMii->info.createID;
+        RFLCreateID createID = entry.pAvatar->GetAdditionalInfo().createID;
 
         if (pSportsData != NULL) {
             isRegistered = pSportsData->isRegistered();
@@ -1063,13 +950,13 @@ void RPSysPlayerSelectScene::SetState(s32 state, s32 window) {
 
         if (!isRegistered && entry.group == 0) {
             if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
-                pWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT,
-                                         0x118, NULL, 1,
-                                         entry.pMii->info.name);
+                pWinMgr->setSystemWindow(
+                    RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, 0x118, NULL, 1,
+                    entry.pAvatar->GetAdditionalInfo().name);
             } else {
-                pWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT,
-                                         0x119, NULL, 1,
-                                         entry.pMii->info.name);
+                pWinMgr->setSystemWindow(
+                    RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, 0x119, NULL, 1,
+                    entry.pAvatar->GetAdditionalInfo().name);
             }
 
             pWinMgr->setPlayerSeparate(
@@ -1178,25 +1065,25 @@ void RPSysPlayerSelectScene::SetFrameText(u32 id) {
         s32 scene = RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID();
 
         if (scene == RPSysSceneCreator::ESceneID_RPTnsScene) {
-            fn_801D6AE4(mpMenuFrame, 0x192, mpMessage, 0x192, 0, 0);
+            mpMenuFrame->SetCaption(0x192, mpMessage, 0x192, 0, 0);
         } else if (scene == RPSysSceneCreator::ESceneID_RPBsbScene) {
-            fn_801D6AE4(mpMenuFrame, 0x193, mpMessage, 0x193, 0, 0);
+            mpMenuFrame->SetCaption(0x193, mpMessage, 0x193, 0, 0);
         } else if (scene == RPSysSceneCreator::ESceneID_RPBowScene) {
-            fn_801D6AE4(mpMenuFrame, 0x194, mpMessage, 0x194, 0, 0);
+            mpMenuFrame->SetCaption(0x194, mpMessage, 0x194, 0, 0);
         } else if (scene ==
                    RPSysSceneCreator::ESceneID_RPGolCourseSelectScene) {
-            fn_801D6AE4(mpMenuFrame, 0x195, mpMessage, 0x195, 0, 0);
+            mpMenuFrame->SetCaption(0x195, mpMessage, 0x195, 0, 0);
         } else if (scene == RPSysSceneCreator::ESceneID_RPBoxScene) {
-            fn_801D6AE4(mpMenuFrame, 0x196, mpMessage, 0x196, 0, 0);
+            mpMenuFrame->SetCaption(0x196, mpMessage, 0x196, 0, 0);
         } else if (scene ==
                    RPSysSceneCreator::ESceneID_RPSportsTrainingMenuScene) {
-            fn_801D6AE4(mpMenuFrame, 0x197, mpMessage, 0x197, 0, 0);
+            mpMenuFrame->SetCaption(0x197, mpMessage, 0x197, 0, 0);
         } else if (scene ==
                    RPSysSceneCreator::ESceneID_RPSportsPhysicalMenuScene) {
-            fn_801D6AE4(mpMenuFrame, 0x198, mpMessage, 0x198, 0, 0);
+            mpMenuFrame->SetCaption(0x198, mpMessage, 0x198, 0, 0);
         }
     } else {
-        fn_801D6AE4(mpMenuFrame, id, mpMessage, id, 0, 0);
+        mpMenuFrame->SetCaption(id, mpMessage, id, 0, 0);
     }
 }
 

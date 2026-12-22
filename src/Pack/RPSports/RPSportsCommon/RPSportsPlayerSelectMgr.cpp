@@ -3,6 +3,7 @@
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPKernel/RPSysSystemWinMgr.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerSelect.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayerSelectMgr.h>
 #include <Pack/RPSystem/RPSysGameOption.h>
@@ -37,18 +38,6 @@ public:
     u8 unk0[0x53];
     u8 mGroupMiiNum[6]; // at 0x53
 };
-
-extern "C" void fn_801D6718(RPSportsLytMenuFrame* pFrame,
-                            RPSysMessage* pMessage, u32 id, int,
-                            const wchar_t* pName);
-extern "C" void fn_801D67A8(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D67BC(RPSportsLytMenuFrame* pFrame, int player);
-extern "C" bool fn_801D71E0(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D7210(RPSportsLytMenuFrame* pFrame, u32 speakerFlag);
-extern "C" void fn_801D7220(RPSportsLytMenuFrame* pFrame, bool, int);
-extern "C" bool fn_801D72EC(RPSportsLytMenuFrame* pFrame,
-                            const EGG::Vector2f& rPos);
-extern "C" bool fn_801D7374(RPSportsLytMenuFrame* pFrame);
 
 extern "C" const wchar_t* fn_801D92E4(RPSportsKokeshiMgr* pMgr, int group,
                                       int index);
@@ -203,14 +192,15 @@ inline void RPSportsPlayerSelectMgr::UpdateCursorCircle(bool hide) {
  */
 inline void RPSportsPlayerSelectMgr::UpdateName(bool hide) {
     if (hide) {
-        fn_801D6718(mpMenuFrame, mpMessage, 0x1C7, 0, L"");
+        mpMenuFrame->SetPlayerName(mpMessage, 0x1C7, 0, L"");
     } else if (mButton >= RPSportsLytPlayerSelect::EButton_Face &&
         mButton <= RPSportsLytPlayerSelect::EButton_Max - 1) {
         int group = GetGroup();
-        fn_801D6718(mpMenuFrame, mpMessage, 0x1C7, 0,
-                    fn_801D92E4(mpKokeshiMgr, group, GetMiiIndex(group)));
+        mpMenuFrame->SetPlayerName(mpMessage, 0x1C7, 0,
+                                   fn_801D92E4(mpKokeshiMgr, group,
+                                               GetMiiIndex(group)));
     } else {
-        fn_801D6718(mpMenuFrame, mpMessage, 0x1C7, 0, L"");
+        mpMenuFrame->SetPlayerName(mpMessage, 0x1C7, 0, L"");
     }
 }
 
@@ -320,7 +310,7 @@ void RPSportsPlayerSelectMgr::Reset(int player) {
     mWindow = EWindow_None;
     mPointButton = RPSportsLytPlayerSelect::EButton_Max;
 
-    fn_801D7220(mpMenuFrame, false, -1);
+    mpMenuFrame->FocusBack(false, -1);
     mpCursor->Reset();
     mpCursorCircle->Reset();
 
@@ -432,7 +422,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
         } else if (mState == EState_Decide) {
             if (mpLayout->IsFinishedPush()) {
                 fn_801D930C(mpKokeshiMgr, false);
-                fn_801D67A8(mpMenuFrame);
+                mpMenuFrame->HidePlayer();
                 mpLayout->StartOut();
                 mState = EState_DecideOut;
             }
@@ -443,9 +433,9 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
         } else if (mState == EState_DecideEnd) {
             ;
         } else if (mState == EState_Back) {
-            if (fn_801D71E0(mpMenuFrame)) {
+            if (mpMenuFrame->IsBackNotPushed()) {
                 fn_801D930C(mpKokeshiMgr, false);
-                fn_801D67A8(mpMenuFrame);
+                mpMenuFrame->HidePlayer();
                 mpLayout->StartOut();
                 mState = EState_BackOut;
             }
@@ -541,7 +531,7 @@ void RPSportsPlayerSelectMgr::CalcIn(bool isSceneDisplay) {
         RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID() == 11) {
         isLateFrame = true;
     } else {
-        fn_801D67BC(mpMenuFrame, mPlayer);
+        mpMenuFrame->SetPlayer(mPlayer);
     }
 
     if (!mpLayout->IsPlayingInOut() && isSceneDisplay) {
@@ -550,7 +540,7 @@ void RPSportsPlayerSelectMgr::CalcIn(bool isSceneDisplay) {
         }
 
         if (isLateFrame) {
-            fn_801D67BC(mpMenuFrame, mPlayer);
+            mpMenuFrame->SetPlayer(mPlayer);
         }
 
         mState = EState_Select;
@@ -850,13 +840,13 @@ void RPSportsPlayerSelectMgr::CalcPointing(bool* pCanUseCursor,
         }
     }
 
-    if (fn_801D72EC(mpMenuFrame, pos)) {
+    if (mpMenuFrame->IsInsideBack(pos)) {
         *pCanUseCursor = false;
         pointButton = RPSportsLytPlayerSelect::EButton_Max;
         *pIsBack = true;
-        fn_801D7220(mpMenuFrame, true, -1);
+        mpMenuFrame->FocusBack(true, -1);
     } else {
-        fn_801D7220(mpMenuFrame, false, -1);
+        mpMenuFrame->FocusBack(false, -1);
     }
 
     if (!*pCanUseCursor) {
@@ -976,14 +966,14 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
 
     if (RP_GET_CORE_CTRL(mChannel)->downTrigger(EGG::cCORE_BUTTON_B |
                                                 EGG::cCORE_BUTTON_MINUS)) {
-        if (fn_801D7374(mpMenuFrame)) {
+        if (mpMenuFrame->IsBackWait()) {
             for (int i = 0; i < RPSportsLytPlayerSelect::EButton_Max; i++) {
                 mpLayout->SetButtonState(
                     i, RPSportsLytPlayerSelect::EButtonState_Idle, false);
             }
 
-            fn_801D7210(mpMenuFrame, RP_GET_INSTANCE(RPSysPlayerMgr)
-                                         ->getSpeakerFlag(mPlayer));
+            mpMenuFrame->PushBack(RP_GET_INSTANCE(RPSysPlayerMgr)
+                                      ->getSpeakerFlag(mPlayer));
             mpCursor->SetEnable(false);
             mpCursorCircle->SetEnable(false);
             mState = EState_Back;
@@ -991,9 +981,9 @@ void RPSportsPlayerSelectMgr::CalcInput(bool canUseCursor, bool isBack) {
     } else if (RP_GET_CORE_CTRL(mChannel)->downTrigger(EGG::cCORE_BUTTON_A)) {
         if (mpCursor->IsEnable() || !canUseCursor) {
             if (isBack) {
-                if (fn_801D7374(mpMenuFrame)) {
-                    fn_801D7210(mpMenuFrame, RP_GET_INSTANCE(RPSysPlayerMgr)
-                                                 ->getSpeakerFlag(mPlayer));
+                if (mpMenuFrame->IsBackWait()) {
+                    mpMenuFrame->PushBack(RP_GET_INSTANCE(RPSysPlayerMgr)
+                                              ->getSpeakerFlag(mPlayer));
                     mpCursor->SetEnable(false);
                     mState = EState_Back;
                 }

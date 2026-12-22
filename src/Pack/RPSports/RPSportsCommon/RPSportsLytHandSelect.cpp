@@ -266,7 +266,7 @@ void RPSportsLytHandSelect::DrawCursor() {
     mFrameCursor.Draw();
 }
 
-void RPSportsLytHandSelect::VF_0x1C() {}
+void RPSportsLytHandSelect::Exit() {}
 
 /**
  * @brief Updates the state
