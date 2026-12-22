@@ -1,14 +1,7 @@
 #include <Pack/RPUtility.h>
 #include <Pack/RPUtility/RPUtlBaseSequence.h>
-#include <Pack/RPUtility/RP_DEBUG_STUB_4.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-
-void RPUtlBaseSequence::CalcInit() {}
-
-void RPUtlBaseSequence::EnterInit() {}
-
-RPUtlBaseSequence::~RPUtlBaseSequence() {}
 
 template <> void RPUtlSequenceState<RPUtlBaseSequence>::Calc() {
     (mpOwner->*mCalcFunc)();
@@ -46,7 +39,7 @@ bool RPUtlBaseSequence::IsCurrentState(
     return mpCurrentState == pState;
 }
 
-bool RP_DEBUG_STUB_5::SetPointer(void* p) {
-    mpPtr = p;
+bool RPUtlBaseSequence::SetNextState(RPUtlSequenceStateBase* pState) {
+    mpNextState = pState;
     return true;
 }
