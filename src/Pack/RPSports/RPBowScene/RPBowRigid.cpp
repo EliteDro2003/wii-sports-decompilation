@@ -4,8 +4,8 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
-// TODO: Only the two bounds helpers are decompiled. The owning object is
-// not identified, so a local struct models the two boxes.
+// The functions are in descending address order, as the compiler emits them
+// in reverse.
 
 struct RPBowBoundsPair {
     u8 _00[0x28];
@@ -15,55 +15,18 @@ struct RPBowBoundsPair {
     nw4r::math::VEC3 outerMax; // at 0x4C
 };
 
-extern "C" {
+extern "C" void fn_80328994(PhysicsBody* pBody);
+extern "C" void fn_80327F0C(PhysicsBody*, nw4r::math::VEC3* pAxisX,
+                            nw4r::math::VEC3* pAxisY, nw4r::math::VEC3* pAxisZ,
+                            const nw4r::math::VEC3* pDir,
+                            const nw4r::math::VEC3* pForce);
 
-/**
- * @brief Grows the inner box to include a point
- */
-void fn_80328918(RPBowBoundsPair* pBounds, const nw4r::math::VEC3* pPoint) {
-    if (pPoint->x < pBounds->innerMin.x) {
-        pBounds->innerMin.x = pPoint->x;
-    } else if (pPoint->x > pBounds->innerMax.x) {
-        pBounds->innerMax.x = pPoint->x;
-    }
-
-    if (pPoint->y < pBounds->innerMin.y) {
-        pBounds->innerMin.y = pPoint->y;
-    } else if (pPoint->y > pBounds->innerMax.y) {
-        pBounds->innerMax.y = pPoint->y;
-    }
-
-    if (pPoint->z < pBounds->innerMin.z) {
-        pBounds->innerMin.z = pPoint->z;
-    } else if (pPoint->z > pBounds->innerMax.z) {
-        pBounds->innerMax.z = pPoint->z;
-    }
+static inline void CopyVec(nw4r::math::VEC3& rOut,
+                           const nw4r::math::VEC3& rIn) {
+    rOut.x = rIn.x;
+    rOut.y = rIn.y;
+    rOut.z = rIn.z;
 }
-
-/**
- * @brief Grows the outer box to include a point
- */
-void fn_8032889C(RPBowBoundsPair* pBounds, const nw4r::math::VEC3* pPoint) {
-    if (pPoint->x < pBounds->outerMin.x) {
-        pBounds->outerMin.x = pPoint->x;
-    } else if (pPoint->x > pBounds->outerMax.x) {
-        pBounds->outerMax.x = pPoint->x;
-    }
-
-    if (pPoint->y < pBounds->outerMin.y) {
-        pBounds->outerMin.y = pPoint->y;
-    } else if (pPoint->y > pBounds->outerMax.y) {
-        pBounds->outerMax.y = pPoint->y;
-    }
-
-    if (pPoint->z < pBounds->outerMin.z) {
-        pBounds->outerMin.z = pPoint->z;
-    } else if (pPoint->z > pBounds->outerMax.z) {
-        pBounds->outerMax.z = pPoint->z;
-    }
-}
-
-} // extern "C"
 
 /**
  * @brief Clears the body's state and sets its size and damping
@@ -85,6 +48,37 @@ void PhysicsBody::fn_80329088(f32 radius, f32 responseScale,
     pState->basisY = axisY;
     pState->basisZ = axisZ;
     flags = 0;
+}
+
+/**
+ * @brief Moves the body by its velocities, turns its basis by its angular
+ * velocities, then clears every per-frame delta
+ */
+void PhysicsBody::Calc() {
+    PhysicsBodyState& rState = state;
+
+    CopyVec(rState.previousPosition, rState.position);
+    rState.position += rState.linearVelocity;
+
+    rState.basisX += rState.basisY * rState.angularVelXY.x +
+                     rState.basisZ * rState.angularVelXY.y;
+    rState.basisY += rState.basisZ * rState.angularVelYZ.x +
+                     rState.basisX * rState.angularVelYZ.y;
+    rState.basisZ += rState.basisX * rState.angularVelZX.x +
+                     rState.basisY * rState.angularVelZX.y;
+
+    fn_80328994(this);
+
+    rState.minPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.minAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    rState.maxAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
 }
 
 /**
@@ -116,13 +110,6 @@ extern "C" void fn_80328C00(PhysicsBody* pBody) {
         rState.minAngularDeltaZX.y + rState.maxAngularDeltaZX.y;
 }
 
-static inline void CopyVec(nw4r::math::VEC3& rOut,
-                           const nw4r::math::VEC3& rIn) {
-    rOut.x = rIn.x;
-    rOut.y = rIn.y;
-    rOut.z = rIn.z;
-}
-
 static inline nw4r::math::VEC3 CrossVec(const nw4r::math::VEC3& rA,
                                         const nw4r::math::VEC3& rB) {
     nw4r::math::VEC3 out;
@@ -138,6 +125,7 @@ static inline nw4r::math::VEC3 CrossVec(const nw4r::math::VEC3& rA,
  * products are close to unit length.
  */
 extern "C" void fn_80328994(PhysicsBody* pBody) {
+    f32 limit = 2.8f;
     f32 total;
 
     do {
@@ -175,95 +163,53 @@ extern "C" void fn_80328994(PhysicsBody* pBody) {
         pBody->state.basisZ.y = 0.5f * (pBody->state.basisZ.y + inv * crossXY.y);
         pBody->state.basisZ.z = 0.5f * (pBody->state.basisZ.z + inv * crossXY.z);
         total += len;
-    } while (total < 2.8f);
+    } while (total < limit);
 }
 
 /**
- * @brief Moves the body by its velocities, turns its basis by its angular
- * velocities, then clears every per-frame delta
+ * @brief Grows the inner box to include a point
  */
-void PhysicsBody::Calc() {
-    PhysicsBodyState& rState = state;
-
-    CopyVec(rState.previousPosition, rState.position);
-    rState.position += rState.linearVelocity;
-
-    rState.basisX += rState.basisY * rState.angularVelXY.x +
-                     rState.basisZ * rState.angularVelXY.y;
-    rState.basisY += rState.basisZ * rState.angularVelYZ.x +
-                     rState.basisX * rState.angularVelYZ.y;
-    rState.basisZ += rState.basisX * rState.angularVelZX.x +
-                     rState.basisY * rState.angularVelZX.y;
-
-    fn_80328994(this);
-
-    rState.minPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.maxPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.minVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.maxVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.minAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.maxAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.minAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.maxAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.minAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.maxAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-}
-
-/**
- * @brief Builds the rotation that an impulse along rForce causes at the
- * offset rDir
- */
-extern "C" void fn_80327F0C(PhysicsBody*, nw4r::math::VEC3* pAxisX,
-                            nw4r::math::VEC3* pAxisY, nw4r::math::VEC3* pAxisZ,
-                            const nw4r::math::VEC3* pDir,
-                            const nw4r::math::VEC3* pForce) {
-    nw4r::math::VEC3 dir;
-    nw4r::math::VEC3 force;
-    CopyVec(dir, *pDir);
-    CopyVec(force, *pForce);
-
-    f32 len = std::sqrtf(force.x * force.x + force.y * force.y +
-                         force.z * force.z);
-    if (0.0f == len) {
-        *pAxisX = nw4r::math::VEC3(1.0f, 0.0f, 0.0f);
-        *pAxisY = nw4r::math::VEC3(0.0f, 1.0f, 0.0f);
-        *pAxisZ = nw4r::math::VEC3(0.0f, 0.0f, 1.0f);
-        return;
+extern "C" void fn_80328918(RPBowBoundsPair* pBounds, const nw4r::math::VEC3* pPoint) {
+    if (pPoint->x < pBounds->innerMin.x) {
+        pBounds->innerMin.x = pPoint->x;
+    } else if (pPoint->x > pBounds->innerMax.x) {
+        pBounds->innerMax.x = pPoint->x;
     }
 
-    f32 inv = 1.0f / len;
-    force.x *= inv;
-    force.y *= inv;
-    force.z *= inv;
+    if (pPoint->y < pBounds->innerMin.y) {
+        pBounds->innerMin.y = pPoint->y;
+    } else if (pPoint->y > pBounds->innerMax.y) {
+        pBounds->innerMax.y = pPoint->y;
+    }
 
-    nw4r::math::VEC3 axis;
-    axis.x = dir.y * force.z - dir.z * force.y;
-    axis.y = dir.z * force.x - dir.x * force.z;
-    axis.z = dir.x * force.y - dir.y * force.x;
-    f32 sumX = dir.x + pForce->x;
-    f32 sumY = dir.y + pForce->y;
-    f32 sumZ = dir.z + pForce->z;
-    f32 invSum = 1.0f / std::sqrtf(sumX * sumX + sumY * sumY + sumZ * sumZ);
-    f32 c = invSum * (sumX * dir.x + sumY * dir.y + sumZ * dir.z);
-    f32 s = invSum * (sumX * force.x + sumY * force.y + sumZ * force.z);
+    if (pPoint->z < pBounds->innerMin.z) {
+        pBounds->innerMin.z = pPoint->z;
+    } else if (pPoint->z > pBounds->innerMax.z) {
+        pBounds->innerMax.z = pPoint->z;
+    }
+}
 
-    pAxisX->x = axis.x * axis.x + c * (dir.x * dir.x + force.x * force.x);
-    pAxisY->y = axis.y * axis.y + c * (dir.y * dir.y + force.y * force.y);
-    pAxisZ->z = axis.z * axis.z + c * (dir.z * dir.z + force.z * force.z);
-    f32 t0;
-    f32 t1;
-    t0 = axis.x * axis.y + c * (dir.x * dir.y + force.x * force.y);
-    t1 = axis.z * s;
-    pAxisX->y = t0 + t1;
-    pAxisY->x = t0 - t1;
-    t0 = axis.y * axis.z + c * (dir.y * dir.z + force.y * force.z);
-    t1 = axis.x * s;
-    pAxisY->z = t0 + t1;
-    pAxisZ->y = t0 - t1;
-    t0 = axis.x * axis.z + c * (dir.x * dir.z + force.x * force.z);
-    t1 = axis.y * s;
-    pAxisZ->x = t0 + t1;
-    pAxisX->z = t0 - t1;
+/**
+ * @brief Grows the outer box to include a point
+ */
+extern "C" void fn_8032889C(RPBowBoundsPair* pBounds, const nw4r::math::VEC3* pPoint) {
+    if (pPoint->x < pBounds->outerMin.x) {
+        pBounds->outerMin.x = pPoint->x;
+    } else if (pPoint->x > pBounds->outerMax.x) {
+        pBounds->outerMax.x = pPoint->x;
+    }
+
+    if (pPoint->y < pBounds->outerMin.y) {
+        pBounds->outerMin.y = pPoint->y;
+    } else if (pPoint->y > pBounds->outerMax.y) {
+        pBounds->outerMax.y = pPoint->y;
+    }
+
+    if (pPoint->z < pBounds->outerMin.z) {
+        pBounds->outerMin.z = pPoint->z;
+    } else if (pPoint->z > pBounds->outerMax.z) {
+        pBounds->outerMax.z = pPoint->z;
+    }
 }
 
 /**
@@ -392,4 +338,62 @@ extern "C" void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3* pPos,
         CopyVec(push, (*pPush - offset * along) * invRadius * factor);
         fn_803284C4(pBody, &offset, &push);
     }
+}
+
+/**
+ * @brief Builds the rotation that an impulse along rForce causes at the
+ * offset rDir
+ */
+extern "C" void fn_80327F0C(PhysicsBody*, nw4r::math::VEC3* pAxisX,
+                            nw4r::math::VEC3* pAxisY, nw4r::math::VEC3* pAxisZ,
+                            const nw4r::math::VEC3* pDir,
+                            const nw4r::math::VEC3* pForce) {
+    nw4r::math::VEC3 dir;
+    nw4r::math::VEC3 force;
+    CopyVec(dir, *pDir);
+    CopyVec(force, *pForce);
+
+    f32 len = std::sqrtf(force.x * force.x + force.y * force.y +
+                         force.z * force.z);
+    if (0.0f == len) {
+        *pAxisX = nw4r::math::VEC3(1.0f, 0.0f, 0.0f);
+        *pAxisY = nw4r::math::VEC3(0.0f, 1.0f, 0.0f);
+        *pAxisZ = nw4r::math::VEC3(0.0f, 0.0f, 1.0f);
+        return;
+    }
+
+    f32 inv = 1.0f / len;
+    force.x *= inv;
+    force.y *= inv;
+    force.z *= inv;
+
+    nw4r::math::VEC3 axis;
+    axis.x = dir.y * force.z - dir.z * force.y;
+    axis.y = dir.z * force.x - dir.x * force.z;
+    axis.z = dir.x * force.y - dir.y * force.x;
+    f32 sumX = dir.x + pForce->x;
+    f32 sumY = dir.y + pForce->y;
+    f32 sumZ = dir.z + pForce->z;
+    f32 s = std::sqrtf(sumX * sumX + sumY * sumY + sumZ * sumZ);
+    s = 1.0f / s;
+    f32 c = s * (sumX * dir.x + sumY * dir.y + sumZ * dir.z);
+    s *= (sumX * force.x + sumY * force.y + sumZ * force.z);
+
+    pAxisX->x = axis.x * axis.x + c * (dir.x * dir.x + force.x * force.x);
+    pAxisY->y = axis.y * axis.y + c * (dir.y * dir.y + force.y * force.y);
+    pAxisZ->z = axis.z * axis.z + c * (dir.z * dir.z + force.z * force.z);
+    f32 t0;
+    f32 t1;
+    t0 = axis.x * axis.y + c * (dir.x * dir.y + force.x * force.y);
+    t1 = axis.z * s;
+    pAxisX->y = t0 + t1;
+    pAxisY->x = t0 - t1;
+    t0 = axis.y * axis.z + c * (dir.y * dir.z + force.y * force.z);
+    t1 = axis.x * s;
+    pAxisY->z = t0 + t1;
+    pAxisZ->y = t0 - t1;
+    t0 = axis.x * axis.z + c * (dir.x * dir.z + force.x * force.z);
+    t1 = axis.y * s;
+    pAxisZ->x = t0 + t1;
+    pAxisX->z = t0 - t1;
 }
