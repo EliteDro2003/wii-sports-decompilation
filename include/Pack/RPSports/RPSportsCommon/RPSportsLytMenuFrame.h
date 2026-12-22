@@ -2,7 +2,7 @@
 #define RP_SPORTS_COMMON_LYT_MENU_FRAME_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPSports/RPSportsCommon/RPSportsStateMachine.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsFrameStateMachine.h>
 #include <Pack/RPUtility/RPUtlLytFrameBase.h>
 
 #include <egg/math.h>
@@ -33,7 +33,7 @@ class Pane;
  */
 class RPSportsLytMenuFrame : public RPUtlLytFrameBase {
 public:
-    typedef RPSportsStateMachine<RPSportsLytMenuFrame> StateMachine;
+    typedef RPSportsFrameStateMachine<RPSportsLytMenuFrame> StateMachine;
 
     enum EFrameState {
         EFrameState_Hidden,
@@ -148,7 +148,7 @@ public:
      * @param playerFlag Player flags for the remote speakers
      */
     void PushBack(u32 playerFlag);
-    bool IsBackNotPushed();
+    bool IsBackNotPushed() const;
     bool OpenBack();
     bool CloseBack();
 

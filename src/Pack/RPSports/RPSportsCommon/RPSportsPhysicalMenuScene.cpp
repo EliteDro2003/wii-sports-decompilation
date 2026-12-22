@@ -6,6 +6,7 @@
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalMenuScene/RPSportsPhysicalMenuScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
@@ -14,11 +15,8 @@
 #include <Pack/RPSystem/RPSysSceneCreator.h>
 #include <Pack/RPUtility/RPUtlLytFrameCursor.h>
 
-// NOTE: The units of RPSportsLytPhysicalMenu and RPSportsLytMenuFrame are not
-// decompiled yet, so only what this scene uses is declared here.
-
-//! Menu frame layout (RPSportsLytMenuFrame)
-class RPSportsLytMenuFrame;
+// NOTE: The unit of RPSportsLytPhysicalMenu is not decompiled yet, so only what
+// this scene uses is declared here.
 
 //! Fitness test menu layout (RPSportsLytPhysicalMenu)
 class RPSportsLytPhysicalMenu {
@@ -52,8 +50,6 @@ extern "C" bool fn_80205504(RPSportsLytPhysicalMenu* pLyt);
 extern "C" bool fn_80205518(RPSportsLytPhysicalMenu* pLyt);
 extern "C" void fn_8020552C(RPSportsLytPhysicalMenu* pLyt);
 
-extern "C" RPSportsLytMenuFrame* fn_801D8654(void* pMem, int);
-
 extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
                             int, int);
 extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
@@ -82,11 +78,7 @@ void RPSportsPhysicalMenuScene::Configure() {
     pRenderer->GetView(2)->SetDrawScene(2);
     pRenderer->GetView(2)->SetProjType(RPGrpView::EProjType_Ortho);
 
-    void* pFrame = operator new(0x288);
-    if (pFrame != NULL) {
-        pFrame = fn_801D8654(pFrame, 0);
-    }
-    mpMenuFrame = static_cast<RPSportsLytMenuFrame*>(pFrame);
+    mpMenuFrame = new RPSportsLytMenuFrame(0);
 
     mpMenuLyt = new RPSportsLytPhysicalMenu();
     mpMenuLyt->Init();
