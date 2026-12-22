@@ -366,7 +366,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     }
 
     if (mode <= 5) {
-        pActor->StartSound(0x3B);
+        pActor->holdSound(0x3BUL);
     }
 
     if (mode == 6 || mode == 7) {
