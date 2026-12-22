@@ -34,6 +34,11 @@ public:
     virtual void CalcView();     // at 0x2C
     virtual void Draw();         // at 0x30
 
+    /**
+     * @brief Gets where the batter stands
+     */
+    nw4r::math::VEC3 GetBatterPos(int team) const;
+
 public:
     nw4r::math::VEC3 mScale;       // at 0x10
     nw4r::math::MTX34 mMtx;        // at 0x1C

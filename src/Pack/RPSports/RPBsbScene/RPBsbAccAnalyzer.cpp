@@ -59,6 +59,7 @@ void RPBsbAccAnalyzer::StartUntilBack(const RPUtlVec3& rLimit) {
     mSum.x = mSum.y = mSum.z = 0.0f;
 }
 
+// TODO: Three instructions differ at +0x64. About 11 variants were tried.
 f32 RPBsbAccAnalyzer::GetPower() {
     int end = mStopFunc != NULL ? mHead : mEnd;
     int idx = mStart;
