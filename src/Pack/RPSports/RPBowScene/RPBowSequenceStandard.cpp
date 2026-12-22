@@ -151,7 +151,7 @@ struct RPBowSoundView : public RPBowSoundBase {
 extern "C" int fn_803248F8(RPBowLane* pLane);
 // RPBowLane::resetPinSetterState. The header declares its flag as u8, but the
 // code here only matches with bool.
-extern "C" void resetPinSetterState__9RPBowLaneFUc(RPBowLane* pLane,
+extern "C" void resetPinSetterState__9RPBowLaneFb(RPBowLane* pLane,
                                                    bool isSecondThrow);
 
 // The whole standard game flow
@@ -1307,7 +1307,7 @@ void fn_8032C39C(RPBowGameSequence* pSeq) {
         pSeq->pAim->SetPose(pSeq->aimPosition, pSeq->aimRotation);
         pSeq->pPlayer->reset(1, 0);
         pSeq->pLanes->pLanes[0]->fn_80327330(&pSeq->pScore->pins);
-        resetPinSetterState__9RPBowLaneFUc(
+        resetPinSetterState__9RPBowLaneFb(
             pSeq->pLanes->pLanes[0], fn_8032E2C4(
             reinterpret_cast<RPBowScoreState*>(pSeq->pScore)));
         RPBowLane* pLane = pSeq->pLanes->pLanes[0];

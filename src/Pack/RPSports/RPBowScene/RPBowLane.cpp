@@ -247,7 +247,7 @@ extern "C" void fn_80323EC4(u8* p, const RPBowThrowRecord* pSrc);
 /**
  * @brief Copies the physics tuning into the throw state and every pin
  */
-void RPBowLane::fn_80323DD0() {
+void RPBowLane::VF_0x18() {
     BowlingPhysicsData* pData = &gBowlingPhysicsData;
 
     throwContext.field_0x84 = (*pData).field_108;
@@ -434,10 +434,6 @@ void fn_80323D04() {
     fn_801C3AB8();
 }
 
-f32 fn_80327E60() {
-    return gBowlingPhysicsData.field_90;
-}
-
 RPSndAudioMgr* fn_80327E18() {
     return RPSndAudioMgr::GetInstance();
 }
@@ -478,8 +474,6 @@ int fn_80327208(RPBowMisc* p) {
 nw4r::math::VEC3 fn_803271E4(const nw4r::math::VEC3* pSrc) {
     return *pSrc;
 }
-
-void fn_80326AF0() {}
 
 PhysicsBody* fn_80326D1C(PhysicsBody* pDst, const PhysicsBody* pSrc) {
     *pDst = *pSrc;
@@ -586,8 +580,6 @@ void fn_80326958(RPBowResetPair* p) {
     p->field_0x48 = 0.0f;
 }
 
-void fn_80326954() {}
-
 void fn_803268EC(PinPhysicsBody* pBody, bool value) {
     pBody->unkFlag_0x250 = value;
 }
@@ -617,10 +609,6 @@ void fn_803267D8(PinPhysicsBody* pBody, f32 a, f32 b, f32 c, f32 d) {
     pBody->field_0x280 = b;
     pBody->field_0x284 = c;
     pBody->field_0x288 = d;
-}
-
-int fn_803267C8() {
-    return 0;
 }
 
 u8 fn_803267D0(RPBowMisc* p) {
@@ -879,3 +867,15 @@ void fn_80324994(PinStatus* pStatus, RPBowLane* pLane) {
     }
 }
 #pragma pop
+
+f32 RPBowLane::VF_0x14() {
+    return gBowlingPhysicsData.field_90;
+}
+
+void RPBowLane::VF_0x44() {}
+
+void RPBowLane::VF_0x48() {}
+
+int RPBowLane::VF_0x4C() {
+    return 0;
+}
