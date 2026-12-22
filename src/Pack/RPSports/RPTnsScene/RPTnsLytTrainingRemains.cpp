@@ -1,25 +1,9 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsLytTrainingRemains.h>
 
+#include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
-
-// TODO: use RPTnsMain.h
-struct RPTnsMainView {
-    u8 unk0[0x34];
-    RPSysMessage* mpMessage; // at 0x34
-
-    RPSysMessage* GetMessage() const {
-        return mpMessage;
-    }
-};
-extern "C" RPTnsMainView* lbl_804BF768;
-
-// TODO: use RPTnsConfig.h
-struct RPTnsConfigView {
-    u8 unk0[0x8];
-    s32 mGameMode; // at 0x8
-};
-extern "C" RPTnsConfigView* lbl_804BF770;
 
 RPTnsLytTrainingRemains::~RPTnsLytTrainingRemains() {}
 
@@ -58,16 +42,16 @@ void RPTnsLytTrainingRemains::OnLoadResource() {
         mpTexts[i] = mpLayout->findTextBox(textNames[i]);
     } while (--i >= 0);
 
-    RPSysMessage* pMessage = lbl_804BF768->GetMessage();
-    switch (lbl_804BF770->mGameMode) {
-    case 1:
-    case 2: {
+    RPSysMessage* pMessage = RPTnsMain::GetInstance()->GetMessage();
+    switch (RPTnsConfig::GetInstance()->GetGameMode()) {
+    case RPTnsConfig::EGameMode_Renzoku:
+    case RPTnsConfig::EGameMode_Neraiuchi: {
         mpTexts[EText_Label0]->setMessage(pMessage, 0x5410, 0);
         mpTexts[EText_Label1]->setMessage(pMessage, 0x5410, 0);
         break;
     }
 
-    case 3: {
+    case RPTnsConfig::EGameMode_Kabeuchi: {
         mpTexts[EText_Label0]->setMessage(pMessage, 0x5406, 0);
         mpTexts[EText_Label1]->setMessage(pMessage, 0x5406, 0);
         break;

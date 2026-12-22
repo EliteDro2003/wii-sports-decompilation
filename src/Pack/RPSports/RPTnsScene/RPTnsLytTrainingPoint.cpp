@@ -1,18 +1,8 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsLytTrainingPoint.h>
 
+#include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
-
-// TODO: use RPTnsMain.h
-struct RPTnsMainView {
-    u8 unk0[0x34];
-    RPSysMessage* mpMessage; // at 0x34
-
-    RPSysMessage* GetMessage() const {
-        return mpMessage;
-    }
-};
-extern "C" RPTnsMainView* lbl_804BF768;
 
 RPTnsLytTrainingPoint::~RPTnsLytTrainingPoint() {}
 
@@ -50,7 +40,7 @@ void RPTnsLytTrainingPoint::OnLoadResource() {
         mpTexts[i] = mpLayout->findTextBox(textNames[i]);
     } while (--i >= 0);
 
-    RPSysMessage* pMessage = lbl_804BF768->GetMessage();
+    RPSysMessage* pMessage = RPTnsMain::GetInstance()->GetMessage();
     mpTexts[EText_Singular0]->setMessage(pMessage, 0x533E, 0);
     mpTexts[EText_Singular1]->setMessage(pMessage, 0x533E, 0);
     mpTexts[EText_Plural0]->setMessage(pMessage, 0x533E, 1);
