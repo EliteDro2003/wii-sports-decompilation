@@ -3,6 +3,28 @@
 A private spin-off of [doldecomp/ogws](https://github.com/doldecomp/ogws), the matching decompilation of Wii Sports.
 It works on the decompilation only: C++ source that compiles back to the original game, byte for byte.
 
+<!-- progress:start (written by tools/readme_progress.py) -->
+## Progress: 59.35% matched, 47.49% linked
+
+| Whole game | | Code | Count |
+| --- | --- | ---: | ---: |
+| **Matched** | `██████████████░░░░░░░░░░░` | **59.35%** | 9,347 of 14,121 functions |
+| **Linked** | `███████████░░░░░░░░░░░░░░` | **47.49%** | 763 of 1,117 units |
+
+- **Matched**: our C++ compiles to exactly the same machine code as the original.
+- **Linked**: the whole source file matches, so the built game uses our version of it.
+
+| Sport | | Matched | Linked |
+| --- | --- | ---: | ---: |
+| Bowling | `█████████████████████░░░░` | 86.63% | 56.75% |
+| Tennis | `█████████████████████░░░░` | 87.28% | 56.09% |
+| Baseball | `░░░░░░░░░░░░░░░░░░░░░░░░░` | 0.00% | 0.00% |
+| Golf | `░░░░░░░░░░░░░░░░░░░░░░░░░` | 0.09% | 0.00% |
+| Boxing | `░░░░░░░░░░░░░░░░░░░░░░░░░` | 0.00% | 0.00% |
+
+US Revision 1, share of code size, from a local build on 22 December 2026.
+<!-- progress:end -->
+
 > [!NOTE]
 > This fork is developed with heavy help from AI coding agents.
 > A person directs the work and reviews every result before it is merged, and every merge must still rebuild the original executable byte for byte.
@@ -43,7 +65,6 @@ ogws is released under [CC0 1.0](LICENSE). This fork keeps that license.
 | --------------- | ------------------------------------------ |
 | US (Revision 1) | `8bb422971b88b5551a37de98db69557df7b46637` |
 
-On 22 December 2026, a local build was 59.35% matched and 47.49% linked (763 of 1,117 units).
 [progress/latest.md](progress/latest.md) compares this fork with upstream and the tracked forks.
 [HANDOFF.md](HANDOFF.md) describes the current state, and [ROADMAP.md](ROADMAP.md) describes the plan.
 

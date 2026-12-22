@@ -29,7 +29,8 @@ gh api "repos/doldecomp/ogws/compare/master...<owner>:<repo>:<branch>" --jq '.ah
    - Build with `ninja` and check `build/tools/dtk.exe shasum -c config/RSPE01_01/build.sha1`. Commit the merge only if ninja exits 0 and the hash says OK. Otherwise run `git merge --abort` and note the source and its conflicting files for the owner.
    - Spend at most about 30 minutes on one source.
 5. If `sync/daily` is ahead of `master` and the hash is OK, fast-forward `master` in the main checkout: `git merge --ff-only sync/daily`. Skip this if the main checkout has uncommitted changes in tracked files.
-6. Commit `progress/latest.md` and `progress/history.csv` on `master`.
+6. Refresh the tracker in the README with `python tools/readme_progress.py .sync/merge/build/RSPE01_01/report.json`. If `master` was not fast-forwarded in step 5, use the report in `.sync/r-master` instead.
+   Commit `README.md`, `progress/latest.md` and `progress/history.csv` on `master`.
 7. Add a short entry to the HANDOFF.md session log: what was merged, what conflicted, and the new percentages.
 8. Report to the owner: the table from `progress/latest.md`, what was merged, and what still needs a decision.
 
