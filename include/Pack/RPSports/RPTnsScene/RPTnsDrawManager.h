@@ -20,7 +20,7 @@ class RPTnsCameraManager;
  */
 class RPTnsDrawManager : public RP_DEBUG_STUB_2 {
 public:
-    enum { cScreenNum = 5, cViewNum = 2, cLightNum = 3 };
+    enum { cViewNum = 2, cLightNum = 3 };
 
     /**
      * @brief Light files of a court
@@ -56,6 +56,15 @@ public:
     void SetSplit(BOOL split);
 
     /**
+     * @brief Turns the depth of field off
+     */
+    void DisableDof();
+    /**
+     * @brief Turns the depth of field on
+     */
+    void EnableDof();
+
+    /**
      * @brief Converts a position in the world to the layout screen
      *
      * @return Whether the position is in the view
@@ -68,12 +77,24 @@ public:
     void WorldToRatio(int view, const nw4r::math::VEC3* pPos,
                       nw4r::math::VEC3* pOut) const;
 
+    /**
+     * @brief Scales the X of a layout position to the TV mode
+     *
+     * @param pPos Position for a widescreen layout
+     * @param pOut Output position, which may be the same as pPos
+     */
+    void AdjustAspect(const nw4r::math::VEC3* pPos,
+                      nw4r::math::VEC3* pOut) const;
+
     RPTnsCameraManager* GetCameraManager(int view) const {
         return mpCameraManagers[view];
     }
 
 public:
-    RPGrpScreen* mpScreens[cScreenNum];             // at 0x4
+    RPGrpScreen* mpRootScreen;                      // at 0x4
+    RPGrpScreen* mpViewScreens[cViewNum];           // at 0x8
+    RPGrpScreen* mpWholeScreen;                     // at 0x10
+    RPGrpScreen* mpLayoutScreen;                    // at 0x14
     RPTnsCameraManager* mpCameraManagers[cViewNum]; // at 0x18
     BOOL mIsSplit;                                  // at 0x20
     Light mLights[cLightNum];                       // at 0x24

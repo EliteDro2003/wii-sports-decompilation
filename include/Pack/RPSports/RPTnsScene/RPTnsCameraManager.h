@@ -10,6 +10,7 @@
 
 // Forward declarations
 class RPGrpCamera;
+class RPGrpView;
 class RPTnsCameraBase;
 class RPTnsCameraDemo;
 class RPTnsCameraGameSet;
@@ -51,6 +52,11 @@ public:
     bool ChangeCamera(int id, BOOL checkSame);
 
     /**
+     * @brief Moves the view in from the side of the screen
+     */
+    void StartSlide();
+
+    /**
      * @brief Tests whether a sphere is in the view
      */
     bool IsVisible(const nw4r::math::VEC3* pPos, f32 radius) const;
@@ -63,7 +69,7 @@ public:
     RPTnsCameraBase* mpPrevious;            // at 0x30
     int mCurrentId;                         // at 0x34
     int mNextId;                            // at 0x38
-    void* mpView;                           // at 0x3C
+    RPGrpView* mpView;                      // at 0x3C
     f32 unk40;                              // at 0x40, screen offset
     f32 unk44;                              // at 0x44, target of the offset
     f32 unk48;                              // at 0x48, speed of the offset

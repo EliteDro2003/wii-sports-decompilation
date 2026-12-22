@@ -16,6 +16,7 @@ class RPSysKokeshi;
 class RPSysKokeshiGenInfo;
 class RPSysKokeshiOverloadInfo;
 class RPTnsPlayerData;
+class RPTnsRacket;
 class RPUtlModel;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
@@ -160,6 +161,11 @@ private:
     void GetMotionAnm(int motion, int* pAnm, int* pReadyAnm) const;
     f32 GetServeWeight() const;
 
+    // TODO unk8 of RPTnsAvatarBase should have this type
+    RPTnsRacket* GetRacket() const {
+        return reinterpret_cast<RPTnsRacket*>(unk8);
+    }
+
 public:
     RPSysKokeshi* mpKokeshi;            // at 0x48
     RPUtlModel* mpHead;                 // at 0x4C
@@ -167,7 +173,7 @@ public:
     RPUtlModel* mpHand;                 // at 0x54, the one without the racket
     f32 mHeadPitch;                     // at 0x58, in degrees
     f32 mHeadYaw;                       // at 0x5C, in degrees
-    f32 mRacketBlend;                   // at 0x60, 0 for the hand, 1 for the remote
+    f32 mRacketBlend;                   // at 0x60, 0 is hand, 1 remote
     GroundPoint mGrounds[cGroundNum];   // at 0x64
     RPTnsPlayerData* mpData;            // at 0xAC
     RPSportsFaceChanger* mpFaceChanger; // at 0xB0

@@ -47,7 +47,7 @@ static inline u16 CalcRandom() {
 }
 
 void RPTnsSystemSound::Play(u32 id) {
-    StartSound(id);
+    holdSound(static_cast<unsigned int>(id));
 }
 
 void RPTnsSound::PlayBall(u32 id, int view, f32 volume, f32 x) {

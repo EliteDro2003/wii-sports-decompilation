@@ -232,6 +232,7 @@ public:
     void CreateMaterial(u16 idx);
     void CreateBoundingInfo(u32 flags);
     void CreateRecord(u16 frames);
+
     void UpdateFrame();
     void Calc();
     void Entry();
