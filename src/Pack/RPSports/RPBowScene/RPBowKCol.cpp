@@ -122,10 +122,10 @@ void fn_80335CE4(RPBowResHolder* pHolder, RPBowResHeader* pSrc) {
 /**
  * @brief Tests a sphere against a prism given by its vectors
  */
-BOOL fn_803349E0(RPBowKclContact* pHit, RPBowKclPoint* pPos,
-                 RPBowKclPoint* pVertex, RPBowKclPoint* pFace,
-                 RPBowKclPoint* pEdge0, RPBowKclPoint* pEdge2,
-                 RPBowKclPoint* pEdge1, f32 radius, f32 height) {
+BOOL fn_803349E0(RPBowKclContact* pHit, const RPBowKclPoint* pPos,
+                 const RPBowKclPoint* pVertex, const RPBowKclPoint* pFace,
+                 const RPBowKclPoint* pEdge0, const RPBowKclPoint* pEdge2,
+                 const RPBowKclPoint* pEdge1, f32 radius, f32 height) {
     f32 radiusSq = radius * radius;
 
     RPBowKclPoint rel;
@@ -134,8 +134,8 @@ BOOL fn_803349E0(RPBowKclContact* pHit, RPBowKclPoint* pPos,
     f32 cos;
     f32 sq;
 
-    rel.y = pPos->y - pVertex->y;
     rel.x = pPos->x - pVertex->x;
+    rel.y = pPos->y - pVertex->y;
     rel.z = pPos->z - pVertex->z;
 
     d[1] = KclDot(&rel, pEdge0);
@@ -316,8 +316,9 @@ BOOL fn_80334EFC(const RPBowResHolder* pHolder, RPBowKclContact* pHits, int* pNu
     f32 cos;
     f32 sq;
 
+    f32 relX = pPos->x - pVertex->x;
+    rel.x = relX;
     rel.y = pPos->y - pVertex->y;
-    rel.x = pPos->x - pVertex->x;
     rel.z = pPos->z - pVertex->z;
 
     RPBowKclPoint* pEdge0 = reinterpret_cast<RPBowKclPoint*>(pHeader->pNormals) + pPrism->edge0;
@@ -338,7 +339,7 @@ BOOL fn_80334EFC(const RPBowResHolder* pHolder, RPBowKclContact* pHits, int* pNu
         return FALSE;
     }
 
-    RPBowKclPoint* pFace = reinterpret_cast<RPBowKclPoint*>(pHeader->pNormals) + pPrism->faceIndex;
+    const RPBowKclPoint* pFace = reinterpret_cast<RPBowKclPoint*>(pHeader->pNormals) + pPrism->faceIndex;
     d[0] = KclDot(&rel, pFace);
     dist = radius - d[0];
     if (pFace->y > 0.1f) {
