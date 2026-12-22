@@ -44,7 +44,9 @@ public:
     void Draw(const nw4r::math::VEC3& rPos, const RPUtlDir& rDir, f32 alpha,
               f32 size);
 
-private:
+    /**
+     * @brief Gets the view matrix of the current camera
+     */
     static const nw4r::math::MTX34& GetViewMtx() DECOMP_DONT_INLINE;
 
 private:

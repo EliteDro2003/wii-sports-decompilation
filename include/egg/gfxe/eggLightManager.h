@@ -32,6 +32,7 @@ public:
     void SetChanAmbColor() const;
 
     void LoadObjIndxGX() const;
+    void LoadLightSetGD(int, u32*, u32*, u32*, u32*, GXColor*) const;
 
     void DoneDraw();
 
