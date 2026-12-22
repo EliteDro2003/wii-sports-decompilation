@@ -137,6 +137,7 @@ public:
 
 private:
     void InitSelect();
+    void SetupTexts();
 
     /**
      * @brief Prepares the pointer and D-pad state for a new selection
@@ -163,6 +164,7 @@ private:
     static bool IsSameSport(s32 idx1, s32 idx2);
 
     bool UpdatePointer() DECOMP_DONT_INLINE;
+    void ClearPointerPos();
     EGG::Vector2f ToScreenRatio(nw4r::math::VEC2 pos);
     int GetButtonAt(nw4r::math::VEC2 pos) DECOMP_DONT_INLINE;
     int CalcKey(int idx);

@@ -151,9 +151,6 @@ static const MsgId sGameMsgs[RPSportsLytTrainingMenu::BUTTON_NUM + 1] = {
     {0x727E, 0},
 };
 
-//! Pointer position used when the pointer is not valid
-static const f32 cInvalidPos = -5000.0f;
-
 void RPSportsLytTrainingMenu::VF_0xC() {}
 
 void RPSportsLytTrainingMenu::Create() {
@@ -202,6 +199,14 @@ void RPSportsLytTrainingMenu::Load(EGG::Archive* pLocal,
     }
 }
 
+inline void RPSportsLytTrainingMenu::SetupTexts() {
+    for (int i = 0; i < SPORT_NUM; i++) {
+        mpSportText[i] = mpLayout->findTextBox(sSportTexts[i]);
+        mpSportText[i]->setMessage(mpSportsMessage, sSportMsgs[i].group,
+                                   sSportMsgs[i].idx, 0);
+    }
+}
+
 void RPSportsLytTrainingMenu::Reset() {
     InitSelect();
     UpdateGameOpen();
@@ -213,11 +218,7 @@ void RPSportsLytTrainingMenu::Reset() {
     mCursor.Reset();
     mpFocusPane = NULL;
 
-    for (int i = 0; i < SPORT_NUM; i++) {
-        mpSportText[i] = mpLayout->findTextBox(sSportTexts[i]);
-        mpSportText[i]->setMessage(mpSportsMessage, sSportMsgs[i].group,
-                                   sSportMsgs[i].idx, 0);
-    }
+    SetupTexts();
 
     mState = EState_Select;
 
@@ -328,8 +329,7 @@ bool RPSportsLytTrainingMenu::UpdatePointer() {
     EGG::CoreStatus status =
         *RPSysCoreController::getActiveController()->getCoreStatus();
 
-    mPointerPos.x = cInvalidPos;
-    mPointerPos.y = cInvalidPos;
+    ClearPointerPos();
 
     if (status.dpd_valid_fg > 0) {
         const EGG::Vector2f& rPos =
@@ -884,4 +884,15 @@ void RPSportsLytTrainingMenu::PlayFocusSe(int idx, nw4r::math::VEC2 pos) {
     }
 
     mIsFocusSePlayed = true;
+}
+
+/**
+ * @brief Moves the pointer off the screen
+ * @details Always inlined, so the linker strips this copy. That it was a
+ * function is a guess: its place at the end of the file puts -5000.0f first in
+ * the unit's constants, as in the original.
+ */
+void RPSportsLytTrainingMenu::ClearPointerPos() {
+    mPointerPos.x = -5000.0f;
+    mPointerPos.y = -5000.0f;
 }
