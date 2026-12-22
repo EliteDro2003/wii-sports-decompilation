@@ -22,16 +22,6 @@ struct UnkSceneObj {
 extern "C" s32 lbl_804BF6E8;
 extern "C" UnkSceneObj* lbl_804BF730;
 
-<<<<<<< HEAD
-extern "C" void fn_801FF9D0(void* pButton, nw4r::lyt::Pane* pPane, bool b,
-                            f32 x, f32 y);
-extern "C" void fn_801FF988(void* pButton);
-extern "C" void fn_801FF958(void* pButton, s32 player);
-extern "C" bool fn_801FF9B0(void* pButton);
-extern "C" bool fn_801FF9A0(void* pButton);
-extern "C" void fn_801FFC74(void* pButton);
-=======
->>>>>>> master
 
 // Out-of-line copy of RPGrpRenderer::GetCurrentScreen (Bowling calls it)
 extern "C" RPGrpScreen* fn_801CEFC4() DECOMP_DONT_INLINE;
