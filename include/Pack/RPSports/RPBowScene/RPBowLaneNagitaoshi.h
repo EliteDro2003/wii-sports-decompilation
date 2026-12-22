@@ -29,9 +29,10 @@ class RPBowLaneNagitaoshi : public RPBowLane {
 public:
     static const int MAX_ROWS = 11;
 
-    virtual ~RPBowLaneNagitaoshi();
-
+    // First, so that the vtable comes out in RPBowSequenceNagitaoshi.cpp, which
+    // defines it
     virtual float VF_0x14(); // at 0x14
+    virtual ~RPBowLaneNagitaoshi(); // at 0x8
     virtual void VF_0x1C();  // at 0x1C
     virtual void VF_0x20(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                          ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
