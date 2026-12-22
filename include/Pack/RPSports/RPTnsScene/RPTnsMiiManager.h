@@ -62,6 +62,32 @@ public:
      */
     void GetNextCpu(CpuSet* pSet, int cpu) const;
 
+private:
+    /**
+     * @brief Creates everything for a game against others
+     */
+    void CreateVs();
+    /**
+     * @brief Creates everything for a training game
+     */
+    void CreateTraining();
+
+    /**
+     * @brief Finds a CPU that is not in use, starting at a given one
+     *
+     * @param cpu First CPU to try
+     * @param pUsed CPUs in use
+     * @param num Number of CPUs in use
+     */
+    int FindCpu(int cpu, const int* pUsed, int num) const;
+    /**
+     * @brief Finds a CPU that is not in use, starting at a random one
+     */
+    int FindRandomCpu(const int* pUsed, int num) const;
+
+    void LoadResourceVs();
+    void LoadResourceTraining();
+
 public:
     RPTnsAvatar* mpPlayerAvatars[cGroupNum][cPlayerNum]; // at 0x4
     RPTnsAvatar* mpCpuAvatars[cCpuNum];                  // at 0x54

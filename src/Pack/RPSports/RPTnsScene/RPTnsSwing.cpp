@@ -100,7 +100,7 @@ void RPTnsSwing::Calc() {
 
     RPTnsSound* pSound = mpPlayer->mpSoundObject;
     if (mpPlayer->mCtrlKind == 1) {
-        pSound->mRemoteFlags = mpPlayer->mpData->GetChannelMask();
+        pSound->setRemoteFlag(mpPlayer->mpData->GetChannelMask());
         pSound->PlayRacket(11, mpPlayer->mIndex, mpPlayer->mpCtrl->mPower);
         pSound->PlayRacket(12, mpPlayer->mIndex, mpPlayer->mpCtrl->mPower);
     } else {

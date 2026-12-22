@@ -282,6 +282,14 @@ public:
         mDrawGroup = group;
     }
 
+    // NOTE: Names are guesses (Tennis replays).
+    RPGrpModelRecord* GetRecord() const {
+        return mpRecord;
+    }
+    void SetRecord(RPGrpModelRecord* pRecord) {
+        mpRecord = pRecord;
+    }
+
     RPGrpModelBoundingInfo* GetBoundingInfo() const {
         return mpBoundingInfo;
     }
