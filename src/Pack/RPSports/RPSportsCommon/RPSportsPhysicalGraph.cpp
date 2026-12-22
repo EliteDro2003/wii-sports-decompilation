@@ -874,19 +874,19 @@ void RPSportsPhysicalGraph::StartPointAnm() {
         start.x = mBounds[EBound_RB].x;
         start.y = mBounds[EBound_RB].y;
     } else {
-        start.x = mMergedMonths[mLastMonth].points[mLastPoint].pos.x;
-        start.y = mMergedMonths[mLastMonth].points[mLastPoint].pos.y;
+        Point& rLast = mMergedMonths[mLastMonth].points[mLastPoint];
+        start.x = rLast.pos.x;
+        start.y = rLast.pos.y;
     }
 
     nw4r::math::VEC2 end;
-    end.x = pMonth->points[mNewPoint].pos.x;
-    end.y = pMonth->points[mNewPoint].pos.y;
+    end = pMonth->points[mNewPoint].pos;
 
     nw4r::math::VEC2 up;
     nw4r::math::VEC2 down;
-    up.x = down.x = start.x = mNewPoint != -1 ? pMonth->points[mNewPoint].pos.x
+    start.x = mNewPoint != -1 ? pMonth->points[mNewPoint].pos.x
                               : mBounds[EBound_RB].x;
-
+    up.x = down.x = start.x;
     f32 range = (mBounds[EBound_RT].y - mBounds[EBound_RB].y) / 10.0f;
     up.y = start.y + range;
     down.y = start.y - range;
