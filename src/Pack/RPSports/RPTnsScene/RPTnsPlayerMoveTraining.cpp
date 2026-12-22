@@ -43,6 +43,7 @@ void RPTnsPlayerMoveTraining::OnStartPoint() {
 
     unk4C = mPos;
     SetTargets(mPos, 0.0f, 3);
+    mpTarget = &mTargets[0];
 }
 
 /**
@@ -95,6 +96,7 @@ void RPTnsPlayerMoveTraining::VF_0x4C() {
 
     SetTargets(pos, 0.0f, 3);
     mTargets[cTargetNum - 1].pos = spPlace->front;
+    mpTarget = &mTargets[0];
     unk2DC *= 0.3f;
 }
 

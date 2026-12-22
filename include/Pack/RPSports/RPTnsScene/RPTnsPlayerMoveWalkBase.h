@@ -82,7 +82,7 @@ protected:
     void Collide(int arg0);
 
     /**
-     * @brief Sets every target to one point
+     * @brief Sets every target to one point (does not change mpTarget)
      */
     void SetTargets(const nw4r::math::VEC3& rPos, f32 time, int kind) {
         Target* p = &mTargets[cTargetNum - 1];
@@ -91,7 +91,6 @@ protected:
             p->time = time;
             p->kind = kind;
         } while (--p >= &mTargets[0]);
-        mpTarget = &mTargets[0];
     }
 
 protected:

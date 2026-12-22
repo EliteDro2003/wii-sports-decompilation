@@ -34,6 +34,7 @@ void RPTnsPlayerMoveKabeuchi::OnStartPoint() {
 
     unk4C = mPos;
     SetTargets(mPos, 0.0f, 3);
+    mpTarget = &mTargets[0];
 }
 
 /**

@@ -38,8 +38,8 @@ void RPTnsPlayerMoveNormal::OnStartPoint() {
 
     RPTnsRuleBase* pRule =
         RPTnsMain::GetInstance()->GetSequenceManager()->GetRule();
-    int side = pRule->unkC;
     int server = pRule->mServerPosition;
+    int side = pRule->unkC;
 
     int position = 0;
     if (server != mpPlayer->GetTeam()) {
@@ -52,6 +52,7 @@ void RPTnsPlayerMoveNormal::OnStartPoint() {
     mPos = sPositions[position];
     unk4C = mPos;
     SetTargets(mPos, 0.0f, 3);
+    mpTarget = &mTargets[0];
 }
 
 /**
@@ -99,11 +100,7 @@ void RPTnsPlayerMoveNormal::VF_0x48() {
 
     if (unk2F8 <= 0 && unk304 == 0) {
         if (unk300 != 0) {
-            if (mpPlayer->GetFormation()) {
-                unk2E8 = 0.25f;
-            } else {
-                unk2E8 = 0.2f;
-            }
+            unk2E8 = mpPlayer->GetFormation() ? 0.25f : 0.2f;
         } else {
             unk2E8 = 0.25f;
         }
@@ -128,18 +125,17 @@ void RPTnsPlayerMoveNormal::VF_0x4C() {
 
     SetTargets(to, 0.0f, 3);
     mTargets[cTargetNum - 1].pos = sPositions[5];
+    mpTarget = &mTargets[0];
 
     if (mpPlayer->GetFormation()) {
         const nw4r::math::VEC3* pPos = mpPlayer->GetPlayerXor2()->GetPos();
         to = sPositions[5];
 
-        if (pPos->x >= 0.0f) {
-            to.x = pPos->x + 0.7f * (-54.625f - pPos->x);
-        } else {
-            to.x = pPos->x + 0.7f * (54.625f - pPos->x);
-        }
+        to.x = pPos->x >= 0.0f ? pPos->x + 0.7f * (-54.625f - pPos->x)
+                               : pPos->x + 0.7f * (54.625f - pPos->x);
 
-        f32 x = __fabsf(pPos->x);
+        f32 x = pPos->x;
+        x = __fabsf(x);
         if (x >= 40.0f) {
             f32 rate = (x - 40.0f) / 20.0f;
             if (rate > 1.0f) {
