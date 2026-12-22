@@ -10,16 +10,15 @@ _Last updated: 2026-12-22_
 Written at the end of the session on 2026-12-22. Start here.
 
 - **State.** The first Tennis round is merged into `master` and built: 59.35% matched, 47.49% linked, hash OK. Tennis went from 0 to 56 of 75 units linked and 970 of 1045 functions matched.
-- **Not pushed.** The owner has not approved a push for this round. `git log origin/master..master` shows what is waiting.
+- **Pushed.** `origin/master` has the whole round (2026-12-22).
 - **Nothing is running.** All agents finished, and all their branches are merged. The unfinished units are listed below.
 
 To pick up again:
 
 1. Run `git status` and the daily sync (see CLAUDE.md).
-2. Ask the owner about the push, if it has not happened yet.
-3. Continue with Tennis. 19 units are left, closest first: `RPTnsPlayer` 100/101, `RPTnsSwing` 16/17, `RPTnsBall` 33/34, `RPTnsRuleMatch` 10/11, `RPTnsCtrlCpuTrainer` 10/11, `RPTnsRuleNeraiuchi` 7/8, `RPTnsReplay` 3/4, `RPTnsCameraGameSet` 6/7, `RPTnsPole` 22/24, `RPTnsSequenceVs` 8/10, `RPTnsAudience` 20/23, `RPTnsTarget` 25/28, `RPTnsServerIcon2D` 15/18, `RPTnsMiss2D` 15/18, `RPTnsMiiManager` 16/19, `RPTnsCameraManager` 0/8, `RPTnsDemoCameraCtrl` 0/8, `RPTnsWall` 17/26, `RPTnsPlayerManager` 0/23. What is open in each one, and what was already tried, is under Open follow-ups.
-4. Good first tasks: write `RPTnsCameraManager`, `RPTnsDemoCameraCtrl` and `RPTnsPlayerManager`. None of them has a source yet. The camera headers that the camera manager needs exist; `RPTnsPlayerManager` still needs its own header. Then finish the draft of `RPTnsWall`. After those, try the units that are one function short, with the habits in the Tennis section of [docs/matching.md](docs/matching.md).
-5. After Tennis: Golf, Baseball and Boxing. Baseball seems to contain copies of the 2D sound actor that is matched now (see Open follow-ups).
+2. Continue with Tennis. 19 units are left, closest first: `RPTnsPlayer` 100/101, `RPTnsSwing` 16/17, `RPTnsBall` 33/34, `RPTnsRuleMatch` 10/11, `RPTnsCtrlCpuTrainer` 10/11, `RPTnsRuleNeraiuchi` 7/8, `RPTnsReplay` 3/4, `RPTnsCameraGameSet` 6/7, `RPTnsPole` 22/24, `RPTnsSequenceVs` 8/10, `RPTnsAudience` 20/23, `RPTnsTarget` 25/28, `RPTnsServerIcon2D` 15/18, `RPTnsMiss2D` 15/18, `RPTnsMiiManager` 16/19, `RPTnsCameraManager` 0/8, `RPTnsDemoCameraCtrl` 0/8, `RPTnsWall` 17/26, `RPTnsPlayerManager` 0/23. What is open in each one, and what was already tried, is under Open follow-ups.
+3. Good first tasks: write `RPTnsCameraManager`, `RPTnsDemoCameraCtrl` and `RPTnsPlayerManager`. None of them has a source yet. The camera headers that the camera manager needs exist; `RPTnsPlayerManager` still needs its own header. Then finish the draft of `RPTnsWall`. After those, try the units that are one function short, with the habits in the Tennis section of [docs/matching.md](docs/matching.md).
+4. After Tennis: Golf, Baseball and Boxing. Baseball seems to contain copies of the 2D sound actor that is matched now (see Open follow-ups).
 
 How the round was run:
 
