@@ -119,10 +119,6 @@ private:
     void ResetPanes();
 
 private:
-    //! Cursor position while the pointer is off the screen
-    static const f32 CURSOR_POS_NONE;
-
-private:
     s32 mState;                           // at 0x4
     s32 mCursorState;                     // at 0x8 (2: off the back button)
     u8 _C[0x24 - 0xC];                    // at 0xC

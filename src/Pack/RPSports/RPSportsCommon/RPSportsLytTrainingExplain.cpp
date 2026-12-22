@@ -45,6 +45,12 @@ struct MsgId {
 
 } // namespace
 
+// Cursor position while the pointer is off the screen.
+// TODO: The type is a guess. The original loads one -5000.0f from
+// its own .sdata2 object, ahead of the literals. A scalar const gets folded
+// into the literal pool, and only element 0 is ever read.
+static const f32 sCursorPosNone[2] = {-5000.0f, 0.0f};
+
 static const MsgId sTitleMsgs[15] = {
     {0x514, 0},  {0x51E, 0},  {0x528, 0},  {0x8FC, 0},  {0x906, 0},
     {0x910, 0},  {0x189C, 0}, {0x18B0, 0}, {0x18A6, 0}, {0xCE4, 0},
@@ -271,8 +277,8 @@ void RPSportsLytTrainingExplain::Calc() {
     EGG::CoreStatus status =
         *RPSysCoreController::getActiveController()->getCoreStatus();
 
-    mCursorPos.x = CURSOR_POS_NONE;
-    mCursorPos.y = CURSOR_POS_NONE;
+    mCursorPos.x = sCursorPosNone[0];
+    mCursorPos.y = sCursorPosNone[0];
 
     bool valid;
     if (status.dpd_valid_fg > 0) {
@@ -344,6 +350,3 @@ void RPSportsLytTrainingExplain::ResetPanes() {
     mButtonState = EButtonState_Idle;
     pLayout->findPane("W_tairyoku_00")->SetVisible(false);
 }
-
-// Defined last, so that Calc loads it instead of folding it.
-const f32 RPSportsLytTrainingExplain::CURSOR_POS_NONE = -5000.0f;
