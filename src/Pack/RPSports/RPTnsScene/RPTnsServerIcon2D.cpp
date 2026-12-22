@@ -1,36 +1,17 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsServerIcon2D.h>
 
+#include <Pack/RPSports/RPTnsScene/RPTnsDrawManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
 #include <nw4r/math.h>
 
-// TODO: use RPTnsDrawManager.h
-struct RPTnsDrawManagerView {
-    u8 unk0[0x20];
-    int mIsSplit; // at 0x20
-};
-extern "C" int fn_8023198C(RPTnsDrawManagerView* pMgr, int viewNo,
-                           const nw4r::math::VEC3& rPos,
-                           nw4r::math::VEC3* pOut);
-extern "C" void fn_8023191C(RPTnsDrawManagerView* pMgr, nw4r::math::VEC3* pOut,
-                            const nw4r::math::VEC3& rPos);
-
-// TODO: use RPTnsMain.h
-struct RPTnsMainView {
-    u8 unk0[0x14];
-    RPTnsDrawManagerView* mpDrawManager; // at 0x14
-    u8 unk18[0x34 - 0x18];
-    RPSysMessage* mpMessage; // at 0x34
-};
-extern "C" RPTnsMainView* lbl_804BF768;
-
-// TODO: use RPTnsPlayer.h
-class RPTnsPlayer {
-public:
-    u8 unk0[0x44];
-    nw4r::math::VEC3 mPos; // at 0x44
-};
+// TODO: Method of RPTnsDrawManager that its header doesn't declare yet
+extern "C" void fn_8023191C(const RPTnsDrawManager* pMgr,
+                            const nw4r::math::VEC3* pPos,
+                            nw4r::math::VEC3* pOut);
 
 RPTnsServerIcon2DItem::RPTnsServerIcon2DItem() : mFlags(0) {}
 
@@ -108,10 +89,10 @@ void RPTnsServerIcon2DItem::OnUpdate() {
     pos.y += 14.0f;
 
     nw4r::math::VEC3 screen;
-    int visible = fn_8023198C(lbl_804BF768->mpDrawManager, mViewNo, pos,
-                              &screen);
+    BOOL visible = RPTnsMain::GetInstance()->GetDrawManager()->WorldToScreen(
+        mViewNo, &pos, &screen);
     mpPaneRoot->SetVisible(visible);
-    fn_8023191C(lbl_804BF768->mpDrawManager, &screen, screen);
+    fn_8023191C(RPTnsMain::GetInstance()->GetDrawManager(), &screen, &screen);
     mpPaneRoot->SetTranslate(screen);
 
     mpLayout->calc();
@@ -129,7 +110,8 @@ inline void RPTnsServerIcon2DItem::Setup(RPTnsPlayer* pPlayer, int viewNo,
 
     const u32 groups[] = {0x526C, 0x5276};
     const u32 indices[] = {0, 0};
-    mpText->setMessage(lbl_804BF768->mpMessage, groups[mark], indices[mark]);
+    mpText->setMessage(RPTnsMain::GetInstance()->GetMessage(), groups[mark],
+                       indices[mark]);
 }
 
 // TODO: Not matched. The original calls the item constructor, the list
@@ -180,7 +162,7 @@ void RPTnsServerIcon2D::OnDraw() {
 }
 
 void RPTnsServerIcon2D::Show(RPTnsPlayer* pPlayer, int mark) {
-    int i = lbl_804BF768->mpDrawManager->mIsSplit ? 1 : 0;
+    int i = RPTnsMain::GetInstance()->GetDrawManager()->mIsSplit ? 1 : 0;
     do {
         RPTnsServerIcon2DItem* pItem = mpPool->Alloc();
         if (pItem == NULL) {
