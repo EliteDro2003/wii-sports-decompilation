@@ -70,6 +70,11 @@ public:
         return (mTexFlags & ETexFlag_MipMap) != 0;
     }
 
+    // NOTE: Name is a guess (RPSportsWipeText3D).
+    void SetEfbFlags(u16 flags) {
+        mEfbFlags = flags;
+    }
+
 private:
     /**
      * @brief EFB setting flag

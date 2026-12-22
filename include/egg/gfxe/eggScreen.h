@@ -85,6 +85,14 @@ public:
     void SetPosition(const nw4r::math::VEC2& rPos) {
         mPosition = rPos;
     }
+    // NOTE: Name is a guess (RPSportsWipeText3D).
+    void SetPosSize(f32 x, f32 y, f32 width, f32 height) {
+        mFlags |= FLAG_DIRTY;
+        mPosition.x = x;
+        mPosition.y = y;
+        SetSizeX(width);
+        SetSizeY(height);
+    }
 
     static void SetTVMode(TVMode tvMode);
     static void SetTVModeDefault();
