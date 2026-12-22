@@ -3,9 +3,7 @@
 #include <math.h>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
-// TODO: The relocation helper and the sphere searches fn_8033554C and
-// fn_803358B4, the sphere-prism tests fn_803349E0 and fn_80334EFC and the
-// demo step fn_80335DB0 are decompiled.
+// TODO: fn_803349E0 does not match yet.
 
 // A resource header whose first four words are offsets from its start
 struct RPBowResHeader {
@@ -92,8 +90,11 @@ static inline f32 GetPrismNormalX(const RPBowResHolder* pHolder, RPBowKclPrism* 
     return *reinterpret_cast<f32*>(pNormals + pPrism->faceIndex * 0xC);
 }
 
-// The training flags the demo step sets. Each change also clears "pressed".
 extern "C" {
+
+BOOL fn_80334EFC(const RPBowResHolder* pHolder, RPBowKclContact* pHits, int* pNum,
+                 int maxHits, RPBowKclPrism* pPrism, RPBowKclPoint* pPos,
+                 f32 radius);
 
 /**
  * @brief Copies a resource header once and turns its offsets into pointers
@@ -118,185 +119,314 @@ void fn_80335CE4(RPBowResHolder* pHolder, RPBowResHeader* pSrc) {
     pHdr->offset3 = reinterpret_cast<u32>(pSrc) + pSrc->offset3;
 }
 
+/**
+ * @brief Finds the prisms near a sphere that face the right way, with a one-unit margin
+ */
+int fn_803358B4(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
+                const RPBowKclPoint* pPos, f32 radius) {
+    nw4r::math::_VEC3 pos;
+    nw4r::math::_VEC3 min;
+    nw4r::math::_VEC3 max;
+    RPBowKclHeader* pHeader;
+    int num;
+    nw4r::math::VEC3* pPoint;
+    int minX;
+    int minY;
+    int minZ;
+    int maxX;
+    int maxY;
+    int maxZ;
+    u32 x;
+    u32 y;
+    u32 z;
+    int lenX;
+    int stepY;
+    int stepZ;
+    int bestLen;
+    u16* pList;
+    u16* pBest;
+    u16* pPrev;
+    pos.x = pPos->x;
+    pos.y = pPos->y;
+    pos.z = pPos->z;
+    num = 0;
+    pBest = NULL;
+    pPrev = NULL;
+    pPoint = static_cast<nw4r::math::VEC3*>(&pos);
+    pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
+    min.x = pos.x - radius;
+    min.y = pos.y - radius;
+    min.z = pos.z - radius;
+    max.x = pos.x + radius;
+    max.y = pos.y + radius;
+    max.z = pos.z + radius;
+
+    minX = (int)(min.x - pHeader->minX);
+    minX -= 1;
+    if (minX < 0) {
+        minX = 0;
+    }
+    minY = (int)(min.y - pHeader->minY);
+    minY -= 1;
+    if (minY < 0) {
+        minY = 0;
+    }
+    minZ = (int)(min.z - pHeader->minZ);
+    minZ -= 1;
+    if (minZ < 0) {
+        minZ = 0;
+    }
+
+    maxX = (int)(max.x - pHeader->minX);
+    maxX += 1;
+    if (maxX > ~pHeader->maskX) {
+        maxX = ~pHeader->maskX;
+    }
+    maxY = (int)(max.y - pHeader->minY);
+    maxY += 1;
+    if (maxY > ~pHeader->maskY) {
+        maxY = ~pHeader->maskY;
+    }
+    maxZ = (int)(max.z - pHeader->minZ);
+    maxZ += 1;
+    if (maxZ > ~pHeader->maskZ) {
+        maxZ = ~pHeader->maskZ;
+    }
+
+    if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
+        return 0;
+    }
+
+    z = minZ;
+    do {
+        stepZ = 1000000;
+        y = minY;
+        do {
+            stepY = 1000000;
+            bestLen = 0;
+            x = minX;
+            do {
+                u8* pBlock = pHeader->pBlocks;
+                u32 shift = pHeader->blockShift;
+                u32 index = (((z >> shift) << pHeader->zShift) |
+                             ((y >> shift) << pHeader->yShift) | (x >> shift)) *
+                            4;
+
+                s32 offset;
+                while ((offset = *reinterpret_cast<s32*>(pBlock + index)) >= 0) {
+                    shift--;
+                    pBlock += offset;
+                    index = ((((z >> shift) & 1) << 2) |
+                             (((y >> shift) & 1) << 1) | ((x >> shift) & 1)) *
+                            4;
+                }
+
+                int size = 1 << shift;
+                int mask = size - 1;
+                pList = reinterpret_cast<u16*>(pBlock + (offset & 0x7FFFFFFF));
+                int lenZ = size - (z & mask);
+                lenX = size - (x & mask);
+                int lenY = size - (y & mask);
+
+                if (lenZ < stepZ) {
+                    stepZ = lenZ;
+                }
+                if (lenY < stepY) {
+                    stepY = lenY;
+                }
+                if (lenY > bestLen && pList[1] != 0) {
+                    bestLen = lenY;
+                    pBest = pList;
+                }
+
+                if (pList != pPrev) {
+                    while (*++pList != 0) {
+                        RPBowKclPrism* pPrism = reinterpret_cast<RPBowKclPrism*>(
+                            pHeader->pPrisms + *pList * 0x10);
+                        if (GetPrismAttribute(pPrism) == 8) {
+                            if (pPos->x < 8.75682f) {
+                                if (GetPrismNormalX(pHolder, pPrism) > 0.0f) {
+                                    continue;
+                                }
+                            } else {
+                                if (GetPrismNormalX(pHolder, pPrism) < 0.0f) {
+                                    continue;
+                                }
+                            }
+                        }
+
+                        BOOL found = FALSE;
+                        for (int i = 0; i < num; i++) {
+                            if (reinterpret_cast<RPBowKclPrism*>(pHits[i].pPrism) == pPrism) {
+                                found = TRUE;
+                                break;
+                            }
+                        }
+
+                        if (!found) {
+                            fn_80334EFC(pHolder, reinterpret_cast<RPBowKclContact*>(pHits),
+                                        &num, maxHits, pPrism, pPoint, radius);
+                        }
+                    }
+                }
+
+                x += lenX;
+            } while (x <= maxX);
+
+            y += stepY;
+            pPrev = pBest;
+        } while (y <= maxY);
+
+        z += stepZ;
+    } while (z <= maxZ);
+
+    return num;
+}
 
 /**
- * @brief Tests a sphere against a prism given by its vectors
+ * @brief Finds every prism near a sphere and collects the hits
  */
-BOOL fn_803349E0(RPBowKclContact* pHit, const RPBowKclPoint* pPos,
-                 const RPBowKclPoint* pVertex, const RPBowKclPoint* pFace,
-                 const RPBowKclPoint* pEdge0, const RPBowKclPoint* pEdge2,
-                 const RPBowKclPoint* pEdge1, f32 radius, f32 height) {
-    f32 radiusSq = radius * radius;
+int fn_8033554C(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
+                const RPBowKclPoint* pPos, f32 radius) {
+    nw4r::math::_VEC3 pos;
+    nw4r::math::_VEC3 min;
+    nw4r::math::_VEC3 max;
+    RPBowKclHeader* pHeader;
+    int num;
+    nw4r::math::VEC3* pPoint;
+    int minX;
+    int minY;
+    int minZ;
+    int maxX;
+    int maxY;
+    int maxZ;
+    u32 x;
+    u32 y;
+    u32 z;
+    int lenX;
+    int stepY;
+    int stepZ;
+    int bestLen;
+    u16* pList;
+    u16* pBest;
+    u16* pPrev;
+    pos.x = pPos->x;
+    pos.y = pPos->y;
+    pos.z = pPos->z;
+    num = 0;
+    pBest = NULL;
+    pPrev = NULL;
+    pPoint = static_cast<nw4r::math::VEC3*>(&pos);
+    pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
+    min.x = pos.x - radius;
+    min.y = pos.y - radius;
+    min.z = pos.z - radius;
+    max.x = pos.x + radius;
+    max.y = pos.y + radius;
+    max.z = pos.z + radius;
 
-    RPBowKclPoint rel;
-    f32 d[4];
-    f32 dist;
-    f32 cos;
-    f32 sq;
-
-    rel.x = pPos->x - pVertex->x;
-    rel.y = pPos->y - pVertex->y;
-    rel.z = pPos->z - pVertex->z;
-
-    d[1] = KclDot(&rel, pEdge0);
-    if (d[1] >= radius) {
-        return FALSE;
+    minX = (int)(min.x - pHeader->minX);
+    if (minX < 0) {
+        minX = 0;
+    }
+    minY = (int)(min.y - pHeader->minY);
+    if (minY < 0) {
+        minY = 0;
+    }
+    minZ = (int)(min.z - pHeader->minZ);
+    if (minZ < 0) {
+        minZ = 0;
     }
 
-    d[2] = KclDot(&rel, pEdge1);
-    if (d[2] >= radius) {
-        return FALSE;
+    maxX = (int)(max.x - pHeader->minX);
+    if (maxX > ~pHeader->maskX) {
+        maxX = ~pHeader->maskX;
+    }
+    maxY = (int)(max.y - pHeader->minY);
+    if (maxY > ~pHeader->maskY) {
+        maxY = ~pHeader->maskY;
+    }
+    maxZ = (int)(max.z - pHeader->minZ);
+    if (maxZ > ~pHeader->maskZ) {
+        maxZ = ~pHeader->maskZ;
     }
 
-    d[3] = KclDot(&rel, pEdge2) - height;
-    if (d[3] >= radius) {
-        return FALSE;
+    if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
+        return 0;
     }
 
-    d[0] = KclDot(&rel, pFace);
-    dist = radius - d[0];
-    if (dist < 0.0f || dist > 1.8f) {
-        return FALSE;
-    }
+    z = minZ;
+    do {
+        stepZ = 1000000;
+        y = minY;
+        do {
+            stepY = 1000000;
+            bestLen = 0;
+            x = minX;
+            do {
+                u8* pBlock = pHeader->pBlocks;
+                u32 shift = pHeader->blockShift;
+                u32 index = (((z >> shift) << pHeader->zShift) |
+                             ((y >> shift) << pHeader->yShift) | (x >> shift)) *
+                            4;
 
-    if (d[1] > d[2]) {
-        if (!(d[1] > d[3])) {
-            goto max2;
-        }
-        goto max0;
-    } else {
-        if (!(d[2] > d[3])) {
-            goto max2;
-        }
-        goto max1;
-    }
+                s32 offset;
+                while ((offset = *reinterpret_cast<s32*>(pBlock + index)) >= 0) {
+                    shift--;
+                    pBlock += offset;
+                    index = ((((z >> shift) & 1) << 2) |
+                             (((y >> shift) & 1) << 1) | ((x >> shift) & 1)) *
+                            4;
+                }
 
-max0:
-    if (d[1] <= 0.0f) {
-        goto hit;
-    }
-    if (d[2] > d[3]) {
-        cos = KclDot(pEdge0, pEdge1);
-        if (!(cos * d[1] > d[2])) {
-            goto edge01;
-        }
-        goto corner0;
-    } else {
-        cos = KclDot(pEdge0, pEdge2);
-        if (!(cos * d[1] > d[3])) {
-            goto edge20;
-        }
-        goto corner0;
-    }
+                int size = 1 << shift;
+                int mask = size - 1;
+                pList = reinterpret_cast<u16*>(pBlock + (offset & 0x7FFFFFFF));
+                int lenZ = size - (z & mask);
+                lenX = size - (x & mask);
+                int lenY = size - (y & mask);
 
-max1:
-    if (d[2] <= 0.0f) {
-        goto hit;
-    }
-    if (d[3] > d[1]) {
-        cos = KclDot(pEdge1, pEdge2);
-        if (!(cos * d[2] > d[3])) {
-            goto edge12;
-        }
-        goto corner1;
-    } else {
-        cos = KclDot(pEdge1, pEdge0);
-        if (!(cos * d[2] > d[1])) {
-            goto edge01;
-        }
-        goto corner1;
-    }
+                if (lenZ < stepZ) {
+                    stepZ = lenZ;
+                }
+                if (lenY < stepY) {
+                    stepY = lenY;
+                }
+                if (lenY > bestLen && pList[1] != 0) {
+                    bestLen = lenY;
+                    pBest = pList;
+                }
 
-max2:
-    if (d[3] <= 0.0f) {
-        goto hit;
-    }
-    if (d[1] > d[2]) {
-        cos = KclDot(pEdge2, pEdge0);
-        if (!(cos * d[3] > d[1])) {
-            goto edge20;
-        }
-        goto corner2;
-    } else {
-        cos = KclDot(pEdge2, pEdge1);
-        if (!(cos * d[3] > d[2])) {
-            goto edge12;
-        }
-        goto corner2;
-    }
+                if (pList != pPrev) {
+                    while (*++pList != 0) {
+                        RPBowKclPrism* pPrism = reinterpret_cast<RPBowKclPrism*>(
+                            pHeader->pPrisms + *pList * 0x10);
+                        BOOL found = FALSE;
+                        for (int i = 0; i < num; i++) {
+                            if (reinterpret_cast<RPBowKclPrism*>(pHits[i].pPrism) == pPrism) {
+                                found = TRUE;
+                                break;
+                            }
+                        }
 
-corner0:
-    if (d[1] > d[0]) {
-        return FALSE;
-    }
-    sq = radiusSq - d[1] * d[1];
-    goto check;
+                        if (!found) {
+                            fn_80334EFC(pHolder, reinterpret_cast<RPBowKclContact*>(pHits),
+                                        &num, maxHits, pPrism, pPoint, radius);
+                        }
+                    }
+                }
 
-corner1:
-    if (d[2] > d[0]) {
-        return FALSE;
-    }
-    sq = radiusSq - d[2] * d[2];
-    goto check;
+                x += lenX;
+            } while (x <= maxX);
 
-corner2:
-    if (d[3] > d[0]) {
-        return FALSE;
-    }
-    sq = radiusSq - d[3] * d[3];
-    goto check;
+            y += stepY;
+            pPrev = pBest;
+        } while (y <= maxY);
 
-edge01: {
-    f32 t = (cos * d[2] - d[1]) / (cos * cos - 1.0f);
-    f32 s = d[2] - t * cos;
-    rel.x = t * pEdge0->x + s * pEdge1->x;
-    rel.y = t * pEdge0->y + s * pEdge1->y;
-    rel.z = t * pEdge0->z + s * pEdge1->z;
-    goto edge;
-}
+        z += stepZ;
+    } while (z <= maxZ);
 
-edge12: {
-    f32 t = (cos * d[3] - d[2]) / (cos * cos - 1.0f);
-    f32 s = d[3] - t * cos;
-    rel.x = t * pEdge1->x + s * pEdge2->x;
-    rel.y = t * pEdge1->y + s * pEdge2->y;
-    rel.z = t * pEdge1->z + s * pEdge2->z;
-    goto edge;
-}
-
-edge20: {
-    f32 t = (cos * d[1] - d[3]) / (cos * cos - 1.0f);
-    f32 s = d[1] - t * cos;
-    rel.x = t * pEdge2->x + s * pEdge0->x;
-    rel.y = t * pEdge2->y + s * pEdge0->y;
-    rel.z = t * pEdge2->z + s * pEdge0->z;
-}
-
-edge: {
-    f32 lenSq = rel.x * rel.x + rel.y * rel.y + rel.z * rel.z;
-    f32 len = sqrtf(lenSq);
-    if (len > d[0] || len >= radius) {
-        return FALSE;
-    }
-    sq = radiusSq - lenSq;
-}
-
-check:
-    dist = sqrtf(sq) - d[0];
-    if (dist < 0.0f) {
-        return FALSE;
-    }
-
-hit:
-    pHit->pos.x = pVertex->x;
-    pHit->pos.y = pVertex->y;
-    pHit->pos.z = pVertex->z;
-    pHit->face.x = pFace->x;
-    pHit->face.y = pFace->y;
-    pHit->face.z = pFace->z;
-    pHit->dist = dist;
-    pHit->attribute = 0;
-    return TRUE;
+    return num;
 }
 
 /**
@@ -497,315 +627,186 @@ hit:
     return TRUE;
 }
 
+// TODO: The code is equal; the float registers differ.
 /**
- * @brief Finds every prism near a sphere and collects the hits
+ * @brief Tests a sphere against a prism given by its vectors
  */
-int fn_8033554C(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
-                const RPBowKclPoint* pPos, f32 radius) {
-    nw4r::math::_VEC3 pos;
-    nw4r::math::_VEC3 min;
-    nw4r::math::_VEC3 max;
-    RPBowKclHeader* pHeader;
-    int num;
-    nw4r::math::VEC3* pPoint;
-    int minX;
-    int minY;
-    int minZ;
-    int maxX;
-    int maxY;
-    int maxZ;
-    u32 x;
-    u32 y;
-    u32 z;
-    int lenX;
-    int stepY;
-    int stepZ;
-    int bestLen;
-    u16* pList;
-    u16* pBest;
-    u16* pPrev;
-    pos.x = pPos->x;
-    pos.y = pPos->y;
-    pos.z = pPos->z;
-    num = 0;
-    pBest = NULL;
-    pPrev = NULL;
-    pPoint = static_cast<nw4r::math::VEC3*>(&pos);
-    pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
-    min.x = pos.x - radius;
-    min.y = pos.y - radius;
-    min.z = pos.z - radius;
-    max.x = pos.x + radius;
-    max.y = pos.y + radius;
-    max.z = pos.z + radius;
+BOOL fn_803349E0(RPBowKclContact* pHit, const RPBowKclPoint* pPos,
+                 const RPBowKclPoint* pVertex, const RPBowKclPoint* pFace,
+                 const RPBowKclPoint* pEdge0, const RPBowKclPoint* pEdge2,
+                 const RPBowKclPoint* pEdge1, f32 radius, f32 height) {
+    f32 radiusSq = radius * radius;
 
-    minX = (int)(min.x - pHeader->minX);
-    if (minX < 0) {
-        minX = 0;
-    }
-    minY = (int)(min.y - pHeader->minY);
-    if (minY < 0) {
-        minY = 0;
-    }
-    minZ = (int)(min.z - pHeader->minZ);
-    if (minZ < 0) {
-        minZ = 0;
+    RPBowKclPoint rel;
+    f32 d[4];
+    f32 dist;
+    f32 cos;
+    f32 sq;
+
+    rel.x = pPos->x - pVertex->x;
+    rel.y = pPos->y - pVertex->y;
+    f32 relZ = pPos->z - pVertex->z;
+    rel.z = relZ;
+
+    d[1] = KclDot(&rel, pEdge0);
+    if (d[1] >= radius) {
+        return FALSE;
     }
 
-    maxX = (int)(max.x - pHeader->minX);
-    if (maxX > ~pHeader->maskX) {
-        maxX = ~pHeader->maskX;
-    }
-    maxY = (int)(max.y - pHeader->minY);
-    if (maxY > ~pHeader->maskY) {
-        maxY = ~pHeader->maskY;
-    }
-    maxZ = (int)(max.z - pHeader->minZ);
-    if (maxZ > ~pHeader->maskZ) {
-        maxZ = ~pHeader->maskZ;
+    d[2] = KclDot(&rel, pEdge1);
+    if (d[2] >= radius) {
+        return FALSE;
     }
 
-    if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
-        return 0;
+    d[3] = KclDot(&rel, pEdge2) - height;
+    if (d[3] >= radius) {
+        return FALSE;
     }
 
-    z = minZ;
-    do {
-        stepZ = 1000000;
-        y = minY;
-        do {
-            stepY = 1000000;
-            bestLen = 0;
-            x = minX;
-            do {
-                u8* pBlock = pHeader->pBlocks;
-                u32 shift = pHeader->blockShift;
-                u32 index = (((z >> shift) << pHeader->zShift) |
-                             ((y >> shift) << pHeader->yShift) | (x >> shift)) *
-                            4;
+    d[0] = KclDot(&rel, pFace);
+    dist = radius - d[0];
+    if (dist < 0.0f || dist > 1.8f) {
+        return FALSE;
+    }
 
-                s32 offset;
-                while ((offset = *reinterpret_cast<s32*>(pBlock + index)) >= 0) {
-                    shift--;
-                    pBlock += offset;
-                    index = ((((z >> shift) & 1) << 2) |
-                             (((y >> shift) & 1) << 1) | ((x >> shift) & 1)) *
-                            4;
-                }
+    if (d[1] > d[2]) {
+        if (!(d[1] > d[3])) {
+            goto max2;
+        }
+        goto max0;
+    } else {
+        if (!(d[2] > d[3])) {
+            goto max2;
+        }
+        goto max1;
+    }
 
-                int size = 1 << shift;
-                int mask = size - 1;
-                pList = reinterpret_cast<u16*>(pBlock + (offset & 0x7FFFFFFF));
-                int lenZ = size - (z & mask);
-                lenX = size - (x & mask);
-                int lenY = size - (y & mask);
+max0:
+    if (d[1] <= 0.0f) {
+        goto hit;
+    }
+    if (d[2] > d[3]) {
+        cos = KclDot(pEdge0, pEdge1);
+        if (!(cos * d[1] > d[2])) {
+            goto edge01;
+        }
+        goto corner0;
+    } else {
+        cos = KclDot(pEdge0, pEdge2);
+        if (!(cos * d[1] > d[3])) {
+            goto edge20;
+        }
+        goto corner0;
+    }
 
-                if (lenZ < stepZ) {
-                    stepZ = lenZ;
-                }
-                if (lenY < stepY) {
-                    stepY = lenY;
-                }
-                if (lenY > bestLen && pList[1] != 0) {
-                    bestLen = lenY;
-                    pBest = pList;
-                }
+max1:
+    if (d[2] <= 0.0f) {
+        goto hit;
+    }
+    if (d[3] > d[1]) {
+        cos = KclDot(pEdge1, pEdge2);
+        if (!(cos * d[2] > d[3])) {
+            goto edge12;
+        }
+        goto corner1;
+    } else {
+        cos = KclDot(pEdge1, pEdge0);
+        if (!(cos * d[2] > d[1])) {
+            goto edge01;
+        }
+        goto corner1;
+    }
 
-                if (pList != pPrev) {
-                    while (*++pList != 0) {
-                        RPBowKclPrism* pPrism = reinterpret_cast<RPBowKclPrism*>(
-                            pHeader->pPrisms + *pList * 0x10);
-                        BOOL found = FALSE;
-                        for (int i = 0; i < num; i++) {
-                            if (reinterpret_cast<RPBowKclPrism*>(pHits[i].pPrism) == pPrism) {
-                                found = TRUE;
-                                break;
-                            }
-                        }
+max2:
+    if (d[3] <= 0.0f) {
+        goto hit;
+    }
+    if (d[1] > d[2]) {
+        cos = KclDot(pEdge2, pEdge0);
+        if (!(cos * d[3] > d[1])) {
+            goto edge20;
+        }
+        goto corner2;
+    } else {
+        cos = KclDot(pEdge2, pEdge1);
+        if (!(cos * d[3] > d[2])) {
+            goto edge12;
+        }
+        goto corner2;
+    }
 
-                        if (!found) {
-                            fn_80334EFC(pHolder, reinterpret_cast<RPBowKclContact*>(pHits),
-                                        &num, maxHits, pPrism, pPoint, radius);
-                        }
-                    }
-                }
+corner0:
+    if (d[1] > d[0]) {
+        return FALSE;
+    }
+    sq = radiusSq - d[1] * d[1];
+    goto check;
 
-                x += lenX;
-            } while (x <= maxX);
+corner1:
+    if (d[2] > d[0]) {
+        return FALSE;
+    }
+    sq = radiusSq - d[2] * d[2];
+    goto check;
 
-            y += stepY;
-            pPrev = pBest;
-        } while (y <= maxY);
+corner2:
+    if (d[3] > d[0]) {
+        return FALSE;
+    }
+    sq = radiusSq - d[3] * d[3];
+    goto check;
 
-        z += stepZ;
-    } while (z <= maxZ);
-
-    return num;
+edge01: {
+    f32 t = (cos * d[2] - d[1]) / (cos * cos - 1.0f);
+    f32 s = d[2] - t * cos;
+    rel.x = t * pEdge0->x + s * pEdge1->x;
+    rel.y = t * pEdge0->y + s * pEdge1->y;
+    rel.z = t * pEdge0->z + s * pEdge1->z;
+    goto edge;
 }
 
+edge12: {
+    f32 t = (cos * d[3] - d[2]) / (cos * cos - 1.0f);
+    f32 s = d[3] - t * cos;
+    rel.x = t * pEdge1->x + s * pEdge2->x;
+    rel.y = t * pEdge1->y + s * pEdge2->y;
+    rel.z = t * pEdge1->z + s * pEdge2->z;
+    goto edge;
+}
 
-/**
- * @brief Finds the prisms near a sphere that face the right way, with a one-unit margin
- */
-int fn_803358B4(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
-                const RPBowKclPoint* pPos, f32 radius) {
-    nw4r::math::_VEC3 pos;
-    nw4r::math::_VEC3 min;
-    nw4r::math::_VEC3 max;
-    RPBowKclHeader* pHeader;
-    int num;
-    nw4r::math::VEC3* pPoint;
-    int minX;
-    int minY;
-    int minZ;
-    int maxX;
-    int maxY;
-    int maxZ;
-    u32 x;
-    u32 y;
-    u32 z;
-    int lenX;
-    int stepY;
-    int stepZ;
-    int bestLen;
-    u16* pList;
-    u16* pBest;
-    u16* pPrev;
-    pos.x = pPos->x;
-    pos.y = pPos->y;
-    pos.z = pPos->z;
-    num = 0;
-    pBest = NULL;
-    pPrev = NULL;
-    pPoint = static_cast<nw4r::math::VEC3*>(&pos);
-    pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
-    min.x = pos.x - radius;
-    min.y = pos.y - radius;
-    min.z = pos.z - radius;
-    max.x = pos.x + radius;
-    max.y = pos.y + radius;
-    max.z = pos.z + radius;
+edge20: {
+    f32 t = (cos * d[1] - d[3]) / (cos * cos - 1.0f);
+    f32 s = d[1] - t * cos;
+    rel.x = t * pEdge2->x + s * pEdge0->x;
+    rel.y = t * pEdge2->y + s * pEdge0->y;
+    rel.z = t * pEdge2->z + s * pEdge0->z;
+}
 
-    minX = (int)(min.x - pHeader->minX);
-    minX -= 1;
-    if (minX < 0) {
-        minX = 0;
+edge: {
+    f32 lenSq = rel.x * rel.x + rel.y * rel.y + rel.z * rel.z;
+    f32 len = sqrtf(lenSq);
+    if (len > d[0] || len >= radius) {
+        return FALSE;
     }
-    minY = (int)(min.y - pHeader->minY);
-    minY -= 1;
-    if (minY < 0) {
-        minY = 0;
-    }
-    minZ = (int)(min.z - pHeader->minZ);
-    minZ -= 1;
-    if (minZ < 0) {
-        minZ = 0;
+    sq = radiusSq - lenSq;
+}
+
+check:
+    dist = sqrtf(sq) - d[0];
+    if (dist < 0.0f) {
+        return FALSE;
     }
 
-    maxX = (int)(max.x - pHeader->minX);
-    maxX += 1;
-    if (maxX > ~pHeader->maskX) {
-        maxX = ~pHeader->maskX;
-    }
-    maxY = (int)(max.y - pHeader->minY);
-    maxY += 1;
-    if (maxY > ~pHeader->maskY) {
-        maxY = ~pHeader->maskY;
-    }
-    maxZ = (int)(max.z - pHeader->minZ);
-    maxZ += 1;
-    if (maxZ > ~pHeader->maskZ) {
-        maxZ = ~pHeader->maskZ;
-    }
-
-    if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
-        return 0;
-    }
-
-    z = minZ;
-    do {
-        stepZ = 1000000;
-        y = minY;
-        do {
-            stepY = 1000000;
-            bestLen = 0;
-            x = minX;
-            do {
-                u8* pBlock = pHeader->pBlocks;
-                u32 shift = pHeader->blockShift;
-                u32 index = (((z >> shift) << pHeader->zShift) |
-                             ((y >> shift) << pHeader->yShift) | (x >> shift)) *
-                            4;
-
-                s32 offset;
-                while ((offset = *reinterpret_cast<s32*>(pBlock + index)) >= 0) {
-                    shift--;
-                    pBlock += offset;
-                    index = ((((z >> shift) & 1) << 2) |
-                             (((y >> shift) & 1) << 1) | ((x >> shift) & 1)) *
-                            4;
-                }
-
-                int size = 1 << shift;
-                int mask = size - 1;
-                pList = reinterpret_cast<u16*>(pBlock + (offset & 0x7FFFFFFF));
-                int lenZ = size - (z & mask);
-                lenX = size - (x & mask);
-                int lenY = size - (y & mask);
-
-                if (lenZ < stepZ) {
-                    stepZ = lenZ;
-                }
-                if (lenY < stepY) {
-                    stepY = lenY;
-                }
-                if (lenY > bestLen && pList[1] != 0) {
-                    bestLen = lenY;
-                    pBest = pList;
-                }
-
-                if (pList != pPrev) {
-                    while (*++pList != 0) {
-                        RPBowKclPrism* pPrism = reinterpret_cast<RPBowKclPrism*>(
-                            pHeader->pPrisms + *pList * 0x10);
-                        if (GetPrismAttribute(pPrism) == 8) {
-                            if (pPos->x < 8.75682f) {
-                                if (GetPrismNormalX(pHolder, pPrism) > 0.0f) {
-                                    continue;
-                                }
-                            } else {
-                                if (GetPrismNormalX(pHolder, pPrism) < 0.0f) {
-                                    continue;
-                                }
-                            }
-                        }
-
-                        BOOL found = FALSE;
-                        for (int i = 0; i < num; i++) {
-                            if (reinterpret_cast<RPBowKclPrism*>(pHits[i].pPrism) == pPrism) {
-                                found = TRUE;
-                                break;
-                            }
-                        }
-
-                        if (!found) {
-                            fn_80334EFC(pHolder, reinterpret_cast<RPBowKclContact*>(pHits),
-                                        &num, maxHits, pPrism, pPoint, radius);
-                        }
-                    }
-                }
-
-                x += lenX;
-            } while (x <= maxX);
-
-            y += stepY;
-            pPrev = pBest;
-        } while (y <= maxY);
-
-        z += stepZ;
-    } while (z <= maxZ);
-
-    return num;
+hit:
+    pHit->pos.x = pVertex->x;
+    pHit->pos.y = pVertex->y;
+    pHit->pos.z = pVertex->z;
+    pHit->face.x = pFace->x;
+    pHit->face.y = pFace->y;
+    pHit->face.z = pFace->z;
+    pHit->dist = dist;
+    pHit->attribute = 0;
+    return TRUE;
 }
 
 } // extern "C"
