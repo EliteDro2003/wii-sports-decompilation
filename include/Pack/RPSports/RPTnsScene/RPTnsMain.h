@@ -17,6 +17,7 @@ class RPTnsObjManager;
 class RPTnsPlayerManager;
 class RPTnsReplay;
 class RPTnsSequenceManager;
+class RPTnsSystemSound;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -96,6 +97,9 @@ public:
     }
     RPSysMessage* GetMessage() const {
         return mpMessage;
+    }
+    RPTnsSystemSound* GetSystemSound() const {
+        return static_cast<RPTnsSystemSound*>(mpSoundObject);
     }
 
 private:

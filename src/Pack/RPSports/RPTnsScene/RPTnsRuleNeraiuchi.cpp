@@ -5,29 +5,18 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLayoutManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsMiss2D.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsObjManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsObjPool.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPole.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 
 #include <nw4r/math.h>
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
-
-// TODO: use RPTnsMiss2D.h
-class RPTnsMiss2D {
-public:
-    void fn_80241D88(const nw4r::math::VEC3* pPos, int type, int time);
-};
-
-// TODO: use RPTnsPole.h
-class RPTnsPole {
-public:
-    BOOL fn_8022F7A4(const nw4r::math::VEC3* pPos);
-    void fn_802300E8();
-};
 
 /**
  * @brief Destructor
@@ -76,7 +65,7 @@ void RPTnsRuleNeraiuchi::Calc() {
             nw4r::math::VEC3 vel;
             pBall->Predict(480, &pos, &vel);
 
-            if (!pPole->fn_8022F7A4(&pos)) {
+            if (!pPole->IsBehindWall(&pos)) {
                 if (vel.z >= 0.0f || nw4r::math::VEC3Len(&vel) <= 0.01f) {
                     NotifyBallEvent(pBall, EEvent_MissTarget);
                 }
@@ -136,7 +125,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     switch (event) {
     case EEvent_Net: {
         if (pBall->mpPlayer->IsTurn()) {
-            RPTnsMain::GetInstance()->GetLayoutManager()->mpMiss->fn_80241D88(
+            RPTnsMain::GetInstance()->GetLayoutManager()->mpMiss->Show(
                 &pBall->GetPos(), 1, 160);
             NotifyBallEvent(pBall, EEvent_MissTarget);
         }
@@ -184,7 +173,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_MissTarget: {
-        RPTnsMain::GetInstance()->GetLayoutManager()->mpMiss->fn_80241D88(
+        RPTnsMain::GetInstance()->GetLayoutManager()->mpMiss->Show(
             &pBall->GetPos(), 1, 160);
 
         if (RPTnsConfig::GetInstance()->unk1C != 0) {
@@ -215,7 +204,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
             if (mState != EState_End && IsLastBall()) {
                 EndTest();
             } else {
-                RPTnsMain::GetInstance()->GetObjManager()->mpPole->fn_802300E8();
+                RPTnsMain::GetInstance()->GetObjManager()->mpPole->Widen();
             }
         } else {
             RP_GET_INSTANCE(RPSndAudioMgr)
