@@ -33,6 +33,15 @@ public:
     }
 
     /**
+     * @brief Random integer in [0, 0x7FFFFFFF]
+     */
+    static int Next() {
+        NextLcg();
+        NextLfsr();
+        return (sLcgState ^ sLfsrState) >> 1;
+    }
+
+    /**
      * @brief Random integer in [0, 0x7FFF]
      */
     static int Rand() {

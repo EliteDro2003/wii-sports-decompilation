@@ -58,7 +58,8 @@ void RPTnsCameraNormal::OnEnter() {
 void RPTnsCameraNormal::Calc() {}
 
 void RPTnsCameraNormal::OnCalcView() {
-    RPTnsBall* pBall = RPTnsMain::GetInstance()->GetBallManager()->GetFirstBall();
+    RPTnsBall* pBall =
+        RPTnsMain::GetInstance()->GetBallManager()->GetFirstBall();
     if (pBall != NULL) {
         if (0.0f == pBall->mVelocity.z && 0.0f == mBallVelocityZ) {
             mBallRate = 1.0f;
@@ -106,14 +107,12 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
     if (!RPTnsMain::GetInstance()->GetDrawManager()->mIsSplit) {
         RPTnsRuleBase* pRule =
             RPTnsMain::GetInstance()->GetSequenceManager()->GetRule();
-        int kind1 = RPTnsMain::GetInstance()
-                        ->GetPlayerManager()
-                        ->GetPlayer(pRule->mPlayers[1])
-                        ->mCtrlKind;
-        int kind3 = RPTnsMain::GetInstance()
-                        ->GetPlayerManager()
-                        ->GetPlayer(pRule->mPlayers[3])
-                        ->mCtrlKind;
+        RPTnsPlayerManager* pManager =
+            RPTnsMain::GetInstance()->GetPlayerManager();
+        RPTnsPlayer* pPlayer1 = pManager->GetPlayer(pRule->mPlayers[1]);
+        RPTnsPlayer* pPlayer3 = pManager->GetPlayer(pRule->mPlayers[3]);
+        int kind1 = pPlayer1->mCtrlKind;
+        int kind3 = pPlayer3->mCtrlKind;
         if (kind1 == 1 || kind3 == 1) {
             side = 1;
         }
@@ -164,15 +163,16 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
     if (!pManager->GetPlayer(front)->mIsActive) {
         front = back;
     }
-    RPTnsPlayer* pFront = pManager->GetPlayer(front);
-    RPTnsPlayer* pBack = pManager->GetPlayer(back);
+    RPTnsPlayer* pBack = pManager->mpPlayers[back];
+    RPTnsPlayer* pFront = pManager->mpPlayers[front];
 
     nw4r::math::VEC3 target;
     RPTnsBall* pBall = pFront->GetBall();
     if (pBall == NULL) {
         target = RPUtlDirMath::VEC3_ZERO;
     } else {
-        pBall->Predict(static_cast<int>(30.0f * mBallRate * pBall->mSpeedRate),
+        f32 speedRate = pBall->mSpeedRate;
+        pBall->Predict(static_cast<int>(30.0f * mBallRate * speedRate),
                        &target, NULL);
     }
 
@@ -313,31 +313,35 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
             break;
         }
 
+        int moveSide;
         // Move back if the targets are out on both sides
         if (isBelow) {
             goto back;
         }
         if (isBallOut) {
-            if (isFrontOut && frontSide == (ballSide ^ 1)) {
+            int other = ballSide ^ 1;
+            if (isFrontOut && frontSide == other) {
                 goto back;
             }
-            if (isBackOut && backSide == (ballSide ^ 1)) {
+            if (isBackOut && backSide == other) {
                 goto back;
             }
+            moveSide = ballSide;
         } else if (isFrontOut) {
-            if (isBackOut && backSide == (frontSide ^ 1)) {
+            int other = frontSide ^ 1;
+            if (isBackOut && backSide == other) {
                 goto back;
             }
-            ballSide = frontSide;
+            moveSide = frontSide;
         } else {
-            ballSide = backSide;
+            moveSide = backSide;
         }
-        if (lastSide == (ballSide ^ 1)) {
+        if ((moveSide ^ 1) == lastSide) {
             goto back;
         }
 
-        lastSide = ballSide;
-        if ((ballSide ^ side) == 0) {
+        lastSide = moveSide;
+        if ((moveSide ^ side) == 0) {
             pPos->x -= 0.5f;
         } else {
             pPos->x += 0.5f;
@@ -430,8 +434,9 @@ void RPTnsCameraNormal::GetView(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
 
 void RPTnsCameraNormal::GetViewDirect(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
                                       f32* pFovy) {
+    const nw4r::math::VEC3* pPrevPos;
     const RPTnsCameraBase* pPrevious = mpManager->mpPrevious;
-    const nw4r::math::VEC3& rPrevPos = pPrevious->mPos;
+    pPrevPos = &pPrevious->mPos;
     const RPUtlDir& rPrevDir = pPrevious->mDir;
     f32 prevFovy = pPrevious->mFovy;
     const nw4r::math::VEC3& rPos = mPos;
@@ -449,7 +454,7 @@ void RPTnsCameraNormal::GetViewDirect(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     mBlend += 0.15f * (mBlendTarget - mBlend);
 
     nw4r::math::VEC3 diff;
-    nw4r::math::VEC3Sub(&diff, &rPos, &rPrevPos);
+    nw4r::math::VEC3Sub(&diff, &rPos, pPrevPos);
     f32 sign = nw4r::math::VEC3Dot(&rPrevDir.x, &diff) >= 0.0f ? 1.0f : -1.0f;
     f32 prevLength = -500.0f;
     f32 length = 100.0f * sign;
@@ -458,12 +463,12 @@ void RPTnsCameraNormal::GetViewDirect(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     nw4r::math::VEC3 tangent;
     nw4r::math::VEC3Scale(&prevTangent, &rPrevDir.y, prevLength);
     nw4r::math::VEC3Scale(&tangent, &rDir.x, length);
-    RPUtlDirMath::Hermite(pPos, rPrevPos, rPos, prevTangent, tangent, mBlend);
+    RPUtlDirMath::Hermite(pPos, *pPrevPos, rPos, prevTangent, tangent, mBlend);
 
     nw4r::math::VEC3 prevTarget;
-    prevTarget.x = rPrevPos.x - 350.0f * rPrevDir.z.x;
-    prevTarget.y = rPrevPos.y - 350.0f * rPrevDir.z.y;
-    prevTarget.z = rPrevPos.z - 350.0f * rPrevDir.z.z;
+    prevTarget.x = pPrevPos->x - 350.0f * rPrevDir.z.x;
+    prevTarget.y = pPrevPos->y - 350.0f * rPrevDir.z.y;
+    prevTarget.z = pPrevPos->z - 350.0f * rPrevDir.z.z;
     nw4r::math::VEC3 ownTarget;
     ownTarget.x = rPos.x - 350.0f * rDir.z.x;
     ownTarget.y = rPos.y - 350.0f * rDir.z.y;
@@ -486,7 +491,8 @@ void RPTnsCameraNormal::GetViewDirect(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     if (up.x > 1.0f) {
         up.x = 1.0f;
     }
-    up.x = 0.1f * (up.x * up.x - 1.0f);
+    f32 square = up.x * up.x;
+    up.x = 0.1f * (square - 1.0f);
     up.y = 1.0f;
     up.z = 0.0f;
     nw4r::math::VEC3Normalize(&pDir->y, &up);
