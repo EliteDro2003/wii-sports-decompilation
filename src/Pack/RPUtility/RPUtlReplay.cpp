@@ -275,7 +275,7 @@ void RPUtlMotionKeyFrames::Clear(RPUtlMotionKey** ppKeys) {
     } while (--i >= 0);
 }
 
-void RPUtlMotionRecorder::ApplyKey(u16 /* id */, const Mtx /* mtx */,
+void RPUtlMotionRecorder::ApplyKey(u16 /* id */, Mtx /* mtx */,
                                    u32 /* data */) {}
 
 static inline f32 FromFixed(int v) { return v / 64.0f; }

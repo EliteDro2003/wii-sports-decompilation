@@ -31,7 +31,7 @@ public:
 public:
     RPTnsReplay();
 
-    virtual void ApplyKey(u16 id, const Mtx mtx, u32 data); // at 0x8
+    virtual void ApplyKey(u16 id, Mtx mtx, u32 data); // at 0x8
 
     /**
      * @brief Records or plays a frame

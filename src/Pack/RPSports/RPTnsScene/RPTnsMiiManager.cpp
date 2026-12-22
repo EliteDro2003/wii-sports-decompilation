@@ -141,7 +141,11 @@ void RPTnsMiiManager::CreateVs() {
     int indices[cCpuMax];
 
     // TODO Not matching: the original keeps pointers to the even
-    // entries and a separate counter for the odd ones
+    // entries and a separate counter for the odd ones. The closest shape so far
+    // is not used here because it moves every register: pIndex and pId step by 2
+    // in the loop header, copies of both (pIndices, pIds) are indexed with a
+    // local odd. Then only 13 lines differ besides the registers: the counter
+    // for odd, and the address of indices[odd], which should not be kept.
     for (i = 0; i < cPlayerNum; i++) {
         int odd = i * 2 + 1;
         RPTnsPlayerData* pData = mpCpuDatas[i];
@@ -458,18 +462,21 @@ void RPTnsMiiManager::LoadResourceVs() {
     } while (--i >= 0);
 }
 
-// TODO Not matching: the registers of the three loop pointers differ
+// TODO Not matching, 4 lines: the original keeps this + 0xC and loads
+// the icon at offset 0x78, here the pointer is this + 0x84. Without the
+// reference the registers of the loop pointers differ.
 void RPTnsMiiManager::LoadResourceTraining() {
     int i = cPlayerNum - 1;
     do {
         RPSysKokeshiOverloadInfo info(
             RPSysKokeshiManager::cClothesType_Favorite);
+        RPSysKokeshiIcon*& rIcon = mpPlayerIcons[i];
         mpPlayerAvatars[i][0]->mpPlayer =
             RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(i);
         mpPlayerAvatars[i][0]->LoadResource(&info);
 
-        if (mpPlayerIcons[i] != NULL) {
-            mpPlayerIcons[i]->LoadResource();
+        if (rIcon != NULL) {
+            rIcon->LoadResource();
         }
     } while (--i >= 0);
 
@@ -510,9 +517,7 @@ void RPTnsMiiManager::Reset() {
     } while (--i >= 0);
 }
 
-// TODO Not matching: the original stores each member of the set
-// before it loads the next one
-void RPTnsMiiManager::GetNextCpu(CpuSet* pSet, int cpu) const {
+void RPTnsMiiManager::GetNextCpu(CpuSet* pSet, int cpu) {
     int num = RPSportsBaseScene::GetInstance()->GetCpuData()->GetNum();
 
     const RPTnsPlayerData* pData = GetCpuData(cpu);
