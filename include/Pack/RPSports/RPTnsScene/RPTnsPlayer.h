@@ -10,6 +10,7 @@
 //! @{
 
 // Forward declarations
+class RPGrpModel;
 class RPGrpModelRecord;
 class RPGrpShadowTexture;
 class RPSportsFaceChanger;
@@ -20,15 +21,166 @@ class RPTnsCtrl;
 class RPTnsPlayerData;
 class RPTnsPlayerMoveBase;
 class RPTnsRacket;
+class RPTnsSound;
 class RPTnsSwing;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
 /**
+ * @brief Queue with a fixed capacity
+ *
+ * @tparam T Element type
+ */
+template <typename T> class RPTnsQueue {
+public:
+    /**
+     * @brief Constructor
+     *
+     * @param capacity Maximum number of elements
+     */
+    RPTnsQueue(int capacity) {
+        mpBegin = new T[capacity + 1];
+        mpLast = mpBegin + capacity;
+        Clear();
+    }
+
+    void Clear() {
+        mpHead = mpBegin;
+        mpIter = mpTail = mpBegin;
+    }
+
+    BOOL IsEmpty() const {
+        return mpHead == mpTail;
+    }
+
+    /**
+     * @brief Gets the first element, or NULL if the queue is empty
+     */
+    T Front() const {
+        if (mpHead == mpTail) {
+            return NULL;
+        }
+        return *mpHead;
+    }
+
+    BOOL Contains(T data) const {
+        for (T* p = mpHead; p != mpTail; p = Next(p)) {
+            if (data == *p) {
+                return TRUE;
+            }
+        }
+        return FALSE;
+    }
+
+    /**
+     * @brief Adds an element to the end, unless the queue is full
+     */
+    void Push(T data) {
+        if (Next(mpTail) != mpHead) {
+            *mpTail = data;
+            mpTail = Next(mpTail);
+        }
+    }
+
+    /**
+     * @brief Removes an element and closes the gap
+     *
+     * @return Whether the element was in the queue
+     */
+    BOOL Remove(T data) {
+        for (T* p = mpHead; p != mpTail; p = Next(p)) {
+            if (data == *p) {
+                for (T* pNext = Next(p); pNext != mpTail;
+                     pNext = Next(pNext)) {
+                    if (pNext == mpIter) {
+                        mpIter = p;
+                    }
+                    *p = *pNext;
+                    p = pNext;
+                }
+
+                if (mpTail == mpIter) {
+                    mpIter = mpTail = Prev(mpTail);
+                } else {
+                    mpTail = Prev(mpTail);
+                }
+                return TRUE;
+            }
+        }
+        return FALSE;
+    }
+
+private:
+    T* Next(T* p) const {
+        p++;
+        if (p > mpLast) {
+            p = mpBegin;
+        }
+        return p;
+    }
+    T* Prev(T* p) const {
+        p--;
+        if (p < mpBegin) {
+            p = mpLast;
+        }
+        return p;
+    }
+
+private:
+    T* mpBegin; // at 0x0
+    T* mpLast;  // at 0x4
+    T* mpHead;  // at 0x8
+    T* mpTail;  // at 0xC
+    T* mpIter;  // at 0x10
+};
+
+/**
  * @brief Tennis player
  */
 class RPTnsPlayer : public RP_DEBUG_STUB_2 {
+public:
+    enum { cBallNum = 10, cEffectNum = 6, cViewNum = 2 };
+
+    enum EState {
+        EState_None,
+        EState_Serve, //!< The player serves this point
+        EState_Rally,
+    };
+
+    enum EFlag {
+        EFlag_CanToss = 1 << 0,
+        EFlag_2 = 1 << 2,
+        EFlag_Hide = 1 << 3, //!< The model and the shadow are not drawn
+        EFlag_4 = 1 << 4,
+    };
+
+    /**
+     * @brief Side of the body that the ball comes to
+     */
+    enum ESide { ESide_0, ESide_1, ESide_None };
+
+    /**
+     * @brief Abilities for a skill level
+     */
+    struct Ability {
+        f32 level;     // at 0x0, 0-2
+        f32 walkSpeed; // at 0x4
+        f32 dashSpeed; // at 0x8, for the step at the start of a swing
+        f32 powerMax;  // at 0xC
+        f32 powerMin;  // at 0x10
+        f32 angleMax;  // at 0x14
+        f32 angleMin;  // at 0x18
+        f32 spinMax;   // at 0x1C
+        f32 spinMin;   // at 0x20, magnitude of the negative spin
+        f32 reach;     // at 0x24, chance that a CPU goes for a ball
+        // Used as angleMax and angleMin by the CPU player with formation bit 1
+        f32 formationAngleMax; // at 0x28
+        f32 formationAngleMin; // at 0x2C
+        f32 returnSpeed;       // at 0x30, for the walk back to the center
+        f32 timing;            // at 0x34, for the swings of a CPU
+    };
+
 public:
     RPTnsPlayer(int index);
     virtual ~RPTnsPlayer(); // at 0x8
@@ -82,37 +234,105 @@ public:
     RPTnsPlayer* GetPlayerXor1() const;
     RPTnsPlayer* GetPlayerXor2() const;
 
+    /**
+     * @brief Tests whether the player's team has to hit the next ball
+     */
+    BOOL IsTurn() const;
+    /**
+     * @brief Gets the team, which stays the same when the teams change ends
+     */
+    int GetTeam() const;
+
+    /**
+     * @brief Sets the abilities for a level (0-2)
+     */
+    void SetLevel(f32 level);
+    /**
+     * @brief Sets the level of a CPU from the players of the game
+     */
+    void UpdateLevel();
+
+    /**
+     * @brief Puts the player at the position for the end of the game
+     */
+    void StartGameSet();
+
+    /**
+     * @brief Creates the records for the replay
+     */
+    void CreateRecord(u16 frames, RPGrpModel* pModel0, RPGrpModel* pModel1);
+
+    /**
+     * @brief Tosses a ball for a serve
+     *
+     * @return Whether a ball was tossed
+     */
+    BOOL Toss(f32 power);
+    /**
+     * @brief Starts a swing
+     */
+    void Swing(int type);
+    /**
+     * @brief Hits a ball
+     */
+    void Shot(RPTnsBall* pBall);
+    /**
+     * @brief Updates the predicted path of a ball and tells the players
+     */
+    void UpdateBallPath(RPTnsBall* pBall);
+
+    /**
+     * @brief Gets the ball to look at: the tossed, next or last one
+     */
+    RPTnsBall* GetBall() const;
+    /**
+     * @brief Gets the position of GetBall, or zero if there is none
+     */
+    const nw4r::math::VEC3* GetBallPos() const;
+
+    // These call the movement
+    int GetMoveSide() const;
+    void MoveStep(int arg0);
+    void SetMoveMode(int mode);
+
+    // These save the state of the movement and the swing, and go back to it
+    void SaveState();
+    void RestoreState();
+
+    void StartEffect(BOOL isGood);
+    void StopEffect();
+
     void AddBall(RPTnsBall* pBall);
     void RemoveBall(RPTnsBall* pBall, BOOL isKeep);
 
 public:
-    void* mpSoundObject;                // at 0x4
-    RPTnsAvatarBase* mpAvatar;          // at 0x8
-    RPTnsPlayerMoveBase* mpMove;        // at 0xC
-    RPTnsCtrl* mpCtrl;                  // at 0x10
-    RPTnsSwing* mpSwing;                // at 0x14
-    RPGrpShadowTexture* mpShadow;       // at 0x18
-    RPTnsRacket* mpRacket;              // at 0x1C
-    RPSportsFaceChanger* mpFaceChanger; // at 0x20
-    RPGrpModelRecord* unk24;            // at 0x24
-    RPGrpModelRecord* unk28;            // at 0x28
-    int mDataIndex;                     // at 0x2C
-    int mCtrlKind;                      // at 0x30
-    int mMoveKind;                      // at 0x34
-    RPTnsPlayerData* mpData;            // at 0x38
-    BOOL mIsActive;                     // at 0x3C
-    int mIndex;                         // at 0x40
-    nw4r::math::VEC3 mPos;              // at 0x44, on the court
-    RPUtlDir mDir;                      // at 0x50, on the court
-    nw4r::math::VEC3 unk74;             // at 0x74
-    int unk80;                          // at 0x80
-    f32 unk84[(0xBC - 0x84) / sizeof(f32)];
-    int unkBC;               // at 0xBC, 1 if the player serves, else 2
-    u32 mFlags;              // at 0xC0
-    void* unkC4;             // at 0xC4, ring list (0x14) of RPTnsBall*
-    RPTnsBall* unkC8;        // at 0xC8
-    RPTnsBall* unkCC;        // at 0xCC
-    RPSysEffect* unkD0[6][2]; // at 0xD0
+    RPTnsSound* mpSoundObject;           // at 0x4
+    RPTnsAvatarBase* mpAvatar;           // at 0x8
+    RPTnsPlayerMoveBase* mpMove;         // at 0xC
+    RPTnsCtrl* mpCtrl;                   // at 0x10
+    RPTnsSwing* mpSwing;                 // at 0x14
+    RPGrpShadowTexture* mpShadow;        // at 0x18
+    RPTnsRacket* mpRacket;               // at 0x1C
+    RPSportsFaceChanger* mpFaceChanger;  // at 0x20
+    RPGrpModelRecord* mpRecord0;         // at 0x24
+    RPGrpModelRecord* mpRecord1;         // at 0x28
+    int mDataIndex;                      // at 0x2C
+    int mCtrlKind;                       // at 0x30
+    int mMoveKind;                       // at 0x34
+    RPTnsPlayerData* mpData;             // at 0x38
+    BOOL mIsActive;                      // at 0x3C
+    int mIndex;                          // at 0x40
+    nw4r::math::VEC3 mPos;               // at 0x44, on the court
+    RPUtlDir mDir;                       // at 0x50, on the court
+    nw4r::math::VEC3 mAvatarPos;         // at 0x74, below mPos
+    int mSide;                           // at 0x80, ESide
+    Ability mAbility;                    // at 0x84
+    int mState;                          // at 0xBC, EState
+    u32 mFlags;                          // at 0xC0
+    RPTnsQueue<RPTnsBall*>* mpBalls;     // at 0xC4, balls to hit
+    RPTnsBall* mpTossBall;               // at 0xC8
+    RPTnsBall* mpLastBall;               // at 0xCC
+    RPSysEffect* mpEffects[cEffectNum][cViewNum]; // at 0xD0
 };
 
 //! @}
