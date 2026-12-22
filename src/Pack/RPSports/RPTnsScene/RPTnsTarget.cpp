@@ -10,8 +10,9 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBallManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
-#include <Pack/RPSports/RPTnsScene/RPTnsRuleBase.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsRuleKabeuchi.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 #include <Pack/RPUtility/RPUtlRand.h>
 
@@ -23,51 +24,10 @@
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
-// TODO: use RPTnsRuleKabeuchi.h
-class RPTnsRuleKabeuchi : public RPTnsRuleBase {};
-
-// TODO: use RPTnsSound.h
-struct RPTnsBallSoundBase {
-    u8 unk0[0x78];
-};
-class RPTnsBallSound : public RPTnsBallSoundBase {
-public:
-    virtual void VF_0x8();
-    virtual void VF_0xC();
-    virtual void VF_0x10();
-    virtual void VF_0x14();
-    virtual void VF_0x18();
-    virtual void VF_0x1C();
-    virtual void VF_0x20();
-    virtual void VF_0x24();
-    virtual void VF_0x28();
-    virtual void VF_0x2C();
-    virtual void VF_0x30();
-    virtual void VF_0x34();
-    virtual void VF_0x38();
-    virtual void VF_0x3C();
-    virtual void VF_0x40();
-    virtual void VF_0x44();
-    virtual void VF_0x48();
-    virtual void VF_0x4C();
-    virtual void VF_0x50();
-    virtual void VF_0x54();
-    virtual void VF_0x58();
-    virtual void VF_0x5C();
-    virtual void StartSound(unsigned int id, int actor); // at 0x60
-};
-
 //! Speed that a piece gets from the ball, before scaling
 static nw4r::math::VEC3 sBreakVelocity(0.0f, 0.0f, 0.05f);
 //! Center of the texture of the target
 static nw4r::math::VEC3 sTextureCenter(0.5f, 0.5f, 0.0f);
-
-/**
- * @brief Gets the name of the material of the target
- */
-static const char* GetMaterialName() {
-    return "mato";
-}
 
 /******************************************************************************
  *
@@ -230,7 +190,7 @@ void RPTnsTargetModel::Load(const char* pName) {
     }
 
     mpModel->SetCallback(this);
-    mpModel->GetMaterialIndex(GetMaterialName());
+    mpModel->GetMaterialIndex("mato");
 }
 
 inline void RPTnsTargetModel::Reset() {
@@ -251,8 +211,8 @@ inline void RPTnsTargetModel::Break(RPTnsBall* pBall) {
     mpModel->SetUnk4(9);
 }
 
-inline void RPTnsTargetModel::CalcEffectMtx() {
-    RPGrpModelMaterial* pMaterial = mpModel->GetMaterial(GetMaterialName());
+void RPTnsTargetModel::CalcEffectMtx() {
+    RPGrpModelMaterial* pMaterial = mpModel->GetMaterial("mato");
     nw4r::math::MTX34* pEffectMtx = pMaterial->GetEffectMtx(1);
 
     nw4r::math::MTX34 light;
@@ -448,7 +408,7 @@ void RPTnsTargetBoard::CollideBall(RPTnsBall* pBall, BOOL isReal) {
 }
 
 void RPTnsTargetBoard::Break(RPTnsBall* pBall) {
-    static_cast<RPTnsBallSound*>(pBall->mpSoundObject)->StartSound(0, 0);
+    static_cast<RPTnsSound*>(pBall->mpSoundObject)->startSound(0u, 0);
     RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x3B);
 
     mState = EState_Break;
