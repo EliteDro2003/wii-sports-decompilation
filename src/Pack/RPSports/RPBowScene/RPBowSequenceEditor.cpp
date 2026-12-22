@@ -85,11 +85,6 @@ void RPBowSequenceEditor::fn_8034C6B0(int, int, u8* param3, int, int frame) {
     *reinterpret_cast<u32*>(reinterpret_cast<u8*>(laneData) + 0x8) = 0;
 
     PinStatus status;
-    status.pinBits[3] = -1;
-    status.pinBits[2] = -1;
-    status.pinBits[1] = -1;
-    status.pinBits[0] = -1;
-    status.pinCount = 10;
 
     int pinCount = 0;
     for (int row = 1; row <= frame + 3; row++) {

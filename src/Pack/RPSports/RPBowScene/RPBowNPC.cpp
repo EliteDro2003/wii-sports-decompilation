@@ -85,20 +85,47 @@ extern "C" int rand();
 
 // Extern symbols
 extern u8 lbl_804BF998;
-extern u32 lbl_80392C08[];
 
 // Extern functions:
 void fn_80334270(RPBowNPCPlayer* pContext);
 void initNpcContext(RPBowNPCPlayer* pContext, int laneIdx, int npcIdx);
-void fn_80324994(PinStatus* pPinStatus, RPBowLane* pLaneContext);
+PinStatus fn_80324994(RPBowLane* pLaneContext);
 void CalculateNpcBallTransform(nw4r::math::MTX34* pOutMtx, const RPBowNPCPlayer* pContext);
 void CalculateNpcThrowVelocity(nw4r::math::VEC3* pOutVelocity, const RPBowNPC* pLane, const nw4r::math::VEC3* pBallPosition, const PinStatus* pPinStatus);
 void updateNpcLane(u8* pUpdateData, const RPBowNPCPlayer* pContext);
 
-typedef void (*PlaySoundFunc)(void*, int, int);
-typedef void (*UpdateSoundFunc)(void*, void*);
+// The lane's sound object, as this unit uses it
+struct RPBowLaneSoundBase {
+    u8 _00[0x78];
+};
 
-#define PLAY_SOUND(id) ((PlaySoundFunc)(*(void***)((u8*)mpSoundAudioMgr + 0x78))[24])(mpSoundAudioMgr, id, 0)
+struct RPBowLaneSound : public RPBowLaneSoundBase {
+    virtual void VF_0x8();
+    virtual void VF_0xC();
+    virtual void VF_0x10();
+    virtual void VF_0x14();
+    virtual void VF_0x18();
+    virtual void VF_0x1C();
+    virtual void VF_0x20();
+    virtual void VF_0x24();
+    virtual void VF_0x28();
+    virtual void VF_0x2C();
+    virtual void VF_0x30();
+    virtual void VF_0x34();
+    virtual void VF_0x38();
+    virtual void VF_0x3C();
+    virtual void VF_0x40();
+    virtual void VF_0x44();
+    virtual void VF_0x48(const nw4r::math::VEC3& rPos); // at 0x48
+    virtual void VF_0x4C();
+    virtual void VF_0x50();
+    virtual void VF_0x54();
+    virtual void VF_0x58();
+    virtual void VF_0x5C();
+    virtual void VF_0x60(int id, int arg1); // at 0x60
+};
+
+#define PLAY_SOUND(id) static_cast<RPBowLaneSound*>(mpSoundAudioMgr)->VF_0x60(id, 0)
 
 /**
  * @brief Initializes audio-related structures for the manager
@@ -190,6 +217,63 @@ enum NpcBowlingStates {
     NPC_BOWLING_STATE_BACK = 5,               // Walk to ball return or back to seat
 };
 
+// Gets the pose of an NPC's ball
+static inline nw4r::math::MTX34 GetNpcBallMtx(const RPBowNPCPlayer* pNpc) {
+    nw4r::math::MTX34 mtx;
+    CalculateNpcBallTransform(&mtx, pNpc);
+    return mtx;
+}
+
+// Sets the pins of a lane up from a pin status
+static inline void SetLanePins(RPBowLane* pLane, const PinStatus& rPins) {
+    pLane->fn_80327330(const_cast<PinStatus*>(&rPins));
+}
+
+// Sets a lane up with all pins standing
+static inline void ResetLanePins(RPBowLane* pLane) {
+    PinStatus pins;
+    pLane->fn_80327330(&pins);
+}
+
+// Starts a new state of an NPC
+static inline void SetNpcState(RPBowNPCPlayer* pNpc, NpcStates state) {
+    pNpc->actionState.npcState = state;
+    pNpc->actionState.stateFrameCounter = -1;
+    pNpc->actionState.triggerTransition = false;
+}
+
+// Tells whether the head pin is down and the standing pins have a gap
+static inline BOOL IsSplit(const PinStatus& rPins) {
+    if (lbl_804BF998) {
+        return TRUE;
+    }
+
+    if (rPins.pinBits[0] & 1) {
+        return FALSE;
+    }
+
+    // The column of each pin
+    int columns[10] = {3, 2, 4, 1, 3, 5, 0, 2, 4, 6};
+    u32 bits = 0;
+    for (int i = 0; i < rPins.pinCount; i++) {
+        if (rPins.isStanding(i)) {
+            bits |= 1 << columns[i];
+        }
+    }
+
+    for (int i = 0; i < 5; i++) {
+        if ((bits & (1 << i)) && !(bits & (1 << (i + 1)))) {
+            for (int j = i + 2; j < 7; j++) {
+                if (bits & (1 << j)) {
+                    return TRUE;
+                }
+            }
+        }
+    }
+
+    return FALSE;
+}
+
 /**
  * @brief Updates the manager's state machine
  */
@@ -221,9 +305,7 @@ void RPBowNPC::update() {
             }
 
             if (mStateTimer == 0) {
-                mpCurrentNpc->actionState.npcState = NPC_STATE_WALK_TO_APPROACH_AREA;
-                mpCurrentNpc->actionState.stateFrameCounter = -1;
-                mpCurrentNpc->actionState.triggerTransition = false;
+                SetNpcState(mpCurrentNpc, NPC_STATE_WALK_TO_APPROACH_AREA);
             }
 
             if (mpCurrentNpc->actionState.triggerTransition) {
@@ -247,7 +329,7 @@ void RPBowNPC::update() {
         case NPC_BOWLING_STATE_PREPARE: { // PREPARE
             if ((rand() % 100) != 0) break;
             if (mStateTimer <= 80) break;
-            if (!mpLaneContext->isPinSetterActive()) break;
+            if (mpLaneContext->isPinSetterActive()) break;
 
             mStateId = 3;
             mStateTimer = -1;
@@ -256,64 +338,36 @@ void RPBowNPC::update() {
 
         case NPC_BOWLING_STATE_RUN: { // RUN
             if (mStateTimer == 0) {
-                mpCurrentNpc->actionState.npcState = NPC_STATE_BOWL;
-                mpCurrentNpc->actionState.stateFrameCounter = -1;
-                mpCurrentNpc->actionState.triggerTransition = false;
+                SetNpcState(mpCurrentNpc, NPC_STATE_BOWL);
 
                 mpLaneContext->resetPinSetterState(mIsSecondThrow);
                 mHasPlayedGutterSfx = false;
 
                 if (mIsSecondThrow) {
-                    PinStatus tempStatus;
-                    fn_80324994(&tempStatus, mpLaneContext);
-                    mpLaneContext->fn_80327330(&tempStatus);
+                    SetLanePins(mpLaneContext, fn_80324994(mpLaneContext));
                 } else {
-                    PinStatus tempArray;
-                    tempArray.pinBits[0] = -1;
-                    tempArray.pinBits[1] = -1;
-                    tempArray.pinBits[2] = -1;
-                    tempArray.pinBits[3] = -1;
-                    tempArray.pinCount = 10;
-                    mpLaneContext->fn_80327330(&tempArray);
+                    ResetLanePins(mpLaneContext);
                 }
             }
 
-            if (mpCurrentNpc->actionState.triggerThrow) {
-                mpCurrentNpc->actionState.triggerThrow = false;
+            u8 triggerThrow = mpCurrentNpc->actionState.triggerThrow;
+            mpCurrentNpc->actionState.triggerThrow = false;
+            if (triggerThrow) {
 
-                nw4r::math::MTX34 mtx3;
-                nw4r::math::MTX34 mtx2;
-                nw4r::math::MTX34 mtx1;
-
-                CalculateNpcBallTransform(&mtx1, mpCurrentNpc);
-                f32 z = mtx1.m[2][3];
-
-                CalculateNpcBallTransform(&mtx2, mpCurrentNpc);
-                f32 y = mtx2.m[1][3];
-
-                CalculateNpcBallTransform(&mtx3, mpCurrentNpc);
-                f32 x = mtx3.m[0][3];
-
-                nw4r::math::VEC3 ballPosition;
-                ballPosition.x = x;
-                ballPosition.y = y;
-                ballPosition.z = z;
+                nw4r::math::VEC3 ballPosition(GetNpcBallMtx(mpCurrentNpc)._03,
+                                              GetNpcBallMtx(mpCurrentNpc)._13,
+                                              GetNpcBallMtx(mpCurrentNpc)._23);
 
                 nw4r::math::VEC3 velocity;
                 if (mIsSecondThrow) {
                     nw4r::math::VEC3 velocityCopy;
-                    CalculateNpcThrowVelocity(&velocityCopy, 0, &ballPosition, &mPinStatus);
+                    CalculateNpcThrowVelocity(&velocityCopy, this, &ballPosition, &mPinStatus);
                     velocity = velocityCopy;
                 } else {
                     PinStatus tempPinStatus;
-                    tempPinStatus.pinBits[0] = -1;
-                    tempPinStatus.pinBits[1] = -1;
-                    tempPinStatus.pinBits[2] = -1;
-                    tempPinStatus.pinBits[3] = -1;
-                    tempPinStatus.pinCount = 10;
 
                     nw4r::math::VEC3 velocityCopy;
-                    CalculateNpcThrowVelocity(&velocityCopy, 0, &ballPosition, &tempPinStatus);
+                    CalculateNpcThrowVelocity(&velocityCopy, this, &ballPosition, &tempPinStatus);
                     velocity = velocityCopy;
                 }
 
@@ -330,9 +384,6 @@ void RPBowNPC::update() {
         }
 
         case NPC_BOWLING_STATE_SEE: { // SEE
-            u32 arr[11];
-            PinStatus pinStatus;
-            PinStatus pinStatusCopy;
 
             if (!mHasPlayedGutterSfx &&
                 mpLaneContext->throwContext.isGutterBall != 0 &&
@@ -349,7 +400,7 @@ void RPBowNPC::update() {
             mStateId = 5;
             mStateTimer = -1;
 
-            fn_80324994(&pinStatus, mpLaneContext);
+            PinStatus pinStatus = fn_80324994(mpLaneContext);
 
             if (!mDisableResultSfx) {
                 if (!mIsSecondThrow) {
@@ -371,38 +422,7 @@ void RPBowNPC::update() {
                 } else {
                     int count1 = pinStatus.getStandingPinCount();
                     if (count1 == 0) {
-                        int r0 = 0;
-                        if (lbl_804BF998 != 0) {
-                            r0 = 1;
-                        } else if ((mPinStatus.pinBits[0] & 1) == 0) {
-                            r0 = 0;
-                        } else {
-                            for (int i = 0; i < 11; i++) {
-                                arr[i] = lbl_80392C08[i];
-                            }
-
-                            u32 mask = 0;
-                            for (int i = 0; i < mPinStatus.pinCount; i++) {
-                                if (mPinStatus.pinBits[i / 30] & (1 << (i % 30))) {
-                                    mask |= (1 << arr[i]);
-                                }
-                            }
-
-                            r0 = 0;
-                            for (int i = 0; i < 5; i++) {
-                                if ((mask & (1 << i)) != 0 && (mask & (1 << (i + 1))) == 0) {
-                                    for (int j = i + 2; j < 7; j++) {
-                                        if ((mask & (1 << j)) != 0) {
-                                            r0 = 1;
-                                            goto end_split_check;
-                                        }
-                                    }
-                                }
-                            }
-                        end_split_check:;
-                        }
-
-                        if (r0 != 0) {
+                        if (IsSplit(mPinStatus)) {
                             PLAY_SOUND(0x33);
                             PLAY_SOUND(0x52);
                         } else {
@@ -410,33 +430,23 @@ void RPBowNPC::update() {
                             PLAY_SOUND(0x51);
                         }
                     } else {
-                        int count2 = pinStatus.getStandingPinCount();
-                        int count3 = pinStatus.getStandingPinCount();
-
-                        if (count2 == count3) {
+                        if (pinStatus.getStandingPinCount() != mPinStatus.getStandingPinCount()) {
                             PLAY_SOUND(0x36);
-                        } else if (mHasPlayedGutterSfx) {
+                        } else if (!mHasPlayedGutterSfx) {
                             PLAY_SOUND(0x35);
                         }
                     }
                 }
             }
 
-            fn_80324994(&pinStatusCopy, mpLaneContext);
-            mPinStatus = pinStatusCopy;
+            mPinStatus = fn_80324994(mpLaneContext);
             break;
         }
 
         case NPC_BOWLING_STATE_BACK: { // BACK
             if (mStateTimer == 0) {
-                if (!mIsSecondThrow) {
-                    PinStatus tempStatus;
-                    fn_80324994(&tempStatus, mpLaneContext);
-                    if (tempStatus.getStandingPinCount() == 0) {
-                        mShouldReturnToSeat = true;
-                    } else {
-                        mShouldReturnToSeat = false;
-                    }
+                if (mIsSecondThrow || fn_80324994(mpLaneContext).getStandingPinCount() == 0) {
+                    mShouldReturnToSeat = true;
                 } else {
                     mShouldReturnToSeat = false;
                 }
@@ -444,21 +454,15 @@ void RPBowNPC::update() {
 
             if (mStateTimer == 0) {
                 if (mShouldReturnToSeat) {
-                    PinStatus tempStatus2;
-                    fn_80324994(&tempStatus2, mpLaneContext);
-                    if (tempStatus2.getStandingPinCount() == 0) {
+                    if (fn_80324994(mpLaneContext).getStandingPinCount() == 0) {
                         mpCurrentNpc->flag_A5 = 1;
                     } else {
                         mpCurrentNpc->flag_A5 = 0;
                     }
 
-                    mpCurrentNpc->actionState.npcState = NPC_STATE_WALK_BACK_TO_SEAT;
-                    mpCurrentNpc->actionState.stateFrameCounter = -1;
-                    mpCurrentNpc->actionState.triggerTransition = false;
+                    SetNpcState(mpCurrentNpc, NPC_STATE_WALK_BACK_TO_SEAT);
                 } else {
-                    mpCurrentNpc->actionState.npcState = NPC_STATE_WALK_TO_BALL_RETURN;
-                    mpCurrentNpc->actionState.stateFrameCounter = -1;
-                    mpCurrentNpc->actionState.triggerTransition = false;
+                    SetNpcState(mpCurrentNpc, NPC_STATE_WALK_TO_BALL_RETURN);
                 }
             }
 
@@ -506,11 +510,10 @@ void RPBowNPC::update() {
 
     mStateTimer++;
 
-    u8 updateStruct[0x4C];
-    updateNpcLane(updateStruct, mpCurrentNpc);
-    // mpCurrentNpc->updateNpcLane();
+    nw4r::math::VEC3 pos;
+    updateNpcLane(reinterpret_cast<u8*>(&pos), mpCurrentNpc);
 
-    ((UpdateSoundFunc)(*(void***)((u8*)mpSoundAudioMgr + 0x78))[18])(mpSoundAudioMgr, updateStruct);
+    static_cast<RPBowLaneSound*>(mpSoundAudioMgr)->VF_0x48(pos);
 
     if (mpCurrentNpc->isHoldingBall != 0) {
         nw4r::math::MTX34 mtx;

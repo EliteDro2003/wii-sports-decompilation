@@ -36,7 +36,7 @@ public:
     virtual void Reset();
     int selectBallForNPC();
     void removeBallFromRack(s32 index);
-    u8 isBallOnRack(s32 index);
+    bool isBallOnRack(s32 index);
     void spawnBallOnRack(s32 index);
     void releaseBallFromNPC(s32 index);
     s32 getBallSlotIndex(s32 index);
