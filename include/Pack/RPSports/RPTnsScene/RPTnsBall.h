@@ -14,6 +14,7 @@ class RPTnsBallManager;
 class RPTnsBallPredict;
 class RPTnsBallRecorder;
 class RPTnsPlayer;
+class RPTnsSound;
 class RPUtlSimpleShadow;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
@@ -39,6 +40,7 @@ public:
      */
     enum EFlag {
         EFlag_InAir = 1 << 0,     // Touched nothing in the last step
+        EFlag_Trainer = 1 << 1,   // Served by the trainer
         EFlag_FastServe = 1 << 2, // Leaves a smoke trail
         EFlag_Smoke = 1 << 3,     // Toggles each frame of the smoke trail
     };
@@ -237,15 +239,16 @@ private:
     /**
      * @brief Updates the color of the model
      */
-    void CalcColor();
+    void CalcColor() DECOMP_DONT_INLINE;
 
     void CalcSpeedRate();
+    void ClearTrail();
 
 public:
     nw4r::math::VEC3 mTrail[cTrailNum]; // at 0x44, last positions
     nw4r::math::VEC3* mpTrail;          // at 0x1AC, next entry of mTrail
     BOOL mIsActive;                     // at 0x1B0
-    void* mpSoundObject;                // at 0x1B4, RPTnsSound
+    RPTnsSound* mpSoundObject;          // at 0x1B4
     nw4r::math::VEC3 mVelocity;         // at 0x1B8
     int mState;                         // at 0x1C4, see EState
     u32 mFlags;                         // at 0x1C8, see EFlag
