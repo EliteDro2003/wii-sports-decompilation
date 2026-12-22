@@ -98,9 +98,9 @@ public:
     // 0x801F8534: the Mii name (icon + 0x68).
     const wchar_t* GetName() const;
 
-    virtual ~RPSportsPlayer(); // at 0x8 (0x801F8684)
-    virtual void CreateIcon(); // at 0xC (0x801F8558)
     virtual void LoadIcon();   // at 0x10 (0x801F8540)
+    virtual void CreateIcon(); // at 0xC (0x801F8558)
+    virtual ~RPSportsPlayer(); // at 0x8 (0x801F8684)
     RPSportsPlayer();          // 0x801F86C4
 
     RPSportsPlayerData* GetData() const {
