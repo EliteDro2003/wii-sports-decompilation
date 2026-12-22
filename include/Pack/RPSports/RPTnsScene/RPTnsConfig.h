@@ -58,6 +58,9 @@ public:
     int GetFieldType() const {
         return mFieldType;
     }
+    int GetSetNum() const {
+        return unkC;
+    }
     int GetPlayerNum() const {
         return mPlayerNum;
     }
@@ -69,7 +72,7 @@ private:
 public:
     int unk4;       // at 0x4
     int mGameMode;  // at 0x8
-    int unkC;       // at 0xC
+    int unkC;       // at 0xC, sets in a match
     int unk10;      // at 0x10
     int unk14;      // at 0x14
     int mRule;      // at 0x18
