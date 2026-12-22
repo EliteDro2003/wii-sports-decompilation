@@ -32,6 +32,35 @@ struct RPBowWallContact {
     u8 _1E[0x6];
 };
 
+// The part of a pin that these tests read as integers and flags. The shared
+// header still types these members as floats.
+struct RPBowPinHitState {
+    u8 _000[0x264];
+    int isHit;            // at 0x264
+    u8 flag_0x268;        // at 0x268
+    u8 hasBallSound;      // at 0x269
+    u8 hasLaneSound;      // at 0x26A
+    u8 _26B;
+    u32 pinSoundFlags[8]; // at 0x26C
+    int mode;             // at 0x28C
+    u8 flag_0x290;        // at 0x290
+    u8 _291[0x7];
+    void* pSound;         // at 0x298
+    u8 flag_0x29C;        // at 0x29C
+    u8 _29D[0xF];
+    int hitFrame;         // at 0x2AC
+    int field_0x2B0;      // at 0x2B0
+
+    bool IsJustHit() const {
+        if (hitFrame == 0) {
+            return false;
+        }
+        return hitFrame < 20;
+    }
+};
+
+#define PIN_HIT(pPin) reinterpret_cast<RPBowPinHitState*>(pPin)
+
 #define LANE_BALL reinterpret_cast<RPSportsUtlModelRigid*>(unkPtr_0x18)
 #define BALL_POS static_cast<EGG::Vector3f&>(LANE_BALL->GetPos())
 #define BALL_VEL static_cast<EGG::Vector3f&>(LANE_BALL->GetVec1C())
@@ -64,6 +93,8 @@ void fn_80315A88(void* pSound, u32 id, int type, f32 strength);
 void fn_80315C58(void* pSound, u32 id, int type, f32 strength);
 void fn_80315F14(void* pSound, int type, f32 strength);
 void fn_80316070(void* pSound, int type, f32 strength);
+int fn_80329480(LaneBvhData* pBvhData, RPBowLaneHit* pOut, int maxHits,
+                const nw4r::math::VEC3* pPos, f32 radius, f32 width);
 int fn_80329354(LaneBvhData* pBvhData, RPBowLaneHit* pOut, int maxHits,
                 const nw4r::math::VEC3* pPos, BOOL allowType3,
                 BOOL useAltQuery, f32 radius);

@@ -14,33 +14,6 @@
 // TODO: RPBowLane::VF_0x28, the pin and ball outline test, is missing.
 // The functions are in reverse order: the compiler emits them last to first.
 
-// The part of a pin that these tests read as integers and flags. The shared
-// header still types these members as floats.
-struct RPBowPinHitState {
-    u8 _000[0x264];
-    int isHit;            // at 0x264
-    u8 flag_0x268;        // at 0x268
-    u8 hasBallSound;      // at 0x269
-    u8 hasLaneSound;      // at 0x26A
-    u8 _26B;
-    u32 pinSoundFlags[8]; // at 0x26C
-    int mode;             // at 0x28C
-    u8 flag_0x290;        // at 0x290
-    u8 _291[0x7];
-    void* pSound;         // at 0x298
-    u8 flag_0x29C;        // at 0x29C
-    u8 _29D[0xF];
-    int hitFrame;         // at 0x2AC
-
-    bool IsJustHit() const {
-        if (hitFrame == 0) {
-            return false;
-        }
-        return hitFrame < 20;
-    }
-};
-
-#define PIN_HIT(pPin) reinterpret_cast<RPBowPinHitState*>(pPin)
 #define PIN_BOUNDS(pPin) reinterpret_cast<RPBowBoundsPair*>(pPin)
 extern RPBowWallTriangle lbl_804AA0B8[4];
 
