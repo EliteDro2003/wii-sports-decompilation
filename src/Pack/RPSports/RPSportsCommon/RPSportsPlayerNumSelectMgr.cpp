@@ -2,6 +2,7 @@
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysMessage.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytABPress.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayAdvice.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerNumSelect.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayerNumSelectMgr.h>
@@ -17,8 +18,8 @@
 // MWCC emits this file's functions in reverse source order, so the
 // definitions run from the highest address down.
 
-// TODO: These belong to RPSportsLytABPress, RPSportsLytPlayAdvice
-// and RPSportsLytMenuFrame. Use the real members once those units are written.
+// TODO: These belong to RPSportsLytABPress. Use the real members
+// once that unit is written.
 extern "C" bool fn_801D1948(RPSportsLytABPress* pABPress);
 extern "C" bool fn_801D1950(RPSportsLytABPress* pABPress, int player);
 extern "C" void fn_801D19DC(RPSportsLytABPress* pABPress, int player);
@@ -28,13 +29,6 @@ extern "C" void fn_801D21A8(RPSportsLytABPress* pABPress);
 extern "C" void fn_801D2204(RPSportsLytABPress* pABPress,
                             EGG::Archive* pArchive, RPSysMessage* pMessage,
                             int arg3);
-
-extern "C" bool fn_801D71E0(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D7210(RPSportsLytMenuFrame* pFrame, u32 playerFlag);
-extern "C" bool fn_801D7220(RPSportsLytMenuFrame* pFrame, bool on, int player);
-extern "C" bool fn_801D72EC(RPSportsLytMenuFrame* pFrame,
-                            const EGG::Vector2f& rPos);
-extern "C" bool fn_801D7374(RPSportsLytMenuFrame* pFrame);
 
 RPSportsPlayerNumSelectMgr* RPSportsPlayerNumSelectMgr::spInstance;
 
@@ -229,7 +223,7 @@ void RPSportsPlayerNumSelectMgr::CalcSelect() {
         mButton = mPointedButton;
         mIsCursor = false;
 
-        if (!fn_801D72EC(mpMenuFrame, mCursorPos) &&
+        if (!mpMenuFrame->IsInsideBack(mCursorPos) &&
             (mPointedButton != mPrevPointedButton || mIsBackPointed)) {
             RPSysCoreController::getActiveController()->rumble(
                 RPSysCoreController::cRumblePattern_Cursor);
@@ -259,14 +253,14 @@ void RPSportsPlayerNumSelectMgr::CalcSelect() {
         }
     }
 
-    if (fn_801D72EC(mpMenuFrame, mCursorPos)) {
-        fn_801D7220(mpMenuFrame, true,
-                    RPSysCoreController::getActiveController()->getPlayerNo());
+    if (mpMenuFrame->IsInsideBack(mCursorPos)) {
+        mpMenuFrame->FocusBack(
+            true, RPSysCoreController::getActiveController()->getPlayerNo());
         mButton = RPSportsLytPlayerNumSelect::EButton_None;
         mIsCursor = false;
         mIsBackPointed = true;
     } else {
-        fn_801D7220(mpMenuFrame, false, -1);
+        mpMenuFrame->FocusBack(false, -1);
         mIsBackPointed = false;
     }
 
@@ -280,10 +274,10 @@ void RPSportsPlayerNumSelectMgr::CalcSelect() {
         RPSysCoreController::getActiveController()->downTrigger(
             WPAD_BUTTON_A)) {
         mpStateMachine->Change(EState_Decide);
-    } else if (fn_801D7374(mpMenuFrame) &&
+    } else if (mpMenuFrame->IsBackWait() &&
                (RPSysCoreController::getActiveController()->downTrigger(
                     WPAD_BUTTON_B | WPAD_BUTTON_MINUS) ||
-                (fn_801D72EC(mpMenuFrame, mCursorPos) &&
+                (mpMenuFrame->IsInsideBack(mCursorPos) &&
                  RPSysCoreController::getActiveController()->downTrigger(
                      WPAD_BUTTON_A)))) {
         mpStateMachine->Change(EState_Back);
@@ -343,8 +337,7 @@ void RPSportsPlayerNumSelectMgr::CalcDecide() {
 }
 
 void RPSportsPlayerNumSelectMgr::EnterBack() {
-    fn_801D7210(mpMenuFrame,
-                RP_GET_INSTANCE(RPSysPlayerMgr)->getSpeakerFlag(-1));
+    mpMenuFrame->PushBack(RP_GET_INSTANCE(RPSysPlayerMgr)->getSpeakerFlag(-1));
     mpFrameCursor->SetEnable(false);
     mResult = EResult_MenuBack;
 }
@@ -352,7 +345,7 @@ void RPSportsPlayerNumSelectMgr::EnterBack() {
 void RPSportsPlayerNumSelectMgr::CalcBack() {
     mpLayout->DeselectAll();
 
-    if (fn_801D71E0(mpMenuFrame)) {
+    if (mpMenuFrame->IsBackNotPushed()) {
         mpStateMachine->Change(EState_Out);
     }
 }

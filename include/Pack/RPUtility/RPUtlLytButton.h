@@ -82,9 +82,6 @@ public:
     void SetForceBind(bool enable) {
         mForceBind = enable;
     }
-    void SetKeepFrame(bool enable) {
-        mKeepFrame = enable;
-    }
 
     /**
      * @brief Sets the flag at 0xB6

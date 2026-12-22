@@ -9,6 +9,7 @@
 #include <Pack/RPKernel/RPSysMessage.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLayoutButtonMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytHandSelect.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPUtility/RPUtlLytButton.h>
 
@@ -21,15 +22,6 @@
 
 // MWCC emits this file's functions in reverse source order, so the
 // definitions run from the highest address down.
-
-// TODO: These belong to RPSportsLytMenuFrame. Use the real members
-// once that unit is merged.
-extern "C" bool fn_801D71E0(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D7210(RPSportsLytMenuFrame* pFrame, u32 playerFlag);
-extern "C" bool fn_801D7220(RPSportsLytMenuFrame* pFrame, bool on, int player);
-extern "C" bool fn_801D72EC(RPSportsLytMenuFrame* pFrame,
-                            const EGG::Vector2f& rPos);
-extern "C" bool fn_801D7374(RPSportsLytMenuFrame* pFrame);
 
 //! Gets the speaker flag of a controller
 extern "C" u32 fn_801D0120(s32 controller);
@@ -293,7 +285,7 @@ void RPSportsLytHandSelect::CalcState() {
 
             int button = GetPointedButton(mPointerPos);
             if (button == EButton_None) {
-                if (!fn_801D72EC(mpMenuFrame, mPointerPos)) {
+                if (!mpMenuFrame->IsInsideBack(mPointerPos)) {
                     mIsPad = true;
                     Select(mPadButton);
                 }
@@ -359,18 +351,18 @@ void RPSportsLytHandSelect::CalcSelect() {
             mCurrentButton = button;
         }
     } else if (mSelectState == ESelect_Back) {
-        if (fn_801D71E0(mpMenuFrame)) {
+        if (mpMenuFrame->IsBackNotPushed()) {
             mState = EState_Back;
         }
     } else {
         if (RP_GET_CORE_CTRL(mController)
                 ->downTrigger(EGG::cCORE_BUTTON_B | EGG::cCORE_BUTTON_MINUS) &&
-            fn_801D7374(mpMenuFrame)) {
+            mpMenuFrame->IsBackWait()) {
             Select(EButton_None);
             mFrameCursor.SetEnable(false);
             mCircleCursor.SetEnable(false);
             mSelectState = ESelect_Back;
-            fn_801D7210(mpMenuFrame, fn_801D0120(mController));
+            mpMenuFrame->PushBack(fn_801D0120(mController));
             return;
         }
 
@@ -432,26 +424,26 @@ void RPSportsLytHandSelect::CalcSelect() {
             Select(button);
             mBackCursorState = 2;
         } else if (button == EButton_None) {
-            if (fn_801D72EC(mpMenuFrame, mPointerPos)) {
+            if (mpMenuFrame->IsInsideBack(mPointerPos)) {
                 mIsMoved = true;
                 mIsPad = false;
                 Select(button);
 
                 if (RP_GET_CORE_CTRL(mController)
                         ->downTrigger(EGG::cCORE_BUTTON_A) &&
-                    fn_801D7374(mpMenuFrame)) {
+                    mpMenuFrame->IsBackWait()) {
                     mSelectState = ESelect_Back;
-                    fn_801D7210(mpMenuFrame, fn_801D0120(mController));
+                    mpMenuFrame->PushBack(fn_801D0120(mController));
                 } else if (mBackCursorState == 2) {
                     mBackCursorState = 0;
                     RP_GET_CORE_CTRL(mController)
                         ->rumble(RPSysCoreController::cRumblePattern_Cursor);
-                    fn_801D7220(mpMenuFrame, true, -1);
+                    mpMenuFrame->FocusBack(true, -1);
                     PlayCursorSe(0, mNormalizedPos);
                 }
             } else {
                 mBackCursorState = 2;
-                fn_801D7220(mpMenuFrame, false, -1);
+                mpMenuFrame->FocusBack(false, -1);
 
                 button = CalcPad(button);
                 if (mIsPad == true) {
