@@ -6,6 +6,8 @@
 #include <Pack/RPKernel/RPSysStringUtility.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsCpuData.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytVsPlayer.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsSkipAButton.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPUtility/RPUtlMath.h>
@@ -37,18 +39,11 @@ struct UnkSceneObj {
 
 extern "C" UnkSceneObj* lbl_804BF730;
 
-// TODO: These belong to RPSportsPlayer and RPSportsPlayerMgr. Use the real
-// members once those units are written.
-class RPSportsPlayer;
-class RPSportsPlayerMgr;
-extern "C" RPSportsPlayerMgr* lbl_804BF740;
-extern "C" f32 fn_801F8360(RPSportsPlayer* pPlayer, int back);
-extern "C" const wchar_t* fn_801F84C0(RPSportsPlayer* pPlayer);
-extern "C" const wchar_t* fn_801F8534(RPSportsPlayer* pPlayer);
-extern "C" const wchar_t* fn_801F938C(RPSportsPlayerMgr* pMgr, f32 skill);
-extern "C" RPSportsPlayer* fn_801F9390(RPSportsPlayerMgr* pMgr, int idx);
-extern "C" s32 fn_801F93C4(RPSportsPlayerMgr* pMgr, int idx);
-extern "C" s32 fn_801F9410(RPSportsPlayerMgr* pMgr);
+// TODO: RPSportsPlayerMgr.h declares this as a static member, but
+// the calls here pass the manager in r3, so it is a normal member. Fix the
+// header, then call it as pMgr->GetProString(skill).
+extern "C" const wchar_t*
+GetProString__17RPSportsPlayerMgrFf(RPSportsPlayerMgr* pMgr, f32 skill);
 
 /**
  * @brief Constructor
@@ -135,7 +130,7 @@ void RPSportsLytVsPlayer::Calc() {
         mpLayout->bindAnmObj(mpAnmIn);
         mpAnmIn->play();
 
-        if (fn_801F9410(lbl_804BF740) == 1) {
+        if (RPSportsPlayerMgr::GetInstance()->GetPlayerNum() == 1) {
             RPSysLayout::bindAnmObjToPane(mpAnmCpu, mpPanes[EPane_BaseR0]);
             RPSysLayout::bindAnmObjToPane(mpAnmCpu, mpPanes[EPane_BaseR1]);
             RPSysLayout::bindAnmObjToPane(mpAnmCpu, mpPanes[EPane_WBaseR]);
@@ -149,7 +144,8 @@ void RPSportsLytVsPlayer::Calc() {
 
         int i;
         RPSportsSkipAButton* pButtonA = lbl_804BF730->pButtonA;
-        int num = fn_801F9410(lbl_804BF740);
+        int num = RPSportsPlayerMgr::GetInstance()->GetPlayerNum();
+
         pButtonA->ClearPlayers();
         for (i = 0; i < num; i++) {
             pButtonA->AddPlayer(i);
@@ -166,7 +162,7 @@ void RPSportsLytVsPlayer::Calc() {
     }
 
     case EState_Wait: {
-        if (fn_801F9410(lbl_804BF740) == 1) {
+        if (RPSportsPlayerMgr::GetInstance()->GetPlayerNum() == 1) {
             SetLamp(0, EPane_LampL, true);
             SetLamp(1, EPane_LampR, false);
         } else {
@@ -239,18 +235,20 @@ void RPSportsLytVsPlayer::SetCpu(int cpu) {
  * @param show Whether to show the lamps
  */
 void RPSportsLytVsPlayer::SetLamp(int player, int pane, bool show) {
-    {    int lamp = pane + 1;
-    for (int i = 0; i < LAMP_NUM; i++) {
-        RPSysLayout::unbindAnmObjToPane(mpAnmOn, mpPanes[lamp + i]);
-        RPSysLayout::unbindAnmObjToPane(mpAnmOff, mpPanes[lamp + i]);
+    // The original computes the first lamp's index twice
+    {
+        int lamp = pane + 1;
+        for (int i = 0; i < LAMP_NUM; i++) {
+            RPSysLayout::unbindAnmObjToPane(mpAnmOn, mpPanes[lamp + i]);
+            RPSysLayout::unbindAnmObjToPane(mpAnmOff, mpPanes[lamp + i]);
+        }
     }
 
-    }
     int lamp = pane + 1;
     if (show) {
-        RPSportsPlayerMgr* pMgr = lbl_804BF740;
+        RPSportsPlayerMgr* pMgr = RPSportsPlayerMgr::GetInstance();
         // The original looks up the channel twice
-        s32 no = fn_801F93C4(pMgr, fn_801F93C4(pMgr, player));
+        s32 no = pMgr->GetChannel(pMgr->GetChannel(player));
         int channel = EGG_GET_INSTANCE(EGG::CoreControllerMgr)
                           ->getNthController(no)
                           ->getChannelID();
@@ -273,18 +271,18 @@ void RPSportsLytVsPlayer::SetLamp(int player, int pane, bool show) {
  * @param skill Skill level of the right player
  */
 void RPSportsLytVsPlayer::SetName(f32 skill) {
-    RPSportsPlayerMgr* pMgr = lbl_804BF740;
+    RPSportsPlayerMgr* pMgr = RPSportsPlayerMgr::GetInstance();
     RPSysMessage* pMessage = lbl_804BF730->GetMessage();
-    RPSportsPlayer* pPlayerL = fn_801F9390(pMgr, 0);
-    RPSportsPlayer* pPlayerR = fn_801F9390(pMgr, 1);
-    int num = fn_801F9410(pMgr);
+    RPSportsPlayer* pPlayerL = pMgr->GetPlayer(0);
+    RPSportsPlayer* pPlayerR = pMgr->GetPlayer(1);
+    int num = pMgr->GetPlayerNum();
 
     mpLayout->findTextBox("T_pNameL_00")
-        ->setMessage(pMessage, 0x58B6, 0, 2, fn_801F8534(pPlayerL),
-                     fn_801F84C0(pPlayerL));
+        ->setMessage(pMessage, 0x58B6, 0, 2, pPlayerL->GetName(),
+                     pPlayerL->GetProString());
     mpLayout->findTextBox("T_pNameL_01")
-        ->setMessage(pMessage, 0x58B6, 0, 2, fn_801F8534(pPlayerL),
-                     fn_801F84C0(pPlayerL));
+        ->setMessage(pMessage, 0x58B6, 0, 2, pPlayerL->GetName(),
+                     pPlayerL->GetProString());
 
     if (num == 1) {
         if (mCpu >= 0) {
@@ -293,25 +291,25 @@ void RPSportsLytVsPlayer::SetName(f32 skill) {
 
             mpLayout->findTextBox("T_pNameR_00")
                 ->setMessage(pMessage, 0x58C0, 0, 2, pName,
-                             fn_801F938C(pMgr, skill));
+                             GetProString__17RPSportsPlayerMgrFf(pMgr, skill));
             mpLayout->findTextBox("T_pNameR_01")
                 ->setMessage(pMessage, 0x58C0, 0, 2, pName,
-                             fn_801F938C(pMgr, skill));
+                             GetProString__17RPSportsPlayerMgrFf(pMgr, skill));
         } else {
             mpLayout->findTextBox("T_pNameR_00")
-                ->setMessage(pMessage, 0x58C0, 0, 2, fn_801F8534(pPlayerR),
-                             fn_801F938C(pMgr, skill));
+                ->setMessage(pMessage, 0x58C0, 0, 2, pPlayerR->GetName(),
+                             GetProString__17RPSportsPlayerMgrFf(pMgr, skill));
             mpLayout->findTextBox("T_pNameR_01")
-                ->setMessage(pMessage, 0x58C0, 0, 2, fn_801F8534(pPlayerR),
-                             fn_801F938C(pMgr, skill));
+                ->setMessage(pMessage, 0x58C0, 0, 2, pPlayerR->GetName(),
+                             GetProString__17RPSportsPlayerMgrFf(pMgr, skill));
         }
     } else {
         mpLayout->findTextBox("T_pNameR_00")
-            ->setMessage(pMessage, 0x58C0, 0, 2, fn_801F8534(pPlayerR),
-                         fn_801F84C0(pPlayerR));
+            ->setMessage(pMessage, 0x58C0, 0, 2, pPlayerR->GetName(),
+                         pPlayerR->GetProString());
         mpLayout->findTextBox("T_pNameR_01")
-            ->setMessage(pMessage, 0x58C0, 0, 2, fn_801F8534(pPlayerR),
-                         fn_801F84C0(pPlayerR));
+            ->setMessage(pMessage, 0x58C0, 0, 2, pPlayerR->GetName(),
+                         pPlayerR->GetProString());
     }
 }
 
@@ -324,11 +322,11 @@ f32 RPSportsLytVsPlayer::SetLevel() {
     static wchar_t sBuffer[32];
 
     int levelR;
-    RPSportsPlayerMgr* pMgr = lbl_804BF740;
+    RPSportsPlayerMgr* pMgr = RPSportsPlayerMgr::GetInstance();
     RPSysMessage* pMessage = lbl_804BF730->GetMessage();
-    int num = fn_801F9410(pMgr);
+    int num = pMgr->GetPlayerNum();
 
-    int levelL = fn_801F8360(fn_801F9390(pMgr, 0), 0);
+    int levelL = pMgr->GetPlayer(0)->GetSkillLevel(0);
     RPSysStringUtility::GetStringHalfSizeNumber(levelL, sBuffer,
                                                 ARRAY_SIZE(sBuffer), false);
 
@@ -338,10 +336,10 @@ f32 RPSportsLytVsPlayer::SetLevel() {
         ->setMessage(pMessage, 0x58B7, 0, 1, sBuffer);
 
     if (num == 2) {
-        levelR = fn_801F8360(fn_801F9390(pMgr, 1), 0);
+        levelR = pMgr->GetPlayer(1)->GetSkillLevel(0);
     } else {
         // TODO: The original keeps the maximum in r0 and loads the
-        // scene field into r3; this gives r4 and r0.
+        // scene field into r3; this gives r4 and r0. Six instructions differ.
         int max = 1500;
         if (lbl_804BF730->unk54 == 0) {
             max = 1200;
