@@ -83,7 +83,7 @@ void RPTnsSound::PlayPlayer(u32 id, int player, f32 volume) {
 }
 
 void RPTnsSound::PlayStep(int player, int type, f32 volume) {
-    int id = 0;
+    u32 id = 0;
     u16 rnd = CalcRandom() >> 14;
     int odd = mStepNum & 1;
 
