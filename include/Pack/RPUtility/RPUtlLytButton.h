@@ -83,6 +83,13 @@ public:
         mForceBind = enable;
     }
 
+    /**
+     * @brief Sets the flag at 0xB6 (see mKeepFrame)
+     */
+    void SetKeepFrame(bool enable) {
+        mKeepFrame = enable;
+    }
+
 protected:
     nw4r::lyt::Pane* mpBoundingPane;     // at 0x4
     nw4r::lyt::Pane* mpPane;             // at 0x8

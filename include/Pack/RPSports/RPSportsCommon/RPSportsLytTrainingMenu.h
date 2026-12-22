@@ -137,15 +137,40 @@ public:
 
 private:
     void InitSelect();
-    bool UpdatePointer();
+
+    /**
+     * @brief Prepares the pointer and D-pad state for a new selection
+     */
+    void ResetInput() {
+        mIsPointerValid = false;
+        mIsKeyMode = true;
+        mFocus = -1;
+        mKeyFocus = mSelect;
+        mPointed = 2;
+        mIsFocusSePlayed = false;
+    }
+
+    /**
+     * @brief Plays a sound at the pointer or at the key cursor
+     */
+    void PlayCursorSe(const char* pName);
+
+    /**
+     * @brief Presses a game button
+     */
+    void StartDecide(int idx);
+
+    static bool IsSameSport(s32 idx1, s32 idx2);
+
+    bool UpdatePointer() DECOMP_DONT_INLINE;
     EGG::Vector2f ToScreenRatio(nw4r::math::VEC2 pos);
-    int GetButtonAt(nw4r::math::VEC2 pos);
+    int GetButtonAt(nw4r::math::VEC2 pos) DECOMP_DONT_INLINE;
     int CalcKey(int idx);
     void SetFocus(int idx);
     void CreateButtons(RPSysLayout* pLayout);
     void SetupButtons(RPSysLayout* pLayout);
     void SetupCovers();
-    void PlayFocusSe(int idx, nw4r::math::VEC2 pos);
+    void PlayFocusSe(int idx, nw4r::math::VEC2 pos) DECOMP_DONT_INLINE;
 
 private:
     int mState;                                  // at 0x4
