@@ -33,19 +33,33 @@ public:
     }
 
     /**
-     * @brief Gets a random number from both generators (0-32767)
+     * @brief Random integer in [0, 0x7FFF]
      */
-    static int GetInt() {
+    static int Rand() {
         NextLcg();
         NextLfsr();
         return ((sLcgState ^ sLfsrState) >> 1) & 0x7FFF;
     }
 
     /**
-     * @brief Gets a random number from 0 to 1
+     * @brief Random float in [0, 1]
      */
-    static f32 GetFloat() {
-        return GetInt() / 32767.0f;
+    static f32 RandF() {
+        return Rand() / 32767.0f;
+    }
+
+    /**
+     * @brief Random float in about [-1, 1]
+     */
+    static f32 RandSignedF() {
+        return (Rand() - 0x4000) / 16383.0f;
+    }
+
+    /**
+     * @brief Random boolean
+     */
+    static BOOL RandB() {
+        return Rand() & 1;
     }
 
     static u32 sLcgState;

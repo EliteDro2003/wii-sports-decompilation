@@ -74,7 +74,7 @@ void RPTnsPlayerData::SetPlayer(int player, RPSysKokeshiIcon* pIcon) {
         mChannel = RPSportsPlayerMgr::GetInstance()->GetChannel(mPlayer);
     } else {
         mStartDifficulty = mDifficulty = mSuccess = mSkill =
-            2400.0f * RPUtlRand::GetFloat();
+            2400.0f * RPUtlRand::RandF();
         mChannel = -1;
     }
 }
