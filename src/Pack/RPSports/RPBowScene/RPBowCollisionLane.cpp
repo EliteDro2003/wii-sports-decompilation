@@ -542,16 +542,12 @@ static inline const f32& GetBallRadius(const RPBowBallView* pBall) {
     return pBall->radius;
 }
 
-static inline void SetBallVelocity(RPSportsUtlModelRigid* pBall,
-                                   const nw4r::math::VEC3& rVel) {
-    pBall->SetVec1C(EGG::Vector3f(rVel.x, rVel.y, rVel.z));
-}
-
-static inline void MoveBall(RPSportsUtlModelRigid* pBall,
-                            const nw4r::math::VEC3& rMove) {
-    pBall->SetPos(static_cast<EGG::Vector3f&>(pBall->GetPos()) +
-                  EGG::Vector3f(rMove.x, rMove.y, rMove.z));
-}
+// The original's conversion from VEC3 copies the components one by one. The
+// shared Vector3f constructor copies whole words.
+struct RPBowVector : public EGG::Vector3f {
+    RPBowVector(const nw4r::math::VEC3& rVec)
+        : EGG::Vector3f(rVec.x, rVec.y, rVec.z) {}
+};
 
 static inline void SetContactPlane(ThrowPosState_A* pContact,
                                    const nw4r::math::VEC3& rNormal,
@@ -653,17 +649,19 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
             nw4r::math::VEC3 vel = LANE_BALL->GetVec1C();
             vel.x *= 0.98f;
             vel.z *= 0.98f;
-            LANE_BALL->SetVec1C(EGG::Vector3f(vel.x, vel.y, vel.z));
+            LANE_BALL->SetVec1C(RPBowVector(vel));
         }
     }
 
     if (setterAnimation.animOffsetZ > 0.0f) {
-        MoveBall(LANE_BALL, nw4r::math::VEC3(0.0f, 0.0f, -0.03f));
+        LANE_BALL->SetPos(
+            BALL_POS + RPBowVector(nw4r::math::VEC3(0.0f, 0.0f, -0.03f)));
     }
 
     if (pThrow->pad_0xFC[4]) {
-        f32 z = LANE_BALL->GetPos().z;
-        f32 depth = -pData->field_5C + BALL_VIEW->radius - -z;
+        f32 z = -LANE_BALL->GetPos().z;
+        f32 wall = -pData->field_5C;
+        f32 depth = wall + BALL_VIEW->radius - z;
         if (depth > 0.0f) {
             contacts[num] =
                 *reinterpret_cast<ThrowPosState_A*>(&pThrow->field_0x60);
@@ -698,11 +696,11 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
             LANE_BALL->GetVec1C().z < 0.0f) {
             f32 speed = nw4r::math::VEC3Len(&LANE_BALL->GetVec1C());
             if (0.0f == speed) {
-                SetBallVelocity(LANE_BALL, nw4r::math::VEC3(0.0f, 0.0f, -pData->field_124));
+                LANE_BALL->SetVec1C(RPBowVector(nw4r::math::VEC3(0.0f, 0.0f, -pData->field_124)));
             } else if (speed < pData->field_124) {
                 nw4r::math::VEC3 dir;
                 nw4r::math::VEC3Normalize(&dir, &LANE_BALL->GetVec1C());
-                SetBallVelocity(LANE_BALL, dir * pData->field_124);
+                LANE_BALL->SetVec1C(RPBowVector(dir * pData->field_124));
             }
         }
 
