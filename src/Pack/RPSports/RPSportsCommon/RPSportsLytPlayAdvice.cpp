@@ -1,6 +1,7 @@
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayAdvice.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPlayerNumSelectMgr.h>
 #include <Pack/RPSystem/RPSysSaveDataMgr.h>
 
 #include <egg/core.h>
@@ -11,17 +12,6 @@
 
 extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
                             RPSysLytResAccessor* pAccessor);
-
-/**
- * @brief Player number select manager (RPSportsPlayerNumSelectMgr.cpp)
- * @details Only the field this unit reads is known.
- */
-struct UnkPlayerSelectMgr {
-    u8 _00[0x74];
-    RPSysMessage* pMessage; // at 0x74
-};
-
-extern "C" UnkPlayerSelectMgr* lbl_804BF710;
 
 /**
  * @brief Constructor
@@ -178,7 +168,8 @@ void RPSportsLytPlayAdvice::Draw() {
  */
 void RPSportsLytPlayAdvice::Open(int advice, bool isOut) {
     if (mpStateMachine->IsState(EState_Hidden)) {
-        RPSysMessage* pMessage = lbl_804BF710->pMessage;
+        RPSysMessage* pMessage =
+            RPSportsPlayerNumSelectMgr::GetInstance()->GetMessage();
         RPSysLytTextBox* pText = mpLayout->findTextBox("T_advice_00");
         RPSysLytPicture* pBreak = mpLayout->findPicture("P_break_00");
         RPSysLytPicture* pRange = mpLayout->findPicture("P_range_00");
