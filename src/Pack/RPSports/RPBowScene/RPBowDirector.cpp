@@ -47,6 +47,8 @@ void fn_803305D8(RPBowGameModeState* pState) {
  * that the current game mode asked for
  */
 void fn_8032F6F8(RPBowGameModeState* pState) {
+    // TODO: Matches once PinStatus has a constructor that sets all pins standing.
+    // RPBowNPC and RPBowSequenceChallenge must be adapted to it first.
     static SceneContext sContext;
 
     pState->current.counter++;
