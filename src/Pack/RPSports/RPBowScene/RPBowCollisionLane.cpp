@@ -660,14 +660,9 @@ static inline void ExtendMax(nw4r::math::VEC3* pMax, const nw4r::math::_VEC3& rV
     }
 }
 
-// The debug record only reads the vectors
-static inline void RecordVectors(RPBowDebugRecord* pRecord,
-                                 const nw4r::math::VEC3& rPos,
-                                 const nw4r::math::VEC3& rVel,
-                                 const nw4r::math::VEC3& rSpin) {
-    pRecord->setVectors(const_cast<nw4r::math::VEC3*>(&rPos),
-                        const_cast<nw4r::math::VEC3*>(&rVel),
-                        const_cast<nw4r::math::VEC3*>(&rSpin));
+// The debug record takes plain pointers but only reads the vectors
+static inline nw4r::math::VEC3* GetPtr(const nw4r::math::VEC3& rVec) {
+    return const_cast<nw4r::math::VEC3*>(&rVec);
 }
 
 /**
@@ -808,9 +803,10 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         ExtendMax(&spinMax, angVel);
                     }
 
-                    nw4r::math::VEC3 spinForce = spinVel * power;
                     pThrow->flag_0xA0 = true;
-                    if (nw4r::math::VEC3Dot(&normal, &spinForce) + force > 0.0f) {
+                    nw4r::math::VEC3 spinForce = spinVel * power;
+                    f32 spin = nw4r::math::VEC3Dot(&normal, &spinForce);
+                    if (spin + force > 0.0f) {
                         fn_803281C4(pPin, hitLine.start, spinForce, -1.0f, 1, 1);
                     }
 
@@ -847,11 +843,11 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
             f32 dist = nw4r::math::VEC3Len(&diff);
             if (dist < GetBallSize() && dist < best) {
                 best = dist;
-                nw4r::math::VEC3Scale(&diff, &diff, 1.0f / dist);
+                diff *= 1.0f / dist;
                 point = pos;
+                normal = diff;
                 hitLine.start = GetThrowPos(&throwContext) + diff * dist;
                 hitLine.end = hitLine.start + diff * (GetBallSize() - dist);
-                normal = diff;
             }
         }
 
@@ -899,8 +895,8 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                 ExtendMax(&spinMax, angVel);
             }
 
-            nw4r::math::VEC3 spinForce = spinVel * power;
             pThrow->flag_0xA0 = true;
+            nw4r::math::VEC3 spinForce = spinVel * power;
             if (nw4r::math::VEC3Dot(&normal, &spinForce) + force > 0.0f) {
                 fn_803281C4(pPin, point, spinForce, -1.0f, 1, 1);
             }
@@ -927,7 +923,8 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
     LANE_BALL->SetVec1C(BALL_VEL + RPBowVector(velMin) + RPBowVector(velMax));
     BALL_VIEW->spin = BALL_VIEW->spin + RPBowVector(spinMin) + RPBowVector(spinMax);
 
-    RecordVectors(ballHistory, posMin + posMax, velMin + velMax, spinMin + spinMax);
+    ballHistory->setVectors(GetPtr(posMin + posMax), GetPtr(velMin + velMax),
+                            GetPtr(spinMin + spinMax));
 }
 
 /**
