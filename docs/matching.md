@@ -282,3 +282,16 @@ Calls, data and linking:
 - **Search changes in combination.** In `Relocate` the `int` parameter alone and the declaration orders alone were each worse than the base; together they matched. A script that applies every combination of declaration order and parameter type and prints the diff count finds these quickly.
 - **Address-of-local call arguments are scheduled in argument-register order** (`addi r3`, then `r4`, then `r5`) when nothing else reads them. `addi r4` comes first only when another instruction reads r4, such as `mr r5, r4` when one local is both source and destination (`nw4r::math::FRUSTUM::Set`). No source shape around the call changes this (`RPBowBallModel::Draw`).
 - **Non-overlapping loops in one function seem to share saved registers in pairs** (inferred from `RPBowField::Draw`). Changing loop 1 reorders loop 2's values among themselves.
+
+## Habits found on 2026-12-22 (Sports Common round 1)
+
+- **MWCC puts the vtable pointer at 0x0 even when data members are declared before the first virtual.** A vtable pointer at 0x4 behind a plain member means a non-polymorphic base holds that member (`RPSportsBuildTimeViewer`).
+- **The last zero word of a small vtable can be alignment, not a pure virtual slot.** Vtables are padded to 8 bytes. If the game creates the class with `new`, it has no pure virtuals.
+- **A local copy of a class whose destructor is defined in the same unit** gets that destructor inlined to nothing. If the copy's address is not taken, its vtable store can disappear too.
+- **`neg`/`or`/`srwi 31` right after a call that returns `bool`** comes from `f() != 0` or `f() ? 1 : 0`.
+- **Separate `for (int i...)` counters per loop,** instead of one shared `int i`, can fix the counter register in later loops.
+- **MWCC addresses several file-static `.data` arrays through one section-symbol base** (`...data.0`).
+- **A local table's `.rodata` object can be one word longer than the array** because of alignment. Declaring `s32 t[10]` for a 9-entry table changed the whole function.
+- **Template member functions are not inlined, even tiny ones.** They come out weak at the end of the unit's `.text` (`RPSportsStateMachine.h`).
+- **After adding a source file, rerun `python configure.py`.** Until then ninja has no target for it.
+- **Pass the full mangled name to `match.py diff` for destructors.** A bare `__dt__` can resolve to another class's weak destructor.
