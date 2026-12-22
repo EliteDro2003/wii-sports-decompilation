@@ -289,6 +289,24 @@ public:
     /**
      * @brief Attempts to start the specified system sound effect through the
      * remote speaker(s)
+     * @details Uses the "unsigned int" overload of startSound, which has its
+     * own vtable slot.
+     *
+     * @param id Sound ID
+     * @param playerFlag Player output line flags
+     * @return Success
+     */
+    bool startSystemSeWithRemote(unsigned int id, u32 playerFlag) {
+        bool success = startSound(&mHandleSystemSe, id);
+        if (success) {
+            setRemote(playerFlag);
+        }
+
+        return success;
+    }
+    /**
+     * @brief Attempts to start the specified system sound effect through the
+     * remote speaker(s)
      *
      * @param pName Sound name
      * @param playerFlag Player output line flags
