@@ -600,7 +600,7 @@ void RPTnsTarget::PlaceNext() {
 
     int i = 100;
     do {
-        pos.x = mRange * RPUtlRand::RandSF();
+        pos.x = mRange * RPUtlRand::RandSignedF();
         pos.y = 11.0f * RPUtlRand::RandF() + 17.0f;
         pos.z = 1.0f;
 
