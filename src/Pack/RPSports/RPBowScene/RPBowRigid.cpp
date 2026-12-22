@@ -152,10 +152,11 @@ static inline void CopyVec(nw4r::math::VEC3& rOut,
 
 static inline nw4r::math::VEC3 CrossVec(const nw4r::math::VEC3& rA,
                                         const nw4r::math::VEC3& rB) {
-    f32 fx = rA.y * rB.z - rA.z * rB.y;
-    f32 fy = rA.z * rB.x - rA.x * rB.z;
-    f32 fz = rA.x * rB.y - rA.y * rB.x;
-    return nw4r::math::VEC3(fx, fy, fz);
+    nw4r::math::VEC3 out;
+    out.x = rA.y * rB.z - rA.z * rB.y;
+    out.y = rA.z * rB.x - rA.x * rB.z;
+    out.z = rA.x * rB.y - rA.y * rB.x;
+    return out;
 }
 
 /**
