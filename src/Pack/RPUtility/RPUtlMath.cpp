@@ -9,7 +9,7 @@ const nw4r::math::VEC3 RPUtlDirMath::VEC3_Y(0.0f, 1.0f, 0.0f);
 const nw4r::math::VEC3 RPUtlDirMath::VEC3_Z(0.0f, 0.0f, 1.0f);
 const nw4r::math::VEC3 RPUtlDirMath::VEC3_ONE(1.0f, 1.0f, 1.0f);
 const nw4r::math::VEC2 RPUtlDirMath::VEC2_ZERO(0.0f, 0.0f);
-const RPUtlDir RPUtlDirMath::DIR_IDENTITY(VEC3_X, VEC3_Y, VEC3_Z);
+const RPUtlDir RPUtlDirMath::DIR_IDENTITY = {VEC3_X, VEC3_Y, VEC3_Z};
 const nw4r::math::MTX34 RPUtlDirMath::MTX34_IDENTITY(1.0f, 0.0f, 0.0f, 0.0f,
                                                      0.0f, 1.0f, 0.0f, 0.0f,
                                                      0.0f, 0.0f, 1.0f, 0.0f);
