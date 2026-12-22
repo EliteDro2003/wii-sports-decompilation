@@ -150,7 +150,7 @@ bool fn_80347960(RPBowController* pCtrl) {
     return GetController(pCtrl)->downTrigger(0x400);
 }
 
-bool fn_803478E0(RPBowController* pCtrl) {
+bool fn_803478E0(const RPBowController* pCtrl) {
     if (!pCtrl->enabled) {
         return false;
     }
@@ -203,11 +203,11 @@ void fn_8034771C(RPBowController* pCtrl, f32 playRadius, f32 sensitivity) {
     GetController(pCtrl)->setAccParam(playRadius, sensitivity);
 }
 
-s32 fn_803476EC(RPBowController* pCtrl) {
+s32 fn_803476EC(const RPBowController* pCtrl) {
     return GetController(pCtrl)->getReadLength();
 }
 
-nw4r::math::VEC3 fn_80347638(RPBowController* pCtrl, int index) {
+nw4r::math::VEC3 fn_80347638(const RPBowController* pCtrl, int index) {
     return nw4r::math::VEC3(GetController(pCtrl)->getCoreStatus(index)->acc.x,
                             GetController(pCtrl)->getCoreStatus(index)->acc.y,
                             GetController(pCtrl)->getCoreStatus(index)->acc.z);
