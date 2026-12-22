@@ -1506,7 +1506,7 @@ config.libs = [
         "progress_category": "tennis",  # str | List[str]
         "objects": [
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsScene.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsMain.cpp"),
+            Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsMain.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsConfig.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsRuleBase.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsPlayerMoveWalkBase.cpp"),

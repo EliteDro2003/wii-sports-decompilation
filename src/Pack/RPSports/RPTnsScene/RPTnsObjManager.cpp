@@ -2,18 +2,12 @@
 
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsField.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsNet.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsObjBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsObjPool.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPole.h>
 
 // TODO: Move these classes to their own headers
-
-class RPTnsPole : public RPTnsObjBase {
-public:
-    RPTnsPole();
-
-private:
-    char unk8[0x3C - 0x8];
-};
 
 class RPTnsAudience : public RPTnsObjBase {
 public:
@@ -29,14 +23,6 @@ public:
 
 private:
     char unk8[0x1C - 0x8];
-};
-
-class RPTnsNet : public RPTnsObjBase {
-public:
-    RPTnsNet(int index);
-
-private:
-    char unk8[0x14 - 0x8];
 };
 
 class RPTnsTarget : public RPTnsObjBase {

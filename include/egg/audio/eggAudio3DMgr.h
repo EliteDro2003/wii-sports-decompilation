@@ -15,6 +15,13 @@ public:
         f32 interiorSize;      // at 0x4
         f32 maxVolumeDistance; // at 0x8
         f32 unitDistance;      // at 0xC
+
+        TAudioSound3DMgrArg() {
+            maxPrioReduction = 32;
+            interiorSize = 1.0f;
+            maxVolumeDistance = 1.0f;
+            unitDistance = 1.0f;
+        }
     };
 
 public:
@@ -91,6 +98,13 @@ public:
         EGG_ASSERT(4>=cam_count);
 
         mCameraCount = cam_count;
+    }
+
+    // Name is a guess. Sets the matrix only if the camera is in use.
+    void updateListenerMatrix(s32 cam_num, const nw4r::math::MTX34& rMtx) {
+        if (cam_num < mCameraCount) {
+            setListenerMatrix(cam_num, rMtx);
+        }
     }
 
 private:

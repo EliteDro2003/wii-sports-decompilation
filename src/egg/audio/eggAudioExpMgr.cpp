@@ -36,11 +36,6 @@ ExpAudioMgr::ExpAudioMgr() {}
 ExpAudioMgr::~ExpAudioMgr() {}
 
 ExpAudioMgr::ExpAudioMgrArg::ExpAudioMgrArg() {
-    maxPrioReduction = 32;
-    interiorSize = 1.0f;
-    maxVolumeDistance = 1.0f;
-    unitDistance = 1.0f;
-
     heapSize[nw4r::snd::AUX_A] = DEFAULT_FX_HEAP_SIZE;
     heapSize[nw4r::snd::AUX_B] = DEFAULT_FX_HEAP_SIZE;
     heapSize[nw4r::snd::AUX_C] = DEFAULT_FX_HEAP_SIZE;

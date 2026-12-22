@@ -203,6 +203,24 @@ public:
         return NULL;
     }
 
+    /**
+     * @brief Sets the volume of a handle, scaled by the outer volume
+     */
+    void setHandleVolume(nw4r::snd::SoundHandle* pHandle, f32 volume) {
+        if (pHandle != NULL) {
+            pHandle->SetVolume(volume * getOuterVolume(), 0);
+        }
+    }
+
+    /**
+     * @brief Sets the pitch of a handle, scaled by the outer pitch
+     */
+    void setHandlePitch(nw4r::snd::SoundHandle* pHandle, f32 pitch) {
+        if (pHandle != NULL) {
+            pHandle->SetPitch(pitch * getOuterPitch());
+        }
+    }
+
 protected:
     s32 mHandleCount;
     s32 unkC;
