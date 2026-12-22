@@ -1,6 +1,7 @@
 #include <Pack/RPGraphics/RPGrpModel.h>
 #include <Pack/RPGraphics/RPGrpModelAnm.h>
 #include <Pack/RPGraphics/RPGrpModelResManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBallManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsField.h>
@@ -10,27 +11,6 @@
 #include <Pack/RPUtility/RPUtlDirMath.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 #include <Pack/RPUtility/RPUtlModel.h>
-
-// TODO: use RPTnsBall.h
-class RPTnsBall {
-public:
-    BOOL Collide(const nw4r::math::VEC3* pNormal, f32 depth, f32 friction,
-                 f32 bounce);
-    void PlaySound(u32 id, int view);
-
-    const nw4r::math::VEC3& GetPos() const {
-        return mPos;
-    }
-
-public:
-    char unk0[0x8];
-    nw4r::math::VEC3 mPos; // at 0x8
-    char unk14[0x1B8 - 0x14];
-    nw4r::math::VEC3 mVelocity; // at 0x1B8
-    char unk1C4[0x1E4 - 0x1C4];
-    u32 mHitFlags; // at 0x1E4
-    u32 unk1E8;    // at 0x1E8
-};
 
 /**
  * @brief Surface types in the collision file
@@ -71,6 +51,9 @@ struct Range {
 
 /**
  * @brief Smallest and largest value of each axis
+ *
+ * @details Like RPTnsBall::Range, but the constructor clears it in another
+ * order.
  */
 struct VecRange {
     nw4r::math::VEC3 min; // at 0x0
@@ -106,8 +89,28 @@ static const f32 sBallBounce[ESurface_Max] = {0.0f, 0.75f, 0.5f, 0.5f};
 static const f32 sPlayerBounce[ESurface_Max] = {0.0f, 0.3f, 0.1f, 0.1f};
 static const f32 sBallFriction[ESurface_Max] = {0.2f, 0.2f, 0.2f, 0.2f};
 
-static inline bool IsPositive(f32 x) {
-    return x >= 0.0f;
+/**
+ * @brief Plays the sound of the ball hitting a surface
+ */
+static inline void PlayHitSound(RPTnsBall* pBall, int attribute, f32 speed, const nw4r::math::VEC3& rPos) {
+    int view = rPos.z >= 0.0f ? 0 : 1;
+    switch (attribute) {
+    case ESurface_Court:
+        if (speed > 0.01f) {
+            pBall->PlaySound(25, view);
+        }
+        break;
+    case ESurface_Ground:
+        if (speed > 0.01f) {
+            pBall->PlaySound(26, view);
+        }
+        break;
+    case ESurface_Wall:
+        if (speed > 0.01f) {
+            pBall->PlaySound(33, view);
+        }
+        break;
+    }
 }
 
 RPTnsField::~RPTnsField() {}
@@ -222,39 +225,18 @@ void RPTnsField::CollideBall(RPTnsBall* pBall, int isReal) {
         pos.y = rBallPos.y - normal.y * radius;
         pos.z = rBallPos.z - normal.z * radius;
 
-        int view = !IsPositive(pos.z);
-
-        switch (hit.attribute) {
-        case ESurface_Court:
-            if (speed > 0.01f) {
-                pBall->PlaySound(25, view);
-            }
-            break;
-        case ESurface_Ground:
-            if (speed > 0.01f) {
-                pBall->PlaySound(26, view);
-            }
-            break;
-        case ESurface_Wall:
-            if (speed > 0.01f) {
-                pBall->PlaySound(33, view);
-            }
-            break;
-        }
+        PlayHitSound(pBall, hit.attribute, speed, pos);
     }
 
     switch (hit.attribute) {
     case ESurface_Court:
-        pBall->mHitFlags |= 1 << 2;
-        pBall->unk1E8 |= 1 << 2;
+        pBall->AddHit(RPTnsBall::EHit_Ground0);
         break;
     case ESurface_Ground:
-        pBall->mHitFlags |= 1 << 3;
-        pBall->unk1E8 |= 1 << 3;
+        pBall->AddHit(RPTnsBall::EHit_Ground1);
         break;
     case ESurface_Wall:
-        pBall->mHitFlags |= 1 << 6;
-        pBall->unk1E8 |= 1 << 6;
+        pBall->AddHit(RPTnsBall::EHit_Other);
         break;
     }
 }
