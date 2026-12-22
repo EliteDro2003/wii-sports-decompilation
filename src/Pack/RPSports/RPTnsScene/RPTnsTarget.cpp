@@ -299,6 +299,13 @@ RPTnsTargetBoard::RPTnsTargetBoard() : mpOwner(NULL) {
     mpModels = new RPTnsTargetModel[EModel_Max];
 }
 
+// TODO: The original only calls this from RPTnsTarget::LoadResource; ours is
+// inlined there, which also moves the strings. The rest of the unit matches.
+// MWCC keeps the call when inline_max_size is below about 432 (default 512). Each
+// call to RPTnsTargetModel::Load costs about 142 here, and the cost grows with the
+// body of Load, so its source is probably missing about 27. Accessors for the
+// model, the joint, the pieces and the animation reached about 500 and still
+// match, but they are all guesses, so they are not used.
 void RPTnsTargetBoard::LoadResource() {
     mpModels[EModel_Whole].Load("tns_mato_a");
     mpModels[EModel_BreakCenter].Load("tns_mato_b");
