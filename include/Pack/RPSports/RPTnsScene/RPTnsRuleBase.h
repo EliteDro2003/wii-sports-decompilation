@@ -80,17 +80,21 @@ public:
     void NotifyBallEvent(RPTnsBall* pBall, int event);
 
     /**
-     * @brief Plays a stream unless background music is playing
+     * @brief Plays a system sound effect
      */
-    void PlayStream(u32 id);
+    void PlaySystemSe(u32 id);
     /**
      * @brief Gets the player at the other end, opposite a player
      */
     int GetOpponent(int player) const;
     /**
-     * @brief Shows the miss icon at a ball
+     * @brief Shows a miss message at a ball
+     *
+     * @param pBall Ball
+     * @param type Message
+     * @param time Frames to show the message, or -1
      */
-    void ShowMiss(RPTnsBall* pBall);
+    void ShowMiss(RPTnsBall* pBall, int type, int time);
 
     int GetPosition(int player) const {
         return mPositions[player];
