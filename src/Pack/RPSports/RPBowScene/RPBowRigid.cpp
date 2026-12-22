@@ -143,6 +143,13 @@ extern "C" void fn_80329184(PhysicsBody* pBody) {
     rState.previousPosition = rState.position;
 }
 
+static inline void CopyVec(nw4r::math::VEC3& rOut,
+                           const nw4r::math::VEC3& rIn) {
+    rOut.x = rIn.x;
+    rOut.y = rIn.y;
+    rOut.z = rIn.z;
+}
+
 static inline nw4r::math::VEC3 CrossVec(const nw4r::math::VEC3& rA,
                                         const nw4r::math::VEC3& rB) {
     f32 fx = rA.y * rB.z - rA.z * rB.y;
@@ -197,13 +204,6 @@ extern "C" void fn_80328994(PhysicsBody* pBody) {
     } while (total < 2.8f);
 }
 
-static inline void CopyVec(nw4r::math::VEC3& rOut,
-                           const nw4r::math::VEC3& rIn) {
-    rOut.x = rIn.x;
-    rOut.y = rIn.y;
-    rOut.z = rIn.z;
-}
-
 /**
  * @brief Moves the body by its velocities, turns its basis by its angular
  * velocities, then clears every per-frame delta
@@ -243,8 +243,10 @@ extern "C" void fn_80327F0C(PhysicsBody*, nw4r::math::VEC3* pAxisX,
                             nw4r::math::VEC3* pAxisY, nw4r::math::VEC3* pAxisZ,
                             const nw4r::math::VEC3* pDir,
                             const nw4r::math::VEC3* pForce) {
-    nw4r::math::VEC3 dir(pDir->x, pDir->y, pDir->z);
-    nw4r::math::VEC3 force(pForce->x, pForce->y, pForce->z);
+    nw4r::math::VEC3 dir;
+    nw4r::math::VEC3 force;
+    CopyVec(dir, *pDir);
+    CopyVec(force, *pForce);
 
     f32 len = std::sqrtf(force.x * force.x + force.y * force.y +
                          force.z * force.z);
@@ -260,35 +262,34 @@ extern "C" void fn_80327F0C(PhysicsBody*, nw4r::math::VEC3* pAxisX,
     force.y *= inv;
     force.z *= inv;
 
-    nw4r::math::VEC3 axis = CrossVec(dir, force);
-
+    nw4r::math::VEC3 axis;
+    axis.x = dir.y * force.z - dir.z * force.y;
+    axis.y = dir.z * force.x - dir.x * force.z;
+    axis.z = dir.x * force.y - dir.y * force.x;
     f32 sumX = dir.x + pForce->x;
     f32 sumY = dir.y + pForce->y;
     f32 sumZ = dir.z + pForce->z;
     f32 invSum = 1.0f / std::sqrtf(sumX * sumX + sumY * sumY + sumZ * sumZ);
-
     f32 c = invSum * (sumX * dir.x + sumY * dir.y + sumZ * dir.z);
     f32 s = invSum * (sumX * force.x + sumY * force.y + sumZ * force.z);
 
-    f32 xx = axis.x * axis.x + c * (dir.x * dir.x + force.x * force.x);
-    f32 yy = axis.y * axis.y + c * (dir.y * dir.y + force.y * force.y);
-    f32 zz = axis.z * axis.z + c * (dir.z * dir.z + force.z * force.z);
-    f32 xy = axis.x * axis.y + c * (dir.x * dir.y + force.x * force.y);
-    f32 yz = axis.y * axis.z + c * (dir.y * dir.z + force.y * force.z);
-    f32 zx = axis.x * axis.z + c * (dir.x * dir.z + force.x * force.z);
-    f32 sx = axis.x * s;
-    f32 sy = axis.y * s;
-    f32 sz = axis.z * s;
-
-    pAxisX->x = xx;
-    pAxisY->y = yy;
-    pAxisZ->z = zz;
-    pAxisX->y = xy + sz;
-    pAxisY->x = xy - sz;
-    pAxisY->z = yz + sx;
-    pAxisZ->y = yz - sx;
-    pAxisZ->x = zx + sy;
-    pAxisX->z = zx - sy;
+    pAxisX->x = axis.x * axis.x + c * (dir.x * dir.x + force.x * force.x);
+    pAxisY->y = axis.y * axis.y + c * (dir.y * dir.y + force.y * force.y);
+    pAxisZ->z = axis.z * axis.z + c * (dir.z * dir.z + force.z * force.z);
+    f32 t0;
+    f32 t1;
+    t0 = axis.x * axis.y + c * (dir.x * dir.y + force.x * force.y);
+    t1 = axis.z * s;
+    pAxisX->y = t0 + t1;
+    pAxisY->x = t0 - t1;
+    t0 = axis.y * axis.z + c * (dir.y * dir.z + force.y * force.z);
+    t1 = axis.x * s;
+    pAxisY->z = t0 + t1;
+    pAxisZ->y = t0 - t1;
+    t0 = axis.x * axis.z + c * (dir.x * dir.z + force.x * force.z);
+    t1 = axis.y * s;
+    pAxisZ->x = t0 + t1;
+    pAxisX->z = t0 - t1;
 }
 
 /**
@@ -325,11 +326,12 @@ extern "C" void fn_803284C4(PhysicsBody* pBody, const nw4r::math::VEC3* pDir,
     nw4r::math::VEC3 axisZ(0.0f, 0.0f, 1.0f);
     nw4r::math::VEC3 delta;
 
+    PhysicsBodyState& rState = pBody->state;
+    const nw4r::math::VEC3* pX = &rState.basisX;
+    const nw4r::math::VEC3* pY = &rState.basisY;
+    const nw4r::math::VEC3* pZ = &rState.basisZ;
     fn_80327F0C(pBody, &axisX, &axisY, &axisZ, pDir, pForce);
 
-    const nw4r::math::VEC3* pX = &pBody->state.basisX;
-    const nw4r::math::VEC3* pY = &pBody->state.basisY;
-    const nw4r::math::VEC3* pZ = &pBody->state.basisZ;
     f32 scale;
 
     RotateDelta(delta, axisX, axisY, axisZ, *pX);
@@ -367,6 +369,8 @@ extern "C" void fn_803284C4(PhysicsBody* pBody, const nw4r::math::VEC3* pDir,
 extern "C" void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3* pPos,
                             const nw4r::math::VEC3* pPush, BOOL linear,
                             BOOL angular, f32 scale) {
+    nw4r::math::VEC3 offset;
+    nw4r::math::VEC3 push;
     nw4r::math::VEC3 position = pBody->state.position;
     f32 invRadius = 1.0f / pBody->state.interactionRadius;
     f32 response = pBody->state.angularResponseScale;
@@ -380,10 +384,9 @@ extern "C" void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3* pPos,
         return;
     }
 
-    nw4r::math::VEC3 offset;
-    nw4r::math::VEC3 push;
+    f32 inv = 1.0f / len;
+    CopyVec(push, *pPush * inv);
     CopyVec(offset, *pPos - position);
-    CopyVec(push, *pPush * (1.0f / len));
 
     f32 distSq = nw4r::math::VEC3Dot(&offset, &offset);
     f32 dot = nw4r::math::VEC3Dot(&push, &offset);
@@ -411,8 +414,8 @@ extern "C" void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3* pPos,
     if (angular) {
         offset *= 1.0f / std::sqrtf(distSq);
         f32 along = nw4r::math::VEC3Dot(&offset, pPush);
-        CopyVec(push, (*pPush - offset * along) * (invRadius * response) *
-                          factor);
+        invRadius *= response;
+        CopyVec(push, (*pPush - offset * along) * invRadius * factor);
         fn_803284C4(pBody, &offset, &push);
     }
 }
