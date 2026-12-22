@@ -26,19 +26,13 @@ public:
     void SetValue(int idx, s32 value);
     s32 GetValue(int idx) const;
 
-    bool GetString(int idx, wchar_t* pBuffer, u32 maxLen, bool half) const;
+    bool GetString(int idx, wchar_t* pBuffer, u32 maxLen, bool half);
 
     static bool Compare(const RPSportsScore& rOld, const RPSportsScore& rNew,
                         RPSportsScore* pBest);
     static void Sort(const RPSportsScore* pSrc, RPSportsScore* pDst, int num);
 
     static f32 ConvertDistance(f32 meters);
-
-    void SetInfo(s32 sport, s32 mode, s32 game) {
-        mSport = sport;
-        mMode = mode;
-        mGame = game;
-    }
 
 public:
     //! Sport the score belongs to (5 = none)

@@ -38,7 +38,7 @@ public:
     // flags.
     void SetScore(const RPSportsScore& rScore, int idx);
     void IncTrainingPlayCount();          // 0x801F935C
-    static const wchar_t* GetProString(f32 skill); // 0x801F938C
+    const wchar_t* GetProString(f32 skill); // 0x801F938C
     RPSportsPlayer* GetPlayer(int idx);   // 0x801F9390
     s32 GetChannel(int idx);              // 0x801F93C4
     s32 GetCurrentPlayer();               // 0x801F93FC
