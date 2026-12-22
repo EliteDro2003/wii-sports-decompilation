@@ -81,6 +81,10 @@ public:
      */
     BOOL IsVersus();
 
+    RPTnsRuleMatch* GetRuleMatch() const {
+        return mpRuleMatch;
+    }
+
     RPTnsRuleBase* GetRule() const {
         return mpRule;
     }
