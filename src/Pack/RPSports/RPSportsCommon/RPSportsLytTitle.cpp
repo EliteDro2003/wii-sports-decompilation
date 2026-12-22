@@ -1,6 +1,7 @@
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTitle.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPackTitleScene/RPSportsPackTitleScene.h>
 #include <Pack/RPSystem/RPSysProjectLocal.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
@@ -10,13 +11,6 @@
 
 // MWCC emits this file's functions in reverse source order, so the
 // definitions run from the highest address down.
-
-// TODO: Use RPSportsPackTitleScene once that class has its real layout.
-struct TitleScene {
-    char unk0[0x88];
-    RPSysMessage* pMessage; // at 0x88
-};
-extern "C" TitleScene* lbl_804BF718;
 
 RPSportsLytTitle::~RPSportsLytTitle() {}
 
@@ -116,8 +110,8 @@ void RPSportsLytTitlePush::LoadResource(RPSysLytResAccessor* pAccessor) {
         mpTextBox[i] = mpLayout->findTextBox(textBoxNames[i]);
     } while (--i >= 0);
 
-    mpTextBox[ETextBox_PushAB]->setMessage(lbl_804BF718->pMessage, 0x74EA, 0,
-                                           0);
+    mpTextBox[ETextBox_PushAB]->setMessage(
+        RPSportsPackTitleScene::instance()->GetSportsMessage(), 0x74EA, 0, 0);
 }
 
 void RPSportsLytTitlePush::Calc() {

@@ -369,14 +369,6 @@ public:
     EProjType GetProjType() const {
         return mProjType;
     }
-    /**
-     * @brief Sets the projection type of this view
-     *
-     * @param type New projection type
-     */
-    void SetProjType(EProjType type) {
-        mProjType = type;
-    }
 
     /**
      * @brief Sets this view's projection type

@@ -1,5 +1,6 @@
 #include <Pack/RPGraphics.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTitle.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPackTitleScene/RPSportsPackTitleScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsTitleBgCamera.h>
 #include <Pack/RPUtility/RPUtlDirMath.h>
 #include <Pack/RPUtility/RPUtlModel.h>
@@ -8,13 +9,6 @@
 
 // MWCC emits this file's functions in reverse source order, so the
 // definitions run from the highest address down.
-
-// TODO: Use RPSportsPackTitleScene once that class has its real layout.
-struct TitleScene {
-    char unk0[0x94];
-    RPSportsLytTitle* pLytTitle; // at 0x94
-};
-extern "C" TitleScene* lbl_804BF718;
 
 extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
                             int, int);
@@ -83,7 +77,7 @@ void RPSportsTitleBgCamera::Draw() {
 
     case 1: {
         if (RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D) {
-            lbl_804BF718->pLytTitle->Draw();
+            RPSportsPackTitleScene::instance()->GetLytTitle()->Draw();
         }
         break;
     }

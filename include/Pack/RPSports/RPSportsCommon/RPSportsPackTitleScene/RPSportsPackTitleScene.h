@@ -44,6 +44,13 @@ public:
     }
 
     /**
+     * @brief Accesses the messages in sports_message.bmg
+     */
+    RPSysMessage* GetSportsMessage() const {
+        return mpSportsMessage;
+    }
+
+    /**
      * @brief Accesses the title layout
      */
     RPSportsLytTitle* GetLytTitle() const {
