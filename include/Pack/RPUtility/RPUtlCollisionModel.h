@@ -27,6 +27,8 @@ public:
     };
 
 public:
+    RPUtlCollisionModel() : mpKcl(NULL) {}
+
     /**
      * @brief Copies the KCL header and turns its offsets into pointers
      *
