@@ -57,9 +57,7 @@ struct RPBowKclHit {
     u8* pPrism; // at 0x20
 };
 
-struct RPBowKclPoint {
-    f32 x, y, z;
-};
+typedef nw4r::math::VEC3 RPBowKclPoint;
 
 // One collision prism
 struct RPBowKclPrism {
@@ -89,7 +87,7 @@ static inline u16 GetPrismAttribute(RPBowKclPrism* pPrism) {
     return pPrism->attribute;
 }
 
-static inline f32 GetPrismNormalX(RPBowResHolder* pHolder, RPBowKclPrism* pPrism) {
+static inline f32 GetPrismNormalX(const RPBowResHolder* pHolder, RPBowKclPrism* pPrism) {
     u8* pNormals = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader)->pNormals;
     return *reinterpret_cast<f32*>(pNormals + pPrism->faceIndex * 0xC);
 }
@@ -109,15 +107,15 @@ void fn_80335CE4(RPBowResHolder* pHolder, RPBowResHeader* pSrc) {
         return;
     }
 
-    RPBowResHeader* pDst = &pHolder->header;
     pHolder->pHeader = pSrc;
-    *pDst = *pSrc;
-    pHolder->pHeader = pDst;
+    pHolder->header = *pSrc;
+    pHolder->pHeader = &pHolder->header;
 
-    pHolder->header.offset0 = reinterpret_cast<u32>(pSrc) + pSrc->offset0;
-    pHolder->header.offset1 = reinterpret_cast<u32>(pSrc) + pSrc->offset1;
-    pHolder->header.offset2 = reinterpret_cast<u32>(pSrc) + pSrc->offset2;
-    pHolder->header.offset3 = reinterpret_cast<u32>(pSrc) + pSrc->offset3;
+    RPBowResHeader* pHdr = pHolder->pHeader;
+    pHdr->offset0 = reinterpret_cast<u32>(pSrc) + pSrc->offset0;
+    pHdr->offset1 = reinterpret_cast<u32>(pSrc) + pSrc->offset1;
+    pHdr->offset2 = reinterpret_cast<u32>(pSrc) + pSrc->offset2;
+    pHdr->offset3 = reinterpret_cast<u32>(pSrc) + pSrc->offset3;
 }
 
 
@@ -304,7 +302,7 @@ hit:
 /**
  * @brief Tests a sphere against one prism and records the contact
  */
-BOOL fn_80334EFC(RPBowResHolder* pHolder, RPBowKclContact* pHits, int* pNum,
+BOOL fn_80334EFC(const RPBowResHolder* pHolder, RPBowKclContact* pHits, int* pNum,
                  int maxHits, RPBowKclPrism* pPrism, RPBowKclPoint* pPos,
                  f32 radius) {
     RPBowKclHeader* pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
@@ -501,59 +499,20 @@ hit:
 /**
  * @brief Finds every prism near a sphere and collects the hits
  */
-int fn_8033554C(RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
-                RPBowKclPoint* pPos, f32 radius) {
-    f32 px = pPos->x;
-    f32 py = pPos->y;
-    f32 pz = pPos->z;
-    RPBowKclPoint pos;
-    pos.x = px;
-    pos.y = py;
-    pos.z = pz;
-    RPBowKclPoint min;
-    RPBowKclPoint max;
-    RPBowKclHeader* pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
-    int num = 0;
-    RPBowKclPoint* pPoint = &pos;
-
-
-    min.x = pos.x - radius;
-    min.y = pos.y - radius;
-    min.z = pos.z - radius;
-    max.x = pos.x + radius;
-    max.y = pos.y + radius;
-    max.z = pos.z + radius;
-
-    int minX = (int)(min.x - pHeader->minX);
-    if (minX < 0) {
-        minX = 0;
-    }
-    int minY = (int)(min.y - pHeader->minY);
-    if (minY < 0) {
-        minY = 0;
-    }
-    int minZ = (int)(min.z - pHeader->minZ);
-    if (minZ < 0) {
-        minZ = 0;
-    }
-
-    int maxX = (int)(max.x - pHeader->minX);
-    if (maxX > ~pHeader->maskX) {
-        maxX = ~pHeader->maskX;
-    }
-    int maxY = (int)(max.y - pHeader->minY);
-    if (maxY > ~pHeader->maskY) {
-        maxY = ~pHeader->maskY;
-    }
-    int maxZ = (int)(max.z - pHeader->minZ);
-    if (maxZ > ~pHeader->maskZ) {
-        maxZ = ~pHeader->maskZ;
-    }
-
-    if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
-        return 0;
-    }
-
+int fn_8033554C(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
+                const RPBowKclPoint* pPos, f32 radius) {
+    nw4r::math::_VEC3 pos;
+    nw4r::math::_VEC3 min;
+    nw4r::math::_VEC3 max;
+    RPBowKclHeader* pHeader;
+    int num;
+    nw4r::math::VEC3* pPoint;
+    int minX;
+    int minY;
+    int minZ;
+    int maxX;
+    int maxY;
+    int maxZ;
     u32 x;
     u32 y;
     u32 z;
@@ -564,8 +523,51 @@ int fn_8033554C(RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
     u16* pList;
     u16* pBest;
     u16* pPrev;
+    pos.x = pPos->x;
+    pos.y = pPos->y;
+    pos.z = pPos->z;
+    num = 0;
     pBest = NULL;
     pPrev = NULL;
+    pPoint = static_cast<nw4r::math::VEC3*>(&pos);
+    pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
+    min.x = pos.x - radius;
+    min.y = pos.y - radius;
+    min.z = pos.z - radius;
+    max.x = pos.x + radius;
+    max.y = pos.y + radius;
+    max.z = pos.z + radius;
+
+    minX = (int)(min.x - pHeader->minX);
+    if (minX < 0) {
+        minX = 0;
+    }
+    minY = (int)(min.y - pHeader->minY);
+    if (minY < 0) {
+        minY = 0;
+    }
+    minZ = (int)(min.z - pHeader->minZ);
+    if (minZ < 0) {
+        minZ = 0;
+    }
+
+    maxX = (int)(max.x - pHeader->minX);
+    if (maxX > ~pHeader->maskX) {
+        maxX = ~pHeader->maskX;
+    }
+    maxY = (int)(max.y - pHeader->minY);
+    if (maxY > ~pHeader->maskY) {
+        maxY = ~pHeader->maskY;
+    }
+    maxZ = (int)(max.z - pHeader->minZ);
+    if (maxZ > ~pHeader->maskZ) {
+        maxZ = ~pHeader->maskZ;
+    }
+
+    if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
+        return 0;
+    }
+
     z = minZ;
     do {
         stepZ = 1000000;
@@ -644,65 +646,20 @@ int fn_8033554C(RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
 /**
  * @brief Finds the prisms near a sphere that face the right way, with a one-unit margin
  */
-int fn_803358B4(RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
-                RPBowKclPoint* pPos, f32 radius) {
-    f32 px = pPos->x;
-    f32 py = pPos->y;
-    f32 pz = pPos->z;
-    RPBowKclPoint pos;
-    pos.x = px;
-    pos.y = py;
-    pos.z = pz;
-    RPBowKclPoint min;
-    RPBowKclPoint max;
-    RPBowKclHeader* pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
-    int num = 0;
-    RPBowKclPoint* pPoint = &pos;
-
-
-    min.x = pos.x - radius;
-    min.y = pos.y - radius;
-    min.z = pos.z - radius;
-    max.x = pos.x + radius;
-    max.y = pos.y + radius;
-    max.z = pos.z + radius;
-
-    int minX = (int)(min.x - pHeader->minX);
-    minX -= 1;
-    if (minX < 0) {
-        minX = 0;
-    }
-    int minY = (int)(min.y - pHeader->minY);
-    minY -= 1;
-    if (minY < 0) {
-        minY = 0;
-    }
-    int minZ = (int)(min.z - pHeader->minZ);
-    minZ -= 1;
-    if (minZ < 0) {
-        minZ = 0;
-    }
-
-    int maxX = (int)(max.x - pHeader->minX);
-    maxX += 1;
-    if (maxX > ~pHeader->maskX) {
-        maxX = ~pHeader->maskX;
-    }
-    int maxY = (int)(max.y - pHeader->minY);
-    maxY += 1;
-    if (maxY > ~pHeader->maskY) {
-        maxY = ~pHeader->maskY;
-    }
-    int maxZ = (int)(max.z - pHeader->minZ);
-    maxZ += 1;
-    if (maxZ > ~pHeader->maskZ) {
-        maxZ = ~pHeader->maskZ;
-    }
-
-    if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
-        return 0;
-    }
-
+int fn_803358B4(const RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
+                const RPBowKclPoint* pPos, f32 radius) {
+    nw4r::math::_VEC3 pos;
+    nw4r::math::_VEC3 min;
+    nw4r::math::_VEC3 max;
+    RPBowKclHeader* pHeader;
+    int num;
+    nw4r::math::VEC3* pPoint;
+    int minX;
+    int minY;
+    int minZ;
+    int maxX;
+    int maxY;
+    int maxZ;
     u32 x;
     u32 y;
     u32 z;
@@ -713,8 +670,57 @@ int fn_803358B4(RPBowResHolder* pHolder, RPBowKclHit* pHits, int maxHits,
     u16* pList;
     u16* pBest;
     u16* pPrev;
+    pos.x = pPos->x;
+    pos.y = pPos->y;
+    pos.z = pPos->z;
+    num = 0;
     pBest = NULL;
     pPrev = NULL;
+    pPoint = static_cast<nw4r::math::VEC3*>(&pos);
+    pHeader = reinterpret_cast<RPBowKclHeader*>(pHolder->pHeader);
+    min.x = pos.x - radius;
+    min.y = pos.y - radius;
+    min.z = pos.z - radius;
+    max.x = pos.x + radius;
+    max.y = pos.y + radius;
+    max.z = pos.z + radius;
+
+    minX = (int)(min.x - pHeader->minX);
+    minX -= 1;
+    if (minX < 0) {
+        minX = 0;
+    }
+    minY = (int)(min.y - pHeader->minY);
+    minY -= 1;
+    if (minY < 0) {
+        minY = 0;
+    }
+    minZ = (int)(min.z - pHeader->minZ);
+    minZ -= 1;
+    if (minZ < 0) {
+        minZ = 0;
+    }
+
+    maxX = (int)(max.x - pHeader->minX);
+    maxX += 1;
+    if (maxX > ~pHeader->maskX) {
+        maxX = ~pHeader->maskX;
+    }
+    maxY = (int)(max.y - pHeader->minY);
+    maxY += 1;
+    if (maxY > ~pHeader->maskY) {
+        maxY = ~pHeader->maskY;
+    }
+    maxZ = (int)(max.z - pHeader->minZ);
+    maxZ += 1;
+    if (maxZ > ~pHeader->maskZ) {
+        maxZ = ~pHeader->maskZ;
+    }
+
+    if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
+        return 0;
+    }
+
     z = minZ;
     do {
         stepZ = 1000000;
