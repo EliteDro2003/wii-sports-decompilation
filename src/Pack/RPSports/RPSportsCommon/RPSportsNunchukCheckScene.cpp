@@ -721,7 +721,8 @@ inline void RPSysLytNunchukCheck::Reset() {
  *
  * @return Animation length, in frames
  */
-inline int RPSysLytNunchukCheck::PlayAnm(nw4r::lyt::Pane* pPane, RPSysLytAnmObj* pAnm) {
+inline int RPSysLytNunchukCheck::PlayAnm(nw4r::lyt::Pane* pPane,
+                                         RPSysLytAnmObj* pAnm) {
     mpLayout->unbindAnmObj(pAnm);
     pAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
     pAnm->play();
@@ -732,7 +733,8 @@ inline int RPSysLytNunchukCheck::PlayAnm(nw4r::lyt::Pane* pPane, RPSysLytAnmObj*
 /**
  * @brief Skips to the end of an animation
  */
-inline void RPSysLytNunchukCheck::PlayAnmEnd(nw4r::lyt::Pane* pPane, RPSysLytAnmObj* pAnm) {
+inline void RPSysLytNunchukCheck::PlayAnmEnd(nw4r::lyt::Pane* pPane,
+                                             RPSysLytAnmObj* pAnm) {
     mpLayout->unbindAnmObj(pAnm);
     pAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
     pAnm->playFromEnd();
@@ -742,7 +744,8 @@ inline void RPSysLytNunchukCheck::PlayAnmEnd(nw4r::lyt::Pane* pPane, RPSysLytAnm
 /**
  * @brief Shows one frame of an animation
  */
-inline void RPSysLytNunchukCheck::StopAnm(nw4r::lyt::Pane* pPane, RPSysLytAnmObj* pAnm, int frame) {
+inline void RPSysLytNunchukCheck::StopAnm(nw4r::lyt::Pane* pPane,
+                                          RPSysLytAnmObj* pAnm, int frame) {
     mpLayout->unbindAnmObj(pAnm);
     pAnm->init(frame, frame, RPSysFrameCtrl::cPlayMode_OneTime);
     pAnm->stop();
@@ -818,7 +821,7 @@ inline void RPSysLytNunchukCheck::Calc() {
     }
 }
 
-// Nothing uses the next two. The linker strips them, but it keeps their strings.
+// Nothing uses the next two functions, but the original keeps their strings.
 
 /**
  * @brief Plays the cursor sound effect of the back button
