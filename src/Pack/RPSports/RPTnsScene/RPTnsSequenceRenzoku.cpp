@@ -112,7 +112,8 @@ void RPTnsSequenceRenzoku::Play::Calc() {
         if (RPTnsConfig::GetInstance()->unk1C) {
             SetNextPhase(EPhase_PhysicalResult);
         } else {
-            int player = pMain->GetPlayerManager()->GetPlayer(0)->mpData->mPlayer;
+            int player =
+                pMain->GetPlayerManager()->GetPlayer(0)->mpData->GetPlayer();
             RPSportsScore score;
             score.SetValue(0, pRule->mHitNum);
             RPSportsPlayerMgr::GetInstance()->SetScore(score, player);

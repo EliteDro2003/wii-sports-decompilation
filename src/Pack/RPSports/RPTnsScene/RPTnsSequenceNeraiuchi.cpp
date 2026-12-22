@@ -62,9 +62,9 @@ void RPTnsSequenceNeraiuchi::Start::Calc() {
  */
 void RPTnsSequenceNeraiuchi::GameStart::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
-    RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
     RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
     RPTnsRuleNeraiuchi* pRule = pMain->GetSequenceManager()->GetRuleNeraiuchi();
+    RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(142)) {
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags &=
@@ -113,7 +113,8 @@ void RPTnsSequenceNeraiuchi::Play::Calc() {
         if (RPTnsConfig::GetInstance()->unk1C) {
             SetNextPhase(EPhase_PhysicalResult);
         } else {
-            int player = pMain->GetPlayerManager()->GetPlayer(0)->mpData->mPlayer;
+            int player =
+                pMain->GetPlayerManager()->GetPlayer(0)->mpData->GetPlayer();
             RPSportsScore score;
             score.SetValue(0, pRule->mHitNum);
             RPSportsPlayerMgr::GetInstance()->SetScore(score, player);

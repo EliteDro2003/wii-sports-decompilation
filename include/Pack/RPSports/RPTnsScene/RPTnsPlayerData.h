@@ -60,6 +60,9 @@ public:
      */
     u32 GetChannelMask() const;
 
+    int GetPlayer() const {
+        return mPlayer;
+    }
     int GetChannel() const {
         return mChannel;
     }
