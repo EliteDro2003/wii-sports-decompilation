@@ -29,12 +29,12 @@ RPTnsBallManager::RPTnsBallManager() {
         mpPool->Get(i)->mpManager = this;
     } while (--i >= 0);
 
-    mRadius = 1.25f;
-    mRadiusSq = mRadius * mRadius;
-    mDiameter = 2.5f;
-    mDiameterSq = mDiameter * mDiameter;
-    mDistPerDegree = 2.0f * NW4R_MATH_PI * mRadius / 360.0f;
-    mDegreePerDist = 360.0f / (2.0f * NW4R_MATH_PI * mRadius);
+    mSize.radius = 1.25f;
+    mSize.radiusSq = mSize.radius * mSize.radius;
+    mSize.diameter = 2.5f;
+    mSize.diameterSq = mSize.diameter * mSize.diameter;
+    mSize.distPerDegree = 2.0f * NW4R_MATH_PI * mSize.radius / 360.0f;
+    mSize.degreePerDist = 360.0f / (2.0f * NW4R_MATH_PI * mSize.radius);
     mpRecord = NULL;
 }
 
