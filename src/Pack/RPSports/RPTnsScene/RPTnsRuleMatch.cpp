@@ -133,8 +133,6 @@ void RPTnsRuleMatch::StartGame() {
 /**
  * @brief Gives a point to a team and updates the score
  */
-// TODO: Eight instructions differ. setNum and the pointer of the first loop have
-// swapped registers (r4 and r5).
 void RPTnsRuleMatch::AddPoint(RPTnsBall* pBall, int team) {
     int last = mLastPlayer;
     if (team == GetTeam(last)) {
@@ -185,7 +183,7 @@ void RPTnsRuleMatch::AddPoint(RPTnsBall* pBall, int team) {
         mDeuceNum++;
     }
 
-    int setNum = RPTnsConfig::GetInstance()->unkC;
+    int setNum = RPTnsConfig::GetInstance()->GetSetNum();
     int gameNum = mGameNum;
     mText = EText_None;
 
@@ -319,7 +317,7 @@ void RPTnsRuleMatch::OnBallEvent(RPTnsBall* pBall, int event) {
  * @brief Gives a game to a team, and maybe also the set and the match
  */
 void RPTnsRuleMatch::AddGame(int team) {
-    int setNum = RPTnsConfig::GetInstance()->unkC;
+    int setNum = RPTnsConfig::GetInstance()->GetSetNum();
     int gameNum = mGameNum;
 
     if (mSet < setNum) {
