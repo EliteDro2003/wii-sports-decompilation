@@ -276,7 +276,7 @@ void RPSportsPlayer::SetGolAceCount(u8 count) {
     GetData()->setGolAceCount(count);
 }
 
-u8 RPSportsPlayer::GetUnk2A(int idx) const {
+BOOL RPSportsPlayer::GetUnk2A(int idx) const {
     return mUnk2A[idx];
 }
 
