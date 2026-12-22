@@ -436,6 +436,12 @@ struct RPBowRollInput {
     u8 field_0x2D;   // at 0x2D
     u8 _2E[0x2];
     int field_0x30;  // at 0x30
+
+    void SetSpareHint(bool value, u8 split) {
+        field_0x1F = value;
+        field_0x2D = split;
+        pressed = false;
+    }
 };
 
 // The score manager as the roll step sees it
@@ -457,6 +463,10 @@ public:
     bool isGameOver;    // at 0x25
     u8 _26[0x26];
     PinStatus pins;     // at 0x4C
+
+    bool IsOver() const {
+        return frame > lastFrame;
+    }
 };
 
 // The lane state as the roll step sees it
@@ -1382,6 +1392,7 @@ void fn_8032C39C(RPBowGameSequence* pSeq) {
     pAim = pSeq->pAim;
     SetGuideAim(pGuide, pAim->GetPosition(), pAim->GetRotation(),
                 pAim->turnMode == 1, pAim->IsFast(), 0.0f, 6.8f);
+    // The header declares this flag as u8, but it is a bool
     *reinterpret_cast<bool*>(&pGuide->mIsVisible) = !pSeq->pAim->locked;
 
     if (pSeq->pAim->thrown) {
@@ -1580,11 +1591,7 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
     if (((RPBowRollLane*)pScene->pLanes->pLanes[0])->field_0x1FF1 &&
         pScene->timer != 0 && !pScene->field_0x64) {
         if (pScene->pScore->VF_0x14()) {
-            RPBowRollInput* pInput = pScene->pInput;
-            u8 value = pScene->field_0x71;
-            pInput->field_0x1F = true;
-            pInput->field_0x2D = value;
-            pInput->pressed = false;
+            pScene->pInput->SetSpareHint(true, pScene->field_0x71);
         } else {
             RPBowRollInput* pInput = pScene->pInput;
             pInput->field_0x20 = true;
@@ -1643,14 +1650,16 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
 
     if (done) {
         RPBowScoreRollC* pScore = pScene->pScore;
+        // TODO: 7 lines differ. The original keeps the frame and last frame
+        // loaded here for fn_8032E2C4; this version loads them again.
         if (pScore->isGameOver) {
             pScene->mode = 6;
             pScene->timer = -1;
-        } else if (pScore->frame > pScore->lastFrame) {
+        } else if (pScore->IsOver()) {
             pScene->mode = 9;
             pScene->timer = -1;
         } else {
-            if (fn_8032E2C4((RPBowScoreState*)pScore)) {
+            if (fn_8032E2C4((RPBowScoreState*)pScene->pScore)) {
                 pScene->mode = 2;
                 pScene->timer = -1;
             } else {
