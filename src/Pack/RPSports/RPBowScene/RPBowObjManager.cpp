@@ -764,9 +764,9 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
                     pMgr->entities.npcs[i]->mpKokeshi[1];
                 pLaneReal->GetBodyModel()->SetReverseCulling(true);
                 pLaneReflection->GetBodyModel()->SetReverseCulling(true);
-                pNpc->pad_0xA4[0] = 0;
+                pNpc->isRightHanded = false;
             } else {
-                pNpc->pad_0xA4[0] = 1;
+                pNpc->isRightHanded = true;
             }
         }
     }

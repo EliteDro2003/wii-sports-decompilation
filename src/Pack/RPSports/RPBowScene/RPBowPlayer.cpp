@@ -10,10 +10,8 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
-// TODO: Two functions do not match yet.
-// - reset: the original sets the first two arguments of setAnimation before it
-//   picks the third one.
-// - fn_8031EFE4: the original loads the current group two instructions earlier.
+// TODO: reset does not match yet. The original sets the first two arguments of
+// setAnimation before it picks the third one.
 // To link, THROW_FRAMES must also come between -1.0f and 1.0f / 180.0f in
 // .sdata2 (we emit it first), and TRPSndObject needs its full list of virtual
 // functions, because RPBowSoundObject's vtable belongs to this unit.
@@ -681,7 +679,7 @@ void RPBowPlayer::SetDrawGroup(u8 drawGroup) {
  * @brief Gets the matrix of the ball in the current NPC's right hand. The ball
  * is mirrored in Z unless the NPC's flag is set.
  */
-extern "C" nw4r::math::MTX34 fn_8031EFE4(RPBowPlayer* pHolder) {
+extern "C" nw4r::math::MTX34 fn_8031EFE4(const RPBowPlayer* pHolder) {
     EGG::Matrix34f handMtx;
     pHolder->mGroups[pHolder->mCurrentGroup].realKokeshi->GetRightHandJointMtx(
         &handMtx);

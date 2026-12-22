@@ -7,7 +7,7 @@
 
 /**
  * @brief Interface of the Bowling sequences
- * @details The names are placeholders. Its vtable (lbl_803CA398) has four pure
+ * @details The names are placeholders. Its vtable (__vt__14IRPBowSequence) has four pure
  * virtual slots and no destructor.
  */
 class IRPBowSequence {
