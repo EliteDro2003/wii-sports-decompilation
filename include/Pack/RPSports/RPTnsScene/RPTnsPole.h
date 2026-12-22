@@ -44,7 +44,7 @@ public:
     enum EGoal {
         EGoal_None,
         EGoal_Hit,  // Touches the wall inside the goal
-        EGoal_Pass, // Already behind the wall
+        EGoal_Pass, // Too far behind the wall
     };
 
     /**
@@ -56,6 +56,8 @@ public:
         f32 alpha;            // at 0x10
 
         Mark() {}
+
+        void Start(const nw4r::math::VEC3& rPos);
     };
 
 public:
@@ -86,7 +88,17 @@ public:
 private:
     typedef void (RPTnsPole::*StateFunc)();
 
-    void SetState(int state);
+    void SetState(int state) DECOMP_DONT_INLINE;
+
+    /**
+     * @brief Blends two colors
+     *
+     * @param[out] pOut Result
+     * @param rA Color when t is 0
+     * @param rB Color when t is 1
+     */
+    static void BlendColor(GXColor* pOut, const GXColor& rA, const GXColor& rB,
+                           f32 t);
 
     void StateStop();
     void StateWait();
@@ -97,7 +109,8 @@ private:
     /**
      * @brief Tests a ball against the goal (see EGoal)
      */
-    int CheckGoal(const nw4r::math::VEC3* pPos, f32 radius) const;
+    int CheckGoal(const nw4r::math::VEC3* pPos,
+                  f32 radius) const DECOMP_DONT_INLINE;
     /**
      * @brief Tests a ball against one of the poles
      *
@@ -126,7 +139,7 @@ private:
     RPTnsObjPool<Mark>* mpMarks;   // at 0x30
     RPUtlModel* mpModels[cPoleNum]; // at 0x34
 
-    static const StateFunc sStateFuncs[EState_Max];
+    static StateFunc sStateFuncs[EState_Max];
 };
 
 //! @}

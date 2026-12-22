@@ -109,6 +109,34 @@ public:
     }
 
     /**
+     * @brief Removes the element that Next returned last
+     * @return The element, or NULL if the iterator is not on one
+     */
+    T RemoveCurrent() {
+        if (mpIter == NULL) {
+            return NULL;
+        }
+
+        T data = *mpIter->pData;
+        Node* pNode = mpIter;
+
+        if (pNode->pNext != NULL) {
+            pNode->pNext->pPrev = pNode->pPrev;
+        }
+        if (pNode->pPrev != NULL) {
+            pNode->pPrev->pNext = pNode->pNext;
+        }
+        pNode = mpIter;
+        if (pNode == mpIterNext) {
+            mpIterNext = mpIterNext->pNext;
+        }
+
+        pNode->pNext = mUnused.pNext;
+        mUnused.pNext = pNode;
+        return data;
+    }
+
+    /**
      * @brief Rewinds the iterator
      */
     void Rewind() {
@@ -230,6 +258,16 @@ public:
     }
 
     /**
+     * @brief Makes the object that Next returned last free
+     */
+    void FreeCurrent() {
+        T* pObj = mpActive->RemoveCurrent();
+        if (pObj != NULL) {
+            mpFree->PushFront(pObj);
+        }
+    }
+
+    /**
      * @brief Starts iterating over the active objects
      */
     void Rewind() {
@@ -247,6 +285,9 @@ public:
      */
     T* Get(int i) const {
         return mppObjs[i];
+    }
+    int GetNum() const {
+        return mNum;
     }
 
 private:

@@ -39,13 +39,15 @@ public:
     virtual void VF_0x3C();
     virtual void VF_0x40();
     virtual void VF_0x44();
-    virtual void VF_0x48();
+    virtual void Set3DPosition(const nw4r::math::VEC3& rPos); // at 0x48
     virtual void VF_0x4C();
     virtual void VF_0x50();
     virtual void VF_0x54();
     virtual void VF_0x58();
     virtual nw4r::snd::SoundHandle* StartSound(u32 id,
                                                int actor); // at 0x5C
+    virtual nw4r::snd::SoundHandle* StartSound(unsigned int id,
+                                               int actor); // at 0x60
 
     /**
      * @brief Plays one of the footstep sounds
