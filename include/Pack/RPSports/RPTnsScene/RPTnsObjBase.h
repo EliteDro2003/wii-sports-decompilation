@@ -93,6 +93,15 @@ public:
     virtual void OnEnable() {}  // at 0x3C
     virtual void OnDisable() {} // at 0x40
 
+    void Enable() {
+        mIsEnable = TRUE;
+        OnEnable();
+    }
+    void Disable() {
+        mIsEnable = FALSE;
+        OnDisable();
+    }
+
     BOOL IsEnable() const {
         return mIsEnable;
     }

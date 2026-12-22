@@ -35,7 +35,7 @@ public:
     virtual void SubCalc();                               // at 0x14
     virtual void Calc();                                  // at 0x18
     virtual void OnStartPoint();                          // at 0x1C
-    virtual void VF_0x24(const nw4r::math::VEC3* pArg);   // at 0x24
+    virtual void VF_0x24(int arg0);                       // at 0x24
     virtual void OnTeamShot(RPTnsBall* pBall);            // at 0x28
     virtual void OnSwing();                               // at 0x34
     virtual void OnEnemyBallPath(RPTnsBall* pBall);       // at 0x38

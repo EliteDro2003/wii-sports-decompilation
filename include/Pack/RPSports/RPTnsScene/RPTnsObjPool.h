@@ -60,18 +60,22 @@ public:
 
     /**
      * @brief Adds an element to the front of the list
+     * @return Whether there was room for the element
      */
-    void PushFront(T data) {
+    bool PushFront(T data) {
         Node* pNode = AllocNode();
-        if (pNode != NULL) {
-            *pNode->pData = data;
-            pNode->pNext = mUsed.pNext;
-            pNode->pPrev = &mUsed;
-            if (mUsed.pNext != NULL) {
-                mUsed.pNext->pPrev = pNode;
-            }
-            mUsed.pNext = pNode;
+        if (pNode == NULL) {
+            return false;
         }
+
+        *pNode->pData = data;
+        pNode->pNext = mUsed.pNext;
+        pNode->pPrev = &mUsed;
+        if (mUsed.pNext != NULL) {
+            mUsed.pNext->pPrev = pNode;
+        }
+        mUsed.pNext = pNode;
+        return true;
     }
 
     /**
