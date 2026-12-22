@@ -20,6 +20,13 @@ public:
      * @brief Constructor
      */
     RPSysKokeshiOverloadInfo();
+    /**
+     * @brief Constructor
+     *
+     * @param clothesType Clothes type
+     */
+    explicit RPSysKokeshiOverloadInfo(u16 clothesType)
+        : mClothesType(clothesType) {}
 
     /**
      * @brief Destructor

@@ -303,6 +303,9 @@ public:
     RPGrpModelMaterial* GetMaterial(const char* pName) const {
         return mppMaterials[GetMaterialIndex(pName)];
     }
+    RPGrpModelMaterial** GetMaterials() const {
+        return mppMaterials;
+    }
     RPGrpModelMaterial* GetMaterial(u16 idx) const {
         return mppMaterials[idx];
     }
@@ -339,6 +342,11 @@ public:
 
     u8 GetDrawGroup() const {
         return mDrawGroup;
+    }
+
+    // NOTE: The flag names are not known.
+    void SetUnkFlag(u32 flag) {
+        unkFlag |= flag;
     }
 
     /**
@@ -401,6 +409,9 @@ public:
      */
     u8 GetPriorityOpa() const {
         return unk3;
+    }
+    void SetPriorityOpa(u8 priority) {
+        unk3 = priority;
     }
     /**
      * @brief Gets this model's translucent priority within its draw group
