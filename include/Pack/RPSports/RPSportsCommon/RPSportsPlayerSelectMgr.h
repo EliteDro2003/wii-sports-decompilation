@@ -60,7 +60,7 @@ public:
      * @brief Result of the selection
      */
     struct Selection {
-        s32 group; // at 0x0
+        int group; // at 0x0
         s32 index; // at 0x4
     };
 

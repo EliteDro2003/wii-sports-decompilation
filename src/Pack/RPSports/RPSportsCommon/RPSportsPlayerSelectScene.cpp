@@ -14,6 +14,7 @@
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
 #include <Pack/RPKernel/RPSysMessage.h>
 #include <Pack/RPKernel/RPSysSystemWinMgr.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsKokeshiMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLogoModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytHandSelect.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
@@ -22,6 +23,7 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayerNumSelectMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayerSelectMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsRimoconEntryMgr.h>
 #include <Pack/RPSystem/RPPartyPlayerData.h>
 #include <Pack/RPSystem/RPSportsPlayerData.h>
 #include <Pack/RPSystem/RPSysGameOption.h>
@@ -43,79 +45,17 @@
 
 #include <revolution/OS.h>
 
-// NOTE: The classes below live in units that are not decompiled yet. Only what
-// this scene uses is declared here, and the names are guesses.
-
-//! Mii manager (RPSportsKokeshiMgr)
-class RPSportsKokeshiMgr {
-public:
-    struct Entry {
-        RPSysAvatar* pAvatar; // at 0x0
-        s32 group;            // at 0x4
-        u16 index;            // at 0x8
-        s8 dataSource;        // at 0xA
-        u16 dataIndex;        // at 0xC
-    };
-};
-
-//! Remote entry logic (RPSportsRimoconEntryMgr)
-class RPSportsRimoconEntryMgr {
-public:
-    enum EState {
-        EState_End = 11,
-        EState_Back = 13,
-    };
-
-public:
-    s32 unk0;
-    s32 mState;     // at 0x4
-    s32 unk8;       // at 0x8
-    s32 mRemoteNum; // at 0xC
-    s32 mPlayer;    // at 0x10
-};
-
 // NOTE: The caller below passes an archive, so the real function most likely
 // takes an (unused) EGG::Archive* parameter that its class does not declare.
 extern "C" void
 LoadResource__21RPSportsPTMenuBgModelFv(RPSportsPTMenuBgModel* pModel,
                                         EGG::Archive* pArchive);
 
-extern "C" void fn_801A214C(RPSysSystemWinMgr* pWinMgr);
 extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
                             int, int);
 extern "C" void fn_801AF454(RPGrpRenderer* pRenderer);
 extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
                             RPGrpScreen* pScreen);
-
-extern "C" void fn_801D930C(RPSportsKokeshiMgr* pMgr, bool fadeIn);
-extern "C" void fn_801D9584(RPSportsKokeshiMgr* pMgr);
-extern "C" bool fn_801D9590(RPSportsKokeshiMgr* pMgr);
-extern "C" void fn_801D95A0(RPSportsKokeshiMgr* pMgr, int channel);
-extern "C" bool fn_801D95A8(RPSportsKokeshiMgr* pMgr, int channel);
-extern "C" RPSportsKokeshiMgr::Entry* fn_801D973C(RPSportsKokeshiMgr* pMgr,
-                                                  int player);
-extern "C" void fn_801D974C(RPSportsKokeshiMgr* pMgr, s8 dataSource, u16 index,
-                            int player);
-extern "C" void fn_801D983C(RPSportsKokeshiMgr* pMgr, int group, u16 index,
-                            int player);
-extern "C" void fn_801D99C8(RPSportsKokeshiMgr* pMgr,
-                            nw4r::lyt::Pane* pModelPane,
-                            nw4r::lyt::Pane* pFacePane, int group, int index);
-extern "C" void fn_801D9A20(RPSportsKokeshiMgr* pMgr, int, int num);
-extern "C" void fn_801D9BC0(RPSportsKokeshiMgr* pMgr);
-extern "C" void fn_801D9D44(RPSportsKokeshiMgr* pMgr);
-extern "C" void fn_801DA100(RPSportsKokeshiMgr* pMgr, EGG::Archive* pArchive);
-extern "C" RPSportsKokeshiMgr* fn_801DA48C(void* pMem, int, int);
-
-extern "C" void fn_801DD740(RPSportsRimoconEntryMgr* pMgr);
-extern "C" void fn_801DD76C(RPSportsRimoconEntryMgr* pMgr);
-extern "C" void fn_801DD798(RPSportsRimoconEntryMgr* pMgr, bool isSceneDisplay);
-extern "C" void fn_801DDD8C(RPSportsRimoconEntryMgr* pMgr);
-extern "C" void fn_801DDE24(RPSportsRimoconEntryMgr* pMgr,
-                            EGG::Archive* pArchive, RPSysMessage* pMessage);
-extern "C" RPSportsRimoconEntryMgr* fn_801DDE3C(void* pMem,
-                                                RPSportsLytMenuFrame* pFrame,
-                                                RPUtlLytFrameCursor* pCursor);
 
 //! Seconds that the play advice stays hidden after it was shown
 static const u32 ADVICE_INTERVAL = 15 * 60;
@@ -215,17 +155,8 @@ void RPSysPlayerSelectScene::Configure() {
     mpCursor = new RPUtlLytFrameCursor();
     mpCursorCircle = new RPUtlLytFrameCursorCircle();
 
-    void* pMem = operator new(0x28);
-    if (pMem != NULL) {
-        pMem = fn_801DDE3C(pMem, mpMenuFrame, mpCursor);
-    }
-    mpEntryMgr = static_cast<RPSportsRimoconEntryMgr*>(pMem);
-
-    pMem = operator new(0xB8);
-    if (pMem != NULL) {
-        pMem = fn_801DA48C(pMem, 2, 1);
-    }
-    mpKokeshiMgr = static_cast<RPSportsKokeshiMgr*>(pMem);
+    mpEntryMgr = new RPSportsRimoconEntryMgr(mpMenuFrame, mpCursor);
+    mpKokeshiMgr = new RPSportsKokeshiMgr(2, 1);
 
     mpSelectMgr = new RPSportsPlayerSelectMgr(mpMenuFrame, mpCursor,
                                               mpCursorCircle, mpKokeshiMgr);
@@ -272,9 +203,9 @@ void RPSysPlayerSelectScene::LoadResource() {
     mpMenuFrame->Load(pLocal);
     mpCursor->Load(pStaticLocal);
     mpCursorCircle->Load(pStaticLocal);
-    fn_801DDE24(mpEntryMgr, pLocal, mpMessage);
+    mpEntryMgr->Load(pLocal, mpMessage);
     mpSelectMgr->Load(pLocal, mpMessage);
-    fn_801DA100(mpKokeshiMgr, pCommon);
+    mpKokeshiMgr->LoadResource(pCommon);
     RPSportsLytHandSelect::GetInstance()->Load(pLocal, pStaticLocal);
     RPSportsPlayerNumSelectMgr::GetInstance()->Load();
 
@@ -380,13 +311,13 @@ void RPSysPlayerSelectScene::Calculate() {
         CalcDisconnect();
     } else if (mState == EState_EntryStart) {
         RP_GET_INSTANCE(RPSysCursorDrawMgr)->createActiveCursor();
-        fn_801DDD8C(mpEntryMgr);
+        mpEntryMgr->Reset();
         RP_GET_INSTANCE(RPSysPlayerMgr)->reset();
         mState = EState_Entry;
     } else if (mState == EState_Entry) {
         CalcEntry();
     } else if (mState == EState_SingleStart) {
-        fn_801DDD8C(mpEntryMgr);
+        mpEntryMgr->Reset();
         RP_GET_INSTANCE(RPSysPlayerMgr)->reset();
         RP_GET_INSTANCE(RPSysPlayerMgr)->setPlayerNum(1);
         RP_GET_INSTANCE(RPSysPlayerMgr)->setRemoteNum(1);
@@ -401,10 +332,10 @@ void RPSysPlayerSelectScene::Calculate() {
 
         SetFrameText(0x190);
 
-        bool isError = fn_801D9590(mpKokeshiMgr);
-        fn_801D9584(mpKokeshiMgr);
-        if (isError) {
-            SetState(mState, EWindow_LoadError);
+        bool isErased = mpKokeshiMgr->IsErased();
+        mpKokeshiMgr->ClearErased();
+        if (isErased) {
+            SetState(mState, EWindow_Erased);
         }
     } else if (mState == EState_MiiStart || mState == EState_MiiNext ||
                mState == EState_MiiBack) {
@@ -426,7 +357,7 @@ void RPSysPlayerSelectScene::Calculate() {
         // TODO: The two loops below use different saved registers (r27..r29)
         arg.num = RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
         for (int i = 0; i < arg.num; i++) {
-            arg.pAvatars[i] = fn_801D973C(mpKokeshiMgr, i)->pAvatar;
+            arg.pAvatars[i] = mpKokeshiMgr->GetEntry(i)->pHead;
             arg.controllers[i] = RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(i);
         }
 
@@ -452,18 +383,17 @@ void RPSysPlayerSelectScene::Calculate() {
 
         RPSportsPlayerNumSelectMgr::GetInstance()->Start(arg);
 
-        fn_801D9D44(mpKokeshiMgr);
-        fn_801D9A20(mpKokeshiMgr, 2,
+        mpKokeshiMgr->Reset();
+        mpKokeshiMgr->SetLayout(2,
                     RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum());
-        fn_801D930C(mpKokeshiMgr, true);
+        mpKokeshiMgr->SetVisible(true);
 
         for (int i = 0; i < RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum();
              i++) {
-            fn_801D99C8(mpKokeshiMgr,
-                        RPSportsPlayerNumSelectMgr::GetInstance()->Get3DPane(i),
+            mpKokeshiMgr->Show(RPSportsPlayerNumSelectMgr::GetInstance()->Get3DPane(i),
                         NULL,
-                        fn_801D973C(mpKokeshiMgr, i)->group,
-                        fn_801D973C(mpKokeshiMgr, i)->index);
+                        mpKokeshiMgr->GetEntry(i)->group,
+                        mpKokeshiMgr->GetEntry(i)->index);
         }
 
         mpMenuFrame->HidePlayer();
@@ -506,7 +436,7 @@ void RPSysPlayerSelectScene::Calculate() {
             mState = mNextState;
         }
 
-        fn_801D9BC0(mpKokeshiMgr);
+        mpKokeshiMgr->Calc();
     }
 
     if (mpBgLayout != NULL) {
@@ -528,7 +458,7 @@ void RPSysPlayerSelectScene::UserDraw() {
                 mpBgLayout->draw();
             }
 
-            fn_801DD76C(mpEntryMgr);
+            mpEntryMgr->Draw();
             mpSelectMgr->Draw();
             if (mState == EState_Hand) {
                 RPSportsLytHandSelect::GetInstance()->Draw();
@@ -537,7 +467,7 @@ void RPSysPlayerSelectScene::UserDraw() {
 
             mpMenuFrame->Draw();
 
-            fn_801DD740(mpEntryMgr);
+            mpEntryMgr->DrawCursor();
             if (mState == EState_Hand) {
                 RPSportsLytHandSelect::GetInstance()->DrawCursor();
             }
@@ -571,11 +501,11 @@ void RPSysPlayerSelectScene::Exit() {
  * @brief Updates the remote entry
  */
 void RPSysPlayerSelectScene::CalcEntry() {
-    fn_801DD798(mpEntryMgr, isSceneDisplay());
+    mpEntryMgr->Calc(isSceneDisplay());
 
-    if (mpEntryMgr->mState == RPSportsRimoconEntryMgr::EState_End) {
-        RP_GET_INSTANCE(RPSysPlayerMgr)->setPlayerNum(mpEntryMgr->mPlayer + 1);
-        RP_GET_INSTANCE(RPSysPlayerMgr)->setRemoteNum(mpEntryMgr->mRemoteNum);
+    if (mpEntryMgr->GetState() == RPSportsRimoconEntryMgr::EState_End) {
+        RP_GET_INSTANCE(RPSysPlayerMgr)->setPlayerNum(mpEntryMgr->GetPlayerNum());
+        RP_GET_INSTANCE(RPSysPlayerMgr)->setRemoteNum(mpEntryMgr->GetRemoteNum());
         mPlayer = 0;
 
         mIsOldData = RestoreOldData();
@@ -585,16 +515,16 @@ void RPSysPlayerSelectScene::CalcEntry() {
             mState = EState_MiiStart;
         }
 
-        bool isError = fn_801D9590(mpKokeshiMgr);
-        fn_801D9584(mpKokeshiMgr);
-        if (isError) {
-            SetState(mState, EWindow_LoadError);
+        bool isErased = mpKokeshiMgr->IsErased();
+        mpKokeshiMgr->ClearErased();
+        if (isErased) {
+            SetState(mState, EWindow_Erased);
         }
 
         if (mState == EState_MiiStart) {
             StartChangeSe(mPlayer, true, false);
         }
-    } else if (mpEntryMgr->mState == RPSportsRimoconEntryMgr::EState_Back) {
+    } else if (mpEntryMgr->GetState() == RPSportsRimoconEntryMgr::EState_BackEnd) {
         mState = EState_BackScene;
     }
 }
@@ -622,8 +552,8 @@ void RPSysPlayerSelectScene::StartMiiSelect() {
     RP_GET_INSTANCE(RPSysCursorDrawMgr)
         ->createPlayerCursor(static_cast<RPSysCursorDrawMgr::EPlayer>(mPlayer));
 
-    fn_801D9D44(mpKokeshiMgr);
-    fn_801D9A20(mpKokeshiMgr, 0, 1);
+    mpKokeshiMgr->Reset();
+    mpKokeshiMgr->SetLayout(0, 1);
     mpSelectMgr->Reset(mPlayer);
     mState = EState_Mii;
 }
@@ -633,23 +563,23 @@ void RPSysPlayerSelectScene::StartMiiSelect() {
  */
 void RPSysPlayerSelectScene::CalcMiiSelect() {
     mpSelectMgr->Calc(isSceneDisplay());
-    fn_801D9BC0(mpKokeshiMgr);
+    mpKokeshiMgr->Calc();
 
     s32 state = mpSelectMgr->GetState();
     if (state == RPSportsPlayerSelectMgr::EState_DecideEnd) {
         RPSportsPlayerSelectMgr::Selection selection =
             mpSelectMgr->GetSelection();
-        fn_801D983C(mpKokeshiMgr, selection.group, selection.index, mPlayer);
+        mpKokeshiMgr->SetEntry(selection.group, selection.index, mPlayer);
 
-        RPSportsKokeshiMgr::Entry entry = *fn_801D973C(mpKokeshiMgr, mPlayer);
-        RFLCreateID createID = entry.pAvatar->GetAdditionalInfo().createID;
+        RPSportsKokeshiMgr::Entry entry = *mpKokeshiMgr->GetEntry(mPlayer);
+        RFLCreateID createID = entry.pHead->GetAdditionalInfo().createID;
         RP_GET_INSTANCE(RPSysPlayerMgr)
-            ->setAvatar(entry.dataSource, entry.dataIndex, createID, mPlayer);
+            ->setAvatar(entry.dataSource, entry.dbIndex, createID, mPlayer);
         RP_GET_INSTANCE(RPSysPlayerMgr)->loadData(mPlayer);
 
         if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
             mState = EState_HandStart;
-        } else if (mPlayer + 1 >= mpEntryMgr->mPlayer + 1) {
+        } else if (mPlayer + 1 >= mpEntryMgr->GetPlayerNum()) {
             SetState(EState_ConfirmStart, EWindow_NewPlayer);
         } else {
             SetState(EState_MiiNext, EWindow_NewPlayer);
@@ -679,8 +609,7 @@ void RPSysPlayerSelectScene::CalcOldData() {
         if (RP_GET_INSTANCE(RPSysPlayerMgr)->isCtrlOldData(i)) {
             s32 channel = RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(i);
 
-            if (!fn_801D95A8(mpKokeshiMgr,
-                             RP_GET_CORE_CTRL(channel)->getChannelID())) {
+            if (!mpKokeshiMgr->IsFinish(RP_GET_CORE_CTRL(channel)->getChannelID())) {
                 isLoaded = false;
             }
         }
@@ -692,12 +621,12 @@ void RPSysPlayerSelectScene::CalcOldData() {
             s8 dataSource;
             u16 index;
             RP_GET_INSTANCE(RPSysPlayerMgr)->getOldData(&dataSource, &index, i);
-            fn_801D974C(mpKokeshiMgr, dataSource, index, i);
+            mpKokeshiMgr->SetEntry(dataSource, index, i);
 
-            RPSportsKokeshiMgr::Entry entry = *fn_801D973C(mpKokeshiMgr, i);
-            RFLCreateID createID = entry.pAvatar->GetAdditionalInfo().createID;
+            RPSportsKokeshiMgr::Entry entry = *mpKokeshiMgr->GetEntry(i);
+            RFLCreateID createID = entry.pHead->GetAdditionalInfo().createID;
             RP_GET_INSTANCE(RPSysPlayerMgr)
-                ->setAvatar(entry.dataSource, entry.dataIndex, createID, i);
+                ->setAvatar(entry.dataSource, entry.dbIndex, createID, i);
             RP_GET_INSTANCE(RPSysPlayerMgr)->loadData(i);
         }
 
@@ -727,8 +656,6 @@ void RPSysPlayerSelectScene::StartHandSelect() {
                                     ->getPlayer(mPlayer)
                                     ->getSportsPlayerData();
     RPSportsLytHandSelect* pLyt = RPSportsLytHandSelect::GetInstance();
-    // TODO: The original passes the hand without a conversion to bool. With
-    // SetHand(int, u32) only the branches further down differ
     pLyt->SetHand(0, pData->getHandPrimary(RPSportsPlayerData::ESport_Tns));
     pLyt->SetHand(1, pData->getHandPrimary(RPSportsPlayerData::ESport_Bsb));
     pLyt->SetHand(2, pData->getHandSecondary(RPSportsPlayerData::ESport_Bsb));
@@ -754,17 +681,17 @@ void RPSysPlayerSelectScene::StartHandSelect() {
     }
     pLyt->Start();
 
-    fn_801D9D44(mpKokeshiMgr);
-    fn_801D9A20(mpKokeshiMgr, 1, 1);
-    fn_801D930C(mpKokeshiMgr, true);
-    fn_801D99C8(mpKokeshiMgr, mpMenuFrame->GetModelPane(), NULL,
-                fn_801D973C(mpKokeshiMgr, mPlayer)->group,
-                fn_801D973C(mpKokeshiMgr, mPlayer)->index);
+    mpKokeshiMgr->Reset();
+    mpKokeshiMgr->SetLayout(1, 1);
+    mpKokeshiMgr->SetVisible(true);
+    mpKokeshiMgr->Show(mpMenuFrame->GetModelPane(), NULL,
+                mpKokeshiMgr->GetEntry(mPlayer)->group,
+                mpKokeshiMgr->GetEntry(mPlayer)->index);
 
     mpMenuFrame->SetPlayer(mPlayer);
     mpMenuFrame->SetPlayerName(mpMessage, 0x1C7, 0,
-                               fn_801D973C(mpKokeshiMgr, mPlayer)
-                                   ->pAvatar->GetAdditionalInfo()
+                               mpKokeshiMgr->GetEntry(mPlayer)
+                                   ->pHead->GetAdditionalInfo()
                                    .name);
     mState = EState_Hand;
 }
@@ -777,7 +704,7 @@ void RPSysPlayerSelectScene::CalcHandSelect() {
     pLyt->Calc();
 
     mpMenuFrame->SetPlayer(mPlayer);
-    fn_801D9BC0(mpKokeshiMgr);
+    mpKokeshiMgr->Calc();
 
     if (pLyt->IsEnd()) {
         RPSportsPlayerData* pData = RP_GET_INSTANCE(RPSysPlayerMgr)
@@ -803,7 +730,7 @@ void RPSysPlayerSelectScene::CalcHandSelect() {
             static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(5)),
             RPSportsPlayerData::ESport_Bow);
 
-        if (mPlayer + 1 >= mpEntryMgr->mPlayer + 1) {
+        if (mPlayer + 1 >= mpEntryMgr->GetPlayerNum()) {
             SetState(EState_ConfirmStart, EWindow_NewPlayer);
         } else {
             SetState(EState_MiiNext, EWindow_NewPlayer);
@@ -823,11 +750,11 @@ void RPSysPlayerSelectScene::CalcConfirm() {
 
     if (RPSportsPlayerNumSelectMgr::GetInstance()->IsDecide() &&
         pMgr->GetResult() != RPSportsPlayerNumSelectMgr::EResult_Decide) {
-        fn_801D930C(mpKokeshiMgr, false);
+        mpKokeshiMgr->SetVisible(false);
     }
 
     mpMenuFrame->HidePlayer();
-    fn_801D9BC0(mpKokeshiMgr);
+    mpKokeshiMgr->Calc();
 
     if (!mIsSaved &&
         pMgr->GetResult() == RPSportsPlayerNumSelectMgr::EResult_Decide) {
@@ -876,7 +803,7 @@ void RPSysPlayerSelectScene::CalcConfirm() {
  * @brief Changes to the selected game
  */
 void RPSysPlayerSelectScene::CalcChangeScene() {
-    fn_801D9BC0(mpKokeshiMgr);
+    mpKokeshiMgr->Calc();
 
     if (isSceneChangeEnable()) {
         if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
@@ -911,7 +838,7 @@ void RPSysPlayerSelectScene::CalcChangeScene() {
 void RPSysPlayerSelectScene::SetState(s32 state, s32 window) {
     RPSysSystemWinMgr* pWinMgr = RP_GET_INSTANCE(RPSysSystemWinMgr);
 
-    if (window == EWindow_LoadError) {
+    if (window == EWindow_Erased) {
         if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
             pWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT,
                                      0x122, NULL, 0);
@@ -920,7 +847,7 @@ void RPSysPlayerSelectScene::SetState(s32 state, s32 window) {
                                      0x123, NULL, 0);
         }
 
-        fn_801A214C(pWinMgr);
+        pWinMgr->setCursors();
         mNextState = state;
         mState = EState_Window;
     } else if (window == EWindow_NewPlayer) {
@@ -931,8 +858,8 @@ void RPSysPlayerSelectScene::SetState(s32 state, s32 window) {
         RPSportsPlayerData* pSportsData = pPlayer->getSportsPlayerData();
         RPPartyPlayerData* pPartyData = pPlayer->getPartyPlayerData();
 
-        RPSportsKokeshiMgr::Entry entry = *fn_801D973C(mpKokeshiMgr, mPlayer);
-        RFLCreateID createID = entry.pAvatar->GetAdditionalInfo().createID;
+        RPSportsKokeshiMgr::Entry entry = *mpKokeshiMgr->GetEntry(mPlayer);
+        RFLCreateID createID = entry.pHead->GetAdditionalInfo().createID;
 
         if (pSportsData != NULL) {
             isRegistered = pSportsData->isRegistered();
@@ -952,11 +879,11 @@ void RPSysPlayerSelectScene::SetState(s32 state, s32 window) {
             if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
                 pWinMgr->setSystemWindow(
                     RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, 0x118, NULL, 1,
-                    entry.pAvatar->GetAdditionalInfo().name);
+                    entry.pHead->GetAdditionalInfo().name);
             } else {
                 pWinMgr->setSystemWindow(
                     RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, 0x119, NULL, 1,
-                    entry.pAvatar->GetAdditionalInfo().name);
+                    entry.pHead->GetAdditionalInfo().name);
             }
 
             pWinMgr->setPlayerSeparate(
@@ -984,7 +911,7 @@ void RPSysPlayerSelectScene::CalcDisconnect() {
         if (!mIsDisconnect) {
             pWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT,
                                      0x10F, NULL, 0);
-            fn_801A214C(pWinMgr);
+            pWinMgr->setCursors();
 
             if ((mState >= EState_MiiStart && mState <= EState_OldData) ||
                 (mState == EState_Window && mNextState >= EState_MiiStart &&
@@ -998,7 +925,7 @@ void RPSysPlayerSelectScene::CalcDisconnect() {
         mIsDisconnect = RPSysCoreController::isDisconnectOccurred();
     }
 
-    fn_801D9BC0(mpKokeshiMgr);
+    mpKokeshiMgr->Calc();
     mDisconnectTimer++;
 }
 
@@ -1023,8 +950,7 @@ bool RPSysPlayerSelectScene::RestoreOldData() {
                         RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(i);
 
                     if (RP_GET_CORE_CTRL(channel)->isCoreBaseDevice()) {
-                        fn_801D95A0(mpKokeshiMgr,
-                                    RP_GET_CORE_CTRL(channel)->getChannelID());
+                        mpKokeshiMgr->RequestCreate(RP_GET_CORE_CTRL(channel)->getChannelID());
                     } else {
                         success = false;
                     }

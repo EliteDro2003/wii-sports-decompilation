@@ -3,6 +3,7 @@
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPKernel/RPSysSystemWinMgr.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsKokeshiMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerSelect.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayerSelectMgr.h>
@@ -19,43 +20,6 @@
 
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
-
-// NOTE: The class below lives in a unit that is not decompiled yet. Only what
-// this unit uses is declared here.
-
-//! Mii manager (RPSportsKokeshiMgr)
-class RPSportsKokeshiMgr {
-public:
-    struct Entry {
-        void* pMii; // at 0x0
-        s32 group;  // at 0x4
-        u16 index;  // at 0x8
-        s8 unkA;    // at 0xA
-        u16 unkC;   // at 0xC
-    };
-
-public:
-    u8 unk0[0x53];
-    u8 mGroupMiiNum[6]; // at 0x53
-};
-
-extern "C" const wchar_t* fn_801D92E4(RPSportsKokeshiMgr* pMgr, int group,
-                                      int index);
-extern "C" u8 fn_801D9300(RPSportsKokeshiMgr* pMgr);
-extern "C" void fn_801D930C(RPSportsKokeshiMgr* pMgr, bool fadeIn);
-extern "C" bool fn_801D9598(RPSportsKokeshiMgr* pMgr, int channel);
-extern "C" bool fn_801D95A8(RPSportsKokeshiMgr* pMgr, int channel);
-extern "C" void fn_801D95D8(RPSportsKokeshiMgr* pMgr, int channel);
-extern "C" void fn_801D95E0(RPSportsKokeshiMgr* pMgr, int player);
-extern "C" bool fn_801D9700(RPSportsKokeshiMgr* pMgr, int group, u16 index,
-                            u16 player);
-extern "C" RPSportsKokeshiMgr::Entry* fn_801D973C(RPSportsKokeshiMgr* pMgr,
-                                                  int player);
-extern "C" void fn_801D98F0(RPSportsKokeshiMgr* pMgr, int group);
-extern "C" void fn_801D996C(RPSportsKokeshiMgr* pMgr, int group, int index);
-extern "C" void fn_801D99C8(RPSportsKokeshiMgr* pMgr,
-                            nw4r::lyt::Pane* pModelPane,
-                            nw4r::lyt::Pane* pFacePane, int group, int index);
 
 //! Button to select for each tab, button and direction (up, right, down, left)
 static const s32 sMoveTable[3][RPSportsLytPlayerSelect::EButton_Max][4] = {
@@ -163,7 +127,7 @@ inline bool RPSportsPlayerSelectMgr::IsTaken(int button) {
         button < RPSportsLytPlayerSelect::EButton_Max) {
         int group = GetGroup();
         int index = GetMiiIndex(group);
-        return fn_801D9700(mpKokeshiMgr, group, index, mPlayer);
+        return mpKokeshiMgr->IsSelected(group, index, mPlayer);
     }
 
     return false;
@@ -197,7 +161,7 @@ inline void RPSportsPlayerSelectMgr::UpdateName(bool hide) {
         mButton <= RPSportsLytPlayerSelect::EButton_Max - 1) {
         int group = GetGroup();
         mpMenuFrame->SetPlayerName(mpMessage, 0x1C7, 0,
-                                   fn_801D92E4(mpKokeshiMgr, group,
+                                   mpKokeshiMgr->GetName(group,
                                                GetMiiIndex(group)));
     } else {
         mpMenuFrame->SetPlayerName(mpMessage, 0x1C7, 0, L"");
@@ -278,7 +242,7 @@ inline void RPSportsPlayerSelectMgr::InitWiiGroup() {
     ETab group = ETab_Wii;
     mpGroups[group].isValid = true;
     mpGroups[group].first = 0;
-    mpGroups[group].num = mpKokeshiMgr->mGroupMiiNum[group];
+    mpGroups[group].num = mpKokeshiMgr->GetHeadNum(group);
     mpGroups[group].page = 0;
     mpGroups[group].pageNum = (mpGroups[group].num - 1) / PAGE_SIZE + 1;
     mpGroups[group].dispNum =
@@ -299,10 +263,10 @@ void RPSportsPlayerSelectMgr::Reset(int player) {
     ETab group = ETab_Guest;
     mpGroups[group].isValid = true;
     mpGroups[group].first = 0;
-    mpGroups[group].num = mpKokeshiMgr->mGroupMiiNum[group];
+    mpGroups[group].num = mpKokeshiMgr->GetHeadNum(group);
     mpGroups[group].page = 0;
     mpGroups[group].pageNum = 1;
-    mpGroups[group].dispNum = mpKokeshiMgr->mGroupMiiNum[group];
+    mpGroups[group].dispNum = mpKokeshiMgr->GetHeadNum(group);
 
     SelectStartTab();
 
@@ -327,8 +291,8 @@ void RPSportsPlayerSelectMgr::Reset(int player) {
     mpLayout->SetMessage(mpMessage);
     PlaceMiis(0);
 
-    fn_801D930C(mpKokeshiMgr, true);
-    fn_801D95E0(mpKokeshiMgr, mPlayer);
+    mpKokeshiMgr->SetVisible(true);
+    mpKokeshiMgr->UpdateHighlight(mPlayer);
 }
 
 /**
@@ -364,7 +328,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
             }
         } else if (mState == EState_TabChange) {
             if (mpLayout->IsFinishedPush()) {
-                fn_801D930C(mpKokeshiMgr, false);
+                mpKokeshiMgr->SetVisible(false);
 
                 if (mpGroups[GetGroup()].pageNum == 1) {
                     mpLayout->ShowArrow(1, false, true);
@@ -384,8 +348,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
                 mpLayout->StartMoveText();
 
                 if (RP_GET_CORE_CTRL(mChannel)->isCoreBaseDevice()) {
-                    fn_801D95D8(mpKokeshiMgr,
-                                RP_GET_CORE_CTRL(mChannel)->getChannelID());
+                    mpKokeshiMgr->RequestLoad(RP_GET_CORE_CTRL(mChannel)->getChannelID());
                 }
 
                 mState = EState_Load;
@@ -394,7 +357,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
             int channel = RP_GET_CORE_CTRL(mChannel)->getChannelID();
 
             if (!RP_GET_CORE_CTRL(mChannel)->isCoreBaseDevice() ||
-                fn_801D95A8(mpKokeshiMgr, channel)) {
+                mpKokeshiMgr->IsFinish(channel)) {
                 mpLayout->StartText(false);
                 mState = EState_LoadTextOut;
             }
@@ -403,7 +366,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
                 int channel = RP_GET_CORE_CTRL(mChannel)->getChannelID();
 
                 if (RP_GET_CORE_CTRL(mChannel)->isCoreBaseDevice() &&
-                    !fn_801D9598(mpKokeshiMgr, channel)) {
+                    !mpKokeshiMgr->IsErrorOccured(channel)) {
                     InitGroups(true, channel);
 
                     if (mpGroups[channel + 2].num > 0) {
@@ -421,7 +384,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
             CalcTabFadeIn();
         } else if (mState == EState_Decide) {
             if (mpLayout->IsFinishedPush()) {
-                fn_801D930C(mpKokeshiMgr, false);
+                mpKokeshiMgr->SetVisible(false);
                 mpMenuFrame->HidePlayer();
                 mpLayout->StartOut();
                 mState = EState_DecideOut;
@@ -434,7 +397,7 @@ void RPSportsPlayerSelectMgr::Calc(bool isSceneDisplay) {
             ;
         } else if (mState == EState_Back) {
             if (mpMenuFrame->IsBackNotPushed()) {
-                fn_801D930C(mpKokeshiMgr, false);
+                mpKokeshiMgr->SetVisible(false);
                 mpMenuFrame->HidePlayer();
                 mpLayout->StartOut();
                 mState = EState_BackOut;
@@ -631,9 +594,9 @@ void RPSportsPlayerSelectMgr::CalcSlide() {
  * @brief Waits for the Miis of the old tab to disappear
  */
 void RPSportsPlayerSelectMgr::CalcTabFadeOut() {
-    if (fn_801D9300(mpKokeshiMgr) == 0) {
+    if (mpKokeshiMgr->GetAlpha() == 0) {
         for (int i = 0; i < GROUP_NUM; i++) {
-            fn_801D98F0(mpKokeshiMgr, i);
+            mpKokeshiMgr->HideGroup(i);
         }
 
         for (int i = 0; i < RPSportsLytPlayerSelect::EButton_Max; i++) {
@@ -671,7 +634,7 @@ void RPSportsPlayerSelectMgr::CalcTabFadeOut() {
  */
 void RPSportsPlayerSelectMgr::CalcTabFadeInInit() {
     PlaceMiis(0);
-    fn_801D930C(mpKokeshiMgr, true);
+    mpKokeshiMgr->SetVisible(true);
 
     if (!IsFirstPage()) {
         mpLayout->ShowArrow(0, true, false);
@@ -701,7 +664,7 @@ void RPSportsPlayerSelectMgr::CalcTabFadeInInit() {
  * @brief Selects a button after the Miis of the new tab have appeared
  */
 void RPSportsPlayerSelectMgr::CalcTabFadeIn() {
-    if (fn_801D9300(mpKokeshiMgr) == 255) {
+    if (mpKokeshiMgr->GetAlpha() == 255) {
         GetGroup();
 
         EGG::Vector2f pos =
@@ -1083,10 +1046,10 @@ void RPSportsPlayerSelectMgr::InitGroups(bool add, int channel) {
         if (!mpGroups[group].isValid) {
             mpGroups[group].isValid = true;
             mpGroups[group].first = 0;
-            mpGroups[group].num = mpKokeshiMgr->mGroupMiiNum[group];
+            mpGroups[group].num = mpKokeshiMgr->GetHeadNum(group);
             mpGroups[group].page = 0;
             mpGroups[group].pageNum = 1;
-            mpGroups[group].dispNum = mpKokeshiMgr->mGroupMiiNum[group];
+            mpGroups[group].dispNum = mpKokeshiMgr->GetHeadNum(group);
         }
     } else {
         for (int i = 2; i < GROUP_NUM; i++) {
@@ -1132,17 +1095,17 @@ inline void RPSportsPlayerSelectMgr::PlaceWii(int direction) {
         end = index + dispNum;
 
         for (i = 0; i < index; i++) {
-            fn_801D996C(mpKokeshiMgr, mTab, i);
+            mpKokeshiMgr->Hide(mTab, i);
         }
         for (i = end; i < num; i++) {
-            fn_801D996C(mpKokeshiMgr, mTab, i);
+            mpKokeshiMgr->Hide(mTab, i);
         }
     }
 
     for (; index < end; button++, index++) {
         pModelPane = mpLayout->GetModelPane(button);
         nw4r::lyt::Pane* pFacePane = mpLayout->GetFacePane(button);
-        fn_801D99C8(mpKokeshiMgr, pModelPane, pFacePane, mTab, index);
+        mpKokeshiMgr->Show(pModelPane, pFacePane, mTab, index);
     }
 }
 
@@ -1162,12 +1125,12 @@ void RPSportsPlayerSelectMgr::PlaceMiis(int direction) {
         for (int i = 1; i < 4; i++, index++) {
             nw4r::lyt::Pane* pModelPane = mpLayout->GetModelPane(i);
             nw4r::lyt::Pane* pFacePane = mpLayout->GetFacePane(i);
-            fn_801D99C8(mpKokeshiMgr, pModelPane, pFacePane, mTab, index);
+            mpKokeshiMgr->Show(pModelPane, pFacePane, mTab, index);
         }
         for (int i = 6; i < 9; i++, index++) {
             nw4r::lyt::Pane* pModelPane = mpLayout->GetModelPane(i);
             nw4r::lyt::Pane* pFacePane = mpLayout->GetFacePane(i);
-            fn_801D99C8(mpKokeshiMgr, pModelPane, pFacePane, mTab, index);
+            mpKokeshiMgr->Show(pModelPane, pFacePane, mTab, index);
         }
     } else {
         int group = GetGroup();
@@ -1176,7 +1139,7 @@ void RPSportsPlayerSelectMgr::PlaceMiis(int direction) {
         for (int i = 0; i < mpGroups[group].num; i++) {
             nw4r::lyt::Pane* pModelPane = mpLayout->GetModelPane(i);
             nw4r::lyt::Pane* pFacePane = mpLayout->GetFacePane(i);
-            fn_801D99C8(mpKokeshiMgr, pModelPane, pFacePane, group, i);
+            mpKokeshiMgr->Show(pModelPane, pFacePane, group, i);
         }
     }
 }
@@ -1189,9 +1152,9 @@ void RPSportsPlayerSelectMgr::SelectStartTab() {
     int num = 0;
 
     for (int i = 0; i < mPlayer; i++) {
-        RPSportsKokeshiMgr::Entry entry = *fn_801D973C(mpKokeshiMgr, i);
+        RPSportsKokeshiMgr::Entry entry = *mpKokeshiMgr->GetEntry(i);
 
-        if (entry.group == 0 || entry.unkA == 0) {
+        if (entry.group == 0 || entry.dataSource == 0) {
             num++;
         }
     }
@@ -1276,7 +1239,7 @@ int RPSportsPlayerSelectMgr::GetFreeButton() {
         int index = i + mpGroups[group].page * PAGE_SIZE;
 
         if (i < mpGroups[group].dispNum &&
-            !fn_801D9700(mpKokeshiMgr, group, index, mPlayer)) {
+            !mpKokeshiMgr->IsSelected(group, index, mPlayer)) {
             if (group == 1) {
                 return i < 3 ? i + 6 : 11;
             }

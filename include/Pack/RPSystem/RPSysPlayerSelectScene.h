@@ -91,7 +91,7 @@ private:
      * @brief Kinds of system window
      */
     enum EWindow {
-        EWindow_LoadError, //!< Miis of the last game could not be loaded
+        EWindow_Erased,    //!< Save data of deleted Miis was erased
         EWindow_NewPlayer  //!< Player is registered for the first time
     };
 

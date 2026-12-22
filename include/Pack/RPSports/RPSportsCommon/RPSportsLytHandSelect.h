@@ -140,9 +140,9 @@ public:
      * @brief Chooses the hand of a row
      *
      * @param row Row index
-     * @param isLeft Whether the left column is chosen
+     * @param hand 1 for the left column
      */
-    void SetHand(int row, bool isLeft);
+    void SetHand(int row, u32 hand);
 
     /**
      * @brief Tests whether the left column of a row is chosen

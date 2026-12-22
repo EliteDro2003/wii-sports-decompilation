@@ -21,6 +21,11 @@ public:
         BYTE_0x7C |= flag;
     }
 
+    // NOTE: Name is a guess (RPSportsKokeshiMgr).
+    void setAlpha(u8 alpha) {
+        BYTE_0x7D = alpha;
+    }
+
 private:
     enum Step {
         cStep_0,
