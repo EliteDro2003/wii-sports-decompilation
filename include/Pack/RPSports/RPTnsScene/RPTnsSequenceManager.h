@@ -14,6 +14,11 @@ class RPTnsRuleKabeuchi;
 class RPTnsRuleMatch;
 class RPTnsRuleNeraiuchi;
 class RPTnsRuleRenzoku;
+class RPTnsSequenceKabeuchi;
+class RPTnsSequenceNeraiuchi;
+class RPTnsSequenceRenzoku;
+class RPTnsSequenceSelect;
+class RPTnsSequenceVs;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -32,7 +37,7 @@ public:
 
 public:
     RPTnsSequenceManager();
-    virtual ~RPTnsSequenceManager(); // at 0x8
+    virtual ~RPTnsSequenceManager() {} // at 0x8
 
     void Reset();
     void Calc();
@@ -115,11 +120,11 @@ public:
     RPTnsRuleKabeuchi* mpRuleKabeuchi;   // at 0x188
     RPTnsRuleBase* mpRules[cRuleNum];    // at 0x18C
     RPTnsRuleBase* mpRule;               // at 0x1A0
-    void* mpSequenceSelect;              // at 0x1A4
-    void* mpSequenceVs;                  // at 0x1A8
-    void* mpSequenceRenzoku;             // at 0x1AC
-    void* mpSequenceNeraiuchi;           // at 0x1B0
-    void* mpSequenceKabeuchi;            // at 0x1B4
+    RPTnsSequenceSelect* mpSequenceSelect;         // at 0x1A4
+    RPTnsSequenceVs* mpSequenceVs;                 // at 0x1A8
+    RPTnsSequenceRenzoku* mpSequenceRenzoku;       // at 0x1AC
+    RPTnsSequenceNeraiuchi* mpSequenceNeraiuchi;   // at 0x1B0
+    RPTnsSequenceKabeuchi* mpSequenceKabeuchi;     // at 0x1B4
 };
 
 //! @}

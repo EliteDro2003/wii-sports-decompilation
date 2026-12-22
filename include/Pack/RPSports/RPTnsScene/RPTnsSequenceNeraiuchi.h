@@ -71,7 +71,6 @@ public:
 
 public:
     RPTnsSequenceNeraiuchi() {}
-    virtual ~RPTnsSequenceNeraiuchi() {} // at 0x8
 
 public:
     Start mStart;                   // at 0x4

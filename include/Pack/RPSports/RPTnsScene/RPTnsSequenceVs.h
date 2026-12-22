@@ -98,7 +98,6 @@ public:
 
 public:
     RPTnsSequenceVs() {}
-    virtual ~RPTnsSequenceVs() {} // at 0x8
 
     /**
      * @brief Plays the voice that calls the score
