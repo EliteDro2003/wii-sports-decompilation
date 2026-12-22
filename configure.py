@@ -1530,7 +1530,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsAudience.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsFrameCtrl.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsCameraSelect.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsPlayerMoveFixed.cpp"),
+            Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsPlayerMoveFixed.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsBallManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsCtrlCpuTrainer.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsAccAnalyzerServe.cpp"),
