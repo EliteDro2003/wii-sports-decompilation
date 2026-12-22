@@ -68,6 +68,15 @@ public:
     void WorldToRatio(int view, const nw4r::math::VEC3* pPos,
                       nw4r::math::VEC3* pOut) const;
 
+    /**
+     * @brief Scales the X of a layout position to the TV mode
+     *
+     * @param pPos Position for a widescreen layout
+     * @param pOut Output position, which may be the same as pPos
+     */
+    void AdjustAspect(const nw4r::math::VEC3* pPos,
+                      nw4r::math::VEC3* pOut) const;
+
     RPTnsCameraManager* GetCameraManager(int view) const {
         return mpCameraManagers[view];
     }
