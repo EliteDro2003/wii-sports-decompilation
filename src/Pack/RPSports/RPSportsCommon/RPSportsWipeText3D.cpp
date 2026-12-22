@@ -108,6 +108,15 @@ static inline RPGrpHandle CreateResFile(EGG::Archive* pArchive,
         RPSysResourceManager::GetFileFromArchive(pArchive, pName));
 }
 
+static inline void SetMtxBase(nw4r::math::MTX34* pMtx, int axis,
+                              const nw4r::math::VEC3* pBase) {
+    if (pBase != NULL) {
+        pMtx->m[0][axis] = pBase->x;
+        pMtx->m[1][axis] = pBase->y;
+        pMtx->m[2][axis] = pBase->z;
+    }
+}
+
 static inline void SetModelMtx(RPGrpModel* pModel,
                                const nw4r::math::MTX34* pMtx) {
     if (pModel->GetScnObj() != NULL) {
@@ -984,7 +993,8 @@ void RPSportsWipeSlide::CalcModel() {
         EGG::Screen::GetSizeYMax(EGG::Screen::TV_MODE_WIDE) / 24.0f, 1.0f);
 
     nw4r::math::VEC3 pos;
-    GetView()->GetScreenToWorld(&pos, nw4r::math::VEC2(0.0f, 0.0f));
+    nw4r::math::VEC2 center(0.0f, 0.0f);
+    GetView()->GetScreenToWorld(&pos, center);
 
     nw4r::math::MTX34 mtx;
     PSMTXTrans(mtx, pos.x, pos.y, pos.z);
@@ -999,15 +1009,12 @@ void RPSportsWipeSlide::CalcModel() {
     const nw4r::math::MTX34* pUnder =
         mpModel->GetWorldMtx(mpModel->GetJointIndex("eff_under"));
 
-    nw4r::math::VEC3 dir;
-    dir.x = pTop->_03 - pUnder->_03;
-    dir.y = pTop->_13 - pUnder->_13;
-    dir.z = pTop->_23 - pUnder->_23;
+    nw4r::math::VEC3 dir(pTop->_03 - pUnder->_03, pTop->_13 - pUnder->_13,
+                         pTop->_23 - pUnder->_23);
     PSVECNormalize(dir, dir);
 
-    RPUtlDohMath::MTX34SetBase(&mEffectMtx, RPUtlDohMath::AxisType_Y, &dir);
-    RPUtlDohMath::MTX34SetBase(&mEffectMtx, RPUtlDohMath::AxisType_Z,
-                               &RPUtlDohMath::AXIS_ZP);
+    SetMtxBase(&mEffectMtx, RPUtlDohMath::AxisType_Y, &dir);
+    SetMtxBase(&mEffectMtx, RPUtlDohMath::AxisType_Z, &RPUtlDohMath::AXIS_ZP);
     RPUtlDohMath::MTX34Normalize(&mEffectMtx, &mEffectMtx,
                                  RPUtlDohMath::AxisOrder_ZY);
 
@@ -1405,11 +1412,12 @@ RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
     for (int i = 0; i < 2; i++) {
         for (int j = 0; j < 10; j++) {
             for (int k = 0; k < 8; k++) {
-                mpNumber[i][j][k] = RPGrpModel::Construct(
+                RPGrpModel* pModel = RPGrpModel::Construct(
                     handle, sScoreModelNames[i][j], 3, 0, 0x108);
-                mpNumber[i][j][k]->SetDrawScene(7);
+                mpNumber[i][j][k] = pModel;
+                pModel->SetDrawScene(7);
 
-                RPGrpModelAnm* pAnm = mpNumber[i][j][k]->GetModelAnm();
+                RPGrpModelAnm* pAnm = pModel->GetModelAnm();
                 pAnm->CreateBuffer(RPGrpModelAnm::Anm_Clr, 3);
 
                 for (int l = 0; l < 3; l++) {
