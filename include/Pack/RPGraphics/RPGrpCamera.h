@@ -185,6 +185,15 @@ public:
     }
 
     /**
+     * @brief Sets the world matrix used by direct type cameras
+     *
+     * @param rMtx New world matrix
+     */
+    void SetDirectWorldMtx(const nw4r::math::MTX34& rMtx) {
+        nw4r::math::MTX34Copy(&mDirectWorldMtx, &rMtx);
+    }
+
+    /**
      * @brief Accesses the saved state of the view matrix
      */
     const nw4r::math::MTX34& GetViewMtx() const {
