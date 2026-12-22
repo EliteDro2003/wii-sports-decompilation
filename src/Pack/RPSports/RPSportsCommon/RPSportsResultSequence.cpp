@@ -1,36 +1,26 @@
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
+#include <RPSports/RPSportsCommon/RPSportsLytTrainingRanking.h>
+#include <RPSports/RPSportsCommon/RPSportsLytTrainingResult.h>
 #include <RPSports/RPSportsCommon/RPSportsMailMgr.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 #include <RPSports/RPSportsCommon/RPSportsResultSequence.h>
 #include <RPSports/RPSportsCommon/RPSportsStaticMem.h>
+#include <RPSports/RPSportsCommon/RPSportsTrainingMenuScene/RPSportsTrainingMenuScene.h>
 
 // The functions are written in reverse address order (-inline deferred).
 
-// TODO Stand-ins for the training ranking, training result and skill graph
-// layouts, which have no class yet.
-struct UnkRankingLyt {
-    u8 _00[0x10];
-    s32 selection; // at 0x10
-};
-struct UnkTrainingResultLyt {
-    u8 _00[0x250];
-    s32 selection; // at 0x250
-};
+// TODO Stand-in for the skill graph layout, which has no class yet.
 struct UnkSkillGraphLyt {
     u8 _00[0x10];
     s32 selection; // at 0x10
 };
 
-extern "C" void fn_801FFEC0(UnkRankingLyt* pLyt);              // Open
-extern "C" void fn_802016CC(UnkTrainingResultLyt* pLyt);       // PlayBgm
-extern "C" bool fn_80202BA8(const UnkTrainingResultLyt* pLyt); // IsFinished
-extern "C" void fn_80202C00(UnkTrainingResultLyt* pLyt);       // Start
-extern "C" void fn_801EFA3C(UnkSkillGraphLyt* pLyt);           // Open
+extern "C" void fn_801EFA3C(UnkSkillGraphLyt* pLyt); // Open
 
-// TODO Stand-in for RPSportsBaseScene, whose members are not in its header
-// yet.
+// TODO Stand-in for RPSportsBaseScene, whose members are not in its
+// header yet.
 struct UnkSceneObj {
     u8 _00[0x44];
     s32 mode;      // at 0x44
@@ -41,18 +31,18 @@ struct UnkSceneObj {
     u8 _58[0x68 - 0x58];
     UnkSkillGraphLyt* pLytSkillGraph; // at 0x68
     u8 _6C[0x80 - 0x6C];
-    UnkTrainingResultLyt* pLytTrainingResult; // at 0x80
-    UnkRankingLyt* pLytTrainingRanking;       // at 0x84
+    RPSportsLytTrainingResult* pLytTrainingResult; // at 0x80
+    RPSportsLytTrainingRanking* pLytTrainingRanking;       // at 0x84
 
     static inline UnkSceneObj* GetInstance();
 
     UnkSkillGraphLyt* GetLytSkillGraph() const {
         return pLytSkillGraph;
     }
-    UnkTrainingResultLyt* GetLytTrainingResult() const {
+    RPSportsLytTrainingResult* GetLytTrainingResult() const {
         return pLytTrainingResult;
     }
-    UnkRankingLyt* GetLytTrainingRanking() const {
+    RPSportsLytTrainingRanking* GetLytTrainingRanking() const {
         return pLytTrainingRanking;
     }
 };
@@ -65,9 +55,6 @@ inline UnkSceneObj* UnkSceneObj::GetInstance() {
 
 extern "C" bool fn_801EE354(UnkSceneObj* pScene);              // StopLongStream
 extern "C" void fn_801EE518(UnkSceneObj* pScene, BOOL enable); // SetPauseEnable
-
-// TODO Not decompiled, and the owning class is unknown.
-extern "C" void fn_801ECA7C(int arg);
 
 RPSportsResultSequence::RPSportsResultSequence() {
     switch (UnkSceneObj::GetInstance()->mode) {
@@ -185,12 +172,12 @@ void RPSportsResultSequence::SequenceNormal() {
 
 void RPSportsResultSequence::SequenceTraining() {
     UnkSceneObj* pScene = UnkSceneObj::GetInstance();
-    UnkTrainingResultLyt* pLyt = pScene->GetLytTrainingResult();
+    RPSportsLytTrainingResult* pLyt = pScene->GetLytTrainingResult();
 
     if (IsFirst(556)) {
         fn_801EE518(pScene, FALSE);
         pScene->isBlur = TRUE;
-        fn_802016CC(pLyt);
+        pLyt->PlayBgm();
     }
 
     // Wait for the blur
@@ -205,7 +192,7 @@ void RPSportsResultSequence::SequenceTraining() {
     if (IsFirst(572)) {
         RPSportsPlayerMgr::GetInstance()->IncTrainingPlayCount();
         RPSportsStaticMem::instance()->SetFlagCC();
-        fn_801ECA7C(0);
+        RPSportsTrainingMenuScene::UnlockNextGame(false);
         RPSportsMailMgr::GetInstance()->PostResult(
             RPSportsPlayerMgr::GetInstance()->GetPlayer(-1));
         RPSportsPlayerMgr::GetInstance()->Save();
@@ -221,7 +208,7 @@ void RPSportsResultSequence::SequenceTraining() {
     }
 
     if (IsFirst(596)) {
-        fn_80202C00(pLyt);
+        pLyt->Start();
 
         if (RPSportsPlayerMgr::GetInstance()->GetPlayerNum() == 1) {
             RPSysCursorDrawMgr::GetInstance()->startDpdCheck();
@@ -239,7 +226,7 @@ void RPSportsResultSequence::SequenceTraining() {
 
     // Wait for the layout
     if (IsWait(614)) {
-        BOOL isWaiting = !fn_80202BA8(pLyt);
+        BOOL isWaiting = !pLyt->IsFinished();
         if (isWaiting) {
             return;
         }
@@ -247,7 +234,7 @@ void RPSportsResultSequence::SequenceTraining() {
     }
 
     if (IsFirst(616)) {
-        switch (pLyt->selection) {
+        switch (pLyt->GetSelect()) {
         case 0:
             RPSysSceneCreator::GetInstance()->changeSceneAfterFade(-1, true);
             break;
@@ -274,10 +261,10 @@ void RPSportsResultSequence::SequenceTraining() {
 
 void RPSportsResultSequence::SequenceRanking() {
     UnkSceneObj* pScene = UnkSceneObj::GetInstance();
-    UnkRankingLyt* pLyt = pScene->GetLytTrainingRanking();
+    RPSportsLytTrainingRanking* pLyt = pScene->GetLytTrainingRanking();
 
     if (IsFirst(675)) {
-        fn_801FFEC0(pLyt);
+        pLyt->Open();
         RPSysCursorDrawMgr::GetInstance()->startDpdCheck();
         RPSysCursorDrawMgr::GetInstance()->createActiveCursor();
     }
@@ -292,7 +279,7 @@ void RPSportsResultSequence::SequenceRanking() {
 
     // Wait for a button
     if (IsWait(690)) {
-        BOOL isWaiting = pLyt->selection < 0;
+        BOOL isWaiting = pLyt->GetDecidedID() < 0;
         if (isWaiting) {
             return;
         }
@@ -300,7 +287,7 @@ void RPSportsResultSequence::SequenceRanking() {
     }
 
     if (IsFirst(692)) {
-        switch (pLyt->selection) {
+        switch (pLyt->GetDecidedID()) {
         case 0:
             RPSysSceneCreator::GetInstance()->changeSceneAfterFade(-1, true);
             break;
