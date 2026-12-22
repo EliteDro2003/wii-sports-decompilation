@@ -11,6 +11,12 @@
  * @brief Pack Project player select scene
  */
 class RPSysPlayerSelectScene : public RPSysScene {
+public:
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPSysPlayerSelectScene(); // at 0x8
+
 private:
     char unk44[0x8C - 0x44];
 };

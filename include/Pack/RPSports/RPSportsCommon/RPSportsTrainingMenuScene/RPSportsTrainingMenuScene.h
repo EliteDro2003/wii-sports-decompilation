@@ -11,6 +11,13 @@
  * @brief Sports Pack training menu scene
  */
 class RPSportsTrainingMenuScene : public RPSysScene {
+public:
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPSportsTrainingMenuScene(); // at 0x8
+
+private:
     char unk44[0x78 - 0x44];
 };
 

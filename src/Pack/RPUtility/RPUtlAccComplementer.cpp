@@ -5,8 +5,6 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-// TODO: fn_801C67B8 recomputes extra + count for p1 where MWCC reuses it, and
-// fn_801C6B64 swaps two integer registers near the end.
 // Bowling and Boxing keep a history of accelerometer samples. When one axis
 // stays above a threshold (the sensor saturated), the samples are later
 // replaced with a Hermite curve that continues the slope from before the
@@ -137,7 +135,7 @@ void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc) {
                 p1.y = pHistory->Filtered(end - 1, axis);
 
                 for (int i = start; i < end; i++) {
-                    f32 t = (f32)(i + 1 - start) / (count + 1);
+                    f32 t = (f32)(i + 1 - start) / ((s32)count + 1);
                     Vec2 r = Hermite(p0, t0, p1, t1, t);
                     if (Abs(r.y) > threshold) {
                         pHistory->Filtered(i, axis) = r.y;
@@ -179,10 +177,10 @@ void fn_801C67B8(AccHistory* pHistory, int extra, f32 scale0, f32 scale1) {
             t0.y = slope * (scale0 * (extra + count) + pHistory->slopeBase[0]);
             t1.y *= scale1 * (extra + count) + pHistory->slopeBase[1];
             p0.y = pHistory->Filtered(start - 1, axis);
-            nw4r::math::VEC2 p1(extra + count + 1, threshold);
+            nw4r::math::VEC2 p1((s32)extra + (s32)count + 1, threshold);
 
             for (int i = start; i < end; i++) {
-                f32 t = (f32)(i + 1 - start) / (count + 1);
+                f32 t = (f32)(i + 1 - start) / ((s32)count + 1);
                 Vec2 r = Hermite(p0, t0, p1, t1, t);
                 if (Abs(r.y) > threshold) {
                     pHistory->Filtered(i, axis) = r.y;

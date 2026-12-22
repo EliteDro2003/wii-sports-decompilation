@@ -11,6 +11,12 @@
  * @brief Sports Pack Baseball scene
  */
 class RPBsbScene : public RPSportsBaseScene {
+public:
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPBsbScene(); // at 0x8
+
 private:
     char unk9C[0xA8 - 0x9C];
 };

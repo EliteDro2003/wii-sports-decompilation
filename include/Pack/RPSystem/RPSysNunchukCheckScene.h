@@ -12,6 +12,12 @@
  * @brief Pack Project Nunchuk check scene
  */
 class RPSysNunchukCheckScene : public RPSysScene, public IRPSysHostIOSocket {
+public:
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPSysNunchukCheckScene(); // at 0x8
+
 private:
     char unk48[0x98 - 0x48];
 };
