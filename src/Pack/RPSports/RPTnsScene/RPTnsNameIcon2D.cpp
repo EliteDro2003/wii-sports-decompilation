@@ -18,9 +18,6 @@
 extern "C" void fn_8023191C(const RPTnsDrawManager* pMgr,
                             const nw4r::math::VEC3* pPos,
                             nw4r::math::VEC3* pOut);
-// TODO: Method of RPTnsPlayer that its header doesn't declare yet. Tells
-// whether the player's end is not the end of player 0.
-extern "C" int fn_8021CB1C(const RPTnsPlayer* pPlayer);
 
 /**
  * @brief Creates the layout and finds its animations and panes
@@ -305,7 +302,7 @@ void RPTnsNameIcon2D::Show() {
         int i = ITEM_MAX - 1;
         do {
             RPTnsPlayer* pPlayer = pPlayerManager->GetPlayer(i);
-            mpItems[i]->Show(fn_8021CB1C(pPlayer), pPlayer);
+            mpItems[i]->Show(pPlayer->GetTeam(), pPlayer);
         } while (--i >= 0);
     } else {
         int i = ITEM_MAX - 1;
