@@ -40,7 +40,7 @@ void RPSportsScore::SetValue(int idx, s32 value) {
 // TODO: 6 lines differ; the original loads mSport and mValues[idx] after the
 // register saves.
 bool RPSportsScore::GetString(int idx, wchar_t* pBuffer, u32 maxLen,
-                              bool half) const {
+                              bool half) {
     s32 value = mValues[idx];
     bool singular;
 
@@ -142,9 +142,10 @@ bool RPSportsScore::Compare(const RPSportsScore& rOld,
 
 void RPSportsScore::Sort(const RPSportsScore* pSrc, RPSportsScore* pDst,
                          int num) {
-    for (int i = 0; i < num; i++) {
+    int i = 0;
+    do {
         pDst[i] = pSrc[i];
-    }
+    } while (++i < num);
 
     if (num == 1) {
         return;
@@ -152,26 +153,34 @@ void RPSportsScore::Sort(const RPSportsScore* pSrc, RPSportsScore* pDst,
 
     RPSportsScore best;
 
-    for (int i = 0; i < num - 1; i++) {
-        for (int j = i + 1; j < num; j++) {
-            if (Compare(pDst[i], pDst[j], &best)) {
+    i = 0;
+    do {
+        RPSportsScore& rI = pDst[i];
+        int j = i + 1;
+        do {
+            if (Compare(rI, pDst[j], &best)) {
                 for (int k = j; k > i + 1; k--) {
                     pDst[k] = pDst[k - 1];
                 }
-                pDst[i + 1] = pDst[i];
-                pDst[i] = best;
+                pDst[i + 1] = rI;
+                rI = best;
             }
-        }
-    }
+        } while (++j < num);
+    } while (++i < num - 1);
 
-    pDst[0].mRank = 0;
-    for (int i = 1; i < num; i++) {
-        if (Compare(pDst[i], pDst[i - 1], &best)) {
-            pDst[i].mRank = i;
+    int rank = 0;
+    pDst[0].mRank = rank;
+    RPSportsScore* pPrev = pDst;
+    i = 1;
+    do {
+        rank++;
+        if (Compare(pDst[i], *pPrev, &best)) {
+            pDst[i].mRank = rank;
         } else {
-            pDst[i].mRank = pDst[i - 1].mRank;
+            pDst[i].mRank = pPrev->mRank;
         }
-    }
+        pPrev = &pDst[i];
+    } while (++i < num);
 }
 
 f32 RPSportsScore::ConvertDistance(f32 meters) {
