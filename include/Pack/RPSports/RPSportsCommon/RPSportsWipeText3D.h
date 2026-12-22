@@ -521,7 +521,7 @@ public:
     virtual void Reset(); // at 0xC
     virtual void Calc();  // at 0x10
 
-    inline void Start(u8 viewIdx, const int* pNewScore, const int* pOldScore,
+    inline void Start(u8 viewIdx, int* pNewScore, int* pOldScore,
                       int wait, f32 x, f32 y);
 
     void SetWait(int wait) {
@@ -616,7 +616,7 @@ public:
     void StartNumber(u8 targetNo, int type, u16 number, f32 x, f32 y);
     bool IsNumberEnd(int type);
 
-    void StartScore(u8 targetNo, const int* pNewScore, const int* pOldScore,
+    void StartScore(u8 targetNo, int* pNewScore, int* pOldScore,
                     int wait, f32 x, f32 y);
     void EndScoreWait();
 

@@ -556,8 +556,8 @@ bool RPSportsWipeText3D::IsNumberEnd(int type) {
     return mpNumber[type]->IsEnd();
 }
 
-inline void RPSportsText3DScore::Start(u8 viewIdx, const int* pNewScore,
-                                       const int* pOldScore, int wait, f32 x,
+inline void RPSportsText3DScore::Start(u8 viewIdx, int* pNewScore,
+                                       int* pOldScore, int wait, f32 x,
                                        f32 y) {
     RPSportsText3DBase::Start(viewIdx, x, y);
     mTeam = -1;
@@ -574,8 +574,8 @@ inline void RPSportsText3DScore::Start(u8 viewIdx, const int* pNewScore,
     mWait = wait;
 }
 
-void RPSportsWipeText3D::StartScore(u8 targetNo, const int* pNewScore,
-                                    const int* pOldScore, int wait, f32 x,
+void RPSportsWipeText3D::StartScore(u8 targetNo, int* pNewScore,
+                                    int* pOldScore, int wait, f32 x,
                                     f32 y) {
     u8 idx = FindView(targetNo);
     mpScore->Start(idx, pNewScore, pOldScore, wait, x, y);
@@ -1131,8 +1131,13 @@ void RPSportsText3DBase::CalcVisible() {
 
 f32 RPSportsText3DBase::GetScale() {
     f32 scale = 22.0f;
-    f32 min = EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE ? 0.625f
-                                                                    : 0.25f;
+    f32 min;
+    if (EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE) {
+        min = 0.625f;
+    } else {
+        min = 0.25f;
+    }
+
     f32 t = static_cast<f32>(GetView()->GetScreen()->GetWidth()) /
             static_cast<f32>(EGG::Screen::GetSizeXMax());
 
