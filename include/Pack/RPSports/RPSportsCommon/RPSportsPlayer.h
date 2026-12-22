@@ -48,7 +48,7 @@ public:
     // 0x801F7B08: sets the training best of the current sport and game.
     void SetTrainingBest(u16 score);
     // 0x801F7B80: stores a score as the best score.
-    void SetScore(RPSportsScore score);
+    void SetScore(const RPSportsScore& rScore);
     // 0x801F7D58
     RPSportsScore GetBestScore() const;
     // 0x801F7D74, 0x801F7D80
@@ -98,9 +98,9 @@ public:
     // 0x801F8534: the Mii name (icon + 0x68).
     const wchar_t* GetName() const;
 
-    virtual void LoadIcon();   // at 0x10 (0x801F8540)
-    virtual void CreateIcon(); // at 0xC (0x801F8558)
     virtual ~RPSportsPlayer(); // at 0x8 (0x801F8684)
+    virtual void CreateIcon(); // at 0xC (0x801F8558)
+    virtual void LoadIcon();   // at 0x10 (0x801F8540)
     RPSportsPlayer();          // 0x801F86C4
 
     RPSportsPlayerData* GetData() const {
