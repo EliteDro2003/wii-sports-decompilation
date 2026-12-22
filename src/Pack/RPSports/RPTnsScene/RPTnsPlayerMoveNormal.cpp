@@ -11,9 +11,12 @@
 
 // The first four are start positions, the last two are waiting positions
 static nw4r::math::VEC3 sPositions[6] = {
-    nw4r::math::VEC3(25.0f, 0.0f, 125.0f), nw4r::math::VEC3(-25.0f, 0.0f, 125.0f),
-    nw4r::math::VEC3(25.0f, 0.0f, 25.0f),  nw4r::math::VEC3(-25.0f, 0.0f, 25.0f),
-    nw4r::math::VEC3(0.0f, 0.0f, 125.0f),  nw4r::math::VEC3(0.0f, 0.0f, 25.0f),
+    nw4r::math::VEC3(25.0f, 0.0f, 125.0f),
+    nw4r::math::VEC3(-25.0f, 0.0f, 125.0f),
+    nw4r::math::VEC3(25.0f, 0.0f, 25.0f),
+    nw4r::math::VEC3(-25.0f, 0.0f, 25.0f),
+    nw4r::math::VEC3(0.0f, 0.0f, 125.0f),
+    nw4r::math::VEC3(0.0f, 0.0f, 25.0f),
 };
 
 /**
