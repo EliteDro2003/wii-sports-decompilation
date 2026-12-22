@@ -20,7 +20,7 @@ class RPTnsCameraManager;
  */
 class RPTnsDrawManager : public RP_DEBUG_STUB_2 {
 public:
-    enum { cScreenNum = 5, cViewNum = 2, cLightNum = 3 };
+    enum { cViewNum = 2, cLightNum = 3 };
 
     /**
      * @brief Light files of a court
@@ -91,7 +91,10 @@ public:
     }
 
 public:
-    RPGrpScreen* mpScreens[cScreenNum];             // at 0x4
+    RPGrpScreen* mpRootScreen;                      // at 0x4
+    RPGrpScreen* mpViewScreens[cViewNum];           // at 0x8
+    RPGrpScreen* mpWholeScreen;                     // at 0x10
+    RPGrpScreen* mpLayoutScreen;                    // at 0x14
     RPTnsCameraManager* mpCameraManagers[cViewNum]; // at 0x18
     BOOL mIsSplit;                                  // at 0x20
     Light mLights[cLightNum];                       // at 0x24

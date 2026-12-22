@@ -28,11 +28,11 @@ public:
     /**
      * @brief Saves the state of this object
      */
-    virtual void VF_0x2C(); // at 0x2C
+    virtual void SaveState(); // at 0x2C
     /**
      * @brief Loads the state of this object
      */
-    virtual void VF_0x30();                              // at 0x30
+    virtual void LoadState();                              // at 0x30
     virtual void OnTeamBallPath(RPTnsBall* pBall);       // at 0x3C
     virtual void VF_0x48();                              // at 0x48
     virtual BOOL VF_0x50(const nw4r::math::VEC3* pPos);  // at 0x50

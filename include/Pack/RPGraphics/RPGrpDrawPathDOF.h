@@ -22,6 +22,18 @@ public:
         // mpDOF->unk80 = 0;
     }
 
+    // NOTE: Names are guesses (Tennis cameras).
+
+    void SetFocusDist(f32 dist) {
+        mpDOF->setFocusDist(dist);
+    }
+    void SetFocusRange(f32 range) {
+        mpDOF->setFocusRange(range);
+    }
+    void SetBlurRadius(f32 radius) {
+        mpDOF->setBlurRadius(radius);
+    }
+
 private:
     EGG::DrawPathDOF* mpDOF; // at 0xC
 };
