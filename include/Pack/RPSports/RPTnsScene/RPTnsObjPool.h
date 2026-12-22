@@ -303,6 +303,9 @@ public:
     T* Get(int i) const {
         return mppObjs[i];
     }
+    int GetNum() const {
+        return mNum;
+    }
 
 private:
     T** mppObjs;             // at 0x4
