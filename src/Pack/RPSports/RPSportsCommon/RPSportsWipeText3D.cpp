@@ -1531,7 +1531,6 @@ void RPSportsText3DScore::Calc() {
 
         int wait = mWait;
         bool update;
-        int effectIdx;
         if (wait >= 0) {
             update = true;
             if (static_cast<u32>(mState.GetFrame()) >= 68 &&
