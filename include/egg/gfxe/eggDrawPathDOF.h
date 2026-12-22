@@ -22,6 +22,7 @@ public:
         mFocusDist = dist;
     }
     void setFocusRange(f32 range) {
+#line 119
         EGG_ASSERT(range > 0.f);
         mFocusRange = range;
     }
