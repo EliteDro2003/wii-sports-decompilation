@@ -73,12 +73,14 @@ struct RPBowSequenceUi {
     bool stageHint; // at 0x11
     u8 visible;     // at 0x12
     bool turnHint;  // at 0x13
-    u8 _14[0x3];
+    bool nextLaneHint;     // at 0x14
+    u8 _15;
+    bool trainingEndHint;  // at 0x16
     bool field_0x17;  // at 0x17
     u8 _18;
     bool field_0x19;  // at 0x19
     bool perfectHint; // at 0x1A
-    u8 _1B;
+    bool completeHint; // at 0x1B
     u8 waitHint;      // at 0x1C
     bool resultHint;  // at 0x1D
     bool strikeHint;  // at 0x1E
@@ -142,6 +144,30 @@ struct RPBowSequenceUi {
     }
     void SetResultHint(bool value) {
         resultHint = value;
+        done = 0;
+    }
+    void SetNextLaneHint(bool value) {
+        nextLaneHint = value;
+        done = 0;
+    }
+    void SetTrainingEndHint(bool value) {
+        trainingEndHint = value;
+        done = 0;
+    }
+    void SetCompleteHint(bool value) {
+        completeHint = value;
+        done = 0;
+    }
+    void SetClearHint(bool value) {
+        field_0x17 = value;
+        done = 0;
+    }
+    void SetUnusedHint(bool value) {
+        field_0x19 = value;
+        done = 0;
+    }
+    void SetMissHint(bool value) {
+        perfectHint = value;
         done = 0;
     }
     void SetModeHint(bool value, bool mode) {
