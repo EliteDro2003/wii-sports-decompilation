@@ -5,6 +5,7 @@
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLogoModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMainScene/RPSportsMainScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
@@ -15,8 +16,8 @@
 #include <egg/math.h>
 
 // NOTE: The classes below live in units that are not decompiled yet
-// (RPSportsLytTopMenu, RPSportsLogoModel, RPSportsLytMenuFrame). Only what
-// this scene uses is declared here.
+// (RPSportsLytTopMenu, RPSportsLytMenuFrame). Only what this scene uses is
+// declared here.
 
 //! Top menu layout (RPSportsLytTopMenu)
 class RPSportsLytTopMenu {
@@ -43,12 +44,6 @@ extern "C" void fn_801FAB6C();
 extern "C" bool fn_801F96FC(RPSportsLytTopMenu* pTopMenu);
 extern "C" s32 fn_801F96BC(RPSportsLytTopMenu* pTopMenu);
 extern "C" void fn_801F96B4(RPSportsLytTopMenu* pTopMenu, RPGrpScreen* pScreen);
-
-extern "C" RPSportsLogoModel* fn_801EAA34(void* pMem, int, int);
-extern "C" void fn_801EA7CC(RPSportsLogoModel* pLogo, const EGG::Vector2f& rPos);
-extern "C" void fn_801EA7EC(RPSportsLogoModel* pLogo);
-extern "C" void fn_801EA890(RPSportsLogoModel* pLogo);
-extern "C" void fn_801EA90C(RPSportsLogoModel* pLogo, EGG::Archive* pArchive);
 
 extern "C" RPSportsLytMenuFrame* fn_801D8654(void* pMem, int);
 extern "C" EGG::Vector2f fn_801D7960(RPSportsLytMenuFrame* pFrame);
@@ -77,11 +72,7 @@ void RPSportsMainScene::Configure() {
 
     mpBgModel = new RPSportsMenuBgModel(0, 0, 0);
 
-    void* pLogo = operator new(0x28);
-    if (pLogo != NULL) {
-        pLogo = fn_801EAA34(pLogo, 2, 1);
-    }
-    mpLogoModel = static_cast<RPSportsLogoModel*>(pLogo);
+    mpLogoModel = new RPSportsLogoModel(2, 1);
 
     fn_801FABB0();
     lbl_804BF748->Init();
@@ -103,7 +94,7 @@ void RPSportsMainScene::LoadResource() {
 
     lbl_804BF748->LoadResource(
         pLocal, RP_GET_INSTANCE(RPSysResourceManager)->GetStaticLocalArchive());
-    fn_801EA90C(mpLogoModel, pCommon);
+    mpLogoModel->createData(pCommon);
     mpMenuFrame->LoadResource(pLocal);
 
     RPSysLytResAccessor* pAccessor = RPSysLytResAccessor::create(NULL);
@@ -116,7 +107,7 @@ void RPSportsMainScene::LoadResource() {
 
 void RPSportsMainScene::Reset() {
     mpBgModel->initCamera();
-    fn_801EA890(mpLogoModel);
+    mpLogoModel->initCamera();
     fn_801F96B4(lbl_804BF748, mpScreen);
     lbl_804BF748->Reset(mpMenuFrame);
 
@@ -131,8 +122,8 @@ void RPSportsMainScene::Calculate() {
     mpBgModel->calcView();
 
     EGG::Vector2f pos = fn_801D7960(mpMenuFrame);
-    fn_801EA7CC(mpLogoModel, pos);
-    fn_801EA7EC(mpLogoModel);
+    mpLogoModel->setScreenPos(pos);
+    mpLogoModel->calcView();
 
     mpBgLayout->calc();
 
