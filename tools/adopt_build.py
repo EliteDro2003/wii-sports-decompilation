@@ -64,7 +64,8 @@ def read_deps(data):
         else:
             check, = struct.unpack("<I", body[-4:])
             if check != ~len(paths) & 0xFFFFFFFF:
-                sys.exit(".ninja_deps: damaged")
+                print(f".ninja_deps: bad record after {len(records)} objects; the rest will rebuild")
+                break  # ninja does the same
             paths.append(body[:-4].rstrip(b"\0").decode("utf-8"))
     return version, paths, records
 
