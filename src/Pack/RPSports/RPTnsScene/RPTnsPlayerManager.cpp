@@ -33,53 +33,45 @@ RPTnsPlayerManager::RPTnsPlayerManager() {
         RPTnsPlayer* pPlayer = new RPTnsPlayer(i);
         mpPlayers[i] = pPlayer;
 
-        RPTnsCtrl* pCtrl = new RPTnsCtrlCpu();
-        mpCtrls[i][ECtrl_Cpu] = pCtrl;
-        pCtrl->mpPlayer = pPlayer;
+        mpCtrls[i][ECtrl_Cpu] = new RPTnsCtrlCpu();
+        mpCtrls[i][ECtrl_Cpu]->mpPlayer = pPlayer;
 
-        pCtrl = new RPTnsCtrlPlayer();
-        mpCtrls[i][ECtrl_Player] = pCtrl;
-        pCtrl->mpPlayer = pPlayer;
+        mpCtrls[i][ECtrl_Player] = new RPTnsCtrlPlayer();
+        mpCtrls[i][ECtrl_Player]->mpPlayer = pPlayer;
 
-        RPTnsCtrlCpuTrainer* pTrainer = new RPTnsCtrlCpuTrainer();
-        mpCtrlCpuTrainers[i] = pTrainer;
-        mpCtrls[i][ECtrl_CpuTrainer] = pTrainer;
-        pTrainer->mpPlayer = pPlayer;
+        mpCtrlCpuTrainers[i] = new RPTnsCtrlCpuTrainer();
+        mpCtrls[i][ECtrl_CpuTrainer] = mpCtrlCpuTrainers[i];
+        mpCtrls[i][ECtrl_CpuTrainer]->mpPlayer = pPlayer;
 
-        RPTnsPlayerMoveBase* pMove = new RPTnsPlayerMoveNormal();
-        mpMoves[i][EMove_Normal] = pMove;
-        pMove->mpPlayer = pPlayer;
+        mpMoves[i][EMove_Normal] = new RPTnsPlayerMoveNormal();
+        mpMoves[i][EMove_Normal]->mpPlayer = pPlayer;
 
-        RPTnsPlayerMoveTraining* pTraining = new RPTnsPlayerMoveTraining();
-        mpMoveTrainings[i] = pTraining;
-        mpMoves[i][EMove_Training] = pTraining;
-        pTraining->mpPlayer = pPlayer;
+        mpMoveTrainings[i] = new RPTnsPlayerMoveTraining();
+        mpMoves[i][EMove_Training] = mpMoveTrainings[i];
+        mpMoves[i][EMove_Training]->mpPlayer = pPlayer;
 
-        pMove = new RPTnsPlayerMoveFixed();
-        mpMoves[i][EMove_Fixed] = pMove;
-        pMove->mpPlayer = pPlayer;
+        mpMoves[i][EMove_Fixed] = new RPTnsPlayerMoveFixed();
+        mpMoves[i][EMove_Fixed]->mpPlayer = pPlayer;
 
-        pMove = new RPTnsPlayerMoveKabeuchi();
-        mpMoves[i][EMove_Kabeuchi] = pMove;
-        pMove->mpPlayer = pPlayer;
+        mpMoves[i][EMove_Kabeuchi] = new RPTnsPlayerMoveKabeuchi();
+        mpMoves[i][EMove_Kabeuchi]->mpPlayer = pPlayer;
 
-        RPTnsPlayerMoveSelect* pSelect = new RPTnsPlayerMoveSelect();
-        mpMoveSelects[i] = pSelect;
-        mpMoves[i][EMove_Select] = pSelect;
-        pSelect->mpPlayer = pPlayer;
+        mpMoveSelects[i] = new RPTnsPlayerMoveSelect();
+        mpMoves[i][EMove_Select] = mpMoveSelects[i];
+        mpMoves[i][EMove_Select]->mpPlayer = pPlayer;
 
-        pMove = new RPTnsPlayerMoveGameSet();
-        mpMoves[i][EMove_GameSet] = pMove;
-        pMove->mpPlayer = pPlayer;
+        mpMoves[i][EMove_GameSet] = new RPTnsPlayerMoveGameSet();
+        mpMoves[i][EMove_GameSet]->mpPlayer = pPlayer;
 
-        RPTnsSwing* pSwing = new RPTnsSwing();
-        mpSwings[i] = pSwing;
-        pSwing->mpPlayer = pPlayer;
+        mpSwings[i] = new RPTnsSwing();
+        mpSwings[i]->mpPlayer = pPlayer;
     } while (--i >= 0);
 
     mpMiiManager = new RPTnsMiiManager();
 }
 
+// The entries of each table are: the dark group, the players, CPUs 0-3, the
+// next CPU for each of those, CPUs 4-7 and the trainer
 void RPTnsPlayerManager::LoadResource() {
     int i = cPlayerNum - 1;
     do {
@@ -150,6 +142,7 @@ void RPTnsPlayerManager::LoadResource() {
     mpDatas[16] = mpMiiManager->GetCpuData(7);
     mpDatas[17] = mpMiiManager->GetCpuData(8);
 
+    // The original keeps an empty loop here. Its body was probably debug code.
     i = 0;
     do {
     } while (++i <= cDataNum - 1);
@@ -238,6 +231,7 @@ void RPTnsPlayerManager::Reset() {
     i = cPlayerNum - 1;
     do {
         RPTnsPlayer* pPlayer = mpPlayers[i];
+        // NOTE: SetKinds does not match here
         pPlayer->mDataIndex = 0;
         pPlayer->mCtrlKind = ECtrl_Cpu;
         pPlayer->mMoveKind = EMove_Normal;
