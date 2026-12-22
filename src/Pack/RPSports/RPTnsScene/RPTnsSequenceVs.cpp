@@ -503,7 +503,9 @@ void RPTnsSequenceVs::GameSet::Calc() {
 }
 
 // TODO: Only registers differ (58 lines). The original has pMain in r25, pScene
-// in r27 and isDone in r26; here they are in r27, r26 and r25.
+// in r27 and isDone in r26; here they are in r27, r26 and r25. Tried without
+// effect: the loop body or the whole block in an inline function, other
+// declaration orders, and other forms of the winner test.
 /**
  * @brief Updates the players and starts the results
  */
@@ -679,8 +681,71 @@ void RPTnsSequenceVs::PlayScoreVoice() {
     pAudioMgr->playSystemSe(id);
 }
 
-// TODO: Only registers differ (68 lines). The original has the counter of all
-// loops in r26 and the offset in r27.
+/**
+ * @brief Gets how much the skill changes for a score of the losers
+ */
+static inline f32 GetSkillChange(const RPTnsRuleMatch* pRule, int loser) {
+    // Fewer points for the losers mean a bigger change
+    f32 value;
+    switch (pRule->mScores[loser]) {
+    case 0:
+        value = 60.0f;
+        break;
+    case 1:
+        value = 45.0f;
+        break;
+    case 2:
+        value = 30.0f;
+        break;
+    case 3:
+        value = 20.0f;
+        break;
+    }
+
+    return value;
+}
+
+/**
+ * @brief Updates the difficulty of a player that only played against CPUs
+ */
+static inline void UpdatePlayerDifficulty(const RPTnsRuleMatch* pRule,
+                                          int winner, int loser,
+                                          RPTnsPlayer* pPlayer) {
+    if (pPlayer->GetPlayerXor1()->mCtrlKind ==
+            RPTnsPlayerManager::ECtrl_Cpu &&
+        pPlayer->GetPlayerXor3()->mCtrlKind ==
+            RPTnsPlayerManager::ECtrl_Cpu &&
+        pPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
+        RPTnsPlayerData* pData = pPlayer->mpData;
+
+        f32 result;
+        switch (pRule->mScores[loser]) {
+        case 0:
+            result = 1.0f;
+            break;
+        case 1:
+            result = 0.75f;
+            break;
+        case 2:
+            result = 0.5f;
+            break;
+        case 3:
+            result = 0.33333334f;
+            break;
+        }
+
+        if (winner != pPlayer->GetTeam()) {
+            result = -result;
+        }
+        pData->UpdateDifficulty(result);
+    }
+}
+
+// TODO: Only registers differ (44 lines). The original has pRule in r30, winner
+// in r31, loser in r28 and pPlayer in r29; here they are in r29, r30, r31 and
+// r28. The two inline helpers (guesses) fixed the loop counters. Tried without
+// effect: other forms and orders of winner and loser, passing the score instead
+// of the rule, and helpers for the other loops.
 /**
  * @brief Updates the skill and the difficulty of the players after a game
  */
@@ -712,22 +777,7 @@ void RPTnsSequenceVs::UpdateSkill() {
         }
     } while (--i >= 0);
 
-    // Fewer points for the losers mean a bigger change
-    f32 value;
-    switch (pRule->mScores[loser]) {
-    case 0:
-        value = 60.0f;
-        break;
-    case 1:
-        value = 45.0f;
-        break;
-    case 2:
-        value = 30.0f;
-        break;
-    case 3:
-        value = 20.0f;
-        break;
-    }
+    f32 value = GetSkillChange(pRule, loser);
 
     i = RPTnsPlayerManager::cPlayerNum - 1;
     do {
@@ -757,33 +807,6 @@ void RPTnsSequenceVs::UpdateSkill() {
     do {
         RPTnsPlayer* pPlayer =
             RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(i);
-        if (pPlayer->GetPlayerXor1()->mCtrlKind ==
-                RPTnsPlayerManager::ECtrl_Cpu &&
-            pPlayer->GetPlayerXor3()->mCtrlKind ==
-                RPTnsPlayerManager::ECtrl_Cpu &&
-            pPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
-            RPTnsPlayerData* pData = pPlayer->mpData;
-
-            f32 result;
-            switch (pRule->mScores[loser]) {
-            case 0:
-                result = 1.0f;
-                break;
-            case 1:
-                result = 0.75f;
-                break;
-            case 2:
-                result = 0.5f;
-                break;
-            case 3:
-                result = 0.33333334f;
-                break;
-            }
-
-            if (winner != pPlayer->GetTeam()) {
-                result = -result;
-            }
-            pData->UpdateDifficulty(result);
-        }
+        UpdatePlayerDifficulty(pRule, winner, loser, pPlayer);
     } while (--i >= 0);
 }
