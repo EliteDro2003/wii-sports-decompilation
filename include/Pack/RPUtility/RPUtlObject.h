@@ -82,6 +82,9 @@ public:
     RPUtlObject();
     virtual ~RPUtlObject(); // at 0x8
 
+    static void* GetOwner() {
+        return spOwner;
+    }
     static const RPUtlObjectConfig& GetConfig() {
         return sConfig;
     }
