@@ -45,7 +45,7 @@ public:
      * @param[out] pFovy Field of view
      */
     virtual void GetView(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
-                         f32* pFovy) const {
+                         f32* pFovy) {
         *pPos = mPos;
         *pDir = mDir;
         *pFovy = mFovy;
@@ -63,7 +63,17 @@ public:
     /**
      * @brief Gets the angles of the camera's direction, in degrees
      */
-    void GetAngles(f32* pPitch, f32* pYaw) const;
+    void GetAngles(f32* pPitch, f32* pYaw);
+    /**
+     * @brief Gets the angles between an orientation and a direction, in degrees
+     *
+     * @param rVec Direction (unit length)
+     * @param rDir Orientation
+     * @param[out] pPitch Pitch
+     * @param[out] pYaw Yaw
+     */
+    void CalcAngles(const nw4r::math::VEC3& rVec, const RPUtlDir& rDir,
+                    f32* pPitch, f32* pYaw);
 
 public:
     RPTnsCameraManager* mpManager;     // at 0x4

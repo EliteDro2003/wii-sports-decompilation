@@ -70,7 +70,7 @@ public:
     /**
      * @brief Called when a player of the other team hits a ball
      */
-    virtual void OnEnemyShot(RPTnsBall* /* pBall */) {} // at 0x2C
+    virtual void OnEnemyShot() {} // at 0x2C
 
     /**
      * @brief Gets the direction of a shot

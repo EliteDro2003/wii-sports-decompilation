@@ -29,7 +29,7 @@ public:
     virtual void OnServe(RPTnsBall* pBall);     // at 0x20
     virtual void OnHit(RPTnsBall* pBall);       // at 0x24
     virtual void OnSwing(RPTnsBall* pBall);     // at 0x28
-    virtual void OnEnemyShot(RPTnsBall* pBall); // at 0x2C
+    virtual void OnEnemyShot();                 // at 0x2C
 
     // RPTnsAccAnalyzer calls these
 

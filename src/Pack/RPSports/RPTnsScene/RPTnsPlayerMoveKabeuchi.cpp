@@ -47,14 +47,14 @@ void RPTnsPlayerMoveKabeuchi::SubCalc() {
 /**
  * @brief Saves the state of this object
  */
-void RPTnsPlayerMoveKabeuchi::VF_0x2C() {
+void RPTnsPlayerMoveKabeuchi::SaveState() {
     std::memcpy(mpState, this, sizeof(RPTnsPlayerMoveKabeuchi));
 }
 
 /**
  * @brief Loads the state of this object
  */
-void RPTnsPlayerMoveKabeuchi::VF_0x30() {
+void RPTnsPlayerMoveKabeuchi::LoadState() {
     std::memcpy(this, mpState, sizeof(RPTnsPlayerMoveKabeuchi));
 }
 

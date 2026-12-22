@@ -17,11 +17,6 @@ struct RPUtlDir {
     nw4r::math::VEC3 x; // at 0x0
     nw4r::math::VEC3 y; // at 0xC
     nw4r::math::VEC3 z; // at 0x18
-
-    RPUtlDir() {}
-    RPUtlDir(const nw4r::math::VEC3& rX, const nw4r::math::VEC3& rY,
-             const nw4r::math::VEC3& rZ)
-        : x(rX), y(rY), z(rZ) {}
 };
 
 /**

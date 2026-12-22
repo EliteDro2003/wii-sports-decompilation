@@ -36,7 +36,7 @@ public:
     /**
      * @brief Sets the CPU with a tennis ID
      */
-    void SetCpuId(int id);
+    void SetCpuId(int id) DECOMP_DONT_INLINE;
 
     int GetSkillInt(f32 skill) const;
     const wchar_t* GetProString() const;

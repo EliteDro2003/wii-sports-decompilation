@@ -232,6 +232,7 @@ public:
     void CreateMaterial(u16 idx);
     void CreateBoundingInfo(u32 flags);
     void CreateRecord(u16 frames);
+
     void UpdateFrame();
     void Calc();
     void Entry();
@@ -276,6 +277,14 @@ public:
 
     void SetDrawGroup(u8 group) {
         mDrawGroup = group;
+    }
+
+    // NOTE: Names are guesses (Tennis replays).
+    RPGrpModelRecord* GetRecord() const {
+        return mpRecord;
+    }
+    void SetRecord(RPGrpModelRecord* pRecord) {
+        mpRecord = pRecord;
     }
 
     RPGrpModelBoundingInfo* GetBoundingInfo() const {

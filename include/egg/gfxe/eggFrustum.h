@@ -152,6 +152,10 @@ public:
     u16 GetWidth() const {
         return static_cast<u16>(GetSize().x);
     }
+    // NOTE: Name is a guess (RPTnsDrawManager).
+    void SetWidth(u16 width) {
+        SetSizeX(width);
+    }
     void SetSizeX(f32 sizeX) {
 #line 117
         EGG_ASSERT(sizeX >= 0.f);

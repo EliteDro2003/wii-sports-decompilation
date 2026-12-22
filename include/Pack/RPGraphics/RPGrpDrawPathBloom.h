@@ -19,6 +19,16 @@ public:
             pRenderer->getDrawPathBase(EGG::ScnRenderer::cDrawPath_Bloom));
     }
 
+    /**
+     * @brief Loads the bloom settings from a binary file
+     * @note Name is a guess (RPTnsDrawManager).
+     *
+     * @param pBinary Bloom file (.pblm)
+     */
+    void SetBinary(const void* pBinary) {
+        mpBloom->SetBinary(pBinary);
+    }
+
 private:
     char unkC[0x10 - 0xC];
     EGG::DrawPathBloom* mpBloom; // at 0x10

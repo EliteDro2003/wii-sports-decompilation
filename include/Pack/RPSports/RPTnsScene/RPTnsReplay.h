@@ -11,27 +11,42 @@
 // guesses.
 
 /**
- * @brief Recorder of the players and the balls for the replay of a point
+ * @brief Recorder of the effects and sounds for the replay of a point
  */
 class RPTnsReplay : public RPUtlMotionRecorder {
+public:
+    /**
+     * @brief Things that happen during a point
+     */
+    enum EKey {
+        EKey_Hit,         //!< Only marks the frame of a hit
+        EKey_EffectFade,  //!< Data is the effect
+        EKey_EffectStart, //!< Data is the effect
+        EKey_JumpSmoke,
+        EKey_Audience,
+        EKey_Net, //!< Data is the net
+        EKey_RocketServe,
+    };
+
 public:
     RPTnsReplay();
 
     virtual void ApplyKey(u16 id, const Mtx mtx, u32 data); // at 0x8
-    virtual void VF_0xC();                                  // at 0xC
 
-    /**
-     * @brief Starts the replay a number of keys before the end
-     */
-    void Start(int keyNum);
     /**
      * @brief Records or plays a frame
      */
     void Calc();
+    /**
+     * @brief Plays the end of the point in slow motion
+     *
+     * @param hitNum Number of hits to go back
+     */
+    void Start(int hitNum);
 
 private:
-    f32 unk2C; // at 0x2C
-    f32 unk30; // at 0x30
+    f32 mEndFrame;    // at 0x2C, last recorded frame
+    f32 mRemainFrame; // at 0x30, frames left to play
 };
 
 //! @}

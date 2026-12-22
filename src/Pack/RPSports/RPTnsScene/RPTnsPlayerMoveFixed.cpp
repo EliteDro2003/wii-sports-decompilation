@@ -38,14 +38,14 @@ void RPTnsPlayerMoveFixed::OnStartPoint() {
 /**
  * @brief Saves the state of this object
  */
-void RPTnsPlayerMoveFixed::VF_0x2C() {
+void RPTnsPlayerMoveFixed::SaveState() {
     std::memcpy(mpState, this, sizeof(RPTnsPlayerMoveFixed));
 }
 
 /**
  * @brief Loads the state of this object
  */
-void RPTnsPlayerMoveFixed::VF_0x30() {
+void RPTnsPlayerMoveFixed::LoadState() {
     std::memcpy(this, mpState, sizeof(RPTnsPlayerMoveFixed));
 }
 
