@@ -16,8 +16,6 @@
  */
 class RPUtlMath {
 public:
-    ~RPUtlMath();
-
     static bool Inverse(nw4r::math::MTX34* pOut,
                         const nw4r::math::MTX34& rMtx);
     static void RotAxisRad(nw4r::math::MTX34* pOut,

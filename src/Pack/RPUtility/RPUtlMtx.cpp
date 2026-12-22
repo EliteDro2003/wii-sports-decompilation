@@ -1,5 +1,7 @@
+#define RP_UTILITY_VEC_NO_INLINE_DTOR
 #include <Pack/RPUtility.h>
 #include <Pack/RPUtility/RPUtlMath.h>
+#include <Pack/RPUtility/RPUtlVec.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
@@ -26,4 +28,4 @@ bool RPUtlMath::Inverse(nw4r::math::MTX34* pOut,
     return PSMTXInverse(rMtx, *pOut);
 }
 
-RPUtlMath::~RPUtlMath() {}
+RPUtlVec3::~RPUtlVec3() {}
