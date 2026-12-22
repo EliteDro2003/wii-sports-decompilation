@@ -454,13 +454,13 @@ void RPBowLane::VF_0x30(PinPhysicsBody* pPin, nw4r::math::MTX34* pMtx) {
     }
 }
 
-static inline f32 Square(f32 x) {
-    return x * x;
-}
-
 /**
  * @brief Builds a body's pose from its axes and position
  */
+static inline f32 GetVecRadius(const PinSubVecs* pVecs, int i) {
+    return pVecs[i].field_0x18;
+}
+
 static inline nw4r::math::MTX34 GetBodyPose(const PinPhysicsBody* pPin) {
     return nw4r::math::MTX34(
         pPin->state.basisX.x, pPin->state.basisY.x, pPin->state.basisZ.x,
@@ -471,9 +471,6 @@ static inline nw4r::math::MTX34 GetBodyPose(const PinPhysicsBody* pPin) {
 
 /**
  * @brief Collides the pins with each other
- *
- * TODO: Not matching yet, 224 of 750 lines differ: mostly registers, and the
- * order of the float loads in the contact response.
  */
 void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
 #define PIN(i) pPinManager->pPinBodies[i]
@@ -506,17 +503,13 @@ void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
             nw4r::math::VEC3 diff;
             for (int k = 0; k < 8; k++) {
                 diff = pVecsA[k].vec1 - PIN(j)->state.position;
-                if (nw4r::math::VEC3Dot(&diff, &diff) <
-                             (2.5f + pVecsA[k].field_0x18) *
-                                 (2.5f + pVecsA[k].field_0x18)) {
+                if (nw4r::math::VEC3Dot(&diff, &diff) < (2.5f + GetVecRadius(pVecsA, k)) * (2.5f + GetVecRadius(pVecsA, k))) {
                     isNearA[k] = true;
                 } else {
                     isNearA[k] = false;
                 }
                 diff = pVecsB[k].vec1 - PIN(i)->state.position;
-                if (nw4r::math::VEC3Dot(&diff, &diff) <
-                             (2.5f + pVecsB[k].field_0x18) *
-                                 (2.5f + pVecsB[k].field_0x18)) {
+                if (nw4r::math::VEC3Dot(&diff, &diff) < (2.5f + GetVecRadius(pVecsB, k)) * (2.5f + GetVecRadius(pVecsB, k))) {
                     isNearB[k] = true;
                 } else {
                     isNearB[k] = false;
@@ -541,13 +534,14 @@ void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
                     nw4r::math::VEC3 velB = pVecsB[l].vec2;
                     f32 radiusB = pVecsB[l].field_0x18;
 
+                    f32 reach = radiusA + radiusB;
                     nw4r::math::VEC3 delta = posA - posB;
                     f32 distSq = nw4r::math::VEC3Dot(&delta, &delta);
-                    if (distSq < (radiusA + radiusB) * (radiusA + radiusB)) {
+                    if (distSq < reach * reach) {
                         f32 dist = std::sqrt(distSq);
-                        f32 depth = 0.5f * (radiusA + radiusB - dist);
                         nw4r::math::VEC3 normal;
                         nw4r::math::VEC3Scale(&normal, &delta, 1.0f / dist);
+                        f32 depth = 0.5f * (radiusA + radiusB - dist);
 
                         nw4r::math::MTX34 invA;
                         nw4r::math::MTX34 invB;
@@ -849,10 +843,12 @@ bool RPBowLane::VF_0x40(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
            -0.5f;
 }
 
+static inline f32 GetBallSize() {
+    return gBowlingPhysicsData.field_110;
+}
+
 /**
  * @brief Collides the pin's spheres with the ball
- *
- * TODO: Not matching yet. The first radius load comes one line too early.
  */
 void RPBowLane::VF_0x2C(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         ThrowContext*, nw4r::math::MTX34*,
@@ -865,8 +861,8 @@ void RPBowLane::VF_0x2C(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
 
         nw4r::math::VEC3 diff = pos - LANE_BALL->GetPos();
         f32 dist = nw4r::math::VEC3Len(&diff);
-        if (dist < radius + gBowlingPhysicsData.field_110) {
-            f32 depth = radius + gBowlingPhysicsData.field_110 - dist;
+        if (dist < radius + GetBallSize()) {
+            f32 depth = radius + GetBallSize() - dist;
             nw4r::math::VEC3 normal;
             nw4r::math::VEC3Scale(&normal, &diff, 1.0f / dist);
             fn_803281C4(pPin, pos - normal * radius, normal * depth * pData->field_104, -1.0f, 1, 1);

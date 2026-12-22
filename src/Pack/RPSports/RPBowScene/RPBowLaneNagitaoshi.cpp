@@ -521,6 +521,14 @@ void RPBowLaneNagitaoshi::VF_0x20(PinPhysicsBody* pPin,
     }
 }
 
+static inline bool IsNear(const nw4r::math::VEC3& rDiff, const f32& rReachSq) {
+    return nw4r::math::VEC3Dot(&rDiff, &rDiff) < rReachSq;
+}
+
+static inline nw4r::math::VEC3 GetOffset(const PinSubVecs& rVecs, const PinPhysicsBody* pPin) {
+    return rVecs.vec1 - pPin->state.position;
+}
+
 /**
  * @brief Collides the pins with each other
  */
