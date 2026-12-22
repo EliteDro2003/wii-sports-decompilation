@@ -241,7 +241,7 @@ private:
 
     void DrawLines(u8 alpha);
     void SetupPoints(int monthNum) DECOMP_DONT_INLINE;
-    void DrawTriangle(const Triangle& rTriangle, GXColor color, u8 alpha);
+    void DrawTriangle(Triangle& rTriangle, GXColor color, u8 alpha);
     void FillTriangle(u8 alpha);
     void DrawLine(const nw4r::math::VEC2& rStart, const nw4r::math::VEC2& rEnd,
                   GXColor color, f32 width, f32 offsetX,

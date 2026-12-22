@@ -76,8 +76,8 @@ static f32 sMinRate = 0.1f;
  * @brief Multiplies the alpha of a color
  */
 static inline GXColor GetAlphaColor(const GXColor& rColor, u8 alpha) {
-    GXColor color = rColor;
     f32 rate = alpha / 255.0f;
+    GXColor color = rColor;
     color.a = color.a * rate;
     return color;
 }
@@ -609,9 +609,9 @@ void RPSportsPhysicalGraph::DrawLines(u8 alpha) {
     SetupPoints(mMonthNum);
 
     PointList& rList = mPointList;
-    int count = rList.num;
-    int prev = 0;
     int num = 0;
+    int prev = 0;
+    int count = rList.num;
 
     for (int i = count - 1; i >= 0; i--) {
         if (rList.pPoints[i]->isValid == true) {
@@ -646,8 +646,8 @@ void RPSportsPhysicalGraph::DrawLines(u8 alpha) {
 void RPSportsPhysicalGraph::DrawPoints(u8 alpha) {
     SetupPoints(mMonthNum);
 
+    int count = mPointList.num;
     PointList& rList = mPointList;
-    int count = rList.num;
     int num = 0;
     mpScreen->BeginDrawQuadTexture(false);
 
@@ -753,7 +753,7 @@ void RPSportsPhysicalGraph::SetupPoints(int monthNum) {
     mPointList.num = num;
 }
 
-void RPSportsPhysicalGraph::DrawTriangle(const Triangle& rTriangle,
+void RPSportsPhysicalGraph::DrawTriangle(Triangle& rTriangle,
                                          GXColor color, u8 alpha) {
     nw4r::math::VEC2 top;
     top.x = rTriangle.points[0].x;
@@ -967,11 +967,10 @@ void RPSportsPhysicalGraph::AddTriangleKey(s32 frame, int offset,
 }
 
 void RPSportsPhysicalGraph::DrawPointAnm(u8 alpha) {
-    if (mpPointAnm->IsPlaying() && mIsResult) {
-        if (mIsFinished == TRUE) {
-            return;
-        }
-
+    if (!mpPointAnm->IsPlaying() || !mIsResult || mIsFinished == TRUE) {
+        return;
+    }
+    {
         GXColor color = GetAlphaColor(sNewPointColor, alpha);
         nw4r::math::VEC2 pos = mpPointAnm->GetValue();
 
@@ -1017,7 +1016,10 @@ int RPSportsPhysicalGraph::CalcResultAge() {
                          mTriangle.stats[2]);
 
     int base = mSpAge + rand;
-    int age = rand - 5 >= 0 ? base + 5 : base - 15;
+    int age = base + 5;
+    if (rand - 5 < 0) {
+        age = base - 15;
+    }
 
     if (age < 20) {
         age = 20;
