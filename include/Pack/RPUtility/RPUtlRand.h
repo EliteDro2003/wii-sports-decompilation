@@ -25,12 +25,27 @@ public:
      */
     static u32 NextLfsr() {
         if (sLfsrState & 1) {
-            sLfsrState = (sLfsrState ^ 0x11020) >> 1;
-        } else {
-            sLfsrState >>= 1;
+            sLfsrState ^= 0x11020;
         }
 
+        sLfsrState >>= 1;
         return sLfsrState;
+    }
+
+    /**
+     * @brief Gets a random number from both generators (0-32767)
+     */
+    static int GetInt() {
+        NextLcg();
+        NextLfsr();
+        return ((sLcgState ^ sLfsrState) >> 1) & 0x7FFF;
+    }
+
+    /**
+     * @brief Gets a random number from 0 to 1
+     */
+    static f32 GetFloat() {
+        return GetInt() / 32767.0f;
     }
 
     static u32 sLcgState;
