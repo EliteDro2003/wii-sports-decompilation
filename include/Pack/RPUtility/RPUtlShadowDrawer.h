@@ -9,7 +9,8 @@
 class RPUtlShadowDrawer {
 
 public:
-    void initMtx() const;
+    // NOTE: Name is a guess.
+    static void SetCameraMtx(const nw4r::math::MTX34& rMtx);
     void drawShadow();
 
 private:
