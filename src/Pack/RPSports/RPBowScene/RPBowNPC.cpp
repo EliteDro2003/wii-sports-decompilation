@@ -92,7 +92,7 @@ void initNpcContext(RPBowNPCPlayer* pContext, int laneIdx, int npcIdx);
 PinStatus fn_80324994(RPBowLane* pLaneContext);
 void CalculateNpcBallTransform(nw4r::math::MTX34* pOutMtx, const RPBowNPCPlayer* pContext);
 void CalculateNpcThrowVelocity(nw4r::math::VEC3* pOutVelocity, const RPBowNPC* pLane, const nw4r::math::VEC3* pBallPosition, const PinStatus* pPinStatus);
-void updateNpcLane(u8* pUpdateData, const RPBowNPCPlayer* pContext);
+nw4r::math::VEC3 updateNpcLane(const RPBowNPCPlayer* pContext);
 
 // The lane's sound object, as this unit uses it
 struct RPBowLaneSoundBase {
@@ -455,9 +455,9 @@ void RPBowNPC::update() {
             if (mStateTimer == 0) {
                 if (mShouldReturnToSeat) {
                     if (fn_80324994(mpLaneContext).getStandingPinCount() == 0) {
-                        mpCurrentNpc->flag_A5 = 1;
+                        mpCurrentNpc->flag_A5 = true;
                     } else {
-                        mpCurrentNpc->flag_A5 = 0;
+                        mpCurrentNpc->flag_A5 = false;
                     }
 
                     SetNpcState(mpCurrentNpc, NPC_STATE_WALK_BACK_TO_SEAT);
@@ -510,8 +510,7 @@ void RPBowNPC::update() {
 
     mStateTimer++;
 
-    nw4r::math::VEC3 pos;
-    updateNpcLane(reinterpret_cast<u8*>(&pos), mpCurrentNpc);
+    nw4r::math::VEC3 pos = updateNpcLane(mpCurrentNpc);
 
     static_cast<RPBowLaneSound*>(mpSoundAudioMgr)->VF_0x48(pos);
 

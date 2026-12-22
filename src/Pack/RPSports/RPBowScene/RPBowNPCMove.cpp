@@ -181,9 +181,8 @@ nw4r::math::VEC3 RPBowNPCMove::CalcWalkPos(f32 frame, f32 seatZ,
 /**
  * @brief Stores where the NPC starts walking back from the ball return
  */
-void RPBowNPCMove::setNpcReturnStartPos(
-    const nw4r::math::VEC3* pCurrentPos) {
-    returnStartPos = *pCurrentPos;
+void RPBowNPCMove::setNpcReturnStartPos(nw4r::math::VEC3 pos) {
+    returnStartPos = pos;
     returnStartPos.x -= sBallReturnOffsetX[laneIdx];
 }
 

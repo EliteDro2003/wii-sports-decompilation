@@ -25,7 +25,7 @@ public:
                                     f32* pRatio);
     nw4r::math::VEC3 calculateLaneSeatCenter() const;
     void initNpcMovementState(int laneIdx, int npcIdx);
-    void setNpcReturnStartPos(const nw4r::math::VEC3 *pCurrentPos);
+    void setNpcReturnStartPos(nw4r::math::VEC3 pos);
 
 private:
     inline nw4r::math::VEC3 getSeatPos() const;
