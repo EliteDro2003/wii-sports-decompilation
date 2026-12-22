@@ -21,6 +21,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowSequenceEditor.h>
 #include <Pack/RPSports/RPBowScene/RPBowSequenceNagitaoshi.h>
 #include <Pack/RPSports/RPBowScene/RPBowSequenceStandard.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsFxSetter.h>
 
 #include <Pack/RPAudio.h>
 #include <Pack/RPUtility.h>
@@ -212,21 +213,6 @@ public:
  */
 class RPBowSequenceGateChallenge : public RPBowSequenceChallenge {};
 
-// A sound effect setter shared by the sports scenes (its vtable,
-// __vt__16RPSportsFxSetter, is in the Tennis split)
-class RPSportsFxSetter : public EGG::Disposer {
-public:
-    RPSportsFxSetter() {
-        pAudioMgr = RPSndAudioMgr::GetInstance();
-        field_0x10 = -1;
-    }
-    virtual ~RPSportsFxSetter() {}
-    virtual void Apply(int arg) = 0; // at 0xC
-
-    int field_0x10;           // at 0x10
-    RPSndAudioMgr* pAudioMgr; // at 0x14
-};
-
 // The bowling scene's sound effect setter
 class RPBowFxSetter : public RPSportsFxSetter {
 public:
@@ -376,12 +362,12 @@ void RPBowFxSetter::Apply(int arg) {
         param.interiorSize = 600.0f;
         param.maxVolumeDistance = 0.0f;
         param.unitDistance = 50.0f;
-        pAudioMgr->setParam3D(&param);
+        mpAudioMgr->setParam3D(&param);
 
-        SetReverb(pAudioMgr, nw4r::snd::AUX_A,
+        SetReverb(mpAudioMgr, nw4r::snd::AUX_A,
                   EGG::AudioFxMgr::getDefaultFxReverbHi());
 
-        EGG::AudioFxMgr& rFxMgr = *pAudioMgr;
+        EGG::AudioFxMgr& rFxMgr = *mpAudioMgr;
         rFxMgr.setFxChorus(nw4r::snd::AUX_B,
                            EGG::AudioFxMgr::getDefaultFxChorus());
         break;
@@ -782,23 +768,6 @@ static inline bool IsTrigger(u32 button) {
         button);
 }
 
-// Gives access to the camera count of the 3D sound part
-// TODO: replace with a getter in eggAudio3DMgr.h
-struct RPBowAudioMgrView {
-    u8 _000[0x850];
-    s32 cameraCount; // at 0x850
-};
-
-/**
- * @brief Sets the listener of a camera, if the camera exists
- */
-static inline void SetListener(RPSndAudioMgr* pMgr, s32 cam,
-                               const nw4r::math::MTX34& rMtx) {
-    if (cam < reinterpret_cast<RPBowAudioMgrView*>(pMgr)->cameraCount) {
-        pMgr->setListenerMatrix(cam, rMtx);
-    }
-}
-
 /**
  * @brief Runs the debug menu or the current game flow
  */
@@ -927,7 +896,8 @@ void RPBowScene::OnCalculate() {
 
     mpSoundManager->isCurveByPad = mIsCurveByPad;
     EGG::CoreControllerMgr::instance()->getNthController(3);
-    SetListener(RPSndAudioMgr::GetInstance(), 0, mpCamera->GetViewMtx());
+    RPSndAudioMgr::GetInstance()->updateListenerMatrix(
+        0, mpCamera->GetViewMtx());
     fn_8034F984(lbl_804BFA00);
 }
 

@@ -60,7 +60,7 @@ protected:
 public:
     NW4R_UT_LIST_LINK_DECL(); // at 0x18
 
-private:
+protected:
     RPSndMoveValueF32 mVolume; // at 0x20
 
 private:
@@ -92,6 +92,75 @@ public:
     virtual f32 getOuterPitch() {
         return 1.0f;
     } // at 0xC
+
+    // NOTE: Names below are guesses.
+    /**
+     * @brief Finds a handle without a sound
+     * @return The handle, or NULL if all of them are in use
+     */
+    nw4r::snd::SoundHandle* getFreeHandle() {
+        for (int i = 0; i < mHandleCount; i++) {
+            if (!mSoundHandles[i].IsAttachedSound()) {
+                return &mSoundHandles[i];
+            }
+        }
+
+        return NULL;
+    }
+
+    /**
+     * @brief Finds the handle that plays the specified sound
+     *
+     * @param id Sound ID
+     * @return The handle, or NULL if the sound isn't playing
+     */
+    nw4r::snd::SoundHandle* findHandle(u32 id) {
+        for (int i = 0; i < mHandleCount; i++) {
+            if (mSoundHandles[i].IsAttachedSound() &&
+                id == mSoundHandles[i].GetId()) {
+                return &mSoundHandles[i];
+            }
+        }
+
+        return NULL;
+    }
+
+    /**
+     * @brief Stops the sound of the specified handle, so it can play another
+     *
+     * @param index Handle index
+     * @return The handle, or NULL if the index is not valid
+     */
+    nw4r::snd::SoundHandle* takeHandle(int index) {
+#line 159
+        EGG_ASSERT(index<mHandleCount);
+
+        if (index < mHandleCount) {
+            if (mSoundHandles[index].IsAttachedSound()) {
+                mSoundHandles[index].Stop(0);
+            }
+            return &mSoundHandles[index];
+        }
+
+        return NULL;
+    }
+
+    /**
+     * @brief Sets the volume of a handle, scaled by the outer volume
+     */
+    void setHandleVolume(nw4r::snd::SoundHandle* pHandle, f32 volume) {
+        if (pHandle != NULL) {
+            pHandle->SetVolume(volume * getOuterVolume(), 0);
+        }
+    }
+    /**
+     * @brief Sets the pitch of a handle, scaled by the outer pitch
+     */
+    void setHandlePitch(nw4r::snd::SoundHandle* pHandle, f32 pitch) {
+        if (pHandle != NULL) {
+            pHandle->SetPitch(pitch * getOuterPitch());
+        }
+    }
 
 protected:
     s32 mHandleCount;
