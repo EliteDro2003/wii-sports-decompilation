@@ -86,6 +86,10 @@ public:
         // for each call of an inline step function
         // TODO: RPTnsPlayer::RemoveBall keeps the queue in r5 and the end in
         // r6, the original has them the other way round
+        // Tried without success: a separate erase or find function, a local for
+        // the end, one shared temporary, a wrapper, and the step written out.
+        // A ternary step (p + 1 > mpLast ? mpBegin : p + 1) puts the queue in
+        // r6, but it adds instructions and moves the end to r7
         for (T* p = mpHead; p != mpTail; p = Next(p)) {
             if (data == *p) {
                 T* pTail;
@@ -202,6 +206,15 @@ public:
         f32 formationAngleMin; // at 0x2C
         f32 returnSpeed;       // at 0x30, for the walk back to the center
         f32 timing;            // at 0x34, for the swings of a CPU
+    };
+
+    /**
+     * @brief Which data, control and movement a player uses
+     */
+    struct Kinds {
+        int data; // at 0x0, index of the data and the avatar
+        int ctrl; // at 0x4, RPTnsPlayerManager::ECtrl
+        int move; // at 0x8, RPTnsPlayerManager::EMove
     };
 
 public:
@@ -327,6 +340,15 @@ public:
 
     void AddBall(RPTnsBall* pBall);
     void RemoveBall(RPTnsBall* pBall, BOOL isKeep);
+
+    /**
+     * @brief Sets which data, control and movement the player uses
+     */
+    void SetKinds(const Kinds& rKinds) {
+        mDataIndex = rKinds.data;
+        mCtrlKind = rKinds.ctrl;
+        mMoveKind = rKinds.move;
+    }
 
 private:
     void UpdatePose();
