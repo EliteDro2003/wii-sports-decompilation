@@ -25,11 +25,11 @@ public:
     struct Placement {
         int unk0;                // at 0x0
         int unk4;                // at 0x4
-        nw4r::math::_VEC3 pos;   // at 0x8
-        nw4r::math::_VEC3 scale; // at 0x14
-        nw4r::math::_VEC3 dirZ;  // at 0x20
-        nw4r::math::_VEC3 dirY;  // at 0x2C
-        nw4r::math::_VEC3 dirX;  // at 0x38
+        nw4r::math::VEC3 pos;    // at 0x8
+        nw4r::math::VEC3 scale;  // at 0x14
+        nw4r::math::VEC3 dirZ;   // at 0x20
+        nw4r::math::VEC3 dirY;   // at 0x2C
+        nw4r::math::VEC3 dirX;   // at 0x38
     };
 
 public:
@@ -62,7 +62,8 @@ public:
     /**
      * @brief Binds an animation
      */
-    void RegistAnim(RPGrpHandle handle, int type, const char* pName, bool play);
+    void RegistAnim(RPGrpHandle handle, RPGrpModelAnm::Anm anm,
+                    const char* pName, bool play);
     void UpdateFrame();
     /**
      * @brief Gives the orientation, position and scale to the model
@@ -72,6 +73,40 @@ public:
      * @brief Calculates the model and adds it to the draw list
      */
     void Calc();
+
+    /**
+     * @brief Makes the billboard matrix face the direction of this model
+     */
+    void CalcBillboard();
+    /**
+     * @brief Gives the billboard matrix, the position and the scale to the model
+     */
+    void UpdateBillboardMtx();
+
+    /**
+     * @brief Sets one TEV constant color of every material
+     */
+    void SetTevKColor(int idx, const GXColor& rColor);
+    /**
+     * @brief Sets one TEV color of every material
+     */
+    void SetTevColor(int idx, const GXColorS10& rColor);
+    /**
+     * @brief Sets one TEV color of one material
+     */
+    void SetTevColor(const char* pMaterialName, int idx,
+                     const GXColorS10& rColor);
+
+    /**
+     * @brief Copies the orientation, position and scale of another model
+     */
+    void CopyTransform(const RPGolModel& rModel);
+    void ReplaceTexture(const char* pName, const EGG::ResTIMG* pTexture);
+    /**
+     * @brief Sets whether every material writes to the depth buffer
+     */
+    void SetZUpdate(bool update);
+    void SetReverseCulling(BOOL reverse);
 
     RPGrpModel* GetModel() const {
         return mpModel;
@@ -84,6 +119,13 @@ public:
     RPGolVec3& GetPos() const {
         return *mpPos;
     }
+
+private:
+    void SetPlacementImpl(const Placement* pPlacement);
+    void SetupModel(int group, int scene);
+
+    //! Matrix that all billboards share
+    static nw4r::math::MTX34 sBillboardMtx;
 
 protected:
     RPGrpModel* mpModel;           // at 0x4

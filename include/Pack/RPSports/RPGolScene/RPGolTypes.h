@@ -45,6 +45,8 @@ struct RPGolVec3 : public nw4r::math::VEC3 {
  */
 struct RPGolDir {
     RPGolDir() {}
+    RPGolDir(const RPGolVec3& rX, const RPGolVec3& rY, const RPGolVec3& rZ)
+        : x(rX), y(rY), z(rZ) {}
     ~RPGolDir() {}
 
     RPGolVec3 x; // at 0x0

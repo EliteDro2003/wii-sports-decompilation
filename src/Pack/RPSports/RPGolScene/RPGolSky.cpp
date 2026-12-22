@@ -20,6 +20,6 @@ void RPGolSky::Create(const Placement* pPlacement, int unused) {
         sResourceName, RPGolResourceManager::EArchive_GameCommon);
 
     Construct(pPlacement, unused, handle, pName, 0, 0, 1, 0, 0);
-    RegistAnim(handle, 0, pName, true);
+    RegistAnim(handle, RPGrpModelAnm::Anm_Chr, pName, true);
     mpModel->SetUnk4(RPGolDrawManager::UNK4_SKY);
 }
