@@ -71,6 +71,13 @@ public:
      */
     bool IsClosed() const;
 
+    /**
+     * @brief Sets whether the root pane is visible
+     */
+    void SetRootVisible(bool visible) {
+        mRootVisible = visible;
+    }
+
 private:
     RPSysLayout* mpLayout;            // at 0x0
     RPSysLytAnmObj* mpInAnm;          // at 0x4

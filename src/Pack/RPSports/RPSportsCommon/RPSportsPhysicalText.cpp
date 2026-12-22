@@ -1,4 +1,3 @@
-#include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalText.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 

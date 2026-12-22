@@ -293,6 +293,48 @@ public:
         startSound(&mHandleStream, id);
     }
     /**
+     * @brief Starts the specified stream sound unless it is already playing
+     *
+     * @param pName Sound name
+     */
+    void startStreamOnce(const char* pName) {
+        u32 id = changeNameToIdRP(pName);
+
+        if (mHandleStream.IsAttachedSound() && mHandleStream.GetId() == id) {
+            return;
+        }
+
+        if (mIsDisableFanfare) {
+            return;
+        }
+
+        mHandleStream.Stop(0);
+        unk940 = OSGetTick();
+        mStreamPlayTick = 0;
+        startStream(pName);
+    }
+    /**
+     * @brief Starts the specified stream sound unless it is already playing
+     * @details Same as startStreamOnce, but calls the u32 overload of
+     * startSound, which has its own vtable slot.
+     *
+     * @param id Sound ID
+     */
+    void playStreamOnce(u32 id) {
+        if (mHandleStream.IsAttachedSound() && mHandleStream.GetId() == id) {
+            return;
+        }
+
+        if (mIsDisableFanfare) {
+            return;
+        }
+
+        mHandleStream.Stop(0);
+        unk940 = OSGetTick();
+        mStreamPlayTick = 0;
+        startSound(&mHandleStream, id);
+    }
+    /**
      * @brief Starts the specified stream sound unless it is already playing,
      * and applies the effect send from its user parameter
      *
