@@ -16,6 +16,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerData.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveSelect.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceCommon.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceVs.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
@@ -254,7 +255,7 @@ void RPTnsSequenceSelect::VsStart::Calc() {
 
         int i = RPTnsPlayerManager::cPlayerNum - 1;
         do {
-            pPlayerMgr->mpMoveSelects[i]->unk64 = TRUE;
+            pPlayerMgr->mpMoveSelects[i]->SetCourt();
         } while (--i >= 0);
     }
 

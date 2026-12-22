@@ -82,12 +82,6 @@ public:
     BOOL mIsClamp; // at 0x1C
 };
 
-class RPTnsPlayerMoveSelect {
-public:
-    u8 _00[0x64];
-    BOOL unk64; // at 0x64
-};
-
 class RPTnsRuleMatch : public RPTnsRuleBase {
 public:
     enum { cTeamNum = 2 };
@@ -112,6 +106,9 @@ public:
     BOOL IsGameEnd() const {
         return (mResult == EResult_Game) | (mResult == EResult_ChangeCourt) |
                (mResult == EResult_Match);
+    }
+    int GetScore(int team) const {
+        return mScores[team];
     }
     int GetWinner() const {
         return mWinner;

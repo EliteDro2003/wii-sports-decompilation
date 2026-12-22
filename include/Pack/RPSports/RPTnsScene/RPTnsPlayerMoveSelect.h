@@ -32,6 +32,13 @@ public:
      */
     void SetHover(BOOL isHover);
 
+    /**
+     * @brief Moves the player from the button to the court
+     */
+    void SetCourt() {
+        mState = EState_Court;
+    }
+
 private:
     /**
      * @brief Puts the player in front of the camera

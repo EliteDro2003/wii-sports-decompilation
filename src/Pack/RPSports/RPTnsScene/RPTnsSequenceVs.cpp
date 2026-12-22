@@ -501,6 +501,8 @@ void RPTnsSequenceVs::GameSet::Calc() {
     SetNextPhase(EPhase_Result);
 }
 
+// TODO: Only registers differ (58 lines). The original has pMain in r25, pScene
+// in r27 and isDone in r26; here they are in r27, r26 and r25.
 /**
  * @brief Updates the players and starts the results
  */
@@ -676,6 +678,8 @@ void RPTnsSequenceVs::PlayScoreVoice() {
     pAudioMgr->playSystemSe(id);
 }
 
+// TODO: Only registers differ (68 lines). The original has the counter of all
+// loops in r26 and the offset in r27.
 /**
  * @brief Updates the skill and the difficulty of the players after a game
  */
