@@ -28,10 +28,6 @@
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
-// TODO: First draft. Not matched yet: GetCell, CollideBall, SubCalc, OnReset,
-// and Collide, DrawFlying, DrawFixed, HitBall and the constructor of the block.
-// The destructor of RPTnsWall must also come before the one of the block.
-
 //! Vertices of a block (1.14 fixed point)
 static const s16 sBlockPositions[8][3] ALIGN(32) = {
     {-0x2000, 0x2000, 0x2000},   {0x2000, 0x2000, 0x2000},
