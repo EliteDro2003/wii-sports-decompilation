@@ -379,6 +379,15 @@ public:
     }
 
     /**
+     * @brief Sets this view's projection type
+     *
+     * @param type Projection type
+     */
+    void SetProjType(EProjType type) {
+        mProjType = type;
+    }
+
+    /**
      * @brief Get this view's framebuffer clear color
      */
     GXColor GetClearColor() const {

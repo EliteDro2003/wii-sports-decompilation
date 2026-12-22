@@ -1,39 +1,27 @@
 #include <Pack/RPAudio.h>
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerChange.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsSkipAButton.h>
 
 #include <egg/core.h>
 #include <nw4r/lyt.h>
 
 #include <cstdio>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
 struct UnkSceneObj {
     u8 _00[0x7C];
-    void* p7C; // at 0x7C
+    RPSportsSkipAButton* p7C; // at 0x7C
     u8 _80[0x98 - 0x80];
     void* p98; // at 0x98
 };
 
 extern "C" UnkSceneObj* lbl_804BF730;
-extern "C" void* lbl_804BF740;
 
-extern "C" s32 fn_801F93C4(void* pMgr, s32 player);
-extern "C" s32 fn_801F9404(void* pMgr);
-extern "C" s32 fn_801F9410(void* pMgr);
-extern "C" void* fn_801F9390(void* pMgr, s32 player);
-extern "C" s32 fn_801F8534(void* pRecord);
-extern "C" s32 fn_801F84C0(void* pRecord);
-extern "C" void fn_801FF9D0(void* p, nw4r::lyt::Pane* pPane, int x, f32 a,
-                            f32 b);
-extern "C" void fn_801FF988(void* p);
-extern "C" void fn_801FF94C(void* p, int x);
-extern "C" void fn_801FF958(void* p, s32 player);
-extern "C" s32 fn_801FF9B0(void* p);
-extern "C" s32 fn_801FF9A0(void* p);
-extern "C" void fn_801FFC74(void* p);
 extern "C" s32 fn_801D1948(void* p);
 extern "C" void fn_801D19DC(void* p, s32 player);
 extern "C" void fn_801EE518(UnkSceneObj* p, int x);
@@ -81,7 +69,7 @@ void RPSportsLytPlayerChange::Reset() {
     mLedStates[1] = -1;
     mLedStates[0] = -1;
 
-    fn_801FFC74(lbl_804BF730->p7C);
+    lbl_804BF730->p7C->Reset();
 
     mIsAuto = false;
     mWaitTimer = 0;
@@ -89,8 +77,8 @@ void RPSportsLytPlayerChange::Reset() {
 }
 
 static inline void ShowButton(RPSysLayout* pLayout) {
-    void* p = lbl_804BF730->p7C;
-    fn_801FF9D0(p, pLayout->findPane("N_ABuPosition_00"), 1, 0.0f, 0.0f);
+    RPSportsSkipAButton* p = lbl_804BF730->p7C;
+    p->Open(pLayout->findPane("N_ABuPosition_00"), 1, 0.0f, 0.0f);
 }
 
 static inline void UpdateLed(RPSysLytAnmObj* (*pAnms)[2],
@@ -117,7 +105,7 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
     if ((mState == 1 || mState == 2) && !mIsSePlayed) {
         if (lbl_804BF6E8 == 1 || pArg->timer > 30) {
             u32 playerFlag = 0;
-            s32 remote = fn_801F93C4(lbl_804BF740, pArg->player);
+            s32 remote = RPSportsPlayerMgr::GetInstance()->GetChannel(pArg->player);
 
             if (remote == 0) {
                 playerFlag = 1 << 0;
@@ -165,7 +153,7 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
         mState = 1;
         mpBasePicture->applyPlayerColor(pArg->player);
 
-        if (lbl_804BF6E8 == 1 && fn_801F9410(lbl_804BF740) == 1) {
+        if (lbl_804BF6E8 == 1 && RPSportsPlayerMgr::GetInstance()->GetPlayerNum() == 1) {
             mIsAuto = true;
         } else {
             mIsAuto = false;
@@ -188,21 +176,21 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
     }
 
     case 2: {
-        fn_801FF988(lbl_804BF730->p7C);
+        lbl_804BF730->p7C->ClearPlayers();
 
         if (!fn_801D1948(lbl_804BF730->p98)) {
-            fn_801FF94C(lbl_804BF730->p7C, 0);
+            lbl_804BF730->p7C->SetVisible(0);
             fn_801EE518(lbl_804BF730, 0);
             break;
         }
 
         mWaitTimer++;
-        fn_801FF94C(lbl_804BF730->p7C, 1);
+        lbl_804BF730->p7C->SetVisible(1);
         fn_801EE518(lbl_804BF730, 1);
-        fn_801FF958(lbl_804BF730->p7C, pArg->player);
+        lbl_804BF730->p7C->AddPlayer(pArg->player);
 
         bool next = false;
-        if (!mIsAuto && fn_801FF9B0(lbl_804BF730->p7C)) {
+        if (!mIsAuto && lbl_804BF730->p7C->IsPressed()) {
             next = true;
         }
         if (mIsAuto && mWaitTimer > 102) {
@@ -229,7 +217,7 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
     }
 
     case 3: {
-        if (mpAnmOut->isFinished() && fn_801FF9A0(lbl_804BF730->p7C)) {
+        if (mpAnmOut->isFinished() && lbl_804BF730->p7C->IsClosed()) {
             mState = 0;
         }
         break;
@@ -238,7 +226,7 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
 
     for (int i = 0; i < LED_MAX; i++) {
         int on = 0;
-        s32 remote = fn_801F93C4(lbl_804BF740, pArg->player);
+        s32 remote = RPSportsPlayerMgr::GetInstance()->GetChannel(pArg->player);
         if (i == EGG_GET_INSTANCE(EGG::CoreControllerMgr)
                      ->getNthController(remote)
                      ->getChannelID()) {
@@ -248,18 +236,18 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
         UpdateLed(mpLedAnms, mpLedPanes, mLedStates, i, on);
     }
 
-    void* pSaveMgr = lbl_804BF740;
+    RPSportsPlayerMgr* pSaveMgr = RPSportsPlayerMgr::GetInstance();
     bool visible = false;
-    s32 num = fn_801F9410(pSaveMgr);
-    if (fn_801F9404(pSaveMgr) < num) {
+    s32 num = pSaveMgr->GetPlayerNum();
+    if (pSaveMgr->GetRemoteNum() < num) {
         visible = true;
     }
     mpStrapPane->SetVisible(visible);
 
-    void* pRecord = fn_801F9390(lbl_804BF740, pArg->player);
-    fn_801F8534(pRecord);
-    mpNameText->setMessage(mpMessage, 0x5A51, 0, 2, fn_801F8534(pRecord),
-                           fn_801F84C0(pRecord));
+    RPSportsPlayer* pRecord = RPSportsPlayerMgr::GetInstance()->GetPlayer(pArg->player);
+    pRecord->GetName();
+    mpNameText->setMessage(mpMessage, 0x5A51, 0, 2, pRecord->GetName(),
+                           pRecord->GetProString());
 
     mpLayout->calc();
 }

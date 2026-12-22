@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowPlayer.h>
 
 #include <Pack/RPSystem.h>
+#include <RPSports/RPSportsCommon/RPSportsFaceChanger.h>
 
 #include <cmath>
 #include <cstring>
@@ -9,8 +10,6 @@
 // TODO: Only the small functions are decompiled. The sound actor
 // destructor fn_80320C7C and its thunk fn_80320D94 are left, as are the
 // large lane NPC functions.
-
-extern "C" void fn_801FFE90(void* pModelData, RPGrpModel* pModel);
 
 RPBowPlayer::~RPBowPlayer() {}
 
@@ -86,8 +85,8 @@ void RPBowPlayer::registerGroups(int idx, RPSysKokeshi* pRealKokeshi,
                                  RPSysKokeshi* pReflectionKokeshi) {
     mGroups[idx].realKokeshi = pRealKokeshi;
     mGroups[idx].reflectionKokeshi = pReflectionKokeshi;
-    fn_801FFE90(mpModelDataArray[idx],
-                pRealKokeshi->GetHeadModel());
+    static_cast<RPSportsFaceChanger*>(mpModelDataArray[idx])
+        ->SetModel(pRealKokeshi->GetHeadModel());
 }
 
 /**

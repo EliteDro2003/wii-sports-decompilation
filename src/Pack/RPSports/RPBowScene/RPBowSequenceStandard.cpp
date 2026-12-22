@@ -13,6 +13,8 @@
 #include <Pack/RPSports/RPBowScene/RPBowWaitPlayer.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 /**
  * @brief Unused table. The values look like pin columns in rack order.
@@ -245,12 +247,6 @@ struct RPBowSkillHolder {
     void* pSkills; // at 0x68
 };
 
-// A player's saved Bowling record
-struct RPBowSaveRecord {
-    u8 _00[0x3A];
-    bool hasPerfectGame; // at 0x3A
-};
-
 // The scene parts the results step touches
 struct RPBowResultSceneC {
     u8 _00[0x4];
@@ -271,12 +267,6 @@ struct RPBowResultSceneC {
 extern "C" void fn_801EE518(RPBowSkillHolder* pHolder, int arg);
 extern "C" f32 fn_801EFA00(void* pSkills, int playerIdx);
 extern "C" void fn_801EF944(void* pSkills, int playerIdx, f32 skill);
-extern "C" void* lbl_804BF740;
-extern "C" RPBowSaveRecord* fn_801F9390(void* pMgr, s32 playerNo);
-extern "C" u16 fn_801F7E54(RPBowSaveRecord* pRecord);
-extern "C" void fn_801F7E38(RPBowSaveRecord* pRecord, u16 score);
-extern "C" u8 fn_801F7E1C(RPBowSaveRecord* pRecord);
-extern "C" void fn_801F7E00(RPBowSaveRecord* pRecord, u8 num);
 extern bool lbl_804BF9E0;
 extern u8 lbl_804BF9D9;
 extern u8 lbl_804BF9F8;
@@ -494,7 +484,6 @@ extern "C" void fn_8032B3D8(RPBowMainSceneC* pScene);
 extern "C" void fn_8032F6F8(RPBowMainFlags* pFlags);
 extern "C" BOOL IsSceneEnd__18RPSportsWipeText3DFv(void* p);
 extern "C" BOOL IsSceneCovered__18RPSportsWipeText3DFv(void* p);
-extern "C" void fn_801F813C(RPBowSaveRecord* pRecord, int arg);
 extern "C" void fn_80315990(u8 paused);
 extern "C" void fn_8031B3F4(RPBowCamera* pCam);
 extern "C" void fn_8031663C(RPBowObjManager* pMgr, CameraProjection* pProj,
@@ -709,9 +698,9 @@ BOOL fn_8032EB10(RPBowMainSceneC* pScene) {
         case 7:
             if (pScene->timer == 0) {
                 int i;
-                void* pSaveMgr = lbl_804BF740;
+                RPSportsPlayerMgr* pSaveMgr = RPSportsPlayerMgr::GetInstance();
                 for (i = 0; i < pScene->pScore->VF_0x8(); i++) {
-                    fn_801F813C(fn_801F9390(pSaveMgr, i), 1);
+                    pSaveMgr->GetPlayer(i)->AddStandardPlayCount(1);
                 }
 
                 RPBowMainFlags* pFlags = pScene->pFlags;
@@ -941,19 +930,19 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
         }
 
         for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {
-            RPBowSaveRecord* pRecord = fn_801F9390(lbl_804BF740, i);
-            u16 best = fn_801F7E54(pRecord);
+            RPSportsPlayer* pRecord = RPSportsPlayerMgr::GetInstance()->GetPlayer(i);
+            u16 best = pRecord->GetBowStandardBest();
             u16 score =
                 pScene->pScore->frames[i][pScene->pScore->lastFrame].total;
 
             if (best <= score) {
-                fn_801F7E38(pRecord, score);
+                pRecord->SetBowStandardBest(score);
             }
 
             if (score == 300) {
-                pRecord->hasPerfectGame = true;
-                if (fn_801F7E1C(pRecord) < 0xFF) {
-                    fn_801F7E00(pRecord, fn_801F7E1C(pRecord) + 1);
+                pRecord->mIsPerfectGame = true;
+                if (pRecord->GetBowPerfectCount() < 0xFF) {
+                    pRecord->SetBowPerfectCount(pRecord->GetBowPerfectCount() + 1);
                 }
             }
 
