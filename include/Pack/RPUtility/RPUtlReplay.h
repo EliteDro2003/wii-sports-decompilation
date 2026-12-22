@@ -78,7 +78,6 @@ public:
 
     RPUtlMotionRecorder(u16 frameNum, int keyNum);
     virtual void ApplyKey(u16 id, const Mtx mtx, u32 data); // at 0x8
-    virtual void VF_0xC() = 0;                              // at 0xC
 
     void Reset();
     void Update();
