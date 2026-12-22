@@ -393,18 +393,18 @@ void RPSportsLytSkillGraph::Draw() {
         mpLayout->draw();
 
         u8 alpha = mpScenePane->GetGlbAlpha();
+        nw4r::lyt::Pane* pLeftBottom = mpLeftBottomPane;
+        nw4r::lyt::Pane* pRightBottom = mpRightBottomPane;
+        nw4r::lyt::Pane* pLeftTop = mpLeftTopPane;
+
+        f32 x = pLeftBottom->GetGlobalMtx()._03;
+        f32 y = -0.5f + pLeftBottom->GetGlobalMtx()._13;
+        f32 width = pRightBottom->GetGlobalMtx()._03 - x;
+        f32 height = -1.58f + (pLeftTop->GetGlobalMtx()._13 -
+                               pLeftBottom->GetGlobalMtx()._13);
+
         GXColor black = {0, 0, 0, 255};
         black.a = alpha;
-
-        const nw4r::math::MTX34& rLeftBottom = mpLeftBottomPane->GetGlobalMtx();
-        const nw4r::math::MTX34& rRightBottom =
-            mpRightBottomPane->GetGlobalMtx();
-        const nw4r::math::MTX34& rLeftTop = mpLeftTopPane->GetGlobalMtx();
-
-        f32 x = rLeftBottom._03;
-        f32 y = -0.5f + rLeftBottom._13;
-        f32 width = rRightBottom._03 - rLeftBottom._03;
-        f32 height = -1.58f + (rLeftTop._13 - rLeftBottom._13);
 
         int i = mPlayerNum - 1;
         do {
@@ -419,18 +419,16 @@ void RPSportsLytSkillGraph::Draw() {
 
             mpPlayers[i]->DrawGraph(color, x, y, width, height, mPointNum);
 
-            nw4r::math::VEC2 point;
-            point.x = x + width;
-
             const nw4r::math::MTX34& rMtx =
                 mpRankPanes[mpPlayers[i]->mRank]->GetGlobalMtx();
-            nw4r::math::VEC2 right;
-            right.x = rMtx._03;
-            right.y = rMtx._13 - 2.0f;
+            nw4r::math::VEC2 right(rMtx._03, rMtx._13);
+            right.y -= 2.0f;
             nw4r::math::VEC2 left = right;
-            right.x += 6.0f;
             left.x -= 6.0f;
+            right.x += 6.0f;
 
+            nw4r::math::VEC2 point;
+            point.x = x + width;
             point.y = y + height *
                               RPSportsPlayerMgr::GetInstance()
                                   ->GetPlayer(mpPlayers[i]->mPlayer)
@@ -464,17 +462,7 @@ void RPSportsLytSkillGraph::Draw() {
 
         int j = mPlayerNum - 1;
         do {
-            RPSportsLytSkillGraphPlayer* pGraph = mpPlayers[j];
-            pGraph->mpLayout->draw();
-
-            RPSportsPlayer* pPlayer =
-                RPSportsPlayerMgr::GetInstance()->GetPlayer(pGraph->mPlayer);
-            GXColor white = {255, 255, 255};
-            white.a = alpha;
-            RPSysLayout::drawKokeshiIcon(RPGrpRenderer::GetCurrentScreen(),
-                                         pGraph->mpIconPane, pPlayer->GetIcon(),
-                                         white);
-            fn_801AF40C();
+            mpPlayers[j]->Draw(alpha);
         } while (--j >= 0);
 
         RPSportsLayoutCursorBase::Draw();
@@ -680,6 +668,18 @@ void RPSportsLytSkillGraphPlayer::Reset() {
     mpDiffText->SetVisible(false);
     mpBlankText->SetVisible(true);
     mpArrowPane->SetVisible(false);
+}
+
+void RPSportsLytSkillGraphPlayer::Draw(u8 alpha) {
+    mpLayout->draw();
+
+    RPSportsPlayer* pPlayer =
+        RPSportsPlayerMgr::GetInstance()->GetPlayer(mPlayer);
+    GXColor white = {255, 255, 255};
+    white.a = alpha;
+    RPSysLayout::drawKokeshiIcon(RPGrpRenderer::GetCurrentScreen(), mpIconPane,
+                                 pPlayer->GetIcon(), white);
+    fn_801AF40C();
 }
 
 BOOL RPSportsLytSkillGraphPlayer::StartProChange(int delay) {

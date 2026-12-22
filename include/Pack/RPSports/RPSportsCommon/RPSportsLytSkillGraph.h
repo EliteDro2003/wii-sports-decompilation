@@ -70,6 +70,13 @@ public:
     void Calc(u8 alpha, const nw4r::math::VEC3& rPos);
 
     /**
+     * @brief Draws the name plate and the player's icon
+     *
+     * @param alpha Alpha of the icon
+     */
+    void Draw(u8 alpha);
+
+    /**
      * @brief Draws the skill history as a line with a drop shadow
      *
      * @param color Line color
