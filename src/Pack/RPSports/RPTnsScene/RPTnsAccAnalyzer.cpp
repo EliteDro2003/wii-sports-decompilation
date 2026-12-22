@@ -1,4 +1,5 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsAccAnalyzer.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsCtrlPlayer.h>
 #include <Pack/RPUtility/RPUtlDirMath.h>
 
 #include <egg/core.h>
@@ -6,17 +7,6 @@
 #include <nw4r/math.h>
 
 #include <cmath>
-
-// TODO: use RPTnsCtrlPlayer.h. The names of these members are guesses.
-class RPTnsCtrlPlayer {
-public:
-    // Ends the swing
-    void OnSwingEnd();
-    // Moves the player's racket to the side of the swing
-    void OnSwingSide(int side);
-    // Forgets the spin of the last swing
-    void OnSwingStart();
-};
 
 static inline bool IsGreater(f32 a, f32 b) {
     return a > b;
