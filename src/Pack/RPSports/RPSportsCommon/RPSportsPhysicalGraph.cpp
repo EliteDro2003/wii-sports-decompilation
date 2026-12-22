@@ -733,8 +733,8 @@ void RPSportsPhysicalGraph::SetupPoints(int monthNum) {
     switch (monthNum) {
     case 2: {
         if (pMonth3->isValid == true) {
+            num += pMonth3->num;
             int count = pMonth3->num;
-            num += count;
             for (int i = 0; i < count; i++) {
                 mPointList.pPoints[idx] = &pMonth3->points[i];
                 idx++;
@@ -745,8 +745,8 @@ void RPSportsPhysicalGraph::SetupPoints(int monthNum) {
 
     case 1: {
         if (pMonth2->isValid == true) {
+            num += pMonth2->num;
             int count = pMonth2->num;
-            num += count;
             for (int i = 0; i < count; i++) {
                 mPointList.pPoints[idx] = &pMonth2->points[i];
                 idx++;
@@ -757,8 +757,8 @@ void RPSportsPhysicalGraph::SetupPoints(int monthNum) {
 
     case 0: {
         if (pMonth1->isValid == true) {
+            num += pMonth1->num;
             int count = pMonth1->num;
-            num += count;
             for (int i = 0; i < count; i++) {
                 mPointList.pPoints[idx] = &pMonth1->points[i];
                 idx++;
