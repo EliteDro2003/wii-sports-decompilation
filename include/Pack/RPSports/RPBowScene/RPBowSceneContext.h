@@ -10,10 +10,13 @@
 //! @{
 
 struct SceneContext {
-    // total size: 0xC64
-    u8 pad_0x0[0x4];      // offset 0x0, size 0x4
+    // total size: 0xC68
+    s32 mUnk0;            // offset 0x0, size 0x4
     u32 mUnk4;            // offset 0x4, size 0x4
-    u8 pad_0x8[0x2C];     // offset 0x8, size 0x2C
+    s32 mTotals[4];       // offset 0x8, size 0x10
+    bool mIsNewBest[4];   // offset 0x18, size 0x4
+    u8 pad_0x1C[0x14];    // offset 0x1C, size 0x14
+    s32 mCounter;         // offset 0x30, size 0x4
     u8 mUnk34;            // offset 0x34, size 0x1
     u8 pad_0x35[0x3];     // offset 0x35, size 0x3
     s32 mCurrentRound;    // offset 0x38, size 0x4
@@ -30,7 +33,7 @@ struct SceneContext {
     u8 unkC45[10];        // offset 0xC45, size 0xA
     u8 pad_0xC4F[0x1];    // offset 0xC4F, size 0x1
     s32 unkC50;           // offset 0xC50, size 0x4
-    u8 mUnkC54;           // offset 0xC54, size 0x1
+    bool mUnkC54;         // offset 0xC54, size 0x1
     u8 mUnkC55;           // offset 0xC55, size 0x1
     u8 pad_0xC56[0x2];    // offset 0xC56, size 0x2
     s32 field_0xC58;      // offset 0xC58, size 0x4
@@ -38,6 +41,7 @@ struct SceneContext {
     u8 mUnkC5D;           // offset 0xC5D, size 0x1
     u8 pad_0xC5E[0x2];    // offset 0xC5E, size 0x2
     s32 unkC60;           // offset 0xC60, size 0x4
+    bool mUnkC64;         // offset 0xC64, size 0x1
 };
 
 //! @}
