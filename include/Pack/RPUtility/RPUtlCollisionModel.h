@@ -44,12 +44,12 @@ public:
      * @return Number of prisms touched (may exceed maxContacts)
      */
     int CheckSphere(Contact* pContacts, int maxContacts,
-                    const nw4r::math::VEC3* pPos, f32 radius);
+                    const nw4r::math::VEC3* pPos, f32 radius) const;
 
 private:
     BOOL TestPrism(Contact* pContacts, int* pNum, int maxContacts,
                    RPUtlKclPrism* pPrism, nw4r::math::VEC3* pPos,
-                   f32 radius);
+                   f32 radius) const;
 
 private:
     RPUtlKclHeader* mpKcl; // at 0x0
