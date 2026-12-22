@@ -6,6 +6,7 @@
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytTrainingExplain.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLogoModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTrainingMenu.h>
@@ -21,41 +22,6 @@
 #include <Pack/RPUtility/RPUtlLytFrameCursor.h>
 
 #include <egg/math.h>
-
-// TODO: Use RPSportsLytTrainingExplain.h once its Load takes the second archive
-// that this scene passes. Only what this scene uses is declared here.
-
-//! Training explanation layout (RPSportsLytTrainingExplain)
-class RPSportsLytTrainingExplain {
-public:
-    virtual void Create();                                         // at 0x8
-    virtual void Load(EGG::Archive* pLocal, EGG::Archive* pStatic); // at 0xC
-    virtual void Reset();                                          // at 0x10
-    virtual void Calc();                                           // at 0x14
-    virtual void Draw();                                           // at 0x18
-
-    void SetPosition(nw4r::math::VEC2 pos);
-    void SetEvent(int event);
-    bool IsEnd() const;
-    bool IsBack() const;
-    void Hide();
-    void UpdateButton();
-
-    void SetMenuFrame(RPSportsLytMenuFrame* pFrame) {
-        mpMenuFrame = pFrame;
-    }
-
-    void DrawCursor() {
-        mCursor.Draw();
-    }
-
-private:
-    u8 _04[0x90 - 0x4];
-    RPSportsLytMenuFrame* mpMenuFrame; // at 0x90
-    u8 _94[0x98 - 0x94];
-    RPUtlLytFrameCursor mCursor; // at 0x98
-    u8 _2F0[0x2FC - 0x2F0];
-};
 
 extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
                             int, int);
@@ -306,6 +272,8 @@ inline void RPSportsTrainingMenuScene::CalcSlideIn() {
     mpMenu->SetPos(menuPos);
 
     f32 zero = 0.0f;
+    // TODO Fakematch: the original has one more int-to-float
+    // conversion here. What it converted is unknown.
     f32 x = frame;
     x = step * SLIDE_FRAME - step * frame;
     nw4r::math::VEC2 pos(x, zero);
@@ -327,6 +295,8 @@ inline void RPSportsTrainingMenuScene::CalcSlideOut() {
     mpExplain->SetPosition(explainPos);
 
     f32 zero = 0.0f;
+    // TODO Fakematch: the original has one more int-to-float
+    // conversion here. What it converted is unknown.
     f32 x = frame;
     x = step * (frame - SLIDE_FRAME);
     nw4r::math::VEC2 pos(x, zero);

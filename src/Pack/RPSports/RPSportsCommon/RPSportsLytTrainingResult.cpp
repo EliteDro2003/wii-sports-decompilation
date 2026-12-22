@@ -311,9 +311,7 @@ inline void RPSportsLytTrainingResult::DrawIcon() {
 }
 
 inline void RPSportsLytTrainingResult::ChangeState(State& rState) {
-    // The sequence base's setter is still a debug stub symbol
-    reinterpret_cast<RP_DEBUG_STUB_5*>(static_cast<RPUtlBaseSequence*>(this))
-        ->SetPointer(&rState);
+    SetNextState(&rState);
 }
 
 inline nw4r::math::VEC3 RPSportsLytTrainingResult::GetMedalPos() const {
