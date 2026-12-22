@@ -1,9 +1,10 @@
+#include <Pack/RPSports/RPBowScene/RPBowSequenceChallenge.h>
 #include <Pack/RPSports/RPBowScene/RPBowCamera.h>
 #include <Pack/RPSports/RPBowScene/RPBowChallengeDataManager.h>
 #include <Pack/RPSports/RPBowScene/RPBowField.h>
 #include <Pack/RPSports/RPBowScene/RPBowGate.h>
 #include <Pack/RPSports/RPBowScene/RPBowLane.h>
-#include <Pack/RPSports/RPBowScene/RPBowLaneNagitaoshi.h>
+#include <Pack/RPSports/RPBowScene/RPBowLaneChallenge.h>
 #include <Pack/RPSports/RPBowScene/RPBowObjManager.h>
 #include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
@@ -119,17 +120,6 @@ struct RPBowLaneSound : public RPBowLaneSoundBase {
     virtual void VF_0x60(int arg0, int arg1); // at 0x60
 };
 
-// Saved pin and obstacle poses for one lane
-struct RPBowLaneSnapshot {
-    nw4r::math::MTX34 pinMtx[10];           // at 0x0
-    PhysicsBody pinBodies[10];              // at 0x1E0
-    u8 _BB8[0x30];
-    s32 pinCount;                           // at 0xBE8
-    nw4r::math::MTX34 obstacleMtx[16];      // at 0xBEC
-    f32 obstacleScale[16];                  // at 0xEEC
-    s32 obstacleCount;                      // at 0xF2C
-};
-
 // Builds a body's pose as a matrix
 static inline nw4r::math::MTX34 GetBodyMtx(const PhysicsBody& rBody) {
     const PhysicsBodyState& st = rBody.state;
@@ -148,58 +138,18 @@ static inline nw4r::math::MTX34 GetPinMtx(const RPBowLane* pLane, int i, int cou
     return GetBodyMtx(*pLane->pPinManager->pPinBodies[i]);
 }
 
-struct RPBowStartScene {
-    u8 _00[0x4];
-    RPBowSequenceUi* pUi;              // at 0x4
-    RPBowObjManager* pObjMgr;          // at 0x8
-    RPBowPlayer* pHolder;         // at 0xC
-    RPBowCamera* pCamTransform; // at 0x10
-    RPBowLaneStatusView* pStatus;      // at 0x14
-    RPBowSequenceAim* pModeOwner;         // at 0x18
-    RPBowLane* pLane;                // at 0x1C
-    void* pModeHolder;                 // at 0x20
-    RPBowObstacleMgr* pObstacleMgr;    // at 0x24
-    RPBowSequenceControllers* pControllers; // at 0x28
-    RPSportsBaseScene* pModeVal;       // at 0x2C
-    RPBowLaneSnapshot snapshots[30];   // at 0x30
-    RPBowSequenceActor* pActor;        // at 0x1C7D0
-    s32 mode;      // at 0x1C7D4
-    s32 step;      // at 0x1C7D8
-    u8 option;     // at 0x1C7DC
-    u8 _1C7DD[0x3];
-    u8* pPositions; // at 0x1C7E0
-    u8 started;    // at 0x1C7E4
-    u8 _1C7E5[0x3];
-    f32 angle;     // at 0x1C7E8
-    bool special;  // at 0x1C7EC
-    u8 flag1C7ED;  // at 0x1C7ED
-    u8 keepPose;   // at 0x1C7EE
-    u8 _1C7EF;
-    f32 value1C7F0; // at 0x1C7F0
-    f32 value1C7F4; // at 0x1C7F4
-    s32 value1C7F8; // at 0x1C7F8
-    u8 restart;    // at 0x1C7FC
-    u8 _1C7FD[0x3];
-    s32 idleCount; // at 0x1C800
-    int skipCount; // at 0x1C804
-    u8 wasBlocked; // at 0x1C808
-    u8 streamStopped; // at 0x1C809
-
-    void ChangeMode(int next) {
-        mode = next;
-        step = -1;
+// The lane that is dist lanes to one side of the current one
+static inline int GetSideLane(const RPBowSequenceChallenge* pScene, int side, int dist) {
+    if (side == 0) {
+        return dist + pScene->pStatus->current;
     }
+    return pScene->pStatus->current - dist;
+}
 
-    // The lane that is dist lanes to one side of the current one
-    int GetSideLane(int side, int dist) const {
-        if (side == 0) {
-            return dist + pStatus->current;
-        }
-        return pStatus->current - dist;
-    }
-
-    RPBowLaneSnapshot& CurrentSnapshot() { return snapshots[pStatus->GetCurrent()]; }
-};
+// The poses of the current lane
+static inline RPBowLaneSnapshot& CurrentSnapshot(RPBowSequenceChallenge* pScene) {
+return pScene->snapshots[pScene->pStatus->GetCurrent()];
+}
 
 extern "C" void fn_8031F28C(RPBowPlayer* pHolder, int arg);
 extern "C" nw4r::math::MTX34 fn_8031EFE4(RPBowPlayer* pHolder);
@@ -211,13 +161,13 @@ extern "C" void fn_80315990(u8 paused);
 extern "C" void fn_80342D00(void* pLane);
 extern "C" void fn_8032F6F8(RPBowSequenceUi* pUi);
 extern "C" nw4r::math::MTX34 fn_803415D8(RPBowLane* pLane, PhysicsBody* pBody);
-extern "C" void fn_80342E9C(RPBowStartScene* pScene);
-extern "C" void fn_803433E4(RPBowStartScene* pScene);
-extern "C" void fn_80343F84(RPBowStartScene* pScene);
-extern "C" void fn_80344400(RPBowStartScene* pScene);
+extern "C" void fn_80342E9C(RPBowSequenceChallenge* pScene);
+extern "C" void fn_803433E4(RPBowSequenceChallenge* pScene);
+extern "C" void fn_80343F84(RPBowSequenceChallenge* pScene);
+extern "C" void fn_80344400(RPBowSequenceChallenge* pScene);
 
 extern "C" void fn_80347C9C(RPBowSequenceControllers* pCtrl, s32 playerNo);
-extern "C" void fn_80345D88(RPBowStartScene* pScene, u8 pos);
+extern "C" void fn_80345D88(RPBowSequenceChallenge* pScene, u8 pos);
 PinStatus UpdatePinHitState(RPBowChallengeDataManager* pMgr, u32 status, u32 pos);
 extern "C" void fn_80347BA8(RPBowSequenceControllers* pCtrl);
 extern "C" void fn_803305D8(void* pGameMode);
@@ -226,8 +176,8 @@ extern "C" void fn_803231A4(void* pOwner, void* pController, void* pHolder,
                             void* pLane, void* pData, u8 flag, f32 value);
 
 PinStatus fn_80324994(RPBowLane* pLaneContext);
-extern "C" void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg);
-extern "C" void fn_8034588C(RPBowStartScene* pScene);
+extern "C" void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg);
+extern "C" void fn_8034588C(RPBowSequenceChallenge* pScene);
 
 // Records whether a throw cleared the lane, and moves to the next frame
 inline void RPBowLaneStatusView::RecordThrow(PinStatus result) {
@@ -271,17 +221,15 @@ static inline int CountPins(PinStatus pins) {
     return pins.getStandingPinCount();
 }
 
-extern "C" {
-
 /**
  * @brief Sets up the game flow and creates its sound actor
  */
-void fn_80346440(RPBowStartScene* pScene, RPSportsBaseScene* pBaseScene,
+extern "C" void fn_80346440(RPBowSequenceChallenge* pScene, RPSportsBaseScene* pBaseScene,
                  RPBowSequenceControllers* pControllers,
                  RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
                  RPBowPlayer* pPlayer, RPBowCamera* pCamera,
                  RPBowLaneStatusView* pStatus, RPBowSequenceAim* pAim,
-                 RPBowLane* pLane, void* pModeHolder,
+                 RPBowLaneChallenge* pLane, void* pModeHolder,
                  RPBowObstacleMgr* pObstacleMgr, bool special) {
     pScene->pObjMgr = pObjMgr;
     pScene->pUi = pUi;
@@ -301,32 +249,32 @@ void fn_80346440(RPBowStartScene* pScene, RPSportsBaseScene* pBaseScene,
 /**
  * @brief Sets up a new game on the lane
  */
-void fn_803460FC(RPBowStartScene* pScene, int, u8 option, u8* pPositions,
-                 u8 statusOption, s32 forced, s32 limit, bool restart) {
+void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
+                                       u8 allStrike, int stage, int limit,
+                                       bool training) {
     if (RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer() == 0) {
-        fn_80347BA8(pScene->pControllers);
+        fn_80347BA8(pControllers);
     }
 
-    static_cast<RPBowLaneNagitaoshi*>(pScene->pLane)->powerThrowsPinManager =
-        reinterpret_cast<RPBowPinModelNagitaoshi*>(pScene->pObstacleMgr);
-    fn_80345D88(pScene, *pPositions);
+    pLane->mpObstacleMgr = pObstacleMgr;
+    fn_80345D88(this, *pPositions);
 
-    if (restart) {
-        pScene->mode = 0;
-        pScene->step = -1;
+    if (training) {
+        mode = 0;
+        step = -1;
     } else {
-        pScene->mode = 1;
-        pScene->step = -1;
+        mode = 1;
+        step = -1;
     }
-    pScene->step = 0;
+    step = 0;
 
     RPBowLaneStatusView* pStatus;
     bool special;
     s32 direction;
     s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-    direction = pScene->pControllers->directions[currentNo];
-    pStatus = pScene->pStatus;
-    special = pScene->special;
+    direction = pControllers->directions[currentNo];
+    pStatus = this->pStatus;
+    special = this->special;
     pStatus->kind = 4;
     pStatus->index = 0;
     std::memset(pStatus->work, 0, sizeof(pStatus->work));
@@ -334,56 +282,56 @@ void fn_803460FC(RPBowStartScene* pScene, int, u8 option, u8* pPositions,
     pStatus->flagAD = 0;
     pStatus->flagAF = 0;
     pStatus->current = pStatus->GetStatus();
-    pStatus->option = statusOption;
-    pStatus->forced = forced;
+    pStatus->option = allStrike;
+    pStatus->forced = stage;
     pStatus->limit = limit >= 0 ? limit + 1 : 20;
     pStatus->current = pStatus->GetStatus();
     pStatus->flagD4 = special;
     pStatus->playerNo = 0;
     pStatus->direction = direction;
 
-    pScene->pStatus->playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-    pScene->angle = (pScene->pStatus->GetStatus() & 1) ? 17.5f : 0.0f;
-    fn_80344650(pScene, pScene->pStatus->GetStatus(), *pPositions, 1);
+    this->pStatus->playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+    angle = (this->pStatus->GetStatus() & 1) ? 17.5f : 0.0f;
+    fn_80344650(this, this->pStatus->GetStatus(), *pPositions, 1);
 
-    fn_803305D8(pScene->pUi);
-    fn_8032F6A4(pScene->pUi, pScene->pModeVal, pScene->pStatus);
-    fn_803231A4(pScene->pModeOwner, pScene->pControllers, pScene->pModeHolder,
-                pScene->pLane, pScene->pHolder, *pPositions, pScene->angle);
+    fn_803305D8(pUi);
+    fn_8032F6A4(pUi, pModeVal, this->pStatus);
+    fn_803231A4(pModeOwner, pControllers, pModeHolder,
+                pLane, pHolder, *pPositions, angle);
 
-    pScene->pCamTransform->resetCameraTransform();
-    pScene->pCamTransform->transitionStyle = pScene->special;
-    pScene->option = option;
-    pScene->pCamTransform->ctSub.offsetX = pScene->angle;
+    pCamTransform->resetCameraTransform();
+    pCamTransform->transitionStyle = this->special;
+    option = debugStop;
+    pCamTransform->ctSub.offsetX = angle;
 
     for (int i = 0; i < 4; i++) {
-        pScene->pObjMgr->setLaneGroupVisibility(i, pPositions[i]);
+        pObjMgr->setLaneGroupVisibility(i, pPositions[i]);
     }
 
-    pScene->pPositions = pPositions;
-    pScene->flag1C7ED = 0;
-    pScene->pObjMgr->setAlternateMode(0);
-    pScene->pObjMgr->bDrawPropsActive = 1;
-    pScene->pLane->field_0x2074 = pScene->special ? -5.0f : -9999.0f;
-    pScene->value1C7F4 = 0.0f;
-    pScene->value1C7F0 = 0.0f;
-    pScene->value1C7F8 = -1;
-    pScene->restart = restart;
+    this->pPositions = pPositions;
+    flag1C7ED = 0;
+    pObjMgr->setAlternateMode(0);
+    pObjMgr->bDrawPropsActive = 1;
+    pLane->field_0x2074 = this->special ? -5.0f : -9999.0f;
+    value1C7F4 = 0.0f;
+    value1C7F0 = 0.0f;
+    value1C7F8 = -1;
+    restart = training;
 
-    fn_80347C9C(pScene->pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-    pScene->pHolder->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-    RPBowBallModel* pBall = pScene->pObjMgr->entities.balls[0];
+    fn_80347C9C(pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
+    pHolder->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+    RPBowBallModel* pBall = pObjMgr->entities.balls[0];
     s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-    pBall->index = pScene->pControllers->directions[playerNo];
-    pScene->started = 1;
+    pBall->index = pControllers->directions[playerNo];
+    started = 1;
 }
 
-void fn_803460F8() {}
+void RPBowSequenceChallenge::VF_0x14() {}
 
 /**
  * @brief Saves the pin and obstacle poses of every lane
  */
-void fn_80345D88(RPBowStartScene* pScene, u8 pos) {
+void fn_80345D88(RPBowSequenceChallenge* pScene, u8 pos) {
     for (int lane = 0; lane < 20; lane++) {
         pScene->pLane->laneXOffset = 0.0f;
         pScene->pObstacleMgr->resetLaneObstacles(lane, pos, 0.0f);
@@ -420,25 +368,25 @@ void fn_80345D88(RPBowStartScene* pScene, u8 pos) {
 /**
  * @brief Saves the current lane's standing pins and obstacles
  */
-void fn_8034588C(RPBowStartScene* pScene) {
+void fn_8034588C(RPBowSequenceChallenge* pScene) {
     int n = 0;
     for (int i = 0; i < 10; i++) {
         RPBowLane* pLane = pScene->pLane;
         int count = pLane->pinCount;
         if (i >= count ? false : pLane->pPinManager->pPinBodies[i]->isActive) {
-            pScene->CurrentSnapshot().pinMtx[n] = GetPinMtx(pLane, i, count);
-            pScene->CurrentSnapshot().pinMtx[n]._03 -= pScene->angle;
+            CurrentSnapshot(pScene).pinMtx[n] = GetPinMtx(pLane, i, count);
+            CurrentSnapshot(pScene).pinMtx[n]._03 -= pScene->angle;
 
-            nw4r::math::MTX34 mtx = pScene->CurrentSnapshot().pinMtx[n];
-            pScene->CurrentSnapshot().pinBodies[n] =
+            nw4r::math::MTX34 mtx = CurrentSnapshot(pScene).pinMtx[n];
+            CurrentSnapshot(pScene).pinBodies[n] =
                 *pScene->pLane->pPinManager->pPinBodies[i];
-            pScene->CurrentSnapshot().pinBodies[n].state.position =
+            CurrentSnapshot(pScene).pinBodies[n].state.position =
                 nw4r::math::VEC3(mtx._03, mtx._13, mtx._23);
-            pScene->CurrentSnapshot().pinBodies[n].state.basisX =
+            CurrentSnapshot(pScene).pinBodies[n].state.basisX =
                 nw4r::math::VEC3(mtx._00, mtx._10, mtx._20);
-            pScene->CurrentSnapshot().pinBodies[n].state.basisY =
+            CurrentSnapshot(pScene).pinBodies[n].state.basisY =
                 nw4r::math::VEC3(mtx._01, mtx._11, mtx._21);
-            pScene->CurrentSnapshot().pinBodies[n].state.basisZ =
+            CurrentSnapshot(pScene).pinBodies[n].state.basisZ =
                 nw4r::math::VEC3(mtx._02, mtx._12, mtx._22);
             n++;
             pScene->value1C7F8 = pScene->pStatus->current;
@@ -450,16 +398,16 @@ void fn_8034588C(RPBowStartScene* pScene) {
         ObstacleInstance* pInst = &pScene->pObstacleMgr->obstacles[i];
         if (pInst->active) {
             nw4r::math::MTX34 mtx = GetBodyMtx(pInst->body);
-            pScene->CurrentSnapshot().obstacleScale[m] = pInst->baseScale;
-            pScene->CurrentSnapshot().obstacleMtx[m] = mtx;
-            pScene->CurrentSnapshot().obstacleMtx[m]._03 -= pScene->angle;
+            CurrentSnapshot(pScene).obstacleScale[m] = pInst->baseScale;
+            CurrentSnapshot(pScene).obstacleMtx[m] = mtx;
+            CurrentSnapshot(pScene).obstacleMtx[m]._03 -= pScene->angle;
             m++;
         }
     }
 }
 
 // Gives the score to the current player and shows the results
-static inline void FinishTraining(RPBowStartScene* pScene) {
+static inline void FinishTraining(RPBowSequenceChallenge* pScene) {
     RPSportsScore score;
     score.SetValue(0, static_cast<u16>(pScene->pStatus->frames[0].clears));
     int playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
@@ -499,199 +447,199 @@ static inline RPBowGate* GetGate(RPBowObjManager* pObjMgr, int idx) {
  *
  * @return Whether the game has ended
  */
-BOOL fn_80344A6C(RPBowStartScene* pScene) {
+BOOL RPBowSequenceChallenge::Update() {
     f32 offsets[32];
     nw4r::math::MTX34 gateMtx;
     nw4r::math::MTX34 savedPinMtx;
     nw4r::math::MTX34 savedGateMtx;
     nw4r::math::MTX34 hiddenMtx;
 
-    bool needsReset = pScene->pObstacleMgr->needsReset;
-    pScene->pObstacleMgr->needsReset = false;
+    bool needsReset = pObstacleMgr->needsReset;
+    pObstacleMgr->needsReset = false;
     if (needsReset) {
-        s32 status = pScene->pStatus->GetStatus();
+        s32 status = pStatus->GetStatus();
         s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        fn_80344650(pScene, status, pScene->pPositions[currentNo], 0);
+        fn_80344650(this, status, pPositions[currentNo], 0);
     }
 
-    pScene->pHolder->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
-    pScene->pModeOwner->ballSize = gBowlingPhysicsData.field_1C;
-    pScene->pLane->laneStateTarget = fn_80347B0C(pScene->pControllers);
-    pScene->pUi->remote = fn_80347B0C(pScene->pControllers);
+    pHolder->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
+    pModeOwner->ballSize = gBowlingPhysicsData.field_1C;
+    this->pLane->laneStateTarget = fn_80347B0C(pControllers);
+    this->pUi->remote = fn_80347B0C(pControllers);
 
     BOOL active = FALSE;
-    if (pScene->pModeVal->GetWipeText3D()->IsSceneEnd() ||
-        pScene->pModeVal->GetWipeText3D()->IsSceneCovered()) {
+    if (pModeVal->GetWipeText3D()->IsSceneEnd() ||
+        pModeVal->GetWipeText3D()->IsSceneCovered()) {
         active = TRUE;
     }
 
     if (active) {
-        switch (pScene->mode) {
+        switch (mode) {
         case 0:
-            fn_80344400(pScene);
+            fn_80344400(this);
             break;
         case 1:
-            fn_80343F84(pScene);
+            fn_80343F84(this);
             break;
         case 2:
-            fn_803433E4(pScene);
+            fn_803433E4(this);
             break;
         case 3:
-            if (pScene->step == 0) {
-                pScene->pUi->SetFailHint(true);
-                pScene->skipCount = 0;
+            if (step == 0) {
+                this->pUi->SetFailHint(true);
+                skipCount = 0;
                 RPSndAudioMgr::GetInstance()->startSystemSe(0x87);
             }
 
-            if (pScene->step > 65) {
-                if (fn_80347AC4(pScene->pControllers)) {
-                    pScene->pUi->SetFailHint(false);
-                    if (pScene->skipCount == 0) {
+            if (step > 65) {
+                if (fn_80347AC4(pControllers)) {
+                    this->pUi->SetFailHint(false);
+                    if (skipCount == 0) {
                         RPSndAudioMgr::GetInstance()->startSystemSe(0x88);
                     }
-                    pScene->skipCount++;
+                    skipCount++;
                 }
 
-                RPBowSequenceUi* pUi = pScene->pUi;
+                RPBowSequenceUi* pUi = this->pUi;
                 if (pUi->done) {
-                    pScene->ChangeMode(2);
+                    ChangeMode(2);
                     pUi->SetFailHint(false);
                 }
             }
 
-            pScene->pCamTransform->fn_8031B3C0();
-            fn_8031F28C(pScene->pHolder, 0);
+            pCamTransform->fn_8031B3C0();
+            fn_8031F28C(pHolder, 0);
             break;
         case 4:
-            fn_80342E9C(pScene);
+            fn_80342E9C(this);
             break;
         case 7:
-            if (pScene->step == 0) {
-                fn_8032AE9C(reinterpret_cast<RPBowSkillRecord*>(pScene->pStatus));
-                if (pScene->restart) {
-                    FinishTraining(pScene);
+            if (step == 0) {
+                fn_8032AE9C(reinterpret_cast<RPBowSkillRecord*>(pStatus));
+                if (restart) {
+                    FinishTraining(this);
                 } else if (RPSportsStaticMem::instance() != NULL) {
                     RPSportsStaticMem::instance()->SetCurrentPhysicalScore(
-                        static_cast<u16>(pScene->pStatus->field_0xDC));
+                        static_cast<u16>(pStatus->field_0xDC));
                     RPSportsStaticMem::instance()->ChangePhysicalScene();
                 }
             }
             break;
         case 8: {
-            if (pScene->step == 0) {
-                pScene->pUi->SetTrainingEndHint(true);
-                fn_80347C9C(pScene->pControllers, 0);
+            if (step == 0) {
+                this->pUi->SetTrainingEndHint(true);
+                fn_80347C9C(pControllers, 0);
             }
 
             BOOL end = FALSE;
-            if (fn_80347AC4(pScene->pControllers) && pScene->step > 120) {
+            if (fn_80347AC4(pControllers) && step > 120) {
                 end = TRUE;
             }
 
             if (end) {
-                pScene->pUi->SetTrainingEndHint(false);
-                pScene->ChangeMode(9);
+                this->pUi->SetTrainingEndHint(false);
+                ChangeMode(9);
             }
             break;
         }
         case 5:
-            if (pScene->step == 0) {
-                pScene->pUi->SetCompleteHint(true);
+            if (step == 0) {
+                this->pUi->SetCompleteHint(true);
             }
-            if (pScene->step == 150) {
-                pScene->pUi->SetCompleteHint(false);
+            if (step == 150) {
+                this->pUi->SetCompleteHint(false);
             }
-            if (pScene->step == 180) {
-                pScene->ChangeMode(6);
+            if (step == 180) {
+                ChangeMode(6);
             }
             break;
         case 6:
-            if (pScene->step == 0) {
-                pScene->pUi->SetResultHint(true);
-            } else if (pScene->pUi->done) {
-                pScene->pUi->SetResultHint(false);
-                pScene->ChangeMode(7);
+            if (step == 0) {
+                this->pUi->SetResultHint(true);
+            } else if (this->pUi->done) {
+                this->pUi->SetResultHint(false);
+                ChangeMode(7);
             }
             break;
         }
 
-        pScene->step++;
+        step++;
     } else {
-        pScene->pCamTransform->fn_8031B3C0();
-        fn_8031F28C(pScene->pHolder, 0);
+        pCamTransform->fn_8031B3C0();
+        fn_8031F28C(pHolder, 0);
     }
 
-    if (pScene->mode <= 6) {
-        if (pScene->special) {
-            pScene->pActor->StartSound(0x3C);
+    if (mode <= 6) {
+        if (special) {
+            pActor->StartSound(0x3C);
         } else {
-            pScene->pActor->StartSound(0x3A);
+            pActor->StartSound(0x3A);
         }
     }
 
-    if (pScene->mode == 7 || pScene->mode == 8) {
+    if (mode == 7 || mode == 8) {
         fn_80315990(1);
     } else {
         fn_80315990(0);
     }
 
-    if (!pScene->flag1C7ED) {
-        fn_80342D00(pScene->pLane);
+    if (!flag1C7ED) {
+        fn_80342D00(this->pLane);
     }
 
-    if (pScene->value1C7F8 >= 0) {
-        for (int i = 0; i < pScene->snapshots[pScene->value1C7F8].pinCount; i++) {
+    if (value1C7F8 >= 0) {
+        for (int i = 0; i < snapshots[value1C7F8].pinCount; i++) {
             nw4r::math::MTX34 mtx = fn_803415D8(
-                pScene->pLane,
-                &pScene->snapshots[pScene->value1C7F8].pinBodies[i]);
-            pScene->snapshots[pScene->value1C7F8].pinMtx[i] = mtx;
+                this->pLane,
+                &snapshots[value1C7F8].pinBodies[i]);
+            snapshots[value1C7F8].pinMtx[i] = mtx;
         }
     }
 
-    RPBowBallModel* pBall = pScene->pObjMgr->entities.balls[0];
+    RPBowBallModel* pBall = pObjMgr->entities.balls[0];
     f32 size = gBowlingPhysicsData.field_110;
-    nw4r::math::MTX34 ballMtx = pScene->pLane->throwContext.ballMtx;
+    nw4r::math::MTX34 ballMtx = this->pLane->throwContext.ballMtx;
     pBall->mtx = ballMtx;
     pBall->field_0x74 = size;
-    pBall->alpha = pScene->pCamTransform->fn_8031B388();
+    pBall->alpha = pCamTransform->fn_8031B388();
 
-    pScene->pCamTransform->ctSub.vec0 =
-        fn_8031FCB4(reinterpret_cast<const RPBowAimCircle*>(pScene->pHolder)) -
-        nw4r::math::VEC3(pScene->angle, 0.0f, 0.0f);
+    pCamTransform->ctSub.vec0 =
+        fn_8031FCB4(reinterpret_cast<const RPBowAimCircle*>(pHolder)) -
+        nw4r::math::VEC3(angle, 0.0f, 0.0f);
 
-    RPBowLane* pLane = pScene->pLane;
-    RPBowCamera* pCam = pScene->pCamTransform;
+    RPBowLane* pLane = this->pLane;
+    RPBowCamera* pCam = pCamTransform;
     pCam->ctSub.target = nw4r::math::VEC3(
         pLane->throwContext.ballMtx._03, pLane->throwContext.ballMtx._13,
         pLane->throwContext.ballMtx._23);
-    fn_8031B3F4(pScene->pCamTransform);
+    fn_8031B3F4(pCamTransform);
 
     int slot;
-    if (IsThrowView(pScene->pCamTransform)) {
-        slot = pScene->angle < 0.1f ? 0 : 2;
+    if (IsThrowView(pCamTransform)) {
+        slot = angle < 0.1f ? 0 : 2;
     } else {
         slot = -1;
     }
-    pScene->pObjMgr->entities.alleyModels->mCurrentSlotIndex = slot;
+    pObjMgr->entities.alleyModels->mCurrentSlotIndex = slot;
 
     int modelNo = 0;
     int pinNo = 0;
-    nw4r::math::MTX34* pView = pScene->pObjMgr->processCamera(
-        pScene->pCamTransform->projection, pScene->pCamTransform);
+    nw4r::math::MTX34* pView = pObjMgr->processCamera(
+        pCamTransform->projection, pCamTransform);
 
     for (int i = 0; i < 10; i++) {
-        const RPBowLane* pLane = pScene->pLane;
+        const RPBowLane* pLane = this->pLane;
         int count = pLane->pinCount;
         if (i >= count ? false : pLane->pPinManager->pPinBodies[i]->isActive) {
-            RPBowPinModel* pModel = static_cast<RPBowPinModel*>(ENTITIES(pScene)[modelNo + ENTITY_PIN_MODEL]);
+            RPBowPinModel* pModel = static_cast<RPBowPinModel*>(ENTITIES(this)[modelNo + ENTITY_PIN_MODEL]);
             if ((i >= count ? false : pLane->pPinManager->pPinBodies[i]->isActive) &&
                 modelNo < 7) {
                 nw4r::math::MTX34 mtx;
                 nw4r::math::MTX34* pMtx =
                     GetPinMtx(pLane, i, count, &mtx);
-                u32 near = IsThrowView(pScene->pCamTransform);
+                u32 near = IsThrowView(pCamTransform);
                 pModel->calculatePinTransforms(
-                    pinNo, pScene->pLane->VF_0x14(), pView, pMtx,
+                    pinNo, this->pLane->VF_0x14(), pView, pMtx,
                     reinterpret_cast<nw4r::math::MTX34*>(near));
                 if (++pinNo == 10) {
                     pinNo = 0;
@@ -700,26 +648,26 @@ BOOL fn_80344A6C(RPBowStartScene* pScene) {
             }
         }
     }
-    static_cast<RPBowPinModel*>(ENTITIES(pScene)[modelNo + ENTITY_PIN_MODEL])->hideExcessPins(pinNo);
+    static_cast<RPBowPinModel*>(ENTITIES(this)[modelNo + ENTITY_PIN_MODEL])->hideExcessPins(pinNo);
     pinNo = 0;
     modelNo++;
 
     int gateNo = ENTITY_GATE;
     for (int i = 0; i < 48; i++) {
-        ObstacleInstance* pInst = &pScene->pObstacleMgr->obstacles[i];
+        ObstacleInstance* pInst = &pObstacleMgr->obstacles[i];
         if (pInst->active) {
             const PhysicsBodyState& st = pInst->body.state;
             SetPinMtx(gateMtx, st.basisX.x, st.basisY.x, st.basisZ.x, st.position.x,
                       st.basisX.y, st.basisY.y, st.basisZ.y, st.position.y,
                       st.basisX.z, st.basisY.z, st.basisZ.z, st.position.z);
-            GetGate(pScene->pObjMgr, gateNo)->updateBlurTransform(&gateMtx, pInst->baseScale);
+            GetGate(pObjMgr, gateNo)->updateBlurTransform(&gateMtx, pInst->baseScale);
             gateNo++;
         }
     }
 
     f32 rightShift = 17.23f;
     f32 leftShift = 16.47f;
-    int current = pScene->pStatus->current;
+    int current = pStatus->current;
     int first = current - 11;
     int last = current + 11;
     f32 offset = 6.0f * -(rightShift + leftShift);
@@ -737,17 +685,17 @@ BOOL fn_80344A6C(RPBowStartScene* pScene) {
 
     for (int dist = 1; dist < 11; dist++) {
         for (int side = 0; side < 2; side++) {
-            int lane = pScene->GetSideLane(side, dist);
+            int lane = GetSideLane(this, side, dist);
 
             if (lane >= 0 && lane < 20) {
-                for (int i = 0; i < pScene->snapshots[lane].pinCount; i++) {
+                for (int i = 0; i < snapshots[lane].pinCount; i++) {
                     RPBowPinModel* pModel =
-                        static_cast<RPBowPinModel*>(ENTITIES(pScene)[modelNo + ENTITY_PIN_MODEL]);
+                        static_cast<RPBowPinModel*>(ENTITIES(this)[modelNo + ENTITY_PIN_MODEL]);
                     if (modelNo < 7) {
-                        savedPinMtx = pScene->snapshots[lane].pinMtx[i];
+                        savedPinMtx = snapshots[lane].pinMtx[i];
                         savedPinMtx._03 += offsets[lane + 16];
                         pModel->calculatePinTransforms(
-                            pinNo, pScene->pLane->VF_0x14(), pView, &savedPinMtx, NULL);
+                            pinNo, this->pLane->VF_0x14(), pView, &savedPinMtx, NULL);
                         if (++pinNo == 10) {
                             pinNo = 0;
                             modelNo++;
@@ -755,16 +703,16 @@ BOOL fn_80344A6C(RPBowStartScene* pScene) {
                     }
                 }
 
-                if (lane != pScene->pStatus->current - 1 &&
-                    lane != pScene->pStatus->current + 1) {
-                    for (int i = 0; i < pScene->snapshots[lane].obstacleCount; i++) {
+                if (lane != pStatus->current - 1 &&
+                    lane != pStatus->current + 1) {
+                    for (int i = 0; i < snapshots[lane].obstacleCount; i++) {
                         if (gateNo < ENTITY_GATE_END) {
-                            RPBowGate* pGate = GetGate(pScene->pObjMgr, gateNo);
+                            RPBowGate* pGate = GetGate(pObjMgr, gateNo);
                             gateNo++;
-                            savedGateMtx = pScene->snapshots[lane].obstacleMtx[i];
+                            savedGateMtx = snapshots[lane].obstacleMtx[i];
                             savedGateMtx._03 += offsets[lane + 16];
                             pGate->updateBlurTransform(
-                                &savedGateMtx, pScene->snapshots[lane].obstacleScale[i]);
+                                &savedGateMtx, snapshots[lane].obstacleScale[i]);
                         }
                     }
                 }
@@ -773,41 +721,41 @@ BOOL fn_80344A6C(RPBowStartScene* pScene) {
     }
 
     for (; modelNo < 7; modelNo++) {
-        static_cast<RPBowPinModel*>(ENTITIES(pScene)[modelNo + ENTITY_PIN_MODEL])->hideExcessPins(pinNo);
+        static_cast<RPBowPinModel*>(ENTITIES(this)[modelNo + ENTITY_PIN_MODEL])->hideExcessPins(pinNo);
         pinNo = 0;
     }
 
     for (; gateNo < ENTITY_GATE_END; gateNo++) {
         // A scale of zero hides the gate, so the matrix does not matter
-        GetGate(pScene->pObjMgr, gateNo)->updateBlurTransform(&hiddenMtx, 0.0f);
+        GetGate(pObjMgr, gateNo)->updateBlurTransform(&hiddenMtx, 0.0f);
     }
 
-    pScene->pObjMgr->renderEntities(pScene->pCamTransform->projection,
-                                    pScene->pCamTransform);
-    fn_8032F6F8(pScene->pUi);
-    return pScene->mode == 9;
+    pObjMgr->renderEntities(pCamTransform->projection,
+                                    pCamTransform);
+    fn_8032F6F8(this->pUi);
+    return mode == 9;
 }
 
 /**
  * @brief Runs debug actions for the scene
  */
-void fn_803449B8(RPBowStartScene* pScene, u32 state, int action) {
+void RPBowSequenceChallenge::DebugAction(u32 state, int action) {
     if (action == 2) {
-        pScene->pObjMgr->updateRenderModeAlpha(
-            state, pScene->pCamTransform->fn_8031B3C0());
+        pObjMgr->updateRenderModeAlpha(
+            state, pCamTransform->fn_8031B3C0());
     }
 
     if (state == 1 && action == 6) {
-        pScene->pObjMgr->updateAllEntities();
-        fn_803415A4(pScene->pLane);
-        if (pScene->mode == 2) {
-            fn_80320EF8(pScene->pModeOwner);
+        pObjMgr->updateAllEntities();
+        fn_803415A4(pLane);
+        if (mode == 2) {
+            fn_80320EF8(pModeOwner);
         }
     }
 
     if (state == 4 && action == 3) {
-        fn_8032F514(pScene->pUi);
-        fn_80320EFC(pScene->pModeOwner);
+        fn_8032F514(pUi);
+        fn_80320EFC(pModeOwner);
     }
 }
 
@@ -822,7 +770,7 @@ static inline ObstacleInstance* GetSide(RPBowChallengeDataManager* pMgr, int sid
  * TODO: Near-match (two swapped pairs). In the obstacle loop, i++ is scheduled
  * before the load of mtx._13, and after it in the original.
  */
-void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg) {
+void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg) {
     pScene->pLane->laneXOffset = pScene->angle;
     pScene->pObstacleMgr->resetLaneObstacles(status, pos, pScene->angle);
 
@@ -871,8 +819,7 @@ void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg) {
     }
 
     pScene->pObstacleMgr->updateObstacleCollisionBounds();
-    // The lane status at 0x20CC is not named in the header yet
-    *reinterpret_cast<s32*>(static_cast<RPBowLaneNagitaoshi*>(pScene->pLane)->pad_0x20CC) = status;
+    pScene->pLane->mStage = status;
 
     PinStatus pins = UpdatePinHitState(pScene->pObstacleMgr, status, pos);
     pScene->pLane->fn_80327330(&pins);
@@ -893,7 +840,7 @@ void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg) {
 /**
  * @brief Starts a throw turn and keeps the ball matrix in step
  */
-void fn_80344400(RPBowStartScene* pScene) {
+void fn_80344400(RPBowSequenceChallenge* pScene) {
     if (pScene->step == 0) {
         pScene->angle = (pScene->pStatus->GetStatus() & 1) ? 17.5f : 0.0f;
         pScene->pCamTransform->ctSub.offsetX = pScene->angle;
@@ -946,7 +893,7 @@ static inline void StartStageView(RPBowCamera* pCam, int stage) {
 /**
  * @brief Shows the lane of the next throw
  */
-void fn_80343F84(RPBowStartScene* pScene) {
+void fn_80343F84(RPBowSequenceChallenge* pScene) {
     if (pScene->step == 0) {
         pScene->angle = (pScene->pStatus->GetStatus() & 1) ? 17.5f : 0.0f;
         pScene->pCamTransform->ctSub.offsetX = pScene->angle;
@@ -1004,7 +951,7 @@ void fn_80343F84(RPBowStartScene* pScene) {
 /**
  * @brief Runs the aim step of a throw turn
  */
-void fn_803433E4(RPBowStartScene* pScene) {
+void fn_803433E4(RPBowSequenceChallenge* pScene) {
     if (pScene->step == 0) {
         SetCamState(pScene->pCamTransform, 3);
         fn_80347C9C(pScene->pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
@@ -1194,7 +1141,7 @@ static inline nw4r::math::VEC3 GetBallPos(const RPBowLane* pLane) {
 /**
  * @brief Shows the result of a throw and lets the player skip it
  */
-void fn_80342E9C(RPBowStartScene* pScene) {
+void fn_80342E9C(RPBowSequenceChallenge* pScene) {
     if (pScene->step == 0) {
         if (!pScene->keepPose) {
             ResetThrow(pScene->pLane);
@@ -1293,4 +1240,3 @@ void fn_80342E9C(RPBowStartScene* pScene) {
     }
 }
 
-} // extern "C"

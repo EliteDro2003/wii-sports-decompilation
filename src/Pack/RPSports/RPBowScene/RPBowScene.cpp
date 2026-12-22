@@ -186,7 +186,18 @@ LaneContextSubClassB::LaneContextSubClassB() {
     ThrowContext.field_0x9C = 0.0f;
 }
 
-RPBowLane::~RPBowLane() {}
+#pragma push
+#pragma dont_inline on
+/**
+ * @brief Keeps the lane's inline destructor in this unit
+ * @details Not in the original, where the function that creates the lanes
+ * (fn_803144E0) does this.
+ * TODO: Remove it when that function is decompiled.
+ */
+void RPBowSceneLaneStandIn(RPBowLane* pLane) {
+    pLane->RPBowLane::~RPBowLane();
+}
+#pragma pop
 
 RPBowCameraData::~RPBowCameraData() {}
 
