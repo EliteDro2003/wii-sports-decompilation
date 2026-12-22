@@ -42,6 +42,10 @@ public:
         return mpCollision;
     }
 
+    int GetType() const {
+        return mType;
+    }
+
 private:
     RPUtlModel* mpModel;                // at 0x8
     RPUtlCollisionChecker* mpCollision; // at 0xC

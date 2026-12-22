@@ -11,6 +11,7 @@
 
 // Forward declarations
 class RPTnsPlayer;
+class RPTnsRacket;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -43,7 +44,7 @@ public:
 
 public:
     RPTnsPlayer* mpPlayer;  // at 0x4
-    int unk8;               // at 0x8 (pointer to the head in RPTnsAvatar)
+    RPTnsRacket* mpRacket;  // at 0x8, only set by RPTnsAvatar
     nw4r::math::VEC3 mPos;  // at 0xC
     RPUtlDir mDir;          // at 0x18
     nw4r::math::VEC3 unk3C; // at 0x3C

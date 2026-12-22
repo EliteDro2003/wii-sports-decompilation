@@ -93,6 +93,15 @@ public:
     void Advance(f32 delta);
     void Seek(f32 delta);
 
+    u16 GetFrameNum() const {
+        return mFrameNum;
+    }
+    u16 GetEnd() const {
+        return mEnd;
+    }
+    f32 GetFrame() const {
+        return mFrame;
+    }
     int GetState() const {
         return mState;
     }
