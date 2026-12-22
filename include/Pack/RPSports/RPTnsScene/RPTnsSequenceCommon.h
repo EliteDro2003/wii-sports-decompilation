@@ -57,12 +57,12 @@ public:
 
 class RPTnsCameraGameSet {
 public:
-    void SetLoser(BOOL isLoser);
+    void SetPose(int pose);
 
 public:
     u8 _00[0x60];
-    BOOL mIsLoser; // at 0x60
-    BOOL unk64;    // at 0x64
+    int mPose;  // at 0x60
+    BOOL unk64; // at 0x64
 };
 
 class RPTnsDemoCameraCtrl {
