@@ -53,7 +53,11 @@ struct ThrowContext {
     // total size: 0x108
     int throwState;             // offset 0x0, size 0x4
     nw4r::math::MTX34 ballMtx;  // offset 0x4, size 0x30
-    u8 pad_0x34[0x24];          // offset 0x34, size 0x24
+    union {
+        u8 pad_0x34[0x24];      // offset 0x34, size 0x24
+        nw4r::math::_VEC3 vecs_0x34[3]; // linear velocity, spin, and the
+                                // velocity after the first pin
+    };
     u8 field_0x58;              // offset 0x58, size 0x1
     u8 pad_0x59[0x3];           // offset 0x59, size 0x3
     u8 pad_0x5C[0x4];           // offset 0x5C, size 0x4
@@ -84,8 +88,21 @@ struct ThrowContext {
     int field_0xCC;             // offset 0xCC, size 0x4
     u8 pad_0xD0[0x4];           // offset 0xD0, size 0x4
     nw4r::math::VEC3 vec_0xD4;  // offset 0xD4, size 0xC
-    u8 pad_0xE0[0x1B];          // offset 0xE0, size 0x1B
-    u8 flag_0xFB;               // offset 0xFB, size 0x1
+    union {
+        u8 pad_0xE0[0x1B];          // offset 0xE0, size 0x1B
+        struct {
+            float field_0xE0;       // offset 0xE0, size 0x4
+            int field_0xE4;         // offset 0xE4, size 0x4
+            float field_0xE8;       // offset 0xE8, size 0x4
+            float field_0xEC;       // offset 0xEC, size 0x4
+            float field_0xF0;       // offset 0xF0, size 0x4
+            float field_0xF4;       // offset 0xF4, size 0x4
+            u8 flag_0xF8;           // offset 0xF8, size 0x1
+            u8 flag_0xF9;           // offset 0xF9, size 0x1
+            u8 flag_0xFA;           // offset 0xFA, size 0x1
+            u8 flag_0xFB;           // offset 0xFB, size 0x1
+        };
+    };
     u8 pad_0xFC[0x8];           // offset 0xFC, size 0x8
     int field_0x104;            // offset 0x104, size 0x4
 };
@@ -228,7 +245,7 @@ public:
      * @brief Tells whether a pin has fallen
      */
     virtual bool VF_0x40(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
-                         nw4r::math::MTX34* pMtx); // at 0x40
+                         const nw4r::math::MTX34& rMtx); // at 0x40
 
     /**
      * @brief Saves extra state with a replay frame
@@ -264,7 +281,7 @@ public:
     PinStatus pinStatus;                   // offset 0x2000, size 0x14
     float laneXOffset;                     // offset 0x2014, size 0x4
     PinSetterAnimation setterAnimation;    // offset 0x2018, size 0x10
-    u32 field_0x2028;                      // offset 0x2028, size 0x4
+    int field_0x2028;                      // offset 0x2028, size 0x4
     void* unkPtr_0x202C;                   // offset 0x202C, size 0x4
     RPSysEffect* effects[16];              // offset 0x2030, size 0x40
     bool flag_0x2070;                      // offset 0x2070, size 0x1
