@@ -469,6 +469,7 @@ void RPSportsLytSkillGraph::Draw() {
     }
 }
 
+// TODO: Saved registers only (r24-r29 are assigned in another order)
 void RPSportsLytSkillGraph::Open() {
     mFlags |= cFlag_Open;
     SetEnable(FALSE);
@@ -554,21 +555,21 @@ void RPSportsLytSkillGraphPlayer::DrawGraph(GXColor color, f32 x, f32 y,
         prev.y = cur.y;
     } while (i <= num - 1);
 
-    int j = 0;
-    prev.x = x + width * j / (num - 1);
-    prev.y = y + height * pPlayer->GetSkillLevel(num - 1 - j) / 1000.0f;
+    i = 0;
+    prev.x = x + width * i / (num - 1);
+    prev.y = y + height * pPlayer->GetSkillLevel(num - 1 - i) / 1000.0f;
 
-    j++;
+    i++;
     do {
-        cur.x = x + width * j / (num - 1);
-        cur.y = y + height * pPlayer->GetSkillLevel(num - 1 - j) / 1000.0f;
-        j++;
+        cur.x = x + width * i / (num - 1);
+        cur.y = y + height * pPlayer->GetSkillLevel(num - 1 - i) / 1000.0f;
+        i++;
 
         DrawLine(prev, cur, 2.0f, 0.0f, color);
 
         prev.x = cur.x;
         prev.y = cur.y;
-    } while (j <= num - 1);
+    } while (i <= num - 1);
 }
 
 /**
