@@ -18,12 +18,30 @@ class RPSysLytTextBox;
  */
 
 class RPSysPauseMenu {
-    virtual ~RPSysPauseMenu();
+public:
+    // NOTE: Names are guesses (from the switch in RPSysPauseMgr::update).
+    enum EResult {
+        EResult_Continue, //!< Close the menu and continue the game
+        EResult_1,        //!< Restart the scene (or choose another course)
+        EResult_2,        //!< Leave for the menu scene
+        EResult_None,     //!< No choice yet
+    };
 
 public:
+    RPSysPauseMenu();
+    ~RPSysPauseMenu();
+
+    void createLayout();
+    void start();
+    u8 update();
     void draw();
 
+    void setPlayer(u8 player) {
+        mPlayer = player;
+    }
+
 private:
+    void* mUNK_0x00;
     RPSysLayout* mLayout; // at 0x4
     RPSysLytAnmObj* mAnmObj_0x04;
     RPSysLytAnmObj* mAnmObj_0x08;
@@ -52,7 +70,9 @@ private:
     bool mUNK_0x7D;
     bool mUNK_0x7E;
     bool mUNK_0x7F;
-    u8 mPAD_0x80[8];
+    u8 mPlayer; // at 0x80
+    u8 mPAD_0x81[3];
+    int mUNK_0x84;
 };
 
 //! @}

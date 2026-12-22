@@ -55,6 +55,10 @@ public:
         mSceneCreator = pSceneCreator;
     }
 
+    static void setHeapOptionFlg(u16 flag) {
+        sHeapOptionFlg = flag;
+    }
+
     Scene* getCurrentScene() const {
         return mCurrentScene;
     }

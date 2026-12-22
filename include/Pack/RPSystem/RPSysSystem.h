@@ -16,69 +16,88 @@
 //! @{
 
 /**
- * @brief Pack Project configuration data. Derives from EGG::ConfigurationData.
+ * @brief Pack Project configuration data
  */
-class RPSysConfigData {
+class RPSysConfigData : public EGG::ConfigurationData {
     friend class RPSysSystem;
 
 public:
+    /**
+     * @brief Constructor
+     *
+     * @param systemHeapSize Size of the system heap
+     */
     explicit RPSysConfigData(u32 systemHeapSize)
-        : mSystemHeapSize(systemHeapSize) {}
+        : EGG::ConfigurationData(systemHeapSize) {}
 
-    virtual EGG::Video* GetVideo() {
-        return mVideo;
-    }
-    virtual EGG::Heap* GetSystemHeap() {
+    /**
+     * @brief Gets the system heap
+     */
+    virtual EGG::Heap* getSystemHeap() override { // at 0xC
         return mSystemHeap;
     }
-    virtual EGG::Display* GetDisplay() {
-        return mDisplay;
+
+    /**
+     * @brief Gets the video manager
+     */
+    virtual EGG::Video* getVideo() override { // at 0x8
+        return mpVideo;
     }
-    virtual EGG::XfbManager* GetXfbMgr() {
-        return mXfbMgr;
+
+    /**
+     * @brief Gets the display manager
+     */
+    virtual EGG::Display* getDisplay() override { // at 0x10
+        return mpDisplay;
     }
-    virtual EGG::PerformanceView* GetPerfView() {
-        return mPerfView;
+
+    /**
+     * @brief Gets the external framebuffer manager
+     */
+    virtual EGG::XfbManager* getXfbMgr() override { // at 0x14
+        return mpXfbMgr;
     }
-    virtual EGG::SceneManager* GetSceneMgr() {
-        return mSceneMgr;
+
+    /**
+     * @brief Gets the performance view
+     */
+    virtual EGG::PerformanceView* getPerfView() override { // at 0x18
+        return mpPerfView;
     }
-    virtual EGG::IAudioMgr* GetAudioMgr() {
-        return mAudioMgr;
+
+    /**
+     * @brief Gets the scene manager
+     */
+    virtual EGG::SceneManager* getSceneMgr() override { // at 0x1C
+        return mpSceneMgr;
     }
-    virtual void StubA() {}
-    virtual void StubB() {}
+
+    /**
+     * @brief Gets the audio manager
+     */
+    virtual EGG::IAudioMgr* getAudioMgr() override { // at 0x20
+        return mpAudioMgr;
+    }
 
 private:
-    void* mMem1Start;
-    void* mMem1End;
-    void* mMem2Start;
-    void* mMem2End;
-    u32 mMemSize;
-    EGG::Heap* mRootHeapMem1;
-    EGG::Heap* mRootHeapMem2;
-    EGG::Heap* mRootHeapDebug;
-
-protected:
-    EGG::Heap* mSystemHeap;
-    EGG::Thread* mCreatorThread;
-    OSBootInfo* mCodeStart;
-    void* mCodeEnd;
-    u32 mSystemHeapSize;
-    EGG::Video* mVideo;
-    EGG::XfbManager* mXfbMgr;
-    EGG::Display* mDisplay;
-    EGG::PerformanceView* mPerfView;
-    EGG::SceneManager* mSceneMgr;
-    EGG::IAudioMgr* mAudioMgr;
+    //! Video manager
+    EGG::Video* mpVideo; // at 0x38
+    //! External framebuffer manager
+    EGG::XfbManager* mpXfbMgr; // at 0x3C
+    //! Display manager
+    EGG::AsyncDisplay* mpDisplay; // at 0x40
+    //! Performance view
+    EGG::PerformanceView* mpPerfView; // at 0x44
+    //! Scene manager
+    EGG::SceneManager* mpSceneMgr; // at 0x48
+    //! Audio manager
+    EGG::IAudioMgr* mpAudioMgr; // at 0x4C
 };
 
 /**
  * @brief Pack Project engine system
  */
 class RPSysSystem {
-    friend class RPSysConfigData;
-
 public:
     /**
      * @brief Gets this class's singleton instance
@@ -90,7 +109,7 @@ public:
     /**
      * @brief Auto-detects the screen's aspect ratio
      */
-    static void setupTVMode();
+    static void setupTVMode() DECOMP_DONT_INLINE;
     /**
      * @brief Auto-detects the render mode and progressive setting
      */
@@ -157,14 +176,14 @@ public:
      * current clock time.
      *
      * @param pTime32 Input time
-     * @param rWDay Day of the week
-     * @param rYear Year
-     * @param rMon Month (one-indexed)
-     * @param rMDay Day of the month
-     * @param rHour Hour
+     * @param[out] rYear Year
+     * @param[out] rMon Month (one-indexed)
+     * @param[out] rMDay Day of the month
+     * @param[out] rHour Hour
+     * @param[out] rMin Minute
      */
-    void getCalendarTime(const RPTime32* pTime32, u32& rWDay, u32& rYear,
-                         u32& rMon, u32& rMDay, u32& rHour);
+    void getCalendarTime(const RPTime32* pTime32, u32& rYear, u32& rMon,
+                         u32& rMDay, u32& rHour, u32& rMin);
 
     /**
      * @brief Splits 16-bit calendar time into parts
@@ -172,9 +191,9 @@ public:
      * current clock time.
      *
      * @param pTime16 Input time
-     * @param rYear Year
-     * @param rMon Month (one-indexed)
-     * @param rMDay Day of the month
+     * @param[out] rYear Year
+     * @param[out] rMon Month (one-indexed)
+     * @param[out] rMDay Day of the month
      */
     void getCalendarTime(const RPTime16* pTime16, u32& rYear, u32& rMon,
                          u32& rMDay);
@@ -243,7 +262,7 @@ public:
      */
     void startLoadCount();
     /**
-     * @brief Tests whether the current load count is over five seconds (600f)
+     * @brief Tests whether the current load count is over five seconds (300f)
      */
     bool isLoadCountEnd() const;
 
@@ -303,7 +322,7 @@ public:
      * (notably Big Brain Academy and Mario Kart Wii), where the delay is
      * slightly changed.
      */
-    void waitRenderModeChange();
+    void waitRenderModeChange() DECOMP_DONT_INLINE;
 
     /**
      * @brief Installs reset and shutdown callbacks to the OS
@@ -328,6 +347,37 @@ private:
      * @brief OS shutdown callback
      */
     static void shutdownSystemCallBack();
+
+private:
+    //! System heap size
+    static const u32 SYSTEM_HEAP_SIZE = OS_MEM_MB_TO_B(6);
+    //! Resource heap size
+    static const u32 RESOURCE_HEAP_SIZE = OS_MEM_MB_TO_B(24);
+    //! Error handling heap size
+    static const u32 ASSERT_HEAP_SIZE = 256;
+    //! Reserve heap size
+    static const u32 RESERVE_HEAP_SIZE = OS_MEM_KB_TO_B(512);
+    //! Sound heap size
+    static const u32 SOUND_HEAP_SIZE = OS_MEM_MB_TO_B(11);
+    //! GX FIFO size
+    static const u32 FIFO_SIZE = OS_MEM_KB_TO_B(512);
+
+    //! Number of external framebuffers
+    static const int XFB_NUM = 2;
+
+    //! Maximum number of queued tasks per thread
+    static const int TASK_NUM = 64;
+    //! Stack size of the task threads
+    static const u32 TASK_THREAD_STACK_SIZE = OS_MEM_KB_TO_B(16);
+    //! Priority of the NAND task thread
+    static const int NAND_THREAD_PRIO = 18;
+    //! Priority of the DVD task thread
+    static const int DVD_THREAD_PRIO = 19;
+    //! Priority of the WiiConnect24 task thread
+    static const int WC24_THREAD_PRIO = 20;
+
+    //! Size of the build timestamp buffer
+    static const u32 TIME_STAMP_SIZE = 128;
 
 private:
     //! Effect manager work memory size
@@ -377,7 +427,7 @@ private:
     //! Active render mode
     static GXRenderModeObj* spRenderModeObj;
     //! Render mode format
-    static RPSysRenderMode::EFormat sRenderModeFormat;
+    static u32 sRenderModeFormat;
     //! @brief Time (in milliseconds) when the render mode was setup
     //! @remark This value is only non-zero when scan mode/TV format is changed
     //! and the system must wait.

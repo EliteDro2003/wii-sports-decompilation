@@ -23,6 +23,10 @@ public:
     void postVRetrace();
     void clearEFB();
 
+    f32 getTimeScale() const {
+        return mTimeScale;
+    }
+
 private:
     enum SyncMode {
         SYNC_MODE_NONE,

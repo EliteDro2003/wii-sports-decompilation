@@ -36,7 +36,6 @@ extern "C" void fn_801F0B24(RPSportsLytSkillGraph* pLyt); // Reset
 extern "C" void fn_801F062C(RPSportsLytSkillGraph* pLyt); // Calc
 extern "C" void fn_801EFB68(RPSportsLytSkillGraph* pLyt); // Draw
 
-extern "C" bool fn_8018CF28(RPSysPauseMgr* pPauseMgr, s32 chan);
 extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
                             RPGrpScreen* pScreen);
 
@@ -421,7 +420,7 @@ void RPSportsBaseScene::StartTrainingResult() {
  * @param chan Controller channel
  */
 static inline bool IsSkipTrigger(s32 chan) {
-    if (!fn_8018CF28(RP_GET_INSTANCE(RPSysPauseMgr), chan)) {
+    if (!RP_GET_INSTANCE(RPSysPauseMgr)->isStable(chan)) {
         return false;
     }
 
