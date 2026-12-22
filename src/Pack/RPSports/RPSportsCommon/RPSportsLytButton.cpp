@@ -38,9 +38,10 @@ RPSportsLytButton::RPSportsLytButton(const Arg& rArg) {
     mpAnms[EState_Decide] =
         mpLayout->createAnmObj(NULL, rArg.pAccessor, rArg.pDecideAnmName);
 
-    for (int i = EDirection_Max - 1; i >= 0; i--) {
+    int i = EDirection_Max - 1;
+    do {
         mpNeighbors[i] = NULL;
-    }
+    } while (--i >= 0);
 
     mpNext = NULL;
     mpPrev = NULL;
@@ -173,7 +174,7 @@ void RPSportsLytButton::SetState(int state) {
  * @param rPos Pointer position
  * @param valid Whether the pointer position is valid
  */
-int RPSportsLytButton::CheckPointer(const EGG::Vector2f& rPos, int valid) {
+int RPSportsLytButton::CheckPointer(EGG::Vector2f& rPos, int valid) {
     if (valid) {
         EGG::Vector2f pos;
         pos.x = rPos.x;

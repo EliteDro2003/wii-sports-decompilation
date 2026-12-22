@@ -78,11 +78,11 @@ void RPSportsLayoutCursorBase::Calc(EGG::Vector2f /* pos */, int forceBind) {
 
     EGG::Vector2f pos =
         RP_GET_INSTANCE(RPSysCursorDrawMgr)->getActiveCursorPos();
-    int valid =
-        RP_GET_INSTANCE(RPSysCursorDrawMgr)->getActiveCursorValid() && active;
-
+    s32 posValid = RP_GET_INSTANCE(RPSysCursorDrawMgr)->getActiveCursorValid();
+    int valid = posValid && active;
+    RPSportsLytButton* pIt = mpHead;
     bool pointed = false;
-    for (RPSportsLytButton* pIt = mpHead; pIt != NULL; pIt = pIt->mpNext) {
+    for (; pIt != NULL; pIt = pIt->mpNext) {
         if (pIt->CheckPointer(pos, valid)) {
             mpCurrent = pIt;
             pointed = true;
@@ -146,7 +146,7 @@ void RPSportsLayoutCursorBase::Calc(EGG::Vector2f /* pos */, int forceBind) {
         }
     }
 
-    for (RPSportsLytButton* pIt = mpHead; pIt != NULL; pIt = pIt->mpNext) {
+    for (pIt = mpHead; pIt != NULL; pIt = pIt->mpNext) {
         if (pIt->Calc(mIsPointed == false && pIt == mpCurrent, forceBind)) {
             OnDecide(pIt);
             mDecidedID = pIt->mID;

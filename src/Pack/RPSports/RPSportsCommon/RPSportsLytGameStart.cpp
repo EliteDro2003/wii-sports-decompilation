@@ -65,7 +65,7 @@ void RPSportsLytGameStart::Calc() {
             mBgmTimer--;
 
             if (mBgmTimer == 0) {
-                RP_GET_INSTANCE(RPSndAudioMgr)->startStreamOnce(mBgmID);
+                RP_GET_INSTANCE(RPSndAudioMgr)->playStreamOnce(mBgmID);
             }
         }
     }

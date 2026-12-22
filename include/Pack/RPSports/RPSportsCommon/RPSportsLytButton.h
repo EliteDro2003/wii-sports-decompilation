@@ -102,7 +102,7 @@ public:
      * @param rPos Pointer position
      * @param valid Whether the pointer position is valid
      */
-    int CheckPointer(const EGG::Vector2f& rPos, int valid);
+    int CheckPointer(EGG::Vector2f& rPos, int valid);
 
 private:
     s32 mID;                                      // at 0x0
