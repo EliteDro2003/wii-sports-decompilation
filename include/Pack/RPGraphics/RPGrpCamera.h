@@ -206,6 +206,9 @@ public:
     const nw4r::math::VEC3& GetPosition() const {
         return mPosition;
     }
+    const nw4r::math::VEC3& GetTarget() const {
+        return mTarget;
+    }
     const nw4r::math::VEC3& GetUp() const {
         return mUp;
     }
