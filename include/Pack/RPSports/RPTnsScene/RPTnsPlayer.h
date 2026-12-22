@@ -64,21 +64,17 @@ public:
         return *mpHead;
     }
 
-    BOOL Contains(T data) const {
-        for (T* p = mpHead; p != mpTail; p = Next(p)) {
-            if (data == *p) {
-                return TRUE;
-            }
-        }
-        return FALSE;
-    }
-
     /**
-     * @brief Adds an element to the end, unless the queue is full
+     * @brief Adds an element to the end, unless it is in the queue already or
+     * the queue is full
      */
-    void Push(T data) {
-        if (Next(mpTail) != mpHead) {
-            *mpTail = data;
+    void PushUnique(T data) {
+        T* pTail;
+        T* pHead = mpHead;
+        pTail = mpTail;
+
+        if (!Contains(pHead, pTail, data) && Next(pTail) != pHead) {
+            *pTail = data;
             mpTail = Next(mpTail);
         }
     }
@@ -112,6 +108,15 @@ public:
     }
 
 private:
+    BOOL Contains(T* p, T* pEnd, T data) const {
+        for (; p != pEnd; p = Next(p)) {
+            if (data == *p) {
+                return TRUE;
+            }
+        }
+        return FALSE;
+    }
+
     T* Next(T* p) const {
         p++;
         if (p > mpLast) {
@@ -304,6 +309,10 @@ public:
 
     void AddBall(RPTnsBall* pBall);
     void RemoveBall(RPTnsBall* pBall, BOOL isKeep);
+
+private:
+    void UpdatePose();
+    void PlaySound(u32 id, f32 volume);
 
 public:
     RPTnsSound* mpSoundObject;           // at 0x4
