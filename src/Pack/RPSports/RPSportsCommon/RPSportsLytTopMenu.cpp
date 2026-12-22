@@ -9,6 +9,7 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsLayoutButtonMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTopMenu.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsTrainingMenuScene/RPSportsTrainingMenuScene.h>
 #include <Pack/RPSystem/RPSysGameOption.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
@@ -23,7 +24,6 @@
 // order, so the definitions run from the highest address down.
 
 extern "C" u32 fn_801D0120(s32 player);
-extern "C" s32 fn_801EC6D4();
 
 namespace {
 
@@ -441,7 +441,8 @@ void RPSportsLytTopMenu::UpdateImage(int next) {
 
     if (mSelect != -1) {
         if (mSelect < EButton_SportsMax) {
-            if (fn_801EC6D4() == 0) {
+            if (RPSportsTrainingMenuScene::GetTVMode() ==
+                EGG::Screen::TV_MODE_STD) {
                 prevPane = EFramePane_Image43;
             } else {
                 prevPane = EFramePane_Image169;
@@ -453,14 +454,16 @@ void RPSportsLytTopMenu::UpdateImage(int next) {
 
     if (next != -1) {
         if (next < EButton_SportsMax) {
-            if (fn_801EC6D4() == 0) {
+            if (RPSportsTrainingMenuScene::GetTVMode() ==
+                EGG::Screen::TV_MODE_STD) {
                 nextPane = EFramePane_Image43;
             } else {
                 nextPane = EFramePane_Image169;
             }
         } else if (next < EButton_Max) {
             nextPane = EFramePane_TextBg;
-            if (fn_801EC6D4() == 0) {
+            if (RPSportsTrainingMenuScene::GetTVMode() ==
+                EGG::Screen::TV_MODE_STD) {
                 frame = (next - EButton_SportsMax) * 10;
             } else {
                 frame = (next - EButton_SportsMax) * 10 + 20;
