@@ -217,6 +217,10 @@ public:
     void SetOffset(const nw4r::math::VEC2& rOffset) {
         mOffset = rOffset;
     }
+    // NOTE: Name is a guess (RPTnsCameraManager).
+    void SetOffsetX(f32 x) {
+        mOffset.x = x;
+    }
 
     const nw4r::math::VEC3& GetScale() const {
         return mScale;

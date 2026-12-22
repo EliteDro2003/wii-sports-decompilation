@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsObjManager.h>
 
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsDemoCameraCtrl.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsField.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsNet.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsObjBase.h>
@@ -31,14 +32,6 @@ public:
 
 private:
     char unk8[0x1C - 0x8];
-};
-
-class RPTnsDemoCameraCtrl : public RPTnsObjBase {
-public:
-    RPTnsDemoCameraCtrl();
-
-private:
-    char unk8[0x2C - 0x8];
 };
 
 RPTnsObjManager::~RPTnsObjManager() {}

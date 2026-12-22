@@ -59,7 +59,7 @@ public:
     /**
      * @brief Tests whether a sphere is in the view
      */
-    bool IsVisible(const nw4r::math::VEC3* pPos, f32 radius) const;
+    bool IsVisible(const nw4r::math::VEC3* pPos, f32 radius);
 
 public:
     int mId;                                // at 0x4
