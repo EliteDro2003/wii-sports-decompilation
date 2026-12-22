@@ -9,6 +9,11 @@ static inline f32 Dot(const nw4r::math::VEC3* pA,
     return pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
 }
 
+static inline void Dot(f32* pOut, const nw4r::math::VEC3* pA,
+                       const nw4r::math::VEC3* pB) {
+    *pOut = pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
+}
+
 void RPUtlCollisionModel::Init(RPUtlKclHeader* pFile) {
     if (pFile == NULL) {
         return;
@@ -176,38 +181,40 @@ int RPUtlCollisionModel::CheckSphere(Contact* pContacts, int maxContacts,
  * @param radius Sphere radius
  * @return Whether the sphere touches the prism
  */
-// TODO: Float registers differ.
 BOOL RPUtlCollisionModel::TestPrism(Contact* pContacts, int* pNum,
                                     int maxContacts, RPUtlKclPrism* pPrism,
                                     nw4r::math::VEC3* pPos, f32 radius) const {
     RPUtlKclHeader* pKcl = mpKcl;
     f32 r2 = radius * radius;
     nw4r::math::VEC3* pVertex = &pKcl->pPositions[pPrism->posIndex];
-    nw4r::math::VEC3 d(pPos->x - pVertex->x, pPos->y - pVertex->y,
-                       pPos->z - pVertex->z);
+    nw4r::math::VEC3 d;
+    d.x = pPos->x - pVertex->x;
+    d.y = pPos->y - pVertex->y;
+    d.z = pPos->z - pVertex->z;
     f32 dist[4];
     nw4r::math::VEC3* pNormals = pKcl->pNormals;
 
     nw4r::math::VEC3* pN0 = &pNormals[pPrism->edge0];
-    dist[1] = Dot(&d, pN0);
+    Dot(&dist[1], &d, pN0);
     if (dist[1] >= radius) {
         return 0;
     }
 
     nw4r::math::VEC3* pN1 = &pNormals[pPrism->edge1];
-    dist[2] = Dot(&d, pN1);
+    Dot(&dist[2], &d, pN1);
     if (dist[2] >= radius) {
         return 0;
     }
 
     nw4r::math::VEC3* pN2 = &pNormals[pPrism->edge2];
-    dist[3] = Dot(&d, pN2) - pPrism->height;
+    Dot(&dist[3], &d, pN2);
+    dist[3] -= pPrism->height;
     if (dist[3] >= radius) {
         return 0;
     }
 
     nw4r::math::VEC3* pFace = &pNormals[pPrism->faceIndex];
-    dist[0] = Dot(&d, pFace);
+    Dot(&dist[0], &d, pFace);
 
     f32 depth = radius - dist[0];
     if (depth < 0.0f || depth > pKcl->thickness) {
