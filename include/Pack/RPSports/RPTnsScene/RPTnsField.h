@@ -38,6 +38,10 @@ public:
      */
     BOOL IsNearSideWall(const nw4r::math::VEC3* pPos) const;
 
+    RPUtlCollisionChecker* GetCollision() const {
+        return mpCollision;
+    }
+
 private:
     RPUtlModel* mpModel;                // at 0x8
     RPUtlCollisionChecker* mpCollision; // at 0xC

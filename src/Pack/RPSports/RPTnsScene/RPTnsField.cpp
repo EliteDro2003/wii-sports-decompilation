@@ -7,6 +7,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsField.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveWalkBase.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsVecRange.h>
 #include <Pack/RPUtility/RPUtlCollisionChecker.h>
 #include <Pack/RPUtility/RPUtlDirMath.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
@@ -46,42 +47,6 @@ struct Range {
 
     f32 GetSum() const {
         return min + max;
-    }
-};
-
-/**
- * @brief Smallest and largest value of each axis
- *
- * @details Like RPTnsBall::Range, but the constructor clears it in another
- * order.
- */
-struct VecRange {
-    nw4r::math::VEC3 min; // at 0x0
-    nw4r::math::VEC3 max; // at 0xC
-
-    VecRange() {
-        min.x = min.y = min.z = 0.0f;
-        max.x = max.y = max.z = 0.0f;
-    }
-
-    void Add(const nw4r::math::VEC3& rVec) {
-        if (rVec.x < min.x) {
-            min.x = rVec.x;
-        } else if (rVec.x > max.x) {
-            max.x = rVec.x;
-        }
-
-        if (rVec.y < min.y) {
-            min.y = rVec.y;
-        } else if (rVec.y > max.y) {
-            max.y = rVec.y;
-        }
-
-        if (rVec.z < min.z) {
-            min.z = rVec.z;
-        } else if (rVec.z > max.z) {
-            max.z = rVec.z;
-        }
     }
 };
 
@@ -192,7 +157,7 @@ void RPTnsField::CollideBall(RPTnsBall* pBall, int isReal) {
     }
 
     RPUtlCollisionChecker::Hit hit;
-    VecRange normals;
+    RPTnsVecRange normals;
     Range speeds;
     BOOL isHit = FALSE;
 

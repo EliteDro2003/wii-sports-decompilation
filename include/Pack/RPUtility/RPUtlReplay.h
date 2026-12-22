@@ -93,6 +93,10 @@ public:
     void Advance(f32 delta);
     void Seek(f32 delta);
 
+    int GetState() const {
+        return mState;
+    }
+
 protected:
     u16 Prev(u16 frame) {
         int prev = frame - 1;
