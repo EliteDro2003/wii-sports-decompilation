@@ -1,6 +1,7 @@
 #include <Pack/RPKernel/RPSysKokeshiGenInfo.h>
 #include <Pack/RPKernel/RPSysKokeshiIcon.h>
 #include <Pack/RPKernel/RPSysMessage.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSystem/RPSysSystem.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayer.h>
 #include <RPSports/RPSportsCommon/RPSportsStaticMem.h>
@@ -8,13 +9,7 @@
 
 // The functions are written in reverse address order (-inline deferred).
 
-// TODO: RPSportsBaseScene's instance and its empty string (both in that
-// unit's .sbss). Only the message pointer at 0x60 is used here.
-struct RPSportsBaseSceneView {
-    u8 _00[0x60];
-    RPSysMessage* pMessage; // at 0x60
-};
-extern "C" RPSportsBaseSceneView* lbl_804BF730;
+// Empty string in this unit's .sbss
 extern "C" wchar_t lbl_804BF738[4];
 
 typedef RPSportsPlayerData::ESport ESport;
@@ -447,8 +442,10 @@ RPSportsPlayer::GetBestScore(const RPSportsPlayerData* pData) {
 }
 
 const wchar_t* RPSportsPlayer::GetProString(f32 skill) {
-    if (skill >= 1000.0f && lbl_804BF730->pMessage != NULL) {
-        return lbl_804BF730->pMessage->GetMsg(0x74E0, 0);
+    if (skill >= 1000.0f &&
+        RPSportsBaseScene::GetInstance()->GetMessage() != NULL) {
+        return RPSportsBaseScene::GetInstance()->GetMessage()->GetMsg(0x74E0,
+                                                                    0);
     }
 
     return lbl_804BF738;

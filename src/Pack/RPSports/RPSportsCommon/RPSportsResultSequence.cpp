@@ -1,6 +1,7 @@
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
+#include <RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <RPSports/RPSportsCommon/RPSportsLytTrainingRanking.h>
 #include <RPSports/RPSportsCommon/RPSportsLytTrainingResult.h>
 #include <RPSports/RPSportsCommon/RPSportsMailMgr.h>
@@ -11,53 +12,17 @@
 
 // The functions are written in reverse address order (-inline deferred).
 
-// TODO Stand-in for the skill graph layout, which has no class yet.
-struct UnkSkillGraphLyt {
+// TODO Partial layout. This class has no header yet.
+class RPSportsLytSkillGraph {
+public:
     u8 _00[0x10];
     s32 selection; // at 0x10
 };
 
-extern "C" void fn_801EFA3C(UnkSkillGraphLyt* pLyt); // Open
-
-// TODO Stand-in for RPSportsBaseScene, whose members are not in its
-// header yet.
-struct UnkSceneObj {
-    u8 _00[0x44];
-    s32 mode;      // at 0x44
-    s32 level;     // at 0x48
-    BOOL isBlur;   // at 0x4C
-    f32 blurRatio; // at 0x50
-    s32 sport;     // at 0x54
-    u8 _58[0x68 - 0x58];
-    UnkSkillGraphLyt* pLytSkillGraph; // at 0x68
-    u8 _6C[0x80 - 0x6C];
-    RPSportsLytTrainingResult* pLytTrainingResult; // at 0x80
-    RPSportsLytTrainingRanking* pLytTrainingRanking;       // at 0x84
-
-    static inline UnkSceneObj* GetInstance();
-
-    UnkSkillGraphLyt* GetLytSkillGraph() const {
-        return pLytSkillGraph;
-    }
-    RPSportsLytTrainingResult* GetLytTrainingResult() const {
-        return pLytTrainingResult;
-    }
-    RPSportsLytTrainingRanking* GetLytTrainingRanking() const {
-        return pLytTrainingRanking;
-    }
-};
-
-extern "C" UnkSceneObj* lbl_804BF730;
-
-inline UnkSceneObj* UnkSceneObj::GetInstance() {
-    return lbl_804BF730;
-}
-
-extern "C" bool fn_801EE354(UnkSceneObj* pScene);              // StopLongStream
-extern "C" void fn_801EE518(UnkSceneObj* pScene, BOOL enable); // SetPauseEnable
+extern "C" void fn_801EFA3C(RPSportsLytSkillGraph* pLyt); // Open
 
 RPSportsResultSequence::RPSportsResultSequence() {
-    switch (UnkSceneObj::GetInstance()->mode) {
+    switch (RPSportsBaseScene::GetInstance()->GetMode()) {
     case 0:
         mPlayerNum = RPSportsPlayerMgr::GetInstance()->GetPlayerNum();
         mPlayer = 0;
@@ -70,7 +35,7 @@ RPSportsResultSequence::RPSportsResultSequence() {
 }
 
 void RPSportsResultSequence::Reset() {
-    switch (UnkSceneObj::GetInstance()->mode) {
+    switch (RPSportsBaseScene::GetInstance()->GetMode()) {
     case 2:
         SetSequence(&RPSportsResultSequence::SequencePlay, EType_Play);
         break;
@@ -97,19 +62,19 @@ void RPSportsResultSequence::Calc() {
 void RPSportsResultSequence::Draw() {}
 
 void RPSportsResultSequence::SequencePlay() {
-    UnkSceneObj* pScene = UnkSceneObj::GetInstance();
+    RPSportsBaseScene* pScene = RPSportsBaseScene::GetInstance();
 
     if (IsFirst(467)) {
-        pScene->isBlur = FALSE;
+        pScene->SetBlur(FALSE);
     }
 }
 
 void RPSportsResultSequence::SequenceNormal() {
-    UnkSceneObj* pScene = UnkSceneObj::GetInstance();
-    UnkSkillGraphLyt* pLyt = pScene->GetLytSkillGraph();
+    RPSportsBaseScene* pScene = RPSportsBaseScene::GetInstance();
+    RPSportsLytSkillGraph* pLyt = pScene->GetLytSkillGraph();
 
     if (IsFirst(488)) {
-        fn_801EE518(pScene, FALSE);
+        pScene->SetPauseEnable(FALSE);
 
         int i = RPSportsPlayerMgr::GetInstance()->GetPlayerNum() - 1;
         do {
@@ -137,7 +102,7 @@ void RPSportsResultSequence::SequenceNormal() {
 
     // Fade out a stream that has played for too long
     if (IsWait(521)) {
-        BOOL isWaiting = !fn_801EE354(pScene);
+        BOOL isWaiting = !pScene->StopLongStream();
         if (!isWaiting) {
             SetWait(521, FALSE);
         }
@@ -171,18 +136,18 @@ void RPSportsResultSequence::SequenceNormal() {
 }
 
 void RPSportsResultSequence::SequenceTraining() {
-    UnkSceneObj* pScene = UnkSceneObj::GetInstance();
+    RPSportsBaseScene* pScene = RPSportsBaseScene::GetInstance();
     RPSportsLytTrainingResult* pLyt = pScene->GetLytTrainingResult();
 
     if (IsFirst(556)) {
-        fn_801EE518(pScene, FALSE);
-        pScene->isBlur = TRUE;
+        pScene->SetPauseEnable(FALSE);
+        pScene->SetBlur(TRUE);
         pLyt->PlayBgm();
     }
 
     // Wait for the blur
     if (IsWait(570)) {
-        BOOL isWaiting = !(1.0f == pScene->blurRatio);
+        BOOL isWaiting = !pScene->IsBlurFull();
         if (isWaiting) {
             return;
         }
@@ -218,7 +183,7 @@ void RPSportsResultSequence::SequenceTraining() {
 
     // Fade out a stream that has played for too long
     if (IsWait(610)) {
-        BOOL isWaiting = !fn_801EE354(pScene);
+        BOOL isWaiting = !pScene->StopLongStream();
         if (!isWaiting) {
             SetWait(610, FALSE);
         }
@@ -252,7 +217,7 @@ void RPSportsResultSequence::SequenceTraining() {
                 RPSysSceneCreator* pCreator = RPSysSceneCreator::GetInstance();
                 pCreator->changeSceneAfterFade(pCreator->getSceneID(
                     static_cast<RPSysSceneCreator::ESportID>(
-                        UnkSceneObj::GetInstance()->sport)));
+                        RPSportsBaseScene::GetInstance()->GetSport())));
             }
             break;
         }
@@ -260,7 +225,7 @@ void RPSportsResultSequence::SequenceTraining() {
 }
 
 void RPSportsResultSequence::SequenceRanking() {
-    UnkSceneObj* pScene = UnkSceneObj::GetInstance();
+    RPSportsBaseScene* pScene = RPSportsBaseScene::GetInstance();
     RPSportsLytTrainingRanking* pLyt = pScene->GetLytTrainingRanking();
 
     if (IsFirst(675)) {
@@ -271,7 +236,7 @@ void RPSportsResultSequence::SequenceRanking() {
 
     // Fade out a stream that has played for too long
     if (IsWait(687)) {
-        BOOL isWaiting = !fn_801EE354(pScene);
+        BOOL isWaiting = !pScene->StopLongStream();
         if (!isWaiting) {
             SetWait(687, FALSE);
         }

@@ -19,6 +19,11 @@ public:
             pRenderer->getDrawPathBase(EGG::ScnRenderer::cDrawPath_XluSnap));
     }
 
+    // NOTE: Name is a guess (RPSportsKokeshiMgr).
+    void SetAlpha(u8 alpha) {
+        mpXluSnap->setAlpha(alpha);
+    }
+
 private:
     EGG::DrawPathXluSnap* mpXluSnap; // at 0xC
 };

@@ -56,6 +56,13 @@ public:
     }
 
     /**
+     * @brief Accesses this Mii's name
+     */
+    const wchar_t* GetName() const {
+        return mAdditionalInfo.name;
+    }
+
+    /**
      * @brief Accesses the Mii generation parameters
      */
     const RPSysKokeshiGenInfo& GetGenInfo() const {
