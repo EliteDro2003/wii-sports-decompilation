@@ -160,10 +160,87 @@ class RPBowLane : public IRPSysHostIOSocket {
 public:
     // total size: 0x2080. confirmed by RPBowLaneManager::InitializeLaneContexts.
     // first virtual functions are taken up by rtti and IRPSysHostIOSocket's virtual functions.
-    virtual ~RPBowLane();
+    virtual ~RPBowLane() {}
+
+    /**
+     * @brief Gets the height of a pin's center above the lane
+     */
     virtual float VF_0x14(); // at 0x14
+
+    /**
+     * @brief Copies the physics tuning into the throw state and every pin
+     */
     virtual void VF_0x18(); // at 0x18
+
+    /**
+     * @brief Resets the pins and the ball
+     */
     virtual void VF_0x1C(); // at 0x1C
+
+    /**
+     * @brief Collides a pin with the other pins
+     */
+    virtual void VF_0x20(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
+                         nw4r::math::MTX34* pRestMtx,
+                         nw4r::math::MTX34* pInvMtx); // at 0x20
+
+    /**
+     * @brief Collides a pin with the pin setter
+     */
+    virtual void VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
+                         nw4r::math::MTX34* pRestMtx,
+                         nw4r::math::MTX34* pInvMtx, bool active); // at 0x24
+
+    /**
+     * @brief Collides a pin with the ball
+     */
+    virtual void VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
+                         nw4r::math::MTX34* pRestMtx,
+                         nw4r::math::MTX34* pInvMtx, f32 power); // at 0x28
+
+    virtual void VF_0x2C(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
+                         nw4r::math::MTX34* pRestMtx,
+                         nw4r::math::MTX34* pInvMtx); // at 0x2C
+
+    virtual void VF_0x30(PinPhysicsBody* pPin,
+                         nw4r::math::MTX34* pMtx); // at 0x30
+
+    /**
+     * @brief Collides a pin with the lane
+     */
+    virtual void VF_0x34(PinPhysicsBody* pPin,
+                         BowlingPhysicsData* pData); // at 0x34
+
+    virtual void VF_0x38(BowlingPhysicsData* pData,
+                         ThrowContext* pThrow); // at 0x38
+
+    /**
+     * @brief Collides the ball with the lane
+     */
+    virtual void VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
+                         bool active); // at 0x3C
+
+    /**
+     * @brief Tells whether a pin has fallen
+     */
+    virtual bool VF_0x40(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+                         nw4r::math::MTX34* pMtx); // at 0x40
+
+    /**
+     * @brief Saves extra state with a replay frame
+     */
+    virtual void VF_0x44(); // at 0x44
+
+    /**
+     * @brief Restores the extra state of a replay frame
+     */
+    virtual void VF_0x48(); // at 0x48
+
+    virtual int VF_0x4C(); // at 0x4C
 
     PinManager* pPinManager;               // offset 0x4, size 0x4
     LaneBvhData* pLaneBvhData;             // offset 0x8, size 0x4
@@ -202,7 +279,6 @@ public:
     void fn_80323F30();
     void fn_8032781C();
     void fn_803277B4();
-    void fn_80327558();
     void fn_80327330(PinStatus* status);
     void fn_80327218();
     void fn_80325154();
@@ -216,18 +292,11 @@ public:
     int fn_803248F8();
     void fn_803252FC();
     void fn_80324DD0(nw4r::math::VEC3* vec, u8 flag);
-    void fn_80323DD0();
     void fn_80323D0C(BowlingPhysicsData* bowlingPhysicsData, float* out1, float* out2, float val);
     void fn_80323A60(BowlingPhysicsData* bowlingPhysicsData);
     void fn_803256C4(BowlingPhysicsData* bowlingPhysicsData);
-    void fn_803381DC();
-    void fn_80338724(PhysicsBody* body, PhysicsBodyState* state);
-    void fn_8033C3B0(PinPhysicsBody* r4, UnknownLaneContextStruct5* r5, ThrowContext* r6, void* r7, void* r8, void* r9, float f1);
-    void fn_803394C0(PinPhysicsBody* r4, UnknownLaneContextStruct5* r5, ThrowContext* r6, void* r7, void* r8, void* r9, float f1);
-    void fn_80338720();
-    void fn_8033871C();
 
-    void resetPinSetterState(u8 isNewRack);
+    void resetPinSetterState(bool isNewRack);
     void triggerPinSetter(int spawnNewRack);
     int updatePinSetter();
     int isPinSetterActive();
