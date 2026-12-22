@@ -24,23 +24,21 @@ public:
      * @brief Advances the linear feedback shift register
      */
     static u32 NextLfsr() {
-        u32 state = sLfsrState;
-        if (state & 1) {
-            state ^= 0x11020;
+        if (sLfsrState & 1) {
+            sLfsrState ^= 0x11020;
         }
 
-        state >>= 1;
-        sLfsrState = state;
-        return state;
+        sLfsrState >>= 1;
+        return sLfsrState;
     }
 
     /**
      * @brief Random integer in [0, 0x7FFF]
      */
     static int Rand() {
-        u32 lcg = NextLcg();
-        u32 lfsr = NextLfsr();
-        return ((lcg ^ lfsr) >> 1) & 0x7FFF;
+        NextLcg();
+        NextLfsr();
+        return ((sLcgState ^ sLfsrState) >> 1) & 0x7FFF;
     }
 
     /**
@@ -49,12 +47,14 @@ public:
     static f32 RandF() {
         return Rand() / 32767.0f;
     }
+
     /**
      * @brief Random float in about [-1, 1]
      */
     static f32 RandSignedF() {
         return (Rand() - 0x4000) / 16383.0f;
     }
+
     /**
      * @brief Random boolean
      */
