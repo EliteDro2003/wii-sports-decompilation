@@ -35,7 +35,7 @@ public:
 
 public:
     RPBsbSequenceBase();
-    virtual ~RPBsbSequenceBase() {} // at 0x8
+    virtual ~RPBsbSequenceBase(); // at 0x8
 
     virtual void Configure(RPBsbConfig* pConfig); // at 0x18
     virtual void LoadResource();                  // at 0x1C
@@ -87,7 +87,12 @@ public:
     }
 
 protected:
-    State mStates[6];                  // at 0x2C
+    State mState0;                     // at 0x2C
+    State mState1;                     // at 0x4C
+    State mState2;                     // at 0x6C
+    State mState3;                     // at 0x8C
+    State mState4;                     // at 0xAC
+    State mState5;                     // at 0xCC
     RPUtlObject* unkEC;                // at 0xEC, size 0x38
     f32 unkF0;                         // at 0xF0
     f32 unkF4;                         // at 0xF4

@@ -2,6 +2,7 @@
 #define RP_SPORTS_BSB_SOUND_3D_ACTOR_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPAudio/RPSndObject.h>
 
 //! @addtogroup rp_bsb
@@ -16,10 +17,11 @@
  */
 class RPBsbSound3DActor : public TRPSndObject<4> {
 public:
-    // TODO: The functions are not named yet
+    RPBsbSound3DActor()
+        : TRPSndObject<4>(RPSndAudioMgr::GetInstance()->getPlayer(),
+                          *smCommon3DManager[0]) {}
 
-public:
-    u32 mRemoteFlag; // at 0x80
+    // TODO: The functions are not named yet
 };
 
 //! @}
