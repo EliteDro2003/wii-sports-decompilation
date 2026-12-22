@@ -1005,7 +1005,8 @@ extern "C" void fn_803381DC(RPBowLaneNagitaoshi* pLane) {
                     shade = 0.0f;
                 }
 
-                int c = 255.0f * (0.7f * shade + 0.3f);
+                f32 level = 0.7f * shade + 0.3f;
+                int c = 255.0f * level;
                 fn_801C3AD0(0x80000000 | c | c << 8 | c << 16, 3, 1);
                 DrawVertex(pTri->vertex[0].x, pTri->vertex[0].y,
                            pTri->vertex[0].z);
