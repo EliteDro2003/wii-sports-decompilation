@@ -31,116 +31,6 @@ extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
  * Resource tables
  *
  ******************************************************************************/
-static const char* sSceneFiles[RPSportsWipeScene::EType_Max] = {
-    "G3D/wipe_replay.brres",
-    "G3D/bwg_strike_model.brres",
-    "G3D/bwg_strike_model.brres",
-};
-static const char* sSceneChrNames[RPSportsWipeScene::EType_Max] = {
-    "wipe_replay",
-    "strike0",
-    "strike1",
-};
-static const char* sSceneModelNames[RPSportsWipeScene::EType_Max] = {
-    "wipe_replay",
-    "strike",
-    "strike",
-};
-static const char* sSceneEffectNames[RPSportsWipeScene::EType_Max] = {
-    "Scm_wipe",
-    NULL,
-    NULL,
-};
-
-static const char* sSlideFiles[] = {
-    "G3D/wipe_slide.brres",
-    "G3D/wipe_slide.brres",
-};
-static const char* sSlideChrNames[] = {
-    "wipe_slide_bbl",
-    "wipe_slide_box",
-};
-static const char* sSlideTextureNames[RPSportsWipeSlide::VIEW_MAX] = {
-    "dammy_L",
-    "dammy_R",
-};
-static const char* sSlideEffectNames[RPSportsWipeSlide::EFFECT_MAX] = {
-    "Scm_vs_sparkline01_top",     "Scm_vs_sparkline01_thund01",
-    "Scm_vs_sparkline01_thund02", "Scm_vs_sparkline01_thund03",
-    "Scm_vs_sparkline01_thund04", "Scm_vs_sparkline01_glow",
-};
-
-static const char* sTextFiles[RPSportsText3D::EType_Max] = {
-    "all_win",
-    "all_lose",
-    "all_tie",
-    "all_VS",
-    "bbl_play_ball_model",
-    "bbl_game_set_model",
-    "bbl_home_run0_model",
-    "bbl_home_run1_model",
-    "glf_hole_in_one_model",
-    "glf_chip_in_model",
-    "glf_nice_in_model",
-    "glf_nice_on_model",
-    "box_fight_model",
-    "box_down_model",
-    "box_KO_model",
-    "bwg_spare_model",
-    "bwg_spare_model",
-    "bwg_nice_throw_model",
-};
-static const char* sTextNames[RPSportsText3D::EType_Max] = {
-    "win",       "lose",     "tie",       "VS",        "play_ball",
-    "game_set",  "home_run0", "home_run1", "hole_in_one", "chip_in",
-    "nice_in",   "nice_on",  "fight",     "down",      "KO",
-    "spare",     "spare",    "nice_throw",
-};
-
-static const char* sNumberFiles[RPSportsText3DNumber::EType_Max] = {
-    "G3D/box_round_model.brres",
-    "G3D/box_count10.brres",
-};
-static const char* sRoundModelNames[] = {
-    "round1",
-    "round2",
-    "final_round",
-};
-static const char* sCount10ModelNames[] = {
-    "count10_1", "count10_2", "count10_3", "count10_4", "count10_5",
-    "count10_6", "count10_7", "count10_8", "count10_9", "count10_10",
-};
-static const char** sNumberModelNames[RPSportsText3DNumber::EType_Max] = {
-    sRoundModelNames,
-    sCount10ModelNames,
-};
-static const char* sNumberAnmNames[RPSportsText3DNumber::EType_Max] = {
-    "round",
-    "count10",
-};
-
-static const char* sScoreFile = "G3D/bbl_score_model.brres";
-static const char* sScoreModelNames[2][10] = {
-    {"score_0a", "score_1a", "score_2a", "score_3a", "score_4a", "score_5a",
-     "score_6a", "score_7a", "score_8a", "score_9a"},
-    {"score_0b", "score_1b", "score_2b", "score_3b", "score_4b", "score_5b",
-     "score_6b", "score_7b", "score_8b", "score_9b"},
-};
-static const char* sScoreChrNames[RPSportsText3DScore::TEAM_MAX] = {
-    "score_set_anim_1P",
-    "score_set_anim_2P",
-};
-static const char* sScoreClrNames[] = {
-    "score_keep",
-    "score_in",
-    "score_out",
-};
-static const char* sScoreJointNames[RPSportsText3DScore::TEAM_MAX * 2 *
-                                    RPSportsText3DScore::DIGIT_MAX] = {
-    "set_1P_A_a",  "set_1P_A_b0", "set_1P_A_b1", "set_1P_B_a",
-    "set_1P_B_b0", "set_1P_B_b1", "set_2P_A_a",  "set_2P_A_b0",
-    "set_2P_A_b1", "set_2P_B_a",  "set_2P_B_b0", "set_2P_B_b1",
-};
 
 //! First and last text to load for each sport, besides the common ones
 static const s16 sTextFirst[RPSportsWipeText3D::ESport_Max] = {
@@ -302,7 +192,7 @@ void RPSportsWipeText3D::LoadResource() {
         "G3D/wipe_scene.brres");
 
     RPGrpModelManager::GetCurrent()->GetLightManager(7)->LoadScnLight(
-        handle, "3dfont_wipe_Scene", 0.0f, -1);
+        handle, "3Dfont_wipe_Scene", 0.0f, -1);
 
     mpFade = new RPSportsWipeFade(this);
     mpScene = new RPSportsWipeScene(this);
@@ -818,6 +708,21 @@ void RPSportsWipeFade::UserDraw() {
  ******************************************************************************/
 RPSportsWipeScene::RPSportsWipeScene(RPSportsWipeText3D* pParent)
     : RPSportsWipeBase(pParent), mIsCovered(false) {
+    static const char* sSceneFiles[RPSportsWipeScene::EType_Max] = {
+        "G3D/wipe_replay.brres",
+        "G3D/bwg_strike_model.brres",
+        "G3D/bwg_strike_model.brres",
+    };
+    static const char* sSceneChrNames[RPSportsWipeScene::EType_Max] = {
+        "wipe_replay",
+        "strike0",
+        "strike1",
+    };
+    static const char* sSceneModelNames[RPSportsWipeScene::EType_Max] = {
+        "wipe_replay",
+        "strike",
+        "strike",
+    };
 
     for (int i = 0; i < EType_Max; i++) {
         EGG::Archive* pArchive;
@@ -854,6 +759,12 @@ void RPSportsWipeScene::Reset() {
 }
 
 bool RPSportsWipeScene::CalcPlay(int frame) {
+    static const char* sSceneEffectNames[RPSportsWipeScene::EType_Max] = {
+        "Scm_wipe",
+        NULL,
+        NULL,
+    };
+
     RPGrpModelAnm* pAnm = mpModels[mType]->GetModelAnm();
 
     if (frame == 0) {
@@ -912,6 +823,24 @@ void RPSportsWipeScene::UserDraw() {
  ******************************************************************************/
 RPSportsWipeSlide::RPSportsWipeSlide(RPSportsWipeText3D* pParent)
     : RPSportsWipeBase(pParent), mpModel(NULL), mNumFrame(0) {
+    static const char* sSlideFiles[] = {
+        "G3D/wipe_slide.brres",
+        "G3D/wipe_slide.brres",
+    };
+    static const char* sSlideChrNames[] = {
+        "wipe_slide_bbl",
+        "wipe_slide_box",
+    };
+    static const char* sSlideTextureNames[RPSportsWipeSlide::VIEW_MAX] = {
+        "dammy_L",
+        "dammy_R",
+    };
+    static const char* sSlideEffectNames[RPSportsWipeSlide::EFFECT_MAX] = {
+        "Scm_vs_sparkline01_top",     "Scm_vs_sparkline01_thund01",
+        "Scm_vs_sparkline01_thund02", "Scm_vs_sparkline01_thund03",
+        "Scm_vs_sparkline01_thund04", "Scm_vs_sparkline01_glow",
+    };
+
     int idx = pParent->GetSport() != RPSportsWipeText3D::ESport_Bsb ? 1 : 0;
 
     RPGrpHandle handle = CreateResFile(
@@ -1206,6 +1135,33 @@ f32 RPSportsText3DBase::GetScale() {
  ******************************************************************************/
 RPSportsText3D::RPSportsText3D(RPSportsWipeText3D* pParent, int type)
     : RPSportsText3DBase(pParent), mTextType(type), mpEffect(NULL) {
+    static const char* sTextFiles[RPSportsText3D::EType_Max] = {
+        "all_win",
+        "all_lose",
+        "all_tie",
+        "all_VS",
+        "bbl_play_ball_model",
+        "bbl_game_set_model",
+        "bbl_home_run0_model",
+        "bbl_home_run1_model",
+        "glf_hole_in_one_model",
+        "glf_chip_in_model",
+        "glf_nice_in_model",
+        "glf_nice_on_model",
+        "box_fight_model",
+        "box_down_model",
+        "box_KO_model",
+        "bwg_spare_model",
+        "bwg_spare_model",
+        "bwg_nice_throw_model",
+    };
+    static const char* sTextNames[RPSportsText3D::EType_Max] = {
+        "win",       "lose",     "tie",       "VS",        "play_ball",
+        "game_set",  "home_run0", "home_run1", "hole_in_one", "chip_in",
+        "nice_in",   "nice_on",  "fight",     "down",      "KO",
+        "spare",     "spare",    "nice_throw",
+    };
+
     char path[256];
     std::sprintf(path, "G3D/%s.brres", sTextFiles[type]);
 
@@ -1338,6 +1294,27 @@ void RPSportsText3D::CalcVisible() {
 RPSportsText3DNumber::RPSportsText3DNumber(RPSportsWipeText3D* pParent,
                                            int type)
     : RPSportsText3DBase(pParent), mNumberType(type), mppModels(NULL) {
+    static const char* sNumberFiles[RPSportsText3DNumber::EType_Max] = {
+        "G3D/box_round_model.brres",
+        "G3D/box_count10.brres",
+    };
+    static const char* sRoundModelNames[] = {
+        "round1",
+        "round2",
+        "final_round",
+    };
+    static const char* sCount10ModelNames[] = {
+        "count10_1", "count10_2", "count10_3", "count10_4", "count10_5",
+        "count10_6", "count10_7", "count10_8", "count10_9", "count10_10",
+    };
+    static const char** sNumberModelNames[RPSportsText3DNumber::EType_Max] = {
+        sRoundModelNames,
+        sCount10ModelNames,
+    };
+    static const char* sNumberAnmNames[RPSportsText3DNumber::EType_Max] = {
+        "round",
+        "count10",
+    };
 
     if (sNumberFiles[type] != NULL) {
         mppModels = new RPGrpModel*[sNumberNum[type]];
@@ -1385,6 +1362,23 @@ void RPSportsText3DNumber::Calc() {
  ******************************************************************************/
 RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
     : RPSportsText3DBase(pParent), mTeam(0) {
+    static const char* sScoreFile = "G3D/bbl_score_model.brres";
+    static const char* sScoreModelNames[2][10] = {
+        {"score_0a", "score_1a", "score_2a", "score_3a", "score_4a", "score_5a",
+         "score_6a", "score_7a", "score_8a", "score_9a"},
+        {"score_0b", "score_1b", "score_2b", "score_3b", "score_4b", "score_5b",
+         "score_6b", "score_7b", "score_8b", "score_9b"},
+    };
+    static const char* sScoreChrNames[RPSportsText3DScore::TEAM_MAX] = {
+        "score_set_anim_1P",
+        "score_set_anim_2P",
+    };
+    static const char* sScoreClrNames[] = {
+        "score_keep",
+        "score_in",
+        "score_out",
+    };
+
     RPGrpHandle handle = CreateResFile(
         RPSysResourceManager::GetInstance()->GetStaticLocalArchive(),
         sScoreFile);
@@ -1434,6 +1428,13 @@ void RPSportsText3DScore::Reset() {
 }
 
 void RPSportsText3DScore::Calc() {
+    static const char* sScoreJointNames[RPSportsText3DScore::TEAM_MAX * 2 *
+                                        RPSportsText3DScore::DIGIT_MAX] = {
+        "set_1P_A_a",  "set_1P_A_b0", "set_1P_A_b1", "set_1P_B_a",
+        "set_1P_B_b0", "set_1P_B_b1", "set_2P_A_a",  "set_2P_A_b0",
+        "set_2P_A_b1", "set_2P_B_a",  "set_2P_B_b0", "set_2P_B_b1",
+    };
+
     RPSportsWipeObject::Calc();
 
     switch (mState.GetState()) {
