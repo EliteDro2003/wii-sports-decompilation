@@ -98,11 +98,9 @@ struct RPBowPinBodyStorage {
     u32 words[sizeof(PinPhysicsBody) / 4];
 };
 
-extern "C" void fn_8032A9C8(PinPhysicsBody* pBody);
 extern "C" void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
                             f32 param168, f32 param16C, void* p258, void* p260,
                             void* p254, f32 param294, void* p25C);
-extern "C" void fn_8032A404(PinPhysicsBody* pBody);
 extern "C" void fn_8032A0BC(PinPhysicsBody* pBody, f32 step);
 extern "C" void fn_80328C00(PhysicsBody* pBody);
 

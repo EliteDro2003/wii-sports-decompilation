@@ -13,8 +13,6 @@
 // NOTE: No official symbols exist for this unit. These functions belong to
 // PinPhysicsBody. Names are guesses.
 
-extern "C" void fn_80328D98(PhysicsBody* pBody);
-
 // The pin's run-time state. RPBowPhysics.h still gives most of these fields
 // placeholder types.
 struct PinRunState {
@@ -75,6 +73,11 @@ static inline nw4r::math::MTX34 GetBodyMtx(const PhysicsBody& rBody) {
         st.basisX.z, st.basisY.z, st.basisZ.z, st.position.z);
 }
 
+PinPhysicsBody::PinPhysicsBody() {
+    unkPtr_0x298 = NULL;
+    unkPtr_0x2A0 = NULL;
+}
+
 extern "C" {
 
 /**
@@ -103,43 +106,23 @@ void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
     pBody->unkPtr_0x25C = p25C;
 }
 
-static inline void ResetRigid(PinPhysicsBody* pBody) {
-    pBody->state.position = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.linearVelocity = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.basisX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.basisY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.basisZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.angularVelXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.angularVelYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.angularVelZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.minPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.maxPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.minVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.maxVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.minAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.maxAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.minAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.maxAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.minAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.maxAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    pBody->state.previousPosition = pBody->state.position;
-}
+} // extern "C"
 
 /**
  * @brief Puts the pin back at its start position and clears its state
  */
-void fn_8032A404(PinPhysicsBody* pBody) {
-    PinRunState& rRun = GetRunState(pBody);
+void PinPhysicsBody::Reset() {
+    PinRunState& rRun = GetRunState(this);
 
-    ResetRigid(pBody);
-    std::memset(pBody->pinVecs, 0, sizeof(pBody->pinVecs));
+    PhysicsBody::Reset();
+    std::memset(pinVecs, 0, sizeof(pinVecs));
 
     f32 y;
     f32 z;
     f32 x;
-    x = pBody->field_0xFC.x;
-    y = pBody->field_0xFC.y + pBody->field_0x16C;
-    z = pBody->field_0xFC.z;
+    x = field_0xFC.x;
+    y = field_0xFC.y + field_0x16C;
+    z = field_0xFC.z;
     nw4r::math::VEC3 axisX(1.0f, 0.0f, 0.0f);
     nw4r::math::VEC3 axisY(0.0f, 1.0f, 0.0f);
     nw4r::math::VEC3 axisZ(0.0f, 0.0f, 1.0f);
@@ -147,15 +130,15 @@ void fn_8032A404(PinPhysicsBody* pBody) {
                           axisX.y, axisY.y, axisZ.y, y,
                           axisX.z, axisY.z, axisZ.z, z);
 
-    pBody->state.position.x = x;
-    pBody->state.position.z = z;
-    pBody->state.position.y = y;
-    pBody->state.basisX = axisX;
-    pBody->state.basisY = axisY;
-    pBody->state.basisZ = axisZ;
-    pBody->restMtx = mtx;
+    state.position.x = x;
+    state.position.z = z;
+    state.position.y = y;
+    state.basisX = axisX;
+    state.basisY = axisY;
+    state.basisZ = axisZ;
+    restMtx = mtx;
 
-    pBody->unkFlag_0x250 = false;
+    unkFlag_0x250 = false;
     rRun.field_0x264 = 0;
     rRun.flag_0x268 = 0;
     rRun.flag_0x269 = 0;
@@ -164,16 +147,18 @@ void fn_8032A404(PinPhysicsBody* pBody) {
     rRun.field_0x274 = 0;
     rRun.field_0x278 = 0;
     rRun.flag_0x26A = 0;
-    pBody->field_0x27C = 0.0f;
-    pBody->field_0x280 = 0.0f;
-    pBody->flag_0x290 = 0;
-    pBody->mode_0x28C = 0;
-    pBody->flag_0x29C = 0;
-    pBody->unkCounter_0x2A4 = 0;
-    pBody->isSettled = false;
-    pBody->unkCounter_0x2AC = 0;
+    field_0x27C = 0.0f;
+    field_0x280 = 0.0f;
+    flag_0x290 = 0;
+    mode_0x28C = 0;
+    flag_0x29C = 0;
+    unkCounter_0x2A4 = 0;
+    isSettled = false;
+    unkCounter_0x2AC = 0;
     rRun.field_0x2B0 = 0;
 }
+
+extern "C" {
 
 /**
  * @brief Gets one of the pin's stored vector pairs
@@ -202,7 +187,7 @@ static inline void LimitSpin(nw4r::math::VEC3& rSpin, f32 maxSq,
  */
 void fn_8032A0BC(PinPhysicsBody* pBody, f32 step) {
     pBody->restMtx = GetBodyMtx(*pBody);
-    fn_80328D98(pBody);
+    pBody->PhysicsBody::Calc();
 
     f32 y = -pBody->field_0x16C + static_cast<f32*>(pBody->unkPtr_0x258)[0];
 

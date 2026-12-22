@@ -21,16 +21,9 @@ static inline nw4r::math::MTX34 GetBodyMtx(const PhysicsBody& rBody) {
                              st.basisX.z, st.basisY.z, st.basisZ.z, st.position.z);
 }
 
-// Room for a pin body that is built by its out-of-line constructor
-struct RPBowPinBodyStorage {
-    u32 words[sizeof(PinPhysicsBody) / 4];
-};
-
-extern "C" void fn_8032A9C8(PinPhysicsBody* pBody);
 extern "C" void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
                             f32 param168, f32 param16C, void* p258, void* p260,
                             void* p254, f32 param294, void* p25C);
-extern "C" void fn_8032A404(PinPhysicsBody* pBody);
 extern "C" void fn_8032A0BC(PinPhysicsBody* pBody, f32 step);
 extern "C" void fn_80328C00(PhysicsBody* pBody);
 extern "C" void fn_80340C48(RPBowChallengeDataManager* pMgr);
@@ -106,16 +99,14 @@ void RPBowLaneChallenge::VF_0x30(PinPhysicsBody*, nw4r::math::MTX34*) {}
  * TODO: Not matching yet. f0 and f1 are swapped around the first matrix and
  * the damping loads, and the -210 constant loads later than in the original.
  */
-// The pin body that lives in the storage below
-#define PREVIEW_PIN (reinterpret_cast<PinPhysicsBody*>(&storage))
+#define PREVIEW_PIN (&pin)
 
 extern "C" nw4r::math::MTX34 fn_803415D8(RPBowLane* pCollider, PhysicsBody* pBall) {
-    RPBowPinBodyStorage storage;
     BowlingPhysicsData* pData = &gBowlingPhysicsData;
+    PinPhysicsBody pin;
 
-    fn_8032A9C8(PREVIEW_PIN);
     SetupPreviewPin(PREVIEW_PIN, pData);
-    fn_8032A404(PREVIEW_PIN);
+    PREVIEW_PIN->PinPhysicsBody::Reset();
     PREVIEW_PIN->restMtx = GetBodyMtx(*pBall);
     *reinterpret_cast<s32*>(&PREVIEW_PIN->field_0x264) = 1;
     f32 angular = pData->field_78;
