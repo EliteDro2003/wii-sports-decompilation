@@ -1,0 +1,43 @@
+#ifndef RP_SPORTS_TNS_FIELD_H
+#define RP_SPORTS_TNS_FIELD_H
+#include <Pack/types_pack.h>
+
+#include <Pack/RPSports/RPTnsScene/RPTnsObjBase.h>
+
+//! @addtogroup rp_tns
+//! @{
+
+// Forward declarations
+class RPUtlCollisionChecker;
+class RPUtlModel;
+
+// NOTE: Only the class name is official (from the unit name). The rest are
+// guesses.
+
+/**
+ * @brief Tennis court
+ */
+class RPTnsField : public RPTnsObjBase {
+public:
+    RPTnsField();
+    virtual ~RPTnsField(); // at 0x8
+
+    virtual void OnReset();                              // at 0xC
+    virtual void LoadResource();                         // at 0x10
+    virtual void PreCalc();                              // at 0x14
+    virtual void Calc();                                 // at 0x1C
+    virtual void CalcModel();                            // at 0x24
+    virtual void CollideBall(RPTnsBall* pBall, int arg1); // at 0x34
+    virtual void CollidePlayer(RPTnsPlayerMoveWalkBase* pMove,
+                               const nw4r::math::VEC3* pPos, int part,
+                               void* pArg, f32 radius); // at 0x38
+
+private:
+    RPUtlModel* mpModel;                // at 0x8
+    RPUtlCollisionChecker* mpCollision; // at 0xC
+    int mType;                          // at 0x10, RPTnsConfig::EFieldType
+};
+
+//! @}
+
+#endif
