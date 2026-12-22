@@ -95,9 +95,25 @@ extern "C" void fn_80342D00(void* pLane) {
 
 static const int OBSTACLE_MAX = 48;
 
+// The original's assignment from VEC3 copies the components one by one
+struct RPBowPoint : public nw4r::math::VEC3 {
+    RPBowPoint& operator=(const nw4r::math::VEC3& rVec) {
+        x = rVec.x;
+        y = rVec.y;
+        z = rVec.z;
+        return *this;
+    }
+};
+
+static inline nw4r::math::VEC3 ScaleVec(const nw4r::math::VEC3* pVec, f32 scale) {
+    nw4r::math::VEC3 out;
+    nw4r::math::VEC3Scale(&out, pVec, scale);
+    return out;
+}
+
 // Maps a value from one range to another, limited to the output range
-static inline f32 Interpolate(f32 x, f32 inMin, f32 inMax, f32 outMin,
-                              f32 outMax) {
+static inline f32 Interpolate(const f32& x, const f32& inMin, const f32& inMax,
+                              const f32& outMin, const f32& outMax) {
     f32 y = (outMax - outMin) * ((x - inMin) / (inMax - inMin)) + outMin;
     if (x < inMin) {
         y = outMin;
@@ -130,7 +146,7 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
             mpObstacleMgr->obstacles[i].body.state.interactionRadius = field_0x2090;
             mpObstacleMgr->obstacles[i].body.state.angularResponseScale =
                 field_0x2094;
-            mpObstacleMgr->obstacles[i].body.Reset();
+            mpObstacleMgr->obstacles[i].body.Calc();
         }
     }
 
@@ -144,37 +160,33 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
         }
 
         f32 maxSpeed = 0.0f;
-        nw4r::math::VEC3 effectPos;
+        RPBowPoint effectPos;
 
         for (int j = 0; j < 12; j++) {
-            CollisionTriangleState* pTri = &pObstacle->triangles[j];
             RPBowWallContact contact;
-            if (!fn_803349E0(&contact, &LANE_BALL->GetPos(), &pTri->vec[0],
-                             &pTri->cross[0], &pTri->cross[1], &pTri->cross[2],
-                             &pTri->cross[3], GetBallRadius(BALL_VIEW),
-                             pTri->edgeBias)) {
+            if (!fn_803349E0(&contact, &LANE_BALL->GetPos(), &pObstacle->triangles[j].vec[0],
+                             &pObstacle->triangles[j].cross[0], &pObstacle->triangles[j].cross[1], &pObstacle->triangles[j].cross[2],
+                             &pObstacle->triangles[j].cross[3], GetBallRadius(BALL_VIEW),
+                             pObstacle->triangles[j].edgeBias)) {
                 continue;
             }
 
             f32 speed =
-                -nw4r::math::VEC3Dot(&pTri->cross[0], &LANE_BALL->GetVec1C());
+                -nw4r::math::VEC3Dot(&pObstacle->triangles[j].cross[0], &LANE_BALL->GetVec1C());
             f32 absSpeed = static_cast<f32>(std::fabs(speed));
             if (maxSpeed < absSpeed) {
                 maxSpeed = absSpeed;
-                effectPos = RPBowVector(
-                    GetThrowPos(&throwContext) +
-                    -pTri->cross[0] *
-                        (gBowlingPhysicsData.field_110 - contact.depth));
+                effectPos = GetThrowPos(&throwContext) +
+                            -pObstacle->triangles[j].cross[0] *
+                                (gBowlingPhysicsData.field_110 - contact.depth);
             }
 
             if (speed > 0.0f) {
-                nw4r::math::VEC3 point =
-                    GetThrowPos(&throwContext) + pTri->cross[0] * contact.depth;
-
+                nw4r::math::VEC3 point = GetThrowPos(&throwContext) + ScaleVec(&pObstacle->triangles[j].cross[0], contact.depth);
                 f32 rate = Interpolate(pObstacle->baseScale, field_0x2098,
                                        field_0x209C, field_0x20A0, field_0x20A4);
+                nw4r::math::VEC3 force = -pObstacle->triangles[j].cross[0] * speed * rate;
                 point.y = 0.0f;
-                nw4r::math::VEC3 force = -pTri->cross[0] * speed * rate;
                 force.y = 0.0f;
                 fn_803281C4(&mpObstacleMgr->obstacles[i].body, point, force,
                             -1.0f, 1, 1);
@@ -248,7 +260,7 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
         contacts[i].field_08 = kineticFriction;
 
         if (field_0x20D0) {
-            contacts[i].field_1C = 0.0f;
+            contacts[i].field_1C = 0.001f;
         }
 
         if (hits[i].type == 1) {
@@ -345,7 +357,8 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
         BALL_VIEW->spin = BALL_VIEW->spin + response[2];
 
         if (fn_80323734(this, &LANE_BALL->GetPos(), pData) && !pThrow->flag_0xB4 &&
-            LANE_BALL->GetVec1C().z < 0.0f) {
+            LANE_BALL->GetVec1C().z < 0.0f &&
+            *reinterpret_cast<int*>(&pThrow->pad_0xB8[4]) == 0) {
             f32 speed = nw4r::math::VEC3Len(&LANE_BALL->GetVec1C());
             if (0.0f != speed && speed < pData->field_124) {
                 nw4r::math::VEC3 dir;

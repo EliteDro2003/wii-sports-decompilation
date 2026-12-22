@@ -29,7 +29,7 @@ struct RPBowWallContact {
     nw4r::math::VEC3 normal; // at 0xC
     f32 depth;               // at 0x18
     u16 attribute;           // at 0x1C
-    u8 _1E[0xA];
+    u8 _1E[0x6];
 };
 
 #define LANE_BALL reinterpret_cast<RPSportsUtlModelRigid*>(unkPtr_0x18)
