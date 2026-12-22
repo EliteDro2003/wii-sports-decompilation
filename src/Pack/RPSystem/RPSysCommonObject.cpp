@@ -12,10 +12,6 @@
 #include <Pack/RPSystem/RPSysPauseMgr.h>
 #include <Pack/RPSystem/RPSysSceneMgr.h>
 
-// Unnamed function from other units
-extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
-                            RPGrpScreen* pScreen);
-
 /**
  * @brief Constructor
  */
@@ -24,12 +20,12 @@ RPSysCommonObject::RPSysCommonObject() {
 
     RPGrpScreen* pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    fn_801AF58C(pRenderer, EView_2D_Cursor, pScreen);
+    pRenderer->CreateView2D(EView_2D_Cursor, pScreen);
     RPGrpRenderer::GetCurrent()->GetView(EView_2D_Cursor)->SetDrawScene(15);
 
     pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    fn_801AF58C(pRenderer, EView_2D_31, pScreen);
+    pRenderer->CreateView2D(EView_2D_31, pScreen);
 
     RPGrpRenderer::GetCurrent()->AppendDrawObject(this);
 }

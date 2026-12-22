@@ -18,12 +18,6 @@
 #include <revolution/SC.h>
 #include <revolution/VI.h>
 
-// Unnamed functions from other units
-extern "C" void fn_801B004C(u16 fbWidth, u16 efbHeight);
-extern "C" void fn_801B0004(int r, int g, int b);
-extern "C" void fn_801AFCE8(RPGrpRenderer* pRenderer);
-extern "C" void fn_801AF6C0(RPGrpRenderer* pRenderer);
-
 RPSysSystem* RPSysSystem::spInstance = NULL;
 GXRenderModeObj* RPSysSystem::spRenderModeObj = NULL;
 u32 RPSysSystem::sRenderModeFormat = RPSysRenderMode::EFormat_Ntsc;
@@ -172,7 +166,7 @@ void RPSysSystem::setup() {
     sConfigData.mpPerfView->setVisible(false);
 
     RPUtlRandom::initialize();
-    fn_801B0004(255, 255, 255);
+    RPGrpRenderer::SetClearColor(255, 255, 255);
 
     EGG::SceneManager::setHeapOptionFlg(1);
     RP_GET_INSTANCE(RPSysFontManager)->LoadRomFont();
@@ -199,8 +193,10 @@ void RPSysSystem::mainLoop() {
         sConfigData.mpPerfView->measureBeginFrame();
         RP_GET_INSTANCE(RPSysDvdStatus)->update();
 
-        fn_801AFCE8(
-            RP_GET_INSTANCE(RPSysSceneMgr)->getCurrentSceneRP()->getRenderer());
+        RP_GET_INSTANCE(RPSysSceneMgr)
+            ->getCurrentSceneRP()
+            ->getRenderer()
+            ->CalculateBackground();
 
         sConfigData.mpDisplay->beginRender();
         sConfigData.mpPerfView->measureBeginRender();
@@ -219,8 +215,10 @@ void RPSysSystem::mainLoop() {
         RP_GET_INSTANCE(RPSysDvdStatus)->draw();
         RP_GET_INSTANCE(RPSysHomeMenuMgr)->drawBanIcon();
 
-        fn_801AF6C0(
-            RP_GET_INSTANCE(RPSysSceneMgr)->getCurrentSceneRP()->getRenderer());
+        RP_GET_INSTANCE(RPSysSceneMgr)
+            ->getCurrentSceneRP()
+            ->getRenderer()
+            ->DrawDone();
 
         sConfigData.mpDisplay->endRender();
         sConfigData.mpDisplay->endFrame();
@@ -641,7 +639,8 @@ void RPSysSystem::createFromSystemHeap() {
     setupLocalSettings();
 
     RPSysDvdStatus::CreateInstance(sConfigData.mSystemHeap);
-    fn_801B004C(spRenderModeObj->fbWidth, spRenderModeObj->efbHeight);
+    RPGrpRenderer::Initialize(spRenderModeObj->fbWidth,
+                              spRenderModeObj->efbHeight);
 
     RPSysResourceManager::CreateInstance();
     RPSysFontManager::CreateInstance();

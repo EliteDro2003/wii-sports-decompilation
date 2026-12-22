@@ -27,9 +27,6 @@
 // unit name). The other names are guesses. MWCC emits this file's functions in
 // reverse source order, so the definitions run from the highest address down.
 
-// Resets the GX state for layout drawing (RPGrpRenderer.cpp)
-extern "C" void fn_801AF40C();
-
 static void DrawLine(const nw4r::math::VEC2& rP0, const nw4r::math::VEC2& rP1,
                      f32 width, f32 extend, GXColor color) DECOMP_DONT_INLINE;
 
@@ -460,7 +457,7 @@ void RPSportsLytSkillGraph::Draw() {
                                       2.4f, color);
         } while (--i >= 0);
 
-        fn_801AF40C();
+        RPGrpRenderer::BeginDraw2D();
 
         int j = mPlayerNum - 1;
         do {
@@ -682,7 +679,7 @@ void RPSportsLytSkillGraphPlayer::Draw(u8 alpha) {
     white.a = alpha;
     RPSysLayout::drawKokeshiIcon(RPGrpRenderer::GetCurrentScreen(), mpIconPane,
                                  pPlayer->GetIcon(), white);
-    fn_801AF40C();
+    RPGrpRenderer::BeginDraw2D();
 }
 
 BOOL RPSportsLytSkillGraphPlayer::StartProChange(int delay) {
