@@ -57,9 +57,9 @@ void RPTnsRuleNeraiuchi::OnReset() {
 void RPTnsRuleNeraiuchi::Calc() {
     RPTnsBallManager* pManager = RPTnsMain::GetInstance()->GetBallManager();
     RPTnsPole* pPole = RPTnsMain::GetInstance()->GetObjManager()->mpPole;
-    RPTnsBall* pBall;
 
     pManager->mpPool->Rewind();
+    RPTnsBall* pBall;
     while ((pBall = pManager->mpPool->Next()) != NULL) {
         if (pBall->mBoundNum < 2) {
             continue;
@@ -89,12 +89,13 @@ void RPTnsRuleNeraiuchi::Calc() {
     }
 
     pManager->mpPool->Rewind();
-    while ((pBall = pManager->mpPool->Next()) != NULL) {
-        if (pBall->mState == RPTnsBall::EState_Shot && pBall->GetPos().z <= 80.0f) {
-            if ((pBall->GetPos().x >= 80.0f && pBall->mVelocity.x >= 0.01f) ||
-                (pBall->GetPos().x <= -80.0f && pBall->mVelocity.x <= -0.01f) ||
-                (pBall->GetPos().z >= -100.0f && pBall->mVelocity.z >= 0.01f)) {
-                NotifyBallEvent(pBall, EEvent_MissTarget);
+    RPTnsBall* pBall2;
+    while ((pBall2 = pManager->mpPool->Next()) != NULL) {
+        if (pBall2->mState == RPTnsBall::EState_Shot && pBall2->GetPos().z <= 80.0f) {
+            if ((pBall2->GetPos().x >= 80.0f && pBall2->mVelocity.x >= 0.01f) ||
+                (pBall2->GetPos().x <= -80.0f && pBall2->mVelocity.x <= -0.01f) ||
+                (pBall2->GetPos().z >= -100.0f && pBall2->mVelocity.z >= 0.01f)) {
+                NotifyBallEvent(pBall2, EEvent_MissTarget);
             }
         }
     }
@@ -173,7 +174,9 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
                 mScore += 1.0f / 30.0f;
             }
 
-            CheckEnd();
+            if (mState != EState_End && IsLastBall()) {
+                EndTest();
+            }
         }
         break;
     }
@@ -207,7 +210,9 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         if (RPTnsConfig::GetInstance()->unk1C != 0) {
             mMissNum++;
 
-            if (!CheckEnd()) {
+            if (mState != EState_End && IsLastBall()) {
+                EndTest();
+            } else {
                 RPTnsMain::GetInstance()->GetObjManager()->mpPole->fn_802300E8();
             }
         } else {
@@ -244,17 +249,12 @@ void RPTnsRuleNeraiuchi::StartTimer() {
     mTimer = 5;
 }
 
-bool RPTnsRuleNeraiuchi::CheckEnd() {
-    if (mState != EState_End && mMissNum + mHitNum >= 30) {
-        f32 rate = (30 - mMissNum) / 30.0f;
-        if (rate < 0.0f) {
-            rate = 0.0f;
-        }
-
-        mScore *= rate * rate;
-        mState = EState_End;
-        return true;
+void RPTnsRuleNeraiuchi::EndTest() {
+    f32 rate = (30 - mMissNum) / 30.0f;
+    if (rate < 0.0f) {
+        rate = 0.0f;
     }
 
-    return false;
+    mScore *= rate * rate;
+    mState = EState_End;
 }

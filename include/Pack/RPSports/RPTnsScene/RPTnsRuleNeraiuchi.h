@@ -33,11 +33,12 @@ public:
 
 private:
     /**
-     * @brief Ends the fitness test after its last ball
-     *
-     * @return Whether the test ended
+     * @brief Ends the fitness test and calculates its result
      */
-    bool CheckEnd();
+    void EndTest();
+    bool IsLastBall() const {
+        return mMissNum + mHitNum >= 30;
+    }
 
 public:
     int mHitNum;    // at 0x38, balls that went between the poles

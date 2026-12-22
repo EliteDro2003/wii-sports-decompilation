@@ -119,7 +119,9 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
             }
 
             mScore += 0.02f;
-            CheckEnd();
+            if (mState != EState_End && IsLastBall()) {
+                EndTest();
+            }
         }
         break;
     }
@@ -133,7 +135,9 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
             mMissNum++;
             mCombo = 0;
 
-            if (!CheckEnd()) {
+            if (mState != EState_End && IsLastBall()) {
+                EndTest();
+            } else {
                 RPTnsMain::GetInstance()
                     ->GetPlayerManager()
                     ->mpCtrlCpuTrainers[1]
@@ -171,12 +175,12 @@ void RPTnsRuleRenzoku::FinishBall() {
     mRemainNum--;
     mSideCount++;
 
-    if (mPositions[0] & 2) {
-        if (mSideCount < 5) {
+    if (!(mPositions[0] & 2)) {
+        if (mSideCount < 10) {
             return;
         }
     } else {
-        if (mSideCount < 10) {
+        if (mSideCount < 5) {
             return;
         }
     }
@@ -194,19 +198,14 @@ void RPTnsRuleRenzoku::FinishBall() {
         ->fn_8022EF18();
 }
 
-bool RPTnsRuleRenzoku::CheckEnd() {
-    if (mState != EState_End && mMissNum + mHitNum >= 50) {
-        f32 combo = nw4r::math::FSqrt(mMaxCombo / 50.0f);
+void RPTnsRuleRenzoku::EndTest() {
+    f32 combo = nw4r::math::FSqrt(mMaxCombo / 50.0f);
 
-        f32 rate = (50 - mMissNum) / 50.0f;
-        if (rate < 0.0f) {
-            rate = 0.0f;
-        }
-
-        mScore *= rate * combo;
-        mState = EState_End;
-        return true;
+    f32 rate = (50 - mMissNum) / 50.0f;
+    if (rate < 0.0f) {
+        rate = 0.0f;
     }
 
-    return false;
+    mScore *= rate * combo;
+    mState = EState_End;
 }
