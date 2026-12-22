@@ -51,6 +51,15 @@ public:
      */
     void Load(const char* pStageName);
 
+    /**
+     * @brief Accesses one of the archives
+     *
+     * @param archive Archive type
+     */
+    EGG::Archive* GetArchive(EArchive archive) const {
+        return mpArchives[archive];
+    }
+
 private:
     RPUtlGameResourceMgr() {
         int i = EArchive_Max - 1;
