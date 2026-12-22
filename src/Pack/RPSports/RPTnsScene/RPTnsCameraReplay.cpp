@@ -48,7 +48,8 @@ void RPTnsCameraReplay::OnEnter() {
 }
 
 void RPTnsCameraReplay::SetPlace() {
-    mPos = sPositions[RPUtlRand::Next() % cPlaceNum];
+    int place = RPUtlRand::Next() % cPlaceNum;
+    mPos = sPositions[place];
 
     // Stay on the side of the court where the point ended
     const RPTnsRuleMatch* pRule =
@@ -94,10 +95,11 @@ void RPTnsCameraReplay::OnCalcView() {
         mIsPlaceChange = FALSE;
     }
 
+    const nw4r::math::VEC3& rBallPos = mpBall->mViewPos;
     nw4r::math::VEC3 diff;
-    diff.x = mPos.x - mpBall->mViewPos.x;
-    diff.y = mPos.y - mpBall->mViewPos.y;
-    diff.z = mPos.z - mpBall->mViewPos.z;
+    diff.x = mPos.x - rBallPos.x;
+    diff.y = mPos.y - rBallPos.y;
+    diff.z = mPos.z - rBallPos.z;
 
     nw4r::math::VEC3 dir;
     f32 dist = nw4r::math::VEC3Len(&diff);
@@ -114,8 +116,8 @@ void RPTnsCameraReplay::OnCalcView() {
     if (0.0f == dist) {
         mFovy = 30.0f;
     } else {
-        mFovy = 30.0f * static_cast<f32>(std::pow(150.0, 2.0)) /
-                static_cast<f32>(std::pow(dist, 2.0));
+        f32 distSq = std::pow(dist, 2.0);
+        mFovy = 30.0f * static_cast<f32>(std::pow(150.0, 2.0)) / distSq;
     }
     if (mFovy < 5.0f) {
         mFovy = 5.0f;

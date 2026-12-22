@@ -49,6 +49,10 @@ static const nw4r::math::VEC3 sPositions[2][RPTnsCameraResult::cViewNum] = {
      nw4r::math::VEC3(-75.75381f, 13.497676f, -171.60257f),
      nw4r::math::VEC3(154.217f, 43.076584f, 249.26381f)}};
 
+static inline GXColor GetWhite() {
+    return (GXColor){255, 255, 255, 255};
+}
+
 RPTnsCameraResult::RPTnsCameraResult() {}
 
 inline void RPTnsCameraResult::SetView(int view) {
@@ -87,9 +91,9 @@ void RPTnsCameraResult::Calc() {}
 void RPTnsCameraResult::OnCalcView() {
     mTimer--;
     if (mTimer == 0) {
-        const GXColor white = {255, 255, 255, 255};
-        RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartFade(7, 0,
-                                                                     white);
+        RPSportsWipeText3D* pWipe =
+            RPSportsBaseScene::GetInstance()->GetWipeText3D();
+        pWipe->StartFade(7, 0, GetWhite());
     } else if (mTimer < 0) {
         mView++;
         if (mView >= cViewNum) {

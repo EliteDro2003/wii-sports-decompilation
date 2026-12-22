@@ -51,7 +51,8 @@ void RPTnsCameraDemo::LookAtBall() {
                      ->GetPlayer(server)
                      ->mAvatarPos;
     } else {
-        pBall->Predict(0.0f, &target, NULL);
+        f32 step = 0.0f;
+        pBall->Predict(static_cast<int>(step), &target, NULL);
     }
 
     mDir.z.x = mPos.x - target.x;
@@ -176,8 +177,8 @@ void RPTnsCameraDemo::OnCalcView() {
     if (0.0f == dist) {
         mFovy = 45.0f;
     } else {
-        mFovy = 45.0f * static_cast<f32>(std::pow(150.0, 2.0)) /
-                static_cast<f32>(std::pow(dist, 2.0));
+        f32 distSq = std::pow(dist, 2.0);
+        mFovy = 45.0f * static_cast<f32>(std::pow(150.0, 2.0)) / distSq;
     }
     if (mFovy < 45.0f) {
         mFovy = 45.0f;
@@ -246,7 +247,8 @@ void RPTnsCameraDemo::OnCalcView() {
     mYaw += mFollowRate * (yaw - mYaw);
 
     // Don't look above the court from a high position
-    f32 pitchMax = 5.0f - 0.8f * mArcPitch;
+    f32 arc = 0.8f * mArcPitch;
+    f32 pitchMax = 5.0f - arc;
     if (mPitch >= pitchMax) {
         mPitch = pitchMax;
     }
