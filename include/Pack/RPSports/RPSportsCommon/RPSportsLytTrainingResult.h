@@ -128,6 +128,13 @@ public:
      */
     void PlayBgm();
 
+    /**
+     * @brief Gets the chosen button (negative until one is chosen)
+     */
+    int GetSelect() const {
+        return mSelect;
+    }
+
 private:
     virtual void CalcInit(); // at 0x14
 
