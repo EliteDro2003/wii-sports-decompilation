@@ -28,7 +28,7 @@ static inline void ResetBasis(PinPhysicsBody* p) {
  *
  * @param isNewRack Flag indicating if this is a new rack
  */
-void RPBowLane::resetPinSetterState(u8 isNewRack) {
+void RPBowLane::resetPinSetterState(bool isNewRack) {
     memset(&setterAnimation, 0, 0x10);
     setterAnimation.isNewRack = isNewRack;
 
@@ -114,7 +114,7 @@ int RPBowLane::updatePinSetter() {
 
     if (setterAnimation.sequenceFrameCount == SWEEPER_FRAME_PLACE_PINS && setterAnimation.isNewRack != 0) {
         for (int i = 0; i < pinCount; i++) {
-            pPinManager->pPinBodies[i]->VF_0x0C();
+            pPinManager->pPinBodies[i]->Reset();
 
             pPinManager->pPinBodies[i]->isActive = 1;
 
