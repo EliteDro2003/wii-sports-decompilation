@@ -14,6 +14,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowSequenceCommon.h>
 #include <Pack/RPSports/RPBowScene/RPBowThrowLine.h>
 #include <Pack/RPSports/RPBowScene/RPBowWaitPlayer.h>
+#include <Pack/RPSports/RPBowScene/RPBowSoundObject.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
@@ -47,8 +48,6 @@ struct RPBowScoreState {
     RPBowFrame frames[][11];     // at 0x5C
 };
 
-extern "C" f32 lbl_804BF9A0;
-extern "C" u8 lbl_804BF9A4;
 extern u8 lbl_804BF998;
 
 // One frame of a player's score card
@@ -94,27 +93,6 @@ public:
     }
 
     inline void RecordThrow(PinStatus result);
-};
-
-/**
- * @brief The Bowling sound object
- */
-class RPBowSoundObject : public TRPSndObject<4> {
-public:
-    RPBowSoundObject()
-        : TRPSndObject<4>(RPSndAudioMgr::GetInstance()->getPlayer(),
-                          *smCommon3DManager[0]) {
-        field_0x84 = 0;
-        field_0x88 = 0;
-        field_0x8C = 0;
-        lbl_804BF9A0 = 0.0f;
-        lbl_804BF9A4 = 0;
-    }
-    virtual ~RPBowSoundObject();
-
-    int field_0x84; // at 0x84
-    int field_0x88; // at 0x88
-    int field_0x8C; // at 0x8C
 };
 
 // The sound object's virtual functions by slot

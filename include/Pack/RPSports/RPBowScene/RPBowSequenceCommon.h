@@ -9,6 +9,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowLane.h>
 #include <Pack/RPSports/RPBowScene/RPBowObjManager.h>
 #include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
+#include <Pack/RPSports/RPBowScene/RPBowSequenceActor.h>
 #include <Pack/RPSports/RPBowScene/RPBowThrowLine.h>
 
 //! @addtogroup rp_bow
@@ -17,39 +18,6 @@
 // NOTE: The three game flows (RPBowSequenceStandard, RPBowSequenceNagitaoshi
 // and RPBowSequenceChallenge) share these types. No official symbols exist for
 // them, so all names are guesses.
-
-/**
- * @brief Sound actor of a game flow, with eight handles and no 3D position
- * @details Every new virtual comes in three variants: u32, unsigned int and
- * const char*. Only the ones used by the game flows are named.
- */
-class RPBowSequenceActor : public TRPSndAudioActorBaseWithHandles<4, 4> {
-public:
-    RPBowSequenceActor() : TRPSndAudioActorBaseWithHandles<4, 4>(1) {}
-    virtual ~RPBowSequenceActor(); // at 0x8
-
-    virtual void stopSound(u32 id, int frames);            // at 0xC
-    virtual void stopSound(unsigned int id, int frames);   // at 0x10
-    virtual void stopSound(const char* pName, int frames); // at 0x14
-    virtual void stopAllSound(int frames);                 // at 0x18
-
-    virtual void setActorVolume(f32 volume, int frames); // at 0x1C
-    virtual void update();                               // at 0x20
-
-    virtual void VF_0x38();         // at 0x38
-    virtual void VF_0x3C();         // at 0x3C
-    virtual void VF_0x40();         // at 0x40
-    virtual void VF_0x44();         // at 0x44
-    virtual void VF_0x48();         // at 0x48
-    virtual void StartSound(u32 id); // at 0x4C
-    virtual void VF_0x50();         // at 0x50
-    virtual void VF_0x54();         // at 0x54
-    virtual void VF_0x58();         // at 0x58
-    virtual void VF_0x5C();         // at 0x5C
-    virtual void VF_0x60();         // at 0x60
-
-    u32 field_0x68; // at 0x68
-};
 
 /**
  * @brief Which layouts are shown. Closing a layout sets the done flag.

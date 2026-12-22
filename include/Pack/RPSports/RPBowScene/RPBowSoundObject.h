@@ -12,15 +12,26 @@ extern "C" f32 lbl_804BF9A0;
 extern "C" u8 lbl_804BF9A4;
 
 /**
- * @brief The Bowling sound object
- *
- * NOTE: RPBowSequenceStandard.cpp still has its own copy of this class.
+ * @brief Sound object with a 3D position
+ * @details The destructor of RPBowSoundObject shows this class: its vtable is
+ * lbl_803C3E14, and its destructor stops every sound player. The name is a
+ * guess.
  */
-class RPBowSoundObject : public TRPSndObject<4> {
+class RPSndObject3D : public TRPSndObject<4> {
+public:
+    RPSndObject3D(nw4r::snd::SoundArchivePlayer& rPlayer,
+                  nw4r::snd::Sound3DManager& rManager)
+        : TRPSndObject<4>(rPlayer, rManager) {}
+};
+
+/**
+ * @brief The Bowling sound object
+ */
+class RPBowSoundObject : public RPSndObject3D {
 public:
     RPBowSoundObject()
-        : TRPSndObject<4>(RPSndAudioMgr::GetInstance()->getPlayer(),
-                          *smCommon3DManager[0]) {
+        : RPSndObject3D(RPSndAudioMgr::GetInstance()->getPlayer(),
+                        *smCommon3DManager[0]) {
         field_0x84 = 0;
         field_0x88 = 0;
         field_0x8C = 0;
@@ -29,7 +40,6 @@ public:
     }
     virtual ~RPBowSoundObject();
 
-private:
     int field_0x84; // at 0x84
     int field_0x88; // at 0x88
     int field_0x8C; // at 0x8C
