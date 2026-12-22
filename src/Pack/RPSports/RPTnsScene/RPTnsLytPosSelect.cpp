@@ -3,59 +3,14 @@
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsDrawManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPlayerData.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
-
-// TODO: use RPTnsPlayerData.h
-struct RPTnsPlayerDataView {
-    u8 unk0[0x8];
-    s32 mChan;  // at 0x8
-    s32 unkC;   // at 0xC
-    s32 unk10;  // at 0x10
-    u8 unk14[0x18 - 0x14];
-    f32 mSkill; // at 0x18
-};
-
-// TODO: use RPTnsPlayer.h
-struct RPTnsPlayerView {
-    u8 unk0[0x2C];
-    s32 mDataIndex;             // at 0x2C
-    u8 unk30[0x38 - 0x30];
-    RPTnsPlayerDataView* mpData; // at 0x38
-    u8 unk3C[0x5C - 0x3C];
-    nw4r::math::VEC3 mUp;       // at 0x5C
-    u8 unk68[0x74 - 0x68];
-    nw4r::math::VEC3 mPos;      // at 0x74
-};
-
-// TODO: use RPTnsPlayerManager.h
-struct RPTnsPlayerManagerView {
-    u8 unk0[0x4];
-    RPTnsPlayerView* mpPlayers[4]; // at 0x4
-    u8 unk14[0x1E8 - 0x14];
-    void* mpMoveSelects[4];        // at 0x1E8
-};
-
-// TODO: use RPTnsMain.h
-struct RPTnsMainView {
-    u8 unk0[0x14];
-    void* mpDrawManager;                     // at 0x14
-    RPTnsPlayerManagerView* mpPlayerManager; // at 0x18
-    u8 unk1C[0x34 - 0x1C];
-    RPSysMessage* mpMessage;                 // at 0x34
-
-    RPSysMessage* GetMessage() const {
-        return mpMessage;
-    }
-};
-extern "C" RPTnsMainView* lbl_804BF768;
-
-// TODO: use RPTnsConfig.h
-struct RPTnsConfigView {
-    u8 unk0[0x24];
-    s32 mPlayerNum; // at 0x24
-};
-extern "C" RPTnsConfigView* lbl_804BF770;
 
 // TODO: use RPTnsConfig.h. Choices kept from the last match.
 struct RPTnsLastSelectView {
@@ -65,20 +20,11 @@ struct RPTnsLastSelectView {
 };
 extern "C" RPTnsLastSelectView lbl_804A6000;
 
-// TODO: use the headers of RPTnsPlayer, RPTnsPlayerManager,
-// RPTnsPlayerMoveSelect, RPTnsDrawManager and RPTnsPlayerData
-extern "C" {
-BOOL fn_8021CB1C(RPTnsPlayerView* pPlayer);
-void fn_80220C08(RPTnsPlayerManagerView* pMgr, int player, int data);
-void fn_80220BDC(RPTnsPlayerManagerView* pMgr, int player, int arg);
-void fn_8023EF1C(void* pMoveSelect, BOOL isHover);
-void fn_8023191C(void* pMgr, const nw4r::math::VEC3* pIn,
-                 nw4r::math::VEC3* pOut);
-BOOL fn_8023198C(void* pMgr, int screen, const nw4r::math::VEC3* pIn,
-                 nw4r::math::VEC3* pOut);
-s32 fn_80248CE0(RPTnsPlayerDataView* pData);
-s32 fn_80248CE8(RPTnsPlayerDataView* pData, f32 skill);
-}
+// TODO: use RPTnsPlayerMoveSelect.h
+class RPTnsPlayerMoveSelect {
+public:
+    void SetHover(BOOL isHover);
+};
 
 //! Frames without a key press before the pointer takes over
 static const int KEY_FRAMES = 90;
@@ -142,97 +88,91 @@ void RPTnsLytPosSelect::OnLoadResource() {
     mpTexts[EText_Button8]->setMessage(pMessage, 0x52E4, 0);
     mpTexts[EText_Caption]->setMessage(pCommonMessage, 0x1C2, 1);
 
-    mButtons[EButton_Player0].mpNext[Button::ENext_Right] =
+    mButtons[EButton_Player0].mpRight =
         &mButtons[EButton_Player3];
-    mButtons[EButton_Player0].mpNext[Button::ENext_Left] =
+    mButtons[EButton_Player0].mpLeft =
         &mButtons[EButton_Player3];
-    mButtons[EButton_Player0].mpNext[Button::ENext_Up] =
+    mButtons[EButton_Player0].mpUp =
         &mButtons[EButton_Player2];
-    mButtons[EButton_Player0].mpNext[Button::ENext_Down] =
+    mButtons[EButton_Player0].mpDown =
         &mButtons[EButton_Game0];
 
-    mButtons[EButton_Player1].mpNext[Button::ENext_Right] =
+    mButtons[EButton_Player1].mpRight =
         &mButtons[EButton_Back];
-    mButtons[EButton_Player1].mpNext[Button::ENext_Left] =
+    mButtons[EButton_Player1].mpLeft =
         &mButtons[EButton_Player2];
-    mButtons[EButton_Player1].mpNext[Button::ENext_Up] =
+    mButtons[EButton_Player1].mpUp =
         &mButtons[EButton_Game1];
-    mButtons[EButton_Player1].mpNext[Button::ENext_Down] =
+    mButtons[EButton_Player1].mpDown =
         &mButtons[EButton_Player3];
 
-    mButtons[EButton_Player2].mpNext[Button::ENext_Right] =
+    mButtons[EButton_Player2].mpRight =
         &mButtons[EButton_Player1];
-    mButtons[EButton_Player2].mpNext[Button::ENext_Left] =
+    mButtons[EButton_Player2].mpLeft =
         &mButtons[EButton_Back];
-    mButtons[EButton_Player2].mpNext[Button::ENext_Up] =
+    mButtons[EButton_Player2].mpUp =
         &mButtons[EButton_Game0];
-    mButtons[EButton_Player2].mpNext[Button::ENext_Down] =
+    mButtons[EButton_Player2].mpDown =
         &mButtons[EButton_Player0];
 
-    mButtons[EButton_Player3].mpNext[Button::ENext_Right] =
+    mButtons[EButton_Player3].mpRight =
         &mButtons[EButton_Player0];
-    mButtons[EButton_Player3].mpNext[Button::ENext_Left] =
+    mButtons[EButton_Player3].mpLeft =
         &mButtons[EButton_Player0];
-    mButtons[EButton_Player3].mpNext[Button::ENext_Up] =
+    mButtons[EButton_Player3].mpUp =
         &mButtons[EButton_Player1];
-    mButtons[EButton_Player3].mpNext[Button::ENext_Down] =
+    mButtons[EButton_Player3].mpDown =
         &mButtons[EButton_Game1];
 
-    mButtons[EButton_Game0].mpNext[Button::ENext_Right] =
+    mButtons[EButton_Game0].mpRight =
         &mButtons[EButton_Game1];
-    mButtons[EButton_Game0].mpNext[Button::ENext_Left] =
+    mButtons[EButton_Game0].mpLeft =
         &mButtons[EButton_Game2];
-    mButtons[EButton_Game0].mpNext[Button::ENext_Up] =
+    mButtons[EButton_Game0].mpUp =
         &mButtons[EButton_Player0];
-    mButtons[EButton_Game0].mpNext[Button::ENext_Down] =
+    mButtons[EButton_Game0].mpDown =
         &mButtons[EButton_Player2];
 
-    mButtons[EButton_Game1].mpNext[Button::ENext_Right] =
+    mButtons[EButton_Game1].mpRight =
         &mButtons[EButton_Game2];
-    mButtons[EButton_Game1].mpNext[Button::ENext_Left] =
+    mButtons[EButton_Game1].mpLeft =
         &mButtons[EButton_Game0];
-    mButtons[EButton_Game1].mpNext[Button::ENext_Up] =
+    mButtons[EButton_Game1].mpUp =
         &mButtons[EButton_Player3];
-    mButtons[EButton_Game1].mpNext[Button::ENext_Down] =
+    mButtons[EButton_Game1].mpDown =
         &mButtons[EButton_Player1];
 
-    mButtons[EButton_Game2].mpNext[Button::ENext_Right] =
+    mButtons[EButton_Game2].mpRight =
         &mButtons[EButton_Game0];
-    mButtons[EButton_Game2].mpNext[Button::ENext_Left] =
+    mButtons[EButton_Game2].mpLeft =
         &mButtons[EButton_Game1];
-    mButtons[EButton_Game2].mpNext[Button::ENext_Up] =
+    mButtons[EButton_Game2].mpUp =
         &mButtons[EButton_Player3];
-    mButtons[EButton_Game2].mpNext[Button::ENext_Down] =
+    mButtons[EButton_Game2].mpDown =
         &mButtons[EButton_Player1];
 
-    mButtons[EButton_Back].mpNext[Button::ENext_Right] =
+    mButtons[EButton_Back].mpRight =
         &mButtons[EButton_Player2];
-    mButtons[EButton_Back].mpNext[Button::ENext_Left] =
+    mButtons[EButton_Back].mpLeft =
         &mButtons[EButton_Player1];
-    mButtons[EButton_Back].mpNext[Button::ENext_Up] = &mButtons[EButton_Game0];
-    mButtons[EButton_Back].mpNext[Button::ENext_Down] =
+    mButtons[EButton_Back].mpUp = &mButtons[EButton_Game0];
+    mButtons[EButton_Back].mpDown =
         &mButtons[EButton_Game0];
 
     i = EButton_Game2 - EButton_Game0;
     do {
-        mButtons[EButton_Game0 + i].mpAnms[Button::EState_Focus] =
-            mpLayout->createAnmObj(NULL, pAccessor,
-                                   "posSelect_00_activeButton_00.brlan");
-        mButtons[EButton_Game0 + i].mpAnms[Button::EState_Off] =
-            mpLayout->createAnmObj(NULL, pAccessor,
-                                   "posSelect_00_activeButton_00.brlan");
-        mButtons[EButton_Game0 + i].mpAnms[Button::EState_Push] =
-            mpLayout->createAnmObj(NULL, pAccessor,
-                                   "posSelect_00_pushButton_00.brlan");
+        const char* pActive = "posSelect_00_activeButton_00.brlan";
+        const char* pPush = "posSelect_00_pushButton_00.brlan";
+        mButtons[EButton_Game0 + i].mpAnms[Button::EState_Focus] = mpLayout->createAnmObj(NULL, pAccessor, pActive);
+        mButtons[EButton_Game0 + i].mpAnms[Button::EState_Off] = mpLayout->createAnmObj(NULL, pAccessor, pActive);
+        mButtons[EButton_Game0 + i].mpAnms[Button::EState_Push] = mpLayout->createAnmObj(NULL, pAccessor, pPush);
     } while (--i >= 0);
 
-    mButtons[EButton_Back].mpAnms[Button::EState_Focus] =
-        mpLayout->createAnmObj(NULL, pAccessor,
-                               "posSelect_00_activeBack_00.brlan");
-    mButtons[EButton_Back].mpAnms[Button::EState_Off] = mpLayout->createAnmObj(
-        NULL, pAccessor, "posSelect_00_activeBack_00.brlan");
-    mButtons[EButton_Back].mpAnms[Button::EState_Push] = mpLayout->createAnmObj(
-        NULL, pAccessor, "posSelect_00_pushBack_00.brlan");
+    const char* pActive2 = "posSelect_00_activeBack_00.brlan";
+    const char* pPush2 = "posSelect_00_pushBack_00.brlan";
+    mButtons[EButton_Back].mpAnms[Button::EState_Focus] = mpLayout->createAnmObj(NULL, pAccessor, pActive2);
+    mButtons[EButton_Back].mpAnms[Button::EState_Off] = mpLayout->createAnmObj(NULL, pAccessor, pActive2);
+    mButtons[EButton_Back].mpAnms[Button::EState_Push] = mpLayout->createAnmObj(NULL, pAccessor, pPush2);
 
     i = PLAYER_MAX - 1;
     do {
@@ -314,10 +254,12 @@ void RPTnsLytPosSelect::OnReset() {
     mpLayout->startDynAnmOut(0);
     mpLayout->unbindAllAnmObj();
 
+    Button* pButton = &mButtons[EButton_Game0 + lbl_804A6000.mButton];
+
     int i = PLAYER_MAX - 1;
     do {
         mCursors[i].mMode = Cursor::EMode_Pointer;
-        mCursors[i].mpButton = &mButtons[EButton_Game0 + lbl_804A6000.mButton];
+        mCursors[i].mpButton = pButton;
         mCursors[i].mChan = i;
         mCursors[i].mPos = RPUtlDirMath::VEC2_ZERO;
         mCursors[i].mStartPos = RPUtlDirMath::VEC2_ZERO;
@@ -328,7 +270,7 @@ void RPTnsLytPosSelect::OnReset() {
         mCursors[i].mIsValid = FALSE;
     } while (--i >= 0);
 
-    mCursorNum = lbl_804BF770->mPlayerNum;
+    mCursorNum = RPTnsConfig::GetInstance()->GetPlayerNum();
 
     i = EButton_Max - 1;
     do {
@@ -432,17 +374,18 @@ void RPTnsLytPosSelect::OnUpdate() {
 
             i = PLAYER_MAX - 1;
             do {
-                RPTnsPlayerView* pPlayer =
-                    lbl_804BF768->mpPlayerManager->mpPlayers[i];
+                RPTnsPlayer* pPlayer =
+                    RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(i);
 
-                nw4r::math::VEC3 pos = pPlayer->mPos;
-                pos.x += 6.5f * pPlayer->mUp.x;
-                pos.y += 6.5f * pPlayer->mUp.y;
-                pos.z += 6.5f * pPlayer->mUp.z;
+                nw4r::math::VEC3 pos = pPlayer->unk74;
+                pos.x += 6.5f * pPlayer->mDir.y.x;
+                pos.y += 6.5f * pPlayer->mDir.y.y;
+                pos.z += 6.5f * pPlayer->mDir.y.z;
 
                 nw4r::math::VEC3 screenPos;
-                fn_8023198C(lbl_804BF768->mpDrawManager, 0, &pos, &screenPos);
-                mPlayerPos[i] = nw4r::math::VEC2(screenPos.x, screenPos.y);
+                RPTnsMain::GetInstance()->GetDrawManager()->WorldToScreen(0, &pos, &screenPos);
+                nw4r::math::VEC2 playerPos(screenPos.x, screenPos.y);
+                mPlayerPos[i] = playerPos;
             } while (--i >= 0);
 
             i = PLAYER_MAX - 1;
@@ -452,7 +395,7 @@ void RPTnsLytPosSelect::OnUpdate() {
                 mpNames[i]->SetPos(namePos);
 
                 nw4r::math::VEC2 questionPos = mPlayerPos[i];
-                questionPos.x += (i & 1) ? -10.0f : 10.0f;
+                questionPos.x += (i & 1) == 0 ? 10.0f : -10.0f;
                 questionPos.y += -35.0f;
                 mpQuestions[i]->SetPos(questionPos);
             } while (--i >= 0);
@@ -511,29 +454,34 @@ void RPTnsLytPosSelect::OnUpdate() {
  * @brief Writes the name and skill level, and colors them for the player
  */
 void RPTnsLytPosSelect::Name::OnUpdate() {
-    RPTnsPlayerView* pPlayer =
-        lbl_804BF768->mpPlayerManager->mpPlayers[mPlayer];
+    RPTnsPlayer* pPlayer =
+        RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(mPlayer);
 
     BOOL isVisible = pPlayer->mDataIndex != 0;
     mpPanes[EPane_Root]->SetVisible(isVisible);
 
-    nw4r::math::VEC3 pos(mPos.x, mPos.y, 0.0f);
-    fn_8023191C(lbl_804BF768->mpDrawManager, &pos, &pos);
+    nw4r::math::VEC3 pos;
+    pos.x = mPos.x;
+    pos.y = mPos.y;
+    pos.z = 0.0f;
+    RPTnsMain::GetInstance()->GetDrawManager()->AdjustAspect(&pos, &pos);
     mpPanes[EPane_Root]->SetTranslate(pos);
 
     RPSysStringUtility::GetStringHalfSizeNumber(
-        fn_80248CE8(pPlayer->mpData, pPlayer->mpData->mSkill), mSkillStr,
+        pPlayer->mpData->GetSkillInt(pPlayer->mpData->mSkill), mSkillStr,
         ARRAY_SIZE(mSkillStr), false);
 
-    RPSysMessage* pMessage = lbl_804BF768->GetMessage();
-    mpTexts[EText_Name0]->setMessage(pMessage, 0x52EE, 0, 3,
-                                     pPlayer->mpData->unkC,
-                                     fn_80248CE0(pPlayer->mpData), mSkillStr);
-    mpTexts[EText_Name1]->setMessage(pMessage, 0x52EE, 0, 3,
-                                     pPlayer->mpData->unkC,
-                                     fn_80248CE0(pPlayer->mpData), mSkillStr);
+    RPSysMessage* pMessage = RPTnsMain::GetInstance()->GetMessage();
+    const wchar_t* pName = pPlayer->mpData->mpName;
+    mpTexts[EText_Name0]->setMessage(pMessage, 0x52EE, 0, 3, pName,
+                                     pPlayer->mpData->GetProString(),
+                                     mSkillStr);
+    pName = pPlayer->mpData->mpName;
+    mpTexts[EText_Name1]->setMessage(pMessage, 0x52EE, 0, 3, pName,
+                                     pPlayer->mpData->GetProString(),
+                                     mSkillStr);
 
-    int chan = pPlayer->mpData->mChan;
+    int chan = pPlayer->mpData->GetChannel();
     mpLayout->unbindAllAnmObj();
     BindAnm(EAnm_Out, EPane_Skill);
 
@@ -569,8 +517,8 @@ void RPTnsLytPosSelect::Name::OnUpdate() {
  * @brief Shows the question mark while nobody controls the character
  */
 void RPTnsLytPosSelect::Question::OnUpdate() {
-    RPTnsPlayerView* pPlayer =
-        lbl_804BF768->mpPlayerManager->mpPlayers[mPlayer];
+    RPTnsPlayer* pPlayer =
+        RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(mPlayer);
 
     BOOL isShow = pPlayer->mDataIndex == 0;
 
@@ -584,8 +532,11 @@ void RPTnsLytPosSelect::Question::OnUpdate() {
 
     mIsShow = isShow;
 
-    nw4r::math::VEC3 pos(mPos.x, mPos.y, 0.0f);
-    fn_8023191C(lbl_804BF768->mpDrawManager, &pos, &pos);
+    nw4r::math::VEC3 pos;
+    pos.x = mPos.x;
+    pos.y = mPos.y;
+    pos.z = 0.0f;
+    RPTnsMain::GetInstance()->GetDrawManager()->AdjustAspect(&pos, &pos);
     mpPanes[EPane_Root]->SetTranslate(pos);
 
     mpLayout->calc();
@@ -625,24 +576,24 @@ void RPTnsLytPosSelect::UpdateCursors() {
             if (RP_GET_CORE_CTRL(rCursor.mChan)->getCursorTrig() &
                 (EGG::cCORE_BUTTON_RIGHT | EGG::cCORE_FSSTICK_RIGHT)) {
                 rCursor.mpButton =
-                    rCursor.mpButton->mpNext[Button::ENext_Right];
+                    rCursor.mpButton->mpRight;
                 rCursor.mStartPos = rCursor.mDrawPos;
                 rCursor.mRatio = 0.0f;
             } else if (RP_GET_CORE_CTRL(rCursor.mChan)->getCursorTrig() &
                        (EGG::cCORE_BUTTON_LEFT | EGG::cCORE_FSSTICK_LEFT)) {
-                rCursor.mpButton = rCursor.mpButton->mpNext[Button::ENext_Left];
+                rCursor.mpButton = rCursor.mpButton->mpLeft;
                 rCursor.mStartPos = rCursor.mDrawPos;
                 rCursor.mRatio = 0.0f;
             }
 
             if (RP_GET_CORE_CTRL(rCursor.mChan)->getCursorTrig() &
                 (EGG::cCORE_BUTTON_UP | EGG::cCORE_FSSTICK_UP)) {
-                rCursor.mpButton = rCursor.mpButton->mpNext[Button::ENext_Up];
+                rCursor.mpButton = rCursor.mpButton->mpUp;
                 rCursor.mStartPos = rCursor.mDrawPos;
                 rCursor.mRatio = 0.0f;
             } else if (RP_GET_CORE_CTRL(rCursor.mChan)->getCursorTrig() &
                        (EGG::cCORE_BUTTON_DOWN | EGG::cCORE_FSSTICK_DOWN)) {
-                rCursor.mpButton = rCursor.mpButton->mpNext[Button::ENext_Down];
+                rCursor.mpButton = rCursor.mpButton->mpDown;
                 rCursor.mStartPos = rCursor.mDrawPos;
                 rCursor.mRatio = 0.0f;
             }
@@ -717,8 +668,9 @@ void RPTnsLytPosSelect::UpdateCursors() {
                 rCursor.mStartPos.y +
                 rCursor.mRatio * (target.y - rCursor.mStartPos.y);
 
+            EGG::Vector2f drawPos(rCursor.mDrawPos.x, rCursor.mDrawPos.y);
             RPSysCursorDrawMgr::GetInstance()->setPlayerCursorPos(
-                EGG::Vector2f(rCursor.mDrawPos.x, rCursor.mDrawPos.y),
+                drawPos,
                 static_cast<RPSysCursorDrawMgr::EPlayer>(rCursor.mChan), true);
             rCursor.mIsValid = TRUE;
         } else {
@@ -732,8 +684,8 @@ void RPTnsLytPosSelect::UpdateCursors() {
 void RPTnsLytPosSelect::UpdateButtons() {
     int i = EButton_Back - EButton_Game0;
     do {
-        BOOL isBack = i == EButton_Back - EButton_Game0;
         Button* pButton = &mButtons[EButton_Game0 + i];
+        BOOL isBack = i == EButton_Back - EButton_Game0;
         RPSysLytBounding* pBounding =
             RPSysLayout::castToBounding(mpPanes[EPane_Bounding0 + i]);
 
@@ -743,7 +695,9 @@ void RPTnsLytPosSelect::UpdateButtons() {
         int j = mCursorNum - 1;
         do {
             Cursor& rCursor = mCursors[j];
-            EGG::Vector2f point(rCursor.mPos.x, rCursor.mPos.y);
+            EGG::Vector2f point;
+            point.x = rCursor.mPos.x;
+            point.y = rCursor.mPos.y;
 
             if (pButton->mIsForce ||
                 (mpLayout->isInsideBounding(pBounding, point) &&
@@ -774,9 +728,8 @@ void RPTnsLytPosSelect::UpdateButtons() {
 
                             int k = PLAYER_MAX - 1;
                             do {
-                                fn_8023EF1C(lbl_804BF768->mpPlayerManager
-                                                ->mpMoveSelects[k],
-                                            FALSE);
+                                RPTnsMain::GetInstance()->GetPlayerManager()
+                                                ->mpMoveSelects[k]->SetHover(FALSE);
                             } while (--k >= 0);
                         }
                     }
@@ -836,7 +789,12 @@ void RPTnsLytPosSelect::UpdatePlayers() {
     do {
         Button* pButton = &mButtons[EButton_Player0 + i];
 
-        f32 radius = pButton->mState == Button::EState_Focus ? 85.0f : 75.0f;
+        f32 radius;
+        if (pButton->mState == Button::EState_Focus) {
+            radius = 85.0f;
+        } else {
+            radius = 75.0f;
+        }
         radius *= radius;
 
         BOOL isHover = FALSE;
@@ -846,21 +804,23 @@ void RPTnsLytPosSelect::UpdatePlayers() {
             Cursor& rCursor = mCursors[j];
 
             if (rCursor.mpHover == NULL && rCursor.mIsValid) {
-                nw4r::math::VEC2 diff = rCursor.mPos - pButton->mPos;
+                nw4r::math::VEC2 diff;
+                diff.x = rCursor.mPos.x - pButton->mPos.x;
+                diff.y = rCursor.mPos.y - pButton->mPos.y;
 
                 if (diff.x * diff.x + diff.y * diff.y <= radius) {
                     rCursor.mpHover = pButton;
                     isHover = TRUE;
 
-                    RPTnsPlayerManagerView* pMgr =
-                        lbl_804BF768->mpPlayerManager;
-                    RPTnsPlayerDataView* pData = pMgr->mpPlayers[i]->mpData;
+                    RPTnsPlayerManager* pMgr =
+                        RPTnsMain::GetInstance()->GetPlayerManager();
+                    RPTnsPlayerData* pData = pMgr->mpPlayers[i]->mpData;
 
                     if (RP_GET_CORE_CTRL(rCursor.mChan)
                             ->downTrigger(EGG::cCORE_BUTTON_A)) {
-                        if (rCursor.mChan == pData->mChan) {
-                            fn_80220C08(pMgr, i, 0);
-                            fn_80220BDC(pMgr, i, 0);
+                        if (rCursor.mChan == pData->GetChannel()) {
+                            pMgr->SetPlayerData(i, 0);
+                            pMgr->SetCtrl(i, 0);
 
                             RPSndAudioMgr::GetInstance()
                                 ->startSystemSeWithRemote(0x15u,
@@ -870,8 +830,8 @@ void RPTnsLytPosSelect::UpdatePlayers() {
 
                             StartEffect(i, rCursor.mChan, TRUE);
                         } else {
-                            fn_80220C08(pMgr, i, j + 1);
-                            fn_80220BDC(pMgr, i, 1);
+                            pMgr->SetPlayerData(i, j + 1);
+                            pMgr->SetCtrl(i, 1);
 
                             RPSndAudioMgr::GetInstance()
                                 ->startSystemSeWithRemote(0x13u,
@@ -886,7 +846,7 @@ void RPTnsLytPosSelect::UpdatePlayers() {
             }
         } while (--j >= 0);
 
-        fn_8023EF1C(lbl_804BF768->mpPlayerManager->mpMoveSelects[i], isHover);
+        RPTnsMain::GetInstance()->GetPlayerManager()->mpMoveSelects[i]->SetHover(isHover);
 
         if (isHover) {
             pButton->mState = Button::EState_Focus;
@@ -897,12 +857,19 @@ void RPTnsLytPosSelect::UpdatePlayers() {
 }
 
 void RPTnsLytPosSelect::StartEffect(int player, int chan, BOOL isCancel) {
-    f32 offset =
-        fn_8021CB1C(lbl_804BF768->mpPlayerManager->mpPlayers[player]) ? -10.0f
-                                                                      : 10.0f;
+    Button* pButton = &mButtons[player];
 
-    nw4r::math::VEC3 pos(mButtons[player].mPos.x + offset,
-                         mButtons[player].mPos.y, 0.0f);
+    f32 offset;
+    if (RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(player)->GetTeam() == 0) {
+        offset = 10.0f;
+    } else {
+        offset = -10.0f;
+    }
+
+    nw4r::math::VEC3 pos;
+    pos.x = pButton->mPos.x + offset;
+    pos.y = pButton->mPos.y;
+    pos.z = 0.0f;
 
     const char* const names[2][4] = {
         {"Tns_choice_blue", "Tns_choice_red", "Tns_choice_green",
@@ -911,8 +878,14 @@ void RPTnsLytPosSelect::StartEffect(int player, int chan, BOOL isCancel) {
          "Tns_ply_cancel_yellow"}};
     const char* const cpuNames[2] = {"Tns_choice_cpu", "Tns_choice_cpu"};
 
-    RPSysEffect effect(chan >= 0 ? names[isCancel][chan] : cpuNames[isCancel],
-                       0, 0);
+    const char* pName;
+    if (chan >= 0) {
+        pName = names[isCancel][chan];
+    } else {
+        pName = cpuNames[isCancel];
+    }
+
+    RPSysEffect effect(pName, 0, 0);
     effect.create();
     effect.setPos(pos);
     effect.update();
@@ -933,11 +906,11 @@ int RPTnsLytPosSelect::Button::Update(BOOL isHover, BOOL isPush) {
         if (isHover) {
             if (isPush) {
                 mState = EState_Push;
-                StartAnm(FALSE);
+                StartAnm();
                 result = EResult_Push;
             } else {
                 mState = EState_Focus;
-                StartAnm(FALSE);
+                StartAnm();
             }
         }
         break;
@@ -947,18 +920,18 @@ int RPTnsLytPosSelect::Button::Update(BOOL isHover, BOOL isPush) {
         if (isHover) {
             if (isPush) {
                 mState = EState_Push;
-                StartAnm(FALSE);
+                StartAnm();
                 result = EResult_Push;
             }
         } else {
             mState = EState_Off;
-            StartAnm(TRUE);
+            StartAnm();
         }
         break;
     }
 
     case EState_Push: {
-        result = mpAnms[EState_Push]->isFinished() ? EResult_End : EResult_Push;
+        result = EResult_Push + mpAnms[EState_Push]->isFinished();
         break;
     }
     }

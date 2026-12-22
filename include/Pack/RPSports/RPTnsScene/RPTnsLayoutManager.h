@@ -41,6 +41,10 @@ public:
     void UserDraw();
     void PauseCallBack(bool enter);
 
+    RPTnsLytPosSelect* GetLytPosSelect() const {
+        return mpLytPosSelect;
+    }
+
 public:
     void* mpLayouts; // at 0x4, ring list (0x14, 11 slots) of RPTnsLytBase*
     RPTnsServerIcon2D* mpServerIcon;             // at 0x8

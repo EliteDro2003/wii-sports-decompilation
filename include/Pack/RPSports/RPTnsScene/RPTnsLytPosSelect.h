@@ -76,6 +76,19 @@ public:
      */
     void StartEffect(int player, int chan, BOOL isCancel);
 
+    /**
+     * @brief Gets the button that was pressed, or a negative value
+     */
+    s32 GetPushButton() const {
+        return mPushButton;
+    }
+    /**
+     * @brief Gets the pressed button after its animation, or a negative value
+     */
+    s32 GetEndButton() const {
+        return mEndButton;
+    }
+
 private:
     enum EPane {
         EPane_Button0,
@@ -119,8 +132,6 @@ private:
      * @brief Something that a cursor can select
      */
     struct Button {
-        enum ENext { ENext_Right, ENext_Left, ENext_Up, ENext_Down, ENext_Max };
-
         enum EState {
             EState_Off,   //!< No cursor points at the button
             EState_Focus, //!< A cursor points at the button
@@ -135,17 +146,19 @@ private:
             EResult_End,  //!< The push animation has finished
         };
 
-        Button() : mPos(RPUtlDirMath::VEC2_ZERO), mState(0), mIsForce(FALSE) {
-            mpNext[ENext_Right] = NULL;
-            mpNext[ENext_Left] = NULL;
-            mpNext[ENext_Up] = NULL;
-            mpNext[ENext_Down] = NULL;
-        }
+        Button()
+            : mpRight(NULL),
+              mpLeft(NULL),
+              mpUp(NULL),
+              mpDown(NULL),
+              mPos(RPUtlDirMath::VEC2_ZERO),
+              mState(EState_Off),
+              mIsForce(FALSE) {}
 
         int Update(BOOL isHover, BOOL isPush);
 
-        void StartAnm(BOOL isReverse) {
-            if (isReverse) {
+        void StartAnm() {
+            if (mState == EState_Off) {
                 mpAnms[mState]->playFromEnd();
                 mpAnms[mState]->setPlayMode(RPSysFrameCtrl::cPlayMode_Rewind);
                 mpAnms[mState]->setRate(-1.0f);
@@ -156,7 +169,10 @@ private:
             }
         }
 
-        Button* mpNext[ENext_Max];          // at 0x0
+        Button* mpRight;                    // at 0x0
+        Button* mpLeft;                     // at 0x4
+        Button* mpUp;                       // at 0x8
+        Button* mpDown;                     // at 0xC
         nw4r::math::VEC2 mPos;              // at 0x10
         s32 mState;                         // at 0x18
         RPSysLytAnmObj* mpAnms[EState_Max]; // at 0x1C
@@ -200,7 +216,9 @@ private:
      */
     class Name : public RPTnsLytBase {
     public:
-        explicit Name(int player) : mPlayer(player), mFlags(0) {}
+        explicit Name(int player) : mFlags(0) {
+            mPlayer = player;
+        }
         virtual ~Name(); // at 0x8
 
         virtual void OnLoadResource() override; // at 0xC
@@ -221,11 +239,8 @@ private:
         }
 
         BOOL IsFinishedOut() {
-            if (!(mFlags & EFlag_Out)) {
-                return FALSE;
-            }
-
-            return mpAnms[EAnm_Out]->isFinished();
+            return !(mFlags & EFlag_Out) ? FALSE
+                                         : mpAnms[EAnm_Out]->isFinished();
         }
 
     private:
@@ -334,6 +349,20 @@ private:
     bool IsClosed() {
         return IsLayoutClosed() && !(mFlags & EFlag_NameShow);
     }
+
+    /**
+     * @brief Creates the animations of one button
+     */
+    void CreateButtonAnm(int button, RPSysLytResAccessor* pAccessor,
+                         const char* pActiveName, const char* pPushName) {
+        mButtons[button].mpAnms[Button::EState_Focus] =
+            mpLayout->createAnmObj(NULL, pAccessor, pActiveName);
+        mButtons[button].mpAnms[Button::EState_Off] =
+            mpLayout->createAnmObj(NULL, pAccessor, pActiveName);
+        mButtons[button].mpAnms[Button::EState_Push] =
+            mpLayout->createAnmObj(NULL, pAccessor, pPushName);
+    }
+
 
     /**
      * @brief Selects the characters that the cursors point at
