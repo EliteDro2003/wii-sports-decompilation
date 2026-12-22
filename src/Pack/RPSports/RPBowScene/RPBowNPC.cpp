@@ -21,7 +21,7 @@ void fn_80334270(RPBowNPCPlayer* pContext);
 void initNpcContext(RPBowNPCPlayer* pContext, int laneIdx, int npcIdx);
 PinStatus fn_80324994(RPBowLane* pLaneContext);
 void CalculateNpcBallTransform(nw4r::math::MTX34* pOutMtx, const RPBowNPCPlayer* pContext);
-nw4r::math::VEC3 CalculateNpcThrowVelocity(const RPBowNPC* pMgr, const nw4r::math::VEC3& rBallPos, const PinStatus& rPinStatus);
+nw4r::math::VEC3 CalculateNpcThrowVelocity(const RPBowNPC* pMgr, nw4r::math::VEC3& rBallPos, const PinStatus& rPinStatus);
 nw4r::math::VEC3 updateNpcLane(const RPBowNPCPlayer* pContext);
 
 // The lane's sound object, as this unit uses it
@@ -501,7 +501,7 @@ static inline nw4r::math::MTX34 GetPinMatrix(const RPBowNPC* pMgr,
  * @return Throw velocity
  */
 nw4r::math::VEC3 CalculateNpcThrowVelocity(const RPBowNPC* pMgr,
-                                           const nw4r::math::VEC3& rBallPos,
+                                           nw4r::math::VEC3& rBallPos,
                                            const PinStatus& rPinStatus) {
     int target = 0;
     for (int i = 9; i >= 0; i--) {
@@ -514,8 +514,6 @@ nw4r::math::VEC3 CalculateNpcThrowVelocity(const RPBowNPC* pMgr,
                             GetPinMatrix(pMgr, target)._13,
                             GetPinMatrix(pMgr, target)._23);
 
-    // TODO: 4 lines differ. The original loads rBallPos.z after storing dir.x
-    // and dir.y, as if the two could overlap.
     nw4r::math::VEC3 dir = pinPos - rBallPos;
     dir.y = 0.0f;
     PSVECNormalize(dir, dir);
