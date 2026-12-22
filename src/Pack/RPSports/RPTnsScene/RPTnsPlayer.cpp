@@ -1,3 +1,5 @@
+#include <Pack/RPGraphics.h>
+
 #include <Pack/RPSports/RPTnsScene/RPTnsAvatarBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsBallManager.h>
@@ -17,7 +19,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSwing.h>
 
-#include <Pack/RPGraphics.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsFaceChanger.h>
 #include <Pack/RPUtility/RPUtlRand.h>
@@ -275,7 +276,8 @@ void RPTnsPlayer::Calc() {
         nw4r::math::MTX34 mtx;
         RPUtlDir dir = RPUtlDirMath::DIR_IDENTITY;
         if (pCamera->mDir.x.x < 0.0f) {
-            dir.x.x = dir.z.z = -1.0f;
+            dir.z.z = -1.0f;
+            dir.x.x = -1.0f;
         }
 
         nw4r::math::VEC3 pos;

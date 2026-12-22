@@ -82,21 +82,45 @@ public:
      * @return Whether the element was in the queue
      */
     BOOL Remove(T data) {
+        // NOTE: The steps are written out, because MWCC reads mpLast again
+        // for each call of an inline step function
+        // TODO: RPTnsPlayer::RemoveBall keeps the queue in r5 and the end in
+        // r6, the original has them the other way round
         for (T* p = mpHead; p != mpTail; p = Next(p)) {
             if (data == *p) {
-                for (T* pNext = Next(p); pNext != mpTail;
-                     pNext = Next(pNext)) {
+                T* pTail;
+                T* pNext = p + 1;
+                if (pNext > mpLast) {
+                    pNext = mpBegin;
+                }
+
+                while (pNext != mpTail) {
                     if (pNext == mpIter) {
                         mpIter = p;
                     }
                     *p = *pNext;
                     p = pNext;
+
+                    T* pTemp = pNext + 1;
+                    if (pTemp > mpLast) {
+                        pTemp = mpBegin;
+                    }
+                    pNext = pTemp;
                 }
 
                 if (mpTail == mpIter) {
-                    mpIter = mpTail = Prev(mpTail);
+                    pTail = mpTail - 1;
+                    if (pTail < mpBegin) {
+                        pTail = mpLast;
+                    }
+                    mpTail = pTail;
+                    mpIter = pTail;
                 } else {
-                    mpTail = Prev(mpTail);
+                    pTail = mpTail - 1;
+                    if (pTail < mpBegin) {
+                        pTail = mpLast;
+                    }
+                    mpTail = pTail;
                 }
                 return TRUE;
             }
@@ -122,13 +146,6 @@ private:
         p++;
         if (p > mpLast) {
             p = mpBegin;
-        }
-        return p;
-    }
-    T* Prev(T* p) const {
-        p--;
-        if (p < mpBegin) {
-            p = mpLast;
         }
         return p;
     }

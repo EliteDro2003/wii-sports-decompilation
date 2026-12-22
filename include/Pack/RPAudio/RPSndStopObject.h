@@ -15,24 +15,30 @@
  *
  * NOTE: The names of the class and its functions are guesses.
  */
-class RPSndStopObject : public TRPSndObject<4> {
+template <int N> class TRPSndStopObject : public TRPSndObject<N> {
 public:
-    RPSndStopObject()
-        : TRPSndObject<4>(RPSndAudioMgr::GetInstance()->getPlayer(),
-                          *smCommon3DManager[0]) {}
+    TRPSndStopObject()
+        : TRPSndObject<N>(RPSndAudioMgr::GetInstance()->getPlayer(),
+                          *TRPSndObject<N>::smCommon3DManager[0]) {}
 
-    virtual ~RPSndStopObject() {
+    virtual ~TRPSndStopObject() {
         for (u32 i = 0; i < RPSndUtility::getPlayer()->GetSoundPlayerCount();
              i++) {
             RPSndUtility::getPlayer()->GetSoundPlayer(i).StopAllSound(0);
         }
     }
 
+    // NOTE: getSoundId must use another member of the template, to match the
+    // order of the functions. The name of this one is a guess.
+    static u32 getOffsetId(u32 id, int offset) {
+        return id + offset;
+    }
+
     /**
      * @brief Gets the ID of a sound that comes after another one
      */
     virtual u32 getSoundId(u32 id, int offset) { // at 0xD0
-        return id + offset;
+        return getOffsetId(id, offset);
     }
     /**
      * @brief Gets the name of a sound that comes after another one
@@ -51,6 +57,9 @@ public:
         return getSoundId(static_cast<u32>(id), offset);
     }
 };
+
+//! Shorthand for default specialization
+typedef TRPSndStopObject<RP_MAX_CONTROLLERS> RPSndStopObject;
 
 //! @}
 
