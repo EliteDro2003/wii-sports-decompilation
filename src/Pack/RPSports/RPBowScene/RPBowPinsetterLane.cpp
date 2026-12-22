@@ -28,7 +28,7 @@ static inline void ResetBasis(PinPhysicsBody* p) {
  *
  * @param isNewRack Flag indicating if this is a new rack
  */
-void RPBowLane::resetPinSetterState(u8 isNewRack) {
+void RPBowLane::resetPinSetterState(bool isNewRack) {
     memset(&setterAnimation, 0, 0x10);
     setterAnimation.isNewRack = isNewRack;
 
