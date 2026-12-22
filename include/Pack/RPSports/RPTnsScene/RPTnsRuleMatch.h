@@ -1,0 +1,111 @@
+#ifndef RP_SPORTS_TNS_RULE_MATCH_H
+#define RP_SPORTS_TNS_RULE_MATCH_H
+#include <Pack/types_pack.h>
+
+#include <Pack/RPSports/RPTnsScene/RPTnsRuleBase.h>
+#include <nw4r/math.h>
+
+//! @addtogroup rp_tns
+//! @{
+
+// NOTE: Only the class name is official (from the unit name). The rest are
+// guesses.
+
+/**
+ * @brief Rule of a match
+ */
+class RPTnsRuleMatch : public RPTnsRuleBase {
+public:
+    enum { cTeamNum = 2, cSetNum = 5 };
+
+    /**
+     * @brief How the last ball ended
+     */
+    enum EBallResult {
+        EBallResult_None,
+        EBallResult_Out,
+        EBallResult_Fault,
+        EBallResult_DoubleFault,
+        EBallResult_Let,
+    };
+
+    /**
+     * @brief What the last point ended
+     */
+    enum EResult {
+        EResult_Point,
+        EResult_Game,
+        EResult_Set,
+        EResult_Match,
+    };
+
+    /**
+     * @brief Caption for the next point: what it can end
+     */
+    enum EText {
+        EText_None,
+        EText_Match = 2,
+        EText_Game,  //!< The server can win the game
+        EText_Break, //!< The other team can win the game
+    };
+
+public:
+    RPTnsRuleMatch();
+    virtual ~RPTnsRuleMatch(); // at 0x8
+
+    virtual void OnReset() override;      // at 0xC
+    virtual void Calc() override;         // at 0x10
+    virtual void OnStartPoint() override; // at 0x14
+    virtual void OnShot(RPTnsPlayer* pPlayer,
+                        BOOL isAfter) override; // at 0x18
+    virtual void OnBallEvent(RPTnsBall* pBall,
+                             int event) override; // at 0x1C
+
+    /**
+     * @brief Starts the first point of the match
+     */
+    void StartMatch();
+    /**
+     * @brief Starts the first point of a game
+     */
+    void StartGame();
+
+    BOOL IsScore(int score0, int score1) const {
+        return mScores[0] == score0 && mScores[1] == score1;
+    }
+
+private:
+    void AddPoint(RPTnsBall* pBall, int team);
+    void AddGame(int team) DECOMP_DONT_INLINE;
+
+    /**
+     * @brief Gets the team of a player
+     */
+    int GetTeam(int player) const {
+        return mIsCourtChanged ^ (mPositions[player] & 1);
+    }
+
+public:
+    int mGames[cTeamNum][cSetNum]; // at 0x38, games won in each set
+    int mSets[cTeamNum];           // at 0x60, sets won
+    int mScores[cTeamNum];         // at 0x68, points in this game
+    int mText; // at 0x70, EText
+    int unk74;                     // at 0x74
+    int mSet;                      // at 0x78, current set
+    int mGameCount;                // at 0x7C, games played
+    int mBallResult; // at 0x80, EBallResult
+    int mFaultNum;                 // at 0x84, -1 before the first serve
+    int mResult;                   // at 0x88, EResult
+    int unk8C;                     // at 0x8C
+    int mDeuceNum;                 // at 0x90
+    int mWinner; // at 0x94, team that won the last point
+    int mPointPlayer; // at 0x98, player that won the last point
+    int mLastPlayer;               // at 0x9C, last player that hit the ball
+    nw4r::math::VEC3 mBallPos;     // at 0xA0, where the last point ended
+    int mGameNum;                  // at 0xAC, games to win a set
+    int mServeTimer;               // at 0xB0, frames until the server is called
+};
+
+//! @}
+
+#endif

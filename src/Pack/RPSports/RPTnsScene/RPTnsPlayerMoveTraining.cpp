@@ -49,14 +49,14 @@ void RPTnsPlayerMoveTraining::OnStartPoint() {
 /**
  * @brief Saves the state of this object
  */
-void RPTnsPlayerMoveTraining::VF_0x2C() {
+void RPTnsPlayerMoveTraining::SaveState() {
     std::memcpy(mpState, this, sizeof(RPTnsPlayerMoveTraining));
 }
 
 /**
  * @brief Loads the state of this object
  */
-void RPTnsPlayerMoveTraining::VF_0x30() {
+void RPTnsPlayerMoveTraining::LoadState() {
     std::memcpy(this, mpState, sizeof(RPTnsPlayerMoveTraining));
 }
 

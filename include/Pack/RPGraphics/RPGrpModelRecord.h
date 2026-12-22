@@ -220,6 +220,26 @@ public:
      */
     void Calc(RPGrpModel* pModel);
 
+    /**
+     * @brief Requests recording of the current pose
+     *
+     * @param frame Index of the frame to record
+     */
+    void SetRecord(u16 frame) {
+        mFlags |= EFlag_Record;
+        mRecordFrame = frame;
+    }
+
+    /**
+     * @brief Requests playback of the recorded data
+     *
+     * @param frame Playback time
+     */
+    void SetPlay(f32 frame) {
+        mFlags |= EFlag_Play;
+        mPlayFrame = frame;
+    }
+
 private:
     /**
      * @brief Gets the number of matrices to record

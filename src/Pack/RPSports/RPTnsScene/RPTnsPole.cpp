@@ -14,7 +14,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerData.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPole.h>
-#include <Pack/RPSports/RPTnsScene/RPTnsRuleBase.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsRuleNeraiuchi.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
 #include <Pack/RPUtility/RPUtlDirMath.h>
@@ -22,12 +22,6 @@
 #include <Pack/RPUtility/RPUtlModel.h>
 
 #include <egg/gfxe.h>
-
-// TODO: use RPTnsRuleNeraiuchi.h
-class RPTnsRuleNeraiuchi : public RPTnsRuleBase {
-public:
-    void StartTimer();
-};
 
 /**
  * @brief Flags for RPTnsBall::AddHit

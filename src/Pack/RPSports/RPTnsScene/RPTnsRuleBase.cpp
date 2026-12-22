@@ -4,15 +4,12 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsBallManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLayoutManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsMiss2D.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsReplay.h>
 
 #include <Pack/RPAudio.h>
 #include <Pack/RPUtility.h>
-
-// TODO: Member of RPTnsMiss2D, which has no header yet
-extern "C" void fn_80241FD4(RPTnsMiss2D* pMiss, const nw4r::math::VEC3* pPos,
-                            int type, int time);
 
 RPTnsRuleBase::RPTnsRuleBase() {}
 
@@ -98,6 +95,5 @@ int RPTnsRuleBase::GetOpponent(int player) const {
 void RPTnsRuleBase::ShowMiss(RPTnsBall* pBall, int type, int time) {
     nw4r::math::VEC3 pos = pBall->GetPos();
     pos.y -= RPTnsMain::GetInstance()->GetBallManager()->mRadius;
-    fn_80241FD4(RPTnsMain::GetInstance()->GetLayoutManager()->mpMiss, &pos, type,
-                time);
+    RPTnsMain::GetInstance()->GetLayoutManager()->mpMiss->Show(pos, type, time);
 }

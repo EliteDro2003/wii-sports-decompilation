@@ -8,7 +8,10 @@
 //! @{
 
 // Forward declarations
+class RPGrpModel;
+class RPGrpModelRecord;
 class RPTnsBall;
+template <typename T> class RPTnsObjPool;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -19,9 +22,13 @@ class RPTnsBall;
 class RPTnsBallManager : public RP_DEBUG_STUB_2 {
 public:
     RPTnsBallManager();
-    virtual ~RPTnsBallManager(); // at 0x8
+    virtual ~RPTnsBallManager() {} // at 0x8
 
     void LoadResource();
+    /**
+     * @brief Creates the record of the balls for the replay
+     */
+    void CreateRecord(u16 frames, RPGrpModel* pModel);
     void Reset();
     /**
      * @brief Releases every ball
@@ -58,16 +65,15 @@ private:
     void CollideBalls();
 
 public:
-    int mBallNum;  // at 0x4
-    void* mpPool;  // at 0x8, object pool (0x14): balls 0x4, count 0x8, active
-                   // list 0xC, free list 0x10. Class not written yet
-    f32 mRadius;   // at 0xC
-    f32 mRadiusSq; // at 0x10
-    f32 unk14;     // at 0x14
-    f32 unk18;     // at 0x18, square of unk14
-    f32 unk1C;     // at 0x1C
-    f32 unk20;     // at 0x20
-    int unk24;     // at 0x24
+    int mBallNum;                    // at 0x4
+    RPTnsObjPool<RPTnsBall>* mpPool; // at 0x8
+    f32 mRadius;                     // at 0xC
+    f32 mRadiusSq;                   // at 0x10
+    f32 mDiameter;                   // at 0x14
+    f32 mDiameterSq;                 // at 0x18
+    f32 mDistPerDegree;              // at 0x1C, distance rolled per degree
+    f32 mDegreePerDist;              // at 0x20
+    RPGrpModelRecord* mpRecord;      // at 0x24, shared by every ball
 };
 
 //! @}
