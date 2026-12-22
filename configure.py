@@ -1645,7 +1645,7 @@ config.libs = [
         "progress_category": "golf",  # str | List[str]
         "objects": [
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolScene.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolMain.cpp"),
+            Object(Matching, "Pack/RPSports/RPGolScene/RPGolMain.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolResourceManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolCameraManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolModel.cpp"),
