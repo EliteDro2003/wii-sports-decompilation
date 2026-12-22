@@ -61,8 +61,8 @@ struct RPBowLaneStatusView {
     s32 limit;    // at 0xB8
     PinStatus pins; // at 0xBC
 
-    void SetPins(const PinStatus& p) { pins = p; }
-    inline void RecordThrow(const PinStatus& rResult);
+    void SetPins(PinStatus p) { pins = p; }
+    inline void RecordThrow(PinStatus result);
     s32 current;  // at 0xD0
     bool flagD4;  // at 0xD4
     u8 _D5[0x3];
@@ -218,22 +218,22 @@ extern "C" void fn_80344400(RPBowStartScene* pScene);
 
 extern "C" void fn_80347C9C(RPBowSequenceControllers* pCtrl, s32 playerNo);
 extern "C" void fn_80345D88(RPBowStartScene* pScene, u8 pos);
-void UpdatePinHitState(PinStatus* pOut, RPBowChallengeDataManager* pMgr, u32 status, u32 pos);
+PinStatus UpdatePinHitState(RPBowChallengeDataManager* pMgr, u32 status, u32 pos);
 extern "C" void fn_80347BA8(RPBowSequenceControllers* pCtrl);
 extern "C" void fn_803305D8(void* pGameMode);
 extern "C" void fn_8032F6A4(void* pGameMode, void* pModeVal, void* pMode);
 extern "C" void fn_803231A4(void* pOwner, void* pController, void* pHolder,
                             void* pLane, void* pData, u8 flag, f32 value);
 
-void fn_80324994(PinStatus* pPinStatus, RPBowLane* pLaneContext);
+PinStatus fn_80324994(RPBowLane* pLaneContext);
 extern "C" void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg);
 extern "C" void fn_8034588C(RPBowStartScene* pScene);
 
 // Records whether a throw cleared the lane, and moves to the next frame
-inline void RPBowLaneStatusView::RecordThrow(const PinStatus& rResult) {
+inline void RPBowLaneStatusView::RecordThrow(PinStatus result) {
     RPBowFrameRecord* pFrame = &frames[index];
     u8 cleared = 0;
-    if (rResult.getStandingPinCount() == 0) {
+    if (result.getStandingPinCount() == 0) {
         cleared = 1;
     }
     if (option) {
@@ -389,8 +389,7 @@ void fn_80345D88(RPBowStartScene* pScene, u8 pos) {
         pScene->pObstacleMgr->resetLaneObstacles(lane, pos, 0.0f);
         pScene->pObstacleMgr->updateObstacleCollisionBounds();
 
-        PinStatus pins;
-        UpdatePinHitState(&pins, pScene->pObstacleMgr, lane, pos);
+        PinStatus pins = UpdatePinHitState(pScene->pObstacleMgr, lane, pos);
         pScene->pLane->fn_80327330(&pins);
 
         pScene->snapshots[lane].pinCount = 0;
@@ -875,19 +874,14 @@ void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg) {
     // The lane status at 0x20CC is not named in the header yet
     *reinterpret_cast<s32*>(static_cast<RPBowLaneNagitaoshi*>(pScene->pLane)->pad_0x20CC) = status;
 
-    PinStatus pins;
-    UpdatePinHitState(&pins, pScene->pObstacleMgr, status, pos);
+    PinStatus pins = UpdatePinHitState(pScene->pObstacleMgr, status, pos);
     pScene->pLane->fn_80327330(&pins);
     pScene->pLane->resetPinSetterState(0);
     RPBowLane* pLane = pScene->pLane;
     pLane->field_1EC4 = 0;
     pLane->field_1EC0 = 0;
 
-    PinStatus copy;
-    PinStatus hit;
-    UpdatePinHitState(&hit, pScene->pObstacleMgr, status, pos);
-    copy = hit;
-    pScene->pStatus->SetPins(copy);
+    pScene->pStatus->SetPins(UpdatePinHitState(pScene->pObstacleMgr, status, pos));
 
     if (arg) {
         pScene->pHolder->reset(0, 1);
@@ -1179,11 +1173,7 @@ void fn_803433E4(RPBowStartScene* pScene) {
         pScene->mode = 4;
         pScene->step = -1;
 
-        PinStatus pins;
-        PinStatus result;
-        fn_80324994(&result, pScene->pLane);
-        pins = result;
-        pScene->pStatus->RecordThrow(pins);
+        pScene->pStatus->RecordThrow(fn_80324994(pScene->pLane));
         if (!pScene->keepPose) {
             fn_8034588C(pScene);
         }

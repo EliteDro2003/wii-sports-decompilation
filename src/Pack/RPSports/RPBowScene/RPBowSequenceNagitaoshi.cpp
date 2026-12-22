@@ -78,7 +78,7 @@ public:
     }
 
     inline void Reset(u8 allStrike, int stage, int dir);
-    inline void RecordThrow(PinStatus& rPins);
+    inline void RecordThrow(PinStatus result);
 };
 
 // The Power Throws lane as this unit uses it
@@ -161,7 +161,7 @@ void fn_80335DB0(RPBowStageSequence* pSeq);
 void fn_803363D0(RPBowStageSequence* pSeq);
 void fn_80337204(RPBowStageSequence* pSeq);
 }
-void fn_80324994(PinStatus* pPinStatus, RPBowLane* pLaneContext);
+PinStatus fn_80324994(RPBowLane* pLaneContext);
 
 /**
  * @brief Sets up the game flow and creates its sound actor
@@ -535,27 +535,27 @@ extern "C" void fn_80337204(RPBowStageSequence* pSeq) {
 }
 
 // Records a throw and sets up the pins for the next one
-inline void RPBowStageScore::RecordThrow(PinStatus& rPins) {
+inline void RPBowStageScore::RecordThrow(PinStatus result) {
     RPBowStageFrame* pFrame = &frames[frame];
     if (isAllStrike) {
-        rPins.pinBits[3] = 0;
-        rPins.pinBits[2] = 0;
-        rPins.pinBits[1] = 0;
-        rPins.pinBits[0] = 0;
+        result.pinBits[3] = 0;
+        result.pinBits[2] = 0;
+        result.pinBits[1] = 0;
+        result.pinBits[0] = 0;
     }
 
-    pFrame->throws[pFrame->throwNum] = rPins;
+    pFrame->throws[pFrame->throwNum] = result;
     pFrame->throwNum++;
-    lastPins = rPins;
-    pins = rPins;
+    lastPins = result;
+    pins = result;
     isStrike = 0;
     field_0x3D1 = 0;
 
-    if (rPins.getStandingPinCount() == 0) {
+    if (result.getStandingPinCount() == 0) {
         isStrike = 1;
     }
 
-    downNum = rPins.pinCount - rPins.getStandingPinCount();
+    downNum = result.pinCount - result.getStandingPinCount();
     pFrame->total += downNum;
     if (isStrike) {
         pFrame->total += downNum;
@@ -749,15 +749,8 @@ extern "C" void fn_803363D0(RPBowStageSequence* pSeq) {
 
         pSeq->pUi->SetThrowHint(0);
 
-        PinStatus pins;
-        PinStatus result;
-        fn_80324994(&result, pSeq->pLane);
-        pins = result;
-        pSeq->pScore->RecordThrow(pins);
-
-        PinStatus last;
-        fn_80324994(&last, pSeq->pLane);
-        pSeq->pLane->result = last;
+        pSeq->pScore->RecordThrow(fn_80324994(pSeq->pLane));
+        pSeq->pLane->result = fn_80324994(pSeq->pLane);
 
         pSeq->field_0x61 =
             (pSeq->pLane->field_0x2950 && !pSeq->pScore->VF_0x18()) || lost;

@@ -47,13 +47,7 @@ public:
     void update();
     void debugPrintNpcState();
 
-    inline RPBowNPC() {
-        mPinStatus.pinBits[3] = -1;
-        mPinStatus.pinBits[2] = -1;
-        mPinStatus.pinBits[1] = -1;
-        mPinStatus.pinBits[0] = -1;
-        mPinStatus.pinCount = 10;
-    }
+    inline RPBowNPC() {}
 
     nw4r::math::MTX34 getPinWorldMatrix(int pinIndex) const {
         if (pinIndex >= mpLaneContext->pinCount) {

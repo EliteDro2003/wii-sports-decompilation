@@ -22,6 +22,8 @@ struct RPBowCamParams {
 };
 
 struct RPBowIdQuad {
+    RPBowIdQuad();
+
     int ids[4];  // at 0x0
     int extra;   // at 0x10
 };
@@ -678,9 +680,8 @@ bool fn_80324548(void* /* pThis */, const nw4r::math::VEC3* pStart,
 
 #pragma push
 #pragma dont_inline on
-RPBowIdQuad* fn_80324AC0(RPBowIdQuad* p) {
-    fn_80324AF4(p, 10);
-    return p;
+RPBowIdQuad::RPBowIdQuad() {
+    fn_80324AF4(this, 10);
 }
 #pragma pop
 
@@ -710,7 +711,6 @@ void fn_80324AA0(RPBowIdQuad* p, int extra) {
  */
 void fn_8032781C(RPBowLane* pLane) {
     RPBowIdQuad status;
-    fn_80324AC0(&status);
     pLane->fn_80327330(reinterpret_cast<PinStatus*>(&status));
 }
 #pragma pop
@@ -857,25 +857,28 @@ struct RPBowPinLane {
 #pragma push
 #pragma dont_inline on
 /**
- * @brief Rebuilds the pin status from the pins that are still standing
+ * @brief Gets a pin status with the pins that are still standing
+ * @details Callers declare it as returning a PinStatus. RPBowIdQuad is this
+ * unit's overlay for that struct: the original calls the PinStatus constructor
+ * (0x80324AC0) out of line here.
  */
-void fn_80324994(PinStatus* pStatus, RPBowLane* pLane) {
+RPBowIdQuad fn_80324994(RPBowLane* pLane) {
+    RPBowIdQuad status;
     RPBowPinLane* pPins = reinterpret_cast<RPBowPinLane*>(pLane);
-    RPBowIdQuad* pQuad = reinterpret_cast<RPBowIdQuad*>(pStatus);
 
-    fn_80324AC0(pQuad);
-    fn_80324AA8(pQuad);
-    fn_80324AA0(pQuad, pPins->pinCount);
+    fn_80324AA8(&status);
+    fn_80324AA0(&status, pPins->pinCount);
 
     switch (pPins->field_0x1FFC) {
     case 0:
         for (int i = 0; i < pPins->pinCount; i++) {
             if (fn_803248F0(pPins->ppPins[i]) &&
                 !fn_8032498C(pPins->ppPins[i])) {
-                fn_80324A54(reinterpret_cast<RPBowFlagSet*>(pStatus), i);
+                fn_80324A54(reinterpret_cast<RPBowFlagSet*>(&status), i);
             }
         }
         break;
     }
+    return status;
 }
 #pragma pop

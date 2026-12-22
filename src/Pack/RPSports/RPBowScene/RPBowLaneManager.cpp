@@ -120,11 +120,6 @@ void RPBowLaneManager::resetLanePinsAndAnimations() {
     for (int i = 0; i < 7; i++) {
         RPBowLane* pLane = pLanes[i];
         PinStatus status;
-        status.pinBits[3] = -1;
-        status.pinBits[2] = -1;
-        status.pinBits[1] = -1;
-        status.pinBits[0] = -1;
-        status.pinCount = 10;
 
         pLane->fn_80327330(&status);
         pLanes[i]->resetPinSetterState(0);

@@ -277,11 +277,6 @@ void fn_80313E68(RPBowSceneRoot* pRoot) {
     if (pRoot->pLaneA != NULL) {
         RPBowLane* pLane = pRoot->pLaneA;
         PinStatus status;
-        status.pinBits[3] = -1;
-        status.pinBits[2] = -1;
-        status.pinBits[1] = -1;
-        status.pinBits[0] = -1;
-        status.pinCount = 10;
 
         pLane->fn_80327330(&status);
         pRoot->pLaneA->resetPinSetterState(0);
@@ -291,11 +286,6 @@ void fn_80313E68(RPBowSceneRoot* pRoot) {
     if (pRoot->pLaneB != NULL) {
         RPBowLane* pLane = pRoot->pLaneB;
         PinStatus status;
-        status.pinBits[3] = -1;
-        status.pinBits[2] = -1;
-        status.pinBits[1] = -1;
-        status.pinBits[0] = -1;
-        status.pinCount = 10;
 
         pLane->fn_80327330(&status);
         pRoot->pLaneB->resetPinSetterState(0);
