@@ -26,6 +26,15 @@ public:
     RPTnsBall();
     virtual ~RPTnsBall(); // at 0x8
 
+    /**
+     * @brief Stops the ball
+     */
+    void fn_80222B04();
+    /**
+     * @brief Predicts the ball after a number of steps
+     */
+    void fn_802233D8(int step, nw4r::math::VEC3* pPos, nw4r::math::VEC3* pVel);
+
 public:
     char unk44[0x1B0 - 0x44];
     BOOL mIsActive;             // at 0x1B0

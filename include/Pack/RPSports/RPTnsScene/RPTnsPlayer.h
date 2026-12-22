@@ -72,6 +72,10 @@ public:
      * players of an end
      */
     int GetFormation() const;
+    /**
+     * @brief Tests whether the ball goes to the player's end
+     */
+    BOOL fn_8021C480() const;
 
     /**
      * @brief Gets the player with this index XOR 1, 2 or 3

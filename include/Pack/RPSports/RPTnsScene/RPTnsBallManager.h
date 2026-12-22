@@ -9,6 +9,7 @@
 
 // Forward declarations
 class RPTnsBall;
+template <typename T> class RPTnsObjPool;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -58,9 +59,8 @@ private:
     void CollideBalls();
 
 public:
-    int mBallNum;  // at 0x4
-    void* mpPool;  // at 0x8, object pool (0x14): balls 0x4, count 0x8, active
-                   // list 0xC, free list 0x10. Class not written yet
+    int mBallNum;                    // at 0x4
+    RPTnsObjPool<RPTnsBall>* mpPool; // at 0x8
     f32 mRadius;   // at 0xC
     f32 mRadiusSq; // at 0x10
     f32 unk14;     // at 0x14
