@@ -53,9 +53,13 @@ public:
     virtual void Calculate();    // at 0x50
     virtual void Exit();         // at 0x54
 
+    /**
+     * @brief Gets the current TV mode (also used by RPSportsLytTopMenu)
+     */
+    static EGG::Screen::TVMode GetTVMode() DECOMP_DONT_INLINE;
+
 private:
     static void UnlockNextGame(bool);
-    static EGG::Screen::TVMode GetTVMode() DECOMP_DONT_INLINE;
 
     void CalcSlideIn();
     void CalcSlideOut();
