@@ -1,6 +1,13 @@
-#include <Pack/RPAudio.h>
-#include <Pack/RPKernel.h>
+#include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPKernel/RPSysController.h>
+#include <Pack/RPKernel/RPSysCursorDrawMgr.h>
+#include <Pack/RPKernel/RPSysLayout.h>
+#include <Pack/RPKernel/RPSysLytAnmObj.h>
+#include <Pack/RPKernel/RPSysLytResAccessor.h>
+#include <Pack/RPKernel/RPSysLytTextBox.h>
+#include <Pack/RPKernel/RPSysMessage.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLayoutButtonMgr.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLayoutUtility.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalExplain.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPUtility/RPUtlLytButton.h>
@@ -13,7 +20,6 @@
 // other names are guesses.
 
 extern "C" u32 fn_801D0120(s32 player);
-extern "C" nw4r::math::VEC2 fn_801D01F0(nw4r::lyt::Pane* pPane);
 
 namespace {
 
@@ -51,15 +57,15 @@ static const char* sPaneNames[3][2] = {
     {"P_gameScreen_00", "P_gameScreen_00"},
 };
 
+static const char* sPushAnmName = "training_01_pushA_00.brlan";
+static const char* sGameScreenAnmName = "training_01_tpaGameScreen_00.brlan";
+
 static const char* sTextNames[4] = {
     "T_gameTitle_00",
     "T_comment_00",
     "T_ok_00",
     "T_tairyoku_00",
 };
-
-static const char* sPushAnmName = "training_01_pushA_00.brlan";
-static const char* sGameScreenAnmName = "training_01_tpaGameScreen_00.brlan";
 
 /**
  * @brief Creates the resource accessor
@@ -92,28 +98,21 @@ void RPSportsLytPhysicalExplain::Load(EGG::Archive* pArchive) {
     mpGameScreenAnm =
         pLayout->createAnmObj(NULL, mpResAccessor, sGameScreenAnmName);
 
-    mpSportsMessage = new RPSysMessage(
-        RPSysResourceManager::GetMessageResource("sports_message.bmg"));
-    mpCommonMessage = new RPSysMessage(
-        RPSysResourceManager::GetMessageResource("common_message.bmg"));
+    void* pSportsBinary =
+        RPSysResourceManager::GetMessageResource("sports_message.bmg");
+    mpSportsMessage = new RPSysMessage(pSportsBinary);
+
+    void* pCommonBinary =
+        RPSysResourceManager::GetMessageResource("common_message.bmg");
+    mpCommonMessage = new RPSysMessage(pCommonBinary);
 
     mpInAlphaAnm = mpLayout->createAnmObj(
         NULL, mpResAccessor, "training_01_inAlphaFrame_00.brlan");
 }
 
 void RPSportsLytPhysicalExplain::Reset() {
-    RPSysLayout* pLayout = mpLayout;
+    ResetPanes();
 
-    mpOkButton->SetPane(pLayout->findPane("N_scene_00"));
-    mpOkButton->SetDefaultAnm(0);
-    mpOkButton->SetBringToFront(false);
-    mpOkButton->SetForceBind(false);
-    mpButtonMgr->Add(0, mpOkButton);
-
-    mpGameScreenPane = pLayout->findPane(sPaneNames[2][0]);
-    RPSysLayout::bindAnmObjToPane(mpGameScreenAnm, mpGameScreenPane, true);
-
-    mButtonState = EButtonState_Idle;
     mIsPointerValid = true;
     mUnk4D = false;
 
@@ -163,14 +162,7 @@ void RPSportsLytPhysicalExplain::SetEvent(int event) {
     mUnk24 = -1;
     mUnk8 = 2;
 
-    RPSysLytAnmObj* pAnm = mpGameScreenAnm;
-    mpLayout->unbindAnmObj(pAnm);
-    pAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
-    pAnm->setFrame(pAnm->getStartFrame());
-    pAnm->setFlags(0);
-    pAnm->setEnabled(0);
-    pAnm->setFrame(event);
-    RPSysLayout::bindAnmObjToPane(pAnm, mpGameScreenPane, true);
+    SetGameScreen(event);
 }
 
 /**
@@ -178,6 +170,19 @@ void RPSportsLytPhysicalExplain::SetEvent(int event) {
  */
 bool RPSportsLytPhysicalExplain::IsEnd() const {
     return mState == EState_End;
+}
+
+/**
+ * @brief Plays a sound effect at a button's position
+ */
+static inline void PlaySe(const char* pName, RPUtlLytButton* pButton) {
+    nw4r::math::VEC2 pos =
+        RPSportsLayoutUtility::GetPaneCenter(pButton->GetPane());
+    RP_GET_INSTANCE(RPSndAudioMgr)
+        ->startPointCursorSe(
+            pName, pos, 0.5f,
+            fn_801D0120(
+                RPSysCoreController::getActiveController()->getPlayerNo()));
 }
 
 /**
@@ -200,22 +205,8 @@ void RPSportsLytPhysicalExplain::UpdateButton() {
         }
     } else if (RPSysCoreController::getActiveController()->downTrigger(
                    WPAD_BUTTON_A)) {
-        {
-            nw4r::math::VEC2 pos = fn_801D01F0(mpOkButton->GetPane());
-            RP_GET_INSTANCE(RPSndAudioMgr)
-                ->startPointCursorSe(
-                    "RP_COMMON_SE_KEY_A_01_CTSP", pos, 0.5f,
-                    fn_801D0120(RPSysCoreController::getActiveController()
-                                    ->getPlayerNo()));
-        }
-        {
-            nw4r::math::VEC2 pos = fn_801D01F0(mpOkButton->GetPane());
-            RP_GET_INSTANCE(RPSndAudioMgr)
-                ->startPointCursorSe(
-                    "RP_COMMON_SE_KEY_A_01_TVSP", pos, 0.5f,
-                    fn_801D0120(RPSysCoreController::getActiveController()
-                                    ->getPlayerNo()));
-        }
+        PlaySe("RP_COMMON_SE_KEY_A_01_CTSP", mpOkButton);
+        PlaySe("RP_COMMON_SE_KEY_A_01_TVSP", mpOkButton);
 
         mButtonState = EButtonState_Pushed;
         mpButtonMgr->StartAnm(0, 3, mpLayout);
@@ -248,3 +239,41 @@ void RPSportsLytPhysicalExplain::Draw() {
 }
 
 void RPSportsLytPhysicalExplain::VF_0x1C() {}
+
+// The original has these two inlined into their only callers. The linker drops
+// the out-of-line copies, but the string pool order shows that they are defined
+// after every other function.
+
+/**
+ * @brief Sets the game screen picture for a fitness test event
+ *
+ * @param event Event index
+ */
+void RPSportsLytPhysicalExplain::SetGameScreen(int event) {
+    RPSysLytAnmObj* pAnm = mpGameScreenAnm;
+
+    mpLayout->unbindAnmObj(pAnm);
+    pAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
+    pAnm->reset();
+    pAnm->setFrame(event);
+    pAnm->stop();
+    RPSysLayout::bindAnmObjToPane(pAnm, mpGameScreenPane, true);
+}
+
+/**
+ * @brief Sets up the OK button and the game screen pane
+ */
+void RPSportsLytPhysicalExplain::ResetPanes() {
+    RPSysLayout* pLayout = mpLayout;
+
+    mpOkButton->SetPane(pLayout->findPane("N_scene_00"));
+    mpOkButton->SetDefaultAnm(0);
+    mpOkButton->SetBringToFront(false);
+    mpOkButton->SetForceBind(false);
+    mpButtonMgr->Add(0, mpOkButton);
+
+    mpGameScreenPane = pLayout->findPane(sPaneNames[2][0]);
+    RPSysLayout::bindAnmObjToPane(mpGameScreenAnm, mpGameScreenPane, true);
+
+    mButtonState = EButtonState_Idle;
+}
