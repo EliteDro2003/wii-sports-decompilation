@@ -136,7 +136,7 @@ public:
     void SetPaneVisible(int idx, bool visible);
     bool IsAnmFinished(int idx);
 
-private:
+protected:
     RPSysLytResAccessor* mpAccessor; // at 0x14
     RPSysLayout* mpLayout;           // at 0x18
     RPUtlLytAnm* mpAnms;             // at 0x1C
