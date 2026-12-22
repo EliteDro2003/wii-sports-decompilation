@@ -1484,7 +1484,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsLytTrainingRanking.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsLytTrainingResult.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalMenu.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalExplain.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalExplain.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsScore.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsLytReplay.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsMedalScoreData.cpp"),

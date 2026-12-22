@@ -85,6 +85,11 @@ public:
 
 private:
     /**
+     * @brief Starts waiting for the A button
+     */
+    void StartWait();
+
+    /**
      * @brief Sets the game screen picture for a fitness test event
      *
      * @param event Event index

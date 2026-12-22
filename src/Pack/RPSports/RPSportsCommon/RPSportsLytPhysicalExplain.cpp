@@ -154,14 +154,7 @@ void RPSportsLytPhysicalExplain::SetEvent(int event) {
     mpOkText = mpLayout->findTextBox(sTextNames[2]);
     mpOkText->setMessage(mpSportsMessage, sOkMsg.group, sOkMsg.idx);
 
-    mButtonState = EButtonState_Delay;
-    mState = EState_Wait;
-    mCursorPos.y = -5000.0f;
-    mIsPointerValid = false;
-    mUnk4D = true;
-    mUnk24 = -1;
-    mUnk8 = 2;
-
+    StartWait();
     SetGameScreen(event);
 }
 
@@ -240,9 +233,22 @@ void RPSportsLytPhysicalExplain::Draw() {
 
 void RPSportsLytPhysicalExplain::VF_0x1C() {}
 
-// The original has these two inlined into their only callers. The linker drops
-// the out-of-line copies, but the string pool order shows that they are defined
-// after every other function.
+// The original has these three inlined into their only callers. The linker drops
+// the out-of-line copies, but the string pool and .sdata2 order show that they
+// are defined after every other function.
+
+/**
+ * @brief Starts waiting for the A button
+ */
+void RPSportsLytPhysicalExplain::StartWait() {
+    mButtonState = EButtonState_Delay;
+    mState = EState_Wait;
+    mCursorPos.y = -5000.0f;
+    mIsPointerValid = false;
+    mUnk4D = true;
+    mUnk24 = -1;
+    mUnk8 = 2;
+}
 
 /**
  * @brief Sets the game screen picture for a fitness test event
@@ -254,7 +260,7 @@ void RPSportsLytPhysicalExplain::SetGameScreen(int event) {
 
     mpLayout->unbindAnmObj(pAnm);
     pAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
-    pAnm->reset();
+    pAnm->play();
     pAnm->setFrame(event);
     pAnm->stop();
     RPSysLayout::bindAnmObjToPane(pAnm, mpGameScreenPane, true);
