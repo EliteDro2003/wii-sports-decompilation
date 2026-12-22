@@ -576,14 +576,14 @@ void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
                         velB = pointB - prevB;
 
                         nw4r::math::VEC3 relVel = velB - velA;
+                        f32 speed =
+                            0.5f * nw4r::math::VEC3Dot(&normal, &relVel);
                         f32 speedA =
                             static_cast<f32>(std::fabs(
                                 nw4r::math::VEC3Dot(&normal, &velA)));
                         f32 speedB =
                             static_cast<f32>(std::fabs(
                                 nw4r::math::VEC3Dot(&normal, &velB)));
-                        f32 speed =
-                            0.5f * nw4r::math::VEC3Dot(&normal, &relVel);
                         if (speedA < lbl_804BF9C0) {
                             speedA = lbl_804BF9C0;
                         }
