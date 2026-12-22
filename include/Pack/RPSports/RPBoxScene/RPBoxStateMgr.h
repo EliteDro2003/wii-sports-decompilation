@@ -1,0 +1,109 @@
+#ifndef RP_SPORTS_BOX_STATE_MGR_H
+#define RP_SPORTS_BOX_STATE_MGR_H
+#include <Pack/types_pack.h>
+
+//! @addtogroup rp_box
+//! @{
+
+// NOTE: No official symbols exist for this class. Names are guesses.
+
+/**
+ * @brief State counter with a frame timer, for enumerated states
+ * @details Works like RP_DEBUG_STUB_3, which stores its states as u8. Each
+ * unit that uses this one has its own virtual table for it, so it is a
+ * template here.
+ *
+ * @tparam T State enumeration
+ */
+template <typename T> class RPBoxStateMgr {
+private:
+    T mState;       // at 0x0
+    T mNextState;   // at 0x4
+    T mLastState;   // at 0x8
+    T mPrevState;   // at 0xC
+    f32 mFrame;     // at 0x10
+    f32 mLastFrame; // at 0x14
+    int mStep;      // at 0x18
+
+public:
+    //! No state
+    static const int STATE_NONE = -1;
+
+public:
+    RPBoxStateMgr() : mNextState(static_cast<T>(STATE_NONE)) {
+        Clear();
+        mState = static_cast<T>(STATE_NONE);
+    }
+
+    virtual ~RPBoxStateMgr() {} // at 0x8
+
+    /**
+     * @brief Forgets the past states and rewinds the timer
+     */
+    void Clear() {
+        mPrevState = mLastState = static_cast<T>(STATE_NONE);
+        mLastFrame = mFrame = 0.0f;
+        mStep = 0;
+    }
+
+    /**
+     * @brief Starts over in a state
+     */
+    void Reset(T state) {
+        Clear();
+        mState = mNextState = state;
+    }
+
+    /**
+     * @brief Requests a change to another state on the next Calc
+     */
+    void ChangeState(T state) {
+        mNextState = state;
+    }
+
+    /**
+     * @brief Applies a requested change and advances the timer
+     */
+    void Calc() {
+        mLastFrame = mFrame;
+
+        if (mNextState != static_cast<T>(STATE_NONE)) {
+            if (mNextState != mState) {
+                mLastState = mState;
+                mState = mNextState;
+            }
+            mNextState = static_cast<T>(STATE_NONE);
+        }
+
+        if (mState != mLastState) {
+            mPrevState = mLastState;
+            mLastFrame = mFrame = 0.0f;
+            mStep = 0;
+        } else {
+            mFrame += 1.0f;
+        }
+
+        mLastState = mState;
+    }
+
+    T GetState() const {
+        return mState;
+    }
+    T GetPrevState() const {
+        return mPrevState;
+    }
+    f32 GetFrame() const {
+        return mFrame;
+    }
+
+    int GetStep() const {
+        return mStep;
+    }
+    void SetStep(int step) {
+        mStep = step;
+    }
+};
+
+//! @}
+
+#endif
