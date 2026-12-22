@@ -51,6 +51,17 @@ struct LaneBvhData {
 
 struct ThrowContext {
     // total size: 0x108
+
+    /**
+     * @brief Sets the two epsilon limits and clears the two values after them
+     */
+    ThrowContext() {
+        field_0x90 = 1.1920929e-07f;
+        field_0x94 = 1.1920929e-07f;
+        field_0x98 = 0.0f;
+        field_0x9C = 0.0f;
+    }
+
     int throwState;             // offset 0x0, size 0x4
     nw4r::math::MTX34 ballMtx;  // offset 0x4, size 0x30
     u8 pad_0x34[0x24];          // offset 0x34, size 0x24
@@ -302,15 +313,7 @@ public:
     int isPinSetterActive();
     void fn_803345F0();
 
-    RPBowLane() : IRPSysHostIOSocket() {
-        throwContext.field_0x90 = 1.1920929e-07f;
-        throwContext.field_0x94 = 1.1920929e-07f;
-        throwContext.field_0x98 = 0.0f;
-        throwContext.field_0x9C = 0.0f;
-
-        pinStatus.pinBits[0] = pinStatus.pinBits[1] = pinStatus.pinBits[2] = pinStatus.pinBits[3] = -1;
-        pinStatus.pinCount = 10;
-    }
+    RPBowLane() : IRPSysHostIOSocket() {}
 };
 
 //! @}
