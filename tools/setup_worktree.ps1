@@ -5,7 +5,7 @@
 #
 # It links the disc from the main checkout (a junction for sys, a hard link for
 # the ISO), copies the main checkout's build folder and ninja state with their
-# timestamps, gives unchanged sources the main checkout's timestamps too, and
+# timestamps, makes them valid here (tools/adopt_build.py), and
 # runs ninja once. Only files that differ from the main checkout are rebuilt.
 # Do not touch the copied outputs: ninja then drops its stored header
 # dependencies and recompiles everything.
@@ -49,8 +49,8 @@ if (-not (Test-Path "build\RSPE01_01")) {
     foreach ($f in ".ninja_log", ".ninja_deps") {
         if (Test-Path "$main\$f") { Copy-Item "$main\$f" $f }
     }
-    python tools\copy_mtimes.py $main
-    if ($LASTEXITCODE -ne 0) { throw "copy_mtimes.py failed" }
+    python tools\adopt_build.py $main
+    if ($LASTEXITCODE -ne 0) { throw "adopt_build.py failed" }
 }
 
 python configure.py | Out-Null
