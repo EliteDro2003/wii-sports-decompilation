@@ -50,7 +50,7 @@ void RPTnsLytPosSelect::OnLoadResource() {
     const char* const paneNames[EPane_Max] = {
         "N_button_00", "N_button_01", "N_button_02", "N_backButton_00",
         "B_button_00", "B_button_01", "B_button_02", "B_backButton_01"};
-    int i = EPane_Max - 1;
+    s32 i = EPane_Max - 1;
     do {
         mpPanes[i] = mpLayout->findPane(paneNames[i]);
     } while (--i >= 0);
@@ -80,91 +80,69 @@ void RPTnsLytPosSelect::OnLoadResource() {
     mpTexts[EText_Button8]->setMessage(pMessage, 0x52E4, 0);
     mpTexts[EText_Caption]->setMessage(pCommonMessage, 0x1C2, 1);
 
-    mButtons[EButton_Player0].mpRight =
-        &mButtons[EButton_Player3];
-    mButtons[EButton_Player0].mpLeft =
-        &mButtons[EButton_Player3];
-    mButtons[EButton_Player0].mpUp =
-        &mButtons[EButton_Player2];
-    mButtons[EButton_Player0].mpDown =
-        &mButtons[EButton_Game0];
+    mButtons[EButton_Player0].mpRight = &mButtons[EButton_Player3];
+    mButtons[EButton_Player0].mpLeft = &mButtons[EButton_Player3];
+    mButtons[EButton_Player0].mpUp = &mButtons[EButton_Player2];
+    mButtons[EButton_Player0].mpDown = &mButtons[EButton_Game0];
 
-    mButtons[EButton_Player1].mpRight =
-        &mButtons[EButton_Back];
-    mButtons[EButton_Player1].mpLeft =
-        &mButtons[EButton_Player2];
-    mButtons[EButton_Player1].mpUp =
-        &mButtons[EButton_Game1];
-    mButtons[EButton_Player1].mpDown =
-        &mButtons[EButton_Player3];
+    mButtons[EButton_Player1].mpRight = &mButtons[EButton_Back];
+    mButtons[EButton_Player1].mpLeft = &mButtons[EButton_Player2];
+    mButtons[EButton_Player1].mpUp = &mButtons[EButton_Game1];
+    mButtons[EButton_Player1].mpDown = &mButtons[EButton_Player3];
 
-    mButtons[EButton_Player2].mpRight =
-        &mButtons[EButton_Player1];
-    mButtons[EButton_Player2].mpLeft =
-        &mButtons[EButton_Back];
-    mButtons[EButton_Player2].mpUp =
-        &mButtons[EButton_Game0];
-    mButtons[EButton_Player2].mpDown =
-        &mButtons[EButton_Player0];
+    mButtons[EButton_Player2].mpRight = &mButtons[EButton_Player1];
+    mButtons[EButton_Player2].mpLeft = &mButtons[EButton_Back];
+    mButtons[EButton_Player2].mpUp = &mButtons[EButton_Game0];
+    mButtons[EButton_Player2].mpDown = &mButtons[EButton_Player0];
 
-    mButtons[EButton_Player3].mpRight =
-        &mButtons[EButton_Player0];
-    mButtons[EButton_Player3].mpLeft =
-        &mButtons[EButton_Player0];
-    mButtons[EButton_Player3].mpUp =
-        &mButtons[EButton_Player1];
-    mButtons[EButton_Player3].mpDown =
-        &mButtons[EButton_Game1];
+    mButtons[EButton_Player3].mpRight = &mButtons[EButton_Player0];
+    mButtons[EButton_Player3].mpLeft = &mButtons[EButton_Player0];
+    mButtons[EButton_Player3].mpUp = &mButtons[EButton_Player1];
+    mButtons[EButton_Player3].mpDown = &mButtons[EButton_Game1];
 
-    mButtons[EButton_Game0].mpRight =
-        &mButtons[EButton_Game1];
-    mButtons[EButton_Game0].mpLeft =
-        &mButtons[EButton_Game2];
-    mButtons[EButton_Game0].mpUp =
-        &mButtons[EButton_Player0];
-    mButtons[EButton_Game0].mpDown =
-        &mButtons[EButton_Player2];
+    mButtons[EButton_Game0].mpRight = &mButtons[EButton_Game1];
+    mButtons[EButton_Game0].mpLeft = &mButtons[EButton_Game2];
+    mButtons[EButton_Game0].mpUp = &mButtons[EButton_Player0];
+    mButtons[EButton_Game0].mpDown = &mButtons[EButton_Player2];
 
-    mButtons[EButton_Game1].mpRight =
-        &mButtons[EButton_Game2];
-    mButtons[EButton_Game1].mpLeft =
-        &mButtons[EButton_Game0];
-    mButtons[EButton_Game1].mpUp =
-        &mButtons[EButton_Player3];
-    mButtons[EButton_Game1].mpDown =
-        &mButtons[EButton_Player1];
+    mButtons[EButton_Game1].mpRight = &mButtons[EButton_Game2];
+    mButtons[EButton_Game1].mpLeft = &mButtons[EButton_Game0];
+    mButtons[EButton_Game1].mpUp = &mButtons[EButton_Player3];
+    mButtons[EButton_Game1].mpDown = &mButtons[EButton_Player1];
 
-    mButtons[EButton_Game2].mpRight =
-        &mButtons[EButton_Game0];
-    mButtons[EButton_Game2].mpLeft =
-        &mButtons[EButton_Game1];
-    mButtons[EButton_Game2].mpUp =
-        &mButtons[EButton_Player3];
-    mButtons[EButton_Game2].mpDown =
-        &mButtons[EButton_Player1];
+    mButtons[EButton_Game2].mpRight = &mButtons[EButton_Game0];
+    mButtons[EButton_Game2].mpLeft = &mButtons[EButton_Game1];
+    mButtons[EButton_Game2].mpUp = &mButtons[EButton_Player3];
+    mButtons[EButton_Game2].mpDown = &mButtons[EButton_Player1];
 
-    mButtons[EButton_Back].mpRight =
-        &mButtons[EButton_Player2];
-    mButtons[EButton_Back].mpLeft =
-        &mButtons[EButton_Player1];
+    mButtons[EButton_Back].mpRight = &mButtons[EButton_Player2];
+    mButtons[EButton_Back].mpLeft = &mButtons[EButton_Player1];
     mButtons[EButton_Back].mpUp = &mButtons[EButton_Game0];
-    mButtons[EButton_Back].mpDown =
-        &mButtons[EButton_Game0];
+    mButtons[EButton_Back].mpDown = &mButtons[EButton_Game0];
 
+    const char* pActive;
+    const char* pPush;
     i = EButton_Game2 - EButton_Game0;
     do {
-        const char* pActive = "posSelect_00_activeButton_00.brlan";
-        const char* pPush = "posSelect_00_pushButton_00.brlan";
-        mButtons[EButton_Game0 + i].mpAnms[Button::EState_Focus] = mpLayout->createAnmObj(NULL, pAccessor, pActive);
-        mButtons[EButton_Game0 + i].mpAnms[Button::EState_Off] = mpLayout->createAnmObj(NULL, pAccessor, pActive);
-        mButtons[EButton_Game0 + i].mpAnms[Button::EState_Push] = mpLayout->createAnmObj(NULL, pAccessor, pPush);
+        pActive = "posSelect_00_activeButton_00.brlan";
+        pPush = "posSelect_00_pushButton_00.brlan";
+        Button* pButton = &mButtons[EButton_Game0 + i];
+        pButton->mpAnms[Button::EState_Focus] =
+            mpLayout->createAnmObj(NULL, pAccessor, pActive);
+        pButton->mpAnms[Button::EState_Off] =
+            mpLayout->createAnmObj(NULL, pAccessor, pActive);
+        pButton->mpAnms[Button::EState_Push] =
+            mpLayout->createAnmObj(NULL, pAccessor, pPush);
     } while (--i >= 0);
 
-    const char* pActive2 = "posSelect_00_activeBack_00.brlan";
-    const char* pPush2 = "posSelect_00_pushBack_00.brlan";
-    mButtons[EButton_Back].mpAnms[Button::EState_Focus] = mpLayout->createAnmObj(NULL, pAccessor, pActive2);
-    mButtons[EButton_Back].mpAnms[Button::EState_Off] = mpLayout->createAnmObj(NULL, pAccessor, pActive2);
-    mButtons[EButton_Back].mpAnms[Button::EState_Push] = mpLayout->createAnmObj(NULL, pAccessor, pPush2);
+    pActive = "posSelect_00_activeBack_00.brlan";
+    pPush = "posSelect_00_pushBack_00.brlan";
+    mButtons[EButton_Back].mpAnms[Button::EState_Focus] =
+        mpLayout->createAnmObj(NULL, pAccessor, pActive);
+    mButtons[EButton_Back].mpAnms[Button::EState_Off] =
+        mpLayout->createAnmObj(NULL, pAccessor, pActive);
+    mButtons[EButton_Back].mpAnms[Button::EState_Push] =
+        mpLayout->createAnmObj(NULL, pAccessor, pPush);
 
     i = PLAYER_MAX - 1;
     do {
@@ -375,7 +353,8 @@ void RPTnsLytPosSelect::OnUpdate() {
                 pos.z += 6.5f * pPlayer->mDir.y.z;
 
                 nw4r::math::VEC3 screenPos;
-                RPTnsMain::GetInstance()->GetDrawManager()->WorldToScreen(0, &pos, &screenPos);
+                RPTnsMain::GetInstance()->GetDrawManager()->WorldToScreen(
+                    0, &pos, &screenPos);
                 nw4r::math::VEC2 playerPos(screenPos.x, screenPos.y);
                 mPlayerPos[i] = playerPos;
             } while (--i >= 0);
@@ -473,7 +452,7 @@ void RPTnsLytPosSelect::Name::OnUpdate() {
                                      pPlayer->mpData->GetProString(),
                                      mSkillStr);
 
-    int chan = pPlayer->mpData->GetChannel();
+    s32 chan = pPlayer->mpData->GetChannel();
     mpLayout->unbindAllAnmObj();
     BindAnm(EAnm_Out, EPane_Skill);
 
@@ -674,10 +653,10 @@ void RPTnsLytPosSelect::UpdateCursors() {
 }
 
 void RPTnsLytPosSelect::UpdateButtons() {
-    int i = EButton_Back - EButton_Game0;
+    s32 i = EButton_Back - EButton_Game0;
     do {
-        Button* pButton = &mButtons[EButton_Game0 + i];
         BOOL isBack = i == EButton_Back - EButton_Game0;
+        Button* pButton = &mButtons[EButton_Game0 + i];
         RPSysLytBounding* pBounding =
             RPSysLayout::castToBounding(mpPanes[EPane_Bounding0 + i]);
 
@@ -720,8 +699,10 @@ void RPTnsLytPosSelect::UpdateButtons() {
 
                             int k = PLAYER_MAX - 1;
                             do {
-                                RPTnsMain::GetInstance()->GetPlayerManager()
-                                                ->mpMoveSelects[k]->SetHover(FALSE);
+                                RPTnsMain::GetInstance()
+                                    ->GetPlayerManager()
+                                    ->mpMoveSelects[k]
+                                    ->SetHover(FALSE);
                             } while (--k >= 0);
                         }
                     }
@@ -838,7 +819,10 @@ void RPTnsLytPosSelect::UpdatePlayers() {
             }
         } while (--j >= 0);
 
-        RPTnsMain::GetInstance()->GetPlayerManager()->mpMoveSelects[i]->SetHover(isHover);
+        RPTnsMain::GetInstance()
+            ->GetPlayerManager()
+            ->mpMoveSelects[i]
+            ->SetHover(isHover);
 
         if (isHover) {
             pButton->mState = Button::EState_Focus;
@@ -852,7 +836,10 @@ void RPTnsLytPosSelect::StartEffect(int player, int chan, BOOL isCancel) {
     Button* pButton = &mButtons[player];
 
     f32 offset;
-    if (RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(player)->GetTeam() == 0) {
+    if (RPTnsMain::GetInstance()
+            ->GetPlayerManager()
+            ->GetPlayer(player)
+            ->GetTeam() == 0) {
         offset = 10.0f;
     } else {
         offset = -10.0f;
