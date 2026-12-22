@@ -334,6 +334,16 @@ void RPTnsWallBlock::Reset(const nw4r::math::VEC3& rPos) {
     }
 }
 
+/**
+ * @brief Scales a vector (scalar math, unlike VEC3Scale)
+ */
+static inline void Scale(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rVec,
+                         f32 scale) {
+    pOut->x = rVec.x * scale;
+    pOut->y = rVec.y * scale;
+    pOut->z = rVec.z * scale;
+}
+
 BOOL RPTnsWallBlock::Collide(const nw4r::math::VEC3* pPoint,
                              const nw4r::math::VEC3* pNormal, f32 depth,
                              f32 friction, f32 bounce) {
@@ -415,11 +425,8 @@ BOOL RPTnsWallBlock::Collide(const nw4r::math::VEC3* pPoint,
     }
 
     // The closer the force passes to the center, the more it moves the block
-    f32 inv = 1.0f / forceLen;
     nw4r::math::VEC3 dir;
-    dir.x = force.x * inv;
-    dir.y = force.y * inv;
-    dir.z = force.z * inv;
+    Scale(&dir, force, 1.0f / forceLen);
     dot = dir.x * arm.x + dir.y * arm.y + dir.z * arm.z;
     distSq = armSq - dot * dot;
     dist = distSq > 0.0f ? nw4r::math::FSqrt(distSq) : 0.0f;
@@ -443,15 +450,17 @@ BOOL RPTnsWallBlock::Collide(const nw4r::math::VEC3* pPoint,
         return TRUE;
     }
 
-    inv = 1.0f / armLen;
+    f32 turnRate = 2.5f;
+    f32 inv = 1.0f / armLen;
     nw4r::math::VEC3 armDir;
     armDir.x = arm.x * inv;
     armDir.y = arm.y * inv;
     armDir.z = arm.z * inv;
-    dot = armDir.x * force.x + armDir.y * force.y + armDir.z * force.z;
-    force.x = (force.x - armDir.x * dot) * 2.5f;
-    force.y = (force.y - armDir.y * dot) * 2.5f;
-    force.z = (force.z - armDir.z * dot) * 2.5f;
+    f32 armDot = armDir.x * force.x + armDir.y * force.y + armDir.z * force.z;
+    force.x -= armDir.x * armDot;
+    force.y -= armDir.y * armDot;
+    force.z -= armDir.z * armDot;
+    Scale(&force, force, turnRate);
     forceLen = nw4r::math::VEC3Len(&force);
 
     nw4r::math::VEC3 torque;
@@ -660,9 +669,9 @@ void RPTnsWall::CollideBall(RPTnsBall* pBall, int isReal) {
 
     int left, top, right, bottom;
     f32 half = 0.5f * radius;
-    GetCell(pBall->GetPos().x - half, half + pBall->GetPos().y, &left, &top);
-    GetCell(half + pBall->GetPos().x, pBall->GetPos().y - half, &right,
-            &bottom);
+    const nw4r::math::VEC3& rPos = pBall->GetPos();
+    GetCell(rPos.x - half, rPos.y + half, &left, &top);
+    GetCell(rPos.x + half, rPos.y - half, &right, &bottom);
 
     int col, row;
     for (row = bottom; row <= top; row++) {
@@ -680,10 +689,8 @@ void RPTnsWall::CollideBall(RPTnsBall* pBall, int isReal) {
         }
 
         BOOL isBreak = FALSE;
-        GetCell(pBall->GetPos().x - radius, radius + pBall->GetPos().y, &left,
-                &top);
-        GetCell(radius + pBall->GetPos().x, pBall->GetPos().y - radius, &right,
-                &bottom);
+        GetCell(rPos.x - radius, rPos.y + radius, &left, &top);
+        GetCell(rPos.x + radius, rPos.y - radius, &right, &bottom);
 
         for (row = bottom; row <= top; row++) {
             for (col = left; col <= right; col++) {
