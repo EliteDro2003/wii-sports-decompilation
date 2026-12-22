@@ -143,7 +143,21 @@ void RPSportsPhysicalGraph::Reset() {
 
 void RPSportsPhysicalGraph::SetLayout(RPSysLayout* pLayout) {
     pLayout->calc();
-    UpdateCorners(pLayout);
+
+    for (int i = 0; i < ECorner_Max; i++) {
+        nw4r::math::VEC2 pos;
+        pos = RPSportsLayoutUtility::GetPaneCenter(
+            pLayout->findPane(sCornerNames[i]));
+
+        mCorners[i].x = pos.x;
+        mCorners[i].y = pos.y;
+        mCorners[i].z = -120.0f;
+    }
+
+    for (int i = 0; i < EBound_Max; i++) {
+        mBounds[i] = RPSportsLayoutUtility::GetPaneCenter(
+            pLayout->findPane(sBoundNames[i]));
+    }
 }
 
 inline void RPSportsPhysicalGraph::HideMonthPanes() {
@@ -911,11 +925,11 @@ void RPSportsPhysicalGraph::StartTriangleAnm() {
         base = mLastTriangle;
     } else {
         base.points[0] =
-            (mCorners[ECorner_Top] + mCorners[ECorner_Center]) * 0.5f;
+            (mCorners[ECorner_Top] + mCorners[ECorner_Center]) / 2.0f;
         base.points[1] =
-            (mCorners[ECorner_Left] + mCorners[ECorner_Center]) * 0.5f;
+            (mCorners[ECorner_Left] + mCorners[ECorner_Center]) / 2.0f;
         base.points[2] =
-            (mCorners[ECorner_Right] + mCorners[ECorner_Center]) * 0.5f;
+            (mCorners[ECorner_Right] + mCorners[ECorner_Center]) / 2.0f;
         base.stats[0] = 500;
         base.stats[1] = 500;
         base.stats[2] = 500;
