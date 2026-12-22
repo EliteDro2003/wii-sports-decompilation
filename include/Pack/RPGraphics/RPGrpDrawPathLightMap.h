@@ -85,6 +85,17 @@ public:
         return mpLightTextureManager->createTexture(pName);
     }
 
+    /**
+     * @brief Loads the light map settings from a binary file
+     * @note Name is a guess (RPSportsKokeshiMgr).
+     *
+     * @param pBinary Light map file (.plmap)
+     */
+    void LoadBinary(const void* pBinary) {
+        mpLightTextureManager->setFlag2();
+        mpLightTextureManager->SetBinary(pBinary);
+    }
+
 private:
     //! Light texture manager
     EGG::LightTextureManager* mpLightTextureManager; // at 0xC
