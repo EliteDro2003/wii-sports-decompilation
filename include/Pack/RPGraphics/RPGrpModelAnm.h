@@ -185,6 +185,11 @@ public:
         return mFlags & Flag_EnableQuaternionBlend;
     }
 
+    // NOTE: Name is a guess (RPSportsWipeText3D).
+    bool HasAnm(Anm anm) const {
+        return mAnmNum[anm] != 0;
+    }
+
     bool IsEnableChrAnm() const {
         return !(mFlags & Flag_DisableChrAnm);
     }

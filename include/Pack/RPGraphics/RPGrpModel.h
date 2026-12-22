@@ -310,6 +310,10 @@ public:
     bool IsVisible() const {
         return (mFlags & EFlag_Visible) ? true : false;
     }
+    // NOTE: Name is a guess (RPSportsWipeText3D).
+    bool IsEntered() const {
+        return mFlags & EFlag_Entered;
+    }
     void SetVisible(bool visible) {
         if (visible) {
             mFlags |= EFlag_Visible;
@@ -328,6 +332,9 @@ public:
 
     u8 GetUnk4() const {
         return unk4;
+    }
+    void SetUnk4(u8 value) {
+        unk4 = value;
     }
 
     u8 GetDrawGroup() const {

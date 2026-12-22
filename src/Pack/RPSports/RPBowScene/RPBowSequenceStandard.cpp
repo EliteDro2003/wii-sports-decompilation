@@ -364,7 +364,7 @@ static inline void ResetRollLane(RPBowRollLane* pLane) {
 }
 
 extern "C" int fn_80347B0C(void* pController);
-extern "C" void fn_801F5524(void* p, int arg1, int arg2);
+extern "C" void StartScene__18RPSportsWipeText3DFUci(void* p, int arg1, int arg2);
 extern "C" BOOL fn_8032E2C4(RPBowScoreState* pState);
 extern "C" int fn_8032E4B4(const RPBowFlagSet* pSet);
 
@@ -476,13 +476,13 @@ extern "C" void fn_8032BA7C(RPBowRollSceneC* pScene);
 extern "C" void fn_8032B6B4(RPBowResultSceneC* pScene);
 extern "C" void fn_8032E528(RPBowMainSceneC* pScene);
 extern "C" void fn_8032C39C(RPBowMainSceneC* pScene);
-extern "C" void fn_801F5634(void* p, int arg1, int arg2, GXColor* pColor);
+extern "C" void StartFade__18RPSportsWipeText3DFUciRC8_GXColor(void* p, int arg1, int arg2, GXColor* pColor);
 extern "C" void fn_80347C9C(void* pControllers, int player);
 extern "C" BOOL fn_8034F570(RPBowLayoutSet* pSet, int arg);
 extern "C" void fn_8032B3D8(RPBowMainSceneC* pScene);
 extern "C" void fn_8032F6F8(RPBowMainFlags* pFlags);
-extern "C" BOOL fn_801F54FC(void* p);
-extern "C" BOOL fn_801F54B8(void* p);
+extern "C" BOOL IsSceneEnd__18RPSportsWipeText3DFv(void* p);
+extern "C" BOOL IsSceneCovered__18RPSportsWipeText3DFv(void* p);
 extern "C" void fn_80315990(u8 paused);
 extern "C" void fn_8031B3F4(RPBowCamera* pCam);
 extern "C" void fn_8031663C(RPBowObjManager* pMgr, CameraProjection* pProj,
@@ -579,7 +579,7 @@ void fn_8032B3D8(RPBowMainSceneC* pScene) {
         pFlags->field_0xB = false;
         pFlags->pressed = false;
         GXColor color = {255, 255, 255, 255};
-        fn_801F5634(((void**)pScene->pSkill)[0x6C / 4], 1, 0, &color);
+        StartFade__18RPSportsWipeText3DFUciRC8_GXColor(((void**)pScene->pSkill)[0x6C / 4], 1, 0, &color);
         pScene->mode = 5;
         pScene->timer = -1;
     }
@@ -644,8 +644,8 @@ BOOL fn_8032EB10(RPBowMainSceneC* pScene) {
     lbl_804BF9D9 = 1;
     lbl_804BF9F8 = 0;
 
-    if (fn_801F54FC(((void**)pScene->pSkill)[0x6C / 4]) ||
-        fn_801F54B8(((void**)pScene->pSkill)[0x6C / 4])) {
+    if (IsSceneEnd__18RPSportsWipeText3DFv(((void**)pScene->pSkill)[0x6C / 4]) ||
+        IsSceneCovered__18RPSportsWipeText3DFv(((void**)pScene->pSkill)[0x6C / 4])) {
         active = TRUE;
     }
 
@@ -690,7 +690,7 @@ BOOL fn_8032EB10(RPBowMainSceneC* pScene) {
                 } else {
                     pScene->mode = 1;
                     pScene->timer = -1;
-                    fn_801F5524(((void**)pScene->pSkill)[0x6C / 4], 1, 0);
+                    StartScene__18RPSportsWipeText3DFUci(((void**)pScene->pSkill)[0x6C / 4], 1, 0);
                 }
             }
             break;
@@ -1126,7 +1126,7 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
             }
 
             if (pScene->field_0x54) {
-                fn_801F5524(((void**)pScene->pSkill)[0x6C / 4], 1, 0);
+                StartScene__18RPSportsWipeText3DFUci(((void**)pScene->pSkill)[0x6C / 4], 1, 0);
             }
         }
 
