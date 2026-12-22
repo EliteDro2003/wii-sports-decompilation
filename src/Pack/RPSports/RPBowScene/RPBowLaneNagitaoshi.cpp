@@ -621,13 +621,10 @@ void RPBowLaneNagitaoshi::VF_0x38(BowlingPhysicsData* pData,
                             speedB = lbl_804BF9C0;
                         }
 
-                        f32 total = speedA + speedB;
-                        f32 shareA = speedA / total;
-                        f32 shareB = speedB / total;
-                        f32 power =
+                                                f32 power =
                             depth * pData->field_68 + speed * pData->field_6C;
-                        nw4r::math::VEC3 forceA = normal * power * shareB;
-                        nw4r::math::VEC3 forceB = -normal * power * shareA;
+                        nw4r::math::VEC3 forceA = normal * power * (speedB / (speedA + speedB));
+                        nw4r::math::VEC3 forceB = -normal * power * (speedA / (speedA + speedB));
                         if (speed > 0.0f) {
                             forceA += normal * pData->field_C0 * speed;
                             forceB += -normal * pData->field_C0 * speed;
