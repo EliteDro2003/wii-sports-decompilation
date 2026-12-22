@@ -23,14 +23,31 @@ struct CameraProjection {
 struct CameraTransformSub {
     // total size: 0xDC. Confirmed by fn_8031C078 in tu4.
     nw4r::math::VEC3 vec0;        // offset 0x0, size 0xC
-    nw4r::math::VEC3 target;      // offset 0xC, size 0xC
-    u8 pad_0x18[0x10];            // offset 0x18, size 0x10
+    nw4r::math::VEC3 target;      // offset 0xC, size 0xC - Ball position
+    float unk_0x18;               // offset 0x18, size 0x4 - Not zero after the throw
+    float unk_0x1C;               // offset 0x1C, size 0x4 - Sideways position
+    float unk_0x20;               // offset 0x20, size 0x4 - Aiming angle
+    int unk_0x24;                 // offset 0x24, size 0x4 - Selects a field of view
     float offsetX;                // offset 0x28, size 0x4
-    u8 pad_0x2C[0xC];             // offset 0x2C, size 0xC
+    bool unk_0x2C;                // offset 0x2C, size 0x1
+    int unk_0x30;                 // offset 0x30, size 0x4 - Curve frame
+    int unk_0x34;                 // offset 0x34, size 0x4 - Curve frame
     float unk_0x38;               // offset 0x38, size 0x4
-    u8 pad_0x3C[0x5C];            // offset 0x3C, size 0x5C
+    int unk_0x3C;                 // offset 0x3C, size 0x4 - Curve frame
+    nw4r::math::VEC3 unk_0x40;    // offset 0x40, size 0xC
+    nw4r::math::VEC3 unk_0x4C;    // offset 0x4C, size 0xC
+    nw4r::math::VEC3 unk_0x58;    // offset 0x58, size 0xC
+    nw4r::math::VEC3 unk_0x64;    // offset 0x64, size 0xC
+    nw4r::math::VEC3 unk_0x70;    // offset 0x70, size 0xC
+    nw4r::math::VEC3 unk_0x7C;    // offset 0x7C, size 0xC
+    float unk_0x88;               // offset 0x88, size 0x4
+    float unk_0x8C;               // offset 0x8C, size 0x4
+    int unk_0x90;                 // offset 0x90, size 0x4 - Curve frame
+    int unk_0x94;                 // offset 0x94, size 0x4 - Curve frame
     float unk_0x98;               // offset 0x98, size 0x4
-    u8 pad_0x9C[0x1C];            // offset 0x9C, size 0x1C
+    nw4r::math::VEC3 unk_0x9C;    // offset 0x9C, size 0xC - Last move of the camera
+    nw4r::math::VEC3 unk_0xA8;    // offset 0xA8, size 0xC - Last move of its target
+    float unk_0xB4;               // offset 0xB4, size 0x4 - Last field of view change
     int curveInterpolationFrame;  // offset 0xB8, size 0x4
     u8 pad_0xBC[0x4];             // offset 0xBC, size 0x4
     float unk_0xC0;               // offset 0xC0, size 0x4
@@ -38,6 +55,54 @@ struct CameraTransformSub {
     float unk_0xD4;               // offset 0xD4, size 0x4
     bool unk_0xD8;                // offset 0xD8, size 0x1
     u8 pad_0xD9[0x3];             // offset 0xD9, size 0x3
+};
+
+// The members are named after their offsets in RPBowCamera
+struct CameraParams {
+    // total size: 0xD0
+    float unk_0x258;                          // offset 0x0, size 0x4
+    float unk_0x25C;                          // offset 0x4, size 0x4
+    float unk_0x260;                          // offset 0x8, size 0x4
+    float unk_0x264;                          // offset 0xC, size 0x4
+    float unk_0x268;                          // offset 0x10, size 0x4
+    float unk_0x26C;                          // offset 0x14, size 0x4
+    float unk_0x270;                          // offset 0x18, size 0x4
+    float unk_0x274;                          // offset 0x1C, size 0x4
+    float unk_0x278;                          // offset 0x20, size 0x4
+    float unk_0x27C;                          // offset 0x24, size 0x4
+    float unk_0x280;                          // offset 0x28, size 0x4
+    float unk_0x284;                          // offset 0x2C, size 0x4
+    float unk_0x288;                          // offset 0x30, size 0x4
+    float unk_0x28C;                          // offset 0x34, size 0x4
+    float unk_0x290;                          // offset 0x38, size 0x4
+    float unk_0x294;                          // offset 0x3C, size 0x4
+    float unk_0x298;                          // offset 0x40, size 0x4
+    float unk_0x29C;                          // offset 0x44, size 0x4
+    float unk_0x2A0;                          // offset 0x48, size 0x4
+    float unk_0x2A4;                          // offset 0x4C, size 0x4
+    float unk_0x2A8;                          // offset 0x50, size 0x4
+    float unk_0x2AC[10];                      // offset 0x54, size 0x28
+    float fovStart;                           // offset 0x7C, size 0x4
+    float unk_0x2D8;                          // offset 0x80, size 0x4
+    float unk_0x2DC;                          // offset 0x84, size 0x4
+    float unk_0x2E0;                          // offset 0x88, size 0x4
+    float unk_0x2E4;                          // offset 0x8C, size 0x4
+    float unk_0x2E8;                          // offset 0x90, size 0x4
+    float targetY;                            // offset 0x94, size 0x4
+    float unk_0x2F0;                          // offset 0x98, size 0x4
+    float unk_0x2F4;                          // offset 0x9C, size 0x4
+    float posY;                               // offset 0xA0, size 0x4
+    float unk_0x2FC;                          // offset 0xA4, size 0x4
+    float fovEnd;                             // offset 0xA8, size 0x4
+    float posZ;                               // offset 0xAC, size 0x4
+    float unk_0x308;                          // offset 0xB0, size 0x4
+    float unk_0x30C;                          // offset 0xB4, size 0x4
+    float unk_0x310;                          // offset 0xB8, size 0x4
+    int unk_0x314;                            // offset 0xBC, size 0x4
+    float unk_0x318;                          // offset 0xC0, size 0x4
+    float unk_0x31C;                          // offset 0xC4, size 0x4
+    float unk_0x320;                          // offset 0xC8, size 0x4
+    float unk_0x324;                          // offset 0xCC, size 0x4
 };
 
 enum BowlingCameraStates {
@@ -85,61 +150,10 @@ struct RPGrpCamera {
 */
 class RPBowCamera : public RPGrpCamera {
 public:
-    // total size: 0x348
+    // total size: 0x34C
     CameraProjection* projection;             // offset 0x178, size 0x4
     CameraTransformSub ctSub;                 // offset 0x17C, size 0xDC
-    float unk_0x258;                          // offset 0x258, size 0x4
-    float unk_0x25C;                          // offset 0x25C, size 0x4
-    float unk_0x260;                          // offset 0x260, size 0x4
-    float unk_0x264;                          // offset 0x264, size 0x4
-    float unk_0x268;                          // offset 0x268, size 0x4
-    float unk_0x26C;                          // offset 0x26C, size 0x4
-    float unk_0x270;                          // offset 0x270, size 0x4
-    float unk_0x274;                          // offset 0x274, size 0x4
-    float unk_0x278;                          // offset 0x278, size 0x4
-    float unk_0x27C;                          // offset 0x27C, size 0x4
-    float unk_0x280;                          // offset 0x280, size 0x4
-    float unk_0x284;                          // offset 0x284, size 0x4
-    float unk_0x288;                          // offset 0x288, size 0x4
-    float unk_0x28C;                          // offset 0x28C, size 0x4
-    float unk_0x290;                          // offset 0x290, size 0x4
-    float unk_0x294;                          // offset 0x294, size 0x4
-    float unk_0x298;                          // offset 0x298, size 0x4
-    float unk_0x29C;                          // offset 0x29C, size 0x4
-    float unk_0x2A0;                          // offset 0x2A0, size 0x4
-    float unk_0x2A4;                          // offset 0x2A4, size 0x4
-    float unk_0x2A8;                          // offset 0x2A8, size 0x4
-    float unk_0x2AC;                          // offset 0x2AC, size 0x4
-    float unk_0x2B0;                          // offset 0x2B0, size 0x4
-    float unk_0x2B4;                          // offset 0x2B4, size 0x4
-    float unk_0x2B8;                          // offset 0x2B8, size 0x4
-    float unk_0x2BC;                          // offset 0x2BC, size 0x4
-    float unk_0x2C0;                          // offset 0x2C0, size 0x4
-    float unk_0x2C4;                          // offset 0x2C4, size 0x4
-    float unk_0x2C8;                          // offset 0x2C8, size 0x4
-    float unk_0x2CC;                          // offset 0x2CC, size 0x4
-    float unk_0x2D0;                          // offset 0x2D0, size 0x4
-    float fovStart;                           // offset 0x2D4, size 0x4
-    float unk_0x2D8;                          // offset 0x2D8, size 0x4
-    float unk_0x2DC;                          // offset 0x2DC, size 0x4
-    float unk_0x2E0;                          // offset 0x2E0, size 0x4
-    float unk_0x2E4;                          // offset 0x2E4, size 0x4
-    float unk_0x2E8;                          // offset 0x2E8, size 0x4
-    float targetY;                            // offset 0x2EC, size 0x4
-    float unk_0x2F0;                          // offset 0x2F0, size 0x4
-    float unk_0x2F4;                          // offset 0x2F4, size 0x4
-    float posY;                               // offset 0x2F8, size 0x4
-    float unk_0x2FC;                          // offset 0x2FC, size 0x4
-    float fovEnd;                             // offset 0x300, size 0x4
-    float posZ;                               // offset 0x304, size 0x4
-    float unk_0x308;                          // offset 0x308, size 0x4
-    float unk_0x30C;                          // offset 0x30C, size 0x4
-    float unk_0x310;                          // offset 0x310, size 0x4
-    int unk_0x314;                            // offset 0x314, size 0x4
-    float unk_0x318;                          // offset 0x318, size 0x4
-    float unk_0x31C;                          // offset 0x31C, size 0x4
-    float unk_0x320;                          // offset 0x320, size 0x4
-    float unk_0x324;                          // offset 0x324, size 0x4
+    CameraParams params;                      // offset 0x258, size 0xD0
     BowlingCameraStates state;                // offset 0x328, size 0x4
     int counter;                              // offset 0x32C, size 0x4
     RPBowCameraData* cameraController;  // offset 0x330, size 0x4
@@ -150,11 +164,13 @@ public:
     bool transitionStyle;                     // offset 0x340, size 0x1
     u8 pad_0x341[0x3];                        // offset 0x341, size 0x3
     int initialDemoType;                      // offset 0x344, size 0x4
+    bool unk_0x348;                           // offset 0x348, size 0x1
 
     void initCameraTransformConstants(CameraProjection* proj, RPBowCameraData* ctrl);
     void resetCameraTransform();
     void applyCameraAnimation();
     void cameraProc();
+    nw4r::math::VEC3 calcShake();
     float fn_8031B3C0();
     float fn_8031B388();
     void useCamera(int);
