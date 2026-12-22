@@ -356,6 +356,60 @@ public:
         spAllocator = pAllocator;
     }
 
+    // NOTE: Names below are guesses (RPGrpModelManager, RPGrpModelScene).
+
+    /**
+     * @brief Gets the first model in the draw ("entry") list
+     */
+    static RPGrpModel* GetEntryHead() {
+        return spEntryHead;
+    }
+    /**
+     * @brief Gets the last model in the draw ("entry") list
+     */
+    static RPGrpModel* GetEntryTail() {
+        return spEntryTail;
+    }
+    /**
+     * @brief Empties the draw ("entry") list
+     */
+    static void ClearEntryList() {
+        spEntryTail = NULL;
+        spEntryHead = NULL;
+    }
+    /**
+     * @brief Empties the list of active models
+     */
+    static void ClearGenList() {
+        spGenList = NULL;
+    }
+
+    RPGrpModel* GetEntryNext() const {
+        return mpEntryNext;
+    }
+    void SetEntryNext(RPGrpModel* pModel) {
+        mpEntryNext = pModel;
+    }
+
+    void ClearEntered() {
+        mFlags &= ~EFlag_Entered;
+    }
+
+#if defined(VERSION_RSPE01_01)
+    /**
+     * @brief Gets this model's opaque priority within its draw group
+     */
+    u8 GetPriorityOpa() const {
+        return unk3;
+    }
+    /**
+     * @brief Gets this model's translucent priority within its draw group
+     */
+    u8 GetPriorityXlu() const {
+        return unk4;
+    }
+#endif
+
 protected:
     explicit RPGrpModel(u8 viewNo);
     virtual ~RPGrpModel(); // at 0x88

@@ -25,6 +25,11 @@ public:
         : EGG::LightManager(lightNum, ambientNum, viewNum) {}
 
     /**
+     * @brief Destructor
+     */
+    virtual ~RPGrpLightManager() {} // at 0x1C
+
+    /**
      * @brief Applies light settings from the specified scene resource
      *
      * @param handle File resource handle

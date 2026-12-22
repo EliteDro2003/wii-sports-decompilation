@@ -13,9 +13,6 @@ void RPBowDebugObject::fn_80316418() {}
 // Updates the render matrix (in RPUtlLytBase)
 extern "C" void fn_801C3574(nw4r::math::MTX34* pMtx, CameraProjection* pProj,
                             RPBowCamera* pCam);
-// Enable and disable a render view in a model scene (in RPGrpModelScene)
-extern "C" void fn_801B1A94(RPGrpModelScene* pScene, void* pView);
-extern "C" void fn_801B1AAC(RPGrpModelScene* pScene, void* pView);
 
 namespace {
 
@@ -113,15 +110,15 @@ void RPBowObjManager::setAlternateMode(u8 flag) {
     isAlternateMode = flag;
 
     if (isAlternateMode) {
-        fn_801B1A94(RPGrpModelManager::GetCurrent()->GetModelScene(0),
-                    pRenderViewA);
-        fn_801B1AAC(RPGrpModelManager::GetCurrent()->GetModelScene(0),
-                    pRenderViewB);
+        RPGrpModelManager::GetCurrent()->GetModelScene(0)->DetachProjectionObject(
+            static_cast<RPGrpProjectionObject*>(pRenderViewA));
+        RPGrpModelManager::GetCurrent()->GetModelScene(0)->AttachProjectionObject(
+            static_cast<RPGrpProjectionObject*>(pRenderViewB));
     } else {
-        fn_801B1A94(RPGrpModelManager::GetCurrent()->GetModelScene(0),
-                    pRenderViewB);
-        fn_801B1AAC(RPGrpModelManager::GetCurrent()->GetModelScene(0),
-                    pRenderViewA);
+        RPGrpModelManager::GetCurrent()->GetModelScene(0)->DetachProjectionObject(
+            static_cast<RPGrpProjectionObject*>(pRenderViewB));
+        RPGrpModelManager::GetCurrent()->GetModelScene(0)->AttachProjectionObject(
+            static_cast<RPGrpProjectionObject*>(pRenderViewA));
     }
 }
 

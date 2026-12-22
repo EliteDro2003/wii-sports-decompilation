@@ -10,11 +10,6 @@
 // MWCC emits this file's functions in reverse source order, so the
 // definitions run from the highest address down.
 
-extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
-                            int, int);
-extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
-                            RPGrpScreen* pScreen);
-extern "C" void fn_801AF454(RPGrpRenderer* pRenderer);
 
 RPSportsTitleBgCamera::~RPSportsTitleBgCamera() {}
 
@@ -39,7 +34,7 @@ RPSportsTitleBgCamera::RPSportsTitleBgCamera() {
     mpScreen = new RPGrpScreen(static_cast<s16>(-halfW), halfH, width, height, pRoot);
     mpScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
 
-    fn_801AE1B4(pModelMgr, 0, 0, 1, 0, 0);
+    pModelMgr->CreateModelScene(0, 0, 1);
 
     mpCamera = new RPGrpCamera();
     mpCamera->SetCameraType(RPGrpCamera::ECameraType_Direct);
@@ -47,8 +42,8 @@ RPSportsTitleBgCamera::RPSportsTitleBgCamera() {
     pRenderer->CreateView3D(0, mpCamera, mpScreen);
     pRenderer->GetView(0)->SetProjType(RPGrpView::EProjType_Ortho);
 
-    fn_801AF58C(pRenderer, 1, pLayoutScreen);
-    fn_801AF454(pRenderer);
+    pRenderer->CreateView2D(1, pLayoutScreen);
+    pRenderer->Configure();
 
     RPGrpModelResManager::GetCurrent()->CreateResourceList(128);
 }

@@ -23,8 +23,6 @@
 
 // The functions are written in reverse address order (-inline deferred).
 
-extern "C" void fn_801AF40C();
-
 namespace {
 
 /**
@@ -564,7 +562,7 @@ void RPSportsLytTrainingRanking::Draw() {
         mpItems[i]->Draw(alpha);
     } while (--i >= 0);
 
-    fn_801AF40C();
+    RPGrpRenderer::BeginDraw2D();
     RPSportsLayoutCursorBase::Draw();
 }
 

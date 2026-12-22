@@ -29,6 +29,25 @@ public:
         MatTarget targets[]; // at 0x14
     };
 
+    // NOTE: The declaration order decides the order of the weak functions.
+
+    /**
+     * @brief Gets the binary signature of this object
+     */
+    virtual const char* GetBinaryType() const override;
+
+    /**
+     * @brief Gets the binary version of this object
+     */
+    virtual u8 GetVersion() const override {
+        return VERSION;
+    }
+
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPGrpModelMisc() {} // at 0x1C
+
     /**
      * @brief Deserializes this object from a binary file
      *
@@ -48,15 +67,10 @@ public:
     }
 
     /**
-     * @brief Gets the binary signature of this object
+     * @brief Gets the size of this object's binary file
      */
-    virtual const char* GetBinaryType() const override;
-
-    /**
-     * @brief Gets the binary version of this object
-     */
-    virtual u8 GetVersion() const override {
-        return VERSION;
+    virtual u32 GetBinarySize() const override { // at 0x14
+        return sizeof(Bin);
     }
 
 private:

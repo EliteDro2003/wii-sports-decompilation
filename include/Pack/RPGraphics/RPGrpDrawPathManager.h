@@ -36,6 +36,28 @@ public:
     };
 
 public:
+    // NOTE: Names are guesses (RPGrpRenderer).
+    /**
+     * @brief Interface called for each draw path timing
+     */
+    class ICallback {
+    public:
+        /**
+         * @brief Destructor
+         */
+        virtual ~ICallback() {} // at 0x8
+
+        /**
+         * @brief Draws a timing
+         *
+         * @param idx Timing index
+         */
+        virtual void DrawProc(u16 idx) = 0; // at 0xC
+
+        virtual void VF_0x10() = 0; // at 0x10
+    };
+
+public:
     static RPGrpDrawPathManager* Construct(u32 pathFlags,
                                            RPGrpModelScene* pModelScene);
 
@@ -45,6 +67,10 @@ public:
 
     RPGrpDrawPathLightMap* GetDrawPathLightMap() const {
         return mpDrawPathLightMap;
+    }
+
+    void SetCallback(ICallback* pCallback) {
+        mpCallback = pCallback;
     }
 
     RPGrpDrawPathXluSnap* GetDrawPathXluSnap() const {
@@ -58,7 +84,7 @@ private:
     u16 unkA;
     u16 unkC;
     RPGrpModelScene* mpModelScene; // at 0x10
-    u32 unk14;
+    ICallback* mpCallback;         // at 0x14
     RPGrpDrawPathLightMap* mpDrawPathLightMap;           // at 0x18
     RPGrpDrawPathShadowTexture* mpDrawPathShadowTexture; // at 0x1C
     RPGrpDrawPathXluSnap* mpDrawPathXluSnap;             // at 0x20

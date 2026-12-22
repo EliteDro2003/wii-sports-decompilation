@@ -28,8 +28,6 @@
 
 // The functions are written in reverse address order (-inline deferred).
 
-extern "C" void fn_801AF40C();
-
 namespace {
 
 /**
@@ -447,7 +445,7 @@ void RPSportsLytTrainingResult::Draw() {
     mpLayout->draw();
 
     DrawIcon();
-    fn_801AF40C();
+    RPGrpRenderer::BeginDraw2D();
 
     mpPanes[Pane_Scene]->SetVisible(false);
     mpPanes[Pane_HiScore]->SetVisible(true);

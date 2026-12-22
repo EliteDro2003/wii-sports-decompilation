@@ -25,9 +25,6 @@
 #include <egg/core.h>
 #include <egg/math.h>
 
-extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
-                            RPGrpScreen* pScreen);
-extern "C" void fn_801AF454(RPGrpRenderer* pRenderer);
 
 //! How long a controller must be without a Nunchuk to count as unplugged
 static const u8 CORE_FRAME = 20;
@@ -138,8 +135,8 @@ void RPSysNunchukCheckScene::Configure() {
 
     mpScreen = new RPGrpScreen();
     mpScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    fn_801AF58C(pRenderer, 0, mpScreen);
-    fn_801AF454(pRenderer);
+    pRenderer->CreateView2D(0, mpScreen);
+    pRenderer->Configure();
 
     if (IsTraining()) {
         mpBackButton = new RPSportsLytBackButton(1);

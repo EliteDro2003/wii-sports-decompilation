@@ -24,11 +24,6 @@
 #include <revolution/OS.h>
 
 // Unnamed functions and objects from other units
-extern "C" void fn_801B0004(int r, int g, int b);
-extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
-                            RPGrpScreen* pScreen);
-extern "C" void fn_801AF454(RPGrpRenderer* pRenderer);
-
 extern "C" u8 lbl_80355280[];
 
 //! Whether the boot scene still has to load the static resources
@@ -41,8 +36,8 @@ void RPSysBootScene::Configure() {
 
     RPGrpScreen* pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    fn_801AF58C(pRenderer, 1, pScreen);
-    fn_801AF454(pRenderer);
+    pRenderer->CreateView2D(1, pScreen);
+    pRenderer->Configure();
 
     mState = 0;
     mTimer = 0;
@@ -155,7 +150,7 @@ void RPSysBootScene::LoadResource() {
 }
 
 void RPSysBootScene::Reset() {
-    fn_801B0004(255, 255, 255);
+    RPGrpRenderer::SetClearColor(255, 255, 255);
     setFadeFrame(30);
 
     if (mpProjectLocal->getPack() == RPSysSceneCreator::EPackID_HealthPack) {
@@ -278,7 +273,7 @@ void RPSysBootScene::UserDraw() {
 }
 
 void RPSysBootScene::Exit() {
-    fn_801B0004(0, 0, 0);
+    RPGrpRenderer::SetClearColor(0, 0, 0);
 
     if (mpProjectLocal->getPack() != RPSysSceneCreator::EPackID_HealthPack) {
         RP_GET_INSTANCE(RPSysCoreControllerMgr)->setSearchType(RPSysCoreControllerMgr::cSearchType_Address);

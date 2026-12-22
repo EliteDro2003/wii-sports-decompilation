@@ -25,6 +25,19 @@ public:
     virtual ~IRPGrpDrawObject() {} // at 0x8
 
     /**
+     * @brief Gets the next renderable in the linked list
+     */
+    IRPGrpDrawObject* GetNext() const {
+        return mpNext;
+    }
+    /**
+     * @brief Sets the next renderable in the linked list
+     */
+    void SetNext(IRPGrpDrawObject* pObject) {
+        mpNext = pObject;
+    }
+
+    /**
      * @brief Standard draw pass
      */
     virtual void UserDraw() {} // at 0xC

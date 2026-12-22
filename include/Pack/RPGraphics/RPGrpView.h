@@ -173,7 +173,11 @@ protected:
         //! Render this view
         EFlag_SysDraw = 1 << 4,
 
-        EFlag_9 = 1 << 9,
+        //! Draw effects which sample the framebuffer
+        EFlag_CaptureEfb = 1 << 5,
+
+        //! Draw effects in the 3D scene
+        EFlag_DrawEffect = 1 << 9,
     };
 
 protected:
@@ -193,7 +197,8 @@ protected:
 
     //! Screen rendering surface
     RPGrpScreen* mpScreen; // at 0x10
-    u32 unk14;
+    //! Next view in the renderer's list
+    RPGrpView* mpNext; // at 0x14
     //! Screen post-effect
     ScreenEffect* mpScreenEffect; // at 0x18
 
@@ -265,9 +270,7 @@ public:
     /**
      * @brief Prepares this view for a new render pass
      */
-    virtual void PrepareDrawGX() {
-        SetProjectionGX();
-    } // at 0x28
+    virtual void PrepareDrawGX(); // at 0x28
 
     /**
      * @brief Attaches a screen effect to this view
@@ -353,6 +356,41 @@ public:
     // NOTE: Name is a guess (RPSportsLogoModel).
     void EnableFillBufferTexture() {
         mFlags |= EFlag_FillBufferTexture;
+    }
+
+    // NOTE: Names below are guesses (RPGrpRenderer).
+
+    /**
+     * @brief Tests whether effects in this view sample the framebuffer
+     */
+    bool IsCaptureEfb() const {
+        return mFlags & EFlag_CaptureEfb;
+    }
+    /**
+     * @brief Tests whether effects should be drawn in the 3D scene
+     */
+    bool IsDrawEffect() const {
+        return mFlags & EFlag_DrawEffect;
+    }
+
+    /**
+     * @brief Gets the ID of this view
+     */
+    u8 GetViewNo() const {
+        return mViewNo;
+    }
+    /**
+     * @brief Gets this view's model scene ID
+     */
+    u8 GetDrawScene() const {
+        return mDrawScene;
+    }
+
+    RPGrpView* GetNext() const {
+        return mpNext;
+    }
+    void SetNext(RPGrpView* pView) {
+        mpNext = pView;
     }
 
     /**

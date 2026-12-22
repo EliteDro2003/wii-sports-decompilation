@@ -15,6 +15,11 @@
 class RPGrpFogManager : public EGG::FogManager {
 public:
     /**
+     * @brief Destructor
+     */
+    virtual ~RPGrpFogManager() {}
+
+    /**
      * @brief Applies fog settings from the specified scene resource
      *
      * @param handle File resource handle

@@ -68,6 +68,26 @@ public:
 
     void setDrawSettingGX(bool opa) const;
 
+    nw4r::g3d::ScnRoot* getScnRoot() const {
+        return mpScnRoot;
+    }
+
+    // NOTE: Names are guesses (RPGrpModelScene).
+    void setDitherOpa(bool enable) {
+        if (enable) {
+            mDrawSettings |= cDrawSetting_DitherOpa;
+        } else {
+            mDrawSettings &= ~cDrawSetting_DitherOpa;
+        }
+    }
+    void setDitherXlu(bool enable) {
+        if (enable) {
+            mDrawSettings |= cDrawSetting_DitherXlu;
+        } else {
+            mDrawSettings &= ~cDrawSetting_DitherXlu;
+        }
+    }
+
     LightManager* getLightManager() const {
         return mpLightManager;
     }

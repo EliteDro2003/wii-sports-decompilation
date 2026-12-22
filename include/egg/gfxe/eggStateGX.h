@@ -87,6 +87,9 @@ public:
     static GXPixelFmt getDefaultPixelFormat() {
         return s_pixFormat;
     }
+    static void setDefaultPixelFormat(GXPixelFmt pixFormat) {
+        s_pixFormat = pixFormat;
+    }
     static GXZFmt16 getDefaultZFmt16() {
         return s_zFmt16;
     }

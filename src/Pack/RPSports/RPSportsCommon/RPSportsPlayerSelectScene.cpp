@@ -51,11 +51,6 @@ extern "C" void
 LoadResource__21RPSportsPTMenuBgModelFv(RPSportsPTMenuBgModel* pModel,
                                         EGG::Archive* pArchive);
 
-extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
-                            int, int);
-extern "C" void fn_801AF454(RPGrpRenderer* pRenderer);
-extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
-                            RPGrpScreen* pScreen);
 
 //! Seconds that the play advice stays hidden after it was shown
 static const u32 ADVICE_INTERVAL = 15 * 60;
@@ -106,14 +101,14 @@ void RPSysPlayerSelectScene::Configure() {
     RPGrpModelResManager::GetCurrent()->CreateResourceList(256);
 
     RPGrpModelManager* pModelMgr = RPGrpModelManager::GetCurrent();
-    fn_801AE1B4(pModelMgr, 0, 0, 1, 0, 0);
-    fn_801AE1B4(pModelMgr, 1, 5, 1, 0, 0);
+    pModelMgr->CreateModelScene(0, 0, 1);
+    pModelMgr->CreateModelScene(1, 5, 1);
     pModelMgr->GetDrawPathManager(1)
         ->GetDrawPathXluSnap()
         ->GetXluSnap()
         ->setFlag(1);
-    fn_801AE1B4(pModelMgr, 2, 0, 1, 0, 0);
-    fn_801AE1B4(pModelMgr, 3, 0, 1, 0, 0);
+    pModelMgr->CreateModelScene(2, 0, 1);
+    pModelMgr->CreateModelScene(3, 0, 1);
 
     mState = EState_EntryStart;
     mIsDisconnect = false;
@@ -167,14 +162,14 @@ void RPSysPlayerSelectScene::Configure() {
 
     RPGrpScreen* pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    fn_801AF58C(RPGrpRenderer::GetCurrent(), 1, pScreen);
+    RPGrpRenderer::GetCurrent()->CreateView2D(1, pScreen);
 
     pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    fn_801AF58C(RPGrpRenderer::GetCurrent(), 4, pScreen);
+    RPGrpRenderer::GetCurrent()->CreateView2D(4, pScreen);
     RPGrpRenderer::GetCurrent()->GetView(4)->SetDrawScene(3);
 
-    fn_801AF454(RPGrpRenderer::GetCurrent());
+    RPGrpRenderer::GetCurrent()->Configure();
 }
 
 /**

@@ -26,9 +26,6 @@
 
 #include <egg/core.h>
 
-extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
-                            RPGrpScreen* pScreen);
-
 //! View used by the common layouts
 static const u8 VIEW_LAYOUT = 28;
 //! Views used by the wipes and the 3D text
@@ -176,7 +173,7 @@ void RPSportsBaseScene::ConfigureCommon() {
     u16 height = RPGrpScreen::GetSizeYMax();
     RPGrpScreen* pScreen = new RPGrpScreen(0.0f, 0.0f, width, height);
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    fn_801AF58C(RPGrpRenderer::GetCurrent(), VIEW_LAYOUT, pScreen);
+    RPGrpRenderer::GetCurrent()->CreateView2D(VIEW_LAYOUT, pScreen);
 
     RPGrpView* pView = RPGrpRenderer::GetCurrent()->GetView(VIEW_LAYOUT);
     pView->SetDrawScene(0);
