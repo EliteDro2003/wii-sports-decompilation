@@ -99,8 +99,8 @@ static inline ObstacleInstance* GetObstacle(RPBowChallengeDataManager* pMgr,
     return &pMgr->obstacles[i];
 }
 
-static inline CollisionTriangleState* GetTriangles(ObstacleInstance* pObstacle) {
-    return pObstacle->triangles;
+static inline bool IsActive(const ObstacleInstance* pObstacle) {
+    return pObstacle->active;
 }
 
 static inline nw4r::math::VEC3 ScaleVec(const nw4r::math::VEC3* pVec,
@@ -113,10 +113,6 @@ static inline nw4r::math::VEC3 ScaleVec(const nw4r::math::VEC3* pVec,
 /**
  * @brief Collides the ball with the lane and the obstacles, and plays the
  * rolling sounds
- *
- * TODO: Not matching yet, 57 lines differ in registers only. The obstacle
- * pointer is in r21 and not in r29, which moves the triangle pointers by one.
- * Some float registers of the effect position are swapped too.
  */
 void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
                                  bool active) {
@@ -144,8 +140,8 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
     f32 bounce[OBSTACLE_MAX];
 
     for (int i = 0; i < OBSTACLE_MAX; i++) {
-        if (mpObstacleMgr->obstacles[i].active) {
-        ObstacleInstance* pObstacle = &mpObstacleMgr->obstacles[i];
+        ObstacleInstance* pObstacle = GetObstacle(mpObstacleMgr, i);
+        if (IsActive(pObstacle)) {
 
         f32 maxSpeed = 0.0f;
         RPBowPoint effectPos;
