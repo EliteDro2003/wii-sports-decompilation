@@ -447,15 +447,16 @@ void RPBowLaneNagitaoshi::VF_0x20(PinPhysicsBody* pPin,
         nw4r::math::VEC3Normalize(&out, &out);
 
         for (int j = 0; j < MAX_ROWS; j += 2) {
-            int num = (j == 0) + 1;
-            for (int k = 0; k < num; k++) {
+            for (int k = 0; k <= (j == 0); k++) {
                 RPBowPoint local;
                 if (k != 0) {
+                    f32 radius = static_cast<f32*>(pPin->unkPtr_0x254)[j];
                     local = field_0x2954[j] +
-                            -out * static_cast<f32*>(pPin->unkPtr_0x254)[j];
+                            -out * radius;
                 } else {
+                    f32 radius = static_cast<f32*>(pPin->unkPtr_0x254)[j];
                     local = field_0x2954[j] +
-                            out * static_cast<f32*>(pPin->unkPtr_0x254)[j];
+                            out * radius;
                 }
 
                 nw4r::math::VEC3 point;
@@ -708,9 +709,7 @@ void RPBowLaneNagitaoshi::VF_0x3C(BowlingPhysicsData* pData,
             }
 
             if (num < 64) {
-                hits[num].normal.x = contact.normal.x;
-                hits[num].normal.y = contact.normal.y;
-                hits[num].normal.z = contact.normal.z;
+                static_cast<RPBowPoint&>(hits[num].normal) = contact.normal;
                 hits[num].depth = contact.depth;
                 hits[num].pos.x = contact.pos.x;
                 hits[num].pos.y = contact.pos.y;
@@ -860,13 +859,11 @@ void RPBowLaneNagitaoshi::VF_0x3C(BowlingPhysicsData* pData,
     }
 
     if (pThrow->throwState == 2) {
-        nw4r::math::VEC3* pMaxVel =
-            reinterpret_cast<nw4r::math::VEC3*>(&pThrow->vecs_0x34[2]);
         if (nw4r::math::VEC3Len(&LANE_BALL->GetVec1C()) >
-            nw4r::math::VEC3Len(pMaxVel)) {
+            nw4r::math::VEC3Len(reinterpret_cast<nw4r::math::VEC3*>(&pThrow->vecs_0x34[2]))) {
             nw4r::math::VEC3 dir = LANE_BALL->GetVec1C();
             nw4r::math::VEC3Normalize(&dir, &dir);
-            LANE_BALL->SetVec1C(RPBowVector(dir * nw4r::math::VEC3Len(pMaxVel)));
+            LANE_BALL->SetVec1C(RPBowVector(dir * nw4r::math::VEC3Len(reinterpret_cast<nw4r::math::VEC3*>(&pThrow->vecs_0x34[2]))));
         }
         pThrow->vecs_0x34[2] = LANE_BALL->GetVec1C();
     }
