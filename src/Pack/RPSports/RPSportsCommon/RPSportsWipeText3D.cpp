@@ -899,6 +899,7 @@ RPSportsWipeSlide::RPSportsWipeSlide(RPSportsWipeText3D* pParent)
     }
 }
 
+// TODO: The loop counter and the array pointer are set up in the other order.
 void RPSportsWipeSlide::Reset() {
     RPSportsWipeBase::Reset();
     mIsHold = false;
@@ -987,6 +988,8 @@ void RPSportsWipeSlide::CalcIdle(int frame) {
     }
 }
 
+// TODO: The Y scale is loaded before the effect matrix is filled in. The original
+// loads it between the last two rows.
 void RPSportsWipeSlide::CalcModel() {
     nw4r::math::VEC3 scale(
         EGG::Screen::GetSizeXMax(EGG::Screen::TV_MODE_WIDE) / 42.0f,
@@ -1282,6 +1285,8 @@ void RPSportsText3D::Calc() {
     }
 }
 
+// TODO: f4 and f5 are swapped. A ternary for the minimum in
+// RPSportsText3DBase::GetScale() fixes this function but breaks that one.
 f32 RPSportsText3D::GetScale() {
     f32 scale = 1.0f;
     return scale * RPSportsText3DBase::GetScale();
@@ -1374,6 +1379,8 @@ void RPSportsText3DNumber::Calc() {
  * RPSportsText3DScore
  *
  ******************************************************************************/
+// TODO: Two instructions differ. The original keeps the resource manager in r27
+// (the register of the handle), this code uses r28.
 RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
     : RPSportsText3DBase(pParent), mTeam(0) {
     static const char* sScoreFile = "G3D/bbl_score_model.brres";
@@ -1442,6 +1449,8 @@ void RPSportsText3DScore::Reset() {
     mAnmFrame = 0.0f;
 }
 
+// TODO: Same instructions, but the digit index, the wait count and the counters
+// of the last loop get other registers.
 void RPSportsText3DScore::Calc() {
     static const char* sScoreJointNames[RPSportsText3DScore::TEAM_MAX * 2 *
                                         RPSportsText3DScore::DIGIT_MAX] = {
