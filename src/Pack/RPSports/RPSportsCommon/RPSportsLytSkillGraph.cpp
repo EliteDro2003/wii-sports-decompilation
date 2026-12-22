@@ -43,6 +43,18 @@ extern "C" void fn_801AF40C();
 static void DrawLine(const nw4r::math::VEC2& rP0, const nw4r::math::VEC2& rP1,
                      f32 width, f32 extend, GXColor color) DECOMP_DONT_INLINE;
 
+inline RPSportsLytSkillGraphPlayer::RPSportsLytSkillGraphPlayer(int player) {
+    mPlayer = player;
+
+    const char* effectNames[4] = {
+        "Scm_skillgraph_blue",
+        "Scm_skillgraph_red",
+        "Scm_skillgraph_green",
+        "Scm_skillgraph_yellow",
+    };
+    mpEffect = new RPSysEffect(effectNames[mPlayer], 0, 0);
+}
+
 RPSportsLytSkillGraph::RPSportsLytSkillGraph() {
     mFlags = 0;
 

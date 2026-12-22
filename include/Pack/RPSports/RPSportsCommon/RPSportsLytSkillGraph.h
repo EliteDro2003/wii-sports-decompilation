@@ -36,17 +36,7 @@ public:
      *
      * @param player Player index
      */
-    RPSportsLytSkillGraphPlayer(int player) {
-        mPlayer = player;
-
-        const char* effectNames[4] = {
-            "Scm_skillgraph_blue",
-            "Scm_skillgraph_red",
-            "Scm_skillgraph_green",
-            "Scm_skillgraph_yellow",
-        };
-        mpEffect = new RPSysEffect(effectNames[mPlayer], 0, 0);
-    }
+    explicit RPSportsLytSkillGraphPlayer(int player);
 
     /**
      * @brief Loads the name plate's layout
