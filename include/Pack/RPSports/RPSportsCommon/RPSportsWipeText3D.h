@@ -534,7 +534,7 @@ private:
     f32 mAnmFrame;            // at 0x54
     int mWait;                // at 0x58
     RPGrpModel* mpNumber[2][10][8];              // at 0x5C
-    RPGrpModel* mpDigit[TEAM_MAX][2][DIGIT_MAX]; // at 0x2DC
+    RPGrpModel* mpDigit[TEAM_MAX][2 * DIGIT_MAX]; // at 0x2DC
 };
 
 /******************************************************************************

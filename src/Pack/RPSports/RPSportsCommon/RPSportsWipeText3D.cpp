@@ -993,13 +993,14 @@ void RPSportsWipeSlide::CalcModel() {
         EGG::Screen::GetSizeYMax(EGG::Screen::TV_MODE_WIDE) / 24.0f, 1.0f);
 
     nw4r::math::VEC3 pos;
-    nw4r::math::VEC2 center(0.0f, 0.0f);
+    f32 zero = 0.0f;
+    nw4r::math::VEC2 center(zero, zero);
     GetView()->GetScreenToWorld(&pos, center);
 
     nw4r::math::MTX34 mtx;
     PSMTXTrans(mtx, pos.x, pos.y, pos.z);
 
-    mpModel->SetBaseScale(scale.x, scale.y, scale.z);
+    mpModel->SetBaseScale(scale);
     SetModelMtx(mpModel, &mtx);
     mpModel->Calc();
     mpModel->Entry();
@@ -1465,22 +1466,27 @@ void RPSportsText3DScore::Calc() {
                 for (int j = 0; j < 2; j++) {
                     if (j == 0 || (j == 1 && mTeam == i)) {
                         int tens = mScore[i][j] / 10;
-                        int ones = mScore[i][j] % 10;
+                        int ones = mScore[i][j] - tens * 10;
 
                         if (tens > 0) {
-                            mpDigit[i][j][0] = NULL;
-                            mpDigit[i][j][1] = mpNumber[1][ones][i * 4 + j * 2];
-                            mpDigit[i][j][2] =
+                            mpDigit[i][j * DIGIT_MAX + 0] = NULL;
+                            mpDigit[i][j * DIGIT_MAX + 1] = mpNumber[1][ones][i * 4 + j * 2];
+                            mpDigit[i][j * DIGIT_MAX + 2] =
                                 mpNumber[1][tens][i * 4 + j * 2 + 1];
-                            mpDigit[i][j][i == 0 ? 2 : 1]->SetUnk4(0);
+
+                            int digit = 1;
+                            if (i == 0) {
+                                digit = 2;
+                            }
+                            mpDigit[i][j * DIGIT_MAX + digit]->SetUnk4(0);
                         } else {
-                            mpDigit[i][j][0] = mpNumber[0][ones][i * 4 + j * 2];
-                            mpDigit[i][j][1] = NULL;
-                            mpDigit[i][j][2] = NULL;
+                            mpDigit[i][j * DIGIT_MAX + 0] = mpNumber[0][ones][i * 4 + j * 2];
+                            mpDigit[i][j * DIGIT_MAX + 1] = NULL;
+                            mpDigit[i][j * DIGIT_MAX + 2] = NULL;
                         }
 
                         for (int k = 0; k < DIGIT_MAX; k++) {
-                            RPGrpModel* pModel = mpDigit[i][j][k];
+                            RPGrpModel* pModel = mpDigit[i][j * DIGIT_MAX + k];
                             if (pModel == NULL) {
                                 continue;
                             }
@@ -1504,9 +1510,9 @@ void RPSportsText3DScore::Calc() {
                             }
                         }
                     } else {
-                        mpDigit[i][j][0] = NULL;
-                        mpDigit[i][j][1] = NULL;
-                        mpDigit[i][j][2] = NULL;
+                        mpDigit[i][j * DIGIT_MAX + 0] = NULL;
+                        mpDigit[i][j * DIGIT_MAX + 1] = NULL;
+                        mpDigit[i][j * DIGIT_MAX + 2] = NULL;
                     }
                 }
             }
@@ -1569,7 +1575,7 @@ void RPSportsText3DScore::Calc() {
             for (int j = 0; j < 2; j++) {
                 for (int k = 0; k < DIGIT_MAX; k++) {
                     int idx = k + (j * DIGIT_MAX + i * (2 * DIGIT_MAX));
-                    RPGrpModel* pModel = mpDigit[i][j][k];
+                    RPGrpModel* pModel = mpDigit[i][j * DIGIT_MAX + k];
 
                     const nw4r::math::MTX34* pMtx = mpModel->GetWorldMtx(
                         mpModel->GetJointIndex(sScoreJointNames[idx]));
