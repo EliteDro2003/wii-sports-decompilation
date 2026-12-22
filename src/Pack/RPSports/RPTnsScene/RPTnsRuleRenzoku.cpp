@@ -5,6 +5,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveTraining.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 
@@ -16,12 +17,6 @@
 class RPTnsCtrlCpuTrainer {
 public:
     void fn_8022DF20();
-};
-
-// TODO: use RPTnsPlayerMoveTraining.h
-class RPTnsPlayerMoveTraining {
-public:
-    void fn_8022EF18();
 };
 
 /**
@@ -195,7 +190,7 @@ void RPTnsRuleRenzoku::FinishBall() {
     RPTnsMain::GetInstance()
         ->GetPlayerManager()
         ->mpMoveTrainings[0]
-        ->fn_8022EF18();
+        ->Return();
 }
 
 void RPTnsRuleRenzoku::EndTest() {
