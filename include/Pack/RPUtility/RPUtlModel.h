@@ -54,6 +54,24 @@ public:
     const nw4r::math::VEC3& GetPos() const {
         return mPos;
     }
+    void SetModel(RPGrpModel* pModel) {
+        mpModel = pModel;
+    }
+    void SetPos(const nw4r::math::VEC3& rPos) {
+        mPos.x = rPos.x;
+        mPos.y = rPos.y;
+        mPos.z = rPos.z;
+    }
+    void SetDir(const RPUtlDir& rDir) {
+        mDir = rDir;
+    }
+
+    nw4r::math::VEC3* ReferPos() {
+        return &mPos;
+    }
+    RPUtlDir* ReferDir() {
+        return &mDir;
+    }
 
 public:
     RPGrpModel* mpModel;           // at 0x4

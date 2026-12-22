@@ -32,6 +32,10 @@ public:
                                const nw4r::math::VEC3* pPos, int part,
                                void* pArg, f32 radius); // at 0x38
 
+    int GetType() const {
+        return mType;
+    }
+
     /**
      * @brief Tests whether a point is in the strip along a side wall of the
      * stadium

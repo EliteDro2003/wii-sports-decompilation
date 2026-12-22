@@ -129,6 +129,11 @@ public:
             colors[idx].b = b;
             colors[idx].a = a;
         }
+        void SetTevColor(int idx, u8 r, u8 g, u8 b) {
+            colors[idx].r = r;
+            colors[idx].g = g;
+            colors[idx].b = b;
+        }
         void SetTevColorAlpha(ETevColor idx, u8 alpha) {
             colors[idx].a = alpha;
         }

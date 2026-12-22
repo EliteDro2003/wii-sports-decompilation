@@ -26,12 +26,28 @@ public:
 
     /**
      * @brief Events of a ball
-     *
-     * @details Only the two shot events are identified so far.
      */
     enum EEvent {
-        EEvent_Serve = 7,
-        EEvent_Hit = 8,
+        EEvent_Out,       //!< The ball bounced outside the court
+        EEvent_Net,       //!< The ball bounced before it crossed the net
+        EEvent_TwoBounce, //!< The ball bounced twice
+        EEvent_Fault,     //!< The serve missed
+        EEvent_Let,       //!< The serve touched the net
+        EEvent_In,        //!< The ball bounced inside the court
+        EEvent_End,       //!< The ball is not in play anymore
+        EEvent_Serve,
+        EEvent_Hit,
+        EEvent_Toss,
+        EEvent_10,
+        EEvent_Target,     //!< The ball hit the target
+        EEvent_MissTarget, //!< The ball missed the target
+    };
+
+    enum EState {
+        EState_None,
+        EState_Ready, //!< Before the first shot
+        EState_Play,
+        EState_End,
     };
 
 public:

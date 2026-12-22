@@ -64,6 +64,23 @@ public:
     BOOL IsCounterOn(int key);
     void SetCounter(int key, int value);
 
+    /**
+     * @brief Tests whether a player pressed one of the buttons
+     *
+     * @param buttons Button mask
+     * @param[out] pPlayer Player that pressed it (may be NULL)
+     */
+    BOOL IsTrigger(u32 buttons, int* pPlayer);
+    /**
+     * @brief Tests whether a player pressed a button to skip a demo, and plays
+     * the sound
+     */
+    BOOL IsSkip();
+    /**
+     * @brief Tests whether both teams have a player that isn't a CPU
+     */
+    BOOL IsVersus();
+
     RPTnsRuleBase* GetRule() const {
         return mpRule;
     }
