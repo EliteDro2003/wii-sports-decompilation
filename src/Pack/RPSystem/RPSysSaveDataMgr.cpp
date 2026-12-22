@@ -35,9 +35,9 @@ const char* RPSysSaveDataMgr::BANNER_FILE_NAMES[EBannerType_Max] = {
  * @brief Save file name
  */
 #if defined(PACK_SPORTS)
-static const char* SAVE_FILE_NAME = "RPSports.dat";
+const char* RPSysSaveDataMgr::SAVE_FILE_NAME = "RPSports.dat";
 #elif defined(PACK_PARTY)
-static const char* SAVE_FILE_NAME = "RPParty.dat";
+const char* RPSysSaveDataMgr::SAVE_FILE_NAME = "RPParty.dat";
 #endif
 
 RP_SINGLETON_IMPL_EX(RPSysSaveDataMgr);
@@ -532,7 +532,7 @@ void RPSysSaveDataMgr::update(bool display) {
         return;
     }
 
-    if (isErrorOccured()) {
+    if (isSaveError()) {
         if (mNandErrorCode == NAND_RESULT_BUSY) {
             RPSysSystemWinMgr* pWinMgr = RP_GET_INSTANCE(RPSysSystemWinMgr);
 
@@ -564,6 +564,10 @@ void RPSysSaveDataMgr::update(bool display) {
 /**
  * @brief Initializes the banner file binary
  */
+static inline void SetIconSpeed(NANDBanner* pBanner, int i, int speed) {
+    pBanner->iconSpeed = (pBanner->iconSpeed & ~(3 << i)) | (speed << i);
+}
+
 void RPSysSaveDataMgr::initBanner() {
     EGG::Heap* pHeap =
         RP_GET_INSTANCE(RPSysSceneMgr)->getCurrentSceneRP()->getHeap();
@@ -603,7 +607,7 @@ void RPSysSaveDataMgr::initBanner() {
             memcpy(mpBannerFile->iconTexture[i],
                    pIconTexture->textureHeader->data, NAND_BANNER_ICON_SIZE);
 
-            NAND_BANNER_SET_ICON_SPEED(mpBannerFile, i, 2);
+            SetIconSpeed(mpBannerFile, i, 2);
         }
     }
 

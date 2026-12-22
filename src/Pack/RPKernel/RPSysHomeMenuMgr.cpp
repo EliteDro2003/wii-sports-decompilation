@@ -14,6 +14,14 @@
 
 RP_SINGLETON_IMPL_EX(RPSysHomeMenuMgr);
 
+/**
+ * @brief Gets the ratio of the current screen width to the 4:3 screen width
+ */
+static inline f32 GetWideRatio() {
+    return static_cast<f32>(RPGrpScreen::GetSizeXMax()) /
+           static_cast<f32>(RPGrpScreen::GetSizeXMax(RPGrpScreen::TV_MODE_STD));
+}
+
 /******************************************************************************
  *
  * BanIcon
@@ -90,11 +98,12 @@ void RPSysHomeMenuMgr::BanIcon::draw() {
     screen.SetProjectionType(RPGrpScreen::PROJ_ORTHO);
     screen.SetProjectionGX();
 
+    // TODO: Only float register numbers differ from here on
     f32 x = BANICON_X;
     f32 y = BANICON_Y;
 
     f32 current = RPGrpScreen::GetSizeXMax();
-    f32 standard = RPGrpScreen::GetSizeYMax(RPGrpScreen::TV_MODE_STD);
+    f32 standard = RPGrpScreen::GetSizeXMax(RPGrpScreen::TV_MODE_STD);
 
     nw4r::ut::Rect rect(                                //
         x * (current / standard) * 0.5f - BANICON_SIZE, //
@@ -389,58 +398,61 @@ void RPSysHomeMenuMgr::checkMenuStart() {
 void RPSysHomeMenuMgr::checkMenuEnd() {
     mIsVisible = true;
 
-    switch (HBMCalc(&mHBMControllerData)) {
-    case HBM_SELECT_BTN2: {
-        mMenuState = EMenuState_Reset;
-        RP_GET_INSTANCE(RPSysSceneMgr)->softReset(true);
-        RP_GET_INSTANCE(RPSndAudioMgr)->stopAllSoundOnPauseOff();
-        break;
-    }
+    int select = HBMCalc(&mHBMControllerData);
 
-    case HBM_SELECT_BTN1: {
-        RP_GET_INSTANCE(RPSysSceneMgr)->returnToMenu(true);
-
-        mMenuState = EMenuState_End;
-        mIsActive = false;
-        mIsVisible = false;
-
-        RP_GET_INSTANCE(RPSndAudioMgr)->exitMenu();
-
-        RPSysCoreController::popDpdCtrlStackAll();
-        RPSysCoreController::popKPADParamStackAll();
-
-        // Avoid firing pauseCallback if it would be untrue
-        if (!RP_GET_INSTANCE(RPSysPauseMgr)->isPause()) {
-            RP_GET_INSTANCE(RPSysSceneMgr)
-                ->getCurrentSceneRP()
-                ->pauseCallBack(false);
+    if (select >= 0) {
+        switch (select) {
+        case HBM_SELECT_BTN2: {
+            mMenuState = EMenuState_Reset;
+            RP_GET_INSTANCE(RPSysSceneMgr)->softReset(true);
+            RP_GET_INSTANCE(RPSndAudioMgr)->stopAllSoundOnPauseOff();
+            break;
         }
-        break;
-    }
 
-    case HBM_SELECT_HOMEBTN: {
-        mMenuState = EMenuState_End;
-        mIsActive = false;
-        mIsVisible = false;
+        case HBM_SELECT_BTN1: {
+            RP_GET_INSTANCE(RPSysSceneMgr)->returnToMenu(true);
 
-        RP_GET_INSTANCE(RPSndAudioMgr)->exitMenu();
+            mMenuState = EMenuState_End;
+            mIsActive = false;
+            mIsVisible = false;
 
-        RPSysCoreController::popDpdCtrlStackAll();
-        RPSysCoreController::popKPADParamStackAll();
+            RP_GET_INSTANCE(RPSndAudioMgr)->exitMenu();
 
-        // Avoid firing pauseCallback if it would be untrue
-        if (!RP_GET_INSTANCE(RPSysPauseMgr)->isPause()) {
-            RP_GET_INSTANCE(RPSysSceneMgr)
-                ->getCurrentSceneRP()
-                ->pauseCallBack(false);
+            RPSysCoreController::popDpdCtrlStackAll();
+            RPSysCoreController::popKPADParamStackAll();
+
+            // Avoid firing pauseCallback if it would be untrue
+            if (!RP_GET_INSTANCE(RPSysPauseMgr)->isPause()) {
+                RP_GET_INSTANCE(RPSysSceneMgr)
+                    ->getCurrentSceneRP()
+                    ->pauseCallBack(false);
+            }
+            break;
         }
-        break;
-    }
 
-    case HBM_SELECT_NULL:
-    default: {
-        break;
-    }
+        case HBM_SELECT_HOMEBTN: {
+            mMenuState = EMenuState_End;
+            mIsActive = false;
+            mIsVisible = false;
+
+            RP_GET_INSTANCE(RPSndAudioMgr)->exitMenu();
+
+            RPSysCoreController::popDpdCtrlStackAll();
+            RPSysCoreController::popKPADParamStackAll();
+
+            // Avoid firing pauseCallback if it would be untrue
+            if (!RP_GET_INSTANCE(RPSysPauseMgr)->isPause()) {
+                RP_GET_INSTANCE(RPSysSceneMgr)
+                    ->getCurrentSceneRP()
+                    ->pauseCallBack(false);
+            }
+            break;
+        }
+
+        default: {
+            break;
+        }
+        }
     }
 }
 
@@ -463,10 +475,7 @@ bool RPSysHomeMenuMgr::softReset() {
  * @brief Updates this manager's state
  */
 void RPSysHomeMenuMgr::update() {
-    f32 current = RPGrpScreen::GetSizeXMax();
-    f32 standard = RPGrpScreen::GetSizeXMax(RPGrpScreen::TV_MODE_STD);
-
-    mHBMDataInfo.adjust.x = current / standard;
+    mHBMDataInfo.adjust.x = GetWideRatio();
     mHBMDataInfo.adjust.y = 1.0f;
 
     if (mIsActive) {

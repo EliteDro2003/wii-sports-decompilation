@@ -569,6 +569,11 @@ public:
     void exitPause();
 
     /**
+     * @brief Pauses or unpauses every sound player except the pause menu's.
+     * The name is a guess
+     */
+    void pauseGamePlayers(bool flag, int frame);
+    /**
      * @brief Pauses the audio system when a DVD error occurs
      */
     void onDvdError();

@@ -122,6 +122,11 @@ private:
  */
 class RPSysNunchukCheckScene : public RPSysScene, public IRPSysHostIOSocket {
 public:
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPSysNunchukCheckScene(); // at 0x8
+
     virtual void Configure() override;    // at 0x44
     virtual void LoadResource() override; // at 0x48
     virtual void Reset() override;        // at 0x4C

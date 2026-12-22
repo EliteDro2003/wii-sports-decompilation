@@ -20,6 +20,7 @@ static inline f32 Dot(const nw4r::math::VEC3* pA,
  * @param radius Sphere radius
  * @return Whether the sphere touches the prism
  */
+// TODO: Float registers differ.
 BOOL RPUtlCollisionModel::TestPrism(Contact* pContacts, int* pNum,
                                     int maxContacts, RPUtlKclPrism* pPrism,
                                     nw4r::math::VEC3* pPos, f32 radius) {
@@ -206,58 +207,21 @@ inside:
     return TRUE;
 }
 
+// TODO: 18 lines differ, all in the order of the loads and stores at the top.
 int RPUtlCollisionModel::CheckSphere(Contact* pContacts, int maxContacts,
                                      const nw4r::math::VEC3* pPos, f32 radius) {
-    f32 px = pPos->x;
-    f32 py = pPos->y;
-    f32 pz = pPos->z;
     nw4r::math::_VEC3 pos;
-    pos.x = px;
-    pos.y = py;
-    pos.z = pz;
     nw4r::math::_VEC3 min;
     nw4r::math::_VEC3 max;
-    RPUtlKclHeader* pKcl = mpKcl;
-    int num = 0;
-    nw4r::math::VEC3* pPoint = static_cast<nw4r::math::VEC3*>(&pos);
-
-    min.x = pos.x - radius;
-    min.y = pos.y - radius;
-    min.z = pos.z - radius;
-    max.x = pos.x + radius;
-    max.y = pos.y + radius;
-    max.z = pos.z + radius;
-
-    int minX = (int)(min.x - pKcl->areaMin.x);
-    if (minX < 0) {
-        minX = 0;
-    }
-    int minY = (int)(min.y - pKcl->areaMin.y);
-    if (minY < 0) {
-        minY = 0;
-    }
-    int minZ = (int)(min.z - pKcl->areaMin.z);
-    if (minZ < 0) {
-        minZ = 0;
-    }
-
-    int maxX = (int)(max.x - pKcl->areaMin.x);
-    if (maxX > (int)~pKcl->maskX) {
-        maxX = ~pKcl->maskX;
-    }
-    int maxY = (int)(max.y - pKcl->areaMin.y);
-    if (maxY > (int)~pKcl->maskY) {
-        maxY = ~pKcl->maskY;
-    }
-    int maxZ = (int)(max.z - pKcl->areaMin.z);
-    if (maxZ > (int)~pKcl->maskZ) {
-        maxZ = ~pKcl->maskZ;
-    }
-
-    if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
-        return 0;
-    }
-
+    RPUtlKclHeader* pKcl;
+    int num;
+    nw4r::math::VEC3* pPoint;
+    int minX;
+    int minY;
+    int minZ;
+    int maxX;
+    int maxY;
+    int maxZ;
     u32 x;
     u32 y;
     u32 z;
@@ -268,8 +232,51 @@ int RPUtlCollisionModel::CheckSphere(Contact* pContacts, int maxContacts,
     u16* pList;
     u16* pBest;
     u16* pPrev;
+    pos.x = pPos->x;
+    pos.y = pPos->y;
+    pos.z = pPos->z;
+    num = 0;
     pBest = NULL;
     pPrev = NULL;
+    pPoint = static_cast<nw4r::math::VEC3*>(&pos);
+    min.x = pos.x - radius;
+    min.y = pos.y - radius;
+    min.z = pos.z - radius;
+    max.x = pos.x + radius;
+    max.y = pos.y + radius;
+    max.z = pos.z + radius;
+
+    pKcl = mpKcl;
+    minX = (int)(min.x - pKcl->areaMin.x);
+    if (minX < 0) {
+        minX = 0;
+    }
+    minY = (int)(min.y - pKcl->areaMin.y);
+    if (minY < 0) {
+        minY = 0;
+    }
+    minZ = (int)(min.z - pKcl->areaMin.z);
+    if (minZ < 0) {
+        minZ = 0;
+    }
+
+    maxX = (int)(max.x - pKcl->areaMin.x);
+    if (maxX > (int)~pKcl->maskX) {
+        maxX = ~pKcl->maskX;
+    }
+    maxY = (int)(max.y - pKcl->areaMin.y);
+    if (maxY > (int)~pKcl->maskY) {
+        maxY = ~pKcl->maskY;
+    }
+    maxZ = (int)(max.z - pKcl->areaMin.z);
+    if (maxZ > (int)~pKcl->maskZ) {
+        maxZ = ~pKcl->maskZ;
+    }
+
+    if (minX >= maxX || minY >= maxY || minZ >= maxZ) {
+        return 0;
+    }
+
     z = minZ;
     do {
         stepZ = 1000000;
@@ -342,17 +349,17 @@ void RPUtlCollisionModel::Init(RPUtlKclHeader* pFile) {
         return;
     }
 
-    RPUtlKclHeader* pDst = &mKcl;
     mpKcl = pFile;
-    *pDst = *pFile;
-    mpKcl = pDst;
+    mKcl = *pFile;
+    mpKcl = &mKcl;
 
-    mKcl.pPositions = reinterpret_cast<nw4r::math::VEC3*>(
+    RPUtlKclHeader* pKcl = mpKcl;
+    pKcl->pPositions = reinterpret_cast<nw4r::math::VEC3*>(
         reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pPositions));
-    mKcl.pNormals = reinterpret_cast<nw4r::math::VEC3*>(
+    pKcl->pNormals = reinterpret_cast<nw4r::math::VEC3*>(
         reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pNormals));
-    mKcl.pPrisms = reinterpret_cast<RPUtlKclPrism*>(
+    pKcl->pPrisms = reinterpret_cast<RPUtlKclPrism*>(
         reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pPrisms));
-    mKcl.pBlocks = reinterpret_cast<u8*>(reinterpret_cast<u32>(pFile) +
+    pKcl->pBlocks = reinterpret_cast<u8*>(reinterpret_cast<u32>(pFile) +
                                          reinterpret_cast<u32>(pFile->pBlocks));
 }

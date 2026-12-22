@@ -96,6 +96,11 @@ const char* RPSysLytNunchukCheck::sOKNames[] = {
 };
 
 /**
+ * @brief Destructor
+ */
+RPSysNunchukCheckScene::~RPSysNunchukCheckScene() {}
+
+/**
  * @brief Prepares the check
  */
 void RPSysNunchukCheckScene::Init() {

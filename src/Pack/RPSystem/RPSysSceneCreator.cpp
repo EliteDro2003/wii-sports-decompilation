@@ -558,6 +558,18 @@ RPSysScene* RPSysSceneCreator::createPartyScene(s32 id) {
 }
 #endif
 
+#if defined(PACK_SPORTS)
+/**
+ * @brief Stand-in for a function that the linker stripped
+ * @note The name and body are guesses. The original emits the RPSysScene
+ * destructor before createSportsScene, so a function defined here must have
+ * used a scene whose destructor needs it.
+ */
+RPSysScene* RPSysSceneCreatorStripped() {
+    return new RPSportsPackTitleScene();
+}
+#endif
+
 /**
  * @brief Destructor
  */

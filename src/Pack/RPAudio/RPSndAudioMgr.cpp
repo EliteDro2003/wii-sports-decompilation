@@ -18,6 +18,13 @@ static void* MemDeallocCallbackArg = NULL;
 
 RP_SINGLETON_IMPL_EX(RPSndAudioMgr);
 
+// TODO: All functions match, but the original has the getFanfareLength strings
+// before the setCameraCount strings in .data, and ours come out the other way.
+
+template <>
+nw4r::snd::Sound3DManager*
+    EGG::AudioSoundActorBaseWithCamera<4>::smCommon3DManager[4];
+
 /**
  * @brief Constructor
  *
@@ -178,7 +185,7 @@ RPSndAudioMgr::openArchiveRP(const char* pPath, nw4r::snd::SoundHeap* pHeap,
         file.readData(pBuffer, fileSize, 0);
         file.close();
 
-        pPlayer = ExpAudioMgr::setupMemoryArchive(pPath, pHeap);
+        pPlayer = ExpAudioMgr::setupMemoryArchive(pBuffer, pHeap);
         break;
     }
 
@@ -195,7 +202,7 @@ RPSndAudioMgr::openArchiveRP(const char* pPath, nw4r::snd::SoundHeap* pHeap,
         file.readData(pBuffer, fileSize, 0);
         file.close();
 
-        pPlayer = ExpAudioMgr::setupMemoryArchive(pPath, pHeap);
+        pPlayer = ExpAudioMgr::setupMemoryArchive(pBuffer, pHeap);
         break;
     }
     }
@@ -285,8 +292,15 @@ void RPSndAudioMgr::calc() {
     }
 
     if (mIsPauseSe) {
-        bool startSe = !mPauseSeWaitForDpd ||
-                       RPSysCoreControllerMgr::isDpdCtrlEnable(mPauseSeChan);
+        bool startSe = false;
+
+        if (mPauseSeWaitForDpd) {
+            if (RPSysCoreControllerMgr::isDpdCtrlEnable(mPauseSeChan)) {
+                startSe = true;
+            }
+        } else {
+            startSe = true;
+        }
 
         if (startSe) {
             startSystemSeWithRemote(mpPauseSeNameRemote, mPauseSePlayerFlag);
@@ -922,19 +936,29 @@ void RPSndAudioMgr::exitPause() {
 }
 
 /**
+ * @brief Pauses or unpauses every sound player except the pause menu's
+ *
+ * @param flag Whether to pause
+ * @param frame Fade length
+ */
+void RPSndAudioMgr::pauseGamePlayers(bool flag, int frame) {
+    for (u32 i = 0; i < getPlayer().GetSoundPlayerCount(); i++) {
+        // Ignore pause players so the buttons can still be heard
+        if (i == getSoundArchive().ConvertLabelStringToPlayerId(
+                     "RP_COM_GAME_PLAYER_PAUSE")) {
+            continue;
+        }
+
+        getPlayer().GetSoundPlayer(i).PauseAllSound(flag, frame);
+    }
+}
+
+/**
  * @brief Pauses the audio system when a DVD error occurs
  */
 void RPSndAudioMgr::onDvdError() {
     if (mFlags == 0) {
-        for (u32 i = 0; i < getPlayer().GetSoundPlayerCount(); i++) {
-            // Ignore pause players so the buttons can still be heard
-            if (i == getSoundArchive().ConvertLabelStringToPlayerId(
-                         "RP_COM_GAME_PLAYER_PAUSE")) {
-                continue;
-            }
-
-            getPlayer().GetSoundPlayer(i).PauseAllSound(true, 0);
-        }
+        pauseGamePlayers(true, 0);
     }
 
     setFlag(EFlag_IsDvdError);
@@ -947,15 +971,7 @@ void RPSndAudioMgr::exitDvdError() {
     clearFlag(EFlag_IsDvdError);
 
     if (mFlags == 0) {
-        for (u32 i = 0; i < getPlayer().GetSoundPlayerCount(); i++) {
-            // Ignore pause players so the buttons can still be heard
-            if (i == getSoundArchive().ConvertLabelStringToPlayerId(
-                         "RP_COM_GAME_PLAYER_PAUSE")) {
-                continue;
-            }
-
-            getPlayer().GetSoundPlayer(i).PauseAllSound(false, 0);
-        }
+        pauseGamePlayers(false, 0);
     }
 }
 
@@ -1080,11 +1096,10 @@ void RPSndAudioMgr::setOutputMode(u8 confMode) {
     }
 
     case SC_SND_SURROUND: {
-        RPSysSceneCreator::EPackID pack =
-            RP_GET_INSTANCE(RPSysProjectLocal)->getPack();
-
-        if (pack == RPSysSceneCreator::EPackID_PartyPack ||
-            pack == RPSysSceneCreator::EPackID_HealthPack) {
+        if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
+                RPSysSceneCreator::EPackID_PartyPack ||
+            RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
+                RPSysSceneCreator::EPackID_HealthPack) {
 
             outputMode = nw4r::snd::OUTPUT_MODE_STEREO;
         } else {

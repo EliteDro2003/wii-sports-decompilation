@@ -82,6 +82,8 @@ private:
         cTag_Ruby = 0xFF0007,
     };
 
+    //! Control character which begins a tag
+    static const u16 cTagMark = 0x1A;
     //! Mask for the group portion of the tag ID
     static const u32 cTagGroupMask = 0xFF0000;
 
