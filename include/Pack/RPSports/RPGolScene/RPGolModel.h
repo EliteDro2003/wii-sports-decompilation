@@ -23,8 +23,8 @@ public:
      * @brief Placement of a model in the course data
      */
     struct Placement {
-        int unk0;                   // at 0x0
-        int unk4;                   // at 0x4
+        int unk0;                // at 0x0
+        int unk4;                // at 0x4
         nw4r::math::_VEC3 pos;   // at 0x8
         nw4r::math::_VEC3 scale; // at 0x14
         nw4r::math::_VEC3 dirZ;  // at 0x20
@@ -81,7 +81,7 @@ public:
     RPGolDir& GetDir() const {
         return *mpDir;
     }
-    nw4r::math::VEC3& GetPos() const {
+    RPGolVec3& GetPos() const {
         return *mpPos;
     }
 
@@ -89,10 +89,10 @@ protected:
     RPGrpModel* mpModel;           // at 0x4
     const Placement* mpPlacement;  // at 0x8
     RPGolDir mDir;                 // at 0xC
-    nw4r::math::VEC3 mPos;         // at 0x30
-    nw4r::math::VEC3 mScale;       // at 0x3C
+    RPGolVec3 mPos;                // at 0x30
+    RPGolVec3 mScale;              // at 0x3C
     RPGolDir* mpDir;               // at 0x48, points to mDir
-    nw4r::math::VEC3* mpPos;       // at 0x4C, points to mPos
+    RPGolVec3* mpPos;              // at 0x4C, points to mPos
 };
 
 //! @}

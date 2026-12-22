@@ -3,8 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPSports/RPGolScene/RPGolDebugObject.h>
-
-#include <nw4r/math.h>
+#include <Pack/RPSports/RPGolScene/RPGolTypes.h>
 
 //! @addtogroup rp_gol
 //! @{
@@ -21,7 +20,7 @@ class RPGolModel;
 class RPGolClub : public RPGolDebugObject {
 public:
     explicit RPGolClub(int type);
-    virtual ~RPGolClub(); // at 0x8
+    virtual ~RPGolClub() = 0; // at 0x8
 
     // NOTE: The arguments and the results are not known yet.
     virtual void VF_0xC() = 0;  // at 0xC
@@ -56,9 +55,10 @@ protected:
      * @param pVel Launch velocity
      * @param pSpin Spin
      */
-    static void CalcShot(f32 power, f32 minSpeed, f32 maxSpeed, f32 angle,
-                         f32 spin, const nw4r::math::VEC2& rDir,
-                         nw4r::math::VEC3* pVel, f32* pSpin);
+    void CalcShot(f32 power, f32 minSpeed, f32 maxSpeed, f32 angle, f32 spin,
+                  const RPGolVec2& rDir, RPGolVec3* pVel, f32* pSpin);
+
+    static const f32 UNK_0_2; // 0.2, used by every club
 
     int mType;            // at 0x4
     RPGolModel* mpModel1; // at 0x8

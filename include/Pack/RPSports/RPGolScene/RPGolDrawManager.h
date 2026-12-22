@@ -25,20 +25,29 @@ public:
         return spInstance;
     }
 
+    // NOTE: The meaning of the two model fields is not known. The names come
+    // from the units that use each value.
+
     /**
-     * @name Draw priorities
+     * @name Values of RPGrpModel::SetUnk3
      */
     /**@{*/
-    static const u8 PRIO_3F74;
-    static const u8 PRIO_3F75;
-    static const u8 PRIO_3F76;
-    static const u8 PRIO_3F77;
-    static const u8 PRIO_3F78;
-    static const u8 PRIO_3F79;
-    static const u8 PRIO_3F7A;
-    static const u8 PRIO_3F7B;
-    static const u8 PRIO_3F7C;
-    static const u8 PRIO_3F7D;
+    static const u8 UNK3_FIELD;
+    static const u8 UNK3_TREE;
+    static const u8 UNK3_BALLOON;
+    static const u8 UNK3_DEFAULT;
+    /**@}*/
+
+    /**
+     * @name Values of RPGrpModel::SetUnk4
+     */
+    /**@{*/
+    static const u8 UNK4_TARGET0;
+    static const u8 UNK4_TARGET1;
+    static const u8 UNK4_SKY;
+    static const u8 UNK4_DEFAULT;
+    static const u8 UNK4_TARGET4;
+    static const u8 UNK4_PIN;
     /**@}*/
 
     void LoadResource();

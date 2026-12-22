@@ -5,8 +5,6 @@
 #include <Pack/RPSports/RPGolScene/RPGolDebugObject.h>
 #include <Pack/RPSports/RPGolScene/RPGolTypes.h>
 
-#include <nw4r/math.h>
-
 //! @addtogroup rp_gol
 //! @{
 
@@ -35,9 +33,9 @@ public:
      * @brief Position, orientation and angle of a camera
      */
     struct View {
-        RPGolDir dir;         // at 0x0
-        nw4r::math::VEC3 pos; // at 0x24
-        f32 fovy;             // at 0x30
+        RPGolDir dir;  // at 0x0
+        RPGolVec3 pos; // at 0x24
+        f32 fovy;      // at 0x30
 
         void Reset() {
             dir.x.x = 1.0f;
@@ -60,8 +58,8 @@ public:
     RPGolCameraBase();
     virtual ~RPGolCameraBase(); // at 0x8
 
-    virtual void VF_0xC(); // at 0xC
-    virtual void Reset();  // at 0x10
+    virtual f32 VF_0xC(); // at 0xC, 200
+    virtual void Reset(); // at 0x10
     /**
      * @brief Starts the camera from its default view
      */
@@ -81,19 +79,19 @@ public:
      * @brief Gets the size on the ground of a point, squared and scaled by the
      * camera angle
      */
-    f32 GetViewDistSqXZ(const nw4r::math::VEC3& rPos) const;
+    f32 GetViewDistSqXZ(const RPGolVec3& rPos) const;
     /**
      * @brief Tests whether a point is within a distance on the ground
      */
-    bool IsNearXZ(const nw4r::math::VEC3& rPos, f32 dist) const;
+    bool IsNearXZ(const RPGolVec3& rPos, f32 dist) const;
     /**
      * @brief Gets the depth of a point, scaled by the camera angle
      */
-    f32 GetViewDepth(const nw4r::math::VEC3& rPos) const;
+    f32 GetDepth(const RPGolVec3& rPos) const;
     /**
      * @brief Gets the direction of the camera on the ground
      */
-    void GetDirXZ(nw4r::math::VEC2* pDir) const;
+    void GetDirXZ(RPGolVec2* pDir) const;
 
     /**
      * @name Screen shake
@@ -120,7 +118,7 @@ public:
     const RPGolDir& GetDir() const {
         return *mpDir;
     }
-    const nw4r::math::VEC3& GetPos() const {
+    const RPGolVec3& GetPos() const {
         return *mpPos;
     }
     RPGrpCamera* GetCamera() const {
@@ -130,10 +128,10 @@ public:
     static const f32 DEFAULT_FOVY;
 
 protected:
-    int mType;               // at 0x4
-    View mView;              // at 0x8
-    RPGolDir* mpDir;         // at 0x3C, points to mView
-    nw4r::math::VEC3* mpPos; // at 0x40, points to mView
+    int mType;        // at 0x4
+    View mView;       // at 0x8
+    RPGolDir* mpDir;  // at 0x3C, points to mView
+    RPGolVec3* mpPos; // at 0x40, points to mView
 
 public:
     RPGrpCamera* mpCamera; // at 0x44

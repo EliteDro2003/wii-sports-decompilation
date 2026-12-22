@@ -217,6 +217,10 @@ public:
     void SetOffset(const nw4r::math::VEC2& rOffset) {
         mOffset = rOffset;
     }
+    // NOTE: Name is a guess (RPGolCameraBase).
+    void SetOffsetY(f32 y) {
+        mOffset.y = y;
+    }
 
     const nw4r::math::VEC3& GetScale() const {
         return mScale;
