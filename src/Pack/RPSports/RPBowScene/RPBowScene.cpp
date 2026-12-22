@@ -381,8 +381,9 @@ void RPBowFxSetter::Apply(int arg) {
         SetReverb(pAudioMgr, nw4r::snd::AUX_A,
                   EGG::AudioFxMgr::getDefaultFxReverbHi());
 
-        pAudioMgr->setFxChorus(nw4r::snd::AUX_B,
-                               EGG::AudioFxMgr::getDefaultFxChorus());
+        EGG::AudioFxMgr& rFxMgr = *pAudioMgr;
+        rFxMgr.setFxChorus(nw4r::snd::AUX_B,
+                           EGG::AudioFxMgr::getDefaultFxChorus());
         break;
     }
     }
@@ -539,40 +540,43 @@ void RPBowScene::OnLoadResource() {
     RPGrpModelManager* pModelMgr = RPGrpModelManager::GetCurrent();
     RPSysKokeshiManager::CreateLightTexture(0);
 
-    void* pLightMap = fn_80320D9C(RPBowResourceManager::sInstance,
-                                  "Environment/scene_Lm.plmap");
+    void* pLightMap =
+        fn_80320D9C(RPBowResourceManager::sInstance,
+                    "Environment/scene_Lm.plmap");
     reinterpret_cast<RPBowLightMapView*>(
         pModelMgr->GetDrawPathManager(0)->GetDrawPathLightMap())
         ->pTextureMgr->SetBinary(pLightMap);
 
-    fn_80341390(mpObstacleMgrs[0], fn_80320D9C(RPBowResourceManager::sInstance,
-                                               "GateChallengeData.bin"));
-    fn_80341390(mpObstacleMgrs[1], fn_80320D9C(RPBowResourceManager::sInstance,
-                                               "TrialData.bin"));
+    fn_80341390(mpObstacleMgrs[0],
+                fn_80320D9C(RPBowResourceManager::sInstance, "GateChallengeData.bin"));
+    fn_80341390(mpObstacleMgrs[1],
+                fn_80320D9C(RPBowResourceManager::sInstance, "TrialData.bin"));
 
     mpHostIO = new RPUtlLytAnmSocket(3, 0x1090, 0x4000);
     mpHostIO->Register(0, "BowExcelGlobal.bin",
                        RPBowResourceManager::sInstance->pGlobalFile, 0x2BE4);
-    mpHostIO->Register(1, "GateChallengeData.bin",
-                       mpObstacleMgrs[0]->unkPointers[1],
+    void* pGate = mpObstacleMgrs[0]->unkPointers[1];
+    mpHostIO->Register(1, "GateChallengeData.bin", pGate,
                        fn_80340C34(mpObstacleMgrs[0]));
-    mpHostIO->Register(2, "TrialData.bin", mpObstacleMgrs[1]->unkPointers[1],
+    void* pTrial = mpObstacleMgrs[1]->unkPointers[1];
+    mpHostIO->Register(2, "TrialData.bin", pTrial,
                        fn_80340C34(mpObstacleMgrs[1]));
-
-    void* pEffect = fn_80320D9C(RPBowResourceManager::sInstance,
-                                "effect/sports_bowling.breff");
-    void* pEffectTexture = fn_80320D9C(RPBowResourceManager::sInstance,
-                                       "effect/sports_bowling.breft");
-    getEffectCreator()->setEffectResource(pEffect, pEffectTexture);
+    void* pEffect =
+        fn_80320D9C(RPBowResourceManager::sInstance,
+                    "effect/sports_bowling.breff");
+    void* pTexture =
+        fn_80320D9C(RPBowResourceManager::sInstance,
+                    "effect/sports_bowling.breft");
+    getEffectCreator()->setEffectResource(pEffect, pTexture);
 
     fn_80316C7C(mpObjManager);
 
-    void* pLight = fn_80320D9C(RPBowResourceManager::sInstance,
-                               "Environment/scene_Light.plight");
-    pModelMgr->GetLightManager(0)->SetBinary(pLight);
+    pModelMgr->GetLightManager(0)->SetBinary(
+        fn_80320D9C(RPBowResourceManager::sInstance,
+                    "Environment/scene_Light.plight"));
 
     RPSndAudioMgr::GetInstance()->attachArchive("rp_Bow_sound.brsar", false);
-    RPSndAudioMgr::GetInstance()->loadGroup(0);
+    RPSndAudioMgr::GetInstance()->loadGroup(0u);
 
     void* pFieldCol =
         fn_80320D9C(RPBowResourceManager::sInstance, "bwg_field_col.kcl");
@@ -610,10 +614,12 @@ void RPBowScene::OnLoadResource() {
 
     fn_8034D094();
 
-    mpBowMessage = new RPSysMessage(
-        RPSysResourceManager::GetMessageResource("sports_message.bmg"));
+    void* pMessage =
+        RPSysResourceManager::GetMessageResource("sports_message.bmg");
+    mpBowMessage = new RPSysMessage(pMessage);
     fn_8034FAF4(lbl_804BFA00, RPBowResourceManager::sInstance->pLocalArc,
-                RPSysResourceManager::GetInstance()->GetStaticLocalArchive(), mpBowMessage);
+                RPSysResourceManager::GetInstance()->GetStaticLocalArchive(),
+                mpBowMessage);
     fn_80330824(mpUi, mpBowMessage);
 }
 
@@ -655,9 +661,11 @@ void RPBowScene::OnReset() {
         if (RPSportsStaticMem::instance()->GetMode() == 0 ||
             RPSportsStaticMem::instance()->GetMode() == 1) {
             mPlayerNum = 1;
+            // TODO: two instructions too many. The original has no second
+            // test, but if/else keeps the mode in r0 instead of r3.
             if (RPSportsStaticMem::instance()->GetMode() == 0) {
                 mIsTraining = true;
-            } else {
+            } else if (RPSportsStaticMem::instance()->GetMode() == 1) {
                 mIsTraining = false;
             }
 
@@ -771,6 +779,23 @@ static inline bool* GetHand(bool* pHands, int menuIndex) {
 static inline bool IsTrigger(u32 button) {
     return EGG::CoreControllerMgr::instance()->getNthController(0)->downTrigger(
         button);
+}
+
+// Gives access to the camera count of the 3D sound part
+// TODO: replace with a getter in eggAudio3DMgr.h
+struct RPBowAudioMgrView {
+    u8 _000[0x850];
+    s32 cameraCount; // at 0x850
+};
+
+/**
+ * @brief Sets the listener of a camera, if the camera exists
+ */
+static inline void SetListener(RPSndAudioMgr* pMgr, s32 cam,
+                               const nw4r::math::MTX34& rMtx) {
+    if (cam < reinterpret_cast<RPBowAudioMgrView*>(pMgr)->cameraCount) {
+        pMgr->setListenerMatrix(cam, rMtx);
+    }
 }
 
 /**
@@ -901,8 +926,7 @@ void RPBowScene::OnCalculate() {
 
     mpSoundManager->isCurveByPad = mIsCurveByPad;
     EGG::CoreControllerMgr::instance()->getNthController(3);
-    RPSndAudioMgr::GetInstance()->setListenerMatrix(0,
-                                                    mpCamera->GetViewMtx());
+    SetListener(RPSndAudioMgr::GetInstance(), 0, mpCamera->GetViewMtx());
     fn_8034F984(lbl_804BFA00);
 }
 
@@ -954,6 +978,8 @@ void RPBowScene::OnUserDraw() {
                     (i == 3 && mpLaneChallenge == NULL)) {
                     fn_801C38B8("-----------", 0xFFFFFFFF, 0, 100.0f, y, 1.0f);
                 } else {
+                    // TODO: 6 lines differ. The original loads the name after
+                    // the stack store of the int to float conversion.
                     fn_801C38B8(names[i], 0xFFFFFFFF, 0, 100.0f, y, 1.0f);
                 }
 
