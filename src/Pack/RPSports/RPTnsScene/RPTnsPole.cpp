@@ -56,8 +56,6 @@ static inline bool IsGreaterEqual(f32 a, f32 b) {
 
 RPTnsPole::~RPTnsPole() {}
 
-// TODO: RPTnsSound needs the real 3D sound actor as its base, so that its
-// constructor is inlined here.
 RPTnsPole::RPTnsPole() {
     mpSound = new RPTnsSound();
     mpModels[0] = new RPUtlModel();
@@ -135,7 +133,7 @@ void RPTnsPole::Calc() {
     mpModels[1]->Calc();
 
     nw4r::math::VEC3 soundPos(mPosX, 12.5f, -117.0f);
-    mpSound->Set3DPosition(soundPos);
+    mpSound->set3DPosition(soundPos);
 
     mpMarks->Rewind();
     Mark* pMark;
@@ -353,7 +351,7 @@ void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
 
     if (isHit && pBall->Collide(&normal, depth, 0.0f, 1.0f)) {
         if (pBall->mState != RPTnsBall::EState_Practice) {
-            static_cast<RPTnsSound*>(pBall->mpSoundObject)->StartSound(32u, 0);
+            static_cast<RPTnsSound*>(pBall->mpSoundObject)->startSound(32u, 0);
             pRule->StartTimer();
         }
         pBall->AddHit(HIT_POLE);
