@@ -1,5 +1,8 @@
 #include <Pack/RPSports/RPBowScene/RPBowPlayer.h>
+#include <Pack/RPSports/RPBowScene/RPBowResourceManager.h>
+#include <Pack/RPSports/RPBowScene/RPBowSoundObject.h>
 
+#include <Pack/RPGraphics.h>
 #include <Pack/RPSystem.h>
 #include <RPSports/RPSportsCommon/RPSportsFaceChanger.h>
 
@@ -144,7 +147,7 @@ extern "C" {
  * @brief Gets the matrix of the ball in the current NPC's right hand. The ball
  * is mirrored in Z unless the NPC's flag is set.
  */
-void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowPlayer* pHolder) {
+nw4r::math::MTX34 fn_8031EFE4(RPBowPlayer* pHolder) {
     EGG::Matrix34f handMtx;
     pHolder->mGroups[pHolder->mCurrentGroup].realKokeshi->GetRightHandJointMtx(
         &handMtx);
@@ -162,10 +165,12 @@ void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowPlayer* pHolder) {
         PSMTXConcat(rotMtx, flip, rotMtx);
     }
 
-    PSMTXIdentity(*pOutMtx);
-    PSMTXTransApply(*pOutMtx, *pOutMtx, trans.x, trans.y, trans.z);
-    PSMTXConcat(*pOutMtx, rotMtx, *pOutMtx);
-    PSMTXConcat(handMtx, *pOutMtx, *pOutMtx);
+    nw4r::math::MTX34 mtx;
+    PSMTXIdentity(mtx);
+    PSMTXTransApply(mtx, mtx, trans.x, trans.y, trans.z);
+    PSMTXConcat(mtx, rotMtx, mtx);
+    PSMTXConcat(handMtx, mtx, mtx);
+    return mtx;
 }
 
 /**
@@ -196,25 +201,289 @@ nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle) {
 } // extern "C"
 
 /**
- * @brief Sets the draw group of the current NPC and the extra model
+ * @brief Sets the draw group of the current NPC and the extra model. Only the
+ * real Mii is changed, not its reflection.
  */
 void RPBowPlayer::SetDrawGroup(u8 drawGroup) {
-    mGroups[mCurrentGroup].realKokeshi->GetBodyModel()->SetDrawGroup(drawGroup);
-    mGroups[mCurrentGroup].realKokeshi->GetHeadModel()->SetDrawGroup(drawGroup);
-    mGroups[mCurrentGroup].realKokeshi->GetLeftHandModel()->SetDrawGroup(
-        drawGroup);
-    mGroups[mCurrentGroup].realKokeshi->GetRightHandModel()->SetDrawGroup(
-        drawGroup);
+    for (int i = 0; i < 1; i++) {
+        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetBodyModel()->SetDrawGroup(
+            drawGroup);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetHeadModel()->SetDrawGroup(
+            drawGroup);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]
+            ->GetLeftHandModel()
+            ->SetDrawGroup(drawGroup);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]
+            ->GetRightHandModel()
+            ->SetDrawGroup(drawGroup);
+    }
+
     mpExtraModel->SetDrawGroup(drawGroup);
 }
 
 /**
- * @brief Shows or hides the current NPC and the extra model
+ * @brief Shows or hides the current NPC and the extra model. Only the real Mii
+ * is changed, not its reflection.
  */
 void RPBowPlayer::SetVisible(bool enable) {
-    mGroups[mCurrentGroup].realKokeshi->GetBodyModel()->SetVisible(enable);
-    mGroups[mCurrentGroup].realKokeshi->GetHeadModel()->SetVisible(enable);
-    mGroups[mCurrentGroup].realKokeshi->GetLeftHandModel()->SetVisible(enable);
-    mGroups[mCurrentGroup].realKokeshi->GetRightHandModel()->SetVisible(enable);
+    for (int i = 0; i < 1; i++) {
+        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetBodyModel()->SetVisible(
+            enable);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetHeadModel()->SetVisible(
+            enable);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]
+            ->GetLeftHandModel()
+            ->SetVisible(enable);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]
+            ->GetRightHandModel()
+            ->SetVisible(enable);
+    }
+
     mpExtraModel->SetVisible(enable);
+}
+
+/**
+ * @brief Creates the sound object and one face changer per NPC
+ */
+extern "C" void fn_80320968(RPBowPlayer* pPlayer) {
+    pPlayer->unkPtr_0xF4 = new RPBowSoundObject();
+
+    for (int i = 0; i < 4; i++) {
+        pPlayer->mpModelDataArray[i] = new RPSportsFaceChanger();
+    }
+}
+
+/**
+ * @brief The body animations of the lane NPC and their frames
+ * @note The player's header has the same fields one by one.
+ */
+struct RPBowPlayerAnm {
+    u16 ids[2];    // offset 0x0, size 0x4
+    f32 frames[2]; // offset 0x4, size 0x8
+};
+
+// Overlay on RPBowPlayer
+struct RPBowPlayerAnmState {
+    u8 pad_0x0[0xAC];
+    RPBowPlayerAnm anms[2]; // offset 0xAC, size 0x18
+    f32 weights[2];         // offset 0xC4, size 0x8
+};
+
+static inline RPBowPlayerAnmState& GetAnmState(RPBowPlayer* pPlayer) {
+    return *reinterpret_cast<RPBowPlayerAnmState*>(pPlayer);
+}
+
+/**
+ * @brief Pairs of animation frames, one per angle step
+ */
+struct RPBowAimFrame {
+    f32 side; // offset 0x0, size 0x4
+    f32 full; // offset 0x4, size 0x4
+};
+
+struct RPBowGlobalFile {
+    u8 pad_0x0[0xD4];
+    RPBowAimFrame aimFrames[1]; // offset 0xD4
+};
+
+#define AIM_FRAMES                                                             \
+    (static_cast<RPBowGlobalFile*>(                                            \
+         RPBowResourceManager::sInstance->pGlobalFile)                         \
+         ->aimFrames)
+
+/**
+ * @brief Advances the animations of the current NPC and blends them
+ */
+extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer) {
+    nw4r::math::VEC3 pos[2] = {nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
+                               nw4r::math::VEC3(0.0f, 0.0f, 0.0f)};
+
+    if (pPlayer->mAnimIdB == 1 && pPlayer->mSubData.pad_0xC[0] == 0) {
+        pPlayer->mAnimIdB = 2;
+        pPlayer->mPrevAnimIdB = 1;
+
+        for (int i = 0; i < 2; i++) {
+            (&pPlayer->mGroups[pPlayer->mCurrentGroup].realKokeshi)[i]
+                ->GetBodyModel()
+                ->GetModelAnm()
+                ->Start(RPGrpModelAnm::Anm_Chr, 2, 0.0f);
+        }
+
+        pPlayer->mAnimWeightB = 0.0f;
+    }
+
+    for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 2; j++) {
+            if (GetAnmState(pPlayer).anms[i].ids[j] == 5) {
+                GetAnmState(pPlayer).anms[i].frames[j] += 1.0f;
+                if (GetAnmState(pPlayer).anms[i].frames[j] >=
+                    pPlayer->mGroups[pPlayer->mCurrentGroup]
+                        .realKokeshi->GetBodyModel()
+                        ->GetModelAnm()
+                        ->GetNumFrame(RPGrpModelAnm::Anm_Chr, 5)) {
+                    GetAnmState(pPlayer).anms[i].frames[j] -=
+                        pPlayer->mGroups[pPlayer->mCurrentGroup]
+                        .realKokeshi->GetBodyModel()
+                        ->GetModelAnm()
+                        ->GetNumFrame(RPGrpModelAnm::Anm_Chr, 5);
+                }
+            }
+
+            if (GetAnmState(pPlayer).anms[i].ids[j] == 3) {
+                GetAnmState(pPlayer).anms[i].frames[j] += 1.0f;
+                if (GetAnmState(pPlayer).anms[i].frames[j] >=
+                    pPlayer->mGroups[pPlayer->mCurrentGroup]
+                        .realKokeshi->GetBodyModel()
+                        ->GetModelAnm()
+                        ->GetNumFrame(RPGrpModelAnm::Anm_Chr, 3)) {
+                    GetAnmState(pPlayer).anms[i].frames[j] -=
+                        pPlayer->mGroups[pPlayer->mCurrentGroup]
+                        .realKokeshi->GetBodyModel()
+                        ->GetModelAnm()
+                        ->GetNumFrame(RPGrpModelAnm::Anm_Chr, 3);
+                }
+
+                RPGrpModelResManager::GetCurrent()->GetResultTransform(
+                    pPlayer->field_0xD6, pPlayer->field_0xD8,
+                    GetAnmState(pPlayer).anms[i].frames[j], NULL,
+                    static_cast<EGG::Vector3f*>(&pos[i]), NULL, NULL);
+                pos[i].y -= 5.4f;
+                pos[i] *= 0.7f;
+            }
+
+            if (GetAnmState(pPlayer).anms[i].ids[j] == 0) {
+                GetAnmState(pPlayer).anms[i].frames[j] += pPlayer->field_0xEC;
+                RPGrpModelResManager::GetCurrent()->GetResultTransform(
+                    pPlayer->field_0xD4, pPlayer->field_0xD8,
+                    GetAnmState(pPlayer).anms[i].frames[j], NULL,
+                    static_cast<EGG::Vector3f*>(&pos[i]), NULL, NULL);
+                pos[i].y -= 5.4f;
+                pos[i] *= 0.7f;
+            }
+
+            if (GetAnmState(pPlayer).anms[i].ids[j] == 1 ||
+                GetAnmState(pPlayer).anms[i].ids[j] == 4) {
+                f32 angle = 180.0f * pPlayer->mSubData.field_0x8 / 3.14159f;
+                while (angle > 180.0f) {
+                    angle -= 360.0f;
+                }
+                while (angle < -180.0f) {
+                    angle += 360.0f;
+                }
+
+                if (GetAnmState(pPlayer).anms[i].ids[j] == 4) {
+                    if (angle < -90.0f) {
+                        angle = -90.0f + (-angle - 90.0f);
+                    } else if (angle > 90.0f) {
+                        angle = 90.0f - (angle - 90.0f);
+                    }
+                } else {
+                    if (angle > 0.0f) {
+                        pPlayer->mSubData.flag_0x54 = 1;
+                    }
+                    if (angle < -90.0f) {
+                        if (pPlayer->mSubData.flag_0x54 != 0) {
+                            f32 half = 180.0f;
+                            angle += half + half;
+                        } else {
+                            angle = -90.0f + (-angle - 90.0f);
+                        }
+                    }
+                }
+
+                f32 step = (90.0f + angle) / 6.0f;
+                f32 frame =
+                    (step - static_cast<int>(step)) *
+                        (AIM_FRAMES[static_cast<int>(step) + 1].side -
+                         AIM_FRAMES[static_cast<int>(step)].side) +
+                    AIM_FRAMES[static_cast<int>(step)].side;
+                GetAnmState(pPlayer).anms[i].frames[j] +=
+                    pPlayer->field_0x28 *
+                    (frame - GetAnmState(pPlayer).anms[i].frames[j]);
+            }
+
+            if (GetAnmState(pPlayer).anms[i].ids[j] == 2) {
+                f32 angle = 180.0f * pPlayer->mSubData.field_0x8 / 3.14159f;
+                while (angle > 180.0f) {
+                    angle -= 360.0f;
+                }
+                while (angle < -180.0f) {
+                    angle += 360.0f;
+                }
+
+                if (angle < -90.0f) {
+                    f32 half = 180.0f;
+                    angle += half + half;
+                }
+
+                f32 step = (90.0f + angle) / 6.0f;
+                f32 frame =
+                    (step - static_cast<int>(step)) *
+                        (AIM_FRAMES[static_cast<int>(step) + 1].full -
+                         AIM_FRAMES[static_cast<int>(step)].full) +
+                    AIM_FRAMES[static_cast<int>(step)].full;
+                GetAnmState(pPlayer).anms[i].frames[j] +=
+                    pPlayer->field_0x28 *
+                    (frame - GetAnmState(pPlayer).anms[i].frames[j]);
+            }
+        }
+    }
+
+    for (int i = 0; i < 2; i++) {
+        GetAnmState(pPlayer).weights[i] += 1.0f / 30.0f;
+        if (GetAnmState(pPlayer).weights[i] > 1.0f) {
+            for (int j = 0; j < 2; j++) {
+                (&pPlayer->mGroups[pPlayer->mCurrentGroup].realKokeshi)[j]
+                    ->GetBodyModel()
+                    ->GetModelAnm()
+                    ->Cancel(RPGrpModelAnm::Anm_Chr,
+                             GetAnmState(pPlayer).anms[1].ids[i]);
+            }
+            GetAnmState(pPlayer).weights[i] = 1.0f;
+        }
+    }
+
+    pPlayer->mSpawnPos = pos[0] * pPlayer->mAnimWeightA +
+                         pos[1] * (1.0f - pPlayer->mAnimWeightA);
+
+    for (int i = 0; i < 2; i++) {
+        RPGrpModelAnm* pAnm =
+            (&pPlayer->mGroups[pPlayer->mCurrentGroup].realKokeshi)[i]
+                ->GetBodyModel()
+                ->GetModelAnm();
+
+        pAnm->SetBlendWeight(RPGrpModelAnm::Anm_Chr, 0, pPlayer->mAnimWeightA,
+                             0);
+        pAnm->SetBlendWeight(RPGrpModelAnm::Anm_Chr, 1, pPlayer->mAnimWeightB,
+                             0);
+        pAnm->SetBlendWeight(RPGrpModelAnm::Anm_Chr, 2,
+                             1.0f - pPlayer->mAnimWeightA, 0);
+        pAnm->SetBlendWeight(RPGrpModelAnm::Anm_Chr, 3,
+                             1.0f - pPlayer->mAnimWeightB, 0);
+
+        pAnm->SetBlendAnm(RPGrpModelAnm::Anm_Chr, 0, pPlayer->mAnimIdA);
+        pAnm->SetBlendAnm(RPGrpModelAnm::Anm_Chr, 1, pPlayer->mAnimIdB);
+        pAnm->SetBlendAnm(RPGrpModelAnm::Anm_Chr, 2, pPlayer->mPrevAnimIdA);
+        pAnm->SetBlendAnm(RPGrpModelAnm::Anm_Chr, 3, pPlayer->mPrevAnimIdB);
+
+        pAnm->SetFrame(RPGrpModelAnm::Anm_Chr, pPlayer->mAnimIdA,
+                       pPlayer->mAnimFrameA);
+        pAnm->SetFrame(RPGrpModelAnm::Anm_Chr, pPlayer->mAnimIdB,
+                       pPlayer->mAnimFrameB);
+        pAnm->SetFrame(RPGrpModelAnm::Anm_Chr, pPlayer->mPrevAnimIdA,
+                       pPlayer->mPrevAnimFrameA);
+        pAnm->SetFrame(RPGrpModelAnm::Anm_Chr, pPlayer->mPrevAnimIdB,
+                       pPlayer->mPrevAnimFrameB);
+
+        pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, pPlayer->mAnimIdA, 0.0f);
+        pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, pPlayer->mPrevAnimIdB,
+                            0.0f);
+        pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, pPlayer->mAnimIdA, 0.0f);
+        pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, pPlayer->mPrevAnimIdB,
+                            0.0f);
+    }
+
+    static_cast<RPSportsFaceChanger*>(
+        pPlayer->mpModelDataArray[pPlayer->mCurrentGroup])
+        ->Calc();
 }
