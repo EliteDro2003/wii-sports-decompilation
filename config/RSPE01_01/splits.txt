@@ -4362,7 +4362,7 @@ Pack/RPSports/RPTnsScene/RPTnsSequenceKabeuchi.cpp:
 
 Pack/RPSports/RPTnsScene/RPTnsWall.cpp:
 	.text       start:0x802390B0 end:0x8023BB84
-	.rodata     start:0x8038B940 end:0x8038BA10
+	.rodata     start:0x8038B940 end:0x8038BA10 align:32
 	.data       start:0x803C4940 end:0x803C49A0
 	.sdata2     start:0x804C2BA0 end:0x804C2C30
 

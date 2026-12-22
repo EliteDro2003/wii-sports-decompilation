@@ -12,6 +12,7 @@
 // Forward declarations
 class RPTnsBallManager;
 class RPTnsBallPredict;
+class RPTnsPlayer;
 class RPUtlSimpleShadow;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
@@ -32,10 +33,11 @@ public:
     nw4r::math::VEC3 mVelocity; // at 0x1B8
     int unk1C4;                 // at 0x1C4
     u32 mFlags;                 // at 0x1C8
-    char unk1CC[0x1D4 - 0x1CC];
+    int mBounceNum;             // at 0x1CC
+    char unk1D0[0x1D4 - 0x1D0];
     RPUtlSimpleShadow* mpShadow; // at 0x1D4
     f32 unk1D8;                  // at 0x1D8
-    char unk1DC[0x1E0 - 0x1DC];
+    RPTnsPlayer* mpPlayer;       // at 0x1DC, last player that hit the ball
     RPTnsBallPredict* mpPredict; // at 0x1E0
     u32 unk1E4;                  // at 0x1E4
     u32 unk1E8;                  // at 0x1E8

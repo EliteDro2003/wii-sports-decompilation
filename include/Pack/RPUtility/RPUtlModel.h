@@ -51,6 +51,9 @@ public:
     RPGrpModel* GetModel() const {
         return mpModel;
     }
+    const nw4r::math::VEC3& GetPos() const {
+        return mPos;
+    }
 
 private:
     RPGrpModel* mpModel;           // at 0x4
