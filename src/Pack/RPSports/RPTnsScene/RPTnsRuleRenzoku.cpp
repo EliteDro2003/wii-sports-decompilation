@@ -2,6 +2,7 @@
 
 #include <Pack/RPSports/RPTnsScene/RPTnsBall.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsCtrlCpuTrainer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
@@ -12,12 +13,6 @@
 #include <nw4r/math.h>
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
-
-// TODO: use RPTnsCtrlCpuTrainer.h
-class RPTnsCtrlCpuTrainer {
-public:
-    void LowerLevel();
-};
 
 /**
  * @brief Destructor
