@@ -1601,7 +1601,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbJudge.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbPitcher.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbCtrl.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbCameraData.cpp"),
+            Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbCameraData.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbKCol.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbModelAnm.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbSequenceHomerun.cpp"),
