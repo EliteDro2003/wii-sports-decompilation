@@ -20,10 +20,22 @@ public:
         EGameMode_Kabeuchi,
     };
 
+    /**
+     * @brief Index of a rule in RPTnsSequenceManager
+     */
+    enum ERule {
+        ERule_Vs = 0,
+        ERule_Renzoku = 2,
+        ERule_Neraiuchi,
+        ERule_Kabeuchi,
+    };
+
     enum EFieldType {
         EFieldType_Stadium,
         EFieldType_Training,
     };
+
+    enum { cSelectNum = 5 };
 
 public:
     static void CreateInstance();
@@ -60,7 +72,7 @@ public:
     int unkC;       // at 0xC
     int unk10;      // at 0x10
     int unk14;      // at 0x14
-    int mRule;      // at 0x18, index for RPTnsSequenceManager
+    int mRule;      // at 0x18
     int unk1C;      // at 0x1C
     int mFieldType; // at 0x20
     int mPlayerNum; // at 0x24
@@ -68,6 +80,11 @@ public:
 
 private:
     static RPTnsConfig* spInstance;
+
+public:
+    // Player that controls each court position (0 for a CPU, else 1-4). The
+    // last value is always 0. This is kept when a game is played again.
+    static int sPlayerSelect[cSelectNum];
 };
 
 //! @}
