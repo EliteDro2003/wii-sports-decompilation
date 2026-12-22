@@ -2,6 +2,7 @@
 #define RP_SPORTS_TNS_SEQUENCE_COMMON_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLytBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
@@ -88,6 +89,27 @@ public:
     BOOL unk64; // at 0x64
 };
 
+class RPTnsCtrlCpuTrainer {
+public:
+    enum EParam { EParam_Renzoku, EParam_Neraiuchi, EParam_Max };
+
+    /**
+     * @brief How the trainer serves
+     */
+    struct Param {
+        f32 unk0; // at 0x0
+        f32 unk4; // at 0x4
+        f32 unk8; // at 0x8
+        f32 unkC; // at 0xC
+    };
+
+    static Param sParams[EParam_Max];
+    /**
+     * @brief Parameters of the current training, set by its sequence
+     */
+    static Param* spParam;
+};
+
 /**
  * @brief Tests whether the current phase passes this key for the first time
  */
@@ -130,20 +152,47 @@ static inline void StartWhiteFade(RPSportsWipeText3D* pWipe, u8 target,
 }
 
 /**
- * @brief Leaves the phase function until a condition has been true once
+ * @brief Rounds a value to the nearest integer
+ */
+static inline int Round(f32 x) {
+    return x >= 0.0f ? static_cast<int>(0.5f + x) : static_cast<int>(x - 0.5f);
+}
+
+/**
+ * @brief Ends an event of the fitness test
+ *
+ * @param score Score (0-1)
+ */
+static inline void FinishPhysical(f32 score) {
+    RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
+    pStaticMem->SetCurrentPhysicalScore(Round(1000.0f * score));
+    pStaticMem->ChangePhysicalScene();
+}
+
+/**
+ * @brief Leaves the phase function while a condition is true, until it has been
+ * false once
  *
  * @param KEY Unique key
  * @param COND Condition
  */
-#define TNS_WAIT_UNTIL(KEY, COND)                                              \
+#define TNS_WAIT_WHILE(KEY, COND)                                              \
     if (RPTnsMain::GetInstance()->GetSequenceManager()->IsCounterOn(KEY)) {    \
-        BOOL isWait = !(COND);                                                 \
+        BOOL isWait = COND;                                                    \
         if (isWait) {                                                          \
             return;                                                            \
         }                                                                      \
         RPTnsMain::GetInstance()->GetSequenceManager()->SetCounter(KEY,        \
                                                                    isWait);    \
     }
+
+/**
+ * @brief Leaves the phase function until a condition has been true once
+ *
+ * @param KEY Unique key
+ * @param COND Condition
+ */
+#define TNS_WAIT_UNTIL(KEY, COND) TNS_WAIT_WHILE(KEY, !(COND))
 
 //! @}
 
