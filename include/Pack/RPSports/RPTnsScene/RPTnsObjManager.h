@@ -69,6 +69,10 @@ public:
                        const nw4r::math::VEC3* pPos, int part, void* pArg,
                        f32 radius);
 
+    RPTnsAudience* GetAudience() const {
+        return mpAudience;
+    }
+
 public:
     RPTnsObjBase* mpObjs[EObj_Max];         // at 0x4
     RPTnsPole* mpPole;                      // at 0x28

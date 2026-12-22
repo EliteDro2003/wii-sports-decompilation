@@ -119,6 +119,9 @@ public:
      */
     BOOL IsFinished();
 
+    void SetBallNum(int num) {
+        mBallNum = num;
+    }
     int GetBallNum() const {
         return mBallNum;
     }

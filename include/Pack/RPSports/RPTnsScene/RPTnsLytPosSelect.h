@@ -76,6 +76,19 @@ public:
      */
     void StartEffect(int player, int chan, BOOL isCancel);
 
+    /**
+     * @brief Gets the button that was pressed, or a negative value
+     */
+    s32 GetPushButton() const {
+        return mPushButton;
+    }
+    /**
+     * @brief Gets the pressed button after its animation, or a negative value
+     */
+    s32 GetEndButton() const {
+        return mEndButton;
+    }
+
 private:
     enum EPane {
         EPane_Button0,

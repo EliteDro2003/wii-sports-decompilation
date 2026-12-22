@@ -56,6 +56,15 @@ public:
     void SetSplit(BOOL split);
 
     /**
+     * @brief Turns the depth of field off
+     */
+    void DisableDof();
+    /**
+     * @brief Turns the depth of field on
+     */
+    void EnableDof();
+
+    /**
      * @brief Converts a position in the world to the layout screen
      *
      * @return Whether the position is in the view
