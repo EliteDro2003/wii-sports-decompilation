@@ -4,8 +4,11 @@
 #   powershell -ExecutionPolicy Bypass -File tools\setup_worktree.ps1
 #
 # It links the disc from the main checkout (a junction for sys, a hard link for
-# the ISO), copies the main checkout's build folder so nothing is rebuilt from
-# scratch, marks the copied outputs as up to date, and runs ninja once.
+# the ISO), copies the main checkout's build folder and ninja state with their
+# timestamps, gives unchanged sources the main checkout's timestamps too, and
+# runs ninja once. Only files that differ from the main checkout are rebuilt.
+# Do not touch the copied outputs: ninja then drops its stored header
+# dependencies and recompiles everything.
 # The compilers are copied, not linked: a linked folder makes the worktree's
 # build re-extract them into the main checkout.
 
@@ -42,18 +45,15 @@ Get-ChildItem "$main\$disc" -Filter *.iso | ForEach-Object {
 
 # Build folder and ninja state
 if (-not (Test-Path "build\RSPE01_01")) {
-    robocopy "$main\build" "build" /E /NFL /NDL /NJH /NJS /NP | Out-Null
+    robocopy "$main\build" "build" /E /COPY:DAT /DCOPY:DAT /MT:8 /NFL /NDL /NJH /NJS /NP | Out-Null
     foreach ($f in ".ninja_log", ".ninja_deps") {
         if (Test-Path "$main\$f") { Copy-Item "$main\$f" $f }
     }
+    python tools\copy_mtimes.py $main
+    if ($LASTEXITCODE -ne 0) { throw "copy_mtimes.py failed" }
 }
 
 python configure.py | Out-Null
-
-# The checkout is newer than the copied outputs; mark the outputs as current.
-$now = Get-Date
-Get-ChildItem build -Recurse -Force | ForEach-Object { $_.LastWriteTime = $now }
-ninja -t restat | Out-Null
 
 ninja
 if ($LASTEXITCODE -ne 0) { throw "ninja failed" }
