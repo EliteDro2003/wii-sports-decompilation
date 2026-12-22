@@ -238,8 +238,8 @@ public:
      */
     virtual void CalcIdle(int frame) = 0; // at 0x28
 
-    bool IsOpened() const {
-        return !IsPlaying() && mType == 1;
+    int GetType() const {
+        return mType;
     }
 
 protected:
@@ -608,6 +608,12 @@ public:
 
     void StartSlide(u8 targetNo, u8 viewL, u8 viewR);
     void EndSlide();
+    /**
+     * @brief Tests whether the slide which opens the screen is done
+     */
+    bool IsSlideOpened() const {
+        return !mpSlide->IsPlaying() && mpSlide->GetType() == 1;
+    }
 
     void StartText(u8 targetNo, int type, bool sound, f32 x, f32 y);
     void HoldText(int type);

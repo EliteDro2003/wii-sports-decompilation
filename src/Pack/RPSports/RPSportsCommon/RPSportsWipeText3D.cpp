@@ -303,7 +303,7 @@ void RPSportsWipeText3D::Calc() {
             if (rView.flags & View::EFlag_Slide) {
                 rView.pScreen->SetFovy(45.0f);
 
-                if (mpSlide->IsOpened()) {
+                if (IsSlideOpened()) {
                     rView.flags &= ~View::EFlag_Slide;
                 }
             }
