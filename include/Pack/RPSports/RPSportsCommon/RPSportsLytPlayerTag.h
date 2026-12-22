@@ -52,6 +52,20 @@ public:
      */
     void SetShow(bool show);
 
+    /**
+     * @brief Sets the position of the tag
+     */
+    void SetPosition(const EGG::Vector2f& rPos) {
+        mPos = rPos;
+    }
+
+    /**
+     * @brief Gets the pane that marks where the player's Mii is drawn
+     */
+    nw4r::lyt::Pane* Get3DPane() const {
+        return mp3DPane;
+    }
+
 private:
     void EnterShown();
     void CalcShown();

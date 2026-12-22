@@ -1,6 +1,8 @@
 #include <Pack/RPKernel/RPSysController.h>
 #include <egg/core/eggController.h>
 #include <nw4r/math.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 // NOTE: No official symbols exist for this unit. It wraps a player's Wii
 // Remote. Names are guesses.
@@ -22,11 +24,6 @@ struct RPBowUnk_80347CF8 {
     u32 field_0x4; // at 0x4
 };
 
-extern "C" void* lbl_804BF740;
-extern "C" s32 fn_801F93C4(void* pMgr, s32 playerNo);
-extern "C" void* fn_801F9390(void* pMgr, s32 playerNo);
-extern "C" void fn_801F8360(void* pPlayer, int arg);
-extern "C" int fn_801F841C(void* pPlayer);
 
 static inline EGG::CoreController* GetController(const RPBowController* pCtrl) {
     return EGG::CoreControllerMgr::instance()->getNthController(pCtrl->chan);
@@ -45,8 +42,8 @@ void fn_80347C9C(RPBowController* pCtrl, s32 playerNo) {
     pCtrl->enabled = true;
     pCtrl->latched = false;
 
-    if (lbl_804BF740 != NULL) {
-        pCtrl->chan = fn_801F93C4(lbl_804BF740, playerNo);
+    if (RPSportsPlayerMgr::GetInstance() != NULL) {
+        pCtrl->chan = RPSportsPlayerMgr::GetInstance()->GetChannel(playerNo);
     } else {
         pCtrl->chan = playerNo;
     }
@@ -54,7 +51,7 @@ void fn_80347C9C(RPBowController* pCtrl, s32 playerNo) {
 
 void fn_80347BA8(RPBowControllerSet* pSet) {
     for (int i = 0; i < 4; i++) {
-        s32 chan = fn_801F93C4(lbl_804BF740, i);
+        s32 chan = RPSportsPlayerMgr::GetInstance()->GetChannel(i);
         pSet->directions[i] = i;
 
         if (EGG::CoreControllerMgr::instance()->getNthController(chan)->down(
@@ -74,15 +71,15 @@ void fn_80347BA8(RPBowControllerSet* pSet) {
             pSet->directions[i] = 3;
         }
 
-        if (fn_801F841C(fn_801F9390(lbl_804BF740, i))) {
+        if (RPSportsPlayerMgr::GetInstance()->GetPlayer(i)->IsPro()) {
             pSet->directions[i] += 4;
         }
     }
 }
 
 void fn_80347B58(RPBowController* pCtrl) {
-    if (lbl_804BF740 != NULL) {
-        pCtrl->chan = fn_801F93C4(lbl_804BF740, pCtrl->playerNo);
+    if (RPSportsPlayerMgr::GetInstance() != NULL) {
+        pCtrl->chan = RPSportsPlayerMgr::GetInstance()->GetChannel(pCtrl->playerNo);
     } else {
         pCtrl->chan = pCtrl->playerNo;
     }
@@ -114,7 +111,7 @@ bool fn_80347AB4() {
 }
 
 void fn_80347A80(RPBowController* pCtrl) {
-    fn_801F8360(fn_801F9390(lbl_804BF740, pCtrl->playerNo), 0);
+    RPSportsPlayerMgr::GetInstance()->GetPlayer(pCtrl->playerNo)->GetSkillLevel(0);
 }
 
 bool fn_80347A38(RPBowController* pCtrl) {
