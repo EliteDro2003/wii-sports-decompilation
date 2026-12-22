@@ -1725,7 +1725,7 @@ struct UnkBowlingObj1 {
     u8 pad29DC[0x3];                // offset 0x29D9, size 0x3
 };
 
-// The scene director's interface (its vtable lbl_803CA398 has four pure
+// The scene director's interface (its vtable __vt__14IRPBowSequence has four pure
 // virtual slots and no destructor)
 class IRPBowSceneDirector {
 public:

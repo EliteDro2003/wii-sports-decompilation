@@ -58,6 +58,7 @@ public:
     u32 currentNodeIdx;         // offset 0x30, size 0x4
     CameraAnimNode nodes[52];   // offset 0x34, size 0x1790
     CameraTimeState timeState;  // offset 0x17C4, size 0xC
+    u8 _17D0[0x4];               // offset 0x17D0, size 0x4
 
     void resetCameraController();
     void setCameraAnimationNode(s32 nodeIndex);
