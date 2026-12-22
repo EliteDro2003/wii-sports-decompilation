@@ -4,6 +4,8 @@
 
 #include <Pack/RPSystem/RPSysScene.h>
 
+#include <egg/gfxe/eggScreen.h>
+
 //! @addtogroup rp_sports
 //! @{
 
@@ -53,7 +55,10 @@ public:
 
 private:
     static void UnlockNextGame(bool);
+    static EGG::Screen::TVMode GetTVMode() DECOMP_DONT_INLINE;
 
+    void CalcSlideIn();
+    void CalcSlideOut();
     void CalcState();
 
 private:

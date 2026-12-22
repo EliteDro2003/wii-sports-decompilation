@@ -28,10 +28,6 @@
 //! Training explanation layout (RPSportsLytTrainingExplain)
 class RPSportsLytTrainingExplain {
 public:
-    RPSportsLytTrainingExplain() {
-        __ct__19RPUtlLytFrameCursorFv(mCursor);
-    }
-
     virtual void Create();                                         // at 0x8
     virtual void Load(EGG::Archive* pLocal, EGG::Archive* pStatic); // at 0xC
     virtual void Reset();                                          // at 0x10
@@ -43,14 +39,14 @@ public:
     }
 
     void DrawCursor() {
-        reinterpret_cast<RPUtlLytFrameCursor*>(mCursor)->Draw();
+        mCursor.Draw();
     }
 
 private:
     u8 _04[0x90 - 0x4];
     RPSportsLytMenuFrame* mpMenuFrame; // at 0x90
     u8 _94[0x98 - 0x94];
-    u8 mCursor[sizeof(RPUtlLytFrameCursor)]; // at 0x98
+    RPUtlLytFrameCursor mCursor; // at 0x98
     u8 _2F0[0x2FC - 0x2F0];
 };
 
@@ -243,8 +239,7 @@ void RPSportsTrainingMenuScene::LoadResource() {
     mpBgLayout = RPSysLayout::create(NULL, pAccessor, "menuBg_00.brlyt");
 }
 
-static EGG::Screen::TVMode GetTVMode() DECOMP_DONT_INLINE;
-static EGG::Screen::TVMode GetTVMode() {
+EGG::Screen::TVMode RPSportsTrainingMenuScene::GetTVMode() {
     return EGG::Screen::GetTVMode();
 }
 
@@ -298,6 +293,51 @@ void RPSportsTrainingMenuScene::UserDraw() {
 }
 
 void RPSportsTrainingMenuScene::Exit() {}
+
+/**
+ * @brief Sets the game to start
+ *
+ * @param sport Sport ID
+ * @param game Game index
+ */
+static inline void SetNextGame(s32 sport, s32 game) {
+    RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
+    pStaticMem->mUnk4 = sport;
+    pStaticMem->mUnkC = game;
+}
+
+inline void RPSportsTrainingMenuScene::CalcSlideIn() {
+    int frame;
+    int step = mWidth / SLIDE_FRAME;
+    mTimer--;
+    int timer = mTimer;
+    frame = SLIDE_FRAME - timer;
+    nw4r::math::VEC2 menuPos(step * -frame, 0.0f);
+    mpMenu->SetPos(menuPos);
+
+    f32 zero = 0.0f;
+    nw4r::math::VEC2 pos(step * SLIDE_FRAME - step * frame, zero);
+    if (timer <= 0) {
+        pos.x = zero;
+    }
+    fn_801FD8E0(mpExplain, pos);
+}
+
+inline void RPSportsTrainingMenuScene::CalcSlideOut() {
+    int step = mWidth / SLIDE_FRAME;
+    mTimer--;
+    int timer = mTimer;
+    int frame = SLIDE_FRAME - timer;
+    nw4r::math::VEC2 explainPos(step * frame, 0.0f);
+    fn_801FD8E0(mpExplain, explainPos);
+
+    f32 zero = 0.0f;
+    nw4r::math::VEC2 pos(step * (frame - SLIDE_FRAME), zero);
+    if (timer <= 0) {
+        pos.x = zero;
+    }
+    mpMenu->SetPos(pos);
+}
 
 /**
  * @brief Moves between the game select screen and the explanation
@@ -358,18 +398,7 @@ void RPSportsTrainingMenuScene::CalcState() {
             mState = EState_Explain;
             mpMenu->Hide();
         } else {
-            int step = mWidth / SLIDE_FRAME;
-            mTimer--;
-            int timer = mTimer;
-            int frame = SLIDE_FRAME - timer;
-
-            mpMenu->SetPos(nw4r::math::VEC2(step * -frame, 0.0f));
-
-            nw4r::math::VEC2 pos(step * SLIDE_FRAME - step * frame, 0.0f);
-            if (timer <= 0) {
-                pos.x = 0.0f;
-            }
-            fn_801FD8E0(mpExplain, pos);
+            CalcSlideIn();
         }
         break;
     }
@@ -379,18 +408,7 @@ void RPSportsTrainingMenuScene::CalcState() {
             mState = EState_Select;
             fn_801FD6E8(mpExplain);
         } else {
-            int step = mWidth / SLIDE_FRAME;
-            mTimer--;
-            int timer = mTimer;
-            int frame = SLIDE_FRAME - timer;
-
-            fn_801FD8E0(mpExplain, nw4r::math::VEC2(step * frame, 0.0f));
-
-            nw4r::math::VEC2 pos(step * (frame - SLIDE_FRAME), 0.0f);
-            if (timer <= 0) {
-                pos.x = 0.0f;
-            }
-            mpMenu->SetPos(pos);
+            CalcSlideOut();
         }
         break;
     }
@@ -409,9 +427,8 @@ void RPSportsTrainingMenuScene::CalcState() {
     }
 
     case EState_ChangeScene: {
-        const GameInfo& rInfo = sGameInfos[mpMenu->GetSelect()];
-        RPSportsStaticMem::instance()->mUnk4 = rInfo.sport;
-        RPSportsStaticMem::instance()->mUnkC = rInfo.game;
+        int select = mpMenu->GetSelect();
+        SetNextGame(sGameInfos[select].sport, sGameInfos[select].game);
         RP_GET_INSTANCE(RPSysSceneCreator)
             ->changeSceneAfterFade(
                 RPSysSceneCreator::ESceneID_RPSysNunchukCheckScene, false);

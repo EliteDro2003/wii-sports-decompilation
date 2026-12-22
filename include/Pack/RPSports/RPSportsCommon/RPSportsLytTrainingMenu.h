@@ -28,12 +28,6 @@ class Pane;
 }
 } // namespace nw4r
 
-// NOTE: RPUtlLytFrameBase.h declares a pure virtual at 0x1C, so
-// RPUtlLytFrameCursor cannot be a member yet. The game's vtables have padding
-// there. Until that header changes, the cursor is raw storage and its
-// constructor is called by its mangled name.
-extern "C" void* __ct__19RPUtlLytFrameCursorFv(void* pMem);
-
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
@@ -68,10 +62,6 @@ public:
     };
 
 public:
-    RPSportsLytTrainingMenu() {
-        __ct__19RPUtlLytFrameCursorFv(mCursor);
-    }
-
     virtual void Create();  // at 0x8
     virtual void VF_0xC();  // at 0xC
     virtual void Reset();   // at 0x10
@@ -142,14 +132,10 @@ public:
     }
 
     void DrawCursor() {
-        GetCursor().Draw();
+        mCursor.Draw();
     }
 
 private:
-    RPUtlLytFrameCursor& GetCursor() {
-        return *reinterpret_cast<RPUtlLytFrameCursor*>(mCursor);
-    }
-
     void InitSelect();
     bool UpdatePointer();
     EGG::Vector2f ToScreenRatio(nw4r::math::VEC2 pos);
@@ -189,8 +175,7 @@ private:
     RPSysLayout* mpLayout;                       // at 0xBC
     RPSportsLytMenuFrame* mpMenuFrame;           // at 0xC0
     RPSysLytAnmObj* mpInFrameAnm;                // at 0xC4
-    //! Frame cursor (RPUtlLytFrameCursor)
-    u8 mCursor[sizeof(RPUtlLytFrameCursor)];     // at 0xC8
+    RPUtlLytFrameCursor mCursor;                 // at 0xC8
     RPSysLytResAccessor* mpResAccessor;          // at 0x320
     RPSysMessage* mpCommonMessage;               // at 0x324
     RPSysMessage* mpSportsMessage;               // at 0x328
