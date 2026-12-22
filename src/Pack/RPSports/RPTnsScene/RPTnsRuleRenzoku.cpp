@@ -25,17 +25,17 @@ public:
 };
 
 /**
- * RPTnsRuleRenzokubrief Destructor
+ * @brief Destructor
  */
 RPTnsRuleRenzoku::~RPTnsRuleRenzoku() {}
 
 /**
- * RPTnsRuleRenzokubrief Constructor
+ * @brief Constructor
  */
 RPTnsRuleRenzoku::RPTnsRuleRenzoku() {}
 
 /**
- * RPTnsRuleRenzokubrief Clears the counters
+ * @brief Clears the counters
  */
 void RPTnsRuleRenzoku::OnReset() {
     mHitNum = 0;
@@ -51,7 +51,7 @@ void RPTnsRuleRenzoku::OnReset() {
 void RPTnsRuleRenzoku::Calc() {}
 
 /**
- * RPTnsRuleRenzokubrief Starts the point
+ * @brief Starts the point
  */
 void RPTnsRuleRenzoku::OnStartPoint() {
     mServerPosition = 1;
@@ -62,7 +62,7 @@ void RPTnsRuleRenzoku::OnStartPoint() {
 void RPTnsRuleRenzoku::OnShot(RPTnsPlayer* /* pPlayer */, BOOL /* isAfter */) {}
 
 /**
- * RPTnsRuleRenzokubrief Counts the returned balls
+ * @brief Counts the returned balls
  */
 void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
     if (mState == EState_End) {

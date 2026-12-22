@@ -30,17 +30,17 @@ public:
 };
 
 /**
- * RPTnsRuleNeraiuchibrief Destructor
+ * @brief Destructor
  */
 RPTnsRuleNeraiuchi::~RPTnsRuleNeraiuchi() {}
 
 /**
- * RPTnsRuleNeraiuchibrief Constructor
+ * @brief Constructor
  */
 RPTnsRuleNeraiuchi::RPTnsRuleNeraiuchi() {}
 
 /**
- * RPTnsRuleNeraiuchibrief Clears the counters
+ * @brief Clears the counters
  */
 void RPTnsRuleNeraiuchi::OnReset() {
     mHitNum = 0;
@@ -52,8 +52,10 @@ void RPTnsRuleNeraiuchi::OnReset() {
 }
 
 /**
- * RPTnsRuleNeraiuchibrief Finds the balls that can't reach the poles anymore
+ * @brief Finds the balls that can't reach the poles anymore
  */
+// TODO: Six instructions differ. The sound manager in the last block is in r29
+// instead of r28.
 void RPTnsRuleNeraiuchi::Calc() {
     RPTnsBallManager* pManager = RPTnsMain::GetInstance()->GetBallManager();
     RPTnsPole* pPole = RPTnsMain::GetInstance()->GetObjManager()->mpPole;
@@ -109,7 +111,7 @@ void RPTnsRuleNeraiuchi::Calc() {
 }
 
 /**
- * RPTnsRuleNeraiuchibrief Starts the point
+ * @brief Starts the point
  */
 void RPTnsRuleNeraiuchi::OnStartPoint() {
     mServerPosition = 1;
@@ -120,7 +122,7 @@ void RPTnsRuleNeraiuchi::OnStartPoint() {
 void RPTnsRuleNeraiuchi::OnShot(RPTnsPlayer* /* pPlayer */, BOOL /* isAfter */) {}
 
 /**
- * RPTnsRuleNeraiuchibrief Counts the balls that went between the poles
+ * @brief Counts the balls that went between the poles
  */
 void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     if (mState == EState_End) {
@@ -168,7 +170,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         }
 
         if (RPTnsConfig::GetInstance()->unk1C != 0) {
-            if (pBall->mHitHistory & 0x20) {
+            if (pBall->mHitHistory & (1 << 5)) {
                 mScore += 0.8f / 30.0f;
             } else {
                 mScore += 1.0f / 30.0f;
@@ -190,7 +192,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
                 break;
             }
 
-            if (pBall->mHitHistory & 0x20) {
+            if (pBall->mHitHistory & (1 << 5)) {
                 mScore += 0.4f / 30.0f;
             } else {
                 mScore += 0.1f / 30.0f;

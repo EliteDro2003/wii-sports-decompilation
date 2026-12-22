@@ -36,7 +36,7 @@ private:
      * @brief Ends the fitness test and calculates its result
      */
     void EndTest();
-    bool IsLastBall() const {
+    bool IsLastBall() {
         return mMissNum + mHitNum >= 30;
     }
 
