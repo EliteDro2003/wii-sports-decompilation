@@ -29,24 +29,30 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
 
 ## Phase 2: Shared foundations
 
-- [ ] **RP Utility**: 66.6% matched, 31.0% linked, 77 KB
+- [ ] **RP Utility**: 76.2% matched, 47.0% linked, 76 KB (2026-12-22)
   - [x] `RPUtlLytBase` (split into four units, all linked), `RPUtlLytFrameCursor::UpdateFrame`, `RPUtlMath::ClampComponent`/`MakeVectorRotation`, `RPUtlCollisionChecker::NextSphere` (2026-12-21)
   - [x] `RPUtlAccAnalyzer`
-  - [ ] `RPUtlRigid` (10/13 functions)
+  - [ ] `RPUtlRigid` (11/13 functions)
   - [x] `RPUtlObject`, `RPUtlViewClipper`, `RPUtlModel`, `RPUtlKokeshi`, `RPUtlBaseSequence`, `RPUtlLyt`, `RPUtlRigidCollider` (`RPUtl_801C0D90`) and the debug stubs
   - [x] `RPUtlSimpleShadow`, `RPSportsUtlModel`
   - [ ] `RPSportsUtlModelRigid`, `RPUtl_801BFEA8` (`RPUtlCollider`)
   - [ ] `RPUtlMath` (17/21), `RPUtlDirMath` (13/14), `RPUtlLytFrameCursor` (12/13), `RPUtl_801BFEA8` (5/7), `RPSportsUtlModelRigid` (98.8%)
   - [x] `RPUtlLoadSaveDataScene`, `RPUtlLytButton` (`RPUtl_801CB500`), `RPUtl_801C72E8`, `RPUtl_801C734C` (2026-12-20)
   - [ ] `RPUtlCollisionModel` (0/3, all above 93%), `RPUtlCollisionChecker` (8/10), `RPUtlDohGraphSun` (7/9), `RPUtlLytFrameCursorCircle` (9/10), `RPUtl_801C67B8` (3/5), `RPUtl_801C73B0` (20/21), `RPUtl_801CBB98` (2/3)
-- [ ] **RP Sports Common**: 5.0% matched, 4.0% linked, 286 KB; players, Miis, shared sports logic
+- [ ] **RP Sports Common**: 94.8% matched, 59.1% linked, 286 KB (2026-12-22); players, Miis, shared sports logic
   - [x] `RPSportsAppMiiManager`, `RPSysKokeshiHead`, `RPSportsBodyManager`, `RPSportsChallengeLyt`, `RPSportsNWC24Manager`, `RPSportsStaticMem`, `RPSportsMenuBgModel`, `RPPartyMenuBgModel`, `RPSysBootScene`, `RPSports_801CDD90` (2026-12-20)
   - [x] `RPSportsRecordLyt` linked; `RPSportsKokeshiLyt::Init` (2026-12-21)
   - [x] `RPSportsLytPlayerChange` (was `RPSportsPlayerIntroLyt`) matched and linked (2026-12-21)
   - [ ] `RPSportsLytBwgGlfScorecard` (was `RPSportsKokeshiLyt` plus its debug class): `Calc` at 99.78% (one saved-register swap); data and vtable match
-  - [ ] `RPSportsLytAButton` (was `RPSportsButtonA`), `RPSports_801E74FC`
-  - [ ] The large units: `RPSysLytPlayerSelect`, `RPSports_801DF984`, `RPSysLytMenuFrame`, `RPSysPlayerSelectScene`, `RPSports_801E7EB4`, `RPSports_801E51B4`, `RPSysMenuKokeshiMgr`, `RPSysNunchukCheckScene`, `RPSysLytRimoconEntry`, and `RPSportsCommon_unsplit` (172 KB)
+  - [x] `RPSportsLytAButton` (was `RPSportsButtonA`), `RPSports_801E74FC`
+  - [x] Round 2 wrote source for all the large units; 63 of 77 units link (2026-12-22)
+  - [ ] The last 14 units, most of them one function short. See Open follow-ups in [HANDOFF.md](HANDOFF.md)
+  - [x] The large units, by their old names: `RPSysLytPlayerSelect`, `RPSports_801DF984`, `RPSysLytMenuFrame`, `RPSysPlayerSelectScene`, `RPSports_801E7EB4`, `RPSports_801E51B4`, `RPSysMenuKokeshiMgr`, `RPSysNunchukCheckScene`, `RPSysLytRimoconEntry`, and `RPSportsCommon_unsplit` (172 KB)
 - [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on
+  - [x] RP System: 24 of 24 units linked (2026-12-22)
+  - [ ] RP Kernel: `RPSysPauseMenu`, `RPSysHomeMenuMgr`, `RPSysParticleManager` (45 of 48 units linked)
+  - [ ] RP Graphics: `RPGrpDrawPathManager` (8/19), `RPGrpView` (19/21), `RPGrpModelRfl` (38/39)
+  - [ ] RP Audio: `RPSndAudioMgr` (all functions match; string order stops the link)
   - [x] `RPGrpTexture`, `RPGrpShadowTexture`, `RPGrpModelResManager` (2026-12-18)
   - [x] `RPSysFontManager` (2026-12-18)
   - [x] `RPGrpProjectionObject` matched and linked (2026-12-21)
@@ -66,7 +72,8 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
 Bowling comes first because it was furthest along when this fork started.
 
 - [ ] Review upstream PR #176 (`RPBowManagerContext`) and the split refinements from #170
-- [ ] Camera classes
+- [ ] Camera classes: `RPBowDirector`, `RPBowCamera` and `RPBowCameraData` at 20/24 functions, not linked yet (2026-12-22)
+- [ ] Game sequences: Standard, Challenge and Nagitaoshi at 35/37 functions; linking needs real classes for their vtables (2026-12-22)
 - [ ] Input and swing handling
 - [ ] The rest of `RPBowScene`, to 100% `Matching`, or `Equivalent` where matching stalls
   - [x] Class bases from the vtables (`RPBowDebugObject`, `IRPSysHostIOSocket`), destructor thunk names and four split boundaries; linked `RPBowMotionBlur`, `RPBowScoreLayout`, `RPBowBallHistoryEntry` and `RPBowPerfectGameUI` (2026-12-18)
@@ -82,7 +89,7 @@ Bowling comes first because it was furthest along when this fork started.
 
 ## Phase 4: Remaining sports and shared scenes
 
-- [ ] Sports Common (shared by every sport): 63 of 77 units unlinked, most with no source yet (started 2026-12-21)
+- [ ] Sports Common (shared by every sport): 63 of 77 units linked (2026-12-22)
 - [ ] Tennis, Golf, Baseball, Boxing: each repeats phase 3
 - [ ] Training modes, menus, Mii channel data, saves
 - [ ] Keep the project bring-your-own-disc: never commit game code or assets

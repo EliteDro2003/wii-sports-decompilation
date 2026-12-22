@@ -68,7 +68,7 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-21 after the port (`ninja progress`): 39.30% matched overall, 32.62% fully linked (603 of 1,115 files, on upstream's layout). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-22 after round 2: 50.12% matched overall, 40.10% fully linked (687 of 1,116 units, 8,263 of 14,122 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Matched | Size |
 | --- | --- | --- |
@@ -76,13 +76,15 @@ Local build on 2026-12-21 after the port (`ninja progress`): 39.30% matched over
 | EGG | 67.1% | 184 KB |
 | RVL SDK | 51.9% | 738 KB |
 | RVLFaceLib / Home Menu lib | 100% | 62 / 46 KB |
-| RP Kernel / System / Graphics / Audio | 60.5 / 86.9 / 56.4 / 83.0% | 97 / 50 / 56 / 14 KB |
-| RP Utility | 66.59% matched, 31.02% linked (2026-12-21) | 77 KB |
-| RP Sports Common | 5.96% matched, 4.92% linked (2026-12-21) | 286 KB |
+| RP Kernel / System / Graphics / Audio | 99.0 / 100 / 87.9 / 100% matched, 90.1 / 100 / 71.4 / 39.6% linked (2026-12-22) | 92 / 54 / 55 / 13 KB |
+| RP Utility | 76.22% matched, 47.03% linked (2026-12-22) | 76 KB |
+| RP Sports Common | 94.80% matched, 59.08% linked (1,174/1,193 functions, 2026-12-22) | 286 KB |
 | Tennis / Baseball / Golf / Boxing | 0.0 / 0.0 / 0.1 / 0.0% | 232 / 255 / 230 / 302 KB |
-| Bowling | 22.98% matched, 2.87% linked (465/629 functions, 2026-12-20) | 264 KB |
+| Bowling | 44.69% matched, 11.03% linked (499/629 functions, 2026-12-22) | 264 KB |
 
 ## Matched in this repo
+
+This table stops at 2026-12-21, and some rows use older unit names and counts. For the units from 2026-12-22, `build/RSPE01_01/report.json` and `configure.py` are the reference.
 
 | Unit | Branch | Notes |
 | --- | --- | --- |
@@ -96,7 +98,7 @@ Local build on 2026-12-21 after the port (`ninja progress`): 39.30% matched over
 | `Pack/RPUtility/RPUtlDirMath.cpp` | `master` | 13/14; still `NonMatching`. Basis (`RPUtlDir`) and matrix helpers plus constant globals. `Hermite` differs in register allocation. |
 | `Pack/RPUtility/RPUtlModel.cpp` | `master` | 6/6, linked. Model with a position, an `RPUtlDir` orientation and a scale. |
 | `Pack/RPUtility/RPUtlKokeshi.cpp` | `master` | 7/7, linked. `RPSysKokeshi` subclass with bounding info and reverse-culling helpers. |
-| `Pack/RPUtility/RPUtl_801C4828.cpp` | `master` | 7/7, linked. `RP_DEBUG_STUB_4` (stubbed Bowling singleton) and `RP_DEBUG_STUB_5`. Placeholder names. |
+| `Pack/RPUtility/RPUtl_801C4828.cpp` | `master` | 7/7, linked. `RP_DEBUG_STUB_4` (stubbed Bowling singleton). `RP_DEBUG_STUB_5` turned out to be `RPUtlBaseSequence` (2026-12-22). |
 | `Pack/RPUtility/RPUtlDebugStub1.cpp` | `master` | 11/11, linked. `RP_DEBUG_STUB_6`: stubbed objects kept in an all-objects list and an active list. |
 | `Pack/RPUtility/RPUtlDebugStub2.cpp` | `master` | 13/13, linked. `RP_DEBUG_STUB_7`: Boxing debug manager that drives the `RP_DEBUG_STUB_6` lists. |
 | `Pack/RPUtility/RPUtlBaseSequence.cpp` | `master` | 11/11, linked. State-driven base class; states call owner member functions through pointers to members. |
@@ -195,6 +197,39 @@ Local build on 2026-12-21 after the port (`ninja progress`): 39.30% matched over
 - [kiwi515/ogws_info](https://github.com/kiwi515/ogws_info) has RP engine headers and US Rev 1 symbol maps for Ghidra (`.map`) and Dolphin (`.dmap`).
   Frozen since 4 Nov 2022. The archive.org copy of it is identical (same commit `bcf62e22`).
 
+## Open follow-ups
+
+Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
+
+- Three copies of the state machine template (RPSportsStateMachine.h, RPSportsMgrStateMachine.h, RPSportsFrameStateMachine.h) differ only in member declaration order. Look for the original cause and merge them.
+- Near-misses: RPSportsPlayer::SetTrainingMedal (28 lines, saved registers), RPSportsScore::Compare (91 lines).
+- RPPartyPackTitleScene.h: UserDraw rename is untested (no source yet).
+- RPSportsWipeText3D near-misses (all 96-99.9%): Slide::Reset, Slide::CalcModel, Text3D::GetScale, Score constructor, Score::Calc; then its data sections (.sdata2 order, lbl_804C2044..47 merge, 0x14 bytes after the jump table).
+- Habit conflict: does a vptr go first or last when members are declared before the first virtual? The two notes in docs/matching.md disagree.
+- Near-misses: RPSportsLytTrainingRanking Load and Item::Update (1 register), RPSportsLytTrainingResult::EnterMedal (r30/r31 swap; last blocker for that unit).
+- Fakematch marked in RPSportsTrainingMenuScene CalcSlideIn/CalcSlideOut (dead int-to-float assignment). Find the real source.
+- Near-misses: RPSportsRimoconEntryMgr::Calc (99.93%, one register), RPSysNunchukCheckScene::UpdateStart (98.87%, registers), RPSportsKokeshiMgr::CalcMtx (80.6%). Each is the last function in its unit.
+- RPSportsPlayerSelectMgr::PlaceMiis (20 lines, r27/r29 swap), RPSysPlayerSelectScene::StartHandSelect (12 lines, MWCC folds equal branches). Each is the last function in its unit.
+- RPSportsPTMenuBgModel::LoadResource() most likely takes an unused EGG::Archive*.
+- RPSysPauseMenu::createLayout (99.55%): two loops step their pointers in a different order. Last function in its unit.
+- RPSndAudioMgr is 47/47 but doesn't link: the getFanfareLength strings must come before the setCameraCount strings.
+- Near-misses: RPSysHomeMenuMgr BanIcon::draw (20 lines), RPUtlDohGraphSun::Draw (17-22 lines), RPUtlRigid collideVelocity (36) and collide (155), RPUtlKCol CheckSphere (18) and TestPrism (180), RPUtlModelRigid Collide (21) and GetSpinVelocity (8).
+- Every new source for the Tns, Gol, GolCourseSelect, Bsb, Box, PlayerSelect, NunchukCheck and TrainingMenu scenes must define the scene's destructor. NunchukCheck: the symbol is scope:weak in symbols.txt but ours is global; check when flipping it.
+- RPSysSceneCreatorStripped() in RPSysSceneCreator.cpp is an invented stand-in for a stripped function (marked in the file).
+- Near-misses: RPSportsLytSkillGraph::Open (28 lines, registers; its .data/.sdata2 also differ), RPSportsPhysicalGraph::MergeMonths (4 lines, scheduling) and CalcMonth (70 lines).
+- RPSysSystem keeps the string "gameConfig.ini" with DECOMP_FORCEACTIVE; its real source is unknown. isStable and checkPauseStart (RPSysPauseMgr) are guessed names.
+- Bowling sequences: RPBowSequenceNagitaoshi is 9/9 but doesn't link. Each sequence unit's .data holds a vtable (lbl_803CA758, lbl_803CA6B0, lbl_803CA880), so they need real classes instead of C functions and structs. Nagitaoshi also needs the lane vtable lbl_803CA770 (RPBowLaneNagitaoshi).
+- Near-misses: fn_8032BA7C in RPBowSequenceStandard (7 lines), fn_80344650 in RPBowSequenceChallenge (4 lines).
+- Retypes needed: RPBowThrowLine::mIsVisible to bool; RPBowLane::resetPinSetterState parameter to bool (symbol FUc -> Fb). Both have casts in RPBowSequenceStandard for now.
+- src/Pack/RPGraphics/RPGrpModelMisc.cpp duplicates code that belongs to RPGrpModelManager. It has no split; its configure.py entry can probably go.
+- RPUtlMotionKeyBuffer (RPUtlReplay.cpp) has the same shape as RPGrpModelRecorder<T>; they may be one shared template.
+- RPBowDirector is 7/8 and links with hash OK once PinStatus (RPBowPinStatus.h) gets its real constructor (pinBits all 0xFFFFFFFF, pinCount 10). That worsens fn_80345D88, fn_803433E4 and fn_80344650 in RPBowSequenceChallenge and RPBowNPC::update until their local PinStatus variables drop the manual setup. Adapt those callers, add the constructor, set the Director to Matching.
+- Near-misses: RPBowCamera fn_8031A0E0 (98.23%), RPBowCameraData calculateCameraPose (94.11%) and initCameraAnimations (99.5%).
+- Possible fakematch in RPBowDirector fn_8032F514: a dead `f32 y` computation in the showDebugB branch. A removed debug text call is the guess.
+- `RPSportsLytVsPlayer::SetLevel` near-miss (6 instructions, registers).
+- Deferred by the owner: `RPBowLytCountNagitaoshi::Calc`, `RPBowField::Draw`, `RPBowBallModel::Draw`, `RPSportsLytBwgGlfScorecard::Calc`.
+- Not worked on in round 2: `RPBowLane`, `RPBowLaneChallenge`, `RPBowLaneNagitaoshi`, `RPBowCollisionLane` (the only one with no source yet), and `RPBowPin`, `RPBowRigid`, `RPBowObjManager`, `RPBowPlayer`. These are the two Bowling groups left in the queue.
+
 ## Open decisions
 
 - [x] Which disc revision does the owner have? US Rev 1, confirmed by header and hash on 2026-12-16.
@@ -205,10 +240,17 @@ Local build on 2026-12-21 after the port (`ninja progress`): 39.30% matched over
 
 Newest first. One entry per working session: what changed, what's next.
 
-- **2026-12-22 (daily sync, Sports Common round 1 merged, round 2 started)**
+- **2026-12-22 (daily sync, Sports Common round 1 merged, round 2: Sports Common, engine and Bowling)**
   - Daily sync: upstream and kiwi515 had nothing new.
-  - The seven paused Sports Common branches are merged into `master` with no conflicts. `RPSportsMainScene` now uses the real `RPSportsLogoModel` instead of its stand-in. The removed pure virtual in `RPUtlLytButton.h` was reviewed and kept: with five slots the vtable ends at 0x1C, so the zero word there is alignment, and the game creates plain `RPUtlLytButton` objects. Gate: 0 lost, 0 worse, 70 gained; 39.92% matched, 33.64% linked (was 39.67% / 33.52%).
-  - Round 2 runs in waves of about 10 agents. Brief: `.sync/sc2_brief.md`. Agents build through `.sync/fullbuild.py`, which allows two full builds at once (3 jobs each, low priority) so other sessions keep cores and RAM. Branches are `sc/n-<name>`, worktrees `.sync/n-<name>`.
+  - Round 1: the seven paused Sports Common branches are merged into `master`. The removed pure virtual in `RPUtlLytButton.h` was reviewed and kept: with five slots the vtable ends at 0x1C, so the zero word there is alignment, and the game creates plain `RPUtlLytButton` objects. 39.92% matched, 33.64% linked (was 39.67% / 33.52%).
+  - Round 2: 23 agent branches merged into `master`, with every landing gated by a full build: hash OK, 0 functions lost, 0 worse. **50.12% matched, 40.10% linked, 8,263 of 14,122 functions, 687 of 1,116 units.**
+  - RP System is complete (400/400 functions, 24/24 units). RP Kernel is at 493/496 functions, and RP Sports Common went from 5.96% to 94.80% matched (59.08% linked, 63 of 77 units).
+  - Most of the 14 Sports Common units that don't link yet are one function short, usually over register allocation. See Open follow-ups.
+  - Bowling: the three game sequences are at 35/37 functions, and the director and cameras at 20/24. None of those six units link yet.
+  - Many class, member and helper names from this round are guesses, marked as such in the headers. Nothing was run in game.
+  - About 180 new MWCC notes are in [docs/matching.md](docs/matching.md), grouped by area.
+  - How agents work now: one worktree and branch each (`.sync/n-<name>`, `sc/n-<name>`), at most eight agents and one full build at a time so other sessions keep cores and RAM. `.sync/fullbuild.py` queues builds and compares with the master commit the branch contains. `.sync/merge.sh`, `.sync/land.sh` and `.sync/rmwt.sh` merge, check and clean up. These scripts are local and not in the repository.
+  - Next: the two Bowling groups that were not started, then the near-misses in Open follow-ups.
 
 - **2026-12-21 (near-miss round, fork survey, daily sync)**
   - Seven agents worked the near-miss functions in worktrees, one group of units each; all seven branches are merged into `master`, and the full build hashes to `8bb42297…` after each merge. Overall 38.44% to 38.67% matched, 31.44% to 31.62% linked, 586 to 591 units linked. RP Utility 59.79% to 66.59% matched (26.31% to 31.02% linked).

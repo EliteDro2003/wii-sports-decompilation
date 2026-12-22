@@ -527,3 +527,28 @@ Grouped by the units they came from. Most were seen in one or two functions only
 - In inline bool helpers, an early `return true;` then `return a || b;` fixes pointer/flag register pairs.
 - A function returning MTX34/VEC3 by value, assigned directly, gets a low stack slot; named locals get high slots in declaration order.
 - An int result avoids the normalising code that bool adds.
+
+### RP Graphics
+
+- `x / 2.0f` gives `fmuls f0, f0, fHalf`; `x * 0.5f` swaps the operands.
+- A color set in the member initializer list as `mColor((GXColor){0, 0, 0, 128})` gives interleaved lbz/stb pairs. A body assignment does not.
+- Weak inline virtuals come out in class declaration order, not vtable order. Vtables come out in reverse order of class declaration, so include order matters.
+- Explicit inline destructors on the light and fog managers gave the original order. Implicit ones came out swapped.
+- A non-inline function that is inlined everywhere still places its weak callees and static tables, even though the linker strips it.
+- A template base's constructor is not auto-inlined. `const u16` on its parameter fixed a store order.
+- A local for `frame - (int)frame` before the call fixed argument scheduling.
+- After resizing a symbol, delete the stale `gap_...` line that dtk wrote to symbols.txt, or the split fails.
+
+### Bowling director and cameras
+
+- `* const` on a local pointer set through inline getters swapped two saved registers into place; reordering declarations did not.
+- A `const` pointer parameter can fix prologue scheduling.
+- A constructor on a struct nested in arrays shows up as loops in a static local's guarded init.
+- A struct of only bools copies byte by byte.
+- A dead float computation in an `if` body keeps the test.
+- Loading a constant or factor into a local first fixes load order.
+- Declaration order of float locals at function top picks the saved FP registers.
+- For two interleaved curve lookups, compute both frame values first and access the table directly, not through a pointer local.
+- VEC3 locals: assign by component and declare in reverse for the stack order. Returning VEC3 from an inline member writes straight to the result.
+- `BOOL` instead of `bool` for a stored comparison changes register allocation.
+- Wrapping a large inline in another inline can stop nested inlining.
