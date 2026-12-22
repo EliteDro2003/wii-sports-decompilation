@@ -24,6 +24,11 @@ public:
     RPSysCommonObject();
 
     /**
+     * @brief Destructor
+     */
+    virtual ~RPSysCommonObject() {} // at 0x8
+
+    /**
      * @brief Renders common objects' state
      */
     virtual void UserDraw() override; // at 0xC
