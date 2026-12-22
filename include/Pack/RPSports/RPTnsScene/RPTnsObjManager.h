@@ -73,6 +73,9 @@ public:
     RPTnsAudience* GetAudience() const {
         return mpAudience;
     }
+    RPTnsPole* GetPole() const {
+        return mpPole;
+    }
 
 public:
     RPTnsObjBase* mpObjs[EObj_Max];         // at 0x4
