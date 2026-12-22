@@ -295,3 +295,235 @@ Calls, data and linking:
 - **Template member functions are not inlined, even tiny ones.** They come out weak at the end of the unit's `.text` (`RPSportsStateMachine.h`).
 - **After adding a source file, rerun `python configure.py`.** Until then ninja has no target for it.
 - **Pass the full mangled name to `match.py diff` for destructors.** A bare `__dt__` can resolve to another class's weak destructor.
+
+## Habits found on 2026-12-22 (Sports Common, engine and Bowling round 2)
+
+Grouped by the units they came from. Most were seen in one or two functions only, so treat them as things to try, not rules.
+
+### Sports Common base classes and scenes
+
+- new T(f()) allocates before it calls f(). If the original calls f() first, put its result in a local.
+- for (i = 3; i >= 0; i--) over a small member array gets unrolled; do { ... } while (--i >= 0); keeps the loop.
+- ut::Color(u32) stores one word; Color(r, g, b, a) stores four bytes.
+- Two by-value temporaries in an if/else had swapped stack slots when written in the function; moving the if/else into an inline member fixed it. The same block in two functions is a hint for this.
+- if (x != 1) { switch } else { ... } puts the else block last in both code and string pool; use the string order to choose the branch sense.
+
+### Layout buttons and cursors
+
+- A loop containing a call is not unrolled. Four straight copies mean four written statements (often an inline helper).
+- Alternating lfs/stfs when copying a Vector2f parameter: the parameter is a non-const reference and the fields are assigned one by one. With const& MWCC loads both before storing.
+- Two list loops in different saved registers: one iterator declared before the flag and reused by both loops fixed RPSportsLayoutCursorBase::Calc.
+- li rX, 0 after a call instead of before it: put the call's result in a local first, then `valid = result && active;`.
+- A flag built with li 0/li 1 and then tested: an inline IsActive() returning `a && b` creates it. Testing two getters in the `if` gives direct branches.
+
+### Fitness explain and result scenes
+
+- Strings or constants pooled too early point to an inlined member defined at the end of the file; MWCC generates the out-of-line copy first and the linker strips it. A second local copy of a member is another sign.
+- play(); setFrame(x); stop(); keeps both frame stores. reset(); setFrame(x); stop(); loses the first.
+- A by-value struct result stored twice on the stack came from a static inline helper with a named VEC2 local.
+- A `const char* const` scalar is not folded; it is loaded from .sdata2.
+- match.py diff: lines that differ only as LBL against a static's name are not real differences. Check report.json.
+
+### RP Utility
+
+- const can move loads above the prologue. If the original has stwu first, make the method or pointer parameter non-const.
+- `bne L; blr; L:` right after a beqlr is one `if (a || b) return;`.
+- The order of int-to-float locals sets the stack slots.
+- A member stored last in a constructor may be assigned in the body, not the initializer list.
+
+### Menu frame
+
+- const on a member function can change scheduling: `return !mpX->Foo(n);` loaded mpX before the stw r0 only when the method was const.
+- Template member functions come out in declaration order; the order of their definitions has no effect.
+- `return a && b;` gives li r3,0; bnelr. `if (a && b) return true; return false;` gives separate branches.
+- `f32 m = c; m = cond ? m : -m;` loads the constant once; `cond ? c : -c` loads it twice.
+- `if (a != X && a != Y) return;` gives two compares; ==||== or a switch gives a range check.
+- A function that uses about three or more static arrays addresses them from the pooled ...data.0 base; with two it uses separate lis.
+- A small inline setter that stores y then x gives the "0x4 before 0x0" store order for a returned Vector2f.
+- `EGG::Vector2f p = pos;` on a by-value parameter gives the callee-side stack copy.
+- `if (f() == 0)` and `if (!f())` can give different branch layouts.
+- stop() before setFrame(x) gives the sth before the stfs.
+
+### Title scene
+
+- i = N - 1; do { ... } while (--i >= 0); keeps the loop even when N is 1; a for loop is flattened at N = 1. One shared int i across the loops fixed the counter register.
+- BOOL x = a && !b; and `BOOL x = FALSE; if (a && !b) x = TRUE;` give the same instructions but different saved registers. Try both.
+- Halved screen sizes: `int halfW = width >> 1;` with the cast at the use, static_cast<s16>(-halfW). s16 locals changed the register order.
+- match.py can say MATCH while the hash fails: changing one function's loop shape can make MWCC inline it into another function of the file. Re-diff every function in the unit after an edit.
+- A derived destructor with two beq in a row and a call to the grand-base destructor means the base destructor is inline in its header.
+
+### Player and score
+
+- An empty `case 0: break;` shows up as beqlr (or a beq to the end) in a switch; without it the compare tree differs.
+- A call the original keeps out of line inside a switch: DECOMP_DONT_INLINE on the callee's declaration.
+- If the original calls score.GetValue(i) before GetData(), read the value into a local first.
+- If the original reloads a member before a setter, split the getter and setter into separate statements.
+- `int newI = (int)(10*level); int oldI = (int)(10*old); s16 d = oldI - newI;` fixed a swapped subf.
+- `RPSportsScore tmp; tmp = rNew;` keeps more of a temporary's stores than a copy-construct.
+- const on a method also lets MWCC skip reloading a member after stores through the hidden return pointer. A by-value return that reloads this->m after writing the result needs a non-const method. (Dropping const fixed 6 functions in RPSportsPlayer and RPSportsScore.)
+- `mr r0,r3` before each clrlwi: hold each getter result in a u8/u16 local before passing it on.
+- Sort loops without an entry check are do/while; a reference `T& rI = p[i]` in the outer loop fixed RPSportsScore::Sort.
+
+### Player number select
+
+- Template members are emitted in the class's declaration order, not definition or first-use order. A member used only by a later-emitted member comes out after it.
+- A small struct returned through a hidden pointer means the type has a destructor (EGG::Vector2f). VEC2 comes back in registers.
+- An unused `EGG::Vector2f p = pos;` copy is kept in the output; the same copy as VEC2 is dropped.
+- An inline helper that picks a value and is used as a call argument should be one local with if/else and a single return. Early returns or a ternary load the call's object too early.
+- `x = f(); if (x != -1) flag = false;` needs the local; testing the call directly gave a branch-free subfic/or sequence.
+- In `a = (a + n) % n; b = (b + m) % m;`, swapping the two statements fixed the scratch registers.
+- A float pooled before the constants of the unit's lowest function came from a small member defined at the end of the file and inlined elsewhere.
+
+### Wipe and 3D text
+
+- `if (a != (last = b)) { prev = last; }` loads a first. Plain `a != b` followed by `prev = b` loads b first.
+- Where an inline `!x() && y == 1` test sits can change registers; moving it from the callee's class to a manager method fixed RPSportsWipeText3D::Calc.
+- Function-local, non-const `static const char*` tables: MWCC knows stores through `this` do not alias them, so their loads move above member stores. File-scope tables do not behave this way.
+- `return cond ? true : false;` around an inline `a || b` getter materialises the bool.
+- Declaring members before the first virtual function put the vptr last here. (This contradicts the round 1 habit about `RPSportsBuildTimeViewer`; the cause is not known yet.)
+- A non-const int* parameter forces reloads between stores; const int* does not.
+- Caching a member float in a local before several inline blends fixed Fade::UserDraw.
+- Passing `f32 zero = 0.0f;` to a VEC2 constructor delays the constant load.
+- Declaring pointers before an index and assigning them later changes the callee-saved register order.
+
+### Player tag layouts
+
+- An inline member getter can fix saved registers when a direct field read does not: mgr->GetInfo() fixed RPSportsLytPlayerTag::SetShow (24 lines to 0).
+- Declaring `int i;` at the top of the block, before the other locals, swapped the counter with a pointer local.
+- An index computed twice came from two separate locals in separate scopes.
+- `a + f() + 50` with the sum in r3 came from a separate `int base = a + f();`.
+
+### Training menu and results
+
+- Constants follow function generation order, so a helper that is always inlined and then stripped can still place a constant or string first.
+- By-value and temporary objects sit lower on the stack than named locals. Moving code into an inline helper swaps them (GXColor, RPSportsScore, VEC3).
+- Passing nw4r VEC2 to a const EGG::Vector2f& parameter makes a hidden temporary; the member type has to match.
+- `for (;;) { if (p->kind < 0) break; p++; n++; }` keeps the test at the top; a while loop is inverted.
+- `if (a || b) return true; return false;` differs from `return a || b;`.
+- A static array of structs with a constructor is filled in __sinit, in field order.
+- Discarded int-to-float conversions still use a stack slot.
+- Calling a getter in each condition, not through a local, changed register choice.
+
+### Mail manager
+
+- Reading a singleton or member pointer through an inline getter, instead of the global or field directly, changes its register priority. This fixed swaps in four functions.
+- `T* p = static_cast<T*>(voidArg)` moves a parameter to a different saved register; where the local is declared then decides r29 or r30.
+- `cond ? Enum_A : enumVar` as an argument only matched when the variable had the enum type.
+- Passing a string literal through an inline Append(buf, str) loads the literal (r4) before the buffer (r3); a direct wcscat call does the reverse.
+- A non-static `const s32 arr[]` local loads all its words up front; static const does not.
+- `1 - f(x)` gives subfic; `f(x) ? 0 : 1` gives cntlzw/srwi.
+- `T& r = arr[i];` inside a loop changed register allocation and compare operand order compared with repeated arr[i].x.
+- `a() > b()` can make MWCC call b() first.
+- `cmpwi r3, 0` after a call that loads a byte means the function returns BOOL/int. A u8 return gives clrlwi.
+- `Step& r = *p; p++; r.id = id;` stores through the old pointer; `p++->id` does not.
+- `BOOL w = !cond; if (w) return; Set(id, w);` reuses the tested value as the stored zero.
+
+### Fitness layouts
+
+- Strings inside an inline function go to their own @STRING@ object, not the unit's pool. If the target uses the pool, the code was written out in each place.
+- An unused `static const char*` still puts its string in the pool, and the linker strips the pointer. Making the pointer itself const moved it to .sdata2 and broke the match.
+- An unused `static const char* const` table adds its strings without shifting .data offsets; a non-const table shifts them.
+- `T x = f();` inside an inline helper puts the temporaries low in the stack frame; written directly in the function, they sit higher.
+- getFrameCtrl()->getEndFrame() and getEndFrame() give different register allocation.
+- `(p + n)[k]` gives one base plus offsets, while p[n + k] recomputes each index.
+- `u16 sum += u16 call` gives an unmasked add; an int sum adds clrlwi.
+- `T x; x = f();` can drop the struct-return copy that `T x = f();` keeps.
+- `u16 >= const` gives cmplwi; casting to int gives cmpwi.
+
+### Base scene
+
+- Repeating arr[i] on a local array in two calls is loaded once and gets different registers than a named local.
+- Nested call arguments (`f(GetB(p), GetA(p))`) allocate differently from named locals.
+- Holding the inner call of g(f(x)) in a local first can change whether MWCC auto-inlines the function.
+- Helpers the linker stripped still leave traces: their strings share the pool and their constants set the .sdata2 order. Write these as plain members, not `inline`.
+- `for (...; no++, i++)` and `i++, no++` order the increments differently.
+- `mgr->A(mgr->B())` keeps the instance in a register; two separate GetInstance() calls through a local reload it.
+- `1.0f == member` inside an inline bool getter gives the original load order; returning the float from a getter does not.
+
+### Mii figures and remote entry
+
+- match.py does not check string contents. One wrong letter in a pane name ("Menber" is the game's spelling) only showed up in the SHA-1.
+- A template member defined outside its class pools its strings with the file. Defined inside, they get separate symbols.
+- `const` on a local array changes how often a loop bound is reloaded.
+- Brace-initialised _VEC2 arrays are copied from .rodata; VEC2(x, y) elements load each float.
+- Temporaries in the function body and in inlined helpers get different stack slots. If only the slots differ, move the code in or out of the helper.
+- `a().f() < b().f()` evaluated the right side first; use two locals for left first.
+- Declaring one shared `u16 i` at the top fixed the registers in one LoadResource.
+- Moving a loop into an inline member, or swapping an inline helper's parameter order, swaps saved registers.
+- `for (i = N; i < N + 1; i++) if (x) return true; return false;` keeps the branch; a plain if becomes cntlzw.
+- `if (a >= 0 && a < MAX) { ... } return false;` gave the original branch layout where early returns did not.
+
+### Player select
+
+- `b ^= true` on a bool gives xori/neg/or/srwi.
+- Two-entry pointer tables in .sdata2 may be split in symbols.txt.
+- An index in an enum-typed local keeps li/mulli; an int local folds it.
+- `const` on an inline getter can stop reuse of an already loaded member.
+- Wrapping a call argument in an inline member getter changes saved-register order.
+- `int b = 5; if (x) b = 6; return b;` keeps the branch; a ternary gives cntlzw.
+- `pos.set(x, y)` evaluates y first. Out-pointer bools in an inline helper get reversed stack slots.
+- `return A() || IsEnd();` with IsEnd() a nested inline gives li 1 then li 0; writing both tests out reverses it.
+- In an inline, `if (a && b) return true; return false;` gives li 1; b; li 0, while `return a && b;` gives li 0 first.
+- `s32 index = num - 1; arr[index]` gives add rX, num, this; `arr[num - 1]` gives add rX, this, num.
+- An s32 local for a u8 getter result puts clrlwi at the assignment; a u8 local delays it.
+- An inlined helper's strings join the unit's pool only if it is not declared `inline`.
+- When only saved registers rotate in a loop inside a large state dispatcher, move that state's body into an inline member. This took RPSysPlayerSelectScene::Calculate from 40 differing lines to 0.
+
+### RP Kernel windows and pause menu
+
+- `mFlags = mFlags | a | b` on a TBitFlag reuses the value the preceding `if` loaded; setBit() and set() reload it.
+- `if (a) return; if (b) return;` and `if (a || b) return;` differ as `beq` against `bne; b`. Each form was right somewhere.
+- Moving a whole loop into an inline member fixed swapped saved registers when moving only its body did not.
+- An auto-inlined helper marked `inline` pools its strings separately. Without the keyword, and defined at the end of the file, they go first in the shared pool.
+- `x == i` against `i == x` decides the subf/subfic/neg operand order.
+- Read a member into a local before a switch if the original loads it once ahead of all the cases.
+- In if/else blocks that set a member and a local, store the member first, with the local declared at the top of the function.
+- A redundant `if (n != 0)` around a `for` adds a second `beq`. The loop alone already gives `beq; b`.
+- A non-const pointer parameter (u8*, not const u8*) fixed register order in ProcessTagRuby.
+
+### Near-done engine units
+
+- A file's vtables come after all its jump tables in .data. A vtable in the middle suggests two source files.
+- A class with only implicit virtuals emits a weak vtable and destructor wherever its constructor is inlined. Declaring the destructor out of line stops that.
+- `int` and `s32` (long) count as different types when MWCC reuses a common subexpression. Mixing them makes it recompute a value.
+- `int s = f(); if (s >= 0) { switch (s) ... }` gives the `cmpwi cr1` / `blt cr1` form.
+- An inlined bool function with one `bool r = false; if (...) r = true; return r;` uses a single result register; `return a && b` used two.
+- Moving a repeated loop into a helper function can fix the loop counter's register. Put the helper in the .cpp: in a header, its strings go to .data.
+- Writing results straight to the output struct, with no locals, fixed getSpinQuat.
+- Reading one member through the pointer and the rest directly fixed an r5/r6 swap in KCol Init.
+- Declaring all locals at the top of the function cut CheckSphere from 36 to 18 lines.
+
+### Skill and fitness graphs
+
+- A const inline getter forces a member reload where a direct read reuses the register (fixed CalcResultAge).
+- `idx++, i++` in the for header is not the same as `i++, idx++`.
+- In an inline that returns a color, declaring the f32 rate local before the color copy fixed DrawTriangle.
+- `(a + b) / 2.0f` on VEC3 matched where `* 0.5f` did not.
+- `end = p->pos` (struct assignment) and a Point& reference fixed register order. `start.x = c ? a : b; up.x = down.x = start.x;` gives the odd frsp copy.
+- An inlined helper can give other registers than the same body written out twice.
+- An early return on `!a || !b || c == TRUE` gives `bne; b end`, which nested ifs do not.
+- `Month& r = arr[i]` inside each loop fixed most of MergeMonths.
+- Strings in a header's inline functions leak into the string pool of every file that includes it. Keep such constructors in the .cpp.
+
+### RP System
+
+- An implicit destructor and an in-class `virtual ~X() {}` are emitted in different orders among the weak functions. Object diffs still say MATCH; only the hash catches it.
+- Moving a whole loop into an inline member fixed a saved-register swap that about 90 other variants did not (resetOldData).
+- A leftover `u32 size = 0; if (size > 0) {...} else {...}` compiles away but changes register allocation.
+- `u8 v = f(); p->g(v);` loads p after the call; `p->g(f())` loads it before.
+- An enum compare gives cmpwi; a u32 variable or cast gives cmplwi.
+- Setting struct fields one by one gives immediate stores; `= {...}` copies from .rodata.
+- s32 loop counters instead of u8 or int fixed saved registers in two functions.
+- To evaluate a reference argument before a call, pass it through an inline helper.
+- Struct swap `temp=a; a=b; b=temp` matches the interleaved byte copy.
+
+### Bowling sequences
+
+- Trivial inline getters as arguments change register order, and fixed the last swaps in six functions.
+- bool against u8 shows in the asm. `!x` stored to a u8 gives extrwi, to a bool gives srwi. An inlined helper result passed to a u8 parameter adds clrlwi; bool to bool does not.
+- An inline setter taking a computed bool evaluates the bool first and gives it the higher register; a named local swapped the two.
+- A one-line inline wrapper around a call changes inlining depth: the callee was no longer called directly.
+- Write flags as one expression (`flag = !a && !b`), not `flag = 0; if (...) flag = 1`.
+- In inline bool helpers, an early `return true;` then `return a || b;` fixes pointer/flag register pairs.
+- A function returning MTX34/VEC3 by value, assigned directly, gets a low stack slot; named locals get high slots in declaration order.
+- An int result avoids the normalising code that bool adds.
