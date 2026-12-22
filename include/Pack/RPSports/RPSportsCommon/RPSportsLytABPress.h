@@ -10,7 +10,7 @@
 //! @{
 
 // Forward declarations
-class RPSysKokeshi;
+class RPSysAvatar;
 class RPSysLayout;
 class RPSysLytAnmObj;
 class RPSysLytPicture;
@@ -79,6 +79,16 @@ public:
      */
     bool IsFinished() const;
 
+    /**
+     * @brief Sets the Mii whose name is shown for a player
+     *
+     * @param player Player index
+     * @param pAvatar Player's Mii
+     */
+    void SetAvatar(int player, RPSysAvatar* pAvatar) {
+        mPlayers[player].pAvatar = pAvatar;
+    }
+
 private:
     /**
      * @brief Layout state
@@ -134,7 +144,7 @@ private:
         int state;                          // at 0x3C
         bool unk40;                         // at 0x40
         RPSysLytTextBox* pNameText;         // at 0x44
-        RPSysKokeshi* pKokeshi;             // at 0x48
+        RPSysAvatar* pAvatar;               // at 0x48
     };
 
 private:

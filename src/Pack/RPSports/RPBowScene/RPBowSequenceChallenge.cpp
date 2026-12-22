@@ -13,6 +13,8 @@
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 
 #include <cstring>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
 // TODO: Only the empty functions are decompiled.
@@ -277,8 +279,6 @@ struct RPBowStartScene {
     RPBowLaneSnapshot& CurrentSnapshot() { return snapshots[pStatus->current]; }
 };
 
-extern "C" void* lbl_804BF740;
-extern "C" s32 fn_801F93FC(void* pMgr);
 extern "C" void fn_8031FDC4(RPBowStartHolder* pHolder, int alternate, u8 flag);
 extern "C" void fn_8031F28C(RPBowStartHolder* pHolder, int arg);
 extern "C" void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowStartHolder* pHolder);
@@ -388,17 +388,17 @@ extern "C" {
 void fn_803433E4(RPBowStartScene* pScene) {
     if (pScene->step == 0) {
         SetCamState(pScene->pCamTransform, 3);
-        fn_80347C9C(pScene->pControllers, fn_801F93FC(lbl_804BF740));
+        fn_80347C9C(pScene->pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
         fn_803231A4(pScene->pModeOwner, pScene->pControllers,
                     pScene->pModeHolder, pScene->pLane, pScene->pHolder,
-                    pScene->pPositions[fn_801F93FC(lbl_804BF740)],
+                    pScene->pPositions[RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer()],
                     pScene->angle);
 
         pScene->pModeOwner->SetPose(pScene->value1C7F0 + pScene->angle,
                                     pScene->value1C7F4);
 
         s32 status = pScene->pStatus->GetStatus();
-        s32 currentNo = fn_801F93FC(lbl_804BF740);
+        s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         fn_80344650(pScene, status, pScene->pPositions[currentNo], 0);
 
         if (pScene->started) {
@@ -596,12 +596,12 @@ void fn_80344400(RPBowStartScene* pScene) {
         RPBowStartUi* pStartUi = pScene->pUi;
         pStartUi->visible = 1;
         pStartUi->done = 0;
-        fn_80347C9C(pScene->pControllers, fn_801F93FC(lbl_804BF740));
-        pScene->pHolder->playerNo = fn_801F93FC(lbl_804BF740);
+        fn_80347C9C(pScene->pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
+        pScene->pHolder->playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         RPBowStartPlayer* pPlayer = pScene->pObjects->pPlayer;
-        s32 playerNo = fn_801F93FC(lbl_804BF740);
+        s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         pPlayer->direction = pScene->pControllers->directions[playerNo];
-        fn_80345D88(pScene, pScene->pPositions[fn_801F93FC(lbl_804BF740)]);
+        fn_80345D88(pScene, pScene->pPositions[RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer()]);
         pScene->started = 1;
         pScene->pObjects->pMode->mode = 8;
     }
@@ -789,7 +789,7 @@ void fn_80345D88(RPBowStartScene* pScene, u8 pos) {
  */
 void fn_803460FC(RPBowStartScene* pScene, int, u8 option, u8* pPositions,
                  u8 statusOption, s32 forced, s32 limit, bool restart) {
-    if (fn_801F93FC(lbl_804BF740) == 0) {
+    if (RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer() == 0) {
         fn_80347BA8(pScene->pControllers);
     }
 
@@ -809,7 +809,7 @@ void fn_803460FC(RPBowStartScene* pScene, int, u8 option, u8* pPositions,
     RPBowLaneStatusView* pStatus;
     bool special;
     s32 direction;
-    s32 currentNo = fn_801F93FC(lbl_804BF740);
+    s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     direction = pScene->pControllers->directions[currentNo];
     pStatus = pScene->pStatus;
     special = pScene->special;
@@ -828,7 +828,7 @@ void fn_803460FC(RPBowStartScene* pScene, int, u8 option, u8* pPositions,
     pStatus->playerNo = 0;
     pStatus->direction = direction;
 
-    pScene->pStatus->playerNo = fn_801F93FC(lbl_804BF740);
+    pScene->pStatus->playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     pScene->angle = (pScene->pStatus->GetStatus() & 1) ? 17.5f : 0.0f;
     fn_80344650(pScene, pScene->pStatus->GetStatus(), *pPositions, 1);
 
@@ -857,10 +857,10 @@ void fn_803460FC(RPBowStartScene* pScene, int, u8 option, u8* pPositions,
     pScene->value1C7F8 = -1;
     pScene->restart = restart;
 
-    fn_80347C9C(pScene->pControllers, fn_801F93FC(lbl_804BF740));
-    pScene->pHolder->playerNo = fn_801F93FC(lbl_804BF740);
+    fn_80347C9C(pScene->pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
+    pScene->pHolder->playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     RPBowStartPlayer* pPlayer = pScene->pObjects->pPlayer;
-    s32 playerNo = fn_801F93FC(lbl_804BF740);
+    s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     pPlayer->direction = pScene->pControllers->directions[playerNo];
     pScene->started = 1;
 }

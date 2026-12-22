@@ -31,17 +31,6 @@ extern "C" void fn_80214320(RPSportsMailMgr* pMgr, RPSysMessage* pMessage,
                             EGG::Heap* pHeap);      // Configure
 extern "C" void fn_80214318(RPSportsMailMgr* pMgr); // Calc
 
-// RPSportsPlayerMgr
-extern "C" RPSportsPlayerMgr* lbl_804BF740;
-extern "C" void fn_801F94C8();                              // CreateInstance
-extern "C" void fn_801F9484();                              // DestroyInstance
-extern "C" void fn_801F9430(RPSportsPlayerMgr* pMgr);       // CreateIcons
-extern "C" void fn_801F941C(RPSportsPlayerMgr* pMgr);       // LoadIcons
-extern "C" s32 fn_801F9410(RPSportsPlayerMgr* pMgr);        // GetPlayerNum
-extern "C" s32 fn_801F93FC(RPSportsPlayerMgr* pMgr);        // GetCurrentPlayer
-extern "C" s32 fn_801F93C4(RPSportsPlayerMgr* pMgr, int i); // GetChannel
-extern "C" void fn_801F90D8(RPSportsPlayerMgr* pMgr, int sport); // SetSport
-
 // RPSportsLytSkillGraph
 extern "C" void* fn_801F1190(void* pMem); // Constructor
 extern "C" void fn_801F0E00(RPSportsLytSkillGraph* pLyt, EGG::Archive* pArchive,
@@ -161,7 +150,7 @@ void RPSportsBaseScene::OnExit() {}
 void RPSportsBaseScene::Exit() {
     OnExit();
 
-    fn_801F9484();
+    RPSportsPlayerMgr::DestroyInstance();
     fn_802143E8();
 
     spInstance = NULL;
@@ -219,9 +208,9 @@ void RPSportsBaseScene::ConfigureCommon() {
 
     RPGrpModelResManager::GetCurrent()->CreateResourceList(1024);
 
-    fn_801F94C8();
-    fn_801F90D8(lbl_804BF740, mSport);
-    fn_801F9430(lbl_804BF740);
+    RPSportsPlayerMgr::CreateInstance();
+    RPSportsPlayerMgr::GetInstance()->SetSport(mSport);
+    RPSportsPlayerMgr::GetInstance()->CreateIcons();
 
     void* pSequence = operator new(0x114);
     if (pSequence != NULL) {
@@ -313,7 +302,7 @@ void RPSportsBaseScene::LoadResourceCommon() {
     EGG::Archive* pArchive =
         RP_GET_INSTANCE(RPSysResourceManager)->GetStaticLocalArchive();
 
-    fn_801F941C(lbl_804BF740);
+    RPSportsPlayerMgr::GetInstance()->LoadIcons();
 
     if (mpLytSkillGraph != NULL) {
         fn_801F0E00(mpLytSkillGraph, pArchive, mpMessage);
@@ -508,10 +497,10 @@ static inline bool IsSkipTrigger(s32 chan) {
 }
 
 bool RPSportsBaseScene::IsSkipDemoAny() {
-    int i = fn_801F9410(lbl_804BF740);
+    int i = RPSportsPlayerMgr::GetInstance()->GetPlayerNum();
 
     while (--i >= 0) {
-        s32 chan = fn_801F93C4(lbl_804BF740, i);
+        s32 chan = RPSportsPlayerMgr::GetInstance()->GetChannel(i);
         if (IsSkipDemo(chan)) {
             return true;
         }
@@ -541,7 +530,8 @@ void RPSportsBaseScene::SetPauseEnable(BOOL enable) {
 }
 
 void RPSportsBaseScene::StartTurnSe() {
-    s32 chan = fn_801F93C4(lbl_804BF740, fn_801F93FC(lbl_804BF740));
+    RPSportsPlayerMgr* pMgr = RPSportsPlayerMgr::GetInstance();
+    s32 chan = pMgr->GetChannel(pMgr->GetCurrentPlayer());
 
     RP_GET_INSTANCE(RPSndAudioMgr)
         ->startSystemSeWithRemote("SE_TR_Common_Jyunban", 1 << chan);

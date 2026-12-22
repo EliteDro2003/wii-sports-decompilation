@@ -32,9 +32,9 @@ void RPSportsLytABPress::Configure(bool kokeshi) {
             RPSysKokeshiGenInfo info;
             info.SetGenType(RPSysKokeshiManager::cGenType_Player);
             info.SetPlayerNo(i);
-            pPlayer->pKokeshi = new RPSysKokeshi(&info);
+            pPlayer->pAvatar = new RPSysKokeshi(&info);
         } else {
-            pPlayer->pKokeshi = NULL;
+            pPlayer->pAvatar = NULL;
         }
     }
 }
@@ -93,7 +93,7 @@ void RPSportsLytABPress::Init(EGG::Archive* pArchive, RPSysMessage* pMessage,
         pPlayer->pNameText = mpLayout->findTextBox(name);
 
         if (!kokeshi) {
-            pPlayer->pKokeshi = NULL;
+            pPlayer->pAvatar = NULL;
         }
 
         std::sprintf(name, "T_ok_%02d", i);
@@ -277,7 +277,7 @@ void RPSportsLytABPress::Calc() {
 
         pPlayer->pNameText->setMessage(
             mpMessage, 870, 0, 1,
-            mPlayers[player].pKokeshi->GetAdditionalInfo().name);
+            mPlayers[player].pAvatar->GetAdditionalInfo().name);
     }
 
     if (mState == EState_Wait && isAllPress) {

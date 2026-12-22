@@ -23,22 +23,6 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
-// NOTE: RPSportsPlayerMgr and RPSportsPlayer are being decompiled in their own
-// units. The function names are the ones in symbols.txt.
-extern "C" RPSportsPlayerMgr* lbl_804BF740;
-extern "C" RPSportsPlayer* fn_801F9390(RPSportsPlayerMgr* pMgr,
-                                       int i);              // GetPlayer
-extern "C" s32 fn_801F93C4(RPSportsPlayerMgr* pMgr, int i); // GetChannel
-extern "C" s32 fn_801F93FC(RPSportsPlayerMgr* pMgr);        // GetCurrentPlayer
-extern "C" s32 fn_801F9404(RPSportsPlayerMgr* pMgr);        // GetRemoteNum
-extern "C" s32 fn_801F9410(RPSportsPlayerMgr* pMgr);        // GetPlayerNum
-
-extern "C" RPSportsScore fn_801F7D58(RPSportsPlayer* pPlayer); // GetBestScore
-extern "C" u8 fn_801F7FE4(RPSportsPlayer* pPlayer);  // GetTrainingMedal
-extern "C" u16 fn_801F8010(RPSportsPlayer* pPlayer); // GetTrainingPlayCount
-extern "C" const wchar_t* fn_801F84C0(RPSportsPlayer* pPlayer); // GetProString
-extern "C" const wchar_t* fn_801F8534(RPSportsPlayer* pPlayer); // GetName
-
 namespace {
 
 /**
@@ -171,7 +155,7 @@ void RPSportsLytPlayerIntro::Reset() {
 }
 
 void RPSportsLytPlayerIntro::Calc() {
-    s32 player = fn_801F93FC(lbl_804BF740);
+    s32 player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
 
     switch (mState) {
     case EState_None: {
@@ -199,7 +183,8 @@ void RPSportsLytPlayerIntro::Calc() {
         mpLayout->calc();
 
         if (mpAnms[EAnm_In]->isFinished()) {
-            int medal = fn_801F7FE4(fn_801F9390(lbl_804BF740, -1));
+            int medal =
+                RPSportsPlayerMgr::GetInstance()->GetPlayer(-1)->GetTrainingMedal();
             if (medal == MEDAL_PLATINUM) {
                 for (int i = 0; i < EFFECT_MAX; i++) {
                     mpEffects[i]->create();
@@ -316,11 +301,11 @@ void RPSportsLytPlayerIntro::StartAnm(int id) {
 }
 
 void RPSportsLytPlayerIntro::UpdateStrap() {
-    RPSportsPlayerMgr* pMgr = lbl_804BF740;
-    s32 playerNum = fn_801F9410(pMgr);
+    RPSportsPlayerMgr* pMgr = RPSportsPlayerMgr::GetInstance();
+    s32 playerNum = pMgr->GetPlayerNum();
 
     // The strap note is only needed when players share a remote
-    if (fn_801F9404(pMgr) < playerNum) {
+    if (pMgr->GetRemoteNum() < playerNum) {
         mpPanes[EPane_Strap]->SetVisible(true);
     } else {
         mpPanes[EPane_Strap]->SetVisible(false);
@@ -330,7 +315,7 @@ void RPSportsLytPlayerIntro::UpdateStrap() {
 void RPSportsLytPlayerIntro::OpenButton() {
     RPSportsSkipAButton* pButton =
         RPSportsBaseScene::GetInstance()->GetSkipAButton();
-    s32 player = fn_801F93FC(lbl_804BF740);
+    s32 player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
 
     pButton->Reset();
     pButton->ClearPlayers();
@@ -340,18 +325,18 @@ void RPSportsLytPlayerIntro::OpenButton() {
 }
 
 void RPSportsLytPlayerIntro::UpdateColor() {
-    s32 player = fn_801F93FC(lbl_804BF740);
+    s32 player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     mpLayout->findPicture("P_playerColor_00")->applyPlayerColor(player);
 }
 
 void RPSportsLytPlayerIntro::UpdateRecord() {
     s32 sport = RPSportsBaseScene::GetInstance()->GetSport();
     s32 game = RPSportsStaticMem::instance()->mUnkC;
-    RPSportsPlayer* pPlayer = fn_801F9390(lbl_804BF740, -1);
+    RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(-1);
     RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
 
     RPSportsScore score;
-    score = fn_801F7D58(pPlayer);
+    score = pPlayer->GetBestScore();
 
     RPSysLytTextBox* pText = mpLayout->findTextBox("T_bestRecord_00");
 
@@ -375,7 +360,7 @@ void RPSportsLytPlayerIntro::UpdateRecord() {
         }
     }
 
-    if (fn_801F8010(pPlayer) == 0) {
+    if (pPlayer->GetTrainingPlayCount() == 0) {
         pText->SetVisible(false);
     } else {
         pText->SetVisible(true);
@@ -384,15 +369,15 @@ void RPSportsLytPlayerIntro::UpdateRecord() {
 
 void RPSportsLytPlayerIntro::UpdateName() {
     RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
-    RPSportsPlayer* pPlayer = fn_801F9390(lbl_804BF740, -1);
+    RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(-1);
     mpLayout->findTextBox("T_pName_00")
-        ->setMessage(pMessage, 29600, 0, 2, fn_801F8534(pPlayer),
-                     fn_801F84C0(pPlayer));
+        ->setMessage(pMessage, 29600, 0, 2, pPlayer->GetName(),
+                     pPlayer->GetProString());
 }
 
 void RPSportsLytPlayerIntro::UpdateLed() {
-    RPSportsPlayerMgr* pMgr = lbl_804BF740;
-    s32 chan = fn_801F93C4(pMgr, fn_801F93FC(pMgr));
+    RPSportsPlayerMgr* pMgr = RPSportsPlayerMgr::GetInstance();
+    s32 chan = pMgr->GetChannel(pMgr->GetCurrentPlayer());
     s32 led = EGG_GET_INSTANCE(EGG::CoreControllerMgr)
                   ->getNthController(chan)
                   ->getChannelID();
@@ -414,8 +399,8 @@ void RPSportsLytPlayerIntro::UpdateLed() {
 }
 
 void RPSportsLytPlayerIntro::UpdateMedal() {
-    RPSportsPlayer* pPlayer = fn_801F9390(lbl_804BF740, -1);
-    int medal = fn_801F7FE4(pPlayer);
+    RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(-1);
+    int medal = pPlayer->GetTrainingMedal();
 
     if (medal == 0) {
         mpPanes[EPane_Medal]->SetVisible(false);

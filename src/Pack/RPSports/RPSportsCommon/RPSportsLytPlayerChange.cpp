@@ -3,6 +3,8 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerChange.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsSkipAButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytABPress.h>
 
 #include <egg/core.h>
@@ -12,15 +14,6 @@
 
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
-
-extern "C" void* lbl_804BF740;
-
-extern "C" s32 fn_801F93C4(void* pMgr, s32 player);
-extern "C" s32 fn_801F9404(void* pMgr);
-extern "C" s32 fn_801F9410(void* pMgr);
-extern "C" void* fn_801F9390(void* pMgr, s32 player);
-extern "C" s32 fn_801F8534(void* pRecord);
-extern "C" s32 fn_801F84C0(void* pRecord);
 
 extern const u8 lbl_80383990[24];
 const u8 lbl_80383990[24] = {0, 2, 1, 4, 2, 3, 3, 1, 4, 4, 5, 2,
@@ -101,7 +94,7 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
     if ((mState == 1 || mState == 2) && !mIsSePlayed) {
         if (lbl_804BF6E8 == 1 || pArg->timer > 30) {
             u32 playerFlag = 0;
-            s32 remote = fn_801F93C4(lbl_804BF740, pArg->player);
+            s32 remote = RPSportsPlayerMgr::GetInstance()->GetChannel(pArg->player);
 
             if (remote == 0) {
                 playerFlag = 1 << 0;
@@ -149,7 +142,7 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
         mState = 1;
         mpBasePicture->applyPlayerColor(pArg->player);
 
-        if (lbl_804BF6E8 == 1 && fn_801F9410(lbl_804BF740) == 1) {
+        if (lbl_804BF6E8 == 1 && RPSportsPlayerMgr::GetInstance()->GetPlayerNum() == 1) {
             mIsAuto = true;
         } else {
             mIsAuto = false;
@@ -226,7 +219,7 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
 
     for (int i = 0; i < LED_MAX; i++) {
         int on = 0;
-        s32 remote = fn_801F93C4(lbl_804BF740, pArg->player);
+        s32 remote = RPSportsPlayerMgr::GetInstance()->GetChannel(pArg->player);
         if (i == EGG_GET_INSTANCE(EGG::CoreControllerMgr)
                      ->getNthController(remote)
                      ->getChannelID()) {
@@ -236,18 +229,18 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
         UpdateLed(mpLedAnms, mpLedPanes, mLedStates, i, on);
     }
 
-    void* pSaveMgr = lbl_804BF740;
+    RPSportsPlayerMgr* pSaveMgr = RPSportsPlayerMgr::GetInstance();
     bool visible = false;
-    s32 num = fn_801F9410(pSaveMgr);
-    if (fn_801F9404(pSaveMgr) < num) {
+    s32 num = pSaveMgr->GetPlayerNum();
+    if (pSaveMgr->GetRemoteNum() < num) {
         visible = true;
     }
     mpStrapPane->SetVisible(visible);
 
-    void* pRecord = fn_801F9390(lbl_804BF740, pArg->player);
-    fn_801F8534(pRecord);
-    mpNameText->setMessage(mpMessage, 0x5A51, 0, 2, fn_801F8534(pRecord),
-                           fn_801F84C0(pRecord));
+    RPSportsPlayer* pRecord = RPSportsPlayerMgr::GetInstance()->GetPlayer(pArg->player);
+    pRecord->GetName();
+    mpNameText->setMessage(mpMessage, 0x5A51, 0, 2, pRecord->GetName(),
+                           pRecord->GetProString());
 
     mpLayout->calc();
 }
