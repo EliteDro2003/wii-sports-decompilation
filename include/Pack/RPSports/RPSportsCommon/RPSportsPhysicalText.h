@@ -2,7 +2,9 @@
 #define RP_SPORTS_COMMON_PHYSICAL_TEXT_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPKernel.h>
+#include <Pack/RPKernel/RPSysLayout.h>
+#include <Pack/RPKernel/RPSysLytTextBox.h>
+#include <Pack/RPKernel/RPSysMessage.h>
 
 #include <egg/core.h>
 
