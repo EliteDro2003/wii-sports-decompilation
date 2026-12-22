@@ -27,13 +27,10 @@ void RPTnsReplay::Calc() {
     }
 }
 
-// TODO: Not matched, 16 lines differ. The original copies the position of the
-// two new effects with one load and one store at a time, all through f0. Here
-// the loads are grouped.
 /**
  * @brief Repeats an effect or a sound at the recorded position
  */
-void RPTnsReplay::ApplyKey(u16 id, const Mtx mtx, u32 data) {
+void RPTnsReplay::ApplyKey(u16 id, Mtx mtx, u32 data) {
     switch (id) {
     case EKey_EffectStart: {
         RPSysEffect* pEffect = reinterpret_cast<RPSysEffect*>(data);

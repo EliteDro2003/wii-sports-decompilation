@@ -66,7 +66,7 @@ public:
     /**
      * @brief Gets the CPU that is one step stronger or weaker than another
      */
-    void GetNextCpu(CpuSet* pSet, int cpu) const;
+    void GetNextCpu(CpuSet* pSet, int cpu);
 
 private:
     /**

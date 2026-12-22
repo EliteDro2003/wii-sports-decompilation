@@ -77,7 +77,7 @@ public:
     enum EState { STATE_RECORD, STATE_PLAY, STATE_STOP };
 
     RPUtlMotionRecorder(u16 frameNum, int keyNum);
-    virtual void ApplyKey(u16 id, const Mtx mtx, u32 data); // at 0x8
+    virtual void ApplyKey(u16 id, Mtx mtx, u32 data); // at 0x8
 
     void Reset();
     void Update();

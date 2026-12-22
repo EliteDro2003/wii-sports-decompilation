@@ -510,9 +510,7 @@ void RPTnsMiiManager::Reset() {
     } while (--i >= 0);
 }
 
-// TODO Not matching: the original stores each member of the set
-// before it loads the next one
-void RPTnsMiiManager::GetNextCpu(CpuSet* pSet, int cpu) const {
+void RPTnsMiiManager::GetNextCpu(CpuSet* pSet, int cpu) {
     int num = RPSportsBaseScene::GetInstance()->GetCpuData()->GetNum();
 
     const RPTnsPlayerData* pData = GetCpuData(cpu);
