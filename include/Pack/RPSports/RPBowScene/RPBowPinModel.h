@@ -25,7 +25,7 @@ public:
     virtual void Update();
     // Overrides IRPGrpModelCallback. Copies the pin matrices into the model.
     virtual void EditWorldMtx(RPGrpModel* pModel);
-    void calculatePinTransforms(int index, f32 yOffset, nw4r::math::MTX34* pMtxA, nw4r::math::MTX34* pMtxB, nw4r::math::MTX34* pMtxC);
+    void calculatePinTransforms(int index, f32 yOffset, nw4r::math::MTX34* pMtxA, const nw4r::math::MTX34* pMtxB, nw4r::math::MTX34* pMtxC);
     void hideExcessPins(int count);
 };
 
