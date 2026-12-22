@@ -37,6 +37,7 @@ public:
     // TO-DO: May not be base
     PostEffectBase* POST_EFF_0xE4;
     PostEffectBase* POST_EFF_0xE8;
+    char UNK_0xEC[0x200 - 0xEC];
 };
 } // namespace EGG
 

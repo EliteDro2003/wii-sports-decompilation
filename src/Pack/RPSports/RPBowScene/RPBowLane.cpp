@@ -788,15 +788,15 @@ extern "C" u8 lbl_804BF9A4;
 
 // The class between TRPSndObject<4> and RPBowSoundObject. Its vtable is in
 // another unit.
-class RPBowSoundObjectBase : public TRPSndObject<4> {
+class RPSndStopObject : public TRPSndObject<4> {
 public:
-    RPBowSoundObjectBase(nw4r::snd::SoundArchivePlayer& rPlayer,
+    RPSndStopObject(nw4r::snd::SoundArchivePlayer& rPlayer,
                          nw4r::snd::Sound3DManager& rManager, u32 remoteFlag)
         : TRPSndObject<4>(rPlayer, rManager, remoteFlag) {}
-    virtual ~RPBowSoundObjectBase();
+    virtual ~RPSndStopObject();
 };
 
-class RPBowSoundObject : public RPBowSoundObjectBase {
+class RPBowSoundObject : public RPSndStopObject {
 public:
     RPBowSoundObject();
     virtual ~RPBowSoundObject();
@@ -847,7 +847,7 @@ extern "C" f32 lbl_804BF9C8;
 extern "C" f32 lbl_804BF9CC;
 
 RPBowSoundObject::RPBowSoundObject()
-    : RPBowSoundObjectBase(
+    : RPSndStopObject(
           *static_cast<nw4r::snd::SoundArchivePlayer*>(
               fn_80327E10(reinterpret_cast<RPBowMisc*>(
                   reinterpret_cast<u8*>(RPSndAudioMgr::GetInstance()) + 0xF8))),

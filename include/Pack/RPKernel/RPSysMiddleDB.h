@@ -69,6 +69,13 @@ public:
     u16 GetCurrentIndex() const {
         return mCurrentIndex;
     }
+
+    /**
+     * @brief Sets the current database index
+     */
+    void SetCurrentIndex(u16 index) {
+        mCurrentIndex = index;
+    }
 };
 
 //! @}

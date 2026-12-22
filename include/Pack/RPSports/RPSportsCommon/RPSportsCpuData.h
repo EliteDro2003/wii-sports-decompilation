@@ -117,6 +117,13 @@ public:
      */
     s32 GetNum();
 
+    /**
+     * @brief Gets the Mii database with the players' Miis
+     */
+    RPSysMiddleDB* GetMiddleDB() const {
+        return mpMiddleDB;
+    }
+
 private:
     //! cpuData.bin
     Param* mpParams; // at 0x0

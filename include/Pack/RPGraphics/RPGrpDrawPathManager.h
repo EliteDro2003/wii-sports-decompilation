@@ -73,6 +73,13 @@ public:
         mpCallback = pCallback;
     }
 
+    /**
+     * @brief Gets the shadow texture draw path
+     */
+    RPGrpDrawPathShadowTexture* GetDrawPathShadowTexture() const {
+        return mpDrawPathShadowTexture;
+    }
+
     RPGrpDrawPathXluSnap* GetDrawPathXluSnap() const {
         return mpDrawPathXluSnap;
     }
