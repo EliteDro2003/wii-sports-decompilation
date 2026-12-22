@@ -40,7 +40,9 @@ def tracker(report):
 
     lines = [
         START,
-        f"## Progress: {matched:.2f}% matched, {linked:.2f}% linked",
+        "## Progress",
+        "",
+        f"### {matched:.2f}% matched, {linked:.2f}% linked",
         "",
         "| Whole game | | Code | Count |",
         "| --- | --- | ---: | ---: |",
@@ -83,7 +85,7 @@ def main():
         sys.exit(f"README.md must have one progress block, found {count}")
     with open(README, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
-    print(block.split("\n")[1].removeprefix("## "))
+    print(block.split("\n")[3].removeprefix("### "))
 
 
 if __name__ == "__main__":

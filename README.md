@@ -1,10 +1,17 @@
 # Wii Sports decompilation
 
-A private spin-off of [doldecomp/ogws](https://github.com/doldecomp/ogws), the matching decompilation of Wii Sports.
-It works on the decompilation only: C++ source that compiles back to the original game, byte for byte.
+A work-in-progress matching decompilation of **Wii Sports**, the 2006 Nintendo Wii game.
+It turns the game's PowerPC machine code back into readable C and C++ source code that compiles to the original game, byte for byte.
+
+This is an independent, AI-assisted spin-off of [doldecomp/ogws](https://github.com/doldecomp/ogws).
+It covers all five sports (Tennis, Baseball, Bowling, Golf and Boxing) and the libraries the game is built on.
+
+[Progress](#progress) · [Build it](#getting-started) · [FAQ](#faq) · [Documentation](#documentation) · [Contributing](#contributing) · [Credits](#credits)
 
 <!-- progress:start (written by tools/readme_progress.py) -->
-## Progress: 59.35% matched, 47.49% linked
+## Progress
+
+### 59.35% matched, 47.49% linked
 
 | Whole game | | Code | Count |
 | --- | --- | ---: | ---: |
@@ -59,14 +66,13 @@ For upstream's live progress, see [decomp.dev](https://decomp.dev/doldecomp/ogws
 
 ogws is released under [CC0 1.0](LICENSE). This fork keeps that license.
 
-## Status
+## Supported version
 
 | Version         | SHA-1 hash                                 |
 | --------------- | ------------------------------------------ |
 | US (Revision 1) | `8bb422971b88b5551a37de98db69557df7b46637` |
 
-[progress/latest.md](progress/latest.md) compares this fork with upstream and the tracked forks.
-[HANDOFF.md](HANDOFF.md) describes the current state, and [ROADMAP.md](ROADMAP.md) describes the plan.
+Only the US Revision 1 disc (game ID `RSPE01`) is supported.
 
 ## Getting started
 
@@ -89,6 +95,47 @@ Then dump it and follow the build steps in [docs/getting_started.md](docs/gettin
 | 2006/10/07  | US (Revision 0) |
 | 2007/07/05  | US (Revision 1) |
 
+## FAQ
+
+### Is this the original Wii Sports source code?
+
+No. It is new source code, written by studying the machine code in the retail game.
+Many names of functions, classes and variables are guesses.
+
+### Does it include the game, a ROM or an ISO?
+
+No. You need a disc image dumped from your own copy of Wii Sports. The build reads what it needs from there.
+
+### Can I play Wii Sports on PC with this?
+
+No. This repository rebuilds the original Wii executable. It is not a PC port or an emulator.
+
+### What does "matching" mean?
+
+A function matches when the compiler turns our source into exactly the same instructions as the original.
+When every function and all data in a source file match, the file is linked into the rebuilt game.
+
+### How is this different from doldecomp/ogws?
+
+[ogws](https://github.com/doldecomp/ogws) is the original project, and most of the code here comes from it.
+This spin-off adds work done with AI coding agents, which upstream does not accept for SDK code.
+See [AI-assisted work](#ai-assisted-work).
+
+### Which tools does it use?
+
+The Metrowerks CodeWarrior (MWCC) PowerPC compiler, [decomp-toolkit](https://github.com/encounter/decomp-toolkit) to split and link the executable, and [objdiff](https://github.com/encounter/objdiff) to compare the results.
+
+## Documentation
+
+| Guide | What it covers |
+| --- | --- |
+| [Building Wii Sports from source](docs/getting_started.md) | Setup on Windows, macOS and Linux, building and diffing |
+| [Matching functions with MWCC](docs/matching.md) | How to match a function, and compiler habits found along the way |
+| [Contributing](docs/contributing.md) | Project structure and code style |
+| [splits.txt](docs/splits.md) and [symbols.txt](docs/symbols.md) | The decomp-toolkit configuration files |
+| [Progress report](progress/latest.md) | This fork compared with upstream and other forks |
+| [Roadmap](ROADMAP.md) and [current state](HANDOFF.md) | The plan, open problems and the work log |
+
 ## AI-assisted work
 
 Most of this fork's own changes were written by AI coding agents, working on tasks a person assigned and reviewed.
@@ -106,3 +153,8 @@ Follow [docs/contributing.md](docs/contributing.md) for code style and structure
 > [!CAUTION]
 > Do not use leaked material, such as leaked source code or SDK material meant only for licensed developers.
 > Debugging information left behind in retail games, such as symbol maps, debug builds or object files, is fine.
+
+## Disclaimer
+
+This is an unofficial fan project for research and preservation.
+It is not affiliated with or endorsed by Nintendo. Wii and Wii Sports are trademarks of Nintendo.

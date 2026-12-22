@@ -1,4 +1,4 @@
-# Roadmap
+# Wii Sports decompilation roadmap
 
 The plan for the matching decompilation of Wii Sports (US Rev 1). A native port will be a separate repository; its phases are kept in [docs/future_port_notes.md](docs/future_port_notes.md).
 Current state and blockers live in [HANDOFF.md](HANDOFF.md). Tick items here as they land, and add a dated line to the handoff log.
@@ -9,7 +9,7 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
 
 ## Phase 0: Environment
 
-- [x] Fork ogws with full history into a private repo, keeping the `upstream` remote
+- [x] Fork ogws with full history into its own repo, keeping the `upstream` remote
 - [x] Remove the upstream CI that can't run here
 - [x] Install Python 3.12 and ninja; confirm `configure.py` and the dtk download work
 - [x] Dump your own disc (US Rev 1) into `orig/RSPE01_01/`
@@ -103,4 +103,4 @@ Bowling comes first because it was furthest along when this fork started.
 
 - **Scale.** Each sport is 230–300 KB of code, and Tennis alone is about 1,045 functions. Expect months per sport.
 - **Upstream divergence.** The longer the spin-off goes without merging upstream, the more expensive each merge gets.
-- **Legal.** The source repo and bring-your-own-disc pattern is the norm, but untested in court. Keep the repo private and never commit game files.
+- **Legal.** The source repo and bring-your-own-disc pattern is the norm, but untested in court. Never commit game files.

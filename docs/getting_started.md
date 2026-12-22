@@ -1,8 +1,11 @@
-Dependencies
-============
+# Building Wii Sports from source
 
-Windows
---------
+How to set up the tools, build the Wii Sports decompilation on Windows, macOS or Linux, and compare your code with the original game.
+You need a disc image from your own copy of the game (US Revision 1).
+
+## Dependencies
+
+### Windows
 
 On Windows, it's **highly recommended** to use native tooling. WSL or msys2 are **not** required.  
 When running under WSL, [objdiff](#diffing) is unable to get filesystem notifications for automatic rebuilds.
@@ -12,8 +15,7 @@ When running under WSL, [objdiff](#diffing) is unable to get filesystem notifica
 - Download [ninja](https://github.com/ninja-build/ninja/releases) and add it to `%PATH%`.
   - Quick install via pip: `pip install ninja`
 
-macOS
-------
+### macOS
 
 - Install [ninja](https://github.com/ninja-build/ninja/wiki/Pre-built-Ninja-packages):
 
@@ -23,20 +25,19 @@ macOS
 
 [wibo](https://github.com/decompals/wibo), a minimal 32-bit Windows binary wrapper, will be automatically downloaded and used.
 
-Linux
-------
+### Linux
 
 - Install [ninja](https://github.com/ninja-build/ninja/wiki/Pre-built-Ninja-packages).
 
 [wibo](https://github.com/decompals/wibo), a minimal 32-bit Windows binary wrapper, will be automatically downloaded and used.
 
-Building
-========
+## Building
 
 - Clone the repository:
 
   ```sh
-  git clone https://github.com/doldecomp/ogws.git
+  git clone https://github.com/EliteDro2003/wii-sports-decompilation.git
+  cd wii-sports-decomp
   ```
 
 - Copy your game's disc image to `orig/RSPE01_01`.
@@ -57,8 +58,7 @@ Building
   ninja
   ```
 
-Diffing
-=======
+## Diffing
 
 Once the initial build succeeds, an `objdiff.json` should exist in the project root.
 
@@ -66,4 +66,4 @@ Download the latest release from [encounter/objdiff](https://github.com/encounte
 
 Select an object from the left sidebar to begin diffing. Changes to the project will rebuild automatically: changes to source files, headers, `configure.py`, `splits.txt` or `symbols.txt`.
 
-![](assets/objdiff.png)
+![objdiff comparing a decompiled function with the original PowerPC assembly](../assets/objdiff.png)

@@ -1,4 +1,4 @@
-# Contributing
+# Contributing to the Wii Sports decompilation
 
 Thank you for your interest in the project!
 

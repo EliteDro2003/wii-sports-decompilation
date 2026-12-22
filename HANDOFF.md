@@ -37,7 +37,7 @@ A native port is planned as a separate repository, later. Port work is out of sc
 
 | Item | Value |
 | --- | --- |
-| This repo | [EliteDro2003/wii-sports-decompilation](https://github.com/EliteDro2003/wii-sports-decompilation), private |
+| This repo | [EliteDro2003/wii-sports-decompilation](https://github.com/EliteDro2003/wii-sports-decompilation) |
 | Forked from | [doldecomp/ogws](https://github.com/doldecomp/ogws) at `61640c9c`, 14 Dec 2026, CC0, full history kept |
 | Remotes | `origin` = this repo, `upstream` = doldecomp/ogws (`git fetch upstream` to pull their matches) |
 | Default branch | `master` |
@@ -298,6 +298,11 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 ## Session log
 
 Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-22 (search visibility)**
+  - Rewrote the README introduction, added a FAQ, a documentation table and a disclaimer, and gave the guides descriptive titles. The README tracker is filled in by `tools/readme_progress.py`.
+  - Set the GitHub description and topics. Fixed six broken links that came from the upstream template.
+  - The docs are written as if the repo is public. The owner will publish it later.
 
 - **2026-12-22 (Tennis, first round)**
   - Up to twelve agents worked on Tennis. Three units have no source yet. All branches are merged into `master`.

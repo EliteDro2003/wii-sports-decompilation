@@ -1,6 +1,7 @@
-# Matching functions
+# Matching functions with MWCC
 
-This guide covers the loop for matching one function at a time, the helper script, and the MWCC habits that came up while matching Bowling code.
+How to write C++ that the Metrowerks CodeWarrior PowerPC compiler (MWCC) turns into exactly the original Wii code.
+This guide covers the loop for matching one function at a time, the helper script, and the MWCC habits that came up while matching the shared code, Bowling and Tennis.
 
 ## The loop
 

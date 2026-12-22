@@ -1,6 +1,6 @@
-# `symbols.txt`
+# `symbols.txt`: decomp-toolkit symbol list
 
-This file contains all symbols for a module, one per line.
+This file gives [decomp-toolkit](https://github.com/encounter/decomp-toolkit) all symbols for a module, one per line.
 
 Example line:
 
@@ -32,7 +32,7 @@ All attributes are optional, and are separated by spaces.
 - `align:` The symbol's alignment.
 - `data:` The data type used when writing disassembly. `byte`, `2byte`, `4byte`, `8byte`, `float`, `double`, `int`, `short`, `string`, `wstring`, `string_table`, or `wstring_table`.
 - `hidden` Marked as "hidden" in the generated object. (Only used for extab)
-- `force_active` Marked as ["exported"](comment_section.md) in the generated object, and added to `FORCEACTIVE` in the generated `ldscript.lcf`. Prevents the symbol from being deadstripped.
+- `force_active` Marked as ["exported"](https://github.com/encounter/dtk-template/blob/main/docs/comment_section.md) in the generated object, and added to `FORCEACTIVE` in the generated `ldscript.lcf`. Prevents the symbol from being deadstripped.
 - `noreloc` Prevents the _contents_ of the symbol from being interpreted as addresses. Used for objects containing data that look like pointers, but aren't.
 - `noexport` When `export_all` is enabled, this excludes the symbol from being exported. Used for symbols that are affected by linker `-code_merging`.
-- `stripped` Indicates a symbol that was stripped by the linker. Used for symbols that affect the [common BSS inflation bug](common_bss.md), despite not existing in the final binary.
+- `stripped` Indicates a symbol that was stripped by the linker. Used for symbols that affect the [common BSS inflation bug](https://github.com/encounter/dtk-template/blob/main/docs/common_bss.md), despite not existing in the final binary.

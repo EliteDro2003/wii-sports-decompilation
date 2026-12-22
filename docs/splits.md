@@ -1,6 +1,6 @@
-# `splits.txt`
+# `splits.txt`: decomp-toolkit file splits
 
-This file contains file splits for a module.
+This file tells [decomp-toolkit](https://github.com/encounter/decomp-toolkit) which address ranges belong to each source file of a module.
 
 Example:
 
@@ -26,7 +26,7 @@ path/to/file.cpp: [file attributes]
 
 ### File attributes
 
-- `comment:` Overrides the `mw_comment_version` setting in [`config.yml`](/config/GAMEID/config.example.yml) for this file. See [Comment section](comment_section.md).
+- `comment:` Overrides the `mw_comment_version` setting in [`config.yml`](https://github.com/encounter/dtk-template/blob/main/config/GAMEID/config.example.yml) for this file. See [Comment section](https://github.com/encounter/dtk-template/blob/main/docs/comment_section.md).
   - `comment:0` is used to disable `.comment` section generation for a file that wasn't compiled with `mwcc`.  
   Example: `TRK_MINNOW_DOLPHIN/ppc/Export/targsupp.s: comment:0`  
   This file was assembled and only contains label symbols. Generating a `.comment` section for it will crash `mwld`.
@@ -51,5 +51,5 @@ path/to/file.cpp: [file attributes]
 - `end:` The end address of the section within the file.
 - `align:` Specifies the alignment of the section. If not specified, the default alignment for the section is used.
 - `rename:` Writes this section under a different name when generating the split object. Used for `.ctors$10`, etc.
-- `common` Only valid for `.bss`. See [Common BSS](common_bss.md).
+- `common` Only valid for `.bss`. See [Common BSS](https://github.com/encounter/dtk-template/blob/main/docs/common_bss.md).
 - `skip` Skips this data when writing the object file. Used for ignoring data that's linker-generated.
