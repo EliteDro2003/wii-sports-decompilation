@@ -61,7 +61,7 @@ void RPTnsRuleKabeuchi::OnStartPoint() {
 void RPTnsRuleKabeuchi::OnShot(RPTnsPlayer* pPlayer, BOOL isAfter) {
     switch (isAfter) {
     case FALSE: {
-        pPlayer->unkBC = 2;
+        pPlayer->mState = RPTnsPlayer::EState_Rally;
         mState = EState_Play;
         break;
     }

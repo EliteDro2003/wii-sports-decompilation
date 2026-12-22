@@ -132,7 +132,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
 
     switch (event) {
     case EEvent_Net: {
-        if (pBall->mpPlayer->fn_8021C480()) {
+        if (pBall->mpPlayer->IsTurn()) {
             RPTnsMain::GetInstance()->GetLayoutManager()->mpMiss->fn_80241D88(
                 &pBall->GetPos(), 1, 160);
             NotifyBallEvent(pBall, EEvent_MissTarget);
@@ -141,7 +141,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_TwoBounce: {
-        if (!pBall->mpPlayer->fn_8021C480() && mState == EState_Play) {
+        if (!pBall->mpPlayer->IsTurn() && mState == EState_Play) {
             ShowMiss(pBall, 2, 160);
             mRemainNum--;
             RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(0)->RemoveBall(
@@ -227,7 +227,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
                 RPTnsMain::GetInstance()
                     ->GetPlayerManager()
                     ->GetPlayer(1)
-                    ->mFlags &= ~1;
+                    ->mFlags &= ~RPTnsPlayer::EFlag_CanToss;
             }
         }
         break;

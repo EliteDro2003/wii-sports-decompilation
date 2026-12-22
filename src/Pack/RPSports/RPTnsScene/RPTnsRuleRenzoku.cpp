@@ -75,7 +75,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
 
     switch (event) {
     case EEvent_Out: {
-        if (pBall->mpPlayer->fn_8021C480()) {
+        if (pBall->mpPlayer->IsTurn()) {
             NotifyBallEvent(pBall, EEvent_End);
             mScore += 0.008f;
             ShowMiss(pBall, 0, 160);
@@ -84,7 +84,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_Net: {
-        if (pBall->mpPlayer->fn_8021C480()) {
+        if (pBall->mpPlayer->IsTurn()) {
             NotifyBallEvent(pBall, EEvent_End);
             mScore += 0.008f;
         }
@@ -92,7 +92,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_TwoBounce: {
-        if (!pBall->mpPlayer->fn_8021C480() && mState == EState_Play) {
+        if (!pBall->mpPlayer->IsTurn() && mState == EState_Play) {
             ShowMiss(pBall, 2, 160);
             FinishBall();
             RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(0)->RemoveBall(
@@ -154,7 +154,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
                 RPTnsMain::GetInstance()
                     ->GetPlayerManager()
                     ->GetPlayer(1)
-                    ->mFlags &= ~1;
+                    ->mFlags &= ~RPTnsPlayer::EFlag_CanToss;
             }
         }
         break;
