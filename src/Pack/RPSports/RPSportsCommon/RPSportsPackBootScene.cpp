@@ -8,6 +8,7 @@
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytAnmObj.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
+#include <Pack/RPKernel/RPSysMessageWinMgr.h>
 #include <Pack/RPKernel/RPSysSystemWinMgr.h>
 #include <Pack/RPKernel/RPSysTextWriter.h>
 #include <Pack/RPSystem/RPSysBootScene.h>
@@ -24,15 +25,12 @@
 
 // Unnamed functions and objects from other units
 extern "C" void fn_801832C8(RPSysSystem* pSystem);
-extern "C" void fn_8019A268(void* pTutorialWinMgr);
-extern "C" void fn_801A3AD8(RPSysSystemWinMgr* pWinMgr);
 extern "C" void fn_8018D418(RPSysPauseMgr* pPauseMgr);
 extern "C" void fn_801B0004(int r, int g, int b);
 extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
                             RPGrpScreen* pScreen);
 extern "C" void fn_801AF454(RPGrpRenderer* pRenderer);
 
-extern "C" void* lbl_804BF560;
 extern "C" u8 lbl_80355280[];
 
 //! Whether the boot scene still has to load the static resources
@@ -294,8 +292,8 @@ void RPSysBootScene::taskAsync() {
 
     pResourceMgr->LoadStaticArchives();
     fn_801832C8(RP_GET_INSTANCE(RPSysSystem));
-    fn_8019A268(lbl_804BF560);
-    fn_801A3AD8(RP_GET_INSTANCE(RPSysSystemWinMgr));
+    RP_GET_INSTANCE(RPSysMessageWinMgr)->createMessageWindow();
+    RP_GET_INSTANCE(RPSysSystemWinMgr)->createSystemWindow();
     RP_GET_INSTANCE(RPSysKokeshiManager)->LoadStaticResource();
     RP_GET_INSTANCE(RPSysEffectMgr)->LoadResource();
     fn_8018D418(RP_GET_INSTANCE(RPSysPauseMgr));

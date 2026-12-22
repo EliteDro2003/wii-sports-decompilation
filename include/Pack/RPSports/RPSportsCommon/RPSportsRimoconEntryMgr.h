@@ -71,6 +71,27 @@ public:
     void Draw();
     void DrawCursor();
 
+    /**
+     * @brief Gets the current state (EState)
+     */
+    int GetState() const {
+        return mState;
+    }
+
+    /**
+     * @brief Gets the number of registered Wii Remotes
+     */
+    int GetRemoteNum() const {
+        return mRemoteNum;
+    }
+
+    /**
+     * @brief Gets the selected number of players
+     */
+    int GetPlayerNum() const {
+        return mButton + 1;
+    }
+
 private:
     void UpdateRemoteNum();
     void CalcIn(bool display);
