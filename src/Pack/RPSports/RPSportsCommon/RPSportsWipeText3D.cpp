@@ -704,10 +704,11 @@ void RPSportsWipeFade::UserDraw() {
     EGG::DrawGX::BeginDrawScreen(false, true, true);
 
     GXColor color;
-    color.r = Lerp(mRatio, 255.0f, mColor.r);
-    color.g = Lerp(mRatio, 255.0f, mColor.g);
-    color.b = Lerp(mRatio, 255.0f, mColor.b);
-    color.a = Lerp(mRatio, 255.0f, 0.0f);
+    f32 t = mRatio;
+    color.r = Lerp(t, 255.0f, mColor.r);
+    color.g = Lerp(t, 255.0f, mColor.g);
+    color.b = Lerp(t, 255.0f, mColor.b);
+    color.a = Lerp(t, 255.0f, 0.0f);
     EGG::DrawGX::DrawScreenTexture(mtx, color);
 }
 
