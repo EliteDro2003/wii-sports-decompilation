@@ -30,6 +30,32 @@ struct PinRunState {
     s32 field_0x2B0; // at 0x2B0
 };
 
+// The sound object's virtual functions by slot. TRPSndObject puts
+// set3DPosition one slot too low, so the position call goes through this.
+struct RPBowSoundBase {
+    u8 _00[0x78];
+};
+
+struct RPBowSoundView : public RPBowSoundBase {
+    virtual void VF_0x08();
+    virtual void VF_0x0C();
+    virtual void VF_0x10();
+    virtual void VF_0x14();
+    virtual void VF_0x18();
+    virtual void VF_0x1C();
+    virtual void VF_0x20();
+    virtual void VF_0x24();
+    virtual void VF_0x28();
+    virtual void VF_0x2C();
+    virtual void VF_0x30();
+    virtual void VF_0x34();
+    virtual void VF_0x38();
+    virtual void VF_0x3C();
+    virtual void VF_0x40();
+    virtual void VF_0x44();
+    virtual void Set3DPosition(const nw4r::math::VEC3& rPos); // at 0x48
+};
+
 static inline PinRunState& GetRunState(PinPhysicsBody* pBody) {
     return *reinterpret_cast<PinRunState*>(&pBody->field_0x264);
 }
@@ -77,28 +103,26 @@ void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
     pBody->unkPtr_0x25C = p25C;
 }
 
-static inline void ResetRigid(PhysicsBody* pBody) {
-    PhysicsBodyState& rState = pBody->state;
-
-    rState.position = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.linearVelocity = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.basisX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.basisY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.basisZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.angularVelXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.angularVelYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.angularVelZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.minPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.maxPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.minVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.maxVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.minAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.maxAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.minAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.maxAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.minAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.maxAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    rState.previousPosition = rState.position;
+static inline void ResetRigid(PinPhysicsBody* pBody) {
+    pBody->state.position = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.linearVelocity = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.basisX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.basisY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.basisZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.angularVelXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.angularVelYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.angularVelZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.minPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.maxPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.minVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.maxVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.minAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.maxAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.minAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.maxAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.minAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.maxAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    pBody->state.previousPosition = pBody->state.position;
 }
 
 /**
@@ -110,12 +134,15 @@ void fn_8032A404(PinPhysicsBody* pBody) {
     ResetRigid(pBody);
     std::memset(pBody->pinVecs, 0, sizeof(pBody->pinVecs));
 
+    f32 y;
+    f32 z;
+    f32 x;
+    x = pBody->field_0xFC.x;
+    y = pBody->field_0xFC.y + pBody->field_0x16C;
+    z = pBody->field_0xFC.z;
     nw4r::math::VEC3 axisX(1.0f, 0.0f, 0.0f);
     nw4r::math::VEC3 axisY(0.0f, 1.0f, 0.0f);
     nw4r::math::VEC3 axisZ(0.0f, 0.0f, 1.0f);
-    f32 y = pBody->field_0xFC.y + pBody->field_0x16C;
-    f32 x = pBody->field_0xFC.x;
-    f32 z = pBody->field_0xFC.z;
     nw4r::math::MTX34 mtx(axisX.x, axisY.x, axisZ.x, x,
                           axisX.y, axisY.y, axisZ.y, y,
                           axisX.z, axisY.z, axisZ.z, z);
@@ -212,8 +239,8 @@ void fn_8032A0BC(PinPhysicsBody* pBody, f32 step) {
  * @brief Moves the pin's sound object to the pin
  */
 void fn_8032A0A0(PinPhysicsBody* pBody) {
-    static_cast<RPBowSoundObject*>(pBody->unkPtr_0x298)
-        ->set3DPosition(pBody->state.position);
+    static_cast<RPBowSoundView*>(pBody->unkPtr_0x298)
+        ->Set3DPosition(pBody->state.position);
 }
 
 /**
