@@ -96,13 +96,10 @@ public:
     virtual void Draw();                               // at 0x18
     virtual bool IsClosed();                           // at 0x28
 
-    // total size: 0x24
+    // total size: 0x18
     RPSysLayout* mpLayout;        // offset 0xC, size 0x4
     s32 mAnimationState;          // offset 0x10, size 0x4
     RPSysLytAnmObj* mpUnkAnim;    // offset 0x14, size 0x4
-    RPSysLytTextBox* mpTextBox1;  // offset 0x18, size 0x4
-    RPSysLytTextBox* mpTextBox2;  // offset 0x1C, size 0x4
-    RPSysMessage* mpMessage;      // offset 0x20, size 0x4
 };
 
 class RPBowStrikeLayout : public RPSportsLayoutBase {

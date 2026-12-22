@@ -249,11 +249,10 @@ void RPUtlMath::GetColumn(nw4r::math::VEC3* pOut,
 }
 
 int RPUtlMath::RandI(int max) {
-    u16 rnd = RandU16();
-    return (std::rand() * rnd) % max;
+    return (std::rand() * RandU16()) % max;
 }
 
 f32 RPUtlMath::RandF(f32 max) {
-    return max * (static_cast<f32>((RandU16() *
-         std::rand()) % 32768) / 32767.0f);
+    return max * (static_cast<f32>((std::rand() * RandU16()) % 32768) /
+                  32767.0f);
 }

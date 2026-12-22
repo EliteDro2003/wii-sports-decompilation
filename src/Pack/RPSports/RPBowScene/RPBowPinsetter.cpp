@@ -1,12 +1,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowPinsetter.h>
 
-/**
- * @brief Empty function (end of the controller helpers)
- */
-void RPBowPinsetter::Update() {}
-
-extern bool gGameStateFlag1_804BF9E8;
-extern bool gGameStateFlag2_804BF9E9;
+bool gGameStateFlag1_804BF9E8;
+bool gGameStateFlag2_804BF9E9;
 
 /**
  * @brief Min and max frame boundaries for pinsetter animation stages
@@ -14,13 +9,6 @@ extern bool gGameStateFlag2_804BF9E9;
 struct StageRange {
     f32 min;
     f32 max;
-};
-
-const StageRange scStageRanges[4] = {
-    {   0.0f,   0.0f },
-    {   0.0f,  51.0f },
-    {  75.0f, 250.0f },
-    { 250.0f, 505.0f },
 };
 
 /**
@@ -73,29 +61,24 @@ void RPBowPinsetter::setOffsetXZ(f32 x, f32 z) {
  * @brief Calculates animation progression and updates the model transformation matrices
  */
 void RPBowPinsetter::Draw(nw4r::math::MTX34* /* pViewMtx */) {
-    struct StageRangeArray {
-        float data[8];
+    const StageRange stageRanges[4] = {
+        {   0.0f,   0.0f },
+        {   0.0f,  51.0f },
+        {  75.0f, 250.0f },
+        { 250.0f, 505.0f },
     };
 
-    StageRangeArray stageRanges;
-
-    float* pMax = &stageRanges.data[1];
-
-    stageRanges = *(StageRangeArray*)scStageRanges;
-
-    float maxVal = pMax[mPrimaryState * 2];
-
     bool reachedTarget = false;
-    if (!(mFrameTimer < maxVal)) {
-        mFrameTimer = maxVal;
-        reachedTarget = true;
-    } else {
+    if (mFrameTimer < stageRanges[mPrimaryState].max) {
         mFrameTimer += 1.0f;
+    } else {
+        mFrameTimer = stageRanges[mPrimaryState].max;
+        reachedTarget = true;
     }
 
     if (mPrimaryState != mSequencePhase && reachedTarget) {
         mPrimaryState = mSequencePhase;
-        mFrameTimer = stageRanges.data[mSequencePhase * 2];
+        mFrameTimer = stageRanges[mSequencePhase].min;
     }
 
     if (!gGameStateFlag1_804BF9E8) {
@@ -117,11 +100,10 @@ void RPBowPinsetter::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     mpModel[0]->Calc();
 
     nw4r::math::MTX34 mtx1 = mtx0;
-    const f32 neg = -1.0f;
-    mtx1._10 *= neg;
-    mtx1._11 *= neg;
-    mtx1._12 *= neg;
-    mtx1._13 *= neg;
+    mtx1._10 *= -1.0f;
+    mtx1._11 *= -1.0f;
+    mtx1._12 *= -1.0f;
+    mtx1._13 *= -1.0f;
 
     if (mpModel[1]->GetScnObj() != NULL) {
         mpModel[1]->GetScnObj()->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &mtx1);
@@ -134,3 +116,8 @@ void RPBowPinsetter::Draw(nw4r::math::MTX34* /* pViewMtx */) {
         mpModel[0]->Entry();
     }
 }
+
+/**
+ * @brief Does nothing (emitted first, so it is defined last)
+ */
+void RPBowPinsetter::Update() {}

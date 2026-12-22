@@ -47,12 +47,31 @@ struct PhysicsBodyState {
 struct PhysicsBody {
     // total size: 0xFC
 
-    // first 0x8 bytes of vtable taken by rtti or something like that.
-    virtual void VF_0x08();
-    virtual void VF_0x0C();
-    virtual void VF_0x10();
-    virtual void VF_0x14();
-    virtual void VF_0x18();
+    //! @brief Moves the body by its velocities (0x8)
+    virtual void Calc();
+
+    //! @brief Zeroes the body's position, basis, velocities and deltas (0xC)
+    virtual void Reset() {
+        state.position = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.linearVelocity = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.basisX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.basisY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.basisZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.angularVelXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.angularVelYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.angularVelZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.minPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.maxPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.minVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.maxVelocityDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.minAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.maxAngularDeltaXY = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.minAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.maxAngularDeltaYZ = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.minAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.maxAngularDeltaZX = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        state.previousPosition = state.position;
+    }
 
     PhysicsBodyState state;  // offset 0x4, size 0xF4
     u8 flags;                // offset 0xF8, size 0x1
@@ -113,6 +132,9 @@ struct PinPhysicsBody : public PhysicsBody {
     f32 field_0x2B0;                // offset 0x2B0, size 0x4
 
     PinPhysicsBody();
+
+    //! @brief Puts the pin back at its start position (0xC)
+    virtual void Reset();
 };
 
 // Rack index order for PinManager's pPinBodies

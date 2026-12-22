@@ -720,7 +720,7 @@ void RPBowLane::fn_80327330(PinStatus* pStatus) {
             fn_803267FC(pPinManager->pPinBodies[i], false);
         }
 
-        pPinManager->pPinBodies[i]->VF_0x0C();
+        pPinManager->pPinBodies[i]->Reset();
         fn_803267D8(pPinManager->pPinBodies[i], pData->field_204,
                     pData->field_208, pData->field_204, pData->field_208);
     }

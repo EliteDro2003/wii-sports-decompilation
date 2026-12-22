@@ -1,7 +1,5 @@
 #include <Pack/RPSports/RPBowScene/RPBowNPCMove.h>
 
-void RPBowNPCMove::fn_80346568() {}
-
 // TODO: The two seat tables below live in .bss outside this unit's split, so
 // they keep their lbl_ names.
 
@@ -53,80 +51,39 @@ nw4r::math::VEC3 lbl_804BD228[6] = {
 static const f32 sBallReturnOffsetX[6] = {-16.0f, 17.23f, -33.6f,
                                           33.7f,  -49.89f, 51.29f};
 
-static inline nw4r::math::VEC3 GetSeatPos(int laneIdx, int npcIdx) {
+// Frame at which each lane's NPC is ready to bowl
+f32 lbl_803CA898[6] = {125.0f, 124.0f, 130.0f, 131.0f, 131.0f, 131.0f};
+
+/**
+ * @brief Gets the NPC's seat, relative to its lane's ball return
+ */
+inline nw4r::math::VEC3 RPBowNPCMove::getSeatPos() const {
     return lbl_804BD150[laneIdx][npcIdx] -
            nw4r::math::VEC3(sBallReturnOffsetX[laneIdx], 0.0f, 0.0f);
 }
 
-// Frame at which each lane's NPC is ready to bowl
-extern f32 lbl_803CA898[6];
-
-// The original builds the walk target in an inline function: its temporary
-// takes the lowest stack slot.
-static inline nw4r::math::VEC3 GetWalkSeatPos(int laneIdx) {
+/**
+ * @brief Gets the spot where the NPC waits, relative to its lane's ball return
+ */
+inline nw4r::math::VEC3 RPBowNPCMove::getWaitPos() const {
     return lbl_804BD228[laneIdx] -
            nw4r::math::VEC3(sBallReturnOffsetX[laneIdx], 0.0f, 0.0f);
 }
 
 /**
- * @brief Moves the NPC from where it started back to its seat over three
- * seconds, and flags the move as complete when the time is up
+ * @brief Gets the center of the lane's three seats
  */
-nw4r::math::VEC3 RPBowNPCMove::CalcReturnPos(f32 frame) {
-    f32 t = frame / 3.0f / 60.0f;
-    isMovementComplete = false;
-
-    nw4r::math::VEC3 pos = lbl_804BD150[laneIdx][npcIdx] -
-                           nw4r::math::VEC3(sBallReturnOffsetX[laneIdx], 0.0f, 0.0f);
-
-    if (t > 1.0f) {
-        t = 1.0f;
-        isMovementComplete = true;
-    }
-
-    pos = returnStartPos + (pos - returnStartPos) * t;
-    pos.x += sBallReturnOffsetX[laneIdx];
-    return pos;
+nw4r::math::VEC3 RPBowNPCMove::calculateLaneSeatCenter() const {
+    return (lbl_804BD150[laneIdx][0] + lbl_804BD150[laneIdx][1] +
+            lbl_804BD150[laneIdx][2]) / 3.0f;
 }
 
 /**
- * @brief Walks the NPC from where it started to its spot, waits, then walks
- * it to the front of the lane. Sets pSeated once the wait has ended.
+ * @brief Stores which lane and NPC this state belongs to
  */
-nw4r::math::VEC3 RPBowNPCMove::CalcWalkPos(f32 frame, f32 seatZ,
-                                                    bool* pSeated) {
-    nw4r::math::VEC3 start = returnStartPos;
-    nw4r::math::VEC3 seat = GetWalkSeatPos(laneIdx);
-    nw4r::math::VEC3 target(0.0f, 0.0f, 24.0f);
-    nw4r::math::VEC3 pos;
-
-    isMovementComplete = false;
-
-    if (seatZ > 0.0f) {
-        seat.z = seatZ;
-    }
-
-    if (frame < 120.0f) {
-        f32 t = frame / 120.0f;
-        pos = start + (seat - start) * t;
-    } else if (frame < 130.0f) {
-        pos = seat;
-    } else if (frame < 250.0f) {
-        f32 t = (frame - 130.0f) / 120.0f;
-        pos = (target - seat) * t + seat;
-    } else {
-        pos = target;
-        isMovementComplete = true;
-    }
-
-    if (frame < 130.0f) {
-        *pSeated = false;
-    } else {
-        *pSeated = true;
-    }
-
-    pos.x += sBallReturnOffsetX[laneIdx];
-    return pos;
+void RPBowNPCMove::initNpcMovementState(int laneIdx, int npcIdx) {
+    this->laneIdx = laneIdx;
+    this->npcIdx = npcIdx;
 }
 
 /**
@@ -137,9 +94,8 @@ nw4r::math::VEC3 RPBowNPCMove::CalcWalkPos(f32 frame, f32 seatZ,
 nw4r::math::VEC3 RPBowNPCMove::CalcWalkOutPos(f32 frame, f32 spotZ,
                                                        bool* pReady,
                                                        f32* pRatio) {
-    int lane = laneIdx;
-    nw4r::math::VEC3 seat = GetSeatPos(lane, npcIdx);
-    nw4r::math::VEC3 spot = GetWalkSeatPos(laneIdx);
+    nw4r::math::VEC3 seat = getSeatPos();
+    nw4r::math::VEC3 spot = getWaitPos();
     nw4r::math::VEC3 target(0.0f, 0.0f, 24.0f);
     nw4r::math::VEC3 pos;
 
@@ -182,21 +138,44 @@ nw4r::math::VEC3 RPBowNPCMove::CalcWalkOutPos(f32 frame, f32 spotZ,
     return pos;
 }
 
-
 /**
- * @brief Gets the center of the lane's three seats
+ * @brief Walks the NPC from where it started to its spot, waits, then walks
+ * it to the front of the lane. Sets pSeated once the wait has ended.
  */
-nw4r::math::VEC3 RPBowNPCMove::calculateLaneSeatCenter() const {
-    return (lbl_804BD150[laneIdx][0] + lbl_804BD150[laneIdx][1] +
-            lbl_804BD150[laneIdx][2]) / 3.0f;
-}
+nw4r::math::VEC3 RPBowNPCMove::CalcWalkPos(f32 frame, f32 seatZ,
+                                                    bool* pSeated) {
+    nw4r::math::VEC3 start = returnStartPos;
+    nw4r::math::VEC3 seat = getWaitPos();
+    nw4r::math::VEC3 target(0.0f, 0.0f, 24.0f);
+    nw4r::math::VEC3 pos;
 
-/**
- * @brief Stores which lane and NPC this state belongs to
- */
-void RPBowNPCMove::initNpcMovementState(int laneIdx, int npcIdx) {
-    this->laneIdx = laneIdx;
-    this->npcIdx = npcIdx;
+    isMovementComplete = false;
+
+    if (seatZ > 0.0f) {
+        seat.z = seatZ;
+    }
+
+    if (frame < 120.0f) {
+        f32 t = frame / 120.0f;
+        pos = start + (seat - start) * t;
+    } else if (frame < 130.0f) {
+        pos = seat;
+    } else if (frame < 250.0f) {
+        f32 t = (frame - 130.0f) / 120.0f;
+        pos = (target - seat) * t + seat;
+    } else {
+        pos = target;
+        isMovementComplete = true;
+    }
+
+    if (frame < 130.0f) {
+        *pSeated = false;
+    } else {
+        *pSeated = true;
+    }
+
+    pos.x += sBallReturnOffsetX[laneIdx];
+    return pos;
 }
 
 /**
@@ -207,3 +186,29 @@ void RPBowNPCMove::setNpcReturnStartPos(
     returnStartPos = *pCurrentPos;
     returnStartPos.x -= sBallReturnOffsetX[laneIdx];
 }
+
+/**
+ * @brief Moves the NPC from where it started back to its seat over three
+ * seconds, and flags the move as complete when the time is up
+ */
+nw4r::math::VEC3 RPBowNPCMove::CalcReturnPos(f32 frame) {
+    nw4r::math::VEC3 target(0.0f, 0.0f, 20.0f); // not used
+    nw4r::math::VEC3 pos;
+
+    f32 t = frame / 3.0f / 60.0f;
+    isMovementComplete = false;
+
+    nw4r::math::VEC3 seat = getSeatPos();
+    pos = seat;
+
+    if (t > 1.0f) {
+        t = 1.0f;
+        isMovementComplete = true;
+    }
+
+    pos = (pos - returnStartPos) * t + returnStartPos;
+    pos.x += sBallReturnOffsetX[laneIdx];
+    return pos;
+}
+
+void RPBowNPCMove::fn_80346568() {}

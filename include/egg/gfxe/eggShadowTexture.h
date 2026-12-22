@@ -23,9 +23,17 @@ public:
         POST_EFF_0xE8->setCapTexture(pCapTexture);
     }
 
+    // NOTE: The name is a guess. The parameter's name comes from the assert.
+    void setAdjust(f32 adjust) {
+        EGG_ASSERT_LINE(191, adjust >= 0.f);
+        FLOAT_0x74 = adjust;
+    }
+
     // private:
     u16 SHORT_0x70;
-    char UNK_0x72[0xE4 - 0x72];
+    char UNK_0x72[0x74 - 0x72];
+    f32 FLOAT_0x74;
+    char UNK_0x78[0xE4 - 0x78];
     // TO-DO: May not be base
     PostEffectBase* POST_EFF_0xE4;
     PostEffectBase* POST_EFF_0xE8;

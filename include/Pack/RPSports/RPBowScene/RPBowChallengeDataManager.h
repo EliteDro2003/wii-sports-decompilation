@@ -30,14 +30,9 @@ struct ObstacleSet {
 
 struct CollisionTriangleState {
     // total size: 0x58
-    nw4r::math::VEC3 vec0;    // offset 0x0, size 0xC
-    nw4r::math::VEC3 vec1;    // offset 0xC, size 0xC
-    nw4r::math::VEC3 vec2;    // offset 0x18, size 0xC
+    nw4r::math::VEC3 vec[3];    // offset 0x0, size 0x24
 
-    nw4r::math::VEC3 cross0;  // offset 0x24, size 0xC
-    nw4r::math::VEC3 cross1;  // offset 0x30, size 0xC
-    nw4r::math::VEC3 cross2;  // offset 0x3C, size 0xC
-    nw4r::math::VEC3 cross3;  // offset 0x48, size 0xC
+    nw4r::math::VEC3 cross[4];  // offset 0x24, size 0x30
 
     f32 edgeBias;             // offset 0x54, size 0x4
 };

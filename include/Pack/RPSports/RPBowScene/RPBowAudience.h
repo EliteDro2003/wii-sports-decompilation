@@ -2,7 +2,9 @@
 #define RP_SPORTS_BOW_AUDIENCE_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPKernel.h>
+#include <Pack/RPKernel/IRPSysHostIOSocket.h>
+#include <Pack/RPKernel/RPSysKokeshi.h>
+#include <nw4r/math.h>
 #include <Pack/RPSports/RPBowScene/RPBowDebugObject.h>
 #include <Pack/RPSports/RPBowScene/RPBowNpcIdleState.h>
 
@@ -38,6 +40,9 @@ public:
     void updateMovement(nw4r::math::VEC3* outPosition, bool* outStateFlag);
     virtual void Draw(nw4r::math::MTX34* pViewMtx);
     virtual void Update();
+
+private:
+    inline void setAnimation(int anim);
 };
 
 struct BackgroundNpcConfig {

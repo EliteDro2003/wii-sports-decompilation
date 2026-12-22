@@ -31,6 +31,8 @@ struct RPSportsLayoutArg {
  */
 class RPSportsLayoutBase {
 public:
+    RPSportsLayoutBase() : mIsOpen(false) {}
+
     virtual void VF_0x08() {} // at 0x8
 
     /**
@@ -63,6 +65,11 @@ public:
 
     virtual bool VF_0x2C() { // at 0x2C
         return true;
+    }
+
+    // NOTE: The name is a guess. Layouts pass the value to RPSysEffect.
+    void SetUnk8(u32 value) {
+        mUnk8 = value;
     }
 
 protected:
