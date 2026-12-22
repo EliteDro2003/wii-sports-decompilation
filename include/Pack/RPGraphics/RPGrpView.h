@@ -342,6 +342,14 @@ public:
         mDrawScene = scene;
     }
 
+    // NOTE: Names are guesses (RPSportsWipeText3D).
+    void EnableSysCalc() {
+        mFlags |= EFlag_SysCalc;
+    }
+    void DisableSysCalc() {
+        mFlags &= ~EFlag_SysCalc;
+    }
+
     // NOTE: Name is a guess (RPSportsLogoModel).
     void EnableFillBufferTexture() {
         mFlags |= EFlag_FillBufferTexture;
