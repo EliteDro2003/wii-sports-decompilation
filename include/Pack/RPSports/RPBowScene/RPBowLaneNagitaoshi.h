@@ -23,6 +23,18 @@ struct RPBowWallTriangle {
 };
 
 /**
+ * @brief The twelve triangles of the wall on one side
+ */
+struct RPBowWall {
+    RPBowWallTriangle triangles[12]; // at 0x0
+
+    RPBowWallTriangle& operator[](int i) {
+        return triangles[i];
+    }
+    // total size: 0x420
+};
+
+/**
  * @brief The Power Throws lane: up to 91 pins and a wall on each side
  */
 class RPBowLaneNagitaoshi : public RPBowLane {
@@ -101,7 +113,7 @@ public:
     f32 field_0x20F0; // at 0x20F0
     GXColor field_0x20F4; // at 0x20F4
 
-    RPBowWallTriangle walls[2][12]; // at 0x20F8
+    RPBowWall walls[2];             // at 0x20F8
     PinStatus field_0x2938;         // at 0x2938
     int field_0x294C;               // at 0x294C (number of rows)
     bool field_0x2950;              // at 0x2950

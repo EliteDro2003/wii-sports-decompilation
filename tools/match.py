@@ -6,6 +6,7 @@ Commands:
   asm      Print the original assembly of a function, one block per line.
   consts   Print the values of float constants (lbl_ names) in a unit.
   diff     Rebuild a unit and diff functions against the original.
+  unit     Rebuild a unit and predict whether it is safe to mark Matching.
   try      Try several replacements for one piece of source and keep the best.
   twins    List unmatched functions with the same opcodes as a matched one.
   m2c      Print a first-draft C/C++ version of a function (needs m2c installed).
@@ -15,7 +16,8 @@ Pack/RPSports/RPBowScene/RPBowSwing. A bare name such as RPBowSwing is also
 accepted when it is unique.
 
 The diff ignores addresses, branch label names and data label names. It is a
-quick check: objdiff (report.json) is still the final word on a match.
+quick check for one function. Before marking a unit Matching, run the unit
+command: it also checks strings, constants, vtables, weak functions and names.
 """
 
 import argparse
@@ -66,10 +68,17 @@ def resolve_unit(name: str) -> str:
     return hits[0]
 
 
-def build_unit(unit: str) -> bool:
-    """Builds our object. Prints the compiler output and returns False on error."""
-    target = f"build/{VERSION}/src/{unit}.o"
-    r = subprocess.run([find_ninja(), target], cwd=ROOT, capture_output=True, text=True)
+def build_unit(*units: str) -> bool:
+    """Builds our objects. Prints the compiler output and returns False on error."""
+    for i in range(0, len(units), 100):  # Windows limits the command line
+        targets = [f"build/{VERSION}/src/{unit}.o" for unit in units[i:i + 100]]
+        if not run_ninja(targets):
+            return False
+    return True
+
+
+def run_ninja(targets: List[str]) -> bool:
+    r = subprocess.run([find_ninja(), "-j3", *targets], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         lines = [l for l in r.stdout.splitlines() if l.startswith("#")]
         print("BUILD FAILED\n" + "\n".join(lines[-25:] or r.stdout.splitlines()[-25:]))
@@ -146,6 +155,41 @@ def cmd_diff(args):
         n = diff_count(unit, fn, args.show)
         if n >= 0:
             print(f"{fn}: {'MATCH' if n == 0 else f'{n} lines differ'}")
+
+
+def cmd_unit(args):
+    """Links the unit on paper and compares it with the original DOL (see unit_check.py)."""
+    import unit_check
+
+    def linked() -> List[str]:
+        return [u for u, ours in unit_check.Project.read_link_order(ROOT)
+                if ours and u.startswith(args.matching)]
+
+    units = [resolve_unit(u) for u in args.units]
+    if args.matching is not None:
+        units += linked()
+    if not units:
+        sys.exit("give a unit, or --matching with the start of a path")
+    if not args.no_build and not build_unit(*dict.fromkeys(units)):
+        sys.exit(2)
+    try:
+        project = unit_check.Project(ROOT, VERSION)
+    except FileNotFoundError as e:
+        sys.exit(f"{e.filename} is missing. Set the checkout up first: tools/setup_worktree.ps1")
+    failed = []
+    for unit in dict.fromkeys(units):
+        if unit not in project.index or unit not in project.splits:
+            print(f"{unit}: not in the link (check configure.py and splits.txt)")
+            failed.append(unit)
+            continue
+        check = unit_check.Check(project, unit)
+        if not check.run():
+            failed.append(unit)
+        if len(units) == 1 or not check.ok:
+            check.print()
+    if len(units) > 1:
+        print(f"{len(units) - len(failed)} of {len(units)} units are safe to mark Matching")
+    sys.exit(1 if failed else 0)
 
 
 def cmd_try(args):
@@ -307,6 +351,13 @@ def main():
     s.add_argument("functions", nargs="+")
     s.add_argument("--show", type=int, default=20, help="diff lines to print (0 for none)")
     s.set_defaults(func=cmd_diff)
+
+    s = sub.add_parser("unit", help="predict whether a unit is safe to mark Matching")
+    s.add_argument("units", nargs="*")
+    s.add_argument("--matching", metavar="PREFIX",
+                   help="also check every unit already linked from our source under this path, e.g. Pack/")
+    s.add_argument("--no-build", action="store_true", help="use the object as it is")
+    s.set_defaults(func=cmd_unit)
 
     s = sub.add_parser("try", help="try source variants for one function")
     s.add_argument("unit")

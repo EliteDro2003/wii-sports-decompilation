@@ -9,7 +9,8 @@ This guide covers the loop for matching one function at a time, the helper scrip
 3. Read the original: `python tools/match.py asm <unit> <function>`. It prints one basic block per line. Use `python tools/match.py consts <unit> <label>...` for float constants. For a larger function, get a first draft with `python tools/match.py m2c <unit> <function>`. m2c fills in float constants and demangled callee names, but it does not know field names or which calls are members.
 4. Write the source and check it: `python tools/match.py diff <unit> <function>...`. It rebuilds the unit and stops with the compiler error if the build fails.
 5. When only scheduling or registers differ, write the candidate rewrites into a small Python file (see below) and run `python tools/match.py try <unit> <function> <file>`. It builds each variant, prints its diff count and keeps the best version in the source file.
-6. After a batch, run `ninja`, then `build/tools/dtk.exe shasum -c config/RSPE01_01/build.sha1` and `ninja progress`. The hash must still say `OK`.
+6. When every function of a unit matches, run `python tools/match.py unit <unit>` (see below). Mark the unit `Matching` in `configure.py` only when it says `SAFE`.
+7. After a batch, run `ninja`, then `build/tools/dtk.exe shasum -c config/RSPE01_01/build.sha1` and `ninja progress`. The hash must still say `OK`.
 
 A variants file defines `OLD`, the exact text to replace (it must occur once in the unit), and `VARIANTS`, a dict from a name to the replacement text:
 
@@ -21,7 +22,56 @@ VARIANTS = {
 }
 ```
 
-`match.py diff` ignores addresses and label names, so it can say `MATCH` when only a data reference differs. The report (`build/RSPE01_01/report.json`, written by `ninja`) is the final word.
+`match.py diff` ignores addresses and label names, so it can say `MATCH` when only a data reference differs. The report (`build/RSPE01_01/report.json`, written by `ninja`) is the final word on a function. `match.py unit` catches those differences for a whole unit.
+
+## Checking a unit before marking it Matching
+
+```
+python tools/match.py unit RPSportsLytPlayerTag
+```
+
+This rebuilds one object and predicts whether the game still links to the same hash with it. It takes a few seconds, so run it before you ask for a full build. The last line says `SAFE` or `NOT SAFE`. The exit code is 0 when safe, 1 when not and 2 when the unit does not compile.
+
+It works by doing the linker's job for that one unit: drop what nothing refers to, drop weak symbols that another unit provides, pack the rest at the addresses in `splits.txt`, fill in the addresses from `symbols.txt`, and compare the bytes with the original DOL. When they differ, it says why:
+
+| Line | Meaning |
+| --- | --- |
+| `X is not in symbols.txt` | A stale or misspelled name, often an `extern "C"` placeholder that was renamed. |
+| `X is used by U, but our object does not export that name` | Another unit needs a name we made `static`, renamed or did not define. |
+| `X: MISSING` | The original has this function here and ours does not. It was inlined, renamed or never written. |
+| `X: STRIPPED, nothing refers to it` | We define it, but the linker would drop it. |
+| `X: EXTRA weak function` | Our unit emits a function or vtable that the original has in another unit, or not at all. |
+| `X: the linker takes the copy in U` | A unit earlier in the link defines the same weak function. |
+| `ORDER: X comes after Y in our object` | Right functions, wrong order. |
+| `X: +0x34: uses A, the original uses B` | The instructions match, but one refers to something else. |
+| `.rodata: - original ... + ours ...` | Strings or constants that differ, are missing or are in another order. |
+| `X points into a section or function that moved` | A follow-up of another line. Fix that one first. |
+
+Options:
+
+- `--no-build` checks the object as it is.
+- `--matching Pack/` also checks every unit under `Pack/` that is already linked from our source. Use it after a change to a shared header or a rename in `symbols.txt`.
+
+What to know about the result:
+
+- The verdict assumes that the rest of the link is healthy. It reads the other units' objects from `build/`, so build those first after a merge or a header change (`--matching Pack/` does that for `Pack/`).
+- It reads `build.ninja`, `splits.txt` and `symbols.txt`. After you edit `symbols.txt` or `splits.txt`, the next build command splits the DOL again by itself.
+- A full build with the hash check is still required before a merge. This command only saves you the builds that would fail.
+
+Validation on 2026-12-22:
+
+- False alarms: 0 of 230 units marked `Matching` under `Pack/`, and 0 of all 700 units linked from our source. The first versions did raise false alarms. Each one led to a linker rule listed below, so the count is measured on the same units the rules were tuned on.
+- The real linker was run 62 times with one object swapped, and the prediction was right every time: 10 variants of `RPSportsLytPlayerTag` (3 harmless, 7 broken) and the 52 `Pack/` units with source that are not linked yet (all unsafe).
+- The broken variants were a changed string letter, two swapped weak functions, a stale extern name, two swapped empty functions, a wrong float, a duplicate global and a weak function taken from another unit.
+- Not proven yet: no unit has gone from `NonMatching` to `Matching` on the strength of this command alone.
+- Not checked: addresses that only the linker knows (`_stack_addr`, `__ArenaLo`). The command prints a note when a unit uses one. No `Pack/` unit is known to.
+
+Linker rules it relies on, which are also useful when you read a map:
+
+- MWLD strips symbol by symbol, not by section or by object. An unused function at the end of a file costs nothing, and its constants go too.
+- A reference to a whole section (`...data.0`, `...rodata.0` or `...bss.0` in the object) keeps everything in that section. Weak data in it keeps its space even when another unit's copy is used.
+- A global definition beats a weak one. Among weak ones, the first in link order wins.
+- Each unit's section starts at the alignment in the section header (8 for data), even when the first symbols in it are stripped. Inside the section, each symbol has its own alignment.
 
 ## MWCC habits seen so far
 

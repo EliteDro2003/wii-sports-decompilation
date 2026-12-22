@@ -1,14 +1,15 @@
 #include <Pack/RPSports/RPBowScene/RPBowChallengeDataManager.h>
 #include <Pack/RPSports/RPBowScene/RPBowLaneChallenge.h>
+#include <Pack/RPSports/RPBowScene/RPBowLaneCollision.h>
 #include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinsetter.h>
 
+#include <cmath>
 #include <cstring>
 
 // NOTE: No official symbols exist for this unit. These are virtuals and
 // helpers of a lane context variant. Names are guesses.
-// TODO: Only the small functions are decompiled.
 
 extern "C" void fn_803256C4(void* pLane, BowlingPhysicsData* pData);
 extern "C" void fn_80340304(RPBowChallengeDataManager* pMgr);
@@ -91,13 +92,355 @@ extern "C" void fn_80342D00(void* pLane) {
     fn_803256C4(pLane, &gBowlingPhysicsData);
 }
 
+static const int OBSTACLE_MAX = 48;
+
+static inline ObstacleInstance* GetObstacle(RPBowChallengeDataManager* pMgr,
+                                            int i) {
+    return &pMgr->obstacles[i];
+}
+
+static inline bool IsActive(const ObstacleInstance* pObstacle) {
+    return pObstacle->active;
+}
+
+static inline nw4r::math::VEC3 ScaleVec(const nw4r::math::VEC3* pVec,
+                                        f32 scale) {
+    nw4r::math::VEC3 out;
+    nw4r::math::VEC3Scale(&out, pVec, scale);
+    return out;
+}
+
+/**
+ * @brief Collides the ball with the lane and the obstacles, and plays the
+ * rolling sounds
+ */
+void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
+                                 bool active) {
+    *reinterpret_cast<f32*>(pLaneBvhData->pObj1->pEntry + 0x10) =
+        pData->field_3C;
+
+    RPBowLaneHit hits[64];
+    int num = fn_80329354(pLaneBvhData, hits, 64, &LANE_BALL->GetPos(), active,
+                          true, GetBallRadius(BALL_VIEW));
+
+    mpObstacleMgr->updateObstacleCollisionBounds();
+
+    for (int i = 0; i < OBSTACLE_MAX; i++) {
+        if (mpObstacleMgr->obstacles[i].active) {
+            mpObstacleMgr->obstacles[i].body.state.linearDamping = field_0x2088;
+            mpObstacleMgr->obstacles[i].body.state.angularDamping = field_0x208C;
+            mpObstacleMgr->obstacles[i].body.state.interactionRadius = field_0x2090;
+            mpObstacleMgr->obstacles[i].body.state.angularResponseScale =
+                field_0x2094;
+            mpObstacleMgr->obstacles[i].body.Calc();
+        }
+    }
+
+    int first = num;
+    f32 bounce[OBSTACLE_MAX];
+
+    for (int i = 0; i < OBSTACLE_MAX; i++) {
+        ObstacleInstance* pObstacle = GetObstacle(mpObstacleMgr, i);
+        if (IsActive(pObstacle)) {
+
+        f32 maxSpeed = 0.0f;
+        RPBowPoint effectPos;
+
+        for (int j = 0; j < 12; j++) {
+            RPBowWallContact contact;
+            if (!fn_803349E0(&contact, &LANE_BALL->GetPos(), &pObstacle->triangles[j].vec[0],
+                             &pObstacle->triangles[j].cross[0],
+                             &pObstacle->triangles[j].cross[1],
+                             &pObstacle->triangles[j].cross[2],
+                             &pObstacle->triangles[j].cross[3], GetBallRadius(BALL_VIEW),
+                             pObstacle->triangles[j].edgeBias)) {
+                continue;
+            }
+
+            f32 speed =
+                -nw4r::math::VEC3Dot(&pObstacle->triangles[j].cross[0],
+                                      &LANE_BALL->GetVec1C());
+            f32 absSpeed = static_cast<f32>(std::fabs(speed));
+            if (maxSpeed < absSpeed) {
+                maxSpeed = absSpeed;
+                f32 radius = gBowlingPhysicsData.field_110;
+                effectPos = GetThrowPos(&throwContext) +
+                            -pObstacle->triangles[j].cross[0] *
+                                (radius - contact.depth);
+            }
+
+            if (speed > 0.0f) {
+                nw4r::math::VEC3 point =
+                    GetThrowPos(&throwContext) +
+                    ScaleVec(&pObstacle->triangles[j].cross[0], contact.depth);
+                f32 rate = (pObstacle->baseScale - field_0x2098) /
+                               (field_0x209C - field_0x2098) *
+                               (field_0x20A4 - field_0x20A0) +
+                           field_0x20A0;
+                if (pObstacle->baseScale < field_0x2098) {
+                    rate = field_0x20A0;
+                }
+                if (pObstacle->baseScale > field_0x209C) {
+                    rate = field_0x20A4;
+                }
+                nw4r::math::VEC3 force = -pObstacle->triangles[j].cross[0] * speed * rate;
+                point.y = 0.0f;
+                force.y = 0.0f;
+                fn_803281C4(&mpObstacleMgr->obstacles[i].body, point, force,
+                            -1.0f, 1, 1);
+            }
+
+            f32 bounceRate = (pObstacle->baseScale - field_0x20B0) /
+                                 (field_0x20B4 - field_0x20B0) *
+                                 (field_0x20AC - field_0x20A8) +
+                             field_0x20A8;
+            if (pObstacle->baseScale < field_0x20B0) {
+                bounceRate = field_0x20A8;
+            }
+            if (pObstacle->baseScale > field_0x20B4) {
+                bounceRate = field_0x20AC;
+            }
+            bounce[num - first] = bounceRate;
+
+            if (num < 64) {
+                hits[num].normal.x = contact.normal.x;
+                hits[num].normal.y = contact.normal.y;
+                hits[num].normal.z = contact.normal.z;
+                hits[num].depth = contact.depth;
+                hits[num].pos.x = contact.pos.x;
+                hits[num].pos.y = contact.pos.y;
+                hits[num].pos.z = contact.pos.z;
+                hits[num].type = 9;
+                num++;
+            }
+        }
+
+        if (!mIsObstacleHit[i] && maxSpeed > 0.0f) {
+            f32 volume = maxSpeed / pData->field_23C;
+            fn_80315A88(unkPtr_0x1C, 0x27, flag_0x2078, volume);
+
+            f32 rate =
+                (volume - field_0x20B8) / (field_0x20C0 - field_0x20B8);
+            if (rate < 0.0f) {
+                rate = 0.0f;
+            }
+            if (rate > 1.0f) {
+                rate = 1.0f;
+            }
+            f32 scale = rate * (field_0x20C4 - field_0x20BC) + field_0x20BC;
+
+            RPSysEffect effect("Bow_wall_hit", 0, 0);
+            effect.create();
+            effect.setPos(effectPos);
+            effect.setScale(nw4r::math::VEC3(scale, scale, scale));
+            effect.update();
+            mIsObstacleHit[i] = true;
+        }
+        }
+    }
+
+    for (int i = 0; i < OBSTACLE_MAX; i++) {
+        if (mpObstacleMgr->obstacles[i].active) {
+            fn_80328C00(&mpObstacleMgr->obstacles[i].body);
+        }
+    }
+
+    ThrowPosState_A contacts[65];
+    bool isGutter = false;
+    bool isOnBoards = false;
+    f32 staticFriction;
+    f32 kineticFriction;
+    if (pThrow->flag_0xB4) {
+        fn_80323D0C(pData, &staticFriction, &kineticFriction, -150.0f);
+    } else {
+        f32 z = LANE_BALL->GetPos().z;
+        fn_80323D0C(pData, &staticFriction, &kineticFriction, z);
+    }
+
+    for (int i = 0; i < num; i++) {
+        contacts[i] = *reinterpret_cast<ThrowPosState_A*>(&pThrow->field_0x60);
+        contacts[i].field_0C = hits[i].normal.x;
+        contacts[i].field_10 = hits[i].normal.y;
+        contacts[i].field_14 = hits[i].normal.z;
+        contacts[i].field_18 = hits[i].depth;
+        contacts[i].field_04 = staticFriction;
+        contacts[i].field_08 = kineticFriction;
+
+        if (field_0x20D0) {
+            contacts[i].field_1C = 0.001f;
+        }
+
+        if (hits[i].type == 1) {
+            isGutter = true;
+        }
+        if (hits[i].type == 0 && hits[i].pos.y < 0.01f) {
+            isOnBoards = true;
+        }
+
+        if (!pThrow->flag_0xA9 && hits[i].type == 3) {
+            f32 volume = (-LANE_BALL->GetVec1C().z - pData->field_234) /
+                         (pData->field_238 - pData->field_234);
+            if (volume > 0.0f) {
+                void* pSound = unkPtr_0x1C;
+                if (volume > 1.0f) {
+                    volume = 1.0f;
+                }
+                fn_80315F14(pSound, flag_0x2078, volume);
+                pThrow->flag_0xA9 = true;
+            }
+        }
+
+        if (LANE_BALL->GetPos().x - laneXOffset < -4.25f ||
+            LANE_BALL->GetPos().x - laneXOffset > 4.25f) {
+            reinterpret_cast<f32&>(contacts[i].field_00) = 0.0f;
+        }
+
+        if (hits[i].type == 9) {
+            reinterpret_cast<f32&>(contacts[i].field_00) = bounce[i - first];
+            contacts[i].field_04 = field_0x2080;
+            contacts[i].field_08 = field_0x2080;
+            contacts[i].field_1C = field_0x2084;
+            field_0x20D0 = true;
+        }
+
+        if (LANE_BALL->GetPos().z < pData->field_10) {
+            contacts[i].field_04 = 0.05f;
+            contacts[i].field_08 = 0.05f;
+            if (hits[i].type == 3) {
+                reinterpret_cast<f32&>(contacts[i].field_00) =
+                    pData->field_120;
+                pThrow->pad_0xFC[4] = true;
+            } else {
+                reinterpret_cast<f32&>(contacts[i].field_00) = 0.0f;
+            }
+            contacts[i].field_1C = 2.0f;
+        }
+    }
+
+    if (pThrow->flag_0xB4) {
+        nw4r::math::VEC3 vel = LANE_BALL->GetVec1C();
+        vel.x *= 0.98f;
+        vel.z *= 0.98f;
+        LANE_BALL->SetVec1C(RPBowVector(vel));
+    }
+
+    if (setterAnimation.animOffsetZ > 0.0f) {
+        LANE_BALL->SetPos(
+            BALL_POS + RPBowVector(nw4r::math::VEC3(0.0f, 0.0f, -0.03f)));
+    }
+
+    if (pThrow->pad_0xFC[4]) {
+        f32 z = -LANE_BALL->GetPos().z;
+        f32 wall = -pData->field_5C;
+        f32 depth = wall + BALL_VIEW->radius - z;
+        if (depth > 0.0f) {
+            contacts[num] =
+                *reinterpret_cast<ThrowPosState_A*>(&pThrow->field_0x60);
+            SetContactPlane(&contacts[num],
+                            nw4r::math::VEC3(0.0f, 0.0f, -1.0f), depth);
+            contacts[num].field_04 = 0.0f;
+            contacts[num].field_08 = 0.0f;
+            reinterpret_cast<f32&>(contacts[num].field_00) = 0.0f;
+            num++;
+        }
+    }
+
+    if (num != 0) {
+        if (LANE_BALL->GetPos().z < pData->field_10) {
+            BALL_VIEW->spin = BALL_VIEW->spin * 0.95f;
+        }
+
+        ballHistory->addThrowPosStateA(contacts, num);
+
+        EGG::Vector3f response[3];
+        LANE_BALL->Collide(
+            num, reinterpret_cast<RPSportsUtlModelRigidContact*>(contacts),
+            response, NULL, 1);
+
+        f32 volume;
+        f32 velY = LANE_BALL->GetVec1C().y;
+        LANE_BALL->SetPos(BALL_POS + response[0]);
+        LANE_BALL->SetVec1C(BALL_VEL + response[1]);
+        BALL_VIEW->spin = BALL_VIEW->spin + response[2];
+
+        if (fn_80323734(this, &LANE_BALL->GetPos(), pData) && !pThrow->flag_0xB4 &&
+            LANE_BALL->GetVec1C().z < 0.0f &&
+            *reinterpret_cast<int*>(&pThrow->pad_0xB8[4]) == 0) {
+            f32 speed = nw4r::math::VEC3Len(&LANE_BALL->GetVec1C());
+            if (0.0f != speed && speed < pData->field_124) {
+                nw4r::math::VEC3 dir;
+                nw4r::math::VEC3Normalize(&dir, &LANE_BALL->GetVec1C());
+                LANE_BALL->SetVec1C(RPBowVector(dir * pData->field_124));
+            }
+        }
+
+        if (LANE_BALL->GetPos().z > pData->field_10) {
+            volume = (-velY - pData->field_214) /
+                         (pData->field_218 - pData->field_214);
+            if (volume > 0.0f) {
+                if (LANE_BALL->GetPos().y > 0.1f + GetBallRadius(BALL_VIEW)) {
+                    if (!pThrow->flag_0xAB) {
+                        fn_80315A88(unkPtr_0x1C, 0x28, flag_0x2078, volume);
+                        pThrow->flag_0xAB = true;
+                    }
+                } else {
+                    bool isPlaying = true;
+                    if (isGutter) {
+                        if (pThrow->flag_0xFA) {
+                            isPlaying = false;
+                        }
+                        pThrow->flag_0xFA = true;
+                    }
+
+                    if (isPlaying) {
+                        if (!flag_0x2078) {
+                            fn_80315998(unkPtr_0x1C, 1, pThrow->field_0xCC / 4,
+                                        volume);
+                        }
+                        fn_80315A88(unkPtr_0x1C, 2, flag_0x2078, volume);
+                    }
+
+                    if (flag_0x2071 && volume > 0.1f) {
+                        if ((CheckBallLaneIntersection(
+                                 &LANE_BALL->GetPos().x,
+                                 0.5f * pData->field_14 +
+                                     0.8f * GetBallRadius(BALL_VIEW)) ||
+                             LANE_BALL->GetPos().z > 0.0f) &&
+                            isOnBoards) {
+                            RPSysEffect effect("Bow_lane01", 0, 0);
+                            effect.create();
+                            effect.setPos(nw4r::math::VEC3(
+                                LANE_BALL->GetPos().x,
+                                LANE_BALL->GetPos().y - GetBallRadius(BALL_VIEW),
+                                LANE_BALL->GetPos().z));
+                            effect.update();
+                        }
+                    }
+                }
+            } else {
+                volume = nw4r::math::VEC3Len(&LANE_BALL->GetVec1C()) /
+                           pData->field_23C;
+                if (LANE_BALL->GetPos().y < 0.7f) {
+                    if (!pThrow->isGutterBall) {
+                        fn_80315A88(unkPtr_0x1C, 0x22, flag_0x2078, volume);
+                        pThrow->isGutterBall = true;
+                    }
+                    fn_80315C58(unkPtr_0x1C, 0x13, flag_0x2078, volume);
+                } else {
+                    fn_80315C58(unkPtr_0x1C, 0x11, flag_0x2078, volume);
+                }
+            }
+        }
+    }
+}
+
 void RPBowLaneChallenge::VF_0x30(PinPhysicsBody*, nw4r::math::MTX34*) {}
 
 /**
  * @brief Steps a copy of the ball against a collider and returns its pose
  *
- * TODO: Not matching yet. f0 and f1 are swapped around the first matrix and
- * the damping loads, and the -210 constant loads later than in the original.
+ * TODO: Not matching yet, 6 lines differ. The original loads field_74 before
+ * field_78, which swaps f0 and f1 around the first matrix copy.
  */
 #define PREVIEW_PIN (&pin)
 

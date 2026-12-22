@@ -240,6 +240,11 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-22 (`match.py unit`)**
+  - New command `python tools/match.py unit <unit>` (code in `tools/unit_check.py`). It predicts from single objects whether a unit is safe to mark `Matching`, by simulating the link for that unit and comparing the bytes with the original DOL. See "Checking a unit before marking it Matching" in [docs/matching.md](docs/matching.md).
+  - 0 false alarms on the 700 units linked from our source (230 of them under `Pack/`), and the same answer as the real linker in 62 of 62 test links. No source or config was changed.
+  - Next: use it before each full build, and run `--matching Pack/` after shared header changes or renames in `symbols.txt`. The full build and hash check stay required before a merge.
+
 - **2026-12-22 (daily sync, Sports Common round 1 merged, round 2: Sports Common, engine and Bowling)**
   - Daily sync: upstream and kiwi515 had nothing new.
   - Round 1: the seven paused Sports Common branches are merged into `master`. The removed pure virtual in `RPUtlLytButton.h` was reviewed and kept: with five slots the vtable ends at 0x1C, so the zero word there is alignment, and the game creates plain `RPUtlLytButton` objects. 39.92% matched, 33.64% linked (was 39.67% / 33.52%).

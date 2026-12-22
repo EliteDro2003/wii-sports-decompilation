@@ -4,82 +4,12 @@
 #include <Pack/RPSports/RPBowScene/RPBowNPCPlayer.h>
 #include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
+#include <Pack/RPSports/RPBowScene/RPBowSoundObject.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
 
+#include <cstdio>
+
 // NOTE: No official symbols exist for this unit's helper. Names are guesses.
-
-/**
- * @brief Gets a pin's world matrix, or identity if the pin does not exist
- */
-static inline nw4r::math::MTX34 GetPinMatrix(const RPBowNPC* pMgr,
-                                             int idx) {
-    if (idx >= pMgr->mpLaneContext->pinCount) {
-        nw4r::math::MTX34 m;
-        PSMTXIdentity(m);
-        return m;
-    }
-
-    const PhysicsBodyState& rState =
-        pMgr->mpLaneContext->pPinManager->pPinBodies[idx]->state;
-
-    return nw4r::math::MTX34(
-        rState.basisX.x, rState.basisY.x, rState.basisZ.x, rState.position.x,
-        rState.basisX.y, rState.basisY.y, rState.basisZ.y, rState.position.y,
-        rState.basisX.z, rState.basisY.z, rState.basisZ.z, rState.position.z);
-}
-
-/**
- * @brief Computes an NPC's throw velocity
- * @details Aims at the frontmost standing pin, then adds random speed and a
- * random sideways spread. The spread is wider for a full rack or one pin.
- *
- * @param pOutVelocity Throw velocity
- * @param pMgr NPC manager of the lane
- * @param pBallPosition Ball position
- * @param pPinStatus Pins standing
- */
-void CalculateNpcThrowVelocity(nw4r::math::VEC3* pOutVelocity,
-                               const RPBowNPC* pMgr,
-                               const nw4r::math::VEC3* pBallPosition,
-                               const PinStatus* pPinStatus) {
-    int target = 0;
-    for (int i = 9; i >= 0; i--) {
-        if (pPinStatus->pinBits[i / 30] & (1 << (i % 30))) {
-            target = i;
-        }
-    }
-
-    nw4r::math::VEC3 pinPos(GetPinMatrix(pMgr, target)._03,
-                            GetPinMatrix(pMgr, target)._13,
-                            GetPinMatrix(pMgr, target)._23);
-
-    nw4r::math::VEC3 dir = pinPos - *pBallPosition;
-    dir.y = 0.0f;
-    PSVECNormalize(dir, dir);
-
-    nw4r::math::VEC3 up(0.0f, 1.0f, 0.0f);
-    nw4r::math::VEC3 side;
-    PSVECCrossProduct(dir, up, side);
-
-    nw4r::math::MTX34 rot(side.x, up.x, dir.x, 0.0f,
-                          side.y, up.y, dir.y, 0.0f,
-                          side.z, up.z, dir.z, 0.0f);
-
-    f32 spread = 0.05f;
-    if (pPinStatus->getStandingPinCount() == 10) {
-        spread = 0.06f;
-    }
-    if (pPinStatus->getStandingPinCount() == 1) {
-        spread = 0.08f;
-    }
-
-    nw4r::math::VEC3 vel;
-    vel.z = 5.029318f + 3.0f * RPUtlRandom::getF32();
-    vel.y = 1.130258f + 0.5f * RPUtlRandom::getF32();
-    vel.x = spread * (2.0f * RPUtlRandom::getF32() - 1.0f);
-
-    nw4r::math::VEC3TransformNormal(pOutVelocity, &rot, &vel);
-}
 
 extern "C" int rand();
 
@@ -91,8 +21,8 @@ void fn_80334270(RPBowNPCPlayer* pContext);
 void initNpcContext(RPBowNPCPlayer* pContext, int laneIdx, int npcIdx);
 PinStatus fn_80324994(RPBowLane* pLaneContext);
 void CalculateNpcBallTransform(nw4r::math::MTX34* pOutMtx, const RPBowNPCPlayer* pContext);
-void CalculateNpcThrowVelocity(nw4r::math::VEC3* pOutVelocity, const RPBowNPC* pLane, const nw4r::math::VEC3* pBallPosition, const PinStatus* pPinStatus);
-void updateNpcLane(u8* pUpdateData, const RPBowNPCPlayer* pContext);
+nw4r::math::VEC3 CalculateNpcThrowVelocity(const RPBowNPC* pMgr, nw4r::math::VEC3& rBallPos, const PinStatus& rPinStatus);
+nw4r::math::VEC3 updateNpcLane(const RPBowNPCPlayer* pContext);
 
 // The lane's sound object, as this unit uses it
 struct RPBowLaneSoundBase {
@@ -130,12 +60,9 @@ struct RPBowLaneSound : public RPBowLaneSoundBase {
 /**
  * @brief Initializes audio-related structures for the manager
  * @details Allocates memory for sound actors and configures 3D audio settings.
- *
- * @param laneIdx Index of the lane
  */
-void RPBowNPC::initAudioActors(int laneIdx) {
-    // TODO: Stub
-    laneIdx = laneIdx;
+void RPBowNPC::initAudioActors(int /* laneIdx */) {
+    mpSoundAudioMgr = new RPBowSoundObject();
 }
 
 /**
@@ -227,6 +154,12 @@ static inline nw4r::math::MTX34 GetNpcBallMtx(const RPBowNPCPlayer* pNpc) {
 // Sets the pins of a lane up from a pin status
 static inline void SetLanePins(RPBowLane* pLane, const PinStatus& rPins) {
     pLane->fn_80327330(const_cast<PinStatus*>(&rPins));
+}
+
+// Throws a lane's ball. The original seems to pass the velocity by value to
+// fn_80324DD0 itself.
+static inline void ThrowBall(RPBowLane* pLane, nw4r::math::VEC3 velocity) {
+    pLane->fn_80324DD0(&velocity, 0);
 }
 
 // Sets a lane up with all pins standing
@@ -360,19 +293,13 @@ void RPBowNPC::update() {
 
                 nw4r::math::VEC3 velocity;
                 if (mIsSecondThrow) {
-                    nw4r::math::VEC3 velocityCopy;
-                    CalculateNpcThrowVelocity(&velocityCopy, this, &ballPosition, &mPinStatus);
-                    velocity = velocityCopy;
+                    velocity = CalculateNpcThrowVelocity(this, ballPosition, mPinStatus);
                 } else {
-                    PinStatus tempPinStatus;
-
-                    nw4r::math::VEC3 velocityCopy;
-                    CalculateNpcThrowVelocity(&velocityCopy, this, &ballPosition, &tempPinStatus);
-                    velocity = velocityCopy;
+                    PinStatus pins;
+                    velocity = CalculateNpcThrowVelocity(this, ballPosition, pins);
                 }
 
-                nw4r::math::VEC3 finalVelocity = velocity;
-                mpLaneContext->fn_80324DD0(&finalVelocity, 0);
+                ThrowBall(mpLaneContext, velocity);
                 mHasReleasedBall = true;
             }
 
@@ -455,9 +382,9 @@ void RPBowNPC::update() {
             if (mStateTimer == 0) {
                 if (mShouldReturnToSeat) {
                     if (fn_80324994(mpLaneContext).getStandingPinCount() == 0) {
-                        mpCurrentNpc->flag_A5 = 1;
+                        mpCurrentNpc->flag_A5 = true;
                     } else {
-                        mpCurrentNpc->flag_A5 = 0;
+                        mpCurrentNpc->flag_A5 = false;
                     }
 
                     SetNpcState(mpCurrentNpc, NPC_STATE_WALK_BACK_TO_SEAT);
@@ -510,10 +437,8 @@ void RPBowNPC::update() {
 
     mStateTimer++;
 
-    nw4r::math::VEC3 pos;
-    updateNpcLane(reinterpret_cast<u8*>(&pos), mpCurrentNpc);
-
-    static_cast<RPBowLaneSound*>(mpSoundAudioMgr)->VF_0x48(pos);
+    static_cast<RPBowLaneSound*>(mpSoundAudioMgr)->VF_0x48(
+        updateNpcLane(mpCurrentNpc));
 
     if (mpCurrentNpc->isHoldingBall != 0) {
         nw4r::math::MTX34 mtx;
@@ -522,41 +447,99 @@ void RPBowNPC::update() {
     }
 }
 
-struct StateStrings {
-    const char* str[6];
-};
-
-// const char* lbl_80392C30[] = {
-//     "IDLE",
-//     "WAIT_PREPARE_LINE",
-//     "PREPARE",
-//     "RUN",
-//     "SEE",
-//     "BACK NPC[%d(%s)] %s  phy:%d\x00\x32\x6E\x64\x00\x31\x73\x74\x00\x00\x00\x00"
-// };
-
-extern StateStrings lbl_80392C30;
-extern char lbl_80392C48[];
-
-extern "C" void fn_801C38B8(char* pBuffer, int a, int b, float c, float d, float e);
-extern float lbl_804C618C;
+extern "C" void fn_801C38B8(const char* pText, u32 color, int center, f32 x,
+                            f32 y, f32 scale);
 
 /**
  * @brief Prints debug information for this NPC manager
- * @details Example string formats: 'NPC[0(1st)] PREPARE phy:0'
+ * @details Example: 'NPC[0(1st)] PREPARE  phy:0'
  */
 void RPBowNPC::debugPrintNpcState() {
-    StateStrings localStrings = lbl_80392C30;
+    const char* names[] = {
+        "IDLE", "WAIT_PREPARE_LINE", "PREPARE", "RUN", "SEE", "BACK",
+    };
 
-    int laneCalc = (mLaneIdx * 20) + 100;
+    int x = 400;
+    int y = mLaneIdx * 20 + 100;
+    int phase = mpLaneContext->throwContext.throwState;
 
-    char buffer[256];
+    char text[256];
+    std::sprintf(text, "NPC[%d(%s)] %s  phy:%d", mLaneIdx,
+                 mIsSecondThrow ? "2nd" : "1st", names[mStateId],
+                 phase);
+    fn_801C38B8(text, 0xFFFFFFFF, 1, x, y, 1.0f);
+}
 
-    const char* pStr2 = (mIsSecondThrow) ? &lbl_80392C48[0x43] : &lbl_80392C48[0x47];
-    int throwState = mpLaneContext->throwContext.throwState;
+/**
+ * @brief Gets a pin's world matrix, or identity if the pin does not exist
+ */
+static inline nw4r::math::MTX34 GetPinMatrix(const RPBowNPC* pMgr,
+                                             int idx) {
+    if (idx >= pMgr->mpLaneContext->pinCount) {
+        nw4r::math::MTX34 m;
+        PSMTXIdentity(m);
+        return m;
+    }
 
-    sprintf(buffer, &lbl_80392C48[0x2C], mLaneIdx, pStr2, localStrings.str[mStateId], throwState);
+    const PhysicsBodyState& rState =
+        pMgr->mpLaneContext->pPinManager->pPinBodies[idx]->state;
 
-    int VAL_400 = 400;
-    fn_801C38B8(buffer, -1, 1, (float)VAL_400, (float)laneCalc, lbl_804C618C);
+    return nw4r::math::MTX34(
+        rState.basisX.x, rState.basisY.x, rState.basisZ.x, rState.position.x,
+        rState.basisX.y, rState.basisY.y, rState.basisZ.y, rState.position.y,
+        rState.basisX.z, rState.basisY.z, rState.basisZ.z, rState.position.z);
+}
+
+/**
+ * @brief Computes an NPC's throw velocity
+ * @details Aims at the frontmost standing pin, then adds random speed and a
+ * random sideways spread. The spread is wider for a full rack or one pin.
+ *
+ * @param pMgr NPC manager of the lane
+ * @param rBallPos Ball position
+ * @param rPinStatus Pins standing
+ * @return Throw velocity
+ */
+nw4r::math::VEC3 CalculateNpcThrowVelocity(const RPBowNPC* pMgr,
+                                           nw4r::math::VEC3& rBallPos,
+                                           const PinStatus& rPinStatus) {
+    int target = 0;
+    for (int i = 9; i >= 0; i--) {
+        if (rPinStatus.pinBits[i / 30] & (1 << (i % 30))) {
+            target = i;
+        }
+    }
+
+    nw4r::math::VEC3 pinPos(GetPinMatrix(pMgr, target)._03,
+                            GetPinMatrix(pMgr, target)._13,
+                            GetPinMatrix(pMgr, target)._23);
+
+    nw4r::math::VEC3 dir = pinPos - rBallPos;
+    dir.y = 0.0f;
+    PSVECNormalize(dir, dir);
+
+    nw4r::math::VEC3 up(0.0f, 1.0f, 0.0f);
+    nw4r::math::VEC3 side;
+    PSVECCrossProduct(dir, up, side);
+
+    nw4r::math::MTX34 rot(side.x, up.x, dir.x, 0.0f,
+                          side.y, up.y, dir.y, 0.0f,
+                          side.z, up.z, dir.z, 0.0f);
+
+    f32 spread = 0.05f;
+    if (rPinStatus.getStandingPinCount() == 10) {
+        spread = 0.06f;
+    }
+    if (rPinStatus.getStandingPinCount() == 1) {
+        spread = 0.08f;
+    }
+
+    nw4r::math::VEC3 vel;
+    vel.z = 5.029318f + 3.0f * RPUtlRandom::getF32();
+    vel.y = 1.130258f + 0.5f * RPUtlRandom::getF32();
+    vel.x = spread * (2.0f * RPUtlRandom::getF32() - 1.0f);
+
+    nw4r::math::VEC3 out;
+    nw4r::math::VEC3TransformNormal(&out, &rot, &vel);
+    return out;
 }

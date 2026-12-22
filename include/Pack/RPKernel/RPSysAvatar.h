@@ -70,6 +70,13 @@ public:
     }
 
     /**
+     * @brief Accesses the generation overload parameters
+     */
+    const RPSysKokeshiOverloadInfo& GetOverloadInfo() const {
+        return mOverloadInfo;
+    }
+
+    /**
      * @brief Accesses the Mii's additional info (name, creator, colors)
      */
     const RFLAdditionalInfo& GetAdditionalInfo() const {
