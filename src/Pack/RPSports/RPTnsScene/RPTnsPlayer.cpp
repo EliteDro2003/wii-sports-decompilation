@@ -504,12 +504,12 @@ void RPTnsPlayer::RemoveBall(RPTnsBall* pBall, BOOL isKeep) {
 }
 
 void RPTnsPlayer::SaveState() {
-    mpMove->VF_0x2C();
+    mpMove->SaveState();
     mpSwing->SaveState();
 }
 
 void RPTnsPlayer::RestoreState() {
-    mpMove->VF_0x30();
+    mpMove->LoadState();
     mpSwing->RestoreState();
 }
 

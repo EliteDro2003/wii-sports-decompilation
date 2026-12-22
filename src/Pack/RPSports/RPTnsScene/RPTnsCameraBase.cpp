@@ -2,10 +2,6 @@
 
 #include <cmath>
 
-// Degrees per radian, defined in RPUtlMath.cpp
-// TODO Find the class it belongs to
-extern const f32 lbl_804C1A24;
-
 static inline f32 ClampUnit(f32 x) {
     if (x > 1.0f) {
         x = 1.0f;
@@ -17,7 +13,7 @@ static inline f32 ClampUnit(f32 x) {
 }
 
 static inline f32 RadToDeg(f32 rad) {
-    return rad * lbl_804C1A24;
+    return rad * RPUtlDirMath::RAD_TO_DEG;
 }
 
 RPTnsCameraBase::RPTnsCameraBase() {
