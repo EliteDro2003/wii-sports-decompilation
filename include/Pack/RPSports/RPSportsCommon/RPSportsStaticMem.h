@@ -41,6 +41,24 @@ public:
         return mMode;
     }
 
+    /**
+     * @brief Gets the number of fitness test events played so far
+     */
+    u32 GetPhysicalNo() const {
+        return mPhysicalNo;
+    }
+
+    /**
+     * @brief Selects the next fitness test event
+     *
+     * @return Number of the event, starting from one
+     */
+    s32 StartPhysicalEvent() {
+        mUnk4 = mPhysicalSport[mPhysicalNo];
+        mUnkC = mPhysicalLevel[mPhysicalNo];
+        return ++mPhysicalNo;
+    }
+
     void SetFlagCC();
     void GetPhysicalEvent(s32* pSport, s32* pLevel, int idx);
     u16 GetPhysicalScore(int idx) const;
