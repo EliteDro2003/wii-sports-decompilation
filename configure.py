@@ -1630,7 +1630,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbDrawManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbFielderSequence.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbRunnerManager.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbBatterManager.cpp"),
+            Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbBatterManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbBatting2D.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbLytGameResult.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbLytPlayerInfo.cpp"),
