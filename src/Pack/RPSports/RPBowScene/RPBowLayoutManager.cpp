@@ -1,19 +1,36 @@
 #include <Pack/RPSports/RPBowScene/RPBowLayoutManager.h>
+#include <Pack/RPSports/RPBowScene/RPBowLytCount.h>
+#include <Pack/RPSports/RPBowScene/RPBowLytCountNagitaoshi.h>
+#include <Pack/RPSports/RPBowScene/RPBowLytMoveExplain.h>
+#include <Pack/RPSports/RPBowScene/RPBowLytPerfect.h>
+#include <Pack/RPSports/RPBowScene/RPBowLytPin.h>
+#include <Pack/RPSports/RPBowScene/RPBowLytPinNagitaoshi.h>
 #include <Pack/RPSports/RPBowScene/RPBowLytScore.h>
+#include <Pack/RPSports/RPBowScene/RPBowLytText.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytBwgGlfScorecard.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytChallenge.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerChange.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerRecord.h>
 #include <Pack/RPGraphics.h>
 #include <egg/gfxe.h>
 
+#include <cstring>
+
 // NOTE: No official symbols exist for this unit. It manages 18 bowling
 // layouts (show, hide, update). Names are guesses.
-// TODO: fn_8034FBE8 (create) is not decompiled.
 
 // Finds an archive by name (in RPUtility)
 extern "C" void fn_801C4034(void* pLoader, const char* pName, void* pArc);
 
 RPBowLayoutManager* lbl_804BFA00;
 
-RPBowLayoutManager::~RPBowLayoutManager() {}
+/**
+ * @brief Creates the layout set
+ */
+void RPBowLayoutManager::CreateInstance() {
+    lbl_804BFA00 = new RPBowLayoutManager();
+}
 
 /**
  * @brief Destroys the layout set
@@ -23,32 +40,77 @@ void RPBowLayoutManager::DestroyInstance() {
     lbl_804BFA00 = NULL;
 }
 
-/**
- * @brief Creates the layout set
- */
-void RPBowLayoutManager::CreateInstance() {
-    lbl_804BFA00 = new RPBowLayoutManager();
-}
+RPBowLayoutManager::~RPBowLayoutManager() {}
+
+// Whether the scorecard shows Golf (1) or Bowling (0)
+extern "C" s32 lbl_804BF6E8;
 
 extern "C" {
 
+/**
+ * @brief Creates the accessors, every layout and the capture texture
+ */
+void fn_8034FBE8(RPBowLayoutManager* pSet, u8 scene0, u8 scene1, RPGrpScreen* pScreen,
+                 u8 scene2, u8 scene3, u8 scene4) {
+    lbl_804BF6E8 = 0;
+
+    pSet->_04[0] = scene0;
+    pSet->_04[1] = scene1;
+    pSet->_04[2] = scene2;
+    pSet->_04[3] = scene3;
+    pSet->_04[4] = scene4;
+
+    for (int i = 0; i < 3; i++) {
+        pSet->pAccessors[i] = RPSysLytResAccessor::create(NULL);
+    }
+
+    std::memset(pSet->entries, 0, sizeof(pSet->entries));
+
+    pSet->entries[0].pLayout = new RPBowLytScore();
+    pSet->entries[1].pLayout = new RPBowLytPin();
+    pSet->entries[2].pLayout = new RPSportsLytPlayerChange();
+    pSet->entries[3].pLayout = new RPSportsLytPlayerRecord();
+    pSet->entries[4].pLayout = new RPBowLytPinNagitaoshi();
+    pSet->entries[5].pLayout = new RPBowGuidanceLayout();
+    pSet->entries[6].pLayout = new RPBowEventTextLayout();
+    pSet->entries[7].pLayout = new RPBowLytCount();
+    pSet->entries[8].pLayout = new RPBowLytCountNagitaoshi();
+    pSet->entries[9].pLayout = new RPBowLytMoveExplain();
+    pSet->entries[10].pLayout = new RPBowTrainingStageLayout();
+    pSet->entries[11].pLayout = new RPBowPowerThrowsStageLayout();
+    pSet->entries[12].pLayout = new RPSportsLytChallenge();
+    pSet->entries[13].pLayout = new RPSportsLytBwgGlfScorecard();
+    pSet->entries[14].pLayout = new RPBowGameOverLayout();
+    pSet->entries[15].pLayout = new RPBowStrikeLayout();
+    pSet->entries[16].pLayout = new RPBowLytPerfect();
+    pSet->entries[17].pLayout = new RPBowTutorialLayout();
+
+    for (int i = 0; i < 18; i++) {
+        pSet->entries[i].pLayout->VF_0x08();
+        pSet->entries[i].pLayout->SetUnk8(1);
+    }
+
+    pSet->pScreen = pScreen;
+    pSet->pCapture = new RPGrpCaptureTexture(pSet->pScreen, GX_TF_RGBA8);
+    pSet->pCapture->SetEfbFlags(7);
+}
 
 /**
  * @brief Finds the three layout archives and loads every layout
  */
 void fn_8034FAF4(RPBowLayoutManager* pSet, void* pLoaderA, void* pLoaderB,
                  void* pArg) {
-    fn_801C4034(pLoaderA, "bowling.arc", pSet->pBowlingArc);
-    fn_801C4034(pLoaderB, "playerIntroduction.arc", pSet->pIntroArc);
-    fn_801C4034(pLoaderA, "BwgGlfScorecard.arc", pSet->pScorecardArc);
+    fn_801C4034(pLoaderA, "bowling.arc", pSet->pAccessors[0]);
+    fn_801C4034(pLoaderB, "playerIntroduction.arc", pSet->pAccessors[1]);
+    fn_801C4034(pLoaderA, "BwgGlfScorecard.arc", pSet->pAccessors[2]);
 
     for (int i = 0; i < 18; i++) {
         if (i == 13) {
-            pSet->entries[i].pLayout->Init(static_cast<RPSysLytResAccessor*>(pSet->pScorecardArc), static_cast<RPSysMessage*>(pArg));
+            pSet->entries[i].pLayout->Init(pSet->pAccessors[2], static_cast<RPSysMessage*>(pArg));
         } else if (i == 2 || i == 3) {
-            pSet->entries[i].pLayout->Init(static_cast<RPSysLytResAccessor*>(pSet->pIntroArc), static_cast<RPSysMessage*>(pArg));
+            pSet->entries[i].pLayout->Init(pSet->pAccessors[1], static_cast<RPSysMessage*>(pArg));
         } else {
-            pSet->entries[i].pLayout->Init(static_cast<RPSysLytResAccessor*>(pSet->pBowlingArc), static_cast<RPSysMessage*>(pArg));
+            pSet->entries[i].pLayout->Init(pSet->pAccessors[0], static_cast<RPSysMessage*>(pArg));
         }
     }
 }
@@ -91,76 +153,6 @@ void fn_8034F984(RPBowLayoutManager* pSet) {
             pEntry->active = false;
         }
     }
-}
-
-/**
- * @brief Shows or hides one layout
- */
-void fn_8034F6A0(RPBowLayoutManager* pSet, int idx, bool show) {
-    if (idx == 0) {
-        if (show && !pSet->entries[idx].active) {
-            pSet->field_0x100 = 1;
-        }
-
-        if (!show || !pSet->pContext->mUnk34) {
-            pSet->field_0x100 = 0;
-        }
-    }
-
-    pSet->entries[idx].visible = show;
-
-    if (show) {
-        pSet->entries[idx].active = true;
-        pSet->current = idx;
-    }
-}
-
-/**
- * @brief Hides the first finished layout among a fixed list
- *
- * @return Whether the layout at idx is free to show
- */
-bool fn_8034F570(RPBowLayoutManager* pSet, int idx) {
-    const int order[4] = {2, 13, 14, 15};
-
-    for (u32 i = 0; i < 4; i++) {
-        int n = order[i];
-
-        if (pSet->entries[n].active && pSet->entries[n].pLayout->IsClosed() &&
-            pSet->entries[n].timer > 0) {
-            if (n == 0) {
-                pSet->field_0x100 = 0;
-            }
-
-            pSet->entries[n].visible = false;
-            pSet->entries[n].pLayout->SetOpen(false);
-            pSet->entries[n].active = false;
-            return true;
-        }
-
-        if (n == idx) {
-            return false;
-        }
-    }
-
-    if (idx != -1) {
-        return !pSet->entries[idx].active;
-    }
-
-    return !pSet->entries[pSet->current].active;
-}
-
-void fn_8034F56C() {}
-
-/**
- * @brief Tells whether the current layout has finished
- */
-bool fn_8034F53C(RPBowLayoutManager* pSet) {
-    if (pSet->current == -1) {
-        return true;
-    }
-
-    return pSet->entries[pSet->current].pLayout->VF_0x2C();
 }
 
 /**
@@ -228,6 +220,74 @@ void fn_8034F710(RPBowLayoutManager* pSet, u32 scene, int pass) {
         GXColor white = {255, 255, 255, 255};
         EGG::DrawGX::DrawDL(EGG::DrawGX::DL_QUAD_TEXTURE, mtx, white);
     }
+}
+
+/**
+ * @brief Shows or hides one layout
+ */
+void fn_8034F6A0(RPBowLayoutManager* pSet, int idx, bool show) {
+    if (idx == 0) {
+        if (show && !pSet->entries[idx].active) {
+            pSet->field_0x100 = 1;
+        }
+
+        if (!show || !pSet->pContext->mUnk34) {
+            pSet->field_0x100 = 0;
+        }
+    }
+
+    pSet->entries[idx].visible = show;
+
+    if (show) {
+        pSet->entries[idx].active = true;
+        pSet->current = idx;
+    }
+}
+
+/**
+ * @brief Hides the first finished layout among a fixed list
+ *
+ * @return Whether the layout at idx is free to show
+ */
+bool fn_8034F570(RPBowLayoutManager* pSet, int idx) {
+    const int order[4] = {2, 13, 14, 15};
+
+    for (u32 i = 0; i < 4; i++) {
+        int n = order[i];
+
+        if (pSet->entries[n].active && pSet->entries[n].pLayout->IsClosed() &&
+            pSet->entries[n].timer > 0) {
+            if (n == 0) {
+                pSet->field_0x100 = 0;
+            }
+
+            pSet->entries[n].visible = false;
+            pSet->entries[n].pLayout->SetOpen(false);
+            pSet->entries[n].active = false;
+            return true;
+        }
+
+        if (n == idx) {
+            return false;
+        }
+    }
+
+    if (idx != -1) {
+        return !pSet->entries[idx].active;
+    }
+
+    return !pSet->entries[pSet->current].active;
+}
+
+/**
+ * @brief Tells whether the current layout has finished
+ */
+bool fn_8034F53C(RPBowLayoutManager* pSet) {
+    if (pSet->current == -1) {
+        return true;
+    }
+
+    return pSet->entries[pSet->current].pLayout->VF_0x2C();
 }
 
 } // extern "C"

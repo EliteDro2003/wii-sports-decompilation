@@ -6,6 +6,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowLytBase.h>
 
 class RPGrpCaptureTexture;
+class RPGrpScreen;
 struct SceneContext;
 
 //! @addtogroup rp_bow
@@ -34,12 +35,11 @@ public:
 
     u8 _04[0x8];                      // at 0x4: draw scene IDs
     RPBowLayoutEntry entries[18];     // at 0xC
-    void* pBowlingArc;                // at 0xE4
-    void* pIntroArc;                  // at 0xE8
-    void* pScorecardArc;              // at 0xEC
+    // Bowling, player introduction, scorecard
+    RPSysLytResAccessor* pAccessors[3]; // at 0xE4
     SceneContext* pContext;           // at 0xF0
     int current;                      // at 0xF4
-    u8 _F8[0x4];                      // at 0xF8
+    RPGrpScreen* pScreen;             // at 0xF8
     RPGrpCaptureTexture* pCapture;    // at 0xFC
     int field_0x100;                  // at 0x100
 };
