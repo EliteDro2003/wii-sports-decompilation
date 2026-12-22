@@ -13,6 +13,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowWaitPlayer.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 
 /**
  * @brief Unused table. The values look like pin columns in rack order.
@@ -268,7 +269,6 @@ struct RPBowResultSceneC {
     int timer;                           // at 0x40
 };
 
-extern "C" void fn_801EE518(RPBowSkillHolder* pHolder, int arg);
 extern "C" f32 fn_801EFA00(void* pSkills, int playerIdx);
 extern "C" void fn_801EF944(void* pSkills, int playerIdx, f32 skill);
 extern "C" void* lbl_804BF740;
@@ -931,7 +931,8 @@ void fn_8032B558(RPBowGameManagerC* pMgr, bool hide) {
  */
 void fn_8032B6B4(RPBowResultSceneC* pScene) {
     if (pScene->timer == 0) {
-        fn_801EE518(pScene->pSkill, 0);
+        reinterpret_cast<RPSportsBaseScene*>(pScene->pSkill)
+            ->SetPauseEnable(FALSE);
         gGameStateFlag2_804BF9E9 = false;
 
         for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {

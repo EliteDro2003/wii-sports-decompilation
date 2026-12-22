@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBowScene/RPBowCameraData.h>
 #include <Pack/RPSports/RPBowScene/RPBowCamera.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 
 #include <cmath>
 #include <cstdio>
@@ -12,12 +13,6 @@
 extern "C" void fn_801C38B8(char* pBuffer, int a, int b, float x, float y,
                             float scale);
 extern "C" void fn_801F5634(void* pFader, int a, int b, const GXColor* pColor);
-
-struct UnkSceneObj {
-    u8 _00[0x6C];
-    void* pFader; // at 0x6C
-};
-extern "C" UnkSceneObj* lbl_804BF730;
 
 /**
  * @brief Computes each animation's easing normalization factor
@@ -104,7 +99,8 @@ void RPBowCameraData::updateCameraAnimation() {
     if (pNode->nextNodeIdx != 0 && timeState.linearTime + step >= 1.0f) {
         if (pNode->nextNodeIdx - 9 <= 2) {
             GXColor color = {255, 255, 255, 255};
-            fn_801F5634(lbl_804BF730->pFader, 1, 0, &color);
+            fn_801F5634(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 1, 0,
+                        &color);
         }
 
         setCameraAnimationNode(pNode->nextNodeIdx);

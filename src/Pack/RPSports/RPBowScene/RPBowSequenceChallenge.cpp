@@ -8,6 +8,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
 #include <Pack/RPSports/RPBowScene/RPBowThrowLine.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 
@@ -295,7 +296,6 @@ extern "C" void fn_80322B68(RPBowStartAim* pAim, BOOL checkLane, f32 moveLimit,
                             f32 turnLimit);
 extern "C" void fn_8032212C(RPBowStartAim* pAim);
 extern "C" bool fn_80322114(RPBowStartAim* pAim);
-extern "C" void fn_801EE518(void* pModeVal, int arg);
 extern "C" f32 fn_80347A80(RPBowStartControllers* pCtrl);
 extern "C" bool fn_803479A8(RPBowStartControllers* pCtrl);
 extern "C" bool fn_80347898(RPBowStartControllers* pCtrl);
@@ -458,7 +458,8 @@ void fn_803433E4(RPBowStartScene* pScene) {
     if (pAim->locked) {
         SetCamState(pScene->pCamTransform, 4);
         pScene->pUi->SetModeHint(0, 0);
-        fn_801EE518(pScene->pModeVal, 0);
+        static_cast<RPSportsBaseScene*>(pScene->pModeVal)
+            ->SetPauseEnable(FALSE);
     } else if (!pScene->started) {
         pScene->pUi->SetModeHint(1, pAim->turnMode == 1);
     }
@@ -472,7 +473,8 @@ void fn_803433E4(RPBowStartScene* pScene) {
             CamFields(pCam)->follow = 0;
             pScene->mode = 3;
             pScene->step = -1;
-            fn_801EE518(pScene->pModeVal, 1);
+            static_cast<RPSportsBaseScene*>(pScene->pModeVal)
+                ->SetPauseEnable(TRUE);
         } else {
             RPBowStartCamera* pCam = CamFields(pScene->pCamTransform);
             pCam->blend = 1.0f;
@@ -481,7 +483,8 @@ void fn_803433E4(RPBowStartScene* pScene) {
     }
 
     if (pScene->pLane->throwContext.pad_0xE0[0x18]) {
-        fn_801EE518(pScene->pModeVal, 1);
+        static_cast<RPSportsBaseScene*>(pScene->pModeVal)
+            ->SetPauseEnable(TRUE);
         pScene->mode = 3;
         pScene->step = -1;
     }
@@ -540,7 +543,8 @@ void fn_803433E4(RPBowStartScene* pScene) {
     }
 
     if (pScene->pLane->fn_80324B10()) {
-        fn_801EE518(pScene->pModeVal, 1);
+        static_cast<RPSportsBaseScene*>(pScene->pModeVal)
+            ->SetPauseEnable(TRUE);
         if (!pScene->streamStopped) {
             RPSndAudioMgr::GetInstance()->stopStream(5);
         }
