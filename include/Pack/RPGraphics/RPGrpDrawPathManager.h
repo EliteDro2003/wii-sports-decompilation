@@ -84,6 +84,14 @@ public:
         return mpDrawPathXluSnap;
     }
 
+    // NOTE: Names below are guesses (RPTnsDrawManager).
+    RPGrpDrawPathBloom* GetDrawPathBloom() const {
+        return mpDrawPathBloom;
+    }
+    RPGrpDrawPathDOF* GetDrawPathDOF() const {
+        return mpDrawPathDOF;
+    }
+
 private:
     RPGrpDrawPathManager(u32 pathFlags, RPGrpModelScene* pModelScene);
 

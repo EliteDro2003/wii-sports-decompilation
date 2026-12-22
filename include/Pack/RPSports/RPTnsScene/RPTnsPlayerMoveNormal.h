@@ -27,11 +27,11 @@ public:
     /**
      * @brief Saves the state of this object
      */
-    virtual void VF_0x2C(); // at 0x2C
+    virtual void SaveState(); // at 0x2C
     /**
      * @brief Loads the state of this object
      */
-    virtual void VF_0x30(); // at 0x30
+    virtual void LoadState(); // at 0x30
     virtual void OnSwing(); // at 0x34
     virtual void VF_0x48(); // at 0x48
     virtual void VF_0x4C(); // at 0x4C

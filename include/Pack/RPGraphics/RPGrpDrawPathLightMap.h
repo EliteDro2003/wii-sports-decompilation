@@ -96,6 +96,16 @@ public:
         mpLightTextureManager->SetBinary(pBinary);
     }
 
+    /**
+     * @brief Loads the light map settings and keeps the manager's flags
+     * @note Name is a guess (RPTnsDrawManager).
+     *
+     * @param pBinary Light map file (.plmap)
+     */
+    void SetBinary(const void* pBinary) {
+        mpLightTextureManager->SetBinary(pBinary);
+    }
+
 private:
     //! Light texture manager
     EGG::LightTextureManager* mpLightTextureManager; // at 0xC
