@@ -47,6 +47,10 @@ public:
         return mpDrawPathLightMap;
     }
 
+    RPGrpDrawPathXluSnap* GetDrawPathXluSnap() const {
+        return mpDrawPathXluSnap;
+    }
+
 private:
     RPGrpDrawPathManager(u32 pathFlags, RPGrpModelScene* pModelScene);
 

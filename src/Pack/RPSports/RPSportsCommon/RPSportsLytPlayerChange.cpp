@@ -2,29 +2,18 @@
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerChange.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsSkipAButton.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytABPress.h>
 
 #include <egg/core.h>
 #include <nw4r/lyt.h>
 
 #include <cstdio>
-#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
-#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
-
-struct UnkSceneObj {
-    u8 _00[0x7C];
-    RPSportsSkipAButton* p7C; // at 0x7C
-    u8 _80[0x98 - 0x80];
-    void* p98; // at 0x98
-};
-
-extern "C" UnkSceneObj* lbl_804BF730;
-
-extern "C" s32 fn_801D1948(void* p);
-extern "C" void fn_801D19DC(void* p, s32 player);
-extern "C" void fn_801EE518(UnkSceneObj* p, int x);
 
 extern const u8 lbl_80383990[24];
 const u8 lbl_80383990[24] = {0, 2, 1, 4, 2, 3, 3, 1, 4, 4, 5, 2,
@@ -69,7 +58,7 @@ void RPSportsLytPlayerChange::Reset() {
     mLedStates[1] = -1;
     mLedStates[0] = -1;
 
-    lbl_804BF730->p7C->Reset();
+    RPSportsBaseScene::GetInstance()->GetSkipAButton()->Reset();
 
     mIsAuto = false;
     mWaitTimer = 0;
@@ -77,7 +66,7 @@ void RPSportsLytPlayerChange::Reset() {
 }
 
 static inline void ShowButton(RPSysLayout* pLayout) {
-    RPSportsSkipAButton* p = lbl_804BF730->p7C;
+    RPSportsSkipAButton* p = RPSportsBaseScene::GetInstance()->GetSkipAButton();
     p->Open(pLayout->findPane("N_ABuPosition_00"), 1, 0.0f, 0.0f);
 }
 
@@ -170,27 +159,30 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
     case 1: {
         if (mpAnmIn->isFinished()) {
             mState = 2;
-            fn_801D19DC(lbl_804BF730->p98, pArg->player);
+            RPSportsBaseScene::GetInstance()->GetLytABPress()->Open(
+                pArg->player);
         }
         break;
     }
 
     case 2: {
-        lbl_804BF730->p7C->ClearPlayers();
+        RPSportsBaseScene::GetInstance()->GetSkipAButton()->ClearPlayers();
 
-        if (!fn_801D1948(lbl_804BF730->p98)) {
-            lbl_804BF730->p7C->SetVisible(0);
-            fn_801EE518(lbl_804BF730, 0);
+        if (!RPSportsBaseScene::GetInstance()->GetLytABPress()->IsFinished()) {
+            RPSportsBaseScene::GetInstance()->GetSkipAButton()->SetVisible(0);
+            RPSportsBaseScene::GetInstance()->SetPauseEnable(FALSE);
             break;
         }
 
         mWaitTimer++;
-        lbl_804BF730->p7C->SetVisible(1);
-        fn_801EE518(lbl_804BF730, 1);
-        lbl_804BF730->p7C->AddPlayer(pArg->player);
+        RPSportsBaseScene::GetInstance()->GetSkipAButton()->SetVisible(1);
+        RPSportsBaseScene::GetInstance()->SetPauseEnable(TRUE);
+        RPSportsBaseScene::GetInstance()->GetSkipAButton()->AddPlayer(
+            pArg->player);
 
         bool next = false;
-        if (!mIsAuto && lbl_804BF730->p7C->IsPressed()) {
+        if (!mIsAuto &&
+            RPSportsBaseScene::GetInstance()->GetSkipAButton()->IsPressed()) {
             next = true;
         }
         if (mIsAuto && mWaitTimer > 102) {
@@ -217,7 +209,8 @@ void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
     }
 
     case 3: {
-        if (mpAnmOut->isFinished() && lbl_804BF730->p7C->IsClosed()) {
+        if (mpAnmOut->isFinished() &&
+            RPSportsBaseScene::GetInstance()->GetSkipAButton()->IsClosed()) {
             mState = 0;
         }
         break;
