@@ -517,7 +517,7 @@ void RPBowCameraData::updateCameraAnimation() {
  * @brief Interpolates a node's position and angles into a camera pose
  */
 void RPBowCameraData::calculateCameraPose(CameraState* pState,
-                                                CameraAnimNode* pNode,
+                                          const CameraAnimNode* pNode,
                                                 f32 progress) {
     f32 startPitch = 3.14159f * (pNode->startPitch / 180.0f);
     f32 endPitch = 3.14159f * (pNode->endPitch / 180.0f);
@@ -537,12 +537,11 @@ void RPBowCameraData::calculateCameraPose(CameraState* pState,
                          std::sinf(pitch - 1.570795f) * std::cosf(yaw));
 
     pState->target = pState->pos + dir;
-    pState->target += pNode->posOffset;
-    pState->pos += pNode->posOffset;
-
     pState->up = nw4r::math::VEC3(0.0f, 1.0f, 0.0f);
     pState->fov = pNode->fov;
     pState->projType = 2;
+    pState->pos += pNode->posOffset;
+    pState->target += pNode->posOffset;
 }
 
 /**

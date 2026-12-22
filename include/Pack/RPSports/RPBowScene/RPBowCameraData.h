@@ -63,7 +63,7 @@ public:
     void initCameraAnimations();
     bool isCameraAnimFinished();
     void updateCameraAnimation();
-    void calculateCameraPose(CameraState* state, CameraAnimNode* node, f32 easedProgress);
+    void calculateCameraPose(CameraState* state, const CameraAnimNode* node, f32 easedProgress);
     void debugPrintCameraInfo();
 
 };
