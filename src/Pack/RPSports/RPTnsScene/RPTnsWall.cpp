@@ -1,8 +1,3 @@
-// NOTE: The value is inferred. RPTnsObjPool::FreeAll and the constructors of the
-// pool are only called, not inlined, with a limit below the default. With 320,
-// GetCell is inlined too.
-#pragma inline_max_size(256)
-
 #include <Pack/RPSports/RPTnsScene/RPTnsWall.h>
 
 #include <Pack/RPGraphics.h>
@@ -15,6 +10,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsRuleKabeuchi.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
+#include <Pack/RPUtility/RPUtlCollisionBox.h>
 #include <Pack/RPUtility/RPUtlCollisionChecker.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 #include <Pack/RPUtility/RPUtlRand.h>
@@ -35,29 +31,6 @@
 // TODO: First draft. Not matched yet: GetCell, CollideBall, SubCalc, OnReset,
 // and Collide, DrawFlying, DrawFixed, HitBall and the constructor of the block.
 // The destructor of RPTnsWall must also come before the one of the block.
-
-// TODO: use RPUtlCollisionBox.h
-struct RPUtlBoxShape {
-    nw4r::math::_VEC3 corners[8]; // at 0x0
-    nw4r::math::_VEC3 normals[6]; // at 0x60
-};
-struct RPUtlBoxPushOut {
-    nw4r::math::VEC3 normal; // at 0x0
-    f32 depth;               // at 0xC
-};
-struct RPUtlBoxEdge {
-    u8 corner; // at 0x0, index of the first corner
-    u8 normal; // at 0x1, index of the direction
-};
-extern "C" {
-extern const RPUtlBoxEdge lbl_80383990[12];
-void fn_801CBE70(RPUtlBoxShape* pBox);
-void fn_801CBB98(RPUtlBoxShape* pOut, const nw4r::math::VEC3& rCenter,
-                 const RPUtlDir& rDir, const nw4r::math::VEC3& rHalf);
-bool fn_801CBE74(const nw4r::math::VEC3& rPoint,
-                 const nw4r::math::VEC3& rCenter, const RPUtlDir& rDir,
-                 const nw4r::math::VEC3& rHalf, RPUtlBoxPushOut* pOut);
-}
 
 //! Vertices of a block (1.14 fixed point)
 static const s16 sBlockPositions[8][3] ALIGN(32) = {
@@ -86,7 +59,9 @@ static const GXColor sColorWeak = {64, 64, 64, 255};
  * RPTnsWallBlock
  *
  ******************************************************************************/
-RPTnsWallBlock::RPTnsWallBlock() : mpOwner(NULL) {}
+RPTnsWallBlock::RPTnsWallBlock() {
+    mpOwner = NULL;
+}
 
 void RPTnsWallBlock::Move() {
     if (mState != EState_Flying) {
@@ -239,19 +214,22 @@ void RPTnsWallBlock::DrawFixed(void* pDisplayList, u32 size) {
     GXCallDisplayList(pDisplayList, size);
 }
 
+static inline f32 Lerp(u8 a, u8 b, f32 t) {
+    return a * t + b * (1.0f - t);
+}
+
 void RPTnsWallBlock::DrawFlying(void* pDisplayList, u32 size) {
     if (mState != EState_Flying) {
         return;
     }
 
     nw4r::math::MTX34 mtx;
-    nw4r::math::VEC3 scale(4.0f, 4.0f, 4.0f);
     GXColor color;
-    f32 weak = 1.0f - mStrength;
-    color.r = sColorFull.r * mStrength + sColorWeak.r * weak;
-    color.g = sColorFull.g * mStrength + sColorWeak.g * weak;
-    color.b = sColorFull.b * mStrength + sColorWeak.b * weak;
-    color.a = mAlpha * (sColorFull.a * mStrength + sColorWeak.a * weak);
+    color.r = Lerp(sColorFull.r, sColorWeak.r, mStrength);
+    color.g = Lerp(sColorFull.g, sColorWeak.g, mStrength);
+    color.b = Lerp(sColorFull.b, sColorWeak.b, mStrength);
+    color.a = mAlpha * Lerp(sColorFull.a, sColorWeak.a, mStrength);
+    nw4r::math::VEC3 scale(4.0f, 4.0f, 4.0f);
 
     RPUtlDirMath::MakeMtx(&mtx, mPos, mDir, scale);
     PSMTXConcat(RPUtlSimpleShadow::GetViewMtx(), mtx, mtx);
@@ -548,8 +526,7 @@ void RPTnsWall::SubCalc() {
 
         if (pFlying->mState == RPTnsWallBlock::EState_Flying) {
             RPUtlBoxShape box;
-            fn_801CBE70(&box);
-            fn_801CBB98(&box, pFlying->mPos, pFlying->mDir, size);
+            box.Set(pFlying->mPos, pFlying->mDir, size);
 
             f32 reach = 0.5f * diagonal;
             int left, top, right, bottom;
@@ -570,11 +547,10 @@ void RPTnsWall::SubCalc() {
 
                     int edge = 11;
                     do {
-                        const RPUtlBoxEdge& rEdge = lbl_80383990[edge];
+                        const RPUtlBoxShape::Edge& rEdge = lbl_80383990[edge];
                         const nw4r::math::VEC3& rCorner =
-                            static_cast<const nw4r::math::VEC3&>(
-                                box.corners[rEdge.corner]);
-                        const nw4r::math::_VEC3& rNormal =
+                            box.corners[rEdge.corner];
+                        const nw4r::math::VEC3& rNormal =
                             box.normals[rEdge.normal];
 
                         int step = 3;
@@ -585,8 +561,8 @@ void RPTnsWall::SubCalc() {
                             point.y += rNormal.y * dist;
                             point.z += rNormal.z * dist;
 
-                            RPUtlBoxPushOut out;
-                            if (fn_801CBE74(point, pFixed->mPos, pFixed->mDir,
+                            RPUtlBoxShape::PushOut out;
+                            if (RPUtlBoxShape::TestPoint(point, pFixed->mPos, pFixed->mDir,
                                             size, &out)) {
                                 pFlying->Collide(&point, &out.normal,
                                                  out.depth, 0.3f, 0.1f);
@@ -758,14 +734,14 @@ void RPTnsWall::CollidePlayer(RPTnsPlayerMoveWalkBase* pMove,
 
 void RPTnsWall::GetCell(f32 x, f32 y, int* pCol, int* pRow) {
     x += 160.0f;
-    int col = x * 0.25f;
+    int col = x / 4.0f;
     if (col < 0) {
         col = 0;
     } else if (col >= cColNum) {
         col = cColNum - 1;
     }
 
-    int row = y * 0.25f;
+    int row = y / 4.0f;
     if (row < 0) {
         row = 0;
     } else if (row >= cRowNum) {

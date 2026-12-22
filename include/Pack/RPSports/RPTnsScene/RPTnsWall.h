@@ -16,10 +16,57 @@
 //! @{
 
 // Forward declarations
-class RPTnsWall;
+class RPTnsWallBlock;
 
 // NOTE: Only the class name RPTnsWall is official (from the unit name). The
 // rest are guesses.
+
+/**
+ * @brief Breakable wall of the wall training
+ */
+class RPTnsWall : public RPTnsObjBase {
+public:
+    enum {
+        cColNum = 80,
+        cRowNum = 16,
+        cBlockNum = cColNum * cRowNum,
+    };
+
+public:
+    RPTnsWall();
+    virtual ~RPTnsWall() {} // at 0x8
+
+    virtual void OnReset();                                 // at 0xC
+    virtual void LoadResource();                            // at 0x10
+    virtual void SubCalc();                                 // at 0x18
+    virtual void Calc();                                    // at 0x1C
+    virtual void Draw();                                    // at 0x28
+    virtual void DrawAfterBall();                           // at 0x2C
+    virtual void CollideBall(RPTnsBall* pBall, int isReal); // at 0x34
+    virtual void CollidePlayer(RPTnsPlayerMoveWalkBase* pMove,
+                               const nw4r::math::VEC3* pPos, int part,
+                               void* pArg, f32 radius); // at 0x38
+
+private:
+    /**
+     * @brief Gets the column and the row of a position on the wall
+     */
+    void GetCell(f32 x, f32 y, int* pCol, int* pRow);
+
+    RPTnsWallBlock* GetBlock(int col, int row) const {
+        return mpPool->Get(row * cColNum + col);
+    }
+
+    void SetupGX();
+    void CreateDisplayList();
+
+public:
+    RPTnsObjPool<RPTnsWallBlock>* mpPool; // at 0x8
+    void* mpDisplayList;                  // at 0xC
+    u32 mDisplayListSize;                 // at 0x10
+    EGG::ResTIMG* mpTexture;              // at 0x14
+    int unk18; // at 0x18, set to move the player away from the wall
+};
 
 /**
  * @brief One block of the training wall
@@ -130,53 +177,6 @@ public:
     RPTnsBall::Range mPosRange;        // at 0x5C
     RPTnsBall::Range mVelocityRange;   // at 0x74
     RPTnsBall::Range mAngularRange;    // at 0x8C
-};
-
-/**
- * @brief Breakable wall of the wall training
- */
-class RPTnsWall : public RPTnsObjBase {
-public:
-    enum {
-        cColNum = 80,
-        cRowNum = 16,
-        cBlockNum = cColNum * cRowNum,
-    };
-
-public:
-    RPTnsWall();
-    virtual ~RPTnsWall() {} // at 0x8
-
-    virtual void OnReset();                                 // at 0xC
-    virtual void LoadResource();                            // at 0x10
-    virtual void SubCalc();                                 // at 0x18
-    virtual void Calc();                                    // at 0x1C
-    virtual void Draw();                                    // at 0x28
-    virtual void DrawAfterBall();                           // at 0x2C
-    virtual void CollideBall(RPTnsBall* pBall, int isReal); // at 0x34
-    virtual void CollidePlayer(RPTnsPlayerMoveWalkBase* pMove,
-                               const nw4r::math::VEC3* pPos, int part,
-                               void* pArg, f32 radius); // at 0x38
-
-private:
-    /**
-     * @brief Gets the column and the row of a position on the wall
-     */
-    void GetCell(f32 x, f32 y, int* pCol, int* pRow);
-
-    RPTnsWallBlock* GetBlock(int col, int row) const {
-        return mpPool->Get(row * cColNum + col);
-    }
-
-    void SetupGX();
-    void CreateDisplayList();
-
-public:
-    RPTnsObjPool<RPTnsWallBlock>* mpPool; // at 0x8
-    void* mpDisplayList;                  // at 0xC
-    u32 mDisplayListSize;                 // at 0x10
-    EGG::ResTIMG* mpTexture;              // at 0x14
-    int unk18; // at 0x18, set to move the player away from the wall
 };
 
 //! @}
