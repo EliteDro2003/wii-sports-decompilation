@@ -12,8 +12,6 @@ f32 RP_DEBUG_STUB_7::sFrame;
 bool RP_DEBUG_STUB_7::sFrameTick;
 RP_DEBUG_STUB_7* RP_DEBUG_STUB_7::spInstance;
 
-RP_DEBUG_STUB_7::~RP_DEBUG_STUB_7() {}
-
 RP_DEBUG_STUB_7::RP_DEBUG_STUB_7() : unk0(0), mModelNum(0) {
     spInstance = this;
 
