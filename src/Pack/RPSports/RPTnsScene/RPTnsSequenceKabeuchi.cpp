@@ -37,8 +37,8 @@ class RPTnsTarget : public RPTnsObjBase {};
  */
 void RPTnsSequenceKabeuchi::Start::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
-    RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
+    RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
     int player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
 
     if (IsFirst(106)) {
@@ -48,9 +48,10 @@ void RPTnsSequenceKabeuchi::Start::Calc() {
 
         pPlayerMgr->Setup(0, player + 1, RPTnsPlayerManager::ECtrl_Player,
                           RPTnsPlayerManager::EMove_Kabeuchi);
-        for (int i = RPTnsPlayerManager::cPlayerNum - 1; i >= 1; i--) {
+        int i = RPTnsPlayerManager::cPlayerNum - 1;
+        do {
             pPlayerMgr->SetActive(i, FALSE);
-        }
+        } while (--i >= 1);
         pPlayerMgr->SetFlag(4);
     }
 
@@ -67,8 +68,8 @@ void RPTnsSequenceKabeuchi::Start::Calc() {
 void RPTnsSequenceKabeuchi::GameStart::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
     RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
+    RPTnsRuleKabeuchi* pRule = pMain->GetSequenceManager()->GetRuleKabeuchi();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
-    RPTnsRuleKabeuchi* pRule = pMain->GetSequenceManager()->mpRuleKabeuchi;
 
     if (IsFirst(136)) {
         RPSportsBaseScene::GetInstance()->GetLytGameStart()->Start(0x44);
@@ -100,8 +101,8 @@ void RPTnsSequenceKabeuchi::GameStart::Calc() {
  */
 void RPTnsSequenceKabeuchi::Play::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
-    RPTnsRuleKabeuchi* pRule = pMain->GetSequenceManager()->mpRuleKabeuchi;
-    RPTnsServerIcon2D* pServerIcon = pMain->GetLayoutManager()->mpServerIcon;
+    RPTnsRuleKabeuchi* pRule = pMain->GetSequenceManager()->GetRuleKabeuchi();
+    RPTnsServerIcon2D* pServerIcon = pMain->GetLayoutManager()->GetServerIcon();
 
     if (pMain->GetLayoutManager()->mpLytTrainingPoint != NULL) {
         pMain->GetLayoutManager()->mpLytTrainingPoint->SetPoint(pRule->mHitNum);
@@ -127,7 +128,8 @@ void RPTnsSequenceKabeuchi::Play::Calc() {
         if (RPTnsConfig::GetInstance()->unk1C) {
             SetNextPhase(EPhase_PhysicalResult);
         } else {
-            int player = pMain->GetPlayerManager()->GetPlayer(0)->mpData->mPlayer;
+            int player =
+                pMain->GetPlayerManager()->GetPlayer(0)->mpData->GetPlayer();
             RPSportsScore score;
             score.SetValue(0, pRule->mHitNum);
             RPSportsPlayerMgr::GetInstance()->SetScore(score, player);
@@ -167,7 +169,7 @@ void RPTnsSequenceKabeuchi::Result::Calc() {
  */
 void RPTnsSequenceKabeuchi::PhysicalResult::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
-    RPTnsRuleKabeuchi* pRule = pMain->GetSequenceManager()->mpRuleKabeuchi;
+    RPTnsRuleKabeuchi* pRule = pMain->GetSequenceManager()->GetRuleKabeuchi();
 
     if (pRule->mRemainNum > 0) {
         if (Wait(297, 120)) {

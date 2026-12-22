@@ -71,7 +71,6 @@ public:
 
 public:
     RPTnsSequenceRenzoku() {}
-    virtual ~RPTnsSequenceRenzoku() {} // at 0x8
 
 public:
     Start mStart;                   // at 0x4

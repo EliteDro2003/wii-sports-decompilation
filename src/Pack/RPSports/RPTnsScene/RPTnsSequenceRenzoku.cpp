@@ -28,8 +28,8 @@
  */
 void RPTnsSequenceRenzoku::Start::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
-    RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
+    RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
     int player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
 
     if (IsFirst(109)) {
@@ -62,9 +62,9 @@ void RPTnsSequenceRenzoku::Start::Calc() {
  */
 void RPTnsSequenceRenzoku::GameStart::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
-    RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
-    RPTnsRuleRenzoku* pRule = pMain->GetSequenceManager()->mpRuleRenzoku;
+    RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
+    RPTnsRuleRenzoku* pRule = pMain->GetSequenceManager()->GetRuleRenzoku();
 
     if (IsFirst(141)) {
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags &=
@@ -98,7 +98,7 @@ void RPTnsSequenceRenzoku::GameStart::Calc() {
  */
 void RPTnsSequenceRenzoku::Play::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
-    RPTnsRuleRenzoku* pRule = pMain->GetSequenceManager()->mpRuleRenzoku;
+    RPTnsRuleRenzoku* pRule = pMain->GetSequenceManager()->GetRuleRenzoku();
 
     if (pMain->GetLayoutManager()->mpLytTrainingPoint != NULL) {
         pMain->GetLayoutManager()->mpLytTrainingPoint->SetPoint(pRule->mHitNum);
@@ -112,7 +112,8 @@ void RPTnsSequenceRenzoku::Play::Calc() {
         if (RPTnsConfig::GetInstance()->unk1C) {
             SetNextPhase(EPhase_PhysicalResult);
         } else {
-            int player = pMain->GetPlayerManager()->GetPlayer(0)->mpData->mPlayer;
+            int player =
+                pMain->GetPlayerManager()->GetPlayer(0)->mpData->GetPlayer();
             RPSportsScore score;
             score.SetValue(0, pRule->mHitNum);
             RPSportsPlayerMgr::GetInstance()->SetScore(score, player);
@@ -158,7 +159,7 @@ void RPTnsSequenceRenzoku::Result::Calc() {
 void RPTnsSequenceRenzoku::PhysicalResult::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
-    RPTnsRuleRenzoku* pRule = pMain->GetSequenceManager()->mpRuleRenzoku;
+    RPTnsRuleRenzoku* pRule = pMain->GetSequenceManager()->GetRuleRenzoku();
 
     if (IsFirst(290)) {
         pPlayerMgr->GetPlayer(1)->mFlags &= ~1;

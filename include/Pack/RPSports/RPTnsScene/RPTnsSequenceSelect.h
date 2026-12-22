@@ -80,7 +80,6 @@ public:
 
 public:
     RPTnsSequenceSelect() {}
-    virtual ~RPTnsSequenceSelect() {} // at 0x8
 
 public:
     PosSelect mPosSelect; // at 0x4
