@@ -1,4 +1,4 @@
-#pragma inline_depth(3)
+#pragma inline_max_size(256)
 
 #include <Pack/RPGraphics/RPGrpModel.h>
 #include <Pack/RPGraphics/RPGrpModelAnm.h>
