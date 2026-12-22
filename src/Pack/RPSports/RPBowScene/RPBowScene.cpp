@@ -661,11 +661,12 @@ void RPBowScene::OnReset() {
         if (RPSportsStaticMem::instance()->GetMode() == 0 ||
             RPSportsStaticMem::instance()->GetMode() == 1) {
             mPlayerNum = 1;
-            // TODO: two instructions too many. The original has no second
-            // test, but if/else keeps the mode in r0 instead of r3.
+            // TODO: the instructions match, but the original keeps the mode in
+            // r3 and this keeps it in r0. Testing for mode 1 in the else branch
+            // fixes the register and adds two instructions.
             if (RPSportsStaticMem::instance()->GetMode() == 0) {
                 mIsTraining = true;
-            } else if (RPSportsStaticMem::instance()->GetMode() == 1) {
+            } else {
                 mIsTraining = false;
             }
 
