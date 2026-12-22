@@ -170,26 +170,12 @@ void RPBowEventTextLayout::Calc(const RPSportsLayoutArg* pArg) {
             mpLayout->bindAnmObjToPane(mpAnm1, mpPane1, true);
             mpLayout->bindAnmObjToPane(mpAnm2, mpPane2, true);
 
-            RPSysLytAnmObj* pTempAnm1 = mpAnm1;
-            bool isC55 = pContext->mUnkC55;
+            mpAnm1->play();
+            mpAnm2->play();
 
-            pTempAnm1->setFrame(pTempAnm1->getStartFrame());
-            pTempAnm1->setFlags(0);
-            pTempAnm1->setEnabled(1);
-
-            RPSysLytAnmObj* pTempAnm2 = mpAnm2;
-            pTempAnm2->setFrame(pTempAnm2->getStartFrame());
-            pTempAnm2->setFlags(0);
-            pTempAnm2->setEnabled(1);
-
-            if (isC55) {
+            if (pContext->mUnkC55) {
                 mpLayout->bindAnmObjToPane(mpAnm3, mpPane3, true);
-
-                RPSysLytAnmObj* pTempAnm3 = mpAnm3;
-                pTempAnm3->setFrame(pTempAnm3->getStartFrame());
-                pTempAnm3->setFlags(0);
-                pTempAnm3->setEnabled(1);
-
+                mpAnm3->play();
                 mpPane3->SetVisible(true);
             } else {
                 mpPane3->SetVisible(false);
@@ -213,27 +199,27 @@ void RPBowEventTextLayout::Calc(const RPSportsLayoutArg* pArg) {
     }
 
     s32 fieldC3C = pContext->field_0xC3C;
-    bool bActive;
+    int active;
 
     if (fieldC3C == -1) {
-        bActive = true;
+        active = 1;
         mpTextBoxes[1][0]->setMessage(mpMessage, 0x659C, 0, 0);
         mpTextBoxes[1][1]->setMessage(mpMessage, 0x659C, 0, 0);
     } else {
-        bActive = true;
-        s32 pluralOffset = !RPSysStringUtility::IsSingular(fieldC3C) + 2;
+        active = 1;
+        u32 isPlural = !RPSysStringUtility::IsSingular(fieldC3C);
 
         wchar_t buffer[32];
         RPSysStringUtility::GetStringHalfSizeNumber(fieldC3C, buffer, 32, false);
 
-        mpTextBoxes[1][0]->setMessage(mpMessage, 0x659A, pluralOffset, 1, buffer);
-        mpTextBoxes[1][1]->setMessage(mpMessage, 0x659A, pluralOffset, 1, buffer);
+        mpTextBoxes[1][0]->setMessage(mpMessage, 0x659A, isPlural + 2, 1, buffer);
+        mpTextBoxes[1][1]->setMessage(mpMessage, 0x659A, isPlural + 2, 1, buffer);
     }
 
-    mpTextBoxes[bActive][0]->SetVisible(true);
-    mpTextBoxes[bActive][1]->SetVisible(true);
-    mpTextBoxes[!bActive][0]->SetVisible(false);
-    mpTextBoxes[!bActive][1]->SetVisible(false);
+    mpTextBoxes[active][0]->SetVisible(true);
+    mpTextBoxes[active][1]->SetVisible(true);
+    mpTextBoxes[1 - active][0]->SetVisible(false);
+    mpTextBoxes[1 - active][1]->SetVisible(false);
 
     mField48++;
     mpLayout->calc();
@@ -409,9 +395,8 @@ void RPBowPowerThrowsStageLayout::Calc(const RPSportsLayoutArg* pArg) {
     mpTextBox1->setMessage(mpMessage, 0x65F6, 0, 1, buffer1);
     mpTextBox2->setMessage(mpMessage, 0x65F6, 0, 1, buffer1);
 
-    s32 max = pContext->field_0xC38 + 4;
     s32 sum = 0;
-    for (s32 i = 0; i <= max; i++) {
+    for (s32 i = 0; i <= pContext->field_0xC38 + 4; i++) {
         sum += i;
     }
 
