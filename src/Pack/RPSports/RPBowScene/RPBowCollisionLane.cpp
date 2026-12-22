@@ -81,6 +81,7 @@ extern "C" {
 extern f32 lbl_804BF9C0;
 extern f32 lbl_804BF9C4;
 
+void fn_8031617C(void* pSound, int type, f32 strength, f32 pitch);
 void fn_803281C4(PinPhysicsBody* pBody, const nw4r::math::VEC3& rPoint,
                  const nw4r::math::VEC3& rForce, f32 scale, int linear,
                  int angular);
@@ -536,6 +537,181 @@ void RPBowLane::VF_0x30(PinPhysicsBody* pPin, nw4r::math::MTX34* pMtx) {
                                    -z), -1.0f, 1, 1);
         }
     }
+}
+
+static inline f32 Square(f32 x) {
+    return x * x;
+}
+
+/**
+ * @brief Builds a body's pose from its axes and position
+ */
+static inline nw4r::math::MTX34 GetBodyPose(const PinPhysicsBody* pPin) {
+    return nw4r::math::MTX34(
+        pPin->state.basisX.x, pPin->state.basisY.x, pPin->state.basisZ.x,
+        pPin->state.position.x, pPin->state.basisX.y, pPin->state.basisY.y,
+        pPin->state.basisZ.y, pPin->state.position.y, pPin->state.basisX.z,
+        pPin->state.basisY.z, pPin->state.basisZ.z, pPin->state.position.z);
+}
+
+/**
+ * @brief Collides the pins with each other
+ */
+void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
+#define PIN(i) pPinManager->pPinBodies[i]
+    for (int i = 0; i < pinCount - 1; i++) {
+        if (!PIN(i)->isActive) {
+            continue;
+        }
+
+        for (int j = i + 1; j < pinCount; j++) {
+            if (!PIN(j)->isActive) {
+                continue;
+            }
+
+            f32 x = PIN(i)->state.position.x - PIN(j)->state.position.x;
+            if (x < -5.0f || x > 5.0f) {
+                continue;
+            }
+            f32 z = PIN(i)->state.position.z - PIN(j)->state.position.z;
+            if (z < -5.0f || z > 5.0f) {
+                continue;
+            }
+            if (x * x + z * z > 25.0f) {
+                continue;
+            }
+
+            PinSubVecs* pVecsA = PIN(i)->pinVecs;
+            PinSubVecs* pVecsB = PIN(j)->pinVecs;
+            bool isNearA[16];
+            bool isNearB[16];
+            nw4r::math::VEC3 diff;
+            for (int k = 0; k < 8; k++) {
+                diff = pVecsA[k].vec1 - PIN(j)->state.position;
+                if (nw4r::math::VEC3Dot(&diff, &diff) <
+                             (2.5f + pVecsA[k].field_0x18) *
+                                 (2.5f + pVecsA[k].field_0x18)) {
+                    isNearA[k] = true;
+                } else {
+                    isNearA[k] = false;
+                }
+                diff = pVecsB[k].vec1 - PIN(i)->state.position;
+                if (nw4r::math::VEC3Dot(&diff, &diff) <
+                             (2.5f + pVecsB[k].field_0x18) *
+                                 (2.5f + pVecsB[k].field_0x18)) {
+                    isNearB[k] = true;
+                } else {
+                    isNearB[k] = false;
+                }
+            }
+
+            for (int k = 0; k < 8; k++) {
+                if (!isNearA[k]) {
+                    continue;
+                }
+
+                nw4r::math::VEC3 posA = pVecsA[k].vec1;
+                nw4r::math::VEC3 velA = pVecsA[k].vec2;
+                f32 radiusA = pVecsA[k].field_0x18;
+
+                for (int l = 0; l < 8; l++) {
+                    if (!isNearB[l]) {
+                        continue;
+                    }
+
+                    nw4r::math::VEC3 posB = pVecsB[l].vec1;
+                    nw4r::math::VEC3 velB = pVecsB[l].vec2;
+                    f32 radiusB = pVecsB[l].field_0x18;
+
+                    nw4r::math::VEC3 delta = posA - posB;
+                    f32 distSq = nw4r::math::VEC3Dot(&delta, &delta);
+                    if (distSq < (radiusA + radiusB) * (radiusA + radiusB)) {
+                        f32 dist = std::sqrt(distSq);
+                        f32 depth = 0.5f * (radiusA + radiusB - dist);
+                        nw4r::math::VEC3 normal = delta / dist;
+
+                        nw4r::math::MTX34 invA;
+                        nw4r::math::MTX34 invB;
+                        nw4r::math::MTX34 poseA = GetBodyPose(PIN(i));
+                        nw4r::math::MTX34 poseB = GetBodyPose(PIN(j));
+                        invA = *reinterpret_cast<nw4r::math::MTX34*>(
+                            &PIN(i)->unkVec_0x138);
+                        invB = *reinterpret_cast<nw4r::math::MTX34*>(
+                            &PIN(j)->unkVec_0x138);
+
+                        nw4r::math::VEC3 pointA;
+                        nw4r::math::VEC3 pointB;
+                        nw4r::math::VEC3 localA;
+                        nw4r::math::VEC3 localB;
+                        nw4r::math::VEC3 prevA;
+                        nw4r::math::VEC3 prevB;
+                        pointA = posA - normal * radiusA;
+                        pointB = posB + normal * radiusB;
+                        nw4r::math::VEC3Transform(&localA, &invA, &pointA);
+                        nw4r::math::VEC3Transform(&localB, &invB, &pointB);
+                        nw4r::math::VEC3Transform(&prevA, &PIN(i)->restMtx,
+                                                  &localA);
+                        nw4r::math::VEC3Transform(&prevB, &PIN(j)->restMtx,
+                                                  &localB);
+                        velA = pointA - prevA;
+                        velB = pointB - prevB;
+
+                        nw4r::math::VEC3 relVel = velB - velA;
+                        f32 speedA =
+                            static_cast<f32>(std::fabs(
+                                nw4r::math::VEC3Dot(&normal, &velA)));
+                        f32 speedB =
+                            static_cast<f32>(std::fabs(
+                                nw4r::math::VEC3Dot(&normal, &velB)));
+                        f32 speed =
+                            0.5f * nw4r::math::VEC3Dot(&normal, &relVel);
+                        if (speedA < lbl_804BF9C0) {
+                            speedA = lbl_804BF9C0;
+                        }
+                        if (speedB < lbl_804BF9C0) {
+                            speedB = lbl_804BF9C0;
+                        }
+
+                        f32 total = speedA + speedB;
+                        f32 shareA = speedA / total;
+                        f32 shareB = speedB / total;
+                        f32 power =
+                            depth * pData->field_68 + speed * pData->field_6C;
+                        nw4r::math::VEC3 forceA = normal * power * shareB;
+                        nw4r::math::VEC3 forceB = -normal * power * shareA;
+                        if (speed > 0.0f) {
+                            forceA += normal * pData->field_C0 * speed;
+                            forceB += -normal * pData->field_C0 * speed;
+                        }
+
+                        fn_803281C4(PIN(i), posA - normal * radiusA, forceA,
+                                    pData->field_C4, 1, 1);
+                        fn_803281C4(PIN(j), posB + normal * radiusB, forceB,
+                                    pData->field_C4, 1, 1);
+
+                        if (!(PIN_HIT(PIN(i))->pinSoundFlags[j / 30] &
+                              1 << j % 30) &&
+                            pData->field_245) {
+                            f32 volume = (speed - pData->field_224) /
+                                         (pData->field_228 - pData->field_224);
+                            if (volume > 0.0f) {
+                                if (volume > 1.0f) {
+                                    volume = 1.0f;
+                                }
+                                fn_8031617C(PIN_HIT(PIN(i))->pSound,
+                                            flag_0x2078, volume, volume);
+                                PIN_HIT(PIN(i))->pinSoundFlags[j / 30] |=
+                                    1 << j % 30;
+                                PIN_HIT(PIN(j))->pinSoundFlags[i / 30] |=
+                                    1 << i % 30;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+#undef PIN
 }
 
 static inline const f32& GetBallRadius(const RPBowBallView* pBall) {
