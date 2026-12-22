@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPUtility/RPUtlRandom.h>
+#include <Pack/RPUtility/RPUtlVec.h>
 
 #include <nw4r/math.h>
 
@@ -94,24 +95,24 @@ public:
      * @return Whether the segment crosses the plane
      */
     static bool IntersectSegmentPlane(nw4r::math::VEC3* pOut,
-                                      const nw4r::math::VEC3& rPoint,
-                                      const nw4r::math::VEC3& rNormal,
-                                      const nw4r::math::VEC3& rStart,
-                                      const nw4r::math::VEC3& rEnd);
+                                      const RPUtlVec3& rPoint,
+                                      const RPUtlVec3& rNormal,
+                                      const RPUtlVec3& rStart,
+                                      const RPUtlVec3& rEnd);
 
     /**
      * @brief Projects a vector onto an axis
      * @return Projection factor along the axis
      */
-    static f32 Project(const nw4r::math::VEC3& rVec,
-                       const nw4r::math::VEC3& rAxis,
+    static f32 Project(const RPUtlVec3& rVec,
+                       const RPUtlVec3& rAxis,
                        nw4r::math::VEC3* pOut);
 
     /**
      * @brief Projects a vector onto an axis
      */
-    static nw4r::math::VEC3 Project(const nw4r::math::VEC3& rVec,
-                                    const nw4r::math::VEC3& rAxis);
+    static RPUtlVec3 Project(const RPUtlVec3& rVec,
+                                    const RPUtlVec3& rAxis);
 
     /**
      * @brief Tests whether a segment comes within a distance of a point
@@ -122,16 +123,9 @@ public:
      * @param pDist Distance from the point to the segment
      * @param radius Distance limit
      */
-    static nw4r::math::VEC3 Sub(const nw4r::math::VEC3& rA,
-                                const nw4r::math::VEC3& rB) DECOMP_DONT_INLINE;
-    static nw4r::math::VEC3 Add(const nw4r::math::VEC3& rA,
-                                const nw4r::math::VEC3& rB) DECOMP_DONT_INLINE;
-    static nw4r::math::VEC3 Scale(const nw4r::math::VEC3& rVec, f32 scale)
-        DECOMP_DONT_INLINE;
-
-    static bool IsSegmentNear(const nw4r::math::VEC3& rStart,
-                              const nw4r::math::VEC3& rEnd,
-                              const nw4r::math::VEC3& rPoint, f32* pDist,
+    static bool IsSegmentNear(const RPUtlVec3& rStart,
+                              const RPUtlVec3& rEnd,
+                              const RPUtlVec3& rPoint, f32* pDist,
                               f32 radius);
 
 private:

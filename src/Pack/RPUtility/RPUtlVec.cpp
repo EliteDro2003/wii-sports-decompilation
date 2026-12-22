@@ -6,12 +6,12 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
-bool RPUtlMath::IsSegmentNear(const nw4r::math::VEC3& rStart,
-                              const nw4r::math::VEC3& rEnd,
-                              const nw4r::math::VEC3& rPoint, f32* pDist,
+bool RPUtlMath::IsSegmentNear(const RPUtlVec3& rStart,
+                              const RPUtlVec3& rEnd,
+                              const RPUtlVec3& rPoint, f32* pDist,
                               f32 radius) {
-    nw4r::math::VEC3 toPoint = Sub(rPoint, rStart);
-    nw4r::math::VEC3 dir = Sub(rEnd, rStart);
+    RPUtlVec3 toPoint = rPoint - rStart;
+    RPUtlVec3 dir = rEnd - rStart;
 
     f32 t = 0.0f;
     bool degenerate = dir.LenSq() <= FLT_EPSILON;
@@ -29,7 +29,7 @@ bool RPUtlMath::IsSegmentNear(const nw4r::math::VEC3& rStart,
         t = s;
     }
 
-    nw4r::math::VEC3 diff = Sub(Scale(dir, t), toPoint);
+    RPUtlVec3 diff = dir * t - toPoint;
     *pDist = PSVECMag(diff);
 
     if (*pDist > radius) {
@@ -39,59 +39,57 @@ bool RPUtlMath::IsSegmentNear(const nw4r::math::VEC3& rStart,
     }
 }
 
-nw4r::math::VEC3 RPUtlMath::Project(const nw4r::math::VEC3& rVec,
-                                    const nw4r::math::VEC3& rAxis) {
-    return Scale(rAxis, nw4r::math::VEC3Dot(&rVec, &rAxis) /
-                            nw4r::math::VEC3LenSq(&rAxis));
+RPUtlVec3 RPUtlMath::Project(const RPUtlVec3& rVec,
+                                    const RPUtlVec3& rAxis) {
+    return rAxis * (nw4r::math::VEC3Dot(&rVec, &rAxis) /
+                    nw4r::math::VEC3LenSq(&rAxis));
 }
 
-f32 RPUtlMath::Project(const nw4r::math::VEC3& rVec,
-                       const nw4r::math::VEC3& rAxis,
+f32 RPUtlMath::Project(const RPUtlVec3& rVec,
+                       const RPUtlVec3& rAxis,
                        nw4r::math::VEC3* pOut) {
     f32 t = nw4r::math::VEC3Dot(&rVec, &rAxis) / nw4r::math::VEC3LenSq(&rAxis);
-    *pOut = Scale(rAxis, t);
+    *pOut = rAxis * t;
     return t;
 }
 
-nw4r::math::VEC3 RPUtlMath::Scale(const nw4r::math::VEC3& rVec, f32 scale) {
-    return nw4r::math::VEC3(rVec.x * scale, rVec.y * scale, rVec.z * scale);
+RPUtlVec3 RPUtlVec3::operator*(f32 scale) const {
+    return RPUtlVec3(x * scale, y * scale, z * scale);
 }
 
-nw4r::math::VEC3 RPUtlMath::Add(const nw4r::math::VEC3& rA,
-                                const nw4r::math::VEC3& rB) {
-    nw4r::math::VEC3 out;
-    nw4r::math::VEC3Add(&out, &rA, &rB);
+RPUtlVec3 RPUtlVec3::operator+(const nw4r::math::VEC3& rRhs) const {
+    RPUtlVec3 out;
+    nw4r::math::VEC3Add(&out, this, &rRhs);
     return out;
 }
 
 bool RPUtlMath::IntersectSegmentPlane(nw4r::math::VEC3* pOut,
-                                      const nw4r::math::VEC3& rPoint,
-                                      const nw4r::math::VEC3& rNormal,
-                                      const nw4r::math::VEC3& rStart,
-                                      const nw4r::math::VEC3& rEnd) {
-    nw4r::math::VEC3 dir = Sub(rEnd, rStart);
+                                      const RPUtlVec3& rPoint,
+                                      const RPUtlVec3& rNormal,
+                                      const RPUtlVec3& rStart,
+                                      const RPUtlVec3& rEnd) {
+    RPUtlVec3 dir = rEnd - rStart;
 
     f32 denom = nw4r::math::VEC3Dot(&dir, &rNormal);
     if (0.0f == denom) {
         return false;
     }
 
-    nw4r::math::VEC3 toPoint = Sub(rPoint, rStart);
+    RPUtlVec3 toPoint = rPoint - rStart;
     f32 t = nw4r::math::VEC3Dot(&rNormal, &toPoint) / denom;
 
     if (t < 0.0f || 1.0f < t) {
         return false;
     }
 
-    nw4r::math::VEC3 offset = Scale(dir, t);
-    *pOut = Add(rStart, offset);
+    RPUtlVec3 offset = dir * t;
+    *pOut = rStart + offset;
     return true;
 }
 
-nw4r::math::VEC3 RPUtlMath::Sub(const nw4r::math::VEC3& rA,
-                                const nw4r::math::VEC3& rB) {
-    nw4r::math::VEC3 out;
-    nw4r::math::VEC3Sub(&out, &rA, &rB);
+RPUtlVec3 RPUtlVec3::operator-(const nw4r::math::VEC3& rRhs) const {
+    RPUtlVec3 out;
+    nw4r::math::VEC3Sub(&out, this, &rRhs);
     return out;
 }
 

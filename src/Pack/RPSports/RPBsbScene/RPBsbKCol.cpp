@@ -30,8 +30,8 @@ BOOL RPBsbKCol::Check(Result* pResult, const nw4r::math::VEC3* pPos,
         return FALSE;
     }
 
-    nw4r::math::VEC3 min(0.0f, 0.0f, 0.0f);
-    nw4r::math::VEC3 max(0.0f, 0.0f, 0.0f);
+    RPUtlVec3 min(0.0f, 0.0f, 0.0f);
+    RPUtlVec3 max(0.0f, 0.0f, 0.0f);
     f32 minDepth = 10000.0f;
     int nearest = 0;
 
@@ -41,7 +41,7 @@ BOOL RPBsbKCol::Check(Result* pResult, const nw4r::math::VEC3* pPos,
             continue;
         }
 
-        nw4r::math::VEC3 push;
+        RPUtlVec3 push;
         push.x = sContacts[i].normal.x * sContacts[i].depth;
         push.y = sContacts[i].normal.y * sContacts[i].depth;
         push.z = sContacts[i].normal.z * sContacts[i].depth;
@@ -71,7 +71,7 @@ BOOL RPBsbKCol::Check(Result* pResult, const nw4r::math::VEC3* pPos,
         }
     }
 
-    pResult->push = RPUtlMath::Add(min, max);
+    pResult->push = min + max;
     pResult->attribute = sContacts[nearest].attribute;
     return TRUE;
 }

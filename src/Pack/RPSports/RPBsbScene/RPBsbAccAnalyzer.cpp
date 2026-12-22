@@ -1,5 +1,4 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbAccAnalyzer.h>
-#include <Pack/RPUtility/RPUtlMath.h>
 
 #include <egg/core/eggController.h>
 
@@ -71,7 +70,7 @@ f32 RPBsbAccAnalyzer::GetPower() {
         idx++;
         idx %= ACC_NUM;
 
-        nw4r::math::VEC3 delta = RPUtlMath::Sub(mpAccs[idx], rPrev);
+        RPUtlVec3 delta = mpAccs[idx] - rPrev;
         delta.z = 0.0f;
 
         f32 length = PSVECMag(delta);

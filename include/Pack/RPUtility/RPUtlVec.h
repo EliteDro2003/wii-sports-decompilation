@@ -29,6 +29,11 @@ public:
         z = rVec.z;
         return *this;
     }
+
+    // These are never inlined in the original
+    RPUtlVec3 operator+(const nw4r::math::VEC3& rRhs) const DECOMP_DONT_INLINE;
+    RPUtlVec3 operator-(const nw4r::math::VEC3& rRhs) const DECOMP_DONT_INLINE;
+    RPUtlVec3 operator*(f32 scale) const DECOMP_DONT_INLINE;
 };
 
 // The original has a normal copy of the destructor in RPUtlMtx.cpp, yet every
