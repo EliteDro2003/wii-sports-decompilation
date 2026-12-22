@@ -107,7 +107,7 @@ public:
     }
 
     void DrawCursor() {
-        mCursor.Draw();
+        mFrameCursor.Draw();
     }
 
 private:

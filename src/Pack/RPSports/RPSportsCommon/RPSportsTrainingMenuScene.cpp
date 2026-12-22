@@ -255,10 +255,6 @@ static inline void SetNextGame(s32 sport, s32 game) {
     pStaticMem->mUnkC = game;
 }
 
-// NOTE: The first value of x below is never used. The original's stack slots
-// for the int to float conversions show one more conversion in each function
-// than the code needs. What it converted is a guess.
-
 /**
  * @brief Slides the game select screen out and the explanation in
  */
@@ -272,8 +268,8 @@ inline void RPSportsTrainingMenuScene::CalcSlideIn() {
     mpMenu->SetPos(menuPos);
 
     f32 zero = 0.0f;
-    // TODO Fakematch: the original has one more int-to-float
-    // conversion here. What it converted is unknown.
+    // TODO Fakematch: this value is never used. The original's stack
+    // slots show one more int to float conversion here; its source is unknown.
     f32 x = frame;
     x = step * SLIDE_FRAME - step * frame;
     nw4r::math::VEC2 pos(x, zero);
@@ -295,8 +291,8 @@ inline void RPSportsTrainingMenuScene::CalcSlideOut() {
     mpExplain->SetPosition(explainPos);
 
     f32 zero = 0.0f;
-    // TODO Fakematch: the original has one more int-to-float
-    // conversion here. What it converted is unknown.
+    // TODO Fakematch: this value is never used. The original's stack
+    // slots show one more int to float conversion here; its source is unknown.
     f32 x = frame;
     x = step * (frame - SLIDE_FRAME);
     nw4r::math::VEC2 pos(x, zero);
