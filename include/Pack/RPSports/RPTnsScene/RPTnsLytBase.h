@@ -7,8 +7,8 @@
 //! @addtogroup rp_tns
 //! @{
 
-// NOTE: No official symbols exist for this class. Names are guesses. Its
-// functions are in RPTnsLayoutManager.cpp.
+// NOTE: No official symbols exist for this class. Names are guesses, and so is
+// the name of its source file.
 
 /**
  * @brief Base class for the Tennis layouts
@@ -30,7 +30,13 @@ public:
     virtual void OnCalculate();        // at 0x14
     virtual void OnUpdate();           // at 0x18
     virtual void OnDraw();             // at 0x1C
-    virtual void OnDebugDraw(u32 arg); // at 0x20
+    /**
+     * @brief Runs when the game is paused or continued
+     *
+     * @param arg Whether the pause starts
+     */
+    // at 0x20
+    virtual void OnDebugDraw(u32 /* arg */) {}
 
     void LoadResource();
     void Reset();
