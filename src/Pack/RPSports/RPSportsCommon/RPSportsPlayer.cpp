@@ -35,7 +35,7 @@ RPSportsPlayer::RPSportsPlayer()
       mIsNewMedal(0),
       mIsNewRecord(0),
       mFirstChampion(0),
-      mUnk3A(0) {
+      mIsPerfectGame(false) {
     mBoxValue1 = 0;
     mBoxValue2 = 0;
 

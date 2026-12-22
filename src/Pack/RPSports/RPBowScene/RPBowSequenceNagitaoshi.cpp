@@ -8,6 +8,8 @@
 #include <Pack/RPSports/RPBowScene/RPBowObjManager.h>
 #include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 #include <cstring>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
 
@@ -422,8 +424,6 @@ struct RPBowGameModeA {
     s32 field_0x68;                    // at 0x68
 };
 
-extern "C" void* lbl_804BF740;
-extern "C" int fn_801F93FC(void* pPlayerMgr);
 extern "C" void fn_80347BA8(RPBowModePlayers* pPlayers);
 extern "C" void fn_803305D8(void* pGameMode);
 extern "C" void fn_8032F6DC(void* pGameMode, void* pArg, RPBowModeScore* pScore);
@@ -466,7 +466,7 @@ static inline void ResetScore(RPBowModeScore* pScore, u8 arg4, s32 level,
 extern "C" void fn_80337EA4(RPBowGameModeA* pMode, s32 /* arg1 */, u8 arg2,
                             bool* pLaneFlags, u8 arg4, s32 level,
                             s32 /* arg6 */, bool arg7) {
-    if (fn_801F93FC(lbl_804BF740) == 0) {
+    if (RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer() == 0) {
         fn_80347BA8(pMode->pPlayers);
     }
 
@@ -484,9 +484,9 @@ extern "C" void fn_80337EA4(RPBowGameModeA* pMode, s32 /* arg1 */, u8 arg2,
     pMode->field_0x38 = 0;
 
     ResetScore(pMode->pScore, arg4, level,
-               pMode->pPlayers->entries[fn_801F93FC(lbl_804BF740)]);
+               pMode->pPlayers->entries[RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer()]);
 
-    pMode->pScore->player = fn_801F93FC(lbl_804BF740);
+    pMode->pScore->player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     pMode->pLane->field_0x294C = 3;
     pMode->pLane->fn_80327330(&pMode->pScore->pinsA);
     pMode->pLane->resetPinSetterState(0);

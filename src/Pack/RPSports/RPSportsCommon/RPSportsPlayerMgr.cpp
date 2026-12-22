@@ -1,39 +1,16 @@
 #include <Pack/RPSystem/RPSysPlayerMgr.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerList.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 // The functions are written in reverse address order (-inline deferred).
 
-// TODO: Use RPSportsPlayerList.h once its unit is written. Until then this
-// declares only its virtual functions, and the rest is reached through the
-// placeholder names.
-class RPSportsPlayerList {
-public:
-    virtual ~RPSportsPlayerList(); // at 0x8
-    virtual void CreateIcons();    // at 0xC
-    virtual void LoadIcons();      // at 0x10
-};
-
-extern "C" {
-bool fn_801F6EBC(RPSportsPlayerList* pList);
-void fn_801F6EC4(RPSportsPlayerList* pList);
-void fn_801F6ECC(RPSportsPlayerList* pList);
-void fn_801F6ED4(RPSportsPlayerList* pList, int sport);
-RPSportsPlayer* fn_801F6F1C(RPSportsPlayerList* pList, int idx);
-RPSportsPlayer* fn_801F6F2C(RPSportsPlayerList* pList, int idx);
-RPSportsPlayerList* fn_801F704C(void* pMem);
-s32 fn_80206E1C(const RPSportsScore* pScore);
-}
+extern "C" s32 fn_80206E1C(const RPSportsScore* pScore);
 
 RPSportsPlayerMgr* RPSportsPlayerMgr::spInstance;
 
 RPSportsPlayerMgr::RPSportsPlayerMgr() : mpList(NULL), mCurrentPlayer(0) {
-    RPSportsPlayerList* pList =
-        static_cast<RPSportsPlayerList*>(operator new(0x10));
-    if (pList != NULL) {
-        pList = fn_801F704C(pList);
-    }
-    mpList = pList;
+    mpList = new RPSportsPlayerList();
 }
 
 void RPSportsPlayerMgr::CreateInstance() {
@@ -77,13 +54,13 @@ s32 RPSportsPlayerMgr::GetChannel(int idx) {
 
 RPSportsPlayer* RPSportsPlayerMgr::GetPlayer(int idx) {
     if (idx < 0) {
-        return fn_801F6F2C(mpList, mCurrentPlayer);
+        return mpList->GetPlayer(mCurrentPlayer);
     }
 
     if (RPSysPlayerMgr::GetInstance()->getPlayerNum() <= idx) {
         idx = 0;
     }
-    return fn_801F6F2C(mpList, idx);
+    return mpList->GetPlayer(idx);
 }
 
 const wchar_t* RPSportsPlayerMgr::GetProString(f32 skill) {
@@ -91,29 +68,29 @@ const wchar_t* RPSportsPlayerMgr::GetProString(f32 skill) {
 }
 
 void RPSportsPlayerMgr::IncTrainingPlayCount() {
-    fn_801F6F2C(mpList, mCurrentPlayer)->IncTrainingPlayCount();
+    mpList->GetPlayer(mCurrentPlayer)->IncTrainingPlayCount();
 }
 
 void RPSportsPlayerMgr::SetScore(const RPSportsScore& rScore, int idx) {
     RPSportsPlayer* pRecord;
     int i = idx;
     if (idx < 0) {
-        pRecord = fn_801F6F1C(mpList, mCurrentPlayer);
+        pRecord = mpList->GetRecord(mCurrentPlayer);
     } else {
         if (RPSysPlayerMgr::GetInstance()->getPlayerNum() <= i) {
             i = 0;
         }
-        pRecord = fn_801F6F1C(mpList, i);
+        pRecord = mpList->GetRecord(i);
     }
 
     RPSportsPlayer* pPlayer;
     if (idx < 0) {
-        pPlayer = fn_801F6F2C(mpList, mCurrentPlayer);
+        pPlayer = mpList->GetPlayer(mCurrentPlayer);
     } else {
         if (RPSysPlayerMgr::GetInstance()->getPlayerNum() <= idx) {
             idx = 0;
         }
-        pPlayer = fn_801F6F2C(mpList, idx);
+        pPlayer = mpList->GetPlayer(idx);
     }
 
     RPSportsScore score = rScore;
@@ -138,18 +115,18 @@ void RPSportsPlayerMgr::SetScore(const RPSportsScore& rScore, int idx) {
 RPSportsScore RPSportsPlayerMgr::GetBestScore(int idx) {
     RPSportsPlayer* pRecord;
     if (idx < 0) {
-        pRecord = fn_801F6F1C(mpList, mCurrentPlayer);
+        pRecord = mpList->GetRecord(mCurrentPlayer);
     } else {
         if (RPSysPlayerMgr::GetInstance()->getPlayerNum() <= idx) {
             idx = 0;
         }
-        pRecord = fn_801F6F1C(mpList, idx);
+        pRecord = mpList->GetRecord(idx);
     }
     return pRecord->GetBestScore();
 }
 
 void RPSportsPlayerMgr::SetSport(int sport) {
-    fn_801F6ED4(mpList, sport);
+    mpList->SetSport(sport);
 }
 
 void RPSportsPlayerMgr::SetCurrentPlayer(int idx) {
@@ -157,10 +134,10 @@ void RPSportsPlayerMgr::SetCurrentPlayer(int idx) {
 }
 
 void RPSportsPlayerMgr::Save() {
-    fn_801F6ECC(mpList);
-    fn_801F6EC4(mpList);
+    mpList->SaveAllData();
+    mpList->SaveAsync();
 }
 
 bool RPSportsPlayerMgr::IsSaveFinish() {
-    return fn_801F6EBC(mpList);
+    return mpList->IsSaveFinish();
 }

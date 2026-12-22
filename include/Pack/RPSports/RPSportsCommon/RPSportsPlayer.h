@@ -123,7 +123,7 @@ public:
     u8 mUnk2A[10];                    // at 0x2A
     u8 mNewMedalLevel[5];             // at 0x34
     u8 mFirstChampion;                // at 0x39
-    u8 mUnk3A;                        // at 0x3A
+    bool mIsPerfectGame;              // at 0x3A (set by Bowling)
 };
 
 //! @}
