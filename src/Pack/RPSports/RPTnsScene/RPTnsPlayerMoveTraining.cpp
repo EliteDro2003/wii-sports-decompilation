@@ -79,7 +79,7 @@ void RPTnsPlayerMoveTraining::VF_0x48() {
     } else {
         unk2E8 = 0.0f;
     }
-    unk2E8 *= mpPlayer->mWalkSpeed;
+    unk2E8 *= mpPlayer->mAbility.walkSpeed;
 }
 
 /**

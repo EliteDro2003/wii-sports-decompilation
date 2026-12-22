@@ -88,7 +88,7 @@ void RPTnsPlayerMoveNormal::VF_0x48() {
 
         if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState ==
             2) {
-            if (!mpPlayer->IsHitTeam() ||
+            if (!mpPlayer->IsTurn() ||
                 pos.z - mpPlayer->GetPos()->z >= 12.5f) {
                 if (mpPlayer->GetFormation()) {
                     VF_0x4C();
@@ -111,7 +111,7 @@ void RPTnsPlayerMoveNormal::VF_0x48() {
         unk2E8 = 0.0f;
     }
 
-    unk2E8 *= (0.5f + 0.5f * unk48) * mpPlayer->mWalkSpeed;
+    unk2E8 *= (0.5f + 0.5f * unk48) * mpPlayer->mAbility.walkSpeed;
 }
 
 /**
@@ -123,7 +123,7 @@ void RPTnsPlayerMoveNormal::VF_0x4C() {
     nw4r::math::VEC3 from = mpTarget->pos;
     nw4r::math::VEC3 to;
     nw4r::math::VEC3Sub(&to, &sPositions[4], &from);
-    nw4r::math::VEC3Scale(&to, &to, mpPlayer->mReturnRate);
+    nw4r::math::VEC3Scale(&to, &to, mpPlayer->mAbility.returnSpeed);
     nw4r::math::VEC3Add(&to, &to, &from);
 
     SetTargets(to, 0.0f, 3);
@@ -149,7 +149,7 @@ void RPTnsPlayerMoveNormal::VF_0x4C() {
         }
 
         nw4r::math::VEC3Sub(&to, &to, &from);
-        nw4r::math::VEC3Scale(&to, &to, mpPlayer->mReturnRate);
+        nw4r::math::VEC3Scale(&to, &to, mpPlayer->mAbility.returnSpeed);
         nw4r::math::VEC3Add(&mTargets[cTargetNum - 1].pos, &to, &from);
     }
 }
