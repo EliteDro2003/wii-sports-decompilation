@@ -72,7 +72,8 @@ void RPBowSequenceEditor::fn_8034C8D4(RPBowObjManager* objectManager,
  *
  * @param frame Rack size index: the rack has frame + 3 rows
  */
-void RPBowSequenceEditor::fn_8034C6B0(int, int, u8* param3, int, int frame) {
+void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
+                                    bool) {
     if (frame < 0) {
         frame = 9;
     }
@@ -103,7 +104,7 @@ void RPBowSequenceEditor::fn_8034C6B0(int, int, u8* param3, int, int frame) {
     objectManager->setAlternateMode(1);
 }
 
-void RPBowSequenceEditor::fn_8034C6AC() {}
+void RPBowSequenceEditor::VF_0x14() {}
 
 // Whether pin i is standing; pins past the lane's count never are
 static inline bool IsPinActive(RPBowLane* pLane, int i) {
@@ -134,7 +135,7 @@ static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int i,
  * @brief Per-frame update: moves the camera along its animation, sets the
  * alley mode from the rack size, and places the Power Throws pins
  */
-int RPBowSequenceEditor::fn_8034C230() {
+BOOL RPBowSequenceEditor::Update() {
     nw4r::math::MTX34 mtx;
 
     laneData->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
@@ -189,7 +190,7 @@ int RPBowSequenceEditor::fn_8034C230() {
 /**
  * @brief Runs debug actions for the scene
  */
-void RPBowSequenceEditor::fn_8034C1AC(u32 state, int p3) {
+void RPBowSequenceEditor::DebugAction(u32 state, int p3) {
     if (p3 == 2) {
         objectManager->updateRenderModeAlpha(state, 1.0f);
     }

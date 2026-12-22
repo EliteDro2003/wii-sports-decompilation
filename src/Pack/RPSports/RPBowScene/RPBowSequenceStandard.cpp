@@ -154,58 +154,14 @@ extern "C" int fn_803248F8(RPBowLane* pLane);
 extern "C" void resetPinSetterState__9RPBowLaneFb(RPBowLane* pLane,
                                                    bool isSecondThrow);
 
-// The whole standard game flow
-struct RPBowGameSequence {
-    void* vtable;                           // at 0x0
-    RPBowSequenceUi* pUi;                   // at 0x4
-    RPBowObjManager* pObjMgr;               // at 0x8
-    RPBowPlayer* pPlayer;                   // at 0xC
-    RPBowCamera* pCamera;                   // at 0x10
-    RPBowGameScore* pScore;                 // at 0x14
-    RPBowSequenceAim* pAim;                 // at 0x18
-    RPBowLaneManager* pLanes;               // at 0x1C
-    void* pSwing;                           // at 0x20
-    RPBowNPCManager* pNpcs;                 // at 0x24
-    RPBowSequenceControllers* pControllers; // at 0x28
-    RPSportsBaseScene* pScene;              // at 0x2C
-    RPBowSequenceActor* pActor;             // at 0x30
-    RPBowSoundObject* pSound;               // at 0x34
-    u8 field_0x38;                          // at 0x38
-    int mode;                               // at 0x3C
-    int timer;                              // at 0x40
-    int rollCount;                          // at 0x44
-    int rollTimer;                          // at 0x48
-    u8 field_0x4C;                          // at 0x4C
-    const u8* pPositions;                   // at 0x50
-    u8 field_0x54;                          // at 0x54
-    u8 field_0x55;                          // at 0x55
-    u8 field_0x56;                          // at 0x56
-    u8 field_0x57;                          // at 0x57
-    f32 aimPosition;                        // at 0x58
-    f32 aimRotation;                        // at 0x5C
-    int idleCount;                          // at 0x60
-    u8 field_0x64;                          // at 0x64
-    int outroType;                          // at 0x68
-    int skipCount;                          // at 0x6C
-    u8 field_0x70;                          // at 0x70
-    u8 isSplit;                             // at 0x71
-    u8 field_0x72;                          // at 0x72
-    int exitTimer;                          // at 0x74
+// fn_803248F8 is defined as a C function in RPBowLane.cpp
+inline int RPBowSequenceStandard::CountMovingPins() {
+    return ::fn_803248F8(pLanes->pLanes[0]);
+}
 
-    void ChangeMode(int next) {
-        mode = next;
-        timer = -1;
-    }
-
-    // fn_803248F8 is defined as a C function in RPBowLane.cpp
-    int CountMovingPins() {
-        return ::fn_803248F8(pLanes->pLanes[0]);
-    }
-
-    RPBowSoundView* GetSound() {
-        return reinterpret_cast<RPBowSoundView*>(pSound);
-    }
-};
+inline RPBowSoundView* RPBowSequenceStandard::GetSound() {
+    return reinterpret_cast<RPBowSoundView*>(pSound);
+}
 
 // The scene parts the debug handler touches
 struct RPBowDebugSceneC {
@@ -636,7 +592,7 @@ extern "C" void fn_8032C144(RPBowIntroSceneC* pScene);
 extern "C" void fn_8032BA7C(RPBowRollSceneC* pScene);
 extern "C" void fn_8032B6B4(RPBowResultSceneC* pScene);
 extern "C" void fn_8032E528(RPBowMainSceneC* pScene);
-extern "C" void fn_8032C39C(RPBowGameSequence* pSeq);
+extern "C" void fn_8032C39C(RPBowSequenceStandard* pSeq);
 extern "C" void fn_803274A4(PinStatus* pDst, const PinStatus* pSrc);
 extern "C" void fn_80324AA8(PinStatus* pPins);
 extern "C" void fn_80324AF4(PinStatus* pPins, int num);
@@ -665,7 +621,7 @@ extern "C" {
 /**
  * @brief Sets up the game flow and creates its sound objects
  */
-void fn_8032F2B8(RPBowGameSequence* pSeq, RPSportsBaseScene* pScene,
+void fn_8032F2B8(RPBowSequenceStandard* pSeq, RPSportsBaseScene* pScene,
                  RPBowSequenceControllers* pControllers,
                  RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
                  RPBowPlayer* pPlayer, RPBowCamera* pCamera,
@@ -690,14 +646,17 @@ void fn_8032F2B8(RPBowGameSequence* pSeq, RPSportsBaseScene* pScene,
 /**
  * @brief Resets the game state for a new game
  */
-void fn_8032EFFC(RPBowGameManagerResetC* pMgr, int playerNum, u8 arg2,
-                 const u8* pPlayerIds, u8 arg4, int, int lastFrame) {
+void RPBowSequenceStandard::StartGame(int playerNum, u8 debugStop,
+                                      u8* pPositions, u8 allStrike, int,
+                                      int limit, bool) {
+    RPBowGameManagerResetC* pMgr =
+        reinterpret_cast<RPBowGameManagerResetC*>(this);
     fn_80347BA8(pMgr->pControllers);
 
     RPBowScoreResetC* pScore = pMgr->pScore;
     pMgr->mode = 0;
     pMgr->timer = 0;
-    pScore->pPlayerIds = pPlayerIds;
+    pScore->pPlayerIds = pPositions;
     pScore->frame = 0;
     pScore->throwNum = 0;
     pScore->player = 0;
@@ -705,12 +664,12 @@ void fn_8032EFFC(RPBowGameManagerResetC* pMgr, int playerNum, u8 arg2,
     pScore->results[0] = pScore->results[1] = pScore->results[2] =
         pScore->results[3] = -1;
     pScore->field_0x48 = 10;
-    pScore->lastFrame = lastFrame >= 0 ? lastFrame : 9;
+    pScore->lastFrame = limit >= 0 ? limit : 9;
     pScore->field_0x1C = 0;
     pScore->field_0x1D = 0;
     pScore->field_0x20 = 0;
     pScore->playerNum = playerNum;
-    pScore->field_0x24 = arg4;
+    pScore->field_0x24 = allStrike;
 
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 11; j++) {
@@ -724,16 +683,16 @@ void fn_8032EFFC(RPBowGameManagerResetC* pMgr, int playerNum, u8 arg2,
     fn_8032F6C0(pMgr->pModeState, pMgr->pModeVal5, pMgr->pScore);
     fn_803231A4(pMgr->pOwner, pMgr->pControllers, pMgr->pHolder,
                 pMgr->pLanes->pLanes[0], pMgr->field_0xC,
-                *pPlayerIds, 0.0f);
+                *pPositions, 0.0f);
     pMgr->pContext->linkNpcLanes(pMgr->pLanes, pMgr->pObjMgr);
     pMgr->pCamTransform->resetCameraTransform();
-    pMgr->field_0x4C = arg2;
+    pMgr->field_0x4C = debugStop;
 
     for (int i = 0; i < playerNum; i++) {
-        pMgr->pObjMgr->setLaneGroupVisibility(i, pPlayerIds[i]);
+        pMgr->pObjMgr->setLaneGroupVisibility(i, pPositions[i]);
     }
 
-    pMgr->pPlayerIds = pPlayerIds;
+    pMgr->pPlayerIds = pPositions;
 
     for (int i = 0; i < 4; i++) {
         pMgr->pObjMgr->entities.playerLaneNpcs[i]->hideActiveBowler();
@@ -757,14 +716,15 @@ void fn_8032EFFC(RPBowGameManagerResetC* pMgr, int playerNum, u8 arg2,
     gGameStateFlag1_804BF9E8 = false;
 }
 
-void fn_8032EFF8() {}
+void RPBowSequenceStandard::VF_0x14() {}
 
 /**
  * @brief Runs one frame of the Bowling game mode
  *
  * @return Whether the game has ended
  */
-BOOL fn_8032EB10(RPBowMainSceneC* pScene) {
+BOOL RPBowSequenceStandard::Update() {
+    RPBowMainSceneC* pScene = reinterpret_cast<RPBowMainSceneC*>(this);
     pScene->pHolder->field_0x44 = gBowlingPhysicsData.field_1C;
     pScene->pOwner->field_0x4E8 = gBowlingPhysicsData.field_1C;
     pScene->pLanes->setLaneUnknownState(fn_80347B0C(pScene->pController));
@@ -788,7 +748,7 @@ BOOL fn_8032EB10(RPBowMainSceneC* pScene) {
             fn_8032E528(pScene);
             break;
         case 2:
-            fn_8032C39C(reinterpret_cast<RPBowGameSequence*>(pScene));
+            fn_8032C39C(reinterpret_cast<RPBowSequenceStandard*>(pScene));
             break;
         case 3:
             fn_8032C144((RPBowIntroSceneC*)pScene);
@@ -918,7 +878,8 @@ BOOL fn_8032EB10(RPBowMainSceneC* pScene) {
 /**
  * @brief Runs debug actions for the scene
  */
-void fn_8032EA58(RPBowDebugSceneC* pScene, u32 state, int action) {
+void RPBowSequenceStandard::DebugAction(u32 state, int action) {
+    RPBowDebugSceneC* pScene = reinterpret_cast<RPBowDebugSceneC*>(this);
     if (action == 2) {
         pScene->pObjMgr->updateRenderModeAlpha(
             state, pScene->pCamTransform->fn_8031B3C0());
@@ -1293,7 +1254,7 @@ static inline BOOL IsSplit(const PinStatus& rPins) {
 /**
  * @brief Runs the aim step of a throw turn
  */
-void fn_8032C39C(RPBowGameSequence* pSeq) {
+void fn_8032C39C(RPBowSequenceStandard* pSeq) {
     if (pSeq->timer == 0) {
         gGameStateFlag2_804BF9E9 = false;
         gGameStateFlag1_804BF9E8 = false;
