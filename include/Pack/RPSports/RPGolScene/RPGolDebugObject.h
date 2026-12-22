@@ -8,7 +8,8 @@
 //! @{
 
 // NOTE: No official symbols exist for this class. The name is a guess. The
-// destructor is inline, so derived destructors test `this` twice before they call ~RP_DEBUG_STUB_1.
+// destructor is inline, so derived destructors test `this` twice
+// before they call ~RP_DEBUG_STUB_1.
 
 /**
  * @brief Base of almost every golf class

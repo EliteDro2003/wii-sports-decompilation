@@ -33,8 +33,8 @@ void RPGolMath::SubXZ(RPGolVec2* pOut, const RPGolVec2& rFrom,
 }
 
 // TODO: The inlined copies match, but this one loads the 0.0f of FSqrt too
-// early. Tried: local copies, a hand-written square root, inline helpers for the
-// length and the scale, and a two-argument helper.
+// early. Tried: local copies, a hand-written square root, inline helpers for
+// the length and the scale, and a two-argument helper.
 void RPGolMath::Normalize(RPGolVec2* pVec) {
     f32 len = nw4r::math::VEC2Len(pVec);
     if (len < NW4R_MATH_FLT_MIN) {

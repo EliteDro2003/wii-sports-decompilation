@@ -79,7 +79,8 @@ public:
      */
     void CalcBillboard();
     /**
-     * @brief Gives the billboard matrix, the position and the scale to the model
+     * @brief Gives the billboard matrix, the position and the scale to the
+     * model
      */
     void UpdateBillboardMtx();
 

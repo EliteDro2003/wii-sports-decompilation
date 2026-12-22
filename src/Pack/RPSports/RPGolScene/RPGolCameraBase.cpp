@@ -135,7 +135,8 @@ void RPGolCameraBase::CalcShake() {
                                              2.0f * NW4R_MATH_PI);
         }
 
-        sShakeOffset = sShakePower * -(1.0f - nw4r::math::CosRad(sShakePhase)) / 2.0f;
+        sShakeOffset = sShakePower *
+                       -(1.0f - nw4r::math::CosRad(sShakePhase)) / 2.0f;
     } else {
         f32 offset = sShakeOffset;
         f32 diff = 0.25f + sShakePower - offset;
