@@ -2,6 +2,8 @@
 #define RP_SPORTS_BOW_CAMERA_DATA_H
 #include <Pack/types_pack.h>
 
+#include <cstring>
+
 #include <Pack/RPKernel.h>
 
 //! @addtogroup rp_bow
@@ -66,6 +68,11 @@ public:
     void calculateCameraPose(CameraState* state, const CameraAnimNode* node, f32 easedProgress);
     void debugPrintCameraInfo();
 
+    // Starts an animation from its first frame
+    void startNode(s32 nodeIndex) {
+        std::memset(&timeState, 0, sizeof(CameraTimeState));
+        currentNodeIdx = nodeIndex;
+    }
 };
 
 //! @}
