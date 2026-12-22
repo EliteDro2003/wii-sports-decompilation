@@ -69,12 +69,9 @@ public:
      * the queue is full
      */
     void PushUnique(T data) {
-        T* pTail;
-        T* pHead = mpHead;
-        pTail = mpTail;
-
-        if (!Contains(pHead, pTail, data) && Next(pTail) != pHead) {
-            *pTail = data;
+        BOOL found = Contains(mpHead, mpTail, data);
+        if (!found && Next(mpTail) != mpHead) {
+            *mpTail = data;
             mpTail = Next(mpTail);
         }
     }
@@ -115,6 +112,10 @@ private:
             }
         }
         return FALSE;
+    }
+
+    BOOL IsFull() const {
+        return Next(mpTail) == mpHead;
     }
 
     T* Next(T* p) const {
