@@ -12,14 +12,6 @@
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
-// TODO: use RPTnsConfig.h. Choices kept from the last match.
-struct RPTnsLastSelectView {
-    s32 mPlayers[4]; // at 0x0
-    s32 mButton;     // at 0x10
-    u32 unk14;
-};
-extern "C" RPTnsLastSelectView lbl_804A6000;
-
 // TODO: use RPTnsPlayerMoveSelect.h
 class RPTnsPlayerMoveSelect {
 public:
@@ -254,7 +246,7 @@ void RPTnsLytPosSelect::OnReset() {
     mpLayout->startDynAnmOut(0);
     mpLayout->unbindAllAnmObj();
 
-    Button* pButton = &mButtons[EButton_Game0 + lbl_804A6000.mButton];
+    Button* pButton = &mButtons[EButton_Game0 + RPTnsConfig::sPlayerSelect[4]];
 
     int i = PLAYER_MAX - 1;
     do {
@@ -377,7 +369,7 @@ void RPTnsLytPosSelect::OnUpdate() {
                 RPTnsPlayer* pPlayer =
                     RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(i);
 
-                nw4r::math::VEC3 pos = pPlayer->unk74;
+                nw4r::math::VEC3 pos = pPlayer->mAvatarPos;
                 pos.x += 6.5f * pPlayer->mDir.y.x;
                 pos.y += 6.5f * pPlayer->mDir.y.y;
                 pos.z += 6.5f * pPlayer->mDir.y.z;
@@ -754,7 +746,7 @@ void RPTnsLytPosSelect::UpdateButtons() {
                 mPushButton = EButton_Game0 + i;
 
                 if (!isBack) {
-                    lbl_804A6000.mButton = i;
+                    RPTnsConfig::sPlayerSelect[4] = i;
                 }
             }
             break;
