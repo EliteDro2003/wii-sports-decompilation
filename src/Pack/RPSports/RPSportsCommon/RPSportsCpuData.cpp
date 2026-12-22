@@ -2,16 +2,9 @@
 #include <Pack/RPKernel/RPSysMiddleDB.h>
 #include <Pack/RPKernel/RPSysMiddleDBGenInfo.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <RPSports/RPSportsCommon/RPSportsAppMiiManager.h>
 #include <RPSports/RPSportsCommon/RPSportsCpuData.h>
-
-// TODO: Stand-in for RPSportsBaseScene, whose members are not known yet.
-struct UnkSceneObj {
-    u8 _00[0x60];
-    RPSysMessage* pMessage; // at 0x60
-};
-
-extern "C" UnkSceneObj* lbl_804BF730;
 
 // The functions are written in reverse address order (-inline deferred).
 
@@ -130,5 +123,6 @@ s32 RPSportsCpuData::Cpu::GetBoxId() {
 }
 
 const wchar_t* RPSportsCpuData::Cpu::GetName() {
-    return lbl_804BF730->pMessage->GetMsg(19000, mIndex);
+    return RPSportsBaseScene::GetInstance()->GetMessage()->GetMsg(19000,
+                                                                mIndex);
 }

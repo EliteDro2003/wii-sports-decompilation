@@ -13,6 +13,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowWaitPlayer.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <RPSports/RPSportsCommon/RPSportsLytSkillGraph.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayer.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
@@ -265,7 +266,6 @@ struct RPBowResultSceneC {
     int timer;                           // at 0x40
 };
 
-extern "C" void fn_801EE518(RPBowSkillHolder* pHolder, int arg);
 extern bool lbl_804BF9E0;
 extern u8 lbl_804BF9D9;
 extern u8 lbl_804BF9F8;
@@ -919,7 +919,8 @@ void fn_8032B558(RPBowGameManagerC* pMgr, bool hide) {
  */
 void fn_8032B6B4(RPBowResultSceneC* pScene) {
     if (pScene->timer == 0) {
-        fn_801EE518(pScene->pSkill, 0);
+        reinterpret_cast<RPSportsBaseScene*>(pScene->pSkill)
+            ->SetPauseEnable(FALSE);
         gGameStateFlag2_804BF9E9 = false;
 
         for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {

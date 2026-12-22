@@ -264,6 +264,12 @@ public:
         }
     }
     /**
+     * @brief Tests whether a stream sound is attached
+     */
+    bool isStreamPlaying() const {
+        return mHandleStream.IsAttachedSound();
+    }
+    /**
      * @brief Stops the current stream sound
      *
      * @param frames Fade-out length

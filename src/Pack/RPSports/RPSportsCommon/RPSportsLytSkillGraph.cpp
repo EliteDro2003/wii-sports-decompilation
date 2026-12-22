@@ -10,6 +10,7 @@
 #include <Pack/RPKernel/RPSysLytTextBox.h>
 #include <Pack/RPKernel/RPSysMessage.h>
 #include <Pack/RPKernel/RPSysStringUtility.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytSkillGraph.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayer.h>
@@ -25,17 +26,6 @@
 // NOTE: Only the class name RPSportsLytSkillGraph is official (from upstream's
 // unit name). The other names are guesses. MWCC emits this file's functions in
 // reverse source order, so the definitions run from the highest address down.
-
-/**
- * @brief RPSportsBaseScene
- * @details Only the field this unit reads is known.
- */
-struct UnkSceneObj {
-    u8 _00[0x60];
-    RPSysMessage* pMessage; // at 0x60
-};
-
-extern "C" UnkSceneObj* lbl_804BF730;
 
 // Resets the GX state for layout drawing (RPGrpRenderer.cpp)
 extern "C" void fn_801AF40C();
@@ -288,7 +278,7 @@ void RPSportsLytSkillGraph::Calc() {
 
 void RPSportsLytSkillGraphPlayer::Calc(u8 alpha,
                                        const nw4r::math::VEC3& rPos) {
-    RPSysMessage* pMessage = lbl_804BF730->pMessage;
+    RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
 
     nw4r::math::VEC3 rootPos = rPos;
     if (EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE) {
