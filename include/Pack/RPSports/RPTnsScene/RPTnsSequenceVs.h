@@ -100,6 +100,15 @@ public:
     RPTnsSequenceVs() {}
     virtual ~RPTnsSequenceVs() {} // at 0x8
 
+    /**
+     * @brief Plays the voice that calls the score
+     */
+    static void PlayScoreVoice();
+    /**
+     * @brief Updates the skill and the difficulty of the players after a game
+     */
+    static void UpdateSkill();
+
 public:
     Start mStart;         // at 0x4
     GameStart mGameStart; // at 0x8

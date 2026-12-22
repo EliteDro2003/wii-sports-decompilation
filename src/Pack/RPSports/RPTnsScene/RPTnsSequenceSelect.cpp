@@ -66,7 +66,7 @@ void RPTnsSequenceSelect::PosSelect::Calc() {
         pLytPosSelect->ForcePush(RPTnsLytPosSelect::EButton_Back);
     }
 
-    TNS_WAIT_UNTIL(143, pLytPosSelect->GetEndButton() >= 0);
+    TNS_WAIT_WHILE(143, pLytPosSelect->GetEndButton() < 0);
 
     if (pLytPosSelect->GetEndButton() == RPTnsLytPosSelect::EButton_Back) {
         RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(9);
@@ -311,9 +311,9 @@ void RPTnsSequenceSelect::Intro::Calc() {
         pMain->GetDrawManager()->EnableDof();
     }
 
-    TNS_WAIT_UNTIL(
+    TNS_WAIT_WHILE(
         482,
-        RPSportsBaseScene::GetInstance()->GetLytPlayerIntro()->IsClosing());
+        !RPSportsBaseScene::GetInstance()->GetLytPlayerIntro()->IsClosing());
 
     SetNextPhase(EPhase_IntroEnd);
 }

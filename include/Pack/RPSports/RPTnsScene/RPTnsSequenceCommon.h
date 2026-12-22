@@ -106,12 +106,20 @@ public:
     void StartGame();
     void StartMatch();
 
+    /**
+     * @brief Tests whether the last point ended a game
+     */
+    BOOL IsGameEnd() const {
+        return mResult == EResult_Game || mResult == EResult_ChangeCourt ||
+               mResult == EResult_Match;
+    }
     BOOL IsScore(int score0, int score1) const {
         return mScores[0] == score0 && mScores[1] == score1;
     }
 
 public:
-    u8 _38[0x68 - 0x38];
+    int mShotNums[cTeamNum][5]; // at 0x38, number of shots (?)
+    int unk60[2];               // at 0x60
     int mScores[cTeamNum]; // at 0x68
     int mText;             // at 0x70
     int unk74;             // at 0x74
@@ -170,14 +178,14 @@ static inline void StartWhiteFade(RPSportsWipeText3D* pWipe, u8 target,
 }
 
 /**
- * @brief Leaves the phase function until a condition has been true once
+ * @brief Leaves the phase function until a condition has been false once
  *
  * @param KEY Unique key
- * @param COND Condition
+ * @param COND Condition to wait for the end of
  */
-#define TNS_WAIT_UNTIL(KEY, COND)                                              \
+#define TNS_WAIT_WHILE(KEY, COND)                                              \
     if (RPTnsMain::GetInstance()->GetSequenceManager()->IsCounterOn(KEY)) {    \
-        BOOL isWait = !(COND);                                                 \
+        BOOL isWait = COND;                                                    \
         if (isWait) {                                                          \
             return;                                                            \
         }                                                                      \

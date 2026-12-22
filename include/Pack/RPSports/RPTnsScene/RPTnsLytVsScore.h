@@ -81,6 +81,12 @@ public:
      * @brief Sets the Mii icon of one player
      */
     void SetIcon(int player, RPSysKokeshiIcon* pIcon);
+    /**
+     * @brief Tests whether the animation of the new score has ended
+     */
+    BOOL IsScoreEnd() const {
+        return mFlags & EFlag_ScoreEnd;
+    }
 
 private:
     enum EAnm {
