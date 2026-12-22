@@ -83,6 +83,14 @@ public:
     void Reset();
     void Update();
     void AddKey(u16 id, const Mtx mtx, u32 data);
+    // Only sets the position, so the rotation of the key is not valid
+    void AddKey(u16 id, const nw4r::math::VEC3& rPos, u32 data) {
+        Mtx mtx;
+        mtx[0][3] = rPos.x;
+        mtx[1][3] = rPos.y;
+        mtx[2][3] = rPos.z;
+        AddKey(id, mtx, data);
+    }
     void SeekLast();
     bool SeekKey(u16 id);
     void Play();

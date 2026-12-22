@@ -105,6 +105,20 @@ static inline f32 Clamp(f32 x, f32 min, f32 max) {
     return x;
 }
 
+static inline f32 ClampMin(f32 x, f32 min) {
+    if (x < min) {
+        x = min;
+    }
+    return x;
+}
+
+static inline f32 WrapFrame(f32 frame, f32 end) {
+    if (frame < 0.0f) {
+        frame += end;
+    }
+    return frame;
+}
+
 static inline f32 GetRatio(f32 x, f32 min, f32 max) {
     return Clamp((x - min) / (max - min), 0.0f, 1.0f);
 }
@@ -119,6 +133,17 @@ static inline f32 Dot(const nw4r::math::VEC3& rA, const nw4r::math::VEC3& rB) {
 
 static inline f32 RadToDeg(f32 rad) {
     return rad * lbl_804C1A24;
+}
+
+/**
+ * @brief Starts an animation that only moves when its frame is set
+ */
+static inline void StartAnm(RPGrpModelAnm* pAnm, u16 anm,
+                            RPTnsFrameCtrl& rFrame) {
+    pAnm->Start(RPGrpModelAnm::Anm_Chr, anm, 0.0f);
+    pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, anm, 0.0f);
+    f32 frame = rFrame.mFrame;
+    pAnm->SetFrame(RPGrpModelAnm::Anm_Chr, anm, frame);
 }
 
 /**
@@ -217,17 +242,19 @@ void RPTnsAvatar::Reset() {
 
     int i = cBlendNum - 1;
     do {
-        mBlends[i].anm = EAnm_WaitR;
-        mBlends[i].readyAnm = EAnm_WaitR;
-        mBlends[i].ratio = 1.0f;
-        mBlends[i].weight = 1.0f;
-        mBlends[i].speed = 1.0f;
+        Blend& rBlend = mBlends[i];
+        rBlend.anm = EAnm_WaitR;
+        rBlend.readyAnm = EAnm_WaitR;
+        rBlend.ratio = 1.0f;
+        rBlend.weight = 1.0f;
+        rBlend.speed = 1.0f;
     } while (--i >= 0);
 
     i = cGroundNum - 1;
     do {
-        SetVec(&mGrounds[i].pos, RPUtlDirMath::VEC3_ZERO);
-        mGrounds[i].isGround = FALSE;
+        GroundPoint& rGround = mGrounds[i];
+        SetVec(&rGround.pos, RPUtlDirMath::VEC3_ZERO);
+        rGround.isGround = FALSE;
     } while (--i >= 0);
 
     mGrounds[0].height = 0.0f;
@@ -253,11 +280,11 @@ void RPTnsAvatar::Calc() {
         RPGrpModel* pModel = mpRacket->mpDarkModel->GetModel();
         int i = pModel->GetMaterialNum() - 1;
         do {
-            RPGrpModelMaterial* pMaterial = pModel->GetMaterial(i);
+            RPGrpModelMaterial* pMaterial = pModel->GetMaterials()[i];
             pMaterial->GetMatTevColor()->SetTevColorAlpha(
-                RPGrpModelMaterial::ETevColor_Reg2, 0);
-            pMaterial->GetMatTevColor()->SetTevKColor(
-                RPGrpModelMaterial::ETevKColor_Reg0, 70, 70, 90);
+                RPGrpModelMaterial::ETevColor_Reg0, 0);
+            pMaterial->GetMatTevColor()->SetTevColor(
+                RPGrpModelMaterial::ETevColor_Reg0, 70, 70, 90);
             pMaterial->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResMatTev);
         } while (--i >= 0);
     }
@@ -281,6 +308,8 @@ void RPTnsAvatar::Calc() {
         mpHead->GetModel()->GetRecord()->SetPlay(playFrame);
         mpRacket->GetModel()->GetRecord()->SetPlay(playFrame);
         break;
+    case RPUtlMotionRecorder::STATE_STOP:
+        break;
     }
 
     mpBody->Calc();
@@ -303,8 +332,8 @@ void RPTnsAvatar::Calc() {
 
     CalcHead();
 
-    RPUtlDirMath::FromMtx(mpHand->ReferPos(), mpHand->ReferDir(),
-                          *mpRacket->GetModel()->GetWorldMtx(0));
+    const nw4r::math::MTX34* pRacketMtx = mpRacket->GetModel()->GetWorldMtx(0);
+    RPUtlDirMath::FromMtx(mpHand->ReferPos(), mpHand->ReferDir(), *pRacketMtx);
 
     mpHead->Calc();
     mpHand->Calc();
@@ -552,10 +581,10 @@ void RPTnsAvatar::CalcHead() {
 }
 
 void RPTnsAvatar::CalcRacket() {
+    RPUtlDir handDir;
     nw4r::math::MTX34 mtx;
     mpBody->GetModel()->GetWorldMtx(mRacketJoint, &mtx);
 
-    RPUtlDir handDir;
     handDir.x.x = mtx._00;
     handDir.x.y = mtx._10;
     handDir.x.z = mtx._20;
@@ -566,6 +595,7 @@ void RPTnsAvatar::CalcRacket() {
     handDir.z.y = mtx._12;
     handDir.z.z = mtx._22;
 
+    RPUtlDir swingDir;
     nw4r::math::VEC3 handPos;
     handPos.x = mtx._03 + mtx._00 * sRacketOffset.x +
                 mtx._01 * sRacketOffset.y + mtx._02 * sRacketOffset.z;
@@ -575,7 +605,7 @@ void RPTnsAvatar::CalcRacket() {
                 mtx._21 * sRacketOffset.y + mtx._22 * sRacketOffset.z;
 
     RPTnsSwing* pSwing = mpPlayer->mpSwing;
-    RPUtlDir swingDir = pSwing->mDir;
+    swingDir = pSwing->mDir;
 
     if (mpData->mHand != 0) {
         handDir.x.x = -handDir.x.x;
@@ -592,9 +622,13 @@ void RPTnsAvatar::CalcRacket() {
 }
 
 void RPTnsAvatar::CalcMotion() {
+    f32 speed;
+    f32 frame;
+    f32 end;
+    f32 ratio;
     RPGrpModelAnm* pAnm = mpBody->GetModel()->GetModelAnm();
 
-    f32 ratio = (mpPlayer->mpMove->unk48 - 0.4f) / (1.0f - 0.4f);
+    ratio = (mpPlayer->mpMove->unk48 - 0.4f) / (1.0f - 0.4f);
     if (ratio < 0.0f) {
         ratio = 0.0f;
     }
@@ -602,7 +636,7 @@ void RPTnsAvatar::CalcMotion() {
     mMotionTime++;
 
     const nw4r::math::VEC3* pVelocity = mpPlayer->GetVelocity();
-    f32 speed = GetSpeed(pVelocity);
+    speed = GetSpeed(pVelocity);
 
     switch (mMotion) {
     case EMotion_TossWait:
@@ -666,8 +700,8 @@ void RPTnsAvatar::CalcMotion() {
     if (mMotion == EMotion_WalkR || mMotion == EMotion_WalkL) {
         pFrame->mRate = mRate * (9.5f * speed);
 
-        f32 frame = pFrame->mFrame;
-        f32 end = pFrame->mEnd;
+        frame = pFrame->mFrame;
+        end = pFrame->mEnd;
         if (mPrevFrame >= 0.0f) {
             int i = ARRAY_SIZE(sStepFrames) - 1;
             do {
@@ -710,14 +744,8 @@ void RPTnsAvatar::CalcMotion() {
     pFrame->Calc();
 
     u16 anm = GetHandAnm(mBlends[0].anm);
-    pAnm->Start(RPGrpModelAnm::Anm_Chr, anm, 0.0f);
-    pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, anm, 0.0f);
-    pAnm->SetFrame(RPGrpModelAnm::Anm_Chr, anm, pFrame->mFrame);
-
-    u16 readyAnm = GetHandAnm(mBlends[0].readyAnm);
-    pAnm->Start(RPGrpModelAnm::Anm_Chr, readyAnm, 0.0f);
-    pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, readyAnm, 0.0f);
-    pAnm->SetFrame(RPGrpModelAnm::Anm_Chr, readyAnm, pFrame->mFrame);
+    StartAnm(pAnm, anm, *pFrame);
+    StartAnm(pAnm, GetHandAnm(mBlends[0].readyAnm), *pFrame);
 
     CalcBlend();
 }
@@ -728,20 +756,22 @@ void RPTnsAvatar::CalcBlend() {
     int readyAnms[cBlendNum];
     f32 weights[cBlendNum];
 
+    int i;
     f32 rest = 1.0f;
-    for (int i = 0; i < cBlendNum; i++) {
-        mBlends[i].weight += mBlends[i].speed;
-        if (mBlends[i].weight > 1.0f) {
-            mBlends[i].weight = 1.0f;
+    for (i = 0; i < cBlendNum; i++) {
+        Blend& rBlend = mBlends[i];
+        rBlend.weight += rBlend.speed;
+        if (rBlend.weight > 1.0f) {
+            rBlend.weight = 1.0f;
         }
 
-        weights[i] = rest * mBlends[i].weight;
+        weights[i] = rest * rBlend.weight;
         rest -= weights[i];
-        anms[i] = GetHandAnm(mBlends[i].anm);
-        readyAnms[i] = GetHandAnm(mBlends[i].readyAnm);
+        anms[i] = GetHandAnm(rBlend.anm);
+        readyAnms[i] = GetHandAnm(rBlend.readyAnm);
     }
 
-    int i = cBlendNum - 1;
+    i = cBlendNum - 1;
     do {
         f32 ratio;
         u8 no = i * 2;
@@ -865,9 +895,10 @@ void RPTnsAvatar::SetMotion(int motion, BOOL isForce) {
     if (isForce || anm != mBlends[0].anm) {
         mMotion = motion;
 
-        for (int i = cBlendNum - 1; i >= 1; i--) {
+        int i = cBlendNum - 1;
+        do {
             mBlends[i] = mBlends[i - 1];
-        }
+        } while (--i >= 1);
 
         RPGrpModelAnm* pAnm = mpBody->GetModel()->GetModelAnm();
         u16 handAnm = GetHandAnm(anm);
@@ -882,25 +913,6 @@ void RPTnsAvatar::SetMotion(int motion, BOOL isForce) {
         mMotionTime = 0;
         mPrevFrame = -1.0f;
     }
-}
-
-/**
- * @brief Gets how much of the pose comes from the serve animation
- */
-f32 RPTnsAvatar::GetServeWeight() const {
-    f32 sum = 0.0f;
-    f32 rest = 1.0f;
-    for (int i = 0; i < cBlendNum; i++) {
-        f32 weight = rest * mBlends[i].weight;
-        rest -= weight;
-        if (rest < 0.0f) {
-            rest = 0.0f;
-        }
-        if (GetHandAnm(mBlends[i].anm) == EAnm_Serve) {
-            sum += weight;
-        }
-    }
-    return sum;
 }
 
 void RPTnsAvatar::GetMotionAnm(int motion, int* pAnm, int* pReadyAnm) const {
@@ -1001,6 +1013,26 @@ void RPTnsAvatar::GetMotionAnm(int motion, int* pAnm, int* pReadyAnm) const {
     *pReadyAnm = readyAnm;
 }
 
+/**
+ * @brief Gets how much of the pose comes from the serve animation
+ */
+f32 RPTnsAvatar::GetServeWeight() const {
+    f32 sum = 0.0f;
+    f32 rest = 1.0f;
+    for (int i = 0; i < cBlendNum; i++) {
+        const Blend& rBlend = mBlends[i];
+        f32 weight = rest * rBlend.weight;
+        rest -= weight;
+        if (rest < 0.0f) {
+            rest = 0.0f;
+        }
+        if (GetHandAnm(rBlend.anm) == EAnm_Serve) {
+            sum += weight;
+        }
+    }
+    return sum;
+}
+
 void RPTnsAvatar::CalcGround() {
     int i = cGroundNum - 1;
     do {
@@ -1021,12 +1053,7 @@ void RPTnsAvatar::CalcGround() {
                 effect.setPos(pos);
                 effect.update();
                 mpPlayer->mpSoundObject->VF_0x60(0x22, 0);
-
-                nw4r::math::MTX34 keyMtx;
-                keyMtx._03 = pos.x;
-                keyMtx._13 = pos.y;
-                keyMtx._23 = pos.z;
-                RPTnsMain::GetInstance()->GetReplay()->AddKey(3, keyMtx, 0);
+                RPTnsMain::GetInstance()->GetReplay()->AddKey(3, pos, 0);
             }
             rGround.isGround = TRUE;
         }
