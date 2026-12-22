@@ -72,9 +72,9 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
 Bowling comes first because it was furthest along when this fork started.
 
 - [ ] Review upstream PR #176 (`RPBowManagerContext`) and the split refinements from #170
-- [ ] Camera classes: `RPBowDirector`, `RPBowCamera` and `RPBowCameraData` at 20/24 functions, not linked yet (2026-12-22)
-- [ ] Game sequences: Standard, Challenge and Nagitaoshi at 35/37 functions; linking needs real classes for their vtables (2026-12-22)
-- [ ] Input and swing handling
+- [ ] Camera classes: `RPBowDirector` and `RPBowCameraData` linked; `RPBowCamera` is one function short (2026-12-22)
+- [ ] Game sequences: real classes; Nagitaoshi and Editor linked, Standard and Challenge one function short each (2026-12-22)
+- [ ] Input and swing handling: the swing analyzer `RPBowAccAnalyzer` and `RPBowRemote` linked, `RPBowCtrl` at 7 of 10 functions (2026-12-22)
 - [ ] The rest of `RPBowScene`, to 100% `Matching`, or `Equivalent` where matching stalls
   - [x] Class bases from the vtables (`RPBowDebugObject`, `IRPSysHostIOSocket`), destructor thunk names and four split boundaries; linked `RPBowMotionBlur`, `RPBowScoreLayout`, `RPBowBallHistoryEntry` and `RPBowPerfectGameUI` (2026-12-18)
   - [x] Linked `RPBowTrajectoryGuide`; `RPBowAimGuideLayout::Calc` and `RPBowPowerThrowsPinLayout::Update` above 99.5% (2026-12-18)
@@ -84,6 +84,7 @@ Bowling comes first because it was furthest along when this fork started.
   - [x] Single-function round: linked `RPBowSequenceEditor`, `RPBowNPCManager`, `RPBowLaneManager`, `RPBowPinsetterLane`, `RPBowLytPin`, `RPBowLytPinNagitaoshi` and `RPBowNPCBall`; six more Bowling functions above 99.6% (2026-12-21)
   - [x] Near-miss round 2: linked `RPBowSound` and `RPBowLytMoveExplain`; `RPBowLytCount`, `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain, each one register or scheduling swap away (2026-12-21)
   - [x] Near-miss round 3: linked `RPBowLytCount`; `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain (2026-12-21)
+  - [x] Bowling round: 86.63% matched and 56.75% linked, 39 of 52 units; 17 functions left in 13 units (2026-12-22)
 
 **Exit:** all of Bowling builds from source (with `--non-matching` allowed).
 

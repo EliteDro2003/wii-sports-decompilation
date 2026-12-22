@@ -68,7 +68,7 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-22 after round 2: 50.12% matched overall, 40.10% fully linked (687 of 1,116 units, 8,263 of 14,122 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-22 after the Bowling round: 53.39% matched overall, 43.66% fully linked (707 of 1,116 units, 8,377 of 14,121 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Matched | Size |
 | --- | --- | --- |
@@ -218,17 +218,26 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 - RPSysSceneCreatorStripped() in RPSysSceneCreator.cpp is an invented stand-in for a stripped function (marked in the file).
 - Near-misses: RPSportsLytSkillGraph::Open (28 lines, registers; its .data/.sdata2 also differ), RPSportsPhysicalGraph::MergeMonths (4 lines, scheduling) and CalcMonth (70 lines).
 - RPSysSystem keeps the string "gameConfig.ini" with DECOMP_FORCEACTIVE; its real source is unknown. isStable and checkPauseStart (RPSysPauseMgr) are guessed names.
-- Bowling sequences: RPBowSequenceNagitaoshi is 9/9 but doesn't link. Each sequence unit's .data holds a vtable (lbl_803CA758, lbl_803CA6B0, lbl_803CA880), so they need real classes instead of C functions and structs. Nagitaoshi also needs the lane vtable lbl_803CA770 (RPBowLaneNagitaoshi).
-- Near-misses: fn_8032BA7C in RPBowSequenceStandard (7 lines), fn_80344650 in RPBowSequenceChallenge (4 lines).
-- Retypes needed: RPBowThrowLine::mIsVisible to bool; RPBowLane::resetPinSetterState parameter to bool (symbol FUc -> Fb). Both have casts in RPBowSequenceStandard for now.
 - src/Pack/RPGraphics/RPGrpModelMisc.cpp duplicates code that belongs to RPGrpModelManager. It has no split; its configure.py entry can probably go.
 - RPUtlMotionKeyBuffer (RPUtlReplay.cpp) has the same shape as RPGrpModelRecorder<T>; they may be one shared template.
-- RPBowDirector is 7/8 and links with hash OK once PinStatus (RPBowPinStatus.h) gets its real constructor (pinBits all 0xFFFFFFFF, pinCount 10). That worsens fn_80345D88, fn_803433E4 and fn_80344650 in RPBowSequenceChallenge and RPBowNPC::update until their local PinStatus variables drop the manual setup. Adapt those callers, add the constructor, set the Director to Matching.
-- Near-misses: RPBowCamera fn_8031A0E0 (98.23%), RPBowCameraData calculateCameraPose (94.11%) and initCameraAnimations (99.5%).
 - Possible fakematch in RPBowDirector fn_8032F514: a dead `f32 y` computation in the showDebugB branch. A removed debug text call is the guess.
 - `RPSportsLytVsPlayer::SetLevel` near-miss (6 instructions, registers).
 - Deferred by the owner: `RPBowLytCountNagitaoshi::Calc`, `RPBowField::Draw`, `RPBowBallModel::Draw`, `RPSportsLytBwgGlfScorecard::Calc`.
-- Not worked on in round 2: `RPBowLane`, `RPBowLaneChallenge`, `RPBowLaneNagitaoshi`, `RPBowCollisionLane` (the only one with no source yet), and `RPBowPin`, `RPBowRigid`, `RPBowObjManager`, `RPBowPlayer`. These are the two Bowling groups left in the queue.
+- Retype needed: RPBowThrowLine::mIsVisible to bool (RPBowSequenceStandard has a cast for it).
+- include/Pack/RPSports/RPBowScene/bowling.h is included by no source file, so its edits are never compiled. Consider removing it.
+- Still one function short after the Bowling round: RPBowSequenceStandard fn_8032BA7C (7 lines), RPBowSequenceChallenge fn_80344650 (4 lines), RPBowCamera fn_8031A0E0 (110 lines).
+- RPBowKCol fn_803349E0: 150 lines, float registers only; about 300 variants tried.
+- RPUtlVec: LerpBasis 156 lines, SlerpMtx 18 lines, .sdata2 order differs.
+- Quick win: RPUtlKCol CheckSphere matches once CheckSphere and TestPrism in RPUtlCollisionModel.h are const methods (rename both symbols). TestPrism stays unmatched.
+- RPBowPlayer 17/18: reset, 18 lines (the original sets r3 and r4 for setAnimation before the branch that picks r5). Link blockers: THROW_FRAMES must fall between -1.0f and 1.0f/180.0f in .sdata2; TRPSndObject (shared header) needs its full virtual list because RPBowSoundObject's vtable is in this unit.
+- RPBowObjManager 15/17: fn_80318EB0 34 lines (r16/r17 swapped), fn_80316C7C 300 lines (saved registers in the four Mii loops, data address naming).
+- fn_8031F28C's second argument is f32 time; some units still declare it as int.
+- RPBowLaneChallenge 9/10: fn_803415D8, 6 lines (the original loads field_74 before field_78; about 85 variants).
+- RPBowLane: fn_80323F30 13 lines.
+- RPBowScene 42/44: OnReset 10 lines (mode in r0 instead of r3; testing mode 1 in the else branch fixes the register but adds 2 instructions, and scores lower), OnUserDraw 6 lines (scheduling).
+- Shared code: AccHistory needs a header (copied in RPUtlAccComplementer, RPUtl_801C72A0, RPBowAccAnalyzer); fn_801C67B8 arguments are probably (history, f32, f32, int); eggAudio3DMgr.h needs a camera count getter (0x850); RPUtlLytAnmSocket (4 bytes) should be split from RPUtlLayoutSimpleAnm; RPGrpDrawPathLightMap needs a texture manager getter.
+- RPBowCtrl 7/10: fn_8032212C 50 lines and fn_80320EFC 348 lines (registers only; the inlined GetStraightRate and GetSpeedValue put index and table in the wrong registers), fn_80321FB0 26 lines (the original steps two row pointers). Notes in the source.
+- RPBowLane::fn_80324DD0 most likely takes its VEC3 by value (RPBowNPC and RPBowCtrl use local by-value helpers for it).
 
 ## Open decisions
 
@@ -239,6 +248,15 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 ## Session log
 
 Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-22 (Bowling round)**
+  - Six agents worked every Bowling unit that was not linked yet, apart from the three deferred by the owner. All branches are merged into `master`.
+  - **Bowling: 44.69% to 86.63% matched, 11.03% to 56.75% linked, 499 to 611 of 628 functions, 19 to 39 of 52 units.** Overall 50.12% to 53.39% matched and 40.10% to 43.66% linked. Hash OK, 0 functions worse. One symbol was removed on purpose: `fn_8034F56C` was the dead return of the function before it.
+  - Newly linked: the director, Nagitaoshi sequence, camera data, score calculation, remote, idle animation, audience, pinsetter, NPC move, pin model, challenge data, layout text and manager, lane collision, Nagitaoshi lane, pins, rigid bodies, NPC players, NPCs and the swing analyzer.
+  - The other 13 units have 17 functions left between them, most with register or scheduling differences. Each is listed in Open follow-ups.
+  - Shared fixes: `calcRand` stores the seed and then returns it (this solved `RandI` and `RandF`), `EGG::Vector3f(const VEC3&)` copies component by component, `PhysicsBody` has its real virtual functions, and the sequences and lanes are real classes. Many names are guesses, marked as such. Nothing was run in game.
+  - How agents work now: they no longer run full builds. They check whole units with `match.py`, commit each `Matching` flip on its own and report the hash. The main session merges several branches and runs one full build with the gate. `match.py unit` only judges units set to `Matching`, so the gate is still what catches a worse function in an unfinished unit.
+  - Next: the near-misses in Open follow-ups (many units are one function short), or the next sport in ROADMAP.md.
 
 - **2026-12-22 (`match.py unit`)**
   - New command `python tools/match.py unit <unit>` (code in `tools/unit_check.py`). It predicts from single objects whether a unit is safe to mark `Matching`, by simulating the link for that unit and comparing the bytes with the original DOL. See "Checking a unit before marking it Matching" in [docs/matching.md](docs/matching.md).
@@ -255,7 +273,7 @@ Newest first. One entry per working session: what changed, what's next.
   - Many class, member and helper names from this round are guesses, marked as such in the headers. Nothing was run in game.
   - About 180 new MWCC notes are in [docs/matching.md](docs/matching.md), grouped by area.
   - How agents work now: one worktree and branch each (`.sync/n-<name>`, `sc/n-<name>`), at most eight agents and one full build at a time so other sessions keep cores and RAM. `.sync/fullbuild.py` queues builds and compares with the master commit the branch contains. `.sync/merge.sh`, `.sync/land.sh` and `.sync/rmwt.sh` merge, check and clean up. These scripts are local and not in the repository.
-  - Next: the two Bowling groups that were not started, then the near-misses in Open follow-ups.
+  - Next: the two Bowling groups that were not started (done in the Bowling round above), then the near-misses in Open follow-ups.
 
 - **2026-12-21 (near-miss round, fork survey, daily sync)**
   - Seven agents worked the near-miss functions in worktrees, one group of units each; all seven branches are merged into `master`, and the full build hashes to `8bb42297…` after each merge. Overall 38.44% to 38.67% matched, 31.44% to 31.62% linked, 586 to 591 units linked. RP Utility 59.79% to 66.59% matched (26.31% to 31.02% linked).

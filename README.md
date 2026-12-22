@@ -43,7 +43,7 @@ ogws is released under [CC0 1.0](LICENSE). This fork keeps that license.
 | --------------- | ------------------------------------------ |
 | US (Revision 1) | `8bb422971b88b5551a37de98db69557df7b46637` |
 
-On 22 December 2026, a local build was 50.12% matched and 40.10% linked (687 of 1,116 units).
+On 22 December 2026, a local build was 53.39% matched and 43.66% linked (707 of 1,116 units).
 [progress/latest.md](progress/latest.md) compares this fork with upstream and the tracked forks.
 [HANDOFF.md](HANDOFF.md) describes the current state, and [ROADMAP.md](ROADMAP.md) describes the plan.
 
