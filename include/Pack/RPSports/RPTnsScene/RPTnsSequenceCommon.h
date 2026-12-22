@@ -165,7 +165,8 @@ static inline int Round(f32 x) {
  */
 static inline void FinishPhysical(f32 score) {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
-    pStaticMem->SetCurrentPhysicalScore(Round(1000.0f * score));
+    f32 points = 1000.0f * score;
+    pStaticMem->SetCurrentPhysicalScore(Round(points));
     pStaticMem->ChangePhysicalScene();
 }
 

@@ -29,8 +29,8 @@
  */
 void RPTnsSequenceNeraiuchi::Start::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
-    RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
+    RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
     int player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
 
     if (IsFirst(107)) {
@@ -62,9 +62,9 @@ void RPTnsSequenceNeraiuchi::Start::Calc() {
  */
 void RPTnsSequenceNeraiuchi::GameStart::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
-    RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
-    RPTnsRuleNeraiuchi* pRule = pMain->GetSequenceManager()->mpRuleNeraiuchi;
+    RPTnsConfig* pConfig = RPTnsConfig::GetInstance();
+    RPTnsRuleNeraiuchi* pRule = pMain->GetSequenceManager()->GetRuleNeraiuchi();
 
     if (IsFirst(142)) {
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags &=
@@ -99,7 +99,7 @@ void RPTnsSequenceNeraiuchi::GameStart::Calc() {
  */
 void RPTnsSequenceNeraiuchi::Play::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
-    RPTnsRuleNeraiuchi* pRule = pMain->GetSequenceManager()->mpRuleNeraiuchi;
+    RPTnsRuleNeraiuchi* pRule = pMain->GetSequenceManager()->GetRuleNeraiuchi();
 
     if (pMain->GetLayoutManager()->mpLytTrainingPoint != NULL) {
         pMain->GetLayoutManager()->mpLytTrainingPoint->SetPoint(pRule->mHitNum);
@@ -159,7 +159,7 @@ void RPTnsSequenceNeraiuchi::Result::Calc() {
 void RPTnsSequenceNeraiuchi::PhysicalResult::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
-    RPTnsRuleNeraiuchi* pRule = pMain->GetSequenceManager()->mpRuleNeraiuchi;
+    RPTnsRuleNeraiuchi* pRule = pMain->GetSequenceManager()->GetRuleNeraiuchi();
 
     if (IsFirst(292)) {
         pPlayerMgr->GetPlayer(1)->mFlags &= ~1;

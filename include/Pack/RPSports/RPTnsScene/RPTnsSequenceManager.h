@@ -81,6 +81,18 @@ public:
      */
     BOOL IsVersus();
 
+    RPTnsRuleMatch* GetRuleMatch() const {
+        return mpRuleMatch;
+    }
+    RPTnsRuleRenzoku* GetRuleRenzoku() const {
+        return mpRuleRenzoku;
+    }
+    RPTnsRuleNeraiuchi* GetRuleNeraiuchi() const {
+        return mpRuleNeraiuchi;
+    }
+    RPTnsRuleKabeuchi* GetRuleKabeuchi() const {
+        return mpRuleKabeuchi;
+    }
     RPTnsRuleBase* GetRule() const {
         return mpRule;
     }
