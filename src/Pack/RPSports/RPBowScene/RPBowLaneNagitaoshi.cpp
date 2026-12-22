@@ -521,6 +521,10 @@ void RPBowLaneNagitaoshi::VF_0x20(PinPhysicsBody* pPin,
     }
 }
 
+static inline PinSubVecs* GetPinVecs(PinPhysicsBody* pPin) {
+    return pPin->pinVecs;
+}
+
 /**
  * @brief Collides the pins with each other
  */
@@ -555,8 +559,8 @@ void RPBowLaneNagitaoshi::VF_0x38(BowlingPhysicsData* pData,
                 continue;
             }
 
-            PinSubVecs* pVecsA = PIN(i)->pinVecs;
-            PinSubVecs* pVecsB = PIN(j)->pinVecs;
+            PinSubVecs* pVecsA = GetPinVecs(PIN(i));
+            PinSubVecs* pVecsB = GetPinVecs(PIN(j));
             bool isNearA[16];
             bool isNearB[16];
             RPBowPoint diff;
@@ -603,7 +607,8 @@ void RPBowLaneNagitaoshi::VF_0x38(BowlingPhysicsData* pData,
                     f32 distSq = nw4r::math::VEC3Dot(&delta, &delta);
                     if (distSq < reach * reach) {
                         f32 dist = std::sqrt(distSq);
-                        nw4r::math::VEC3 normal = delta / dist;
+                        nw4r::math::VEC3 normal;
+                        nw4r::math::VEC3Scale(&normal, &delta, 1.0f / dist);
                         nw4r::math::VEC3 relVel =
                             pVecsB[l].vec2 - pVecsA[k].vec2;
                         f32 speed =
