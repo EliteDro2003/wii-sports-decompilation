@@ -24,10 +24,12 @@ import argparse
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from difflib import unified_diff
 from typing import Dict, List, Optional
 
@@ -35,6 +37,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 VERSION = "RSPE01_01"
 BUILD = os.path.join(ROOT, "build", VERSION)
 EXE = ".exe" if os.name == "nt" else ""
+LOW_PRIORITY = subprocess.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 0
 
 
 def find_ninja() -> str:
@@ -87,10 +90,12 @@ def run_ninja(targets: List[str]) -> bool:
 
 
 def disasm(obj: str) -> str:
-    out = os.path.join(tempfile.gettempdir(), "match_" + os.path.basename(obj) + ".s")
-    subprocess.run([dtk(), "elf", "disasm", obj, out], cwd=ROOT, capture_output=True, check=True)
-    with open(out, encoding="utf-8") as f:
-        return f.read()
+    # A private folder per call: other worktrees may disassemble the same unit.
+    with tempfile.TemporaryDirectory(prefix="match_") as tmp:
+        out = os.path.join(tmp, "out.s")
+        subprocess.run([dtk(), "elf", "disasm", obj, out], cwd=ROOT, capture_output=True, check=True)
+        with open(out, encoding="utf-8") as f:
+            return f.read()
 
 
 ADDR = re.compile(r"^\s*/\*[^*]*\*/\s*")
@@ -129,10 +134,14 @@ def function_lines(asm: str, fn: str, normalize: bool = True) -> Optional[List[s
     return body
 
 
-def diff_count(unit: str, fn: str, show: int = 0) -> int:
-    """Number of differing lines, or -1 if the function is missing."""
-    a = function_lines(disasm(f"build/{VERSION}/obj/{unit}.o"), fn)
-    b = function_lines(disasm(f"build/{VERSION}/src/{unit}.o"), fn)
+def diff_count(unit: str, fn: str, show: int = 0, obj: Optional[str] = None,
+               orig: Optional[str] = None) -> int:
+    """Number of differing lines, or -1 if the function is missing.
+
+    obj is our object when it is not the one in build/. orig is the original's
+    disassembly when the caller already has it."""
+    a = function_lines(orig or disasm(f"build/{VERSION}/obj/{unit}.o"), fn)
+    b = function_lines(disasm(obj or f"build/{VERSION}/src/{unit}.o"), fn)
     if a is None:
         print(f"{fn}: not in the original object")
         return -1
@@ -192,8 +201,49 @@ def cmd_unit(args):
     sys.exit(1 if failed else 0)
 
 
+def compile_command(unit: str) -> List[str]:
+    """The compiler call that ninja uses for a unit, without its -c and -o paths."""
+    target = f"build/{VERSION}/src/{unit}.o"
+    r = subprocess.run([find_ninja(), "-t", "commands", target], cwd=ROOT,
+                       capture_output=True, text=True, check=True)
+    line = [l for l in r.stdout.splitlines() if "mwcceppc" in l][-1]
+    # The dependency step that follows "&&" is not needed here.
+    line = re.sub(r"^\S*cmd(\.exe)? /c ", "", line).split("&&")[0].strip().strip('"')
+    args = shlex.split(line.replace("\\", "/"))
+    for flag in ("-c", "-o"):
+        i = args.index(flag)
+        del args[i:i + 2]
+    # Windows finds a program by relative path only with backslashes.
+    args[0] = os.path.normpath(os.path.join(ROOT, args[0]))
+    return [a for a in args if a != "-MMD"]
+
+
+def score_variant(unit: str, fn: str, command: List[str], text: str, orig: str):
+    """Compiles one version of the source in a private folder.
+
+    Returns the diff count, or the compiler's message if it does not compile."""
+    with tempfile.TemporaryDirectory(prefix="try_") as tmp:
+        # Same file name: the static initializer is named after it.
+        name = os.path.basename(unit)
+        cpp = os.path.join(tmp, name + ".cpp")
+        with open(cpp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        local = "src/" + os.path.dirname(unit)
+        r = subprocess.run([*command, "-i", local, "-c", cpp, "-o", tmp], cwd=ROOT,
+                           capture_output=True, text=True, errors="replace",
+                           creationflags=LOW_PRIORITY)
+        obj = os.path.join(tmp, name + ".o")
+        if r.returncode != 0 or not os.path.exists(obj):
+            lines = [l for l in (r.stdout + r.stderr).splitlines() if re.match(r"#\s+(\d+:|Error|\()", l)]
+            return "build failed\n" + "\n".join("   " + l for l in lines[:4])
+        return diff_count(unit, fn, obj=obj, orig=orig)
+
+
 def cmd_try(args):
-    """Variants file: a Python file defining OLD (text to replace) and VARIANTS (name -> text)."""
+    """Variants file: a Python file defining OLD (text to replace) and VARIANTS (name -> text).
+
+    Variants are compiled in parallel from temporary copies. The source file is
+    only written at the end, and only when a variant is better."""
     unit = resolve_unit(args.unit)
     src = os.path.join(ROOT, "src", unit + ".cpp")
     ns: Dict[str, object] = {}
@@ -208,22 +258,25 @@ def cmd_try(args):
     if build_unit(unit):
         best_score = diff_count(unit, args.function)
         print(f"(original): {best_score}")
-    try:
-        for name, text in variants.items():
-            trial = base.replace(old, text)
-            with open(src, "w", encoding="utf-8", newline="\n") as f:
-                f.write(trial)
-            if not build_unit(unit):
-                print(f"{name}: build failed")
-                continue
-            n = diff_count(unit, args.function)
-            print(f"{name}: {n}")
-            if n >= 0 and (best_score is None or best_score < 0 or n < best_score):
+    command = compile_command(unit)
+    orig = disasm(f"build/{VERSION}/obj/{unit}.o")
+    trials = {name: base.replace(old, text) for name, text in variants.items()}
+    with ThreadPoolExecutor(args.jobs) as pool:
+        scores = pool.map(lambda t: score_variant(unit, args.function, command, t, orig),
+                          trials.values())
+        for (name, trial), n in zip(trials.items(), scores):
+            print(f"{name}: {n}", flush=True)
+            if isinstance(n, int) and n >= 0 and (best_score is None or best_score < 0 or n < best_score):
                 best_name, best_score, best_text = name, n, trial
-    finally:
+    if best_text != base:
+        with open(src, encoding="utf-8") as f:
+            if f.read() != base:
+                sys.exit(f"{src} changed during the run; not writing {best_name} ({best_score})")
         with open(src, "w", encoding="utf-8", newline="\n") as f:
             f.write(best_text)
         build_unit(unit)
+        # Confirm with the real build.
+        best_score = diff_count(unit, args.function)
     print(f"kept: {best_name} ({best_score})")
 
 
@@ -363,6 +416,7 @@ def main():
     s.add_argument("unit")
     s.add_argument("function")
     s.add_argument("variants", help="Python file defining OLD and VARIANTS")
+    s.add_argument("-j", "--jobs", type=int, default=4, help="variants to compile at once")
     s.set_defaults(func=cmd_try)
 
     s = sub.add_parser("asm", help="print original assembly")
