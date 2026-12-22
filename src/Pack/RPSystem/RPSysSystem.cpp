@@ -19,7 +19,6 @@
 #include <revolution/VI.h>
 
 // Unnamed functions from other units
-extern "C" void fn_8019A658(EGG::Heap* pHeap); // Creates RPSysMessageWinMgr
 extern "C" void fn_801B004C(u16 fbWidth, u16 efbHeight);
 extern "C" void fn_801B0004(int r, int g, int b);
 extern "C" void fn_801AFCE8(RPGrpRenderer* pRenderer);
@@ -656,7 +655,7 @@ void RPSysSystem::createFromSystemHeap() {
     RPSysGameOption::CreateInstance(sConfigData.mSystemHeap);
     RPSysEffectMgr::CreateInstance(sConfigData.mSystemHeap);
     RPSysKokeshiManager::CreateInstance();
-    fn_8019A658(sConfigData.mSystemHeap);
+    RPSysMessageWinMgr::CreateInstance(sConfigData.mSystemHeap);
     RPSysSystemWinMgr::CreateInstance(sConfigData.mSystemHeap);
 
     sConfigData.mpAudioMgr =

@@ -57,7 +57,7 @@ void RPSysPauseMgr::update() {
         }
 
         switch (mpPauseMenu->update()) {
-        case RPSysPauseMenu::EResult_Continue: {
+        case RPSysPauseMenu::EButton_Continue: {
             RP_GET_INSTANCE(RPSysSceneMgr)
                 ->getCurrentSceneRP()
                 ->pauseCallBack(false);
@@ -66,7 +66,7 @@ void RPSysPauseMgr::update() {
             break;
         }
 
-        case RPSysPauseMenu::EResult_1: {
+        case RPSysPauseMenu::EButton_Retry: {
             RP_GET_INSTANCE(RPSysSceneMgr)
                 ->getCurrentSceneRP()
                 ->pauseCallBack(false);
@@ -89,7 +89,7 @@ void RPSysPauseMgr::update() {
             break;
         }
 
-        case RPSysPauseMenu::EResult_2: {
+        case RPSysPauseMenu::EButton_Quit: {
             RP_GET_INSTANCE(RPSysSceneMgr)
                 ->getCurrentSceneRP()
                 ->pauseCallBack(false);

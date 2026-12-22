@@ -19,12 +19,16 @@ class RPSysLytTextBox;
 
 class RPSysPauseMenu {
 public:
-    // NOTE: Names are guesses (from the switch in RPSysPauseMgr::update).
-    enum EResult {
-        EResult_Continue, //!< Close the menu and continue the game
-        EResult_1,        //!< Restart the scene (or choose another course)
-        EResult_2,        //!< Leave for the menu scene
-        EResult_None,     //!< No choice yet
+    /**
+     * @brief Menu button
+     */
+    enum EButton {
+        EButton_Continue, //!< Closes the menu
+        EButton_Retry,    //!< Starts the game over
+        EButton_Quit,     //!< Quits the game
+
+        EButton_Max,
+        EButton_None = EButton_Max //!< Nothing has been selected yet
     };
 
 public:

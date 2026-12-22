@@ -6,22 +6,18 @@
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysEffectMgr.h>
 #include <Pack/RPKernel/RPSysHomeMenuMgr.h>
+#include <Pack/RPKernel/RPSysMessageWinMgr.h>
 #include <Pack/RPKernel/RPSysSystemWinMgr.h>
 #include <Pack/RPSingleton.h>
 #include <Pack/RPSystem/RPSysPauseMgr.h>
 #include <Pack/RPSystem/RPSysSceneMgr.h>
 
 // Unnamed functions and objects from other units
-extern "C" void fn_80199B48(void* pMessageWinMgr); // draw
-extern "C" void fn_80199BA4(void* pMessageWinMgr); // update
-extern "C" void fn_8019A158(void* pMessageWinMgr); // reset
 extern "C" void fn_801A2EA0(RPSysSystemWinMgr* pWinMgr); // draw
 extern "C" void fn_801A2EFC(RPSysSystemWinMgr* pWinMgr); // update
 extern "C" void fn_801A3AAC(RPSysSystemWinMgr* pWinMgr); // reset
 extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
                             RPGrpScreen* pScreen);
-
-extern "C" void* lbl_804BF560;
 
 /**
  * @brief Constructor
@@ -45,7 +41,7 @@ RPSysCommonObject::RPSysCommonObject() {
  * @brief Initializes common objects' state
  */
 void RPSysCommonObject::init() {
-    fn_8019A158(lbl_804BF560);
+    RP_GET_INSTANCE(RPSysMessageWinMgr)->reset();
     fn_801A3AAC(RP_GET_INSTANCE(RPSysSystemWinMgr));
     RP_GET_INSTANCE(RPSysCursorDrawMgr)->init();
     RP_GET_INSTANCE(RPSysHomeMenuMgr)->init();
@@ -82,7 +78,7 @@ void RPSysCommonObject::postUpdate() {
             RP_GET_INSTANCE(RPSysEffectMgr)
                 ->update(RPSysEffectMgr::cCalcSetting_Cursor);
         } else {
-            fn_80199BA4(lbl_804BF560);
+            RP_GET_INSTANCE(RPSysMessageWinMgr)->update();
             fn_801A2EFC(RP_GET_INSTANCE(RPSysSystemWinMgr));
             RP_GET_INSTANCE(RPSysEffectMgr)
                 ->update(RPSysEffectMgr::cCalcSetting_All);
@@ -102,7 +98,7 @@ void RPSysCommonObject::UserDraw() {
         if (pass == RPGrpRenderer::RENDERPASS_SYSDRAW) {
             RP_GET_INSTANCE(RPSysSceneMgr)->drawSceneFader();
         } else if (pass == RPGrpRenderer::RENDERPASS_DRAW2D) {
-            fn_80199B48(lbl_804BF560);
+            RP_GET_INSTANCE(RPSysMessageWinMgr)->draw();
             RP_GET_INSTANCE(RPSysPauseMgr)->draw();
             fn_801A2EA0(RP_GET_INSTANCE(RPSysSystemWinMgr));
         }
