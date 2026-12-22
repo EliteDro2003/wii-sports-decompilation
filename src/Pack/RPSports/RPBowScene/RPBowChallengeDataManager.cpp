@@ -10,7 +10,6 @@
 // helpers of a lane context variant. Names are guesses.
 
 extern "C" void fn_803256C4(void* pLane, BowlingPhysicsData* pData);
-extern "C" void fn_80327558(void* pLane);
 
 // One saved obstacle record. It has the layout of ObstacleInstance (the gap
 // at 0x424 is PhysicsBody's vtable pointer), but copying ObstacleInstance
