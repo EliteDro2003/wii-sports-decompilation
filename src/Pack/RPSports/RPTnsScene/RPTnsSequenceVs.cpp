@@ -18,6 +18,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsLayoutManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLytText.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsLytVsScore.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsMiss2D.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsObjManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerData.h>
@@ -33,9 +34,6 @@
 #include <nw4r/math.h>
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
-
-// TODO: Replace with the header of the class
-class RPTnsMiss2D : public RPTnsLytBase {};
 
 /**
  * @brief Puts the players on the court for the first point
@@ -143,7 +141,7 @@ void RPTnsSequenceVs::Serve::Calc() {
     while (--i >= 0) {
         if (EGG::CoreControllerMgr::instance()->getNthController(i)->downTrigger(
                 0x000F000F)) {
-            pNameIcon->mWaitTime = 0;
+            pNameIcon->ClearWaitTime();
         }
     }
 }
@@ -178,13 +176,14 @@ void RPTnsSequenceVs::Replay::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
     RPTnsRuleMatch* pRule = pMain->GetSequenceManager()->GetRuleMatch();
     RPTnsReplay* pReplay = pMain->GetReplay();
+    RPTnsCameraReplay* pCamera;
 
     if (IsFirst(294)) {
         pMain->GetObjManager()->mpDemoCameraCtrl->SetControl(FALSE);
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags &=
-            ~4;
+            ~RPTnsCameraNormal::EFlag_UpdateBall;
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mFlags &=
-            ~4;
+            ~RPTnsCameraNormal::EFlag_UpdateBall;
         pMain->GetObjManager()->GetAudience()->Cheer();
         pMain->GetReplay()->AddKey(4, NULL, 0);
     }
@@ -236,7 +235,7 @@ void RPTnsSequenceVs::Replay::Calc() {
 
         pReplay->Start(2);
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(3, TRUE);
-        RPTnsCameraReplay* pCamera =
+        pCamera =
             pMain->GetDrawManager()->GetCameraManager(0)->mpCameraReplay;
         pCamera->mpBall =
             RPTnsMain::GetInstance()->GetBallManager()->GetFirstBall();
@@ -322,28 +321,30 @@ void RPTnsSequenceVs::Next::Calc() {
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, FALSE);
         pMain->GetDrawManager()->GetCameraManager(1)->ChangeCamera(0, FALSE);
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags |=
-            4;
+            RPTnsCameraNormal::EFlag_UpdateBall;
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mFlags |=
-            4;
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->unk70 = 0;
-        pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->unk70 = 0;
+            RPTnsCameraNormal::EFlag_UpdateBall;
+        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mBlendType =
+            RPTnsCameraNormal::EBlend_None;
+        pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mBlendType =
+            RPTnsCameraNormal::EBlend_None;
         BOOL isSplit = pSequenceMgr->IsVersus();
         pMain->GetDrawManager()->SetSplit(isSplit);
         pMain->GetDrawManager()->DisableDof();
         pMain->GetReplay()->Stop();
         RPSportsBaseScene::GetInstance()->GetLytReplay()->Hide();
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags |=
-            2;
+            RPTnsCameraNormal::EFlag_ServeView;
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mFlags |=
-            2;
+            RPTnsCameraNormal::EFlag_ServeView;
 
         if (pRule->IsScore(3, 3)) {
             pMain->GetLayoutManager()->GetLytText()->Show(RPTnsLytText::EText_0);
-        } else if (pRule->mText == 3) {
+        } else if (pRule->mText == RPTnsRuleMatch::EText_Game) {
             pMain->GetLayoutManager()->GetLytText()->Show(RPTnsLytText::EText_1);
-        } else if (pRule->mText == 4) {
+        } else if (pRule->mText == RPTnsRuleMatch::EText_Break) {
             pMain->GetLayoutManager()->GetLytText()->Show(RPTnsLytText::EText_2);
-        } else if (pRule->mText == 2) {
+        } else if (pRule->mText == RPTnsRuleMatch::EText_Match) {
             pMain->GetLayoutManager()->GetLytText()->Show(RPTnsLytText::EText_3);
         }
 
@@ -421,10 +422,10 @@ void RPTnsSequenceVs::GameSet::Calc() {
         do {
             pMain->GetDrawManager()
                 ->GetCameraManager(i)
-                ->mpCameraGameSet->SetLoser(i != winner);
+                ->mpCameraGameSet->SetPose(i != winner);
             pMain->GetDrawManager()
                 ->GetCameraManager(i)
-                ->mpCameraGameSet->unk64 = i == 0 ? isSwap != 0 : TRUE;
+                ->mpCameraGameSet->mIsMirrored = i == 0 ? isSwap != 0 : TRUE;
         } while (--i >= 0);
 
         pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(7, FALSE);
@@ -433,9 +434,9 @@ void RPTnsSequenceVs::GameSet::Calc() {
         pMain->GetReplay()->Stop();
         RPSportsBaseScene::GetInstance()->GetLytReplay()->Hide();
         pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mFlags &=
-            ~2;
+            ~RPTnsCameraNormal::EFlag_ServeView;
         pMain->GetDrawManager()->GetCameraManager(1)->mpCameraNormal->mFlags &=
-            ~2;
+            ~RPTnsCameraNormal::EFlag_ServeView;
 
         int j = RPTnsPlayerManager::cPlayerNum - 1;
         do {
@@ -540,7 +541,7 @@ void RPTnsSequenceVs::Result::Calc() {
 
     if (IsFirst(920)) {
         RPTnsRuleMatch* pRule = pMain->GetSequenceManager()->GetRuleMatch();
-        int shotNum = pRule->mShotNums[0][0] + pRule->mShotNums[1][0];
+        int gameNum = pRule->mGames[0][0] + pRule->mGames[1][0];
 
         int i = RPTnsPlayerManager::cPlayerNum - 1;
         do {
@@ -579,7 +580,7 @@ void RPTnsSequenceVs::Result::Calc() {
 
             RPSportsPlayer* pSportsPlayer =
                 RPSportsPlayerMgr::GetInstance()->GetPlayer(channel);
-            pSportsPlayer->AddStandardPlayCount(static_cast<u16>(shotNum));
+            pSportsPlayer->AddStandardPlayCount(static_cast<u16>(gameNum));
 
             int winner =
                 pMain->GetSequenceManager()->GetRuleMatch()->GetWinner();
@@ -613,7 +614,7 @@ void RPTnsSequenceVs::PlayScoreVoice() {
     RPTnsRuleMatch* pRule = pMain->GetSequenceManager()->GetRuleMatch();
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
-    if (pRule->unk84 > 0) {
+    if (pRule->mFaultNum > 0) {
         return;
     }
 
