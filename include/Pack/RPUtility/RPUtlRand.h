@@ -25,12 +25,41 @@ public:
      */
     static u32 NextLfsr() {
         if (sLfsrState & 1) {
-            sLfsrState = (sLfsrState ^ 0x11020) >> 1;
-        } else {
-            sLfsrState >>= 1;
+            sLfsrState ^= 0x11020;
         }
 
+        sLfsrState >>= 1;
         return sLfsrState;
+    }
+
+    /**
+     * @brief Random integer in [0, 0x7FFF]
+     */
+    static int Rand() {
+        NextLcg();
+        NextLfsr();
+        return ((sLcgState ^ sLfsrState) >> 1) & 0x7FFF;
+    }
+
+    /**
+     * @brief Random float in [0, 1]
+     */
+    static f32 RandF() {
+        return Rand() / 32767.0f;
+    }
+
+    /**
+     * @brief Random float in about [-1, 1]
+     */
+    static f32 RandSignedF() {
+        return (Rand() - 0x4000) / 16383.0f;
+    }
+
+    /**
+     * @brief Random boolean
+     */
+    static BOOL RandB() {
+        return Rand() & 1;
     }
 
     static u32 sLcgState;
