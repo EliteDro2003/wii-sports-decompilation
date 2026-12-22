@@ -37,20 +37,20 @@ public:
     // 0x801F72D4: the "Pro" message (0x74E0) for skill >= 1000, else "".
     static const wchar_t* GetProString(f32 skill);
     // 0x801F7308: the best score in pData for the current sport and game.
-    RPSportsScore GetBestScore(const RPSportsPlayerData* pData) const;
+    RPSportsScore GetBestScore(const RPSportsPlayerData* pData);
     // 0x801F7558: binds a system player (or makes guest data) and the index.
     void Init(RPSysPlayer* pPlayer, int idx);
     // 0x801F7AB0 to 0x801F7AC8: read the data copied at Init (mpInitData).
     s8 GetInitGolStandardBest(RPSportsPlayerData::ECourse course) const;
     u16 GetInitBowStandardBest() const;
-    RPSportsScore GetInitBestScore() const;
-    bool IsInitPro() const;
+    RPSportsScore GetInitBestScore();
+    bool IsInitPro();
     // 0x801F7B08: sets the training best of the current sport and game.
     void SetTrainingBest(u16 score) DECOMP_DONT_INLINE;
     // 0x801F7B80: stores a score as the best score.
     void SetScore(const RPSportsScore& rScore);
     // 0x801F7D58
-    RPSportsScore GetBestScore() const;
+    RPSportsScore GetBestScore();
     // 0x801F7D74, 0x801F7D80
     void SetUnk2A(int idx, u8 value);
     u8 GetUnk2A(int idx) const;
@@ -87,14 +87,14 @@ public:
     // 0x801F8268: shifts the skill graph and stores the new level.
     void SetSkillLevel(f32 level);
     // 0x801F8360: the skill level `back` graph points ago.
-    f32 GetSkillLevel(int back) const;
+    f32 GetSkillLevel(int back);
     // 0x801F841C: skill >= 1000.
-    bool IsPro() const;
+    bool IsPro();
     RPSportsPlayerData::EHand GetHandSecondary() const;
     RPSportsPlayerData::EHand GetHandPrimary() const;
     RPSysKokeshiIcon* GetIcon() const;
     // 0x801F84C0: GetProString of the current skill level.
-    const wchar_t* GetProString() const;
+    const wchar_t* GetProString();
     // 0x801F8534: the Mii name (icon + 0x68).
     const wchar_t* GetName() const;
 

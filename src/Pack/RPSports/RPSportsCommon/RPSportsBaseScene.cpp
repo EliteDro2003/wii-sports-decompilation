@@ -9,8 +9,10 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytGameStart.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPlayerIntro.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytReplay.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytVsPlayer.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsSkipAButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
 #include <Pack/RPSystem/RPSysPauseMgr.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
@@ -38,24 +40,6 @@ extern "C" void fn_801F0E00(RPSportsLytSkillGraph* pLyt, EGG::Archive* pArchive,
 extern "C" void fn_801F0B24(RPSportsLytSkillGraph* pLyt); // Reset
 extern "C" void fn_801F062C(RPSportsLytSkillGraph* pLyt); // Calc
 extern "C" void fn_801EFB68(RPSportsLytSkillGraph* pLyt); // Draw
-
-// RPSportsWipeText3D
-extern "C" void* fn_801F67CC(void* pMem, u8 sport);       // Constructor
-extern "C" void fn_801F67C8(RPSportsWipeText3D* pWipe);   // Configure
-extern "C" void fn_801F6680(RPSportsWipeText3D* pWipe, u8 viewNo0, u8 viewNo1,
-                            u8 viewNo2);                  // CreateView
-extern "C" void fn_801F63CC(RPSportsWipeText3D* pWipe);   // LoadResource
-extern "C" void fn_801F60F4(RPSportsWipeText3D* pWipe);   // Reset
-extern "C" void fn_801F5C00(RPSportsWipeText3D* pWipe);   // Calc
-extern "C" void fn_801F5724(RPSportsWipeText3D* pWipe);   // UserDraw
-
-// RPSportsLytVsPlayer
-extern "C" void* fn_801FD2B4(void* pMem); // Constructor
-extern "C" void fn_801FD0D0(RPSportsLytVsPlayer* pLyt, EGG::Archive* pArchive,
-                            RPSysMessage* pMessage);
-extern "C" void fn_801FD088(RPSportsLytVsPlayer* pLyt); // Reset
-extern "C" void fn_801FCDD4(RPSportsLytVsPlayer* pLyt); // Calc
-extern "C" void fn_801FCDBC(RPSportsLytVsPlayer* pLyt); // Draw
 
 // RPSportsLytTrainingResult
 extern "C" void* fn_802030CC(void* pMem); // Constructor
@@ -229,12 +213,8 @@ void RPSportsBaseScene::ConfigureCommon() {
     mpCpuData->LoadResource(
         RP_GET_INSTANCE(RPSysResourceManager)->GetStaticCommonArchive());
 
-    void* pWipe = operator new(0xB8);
-    if (pWipe != NULL) {
-        pWipe = fn_801F67CC(pWipe, mSport);
-    }
-    mpWipeText3D = static_cast<RPSportsWipeText3D*>(pWipe);
-    fn_801F67C8(mpWipeText3D);
+    mpWipeText3D = new RPSportsWipeText3D(mSport);
+    mpWipeText3D->Configure();
 
     u16 width = RPGrpScreen::GetSizeXMax();
     u16 height = RPGrpScreen::GetSizeYMax();
@@ -246,7 +226,7 @@ void RPSportsBaseScene::ConfigureCommon() {
     pView->SetDrawScene(0);
     pView->CreateScreenEffect();
 
-    fn_801F6680(mpWipeText3D, VIEW_WIPE_0, VIEW_WIPE_1, VIEW_WIPE_2);
+    mpWipeText3D->CreateView(VIEW_WIPE_0, VIEW_WIPE_1, VIEW_WIPE_2);
 
     mpLytGameStart = new RPSportsLytGameStart();
     mpSkipAButton = new RPSportsSkipAButton();
@@ -260,11 +240,7 @@ void RPSportsBaseScene::ConfigureCommon() {
         }
         mpLytSkillGraph = static_cast<RPSportsLytSkillGraph*>(pGraph);
 
-        void* pVsPlayer = operator new(0x78);
-        if (pVsPlayer != NULL) {
-            pVsPlayer = fn_801FD2B4(pVsPlayer);
-        }
-        mpLytVsPlayer = static_cast<RPSportsLytVsPlayer*>(pVsPlayer);
+        mpLytVsPlayer = new RPSportsLytVsPlayer();
         break;
     }
 
@@ -308,14 +284,14 @@ void RPSportsBaseScene::LoadResourceCommon() {
         fn_801F0E00(mpLytSkillGraph, pArchive, mpMessage);
     }
 
-    fn_801F63CC(mpWipeText3D);
+    mpWipeText3D->LoadResource();
     mpLytGameStart->Init(pArchive, mpMessage);
 
     if (mpLytPlayerIntro != NULL) {
         mpLytPlayerIntro->Init(pArchive, mpMessage);
     }
     if (mpLytVsPlayer != NULL) {
-        fn_801FD0D0(mpLytVsPlayer, pArchive, mpMessage);
+        mpLytVsPlayer->Init(pArchive, mpMessage);
     }
 
     mpSkipAButton->Init(pArchive);
@@ -350,7 +326,7 @@ void RPSportsBaseScene::ResetCommon() {
     mIsBlur = FALSE;
     mBlurRatio = 0.0f;
 
-    fn_801F60F4(mpWipeText3D);
+    mpWipeText3D->Reset();
 
     if (mpLytSkillGraph != NULL) {
         fn_801F0B24(mpLytSkillGraph);
@@ -362,7 +338,7 @@ void RPSportsBaseScene::ResetCommon() {
         mpLytPlayerIntro->Reset();
     }
     if (mpLytVsPlayer != NULL) {
-        fn_801FD088(mpLytVsPlayer);
+        mpLytVsPlayer->Reset();
     }
 
     mpSkipAButton->Reset();
@@ -382,14 +358,14 @@ void RPSportsBaseScene::ResetCommon() {
 
 void RPSportsBaseScene::CalculateCommon() {
     fn_801FB8D8(mpResultSequence);
-    fn_801F5C00(mpWipeText3D);
+    mpWipeText3D->Calc();
     mpLytGameStart->Calc();
 
     if (mpLytPlayerIntro != NULL) {
         mpLytPlayerIntro->Calc();
     }
     if (mpLytVsPlayer != NULL) {
-        fn_801FCDD4(mpLytVsPlayer);
+        mpLytVsPlayer->Calc();
     }
     if (mpLytSkillGraph != NULL) {
         fn_801F062C(mpLytSkillGraph);
@@ -425,7 +401,7 @@ void RPSportsBaseScene::CalculateCommon() {
 }
 
 void RPSportsBaseScene::UserDrawCommon() {
-    fn_801F5724(mpWipeText3D);
+    mpWipeText3D->UserDraw();
 
     switch (RPGrpRenderer::GetCurrentViewID()) {
     case VIEW_LAYOUT: {
@@ -441,7 +417,7 @@ void RPSportsBaseScene::UserDrawCommon() {
                 mpLytPlayerIntro->Draw();
             }
             if (mpLytVsPlayer != NULL) {
-                fn_801FCDBC(mpLytVsPlayer);
+                mpLytVsPlayer->Draw();
             }
 
             mpSkipAButton->Draw();

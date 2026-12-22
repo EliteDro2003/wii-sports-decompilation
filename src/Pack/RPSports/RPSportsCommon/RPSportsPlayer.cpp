@@ -81,7 +81,7 @@ const wchar_t* RPSportsPlayer::GetName() const {
     return mpIcon->GetAdditionalInfo().name;
 }
 
-const wchar_t* RPSportsPlayer::GetProString() const {
+const wchar_t* RPSportsPlayer::GetProString() {
     return GetProString(GetData()->getSkillLevel(static_cast<ESport>(mSport)));
 }
 
@@ -97,13 +97,11 @@ RPSportsPlayerData::EHand RPSportsPlayer::GetHandSecondary() const {
     return GetData()->getHandSecondary(static_cast<ESport>(mSport));
 }
 
-// TODO (also GetSkillLevel, IsInitPro, GetProString): the original loads
-// mpSysPlayer after the prologue's stw r0; 2 to 4 lines differ.
-bool RPSportsPlayer::IsPro() const {
+bool RPSportsPlayer::IsPro() {
     return GetData()->getSkillLevel(static_cast<ESport>(mSport)) >= 1000.0f;
 }
 
-f32 RPSportsPlayer::GetSkillLevel(int back) const {
+f32 RPSportsPlayer::GetSkillLevel(int back) {
     RPSportsPlayerData* pData = GetData();
     f32 skill = pData->getSkillLevel(static_cast<ESport>(mSport));
 
@@ -281,7 +279,7 @@ void RPSportsPlayer::SetUnk2A(int idx, u8 value) {
     mUnk2A[idx] = value;
 }
 
-RPSportsScore RPSportsPlayer::GetBestScore() const {
+RPSportsScore RPSportsPlayer::GetBestScore() {
     return GetBestScore(GetData());
 }
 
@@ -344,11 +342,11 @@ void RPSportsPlayer::SetTrainingBest(u16 score) {
     }
 }
 
-bool RPSportsPlayer::IsInitPro() const {
+bool RPSportsPlayer::IsInitPro() {
     return mpInitData->getSkillLevel(static_cast<ESport>(mSport)) >= 1000.0f;
 }
 
-RPSportsScore RPSportsPlayer::GetInitBestScore() const {
+RPSportsScore RPSportsPlayer::GetInitBestScore() {
     return GetBestScore(mpInitData);
 }
 
@@ -399,28 +397,35 @@ static inline u16 GetTrainingBest(const RPSportsPlayerData* pData,
     return best;
 }
 
-// TODO: 19 lines differ. The original reloads mSport after storing the
-// score's fields, and keeps each getter result in r0 before the clrlwi.
 RPSportsScore
-RPSportsPlayer::GetBestScore(const RPSportsPlayerData* pData) const {
+RPSportsPlayer::GetBestScore(const RPSportsPlayerData* pData) {
     int game = GetGame();
 
     RPSportsScore score;
-    score.SetInfo(mSport, 0, game);
+    score.mSport = mSport;
+    score.mMode = 0;
+    score.mGame = game;
 
     switch (mSport) {
     case 0:
         switch (game) {
-        case 0:
-            score.SetValue(0, pData->getBsbHomerunRunsBest());
-            score.SetValue(1, pData->getBsbHomerunDistBest());
+        case 0: {
+            u8 runs = pData->getBsbHomerunRunsBest();
+            score.SetValue(0, runs);
+            u16 dist = pData->getBsbHomerunDistBest();
+            score.SetValue(1, dist);
             break;
-        case 1:
-            score.SetValue(0, pData->getBsbUchiwakeBest());
+        }
+        case 1: {
+            u8 best = pData->getBsbUchiwakeBest();
+            score.SetValue(0, best);
             break;
-        case 2:
-            score.SetValue(0, pData->getBsbRenzokuBest());
+        }
+        case 2: {
+            u8 best = pData->getBsbRenzokuBest();
+            score.SetValue(0, best);
             break;
+        }
         }
         break;
     case 3:
@@ -448,9 +453,11 @@ const wchar_t* RPSportsPlayer::GetProString(f32 skill) {
 
 static inline bool IsAllMedal(const RPSportsPlayer* pPlayer, int level) {
     RPSportsPlayerData* pData = pPlayer->GetData();
+    int game;
+    int sport;
 
-    for (int sport = 0; sport < 5; sport++) {
-        for (int game = 0; game < 3; game++) {
+    for (sport = 0; sport < 5; sport++) {
+        for (game = 0; game < 3; game++) {
             if (pData->getTrainingMedal(static_cast<ESport>(sport),
                                         static_cast<EGame>(game)) < level) {
                 return false;
@@ -461,7 +468,7 @@ static inline bool IsAllMedal(const RPSportsPlayer* pPlayer, int level) {
     return true;
 }
 
-// TODO: 52 lines differ, saved registers only (the data pointer should be
+// TODO: 28 lines differ, saved registers only (the data pointer should be
 // r29, the level counter r26).
 void RPSportsPlayer::SetTrainingMedal(u8 medal, int sport, int game) {
     RPSportsPlayerData* pData = GetData();
