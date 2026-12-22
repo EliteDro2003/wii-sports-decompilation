@@ -158,9 +158,10 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
             f32 absSpeed = static_cast<f32>(std::fabs(speed));
             if (maxSpeed < absSpeed) {
                 maxSpeed = absSpeed;
+                f32 radius = gBowlingPhysicsData.field_110;
                 effectPos = GetThrowPos(&throwContext) +
                             -pObstacle->triangles[j].cross[0] *
-                                (gBowlingPhysicsData.field_110 - contact.depth);
+                                (radius - contact.depth);
             }
 
             if (speed > 0.0f) {

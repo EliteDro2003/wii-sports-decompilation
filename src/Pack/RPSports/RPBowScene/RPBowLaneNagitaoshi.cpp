@@ -447,7 +447,8 @@ void RPBowLaneNagitaoshi::VF_0x20(PinPhysicsBody* pPin,
         nw4r::math::VEC3Normalize(&out, &out);
 
         for (int j = 0; j < MAX_ROWS; j += 2) {
-            for (int k = 0; k <= (j == 0); k++) {
+            int isFirst = j == 0;
+            for (int k = 0; k < isFirst + 1; k++) {
                 RPBowPoint local;
                 if (k != 0) {
                     f32 radius = static_cast<f32*>(pPin->unkPtr_0x254)[j];
@@ -532,7 +533,7 @@ void RPBowLaneNagitaoshi::VF_0x38(BowlingPhysicsData* pData,
         }
     }
 
-    f32 reachSq[8];
+    f32 reachSq[16];
     for (int i = 0; i < 8; i++) {
         f32 reach = 2.4f + PIN(0)->pinVecs[i].field_0x18;
         reachSq[i] = reach * reach;
@@ -603,14 +604,14 @@ void RPBowLaneNagitaoshi::VF_0x38(BowlingPhysicsData* pData,
                         nw4r::math::VEC3 normal = delta / dist;
                         nw4r::math::VEC3 relVel =
                             pVecsB[l].vec2 - pVecsA[k].vec2;
-                        f32 depth = 0.5f * (pVecsA[k].field_0x18 +
-                                            pVecsB[l].field_0x18 - dist);
+                        f32 speed =
+                            0.5f * nw4r::math::VEC3Dot(&normal, &relVel);
                         f32 speedA = static_cast<f32>(std::fabs(
                             nw4r::math::VEC3Dot(&normal, &pVecsA[k].vec2)));
                         f32 speedB = static_cast<f32>(std::fabs(
                             nw4r::math::VEC3Dot(&normal, &pVecsB[l].vec2)));
-                        f32 speed =
-                            0.5f * nw4r::math::VEC3Dot(&normal, &relVel);
+                        f32 depth = 0.5f * (pVecsA[k].field_0x18 +
+                                            pVecsB[l].field_0x18 - dist);
                         if (speedA < lbl_804BF9C0) {
                             speedA = lbl_804BF9C0;
                         }
@@ -743,10 +744,11 @@ void RPBowLaneNagitaoshi::VF_0x3C(BowlingPhysicsData* pData,
                     }
                     f32 scale =
                         rate * (field_0x20C4 - field_0x20BC) + field_0x20BC;
+                    f32 radius = gBowlingPhysicsData.field_110;
                     nw4r::math::VEC3 pos =
                         GetThrowPos(&throwContext) +
                         -contact.normal *
-                            (gBowlingPhysicsData.field_110 - contact.depth);
+                            (radius - contact.depth);
 
                     RPSysEffect effect("Bow_wall_hit02", 0, 0);
                     effect.create();
