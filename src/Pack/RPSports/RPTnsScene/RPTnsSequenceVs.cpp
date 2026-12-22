@@ -362,14 +362,6 @@ void RPTnsSequenceVs::Next::Calc() {
 }
 
 /**
- * @brief Tests whether a team has a player that isn't a CPU
- */
-static inline BOOL IsTeamPlayer(RPTnsPlayer* pPlayer0, RPTnsPlayer* pPlayer1) {
-    return pPlayer0->mCtrlKind == RPTnsPlayerManager::ECtrl_Player ||
-           pPlayer1->mCtrlKind == RPTnsPlayerManager::ECtrl_Player;
-}
-
-/**
  * @brief Shows the winners and the losers
  */
 void RPTnsSequenceVs::GameSet::Calc() {
@@ -604,6 +596,13 @@ void RPTnsSequenceVs::Result::Calc() {
 }
 
 /**
+ * @brief Tests whether the teams have a certain score
+ */
+static inline BOOL IsScore(int score0, int score1, int target0, int target1) {
+    return score0 == target0 && score1 == target1;
+}
+
+/**
  * @brief Plays the voice that calls the score
  */
 void RPTnsSequenceVs::PlayScoreVoice() {
@@ -622,8 +621,11 @@ void RPTnsSequenceVs::PlayScoreVoice() {
                                 {0x4F, 0x50, 0x51, 0x52},
                                 {0x53, 0x54, 0x55, 0x56}};
 
-    if (pRule->mScores[0] <= 3 && pRule->mScores[1] <= 3) {
-        if (pRule->IsScore(3, 3) && pRule->mDeuceNum > 1) {
+    int score0 = pRule->mScores[0];
+    int score1 = pRule->mScores[1];
+
+    if (score0 <= 3 && score1 <= 3) {
+        if (IsScore(score0, score1, 3, 3) && pRule->mDeuceNum > 1) {
             pAudioMgr->startSystemSe(0x57);
         } else {
             int server = pRule->mServerPosition;
@@ -641,24 +643,32 @@ void RPTnsSequenceVs::PlayScoreVoice() {
             } else {
                 id = 0x5F;
             }
-        } else if (pRule->IsScore(4, 3)) {
+        } else if (IsScore(score0, score1, 4, 3)) {
             id = 0x5A;
-        } else if (pRule->IsScore(3, 4)) {
+        } else if (IsScore(score0, score1, 3, 4)) {
             id = 0x5B;
         }
     } else {
         u32 gameIds[2] = {0x5C, 0x5D};
         u32 advantageIds[2] = {0x58, 0x59};
 
-        int isBack =
-            IsTeamPlayer(pPlayerMgr->GetPlayer(pRule->GetPlayerAt(1)),
-                         pPlayerMgr->GetPlayer(pRule->GetPlayerAt(3)));
+        RPTnsPlayer* pPlayer0 = pPlayerMgr->GetPlayer(pRule->GetPlayerAt(1));
+        RPTnsPlayer* pPlayer1 = pPlayerMgr->GetPlayer(pRule->GetPlayerAt(3));
+        int kind0 = pPlayer0->mCtrlKind;
+        int kind1 = pPlayer1->mCtrlKind;
+        int isBack;
+        if (kind0 == RPTnsPlayerManager::ECtrl_Player ||
+            kind1 == RPTnsPlayerManager::ECtrl_Player) {
+            isBack = 1;
+        } else {
+            isBack = 0;
+        }
 
         if (pRule->mResult != 0) {
             id = gameIds[isBack ^ pRule->mWinner];
-        } else if (pRule->IsScore(4, 3)) {
+        } else if (IsScore(score0, score1, 4, 3)) {
             id = advantageIds[isBack];
-        } else if (pRule->IsScore(3, 4)) {
+        } else if (IsScore(score0, score1, 3, 4)) {
             id = advantageIds[isBack ^ 1];
         }
     }
@@ -667,26 +677,16 @@ void RPTnsSequenceVs::PlayScoreVoice() {
 }
 
 /**
- * @brief Tests whether a player played against CPUs only
- */
-static inline BOOL IsAgainstCpu(RPTnsPlayer* pPlayer) {
-    return pPlayer->GetPlayerXor1()->mCtrlKind ==
-               RPTnsPlayerManager::ECtrl_Cpu &&
-           pPlayer->GetPlayerXor3()->mCtrlKind ==
-               RPTnsPlayerManager::ECtrl_Cpu &&
-           pPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player;
-}
-
-/**
  * @brief Updates the skill and the difficulty of the players after a game
  */
 void RPTnsSequenceVs::UpdateSkill() {
+    int i;
     RPTnsRuleMatch* pRule =
         RPTnsMain::GetInstance()->GetSequenceManager()->GetRuleMatch();
     int winner = pRule->mWinner;
     int loser = winner ^ 1;
 
-    int i = RPTnsPlayerManager::cPlayerNum - 1;
+    i = RPTnsPlayerManager::cPlayerNum - 1;
     do {
         RPTnsMain::GetInstance()
             ->GetPlayerManager()
@@ -698,7 +698,11 @@ void RPTnsSequenceVs::UpdateSkill() {
     do {
         RPTnsPlayer* pPlayer =
             RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(i);
-        if (IsAgainstCpu(pPlayer)) {
+        if (pPlayer->GetPlayerXor1()->mCtrlKind ==
+                RPTnsPlayerManager::ECtrl_Cpu &&
+            pPlayer->GetPlayerXor3()->mCtrlKind ==
+                RPTnsPlayerManager::ECtrl_Cpu &&
+            pPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
             pPlayer->mpData->UpdateSkill();
         }
     } while (--i >= 0);
@@ -724,13 +728,23 @@ void RPTnsSequenceVs::UpdateSkill() {
     do {
         RPTnsPlayer* pPlayer =
             RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(i);
-        if (IsAgainstCpu(pPlayer)) {
+        if (pPlayer->GetPlayerXor1()->mCtrlKind ==
+                RPTnsPlayerManager::ECtrl_Cpu &&
+            pPlayer->GetPlayerXor3()->mCtrlKind ==
+                RPTnsPlayerManager::ECtrl_Cpu &&
+            pPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
             RPTnsPlayerData* pData = pPlayer->mpData;
-            f32 base =
-                60.0f + (winner == pPlayer->GetTeam() ? value : -value);
+            f32 skill;
+            if (winner == pPlayer->GetTeam()) {
+                skill = 60.0f + value;
+            } else {
+                skill = 60.0f + -value;
+            }
+
             f32 difficulty = pData->mStartDifficulty;
-            pData->AddSkill((base + 120.0f * (difficulty * difficulty)) *
-                            0.25f);
+            skill += 120.0f * (difficulty * difficulty);
+            skill *= 0.25f;
+            pData->AddSkill(skill);
         }
     } while (--i >= 0);
 
@@ -738,7 +752,11 @@ void RPTnsSequenceVs::UpdateSkill() {
     do {
         RPTnsPlayer* pPlayer =
             RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(i);
-        if (IsAgainstCpu(pPlayer)) {
+        if (pPlayer->GetPlayerXor1()->mCtrlKind ==
+                RPTnsPlayerManager::ECtrl_Cpu &&
+            pPlayer->GetPlayerXor3()->mCtrlKind ==
+                RPTnsPlayerManager::ECtrl_Cpu &&
+            pPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
             RPTnsPlayerData* pData = pPlayer->mpData;
 
             f32 result;
