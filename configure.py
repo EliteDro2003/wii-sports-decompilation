@@ -1578,7 +1578,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsAccAnalyzer.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsLytCamera.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsMiiManager.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsCameraGameSet.cpp"),
+            Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsCameraGameSet.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsPlayerMoveGameSet.cpp"),
         ],
     },
