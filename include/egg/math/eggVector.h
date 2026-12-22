@@ -143,7 +143,8 @@ public:
 
 public:
     Vector3f() {}
-    Vector3f(const nw4r::math::VEC3& rVec) : VEC3(rVec) {}
+    Vector3f(const nw4r::math::VEC3& rVec)
+        : VEC3(rVec.x, rVec.y, rVec.z) {}
     Vector3f(f32 fx, f32 fy, f32 fz) : VEC3(fx, fy, fz) {}
     ~Vector3f() {}
 
