@@ -105,10 +105,10 @@ public:
     int CheckPointer(EGG::Vector2f& rPos, int valid);
 
     /**
-     * @brief Sets the button that the D-pad selects in a direction
+     * @brief Sets the button that the D-pad selects next
      *
      * @param dir Direction
-     * @param pButton Neighbor
+     * @param pButton Button in that direction
      */
     void SetNeighbor(EDirection dir, RPSportsLytButton* pButton) {
         mpNeighbors[dir] = pButton;

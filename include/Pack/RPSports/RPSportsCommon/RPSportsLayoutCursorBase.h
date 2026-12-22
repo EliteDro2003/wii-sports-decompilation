@@ -72,13 +72,6 @@ public:
     }
 
     /**
-     * @brief Sets whether the cursor is enabled
-     */
-    void SetEnable(int enable) {
-        mIsEnable = enable;
-    }
-
-    /**
      * @brief Tests whether the cursor accepts input
      */
     int IsAcceptInput() const {
@@ -90,6 +83,20 @@ public:
      */
     void SetAcceptInput(int accept) {
         mIsAcceptInput = accept;
+    }
+
+    /**
+     * @brief Gets the ID of the pressed button (-1 if none)
+     */
+    s32 GetDecidedID() const {
+        return mDecidedID;
+    }
+
+    /**
+     * @brief Enables or disables the cursor
+     */
+    void SetEnable(int enable) {
+        mIsEnable = enable;
     }
 
 private:

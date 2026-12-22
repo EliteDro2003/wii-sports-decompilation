@@ -86,7 +86,10 @@ void RPSportsLytTrainingExplain::Create() {
  *
  * @param pArchive Archive that holds training.arc
  */
-void RPSportsLytTrainingExplain::Load(EGG::Archive* pArchive) {
+void RPSportsLytTrainingExplain::Load(EGG::Archive* pArchive,
+                                      EGG::Archive* pStaticArchive) {
+#pragma unused(pStaticArchive)
+
     void* pBinary =
         RPSysResourceManager::GetFileFromArchive(pArchive, "training.arc");
     mpResAccessor->mountArchive(pBinary);

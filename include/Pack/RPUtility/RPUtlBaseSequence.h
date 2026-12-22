@@ -72,7 +72,7 @@ private:
 
 public:
     RPUtlBaseSequence();
-    virtual ~RPUtlBaseSequence(); // at 0x8
+    virtual ~RPUtlBaseSequence() {} // at 0x8
 
     /**
      * @brief Switches to the next state if one is queued, then updates the
@@ -80,13 +80,18 @@ public:
      */
     virtual void Calc(); // at 0xC
 
-    virtual void EnterInit(); // at 0x10
-    virtual void CalcInit();  // at 0x14
+    virtual void EnterInit() {} // at 0x10
+    virtual void CalcInit() {}  // at 0x14
 
     /**
      * @brief Returns to the initial state
      */
     bool Reset();
+
+    /**
+     * @brief Queues the state to switch to on the next Calc
+     */
+    bool SetNextState(RPUtlSequenceStateBase* pState);
 
     /**
      * @brief Tests whether a state is the current one
