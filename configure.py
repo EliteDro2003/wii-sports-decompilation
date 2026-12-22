@@ -1588,7 +1588,7 @@ config.libs = [
         "cflags": cflags_rp_pch,
         "progress_category": "baseball",  # str | List[str]
         "objects": [
-            Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbScene.cpp"),
+            Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbScene.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbSequenceVs.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbBall.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbField.cpp"),
