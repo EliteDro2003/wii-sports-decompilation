@@ -257,13 +257,20 @@ void RPSportsLytBackButton::Push() {
     mNextState = EState_Push;
 }
 
+static inline void SetXY(nw4r::math::VEC2& rPos, f32 x, f32 y) {
+    rPos.y = y;
+    rPos.x = x;
+}
+
 /**
  * @brief Gets the screen position of a pane
  *
  * @param pPane Pane
  */
 extern "C" EGG::Vector2f fn_801D0D10(nw4r::lyt::Pane* pPane) {
-    return EGG::Vector2f(pPane->GetGlobalMtx()._03, pPane->GetGlobalMtx()._13);
+    EGG::Vector2f pos;
+    SetXY(pos, pPane->GetGlobalMtx()._03, pPane->GetGlobalMtx()._13);
+    return pos;
 }
 
 void RPSportsLytBackButton::EnterFocus() {
@@ -421,7 +428,6 @@ void RPSportsLytBackButton::EnterPush() {
 }
 
 // Calc and Reset inline the next four. The linker strips the copies below.
-// STRIPPED: EnterOut EnterWait EnterIn EnterHidden
 
 void RPSportsLytBackButton::EnterOut() {
     mState = EState_Out;
@@ -471,4 +477,16 @@ void RPSportsLytBackButton::EnterHidden() {
     mpAnms[EAnm_In]->setRate(1.0f);
     mpAnms[EAnm_In]->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
     mpAnms[EAnm_In]->stop();
+}
+
+// Not in the final game (stripped by the linker), but needed to place -1.0f
+// before the integer conversion constant in .sdata2. The name and body are
+// guesses.
+void RPSportsLytBackButtonStripped(RPSysLayout* pLayout,
+                                   RPSysLytAnmObj* pAnm) {
+    RPSysLayout::bindAnmObjToPane(pAnm, pLayout->findPane("N_frameDown_00"),
+                                  true);
+    pAnm->setFrame(0.0f);
+    pAnm->playFromEnd();
+    pAnm->setRate(-1.0f);
 }

@@ -48,9 +48,10 @@ public:
     virtual void Draw();                       // at 0x14
     virtual void VF_0x18();                    // at 0x18
 
-    // TODO: The original has the destructor at 0x1C. RPUtlLytFrameBase
-    // declares a pure VF_0x1C there, which is really vtable padding.
-    virtual ~RPSportsLytBackButton();
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPSportsLytBackButton(); // at 0x1C
 
     /**
      * @brief Tests whether the button is shown and idle
