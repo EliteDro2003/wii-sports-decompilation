@@ -62,7 +62,7 @@ public:
 
 public:
     RPTnsPole();
-    virtual ~RPTnsPole(); // at 0x8
+    virtual ~RPTnsPole() {} // at 0x8
 
     virtual void OnReset();                                // at 0xC
     virtual void LoadResource();                           // at 0x10

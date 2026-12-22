@@ -54,8 +54,6 @@ static inline bool IsGreaterEqual(f32 a, f32 b) {
     return a >= b;
 }
 
-RPTnsPole::~RPTnsPole() {}
-
 RPTnsPole::RPTnsPole() {
     mpSound = new RPTnsSound();
     mpModels[0] = new RPUtlModel();
