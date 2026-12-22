@@ -4,6 +4,7 @@
 #include <Pack/RPKernel/RPSysLytTextBox.h>
 #include <Pack/RPKernel/RPSysMessage.h>
 #include <Pack/RPKernel/RPSysStringUtility.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsCpuData.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytVsPlayer.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPlayer.h>
@@ -17,27 +18,6 @@
 
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
-
-/**
- * @brief Current Sports Pack scene (RPSportsBaseScene.cpp)
- * @details Only the fields this unit reads are known.
- */
-struct UnkSceneObj {
-    RPSysMessage* GetMessage() {
-        return pMessage;
-    }
-
-    u8 _00[0x54];
-    s32 unk54; // at 0x54
-    u8 _58[0x60 - 0x58];
-    RPSysMessage* pMessage; // at 0x60
-    u8 _64[0x7C - 0x64];
-    RPSportsSkipAButton* pButtonA; // at 0x7C
-    u8 _80[0x90 - 0x80];
-    RPSportsCpuData* pCpuData; // at 0x90
-};
-
-extern "C" UnkSceneObj* lbl_804BF730;
 
 /**
  * @brief Constructor
@@ -137,7 +117,8 @@ void RPSportsLytVsPlayer::Calc() {
         }
 
         int i;
-        RPSportsSkipAButton* pButtonA = lbl_804BF730->pButtonA;
+        RPSportsSkipAButton* pButtonA =
+            RPSportsBaseScene::GetInstance()->GetSkipAButton();
         int num = RPSportsPlayerMgr::GetInstance()->GetPlayerNum();
 
         pButtonA->ClearPlayers();
@@ -166,7 +147,7 @@ void RPSportsLytVsPlayer::Calc() {
 
         mpLayout->calc();
 
-        if (lbl_804BF730->pButtonA->IsPressed()) {
+        if (RPSportsBaseScene::GetInstance()->GetSkipAButton()->IsPressed()) {
             mState++;
         }
 
@@ -266,7 +247,7 @@ void RPSportsLytVsPlayer::SetLamp(int player, int pane, bool show) {
  */
 void RPSportsLytVsPlayer::SetName(f32 skill) {
     RPSportsPlayerMgr* pMgr = RPSportsPlayerMgr::GetInstance();
-    RPSysMessage* pMessage = lbl_804BF730->GetMessage();
+    RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
     RPSportsPlayer* pPlayerL = pMgr->GetPlayer(0);
     RPSportsPlayer* pPlayerR = pMgr->GetPlayer(1);
     int num = pMgr->GetPlayerNum();
@@ -281,7 +262,10 @@ void RPSportsLytVsPlayer::SetName(f32 skill) {
     if (num == 1) {
         if (mCpu >= 0) {
             const wchar_t* pName =
-                lbl_804BF730->pCpuData->GetCpu(mCpu)->GetName();
+                RPSportsBaseScene::GetInstance()
+                    ->GetCpuData()
+                    ->GetCpu(mCpu)
+                    ->GetName();
 
             mpLayout->findTextBox("T_pNameR_00")
                 ->setMessage(pMessage, 0x58C0, 0, 2, pName,
@@ -317,7 +301,7 @@ f32 RPSportsLytVsPlayer::SetLevel() {
 
     int levelR;
     RPSportsPlayerMgr* pMgr = RPSportsPlayerMgr::GetInstance();
-    RPSysMessage* pMessage = lbl_804BF730->GetMessage();
+    RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
     int num = pMgr->GetPlayerNum();
 
     int levelL = pMgr->GetPlayer(0)->GetSkillLevel(0);
@@ -335,7 +319,7 @@ f32 RPSportsLytVsPlayer::SetLevel() {
         // TODO: The original keeps the maximum in r0 and loads the
         // scene field into r3; this gives r4 and r0. Six instructions differ.
         int max = 1500;
-        if (lbl_804BF730->unk54 == 0) {
+        if (RPSportsBaseScene::GetInstance()->GetSport() == 0) {
             max = 1200;
         }
 
