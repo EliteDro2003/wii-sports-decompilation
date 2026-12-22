@@ -109,10 +109,6 @@ inline void RPTnsServerIcon2DItem::Setup(RPTnsPlayer* pPlayer, int viewNo,
                        indices[mark]);
 }
 
-// TODO: Not matched. The original calls the item constructor, the list
-// constructor and FreeAll here, but this version inlines them. With "#pragma
-// inline_depth(3)" all of them match, so only the reason for the lower inline
-// limit is unknown.
 RPTnsServerIcon2D::RPTnsServerIcon2D() {
     mpPool = new RPTnsObjPool<RPTnsServerIcon2DItem>(ITEM_MAX);
 
