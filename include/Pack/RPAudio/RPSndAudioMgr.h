@@ -639,6 +639,13 @@ public:
     }
 
     /**
+     * @brief Tests whether the audio system has finished shutting down
+     */
+    bool isShutDownFinish() const {
+        return mShutDownStatusRP == SHUTDOWN_STATUS_FINISH;
+    }
+
+    /**
      * @brief Accesses the static sound archive manager
      */
     RPSndStaticMgr& getStaticMgr() {

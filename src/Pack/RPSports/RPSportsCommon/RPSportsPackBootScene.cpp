@@ -24,8 +24,6 @@
 #include <revolution/OS.h>
 
 // Unnamed functions and objects from other units
-extern "C" void fn_801832C8(RPSysSystem* pSystem);
-extern "C" void fn_8018D418(RPSysPauseMgr* pPauseMgr);
 extern "C" void fn_801B0004(int r, int g, int b);
 extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
                             RPGrpScreen* pScreen);
@@ -291,12 +289,12 @@ void RPSysBootScene::taskAsync() {
     RPSysResourceManager* pResourceMgr = RP_GET_INSTANCE(RPSysResourceManager);
 
     pResourceMgr->LoadStaticArchives();
-    fn_801832C8(RP_GET_INSTANCE(RPSysSystem));
+    RP_GET_INSTANCE(RPSysSystem)->createTimeStamp();
     RP_GET_INSTANCE(RPSysMessageWinMgr)->createMessageWindow();
     RP_GET_INSTANCE(RPSysSystemWinMgr)->createSystemWindow();
     RP_GET_INSTANCE(RPSysKokeshiManager)->LoadStaticResource();
     RP_GET_INSTANCE(RPSysEffectMgr)->LoadResource();
-    fn_8018D418(RP_GET_INSTANCE(RPSysPauseMgr));
+    RP_GET_INSTANCE(RPSysPauseMgr)->createLayout();
     RP_GET_INSTANCE(RPSysHomeMenuMgr)->initHomeButtonInfo();
     RP_GET_INSTANCE(RPSysSaveDataMgr)->initBanner();
     pResourceMgr->LoadCacheArchives();

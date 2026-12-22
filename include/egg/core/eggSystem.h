@@ -41,7 +41,7 @@ public:
         return mRootHeapDebug;
     }
 
-private:
+protected:
     void* mMem1Start;     // at 0x4
     void* mMem1End;       // at 0x8
     void* mMem2Start;     // at 0xC

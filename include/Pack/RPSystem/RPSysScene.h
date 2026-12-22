@@ -208,6 +208,13 @@ public:
     }
 
     /**
+     * @brief Gets the scene's renderer
+     */
+    RPGrpRenderer* getRenderer() const {
+        return mpRenderer;
+    }
+
+    /**
      * @brief Marks this scene as a child of the previous scene
      */
     void setChildScene();

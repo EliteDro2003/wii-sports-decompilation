@@ -79,6 +79,7 @@ s32 VIGetRetraceCount(void);
 VITVFormat VIGetTvFormat(void);
 VIScanMode VIGetScanMode(void);
 u32 VIGetDTVStatus(void);
+void VISetTrapFilter(u8 filter);
 
 BOOL VIEnableDimming(BOOL enable);
 

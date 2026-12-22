@@ -182,6 +182,25 @@ public:
                    s32 idx);
 
 private:
+    /**
+     * @brief Clears the specified number of old data entries
+     *
+     * @param num Number of entries to clear
+     */
+    void clearOldData(s32 num) {
+        for (int i = 0; i < num; i++) {
+            mpOldData[i].dataSource = -1;
+            mpOldData[i].index = 0xFFFF;
+
+            for (int j = 0; j < RFL_CREATEID_LEN; j++) {
+                mpOldData[i].createID.data[j] = 0;
+            }
+
+            mpOldData[i].address.reset();
+        }
+    }
+
+private:
     //! Number of active players
     s32 mPlayerNum; // at 0x8
     //! Number of connected controllers
