@@ -1,0 +1,39 @@
+#ifndef RP_SPORTS_GOL_PLAYER_H
+#define RP_SPORTS_GOL_PLAYER_H
+#include <Pack/types_pack.h>
+
+#include <Pack/RPSports/RPGolScene/RPGolDebugObject.h>
+
+#include <egg/core.h>
+
+//! @addtogroup rp_gol
+//! @{
+
+// NOTE: Only the class name is official (from the unit name). The rest are
+// guesses.
+
+/**
+ * @brief One player of a golf game
+ */
+class RPGolPlayer : public RPGolDebugObject {
+public:
+    virtual ~RPGolPlayer(); // at 0x8
+
+    /**
+     * @brief Gets the controller of the player
+     */
+    EGG::CoreController* GetController() const;
+
+public:
+    // TODO: not mapped yet
+    char unk4[0x78 - 0x4]; // at 0x4
+    int mScore;            // at 0x78, strokes on the current hole
+    char unk7C[0x80 - 0x7C];
+    bool unk80;            // at 0x80, selects the first model of the clubs
+    int mChannel;          // at 0x84
+    char unk88[0xCC - 0x88];
+};
+
+//! @}
+
+#endif

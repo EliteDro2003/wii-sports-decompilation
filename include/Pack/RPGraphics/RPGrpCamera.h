@@ -216,6 +216,11 @@ public:
         return mForward;
     }
 
+    // NOTE: Name is a guess (RPGolCameraBase).
+    void ClearFlag3() {
+        mFlags &= ~EFlag_3;
+    }
+
     const nw4r::math::MTX34& GetSavedCameraMatrix() const {
         return mSavedViewMtx;
     }
@@ -280,6 +285,7 @@ private:
      * @brief Camera state flags
      */
     enum {
+        EFlag_3 = 1 << 3,
         EFlag_5 = 1 << 5,
         EFlag_7 = 1 << 7,
     };

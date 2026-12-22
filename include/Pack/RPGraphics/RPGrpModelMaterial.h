@@ -245,6 +245,12 @@ public:
         return &mMatTevColor;
     }
 
+    // NOTE: Name is a guess (RPGolModel).
+    void SetZUpdate(bool update) {
+        mMatPix.zUpdate = update;
+        mSyncFlags |= ESyncFlag_ResMatPix;
+    }
+
     u8 GetCullMode() const {
         return mGenMode.cullMode;
     }

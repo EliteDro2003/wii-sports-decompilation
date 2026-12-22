@@ -221,6 +221,10 @@ public:
     void SetOffsetX(f32 x) {
         mOffset.x = x;
     }
+    // NOTE: Name is a guess (RPGolCameraBase).
+    void SetOffsetY(f32 y) {
+        mOffset.y = y;
+    }
 
     const nw4r::math::VEC3& GetScale() const {
         return mScale;

@@ -342,6 +342,10 @@ public:
         mDrawScene = scene;
     }
 
+    // NOTE: Name is a guess (RPGolModel).
+    void SetUnk3(u8 value) {
+        unk3 = value;
+    }
     u8 GetUnk4() const {
         return unk4;
     }

@@ -84,7 +84,10 @@ public:
         return mpDrawPathXluSnap;
     }
 
-    // NOTE: Names below are guesses (RPTnsDrawManager).
+    // NOTE: Names below are guesses (RPTnsDrawManager, RPGolPhaseBase).
+    RPGrpDrawPathSV* GetDrawPathSV() const {
+        return mpDrawPathSV;
+    }
     RPGrpDrawPathBloom* GetDrawPathBloom() const {
         return mpDrawPathBloom;
     }

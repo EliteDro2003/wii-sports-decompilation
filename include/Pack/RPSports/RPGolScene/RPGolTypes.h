@@ -1,0 +1,59 @@
+#ifndef RP_SPORTS_GOL_TYPES_H
+#define RP_SPORTS_GOL_TYPES_H
+#include <Pack/types_pack.h>
+
+#include <nw4r/math.h>
+
+//! @addtogroup rp_gol
+//! @{
+
+// NOTE: No official symbols exist for these types. All names are guesses. Golf
+// uses its own vectors: unlike the nw4r ones, they have a destructor.
+
+/**
+ * @brief 2D vector
+ */
+struct RPGolVec2 : public nw4r::math::VEC2 {
+    RPGolVec2() {}
+    RPGolVec2(f32 fx, f32 fy) : nw4r::math::VEC2(fx, fy) {}
+    ~RPGolVec2() {}
+
+    f32 LenSq() const {
+        return x * x + y * y;
+    }
+};
+
+/**
+ * @brief 3D vector
+ */
+struct RPGolVec3 : public nw4r::math::VEC3 {
+    RPGolVec3() {}
+    RPGolVec3(f32 fx, f32 fy, f32 fz) : nw4r::math::VEC3(fx, fy, fz) {}
+    RPGolVec3(const nw4r::math::VEC3& rVec) : nw4r::math::VEC3(rVec) {}
+    ~RPGolVec3() {}
+
+    RPGolVec3 operator-(const RPGolVec3& rRhs) const {
+        RPGolVec3 out;
+        nw4r::math::VEC3Sub(&out, this, &rRhs);
+        return out;
+    }
+};
+
+/**
+ * @brief Orientation stored as three axis vectors (the columns of a rotation
+ * matrix)
+ */
+struct RPGolDir {
+    RPGolDir() {}
+    RPGolDir(const RPGolVec3& rX, const RPGolVec3& rY, const RPGolVec3& rZ)
+        : x(rX), y(rY), z(rZ) {}
+    ~RPGolDir() {}
+
+    RPGolVec3 x; // at 0x0
+    RPGolVec3 y; // at 0xC
+    RPGolVec3 z; // at 0x18
+};
+
+//! @}
+
+#endif
