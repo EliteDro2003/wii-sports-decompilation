@@ -266,7 +266,7 @@ void RPSportsLytHandSelect::DrawCursor() {
     mFrameCursor.Draw();
 }
 
-void RPSportsLytHandSelect::VF_0x1C() {}
+void RPSportsLytHandSelect::Exit() {}
 
 /**
  * @brief Updates the state
@@ -942,10 +942,10 @@ void RPSportsLytHandSelect::Start() {
  * @brief Chooses the hand of a row
  *
  * @param row Row index
- * @param isLeft Whether the left column is chosen
+ * @param hand 1 for the left column
  */
-void RPSportsLytHandSelect::SetHand(int row, bool isLeft) {
-    if (isLeft == true) {
+void RPSportsLytHandSelect::SetHand(int row, u32 hand) {
+    if (hand == 1) {
         mHands[row * 2] = true;
         mHands[row * 2 + 1] = false;
     } else {

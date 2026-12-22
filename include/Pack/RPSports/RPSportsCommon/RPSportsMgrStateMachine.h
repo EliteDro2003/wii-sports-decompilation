@@ -51,6 +51,11 @@ public:
         return mState;
     }
 
+    /**
+     * @brief Tests whether the machine is in a state with no change pending
+     */
+    bool IsState(int state);
+
 private:
     int mState;              // at 0x0
     int mPrevState;          // at 0x4
@@ -139,6 +144,10 @@ template <typename T> void RPSportsMgrStateMachine<T>::Enter() {
     if (mpEnterFuncs[mState] != NULL) {
         (mpOwner->*mpEnterFuncs[mState])();
     }
+}
+
+template <typename T> bool RPSportsMgrStateMachine<T>::IsState(int state) {
+    return state == mState && (state == mNextState || !mIsChanging);
 }
 
 //! @}

@@ -11,6 +11,9 @@ namespace EGG {
 
 class LightManager : IBinary<LightManager> {
 public:
+    // Used by RPSportsKokeshiMgr
+    using IBinary<LightManager>::SetBinary;
+
     struct BinData {};
 
 public:

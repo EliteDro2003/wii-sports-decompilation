@@ -6,6 +6,7 @@
 #include <Pack/RPAudio/RPSndMoveParam.h>
 #include <Pack/RPAudio/RPSndStaticMgr.h>
 #include <Pack/RPSingleton.h>
+#include <Pack/RPSystem/RPSysProjectLocal.h>
 
 #include <egg/audio.h>
 
@@ -159,6 +160,48 @@ public:
     }
 
     /**
+     * @brief Starts the specified BGM unless it is already playing
+     * @details A sequence that asks for it (highest bit of the user parameter)
+     * plays slower in 50 Hz mode.
+     *
+     * @param pName Sound name
+     */
+    void startBgmOnce(const char* pName) {
+        if (mIsDisableFanfare) {
+            return;
+        }
+
+        u32 id = changeNameToIdRP(pName);
+
+        if (mHandleBgm.IsAttachedSound() && mHandleBgm.GetId() == id) {
+            return;
+        }
+
+        mHandleBgm.Stop(0);
+        startSound(&mHandleBgm, id);
+
+        if (RP_GET_INSTANCE(RPSysProjectLocal)->getFrameRate() ==
+                RPSysProjectLocal::EFrameRate_50Hz &&
+            getSoundArchive().GetSoundType(id) == nw4r::snd::SOUND_TYPE_SEQ &&
+            mHandleBgm.IsAttachedSound() &&
+            getSoundArchive().GetSoundUserParam(id) & 0x80000000) {
+            nw4r::snd::SeqSoundHandle handle(&mHandleBgm);
+            handle.SetTempoRatio(50.0f / 60.0f);
+        }
+    }
+
+    /**
+     * @brief Stops the BGM
+     *
+     * @param frames Fade out length, in frames
+     */
+    void stopBgm(int frames) {
+        if (mHandleBgm.IsAttachedSound()) {
+            mHandleBgm.Stop(frames);
+        }
+    }
+
+    /**
      * @brief Attempts to start the specified stream ("STRM_") sound
      *
      * @param id Sound ID
@@ -262,6 +305,12 @@ public:
         if (mHandleWaveSound.IsAttachedSound()) {
             mHandleWaveSound.Stop(frames);
         }
+    }
+    /**
+     * @brief Tests whether a stream sound is attached
+     */
+    bool isStreamPlaying() const {
+        return mHandleStream.IsAttachedSound();
     }
     /**
      * @brief Stops the current stream sound

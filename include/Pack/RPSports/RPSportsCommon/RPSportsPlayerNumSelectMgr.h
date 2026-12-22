@@ -123,6 +123,27 @@ public:
     nw4r::lyt::Pane* Get3DPane(int player);
 
     /**
+     * @brief Tests whether the selection is over or the layout is disappearing
+     */
+    bool IsDecide() const {
+        return mpStateMachine->IsState(EState_Out) || IsEnd();
+    }
+
+    /**
+     * @brief Tests whether the selection is over
+     */
+    bool IsEnd() const {
+        return mpStateMachine->IsState(EState_End);
+    }
+
+    /**
+     * @brief Gets the result of the selection
+     */
+    int GetResult() const {
+        return mResult;
+    }
+
+    /**
      * @brief Gets the player select mode
      */
     int GetMode() const {
