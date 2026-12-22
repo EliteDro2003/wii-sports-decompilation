@@ -33,6 +33,35 @@ public:
         return sLfsrState;
     }
 
+    /**
+     * @brief Random 31-bit integer
+     */
+    static int Rand() {
+        u32 lcg = NextLcg();
+
+        u32 lfsr = sLfsrState;
+        if (lfsr & 1) {
+            lfsr ^= 0x11020;
+        }
+        sLfsrState = lfsr >> 1;
+
+        return (lcg ^ sLfsrState) >> 1;
+    }
+
+    /**
+     * @brief Random float in [0, 1]
+     */
+    static f32 RandF() {
+        return (Rand() & 0x7FFF) / 32767.0f;
+    }
+
+    /**
+     * @brief Random float in about [-1, 1]
+     */
+    static f32 RandSF() {
+        return ((Rand() & 0x7FFF) - 0x4000) / 16383.0f;
+    }
+
     static u32 sLcgState;
     static u32 sLfsrState;
 };

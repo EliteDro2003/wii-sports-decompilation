@@ -232,6 +232,10 @@ public:
         mSyncFlags |= flags;
     }
 
+    nw4r::math::MTX34* GetEffectMtx(int idx) const {
+        return mpEffectMtxs[idx];
+    }
+
     MatTevColor* GetMatTevColor() {
         return &mMatTevColor;
     }

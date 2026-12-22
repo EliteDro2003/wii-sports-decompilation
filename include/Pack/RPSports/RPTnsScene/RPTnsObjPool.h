@@ -109,6 +109,26 @@ public:
     }
 
     /**
+     * @brief Removes the element that Next returned last
+     * @return The element, or NULL if the iterator is not on one
+     */
+    T RemoveCurrent() {
+        if (mpIter == NULL) {
+            return NULL;
+        }
+
+        T data = *mpIter->pData;
+        Unlink(mpIter);
+
+        Node* pNode = mpIter;
+        if (pNode == mpIterNext) {
+            mpIterNext = mpIterNext->pNext;
+        }
+        PushUnused(pNode);
+        return data;
+    }
+
+    /**
      * @brief Rewinds the iterator
      */
     void Rewind() {
@@ -139,19 +159,26 @@ private:
         return pNode;
     }
 
-    void FreeNode(Node* pNode) {
+    void Unlink(Node* pNode) {
         if (pNode->pNext != NULL) {
             pNode->pNext->pPrev = pNode->pPrev;
         }
         if (pNode->pPrev != NULL) {
             pNode->pPrev->pNext = pNode->pNext;
         }
+    }
+
+    void PushUnused(Node* pNode) {
+        pNode->pNext = mUnused.pNext;
+        mUnused.pNext = pNode;
+    }
+
+    void FreeNode(Node* pNode) {
+        Unlink(pNode);
         if (pNode == mpIterNext) {
             mpIterNext = mpIterNext->pNext;
         }
-
-        pNode->pNext = mUnused.pNext;
-        mUnused.pNext = pNode;
+        PushUnused(pNode);
     }
 
 private:
@@ -225,6 +252,16 @@ public:
      */
     void Free(T* pObj) {
         if (mpActive->Remove(pObj)) {
+            mpFree->PushFront(pObj);
+        }
+    }
+
+    /**
+     * @brief Makes the object that Next returned last free
+     */
+    void FreeCurrent() {
+        T* pObj = mpActive->RemoveCurrent();
+        if (pObj != NULL) {
             mpFree->PushFront(pObj);
         }
     }
