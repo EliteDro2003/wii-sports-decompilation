@@ -147,6 +147,21 @@ static inline void StartAnm(RPGrpModelAnm* pAnm, u16 anm,
 }
 
 /**
+ * @brief Gives every material of a model the color of a shade
+ */
+static inline void SetDarkColor(RPGrpModel* pModel) {
+    int i = pModel->GetMaterialNum() - 1;
+    do {
+        RPGrpModelMaterial* pMaterial = pModel->GetMaterials()[i];
+        pMaterial->GetMatTevColor()->SetTevColorAlpha(
+            RPGrpModelMaterial::ETevColor_Reg0, 0);
+        pMaterial->GetMatTevColor()->SetTevColor(
+            RPGrpModelMaterial::ETevColor_Reg0, 70, 70, 90);
+        pMaterial->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResMatTev);
+    } while (--i >= 0);
+}
+
+/**
  * @brief Destructor
  */
 RPTnsAvatar::~RPTnsAvatar() {}
@@ -277,16 +292,7 @@ void RPTnsAvatar::Calc() {
         RPSysKokeshiManager::GetInstance()->SetMatTevColorEffect(
             mpHand->GetModel(), 0, 70, 70, 90);
 
-        RPGrpModel* pModel = mpRacket->mpDarkModel->GetModel();
-        int i = pModel->GetMaterialNum() - 1;
-        do {
-            RPGrpModelMaterial* pMaterial = pModel->GetMaterials()[i];
-            pMaterial->GetMatTevColor()->SetTevColorAlpha(
-                RPGrpModelMaterial::ETevColor_Reg0, 0);
-            pMaterial->GetMatTevColor()->SetTevColor(
-                RPGrpModelMaterial::ETevColor_Reg0, 70, 70, 90);
-            pMaterial->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResMatTev);
-        } while (--i >= 0);
+        SetDarkColor(mpRacket->mpDarkModel->GetModel());
     }
 
     RPUtlModel* pBody = mpBody;
@@ -452,13 +458,14 @@ void RPTnsAvatar::CalcHead() {
     nw4r::math::MTX34 mtx;
     mpBody->GetModel()->GetWorldMtx(mHeadJoint, &mtx);
 
+    RPUtlModel* pHeadDir;
     RPUtlModel* pHead = mpHead;
     pHead->ReferPos()->x = mtx._03;
     pHead->ReferPos()->y = mtx._13;
     pHead->ReferPos()->z = mtx._23;
 
     // The axes of the joint are not the ones of the model
-    RPUtlModel* pHeadDir = mpHead;
+    pHeadDir = mpHead;
     RPUtlDir dir;
     if (mpData->mHand != 0) {
         dir.y.x = mtx._00;
@@ -482,7 +489,7 @@ void RPTnsAvatar::CalcHead() {
         dir.x.z = mtx._22;
     }
 
-    if (mpPlayer->mState == RPTnsPlayer::EState_Serve ||
+    if ((mpPlayer->mState == RPTnsPlayer::EState_Serve) |
         (mpPlayer->mFlags & RPTnsPlayer::EFlag_2)) {
         SetVec(&pHeadDir->ReferDir()->x, dir.y);
         SetVec(&pHeadDir->ReferDir()->y, dir.z);
@@ -493,15 +500,20 @@ void RPTnsAvatar::CalcHead() {
         mHeadYaw = 0.0f;
         mHeadPitch = 50.0f;
 
+        RPUtlDir out;
         nw4r::math::MTX34 rot;
         nw4r::math::MTX34RotXYZDeg(&rot, mHeadPitch, mHeadYaw, 0.0f);
-        RPUtlDir out;
         RPUtlDirMath::MultLocal(&out, dir, rot);
         SetVec(&pHeadDir->ReferDir()->x, out.y);
         SetVec(&pHeadDir->ReferDir()->y, out.z);
         SetVec(&pHeadDir->ReferDir()->z, out.x);
     } else {
+        RPUtlDir look;
+        RPUtlDir out;
+        nw4r::math::MTX34 rot;
         nw4r::math::VEC3 target;
+        nw4r::math::VEC3 flat;
+
         if (mpPlayer->mFlags & 2) {
             SetVec(&target, RPTnsMain::GetInstance()
                                 ->GetDrawManager()
@@ -527,7 +539,6 @@ void RPTnsAvatar::CalcHead() {
             }
         }
 
-        RPUtlDir look;
         look.z.x = target.x - pHead->GetPos().x;
         look.z.y = target.y - pHead->GetPos().y;
         look.z.z = target.z - pHead->GetPos().z;
@@ -543,7 +554,6 @@ void RPTnsAvatar::CalcHead() {
 
         f32 up = Clamp(Dot(look.z, dir.y), -1.0f, 1.0f);
 
-        nw4r::math::VEC3 flat;
         flat.x = look.z.x - dir.y.x * up;
         flat.y = look.z.y - dir.y.y * up;
         flat.z = look.z.z - dir.y.z * up;
@@ -570,9 +580,7 @@ void RPTnsAvatar::CalcHead() {
         mHeadPitch += 0.1f * (pitch - mHeadPitch);
         mHeadYaw += 0.1f * (yaw - mHeadYaw);
 
-        nw4r::math::MTX34 rot;
         nw4r::math::MTX34RotXYZDeg(&rot, mHeadPitch, mHeadYaw, 0.0f);
-        RPUtlDir out;
         RPUtlDirMath::MultLocal(&out, dir, rot);
         SetVec(&pHeadDir->ReferDir()->x, out.y);
         SetVec(&pHeadDir->ReferDir()->y, out.z);
