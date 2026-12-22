@@ -2,6 +2,7 @@
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLayoutButtonMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLayoutUtility.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTrainingMenu.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsTrainingMenuScene/RPSportsTrainingMenuScene.h>
@@ -17,31 +18,6 @@
 #include <nw4r/math.h>
 
 // The functions are written in reverse address order (-inline deferred).
-
-// TODO: Use the RPSportsLytMenuFrame class once that unit is decompiled
-extern "C" void fn_801D6160(RPSportsLytMenuFrame* pFrame, u32 id,
-                            RPSysMessage* pMessage, u32 group, u32 idx,
-                            int argc, ...);
-extern "C" void fn_801D6224(RPSportsLytMenuFrame* pFrame, u32 id, bool force,
-                            RPSysMessage* pMessage, u32 group, u32 idx,
-                            int argc, ...);
-extern "C" void fn_801D6358(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D636C(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D6AE4(RPSportsLytMenuFrame* pFrame, u32 id,
-                            RPSysMessage* pMessage, u32 group, u32 idx,
-                            int argc, ...);
-extern "C" void fn_801D6E40(RPSportsLytMenuFrame* pFrame, u32 id, bool force,
-                            RPSysMessage* pMessage, u32 group, u32 idx,
-                            int argc, ...);
-extern "C" void fn_801D715C(RPSportsLytMenuFrame* pFrame);
-extern "C" int fn_801D71E0(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D7210(RPSportsLytMenuFrame* pFrame, u32 playerFlag);
-extern "C" void fn_801D7220(RPSportsLytMenuFrame* pFrame, bool focus,
-                            int controller);
-extern "C" int fn_801D72EC(RPSportsLytMenuFrame* pFrame,
-                           const nw4r::math::VEC2& rPos);
-extern "C" int fn_801D7374(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D79F0(RPSportsLytMenuFrame* pFrame);
 
 extern "C" u32 fn_801D0120(s32 player);
 
@@ -372,16 +348,20 @@ int RPSportsLytTrainingMenu::CalcKey(int idx) {
         int sport = mKeyFocus / GAME_NUM;
         int game = mKeyFocus % GAME_NUM;
 
-        if (RPSysCoreController::getActiveController()->getCursorTrig() & (EGG::cCORE_FSSTICK_UP | EGG::cCORE_BUTTON_UP)) {
+        if (RPSysCoreController::getActiveController()->getCursorTrig() &
+             (EGG::cCORE_FSSTICK_UP | EGG::cCORE_BUTTON_UP)) {
             game--;
         }
-        if (RPSysCoreController::getActiveController()->getCursorTrig() & (EGG::cCORE_FSSTICK_LEFT | EGG::cCORE_BUTTON_LEFT)) {
+        if (RPSysCoreController::getActiveController()->getCursorTrig() &
+             (EGG::cCORE_FSSTICK_LEFT | EGG::cCORE_BUTTON_LEFT)) {
             sport--;
         }
-        if (RPSysCoreController::getActiveController()->getCursorTrig() & (EGG::cCORE_FSSTICK_RIGHT | EGG::cCORE_BUTTON_RIGHT)) {
+        if (RPSysCoreController::getActiveController()->getCursorTrig() &
+             (EGG::cCORE_FSSTICK_RIGHT | EGG::cCORE_BUTTON_RIGHT)) {
             sport++;
         }
-        if (RPSysCoreController::getActiveController()->getCursorTrig() & (EGG::cCORE_FSSTICK_DOWN | EGG::cCORE_BUTTON_DOWN)) {
+        if (RPSysCoreController::getActiveController()->getCursorTrig() &
+             (EGG::cCORE_FSSTICK_DOWN | EGG::cCORE_BUTTON_DOWN)) {
             game++;
         }
 
@@ -391,10 +371,14 @@ int RPSportsLytTrainingMenu::CalcKey(int idx) {
         return mKeyFocus;
     }
 
-    if ((RPSysCoreController::getActiveController()->getCursorTrig() & (EGG::cCORE_FSSTICK_UP | EGG::cCORE_BUTTON_UP)) ||
-        (RPSysCoreController::getActiveController()->getCursorTrig() & (EGG::cCORE_FSSTICK_DOWN | EGG::cCORE_BUTTON_DOWN)) ||
-        (RPSysCoreController::getActiveController()->getCursorTrig() & (EGG::cCORE_FSSTICK_LEFT | EGG::cCORE_BUTTON_LEFT)) ||
-        (RPSysCoreController::getActiveController()->getCursorTrig() & (EGG::cCORE_FSSTICK_RIGHT | EGG::cCORE_BUTTON_RIGHT))) {
+    if ((RPSysCoreController::getActiveController()->getCursorTrig() &
+             (EGG::cCORE_FSSTICK_UP | EGG::cCORE_BUTTON_UP)) ||
+        (RPSysCoreController::getActiveController()->getCursorTrig() &
+             (EGG::cCORE_FSSTICK_DOWN | EGG::cCORE_BUTTON_DOWN)) ||
+        (RPSysCoreController::getActiveController()->getCursorTrig() &
+             (EGG::cCORE_FSSTICK_LEFT | EGG::cCORE_BUTTON_LEFT)) ||
+        (RPSysCoreController::getActiveController()->getCursorTrig() &
+             (EGG::cCORE_FSSTICK_RIGHT | EGG::cCORE_BUTTON_RIGHT))) {
         mIsKeyMode = true;
         mKeyFocus = mSelect;
         return mKeyFocus;
@@ -418,8 +402,8 @@ void RPSportsLytTrainingMenu::Start() {
     mpInFrameAnm->play();
     mpRootPane->SetVisible(true);
 
-    fn_801D715C(mpMenuFrame);
-    fn_801D6E40(mpMenuFrame, 0, true, mpCommonMessage, sFrameMsgs[1].group,
+    mpMenuFrame->OpenBack();
+    mpMenuFrame->ChangeBackText(0, true, mpCommonMessage, sFrameMsgs[1].group,
                 sFrameMsgs[1].idx, 0);
 }
 
@@ -436,7 +420,7 @@ void RPSportsLytTrainingMenu::Show() {
     mpRootPane->SetVisible(true);
     ResetInput();
 
-    fn_801D6E40(mpMenuFrame, 0, true, mpCommonMessage, sFrameMsgs[1].group,
+    mpMenuFrame->ChangeBackText(0, true, mpCommonMessage, sFrameMsgs[1].group,
                 sFrameMsgs[1].idx, 0);
 }
 
@@ -481,7 +465,7 @@ inline void RPSportsLytTrainingMenu::StartDecide(int idx) {
 /**
  * @brief Gets the center of a pane at the specified depth
  */
-static inline nw4r::math::VEC3 GetPaneCenter(const nw4r::lyt::Pane* pPane,
+static inline nw4r::math::VEC3 GetPaneCenter(nw4r::lyt::Pane* pPane,
                                              f32 z) {
     nw4r::math::VEC2 pos = RPSportsLayoutUtility::GetPaneCenter(pPane);
     return nw4r::math::VEC3(pos.x, pos.y, z);
@@ -509,7 +493,7 @@ void RPSportsLytTrainingMenu::CalcInput() {
             mTimer--;
         }
     } else if (mButtonState == EButtonState_Back) {
-        if (fn_801D71E0(mpMenuFrame)) {
+        if (mpMenuFrame->IsBackNotPushed()) {
             mState = EState_Back;
         }
     } else if (mButtonState == EButtonState_WaitOpen) {
@@ -547,35 +531,35 @@ void RPSportsLytTrainingMenu::CalcInput() {
             if (mpSaveDataMgr == NULL || mpSaveDataMgr->isAsyncFinish()) {
                 mButtonState = EButtonState_Select;
                 ResetInput();
-                fn_801D636C(mpMenuFrame);
+                mpMenuFrame->OpenTraining();
 
                 UpdatePointer();
                 int idx = GetButtonAt(mPointerPos);
 
                 if (idx == -1) {
-                    if (!fn_801D72EC(mpMenuFrame, mPointerPos)) {
+                    if (!mpMenuFrame->IsInsideBack(mPointerPos)) {
                         SetFocus(mKeyFocus);
                         idx = mKeyFocus;
                         if (mIsOpen[idx] == true) {
-                            fn_801D6160(mpMenuFrame, 1, mpSportsMessage,
+                            mpMenuFrame->SetTraining(1, mpSportsMessage,
                                         sGameMsgs[idx].group,
                                         sGameMsgs[idx].idx, 0);
                         } else {
-                            fn_801D6160(mpMenuFrame, 1, mpSportsMessage,
+                            mpMenuFrame->SetTraining(1, mpSportsMessage,
                                         sGameMsgs[BUTTON_NUM].group,
                                         sGameMsgs[BUTTON_NUM].idx, 0);
                         }
                     } else {
-                        fn_801D6160(mpMenuFrame, 0, mpSportsMessage, 1, 0, 0);
+                        mpMenuFrame->SetTraining(0, mpSportsMessage, 1, 0, 0);
                     }
                 } else if (idx != -1) {
                     SetFocus(idx);
                     if (mIsOpen[idx] == true) {
-                        fn_801D6160(mpMenuFrame, 1, mpSportsMessage,
+                        mpMenuFrame->SetTraining(1, mpSportsMessage,
                                     sGameMsgs[idx].group, sGameMsgs[idx].idx,
                                     0);
                     } else {
-                        fn_801D6160(mpMenuFrame, 1, mpSportsMessage,
+                        mpMenuFrame->SetTraining(1, mpSportsMessage,
                                     sGameMsgs[BUTTON_NUM].group,
                                     sGameMsgs[BUTTON_NUM].idx, 0);
                     }
@@ -595,16 +579,15 @@ void RPSportsLytTrainingMenu::CalcInput() {
 
         if (RPSysCoreController::getActiveController()->downTrigger(
                 WPAD_BUTTON_B | WPAD_BUTTON_MINUS) &&
-            fn_801D7374(mpMenuFrame)) {
+            mpMenuFrame->IsBackWait()) {
             mpButtonMgr->ResetAnm(mpLayout);
             mpSportButtonMgr->ResetAnm(mpLayout);
             mCursor.SetEnable(false);
             mButtonState = EButtonState_Back;
             RP_GET_INSTANCE(RPSndAudioMgr)->stopStream(30);
-            fn_801D7210(mpMenuFrame,
-                        fn_801D0120(RPSysCoreController::getActiveController()
+            mpMenuFrame->PushBack(fn_801D0120(RPSysCoreController::getActiveController()
                                         ->getPlayerNo()));
-            fn_801D6358(mpMenuFrame);
+            mpMenuFrame->CloseTraining();
             return;
         }
 
@@ -616,7 +599,7 @@ void RPSportsLytTrainingMenu::CalcInput() {
                 PlayCursorSe("RP_COMMON_SE_KEY_A_02_TVSP");
 
                 StartDecide(mFocus);
-                fn_801D6358(mpMenuFrame);
+                mpMenuFrame->CloseTraining();
             } else {
                 PlayCursorSe("RP_COMMON_SE_KEY_NG_Decide_CTSP");
                 PlayCursorSe("RP_COMMON_SE_KEY_NG_Decide_TVSP");
@@ -627,7 +610,7 @@ void RPSportsLytTrainingMenu::CalcInput() {
         int idx = GetButtonAt(mPointerPos);
 
         if (idx != -1) {
-            fn_801D7220(mpMenuFrame, false, -1);
+            mpMenuFrame->FocusBack(false, -1);
 
             if (idx != mFocus || mIsKeyMode == true) {
                 RPSysCoreController::getActiveController()->rumble(
@@ -639,31 +622,29 @@ void RPSportsLytTrainingMenu::CalcInput() {
             mPointed = 2;
             SetFocus(idx);
         } else if (idx == -1) {
-            if (fn_801D72EC(mpMenuFrame, mPointerPos)) {
+            if (mpMenuFrame->IsInsideBack(mPointerPos)) {
                 mIsKeyMode = false;
                 SetFocus(idx);
 
                 if (RPSysCoreController::getActiveController()->downTrigger(
                         WPAD_BUTTON_A) &&
-                    fn_801D7374(mpMenuFrame)) {
+                    mpMenuFrame->IsBackWait()) {
                     mButtonState = EButtonState_Back;
-                    fn_801D7210(
-                        mpMenuFrame,
-                        fn_801D0120(RPSysCoreController::getActiveController()
+                    mpMenuFrame->PushBack(fn_801D0120(RPSysCoreController::getActiveController()
                                         ->getPlayerNo()));
                     RP_GET_INSTANCE(RPSndAudioMgr)->stopStream(30);
                 } else if (mPointed == 2) {
                     mPointed = 0;
                     RPSysCoreController::getActiveController()->rumble(
                         RPSysCoreController::cRumblePattern_Cursor);
-                    fn_801D7220(mpMenuFrame, true, -1);
+                    mpMenuFrame->FocusBack(true, -1);
                     PlayFocusSe(0, mPointerRatio);
                 }
 
-                fn_801D6160(mpMenuFrame, 0, mpSportsMessage, 1, 0, 0);
+                mpMenuFrame->SetTraining(0, mpSportsMessage, 1, 0, 0);
             } else {
                 mPointed = 2;
-                fn_801D7220(mpMenuFrame, false, -1);
+                mpMenuFrame->FocusBack(false, -1);
 
                 idx = CalcKey(idx);
                 if (mIsKeyMode == true) {
@@ -675,7 +656,7 @@ void RPSportsLytTrainingMenu::CalcInput() {
                     EGG::Vector2f pos = mCursor.GetTargetScreenPos();
                     PlayFocusSe(idx, pos);
                 } else if (idx == -1) {
-                    fn_801D6160(mpMenuFrame, 0, mpSportsMessage, 1, 0, 0);
+                    mpMenuFrame->SetTraining(0, mpSportsMessage, 1, 0, 0);
                 }
             }
         }
@@ -731,10 +712,10 @@ void RPSportsLytTrainingMenu::SetFocus(int idx) {
         }
 
         if (mIsOpen[idx] == true) {
-            fn_801D6224(mpMenuFrame, 0, true, mpSportsMessage,
+            mpMenuFrame->ChangeTraining(0, true, mpSportsMessage,
                         sGameMsgs[idx].group, sGameMsgs[idx].idx, 0);
         } else {
-            fn_801D6224(mpMenuFrame, 0, true, mpSportsMessage,
+            mpMenuFrame->ChangeTraining(0, true, mpSportsMessage,
                         sGameMsgs[BUTTON_NUM].group, sGameMsgs[BUTTON_NUM].idx,
                         0);
         }
@@ -842,8 +823,8 @@ void RPSportsLytTrainingMenu::Calc() {
     mIsPointerValid = UpdatePointer();
 
     if (mFrameTimer == 0) {
-        fn_801D79F0(mpMenuFrame);
-        fn_801D6AE4(mpMenuFrame, 0, mpSportsMessage, sFrameMsgs[0].group,
+        mpMenuFrame->OpenFrame();
+        mpMenuFrame->SetCaption(0, mpSportsMessage, sFrameMsgs[0].group,
                     sFrameMsgs[0].idx, 0);
         mFrameTimer--;
     } else if (mFrameTimer > 0) {

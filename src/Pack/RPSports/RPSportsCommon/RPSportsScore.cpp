@@ -37,6 +37,8 @@ void RPSportsScore::SetValue(int idx, s32 value) {
     mValues[idx] = value;
 }
 
+// TODO: 6 lines differ; the original loads mSport and mValues[idx] after the
+// register saves.
 bool RPSportsScore::GetString(int idx, wchar_t* pBuffer, u32 maxLen,
                               bool half) const {
     s32 value = mValues[idx];
@@ -78,7 +80,10 @@ bool RPSportsScore::Compare(const RPSportsScore& rOld,
                             const RPSportsScore& rNew, RPSportsScore* pBest) {
     bool update = false;
 
-    RPSportsScore tmp = rNew;
+    // TODO: the original keeps every store to tmp (b's fields, then a's)
+    // but no vtable store; neither the copy nor this form gives that.
+    RPSportsScore tmp;
+    tmp = rNew;
     tmp.mSport = rOld.mSport;
     tmp.mMode = rOld.mMode;
     tmp.mGame = rOld.mGame;

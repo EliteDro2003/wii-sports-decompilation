@@ -13,6 +13,7 @@
 //! @{
 
 // Forward declarations
+class RPSportsPlayer;
 class RPSysEffect;
 class RPSysLayout;
 class RPSysLytAnmObj;
@@ -154,6 +155,8 @@ private:
     void OpenSkipButton();
     void CreateMedalFlash();
 
+    bool SetScoreText(int text, int value);
+    void SetNameText(int text, RPSportsPlayer* pPlayer, u32 group, u32 idx);
     void KillEffects();
     void UpdateEffects(const nw4r::math::VEC3& rPos);
     void DrawIcon();

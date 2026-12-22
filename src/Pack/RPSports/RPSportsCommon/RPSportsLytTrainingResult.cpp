@@ -16,6 +16,8 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsScore.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsSkipAButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_4.h>
 
@@ -38,29 +40,6 @@ struct UnkSceneObj {
     RPSportsSkipAButton* pSkipButton; // at 0x7C
 };
 extern "C" UnkSceneObj* lbl_804BF730;
-
-/**
- * @brief Player (RPSportsPlayer.cpp)
- * @details Only the fields this unit reads are known.
- */
-struct UnkPlayer {
-    u8 _00[0x28];
-    bool isNewMedal;  // at 0x28
-    bool isNewRecord; // at 0x29
-};
-
-// Player manager and players (RPSportsPlayerMgr.cpp, RPSportsPlayer.cpp)
-class RPSportsPlayerMgr;
-extern "C" RPSportsPlayerMgr* lbl_804BF740;
-extern "C" RPSportsScore fn_801F90E0(RPSportsPlayerMgr* pMgr, int player);
-extern "C" UnkPlayer* fn_801F9390(RPSportsPlayerMgr* pMgr, int player);
-extern "C" s32 fn_801F93FC(RPSportsPlayerMgr* pMgr);
-extern "C" s32 fn_801F9410(RPSportsPlayerMgr* pMgr);
-extern "C" u8 fn_801F7FE4(UnkPlayer* pPlayer);
-extern "C" u16 fn_801F8010(UnkPlayer* pPlayer);
-extern "C" RPSysKokeshiIcon* fn_801F84B8(UnkPlayer* pPlayer);
-extern "C" const wchar_t* fn_801F84C0(UnkPlayer* pPlayer);
-extern "C" const wchar_t* fn_801F8534(UnkPlayer* pPlayer);
 
 extern "C" void fn_801AF40C();
 
@@ -271,6 +250,41 @@ static f32 sMedalEffectWait = 80.0f;
 static f32 sEffectOfsX = -3.0f;
 static f32 sEffectOfsY = 3.0f;
 
+/**
+ * @brief Writes a score value to a text box
+ *
+ * @return Whether the unit is singular
+ */
+inline bool RPSportsLytTrainingResult::SetScoreText(int text, int value) {
+    RPSportsPlayerMgr* pMgr = RP_GET_INSTANCE(RPSportsPlayerMgr);
+    RPSportsScore score;
+    score = pMgr->GetBestScore(-1);
+    bool singular = score.GetString(value, sScoreText,
+                                ARRAY_SIZE(sScoreText), false);
+    mpLayout->findTextBox(sTextNames[text])->setText(sScoreText, 0);
+    return singular;
+}
+
+/**
+ * @brief Writes the player's name to a text box
+ */
+inline void RPSportsLytTrainingResult::SetNameText(int text,
+                                                   RPSportsPlayer* pPlayer,
+                                                   u32 group, u32 idx) {
+    RPSysMessage* pMessage;
+    const wchar_t* pPro;
+    pPro = pPlayer->GetProString();
+    const wchar_t* pName = pPlayer->GetName();
+    pMessage = lbl_804BF730->pMessage;
+    if (pName != NULL) {
+        mpLayout->findTextBox(sTextNames[text])
+            ->setMessage(pMessage, group, idx, 2, pName, pPro);
+    } else {
+        mpLayout->findTextBox(sTextNames[text])
+            ->setMessage(pMessage, group, idx, 0);
+    }
+}
+
 inline void RPSportsLytTrainingResult::KillEffects() {
     for (int i = 0; i < EFFECT_NUM; i++) {
         mpEffects[i]->forceKill();
@@ -289,10 +303,10 @@ RPSportsLytTrainingResult::UpdateEffects(const nw4r::math::VEC3& rPos) {
  * @brief Draws the player's Mii icon
  */
 inline void RPSportsLytTrainingResult::DrawIcon() {
-    UnkPlayer* pPlayer = fn_801F9390(lbl_804BF740, -1);
+    RPSportsPlayer* pPlayer = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1);
     GXColor color = {255, 255, 255, mpPanes[Pane_Scene]->GetGlbAlpha()};
     RPSysLayout::drawKokeshiIcon(RPGrpRenderer::GetCurrentScreen(),
-                                 mpPanes[Pane_Face], fn_801F84B8(pPlayer),
+                                 mpPanes[Pane_Face], pPlayer->GetIcon(),
                                  color);
 }
 
@@ -337,10 +351,12 @@ RPSportsLytTrainingResult::RPSportsLytTrainingResult()
                       &RPSportsLytTrainingResult::CalcDecided);
 
     int num = 0;
+    const TextInfo* pInfo = sTextInfos;
     for (;;) {
-        if (sTextInfos[num].kind < 0) {
+        if (pInfo->kind < 0) {
             break;
         }
+        pInfo++;
         num++;
     }
     sTextInfoNum = num;
@@ -514,16 +530,16 @@ void RPSportsLytTrainingResult::EnterStart() {
  * @brief Chooses the first thing to show
  */
 void RPSportsLytTrainingResult::CalcStart() {
-    UnkPlayer* pPlayer = fn_801F9390(lbl_804BF740, -1);
-    RPSysKokeshiGenInfo info = fn_801F84B8(pPlayer)->GetGenInfo();
+    RPSportsPlayer* pPlayer = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1);
+    RPSysKokeshiGenInfo info = pPlayer->GetIcon()->GetGenInfo();
 
-    if (fn_801F8010(pPlayer) <= 1) {
-        if (pPlayer->isNewMedal) {
+    if (pPlayer->GetTrainingPlayCount() <= 1) {
+        if (pPlayer->mIsNewMedal) {
             ChangeState(mStateMedal);
         } else {
             ChangeState(mStateWait);
         }
-    } else if (pPlayer->isNewRecord) {
+    } else if (pPlayer->mIsNewRecord) {
         ChangeState(mStateRecord);
     } else {
         ChangeState(mStateWait);
@@ -544,14 +560,14 @@ void RPSportsLytTrainingResult::EnterRecord() {
     mpLayout->findTextBox(sTextNames[6])
         ->setMessage(lbl_804BF730->pMessage, 0x7405, 0, 0);
 
-    if (!fn_801F9390(lbl_804BF740, -1)->isNewMedal) {
+    if (!RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1)->mIsNewMedal) {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startSystemSe("VOICE_TR_Common_HighScore");
     }
 }
 
 void RPSportsLytTrainingResult::CalcRecord() {
-    UnkPlayer* pPlayer = fn_801F9390(lbl_804BF740, -1);
+    RPSportsPlayer* pPlayer = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1);
 
     switch (mStep) {
     case 0:
@@ -573,7 +589,7 @@ void RPSportsLytTrainingResult::CalcRecord() {
             mpAnms[Anm_KeepIcon]->setRate(1.0f);
             mpAnms[Anm_KeepIcon]->play();
 
-            if (pPlayer->isNewMedal) {
+            if (pPlayer->mIsNewMedal) {
                 ChangeState(mStateMedal);
             } else {
                 ChangeState(mStateWait);
@@ -590,13 +606,16 @@ void RPSportsLytTrainingResult::CalcRecord() {
  * @brief Prepares the medal picture and message
  */
 void RPSportsLytTrainingResult::EnterMedal() {
-    mStep = 0;
     mTimer = 0.0f;
+    mStep = 0;
 
     RPSysLayout::bindAnmObjToPane(mpAnms[Anm_TpaMedal],
                                   mpPanes[Pane_MedalPicture]);
 
-    int medal = fn_801F7FE4(fn_801F9390(lbl_804BF740, -1)) - 1;
+    int medal = RP_GET_INSTANCE(RPSportsPlayerMgr)
+                    ->GetPlayer(-1)
+                    ->GetTrainingMedal() -
+                1;
     if (medal < EMedal_Bronze) {
         medal = EMedal_Bronze;
     } else if (medal > EMedal_Platinum) {
@@ -607,20 +626,22 @@ void RPSportsLytTrainingResult::EnterMedal() {
     mpAnms[Anm_TpaMedal]->play(static_cast<s16>(medal));
     mpAnms[Anm_TpaMedal]->setRate(0.0f);
 
+    RPSysMessage* pMessage = lbl_804BF730->pMessage;
     const MedalInfo infos[EMedal_Max] = {
         {0x74C5, 0, 3},
         {0x74C4, 0, 2},
         {0x74C3, 0, 1},
         {0x74C2, 0, 0},
     };
-    RPSysMessage* pMessage = lbl_804BF730->pMessage;
-    const MedalInfo& rInfo = infos[mMedal];
-    u32 group = rInfo.group;
-    u32 idx = rInfo.idx;
+    // TODO: The original keeps the message data in r31 and the table offset in
+    // r30; this gives the opposite. Everything else matches.
+    int no = mMedal;
+    u32 group = infos[no].group;
+    u32 idx = infos[no].idx;
 
     RPSysLytTextBox* pText = mpLayout->findTextBox("T_medalN_00");
     pText->setMessage(pMessage, group, idx, 0);
-    mpLayout->changeFontColor(pText, rInfo.color);
+    mpLayout->changeFontColor(pText, infos[no].color);
     mpLayout->findTextBox("T_medalN_01")->setMessage(pMessage, group, idx, 0);
 }
 
@@ -715,8 +736,9 @@ void RPSportsLytTrainingResult::EnterWait() {
  * @brief Waits before showing the buttons or the "A button" prompt
  */
 void RPSportsLytTrainingResult::CalcWait() {
+    RPSportsPlayerMgr* pMgr = RP_GET_INSTANCE(RPSportsPlayerMgr);
     if (mTimer > sButtonWait) {
-        if (fn_801F9410(lbl_804BF740) <= 1) {
+        if (pMgr->GetPlayerNum() <= 1) {
             ChangeState(mStateSelect);
         } else {
             ChangeState(mStateSkip);
@@ -760,9 +782,9 @@ void RPSportsLytTrainingResult::EnterSkip() {
 }
 
 void RPSportsLytTrainingResult::CalcSkip() {
-    RPSportsPlayerMgr* pMgr = lbl_804BF740;
-    s32 player = fn_801F93FC(pMgr);
-    s32 num = fn_801F9410(pMgr);
+    RPSportsPlayerMgr* pMgr = RP_GET_INSTANCE(RPSportsPlayerMgr);
+    s32 player = pMgr->GetCurrentPlayer();
+    s32 num = pMgr->GetPlayerNum();
 
     if (mTimer > sSkipWait) {
         if (lbl_804BF730->pSkipButton->IsPressed()) {
@@ -831,12 +853,12 @@ void RPSportsLytTrainingResult::EnterEnd() {
 void RPSportsLytTrainingResult::CalcEnd() {}
 
 void RPSportsLytTrainingResult::PlayBgm() {
-    UnkPlayer* pPlayer = fn_801F9390(lbl_804BF740, -1);
+    RPSportsPlayer* pPlayer = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1);
 
-    if (pPlayer->isNewMedal) {
+    if (pPlayer->mIsNewMedal) {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startStreamOnce("STRM_Training_Result03");
-    } else if (pPlayer->isNewRecord) {
+    } else if (pPlayer->mIsNewRecord) {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startStreamOnce("STRM_Training_Result02");
     } else {
@@ -853,7 +875,7 @@ void RPSportsLytTrainingResult::PlayBgm() {
  */
 void RPSportsLytTrainingResult::OpenSkipButton() {
     RPSportsSkipAButton* pSkipButton = lbl_804BF730->pSkipButton;
-    s32 player = fn_801F93FC(lbl_804BF740);
+    s32 player = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetCurrentPlayer();
     pSkipButton->Reset();
     pSkipButton->ClearPlayers();
     pSkipButton->AddPlayer(player);
@@ -865,7 +887,7 @@ void RPSportsLytTrainingResult::OpenSkipButton() {
  * @brief Colors the frame around the Mii icon
  */
 void RPSportsLytTrainingResult::SetFaceColor() {
-    s32 player = fn_801F93FC(lbl_804BF740);
+    s32 player = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetCurrentPlayer();
     mpLayout->findWindow("W_face_01")->applyPlayerColor(player, true);
 }
 
@@ -875,8 +897,8 @@ void RPSportsLytTrainingResult::SetFaceColor() {
 void RPSportsLytTrainingResult::SetupTexts() {
     int sport = lbl_804BF730->sport;
     int game = RPSportsStaticMem::instance()->mUnkC;
-    UnkPlayer* pPlayer = fn_801F9390(lbl_804BF740, -1);
-    int form = 0;
+    RPSportsPlayer* pPlayer = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1);
+    int singular = 0;
 
     for (int i = 0; i < TEXT_NUM; i++) {
         for (int j = 0; j < sTextInfoNum; j++) {
@@ -902,33 +924,15 @@ void RPSportsLytTrainingResult::SetupTexts() {
                 mpLayout->findTextBox(sTextNames[i])
                     ->setMessage(lbl_804BF730->pMessage, group, idx, 0);
                 break;
-            case EKind_Name: {
-                const wchar_t* pName;
-                const wchar_t* pPro;
-                pPro = fn_801F84C0(pPlayer);
-                pName = fn_801F8534(pPlayer);
-                RPSysMessage* pMessage = lbl_804BF730->pMessage;
-                if (pName != NULL) {
-                    mpLayout->findTextBox(sTextNames[i])
-                        ->setMessage(pMessage, group, idx, 2, pName, pPro);
-                } else {
-                    mpLayout->findTextBox(sTextNames[i])
-                        ->setMessage(pMessage, group, idx, 0);
-                }
+            case EKind_Name:
+                SetNameText(i, pPlayer, group, idx);
                 break;
-            }
-            case EKind_Score: {
-                RPSportsPlayerMgr* pMgr = lbl_804BF740;
-                RPSportsScore score;
-                score = fn_801F90E0(pMgr, -1);
-                form = score.GetString(param, sScoreText,
-                                       ARRAY_SIZE(sScoreText), false);
-                mpLayout->findTextBox(sTextNames[i])->setText(sScoreText, 0);
+            case EKind_Score:
+                singular = SetScoreText(i, param);
                 break;
-            }
             case EKind_Unit:
                 if (match) {
-                    if (form) {
+                    if (singular) {
                         if (param == 1) {
                             mpLayout->findTextBox(sTextNames[i])
                                 ->setMessage(lbl_804BF730->pMessage, group,

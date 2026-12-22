@@ -7,6 +7,7 @@
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLogoModel.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTrainingMenu.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
@@ -21,9 +22,8 @@
 
 #include <egg/math.h>
 
-// NOTE: The classes below live in units that are not decompiled yet
-// (RPSportsLytTrainingExplain, RPSportsLytMenuFrame). Only what this scene
-// uses is declared here.
+// TODO: Use RPSportsLytTrainingExplain.h once its Load takes the second archive
+// that this scene passes. Only what this scene uses is declared here.
 
 //! Training explanation layout (RPSportsLytTrainingExplain)
 class RPSportsLytTrainingExplain {
@@ -33,6 +33,13 @@ public:
     virtual void Reset();                                          // at 0x10
     virtual void Calc();                                           // at 0x14
     virtual void Draw();                                           // at 0x18
+
+    void SetPosition(nw4r::math::VEC2 pos);
+    void SetEvent(int event);
+    bool IsEnd() const;
+    bool IsBack() const;
+    void Hide();
+    void UpdateButton();
 
     void SetMenuFrame(RPSportsLytMenuFrame* pFrame) {
         mpMenuFrame = pFrame;
@@ -49,26 +56,6 @@ private:
     RPUtlLytFrameCursor mCursor; // at 0x98
     u8 _2F0[0x2FC - 0x2F0];
 };
-
-//! Menu frame layout (RPSportsLytMenuFrame)
-class RPSportsLytMenuFrame {
-public:
-    virtual void Load(EGG::Archive* pArchive); // at 0x8
-    virtual void Reset();                      // at 0xC
-    virtual void Calc();                       // at 0x10
-    virtual void Draw();                       // at 0x14
-};
-
-extern "C" void fn_801FD3C8(RPSportsLytTrainingExplain* pExplain);
-extern "C" void fn_801FD6E8(RPSportsLytTrainingExplain* pExplain);
-extern "C" bool fn_801FD708(RPSportsLytTrainingExplain* pExplain);
-extern "C" bool fn_801FD71C(RPSportsLytTrainingExplain* pExplain);
-extern "C" void fn_801FD730(RPSportsLytTrainingExplain* pExplain, int game);
-extern "C" void fn_801FD8E0(RPSportsLytTrainingExplain* pExplain,
-                            nw4r::math::VEC2 pos);
-
-extern "C" RPSportsLytMenuFrame* fn_801D8654(void* pMem, int);
-extern "C" EGG::Vector2f fn_801D7960(RPSportsLytMenuFrame* pFrame);
 
 extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
                             int, int);
@@ -192,11 +179,7 @@ void RPSportsTrainingMenuScene::Configure() {
 
     mpResAccessor = RPSysLytResAccessor::create(NULL);
 
-    void* pFrame = operator new(0x288);
-    if (pFrame != NULL) {
-        pFrame = fn_801D8654(pFrame, 0);
-    }
-    mpMenuFrame = static_cast<RPSportsLytMenuFrame*>(pFrame);
+    mpMenuFrame = new RPSportsLytMenuFrame(0);
 
     mpBgModel = new RPSportsMenuBgModel(0, 0, 2);
     mpLogoModel = new RPSportsLogoModel(2, 1);
@@ -267,7 +250,7 @@ void RPSportsTrainingMenuScene::Reset() {
 void RPSportsTrainingMenuScene::Calculate() {
     mpBgModel->calcView();
 
-    EGG::Vector2f pos = fn_801D7960(mpMenuFrame);
+    EGG::Vector2f pos = mpMenuFrame->GetLogoPos();
     mpLogoModel->setScreenPos(pos);
     mpLogoModel->calcView();
 
@@ -329,7 +312,7 @@ inline void RPSportsTrainingMenuScene::CalcSlideIn() {
     if (timer <= 0) {
         pos.x = zero;
     }
-    fn_801FD8E0(mpExplain, pos);
+    mpExplain->SetPosition(pos);
 }
 
 /**
@@ -341,7 +324,7 @@ inline void RPSportsTrainingMenuScene::CalcSlideOut() {
     int timer = mTimer;
     int frame = SLIDE_FRAME - timer;
     nw4r::math::VEC2 explainPos(step * frame, 0.0f);
-    fn_801FD8E0(mpExplain, explainPos);
+    mpExplain->SetPosition(explainPos);
 
     f32 zero = 0.0f;
     f32 x = frame;
@@ -397,7 +380,7 @@ void RPSportsTrainingMenuScene::CalcState() {
             if (mpMenu->IsDecided()) {
                 mState = EState_SlideIn;
                 mTimer = SLIDE_FRAME;
-                fn_801FD730(mpExplain, mpMenu->GetSelect());
+                mpExplain->SetEvent(mpMenu->GetSelect());
             } else if (mpMenu->IsBack()) {
                 mState = EState_Back;
             }
@@ -420,7 +403,7 @@ void RPSportsTrainingMenuScene::CalcState() {
     case EState_SlideOut: {
         if (mTimer < 0) {
             mState = EState_Select;
-            fn_801FD6E8(mpExplain);
+            mpExplain->Hide();
         } else {
             CalcSlideOut();
         }
@@ -428,11 +411,11 @@ void RPSportsTrainingMenuScene::CalcState() {
     }
 
     case EState_Explain: {
-        fn_801FD3C8(mpExplain);
+        mpExplain->UpdateButton();
 
-        if (fn_801FD71C(mpExplain)) {
+        if (mpExplain->IsEnd()) {
             mState = EState_ChangeScene;
-        } else if (fn_801FD708(mpExplain)) {
+        } else if (mpExplain->IsBack()) {
             mState = EState_SlideOut;
             mTimer = SLIDE_FRAME;
             mpMenu->Show();

@@ -5,19 +5,14 @@
 #include <nw4r/lyt.h>
 
 #include <cstdio>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
 extern "C" s32 lbl_804BF6E8;
-extern "C" void* lbl_804BF740;
 
-extern "C" void* fn_801F9390(void* pMgr, s32 player);
-extern "C" u16 fn_801F7E54(void* pRecord);
-extern "C" s8 fn_801F7DE4(void* pRecord, u32 x);
-extern "C" f32 fn_801F8360(void* pRecord, int x);
-extern "C" u16 fn_801F8118(void* pRecord);
-extern "C" s32 fn_801F8534(void* pRecord);
 
 void RPSportsLytPlayerRecord::Init(RPSysLytResAccessor* pAccessor,
                                RPSysMessage* pMessage) {
@@ -140,35 +135,34 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
     for (int i = 0; i < pArg->playerNum; i++) {
         s32 player = order[i];
         int row = pArg->playerNum - i - 1;
-        void* pRecord = fn_801F9390(lbl_804BF740, player);
+        RPSportsPlayer* pRecord = RPSportsPlayerMgr::GetInstance()->GetPlayer(player);
 
         wchar_t best[32];
         wchar_t skill[32];
 
         if (lbl_804BF6E8 == 0) {
-            RPSysStringUtility::GetStringHalfSizeNumber(fn_801F7E54(pRecord),
+            RPSysStringUtility::GetStringHalfSizeNumber(pRecord->GetBowStandardBest(),
                                                         best, 32, false);
             RPSysStringUtility::GetStringHalfSizeNumber(
-                (s32)fn_801F8360(pRecord, 0), skill, 32, false);
+                (s32)pRecord->GetSkillLevel(0), skill, 32, false);
         } else if (ranked) {
             RPSysStringUtility::GetStringHalfSizeNumber(pArg->scores[player],
                                                         best, 32, true);
             RPSysStringUtility::GetStringHalfSizeNumber(0, skill, 32, false);
         } else {
             RPSysStringUtility::GetStringHalfSizeNumber(
-                fn_801F7DE4(pRecord,
-                            RPSportsStaticMem::instance()->GetUnkAC()),
+                pRecord->GetGolStandardBest(static_cast<RPSportsPlayerData::ECourse>(RPSportsStaticMem::instance()->GetUnkAC())),
                 best, 32, true);
             RPSysStringUtility::GetStringHalfSizeNumber(
-                (s32)fn_801F8360(pRecord, 0), skill, 32, false);
+                (s32)pRecord->GetSkillLevel(0), skill, 32, false);
         }
 
         bool noRecord = false;
-        if (lbl_804BF6E8 == 0 && fn_801F8118(pRecord) == 0) {
+        if (lbl_804BF6E8 == 0 && pRecord->GetStandardPlayCount() == 0) {
             noRecord = true;
         }
         if (lbl_804BF6E8 == 1 &&
-            fn_801F7DE4(pRecord, RPSportsStaticMem::instance()->GetUnkAC()) ==
+            pRecord->GetGolStandardBest(static_cast<RPSportsPlayerData::ECourse>(RPSportsStaticMem::instance()->GetUnkAC())) ==
                 99) {
             noRecord = true;
         }
@@ -185,7 +179,7 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
         mRows[row].pBaseL->applyPlayerColor(player);
         mRows[row].pBaseS->applyPlayerColor(player);
         mRows[row].pName->setMessage(mpMessage, 0x5A47, 0, 1,
-                                     fn_801F8534(pRecord));
+                                     pRecord->GetName());
 
         if (!ranked) {
             mRows[row].pSkill->setMessage(mpMessage, 0x5A4A, 0, 0);

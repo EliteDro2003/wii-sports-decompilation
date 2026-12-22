@@ -84,7 +84,7 @@ public:
     }
 
     /**
-     * @brief Sets the flag at 0xB6 (see mKeepFrame)
+     * @brief Sets the flag at 0xB6
      */
     void SetKeepFrame(bool enable) {
         mKeepFrame = enable;

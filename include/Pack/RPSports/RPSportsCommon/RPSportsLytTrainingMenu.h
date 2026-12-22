@@ -196,7 +196,7 @@ private:
     int mFrameTimer;                             // at 0x9C
     nw4r::lyt::Pane* mpFocusPane;                // at 0xA0
     nw4r::lyt::Pane* mpRootPane;                 // at 0xA4
-    nw4r::math::VEC2 mPointerPos;                // at 0xA8
+    EGG::Vector2f mPointerPos;                   // at 0xA8
     nw4r::math::VEC2 mPointerRatio;              // at 0xB0
     u8 _B8[0xBC - 0xB8];                         // at 0xB8
     RPSysLayout* mpLayout;                       // at 0xBC

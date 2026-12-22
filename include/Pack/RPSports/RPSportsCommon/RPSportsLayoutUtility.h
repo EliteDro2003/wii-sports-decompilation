@@ -24,7 +24,7 @@ public:
      *
      * @param pPane Pane
      */
-    static nw4r::math::VEC2 GetPaneCenter(const nw4r::lyt::Pane* pPane);
+    static nw4r::math::VEC2 GetPaneCenter(nw4r::lyt::Pane* pPane);
 
     /**
      * @brief Divides a screen position by half the screen size

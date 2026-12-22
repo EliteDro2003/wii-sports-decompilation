@@ -5,13 +5,15 @@
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses based on behavior.
 
-nw4r::math::VEC2
-RPSportsLayoutUtility::GetPaneCenter(const nw4r::lyt::Pane* pPane) {
-    u8 h = pPane->GetBasePositionH();
-    u8 v = pPane->GetBasePositionV();
+// The functions are written in reverse address order (-inline deferred).
 
+nw4r::math::VEC2
+RPSportsLayoutUtility::GetPaneCenter(nw4r::lyt::Pane* pPane) {
     nw4r::math::MTX34 mtx = pPane->GetGlobalMtx();
     nw4r::lyt::Size size = pPane->GetSize();
+
+    u8 h = pPane->GetBasePositionH();
+    u8 v = pPane->GetBasePositionV();
 
     f32 x = mtx._03;
     f32 y = mtx._13;
@@ -20,22 +22,20 @@ RPSportsLayoutUtility::GetPaneCenter(const nw4r::lyt::Pane* pPane) {
 
     nw4r::math::VEC2 pos;
 
-    // TODO: Not matching yet. The original loads the four matrix values
-    // before branching and compares with clrlwi./cmplwi.
     if (h == nw4r::lyt::HORIZONTALPOSITION_LEFT) {
-        pos.x = x + -(size.width * 0.5f * scaleX);
+        pos.x = x + -(size.width / 2.0f * scaleX);
     } else if (h == nw4r::lyt::HORIZONTALPOSITION_CENTER) {
         pos.x = x;
     } else {
-        pos.x = x + size.width * 0.5f * scaleX;
+        pos.x = x + size.width / 2.0f * scaleX;
     }
 
     if (v == nw4r::lyt::VERTICALPOSITION_TOP) {
-        pos.y = y + -(size.height * 0.5f * scaleY);
+        pos.y = y + -(size.height / 2.0f * scaleY);
     } else if (v == nw4r::lyt::VERTICALPOSITION_CENTER) {
         pos.y = y;
     } else {
-        pos.y = y + size.height * 0.5f * scaleY;
+        pos.y = y + size.height / 2.0f * scaleY;
     }
 
     return pos;

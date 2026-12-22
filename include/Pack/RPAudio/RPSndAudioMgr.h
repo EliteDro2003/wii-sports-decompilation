@@ -299,6 +299,7 @@ public:
      */
     void startStreamOnce(const char* pName) {
         u32 id = changeNameToIdRP(pName);
+
         if (mHandleStream.IsAttachedSound() && mHandleStream.GetId() == id) {
             return;
         }

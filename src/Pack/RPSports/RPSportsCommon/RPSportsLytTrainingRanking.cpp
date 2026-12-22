@@ -11,6 +11,8 @@
 #include <Pack/RPKernel/RPSysMessage.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTrainingRanking.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 
 #include <egg/gfxe/eggScreen.h>
@@ -31,17 +33,6 @@ struct UnkSceneObj {
     s32 sport; // at 0x54
 };
 extern "C" UnkSceneObj* lbl_804BF730;
-
-// Player manager and players (RPSportsPlayerMgr.cpp, RPSportsPlayer.cpp)
-class RPSportsPlayer;
-class RPSportsPlayerMgr;
-extern "C" RPSportsPlayerMgr* lbl_804BF740;
-extern "C" RPSportsScore fn_801F90E0(RPSportsPlayerMgr* pMgr, int player);
-extern "C" RPSportsPlayer* fn_801F9390(RPSportsPlayerMgr* pMgr, int player);
-extern "C" s32 fn_801F9410(RPSportsPlayerMgr* pMgr);
-extern "C" RPSysKokeshiIcon* fn_801F84B8(RPSportsPlayer* pPlayer);
-extern "C" const wchar_t* fn_801F84C0(RPSportsPlayer* pPlayer);
-extern "C" const wchar_t* fn_801F8534(RPSportsPlayer* pPlayer);
 
 extern "C" void fn_801AF40C();
 
@@ -282,7 +273,7 @@ void RPSportsLytTrainingRanking::Reset() {
         mpItems[i]->Reset();
     } while (--i >= 0);
 
-    mPlayerNum = fn_801F9410(lbl_804BF740);
+    mPlayerNum = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayerNum();
     if (mPlayerNum < 2) {
         mPlayerNum = 2;
     }
@@ -425,7 +416,7 @@ void RPSportsLytTrainingRanking::UpdateScores() {
 
     int i = mPlayerNum - 1;
     do {
-        scores[i] = fn_801F90E0(lbl_804BF740, i);
+        scores[i] = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetBestScore(i);
         scores[i].mUnk20 = i;
     } while (--i >= 0);
 
@@ -440,7 +431,8 @@ void RPSportsLytTrainingRanking::UpdateScores() {
 }
 
 void RPSportsLytTrainingRanking::Item::Update() {
-    RPSportsPlayer* pPlayer = fn_801F9390(lbl_804BF740, mScore.mUnk20);
+    RPSportsPlayer* pPlayer =
+        RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(mScore.mUnk20);
     RPSysMessage* pMessage = mpOwner->mpMessage;
 
     mpTexts[Text_Rank]->setMessage(pMessage, 0x7469 + mScore.mRank, 0);
@@ -455,8 +447,8 @@ void RPSportsLytTrainingRanking::Item::Update() {
         mpAnms[Anm_BlinkIcon]->play();
     }
 
-    mpTexts[Text_Name]->setMessage(pMessage, 0x746D, 0, 2, fn_801F8534(pPlayer),
-                                   fn_801F84C0(pPlayer));
+    mpTexts[Text_Name]->setMessage(pMessage, 0x746D, 0, 2, pPlayer->GetName(),
+                                   pPlayer->GetProString());
 
     mpWindows[Window_Face]->applyPlayerColor(mScore.mUnk20, true);
     mpPictures[Picture_Bg]->applyPlayerColor(mScore.mUnk20);
@@ -562,10 +554,11 @@ void RPSportsLytTrainingRanking::Item::Update() {
 inline void RPSportsLytTrainingRanking::Item::Draw(u8 alpha) {
     mpLayout->draw();
 
-    RPSportsPlayer* pPlayer = fn_801F9390(lbl_804BF740, mScore.mUnk20);
+    RPSportsPlayer* pPlayer =
+        RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(mScore.mUnk20);
     GXColor color = {255, 255, 255, alpha};
     RPSysLayout::drawKokeshiIcon(RPGrpRenderer::GetCurrentScreen(),
-                                 mpPanes[Pane_Icon], fn_801F84B8(pPlayer),
+                                 mpPanes[Pane_Icon], pPlayer->GetIcon(),
                                  color);
 }
 

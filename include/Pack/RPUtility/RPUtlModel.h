@@ -26,7 +26,7 @@ public:
     static void SetDefaultDrawGroup(s32 group);
 
     RPUtlModel();
-    virtual ~RPUtlModel(); // at 0x8
+    virtual ~RPUtlModel() {} // at 0x8
 
     /**
      * @brief Constructs the model
