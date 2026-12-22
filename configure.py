@@ -1702,7 +1702,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolWind.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolSequenceTarget.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolLayoutManager.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolLayoutArg.cpp"),
+            Object(Matching, "Pack/RPSports/RPGolScene/RPGolLayoutArg.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolSequenceNearpin.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolSequenceOnepat.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolLytShotInfo.cpp"),
