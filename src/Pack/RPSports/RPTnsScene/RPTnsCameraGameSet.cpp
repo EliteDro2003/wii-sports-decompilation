@@ -27,13 +27,17 @@ void RPTnsCameraGameSet::OnEnter() {
     mDir = sDirs[mPose];
     RPUtlDirMath::Orthonormalize(&mDir, mDir);
 
+    // TODO: The order of the loads and the float registers differ here. The
+    // original loads y.z, x.x, mPos.z, z.z.
     if (mIsMirrored == TRUE) {
         mPos.z = -mPos.z;
         mDir.x.x = -mDir.x.x;
         mDir.y.z = -mDir.y.z;
         mDir.z.z = -mDir.z.z;
         f32 dot = mDir.y.x * mDir.x.x + mDir.y.z * mDir.x.z;
-        f32 dx = mDir.x.x * dot; f32 dz = mDir.x.z * dot; mDir.y.x -= 2.0f * dx;
+        f32 dx = mDir.x.x * dot;
+        f32 dz = mDir.x.z * dot;
+        mDir.y.x -= 2.0f * dx;
         mDir.y.z -= 2.0f * dz;
     }
 }
