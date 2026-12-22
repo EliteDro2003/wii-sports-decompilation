@@ -86,6 +86,10 @@ public:
         // for each call of an inline step function
         // TODO: RPTnsPlayer::RemoveBall keeps the queue in r5 and the end in
         // r6, the original has them the other way round
+        // Tried without success: a separate erase or find function, a local for
+        // the end, one shared temporary, a wrapper, and the step written out.
+        // A ternary step (p + 1 > mpLast ? mpBegin : p + 1) puts the queue in
+        // r6, but it adds instructions and moves the end to r7
         for (T* p = mpHead; p != mpTail; p = Next(p)) {
             if (data == *p) {
                 T* pTail;
