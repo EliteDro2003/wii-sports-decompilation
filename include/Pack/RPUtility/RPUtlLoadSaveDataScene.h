@@ -15,7 +15,7 @@ class RPSysSystemWinMgr;
  */
 class RPUtlLoadSaveDataScene : public RPSysScene {
 public:
-    virtual void VF_0x5C(); // at 0x5C
+    virtual void UserDraw(); // at 0x5C
 
     // Enter a state. Each one sets mState and opens a window or starts a
     // NAND task.

@@ -23,8 +23,6 @@ class RPSportsPackTitleScene : public RPUtlLoadSaveDataScene {
 public:
     virtual ~RPSportsPackTitleScene(); // at 0x8
 
-    // NOTE: The original has this at 0x5C, in place of the base's VF_0x5C. The
-    // base class should declare UserDraw there instead.
     virtual void UserDraw(); // at 0x5C
 
     virtual void Configure();    // at 0x44

@@ -12,7 +12,7 @@
  */
 class RPPartyPackTitleScene : public RPUtlLoadSaveDataScene {
 public:
-    virtual void VF_0x5C(); // at 0x5C
+    virtual void UserDraw(); // at 0x5C
     virtual void VF_0xB4(); // at 0xB4
 
 private:
