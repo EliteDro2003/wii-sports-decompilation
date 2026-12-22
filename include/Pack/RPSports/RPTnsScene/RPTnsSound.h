@@ -2,6 +2,8 @@
 #define RP_SPORTS_TNS_SOUND_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPAudio/RPSndActor2D.h>
+
 #include <nw4r/snd.h>
 
 //! @addtogroup rp_tns
@@ -93,27 +95,11 @@ private:
 
 /**
  * @brief Sound actor for sounds without a position
- * @note TODO: use TRPSndAudioActorBaseWithHandles.
  */
-class RPTnsSystemSound {
+class RPTnsSystemSound : public TRPSndActor2D<3, 3> {
 public:
-    virtual void VF_0x8();
-    virtual void VF_0xC();
-    virtual void VF_0x10();
-    virtual void VF_0x14();
-    virtual void VF_0x18();
-    virtual void VF_0x1C();
-    virtual void VF_0x20();
-    virtual void VF_0x24();
-    virtual void VF_0x28();
-    virtual void VF_0x2C();
-    virtual void VF_0x30();
-    virtual void VF_0x34();
-    virtual void VF_0x38();
-    virtual void VF_0x3C();
-    virtual void VF_0x40();
-    virtual void VF_0x44();
-    virtual void StartSound(u32 id); // at 0x48
+    RPTnsSystemSound() : TRPSndActor2D<3, 3>(1) {}
+    virtual ~RPTnsSystemSound() {} // at 0x8
 
     /**
      * @brief Plays a sound

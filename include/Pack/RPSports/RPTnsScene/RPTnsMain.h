@@ -8,6 +8,7 @@
 //! @{
 
 // Forward declarations
+class RPSportsFxSetter;
 class RPSysMessage;
 class RPTnsBallManager;
 class RPTnsConfig;
@@ -99,7 +100,7 @@ public:
         return mpMessage;
     }
     RPTnsSystemSound* GetSystemSound() const {
-        return static_cast<RPTnsSystemSound*>(mpSoundObject);
+        return mpSystemSound;
     }
 
 private:
@@ -122,8 +123,8 @@ private:
     RPTnsReplay* mpReplay;                   // at 0x2C
     RPTnsLayoutManager* mpLayoutManager;     // at 0x30
     RPSysMessage* mpMessage;                 // at 0x34
-    void* mpFxSetter;    // at 0x38, derives from RPSportsFxSetter
-    void* mpSoundObject; // at 0x3C, sound object with six handles
+    RPSportsFxSetter* mpFxSetter;            // at 0x38
+    RPTnsSystemSound* mpSystemSound;         // at 0x3C
 
     static RPTnsMain* spInstance;
 };
