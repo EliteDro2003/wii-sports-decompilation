@@ -15,6 +15,7 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsLayoutUtility.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytAButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalResult.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsMailMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalResultScene/RPSportsPhysicalResultScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalText.h>
@@ -83,16 +84,6 @@ extern "C" void fn_8020C78C(RPSportsPhysicalGraph* pGraph);
 extern "C" void fn_8020D0EC(RPSportsPhysicalGraph* pGraph, u8 alpha);
 extern "C" void fn_8020BC40(RPSportsPhysicalGraph* pGraph, u8 alpha);
 extern "C" void fn_8020D6E0(RPSportsPhysicalGraph* pGraph, u8 alpha);
-
-// TODO: These belong to RPSportsMailMgr. Use the real members once that unit
-// is decompiled.
-extern "C" void* lbl_804BF760;
-extern "C" void fn_80214318(void* pMailMgr);
-extern "C" void fn_8021431C(void* pMailMgr);
-extern "C" void fn_80214320(void* pMailMgr, RPSysMessage* pMessage,
-                            EGG::Heap* pHeap);
-extern "C" void fn_802143E8();
-extern "C" void fn_8021442C();
 
 // The symbol is named after RPSportsAlphaCtrl::Reset, but it is used as the
 // constructor here (the result is kept).
@@ -207,7 +198,7 @@ void RPSportsLytPhysicalResult::Init() {
         mpIcon = new RPSysKokeshiIcon(&genInfo);
     }
 
-    fn_8021442C();
+    RPSportsMailMgr::CreateInstance();
 }
 
 /**
@@ -266,7 +257,7 @@ void RPSportsLytPhysicalResult::LoadResource(EGG::Archive* pCommon,
     mpSmokeEffect = new RPSysEffect("Sph_age_smoke01", 5, 0);
     mpAppearEffect = new RPSysEffect("Sph_age_appear01", 5, 0);
 
-    fn_80214320(lbl_804BF760, mpMessage, NULL);
+    RPSportsMailMgr::GetInstance()->Init(mpMessage, NULL);
 }
 
 /**
@@ -950,7 +941,7 @@ void RPSportsLytPhysicalResult::Calc() {
     mpSmokeEffect->update();
     mpAppearEffect->update();
 
-    fn_80214318(lbl_804BF760);
+    RPSportsMailMgr::GetInstance()->Calc();
 }
 
 void RPSportsLytPhysicalResult::Draw() {
@@ -990,8 +981,8 @@ void RPSportsLytPhysicalResult::DrawGraph() {
 }
 
 void RPSportsLytPhysicalResult::Exit() {
-    fn_8021431C(lbl_804BF760);
-    fn_802143E8();
+    RPSportsMailMgr::GetInstance()->Exit();
+    RPSportsMailMgr::DestroyInstance();
 }
 
 // Not in the final game (stripped by the linker), but needed to place -5000.0f,

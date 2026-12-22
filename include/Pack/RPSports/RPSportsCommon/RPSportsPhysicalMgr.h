@@ -7,6 +7,9 @@
 //! @addtogroup rp_sports
 //! @{
 
+// Forward declarations
+class RPSysAvatar;
+
 /**
  * @brief Rules and save data of the fitness test
  * @details The class name is from upstream's unit name. The function names are
@@ -51,7 +54,7 @@ public:
         RPTime16 firstDate; // at 0x8
         RPTime16 date;      // at 0xA
         s32 count;          // at 0xC
-        const void* pArg;   // at 0x10
+        const RPSysAvatar* pAvatar; // at 0x10
     };
 
 public:
@@ -94,7 +97,7 @@ public:
     /**
      * @brief Records a finished test and saves in the background
      */
-    static void EndAsync(const void* pArg);
+    static void EndAsync(const RPSysAvatar* pAvatar);
 
     /**
      * @brief Tests whether the background save has finished
@@ -174,7 +177,7 @@ private:
     static Event SelectEvent(u32 num, u16 defaultIdx, const Event* pEvents,
                              BOOL allowBowling);
     static void Start(s32* pSports, s32* pGames, BOOL async);
-    static void End(const void* pArg, BOOL async);
+    static void End(const RPSysAvatar* pAvatar, BOOL async);
     static int GetEventStat(int sport, int game);
 };
 

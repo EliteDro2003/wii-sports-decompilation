@@ -1,11 +1,10 @@
 #include <Pack/RPSystem/RPSysPlayerMgr.h>
+#include <RPSports/RPSportsCommon/RPSportsMedalScoreData.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayer.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayerList.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 // The functions are written in reverse address order (-inline deferred).
-
-extern "C" s32 fn_80206E1C(const RPSportsScore* pScore);
 
 RPSportsPlayerMgr* RPSportsPlayerMgr::spInstance;
 
@@ -103,7 +102,7 @@ void RPSportsPlayerMgr::SetScore(const RPSportsScore& rScore, int idx) {
     pPlayer->mIsNewRecord = RPSportsScore::Compare(best, score, &result);
     pPlayer->SetScore(result);
 
-    s32 medal = fn_80206E1C(&result);
+    s32 medal = RPSportsMedalScoreData::GetMedal(result);
     if (medal > pPlayer->GetTrainingMedal()) {
         pPlayer->mIsNewMedal = true;
         pPlayer->SetTrainingMedal(medal);

@@ -1,3 +1,4 @@
+#include <Pack/RPSports/RPSportsCommon/RPSportsMailMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <Pack/RPSystem/RPSportsPlayerData.h>
@@ -12,12 +13,6 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses. MWCC emits this file's functions in reverse source
 // order, so the definitions run from the highest address down.
-
-// TODO: These belong to RPSportsMailMgr. Use the real members once that unit
-// is written.
-extern "C" void* lbl_804BF760;
-extern "C" void fn_80211CB4(void* pMailMgr,
-                            const RPSportsPhysicalMgr::Result* pResult);
 
 typedef RPSportsPlayerData::ESport ESport;
 typedef RPSportsPlayerData::EGame EGame;
@@ -236,8 +231,8 @@ void RPSportsPhysicalMgr::StartAsync(s32* pSports, s32* pGames) {
 /**
  * @brief Records a finished test and saves in the background
  */
-void RPSportsPhysicalMgr::EndAsync(const void* pArg) {
-    End(pArg, TRUE);
+void RPSportsPhysicalMgr::EndAsync(const RPSysAvatar* pAvatar) {
+    End(pAvatar, TRUE);
 }
 
 /**
@@ -604,10 +599,10 @@ void RPSportsPhysicalMgr::Start(s32* pSports, s32* pGames, BOOL async) {
 /**
  * @brief Records a finished test
  *
- * @param pArg Passed on to the message board
+ * @param pAvatar Player's Mii (for the message board)
  * @param async Whether to save in the background
  */
-void RPSportsPhysicalMgr::End(const void* pArg, BOOL async) {
+void RPSportsPhysicalMgr::End(const RPSysAvatar* pAvatar, BOOL async) {
     RPSysPlayerMgr* pPlayerMgr = RP_GET_INSTANCE(RPSysPlayerMgr);
     RPSportsPlayerData* pData =
         pPlayerMgr->getPlayer(0)->getSportsPlayerData();
@@ -700,12 +695,12 @@ void RPSportsPhysicalMgr::End(const void* pArg, BOOL async) {
     result.firstDate = pData->getPhysicalEndFirstDate();
     result.date = today;
     result.count = pData->getPhysicalEndCount();
-    result.pArg = pArg;
+    result.pAvatar = pAvatar;
 
     pData->setPhysicalEndLastDate(today);
     pData->setPhysicalBeginLastDate(0);
 
-    fn_80211CB4(lbl_804BF760, &result);
+    RPSportsMailMgr::GetInstance()->PostPhysical(&result);
     pPlayerMgr->saveAllData();
 
     RPSysSaveDataMgr* pSaveDataMgr = RP_GET_INSTANCE(RPSysSaveDataMgr);

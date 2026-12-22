@@ -25,6 +25,8 @@ class RPSysLytResAccessor;
  * @brief Sports Pack training menu scene
  */
 class RPSportsTrainingMenuScene : public RPSysScene {
+    friend class RPSportsResultSequence; // calls UnlockNextGame
+
 public:
     enum EState {
         EState_WaitOpen,    //!< Short delay before UnlockNextGame
