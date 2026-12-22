@@ -8,7 +8,7 @@
 
 // The functions are written in reverse address order (-inline deferred).
 
-// TODO: Stand-ins for the training ranking, training result and skill graph
+// TODO Stand-ins for the training ranking, training result and skill graph
 // layouts, which have no class yet.
 struct UnkRankingLyt {
     u8 _00[0x10];
@@ -29,7 +29,7 @@ extern "C" bool fn_80202BA8(const UnkTrainingResultLyt* pLyt); // IsFinished
 extern "C" void fn_80202C00(UnkTrainingResultLyt* pLyt);       // Start
 extern "C" void fn_801EFA3C(UnkSkillGraphLyt* pLyt);           // Open
 
-// TODO: Stand-in for RPSportsBaseScene, whose members are not in its header
+// TODO Stand-in for RPSportsBaseScene, whose members are not in its header
 // yet.
 struct UnkSceneObj {
     u8 _00[0x44];
@@ -66,7 +66,7 @@ inline UnkSceneObj* UnkSceneObj::GetInstance() {
 extern "C" bool fn_801EE354(UnkSceneObj* pScene);              // StopLongStream
 extern "C" void fn_801EE518(UnkSceneObj* pScene, BOOL enable); // SetPauseEnable
 
-// TODO: RPSportsPhysicalMgr's or the medal unit's function; not decompiled.
+// TODO Not decompiled, and the owning class is unknown.
 extern "C" void fn_801ECA7C(int arg);
 
 RPSportsResultSequence::RPSportsResultSequence() {

@@ -119,15 +119,17 @@ private:
 public:
     /**
      * @brief Posts the mails of a player's game
+     * @details The type of the first parameter is a guess: the generated code
+     * only matches when the player pointer goes through a cast.
      *
-     * @param pPlayer Player
+     * @param pArg Player (RPSportsPlayer)
      * @param sport Sport (mail message order)
      * @param mode Game mode
      * @param game Training game (mail message order)
      * @param all Whether to post every mail of the mode, for testing
      */
-    void Post(RPSportsPlayer* pPlayer, int sport, int mode, int game,
-              BOOL all) DECOMP_DONT_INLINE;
+    void Post(void* pArg, int sport, int mode, int game, BOOL all)
+        DECOMP_DONT_INLINE;
     /**
      * @brief Posts the mails of a finished fitness test
      *
@@ -188,7 +190,7 @@ private:
      * @param pArg Values for the message
      */
     void GetString(u32 group, u32 idx, wchar_t* pBuffer, u32 size,
-                   const MsgArg* pArg) DECOMP_DONT_INLINE;
+                   MsgArg* pArg) DECOMP_DONT_INLINE;
     /**
      * @brief Builds and posts the listed mails
      */

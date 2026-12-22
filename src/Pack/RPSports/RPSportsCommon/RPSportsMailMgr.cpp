@@ -21,7 +21,7 @@
 
 // The functions are written in reverse address order (-inline deferred).
 
-// TODO: Stand-in for RPSportsBaseScene, whose members are not in its header
+// TODO Stand-in for RPSportsBaseScene, whose members are not in its header
 // yet.
 struct UnkSceneObj {
     u8 _00[0x90];
@@ -29,7 +29,7 @@ struct UnkSceneObj {
 };
 extern "C" UnkSceneObj* lbl_804BF730;
 
-// TODO: RPSportsPhysicalMgr::GetCalendarTime
+// TODO RPSportsPhysicalMgr::GetCalendarTime
 extern "C" OSCalendarTime fn_802095E0(RPTime16 date);
 
 typedef RPSportsPlayerData::ECourse ECourse;
@@ -470,7 +470,7 @@ void RPSportsMailMgr::AppendDate(wchar_t* pBuffer, RPTime16 date) {
 }
 
 void RPSportsMailMgr::GetString(u32 group, u32 idx, wchar_t* pBuffer, u32 size,
-                                const MsgArg* pArg) {
+                                MsgArg* pArg) {
     // Messages that name the player
     const u32 nameGroups[] = {0x206C, 0x2076, 0x2077, 0x2094, 0x208A, 0x208B};
     // Messages that name the player, with a title for pros
@@ -898,14 +898,16 @@ void RPSportsMailMgr::PostPhysical(const PhysicalResult* pResult) {
     PostList(&mMailList, NULL, 0, EMode_Physical, 0, NULL, pResult);
 }
 
-void RPSportsMailMgr::Post(RPSportsPlayer* pPlayer, int sport, int mode,
-                           int game, BOOL all) {
+void RPSportsMailMgr::Post(void* pArg, int sport, int mode, int game,
+                           BOOL all) {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
+    int player;
+    RPSportsPlayer* pPlayer = static_cast<RPSportsPlayer*>(pArg);
     RPSysKokeshiIcon* pIcon = pPlayer->GetIcon();
 
     mMailList.Clear();
 
-    int player = pIcon->GetGenInfo().GetPlayerNo();
+    player = pIcon->GetGenInfo().GetPlayerNo();
     if (!mpNwc24Mgr->IsFirstPlay(player) || all) {
         mMailList.Add(0, 0, 0, 0, 0);
         if (!all) {
