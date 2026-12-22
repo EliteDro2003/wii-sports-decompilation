@@ -306,6 +306,13 @@ static inline void SetNextGame(s32 sport, s32 game) {
     pStaticMem->mUnkC = game;
 }
 
+// NOTE: The first value of x below is never used. The original's stack slots
+// for the int to float conversions show one more conversion in each function
+// than the code needs. What it converted is a guess.
+
+/**
+ * @brief Slides the game select screen out and the explanation in
+ */
 inline void RPSportsTrainingMenuScene::CalcSlideIn() {
     int frame;
     int step = mWidth / SLIDE_FRAME;
@@ -316,13 +323,18 @@ inline void RPSportsTrainingMenuScene::CalcSlideIn() {
     mpMenu->SetPos(menuPos);
 
     f32 zero = 0.0f;
-    nw4r::math::VEC2 pos(step * SLIDE_FRAME - step * frame, zero);
+    f32 x = frame;
+    x = step * SLIDE_FRAME - step * frame;
+    nw4r::math::VEC2 pos(x, zero);
     if (timer <= 0) {
         pos.x = zero;
     }
     fn_801FD8E0(mpExplain, pos);
 }
 
+/**
+ * @brief Slides the explanation out and the game select screen back in
+ */
 inline void RPSportsTrainingMenuScene::CalcSlideOut() {
     int step = mWidth / SLIDE_FRAME;
     mTimer--;
@@ -332,7 +344,9 @@ inline void RPSportsTrainingMenuScene::CalcSlideOut() {
     fn_801FD8E0(mpExplain, explainPos);
 
     f32 zero = 0.0f;
-    nw4r::math::VEC2 pos(step * (frame - SLIDE_FRAME), zero);
+    f32 x = frame;
+    x = step * (frame - SLIDE_FRAME);
+    nw4r::math::VEC2 pos(x, zero);
     if (timer <= 0) {
         pos.x = zero;
     }
