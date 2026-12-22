@@ -342,6 +342,11 @@ public:
         mDrawScene = scene;
     }
 
+    // NOTE: Name is a guess (RPSportsLogoModel).
+    void EnableFillBufferTexture() {
+        mFlags |= EFlag_FillBufferTexture;
+    }
+
     /**
      * @brief Tests whether this view should be updated
      */
