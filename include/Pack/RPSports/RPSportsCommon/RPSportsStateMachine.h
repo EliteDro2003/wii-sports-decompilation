@@ -43,19 +43,26 @@ public:
      */
     void Calc();
 
+private:
+    // NOTE: MWCC emits the members in declaration order, so these come here
+    void Exit();
+    void CalcState();
+    void Enter();
+
+public:
     /**
      * @brief Tests whether the machine is in a state with no change pending
      */
     bool IsState(int state);
 
+    /**
+     * @brief Tests whether the machine is in a state or about to enter it
+     */
+    bool IsInOrEntering(int state);
+
     int GetState() const {
         return mState;
     }
-
-private:
-    void Exit();
-    void CalcState();
-    void Enter();
 
 private:
     int mState;              // at 0x0
@@ -145,6 +152,11 @@ template <typename T> void RPSportsStateMachine<T>::Enter() {
     if (mpEnterFuncs[mState] != NULL) {
         (mpOwner->*mpEnterFuncs[mState])();
     }
+}
+
+template <typename T>
+bool RPSportsStateMachine<T>::IsInOrEntering(int state) {
+    return state == mState || (state == mNextState && mIsChanging);
 }
 
 template <typename T> bool RPSportsStateMachine<T>::IsState(int state) {
