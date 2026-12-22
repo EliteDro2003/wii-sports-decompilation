@@ -1,6 +1,7 @@
 #include <Pack/RPKernel.h>
 #include <Pack/RPGraphics.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytBwgGlfScorecard.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsSkipAButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 
 #include <egg/gfxe.h>
@@ -15,12 +16,13 @@
 
 struct UnkSceneObj {
     u8 _00[0x7C];
-    void* pButtonA; // at 0x7C
+    RPSportsSkipAButton* pButtonA; // at 0x7C
 };
 
 extern "C" s32 lbl_804BF6E8;
 extern "C" UnkSceneObj* lbl_804BF730;
 
+<<<<<<< HEAD
 extern "C" void fn_801FF9D0(void* pButton, nw4r::lyt::Pane* pPane, bool b,
                             f32 x, f32 y);
 extern "C" void fn_801FF988(void* pButton);
@@ -28,6 +30,8 @@ extern "C" void fn_801FF958(void* pButton, s32 player);
 extern "C" bool fn_801FF9B0(void* pButton);
 extern "C" bool fn_801FF9A0(void* pButton);
 extern "C" void fn_801FFC74(void* pButton);
+=======
+>>>>>>> master
 
 // Out-of-line copy of RPGrpRenderer::GetCurrentScreen (Bowling calls it)
 extern "C" RPGrpScreen* fn_801CEFC4() DECOMP_DONT_INLINE;
@@ -143,7 +147,7 @@ void RPSportsLytBwgGlfScorecard::Init(RPSysLytResAccessor* pAccessor,
 void RPSportsLytBwgGlfScorecard::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
-    fn_801FFC74(lbl_804BF730->pButtonA);
+    lbl_804BF730->pButtonA->Reset();
     mState = EState_Closed;
 }
 
@@ -182,9 +186,8 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
             mpInAnm[i]->play(frame);
         }
 
-        void* pButton = lbl_804BF730->pButtonA;
-        fn_801FF9D0(pButton, mpLayout->findPane("N_AButton_00"), true, 0.0f,
-                    0.0f);
+        RPSportsSkipAButton* pButton = lbl_804BF730->pButtonA;
+        pButton->Open(mpLayout->findPane("N_AButton_00"), true, 0.0f, 0.0f);
     }
 
     if (mState == EState_In && mpInAnm[0]->isFinished()) {
@@ -193,10 +196,10 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
     }
 
     if (mState == EState_Wait) {
-        fn_801FF988(lbl_804BF730->pButtonA);
-        fn_801FF958(lbl_804BF730->pButtonA, pArg->player);
+        lbl_804BF730->pButtonA->ClearPlayers();
+        lbl_804BF730->pButtonA->AddPlayer(pArg->player);
 
-        if (fn_801FF9B0(lbl_804BF730->pButtonA)) {
+        if (lbl_804BF730->pButtonA->IsPressed()) {
             for (int i = 0; i < 3; i++) {
                 mpLayout->unbindAnmObj(mpInAnm[i]);
                 RPSysLayout::bindAnmObjToPane(mpOutAnm[i], mpRootPanes[i],
@@ -213,7 +216,7 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
-    if (mState == EState_Out && fn_801FF9A0(lbl_804BF730->pButtonA)) {
+    if (mState == EState_Out && lbl_804BF730->pButtonA->IsClosed()) {
         if (lbl_804BF6E8 == 0 || mpOutAnm[0]->isFinished()) {
             mState = EState_Closed;
         }

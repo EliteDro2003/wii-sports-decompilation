@@ -19,8 +19,8 @@ class RPSportsPlayerList;
  *
  * Wraps an RPSportsPlayerList. A negative player index means the current
  * player; an index at or past RPSysPlayerMgr's player count becomes 0.
- * The list's saved players (array at 0x8, fn_801F6F2C) are returned by
- * GetPlayer; its current-game records (array at 0xC, fn_801F6F1C) hold the
+ * The list's saved players (array at 0x8) are returned by
+ * GetPlayer; its current-game records (array at 0xC, GetRecord) hold the
  * score of the game being played.
  *
  * Functions are listed in address order; the source defines them in reverse.
