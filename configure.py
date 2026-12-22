@@ -1294,7 +1294,7 @@ config.libs = [
             Object(Matching, "Pack/RPSystem/RPSysGameOption.cpp"),
             Object(NonMatching, "Pack/RPSystem/RPSysCommonObject.cpp"),
             Object(MatchingFor("RSPE01_01"), "Pack/RPSystem/RPSysDvdStatus.cpp"),
-            Object(NonMatching, "Pack/RPSystem/RPSysSaveDataMgr.cpp"),
+            Object(Matching, "Pack/RPSystem/RPSysSaveDataMgr.cpp"),
             Object(MatchingFor("RSPE01_01"), "Pack/RPSystem/RPSportsSystemData.cpp"),
             Object(MatchingFor("RSPE01_01"), "Pack/RPSystem/RPSportsPlayerData.cpp"),
             Object(Matching, "Pack/RPSystem/RPSysFontManager.cpp"),

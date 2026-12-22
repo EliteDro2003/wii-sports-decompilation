@@ -98,6 +98,7 @@ void RPSysHomeMenuMgr::BanIcon::draw() {
     screen.SetProjectionType(RPGrpScreen::PROJ_ORTHO);
     screen.SetProjectionGX();
 
+    // TODO: Only float register numbers differ from here on
     f32 x = BANICON_X;
     f32 y = BANICON_Y;
 

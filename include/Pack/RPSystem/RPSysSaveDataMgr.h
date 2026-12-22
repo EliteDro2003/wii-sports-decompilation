@@ -201,6 +201,20 @@ public:
      * @typo
      */
     bool isErrorOccured() const;
+
+    /**
+     * @brief Inline copy of isErrorOccured, used by update. The name is a guess
+     */
+    bool isSaveError() const {
+        bool error = false;
+
+        if (!mFlags.onBit(EFlag_DisableSave) &&
+            (mFlags.onBit(EFlag_NandError) || mFlags.onBit(EFlag_13))) {
+            error = true;
+        }
+
+        return error;
+    }
     /**@}*/
 
     /**

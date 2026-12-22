@@ -287,6 +287,7 @@ static inline f32 Lerp(f32 a, f32 b, f32 t) {
 }
 
 void RPUtlDohGraphSun::Draw() {
+    // TODO: The entry pointer (r4) and visible (r5) swap registers
     if (RPGrpRenderer::GetDrawPass() == 2) {
         u8 viewID = RPGrpRenderer::GetCurrentViewID();
 

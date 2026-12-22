@@ -20,6 +20,7 @@ static inline f32 Dot(const nw4r::math::VEC3* pA,
  * @param radius Sphere radius
  * @return Whether the sphere touches the prism
  */
+// TODO: Float registers differ.
 BOOL RPUtlCollisionModel::TestPrism(Contact* pContacts, int* pNum,
                                     int maxContacts, RPUtlKclPrism* pPrism,
                                     nw4r::math::VEC3* pPos, f32 radius) {
@@ -206,6 +207,7 @@ inside:
     return TRUE;
 }
 
+// TODO: 18 lines differ, all in the order of the loads and stores at the top.
 int RPUtlCollisionModel::CheckSphere(Contact* pContacts, int maxContacts,
                                      const nw4r::math::VEC3* pPos, f32 radius) {
     nw4r::math::_VEC3 pos;
