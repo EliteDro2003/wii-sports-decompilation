@@ -476,6 +476,10 @@ cflags_rp_pch = [
     "-prefix SportsPack.mch",
 ]
 
+# Boxing does not defer inlining: functions come out in source order, and only
+# functions defined earlier in the file are inlined.
+cflags_rp_box = [flag for flag in cflags_rp_pch if flag != "-inline deferred"]
+
 config.linker_version = {
     "RSPE01_00": "GC/3.0a5",
     "RSPE01_01": "GC/3.0a5.2",
@@ -1721,7 +1725,7 @@ config.libs = [
     {
         "lib": "RP",
         "mw_version": config.linker_version,
-        "cflags": cflags_rp_pch,
+        "cflags": cflags_rp_box,
         "progress_category": "boxing",  # str | List[str]
         "objects": [
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxAccAnalyzer.cpp"),
