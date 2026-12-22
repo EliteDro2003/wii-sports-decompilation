@@ -5,10 +5,10 @@
 
 #include <egg/core.h>
 #include <nw4r/lyt.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 // TODO: RPSportsPlayerMgr singleton and its remote lookup
-extern "C" void* lbl_804BF740;
-extern "C" s32 fn_801F93C4(void* pMgr, s32 player);
 
 // MWCC emits this file's functions in reverse source order, so the
 // definitions run from the highest address down.
@@ -45,7 +45,7 @@ void RPSportsSkipAButton::Calc() {
 
         for (int i = 0; i < PLAYER_MAX; i++) {
             if (mIsPlayer[i]) {
-                s32 remote = fn_801F93C4(lbl_804BF740, i);
+                s32 remote = RPSportsPlayerMgr::GetInstance()->GetChannel(i);
                 const u32 flags[PLAYER_MAX] = {1 << 0, 1 << 1, 1 << 2, 1 << 3};
 
                 if (mMode == EMode_All) {

@@ -36,7 +36,7 @@ public:
     // 0x801F9150: stores a score in the current-game record, compares it with
     // the saved best, and sets the saved player's new-record and new-medal
     // flags.
-    void SetScore(int idx, RPSportsScore score);
+    void SetScore(const RPSportsScore& rScore, int idx);
     void IncTrainingPlayCount();          // 0x801F935C
     static const wchar_t* GetProString(f32 skill); // 0x801F938C
     RPSportsPlayer* GetPlayer(int idx);   // 0x801F9390
