@@ -1802,7 +1802,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowKCol.cpp"),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowSequenceNagitaoshi.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowLaneNagitaoshi.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowCollisionLane.cpp"),
+            Object(Matching, "Pack/RPSports/RPBowScene/RPBowCollisionLane.cpp"),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowPinModelNagitaoshi.cpp"),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowChallengeDataManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowLaneChallenge.cpp"),
