@@ -32,6 +32,11 @@ public:
      */
     void Apply(f32 fovyScale);
 
+    void SetView(RPGrpCamera* pCamera, RPGrpScreen* pScreen) {
+        mpCamera = pCamera;
+        mpScreen = pScreen;
+    }
+
 public:
     int mNo;                  // at 0x4
     nw4r::math::VEC3 mPos;    // at 0x8

@@ -7,6 +7,11 @@
 //! @addtogroup rp_bsb
 //! @{
 
+// Forward declarations
+class RPBsbFxSetter;
+class RPBsbMain;
+class RPUtlObject;
+
 /**
  * @brief Sports Pack Baseball scene
  */
@@ -17,8 +22,19 @@ public:
      */
     virtual ~RPBsbScene(); // at 0x8
 
+    virtual void OnConfigure();    // at 0x5C
+    virtual void OnLoadResource(); // at 0x60
+    virtual void OnReset();        // at 0x64
+    virtual void OnCalculate();    // at 0x68
+    virtual void OnUserDraw();     // at 0x6C
+    virtual void OnDebugDraw();    // at 0x70
+    virtual void OnExit();         // at 0x74
+
 private:
-    char unk9C[0xA8 - 0x9C];
+    // NOTE: The member names are guesses
+    RPUtlObject* mpRootObject; // at 0x9C
+    RPBsbMain* mpMain;         // at 0xA0
+    RPBsbFxSetter* mpFxSetter; // at 0xA4
 };
 
 //! @}
