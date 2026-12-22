@@ -88,8 +88,6 @@ inline void RPTnsMiss2DItem::Setup(int viewNo, const nw4r::math::VEC3& rPos,
     mpTexts[1]->setMessage(pMessage, groups[message], indices[message]);
 }
 
-// TODO: Not matched. See the constructor of RPTnsServerIcon2D: the original
-// calls the item constructor, the list constructor and FreeAll here.
 RPTnsMiss2D::RPTnsMiss2D() {
     mpPool = new RPTnsObjPool<RPTnsMiss2DItem>(ITEM_MAX);
 

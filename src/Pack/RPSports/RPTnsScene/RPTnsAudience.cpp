@@ -240,11 +240,9 @@ inline void RPTnsAudienceItem::Entry() {
     }
 }
 
-// TODO: Not matched. See the constructor of RPTnsServerIcon2D: the original
-// calls the item constructor, the list constructor and FreeAll here.
 RPTnsAudience::RPTnsAudience() {
     RPSysMiddleDBGenInfo info;
-    info.SetType(RFLMiddleDBType_HiddenRandom);
+    info.SetType(RFLMiddleDBType_HiddenNewer);
     info.SetNum(52);
     mpMiddleDB = new RPSysMiddleDB(&info);
 
