@@ -10,6 +10,7 @@
 #include <RPSports/RPSportsCommon/RPSportsCpuData.h>
 #include <RPSports/RPSportsCommon/RPSportsMailMgr.h>
 #include <RPSports/RPSportsCommon/RPSportsNwc24Manager.h>
+#include <RPSports/RPSportsCommon/RPSportsPhysicalMgr.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayer.h>
 #include <RPSports/RPSportsCommon/RPSportsScore.h>
 #include <RPSports/RPSportsCommon/RPSportsStaticMem.h>
@@ -21,9 +22,6 @@
 #include <revolution/OS.h>
 
 // The functions are written in reverse address order (-inline deferred).
-
-// TODO RPSportsPhysicalMgr::GetCalendarTime
-extern "C" OSCalendarTime fn_802095E0(RPTime16 date);
 
 typedef RPSportsPlayerData::ECourse ECourse;
 
@@ -175,7 +173,7 @@ static inline void Append(wchar_t* pBuffer, const wchar_t* pStr) {
 void RPSportsMailMgr::PostList(MailList* pList, RPSportsPlayer* pPlayer,
                                int sport, int /* mode */, int game,
                                RPSportsStaticMem* pStaticMem,
-                               const PhysicalResult* pPhysical) {
+                               const RPSportsPhysicalMgr::Result* pPhysical) {
     wchar_t body[0x1000];
     wchar_t work[0x400];
     wchar_t dateStr[0x80];
@@ -451,7 +449,7 @@ mpNwc24Mgr->CommitMail(title, body, date, arg.pAvatar, mIsUnlimited ? RPSportsNw
 }
 
 void RPSportsMailMgr::AppendDate(wchar_t* pBuffer, RPTime16 date) {
-    OSCalendarTime time = fn_802095E0(date);
+    OSCalendarTime time = RPSportsPhysicalMgr::GetCalendarTime(date);
     time.month++;
 
     wchar_t work[0x80];
@@ -475,7 +473,7 @@ void RPSportsMailMgr::GetString(u32 group, u32 idx, wchar_t* pBuffer, u32 size,
     RPSportsPlayer* pPlayer = pArg->pPlayer;
     int sport = pArg->sport;
     const RPSysAvatar* pAvatar = pArg->pAvatar;
-    const PhysicalResult* pPhysical = pArg->pPhysical;
+    const RPSportsPhysicalMgr::Result* pPhysical = pArg->pPhysical;
     RPSportsStaticMem* pStaticMem = pArg->pStaticMem;
 
     const wchar_t* pMsg = mpMessage->GetMsg(group, idx);
@@ -789,7 +787,7 @@ void RPSportsMailMgr::GetDateString(wchar_t* pBuffer, u32 /* size */,
     pBuffer[0] = L'\0';
     RPSysSystem* pSystem = RPSysSystem::GetInstance();
 
-    OSCalendarTime cal = fn_802095E0(date);
+    OSCalendarTime cal = RPSportsPhysicalMgr::GetCalendarTime(date);
     cal.month++;
 
     RPSysStringUtility::GetStringHalfSizeDate(cal.year, cal.month, cal.mday,
@@ -872,7 +870,7 @@ void RPSportsMailMgr::PostResult(RPSportsPlayer* pPlayer) {
     Post(pPlayer, sport, mode, game, FALSE);
 }
 
-void RPSportsMailMgr::PostPhysical(const PhysicalResult* pResult) {
+void RPSportsMailMgr::PostPhysical(const RPSportsPhysicalMgr::Result* pResult) {
     mMailList.Clear();
 
     int player = pResult->pAvatar->GetGenInfo().GetPlayerNo();
