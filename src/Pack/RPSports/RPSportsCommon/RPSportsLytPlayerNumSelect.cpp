@@ -173,7 +173,8 @@ void RPSportsLytPlayerNumSelect::Calc() {
         mpStateMachine->GetState() != EState_End) {
         mpLayout->calc();
 
-        for (int i = 0; i < RP_GET_INSTANCE(RPSportsPlayerNumSelectMgr)->GetArg().num;
+        for (int i = 0;
+             i < RP_GET_INSTANCE(RPSportsPlayerNumSelectMgr)->GetArg().num;
              i++) {
             const nw4r::math::MTX34& rMtx = mpTagPanes[i]->GetGlobalMtx();
             mpTags[i]->SetPosition(EGG::Vector2f(rMtx._03, rMtx._13));
@@ -302,7 +303,8 @@ void RPSportsLytPlayerNumSelect::Draw() {
         mpStateMachine->GetState() != EState_End) {
         mpLayout->draw();
 
-        for (int i = 0; i < RP_GET_INSTANCE(RPSportsPlayerNumSelectMgr)->GetArg().num;
+        for (int i = 0;
+             i < RP_GET_INSTANCE(RPSportsPlayerNumSelectMgr)->GetArg().num;
              i++) {
             mpTags[i]->Draw();
         }

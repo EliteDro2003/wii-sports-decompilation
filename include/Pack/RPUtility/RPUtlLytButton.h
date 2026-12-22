@@ -82,6 +82,9 @@ public:
     void SetForceBind(bool enable) {
         mForceBind = enable;
     }
+    void SetKeepFrame(bool enable) {
+        mKeepFrame = enable;
+    }
 
 protected:
     nw4r::lyt::Pane* mpBoundingPane;     // at 0x4

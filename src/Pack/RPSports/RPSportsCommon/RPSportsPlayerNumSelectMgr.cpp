@@ -84,7 +84,8 @@ RPSportsPlayerNumSelectMgr::RPSportsPlayerNumSelectMgr(int mode) {
     mMode = mode;
 
     mpStateMachine =
-        new RPSportsMgrStateMachine<RPSportsPlayerNumSelectMgr>(this, EState_Max);
+        new RPSportsMgrStateMachine<RPSportsPlayerNumSelectMgr>(this,
+                                                                EState_Max);
 
     RPSportsMgrStateMachine<RPSportsPlayerNumSelectMgr>::StateFunc
         funcs[EState_Max][2] = {
@@ -248,7 +249,8 @@ void RPSportsPlayerNumSelectMgr::CalcSelect() {
 
         if (trig & (EGG::cCORE_BUTTON_LEFT | EGG::cCORE_FSSTICK_LEFT)) {
             mButton = RPSportsLytPlayerNumSelect::EButton_Cancel;
-        } else if (trig & (EGG::cCORE_BUTTON_RIGHT | EGG::cCORE_FSSTICK_RIGHT)) {
+        } else if (trig & (EGG::cCORE_BUTTON_RIGHT |
+                           EGG::cCORE_FSSTICK_RIGHT)) {
             mButton = RPSportsLytPlayerNumSelect::EButton_Ok;
         }
 
@@ -369,7 +371,8 @@ void RPSportsPlayerNumSelectMgr::CalcAdvice() {
     if (mpPlayAdvice->IsState(RPSportsLytPlayAdvice::EState_Wait) &&
         RPSysCoreController::getActiveController()->downTrigger(
             WPAD_BUTTON_A)) {
-        mpPlayAdvice->Decide(RP_GET_INSTANCE(RPSysPlayerMgr)->getSpeakerFlag(-1));
+        mpPlayAdvice->Decide(
+            RP_GET_INSTANCE(RPSysPlayerMgr)->getSpeakerFlag(-1));
     }
 
     if (mpPlayAdvice->IsState(RPSportsLytPlayAdvice::EState_End)) {
