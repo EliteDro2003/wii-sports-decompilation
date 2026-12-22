@@ -12,20 +12,10 @@
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
+#include <Pack/RPUtility/RPUtlLytFrameCursor.h>
 
 // NOTE: The units of RPSportsLytPhysicalMenu and RPSportsLytMenuFrame are not
-// decompiled yet, so only what this scene uses is declared here. RPUtlLytFrameCursor has a real header, but
-// its base declares a pure virtual VF_0x1C (really vtable padding), so it can't
-// be a member. Use the real class once that is gone.
-
-//! Frame cursor (RPUtlLytFrameCursor)
-class RPUtlLytFrameCursor {
-public:
-    RPUtlLytFrameCursor();
-
-private:
-    char _00[0x258];
-};
+// decompiled yet, so only what this scene uses is declared here.
 
 //! Menu frame layout (RPSportsLytMenuFrame)
 class RPSportsLytMenuFrame;
