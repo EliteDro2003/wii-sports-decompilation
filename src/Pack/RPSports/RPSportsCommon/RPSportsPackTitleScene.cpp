@@ -6,7 +6,9 @@
 #include <Pack/RPKernel/RPSysSystemWinMgr.h>
 #include <Pack/RPKernel/RPSysTextWriter.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsBuildTimeViewer.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytTitle.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPackTitleScene/RPSportsPackTitleScene.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsTitleBgCamera.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsTitleBgModel.h>
 #include <Pack/RPSystem/RPSysGameOption.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
@@ -14,46 +16,6 @@
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
 #include <revolution/WPAD.h>
-
-// NOTE: The classes below are being decompiled in their own units
-// (RPSportsTitleBgCamera, RPSportsLytTitle). Only what this scene uses is
-// declared here.
-
-//! Title background camera (RPSportsTitleBgCamera)
-class RPSportsTitleBgCamera;
-
-//! Title layout (RPSportsLytTitle)
-class RPSportsLytTitle {
-public:
-    //! The layout's A and B button prompt
-    struct Button {
-        enum EState {
-            EState_Ready = 2, //!< The intro has finished
-            EState_End = 3,   //!< Both buttons were pressed
-        };
-
-        char _00[0x3C];
-        s32 mState; // at 0x3C
-        char _40[0x48 - 0x40];
-        BOOL mHoldA; // at 0x48
-        BOOL mHoldB; // at 0x4C
-    };
-
-    char _00[0x8];
-    Button* mpButton; // at 0x8
-};
-
-extern "C" RPSportsTitleBgCamera* fn_8020A2F8(void* pMem);
-extern "C" void fn_8020A2F4(RPSportsTitleBgCamera* pCamera);
-extern "C" void fn_8020A1D8(RPSportsTitleBgCamera* pCamera);
-extern "C" void fn_8020A1A8(RPSportsTitleBgCamera* pCamera);
-
-extern "C" RPSportsLytTitle* fn_8020B294(void* pMem);
-extern "C" void fn_8020B218(RPSportsLytTitle* pLyt);
-extern "C" void fn_8020B19C(RPSportsLytTitle* pLyt);
-extern "C" void fn_8020B160(RPSportsLytTitle* pLyt);
-extern "C" void fn_8020B09C(RPSportsLytTitle* pLyt);
-extern "C" void fn_8020B044(RPSportsLytTitle* pLyt);
 
 RPSportsPackTitleScene* RPSportsPackTitleScene::spInstance = NULL;
 
@@ -71,21 +33,13 @@ void RPSportsPackTitleScene::Configure() {
     InitLoadSaveData();
     spInstance = this;
 
-    void* pCamera = operator new(0xC);
-    if (pCamera != NULL) {
-        pCamera = fn_8020A2F8(pCamera);
-    }
-    mpBgCamera = static_cast<RPSportsTitleBgCamera*>(pCamera);
+    mpBgCamera = new RPSportsTitleBgCamera();
 
     RPUtlGameResourceMgr::CreateInstance();
 
     mpBgModel = new RPSportsTitleBgModel();
 
-    void* pLyt = operator new(0xC);
-    if (pLyt != NULL) {
-        pLyt = fn_8020B294(pLyt);
-    }
-    mpLytTitle = static_cast<RPSportsLytTitle*>(pLyt);
+    mpLytTitle = new RPSportsLytTitle();
 
     mpBuildTimeViewer = new RPSportsBuildTimeViewer();
 
@@ -114,7 +68,7 @@ void RPSportsPackTitleScene::LoadResource() {
     mpSportsMessage = new RPSysMessage(pSportsBmg);
 
     mpBgModel->loadResource();
-    fn_8020B218(mpLytTitle);
+    mpLytTitle->LoadResource();
 }
 
 void RPSportsPackTitleScene::Reset() {
@@ -128,9 +82,9 @@ void RPSportsPackTitleScene::Reset() {
 
     InitFadeColor();
 
-    fn_8020A2F4(mpBgCamera);
+    mpBgCamera->Reset();
     mpBgModel->initAnm();
-    fn_8020B19C(mpLytTitle);
+    mpLytTitle->Reset();
 
     RP_GET_INSTANCE(RPSndAudioMgr)->startStreamOnce("STRM_SportsPackTittle");
 
@@ -153,20 +107,20 @@ void RPSportsPackTitleScene::Calculate() {
         if (isSceneDisplay()) {
             mState = EState_BgAnm;
             mpBgModel->startAnm();
-            fn_8020B09C(mpLytTitle);
+            mpLytTitle->StartLogo();
         }
         break;
     }
     case EState_BgAnm: {
         if (mpBgModel->isAnmEnd()) {
             mState = EState_LytAnm;
-            fn_8020B044(mpLytTitle);
+            mpLytTitle->StartPush();
         }
         break;
     }
     case EState_LytAnm: {
-        if (mpLytTitle->mpButton->mState ==
-            RPSportsLytTitle::Button::EState_Ready) {
+        if (mpLytTitle->GetPush()->GetState() ==
+            RPSportsLytTitlePush::EState_Wait) {
             mState = EState_WaitButton;
             mTimer = 0;
         }
@@ -197,14 +151,14 @@ void RPSportsPackTitleScene::Calculate() {
     }
 
     mpBgModel->calc();
-    fn_8020A1D8(mpBgCamera);
-    fn_8020B160(mpLytTitle);
+    mpBgCamera->Calc();
+    mpLytTitle->Calc();
     mpBuildTimeViewer->Calc();
 }
 
 void RPSportsPackTitleScene::UserDraw() {
     fn_801CCA08();
-    fn_8020A1A8(mpBgCamera);
+    mpBgCamera->Draw();
 
     if (RPGrpRenderer::GetCurrentViewID() == 1 &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D) {
@@ -254,10 +208,10 @@ void RPSportsPackTitleScene::CalcWait() {
         RPSysCoreController::getActiveController();
     bool holdA = pController->down(WPAD_BUTTON_A);
     bool holdB = pController->down(WPAD_BUTTON_B);
-    mpLytTitle->mpButton->mHoldA = holdA;
-    mpLytTitle->mpButton->mHoldB = holdB;
+    mpLytTitle->GetPush()->SetHoldA(holdA);
+    mpLytTitle->GetPush()->SetHoldB(holdB);
 
-    if (mpLytTitle->mpButton->mState == RPSportsLytTitle::Button::EState_End) {
+    if (mpLytTitle->GetPush()->GetState() == RPSportsLytTitlePush::EState_End) {
         mState = EState_End;
         mTimer = 10;
     }

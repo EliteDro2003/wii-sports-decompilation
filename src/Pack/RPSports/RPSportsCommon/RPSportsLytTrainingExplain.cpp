@@ -8,6 +8,7 @@
 #include <Pack/RPKernel/RPSysMessage.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLayoutButtonMgr.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLayoutUtility.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTrainingExplain.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPUtility/RPUtlLytButton.h>
@@ -20,18 +21,6 @@
 // other names are guesses.
 
 extern "C" u32 fn_801D0120(s32 player);
-
-// TODO: These belong to RPSportsLytMenuFrame. Use the real members once that
-// unit is written.
-extern "C" void fn_801D6E40(RPSportsLytMenuFrame* pFrame, u32 id, int force,
-                            RPSysMessage* pMessage, u32 group, u32 idx, int num,
-                            ...);
-extern "C" bool fn_801D71E0(RPSportsLytMenuFrame* pFrame);
-extern "C" void fn_801D7210(RPSportsLytMenuFrame* pFrame, u32 playerFlag);
-extern "C" bool fn_801D7220(RPSportsLytMenuFrame* pFrame, bool on, int player);
-extern "C" bool fn_801D72EC(RPSportsLytMenuFrame* pFrame,
-                            const EGG::Vector2f& rPos);
-extern "C" bool fn_801D7374(RPSportsLytMenuFrame* pFrame);
 
 namespace {
 
@@ -169,8 +158,8 @@ void RPSportsLytTrainingExplain::SetEvent(int event) {
     mpOkText->setMessage(mpSportsMessage, sOkMsg.group, sOkMsg.idx);
 
     StartWait();
-    fn_801D6E40(mpMenuFrame, 0, 1, mpCommonMessage, sFrameMsgs[2].group,
-                sFrameMsgs[2].idx, 0);
+    mpMenuFrame->ChangeBackText(0, true, mpCommonMessage, sFrameMsgs[2].group,
+                                sFrameMsgs[2].idx, 0);
     mCursorState = 2;
     SetGameScreen(event);
 }
@@ -223,30 +212,28 @@ void RPSportsLytTrainingExplain::UpdateButton() {
             mState = EState_End;
         }
     } else if (mButtonState == EButtonState_Back) {
-        if (fn_801D71E0(mpMenuFrame)) {
+        if (mpMenuFrame->IsBackNotPushed()) {
             RP_GET_INSTANCE(RPSndAudioMgr)
                 ->startSystemSe("RP_COMMON_SE_WIN_CLOSE_01");
             mState = EState_Back;
         }
     } else if (RPSysCoreController::getActiveController()->downTrigger(
                    WPAD_BUTTON_B | WPAD_BUTTON_MINUS) &&
-               fn_801D7374(mpMenuFrame)) {
+               mpMenuFrame->IsBackWait()) {
         mButtonState = EButtonState_Back;
-        fn_801D7210(
-            mpMenuFrame,
+        mpMenuFrame->PushBack(
             fn_801D0120(
                 RPSysCoreController::getActiveController()->getPlayerNo()));
     } else if (mButtonState == EButtonState_Delay) {
         mButtonState = EButtonState_Ready;
-    } else if (fn_801D72EC(mpMenuFrame, mCursorPos)) {
+    } else if (mpMenuFrame->IsInsideBack(mCursorPos)) {
         mUnk75 = false;
 
         if (RPSysCoreController::getActiveController()->downTrigger(
                 WPAD_BUTTON_A) &&
-            fn_801D7374(mpMenuFrame)) {
+            mpMenuFrame->IsBackWait()) {
             mButtonState = EButtonState_Back;
-            fn_801D7210(
-                mpMenuFrame,
+            mpMenuFrame->PushBack(
                 fn_801D0120(
                     RPSysCoreController::getActiveController()->getPlayerNo()));
         } else if (mCursorState == 2) {
@@ -255,7 +242,7 @@ void RPSportsLytTrainingExplain::UpdateButton() {
                 RPSysCoreController::cRumblePattern_Cursor);
             RP_GET_INSTANCE(RPSndAudioMgr)
                 ->startSystemSe("RP_COMMON_SE_KEY_CURSOR_02");
-            fn_801D7220(mpMenuFrame, true, -1);
+            mpMenuFrame->FocusBack(true, -1);
         }
     } else if (RPSysCoreController::getActiveController()->downTrigger(
                    WPAD_BUTTON_A)) {
@@ -267,7 +254,7 @@ void RPSportsLytTrainingExplain::UpdateButton() {
         mTimer = mpButtonMgr->GetAnmFrameNum(0);
     } else {
         mCursorState = 2;
-        fn_801D7220(mpMenuFrame, false, -1);
+        mpMenuFrame->FocusBack(false, -1);
     }
 }
 
