@@ -1,6 +1,7 @@
 #ifndef RP_SPORTS_BOW_SEQUENCE_STANDARD_H
 #define RP_SPORTS_BOW_SEQUENCE_STANDARD_H
 #include <Pack/types_pack.h>
+#include <Pack/RPSports/RPBowScene/IRPBowSequence.h>
 
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
@@ -17,6 +18,15 @@ class RPBowObjManager;
 class RPBowPlayer;
 class RPBowScoreManager;
 struct UnkModeVal5;
+
+class RPBowGameScore;
+class RPBowSequenceActor;
+class RPBowSoundObject;
+class RPSportsBaseScene;
+struct RPBowSequenceAim;
+struct RPBowSequenceControllers;
+struct RPBowSequenceUi;
+struct RPBowSoundView;
 
 //! @addtogroup rp_bow
 //! @{
@@ -219,65 +229,61 @@ struct unkGameState_8032E2C4 {
     unkPlayerScore players[4];  // 0x74, Array of players
 };
 
-struct RPBowSequenceStandard {
+/**
+ * @brief The standard Bowling game flow
+ */
+class RPBowSequenceStandard : public IRPBowSequence {
+public:
+    virtual void StartGame(int playerNum, u8 debugStop, u8* pPositions,
+                           u8 allStrike, int stage, int limit,
+                           bool training);           // at 0x8
+    virtual BOOL Update();                           // at 0xC
+    virtual void DebugAction(u32 state, int action); // at 0x10
+    virtual void VF_0x14();                          // at 0x14
+
+    RPBowSequenceUi* pUi;                   // at 0x4
+    RPBowObjManager* pObjMgr;               // at 0x8
+    RPBowPlayer* pPlayer;                   // at 0xC
+    RPBowCamera* pCamera;                   // at 0x10
+    RPBowGameScore* pScore;                 // at 0x14
+    RPBowSequenceAim* pAim;                 // at 0x18
+    RPBowLaneManager* pLanes;               // at 0x1C
+    void* pSwing;                           // at 0x20
+    RPBowNPCManager* pNpcs;                 // at 0x24
+    RPBowSequenceControllers* pControllers; // at 0x28
+    RPSportsBaseScene* pScene;              // at 0x2C
+    RPBowSequenceActor* pActor;             // at 0x30
+    RPBowSoundObject* pSound;               // at 0x34
+    u8 field_0x38;                          // at 0x38
+    int mode;                               // at 0x3C
+    int timer;                              // at 0x40
+    int rollCount;                          // at 0x44
+    int rollTimer;                          // at 0x48
+    u8 field_0x4C;                          // at 0x4C
+    const u8* pPositions;                   // at 0x50
+    u8 field_0x54;                          // at 0x54
+    u8 field_0x55;                          // at 0x55
+    u8 field_0x56;                          // at 0x56
+    u8 field_0x57;                          // at 0x57
+    f32 aimPosition;                        // at 0x58
+    f32 aimRotation;                        // at 0x5C
+    int idleCount;                          // at 0x60
+    u8 field_0x64;                          // at 0x64
+    int outroType;                          // at 0x68
+    int skipCount;                          // at 0x6C
+    u8 field_0x70;                          // at 0x70
+    u8 isSplit;                             // at 0x71
+    u8 field_0x72;                          // at 0x72
+    int exitTimer;                          // at 0x74
+
+    void ChangeMode(int next) {
+        mode = next;
+        timer = -1;
+    }
+
+    inline int CountMovingPins();
+    inline RPBowSoundView* GetSound();
     // total size: 0x78
-    void* vtable;                               // offset 0x0, size 0x4
-    RPBowGameModeState* gameModeState;          // offset 0x4, size 0x4
-    RPBowObjManager* objectManager;     // offset 0x8, size 0x4
-    RPBowPlayer* laneData;              // offset 0xC, size 0x4
-    RPBowCamera* cameraTransform;      // offset 0x10, size 0x4
-    RPBowScoreManager* bowlingScoreManager;     // offset 0x14, size 0x4
-    BowlerContext* bowlerContext;               // offset 0x18, size 0x4
-    RPBowLaneManager* globalLaneManager;  // offset 0x1C, size 0x4
-    BowlingSwingContext* swing;                 // offset 0x20, size 0x4
-
-    // ManagerContext is used in all modes except for Spin Control
-    union {
-        RPBowNPCManager* managerContext;    // offset 0x24, size 0x4
-        RPBowChallengeDataManager* obstacleData;     // offset 0x24, size 0x4
-    };
-    ControllerWrapper* controllerWrapper;       // offset 0x28, size 0x4
-    UnkModeVal5* unkModeVal5;                   // offset 0x2C, size 0x4
-    void* unkPtr_0x30;                          // offset 0x30, size 0x4
-    void* unkPtr_0x34;                          // offset 0x34, size 0x4
-    u8 pad_0x38[0x4];                           // offset 0x38, size 0x4
-    BowlingGameStates bowlingGameState;         // offset 0x3C, size 0x4
-    int sceneFrameCounter;                      // offset 0x40, size 0x4
-    int field_0x44;                             // offset 0x44, size 0x4
-    int replayFrameCounter;                     // offset 0x48, size 0x4
-    u8 field_0x4C;                              // offset 0x4C, size 0x1
-    u8 pad_0x4D[0x03];                          // offset 0x4D, size 0x3
-    ControllerWrapperManager* cwm;              // offset 0x50, size 0x4
-    u8 field_0x54;                              // offset 0x54, size 0x1
-    u8 pad_0x55[0x03];                          // offset 0x55, size 0x3
-    float playerLanePosition;                   // offset 0x58, size 0x4
-    float playerLaneRotation;                   // offset 0x5C, size 0x4
-    int inputIdleTimer;                         // offset 0x60, size 0x4
-    u8 pad_0x64[0x4];                           // offset 0x64, size 0x4
-    u8 pad_0x68[0x4];                           // offset 0x68, size 0x4
-    int field_0x6C;                             // offset 0x6C, size 0x4
-    u8 field_0x70;                              // offset 0x70, size 0x1
-    u8 field_0x71;                              // offset 0x71, size 0x1
-    u8 isScoreViewHidden;                       // offset 0x72, size 0x1
-    u8 pad_0x73;                                // offset 0x73, size 0x1
-    int field_0x74;                             // offset 0x74, size 0x4
-
-    void initializeBowlingGameCtx(int arg1, int arg2, ControllerWrapperManager* cwm, u8 arg4, int, int arg5);
-    void fn_8032EFF8();
-    bool updateGameState();
-    void executeGameModeUpdateTick(u32 majorState, int minorState);
-    void startGameCameraDemoProc();
-    void playerScoreViewProc();
-    int getNumRemainingPins(PinStatus* param_1);
-    int getNumDownedPins(PinStatus* param_1);
-    bool fn_8032E2C4(unkGameState_8032E2C4* ptr);
-    void mainBowlingViewProc();
-    void failedBowlMessageProc();
-    void replayProc();
-    void endGameProc();
-    void setScoreViewAndCullNpcs(int isScoreViewHidden);
-    void unusedState8Proc();
-
 };
 
 //! @}
