@@ -16,6 +16,11 @@ public:
     virtual void internalCalc();    // at 0x24
     virtual void internalDraw(u16); // at 0x28
 
+    // NOTE: Name is a guess.
+    void setFlag(u8 flag) {
+        BYTE_0x7C |= flag;
+    }
+
 private:
     enum Step {
         cStep_0,

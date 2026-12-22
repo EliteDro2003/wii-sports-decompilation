@@ -19,6 +19,11 @@ public:
             pRenderer->getDrawPathBase(EGG::ScnRenderer::cDrawPath_XluSnap));
     }
 
+    // NOTE: Name is a guess.
+    EGG::DrawPathXluSnap* GetXluSnap() const {
+        return mpXluSnap;
+    }
+
 private:
     EGG::DrawPathXluSnap* mpXluSnap; // at 0xC
 };
