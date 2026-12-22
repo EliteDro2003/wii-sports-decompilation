@@ -10,7 +10,6 @@
 
 // NOTE: No official symbols exist for this unit. These are virtuals and
 // helpers of a lane context variant. Names are guesses.
-// TODO: Only the small functions are decompiled.
 
 extern "C" void fn_803256C4(void* pLane, BowlingPhysicsData* pData);
 extern "C" void fn_80340304(RPBowChallengeDataManager* pMgr);
@@ -105,28 +104,20 @@ struct RPBowPoint : public nw4r::math::VEC3 {
     }
 };
 
-static inline nw4r::math::VEC3 ScaleVec(const nw4r::math::VEC3* pVec, f32 scale) {
+static inline nw4r::math::VEC3 ScaleVec(const nw4r::math::VEC3* pVec,
+                                        f32 scale) {
     nw4r::math::VEC3 out;
     nw4r::math::VEC3Scale(&out, pVec, scale);
     return out;
 }
 
-// Maps a value from one range to another, limited to the output range
-static inline f32 Interpolate(const f32& x, const f32& inMin, const f32& inMax,
-                              const f32& outMin, const f32& outMax) {
-    f32 y = (outMax - outMin) * ((x - inMin) / (inMax - inMin)) + outMin;
-    if (x < inMin) {
-        y = outMin;
-    }
-    if (x > inMax) {
-        y = outMax;
-    }
-    return y;
-}
-
 /**
  * @brief Collides the ball with the lane and the obstacles, and plays the
  * rolling sounds
+ *
+ * TODO: Not matching yet, 57 lines differ in registers only. The obstacle
+ * pointer is in r21 and not in r29, which moves the triangle pointers by one.
+ * Some float registers of the effect position are swapped too.
  */
 void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
                                  bool active) {
@@ -154,10 +145,8 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
     f32 bounce[OBSTACLE_MAX];
 
     for (int i = 0; i < OBSTACLE_MAX; i++) {
+        if (mpObstacleMgr->obstacles[i].active) {
         ObstacleInstance* pObstacle = &mpObstacleMgr->obstacles[i];
-        if (!pObstacle->active) {
-            continue;
-        }
 
         f32 maxSpeed = 0.0f;
         RPBowPoint effectPos;
@@ -165,14 +154,17 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
         for (int j = 0; j < 12; j++) {
             RPBowWallContact contact;
             if (!fn_803349E0(&contact, &LANE_BALL->GetPos(), &pObstacle->triangles[j].vec[0],
-                             &pObstacle->triangles[j].cross[0], &pObstacle->triangles[j].cross[1], &pObstacle->triangles[j].cross[2],
+                             &pObstacle->triangles[j].cross[0],
+                             &pObstacle->triangles[j].cross[1],
+                             &pObstacle->triangles[j].cross[2],
                              &pObstacle->triangles[j].cross[3], GetBallRadius(BALL_VIEW),
                              pObstacle->triangles[j].edgeBias)) {
                 continue;
             }
 
             f32 speed =
-                -nw4r::math::VEC3Dot(&pObstacle->triangles[j].cross[0], &LANE_BALL->GetVec1C());
+                -nw4r::math::VEC3Dot(&pObstacle->triangles[j].cross[0],
+                                      &LANE_BALL->GetVec1C());
             f32 absSpeed = static_cast<f32>(std::fabs(speed));
             if (maxSpeed < absSpeed) {
                 maxSpeed = absSpeed;
@@ -182,9 +174,19 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
             }
 
             if (speed > 0.0f) {
-                nw4r::math::VEC3 point = GetThrowPos(&throwContext) + ScaleVec(&pObstacle->triangles[j].cross[0], contact.depth);
-                f32 rate = Interpolate(pObstacle->baseScale, field_0x2098,
-                                       field_0x209C, field_0x20A0, field_0x20A4);
+                nw4r::math::VEC3 point =
+                    GetThrowPos(&throwContext) +
+                    ScaleVec(&pObstacle->triangles[j].cross[0], contact.depth);
+                f32 rate = (pObstacle->baseScale - field_0x2098) /
+                               (field_0x209C - field_0x2098) *
+                               (field_0x20A4 - field_0x20A0) +
+                           field_0x20A0;
+                if (pObstacle->baseScale < field_0x2098) {
+                    rate = field_0x20A0;
+                }
+                if (pObstacle->baseScale > field_0x209C) {
+                    rate = field_0x20A4;
+                }
                 nw4r::math::VEC3 force = -pObstacle->triangles[j].cross[0] * speed * rate;
                 point.y = 0.0f;
                 force.y = 0.0f;
@@ -192,9 +194,17 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
                             -1.0f, 1, 1);
             }
 
-            bounce[num - first] =
-                Interpolate(pObstacle->baseScale, field_0x20B0, field_0x20B4,
-                            field_0x20A8, field_0x20AC);
+            f32 bounceRate = (pObstacle->baseScale - field_0x20B0) /
+                                 (field_0x20B4 - field_0x20B0) *
+                                 (field_0x20AC - field_0x20A8) +
+                             field_0x20A8;
+            if (pObstacle->baseScale < field_0x20B0) {
+                bounceRate = field_0x20A8;
+            }
+            if (pObstacle->baseScale > field_0x20B4) {
+                bounceRate = field_0x20AC;
+            }
+            bounce[num - first] = bounceRate;
 
             if (num < 64) {
                 hits[num].normal.x = contact.normal.x;
@@ -229,6 +239,7 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
             effect.setScale(nw4r::math::VEC3(scale, scale, scale));
             effect.update();
             mIsObstacleHit[i] = true;
+        }
         }
     }
 

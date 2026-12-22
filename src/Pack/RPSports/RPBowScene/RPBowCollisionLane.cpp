@@ -11,6 +11,7 @@
 
 // NOTE: No official symbols exist for this unit. It holds the collision tests
 // of the standard Bowling lane. Names are guesses.
+// TODO: RPBowLane::VF_0x28, the pin and ball outline test, is missing.
 // The functions are in reverse order: the compiler emits them last to first.
 
 // The part of a pin that these tests read as integers and flags. The shared
@@ -498,6 +499,9 @@ static inline nw4r::math::MTX34 GetBodyPose(const PinPhysicsBody* pPin) {
 
 /**
  * @brief Collides the pins with each other
+ *
+ * TODO: Not matching yet, 224 of 750 lines differ: mostly registers, and the
+ * order of the float loads in the contact response.
  */
 void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
 #define PIN(i) pPinManager->pPinBodies[i]
@@ -877,6 +881,8 @@ bool RPBowLane::VF_0x40(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
 
 /**
  * @brief Collides the pin's spheres with the ball
+ *
+ * TODO: Not matching yet. The first radius load comes one line too early.
  */
 void RPBowLane::VF_0x2C(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         ThrowContext*, nw4r::math::MTX34*,
