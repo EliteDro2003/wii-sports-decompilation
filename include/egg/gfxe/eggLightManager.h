@@ -19,8 +19,8 @@ public:
     virtual void GetBinaryInner(IBinary::Bin*) const; // at 0xC
     virtual const char* GetBinaryType() const;        // at 0x10
     virtual u32 GetBinarySize() const;                // at 0x14
-    virtual u8 GetVersion() const = 0;                // at 0x18
-    virtual ~LightManager();                          // at 0x1C
+    virtual u8 GetVersion() const;                    // at 0x18
+    virtual ~LightManager() {}                        // at 0x1C
 
     void Reset();
     void Calc(nw4r::g3d::ScnRoot*);
@@ -71,6 +71,8 @@ private:
     u8 m_currentView; // at 0x19
     char UNK_0x1A[0x20 - 0x1A];
     LightTextureManager* m_pLightTextureManager; // at 0x20
+    u32 UNK_0x24;
+    s16 UNK_0x28;
 };
 
 } // namespace EGG

@@ -35,11 +35,11 @@ u8 RPGrpView::sDrawSceneMax = 0;
 RPGrpView::RPGrpView(u8 no)
     : mViewNo(no),
       mDrawScene(0),
-      mFlags(EFlag_9 | EFlag_SysDraw | EFlag_SysCalc),
+      mFlags(EFlag_DrawEffect | EFlag_SysDraw | EFlag_SysCalc),
       mProjType(EProjType_Max),
       mClearColor(DEFAULT_CLEAR_COLOR),
       mpScreen(NULL),
-      unk14(0),
+      mpNext(NULL),
       mpScreenEffect(NULL) {}
 
 /**

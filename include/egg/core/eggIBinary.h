@@ -61,8 +61,10 @@ public:
         GetBinaryInner(pBinary);
     }
 
-    static void SetBinaryExtension(const char* pExtension) {
-        spExtension = pExtension;
+    static void SetBinaryExtension(const char* pName) {
+#line 46
+        EGG_ASSERT(pName != NULL);
+        spExtension = pName;
     }
 
 private:

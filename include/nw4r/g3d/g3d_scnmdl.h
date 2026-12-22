@@ -29,6 +29,11 @@ public:
 
         ResTexSrt GetResTexSrtEx();
 
+        // NOTE: Name is a guess (RPGrpModelMaterial).
+        bool IsValid() const {
+            return mpScnMdl != NULL;
+        }
+
     private:
         ScnMdl* mpScnMdl;                     // at 0x0
         u32 mMatID;                           // at 0x4

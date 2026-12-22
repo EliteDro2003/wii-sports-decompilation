@@ -262,6 +262,54 @@ private:
     void GetEffectMtxs(nw4r::math::MTX34** ppEffectMtxs);
     void SetEffectMtxs();
 
+    // NOTE: Names below are guesses.
+
+    /**
+     * Material resource accessors
+     *
+     * These use the model instance's copy when there is one.
+     */
+#define RP_MATERIAL_RESOURCE_FUNC_DEF(TYPE, NAME)                              \
+    nw4r::g3d::TYPE NAME() {                                                   \
+        if (!mCopiedMatAccess.IsValid()) {                                     \
+            return GetResMat().NAME();                                         \
+        }                                                                      \
+                                                                               \
+        nw4r::g3d::TYPE copy = mCopiedMatAccess.NAME(false);                   \
+                                                                               \
+        if (copy.IsValid()) {                                                  \
+            return copy;                                                       \
+        }                                                                      \
+                                                                               \
+        return GetResMat().NAME();                                             \
+    }
+
+    RP_MATERIAL_RESOURCE_FUNC_DEF(ResGenMode, GetResGenMode);
+    RP_MATERIAL_RESOURCE_FUNC_DEF(ResMatChan, GetResMatChan);
+    RP_MATERIAL_RESOURCE_FUNC_DEF(ResMatPix, GetResMatPix);
+    RP_MATERIAL_RESOURCE_FUNC_DEF(ResMatTevColor, GetResMatTevColor);
+    RP_MATERIAL_RESOURCE_FUNC_DEF(ResTexSrt, GetResTexSrt);
+
+#undef RP_MATERIAL_RESOURCE_FUNC_DEF
+
+    nw4r::g3d::ResTev GetResTev() {
+        if (!mCopiedMatAccess.IsValid()) {
+            return mResMat.GetResTev();
+        }
+
+        nw4r::g3d::ResTev copy = mCopiedMatAccess.GetResTev(false);
+
+        if (copy.IsValid()) {
+            return copy;
+        }
+
+        return mResMat.GetResTev();
+    }
+
+    nw4r::g3d::ResMat& GetResMat() {
+        return const_cast<nw4r::g3d::ResMat&>(mResMat);
+    }
+
     /**
      * @brief Tests whether the material should be drawn
      */

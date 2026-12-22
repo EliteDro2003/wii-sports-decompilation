@@ -22,6 +22,13 @@ public:
 
     virtual ~RPGrpProjectionObject() {} // at 0x8
 
+    /**
+     * @brief Gets the ID of the view this object projects to
+     */
+    u8 GetViewNo() const {
+        return mViewNo;
+    }
+
     void Calc(nw4r::g3d::Camera cam);
 
     void LoadScnCamera(RPGrpHandle handle, const char* pName, f32 frame = 0.0f);

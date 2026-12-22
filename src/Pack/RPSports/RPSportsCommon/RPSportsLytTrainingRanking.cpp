@@ -34,7 +34,6 @@ struct UnkSceneObj {
 };
 extern "C" UnkSceneObj* lbl_804BF730;
 
-extern "C" void fn_801AF40C();
 
 namespace {
 
@@ -575,7 +574,7 @@ void RPSportsLytTrainingRanking::Draw() {
         mpItems[i]->Draw(alpha);
     } while (--i >= 0);
 
-    fn_801AF40C();
+    RPGrpRenderer::BeginDraw2D();
     RPSportsLayoutCursorBase::Draw();
 }
 

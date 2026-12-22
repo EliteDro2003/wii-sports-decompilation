@@ -59,6 +59,11 @@ public:
         return VERSION;
     }
 
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPGrpModelMisc() {} // at 0x1C
+
 private:
     //! Version of this file's specification
     static const u8 VERSION = 0;

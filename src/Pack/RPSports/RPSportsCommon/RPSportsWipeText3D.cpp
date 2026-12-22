@@ -23,8 +23,6 @@
 
 // NOTE: All names are guesses.
 
-extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
-                            int, int);
 
 /******************************************************************************
  *
@@ -181,7 +179,7 @@ void RPSportsWipeText3D::CreateView(u8 viewNo0, u8 viewNo1, u8 viewNo2) {
         mFirstViewNo = viewNo2;
     }
 
-    fn_801AE1B4(RPGrpModelManager::GetCurrent(), 7, 0, 3, 0, 0);
+    RPGrpModelManager::GetCurrent()->CreateModelScene(7, 0, 3);
 
     for (int i = 0; i < VIEW_MAX; i++) {
         mViews[i].targetNo = 0;

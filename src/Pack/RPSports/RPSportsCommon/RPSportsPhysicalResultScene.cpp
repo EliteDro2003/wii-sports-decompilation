@@ -12,11 +12,6 @@
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
 
-extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
-                            int, int);
-extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
-                            RPGrpScreen* pScreen);
-extern "C" void fn_801AF454(RPGrpRenderer* pRenderer);
 
 RPSportsPhysicalResultScene* RPSportsPhysicalResultScene::spInstance = NULL;
 
@@ -30,14 +25,14 @@ void RPSportsPhysicalResultScene::Configure() {
     RPGrpModelResManager::GetCurrent()->CreateResourceList(256);
 
     RPGrpModelManager* pModelMgr = RPGrpModelManager::GetCurrent();
-    fn_801AE1B4(pModelMgr, 2, 0, 1, 0, 0);
-    fn_801AE1B4(pModelMgr, 0, 0, 1, 0, 0);
+    pModelMgr->CreateModelScene(2, 0, 1);
+    pModelMgr->CreateModelScene(0, 0, 1);
 
     mpScreen = new RPGrpScreen();
     mpScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
     pRenderer->CreateView3D(2, NULL, mpScreen);
-    fn_801AF58C(pRenderer, 1, mpScreen);
-    fn_801AF58C(pRenderer, 3, mpScreen);
+    pRenderer->CreateView2D(1, mpScreen);
+    pRenderer->CreateView2D(3, mpScreen);
 
     mpResAccessor = RPSysLytResAccessor::create(NULL);
 
@@ -51,15 +46,15 @@ void RPSportsPhysicalResultScene::Configure() {
 
     RPGrpScreen* pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    fn_801AF58C(RPGrpRenderer::GetCurrent(), 4, pScreen);
+    RPGrpRenderer::GetCurrent()->CreateView2D(4, pScreen);
     RPGrpRenderer::GetCurrent()->GetView(4)->SetDrawScene(4);
 
     pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    fn_801AF58C(RPGrpRenderer::GetCurrent(), 5, pScreen);
+    RPGrpRenderer::GetCurrent()->CreateView2D(5, pScreen);
     RPGrpRenderer::GetCurrent()->GetView(5)->SetDrawScene(5);
 
-    fn_801AF454(pRenderer);
+    pRenderer->Configure();
 }
 
 void RPSportsPhysicalResultScene::LoadResource() {

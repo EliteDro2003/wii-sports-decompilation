@@ -27,10 +27,6 @@ extern "C" void fn_801832C8(RPSysSystem* pSystem);
 extern "C" void fn_8019A268(void* pTutorialWinMgr);
 extern "C" void fn_801A3AD8(RPSysSystemWinMgr* pWinMgr);
 extern "C" void fn_8018D418(RPSysPauseMgr* pPauseMgr);
-extern "C" void fn_801B0004(int r, int g, int b);
-extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
-                            RPGrpScreen* pScreen);
-extern "C" void fn_801AF454(RPGrpRenderer* pRenderer);
 
 extern "C" void* lbl_804BF560;
 extern "C" u8 lbl_80355280[];
@@ -45,8 +41,8 @@ void RPSysBootScene::Configure() {
 
     RPGrpScreen* pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    fn_801AF58C(pRenderer, 1, pScreen);
-    fn_801AF454(pRenderer);
+    pRenderer->CreateView2D(1, pScreen);
+    pRenderer->Configure();
 
     mState = 0;
     mTimer = 0;
@@ -159,7 +155,7 @@ void RPSysBootScene::LoadResource() {
 }
 
 void RPSysBootScene::Reset() {
-    fn_801B0004(255, 255, 255);
+    RPGrpRenderer::SetClearColor(255, 255, 255);
     setFadeFrame(30);
 
     if (mpProjectLocal->getPack() == RPSysSceneCreator::EPackID_HealthPack) {
@@ -282,7 +278,7 @@ void RPSysBootScene::UserDraw() {
 }
 
 void RPSysBootScene::Exit() {
-    fn_801B0004(0, 0, 0);
+    RPGrpRenderer::SetClearColor(0, 0, 0);
 
     if (mpProjectLocal->getPack() != RPSysSceneCreator::EPackID_HealthPack) {
         RP_GET_INSTANCE(RPSysCoreControllerMgr)->setSearchType(RPSysCoreControllerMgr::cSearchType_Address);

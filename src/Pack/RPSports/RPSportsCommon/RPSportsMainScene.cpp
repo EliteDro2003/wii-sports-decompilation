@@ -17,11 +17,6 @@
 
 #include <egg/math.h>
 
-extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
-                            int, int);
-extern "C" void fn_801AF58C(RPGrpRenderer* pRenderer, int id,
-                            RPGrpScreen* pScreen);
-extern "C" void fn_801AF454(RPGrpRenderer* pRenderer);
 
 RPSportsMainScene::~RPSportsMainScene() {}
 
@@ -32,12 +27,12 @@ void RPSportsMainScene::Configure() {
     RPGrpModelResManager::GetCurrent()->CreateResourceList(256);
 
     RPGrpModelManager* pModelMgr = RPGrpModelManager::GetCurrent();
-    fn_801AE1B4(pModelMgr, 0, 0, 1, 0, 0);
-    fn_801AE1B4(pModelMgr, 1, 0, 1, 0, 0);
+    pModelMgr->CreateModelScene(0, 0, 1);
+    pModelMgr->CreateModelScene(1, 0, 1);
 
     mpScreen = new RPGrpScreen();
     mpScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    fn_801AF58C(pRenderer, 1, mpScreen);
+    pRenderer->CreateView2D(1, mpScreen);
 
     mpBgModel = new RPSportsMenuBgModel(0, 0, 0);
 
@@ -48,7 +43,7 @@ void RPSportsMainScene::Configure() {
 
     mpMenuFrame = new RPSportsLytMenuFrame(0);
 
-    fn_801AF454(pRenderer);
+    pRenderer->Configure();
 }
 
 void RPSportsMainScene::LoadResource() {
