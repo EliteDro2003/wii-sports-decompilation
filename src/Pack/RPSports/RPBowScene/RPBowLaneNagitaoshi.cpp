@@ -27,6 +27,143 @@ void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
                  void* p254, f32 param294, void* p25C);
 }
 
+// BowlingPhysicsData with its arrays grouped. The assignment below only gives
+// the original copy with the arrays in place, and the shared struct still has
+// them as single members.
+struct RPBowPhysicsArrays {
+    u8 flag_00;
+    u8 flag_01;
+    u8 flag_02;
+    u8 flag_03;
+    u8 flag_04;
+    u8 flag_05;
+    u8 flag_06;
+    f32 field_08;
+    f32 field_0C;
+    f32 field_10;
+    f32 field_14;
+    f32 field_18;
+    f32 field_1C;
+    f32 field_20;
+    f32 field_24;
+    f32 field_28;
+    f32 field_2C;
+    f32 field_30;
+    f32 field_34;
+    f32 field_38;
+    f32 field_3C;
+    f32 field_40;
+    f32 field_44;
+    f32 field_48;
+    f32 field_4C;
+    f32 field_50;
+    f32 field_54;
+    f32 field_58;
+    f32 field_5C;
+    f32 field_60;
+    f32 field_64;
+    f32 field_68;
+    f32 field_6C;
+    f32 field_70;
+    f32 field_74;
+    f32 field_78;
+    f32 field_7C;
+    f32 field_80;
+    f32 field_84;
+    f32 field_88;
+    f32 field_8C;
+    f32 field_90;
+    f32 field_94;
+    f32 field_98;
+    f32 field_9C;
+    f32 field_A0;
+    f32 field_A4;
+    f32 field_A8;
+    f32 field_AC;
+    f32 field_B0;
+    f32 field_B4;
+    f32 field_B8;
+    f32 field_BC;
+    f32 field_C0;
+    f32 field_C4;
+    f32 field_C8;
+    f32 field_CC;
+    f32 field_D0;
+    f32 field_D4;
+    f32 field_D8;
+    f32 field_DC;
+    f32 field_E0;
+    f32 field_E4;
+    f32 field_E8;
+    f32 field_EC;
+    f32 field_F0;
+    f32 field_F4;
+    f32 field_F8;
+    f32 field_FC;
+    f32 field_100;
+    f32 field_104;
+    f32 field_108;
+    f32 field_10C;
+    f32 field_110;
+    f32 field_114;
+    f32 field_118;
+    f32 field_11C;
+    f32 field_120;
+    f32 field_124;
+    f32 field_128;
+    f32 field_12C;
+    f32 field_130;
+    f32 field_134;
+    int field_138;
+    f32 field_13C;
+    f32 field_140;
+    f32 field_144;
+    f32 field_148;
+    f32 field_14C;
+    f32 field_150;
+    f32 field_154;
+    f32 field_158[11];
+    f32 field_184[8];
+    f32 field_1A4[8];
+    f32 field_1C4[16];
+    f32 field_204;
+    f32 field_208;
+    f32 field_20C;
+    f32 field_210;
+    f32 field_214;
+    f32 field_218;
+    f32 field_21C;
+    f32 field_220;
+    f32 field_224;
+    f32 field_228;
+    f32 field_22C;
+    f32 field_230;
+    f32 field_234;
+    f32 field_238;
+    f32 field_23C;
+    int field_240;
+    u8 field_244;
+    u8 field_245;
+    u8 field_246;
+    u8 field_247;
+    f32 field_248;
+    f32 field_24C;
+    f32 field_250;
+    f32 field_254;
+    f32 field_258;
+    f32 field_25C;
+    f32 field_260;
+    f32 field_264;
+    f32 field_268;
+    f32 field_26C[10];
+    f32 field_294[10];
+    f32 field_2BC;
+    f32 field_2C0;
+    f32 field_2C4;
+    f32 field_2C8;
+    f32 field_2CC;
+};
+
 /**
  * @brief Gets the number of frames to wait before the next ball
  */
@@ -75,10 +212,11 @@ extern "C" void fn_8033AC68(RPBowLaneNagitaoshi* pLane,
     pLane->field_0x20E8 = 4.0f;
     pLane->field_0x20EC = -340.0f;
     pLane->field_0x20F0 = 0.3f;
-    pLane->field_0x20F4.r = 150;
-    pLane->field_0x20F4.g = 0;
-    pLane->field_0x20F4.b = 0;
-    pLane->field_0x20F4.a = 255;
+    GXColor* pColor = &pLane->field_0x20F4;
+    pColor->r = 150;
+    pColor->g = 0;
+    pColor->b = 0;
+    pColor->a = 255;
     pLane->field_0x20B8 = 0.01f;
     pLane->field_0x20BC = 0.5f;
     pLane->field_0x20C0 = 0.18f;
@@ -86,7 +224,8 @@ extern "C" void fn_8033AC68(RPBowLaneNagitaoshi* pLane,
     pLane->field_0x20C8 = -260.0f;
 
     BowlingPhysicsData* pData = &lbl_804BCE80;
-    lbl_804BCE80 = gBowlingPhysicsData;
+    reinterpret_cast<RPBowPhysicsArrays&>(lbl_804BCE80) =
+        reinterpret_cast<const RPBowPhysicsArrays&>(gBowlingPhysicsData);
     *reinterpret_cast<int*>(&pData->field_138) = 30;
     pData->field_158 = 0.0f;
     pData->field_10 = -330.0f;
@@ -158,10 +297,9 @@ void RPBowLaneNagitaoshi::VF_0x1C() {
 
         for (int j = 0; j <= i; j++) {
             nw4r::math::VEC3 pos(x, 0.0f, z);
-            fn_8032A7E4(pPinManager->pPinBodies[num], &pos, pData->field_8C,
+            fn_8032A7E4(pPinManager->pPinBodies[num++], &pos, pData->field_8C,
                         pData->field_90, &pData->field_184, &pData->field_1C4,
                         &pData->field_158, pData->field_94, &pData->field_1A4);
-            num++;
             x += field_0x2080;
         }
     }
@@ -172,15 +310,16 @@ void RPBowLaneNagitaoshi::VF_0x1C() {
     pinCount = num;
 
     for (int side = 0; side < 2; side++) {
+        f32 depth = 500.0f;
         struct Vertices {
             f32 values[12][3][3];
         } shape = *reinterpret_cast<const Vertices*>(sWallVertices);
 
         for (int i = 0; i < 12; i++) {
             RPBowWallTriangle* pTri = &walls[side][i];
+            f32 offset;
             f32 width = field_0x20A4;
             f32 height = field_0x20A0;
-            f32 offset;
             if (side == 0) {
                 offset = -(0.5f * lbl_804BCE80.field_14 + width);
             } else {
@@ -189,13 +328,13 @@ void RPBowLaneNagitaoshi::VF_0x1C() {
 
             pTri->vertex[0] = nw4r::math::VEC3(width * shape.values[i][0][0],
                                                height * shape.values[i][0][1],
-                                               500.0f * shape.values[i][0][2]);
+                                               depth * shape.values[i][0][2]);
             pTri->vertex[1] = nw4r::math::VEC3(width * shape.values[i][1][0],
                                                height * shape.values[i][1][1],
-                                               500.0f * shape.values[i][1][2]);
+                                               depth * shape.values[i][1][2]);
             pTri->vertex[2] = nw4r::math::VEC3(width * shape.values[i][2][0],
                                                height * shape.values[i][2][1],
-                                               500.0f * shape.values[i][2][2]);
+                                               depth * shape.values[i][2][2]);
 
             if (side == 1) {
                 for (int j = 0; j < 3; j++) {
