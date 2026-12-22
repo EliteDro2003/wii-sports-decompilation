@@ -3,6 +3,9 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
+const f32 RPUtlDirMath::DEG_TO_RAD = NW4R_MATH_PI / 180.0f;
+const f32 RPUtlDirMath::RAD_TO_DEG = 180.0f / NW4R_MATH_PI;
+
 const nw4r::math::VEC3 RPUtlDirMath::VEC3_ZERO(0.0f, 0.0f, 0.0f);
 const nw4r::math::VEC3 RPUtlDirMath::VEC3_X(1.0f, 0.0f, 0.0f);
 const nw4r::math::VEC3 RPUtlDirMath::VEC3_Y(0.0f, 1.0f, 0.0f);
