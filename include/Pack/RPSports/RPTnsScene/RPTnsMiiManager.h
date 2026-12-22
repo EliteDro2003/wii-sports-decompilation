@@ -23,7 +23,13 @@ class RPTnsPlayerData;
  */
 class RPTnsMiiManager : public RP_DEBUG_STUB_2 {
 public:
-    enum { cPlayerNum = 4, cGroupNum = 5, cCpuNum = 8 };
+    enum {
+        cPlayerNum = 4,
+        cGroupNum = 5, // The last group is dark and has no icons
+        cCpuNum = 8,
+        cTrainer = cCpuNum, // Kept after the CPUs
+        cCpuMax,
+    };
 
     /**
      * @brief Everything that belongs to one CPU
@@ -79,28 +85,25 @@ private:
      * @param pUsed CPUs in use
      * @param num Number of CPUs in use
      */
-    int FindCpu(int cpu, const int* pUsed, int num) const;
+    int FindCpu(int cpu, const int* pUsed, int num) const DECOMP_DONT_INLINE;
     /**
      * @brief Finds a CPU that is not in use, starting at a random one
      */
-    int FindRandomCpu(const int* pUsed, int num) const;
+    int FindRandomCpu(const int* pUsed, int num) const DECOMP_DONT_INLINE;
 
     void LoadResourceVs();
     void LoadResourceTraining();
 
 public:
+    // The last entry of each CPU array is the trainer
     RPTnsAvatar* mpPlayerAvatars[cGroupNum][cPlayerNum]; // at 0x4
-    RPTnsAvatar* mpCpuAvatars[cCpuNum];                  // at 0x54
-    RPTnsAvatar* mpTrainerAvatar;                        // at 0x74
+    RPTnsAvatar* mpCpuAvatars[cCpuMax];                  // at 0x54
     RPSysKokeshiIcon* mpPlayerIcons[cGroupNum];          // at 0x78
-    RPSysKokeshiIcon* mpCpuIcons[cCpuNum];               // at 0x8C
-    RPSysKokeshiIcon* mpTrainerIcon;                     // at 0xAC
+    RPSysKokeshiIcon* mpCpuIcons[cCpuMax];               // at 0x8C
     RPSysKokeshiIcon* mpPlayerColorIcons[cGroupNum];     // at 0xB0
-    RPSysKokeshiIcon* mpCpuColorIcons[cCpuNum];          // at 0xC4
-    RPSysKokeshiIcon* mpTrainerColorIcon;                // at 0xE4
+    RPSysKokeshiIcon* mpCpuColorIcons[cCpuMax];          // at 0xC4
     RPTnsPlayerData* mpPlayerDatas[cGroupNum];           // at 0xE8
-    RPTnsPlayerData* mpCpuDatas[cCpuNum];                // at 0xFC
-    RPTnsPlayerData* mpTrainerData;                      // at 0x11C
+    RPTnsPlayerData* mpCpuDatas[cCpuMax];                // at 0xFC
 };
 
 //! @}
