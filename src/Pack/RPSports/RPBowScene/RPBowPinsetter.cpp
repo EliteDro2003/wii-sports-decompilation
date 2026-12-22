@@ -1,10 +1,5 @@
 #include <Pack/RPSports/RPBowScene/RPBowPinsetter.h>
 
-/**
- * @brief Empty function (end of the controller helpers)
- */
-void RPBowPinsetter::Update() {}
-
 bool gGameStateFlag1_804BF9E8;
 bool gGameStateFlag2_804BF9E9;
 
@@ -121,3 +116,8 @@ void RPBowPinsetter::Draw(nw4r::math::MTX34* /* pViewMtx */) {
         mpModel[0]->Entry();
     }
 }
+
+/**
+ * @brief Does nothing (emitted first, so it is defined last)
+ */
+void RPBowPinsetter::Update() {}
