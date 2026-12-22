@@ -34,6 +34,9 @@ static inline BOOL IsValid(const RPTnsBallPredict* pPredict) {
 
 /**
  * @brief Fills the targets from the path of a ball
+ *
+ * @details UpdateTargets has the same body, but the order of its locals in the
+ * original is different from the inlined copies.
  */
 inline void RPTnsPlayerMoveWalkBase::FillTargets(RPTnsBall* pBall) {
     RPTnsBallPredict* pPredict = pBall->mpPredict;
@@ -129,7 +132,36 @@ void RPTnsPlayerMoveWalkBase::OnStartPoint() {
  * @brief Fills the targets from the path of a ball
  */
 void RPTnsPlayerMoveWalkBase::UpdateTargets(RPTnsBall* pBall) {
-    FillTargets(pBall);
+    RPTnsBallPredict* pPredict = pBall->mpPredict;
+
+    if (IsValid(pPredict)) {
+        Target* p = &mTargets[cTargetNum - 1];
+        int i = 0;
+
+        do {
+            nw4r::math::VEC3 pos;
+            nw4r::math::VEC3 local;
+            f32 step;
+            pPredict->GetPoint(i / 31.0f, &pos, &step);
+            f32 time = step;
+            mpPlayer->Mirror(&local, &pos);
+
+            f32 reach;
+            if (VF_0x50(&local)) {
+                p->side = RPTnsPlayer::ESide_1;
+                reach = 10.0f;
+            } else {
+                reach = -10.0f;
+                p->side = RPTnsPlayer::ESide_0;
+            }
+            p->pos.x = local.x + reach;
+            p->pos.y = local.y;
+            p->pos.z = local.z;
+            p->time = time;
+
+            i++;
+        } while (--p >= &mTargets[0]);
+    }
 }
 
 /**
@@ -458,7 +490,12 @@ void RPTnsPlayerMoveWalkBase::SetTargetRate(const nw4r::math::VEC3* pOffset,
     pos.y = 0.0f;
     pos.z += rate * (mpTarget->pos.z - pos.z);
 
-    SetTargets(pos, 0.0f, 3);
+    Target* p = &mTargets[cTargetNum - 1];
+    do {
+        p->pos = pos;
+        p->time = 0.0f;
+        p->side = 3;
+    } while (--p >= &mTargets[0]);
     mpTarget = &mTargets[0];
 }
 
