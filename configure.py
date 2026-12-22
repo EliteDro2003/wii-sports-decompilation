@@ -1563,7 +1563,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsMiss2D.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsBallScore2D.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsCameraIntro.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsLytVsScore.cpp"),
+            Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsLytVsScore.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsLytPosSelect.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsLytTrainingPoint.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsLytTrainingRemains.cpp"),
