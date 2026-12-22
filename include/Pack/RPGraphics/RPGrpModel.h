@@ -232,6 +232,10 @@ public:
     void CreateMaterial(u16 idx);
     void CreateBoundingInfo(u32 flags);
     void CreateRecord(u16 frames);
+
+    RPGrpModelRecord* GetRecord() const {
+        return mpRecord;
+    }
     void UpdateFrame();
     void Calc();
     void Entry();
