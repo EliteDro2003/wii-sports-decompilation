@@ -259,11 +259,11 @@ void fn_8031EB18(RPBowAccAnalyzer* pThis) {
  * @param pPoints Samples of this frame
  * @param count Number of samples
  * @param held Whether the ball is held (button down)
- * @param leftHanded Whether the player is left-handed
  * @param scale Largest acceleration that the remote can measure
+ * @param leftHanded Whether the player is left-handed
  */
 void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
-                  int count, bool held, bool leftHanded, f32 scale) {
+                  int count, bool held, f32 scale, bool leftHanded) {
     RPBowSwingTrack* pTrack = &pThis->track;
 
     nw4r::math::VEC3 acc;

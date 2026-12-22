@@ -673,3 +673,16 @@ Also things to try, not rules.
 - By-value struct arguments and returns explain the stack order of temporaries.
 - Calling a function directly, not through an inline getter, put a kept pointer above the string base register (OnLoadResource, 62 to 15 lines).
 - A struct holding the array (RPBowWall) changes the shape of the array constructor loop.
+
+### Controls
+
+- An extra `beq` in a derived destructor means there is an intermediate class. A vtable stored there identifies it.
+- The nesting level of inlined constructors changes the saved registers around a neighbouring `new`.
+- A `const f32&` to a table element fixes the `add r3, r0, r4` form inside loops.
+- `x / 2.0f` and `x * 0.5f` give different operand orders.
+- `const` table sizes defined at the end of the file stay loaded from memory.
+- A class passed by value shows up as an extra word-by-word copy on the stack.
+- If a by-value helper also takes a flag, read the flag inside the helper. As a parameter it is loaded too early.
+- Argument load order at a call can reveal the parameter order, even between int and float registers.
+- Copying a pointer such as pHolder to a local before an inlined setter fixed its registers.
+- `long` and `int` indices give different code: with `long`, `idx + 1` folds into the load offset.

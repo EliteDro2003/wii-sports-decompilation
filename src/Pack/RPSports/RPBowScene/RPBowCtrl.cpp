@@ -181,9 +181,6 @@ extern "C" void fn_8034771C(void* pController, f32 radius, f32 sensitivity);
 extern "C" s32 fn_803476EC(void* pController);
 extern "C" nw4r::math::VEC3 fn_80347638(void* pController, int index);
 extern "C" bool fn_8031C3C0(RPBowAccAnalyzer* pSwing);
-// The call sites load leftHanded last, so scale comes before it here. The
-// definition in RPBowAccAnalyzer.cpp has the two the other way around, which
-// uses the same registers.
 extern "C" void* fn_8031C3F8(RPBowAccAnalyzer* pSwing, nw4r::math::VEC3* pPoints,
                               int count, bool held, f32 scale, bool leftHanded);
 extern "C" bool fn_8031C388(RPBowAccAnalyzer* pSwing, f32* pPower, int* pFrame);
