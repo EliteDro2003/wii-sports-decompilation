@@ -44,7 +44,7 @@ public:
      * @brief Called when a player of the other team hits a ball
      */
     virtual void OnEnemyShot(RPTnsBall* /* pBall */) {} // at 0x20
-    virtual void VF_0x24(const nw4r::math::VEC3* /* pArg */) {} // at 0x24
+    virtual void VF_0x24(int /* arg0 */) {} // at 0x24
     /**
      * @brief Called when a player of the same team hits a ball
      */
