@@ -521,14 +521,6 @@ void RPBowLaneNagitaoshi::VF_0x20(PinPhysicsBody* pPin,
     }
 }
 
-static inline bool IsNear(const nw4r::math::VEC3& rDiff, const f32& rReachSq) {
-    return nw4r::math::VEC3Dot(&rDiff, &rDiff) < rReachSq;
-}
-
-static inline nw4r::math::VEC3 GetOffset(const PinSubVecs& rVecs, const PinPhysicsBody* pPin) {
-    return rVecs.vec1 - pPin->state.position;
-}
-
 /**
  * @brief Collides the pins with each other
  */
@@ -569,14 +561,15 @@ void RPBowLaneNagitaoshi::VF_0x38(BowlingPhysicsData* pData,
             bool isNearB[16];
             RPBowPoint diff;
             for (int k = 0; k < 8; k++) {
+                const f32& rReach = reachSq[k];
                 diff = pVecsA[k].vec1 - PIN(j)->state.position;
-                if (nw4r::math::VEC3Dot(&diff, &diff) < reachSq[k]) {
+                if (nw4r::math::VEC3Dot(&diff, &diff) < rReach) {
                     isNearA[k] = true;
                 } else {
                     isNearA[k] = false;
                 }
                 diff = pVecsB[k].vec1 - PIN(i)->state.position;
-                if (nw4r::math::VEC3Dot(&diff, &diff) < reachSq[k]) {
+                if (nw4r::math::VEC3Dot(&diff, &diff) < rReach) {
                     isNearB[k] = true;
                 } else {
                     isNearB[k] = false;
