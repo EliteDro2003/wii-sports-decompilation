@@ -26,6 +26,10 @@ struct UnkPlayerSelectInfo {
 };
 
 struct UnkPlayerSelectMgr {
+    UnkPlayerSelectInfo& GetInfo() {
+        return info;
+    }
+
     u8 _00[0x4];
     int mode;                 // at 0x4
     UnkPlayerSelectInfo info; // at 0x8
@@ -136,7 +140,7 @@ void RPSportsLytPlayerTag::SetShow(bool show) {
     if (mpStateMachine->IsState(EState_Hidden)) {
         const char* lampNames[] = {"P_lamp_00", "P_lamp_01", "P_lamp_02",
                                    "P_lamp_03"};
-        UnkPlayerSelectInfo& rInfo = lbl_804BF710->info;
+        UnkPlayerSelectInfo& rInfo = lbl_804BF710->GetInfo();
 
         for (int i = 0; i < 4; i++) {
             nw4r::lyt::Pane* pPane = mpLayout->findPane(lampNames[i]);
