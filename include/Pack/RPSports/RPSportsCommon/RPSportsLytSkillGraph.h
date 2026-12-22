@@ -114,6 +114,15 @@ public:
     }
 
     /**
+     * @brief Sets the position of the newest point
+     */
+    void SetPointPos(f32 x, f32 y) {
+        mPointPos.x = x;
+        mPointPos.y = y;
+        mPointPos.z = 0.0f;
+    }
+
+    /**
      * @brief Creates the highlight effect at the name plate
      */
     void CreateLightEffect();

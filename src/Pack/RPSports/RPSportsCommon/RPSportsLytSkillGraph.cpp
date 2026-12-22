@@ -312,9 +312,11 @@ void RPSportsLytSkillGraphPlayer::Calc(u8 alpha,
     RPSportsPlayer* pPlayer =
         RPSportsPlayerMgr::GetInstance()->GetPlayer(mPlayer);
 
-    const wchar_t* pOldPro = RPSportsPlayerMgr::GetInstance()->GetProString(
+    const wchar_t* pNewPro;
+    const wchar_t* pOldPro;
+    pOldPro = RPSportsPlayerMgr::GetInstance()->GetProString(
         GetOldSkillLevel());
-    const wchar_t* pNewPro = pPlayer->GetProString();
+    pNewPro = pPlayer->GetProString();
 
     // Use the longer of the two names to choose the text scale
     f32 scale = 0.6f;
@@ -344,10 +346,11 @@ void RPSportsLytSkillGraphPlayer::Calc(u8 alpha,
         mpNameText->GetTextDrawRect(*mpLayout->getDrawInfo());
 
     nw4r::math::VEC3 textPos = mpNameText->GetTranslate();
-    nw4r::math::VEC3 effectPos(
-        rPos.x + textPos.x + nameRect.right +
-            0.5f * (proRect.right - nameRect.right),
-        rPos.y + textPos.y + 0.5f * (nameRect.top + nameRect.bottom), 0.0f);
+    nw4r::math::VEC3 effectPos;
+    effectPos.x = rPos.x + textPos.x + nameRect.right +
+                  0.5f * (proRect.right - nameRect.right);
+    effectPos.y = rPos.y + textPos.y + 0.5f * (nameRect.top + nameRect.bottom);
+    effectPos.z = 0.0f;
 
     if (mProTimer > 0) {
         if (--mProTimer == 0) {
@@ -389,8 +392,8 @@ void RPSportsLytSkillGraph::Draw() {
     if (!IsHidden()) {
         mpLayout->draw();
 
-        GXColor black = {0, 0, 0, 255};
         u8 alpha = mpScenePane->GetGlbAlpha();
+        GXColor black = {0, 0, 0, 255};
         black.a = alpha;
 
         const nw4r::math::MTX34& rLeftBottom = mpLeftBottomPane->GetGlobalMtx();
@@ -421,7 +424,9 @@ void RPSportsLytSkillGraph::Draw() {
 
             const nw4r::math::MTX34& rMtx =
                 mpRankPanes[mpPlayers[i]->mRank]->GetGlobalMtx();
-            nw4r::math::VEC2 right(rMtx._03, rMtx._13 - 2.0f);
+            nw4r::math::VEC2 right;
+            right.x = rMtx._03;
+            right.y = rMtx._13 - 2.0f;
             nw4r::math::VEC2 left = right;
             right.x += 6.0f;
             left.x -= 6.0f;
@@ -431,13 +436,13 @@ void RPSportsLytSkillGraph::Draw() {
                                   ->GetPlayer(mpPlayers[i]->mPlayer)
                                   ->GetSkillLevel(0) /
                               1000.0f;
-            mpPlayers[i]->mPointPos.x = point.x;
-            mpPlayers[i]->mPointPos.y = point.y;
-            mpPlayers[i]->mPointPos.z = 0.0f;
+            mpPlayers[i]->SetPointPos(point.x, point.y);
 
             // Leave a gap between the point and the line to the name plate
             nw4r::math::VEC2 start = point;
-            nw4r::math::VEC2 dir = left - start;
+            nw4r::math::VEC2 dir;
+            dir.x = left.x - start.x;
+            dir.y = left.y - start.y;
             f32 rate = 8.0f / nw4r::math::VEC2Len(&dir);
             start.x += dir.x * rate;
             start.y += dir.y * rate;
