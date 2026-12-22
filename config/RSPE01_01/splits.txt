@@ -4228,12 +4228,12 @@ Pack/RPSports/RPTnsScene/RPTnsCameraNormal.cpp:
 	.sdata2     start:0x804C27C8 end:0x804C2860
 
 Pack/RPSports/RPTnsScene/RPTnsSound.cpp:
-	.text       start:0x8022A17C end:0x8022A7C0
+	.text       start:0x8022A17C end:0x8022A750
 	.sdata      start:0x804BDDE8 end:0x804BDDF0
 	.sdata2     start:0x804C2860 end:0x804C2878
 
 Pack/RPSports/RPTnsScene/RPTnsAudience.cpp:
-	.text       start:0x8022A7C0 end:0x8022C11C
+	.text       start:0x8022A750 end:0x8022C11C
 	.rodata     start:0x8038B5F8 end:0x8038B630
 	.data       start:0x803C4308 end:0x803C4368
 	.sdata2     start:0x804C2878 end:0x804C28E0
