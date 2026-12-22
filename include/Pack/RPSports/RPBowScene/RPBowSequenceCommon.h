@@ -93,7 +93,8 @@ struct RPBowSequenceUi {
     bool field_0x23;  // at 0x23
     u8 _24;
     bool turnMode; // at 0x25
-    u8 _26[0x6];
+    bool strikeWipe; // at 0x26
+    u8 _27[0x5];
     u8 fast; // at 0x2C
     u8 _2D[0x2];
     u8 ready; // at 0x2F
@@ -170,6 +171,22 @@ struct RPBowSequenceUi {
     }
     void SetMissHint(bool value) {
         perfectHint = value;
+        done = 0;
+    }
+    void SetNextHint(bool value) {
+        nextHint = value;
+        done = 0;
+    }
+    void SetField4(bool value) {
+        field_0x4 = value;
+        done = 0;
+    }
+    void SetField5(bool value) {
+        field_0x5 = value;
+        done = 0;
+    }
+    void SetStrikeWipe(bool value) {
+        strikeWipe = value;
         done = 0;
     }
     void SetModeHint(bool value, bool mode) {
