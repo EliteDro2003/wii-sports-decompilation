@@ -1,3 +1,8 @@
+// NOTE: Placeholder. Without the pragma only RPTnsTarget::LoadResource is wrong: it
+// inlines the board's LoadResource (see the note there), which also moves two
+// strings. The unit stays unlinked until the source explains it.
+#pragma inline_max_size(320)
+
 #include <Pack/RPSports/RPTnsScene/RPTnsTarget.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
