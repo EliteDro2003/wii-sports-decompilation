@@ -51,8 +51,10 @@ public:
      * @brief Loads the layout, animations and messages from training.arc
      *
      * @param pArchive Archive that holds training.arc
+     * @param pStaticArchive Static archive (unused)
      */
-    virtual void Load(EGG::Archive* pArchive); // at 0xC
+    virtual void Load(EGG::Archive* pArchive,
+                      EGG::Archive* pStaticArchive); // at 0xC
 
     virtual void Reset(); // at 0x10
     virtual void Calc();  // at 0x14

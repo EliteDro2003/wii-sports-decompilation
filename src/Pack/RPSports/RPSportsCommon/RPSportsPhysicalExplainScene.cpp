@@ -7,35 +7,13 @@
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
 #include <Pack/RPKernel/RPSysSystemWinMgr.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalExplain.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalPreviewScene/RPSportsPhysicalPreviewScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPSystem/RPSysSceneCreator.h>
-
-// NOTE: The layout below is being decompiled in its own unit
-// (RPSportsLytPhysicalExplain). Only what this scene uses is declared here.
-
-//! Fitness test explanation layout (RPSportsLytPhysicalExplain)
-class RPSportsLytPhysicalExplain {
-public:
-    virtual void Create();                                      // at 0x8
-    virtual void Load(EGG::Archive* pLocal,
-                      EGG::Archive* pStaticLocal);              // at 0xC
-    virtual void Reset();                                       // at 0x10
-    virtual void Calc();                                        // at 0x14
-    virtual void Draw();                                        // at 0x18
-    virtual void VF_0x1C();                                     // at 0x1C
-
-private:
-    char _04[0x78 - 0x4];
-};
-
-extern "C" void fn_80205D10(RPSportsLytPhysicalExplain* pLyt);
-extern "C" bool fn_80205E84(RPSportsLytPhysicalExplain* pLyt);
-extern "C" void fn_80205E98(RPSportsLytPhysicalExplain* pLyt, int event);
-extern "C" void fn_80206030(RPSportsLytPhysicalExplain* pLyt, int no);
 
 extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
                             int, int);
@@ -85,8 +63,8 @@ void RPSportsPhysicalPreviewScene::Reset() {
     mpBgModel->initCamera();
 
     int event = GetEventIndex();
-    fn_80206030(mpExplainLyt, mEventNo - 1);
-    fn_80205E98(mpExplainLyt, event);
+    mpExplainLyt->SetLevel(mEventNo - 1);
+    mpExplainLyt->SetEvent(event);
 
     mState = EState_Explain;
     mpSystemWinMgr = RP_GET_INSTANCE(RPSysSystemWinMgr);
@@ -172,7 +150,7 @@ void RPSportsPhysicalPreviewScene::Calculate() {
                      ->getSceneID(static_cast<RPSysSceneCreator::ESportID>(
                          RPSportsStaticMem::instance()->mUnk4));
         RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(id);
-    } else if (fn_80205E84(mpExplainLyt)) {
+    } else if (mpExplainLyt->IsEnd()) {
         // The result is not used
         RP_GET_INSTANCE(RPSysSceneCreator)
             ->getSceneID(static_cast<RPSysSceneCreator::ESportID>(
@@ -182,7 +160,7 @@ void RPSportsPhysicalPreviewScene::Calculate() {
                 RPSysSceneCreator::ESceneID_RPSysNunchukCheckScene);
     } else {
         mpExplainLyt->Calc();
-        fn_80205D10(mpExplainLyt);
+        mpExplainLyt->UpdateButton();
     }
 }
 
