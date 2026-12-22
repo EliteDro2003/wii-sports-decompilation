@@ -16,6 +16,20 @@ public:
     virtual void internalCalc();    // at 0x24
     virtual void internalDraw(u16); // at 0x28
 
+    // NOTE: Function names are guesses. The assertion strings are in
+    // RPTnsCameraReplay, but their line numbers are not known.
+    void setFocusDist(f32 dist) {
+        mFocusDist = dist;
+    }
+    void setFocusRange(f32 range) {
+        EGG_ASSERT(range > 0.f);
+        mFocusRange = range;
+    }
+    void setBlurRadius(f32 radius) {
+        EGG_ASSERT(radius > 0.f);
+        mBlurRadius = radius;
+    }
+
 private:
     enum Step {
         cStep_0,
@@ -27,7 +41,12 @@ private:
     };
 
 private:
-    char UNK_0x7C[0xB4 - 0x7C];
+    char UNK_0x7C[0x84 - 0x7C];
+    f32 mFocusDist;  // at 0x84
+    f32 mFocusRange; // at 0x88
+    f32 unk8C;       // at 0x8C
+    f32 mBlurRadius; // at 0x90
+    char UNK_0x94[0xB4 - 0x94];
 };
 
 } // namespace EGG

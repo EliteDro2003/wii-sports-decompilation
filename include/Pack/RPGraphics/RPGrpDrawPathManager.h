@@ -84,6 +84,10 @@ public:
         return mpDrawPathXluSnap;
     }
 
+    RPGrpDrawPathDOF* GetDrawPathDOF() const {
+        return mpDrawPathDOF;
+    }
+
 private:
     RPGrpDrawPathManager(u32 pathFlags, RPGrpModelScene* pModelScene);
 
