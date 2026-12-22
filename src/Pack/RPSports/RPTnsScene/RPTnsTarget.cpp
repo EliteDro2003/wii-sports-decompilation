@@ -1,7 +1,3 @@
-// NOTE: The value is inferred. RPTnsObjPool::FreeAll and the constructors of the
-// pool are only called, not inlined, with a limit below the default.
-#pragma inline_max_size(320)
-
 #include <Pack/RPSports/RPTnsScene/RPTnsTarget.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
@@ -211,12 +207,11 @@ inline void RPTnsTargetModel::Break(RPTnsBall* pBall) {
     mpModel->SetUnk4(9);
 }
 
-// TODO: Not matched where it is inlined (OnReset, PlaceNext and Break of the
-// board). The original keeps pMaterial in the lower saved register (r28) and
-// pEffectMtx in the higher one (r29). Everything else matches.
+// NOTE: Without the const on pEffectMtx, two saved registers swap where this is
+// inlined (OnReset, PlaceNext and Break of the board).
 void RPTnsTargetModel::CalcEffectMtx() {
     RPGrpModelMaterial* pMaterial = mpModel->GetMaterial("mato");
-    nw4r::math::MTX34* pEffectMtx = pMaterial->GetEffectMtx(1);
+    nw4r::math::MTX34* const pEffectMtx = pMaterial->GetEffectMtx(1);
 
     nw4r::math::MTX34 light;
     C_MTXLightOrtho(light, 0.9f, -0.9f, -0.9f, 0.9f, 1.0f, 1.0f, 0.5f, 0.5f);
