@@ -5,6 +5,29 @@ Update it at the end of every working session. The plan lives in [ROADMAP.md](RO
 
 _Last updated: 2026-12-22_
 
+## Where I left off
+
+Written at the end of the session on 2026-12-22. Start here.
+
+- **State.** The first Tennis round is merged into `master` and built: 59.35% matched, 47.49% linked, hash OK. Tennis went from 0 to 56 of 75 units linked and 970 of 1045 functions matched.
+- **Not pushed.** The owner has not approved a push for this round. `git log origin/master..master` shows what is waiting.
+- **Nothing is running.** All agents finished, and all their branches are merged. The unfinished units are listed below.
+
+To pick up again:
+
+1. Run `git status` and the daily sync (see CLAUDE.md).
+2. Ask the owner about the push, if it has not happened yet.
+3. Continue with Tennis. 19 units are left, closest first: `RPTnsPlayer` 100/101, `RPTnsSwing` 16/17, `RPTnsBall` 33/34, `RPTnsRuleMatch` 10/11, `RPTnsCtrlCpuTrainer` 10/11, `RPTnsRuleNeraiuchi` 7/8, `RPTnsReplay` 3/4, `RPTnsCameraGameSet` 6/7, `RPTnsPole` 22/24, `RPTnsSequenceVs` 8/10, `RPTnsAudience` 20/23, `RPTnsTarget` 25/28, `RPTnsServerIcon2D` 15/18, `RPTnsMiss2D` 15/18, `RPTnsMiiManager` 16/19, `RPTnsCameraManager` 0/8, `RPTnsDemoCameraCtrl` 0/8, `RPTnsWall` 17/26, `RPTnsPlayerManager` 0/23. What is open in each one, and what was already tried, is under Open follow-ups.
+4. Good first tasks: write `RPTnsCameraManager`, `RPTnsDemoCameraCtrl` and `RPTnsPlayerManager`. None of them has a source yet. The camera headers that the camera manager needs exist; `RPTnsPlayerManager` still needs its own header. Then finish the draft of `RPTnsWall`. After those, try the units that are one function short, with the habits in the Tennis section of [docs/matching.md](docs/matching.md).
+5. After Tennis: Golf, Baseball and Boxing. Baseball seems to contain copies of the 2D sound actor that is matched now (see Open follow-ups).
+
+How the round was run:
+
+- Each agent has its own worktree in `.sync/`, owns a few units and their headers, and never runs a full build. It checks whole units with `python tools/match.py unit <unit>`. The main session merges several branches into `sc/integrate` (worktree `.sync/sc-merge`), runs one full build, compares the report with the last one, and only then moves `master` forward.
+- The helper scripts for this are in `.sync/` on the second machine and are not in git: `merge.sh`, `land.sh`, `fullbuild.py`, `stale.sh`, `rmwt.sh`, `habits_to_docs.py`, `tns_brief.md` (what each agent is told) and `tennis_queue.md` (the state of the round).
+- Shared headers cause most of the merge work. Give every header one owner, commit header changes early and on their own, and pass the hash to the agents that use it.
+- Twelve agents plus a build used the whole CPU and slowed other sessions down. Seven is more comfortable. Start their work with `nice -n 19`.
+
 ## Goal
 
 Finish the matching decompilation of Wii Sports (US Rev 1): C++ source that compiles back to the original game, byte for byte, while staying in step with upstream [doldecomp/ogws](https://github.com/doldecomp/ogws).
@@ -68,7 +91,7 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-22 after the Bowling round: 53.39% matched overall, 43.66% fully linked (707 of 1,116 units, 8,377 of 14,121 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-22 after the first Tennis round: 59.35% matched overall, 47.49% fully linked (763 of 1,117 units, 9,347 of 14,121 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Matched | Size |
 | --- | --- | --- |
@@ -79,8 +102,9 @@ Local build on 2026-12-22 after the Bowling round: 53.39% matched overall, 43.66
 | RP Kernel / System / Graphics / Audio | 99.0 / 100 / 87.9 / 100% matched, 90.1 / 100 / 71.4 / 39.6% linked (2026-12-22) | 92 / 54 / 55 / 13 KB |
 | RP Utility | 76.22% matched, 47.03% linked (2026-12-22) | 76 KB |
 | RP Sports Common | 94.80% matched, 59.08% linked (1,174/1,193 functions, 2026-12-22) | 286 KB |
-| Tennis / Baseball / Golf / Boxing | 0.0 / 0.0 / 0.1 / 0.0% | 232 / 255 / 230 / 302 KB |
-| Bowling | 44.69% matched, 11.03% linked (499/629 functions, 2026-12-22) | 264 KB |
+| Tennis | 87.28% matched, 56.09% linked (970/1,045 functions, 56/75 units, 2026-12-22) | 232 KB |
+| Baseball / Golf / Boxing | 0.0 / 0.1 / 0.0% | 255 / 230 / 302 KB |
+| Bowling | 86.63% matched, 56.75% linked (611/628 functions, 39/52 units, 2026-12-22) | 264 KB |
 
 ## Matched in this repo
 
@@ -239,8 +263,35 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 - RPBowCtrl 7/10: fn_8032212C 50 lines and fn_80320EFC 348 lines (registers only; the inlined GetStraightRate and GetSpeedValue put index and table in the wrong registers), fn_80321FB0 26 lines (the original steps two row pointers). Notes in the source.
 - RPBowLane::fn_80324DD0 most likely takes its VEC3 by value (RPBowNPC and RPBowCtrl use local by-value helpers for it).
 
+### Tennis (first round, 2026-12-22)
+
+- RPTnsSequenceVs 8/10: Result::Calc (58 lines) and UpdateSkill (68 lines), registers only.
+- RPTnsPole 22/24: CheckGoal (4 lines; the original allocates the stack frame first and stores pos.z last, about 45 variants) and CollideBall (26 lines, registers only, about 60 variants).
+- RPTnsMiiManager 16/19: CreateVs (263 lines; only the loop that fills the CPU pairs differs, best form uses `even += 2, num += 2` counters and a local `odd`, 173 lines), GetNextCpu (37 instructions, load and store order), LoadResourceTraining (9 instructions, registers).
+- RPTnsAvatarBase::unk8 is an `RPTnsRacket*`. RPTnsAvatar casts it in GetRacket(); retype the member.
+- RPSndActor2D in RPBowSequenceActor.h could become TRPSndActor2D<4, 4>. The Baseball copies at 0x80254BD8-0x802564AC have nearly the same sizes, so the template probably matches them too.
+- RPTnsLytBase::OnDebugDraw(u32) is really the pause event; OnPause would be a better name. RPTnsLytBase.cpp is a guessed file name.
+- RPTnsObjManager.cpp still declares Audience, Wall, Target and DemoCameraCtrl locally, and RPTnsPlayerMoveWalkBase.cpp has a local RPTnsSwingView. Replace them with the real headers.
+- RPTnsRuleNeraiuchi 7/8: Calc, 6 instructions (the RPSndAudioMgr instance in the last block is in r29, the original uses r28; about 45 variants).
+- RPTnsRuleMatch 10/11: AddPoint, 8 instructions (`setNum` and the loop pointer swap r4 and r5). Not tried yet: a const getter for `RPTnsConfig::unkC` or `mGameNum`; const getters fixed the sequences.
+- Names to check: RPTnsBall::EState_Practice (4) looks like "already counted", and in RPTnsLytVsScore the names for score values 4 and 5 look swapped (the match rule shows 5 when a game is won).
+- The rule sources have local views of RPTnsWall, RPTnsTarget and RPTnsCtrlCpuTrainer, marked TODO.
+- RPTnsPlayer 100/101: RemoveBall has the right size, but the queue pointer and the end/tail pointer swap r5 and r6 (60 instructions, about 45 variants). The code is `RPTnsQueue::Remove`.
+- RPTnsPlayerManager (23 functions, 3,944 bytes) is not started.
+- RPTnsBall 33/34: CollideBall (13-16 lines; the original keeps `&mpManager->mDiameter` and `&mDiameterSq` in registers, ours folds them), and the `.data` order (`__vt__17RPTnsBallRecorder` must follow `__vt__9RPTnsBall`).
+- RPTnsSwing 16/17: IsHit (9 instructions; f1 and f3 swapped, `mAngle` should load last, over 40 variants).
+- RPTnsCtrlCpuTrainer 10/11: StateToss (6 instructions). Next idea, not run: `high = toss; high += 0.15f;` with `toss` or `min` declared first.
+- To review: `RPTnsCtrlCpu::RandomRare` and `RPTnsCtrlCpuTrainer::RandomRate` are invented stand-ins for stripped functions (they explain unused constants in `.sdata2`). RPTnsCtrlCpu links only with its one.
+- RPTnsTarget 25/28: PlaceNext, OnReset and RPTnsTargetBoard::Break, 5 instructions each, all from the inlined RPTnsTargetModel::CalcEffectMtx (r28 and r29 swapped, about 25 variants).
+- RPTnsWall 17/26, a first draft with no variants tried yet. Quickest: the block constructor (assign `mpOwner = NULL` in the body) and GetCell (`fmuls` operand order), then the colour blend shared by DrawFixed and DrawFlying. The weak function order is also wrong. It needs a real header for RPUtlCollisionBox (`fn_801CBE70`, `fn_801CBB98`, `fn_801CBE74`).
+- RPTnsCameraGameSet 6/7: OnEnter, 24 lines (the mirror block). Not tried: an inline reflect helper.
+- RPTnsCameraManager (0/8) and RPTnsDemoCameraCtrl (0/8) have no source yet. Every camera header they need exists. The manager creates Normal, Select, Place, Replay, Intro, Result, Demo, GameSet in that order; 0x40/0x44/0x48 are the slide offset, its target and its speed; CalcView needs a setter for `Frustum::mOffset.x`. DemoCameraCtrl holds four 8-byte objects at 0x8 (`{int channel; parent*}`), flags 0x18 (1 demo, 2 control, 4 active), yaw 0x1C, pitch 0x20 and their speeds.
+- RPTnsServerIcon2D 15/18, RPTnsMiss2D 15/18 and RPTnsAudience 20/23: the manager constructor, the pool's FreeAll and the list constructor. The original calls these helpers and ours inlines them. `#pragma inline_max_size(N)` makes them match, but see Open decisions. Next idea: define each manager's destructor inside its class, as RPTnsPole does.
+- RPTnsReplay 3/4: ApplyKey, 16 lines (the original copies the effect position one load and store at a time through f0; about 28 forms).
+
 ## Open decisions
 
+- [ ] May a unit be marked `Matching` with `#pragma inline_max_size(N)`? In six Tennis units the original calls the object pool helpers, and our build inlines them. The pragma fixes that, but no value fits every unit: 256 breaks `RPTnsBallManager`, `RPTnsTarget` needs 276 to 416, and `RPTnsWall` was only right at 256. So it copies the effect without explaining the cause. `RPTnsPole`, `RPTnsTarget` and `RPTnsWall` use it for now, are not linked, and have a note in the source.
 - [x] Which disc revision does the owner have? US Rev 1, confirmed by header and hash on 2026-12-16.
 - [ ] Should matches ever go back upstream? If yes, follow upstream's style and LLM rules from the start.
 - [x] Where does the native port live? In a separate repository, later (decided 2026-12-21). This one stays the matching decompilation.
@@ -248,6 +299,15 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 ## Session log
 
 Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-22 (Tennis, first round)**
+  - Up to twelve agents worked on Tennis. Three units have no source yet. All branches are merged into `master`.
+  - **Tennis: 0 to 87.28% matched and 56.09% linked, 970 of 1,045 functions, 56 of 75 units.** Overall 53.39% to 59.35% matched and 43.66% to 47.49% linked. Hash OK and 0 functions worse in every build.
+  - Linked: the scene, main class, object, draw and camera base classes, configuration, player data, all seven player movement classes, the avatar, all layouts and the layout manager, eight cameras, the ball manager and ball prediction, the player and CPU controllers, the sound, field, net and racket, the training rules and sequences, the sequence manager, the position select sequence, two of the 2D icons and the swing analyzers.
+  - Split changes: `RPTnsLytBase.cpp` is a new unit, cut from `RPTnsLayoutManager` (guessed file name), so there are 75 Tennis units instead of 74. Small boundary fixes between the scene and the main class, sound and audience, and the two controllers.
+  - Shared code: `TRPSndObject`, `TRPSndStopObject` and `TRPSndActor2D` have their full virtual functions, `RPUtlRand.h` has the inline random helpers, `RPUtlReplay.h` and `RPSportsFxSetter.h` are new, and `RPUtlDir` is an aggregate.
+  - Most names are guesses. Nothing was run in game.
+  - Next: see Where I left off.
 
 - **2026-12-22 (Bowling round)**
   - Six agents worked every Bowling unit that was not linked yet, apart from the three deferred by the owner. All branches are merged into `master`.

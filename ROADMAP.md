@@ -91,7 +91,11 @@ Bowling comes first because it was furthest along when this fork started.
 ## Phase 4: Remaining sports and shared scenes
 
 - [ ] Sports Common (shared by every sport): 63 of 77 units linked (2026-12-22)
-- [ ] Tennis, Golf, Baseball, Boxing: each repeats phase 3
+- [ ] Tennis
+  - [x] First round: 87.28% matched and 56.09% linked, 56 of 75 units, 970 of 1,045 functions (2026-12-22)
+  - [ ] Write the units without a source: camera manager, demo camera control, player manager
+  - [ ] Finish the remaining units (listed in HANDOFF.md)
+- [ ] Golf, Baseball, Boxing: each repeats phase 3
 - [ ] Training modes, menus, Mii channel data, saves
 - [ ] Keep the project bring-your-own-disc: never commit game code or assets
 

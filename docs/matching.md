@@ -686,3 +686,168 @@ Also things to try, not rules.
 - Argument load order at a call can reveal the parameter order, even between int and float registers.
 - Copying a pointer such as pHolder to a local before an inlined setter fixed its registers.
 - `long` and `int` indices give different code: with `long`, `idx + 1` folds into the load offset.
+
+## Habits found on 2026-12-22 (Tennis round)
+
+Also things to try, not rules.
+
+### Player movement
+
+- `f32 x = p->x; x = __fabsf(x);` fixed an f1/f2 swap that `f32 x = __fabsf(p->x);` did not.
+- Holding a u16 getter's result in a `u32` local before a float division fixed two swapped saved registers. A `u16` local or a direct call did not.
+- Load the second factor into its own local after the call (`t = TanDeg(..); near = p->mNear; near * t`) to fix float registers.
+- `const VEC2& r = table[i]; f(r.x, r.y)` gives `lfsux`. Indexing twice does not.
+- A struct of two VEC3 in an aggregate initializer builds stack temporaries and copies them word by word. A plain VEC3 array stores directly.
+- If a store sits late in the original, look at which helper owns it. Moving the store out of an inlined helper fixed two functions.
+- Two locals in an inlined body get the opposite stack order from the same body written directly.
+- `f32 a = x - y; a -= k;` keeps both subtractions in the same register.
+- A constant that appears early in `.sdata2` but is used late can reveal a stripped function.
+
+### Layouts
+
+- `s32` (long) and `int` give different code. A `s32 i` loop index made `&mButtons[4 + i]` match where about 40 `int` forms failed. `s32 chan` fixed a register swap.
+- Declaring `const char*` locals once outside a loop, then assigning them inside and again after it, fixes string registers.
+- Swapping two independent declarations can fix a single moved `addi`.
+- If the original calls small functions that ours inlines, and the vtable order is also wrong, suspect two source files.
+- An empty inline virtual is emitted (weak) next to the function that calls it, even though the call is virtual.
+- `x = NULL;` in the constructor body can follow any order. The init list always follows member order.
+- Name tables: a local `const char* const names[]`, one shared `int i`, and `do { } while (--i >= 0)`.
+- An inline flag test such as `IsClosed()` must be non-const, or the flags load again.
+- `VEC3 pos; pos.x = ..;` and the constructor load in different orders.
+- Whether a function is auto-inlined depends on its statement count: if/else instead of ternaries stopped it.
+
+### Icons, audience and replay
+
+- An extra named local can push a function over the auto-inline limit and keep the call.
+- `a() | b()` calls `b` first.
+- `T data;` declared before the node pointer swaps their registers when the result is unused.
+- Constant load order before a loop follows first use, so reordering field writes fixes it. A step kept in a plain `f32` local loads before the loop's other constants; `const f32` or a literal does not.
+- `*(p + i - 1)` folds the constant into the load offset; `p[i - 1]` does not (outside loops).
+- A BOOL local passed to a `bool` parameter gives `or/srwi/rlwimi`; passing the call directly gives `rlwinm/rlwimi`.
+- Bubble sort needs nested `do/while (--i >= 1)`; a `for` gives `mtctr/bdnz`.
+- `x *= b / y; y = b;` without a ratio local fixes a float register swap.
+- Moving a loop body into an inline item method fixed a register-only difference.
+- Arrays or colours split across several `lbl_` symbols give label-only diffs; merge the symbols.
+
+### Sequences
+
+- Inline getters change register order: `pMain->GetLayoutManager()->GetLytPosSelect()` allocates differently from reading the member directly. When only registers differ, add the getter first, then permute the declarations.
+- Hoisting a declaration to the top of the function and assigning it later also changes the order.
+- `a->SetSplit(b->IsVersus())` loads `a` before the call. If the original loads it after, store the result in a local first.
+- `(x == 1) | (x == 2) | (x == 3)` gives the branch-free cntlzw chain. `||` becomes a range check.
+- `if (p0->kind == 1 || p1->kind == 1)` loads the second value late. If the original loads both first, use two locals.
+- A GXColor literal returned by value from an inline function gives each use its own .sdata2 constant.
+- A loop inside an inline helper can get other registers than the same loop written in place.
+
+### Court objects, sound and swing analyzers
+
+- Inline limits: `#pragma inline_max_size(N)` at the top of the .cpp can explain a constructor whose pool or list helpers stay calls. Pragmas around a single function have no effect with `-inline deferred`; what counts is the state at the end of the file.
+- If weak destructors come out in the wrong order, define the owner's destructor inside its class.
+- `do {} while (--p >= begin)` stops pointer fill loops from unrolling, and `while (--i >= 0)` avoids mtctr/bdnz.
+- `mfcr; extrwi.` before a branch is an inlined `bool IsGreater(f32, f32)`. With `cntlzw; srwi` added, it is `cond ? 0 : 1` passed to an inlined function, or `return !IsGreaterEqual(a, b)`.
+- A double `cntlzw; srwi` is `BOOL a = x == 0; int b = !a;`. One expression folds.
+- `f32 s = 1.0f; s -= t;` instead of `1.0f - t` swaps two float registers.
+- `-width` gives `fneg` only from a non-const local. A `const f32` becomes a second constant.
+- The order of float locals sets the load order and the registers.
+- A stripped or auto-inlined member still places its constants in .sdata2 at its own position in the file.
+- A reference to a member (`VEC3& rPos = p->mPos`) avoids reloading the pointer for each store.
+- A random seed can be a function-local static inside a static inline function.
+
+### Base classes, managers and the main class
+
+- An explicit `virtual ~X() {}` puts the destructor at the end of `.text` with the other inline virtuals. An implicit one comes right after the normal functions.
+- Weak inline virtuals and virtual tables follow class declaration order in reverse, so include order matters.
+- A constant used only by an inlined constructor whose stores are overwritten still takes a `.sdata2` slot. It can point to default values in a base or argument struct.
+- If the original reuses one compare for a check and the assert after it, the check is inside the same class. A getter called from outside reloads the member.
+- `mr r3, rX; b end; li r3, 0` at the end means the function returns directly, not through an inlined wrapper.
+- A member loaded only just before the call means the inline helper reads the member itself. Passing it as an argument loads it early.
+- Two switch cases that only `break` get merged. Use `return` in one of them if the original keeps both.
+- An unused `static const char*` at file scope keeps its string in the pool.
+- `-inline deferred` emits functions in reverse source order.
+- `T* p; while ((p = Next()) != NULL)` tests at the bottom; declaring `p` in the condition tests at the top.
+- `size.x / 2.0f` loads the size first; `0.5f * size.x` loads the constant first.
+- Local declaration order sets register numbers separately from assignment order.
+- Small functions after a destructor thunk belong to the next unit.
+
+### Avatar and Mii manager
+
+- Declaring a pointer without a value before another one, then assigning it later, swaps their saved registers.
+- The declaration order of f32 locals at the top of a function decides the saved float registers.
+- A `T* const` local fixed registers when the value came from an inline getter with a cast.
+- `(a == b) | (flags & x)` gives the combined `rlwimi.` test. `||` gives two branches.
+- A loop body moved into an inline function changed the registers of its counter and index.
+- A named `pEnd` local stops the compiler from computing `p + num` again in a nested loop.
+- A step-2 counter variable turns array accesses into moving pointers. An index computed from `i` gives base plus offset.
+
+### Rules and training sequences
+
+- A const inline getter in a declaration (`GetSequenceManager()->GetRuleX()`) changes the register order. Reordering the declarations often does nothing until the getter is there. A getter on the last read of a chain (`mpData->GetPlayer()`) can also fix a single register.
+- `do { } while (--i >= 1)` and the equal `for` loop gave different registers for the other locals.
+- If a product is stored in a local before it goes to an inline rounding helper, `fmuls` and `fadds` stay separate and the constants keep their order. If it is passed as an expression, they can fuse into `fmadds`.
+- The position of a destructor in `.text` shows how it was written. Implicit destructors come out in another order than explicit `{}` ones, and an inline destructor in the class can land after the implicit ones.
+- The include order sets the order of the weak vtables in `.data`.
+- A BOOL built with `neg; or; srwi` means the condition was negated into a variable. A plain `cmpwi` means the value was stored directly (`isWait = IsPlaying()`).
+- `if (a) return; if (b) return;` gives `beq`. `if (a || b)` gives `bne; b`.
+- `mask & x->getTrigger()` and `x->downTrigger(mask)` swap the operands of `and.`.
+- Zeros at the end of a unit's `.rodata` can be the next unit's 32-byte alignment. Use `align:32` in `splits.txt`.
+
+### Player
+
+- MWCC reused a member load across blocks only when both reads were at the same inline level. A nested inline helper made it read again. Storing the inline result in a local before the `if`, with the rest of the condition written out, fixed it.
+- Members of a class template come out in reverse declaration order. The exception is the members before the first one that uses a template member not used yet: those come out first, in declaration order.
+- Overloads with the same name are grouped, so a function that is out of place has another name.
+- Vtable order followed the include order.
+- Thunk order follows the base class declarations, so an explicit base destructor moves the destructor thunk.
+- `a = b = -1.0f` put -1.0f before the 0.0f of the condition around it. Two statements fixed the order.
+- A stored `1.0f - t` declared before `t` fixed registers. A small inline getter fixed the loop registers in another function.
+- Making a call through a small inline function changed the argument load order.
+- An `int` argument is ambiguous between `u32` and `unsigned int` overloads. A typed variable or constant picks one.
+
+### Ball, swing and controllers
+
+- A loop body moved to a `static inline` helper that takes `const f32&` fixed all registers in one function. It also made the caller small enough to be auto-inlined elsewhere.
+- Stack slots go in reverse declaration order: the last declared local gets the lowest address.
+- `x = a; x *= b;` instead of `x = a * b;` fixes `fmuls` operand order and registers.
+- Declare one pointer before another and assign it later to swap their registers.
+- A local for one float argument swaps the load order of two float arguments.
+- Read back the member just stored, not the local, to avoid a second load.
+- `VEC3& r = *mpTrail;` before member copies avoids pointer reloads.
+- `if (n <= 10) { if (n < 10) ... }` gives one compare with `bgt` and `bge`. `n < 10`, then `n == 10`, does not.
+- `do { } while (--i >= 0)` is not unrolled; the matching `for` loop is.
+- Inline random code: change the static directly and read it again in the caller. A local copy does not match.
+- `!x || x == 1` keeps two compares; `x == 0 || x == 1` is merged into one.
+- Constants at the start of `.sdata2` that no function explains suggest a stripped function at the end of the source.
+- An 8-byte POD struct returned by value has no extra stack copy; `VEC2` adds one.
+
+### Target and wall
+
+- Reads through a `const T*` parameter are assumed not to alias stores, so they are hoisted. If the original reloads after each store, use a non-const pointer.
+- An extra inline layer can swap two saved registers back to the original order.
+- A 2D distance kept in a VEC3 leaves a 12-byte slot; VEC2 gives other slots.
+- `f32 d = 34.0f; d *= d;` gives an `fmuls` before the loop.
+- A literal in an auto-inlined member goes to the string pool. In an `inline` one it becomes a weak `@STRING@` object.
+- A static inline `AddScaled(&dst, x, scale)` loads the scale first.
+- Explicit empty `case 0: case 1: break;` gives the extra `bge`.
+- `bool a = s == 0; bool b = s == 1; return a | b;` gives `cntlzw`/`cntlzw`/`or.`.
+- An `int` local for a u16 count gives `cmpwi`, not `cmplwi`.
+- `x += 160.0f; int c = x * 0.25f;` puts 160 before 0.25 in .sdata2. As one expression they come out reversed.
+
+### Cameras
+
+- Copying a changed variable into a new block-scoped local, instead of reusing it, fixed most saved registers in one function.
+- `pManager->mpPlayers[i]` instead of the inline getter swapped two saved registers.
+- Declaring a pointer first and assigning it after the object it comes from swapped r30/r31.
+- Float locals for both `VEC3Scale` factors, declared before the calls, fixed the registers. Inline expressions did not.
+- A separate local stops `fmadds`/`fmsubs` fusion: `f32 square = x * x; square - 1.0f`.
+- Name a `pow` result used as a divisor (`f32 distSq = std::pow(dist, 2.0);`). It fixed a saved float register and the constant order.
+- `int i = ...; a[i]` gives `lfsx` + `add`. `a[expr]` gives `lfsux`.
+- An f32 local holding 0.0f, cast to int, keeps the `fctiwz`. A literal folds.
+- Take the object pointer into a local before a call with a by-value colour literal. This loads the object first.
+- Brace-initialise an aggregate such as `RPUtlDir` so its members are evaluated in order.
+- `mBaseDir = mDir = DIR_IDENTITY` stores the loaded words twice.
+
+### Inline limit pragma
+
+- `#pragma inline_max_size(N)` acts on functions defined inside a class too, not only on automatic inlining. Its effect is not monotonic near the limit, so test neighbouring values before trusting a range.
+- `inline_max_size(512)` gives the same code as no pragma in the five Tennis pool units, so 512 may be the default.
+- No single value fits every Tennis pool unit (256 breaks RPTnsBallManager), so treat this pragma as a diagnostic: it shows which helpers the original did not inline. Do not mark a unit Matching because of it without the owner's approval.
