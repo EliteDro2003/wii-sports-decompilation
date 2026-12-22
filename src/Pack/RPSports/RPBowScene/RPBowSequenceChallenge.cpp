@@ -70,6 +70,10 @@ struct RPBowLaneStatusView {
     f32 field_0xDC; // at 0xDC
     s32 direction; // at 0xE0
 
+    s32 GetCurrent() const {
+        return current;
+    }
+
     s32 GetStatus() const {
         if (forced >= 0) {
             return forced;
@@ -186,7 +190,15 @@ struct RPBowStartScene {
         step = -1;
     }
 
-    RPBowLaneSnapshot& CurrentSnapshot() { return snapshots[pStatus->current]; }
+    // The lane that is dist lanes to one side of the current one
+    int GetSideLane(int side, int dist) const {
+        if (side == 0) {
+            return dist + pStatus->current;
+        }
+        return pStatus->current - dist;
+    }
+
+    RPBowLaneSnapshot& CurrentSnapshot() { return snapshots[pStatus->GetCurrent()]; }
 };
 
 extern "C" void fn_8031F28C(RPBowPlayer* pHolder, int arg);
@@ -408,9 +420,6 @@ void fn_80345D88(RPBowStartScene* pScene, u8 pos) {
 
 /**
  * @brief Saves the current lane's standing pins and obstacles
- *
- * TODO: Not matching yet. Some snapshot addresses add the lane offset and
- * the slot offset in the other operand order.
  */
 void fn_8034588C(RPBowStartScene* pScene) {
     int n = 0;
@@ -471,20 +480,19 @@ static inline BOOL IsThrowView(const RPBowCamera* pCam) {
     return FALSE;
 }
 
-static inline bool IsPinActive(const RPBowLane* pLane, int i) {
-    return i >= pLane->pinCount ? false : pLane->pPinManager->pPinBodies[i]->isActive;
-}
+// Indices of the entity groups in the object manager
+enum {
+    ENTITY_PIN_MODEL = 4,
+    ENTITY_GATE = 47,
+    ENTITY_GATE_END = 111
+};
 
-static inline RPBowGate* GetGate(RPBowObjManager* pObjMgr, int i) {
-    return static_cast<RPBowGate*>(pObjMgr->entities.environmentProps[i]);
-}
+// The object manager's entities as one list. This is a macro because an inline
+// function changes the register allocation.
+#define ENTITIES(p) (reinterpret_cast<void**>(&(p)->pObjMgr->entities))
 
-// Fills pOut with pin i's pose, or the identity if the pin does not exist
-static inline nw4r::math::MTX34* GetPinMtx(const RPBowLane* pLane, int i,
-                                           int count,
-                                           nw4r::math::MTX34* pOut) {
-    *pOut = GetPinMtx(pLane, i, count);
-    return pOut;
+static inline RPBowGate* GetGate(RPBowObjManager* pObjMgr, int idx) {
+    return reinterpret_cast<RPBowGate**>(&pObjMgr->entities)[idx];
 }
 
 /**
@@ -493,6 +501,12 @@ static inline nw4r::math::MTX34* GetPinMtx(const RPBowLane* pLane, int i,
  * @return Whether the game has ended
  */
 BOOL fn_80344A6C(RPBowStartScene* pScene) {
+    f32 offsets[32];
+    nw4r::math::MTX34 gateMtx;
+    nw4r::math::MTX34 savedPinMtx;
+    nw4r::math::MTX34 savedGateMtx;
+    nw4r::math::MTX34 hiddenMtx;
+
     bool needsReset = pScene->pObstacleMgr->needsReset;
     pScene->pObstacleMgr->needsReset = false;
     if (needsReset) {
@@ -628,9 +642,10 @@ BOOL fn_80344A6C(RPBowStartScene* pScene) {
 
     if (pScene->value1C7F8 >= 0) {
         for (int i = 0; i < pScene->snapshots[pScene->value1C7F8].pinCount; i++) {
-            pScene->snapshots[pScene->value1C7F8].pinMtx[i] = fn_803415D8(
+            nw4r::math::MTX34 mtx = fn_803415D8(
                 pScene->pLane,
                 &pScene->snapshots[pScene->value1C7F8].pinBodies[i]);
+            pScene->snapshots[pScene->value1C7F8].pinMtx[i] = mtx;
         }
     }
 
@@ -666,12 +681,15 @@ BOOL fn_80344A6C(RPBowStartScene* pScene) {
         pScene->pCamTransform->projection, pScene->pCamTransform);
 
     for (int i = 0; i < 10; i++) {
-        if (IsPinActive(pScene->pLane, i)) {
-            RPBowPinModel* pModel = pScene->pObjMgr->entities.pinManagers[modelNo];
-            if (IsPinActive(pScene->pLane, i) && modelNo < 7) {
+        const RPBowLane* pLane = pScene->pLane;
+        int count = pLane->pinCount;
+        if (i >= count ? false : pLane->pPinManager->pPinBodies[i]->isActive) {
+            RPBowPinModel* pModel = static_cast<RPBowPinModel*>(ENTITIES(pScene)[modelNo + ENTITY_PIN_MODEL]);
+            if ((i >= count ? false : pLane->pPinManager->pPinBodies[i]->isActive) &&
+                modelNo < 7) {
                 nw4r::math::MTX34 mtx;
                 nw4r::math::MTX34* pMtx =
-                    GetPinMtx(pScene->pLane, i, pScene->pLane->pinCount, &mtx);
+                    GetPinMtx(pLane, i, count, &mtx);
                 u32 near = IsThrowView(pScene->pCamTransform);
                 pModel->calculatePinTransforms(
                     pinNo, pScene->pLane->VF_0x14(), pView, pMtx,
@@ -683,30 +701,33 @@ BOOL fn_80344A6C(RPBowStartScene* pScene) {
             }
         }
     }
-    pScene->pObjMgr->entities.pinManagers[modelNo]->hideExcessPins(pinNo);
+    static_cast<RPBowPinModel*>(ENTITIES(pScene)[modelNo + ENTITY_PIN_MODEL])->hideExcessPins(pinNo);
     pinNo = 0;
     modelNo++;
 
-    int gateNo = 0;
+    int gateNo = ENTITY_GATE;
     for (int i = 0; i < 48; i++) {
         ObstacleInstance* pInst = &pScene->pObstacleMgr->obstacles[i];
         if (pInst->active) {
-            nw4r::math::MTX34 mtx = GetBodyMtx(pInst->body);
-            GetGate(pScene->pObjMgr, gateNo)->updateBlurTransform(&mtx, pInst->baseScale);
+            const PhysicsBodyState& st = pInst->body.state;
+            SetPinMtx(gateMtx, st.basisX.x, st.basisY.x, st.basisZ.x, st.position.x,
+                      st.basisX.y, st.basisY.y, st.basisZ.y, st.position.y,
+                      st.basisX.z, st.basisY.z, st.basisZ.z, st.position.z);
+            GetGate(pScene->pObjMgr, gateNo)->updateBlurTransform(&gateMtx, pInst->baseScale);
             gateNo++;
         }
     }
 
-    f32 offsets[32];
     f32 rightShift = 17.23f;
     f32 leftShift = 16.47f;
     int current = pScene->pStatus->current;
+    int first = current - 11;
+    int last = current + 11;
     f32 offset = 6.0f * -(rightShift + leftShift);
     if (current & 1) {
         offset += rightShift;
     }
-    int first = current - 11;
-    for (int i = first; i < current + 11; i++) {
+    for (int i = first; i < last; i++) {
         if ((i - first) & 1) {
             offset += leftShift;
         } else {
@@ -717,22 +738,17 @@ BOOL fn_80344A6C(RPBowStartScene* pScene) {
 
     for (int dist = 1; dist < 11; dist++) {
         for (int side = 0; side < 2; side++) {
-            int lane;
-            if (side == 0) {
-                lane = pScene->pStatus->current + dist;
-            } else {
-                lane = pScene->pStatus->current - dist;
-            }
+            int lane = pScene->GetSideLane(side, dist);
 
             if (lane >= 0 && lane < 20) {
                 for (int i = 0; i < pScene->snapshots[lane].pinCount; i++) {
                     RPBowPinModel* pModel =
-                        pScene->pObjMgr->entities.pinManagers[modelNo];
+                        static_cast<RPBowPinModel*>(ENTITIES(pScene)[modelNo + ENTITY_PIN_MODEL]);
                     if (modelNo < 7) {
-                        nw4r::math::MTX34 mtx = pScene->snapshots[lane].pinMtx[i];
-                        mtx._03 += offsets[lane + 16];
+                        savedPinMtx = pScene->snapshots[lane].pinMtx[i];
+                        savedPinMtx._03 += offsets[lane + 16];
                         pModel->calculatePinTransforms(
-                            pinNo, pScene->pLane->VF_0x14(), pView, &mtx, NULL);
+                            pinNo, pScene->pLane->VF_0x14(), pView, &savedPinMtx, NULL);
                         if (++pinNo == 10) {
                             pinNo = 0;
                             modelNo++;
@@ -743,14 +759,13 @@ BOOL fn_80344A6C(RPBowStartScene* pScene) {
                 if (lane != pScene->pStatus->current - 1 &&
                     lane != pScene->pStatus->current + 1) {
                     for (int i = 0; i < pScene->snapshots[lane].obstacleCount; i++) {
-                        if (gateNo < 64) {
+                        if (gateNo < ENTITY_GATE_END) {
                             RPBowGate* pGate = GetGate(pScene->pObjMgr, gateNo);
                             gateNo++;
-                            nw4r::math::MTX34 mtx =
-                                pScene->snapshots[lane].obstacleMtx[i];
-                            mtx._03 += offsets[lane + 16];
+                            savedGateMtx = pScene->snapshots[lane].obstacleMtx[i];
+                            savedGateMtx._03 += offsets[lane + 16];
                             pGate->updateBlurTransform(
-                                &mtx, pScene->snapshots[lane].obstacleScale[i]);
+                                &savedGateMtx, pScene->snapshots[lane].obstacleScale[i]);
                         }
                     }
                 }
@@ -759,14 +774,13 @@ BOOL fn_80344A6C(RPBowStartScene* pScene) {
     }
 
     for (; modelNo < 7; modelNo++) {
-        pScene->pObjMgr->entities.pinManagers[modelNo]->hideExcessPins(pinNo);
+        static_cast<RPBowPinModel*>(ENTITIES(pScene)[modelNo + ENTITY_PIN_MODEL])->hideExcessPins(pinNo);
         pinNo = 0;
     }
 
-    for (; gateNo < 64; gateNo++) {
+    for (; gateNo < ENTITY_GATE_END; gateNo++) {
         // A scale of zero hides the gate, so the matrix does not matter
-        nw4r::math::MTX34 mtx;
-        GetGate(pScene->pObjMgr, gateNo)->updateBlurTransform(&mtx, 0.0f);
+        GetGate(pScene->pObjMgr, gateNo)->updateBlurTransform(&hiddenMtx, 0.0f);
     }
 
     pScene->pObjMgr->renderEntities(pScene->pCamTransform->projection,
@@ -798,11 +812,16 @@ void fn_803449B8(RPBowStartScene* pScene, u32 state, int action) {
     }
 }
 
+// The obstacles of a neighbouring lane follow those of the current one
+static inline ObstacleInstance* GetSide(RPBowChallengeDataManager* pMgr, int side) {
+    return &pMgr->obstacles[(side + 1) * 16];
+}
+
 /**
  * @brief Places the neighbouring lanes' obstacles and resets the pins
  *
- * TODO: Not matching yet. The record pointer, the snapshot base and the
- * scale pointer get r26-r28 in a different order than the original.
+ * TODO: Near-match (two swapped pairs). In the obstacle loop, i++ is scheduled
+ * before the load of mtx._13, and after it in the original.
  */
 void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg) {
     pScene->pLane->laneXOffset = pScene->angle;
@@ -812,7 +831,7 @@ void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg) {
     f32 leftShift = 16.47f;
     ObstacleInstance* pInst;
     for (int side = 0; side < 2; side++) {
-        pInst = &pScene->pObstacleMgr->obstacles[(side + 1) * 16];
+        pInst = GetSide(pScene->pObstacleMgr, side);
         int lane;
         if (side == 0) {
             lane = status - 1;
@@ -841,14 +860,13 @@ void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg) {
                 }
                 mtx._03 += offset;
 
-                pInst->body.fn_80329088(10.0f, 0.5f, 1.0f, 0.0f);
-                pInst->body.state.position = nw4r::math::VEC3(mtx._03, mtx._13, mtx._23);
-                pInst->body.state.basisX = nw4r::math::VEC3(mtx._00, mtx._10, mtx._20);
-                pInst->body.state.basisY = nw4r::math::VEC3(mtx._01, mtx._11, mtx._21);
-                pInst->body.state.basisZ = nw4r::math::VEC3(mtx._02, mtx._12, mtx._22);
-                pInst->baseScale = pScene->snapshots[lane].obstacleScale[i];
-                pInst->active = 1;
-                pInst++;
+                pInst[i].body.fn_80329088(10.0f, 0.5f, 1.0f, 0.0f);
+                pInst[i].body.state.position = nw4r::math::VEC3(mtx._03, mtx._13, mtx._23);
+                pInst[i].body.state.basisX = nw4r::math::VEC3(mtx._00, mtx._10, mtx._20);
+                pInst[i].body.state.basisY = nw4r::math::VEC3(mtx._01, mtx._11, mtx._21);
+                pInst[i].body.state.basisZ = nw4r::math::VEC3(mtx._02, mtx._12, mtx._22);
+                pInst[i].baseScale = pScene->snapshots[lane].obstacleScale[i];
+                pInst[i].active = 1;
             }
         }
     }

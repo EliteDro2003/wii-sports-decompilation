@@ -286,41 +286,6 @@ static inline void FinishTraining(RPBowStageSequence* pSeq) {
     pSeq->pScene->StartTrainingResult();
 }
 
-// Fills a matrix from twelve values (arguments are evaluated last to first)
-static inline void SetPinMtx(nw4r::math::MTX34& m, f32 _00, f32 _01, f32 _02,
-                             f32 _03, f32 _10, f32 _11, f32 _12, f32 _13,
-                             f32 _20, f32 _21, f32 _22, f32 _23) {
-    m._00 = _00;
-    m._01 = _01;
-    m._02 = _02;
-    m._03 = _03;
-    m._10 = _10;
-    m._11 = _11;
-    m._12 = _12;
-    m._13 = _13;
-    m._20 = _20;
-    m._21 = _21;
-    m._22 = _22;
-    m._23 = _23;
-}
-
-// Fills pOut with pin i's pose, or the identity if the pin does not exist
-static inline nw4r::math::MTX34* GetPinMtx(const RPBowLane* pLane, int i,
-                                           int num,
-                                           nw4r::math::MTX34* pOut) {
-    if (i >= num) {
-        nw4r::math::MTX34 identity;
-        PSMTXIdentity(identity);
-        *pOut = identity;
-        return pOut;
-    }
-    const PhysicsBodyState& st = pLane->pPinManager->pPinBodies[i]->state;
-    SetPinMtx(*pOut, st.basisX.x, st.basisY.x, st.basisZ.x, st.position.x,
-              st.basisX.y, st.basisY.y, st.basisZ.y, st.position.y,
-              st.basisX.z, st.basisY.z, st.basisZ.z, st.position.z);
-    return pOut;
-}
-
 /**
  * @brief Runs one frame of the game flow
  *
