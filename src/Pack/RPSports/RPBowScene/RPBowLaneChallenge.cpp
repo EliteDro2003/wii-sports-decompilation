@@ -439,8 +439,8 @@ void RPBowLaneChallenge::VF_0x30(PinPhysicsBody*, nw4r::math::MTX34*) {}
 /**
  * @brief Steps a copy of the ball against a collider and returns its pose
  *
- * TODO: Not matching yet. f0 and f1 are swapped around the first matrix and
- * the damping loads, and the -210 constant loads later than in the original.
+ * TODO: Not matching yet, 6 lines differ. The original loads field_74 before
+ * field_78, which swaps f0 and f1 around the first matrix copy.
  */
 #define PREVIEW_PIN (&pin)
 
