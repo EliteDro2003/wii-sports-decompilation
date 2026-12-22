@@ -1531,6 +1531,7 @@ void RPSportsText3DScore::Calc() {
 
         int wait = mWait;
         bool update;
+        int effectIdx;
         if (wait >= 0) {
             update = true;
             if (static_cast<u32>(mState.GetFrame()) >= 68 &&
@@ -1574,10 +1575,12 @@ void RPSportsText3DScore::Calc() {
         for (int i = 0; i < TEAM_MAX; i++) {
             for (int j = 0; j < 2; j++) {
                 for (int k = 0; k < DIGIT_MAX; k++) {
+                    RPGrpModel* pModel;
+                    const nw4r::math::MTX34* pMtx;
                     int idx = k + (j * DIGIT_MAX + i * (2 * DIGIT_MAX));
-                    RPGrpModel* pModel = mpDigit[i][j * DIGIT_MAX + k];
+                    pModel = mpDigit[i][j * DIGIT_MAX + k];
 
-                    const nw4r::math::MTX34* pMtx = mpModel->GetWorldMtx(
+                    pMtx = mpModel->GetWorldMtx(
                         mpModel->GetJointIndex(sScoreJointNames[idx]));
 
                     if (idx == effectIdx && 34.0f == mAnmFrame) {
