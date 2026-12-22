@@ -14,6 +14,8 @@
 #include <Pack/RPUtility.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <egg/core/eggDisposer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 // NOTE: No official symbols exist for this unit. It holds the bowling
 // scene and many small virtual getters of its helper classes. Names are
@@ -152,10 +154,6 @@ struct RPBowSceneRoot {
 };
 
 
-extern "C" void* lbl_804BF740;
-extern "C" s32 fn_801F9410(void* pMgr);
-extern "C" void* fn_801F9390(void* pMgr, s32 playerNo);
-extern "C" BOOL fn_801F8494(void* pPlayer);
 extern u8 lbl_804BF998;
 
 extern "C" void fn_8031EB70(void* pSwing);
@@ -322,17 +320,17 @@ void fn_80313F60(RPBowSceneRoot* pRoot) {
     pRoot->field_0xE8 = 3.4f;
     pRoot->field_0x11C = 0;
 
-    if (lbl_804BF740 != NULL) {
-        pRoot->field_0x124 = fn_801F9410(lbl_804BF740);
+    if (RPSportsPlayerMgr::GetInstance() != NULL) {
+        pRoot->field_0x124 = RPSportsPlayerMgr::GetInstance()->GetPlayerNum();
         if (pRoot->field_0x124 < 1) {
             pRoot->field_0x124 = 1;
         }
     }
 
     for (int i = 0; i < 4; i++) {
-        void* pPlayer = fn_801F9390(lbl_804BF740, i);
+        RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(i);
         if (pPlayer != NULL) {
-            pRoot->field_0x10C[i] = !fn_801F8494(pPlayer);
+            pRoot->field_0x10C[i] = !pPlayer->GetHandPrimary();
         }
     }
 

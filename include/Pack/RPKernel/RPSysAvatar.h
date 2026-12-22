@@ -62,6 +62,13 @@ public:
         return mGenInfo;
     }
 
+    /**
+     * @brief Accesses the Mii's additional info (name, creator, colors)
+     */
+    const RFLAdditionalInfo& GetAdditionalInfo() const {
+        return mAdditionalInfo;
+    }
+
 protected:
     /**
      * @brief Performs post-constructor initialization

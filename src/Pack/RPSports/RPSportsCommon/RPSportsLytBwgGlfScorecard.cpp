@@ -8,6 +8,8 @@
 #include <nw4r/lyt.h>
 
 #include <cstdio>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
@@ -19,11 +21,7 @@ struct UnkSceneObj {
 
 extern "C" s32 lbl_804BF6E8;
 extern "C" UnkSceneObj* lbl_804BF730;
-extern "C" void* lbl_804BF740;
 
-extern "C" void* fn_801F9390(void* pMgr, s32 player);
-extern "C" u16 fn_801F8118(void* pRecord);
-extern "C" s8 fn_801F7AB0(void* pRecord, u32 x);
 
 // Out-of-line copy of RPGrpRenderer::GetCurrentScreen (Bowling calls it)
 extern "C" RPGrpScreen* fn_801CEFC4() DECOMP_DONT_INLINE;
@@ -282,15 +280,14 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
 
         showRecord[i] = pArg->flags[player];
         if (showRecord[i]) {
-            void* pRecord = fn_801F9390(lbl_804BF740, player);
+            RPSportsPlayer* pRecord = RPSportsPlayerMgr::GetInstance()->GetPlayer(player);
 
-            if (lbl_804BF6E8 == 0 && fn_801F8118(pRecord) == 0) {
+            if (lbl_804BF6E8 == 0 && pRecord->GetStandardPlayCount() == 0) {
                 showRecord[i] = false;
             }
 
             if (lbl_804BF6E8 == 1 &&
-                fn_801F7AB0(pRecord,
-                            RPSportsStaticMem::instance()->GetUnkAC()) == 99) {
+                pRecord->GetInitGolStandardBest(static_cast<RPSportsPlayerData::ECourse>(RPSportsStaticMem::instance()->GetUnkAC())) == 99) {
                 showRecord[i] = false;
             }
         }

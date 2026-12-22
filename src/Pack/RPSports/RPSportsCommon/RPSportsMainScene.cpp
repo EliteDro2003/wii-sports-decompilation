@@ -6,6 +6,8 @@
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLogoModel.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytTopMenu.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMainScene/RPSportsMainScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
@@ -14,39 +16,6 @@
 #include <Pack/RPSystem/RPSysSceneCreator.h>
 
 #include <egg/math.h>
-
-// NOTE: The classes below live in units that are not decompiled yet
-// (RPSportsLytTopMenu, RPSportsLytMenuFrame). Only what this scene uses is
-// declared here.
-
-//! Top menu layout (RPSportsLytTopMenu)
-class RPSportsLytTopMenu {
-public:
-    virtual ~RPSportsLytTopMenu();                         // at 0x8
-    virtual void Init();                                   // at 0xC
-    virtual void LoadResource(EGG::Archive* pLocal,
-                              EGG::Archive* pStaticLocal); // at 0x10
-    virtual void Reset(RPSportsLytMenuFrame* pFrame);      // at 0x14
-    virtual void Calc();                                   // at 0x18
-    virtual void Draw();                                   // at 0x1C
-    virtual void Exit();                                   // at 0x20
-};
-
-//! Menu frame layout (RPSportsLytMenuFrame)
-class RPSportsLytMenuFrame {
-public:
-    virtual void LoadResource(EGG::Archive* pArchive); // at 0x8
-};
-
-extern "C" RPSportsLytTopMenu* lbl_804BF748;
-extern "C" void fn_801FABB0();
-extern "C" void fn_801FAB6C();
-extern "C" bool fn_801F96FC(RPSportsLytTopMenu* pTopMenu);
-extern "C" s32 fn_801F96BC(RPSportsLytTopMenu* pTopMenu);
-extern "C" void fn_801F96B4(RPSportsLytTopMenu* pTopMenu, RPGrpScreen* pScreen);
-
-extern "C" RPSportsLytMenuFrame* fn_801D8654(void* pMem, int);
-extern "C" EGG::Vector2f fn_801D7960(RPSportsLytMenuFrame* pFrame);
 
 extern "C" void fn_801AE1B4(RPGrpModelManager* pManager, u8 scene, int, int,
                             int, int);
@@ -74,14 +43,10 @@ void RPSportsMainScene::Configure() {
 
     mpLogoModel = new RPSportsLogoModel(2, 1);
 
-    fn_801FABB0();
-    lbl_804BF748->Init();
+    RPSportsLytTopMenu::CreateInstance();
+    RP_GET_INSTANCE(RPSportsLytTopMenu)->Init();
 
-    void* pFrame = operator new(0x288);
-    if (pFrame != NULL) {
-        pFrame = fn_801D8654(pFrame, 0);
-    }
-    mpMenuFrame = static_cast<RPSportsLytMenuFrame*>(pFrame);
+    mpMenuFrame = new RPSportsLytMenuFrame(0);
 
     fn_801AF454(pRenderer);
 }
@@ -92,10 +57,10 @@ void RPSportsMainScene::LoadResource() {
     EGG::Archive* pCommon = RPSysResourceManager::LoadGameCommonArchive();
     EGG::Archive* pLocal = RPSysResourceManager::LoadGameLocalArchive();
 
-    lbl_804BF748->LoadResource(
+    RP_GET_INSTANCE(RPSportsLytTopMenu)->LoadResource(
         pLocal, RP_GET_INSTANCE(RPSysResourceManager)->GetStaticLocalArchive());
     mpLogoModel->createData(pCommon);
-    mpMenuFrame->LoadResource(pLocal);
+    mpMenuFrame->Load(pLocal);
 
     RPSysLytResAccessor* pAccessor = RPSysLytResAccessor::create(NULL);
     pAccessor->mountArchive(
@@ -108,8 +73,8 @@ void RPSportsMainScene::LoadResource() {
 void RPSportsMainScene::Reset() {
     mpBgModel->initCamera();
     mpLogoModel->initCamera();
-    fn_801F96B4(lbl_804BF748, mpScreen);
-    lbl_804BF748->Reset(mpMenuFrame);
+    RP_GET_INSTANCE(RPSportsLytTopMenu)->SetScreen(mpScreen);
+    RP_GET_INSTANCE(RPSportsLytTopMenu)->Reset(mpMenuFrame);
 
     RP_GET_INSTANCE(RPSysCursorDrawMgr)->startDpdCheck();
     RP_GET_INSTANCE(RPSysCursorDrawMgr)->createActiveCursor();
@@ -121,17 +86,17 @@ void RPSportsMainScene::Reset() {
 void RPSportsMainScene::Calculate() {
     mpBgModel->calcView();
 
-    EGG::Vector2f pos = fn_801D7960(mpMenuFrame);
+    EGG::Vector2f pos = mpMenuFrame->GetLogoPos();
     mpLogoModel->setScreenPos(pos);
     mpLogoModel->calcView();
 
     mpBgLayout->calc();
 
-    if (fn_801F96FC(lbl_804BF748)) {
-        s32 id = fn_801F96BC(lbl_804BF748);
+    if (RP_GET_INSTANCE(RPSportsLytTopMenu)->IsEnd()) {
+        s32 id = RP_GET_INSTANCE(RPSportsLytTopMenu)->SetNextScene();
         RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(id);
     } else {
-        lbl_804BF748->Calc();
+        RP_GET_INSTANCE(RPSportsLytTopMenu)->Calc();
     }
 }
 
@@ -139,11 +104,11 @@ void RPSportsMainScene::UserDraw() {
     if (RPSportsRenderUtility::GetCurrentViewID() == 1 &&
         RPSportsRenderUtility::GetDrawPass() == 5) {
         mpBgLayout->draw();
-        lbl_804BF748->Draw();
+        RP_GET_INSTANCE(RPSportsLytTopMenu)->Draw();
     }
 }
 
 void RPSportsMainScene::Exit() {
-    lbl_804BF748->Exit();
-    fn_801FAB6C();
+    RP_GET_INSTANCE(RPSportsLytTopMenu)->Exit();
+    RPSportsLytTopMenu::DestroyInstance();
 }
