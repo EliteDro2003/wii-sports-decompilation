@@ -521,10 +521,6 @@ void RPBowLaneNagitaoshi::VF_0x20(PinPhysicsBody* pPin,
     }
 }
 
-static inline PinSubVecs* GetPinVecs(PinPhysicsBody* pPin) {
-    return pPin->pinVecs;
-}
-
 /**
  * @brief Collides the pins with each other
  */

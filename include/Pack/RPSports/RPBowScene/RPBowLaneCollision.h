@@ -127,6 +127,10 @@ struct RPBowPoint : public nw4r::math::VEC3 {
     }
 };
 
+static inline PinSubVecs* GetPinVecs(PinPhysicsBody* pPin) {
+    return pPin->pinVecs;
+}
+
 static inline void SetContactPlane(ThrowPosState_A* pContact,
                                    const nw4r::math::VEC3& rNormal,
                                    f32 depth) {

@@ -499,8 +499,8 @@ void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
                 continue;
             }
 
-            PinSubVecs* pVecsA = PIN(i)->pinVecs;
-            PinSubVecs* pVecsB = PIN(j)->pinVecs;
+            PinSubVecs* pVecsA = GetPinVecs(PIN(i));
+            PinSubVecs* pVecsB = GetPinVecs(PIN(j));
             bool isNearA[16];
             bool isNearB[16];
             nw4r::math::VEC3 diff;
@@ -546,7 +546,8 @@ void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
                     if (distSq < (radiusA + radiusB) * (radiusA + radiusB)) {
                         f32 dist = std::sqrt(distSq);
                         f32 depth = 0.5f * (radiusA + radiusB - dist);
-                        nw4r::math::VEC3 normal = delta / dist;
+                        nw4r::math::VEC3 normal;
+                        nw4r::math::VEC3Scale(&normal, &delta, 1.0f / dist);
 
                         nw4r::math::MTX34 invA;
                         nw4r::math::MTX34 invB;
@@ -590,13 +591,10 @@ void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
                             speedB = lbl_804BF9C0;
                         }
 
-                        f32 total = speedA + speedB;
-                        f32 shareA = speedA / total;
-                        f32 shareB = speedB / total;
                         f32 power =
                             depth * pData->field_68 + speed * pData->field_6C;
-                        nw4r::math::VEC3 forceA = normal * power * shareB;
-                        nw4r::math::VEC3 forceB = -normal * power * shareA;
+                        nw4r::math::VEC3 forceA = normal * power * (speedB / (speedA + speedB));
+                        nw4r::math::VEC3 forceB = -normal * power * (speedA / (speedA + speedB));
                         if (speed > 0.0f) {
                             forceA += normal * pData->field_C0 * speed;
                             forceB += -normal * pData->field_C0 * speed;

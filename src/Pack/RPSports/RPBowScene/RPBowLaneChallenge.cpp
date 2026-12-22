@@ -94,6 +94,15 @@ extern "C" void fn_80342D00(void* pLane) {
 
 static const int OBSTACLE_MAX = 48;
 
+static inline ObstacleInstance* GetObstacle(RPBowChallengeDataManager* pMgr,
+                                            int i) {
+    return &pMgr->obstacles[i];
+}
+
+static inline CollisionTriangleState* GetTriangles(ObstacleInstance* pObstacle) {
+    return pObstacle->triangles;
+}
+
 static inline nw4r::math::VEC3 ScaleVec(const nw4r::math::VEC3* pVec,
                                         f32 scale) {
     nw4r::math::VEC3 out;
