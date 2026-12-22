@@ -1,3 +1,5 @@
+#pragma inline_depth(3)
+
 #include <Pack/RPGraphics/RPGrpModel.h>
 #include <Pack/RPGraphics/RPGrpModelAnm.h>
 #include <Pack/RPGraphics/RPGrpModelResManager.h>
@@ -62,8 +64,6 @@ RPTnsPole::RPTnsPole() {
     mpModels[1] = new RPUtlModel();
 }
 
-// TODO: The original calls the constructors of Mark and RPTnsList and
-// RPTnsObjPool::FreeAll here instead of inlining them.
 void RPTnsPole::LoadResource() {
     mpMarks = new RPTnsObjPool<Mark>(cMarkNum);
 
@@ -76,10 +76,10 @@ void RPTnsPole::LoadResource() {
         pMark->pos.z = RPUtlDirMath::VEC3_ZERO.z;
     } while (--i >= 0);
 
+    void* pFile = RPUtlGameResourceMgr::instance()->GetFile(
+        "G3D/tns_pole.brres", RPUtlGameResourceMgr::EArchive_GameCommon);
     u16 handle = RPGrpModelResManager::GetCurrent()->CreateData(
-        RPGrpModelResManager::Type_ResFile,
-        RPUtlGameResourceMgr::instance()->GetFile(
-            "G3D/tns_pole.brres", RPUtlGameResourceMgr::EArchive_GameCommon));
+        RPGrpModelResManager::Type_ResFile, pFile);
 
     i = cPoleNum - 1;
     do {

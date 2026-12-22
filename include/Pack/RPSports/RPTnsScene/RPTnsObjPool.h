@@ -118,21 +118,13 @@ public:
         }
 
         T data = *mpIter->pData;
-        Node* pNode = mpIter;
+        Unlink(mpIter);
 
-        if (pNode->pNext != NULL) {
-            pNode->pNext->pPrev = pNode->pPrev;
-        }
-        if (pNode->pPrev != NULL) {
-            pNode->pPrev->pNext = pNode->pNext;
-        }
-        pNode = mpIter;
+        Node* pNode = mpIter;
         if (pNode == mpIterNext) {
             mpIterNext = mpIterNext->pNext;
         }
-
-        pNode->pNext = mUnused.pNext;
-        mUnused.pNext = pNode;
+        PushUnused(pNode);
         return data;
     }
 
@@ -167,19 +159,26 @@ private:
         return pNode;
     }
 
-    void FreeNode(Node* pNode) {
+    void Unlink(Node* pNode) {
         if (pNode->pNext != NULL) {
             pNode->pNext->pPrev = pNode->pPrev;
         }
         if (pNode->pPrev != NULL) {
             pNode->pPrev->pNext = pNode->pNext;
         }
+    }
+
+    void PushUnused(Node* pNode) {
+        pNode->pNext = mUnused.pNext;
+        mUnused.pNext = pNode;
+    }
+
+    void FreeNode(Node* pNode) {
+        Unlink(pNode);
         if (pNode == mpIterNext) {
             mpIterNext = mpIterNext->pNext;
         }
-
-        pNode->pNext = mUnused.pNext;
-        mUnused.pNext = pNode;
+        PushUnused(pNode);
     }
 
 private:
