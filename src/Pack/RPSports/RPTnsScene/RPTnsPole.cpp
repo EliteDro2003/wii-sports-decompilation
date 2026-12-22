@@ -62,6 +62,8 @@ RPTnsPole::RPTnsPole() {
     mpModels[1] = new RPUtlModel();
 }
 
+// TODO: The original calls the constructors of Mark and RPTnsList and
+// RPTnsObjPool::FreeAll here instead of inlining them.
 void RPTnsPole::LoadResource() {
     mpMarks = new RPTnsObjPool<Mark>(cMarkNum);
 
@@ -257,6 +259,8 @@ void RPTnsPole::DrawAfterBall() {
     EGG::DrawGX::DrawDLWorld(EGG::DrawGX::DL_CUBE, mtx, mColor);
 }
 
+// TODO: The original allocates the stack frame first and stores pos.z last
+// (4 lines).
 int RPTnsPole::CheckGoal(const nw4r::math::VEC3* pPos, f32 radius) const {
     nw4r::math::VEC3 pos;
     pos.x = pPos->x - mPosX;
@@ -317,12 +321,15 @@ BOOL RPTnsPole::CollidePole(const nw4r::math::VEC3* pPolePos,
 
 void RPTnsPole::BlendColor(GXColor* pOut, const GXColor& rA, const GXColor& rB,
                            f32 t) {
-    pOut->r = static_cast<u8>((1.0f - t) * rA.r + t * rB.r);
-    pOut->g = static_cast<u8>((1.0f - t) * rA.g + t * rB.g);
-    pOut->b = static_cast<u8>((1.0f - t) * rA.b + t * rB.b);
-    pOut->a = static_cast<u8>((1.0f - t) * rA.a + t * rB.a);
+    f32 s = 1.0f;
+    s -= t;
+    pOut->r = static_cast<u8>(s * rA.r + t * rB.r);
+    pOut->g = static_cast<u8>(s * rA.g + t * rB.g);
+    pOut->b = static_cast<u8>(s * rA.b + t * rB.b);
+    pOut->a = static_cast<u8>(s * rA.a + t * rB.a);
 }
 
+// TODO: pMark is in r29, the original has it in r27 (26 lines, registers only).
 void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     if (!isReal) {
         return;
