@@ -788,13 +788,14 @@ extern "C" u8 lbl_804BF9A4;
 
 // The class between TRPSndObject<4> and RPBowSoundObject. Its vtable is in
 // another unit.
-class RPSndStopObject : public TRPSndObject<4> {
+template <int N> class TRPSndStopObject : public TRPSndObject<N> {
 public:
-    RPSndStopObject(nw4r::snd::SoundArchivePlayer& rPlayer,
-                         nw4r::snd::Sound3DManager& rManager, u32 remoteFlag)
-        : TRPSndObject<4>(rPlayer, rManager, remoteFlag) {}
-    virtual ~RPSndStopObject();
+    TRPSndStopObject(nw4r::snd::SoundArchivePlayer& rPlayer,
+                     nw4r::snd::Sound3DManager& rManager, u32 remoteFlag)
+        : TRPSndObject<N>(rPlayer, rManager, remoteFlag) {}
+    virtual ~TRPSndStopObject();
 };
+typedef TRPSndStopObject<4> RPSndStopObject;
 
 class RPBowSoundObject : public RPSndStopObject {
 public:

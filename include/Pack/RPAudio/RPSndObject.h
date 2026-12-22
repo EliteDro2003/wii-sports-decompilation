@@ -221,6 +221,9 @@ class TRPSndAudioActorBaseWithHandles : public RPSndAudioActorBase,
 public:
     TRPSndAudioActorBaseWithHandles(UNKWORD arg0) : RPSndAudioActorBase(arg0) {}
 
+    // NOTE: Must be declared here, to match the order of the thunks
+    virtual ~TRPSndAudioActorBaseWithHandles() {} // at 0x8
+
     virtual const nw4r::math::VEC3* get3DPosition(int /* idx */) { // at 0x10
         return NULL;
     }
@@ -707,9 +710,9 @@ public:
         return NULL;
     }
 
-    virtual nw4r::snd::SoundHandle* prepareSoundIndex(const char* pName,
-                                                      int index, int actor) {
-        // at 0xA0
+    // NOTE: Must be an overload of prepareSound, to match the function order
+    virtual nw4r::snd::SoundHandle* prepareSound(const char* pName, int index,
+                                                 int actor) { // at 0xA0
         if (this->mIsSilenced) {
             return NULL;
         }
