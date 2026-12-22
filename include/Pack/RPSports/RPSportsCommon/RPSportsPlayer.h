@@ -53,7 +53,7 @@ public:
     RPSportsScore GetBestScore();
     // 0x801F7D74, 0x801F7D80
     void SetUnk2A(int idx, u8 value);
-    u8 GetUnk2A(int idx) const;
+    BOOL GetUnk2A(int idx) const;
     // 0x801F7D8C to 0x801F7F18: forwarders to GetData().
     void SetGolAceCount(u8 count);
     u8 GetGolAceCount() const;
