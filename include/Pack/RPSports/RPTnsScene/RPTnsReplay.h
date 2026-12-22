@@ -21,6 +21,10 @@ public:
     virtual void VF_0xC();                                  // at 0xC
 
     /**
+     * @brief Starts the replay a number of keys before the end
+     */
+    void Start(int keyNum);
+    /**
      * @brief Records or plays a frame
      */
     void Calc();
