@@ -7,6 +7,8 @@
 #include <Pack/RPSports/RPBowScene/RPBowObjManager.h>
 #include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
+#include <Pack/RPSports/RPBowScene/RPBowPlayer.h>
+#include <Pack/RPSports/RPBowScene/RPBowSequenceCommon.h>
 #include <Pack/RPSports/RPBowScene/RPBowThrowLine.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 
@@ -36,7 +38,6 @@ struct RPBowDebugSceneB {
     int mode; // at 0x1C7D4
 };
 
-extern "C" void fn_8031641C(RPBowObjManager* pMgr, u32 state, f32 rate);
 extern "C" void fn_803415A4(void* pLane);
 extern "C" void fn_80320EF8(void* pLaneData);
 extern "C" void fn_8032F514(void* pGameMode);
@@ -88,49 +89,6 @@ struct RPBowLaneStatusView {
     }
 };
 
-struct RPBowStartUi {
-    u8 _00[0x3];
-    bool aimHint; // at 0x3
-    u8 _04[0x2];
-    u8 idleHint;  // at 0x6
-    u8 _07[0xB];
-    u8 visible;   // at 0x12
-    bool turnHint; // at 0x13
-    u8 _14[0x8];
-    u8 waitHint;  // at 0x1C
-    u8 _1D[0x4];
-    u8 modeHint;  // at 0x21
-    u8 done;      // at 0x22
-    u8 _23[0x2];
-    bool turnMode; // at 0x25
-    u8 _26[0x6];
-    u8 fast;      // at 0x2C
-    u8 _2D[0x2];
-    u8 ready;     // at 0x2F
-
-    void SetAimHint(bool value) {
-        aimHint = value;
-        done = 0;
-    }
-    void SetTurnHint(bool value) {
-        turnHint = value;
-        done = 0;
-    }
-    void SetWaitHint(bool value) {
-        waitHint = value;
-        done = 0;
-    }
-    void SetIdleHint(bool value) {
-        idleHint = value;
-        done = 0;
-    }
-    void SetModeHint(bool value, bool mode) {
-        modeHint = value;
-        turnMode = mode;
-        done = 0;
-    }
-};
-
 struct RPBowStartPlayer {
     u8 _00[0x78];
     s32 direction; // at 0x78
@@ -149,64 +107,6 @@ struct RPBowStartObjects {
     u8 _10[0x20];
     RPBowStartPlayer* pPlayer; // at 0x30
 };
-
-struct RPBowStartHolder {
-    u8 _00[0x8];
-    s32 playerNo; // at 0x8
-    u8 _0C[0x3C];
-    f32 rotation; // at 0x48
-    f32 position; // at 0x4C
-};
-
-struct RPBowStartControllers {
-    u8 _00[0x8];
-    u8 enabled; // at 0x8
-    u8 _09[0x3];
-    s32 directions[4]; // at 0xC
-};
-
-// The aim state (BowlerContext) as this unit uses it
-struct RPBowStartAim {
-    u8 _00[0x4EC];
-    f32 rotation;  // at 0x4EC
-    f32 position;  // at 0x4F0
-    int turnMode;  // at 0x4F4
-    u8 locked;     // at 0x4F8
-    u8 thrown;     // at 0x4F9
-    u8 released;   // at 0x4FA
-    u8 _4FB[0x11];
-    u8 fast;       // at 0x50C
-
-    void SetPose(f32 pos, f32 rot) {
-        position = pos;
-        rotation = rot;
-    }
-};
-
-// Fields of the camera transform this unit writes
-struct RPBowStartCamera {
-    u8 _00[0x194];
-    f32 blend;      // at 0x194
-    f32 position;   // at 0x198
-    f32 rotation;   // at 0x19C
-    s32 target;     // at 0x1A0
-    u8 _1A4[0x4];
-    u8 fast;        // at 0x1A8
-    u8 _1A9[0x19F];
-    u8 follow;      // at 0x348
-};
-
-static inline void SetCamState(RPBowCamera* pCam, int state) {
-    if (pCam->state != state) {
-        pCam->state = (BowlingCameraStates)state;
-        pCam->counter = -1;
-        pCam->animFinished = false;
-    }
-}
-
-static inline RPBowStartCamera* CamFields(RPBowCamera* pCam) {
-    return reinterpret_cast<RPBowStartCamera*>(pCam);
-}
 
 // Saved pin and obstacle poses for one lane
 struct RPBowLaneSnapshot {
@@ -240,18 +140,18 @@ static inline nw4r::math::MTX34 GetPinMtx(const RPBowLane* pLane, int i, int cou
 struct RPBowStartScene {
     u8 _00[0x4];
     union {
-        RPBowStartUi* pUi;             // at 0x4
+        RPBowSequenceUi* pUi;             // at 0x4
         void* pGameMode;
     };
     RPBowStartObjects* pObjects;       // at 0x8
-    RPBowStartHolder* pHolder;         // at 0xC
+    RPBowPlayer* pHolder;         // at 0xC
     RPBowCamera* pCamTransform; // at 0x10
     RPBowLaneStatusView* pStatus;      // at 0x14
-    RPBowStartAim* pModeOwner;         // at 0x18
+    RPBowSequenceAim* pModeOwner;         // at 0x18
     RPBowLane* pLane;                // at 0x1C
     void* pModeHolder;                 // at 0x20
     RPBowChallengeDataManager* pObstacleMgr; // at 0x24
-    RPBowStartControllers* pControllers; // at 0x28
+    RPBowSequenceControllers* pControllers; // at 0x28
     void* pModeVal;                    // at 0x2C
     RPBowLaneSnapshot snapshots[20]; // at 0x30
     u8 _12FF0[0x97E4];
@@ -279,31 +179,17 @@ struct RPBowStartScene {
     RPBowLaneSnapshot& CurrentSnapshot() { return snapshots[pStatus->current]; }
 };
 
-extern "C" void fn_8031FDC4(RPBowStartHolder* pHolder, int alternate, u8 flag);
-extern "C" void fn_8031F28C(RPBowStartHolder* pHolder, int arg);
-extern "C" void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowStartHolder* pHolder);
-extern "C" void fn_80347C9C(RPBowStartControllers* pCtrl, s32 playerNo);
+extern "C" void fn_8031F28C(RPBowPlayer* pHolder, int arg);
+extern "C" void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, RPBowPlayer* pHolder);
+extern "C" void fn_80347C9C(RPBowSequenceControllers* pCtrl, s32 playerNo);
 extern "C" void fn_80345D88(RPBowStartScene* pScene, u8 pos);
 void UpdatePinHitState(PinStatus* pOut, RPBowChallengeDataManager* pMgr, u32 status, u32 pos);
-extern "C" void fn_80347BA8(RPBowStartControllers* pCtrl);
+extern "C" void fn_80347BA8(RPBowSequenceControllers* pCtrl);
 extern "C" void fn_803305D8(void* pGameMode);
 extern "C" void fn_8032F6A4(void* pGameMode, void* pModeVal, void* pMode);
 extern "C" void fn_803231A4(void* pOwner, void* pController, void* pHolder,
                             void* pLane, void* pData, u8 flag, f32 value);
-extern "C" void fn_80316B08(RPBowObjManager* pMgr, int idx, u8 value);
 
-extern "C" void fn_80322B68(RPBowStartAim* pAim, BOOL checkLane, f32 moveLimit,
-                            f32 turnLimit);
-extern "C" void fn_8032212C(RPBowStartAim* pAim);
-extern "C" bool fn_80322114(RPBowStartAim* pAim);
-extern "C" f32 fn_80347A80(RPBowStartControllers* pCtrl);
-extern "C" bool fn_803479A8(RPBowStartControllers* pCtrl);
-extern "C" bool fn_80347898(RPBowStartControllers* pCtrl);
-extern "C" bool fn_80347808(RPBowStartControllers* pCtrl);
-extern "C" bool fn_803477C0(RPBowStartControllers* pCtrl);
-extern "C" bool fn_80347778(RPBowStartControllers* pCtrl);
-extern "C" bool fn_803478E0(RPBowStartControllers* pCtrl);
-extern "C" bool fn_80347A38(RPBowStartControllers* pCtrl);
 void fn_80324994(PinStatus* pPinStatus, RPBowLane* pLaneContext);
 extern "C" void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg);
 extern "C" void fn_8034588C(RPBowStartScene* pScene);
@@ -345,45 +231,15 @@ inline void RPBowLaneStatusView::RecordThrow(const PinStatus& rResult) {
     flagAF = cleared;
 }
 
-// Points the trajectory guide along the current aim
-static inline void SetGuideAim(RPBowThrowLine* pGuide, f32 x, f32 angle,
-                               bool turning, u8 fast, f32 center) {
-    pGuide->mStartX = x;
-    pGuide->mAngle = angle;
-    pGuide->mActiveModelIndex = !turning;
-    *reinterpret_cast<u8*>(&pGuide->unk_0x5C) = fast;
-    pGuide->mLimitCenter = center;
-    pGuide->mLimitWidth = 6.8f;
-}
-
 // Counts the standing pins of a copy of the status
 static inline int CountPins(PinStatus pins) {
     return pins.getStandingPinCount();
-}
-
-// Tells whether the player touched the controller
-static inline bool HasInput(RPBowStartControllers* pCtrl) {
-    bool input;
-    if (fn_80347A80(pCtrl) > 250.0f) {
-        input = true;
-    } else {
-        input = false;
-        if (fn_803479A8(pCtrl) || fn_80347898(pCtrl) || fn_80347808(pCtrl) ||
-            fn_803477C0(pCtrl) || fn_80347778(pCtrl) || fn_803478E0(pCtrl) ||
-            fn_80347A38(pCtrl)) {
-            input = true;
-        }
-    }
-    return input;
 }
 
 extern "C" {
 
 /**
  * @brief Runs the aim step of a throw turn
- *
- * TODO: Near-match. In the trajectory guide setup the aim state and the flag
- * swap registers, and the first input check swaps r29 and r30.
  */
 void fn_803433E4(RPBowStartScene* pScene) {
     if (pScene->step == 0) {
@@ -418,7 +274,7 @@ void fn_803433E4(RPBowStartScene* pScene) {
         pScene->idleCount = 0;
         pScene->streamStopped = 0;
     } else if (pScene->started) {
-        RPBowStartUi* pUi = pScene->pUi;
+        RPBowSequenceUi* pUi = pScene->pUi;
         if (pUi->done) {
             pUi->SetWaitHint(0);
             pScene->pUi->SetTurnHint(1);
@@ -431,12 +287,12 @@ void fn_803433E4(RPBowStartScene* pScene) {
 
     fn_80322B68(pScene->pModeOwner, FALSE, -1.0f, -1.0f);
 
-    RPBowStartAim* pAim = pScene->pModeOwner;
+    RPBowSequenceAim* pAim = pScene->pModeOwner;
     pScene->value1C7F0 = pAim->position - pScene->angle;
     pScene->value1C7F4 = pAim->rotation;
-    pScene->pHolder->rotation = pAim->rotation;
+    pScene->pHolder->mSubData.mRotY = pAim->rotation;
     CamFields(pScene->pCamTransform)->rotation = pScene->pModeOwner->rotation;
-    pScene->pHolder->position = pScene->pModeOwner->position;
+    pScene->pHolder->mSubData.mOffsetX = pScene->pModeOwner->position;
     CamFields(pScene->pCamTransform)->position =
         pScene->pModeOwner->position - pScene->angle;
     CamFields(pScene->pCamTransform)->fast = pScene->pModeOwner->fast;
@@ -476,7 +332,7 @@ void fn_803433E4(RPBowStartScene* pScene) {
             static_cast<RPSportsBaseScene*>(pScene->pModeVal)
                 ->SetPauseEnable(TRUE);
         } else {
-            RPBowStartCamera* pCam = CamFields(pScene->pCamTransform);
+            RPBowSequenceCamera* pCam = CamFields(pScene->pCamTransform);
             pCam->blend = 1.0f;
             pCam->target = -1;
         }
@@ -495,13 +351,9 @@ void fn_803433E4(RPBowStartScene* pScene) {
     }
 
     pAim = pScene->pModeOwner;
-    u8 visible = 0;
-    SetGuideAim(pGuide, pAim->position, pAim->rotation, pAim->turnMode == 1,
-                pAim->fast, pScene->angle);
-    if (!pScene->pModeOwner->locked && !pScene->started) {
-        visible = 1;
-    }
-    pGuide->mIsVisible = visible;
+    SetGuideAim(pGuide, pAim->GetPosition(), pAim->GetRotation(),
+                pAim->turnMode == 1, pAim->fast, pScene->angle, 6.8f);
+    pGuide->mIsVisible = !pScene->pModeOwner->locked && !pScene->started;
 
     if (pScene->pModeOwner->thrown) {
         pScene->pUi->SetIdleHint(0);
@@ -591,13 +443,13 @@ void fn_80344400(RPBowStartScene* pScene) {
             pCam->animFinished = false;
         }
 
-        fn_8031FDC4(pScene->pHolder, 0, 1);
+        pScene->pHolder->reset(0, 1);
         pScene->pLane->throwContext.throwState = 0;
-        RPBowStartUi* pStartUi = pScene->pUi;
+        RPBowSequenceUi* pStartUi = pScene->pUi;
         pStartUi->visible = 1;
         pStartUi->done = 0;
         fn_80347C9C(pScene->pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-        pScene->pHolder->playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+        pScene->pHolder->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         RPBowStartPlayer* pPlayer = pScene->pObjects->pPlayer;
         s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         pPlayer->direction = pScene->pControllers->directions[playerNo];
@@ -606,7 +458,7 @@ void fn_80344400(RPBowStartScene* pScene) {
         pScene->pObjects->pMode->mode = 8;
     }
 
-    RPBowStartUi* pUi = pScene->pUi;
+    RPBowSequenceUi* pUi = pScene->pUi;
     if (pUi->done) {
         pUi->visible = 0;
         pUi->done = 0;
@@ -696,9 +548,9 @@ void fn_80344650(RPBowStartScene* pScene, s32 status, u32 pos, int arg) {
     pScene->pStatus->SetPins(copy);
 
     if (arg) {
-        fn_8031FDC4(pScene->pHolder, 0, 1);
+        pScene->pHolder->reset(0, 1);
     } else {
-        fn_8031FDC4(pScene->pHolder, 1, 0);
+        pScene->pHolder->reset(1, 0);
     }
 }
 
@@ -843,8 +695,8 @@ void fn_803460FC(RPBowStartScene* pScene, int, u8 option, u8* pPositions,
     pScene->pCamTransform->ctSub.offsetX = pScene->angle;
 
     for (int i = 0; i < 4; i++) {
-        fn_80316B08(reinterpret_cast<RPBowObjManager*>(pScene->pObjects),
-                    i, pPositions[i]);
+        reinterpret_cast<RPBowObjManager*>(pScene->pObjects)
+            ->setLaneGroupVisibility(i, pPositions[i]);
     }
 
     pScene->pPositions = pPositions;
@@ -858,7 +710,7 @@ void fn_803460FC(RPBowStartScene* pScene, int, u8 option, u8* pPositions,
     pScene->restart = restart;
 
     fn_80347C9C(pScene->pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-    pScene->pHolder->playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+    pScene->pHolder->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     RPBowStartPlayer* pPlayer = pScene->pObjects->pPlayer;
     s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     pPlayer->direction = pScene->pControllers->directions[playerNo];
@@ -870,8 +722,8 @@ void fn_803460FC(RPBowStartScene* pScene, int, u8 option, u8* pPositions,
  */
 void fn_803449B8(RPBowDebugSceneB* pScene, u32 state, int action) {
     if (action == 2) {
-        fn_8031641C(pScene->pObjMgr, state,
-                    pScene->pCamTransform->fn_8031B3C0());
+        pScene->pObjMgr->updateRenderModeAlpha(
+            state, pScene->pCamTransform->fn_8031B3C0());
     }
 
     if (state == 1 && action == 6) {
