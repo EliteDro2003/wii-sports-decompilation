@@ -1,3 +1,5 @@
+// NOTE: The value is inferred. RPTnsObjPool::FreeAll and the constructors of the
+// pool are only called, not inlined, with a limit below the default.
 #pragma inline_max_size(256)
 
 #include <Pack/RPGraphics/RPGrpModel.h>
