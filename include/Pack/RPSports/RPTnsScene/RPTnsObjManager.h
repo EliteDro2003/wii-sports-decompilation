@@ -1,0 +1,87 @@
+#ifndef RP_SPORTS_TNS_OBJ_MANAGER_H
+#define RP_SPORTS_TNS_OBJ_MANAGER_H
+#include <Pack/types_pack.h>
+
+#include <Pack/RPUtility/RP_DEBUG_STUB_2.h>
+#include <nw4r/math.h>
+
+//! @addtogroup rp_tns
+//! @{
+
+// Forward declarations
+class RPTnsAudience;
+class RPTnsBall;
+class RPTnsDemoCameraCtrl;
+class RPTnsField;
+class RPTnsNet;
+class RPTnsObjBase;
+class RPTnsPlayerMoveWalkBase;
+class RPTnsPole;
+class RPTnsTarget;
+class RPTnsWall;
+
+// NOTE: Only the class name is official (from the unit name). The rest are
+// guesses.
+
+/**
+ * @brief Owner of the objects of the tennis court
+ */
+class RPTnsObjManager : public RP_DEBUG_STUB_2 {
+public:
+    enum EObj {
+        EObj_Pole,
+        EObj_Audience,
+        EObj_Wall,
+        EObj_Field,
+        EObj_Net0,
+        EObj_Net1,
+        EObj_Net2,
+        EObj_Target,
+        EObj_DemoCameraCtrl,
+
+        EObj_Max,
+        EObj_NetNum = 3
+    };
+
+public:
+    RPTnsObjManager();
+    virtual ~RPTnsObjManager(); // at 0x8
+
+    void LoadResource();
+    void Reset();
+
+    void ClearList();
+    void Enable(int obj);
+    void Disable(int obj);
+    BOOL IsEnable(int obj) const;
+
+    // These call the function of the same name on every enabled object
+    void PreCalc();
+    void SubCalc();
+    void Calc();
+    void CalcView();
+    void CalcModel();
+    void Draw();
+    void DrawAfterBall();
+    void DrawLayout();
+    void CollideBall(RPTnsBall* pBall, int arg1);
+    void CollidePlayer(RPTnsPlayerMoveWalkBase* pMove,
+                       const nw4r::math::VEC3* pPos, int part, void* pArg,
+                       f32 radius);
+
+public:
+    RPTnsObjBase* mpObjs[EObj_Max];         // at 0x4
+    RPTnsPole* mpPole;                      // at 0x28
+    RPTnsAudience* mpAudience;              // at 0x2C
+    RPTnsWall* mpWall;                      // at 0x30
+    RPTnsField* mpField;                    // at 0x34
+    RPTnsNet* mpNets[EObj_NetNum];          // at 0x38
+    RPTnsTarget* mpTarget;                  // at 0x44
+    RPTnsDemoCameraCtrl* mpDemoCameraCtrl;  // at 0x48
+    void* unk4C; // at 0x4C, linked list (0x28) with 0xC nodes, class not
+                 // written yet
+};
+
+//! @}
+
+#endif
