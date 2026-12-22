@@ -106,8 +106,9 @@ public:
             mNextState = EState_None;
         }
 
-        if (mState != mLastState) {
-            mPrevState = mLastState;
+        int last;
+        if (mState != (last = mLastState)) {
+            mPrevState = last;
             mPrevFrame = 0.0f;
             mFrame = 0.0f;
             unk18 = 0;
