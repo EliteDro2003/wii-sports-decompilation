@@ -65,7 +65,11 @@ public:
     void Load(const char* pName);
     void Reset();
     /**
-     * @brief Places the model and fits its effect texture to the orientation
+     * @brief Fits the effect texture to the orientation
+     */
+    void CalcEffectMtx();
+    /**
+     * @brief Places the model
      */
     void SetTransform(const nw4r::math::VEC3& rPos, const RPUtlDir& rDir);
 
@@ -123,6 +127,7 @@ public:
     }
 
 private:
+    void CalcState();
     void Break(RPTnsBall* pBall);
 
 public:

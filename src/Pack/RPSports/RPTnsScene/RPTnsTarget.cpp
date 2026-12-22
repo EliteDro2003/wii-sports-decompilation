@@ -109,6 +109,13 @@ void RPTnsTargetPiece::Calc() {
     }
 }
 
+/**
+ * @brief Adds a scaled value
+ */
+static inline void AddScaled(f32* pDst, f32 x, f32 scale) {
+    *pDst += x * scale;
+}
+
 void RPTnsTargetPiece::Break(RPTnsBall* pBall) {
     nw4r::math::VEC3 diff;
     diff.x = mPos.x - pBall->GetPos().x;
@@ -151,9 +158,9 @@ void RPTnsTargetPiece::Break(RPTnsBall* pBall) {
         }
     }
 
-    { f32 rate = pBall->mSpeedRate; mVelocity.x += sBreakVelocity.x * rate; }
-    { f32 rate = pBall->mSpeedRate; mVelocity.y += sBreakVelocity.y * rate; }
-    { f32 rate = pBall->mSpeedRate; mVelocity.z += sBreakVelocity.z * rate; }
+    AddScaled(&mVelocity.x, sBreakVelocity.x, pBall->mSpeedRate);
+    AddScaled(&mVelocity.y, sBreakVelocity.y, pBall->mSpeedRate);
+    AddScaled(&mVelocity.z, sBreakVelocity.z, pBall->mSpeedRate);
 
     nw4r::math::VEC3 axis;
     nw4r::math::VEC3Cross(&axis, &diff, &RPUtlDirMath::VEC3_Z);
@@ -231,6 +238,22 @@ inline void RPTnsTargetModel::Reset() {
     mState = EState_Init;
 }
 
+inline void RPTnsTargetModel::CalcEffectMtx() {
+    RPGrpModelMaterial* pMaterial = mpModel->GetMaterial(GetMaterialName());
+    nw4r::math::MTX34* pEffectMtx = pMaterial->GetEffectMtx(1);
+
+    nw4r::math::MTX34 light;
+    C_MTXLightOrtho(light, 0.9f, -0.9f, -0.9f, 0.9f, 1.0f, 1.0f, 0.5f, 0.5f);
+
+    nw4r::math::MTX34 pose;
+    RPUtlDirMath::MakeMtx(&pose, sTextureCenter, mDir);
+    nw4r::math::MTX34 inverse;
+    RPUtlDirMath::InverseRigid(&inverse, pose);
+    PSMTXConcat(light, inverse, *pEffectMtx);
+
+    pMaterial->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResTexSrt);
+}
+
 inline void RPTnsTargetModel::SetTransform(const nw4r::math::VEC3& rPos,
                                            const RPUtlDir& rDir) {
     mPos.x = rPos.x;
@@ -239,30 +262,16 @@ inline void RPTnsTargetModel::SetTransform(const nw4r::math::VEC3& rPos,
     mDir = rDir;
     mState = EState_Init;
 
-    nw4r::math::MTX34* pEffectMtx;
-    nw4r::math::MTX34 light;
-    nw4r::math::MTX34 pose;
-    nw4r::math::MTX34 inverse;
     nw4r::math::MTX34 mtx;
-
     RPUtlDirMath::MakeMtx(&mtx, mPos, mDir);
     if (mpModel->GetModelEx()->getScnObj() != NULL) {
-        mpModel->GetModelEx()->getScnObj()->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &mtx);
+        mpModel->GetModelEx()->getScnObj()->SetMtx(
+            nw4r::g3d::ScnObj::MTX_LOCAL, &mtx);
     }
     mpModel->Calc();
 
     mState = EState_Move;
-
-    RPGrpModelMaterial* pMaterial = mpModel->GetMaterial(GetMaterialName());
-    pEffectMtx = pMaterial->GetEffectMtx(1);
-
-    C_MTXLightOrtho(light, 0.9f, -0.9f, -0.9f, 0.9f, 1.0f, 1.0f, 0.5f, 0.5f);
-
-    RPUtlDirMath::MakeMtx(&pose, sTextureCenter, mDir);
-    RPUtlDirMath::InverseRigid(&inverse, pose);
-    PSMTXConcat(light, inverse, *pEffectMtx);
-
-    pMaterial->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResTexSrt);
+    CalcEffectMtx();
 
     if (mPieceNum == 1) {
         mpModel->GetModelAnm()->Start(RPGrpModelAnm::Anm_Clr, 0);
@@ -347,7 +356,7 @@ inline void RPTnsTargetBoard::SetPos(const nw4r::math::VEC3& rPos) {
     mpModel->SetTransform(mPos, RPUtlDirMath::DIR_IDENTITY);
 }
 
-inline void RPTnsTargetBoard::Calc() {
+inline void RPTnsTargetBoard::CalcState() {
     switch (mState) {
     case RPTnsTargetBoard::EState_Break: {
         if (--mTimer <= 0) {
@@ -370,6 +379,10 @@ inline void RPTnsTargetBoard::Calc() {
     }
     }
 
+}
+
+inline void RPTnsTargetBoard::Calc() {
+    CalcState();
     mpModel->Calc();
 }
 
@@ -385,11 +398,11 @@ void RPTnsTargetBoard::CollideBall(RPTnsBall* pBall, BOOL isReal) {
         return;
     }
 
-    nw4r::math::VEC3 normal;
-    f32 depth;
-    nw4r::math::VEC2 diff;
+    nw4r::math::VEC3 diff;
     diff.x = pBall->GetPos().x - mPos.x;
     diff.y = pBall->GetPos().y - mPos.y;
+    f32 depth;
+    nw4r::math::VEC3 normal;
     f32 dist = nw4r::math::FSqrt(diff.x * diff.x + diff.y * diff.y);
 
     if (dist >= 17.0f + radius) {
@@ -586,7 +599,7 @@ void RPTnsTarget::PlaceNext() {
         pos.y = 11.0f * RPUtlRand::RandF() + 17.0f;
         pos.z = 1.0f;
 
-        nw4r::math::VEC2 diff;
+        nw4r::math::VEC3 diff;
         diff.x = pos.x - mPos.x;
         diff.y = pos.y - mPos.y;
 
