@@ -238,6 +238,24 @@ public:
     }
     /**
      * @brief Attempts to start the specified system sound effect
+     * @details Same as startSystemSe, but calls the u32 overload of startSound,
+     * which has its own vtable slot.
+     *
+     * @param id Sound ID
+     * @return Success
+     */
+    bool playSystemSe(u32 id) {
+        if (mIsDisableFanfare) {
+            const char* pName = getSoundArchive().GetSoundLabelString(id);
+            if (pName[7] == 'B' && pName[8] == 'G' && pName[9] == 'M') {
+                return false;
+            }
+        }
+
+        return startSound(&mHandleSystemSe, id);
+    }
+    /**
+     * @brief Attempts to start the specified system sound effect
      *
      * @param pName Sound name
      * @return Success
@@ -261,6 +279,24 @@ public:
      * @return Success
      */
     bool startSystemSeWithRemote(u32 id, u32 playerFlag) {
+        bool success = startSound(&mHandleSystemSe, id);
+        if (success) {
+            setRemote(playerFlag);
+        }
+
+        return success;
+    }
+    /**
+     * @brief Attempts to start the specified system sound effect through the
+     * remote speaker(s)
+     * @details Uses the "unsigned int" overload of startSound, which has its
+     * own vtable slot.
+     *
+     * @param id Sound ID
+     * @param playerFlag Player output line flags
+     * @return Success
+     */
+    bool startSystemSeWithRemote(unsigned int id, u32 playerFlag) {
         bool success = startSound(&mHandleSystemSe, id);
         if (success) {
             setRemote(playerFlag);
