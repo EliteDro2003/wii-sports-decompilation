@@ -2,6 +2,7 @@
 #define RP_SPORTS_TNS_BALL_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPSports/RPTnsScene/RPTnsBallRecorder.h>
 #include <Pack/RPUtility/RPUtlDirMath.h>
 #include <Pack/RPUtility/RPUtlModel.h>
 #include <nw4r/math.h>
@@ -12,7 +13,6 @@
 // Forward declarations
 class RPTnsBallManager;
 class RPTnsBallPredict;
-class RPTnsBallRecorder;
 class RPTnsPlayer;
 class RPTnsSound;
 class RPUtlSimpleShadow;
@@ -105,13 +105,6 @@ public:
                 max.z = rVec.z;
             }
         }
-    };
-
-    /**
-     * @brief State that is recorded for the replay
-     */
-    struct Record {
-        u8 isVisible : 1; // at 0x0
     };
 
 public:
@@ -262,7 +255,7 @@ public:
     u32 mHitHistory;                    // at 0x1E8, all since the reset
     int unk1EC;                         // at 0x1EC
     RPTnsBallRecorder* mpRecorder;      // at 0x1F0
-    Record mRecord;                     // at 0x1F4
+    RPTnsBallRecord mRecord;            // at 0x1F4
     nw4r::math::VEC3 mViewPos;          // at 0x1F8, for the cameras
     f32 mBrightness;                    // at 0x204, 0-1
     RPTnsBallManager* mpManager;        // at 0x208

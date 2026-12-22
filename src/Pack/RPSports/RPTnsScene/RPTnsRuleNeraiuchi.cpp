@@ -43,11 +43,9 @@ void RPTnsRuleNeraiuchi::OnReset() {
 /**
  * @brief Finds the balls that can't reach the poles anymore
  */
-// TODO: Six instructions differ. The sound manager in the last block is in r29
-// instead of r28.
 void RPTnsRuleNeraiuchi::Calc() {
     RPTnsBallManager* pManager = RPTnsMain::GetInstance()->GetBallManager();
-    RPTnsPole* pPole = RPTnsMain::GetInstance()->GetObjManager()->mpPole;
+    RPTnsPole* pPole = RPTnsMain::GetInstance()->GetObjManager()->GetPole();
 
     pManager->mpPool->Rewind();
     RPTnsBall* pBall;
@@ -204,7 +202,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
             if (mState != EState_End && IsLastBall()) {
                 EndTest();
             } else {
-                RPTnsMain::GetInstance()->GetObjManager()->mpPole->Widen();
+                RPTnsMain::GetInstance()->GetObjManager()->GetPole()->Widen();
             }
         } else {
             RP_GET_INSTANCE(RPSndAudioMgr)

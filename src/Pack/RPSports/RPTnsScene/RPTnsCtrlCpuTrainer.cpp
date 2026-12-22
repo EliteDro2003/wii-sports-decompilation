@@ -168,19 +168,19 @@ void RPTnsCtrlCpuTrainer::StateWait() {
     }
 }
 
-// TODO: Not matched. The registers of toss and min are swapped (f4 and f6 in
-// the original), and the operands of toss + 0.15f are the other way around.
 void RPTnsCtrlCpuTrainer::StateToss() {
+    f32 toss;
     f32 low;
     f32 high;
     f32 max = 0.78f * mTossRange.value + 0.22f;
     f32 min = -0.145f * mTossRange.value + 0.22f;
-    f32 toss = mTossHeight;
+    toss = mTossHeight;
     low = toss - 0.15f;
     if (low < min) {
         low = min;
     }
-    high = toss + 0.15f;
+    high = toss;
+    high += 0.15f;
     if (high > max) {
         high = max;
     }

@@ -49,34 +49,6 @@ inline void RPTnsBall::ClearTrail() {
  */
 RPTnsBall::~RPTnsBall() {}
 
-// TODO: The vtable of this class comes before the one of RPTnsBall in .data. The
-// original has it after.
-
-/**
- * @brief Recorder of the visibility of a ball
- */
-class RPTnsBallRecorder : public RPGrpModelRecorder<RPTnsBall::Record> {
-public:
-    explicit RPTnsBallRecorder(u16 frames)
-        : RPGrpModelRecorder<RPTnsBall::Record>(frames) {}
-
-    virtual void Copy(RPTnsBall::Record& rDst,
-                      const RPTnsBall::Record& rSrc) const { // at 0xC
-        rDst = rSrc;
-    }
-
-    virtual void Interpolate(RPTnsBall::Record& rDst,
-                             const RPTnsBall::Record& rFrame0,
-                             const RPTnsBall::Record& /* rFrame1 */,
-                             f32 /* t */) const { // at 0x10
-        rDst = rFrame0;
-    }
-
-    virtual void Clear(RPTnsBall::Record& rFrame) const { // at 0x14
-        std::memset(&rFrame, 0, sizeof(RPTnsBall::Record));
-    }
-};
-
 /**
  * @brief Constructor
  */
@@ -382,7 +354,7 @@ BOOL RPTnsBall::Collide(const nw4r::math::VEC3* pVelocity,
 
     // Speed of the surface of the ball at the contact point
     f32 dot = pNormal->x * axis.x + pNormal->y * axis.y + pNormal->z * axis.z;
-    f32 distSq = mpManager->mRadiusSq - dot * dot;
+    f32 distSq = mpManager->mSize.radiusSq - dot * dot;
     f32 dist = distSq > 0.0f ? nw4r::math::FSqrt(distSq) : 0.0f;
     f32 surface = speed * dist;
     nw4r::math::VEC3 tangent = RPUtlDirMath::VEC3_ZERO;
@@ -665,7 +637,7 @@ void RPTnsBall::DrawShadow() {
     dir.z.x = RPUtlDirMath::VEC3_Y.x;
     dir.z.y = RPUtlDirMath::VEC3_Y.y;
     dir.z.z = RPUtlDirMath::VEC3_Y.z;
-    mpShadow->Draw(pos, dir, 153.0f, 1.25f * (2.0f * mpManager->mRadius));
+    mpShadow->Draw(pos, dir, 153.0f, 1.25f * (2.0f * mpManager->mSize.radius));
 }
 
 void RPTnsBall::PlaySound(u32 id, int view) {
@@ -693,35 +665,36 @@ BOOL RPTnsBall::CollideBall(RPTnsBall* pOther) {
     diff.y = mPos.y - pOther->mPos.y;
     diff.z = mPos.z - pOther->mPos.z;
 
-    const f32* pDiameter = &mpManager->mDiameter;
-    const f32* pDiameterSq = &mpManager->mDiameterSq;
+    const RPTnsBallManager::Size& rSize = mpManager->mSize;
+    const f32& rDiameter = rSize.diameter;
+    const f32& rDiameterSq = rSize.diameterSq;
 
-    if (diff.x >= *pDiameter) {
+    if (diff.x >= rDiameter) {
         return FALSE;
     }
-    if (diff.x <= -*pDiameter) {
+    if (diff.x <= -rDiameter) {
         return FALSE;
     }
-    if (diff.y >= *pDiameter) {
+    if (diff.y >= rDiameter) {
         return FALSE;
     }
-    if (diff.y <= -*pDiameter) {
+    if (diff.y <= -rDiameter) {
         return FALSE;
     }
-    if (diff.z >= *pDiameter) {
+    if (diff.z >= rDiameter) {
         return FALSE;
     }
-    if (diff.z <= -*pDiameter) {
+    if (diff.z <= -rDiameter) {
         return FALSE;
     }
 
     f32 lenSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
-    if (lenSq >= *pDiameterSq) {
+    if (lenSq >= rDiameterSq) {
         return FALSE;
     }
 
     f32 len = nw4r::math::FSqrt(lenSq);
-    f32 depth = 0.5f * (*pDiameter - len);
+    f32 depth = 0.5f * (rDiameter - len);
 
     nw4r::math::VEC3 normal;
     if (len > 0.0f) {
