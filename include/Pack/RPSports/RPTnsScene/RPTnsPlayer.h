@@ -82,6 +82,23 @@ public:
     RPTnsPlayer* GetPlayerXor1() const;
     RPTnsPlayer* GetPlayerXor2() const;
 
+    /**
+     * @brief Gets the ball that the player reacts to
+     */
+    RPTnsBall* GetBall() const;
+    /**
+     * @brief Gets the position of that ball, or zero
+     */
+    const nw4r::math::VEC3* GetBallPos() const;
+    /**
+     * @brief Tests whether the player's team hits the ball next
+     */
+    BOOL IsHitTeam() const;
+    /**
+     * @brief Gets the team of the player, whatever end it plays at
+     */
+    int GetTeam() const;
+
     void AddBall(RPTnsBall* pBall);
     void RemoveBall(RPTnsBall* pBall, BOOL isKeep);
 
@@ -106,7 +123,12 @@ public:
     RPUtlDir mDir;                      // at 0x50, on the court
     nw4r::math::VEC3 unk74;             // at 0x74
     int unk80;                          // at 0x80
-    f32 unk84[(0xBC - 0x84) / sizeof(f32)];
+    f32 unk84;                          // at 0x84
+    f32 mWalkSpeed;                     // at 0x88
+    f32 mJumpSpeed;                     // at 0x8C
+    f32 unk90[(0xB4 - 0x90) / sizeof(f32)];
+    f32 mReturnRate; // at 0xB4, how far to walk back after a shot (0-1)
+    f32 unkB8;       // at 0xB8
     int unkBC;               // at 0xBC, 1 if the player serves, else 2
     u32 mFlags;              // at 0xC0
     void* unkC4;             // at 0xC4, ring list (0x14) of RPTnsBall*

@@ -51,6 +51,50 @@ public:
     virtual BOOL VF_0x50(const nw4r::math::VEC3* pPos);   // at 0x50
 
 protected:
+    /**
+     * @brief Fills the targets from the path of a ball
+     */
+    void UpdateTargets(RPTnsBall* pBall);
+
+    /**
+     * @brief Walks to a point between the position and the target
+     *
+     * @param pOffset Offset to add to the position (optional)
+     * @param rate Rate between the position (0) and the target (1)
+     */
+    void SetTargetRate(const nw4r::math::VEC3* pOffset, f32 rate);
+
+    /**
+     * @brief Picks the first target that the player can reach in time
+     */
+    void SelectTarget();
+    /**
+     * @brief Starts the step or the jump of a swing
+     */
+    void StartSwing();
+    /**
+     * @brief Updates the direction of the player
+     */
+    void CalcDir();
+    /**
+     * @brief Collides the player with the court
+     */
+    void Collide(int arg0);
+
+    /**
+     * @brief Sets every target to one point
+     */
+    void SetTargets(const nw4r::math::VEC3& rPos, f32 time, int kind) {
+        Target* p = &mTargets[cTargetNum - 1];
+        do {
+            p->pos = rPos;
+            p->time = time;
+            p->kind = kind;
+        } while (--p >= &mTargets[0]);
+        mpTarget = &mTargets[0];
+    }
+
+protected:
     nw4r::math::VEC3 unk4C;     // at 0x4C
     Target mTargets[cTargetNum]; // at 0x58
     Target* mpTarget;           // at 0x2D8
