@@ -5,8 +5,6 @@
 
 s32 RPUtlModel::sDefaultDrawGroup;
 
-RPUtlModel::~RPUtlModel() {}
-
 void RPUtlModel::SetDefaultDrawGroup(s32 group) {
     sDefaultDrawGroup = group;
 }

@@ -9,10 +9,11 @@ RPSportsTitleBgModel::~RPSportsTitleBgModel() {}
 RPSportsTitleBgModel::RPSportsTitleBgModel() {}
 
 void RPSportsTitleBgModel::loadResource() {
+    void* pFile = RPUtlGameResourceMgr::instance()->GetFile(
+        "G3D/sp_titleBG_00.brres", RPUtlGameResourceMgr::EArchive_GameLocal);
+
     RPGrpHandle fileHandle = RPGrpModelResManager::GetCurrent()->CreateData(
-        RPGrpModelResManager::Type_ResFile,
-        RPUtlGameResourceMgr::instance()->GetFile(
-            "G3D/sp_titleBG_00.brres", RPUtlGameResourceMgr::EArchive_GameLocal));
+        RPGrpModelResManager::Type_ResFile, pFile);
 
     Construct(fileHandle, "sp_titleBG_00", 1, -1, 0, 0);
 
