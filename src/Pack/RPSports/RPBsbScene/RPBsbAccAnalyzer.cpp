@@ -1,0 +1,133 @@
+#include <Pack/RPSports/RPBsbScene/RPBsbAccAnalyzer.h>
+#include <Pack/RPUtility/RPUtlMath.h>
+
+#include <egg/core/eggController.h>
+
+static int sAccYNum = 40;
+static int sAccYSkip = 10;
+static f32 sPowerScale = 0.3f;
+
+RPBsbAccAnalyzer::RPBsbAccAnalyzer()
+    : mpAccs(NULL), mHead(0), mStart(0), mEnd(0), mpAccYs(NULL), mAccYHead(0),
+      mStopFunc(NULL) {
+    mpAccs = new RPUtlVec3[ACC_NUM];
+    mpAccYs = new f32[sAccYNum];
+}
+
+RPBsbAccAnalyzer::~RPBsbAccAnalyzer() {}
+
+void RPBsbAccAnalyzer::Reset() {
+    mHead = 0;
+    mStart = 0;
+    mEnd = 0;
+    mStopFunc = NULL;
+
+    for (int i = 0; i < ACC_NUM; i++) {
+        RPUtlVec3& rAcc = mpAccs[i];
+        rAcc.x = rAcc.y = rAcc.z = 0.0f;
+    }
+
+    mAccYHead = 0;
+    for (int i = 0; i < sAccYNum; i++) {
+        mpAccYs[i] = 0.0f;
+    }
+}
+
+void RPBsbAccAnalyzer::StartUntilStop(f32 limit) {
+    mStopLimit = limit;
+    mStart = mHead;
+    mStopFunc = &RPBsbAccAnalyzer::IsStop;
+}
+
+f32 RPBsbAccAnalyzer::GetAverageY() {
+    f32 sum = 0.0f;
+    int num = sAccYNum - sAccYSkip;
+    int head = mAccYHead;
+    for (int i = 0; i < num; i++) {
+        int idx = head + i;
+        idx %= sAccYNum;
+        sum += mpAccYs[idx];
+    }
+    return sum / num;
+}
+
+void RPBsbAccAnalyzer::StartUntilBack(const RPUtlVec3& rLimit) {
+    mStart = mHead;
+    mBackLimit.x = rLimit.x;
+    mBackLimit.y = rLimit.y;
+    mBackLimit.z = rLimit.z;
+    mStopFunc = &RPBsbAccAnalyzer::IsBack;
+    mSum.x = mSum.y = mSum.z = 0.0f;
+}
+
+f32 RPBsbAccAnalyzer::GetPower() {
+    int end = mStopFunc != NULL ? mHead : mEnd;
+    int idx = mStart;
+    int num = idx < end ? end - idx : end + ACC_NUM - idx;
+    f32 max = 0.0f;
+
+    for (int i = 0; i < num - 1; i++) {
+        RPUtlVec3& rPrev = mpAccs[idx];
+        idx++;
+        idx %= ACC_NUM;
+
+        nw4r::math::VEC3 delta = RPUtlMath::Sub(mpAccs[idx], rPrev);
+        delta.z = 0.0f;
+
+        f32 length = PSVECMag(delta);
+        if (length > max) {
+            max = length;
+        }
+    }
+
+    max *= sPowerScale;
+    return max;
+}
+
+void RPBsbAccAnalyzer::Calc(EGG::CoreController* pController, int num) {
+    if (num == 0) {
+        num = 1;
+    }
+
+    for (int i = 0; i < num; i++) {
+        if (i != 0) {
+            *pController->getCoreStatus() =
+                *pController->getCoreStatus(num - 1 - i);
+        }
+
+        EGG::CoreStatus* pStatus = pController->getCoreStatus();
+        RPUtlVec3 acc(pStatus->acc.x, pStatus->acc.y, pStatus->acc.z);
+
+        BOOL isStop = FALSE;
+        if (mStopFunc != NULL && (this->*mStopFunc)(acc)) {
+            isStop = TRUE;
+            mStopFunc = NULL;
+        }
+
+        if (i == 0) {
+            mpAccs[mHead] = acc;
+            if (isStop) {
+                mEnd = mHead;
+            }
+            mHead = (mHead + 1) % ACC_NUM;
+        }
+
+        mpAccYs[mAccYHead] = acc.y;
+        mAccYHead++;
+        mAccYHead %= sAccYNum;
+
+        if (mStopFunc != NULL) {
+            mSum.x += acc.x;
+            mSum.y += acc.y;
+            mSum.z += acc.z;
+        }
+    }
+}
+
+bool RPBsbAccAnalyzer::IsBack(const RPUtlVec3& rAcc) {
+    return rAcc.z < mBackLimit.z;
+}
+
+bool RPBsbAccAnalyzer::IsStop(const RPUtlVec3& rAcc) {
+    return PSVECMag(rAcc) < mStopLimit;
+}
