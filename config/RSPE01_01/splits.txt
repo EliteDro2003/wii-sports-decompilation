@@ -4156,12 +4156,13 @@ Pack/RPSports/RPTnsScene/RPTnsBallPredict.cpp:
 
 Pack/RPSports/RPTnsScene/RPTnsCtrl.cpp:
 	.text       start:0x8021958C end:0x80219DA8
-	.data       start:0x803C39D8 end:0x803C3CD8
+	.data       start:0x803C39D8 end:0x803C3CA8
 	.sdata      start:0x804BDDD0 end:0x804BDDD8
 	.sdata2     start:0x804C2430 end:0x804C2498
 
 Pack/RPSports/RPTnsScene/RPTnsCtrlPlayer.cpp:
 	.text       start:0x80219DA8 end:0x8021A6B0
+	.data       start:0x803C3CA8 end:0x803C3CD8
 	.sdata2     start:0x804C2498 end:0x804C24D0
 
 Pack/RPSports/RPTnsScene/RPTnsCtrlCpu.cpp:
