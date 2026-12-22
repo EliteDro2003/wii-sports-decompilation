@@ -462,9 +462,9 @@ void RPTnsPlayer::Shot(RPTnsBall* pBall) {
     RPTnsPlayer* pEnemy0 = pManager->GetPlayer(enemy0);
     RPTnsPlayer* pEnemy1 = pManager->GetPlayer(enemy1);
     pEnemy0->mpMove->OnEnemyShot(pBall);
-    pEnemy0->mpCtrl->OnEnemyShot(pBall);
+    pEnemy0->mpCtrl->OnEnemyShot();
     pEnemy1->mpMove->OnEnemyShot(pBall);
-    pEnemy1->mpCtrl->OnEnemyShot(pBall);
+    pEnemy1->mpCtrl->OnEnemyShot();
     GetPlayerXor2()->mpMove->OnTeamShot(pBall);
     mpMove->OnTeamShot(pBall);
 
