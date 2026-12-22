@@ -1535,7 +1535,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsCtrlCpuTrainer.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsAccAnalyzerServe.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsPlayerMoveNormal.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsPlayerMoveTraining.cpp"),
+            Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsPlayerMoveTraining.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsPole.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsRuleRenzoku.cpp"),
             Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsRuleNeraiuchi.cpp"),
