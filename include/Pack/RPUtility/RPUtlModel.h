@@ -55,12 +55,13 @@ public:
         return mPos;
     }
 
-private:
+public:
     RPGrpModel* mpModel;           // at 0x4
     nw4r::math::VEC3 mPos;         // at 0x8
     RPUtlDir mDir;                 // at 0x14
     nw4r::math::VEC3 mScale;       // at 0x38
 
+private:
     static s32 sDefaultDrawGroup;
 };
 

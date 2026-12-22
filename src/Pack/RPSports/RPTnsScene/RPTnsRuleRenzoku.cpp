@@ -69,7 +69,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
         return;
     }
 
-    if (pBall->unk1C4 == 4) {
+    if (pBall->mState == RPTnsBall::EState_Practice) {
         return;
     }
 
@@ -108,7 +108,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
             mHitNum = 999;
         }
 
-        pBall->unk1C4 = 4;
+        pBall->mState = RPTnsBall::EState_Practice;
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startSystemSe("SE_TR_Common_Sports_Training_GoodLong");
 
@@ -125,7 +125,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_End: {
-        pBall->unk1C4 = 4;
+        pBall->mState = RPTnsBall::EState_Practice;
         RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x26);
         RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x3D);
 

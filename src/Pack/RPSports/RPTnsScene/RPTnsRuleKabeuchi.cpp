@@ -80,7 +80,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         return;
     }
 
-    if (pBall->unk1C4 == 4) {
+    if (pBall->mState == RPTnsBall::EState_Practice) {
         return;
     }
 
@@ -142,7 +142,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
                 }
             }
 
-            f32 ratio = pBall->unk1D8 / 0.5f;
+            f32 ratio = pBall->mSpeedRate / 0.5f;
             if (ratio > 1.0f) {
                 ratio = 1.0f;
             }

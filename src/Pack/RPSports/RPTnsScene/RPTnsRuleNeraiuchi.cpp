@@ -61,36 +61,36 @@ void RPTnsRuleNeraiuchi::Calc() {
 
     pManager->mpPool->Rewind();
     while ((pBall = pManager->mpPool->Next()) != NULL) {
-        if (pBall->mBounceNum < 2) {
+        if (pBall->mBoundNum < 2) {
             continue;
         }
 
-        if (pBall->unk1C4 == 3) {
+        if (pBall->mState == RPTnsBall::EState_Shot) {
             if (mState == EState_End) {
                 continue;
             }
 
             nw4r::math::VEC3 pos;
             nw4r::math::VEC3 vel;
-            pBall->fn_802233D8(480, &pos, &vel);
+            pBall->Predict(480, &pos, &vel);
 
             if (!pPole->fn_8022F7A4(&pos)) {
                 if (vel.z >= 0.0f || nw4r::math::VEC3Len(&vel) <= 0.01f) {
                     NotifyBallEvent(pBall, EEvent_MissTarget);
                 }
-            } else if (pBall->mBounceNum > 100) {
+            } else if (pBall->mBoundNum > 100) {
                 NotifyBallEvent(pBall, EEvent_MissTarget);
-                pBall->fn_80222B04();
+                pBall->Stop();
             }
         } else if (pBall->mVelocity.z < 0.0f &&
                    nw4r::math::VEC3Len(&pBall->mVelocity) <= 0.01f) {
-            pBall->fn_80222B04();
+            pBall->Stop();
         }
     }
 
     pManager->mpPool->Rewind();
     while ((pBall = pManager->mpPool->Next()) != NULL) {
-        if (pBall->unk1C4 == 3 && pBall->GetPos().z <= 80.0f) {
+        if (pBall->mState == RPTnsBall::EState_Shot && pBall->GetPos().z <= 80.0f) {
             if ((pBall->GetPos().x >= 80.0f && pBall->mVelocity.x >= 0.01f) ||
                 (pBall->GetPos().x <= -80.0f && pBall->mVelocity.x <= -0.01f) ||
                 (pBall->GetPos().z >= -100.0f && pBall->mVelocity.z >= 0.01f)) {
@@ -126,7 +126,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         return;
     }
 
-    if (pBall->unk1C4 == 4) {
+    if (pBall->mState == RPTnsBall::EState_Practice) {
         return;
     }
 
@@ -152,7 +152,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_Target: {
-        pBall->unk1C4 = 4;
+        pBall->mState = RPTnsBall::EState_Practice;
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startSystemSe("SE_TR_Common_Sports_Training_GoodLong");
 
@@ -167,7 +167,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         }
 
         if (RPTnsConfig::GetInstance()->unk1C != 0) {
-            if (pBall->unk1E8 & 0x20) {
+            if (pBall->mHitHistory & 0x20) {
                 mScore += 0.8f / 30.0f;
             } else {
                 mScore += 1.0f / 30.0f;
@@ -187,7 +187,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
                 break;
             }
 
-            if (pBall->unk1E8 & 0x20) {
+            if (pBall->mHitHistory & 0x20) {
                 mScore += 0.4f / 30.0f;
             } else {
                 mScore += 0.1f / 30.0f;
@@ -201,7 +201,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_End: {
-        pBall->unk1C4 = 4;
+        pBall->mState = RPTnsBall::EState_Practice;
         RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x3E);
 
         if (RPTnsConfig::GetInstance()->unk1C != 0) {
