@@ -18,18 +18,6 @@
 // MWCC emits this file's functions in reverse source order, so the
 // definitions run from the highest address down.
 
-// TODO: These belong to RPSportsLytABPress. Use the real members
-// once that unit is written.
-extern "C" bool fn_801D1948(RPSportsLytABPress* pABPress);
-extern "C" bool fn_801D1950(RPSportsLytABPress* pABPress, int player);
-extern "C" void fn_801D19DC(RPSportsLytABPress* pABPress, int player);
-extern "C" void fn_801D1AA8(RPSportsLytABPress* pABPress);
-extern "C" void fn_801D1AC0(RPSportsLytABPress* pABPress);
-extern "C" void fn_801D21A8(RPSportsLytABPress* pABPress);
-extern "C" void fn_801D2204(RPSportsLytABPress* pABPress,
-                            EGG::Archive* pArchive, RPSysMessage* pMessage,
-                            int arg3);
-
 RPSportsPlayerNumSelectMgr* RPSportsPlayerNumSelectMgr::spInstance;
 
 /**
@@ -134,7 +122,7 @@ void RPSportsPlayerNumSelectMgr::Load() {
     mpFrameCursor->Load(pCommon);
 
     if (mpABPress != NULL) {
-        fn_801D2204(mpABPress, pCommon, mpMessage, 0);
+        mpABPress->Init(pCommon, mpMessage, 0);
     }
 }
 
@@ -163,7 +151,7 @@ void RPSportsPlayerNumSelectMgr::Reset(RPSportsLytMenuFrame* pMenuFrame) {
     mpFrameCursor->SetEnable(false);
 
     if (mpABPress != NULL) {
-        fn_801D21A8(mpABPress);
+        mpABPress->Reset();
     }
 }
 
@@ -193,7 +181,7 @@ void RPSportsPlayerNumSelectMgr::Calc() {
     mpFrameCursor->Calc();
 
     if (mpABPress != NULL) {
-        fn_801D1AC0(mpABPress);
+        mpABPress->Calc();
     }
 }
 
@@ -352,7 +340,7 @@ void RPSportsPlayerNumSelectMgr::CalcBack() {
 
 void RPSportsPlayerNumSelectMgr::EnterAdvice() {
     bool isABPress = false;
-    if (mArg.isABPress && mpABPress != NULL && fn_801D1950(mpABPress, -1)) {
+    if (mArg.isABPress && mpABPress != NULL && mpABPress->IsNeeded(-1)) {
         isABPress = true;
     }
 
@@ -370,7 +358,7 @@ void RPSportsPlayerNumSelectMgr::CalcAdvice() {
 
     if (mpPlayAdvice->IsState(RPSportsLytPlayAdvice::EState_End)) {
         if (mArg.isABPress && mpABPress != NULL &&
-            fn_801D1950(mpABPress, -1)) {
+            mpABPress->IsNeeded(-1)) {
             mpStateMachine->Change(EState_ABPress);
         } else {
             mpStateMachine->Change(EState_End);
@@ -383,11 +371,11 @@ void RPSportsPlayerNumSelectMgr::EnterABPress() {
         mpABPress->SetAvatar(i, mArg.pAvatars[i]);
     }
 
-    fn_801D19DC(mpABPress, -1);
+    mpABPress->Open(-1);
 }
 
 void RPSportsPlayerNumSelectMgr::CalcABPress() {
-    if (fn_801D1948(mpABPress)) {
+    if (mpABPress->IsFinished()) {
         mpStateMachine->Change(EState_End);
     }
 }
@@ -443,7 +431,7 @@ void RPSportsPlayerNumSelectMgr::DrawFront() {
     mpPlayAdvice->Draw();
 
     if (mpABPress != NULL) {
-        fn_801D1AA8(mpABPress);
+        mpABPress->Draw();
     }
 }
 

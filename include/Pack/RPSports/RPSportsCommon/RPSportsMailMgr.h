@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel/IRPSysHostIOSocket.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsPhysicalMgr.h>
 
 #include <egg/core.h>
 
@@ -30,19 +31,6 @@ class RPSysMessage;
  * Functions are listed in address order; the source defines them in reverse.
  */
 class RPSportsMailMgr : public IRPSysHostIOSocket {
-public:
-    /**
-     * @brief Finished fitness test
-     */
-    struct PhysicalResult {
-        s32 age;             // at 0x0
-        s32 prevAge;         // at 0x4
-        RPTime16 firstDate;  // at 0x8
-        RPTime16 date;       // at 0xA
-        s32 count;           // at 0xC
-        RPSysAvatar* pAvatar; // at 0x10
-    };
-
 private:
     /**
      * @brief Sport, in the order of the mail messages
@@ -109,7 +97,7 @@ private:
         s32 course;                      // at 0x4
         s32 sport;                       // at 0x8
         const RPSysAvatar* pAvatar;      // at 0xC
-        const PhysicalResult* pPhysical; // at 0x10
+        const RPSportsPhysicalMgr::Result* pPhysical; // at 0x10
         const wchar_t* pDate;            // at 0x14
         RPSportsStaticMem* pStaticMem;   // at 0x18
         s16 hole;                        // at 0x1C
@@ -135,7 +123,7 @@ public:
      *
      * @param pResult Test result
      */
-    void PostPhysical(const PhysicalResult* pResult);
+    void PostPhysical(const RPSportsPhysicalMgr::Result* pResult);
     /**
      * @brief Posts the mails of the game that has just ended
      *
@@ -196,7 +184,7 @@ private:
      */
     void PostList(MailList* pList, RPSportsPlayer* pPlayer, int sport,
                   int mode, int game, RPSportsStaticMem* pStaticMem,
-                  const PhysicalResult* pPhysical) DECOMP_DONT_INLINE;
+                  const RPSportsPhysicalMgr::Result* pPhysical) DECOMP_DONT_INLINE;
     /**
      * @brief Lists the mails of a training game
      */
