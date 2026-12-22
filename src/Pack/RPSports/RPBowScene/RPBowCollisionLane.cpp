@@ -11,7 +11,6 @@
 
 // NOTE: No official symbols exist for this unit. It holds the collision tests
 // of the standard Bowling lane. Names are guesses.
-// TODO: RPBowLane::VF_0x28, the pin and ball outline test, is missing.
 // The functions are in reverse order: the compiler emits them last to first.
 
 extern RPBowWallTriangle lbl_804AA0B8[4];
@@ -19,6 +18,9 @@ extern RPBowWallTriangle lbl_804AA0B8[4];
 extern "C" {
 extern f32 lbl_804BF9C0;
 extern f32 lbl_804BF9C4;
+void fn_8031630C(void* pSound, int type, f32 strength, f32 pitch);
+void fn_80324BA0(RPBowLane* pLane);
+void fn_8032725C(RPBowLane* pLane, const nw4r::math::VEC3* pPos);
 }
 
 /**
@@ -624,6 +626,315 @@ void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
 #undef PIN
 }
 
+static inline f32 GetBallSize() {
+    return gBowlingPhysicsData.field_110;
+}
+
+// Two points of a test line
+struct RPBowLine {
+    RPBowPoint start; // at 0x0
+    RPBowPoint end;   // at 0xC
+};
+
+static inline void ExtendMin(nw4r::math::VEC3* pMin, const nw4r::math::_VEC3& rVec) {
+    if (pMin->x > rVec.x) {
+        pMin->x = rVec.x;
+    }
+    if (pMin->y > rVec.y) {
+        pMin->y = rVec.y;
+    }
+    if (pMin->z > rVec.z) {
+        pMin->z = rVec.z;
+    }
+}
+
+static inline void ExtendMax(nw4r::math::VEC3* pMax, const nw4r::math::_VEC3& rVec) {
+    if (pMax->x < rVec.x) {
+        pMax->x = rVec.x;
+    }
+    if (pMax->y < rVec.y) {
+        pMax->y = rVec.y;
+    }
+    if (pMax->z < rVec.z) {
+        pMax->z = rVec.z;
+    }
+}
+
+/**
+ * @brief Tests whether two segments cross in the plane of a normal
+ */
+static inline bool IsCrossing(nw4r::math::VEC3 p0, nw4r::math::VEC3 p1,
+                              nw4r::math::VEC3 q0, nw4r::math::VEC3 q1,
+                              const nw4r::math::VEC3& rNormal) {
+    nw4r::math::VEC3 toQ0 = q0 - p0;
+    nw4r::math::VEC3 toQ1 = q1 - p0;
+    nw4r::math::VEC3 toP1 = p1 - p0;
+    nw4r::math::VEC3 cross0;
+    nw4r::math::VEC3 cross1;
+    nw4r::math::VEC3Cross(&cross0, &toQ0, &toP1);
+    nw4r::math::VEC3Cross(&cross1, &toQ1, &toP1);
+    if (nw4r::math::VEC3Dot(&rNormal, &cross0) *
+            nw4r::math::VEC3Dot(&rNormal, &cross1) <= 0.0f) {
+        nw4r::math::VEC3 toP0 = p0 - q0;
+        nw4r::math::VEC3 toP1b = p1 - q0;
+        nw4r::math::VEC3 toQ1b = q1 - q0;
+        nw4r::math::VEC3 cross2;
+        nw4r::math::VEC3 cross3;
+        nw4r::math::VEC3Cross(&cross2, &toP0, &toQ1b);
+        nw4r::math::VEC3Cross(&cross3, &toP1b, &toQ1b);
+        if (nw4r::math::VEC3Dot(&rNormal, &cross2) *
+                nw4r::math::VEC3Dot(&rNormal, &cross3) <= 0.0f) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * @brief Collides the pin's outline with the ball
+ *
+ * Tests each edge of the outline that faces the ball. If the ball crosses none
+ * of them, the closest outline point takes the hit.
+ */
+void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+                        ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
+                        nw4r::math::MTX34* pRestMtx,
+                        nw4r::math::MTX34* pInvMtx, f32 power) {
+    nw4r::math::VEC3 rel = pPin->state.position - GetThrowPos(&throwContext);
+    f32 reach = pData->field_8C - pData->field_90 + GetBallSize();
+    if (nw4r::math::VEC3Dot(&rel, &rel) > reach * reach) {
+        return;
+    }
+
+    nw4r::math::VEC3 velMin(0.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 velMax(0.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 posMin(0.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 posMax(0.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 spinMin(0.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 spinMax(0.0f, 0.0f, 0.0f);
+
+    nw4r::math::VEC3 dir = pPin->state.position - GetThrowPos(&throwContext);
+    nw4r::math::VEC3Normalize(&dir, &dir);
+    nw4r::math::VEC3 localDir;
+    nw4r::math::VEC3TransformNormal(&localDir, pInvMtx, &dir);
+
+    nw4r::math::VEC3 out;
+    nw4r::math::VEC3 side;
+    nw4r::math::VEC3 axis(0.0f, 1.0f, 0.0f);
+    nw4r::math::VEC3Cross(&side, &axis, &localDir);
+    nw4r::math::VEC3Normalize(&side, &side);
+    nw4r::math::VEC3Cross(&out, &axis, &side);
+    nw4r::math::VEC3Normalize(&out, &out);
+
+    bool isHit = false;
+    for (int i = 0; i < 10; i++) {
+        RPBowLine edge;
+        edge.start = nw4r::math::VEC3(0.0f, pPin->field_0x168 / 10.0f * i - pPin->field_0x16C, 0.0f) +
+                     out * GetRadius(pPin, i);
+        edge.end = nw4r::math::VEC3(0.0f, pPin->field_0x168 / 10.0f * (i + 1) - pPin->field_0x16C, 0.0f) +
+                   out * GetRadius(pPin, i + 1);
+
+        nw4r::math::VEC3 edgeDir = edge.end - edge.start;
+        nw4r::math::VEC3Normalize(&edgeDir, &edgeDir);
+
+        RPBowPoint normal;
+        RPBowPoint tangent;
+        nw4r::math::VEC3Cross(&normal, &edgeDir, &side);
+        RPBowLine normalLine;
+        normalLine.start = (edge.start + edge.end) * 0.5f;
+        normalLine.end = normalLine.start + normal;
+        nw4r::math::VEC3Cross(&tangent, &edgeDir, &normal);
+        RPBowLine tangentLine;
+        tangentLine.start = normalLine.start;
+        tangentLine.end = tangentLine.start + tangent;
+
+        nw4r::math::VEC3Transform(&tangentLine.start, pMtx, &tangentLine.start);
+        nw4r::math::VEC3Transform(&tangentLine.end, pMtx, &tangentLine.end);
+        nw4r::math::VEC3Transform(&edge.start, pMtx, &edge.start);
+        nw4r::math::VEC3Transform(&edge.end, pMtx, &edge.end);
+        nw4r::math::VEC3Transform(&normalLine.start, pMtx, &normalLine.start);
+        nw4r::math::VEC3Transform(&normalLine.end, pMtx, &normalLine.end);
+        normal = normalLine.end - normalLine.start;
+        tangent = tangentLine.end - tangentLine.start;
+
+        nw4r::math::VEC3 offset = GetThrowPos(&throwContext) - edge.start;
+        f32 dist = nw4r::math::VEC3Dot(&offset, &normal);
+        if (dist < GetBallSize() && dist > 0.0f) {
+            nw4r::math::VEC3 center = GetThrowPos(&throwContext);
+            nw4r::math::VEC3 tip = GetThrowPos(&throwContext) - normal * GetBallSize();
+            if (IsCrossing(center, tip, edge.start, edge.end, tangent)) {
+                if (pThrow->throwState != 2) {
+                    fn_80324BA0(this);
+                }
+                pThrow->flag_0xF9 = true;
+                isHit = true;
+
+                RPBowLine hitLine;
+                hitLine.start = GetThrowPos(&throwContext) - normal * dist;
+                hitLine.end = hitLine.start + -normal * (GetBallSize() - dist);
+                fn_80328918(PIN_BOUNDS(pPin), -normal * (GetBallSize() - dist) * pData->field_154 * 0.5f);
+                nw4r::math::VEC3 push = normal * (GetBallSize() - dist) * pData->field_154 * 0.5f;
+                ExtendMin(&posMin, push);
+                ExtendMax(&posMax, push);
+
+                nw4r::math::VEC3 local;
+                nw4r::math::VEC3 prev;
+                nw4r::math::VEC3Transform(&local, pInvMtx, &hitLine.start);
+                nw4r::math::VEC3Transform(&prev, pRestMtx, &local);
+
+                EGG::Vector3f spinVel = LANE_BALL->GetSpinVelocity(RPBowVector(hitLine.start));
+                nw4r::math::VEC3 pinVel = hitLine.start - prev;
+                nw4r::math::VEC3 ballVel = pThrow->vecs_0x34[0];
+                nw4r::math::VEC3 relVel = ballVel - pinVel;
+                f32 speed = -nw4r::math::VEC3Dot(&relVel, &normal);
+
+                f32 pinRate = LANE_BALL->GetPos().z < pData->field_10 ? pData->field_B0
+                                                                      : pData->field_A8;
+                f32 ballRate = LANE_BALL->GetPos().z < pData->field_10 ? pData->field_B4
+                                                                       : pData->field_AC;
+                f32 force = speed * pinRate;
+                normal = -normal;
+                if (force < 0.0f) {
+                    force = 0.0f;
+                }
+                fn_803281C4(pPin, hitLine.start, normal * force, pThrow->field_0xF0, 1, 1);
+
+                if (speed > 0.0f) {
+                    EGG::Vector3f linVel;
+                    EGG::Vector3f angVel;
+                    LANE_BALL->CalcContact(&linVel, &angVel, RPBowVector(hitLine.start),
+                                           RPBowVector(normal * (speed * ballRate)), 1.0f,
+                                           pData->field_84, 0.0f);
+                    ExtendMin(&velMin, linVel);
+                    ExtendMax(&velMax, linVel);
+                    ExtendMin(&spinMin, angVel);
+                    ExtendMax(&spinMax, angVel);
+                }
+
+                nw4r::math::VEC3 spinForce = static_cast<nw4r::math::VEC3&>(spinVel) * power;
+                pThrow->flag_0xA0 = true;
+                if (nw4r::math::VEC3Dot(&normal, &spinForce) + force > 0.0f) {
+                    fn_803281C4(pPin, hitLine.start, spinForce, -1.0f, 1, 1);
+                }
+
+                if (!PIN_HIT(pPin)->hasBallSound && pData->field_244) {
+                    f32 volume = (speed - pData->field_21C) /
+                                 (pData->field_220 - pData->field_21C);
+                    if (volume > 0.0f) {
+                        if (volume > 1.0f) {
+                            volume = 1.0f;
+                        }
+                        fn_8031630C(unkPtr_0x1C, flag_0x2078, volume, volume);
+                        PIN_HIT(pPin)->hasBallSound = true;
+                    }
+                    if (speed > pData->field_268 && flag_0x2071 &&
+                        GetThrowPos(&throwContext).z > pData->field_10) {
+                        fn_8032725C(this, &hitLine.start);
+                    }
+                }
+            }
+        }
+    }
+
+    if (!isHit) {
+        f32 best = 100000000.0f;
+        RPBowLine hitLine;
+        RPBowPoint point;
+        RPBowPoint normal;
+        for (int i = 0; i < 11; i++) {
+            nw4r::math::VEC3 pos = nw4r::math::VEC3(0.0f, pPin->field_0x168 / 10.0f * i - pPin->field_0x16C, 0.0f) +
+                                   out * GetRadius(pPin, i);
+            nw4r::math::VEC3Transform(&pos, pMtx, &pos);
+            nw4r::math::VEC3 diff = pos - GetThrowPos(&throwContext);
+            f32 dist = nw4r::math::VEC3Len(&diff);
+            if (dist < GetBallSize() && dist < best) {
+                best = dist;
+                nw4r::math::VEC3Scale(&diff, &diff, 1.0f / dist);
+                point = pos;
+                hitLine.start = GetThrowPos(&throwContext) + diff * dist;
+                hitLine.end = hitLine.start + diff * (GetBallSize() - dist);
+                normal = diff;
+            }
+        }
+
+        if (best < 1000.0f) {
+            fn_80328918(PIN_BOUNDS(pPin), (hitLine.end - hitLine.start) * pData->field_154 * 0.5f);
+            nw4r::math::VEC3 push = -(hitLine.end - hitLine.start) * pData->field_154 * 0.5f;
+            ExtendMin(&posMin, push);
+            ExtendMax(&posMax, push);
+
+            if (pThrow->throwState != 2) {
+                fn_80324BA0(this);
+            }
+            pThrow->flag_0xF9 = true;
+
+            nw4r::math::VEC3 local;
+            nw4r::math::VEC3 prev;
+            nw4r::math::VEC3Transform(&local, pInvMtx, &point);
+            nw4r::math::VEC3Transform(&prev, pRestMtx, &local);
+
+            EGG::Vector3f spinVel = LANE_BALL->GetSpinVelocity(RPBowVector(point));
+            nw4r::math::VEC3 pinVel = point - prev;
+            nw4r::math::VEC3 ballVel = pThrow->vecs_0x34[0];
+            nw4r::math::VEC3 relVel = ballVel - pinVel;
+            f32 speed = nw4r::math::VEC3Dot(&relVel, &normal);
+
+            f32 pinRate = LANE_BALL->GetPos().z < pData->field_10 ? pData->field_B0
+                                                                  : pData->field_A8;
+            f32 ballRate = LANE_BALL->GetPos().z < pData->field_10 ? pData->field_B4
+                                                                   : pData->field_AC;
+            f32 force = speed * pinRate;
+            if (force < 0.0f) {
+                force = 0.0f;
+            }
+            fn_803281C4(pPin, point, normal * force, pThrow->field_0xF0, 1, 1);
+
+            if (speed > 0.0f) {
+                EGG::Vector3f linVel;
+                EGG::Vector3f angVel;
+                LANE_BALL->CalcContact(&linVel, &angVel, RPBowVector(point),
+                                       RPBowVector(-normal * (speed * ballRate)), 1.0f,
+                                       pData->field_84, 0.0f);
+                ExtendMin(&velMin, linVel);
+                ExtendMax(&velMax, linVel);
+                ExtendMin(&spinMin, angVel);
+                ExtendMax(&spinMax, angVel);
+            }
+
+            nw4r::math::VEC3 spinForce = static_cast<nw4r::math::VEC3&>(spinVel) * power;
+            pThrow->flag_0xA0 = true;
+            if (nw4r::math::VEC3Dot(&normal, &spinForce) + force > 0.0f) {
+                fn_803281C4(pPin, point, spinForce, -1.0f, 1, 1);
+            }
+
+            if (!PIN_HIT(pPin)->hasBallSound && pData->field_244) {
+                f32 volume = (speed - pData->field_21C) /
+                             (pData->field_220 - pData->field_21C);
+                if (volume > 0.0f) {
+                    if (volume > 1.0f) {
+                        volume = 1.0f;
+                    }
+                    fn_8031630C(unkPtr_0x1C, flag_0x2078, volume, volume);
+                    PIN_HIT(pPin)->hasBallSound = true;
+                }
+                if (speed > pData->field_268 && flag_0x2071 &&
+                    GetThrowPos(&throwContext).z > pData->field_10) {
+                    fn_8032725C(this, &point);
+                }
+            }
+        }
+    }
+
+    LANE_BALL->SetPos(BALL_POS + RPBowVector(posMin) + RPBowVector(posMax));
+    LANE_BALL->SetVec1C(BALL_VEL + RPBowVector(velMin) + RPBowVector(velMax));
+    BALL_VIEW->spin = BALL_VIEW->spin + RPBowVector(spinMin) + RPBowVector(spinMax);
+
+    nw4r::math::VEC3 posSum = posMin + posMax;
+    nw4r::math::VEC3 velSum = velMin + velMax;
+    nw4r::math::VEC3 spinSum = spinMin + spinMax;
+    ballHistory->setVectors(&posSum, &velSum, &spinSum);
+}
+
 /**
  * @brief Collides the ball with the lane, and plays its rolling sounds
  */
@@ -841,10 +1152,6 @@ bool RPBowLane::VF_0x40(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
 
     return pPin->state.position.y - (pData->field_90 + pPin->field_0xFC.y) <
            -0.5f;
-}
-
-static inline f32 GetBallSize() {
-    return gBowlingPhysicsData.field_110;
 }
 
 /**
