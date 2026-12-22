@@ -160,7 +160,7 @@ void RPTnsPlayerMoveNormal::VF_0x4C() {
 void RPTnsPlayerMoveNormal::OnSwing() {
     if (mpPlayer->GetFormation()) {
         RPTnsBall* pBall = mpPlayer->GetBall();
-        if (pBall != NULL && pBall->unk1C4 == 2) {
+        if (pBall != NULL && pBall->mState == RPTnsBall::EState_Serve) {
             return;
         }
     }

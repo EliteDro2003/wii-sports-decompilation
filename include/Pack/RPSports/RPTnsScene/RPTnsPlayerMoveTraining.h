@@ -17,6 +17,21 @@ class RPTnsPlayerMoveTraining : public RPTnsPlayerMoveWalkBase {
 public:
     enum { cStateNum = 4 };
 
+    enum EPlace {
+        EPlace_Renzoku,
+        EPlace_Neraiuchi,
+
+        EPlace_Max
+    };
+
+    /**
+     * @brief Positions of a training
+     */
+    struct Place {
+        nw4r::math::VEC3 start; // at 0x0
+        nw4r::math::VEC3 front; // at 0xC, second player, near the net
+    };
+
 public:
     RPTnsPlayerMoveTraining();
     virtual ~RPTnsPlayerMoveTraining() {} // at 0x8
@@ -39,6 +54,13 @@ public:
      * @brief Walks back to the waiting position
      */
     void Return();
+
+public:
+    static Place sPlaces[EPlace_Max];
+    /**
+     * @brief Positions of the current training, set by its sequence
+     */
+    static const Place* spPlace;
 
 private:
     u8* mpState; // at 0x358, room for cStateNum copies of this object

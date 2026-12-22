@@ -8,13 +8,13 @@
 
 #include <cstring>
 
-static nw4r::math::VEC3 sPositions[4] = {
-    nw4r::math::VEC3(0.0f, 0.0f, 125.0f),
-    nw4r::math::VEC3(0.0f, 0.0f, 50.0f),
-    nw4r::math::VEC3(-12.0f, 0.0f, 122.0f),
-    nw4r::math::VEC3(-10.0f, 0.0f, 25.0f),
+RPTnsPlayerMoveTraining::Place RPTnsPlayerMoveTraining::sPlaces[EPlace_Max] = {
+    {nw4r::math::VEC3(0.0f, 0.0f, 125.0f), nw4r::math::VEC3(0.0f, 0.0f, 50.0f)},
+    {nw4r::math::VEC3(-12.0f, 0.0f, 122.0f),
+     nw4r::math::VEC3(-10.0f, 0.0f, 25.0f)},
 };
-static nw4r::math::VEC3* spPositions = sPositions;
+const RPTnsPlayerMoveTraining::Place* RPTnsPlayerMoveTraining::spPlace =
+    sPlaces;
 
 /**
  * @brief Constructor
@@ -36,7 +36,7 @@ void RPTnsPlayerMoveTraining::OnReset() {
 void RPTnsPlayerMoveTraining::OnStartPoint() {
     RPTnsPlayerMoveWalkBase::OnStartPoint();
 
-    mPos = spPositions[mpPlayer->GetFormation() ? 1 : 0];
+    mPos = (&spPlace->start)[mpPlayer->GetFormation() ? 1 : 0];
     if (mpPlayer->mpData->mHand != 0) {
         mPos.x = -mPos.x;
     }
@@ -88,13 +88,13 @@ void RPTnsPlayerMoveTraining::VF_0x48() {
 void RPTnsPlayerMoveTraining::VF_0x4C() {
     unk300 = 1;
 
-    nw4r::math::VEC3 pos = spPositions[0];
+    nw4r::math::VEC3 pos = spPlace->start;
     if (mpPlayer->mpData->mHand != 0) {
         pos.x = -pos.x;
     }
 
     SetTargets(pos, 0.0f, 3);
-    mTargets[cTargetNum - 1].pos = spPositions[1];
+    mTargets[cTargetNum - 1].pos = spPlace->front;
     unk2DC *= 0.3f;
 }
 
