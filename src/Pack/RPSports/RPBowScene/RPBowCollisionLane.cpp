@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBowScene/RPBowDebugRecord.h>
 #include <Pack/RPSports/RPBowScene/RPBowLane.h>
+#include <Pack/RPSports/RPBowScene/RPBowLaneCollision.h>
 #include <Pack/RPSports/RPBowScene/RPBowLaneNagitaoshi.h>
 #include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 #include <Pack/RPKernel.h>
@@ -11,25 +12,6 @@
 // NOTE: No official symbols exist for this unit. It holds the collision tests
 // of the standard Bowling lane. Names are guesses.
 // The functions are in reverse order: the compiler emits them last to first.
-
-struct RPBowBoundsPair;
-
-// One lane collision result
-struct RPBowLaneHit {
-    nw4r::math::VEC3 normal; // at 0x0
-    f32 depth;               // at 0xC
-    int type;                // at 0x10
-    nw4r::math::VEC3 pos;    // at 0x14
-};
-
-// The result of the sphere test against one triangle
-struct RPBowWallContact {
-    nw4r::math::VEC3 pos;    // at 0x0
-    nw4r::math::VEC3 normal; // at 0xC
-    f32 depth;               // at 0x18
-    u16 attribute;           // at 0x1C
-    u8 _1E[0xA];
-};
 
 // The part of a pin that these tests read as integers and flags. The shared
 // header still types these members as floats.
@@ -59,51 +41,11 @@ struct RPBowPinHitState {
 
 #define PIN_HIT(pPin) reinterpret_cast<RPBowPinHitState*>(pPin)
 #define PIN_BOUNDS(pPin) reinterpret_cast<RPBowBoundsPair*>(pPin)
-#define LANE_BALL reinterpret_cast<RPSportsUtlModelRigid*>(unkPtr_0x18)
-#define BALL_POS static_cast<EGG::Vector3f&>(LANE_BALL->GetPos())
-#define BALL_VEL static_cast<EGG::Vector3f&>(LANE_BALL->GetVec1C())
-
-// The protected members of the ball that these tests use
-struct RPBowBallView {
-    u8 _00[0x6C];
-    f32 radius;         // at 0x6C
-    u8 _70[0x70];
-    EGG::Vector3f spin; // at 0xE0
-};
-
-#define BALL_VIEW reinterpret_cast<RPBowBallView*>(unkPtr_0x18)
-
-bool CheckBallLaneIntersection(f32* pPos, f32 radius);
-
 extern RPBowWallTriangle lbl_804AA0B8[4];
 
 extern "C" {
 extern f32 lbl_804BF9C0;
 extern f32 lbl_804BF9C4;
-
-void fn_8031617C(void* pSound, int type, f32 strength, f32 pitch);
-void fn_803281C4(PinPhysicsBody* pBody, const nw4r::math::VEC3& rPoint,
-                 const nw4r::math::VEC3& rForce, f32 scale, int linear,
-                 int angular);
-void fn_80328918(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
-void fn_8032889C(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
-void fn_8032A3C0(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
-                 f32* pValue, nw4r::math::VEC3* pVec2);
-bool fn_80323734(void* pLane, const nw4r::math::VEC3* pPos,
-                 const BowlingPhysicsData* pData);
-void fn_80315998(void* pSound, u32 id, int num, f32 strength);
-void fn_80315A88(void* pSound, u32 id, int type, f32 strength);
-void fn_80315C58(void* pSound, u32 id, int type, f32 strength);
-void fn_80315F14(void* pSound, int type, f32 strength);
-void fn_80316070(void* pSound, int type, f32 strength);
-int fn_80329354(LaneBvhData* pBvhData, RPBowLaneHit* pOut, int maxHits,
-                const nw4r::math::VEC3* pPos, BOOL allowType3,
-                BOOL useAltQuery, f32 radius);
-BOOL fn_803349E0(RPBowWallContact* pHit, const nw4r::math::VEC3* pPos,
-                 const nw4r::math::VEC3* pVertex,
-                 const nw4r::math::VEC3* pFace, const nw4r::math::VEC3* pEdge0,
-                 const nw4r::math::VEC3* pEdge1,
-                 const nw4r::math::VEC3* pEdge2, f32 radius, f32 height);
 }
 
 /**
@@ -712,31 +654,6 @@ void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
         }
     }
 #undef PIN
-}
-
-static inline const f32& GetBallRadius(const RPBowBallView* pBall) {
-    return pBall->radius;
-}
-
-// The original's conversion from VEC3 copies the components one by one. The
-// shared Vector3f constructor copies whole words.
-struct RPBowVector : public EGG::Vector3f {
-    RPBowVector(const nw4r::math::VEC3& rVec)
-        : EGG::Vector3f(rVec.x, rVec.y, rVec.z) {}
-};
-
-static inline void SetContactPlane(ThrowPosState_A* pContact,
-                                   const nw4r::math::VEC3& rNormal,
-                                   f32 depth) {
-    pContact->field_0C = rNormal.x;
-    pContact->field_10 = rNormal.y;
-    pContact->field_14 = rNormal.z;
-    pContact->field_18 = depth;
-}
-
-static inline nw4r::math::VEC3 GetThrowPos(const ThrowContext* pThrow) {
-    return nw4r::math::VEC3(pThrow->ballMtx._03, pThrow->ballMtx._13,
-                            pThrow->ballMtx._23);
 }
 
 /**
