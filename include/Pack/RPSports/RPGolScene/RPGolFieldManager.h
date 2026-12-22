@@ -1,0 +1,66 @@
+#ifndef RP_SPORTS_GOL_FIELD_MANAGER_H
+#define RP_SPORTS_GOL_FIELD_MANAGER_H
+#include <Pack/types_pack.h>
+
+#include <Pack/RPSports/RPGolScene/RPGolDebugObject.h>
+
+//! @addtogroup rp_gol
+//! @{
+
+// Forward declarations
+class RPGolCameraBase;
+
+// NOTE: Only the class name is official (from the unit name). The rest are
+// guesses.
+
+/**
+ * @brief Owner of the course models
+ */
+class RPGolFieldManager : public RPGolDebugObject {
+public:
+    static void CreateInstance();
+    static void DestroyInstance();
+    static RPGolFieldManager* GetInstance() {
+        return spInstance;
+    }
+
+    void LoadResource();
+    void Reset();
+    void PreCalc();
+    void Calc();
+    void PostCalc();
+    /**
+     * @brief Updates the models (also while the game is stopped)
+     */
+    void CalcModel();
+    /**
+     * @brief Sets up the course, once every manager is reset
+     */
+    void SetupFirst();
+    /**
+     * @brief Moves the training objects to the start of a shot
+     */
+    void SetupTraining();
+    /**
+     * @brief Moves the course objects to the start of a shot
+     *
+     * @param player Player that takes the shot
+     */
+    void SetupShot(int player);
+
+    void fn_80292678(RPGolCameraBase* pCamera);
+
+private:
+    virtual ~RPGolFieldManager(); // at 0x8
+
+    RPGolFieldManager();
+
+    // TODO: not mapped yet
+    char unk4[0xA8 - 0x4]; // at 0x4
+
+    static RPGolFieldManager* spInstance;
+};
+
+//! @}
+
+#endif

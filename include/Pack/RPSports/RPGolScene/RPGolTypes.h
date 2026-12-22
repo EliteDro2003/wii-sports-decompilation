@@ -1,0 +1,47 @@
+#ifndef RP_SPORTS_GOL_TYPES_H
+#define RP_SPORTS_GOL_TYPES_H
+#include <Pack/types_pack.h>
+
+#include <nw4r/math.h>
+
+//! @addtogroup rp_gol
+//! @{
+
+// NOTE: No official symbols exist for these types. All names are guesses. Golf
+// uses its own vectors: unlike the nw4r ones, they have a destructor.
+
+/**
+ * @brief 2D vector
+ */
+struct RPGolVec2 : public nw4r::math::VEC2 {
+    RPGolVec2() {}
+    RPGolVec2(f32 fx, f32 fy) : nw4r::math::VEC2(fx, fy) {}
+    ~RPGolVec2() {}
+};
+
+/**
+ * @brief 3D vector
+ */
+struct RPGolVec3 : public nw4r::math::VEC3 {
+    RPGolVec3() {}
+    RPGolVec3(f32 fx, f32 fy, f32 fz) : nw4r::math::VEC3(fx, fy, fz) {}
+    RPGolVec3(const nw4r::math::_VEC3& rVec) : nw4r::math::VEC3(rVec) {}
+    ~RPGolVec3() {}
+};
+
+/**
+ * @brief Orientation stored as three axis vectors (the columns of a rotation
+ * matrix)
+ */
+struct RPGolDir {
+    RPGolDir() {}
+    ~RPGolDir() {}
+
+    nw4r::math::VEC3 x; // at 0x0
+    nw4r::math::VEC3 y; // at 0xC
+    nw4r::math::VEC3 z; // at 0x18
+};
+
+//! @}
+
+#endif
