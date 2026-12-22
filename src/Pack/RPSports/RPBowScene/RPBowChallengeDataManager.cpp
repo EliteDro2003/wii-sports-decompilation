@@ -151,12 +151,13 @@ int fn_80340C34(RPBowLaneVariant* pLane) {
  * @param obstacleSetIdx Index of the active obstacle set
  * @param useDirectMapping Flag to bypass the mapping array and use direct indexing
  */
-void UpdatePinHitState(PinStatus* pPinStatus, RPBowChallengeDataManager* pMgr, u32 obstacleSetIdx, u32 useDirectMapping) {
-    pPinStatus->pinBits[3] = 0;
-    pPinStatus->pinBits[2] = 0;
-    pPinStatus->pinBits[1] = 0;
-    pPinStatus->pinBits[0] = 0;
-    pPinStatus->pinCount = 10;
+PinStatus UpdatePinHitState(RPBowChallengeDataManager* pMgr, u32 obstacleSetIdx, u32 useDirectMapping) {
+    PinStatus pins;
+    pins.pinBits[3] = 0;
+    pins.pinBits[2] = 0;
+    pins.pinBits[1] = 0;
+    pins.pinBits[0] = 0;
+    pins.pinCount = 10;
 
     const u32 pinMapping[10] = {0, 2, 1, 5, 4, 3, 9, 8, 7, 6};
 
@@ -164,10 +165,11 @@ void UpdatePinHitState(PinStatus* pPinStatus, RPBowChallengeDataManager* pMgr, u
         u32 targetPin = useDirectMapping ? i : pinMapping[i];
         if (pMgr->dataPtr[obstacleSetIdx].pins[targetPin].hitTimer >= -1000.0f) {
             if (pMgr->dataPtr[obstacleSetIdx].pins[targetPin].unk_04 >= -1000.0f) {
-                pPinStatus->pinBits[i / 30] |= (1 << (i % 30));
+                pins.pinBits[i / 30] |= (1 << (i % 30));
             }
         }
     }
+    return pins;
 }
 
 /**

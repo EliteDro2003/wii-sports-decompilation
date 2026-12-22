@@ -127,7 +127,7 @@ void RPBowNPCBall::removeBallFromRack(s32 index) {
  * @param index Ball index
  * @return Non-zero if the ball is resting on the rack, 0 otherwise
  */
-u8 RPBowNPCBall::isBallOnRack(s32 index) {
+bool RPBowNPCBall::isBallOnRack(s32 index) {
     return mBalls[index].mIsOnRack;
 }
 
