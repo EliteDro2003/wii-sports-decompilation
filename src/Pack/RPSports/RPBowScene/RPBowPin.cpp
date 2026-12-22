@@ -286,18 +286,6 @@ void fn_80329E04(PinPhysicsBody* pBody) {
     pBody->restMtx = mtx;
 }
 
-static inline void DrawBall(const nw4r::math::VEC3& rPos, f32 radius,
-                            GXColor color) {
-    nw4r::math::MTX34 mtx;
-    nw4r::math::MTX34Identity(&mtx);
-
-    nw4r::math::VEC3 scale(radius, radius, radius);
-    nw4r::math::MTX34Scale(&mtx, &scale, &mtx);
-    nw4r::math::MTX34Trans(&mtx, &rPos, &mtx);
-
-    EGG::DrawGX::DrawDLWorld(EGG::DrawGX::DL_SPHERE_8X16, mtx, color);
-}
-
 /**
  * @brief Draws the pin's debug view
  *
@@ -307,44 +295,64 @@ static inline void DrawBall(const nw4r::math::VEC3& rPos, f32 radius,
  */
 void fn_80329658(PinPhysicsBody* pBody, BOOL showSpheres, BOOL showOutline,
                  BOOL showState) {
+    GXColor color;
+    nw4r::math::VEC3 line[2];
+    nw4r::math::MTX34 mtx;
     nw4r::math::MTX34 bodyMtx = GetBodyMtx(*pBody);
     nw4r::math::MTX34 invMtx;
     nw4r::math::MTX34Inv(&invMtx, &bodyMtx);
-
-    nw4r::ut::Color color;
 
     if (showState) {
         EGG::DrawGX::BeginDrawSphere();
 
         if (GetRunState(pBody).field_0x264 != 0) {
             color.r = 255; color.g = 255; color.b = 0; color.a = 96;
-            DrawBall(pBody->state.position +
-                         pBody->state.basisY *
-                             (0.5f + (pBody->field_0x168 - pBody->field_0x16C)) +
-                         pBody->state.basisX * -0.5f,
-                     0.5f, color);
+
+            nw4r::math::MTX34Identity(&mtx);
+            nw4r::math::VEC3 scale(0.5f, 0.5f, 0.5f);
+            nw4r::math::MTX34Scale(&mtx, &scale, &mtx);
+            nw4r::math::VEC3 pos =
+                pBody->state.position +
+                pBody->state.basisY *
+                    (0.5f + (pBody->field_0x168 - pBody->field_0x16C)) +
+                pBody->state.basisX * -0.5f;
+            nw4r::math::MTX34Trans(&mtx, &pos, &mtx);
+            EGG::DrawGX::DrawDLWorld(EGG::DrawGX::DL_SPHERE_8X16, mtx, color);
         }
 
         if (pBody->isSettled) {
-            color.r = 0; color.g = 255; color.b = 0; color.a = 96;
-            DrawBall(pBody->state.position +
-                         pBody->state.basisY *
-                             (0.5f + (pBody->field_0x168 - pBody->field_0x16C)) +
-                         pBody->state.basisX * 0.5f,
-                     0.5f, color);
+            color.r = 0; color.g = 0; color.b = 255; color.a = 96;
+
+            nw4r::math::MTX34Identity(&mtx);
+            nw4r::math::VEC3 scale(0.5f, 0.5f, 0.5f);
+            nw4r::math::MTX34Scale(&mtx, &scale, &mtx);
+            nw4r::math::VEC3 pos =
+                pBody->state.position +
+                pBody->state.basisY *
+                    (0.5f + (pBody->field_0x168 - pBody->field_0x16C)) +
+                pBody->state.basisX * 0.5f;
+            nw4r::math::MTX34Trans(&mtx, &pos, &mtx);
+            EGG::DrawGX::DrawDLWorld(EGG::DrawGX::DL_SPHERE_8X16, mtx, color);
         }
     }
 
     if (showSpheres) {
         EGG::DrawGX::BeginDrawSphere();
-        color.r = 0; color.g = 0; color.b = 255; color.a = 160;
 
         for (int i = 0; i < 8; i++) {
+            color.r = 0; color.g = 0; color.b = 255; color.a = 160;
+
             nw4r::math::VEC3 pos;
             nw4r::math::VEC3 move;
             f32 radius;
             fn_8032A3C0(pBody, i, &pos, &radius, &move);
-            DrawBall(nw4r::math::VEC3(pos.x, pos.y, pos.z), radius, color);
+
+            nw4r::math::MTX34Identity(&mtx);
+            nw4r::math::VEC3 scale(radius, radius, radius);
+            nw4r::math::MTX34Scale(&mtx, &scale, &mtx);
+            nw4r::math::VEC3 trans(pos.x, pos.y, pos.z);
+            nw4r::math::MTX34Trans(&mtx, &trans, &mtx);
+            EGG::DrawGX::DrawDLWorld(EGG::DrawGX::DL_SPHERE_8X16, mtx, color);
         }
     }
 
@@ -352,14 +360,12 @@ void fn_80329658(PinPhysicsBody* pBody, BOOL showSpheres, BOOL showOutline,
         EGG::DrawGX::BeginDrawSphere();
 
         for (int i = 0; i < 11; i++) {
-            color.r = 255; color.g = 255; color.b = 0; color.a = 255;
-
             for (int j = 0; j < 16; j++) {
+                color.r = 255; color.g = 255; color.b = 0; color.a = 255;
+
                 f32 angle = 2.0f * (3.14159f * (j / 16.0f));
 
-                nw4r::math::MTX34 mtx;
                 nw4r::math::MTX34Identity(&mtx);
-
                 nw4r::math::VEC3 scale(0.05f, 0.05f, 0.05f);
                 nw4r::math::MTX34Scale(&mtx, &scale, &mtx);
 
@@ -376,18 +382,16 @@ void fn_80329658(PinPhysicsBody* pBody, BOOL showSpheres, BOOL showOutline,
     }
 
     if (showSpheres || showOutline) {
-        nw4r::math::VEC3 line[2];
-
-        color.r = 255; color.g = 0; color.b = 0; color.a = 255;
         CopyVec(line[0], -pBody->state.basisX * 1.6f + pBody->state.position);
         CopyVec(line[1], pBody->state.basisX * 1.6f + pBody->state.position);
+        color.r = 255; color.g = 0; color.b = 0; color.a = 255;
         EGG::DrawGX::BeginDrawLine(EGG::DrawGX::COLORCHAN_COLOR,
                                    EGG::DrawGX::ZMODE_OPA);
         EGG::DrawGX::DrawLine(line, 2, color, 8);
 
-        color.r = 0; color.g = 255; color.b = 0; color.a = 255;
         CopyVec(line[0], -pBody->state.basisZ * 1.6f + pBody->state.position);
         CopyVec(line[1], pBody->state.basisZ * 1.6f + pBody->state.position);
+        color.r = 0; color.g = 255; color.b = 0; color.a = 255;
         EGG::DrawGX::BeginDrawLine(EGG::DrawGX::COLORCHAN_COLOR,
                                    EGG::DrawGX::ZMODE_OPA);
         EGG::DrawGX::DrawLine(line, 2, color, 8);
