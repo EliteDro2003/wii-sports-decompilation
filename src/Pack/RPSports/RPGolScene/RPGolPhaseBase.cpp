@@ -13,7 +13,9 @@
 
 #include <climits>
 
-static const GXColor sWhite = {255, 255, 255, 255};
+static inline GXColor GetWhite() {
+    return (GXColor){255, 255, 255, 255};
+}
 
 RPGolPhaseBase::~RPGolPhaseBase() {}
 
@@ -27,11 +29,11 @@ void RPGolPhaseBase::BeginStep() {
 }
 
 BOOL RPGolPhaseBase::IsStep() const {
-    return mStep == mStepIndex;
+    return mStepIndex == mStep;
 }
 
 BOOL RPGolPhaseBase::Step() {
-    return mStep == mStepIndex++;
+    return mStepIndex++ == mStep;
 }
 
 BOOL RPGolPhaseBase::NextStep() {
@@ -41,54 +43,61 @@ BOOL RPGolPhaseBase::NextStep() {
 }
 
 BOOL RPGolPhaseBase::StepFrame(int frame, bool end) {
+    BOOL active;
+
     if (!Step()) {
-        return FALSE;
+        active = FALSE;
+    } else {
+        if (mStepInit) {
+            mStepTimer = frame;
+            mStepInit = false;
+        }
+
+        if (--mStepTimer < 0) {
+            mStepInit = true;
+            mStep++;
+            active = FALSE;
+        } else {
+            if (end) {
+                mStepTimer = -1;
+            }
+            active = TRUE;
+        }
     }
 
-    if (mStepInit) {
-        mStepTimer = frame;
-        mStepInit = false;
-    }
-
-    if (--mStepTimer < 0) {
-        mStepInit = true;
-        mStep++;
-        return FALSE;
-    }
-
-    if (end) {
-        mStepTimer = -1;
-    }
-
-    return TRUE;
+    return active;
 }
 
-BOOL RPGolPhaseBase::StepWhile(bool active, bool end) {
+BOOL RPGolPhaseBase::StepWhile(bool condition, bool end) {
+    BOOL active;
+
     if (!Step()) {
-        return FALSE;
+        active = FALSE;
+    } else {
+        if (mStepInit) {
+            mStepInit = false;
+            mStepTimer = INT_MAX;
+        }
+
+        if (--mStepTimer < 0 || !condition) {
+            mStepInit = true;
+            mStep++;
+            active = FALSE;
+        } else {
+            if (end) {
+                mStepTimer = -1;
+            }
+            active = TRUE;
+        }
     }
 
-    if (mStepInit) {
-        mStepInit = false;
-        mStepTimer = INT_MAX;
-    }
-
-    if (--mStepTimer < 0 || !active) {
-        mStepInit = true;
-        mStep++;
-        return FALSE;
-    }
-
-    if (end) {
-        mStepTimer = -1;
-    }
-
-    return TRUE;
+    return active;
 }
 
 void RPGolPhaseBase::StartWipe() {
-    GXColor color = sWhite;
-    RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartFade(2, 0, color);
+    RPSportsWipeText3D* pWipe =
+        RPSportsBaseScene::GetInstance()->GetWipeText3D();
+    pWipe->StartFade(2, 0, GetWhite());
 }
 
 BOOL RPGolPhaseBase::IsWipeEnd() {

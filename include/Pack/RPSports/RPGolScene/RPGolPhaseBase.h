@@ -60,30 +60,30 @@ protected:
     /**
      * @brief Tests whether the next step is active, while a condition holds
      *
-     * @param active Whether the step goes on
+     * @param condition Whether the step goes on
      * @param end Whether to end the step on the next frame
      */
-    BOOL StepWhile(bool active, bool end);
+    BOOL StepWhile(bool condition, bool end);
     /**@}*/
 
     /**
      * @name Shared scene layouts
      */
     /**@{*/
-    static void StartWipe();
-    static BOOL IsWipeEnd();
-    static void OpenPlayerIntro();
-    static bool IsPlayerIntroClosed();
-    static void StartGameStart(u32 type);
-    static bool IsGameStartEnd();
-    static void EndGameStart();
-    static bool IsGameStartEnd2();
+    void StartWipe();
+    BOOL IsWipeEnd();
+    void OpenPlayerIntro();
+    bool IsPlayerIntroClosed();
+    void StartGameStart(u32 type);
+    bool IsGameStartEnd();
+    void EndGameStart();
+    bool IsGameStartEnd2();
     /**@}*/
 
     /**
      * @brief Tests whether the current player pressed the A Button
      */
-    static bool IsPressA();
+    bool IsPressA();
 
     /**
      * @brief Ends a training or fitness event
