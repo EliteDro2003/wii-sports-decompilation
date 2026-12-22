@@ -342,6 +342,10 @@ BOOL RPTnsSwing::IsHit(const nw4r::math::VEC3* pBallPos) const {
 
     // TODO: Not matched. The original has DEG_TO_RAD in f1 and 4.0f in f3 here
     // and loads mAngle last; this swaps the two registers.
+    // No effect: any order of the locals, angles written in the call, inline
+    // helpers for the center, the degrees or mAngle, pointers and references to
+    // mAngle and DEG_TO_RAD. Worse: *= for the angles, the center after the
+    // angles or through its constructor, all of this in an inline function.
     f32 angleRange = 4.0f * RPUtlDirMath::DEG_TO_RAD;
     f32 pitchRange = 120.0f * RPUtlDirMath::DEG_TO_RAD;
     return IsInArea(&ballPos, &center, mAngle, 5.0f, 25.0f, pitchRange,
