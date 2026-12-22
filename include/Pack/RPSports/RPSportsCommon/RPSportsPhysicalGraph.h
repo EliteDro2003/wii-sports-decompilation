@@ -2,6 +2,8 @@
 #define RP_SPORTS_COMMON_PHYSICAL_GRAPH_H
 #include <Pack/types_pack.h>
 
+#include <cmath>
+
 #include <egg/core.h>
 #include <nw4r/lyt.h>
 #include <nw4r/math.h>
@@ -255,6 +257,15 @@ private:
 
     BOOL IsFinishedToday() const;
     int GetLineOffset() const;
+    f32 GetHeight() const {
+        return std::fabs(mBounds[EBound_RB].y - mBounds[EBound_LT].y);
+    }
+    const nw4r::math::VEC2& GetBound(int i) const {
+        return mBounds[i];
+    }
+    f32 GetBottom() const {
+        return mBounds[EBound_LT].y;
+    }
 
 private:
     Triangle mTriangle;                            // at 0x0

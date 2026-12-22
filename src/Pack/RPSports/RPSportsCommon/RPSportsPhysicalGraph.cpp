@@ -334,10 +334,12 @@ void RPSportsPhysicalGraph::LoadMonths() {
 }
 
 void RPSportsPhysicalGraph::MergeMonths() {
+    Month* pDst;
+    Month* pSrc;
+    int max;
     int num = 0;
     int last = 0;
-
-    int max = mMonthCounts[0];
+    max = mMonthCounts[0];
     if (max != 0) {
         if (max < 4) {
             max = 4;
@@ -346,60 +348,64 @@ void RPSportsPhysicalGraph::MergeMonths() {
         max = 4;
     }
 
-    Month* pSrc = mDayMonths;
-    Month* pDst = mMergedMonths;
+    pSrc = mDayMonths;
+    pDst = mMergedMonths;
 
     // Join each pair of days once there are too many points
     for (int i = 0; i < MONTH_MAX; i++) {
-        pDst[i].isValid = true;
-        pDst[i].num = pSrc[i].num;
+        Month& rSrc = pSrc[i];
+        Month& rDst = pDst[i];
 
-        for (int j = pSrc[i].num; j >= 0; j -= 2) {
+        rDst.isValid = true;
+        rDst.num = rSrc.num;
+
+        for (int j = rSrc.num; j >= 0; j -= 2) {
             int prev = j - 1;
             if (prev < 0) {
                 prev = 0;
             }
 
-            int age = pSrc[i].points[j].age;
-            bool valid = pSrc[i].points[j].isValid;
-            int prevAge = pSrc[i].points[prev].age;
-            bool prevValid = pSrc[i].points[prev].isValid;
+            bool valid = rSrc.points[j].isValid;
+            int age = rSrc.points[j].age;
+            bool prevValid = rSrc.points[prev].isValid;
+            int prevAge = rSrc.points[prev].age;
 
             if (valid == true && prevValid == true) {
                 int average = (age + prevAge) / 2;
 
                 if (num >= max) {
-                    pDst[i].points[j].isValid = false;
-                    pDst[i].points[prev].isValid = true;
+                    rDst.points[j].isValid = false;
+                    rDst.points[prev].isValid = true;
 
-                    int merged;
                     if (last < average) {
-                        merged = age < prevAge ? prevAge : age;
+                        prevAge = age < prevAge ? prevAge : age;
                     } else {
-                        merged = age < prevAge ? age : prevAge;
+                        if (age < prevAge) {
+                            prevAge = age;
+                        }
                     }
-                    pDst[i].points[prev].age = merged;
+                    rDst.points[prev].age = prevAge;
                 }
 
                 num += 2;
-                last = pDst[i].points[prev].age;
+                last = rDst.points[prev].age;
             } else if (valid == true && !prevValid) {
                 if (num >= max) {
-                    pDst[i].points[j].isValid = false;
-                    pDst[i].points[prev].isValid = true;
+                    rDst.points[j].isValid = false;
+                    rDst.points[prev].isValid = true;
                 }
 
-                pDst[i].points[prev].age = age;
+                rDst.points[prev].age = age;
                 last = age;
                 num++;
             } else if (!valid && prevValid == true) {
-                pDst[i].points[j].isValid = false;
-                pDst[i].points[prev].isValid = true;
-                pDst[i].points[prev].age = prevAge;
+                rDst.points[j].isValid = false;
+                rDst.points[prev].isValid = true;
+                rDst.points[prev].age = prevAge;
                 last = prevAge;
             } else {
-                pDst[i].points[j].isValid = false;
-                pDst[i].points[prev].isValid = false;
+                rDst.points[j].isValid = false;
+                rDst.points[prev].isValid = false;
             }
         }
     }
@@ -407,6 +413,7 @@ void RPSportsPhysicalGraph::MergeMonths() {
     // Keep the newest points as they are
     num = 0;
     int limit = max;
+    int nextMax = max + 1;
     for (int i = 0; i < MONTH_MAX; i++) {
         pDst[i].isValid = true;
 
@@ -420,10 +427,11 @@ void RPSportsPhysicalGraph::MergeMonths() {
                 pDst[i].points[j].age = pSrc[i].points[j].age;
                 num++;
 
-                if (num == limit && (pSrc[i].num - j) % 2 == 0 &&
+                int odd = (pSrc[i].num - j) % 2;
+                if (num == limit && odd == 0 &&
                     j - 1 >= 0 &&
                     pSrc[i].points[j - 1].isValid == true) {
-                    limit = max + 1;
+                    limit = nextMax;
                 }
             }
         }
@@ -444,16 +452,12 @@ void RPSportsPhysicalGraph::CalcMonth(Month* pMonth, int range) {
         f32 height = std::fabs(mBounds[EBound_RB].y - mBounds[EBound_LT].y);
         nw4r::math::VEC2 base;
         base.x = min;
-        base.y = mBounds[EBound_LT].y;
+        base.y = GetBottom();
 
         for (int i = 0; i < pMonth->num; i++) {
             if (pMonth->points[i].isValid == true) {
-                f32 x = min + width * (static_cast<f32>(i) / pMonth->num);
-                f32 y =
-                    base.y + -height * (pMonth->points[i].age - 20) / 60.0f;
-
-                pMonth->points[i].pos.x = x;
-                pMonth->points[i].pos.y = y;
+                pMonth->points[i].pos.x = min + width * (static_cast<f32>(i) / pMonth->num);
+                pMonth->points[i].pos.y = base.y + -height * (pMonth->points[i].age - 20) / 60.0f;
             }
         }
     }
