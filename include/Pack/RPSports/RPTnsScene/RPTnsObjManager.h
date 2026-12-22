@@ -19,6 +19,7 @@ class RPTnsPlayerMoveWalkBase;
 class RPTnsPole;
 class RPTnsTarget;
 class RPTnsWall;
+template <typename T> class RPTnsList;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -82,8 +83,7 @@ public:
     RPTnsNet* mpNets[EObj_NetNum];          // at 0x38
     RPTnsTarget* mpTarget;                  // at 0x44
     RPTnsDemoCameraCtrl* mpDemoCameraCtrl;  // at 0x48
-    void* unk4C; // at 0x4C, linked list (0x28) with 0xC nodes, class not
-                 // written yet
+    RPTnsList<RPTnsObjBase*>* mpEnableList; // at 0x4C
 };
 
 //! @}

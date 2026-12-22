@@ -27,10 +27,20 @@ public:
     virtual void PreCalc();                              // at 0x14
     virtual void Calc();                                 // at 0x1C
     virtual void CalcModel();                            // at 0x24
-    virtual void CollideBall(RPTnsBall* pBall, int arg1); // at 0x34
+    virtual void CollideBall(RPTnsBall* pBall, int isReal); // at 0x34
     virtual void CollidePlayer(RPTnsPlayerMoveWalkBase* pMove,
                                const nw4r::math::VEC3* pPos, int part,
                                void* pArg, f32 radius); // at 0x38
+
+    /**
+     * @brief Tests whether a point is in the strip along a side wall of the
+     * stadium
+     */
+    BOOL IsNearSideWall(const nw4r::math::VEC3* pPos) const;
+
+    RPUtlCollisionChecker* GetCollision() const {
+        return mpCollision;
+    }
 
 private:
     RPUtlModel* mpModel;                // at 0x8
