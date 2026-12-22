@@ -46,6 +46,7 @@ public:
     virtual void VF_0x58();
     virtual nw4r::snd::SoundHandle* StartSound(u32 id,
                                                int actor); // at 0x5C
+    virtual void VF_0x60(u32 id, int arg1); // at 0x60, also plays a sound
 
     /**
      * @brief Plays one of the footstep sounds

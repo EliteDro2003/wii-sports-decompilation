@@ -98,7 +98,7 @@ private:
     struct Blend {
         int anm;               // at 0x0
         int readyAnm;          // at 0x4
-        f32 ready;             // at 0x8, weight of readyAnm against anm
+        f32 ratio;             // at 0x8, weight of anm against readyAnm
         RPTnsFrameCtrl frame;  // at 0xC
         f32 weight;            // at 0x1C
         f32 speed;             // at 0x20, added to weight every frame
@@ -158,6 +158,7 @@ private:
      */
     void SetMotion(int motion, BOOL isForce);
     void GetMotionAnm(int motion, int* pAnm, int* pReadyAnm) const;
+    f32 GetServeWeight() const;
 
 public:
     RPSysKokeshi* mpKokeshi;            // at 0x48
@@ -166,7 +167,7 @@ public:
     RPUtlModel* mpHand;                 // at 0x54, the one without the racket
     f32 mHeadPitch;                     // at 0x58, in degrees
     f32 mHeadYaw;                       // at 0x5C, in degrees
-    f32 mRacketBlend;                   // at 0x60, 0 for the remote, 1 for the hand
+    f32 mRacketBlend;                   // at 0x60, 0 for the hand, 1 for the remote
     GroundPoint mGrounds[cGroundNum];   // at 0x64
     RPTnsPlayerData* mpData;            // at 0xAC
     RPSportsFaceChanger* mpFaceChanger; // at 0xB0

@@ -32,6 +32,10 @@ public:
                                const nw4r::math::VEC3* pPos, int part,
                                void* pArg, f32 radius); // at 0x38
 
+    int GetType() const {
+        return mType;
+    }
+
 private:
     RPUtlModel* mpModel;                // at 0x8
     RPUtlCollisionChecker* mpCollision; // at 0xC
