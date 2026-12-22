@@ -9,10 +9,14 @@
 
 struct CameraAnimNode {
     // total size: 0x74
-    u8 name[0x20];               // offset 0x0, size 0x20
+    char name[0x20];             // offset 0x0, size 0x20
     u32 animType;                // offset 0x20, size 0x4
-    nw4r::math::VEC3 startPos;   // offset 0x24, size 0xC
-    nw4r::math::VEC3 endPos;     // offset 0x30, size 0xC
+    f32 startPosX;               // offset 0x24, size 0x4
+    f32 startPosY;               // offset 0x28, size 0x4
+    f32 startPosZ;               // offset 0x2C, size 0x4
+    f32 endPosX;                 // offset 0x30, size 0x4
+    f32 endPosY;                 // offset 0x34, size 0x4
+    f32 endPosZ;                 // offset 0x38, size 0x4
     f32 startPitch;              // offset 0x3C, size 0x4
     f32 startYaw;                // offset 0x40, size 0x4
     f32 endPitch;                // offset 0x44, size 0x4
@@ -23,7 +27,6 @@ struct CameraAnimNode {
     f32 fov;                     // offset 0x58, size 0x4
     nw4r::math::VEC3 posOffset;  // offset 0x5C, size 0xC
     u8 flags;                    // offset 0x68, size 0x1
-    u8 pad_0x69[3];              // offset 0x69, size 0x3
     f32 normalizationFactor;     // offset 0x6C, size 0x4
     u32 nextNodeIdx;             // offset 0x70, size 0x4
 };
@@ -56,6 +59,7 @@ public:
 
     void resetCameraController();
     void setCameraAnimationNode(s32 nodeIndex);
+    void setupCameraNodes();
     void initCameraAnimations();
     bool isCameraAnimFinished();
     void updateCameraAnimation();
