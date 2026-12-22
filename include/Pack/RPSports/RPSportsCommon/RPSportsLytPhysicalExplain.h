@@ -2,9 +2,8 @@
 #define RP_SPORTS_COMMON_PHYSICAL_EXPLAIN_LYT_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPKernel.h>
-
 #include <egg/core.h>
+#include <nw4r/lyt.h>
 #include <nw4r/math.h>
 
 //! @addtogroup rp_sports
@@ -12,6 +11,11 @@
 
 // Forward declarations
 class RPSportsLayoutButtonMgr;
+class RPSysLayout;
+class RPSysLytAnmObj;
+class RPSysLytResAccessor;
+class RPSysLytTextBox;
+class RPSysMessage;
 class RPUtlLytButton;
 
 /**
@@ -78,6 +82,24 @@ public:
      * @brief Waits for the A button and plays its animation
      */
     void UpdateButton();
+
+private:
+    /**
+     * @brief Starts waiting for the A button
+     */
+    void StartWait();
+
+    /**
+     * @brief Sets the game screen picture for a fitness test event
+     *
+     * @param event Event index
+     */
+    void SetGameScreen(int event);
+
+    /**
+     * @brief Sets up the OK button and the game screen pane
+     */
+    void ResetPanes();
 
 private:
     s32 mState;                         // at 0x4
