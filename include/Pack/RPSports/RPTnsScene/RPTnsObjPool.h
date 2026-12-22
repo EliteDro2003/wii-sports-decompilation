@@ -14,6 +14,11 @@
  * @details The list has a built-in iterator, which stays valid when an element
  * is removed.
  *
+ * NOTE: The node accessors are guesses, but they explain the inlining. MWCC only
+ * expands the calls inside the constructor of RPTnsObjPool when the result stays
+ * within inline_max_size (512 by default). With the accessors, RPTnsBallManager
+ * needs 510 and the next smallest pool 513, as in the original.
+ *
  * @tparam T Element type
  */
 template <typename T> class RPTnsList {
@@ -24,6 +29,19 @@ private:
         Node* pPrev; // at 0x8
 
         Node() : pData(new T), pNext(NULL), pPrev(NULL) {}
+
+        Node* GetNext() const {
+            return pNext;
+        }
+        void SetNext(Node* pNode) {
+            pNext = pNode;
+        }
+        Node* GetPrev() const {
+            return pPrev;
+        }
+        void SetPrev(Node* pNode) {
+            pPrev = pNode;
+        }
     };
 
 public:
@@ -42,17 +60,17 @@ public:
      * @brief Removes every element
      */
     void Clear() {
-        mUsed.pNext = NULL;
-        mUsed.pPrev = NULL;
-        mUnused.pPrev = NULL;
-        mUnused.pNext = mpNodes;
+        mUsed.SetNext(NULL);
+        mUsed.SetPrev(NULL);
+        mUnused.SetPrev(NULL);
+        mUnused.SetNext(mpNodes);
 
         Node* pNode = mpNodes;
         do {
-            pNode->pNext = pNode + 1;
+            pNode->SetNext(pNode + 1);
             pNode++;
         } while (pNode < mpLastNode);
-        pNode->pNext = NULL;
+        pNode->SetNext(NULL);
 
         mpIter = NULL;
         mpIterNext = NULL;
@@ -69,12 +87,12 @@ public:
         }
 
         *pNode->pData = data;
-        pNode->pNext = mUsed.pNext;
-        pNode->pPrev = &mUsed;
-        if (mUsed.pNext != NULL) {
-            mUsed.pNext->pPrev = pNode;
+        pNode->SetNext(mUsed.GetNext());
+        pNode->SetPrev(&mUsed);
+        if (mUsed.GetNext() != NULL) {
+            mUsed.GetNext()->SetPrev(pNode);
         }
-        mUsed.pNext = pNode;
+        mUsed.SetNext(pNode);
         return true;
     }
 
@@ -83,6 +101,8 @@ public:
      * @return The element, or NULL if the list is empty
      */
     T PopFront() {
+        // NOTE: Reading the member directly fixes the registers when the result is
+        // unused (RPTnsAudience::SetRatio)
         T data;
         Node* pNode = mUsed.pNext;
         if (pNode == NULL) {
@@ -99,7 +119,8 @@ public:
      * @return Whether the element was in the list
      */
     bool Remove(T data) {
-        for (Node* pNode = mUsed.pNext; pNode != NULL; pNode = pNode->pNext) {
+        for (Node* pNode = mUsed.GetNext(); pNode != NULL;
+             pNode = pNode->GetNext()) {
             if (*pNode->pData == data) {
                 FreeNode(pNode);
                 return true;
@@ -123,7 +144,7 @@ public:
 
         Node* pNode = mpIter;
         if (pNode == mpIterNext) {
-            mpIterNext = mpIterNext->pNext;
+            mpIterNext = mpIterNext->GetNext();
         }
         PushUnused(pNode);
         return data;
@@ -133,8 +154,8 @@ public:
      * @brief Gets the first element, or NULL if the list is empty
      */
     T GetFirst() const {
-        if (mUsed.pNext != NULL) {
-            return *mUsed.pNext->pData;
+        if (mUsed.GetNext() != NULL) {
+            return *mUsed.GetNext()->pData;
         }
 
         return NULL;
@@ -145,7 +166,7 @@ public:
      */
     void Rewind() {
         mpIter = NULL;
-        mpIterNext = mUsed.pNext;
+        mpIterNext = mUsed.GetNext();
     }
 
     /**
@@ -158,37 +179,37 @@ public:
         }
 
         mpIter = mpIterNext;
-        mpIterNext = mpIter->pNext;
+        mpIterNext = mpIter->GetNext();
         return *mpIter->pData;
     }
 
 private:
     Node* AllocNode() {
-        Node* pNode = mUnused.pNext;
+        Node* pNode = mUnused.GetNext();
         if (pNode != NULL) {
-            mUnused.pNext = pNode->pNext;
+            mUnused.SetNext(pNode->GetNext());
         }
         return pNode;
     }
 
     void Unlink(Node* pNode) {
-        if (pNode->pNext != NULL) {
-            pNode->pNext->pPrev = pNode->pPrev;
+        if (pNode->GetNext() != NULL) {
+            pNode->GetNext()->SetPrev(pNode->GetPrev());
         }
-        if (pNode->pPrev != NULL) {
-            pNode->pPrev->pNext = pNode->pNext;
+        if (pNode->GetPrev() != NULL) {
+            pNode->GetPrev()->SetNext(pNode->GetNext());
         }
     }
 
     void PushUnused(Node* pNode) {
-        pNode->pNext = mUnused.pNext;
-        mUnused.pNext = pNode;
+        pNode->SetNext(mUnused.GetNext());
+        mUnused.SetNext(pNode);
     }
 
     void FreeNode(Node* pNode) {
         Unlink(pNode);
         if (pNode == mpIterNext) {
-            mpIterNext = mpIterNext->pNext;
+            mpIterNext = mpIterNext->GetNext();
         }
         PushUnused(pNode);
     }
@@ -204,6 +225,9 @@ private:
 
 /**
  * @brief Fixed set of objects, each of which is either active or free
+ *
+ * NOTE: The destructor must stay implicit. An explicit one changes the order of
+ * the weak destructors.
  *
  * @tparam T Object type
  */
@@ -226,11 +250,6 @@ public:
         mpFree = new RPTnsList<T*>(mNum);
         FreeAll();
     }
-
-    /**
-     * @brief Destructor
-     */
-    virtual ~RPTnsObjPool() {} // at 0x8
 
     /**
      * @brief Makes every object free
