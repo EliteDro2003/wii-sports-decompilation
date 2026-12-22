@@ -1368,7 +1368,7 @@ config.libs = [
             Object(Matching, "Pack/RPUtility/RPUtlDohMath.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlRigid.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlAccAnalyzer.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlKCol.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlKCol.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlClassBase.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlKColChecker.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlSimpleShadow.cpp"),
