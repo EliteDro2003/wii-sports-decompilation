@@ -22,6 +22,24 @@ public:
 };
 
 /**
+ * @brief Starts an animation on both models, unless it is already playing
+ *
+ * @param anim Animation index
+ */
+inline void RPBowAudience::setAnimation(int anim) {
+    if (mMovement.animationState != anim) {
+        mMovement.animationState = anim;
+
+        for (int i = 0; i < 2; i++) {
+            RPSysKokeshi* pGroup = mModelGroups[mModelGroupSet][i];
+            RPGrpModelAnm* pAnimation =
+                RPGrpModelAccessor::GetModelAnm(pGroup->GetBodyModel());
+            pAnimation->StartBlend(RPGrpModelAnm::Anm_Chr, anim, 60.0f, 0.0f);
+        }
+    }
+}
+
+/**
  * @brief Destructor
  */
 RPBowAudience::~RPBowAudience() {}
@@ -82,15 +100,8 @@ void RPBowAudience::Reset() {
  */
 void RPBowAudience::reset() {
     mModelGroupSet = 0;
-    *(volatile int*)&mMovement.animationState = -1;
-    *(volatile int*)&mMovement.animationState = 0;
-
-    for (int i = 0; i < 2; i++) {
-        RPSysKokeshi* pGroup = mModelGroups[mModelGroupSet][i];
-        RPGrpModelAnm* pAnimation =
-            RPGrpModelAccessor::GetModelAnm(pGroup->GetBodyModel());
-        pAnimation->StartBlend(RPGrpModelAnm::Anm_Chr, 0, 60.0f, 0.0f);
-    }
+    mMovement.animationState = -1;
+    setAnimation(0);
 
     memset(&mMovement, 0, 0x30);
 
@@ -162,16 +173,7 @@ void RPBowAudience::updateMovement(nw4r::math::VEC3* pOutPosition,
             mMovement.position.z = pConfig->laneZPositions[mConfigIndex];
         }
 
-        if (mMovement.animationState != 1) {
-            mMovement.animationState = 1;
-            for (int i = 0; i < 2; i++) {
-                RPSysKokeshi* pGroup = mModelGroups[mModelGroupSet][i];
-                RPGrpModelAnm* pAnimation =
-                    RPGrpModelAccessor::GetModelAnm(pGroup->GetBodyModel());
-
-                pAnimation->StartBlend(RPGrpModelAnm::Anm_Chr, 1, 60.0f, 0.0f);
-            }
-        }
+        setAnimation(1);
 
         if (std::fabs(mMovement.position.x) < pConfig->idleCenterZoneX &&
             (int)pConfig->minStateDuration < mMovement.stateTimer) {
@@ -206,21 +208,13 @@ void RPBowAudience::updateMovement(nw4r::math::VEC3* pOutPosition,
             mIdleState.sub.unk_0x8 = lbl_804BF9F4;
         }
 
-        if (mMovement.animationState != 0) {
-            mMovement.animationState = 0;
-            for (int i = 0; i < 2; i++) {
-                RPSysKokeshi* pGroup = mModelGroups[mModelGroupSet][i];
-                RPGrpModelAnm* pAnimation =
-                    RPGrpModelAccessor::GetModelAnm(pGroup->GetBodyModel());
-
-                pAnimation->StartBlend(RPGrpModelAnm::Anm_Chr, 0, 60.0f, 0.0f);
-            }
-        }
+        setAnimation(0);
 
         NpcIdleStateSub* pRet = fn_8034C95C(&mIdleState);
+        f32 target = pRet->targetRotation;
+        f32 speed = pRet->rotationSpeed;
         localVec = pRet->pos;
-        mMovement.rotation.y +=
-            pRet->rotationSpeed * (pRet->targetRotation - mMovement.rotation.y);
+        mMovement.rotation.y += speed * (target - mMovement.rotation.y);
 
         if ((int)pConfig->minStateDuration < mMovement.stateTimer) {
             if (RPUtlRandom::getU32(pConfig->idleToPatrolChanceDenom) == 0) {

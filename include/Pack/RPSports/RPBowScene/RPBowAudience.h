@@ -38,6 +38,9 @@ public:
     void updateMovement(nw4r::math::VEC3* outPosition, bool* outStateFlag);
     virtual void Draw(nw4r::math::MTX34* pViewMtx);
     virtual void Update();
+
+private:
+    inline void setAnimation(int anim);
 };
 
 struct BackgroundNpcConfig {

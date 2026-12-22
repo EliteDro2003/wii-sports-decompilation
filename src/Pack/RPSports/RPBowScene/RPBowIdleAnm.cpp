@@ -176,11 +176,16 @@ NpcIdleStateSub* fn_8034C95C(NpcIdleState* pIdleState) {
 
     case IDLE_STATE_SPIN_JUMP: {
         if (pIdleState->sub.frameCounter == 0) {
-            pIdleState->sub.field_0x34 = 0.0f;
             pIdleState->sub.field_0x30 = rParams.jumpVelocity +
                               0.2f * (rParams.jumpVelocity *
                                       RPUtlRandom::getF32());
-            pIdleState->sub.field_0x38 = RPUtlRandom::getU32(2) == 0 ? true : false;
+            pIdleState->sub.field_0x34 = 0.0f;
+
+            if (RPUtlRandom::getU32(2) == 0) {
+                pIdleState->sub.field_0x38 = true;
+            } else {
+                pIdleState->sub.field_0x38 = false;
+            }
         }
 
         pIdleState->sub.field_0x34 += rParams.spinRate;
