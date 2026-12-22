@@ -46,9 +46,9 @@ public:
     RPSportsScore GetInitBestScore() const;
     bool IsInitPro() const;
     // 0x801F7B08: sets the training best of the current sport and game.
-    void SetTrainingBest(u16 score);
+    void SetTrainingBest(u16 score) DECOMP_DONT_INLINE;
     // 0x801F7B80: stores a score as the best score.
-    void SetScore(RPSportsScore score);
+    void SetScore(const RPSportsScore& rScore);
     // 0x801F7D58
     RPSportsScore GetBestScore() const;
     // 0x801F7D74, 0x801F7D80
@@ -123,7 +123,7 @@ public:
     u8 mUnk2A[10];                    // at 0x2A
     u8 mNewMedalLevel[5];             // at 0x34
     u8 mFirstChampion;                // at 0x39
-    u8 mUnk3A;                        // at 0x3A
+    bool mIsPerfectGame;              // at 0x3A (set by Bowling)
 };
 
 //! @}
