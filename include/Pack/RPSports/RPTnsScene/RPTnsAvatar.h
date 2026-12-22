@@ -173,7 +173,7 @@ public:
     RPUtlModel* mpHand;                 // at 0x54, the one without the racket
     f32 mHeadPitch;                     // at 0x58, in degrees
     f32 mHeadYaw;                       // at 0x5C, in degrees
-    f32 mRacketBlend;                   // at 0x60, 0 for the hand, 1 for the remote
+    f32 mRacketBlend;                   // at 0x60, 0 is hand, 1 remote
     GroundPoint mGrounds[cGroundNum];   // at 0x64
     RPTnsPlayerData* mpData;            // at 0xAC
     RPSportsFaceChanger* mpFaceChanger; // at 0xB0

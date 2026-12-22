@@ -19,27 +19,10 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsRuleBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsSwing.h>
 #include <Pack/RPUtility.h>
 
 #include <cmath>
-
-// Degrees per radian, defined in RPUtlMath.cpp
-// TODO Find the class it belongs to
-extern const f32 lbl_804C1A24;
-
-// TODO Use RPTnsSwing.h
-class RPTnsSwing {
-public:
-    char unk0[0x8];
-    int mState; // at 0x8
-    char unkC[0x14 - 0xC];
-    f32 unk14; // at 0x14
-    char unk18[0x24 - 0x18];
-    nw4r::math::VEC3 mPos; // at 0x24, of the racket
-    RPUtlDir mDir;         // at 0x30, of the racket
-    char unk54[0x58 - 0x54];
-    BOOL unk58; // at 0x58
-};
 
 //! Position of the racket in the space of the hand
 static const nw4r::math::VEC3 sRacketOffset(0.875f, 0.0f, 0.25f);
@@ -107,7 +90,7 @@ static inline f32 Dot(const nw4r::math::VEC3& rA, const nw4r::math::VEC3& rB) {
 }
 
 static inline f32 RadToDeg(f32 rad) {
-    return rad * lbl_804C1A24;
+    return rad * RPUtlDirMath::RAD_TO_DEG;
 }
 
 /**
@@ -295,7 +278,8 @@ void RPTnsAvatar::Calc() {
 
     mpBody->Calc();
 
-    if (mpPlayer->mpSwing->mState == 3 || mpPlayer->mpSwing->unk58) {
+    if (mpPlayer->mpSwing->mState == RPTnsSwing::EState_None ||
+        mpPlayer->mpSwing->mIsMiss) {
         mRacketBlend -= 0.2f;
         if (mRacketBlend < 0.0f) {
             mRacketBlend = 0.0f;
@@ -313,7 +297,8 @@ void RPTnsAvatar::Calc() {
 
     CalcHead();
 
-    const nw4r::math::MTX34* pRacketMtx = GetRacket()->GetModel()->GetWorldMtx(0);
+    const nw4r::math::MTX34* pRacketMtx =
+        GetRacket()->GetModel()->GetWorldMtx(0);
     RPUtlDirMath::FromMtx(mpHand->ReferPos(), mpHand->ReferDir(), *pRacketMtx);
 
     mpHead->Calc();
@@ -588,7 +573,7 @@ void RPTnsAvatar::CalcRacket() {
                 mtx._21 * sRacketOffset.y + mtx._22 * sRacketOffset.z;
 
     RPTnsSwing* pSwing = mpPlayer->mpSwing;
-    swingDir = pSwing->mDir;
+    swingDir = pSwing->mRacketDir;
 
     if (mpData->mHand != 0) {
         handDir.x.x = -handDir.x.x;
@@ -599,7 +584,7 @@ void RPTnsAvatar::CalcRacket() {
     }
 
     RPTnsRacket* const pRacket = GetRacket();
-    nw4r::math::VEC3Lerp(pRacket->ReferPos(), &handPos, &pSwing->mPos,
+    nw4r::math::VEC3Lerp(pRacket->ReferPos(), &handPos, &pSwing->mRacketPos,
                          mRacketBlend);
     RPUtlDirMath::Lerp(pRacket->ReferDir(), handDir, swingDir, mRacketBlend);
 }
@@ -859,10 +844,10 @@ void RPTnsAvatar::SetMotion(int motion, BOOL isForce) {
         break;
     case EMotion_Serve:
         speed = 1.0f;
-        if (mpPlayer->mpSwing->unk58) {
+        if (mpPlayer->mpSwing->mIsMiss) {
             ratio = 0.0f;
         } else {
-            f32 side = mpPlayer->mpSwing->unk14;
+            f32 side = mpPlayer->mpSwing->mHitPitch;
             if (mpPlayer->mpData->mHand != 0) {
                 side = -side;
             }
