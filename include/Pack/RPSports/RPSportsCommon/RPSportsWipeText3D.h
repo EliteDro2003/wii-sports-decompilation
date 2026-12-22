@@ -95,10 +95,12 @@ public:
     void Calc() {
         mPrevFrame = mFrame;
 
-        if (mNextState != EState_None) {
-            if (mNextState != mState) {
-                mLastState = mState;
-                mState = mNextState;
+        int next = mNextState;
+        if (next != EState_None) {
+            int cur = mState;
+            if (next != cur) {
+                mLastState = cur;
+                mState = next;
             }
 
             mNextState = EState_None;
@@ -116,6 +118,9 @@ public:
         mLastState = mState;
     }
 
+    int GetNext() const {
+        return mNextState;
+    }
     int GetState() const {
         return mState;
     }
@@ -129,6 +134,13 @@ public:
      */
     bool IsPlaying() const {
         return mState == EState_Play || mNextState == EState_Play;
+    }
+
+    /**
+     * @brief Tests whether the object is neither playing nor about to play
+     */
+    bool IsEnd() const {
+        return mState != EState_Play && mNextState != EState_Play;
     }
 };
 
@@ -157,7 +169,10 @@ public:
     virtual void UserDraw() {}       // at 0x14
 
     bool IsPlaying() const {
-        return mState.IsPlaying();
+        return mState.IsPlaying() ? true : false;
+    }
+    bool IsEnd() const {
+        return mState.IsEnd();
     }
 
 protected:
@@ -286,11 +301,7 @@ public:
      * @brief Tests whether the model covers the screen
      */
     bool IsCovered() const {
-        bool covered = false;
-        if (IsPlaying() && mIsCovered) {
-            covered = true;
-        }
-        return covered;
+        return IsPlaying() && mIsCovered;
     }
 
 private:
@@ -594,7 +605,7 @@ public:
     void StartFade(u8 targetNo, int speed, const GXColor& rColor);
     bool IsFadeEnd();
 
-    void StartScene(u8 targetNo, u8 type);
+    void StartScene(u8 targetNo, int type);
     bool IsSceneEnd();
     bool IsSceneCovered();
 
@@ -614,7 +625,7 @@ public:
     void EndScoreWait();
 
     RPGrpView* GetView(int idx) const {
-        return idx != -1 ? mViews[idx].pView : NULL;
+        return mViews[idx].pView;
     }
     const View& GetViewInfo(int idx) const {
         return mViews[idx];

@@ -175,7 +175,7 @@ static const u16 sNumberNum[RPSportsText3DNumber::EType_Max] = {3, 10};
  *
  ******************************************************************************/
 inline RPGrpView* RPSportsWipeObject::GetView() const {
-    return mpParent->GetView(mViewIdx);
+    return mViewIdx != -1 ? mpParent->GetView(mViewIdx) : NULL;
 }
 
 inline bool RPSportsWipeObject::IsCurrentViewID() const {
@@ -199,6 +199,16 @@ inline u8 RPSportsWipeText3D::FindView(u8 targetNo) {
     mViews[idx].targetNo = targetNo;
     mNextView = (mNextView + 1) % VIEW_MAX;
     return idx;
+}
+
+static inline void InitScreen(EGG::Screen* pScreen) {
+    pScreen->SetPosSize(0.0f, 0.0f, EGG::Screen::GetSizeXMax(),
+                        EGG::Screen::GetSizeYMax());
+    pScreen->SetCanvasMode(EGG::Frustum::CANVAS_CC);
+}
+
+static inline f32 Lerp(f32 t, f32 a, f32 b) {
+    return a * (1.0f - t) + b * t;
 }
 
 static inline RPGrpHandle CreateResFile(EGG::Archive* pArchive,
@@ -320,9 +330,9 @@ void RPSportsWipeText3D::Reset() {
     for (int i = 0; i < VIEW_MAX; i++) {
         mViews[i].targetNo = 0;
         mViews[i].pCamera->Identity();
-        mViews[i].pScreen->SetPosSize(0.0f, 0.0f, EGG::Screen::GetSizeXMax(),
-                                      EGG::Screen::GetSizeYMax());
-        mViews[i].pScreen->SetCanvasMode(EGG::Frustum::CANVAS_CC);
+
+        InitScreen(mViews[i].pScreen);
+
         mViews[i].pView->DisableSysCalc();
         mViews[i].flags = 0;
     }
@@ -540,18 +550,18 @@ void RPSportsWipeText3D::StartFade(u8 targetNo, int speed,
 }
 
 bool RPSportsWipeText3D::IsFadeEnd() {
-    return !mpFade->IsPlaying();
+    return mpFade->IsEnd();
 }
 
-void RPSportsWipeText3D::StartScene(u8 targetNo, u8 type) {
+void RPSportsWipeText3D::StartScene(u8 targetNo, int type) {
     u8 idx = FindView(targetNo);
-    mpScene->RPSportsWipeBase::Start(idx, type);
+    mpScene->Start(idx, type);
     mViews[idx].flags |= View::EFlag_Scene;
     mViews[idx].pView->EnableSysCalc();
 }
 
 bool RPSportsWipeText3D::IsSceneEnd() {
-    return !mpScene->IsPlaying();
+    return mpScene->IsEnd();
 }
 
 bool RPSportsWipeText3D::IsSceneCovered() {
@@ -630,7 +640,7 @@ void RPSportsWipeText3D::StopText(int type) {
 }
 
 bool RPSportsWipeText3D::IsTextEnd(int type) {
-    return !mpText[type]->IsPlaying();
+    return mpText[type]->IsEnd();
 }
 
 void RPSportsWipeText3D::StartNumber(u8 targetNo, int type, u16 number, f32 x,
@@ -643,7 +653,7 @@ void RPSportsWipeText3D::StartNumber(u8 targetNo, int type, u16 number, f32 x,
 }
 
 bool RPSportsWipeText3D::IsNumberEnd(int type) {
-    return !mpNumber[type]->IsPlaying();
+    return mpNumber[type]->IsEnd();
 }
 
 inline void RPSportsText3DScore::Start(u8 viewIdx, const int* pNewScore,
@@ -783,9 +793,9 @@ void RPSportsWipeFade::UserDraw() {
     GXLoadTexObj(&texture.GetTexObj(), GX_TEXMAP0);
 
     nw4r::math::VEC3 pos;
-    GetView()->GetScreenToWorld(
-        &pos, nw4r::math::VEC2(-mpScreen->GetWidth() * 0.5f,
-                               -mpScreen->GetHeight() * 0.5f));
+    nw4r::math::VEC2 screenPos(-mpScreen->GetWidth() / 2.0f,
+                               -mpScreen->GetHeight() / 2.0f);
+    GetView()->GetScreenToWorld(&pos, screenPos);
 
     nw4r::math::MTX34 mtx;
     PSMTXScale(mtx, mpScreen->GetWidth(), mpScreen->GetHeight(), 1.0f);
@@ -794,10 +804,10 @@ void RPSportsWipeFade::UserDraw() {
     EGG::DrawGX::BeginDrawScreen(false, true, true);
 
     GXColor color;
-    color.r = 255.0f * (1.0f - mRatio) + mColor.r * mRatio;
-    color.g = 255.0f * (1.0f - mRatio) + mColor.g * mRatio;
-    color.b = 255.0f * (1.0f - mRatio) + mColor.b * mRatio;
-    color.a = 255.0f * (1.0f - mRatio) + 0.0f * mRatio;
+    color.r = Lerp(mRatio, 255.0f, mColor.r);
+    color.g = Lerp(mRatio, 255.0f, mColor.g);
+    color.b = Lerp(mRatio, 255.0f, mColor.b);
+    color.a = Lerp(mRatio, 255.0f, 0.0f);
     EGG::DrawGX::DrawScreenTexture(mtx, color);
 }
 
@@ -962,7 +972,7 @@ bool RPSportsWipeSlide::CalcPlay(int frame) {
     if (mType == 0) {
         anmFrame = frame;
     } else {
-        anmFrame = frame - mNumFrame;
+        anmFrame = mNumFrame - frame;
     }
 
     if (frame == 0) {
@@ -1180,13 +1190,13 @@ void RPSportsText3DBase::CalcVisible() {
 }
 
 f32 RPSportsText3DBase::GetScale() {
-    f32 one = 1.0f;
+    f32 scale = 22.0f;
     f32 min = EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE ? 0.625f
                                                                     : 0.25f;
     f32 t = static_cast<f32>(GetView()->GetScreen()->GetWidth()) /
             static_cast<f32>(EGG::Screen::GetSizeXMax());
 
-    return 22.0f * (min * (1.0f - t) + one * t);
+    return scale * Lerp(t, min, 1.0f);
 }
 
 /******************************************************************************

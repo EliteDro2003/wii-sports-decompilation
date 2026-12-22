@@ -89,6 +89,7 @@ public:
     void SetPosSize(f32 x, f32 y, f32 width, f32 height) {
         mFlags |= FLAG_DIRTY;
         mPosition.x = x;
+        mFlags |= FLAG_DIRTY;
         mPosition.y = y;
         SetSizeX(width);
         SetSizeY(height);
