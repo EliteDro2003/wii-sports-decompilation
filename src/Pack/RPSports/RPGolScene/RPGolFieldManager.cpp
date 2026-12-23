@@ -1115,17 +1115,12 @@ const RPGolVec3& RPGolFieldManager::GetCommonTeePos() {
         .GetPos();
 }
 
-// NOTE: Not matching. The two addi before the call of NormalizeXZ are swapped.
-// Tried about 45 forms: other orders and types of the locals, inline wrappers and
-// getters, a returned vector, and other parameter types of NormalizeXZ.
-// About 40 more: other return types of NormalizeXZ, the light as a local, the loop
-// as an inline, and other ways to copy the direction.
 void RPGolFieldManager::UpdateLight() {
-    RPGolVec3 lightDir = RPGrpModelManager::GetCurrent()
-                             ->GetModelScene(0)
-                             ->GetLightManager()
-                             ->GetLightObj(0)
-                             ->GetDir();
+    const RPGolVec3& lightDir = RPGrpModelManager::GetCurrent()
+                                    ->GetModelScene(0)
+                                    ->GetLightManager()
+                                    ->GetLightObj(0)
+                                    ->GetDir();
     RPGolVec2 dir;
     RPGolMath::NormalizeXZ(&dir, lightDir);
 
