@@ -1330,6 +1330,10 @@ static s16 __joinAccZBits(s16 high, s16 low) {
     return (s16)(high & ~0xFF) | (low & 0xC0);
 }
 
+static s16 __joinAccZLowBits(s16 high, s16 low) {
+    return (s16)(high & 0x30) | (s16)(low & 0x0C);
+}
+
 static s16 __joinPixelBits(s16 high, s16 low) {
     return (s16)(high << 8 & 0xFF00) | (low & 0xFF);
 }
@@ -1446,8 +1450,8 @@ void __a1_3f_data_type(u8 port, u8* pReport) {
 
     pStatus->accY = __joinAccXYBits(pReport[3] << 2, pReport[RPT_BTN0] >> 6) -
                     p->devConfig.accY0g;
-    pStatus->accZ |= (s16)((pReport[RPT_BTN1] >> 1 & 0x30) |
-                           (pReport[RPT_BTN0] >> 3 & 0x0C));
+    pStatus->accZ |=
+        __joinAccZLowBits(pReport[RPT_BTN1] >> 1, pReport[RPT_BTN0] >> 3);
 
     __parseDpdEx(pStatus, RPT3F_DPD2, &pReport[RPT3F_DPD2_OFFSET]);
     __parseDpdEx(pStatus, RPT3F_DPD3, &pReport[RPT3F_DPD3_OFFSET]);
