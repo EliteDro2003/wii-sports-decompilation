@@ -9,8 +9,11 @@ diff, for a person to rewrite.
 How it is fast:
 - The unit is preprocessed once. Every variant is that text with new bodies.
 - Declarations that the function does not need are cut, if its code stays equal.
-- The compiler takes about 0.25 s to start and a few ms per small file, so each
-  call gets many files (-nofail goes on after a file with an error).
+- The compiler takes about 0.25 s to start and 10 to 100 ms per file, so many
+  variants go into one file as renamed copies of the function (see copies.py).
+  What cannot be copied gets a file of its own, many files for each call
+  (-nofail goes on after a file with an error).
+- A form that was compiled as a copy is compiled alone before it counts as best.
 - Objects are compared as instruction words, without a disassembler.
 
 New locals get the type __typeof__(expression), which this compiler knows. The
@@ -35,6 +38,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher, unified_diff
 from typing import Callable, Dict, FrozenSet, Iterator, List, Optional, Set, Tuple
 
+import copies
 import cpp_tree as ct
 import flip_check
 import match
@@ -42,6 +46,8 @@ import ppc_object
 from cpp_tree import Node, Path, get, put, show, walk
 
 MIN_FREE_GB = 6.0
+MAX_CHAINS = 8         # searches that share the compiler calls of one job
+STEP_SECONDS = 1.5     # what one compiler call should take at most, about
 MASKED_WEIGHT = 4      # a line that differs even without its registers
 SIZE_WEIGHT = 0.02     # per changed line of source, so plain forms win
 # Stands for "some inline function returns this": a hint, not a form to keep.
@@ -137,7 +143,7 @@ def describe(code: str, c: Chunk):
 class Unit:
     """The preprocessed text of a unit and the ways to compile variants of it."""
 
-    def __init__(self, unit: str, tmp: str):
+    def __init__(self, unit: str, tmp: str, source: Optional[str] = None):
         self.also: Set[str] = set()  # more functions to keep when the text is cut
         self.unit, self.tmp = unit, tmp
         command = match.compile_command(unit)
@@ -159,10 +165,10 @@ class Unit:
         self.command = [*short, "-w", "off", "-nofail"]
         self.is_c = "-lang=c" in short or not any(a.startswith("-lang") for a in short) and \
             match.source_path(unit).endswith(".c")
-        self.text = self.preprocess(full, prefix)
+        self.text = self.preprocess(full, prefix, source or match.source_path(unit))
 
-    def preprocess(self, command: List[str], prefix: str) -> str:
-        source = os.path.abspath(match.source_path(self.unit)).replace("\\", "/")
+    def preprocess(self, command: List[str], prefix: str, source: str) -> str:
+        source = os.path.abspath(source).replace("\\", "/")
         text = ""
         if prefix:  # the header in plain text instead of the compiled one
             path = os.path.join(match.ROOT, "include", os.path.splitext(prefix)[0] + ".pch")
@@ -182,6 +188,22 @@ class Unit:
 
     def compile(self, texts: List[str], folder: str) -> List[Optional[bytes]]:
         """The object of each text, or None where it does not compile."""
+        answers = self.run_compiler(texts, folder)
+        self.message = "".join(m for _, m in answers)
+        return [obj for obj, _ in answers]
+
+    def finish(self, job: copies.Compile, folder: str) -> list:
+        """Runs a compile to its end."""
+        answers = None
+        while True:
+            try:
+                texts = job.send(answers)
+            except StopIteration as e:
+                return e.value
+            answers = self.run_compiler(texts, folder)
+
+    def run_compiler(self, texts: List[str], folder: str) -> copies.Answer:
+        """The object of each text, and what the compiler said about it."""
         os.makedirs(folder, exist_ok=True)
         stem = os.path.basename(self.unit)
         sources = []
@@ -195,10 +217,11 @@ class Unit:
         for o in objects:
             if os.path.exists(o):
                 os.remove(o)
+        message = ""
         try:
             r = subprocess.run([*self.command, "-c", "-o", folder, *sources], cwd=match.ROOT, timeout=120,
                                capture_output=True, creationflags=match.LOW_PRIORITY)
-            self.message = (r.stdout + r.stderr).decode("cp932", "replace")
+            message = (r.stdout + r.stderr).decode("cp932", "replace")
         except subprocess.TimeoutExpired:
             pass
         out: List[Optional[bytes]] = []
@@ -208,13 +231,20 @@ class Unit:
                     out.append(f.read())
             else:
                 out.append(None)
-        return out
+        if len(texts) == 1:
+            return [(out[0], message)]
+        said, now = [""] * len(texts), 0
+        for line in message.splitlines(True):
+            if m := re.match(r"#\s+File: .*\bv(\d+)\.cpp\s*$", line):
+                now = int(m.group(1))
+            said[now] += line
+        return list(zip(out, said))
 
-    def trims(self, symbol: str, same: Callable[[bytes], bool]) -> Tuple[str, str]:
+    def trims(self, symbol: str, same: Callable[[bytes], bool], keep: Set[str] = frozenset()) -> Tuple[str, str]:
         """The shortest form of the unit that gives the same code for one function."""
         folder = os.path.join(self.tmp, "trim")
         for strings in (False, True):
-            extra: Set[str] = set()
+            extra: Set[str] = set(keep)
             for _ in range(8):
                 text = self.cut(symbol, strings, extra)
                 obj, = self.compile([text], folder)
@@ -1300,13 +1330,17 @@ def parts(tokens) -> List[list]:
 
 class Search:
     def __init__(self, unit: str, function: str, helpers: List[str], jobs: int, seed: int, tmp: str,
-                 use_flips: bool = True, start: Optional[str] = None, also: Tuple[str, ...] = ()):
+                 use_flips: bool = True, start: Optional[str] = None, also: Tuple[str, ...] = (),
+                 use_copies: bool = True, u: Optional[Unit] = None, keep: Set[str] = frozenset()):
+        """u, keep: for try_many.py, a prepared unit and the names that its variants use."""
         self.jobs, self.seed, self.tmp = jobs, seed, tmp
-        self.u = Unit(unit, tmp)
+        self.u = u or Unit(unit, tmp)
         self.wrap = "" if self.u.is_c else WRAP
         self.lock = threading.Lock()
         self.seen: Set[int] = set()
-        self.tried = self.failed = self.same = 0
+        self.tried = self.failed = self.same = self.wrong = 0
+        self.known: Dict[tuple, Tuple[int, int]] = {}  # the score of each code
+        self.use_copies = use_copies
         self.stop = False
         self.offsets: Dict[int, int] = {}
 
@@ -1340,8 +1374,9 @@ class Search:
 
         def same(data: bytes) -> bool:
             return self.string_offsets(ppc_object.Object(data, self.constants)) is not None
-        self.how, self.text = self.u.trims(self.symbol(), same)
-        self.text = self.cached(self.text, jobs, same)
+        self.how, self.text = self.u.trims(self.symbol(), same, keep)
+        if u is None:
+            self.text = self.cached(self.text, jobs, same)
         obj, = self.u.compile([self.text], os.path.join(tmp, "trim"))
         self.offsets = self.string_offsets(ppc_object.Object(obj, self.constants)) or {}
         self.prepare(helpers, use_flips)
@@ -1407,7 +1442,7 @@ class Search:
 
     def find(self, obj: ppc_object.Object) -> Optional[ppc_object.Code]:
         """The functions in an object of the cut unit, where overloads can be missing."""
-        codes = []
+        codes: List[Optional[ppc_object.Code]] = []
         for wanted in self.keys:
             if (key := obj.keys.get(self.symbol(wanted))) is None:
                 same = [k for k in obj.functions if k[0] == wanted[0]]
@@ -1415,8 +1450,14 @@ class Search:
                     return None
                 key = same[min(wanted[1], len(same) - 1)]
             codes.append(obj.code(key))
+        return self.joined(codes)
+
+    def joined(self, codes: List[Optional[ppc_object.Code]]) -> Optional[ppc_object.Code]:
+        """The scored functions as one, with the string offsets of the whole unit."""
+        if None in codes:
+            return None
         code = join(codes)
-        if self.offsets and code:
+        if self.offsets:
             for tokens in (code.tokens, code.masked):
                 for i, (word, name) in enumerate(tokens):
                     if word >> 26 == 14 and (new := self.offsets.get(word & 0xFFFF)) is not None:
@@ -1507,6 +1548,109 @@ class Search:
         self.flips = flips.flips(chosen[0]) + by_reference if use_flips else []
         if self.u.is_c:
             self.flips = [f for f in self.flips if not any("&" in new for *_, new in f.edits)]
+        self.start_copies(flips, path, with_body)
+
+    # --- Many variants in one file ---
+
+    def start_copies(self, flips: flip_check.Flips, path: str, with_body: list):
+        """Prepares the copies, and tries them with the unchanged function."""
+        self.copies: Optional[copies.Copies] = None
+        self.why = "it was turned off"
+        if not self.use_copies:
+            return
+        try:
+            targets = [self.functions[0]]
+            for key in self.keys[1:]:
+                hits = [(f, s) for f, s in with_body if flips.is_function(f, key[0])]
+                if len(hits) != 1:
+                    raise copies.NotPossible(f"{key[0]} is not clear in the text")
+                targets += hits
+            if len({flip_check.symbol_key(self.symbol(k)) for k in self.keys}) < len(self.keys):
+                raise copies.NotPossible("two of the functions have the same name")
+            helpers = [h for h in self.functions[1:] if all(h[1] is not t[1] for t in targets)]
+            if len(helpers) < len(self.functions) - 1:
+                raise copies.NotPossible("a function is both scored and a helper")
+            maker = copies.Copies(self.text, flips, path, targets + helpers, len(targets), self.wrap)
+        except copies.NotPossible as e:
+            self.why = str(e)
+            return
+        self.targets = len(targets)
+        kinds = [maker.covers(*edits[0][1:3]) if (edits := f.edits) else None for f in self.flips]
+        self.inner = {i for i, k in enumerate(kinds) if k is not None}
+        self.deep = {i for i, k in enumerate(kinds) if k}
+        folder = os.path.join(self.tmp, "copies")
+        started = time.time()
+        for deep in (False, True):
+            if deep and not (maker.passed_on and maker.helpers):
+                break
+            found = self.u.finish(maker.compile([copies.Variant({}, (), deep)] * 12, (), self.constants), folder)
+            if all((c := self.copied(f)) and c.tokens == self.base_code.tokens for f in found):
+                self.copies = maker
+                if not deep:
+                    # Half of the calls only find errors, which is quick.
+                    each = max(time.time() - started - 0.3, 0.02) / 13
+                    self.chains = min(max(round(STEP_SECONDS / (24 * each)), 1), MAX_CHAINS)
+            elif deep:
+                maker.passed_on = False
+            else:
+                self.why = "the unchanged function gives other code there" if any(found) else "that does not compile"
+                break
+
+    def copied(self, found: Optional[copies.Compiled]) -> Optional[ppc_object.Code]:
+        return found and self.joined([found.code(self.symbol(k)) for k in self.keys])
+
+    def as_variant(self, state: State, texts: List[str]) -> Optional[copies.Variant]:
+        """The state as a copy, or None when it needs a file of its own."""
+        deep = any(t is not o for t, o in zip(state.trees[1:], self.originals[1:])) or bool(state.flips & self.deep)
+        if deep and not self.copies.passed_on:
+            return None
+        bodies = {i + (self.targets - 1 if i else 0): text for i, text in enumerate(texts)
+                  if state.trees[i] is not self.originals[i]}
+        edits = [e[1:] for i in state.flips & self.inner for e in self.flips[i].edits]
+        return copies.Variant(bodies, edits, deep)
+
+    def codes(self, states: List[State], texts: List[List[str]]) -> copies.Compile:
+        """The code of each state, None where it does not compile."""
+        out: List[Optional[ppc_object.Code]] = [None] * len(states)
+        groups: Dict[FrozenSet[int], List[Tuple[int, copies.Variant]]] = {}
+        alone = []
+        for i, state in enumerate(states):
+            if self.copies and (v := self.as_variant(state, texts[i])):
+                groups.setdefault(state.flips - self.inner, []).append((i, v))
+            else:
+                alone.append(i)
+        for flips in [f for f, group in groups.items() if len(group) == 1]:
+            alone.append(groups.pop(flips)[0][0])
+
+        def single(which: List[int]) -> copies.Compile:
+            answers = yield [self.render(states[i]) for i in which]
+            for i, (obj, _) in zip(which, answers):
+                out[i] = self.find(ppc_object.Object(obj, self.constants)) if obj else None
+
+        def group(flips: FrozenSet[int], which: List[Tuple[int, copies.Variant]]) -> copies.Compile:
+            outer = {e[1:] for i in flips for e in self.flips[i].edits}
+            found = yield from self.copies.compile([v for _, v in which], sorted(outer), self.constants)
+            first = next((f for f in found if f), None)
+            if first and not flips:
+                code = self.joined([first.code(self.symbol(k), True) for k in self.keys])
+                if code is None or code.tokens != self.base_code.tokens:
+                    yield from single([i for i, _ in which])
+                    return
+            for (i, _), f in zip(which, found):
+                out[i] = self.copied(f)
+
+        yield from copies.together([group(*g) for g in groups.items()] + ([single(alone)] if alone else []))
+        return out
+
+    def compare(self, states: List[State], folder: str) -> Tuple[int, int]:
+        """Compiles states both ways. How many give other code as copies, and how many compile."""
+        texts = [self.bodies(s) for s in states]
+        together = self.u.finish(self.codes(states, texts), folder)
+        maker, self.copies = self.copies, None
+        apart = self.u.finish(self.codes(states, texts), folder)
+        self.copies = maker
+        pairs = [(a and a.tokens, b and b.tokens) for a, b in zip(together, apart)]
+        return sum(a != b for a, b in pairs), sum(b is not None for _, b in pairs)
 
     def return_flips(self, text: str, f, s) -> List:
         """An inline getter that returns by value or by const reference."""
@@ -1539,6 +1683,10 @@ class Search:
             last = end
         return self.wrap + "".join(parts) + self.text[last:]
 
+    @staticmethod
+    def bodies(state: State) -> List[str]:
+        return ["\n".join(ct.lines(t)) for t in state.trees]
+
     def lines(self, state: State) -> List[str]:
         out = []
         for (f, _), t in zip(self.functions, state.trees):
@@ -1551,28 +1699,30 @@ class Search:
         return len(a) + len(b) - 2 * same + 2 * len(state.flips)
 
     def measure(self, state: State, code: ppc_object.Code) -> Result:
-        raw = ppc_object.distance(self.goal.tokens, code.tokens)
-        masked = ppc_object.distance(self.goal.masked, code.masked)
+        tokens = tuple(code.tokens)
+        if (known := self.known.get(tokens)) is None:
+            known = self.known[tokens] = (ppc_object.distance(self.goal.tokens, code.tokens),
+                                          ppc_object.distance(self.goal.masked, code.masked))
+        raw, masked = known
         cost = raw + MASKED_WEIGHT * masked + SIZE_WEIGHT * self.size(state)
-        return Result(state, raw, masked, cost, tuple(code.tokens))
+        return Result(state, raw, masked, cost, tokens)
 
-    def score(self, states: List[State], folder: str) -> List[Optional[Result]]:
+    def score(self, states: List[State]) -> copies.Compile:
         """Compiles states that were not seen before; None for the others."""
         out: List[Optional[Result]] = [None] * len(states)
         todo, texts = [], []
         for i, s in enumerate(states):
-            text = self.render(s)
-            h = hash(text)
+            bodies = self.bodies(s)
+            h = hash((*bodies, s.flips))
             with self.lock:
                 if h in self.seen:
                     continue
                 self.seen.add(h)
             todo.append(i)
-            texts.append(text)
-        if not texts:
+            texts.append(bodies)
+        if not todo:
             return out
-        for i, obj in zip(todo, self.u.compile(texts, folder)):
-            code = self.find(ppc_object.Object(obj, self.constants)) if obj else None
+        for i, code in zip(todo, (yield from self.codes([states[i] for i in todo], texts))):
             with self.lock:
                 self.tried += 1
                 if code is None:
@@ -1581,6 +1731,26 @@ class Search:
                 self.same += tuple(code.tokens) == tuple(self.base_code.tokens)
             out[i] = self.measure(states[i], code)
         return out
+
+    def confirm(self, r: Result) -> bool:
+        """Compiles a result alone and corrects it. False when it does not compile alone."""
+        if self.copies is None:
+            return True
+        obj, = self.u.compile([self.render(r.state)], os.path.join(self.tmp, f"alone{threading.get_ident()}"))
+        code = self.find(ppc_object.Object(obj, self.constants)) if obj else None
+        if code is None:
+            r.cost += 1000
+            return False
+        if tuple(code.tokens) != r.code:
+            alone = self.measure(r.state, code)
+            r.raw, r.masked, r.cost, r.code = alone.raw, alone.masked, alone.cost, alone.code
+            with self.lock:
+                self.wrong += 1
+                if self.wrong == 10 and self.copies:
+                    self.copies = None
+                    print(f"   [{self.clock():5.0f} s] many forms give other code alone than as copies: "
+                          "one variant per file from here", flush=True)
+        return True
 
     def broken(self, state: State, raw: int) -> List[str]:
         """Functions of the whole unit that match now and would not with this state."""
@@ -1679,6 +1849,8 @@ class Search:
         with self.lock:
             if self.top and r.cost >= self.top.cost - 1e-9:
                 return
+        if not self.confirm(r) or self.top and r.cost >= self.top.cost - 1e-9:
+            return
         better = not self.top or (r.raw, r.masked) < (self.top.raw, self.top.masked)
         lost = self.broken(r.state, r.raw) if better else []
         if lost:
@@ -1712,29 +1884,33 @@ class Search:
             return self.stop or time.time() > end
 
         def work(n: int):
+            folder = os.path.join(self.tmp, f"job{n}")
+            chains = self.chains if self.copies else 1
+            self.u.finish(copies.together([search(n + i * self.jobs) for i in range(chains)]), folder)
+
+        def search(n: int) -> copies.Compile:
             nonlocal position
             rng = random.Random(self.seed * 1000 + n)
-            folder = os.path.join(self.tmp, f"job{n}")
             while not over():
                 with self.lock:
                     part = singles[position:position + batch]
                     position += len(part)
                 if not part:
                     break
-                for r in self.score(part, folder):
+                for r in (yield from self.score(part)):
                     if r:
                         self.offer(r)
                         with self.lock:
                             pool.append(r)
             if n == 0 and not over():
                 print(f"   [{self.clock():5.0f} s] all {len(singles)} single changes tried", flush=True)
-            chain(n, rng, folder)
+            yield from chain(n, rng)
 
-        def chain(n: int, rng: random.Random, folder: str):
+        def chain(n: int, rng: random.Random) -> copies.Compile:
             cache: Dict = {}
             start = Result(self.base, self.base_raw[0], self.base_raw[1], self.base_raw[2], None)
             cur, idle, heat = start, 0, 2.0
-            while not over():
+            while not over() and (self.copies or n < self.jobs):
                 if n == 0 and free_memory_gb() < MIN_FREE_GB:
                     print(f"   stopped: less than {MIN_FREE_GB} GB of memory free", flush=True)
                     self.stop = True
@@ -1746,7 +1922,7 @@ class Search:
                 for _ in range(batch):
                     s = self.revert(cur.state, rng) if rng.random() < (0.5 if done else 0.06) else None
                     states.append(s or self.mutate(cur.state, rng, cache))
-                results = [r for r in self.score([s for s in states if s], folder) if r]
+                results = [r for r in (yield from self.score([s for s in states if s])) if r]
                 for r in results:
                     self.offer(r)
                 if not results:
@@ -1771,12 +1947,22 @@ class Search:
 
         first = self.measure(self.base, self.base_code) if self.top else None
         if first is None:  # a form given by the user
-            first = self.score([self.base], os.path.join(self.tmp, "job0"))[0]
+            first = self.u.finish(self.score([self.base]), os.path.join(self.tmp, "job0"))[0]
             if first is None:
                 raise SystemExit("the given start does not compile. It must be preprocessed text as --save writes it: "
                                  "macros and constants from #define are not known here")
             self.top = first
         self.base_raw = (first.raw, first.masked, first.cost)
+        if self.copies:
+            rng, cache = random.Random(self.seed), {}
+            wrong, good = self.compare([self.mutate(self.base, rng, cache) for _ in range(48)], os.path.join(self.tmp, "job0"))
+            if wrong * 10 > good:
+                self.copies, self.why = None, f"{wrong} of {good} trial forms gave other code there"
+        if self.copies:
+            print("   many variants per file" + ("" if self.copies.passed_on else
+                                                 ", but one per file when a helper changes"), flush=True)
+        else:
+            print(f"   one variant per file, which is slower: {self.why}", flush=True)
         threads = [threading.Thread(target=work, args=(n,), daemon=True) for n in range(self.jobs)]
         for t in threads:
             t.start()
@@ -1802,6 +1988,8 @@ class Search:
             print(f"   declaration: {self.flips[i].label} (effect on other functions not checked)")
         self.show(top.state)
         rate = self.tried / max(self.seconds, 1)
+        if self.wrong:
+            print(f"{self.wrong} good results were wrong as copies and were corrected")
         print(f"{self.tried} variants in {self.seconds:.0f} s ({rate:.0f} per second, {self.how}, "
               f"{len(self.text) // 1024} KB): {self.failed} did not compile, {self.same} gave the same code")
 
@@ -1813,9 +2001,11 @@ def write_result(path: str, values: Dict):
 
 def run(unit: str, function: str, helpers: List[str], jobs: int, seconds: float, seed: int, use_flips: bool,
         start: Optional[str], save: Optional[str], result: Optional[str] = None, also: Tuple[str, ...] = ()):
+    # For tests and measurements: one variant per file, as before copies.py.
+    use_copies = os.environ.get("PERMUTE_COPIES", "1") != "0"
     with tempfile.TemporaryDirectory(prefix="permute_", ignore_cleanup_errors=True) as tmp:
         t = time.time()
-        search = Search(unit, function, helpers, jobs, seed, tmp, use_flips, start, also)
+        search = Search(unit, function, helpers, jobs, seed, tmp, use_flips, start, also, use_copies)
         print(f"{search.key[0]}: ready after {time.time() - t:.1f} s ({search.how}, {len(search.text) // 1024} KB, "
               f"{len(search.flips)} declaration changes)", flush=True)
         if len(search.keys) > 1:
