@@ -707,7 +707,7 @@ void RPBsbJudgeSequence::CalcChangeSide() {
     }
 
     case 3: {
-        if (pCamera->IsChangeSideEnd()) {
+        if (pCamera->IsTurnEnd()) {
             pSequence->mpChangeDemo->Start(false);
             pSequence->SetupCameras();
             mTimer = 0.0f;

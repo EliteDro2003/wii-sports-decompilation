@@ -16,8 +16,8 @@ struct RPUtlObjectConfigInner {
 
 struct RPUtlObjectConfig {
     RPUtlObjectConfig() {
-        unk0.value = 0;
         unk14 = 0;
+        unk0.value = 0;
         unk8 = 0;
         unk10 = 0;
         unk12 = 0;

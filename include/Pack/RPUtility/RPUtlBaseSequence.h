@@ -97,6 +97,13 @@ public:
      * @brief Tests whether a state is the current one
      */
     bool IsCurrentState(const RPUtlSequenceStateBase* pState) const;
+
+    /**
+     * @brief Tests whether the initial state is the current one
+     */
+    bool IsInitState() const {
+        return IsCurrentState(&mInitState);
+    }
 };
 
 template <> void RPUtlSequenceState<RPUtlBaseSequence>::Enter();

@@ -221,7 +221,7 @@ f32 RPBsbSequenceBase::GetReadyTime() {
 
 void RPBsbSequenceBase::EnterIntro() {
     if (RPSportsStaticMem::instance()->mMode != 1) {
-        mpCameras[0]->mpBatter = mpBatter;
+        mpCameras[0]->mpAvatar = mpBatter;
         mpCameras[0]->SetMode(13);
     }
 
@@ -543,7 +543,7 @@ void RPBsbSequenceBase::CreatePitcher() {
 
 void RPBsbSequenceBase::StartPlay() {
     mpCameras[0]->Insert(0x4000, NULL);
-    mpCameras[0]->mpBatter = mpBatter;
+    mpCameras[0]->mpAvatar = mpBatter;
     mpCameras[0]->SetMode(3);
     mpCameras[1]->Insert(0x4000, NULL);
 
