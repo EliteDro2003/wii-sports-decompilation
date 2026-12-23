@@ -92,10 +92,6 @@ static inline f32 Lerp(f32 from, f32 to, f32 rate) {
     return from + rate * (to - from);
 }
 
-static inline f32 GetDiff(f32 from, f32 to) {
-    return to - from;
-}
-
 static inline nw4r::math::VEC2 Scale(f32 scale, const nw4r::math::VEC2& rVec) {
     return nw4r::math::VEC2(scale * rVec.x, scale * rVec.y);
 }
@@ -793,7 +789,7 @@ static inline f32 GetSlowRate(f32 pull, f32 angle) {
 }
 
 void RPGolSwing::CalcUpSwing(const RPGolVec3& rAccel) {
-    f32 diff = GetDiff(mPrevAccelX, rAccel.x);
+    f32 diff = rAccel.x - mPrevAccelX;
     if (diff > 0.0f && rAccel.x > 0.0f) {
         f32 angle = Abs(mAngle);
         unk194 += diff * unk80 / GetSlowRate(Abs(rAccel.z - 1.0f), angle);
