@@ -16,7 +16,7 @@ f32 RPBoxAccSampler::sSamples[SAMPLE_MAX];
 /**
  * @brief Tests whether two values are in order
  */
-static inline bool IsLessEqual(f32 a, f32 b) {
+static inline bool IsLessEqual(const f32& a, const f32& b) {
     return a <= b;
 }
 
@@ -61,10 +61,12 @@ static inline void MakeRotation(nw4r::math::QUAT* pQuat,
         return;
     }
 
-    f32 angle = rate * nw4r::math::Atan2Rad(len, nw4r::math::VEC3Dot(pFrom, pTo));
+    f32 angle =
+        rate * nw4r::math::Atan2Rad(len, nw4r::math::VEC3Dot(pFrom, pTo));
+    f32 half = 0.5f * angle;
 
     f32 s, c;
-    nw4r::math::SinCosRad(&s, &c, 0.5f * angle);
+    nw4r::math::SinCosRad(&s, &c, half);
     f32 scale = s / len;
 
     pQuat->x = axis.x * scale;
@@ -251,12 +253,14 @@ inline RPBoxAccStat::RPBoxAccStat(RPBoxAccAnalyzer* pAnalyzer, u32 start,
                                   u32 num, int type, s8 sign)
     : RPBoxAccSampler(pAnalyzer, start, num, type, sign) {
     mSum = 0.0f;
-    for (int i = 0; i < num; i++) {
-        mSum += sSamples[i];
+    int n = num;
+    for (int i = 0; i < n; i++) {
+        const f32& rSample = sSamples[i];
+        mSum += rSample;
     }
 
-    mMin = sSamples[FindMin(sSamples, num)];
-    mMax = sSamples[FindMax(sSamples, num)];
+    mMin = sSamples[FindMin(sSamples, n)];
+    mMax = sSamples[FindMax(sSamples, n)];
 }
 
 void RPBoxAccAnalyzer::CalcAttitude() {
@@ -368,11 +372,11 @@ void RPBoxAccAnalyzer::calc() {
     }
 
     mPunch = EPunch_None;
-    u8 flag = 0;
+    u8 result = 0;
 
     if (mWaitFrame == 0) {
-        const u32 longNum = 80;
-        const u32 shortNum = 6;
+        u32 longNum = 80;
+        u32 shortNum = 6;
 
         RPBoxAccStat longX(this, shortNum, longNum, RPBoxAccSampler::EType_X,
                            sign);
@@ -411,38 +415,32 @@ void RPBoxAccAnalyzer::calc() {
 
         if (diffs[1] < -10.0f) {
             mWaitFrame = 20;
-            flag = 2;
+            result = 2;
         } else {
             if (diffs[3] > 1.6f && unk92 >= 0 && diffs[1] <= 0.0f &&
                 (diffs[0] <= 0.0f || nw4r::math::FAbs(diffs[2]) >= 0.0f)) {
                 mPunch = EPunch_2;
-                flag = 1;
+                result = 1;
             }
 
-            if (flag == 0 && diffs[3] > 0.4f && unk92 >= 0 &&
+            if (result == 0 && diffs[3] > 0.4f && unk92 >= 0 &&
                 diffs[1] >= 0.0f) {
                 mPunch = EPunch_1;
-                flag = 1;
+                result = 1;
             }
 
-            if (flag == 1) {
+            if (result == 1) {
                 unk94 = 0;
                 unk92 = 0;
                 mWaitFrame = 20;
 
                 f32 power = nw4r::math::FAbs(shortLen.mMax - averages[3]);
-                if (power <= 0.4f) {
-                    mPower = 0.0f;
-                } else if (power >= 1.6f) {
-                    mPower = 1.0f;
-                } else {
-                    mPower = (power - 0.4f) / (1.6f - 0.4f);
-                }
+                mPower = RPBoxGetRatio(power, 0.4f, 1.6f);
             }
         }
 
         if (diffs[3] > 0.4f && unk92 == 0 && unk94 == 0) {
-            flag = 2;
+            result = 2;
             unk92 = 0;
             unk94 = 0;
         }
@@ -452,6 +450,7 @@ void RPBoxAccAnalyzer::calc() {
         mWaitFrame--;
     }
 
+    u8 flag = result;
     mpFlagBuffer->set(&flag, 0);
     mFrame++;
 }
