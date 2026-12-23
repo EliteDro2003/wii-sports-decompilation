@@ -7,8 +7,8 @@
 #include <cstdio>
 #include <cstring>
 
-extern "C" void fn_801C38B8(char* pBuffer, int a, int b, float x, float y,
-                            float scale);
+extern "C" void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color,
+                            BOOL shadow, f32 scale);
 
 /**
  * @brief Blends the position and angles of two nodes into a third
@@ -36,18 +36,18 @@ void RPBowCameraData::debugPrintCameraInfo() {
     CameraAnimNode* pNode = &nodes[currentNodeIdx];
 
     std::sprintf(buffer, "カメラ名:%s", pNode->name);
-    fn_801C38B8(buffer, -1, 0, 40.0f, 50.0f, 1.0f);
+    fn_801C38B8(40.0f, 50.0f, buffer, -1, 0, 1.0f);
 
     std::sprintf(buffer, "レート:%3.2f", timeState.linearTime);
-    fn_801C38B8(buffer, -1, 0, 40.0f, 70.0f, 1.0f);
+    fn_801C38B8(40.0f, 70.0f, buffer, -1, 0, 1.0f);
 
     std::sprintf(buffer, "最終レート:%3.2f",
                  timeState.easedTime * pNode->normalizationFactor);
-    fn_801C38B8(buffer, -1, 0, 40.0f, 90.0f, 1.0f);
+    fn_801C38B8(40.0f, 90.0f, buffer, -1, 0, 1.0f);
 
     std::sprintf(buffer, "レートスケール:%3.2f",
                  1.0f / pNode->normalizationFactor);
-    fn_801C38B8(buffer, -1, 0, 40.0f, 110.0f, 0.8f);
+    fn_801C38B8(40.0f, 110.0f, buffer, -1, 0, 0.8f);
 }
 
 /**

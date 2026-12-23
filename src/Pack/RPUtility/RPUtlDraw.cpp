@@ -214,8 +214,11 @@ struct RPUtlLytColorOwner {
     virtual u16 GetEntryNum(); // at 0x5C
 };
 
-extern "C" void fn_801C38B8(const char* pMsg, u32 argb,
-                            BOOL shadow, f32 x, f32 y, f32 scale) {
+// The position comes first: RPBowScene::OnUserDraw loads x before the text, and
+// arguments are evaluated from the last to the first. The order of the other
+// parameters is a guess.
+extern "C" void fn_801C38B8(f32 x, f32 y, const char* pMsg, u32 argb,
+                            BOOL shadow, f32 scale) {
     RPSysTextWriter* pWriter = RPSysTextWriter::GetInstance();
     if (pWriter == NULL) {
         return;
