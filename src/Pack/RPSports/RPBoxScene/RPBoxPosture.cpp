@@ -346,7 +346,7 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
         }
 
         f32 frame = mStepFrame / mStepLength;
-        f32 ratio = sStepCurve.GetValue(frame);
+        f32 ratio = sStepCurve.Get(frame);
         if (ratio < 0.0f) {
             ratio = 0.0f;
         } else if (ratio > 1.0f) {

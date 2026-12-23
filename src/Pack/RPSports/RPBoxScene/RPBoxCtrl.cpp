@@ -297,7 +297,8 @@ void RPBoxCtrl::CalcPlayer() {
 
 // NOTE: Not matching. The arm and the first pattern are in r11 and r10, not in
 // r10 and r0. Tried: locals for the arm, punch, result and strength in several
-// places, a helper for the table, a const or struct table, deferred inlining.
+// places, a helper for the table, the arm or the whole loop body, const forms,
+// a const or struct table, deferred inlining.
 void RPBoxCtrl::CalcRumble() {
     switch (GetMode()) {
     case EMode_Player: {

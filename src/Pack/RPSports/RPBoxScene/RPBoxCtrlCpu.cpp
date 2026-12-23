@@ -154,6 +154,11 @@ static inline f32 GetRateMax1(u8 value) {
     return rate;
 }
 
+// NOTE: Guessed helper
+static inline f32 GetDistance(f32 a, f32 b) {
+    return nw4r::math::FAbs(a - b);
+}
+
 static inline f32 RandF(f32 max) {
     return max * RPUtlRandom::getF32();
 }
@@ -566,8 +571,9 @@ void RPBoxCtrlCpu::StateDodge(int step, f32 /* frame */, f32 stepFrame) {
 
 // NOTE: Not matching. At the start of case 3 the original loads mLastHand before
 // mpCtrl, in its own register (16 instructions, only order and registers). Own
-// locals for the hand or the rate, other orders and an inline helper for the
-// arm did not change it.
+// locals for the hand or the rate, other orders, inline helpers for the arm and
+// const forms (about 80) did not change it. With the hand cast to u8 the order is
+// right, but the extsb is missing.
 void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     if (0.0f == frame) {
         mPunchCount = 0;
@@ -707,7 +713,7 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
 
 // NOTE: Not matching. Near the end the original keeps the boxer in r3 and the
 // opponent in r4 (6 instructions). Own locals for the boxers, the postures and
-// the leans, and other orders, were tried.
+// the leans, helpers, const forms and other orders (about 120) were tried.
 void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     BOOL isMoveY = TRUE;
     BOOL isSway = TRUE;
@@ -839,8 +845,8 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
 }
 
 // NOTE: Not matching. Only float registers differ, in the reach test of the
-// dodge and in the test against mParam.attack (15 instructions). Own locals,
-// other orders and inline helpers for the distance were tried.
+// dodge (5 instructions). About 130 forms were tried: helpers for the distance,
+// other declaration orders, reused locals and other parameters of GetReach.
 void RPBoxCtrlCpu::Think() {
     RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
     f32 frame = pBoxer->mActionMgr.GetFrame();
@@ -860,10 +866,9 @@ void RPBoxCtrlCpu::Think() {
 
             if (mpCtrl->mpBoxer->IsAction(13)) {
                 if (IS_CHANCE(mParam.dodge)) {
-                    const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
-                    f32 target = GetFoeLeanX(pSelf);
-                    f32 diff = GetDiff(GetLeanX(pSelf), target);
-                    if (nw4r::math::FAbs(diff) > GetReach(target)) {
+                    f32 target = GetFoeLeanX(mpCtrl->mpBoxer);
+                    f32 dist = GetDistance(GetLeanX(mpCtrl->mpBoxer), target);
+                    if (dist > GetReach(target)) {
                         mStateMgr.ChangeState(EState_Attack);
                     } else {
                         mStateMgr.ChangeState(EState_Dodge);
@@ -893,9 +898,9 @@ void RPBoxCtrlCpu::Think() {
                 }
             }
 
-            f32 rate = GetRate(mParam.attack);
-            if (mpCtrl->mpBoxer->mpOpponent->unk10C <=
-                    rate * RPUtlRandom::getF32() &&
+            f32 chance = RandF(GetRate(mParam.attack));
+            f32 lean = mpCtrl->mpBoxer->mpOpponent->unk10C;
+            if (lean <= chance &&
                 IS_CHANCE(mParam.startNear)) {
                 const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
                 f32 target = GetFoeLeanX(pSelf);

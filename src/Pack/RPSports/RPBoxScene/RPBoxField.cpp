@@ -205,7 +205,8 @@ void RPBoxField::Rope::Collide(RPUtlCollider* pCollider) {
 
 // NOTE: Not matching: the zero for the loop counter and the constant 0.0f of the
 // first force loop are loaded in the other order. About 30 forms of the loops,
-// the counters and the zero fill made no difference.
+// the counters and the zero fill made no difference. Other vector types, a
+// node local and other forms of ClearPush did not help either.
 void RPBoxField::Rope::Calc() {
     nw4r::math::VEC3 forces[NODE_MAX];
     for (int i = 0; i < NODE_MAX; i++) {
