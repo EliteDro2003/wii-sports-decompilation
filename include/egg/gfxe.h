@@ -31,6 +31,7 @@
 #include <egg/gfxe/eggPostEffectBlurSimple.h>
 #include <egg/gfxe/eggPostEffectHDR.h>
 #include <egg/gfxe/eggPostEffectMask.h>
+#include <egg/gfxe/eggPostEffectMaskDOF.h>
 #include <egg/gfxe/eggPostEffectSimple.h>
 #include <egg/gfxe/eggScnRenderer.h>
 #include <egg/gfxe/eggScreen.h>

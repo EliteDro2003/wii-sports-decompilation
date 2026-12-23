@@ -11,10 +11,8 @@ void DrawPathBase::calc() {
     }
 }
 
-void DrawPathBase::scnProcDraw(u16 step) {
-    if (isEnable()) {
-        internalDraw(step);
-    }
-}
+void DrawPathBase::internalCalc() {}
+
+void DrawPathBase::internalResetForDraw() {}
 
 } // namespace EGG

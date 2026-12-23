@@ -37,6 +37,14 @@ public:
         mNumBlurGatherData = num;
     }
 
+    // NOTE: Names are guesses (DrawPathBloom).
+    void setTexture(int idx, CapTexture* pTexture) {
+        mBlurGatherData[idx].mpCapTexture = pTexture;
+    }
+    void setColorScale(int idx, f32 scale) {
+        mBlurGatherData[idx].mColorScale = scale;
+    }
+
     bool textureReady() const {
         return mpCapTexture != NULL && (mFlags & 0x1) == 0;
     }
