@@ -69,11 +69,15 @@ public:
         return sUnk1 * sFrameStep;
     }
 
+    static RP_DEBUG_STUB_7* GetInstance() {
+        return spInstance;
+    }
+
     /**
      * @brief Adds a model to draw in this frame
      */
-    static void AddModel(RPGrpModel* pModel) {
-        spInstance->mpModels[spInstance->mModelNum++] = pModel;
+    void AddModel(RPGrpModel* pModel) {
+        mpModels[mModelNum++] = pModel;
     }
 
 private:

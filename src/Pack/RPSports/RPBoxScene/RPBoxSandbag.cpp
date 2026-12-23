@@ -550,7 +550,7 @@ void RPBoxSandbagBag::Entry() {
         }
     }
 
-    RP_DEBUG_STUB_7::AddModel(mpModels[mArg.type][mModel]);
+    RP_DEBUG_STUB_7::GetInstance()->AddModel(mpModels[mArg.type][mModel]);
     mpShadow->ResetList();
     mpShadow->AddModel(mpModels[mArg.type][mModel], 1.0f);
 }
@@ -726,8 +726,10 @@ void RPBoxSandbag::CollideBags() {
 }
 
 inline void RPBoxSandbagBag::CollideBoxer(RPBoxBoxer* pBoxer) {
+    RPBoxArm* pArm;
+
     for (int i = 0; i < 2; i++) {
-        RPBoxArm* pArm = pBoxer->mpArms[i];
+        pArm = pBoxer->mpArms[i];
         pArm->SetColliderKind(0);
 
         if (pArm->IsCollide()) {
@@ -853,19 +855,11 @@ void RPBoxSandbag::VF_0x18() {
             if (mpCurrent == NULL) {
                 for (int i = 0; i < BAG_MAX; i++) {
                     if (mpBags[i]->IsFree()) {
-                        const LevelParam& rLevel = LEVELS[level];
                         RPBoxSandbagBag::Arg arg;
-                        arg.x = rLevel.range *
-                                (6.0f * (2.0f * (RPUtlRandom::getF32() - 0.5f)));
-                        arg.waitFrame =
-                            rLevel.waitRand * RPUtlRandom::getF32() +
-                            rLevel.waitFrame;
-                        arg.downFrame =
-                            rLevel.downRand * RPUtlRandom::getF32() +
-                            rLevel.downFrame;
-                        arg.type =
-                            BAG_TYPES[mBreakNum %
-                                      static_cast<int>(LENGTHOF(BAG_TYPES))];
+                        arg.x = LEVELS[level].range * (6.0f * (2.0f * (RPUtlRandom::getF32() - 0.5f)));
+                        arg.waitFrame = LEVELS[level].waitFrame + LEVELS[level].waitRand * RPUtlRandom::getF32();
+                        arg.downFrame = LEVELS[level].downFrame + LEVELS[level].downRand * RPUtlRandom::getF32();
+                        arg.type = BAG_TYPES[mBreakNum % static_cast<int>(LENGTHOF(BAG_TYPES))];
                         mpBags[i]->Start(arg);
                         mpCurrent = mpBags[i];
                         break;
@@ -877,9 +871,9 @@ void RPBoxSandbag::VF_0x18() {
     }
     }
 
-    mpLifeRing->SetPos(
-        RPBoxScene::GetInstance()->GetView(RPBoxScene::EView_Main),
-        nw4r::math::VEC2(70.0f, 64.0f), 10.0f);
+    const RPGrpView* pView =
+        RPBoxScene::GetInstance()->GetView(RPBoxScene::EView_Main);
+    mpLifeRing->SetPos(pView, nw4r::math::VEC2(70.0f, 64.0f), 10.0f);
     mpLifeRing->SetScale(1.0f);
     mpLifeRing->Calc(1);
 
@@ -964,10 +958,7 @@ void RPBoxSandbag::VF_0xC() {}
 
 RPBoxSandbag::~RPBoxSandbag() {}
 
-RPBoxSandbag::RPBoxSandbag() {
-    const GXColor shadowColor = {145, 125, 115, 255};
-    mShadowColor = shadowColor;
-
+RPBoxSandbag::RPBoxSandbag() : mShadowColor(145, 125, 115, 255) {
     for (int i = 0; i < BAG_MAX; i++) {
         mpBags[i] = new RPBoxSandbagBag(this, i);
     }
