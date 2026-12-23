@@ -3363,7 +3363,7 @@ void RPBoxArm::Calc() {
     tilt.z = RPBoxLerp(mFixedRatio, tilt.z, mFixedTilt.z);
 
     f32 rate = input.flags & RPBoxArmInput::EFlag_8 ? 1.0f : 0.0f;
-    if (mpBoxer->unk3CC != 0.0f) {
+    if (mpBoxer->unk3CC) {
         rate = 0.0f;
     }
     mpBoxer->mpWeave->SetTilt(mSide, &tilt, &input.tilt, rate);
