@@ -90,7 +90,7 @@ Start every shell with `. tools/workflow/env.sh`.
 | `room.ps1` | Waits until CPU and memory have room, then prints the number of build jobs. Its limits are parameters. |
 | `slot.py <command>` | The build queue. `WF_SLOTS` changes the number of slots. |
 | `search_slot.py <command>` | The search queue. `WF_SEARCH_SLOTS` changes the number of slots. |
-| `var.py` | Tries variants that also change headers, and shows several functions at once. `match.py try` changes only the source file. |
+| `var.py` | Tries variants that also change headers, and shows several functions at once. `match.py try` changes only the source file. For long lists of forms of one function, `tools/try_many.py` is much faster: it compiles many in one file. |
 | `docs_tools/refresh_docs.py <report>` | Refreshes the numbers and lists in `HANDOFF.md` and `ROADMAP.md`. `--print` only shows them. |
 | `ocache/ocache.cs`, `ocache/build.sh` | The compile cache and its build script. |
 | `brief.md` | The template for the rules that each agent gets. |
