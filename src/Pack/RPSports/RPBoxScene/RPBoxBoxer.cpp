@@ -3177,14 +3177,12 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// TODO: 6 lines differ, 2 without register names. The original loads the side of
-// the combination after the test of combo, not before it, and has the operands of
-// both compares with GetSide() in the other order. With the side in a local and
-// isFree from an inline, all registers are right; one of the two alone does not
-// help. The side in a local inside a nested if gives 32 lines. Getters for the
-// flags and a local for the main side change nothing, GetSide() == GetMainSide()
-// gives 16. About 370 forms tried, only 8 of them from here, and six searches with
-// match.py permute. The last one found this form and went on for four minutes.
+// TODO: Only the operands of one subf are swapped: the compare with GetMainSide().
+// The registers need three things together: isFree from an inline, the side of the
+// combination in a local, and mSide without its getter in the first compare. In the
+// second one mSide == GetMainSide() has the right operands, but the wrong registers
+// (14 lines). A local for the main side, casts, a flag, and inlines of the boxer and
+// of the arm give one of these two again. About 440 forms tried.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -3326,7 +3324,7 @@ void RPBoxArm::Calc() {
             u16 combo = mpBoxer->mpCombination->GetCount();
             f32 ratio = mpBoxer->mpCombination->GetTimeRatio();
             int side = mpBoxer->mpCombination->GetSide();
-            if (combo != 0 && GetSide() == side) {
+            if (combo != 0 && mSide == side) {
                 combo = 0;
                 ratio = 0.0f;
             }
