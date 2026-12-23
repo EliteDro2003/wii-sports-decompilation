@@ -295,10 +295,18 @@ void RPBoxCtrl::CalcPlayer() {
     }
 }
 
-// NOTE: Not matching. The arm and the first pattern are in r11 and r10, not in
-// r10 and r0. Tried: locals for the arm, punch, result and strength in several
-// places, a helper for the table, the arm or the whole loop body, const forms,
-// a const or struct table, deferred inlining.
+/**
+ * @brief Strength of a hit, picks the rumble pattern
+ * @details The names are guesses. CalcRumble only matches with an enum here.
+ */
+enum EHitStrength {
+    EHitStrength_0,
+    EHitStrength_1,
+    EHitStrength_2,
+    EHitStrength_3,
+    EHitStrength_4,
+};
+
 void RPBoxCtrl::CalcRumble() {
     switch (GetMode()) {
     case EMode_Player: {
@@ -311,7 +319,7 @@ void RPBoxCtrl::CalcRumble() {
             EGG::CoreControllerMgr::instance()->getNthController(channel);
 
         for (int i = 0; i < HAND_MAX; i++) {
-            RPBoxArm* pArm = mpBoxer->mpArms[i];
+            RPBoxArm* pArm = mpBoxer->GetSideArm(i);
             if (pArm->mFlags2 & RPBoxArm::EFlag2_6) {
                 int result = pArm->mPunch.mResult;
                 if (result == RPBoxPunch::EResult_Glove ||
@@ -327,8 +335,9 @@ void RPBoxCtrl::CalcRumble() {
                         "*********--****--*****",
                         "*********-******-***-**-*****",
                     };
-                    pCtrl->startPatternRumble(
-                        patterns[pArm->GetHitStrength()], 0);
+                    EHitStrength strength =
+                        static_cast<EHitStrength>(pArm->GetHitStrength());
+                    pCtrl->startPatternRumble(patterns[strength], 0);
                 }
             }
         }
