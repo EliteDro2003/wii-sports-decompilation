@@ -72,6 +72,11 @@ tHID_STATUS hidd_conn_initiate (void)
     return (HID_SUCCESS);
 }
 
+/* The game calls hidd_conn_initiate here. Our compiler inlines it, whatever the
+** form of its return paths, so inlining is off for this function.
+*/
+#pragma push
+#pragma dont_inline on
 /*******************************************************************************
 **
 ** Function         hidd_proc_repage_timeout
@@ -99,3 +104,4 @@ void hidd_proc_repage_timeout (TIMER_LIST_ENT *p_tle)
     else
         (*hd_cb.callback) (HID_DHOST_EVT_RETRYING, hd_cb.conn_tries, NULL);
 }
+#pragma pop
