@@ -6,8 +6,6 @@
 
 nw4r::math::MTX34 RPGolModel::sBillboardMtx;
 
-RPGolModel::~RPGolModel() {}
-
 RPGolModel::RPGolModel() {
     mpDir = &mDir;
     mpPos = &mPos;
