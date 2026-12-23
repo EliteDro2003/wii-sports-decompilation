@@ -29,7 +29,7 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
 
 ## Phase 2: Shared foundations
 
-- [ ] **RP Utility**: 99.48% matched, 94.58% linked (449/450 functions, 46/47 units), 76 KB (2026-12-23)
+- [x] **RP Utility**: 100.00% matched, 100.00% linked (450/450 functions, 47/47 units), 76 KB (2026-12-23)
   - [x] `RPUtlLytBase` (split into four units, all linked), `RPUtlLytFrameCursor::UpdateFrame`, `RPUtlMath::ClampComponent`/`MakeVectorRotation`, `RPUtlCollisionChecker::NextSphere` (2026-12-21)
   - [x] `RPUtlAccAnalyzer`
   - [ ] `RPUtlRigid` (11/13 functions)
@@ -39,7 +39,7 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
   - [ ] `RPUtlMath` (17/21), `RPUtlDirMath` (13/14), `RPUtlLytFrameCursor` (12/13), `RPUtl_801BFEA8` (5/7), `RPSportsUtlModelRigid` (98.8%)
   - [x] `RPUtlLoadSaveDataScene`, `RPUtlLytButton` (`RPUtl_801CB500`), `RPUtl_801C72E8`, `RPUtl_801C734C` (2026-12-20)
   - [ ] `RPUtlCollisionModel` (0/3, all above 93%), `RPUtlCollisionChecker` (8/10), `RPUtlDohGraphSun` (7/9), `RPUtlLytFrameCursorCircle` (9/10), `RPUtl_801C67B8` (3/5), `RPUtl_801C73B0` (20/21), `RPUtl_801CBB98` (2/3)
-- [ ] **RP Sports Common**: 98.34% matched, 85.53% linked (1,189/1,193 functions, 74/78 units), 286 KB (2026-12-23); players, Miis, shared sports logic
+- [ ] **RP Sports Common**: 98.60% matched, 89.98% linked (1,190/1,193 functions, 75/78 units), 286 KB (2026-12-23); players, Miis, shared sports logic
   - [x] `RPSportsAppMiiManager`, `RPSysKokeshiHead`, `RPSportsBodyManager`, `RPSportsChallengeLyt`, `RPSportsNWC24Manager`, `RPSportsStaticMem`, `RPSportsMenuBgModel`, `RPPartyMenuBgModel`, `RPSysBootScene`, `RPSports_801CDD90` (2026-12-20)
   - [x] `RPSportsRecordLyt` linked; `RPSportsKokeshiLyt::Init` (2026-12-21)
   - [x] `RPSportsLytPlayerChange` (was `RPSportsPlayerIntroLyt`) matched and linked (2026-12-21)
@@ -84,14 +84,14 @@ Bowling comes first because it was furthest along when this fork started.
   - [x] Single-function round: linked `RPBowSequenceEditor`, `RPBowNPCManager`, `RPBowLaneManager`, `RPBowPinsetterLane`, `RPBowLytPin`, `RPBowLytPinNagitaoshi` and `RPBowNPCBall`; six more Bowling functions above 99.6% (2026-12-21)
   - [x] Near-miss round 2: linked `RPBowSound` and `RPBowLytMoveExplain`; `RPBowLytCount`, `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain, each one register or scheduling swap away (2026-12-21)
   - [x] Near-miss round 3: linked `RPBowLytCount`; `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain (2026-12-21)
-  - Now: 92.56% matched, 87.70% linked (621/628 functions, 46/52 units) (2026-12-23)
+  - Now: 96.24% matched, 89.58% linked (623/628 functions, 47/52 units) (2026-12-23)
   - [x] Bowling round: 86.63% matched and 56.75% linked, 39 of 52 units; 17 functions left in 13 units (2026-12-22)
 
 **Exit:** all of Bowling builds from source (with `--non-matching` allowed).
 
 ## Phase 4: Remaining sports and shared scenes
 
-- [ ] Sports Common (shared by every sport): 74 of 78 units linked (2026-12-23)
+- [ ] Sports Common (shared by every sport): 75 of 78 units linked (2026-12-23)
 - [ ] Tennis
   - [x] First round: 87.28% matched and 56.09% linked, 56 of 75 units, 970 of 1,045 functions (2026-12-22)
   - [x] Write the units without a source: camera manager, demo camera control, player manager (2026-12-23)
@@ -109,37 +109,33 @@ Not part of the original order, but needed for a complete match.
 
 - [ ] NW4R: 96.69% matched, 93.86% linked (2,244/2,250 functions, 187/191 units) (2026-12-23)
 - [ ] EGG: 96.30% matched, 94.34% linked (848/851 functions, 82/84 units) (2026-12-23)
-- [ ] RVL SDK: 97.62% matched, 89.96% linked (2,855/2,868 functions, 353/360 units) (2026-12-23)
+- [ ] RVL SDK: 98.74% matched, 95.61% linked (2,863/2,868 functions, 355/360 units) (2026-12-23)
   - [x] GX and VI (2026-12-23)
   - [x] Bluetooth (`revolution/BTE`): split into its original files, all 66 linked (2026-12-23)
 
 <!-- endgame:start (written by tools/endgame.py) -->
 ## Endgame: what is left
 
-35 units do not link yet, and 48 of their functions do not match (2026-12-23). What differs in them: registers only 22, order only 20, other instructions 2, size differs 4. The units where one match links the most code come first. For the number of lines that differ in each function, run `python tools/match.py triage`.
+30 units do not link yet, and 36 of their functions do not match (2026-12-23). What differs in them: registers only 15, order only 16, other instructions 1, size differs 4. The units where one match links the most code come first. For the number of lines that differ in each function, run `python tools/match.py triage`.
 
 | Unit | Code | Open functions |
 | --- | ---: | --- |
-| `Pack/RPSports/RPBoxScene/RPBoxBoxer` | 60,672 | `Calc__Q210RPBoxBoxer3ArmFv` (registers only)<br>`Calc__Q210RPBoxBoxer8BlendMgrFv` (registers only) |
-| `revolution/WPAD/WPAD` | 30,284 | `WPADiRetrieveChannel` (registers only) |
+| `Pack/RPSports/RPBoxScene/RPBoxBoxer` | 60,672 | `Calc__Q210RPBoxBoxer3ArmFv` (order only)<br>`Calc__Q210RPBoxBoxer8BlendMgrFv` (registers only) |
 | `Pack/RPSports/RPSportsCommon/RPSportsWipeText3D` | 19,700 | `Calc__19RPSportsText3DScoreFv` (registers only) |
+| `revolution/WPAD/WPADHIDParser` | 19,124 | `getDevConfig` (order only) |
+| `Pack/RPSports/RPBowScene/RPBowObjManager` | 14,464 | `fn_80318EB0` (registers only) |
 | `Pack/RPSports/RPGolScene/RPGolKCol` | 13,920 | `VisitColumn__9RPGolKColFPUcUlUlUlUl` (registers only) |
-| `Pack/RPSports/RPSportsCommon/RPSportsPlayerSelectMgr` | 13,064 | `PlaceMiis__23RPSportsPlayerSelectMgrFi` (registers only) |
-| `revolution/KPAD/KPAD` | 12,452 | `read_kpad_dpd` (registers only) |
 | `Pack/RPSports/RPBoxScene/RPBoxCtrlCpu` | 21,064 | `StateWatch__12RPBoxCtrlCpuFiff` (order only)<br>`Think__12RPBoxCtrlCpuFv` (registers only) |
 | `Pack/RPSports/RPBowScene/RPBowCtrl` | 10,300 | `fn_80320EFC` (registers only) |
 | `nw4r/lyt/lyt_window` | 9,784 | `DrawFrame__Q34nw4r3lyt6WindowFRCQ34nw4r4math4VEC2RCQ44nw4r3lyt6Window5FrameRCQ34nw4r3lyt15WindowFrameSizeUc` (registers only) |
 | `Pack/RPSports/RPBoxScene/RPBoxCameraNormal` | 8,384 | `CalcFollow__17RPBoxCameraNormalFv` (order only) |
 | `Pack/RPSports/RPGolScene/RPGolPlayer` | 15,332 | `SetStance__11RPGolPlayerFRC9RPGolVec3i` (order only)<br>`FindStance__11RPGolPlayerCFP9RPGolVec3` (order only) |
 | `Pack/RPSports/RPBoxScene/RPBoxLifeRing` | 7,628 | `Calc__13RPBoxLifeRingFi` (registers only) |
-| `Pack/RPSports/RPBowScene/RPBowObjManager` | 14,464 | `fn_80316C7C` (other instructions)<br>`fn_80318EB0` (registers only) |
 | `nw4r/ef/ef_animcurve` | 18,308 | `AnimCurveExecuteU8__Q24nw4r2efFPUcPUcUlUsUl` (order only)<br>`AnimCurveExecuteRotate__Q24nw4r2efFPUcPfUlUsUl` (order only)<br>`AnimCurveExecuteF32__Q24nw4r2efFPUcPfUlUsUl` (order only) |
 | `Pack/RPSports/RPTnsScene/RPTnsPole` | 5,708 | `CollideBall__9RPTnsPoleFP9RPTnsBalli` (registers only) |
 | `Pack/RPSports/RPSportsCommon/RPSportsPlayer` | 5,624 | `SetTrainingMedal__14RPSportsPlayerFUcii` (registers only) |
 | `MSL/strtold` | 5,240 | `__strtold` (size differs) |
-| `Pack/RPSports/RPBowScene/RPBowKCol` | 5,072 | `fn_803349E0` (registers only) |
 | `Pack/RPGraphics/RPGrpModelRfl` | 4,428 | `DrawGX__13RPGrpModelRflFPC12RFLCharModelUlUl8_GXColorbb` (order only) |
-| `Pack/RPUtility/RPUtlRigid` | 4,256 | `collideVelocity__10RPUtlRigidFRCQ34nw4r4math4VEC3fff` (order only) |
 | `Pack/RPSports/RPBoxScene/RPBoxPosition` | 4,216 | `CalcMove__13RPBoxPositionFv` (order only) |
 | `revolution/AXFX/AXFXReverbHiExpDpl2` | 4,092 | `AXFXReverbHiExpCallbackDpl2` (registers only) |
 | `egg/gfxe/eggModelBoundingInfo` | 4,032 | `calc__Q23EGG17ModelBoundingInfoFv` (order only) |
@@ -147,7 +143,6 @@ Not part of the original order, but needed for a complete match.
 | `revolution/AXFX/AXFXReverbHiExp` | 3,888 | `AXFXReverbHiExpCallback` (registers only) |
 | `egg/gfxe/eggDrawPathDOF` | 6,620 | `internalDrawStandard__Q23EGG11DrawPathDOFFUs` (order only)<br>`internalDrawLite__Q23EGG11DrawPathDOFFUs` (registers only) |
 | `Pack/RPSports/RPTnsScene/RPTnsMiiManager` | 6,436 | `CreateVs__15RPTnsMiiManagerFv` (size differs)<br>`LoadResourceTraining__15RPTnsMiiManagerFv` (other instructions) |
-| `revolution/WPAD/WPADHIDParser` | 19,124 | `__a1_37_data_type` (registers only)<br>`getDevConfig` (order only)<br>`__a1_3f_data_type` (order only)<br>`__a1_3e_data_type` (order only)<br>`__parse_dpd_data` (order only)<br>`__a1_33_data_type` (registers only)<br>`__a1_36_data_type` (order only) |
 | `nw4r/ef/emform/ef_cylinder` | 1,972 | `EmissionSub__Q34nw4r2ef19EmitterFormCylinderFPQ34nw4r2ef7EmitterPQ34nw4r2ef15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34fffffff` (size differs) |
 | `Pack/RPSports/RPBowScene/RPBowLytCountNagitaoshi` | 1,472 | `Calc__23RPBowLytCountNagitaoshiFPC17RPSportsLayoutArg` (registers only) |
 | `nw4r/ef/emform/ef_disc` | 1,320 | `Emission__Q34nw4r2ef15EmitterFormDiscFPQ34nw4r2ef7EmitterPQ34nw4r2ef15ParticleManageriUlPfUsfPCQ34nw4r4math5MTX34` (size differs) |

@@ -9,11 +9,11 @@ _Last updated: 2026-12-23_
 
 Written on 2026-12-23, while agents were still running. Start here.
 
-- **State.** `master` is built and checked: 97.24% matched, 89.80% linked, hash OK. The day started at 71.66% and 55.71%.
+- **State.** `master` is built and checked: 97.80% matched, 91.67% linked, hash OK. The day started at 71.66% and 55.71%.
 - **Pushed.** `origin/master` has everything that is described here. The owner decides about each push.
-- **What is left is small and hard.** About 50 functions, nearly all with the right instructions and other registers or another order. [ROADMAP.md](ROADMAP.md) lists them by what a match links. `.sync/notes.md` has the best score and the leads of each one: read them first, thousands of forms are already tried.
+- **What is left is small and hard.** 37 functions, nearly all with the right instructions and other registers or another order. [ROADMAP.md](ROADMAP.md) lists them by what a match links. `.sync/notes.md` has the best score and the leads of each one: read them first, thousands of forms are already tried.
 - **Branches of running agents** are named `t2/<name>` and are only on this machine. Look at `git worktree list` and `git status` in each worktree before you remove anything.
-- **Unattended search:** `tools/permute_batch.py` runs in `.sync/bsbjdg`. Read the results with `--results`. A match from it must be turned into natural code before it is committed.
+- **Unattended search:** `tools/permute_batch.py` is paused in `.sync/bsbjdg`. A faster version of the search, with many variants in one compile, is being built on `t2/multi`. Run the parked functions again when it is merged. Read the results with `--results`. A match from it must be turned into natural code before it is committed.
 
 To pick up again:
 
@@ -91,41 +91,40 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-23: 97.24% matched overall, 89.80% fully linked (1,146 of 1,181 units, 14,071 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-23: 97.80% matched overall, 91.67% fully linked (1,151 of 1,181 units, 14,083 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Progress | Size |
 | --- | --- | --- |
 | NW4R | 96.69% matched, 93.86% linked (2,244/2,250 functions, 187/191 units) | 499 KB |
 | EGG | 96.30% matched, 94.34% linked (848/851 functions, 82/84 units) | 183 KB |
-| RVL SDK | 97.62% matched, 89.96% linked (2,855/2,868 functions, 353/360 units) | 737 KB |
+| RVL SDK | 98.74% matched, 95.61% linked (2,863/2,868 functions, 355/360 units) | 737 KB |
 | RVLFaceLib | 100.00% matched, 100.00% linked (204/204 functions, 15/15 units) | 62 KB |
 | Home Menu lib | 100.00% matched, 100.00% linked (132/132 functions, 6/6 units) | 45 KB |
 | RP Kernel | 100.00% matched, 100.00% linked (498/498 functions, 49/49 units) | 92 KB |
 | RP System | 100.00% matched, 100.00% linked (400/400 functions, 24/24 units) | 54 KB |
 | RP Graphics | 95.96% matched, 92.22% linked (368/369 functions, 26/27 units) | 55 KB |
 | RP Audio | 100.00% matched, 100.00% linked (83/83 functions, 7/7 units) | 13 KB |
-| RP Utility | 99.48% matched, 94.58% linked (449/450 functions, 46/47 units) | 76 KB |
-| RP Sports Common | 98.34% matched, 85.53% linked (1,189/1,193 functions, 74/78 units) | 286 KB |
+| RP Utility | 100.00% matched, 100.00% linked (450/450 functions, 47/47 units) | 76 KB |
+| RP Sports Common | 98.60% matched, 89.98% linked (1,190/1,193 functions, 75/78 units) | 286 KB |
 | Tennis | 98.57% matched, 91.22% linked (1,042/1,045 functions, 72/75 units) | 231 KB |
 | Baseball | 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) | 255 KB |
 | Golf | 97.97% matched, 87.60% linked (991/994 functions, 70/72 units) | 230 KB |
 | Boxing | 94.16% matched, 67.00% linked (876/884 functions, 41/46 units) | 301 KB |
-| Bowling | 92.56% matched, 87.70% linked (621/628 functions, 46/52 units) | 264 KB |
+| Bowling | 96.24% matched, 89.58% linked (623/628 functions, 47/52 units) | 264 KB |
 
 ### What is left
 
-Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 48 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
+Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 36 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
 
 - **Tennis:** `RPTnsTarget` 28/28, `RPTnsPole` 23/24, `RPTnsMiiManager` 17/19
 - **Golf:** `RPGolKCol` 36/37, `RPGolPlayer` 60/62
 - **Boxing:** `RPBoxCameraNormal` 9/10, `RPBoxLifeRing` 18/19, `RPBoxPosition` 15/16, `RPBoxBoxer` 156/158, `RPBoxCtrlCpu` 22/24
-- **Bowling:** `RPBowBallModel` 5/6, `RPBowCtrl` 9/10, `RPBowField` 5/6, `RPBowKCol` 4/5, `RPBowLytCountNagitaoshi` 4/5, `RPBowObjManager` 15/17
-- **Sports Common:** `RPSportsLytBwgGlfScorecard` 9/10, `RPSportsPlayer` 49/50, `RPSportsPlayerSelectMgr` 25/26, `RPSportsWipeText3D` 73/74
-- **RP Utility:** `RPUtlRigid` 12/13
+- **Bowling:** `RPBowBallModel` 5/6, `RPBowCtrl` 9/10, `RPBowField` 5/6, `RPBowLytCountNagitaoshi` 4/5, `RPBowObjManager` 16/17
+- **Sports Common:** `RPSportsLytBwgGlfScorecard` 9/10, `RPSportsPlayer` 49/50, `RPSportsWipeText3D` 73/74
 - **RP Graphics:** `RPGrpModelRfl` 38/39
 - **EGG:** `eggModelBoundingInfo` 8/9, `eggDrawPathDOF` 8/10
 - **NW4R:** `ef_cylinder` 1/2, `ef_disc` 0/1, `lyt_window` 20/21, `ef_animcurve` 3/6
-- **RVL SDK and C library:** `AXFXReverbHiExp` 8/9, `AXFXReverbHiExpDpl2` 8/9, `DebuggerDriver` 8/9, `KPAD` 26/27, `WPAD` 67/68, `strtold` 1/2, `WPADHIDParser` 15/22
+- **RVL SDK and C library:** `AXFXReverbHiExp` 8/9, `AXFXReverbHiExpDpl2` 8/9, `DebuggerDriver` 8/9, `WPADHIDParser` 21/22, `strtold` 1/2
 
 ## Matched in this repo
 
@@ -276,6 +275,7 @@ Added later on 2026-12-23:
 - `RPBoxGlove`: `RPBoxGloveStripped` stands for a stripped function. `EHitStrength`, `EKind` and `GetKind` are guessed names.
 - `RPBoxMain::CalcMatch` has an unused `GetSound()` call. `RPBoxPosition::CalcMove` and `RPBoxCameraNormal::CalcFollow` have odd locals and do not match yet.
 - `scanf` reads the size once through an inline and once directly.
+- `RPUtlRigid`: the helper name `AddScaled` is a guess.
 - `WPAD.c`: `_wpadUnusedBss` (0x48 bytes) stands for data that nothing uses.
 - `ef_animcurve`: `GetFrame` and `GetFrameInt` stand for stripped functions. The order of the locals in the U8 and F32 functions comes from the search.
 - Guessed getter names: `GetKokeshi` (four Bowling classes), `GetMiiNum` (`RPSportsPlayerSelectMgr`), `IsFreePunch` (`RPBoxArm`).
@@ -364,10 +364,11 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 Newest first. One entry per working session: what changed, what's next.
 
 - **2026-12-23 (after the push: the last functions)**
-  - Matched code went from 95.70% to 97.24%, linked code from 82.99% to 89.80%, functions from 14,030 to 14,071 of 14,120. Every merge passed the hash check and no function was lost.
+  - Matched code went from 95.70% to 97.80%, linked code from 82.99% to 91.67%, functions from 14,030 to 14,083 of 14,120. Every merge passed the hash check and no function was lost.
   - A review of the workflow at 96.60% led to short rounds of one or two functions with a lead, the scripts in `tools/workflow/`, a guide sorted by symptom, and new tools: `match.py triage`, `match.py permute`, `tools/permute_batch.py`, `tools/endgame.py` and `tools/compiler_sweep.py`.
   - No other compiler version or flag helps the library units that are left.
-  - The owner accepted four forms that do nothing (see To review).
+  - RP Utility is complete. The two main controller files, `WPAD` and `KPAD`, link.
+  - The owner accepted five forms that do nothing (see To review).
   - Nothing was run in the game. Next: see Where I left off.
 
 - **2026-12-23 (parallel agents: sports, engine and libraries)**
