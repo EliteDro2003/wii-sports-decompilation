@@ -1729,7 +1729,7 @@ config.libs = [
         "progress_category": "boxing",  # str | List[str]
         "objects": [
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxAccAnalyzer.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxObjManager.cpp"),
+            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxObjManager.cpp", extra_cflags=["-inline deferred"]),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxScene.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMain.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxBoxer.cpp"),
