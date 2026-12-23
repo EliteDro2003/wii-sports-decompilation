@@ -1114,18 +1114,8 @@ inline void RPSportsPlayerSelectMgr::PlaceWii(int direction) {
  *
  * @param direction Direction of the slide (0 if the page does not slide)
  */
-// TODO: In the last loop "i" and the byte offset of the group swap r27 and r29.
-// Tried: shared or early "i" and "group", a Group pointer or reference, inline
-// getters for the group and its size, and each branch in an inline member. An inline
-// helper for the three pane calls or for the loop, at two depths, and locals shared
-// by the branches only rotate i, the offset and the model pane.
-// Also tried on 2026-12-23: s32 for i or group, the panes or the group declared at
-// the top or outside the loop, a second index, and separate expressions for the group
-// in the store and in the loop. An s32 group moves the offset to r26, not to r29.
-// Two match.py permute searches (about 11000 forms) only got from 20 to 16 lines,
-// with GetModelPane called through an extra inline.
-// None better: const pane pointers or group, the group without GetGroup, a local for
-// the layout or mpKokeshiMgr, "first" set twice, and match.py flips.
+// NOTE: GetMiiNum is a guessed helper. The registers of the last loop need it,
+// together with "group" as s32.
 void RPSportsPlayerSelectMgr::PlaceMiis(int direction) {
     if (mTab == ETab_Wii) {
         PlaceWii(direction);
@@ -1144,10 +1134,10 @@ void RPSportsPlayerSelectMgr::PlaceMiis(int direction) {
             mpKokeshiMgr->Show(pModelPane, pFacePane, mTab, index);
         }
     } else {
-        int group = GetGroup();
+        s32 group = GetGroup();
         mpGroups[group].first = 0;
 
-        for (int i = 0; i < mpGroups[group].num; i++) {
+        for (int i = 0; i < GetMiiNum(group); i++) {
             nw4r::lyt::Pane* pModelPane = mpLayout->GetModelPane(i);
             nw4r::lyt::Pane* pFacePane = mpLayout->GetFacePane(i);
             mpKokeshiMgr->Show(pModelPane, pFacePane, group, i);
