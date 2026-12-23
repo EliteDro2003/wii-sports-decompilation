@@ -977,7 +977,7 @@ config.libs = [
             Object(Matching, "MetroTRK/debugger/Portable/msg.c"),
             Object(Matching, "MetroTRK/debugger/Portable/msgbuf.c"),
             Object(Matching, "MetroTRK/debugger/Portable/serpoll.c"),
-            Object(NonMatching, "MetroTRK/debugger/Os/dolphin/usr_put.c"),
+            Object(Matching, "MetroTRK/debugger/Os/dolphin/usr_put.c"),
             Object(Matching, "MetroTRK/debugger/Portable/dispatch.c"),
             Object(NonMatching, "MetroTRK/debugger/Portable/msghndlr.c"),
             Object(NonMatching, "MetroTRK/debugger/Portable/support.c"),
