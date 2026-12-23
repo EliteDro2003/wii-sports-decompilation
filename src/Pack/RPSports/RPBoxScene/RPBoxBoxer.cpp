@@ -4187,10 +4187,7 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
     f32 limitX = gRPBoxSideSigns[mSide] * tilt.x > 0.0f ? rParam.outside.x
                                                         : rParam.inside.x;
     nw4r::math::VEC3 limit(limitX, limitY, 0.0f);
-    f32 cross = 0.0f;
-    if (gRPBoxSideSigns[mSide] * bodyLean >= 0.0f) {
-        cross = rParam.cross.x;
-    }
+    f32 cross = gRPBoxSideSigns[mSide] * bodyLean >= 0.0f ? rParam.cross.x : 0.0f;
     f32 x = limit.x * tilt.x + bodyLean * cross;
     f32 y = tiltY * limit.y;
     int punch = mPunchMgr.GetState();
@@ -4208,15 +4205,17 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
         nw4r::math::VEC3 diff;
         nw4r::math::VEC3 target;
         nw4r::math::VEC3 move;
-        RPUtlRigid* pOther = mpBoxer->mpOpponent->mpArms[mTouchSide]->unk140;
+        const nw4r::math::VEC3& rPos = GetRigidPos(this);
+        const nw4r::math::VEC3& rOther =
+            GetRigidPos(mpBoxer->mpOpponent->mpArms[mTouchSide]);
         nw4r::math::VEC3 front;
         front.x = mpBoxer->mMtx._02;
         front.y = mpBoxer->mMtx._12;
         front.z = mpBoxer->mMtx._22;
-        nw4r::math::VEC3Sub(&diff, &pOther->mPos, &unk140->mPos);
+        nw4r::math::VEC3Sub(&diff, &rOther, &rPos);
         ProjectPlane(&diff, front, 0.0f);
 
-        nw4r::math::VEC3Add(&target, &unk140->mPos, &diff);
+        nw4r::math::VEC3Add(&target, &rPos, &diff);
         nw4r::math::VEC3Sub(&target, &target, &mShoulderPos);
         nw4r::math::VEC3Sub(&move, &target, pPos);
         f32 length = PSVECMag(move);
