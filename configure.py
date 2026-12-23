@@ -921,7 +921,7 @@ config.libs = [
             Object(NonMatching, "MSL/uart_console_io_gcn.c"),
             Object(NonMatching, "MSL/abort_exit_ppc_eabi.c"),
             Object(NonMatching, "MSL/math_sun.c"),
-            Object(NonMatching, "MSL/math_float.c"),
+            Object(Matching, "MSL/math_float.c"),
             Object(Matching, "MSL/extras.c"),
         ],
     },
