@@ -10,7 +10,8 @@ namespace ef {
 // Tried: all spellings of the square root, a conditional expression, a helper
 // function, a reference to the random generator, and the order of the terms.
 // Also a random call in each branch, a pointer to the generator and sqrt with
-// throw(). ef_point does load the seed again after its sqrt.
+// throw(), and switch, goto and loop forms. ef_point does load the seed again
+// after its sqrt. Without the call our seed stays in a register too.
 void EmitterFormDisc::Emission(Emitter* pEmitter, ParticleManager* pManager,
                                int count, u32 flags, f32* pParams, u16 life,
                                f32 lifeRnd, const math::MTX34* pSpace) {
