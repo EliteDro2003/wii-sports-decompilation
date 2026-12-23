@@ -142,6 +142,13 @@ void AXFXReverbHiExpShutdown(AXFX_REVERBHI_EXP* fx) {
     OSRestoreInterrupts(enabled);
 }
 
+static inline f32 __AllPass(f32* pLine, u32 pos, f32 input, f32 coef) {
+    f32 line = pLine[pos];
+    f32 value = input + line * coef;
+    pLine[pos] = value;
+    return line - value * coef;
+}
+
 void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
     s32* pBuffer[CHANNELS];
     f32 mix[CHANNELS];
@@ -204,26 +211,23 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
             for (j = 0; j < COMB_FILTERS; j++) {
                 pLine = fx->combLine[k][j];
                 line = pLine[fx->combPos[j]];
-                pLine[fx->combPos[j]] =
-                    value + line * fx->combCoef[j];
+                pLine[fx->combPos[j]] = value + line * fx->combCoef[j];
                 sum += line;
             }
 
             for (j = 0; j < ALLPASS_FILTERS; j++) {
-                pLine = fx->allpassLine[k][j];
-                line = pLine[fx->allpassPos[j]];
-                value = sum + line * allpassCoef;
+                f32* pLine = fx->allpassLine[k][j];
+                f32 line = pLine[fx->allpassPos[j]];
+                f32 value = sum + line * allpassCoef;
                 pLine[fx->allpassPos[j]] = value;
                 sum = line - value * allpassCoef;
             }
 
-            fx->lastLpfOut[k] =
-                lpfGain * sum + lpfCoef * fx->lastLpfOut[k];
-
-            line = fx->lastAllpassLine[k][fx->lastAllpassPos[k]];
-            value = fx->lastLpfOut[k] + line * allpassCoef;
-            fx->lastAllpassLine[k][fx->lastAllpassPos[k]] = value;
-            output[k] = line - value * allpassCoef;
+            sum = lpfGain * sum + lpfCoef * fx->lastLpfOut[k];
+            fx->lastLpfOut[k] = sum;
+            output[k] =
+                __AllPass(fx->lastAllpassLine[k], fx->lastAllpassPos[k],
+                          sum, allpassCoef);
 
             if (++fx->lastAllpassPos[k] >= fx->lastAllpassLength[k]) {
                 fx->lastAllpassPos[k] = 0;
