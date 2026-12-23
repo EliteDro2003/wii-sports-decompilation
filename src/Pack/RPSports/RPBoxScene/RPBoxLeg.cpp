@@ -712,7 +712,6 @@ void RPBoxLeg::Reset() {
 
     mStandPos = mPos;
 
-    mStateMgr.Stop();
     mStateMgr.Reset(EState_Stand);
     mStandToe.z = mPos.z + 1.0f;
     nw4r::math::VEC3Sub(&unk208, &mStandToe, &mStandPos);

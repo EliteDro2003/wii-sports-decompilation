@@ -377,7 +377,6 @@ void RPBoxBoxer::VF_0x14() {
     mpCamera->Reset();
     PSMTXIdentity(mMtx);
     PSMTXIdentity(mInvMtx);
-    mActionMgr.Stop();
     mActionMgr.Reset(EAction_1);
     mStateMgr.Reset(static_cast<EMode>(0));
     unk94.Reset(EBlend_0);
@@ -2575,7 +2574,6 @@ void RPBoxBody::Reset() {
     PSMTXIdentity(unk2A4);
     PSMTXIdentity(mLastMtx);
 
-    unk414.Stop();
     mChestMtx._13 = 1.75f;
     unk434 = 1.0f;
     unk414.Reset(EState_Guard);

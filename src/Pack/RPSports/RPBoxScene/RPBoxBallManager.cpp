@@ -827,7 +827,6 @@ void RPBoxBallManager::VF_0x14() {
         mpBalls[i]->Reset();
     }
 
-    mStateMgr.Stop();
     mStateMgr.Reset(EState_Wait);
     mMotion = 0;
     mSpeed = 1.0f;

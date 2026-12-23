@@ -962,7 +962,6 @@ void RPBoxSandbag::VF_0x14() {
     }
 
     mpCurrent = NULL;
-    mStateMgr.Stop();
     mStateMgr.Reset(EState_Wait);
     unk7E = 0;
     mLevel = 0;

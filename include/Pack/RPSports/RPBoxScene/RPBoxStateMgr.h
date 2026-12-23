@@ -56,8 +56,11 @@ public:
 
     /**
      * @brief Starts over in a state
+     * @details The stores of Stop are overwritten, but they change the order of the
+     * other ones.
      */
     void Reset(T state) {
+        Stop();
         Clear();
         mState = mNextState = state;
     }

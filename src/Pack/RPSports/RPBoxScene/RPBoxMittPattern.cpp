@@ -422,9 +422,6 @@ void RPBoxMittPattern::Calc(u16 score) {
     }
 }
 
-// NOTE: Not matching. One store is scheduled two instructions too early. Tried:
-// other loop forms, a pointer or no local for the mitt, a helper for one mitt,
-// other statement orders, deferred inlining.
 void RPBoxMittPattern::Reset() {
     mStateMgr.Reset(EState_Stop);
     mWaitFrame = 0;
