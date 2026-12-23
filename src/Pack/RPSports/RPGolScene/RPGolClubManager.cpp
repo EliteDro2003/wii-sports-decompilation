@@ -479,26 +479,6 @@ inline void RPGolClubManager::StartSearch() {
     mpSimBall->ShootDirect(vel, spin, 0.0f);
 }
 
-/**
- * @brief Maps a value from one range to another, without a limit
- *
- * NOTE: Same result as RPGolUtlInline::Map. Only this order of the
- * assignments gives the constants and the loads of the original.
- */
-static inline f32 MapRange(f32 x, f32 inMin, f32 inMax, f32 outMin,
-                           f32 outMax) {
-    f32 range = inMax;
-    f32 value = outMin;
-    range -= inMin;
-    f32 zero = 0.0f;
-    if (range == zero) {
-        value = outMin;
-    } else {
-        value = outMin + (outMax - outMin) * (x - inMin) / range;
-    }
-    return value;
-}
-
 static inline BOOL UpdateMin(f32* pMin, f32 value) {
     if (value < *pMin) {
         *pMin = value;
@@ -507,13 +487,17 @@ static inline BOOL UpdateMin(f32* pMin, f32 value) {
     return FALSE;
 }
 
-// NOTE: Nonmatching. Two registers are swapped in the loop over the errors: the
-// original keeps the pointer to the errors in r26 and the length in r27. About
-// 60 forms were tried (scope and order of the variables, no length variable,
-// shared loop counters, a pointer or a copy of the error, other splits of
-// GetRangeIndex).
+inline void RPGolClubManager::UpdateRange(int start, int end, int* pBest,
+                                          int* pBestLen) {
+    int len = end - start;
+    if (len > *pBestLen) {
+        f32 t = GetRangeRate();
+        *pBestLen = len;
+        *pBest = GetRangeIndex(t, start, end);
+    }
+}
+
 void RPGolClubManager::CalcSearch() {
-    int len;
     if (mProgress == INDEX_NONE) {
         mProgress = 0;
         StartSearch();
@@ -560,12 +544,7 @@ void RPGolClubManager::CalcSearch() {
                 243.0f;
             if (inside) {
                 inside = FALSE;
-                len = i - start;
-                if (len > bestLen) {
-                    f32 t = GetRangeRate();
-                    bestLen = len;
-                    best = GetRangeIndex(t, start, i);
-                }
+                UpdateRange(start, i, &best, &bestLen);
             }
         }
 
@@ -575,12 +554,7 @@ void RPGolClubManager::CalcSearch() {
     }
 
     if (inside) {
-        len = POWER_MAX - start;
-        if (len > bestLen) {
-            f32 t = GetRangeRate();
-            bestLen = len;
-            best = GetRangeIndex(t, start, POWER_MAX);
-        }
+        UpdateRange(start, POWER_MAX, &best, &bestLen);
     }
 
     if (bestLen > 0) {
@@ -738,7 +712,7 @@ f32 RPGolClubManager::ToShotPower(f32 power, u16 attr) {
 static inline f32 MapBiasClamp(f32 bias, f32 x, f32 inMax, f32 outMin,
                                f32 outMax) {
     return RPGolUtlInline::Clamp(
-        RPGolUtlInline::MapBias(bias, x, 0.0f, inMax, outMin, outMax), outMin,
+        RPGolUtlInline::MapBias(bias, outMin, outMax, 0.0f, inMax, x), outMin,
         outMax);
 }
 
@@ -783,10 +757,10 @@ f32 RPGolClubManager::AssistPower(f32 power, u16 attr) {
                                ->GetCurrentPlayer()
                                ->GetPinDistanceXZ();
                 f32 far = RPGolUtlInline::Clamp(
-                    RPGolUtlInline::Map(dist, 5.0f, 150.0f, 0.0f, 1.0f), 0.0f,
+                    RPGolUtlInline::Map(0.0f, 1.0f, 5.0f, 150.0f, dist), 0.0f,
                     1.0f);
                 f32 mid = RPGolUtlInline::Clamp(
-                    RPGolUtlInline::Map(dist, 20.0f, 75.0f, 0.0f, 1.0f), 0.0f,
+                    RPGolUtlInline::Map(0.0f, 1.0f, 20.0f, 75.0f, dist), 0.0f,
                     1.0f);
                 f32 min = power > best ? 0.01f : Lerp(mid, 1.0f, 0.01f);
                 f32 near = MapBiasClamp(0.05f, diff, 0.2f, min, 1.0f);
@@ -836,6 +810,6 @@ int RPGolClubManager::GetRangeIndex(f32 t, f32 start, f32 end) {
 f32 RPGolClubManager::GetRangeRate() {
     f32 dist =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->GetPinDistance();
-    return RPGolUtlInline::Clamp(MapRange(dist, 15.0f, 10.0f, 0.5f, 1.0f), 0.5f,
-                                 1.0f);
+    return RPGolUtlInline::Clamp(
+        RPGolUtlInline::Map(0.5f, 1.0f, 15.0f, 10.0f, dist), 0.5f, 1.0f);
 }

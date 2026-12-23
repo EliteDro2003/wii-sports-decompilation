@@ -936,4 +936,67 @@ Grouped by what the diff shows. Each one fixed at least one function. They are t
 - `unit` does not compare the instructions of stripped functions. Use `diff` to count matches.
 - `--matching` skips units that are not linked. After a header change, also run `unit` on those that have source.
 - After marking a unit as matching, run `configure.py` before `--matching`, or the unit is not counted.
-- Stop after about 30 variants. About 6,400 generated forms of `RPBoxCurve::Calc` found nothing.
+- Stop after about 30 variants. About 6,400 generated forms of `RPBoxCurve::Calc` found nothing. Searching the declaration order and the assignment order separately did (see the 2026-12-23 section).
+
+## Habits found on 2026-12-23 (Boxing, Baseball, Golf and shared code round)
+
+### Try these three first
+
+1. **The last function of a file.** With `-inline deferred`, the last function can compile differently. A function with floats after it changes the result, an empty one does not. The original often had a function there that the linker removed. `RPUtlDirMath::Hermite` was right all along and matched this way after about 80 failed variants.
+2. **Declare first, assign later.** Put all locals of a float formula in one list, then assign them. Declaration order and parameter order pick the registers. Assignment order picks the order of the instructions. Search the two separately. This solved `RPBoxCurve::Calc`.
+3. **`const` on a pointer or reference parameter.** With `const`, loads may move ahead of stores. Without it, they keep their order. `const` on a member function can also swap two instructions at its start.
+
+Check a suspected assembly function before you write one: if the original folds constants (`1.0f - 0.0f`), it was C++.
+
+### Getters and inline helpers
+
+- An inline that reads members directly gets other registers than one that gets them as arguments. Read a member of a member, or a member used as a lerp ratio, through a getter.
+- A getter that returns by value gives the local a high saved register. A direct member or a reference getter does not.
+- Pass the object to an inline test, not its members, to fix swapped saved registers.
+- The parameter order of an inline decides the load order. Arguments load from right to left. Locals passed to it load in order. A setter `(p, x, y)` loads `y` before `x`.
+- `a ? b : c` in an inlined getter evaluates the call's arguments before its receiver. `if`/`return` does not.
+- A sign helper that returns the `?:` differs from the `?:` in place. One inline that maps and clamps differs from `Clamp(Map())`.
+- `Lerp(const f32& from, const f32& to, f32 t)` fixes registers and prevents `fmsubs`.
+- `if ((inMax -= inMin) == 0.0f)` in an inline keeps a constant subtraction from being folded.
+- Repeated getter calls in `a == 4 || a == 3` prevent the range test.
+- Plain member assignments can keep a helper out of line where setters get it inlined.
+- `table[1]` loaded before `table[0]`: pass both through an inline wrapper.
+
+### Order and registers
+
+- Saved registers often follow the declaration order, highest first. `x`, `y`, `z` declared in reverse swap their float registers.
+- `x *= a; x += b;` differs from one expression. `x *= c;` as its own statement flips the operand order.
+- `x * -length` at the use differs from a negated local. `value = -value; value = -f(value);` reuses one register.
+- `x / 2.0f` and `x * 0.5f` give different operand orders in `fmuls`.
+- Compute a dot product just before its use. Evaluate a local before a random call to fix load order.
+- Compute a varargs value into a local before `GetInstance()->FormatFixed(...)`.
+- One long chained assignment gives extra `frsp` copies.
+- Bind `const MTX34&` first to group the loads of a matrix column. References to fields of a nested struct keep their addresses in registers.
+- `const GXColor c = X;` keeps a by-value colour in one register.
+
+### Booleans, branches and loops
+
+- `bool r = false; if (a || b) r = true; return r;` gives `li 0`, then `li 1`. `return a || b;` gives the reverse.
+- `bool ^ 1` gives `extrwi` and `xori`. `!bool` gives `cntlzw`. `bool` instead of `BOOL` for a stored compare changes the saved register.
+- `(a < 0) & (b > 0)` gives `mfcr` and `and.`. `static_cast<u16>(bitfield) != 0` keeps `neg`, `or`, `srwi`.
+- `if (x)` on a float gives `fcmpu x, 0`. `0.0f == x` swaps the operands.
+- `cond ? enumA : enumB` keeps a branch. With ints it has none. `cond ? 0 : 1` as a table index differs from `!=`.
+- Identical branches are merged. A store that is overwritten in each keeps them apart.
+- An empty final `case` moves the pivot of a `switch`. Empty `case 0: case 1:` before `case 2` adds a `bge`.
+- A `u32` loop counter with an `int` index local fixes unrolled `%` loops.
+
+### Copies and stack slots
+
+- `RPUtlVec3 a; a = b;` copies floats, `RPUtlVec3 a = b;` copies words. `v = w; v.y = k;` differs from the constructor with three arguments.
+- Two `VEC3` locals and one 24-byte struct get different slots. The declaration order of `VEC2` locals sets their slots.
+- An unused constant `VEC3` local leaves dead stores on the stack.
+- A local array filled by a loop differs from an initializer list.
+
+### Constants, data and classes
+
+- A stripped member function still puts its constants at its own place. An always-inlined member defined last puts its constant first in `.sdata2`.
+- A `(GXColor){...}` literal goes to `.sdata2` where its function is generated. `.sbss` follows the definition order of the statics.
+- An unsized `static const u8 X[]` is read with `@ha` and `@l`.
+- Loads of a function-local `static f32` move ahead of stores, file-level ones do not. A function-local `static f32` that is never written behaves like a constant but stays in `.sdata`.
+- In `.rodata`, an object is aligned to 8 bytes only if its size is a multiple of 8. A table that lands 4 bytes late may be two objects.
+- Members stored before the vtable pointer belong to a base class. The order of class definitions can set the vtable order.

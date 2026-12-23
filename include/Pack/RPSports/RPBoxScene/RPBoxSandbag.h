@@ -115,6 +115,9 @@ public:
         return mStateMgr.GetState() == EState_Hide &&
                mStateMgr.GetNextState() == static_cast<EState>(-1);
     }
+    bool IsAlive() const {
+        return mLife > 0.0f;
+    }
     BOOL IsWhole() const {
         return mStateMgr.GetState() != EState_Break &&
                mStateMgr.GetNextState() != EState_Break;
@@ -156,30 +159,12 @@ public:
 };
 
 /**
- * @brief Color that is copied one part at a time
- */
-struct RPBoxSandbagColor : public GXColor {
-    RPBoxSandbagColor(const u8& rR, const u8& rG, const u8& rB, const u8& rA) {
-        r = rR;
-        g = rG;
-        b = rB;
-        a = rA;
-    }
-};
-
-/**
  * @brief Runs the sandbag training
  */
 class RPBoxSandbag : public RP_DEBUG_STUB_6, public RPBoxTraining {
 public:
     //! Number of sandbags
     static const int BAG_MAX = 4;
-
-    //! Color of the shadows
-    static const u8 SHADOW_R = 145;
-    static const u8 SHADOW_G = 125;
-    static const u8 SHADOW_B = 115;
-    static const u8 SHADOW_A = 255;
 
     enum EState {
         EState_Wait,
@@ -224,6 +209,13 @@ public:
      */
     BOOL GetBagPos(nw4r::math::VEC3* pPos) const;
 
+    /**
+     * @brief Tests whether the guide has just changed
+     */
+    BOOL IsGuideChange() const {
+        return 0.0f == mGuideMgr.GetFrame();
+    }
+
     void UserDraw();
 
     void CalcCollision();
@@ -248,7 +240,7 @@ public:
 public:
     RPBoxSandbagBag* mpBags[BAG_MAX]; // at 0x20
     RPBoxSandbagBag* mpCurrent;       // at 0x30
-    RPBoxSandbagColor mShadowColor;   // at 0x34
+    GXColor mShadowColor;             // at 0x34
     RPBoxStateMgr<EState> mStateMgr;  // at 0x38
     RPBoxStateMgr<EGuide> mGuideMgr;  // at 0x58
     int mLevel;                       // at 0x78

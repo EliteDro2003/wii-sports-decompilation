@@ -121,6 +121,36 @@ public:
     }
 
     /**
+     * @brief Tests whether both boxers do action 0
+     */
+    BOOL IsAction0Both() const {
+        return (mActions.action0 & 1) && (mActions.action0 & 2);
+    }
+
+    /**
+     * @brief Sets EStatus_0, and EStatus_2 if the last frame did not have it
+     * @note The names of these setters are guesses.
+     */
+    void SetStatus0() {
+        if (!(mStatus & EStatus_Last0)) {
+            mStatus |= EStatus_2;
+        }
+        mStatus |= EStatus_0;
+    }
+    /**
+     * @brief Sets EStatus_5, and EStatus_7 if the last frame did not have it
+     */
+    void SetStatus5() {
+        if (!(mStatus & EStatus_Last5)) {
+            mStatus |= EStatus_7;
+        }
+        mStatus |= EStatus_5;
+    }
+    void SetStatus9() {
+        mStatus |= EStatus_9;
+    }
+
+    /**
      * @brief Tests a flag of the scene mode
      */
     bool IsFlag(u16 flag) const {

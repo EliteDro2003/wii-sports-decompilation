@@ -1,4 +1,8 @@
 #include <egg/gfxe.h>
+#include <egg/gfxe/eggLightManager.h>
+#include <egg/gfxe/eggLightObject.h>
+#include <egg/gfxe/eggLightTexture.h>
+#include <egg/gfxe/eggLightTextureManager.h>
 #include <egg/prim.h>
 
 #include <nw4r/g3d.h>
@@ -18,7 +22,7 @@ LightTextureManager::LightTextureManager(const LightManager* pManager)
       mppLightTextures(NULL),
       mpLightManager(pManager),
       mDrawFlags(0),
-      mLightObjNum(LIGHT_OBJ_MAX),
+      mLightObjectMax(LIGHT_OBJ_MAX),
       mppLightObjs(NULL) {
 
     EGG_ASSERT_LINE(36, pManager);
@@ -28,8 +32,8 @@ LightTextureManager::LightTextureManager(const LightManager* pManager)
         mppLightTextures[i] = NULL;
     }
 
-    mppLightObjs = new LightObject*[mLightObjNum];
-    for (int i = 0; i < mLightObjNum; i++) {
+    mppLightObjs = new const LightObject*[mLightObjectMax];
+    for (int i = 0; i < mLightObjectMax; i++) {
         mppLightObjs[i] = NULL;
     }
 }
@@ -103,122 +107,185 @@ int LightTextureManager::getTextureIndex(const char* pName) const {
     return -1;
 }
 
-// void LightTextureManager::correctLightObject() {
-//     int numLight = 0;
-//     for (int i = 0; i < mpLightManager->GetNum(); i++) {
-//         LightObj* p_obj = mpLightManager->GetLightObj(i);
-// #line 234
-//         EGG_ASSERT(p_obj);
+// The linker strips this function because nothing calls it. Only the text of the
+// assert is known (it is in the string pool), so the rest is a guess.
+LightTexture* LightTextureManager::getTexture(const char* pName) const {
+    int tex_index = getTextureIndex(pName);
+    EGG_ASSERT(tex_index != -1);
 
-//         if (p_obj->getFlags() & 0x1 && p_obj->getFlags() & 0x20) {
-//             mppLightObjs[numLight] = p_obj;
-//             if (++numLight >= mLightObjNum)
-//                 break;
-//         }
-//     }
+    return mppLightTextures[tex_index];
+}
 
-//     for (int i = numLight; i < mLightObjNum; i++) {
-//         mppLightObjs[i] = NULL;
-//     }
-// }
+void LightTextureManager::correctLightObject() {
+    int i;
+    int num = 0;
 
-// void LightTextureManager::frameReset() {
-//     correctLightObject();
-//     mDrawFlags = 0;
-//     mFlags &= ~0x2;
-// }
+    for (i = 0; i < mpLightManager->GetNum(); i++) {
+        const LightObject* p_obj = mpLightManager->GetLightObj(i);
+#line 234
+        EGG_ASSERT(p_obj);
 
-// // https://decomp.me/scratch/rqOkd
-// void LightTextureManager::draw(LightManager* pManager,
-//                                const Screen::DataEfb& efb, f32 x1, f32 y1,
-//                                f32 x2, f32 y2) {
-//     u8 view = 1 << pManager->GetCurrentView();
-//     bool setPixelFmt = mFlags >> 5 & 1;
-//     if (!(mFlags & 0x10) || (mDrawFlags & view) || mTexNum == 0)
-//         return;
+        if (p_obj->IsEnable() && p_obj->IsEnableTexture()) {
+            mppLightObjs[num] = p_obj;
 
-//     if (mFlags & 0x40) {
-//         x1 = 0.0f;
-//         y1 = StateGX::getEfbHeight();
-//         x2 = StateGX::getEfbWidth();
-//         y2 = 528 - StateGX::getEfbHeight();
-//     }
+            if (++num >= mLightObjectMax) {
+                break;
+            }
+        }
+    }
 
-//     mDrawFlags |= view;
+    for (; num < mLightObjectMax; num++) {
+        mppLightObjs[num] = NULL;
+    }
+}
 
-//     StateGX::AutoColorUpdate color(true);
-//     StateGX::AutoAlphaUpdate alpha(false);
+void LightTextureManager::frameReset() {
+    correctLightObject();
+    mFlags &= ~cFlag_1;
+    mDrawFlags = 0;
+}
 
-//     // TODO
+void LightTextureManager::drawAndCaptureTexture(LightManager* /* pManager */,
+                                                const Screen::DataEfb& /* rEfb */,
+                                                f32 x, f32 y, f32 width,
+                                                f32 height) {
+    bool setPixelFormat = isFlag5();
+    u32 viewFlag = 1 << mpLightManager->GetCurrentView();
 
-//     LightTexture::initDrawSetting(x1, y1, x2, y2);
+    if (!(mFlags & cFlag_Enable) || (mDrawFlags & viewFlag) || mTexNum == 0) {
+        return;
+    }
 
-//     TextureBuffer* texBuf = NULL;
+    // Use the lines of the frame buffer below the visible picture
+    if (mFlags & cFlag_6) {
+        x = 0.0f;
+        y = StateGX::getEfbHeight();
+        width = StateGX::getEfbWidth();
+        height = 528 - StateGX::getEfbHeight();
+    }
 
-//     u16 x, y, w, h;
-//     LightTexture::getDrawSetting(&x, &y, &w, &h, mTexNum);
-//     w += (w & 3);
-//     h += (h & 3);
+    mDrawFlags |= viewFlag;
 
-//     if (!(mFlags & 0x40) && (mFlags & 0x4)) {
-//         texBuf = TextureBuffer::alloc(w, h, GX_TF_RGBA8);
-//         texBuf->capture(x, y, false, -1);
-//     }
+    StateGX::AutoColorUpdate color(true);
+    StateGX::AutoAlphaUpdate alpha(false);
 
-//     if (setPixelFmt)
-//         StateGX::setPixelFormatGX(GX_PF_RGB8_Z24, GX_ZC_LINEAR);
+    LightTexture::initDrawSetting(x + (static_cast<u16>(x) & 1),
+                                  y + (static_cast<u16>(y) & 1), width, height);
 
-//     for (int i = 0; i < mTexNum; i++) {
-//         mppLightTextures[i]->draw();
-//     }
+    TextureBuffer* pBuffer = NULL;
 
-//     for (int i = 0; i < mTexNum; i++) {
-//         bool b = setPixelFmt && (mFlags & 0x8);
-//         // mppLightTextures[i]->capture(b);
-//     }
+    u16 posX, posY, texWidth, texHeight;
+    LightTexture::getDrawSetting(&posX, &posY, &texWidth, &texHeight, mTexNum);
+    texWidth += texWidth % 4;
+    texHeight += texHeight % 4;
 
-//     if (setPixelFmt) {
-//         StateGX::setPixelFormatGX(StateGX::getDefaultPixelFormat(),
-//                                   StateGX::getDefaultZFmt16());
-//     }
+    if (!(mFlags & cFlag_6) && (mFlags & cFlag_2)) {
+        pBuffer = TextureBuffer::alloc(texWidth, texHeight, GX_TF_RGBA8);
+        pBuffer->capture(posX, posY, false, -1);
+    }
 
-//     if (!(mFlags & 0x40)) {
-//         StateGX::AutoColorUpdate color(true);
-//         StateGX::AutoAlphaUpdate alpha(true);
+    if (setPixelFormat) {
+        StateGX::setPixelFormatGX(GX_PF_RGB8_Z24, GX_ZC_LINEAR);
+    }
 
-//         if ((mFlags & 0x8) || texBuf != NULL) {
-//             math::MTX34 proj;
-//             C_MTXOrtho(proj, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f);
-//             StateGX::GXSetProjection_(proj, GX_ORTHOGRAPHIC);
-//             StateGX::GXSetViewport_(x, y, w, h, 0.0f, 1.0f);
-//             StateGX::GXSetScissor_(x, y, w, h);
-//             StateGX::GXSetScissorBoxOffset_(0, 0);
+    for (int i = 0; i < mTexNum; i++) {
+        mppLightTextures[i]->draw();
+    }
 
-//             math::MTX34 forDL;
-//             math::MTX34Identity(&forDL);
+    for (int i = 0; i < mTexNum; i++) {
+        mppLightTextures[i]->capture(setPixelFormat && isEnableClearWorkSpace());
+    }
 
-//             if (texBuf != NULL) {
-//                 DrawGX::BeginDrawScreen(true, true, false);
-//                 DrawGX::SetBlendMode(DrawGX::BLEND_REPLACE);
-//                 GXSetBlendMode(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA,
-//                                GX_LO_CLEAR);
-//                 texBuf->load(GX_TEXMAP0);
-//                 DrawGX::DrawDL(DrawGX::DL_SCREEN_TEXTURE, forDL,
-//                 DrawGX::WHITE); texBuf->free();
-//             } else {
-// #line 382
-//                 EGG_ASSERT(isEnableClearWorkSpace());
+    if (setPixelFormat) {
+        StateGX::setPixelFormatGX(StateGX::getDefaultPixelFormat(),
+                                  StateGX::getDefaultZFmt16());
+    }
 
-//                 if (setPixelFmt) {
-//                     DrawGX::BeginDrawScreen(true, false, true);
-//                     DrawGX::SetBlendMode(DrawGX::BLEND_REPLACE);
-//                     DrawGX::DrawDL(DrawGX::DL_SCREEN, forDL,
-//                                    StateGX::getEfbClearColor());
-//                 }
-//             }
-//         }
-//     }
-//     GXInvalidateTexAll();
-// }
+    if (!(mFlags & cFlag_6)) {
+        StateGX::AutoColorUpdate color(true);
+        StateGX::AutoAlphaUpdate alpha(true);
+
+        if (isEnableClearWorkSpace() || pBuffer != NULL) {
+            nw4r::math::MTX44 proj;
+            C_MTXOrtho(proj, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f);
+            StateGX::GXSetProjection_(proj, GX_ORTHOGRAPHIC);
+            StateGX::GXSetViewport_(posX, posY, texWidth, texHeight, 0.0f,
+                                    1.0f);
+            StateGX::GXSetScissor_(posX, posY, texWidth, texHeight);
+            StateGX::GXSetScissorBoxOffset_(0, 0);
+
+            nw4r::math::MTX34 mtx;
+            nw4r::math::MTX34Identity(&mtx);
+
+            if (pBuffer != NULL) {
+                DrawGX::BeginDrawScreen(true, true, false);
+                DrawGX::SetBlendMode(DrawGX::BLEND_NONE);
+                GXSetBlendMode(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA,
+                               GX_LO_CLEAR);
+                pBuffer->load(GX_TEXMAP0);
+                DrawGX::DrawDL(DrawGX::DL_SCREEN_TEXTURE, mtx, DrawGX::WHITE);
+                pBuffer->free();
+            } else {
+#line 382
+                EGG_ASSERT(isEnableClearWorkSpace());
+
+                if (setPixelFormat) {
+                    DrawGX::BeginDrawScreen(true, false, true);
+                    DrawGX::SetBlendMode(DrawGX::BLEND_NONE);
+                    DrawGX::DrawDL(DrawGX::DL_SCREEN, mtx,
+                                   StateGX::getEfbClearColor());
+                }
+            }
+        }
+    }
+
+    GXInvalidateTexAll();
+}
+
+const char* LightTextureManager::GetBinaryType() const {
+    return "LMAP";
+}
+
+// NOTE: The name is a guess.
+inline void
+LightTextureManager::setTextureBinary(const LightTexture::Bin& rBin) {
+    for (int i = 0; i < mTexNum; i++) {
+        if (std::strcmp(rBin.data.name, mppLightTextures[i]->getName()) == 0) {
+            mppLightTextures[i]->SetBinary(&rBin);
+            break;
+        }
+    }
+}
+
+void LightTextureManager::SetBinaryInner(const Bin& rBin) {
+    switch (rBin.header.version) {
+    case 0: {
+        const LightTexture::Bin* pTexture =
+            reinterpret_cast<const LightTexture::Bin*>(&rBin + 1);
+
+        for (int i = 0; i < rBin.data.texNum; i++) {
+            setTextureBinary(*pTexture);
+
+            pTexture = reinterpret_cast<const LightTexture::Bin*>(
+                reinterpret_cast<const u8*>(pTexture) + pTexture->header.size);
+        }
+        break;
+    }
+    }
+}
+
+void LightTextureManager::GetBinaryInner(Bin* pBin) const {
+    LightTexture::Bin* pTexture = reinterpret_cast<LightTexture::Bin*>(pBin + 1);
+
+    pBin->data.texNum = mTexNum;
+
+    for (int i = 0; i < mTexNum; i++) {
+        mppLightTextures[i]->GetBinary(pTexture);
+
+        pBin->header.size += pTexture->header.size;
+        pTexture = reinterpret_cast<LightTexture::Bin*>(
+            reinterpret_cast<u8*>(pTexture) + pTexture->header.size);
+    }
+}
 
 } // namespace EGG

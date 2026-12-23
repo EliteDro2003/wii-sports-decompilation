@@ -32,14 +32,19 @@ public:
 
     void drawBlurPass(u8, u8);
 
-    BlurData* getBlurData(int dataNum) {
+    BlurData* getBlurData(u8 dataNum) {
 #line 102
         EGG_ASSERT(dataNum < CIRCLE_MAX);
         return &mBlurData[dataNum];
     }
 
+    // NOTE: Name is a guess (DrawPathDOF).
+    void setNumBlurData(u8 num) {
+        mNumBlurData = num;
+    }
+
 private:
-    static const u32 CIRCLE_MAX = 4;
+    enum { CIRCLE_MAX = 4 };
 
     u8 mNumBlurData; // at 0x20
     u32 WORD_0x24;

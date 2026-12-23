@@ -54,7 +54,7 @@ RPGrpDrawPathManager::RPGrpDrawPathManager(u32 pathFlags,
             NULL) {
             static_cast<EGG::DrawPathShadowVolume*>(
                 pRenderer->getDrawPathBase(EGG::ScnRenderer::cDrawPath_SV))
-                ->setFlag2();
+                ->setKeepAlpha();
         }
     }
 

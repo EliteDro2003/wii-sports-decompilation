@@ -30,24 +30,13 @@ public:
         return sizeof(T::Bin);
     }; // at 0x14
 
-    virtual u8 GetVersion() const = 0; // at 0x18
+    virtual u8 GetVersion() const { // at 0x18
+        return 0;
+    }
 
     void SetBinary(const void* bin) DECOMP_DONT_INLINE;
 
-    void GetBinary(void* bin) const {
-#line 105
-        EGG_ASSERT(bin);
-        Bin* pBinary = (Bin*)bin;
-
-        pBinary->header.version = GetVersion();
-        pBinary->header.size = GetBinarySize();
-
-        for (int i = 0; i < sizeof(pBinary->header.magic); i++) {
-            pBinary->header.magic[i] = GetBinaryType()[i];
-        }
-
-        GetBinaryInner(pBinary);
-    }
+    void GetBinary(void* bin) const;
 
     static void SetBinaryExtension(const char* pName) {
 #line 46
@@ -71,6 +60,21 @@ template <typename T> void IBinary<T>::SetBinary(const void* bin) {
             "Not for this class.");
 
     SetBinaryInner(*static_cast<const Bin*>(bin));
+}
+
+template <typename T> void IBinary<T>::GetBinary(void* bin) const {
+#line 105
+    EGG_ASSERT(bin);
+    Bin* pBinary = static_cast<Bin*>(bin);
+
+    pBinary->header.version = GetVersion();
+    pBinary->header.size = GetBinarySize();
+
+    for (int i = 0; i < (int)sizeof(pBinary->header.magic); i++) {
+        pBinary->header.magic[i] = GetBinaryType()[i];
+    }
+
+    GetBinaryInner(pBinary);
 }
 
 } // namespace EGG

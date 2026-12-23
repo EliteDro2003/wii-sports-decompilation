@@ -172,6 +172,12 @@ public:
     static void DrawDL(DL dl, const nw4r::math::MTX34& rMtx);
     static void DrawDL(DL dl, const nw4r::math::MTX34& rMtx, GXColor color);
 
+    static void DrawDLWorld(DL dl, const nw4r::math::MTX34& rMtx) {
+        nw4r::math::MTX34 mtx;
+        nw4r::math::MTX34Mult(&mtx, &s_cameraMtx, &rMtx);
+
+        DrawDL(dl, mtx);
+    }
     static void DrawDLWorld(DL dl, const nw4r::math::MTX34& rMtx,
                             GXColor color) {
         nw4r::math::MTX34 mtx;

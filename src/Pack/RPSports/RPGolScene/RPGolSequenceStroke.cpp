@@ -702,8 +702,9 @@ void RPGolSequenceStroke::ShowResult() {
 }
 
 // NOTE: Not matching yet. The start of the score row and the row itself have
-// swapped registers. The order of the declarations and inline helpers did not
-// fix it.
+// swapped registers. The order of the declarations and inline helpers (for one
+/// score, one hole and all holes) did not fix it. Nor did about 40 more forms: row
+// pointers, accessors of the argument, and splits of the other two loops.
 void RPGolSequenceStroke::SetupScorecard() {
     RPGolLayoutManager* pLayout = RPGolLayoutManager::GetInstance();
     pLayout->Show(RPGolLayoutManager::ELayout_BwgGlfScorecard, true);
@@ -865,7 +866,9 @@ void RPGolSequenceStroke::RequestEndSe() {
 }
 
 // NOTE: Not matching yet, only the registers of the locals differ. The order of
-// the declarations and direct member accesses did not fix it.
+/// the declarations and direct member accesses did not fix it. With the pin from an
+// inline getter, 82 instead of 108 lines differ. About 30 more forms (sets and
+// orders of the locals, inline members that take the ball) were not better.
 void RPGolSequenceStroke::CalcMoveSe() {
     RPGolBall* pBall = GetBall();
     RPGolPlayer* pPlayer = GetPlayer();

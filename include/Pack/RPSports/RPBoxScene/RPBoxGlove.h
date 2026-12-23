@@ -140,6 +140,9 @@ public:
     f32 mFaceTimer;            // at 0x80
 };
 
+// TODO: Name this. An arm stores the number of the sandbag that it hit here.
+extern "C" u16 lbl_804BF978;
+
 //! @}
 
 #endif

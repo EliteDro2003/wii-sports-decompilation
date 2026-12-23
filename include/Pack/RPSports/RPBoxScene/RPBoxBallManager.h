@@ -143,7 +143,7 @@ public:
     RPBoxBallCollider(RPBoxBall* pBall);
 
     virtual void VF_0xC();
-    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step);
 
 private:
@@ -218,6 +218,10 @@ public:
      * @brief Counts a ball that nobody hit
      */
     void OnPass();
+
+    void SetHandMtx(u8 hand, const nw4r::math::MTX34& rMtx) {
+        PSMTXCopy(rMtx, mHandMtx[hand]);
+    }
 
     bool IsFinishState() const {
         return mStateMgr.GetState() == EState_Finish;

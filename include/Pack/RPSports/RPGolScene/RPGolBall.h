@@ -59,7 +59,7 @@ public:
      * @param n Age of the value (0 for the newest)
      */
     T& GetLast(int n) const {
-        return mpBuffer[(mSize + mIndex - (n + 1)) % mSize];
+        return mpBuffer[(mSize + (mIndex - (n + 1))) % mSize];
     }
 
     T& operator[](int i) const {
@@ -195,7 +195,7 @@ public:
      * @brief Stops the ball, unless a swing is still active
      */
     void Stop();
-    BOOL fn_802974B0(RPGolVec3* pPos, u16* pAttr);
+    BOOL fn_802974B0(RPGolVec3* pPos, u16* pAttr) const;
     void CalcEffect();
     void fn_802973DC();
     BOOL IsTimeUp() const;

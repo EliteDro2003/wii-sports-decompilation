@@ -351,7 +351,7 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
 }
 
 void RPUtlCollider::OnHit(RPUtlCollider* /* pOther */,
-                          RPUtlColliderHit* /* pHit */, f32 /* step */) {}
+                          const RPUtlColliderHit* /* pHit */, f32 /* step */) {}
 
 int RPUtlCollider::OnKclHit(RPUtlKclOwner* /* pOwner */,
                             RPUtlKclPrism* /* pPrism */,

@@ -210,21 +210,21 @@ nw4r/ef/drawstrategy/ef_drawstrategyimpl.cpp:
 nw4r/ef/drawstrategy/ef_drawbillboardstrategy.cpp:
 	.text       start:0x80023394 end:0x80025340
 	.data       start:0x80393FF0 end:0x80394010
-	.sdata      start:0x804BD3A0 end:0x804BD3C0
+	.sdata      start:0x804BD3A0 end:0x804BD3A8 align:32
 	.sdata2     start:0x804BFD88 end:0x804BFDB8
 
 nw4r/ef/drawstrategy/ef_drawdirectionalstrategy.cpp:
 	.text       start:0x80025340 end:0x80027444
 	.rodata     start:0x80375780 end:0x803757E0
 	.data       start:0x80394010 end:0x80394048
-	.sdata      start:0x804BD3C0 end:0x804BD3E0
+	.sdata      start:0x804BD3C0 end:0x804BD3C8 align:32
 	.sdata2     start:0x804BFDB8 end:0x804BFDE8
 
 nw4r/ef/drawstrategy/ef_drawfreestrategy.cpp:
 	.text       start:0x80027444 end:0x80027BD0
 	.rodata     start:0x803757E0 end:0x80375840
 	.data       start:0x80394048 end:0x80394060
-	.sdata      start:0x804BD3E0 end:0x804BD3E8
+	.sdata      start:0x804BD3E0 end:0x804BD3E8 align:32
 	.sdata2     start:0x804BFDE8 end:0x804BFE10
 
 nw4r/ef/drawstrategy/ef_drawlinestrategy.cpp:
@@ -1058,13 +1058,14 @@ egg/gfxe/eggModelBoundingInfo.cpp:
 	.text       start:0x80093C98 end:0x80094C58
 	.rodata     start:0x803798F8 end:0x80379970
 	.data       start:0x80397B28 end:0x80397B78
+	.sdata      start:0x804BD4C0 end:0x804BD4D8
 	.sdata2     start:0x804C0778 end:0x804C0788
 
 egg/gfxe/eggModelEx.cpp:
 	.text       start:0x80094C58 end:0x80096550
 	.rodata     start:0x80379970 end:0x80379AD8
 	.data       start:0x80397B78 end:0x80397C30
-	.sdata      start:0x804BD4C0 end:0x804BD4E8
+	.sdata      start:0x804BD4D8 end:0x804BD4E8
 
 egg/gfxe/eggModelSnapshot.cpp:
 	.text       start:0x80096550 end:0x800969F4
@@ -1075,12 +1076,12 @@ egg/gfxe/eggModelSnapshot.cpp:
 egg/gfxe/eggPostEffectBase.cpp:
 	.text       start:0x800969F4 end:0x800970D4
 	.rodata     start:0x80379B48 end:0x80379B78
-	.data       start:0x80397C78 end:0x80397CC8
+	.data       start:0x80397C78 end:0x80397CE8
 	.sdata2     start:0x804C0798 end:0x804C07B0
 
 egg/gfxe/eggPostEffectBlur.cpp:
 	.text       start:0x800970D4 end:0x800977A8
-	.data       start:0x80397CC8 end:0x80397D10
+	.data       start:0x80397CE8 end:0x80397D10
 	.sdata2     start:0x804C07B0 end:0x804C07D8
 
 egg/gfxe/eggPostEffectBlurGather.cpp:
@@ -1144,14 +1145,14 @@ egg/gfxe/eggScnRenderer.cpp:
 
 egg/gfxe/eggLightObject.cpp:
 	.text       start:0x8009D710 end:0x8009ED44
-	.rodata     start:0x80379F58 end:0x80379FF8
+	.rodata     start:0x80379F58 end:0x80379FC8
 	.data       start:0x80397FC8 end:0x80398010
 	.sdata      start:0x804BD4F0 end:0x804BD4F8
 	.sdata2     start:0x804C08C0 end:0x804C0900
 
 egg/gfxe/eggPostEffectMaskDOF.cpp:
 	.text       start:0x8009ED44 end:0x8009FCAC
-	.rodata     start:0x80379FF8 end:0x8037A058
+	.rodata     start:0x80379FC8 end:0x8037A058
 	.data       start:0x80398010 end:0x80398038
 	.sdata2     start:0x804C0900 end:0x804C0948
 	.sbss2      start:0x804C6A00 end:0x804C6A08
@@ -2234,13 +2235,13 @@ revolution/VI/vi.c:
 
 revolution/VI/i2c.c:
 	.text       start:0x800FC9A4 end:0x800FD3C0
-	.bss        start:0x804291F0 end:0x80429220
 	.sdata      start:0x804BD860 end:0x804BD868
 	.sbss       start:0x804BF0E0 end:0x804BF0E8
 
 revolution/VI/vi3in1.c:
 	.text       start:0x800FD3C0 end:0x800FEA84
 	.data       start:0x803AA068 end:0x803AA5F8
+	.bss        start:0x804291F0 end:0x80429220
 	.sdata      start:0x804BD868 end:0x804BD880
 	.sbss       start:0x804BF0E8 end:0x804BF100
 

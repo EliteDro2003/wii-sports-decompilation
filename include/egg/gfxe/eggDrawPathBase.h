@@ -14,10 +14,15 @@ public:
     DrawPathBase();
 
     virtual u16 getNumStep() const = 0;      // at 0x1C
-    virtual void internalResetForDraw() {}   // at 0x20
-    virtual void internalCalc() {}           // at 0x24
+    virtual void internalResetForDraw();     // at 0x20
+    virtual void internalCalc();             // at 0x24
     virtual void internalDraw(u16 step) = 0; // at 0x28
-    virtual void scnProcDraw(u16 step);      // at 0x2C
+
+    virtual void scnProcDraw(u16 step) {
+        if (isEnable()) {
+            internalDraw(step);
+        }
+    } // at 0x2C
 
     void calc();
 };

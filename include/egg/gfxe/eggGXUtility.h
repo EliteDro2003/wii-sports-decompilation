@@ -12,7 +12,7 @@ namespace EGG {
 
 class GXUtility {
 public:
-    static u8 getTexMtxID(int no);
+    static u32 getTexMtxID(int no);
 
     static void setScaleOffsetPerspective(f32 p[GX_PROJECTION_SZ], f32 sx,
                                           f32 sy, f32 ox, f32 oy);

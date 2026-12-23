@@ -4,7 +4,6 @@
 
 static int sAccYNum = 40;
 static int sAccYSkip = 10;
-static f32 sPowerScale = 0.3f;
 
 RPBsbAccAnalyzer::RPBsbAccAnalyzer()
     : mpAccs(NULL), mHead(0), mStart(0), mEnd(0), mpAccYs(NULL), mAccYHead(0),
@@ -60,7 +59,8 @@ void RPBsbAccAnalyzer::StartUntilBack(const RPUtlVec3& rLimit) {
 }
 
 // TODO: Three instructions differ at +0x64. The order of the addi, fmr and li before
-// the loop is wrong. About 45 variants were tried.
+// the loop is wrong. About 150 variants were tried. A local for num - 1, or the
+// loop in an inline helper, gives the right order but swaps saved registers.
 f32 RPBsbAccAnalyzer::GetPower() {
     int end = mStopFunc != NULL ? mHead : mEnd;
     int idx = mStart;
@@ -81,6 +81,7 @@ f32 RPBsbAccAnalyzer::GetPower() {
         }
     }
 
+    static f32 sPowerScale = 0.3f;
     max *= sPowerScale;
     return max;
 }

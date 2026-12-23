@@ -67,7 +67,7 @@ void RPGolBalloon::fn_802B03B8(const RPGolBall* pBall) {
     }
 
     int alpha = static_cast<u8>(
-        RPGolUtlInline::Map(mFade, 0.0f, FADE_FRAME, 255.0f, 0.0f));
+        RPGolUtlInline::Map(255.0f, 0.0f, 0.0f, FADE_FRAME, mFade));
 
     GXColorS10 front = {0, 0, 0, alpha};
     GXColorS10 back = {0, 0, 0, 0.2f * alpha};
@@ -99,13 +99,13 @@ void RPGolBalloon::fn_802B03B8(const RPGolBall* pBall) {
 
     f32 scale;
     if (depth < 150.0f) {
-        scale = fn_8029683C(
-            RPGolUtlInline::Map(depth, 0.0f, 150.0f, 0.001f, 15.0f), 0.001f,
-            15.0f);
+        scale =
+            fn_8029683C(RPGolUtlInline::Map(0.001f, 15.0f, 0.0f, 150.0f, depth),
+                        0.001f, 15.0f);
     } else if (depth < 3000.0f) {
-        scale = RPGolUtlInline::Map(depth, 3000.0f, 150.0f, 180.0f, 15.0f);
+        scale = RPGolUtlInline::Map(180.0f, 15.0f, 3000.0f, 150.0f, depth);
     } else {
-        scale = RPGolUtlInline::Map(depth, 3000.0f, 0.0f, 180.0f, 0.001f);
+        scale = RPGolUtlInline::Map(180.0f, 0.001f, 3000.0f, 0.0f, depth);
     }
     mScale.Set(scale, scale, scale);
 

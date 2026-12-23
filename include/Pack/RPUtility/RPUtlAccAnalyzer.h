@@ -152,7 +152,7 @@ public:
     //! Acceleration of a Wii Remote at rest (also read by Boxing)
     static const nw4r::math::VEC3 sRestAcc;
 
-private:
+protected:
     //! Number of samples averaged by calc
     u16 mAverageNum; // at 0x0
     //! Smoothing factor for new acceleration samples

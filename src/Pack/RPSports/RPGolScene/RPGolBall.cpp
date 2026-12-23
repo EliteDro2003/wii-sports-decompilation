@@ -349,7 +349,7 @@ void RPGolBall::CalcModel(BOOL marker) {
     f32 depth = pCamera->GetDepth(*mpPos);
     if (!(depth <= 0.0f)) {
         f32 s = nw4r::ut::Max(
-            RPGolUtlInline::Map(depth, 0.0f, dist, 1.0f, scale), 1.0f);
+            RPGolUtlInline::Map(1.0f, scale, 0.0f, dist, depth), 1.0f);
         mScale.x = s;
         mScale.y = s;
         mScale.z = s;
@@ -794,7 +794,7 @@ void RPGolBall::fn_80298A44(RPGolVec3 normal, BOOL flat, f32 depth, f32 bounce,
     nw4r::math::VEC3Cross(&axis, &normal, &across);
     axis *= 2.0f;
     f32 t = RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(impact, 0.0f, 0.25f, 0.07f, 1.0f), 0.07f, 1.0f);
+        RPGolUtlInline::Map(0.07f, 1.0f, 0.0f, 0.25f, impact), 0.07f, 1.0f);
     nw4r::math::VEC3Lerp(&mRollAxis, &mRollAxis, &axis, t);
 
     if (impact > 0.0f) {
@@ -831,7 +831,7 @@ void RPGolBall::fn_802988E0(BOOL last) {
         f32 impact = -dot;
         nw4r::math::VEC3Scale(&along, &normal, dot);
         f32 friction = RPGolUtlInline::Clamp(
-            RPGolUtlInline::MapBias(0.3f, impact, 0.5f, 0.0f, 0.001f, 0.3f),
+            RPGolUtlInline::MapBias(0.3f, 0.001f, 0.3f, 0.5f, 0.0f, impact),
             0.001f, 0.3f);
         fn_80298A44(normal, TRUE, depth, 0.7f, friction);
     }
@@ -1012,7 +1012,7 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
     if (impactSum > 0.0f) {
         axis *= 1.0f / (impactSum / 2.0f);
         f32 t = RPGolUtlInline::Clamp(
-            RPGolUtlInline::Map(impactTop, 0.0f, 0.25f, 0.07f, 1.0f), 0.07f,
+            RPGolUtlInline::Map(0.07f, 1.0f, 0.0f, 0.25f, impactTop), 0.07f,
             1.0f);
         nw4r::math::VEC3Lerp(&mRollAxis, &mRollAxis, &axis, t);
     }
@@ -1041,7 +1041,7 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
             }
 
             f32 t = RPGolUtlInline::Clamp(
-                RPGolUtlInline::Map(impact, 0.05f, 0.5f, 0.0f, 1.0f), 0.0f,
+                RPGolUtlInline::Map(0.0f, 1.0f, 0.05f, 0.5f, impact), 0.0f,
                 1.0f);
             switch (maxAttr) {
             case 12: {
@@ -1115,7 +1115,9 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
 
 // NOTE: Not matching. The original passes both colors in one stack slot, and
 // this version uses two. Tried const, reference and scoped colors, one or two
-// copies of WHITE, a loop and inline helpers.
+/// copies of WHITE, a loop and inline helpers. With both cones in one inline
+// function the first copy gets the right slot, but the second one still has its
+// own.
 void RPGolBall::DrawShadow() {
     nw4r::math::MTX34 mtx;
     RPGolUtlMtx2::MakeFlipMtx(*mpPos, &mtx, 500.0f, 1.0f);
@@ -1162,11 +1164,13 @@ void RPGolBall::Stop() {
     StopImpl(FALSE);
 }
 
-// NOTE: Not matching. Only registers differ: the original keeps the cup in r29
-// and this in r28. Tried about 30 orders of the declarations, getters for the
-// position and forms of RPGolRing::GetLast.
-BOOL RPGolBall::fn_802974B0(RPGolVec3* pPos, u16* pAttr) {
-    const RPGolVec3& rCup = RPGolFieldManager::GetInstance()->GetPinPos();
+// NOTE: Without this, the registers of the pin position are swapped
+static inline const RPGolVec3& GetPinPos() {
+    return RPGolFieldManager::GetInstance()->GetPinPos();
+}
+
+BOOL RPGolBall::fn_802974B0(RPGolVec3* pPos, u16* pAttr) const {
+    const RPGolVec3& rCup = GetPinPos();
 
     RPGolVec2 dir;
     RPGolMath::SubXZ(&dir, rCup, mGroundPos);
@@ -1235,7 +1239,7 @@ BOOL RPGolBall::IsTimeUp() const {
 void RPGolBall::CalcSound() {
     if (mIsMoving && !IsFlying()) {
         f32 volume = RPGolUtlInline::Clamp(
-            RPGolUtlInline::Map(mSpeed, 0.0f, 0.5f, 0.0f, 1.0f), 0.0f, 1.0f);
+            RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 0.5f, mSpeed), 0.0f, 1.0f);
         mpSound->HoldRoll(mAttr, volume);
     }
     mpSound->set3DPosition(*mpPos);
@@ -1253,11 +1257,11 @@ void RPGolBall::PlayBound(u16 attr, BOOL last, f32 speed) {
         }
     } else if (attr == 10) {
         f32 volume = fn_8029683C(
-            RPGolUtlInline::Map(speed, 0.01f, 0.1f, 0.0f, 1.0f), 0.0f, 1.0f);
+            RPGolUtlInline::Map(0.0f, 1.0f, 0.01f, 0.1f, speed), 0.0f, 1.0f);
         mpSound->StartBound(attr, volume);
     } else if (speed > 0.05f && mFrame >= 15) {
         f32 volume = fn_8029683C(
-            RPGolUtlInline::Map(speed, 0.05f, 0.5f, 0.0f, 1.0f), 0.0f, 1.0f);
+            RPGolUtlInline::Map(0.0f, 1.0f, 0.05f, 0.5f, speed), 0.0f, 1.0f);
         if (mState == EState_Water) {
             mStateCount++;
             if (mStateCount >= 20) {

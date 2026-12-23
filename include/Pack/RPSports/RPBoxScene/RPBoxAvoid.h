@@ -10,7 +10,7 @@
 //! @{
 
 // Forward declarations
-class RPBoxAvoidCollider;
+class RPUtlCollider;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -45,9 +45,16 @@ public:
     void Calc(const nw4r::math::VEC3* pHeadPos, const nw4r::math::MTX34* pMtx,
               const nw4r::math::MTX34* pInvMtx, BOOL avoid);
 
+    /**
+     * @brief Tests whether EState_3 has just started
+     */
+    BOOL IsStart() const {
+        return mStateMgr.GetState() == EState_3 && 0.0f == mStateMgr.GetFrame();
+    }
+
 public:
     RPBoxStateMgr<EState> mStateMgr; // at 0x0
-    RPBoxAvoidCollider* mpCollider;  // at 0x20
+    RPUtlCollider* mpCollider;       // at 0x20, an RPBoxAvoidCollider
     nw4r::math::VEC3 mPos;           // at 0x24, in the space of the boxer
     char unk30[0x4C - 0x30];
     bool mEnable; // at 0x4C
