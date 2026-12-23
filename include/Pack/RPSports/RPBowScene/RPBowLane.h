@@ -261,14 +261,16 @@ public:
     /**
      * @brief Saves extra state with a replay frame
      */
-    virtual void VF_0x44(); // at 0x44
+    virtual void VF_0x44() {} // at 0x44
 
     /**
      * @brief Restores the extra state of a replay frame
      */
-    virtual void VF_0x48(); // at 0x48
+    virtual void VF_0x48() {} // at 0x48
 
-    virtual int VF_0x4C(); // at 0x4C
+    virtual int VF_0x4C() {
+        return 0;
+    } // at 0x4C
 
     PinManager* pPinManager;               // offset 0x4, size 0x4
     LaneBvhData* pLaneBvhData;             // offset 0x8, size 0x4
@@ -310,10 +312,22 @@ public:
     void fn_80327330(PinStatus* status);
     void fn_80327218();
     void fn_80325154();
-    nw4r::math::VEC3 fn_80325144();
-    nw4r::math::VEC3 fn_803250F8();
-    nw4r::math::VEC3 fn_803250E8();
-    nw4r::math::VEC3 fn_803250D8();
+    nw4r::math::VEC3 fn_80325144() {
+        return nw4r::math::VEC3(throwContext.ballMtx._03, throwContext.ballMtx._13,
+                                throwContext.ballMtx._23);
+    }
+    nw4r::math::VEC3 fn_803250F8() {
+        return nw4r::math::VEC3(throwContext.ballMtx._00, throwContext.ballMtx._10,
+                                throwContext.ballMtx._20);
+    }
+    nw4r::math::VEC3 fn_803250E8() {
+        return nw4r::math::VEC3(throwContext.ballMtx._01, throwContext.ballMtx._11,
+                                throwContext.ballMtx._21);
+    }
+    nw4r::math::VEC3 fn_803250D8() {
+        return nw4r::math::VEC3(throwContext.ballMtx._02, throwContext.ballMtx._12,
+                                throwContext.ballMtx._22);
+    }
     void fn_80324B50(const nw4r::math::VEC3* v1, const nw4r::math::VEC3* v2);
     void fn_80324B18(const nw4r::math::VEC3* v);
     int fn_80324B10();
