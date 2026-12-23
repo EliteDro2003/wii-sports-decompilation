@@ -47,58 +47,35 @@ struct RPBowCameraCurves {
     static_cast<RPBowCameraCurves*>(RPBowResourceManager::sInstance->pGlobalFile)
 
 // The number of points on each curve. These are read from memory, not folded.
-extern const s32 lbl_804C5B80; // Shake
-extern const s32 lbl_804C5BDC; // Replay field of view
-extern const s32 lbl_804C5BE8; // Zoom
-extern const s32 lbl_804C5BEC; // Distance A
-extern const s32 lbl_804C5BF0; // Distance B
-extern const s32 lbl_804C5BF4; // Failed throw
-extern const s32 lbl_804C5BF8; // Follow field of view
-extern const s32 lbl_804C5BFC; // Follow X and Y
-extern const s32 lbl_804C5C00; // Swing
+
+// The number of points on each curve. They are arrays of one because the
+// original reads them from memory: MWCC folds a plain constant.
+extern const s32 lbl_804C5B80[] = {30};
 
 /**
- * @brief Resets the camera to its idle state
+ * @brief Steps the camera animation and copies its pose to the camera
  */
-void RPBowCamera::resetCameraTransform() {
-    projection->field_0x18 = 1.0f;
-    cameraController->resetCameraController();
-    std::memset(&ctSub, 0, sizeof(CameraTransformSub));
-    state = BOWLING_CAMERA_STATE_NULL;
-    animFinished = false;
-}
+void RPBowCamera::applyCameraAnimation() {
+    cameraController->updateCameraAnimation();
 
-/**
- * @brief Gets the second blend scale while the player is bowling
- */
-float RPBowCamera::fn_8031B3C0() {
-    if (state == BOWLING_CAMERA_STATE_ADJUSTING_SHOT ||
-        state == BOWLING_CAMERA_STATE_THROWING) {
-        return ctSub.unk_0x98 *
-               (-params.unk_0x290 * ctSub.unk_0x38 + params.unk_0x290);
-    }
+    RPBowCameraData* pData = cameraController;
 
-    return 1.0f;
-}
+    SetCameraType(static_cast<ECameraType>(pData->state.projType));
+    SetPosition(pData->state.pos + nw4r::math::VEC3(ctSub.offsetX, 0.0f, 0.0f));
+    SetTarget(pData->state.target +
+              nw4r::math::VEC3(ctSub.offsetX, 0.0f, 0.0f));
+    SetUp(pData->state.up);
+    reinterpret_cast<EGG::Frustum*>(projection)->SetFovy(pData->state.fov);
 
-/**
- * @brief Gets the first blend scale while the player is bowling
- */
-float RPBowCamera::fn_8031B388() {
-    if (state == BOWLING_CAMERA_STATE_ADJUSTING_SHOT ||
-        state == BOWLING_CAMERA_STATE_THROWING) {
-        return ctSub.unk_0x98 *
-               ((1.0f - params.unk_0x294) * ctSub.unk_0x38 + params.unk_0x294);
-    }
-
-    return 1.0f;
+    animFinished = cameraController->isCameraAnimFinished();
+    ctSub.unk_0xD8 = !(pData->state.target.z > pData->state.pos.z);
 }
 
 /**
  * @brief Steps the camera shake, which follows a curve in the Bowling Excel
  * file
  */
-inline nw4r::math::VEC3 RPBowCamera::calcShake() {
+nw4r::math::VEC3 RPBowCamera::calcShake() {
     nw4r::math::VEC3 shake(0.0f, 0.0f, 0.0f);
 
     if (ctSub.curveInterpolationFrame != 0) {
@@ -107,7 +84,7 @@ inline nw4r::math::VEC3 RPBowCamera::calcShake() {
         int i = pos;
         f32 t = pos - i;
 
-        if (i >= 0 && i < lbl_804C5B80 - 1) {
+        if (i >= 0 && i < lbl_804C5B80[0] - 1) {
             shake.x = t * (CURVES->shake[i + 1].x - CURVES->shake[i].x) +
                       CURVES->shake[i].x;
             shake.y = t * (CURVES->shake[i + 1].y - CURVES->shake[i].y) +
@@ -157,6 +134,8 @@ extern "C" void fn_80319C98(RPBowCamera* pCamera, int preset) {
     reinterpret_cast<EGG::Frustum*>(pCamera->projection)->SetFovy(45.0f);
 }
 
+extern const s32 lbl_804C5BDC[] = {200};
+
 /**
  * @brief Follows the ball down the lane. The field of view comes from the
  * Excel curve at the ball's progress, scaled between params.fovStart and params.fovEnd.
@@ -181,7 +160,7 @@ extern "C" void fn_80319E94(RPBowCamera* pCamera) {
         t = 1.0f;
     }
 
-    t *= lbl_804C5BDC - 3;
+    t *= lbl_804C5BDC[0] - 3;
     int i = t;
     f32 frac = t - i;
     f32 curve =
@@ -199,6 +178,14 @@ extern "C" void fn_80319E94(RPBowCamera* pCamera) {
         curve * (pCamera->params.fovEnd - pCamera->params.fovStart) +
         pCamera->params.fovStart);
 }
+
+extern const s32 lbl_804C5BE8[] = {60};
+extern const s32 lbl_804C5BEC[] = {300};
+extern const s32 lbl_804C5BF0[] = {300};
+extern const s32 lbl_804C5BF4[] = {60};
+extern const s32 lbl_804C5BF8[] = {300};
+extern const s32 lbl_804C5BFC[] = {300};
+extern const s32 lbl_804C5C00[] = {30};
 
 /**
  * @brief Runs the gameplay camera: aiming (0), throwing (1), the failed throw
@@ -248,7 +235,7 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
 
     if (pCamera->ctSub.unk_0x2C) {
         if (CURVES->zoom[pCamera->ctSub.unk_0x90].unk_0xC < -0.5f ||
-            pCamera->ctSub.unk_0x90 >= lbl_804C5BE8) {
+            pCamera->ctSub.unk_0x90 >= lbl_804C5BE8[0]) {
             pCamera->ctSub.unk_0x90--;
         }
 
@@ -256,7 +243,7 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
         pCamera->ctSub.unk_0x98 = CURVES->zoom[pCamera->ctSub.unk_0x90].unk_0x4;
     } else {
         if (CURVES->zoom[pCamera->ctSub.unk_0x94].unk_0x8 < -0.5f ||
-            pCamera->ctSub.unk_0x94 >= lbl_804C5BE8) {
+            pCamera->ctSub.unk_0x94 >= lbl_804C5BE8[0]) {
             pCamera->ctSub.unk_0x94--;
         }
 
@@ -317,10 +304,10 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
         distance = pParams->unk_0x274 - a * pParams->unk_0x280 -
                    b * pParams->unk_0x284;
 
-        if (pCamera->ctSub.unk_0x30 < lbl_804C5BEC - 1) {
+        if (pCamera->ctSub.unk_0x30 < lbl_804C5BEC[0] - 1) {
             pCamera->ctSub.unk_0x30++;
         }
-        if (pCamera->ctSub.unk_0x34 < lbl_804C5BF0 - 1 &&
+        if (pCamera->ctSub.unk_0x34 < lbl_804C5BF0[0] - 1 &&
             pCamera->ctSub.unk_0x18) {
             pCamera->ctSub.unk_0x34++;
         }
@@ -328,7 +315,7 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     }
 
     case 2:
-        if (pCamera->ctSub.unk_0x3C < lbl_804C5BF4 - 1) {
+        if (pCamera->ctSub.unk_0x3C < lbl_804C5BF4[0] - 1) {
             pCamera->ctSub.unk_0x3C++;
         }
         break;
@@ -394,8 +381,8 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
                 t = 1.0f;
             }
 
-            f32 fovFrame = t * (lbl_804C5BF8 - 3);
-            f32 frame = t * (lbl_804C5BFC - 3);
+            f32 fovFrame = t * (lbl_804C5BF8[0] - 3);
+            f32 frame = t * (lbl_804C5BFC[0] - 3);
             int j = fovFrame;
             f32 fovFrac = fovFrame - j;
             int i = frame;
@@ -461,8 +448,8 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
             if (frameA < 0.0f) {
                 frameA = 0.0f;
             }
-            if (frameA > lbl_804C5C00 - 1) {
-                frameA = lbl_804C5C00 - 1 - 0.001f;
+            if (frameA > lbl_804C5C00[0] - 1) {
+                frameA = lbl_804C5C00[0] - 1 - 0.001f;
             }
 
             int a = frameA;
@@ -472,8 +459,8 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
             if (frameB < 0.0f) {
                 frameB = 0.0f;
             }
-            if (frameB > lbl_804C5C00 - 1) {
-                frameB = lbl_804C5C00 - 1 - 0.001f;
+            if (frameB > lbl_804C5C00[0] - 1) {
+                frameB = lbl_804C5C00[0] - 1 - 0.001f;
             }
 
             int b = frameB;
@@ -575,84 +562,29 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
 }
 
 /**
- * @brief Sets the camera's tuning constants and links its projection and
- * controller
+ * @brief Gets the first blend scale while the player is bowling
  */
-void RPBowCamera::initCameraTransformConstants(
-    CameraProjection* proj, RPBowCameraData* ctrl) {
-    projection = proj;
-    cameraController = ctrl;
-    params.unk_0x258 = -1.0f;
-    params.unk_0x25C = 160.0f;
-    params.unk_0x260 = 0.01f;
-    params.unk_0x264 = 10.0f;
-    params.unk_0x268 = -150.0f;
-    params.unk_0x26C = -15.0f;
-    params.unk_0x270 = 0.035f;
-    params.unk_0x274 = 191.0f;
-    params.unk_0x278 = 2.0f;
-    params.unk_0x27C = 0.0f;
-    params.unk_0x280 = 20.0f;
-    params.unk_0x284 = 20.0f;
-    params.unk_0x288 = 35.0f;
-    params.unk_0x28C = 6.0f;
-    params.unk_0x290 = 0.3f;
-    params.unk_0x294 = 0.25f;
-    params.unk_0x298 = 0.02f;
-    params.unk_0x29C = 5.0f;
-    params.unk_0x2A0 = 5.0f;
-    params.unk_0x2A4 = 3.0f;
-    params.unk_0x2A8 = 0.98f;
-    params.unk_0x2AC[0] = 6.0f;
-    params.unk_0x2AC[1] = 6.0f;
-    params.unk_0x2AC[2] = 6.0f;
-    params.unk_0x2AC[3] = 6.0f;
-    params.unk_0x2AC[4] = 6.0f;
-    params.unk_0x2AC[5] = 6.0f;
-    params.unk_0x2AC[6] = 7.0f;
-    params.unk_0x2AC[7] = 8.0f;
-    params.unk_0x2AC[8] = 9.0f;
-    params.unk_0x2AC[9] = 10.0f;
-    params.fovStart = 20.0f;
-    params.unk_0x2E0 = 0.5f;
-    params.unk_0x2D8 = -170.0f;
-    params.unk_0x2E4 = 1.5f;
-    params.unk_0x2DC = -150.0f;
-    params.unk_0x2E8 = 0.95f;
-    params.targetY = 2.0f;
-    params.unk_0x2F0 = 0.02f;
-    params.unk_0x2F4 = 0.04f;
-    params.posY = 15.0f;
-    params.unk_0x2FC = 10.0f;
-    params.posZ = 40.0f;
-    params.fovEnd = 4.0f;
-    params.unk_0x308 = 0.96f;
-    params.unk_0x320 = -0.6f;
-    params.unk_0x324 = 0.4f;
-    params.unk_0x31C = 0.03f;
-    params.unk_0x30C = 0.8f;
-    params.unk_0x310 = 3.0f;
-    params.unk_0x314 = 20;
-    params.unk_0x318 = 0.03f;
+float RPBowCamera::fn_8031B388() {
+    if (state == BOWLING_CAMERA_STATE_ADJUSTING_SHOT ||
+        state == BOWLING_CAMERA_STATE_THROWING) {
+        return ctSub.unk_0x98 *
+               ((1.0f - params.unk_0x294) * ctSub.unk_0x38 + params.unk_0x294);
+    }
+
+    return 1.0f;
 }
 
 /**
- * @brief Steps the camera animation and copies its pose to the camera
+ * @brief Gets the second blend scale while the player is bowling
  */
-inline void RPBowCamera::applyCameraAnimation() {
-    cameraController->updateCameraAnimation();
+float RPBowCamera::fn_8031B3C0() {
+    if (state == BOWLING_CAMERA_STATE_ADJUSTING_SHOT ||
+        state == BOWLING_CAMERA_STATE_THROWING) {
+        return ctSub.unk_0x98 *
+               (-params.unk_0x290 * ctSub.unk_0x38 + params.unk_0x290);
+    }
 
-    RPBowCameraData* pData = cameraController;
-
-    SetCameraType(static_cast<ECameraType>(pData->state.projType));
-    SetPosition(pData->state.pos + nw4r::math::VEC3(ctSub.offsetX, 0.0f, 0.0f));
-    SetTarget(pData->state.target +
-              nw4r::math::VEC3(ctSub.offsetX, 0.0f, 0.0f));
-    SetUp(pData->state.up);
-    reinterpret_cast<EGG::Frustum*>(projection)->SetFovy(pData->state.fov);
-
-    animFinished = cameraController->isCameraAnimFinished();
-    ctSub.unk_0xD8 = !(pData->state.target.z > pData->state.pos.z);
+    return 1.0f;
 }
 
 /**
@@ -806,4 +738,77 @@ extern "C" void fn_8031B3F4(RPBowCamera* pCamera) {
 
     pCamera->counter++;
     pCamera->CalcMatrix();
+}
+
+/**
+ * @brief Resets the camera to its idle state
+ */
+void RPBowCamera::resetCameraTransform() {
+    projection->field_0x18 = 1.0f;
+    cameraController->resetCameraController();
+    std::memset(&ctSub, 0, sizeof(CameraTransformSub));
+    state = BOWLING_CAMERA_STATE_NULL;
+    animFinished = false;
+}
+
+/**
+ * @brief Sets the camera's tuning constants and links its projection and
+ * controller
+ */
+void RPBowCamera::initCameraTransformConstants(
+    CameraProjection* proj, RPBowCameraData* ctrl) {
+    projection = proj;
+    cameraController = ctrl;
+    params.unk_0x258 = -1.0f;
+    params.unk_0x25C = 160.0f;
+    params.unk_0x260 = 0.01f;
+    params.unk_0x264 = 10.0f;
+    params.unk_0x268 = -150.0f;
+    params.unk_0x26C = -15.0f;
+    params.unk_0x270 = 0.035f;
+    params.unk_0x274 = 191.0f;
+    params.unk_0x278 = 2.0f;
+    params.unk_0x27C = 0.0f;
+    params.unk_0x280 = 20.0f;
+    params.unk_0x284 = 20.0f;
+    params.unk_0x288 = 35.0f;
+    params.unk_0x28C = 6.0f;
+    params.unk_0x290 = 0.3f;
+    params.unk_0x294 = 0.25f;
+    params.unk_0x298 = 0.02f;
+    params.unk_0x29C = 5.0f;
+    params.unk_0x2A0 = 5.0f;
+    params.unk_0x2A4 = 3.0f;
+    params.unk_0x2A8 = 0.98f;
+    params.unk_0x2AC[0] = 6.0f;
+    params.unk_0x2AC[1] = 6.0f;
+    params.unk_0x2AC[2] = 6.0f;
+    params.unk_0x2AC[3] = 6.0f;
+    params.unk_0x2AC[4] = 6.0f;
+    params.unk_0x2AC[5] = 6.0f;
+    params.unk_0x2AC[6] = 7.0f;
+    params.unk_0x2AC[7] = 8.0f;
+    params.unk_0x2AC[8] = 9.0f;
+    params.unk_0x2AC[9] = 10.0f;
+    params.fovStart = 20.0f;
+    params.unk_0x2E0 = 0.5f;
+    params.unk_0x2D8 = -170.0f;
+    params.unk_0x2E4 = 1.5f;
+    params.unk_0x2DC = -150.0f;
+    params.unk_0x2E8 = 0.95f;
+    params.targetY = 2.0f;
+    params.unk_0x2F0 = 0.02f;
+    params.unk_0x2F4 = 0.04f;
+    params.posY = 15.0f;
+    params.unk_0x2FC = 10.0f;
+    params.posZ = 40.0f;
+    params.fovEnd = 4.0f;
+    params.unk_0x308 = 0.96f;
+    params.unk_0x320 = -0.6f;
+    params.unk_0x324 = 0.4f;
+    params.unk_0x31C = 0.03f;
+    params.unk_0x30C = 0.8f;
+    params.unk_0x310 = 3.0f;
+    params.unk_0x314 = 20;
+    params.unk_0x318 = 0.03f;
 }
