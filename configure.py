@@ -1533,6 +1533,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPadCommand.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsBuildTimeViewer.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsBodyManager.cpp"),
+            Object(MatchingFor("RSPE01_01"), "Pack/RPSports/RPSportsCommon/RPSportsStrapArchive.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPackBootScene.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPlayerSelectScene.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.cpp"),

@@ -32,3 +32,8 @@ extract:
   - symbol: sStaticSoundArchive__14RPSndStaticMgr
     binary: rp_Static_sound.brsar
     header: Pack/RPAudio/rp_Static_sound.brsar.inc
+
+  # Yaz0 stream with the layout of the boot scene
+  - symbol: lbl_80355280
+    binary: strap.szs
+    header: Pack/RPSports/RPSportsCommon/strap.szs.inc
