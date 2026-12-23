@@ -275,6 +275,12 @@ public:
      */
     BOOL IsHandVisible(int side) const;
 
+    /**
+     * @brief Gets how near the opponent is, from zero to one (guess)
+     */
+    f32 GetNearRatio() const {
+        return unk108;
+    }
     bool IsFlag5() const {
         return mModeFlags & EFlag_5;
     }
