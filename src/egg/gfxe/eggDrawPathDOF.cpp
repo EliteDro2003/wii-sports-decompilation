@@ -167,7 +167,11 @@ void DrawPathDOF::internalDraw(u16 step) {
 // reference load them after the color, but near first (4 lines). The getters do
 // return by value: with either one as a reference, linked units break.
 // Tried: locals and references for each argument, a color local, reference,
-// array or inline helper, and inline helpers around the call.
+// array or inline helper, and inline helpers around the call. Only GetNearZ as a
+// reference leaves 8 lines, only GetFarZ 6, but GetFarZ as a reference breaks
+// internalCalc. Overloads that are not const, getters that call another getter,
+// and casts on the arguments change nothing. A search of 300 seconds found
+// nothing below 4 lines.
 void DrawPathDOF::internalDrawStandard(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
@@ -366,7 +370,9 @@ void DrawPathDOF::internalDrawStandard(u16 step) {
 // NOTE: Does not match yet (10 lines, registers only). The cotangent and the
 // absolute distance swap f4 and f5.
 // Tried: the order of the locals, inline helpers for the cotangent and the
-// scale, nw4r::ut::Abs, __fabs and integer sizes in locals.
+// scale, nw4r::ut::Abs, __fabs and integer sizes in locals. References for the
+// near, far and field of view getters change nothing. GetTanFovy has to return
+// a reference (26 lines by value). A search of 300 seconds found nothing better.
 void DrawPathDOF::internalDrawLite(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
