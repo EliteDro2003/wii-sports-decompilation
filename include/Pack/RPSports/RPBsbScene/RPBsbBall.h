@@ -55,7 +55,7 @@ public:
     void Init();
     void Calc(f32 step);
     void Move(f32 step);
-    void SetSpin(const nw4r::math::VEC3& rAxis, f32 spin);
+    void SetSpin(const RPUtlVec3& rAxis, f32 spin);
     void SetFlying();
     f32 GetSpeedRatio() const;
     bool IsHeldBy(int owner) const;
@@ -73,12 +73,12 @@ public:
 public:
     EGG::Matrix34f mMtx;       // at 0x0
     nw4r::math::MTX34 mMtx30;  // at 0x30
-    nw4r::math::VEC3 mAccel;   // at 0x60
-    nw4r::math::VEC3 mVel;     // at 0x6C
-    nw4r::math::VEC3 mSpin;    // at 0x78
-    nw4r::math::VEC3 mSpinAcc; // at 0x84
-    nw4r::math::VEC3 mAddVel;  // at 0x90
-    nw4r::math::VEC3 mNextSpinAcc; // at 0x9C
+    RPUtlVec3 mAccel;   // at 0x60
+    RPUtlVec3 mVel;     // at 0x6C
+    RPUtlVec3 mSpin;    // at 0x78
+    RPUtlVec3 mSpinAcc; // at 0x84
+    RPUtlVec3 mAddVel;  // at 0x90
+    RPUtlVec3 mNextSpinAcc; // at 0x9C
     bool mIsHeld;              // at 0xA8
     bool unkA9;                // at 0xA9
     bool unkAA;                // at 0xAA
@@ -161,12 +161,12 @@ public:
     bool unkC;                   // at 0xC
     bool mIsVisible;             // at 0xD
     bool unkE;                   // at 0xE, a fielder dropped the ball
-    GXColor unkF;                // at 0xF
+    u8 unkF[3];                  // at 0xF, a color
     f32 mRadius;                 // at 0x14
-    nw4r::math::VEC3 mScale;     // at 0x18
-    nw4r::math::VEC3 unk24;      // at 0x24
+    RPUtlVec3 mScale;            // at 0x18
+    RPUtlVec3 unk24;             // at 0x24
     nw4r::math::MTX34 mTailMtx;  // at 0x30, matrix of mpTailEffect
-    nw4r::math::VEC3 mEffectPos; // at 0x60, position of the other effects
+    RPUtlVec3 mEffectPos;        // at 0x60, position of the other effects
     RPSysEffect* mpTailEffect;   // at 0x6C
     RPSysEffect* mpGlowEffect;   // at 0x70
     RPSysEffect* mpPointEffect;  // at 0x74
