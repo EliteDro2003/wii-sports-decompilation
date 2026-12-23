@@ -19,6 +19,11 @@ public:
             pRenderer->getDrawPathBase(EGG::ScnRenderer::cDrawPath_XluSnap));
     }
 
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPGrpDrawPathXluSnap() override {} // at 0x8
+
     // NOTE: Name is a guess.
     EGG::DrawPathXluSnap* GetXluSnap() const {
         return mpXluSnap;

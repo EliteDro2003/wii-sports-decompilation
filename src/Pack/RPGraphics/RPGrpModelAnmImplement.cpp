@@ -10,6 +10,7 @@
 
 //! Animation object type conversion table
 // clang-format off
+template <>
 const nw4r::g3d::ScnMdlSimple::AnmObjType RPGrpModelAnmG3D::TO_G3D_TYPE[] = {
     nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_CHR,    // Anm_Chr
     nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_MATCLR, // Anm_Clr
@@ -21,6 +22,7 @@ const nw4r::g3d::ScnMdlSimple::AnmObjType RPGrpModelAnmG3D::TO_G3D_TYPE[] = {
 // clang-format on
 
 //! Animation play policy conversion table
+template <>
 const RPGrpModelAnm::AnmPlayPolicy RPGrpModelAnmG3D::FROM_G3D_POLICY[] = {
     AnmPlayPolicy_OneTime, // nw4r::g3d::ANM_POLICY_ONETIME
     AnmPlayPolicy_Loop,    // nw4r::g3d::ANM_POLICY_LOOP
@@ -29,8 +31,10 @@ const RPGrpModelAnm::AnmPlayPolicy RPGrpModelAnmG3D::FROM_G3D_POLICY[] = {
     AnmPlayPolicy_4,       // ???
 };
 
+template <>
 void RPGrpModelAnmG3D::VF_0x74(UNKTYPE) {}
 
+template <>
 void RPGrpModelAnmG3D::Configure() {
     RPGrpModelAnm::Configure();
 
@@ -53,6 +57,7 @@ void RPGrpModelAnmG3D::Configure() {
 #endif
 }
 
+template <>
 RPGrpModelAnmG3D::RPGrpModelAnmImplement(RPGrpModel* pModel) {
     mpScnMdlSimple = pModel->GetScnMdlSimple();
     Init();
@@ -62,6 +67,7 @@ RPGrpModelAnmG3D::RPGrpModelAnmImplement(RPGrpModel* pModel) {
     }
 }
 
+template <>
 void RPGrpModelAnmG3D::InternalSetAnmObj(Anm anm) {
     mpToIndexG3D[anm] = new s8[GetAnmNum(anm)];
 
@@ -164,6 +170,7 @@ void RPGrpModelAnmG3D::InternalSetAnmObj(Anm anm) {
     }
 }
 
+template <>
 void RPGrpModelAnmG3D::Regist(Anm anm, AnmIdx idx, RPGrpHandle handle,
                               u32 /* arg3 */) {
     InternalRegist(anm, idx);
@@ -247,6 +254,7 @@ void RPGrpModelAnmG3D::Regist(Anm anm, AnmIdx idx, RPGrpHandle handle,
     }
 }
 
+template <>
 bool RPGrpModelAnmG3D::Start(Anm anm, AnmIdx idx, f32 frame) {
     if (anm != Anm_Chr && anm != Anm_Shp) {
         mpAnmFlags[anm][idx] |= AnmFlag_PlayingG3D;
@@ -334,6 +342,7 @@ bool RPGrpModelAnmG3D::Start(Anm anm, AnmIdx idx, f32 frame) {
     return RPGrpModelAnm::Start(anm, idx, frame);
 }
 
+template <>
 bool RPGrpModelAnmG3D::Cancel(Anm anm, AnmIdx idx) {
     bool success = RPGrpModelAnm::Cancel(anm, idx);
 
@@ -397,6 +406,7 @@ bool RPGrpModelAnmG3D::Cancel(Anm anm, AnmIdx idx) {
     return success;
 }
 
+template <>
 s16 RPGrpModelAnmG3D::SetBlendAnm(Anm anm, u8 arg1, AnmIdx idx) {
     s16 uVar1 = RPGrpModelAnm::SetBlendAnm(anm, arg1, idx);
 
@@ -429,6 +439,7 @@ s16 RPGrpModelAnmG3D::SetBlendAnm(Anm anm, u8 arg1, AnmIdx idx) {
     return uVar1;
 }
 
+template <>
 void RPGrpModelAnmG3D::SetBlendWeight(Anm anm, u8 g3dIndex, f32 weight,
                                       u8 blendIdx) {
     switch (anm) {
@@ -448,6 +459,7 @@ void RPGrpModelAnmG3D::SetBlendWeight(Anm anm, u8 g3dIndex, f32 weight,
     }
 }
 
+template <>
 s16 RPGrpModelAnmG3D::RemoveBlendAnm(Anm anm, u8 arg1, u8 arg2) {
     s16 idx = GetBlendAnm(anm, arg1, arg2);
 
@@ -476,6 +488,7 @@ s16 RPGrpModelAnmG3D::RemoveBlendAnm(Anm anm, u8 arg1, u8 arg2) {
     return idx;
 }
 
+template <>
 s16 RPGrpModelAnmG3D::GetBlendAnm(Anm anm, u8 arg1, u8 arg2) {
     switch (anm) {
     case Anm_Chr: {
@@ -492,6 +505,7 @@ s16 RPGrpModelAnmG3D::GetBlendAnm(Anm anm, u8 arg1, u8 arg2) {
     }
 }
 
+template <>
 f32 RPGrpModelAnmG3D::GetBlendWeight(Anm anm, u8 arg1, u8 arg2) {
     switch (anm) {
     case Anm_Chr: {
@@ -515,17 +529,20 @@ static const nw4r::g3d::AnmObjChr::BindOption TO_BIND_OPTION[RPGrpModelAnm::Bind
 };
 // clang-format on
 
+template <>
 void RPGrpModelAnmG3D::ReBindChrAnmNode(u16 arg0, u16 arg1, BindType type) {
     mppAnmObjChrRes[arg0]->Release();
     mppAnmObjChrRes[arg0]->Bind(mpScnMdlSimple->GetResMdl(), arg1,
                                 TO_BIND_OPTION[type]);
 }
 
+template <>
 void RPGrpModelAnmG3D::ReleaseChrAnmNode(u16 arg0, u16 arg1, BindType type) {
     mppAnmObjChrRes[arg0]->Release(mpScnMdlSimple->GetResMdl(), arg1,
                                    TO_BIND_OPTION[type]);
 }
 
+template <>
 void RPGrpModelAnmG3D::UpdateFrame() {
     for (int i = 0; i < Anm_Max; i++) {
         if (i == Anm_Chr && IsBlending(Anm_Chr) && IsEnableChrAnm()) {
@@ -550,8 +567,10 @@ void RPGrpModelAnmG3D::UpdateFrame() {
     }
 }
 
+template <>
 void RPGrpModelAnmG3D::InternalCalc() {}
 
+template <>
 void RPGrpModelAnmG3D::SetEnableQuaternionBlend(bool enable) {
     RPGrpModelAnm::SetEnableQuaternionBlend(enable);
 
@@ -560,6 +579,7 @@ void RPGrpModelAnmG3D::SetEnableQuaternionBlend(bool enable) {
         IsEnableQuaternionBlend());
 }
 
+template <>
 void RPGrpModelAnmG3D::SetEnableChrAnm(bool enable) {
     RPGrpModelAnm::SetEnableChrAnm(enable);
 
@@ -575,16 +595,20 @@ void RPGrpModelAnmG3D::SetEnableChrAnm(bool enable) {
     }
 }
 
+template <>
 void RPGrpModelAnmG3D::VF_0x70(UNKTYPE) {}
 
+template <>
 f32 RPGrpModelAnmG3D::VF_0x44(UNKTYPE) {
     return 0.0f;
 }
 
+template <>
 f32 RPGrpModelAnmG3D::VF_0x48(UNKTYPE) {
     return 0.0f;
 }
 
+template <>
 int RPGrpModelAnmG3D::GetNumFrame(Anm anm, AnmIdx idx) const {
     switch (anm) {
     case Anm_Chr: {
@@ -625,6 +649,7 @@ int RPGrpModelAnmG3D::GetNumFrame(Anm anm, AnmIdx idx) const {
     }
 }
 
+template <>
 RPGrpModelAnmG3D::AnmPlayPolicy
 RPGrpModelAnmG3D::GetAnmPlayPolicy(Anm anm, AnmIdx idx) const {
     nw4r::g3d::AnmPolicy policy;
@@ -682,22 +707,27 @@ RPGrpModelAnmG3D::GetAnmPlayPolicy(Anm anm, AnmIdx idx) const {
     return FROM_G3D_POLICY[policy];
 }
 
+template <>
 void RPGrpModelAnmG3D::SetFrame(Anm anm, AnmIdx idx, f32 frame) {
     GetAnmObj(anm, idx)->SetFrame(frame);
 }
 
+template <>
 f32 RPGrpModelAnmG3D::GetFrame(Anm anm, AnmIdx idx) const {
     return GetAnmObj(anm, idx)->GetFrame();
 }
 
+template <>
 void RPGrpModelAnmG3D::SetUpdateRate(Anm anm, AnmIdx idx, f32 rate) {
     GetAnmObj(anm, idx)->SetUpdateRate(rate);
 }
 
+template <>
 nw4r::g3d::AnmObj* RPGrpModelAnmG3D::GetAnmObj(Anm anm, AnmIdx idx) const {
     return InternalGetAnmObj(anm, idx);
 }
 
+template <>
 f32 RPGrpModelAnmG3D::GetUpdateRate(Anm anm, AnmIdx idx) const {
     return GetAnmObj(anm, idx)->GetUpdateRate();
 }

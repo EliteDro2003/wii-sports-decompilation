@@ -20,6 +20,11 @@ public:
     }
 
     /**
+     * @brief Destructor
+     */
+    virtual ~RPGrpDrawPathBloom() override {} // at 0x8
+
+    /**
      * @brief Loads the bloom settings from a binary file
      * @note Name is a guess (RPTnsDrawManager).
      *
@@ -32,6 +37,7 @@ public:
 private:
     char unkC[0x10 - 0xC];
     EGG::DrawPathBloom* mpBloom; // at 0x10
+    char unk14[0x34 - 0x14];
 };
 
 //! @}

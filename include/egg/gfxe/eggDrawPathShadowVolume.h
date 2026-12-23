@@ -22,6 +22,10 @@ public:
     void setColor(const GXColor& rColor) {
         mColor = rColor;
     }
+    // NOTE: Name is a guess (RPGrpDrawPathManager).
+    void setKeepAlpha() {
+        mShadowFlags |= cFlag_KeepAlpha;
+    }
 
 private:
     enum Step {

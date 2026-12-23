@@ -560,7 +560,7 @@ void RPBoxSandbagBag::EditWorldMtx(RPGrpModel* pModel) {
         for (int i = 0; i < static_cast<int>(LENGTHOF(sJointIds)); i++) {
             nw4r::math::MTX34Copy(
                 pModel->ReferWorldMtx(sJointIds[i]),
-                mpModels[mArg.type][EModel_Opaque]->GetWorldMtx(sJointIds[i]));
+                mpModels[mArg.type][EModel_Opaque]->GetWorldMtxPtr(sJointIds[i]));
         }
     }
 }

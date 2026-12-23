@@ -77,7 +77,9 @@ bool RPSportsScore::GetString(int idx, wchar_t* pBuffer, u32 maxLen,
 // NOTE: Only one extra store is left: ours also writes the vtable of the copy.
 // The original keeps the overwritten sport, mode and game of the new score but
 // has no vtable store. A nested struct for these three gives an exact match
-// here, but it breaks Sort and RPSportsMedalScoreData::GetScore.
+// here, but it breaks Sort and RPSportsMedalScoreData::GetScore. With its own
+// operator= it matches Sort, but the vtable store comes back. Also tried: no
+// reference, GetValue, a copy constructor and an inline destructor.
 bool RPSportsScore::Compare(const RPSportsScore& rOld,
                             const RPSportsScore& rNew, RPSportsScore* pBest) {
     bool update = false;

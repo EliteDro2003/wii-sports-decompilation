@@ -625,7 +625,7 @@ void RPTnsBall::DrawShadow() {
         return;
     }
 
-    const nw4r::math::MTX34* pMtx = mpModel->GetWorldMtx(0);
+    const nw4r::math::MTX34* pMtx = mpModel->GetWorldMtxPtr(0);
     nw4r::math::VEC3 pos(pMtx->_03, 0.1f, pMtx->_23);
     RPUtlDir dir;
     dir.x.x = RPUtlDirMath::VEC3_Z.x;

@@ -322,7 +322,7 @@ inline void RPBoxGlove::GetJointMtx(int joint, nw4r::math::MTX34* pMtx) const {
         }
     } else {
         ConvertAxis(AXES[joint], pMtx,
-                    mpModels[EModel_Body]->GetWorldMtx(sJointIds[joint]), TRUE);
+                    mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[joint]), TRUE);
     }
 }
 
@@ -514,12 +514,12 @@ void RPBoxGlove::EditJointLocalMtx(RPGrpModel* pModel, u16 joint,
 }
 
 void RPBoxGlove::GetChestMtx(nw4r::math::MTX34* pMtx) const {
-    PSMTXCopy(*mpModels[EModel_Body]->GetWorldMtx(sJointIds[EJoint_Chest2]),
+    PSMTXCopy(*mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[EJoint_Chest2]),
               *pMtx);
 
     nw4r::math::VEC3 x;
     nw4r::math::VEC3 z;
-    GetMtxAxes(mpModels[EModel_Body]->GetWorldMtx(sJointIds[EJoint_Root]), &x,
+    GetMtxAxes(mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[EJoint_Root]), &x,
                NULL, &z);
     nw4r::math::VEC3Scale(&z, &z, -1.0f);
     SetMtxAxes(pMtx, NULL, &z, &x);
@@ -535,13 +535,13 @@ void RPBoxGlove::GetHandMtx(int side, nw4r::math::MTX34* pMtx) const {
                     TRUE);
 
         const nw4r::math::MTX34* pFist =
-            mpModels[side + EModel_GloveL]->GetWorldMtx(
+            mpModels[side + EModel_GloveL]->GetWorldMtxPtr(
                 sJointIds[side == 0 ? EJoint_GloveFistL : EJoint_GloveFistR]);
         nw4r::math::VEC3 pos;
         GetMtxAxis(pFist, 3, &pos);
         SetMtxAxis(pMtx, 3, &pos);
     } else if (mType == EType_Mitt) {
-        PSMTXCopy(*mpModels[side + EModel_GloveL]->GetWorldMtx(
+        PSMTXCopy(*mpModels[side + EModel_GloveL]->GetWorldMtxPtr(
                       sJointIds[side == 0 ? EJoint_MittFistL
                                           : EJoint_MittFistR]),
                   *pMtx);
@@ -549,13 +549,13 @@ void RPBoxGlove::GetHandMtx(int side, nw4r::math::MTX34* pMtx) const {
 }
 
 void RPBoxGlove::GetMtx(nw4r::math::MTX34* pMtx) const {
-    PSMTXCopy(*mpModels[EModel_Body]->GetWorldMtx(sJointIds[EJoint_Head] + 1),
+    PSMTXCopy(*mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[EJoint_Head] + 1),
               *pMtx);
 }
 
 void RPBoxGlove::GetHeadMtx(nw4r::math::MTX34* pMtx) const {
     ConvertAxis(EAxis_Chest, pMtx,
-                mpModels[EModel_Body]->GetWorldMtx(sJointIds[EJoint_Head] + 1),
+                mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[EJoint_Head] + 1),
                 TRUE);
 
     f32 height = 2.5f;
@@ -699,7 +699,7 @@ void RPBoxGlove::Calc() {
     mpModels[EModel_Body]->Calc();
     RP_DEBUG_STUB_7::AddModel(mpModels[EModel_Body]);
 
-    SetModelMtx(mpModels[EModel_Head], mpModels[EModel_Body]->GetWorldMtx(
+    SetModelMtx(mpModels[EModel_Head], mpModels[EModel_Body]->GetWorldMtxPtr(
                                            sJointIds[EJoint_Head] + 1));
     mpModels[EModel_Head]->Calc();
     RP_DEBUG_STUB_7::AddModel(mpModels[EModel_Head]);
@@ -708,7 +708,7 @@ void RPBoxGlove::Calc() {
     case EType_Glove:
     case EType_Mitt:
         for (int i = EModel_GloveL; i <= EModel_GloveR; i++) {
-            nw4r::math::MTX34 mtx = *mpModels[EModel_Body]->GetWorldMtx(
+            nw4r::math::MTX34 mtx = *mpModels[EModel_Body]->GetWorldMtxPtr(
                 sJointIds[i == EModel_GloveL ? EJoint_WristL : EJoint_WristR]);
             SetModelMtx(mpModels[i], &mtx);
             mpModels[i]->SetBaseScale(1.0f);
@@ -720,7 +720,7 @@ void RPBoxGlove::Calc() {
 
     case EType_Hand:
         for (int i = EModel_HandL; i <= EModel_HandR; i++) {
-            nw4r::math::MTX34 mtx = *mpModels[EModel_Body]->GetWorldMtx(
+            nw4r::math::MTX34 mtx = *mpModels[EModel_Body]->GetWorldMtxPtr(
                 sJointIds[i == EModel_HandL ? EJoint_WristL : EJoint_WristR]);
             SetModelMtx(mpModels[i], &mtx);
             mpModels[i]->Calc();

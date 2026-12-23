@@ -28,10 +28,6 @@ public:
 
     virtual ~RPGrpModelG3D() override {} // at 0x88
 
-    virtual UNKTYPE VF_0x8(UNKTYPE) override {}  // at 0x8
-    virtual UNKTYPE VF_0x10(UNKTYPE) override {} // at 0x10
-    virtual UNKTYPE VF_0xC(UNKTYPE) override {}  // at 0xC
-
     virtual Kind GetKind() override { // at 0x14
         return Kind_G3D;
     }
@@ -48,6 +44,10 @@ public:
         return GetScnMdlSimple()->GetScnMdlCallbackNodeID();
     }
 
+    virtual UNKTYPE VF_0x8(UNKTYPE) override {}  // at 0x8
+    virtual UNKTYPE VF_0x10(UNKTYPE) override {} // at 0x10
+    virtual UNKTYPE VF_0xC(UNKTYPE) override {}  // at 0xC
+
     virtual void SetJointVisible(u32 idx, bool enable) override; // at 0x2C
     virtual bool IsJointVisible(u32 idx) const override;         // at 0x30
 
@@ -59,16 +59,16 @@ public:
                                         idx);
     }
 
-    virtual const nw4r::math::MTX34*
-    GetWorldMtx(u16 nodeIdx) const override { // at 0x40
-        u32 idx = GetScnMdlSimple()->GetResMdl().GetResNode(nodeIdx).GetMtxID();
-        return &GetScnMdlSimple()->GetWldMtxArray()[idx];
-    }
-
     virtual nw4r::math::MTX34*
     ReferWorldMtx(u16 nodeIdx) const override { // at 0x44
         u32 idx = GetScnMdlSimple()->GetResMdl().GetResNode(nodeIdx).GetMtxID();
         return &spCalcWorldMtxArray[idx];
+    }
+
+    virtual const nw4r::math::MTX34*
+    GetWorldMtxPtr(u16 nodeIdx) const override { // at 0x40
+        u32 idx = GetScnMdlSimple()->GetResMdl().GetResNode(nodeIdx).GetMtxID();
+        return &GetScnMdlSimple()->GetWldMtxArray()[idx];
     }
 
     virtual void GetViewMtx(nw4r::math::MTX34* pMtx) const override { // at 0x4C
@@ -103,11 +103,11 @@ public:
     }
 
     virtual void SetShapeVisible(u32 idx, bool enable) override { // at 0x34
-        GetScnMdlSimple()->GetResMdl().GetResShp(idx).SetVisible(enable);
+        GetScnMdlSimple()->GetResMdl().GetResShp(static_cast<int>(idx)).SetVisible(enable);
     }
 
     virtual bool IsShapeVisible(u32 idx) const override { // at 0x38
-        return GetScnMdlSimple()->GetResMdl().GetResShp(idx).IsVisible();
+        return GetScnMdlSimple()->GetResMdl().GetResShp(static_cast<int>(idx)).IsVisible();
     }
 
     virtual void CalcBeforeDraw() override; // at 0x80
@@ -152,8 +152,10 @@ public:
                   nw4r::g3d::FuncObjCalcWorld* pFuncObj) override; // at 0x14
 
 private:
-    static s8 sJointWorldMtxInitialized;
-    static nw4r::math::MTX34 sJointWorldMtx;
+    // NOTE: The name is a guess. The stack slots of the constructors show that
+    // they share an inline function.
+    static nw4r::g3d::ScnObj* CreateScnObj(nw4r::g3d::ResMdl mdl, u8 viewNo,
+                                           u32 typeOption, u32 bufferOption);
 };
 
 //! @}

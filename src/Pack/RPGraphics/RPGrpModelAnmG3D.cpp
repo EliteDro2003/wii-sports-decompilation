@@ -4,6 +4,7 @@
 // that these functions share with RPGrpModelAnmImplement.cpp. MWCC puts vtables
 // after a file's jump tables, so this is a separate file. Its name is a guess.
 
+template <>
 void RPGrpModelAnmG3D::RegistFromResFile(Anm anm, AnmIdx idx,
                                          RPGrpHandle handle,
                                          const char* pName, u32 /* arg4 */) {
@@ -90,6 +91,7 @@ void RPGrpModelAnmG3D::RegistFromResFile(Anm anm, AnmIdx idx,
     }
 }
 
+template <>
 void RPGrpModelAnmG3D::RegistFromResFile(Anm anm, AnmIdx idx,
                                          RPGrpHandle handle, u32 id) {
     InternalRegist(anm, idx);
@@ -173,8 +175,10 @@ void RPGrpModelAnmG3D::RegistFromResFile(Anm anm, AnmIdx idx,
     }
 }
 
+template <>
 RPGrpModelAnmG3D::~RPGrpModelAnmImplement() {}
 
+template <>
 void RPGrpModelAnmG3D::Init() {
     mppAnmObjChrRes = NULL;
     mppAnmObjMatClrRes = NULL;
@@ -193,6 +197,7 @@ void RPGrpModelAnmG3D::Init() {
     mpShpBlendInfo = NULL;
 }
 
+template <>
 void RPGrpModelAnmG3D::SetAnmObj(Anm anm, nw4r::g3d::AnmObj** ppAnmObjs) {
     switch (anm) {
     case Anm_Chr: {
@@ -249,6 +254,7 @@ void RPGrpModelAnmG3D::SetAnmObj(Anm anm, nw4r::g3d::AnmObj** ppAnmObjs) {
     InternalSetAnmObj(anm);
 }
 
+template <>
 nw4r::g3d::AnmObj* RPGrpModelAnmG3D::InternalGetAnmObj(Anm anm,
                                                        AnmIdx idx) const {
     switch (anm) {

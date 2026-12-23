@@ -298,7 +298,7 @@ void RPTnsAvatar::Calc() {
     CalcHead();
 
     const nw4r::math::MTX34* pRacketMtx =
-        GetRacket()->GetModel()->GetWorldMtx(0);
+        GetRacket()->GetModel()->GetWorldMtxPtr(0);
     RPUtlDirMath::FromMtx(mpHand->ReferPos(), mpHand->ReferDir(), *pRacketMtx);
 
     mpHead->Calc();

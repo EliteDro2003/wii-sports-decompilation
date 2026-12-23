@@ -19,7 +19,7 @@
 /**
  * @brief Model animation implementation
  */
-template <RPGrpModel::Kind K> class RPGrpModelAnmImplement {};
+template <RPGrpModel::Kind K> class RPGrpModelAnmImplement;
 
 /******************************************************************************
  *
@@ -33,14 +33,12 @@ typedef RPGrpModelAnmImplement<RPGrpModel::Kind_G3D> RPGrpModelAnmG3D;
 /**
  * @brief Model animation implementation for nw4r::g3d
  */
-template <>
-class RPGrpModelAnmImplement<RPGrpModel::Kind_G3D> : public RPGrpModelAnm {
+template <RPGrpModel::Kind K>
+class RPGrpModelAnmImplement : public RPGrpModelAnm {
 public:
-    static RPGrpModelAnm* Construct(RPGrpModel* pModel) DECOMP_DONT_INLINE {
-        RPGrpModelAnm* pAnm = new RPGrpModelAnmImplement(pModel);
-        pAnm->Configure();
-        return pAnm;
-    }
+    // NOTE: This has to be a member of the primary template, defined outside the
+    // class. MWCC then keeps the call in RPGrpModelG3D::CreateAnm out of line.
+    static RPGrpModelAnm* Construct(RPGrpModel* pModel);
 
     virtual void Configure() override; // at 0x8
 
@@ -167,6 +165,7 @@ private:
     ShpBlendInfo* mpShpBlendInfo; // at 0xE4
 };
 
+template <>
 inline void RPGrpModelAnmG3D::RegistAnmChr(AnmIdx idx,
                                     const nw4r::g3d::ResAnmChr chr) {
     const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
@@ -178,6 +177,7 @@ inline void RPGrpModelAnmG3D::RegistAnmChr(AnmIdx idx,
     mppAnmObjChrRes[idx]->Bind(mdl);
 }
 
+template <>
 inline void RPGrpModelAnmG3D::RegistAnmClr(AnmIdx idx,
                                     const nw4r::g3d::ResAnmClr clr) {
     const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
@@ -189,6 +189,7 @@ inline void RPGrpModelAnmG3D::RegistAnmClr(AnmIdx idx,
     mppAnmObjMatClrRes[idx]->Bind(mdl);
 }
 
+template <>
 inline void RPGrpModelAnmG3D::RegistAnmTexPat(AnmIdx idx,
                                        const nw4r::g3d::ResAnmTexPat pat) {
     const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
@@ -200,6 +201,7 @@ inline void RPGrpModelAnmG3D::RegistAnmTexPat(AnmIdx idx,
     mppAnmObjTexPatRes[idx]->Bind(mdl);
 }
 
+template <>
 inline void RPGrpModelAnmG3D::RegistAnmTexSrt(AnmIdx idx,
                                        const nw4r::g3d::ResAnmTexSrt srt) {
     const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
@@ -211,6 +213,7 @@ inline void RPGrpModelAnmG3D::RegistAnmTexSrt(AnmIdx idx,
     mppAnmObjTexSrtRes[idx]->Bind(mdl);
 }
 
+template <>
 inline void RPGrpModelAnmG3D::RegistAnmVis(AnmIdx idx,
                                     const nw4r::g3d::ResAnmVis vis) {
     const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
@@ -222,6 +225,7 @@ inline void RPGrpModelAnmG3D::RegistAnmVis(AnmIdx idx,
     mppAnmObjVisRes[idx]->Bind(mdl);
 }
 
+template <>
 inline void RPGrpModelAnmG3D::RegistAnmShp(AnmIdx idx,
                                     const nw4r::g3d::ResAnmShp chr) {
     const nw4r::g3d::ResMdl mdl = mpScnMdlSimple->GetResMdl();
@@ -231,6 +235,13 @@ inline void RPGrpModelAnmG3D::RegistAnmShp(AnmIdx idx,
         RPGrpModel::GetAllocator(), &size, chr, mdl, false);
 
     mppAnmObjShpRes[idx]->Bind(mdl);
+}
+
+template <RPGrpModel::Kind K>
+RPGrpModelAnm* RPGrpModelAnmImplement<K>::Construct(RPGrpModel* pModel) {
+    RPGrpModelAnm* pAnm = new RPGrpModelAnmImplement(pModel);
+    pAnm->Configure();
+    return pAnm;
 }
 
 //! @}

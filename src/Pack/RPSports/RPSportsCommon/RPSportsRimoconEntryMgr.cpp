@@ -177,11 +177,6 @@ void RPSportsRimoconEntryMgr::Reset() {
     mpLyt->SetMessage(mpMessage);
 }
 
-// TODO: One register differs. The loop counter of ClearButtons (inlined through
-// CalcOpenPanel) should be in r30, not r29. Tried: every loop form, the loop in
-// CalcOpenPanel or in a static inline helper, "inline" on each callee, and other
-// shapes for the loop of UpdateRemoteNum.
-
 /**
  * @brief Updates the current state
  *
@@ -249,11 +244,10 @@ void RPSportsRimoconEntryMgr::DrawCursor() {
 }
 
 /**
- * @brief Counts the connected Wii Remotes
+ * @brief Shows which Wii Remotes are connected and counts them
  */
-void RPSportsRimoconEntryMgr::UpdateRemoteNum() {
+inline int RPSportsRimoconEntryMgr::CountRemotes() {
     int num = 0;
-    mPrevRemoteNum = mRemoteNum;
 
     for (int i = 0; i < 4; i++) {
         if (static_cast<RPSysCoreController*>(
@@ -267,7 +261,15 @@ void RPSportsRimoconEntryMgr::UpdateRemoteNum() {
         }
     }
 
-    mRemoteNum = num;
+    return num;
+}
+
+/**
+ * @brief Updates the number of connected Wii Remotes
+ */
+void RPSportsRimoconEntryMgr::UpdateRemoteNum() {
+    mPrevRemoteNum = mRemoteNum;
+    mRemoteNum = CountRemotes();
 }
 
 /**
@@ -320,7 +322,9 @@ void RPSportsRimoconEntryMgr::CalcOpenPanel() {
         EGG::Vector2f pos =
             RP_GET_INSTANCE(RPSysCursorDrawMgr)->getActiveCursorPos();
 
-        ClearButtons();
+        for (int i = 0; i < 5; i++) {
+            mpLyt->SetButtonState(i, RPSportsLytRimoconEntry::EButtonState_Off);
+        }
 
         mButton = RPSportsLytRimoconEntry::EButton_EntryEnd;
         mpLyt->SetButtonState(RPSportsLytRimoconEntry::EButton_EntryEnd,
@@ -773,13 +777,4 @@ void RPSportsRimoconEntryMgr::PlayButtonSe(bool isEntry) {
  */
 u32 RPSportsRimoconEntryMgr::GetSpeakerFlag() {
     return RP_GET_INSTANCE(RPSysPlayerMgr)->getSpeakerFlag(-1);
-}
-
-/**
- * @brief Deselects all buttons of the selection screen
- */
-void RPSportsRimoconEntryMgr::ClearButtons() {
-    for (int i = 0; i < 5; i++) {
-        mpLyt->SetButtonState(i, RPSportsLytRimoconEntry::EButtonState_Off);
-    }
 }

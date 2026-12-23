@@ -207,6 +207,11 @@ private:
     void SortRank() DECOMP_DONT_INLINE;
 
     /**
+     * @brief Starts the change animations of the players (name guessed)
+     */
+    inline void StartProChange();
+
+    /**
      * @brief Tests whether the close animation has finished
      */
     BOOL IsHidden() {

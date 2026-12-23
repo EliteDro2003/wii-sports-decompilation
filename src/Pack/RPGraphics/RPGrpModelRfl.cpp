@@ -10,7 +10,9 @@
 
 #include <cstring>
 
-RFLDrawCoreSetting RPGrpModelRfl::sDrawCoreSetting;
+const u8 RPGrpModelRfl::DEFAULT_OUTPUT_ALPHA = 128;
+
+RPGrpModel* RPGrpModelRfl::spDrawModel;
 f32 RPGrpModelRfl::sBaseScale = 1.0f;
 
 // clang-format off
@@ -20,6 +22,8 @@ nw4r::math::MTX34 RPGrpModelRfl::lbl_804A4608(
     0.0f, 0.0f, 1.0f, 0.0f
 );
 // clang-format on
+
+RFLDrawCoreSetting RPGrpModelRfl::sDrawCoreSetting;
 
 #if defined(VERSION_RSPE01_01)
 RPGrpModelRfl* RPGrpModelRfl::Construct(RFLDataSource src, u16 index,
@@ -196,7 +200,9 @@ void RPGrpModelRfl::GetCharModelDrawProc(nw4r::g3d::ScnRfl* pScnRfl,
 // NOTE: Only the store to spDrawModel is out of place: it comes two
 // instructions late. Tried: both statement orders, a local for the index, the
 // table entry or the setting, a table that is not const, inline setters, and
-// RPGrpModelRfl* as the type of spDrawModel. Local names are guesses.
+// RPGrpModelRfl* as the type of spDrawModel. Also a file static with several
+// types, volatile, and pointers or references to the table entry, the table and
+// the setting. Local names are guesses.
 void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                            u32 specMask, GXColor ambColor, bool opa,
                            bool arg5) {

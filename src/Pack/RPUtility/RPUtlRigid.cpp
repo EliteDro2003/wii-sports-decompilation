@@ -57,103 +57,180 @@ inline void LerpVec(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rFrom,
 
 } // namespace
 
-void RPUtlRigid::collide(const nw4r::math::VEC3& rNormal,
-                         const nw4r::math::VEC3& rPoint, f32 restitution,
-                         f32 linFriction, f32 angFriction, f32 spinLinRate,
-                         f32 spinAngRate) {
-    f32 len = nw4r::math::VEC3Len(&rNormal);
-    if (!(len > 0.0f)) {
-        return;
-    }
+// The functions are written in reverse address order (-inline deferred).
 
-    nw4r::math::VEC3 normal = rNormal * (1.0f / len);
+void RPUtlRigid::init() {
+    mMass = mInvMass = 1.0f;
+    mPos.x = mPos.y = mPos.z = 0.0f;
+    mVel.x = mVel.y = mVel.z = 0.0f;
+    mForce.x = mForce.y = mForce.z = 0.0f;
 
-    nw4r::math::VEC3 tangent;
-    ProjectOnPlane(&tangent, normal, 0.0f, mVel);
+    nw4r::math::MTX34Identity(&mInertia);
+    nw4r::math::MTX34Identity(&mInvInertia);
+    nw4r::math::MTX33Identity(&mWorldInvInertia);
 
-    nw4r::math::VEC3 friction;
-    friction.x = tangent.x * -1.0f;
-    friction.y = tangent.y * -1.0f;
-    friction.z = tangent.z * -1.0f;
+    mRot.x = mRot.y = mRot.z = 0.0f;
+    mRot.w = 1.0f;
 
-    mForce.x += friction.x * linFriction;
-    mForce.y += friction.y * linFriction;
-    mForce.z += friction.z * linFriction;
+    mAngMomentum.x = mAngMomentum.y = mAngMomentum.z = 0.0f;
+    mTorque.x = mTorque.y = mTorque.z = 0.0f;
+    mCenterOffset.x = mCenterOffset.y = mCenterOffset.z = 0.0f;
+}
 
-    f32 speed = -nw4r::math::VEC3Dot(&normal, &mVel);
-    if (!(speed > 0.0f)) {
-        return;
-    }
+void RPUtlRigid::integrateImpulse(f32 step) {
+    f32 scale = step * mInvMass;
+    mVel.x += scale * mForce.x;
+    mVel.y += scale * mForce.y;
+    mVel.z += scale * mForce.z;
 
-    f32 impulse = speed * (1.0f + restitution);
-    mForce.x += normal.x * impulse;
-    mForce.y += normal.y * impulse;
-    mForce.z += normal.z * impulse;
+    mPos.x += step * mVel.x;
+    mPos.y += step * mVel.y;
+    mPos.z += step * mVel.z;
 
-    nw4r::math::VEC3 force;
-    force.x = speed * (friction.x * angFriction);
-    force.y = speed * (friction.y * angFriction);
-    force.z = speed * (friction.z * angFriction);
+    mAngMomentum.x += mTorque.x;
+    mAngMomentum.y += mTorque.y;
+    mAngMomentum.z += mTorque.z;
+
+    nw4r::math::MTX34 inertia;
+    nw4r::math::MTX34 rot;
+    nw4r::math::QUATToMTX34(&rot, &mRot);
+
+    PSMTXTranspose(rot, inertia);
+    nw4r::math::MTX34Mult(&inertia, &mInvInertia, &inertia);
+    nw4r::math::MTX34Mult(&inertia, &rot, &inertia);
+    nw4r::math::MTX34ToMTX33(&mWorldInvInertia, &inertia);
 
     nw4r::math::QUAT spin;
     getSpinQuat(&spin);
+    spin.x *= step;
+    spin.y *= step;
+    spin.z *= step;
 
-    nw4r::math::VEC3 spinDir;
-    RotateVec(&spinDir, spin, normal);
-    ProjectOnPlane(&spinDir, normal, 0.0f, spinDir);
+    PSQUATMultiply(spin, mRot, mRot);
+    PSQUATNormalize(mRot, mRot);
 
-    f32 spinLen = nw4r::math::VEC3Len(&spinDir);
-    if (spinLen > 0.0f) {
-        f32 linScale = speed * spinLinRate / spinLen;
-        f32 angScale = speed * spinAngRate / spinLen;
-
-        mForce.x += spinDir.x * linScale;
-        mForce.y += spinDir.y * linScale;
-        mForce.z += spinDir.z * linScale;
-
-        force.x += spinDir.x * angScale;
-        force.y += spinDir.y * angScale;
-        force.z += spinDir.z * angScale;
-    }
-
-    nw4r::math::VEC3 offset(rPoint.x - mPos.x, rPoint.y - mPos.y,
-                            rPoint.z - mPos.z);
-    applyForce(offset, 0.0f, 1.0f, force);
+    mForce.x = mForce.y = mForce.z = 0.0f;
+    mTorque.x = mTorque.y = mTorque.z = 0.0f;
 }
 
-void RPUtlRigid::collideVelocity(const nw4r::math::VEC3& rNormal,
-                                 f32 restitution, f32 friction, f32 depth) {
-    mPos.x += rNormal.x * depth;
-    mPos.y += rNormal.y * depth;
-    mPos.z += rNormal.z * depth;
+void RPUtlRigid::integrate(f32 step) {
+    f32 scale = step * mInvMass;
+    mVel.x += scale * mForce.x;
+    mVel.y += scale * mForce.y;
+    mVel.z += scale * mForce.z;
 
-    f32 len = nw4r::math::VEC3Len(&rNormal);
-    if (!(len > 0.0f)) {
-        return;
-    }
+    mPos.x += step * mVel.x;
+    mPos.y += step * mVel.y;
+    mPos.z += step * mVel.z;
 
-    nw4r::math::VEC3 normal = rNormal * (1.0f / len);
+    mAngMomentum.x += step * mTorque.x;
+    mAngMomentum.y += step * mTorque.y;
+    mAngMomentum.z += step * mTorque.z;
 
-    f32 offset = 0.0f;
-    f32 dist = nw4r::math::VEC3Dot(&normal, &mVel) - offset;
+    nw4r::math::MTX34 inertia;
+    nw4r::math::MTX34 rot;
+    nw4r::math::QUATToMTX34(&rot, &mRot);
 
-    nw4r::math::VEC3 tangent;
-    tangent.x = mVel.x - dist * normal.x;
-    tangent.y = mVel.y - dist * normal.y;
-    tangent.z = mVel.z - dist * normal.z;
+    PSMTXTranspose(rot, inertia);
+    nw4r::math::MTX34Mult(&inertia, &mInvInertia, &inertia);
+    nw4r::math::MTX34Mult(&inertia, &rot, &inertia);
+    nw4r::math::MTX34ToMTX33(&mWorldInvInertia, &inertia);
 
-    nw4r::math::VEC3 delta = tangent * (friction - 1.0f);
+    nw4r::math::QUAT spin;
+    getSpinQuat(&spin);
+    spin.x *= step;
+    spin.y *= step;
+    spin.z *= step;
 
-    f32 dot = nw4r::math::VEC3Dot(&normal, &mVel);
-    if (dot < 0.0f) {
-        // Reuses the parameter as the impulse
-        restitution = -dot * (1.0f + restitution);
-        delta.x += normal.x * restitution;
-        delta.y += normal.y * restitution;
-        delta.z += normal.z * restitution;
-    }
+    PSQUATMultiply(spin, mRot, mRot);
+    PSQUATNormalize(mRot, mRot);
 
-    nw4r::math::VEC3Add(&mVel, &delta, &mVel);
+    mForce.x = mForce.y = mForce.z = 0.0f;
+    mTorque.x = mTorque.y = mTorque.z = 0.0f;
+}
+
+void RPUtlRigid::getSpinQuat(nw4r::math::QUAT* pSpin) const {
+    const nw4r::math::MTX33& rI = mWorldInvInertia;
+
+    // Angular velocity
+    // @bug The Y and Z rows read the wrong momentum components (should be X)
+    pSpin->x = 0.5f * (mAngMomentum.x * rI._00 + mAngMomentum.y * rI._01 +
+                       mAngMomentum.z * rI._02);
+    pSpin->y = 0.5f * (mAngMomentum.y * rI._10 + mAngMomentum.y * rI._11 +
+                       mAngMomentum.z * rI._12);
+    pSpin->z = 0.5f * (mAngMomentum.z * rI._20 + mAngMomentum.y * rI._21 +
+                       mAngMomentum.z * rI._22);
+    pSpin->w = 1.0f;
+}
+
+void RPUtlRigid::getMatrix(nw4r::math::MTX34* pMtx) const {
+    nw4r::math::VEC3 offset;
+    RotateVec(&offset, mRot, mCenterOffset);
+    nw4r::math::QUATToMTX34(pMtx, &mRot);
+
+    pMtx->_03 = mPos.x + offset.x;
+    pMtx->_13 = mPos.y + offset.y;
+    pMtx->_23 = mPos.z + offset.z;
+}
+
+void RPUtlRigid::setMatrix(const nw4r::math::MTX34& rMtx) {
+    nw4r::math::VEC3 offset;
+    nw4r::math::VEC3TransformNormal(&offset, &rMtx, &mCenterOffset);
+    nw4r::math::MTX34ToQUAT(&mRot, &rMtx);
+
+    mPos.x = rMtx._03 - offset.x;
+    mPos.y = rMtx._13 - offset.y;
+    mPos.z = rMtx._23 - offset.z;
+}
+
+void RPUtlRigid::blendMatrix(nw4r::math::MTX34* pMtx,
+                             const nw4r::math::MTX34& rTarget, f32 t) {
+    nw4r::math::VEC3 offset;
+    RotateVec(&offset, mRot, mCenterOffset);
+
+    nw4r::math::QUAT target;
+    nw4r::math::MTX34ToQUAT(&target, &rTarget);
+    nw4r::math::C_QUATSlerp(&mRot, &target, &mRot, t);
+    nw4r::math::QUATToMTX34(pMtx, &mRot);
+
+    nw4r::math::VEC3 pos(mPos.x + offset.x, mPos.y + offset.y,
+                         mPos.z + offset.z);
+    nw4r::math::VEC3 trans;
+    trans.x = rTarget._03;
+    trans.y = rTarget._13;
+    trans.z = rTarget._23;
+    LerpVec(&trans, trans, pos, t);
+
+    pMtx->_03 = trans.x;
+    pMtx->_13 = trans.y;
+    pMtx->_23 = trans.z;
+
+    mPos.x = trans.x - offset.x;
+    mPos.y = trans.y - offset.y;
+    mPos.z = trans.z - offset.z;
+}
+
+void RPUtlRigid::setBoxInertia(f32 x, f32 y, f32 z, f32 mass) {
+    f32 scale = mass / 12.0f;
+    nw4r::math::VEC3 sq(x * x, y * y, z * z);
+
+    nw4r::math::MTX34Identity(&mInertia);
+    mInertia._00 = scale * (sq.y + sq.z);
+    mInertia._11 = scale * (sq.x + sq.z);
+    mInertia._22 = scale * (sq.x + sq.y);
+
+    setInertia(mInertia);
+}
+
+void RPUtlRigid::setSphereInertia(f32 radius, f32 mass) {
+    f32 inertia = mass * (2.0f * (radius * radius)) / 5.0f;
+
+    nw4r::math::MTX34Identity(&mInertia);
+    mInertia._00 = inertia;
+    mInertia._11 = inertia;
+    mInertia._22 = inertia;
+
+    setInertia(mInertia);
 }
 
 void RPUtlRigid::applyForce(const nw4r::math::VEC3& rOffset, f32 linRate,
@@ -195,176 +272,103 @@ void RPUtlRigid::applyForce(const nw4r::math::VEC3& rOffset, f32 linRate,
     }
 }
 
-void RPUtlRigid::setSphereInertia(f32 radius, f32 mass) {
-    f32 inertia = mass * (2.0f * (radius * radius)) / 5.0f;
+// TODO: Registers only (18 instructions). The original has the first dot product
+// in the higher registers and friction - 1 below it. Tried: ProjectOnPlane,
+// inline functions for the first or the second half or the dot product,
+// VEC3Scale, *=, locals or reused parameters for the scale and the dot product.
+void RPUtlRigid::collideVelocity(const nw4r::math::VEC3& rNormal,
+                                 f32 restitution, f32 friction, f32 depth) {
+    mPos.x += rNormal.x * depth;
+    mPos.y += rNormal.y * depth;
+    mPos.z += rNormal.z * depth;
 
-    nw4r::math::MTX34Identity(&mInertia);
-    mInertia._00 = inertia;
-    mInertia._11 = inertia;
-    mInertia._22 = inertia;
+    f32 len = nw4r::math::VEC3Len(&rNormal);
+    if (!(len > 0.0f)) {
+        return;
+    }
 
-    setInertia(mInertia);
+    nw4r::math::VEC3 normal = rNormal * (1.0f / len);
+
+    f32 offset = 0.0f;
+    f32 dist = nw4r::math::VEC3Dot(&normal, &mVel) - offset;
+
+    nw4r::math::VEC3 tangent;
+    tangent.x = mVel.x - dist * normal.x;
+    tangent.y = mVel.y - dist * normal.y;
+    tangent.z = mVel.z - dist * normal.z;
+
+    nw4r::math::VEC3 delta = tangent * (friction - 1.0f);
+
+    f32 dot = nw4r::math::VEC3Dot(&normal, &mVel);
+    if (dot < 0.0f) {
+        // Reuses the parameter as the impulse
+        restitution = -dot * (1.0f + restitution);
+        delta.x += normal.x * restitution;
+        delta.y += normal.y * restitution;
+        delta.z += normal.z * restitution;
+    }
+
+    nw4r::math::VEC3Add(&mVel, &delta, &mVel);
 }
 
-void RPUtlRigid::setBoxInertia(f32 x, f32 y, f32 z, f32 mass) {
-    f32 scale = mass / 12.0f;
-    nw4r::math::VEC3 sq(x * x, y * y, z * z);
+void RPUtlRigid::collide(const nw4r::math::VEC3& rNormal,
+                         const nw4r::math::VEC3& rPoint, f32 restitution,
+                         f32 linFriction, f32 angFriction, f32 spinLinRate,
+                         f32 spinAngRate) {
+    f32 len = nw4r::math::VEC3Len(&rNormal);
+    if (!(len > 0.0f)) {
+        return;
+    }
 
-    nw4r::math::MTX34Identity(&mInertia);
-    mInertia._00 = scale * (sq.y + sq.z);
-    mInertia._11 = scale * (sq.x + sq.z);
-    mInertia._22 = scale * (sq.x + sq.y);
+    nw4r::math::VEC3 normal = rNormal * (1.0f / len);
 
-    setInertia(mInertia);
-}
+    nw4r::math::VEC3 friction;
+    ProjectOnPlane(&friction, normal, 0.0f, mVel);
+    friction.x *= -1.0f;
+    friction.y *= -1.0f;
+    friction.z *= -1.0f;
 
-void RPUtlRigid::blendMatrix(nw4r::math::MTX34* pMtx,
-                             const nw4r::math::MTX34& rTarget, f32 t) {
-    nw4r::math::VEC3 offset;
-    RotateVec(&offset, mRot, mCenterOffset);
+    mForce.x += friction.x * linFriction;
+    mForce.y += friction.y * linFriction;
+    mForce.z += friction.z * linFriction;
 
-    nw4r::math::QUAT target;
-    nw4r::math::MTX34ToQUAT(&target, &rTarget);
-    nw4r::math::C_QUATSlerp(&mRot, &target, &mRot, t);
-    nw4r::math::QUATToMTX34(pMtx, &mRot);
+    f32 speed = -nw4r::math::VEC3Dot(&normal, &mVel);
+    if (!(speed > 0.0f)) {
+        return;
+    }
 
-    nw4r::math::VEC3 pos(mPos.x + offset.x, mPos.y + offset.y,
-                         mPos.z + offset.z);
-    nw4r::math::VEC3 trans;
-    trans.x = rTarget._03;
-    trans.y = rTarget._13;
-    trans.z = rTarget._23;
-    LerpVec(&trans, trans, pos, t);
+    // Reuses the parameter as the impulse
+    restitution = speed * (1.0f + restitution);
+    mForce.x += normal.x * restitution;
+    mForce.y += normal.y * restitution;
+    mForce.z += normal.z * restitution;
 
-    pMtx->_03 = trans.x;
-    pMtx->_13 = trans.y;
-    pMtx->_23 = trans.z;
+    nw4r::math::VEC3 force;
+    force.x = speed * (friction.x * angFriction);
+    force.y = speed * (friction.y * angFriction);
+    force.z = speed * (friction.z * angFriction);
 
-    mPos.x = trans.x - offset.x;
-    mPos.y = trans.y - offset.y;
-    mPos.z = trans.z - offset.z;
-}
-
-void RPUtlRigid::setMatrix(const nw4r::math::MTX34& rMtx) {
-    nw4r::math::VEC3 offset;
-    nw4r::math::VEC3TransformNormal(&offset, &rMtx, &mCenterOffset);
-    nw4r::math::MTX34ToQUAT(&mRot, &rMtx);
-
-    mPos.x = rMtx._03 - offset.x;
-    mPos.y = rMtx._13 - offset.y;
-    mPos.z = rMtx._23 - offset.z;
-}
-
-void RPUtlRigid::getMatrix(nw4r::math::MTX34* pMtx) const {
-    nw4r::math::VEC3 offset;
-    RotateVec(&offset, mRot, mCenterOffset);
-    nw4r::math::QUATToMTX34(pMtx, &mRot);
-
-    pMtx->_03 = mPos.x + offset.x;
-    pMtx->_13 = mPos.y + offset.y;
-    pMtx->_23 = mPos.z + offset.z;
-}
-
-void RPUtlRigid::getSpinQuat(nw4r::math::QUAT* pSpin) const {
-    const nw4r::math::MTX33& rI = mWorldInvInertia;
-
-    // Angular velocity
-    // @bug The Y and Z rows read the wrong momentum components (should be X)
-    pSpin->x = 0.5f * (mAngMomentum.x * rI._00 + mAngMomentum.y * rI._01 +
-                       mAngMomentum.z * rI._02);
-    pSpin->y = 0.5f * (mAngMomentum.y * rI._10 + mAngMomentum.y * rI._11 +
-                       mAngMomentum.z * rI._12);
-    pSpin->z = 0.5f * (mAngMomentum.z * rI._20 + mAngMomentum.y * rI._21 +
-                       mAngMomentum.z * rI._22);
-    pSpin->w = 1.0f;
-}
-
-void RPUtlRigid::integrate(f32 step) {
-    f32 scale = step * mInvMass;
-    mVel.x += scale * mForce.x;
-    mVel.y += scale * mForce.y;
-    mVel.z += scale * mForce.z;
-
-    mPos.x += step * mVel.x;
-    mPos.y += step * mVel.y;
-    mPos.z += step * mVel.z;
-
-    mAngMomentum.x += step * mTorque.x;
-    mAngMomentum.y += step * mTorque.y;
-    mAngMomentum.z += step * mTorque.z;
-
-    nw4r::math::MTX34 inertia;
-    nw4r::math::MTX34 rot;
-    nw4r::math::QUATToMTX34(&rot, &mRot);
-
-    PSMTXTranspose(rot, inertia);
-    nw4r::math::MTX34Mult(&inertia, &mInvInertia, &inertia);
-    nw4r::math::MTX34Mult(&inertia, &rot, &inertia);
-    nw4r::math::MTX34ToMTX33(&mWorldInvInertia, &inertia);
-
+    nw4r::math::VEC3 spinDir;
     nw4r::math::QUAT spin;
     getSpinQuat(&spin);
-    spin.x *= step;
-    spin.y *= step;
-    spin.z *= step;
 
-    PSQUATMultiply(spin, mRot, mRot);
-    PSQUATNormalize(mRot, mRot);
+    RotateVec(&spinDir, spin, normal);
+    ProjectOnPlane(&spinDir, normal, 0.0f, spinDir);
 
-    mForce.x = mForce.y = mForce.z = 0.0f;
-    mTorque.x = mTorque.y = mTorque.z = 0.0f;
-}
+    f32 spinLen = nw4r::math::VEC3Len(&spinDir);
+    if (spinLen > 0.0f) {
+        // Reuses the parameters as the scales
+        spinLinRate = speed * spinLinRate / spinLen;
 
-void RPUtlRigid::integrateImpulse(f32 step) {
-    f32 scale = step * mInvMass;
-    mVel.x += scale * mForce.x;
-    mVel.y += scale * mForce.y;
-    mVel.z += scale * mForce.z;
+        mForce.x += spinDir.x * spinLinRate;
+        mForce.y += spinDir.y * spinLinRate;
+        mForce.z += spinDir.z * spinLinRate;
 
-    mPos.x += step * mVel.x;
-    mPos.y += step * mVel.y;
-    mPos.z += step * mVel.z;
+        spinAngRate = speed * spinAngRate / spinLen;
+        force.x += spinDir.x * spinAngRate;
+        force.y += spinDir.y * spinAngRate;
+        force.z += spinDir.z * spinAngRate;
+    }
 
-    mAngMomentum.x += mTorque.x;
-    mAngMomentum.y += mTorque.y;
-    mAngMomentum.z += mTorque.z;
-
-    nw4r::math::MTX34 inertia;
-    nw4r::math::MTX34 rot;
-    nw4r::math::QUATToMTX34(&rot, &mRot);
-
-    PSMTXTranspose(rot, inertia);
-    nw4r::math::MTX34Mult(&inertia, &mInvInertia, &inertia);
-    nw4r::math::MTX34Mult(&inertia, &rot, &inertia);
-    nw4r::math::MTX34ToMTX33(&mWorldInvInertia, &inertia);
-
-    nw4r::math::QUAT spin;
-    getSpinQuat(&spin);
-    spin.x *= step;
-    spin.y *= step;
-    spin.z *= step;
-
-    PSQUATMultiply(spin, mRot, mRot);
-    PSQUATNormalize(mRot, mRot);
-
-    mForce.x = mForce.y = mForce.z = 0.0f;
-    mTorque.x = mTorque.y = mTorque.z = 0.0f;
-}
-
-void RPUtlRigid::init() {
-    mMass = mInvMass = 1.0f;
-    mPos.x = mPos.y = mPos.z = 0.0f;
-    mVel.x = mVel.y = mVel.z = 0.0f;
-    mForce.x = mForce.y = mForce.z = 0.0f;
-
-    nw4r::math::MTX34Identity(&mInertia);
-    nw4r::math::MTX34Identity(&mInvInertia);
-    nw4r::math::MTX33Identity(&mWorldInvInertia);
-
-    mRot.x = mRot.y = mRot.z = 0.0f;
-    mRot.w = 1.0f;
-
-    mAngMomentum.x = mAngMomentum.y = mAngMomentum.z = 0.0f;
-    mTorque.x = mTorque.y = mTorque.z = 0.0f;
-    mCenterOffset.x = mCenterOffset.y = mCenterOffset.z = 0.0f;
+    applyForceAt(rPoint, 0.0f, 1.0f, force);
 }

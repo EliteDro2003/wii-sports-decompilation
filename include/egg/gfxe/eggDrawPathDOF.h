@@ -17,6 +17,15 @@ class DrawPathDOF : public DrawPathBase {
     friend class ScnRenderer;
 
 public:
+    // NOTE: Names are guesses.
+    enum Type {
+        cType_CopyZ,    // Depth comes from a copy of the Z buffer
+        cType_FogZ,     // Depth comes from fog drawn over the screen
+        cType_External, // Mask is made elsewhere
+        cType_Lite,     // Blurred image is drawn as quads in the scene
+    };
+
+public:
     DrawPathDOF();
     virtual ~DrawPathDOF();         // at 0x8
     virtual u16 getNumStep() const; // at 0x1C
@@ -38,6 +47,9 @@ public:
         EGG_ASSERT(radius > 0.f);
         mBlurRadius = radius;
     }
+    void setType(Type type) {
+        mType = type;
+    }
 
 private:
     enum Step {
@@ -49,13 +61,6 @@ private:
     };
 
     // NOTE: Names are guesses.
-    enum Type {
-        cType_CopyZ,    // Depth comes from a copy of the Z buffer
-        cType_FogZ,     // Depth comes from fog drawn over the screen
-        cType_External, // Mask is made elsewhere
-        cType_Lite,     // Blurred image is drawn as quads in the scene
-    };
-
     enum {
         cFlag_BlurAlpha = 1 << 0,
         cFlag_LiteFormat = 1 << 4,
