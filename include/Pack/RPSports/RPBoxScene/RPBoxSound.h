@@ -187,6 +187,23 @@ public:
     void Reset();
     void LoadResource();
 
+    /**
+     * @brief Sets where the sounds of a boxer come from
+     */
+    void SetPos(int boxer, const nw4r::math::VEC3* pPos) {
+        mBoxers[boxer].pos.x = pPos->x;
+        mBoxers[boxer].pos.y = pPos->y;
+        mBoxers[boxer].pos.z = pPos->z;
+    }
+    /**
+     * @brief Sets where the sounds of an arm come from
+     */
+    void SetArmPos(int boxer, u8 arm, const nw4r::math::VEC3* pPos) {
+        mBoxers[boxer].armPos[arm].x = pPos->x;
+        mBoxers[boxer].armPos[arm].y = pPos->y;
+        mBoxers[boxer].armPos[arm].z = pPos->z;
+    }
+
     void SetMode(int mode) {
         mMode = mode;
     }

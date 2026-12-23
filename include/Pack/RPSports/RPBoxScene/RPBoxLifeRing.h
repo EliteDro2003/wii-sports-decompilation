@@ -88,6 +88,10 @@ public:
      */
     void SetDraw(BOOL enable);
 
+    EState GetState() const {
+        return mState;
+    }
+
 private:
     void CalcUp();
     void CalcDown();

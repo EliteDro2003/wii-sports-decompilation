@@ -132,8 +132,8 @@ inline void QuatRotVec(nw4r::math::VEC3* pVec, const nw4r::math::QUAT& rQuat) {
     pVec->z = p.x * -rQuat.y - p.y * -rQuat.x + p.z * rQuat.w + p.w * -rQuat.z;
 }
 
-// NOTE: Only the float instructions differ, because of RPBoxCurve::Get. See the
-// note there.
+// NOTE: Only f12, f13 and f31 differ: mAlpha gets f31 here and f12 in the
+// original. Other forms and argument orders of the blend were tried.
 void RPBoxCameraNormal::GetBoxerAlpha(u8* pAlpha) {
     const RPGrpCamera* pCamera = GetRenderCamera();
 
@@ -149,9 +149,9 @@ void RPBoxCameraNormal::GetBoxerAlpha(u8* pAlpha) {
     dir.x = mpBoxer->mMtx._02;
     dir.y = mpBoxer->mMtx._12;
     dir.z = mpBoxer->mMtx._22;
-    f32 dot = nw4r::math::VEC3Dot(&dir, &pCamera->GetForward());
 
     alpha = RPBoxLerp(unk408, alpha, 0.0f);
+    f32 dot = nw4r::math::VEC3Dot(&dir, &pCamera->GetForward());
     alpha = RPBoxLerp(RPBoxGetRatio(dot, -1.0f, -0.5f), alpha, 1.0f);
     alpha = RPBoxLerp(depth, alpha, 1.0f);
     *pAlpha = 255.0f * alpha;
@@ -161,8 +161,8 @@ RPGrpCamera* RPBoxCameraNormal::GetRenderCamera() {
     return RPGrpRenderer::GetCurrentCamera();
 }
 
-// NOTE: The float instructions differ because of RPBoxCurve::Get, see the note
-// there. The registers of the scene and the director also differ at the start.
+// NOTE: The order of the float instructions around the two curves and the
+// subtraction after them differs. Other orders of the three were tried.
 void RPBoxCameraNormal::CalcEvent() {
     f32 frame = RPBoxScene::GetInstance()->GetDirector()->mStateMgr.GetFrame();
     mEventTo.up = static_cast<const RPGrpCamera*>(this)->GetUp();
@@ -231,9 +231,10 @@ void RPBoxCameraNormal::CalcEvent() {
             mEventTo.up = mView.up;
             unk448 = 0.0f;
         } else {
-            f32 ratio = RPBoxScene::GetInstance()->GetDirector()->unk24;
-            f32 turn = sCurveTurn.Get(ratio);
-            f32 back = sCurveBack.Get(ratio);
+            f32 turn =
+                sCurveTurn.Get(RPBoxScene::GetInstance()->GetDirector()->unk24);
+            f32 back =
+                sCurveBack.Get(RPBoxScene::GetInstance()->GetDirector()->unk24);
 
             nw4r::math::VEC3 diff =
                 mEventFrom.pos -
@@ -285,8 +286,8 @@ void RPBoxCameraNormal::CalcEvent() {
     }
 }
 
-// NOTE: Only the float instructions differ, because of RPBoxCurve::Get. See the
-// note there.
+// NOTE: The float instructions around the inlined curves differ. RPBoxCurve::Get
+// itself matches in other units, so the cause is in this function.
 void RPBoxCameraNormal::CalcFollow() {
     f32 step = RP_DEBUG_STUB_7::GetFrameStep();
     const ModeParam* pParam = mpParam;
@@ -303,9 +304,9 @@ void RPBoxCameraNormal::CalcFollow() {
     GetMtxAxes(boxerMtx, &axisX, &axisY, &axisZ);
     GetMtxTrans(boxerMtx, &trans);
 
-    nw4r::math::VEC3 weave(mpBoxer->mpWeave->unk38,
-                           -nw4r::math::FAbs(mpBoxer->mpWeave->unk38),
-                           mpBoxer->mpWeave->unk40);
+    nw4r::math::VEC3 weave(mpBoxer->mpWeave->mLean.x,
+                           -nw4r::math::FAbs(mpBoxer->mpWeave->mLean.x),
+                           mpBoxer->mpWeave->mLean.z);
     weave.x = GetSignedRatio(weave.x, mWeaveParam.dead.x, 1.0f);
     weave.y = GetSignedRatio(weave.y, mWeaveParam.dead.y, 1.0f);
     weave.z = GetSignedRatio(weave.z, mWeaveParam.dead.z, 1.0f);
@@ -322,7 +323,7 @@ void RPBoxCameraNormal::CalcFollow() {
 
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3 lean(mWeaveX.GetValue(), mWeaveY.GetValue(),
-                          mpBoxer->mpWeave->unk40);
+                          mpBoxer->mpWeave->mLean.z);
 
     f32 height = pParam->height.base;
     f32 distance = pParam->distance.base;
@@ -420,8 +421,8 @@ bool isOther = !RPBoxScene::GetInstance()->GetDirector()->IsAction30(mpBoxer->un
     nw4r::math::VEC3 up = axisY;
 
     nw4r::math::MTX34 headMtx;
-    fn_80302A34(mpBoxer->mpPosture, &headMtx);
-    headMtx._13 = fn_80302A2C(mpBoxer->mpPosture);
+    mpBoxer->mpPosture->GetRigidMtx(&headMtx);
+    headMtx._13 = mpBoxer->mpPosture->GetRigidHeight();
 
     nw4r::math::VEC3 headPos;
     nw4r::math::VEC3 lastPos;

@@ -94,6 +94,9 @@ public:
 
     void SetState(EState state);
 
+    EState GetState() const {
+        return mStateMgr.GetState();
+    }
     ESplit GetSplit() const {
         return mSplit;
     }

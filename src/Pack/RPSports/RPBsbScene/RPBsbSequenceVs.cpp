@@ -690,7 +690,7 @@ void RPBsbSequenceVs::EnterVsIntro() {
 
     bool isNoCpu = IsNoCpu();
 
-    mpCameras[0]->mpBatter = mpBatter;
+    mpCameras[0]->mpAvatar = mpBatter;
     mpCameras[0]->mpSequence = this;
     mpCameras[0]->mpFielderManager = mpFielderManager;
     mpCameras[0]->SetMode(2);
@@ -1108,8 +1108,8 @@ void RPBsbSequenceVs::CalcGameSet() {
         if (mTimer > sTableDelay) {
             RPSportsBaseScene::GetInstance()->SetPauseEnable(FALSE);
 
-            mpLytGameResult->unk34 = mpLytVsGame->unk50;
-            mpLytGameResult->unk38 = mpLytVsGame->unk54;
+            mpLytGameResult->mpIcons[0] = mpLytVsGame->mpIcons[0];
+            mpLytGameResult->mpIcons[1] = mpLytVsGame->mpIcons[1];
             mpLytGameResult->Open(mpJudge);
             mpConfig->mpField->unk5C = false;
 
@@ -1194,7 +1194,7 @@ void RPBsbSequenceVs::NextBatter(BOOL keepBat, BOOL isFirst) {
     SetBatterPos(mpBatter);
     mpBatter->mpBat->SetVisible(true);
     mpConfig->mpField->SetBatterShadow(mpBatter);
-    mpCameras[0]->mpBatter = mpBatter;
+    mpCameras[0]->mpAvatar = mpBatter;
 
     mpBatter->CalcSwing(true, 1.0f, 0.0f);
     mpBatter->CalcSwing(true, 1.0f, 0.0f);
@@ -1280,7 +1280,7 @@ void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
     mpCtrls[mBatTeam]->SetRole(FALSE);
     mpCtrls[mBatTeam ^ 1]->SetRole(TRUE);
 
-    mpCameras[1]->mpBatter = reinterpret_cast<RPBsbBatter*>(mpPitcher);
+    mpCameras[1]->mpAvatar = mpPitcher;
 
     if (IsNoCpu()) {
         side = 2;

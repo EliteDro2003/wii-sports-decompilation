@@ -534,7 +534,7 @@ int RPGolConfig::GetParScore(int idx, int player) {
     return spInstance->mScores[hole][player] - sHoles[hole].par;
 }
 
-BOOL RPGolConfig::IsFirstHole() {
+bool RPGolConfig::IsFirstHole() {
     return GetHoleIndex() == 0;
 }
 

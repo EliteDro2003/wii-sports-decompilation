@@ -9,7 +9,8 @@ static const Vec sArmRotation = {0.0f, -1.403f, 0.0f};
 
 // NOTE: Only float registers of the RPBoxApproach part differ. Every order of
 // its parameters, and forms with and without locals or a return value, gave
-// the same or worse.
+// the same or worse. So did 27 forms without the helper: the sign as an if,
+// the step before or after the difference, and other orders of its product.
 void RPBoxMtxBlendArm::CalcArm(const RPBoxArm* pArm) {
     f32 target = 0.0f;
     if (pArm->GetAction() == RPBoxArm::ACTION_9) {

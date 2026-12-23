@@ -5394,7 +5394,7 @@ Pack/RPSports/RPBoxScene/RPBoxGlove.cpp:
 	.data       start:0x803C9178 end:0x803C9260
 	.bss        start:0x804A97A8 end:0x804A97E0
 	.sdata      start:0x804BE910 end:0x804BE920
-	.sbss       start:0x804BF970 end:0x804BF980
+	.sbss       start:0x804BF970 end:0x804BF978
 	.sdata2     start:0x804C4FD0 end:0x804C5028
 
 Pack/RPSports/RPBoxScene/RPBoxEffect.cpp:

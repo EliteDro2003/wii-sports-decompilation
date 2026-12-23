@@ -69,6 +69,12 @@ public:
      */
     void CalcAt();
 
+    // NOTE: Name is a guess (RPBsbDrawManager).
+    void SetPos(const nw4r::math::VEC3& rPos) {
+        mPos = rPos;
+        CalcDirDist();
+    }
+
     void SetPosAt(const nw4r::math::VEC3& rPos, const nw4r::math::VEC3& rAt);
 
     // NOTE: Name is a guess (RPGolFieldManager).

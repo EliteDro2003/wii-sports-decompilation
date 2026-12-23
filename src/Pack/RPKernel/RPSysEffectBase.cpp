@@ -456,7 +456,7 @@ void RPSysEffect::setColor(u8 a) {
  *
  * @param size Default particle size
  */
-void RPSysEffect::setDefaultParticleSize(const nw4r::math::VEC2& size) {
+void RPSysEffect::setDefaultParticleSize(nw4r::math::VEC2& size) {
     if (isValid()) {
         int numEmitter = mHandle.GetPtr()->GetNumEmitter();
 

@@ -53,7 +53,7 @@ public:
     /**
      * @brief Tests whether the course demo is active
      */
-    BOOL IsDemo();
+    bool IsDemo();
     /**
      * @brief Selects the camera animation of the course demo
      */

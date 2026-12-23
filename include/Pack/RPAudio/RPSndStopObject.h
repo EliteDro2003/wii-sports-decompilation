@@ -15,11 +15,12 @@
  *
  * NOTE: The names of the class and its functions are guesses.
  */
-template <int N> class TRPSndStopObject : public TRPSndObject<N> {
+template <int N, int M = N>
+class TRPSndStopObject : public TRPSndObject<N, M> {
 public:
     TRPSndStopObject()
-        : TRPSndObject<N>(RPSndAudioMgr::GetInstance()->getPlayer(),
-                          *TRPSndObject<N>::smCommon3DManager[0]) {}
+        : TRPSndObject<N, M>(RPSndAudioMgr::GetInstance()->getPlayer(),
+                             *TRPSndObject<N, M>::smCommon3DManager[0]) {}
 
     virtual ~TRPSndStopObject() {
         for (u32 i = 0; i < RPSndUtility::getPlayer()->GetSoundPlayerCount();

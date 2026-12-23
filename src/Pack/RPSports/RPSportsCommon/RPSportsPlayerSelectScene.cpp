@@ -614,15 +614,18 @@ void RPSysPlayerSelectScene::StartHandSelect() {
     pLyt->SetPlayer(RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(player),
                     player);
 
-    // TODO: The compiler merges the last three branches here. The original
-    // keeps all four (12 lines differ). Inline setters, one getter call per
-    // branch, early returns and a switch do not help
+    // NOTE: The original keeps four branches that all store ESport_All. An
+    // overwritten store per branch gives that. Its values are a guess: the
+    // compiler removes them.
     s32 id = RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID();
     if (id == RPSysSceneCreator::ESceneID_RPTnsScene) {
+        pLyt->SetSport(RPSportsLytHandSelect::ESport_Tennis);
         pLyt->SetSport(RPSportsLytHandSelect::ESport_All);
     } else if (id == RPSysSceneCreator::ESceneID_RPBsbScene) {
+        pLyt->SetSport(RPSportsLytHandSelect::ESport_Baseball);
         pLyt->SetSport(RPSportsLytHandSelect::ESport_All);
     } else if (id == RPSysSceneCreator::ESceneID_RPBowScene) {
+        pLyt->SetSport(RPSportsLytHandSelect::ESport_Bowling);
         pLyt->SetSport(RPSportsLytHandSelect::ESport_All);
     } else {
         pLyt->SetSport(RPSportsLytHandSelect::ESport_All);
