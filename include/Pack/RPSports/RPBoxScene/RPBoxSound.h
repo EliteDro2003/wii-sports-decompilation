@@ -45,6 +45,11 @@ public:
     void Calc();
     void Exit();
 
+    /**
+     * @brief Plays one of the sounds that belong to no boxer
+     */
+    void PlaySe(int se);
+
     void SetMode(int mode) {
         mMode = mode;
     }
