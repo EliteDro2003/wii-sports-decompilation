@@ -195,7 +195,7 @@ public:
      * @brief Stops the ball, unless a swing is still active
      */
     void Stop();
-    BOOL fn_802974B0(RPGolVec3* pPos, u16* pAttr);
+    BOOL fn_802974B0(RPGolVec3* pPos, u16* pAttr) const;
     void CalcEffect();
     void fn_802973DC();
     BOOL IsTimeUp() const;

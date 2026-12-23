@@ -1162,11 +1162,13 @@ void RPGolBall::Stop() {
     StopImpl(FALSE);
 }
 
-// NOTE: Not matching. Only registers differ: the original keeps the cup in r29
-// and this in r28. Tried about 30 orders of the declarations, getters for the
-// position and forms of RPGolRing::GetLast.
-BOOL RPGolBall::fn_802974B0(RPGolVec3* pPos, u16* pAttr) {
-    const RPGolVec3& rCup = RPGolFieldManager::GetInstance()->GetPinPos();
+// NOTE: Without this, the registers of the pin position are swapped
+static inline const RPGolVec3& GetPinPos() {
+    return RPGolFieldManager::GetInstance()->GetPinPos();
+}
+
+BOOL RPGolBall::fn_802974B0(RPGolVec3* pPos, u16* pAttr) const {
+    const RPGolVec3& rCup = GetPinPos();
 
     RPGolVec2 dir;
     RPGolMath::SubXZ(&dir, rCup, mGroundPos);
