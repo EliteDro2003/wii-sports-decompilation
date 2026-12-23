@@ -161,8 +161,9 @@ static inline f32 CalcFrame(const AnimCurveHeader* pHeader, u32 tick, u32 life,
     return frame;
 }
 
-static inline u16 CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
-                               u32 life, u32* pLoop, bool* pTurned) {
+static inline bool CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
+                                u32 life, u16* pFrame, u32* pLoop) {
+    bool turned = false;
     u16 frame;
     int last;
 
@@ -200,9 +201,9 @@ static inline u16 CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
                 *pLoop >= pHeader->loopCount) {
 
                 if (pHeader->loopCount % 2 == 0) {
-                    if (pTurned != NULL && *pLoop == pHeader->loopCount &&
+                    if (*pLoop == pHeader->loopCount &&
                         tick - *pLoop * last == 0) {
-                        *pTurned = true;
+                        turned = true;
                     }
 
                     frame = 0;
@@ -252,8 +253,8 @@ static inline u16 CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
 
             if (*pLoop >= pHeader->loopCount) {
                 if (pHeader->loopCount % 2 == 0) {
-                    if (pTurned != NULL && tick == life - 1) {
-                        *pTurned = true;
+                    if (tick == life - 1) {
+                        turned = true;
                     }
 
                     frame = 0;
@@ -270,7 +271,8 @@ static inline u16 CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
         }
     }
 
-    return frame;
+    *pFrame = frame;
+    return turned;
 }
 
 #define KEY_FRAME(idx)                                                         \
@@ -1183,7 +1185,8 @@ void AnimCurveExecuteTexture(u8* pCmdList, Particle* pParticle, u32 tick,
             reinterpret_cast<const u8*>(pRandom) + pHeader->randomTable);
 
     u32 loop = 0;
-    u16 frame = CalcFrameInt(pHeader, tick, life, &loop, NULL);
+    u16 frame;
+    CalcFrameInt(pHeader, tick, life, &frame, &loop);
 
     TextureData** ppTexture;
     int layer;
@@ -1367,11 +1370,12 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
         reinterpret_cast<u8*>(pRandom) + pHeader->randomTable);
 
     u32 loop = 0;
-    bool turned = false;
-    u16 frame = CalcFrameInt(pHeader, tick, life, &loop, &turned);
+    u16 frame;
+    bool turned = CalcFrameInt(pHeader, tick, life, &frame, &loop);
 
     u32 nextLoop = 0;
-    u16 nextFrame = CalcFrameInt(pHeader, tick + 1, life, &nextLoop, NULL);
+    u16 nextFrame;
+    CalcFrameInt(pHeader, tick + 1, life, &nextFrame, &nextLoop);
 
     AnimCurveChildKey* pKeys =
         reinterpret_cast<AnimCurveChildKey*>(pKeyTable->datas);
