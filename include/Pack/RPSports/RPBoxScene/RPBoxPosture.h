@@ -28,7 +28,9 @@ public:
     char unk0[0x4];
     nw4r::math::MTX34 unk4;   // at 0x4
     nw4r::math::MTX34 unk34;  // at 0x34
-    char unk64[0x134 - 0x64];
+    char unk64[0xC4 - 0x64];
+    nw4r::math::VEC3 mLean;   // at 0xC4
+    char unkD0[0x134 - 0xD0];
     f32 mBlendRatio;          // at 0x134
     char unk138[0x170 - 0x138];
     int unk170;               // at 0x170
