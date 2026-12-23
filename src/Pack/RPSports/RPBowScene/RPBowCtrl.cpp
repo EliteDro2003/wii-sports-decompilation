@@ -839,6 +839,8 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * the second loop with the x of the curve loop lowered an earlier count from 172 to 161.
  * Without effect: the buffers declared in the sections, a function after the
  * last one, the launch angle inside the call or in s.
+ * About 640 sets of variables moved to the top of the function or merged
+ * across the sections: none is better.
  */
 void fn_80320EFC(RPBowAimState* pState) {
     char buf3[256];
