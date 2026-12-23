@@ -51,14 +51,18 @@ public:
 public:
     DrawPathBloom();
     virtual ~DrawPathBloom();       // at 0x8
-    virtual u16 getNumStep() const; // at 0x1C
+    virtual u16 getNumStep() const {
+        return cStep_Max;
+    }                               // at 0x1C
     virtual void internalCalc();    // at 0x24
     virtual void internalDraw(u16); // at 0x28
 
     virtual void SetBinaryInner(const Bin&);   // at 0x8
     virtual void GetBinaryInner(Bin*) const;   // at 0xC
     virtual const char* GetBinaryType() const; // at 0x10
-    virtual u8 GetVersion() const;             // at 0x18
+    virtual u8 GetVersion() const {
+        return 1;
+    } // at 0x18
 
     void setFlag8() {
         mFlags |= cFlag_Alpha;

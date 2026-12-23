@@ -319,12 +319,4 @@ void DrawPathBloom::GetBinaryInner(Bin* pData) const {
     pData->data = mData;
 }
 
-u16 DrawPathBloom::getNumStep() const {
-    return cStep_Max;
-}
-
-u8 DrawPathBloom::GetVersion() const {
-    return 1;
-}
-
 } // namespace EGG
