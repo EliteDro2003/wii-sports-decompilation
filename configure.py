@@ -1321,7 +1321,7 @@ config.libs = [
         "progress_category": "graphics",  # str | List[str]
         "objects": [
             Object(Matching, "Pack/RPGraphics/RPGrpCamera.cpp"),
-            Object(NonMatching, "Pack/RPGraphics/RPGrpDrawPathManager.cpp"),
+            Object(Matching, "Pack/RPGraphics/RPGrpDrawPathManager.cpp"),
             Object(Matching, "Pack/RPGraphics/RPGrpLightManager.cpp"),
             Object(MatchingFor("RSPE01_01"), "Pack/RPGraphics/RPGrpModel.cpp"),
             Object(MatchingFor("RSPE01_01"), "Pack/RPGraphics/RPGrpModelAnm.cpp"),
