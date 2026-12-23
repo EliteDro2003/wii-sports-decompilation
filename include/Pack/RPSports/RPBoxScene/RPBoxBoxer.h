@@ -96,6 +96,13 @@ public:
     void ResetLate();
 
     /**
+     * @brief Gets the arm that hits (guess)
+     */
+    RPBoxArm* GetHitArm() const {
+        return mpArms[unk3D4];
+    }
+
+    /**
      * @brief Tests what the boxer is doing
      */
     BOOL IsAction(int action);

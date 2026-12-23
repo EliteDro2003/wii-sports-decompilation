@@ -38,7 +38,24 @@ public:
      */
     enum {
         EFlag_Stamina = 1 << 0, //!< Actions cost stamina
+        EFlag_3 = 1 << 3,
         EFlag_4 = 1 << 4,
+    };
+
+    /**
+     * @brief Status bits, only meaningful for one frame
+     */
+    enum {
+        EStatus_0 = 1 << 0,
+        EStatus_Last0 = 1 << 1, //!< EStatus_0 of the last frame
+        EStatus_2 = 1 << 2,
+        EStatus_Idle = 1 << 3,   //!< Nothing happened for a while (guess)
+        EStatus_Event1 = 1 << 4, //!< EEvent_1 is active
+        EStatus_5 = 1 << 5,
+        EStatus_Last5 = 1 << 6, //!< EStatus_5 of the last frame
+        EStatus_7 = 1 << 7,
+        EStatus_8 = 1 << 8, //!< EEvent_5 or EEvent_9 is active
+        EStatus_9 = 1 << 9,
     };
 
     /**
@@ -103,6 +120,9 @@ private:
     void Event7(f32 frame);
     void Event8(f32 frame);
     void Event9(f32 frame);
+
+    //! Functions of each event
+    static void (RPBoxDirector::*const EVENT_FUNCS[EEvent_Max])(f32 frame);
 
 public:
     int unk0;                         // at 0x0

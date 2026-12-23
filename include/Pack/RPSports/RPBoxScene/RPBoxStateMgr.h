@@ -48,6 +48,13 @@ public:
     }
 
     /**
+     * @brief Sets the state without a change on the next Calc
+     */
+    void SetState(T state) {
+        mState = mNextState = state;
+    }
+
+    /**
      * @brief Starts over in a state
      */
     void Reset(T state) {

@@ -53,6 +53,12 @@ public:
     f32 GetRate() const {
         return mRate;
     }
+    /**
+     * @brief Tests whether the game runs at normal speed
+     */
+    bool IsNormal() const {
+        return mRate == 1.0f;
+    }
 
 private:
     f32 mRate;       // at 0x0

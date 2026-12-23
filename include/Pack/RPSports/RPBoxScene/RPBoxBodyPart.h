@@ -40,7 +40,13 @@ public:
 
 private:
     int mSide; // at 0x148
-    char unk14C[0x4D4 - 0x14C];
+    char unk14C[0x3E4 - 0x14C];
+
+public:
+    int unk3E4; // at 0x3E4, RPBoxDirector stores it when the arm hits
+
+private:
+    char unk3E8[0x4D4 - 0x3E8];
     int mAction; // at 0x4D4
     char unk4D8[0x68C - 0x4D8];
 
