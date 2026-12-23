@@ -111,7 +111,7 @@ public:
             mPushOther.z = 0.0f;
         mpUserData = NULL;
     }
-    virtual ~RPUtlCollider() {} // at 0x8
+    virtual ~RPUtlCollider(); // at 0x8
 
     virtual void VF_0xC() {} // at 0xC
 
@@ -135,6 +135,15 @@ public:
     // A plane collider keeps its normal where a sphere keeps its radius
     nw4r::math::VEC3* GetPlaneNormal() {
         return reinterpret_cast<nw4r::math::VEC3*>(&mRadius);
+    }
+
+    /**
+     * @brief Gets the sum of the pushes from both sides
+     */
+    void GetPush(nw4r::math::VEC3* pPush) const {
+        pPush->x = mPush.x + mPushOther.x;
+        pPush->y = mPush.y + mPushOther.y;
+        pPush->z = mPush.z + mPushOther.z;
     }
 
     void AddPush(const nw4r::math::VEC3* pNormal, f32 scale) {
@@ -162,6 +171,11 @@ public:
         }
     }
 };
+
+// Inline, but outside of the class: it has to stay the first virtual function
+// that is not inline in the class. Otherwise the unit of ClearHit gets the
+// vtable, which is weak in the original.
+inline RPUtlCollider::~RPUtlCollider() {}
 
 /**
  * @brief Rigid body that carries a set of collision spheres

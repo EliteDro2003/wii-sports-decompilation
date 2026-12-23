@@ -4,9 +4,13 @@
 
 #include <Pack/RPSports/RPGolScene/RPGolDebugObject.h>
 #include <Pack/RPSports/RPGolScene/RPGolPlayer.h>
+#include <Pack/RPSports/RPGolScene/RPGolTypes.h>
 
 //! @addtogroup rp_gol
 //! @{
+
+// Forward declarations
+class RPGolModel;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -40,6 +44,10 @@ public:
      * @brief Draws in the opaque pass of the main view
      */
     void DrawOpa();
+    /**
+     * @brief Updates the current player after a change of the club
+     */
+    void OnChangeClub();
 
     RPGolPlayer* GetCurrentPlayer() const {
         return mpCurrentPlayer;
@@ -76,6 +84,11 @@ public:
         return TRUE;
     }
 
+    // NOTE: Name is a guess (RPGolFieldManager)
+    bool IsExplain() const {
+        return unk4F0;
+    }
+
     int GetScore(int player) const {
         return mPlayers[player].mScore;
     }
@@ -89,8 +102,16 @@ private:
     RPGolPlayer* mpCurrentPlayer; // at 0x334
     int mPlayerNum;               // at 0x338
     bool unk33C;                  // at 0x33C
-    // TODO: not mapped yet
-    char unk340[0x4F8 - 0x340]; // at 0x340
+    bool unk33D;                  // at 0x33D
+    int mAddressTimer;            // at 0x340, frames the address is held
+    bool unk344;                  // at 0x344
+    int mPracticeNum;             // at 0x348, practice swings
+    int mOrder[4];                // at 0x34C, players in the order of the tee
+    RPGolVec3 mLine[33];          // at 0x35C, line of the shot on the ground
+    RPGolModel* mpLineModels;     // at 0x4E8, array of three
+    RPGolModel* unk4EC;           // at 0x4EC
+    bool unk4F0;                  // at 0x4F0, whether to explain the controls
+    int unk4F4;                   // at 0x4F4
 
     static RPGolPlayerManager* spInstance;
 };

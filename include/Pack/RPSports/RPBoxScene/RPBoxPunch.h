@@ -47,6 +47,7 @@ public:
         EResult_7,
         EResult_8,
         EResult_Sandbag,
+        EResult_10,
     };
 
     enum {

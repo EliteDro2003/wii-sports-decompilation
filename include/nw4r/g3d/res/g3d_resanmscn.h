@@ -62,6 +62,10 @@ public:
         return GetRevision() == REVISION;
     }
 
+    int GetNumFrame() const {
+        return ref().info.numFrame;
+    }
+
     bool HasResAnmAmbLight() const;
     bool HasResAnmLight() const;
 

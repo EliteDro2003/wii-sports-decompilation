@@ -36,13 +36,16 @@ public:
      * @brief Placed object
      */
     struct Object {
-        char unk0[0x4];
+        //! Kind of object (each game has its own values)
+        u32 type; // at 0x0
         //! Group the object belongs to (0 for every group)
         u8 group; // at 0x4
         char unk5[0x44 - 0x5];
         //! Path the object follows (file offset is an index, -1 for none)
         Path* pPath; // at 0x44
-        char unk48[0x58 - 0x48];
+        //! Parameters (their use depends on the type)
+        s16 params[2]; // at 0x48
+        char unk4C[0x58 - 0x4C];
 
         bool IsInGroup(u16 viewGroup) const {
             bool in = false;

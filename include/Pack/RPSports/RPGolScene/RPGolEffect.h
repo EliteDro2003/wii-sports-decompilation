@@ -15,6 +15,10 @@
  * @brief Orientation and position
  */
 struct RPGolPose {
+    RPGolPose() {}
+    RPGolPose(const RPGolDir& rDir, const RPGolVec3& rPos)
+        : dir(rDir), pos(rPos) {}
+
     nw4r::math::MTX34 ToMtx() const {
         return nw4r::math::MTX34(dir.x.x, dir.y.x, dir.z.x, pos.x, //
                                  dir.x.y, dir.y.y, dir.z.y, pos.y, //

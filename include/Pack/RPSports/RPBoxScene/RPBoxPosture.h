@@ -37,6 +37,20 @@ public:
     char unk218[0x278 - 0x218];
 };
 
+// TODO: Make these members (RPBoxCameraNormal calls them)
+extern "C" {
+
+/**
+ * @brief Gets the matrix of the head (guess)
+ */
+void fn_80302A34(const RPBoxPosture* pPosture, nw4r::math::MTX34* pMtx);
+/**
+ * @brief Gets the height of the head, always the same (guess)
+ */
+f32 fn_80302A2C(const RPBoxPosture* pPosture);
+
+}
+
 //! @}
 
 #endif

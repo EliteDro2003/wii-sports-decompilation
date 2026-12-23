@@ -162,6 +162,9 @@ public:
      */
     void ResetLate();
 
+    RPBoxArm*& GetArm(int side) {
+        return mpArms[side];
+    }
     /**
      * @brief Gets the arm that hits (guess)
      */
@@ -250,7 +253,7 @@ public:
     f32 unk10C;                       // at 0x10C, lean of the body (guess)
     f32 unk110;                       // at 0x110
     f32 unk114;                       // at 0x114
-    char unk118[0x11C - 0x118];
+    f32 unk118;                       // at 0x118
     nw4r::math::MTX34 mMtx;           // at 0x11C
     nw4r::math::MTX34 mInvMtx;        // at 0x14C
     char unk17C[0x1BC - 0x17C];

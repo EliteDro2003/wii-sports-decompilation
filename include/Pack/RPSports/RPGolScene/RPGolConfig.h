@@ -109,6 +109,16 @@ public:
     int GetCommonTee() const {
         return mCommonTee;
     }
+    // NOTE: Names are guesses (RPGolFieldManager)
+    int GetCurrentPin() const {
+        return mPins[mPinIndex];
+    }
+    int GetCurrentTee() const {
+        return mTees[mPinIndex][mTeeIndex];
+    }
+    int GetCurrentTeeLevel() const {
+        return mTeeLevels[mPinIndex][mTeeIndex];
+    }
     /**@}*/
 
     BOOL IsOnepat() const {
@@ -125,6 +135,10 @@ public:
     }
     int GetHole() const {
         return mHole;
+    }
+    // NOTE: Name is a guess. The meaning of the values is not known.
+    int GetUnkAC(int i) const {
+        return unkAC[i];
     }
 
     /**

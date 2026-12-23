@@ -97,7 +97,8 @@ void RPGolBallManager::CalcModel() {
                 mBalls[i].IsOnGreen());
             if (i != RPGolPlayerManager::GetInstance()->GetCurrentIndex()) {
                 mpBalloons[i].SetDrawOrder(orders[i]);
-                mpBalloons[i].fn_802B03B8(&mBalls[i]);
+                RPGolBall& rBall = mBalls[i];
+                mpBalloons[i].fn_802B03B8(&rBall);
             }
         }
     }
