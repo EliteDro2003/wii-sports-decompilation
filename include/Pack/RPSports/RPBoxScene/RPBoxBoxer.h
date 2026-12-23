@@ -191,8 +191,8 @@ public:
     RPBoxStamina* mpStamina;          // at 0xD4
     RPBoxCondition* mpCondition;      // at 0xD8
     RPBoxCombination* mpCombination;  // at 0xDC
-    RPBoxBodyPart* unkE0;             // at 0xE0, body part of 0x274 bytes
-    RPBoxBodyPart* unkE4;             // at 0xE4, body part of 0x500 bytes
+    RPBoxHead* unkE0;                 // at 0xE0
+    RPBoxBody* unkE4;                 // at 0xE4
     RPBoxArm* mpArms[2];              // at 0xE8
     RPBoxLeg* mpLegs[2];              // at 0xF0
     void* unkF8;                      // at 0xF8
