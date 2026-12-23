@@ -51,7 +51,13 @@ public:
     bool unk284;            // at 0x284
     bool unk285;            // at 0x285
     bool unk286;            // at 0x286
-    char UNK_0x287[0x2A8 - 0x287];
+    char UNK_0x287[0x28C - 0x287];
+    f32 unk28C;             // at 0x28C
+    f32 unk290;             // at 0x290
+    f32 unk294;             // at 0x294
+    f32 unk298;             // at 0x298
+    f32 unk29C;             // at 0x29C
+    char UNK_0x2A0[0x2A8 - 0x2A0];
     RPBsbBat* mpBat;        // at 0x2A8
     char UNK_0x2AC[0x2B4 - 0x2AC];
     RPBsbPitcher* mpPitcher; // at 0x2B4

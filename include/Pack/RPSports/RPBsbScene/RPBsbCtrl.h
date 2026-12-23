@@ -90,6 +90,12 @@ public:
      * @brief Chooses the next pitch of the training
      */
     void SelectPitch(u8 isLeftHanded, int level);
+    /**
+     * @brief Chooses the next pitch of the swing control training
+     *
+     * @param progress From 0 to 1
+     */
+    void SelectPitchRenzoku(f32 progress);
 
 private:
     char UNK_0x40[0x88 - 0x40];
