@@ -1024,15 +1024,15 @@ static wchar_t* float2str(long double num, wchar_t* buffer, PrintFormat f) {
 
 int __wpformatter(__wWriteProc write, void* arg, const wchar_t* format,
                  va_list args) {
-    int length;
     int total = 0;
-    int width;
-    const wchar_t* start;
     const wchar_t* s = format;
-    wchar_t* p;
-    PrintFormat f;
+    const wchar_t* start;
+    int width;
     long value;
     s64 llvalue;
+    wchar_t* p;
+    int length;
+    PrintFormat f;
     long double real;
     wchar_t buffer[BUFFER_SIZE];
     wchar_t fill = L' ';
@@ -1210,8 +1210,8 @@ int __wpformatter(__wWriteProc write, void* arg, const wchar_t* format,
                     length = wcslen(p);
                 }
             } else {
-                char* narrow = va_arg(args, char*);
                 int size;
+                char* narrow = va_arg(args, char*);
 
                 if (narrow == NULL) {
                     narrow = "";
