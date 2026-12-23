@@ -70,6 +70,32 @@ static MEMiExpHeapMBlock* RemoveMBlock_(MEMiExpHeapMBlockList* list,
     return prev;
 }
 
+static MEMiExpHeapMBlock* InsertMBlock_(MEMiExpHeapMBlockList* list,
+                                        MEMiExpHeapMBlock* mblock,
+                                        MEMiExpHeapMBlock* prev) {
+    MEMiExpHeapMBlock* next;
+
+    // Fix prev link
+    mblock->prev = prev;
+    if (prev != NULL) {
+        next = prev->next;
+        prev->next = mblock;
+    } else {
+        next = list->head;
+        list->head = mblock;
+    }
+
+    // Fix next link
+    mblock->next = next;
+    if (next != NULL) {
+        next->prev = mblock;
+    } else {
+        list->tail = mblock;
+    }
+
+    return mblock;
+}
+
 static void GetRegionOfMBlock_(void** region, MEMiExpHeapMBlock* mblock) {
     region[0] = SubU32ToPtr(mblock, GetAlignmentForMBlock_(mblock));
     region[1] = GetMBlockEndAddr_(mblock);
@@ -90,6 +116,15 @@ static MEMiExpHeapMBlock* InitMBlock_(void** region, u16 state) {
 
 static MEMiExpHeapMBlock* InitFreeMBlock_(void** region) {
     return InitMBlock_(region, MEM_EXP_HEAP_MBLOCK_FREE);
+}
+
+static MEMiExpHeapMBlock* InitUsedMBlock_(void** region) {
+    return InitMBlock_(region, MEM_EXP_HEAP_MBLOCK_USED);
+}
+
+static void AppendMBlock_(MEMiExpHeapMBlockList* list,
+                          MEMiExpHeapMBlock* mblock) {
+    InsertMBlock_(list, mblock, list->tail);
 }
 
 static MEMiHeapHead* InitExpHeap_(MEMiHeapHead* heap, void* end, u16 opt) {
@@ -117,11 +152,56 @@ static MEMiHeapHead* InitExpHeap_(MEMiHeapHead* heap, void* end, u16 opt) {
     return heap;
 }
 
-// Non-matching
 static void* AllocUsedBlockFromFreeBlock_(MEMiExpHeapHead* exp,
                                           MEMiExpHeapMBlock* mblock,
                                           void* memPtr, u32 size,
-                                          u16 allocDir) {}
+                                          u16 allocDir) {
+    void* freeRegion[2];  // Free space before the new block
+    void* spareRegion[2]; // Free space after the new block
+    MEMiExpHeapMBlock* prev;
+
+    GetRegionOfMBlock_(freeRegion, mblock);
+    spareRegion[1] = freeRegion[1];
+    spareRegion[0] = AddU32ToPtr(memPtr, size);
+    freeRegion[1] = GetMBlockHeadPtr_(memPtr);
+
+    prev = RemoveMBlock_(&exp->freeMBlocks, mblock);
+
+    // Give space that is too small for a block to the new block
+    if (GetOffsetFromPtr(freeRegion[0], freeRegion[1]) <
+        sizeof(MEMiExpHeapMBlock) + 4) {
+        freeRegion[1] = freeRegion[0];
+    } else {
+        prev = InsertMBlock_(&exp->freeMBlocks, InitFreeMBlock_(freeRegion),
+                             prev);
+    }
+
+    if (GetOffsetFromPtr(spareRegion[0], spareRegion[1]) <
+        sizeof(MEMiExpHeapMBlock) + 4) {
+        spareRegion[0] = spareRegion[1];
+    } else {
+        InsertMBlock_(&exp->freeMBlocks, InitFreeMBlock_(spareRegion), prev);
+    }
+
+    FillAllocMemory(GetHeapHeadPtrFromExpHeapHead_(exp), freeRegion[1],
+                     GetOffsetFromPtr(freeRegion[1], spareRegion[0]));
+
+    {
+        void* region[2];
+        MEMiExpHeapMBlock* used;
+
+        region[0] = GetMBlockHeadPtr_(memPtr);
+        region[1] = spareRegion[0];
+
+        used = InitUsedMBlock_(region);
+        used->allocDir = allocDir;
+        used->align = GetOffsetFromPtr(freeRegion[1], used);
+        used->group = exp->group;
+        AppendMBlock_(&exp->usedMBlocks, used);
+    }
+
+    return memPtr;
+}
 
 static void* AllocFromHead_(MEMiHeapHead* heap, u32 size, s32 align) {
     MEMiExpHeapMBlock* it;
@@ -158,7 +238,6 @@ static void* AllocFromHead_(MEMiHeapHead* heap, u32 size, s32 align) {
                            : NULL;
 }
 
-// Non-matching
 static void* AllocFromTail_(MEMiHeapHead* heap, u32 size, s32 align) {
     MEMiExpHeapMBlock* it;
     MEMiExpHeapHead* exp;
@@ -194,8 +273,44 @@ static void* AllocFromTail_(MEMiHeapHead* heap, u32 size, s32 align) {
                            : NULL;
 }
 
-// Non-matching
-static void RecycleRegion_(MEMiExpHeapHead* exp, void** region) {}
+static BOOL RecycleRegion_(MEMiExpHeapHead* exp, void** region) {
+    MEMiExpHeapMBlock* prev;
+    MEMiExpHeapMBlock* it;
+    void* freeRegion[2];
+
+    prev = NULL;
+    freeRegion[0] = region[0];
+    freeRegion[1] = region[1];
+
+    for (it = exp->freeMBlocks.head; it != NULL; it = it->next) {
+        if ((void*)it < region[0]) {
+            prev = it;
+            continue;
+        }
+
+        // Join with the free block after the region
+        if (it == region[1]) {
+            freeRegion[1] = GetMBlockEndAddr_(it);
+            RemoveMBlock_(&exp->freeMBlocks, it);
+        }
+
+        break;
+    }
+
+    // Join with the free block before the region
+    if (prev != NULL && GetMBlockEndAddr_(prev) == region[0]) {
+        freeRegion[0] = prev;
+        prev = RemoveMBlock_(&exp->freeMBlocks, prev);
+    }
+
+    if (GetOffsetFromPtr(freeRegion[0], freeRegion[1]) <
+        sizeof(MEMiExpHeapMBlock)) {
+        return FALSE;
+    }
+
+    InsertMBlock_(&exp->freeMBlocks, InitFreeMBlock_(freeRegion), prev);
+    return TRUE;
+}
 
 MEMiHeapHead* MEMCreateExpHeapEx(void* start, u32 size, u16 opt) {
     void* end = AddU32ToPtr(start, size);
@@ -240,8 +355,83 @@ void* MEMAllocFromExpHeapEx(MEMiHeapHead* heap, u32 size, s32 align) {
     return memBlock;
 }
 
-// Non-matching
-u32 MEMResizeForMBlockExpHeap(MEMiHeapHead* heap, void* memBlock, u32 size) {}
+u32 MEMResizeForMBlockExpHeap(MEMiHeapHead* heap, void* memBlock, u32 size) {
+    MEMiExpHeapHead* exp;
+    MEMiExpHeapMBlock* mblock;
+    u32 oldSize;
+
+    exp = GetExpHeapHeadPtrFromHeapHead_(heap);
+    mblock = GetMBlockHeadPtr_(memBlock);
+
+    size = ROUND_UP(size, 4);
+    if (size == mblock->size) {
+        return size;
+    }
+
+    LockHeap(heap);
+
+    if (size > mblock->size) {
+        void* end = GetMBlockEndAddr_(mblock);
+        MEMiExpHeapMBlock* it;
+
+        // The space after the block must be free and large enough
+        for (it = exp->freeMBlocks.head; it != NULL; it = it->next) {
+            if (it == end) {
+                break;
+            }
+        }
+
+        // The heap stays locked here in the original too
+        if (it == NULL ||
+            size > mblock->size + it->size + sizeof(MEMiExpHeapMBlock)) {
+            return 0;
+        }
+
+        {
+            void* region[2];
+            MEMiExpHeapMBlock* prev;
+            void* oldStart;
+
+            GetRegionOfMBlock_(region, it);
+            prev = RemoveMBlock_(&exp->freeMBlocks, it);
+
+            oldStart = region[0];
+            region[0] = AddU32ToPtr(memBlock, size);
+
+            if (GetOffsetFromPtr(region[0], region[1]) <
+                sizeof(MEMiExpHeapMBlock)) {
+                region[0] = region[1];
+            }
+
+            mblock->size = GetOffsetFromPtr(memBlock, region[0]);
+
+            if (GetOffsetFromPtr(region[0], region[1]) >=
+                sizeof(MEMiExpHeapMBlock)) {
+                InsertMBlock_(&exp->freeMBlocks, InitFreeMBlock_(region), prev);
+            }
+
+            FillAllocMemory(heap, oldStart,
+                             GetOffsetFromPtr(oldStart, region[0]));
+        }
+    } else {
+        void* region[2];
+
+        oldSize = mblock->size;
+        region[0] = AddU32ToPtr(memBlock, size);
+        region[1] = GetMBlockEndAddr_(mblock);
+
+        mblock->size = size;
+
+        // Too small to free
+        if (!RecycleRegion_(exp, region)) {
+            mblock->size = oldSize;
+        }
+    }
+
+    UnlockHeap(heap);
+
+    return mblock->size;
+}
 
 void MEMFreeToExpHeap(MEMiHeapHead* heap, void* memBlock) {
     MEMiExpHeapMBlock* mblock;
