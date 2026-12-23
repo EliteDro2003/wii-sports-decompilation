@@ -96,8 +96,10 @@ public:
     f32 GetTotal(BOOL cm) const;
     /**
      * @brief Starts the sound for the result of the shot
+     *
+     * @note The original does not inline it into Result::Calc
      */
-    void PlayResultSe() const;
+    void PlayResultSe() const DECOMP_DONT_INLINE;
 
 public:
     Start mStart;               // at 0x4
