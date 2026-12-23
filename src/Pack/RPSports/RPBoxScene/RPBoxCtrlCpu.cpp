@@ -203,7 +203,8 @@ static inline bool IsRightHand(const RPBoxBoxer* pBoxer) {
  * @brief Gets a random sign
  */
 static inline f32 GetRandomSign() {
-    return RPUtlRandom::getF32() - 0.5f > 0.0f ? 1.0f : -1.0f;
+    f32 value = RPUtlRandom::getF32() - 0.5f;
+    return value > 0.0f ? 1.0f : -1.0f;
 }
 
 /**
@@ -275,7 +276,7 @@ inline void RPBoxCtrlCpu::CalcSway() {
  * @brief Picks the size and speed of the sway
  */
 inline void RPBoxCtrlCpu::StartSway() {
-    mSwayWidth = GetSwayWidth(mStyle.swayWidth, mParam.move) * GetRandomScale();
+    mSwayWidth = GetSwayWidth(mStyle.swayWidth, mParam.move) * (1.0f + RandF(0.2f) - 0.1f);
     f32 change = RandF(0.2f);
     f32 speed = GetSwaySpeed(mParam.speed);
     f32 sign = GetRandomSign();
