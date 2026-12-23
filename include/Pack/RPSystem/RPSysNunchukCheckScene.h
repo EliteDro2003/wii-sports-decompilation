@@ -53,7 +53,7 @@ public:
      */
     void Start(bool ok, u8 channel, const wchar_t* pName);
 
-    bool IsOK() const {
+    bool IsOK() {
         return mIsOK;
     }
     void SetOK(bool ok) {
