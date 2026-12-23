@@ -133,6 +133,10 @@ public:
     RPGrpScreen* GetMainScreen() const {
         return mpMainScreen;
     }
+    // NOTE: Name is a guess.
+    RPGrpScreen* GetMapScreen() const {
+        return mpMapScreen;
+    }
 
 private:
     virtual ~RPGolDrawManager(); // at 0x8

@@ -126,6 +126,10 @@ public:
     int GetHole() const {
         return mHole;
     }
+    // NOTE: Name is a guess. The meaning of the values is not known.
+    int GetUnkAC(int i) const {
+        return unkAC[i];
+    }
 
     /**
      * @brief Always true. The field manager tests it before it makes shadows
