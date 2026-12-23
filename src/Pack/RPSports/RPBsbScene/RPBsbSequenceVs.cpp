@@ -252,9 +252,12 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
     mpChangeDemo->mpCamera = mpCameras[0];
 }
 
-static inline void SetClothColor(RPBsbAvatar* pAvatar, const GXColor& rColor) {
-    RPSysKokeshiManager* pManager = RP_GET_INSTANCE(RPSysKokeshiManager);
-    RPUtlKokeshi* pKokeshi = pAvatar->mpKokeshi;
+/**
+ * @brief Changes the color of the clothes of a player
+ */
+static inline void SetClothColor(RPSysKokeshiManager* const pManager,
+                                 RPUtlKokeshi* pKokeshi,
+                                 const GXColor& rColor) {
     GXColor skin = pKokeshi->GetSkinColor();
 
     if (pKokeshi->GetBodyModel() != NULL) {
@@ -271,12 +274,15 @@ static inline void SetClothColor(RPBsbAvatar* pAvatar, const GXColor& rColor) {
 }
 
 void RPBsbSequenceVs::LoadResource() {
+    RPBsbBatter* pBatter;
+    RPBsbFielder* pFielder;
+
     RPBsbSequenceBase::LoadResource();
 
     mpBall->LoadResource();
 
     for (int i = 0; i < cTeamNum; i++) {
-        RPBsbBatter* pBatter = GetBatter(i, 0);
+        pBatter = GetBatter(i, 0);
 
         for (int j = 0; j < cPlayerNum; j++, pBatter++) {
             pBatter->Create();
@@ -297,7 +303,7 @@ void RPBsbSequenceVs::LoadResource() {
     colors[1] = mpBatters1->mpKokeshi->GetAdditionalInfo().color;
 
     for (int i = 0; i < cTeamNum; i++) {
-        RPBsbFielder* pFielder = GetFielder(i, 0);
+        pFielder = GetFielder(i, 0);
 
         for (int j = 0; j < cPlayerNum; j++, pFielder++) {
             pFielder->unk110 = colors[i];
@@ -310,23 +316,29 @@ void RPBsbSequenceVs::LoadResource() {
     clothColors[1] = mpBatters1->mpKokeshi->GetFavoriteColor();
 
     for (int i = 0; i < cPlayerNum; i++) {
-        SetClothColor(&mpFielders0[i], clothColors[0]);
+        SetClothColor(RP_GET_INSTANCE(RPSysKokeshiManager),
+                      mpFielders0[i].mpKokeshi, clothColors[0]);
     }
 
     for (int i = 0; i < cPlayerNum; i++) {
-        SetClothColor(&mpFielders1[i], clothColors[1]);
+        SetClothColor(RP_GET_INSTANCE(RPSysKokeshiManager),
+                      mpFielders1[i].mpKokeshi, clothColors[1]);
     }
 
     for (int i = 0; i < cPlayerNum; i++) {
-        SetClothColor(&mpBatters0[i], clothColors[0]);
+        SetClothColor(RP_GET_INSTANCE(RPSysKokeshiManager),
+                      mpBatters0[i].mpKokeshi, clothColors[0]);
     }
 
     for (int i = 0; i < cPlayerNum; i++) {
-        SetClothColor(&mpBatters1[i], clothColors[1]);
+        SetClothColor(RP_GET_INSTANCE(RPSysKokeshiManager),
+                      mpBatters1[i].mpKokeshi, clothColors[1]);
     }
 
-    SetClothColor(mpPitchers[0], clothColors[0]);
-    SetClothColor(mpPitchers[1], clothColors[1]);
+    SetClothColor(RP_GET_INSTANCE(RPSysKokeshiManager),
+                  mpPitchers[0]->mpKokeshi, clothColors[0]);
+    SetClothColor(RP_GET_INSTANCE(RPSysKokeshiManager),
+                  mpPitchers[1]->mpKokeshi, clothColors[1]);
 
     mpLytCommon->VF_0x10();
     mpLytVsGame->VF_0x10();
