@@ -76,8 +76,8 @@ enum ECheer {
     ECheer_Last,
 };
 
-static const GXColor sFadeBlack = {0, 0, 0, 255};
-static const GXColor sFadeWhite = {255, 255, 255, 0};
+static void SetFadeColor(f32 ratio, BOOL isBlack,
+                         RPGrpView::ScreenEffect* pEffect);
 
 static inline GXColor GetWhite() {
     return (GXColor){255, 255, 255, 255};
@@ -164,26 +164,6 @@ static inline void SetNames(RPBoxLayoutArg* pArg, const wchar_t* pName0,
                             const wchar_t* pName1) {
     pArg->names[0] = pName0;
     pArg->names[1] = pName1;
-}
-
-/**
- * @brief Fades the screen to its normal color
- *
- * @param ratio 0 for black or white, 1 for the normal color
- */
-static inline void SetFadeColor(f32 ratio, BOOL isBlack,
-                                RPGrpView::ScreenEffect* pEffect) {
-    if (isBlack) {
-        GXColor color = sFadeBlack;
-        color.r = 255.0f * ratio;
-        color.g = 255.0f * ratio;
-        color.b = 255.0f * ratio;
-        pEffect->SetColorMultiply(color);
-    } else {
-        GXColor color = {255, 255, 255, 0};
-        color.a = 255.0f * (1.0f - ratio);
-        pEffect->SetColorBlend(color);
-    }
 }
 
 /**
@@ -1573,6 +1553,26 @@ void RPBoxMain::CalcSkillLevel() {
     }
 
     RPBoxScene::GetInstance()->GetLytSkillGraph()->SetSkillLevel(0, level);
+}
+
+/**
+ * @brief Fades the screen to its normal color
+ *
+ * @param ratio 0 for black or white, 1 for the normal color
+ */
+static void SetFadeColor(f32 ratio, BOOL isBlack,
+                         RPGrpView::ScreenEffect* pEffect) {
+    if (isBlack) {
+        GXColor color = {0, 0, 0, 255};
+        color.r = 255.0f * ratio;
+        color.g = 255.0f * ratio;
+        color.b = 255.0f * ratio;
+        pEffect->SetColorMultiply(color);
+    } else {
+        GXColor color = {255, 255, 255, 0};
+        color.a = 255.0f * (1.0f - ratio);
+        pEffect->SetColorBlend(color);
+    }
 }
 
 bool RPBoxMain::IsSkipReplay() const {
