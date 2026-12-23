@@ -147,6 +147,9 @@ public:
     /**
      * @brief Stands again, with all of the balance
      */
+    bool IsUp() const {
+        return mStateMgr.GetState() == EState_Up;
+    }
     void Stand() {
         mBalance = 1.0f;
         mStateMgr.ChangeState(EState_Stand);

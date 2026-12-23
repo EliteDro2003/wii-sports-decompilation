@@ -42,33 +42,36 @@ public:
 
     /**
      * @brief Gets the value of a curve at a frame
-     * @details NOTE: The arithmetic is right, but no form found so far gives
-     * the original instruction order where this is inlined. About 35 were
-     * tried: with and without locals for the squares, the difference of the
-     * values and the keys, reading the members directly, four parameter
-     * orders, and operands swapped in each product. A generated search over
-     * several thousand more (operand order, which terms are locals, and their
-     * order) found forms with the right instruction and load order in a small
-     * test, but never the right registers, and none matched a real caller.
+     * @details NOTE: The order of the parameters and of the declarations picks
+     * the registers where this is inlined. The order of the assignments picks
+     * the order of the instructions.
      */
-    static f32 Calc(f32 frame, f32 startFrame, f32 startValue, f32 startSlope,
-                    f32 endFrame, f32 endValue, f32 endSlope) {
-        f32 diff = frame - startFrame;
-        f32 t = diff / (endFrame - startFrame);
-        f32 t2 = t * t;
-        f32 a = t2 - t;
-
-        return ((t + t) * a - t2) * (startValue - endValue) + startValue -
-               diff * (t * startSlope -
-                       (endSlope * a + (startSlope * a + startSlope)));
+    static f32 Calc(f32 frame, f32 endFrame, f32 endSlope, f32 startSlope,
+                    f32 endValue, f32 startFrame, f32 startValue) {
+        f32 base, rate, sum, delta, result, diff, span, t, t2, a, twice, blend,
+            slope;
+        diff = frame - startFrame;
+        delta = startValue - endValue;
+        span = endFrame - startFrame;
+        t = diff / span;
+        t2 = t * t;
+        twice = t + t;
+        a = t2 - t;
+        sum = startSlope * a + startSlope;
+        blend = twice * a - t2;
+        rate = endSlope * a + sum;
+        slope = t * startSlope - rate;
+        base = blend * delta + startValue;
+        result = base - diff * slope;
+        return result;
     }
 
     /**
      * @brief Gets the value at a frame
      */
     f32 Get(f32 frame) const {
-        return Calc(frame, mStart.frame, mStart.value, mStart.slope,
-                    mEnd.frame, mEnd.value, mEnd.slope);
+        return Calc(frame, mEnd.frame, mEnd.slope, mStart.slope, mEnd.value,
+                    mStart.frame, mStart.value);
     }
 };
 

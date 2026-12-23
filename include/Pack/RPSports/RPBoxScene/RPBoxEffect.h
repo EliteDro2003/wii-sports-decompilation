@@ -28,7 +28,7 @@ public:
     /**
      * @brief Tests whether unk3148 is 0
      */
-    BOOL IsEnd() const;
+    bool IsEnd() const;
 
 public:
     RPBoxBoxer* mpBoxer; // at 0x0

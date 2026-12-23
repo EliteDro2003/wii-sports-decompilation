@@ -16,13 +16,18 @@
 struct RPBoxPunchHit {
     char unk0[0x28];
     f32 unk28; // at 0x28
-    char unk2C[0xD0 - 0x2C];
+    nw4r::math::VEC3 mDir; // at 0x2C
+    char unk38[0x78 - 0x38];
+    u16 mCombo; // at 0x78, number of punches before this one
+    char unk7A[0xD0 - 0x7A];
     f32 mDamageRate; // at 0xD0
     char unkD4[0xE0 - 0xD4];
     f32 mDamageBase; // at 0xE0
     char unkE4[0xF0 - 0xE4];
     f32 mPower; // at 0xF0, from 0 to 1
-    char unkF4[0x118 - 0xF4];
+    char unkF4[0x110 - 0xF4];
+    int mResult; // at 0x110, see RPBoxPunch::EResult
+    char unk114[0x118 - 0x114];
     nw4r::math::VEC3 mPos;   // at 0x118
     nw4r::math::VEC3 mForce; // at 0x124
 
