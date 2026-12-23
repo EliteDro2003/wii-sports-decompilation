@@ -132,8 +132,8 @@ inline void QuatRotVec(nw4r::math::VEC3* pVec, const nw4r::math::QUAT& rQuat) {
     pVec->z = p.x * -rQuat.y - p.y * -rQuat.x + p.z * rQuat.w + p.w * -rQuat.z;
 }
 
-// NOTE: Only the float instructions differ, because of RPBoxCurve::Get. See the
-// note there.
+// NOTE: Only f12, f13 and f31 differ: mAlpha gets f31 here and f12 in the
+// original. Other forms and argument orders of the blend were tried.
 void RPBoxCameraNormal::GetBoxerAlpha(u8* pAlpha) {
     const RPGrpCamera* pCamera = GetRenderCamera();
 
@@ -161,8 +161,8 @@ RPGrpCamera* RPBoxCameraNormal::GetRenderCamera() {
     return RPGrpRenderer::GetCurrentCamera();
 }
 
-// NOTE: The float instructions differ because of RPBoxCurve::Get, see the note
-// there. The registers of the scene and the director also differ at the start.
+// NOTE: The order of the float instructions around the two curves and the
+// subtraction after them differs. Other orders of the three were tried.
 void RPBoxCameraNormal::CalcEvent() {
     f32 frame = RPBoxScene::GetInstance()->GetDirector()->mStateMgr.GetFrame();
     mEventTo.up = static_cast<const RPGrpCamera*>(this)->GetUp();
@@ -286,8 +286,8 @@ void RPBoxCameraNormal::CalcEvent() {
     }
 }
 
-// NOTE: Only the float instructions differ, because of RPBoxCurve::Get. See the
-// note there.
+// NOTE: The float instructions around the inlined curves differ. RPBoxCurve::Get
+// itself matches in other units, so the cause is in this function.
 void RPBoxCameraNormal::CalcFollow() {
     f32 step = RP_DEBUG_STUB_7::GetFrameStep();
     const ModeParam* pParam = mpParam;

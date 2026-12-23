@@ -337,6 +337,10 @@ f32 RPBoxPosture::GetRigidHeight() const {
     return 5.1f;
 }
 
+// NOTE: Only f4 and f5 are swapped, between the zero of the first test and the
+// length in the inlined RPBoxCurve::Get. With that length in a local of Get this
+// matches, but then RPBoxPunch::CalcRatio does not. Other forms of the test, the
+// clamp and the division were tried.
 void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
     if (mStepFrame >= 0.0f) {
         mStepFrame += RP_DEBUG_STUB_7::GetFrameStep();

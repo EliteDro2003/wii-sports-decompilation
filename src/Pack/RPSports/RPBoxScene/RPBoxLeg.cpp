@@ -382,10 +382,9 @@ void RPBoxLeg::UpdateSpheres() {
     mpRigid->UpdateSpheres(mMtx);
 }
 
-// NOTE: The instructions are right except for the two curves of EState_Step,
-// see RPBoxCurve::Calc. Those also change the registers in other places. The
-// order of the curves, locals for the ratio and other orders of the sums were
-// tried.
+// NOTE: The order of the instructions around the two curves of EState_Step
+// differs, and registers in other places. The order of the curves, a local for
+// the frame and other orders of the sums were tried.
 void RPBoxLeg::CalcPose() {
     CalcTarget();
 
