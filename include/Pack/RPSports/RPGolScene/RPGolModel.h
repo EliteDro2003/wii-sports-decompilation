@@ -34,7 +34,7 @@ public:
 
 public:
     RPGolModel();
-    virtual ~RPGolModel(); // at 0x8
+    virtual ~RPGolModel() {} // at 0x8
 
     /**
      * @brief Creates the model at a placement

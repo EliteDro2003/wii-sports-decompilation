@@ -9,6 +9,7 @@
 
 // Forward declarations
 class RPGolCameraBase;
+struct RPGolVec3;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -49,6 +50,11 @@ public:
     void SetupShot(int player);
 
     void fn_80292678(RPGolCameraBase* pCamera);
+
+    /**
+     * @brief Gets the position of the pin (or of the target)
+     */
+    const RPGolVec3& GetPinPos() const;
 
 private:
     virtual ~RPGolFieldManager(); // at 0x8
