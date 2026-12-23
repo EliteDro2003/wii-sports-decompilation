@@ -5,6 +5,8 @@
  *      - Restore old function signatures
  *  2025/05/02:
  *      - Add BTA_DmSendHciReset
+ *  2026/12/23:
+ *      - Go back to the old API: add and remove devices directly, remove later functions
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -53,13 +55,21 @@
 static const tBTA_SYS_REG bta_dm_reg =
 {
     bta_dm_sm_execute,
+#ifdef REVOLUTION
+    NULL
+#else
     bta_dm_sm_disable
+#endif
 };
 
 static const tBTA_SYS_REG bta_dm_search_reg =
 {
     bta_dm_search_sm_execute,
+#ifdef REVOLUTION
+    NULL
+#else
     bta_dm_search_sm_disable
+#endif
 };
 
 /*******************************************************************************
@@ -78,9 +88,11 @@ tBTA_STATUS BTA_EnableBluetooth(tBTA_DM_SEC_CBACK *p_cback)
 
     tBTA_DM_API_ENABLE    *p_msg;
 
+#ifndef REVOLUTION
     /* Bluetooth disabling is in progress */
     if (bta_dm_cb.disabling)
         return BTA_FAILURE;
+#endif
 
     memset(&bta_dm_cb, 0, sizeof(bta_dm_cb));
 
@@ -88,8 +100,10 @@ tBTA_STATUS BTA_EnableBluetooth(tBTA_DM_SEC_CBACK *p_cback)
     bta_sys_register (BTA_ID_DM, &bta_dm_reg );
     bta_sys_register (BTA_ID_DM_SEARCH, &bta_dm_search_reg );
 
+#ifndef REVOLUTION
     /* if UUID list is not provided as static data */
     bta_sys_eir_register(bta_dm_eir_update_uuid);
+#endif
 
     GKI_sched_unlock();
 
@@ -114,7 +128,11 @@ tBTA_STATUS BTA_EnableBluetooth(tBTA_DM_SEC_CBACK *p_cback)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void BTA_DisableBluetooth(void)
+#else
 tBTA_STATUS BTA_DisableBluetooth(void)
+#endif
 {
 
     BT_HDR    *p_msg;
@@ -124,14 +142,17 @@ tBTA_STATUS BTA_DisableBluetooth(void)
         p_msg->event = BTA_DM_API_DISABLE_EVT;
         bta_sys_sendmsg(p_msg);
     }
+#ifndef REVOLUTION
     else
     {
         return BTA_FAILURE;
     }
 
     return BTA_SUCCESS;
+#endif
 }
 
+#ifndef REVOLUTION
 /*******************************************************************************
 **
 ** Function         BTA_EnableTestMode
@@ -179,6 +200,7 @@ void BTA_DisableTestMode(void)
         bta_sys_sendmsg(p_msg);
     }
 }
+#endif /* !REVOLUTION */
 
 /*******************************************************************************
 **
@@ -221,8 +243,12 @@ void BTA_DmSetDeviceName(char *p_name)
     {
         p_msg->hdr.event = BTA_DM_API_SET_NAME_EVT;
         /* truncate the name if needed */
+#ifdef REVOLUTION
+        strncpy(p_msg->name, p_name, BTA_DM_NAME_LEN);
+#else
         BCM_STRNCPY_S(p_msg->name, sizeof(p_msg->name), p_name, BD_NAME_LEN-1);
         p_msg->name[BD_NAME_LEN-1]=0;
+#endif
 
         bta_sys_sendmsg(p_msg);
     }
@@ -267,6 +293,7 @@ void BTA_DmSetVisibility(tBTA_DM_DISC disc_mode, tBTA_DM_CONN conn_mode, UINT8 p
 
 }
 
+#ifndef REVOLUTION
 /*******************************************************************************
 **
 ** Function         BTA_DmSetScanParam
@@ -381,6 +408,8 @@ tBTA_STATUS BTA_DmVendorSpecificCommand (UINT16 opcode, UINT8 param_len,
         return (BTA_SUCCESS);
     }
 }
+#endif /* !REVOLUTION */
+
 /*******************************************************************************
 **
 ** Function         BTA_DmSearch
@@ -400,13 +429,17 @@ void BTA_DmSearch(tBTA_DM_INQ *p_dm_inq, tBTA_SERVICE_MASK services, tBTA_DM_SEA
 
     if ((p_msg = (tBTA_DM_API_SEARCH *) GKI_getbuf(sizeof(tBTA_DM_API_SEARCH))) != NULL)
     {
+#ifndef REVOLUTION
         memset(p_msg, 0, sizeof(tBTA_DM_API_SEARCH));
+#endif
 
         p_msg->hdr.event = BTA_DM_API_SEARCH_EVT;
         memcpy(&p_msg->inq_params, p_dm_inq, sizeof(tBTA_DM_INQ));
         p_msg->services = services;
         p_msg->p_cback = p_cback;
+#ifndef REVOLUTION
         p_msg->rs_res  = BTA_DM_RS_NONE;
+#endif
         bta_sys_sendmsg(p_msg);
     }
 
@@ -435,6 +468,7 @@ void BTA_DmSearchCancel(void)
 
 }
 
+#ifndef REVOLUTION
 /*******************************************************************************
 **
 ** Function         BTA_DmDiscover
@@ -572,6 +606,7 @@ void BTA_DmBondCancel(BD_ADDR bd_addr)
 
 
 }
+#endif /* !REVOLUTION */
 
 /*******************************************************************************
 **
@@ -604,6 +639,7 @@ void BTA_DmPinReply(BD_ADDR bd_addr, BOOLEAN accept, UINT8 pin_len, UINT8 *p_pin
 
 }
 
+#ifndef REVOLUTION
 /*******************************************************************************
 **
 ** Function         BTA_DmLinkPolicy
@@ -701,7 +737,7 @@ void BTA_DmPasskeyCancel(BD_ADDR bd_addr)
     }
 }
 #endif
-
+#endif /* !REVOLUTION */
 
 /*******************************************************************************
 **
@@ -716,12 +752,62 @@ void BTA_DmPasskeyCancel(BD_ADDR bd_addr)
 *******************************************************************************/
 #ifdef REVOLUTION
 tBTA_STATUS BTA_DmAddDevice(BD_ADDR bd_addr, LINK_KEY link_key,
-    tBTA_SERVICE_MASK trusted_mask, BOOLEAN is_trusted);
+    tBTA_SERVICE_MASK trusted_mask, BOOLEAN is_trusted)
+{
+    UINT32  trusted_services_mask[BTM_SEC_SERVICE_ARRAY_SIZE];
+    UINT8   index = 0;
+    UINT8   btm_mask_index;
+    BOOLEAN result;
+
+    memset(trusted_services_mask, 0, sizeof(trusted_services_mask));
+
+    /* If trusted, convert the BTA service mask to the BTM one */
+    if (is_trusted)
+    {
+        while (trusted_mask && (index < BTA_MAX_SERVICE_ID))
+        {
+            if (trusted_mask & (UINT32)(1 << index))
+            {
+                btm_mask_index = bta_service_id_to_btm_srv_id_lkup_tbl[index] / BTM_SEC_ARRAY_BITS;
+                trusted_services_mask[btm_mask_index] |= (UINT32)(1 << (bta_service_id_to_btm_srv_id_lkup_tbl[index] - (UINT32)(btm_mask_index * 32)));
+
+                trusted_mask &= (UINT32)(~(1 << index));
+            }
+            index++;
+        }
+    }
+
+    GKI_sched_lock();
+    result = BTM_SecAddDevice(bd_addr, NULL, NULL, NULL, trusted_services_mask, link_key);
+    GKI_sched_unlock();
+
+    return !result;
+}
+
+/*******************************************************************************
+**
+** Function         BTA_DmRemoveDevice
+**
+** Description      This function removes a device from the security database
+**
+**
+** Returns          BTA_SUCCESS or BTA_FAILURE
+**
+*******************************************************************************/
+tBTA_STATUS BTA_DmRemoveDevice(BD_ADDR bd_addr)
+{
+    BOOLEAN result;
+
+    GKI_sched_lock();
+    result = BTM_SecDeleteDevice(bd_addr);
+    GKI_sched_unlock();
+
+    return !result;
+}
 #else
 void BTA_DmAddDevice(BD_ADDR bd_addr, DEV_CLASS dev_class, LINK_KEY link_key,
     tBTA_SERVICE_MASK trusted_mask, BOOLEAN is_trusted,
     UINT8 key_type, tBTA_IO_CAP io_cap)
-#endif
 {
 
     tBTA_DM_API_ADD_DEVICE *p_msg;
@@ -788,7 +874,9 @@ tBTA_STATUS BTA_DmRemoveDevice(BD_ADDR bd_addr)
 
     return BTA_SUCCESS;
 }
+#endif /* REVOLUTION */
 
+#ifndef REVOLUTION
 /*******************************************************************************
 **
 ** Function         BTA_DmAddDevWithName
@@ -1638,6 +1726,7 @@ void BTA_DmSetEncryption(BD_ADDR bd_addr, tBTA_DM_ENCRYPT_CBACK *p_callback,
         bta_sys_sendmsg(p_msg);
     }
 }
+#endif /* !REVOLUTION */
 
 #ifdef REVOLUTION
 /*******************************************************************************
@@ -1647,7 +1736,14 @@ void BTA_DmSetEncryption(BD_ADDR bd_addr, tBTA_DM_ENCRYPT_CBACK *p_callback,
 ** Returns          void
 **
 *******************************************************************************/
-void BTA_DmSendHciReset(void) {
-    ;
+void BTA_DmSendHciReset(void)
+{
+    BT_HDR    *p_msg;
+
+    if ((p_msg = (BT_HDR *) GKI_getbuf(sizeof(BT_HDR))) != NULL)
+    {
+        p_msg->event = BTA_DM_API_SEND_HCI_RESET_EVT;
+        bta_sys_sendmsg(p_msg);
+    }
 }
 #endif
