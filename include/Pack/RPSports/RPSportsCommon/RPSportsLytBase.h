@@ -160,7 +160,7 @@ protected:
     /**
      * @brief Shows one frame of an animation, and nothing else of it
      */
-    void InitAnmFrame(u16 anm, u16 pane, s16 frame) {
+    void InitAnmFrame(u16 anm, u16 pane, u16 frame) {
         mLength = 0;
         mpLayout->unbindAnmObj(mppAnms[anm]);
         RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);

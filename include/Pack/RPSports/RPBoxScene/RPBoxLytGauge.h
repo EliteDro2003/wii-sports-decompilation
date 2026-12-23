@@ -81,6 +81,14 @@ private:
 
     enum { cTextBoxNum = 2, cRoundNum = 3, cDigitNum = 10 };
 
+    /**
+     * @brief Shows a digit of the clock
+     */
+    void SetDigit(u16 anm, u16 pane, u16 digit);
+    /**
+     * @brief Turns the lamps of all rounds off
+     */
+    void ClearRounds();
     void DrawIcon(RPSysKokeshiIcon* pIcon, int pane);
 
 private:

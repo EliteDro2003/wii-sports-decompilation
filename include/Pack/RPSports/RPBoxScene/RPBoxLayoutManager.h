@@ -54,6 +54,9 @@ public:
     RPSysMessage* GetMessage() const {
         return mpMessage;
     }
+    f32 GetUnk6C() const {
+        return unk6C;
+    }
 
 private:
     RPBoxLayoutManager() {}
