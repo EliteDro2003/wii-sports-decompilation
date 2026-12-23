@@ -138,6 +138,7 @@ class Unit:
     """The preprocessed text of a unit and the ways to compile variants of it."""
 
     def __init__(self, unit: str, tmp: str):
+        self.also: Set[str] = set()  # more functions to keep when the text is cut
         self.unit, self.tmp = unit, tmp
         command = match.compile_command(unit)
         while "mwcceppc" not in command[0]:
@@ -286,9 +287,9 @@ class Unit:
                 describe(code, c)
         ident = re.compile(r"[A-Za-z_]\w*")
         name = symbol.split("__")[0] if "__" in symbol[1:] and not self.is_c else symbol
-        target = [c for c in chunks if c.body and name in c.names]
+        target = [c for c in chunks if c.body and c.names & {name, *self.also}]
         # Names used by the function and by every body it can reach.
-        called: Set[str] = {name, "operator", *extra}
+        called: Set[str] = {name, "operator", *extra, *self.also}
         for m in re.finditer(r"\boperator\b[^;{}()]*(?:\(\s*\))?\s*\([^;{}]*\{", code):
             called.update(ident.findall(code[m.start():flip_check.closing(code, m.end() - 1)]))
         bodies: Dict[str, List[str]] = {}
@@ -297,12 +298,14 @@ class Unit:
         for fn, _, site in sites:
             bodies.setdefault(fn.strip("~"), []).append(code[site.close:site.body[1]])
         # Getters and setters of the members that it uses, to try them instead.
-        used = set(ident.findall(" ".join(bodies.get(name, ()))))
+        used = set(ident.findall(" ".join(t for n in (name, *self.also) for t in bodies.get(n, ()))))
         for fn, texts in bodies.items():
             for t in texts:
                 m = re.search(r"\{\s*(?:return\s+(\w+)|(\w+)\s*=\s*\w+)\s*;\s*\}$", t)
                 if m and (m.group(1) or m.group(2)) in used:
                     called.add(fn)
+            if RESET.match(fn) and any(len(t) < 400 for t in texts):
+                called.add(fn)
         work = list(called)
         while work:
             for text in bodies.get(work.pop(), ()):
@@ -337,7 +340,7 @@ class Unit:
             end = site.body[1] if site.body else code.index(";", site.close) + 1
             texts[start:end] = codes[start:end] = re.sub(r"[^\n]", " ", self.text[start:end])
         text, code = "".join(texts), "".join(codes)
-        need: Set[str] = {name, "operator", *extra, *(c.owner for c in target)} - {""}
+        need: Set[str] = {name, "operator", *extra, *self.also, *(c.owner for c in target)} - {""}
         kept: Dict[int, str] = {}
         changed = True
         while changed:
@@ -577,9 +580,9 @@ class Changer:
     """Finds the places in one body where each kind of change is possible."""
 
     def __init__(self, tree: Node, params: Dict[str, str], getters: Dict[str, List[str]],
-                 members: Dict[str, str], setters: Dict[str, str], is_c: bool = False):
+                 members: Dict[str, str], setters: Dict[str, str], is_c: bool = False, resets: Tuple[str, ...] = ()):
         self.tree = tree
-        self.is_c = is_c
+        self.is_c, self.resets = is_c, resets
         self.scope = Scope(tree, params)
         self.params = params
         self.getters, self.members, self.setters = getters, members, setters
@@ -923,6 +926,100 @@ class Changer:
                 if not self.scope.clash(self.scope.effects(s[1][3])[0], self.scope.effects(s)[1]):
                     yield self.set(path, b[:i] + (("expr", ("assign", "=", to, ("atom", "0"))),) + b[i:])
 
+    def do_chain(self) -> Iterator[Site]:
+        """a = 0; b = 0; as a = b = 0; and back."""
+        for path, b in self.blocks:
+            for i in range(1, len(b)):
+                s = b[i]
+                if s[0] != "expr" or s[1][0] != "assign" or s[1][1] != "=":
+                    continue
+                to, e = s[1][2], s[1][3]
+                if e[0] == "assign" and e[1] == "=":
+                    first, second = ("expr", e), ("expr", ("assign", "=", to, e[3]))
+                    yield self.set(path, b[:i] + (first, second) + b[i + 1:])
+                    yield self.set(path, b[:i] + (second, first) + b[i + 1:])
+                    yield self.set(path, b[:i] + (("expr", e[:2] + (e[2], ("assign", "=", to, e[3]))),) + b[i + 1:])
+                last = e
+                while last[0] == "assign":
+                    last = last[3]
+                after = b[i + 1] if i + 1 < len(b) else ("empty",)
+                if after[0] == "expr" and after[1][:2] == ("assign", "=") and after[1][3] == last and \
+                        not self.scope.effects(last)[1] and \
+                        not self.scope.clash(self.scope.effects(s)[1], self.scope.effects(last)[0]):
+                    yield self.set(path, b[:i] + (("expr", ("assign", "=", after[1][2], s[1])),) + b[i + 2:])
+                    if e == last:
+                        yield self.set(path, b[:i] + (("expr", ("assign", "=", to, after[1])),) + b[i + 2:])
+
+    def do_reset(self) -> Iterator[Site]:
+        """x.Clear(); before another call on x or a store to its members sets it up."""
+        for path, b in self.blocks:
+            seen = set()
+            for i in range(1, len(b)):
+                s = b[i]
+                if s[0] != "expr":
+                    continue
+                e = s[1][1] if s[1][0] == "call" else s[1][2] if s[1][:2] == ("assign", "=") else None
+                if not e or e[0] != "member" or e[1:3] in seen:
+                    continue
+                seen.add(e[1:3])
+                for name in self.resets:
+                    if e[3] != name:
+                        call = ("expr", ("call", ("member", e[1], e[2], name)))
+                        yield self.set(path, b[:i] + (call,) + b[i:])
+
+    def do_counter(self) -> Iterator[Site]:
+        """A second counter in the loop header, at the end of the body, or computed from the first."""
+        for path, b in self.blocks:
+            for i in range(1, len(b)):
+                s = b[i]
+                if s[0] != "for" or not s[3] or not s[2]:
+                    continue
+                _, init, cond, step, body = s
+                block = as_block(body)
+                if any(n[0] == "raw" and n[1].startswith("continue") for _, n in walk(body)):
+                    continue
+                last = block[-1] if len(block) > 1 else ("empty",)
+                if last[0] == "expr" and (last[1][0] in ("post", "un") and last[1][1] in ("++", "--") or
+                                          last[1][0] == "assign" and last[1][1] in ("+=", "-=")) and \
+                        not ct.names(last) & {n[2] for n in block[1:] if n[0] == "decl"}:
+                    for both in (("comma", step, last[1]), ("comma", last[1], step)):
+                        yield self.set(path + (i,), ("for", init, cond, both, block[:-1]))
+                if step[0] == "comma":
+                    for one, other in ((step[1], step[2]), (step[2], step[1])):
+                        yield self.set(path + (i,), ("for", init, cond, one, block + (("expr", other),)))
+                counter = ("atom", init[2]) if init[0] == "decl" else \
+                    init[1][2] if init[0] == "expr" and init[1][0] == "assign" else None
+                start = init[5] if init[0] == "decl" else init[1][3] if counter else None
+                if not counter or start != ZERO or self.writes_to(body, counter[1]):
+                    continue
+                if step in (("un", "++", counter), ("post", "++", counter)):  # i * 2 + 1 as its own counter
+                    name = self.new_name()
+                    for e in dict.fromkeys(n for _, n in walk(body) if n[0] == "bin"):
+                        first, by = ZERO, e
+                        if e[1] == "+" and e[2][0] == "bin" and e[3][0] == "atom" and e[3][1].isdigit():
+                            first, by = e[3], e[2]
+                        if by[1] != "*" or by[2] != counter or by[3][0] != "atom" or not by[3][1].isdigit():
+                            continue
+                        var = ("atom", name)
+                        new = ct.transform(body, lambda n, e=e, var=var: var if n == e else None)
+                        more = ("assign", "+=", var, by[3])
+                        for both in (("comma", step, more), ("comma", more, step)):
+                            yield self.set(path, b[:i] + (("decl", "int", name, "", "=", first),
+                                                          ("for", init, cond, both, new)) + b[i + 1:])
+                if step[0] == "comma" and i > 1 and b[i - 1][0] == "decl" and b[i - 1][4] == "=":
+                    var, first = ("atom", b[i - 1][2]), b[i - 1][5]
+                    for one, other in ((step[1], step[2]), (step[2], step[1])):
+                        by = other[3] if other[:3] == ("assign", "+=", var) else \
+                            ONE if other[0] in ("un", "post") and other[1:3] == ("++", var) else None
+                        if by is None or first[0] != "atom" or by[0] != "atom" or counter not in one or \
+                                any(names_in(x, var) for x in b[i + 1:]) or self.writes_to(body, var[1]):
+                            continue
+                        e = counter if by == ONE else ("bin", "*", counter, by)
+                        e = e if first == ZERO else ("bin", "+", e, first)
+                        inside = (("decl", b[i - 1][1], var[1], "", "=", e),)
+                        yield self.set(path, b[:i - 1] + (("for", init, cond, one, block[:1] + inside + block[1:]),) +
+                                       b[i + 1:])
+
     def do_wrap(self) -> Iterator[Site]:
         """A value as the result of an inline function, and back."""
         for path, n in self.nodes:
@@ -946,8 +1043,12 @@ class Changer:
                             yield self.set(path, ("bin", "/" if n[1] == "*" else "*", x, ("atom", new)))
 
     def do_test(self) -> Iterator[Site]:
-        """p and p != 0, !p and p == 0, and conditions in another order."""
+        """p and p != 0, !p and p == 0, a test and ? 1 : 0, and conditions in another order."""
         for path, n in self.nodes:
+            place = {"assign": 3, "decl": 5, "return": 1}.get(n[0])
+            e = n[place] if place else None
+            if e and (e[0] == "bin" and (e[1] in NEGATED or e[1] in ("&&", "||")) or e[0] == "un" and e[1] == "!"):
+                yield self.set(path + (place,), ("cond", e, ONE, ZERO))
             if n[0] in ("if", "while"):
                 e = n[1]
                 if e[0] in ("atom", "member", "call"):
@@ -984,6 +1085,12 @@ class Changer:
                             yield self.set(path, b[:i] + (set_(c[1]), ("if", s[1], s[2], None)) + b[i + 1:])
                         if not self.scope.effects(a[1])[1]:
                             yield self.set(path, b[:i] + (set_(a[1]), ("if", negate(s[1]), s[3], None)) + b[i + 1:])
+                    old = b[i - 1]
+                    if a and s[3] is None and i > 1 and old[0] == "decl" and old[4] == "=" and not old[3] and \
+                            a[0] == ("atom", old[2]) and "&" not in old[1] and not names_in(s[1], a[0]):
+                        decl = ("decl", re.sub(r"^const (?!.*\*)", "", old[1]), old[2], "", None, None)
+                        other = ("block", ("expr", ("assign", "=", a[0], old[5])))
+                        yield self.set(path, b[:i - 1] + (decl, ("if", s[1], s[2], other)) + b[i + 1:])
                     before = store(b[i - 1]) if i > 1 else None
                     if a and s[3] is None and before and before[0] == a[0]:
                         yield self.set(path, b[:i - 1] + (("if", s[1], s[2], ("block", b[i - 1])),) + b[i + 1:])
@@ -1147,8 +1254,10 @@ class Changer:
 
 WEIGHTS = {"move": 5, "split": 3, "join": 2, "sink": 1, "extract": 6, "inline": 3, "type": 5, "refptr": 2,
            "operands": 4, "compound": 2, "half": 1, "test": 2, "cond": 2, "branch": 2, "result": 1, "loop": 2,
-           "getter": 3, "vector": 1, "steps": 1, "wrap": 1, "dead": 2}
-NOT_IN_C = ("refptr", "wrap", "vector", "getter")
+           "getter": 3, "vector": 1, "steps": 1, "wrap": 1, "dead": 2, "chain": 1,
+           "reset": 1, "counter": 2}
+NOT_IN_C = ("refptr", "wrap", "vector", "getter", "reset")
+RESET = re.compile(r"(?:[Cc]lear|[Rr]eset)$")
 
 
 # --- The search -------------------------------------------------------------
@@ -1169,9 +1278,29 @@ class Result:
     code: Optional[tuple] = None
 
 
+NEXT = (0xFFFFFFFF, "next function")
+
+
+def join(codes: List[ppc_object.Code]) -> ppc_object.Code:
+    """Several functions as one, to score them together."""
+    if len(codes) == 1:
+        return codes[0]
+    return ppc_object.Code(codes[0].name, [t for c in codes for t in (*c.tokens, NEXT)], [t for c in codes for t in (*c.masked, NEXT)])
+
+
+def parts(tokens) -> List[list]:
+    out: List[list] = [[]]
+    for t in tokens:
+        if t == NEXT:
+            out.append([])
+        else:
+            out[-1].append(t)
+    return out
+
+
 class Search:
     def __init__(self, unit: str, function: str, helpers: List[str], jobs: int, seed: int, tmp: str,
-                 use_flips: bool = True, start: Optional[str] = None):
+                 use_flips: bool = True, start: Optional[str] = None, also: Tuple[str, ...] = ()):
         self.jobs, self.seed, self.tmp = jobs, seed, tmp
         self.u = Unit(unit, tmp)
         self.wrap = "" if self.u.is_c else WRAP
@@ -1184,30 +1313,30 @@ class Search:
         with open(os.path.join(match.BUILD, "obj", unit + ".o"), "rb") as f:
             data = f.read()
         self.orig = ppc_object.Object(data)
-        full = {self.orig.symbols[i][0]: k for k, i in self.orig.functions.items()}
-        keys = [full[function]] if function in full else \
-            [k for k in self.orig.functions if k[0] == function or k[0].startswith(function + "__")]
-        keys = keys or [k for k in self.orig.functions if function in k[0]]
-        if len(keys) != 1:
-            raise SystemExit(f"{function} matches {len(keys)} functions: "
-                             + ", ".join(self.orig.symbols[self.orig.functions[k]][0] for k in keys[:8]))
-        self.key = keys[0]
+        self.key = self.lookup(function)
+        self.keys = [self.key]  # and the functions that are scored together with it
         self.constants = self.orig.code(self.key).complete
         self.orig = ppc_object.Object(data, self.constants)
-        self.goal = self.orig.code(self.key)
 
         built, = self.u.compile([self.u.text], os.path.join(tmp, "full"))
         if built is None:
             raise SystemExit("the preprocessed unit does not compile")
         self.full = ppc_object.Object(built, self.constants)
-        self.base_code = self.full.code(self.key)
-        if self.base_code is None:
+        if self.full.code(self.key) is None:
             raise SystemExit(f"{function} is not in our object")
         with open(os.path.join(match.BUILD, "src", unit + ".o"), "rb") as f:
             real = ppc_object.Object(f.read(), self.constants)
-        if real.code(self.key).tokens != self.base_code.tokens:
+        if real.code(self.key).tokens != self.full.code(self.key).tokens:
             raise SystemExit("the preprocessed unit gives other code than the real one")
         self.others = self.other_scores(self.full)
+        for name in also:
+            found = self.callers(helpers) if name == "callers" else [self.lookup(name)]
+            self.keys += [k for k in found if k not in self.keys]
+        if None in [self.full.code(k) for k in self.keys]:
+            raise SystemExit("a function of --also is not in our object")
+        self.goal = join([self.orig.code(k) for k in self.keys])
+        self.base_code = join([self.full.code(k) for k in self.keys])
+        self.u.also = {k[0] if self.u.is_c else k[0].split("__")[0] for k in self.keys[1:]}
 
         def same(data: bytes) -> bool:
             return self.string_offsets(ppc_object.Object(data, self.constants)) is not None
@@ -1243,7 +1372,7 @@ class Search:
         """The shrunk text, from an earlier search if the unit is still the same."""
         folder = os.path.join(match.ROOT, "build", "permute")
         os.makedirs(folder, exist_ok=True)
-        h = hashlib.sha1((self.symbol() + text).encode()).hexdigest()[:16]
+        h = hashlib.sha1(("".join(map(self.symbol, self.keys)) + text).encode()).hexdigest()[:16]
         path = os.path.join(folder, h + ".cpp")
         if not os.path.exists(path):
             small = self.u.shrink(text, jobs, 45, same)
@@ -1253,17 +1382,40 @@ class Search:
         with open(path, encoding="utf-8") as f:
             return f.read()
 
-    def symbol(self) -> str:
-        return self.full.symbols[self.full.functions[self.key]][0]
+    def lookup(self, function: str) -> tuple:
+        full = {self.orig.symbols[i][0]: k for k, i in self.orig.functions.items()}
+        keys = [full[function]] if function in full else \
+            [k for k in self.orig.functions if k[0] == function or k[0].startswith(function + "__")]
+        keys = keys or [k for k in self.orig.functions if function in k[0]]
+        if len(keys) != 1:
+            raise SystemExit(f"{function} matches {len(keys)} functions: "
+                             + ", ".join(self.orig.symbols[self.orig.functions[k]][0] for k in keys[:8]))
+        return keys[0]
+
+    def callers(self, helpers: List[str]) -> List[tuple]:
+        """The open functions of the unit that name one of the helpers."""
+        code = flip_check.blank(self.u.text)
+        names = "|".join(re.escape(h.split("::")[-1]) for h in helpers)
+        nested = flip_check.nested_names(code)
+        users = [flip_check.Function(nested.get(cls, cls), fn) for cls, fn, _, site in flip_check.scan("", code, 0, len(code), "")
+                 if site.body and names and re.search(rf"\b(?:{names})\s*\(", code[slice(*site.body)])]
+        return [k for k, n in self.others.items() if n > 0 and
+                any(flip_check.Flips.is_function(f, k[0]) for f in users)]
+
+    def symbol(self, key: Optional[tuple] = None) -> str:
+        return self.full.symbols[self.full.functions[key or self.key]][0]
 
     def find(self, obj: ppc_object.Object) -> Optional[ppc_object.Code]:
-        """The function in an object of the cut unit, where overloads can be missing."""
-        if (key := obj.keys.get(self.symbol())) is None:
-            same = [k for k in obj.functions if k[0] == self.key[0]]
-            if not same:
-                return None
-            key = same[min(self.key[1], len(same) - 1)]
-        code = obj.code(key)
+        """The functions in an object of the cut unit, where overloads can be missing."""
+        codes = []
+        for wanted in self.keys:
+            if (key := obj.keys.get(self.symbol(wanted))) is None:
+                same = [k for k in obj.functions if k[0] == wanted[0]]
+                if not same:
+                    return None
+                key = same[min(wanted[1], len(same) - 1)]
+            codes.append(obj.code(key))
+        code = join(codes)
         if self.offsets and code:
             for tokens in (code.tokens, code.masked):
                 for i, (word, name) in enumerate(tokens):
@@ -1274,7 +1426,7 @@ class Search:
     def other_scores(self, obj: ppc_object.Object) -> Dict[tuple, int]:
         out = {}
         for k in self.orig.functions:
-            if k != self.key:
+            if k not in self.keys:
                 code = obj.code(k)
                 out[k] = -1 if code is None else ppc_object.distance(self.orig.code(k).tokens, code.tokens)
         return out
@@ -1333,8 +1485,15 @@ class Search:
         self.getters: Dict[str, List[str]] = {}
         self.members: Dict[str, str] = {}
         self.setters: Dict[str, str] = {}
+        used = {n[3] for t in trees for _, n in walk(t) if n[0] == "member"}
+        used |= {n[1] for t in trees for _, n in walk(t) if n[0] == "atom"}
+        self.resets = tuple(sorted({f.name for f in flips.functions.values() for s in f.sites
+                                    if f.cls and RESET.match(f.name) and not s.params}))
+        by_reference = []
         for f, s in with_body:
             body = text[slice(*s.body)]
+            if f.name in used and len(f.sites) == 1 and not f.fixed and re.fullmatch(r"\{\s*return\s+m[A-Z]\w*(?:\s*(?:\.|->)\s*\w+)*\s*;\s*\}", body):
+                by_reference += self.return_flips(text, f, s)
             if m := re.fullmatch(r"\{\s*return\s+(\w+)\s*;\s*\}", body):
                 if not s.params and not m.group(1).isdigit():
                     self.getters.setdefault(m.group(1), [])
@@ -1345,9 +1504,27 @@ class Search:
                 if len(s.params) == 1:
                     self.setters[m.group(1)] = f.name
         # Const and type changes of the function and what it calls.
-        self.flips = flips.flips(chosen[0]) if use_flips else []
+        self.flips = flips.flips(chosen[0]) + by_reference if use_flips else []
         if self.u.is_c:
             self.flips = [f for f in self.flips if not any("&" in new for *_, new in f.edits)]
+
+    def return_flips(self, text: str, f, s) -> List:
+        """An inline getter that returns by value or by const reference."""
+        name = text.rfind(f.name, 0, s.close)
+        start = max(text.rfind(c, 0, name) for c in ";{}\n") + 1
+        m = re.fullmatch(r"\s*(?:(?:public|private|protected)\s*:\s*)?((?:static |inline |virtual )*)(.*?)\s*", text[start:name])
+        kind = m.group(2) if m else ""
+        if not kind or re.search(r"\bvoid\b(?!.*\*)|[=:]\s*$|\b(return|operator)\b", kind):
+            return []
+        a = start + m.start(2)
+        if bare := re.fullmatch(r"const (.*?)\s*&", kind):
+            new = bare.group(1)
+        elif kind.endswith("&"):
+            return []
+        else:
+            new = f"const {kind}&" if "*" not in kind else f"{kind} const&"
+        return [flip_check.Flip(f"{f.cls}::{f.name} returns {new}", [(os.path.join(self.tmp, "cut.cpp"), a, a + len(kind), new)],
+                                "&" in new)]
 
     def render(self, state: State) -> str:
         edits = [(s.body[0], s.body[1], "\n".join(ct.lines(t))) for (_, s), t, o in
@@ -1426,7 +1603,8 @@ class Search:
         if obj is None:
             return ["(the whole unit does not compile)"]
         parsed = ppc_object.Object(obj, self.constants)
-        code = parsed.code(self.key)
+        codes = [parsed.code(k) for k in self.keys]
+        code = None if None in codes else join(codes)
         lost = [k[0] for k, n in self.other_scores(parsed).items() if n and not self.others[k]]
         if code is None or ppc_object.distance(self.goal.tokens, code.tokens) != raw:
             lost.append("(other result in the whole unit)")
@@ -1440,7 +1618,7 @@ class Search:
             if len(cache) > 40:
                 cache.clear()
             cache[key] = Changer(state.trees[which], self.params[which], self.getters, self.members, self.setters,
-                                 self.u.is_c)
+                                 self.u.is_c, self.resets)
         return cache[key]
 
     def singles(self) -> List[State]:
@@ -1467,7 +1645,7 @@ class Search:
             w = 0 if len(self.functions) == 1 or rng.random() < 0.6 else rng.randrange(1, len(self.functions))
             c = self.changer(state, w, cache) if step == 0 else \
                 Changer(state.trees[w], self.params[w], self.getters, self.members, self.setters,
-                                 self.u.is_c)
+                                 self.u.is_c, self.resets)
             for _ in range(8):
                 kind = rng.choices(list(WEIGHTS), list(WEIGHTS.values()))[0]
                 if sites := c.sites(kind):
@@ -1617,6 +1795,9 @@ class Search:
         top = self.top
         print(f"\nBest: {top.raw} lines differ, {top.masked} with registers masked"
               f"{'  MATCH' if top.raw == 0 else ''}. Changes: {' '.join(top.state.how) or 'none'}")
+        if len(self.keys) > 1:
+            for k, goal, now, best in zip(self.keys, *map(parts, (self.goal.tokens, self.base_code.tokens, top.code))):
+                print(f"   {k[0]}: {ppc_object.distance(goal, now)} -> {ppc_object.distance(goal, best)}")
         for i in top.state.flips:
             print(f"   declaration: {self.flips[i].label} (effect on other functions not checked)")
         self.show(top.state)
@@ -1631,12 +1812,14 @@ def write_result(path: str, values: Dict):
 
 
 def run(unit: str, function: str, helpers: List[str], jobs: int, seconds: float, seed: int, use_flips: bool,
-        start: Optional[str], save: Optional[str], result: Optional[str] = None):
+        start: Optional[str], save: Optional[str], result: Optional[str] = None, also: Tuple[str, ...] = ()):
     with tempfile.TemporaryDirectory(prefix="permute_", ignore_cleanup_errors=True) as tmp:
         t = time.time()
-        search = Search(unit, function, helpers, jobs, seed, tmp, use_flips, start)
+        search = Search(unit, function, helpers, jobs, seed, tmp, use_flips, start, also)
         print(f"{search.key[0]}: ready after {time.time() - t:.1f} s ({search.how}, {len(search.text) // 1024} KB, "
               f"{len(search.flips)} declaration changes)", flush=True)
+        if len(search.keys) > 1:
+            print("scored together with " + ", ".join(k[0] for k in search.keys[1:]), flush=True)
         if result and not start and search.base_code.tokens == search.goal.tokens:
             print("the function matches already")
             write_result(result, {"start": 0, "start_masked": 0, "best": 0, "best_masked": 0, "match": True})
