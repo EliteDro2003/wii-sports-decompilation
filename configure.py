@@ -1770,7 +1770,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxLayoutManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLytFTest.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxLytJudge.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLytGauge.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxLytGauge.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLytExplain.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxCtrlCpu.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLifeRing.cpp"),
