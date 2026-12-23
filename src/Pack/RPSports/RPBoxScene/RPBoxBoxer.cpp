@@ -2629,11 +2629,10 @@ void RPBoxBody::Reset() {
 }
 
 /**
- * @brief Gets the value of a curve for a value with a sign
+ * @brief Gets the sign of a value
  */
-inline f32 GetSignCurve(const RPBoxCurve& rCurve, f32 value) {
-    f32 ratio = rCurve.Get(nw4r::math::FAbs(value));
-    return (value > 0.0f ? 1.0f : -1.0f) * ratio;
+inline f32 GetSign(f32 value) {
+    return value > 0.0f ? 1.0f : -1.0f;
 }
 
 // TODO: This contains RPBoxCurve::Get, whose float registers still differ
@@ -2669,9 +2668,7 @@ void RPBoxBody::Calc() {
     nw4r::math::MTX34 invMtx;
     nw4r::math::MTX34 chestMtx;
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
-    nw4r::math::VEC3 angle(pWeave->unk44.x,
-                           GetSignCurve(sHipTurnCurve, pWeave->unk44.y),
-                           GetSignCurve(sHipSideCurve, pWeave->unk44.z));
+    nw4r::math::VEC3 angle(pWeave->unk44.x, GetSign(pWeave->unk44.y) * sHipTurnCurve.Get(nw4r::math::FAbs(pWeave->unk44.y)), GetSign(pWeave->unk44.z) * sHipSideCurve.Get(nw4r::math::FAbs(pWeave->unk44.z)));
     nw4r::math::VEC3 up;
     nw4r::math::VEC3 front;
     nw4r::math::VEC3 axisX;
