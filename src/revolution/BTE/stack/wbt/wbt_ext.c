@@ -49,18 +49,19 @@ BOOLEAN WBT_ExtCreateRecord (void)
     tSDP_DI_GET_RECORD  di_rec;
     UINT32              rec_handle = 0;
     UINT8               temp[4];
-    UINT8              *p;
     UINT16              browse_group = UUID_SERVCLASS_PUBLIC_BROWSE_GROUP;
 
     if (SDP_GetLocalDiRecord (&di_rec, &rec_handle) != SDP_SUCCESS)
     {
-        memset (&di_rec.rec, 0, sizeof (tSDP_DI_RECORD));
+        tSDP_DI_RECORD *p_rec = &di_rec.rec;
 
-        di_rec.rec.vendor           = 0x000F;   /* Broadcom */
-        di_rec.rec.vendor_id_source = 0x0001;   /* Bluetooth SIG */
-        di_rec.rec.primary_record   = TRUE;
+        memset (p_rec, 0, sizeof (tSDP_DI_RECORD));
 
-        if (SDP_SetLocalDiRecord (&di_rec.rec, &rec_handle) != SDP_SUCCESS)
+        p_rec->vendor           = 0x000F;   /* Broadcom */
+        p_rec->vendor_id_source = 0x0001;   /* Bluetooth SIG */
+        p_rec->primary_record   = TRUE;
+
+        if (SDP_SetLocalDiRecord (p_rec, &rec_handle) != SDP_SUCCESS)
         {
             rec_handle = 0;
             return (FALSE);
@@ -71,8 +72,7 @@ BOOLEAN WBT_ExtCreateRecord (void)
     SDP_AddUuidSequence (rec_handle, ATTR_ID_BROWSE_GROUP_LIST, 1, &browse_group);
 
     /* Add the version of the extensions */
-    p = temp;
-    UINT16_TO_BE_STREAM (p, BRCM_EXT_VERSION);
+    UINT16_TO_BE_FIELD (temp, BRCM_EXT_VERSION);
     SDP_AddAttribute (rec_handle, ATTR_ID_EXT_BRCM_VERSION, UINT_DESC_TYPE, 2, temp);
 
     return (TRUE);
