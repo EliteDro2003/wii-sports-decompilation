@@ -617,7 +617,7 @@ BOOL RPGolClubManager::StepSearch() {
 done:
     if (stopped) {
         int index = mOrder[mProgress];
-        BOOL hitPin = mpSimBall->mIsHitPin;
+        BOOL hitPin = mpSimBall->IsHitPin();
 
         f32 error;
         if (!hitPin && mpSimBall->IsInCup()) {
@@ -722,7 +722,8 @@ static inline f32 MapBiasClamp(f32 bias, f32 x, f32 inMax, f32 outMin,
 }
 
 static inline f32 Abs(f32 x) {
-    return x > 0.0f ? x : -x;
+    x = x > 0.0f ? x : -x;
+    return x;
 }
 
 static inline BOOL IsCloser(f32 a, f32 b) {
@@ -749,7 +750,7 @@ f32 RPGolClubManager::AssistPower(f32 power, u16 attr) {
     f32 result = shot;
 
     if (power < 1.0f && mMinError < 300.0f) {
-        f32 bestShot = IndexToPower(mBestIndex);
+        f32 bestShot = mBestIndex / 256.0f;
         f32 best = pClub->ToSwingPower(bestShot, attr);
         f32 diff = Abs(power - best);
         BOOL inCup = mMinError == 0.0f;

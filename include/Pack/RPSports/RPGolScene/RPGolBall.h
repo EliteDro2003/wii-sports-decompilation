@@ -208,6 +208,9 @@ public:
      */
     BOOL IsOnGreen() const;
     BOOL IsOnTee() const;
+    BOOL IsHitPin() const {
+        return mIsHitPin;
+    }
     f32 GetCupDistance() const;
     void HideTee();
 
