@@ -2553,7 +2553,6 @@ void RPBoxBody::LoadResource() {
     mpBlendHit->LoadResource();
 }
 
-// TODO: 14 instructions differ, the registers of three constants.
 void RPBoxBody::Reset() {
     RPBoxBodyPart::Reset();
 
@@ -2612,11 +2611,11 @@ void RPBoxBody::Reset() {
     unk140->setMass(mParam.mass);
     unk140->setBoxInertia(mParam.size.x, mParam.size.y, mParam.size.z, 1.0f);
 
-    unk438 = 0.0f;
-    unk410 = 1.0f;
     // The original has these constants too, and never uses them
     nw4r::math::VEC3 center(0.0f, 3.2f, 0.0f);
     nw4r::math::VEC3 size(2.5f, 1.0f, 1.0f);
+    unk438 = 0.0f;
+    unk410 = 1.0f;
     mTilt = RPUtlDohMath::VEC3_ZERO;
     mpBlendHit->Reset();
 }
