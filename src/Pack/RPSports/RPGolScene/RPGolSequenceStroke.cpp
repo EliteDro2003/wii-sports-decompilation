@@ -64,6 +64,10 @@ static inline RPGolBall* GetBall() {
     return RPGolBallManager::GetInstance()->GetCurrentBall();
 }
 
+static inline const RPGolVec3& GetPinPos() {
+    return RPGolFieldManager::GetInstance()->GetPinPos();
+}
+
 static inline f32 DistSqXZ(const RPGolVec3& rA, const RPGolVec3& rB) {
     RPGolVec2 diff(rA.x - rB.x, rA.z - rB.z);
     return diff.LenSq();
@@ -865,23 +869,19 @@ void RPGolSequenceStroke::RequestEndSe() {
     RPGolSequenceManager::ResetFrame();
 }
 
-// NOTE: Not matching yet, only the registers of the locals differ. The order of
-/// the declarations and direct member accesses did not fix it. With the pin from an
-// inline getter, 82 instead of 108 lines differ. About 30 more forms (sets and
-// orders of the locals, inline members that take the ball) were not better.
 void RPGolSequenceStroke::CalcMoveSe() {
     RPGolBall* pBall = GetBall();
     RPGolPlayer* pPlayer = GetPlayer();
-    const RPGolVec3& rPin = RPGolFieldManager::GetInstance()->GetPinPos();
+    const RPGolVec3& rPin = GetPinPos();
 
     if (!pBall->IsPredicted()) {
         return;
     }
 
-    int frame = pBall->mFrame;
-    int endFrame = pBall->mEndFrame;
+    int frame = pBall->GetFrame();
+    int endFrame = pBall->GetEndFrame();
     const RPGolVec3& rNearest = pBall->mNearestPos;
-    int nearestFrame = pBall->mNearestFrame;
+    int nearestFrame = pBall->GetNearestFrame();
     const RPGolVec3& rPos = pBall->GetPos();
 
     if (pPlayer->GetPinDistanceXZ() > 100.0f || !pPlayer->IsPutt()) {
