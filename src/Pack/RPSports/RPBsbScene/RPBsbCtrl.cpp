@@ -136,7 +136,8 @@ static inline f32 RandCentered(const f32& range) {
 }
 
 static inline f32 RandRange(f32 min, f32 max) {
-    return min + RPUtlMath::RandF(max - min);
+    min += RPUtlMath::RandF(max - min);
+    return min;
 }
 
 inline f32 RPBsbCpuCtrl::GetSkill() const {
@@ -1311,6 +1312,9 @@ static inline f32 GetTypeSpeed(int type, f32 skill) {
     return scale;
 }
 
+// NOTE: Only registers differ. The original keeps the sum of RandRange in f4,
+// not in f30. About 100 forms of RandRange, GetTypeSpeed and the locals were
+// tried.
 void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
     RPBsbBall* pBall = mpBall;
     RPBsbPitch pitch;
@@ -1324,10 +1328,10 @@ void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
         if (!TryMistake(&mPitch)) {
             ChooseType(&mPitch);
             f32 skill = GetSkill();
-            f32 min = 0.0f;
             f32 max = skill * sTypeSpeed;
-            f32 speed = RandRange(min, max);
-            mPitch.speed = speed * GetTypeSpeed(mPitch.type, skill);
+            f32 speed = RandRange(0.0f, max);
+            speed *= GetTypeSpeed(mPitch.type, skill);
+            mPitch.speed = speed;
             ChooseCourse(&mPitch);
             ChooseCurve(&mPitch);
         }
