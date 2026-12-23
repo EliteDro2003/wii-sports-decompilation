@@ -1,0 +1,37 @@
+#include <MetroTRK.h>
+
+asm u32 TRKAccessFile(int command, u32 handle, size_t* count, char* buffer) {
+    // clang-format off
+    nofralloc
+
+    twi 31, r0, 0 // always traps
+    blr
+    // clang-format on
+}
+
+asm u32 TRKOpenFile(int command, const char* path, u32 mode, u32* handle) {
+    // clang-format off
+    nofralloc
+
+    twi 31, r0, 0 // always traps
+    blr
+    // clang-format on
+}
+
+asm u32 TRKCloseFile(int command, u32 handle) {
+    // clang-format off
+    nofralloc
+
+    twi 31, r0, 0 // always traps
+    blr
+    // clang-format on
+}
+
+asm u32 TRKPositionFile(int command, u32 handle, u32* position, u32 mode) {
+    // clang-format off
+    nofralloc
+
+    twi 31, r0, 0 // always traps
+    blr
+    // clang-format on
+}

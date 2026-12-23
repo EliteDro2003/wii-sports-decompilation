@@ -997,7 +997,7 @@ config.libs = [
             Object(NonMatching, "MetroTRK/debugger/Os/dolphin/targcont.c"),
             Object(NonMatching, "MetroTRK/debugger/Os/dolphin/target_options.c"),
             Object(NonMatching, "MetroTRK/debugger/Os/dolphin/UDP_Stubs.c"),
-            Object(NonMatching, "MetroTRK/gamedev/main.c"),
+            Object(NonMatching, "MetroTRK/gamedev/main.c", extra_cflags=["-sdata 8"]),
             Object(NonMatching, "MetroTRK/gamedev/CircleBuffer.c"),
             Object(NonMatching, "MetroTRK/gamedev/MWCriticalSection_gc.c"),
         ],
