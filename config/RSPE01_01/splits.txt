@@ -2421,7 +2421,7 @@ revolution/BTE/main/bte_main.o:
 	.sdata      start:0x804BD908 end:0x804BD910
 	.sbss       start:0x804BF2B8 end:0x804BF2C0
 
-revolution/BTE/stack/btu/btu_task.o:
+revolution/BTE/stack/btu/btu_task.c:
 	.text       start:0x8010E6D8 end:0x8010EB28
 	.bss        start:0x8046CC90 end:0x8046CD18
 	.sdata      start:0x804BD910 end:0x804BD918
