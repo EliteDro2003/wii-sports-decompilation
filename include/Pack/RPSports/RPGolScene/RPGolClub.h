@@ -22,20 +22,49 @@ public:
     explicit RPGolClub(int type);
     virtual ~RPGolClub() = 0; // at 0x8
 
-    // NOTE: The arguments and the results are not known yet.
-    virtual void VF_0xC() = 0;  // at 0xC
-    virtual void VF_0x10() = 0; // at 0x10
-    virtual void VF_0x14() = 0; // at 0x14
-    virtual void VF_0x18() = 0; // at 0x18
-    virtual void VF_0x1C() = 0; // at 0x1C
-    virtual void VF_0x20() = 0; // at 0x20
-    virtual void VF_0x24() = 0; // at 0x24
-    virtual void VF_0x28() = 0; // at 0x28
-    virtual void VF_0x2C() = 0; // at 0x2C
-    virtual void VF_0x30() = 0; // at 0x30
-    virtual void VF_0x34() = 0; // at 0x34
-    virtual void VF_0x38() = 0; // at 0x38
-    virtual void VF_0x3C() = 0; // at 0x3C
+    // NOTE: The names of the virtual functions are guesses, made from their code.
+
+    /**
+     * @brief Makes the launch velocity and the spin of a shot
+     *
+     * @param power Shot power
+     * @param rDir Shot direction on the ground
+     * @param attr Ground attribute under the ball (not used by any club)
+     * @param[out] pVel Launch velocity
+     * @param[out] pSpin Spin
+     */
+    virtual void Shoot(f32 power, const RPGolVec2& rDir, u16 attr,
+                       RPGolVec3* pVel, f32* pSpin) = 0; // at 0xC
+    virtual void VF_0x10(f32 power, f32* pOut) = 0;      // at 0x10
+    /**
+     * @brief Gets the speed of a time inside the swing
+     */
+    virtual f32 VF_0x14(f32 start, f32 time) = 0; // at 0x14
+    /**
+     * @brief Converts the swing power to the shot power
+     *
+     * @param power Swing power
+     * @param attr Ground attribute under the ball
+     */
+    virtual f32 ToShotPower(f32 power, u16 attr) = 0; // at 0x18
+    /**
+     * @brief Converts the shot power to the swing power
+     *
+     * @param power Shot power
+     * @param attr Ground attribute under the ball
+     */
+    virtual f32 ToSwingPower(f32 power, u16 attr) = 0; // at 0x1C
+    virtual f32 VF_0x20(f32 power, u16 attr) = 0;      // at 0x20
+    virtual f32 VF_0x24(f32 power, u16 attr) = 0;      // at 0x24
+    virtual int GetMaxDistance() const = 0;            // at 0x28
+    virtual int GetDistance() const = 0;               // at 0x2C
+    virtual f32 VF_0x30() const = 0;                   // at 0x30
+    virtual f32 VF_0x34() const = 0;                   // at 0x34
+    virtual f32 VF_0x38() const = 0;                   // at 0x38
+    /**
+     * @brief Gets the power limit on the ground under the current player
+     */
+    virtual f32 GetPowerLimit() const = 0; // at 0x3C
 
     /**
      * @brief Gets the model that fits the current player
@@ -59,6 +88,8 @@ protected:
                   const RPGolVec2& rDir, RPGolVec3* pVel, f32* pSpin);
 
     static const f32 UNK_0_2; // 0.2, used by every club
+
+    enum { ATTR_NUM = 17 };
 
     int mType;            // at 0x4
     RPGolModel* mpModel1; // at 0x8

@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPSports/RPGolScene/RPGolDebugObject.h>
+#include <Pack/RPSports/RPGolScene/RPGolTypes.h>
 
 #include <egg/core.h>
 
@@ -26,7 +27,13 @@ public:
 
 public:
     // TODO: not mapped yet
-    char unk4[0x78 - 0x4]; // at 0x4
+    char unk4[0x40 - 0x4]; // at 0x4
+    RPGolVec2 mShotDir;    // at 0x40, direction of the shot on the ground
+    char unk48[0x54 - 0x48];
+    RPGolVec3 mBallPos; // at 0x54, start of the shot
+    char unk60[0x6C - 0x60];
+    u16 mGroundAttr; // at 0x6C, ground attribute under the ball
+    char unk6E[0x78 - 0x6E];
     int mScore;            // at 0x78, strokes on the current hole
     char unk7C[0x80 - 0x7C];
     bool unk80;            // at 0x80, selects the first model of the clubs
