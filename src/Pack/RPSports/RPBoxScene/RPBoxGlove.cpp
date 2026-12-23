@@ -588,11 +588,8 @@ void RPBoxGlove::DrawShadow() const {
     mpShadowTexture->DrawQuad(mtx, mShadowColor);
 }
 
-// NOTE: Only registers differ, the first three locals are below the loop
-// counter in the original. An inline member for the loop body, with the locals as
-// parameters, gives these registers but reads alpha too early. Tried: other
-// declaration orders and types, alpha by reference, inlines for parts of it, the
-// whole loop as an inline member, const, and helpers that set alpha (75 forms).
+// NOTE: The draw path has to be read without its getter, which sets the registers
+// of the first three locals.
 void RPBoxGlove::UserDraw() {
     BOOL isOwnView = mpBoxer->IsOwnView();
     BOOL isXluSnap = mpBoxer->IsXluSnap();
@@ -602,8 +599,7 @@ void RPBoxGlove::UserDraw() {
     mpBoxer->mpCamera->GetBoxerAlpha(&alpha);
     RPGrpModelManager::GetCurrent()
         ->GetDrawPathManager(0)
-        ->GetDrawPathXluSnap()
-        ->SetAlpha(alpha);
+        ->mpDrawPathXluSnap->SetAlpha(alpha);
 
     for (int i = 0; i <= EModel_GloveR; i++) {
         BOOL isSnap;
@@ -612,7 +608,7 @@ void RPBoxGlove::UserDraw() {
 
         if (isOwnView) {
             if (!isBodyVisible && static_cast<u32>(i) <= EModel_Body &&
-                RPBoxScene::GetInstance()->mIsXluSnap) {
+                RPBoxScene::GetInstance()->IsXluSnap()) {
                 isVisible = FALSE;
             }
 
