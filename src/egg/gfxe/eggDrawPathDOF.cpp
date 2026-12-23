@@ -83,10 +83,10 @@ static inline f32 ConvertViewZToDepth(const Screen& rScreen, f32 z) {
     f32 near = rScreen.GetNearZ();
     f32 far = rScreen.GetFarZ();
 
-    u32 depth = 16777215.0f * (1.0f + (viewZ * -near / (far - near) -
-                                       far * near / (far - near)) /
-                                          -viewZ);
-    return depth / 16777215.0f;
+    f32 depth = 1.0f + (viewZ * -near / (far - near) -
+                        far * near / (far - near)) /
+                           -viewZ;
+    return static_cast<u32>(16777215.0f * depth) / 16777215.0f;
 }
 
 void DrawPathDOF::internalCalc() {
@@ -161,6 +161,9 @@ void DrawPathDOF::internalDraw(u16 step) {
     }
 }
 
+// NOTE: Does not match yet. The original loads the near and far Z of the
+// GXSetFog call after its color. Locals for the arguments, a named color and an
+// inline helper around the call did not change that.
 void DrawPathDOF::internalDrawStandard(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
@@ -356,6 +359,9 @@ void DrawPathDOF::internalDrawStandard(u16 step) {
     }
 }
 
+// NOTE: Does not match yet. In the block that builds the quad matrix, the
+// original loads the screen height before the color, and 0.5f and 1.0f swap
+// registers. The order of the locals, named halves and helpers were tried.
 void DrawPathDOF::internalDrawLite(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
@@ -434,13 +440,16 @@ void DrawPathDOF::internalDrawLite(u16 step) {
                     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
                 }
 
-GXColor color = {255, 255, 255, 0};
-color.a = alpha;
-f32 scaleX = screen.GetWidth() * nw4r::math::FAbs(dist);
-f32 scaleY = screen.GetHeight() * nw4r::math::FAbs(dist);
-f32 scale = 0.5f * screen.GetSize().y * (1.0f / screen.GetTanFovy());
-nw4r::math::MTX34 mtx;
-PSMTXScale(mtx, scaleX / scale, scaleY / scale, 1.0f);
+                GXColor color = {255, 255, 255, 0};
+                color.a = alpha;
+
+                f32 scaleX = screen.GetWidth() * nw4r::math::FAbs(dist);
+                f32 scaleY = screen.GetHeight() * nw4r::math::FAbs(dist);
+                f32 scale =
+                    0.5f * screen.GetSize().y * (1.0f / screen.GetTanFovy());
+
+                nw4r::math::MTX34 mtx;
+                PSMTXScale(mtx, scaleX / scale, scaleY / scale, 1.0f);
                 PSMTXTransApply(mtx, mtx, 0.0f, 0.0f, -dist);
 
                 GXSetZCompLoc(mFlags & cFlag_ZCompBeforeTex ? GX_TRUE
