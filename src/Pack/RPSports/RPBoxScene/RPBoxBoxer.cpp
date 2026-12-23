@@ -2185,8 +2185,13 @@ void RPBoxHead::Calc() {
     RPBoxBodyPart::Calc();
 }
 
-// TODO: The registers of the inlined curve differ, and the original stores up.x
-// before it scales it. 30 forms tried.
+/**
+ * @brief Gets the sign of a value
+ */
+inline f32 GetSign(f32 value) {
+    return value > 0.0f ? 1.0f : -1.0f;
+}
+
 void RPBoxHead::VF_0x1C() {
     RPBoxBodyPart::VF_0x1C();
     PSMTXIdentity(mPoseMtx);
@@ -2200,8 +2205,7 @@ void RPBoxHead::VF_0x1C() {
         if (mNodFrame >= mNodLength) {
             mNodFrame = -1.0f;
         } else {
-            f32 length = mNodLength;
-            f32 ratio = sNodCurve.Get(mNodFrame / length);
+            f32 ratio = sNodCurve.GetValue(mNodFrame / mNodLength);
             if (ratio < 0.0f) {
                 ratio = 0.0f;
             } else if (ratio > 1.0f) {
@@ -2219,7 +2223,7 @@ void RPBoxHead::VF_0x1C() {
         if (move > amount && nw4r::math::FAbs(pWeave->mLean.z) > mNodLean) {
             f32 max = pWeave->mMove.z < 0.0f ? mNodMax.x : mNodMax.y;
             f32 end = RPBoxLerp(move, mNodMin.x, max);
-            mNodEnd.x = end * (pWeave->mMove.z > 0.0f ? 1.0f : -1.0f);
+            mNodEnd.x = end * GetSign(pWeave->mMove.z);
             amount = nw4r::math::FAbs(pWeave->mMove.z);
         }
 
@@ -2231,7 +2235,11 @@ void RPBoxHead::VF_0x1C() {
     }
 
     nw4r::math::VEC3 up;
-    up.x = mpBoxer->unkE4->mMtx._01;
+    const nw4r::math::MTX34& rMtx = mpBoxer->unkE4->mMtx;
+    up.x = rMtx._01;
+    // Overwritten below, but the original only matches when all three are read
+    up.y = rMtx._11;
+    up.z = rMtx._21;
     up.x *= 0.8f;
     up.y = 1.0f;
     up.z = 0.0f;
@@ -2637,13 +2645,6 @@ void RPBoxBody::Reset() {
     unk410 = 1.0f;
     mTilt = RPUtlDohMath::VEC3_ZERO;
     mpBlendHit->Reset();
-}
-
-/**
- * @brief Gets the sign of a value
- */
-inline f32 GetSign(f32 value) {
-    return value > 0.0f ? 1.0f : -1.0f;
 }
 
 // TODO: Only float registers differ, in the two signed curves of the angle. 45
