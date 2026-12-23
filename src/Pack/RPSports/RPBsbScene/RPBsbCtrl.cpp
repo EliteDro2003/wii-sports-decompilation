@@ -1451,6 +1451,17 @@ RPBsbPitch RPBsbCpuCtrl::CreateRenzokuPitch(const RPBsbPitchParam& rParam) {
     return pitch;
 }
 
+// Not in the final game (stripped by the linker), but its static vectors are
+// still in .bss. The name, the values and the number of vectors per array are
+// guesses.
+RPUtlVec3 RPBsbCtrlStripped(int idx) {
+    static RPUtlVec3 vectors[5] = {
+        RPUtlVec3(1.0f, 0.0f, -1.0f), RPUtlVec3(1.0f, 0.0f, -1.0f),
+        RPUtlVec3(1.0f, 0.0f, -1.0f), RPUtlVec3(1.0f, 0.0f, -1.0f),
+        RPUtlVec3(1.0f, 0.0f, -1.0f)};
+    return vectors[idx];
+}
+
 RPBsbPitch RPBsbCpuCtrl::CreateUchiwakePitch(const RPBsbPitchParam& rParam) {
     f32 speed = 3.28f;
     u8 isLeftHanded = rParam.isLeftHanded;
