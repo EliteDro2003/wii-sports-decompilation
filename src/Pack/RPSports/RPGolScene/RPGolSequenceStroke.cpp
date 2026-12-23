@@ -162,6 +162,14 @@ void RPGolSequenceStroke::HoleStart::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mHoleDemo);
 }
 
+static inline void SetParScores(RPGolLayoutManager* pLayout) {
+    int playerNum = RPGolPlayerManager::GetInstance()->GetPlayerNum();
+    for (int i = 0; i < playerNum; i++) {
+        int score = RPGolConfig::GetTotalParScore(i, FALSE);
+        pLayout->GetArg()->scores[i] = score;
+    }
+}
+
 void RPGolSequenceStroke::HoleDemo::Calc() {
     BeginStep();
 
@@ -175,10 +183,7 @@ void RPGolSequenceStroke::HoleDemo::Calc() {
         pLayout->GetArg()->noRanking = isFirst;
 
         int playerNum = RPGolPlayerManager::GetInstance()->GetPlayerNum();
-        for (int i = 0; i < playerNum; i++) {
-            int score = RPGolConfig::GetTotalParScore(i, FALSE);
-            pLayout->GetArg()->scores[i] = score;
-        }
+        SetParScores(pLayout);
 
         pLayout->Show(RPGolLayoutManager::ELayout_HoleDemo, true);
         pLayout->Show(RPGolLayoutManager::ELayout_PlayerRecord, true);
@@ -188,7 +193,8 @@ void RPGolSequenceStroke::HoleDemo::Calc() {
 
     bool skip = RPSysCoreController::getActiveController()->downTrigger(
         EGG::cCORE_BUTTON_A);
-    if (StepWhile(RPGolCameraManager::GetInstance()->IsDemo(), skip)) {
+    bool demo = RPGolCameraManager::GetInstance()->IsDemo();
+    if (StepWhile(demo, skip)) {
         return;
     }
 
@@ -232,7 +238,8 @@ void RPGolSequenceStroke::PlayerChange::Calc() {
             RPGolLayoutManager::ELayout_PlayerChange, true);
     }
 
-    if (StepWhile(!IsLayoutFinished(RPGolLayoutManager::ELayout_PlayerChange), false)) {
+    if (StepWhile(!IsLayoutFinished(RPGolLayoutManager::ELayout_PlayerChange),
+                  false)) {
         return;
     }
 
@@ -423,15 +430,36 @@ void RPGolSequenceStroke::CupIn::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mNextShot);
 }
 
+static inline void StartApproachSe() {
+    RPGolBall* pBall = GetBall();
+    int par = RPGolConfig::GetCurrentPar();
+    int score = GetPlayer()->mScore;
+    f32 dist = GetBall()->GetCupDistance();
+    if (!GetPlayer()->IsOnGreen() && score - par <= -1) {
+        if (dist < 30.0f) {
+            RPSndAudioMgr::GetInstance()->startSystemSe(
+                VOICE_TR_NiceApproach);
+        } else if (pBall->IsOnGreen()) {
+            RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_NiceOn);
+        }
+    }
+}
+
+static inline f32 GetPinDist(const RPGolBall* pBall) {
+    const RPGolVec3& rPos = pBall->GetPos();
+    const RPGolVec3& rPin = RPGolFieldManager::GetInstance()->GetPinPos();
+    return nw4r::math::FSqrt(DistSqXZ(rPos, rPin));
+}
+
+// NOTE: Not matching yet. The ball and its position have swapped registers. The
+// order of the declarations and other inline helpers did not fix it.
 void RPGolSequenceStroke::ShotResult::Calc() {
     BeginStep();
 
     if (Step() && NextStep()) {
         RPGolBall* pBall = GetBall();
         RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
-        const RPGolVec3& rPos = pBall->GetPos();
-        const RPGolVec3& rPin = RPGolFieldManager::GetInstance()->GetPinPos();
-        pArg->SetShotDistance(nw4r::math::FSqrt(DistSqXZ(rPos, rPin)));
+        pArg->SetShotDistance(GetPinDist(pBall));
         pArg->mIsFeet = pBall->IsOnGreen();
         pArg->mIsOutOfRange = false;
         pArg->mIsTryAgain = false;
@@ -443,18 +471,7 @@ void RPGolSequenceStroke::ShotResult::Calc() {
             RPSndAudioMgr::GetInstance()->startWaveSound(FANFARE_BallStop);
         }
 
-        pBall = GetBall();
-        int par = RPGolConfig::GetCurrentPar();
-        int score = GetPlayer()->mScore;
-        f32 dist = GetBall()->GetCupDistance();
-        if (!GetPlayer()->IsOnGreen() && score - par <= -1) {
-            if (dist < 30.0f) {
-                RPSndAudioMgr::GetInstance()->startSystemSe(
-                    VOICE_TR_NiceApproach);
-            } else if (pBall->IsOnGreen()) {
-                RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_NiceOn);
-            }
-        }
+        StartApproachSe();
 
         GetPlayer()->StartLowSe();
     }
@@ -594,8 +611,9 @@ void RPGolSequenceStroke::Scorecard::Calc() {
     if (Step() && NextStep()) {
         GetSequence()->SetupScorecard();
     }
-    if (StepWhile(!IsLayoutFinished(RPGolLayoutManager::ELayout_BwgGlfScorecard),
-                  false)) {
+    if (StepWhile(
+            !IsLayoutFinished(RPGolLayoutManager::ELayout_BwgGlfScorecard),
+            false)) {
         return;
     }
     if (StepFrame(1, false)) {
@@ -620,8 +638,9 @@ void RPGolSequenceStroke::FinalResult::Calc() {
         int playerNum = RPGolPlayerManager::GetInstance()->GetPlayerNum();
         holeNum = RPGolConfig::GetHoleNum();
         for (i = 0; i < playerNum; i++) {
-            RPSportsPlayerMgr::GetInstance()->GetPlayer(i)->AddStandardPlayCount(
-                holeNum);
+            RPSportsPlayerMgr::GetInstance()
+                ->GetPlayer(i)
+                ->AddStandardPlayCount(holeNum);
         }
 
         GetSequence()->UpdateAceCount();
@@ -685,6 +704,9 @@ void RPGolSequenceStroke::ShowResult() {
     pLayout->GetArg()->mResult = result;
 }
 
+// NOTE: Not matching yet. The start of the score row and the row itself have
+// swapped registers. The order of the declarations and inline helpers did not
+// fix it.
 void RPGolSequenceStroke::SetupScorecard() {
     RPGolLayoutManager* pLayout = RPGolLayoutManager::GetInstance();
     pLayout->Show(RPGolLayoutManager::ELayout_BwgGlfScorecard, true);
@@ -726,6 +748,17 @@ void RPGolSequenceStroke::SetupScorecard() {
     }
 }
 
+/**
+ * @brief Gets the skill points for a score, which halve every two strokes
+ */
+static inline f32 GetSkillGain(f32 diff) {
+    f32 gain = Pow(2.0f, -diff / 2.0f);
+    gain *= 30.0f;
+    return gain;
+}
+
+// NOTE: The function matches, but the original has 30.0f before 0.125f in the
+// constant pool.
 void RPGolSequenceStroke::UpdateSkillLevel() {
     RPSportsLytSkillGraph* pGraph =
         RPSportsBaseScene::GetInstance()->GetLytSkillGraph();
@@ -736,9 +769,7 @@ void RPGolSequenceStroke::UpdateSkillLevel() {
         for (int j = 0; j < RPGolConfig::GetHoleNum(); j++) {
             f32 score = RPGolConfig::GetParScore(j, i);
             f32 diff = score - RPGolConfig::GetHole(j) / 8.0f;
-            f32 add = Pow(2.0f, -diff / 2.0f);
-            add *= 30.0f;
-            level = 0.97f * level + add;
+            level = 0.97f * level + GetSkillGain(diff);
         }
         pGraph->SetSkillLevel(i, level);
     }
@@ -840,6 +871,8 @@ void RPGolSequenceStroke::RequestEndSe() {
     RPGolSequenceManager::ResetFrame();
 }
 
+// NOTE: Not matching yet, only the registers of the locals differ. The order of
+// the declarations and direct member accesses did not fix it.
 void RPGolSequenceStroke::CalcMoveSe() {
     RPGolBall* pBall = GetBall();
     RPGolPlayer* pPlayer = GetPlayer();
