@@ -30,7 +30,7 @@ public:
     void fn_802B02A8(BOOL near);
     void fn_802B02F8();
     void SetDrawOrder(int order);
-    void fn_802B03B8(const RPGolBall* pBall);
+    void fn_802B03B8(RPGolBall* pBall);
     void LoadResource(int player);
 
 private:

@@ -145,8 +145,14 @@ private:
 
     /**
      * @brief Chooses a power inside a range of powers that end in the cup
+     *
+     * @param t Position in the range (0 to 1)
      */
-    static int GetRangeIndex(f32 start, f32 end);
+    static int GetRangeIndex(f32 t, f32 start, f32 end);
+    /**
+     * @brief Gets the position in the range from the distance to the cup
+     */
+    static f32 GetRangeRate();
 
     /**
      * @brief Shows the ground of the shot in the layout
