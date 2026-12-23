@@ -165,6 +165,7 @@ void DrawPathDOF::internalDraw(u16 step) {
 // GXSetFog call after its color. Locals for the arguments, a named color and an
 // inline helper around the call did not change that. Getters that return a
 // reference move the loads there, but in the other order (4 lines differ).
+// The getters do return by value: with references four linked units break.
 void DrawPathDOF::internalDrawStandard(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
@@ -364,6 +365,9 @@ void DrawPathDOF::internalDrawStandard(u16 step) {
 // builds the quad matrix: "cot", "height" and the absolute distance rotate.
 // Tried: the order of the locals, a local for the distance, integer sizes,
 // references and an inline helper for the scale.
+// Reading the tangent directly instead of through its getter, with the cotangent
+// and half the height in locals after "scaleX" and "scaleY", leaves one swap
+// (the cotangent and the absolute distance). The member is not accessible here.
 void DrawPathDOF::internalDrawLite(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
