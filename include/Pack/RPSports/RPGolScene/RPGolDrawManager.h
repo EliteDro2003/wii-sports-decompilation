@@ -10,6 +10,7 @@
 // Forward declarations
 class RPGolCameraBase;
 class RPGrpScreen;
+class RPGrpShadowTexture;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -52,7 +53,7 @@ public:
 
     void LoadResource();
     /**
-     * @brief Loads the bloom settings
+     * @brief Loads the material settings (the name is a wrong early guess)
      */
     void LoadBloom();
     void Calc();
@@ -67,9 +68,67 @@ public:
      */
     void SetCamera(const RPGolCameraBase* pCamera);
     /**
+     * @name Cameras of the other views
+     */
+    /**@{*/
+    void SetMapCamera(const RPGolCameraBase* pCamera);
+    void SetBaseCamera(const RPGolCameraBase* pCamera);
+    void SetSmallCamera(const RPGolCameraBase* pCamera);
+    /**@}*/
+    /**
+     * @brief Copies the field of view of a camera to the main view
+     */
+    void SetFovy(RPGolCameraBase* pCamera);
+    /**
+     * @brief Copies the field of view of a camera to the small view
+     */
+    void SetSmallFovy(RPGolCameraBase* pCamera);
+
+    /**
+     * @brief Sets a shadow texture of the main view
+     */
+    void SetShadowTexture(int idx, RPGrpShadowTexture* pTexture);
+
+    /**
+     * @brief Gets the scale at which an area fits into the map
+     *
+     * @param width Width of the area
+     * @param height Height of the area
+     * @param scale Factor for both sizes
+     * @param min Smallest result
+     */
+    f32 CalcMapScale(f32 width, f32 height, f32 scale, f32 min);
+    void SetMapScale(f32 scale);
+    /**
+     * @brief Moves the map view to its layout pane
+     */
+    void PlaceMap();
+    /**
+     * @brief Moves the small view to its layout pane
+     */
+    void PlaceSmall();
+
+    /**
+     * @brief Tests whether the map and the small view are hidden
+     */
+    BOOL IsHideMap() const;
+
+    /**
      * @brief Makes the next update set the alpha at once
      */
     void ResetAlpha();
+
+    // NOTE: Name is a guess (RPGolTree).
+    /**
+     * @brief Lowers the target alpha of this frame
+     *
+     * @param alpha Highest alpha to allow
+     */
+    void LimitAlpha(int alpha) {
+        if (alpha < mTargetAlpha) {
+            mTargetAlpha = alpha;
+        }
+    }
 
     RPGrpScreen* GetMainScreen() const {
         return mpMainScreen;

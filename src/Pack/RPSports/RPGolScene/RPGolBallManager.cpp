@@ -7,7 +7,6 @@
 
 // TODO: These belong to other units that have no header yet.
 extern "C" {
-const RPGolVec3& fn_80292294(RPGolFieldManager* pManager); // cup position
 BOOL fn_8028ED9C();
 }
 
@@ -133,7 +132,7 @@ void RPGolBallManager::Calc() {
         BOOL near =
             nw4r::math::VEC3DistSq(
                 &mpCurrentBall->GetPos(),
-                &fn_80292294(RPGolFieldManager::GetInstance())) < 10000.0f;
+                &RPGolFieldManager::GetInstance()->GetPinPos()) < 10000.0f;
         for (int i = 0; i < 4; i++) {
             mpBalloons[i].fn_802B02A8(mBalls[i].IsOnGreen() && near);
         }

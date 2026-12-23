@@ -19,6 +19,11 @@ public:
             pRenderer->getDrawPathBase(EGG::ScnRenderer::cDrawPath_SV));
     }
 
+    // NOTE: Name is a guess (RPGolDrawManager).
+    void SetColor(const GXColor& rColor) {
+        mpSV->setColor(rColor);
+    }
+
 private:
     EGG::DrawPathShadowVolume* mpSV; // at 0xC
 };

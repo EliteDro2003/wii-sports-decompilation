@@ -122,6 +122,9 @@ public:
     const RPGolVec3& GetPos() const {
         return *mpPos;
     }
+    f32 GetFovy() const {
+        return mView.fovy;
+    }
     RPGrpCamera* GetCamera() const {
         return mpCamera;
     }

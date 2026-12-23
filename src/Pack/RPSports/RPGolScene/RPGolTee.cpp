@@ -4,7 +4,7 @@
 
 RPGolTee::RPGolTee() : unk50(0) {}
 
-void RPGolTee::SetPlacement(const Placement* pPlacement) {
+void RPGolTee::SetPlacement(Placement* pPlacement) {
     RPGolModel::SetPlacement(pPlacement);
     mpPos->y += RPGolBall::fn_8029792C();
 }

@@ -32,18 +32,14 @@ void RPGolMath::SubXZ(RPGolVec2* pOut, const RPGolVec2& rFrom,
     pOut->y = z;
 }
 
-// TODO: The inlined copies match, but this one loads the 0.0f of FSqrt too
-// early. Tried: local copies, a hand-written square root, inline helpers for
-// the length and the scale, and a two-argument helper.
-void RPGolMath::Normalize(RPGolVec2* pVec) {
+f32 RPGolMath::Normalize(RPGolVec2* pVec) {
     f32 len = nw4r::math::VEC2Len(pVec);
-    if (len < NW4R_MATH_FLT_MIN) {
-        return;
+    if (!(len < NW4R_MATH_FLT_MIN)) {
+        f32 inv = 1.0f / len;
+        pVec->x *= inv;
+        pVec->y *= inv;
     }
-
-    f32 inv = 1.0f / len;
-    pVec->x *= inv;
-    pVec->y *= inv;
+    return len;
 }
 
 void RPGolMath::FromAngle(RPGolVec2* pOut, f32 rad) {

@@ -21,6 +21,21 @@ struct RPGolVec2 : public nw4r::math::VEC2 {
     f32 LenSq() const {
         return x * x + y * y;
     }
+
+    void Set(f32 fx, f32 fy) {
+        x = fx;
+        y = fy;
+    }
+    f32 Dot(const RPGolVec2& rRhs) const {
+        return x * rRhs.x + y * rRhs.y;
+    }
+
+    RPGolVec2 operator+(const RPGolVec2& rRhs) const {
+        return RPGolVec2(x + rRhs.x, y + rRhs.y);
+    }
+    RPGolVec2 operator*(f32 scale) const {
+        return RPGolVec2(x * scale, y * scale);
+    }
 };
 
 /**
@@ -47,15 +62,37 @@ struct RPGolVec3 : public nw4r::math::VEC3 {
         z += rDir.z * dist;
     }
 
+    f32 LenSq() const {
+        return nw4r::math::VEC3LenSq(this);
+    }
+
     RPGolVec3 operator-(const RPGolVec3& rRhs) const {
         RPGolVec3 out;
         nw4r::math::VEC3Sub(&out, this, &rRhs);
+        return out;
+    }
+    RPGolVec3 operator+(const RPGolVec3& rRhs) const {
+        RPGolVec3 out;
+        nw4r::math::VEC3Add(&out, this, &rRhs);
         return out;
     }
     RPGolVec3 operator*(f32 scale) const {
         RPGolVec3 out;
         nw4r::math::VEC3Scale(&out, this, scale);
         return out;
+    }
+
+    RPGolVec3& operator+=(const RPGolVec3& rRhs) {
+        nw4r::math::VEC3Add(this, this, &rRhs);
+        return *this;
+    }
+    RPGolVec3& operator-=(const RPGolVec3& rRhs) {
+        nw4r::math::VEC3Sub(this, this, &rRhs);
+        return *this;
+    }
+    RPGolVec3& operator*=(f32 scale) {
+        nw4r::math::VEC3Scale(this, this, scale);
+        return *this;
     }
 };
 
@@ -67,6 +104,10 @@ struct RPGolDir {
     RPGolDir() {}
     RPGolDir(const RPGolVec3& rX, const RPGolVec3& rY, const RPGolVec3& rZ)
         : x(rX), y(rY), z(rZ) {}
+    explicit RPGolDir(const RPGolVec3& rScale)
+        : x(rScale.x, 0.0f, 0.0f),
+          y(0.0f, rScale.y, 0.0f),
+          z(0.0f, 0.0f, rScale.z) {}
     ~RPGolDir() {}
 
     void SetIdentity() {

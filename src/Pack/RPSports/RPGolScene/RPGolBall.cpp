@@ -17,6 +17,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolRumble.h>
 #include <Pack/RPSports/RPGolScene/RPGolSwing.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlInline.h>
+#include <Pack/RPSports/RPGolScene/RPGolUtlMtx.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlMtx2.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlVec.h>
 
@@ -27,7 +28,6 @@
 // TODO: These belong to other units that have no header yet.
 extern "C" {
 // RPGolFieldManager
-const RPGolVec3& fn_80292294(RPGolFieldManager* pManager); // cup position
 const RPGolVec3& fn_802922EC(RPGolFieldManager* pManager); // tee position
 void fn_80290B44(RPGolFieldManager* pManager, f32 power);
 void fn_80291044(RPGolFieldManager* pManager, int target, const RPGolVec3& rVec,
@@ -45,32 +45,14 @@ int fn_802911D0(RPGolFieldManager* pManager, const RPGolVec3& rPos,
                 RPGolVec3* pNormal, f32* pDepth, f32 radius); // tree collision
 void fn_8029128C(RPGolFieldManager* pManager, RPGolVec3* pWind, f32 height);
 
-// RPGolKColManager
-void fn_802AA6B0();
-u16 fn_802AA614(RPGolKColManager* pManager, const RPGolVec3& rPos, u16 attr);
-void fn_802A599C(RPGolKColManager* pManager, const RPGolVec3& rPos, f32 radius);
-BOOL fn_802A58A8(RPGolKColManager* pManager, f32* pDepth, RPGolVec3* pNormal,
-                 u16* pAttr, BOOL unk);
-BOOL fn_802A3DE4(RPGolKColManager* pManager, const RPGolVec2& rPos,
-                 RPGolVec3* pPos, RPGolVec3* pNormal, u16* pAttr, u32* pFlags);
-extern const u32 lbl_804C4454; // attributes on which a ball can rest
-extern const u32 lbl_804C4458; // attributes on which a ball bounces
 
 // Others
-void fn_80295B24(RPGolDir* pDir);              // RPGolUtlMtx, normalizes
 f32 fn_8029683C(f32 x, f32 min, f32 max);      // clamp
 void fn_802A0164(RPGolPlayer* pPlayer, BOOL enable);
 void fn_802A01A0(RPGolPlayer* pPlayer, BOOL enable);
 void fn_802AC1C4(const RPGolVec3& rPos, int part, int target);
 f32 fn_802B2A40(RPGolSwing* pSwing, int unk);
-extern RPGolDir lbl_804A893C; // RPGolUtlMtx, identity
 }
-
-// TODO: Use RPGolKColManager when its header is mapped.
-struct RPGolKColManagerView {
-    char unk0[0x1C];
-    f32 minHeight; // at 0x1C, lowest point of the course
-};
 
 static const char* sBallResource = "G3D/glf_ball1.brres";
 static const char* sBallModel = "glf_ball1";
@@ -109,7 +91,7 @@ static inline f32 Split(const RPGolVec3& rVec, const RPGolVec3& rNormal,
 
 static inline BOOL IsInCupImpl(u16 attr, f32 y) {
     if ((attr == 10 || attr == 11) &&
-        y < fn_80292294(RPGolFieldManager::GetInstance()).y) {
+        y < RPGolFieldManager::GetInstance()->GetPinPos().y) {
         return TRUE;
     }
     return FALSE;
@@ -502,7 +484,7 @@ void RPGolBall::Predict(int frame, BOOL copy) {
             mCupInFrame = mSimFrame;
         }
 
-        const RPGolVec3& rCup = fn_80292294(RPGolFieldManager::GetInstance());
+        const RPGolVec3& rCup = RPGolFieldManager::GetInstance()->GetPinPos();
         if (DistSqXZ(mSimPos, rCup) < DistSqXZ(mNearestPos, rCup)) {
             mNearestPos = mSimPos;
             mNearestFrame = mSimFrame;
@@ -559,10 +541,6 @@ void RPGolBall::CalcSwing() {
         spSimBall->CopyPrediction(this, NULL);
         mpSwing = NULL;
     }
-}
-
-static inline f32 GetMinHeight(const RPGolKColManager* pKCol) {
-    return reinterpret_cast<const RPGolKColManagerView*>(pKCol)->minHeight;
 }
 
 static inline void StartSplash(const RPGolVec3& rPos) {
@@ -672,22 +650,22 @@ void RPGolBall::fn_80299528() {
             mNormal = RPGolUtlVec::Y;
         }
     } else {
-        if (!(1 << mAttr & lbl_804C4454)) {
+        if (!(1 << mAttr & RPGolKColManager::MASK_BALL)) {
             mAttr = 4;
         }
         if (!mIsSimulated) {
-            mAttr = fn_802AA614(RPGolKColManager::GetInstance(), *mpPos, mAttr);
+            mAttr = RPGolKColManager::GetInstance()->CheckBunker(*mpPos, mAttr);
         }
         if (!mIsSimulated && mAttr == 6) {
             RPGolVec3 pos(*mpPos);
             RPGolVec3 normal(RPGolUtlVec::Y);
-            RPGolDir dir(lbl_804A893C);
+            RPGolDir dir(RPGolUtlMtx::IDENTITY);
             RPGolVec2 xz;
             RPGolMath::GetXZ(&xz, pos);
-            fn_802A3DE4(RPGolKColManager::GetInstance(), xz, &pos, &normal,
+            RPGolKColManager::GetInstance()->FindGround(xz, &pos, &normal,
                         NULL, NULL);
             dir.y = normal;
-            fn_80295B24(&dir);
+            RPGolUtlMtx::Normalize(&dir);
             mMarker.GetPos() = pos;
             mMarker.GetDir() = dir;
             mMarker.SetScale(RPGolVec3(1.35f, 0.6f, 1.35f));
@@ -769,7 +747,7 @@ void RPGolBall::fn_80298E70(BOOL last) {
     }
 
     if (mRestCount > 20) {
-        if (1 << mAttr & lbl_804C4454) {
+        if (1 << mAttr & RPGolKColManager::MASK_BALL) {
             StopImpl(last);
         } else {
             mRestCount = 0;
@@ -909,7 +887,7 @@ BOOL RPGolBall::fn_802985B8(BOOL last) {
 
         RPGolVec2 dir;
         RPGolMath::SubXZ(&dir, *mpPos,
-                         fn_80292294(RPGolFieldManager::GetInstance()));
+                         RPGolFieldManager::GetInstance()->GetPinPos());
         RPGolMath::Normalize(&dir);
         dir.x *= 0.013f;
         dir.y *= 0.013f;
@@ -958,7 +936,7 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
     RPGolVec3 across;
     RPGolVec3 normal;
 
-    fn_802A599C(pKCol, *mpPos, 0.5f);
+    pKCol->StartBlock(*mpPos, 0.5f);
 
     RPGolVec3 axis(0.0f, 0.0f, 0.0f);
     f32 impactSum = 0.0f;
@@ -966,14 +944,14 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
     f32 depth;
     u16 attr;
     while (TRUE) {
-        if (!fn_802A58A8(pKCol, &depth, &normal, &attr, TRUE)) {
+        if (!pKCol->Next(&depth, &normal, &attr, TRUE)) {
             break;
         }
         if (attr == 0) {
             continue;
         }
 
-        if (!(1 << attr & lbl_804C4458)) {
+        if (!(1 << attr & RPGolKColManager::MASK_BALL_MOVE)) {
             switch (attr) {
             case 7: {
                 if (mState != EState_Normal) {
@@ -1131,7 +1109,7 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
     }
 
     if (mState == EState_Normal &&
-        mpPos->y < GetMinHeight(RPGolKColManager::GetInstance()) - 100.0f) {
+        mpPos->y < RPGolKColManager::GetInstance()->GetMinHeight() - 100.0f) {
         maxAttr = 4;
         Stop();
     }
@@ -1144,7 +1122,7 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
         RPGolVec3 ground;
         u16 groundAttr;
         u32 flags;
-        if (fn_802A3DE4(pKCol, xz, &ground, NULL, &groundAttr, &flags)) {
+        if (pKCol->FindGround(xz, &ground, NULL, &groundAttr, &flags)) {
             if (flags & 0x20) {
                 mState = EState_OB;
             }
@@ -1210,7 +1188,7 @@ void RPGolBall::Stop() {
 // and this in r28. Tried about 30 orders of the declarations, getters for the
 // position and forms of RPGolRing::GetLast.
 BOOL RPGolBall::fn_802974B0(RPGolVec3* pPos, u16* pAttr) {
-    const RPGolVec3& rCup = fn_80292294(RPGolFieldManager::GetInstance());
+    const RPGolVec3& rCup = RPGolFieldManager::GetInstance()->GetPinPos();
 
     RPGolVec2 dir;
     RPGolMath::SubXZ(&dir, rCup, mGroundPos);
@@ -1227,7 +1205,7 @@ BOOL RPGolBall::fn_802974B0(RPGolVec3* pPos, u16* pAttr) {
         RPGolVec2 xz;
         RPGolMath::GetXZ(&xz, pos);
         u16 attr;
-        if (fn_802A3DE4(pKCol, xz, &pos, NULL, &attr, NULL)) {
+        if (pKCol->FindGround(xz, &pos, NULL, &attr, NULL)) {
             spPosRing->Push(pos);
             spFlagRing->Push(1 << attr & (1 << 1 | 1 << 2 | 1 << 6 | 1 << 9 |
                                           1 << 15));
@@ -1330,7 +1308,7 @@ BOOL RPGolBall::IsOnTee() const {
 
 f32 RPGolBall::GetCupDistance() const {
     const RPGolVec3& rPos = *mpPos;
-    const RPGolVec3& rCup = fn_80292294(RPGolFieldManager::GetInstance());
+    const RPGolVec3& rCup = RPGolFieldManager::GetInstance()->GetPinPos();
     RPGolVec2 diff(rPos.x - rCup.x, rPos.z - rCup.z);
     return nw4r::math::FSqrt(diff.LenSq());
 }

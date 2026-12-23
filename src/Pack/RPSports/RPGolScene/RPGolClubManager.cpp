@@ -20,6 +20,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolRumble.h>
 #include <Pack/RPSports/RPGolScene/RPGolSound.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlInline.h>
+#include <Pack/RPSports/RPGolScene/RPGolUtlMtx.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlVec.h>
 
 #include <nw4r/math.h>
@@ -27,18 +28,11 @@
 
 // TODO: These belong to other units that have no header yet.
 extern "C" {
-// RPGolFieldManager
-const RPGolVec3& fn_80292294(RPGolFieldManager* pManager); // cup position
-// RPGolUtlMtx
-void fn_802955D0(RPGolDir* pOut, const RPGolVec3& rUp, const RPGolVec3& rDir);
 // RPGolPlayer
 f32 fn_8029E6D8(const RPGolPlayer* pPlayer);
 f32 fn_8029E760(const RPGolPlayer* pPlayer); // distance to the cup
 // RPGolPlayerManager
 void fn_802A2798(RPGolPlayerManager* pManager);
-// RPGolKColManager
-BOOL fn_802A3DE4(RPGolKColManager* pManager, const RPGolVec2& rXZ,
-                 RPGolVec3* pPos, RPGolVec3* pNormal, u16* pAttr, u32* pFlags);
 }
 
 // TODO: Use the layout classes when their headers are mapped.
@@ -409,11 +403,11 @@ void RPGolClubManager::StartShotEffect(f32 power, u16 attr, BOOL noSwing,
         RPGolMath::GetXZ(&xz, pos);
         RPGolVec3 ground;
         RPGolVec3 normal;
-        fn_802A3DE4(RPGolKColManager::GetInstance(), xz, &ground, &normal, NULL,
+        RPGolKColManager::GetInstance()->FindGround(xz, &ground, &normal, NULL,
                     NULL);
 
         RPGolPose pose;
-        fn_802955D0(&pose.dir, normal, dir);
+        RPGolUtlMtx::FromUpDir(&pose.dir, normal, dir);
         pose.pos = ground;
         pose.pos.AddScaled(normal, -radius);
 
@@ -630,7 +624,7 @@ done:
             error = 0.0f;
         } else {
             const RPGolVec3& rCup =
-                fn_80292294(RPGolFieldManager::GetInstance());
+                RPGolFieldManager::GetInstance()->GetPinPos();
             RPGolVec2 diff(pos.x - rCup.x, pos.z - rCup.z);
             error = nw4r::math::FSqrt(diff.LenSq());
             if (attr == 2) {
