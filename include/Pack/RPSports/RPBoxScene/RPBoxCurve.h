@@ -42,75 +42,49 @@ public:
 
     /**
      * @brief Gets the value of a curve at a frame
-     * @details NOTE: The order of the parameters and of the declarations picks
-     * the registers where this is inlined. The order of the assignments picks
-     * the order of the instructions. Get does not call this: the registers of
-     * its callers only match when it reads the keys itself.
+     * @details NOTE: The same formula as Get, which does not call this: the
+     * registers of its callers only match when it reads the keys itself.
      */
     static f32 Calc(f32 frame, f32 endFrame, f32 endSlope, f32 startSlope,
                     f32 endValue, f32 startFrame, f32 startValue) {
-        f32 base, rate, sum, delta, result, diff, span, t, t2, a, twice, blend,
-            slope;
+        f32 diff, range, t, t2, a, base, sum;
         diff = frame - startFrame;
-        delta = startValue - endValue;
-        span = endFrame - startFrame;
-        t = diff / span;
+        range = endFrame - startFrame;
+        t = diff / range;
         t2 = t * t;
-        twice = t + t;
+        sum = t + t;
         a = t2 - t;
+        range = startValue - endValue;
+        base = sum * a - t2;
         sum = startSlope * a + startSlope;
-        blend = twice * a - t2;
-        rate = endSlope * a + sum;
-        slope = t * startSlope - rate;
-        base = blend * delta + startValue;
-        result = base - diff * slope;
-        return result;
+        base = base * range + startValue;
+        sum = endSlope * a + sum;
+        sum = t * startSlope - sum;
+        sum = base - diff * sum;
+        return sum;
     }
 
     /**
      * @brief Gets the value at a frame
+     * @details NOTE: The declaration order and the two reused locals (range and
+     * sum) pick the registers where this is inlined.
      */
     f32 Get(f32 frame) const {
-        f32 base, rate, sum, delta, result, diff, t, t2, a, twice, blend, slope;
+        f32 diff, range, t, t2, a, base, sum;
         diff = frame - mStart.frame;
-        t = diff / (mEnd.frame - mStart.frame);
+        range = mEnd.frame - mStart.frame;
+        t = diff / range;
         t2 = t * t;
-        twice = t + t;
+        sum = t + t;
         a = t2 - t;
-        delta = mStart.value - mEnd.value;
+        range = mStart.value - mEnd.value;
+        base = sum * a - t2;
         sum = mStart.slope * a + mStart.slope;
-        blend = twice * a - t2;
-        rate = mEnd.slope * a + sum;
-        slope = t * mStart.slope - rate;
-        base = blend * delta + mStart.value;
-        result = base - diff * slope;
-        return result;
-    }
-
-    /**
-     * @brief Gets the value at a frame
-     * @details NOTE: The same as Get, with a local for the length of the
-     * curve. RPBoxPosture only matches with the local, and RPBoxPunch only
-     * without it, so there are two functions here. The original may have had
-     * one that fits both. The name is a guess.
-     */
-    f32 GetValue(f32 frame) const {
-        f32 base, rate, sum, delta, result, diff, span, t, t2, a, twice, blend,
-            slope;
-        diff = frame - mStart.frame;
-        span = mEnd.frame - mStart.frame;
-        t = diff / span;
-        t2 = t * t;
-        twice = t + t;
-        a = t2 - t;
-        delta = mStart.value - mEnd.value;
-        sum = mStart.slope * a + mStart.slope;
-        blend = twice * a - t2;
-        rate = mEnd.slope * a + sum;
-        slope = t * mStart.slope - rate;
-        base = blend * delta + mStart.value;
-        result = base - diff * slope;
-        return result;
+        base = base * range + mStart.value;
+        sum = mEnd.slope * a + sum;
+        sum = t * mStart.slope - sum;
+        sum = base - diff * sum;
+        return sum;
     }
 };
 

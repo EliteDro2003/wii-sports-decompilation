@@ -154,6 +154,11 @@ static inline f32 GetRateMax1(u8 value) {
     return rate;
 }
 
+// NOTE: Guessed helper
+static inline f32 GetDistance(f32 a, f32 b) {
+    return nw4r::math::FAbs(a - b);
+}
+
 static inline f32 RandF(f32 max) {
     return max * RPUtlRandom::getF32();
 }
@@ -839,8 +844,8 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
 }
 
 // NOTE: Not matching. Only float registers differ, in the reach test of the
-// dodge and in the test against mParam.attack (15 instructions). Own locals,
-// other orders and inline helpers for the distance were tried.
+// dodge (5 instructions). About 130 forms were tried: helpers for the distance,
+// other declaration orders, reused locals and other parameters of GetReach.
 void RPBoxCtrlCpu::Think() {
     RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
     f32 frame = pBoxer->mActionMgr.GetFrame();
@@ -860,10 +865,9 @@ void RPBoxCtrlCpu::Think() {
 
             if (mpCtrl->mpBoxer->IsAction(13)) {
                 if (IS_CHANCE(mParam.dodge)) {
-                    const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
-                    f32 target = GetFoeLeanX(pSelf);
-                    f32 diff = GetDiff(GetLeanX(pSelf), target);
-                    if (nw4r::math::FAbs(diff) > GetReach(target)) {
+                    f32 target = GetFoeLeanX(mpCtrl->mpBoxer);
+                    f32 dist = GetDistance(GetLeanX(mpCtrl->mpBoxer), target);
+                    if (dist > GetReach(target)) {
                         mStateMgr.ChangeState(EState_Attack);
                     } else {
                         mStateMgr.ChangeState(EState_Dodge);
@@ -893,9 +897,9 @@ void RPBoxCtrlCpu::Think() {
                 }
             }
 
-            f32 rate = GetRate(mParam.attack);
-            if (mpCtrl->mpBoxer->mpOpponent->unk10C <=
-                    rate * RPUtlRandom::getF32() &&
+            f32 chance = RandF(GetRate(mParam.attack));
+            f32 lean = mpCtrl->mpBoxer->mpOpponent->unk10C;
+            if (lean <= chance &&
                 IS_CHANCE(mParam.startNear)) {
                 const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
                 f32 target = GetFoeLeanX(pSelf);

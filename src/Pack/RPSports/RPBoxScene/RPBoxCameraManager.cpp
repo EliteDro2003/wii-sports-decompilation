@@ -12,6 +12,7 @@
 #include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
 
 #include <egg/gfxe.h>
+#include <egg/math.h>
 
 static RPBoxCurve sCurveReplay(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
 
@@ -266,9 +267,6 @@ inline void SetMtxAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3* pX,
     }
 }
 
-// NOTE: Float registers around the inlined curve differ, although the curve
-// itself matches in other units. The original also keeps the addresses of target.y and target.z in
-// registers.
 void RPBoxCameraReplay::CalcScene(u16 no, f32 frame) {
     if (!RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -311,12 +309,15 @@ void RPBoxCameraReplay::CalcScene(u16 no, f32 frame) {
         }
         mPitchStart = pitch;
         f32 rate = RPUtlRandom::getF32();
-        mPitchEnd = WrapAngle(0.1f * (rate * RandSign()) + mPitchStart);
+        f32 sign = RandSign();
+        mPitchEnd = WrapAngle(0.1f * (sign * rate) + mPitchStart);
         mDist = 45.0f;
     }
 
     RPBoxReplay* pReplay = RPBoxScene::GetInstance()->GetReplay();
-    f32 ratio = sCurveReplay.Get(pReplay->mPlayFrame / pReplay->mLength);
+    f32 play = pReplay->mPlayFrame;
+    play = play / pReplay->mLength;
+    f32 ratio = sCurveReplay.Get(play);
 
     f32 focus = LerpAngle(ratio, mFocusStart, mFocusEnd);
     f32 zoom =
@@ -333,7 +334,7 @@ void RPBoxCameraReplay::CalcScene(u16 no, f32 frame) {
     }
 
     nw4r::math::VEC3 axis;
-    nw4r::math::VEC3 target;
+    EGG::Vector3f target;
     nw4r::math::VEC3 viewDiff = viewPos[0] - viewPos[1];
     f32 depth = viewPos[0].z - viewPos[1].z;
     depth = nw4r::math::FAbs(depth);
