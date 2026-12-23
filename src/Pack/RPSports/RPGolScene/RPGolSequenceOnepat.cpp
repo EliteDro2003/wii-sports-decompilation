@@ -366,9 +366,23 @@ void RPGolSequenceOnepat::Retry::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
 }
 
-// NOTE: Not matching yet. Only the registers of pSequence, score and clearNum
-// differ. The order of the declarations and inline helpers did not fix it, nor
-// did a helper for the perfect game or ten other forms of GetScore.
+inline void RPGolSequenceOnepat::End::Finish(RPGolSequenceOnepat* pSequence) {
+    int score = pSequence->GetScore();
+    int clearNum = pSequence->mClearNum;
+    bool hasBest =
+        RPSportsPlayerMgr::GetInstance()
+            ->GetPlayer(RPGolPlayerManager::GetInstance()->GetCurrentIndex())
+            ->GetTrainingMedal() == 4;
+    bool isPerfect = pSequence->mClearNum == HOLE_NUM;
+    if (isPerfect) {
+        isPerfect = pSequence->mBallNum == BALL_NUM;
+    }
+    if (isPerfect) {
+        isPerfect = !hasBest;
+    }
+    EndTraining(score, clearNum, isPerfect);
+}
+
 void RPGolSequenceOnepat::End::Calc() {
     BeginStep();
 
@@ -384,21 +398,7 @@ void RPGolSequenceOnepat::End::Calc() {
     }
 
     if (Step() && NextStep()) {
-        RPGolSequenceOnepat* pSequence = GetSequence();
-        int score = pSequence->GetScore();
-        int clearNum = pSequence->mClearNum;
-        bool hasBest =
-            RPSportsPlayerMgr::GetInstance()
-                ->GetPlayer(RPGolPlayerManager::GetInstance()->GetCurrentIndex())
-                ->GetTrainingMedal() == 4;
-        bool isPerfect = pSequence->mClearNum == HOLE_NUM;
-        if (isPerfect) {
-            isPerfect = pSequence->mBallNum == BALL_NUM;
-        }
-        if (isPerfect) {
-            isPerfect = !hasBest;
-        }
-        EndTraining(score, clearNum, isPerfect);
+        Finish(GetSequence());
     }
 }
 
