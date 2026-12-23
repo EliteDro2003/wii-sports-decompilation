@@ -42,6 +42,9 @@ public:
     int GetTotal(int team) const;
     // NOTE: Guessed name. Gets the number of innings (3).
     int GetInningNum() const;
+    int GetInning() const {
+        return mInning;
+    }
 
     void Reset();
     void ClearRuns();
@@ -220,6 +223,15 @@ private:
      * @brief Moves mpLandingBall until it is below the ground
      */
     void CalcLandingBall();
+
+public:
+    // Reading the members through these decides registers in the callers
+    RPBsbScore* GetScore() {
+        return mpScore;
+    }
+    u32 GetFlags() const {
+        return mFlags;
+    }
 
 public:
     JudgeState mIdleState;  // at 0x2C
