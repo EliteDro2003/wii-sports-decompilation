@@ -12,7 +12,6 @@
 extern "C" {
 void fn_802AA6B0();
 f32 fn_8029683C(f32 x, f32 min, f32 max); // clamp
-
 }
 
 f32 RPGolClubIR::sPowerRates[ATTR_NUM];
@@ -93,11 +92,11 @@ f32 RPGolClubIR::ToShotPower(f32 power, u16 attr) {
 
     f32 shot;
     if (power > 0.2f) {
-        shot = RPGolUtlInline::MapBias(0.55f, power, RPGolSwing::MIN_POWER, 1.0f,
-                                       RPGolSwing::MIN_POWER, 1.0f);
+        shot = RPGolUtlInline::MapBias(0.55f, power, RPGolSwing::MIN_POWER,
+                                       1.0f, RPGolSwing::MIN_POWER, 1.0f);
     } else {
-        shot = RPGolUtlInline::MapBias(UNK_0_2, power, RPGolSwing::MIN_POWER, 0.2f,
-                                       RPGolSwing::MIN_POWER, mid);
+        shot = RPGolUtlInline::MapBias(UNK_0_2, power, RPGolSwing::MIN_POWER,
+                                       0.2f, RPGolSwing::MIN_POWER, mid);
     }
 
     if (attr == 2) {
@@ -117,10 +116,11 @@ f32 RPGolClubIR::ToSwingPower(f32 power, u16 attr) {
 
     f32 swing;
     if (power > mid) {
-        swing = RPGolUtlInline::MapBiasInv(0.55f, power, RPGolSwing::MIN_POWER, 1.0f,
-                                           RPGolSwing::MIN_POWER, 1.0f);
+        swing = RPGolUtlInline::MapBiasInv(0.55f, power, RPGolSwing::MIN_POWER,
+                                           1.0f, RPGolSwing::MIN_POWER, 1.0f);
     } else {
-        swing = RPGolUtlInline::MapBiasInv(UNK_0_2, power, RPGolSwing::MIN_POWER, mid,
+        swing = RPGolUtlInline::MapBiasInv(UNK_0_2, power,
+                                           RPGolSwing::MIN_POWER, mid,
                                            RPGolSwing::MIN_POWER, 0.2f);
     }
 
