@@ -36,8 +36,10 @@ public:
 
     /**
      * @brief Normalizes a 2D vector
+     *
+     * @return Old length
      */
-    static void Normalize(RPGolVec2* pVec);
+    static f32 Normalize(RPGolVec2* pVec);
 
     /**
      * @brief Makes a 2D unit vector from an angle, in radians
