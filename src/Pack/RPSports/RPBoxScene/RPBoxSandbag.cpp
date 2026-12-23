@@ -380,19 +380,15 @@ void RPBoxSandbagBag::DrawShadow() {
     mpShadow->DrawQuad(mtx, color);
 }
 
-// TODO: 0x10 bytes too long. The original stores a column of the matrix that it
-// never reads, and multiplies the chain by a step of one.
+/**
+ * @brief Adds a vector with a scale (guess)
+ * @details The scale is a parameter because the original also multiplies by one.
+ */
 static inline void AddScaled(nw4r::math::VEC3* pOut,
                              const nw4r::math::VEC3* pAdd, f32 scale) {
     pOut->x += pAdd->x * scale;
     pOut->y += pAdd->y * scale;
     pOut->z += pAdd->z * scale;
-}
-
-static inline void Scale(nw4r::math::VEC3* p, const nw4r::math::VEC3* q, f32 s) {
-    p->x = q->x * s;
-    p->y = q->y * s;
-    p->z = q->z * s;
 }
 
 void RPBoxSandbagBag::CalcCollision() {
@@ -418,6 +414,7 @@ void RPBoxSandbagBag::CalcCollision() {
     mpRigid->ClearHits();
 
     if (IsHang()) {
+        // Never read, but the original stores it
         nw4r::math::VEC3 axis;
         axis.x = mtx._01;
         axis.y = mtx._11;
@@ -463,8 +460,11 @@ void RPBoxSandbagBag::CalcCollision() {
             f32 length = nw4r::math::VEC3Len(&dir);
 
             if (length > 0.0f) {
-                Scale(&dir, &dir, 1.0f / length);
+                f32 inv = 1.0f / length;
                 f32 pull = -0.01f * (length - 3.75f);
+                dir.x *= inv;
+                dir.y *= inv;
+                dir.z *= inv;
 
                 for (int k = 0; k < 2; k++) {
                     if (j + k >= CHAIN_MAX) {
