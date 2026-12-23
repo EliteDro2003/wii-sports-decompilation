@@ -93,23 +93,26 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
                       int* chars_scanned, BOOL* overflow) {
     int state = STATE_START;
     int hexState = 0;
+    int count;
     int spaces = 0;
     int c;
     decimal d = {0};
     BOOL negative = FALSE;
     BOOL expNegative = FALSE;
     int hasSign = 0;
-    BOOL hexExpNegative = FALSE;
     int exponent = 0;
     int expAdjust = 0;
-    int hexExponent = 0;
-    u32 hexDigits = 0;
-    int count = 1;
-    int nibble;
-    u8 mantissa[8];
+    int dot;
     u8* bytes;
-    u8 dot = *__lconv.decimal_point;
+    int hexExponent = 0;
+    int nibble;
+    u32 hexDigits = 0;
+    BOOL hexExpNegative;
+    u8 mantissa[8];
 
+    count = 1;
+    hexExpNegative = FALSE;
+    dot = *(u8*)__lconv.decimal_point;
     *overflow = FALSE;
     c = GET_CHAR();
 
