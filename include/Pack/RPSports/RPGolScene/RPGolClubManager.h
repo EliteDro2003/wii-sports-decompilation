@@ -153,6 +153,11 @@ private:
      * @brief Gets the position in the range from the distance to the cup
      */
     static f32 GetRangeRate();
+    /**
+     * @brief Keeps the range of powers if it is the longest one so far
+     * @note Guessed name. The function is only inlined
+     */
+    static void UpdateRange(int start, int end, int* pBest, int* pBestLen);
 
     /**
      * @brief Shows the ground of the shot in the layout
