@@ -153,12 +153,19 @@ int RPGolWind::GetRandomHigh() {
     return RPUtlRandom::getU32(5) + 11;
 }
 
-// NOTE: Nonmatching. The original loads the player manager into r6, this code
-// into r4. About 40 forms were tried (locals for the player, the flag and the
-// ID, setters of the sound class, a return value, a const function), and 12
-// more with inline helpers that take the sound, the player or the channel.
 void RPGolWind::PlaySound() {
     mpSound->mRemoteFlag =
         1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel;
     mpSound->holdSound(static_cast<u32>(0x41));
+}
+
+/**
+ * @brief Gets a part of the wind speed
+ *
+ * NOTE: Not in the final game (stripped by the linker). PlaySound only matches
+ * when it is not the last function of the file: another one, even a getter,
+ * changes its registers. The name and the body are guesses.
+ */
+f32 RPGolWindStripped(f32 speed, f32 rate) {
+    return speed * rate;
 }
