@@ -12,6 +12,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolMath.h>
 #include <Pack/RPSports/RPGolScene/RPGolPlayerManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolResourceManager.h>
+#include <Pack/RPSports/RPGolScene/RPGolSequenceManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolSound.h>
 // NOTE: The order of these two sets the order of the vtables
 #include <Pack/RPSports/RPGolScene/RPGolRumble.h>
@@ -28,7 +29,6 @@
 // TODO: These belong to other units that have no header yet.
 extern "C" {
 f32 fn_8029683C(f32 x, f32 min, f32 max);      // clamp
-void fn_802AC1C4(const RPGolVec3& rPos, int part, int target);
 }
 
 static const char* sBallResource = "G3D/glf_ball1.brres";
@@ -74,7 +74,7 @@ static inline BOOL IsInCupImpl(u16 attr, f32 y) {
     return FALSE;
 }
 
-static inline BOOL IsGreenAttr(u16 attr) {
+static inline bool IsGreenAttr(u16 attr) {
     return attr == 6 || attr == 10 || attr == 11;
 }
 
@@ -573,7 +573,7 @@ inline BOOL RPGolBall::HitTarget(BOOL last) {
             *mpPos, &normal, &depth, &part, &unkBC, &unkC0, 0.5f)) {
         fn_80298A44(normal, FALSE, depth, 0.5f, 0.6f);
         if (!mIsSimulated || last) {
-            fn_802AC1C4(*mpPos, part, unkBC);
+            RPGolSequenceManager::HitTarget(*mpPos, part, unkBC);
         }
         return TRUE;
     }
@@ -605,7 +605,7 @@ void RPGolBall::Step(BOOL last) {
 
     if (RPGolConfig::GetInstance()->IsTarget() && (!mIsSimulated || last) &&
         (!IsFlying() || mState != EState_Normal)) {
-        fn_802AC1C4(*mpPos, 0, 0);
+        RPGolSequenceManager::HitTarget(*mpPos, 0, 0);
     }
 }
 
@@ -1276,7 +1276,7 @@ BOOL RPGolBall::IsEndInCup() const {
     return IsInCupImpl(mEndAttr, mEndPos.y);
 }
 
-BOOL RPGolBall::IsOnGreen() const {
+bool RPGolBall::IsOnGreen() const {
     return IsGreenAttr(mAttr);
 }
 

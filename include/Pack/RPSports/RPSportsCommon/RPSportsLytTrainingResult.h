@@ -88,7 +88,7 @@ private:
 
 public:
     RPSportsLytTrainingResult();
-    virtual ~RPSportsLytTrainingResult() {} // at 0x8
+    // The destructor is implicit: an explicit one would move to the end of .text
 
     /**
      * @brief Loads the layout

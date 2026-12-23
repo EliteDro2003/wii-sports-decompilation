@@ -542,7 +542,7 @@ void RPBoxEffect::Calc() {
         int hit = EHit_None;
         if (pArm->IsFlag2(RPBoxArm::EFlag2_5)) {
             int strength = pArm->mPunch.unk114;
-            f32 power = pArm->mPunch.mPower * pArm->mPunch.unkF0;
+            f32 power = pArm->mPunch.mPower * pArm->mPunch.mHitPower;
 
             switch (pArm->mPunch.mResult) {
             case RPBoxPunch::EResult_Head:

@@ -51,7 +51,7 @@ public:
      *
      * @param rSize New size
      */
-    virtual void SetParticleSize(const nw4r::math::VEC2& rSize); // at 0x28
+    virtual void SetParticleSize(nw4r::math::VEC2& rSize); // at 0x28
 
     /**
      * @brief Sets the rotation of all active particles

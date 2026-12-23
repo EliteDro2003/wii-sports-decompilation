@@ -201,23 +201,39 @@ public:
      * @param side Hand, not used
      */
     BOOL IsHandVisible(int side);
-    /**
-     * @brief Gets the height of the floor below the boxer
-     */
-    f32 GetFloorHeight();
 
-    /**
-     * @brief Gets the arm of the hand that is used more (guess)
-     */
     bool IsFlag5() const {
         return mModeFlags & EFlag_5;
     }
     bool IsLeftHand() const {
         return mModeFlags & EFlag_LeftHand;
     }
+    /**
+     * @brief Gets the arm of the hand that is used more (guess)
+     */
     int GetMainSide() const {
         return !(mModeFlags & EFlag_LeftHand);
     }
+
+    // NOTE: Name is a guess (RPBoxPosture).
+    /**
+     * @brief Gets how much both legs follow the motion
+     */
+    f32 GetLegRatio() const;
+
+    // NOTE: These three names are guesses, from the use in RPBoxLeg.
+    /**
+     * @brief Gets how much of its angular momentum a leg keeps each frame
+     */
+    f32 GetLegAngRate() const;
+    /**
+     * @brief Gets how much of its speed a leg keeps each frame
+     */
+    f32 GetLegLinRate() const;
+    /**
+     * @brief Gets the height that the feet stand on
+     */
+    f32 GetFloorHeight() const;
 
     void StoreReplay(u16 index);
     void ApplyReplay(f32 index);

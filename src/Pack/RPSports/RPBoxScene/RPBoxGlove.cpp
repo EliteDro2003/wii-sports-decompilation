@@ -359,9 +359,9 @@ void RPBoxGlove::StorePose() {
         RPBoxLeg* pLeg = mpBoxer->GetSideLeg(i);
 
         GetJointMtx(i * 3 + EJoint_LegL1, &mtx);
-        PSMTXCopy(mtx, pLeg->mUpperMtx.mTo);
+        PSMTXCopy(mtx, pLeg->mThighMtx.mTo);
         GetJointMtx(i * 3 + EJoint_LegL2, &mtx);
-        PSMTXCopy(mtx, pLeg->mLowerMtx.mTo);
+        PSMTXCopy(mtx, pLeg->mShinMtx.mTo);
         GetJointMtx(i * 3 + EJoint_AnkleL, &mtx);
         PSMTXCopy(mtx, pLeg->mComplementer.mTo);
     }
@@ -399,9 +399,9 @@ void RPBoxGlove::ApplyPose() {
     for (int i = 0; i < 2; i++) {
         RPBoxLeg* pLeg = pBoxer->GetSideLeg(i);
         SetJointMtx(i * 3 + EJoint_LegL1,
-                    &pLeg->mUpperMtx.mMtx);
+                    &pLeg->mThighMtx.mMtx);
         SetJointMtx(i * 3 + EJoint_LegL2,
-                    &pLeg->mLowerMtx.mMtx);
+                    &pLeg->mShinMtx.mMtx);
         SetJointMtx(i * 3 + EJoint_AnkleL, &pLeg->mMtx);
     }
 }
@@ -495,7 +495,7 @@ void RPBoxGlove::EditJointLocalMtx(RPGrpModel* pModel, u16 joint,
                 PSMTXConcat(mpBoxer->mpPosture->unk94, *pMtx, *pMtx);
             }
             PSMTXCopy(*pMtx, mRootMtx);
-            mRootMtx._13 -= fn_80302A2C(mpBoxer->mpPosture);
+            mRootMtx._13 -= mpBoxer->mpPosture->GetRigidHeight();
         } else if (joint == sJointIds[EJoint_Chest1]) {
             if (mFlags & EFlag_SaveMtx) {
                 nw4r::math::MTX34 mtx = mpBoxer->unkE4->mHipMtx;

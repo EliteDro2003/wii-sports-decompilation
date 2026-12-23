@@ -60,7 +60,7 @@ void RPBoxPosition::CalcMove() {
 
     for (int i = 0; i < BOXER_MAX; i++) {
         RPBoxBoxer* pBoxer = mBoxers[i].pBoxer;
-        lean += pBoxer->mpWeave->unk38 * sSides[i];
+        lean += pBoxer->mpWeave->mLean.x * sSides[i];
         push += pBoxer->unk3C4 * sSides[i];
         condition *= pBoxer->unk118;
     }

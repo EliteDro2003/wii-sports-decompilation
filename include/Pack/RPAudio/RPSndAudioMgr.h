@@ -774,45 +774,7 @@ private:
      *
      * @param pName Fanfare sound effect name
      */
-    u32 getFanfareLength(const char* pName) {
-        if (std::strcmp("RP_COM_BGM_GET_COPPER", pName) == 0) {
-            return 1900;
-        }
-        if (std::strcmp("RP_COM_BGM_GET_SILVER", pName) == 0) {
-            return 3400;
-        }
-        if (std::strcmp("RP_COM_BGM_GET_GOLD", pName) == 0) {
-            return 3100;
-        }
-        if (std::strcmp("RP_COM_BGM_GET_PLATINA", pName) == 0) {
-            return 4900;
-        }
-
-        if (std::strcmp("RP_COMMON_BGM_RANK_COMPLETE", pName) == 0) {
-            return 3300;
-        }
-
-        if (std::strcmp("RP_PNP_BGM_FANFARE_WIN", pName) == 0) {
-            return 3000;
-        }
-
-        if (std::strcmp("FANFARE_HomeRun", pName) == 0) {
-            return 1736;
-        }
-        if (std::strcmp("FANFARE_OutOfTheParkHomer", pName) == 0) {
-            return 2576;
-        }
-
-        if (std::strcmp("FANFARE_Strike", pName) == 0) {
-            return 1760;
-        }
-        if (std::strcmp("FANFARE_SpareGet", pName) == 0) {
-            return 2192;
-        }
-
-        // Assume it runs until the sound is detached
-        return 0xFFFFFFFF;
-    }
+    u32 getFanfareLength(const char* pName);
 
 private:
     //! Sound archive file path

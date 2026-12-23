@@ -129,8 +129,6 @@ void RPBoxCameraBase::GetPartPos(u8 boxer, EPart part,
     }
 }
 
-// NOTE: Only the order of the float instructions of RPBoxCurve::Get differs.
-// See the note there.
 void RPBoxCameraBase::Blend(nw4r::math::MTX34* pMtx, f32 ratio,
                             ECurve curve, const Place* pFrom,
                             const Place* pTo) {

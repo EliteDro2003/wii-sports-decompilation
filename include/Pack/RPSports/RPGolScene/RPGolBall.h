@@ -206,7 +206,7 @@ public:
     /**
      * @brief Tests whether the ball is on the green
      */
-    BOOL IsOnGreen() const;
+    bool IsOnGreen() const;
     BOOL IsOnTee() const;
     BOOL IsHitPin() const {
         return mIsHitPin;

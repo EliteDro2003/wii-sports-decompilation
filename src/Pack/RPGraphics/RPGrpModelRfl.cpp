@@ -193,40 +193,42 @@ void RPGrpModelRfl::GetCharModelDrawProc(nw4r::g3d::ScnRfl* pScnRfl,
     p->mpCharModel = pModel;
 }
 
+// NOTE: Only the store to spDrawModel is out of place: it comes two
+// instructions late. Tried: both statement orders, a local for the index, the
+// table entry or the setting, a table that is not const, inline setters, and
+// RPGrpModelRfl* as the type of spDrawModel. Local names are guesses.
 void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                            u32 specMask, GXColor ambColor, bool opa,
                            bool arg5) {
 
-    bool bVar4 = !(mFlagsRfl & EFlag_8) || (arg5 && spDrawModel == NULL);
-
-    bool bVar6 = !arg5 || ((mFlags & 0x2) && IsVisible());
-
+    bool isLoad = !(mFlagsRfl & EFlag_8) || (arg5 && spDrawModel == NULL);
+    bool visible =
+        !arg5 || (arg5 && (IsEntered() ? true : false) && IsVisible());
     bool useMat =
         !(EGG::ModelEx::getDrawFlag() & EGG::ModelEx::cDrawFlag_IgnoreMaterial);
-
-    bool bVar3 = ((unkFlag & 0x20) || (mFlagsRfl & 0x8)) && mDrawGroup == 1;
-    bool bVar2 = !(mFlagsRfl & 0x400) || mDrawGroup == 1;
-
-    bool bVar3_2 = opa && (mFlagsRfl & 0x40);
-    bool bVar5 = mFlagsRfl & 0x80;
+    bool isOpa = ((unkFlag & 0x20) || ((mFlagsRfl & 0x8) ? true : false)) ||
+                 mDrawGroup == 1;
+    bool isCut = (mFlagsRfl & 0x400) || mDrawGroup == 1;
+    bool drawXlu = ((opa && isOpa) || (!opa && !isOpa)) ? true : false;
+    opa &= (mFlagsRfl & EFlag_6) ? true : false;
+    drawXlu &= (mFlagsRfl & EFlag_7) ? true : false;
 
     if (!useMat) {
-        if (bVar3) {
+        if (opa) {
             RFLDrawShape(mpCharModel);
         }
         return;
     }
 
-    bool bVar9 = bVar3 || bVar5;
     u32 diffMaskSub = diffMask;
 
-    // Accidental bitwise AND?
-    if (bVar6 & bVar9) {
-        if (bVar4) {
+    if (visible & (opa || drawXlu)) {
+        if (isLoad) {
             static const u8 TEV_STAGE_NUM[MaterialType_Max] = {4, 4, 3};
             sDrawCoreSetting.tevStageNum = TEV_STAGE_NUM[mMaterialType];
             spDrawModel = this;
-            sDrawCoreSetting.reverseCulling = mFlagsRfl & EFlag_ReverseCulling;
+            sDrawCoreSetting.reverseCulling =
+                (mFlagsRfl & EFlag_ReverseCulling) ? true : false;
 
             RFLLoadMaterialSetting(&sDrawCoreSetting);
             RFLLoadVertexSetting(&sDrawCoreSetting);
@@ -285,7 +287,7 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
 
         GXTevStageID stage = GX_TEVSTAGE1;
 
-        if (bVar4) {
+        if (isLoad) {
             GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN,
                                   GX_CH_BLUE, GX_CH_ALPHA);
 
@@ -380,8 +382,8 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
             }
         }
 
-        if (bVar3) {
-            if (bVar4) {
+        if (opa) {
+            if (isLoad) {
                 GXSetZCompLoc(GX_TRUE);
                 GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_NEVER, 0);
                 GXSetTevKAlphaSel(stage, GX_TEV_KASEL_K3_A);
@@ -391,16 +393,15 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                                GX_LO_COPY);
             }
 
-            GXColor tevColor = (GXColor){0, 0, 0, mOutputAlpha};
-            GXSetTevColor(GX_TEVREG2, tevColor);
+            GXSetTevKColor(GX_KCOLOR3, (GXColor){0, 0, 0, mOutputAlpha});
             RFLDrawOpaCore(mpCharModel, &sDrawCoreSetting);
         }
 
-        if (bVar5) {
-            if (bVar4) {
+        if (drawXlu) {
+            if (isLoad) {
                 GXSetZCompLoc(GX_FALSE);
 
-                if (!bVar2) {
+                if (!isCut) {
                     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_OR, GX_NEVER, 0);
                 } else {
                     GXSetAlphaCompare(GX_GREATER, 128, GX_AOP_OR, GX_NEVER, 0);
