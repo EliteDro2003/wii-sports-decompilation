@@ -1,5 +1,22 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Remove the DI record and sniff subrating
+ *      - Start the SDP search without DI discovery
+ *      - Remember that a device was opened, and report a failed open if it was not
+ *      - Pass the protocol mode and the handshake status on as they are
+ *      - Copy the header of a report into the event of GET_REPORT
+ *      - Add bta_hh_get_acl_q_info
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2005-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -33,6 +50,10 @@
 #include "l2c_api.h"
 #include "bta_hh_int.h"
 #include "bta_hh_co.h"
+#ifdef REVOLUTION
+#include "hidh_int.h"
+#include "l2c_int.h"
+#endif
 
 /*****************************************************************************
 **  Constants
@@ -162,7 +183,11 @@ void bta_hh_disc_cmpl(void)
     /* free buffer in CB holding report descriptors */
     for(xx = 0; xx < BTA_HH_MAX_KNOWN; xx ++)
     {
+#ifdef REVOLUTION
+        utl_freebuf((void **)&bta_hh_cb.kdev[xx].dscp_info.dsc_list);
+#else
         utl_freebuf((void **)&bta_hh_cb.kdev[xx].dscp_info.descriptor.dsc_list);
+#endif
     }
     utl_freebuf((void **)&bta_hh_cb.p_disc_db);
 
@@ -183,8 +208,13 @@ static void bta_hh_sdp_cback(UINT16 result, UINT16 attr_mask,
                                   tHID_DEV_SDP_INFO *sdp_rec )
 {
     tBTA_HH_DEV_CB     *p_cb = bta_hh_cb.p_cur;
+#ifdef REVOLUTION
+    UINT8              hdl;
+    tHID_STATUS        status = HID_ERR_SDP_BUSY;
+#else
     UINT8              hdl;
     tBTA_HH_STATUS    status = BTA_HH_ERR_SDP;
+#endif
 
     if (result == SDP_SUCCESS)
     {
@@ -205,17 +235,32 @@ static void bta_hh_sdp_cback(UINT16 result, UINT16 attr_mask,
             if (p_cb->hid_handle == BTA_HH_INVALID_HANDLE)
             {
                 /*  add device/update attr_mask information */
+#ifdef REVOLUTION
+                if((status = HID_HostAddDev (p_cb->addr, attr_mask, &hdl)) == HID_SUCCESS)
+                {
+                    /* update cb_index[] map */
+                    bta_hh_cb.cb_index[hdl] = p_cb->index;
+
+                    /* update cb information with attr_mask, dscp_info etc. */
+                    bta_hh_add_device_to_list(p_cb,  hdl, attr_mask,
+                                                &sdp_rec->dscp_info,
+                                                sdp_rec->sub_class,
+                                                p_cb->app_id);
+                }
+#else
                 if(HID_HostAddDev (p_cb->addr, attr_mask, &hdl) == HID_SUCCESS)
                 {
                     status = BTA_HH_OK;
                     /* update cb_index[] map */
                     bta_hh_cb.cb_index[hdl] = p_cb->index;
                 }
+#endif
                 else
                 {
                     p_cb->app_id = 0;
                 }
             }
+#ifndef REVOLUTION
             /* else : incoming connection after SDP should update the SDP information as well */
 
             if (p_cb->app_id != 0)
@@ -233,9 +278,14 @@ static void bta_hh_sdp_cback(UINT16 result, UINT16 attr_mask,
                 status = BTA_HH_OK;
             }
 
+#endif
         }
         else /* type of device is not supported */
+#ifdef REVOLUTION
+            status = HID_ERR_INVALID;
+#else
             status = BTA_HH_ERR_TOD_UNSPT;
+#endif
     }
 
     /* free disc_db when SDP is completed */
@@ -247,6 +297,7 @@ static void bta_hh_sdp_cback(UINT16 result, UINT16 attr_mask,
 
     return;
 }
+#ifndef REVOLUTION
 /*******************************************************************************
 **
 ** Function         bta_hh_di_sdp_cback
@@ -313,6 +364,7 @@ static void bta_hh_di_sdp_cback(UINT16 result)
 }
 
 
+#endif
 /*******************************************************************************
 **
 ** Function         bta_hh_start_sdp
@@ -327,8 +379,13 @@ static void bta_hh_di_sdp_cback(UINT16 result)
 *******************************************************************************/
 void bta_hh_start_sdp(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 {
+#ifdef REVOLUTION
+    tHID_STATUS             status = HID_ERR_SDP_BUSY;
+    UINT8                   hdl;
+#else
     tBTA_HH_STATUS          status = BTA_HH_ERR_SDP;
     UINT8                   hdl;
+#endif
 
     p_cb->sec_mask  = p_data->api_conn.sec_mask;
     p_cb->mode      = p_data->api_conn.mode;
@@ -342,22 +399,31 @@ void bta_hh_start_sdp(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 #endif
         if (p_cb->hid_handle == BTA_HH_INVALID_HANDLE)
         {
+#ifdef REVOLUTION
+            if ((status = HID_HostAddDev (p_cb->addr, p_cb->attr_mask, &hdl)) \
+                == HID_SUCCESS)
+#else
             if ((HID_HostAddDev (p_cb->addr, p_cb->attr_mask, &hdl)) \
                 == HID_SUCCESS)
+#endif
             {
                 /* update device CB with newly register device handle */
                 bta_hh_add_device_to_list(p_cb,  hdl, p_cb->attr_mask, NULL,
                                           p_cb->sub_class,
+#ifndef REVOLUTION
                                           p_cb->dscp_info.ssr_max_latency,
                                           p_cb->dscp_info.ssr_min_tout,
+#endif
                                           p_cb->app_id);
                 /* update cb_index[] map */
                 bta_hh_cb.cb_index[hdl] = p_cb->index;
             }
+#ifndef REVOLUTION
             else
             {
                 status = BTA_HH_ERR_SDP;
             }
+#endif
         }
         bta_hh_sm_execute(p_cb, BTA_HH_SDP_CMPL_EVT, (tBTA_HH_DATA *)&status);
 
@@ -368,6 +434,22 @@ void bta_hh_start_sdp(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
     {
         bta_hh_cb.p_disc_db = (tSDP_DISCOVERY_DB *) GKI_getbuf(p_bta_hh_cfg->sdp_db_size);
 
+#ifdef REVOLUTION
+        bta_hh_cb.p_cur = p_cb;
+
+        if ((status = HID_HostGetSDPRecord(p_data->api_conn.bd_addr,
+                                 bta_hh_cb.p_disc_db,
+                                 p_bta_hh_cfg->sdp_db_size,
+                                 bta_hh_sdp_cback)) != HID_SUCCESS)
+        {
+#if BTA_HH_DEBUG
+            APPL_TRACE_DEBUG1 ("bta_hh_start_sdp:  HID_HostGetSDPRecord failed: \
+                Status 0x%2X",status);
+#endif
+            status = BTA_HH_ERR_SDP;
+            utl_freebuf((void **)&bta_hh_cb.p_disc_db);
+        }
+#else
         if (bta_hh_cb.p_disc_db == NULL)
         {
             status = BTA_HH_ERR_NO_RES;
@@ -391,6 +473,7 @@ void bta_hh_start_sdp(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
             else
                 status = BTA_HH_OK;
         }
+#endif
     }
 
     if (status != BTA_HH_OK)
@@ -430,24 +513,37 @@ void bta_hh_sdp_cmpl(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
         /* not incoming connection doing SDP, initiate a HID connection */
         if (!p_cb->incoming_conn)
         {
+#ifndef REVOLUTION
             tHID_STATUS ret;
+#endif
             /* set security level */
             HID_HostSetSecurityLevel("", p_cb->sec_mask);
 
             /* open HID connection */
+#ifdef REVOLUTION
+            if ((status = HID_HostOpenDev (p_cb->hid_handle)) != HID_SUCCESS)
+#else
             if ((ret = HID_HostOpenDev (p_cb->hid_handle)) != HID_SUCCESS)
+#endif
             {
 #if BTA_HH_DEBUG
+#ifdef REVOLUTION
+                APPL_TRACE_DEBUG1 ("bta_hh_sdp_cmpl:  HID_HostOpenDev failed: \
+                    Status 0x%2X",status);
+#else
                 APPL_TRACE_DEBUG1 ("bta_hh_sdp_cmpl:  HID_HostOpenDev failed: \
                     Status 0x%2X",ret);
 #endif
+#endif
                 /* open fail, remove device from management device list */
                 HID_HostRemoveDev( p_cb->hid_handle);
+#ifndef REVOLUTION
                 status = BTA_HH_ERR;
             }
             else
             {
                 status = BTA_HH_OK;
+#endif
             }
         }
         else /* incoming connection SDP finish */
@@ -458,7 +554,14 @@ void bta_hh_sdp_cmpl(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 
     if (status != BTA_HH_OK)
     {
+#ifdef REVOLUTION
+        if (p_data->status == HID_ERR_INVALID)
+            conn_dat.status = BTA_HH_ERR_TOD_UNSPT;
+        else
+            conn_dat.status = BTA_HH_ERR_SDP;
+#else
         conn_dat.status = status;
+#endif
 
         (* bta_hh_cb.p_cback)(BTA_HH_OPEN_EVT, (tBTA_HH *)&conn_dat);
 
@@ -533,15 +636,21 @@ void bta_hh_open_cmpl_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
     bta_hh_co_open(p_cb->hid_handle, p_cb->sub_class,
                    p_cb->attr_mask,  p_cb->app_id);
 
+#ifndef REVOLUTION
     /* update SSR settings */
     bta_sys_chg_ssr_config(BTA_ID_HH ,p_cb->app_id, p_cb->dscp_info.ssr_max_latency, p_cb->dscp_info.ssr_min_tout);
+#endif
     /* inform role manager */
     bta_sys_conn_open( BTA_ID_HH ,p_cb->app_id, p_cb->addr);
 
     /* set protocol mode when not default report mode */
     if (p_cb->mode != BTA_HH_PROTO_RPT_MODE)
     {
+#ifdef REVOLUTION
+        if ((conn.status = HID_HostWriteDev(dev_handle,
+#else
         if ((HID_HostWriteDev(dev_handle,
+#endif
                               HID_TRANS_SET_PROTOCOL, HID_PAR_PROTOCOL_BOOT_MODE,
                               0,
                               0, NULL)) != HID_SUCCESS)
@@ -552,12 +661,22 @@ void bta_hh_open_cmpl_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
         }
         else
         {
+#ifndef REVOLUTION
             conn.status = BTA_HH_OK;
+#endif
             p_cb->w4_evt = BTA_HH_OPEN_EVT;
         }
     }
+#ifdef REVOLUTION
+    else
+    {
+        p_cb->opened = TRUE;
+        (* bta_hh_cb.p_cback)(BTA_HH_OPEN_EVT, (tBTA_HH *)&conn);
+    }
+#else
     else
         (* bta_hh_cb.p_cback)(BTA_HH_OPEN_EVT, (tBTA_HH *)&conn);
+#endif
 
     p_cb->incoming_conn = FALSE;
 
@@ -619,7 +738,11 @@ void bta_hh_data_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA * p_data)
     UINT8   *p_rpt = (UINT8 *)(pdata + 1) + pdata->offset;
 
     bta_hh_co_data((UINT8)p_data->hid_cback.hdr.layer_specific, p_rpt, pdata->len,
+#ifdef REVOLUTION
+                    p_cb->mode, p_cb->sub_class, p_cb->app_id);
+#else
                     p_cb->mode, p_cb->sub_class, p_cb->dscp_info.ctry_code, p_cb->addr, p_cb->app_id);
+#endif
 
     utl_freebuf((void **)&pdata);
 }
@@ -646,20 +769,33 @@ void bta_hh_handsk_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA * p_data)
         bta_hh_get_w4_event(p_cb->w4_evt), p_data->hid_cback.data);
 #endif
 
+#ifndef REVOLUTION
     memset(&hs_data, 0, sizeof(tBTA_HH_HSDATA));
 
+#endif
     switch (p_cb->w4_evt)
     {
         /* GET_ transsaction, handshake indicate unsupported request */
         case BTA_HH_GET_PROTO_EVT:
+#ifdef REVOLUTION
+            /* fall through */
+#else
             hs_data.rsp_data.proto_mode = BTA_HH_PROTO_UNKNOWN;
             /* fall through */
+#endif
         case BTA_HH_GET_RPT_EVT:
         case BTA_HH_GET_IDLE_EVT :
+#ifdef REVOLUTION
+            memset(&hs_data, 0, sizeof(tBTA_HH_HSDATA));
+#endif
             hs_data.handle = p_cb->hid_handle;
+#ifdef REVOLUTION
+            hs_data.status = bta_hh_get_trans_status(p_data->hid_cback.data);
+#else
             /* if handshake gives an OK code for these transaction, fill in UNSUPT */
             if ((hs_data.status = bta_hh_get_trans_status(p_data->hid_cback.data)) == BTA_HH_OK)
                  hs_data.status = BTA_HH_HS_TRANS_NOT_SPT;
+#endif
 
             (* bta_hh_cb.p_cback)(p_cb->w4_evt, (tBTA_HH *)&hs_data);
             p_cb->w4_evt = 0;
@@ -685,6 +821,10 @@ void bta_hh_handsk_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA * p_data)
             bta_hh_trace_dev_db();
 #endif
             p_cb->w4_evt = 0;
+#ifdef REVOLUTION
+            if (conn.status == BTA_HH_OK)
+                p_cb->opened = TRUE;
+#endif
             break;
 
         default:
@@ -726,15 +866,23 @@ void bta_hh_ctrl_dat_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA * p_data)
         hs_data.rsp_data.idle_rate = *data;
         break;
     case BTA_HH_GET_RPT_EVT:
+#ifdef REVOLUTION
+        memcpy(&hs_data.rsp_data.rpt_data, pdata, sizeof(BT_HDR));
+#else
         hs_data.rsp_data.p_rpt_data = pdata;
+#endif
         break;
     case BTA_HH_GET_PROTO_EVT:
+#ifdef REVOLUTION
+        hs_data.rsp_data.proto_mode = *data;
+#else
         /* match up BTE/BTA report/boot mode def*/
         hs_data.rsp_data.proto_mode = ((*data) == HID_PAR_PROTOCOL_REPORT)? \
                     BTA_HH_PROTO_RPT_MODE : BTA_HH_PROTO_BOOT_MODE;
 #if BTA_HH_DEBUG
         APPL_TRACE_DEBUG1("GET_PROTOCOL Mode = [%s]",
             (hs_data.rsp_data.proto_mode == BTA_HH_PROTO_RPT_MODE)? "Report" : "Boot");
+#endif
 #endif
         break;
     /* should not expect control DATA for SET_ transaction */
@@ -786,9 +934,16 @@ void bta_hh_close_act (tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
     disc_dat.status = p_data->hid_cback.data;
 
     /* Check reason for closing */
+#ifdef REVOLUTION
+    if ((reason & (HID_L2CAP_CONN_FAIL|HID_L2CAP_REQ_FAIL|HID_L2CAP_CFG_FAIL)) ||
+        (reason == HID_ERR_AUTH_FAILED) ||                      /* Authenication error (while initiating) */
+        (reason == HID_ERR_L2CAP_FAILED) ||                     /* Failure creating l2cap connection */
+        !p_cb->opened)                                          /* Closed before the open completed */
+#else
     if ((reason & (HID_L2CAP_CONN_FAIL|HID_L2CAP_REQ_FAIL)) ||  /* Failure to initialize connection (page timeout or l2cap error) */
         (reason == HID_ERR_AUTH_FAILED) ||                      /* Authenication error (while initiating) */
         (reason == HID_ERR_L2CAP_FAILED))                       /* Failure creating l2cap connection */
+#endif
     {
         /* Failure in opening connection */
         conn_dat.handle = p_cb->hid_handle;
@@ -813,6 +968,9 @@ void bta_hh_close_act (tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
         bta_sys_conn_close( BTA_ID_HH ,p_cb->app_id, p_cb->addr);
         /* update total conn number */
         bta_hh_cb.cnt_num --;
+#ifdef REVOLUTION
+        p_cb->opened = FALSE;
+#endif
 
         if (disc_dat.status)
             disc_dat.status = BTA_HH_ERR;
@@ -891,19 +1049,27 @@ void bta_hh_maint_dev_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
                 dev_info.handle   = dev_handle;
                 dev_info.status   = BTA_HH_OK;
 
+#ifndef REVOLUTION
                 /* update DI information */
                 bta_hh_update_di_info(p_cb,
                                       p_dev_info->dscp_info.vendor_id,
                                       p_dev_info->dscp_info.product_id,
                                       p_dev_info->dscp_info.version);
 
+#endif
                 /* add to BTA device list */
                 bta_hh_add_device_to_list(p_cb, dev_handle,
                                           p_dev_info->attr_mask,
+#ifdef REVOLUTION
+                                          NULL,
+#else
                                           &p_dev_info->dscp_info.descriptor,
+#endif
                                           p_dev_info->sub_class,
+#ifndef REVOLUTION
                                           p_dev_info->dscp_info.ssr_max_latency,
                                           p_dev_info->dscp_info.ssr_min_tout,
+#endif
                                           p_dev_info->app_id);
                 /* update cb_index[] map */
                 bta_hh_cb.cb_index[dev_handle] = p_cb->index;
@@ -942,6 +1108,50 @@ void bta_hh_maint_dev_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 
     (* bta_hh_cb.p_cback)(p_dev_info->sub_event, (tBTA_HH *)&dev_info);
 }
+#ifdef REVOLUTION
+/*******************************************************************************
+**
+** Function         bta_hh_get_acl_q_info
+**
+** Description      Report the state of the ACL queues of all connected devices.
+**
+** Returns          void
+**
+*******************************************************************************/
+void bta_hh_get_acl_q_info(void)
+{
+    tBTA_HH_ACL_Q_INFO  q_info;
+    tL2C_CCB            *p_ccb;
+    UINT8               xx;
+    UINT8               num = 0;
+
+    memset(&q_info, 0, sizeof(tBTA_HH_ACL_Q_INFO));
+
+    for (xx = 0; xx < BTA_HH_MAX_KNOWN; xx ++)
+    {
+        if (bta_hh_cb.kdev[xx].in_use && bta_hh_cb.kdev[xx].state == BTA_HH_CONN_ST)
+        {
+            q_info.dev[num].handle = bta_hh_cb.kdev[xx].hid_handle;
+
+            p_ccb = l2cu_find_ccb_by_cid(NULL,
+                        hh_cb.devices[bta_hh_cb.kdev[xx].hid_handle].conn.ctrl_cid);
+
+            if (p_ccb != NULL && p_ccb->p_lcb != NULL && p_ccb->p_lcb->in_use)
+            {
+                q_info.dev[num].queue_size = p_ccb->p_lcb->link_xmit_data_q.count;
+                q_info.dev[num].not_acked  = p_ccb->p_lcb->sent_not_acked;
+            }
+            num ++;
+        }
+    }
+
+    q_info.round_robin_quota = l2cb.round_robin_quota;
+    q_info.xmit_window       = l2cb.controller_xmit_window;
+    q_info.num_devices       = num;
+
+    (* bta_hh_cb.p_cback)(BTA_HH_ACL_Q_INFO_EVT, (tBTA_HH *)&q_info);
+}
+#endif
 /*******************************************************************************
 **
 ** Function         bta_hh_write_dev_act
@@ -956,9 +1166,13 @@ void bta_hh_write_dev_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
     tBTA_HH_CBDATA     cbdata = {BTA_HH_OK, 0};
     UINT16  event = (p_data->api_sndcmd.t_type - BTA_HH_FST_BTE_TRANS_EVT) +
                         BTA_HH_FST_TRANS_CB_EVT;
+#ifdef REVOLUTION
+    tHID_STATUS         status;
+#endif
 
     cbdata.handle = p_cb->hid_handle;
 
+#ifndef REVOLUTION
     /* match up BTE/BTA report/boot mode def */
     if (p_data->api_sndcmd.t_type == HID_TRANS_SET_PROTOCOL)
     {
@@ -966,14 +1180,25 @@ void bta_hh_write_dev_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
                         HID_PAR_PROTOCOL_REPORT :HID_PAR_PROTOCOL_BOOT_MODE;
     }
 
+#endif
+#ifdef REVOLUTION
+    if ((status = HID_HostWriteDev (p_cb->hid_handle,
+#else
     if (HID_HostWriteDev (p_cb->hid_handle,
+#endif
                        p_data->api_sndcmd.t_type,
                        p_data->api_sndcmd.param,
                        p_data->api_sndcmd.data,
                        p_data->api_sndcmd.rpt_id,
+#ifdef REVOLUTION
+                       p_data->api_sndcmd.p_data)) != HID_SUCCESS)
+    {
+        APPL_TRACE_ERROR1("HID_HostWriteDev Error %d", status);
+#else
                        p_data->api_sndcmd.p_data) != HID_SUCCESS)
     {
         APPL_TRACE_ERROR0("HID_HostWriteDev Error ");
+#endif
         cbdata.status = BTA_HH_ERR;
 
         if (p_data->api_sndcmd.t_type != HID_TRANS_CONTROL &&
