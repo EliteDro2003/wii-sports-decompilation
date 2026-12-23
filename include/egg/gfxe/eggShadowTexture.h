@@ -12,6 +12,11 @@ public:
     // table of DrawGX blend modes in SetMaterial.
     enum Blend { Blend_0, Blend_1, Blend_2, Blend_3 };
 
+    struct Unk {
+        f32 FLOAT_0x0;
+        u8 BYTE_0x4;
+    };
+
 public:
     ShadowTexture(u16, int, u16);
 
@@ -48,7 +53,9 @@ public:
     // TO-DO: May not be base
     PostEffectBase* POST_EFF_0xE4;
     PostEffectBase* POST_EFF_0xE8;
-    char UNK_0xEC[0x200 - 0xEC];
+    Unk UNK_0xEC;
+    Unk UNK_0xF4;
+    char UNK_0xFC[0x200 - 0xFC];
 };
 } // namespace EGG
 
