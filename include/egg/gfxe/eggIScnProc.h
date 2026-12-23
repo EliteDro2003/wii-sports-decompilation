@@ -12,7 +12,16 @@
 
 namespace EGG {
 
-class IScnProc : public IDrawGX {
+// NOTE: Name is a guess. The vtable of IScnProc starts with the destructor, but
+// the thunks of DrawPathBase show that IScnProc declares scnProcDraw before its
+// destructor. The destructor slot must then come from a base class. IDrawGX is
+// not polymorphic (ScnRootEx has its vtable pointer after its members).
+class IScnProcBase {
+public:
+    virtual ~IScnProcBase() {} // at 0x8
+};
+
+class IScnProc : public IScnProcBase, public IDrawGX {
 public:
     struct ProcData {
         IScnProc* mpThis;              // at 0x0
@@ -23,8 +32,8 @@ public:
 
 public:
     IScnProc();
-    virtual ~IScnProc();                   // at 0x8
     virtual void scnProcDraw(u16 idx) = 0; // at 0xC
+    virtual ~IScnProc();                   // at 0x8
 
     void createScnProc(u16 procNum, MEMAllocator* pAllocator);
     void setPriorityScnProc(u16 procIndex, u8 priority, bool opa);
