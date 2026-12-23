@@ -153,10 +153,10 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
         mpCtrls[1] = new RPBsbPlayerCtrl(mpRemotes[1]);
         static_cast<RPBsbPlayerCtrl*>(mpCtrls[1])->mIsPro = pPlayer1->IsPro();
     } else {
-        for (int i = 0; i < cTeamNum; i++) {
-            RPBsbConfig::Team* pTeam = &pConfig->mTeams[i];
+        RPBsbConfig::Team* pTeams = pConfig->mTeams;
 
-            if (pTeam->isCpu) {
+        for (int i = 0; i < cTeamNum; i++) {
+            if (pTeams[i].isCpu) {
                 RPBsbCpuCtrl* pCtrl = new RPBsbCpuCtrl();
                 mpCtrls[i] = pCtrl;
                 pCtrl->mpJudge = mpJudge;
@@ -403,9 +403,10 @@ void RPBsbSequenceVs::CalcView() {
         mpPitcher->CalcFace();
     }
 
+    RPBsbFielderManager* pManager = mpFielderManager;
     RPUtlVec3 cameraPos;
     cameraPos = mpConfig->mpCameraData0->mPos;
-    mpFielderManager->mCameraPos = cameraPos;
+    pManager->mCameraPos = cameraPos;
     mpFielderManager->CalcView();
     mpRunnerManager->CalcView();
     mpBatterManager->CalcView();
@@ -839,9 +840,7 @@ void RPBsbSequenceVs::CalcLineUp() {
     cameraPos = mpConfig->mpCameraData0->mPos;
 
     RPUtlVec3 space(1.0f, 0.0f, 1.0f);
-    space.x *= sLineUpSpace;
-    space.y *= sLineUpSpace;
-    space.z *= sLineUpSpace;
+    space *= sLineUpSpace;
 
 
     for (int i = 0; i < cTeamNum; i++) {
@@ -876,9 +875,7 @@ void RPBsbSequenceVs::CalcLineUp() {
                 pBatter->CalcFace();
             }
 
-            pos.x += space.x;
-            pos.y += space.y;
-            pos.z += space.z;
+            pos += space;
         }
     }
 
@@ -1142,8 +1139,8 @@ void RPBsbSequenceVs::EnterResult() {
     f32 bonus = 0.1f * hitDiff;
     bonus = 0.65f * nw4r::math::AtanRad(bonus);
     bonus *= 150.0f;
-    f32 level = 0.91f * pSkillGraph->GetSkillLevel(0) + bonus;
-    level += 150.0f * mpConfig->mSkill;
+    f32 level = 0.91f * pSkillGraph->GetSkillLevel(0) + bonus +
+                150.0f * mpConfig->mSkill;
     level = Clamp(level, 0.0f, 10000.0f);
 
     if (!IsNoCpu()) {
@@ -1319,8 +1316,8 @@ void RPBsbSequenceVs::EndPlay() {
 }
 
 void RPBsbSequenceVs::VF_0x54() {
-    int team = mScoreTeam;
     RPBsbScore* pScore = mpJudge->mpScore;
+    int team = mScoreTeam;
 
     int oldScore[cTeamNum];
     oldScore[0] = pScore->GetTotal(0);
@@ -1448,8 +1445,8 @@ BOOL RPBsbChangeDemo::VF_0x18() {
             pSequence->NextBatter(FALSE, FALSE);
         }
 
-        pSequence->mpLytPlayerInfo->Show(pSequence->mpBatter,
-                                         sChangeInfoLength);
+        f32 length = sChangeInfoLength;
+        pSequence->mpLytPlayerInfo->Show(pSequence->mpBatter, length);
         pSequence->mpBatter->unkF4 = true;
         pSequence->mpBatter->mIsLooking = false;
         pSequence->mpBall->Hide(false);
