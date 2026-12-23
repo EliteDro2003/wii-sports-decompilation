@@ -52,7 +52,7 @@ RPGolTarget::RPGolTarget() {
     mpSubWave = NULL;
 }
 
-void RPGolTarget::Create(const RPGolModel::Placement* pPlacement, int unused,
+void RPGolTarget::Create(RPGolModel::Placement* pPlacement, int unused,
                          int type) {
     mHandle = RPGolResourceManager::createModel(
         sResourceName, RPGolResourceManager::EArchive_GameCommon);

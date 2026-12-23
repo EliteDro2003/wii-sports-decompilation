@@ -4,6 +4,8 @@
 
 #include <egg/gfxe/eggDrawPathBase.h>
 
+#include <revolution/GX.h>
+
 namespace EGG {
 
 class DrawPathShadowVolume : public DrawPathBase {
@@ -16,6 +18,11 @@ public:
     virtual void internalCalc();     // at 0x24
     virtual void internalDraw(u16);  // at 0x28
 
+    // NOTE: Name is a guess (RPGolDrawManager).
+    void setColor(const GXColor& rColor) {
+        mColor = rColor;
+    }
+
 private:
     enum Step {
         cStep_0,
@@ -26,7 +33,9 @@ private:
     };
 
 private:
-    char UNK_0x7C[0x98 - 0x7C];
+    char UNK_0x7A[0x88 - 0x7A];
+    GXColor mColor; // at 0x88, name is a guess
+    char UNK_0x8C[0x98 - 0x8C];
 };
 
 } // namespace EGG

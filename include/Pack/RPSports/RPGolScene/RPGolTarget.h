@@ -40,7 +40,7 @@ public:
      * @param unused Unused
      * @param type Target type
      */
-    void Create(const RPGolModel::Placement* pPlacement, int unused, int type);
+    void Create(RPGolModel::Placement* pPlacement, int unused, int type);
     /**
      * @brief Draws the models
      *

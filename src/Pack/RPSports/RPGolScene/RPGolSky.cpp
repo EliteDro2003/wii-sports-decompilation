@@ -8,7 +8,7 @@ static const char* sResourceName = "G3D/glf_sky.brres";
 static const char* sModelName = "glf_sky";
 static const char* sModelName2 = "glf_sky2";
 
-void RPGolSky::Create(const Placement* pPlacement, int unused) {
+void RPGolSky::Create(Placement* pPlacement, int unused) {
     const char* pName;
     if (RPGolConfig::IsFieldType3()) {
         pName = sModelName2;

@@ -122,6 +122,11 @@ public:
         return mpModelScenes[i];
     }
 
+    // NOTE: Name is a guess (RPGolDrawManager).
+    RPGrpModelMisc* GetModelMisc() const {
+        return mpModelMisc;
+    }
+
     void SetPause(bool pause) {
         mIsPause = pause;
     }

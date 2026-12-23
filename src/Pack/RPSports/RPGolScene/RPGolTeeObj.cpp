@@ -5,7 +5,7 @@
 static const char* sResourceName = "G3D/glf_teeOBJ.brres";
 static const char* sModelName = "glf_teeOBJ";
 
-void RPGolTeeObj::Create(const Placement* pPlacement, int unused) {
+void RPGolTeeObj::Create(Placement* pPlacement, int unused) {
     RPGrpHandle handle = RPGolResourceManager::createModel(
         sResourceName, RPGolResourceManager::EArchive_GameCommon);
 
