@@ -34,7 +34,7 @@ public:
 public:
     RPBoxCameraDemo* mpDemo;       // at 0x10, intro, down and result scenes
     RPBoxCameraDemo* mpReplay;     // at 0x14
-    RPGrpCamera* unk18;            // at 0x18, camera of the first view
+    RPBoxCameraDemo* unk18;        // at 0x18, camera of the first view
     RPBoxCameraDemo* mpSplits[2];  // at 0x1C, cameras of the halves
 };
 
