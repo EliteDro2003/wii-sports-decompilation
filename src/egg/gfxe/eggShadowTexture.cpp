@@ -95,7 +95,7 @@ void ShadowTexture::Calc() {
     for (u8 i = 0; i < ARRAY_SIZE(mBlurs); i++) {
         PostEffectBlur::BlurData* pData = POST_EFF_0xE4->getBlurData(i);
         pData->mRadius = mBlurs[i].radius;
-        pData->mColor.r = pData->mColor.g = pData->mColor.b = pData->mColor.a =
+        pData->mColor.a = pData->mColor.b = pData->mColor.g = pData->mColor.r =
             mBlurs[i].UNK_0x4;
     }
 
@@ -103,10 +103,10 @@ void ShadowTexture::Calc() {
     CalcShadow();
     CalcProjectionMatrix();
 
+    setClearColor(CLEAR_COLOR);
     enableColorUpdate();
     enableAlphaUpdate();
     enableZBufferUpdate();
-    setClearColor(CLEAR_COLOR);
 
     SHORT_0x70 &= ~cFlag_Drawn;
 }
@@ -115,15 +115,21 @@ void ShadowTexture::CalcShadow() {
     nw4r::math::MTX34& rMtx = mShadowMtx;
 
     if (m_radius > 0.0f) {
-        f32 sizeScale = SHORT_0x70 & cFlag_HalfSize ? 2.0f : 1.0f;
+        f32 sizeScale = !(SHORT_0x70 & cFlag_HalfSize) ? 1.0f : 2.0f;
 
         f32 len = nw4r::math::VEC3Len(&VEC_0x78);
 #line 210
         EGG_ASSERT(len > 0.f);
 
         // The camera looks along the light from outside of the sphere
-        nw4r::math::VEC3 dir = VEC_0x78 * (-1.0f / len);
-        nw4r::math::VEC3 pos = m_center + dir * (2.0f * m_radius);
+        f32 invLen = -1.0f / len;
+        nw4r::math::VEC3 dir(VEC_0x78.x * invLen, VEC_0x78.y * invLen,
+                             VEC_0x78.z * invLen);
+
+        f32 dist = 2.0f * m_radius;
+        nw4r::math::VEC3 pos(m_center.x + dir.x * dist,
+                             m_center.y + dir.y * dist,
+                             m_center.z + dir.z * dist);
         nw4r::math::VEC3 up(0.0f, 1.0f, 0.0f);
 
         if (nw4r::math::FAbs(dir.y) > 0.9999f) {
@@ -141,24 +147,24 @@ void ShadowTexture::CalcShadow() {
         rMtx._00 = right.x * scale;
         rMtx._01 = right.y * scale;
         rMtx._02 = right.z * scale;
-        rMtx._03 = scale * -nw4r::math::VEC3Dot(&pos, &right);
+        rMtx._03 = scale * -(pos.x * right.x + pos.y * right.y + pos.z * right.z);
 
         rMtx._10 = up.x * scale;
         rMtx._11 = up.y * scale;
         rMtx._12 = up.z * scale;
-        rMtx._13 = scale * -nw4r::math::VEC3Dot(&pos, &up);
+        rMtx._13 = scale * -(pos.x * up.x + pos.y * up.y + pos.z * up.z);
 
         rMtx._20 = dir.x;
         rMtx._21 = dir.y;
         rMtx._22 = dir.z;
-        rMtx._23 = -nw4r::math::VEC3Dot(&pos, &dir);
+        rMtx._23 = -(pos.x * dir.x + pos.y * dir.y + pos.z * dir.z);
     } else {
         nw4r::math::MTX34Identity(&rMtx);
     }
 }
 
 void ShadowTexture::CalcProjectionMatrix() {
-    f32 sizeScale = SHORT_0x70 & cFlag_HalfSize ? 1.0f : 0.5f;
+    f32 sizeScale = !(SHORT_0x70 & cFlag_HalfSize) ? 0.5f : 1.0f;
     f32 x = sizeScale * getWidth();
     f32 y = sizeScale * getHeight();
 
@@ -192,7 +198,7 @@ void ShadowTexture::DrawShape() {
 
     for (int i = 0; i < m_mdlNum; i++) {
         ModelEx* pModel = m_mdlList[i].pModel;
-        u16 viewMtxNum = pModel->getNumViewMtx();
+        u32 viewMtxNum = pModel->getNumViewMtx();
 
         if (viewMtxNum > 0) {
             G3DUtility::alignTempMem(32);
@@ -248,7 +254,7 @@ void ShadowTexture::Draw(Screen* pScreen, bool alpha, bool clearEfb,
 
     u16 width = getWidth();
     u16 height = getHeight();
-    bool drawAlpha = (alpha & sFlags & cStaticFlag_DrawAlpha) != 0;
+    bool drawAlpha = (alpha & sFlags & cStaticFlag_DrawAlpha) ? true : false;
 
     if (SHORT_0x70 & cFlag_HalfSize) {
         width *= 2;
@@ -275,7 +281,7 @@ void ShadowTexture::Draw(Screen* pScreen, bool alpha, bool clearEfb,
         EGG_ASSERT_MSG(rEfb.vp.height >= height, "Height range over.");
 
         nw4r::math::MTX34 mtx;
-        screen.CalcMatrixForDrawQuad(&mtx, -width * 0.5f, height * 0.5f, width,
+        screen.CalcMatrixForDrawQuad(&mtx, -width / 2.0f, height / 2.0f, width,
                                      height);
         DrawGX::ClearEfb(mtx, true, true, false, CLEAR_COLOR, false);
     }
