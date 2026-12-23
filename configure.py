@@ -971,7 +971,7 @@ config.libs = [
         "cflags": cflags_trk,
         "progress_category": "sdk",  # str | List[str]
         "objects": [
-            Object(NonMatching, "MetroTRK/debugger/Portable/mainloop.c"),
+            Object(Matching, "MetroTRK/debugger/Portable/mainloop.c"),
             Object(Matching, "MetroTRK/debugger/Portable/nubevent.c"),
             Object(Matching, "MetroTRK/debugger/Portable/nubinit.c"),
             Object(Matching, "MetroTRK/debugger/Portable/msg.c"),
