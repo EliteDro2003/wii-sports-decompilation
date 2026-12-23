@@ -6,7 +6,7 @@
 
 namespace EGG {
 
-u8 GXUtility::getTexMtxID(int no) {
+u32 GXUtility::getTexMtxID(int no) {
 #line 22
     EGG_ASSERT(0 <= no && no < 8);
 
