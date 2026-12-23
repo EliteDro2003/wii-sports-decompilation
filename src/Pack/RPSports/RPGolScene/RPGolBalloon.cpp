@@ -12,9 +12,6 @@
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
 extern "C" {
-// TODO: Static member of RPGolCameraManager (whether the camera follows the
-// ball from the place of the shot)
-BOOL fn_8028ED9C();
 f32 fn_8029683C(f32 x, f32 min, f32 max); // clamp
 }
 
@@ -64,7 +61,7 @@ void RPGolBalloon::LoadResource(int player) {
 }
 
 void RPGolBalloon::fn_802B03B8(const RPGolBall* pBall) {
-    if (fn_8028ED9C() &&
+    if (RPGolCameraManager::IsFollowing() &&
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsUnk74()) {
         return;
     }

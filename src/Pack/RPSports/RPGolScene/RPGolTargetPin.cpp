@@ -9,10 +9,6 @@
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
-// TODO: Member of RPGolCameraManager. Points the place camera at a position.
-extern "C" void fn_8028EAE0(RPGolCameraManager* pManager,
-                            const RPGolVec3* pPos);
-
 static const char* sResourceName = "G3D/glf_matoPIN.brres";
 static const char* sModelName = "glf_matoPIN";
 
@@ -100,7 +96,7 @@ void RPGolTargetPin::Start(const RPGolVec3& rPos,
 
     UpdateMtx();
 
-    fn_8028EAE0(RPGolCameraManager::GetInstance(), mpPos);
+    RPGolCameraManager::GetInstance()->SetPlaceTarget(mpPos);
 }
 
 void RPGolTargetPin::CalcModel() {
