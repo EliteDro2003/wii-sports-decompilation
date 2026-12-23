@@ -709,7 +709,9 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
 
 // NOTE: Not matching. Near the end the original keeps the boxer in r3 and the
 // opponent in r4 (6 instructions). Own locals for the boxers, the postures and
-// the leans, helpers, const forms and other orders (about 120) were tried.
+// the leans, helpers, const forms and other orders (about 230) were tried, and
+// two runs of match.py permute. Reading GetLeanX(pBoxer) into an unused local
+// before the target leaves only r3 and r4 swapped.
 void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     BOOL isMoveY = TRUE;
     BOOL isSway = TRUE;
@@ -841,8 +843,9 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
 }
 
 // NOTE: Not matching. Only float registers differ, in the reach test of the
-// dodge (5 instructions). About 130 forms were tried: helpers for the distance,
-// other declaration orders, reused locals and other parameters of GetReach.
+// dodge (5 instructions). About 250 forms were tried: helpers for the distance,
+// other declaration orders, reused locals, other forms of GetReach and of the
+// lean getters. Two runs of match.py permute found nothing.
 void RPBoxCtrlCpu::Think() {
     RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
     f32 frame = pBoxer->mActionMgr.GetFrame();
