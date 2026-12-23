@@ -206,8 +206,8 @@ void PSMTXConcatArray(register const Mtx a, register const Mtx pB,
 void PSMTXTranspose(register const Mtx in, register Mtx out) {
     register f32 c_zero;
     register f32 row0, row1;
-    register f32 col0, col1;
     register f32 work;
+    register f32 col0, col1;
 
     c_zero = 0.0f;
 
@@ -386,8 +386,9 @@ void PSMTXRotRad(Mtx mtx, char axis, f32 rad) {
 void PSMTXRotTrig(register Mtx mtx, register f32 sinA, register f32 cosA,
                   register char axis) {
     register f32 c_zero, c_one;
-    register f32 s, c, ns;
-    register f32 work0, work1, work2;
+    register f32 ns;
+    register f32 work;
+    register f32 c, s;
 
     c_one = 1.0f;
     c_zero = 0.0f;
@@ -409,39 +410,39 @@ void PSMTXRotTrig(register Mtx mtx, register f32 sinA, register f32 cosA,
 
     axis_x:
         psq_st     c_one, 0(mtx), 1, 0
-        ps_merge00 work0, s, c   // SIN,  COS
+        ps_merge00 work, s, c   // SIN,  COS
         psq_st     c_zero, 4(mtx), 0, 0
-        ps_merge00 work1, c, ns  // COS, -SIN
+        ps_merge00 c_one, c, ns  // COS, -SIN
         psq_st     c_zero, 12(mtx), 0, 0
         psq_st     c_zero, 28(mtx), 0, 0
         psq_st     c_zero, 44(mtx), 1, 0
-        psq_st     work0, 36(mtx), 0, 0
-        psq_st     work1, 20(mtx), 0, 0
+        psq_st     work, 36(mtx), 0, 0
+        psq_st     c_one, 20(mtx), 0, 0
         b          end
 
     axis_y:
-        ps_merge00 work0, c, c_zero     //  COS, 0
-        ps_merge00 work1, c_zero, c_one //  0,   1
+        ps_merge00 work, c, c_zero     //  COS, 0
+        ps_merge00 c_one, c_zero, c_one //  0,   1
         psq_st     c_zero, 24(mtx), 0, 0
-        psq_st     work0, 0(mtx), 0, 0
-        ps_merge00 work2, ns, c_zero    // -SIN, 0
+        psq_st     work, 0(mtx), 0, 0
+        ps_merge00 ns, ns, c_zero    // -SIN, 0
         ps_merge00 c_zero, s, c_zero    //  SIN, 0
-        psq_st     work0, 40(mtx), 0, 0
-        psq_st     work1, 16(mtx), 0, 0
+        psq_st     work, 40(mtx), 0, 0
+        psq_st     c_one, 16(mtx), 0, 0
         psq_st     c_zero, 8(mtx), 0, 0
-        psq_st     work2, 32(mtx), 0, 0
+        psq_st     ns, 32(mtx), 0, 0
         b          end
 
     axis_z:
         psq_st     c_zero, 8(mtx), 0, 0
-        ps_merge00 work0, s, c          // SIN,  COS
-        ps_merge00 work2, c, ns         // COS, -SIN
+        ps_merge00 work, s, c          // SIN,  COS
+        ps_merge00 ns, c, ns         // COS, -SIN
         psq_st     c_zero, 24(mtx), 0, 0
         psq_st     c_zero, 32(mtx), 0, 0
-        ps_merge00 work1, c_one, c_zero // 1,    0
-        psq_st     work0, 16(mtx), 0, 0
-        psq_st     work2, 0(mtx), 0, 0
-        psq_st     work1, 40(mtx), 0, 0
+        ps_merge00 c_one, c_one, c_zero // 1,    0
+        psq_st     work, 16(mtx), 0, 0
+        psq_st     ns, 0(mtx), 0, 0
+        psq_st     c_one, 40(mtx), 0, 0
 
     end:
     )
@@ -449,56 +450,54 @@ void PSMTXRotTrig(register Mtx mtx, register f32 sinA, register f32 cosA,
 
 void __PSMTXRotAxisRadInternal(register Mtx mtx, register const Vec* axis,
                                register f32 sinA, register f32 cosA) {
-    register f32 c_half, c_three;
-    register f32 v3_1, v11_1, v12_1, v4_1, v2_1, v8_1, v1_1, v5_1;
-    register f32 v0_1, v6_1, v7_1, v4_2, v5_2, v7_2, v6_2, v7_3;
-    register f32 v10_1, v5_3, v4_3, v0_2, v3_2, v8_2, v0_3, v9_1;
+    register f32 w0, w1, w2, w3, w4, w5, w6, w7;
+    register f32 w8, w9, w10, w11, w12;
 
-    c_half = 0.5f;
-    c_three = 3.0f;
+    w10 = 0.5f;
+    w9 = 3.0f;
 
     ASM (
-        psq_l      v3_1, 0(axis), 0, 0
-        frsp       v11_1, cosA
-        frsp       v12_1, sinA
-        ps_mul     v4_1, v3_1, v3_1
-        lfs        v2_1, 8(axis)
-        fadds      v8_1, c_half, c_half
-        fsubs      v1_1, c_half, c_half
-        ps_madd    v5_1, v2_1, v2_1, v4_1
-        fsubs      v0_1, v8_1, v11_1
-        ps_merge00 v11_1, v11_1, v11_1
-        ps_sum0    v6_1, v5_1, v2_1, v4_1
-        frsqrte    v7_1, v6_1
-        fmuls      v4_2, v7_1, v7_1
-        fmuls      v5_2, v7_1, c_half
-        fnmsubs    v4_2, v4_2, v6_1, c_three
-        fmuls      v7_2, v4_2, v5_2
-        ps_muls0   v3_1, v3_1, v7_2
-        ps_muls0   v2_1, v2_1, v7_2
-        ps_muls0   v6_2, v3_1, v0_1
-        ps_muls0   v7_3, v2_1, v0_1
-        ps_muls0   v10_1, v3_1, v12_1
-        ps_muls1   v5_3, v6_2, v3_1
-        ps_muls0   v4_3, v6_2, v3_1
-        ps_muls0   v6_2, v6_2, v2_1
-        fnmsubs    v0_2, v2_1, v12_1, v5_3
-        ps_neg     v3_2, v10_1
-        fmadds     v8_2, v2_1, v12_1, v5_3
-        ps_sum0    v4_3, v4_3, v0_2, v11_1
-        ps_sum0    v0_3, v3_2, v1_1, v6_2
-        ps_muls0   v7_3, v7_3, v2_1
-        ps_sum0    v9_1, v6_2, v1_1, v10_1
-        psq_st     v4_3, 0(mtx), 0, 0
-        ps_sum0    v3_2, v6_2, v6_2, v3_2
-        ps_sum1    v5_3, v11_1, v8_2, v5_3
-        psq_st     v0_3, 24(mtx), 0, 0
-        ps_sum0    v7_3, v7_3, v1_1, v11_1
-        ps_sum1    v6_2, v10_1, v3_2, v6_2
-        psq_st     v9_1, 8(mtx), 0, 0
-        psq_st     v5_3, 16(mtx), 0, 0
-        psq_st     v6_2, 32(mtx), 0, 0
-        psq_st     v7_3, 40(mtx), 0, 0
+        psq_l      w3, 0(axis), 0, 0
+        frsp       w11, cosA
+        frsp       w12, sinA
+        ps_mul     w4, w3, w3
+        lfs        w2, 8(axis)
+        fadds      w8, w10, w10
+        fsubs      w1, w10, w10
+        ps_madd    w5, w2, w2, w4
+        fsubs      w0, w8, w11
+        ps_merge00 w11, w11, w11
+        ps_sum0    w6, w5, w2, w4
+        frsqrte    w7, w6
+        fmuls      w4, w7, w7
+        fmuls      w5, w7, w10
+        fnmsubs    w4, w4, w6, w9
+        fmuls      w7, w4, w5
+        ps_muls0   w3, w3, w7
+        ps_muls0   w2, w2, w7
+        ps_muls0   w6, w3, w0
+        ps_muls0   w7, w2, w0
+        ps_muls0   w10, w3, w12
+        ps_muls1   w5, w6, w3
+        ps_muls0   w4, w6, w3
+        ps_muls0   w6, w6, w2
+        fnmsubs    w0, w2, w12, w5
+        ps_neg     w3, w10
+        fmadds     w8, w2, w12, w5
+        ps_sum0    w4, w4, w0, w11
+        ps_sum0    w0, w3, w1, w6
+        ps_muls0   w7, w7, w2
+        ps_sum0    w9, w6, w1, w10
+        psq_st     w4, 0(mtx), 0, 0
+        ps_sum0    w3, w6, w6, w3
+        ps_sum1    w5, w11, w8, w5
+        psq_st     w0, 24(mtx), 0, 0
+        ps_sum0    w7, w7, w1, w11
+        ps_sum1    w6, w10, w3, w6
+        psq_st     w9, 8(mtx), 0, 0
+        psq_st     w5, 16(mtx), 0, 0
+        psq_st     w6, 32(mtx), 0, 0
+        psq_st     w7, 40(mtx), 0, 0
     )
 }
 
@@ -609,53 +608,51 @@ asm void PSMTXScaleApply(register const Mtx in, register Mtx out,
 }
 
 void PSMTXQuat(register Mtx mtx, register const Quaternion* quat) {
-    register f32 c_one;
-    register f32 v4_1, v5_1, v6_1, v9_1, v0_1, v8_1, v10_1, v2_1;
-    register f32 v3_1, v7_1, v12_1, v13_1, v11_1, v9_2, v7_2, v5_2;
-    register f32 v4_2, v13_2;
+    register f32 w0, w1, w2, w3, w4, w5, w6, w7;
+    register f32 w8, w9, w10, w11, w12, w13;
 
-    c_one = 1.0f;
+    w1 = 1.0f;
 
     ASM (
-        psq_l      v4_1, 0(quat), 0, 0
-        psq_l      v5_1, 8(quat), 0, 0
-        ps_mul     v6_1, v4_1, v4_1
-        ps_merge10 v9_1, v4_1, v4_1
-        fsubs      v0_1, c_one, c_one
-        ps_madd    v8_1, v5_1, v5_1, v6_1
-        ps_muls1   v10_1, v5_1, v5_1
-        fadds      v2_1, c_one, c_one
-        psq_st     v0_1, 12(mtx), 1, 0
-        ps_sum0    v3_1, v8_1, v8_1, v8_1
-        ps_mul     v7_1, v5_1, v5_1
-        psq_st     v0_1, 44(mtx), 1, 0
-        ps_madd    v12_1, v4_1, v9_1, v10_1
-        fres       v13_1, v3_1
-        ps_nmsub   v3_1, v3_1, v13_1, v2_1
-        ps_muls1   v11_1, v9_1, v5_1
-        ps_msub    v10_1, v4_1, v9_1, v10_1
-        ps_mul     v3_1, v13_1, v3_1
-        ps_madds0  v9_2, v4_1, v5_1, v11_1
-        ps_sum1    v8_1, v7_1, v8_1, v6_1
-        fmuls      v3_1, v3_1, v2_1
-        ps_nmsub   v11_1, v11_1, v2_1, v9_2
-        ps_sum0    v6_1, v6_1, v6_1, v6_1
-        ps_mul     v9_2, v9_2, v3_1
-        ps_mul     v11_1, v11_1, v3_1
-        ps_nmsub   v8_1, v8_1, v3_1, c_one
-        ps_mul     v12_1, v12_1, v3_1
-        psq_st     v9_2, 8(mtx), 1, 0
-        ps_mul     v10_1, v10_1, v3_1
-        ps_merge10 v7_2, v11_1, v0_1
-        ps_merge00 v5_2, v12_1, v8_1
-        ps_merge10 v4_2, v8_1, v10_1
-        ps_merge01 v13_2, v11_1, v9_2
-        psq_st     v7_2, 24(mtx), 0, 0
-        ps_nmsub   v6_1, v6_1, v3_1, c_one
-        psq_st     v5_2, 16(mtx), 0, 0
-        psq_st     v6_1, 40(mtx), 1, 0
-        psq_st     v4_2, 0(mtx), 0, 0
-        psq_st     v13_2, 32(mtx), 0, 0
+        psq_l      w4, 0(quat), 0, 0
+        psq_l      w5, 8(quat), 0, 0
+        ps_mul     w6, w4, w4
+        ps_merge10 w9, w4, w4
+        fsubs      w0, w1, w1
+        ps_madd    w8, w5, w5, w6
+        ps_muls1   w10, w5, w5
+        fadds      w2, w1, w1
+        psq_st     w0, 12(mtx), 1, 0
+        ps_sum0    w3, w8, w8, w8
+        ps_mul     w7, w5, w5
+        psq_st     w0, 44(mtx), 1, 0
+        ps_madd    w12, w4, w9, w10
+        fres       w13, w3
+        ps_nmsub   w3, w3, w13, w2
+        ps_muls1   w11, w9, w5
+        ps_msub    w10, w4, w9, w10
+        ps_mul     w3, w13, w3
+        ps_madds0  w9, w4, w5, w11
+        ps_sum1    w8, w7, w8, w6
+        fmuls      w3, w3, w2
+        ps_nmsub   w11, w11, w2, w9
+        ps_sum0    w6, w6, w6, w6
+        ps_mul     w9, w9, w3
+        ps_mul     w11, w11, w3
+        ps_nmsub   w8, w8, w3, w1
+        ps_mul     w12, w12, w3
+        psq_st     w9, 8(mtx), 1, 0
+        ps_mul     w10, w10, w3
+        ps_merge10 w7, w11, w0
+        ps_merge00 w5, w12, w8
+        ps_merge10 w4, w8, w10
+        ps_merge01 w13, w11, w9
+        psq_st     w7, 24(mtx), 0, 0
+        ps_nmsub   w6, w6, w3, w1
+        psq_st     w5, 16(mtx), 0, 0
+        psq_st     w6, 40(mtx), 1, 0
+        psq_st     w4, 0(mtx), 0, 0
+        psq_st     w13, 32(mtx), 0, 0
     )
 }
 
