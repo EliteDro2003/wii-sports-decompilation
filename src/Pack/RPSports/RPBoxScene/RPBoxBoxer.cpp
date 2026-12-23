@@ -3599,10 +3599,10 @@ f32 RPBoxArm::GetPunchFrame() const {
         return 2.0f + (1.0f - RPBoxLerp(mPunchRatio, 0.0f, mPunch.mHitRatio));
     }
 
-    if (mPunch.unk108 > 0.0f) {
-        f32 hitRatio = mPunch.mHitRatio;
-        return hitRatio + RPBoxLerp(mPunch.unk108,
-                                    mPunch.mHitRatioMax - hitRatio, 1.0f);
+    if (mPunch.GetStopRatio() > 0.0f) {
+        f32 hitRatio = mPunch.GetHitRatio();
+        return hitRatio + RPBoxLerp(mPunch.GetStopRatio(),
+                                    mPunch.GetHitRatioMax() - hitRatio, 1.0f);
     }
 
     return mPunchRatio;
