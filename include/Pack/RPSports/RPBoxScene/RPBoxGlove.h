@@ -2,6 +2,8 @@
 #define RP_SPORTS_BOX_GLOVE_H
 #include <Pack/types_pack.h>
 
+#include <nw4r/math.h>
+
 //! @addtogroup rp_box
 //! @{
 
@@ -25,6 +27,11 @@ public:
     virtual void VF_0x18(); // at 0x18
 
     void Reset();
+
+    /**
+     * @brief Gets the matrix of a joint near the head (guess)
+     */
+    void GetMtx(nw4r::math::MTX34* pMtx) const;
 
     void StoreReplay(u16 index);
     void ApplyReplay(f32 index);

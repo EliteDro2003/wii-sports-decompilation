@@ -10,6 +10,7 @@
 
 // Forward declarations
 class RPBoxArm;
+class RPBoxBodyPart;
 class RPBoxAvoid;
 class RPBoxBallManager;
 class RPBoxCameraNormal;
@@ -164,15 +165,17 @@ public:
     RPBoxStamina* mpStamina;          // at 0xD4
     RPBoxCondition* mpCondition;      // at 0xD8
     RPBoxCombination* mpCombination;  // at 0xDC
-    void* unkE0;                      // at 0xE0, body part of 0x274 bytes
-    void* unkE4;                      // at 0xE4, body part of 0x500 bytes
+    RPBoxBodyPart* unkE0;             // at 0xE0, body part of 0x274 bytes
+    RPBoxBodyPart* unkE4;             // at 0xE4, body part of 0x500 bytes
     RPBoxArm* mpArms[2];              // at 0xE8
     RPBoxLeg* mpLegs[2];              // at 0xF0
     void* unkF8;                      // at 0xF8
     RPBoxBoxer* mpOpponent;           // at 0xFC
     RPBoxSandbag* mpSandbag;          // at 0x100
     RPBoxBallManager* mpBallManager;  // at 0x104
-    char unk108[0x3D4 - 0x108];
+    char unk108[0x11C - 0x108];
+    nw4r::math::MTX34 mMtx;           // at 0x11C
+    char unk14C[0x3D4 - 0x14C];
     int unk3D4;                       // at 0x3D4, arm that hits (guess)
     char unk3D8[0x43C - 0x3D8];
 };

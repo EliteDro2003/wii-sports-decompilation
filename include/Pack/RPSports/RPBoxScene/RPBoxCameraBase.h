@@ -5,6 +5,8 @@
 #include <Pack/RPGraphics/RPGrpCamera.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
 
+#include <nw4r/math.h>
+
 //! @addtogroup rp_box
 //! @{
 
@@ -21,12 +23,60 @@ class RPGrpScreen;
 class RPBoxCameraBase : public RPGrpCamera {
 public:
     /**
+     * @brief Parts of the boxers, see GetPartPos
+     */
+    enum EPart {
+        EPart_Head,       //!< In front of the head (guess)
+        EPart_Chest,      //!< Fixed height on the boxer
+        EPart_Glove,      //!< In front of mpGlove
+        EPart_HeadCenter, //!< Between EPart_Head of both boxers
+        EPart_ChestCenter, //!< Between EPart_Chest of both boxers
+        EPart_Arm0,
+        EPart_Arm1,
+        EPart_Body,
+    };
+
+    /**
+     * @brief How a camera move speeds up and slows down
+     */
+    enum ECurve {
+        ECurve_Linear,
+        ECurve_Smooth, //!< Slow at both ends
+        ECurve_Out,    //!< Slow at the end
+        ECurve_In,     //!< Slow at the start
+    };
+
+    /**
+     * @brief Camera that looks at a target
+     */
+    struct LookAt {
+        nw4r::math::_VEC3 target; // at 0x0
+        nw4r::math::_VEC3 pos;    // at 0xC
+        nw4r::math::_VEC3 up;     // at 0x18
+    };
+
+    /**
+     * @brief Camera that turns around a target
+     */
+    struct Orbit {
+        nw4r::math::_VEC3 target;   // at 0x0
+        nw4r::math::_VEC3 rotation; // at 0xC
+        f32 distance;              // at 0x18
+    };
+
+    /**
      * @brief One end of a camera move
      */
     struct Place {
-        int type;             // at 0x0, which one of the parts below is used
-        u32 lookAt[0x24 / 4]; // at 0x4, target, position and up vector
-        u32 other[0x1C / 4];  // at 0x28
+        enum EType {
+            EType_LookAt,
+            EType_Orbit,
+            EType_None,
+        };
+
+        EType type;    // at 0x0
+        LookAt lookAt; // at 0x4
+        Orbit orbit;   // at 0x28
     };
 
 public:
@@ -44,13 +94,53 @@ public:
         return mFovy;
     }
 
+    /**
+     * @brief Starts a move from the first place to the second one
+     */
+    void StartMove(u16 length, ECurve curve);
+
+    /**
+     * @brief Makes the current view the first place
+     */
+    void SetFromCurrent();
+    void SetFrom(const LookAt& rLookAt);
+    void SetFrom(const Orbit& rOrbit);
+    void SetTo(const LookAt& rLookAt);
+    void SetTo(const Orbit& rOrbit);
+
+    /**
+     * @brief Blends two places
+     *
+     * @param[out] pMtx View matrix
+     * @param ratio Blend ratio
+     * @param curve Blend curve
+     * @param pFrom Place at zero
+     * @param pTo Place at one
+     */
+    static void Blend(nw4r::math::MTX34* pMtx, f32 ratio, ECurve curve,
+                      const Place* pFrom, const Place* pTo);
+
+    /**
+     * @brief Gets the position of a part of a boxer
+     */
+    void GetPartPos(u8 boxer, EPart part, nw4r::math::VEC3* pPos) const;
+    /**
+     * @brief Gets the direction that a boxer faces, in degrees
+     */
+    f32 GetBoxerDir(u8 boxer) const;
+    /**
+     * @brief Moves a position on the screen
+     */
+    void OffsetOnScreen(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rPos,
+                        const nw4r::math::VEC2& rOffset) const;
+
     void SetScreen(RPGrpScreen* pScreen) {
         mpScreen = pScreen;
     }
 
 protected:
     BOOL mIsMove;          // at 0x178
-    int unk17C;            // at 0x17C
+    ECurve mCurve;         // at 0x17C
     Place mPlaces[2];      // at 0x180
     f32 mMoveRatio;        // at 0x208
     f32 mMoveFrame;        // at 0x20C

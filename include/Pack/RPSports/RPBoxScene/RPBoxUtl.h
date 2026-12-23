@@ -77,9 +77,9 @@ inline void RPBoxMtxLerpRot(nw4r::math::MTX34* pOut, f32 ratio,
 inline void RPBoxMtxLerp(nw4r::math::MTX34* pOut, f32 ratio,
                          const nw4r::math::MTX34* pFrom,
                          const nw4r::math::MTX34* pTo) {
-    nw4r::math::VEC3 trans(RPBoxLerp(ratio, pFrom->_03, pTo->_03),
-                           RPBoxLerp(ratio, pFrom->_13, pTo->_13),
-                           RPBoxLerp(ratio, pFrom->_23, pTo->_23));
+    nw4r::math::VEC3 trans((1.0f - ratio) * pFrom->_03 + ratio * pTo->_03,
+                           (1.0f - ratio) * pFrom->_13 + ratio * pTo->_13,
+                           (1.0f - ratio) * pFrom->_23 + ratio * pTo->_23);
     nw4r::math::QUAT quat;
     nw4r::math::QUAT quatFrom;
     nw4r::math::QUAT quatTo;
