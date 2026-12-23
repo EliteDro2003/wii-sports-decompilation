@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolSound.h>
 
 #include <Pack/RPSports/RPGolScene/RPGolKColManager.h>
+#include <Pack/RPSports/RPGolScene/RPGolSystemSound.h>
 
 #include <nw4r/snd.h>
 

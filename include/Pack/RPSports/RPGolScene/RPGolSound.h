@@ -2,7 +2,6 @@
 #define RP_SPORTS_GOL_SOUND_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPAudio/RPSndActor2D.h>
 #include <Pack/RPAudio/RPSndStopObject.h>
 
 //! @addtogroup rp_gol
@@ -47,27 +46,6 @@ public:
      * @param power Strength of the impact (0-1)
      */
     void StartBound(int attr, f32 power);
-};
-
-/**
- * @brief Sounds of a golf player, without a position
- */
-class RPGolSystemSound : public TRPSndActor2D<5, 5> {
-public:
-    RPGolSystemSound() : TRPSndActor2D<5, 5>(1) {}
-    virtual ~RPGolSystemSound() {} // at 0x8
-
-    /**
-     * @brief Holds the sound with ID 0x67
-     *
-     * @param var0 Value of the first sequence variable
-     * @param var1 Value of the second sequence variable
-     */
-    void HoldSeq(int var0, int var1);
-    /**
-     * @brief Starts a sound in a free handle
-     */
-    void Start(u32 id);
 };
 
 //! @}

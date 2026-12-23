@@ -106,7 +106,7 @@ public:
     f32 mStanceRate;                 // at 0x30
     bool unk34;                      // at 0x34
     bool unk35;                      // at 0x35
-    bool unk36;                      // at 0x36
+    bool mIsMapZoomed;               // at 0x36, map shows only the green
     bool mIsHoleOut;                 // at 0x37
     bool unk38;                      // at 0x38, skill level of 80 or more
     f32 mShotAngle;                  // at 0x3C
