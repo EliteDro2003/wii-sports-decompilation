@@ -27,8 +27,75 @@ typedef enum {
     kDSSetOption = 23,
     kDSContinue,
     kDSStep,
-    kDSStop
+    kDSStop,
+
+    // Sent by the nub. The names from here on are guesses.
+    kDSReply = 0x80,
+
+    kDSNotifyStopped = 0x90,
+    kDSNotifyException,
+
+    kDSWriteFile = 0xD0,
+    kDSReadFile,
+    kDSOpenFile,
+    kDSCloseFile,
+    kDSPositionFile
 } TRKMessageCommand;
+
+// Results of the file commands. The names are guesses.
+typedef enum { kDSIONoError, kDSIOError, kDSIOEOF } TRKIOResult;
+
+// Every message starts with a block of this size
+#define kPacketSize 0x40
+
+// The start of a message. Names of the members are guesses.
+typedef struct TRKPacket {
+    u32 length; // at 0x0
+    u8 command; // at 0x4
+    union {
+        struct {
+            u8 error;     // at 0x8
+            u32 sequence; // at 0xC
+        } reply;
+
+        struct {
+            u32 pc;          // at 0x8
+            u32 instruction; // at 0xC
+            u32 exceptionID; // at 0x10
+        } notify;
+
+        struct {
+            u32 handle;     // at 0x8
+            u16 dataLength; // at 0xC
+        } access;
+
+        struct {
+            u8 mode;        // at 0x8
+            u16 pathLength; // at 0xC
+        } open;
+
+        struct {
+            u32 handle; // at 0x8
+        } close;
+
+        struct {
+            u32 handle;   // at 0x8
+            u32 position; // at 0xC
+            u8 mode;      // at 0x10
+        } position;
+
+        // The answer to the file commands
+        struct {
+            u32 handle;     // at 0x8
+            u32 UNK_0xC;    // at 0xC
+            u32 result;     // at 0x10
+            u16 dataLength; // at 0x14
+            u32 position;   // at 0x18
+        } file;
+
+        u32 words[(kPacketSize - 0x8) / sizeof(u32)];
+    } u; // at 0x8
+} TRKPacket;
 
 typedef struct TRKMessageBuffer {
     TRKMutex mutex;                         // at 0x0
