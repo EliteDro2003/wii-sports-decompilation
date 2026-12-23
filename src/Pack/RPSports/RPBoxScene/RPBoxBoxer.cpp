@@ -3378,8 +3378,8 @@ void RPBoxArm::Calc() {
     ClampUnit(&mAngle.z);
 
     if (IsFlag2(EFlag2_2)) {
-        mActionMgr.ChangeState(EAction_7);
         mFlags2 &= ~EFlag2_2;
+        mActionMgr.ChangeState(EAction_7);
     }
     mFlags2 &= ~EFlag2_4;
 
