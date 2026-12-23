@@ -203,19 +203,15 @@ void RPBoxField::Rope::Collide(RPUtlCollider* pCollider) {
     }
 }
 
-// NOTE: Not matching: the zero for the loop counter and the constant 0.0f of the
-// first force loop are loaded in the other order. It matches when the last force
-// is cleared a second time between the first two loops:
-//     forces[NODE_MAX - 1] = RPUtlDohMath::VEC3_ZERO;
-// The first loop has cleared it already, so the store does nothing and the line
-// is not used here. Clearing the last force only there, or the first and the last
-// outside the loop, does not match. Other forms of the loops, the counters, the
-// zero fill and ClearPush made no difference.
 void RPBoxField::Rope::Calc() {
     nw4r::math::VEC3 forces[NODE_MAX];
     for (int i = 0; i < NODE_MAX; i++) {
         forces[i] = RPUtlDohMath::VEC3_ZERO;
     }
+    // This does nothing, since the loop has cleared the last force already, but the
+    // original's instruction order needs it. A guess: no form without a repeated
+    // clear matches (about 60 tried).
+    forces[NODE_MAX - 1] = RPUtlDohMath::VEC3_ZERO;
 
     for (int i = 0; i < NODE_MAX - 1; i++) {
         mNodes[i].ClearPush();

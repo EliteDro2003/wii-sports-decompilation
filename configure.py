@@ -1830,7 +1830,7 @@ config.libs = [
             # natural order (constructor first).
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxBoxer.cpp",
                    extra_cflags=["-inline deferred"]),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxField.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxField.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxSound3DActor.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxSoundActor.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxGlove.cpp"),
