@@ -120,14 +120,13 @@ void RPBoxLeg::GetHipPos(nw4r::math::VEC3* pPos) const {
  * @brief Calculates where the foot should be
  */
 void RPBoxLeg::CalcTarget() {
-    const RPBoxBody* pBody = mpBoxer->unkE4;
     nw4r::math::VEC3 side;
-    GetColumn(&side, pBody->unk374, 0);
+    GetColumn(&side, mpBoxer->unkE4->unk374, 0);
     nw4r::math::VEC3 pos;
-    GetColumn(&pos, pBody->unk374, 3);
+    GetColumn(&pos, mpBoxer->unkE4->unk374, 3);
 
-    f32 tiltX = RPBoxGetRatio(pBody->mTilt.x, sTiltMin.x, sTiltMax.x);
-    f32 tiltZ = RPBoxGetRatio(pBody->mTilt.z, sTiltMin.z, sTiltMax.z);
+    f32 tiltX = RPBoxGetRatio(mpBoxer->unkE4->mTilt.x, sTiltMin.x, sTiltMax.x);
+    f32 tiltZ = RPBoxGetRatio(mpBoxer->unkE4->mTilt.z, sTiltMin.z, sTiltMax.z);
     f32 stand = RPBoxGetRatio(pos.y,
                                    0.2f * mpBoxer->mpPosture->GetRigidHeight(),
                                    mpBoxer->mpPosture->GetRigidHeight());
