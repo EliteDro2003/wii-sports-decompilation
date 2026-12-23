@@ -9,6 +9,8 @@
  *      - Send HCI packets with bte_hcisu_send
  *      - Restore the old limits of the BTM
       - Restore the old limits of L2CAP
+ *  2026/12/23:
+ *      - Use the old size of the SDP database of BTA DM
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -487,7 +489,11 @@
 #endif
 
 #ifndef BTA_DM_SDP_DB_SIZE
+#ifdef REVOLUTION
+#define BTA_DM_SDP_DB_SIZE  250
+#else
 #define BTA_DM_SDP_DB_SIZE  8000
+#endif
 #endif
 
 #ifndef FTS_REJECT_INVALID_OBEX_SET_PATH_REQ
