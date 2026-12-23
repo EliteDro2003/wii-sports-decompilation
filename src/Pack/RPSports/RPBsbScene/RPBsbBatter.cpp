@@ -60,6 +60,9 @@ static RPUtlVec3 sHandOffset(0.875f, 0.0f, 0.25f);
 static RPUtlVec3 sBuntSpin(-12.0f, 0.0f, 12.0f);
 //! Middle position of the bat
 static RPUtlVec3 sBatPos(3.0f, 2.0f, 1.0f);
+static EGG::Matrix34f sUnusedMtx0;
+static EGG::Matrix34f sUnusedMtx1;
+static EGG::Matrix34f sUnusedMtx2;
 //! Direction of the bat in the animation
 static RPUtlVec3 sBatAxis(-1.0f, 0.0f, 1.0f);
 static RPUtlVec3 sUnused0(0.0f, 0.0f, 0.0f);
@@ -129,6 +132,9 @@ static f32 sStandbyLookSpeed = 4.0f;
 static f32 sStandbyDelay = 10.0f;
 static f32 sStandbyLookTime = 70.0f;
 static f32 sShoulderLength = 4.2f;
+static f32 sChestSpeed = 0.25f;
+static f32 sAngleFrom = 0.0f;
+static f32 sAngleTo = 0.0f;
 static f32 sSwingFrame;
 static f32 sSlowRate;
 static f32 sReturnFrame;
@@ -182,6 +188,7 @@ static RPBsbSwingMtx sSwingMtx[] = {
 };
 
 static RPUtlVec3 sUnused5;
+static EGG::Matrix34f sUnusedMtx3;
 //! Position of the bat in the hand that holds it for a bunt
 static RPUtlVec3 sBuntHandOffset(3.0f, 0.5f, 3.0f);
 //! Acceleration while the remote is not used
@@ -230,8 +237,6 @@ static inline void CalcModel(RPGrpModel* pModel,
     pModel->Calc();
 }
 
-static RPUtlVec3 Lerp(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 t);
-
 RPBsbBat::~RPBsbBat() {}
 
 void RPBsbBat::LoadResource() {
@@ -277,7 +282,8 @@ void RPBsbBat::Draw() {
 }
 
 RPBsbBatter::RPBsbBatter()
-    : unk268(0.0f),
+    : RPBsbAvatar(6),
+      unk268(0.0f),
       mSwingStart(0.0f),
       mSlowTimer(0.0f),
       mSlowRate(0.0f),
@@ -384,9 +390,6 @@ void RPBsbBatter::Create() {
 }
 
 void RPBsbBatter::Reset() {
-    static f32 sAngleFrom = 0.0f;
-    static f32 sAngleTo = 0.0f;
-
     RPBsbAvatar::Reset();
 
     mBatDir.x = 0.0f;
@@ -427,7 +430,9 @@ void RPBsbBatter::Reset() {
     unk4EC = false;
     mStandbyLookPos.x = mStandbyLookPos.y = mStandbyLookPos.z = 0.0f;
     mPredictTimer = -1.0f;
-    mNextBallPos = RPUtlVec3(0.0f, 0.0f, 0.0f);
+    mNextBallPos.x = 0.0f;
+    mNextBallPos.y = 0.0f;
+    mNextBallPos.z = 0.0f;
 
     mBatPos.Set(sZero, sZero, 0.0f, 0.0f);
     RPUtlVec3 axis = GetBatAxis();
@@ -499,8 +504,6 @@ void RPBsbBatter::CalcSwing(bool unk, f32 step, f32 time) {
 }
 
 void RPBsbBatter::CalcFace() {
-    static f32 sSpeed = 0.25f;
-
     RPBsbAvatar::CalcFace();
     VF_0x3C();
     VF_0x40();
@@ -520,7 +523,7 @@ void RPBsbBatter::CalcFace() {
     }
 
     mpSound3D->set3DPosition(GetPos());
-    mChestDir = Lerp(mChestDir, mTargetDir, sSpeed);
+    mChestDir = RPBsbLerp(mChestDir, mTargetDir, sChestSpeed);
 }
 
 bool RPBsbBatter::IsBuntPose() {
@@ -563,7 +566,7 @@ void RPBsbBatter::StartStandby() {
 }
 
 RPUtlVec3 RPBsbLerpVec3::Get() {
-    return Lerp(mFrom, mTo, mTime);
+    return RPBsbLerp(mFrom, mTo, mTime);
 }
 
 f32 RPBsbLerpF32::Get() {
@@ -572,14 +575,14 @@ f32 RPBsbLerpF32::Get() {
 
 inline void RPBsbBatter::CalcEffectIn(f32 time) {
     static f32 sSpeed = 15.0f;
-    mpBat->SetEffectAlpha(
-        static_cast<int>(Clamp(sSpeed * time, 0.0f, 180.0f)));
+    int alpha = Clamp(sSpeed * time, 0.0f, 180.0f);
+    mpBat->SetEffectAlpha(alpha);
 }
 
 inline void RPBsbBatter::CalcEffectOut(f32 time) {
     static f32 sSpeed = 20.0f;
-    mpBat->SetEffectAlpha(
-        static_cast<int>(Clamp(180.0f - sSpeed * time, 0.0f, 180.0f)));
+    int alpha = Clamp(180.0f - sSpeed * time, 0.0f, 180.0f);
+    mpBat->SetEffectAlpha(alpha);
 }
 
 void RPBsbBatter::CalcBatMtx(f32 step) {
@@ -648,7 +651,7 @@ inline void RPBsbBatter::SetBatPos(const RPUtlVec3& rPos, f32 t) {
 
     RPUtlVec3 current;
     CopyColumn(mBatHoldMtx, 3, &current);
-    pos = Lerp(current, pos, t);
+    pos = RPBsbLerp(current, pos, t);
     SetColumn(&mBatHoldMtx, 3, pos);
 }
 
@@ -671,10 +674,7 @@ void RPBsbBatter::EnterWait() {
 
     mSwingStart = 99.9f;
     mNextBallPos.x = mNextBallPos.y = mNextBallPos.z = 0.0f;
-    mBatAngle.mFrom = sBatAngle;
-    mBatAngle.mTo = sBatAngle;
-    mBatAngle.mTime = 0.0f;
-    mBatAngle.mSpeed = 0.0f;
+    mBatAngle.Set(sBatAngle, sBatAngle, 0.0f, 0.0f);
 
     unk283 = false;
     unk285 = false;
@@ -687,8 +687,8 @@ void RPBsbBatter::CalcWait() {
     static f32 sPredictDelay = 10.0f;
     static f32 sAngleSpeed = 0.25f;
 
-    f32 time = unk268;
     f32 step = unk118;
+    f32 time = unk268;
     RPBsbCtrl* pCtrl = mpCtrl;
 
     RPUtlVec3 acc = GetAcc(time);
@@ -722,8 +722,7 @@ void RPBsbBatter::CalcWait() {
         RPUtlVec3 swing(0.0f, 0.0f, sSwingTime);
         pCtrl->VF_0x28(swing);
         f32 offset = pCtrl->VF_0x40(mNextBallPos.z - mNextBallPos.x);
-        mBatAngle.mTime = 0.0f;
-        mBatAngle.mSpeed = sAngleSpeed;
+        mBatAngle.Start(0.0f, sAngleSpeed);
 
         if (!IsZero(mNextBallPos)) {
             mNextBallPos.y += offset;
@@ -736,8 +735,8 @@ void RPBsbBatter::CalcWait() {
         unk281 = false;
         mSwingFromMtx = mBatHoldMtx;
 
+        f32 volume = 1.0f;
         if (unkF4) {
-            f32 volume = 1.0f;
             mpSound3D->StartPlayer(4, volume, mViewFlag);
             mpSound3D->StartPlayer(5, volume, mViewFlag);
         }
@@ -760,10 +759,17 @@ void RPBsbBatter::EnterBunt() {
     MirrorMtx(&mHandMtx, 0);
 }
 
-inline void RPBsbBatter::CalcBuntHand() {
+void RPBsbBatter::CalcBunt() {
+    f32 step = unk118;
+    f32 time = unk268;
     nw4r::math::MTX34 hand;
-    mpKokeshi->GetBodyModel()->GetWorldMtx(unkF8, &hand);
 
+    RPUtlVec3 acc = GetAcc(time);
+    CalcBuntDir(acc, step, sBuntMax, sBuntMin);
+    RPUtlVec3 sway;
+    sway = GetBuntSway(acc, step);
+    SetBatPos(sBatPos + sway, sBatPosSpeed);
+    mpKokeshi->GetBodyModel()->GetWorldMtx(unkF8, &hand);
     RPUtlVec3 offset;
     offset = sBuntHandOffset;
     if (mIsLeftHanded) {
@@ -774,17 +780,6 @@ inline void RPBsbBatter::CalcBuntHand() {
 
     RPUtlVec3 pos = RPUtlMath::GetColumn(hand, 3) + offset;
     SetColumn(&mHandMtx, 3, pos);
-}
-
-void RPBsbBatter::CalcBunt() {
-    f32 step = unk118;
-
-    RPUtlVec3 acc = GetAcc(unk268);
-    CalcBuntDir(acc, step, sBuntMax, sBuntMin);
-    RPUtlVec3 sway;
-    sway = GetBuntSway(acc, step);
-    SetBatPos(sBatPos + sway, sBatPosSpeed);
-    CalcBuntHand();
 
     switch (unk11C) {
     case 0:
@@ -825,13 +820,25 @@ void RPBsbBatter::EnterBuntEnd() {
 
 void RPBsbBatter::CalcBuntEnd() {
     f32 step = unk118;
+    f32 time = unk268;
+    nw4r::math::MTX34 hand;
 
-    RPUtlVec3 acc = GetAcc(unk268);
+    RPUtlVec3 acc = GetAcc(time);
     CalcBatDir(acc, step, sBatDirLimitY, sBatDirLimitZ, 1, -1);
     RPUtlVec3 sway;
     sway = GetSway(acc, step);
     SetBatPos(sBatPos + sway, sBatPosSpeed);
-    CalcBuntHand();
+    mpKokeshi->GetBodyModel()->GetWorldMtx(unkF8, &hand);
+    RPUtlVec3 offset;
+    offset = sBuntHandOffset;
+    if (mIsLeftHanded) {
+        f32 x = offset.x;
+        offset.x = offset.z;
+        offset.z = x;
+    }
+
+    RPUtlVec3 pos = RPUtlMath::GetColumn(hand, 3) + offset;
+    SetColumn(&mHandMtx, 3, pos);
 
     switch (unk11C) {
     case 0:
@@ -985,15 +992,8 @@ void RPBsbBatter::EnterReturn() {
     mpModelAnm->StartBlend(ANM_SWING_WAIT2, mReturnBlend, mReturnFrame);
 
     RPUtlVec3 axis = GetBatAxis();
-    mBatAxis.mFrom = mBatAxis.mTo;
-    mBatAxis.mTo = axis;
-    mBatAxis.mTime = 0.0f;
-    mBatAxis.mSpeed = sAxisSpeed;
-
-    mBatAngle.mFrom = mBatAngle.mTo;
-    mBatAngle.mTo = sBatAngle;
-    mBatAngle.mTime = 0.0f;
-    mBatAngle.mSpeed = sAngleSpeed;
+    mBatAxis.SetNext(axis, 0.0f, sAxisSpeed);
+    mBatAngle.SetNext(sBatAngle, 0.0f, sAngleSpeed);
 }
 
 void RPBsbBatter::CalcReturn() {
@@ -1044,10 +1044,11 @@ void RPBsbBatter::CalcStandby() {
 
     RPUtlVec3 pos = GetPos();
     RPUtlVec3 front = RPUtlMath::GetColumn(mMtx, 2);
+    RPUtlVec3 target;
+    RPUtlVec3 offset;
     RPUtlVec3 look = GetLookPos();
     f32 speed = sLookSpeed;
 
-    RPUtlVec3 target;
     target = pos + front * 20.0f;
     target.y = 14.0f;
 
@@ -1070,8 +1071,7 @@ void RPBsbBatter::CalcStandby() {
     }
 
     switch (unk11C) {
-    case 0: {
-        RPUtlVec3 offset;
+    case 0:
         offset.x = RPUtlMath::RandF(sRange) - 0.5f * sRange;
         offset.y = RPUtlMath::RandF(sRange) - 0.5f * sRange;
         offset.z = RPUtlMath::RandF(sRange) - 0.5f * sRange;
@@ -1079,7 +1079,6 @@ void RPBsbBatter::CalcStandby() {
         unk120 = 30.0f + RPUtlMath::RandF(90.0f);
         unk11C++;
         break;
-    }
     case 1:
         unk120 -= 1.0f;
         if (unk120 < 0.0f) {
@@ -1105,7 +1104,7 @@ void RPBsbBatter::CalcStandby() {
     }
 
     RPUtlVec3 next;
-    next = Lerp(look, mStandbyLookPos, speed);
+    next = RPBsbLerp(look, mStandbyLookPos, speed);
     mLookPos = next;
 }
 
@@ -1114,15 +1113,23 @@ inline bool RPBsbBatter::IsBuntStart() {
     static f32 sMinY = 0.1f;
     static f32 sMaxZ = 0.0f;
 
-    return nw4r::math::FAbs(mBatDir.x) < sMaxX && mBatDir.y > sMinY &&
-           mBatDir.z < sMaxZ;
+    if (nw4r::math::FAbs(mBatDir.x) < sMaxX && mBatDir.y > sMinY &&
+        mBatDir.z < sMaxZ) {
+        return true;
+    }
+
+    return false;
 }
 
 inline bool RPBsbBatter::IsBuntEnd() {
     static f32 sMinY = -0.75f;
     static f32 sMaxZ = 0.0f;
 
-    return mBatDir.y < sMinY || mBatDir.z > sMaxZ;
+    if (mBatDir.y < sMinY || mBatDir.z > sMaxZ) {
+        return true;
+    }
+
+    return false;
 }
 
 RPUtlVec3 RPBsbBatter::GetAcc(f32 time) {
@@ -1166,7 +1173,7 @@ RPUtlVec3 RPBsbBatter::GetBuntSway(const RPUtlVec3& rAcc, f32 /* step */) {
     return out;
 }
 
-static RPUtlVec3 Lerp(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 t) {
+RPUtlVec3 RPBsbLerp(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 t) {
     RPUtlVec3 out;
     out = rFrom + (rTo - rFrom) * t;
     return out;
@@ -1480,12 +1487,12 @@ void RPBsbBatter::CalcHeadMtx(EGG::Matrix34f* pOut) {
     mpKokeshi->GetHeadJointMtx(&head);
     RPUtlVec3 pos = RPUtlMath::GetColumn(head, 3);
 
+    nw4r::math::MTX34 root;
     nw4r::math::MTX34 chest;
     mpKokeshi->GetBodyModel()->GetWorldMtx(unk100, &chest);
     MirrorMtx(&chest, 2);
     SetColumn(&chest, 3, pos);
 
-    nw4r::math::MTX34 root;
     mpKokeshi->GetBodyModel()->GetWorldMtx(0, &root);
 
     static RPUtlVec3 axes[3];
@@ -1516,6 +1523,17 @@ void RPBsbBatter::GetBatEnds(const nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
 
     *pGrip = pos + axis * sGripLength;
     *pTip = *pGrip + axis * mpBat->mLength;
+}
+
+inline bool RPBsbBatter::IsBehindPlate(const RPUtlVec3& rPos) {
+    RPUtlVec3 offset(-sBehindOffset, 0.0f, -sBehindOffset);
+    RPUtlVec3 plane = unkDC + offset;
+
+    if (rPos.x + rPos.z + -1.0f * plane.x + -1.0f * plane.z < 0.0f) {
+        return true;
+    }
+
+    return false;
 }
 
 RPUtlVec3 RPBsbBatter::GetLookPos() {
@@ -1556,12 +1574,7 @@ void RPBsbBatter::VF_0x3C() {
         RPUtlVec3 diff = pos - GetPos();
         f32 distance = nw4r::math::VEC3Len(&diff);
 
-        RPUtlVec3 plane =
-            unkDC + RPUtlVec3(-sBehindOffset, 0.0f, -sBehindOffset);
-        bool isNear =
-            pos.x + pos.z + -1.0f * plane.x + -1.0f * plane.z < 0.0f;
-
-        if (isNear) {
+        if (IsBehindPlate(pos)) {
             mIsLooking = true;
         } else if (distance < sLookDistance) {
             mIsLooking = true;
@@ -1588,14 +1601,13 @@ RPUtlVec3 RPBsbBatter::GetBatAxis() {
         return sBatAxis * -1.0f;
     }
 
-    RPUtlVec3 out;
-    out = sBatAxis;
-    return out;
+    return static_cast<const nw4r::math::VEC3&>(sBatAxis);
 }
 
 void RPBsbBatter::SetSwingTarget(const RPUtlVec3& rPos) {
     static f32 sSpeed = 0.2f;
 
+    RPUtlVec3 move;
     RPUtlVec3 pivot;
     pivot = mIsLeftHanded ? sPivotLeft : sPivotRight;
 
@@ -1626,7 +1638,6 @@ void RPBsbBatter::SetSwingTarget(const RPUtlVec3& rPos) {
         length = nw4r::math::FSqrt(lengthSq);
     }
 
-    RPUtlVec3 move;
     move = front * Clamp(distance - length, -sBatMoveMax, 0.0f);
     move.y = up;
 
@@ -1660,13 +1671,13 @@ RPUtlVec3 RPBsbBatter::PredictBallPos(f32* pDrop) {
 
     RPBsbBall* pBall = mpNextBall;
     RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    RPUtlVec3 pos;
     RPUtlVec3 last = pPhysics->GetPos();
     RPUtlVec3 out(0.0f, 0.0f, 0.0f);
 
     for (int i = 0; i < sStepMax; i++) {
         pBall->Calc(sStep);
 
-        RPUtlVec3 pos;
         pos = pPhysics->GetPos();
         *pDrop = pos.y - last.y;
 

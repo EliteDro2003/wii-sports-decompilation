@@ -32,7 +32,12 @@ class RPUtlKokeshi;
  */
 class RPBsbAvatar : public RPUtlBaseSequence, public RP_DEBUG_STUB_1 {
 public:
-    RPBsbAvatar();
+    /**
+     * @brief Constructor
+     *
+     * @param unk 6 for a batter and 7 for a fielder, not used
+     */
+    explicit RPBsbAvatar(int unk);
     virtual ~RPBsbAvatar(); // at 0x8
 
     virtual void LoadResource(); // at 0x24

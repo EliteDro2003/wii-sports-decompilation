@@ -48,7 +48,7 @@ public:
     /**
      * @brief Sets how visible the trail of the bat is
      */
-    void SetEffectAlpha(u8 alpha) {
+    void SetEffectAlpha(int alpha) {
         if (mpEffect != NULL) {
             mpEffect->setColor(255, 255, 255, alpha);
         }
@@ -64,6 +64,11 @@ public:
 };
 
 /**
+ * @brief Interpolates two vectors
+ */
+RPUtlVec3 RPBsbLerp(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 t);
+
+/**
  * @brief Moves a number from one value to another
  */
 class RPBsbLerpF32 {
@@ -71,6 +76,31 @@ public:
     RPBsbLerpF32() : mTime(0.0f), mSpeed(0.0f) {}
 
     virtual f32 Get(); // at 0x8
+
+    void Set(const f32& rFrom, const f32& rTo, f32 time, f32 speed) {
+        mFrom = rFrom;
+        mTo = rTo;
+        mTime = time;
+        mSpeed = speed;
+    }
+
+    /**
+     * @brief Starts to move
+     */
+    void Start(f32 time, f32 speed) {
+        mTime = time;
+        mSpeed = speed;
+    }
+
+    /**
+     * @brief Starts to move from the last target to a new one
+     */
+    void SetNext(const f32& rTo, f32 time, f32 speed) {
+        mFrom = mTo;
+        mTo = rTo;
+        mTime = time;
+        mSpeed = speed;
+    }
 
     void Calc(f32 step) {
         mTime += mSpeed * step;
@@ -103,6 +133,16 @@ public:
     void Set(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 time,
              f32 speed) {
         mFrom = rFrom;
+        mTo = rTo;
+        mTime = time;
+        mSpeed = speed;
+    }
+
+    /**
+     * @brief Starts to move from the last target to a new one
+     */
+    void SetNext(const RPUtlVec3& rTo, f32 time, f32 speed) {
+        mFrom = mTo;
         mTo = rTo;
         mTime = time;
         mSpeed = speed;
@@ -261,6 +301,10 @@ public:
     bool IsBuntStart();
     bool IsBuntEnd();
     bool IsBallBehind();
+    /**
+     * @brief Tests whether a position is behind the home plate
+     */
+    bool IsBehindPlate(const RPUtlVec3& rPos);
     void CalcStance(f32 step);
     void CalcEffectIn(f32 time);
     void CalcEffectOut(f32 time);
@@ -271,7 +315,6 @@ public:
      * @param t How much to move, 1 = all the way
      */
     void SetBatPos(const RPUtlVec3& rPos, f32 t);
-    void CalcBuntHand();
 
     void CalcLerps(f32 step) {
         mBatAxis.Calc(step);

@@ -39,7 +39,7 @@ static inline bool IsZero(const nw4r::math::VEC3& rVec) {
     return rVec.x * rVec.x + rVec.y * rVec.y + rVec.z * rVec.z <= FLT_EPSILON;
 }
 
-RPBsbAvatar::RPBsbAvatar()
+RPBsbAvatar::RPBsbAvatar(int /* unk */)
     : mIsOfficial(FALSE),
       mIsCpu(TRUE),
       mCpuID(0),
