@@ -289,21 +289,6 @@ protected:
 
 /******************************************************************************
  *
- * NullController
- *
- ******************************************************************************/
-class NullController : public CoreController {
-public:
-    NullController() : mDevType(cDEV_NULL) {}
-
-private:
-    char UNK_0x8FC[0x958 - 0x8FC];
-    u8 mDevType; // at 0x958
-    char UNK_0x95C[0x980 - 0x95C];
-};
-
-/******************************************************************************
- *
  * CoreControllerMgr
  *
  ******************************************************************************/
@@ -315,6 +300,12 @@ public:
     virtual void endFrame();   // at 0xC
 
     CoreController* getNthController(int index);
+
+    // Name is a guess, and no caller is known. Without an inline function like
+    // this one the template functions of mDevTypes come out in another order.
+    eCoreDevType getNthDevType(int index) {
+        return mDevTypes(index);
+    }
 
     static void setCoreControllerFactory(CoreControllerFactory pFactory) {
         sCoreControllerFactory = pFactory;
@@ -339,6 +330,21 @@ protected:
     static CoreControllerFactory sCoreControllerFactory;
     static CoreControllerConnectCallback sConnectCallback;
     static u32 sWPADWorkSize;
+};
+
+/******************************************************************************
+ *
+ * NullController
+ *
+ ******************************************************************************/
+class NullController : public CoreController {
+public:
+    NullController() : mDevType(cDEV_NULL) {}
+
+private:
+    char UNK_0x8FC[0x958 - 0x8FC];
+    u8 mDevType; // at 0x958
+    char UNK_0x95C[0x980 - 0x95C];
 };
 
 /******************************************************************************

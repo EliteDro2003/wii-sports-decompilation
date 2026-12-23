@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore the old power manager: no sniff subrating or stored requests, commands use a buffer taken in advance, a pending role switch is continued here
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2000-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -188,7 +200,9 @@ tBTM_STATUS BTM_SetPowerMode (UINT8 pm_id, BD_ADDR remote_bda, tBTM_PM_PWR_MD *p
     int               ind, acl_ind;
     tBTM_PM_MCB *p_cb = NULL;   /* per ACL link */
     tBTM_PM_MODE        mode;
+#ifndef REVOLUTION
     int                 temp_pm_id;
+#endif
 
 
     if(pm_id >= BTM_MAX_PM_RECORDS)
@@ -197,8 +211,10 @@ tBTM_STATUS BTM_SetPowerMode (UINT8 pm_id, BD_ADDR remote_bda, tBTM_PM_PWR_MD *p
     if(p_mode == NULL)
         return BTM_ILLEGAL_VALUE;
 
+#ifndef REVOLUTION
     BTM_TRACE_API3( "BTM_SetPowerMode: pm_id %d BDA: %08x mode:0x%x", pm_id,
                    (remote_bda[2]<<24)+(remote_bda[3]<<16)+(remote_bda[4]<<8)+remote_bda[5], p_mode->mode);
+#endif
 
     /* take out the force bit */
     mode = p_mode->mode & ~BTM_PM_MD_FORCE;
@@ -221,15 +237,32 @@ tBTM_STATUS BTM_SetPowerMode (UINT8 pm_id, BD_ADDR remote_bda, tBTM_PM_PWR_MD *p
     if(mode == p_cb->state) /* the requested mode is current mode */
     {
         /* already in the requested mode and the current interval has less latency than the max */
+#ifdef REVOLUTION
+        if( (mode == BTM_PM_MD_ACTIVE) ||
+            ((p_mode->max >= p_cb->interval) && (p_mode->min <= p_cb->interval)) )
+#else
         if( (mode == BTM_PM_MD_ACTIVE) ||
             ((p_mode->mode & BTM_PM_MD_FORCE) && (p_mode->max >= p_cb->interval) && (p_mode->min <= p_cb->interval)) ||
             ((p_mode->mode & BTM_PM_MD_FORCE)==0 && (p_mode->max >= p_cb->interval)) )
+#endif
         {
+#ifndef REVOLUTION
             BTM_TRACE_DEBUG4( "BTM_SetPowerMode: mode:0x%x interval %d max:%d, min:%d", p_mode->mode, p_cb->interval, p_mode->max, p_mode->min);
+#endif
             return BTM_SUCCESS;
         }
     }
 
+#ifdef REVOLUTION
+    /* update mode database */
+    if( (pm_id != BTM_PM_SET_ONLY_ID) &&
+        (btm_cb.pm_reg_db[pm_id].mask & BTM_PM_REG_SET) )
+    {
+        p_cb->req_mode[pm_id] = *p_mode;
+        p_cb->chg_ind = TRUE;
+    }
+
+#else
     temp_pm_id = pm_id;
     if(pm_id == BTM_PM_SET_ONLY_ID)
         temp_pm_id = BTM_MAX_PM_RECORDS;
@@ -248,6 +281,7 @@ tBTM_STATUS BTM_SetPowerMode (UINT8 pm_id, BD_ADDR remote_bda, tBTM_PM_PWR_MD *p
         p_cb->chg_ind = TRUE;
     }
 
+#endif
 #if BTM_PM_DEBUG == TRUE
     BTM_TRACE_DEBUG2( "btm_pm state:0x%x, pm_pend_link: %d", p_cb->state, btm_cb.pm_pend_link);
 #endif
@@ -256,12 +290,14 @@ tBTM_STATUS BTM_SetPowerMode (UINT8 pm_id, BD_ADDR remote_bda, tBTM_PM_PWR_MD *p
         (p_cb->state ==  BTM_PM_STS_PENDING) ||
         (btm_cb.pm_pend_link != MAX_L2CAP_LINKS) ) /* command pending */
     {
+#ifndef REVOLUTION
         if(acl_ind != btm_cb.pm_pend_link)
         {
             /* set the stored mask */
             p_cb->state |= BTM_PM_STORED_MASK;
             BTM_TRACE_DEBUG1( "btm_pm state stored:%d",acl_ind);
         }
+#endif
         return BTM_CMD_STORED;
     }
 
@@ -319,6 +355,7 @@ tBTM_STATUS BTM_ReadPowerMode (BD_ADDR remote_bda, tBTM_PM_MODE *p_mode)
 **                  BTM_CMD_STORED if the command is stored
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 tBTM_STATUS BTM_SetSsrParams (BD_ADDR remote_bda, UINT16 max_lat,
                               UINT16 min_rmt_to, UINT16 min_loc_to)
 {
@@ -347,6 +384,7 @@ tBTM_STATUS BTM_SetSsrParams (BD_ADDR remote_bda, UINT16 max_lat,
     return BTM_ILLEGAL_ACTION;
 #endif
 }
+#endif
 
 /*******************************************************************************
 **
@@ -444,7 +482,9 @@ static tBTM_PM_PWR_MD * btm_pm_compare_modes(tBTM_PM_PWR_MD *p_md1, tBTM_PM_PWR_
     if(p_md1 == NULL)
     {
         *p_res = *p_md2;
+#ifndef REVOLUTION
         p_res->mode &= ~BTM_PM_MD_FORCE;
+#endif
 
         return p_md2;
     }
@@ -513,7 +553,11 @@ static tBTM_PM_PWR_MD * btm_pm_compare_modes(tBTM_PM_PWR_MD *p_md1, tBTM_PM_PWR_
 *******************************************************************************/
 static tBTM_PM_MODE btm_pm_get_set_mode(UINT8 pm_id, tBTM_PM_MCB *p_cb, tBTM_PM_PWR_MD *p_mode, tBTM_PM_PWR_MD *p_res)
 {
+#ifdef REVOLUTION
+    int   xx;
+#else
     int   xx, loop_max;
+#endif
     tBTM_PM_PWR_MD *p_md = NULL;
 
     if(p_mode != NULL && p_mode->mode & BTM_PM_MD_FORCE)
@@ -523,12 +567,17 @@ static tBTM_PM_MODE btm_pm_get_set_mode(UINT8 pm_id, tBTM_PM_MCB *p_cb, tBTM_PM_
         return p_res->mode;
     }
 
+#ifndef REVOLUTION
     if(!p_mode)
         loop_max = BTM_MAX_PM_RECORDS+1;
     else
         loop_max = BTM_MAX_PM_RECORDS;
-
+#endif
+#ifdef REVOLUTION
+    for( xx=0; xx<BTM_MAX_PM_RECORDS; xx++)
+#else
     for( xx=0; xx<loop_max; xx++)
+#endif
     {
         /* g through all the registered "set" parties */
         if(btm_cb.pm_reg_db[xx].mask & BTM_PM_REG_SET)
@@ -581,6 +630,9 @@ static tBTM_STATUS btm_pm_snd_md_req(UINT8 pm_id, int link_ind, tBTM_PM_PWR_MD *
     tBTM_PM_MODE    mode;
     tBTM_PM_MCB *p_cb = &btm_cb.pm_mode_db[link_ind];
     BOOLEAN      chg_ind = FALSE;
+#ifdef REVOLUTION
+    void        *p_buf;
+#endif
 
     mode = btm_pm_get_set_mode(pm_id, p_cb, p_mode, &md_res);
     md_res.mode = mode;
@@ -605,6 +657,12 @@ static tBTM_STATUS btm_pm_snd_md_req(UINT8 pm_id, int link_ind, tBTM_PM_PWR_MD *
     if( mode != BTM_PM_MD_ACTIVE && p_cb->state != BTM_PM_MD_ACTIVE)
         p_cb->chg_ind = TRUE; /* needs to wake, then sleep */
 
+#ifdef REVOLUTION
+    /* the buffer is taken first, so that running out of buffers can be reported */
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) == NULL)
+        return (BTM_NO_RESOURCES);
+
+#endif
     if(p_cb->chg_ind == TRUE) /* needs to wake first */
         md_res.mode = BTM_PM_MD_ACTIVE;
 #if (BTM_SSR_INCLUDED == TRUE)
@@ -615,6 +673,52 @@ static tBTM_STATUS btm_pm_snd_md_req(UINT8 pm_id, int link_ind, tBTM_PM_PWR_MD *
         p_cb->max_lat = 0;
     }
 #endif
+#ifdef REVOLUTION
+    btm_cb.pm_pend_link = link_ind;
+    btm_cb.pm_pend_id   = pm_id;
+
+    /* send the appropriate HCI command */
+    switch(md_res.mode)
+    {
+    case BTM_PM_MD_ACTIVE:
+        switch(p_cb->state)
+        {
+        case BTM_PM_MD_SNIFF:
+            btsnd_hcic_exit_sniff_mode(p_buf, btm_cb.acl_db[link_ind].hci_handle);
+            break;
+        case BTM_PM_MD_PARK:
+            btsnd_hcic_exit_park_mode(p_buf, btm_cb.acl_db[link_ind].hci_handle);
+            break;
+        default:
+            btm_cb.pm_pend_link = MAX_L2CAP_LINKS;
+            break;
+        }
+        break;
+    case BTM_PM_MD_HOLD:
+        btsnd_hcic_hold_mode (p_buf, btm_cb.acl_db[link_ind].hci_handle,
+                              md_res.max, md_res.min);
+        break;
+    case BTM_PM_MD_SNIFF:
+        btsnd_hcic_sniff_mode (p_buf, btm_cb.acl_db[link_ind].hci_handle,
+                               md_res.max, md_res.min, md_res.attempt,
+                               md_res.timeout);
+        break;
+    case BTM_PM_MD_PARK:
+        btsnd_hcic_park_mode (p_buf, btm_cb.acl_db[link_ind].hci_handle,
+                              md_res.max, md_res.min);
+        break;
+    default:
+        btm_cb.pm_pend_link = MAX_L2CAP_LINKS;
+        break;
+    }
+
+    if(btm_cb.pm_pend_link == MAX_L2CAP_LINKS)
+    {
+        /* the command was not sent */
+        GKI_freebuf (p_buf);
+    }
+
+#else
     /* Default is failure */
     btm_cb.pm_pend_link = MAX_L2CAP_LINKS;
 
@@ -685,6 +789,7 @@ static tBTM_STATUS btm_pm_snd_md_req(UINT8 pm_id, int link_ind, tBTM_PM_PWR_MD *
         return (BTM_NO_RESOURCES);
     }
 
+#endif
     return BTM_CMD_STARTED;
 }
 
@@ -699,6 +804,7 @@ static tBTM_STATUS btm_pm_snd_md_req(UINT8 pm_id, int link_ind, tBTM_PM_PWR_MD *
 ** Returns          none.
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 static void btm_pm_check_stored(void)
 {
     int     xx;
@@ -713,6 +819,7 @@ static void btm_pm_check_stored(void)
         }
     }
 }
+#endif
 
 
 /*******************************************************************************
@@ -764,7 +871,9 @@ void btm_pm_proc_cmd_status(UINT8 status)
 #endif
     btm_cb.pm_pend_link = MAX_L2CAP_LINKS;
 
+#ifndef REVOLUTION
     btm_pm_check_stored();
+#endif
 }
 
 /*******************************************************************************
@@ -781,6 +890,84 @@ void btm_pm_proc_cmd_status(UINT8 status)
 ** Returns          none.
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_pm_proc_mode_change (UINT8 hci_status, UINT16 hci_handle, UINT8 mode, UINT16 interval)
+{
+    tACL_CONN        *p;
+    tBTM_PM_MCB      *p_cb;
+    tBTM_SEC_DEV_REC *p_dev_rec;
+    int               xx, yy;
+
+    /* get the index to acl_db */
+    if ((xx = btm_handle_to_acl_index(hci_handle)) >= MAX_L2CAP_LINKS)
+        return;
+
+    p = &btm_cb.acl_db[xx];
+
+    /*** 2035 and 2045 work around:  If mode is active and coming out of a SCO disconnect, restore packet types ***/
+    if (mode == HCI_MODE_ACTIVE && p->restore_pkt_types && btm_num_sco_links_active() == 0)
+    {
+        p->restore_pkt_types = 0;   /* Only exists while SCO is active */
+        BTM_TRACE_DEBUG2("btm mode change AFTER unsniffing; hci hdl 0x%x, types 0x%02x",
+                         hci_handle, p->pkt_types_mask);
+        btsnd_hcic_change_conn_type (p->hci_handle, p->pkt_types_mask);
+    }
+
+    /* update control block */
+    p_cb = &(btm_cb.pm_mode_db[xx]);
+    p_cb->state     = mode;
+    p_cb->interval  = interval;
+
+    /* set req_mode  HOLD mode->ACTIVE */
+    for(yy=0; yy<BTM_MAX_PM_RECORDS; yy++)
+    {
+        if( (mode == BTM_PM_MD_ACTIVE) && (p_cb->req_mode[yy].mode == BTM_PM_MD_HOLD) )
+            p_cb->req_mode[yy].mode = BTM_PM_MD_ACTIVE;
+    }
+
+    /* new request has been made */
+    if(p_cb->chg_ind == TRUE)
+        btm_pm_snd_md_req(BTM_PM_SET_ONLY_ID, xx, NULL);
+
+    /* notify registered parties */
+    for(yy=0; yy<BTM_MAX_PM_RECORDS; yy++)
+    {
+        if(btm_cb.pm_reg_db[yy].mask & BTM_PM_REG_NOTIF)
+        {
+            (*btm_cb.pm_reg_db[yy].cback)( p->remote_addr, mode, interval, hci_status);
+        }
+    }
+
+    /* If mode change was because of an active role switch */
+    if (btm_cb.acl_db[xx].switch_role_state == BTM_ACL_SWKEY_STATE_MODE_CHANGE)
+    {
+        /* Must turn off Encryption first if necessary */
+        if ((p_dev_rec = btm_find_dev (btm_cb.acl_db[xx].remote_addr)) != NULL
+            && (p_dev_rec->sec_flags & BTM_SEC_ENCRYPTED))
+        {
+            if (btsnd_hcic_set_conn_encrypt (hci_handle, FALSE))
+            {
+                btm_cb.acl_db[xx].switch_role_state = BTM_ACL_SWKEY_STATE_ENCRYPTION_OFF;
+                return;
+            }
+        }
+        else if (btsnd_hcic_switch_role (btm_cb.acl_db[xx].remote_addr, (UINT8)!btm_cb.acl_db[xx].link_role))
+        {
+            btm_cb.acl_db[xx].switch_role_state = BTM_ACL_SWKEY_STATE_IDLE;
+            return;
+        }
+
+        /* Error occurred; set the state back to Idle */
+        btm_cb.acl_db[xx].switch_role_state = BTM_ACL_SWKEY_STATE_IDLE;
+        if (btm_cb.devcb.p_switch_role_cb)
+        {
+            btm_cb.devcb.switch_role_ref_data.hci_status = hci_status;
+            (*btm_cb.devcb.p_switch_role_cb)(&btm_cb.devcb.switch_role_ref_data);
+            btm_cb.devcb.p_switch_role_cb = NULL;
+        }
+    }
+}
+#else
 void btm_pm_proc_mode_change (UINT8 hci_status, UINT16 hci_handle, UINT8 mode, UINT16 interval)
 {
     tACL_CONN   *p;
@@ -902,6 +1089,7 @@ void btm_pm_proc_mode_change (UINT8 hci_status, UINT16 hci_handle, UINT8 mode, U
     /* If mode change was because of an active role switch or change link key */
     btm_cont_rswitch_or_chglinkkey(p, btm_find_dev(p->remote_addr), hci_status);
 }
+#endif
 
 /*******************************************************************************
 **

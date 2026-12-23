@@ -869,6 +869,8 @@ void RPGolKCol::VisitColumn(const RPGolVec2& rPos) {
 // TODO: 40 lines differ, all in the registers of one inlined level. Reusing
 // `next` for the child offset and adding the offset as an integer matter; about
 // 65 other forms were worse or equal.
+// About 35 more: inline helpers for the read or the offset change how deep the
+// calls are inlined, other forms of the statements change nothing.
 void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
     u32 next =
         *reinterpret_cast<s32*>(reinterpret_cast<u32>(pBlock) + offset);

@@ -130,25 +130,6 @@ public:
         }
     }
 
-    ProjectionType GetProjectionType() const {
-        return mProjType;
-    }
-    void SetProjectionType(ProjectionType type) {
-#line 264
-        EGG_ASSERT(type < PROJ_MAX);
-        mProjType = type;
-    }
-
-    CanvasMode GetCanvasMode() const {
-        return mCanvasMode;
-    }
-    void SetCanvasMode(CanvasMode canvasMode) {
-        if (mCanvasMode != canvasMode) {
-            mFlags |= FLAG_DIRTY;
-            mCanvasMode = canvasMode;
-        }
-    }
-
     const nw4r::math::VEC2& GetSize() const {
         return mSize;
     }
@@ -181,6 +162,28 @@ public:
         mSize.y = sizeY;
     }
 
+    ProjectionType GetProjectionType() const {
+        return mProjType;
+    }
+    void SetProjectionType(ProjectionType type) {
+#line 264
+        EGG_ASSERT(type < PROJ_MAX);
+        mProjType = type;
+    }
+
+    CanvasMode GetCanvasMode() const {
+        return mCanvasMode;
+    }
+    void SetCanvasMode(CanvasMode canvasMode) {
+        // NOTE: The line number is unknown. Every caller passes a constant, so
+        // only the strings of this assert are left.
+        EGG_ASSERT(canvasMode < CANVAS_MAX);
+        if (mCanvasMode != canvasMode) {
+            mFlags |= FLAG_DIRTY;
+            mCanvasMode = canvasMode;
+        }
+    }
+
     f32 GetAspect() const {
         return GetSize().x / GetSize().y;
     }
@@ -188,18 +191,7 @@ public:
     f32 GetFovy() const {
         return mFovY;
     }
-    void SetFovy(f32 fovy) {
-        if (mFovY == fovy)
-            return;
-
-#line 391
-        EGG_ASSERT(0.f < fovy && fovy < 180.f);
-        mFovY = fovy;
-
-        f32 sin, cos;
-        nw4r::math::SinCosDeg(&sin, &cos, mFovY / 2.0f);
-        mTanFovY = sin / cos;
-    }
+    inline void SetFovy(f32 fovy);
 
     f32 GetTanFovy() const {
         return mTanFovY;
@@ -276,6 +268,21 @@ private:
     static nw4r::math::VEC2 sGlobalScale;
     static nw4r::math::VEC2 sGlobalOffset;
 };
+
+// NOTE: Outside the class: its assert strings come before those of the members
+// above (RPSportsWipeText3D).
+inline void Frustum::SetFovy(f32 fovy) {
+    if (mFovY == fovy)
+        return;
+
+#line 391
+    EGG_ASSERT(0.f < fovy && fovy < 180.f);
+    mFovY = fovy;
+
+    f32 sin, cos;
+    nw4r::math::SinCosDeg(&sin, &cos, mFovY / 2.0f);
+    mTanFovY = sin / cos;
+}
 
 } // namespace EGG
 

@@ -247,11 +247,8 @@ void RPTnsPole::DrawAfterBall() {
     EGG::DrawGX::DrawDLWorld(EGG::DrawGX::DL_CUBE, mtx, mColor);
 }
 
-// TODO: The original allocates the stack frame first and stores pos.z last
-// (4 lines). Building pos in an inline helper, with a constructor, as a copy or
-// with operator-, and testing it in an inline helper, are all worse. No effect:
-// every order of the coordinates, locals for them, and other return forms.
-int RPTnsPole::CheckGoal(const nw4r::math::VEC3* pPos, f32 radius) const {
+// Not const: with const, a load moves above the stack frame.
+int RPTnsPole::CheckGoal(const nw4r::math::VEC3* pPos, f32 radius) {
     nw4r::math::VEC3 pos;
     pos.x = pPos->x - mPosX;
     pos.y = pPos->y;
@@ -320,7 +317,10 @@ void RPTnsPole::BlendColor(GXColor* pOut, const GXColor& rA, const GXColor& rB,
 }
 
 // TODO: pMark is in r29, the original has it in r27 (26 lines, registers only).
-// Moving the mark code to an inline helper does not help.
+// The original seems to pick the register of pMark after those of pRule and
+// rBallPos. Tried without effect: helpers for the poles, the goal, the spark and
+// the mark, getters for the rule, the ball and the pool, const pointers, and other
+// forms of RPTnsObjPool::Alloc and RPTnsList::PopFront.
 void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     if (!isReal) {
         return;

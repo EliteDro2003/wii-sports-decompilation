@@ -227,6 +227,21 @@ inside:
 void RPUtlCollider::OnSeparate(nw4r::math::VEC3* /* pDiff */,
                                nw4r::math::VEC3* /* pGap */) {}
 
+// NOTE: Name is a guess. Inlined.
+static inline void CollideSphere(RPUtlCollider* pA, RPUtlCollider* pB, f32 dx,
+                                 f32 dy, f32 dz) {
+    f32 radius = pA->mRadius + pB->mRadius;
+    f32 distSq = dx * dx + dy * dy + dz * dz;
+    if (0.0f < distSq && distSq < radius * radius) {
+        f32 inv = 1.0f / nw4r::math::FSqrt(distSq);
+        nw4r::math::VEC3Scale(&lbl_804A4848.normal, &lbl_804A4848.diff,
+                              -radius * inv + 1.0f);
+        nw4r::math::VEC3Scale(&lbl_804A4868[0], &lbl_804A4848.diff, pA->mRadius * inv);
+        nw4r::math::VEC3Scale(&lbl_804A4868[1], &lbl_804A4848.diff, -pB->mRadius * inv);
+        lbl_804A4848.hit = TRUE;
+    }
+}
+
 int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
     RPUtlColliderHit* pHit = &lbl_804A4848;
     nw4r::math::VEC3* pDiff = &pHit->diff;
@@ -235,16 +250,16 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
     f32 dy;
     f32 dx;
     dx = pB->mPos.x - pA->mPos.x;
-    pHit->diff.x = dx;
+    pDiff->x = dx;
     dy = pB->mPos.y - pA->mPos.y;
-    pHit->diff.y = dy;
+    pDiff->y = dy;
     dz = pB->mPos.z - pA->mPos.z;
-    pHit->diff.z = dz;
+    pDiff->z = dz;
 
     nw4r::math::VEC3 gap(
-        nw4r::math::FAbs(dx) - (pB->mExtent.x + pA->mExtent.x),
-        nw4r::math::FAbs(dy) - (pB->mExtent.y + pA->mExtent.y),
-        nw4r::math::FAbs(dz) - (pB->mExtent.z + pA->mExtent.z));
+        __fabsf(dx) - (pB->mExtent.x + pA->mExtent.x),
+        __fabsf(dy) - (pB->mExtent.y + pA->mExtent.y),
+        __fabsf(dz) - (pB->mExtent.z + pA->mExtent.z));
 
     if (gap.x > 0.0f || gap.y > 0.0f || gap.z > 0.0f) {
         pA->OnSeparate(pDiff, &gap);
@@ -261,16 +276,7 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
     case EType_Sphere: {
         switch (pA->mType) {
         case EType_Sphere: {
-            f32 distSq = dx * dx + dy * dy + dz * dz;
-            f32 radius = pA->mRadius + pB->mRadius;
-            if (0.0f < distSq && distSq < radius * radius) {
-                f32 inv = 1.0f / nw4r::math::FSqrt(distSq);
-                nw4r::math::VEC3Scale(&lbl_804A4848.normal, &lbl_804A4848.diff,
-                                      -radius * inv + 1.0f);
-                nw4r::math::VEC3Scale(&lbl_804A4868[0], &lbl_804A4848.diff, pA->mRadius * inv);
-                nw4r::math::VEC3Scale(&lbl_804A4868[1], &lbl_804A4848.diff, -pB->mRadius * inv);
-                lbl_804A4848.hit = TRUE;
-            }
+            CollideSphere(pA, pB, dx, dy, dz);
             break;
         }
         case EType_Kcl: {

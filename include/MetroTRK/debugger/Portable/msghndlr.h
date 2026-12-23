@@ -8,6 +8,9 @@
 extern "C" {
 #endif
 
+BOOL GetTRKConnected(void);
+void SetTRKConnected(BOOL connected);
+
 DSError TRKDoConnect(TRKMessageBuffer* buf);
 DSError TRKDoDisconnect(TRKMessageBuffer* buf);
 DSError TRKDoReset(TRKMessageBuffer* buf);

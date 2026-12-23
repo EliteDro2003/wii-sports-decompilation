@@ -62,10 +62,6 @@ static bool sIsLineUpHold = false;
 
 static RPUtlVec3 sLineUpPos(5.0f, 0.0f, -5.0f);
 
-static inline GXColor GetWhite() {
-    return (GXColor){255, 255, 255, 255};
-}
-
 static inline f32 Clamp(f32 x, f32 min, f32 max) {
     if (x > max) {
         x = max;
@@ -805,7 +801,7 @@ void RPBsbSequenceVs::CalcReady() {
     switch (mStep) {
     case 0: {
         if (mTimer > sReadyLength) {
-            pWipe->StartFade(5, 1, GetWhite());
+            pWipe->StartFade(5, 1);
             SetNextState(&mLineUpState);
         }
         break;
@@ -898,7 +894,7 @@ void RPBsbSequenceVs::CalcLineUp() {
     switch (mStep) {
     case 0: {
         if (mTimer > sLineUpLength && !sIsLineUpHold) {
-            pWipe->StartFade(5, 1, GetWhite());
+            pWipe->StartFade(5, 1);
             SetNextState(&mPlayBallState);
         }
         break;
@@ -1088,7 +1084,7 @@ void RPBsbSequenceVs::CalcGameSet() {
         CalcPlayers(mFrameStep);
 
         if (mTimer > sWinnerFadeDelay) {
-            pWipe->StartFade(5, 1, GetWhite());
+            pWipe->StartFade(5, 1);
             mStep++;
         }
         break;
@@ -1435,10 +1431,6 @@ void RPBsbSequenceVs::ChangeDemo::VF_0x14() {
     mTimer = 0.0f;
 }
 
-// NOTE: 5 instructions differ. The colors of both fades share a stack slot in
-// the original. Tried: literals, one or two locals, inline helpers.
-// Also tried: nested inline helpers, block locals, one shared local filled in
-// different ways (about 35 more forms).
 BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
     RPBsbSequenceVs* pSequence = mpSequence;
     RPBsbCamera* pCamera = pSequence->mpCameras[0];
@@ -1453,7 +1445,7 @@ BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
 
     case cStep_FadeOut: {
         if (mTimer > sChangeFadeDelay) {
-            pWipe->StartFade(5, 1, GetWhite());
+            pWipe->StartFade(5, 1);
             mStep++;
         }
         break;
@@ -1501,7 +1493,7 @@ BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
     }
 
     case cStep_FadeOut2: {
-        pWipe->StartFade(5, 1, GetWhite());
+        pWipe->StartFade(5, 1);
         mStep++;
         break;
     }

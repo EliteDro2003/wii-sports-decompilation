@@ -7,6 +7,8 @@
 extern "C" {
 #endif
 
+int _fseek(FILE*, u32, int);
+long int _ftell(FILE*);
 long int ftell(FILE*);
 
 #ifdef __cplusplus

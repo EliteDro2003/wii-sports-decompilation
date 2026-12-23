@@ -1,5 +1,22 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore old L2CAP_MIN_OFFSET
+ *      - Remove the transmit complete callback from tL2CAP_APPL_INFO
+ *      - Restore old layout of tL2CAP_CFG_INFO
+ *      - Restore the old result of L2CA_Register
+ *      - Declare the old compression and buffer count functions
+ *      - Add a prototype for L2CA_RegisterCompression
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -35,7 +52,11 @@
 /* Define the minimum offset that L2CAP needs in a buffer. This is made up of
 ** HCI type(1), len(2), handle(2), L2CAP len(2) and CID(2) => 9
 */
+#ifdef REVOLUTION
+#define L2CAP_MIN_OFFSET    9
+#else
 #define L2CAP_MIN_OFFSET    13     /* plus control(2), SDU length(2) */
+#endif
 
 /* Minimum offset for broadcast needs another two bytes for the PSM */
 #define L2CAP_BCST_MIN_OFFSET       11
@@ -167,11 +188,16 @@ typedef struct
     UINT16      flush_to;
     BOOLEAN     fcr_present;
     tL2CAP_FCR_OPTS fcr;
+#ifdef REVOLUTION
+    UINT32      unk30[2];               /* Never accessed; only the size is known */
+    UINT16      flags;                  /* bit 0: 0-no continuation, 1-continuation */
+#else
     BOOLEAN     fcs_present;            /* Optionally bypasses FCS checks */
     UINT8       fcs;                    /* '0' if desire is to bypass FCS, otherwise '1' */
     BOOLEAN               ext_flow_spec_present;
     tHCI_EXT_FLOW_SPEC    ext_flow_spec;
     UINT16      flags;                  /* bit 0: 0-no continuation, 1-continuation */
+#endif
 } tL2CAP_CFG_INFO;
 
 /* L2CAP channel configured field bitmap */
@@ -307,7 +333,9 @@ typedef struct
     tL2CA_QOS_VIOLATION_IND_CB  *pL2CA_QoSViolationInd_Cb;
     tL2CA_DATA_IND_CB           *pL2CA_DataInd_Cb;
     tL2CA_CONGESTION_STATUS_CB  *pL2CA_CongestionStatus_Cb;
+#ifndef REVOLUTION
     tL2CA_TX_COMPLETE_CB        *pL2CA_TxComplete_Cb;
+#endif
 
 } tL2CAP_APPL_INFO;
 
@@ -357,7 +385,11 @@ extern "C"
 **                  BTM_SetSecurityLevel().
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+L2C_API extern BOOLEAN L2CA_Register (UINT16 psm, tL2CAP_APPL_INFO *p_cb_info);
+#else
 L2C_API extern UINT16 L2CA_Register (UINT16 psm, tL2CAP_APPL_INFO *p_cb_info);
+#endif
 
 /*******************************************************************************
 **
@@ -634,6 +666,22 @@ L2C_API extern UINT16   L2CA_FlushChannel (UINT16 lcid, UINT16 num_to_flush);
 **
 *******************************************************************************/
 L2C_API extern BOOLEAN L2CA_SetAclPriority (BD_ADDR bd_addr, UINT8 priority);
+
+#ifdef REVOLUTION
+/* Old functions. The linker removed both, so the parameters are a guess. */
+L2C_API extern BOOLEAN L2CA_SetCompression (UINT16 lcid, UINT8 direction, UINT8 pe_type, UINT8 mem_level, UINT8 wbits, BOOLEAN enable);
+L2C_API extern UINT16 L2CA_GetNumQueuedBufs (UINT16 lcid);
+/* Asks the application for compression memory. DM uses the first parameter and the
+** last two, the others are only passed. The names and the types of the parameters
+** in the middle are guesses.
+*/
+typedef BOOLEAN (tL2CA_COMPRESS_MEM_CB) (BD_ADDR bd_addr, UINT32 unk1, UINT32 unk2, UINT32 unk3,
+                                         UINT32 unk4, UINT32 unk5, UINT32 unk6,
+                                         UINT8 **memory_p, UINT32 *memory_size);
+
+/* The function is empty. The second parameter is always 0, its type is a guess. */
+L2C_API extern void L2CA_RegisterCompression (tL2CA_COMPRESS_MEM_CB *p_cback, void *p_unk);
+#endif
 
 /*******************************************************************************
 **

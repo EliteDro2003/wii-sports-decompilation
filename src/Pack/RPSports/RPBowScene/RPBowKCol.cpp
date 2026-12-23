@@ -627,8 +627,11 @@ hit:
     return TRUE;
 }
 
-// TODO: The code is equal; the float registers differ. Tried: the order of the
-// locals, the operand order, references and getters in KclDot, locals for rel.
+// TODO: The code is equal; the float registers differ. The original keeps rel.x
+// in f5 and the second edge in f27 to f29; here they are in f26 and f11 to f13.
+// About 70 forms tried: locals for rel, the lengths and the edge factors,
+// declaration orders, forms of the dot product, a subtract helper, a function
+// after this one. This is the closest.
 /**
  * @brief Tests a sphere against a prism given by its vectors
  */

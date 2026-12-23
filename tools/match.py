@@ -166,6 +166,35 @@ def cmd_diff(args):
             print(f"{fn}: {'MATCH' if n == 0 else f'{n} lines differ'}")
 
 
+def refresh_linked(unit_check) -> bool:
+    """Rebuilds the outdated objects of all linked units. True when any was outdated.
+
+    A check also reads the objects of other units. After a merge or a header
+    change those can be old, and then a good unit looks wrong."""
+    targets = [f"build/{VERSION}/src/{u}.o"
+               for u, ours in unit_check.Project.read_link_order(ROOT) if ours]
+    # Windows limits the length of a command
+    chunks = [targets[i:i + 200] for i in range(0, len(targets), 200)]
+
+    def ninja(*options: str) -> List[str]:
+        out: List[str] = []
+        for chunk in chunks:
+            out += subprocess.run([find_ninja(), *options, *chunk], cwd=ROOT,
+                                  capture_output=True, text=True).stdout.splitlines()
+        return out
+
+    outdated = sum(" MWCC " in line for line in ninja("-n"))
+    if not outdated:
+        return False
+    print(f"Not safe yet. Rebuilding {outdated} outdated objects of other units, "
+          "then checking again.", flush=True)
+    failed = [line for line in ninja("-j3", "-k0") if line.startswith("FAILED")]
+    if failed:
+        print("Some other units do not compile, so the result can be wrong:")
+        print("\n".join(failed))
+    return True
+
+
 def cmd_unit(args):
     """Links the unit on paper and compares it with the original DOL (see unit_check.py)."""
     import unit_check
@@ -181,18 +210,34 @@ def cmd_unit(args):
         sys.exit("give a unit, or --matching with the start of a path")
     if not args.no_build and not build_unit(*dict.fromkeys(units)):
         sys.exit(2)
-    try:
-        project = unit_check.Project(ROOT, VERSION)
-    except FileNotFoundError as e:
-        sys.exit(f"{e.filename} is missing. Set the checkout up first: tools/setup_worktree.ps1")
+    units = list(dict.fromkeys(units))
+
+    def run_checks(names: List[str]) -> Dict[str, object]:
+        """The check of each unit, or None for a unit that is not in the link."""
+        try:
+            project = unit_check.Project(ROOT, VERSION)
+        except FileNotFoundError as e:
+            sys.exit(f"{e.filename} is missing. Set the checkout up first: tools/setup_worktree.ps1")
+        checks: Dict[str, object] = {}
+        for unit in names:
+            checks[unit] = None
+            if unit in project.index and unit in project.splits:
+                checks[unit] = unit_check.Check(project, unit)
+                checks[unit].run()
+        return checks
+
+    checks = run_checks(units)
+    suspects = [u for u, check in checks.items() if check and not check.ok]
+    if suspects and not args.no_build and refresh_linked(unit_check):
+        checks.update(run_checks(suspects))
+
     failed = []
-    for unit in dict.fromkeys(units):
-        if unit not in project.index or unit not in project.splits:
+    for unit, check in checks.items():
+        if check is None:
             print(f"{unit}: not in the link (check configure.py and splits.txt)")
             failed.append(unit)
             continue
-        check = unit_check.Check(project, unit)
-        if not check.run():
+        if not check.ok:
             failed.append(unit)
         if len(units) == 1 or not check.ok:
             check.print()

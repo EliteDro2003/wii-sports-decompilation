@@ -3,6 +3,8 @@
  *  NOTICE OF CHANGES
  *  2025/03/13:
  *      - Restore old function signatures
+ *  2026/12/23:
+ *      - Restore the old inquiry parameters, security callbacks and number of services
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -105,7 +107,11 @@ typedef struct
 {
     UINT16  opcode;
     UINT16  param_len;
+#ifdef REVOLUTION
+    UINT8   param_buf[BTM_MAX_VENDOR_SPECIFIC_LEN];  /* (guessed name) */
+#else
     UINT8   *p_param_buf;
+#endif
 } tBTM_VSC_CMPL;
 
 #define  BTM_VSC_CMPL_DATA_SIZE  (BTM_MAX_VENDOR_SPECIFIC_LEN + sizeof(tBTM_VSC_CMPL))
@@ -196,10 +202,16 @@ typedef UINT8 (tBTM_FILTER_CB) (BD_ADDR bd_addr, DEV_CLASS dc);
 /* BTM_IsInquiryActive return values (Bit Mask)
  * Note: These bit masks are associated with the inquiry modes (BTM_*_INQUIRY) */
 #define BTM_INQUIRY_INACTIVE        0x0     /* no inquiry in progress */
+#ifdef REVOLUTION
+#define BTM_LIMITED_INQUIRY_ACTIVE  0x1     /* a limited inquiry is in progress */
+#define BTM_GENERAL_INQUIRY_ACTIVE  0x2     /* a general inquiry is in progress */
+#define BTM_PERIODIC_INQUIRY_ACTIVE 0x4     /* a periodic inquiry is active */
+#else
 #define BTM_GENERAL_INQUIRY_ACTIVE  0x1     /* a general inquiry is in progress */
 #define BTM_LIMITED_INQUIRY_ACTIVE  0x2     /* a limited inquiry is in progress */
 #define BTM_PERIODIC_INQUIRY_ACTIVE 0x8     /* a periodic inquiry is active */
 #define BTM_SSP_INQUIRY_ACTIVE      0x4     /* SSP is active, so inquiry is disallowed (work around for FW bug) */
+#endif
 
 /* Define scan types */
 #define BTM_SCAN_TYPE_STANDARD      0
@@ -565,7 +577,9 @@ typedef struct              /* contains the parameters passed to the inquiry fun
     UINT8   mode;                       /* general or limited */
     UINT8   duration;                   /* duration of the inquiry (1.28 sec increments) */
     UINT8   max_resps;                  /* maximum number of responses to return */
+#ifndef REVOLUTION
     BOOLEAN report_dup;                 /* report duplicated inquiry response with higher RSSI value */
+#endif
     UINT8   filter_cond_type;           /* new devices, BD ADDR, COD, or No filtering */
     tBTM_INQ_FILT_COND  filter_cond;    /* filter value based on filter cond type */
 } tBTM_INQ_PARMS;
@@ -668,7 +682,11 @@ typedef void (tBTM_INQ_DB_CHANGE_CB) (void *p1, BOOLEAN is_new);
 /* Callback function for notifications when the BTM gets inquiry response.
 ** First param is inquiry results database, second is pointer of EIR.
 */
+#ifdef REVOLUTION
+typedef void (tBTM_INQ_RESULTS_CB) (tBTM_INQ_RESULTS *p_inq_results);
+#else
 typedef void (tBTM_INQ_RESULTS_CB) (tBTM_INQ_RESULTS *p_inq_results, UINT8 *p_eir);
+#endif
 
 /*****************************************************************************
 **  ACL CHANNEL MANAGEMENT
@@ -1190,7 +1208,11 @@ typedef void (tBTM_ESCO_CBACK) (tBTM_ESCO_EVT event, tBTM_ESCO_EVT_DATA *p_data)
 #define BTM_SEC_SERVICE_FIRST_EMPTY     51
 
 #ifndef BTM_SEC_MAX_SERVICES
+#ifdef REVOLUTION
+#define BTM_SEC_MAX_SERVICES            46
+#else
 #define BTM_SEC_MAX_SERVICES            65
+#endif
 #endif
 
 /************************************************************************************************
@@ -1695,8 +1717,10 @@ typedef struct
     tBTM_LINK_KEY_REQ_CALLBACK  *p_link_key_req_callback;
     tBTM_AUTH_COMPLETE_CALLBACK *p_auth_complete_callback;
     tBTM_ABORT_CALLBACK         *p_abort_callback;
+#ifndef REVOLUTION
     tBTM_BOND_CANCEL_CMPL_CALLBACK *p_bond_cancel_cmpl_callback;
     tBTM_SP_CALLBACK            *p_sp_callback;
+#endif
 #if BLE_INCLUDED == TRUE
 #if SMP_INCLUDED == TRUE
     tBTM_LE_CALLBACK            *p_le_callback;
@@ -1723,7 +1747,9 @@ enum
     BTM_PM_STS_HOLD   = HCI_MODE_HOLD,
     BTM_PM_STS_SNIFF  = HCI_MODE_SNIFF,
     BTM_PM_STS_PARK   = HCI_MODE_PARK,
+#ifndef REVOLUTION
     BTM_PM_STS_SSR,     /* report the SSR parameters in HCI_SNIFF_SUB_RATE_EVT */
+#endif
     BTM_PM_STS_PENDING,   /* when waiting for status from controller */
     BTM_PM_STS_ERROR   /* when HCI command status returns error */
 };
@@ -2215,6 +2241,12 @@ extern "C" {
 **
 *******************************************************************************/
     BTM_API extern void BTM_ContinueReset (void);
+
+#ifdef REVOLUTION
+/* Resets the controller like BTM_DeviceReset, the callback is called right after the
+   answer to the HCI reset command. */
+    BTM_API extern void BTM_SendHciReset (tBTM_CMPL_CB *p_cb);
+#endif
 
 
 /*******************************************************************************
@@ -3727,10 +3759,16 @@ BTM_API extern tBTM_STATUS BTM_SetWBSCodec (tBTM_SCO_CODEC_TYPE codec_type);
 ** Returns          TRUE if added OK, else FALSE
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+    BTM_API extern BOOLEAN BTM_SecAddDevice (BD_ADDR bd_addr, DEV_CLASS dev_class,
+                                             BD_NAME bd_name, BD_FEATURES features,
+                                             UINT32 trusted_mask[], LINK_KEY link_key);
+#else
     BTM_API extern BOOLEAN BTM_SecAddDevice (BD_ADDR bd_addr, DEV_CLASS dev_class,
                                              BD_NAME bd_name, BD_FEATURES features,
                                              UINT32 trusted_mask[], LINK_KEY link_key,
                                              UINT8 key_type, tBTM_IO_CAP io_cap);
+#endif
 
 
 /*******************************************************************************

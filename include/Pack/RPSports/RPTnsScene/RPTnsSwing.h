@@ -71,7 +71,7 @@ public:
     /**
      * @brief Tests whether the racket can hit a ball now
      */
-    BOOL IsHit(const nw4r::math::VEC3* pBallPos) const;
+    BOOL IsHit(const nw4r::math::VEC3* pBallPos);
 
     // These save the state and the angle, and go back to them
     void SaveState();

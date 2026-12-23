@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore the old prototype of bta_hh_co_data
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2005-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -39,8 +51,13 @@
 **
 *******************************************************************************/
 BTA_API extern void bta_hh_co_data(UINT8 dev_handle, UINT8 *p_rpt, UINT16 len,
+#ifdef REVOLUTION
+                                   tBTA_HH_PROTO_MODE  mode, UINT8 sub_class,
+                                   UINT8 app_id);
+#else
                                    tBTA_HH_PROTO_MODE  mode, UINT8 sub_class,
                                    UINT8 ctry_code, BD_ADDR peer_addr, UINT8 app_id);
+#endif
 
 /*******************************************************************************
 **

@@ -336,7 +336,7 @@ public:
     /**
      * @brief Redirects two renderer views to the captured screens
      */
-    inline void AttachViews(u8 viewL, u8 viewR);
+    void AttachViews(u8 viewL, u8 viewR);
 
 private:
     void CalcModel();
@@ -603,7 +603,14 @@ public:
     void Calc();
     void UserDraw();
 
-    void StartFade(u8 targetNo, int speed, const GXColor& rColor);
+    // NOTE: Guessed. RPBsbSequenceVs shows that the colour is a default
+    // argument that comes from an inline function: two calls in one function
+    // share a stack slot, but each has its own constant.
+    static GXColor GetWhite() {
+        return (GXColor){255, 255, 255, 255};
+    }
+
+    void StartFade(u8 targetNo, int speed, const GXColor& rColor = GetWhite());
     bool IsFadeEnd();
 
     void StartScene(u8 targetNo, int type);

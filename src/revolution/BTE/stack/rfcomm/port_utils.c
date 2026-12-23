@@ -1,5 +1,19 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Remove Android logging
+ *      - Remove support for persistent port handles and the callout callback
+ *      - Remove the limits on the number of credits
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -33,11 +47,13 @@
 #include "btm_int.h"
 #include "btu.h"
 
+#ifndef REVOLUTION
 #include <cutils/log.h>
 #define info(fmt, ...)  ALOGI ("%s: " fmt,__FUNCTION__,  ## __VA_ARGS__)
 #define debug(fmt, ...) ALOGD ("%s: " fmt,__FUNCTION__,  ## __VA_ARGS__)
 #define error(fmt, ...) ALOGE ("## ERROR : %s: " fmt "##",__FUNCTION__,  ## __VA_ARGS__)
 #define asrt(s) if(!(s)) ALOGE ("## %s assert %s failed at line:%d ##",__FUNCTION__, #s, __LINE__)
+#endif
 
 
 static const tPORT_STATE default_port_pars =
@@ -92,7 +108,9 @@ tPORT *port_allocate_port (UINT8 dlci, BD_ADDR bd_addr)
             port_set_defaults (p_port);
 
             rfc_cb.rfc.last_port = yy;
+#ifndef REVOLUTION
             debug("rfc_cb.port.port[%d] allocated, last_port:%d", yy, rfc_cb.rfc.last_port);
+#endif
             return (p_port);
         }
     }
@@ -187,14 +205,20 @@ void port_select_mtu (tPORT *p_port)
         RFCOMM_TRACE_DEBUG1 ("port_select_mtu application selected %d", p_port->mtu);
     }
     p_port->credit_rx_max  = (PORT_RX_HIGH_WM / p_port->mtu);
+#ifndef REVOLUTION
     if( p_port->credit_rx_max > PORT_RX_BUF_HIGH_WM )
         p_port->credit_rx_max = PORT_RX_BUF_HIGH_WM;
+#endif
     p_port->credit_rx_low  = (PORT_RX_LOW_WM / p_port->mtu);
+#ifndef REVOLUTION
     if( p_port->credit_rx_low > PORT_RX_BUF_LOW_WM )
         p_port->credit_rx_low = PORT_RX_BUF_LOW_WM;
+#endif
     p_port->rx_buf_critical = (PORT_RX_CRITICAL_WM / p_port->mtu);
+#ifndef REVOLUTION
     if( p_port->rx_buf_critical > PORT_RX_BUF_CRITICAL_WM )
         p_port->rx_buf_critical = PORT_RX_BUF_CRITICAL_WM;
+#endif
     RFCOMM_TRACE_DEBUG3 ("port_select_mtu credit_rx_max %d, credit_rx_low %d, rx_buf_critical %d",
                           p_port->credit_rx_max, p_port->credit_rx_low, p_port->rx_buf_critical);
 }
@@ -212,12 +236,16 @@ void port_select_mtu (tPORT *p_port)
 void port_release_port (tPORT *p_port)
 {
     BT_HDR *p_buf;
+#ifndef REVOLUTION
     UINT32 mask;
     tPORT_CALLBACK *p_port_cb;
     tPORT_STATE user_port_pars;
+#endif
 
     PORT_SCHEDULE_LOCK;
+#ifndef REVOLUTION
     debug("port_release_port, p_port:%p", p_port);
+#endif
     while ((p_buf = (BT_HDR *)GKI_dequeue (&p_port->rx.queue)) != NULL)
         GKI_freebuf (p_buf);
 
@@ -244,6 +272,9 @@ void port_release_port (tPORT *p_port)
         }
         rfc_port_timer_stop (p_port);
 
+#ifdef REVOLUTION
+        memset (p_port, 0, sizeof (tPORT));
+#else
         if( p_port->keep_port_handle )
         {
             RFCOMM_TRACE_DEBUG1 ("port_release_port:Initialize handle:%d", p_port->inx);
@@ -272,6 +303,7 @@ void port_release_port (tPORT *p_port)
             RFCOMM_TRACE_DEBUG1 ("port_release_port:Clean-up handle:%d", p_port->inx);
             memset (p_port, 0, sizeof (tPORT));
         }
+#endif
     }
 }
 
@@ -526,7 +558,11 @@ void port_flow_control_peer(tPORT *p_port, BOOLEAN enable, UINT16 count)
         else
         {
             /* if client registered data callback, just do what they want */
+#ifdef REVOLUTION
+            if (p_port->p_data_callback)
+#else
             if (p_port->p_data_callback || p_port->p_data_co_callback)
+#endif
             {
                 p_port->rx.peer_fc = TRUE;
             }
@@ -560,7 +596,11 @@ void port_flow_control_peer(tPORT *p_port, BOOLEAN enable, UINT16 count)
         else
         {
             /* if client registered data callback, just do what they want */
+#ifdef REVOLUTION
+            if (p_port->p_data_callback)
+#else
             if (p_port->p_data_callback || p_port->p_data_co_callback)
+#endif
             {
                 p_port->rx.peer_fc = TRUE;
                 RFCOMM_FlowReq (p_port->rfc.p_mcb, p_port->dlci, FALSE);

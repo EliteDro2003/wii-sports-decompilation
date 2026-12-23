@@ -16,8 +16,9 @@ extern "C" {
 #endif
 
 #define NAN (*(float*)&__float_nan)
-#define HUGE_VALF (*(float*)&__float_huge);
-#define HUGE_VAL (*(float*)&__double_huge);
+#define HUGE_VALF (*(float*)&__float_huge)
+#define HUGE_VAL (*(double*)&__double_huge)
+#define INFINITY HUGE_VALF
 
 #define FP_NAN 1
 #define FP_INFINITE 2

@@ -52,7 +52,10 @@ void DBInitComm(u8** flagOut, OSInterruptHandler handler) {
     OSRestoreInterrupts(enabled);
 }
 
-// Non-matching
+// NOTE: Not matching yet. The original loads the interrupt number last. Tried:
+// volatile, locals, inline setters, other compiler versions, other parameter
+// types for __OSSetInterruptHandler. It matches with -opt level=1, but then the
+// other functions do not.
 void DBInitInterrupts(void) {
     __OSMaskInterrupts(OS_INTR_MASK(OS_INTR_EXI_2_EXI) |
                        OS_INTR_MASK(OS_INTR_EXI_2_TC));

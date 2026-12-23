@@ -585,6 +585,9 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
  *   reads through a getter that returns a reference (as GetTableValue, which
  *   fixed fn_80321FB0) also give them, but index from the array's address.
  *   About 120 forms of the two helpers tried.
+ *   A later round tried about 70 more: table pointer locals, cell getters with
+ *   every mix of int and s32, clamp and split helpers, a lerp helper and an
+ *   if/else with one result. Only the s32 index moves the registers.
  */
 void fn_8032212C(RPBowAimState* pState) {
     if (!pState->work.locked) {
@@ -841,6 +844,8 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * float registers, see also the note at fn_8032212C). The original seems to
  * share function level variables between the sections: sharing the angle of
  * the second loop with the x of the curve loop lowers the count to 161.
+ * Without effect: the buffers declared in the sections, a function after the
+ * last one, the launch angle inside the call or in s.
  */
 void fn_80320EFC(RPBowAimState* pState) {
     char buf3[256];

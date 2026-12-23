@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Add the start and stop code of the console, written from the code of the game
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2009-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -23,6 +35,123 @@
  *  Description:   Contains BTE core stack initialization and shutdown code
  *
  ******************************************************************************/
+#ifdef REVOLUTION
+/* The console has its own start and stop code. It is written from the code of the
+   game; the rest of this file is not used. */
+#include <revolution/OS.h>
+
+#include "gki.h"
+#include "btu.h"
+#include "bte.h"
+#include "bta_api.h"
+#include "bte_common.h"
+#include "hcisu.h"
+
+#include <revolution/BTE/rvl/uusb_ppc.h>
+
+#define BTE_BTU_STACK_SIZE      0x1000
+
+/* Time between two runs of the BTU task (guessed name) */
+#define BTE_BTU_PERIOD_MS       2
+
+/* Prototypes */
+BT_API extern void BTE_Init (void);
+
+/* USB ids of the default Bluetooth controller */
+tHCISU_H2_CFG bte_hcisu_h2_cfg = { 0x0A5C, 0x2101 };
+
+/* Stack for the BTU task (guessed name) */
+static UINT8 bte_btu_stack[BTE_BTU_STACK_SIZE] __attribute__((aligned(32)));
+OSAlarm _bte_alarm;
+
+volatile UINT8 bte_target_mode = 0;
+/* Called when the clean up is done */
+BTA_CleanUpCallback _bte_app_info = NULL;
+
+/*******************************************************************************
+**
+** Function         BTUInterruptHandler
+**
+** Description      Handler of the alarm. Runs the BTU task on its own stack.
+**
+*******************************************************************************/
+void BTUInterruptHandler(OSAlarm *p_alarm, OSContext *p_context)
+{
+    OSSwitchFiber(btu_task_msg_handler, bte_btu_stack + BTE_BTU_STACK_SIZE);
+}
+
+/*******************************************************************************
+**
+** Function         BTA_Init
+**
+** Description      Starts the Bluetooth stack and waits until it is ready
+**
+*******************************************************************************/
+tBTA_STATUS BTA_Init(void)
+{
+    _bte_app_info = NULL;
+
+    GKI_init();
+    GKI_enable();
+    BTE_Init();
+
+    p_hcisu_cfg = &bte_hcisu_h2_cfg;
+    p_hcisu_if  = &hcisu_h2;
+    bte_hcisu_task(0);
+
+    while (wait4hci != 0)
+        GKI_delay(100);
+
+    btu_task_init();
+
+    OSCreateAlarm(&_bte_alarm);
+    OSSetPeriodicAlarm(&_bte_alarm, OSGetTime(), OS_MSEC_TO_TICKS(BTE_BTU_PERIOD_MS),
+                       BTUInterruptHandler);
+
+    GKI_run(0);
+
+    while (!BTA_DmIsDeviceUp())
+        GKI_delay(2000);
+
+    return BTA_SUCCESS;
+}
+
+/*******************************************************************************
+**
+** Function         BTA_CleanUp
+**
+** Description      Stops the Bluetooth stack
+**
+*******************************************************************************/
+void BTA_CleanUp(BTA_CleanUpCallback p_cb)
+{
+    _bte_app_info = p_cb;
+
+    OSCancelAlarm(&_bte_alarm);
+    bte_hcisu_close();
+    GKI_shutdown();
+}
+
+/*******************************************************************************
+**
+** Function         bta_usb_close_evt
+**
+** Description      Reports that the USB transport has closed
+**
+*******************************************************************************/
+void bta_usb_close_evt(INT8 status)
+{
+    if (_bte_app_info != NULL)
+    {
+        if (status >= 0)
+            (*_bte_app_info)(BTA_SUCCESS);
+        else
+            (*_bte_app_info)(BTA_FAILURE);
+    }
+}
+
+#else /* REVOLUTION */
+
 #include <fcntl.h>
 #include <stdlib.h>
 #include <assert.h>
@@ -568,3 +697,4 @@ static const bt_hc_callbacks_t hc_callbacks = {
     tx_result
 };
 
+#endif /* REVOLUTION */

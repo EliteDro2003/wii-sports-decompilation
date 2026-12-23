@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore the single command queue
+ *      - Start the old discovery database
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2000-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -68,6 +81,10 @@ void btu_init_core(void)
 
     sdp_init();
 
+#ifdef REVOLUTION
+    btm_discovery_db_init();
+#endif
+
 #if BLE_INCLUDED == TRUE
     gatt_init();
 #if (defined(SMP_INCLUDED) && SMP_INCLUDED == TRUE)
@@ -99,10 +116,16 @@ void BTE_Init(void)
 #if (BLE_INCLUDED == TRUE)
     btu_cb.hcit_ble_acl_pkt_size = BTU_DEFAULT_BLE_DATA_SIZE + HCI_DATA_PREAMBLE_SIZE;
 #endif
+#ifndef REVOLUTION
     btu_cb.trace_level = HCI_INITIAL_TRACE_LEVEL;
+#endif
 
+#ifdef REVOLUTION
+    btu_cb.cmd_window = 1;
+#else
     for ( i = 0; i < BTU_MAX_LOCAL_CTRLS; i++ ) /* include BR/EDR */
         btu_cb.hci_cmd_cb[i].cmd_window = 1;
+#endif
 }
 
 

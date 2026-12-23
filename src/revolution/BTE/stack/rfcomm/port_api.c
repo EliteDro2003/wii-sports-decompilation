@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Remove Android logging
+ *      - Remove support for persistent port handles and the callout callback
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -37,11 +50,13 @@
 /* duration of break in 200ms units */
 #define PORT_BREAK_DURATION     1
 
+#ifndef REVOLUTION
 #include <cutils/log.h>
 #define info(fmt, ...)  ALOGI ("%s: " fmt,__FUNCTION__,  ## __VA_ARGS__)
 #define debug(fmt, ...) ALOGD ("%s: " fmt,__FUNCTION__,  ## __VA_ARGS__)
 #define error(fmt, ...) ALOGE ("## ERROR : %s: " fmt "##",__FUNCTION__,  ## __VA_ARGS__)
 #define asrt(s) if(!(s)) ALOGE ("## %s assert %s failed at line:%d ##",__FUNCTION__, #s, __LINE__)
+#endif
 
 /*******************************************************************************
 **
@@ -166,6 +181,7 @@ int RFCOMM_CreateConnection (UINT16 uuid, UINT8 scn, BOOLEAN is_server,
     else
         p_port->mtu      = rfcomm_mtu;
 
+#ifndef REVOLUTION
     /* server doesn't need to release port when closing */
     if( is_server )
     {
@@ -174,6 +190,7 @@ int RFCOMM_CreateConnection (UINT16 uuid, UINT8 scn, BOOLEAN is_server,
         /* keep mtu that user asked, p_port->mtu could be updated during param negotiation */
         p_port->keep_mtu         = p_port->mtu;
     }
+#endif
 
     p_port->local_ctrl.modem_signal = p_port->default_signal_state;
     p_port->local_ctrl.fc           = FALSE;
@@ -263,7 +280,9 @@ int RFCOMM_RemoveServer (UINT16 handle)
     }
 
     /* this port will be deallocated after closing */
+#ifndef REVOLUTION
     p_port->keep_port_handle = FALSE;
+#endif
     p_port->state = PORT_STATE_CLOSING;
 
     port_start_close (p_port);
@@ -360,6 +379,7 @@ int PORT_SetDataCallback (UINT16 port_handle, tPORT_DATA_CALLBACK *p_port_cb)
 **
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 int PORT_SetDataCOCallback (UINT16 port_handle, tPORT_DATA_CO_CALLBACK *p_port_cb)
 {
     tPORT  *p_port;
@@ -383,6 +403,7 @@ int PORT_SetDataCOCallback (UINT16 port_handle, tPORT_DATA_CO_CALLBACK *p_port_c
 
     return (PORT_SUCCESS);
 }
+#endif
 
 
 
@@ -1373,6 +1394,7 @@ int PORT_Write (UINT16 handle, BT_HDR *p_buf)
 **                  p_len      - Byte count returned
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 int PORT_WriteDataCO (UINT16 handle, int* p_len)
 {
 
@@ -1509,6 +1531,7 @@ int PORT_WriteDataCO (UINT16 handle, int* p_len)
 
     return (PORT_SUCCESS);
 }
+#endif
 
 
 

@@ -1118,6 +1118,8 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
 /// copies of WHITE, a loop and inline helpers. With both cones in one inline
 // function the first copy gets the right slot, but the second one still has its
 // own.
+// About 45 more forms: loops over both passes (never unrolled), nested inlines,
+// getters that return the color, and one assigned color.
 void RPGolBall::DrawShadow() {
     nw4r::math::MTX34 mtx;
     RPGolUtlMtx2::MakeFlipMtx(*mpPos, &mtx, 500.0f, 1.0f);

@@ -1,8 +1,7 @@
-#include <Pack/RPSports/RPBsbScene/RPBsbDrawManager.h>
-
 #include <Pack/RPGraphics.h>
 #include <Pack/RPGraphics/RPGrpModelMisc.h>
 #include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBsbScene/RPBsbDrawManager.h>
 #include <Pack/RPUtility/RPUtlResourceManager.h>
 
 #include <egg/gfxe.h>
@@ -54,7 +53,14 @@ inline void RPBsbDrawManager::SetScreenRect(RPGrpScreen* pScreen, s16 x, s16 y,
 }
 
 inline void RPBsbDrawManager::SetScreenRect(RPGrpScreen* pScreen, Rect rect) {
-    SetScreenRect(pScreen, rect.x, rect.y, rect.w, rect.h);
+    const u16 w = rect.w;
+    const u16 h = rect.h;
+    s16 x = rect.x - rect.w / 2;
+    s16 y = rect.y - rect.h / 2;
+    pScreen->SetPositionX(x);
+    pScreen->SetPositionY(y);
+    pScreen->SetWidth(w);
+    pScreen->SetHeight(h);
 }
 
 inline void RPBsbDrawManager::SetFullScreen() {
@@ -103,8 +109,7 @@ void RPBsbDrawManager::VF_0xC() {
     pRenderer->Configure();
 
     pRenderer->GetView(EView_Main)->EnableFillBufferColor();
-    GXColor color = {0, 255, 0, 255};
-    pRenderer->GetView(EView_Main)->SetClearColor(color);
+    pRenderer->GetView(EView_Main)->SetClearColor((GXColor){0, 255, 0, 255});
     pRenderer->GetView(EView_Unk4)->DisableSysCalc();
 
     SetScreenEnable(true, false);
@@ -275,13 +280,13 @@ void RPBsbDrawManager::EnterState1() {
     mTimer = 0.0f;
 }
 
-// NOTE: The original does not clear the position of the rectangle in CalcRect,
-// only its size. A constructor that takes the position, separate position and
-// size structs, output parameters and by-value helpers did not fix it. The same
-// is true for CalcState2.
-// Also tried: a constructor that clears only the size (one extra dead store is
-// then missing), both screen coordinates in locals, SetPosSize, all of them with
-// the position and size read into locals first (about 100 forms).
+// NOTE: Only registers differ: the x, width and height of the rectangle are in
+// r4, r3 and r6 in the original, in r6, r4 and r3 here. The same is true for
+// CalcState2. The const width and height in SetScreenRect remove the two extra
+// stores of 0, and the local step fixes the last sum. Tried for the registers:
+// the order of the assignments and locals in CalcRect, a setter, LerpRect with
+// references, other constructors of Rect, and the ratio, the rectangle or the
+// whole block in an inline, and const on the helpers and their parameters.
 void RPBsbDrawManager::CalcState1() {
     f32 ratio = mTimer / SLIDE_OUT_FRAMES;
     if (ratio > 1.0f) {
@@ -292,7 +297,8 @@ void RPBsbDrawManager::CalcState1() {
 
     SetScreenRect(mpScreens[mSubView], CalcRect(ratio));
 
-    mTimer += 1.0f;
+    f32 step = 1.0f;
+    mTimer += step;
     if (mTimer > SLIDE_OUT_FRAMES) {
         mTimer = SLIDE_OUT_FRAMES;
         SetScreenEnable(true, false);
@@ -326,7 +332,8 @@ void RPBsbDrawManager::CalcState2() {
     SetScreenRect(mpScreens[mSubView], CalcRect(ratio));
     SetScreenEnable(true, true);
 
-    mTimer += 1.0f;
+    f32 step = 1.0f;
+    mTimer += step;
     if (mTimer > SLIDE_IN_FRAMES) {
         SetNextState(&mState0);
     }

@@ -425,8 +425,9 @@ void DrawBillboardStrategy::DrawDirectionalBillboard(const DrawInfo& rInfo,
     }
 }
 
-// Not matching: 14 instructions differ, only in float registers and the order of
-// a few stores. Tried: about 40 orders and groupings of the products.
+// Not matching: 12 instructions differ, only in float registers and the order of
+// a few stores. Tried: about 40 orders and groupings of the products, and all
+// combinations of the offset, position and zero store orders.
 inline void DrawBillboardStrategy::DispParticle_Directional(
     Particle* pParticle, const math::MTX34& rViewMtx, f32 vx, f32 vy, f32 vz,
     f32 rc, f32 rs, f32 sx, f32 sy, f32 stretch, const math::VEC2& rPivot,

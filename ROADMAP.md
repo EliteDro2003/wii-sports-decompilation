@@ -3,7 +3,7 @@
 The plan for the matching decompilation of Wii Sports (US Rev 1). A native port will be a separate repository; its phases are kept in [docs/future_port_notes.md](docs/future_port_notes.md).
 Current state and blockers live in [HANDOFF.md](HANDOFF.md). Tick items here as they land, and add a dated line to the handoff log.
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-23_
 
 The phases run in order. Decompile bottom-up: shared libraries before sports.
 
@@ -29,7 +29,7 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
 
 ## Phase 2: Shared foundations
 
-- [ ] **RP Utility**: 76.2% matched, 47.0% linked, 76 KB (2026-12-22)
+- [ ] **RP Utility**: 93.25% matched, 80.53% linked (446/450 functions, 44/47 units), 76 KB (2026-12-23)
   - [x] `RPUtlLytBase` (split into four units, all linked), `RPUtlLytFrameCursor::UpdateFrame`, `RPUtlMath::ClampComponent`/`MakeVectorRotation`, `RPUtlCollisionChecker::NextSphere` (2026-12-21)
   - [x] `RPUtlAccAnalyzer`
   - [ ] `RPUtlRigid` (11/13 functions)
@@ -39,7 +39,7 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
   - [ ] `RPUtlMath` (17/21), `RPUtlDirMath` (13/14), `RPUtlLytFrameCursor` (12/13), `RPUtl_801BFEA8` (5/7), `RPSportsUtlModelRigid` (98.8%)
   - [x] `RPUtlLoadSaveDataScene`, `RPUtlLytButton` (`RPUtl_801CB500`), `RPUtl_801C72E8`, `RPUtl_801C734C` (2026-12-20)
   - [ ] `RPUtlCollisionModel` (0/3, all above 93%), `RPUtlCollisionChecker` (8/10), `RPUtlDohGraphSun` (7/9), `RPUtlLytFrameCursorCircle` (9/10), `RPUtl_801C67B8` (3/5), `RPUtl_801C73B0` (20/21), `RPUtl_801CBB98` (2/3)
-- [ ] **RP Sports Common**: 94.8% matched, 59.1% linked, 286 KB (2026-12-22); players, Miis, shared sports logic
+- [ ] **RP Sports Common**: 97.03% matched, 77.00% linked (1,183/1,193 functions, 70/77 units), 286 KB (2026-12-23); players, Miis, shared sports logic
   - [x] `RPSportsAppMiiManager`, `RPSysKokeshiHead`, `RPSportsBodyManager`, `RPSportsChallengeLyt`, `RPSportsNWC24Manager`, `RPSportsStaticMem`, `RPSportsMenuBgModel`, `RPPartyMenuBgModel`, `RPSysBootScene`, `RPSports_801CDD90` (2026-12-20)
   - [x] `RPSportsRecordLyt` linked; `RPSportsKokeshiLyt::Init` (2026-12-21)
   - [x] `RPSportsLytPlayerChange` (was `RPSportsPlayerIntroLyt`) matched and linked (2026-12-21)
@@ -50,13 +50,13 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
   - [x] The large units, by their old names: `RPSysLytPlayerSelect`, `RPSports_801DF984`, `RPSysLytMenuFrame`, `RPSysPlayerSelectScene`, `RPSports_801E7EB4`, `RPSports_801E51B4`, `RPSysMenuKokeshiMgr`, `RPSysNunchukCheckScene`, `RPSysLytRimoconEntry`, and `RPSportsCommon_unsplit` (172 KB)
 - [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on
   - [x] RP System: 24 of 24 units linked (2026-12-22)
-  - [ ] RP Kernel: `RPSysPauseMenu`, `RPSysHomeMenuMgr`, `RPSysParticleManager` (45 of 48 units linked)
-  - [ ] RP Graphics: `RPGrpDrawPathManager` (8/19), `RPGrpView` (19/21), `RPGrpModelRfl` (38/39)
-  - [ ] RP Audio: `RPSndAudioMgr` (all functions match; string order stops the link)
+  - [x] RP Kernel: 49 of 49 units linked (2026-12-23)
+  - [ ] RP Graphics: `RPGrpModelRfl` (38/39); the other 26 units are linked (2026-12-23)
+  - [x] RP Audio: 7 of 7 units linked (2026-12-23)
   - [x] `RPGrpTexture`, `RPGrpShadowTexture`, `RPGrpModelResManager` (2026-12-18)
   - [x] `RPSysFontManager` (2026-12-18)
   - [x] `RPGrpProjectionObject` matched and linked (2026-12-21)
-  - [ ] `RPGrpModelImplement` (one constructor)
+  - [x] `RPGrpModelImplement` (2026-12-23)
 - [x] Daily sync that fetches upstream and chosen forks, merges what applies cleanly and reports progress for each (`tools/daily_sync.py`, 2026-12-21)
 - [ ] Adopt upstream's full re-split (#183): port our matched functions onto its units and names, so upstream and kiwi515 merge cleanly again. Plan: [docs/port_upstream_split.md](docs/port_upstream_split.md)
   - [x] Step 0: merge commit on `port/upstream-split` and `tools/compare_reports.py` (2026-12-21)
@@ -84,23 +84,37 @@ Bowling comes first because it was furthest along when this fork started.
   - [x] Single-function round: linked `RPBowSequenceEditor`, `RPBowNPCManager`, `RPBowLaneManager`, `RPBowPinsetterLane`, `RPBowLytPin`, `RPBowLytPinNagitaoshi` and `RPBowNPCBall`; six more Bowling functions above 99.6% (2026-12-21)
   - [x] Near-miss round 2: linked `RPBowSound` and `RPBowLytMoveExplain`; `RPBowLytCount`, `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain, each one register or scheduling swap away (2026-12-21)
   - [x] Near-miss round 3: linked `RPBowLytCount`; `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain (2026-12-21)
+  - Now: 87.84% matched, 67.12% linked (615/628 functions, 42/52 units) (2026-12-23)
   - [x] Bowling round: 86.63% matched and 56.75% linked, 39 of 52 units; 17 functions left in 13 units (2026-12-22)
 
 **Exit:** all of Bowling builds from source (with `--non-matching` allowed).
 
 ## Phase 4: Remaining sports and shared scenes
 
-- [ ] Sports Common (shared by every sport): 63 of 77 units linked (2026-12-22)
+- [ ] Sports Common (shared by every sport): 70 of 77 units linked (2026-12-23)
 - [ ] Tennis
   - [x] First round: 87.28% matched and 56.09% linked, 56 of 75 units, 970 of 1,045 functions (2026-12-22)
-  - [ ] Write the units without a source: camera manager, demo camera control, player manager
+  - [x] Write the units without a source: camera manager, demo camera control, player manager (2026-12-23)
   - [ ] Finish the remaining units (listed in HANDOFF.md)
-- [ ] Golf, Baseball, Boxing: each repeats phase 3
+  - Now: 97.39% matched, 77.63% linked (1,037/1,045 functions, 69/75 units) (2026-12-23)
+- [ ] Baseball: 97.96% matched, 67.02% linked (1,261/1,271 functions, 41/48 units) (2026-12-23)
+- [ ] Golf: 95.62% matched, 62.82% linked (982/994 functions, 63/72 units) (2026-12-23)
+- [ ] Boxing: 79.86% matched, 36.75% linked (841/884 functions, 30/46 units) (2026-12-23)
 - [ ] Training modes, menus, Mii channel data, saves
 - [ ] Keep the project bring-your-own-disc: never commit game code or assets
 
+## Libraries
+
+Not part of the original order, but needed for a complete match.
+
+- [ ] NW4R: 95.32% matched, 89.89% linked (2,240/2,250 functions, 185/191 units) (2026-12-23)
+- [ ] EGG: 95.13% matched, 87.41% linked (845/851 functions, 79/84 units) (2026-12-23)
+- [ ] RVL SDK: 82.03% matched, 74.97% linked (2,525/2,870 functions, 284/359 units) (2026-12-23)
+  - [x] GX and VI (2026-12-23)
+  - [ ] Bluetooth (`revolution/BTE`): split into its original files, 65 of 66 linked; `uusb_ppc` is left (2026-12-23)
+
 ## Risks to watch
 
-- **Scale.** Each sport is 230–300 KB of code, and Tennis alone is about 1,045 functions. Expect months per sport.
+- **The last few percent.** The near misses differ by a few registers or instructions, and one of them keeps a whole unit from linking. Some have resisted more than a hundred source forms.
 - **Upstream divergence.** The longer the spin-off goes without merging upstream, the more expensive each merge gets.
 - **Legal.** The source repo and bring-your-own-disc pattern is the norm, but untested in court. Never commit game files.

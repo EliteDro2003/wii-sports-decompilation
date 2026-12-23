@@ -202,7 +202,9 @@ void RPGrpModelRfl::GetCharModelDrawProc(nw4r::g3d::ScnRfl* pScnRfl,
 // table entry or the setting, a table that is not const, inline setters, and
 // RPGrpModelRfl* as the type of spDrawModel. Also a file static with several
 // types, volatile, and pointers or references to the table entry, the table and
-// the setting. Local names are guesses.
+// the setting. Also the table at file scope or in an inline getter, a setter
+// that takes the setting, and the store before or after the culling flag. Local
+// names are guesses.
 void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                            u32 specMask, GXColor ambColor, bool opa,
                            bool arg5) {

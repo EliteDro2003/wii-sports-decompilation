@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore the old host callback and its events
+ *
+ *  Compile with REVOLUTION defined to include these changes.
+ *
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2016 The Android Open Source Project
  *  Copyright (C) 2002-2012 Broadcom Corporation
  *
@@ -28,6 +40,26 @@
 
 enum { HID_CHANNEL_INTR, HID_CHANNEL_CTRL };
 
+#ifdef REVOLUTION
+/*
+    The names of the events after HID_DHOST_EVT_CLOSE are a guess.
+
+    HID_DHOST_EVT_OPEN      - connected to host device (CTRL and INTR), data = n/a
+    HID_DHOST_EVT_CLOSE     - disconnected from host device, data = reason
+    HID_DHOST_EVT_RETRYING  - trying to connect again, data = number of tries
+    HID_DHOST_EVT_MODECHG   - new power mode, data = mode, pdata = interval
+    HID_DHOST_EVT_PM_FAILED - power mode was not set, data = PM state, pdata = error
+*/
+
+enum {
+  HID_DHOST_EVT_OPEN,
+  HID_DHOST_EVT_CLOSE,
+  HID_DHOST_EVT_RETRYING,
+  HID_DHOST_EVT_MODECHG,
+  HID_DHOST_EVT_PM_FAILED,
+};
+typedef void(tHID_DEV_HOST_CALLBACK)(UINT8 event, UINT32 data, void* pdata);
+#else
 /*
     HID_DHOST_EVT_OPEN  - connected to host device (CTRL and INTR), data = n/a
     HID_DHOST_EVT_CLOSE - disconnected from host device, data=reason
@@ -49,6 +81,7 @@ enum {
 };
 typedef void(tHID_DEV_HOST_CALLBACK)(BD_ADDR bd_addr, UINT8 event,
                                      UINT32 data, BT_HDR* p_buf);
+#endif /* REVOLUTION */
 
 /*****************************************************************************
  *  External Function Declarations

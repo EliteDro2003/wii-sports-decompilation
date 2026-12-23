@@ -3,6 +3,13 @@
  *  NOTICE OF CHANGES
  *  2024/03/25:
  *      - Add #defines for RVL target
+ *  2026/12/23:
+ *      - Add the sizes that the RVL version uses (RFCOMM)
+ *      - Allow MAX_BD_CONNECTIONS to be set
+ *      - Send HCI packets with bte_hcisu_send
+ *      - Restore the old limits of the BTM
+      - Restore the old limits of L2CAP
+ *      - Use the old size of the SDP database of BTA DM
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -50,6 +57,54 @@
 
 #define BTM_SSR_INCLUDED        FALSE
 #define BTM_EIR_SERVER_INCLUDED FALSE
+#define BTM_EIR_CLIENT_INCLUDED FALSE
+
+#define MAX_RFC_PORTS           5
+#define MAX_BD_CONNECTIONS      1
+
+#define RFCOMM_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_DEBUG
+#define SDP_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_NONE
+#define BTM_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_NONE
+#define BTM_AUTOMATIC_HCI_RESET TRUE
+#define L2CAP_NON_FLUSHABLE_PB_INCLUDED FALSE
+#define L2CAP_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_NONE
+#define L2CAP_ROUND_ROBIN_CHANNEL_SERVICE FALSE
+#define L2CAP_NUM_FIXED_CHNLS 0
+#define L2CAP_LINK_INACTIVITY_TOUT 2
+#define MAX_L2CAP_CLIENTS 8
+#define L2CAP_DESIRED_LINK_ROLE HCI_ROLE_MASTER
+#define BT_1SEC_TIMEOUT 1
+#define BTM_INQ_DB_SIZE 12
+#define BTM_MAX_SCO_LINKS 3
+#define BTM_SEC_MAX_DEVICE_RECORDS 16
+#define BTM_SEC_MAX_SERVICE_RECORDS 24
+#define BTM_MAX_LOC_BD_NAME_LEN 31
+#define BTM_MAX_REM_BD_NAME_LEN 64
+#define BTM_MAX_PM_RECORDS 2
+#define BTM_BUSY_LEVEL_CHANGE_INCLUDED FALSE
+#define BTM_MAX_VSE_CALLBACKS 1
+#define BTM_INQ_GET_REMOTE_NAME FALSE
+#define BTM_DISC_DURING_RS FALSE
+#define HID_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_NONE
+#define HID_HOST_MAX_DEVICES 16
+#define HID_HOST_MAX_CONN_RETRY 0
+
+#define PORT_RX_LOW_WM          5000
+#define PORT_RX_HIGH_WM         8000
+#define PORT_RX_CRITICAL_WM     12000
+#define PORT_RX_BUF_LOW_WM      8
+#define PORT_RX_BUF_HIGH_WM     16
+#define PORT_TX_HIGH_WM         8000
+#define PORT_TX_BUF_HIGH_WM     16
+#define PORT_SCHEDULE_LOCK
+#define PORT_SCHEDULE_UNLOCK
+
+#define SDP_POOL_ID             2
+#define SDP_MAX_PAD_LEN         350
+#define SDP_MAX_ATTR_LEN        80
+#define SDP_MAX_ATTR_FILTERS    12
+#define SDP_MAX_LIST_BYTE_COUNT 1000
+#define SDP_RAW_DATA_INCLUDED   FALSE
 
 #define BTA_DM_COD              {0x40, 0x02, 0x04}
 #define BTA_SYS_TIMER_PERIOD    1000
@@ -348,8 +403,10 @@
 #define LINUX_OS  TRUE
 #endif
 
+#ifndef REVOLUTION
 #ifndef BTM_APP_DEV_INIT
 #define BTM_APP_DEV_INIT  bte_main_post_reset_init
+#endif
 #endif
 
 #ifndef SBC_FOR_EMBEDDED_LINUX
@@ -433,7 +490,11 @@
 #endif
 
 #ifndef BTA_DM_SDP_DB_SIZE
+#ifdef REVOLUTION
+#define BTA_DM_SDP_DB_SIZE  250
+#else
 #define BTA_DM_SDP_DB_SIZE  8000
+#endif
 #endif
 
 #ifndef FTS_REJECT_INVALID_OBEX_SET_PATH_REQ
@@ -800,7 +861,12 @@
 extern "C" {
 #endif
 
+#ifdef REVOLUTION
+BT_API extern void bte_hcisu_send (BT_HDR *p_msg, UINT16 event);
+#define bte_main_hci_send(p, e) bte_hcisu_send(p, e)
+#else
 BT_API extern void bte_main_hci_send (BT_HDR *p_msg, UINT16 event);
+#endif
 #if (HCISU_H4_INCLUDED == TRUE)
 BT_API extern void bte_main_lpm_allow_bt_device_sleep(void);
 #endif
@@ -1278,7 +1344,11 @@ and USER_HW_DISABLE_API macros */
 
 /* The maximum number of simultaneous links that L2CAP can support. */
 #ifndef MAX_ACL_CONNECTIONS
+#ifdef REVOLUTION
+#define MAX_L2CAP_LINKS             4
+#else
 #define MAX_L2CAP_LINKS             7
+#endif
 #else
 #define MAX_L2CAP_LINKS             MAX_ACL_CONNECTIONS
 #endif
@@ -1658,10 +1728,12 @@ and USER_HW_DISABLE_API macros */
 #endif
 
 /* The maximum simultaneous links to different devices. */
+#ifndef MAX_BD_CONNECTIONS
 #ifndef MAX_ACL_CONNECTIONS
 #define MAX_BD_CONNECTIONS          7
 #else
 #define MAX_BD_CONNECTIONS          MAX_ACL_CONNECTIONS
+#endif
 #endif
 
 /* The port receive queue low watermark level, in bytes. */

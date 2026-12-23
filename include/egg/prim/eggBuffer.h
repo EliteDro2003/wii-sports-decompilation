@@ -51,18 +51,7 @@ public:
         mBuffer = NULL;
     } // at 0x8
 
-    virtual void allocate(int size, int align = 0) {
-        mSize = size;
-
-        if (align != 0) {
-            mBuffer = new T[mSize];
-        } else {
-            mBuffer = new T[mSize];
-        }
-
-        flush();
-        onAllocate(NULL);
-    } // at 0xC
+    virtual void allocate(int size, int align = 0); // at 0xC
 
     virtual void allocate(int size, Heap* pHeap, int align = 0) {
         mSize = size;
@@ -135,6 +124,19 @@ private:
     int mSize;  // at 0x4
     T* mBuffer; // at 0x8
 };
+
+template <typename T> void TBuffer<T>::allocate(int size, int align) {
+    mSize = size;
+
+    if (align != 0) {
+        mBuffer = new T[mSize];
+    } else {
+        mBuffer = new T[mSize];
+    }
+
+    flush();
+    onAllocate(NULL);
+}
 
 } // namespace EGG
 

@@ -45,12 +45,8 @@ static f32 sMinRate = 0.1f;
 /**
  * @brief Multiplies the alpha of a color
  */
-static inline GXColor GetAlphaColor(const GXColor& rColor, u8 alpha) {
-    f32 rate = alpha / 255.0f;
-    GXColor color = rColor;
-    color.a = color.a * rate;
-    return color;
-}
+// Defined near the end of the file: that puts 255.0f before -120.0f in .sdata2.
+static GXColor GetAlphaColor(const GXColor& rColor, u8 alpha);
 
 /**
  * @brief Gets the position of a statistic between the center and a corner
@@ -324,7 +320,9 @@ void RPSportsPhysicalGraph::LoadMonths() {
 // TODO: Does not match. The copies of the two month pointers before
 // the first loop are scheduled too early.
 // Tried: walking pointers, the counter declared outside the loop, and every order
-// of the month pointers and their references (about 18 forms).
+// of the month pointers and their references (about 18 forms). On 2026-12-23 also
+// the members directly, inline accessors and setters, locals for the two flags,
+// and the loop or its body in an inline (30 forms, none better).
 void RPSportsPhysicalGraph::MergeMonths() {
     Month* pDst;
     Month* pSrc;
@@ -443,28 +441,27 @@ void RPSportsPhysicalGraph::MergeMonths() {
     }
 }
 
-// TODO: Does not match. The loop has the right instructions, but uses
-// other registers, and 60.0f is loaded too late before it. Tried: inline helpers
-// for either coordinate, locals for the age and the rate, and a VEC2 for the
-// position. A local for 60.0f before the base position loads it in time (54
-// instead of 76 differing lines), but other loads then move.
+// TODO: Does not match. The original stores the base position after
+// both sizes, and the point's age gets the last register (r8). Tried: inline
+// helpers for either coordinate, locals for the age and the rate, a VEC2 for the
+// position, every order of the locals, and about 75 forms on 2026-12-23. The
+// local for 60.0f is needed for its register. One inline that sets the position
+// from the index, the month's size and the age also fixes r3 to r5 of the loop.
 void RPSportsPhysicalGraph::CalcMonth(Month* pMonth, int range) {
     if (pMonth->isValid) {
         f32 min;
         f32 max;
         GetRange(range, &min, &max);
-
         nw4r::math::VEC2 base;
         base.x = min;
         base.y = GetBottom();
+        f32 ages = 60.0f;
         f32 width = std::fabs(max - min);
         f32 height = std::fabs(mBounds[EBound_RB].y - mBounds[EBound_LT].y);
-
         for (int i = 0; i < pMonth->num; i++) {
             if (pMonth->points[i].isValid == true) {
                 f32 x = min + width * (static_cast<f32>(i) / pMonth->num);
-                f32 y =
-                    base.y + -height * (pMonth->points[i].age - 20) / 60.0f;
+                f32 y = base.y + -height * (pMonth->points[i].age - 20) / ages;
                 pMonth->points[i].pos.x = x;
                 pMonth->points[i].pos.y = y;
             }
@@ -1016,6 +1013,13 @@ void RPSportsPhysicalGraph::DrawTriangleAnm(u8 alpha) {
         }
         DrawTriangle(triangle, color, alpha);
     }
+}
+
+static GXColor GetAlphaColor(const GXColor& rColor, u8 alpha) {
+    f32 rate = alpha / 255.0f;
+    GXColor color = rColor;
+    color.a = color.a * rate;
+    return color;
 }
 
 bool RPSportsPhysicalGraph::IsNewDate() {

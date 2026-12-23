@@ -226,6 +226,21 @@ public:
     bool IsMoving() const {
         return mIsMoving;
     }
+
+    // NOTE: Names are guesses. They have no symbols, but some code only matches
+    // with them.
+    int GetFrame() const {
+        return mFrame;
+    }
+    int GetLandFrame() const {
+        return mLandFrame;
+    }
+    int GetEndFrame() const {
+        return mEndFrame;
+    }
+    int GetNearestFrame() const {
+        return mNearestFrame;
+    }
     /**
      * @brief Moves the ball out of a target
      */

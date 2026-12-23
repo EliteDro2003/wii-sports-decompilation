@@ -126,7 +126,8 @@ inline void ModelBoundingInfo::rotateAABB(AABBShape* pOut,
 // 13 instructions differ: the registers of the base pointers and of the leaf,
 // and the order in which the last loop loads the three base pointers. Tried:
 // other orders of the locals, a local for each pointer, the leaf through an
-// inline getter, and every parameter order of rotateAABB.
+// inline getter, every parameter order of rotateAABB, a scale getter like
+// ModelEx::getLocalMtx, and other ways to fill and pass the base array.
 void ModelBoundingInfo::calc() {
     nw4r::math::MTX34 mtx;
     m_pMdl->getLocalMtx(&mtx);

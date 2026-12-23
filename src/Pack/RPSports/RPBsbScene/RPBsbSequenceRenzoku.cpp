@@ -198,14 +198,17 @@ void RPBsbSequenceRenzoku::Exit() {
     mpBatting->VF_0x24();
 }
 
-// NOTE: Five instructions differ, only in float registers: the sum, the constant
-// 0.5 and the product get f0, f2 and f3 instead of f1, f0 and f2. Tried without
-// change: named locals, declaration and statement orders, a sum helper with one
-// or three parameters, * 0.5f and / 2.0f, Clamp in the initializers.
-u32 RPBsbSequenceRenzoku::GetPhysicalScore() {
-    // Every ball is hit
+/**
+ * @brief Gets the combo score of a game in which every ball is hit
+ */
+static inline f32 GetMaxComboScore() {
     f32 maxHitCount = sMaxHitCount;
-    f32 maxComboScore = 0.5f * ((1.0f + maxHitCount) * maxHitCount);
+    return 0.5f * ((1.0f + maxHitCount) * maxHitCount);
+}
+
+u32 RPBsbSequenceRenzoku::GetPhysicalScore() {
+    f32 maxComboScore = GetMaxComboScore();
+    f32 maxHitCount = sMaxHitCount;
     f32 comboScore = mComboScore;
     f32 hitCount = mHitCount;
 

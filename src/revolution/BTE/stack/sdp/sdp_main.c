@@ -1,5 +1,20 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Remove the callback with user data
+ *      - Remove the TxComplete callback
+ *      - Only use basic mode
+ *      - Restore old handling of disconnects
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -127,7 +142,9 @@ void sdp_init (void)
     sdp_cb.reg_info.pL2CA_QoSViolationInd_Cb = NULL;
     sdp_cb.reg_info.pL2CA_DataInd_Cb = sdp_data_ind;
     sdp_cb.reg_info.pL2CA_CongestionStatus_Cb = NULL;
+#ifndef REVOLUTION
     sdp_cb.reg_info.pL2CA_TxComplete_Cb       = NULL;
+#endif
 
     /* Now, register with L2CAP */
     if (!L2CA_Register (SDP_PSM, &sdp_cb.reg_info))
@@ -186,6 +203,9 @@ static void sdp_connect_ind (BD_ADDR  bd_addr, UINT16 l2cap_cid, UINT16 psm, UIN
 
     /* Send response to the L2CAP layer. */
     L2CA_ConnectRsp (bd_addr, l2cap_id, l2cap_cid, L2CAP_CONN_OK, L2CAP_CONN_OK);
+#ifdef REVOLUTION
+    L2CA_ConfigReq (l2cap_cid, &sdp_cb.l2cap_my_cfg);
+#else
     {
         tL2CAP_CFG_INFO cfg = sdp_cb.l2cap_my_cfg;
 
@@ -205,6 +225,7 @@ static void sdp_connect_ind (BD_ADDR  bd_addr, UINT16 l2cap_cid, UINT16 psm, UIN
             L2CA_ConfigReq (l2cap_cid, &cfg);
         }
     }
+#endif
 
     SDP_TRACE_EVENT1 ("SDP - Rcvd L2CAP conn ind, sent config req, CID 0x%x", p_ccb->connection_id);
 #else   /* No server */
@@ -228,7 +249,9 @@ static void sdp_connect_ind (BD_ADDR  bd_addr, UINT16 l2cap_cid, UINT16 psm, UIN
 static void sdp_connect_cfm (UINT16 l2cap_cid, UINT16 result)
 {
     tCONN_CB    *p_ccb;
+#ifndef REVOLUTION
     tL2CAP_CFG_INFO cfg;
+#endif
 
     /* Find CCB based on CID */
     if ((p_ccb = sdpu_find_ccb_by_cid (l2cap_cid)) == NULL)
@@ -243,6 +266,9 @@ static void sdp_connect_cfm (UINT16 l2cap_cid, UINT16 result)
     {
         p_ccb->con_state = SDP_STATE_CFG_SETUP;
 
+#ifdef REVOLUTION
+        L2CA_ConfigReq (l2cap_cid, &sdp_cb.l2cap_my_cfg);
+#else
         cfg = sdp_cb.l2cap_my_cfg;
 
         if (cfg.fcr_present)
@@ -260,6 +286,7 @@ static void sdp_connect_cfm (UINT16 l2cap_cid, UINT16 result)
             cfg.fcr.mode = L2CAP_FCR_BASIC_MODE;
             L2CA_ConfigReq (l2cap_cid, &cfg);
         }
+#endif
 
         SDP_TRACE_EVENT1 ("SDP - got conn cnf, sent cfg req, CID: 0x%x", p_ccb->connection_id);
     }
@@ -268,8 +295,24 @@ static void sdp_connect_cfm (UINT16 l2cap_cid, UINT16 result)
         SDP_TRACE_WARNING2 ("SDP - Rcvd conn cnf with error: 0x%x  CID 0x%x", result, p_ccb->connection_id);
 
         /* Tell the user if he has a callback */
+#ifdef REVOLUTION
+        if (p_ccb->p_cb)
+#else
         if (p_ccb->p_cb || p_ccb->p_cb2)
+#endif
         {
+#ifdef REVOLUTION
+            if ((result == HCI_ERR_HOST_REJECT_SECURITY)
+             || (result == HCI_ERR_AUTH_FAILURE)
+             || (result == HCI_ERR_PAIRING_NOT_ALLOWED)
+             || (result == HCI_ERR_PAIRING_WITH_UNIT_KEY_NOT_SUPPORTED)
+             || (result == HCI_ERR_KEY_MISSING))
+                (*p_ccb->p_cb)(SDP_SECURITY_ERR);
+            else if (result == HCI_ERR_HOST_REJECT_DEVICE)
+                (*p_ccb->p_cb)(SDP_CONN_REJECTED);
+            else
+                (*p_ccb->p_cb)(SDP_CONN_FAILED);
+#else
             UINT16 err = -1;
             if ((result == HCI_ERR_HOST_REJECT_SECURITY)
              || (result == HCI_ERR_AUTH_FAILURE)
@@ -285,6 +328,7 @@ static void sdp_connect_cfm (UINT16 l2cap_cid, UINT16 result)
                 (*p_ccb->p_cb)(err);
             else if(p_ccb->p_cb2)
                 (*p_ccb->p_cb2)(err, p_ccb->user_data);
+#endif
 
         }
         sdpu_release_ccb (p_ccb);
@@ -333,6 +377,7 @@ static void sdp_config_ind (UINT16 l2cap_cid, tL2CAP_CFG_INFO *p_cfg)
     p_cfg->mtu_present      = FALSE;
     p_cfg->result           = L2CAP_CFG_OK;
 
+#ifndef REVOLUTION
     /* Check peer config request against our rfcomm configuration */
     if (p_cfg->fcr_present)
     {
@@ -366,6 +411,7 @@ static void sdp_config_ind (UINT16 l2cap_cid, tL2CAP_CFG_INFO *p_cfg)
         else    /* We agree with peer's request */
             p_cfg->fcr_present = FALSE;
     }
+#endif
 
     L2CA_ConfigRsp (l2cap_cid, p_cfg);
 
@@ -428,6 +474,7 @@ static void sdp_config_cfm (UINT16 l2cap_cid, tL2CAP_CFG_INFO *p_cfg)
     }
     else
     {
+#ifndef REVOLUTION
         /* If peer has rejected FCR and suggested basic then try basic */
         if (p_cfg->fcr_present)
         {
@@ -438,6 +485,7 @@ static void sdp_config_cfm (UINT16 l2cap_cid, tL2CAP_CFG_INFO *p_cfg)
             /* Remain in configure state */
             return;
         }
+#endif
 
 #if SDP_CLIENT_ENABLED == TRUE
         sdp_disconnect(p_ccb, SDP_CFG_FAILED);
@@ -475,9 +523,11 @@ static void sdp_disconnect_ind (UINT16 l2cap_cid, BOOLEAN ack_needed)
     if (p_ccb->p_cb)
         (*p_ccb->p_cb) ((UINT16) ((p_ccb->con_state == SDP_STATE_CONNECTED) ?
                         SDP_SUCCESS : SDP_CONN_FAILED));
+#ifndef REVOLUTION
     else if (p_ccb->p_cb2)
         (*p_ccb->p_cb2) ((UINT16) ((p_ccb->con_state == SDP_STATE_CONNECTED) ?
                         SDP_SUCCESS : SDP_CONN_FAILED), p_ccb->user_data);
+#endif
 
 #endif
     sdpu_release_ccb (p_ccb);
@@ -637,22 +687,32 @@ void sdp_disconnect (tCONN_CB*p_ccb, UINT16 reason)
 
     SDP_TRACE_EVENT1 ("SDP - disconnect  CID: 0x%x", p_ccb->connection_id);
 
+#ifdef REVOLUTION
+    if (p_ccb->con_state != SDP_STATE_CONN_SETUP)
+#else
     /* Check if we have a connection ID */
     if (p_ccb->connection_id != 0)
+#endif
     {
         L2CA_DisconnectReq (p_ccb->connection_id);
         p_ccb->disconnect_reason = reason;
     }
 
+#ifdef REVOLUTION
+    else
+#else
     /* If at setup state, we may not get callback ind from L2CAP */
     /* Call user callback immediately */
     if (p_ccb->con_state == SDP_STATE_CONN_SETUP)
+#endif
     {
         /* Tell the user if he has a callback */
         if (p_ccb->p_cb)
             (*p_ccb->p_cb) (reason);
+#ifndef REVOLUTION
         else if (p_ccb->p_cb2)
             (*p_ccb->p_cb2) (reason, p_ccb->user_data);
+#endif
 
         sdpu_release_ccb (p_ccb);
     }
@@ -684,8 +744,10 @@ static void sdp_disconnect_cfm (UINT16 l2cap_cid, UINT16 result)
     /* Tell the user if he has a callback */
     if (p_ccb->p_cb)
         (*p_ccb->p_cb) (p_ccb->disconnect_reason);
+#ifndef REVOLUTION
     else if (p_ccb->p_cb2)
         (*p_ccb->p_cb2) (p_ccb->disconnect_reason, p_ccb->user_data);
+#endif
 
 
     sdpu_release_ccb (p_ccb);
@@ -713,8 +775,10 @@ void sdp_conn_timeout (tCONN_CB*p_ccb)
     /* Tell the user if he has a callback */
     if (p_ccb->p_cb)
         (*p_ccb->p_cb) (SDP_CONN_FAILED);
+#ifndef REVOLUTION
     else if (p_ccb->p_cb2)
         (*p_ccb->p_cb2) (SDP_CONN_FAILED, p_ccb->user_data);
+#endif
 #endif
     sdpu_release_ccb (p_ccb);
 }

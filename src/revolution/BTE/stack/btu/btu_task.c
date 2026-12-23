@@ -1,5 +1,19 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Replace btu_task with btu_task_init and btu_task_msg_handler, which the game calls itself
+ *      - Do not start and stop GKI timers
+ *      - Remove quick timers and callback registration
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -38,7 +52,11 @@
 #include "hcimsgs.h"
 #include "l2c_int.h"
 #include "btu.h"
+#ifdef REVOLUTION
+#include <revolution/OS.h>
+#else
 #include "bt_utils.h"
+#endif
 
 #include "sdpint.h"
 
@@ -55,7 +73,9 @@
 #endif
 
 #if GAP_INCLUDED == TRUE
+#ifndef REVOLUTION
 #include "gap_int.h"
+#endif
 #endif
 
 #if (defined(OBX_INCLUDED) && OBX_INCLUDED == TRUE)
@@ -95,7 +115,9 @@
 #endif
 
 #if (defined(HID_DEV_INCLUDED) && HID_DEV_INCLUDED == TRUE )
+#ifndef REVOLUTION
 #include "hidd_int.h"
+#endif
 #endif
 
 #if (defined(HID_HOST_INCLUDED) && HID_HOST_INCLUDED == TRUE )
@@ -144,10 +166,256 @@ BT_API extern void BTE_InitStack(void);
 tBTU_CB  btu_cb;
 #endif
 
+#ifdef REVOLUTION
+/* The game calls the BTU task from an alarm. These variables have no source to
+   compare with. Their names come from the symbol map, their meaning from the code. */
+UINT8    btu_count = 1;             /* Calls since the last completed run */
+int      execute_btu = 1;           /* Not 0 when the task can run */
+UINT32   _btu_g_count = 0;          /* Calls in total */
+UINT32   _btu_last_timer_tick = 0;  /* Value of _btu_g_count at the last timer event */
+#endif
+
 
 /* Define a function prototype to allow a generic timeout handler */
 typedef void (tUSER_TIMEOUT_FUNC) (TIMER_LIST_ENT *p_tle);
 
+#ifdef REVOLUTION
+/*******************************************************************************
+**
+** Function         btu_task_init
+**
+** Description      This function starts the BTU task of the game.
+**
+** Returns          void
+**
+*******************************************************************************/
+void btu_task_init(void)
+{
+    btu_count = 1;
+    execute_btu = 1;
+    _btu_g_count = 0;
+    _btu_last_timer_tick = 0;
+
+    /* Initialize the mandatory core stack control blocks
+       (BTU, BTM, L2CAP, and SDP)
+     */
+    btu_init_core();
+
+    /* Initialize any optional stack components */
+    BTE_InitStack();
+
+    bta_sys_init();
+}
+
+/*******************************************************************************
+**
+** Function         btu_task_msg_handler
+**
+** Description      This function runs the BTU task once: it handles all waiting
+**                  messages and, every 500 calls, the timers.
+**
+** Returns          void
+**
+*******************************************************************************/
+void btu_task_msg_handler(void)
+{
+    UINT16           event;
+    BT_HDR          *p_msg;
+    TIMER_LIST_ENT  *p_tle;
+    UINT16           mask;
+    UINT8            i;
+    BOOLEAN          handled;
+    BOOLEAN          done = FALSE;
+
+    OSGetTime();
+    _btu_g_count++;
+
+    GKI_disable();
+    if (execute_btu)
+    {
+        execute_btu = 0;
+        btu_count = 1;
+    }
+    else
+    {
+        btu_count++;
+        GKI_enable();
+        return;
+    }
+    GKI_enable();
+
+    event = TASK_MBOX_0_EVT_MASK | TASK_MBOX_2_EVT_MASK;
+    if (_btu_g_count > _btu_last_timer_tick + 500)
+    {
+        _btu_last_timer_tick = _btu_g_count;
+        event |= TIMER_0_EVT_MASK | TIMER_1_EVT_MASK;
+    }
+
+    while (!done)
+    {
+        done = TRUE;
+
+        if (event & TASK_MBOX_0_EVT_MASK)
+        {
+            /* Process all messages in the queue */
+            while ((p_msg = (BT_HDR *) GKI_read_mbox (BTU_HCI_RCV_MBOX)) != NULL)
+            {
+                done = FALSE;
+                mask = (UINT16) (p_msg->event & BT_EVT_MASK);
+
+                /* Determine the input message type. */
+                switch (mask)
+                {
+                    case BT_EVT_TO_BTU_HCI_ACL:
+                        /* All Acl Data goes to L2CAP */
+                        l2c_rcv_acl_data (p_msg);
+                        break;
+
+                    case BT_EVT_TO_BTU_L2C_SEG_XMIT:
+                        /* L2CAP segment transmit complete */
+                        l2c_link_segments_xmitted (p_msg);
+                        break;
+
+                    case BT_EVT_TO_BTU_HCI_SCO:
+                        btm_route_sco_data (p_msg);
+                        break;
+
+                    case BT_EVT_TO_BTU_HCI_EVT:
+                        btu_hcif_process_event (p_msg);
+                        GKI_freebuf(p_msg);
+                        break;
+
+                    case BT_EVT_TO_BTU_HCI_CMD:
+                        btu_hcif_send_cmd (p_msg);
+                        break;
+
+                    default:
+                        i = 0;
+                        handled = FALSE;
+
+                        for (; !handled && i < BTU_MAX_REG_EVENT; i++)
+                        {
+                            if (btu_cb.event_reg[i].event_cb == NULL)
+                                continue;
+
+                            if (mask == btu_cb.event_reg[i].event_range)
+                            {
+                                if (btu_cb.event_reg[i].event_cb)
+                                {
+                                    btu_cb.event_reg[i].event_cb(p_msg);
+                                    handled = TRUE;
+                                }
+                            }
+                        }
+
+                        if (handled == FALSE)
+                            GKI_freebuf (p_msg);
+
+                        break;
+                }
+            }
+        }
+
+        if (event & TIMER_0_EVT_MASK)
+        {
+            GKI_update_timer_list (&btu_cb.timer_queue, 1);
+            event &= ~TIMER_0_EVT_MASK;
+
+            while ((btu_cb.timer_queue.p_first) && (!btu_cb.timer_queue.p_first->ticks))
+            {
+                p_tle = btu_cb.timer_queue.p_first;
+                done = FALSE;
+                GKI_remove_from_timer_list (&btu_cb.timer_queue, p_tle);
+
+                switch (p_tle->event)
+                {
+                    case BTU_TTYPE_BTM_DEV_CTL:
+                        btm_dev_timeout(p_tle);
+                        break;
+
+                    case BTU_TTYPE_BTM_ACL:
+                        btm_acl_timeout(p_tle);
+                        break;
+
+                    case BTU_TTYPE_L2CAP_LINK:
+                    case BTU_TTYPE_L2CAP_CHNL:
+                    case BTU_TTYPE_L2CAP_HOLD:
+                        l2c_process_timeout (p_tle);
+                        break;
+
+                    case BTU_TTYPE_SDP:
+                        sdp_conn_timeout ((tCONN_CB *)p_tle->param);
+                        break;
+
+                    case BTU_TTYPE_BTM_RMT_NAME:
+                        btm_inq_rmt_name_failed();
+                        break;
+
+                    case BTU_TTYPE_BTM_DISCOVERY:
+                        btm_discovery_timeout();
+                        break;
+
+                    case BTU_TTYPE_RFCOMM_MFC:
+                    case BTU_TTYPE_RFCOMM_PORT:
+                        rfcomm_process_timeout (p_tle);
+                        break;
+
+                    case BTU_TTYPE_BTU_CMD_CMPL:
+                        btu_hcif_cmd_timeout();
+                        break;
+
+                    case BTU_TTYPE_HID_HOST_REPAGE_TO :
+                        hidh_proc_repage_timeout(p_tle);
+                        break;
+
+                    case BTU_TTYPE_USER_FUNC:
+                        {
+                            tUSER_TIMEOUT_FUNC  *p_uf = (tUSER_TIMEOUT_FUNC *)p_tle->param;
+                            (*p_uf)(p_tle);
+                        }
+                        break;
+
+                    default:
+                        i = 0;
+                        handled = FALSE;
+
+                        for (; !handled && i < BTU_MAX_REG_TIMER; i++)
+                        {
+                            if (btu_cb.timer_reg[i].timer_cb == NULL)
+                                continue;
+                            if (btu_cb.timer_reg[i].p_tle == p_tle)
+                            {
+                                btu_cb.timer_reg[i].timer_cb(p_tle);
+                                handled = TRUE;
+                            }
+                        }
+                        break;
+                }
+            }
+        }
+
+        if (event & TASK_MBOX_2_EVT_MASK)
+        {
+            while ((p_msg = (BT_HDR *) GKI_read_mbox(TASK_MBOX_2)) != NULL)
+            {
+                done = FALSE;
+                bta_sys_event(p_msg);
+            }
+        }
+
+        if (event & TIMER_1_EVT_MASK)
+        {
+            event &= ~TIMER_1_EVT_MASK;
+            bta_sys_timer_update();
+        }
+
+        if (event & EVENT_MASK(APPL_EVT_7))
+            break;
+    }
+
+    execute_btu = 1;
+}
+#else
 /*******************************************************************************
 **
 ** Function         btu_task
@@ -535,6 +803,8 @@ BTU_API UINT32 btu_task (UINT32 param)
     return(0);
 }
 
+#endif
+
 /*******************************************************************************
 **
 ** Function         btu_start_timer
@@ -548,6 +818,7 @@ BTU_API UINT32 btu_task (UINT32 param)
 *******************************************************************************/
 void btu_start_timer (TIMER_LIST_ENT *p_tle, UINT16 type, UINT32 timeout)
 {
+#ifndef REVOLUTION
     BT_HDR *p_msg;
     /* if timer list is currently empty, start periodic GKI timer */
     if (btu_cb.timer_queue.p_first == NULL)
@@ -569,6 +840,7 @@ void btu_start_timer (TIMER_LIST_ENT *p_tle, UINT16 type, UINT32 timeout)
         }
     }
 
+#endif
     GKI_remove_from_timer_list (&btu_cb.timer_queue, p_tle);
 
     p_tle->event = type;
@@ -604,14 +876,17 @@ void btu_stop_timer (TIMER_LIST_ENT *p_tle)
 {
     GKI_remove_from_timer_list (&btu_cb.timer_queue, p_tle);
 
+#ifndef REVOLUTION
     /* if timer list is empty stop periodic GKI timer */
     if (btu_cb.timer_queue.p_first == NULL)
     {
         GKI_stop_timer(TIMER_0);
     }
 
+#endif
 }
 
+#ifndef REVOLUTION
 #if defined(QUICK_TIMER_TICKS_PER_SEC) && (QUICK_TIMER_TICKS_PER_SEC > 0)
 /*******************************************************************************
 **
@@ -832,4 +1107,5 @@ void btu_check_bt_sleep (void)
         }
     }
 }
+#endif
 #endif

@@ -437,9 +437,11 @@ void RPBsbBatter::Reset() {
     mNextBallPos.y = 0.0f;
     mNextBallPos.z = 0.0f;
 
-    mBatPos.Set(sZero, sZero, 0.0f, 0.0f);
+    mBatPos.Set(sZero, sZero, 0.0f);
+    mBatPos.SetSpeed(0.0f);
     RPUtlVec3 axis = GetBatAxis();
-    mBatAxis.Set(axis, axis, 0.0f, 0.0f);
+    mBatAxis.Set(axis, axis, 0.0f);
+    mBatAxis.SetSpeed(0.0f);
 
     mBatAngle.mFrom = sAngleFrom;
     mBatAngle.mTo = sAngleTo;
@@ -666,13 +668,16 @@ void RPBsbBatter::EnterWait() {
     mPredictTimer = -1.0f;
 
     static RPUtlVec3 zero(0.0f, 0.0f, 0.0f);
-    mBatPos.Set(zero, zero, 0.0f, 0.0f);
+    mBatPos.Set(zero, zero, 0.0f);
+    mBatPos.SetSpeed(0.0f);
     RPUtlVec3 axis = GetBatAxis();
-    mBatAxis.Set(axis, axis, 0.0f, 0.0f);
+    mBatAxis.Set(axis, axis, 0.0f);
+    mBatAxis.SetSpeed(0.0f);
 
     mSwingStart = 99.9f;
     mNextBallPos.x = mNextBallPos.y = mNextBallPos.z = 0.0f;
-    mBatAngle.Set(sBatAngle, sBatAngle, 0.0f, 0.0f);
+    mBatAngle.Set(sBatAngle, sBatAngle, 0.0f);
+    mBatAngle.SetSpeed(0.0f);
 
     unk283 = false;
     unk285 = false;
@@ -984,10 +989,6 @@ void RPBsbBatter::CalcWatch() {
     }
 }
 
-// TODO: The order of three loads and stores differs in the first SetNext, see
-// SetSwingTarget. Calling Set with the last target gives the same code. File
-// scope speeds, const speeds, reference parameters and a SetNext without the
-// time parameter did not help.
 void RPBsbBatter::EnterReturn() {
     static f32 sAxisSpeed = 0.1f;
     static f32 sAngleSpeed = 0.05f;
@@ -998,8 +999,10 @@ void RPBsbBatter::EnterReturn() {
     mpModelAnm->StartBlend(ANM_SWING_WAIT2, mReturnBlend, mReturnFrame);
 
     RPUtlVec3 axis = GetBatAxis();
-    mBatAxis.SetNext(axis, 0.0f, sAxisSpeed);
-    mBatAngle.SetNext(sBatAngle, 0.0f, sAngleSpeed);
+    mBatAxis.SetNext(axis, 0.0f);
+    mBatAxis.SetSpeed(sAxisSpeed);
+    mBatAngle.SetNext(sBatAngle, 0.0f);
+    mBatAngle.SetSpeed(sAngleSpeed);
 }
 
 void RPBsbBatter::CalcReturn() {
@@ -1537,11 +1540,7 @@ void RPBsbBatter::CalcHeadMtx(EGG::Matrix34f* pOut) {
     GetHeadMtx(mtx, pOut);
 }
 
-// TODO: The original copies the position one component at a time. Ours loads all
-// three first. References, pointers, the EGG accessors, casts and constructors
-// did not help. Loops, setters, non-const matrices and helpers that return the
-// column did not either.
-void RPBsbBatter::GetBatEnds(const nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
+void RPBsbBatter::GetBatEnds(nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
                              RPUtlVec3* pTip) {
     RPUtlVec3 pos;
     CopyColumn(rMtx, 3, &pos);
@@ -1631,9 +1630,6 @@ RPUtlVec3 RPBsbBatter::GetBatAxis() {
     return static_cast<const nw4r::math::VEC3&>(sBatAxis);
 }
 
-// TODO: The original loads 0.0f before sSpeed for both Set calls. Other orders
-// of the arguments and stores, locals, references and a nested helper did not
-// give that order. With sSpeed at file scope it loads even earlier.
 void RPBsbBatter::SetSwingTarget(const RPUtlVec3& rPos) {
     static f32 sSpeed = 0.2f;
 
@@ -1689,10 +1685,12 @@ void RPBsbBatter::SetSwingTarget(const RPUtlVec3& rPos) {
             axis.z *= -1.0f;
         }
 
-        mBatAxis.Set(GetBatAxis(), axis, 0.0f, sSpeed);
+        mBatAxis.Set(GetBatAxis(), axis, 0.0f);
+        mBatAxis.SetSpeed(sSpeed);
     }
 
-    mBatPos.Set(sZero, move, 0.0f, sSpeed);
+    mBatPos.Set(sZero, move, 0.0f);
+    mBatPos.SetSpeed(sSpeed);
 }
 
 RPUtlVec3 RPBsbBatter::PredictBallPos(f32* pDrop) {

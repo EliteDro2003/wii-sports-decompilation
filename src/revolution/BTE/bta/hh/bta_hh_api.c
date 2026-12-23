@@ -3,6 +3,10 @@
  *  NOTICE OF CHANGES
  *  2025/03/11:
  *      - Restore old function signatures
+ *  2026/12/23:
+ *      - BTA_HhDisable keeps the event handler registered
+ *      - BTA_HhAddDev does not copy the report descriptor
+ *      - Add BTA_HhGetAclQueueInfo
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -82,7 +86,9 @@ void BTA_HhEnable(tBTA_SEC sec_mask, BOOLEAN ucd_enabled, tBTA_HH_CBACK *p_cback
     bta_sys_register(BTA_ID_HH, &bta_hh_reg);
     GKI_sched_unlock();
 
+#ifndef REVOLUTION
     APPL_TRACE_ERROR0("Calling BTA_HhEnable");
+#endif
     p_buf = (tBTA_HH_API_ENABLE *)GKI_getbuf((UINT16)sizeof(tBTA_HH_API_ENABLE));
 
     if (p_buf != NULL)
@@ -111,7 +117,9 @@ void BTA_HhDisable(void)
 {
     BT_HDR  *p_buf;
 
+#ifndef REVOLUTION
     bta_sys_deregister(BTA_ID_HH);
+#endif
     if ((p_buf = (BT_HDR *)GKI_getbuf(sizeof(BT_HDR))) != NULL)
     {
         p_buf->event = BTA_HH_API_DISABLE_EVT;
@@ -363,7 +371,11 @@ void BTA_HhAddDev(BD_ADDR bda, tBTA_HH_ATTR_MASK attr_mask, UINT8 sub_class,
 #endif
 {
     tBTA_HH_MAINT_DEV    *p_buf;
+#ifdef REVOLUTION
+    UINT16  len = sizeof(tBTA_HH_MAINT_DEV);
+#else
     UINT16  len = sizeof(tBTA_HH_MAINT_DEV) + dscp_info.descriptor.dl_len;
+#endif
 
     p_buf = (tBTA_HH_MAINT_DEV *)GKI_getbuf(len);
 
@@ -378,9 +390,15 @@ void BTA_HhAddDev(BD_ADDR bda, tBTA_HH_ATTR_MASK attr_mask, UINT8 sub_class,
         p_buf->attr_mask            = (UINT16) attr_mask;
         p_buf->sub_class            = sub_class;
         p_buf->app_id               = app_id;
+#ifdef REVOLUTION
+        memcpy(&p_buf->dscp_info, &dscp_info, sizeof(tBTA_HH_DEV_DSCP_INFO));
+        bdcpy(p_buf->bda, bda);
+#else
         bdcpy(p_buf->bda, bda);
 
         memcpy(&p_buf->dscp_info, &dscp_info, sizeof(tBTA_HH_DEV_DSCP_INFO));
+#endif
+#ifndef REVOLUTION
         if ( dscp_info.descriptor.dl_len != 0 && dscp_info.descriptor.dsc_list)
         {
             p_buf->dscp_info.descriptor.dl_len =  dscp_info.descriptor.dl_len;
@@ -393,6 +411,7 @@ void BTA_HhAddDev(BD_ADDR bda, tBTA_HH_ATTR_MASK attr_mask, UINT8 sub_class,
             p_buf->dscp_info.descriptor.dl_len = 0;
         }
 
+#endif
         bta_sys_sendmsg(p_buf);
     }
 }
@@ -423,6 +442,29 @@ void BTA_HhRemoveDev(UINT8 dev_handle )
     }
 }
 
+#ifdef REVOLUTION
+/*******************************************************************************
+**
+** Function         BTA_HhGetAclQueueInfo
+**
+** Description      Requests the state of the ACL queues. It is reported with
+**                  BTA_HH_ACL_Q_INFO_EVT.
+**
+** Returns          void
+**
+*******************************************************************************/
+void BTA_HhGetAclQueueInfo(void)
+{
+    BT_HDR    *p_buf;
+
+    if ((p_buf = (BT_HDR *)GKI_getbuf((UINT16)sizeof(BT_HDR))) != NULL)
+    {
+        memset(p_buf, 0, sizeof(BT_HDR));
+        p_buf->event            = BTA_HH_API_GET_ACL_Q_EVT;
+        bta_sys_sendmsg(p_buf);
+    }
+}
+#endif
 /*******************************************************************************/
 /*                          Utility Function                                   */
 /*******************************************************************************/

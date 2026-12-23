@@ -83,14 +83,9 @@ public:
      */
     BOOL Remove(T data) {
         // NOTE: The steps are written out, because MWCC reads mpLast again
-        // for each call of an inline step function
-        // TODO: RPTnsPlayer::RemoveBall keeps the queue in r5 and the end in
-        // r6, the original has them the other way round
-        // Tried without success: a separate erase or find function, a local for
-        // the end, one shared temporary, a wrapper, and the step written out.
-        // A ternary step (p + 1 > mpLast ? mpBegin : p + 1) puts the queue in
-        // r6, but it adds instructions and moves the end to r7
-        for (T* p = mpHead; p != mpTail; p = Next(p)) {
+        // for each call of an inline step function. GetTail gives the queue and
+        // the end their registers
+        for (T* p = mpHead; p != GetTail(); p = Next(p)) {
             if (data == *p) {
                 T* pTail;
                 T* pNext = p + 1;
@@ -98,7 +93,7 @@ public:
                     pNext = mpBegin;
                 }
 
-                while (pNext != mpTail) {
+                while (pNext != GetTail()) {
                     if (pNext == mpIter) {
                         mpIter = p;
                     }
@@ -112,15 +107,15 @@ public:
                     pNext = pTemp;
                 }
 
-                if (mpTail == mpIter) {
-                    pTail = mpTail - 1;
+                if (GetTail() == mpIter) {
+                    pTail = GetTail() - 1;
                     if (pTail < mpBegin) {
                         pTail = mpLast;
                     }
                     mpTail = pTail;
                     mpIter = pTail;
                 } else {
-                    pTail = mpTail - 1;
+                    pTail = GetTail() - 1;
                     if (pTail < mpBegin) {
                         pTail = mpLast;
                     }
@@ -133,6 +128,10 @@ public:
     }
 
 private:
+    T* GetTail() const {
+        return mpTail;
+    }
+
     BOOL Contains(T* p, T* pEnd, T data) const {
         for (; p != pEnd; p = Next(p)) {
             if (data == *p) {
