@@ -108,20 +108,14 @@ inline BOOL RPBoxMain::IsSingle() const {
  * @brief Tests whether the first round starts with the explanation
  */
 inline BOOL RPBoxMain::IsExplain() const {
-    if (mRound == 0 && (mState.GetPrevState() == EMatchState_RoundStart ||
-                        mState.GetState() == EMatchState_RoundStart)) {
-        if (mMode == EMode_Single &&
-            0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(0)) {
-            return TRUE;
-        }
-        if (mMode == EMode_Versus &&
-            0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(0) &&
-            0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(1)) {
-            return TRUE;
-        }
-    }
-
-    return FALSE;
+    return mRound == 0 &&
+           (mState.GetPrevState() == EMatchState_RoundStart ||
+            mState.GetState() == EMatchState_RoundStart) &&
+           ((mMode == EMode_Single &&
+             0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(0)) ||
+            (mMode == EMode_Versus &&
+             0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(0) &&
+             0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(1)));
 }
 
 /**
@@ -182,7 +176,7 @@ inline int RPBoxMain::GetLayoutType() const {
 /**
  * @brief Chooses the layout and its command
  */
-static inline void SetCommand(RPBoxLayoutArg* pArg, int layout, u8 command) {
+static inline void SetCommand(RPBoxLayoutArg* pArg, int layout, int command) {
     pArg->layout = layout;
     pArg->command = command;
 }
@@ -200,9 +194,28 @@ static inline int GetPage(BOOL isRight, int right, int left) {
 /**
  * @brief Gets the number of frames until a replay ends
  */
-static inline f32 GetRemain(const RPBoxReplay* pReplay) {
-    return (pReplay->mLength - pReplay->mPlayFrame) / pReplay->mSpeed;
+static inline f32 GetRemain(f32 length, f32 frame, f32 speed) {
+    return (length - frame) / speed;
 }
+
+/**
+ * @brief Sets the icons of the two players
+ */
+static inline void SetIcons(RPBoxLayoutArg* pArg, RPSysKokeshiIcon* pIcon0,
+                            RPSysKokeshiIcon* pIcon1) {
+    pArg->icon0 = pIcon0;
+    pArg->icon1 = pIcon1;
+}
+
+/**
+ * @brief Result of a training
+ */
+struct TrainingScore {
+    f32 score; // at 0x0
+    u16 unk4;  // at 0x4
+    u16 unk6;  // at 0x6
+    u16 unk8;  // at 0x8
+};
 
 RPBoxMain::RPBoxMain() : mMode(EMode_None) {
     RPBoxLayoutManager::CreateInstance();
@@ -388,10 +401,9 @@ void RPBoxMain::CalcMatch() {
 
             {
                 RPBoxLayoutArg arg;
-                arg.layout = RPBoxLayoutArg::ELayout_Gauge;
-                arg.command = 2;
-                arg.icon0 = GetObjManager()->GetMiiManager()->GetIcon(mii0);
-                arg.icon1 = GetObjManager()->GetMiiManager()->GetIcon(mii1);
+                SetCommand(&arg, RPBoxLayoutArg::ELayout_Gauge, 2);
+                SetIcons(&arg, GetObjManager()->GetMiiManager()->GetIcon(mii0),
+                         GetObjManager()->GetMiiManager()->GetIcon(mii1));
                 SetNames(&arg, GetObjManager()->GetMiiManager()->GetName(mii0),
                          GetObjManager()->GetMiiManager()->GetName(mii1));
                 arg.unk44 = GetLayoutType();
@@ -531,10 +543,10 @@ void RPBoxMain::CalcMatch() {
 
     case EMatchState_RoundEnd: {
         if (frame == 0) {
-            mDamages[0][mRound] =
-                GetObjManager()->GetBoxer(0)->mpCondition->mTotalDamage;
-            mDamages[1][mRound] =
-                GetObjManager()->GetBoxer(1)->mpCondition->mTotalDamage;
+            for (int i = 0; i < RPBoxObjManager::BOXER_MAX; i++) {
+                mDamages[i][mRound] =
+                    GetObjManager()->GetBoxer(i)->mpCondition->mTotalDamage;
+            }
         }
         if (frame == 10) {
             GetSound()->PlayMainSe(0);
@@ -809,8 +821,8 @@ void RPBoxMain::CalcDown() {
                     ->GetDirector()
                     ->GetActions()
                     .action8) {
+mDownFrame = mDownCount + 1.0f;
                 mPhase.ChangeState(EDownPhase_NextCount);
-                mDownFrame = mDownCount + 1.0f;
             } else {
                 RPBoxScene::GetInstance()->GetReplay()->SetFlag(
                     RPBoxReplay::EFlag_Record);
@@ -914,7 +926,8 @@ void RPBoxMain::CalcDown() {
 
         case 1: {
             RPBoxReplay* pReplay = RPBoxScene::GetInstance()->GetReplay();
-            f32 remain = GetRemain(pReplay);
+            f32 remain = GetRemain(pReplay->mLength, pReplay->mPlayFrame,
+                                   pReplay->mSpeed);
 
             if (sReplayKinds[mReplayIndex] == RPBoxReplay::EKind_Finish) {
                 if (remain <= 135.0f) {
@@ -1206,10 +1219,11 @@ void RPBoxMain::CalcTrainingReady() {
             mTime = GetTimeMax();
 
             RPBoxTraining* pTraining = GetObjManager()->GetTraining(mMode);
-            pTraining->mScore = 0.0f;
-            pTraining->unk4 = 0;
-            pTraining->unk6 = 0;
-            pTraining->unk8 = 0;
+            TrainingScore score = {0.0f, 0, 0, 0};
+            pTraining->mScore = score.score;
+            pTraining->unk4 = score.unk4;
+            pTraining->unk6 = score.unk6;
+            pTraining->unk8 = score.unk8;
 
             GetSound()->SetMode(RPBoxSound::EMode_2);
 
@@ -1260,9 +1274,10 @@ void RPBoxMain::CalcTrainingReady() {
     case 3: {
         if (frame == 10) {
             RPBoxLayoutArg arg;
-            arg.icon0 = GetObjManager()->GetMiiManager()->GetIcon(
-                RPBoxMiiManager::ENTRY_TRAINER);
-            arg.icon1 = NULL;
+            SetIcons(&arg,
+                     GetObjManager()->GetMiiManager()->GetIcon(
+                         RPBoxMiiManager::ENTRY_TRAINER),
+                     NULL);
             SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest,
                        sCommands[mMode - EMode_Mitt]);
             RPBoxLayoutManager::GetInstance()->Send(arg);
