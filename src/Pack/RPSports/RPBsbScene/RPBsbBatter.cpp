@@ -1540,11 +1540,7 @@ void RPBsbBatter::CalcHeadMtx(EGG::Matrix34f* pOut) {
     GetHeadMtx(mtx, pOut);
 }
 
-// TODO: The original copies the position one component at a time. Ours loads all
-// three first. References, pointers, the EGG accessors, casts and constructors
-// did not help. Loops, setters, non-const matrices and helpers that return the
-// column did not either.
-void RPBsbBatter::GetBatEnds(const nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
+void RPBsbBatter::GetBatEnds(nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
                              RPUtlVec3* pTip) {
     RPUtlVec3 pos;
     CopyColumn(rMtx, 3, &pos);

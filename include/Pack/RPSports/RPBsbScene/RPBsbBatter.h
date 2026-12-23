@@ -187,7 +187,7 @@ public:
     /**
      * @brief Gets the two ends of the bat
      */
-    void GetBatEnds(const nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
+    void GetBatEnds(nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
                     RPUtlVec3* pTip);
     RPUtlVec3 GetLookPos();
     RPUtlVec3 GetBatAxis();
