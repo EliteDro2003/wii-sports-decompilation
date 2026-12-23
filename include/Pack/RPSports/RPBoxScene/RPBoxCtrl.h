@@ -29,6 +29,12 @@ public:
 
     void Reset();
 
+    /**
+     * @brief Gets the controller of the player
+     * @return Channel, or -1 for the CPU
+     */
+    s8 GetChannel();
+
 public:
     RPBoxBoxer* mpBoxer;           // at 0x10
     int unk14;                     // at 0x14
