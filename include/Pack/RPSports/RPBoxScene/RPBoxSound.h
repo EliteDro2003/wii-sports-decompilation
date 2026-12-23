@@ -97,9 +97,9 @@ public:
     void PlayBgm(int bgm);
 
     /**
-     * @brief Holds the sound of the ropes, unless a training has ended (guess)
+     * @brief Holds the noise of the gym, unless a training has ended
      */
-    void HoldRope();
+    void HoldGym();
     /**
      * @brief Plays one of the sounds of the life ring
      */

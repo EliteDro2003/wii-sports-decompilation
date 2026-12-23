@@ -128,7 +128,7 @@ void RPBoxSound::PlayBgm(int bgm) {
     }
 }
 
-void RPBoxSound::HoldRope() {
+void RPBoxSound::HoldGym() {
     if (RPBoxScene::GetInstance()->GetMain()->mState.GetState() ==
         RPBoxMain::ETrainingState_End) {
         return;
