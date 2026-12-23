@@ -35,7 +35,11 @@ DSError TRKSuppAccessFile(u32 handle, u8* data, size_t* count, u32* ioResult,
            *ioResult == kDSIONoError) {
         TRK_memset(&packet, 0, kPacketSize);
 
-        length = *count - done > kMaxAccessSize ? kMaxAccessSize : *count - done;
+        if (*count - done > kMaxAccessSize) {
+            length = kMaxAccessSize;
+        } else {
+            length = *count - done;
+        }
 
         packet.command = read ? kDSReadFile : kDSWriteFile;
         packet.length = read ? kPacketSize : length + kPacketSize;
