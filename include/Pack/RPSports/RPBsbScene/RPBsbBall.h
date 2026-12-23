@@ -73,6 +73,10 @@ public:
     virtual void Calc(f32 step); // at 0x18
     virtual void CalcView();     // at 0x1C
 
+    /**
+     * @brief Copies the state of another ball
+     */
+    void Copy(const RPBsbBall& rOther);
     void DrawShadow();
     /**
      * @brief Turns the effects of a batted ball on or off
