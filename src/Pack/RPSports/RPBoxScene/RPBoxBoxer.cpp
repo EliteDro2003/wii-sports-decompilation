@@ -1624,21 +1624,32 @@ bool RPBoxBoxer::IsAction(int action) const {
     }
 }
 
-// TODO: One branch of the switch is missing: the original handles the values
-// below RENDERPASS_SYSDRAW on their own. About 100 sets of cases tried.
+// NOTE: Which passes the empty cases name is a guess. The original needs some
+// after RENDERPASS_SYSDRAW, a gap before RENDERPASS_SV, and some after it.
 void RPBoxBoxer::UserDraw() const {
     if (!IsActive()) {
         return;
     }
 
     switch (RPGrpRenderer::GetDrawPass()) {
+    case RPGrpRenderer::RENDERPASS_SYSDRAW: {
+        mpGlove->UserDraw();
+        mpEffect->UserDraw(RPGrpRenderer::GetCurrentViewID());
+        break;
+    }
+
+    case RPGrpRenderer::RENDERPASS_DRAWBEFORE:
+    case RPGrpRenderer::RENDERPASS_DRAW:
+    case RPGrpRenderer::RENDERPASS_DRAWDONE:
+    case RPGrpRenderer::RENDERPASS_DRAW2D: {
+        break;
+    }
+
     case RPGrpRenderer::RENDERPASS_SV: {
         return;
     }
 
-    case RPGrpRenderer::RENDERPASS_SYSDRAW: {
-        mpGlove->UserDraw();
-        mpEffect->UserDraw(RPGrpRenderer::GetCurrentViewID());
+    case RPGrpRenderer::RENDERPASS_EFFECT_2: {
         break;
     }
     }
