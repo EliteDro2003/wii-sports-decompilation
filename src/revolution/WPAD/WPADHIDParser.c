@@ -275,6 +275,8 @@ void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
                p->devConfig.motor);
 }
 
+const f32 PI = 3.141592f;
+
 void getExtConfig(s32 chan, s32 result) {
     WPADCB* p = _wpdcb[chan];
     u8* pBuffer = p->wmReadDataPtr;
@@ -1505,5 +1507,3 @@ void __a1_3f_data_type(u8 port, u8* pReport) {
 }
 
 void __a1_unused_report(u8 port, u8* pReport) {}
-
-const f32 PI = 3.141592f;
