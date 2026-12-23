@@ -18,40 +18,13 @@ class RPUtlRigid;
 // guesses.
 
 /**
- * @brief Movement up and down while the boxer stands
- */
-class RPBoxSway {
-public:
-    nw4r::math::VEC3 mPos; // at 0x0
-    f32 mPhase;            // at 0xC, in half turns
-    f32 unk10;             // at 0x10
-    f32 mSpeed;            // at 0x14
-    f32 mSpeedTired;       // at 0x18
-    f32 mSplit;            // at 0x1C, phase where the first half ends
-    f32 mSplitTired;       // at 0x20
-    f32 mUp;               // at 0x24
-    f32 mDown;             // at 0x28
-    f32 mUpTired;          // at 0x2C
-    f32 mDownTired;        // at 0x30
-    f32 mRandom;           // at 0x34
-    f32 unk38;             // at 0x38
-    f32 unk3C;             // at 0x3C
-    f32 unk40;             // at 0x40
-
-public:
-    RPBoxSway();
-    virtual ~RPBoxSway() {} // at 0x8
-
-    void Calc(const RPBoxBoxer* pBoxer);
-    void Reset();
-};
-
-/**
  * @brief Posture of the whole body
  * @details The body stands on one rigid body, which hits push around.
  */
 class RPBoxPosture {
 public:
+    class Sway;
+
     /**
      * @brief State of the balance
      */
@@ -86,7 +59,7 @@ public:
     nw4r::math::MTX34 unk94;            // at 0x94
     nw4r::math::VEC3 mLean;             // at 0xC4
     RPBoxMtxComplementer mComplementer; // at 0xD0
-    RPBoxSway* mpSway;                  // at 0x16C
+    Sway* mpSway;                       // at 0x16C
     RPBoxStateMgr<EState> mStateMgr;    // at 0x170
     nw4r::math::MTX34 mLeanMtx;         // at 0x190
     RPUtlRigid* mpRigid;                // at 0x1C0
@@ -114,6 +87,38 @@ public:
     u32 mFlags;                         // at 0x268
     f32 mGetUpSpeed;                    // at 0x26C
     f32 mTurn;                          // at 0x270, in half turns
+
+public:
+    /**
+     * @brief Movement up and down while the boxer stands
+     * @details The order of the virtual tables needs this class inside RPBoxPosture,
+     * after the state manager.
+     */
+    class Sway {
+    public:
+        nw4r::math::VEC3 mPos; // at 0x0
+        f32 mPhase;            // at 0xC, in half turns
+        f32 unk10;             // at 0x10
+        f32 mSpeed;            // at 0x14
+        f32 mSpeedTired;       // at 0x18
+        f32 mSplit;            // at 0x1C, phase where the first half ends
+        f32 mSplitTired;       // at 0x20
+        f32 mUp;               // at 0x24
+        f32 mDown;             // at 0x28
+        f32 mUpTired;          // at 0x2C
+        f32 mDownTired;        // at 0x30
+        f32 mRandom;           // at 0x34
+        f32 unk38;             // at 0x38
+        f32 unk3C;             // at 0x3C
+        f32 unk40;             // at 0x40
+
+    public:
+        Sway();
+        virtual ~Sway() {} // at 0x8
+
+        void Calc(const RPBoxBoxer* pBoxer);
+        void Reset();
+    };
 
 public:
     RPBoxPosture(RPBoxBoxer* pBoxer);
