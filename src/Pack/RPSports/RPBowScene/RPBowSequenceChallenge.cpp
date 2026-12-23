@@ -766,9 +766,6 @@ static inline ObstacleInstance* GetSide(RPBowChallengeDataManager* pMgr, int sid
 
 /**
  * @brief Places the neighbouring lanes' obstacles and resets the pins
- *
- * TODO: Near-match (two swapped pairs). In the obstacle loop, i++ is scheduled
- * before the load of mtx._13, and after it in the original.
  */
 void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg) {
     pScene->pLane->laneXOffset = pScene->angle;
@@ -805,7 +802,8 @@ void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg) {
                 } else {
                     offset = rightShift + leftShift;
                 }
-                mtx._03 += offset;
+                f32 x = mtx._03 + offset;
+                mtx._03 = x;
 
                 pInst[i].body.fn_80329088(10.0f, 0.5f, 1.0f, 0.0f);
                 pInst[i].body.state.position = nw4r::math::VEC3(mtx._03, mtx._13, mtx._23);

@@ -1586,6 +1586,11 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
         RPBowScoreRollC* pScore = pScene->pScore;
         // TODO: 7 lines differ. The original keeps the frame and last frame
         // loaded here for fn_8032E2C4; this version loads them again.
+        // Making IsOver() non-const (or the fn_8032E2C4 parameter const) removes
+        // the second load, but then the frame gets r0 and the throw number r6,
+        // the reverse of the original (30 lines). About 200 forms tried: const
+        // and plain getters per field, locals, wrappers, helpers for the
+        // indexed frame, reversed compares and one shared score pointer.
         if (pScore->isGameOver) {
             pScene->mode = 6;
             pScene->timer = -1;

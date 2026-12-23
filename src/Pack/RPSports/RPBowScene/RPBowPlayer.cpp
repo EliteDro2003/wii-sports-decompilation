@@ -10,11 +10,15 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
-// TODO: reset does not match yet. The original sets the first two arguments of
-// setAnimation before it picks the third one.
-// To link, THROW_FRAMES must also come between -1.0f and 1.0f / 180.0f in
-// .sdata2 (we emit it first), and TRPSndObject needs its full list of virtual
-// functions, because RPBowSoundObject's vtable belongs to this unit.
+// The unit is built without deferred code generation (see configure.py), so the
+// functions are in address order. That puts THROW_FRAMES between the constants
+// of the functions around it.
+
+// Animations that reset picks from. Names are guesses.
+enum EAnim {
+    EAnim_Alternate = 4,
+    EAnim_Default,
+};
 
 /**
  * @brief Aim settings that place a point on a circle around the lane
@@ -96,6 +100,8 @@ extern "C" void fn_80315DB0(void* pSound, f32 strength);
 extern "C" void fn_801C37EC(RPGrpModel* pModel, int arg1, int arg2,
                             GXColor* pColor);
 
+extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer);
+
 #define KOKESHI (&pPlayer->mGroups[pPlayer->mCurrentGroup].realKokeshi)[i]
 
 // The player's position and rotation matrix. The header has them as single
@@ -104,96 +110,316 @@ extern "C" void fn_801C37EC(RPGrpModel* pModel, int arg1, int arg2,
 #define PLAYER_ROT_MTX                                                         \
     (*reinterpret_cast<nw4r::math::MTX34*>(&pPlayer->mSubData.field_0x20))
 
-RPBowPlayer::~RPBowPlayer() {}
+void RPBowPlayer::Update() {}
 
 /**
- * @brief Sets the lane NPC tuning and resets its state
+ * @brief Gets the matrix of the ball in the current NPC's right hand. The ball
+ * is mirrored in Z unless the NPC's flag is set.
  */
-void RPBowPlayer::Reset() {
-    field_0x18 = 0.7f;
-    field_0x1C = 5.0f;
-    field_0x20 = 1.8f;
-    field_0x24 = 2.0f;
-    field_0xCC = 1.0f;
-    field_0xD0 = 0.08f;
-    field_0xE8 = -0.2f;
-    field_0xEC = 1.0f;
-    mCurrentGroup = 0;
-    field_0x28 = 1.0f;
-    field_0xF8 = 52.0f;
-    field_0xFC = 72.0f;
-    field_0x100 = 89.0f;
-    field_0x104 = 105.0f;
-    field_0x108 = 0.5f;
-    field_0x10C = 0.4f;
-    field_0x110 = 0.4f;
-    field_0x114 = 1.0f;
-    field_0x11C = 0.01f;
-    mSpawnPos = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    mWaitTime = 2.7f;
-    reset(1, 0);
-}
+extern "C" nw4r::math::MTX34 fn_8031EFE4(const RPBowPlayer* pHolder) {
+    EGG::Matrix34f handMtx;
+    pHolder->mGroups[pHolder->mCurrentGroup].realKokeshi->GetRightHandJointMtx(
+        &handMtx);
 
-/**
- * @brief Creates the sound object and one face changer per NPC
- */
-extern "C" void fn_80320968(RPBowPlayer* pPlayer) {
-    pPlayer->unkPtr_0xF4 = new RPBowSoundObject();
+    nw4r::math::VEC3 trans(0.6f, 0.0f, -1.2f);
+    nw4r::math::VEC3 rot(-90.0f, 0.0f, 180.0f);
 
-    for (int i = 0; i < 4; i++) {
-        pPlayer->mpModelDataArray[i] = new RPSportsFaceChanger();
+    nw4r::math::MTX34 rotMtx;
+    nw4r::math::MTX34RotXYZDeg(&rotMtx, rot.x, rot.y, rot.z);
+
+    if (pHolder->mFlags[pHolder->mCurrentGroup] == 0) {
+        nw4r::math::MTX34 flip(1.0f, 0.0f, 0.0f, 0.0f,
+                               0.0f, 1.0f, 0.0f, 0.0f,
+                               0.0f, 0.0f, -1.0f, 0.0f);
+        PSMTXConcat(rotMtx, flip, rotMtx);
     }
+
+    nw4r::math::MTX34 mtx;
+    PSMTXIdentity(mtx);
+    PSMTXTransApply(mtx, mtx, trans.x, trans.y, trans.z);
+    PSMTXConcat(mtx, rotMtx, mtx);
+    PSMTXConcat(handMtx, mtx, mtx);
+    return mtx;
 }
 
 /**
- * @brief Stores an NPC's two Mii models and binds the face model
+ * @brief Sets the draw group of the current NPC and the extra model. Only the
+ * real Mii is changed, not its reflection.
  */
-void RPBowPlayer::registerGroups(int idx, RPSysKokeshi* pRealKokeshi,
-                                 RPSysKokeshi* pReflectionKokeshi) {
-    mGroups[idx].realKokeshi = pRealKokeshi;
-    mGroups[idx].reflectionKokeshi = pReflectionKokeshi;
-    static_cast<RPSportsFaceChanger*>(mpModelDataArray[idx])
-        ->SetModel(pRealKokeshi->GetHeadModel());
+void RPBowPlayer::SetDrawGroup(u8 drawGroup) {
+    for (int i = 0; i < 1; i++) {
+        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetBodyModel()->SetDrawGroup(
+            drawGroup);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetHeadModel()->SetDrawGroup(
+            drawGroup);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]
+            ->GetLeftHandModel()
+            ->SetDrawGroup(drawGroup);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]
+            ->GetRightHandModel()
+            ->SetDrawGroup(drawGroup);
+    }
+
+    mpExtraModel->SetDrawGroup(drawGroup);
 }
 
 /**
- * @brief Stores three IDs and an extra model
+ * @brief Shows or hides the current NPC and the extra model. Only the real Mii
+ * is changed, not its reflection.
  */
-void RPBowPlayer::setModelData(u16 idD4, u16 idD6, u16 idD8,
-                               RPGrpModel* pModel) {
-    field_0xD4 = idD4;
-    field_0xD8 = idD8;
-    field_0xD6 = idD6;
-    mpExtraModel = pModel;
+void RPBowPlayer::SetVisible(bool enable) {
+    for (int i = 0; i < 1; i++) {
+        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetBodyModel()->SetVisible(
+            enable);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetHeadModel()->SetVisible(
+            enable);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]
+            ->GetLeftHandModel()
+            ->SetVisible(enable);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]
+            ->GetRightHandModel()
+            ->SetVisible(enable);
+    }
+
+    mpExtraModel->SetVisible(enable);
 }
 
+static const s32 THROW_FRAMES[1] = {30};
+
 /**
- * @brief Starts two body animations on the current NPC and remembers the
- * previous ones
+ * @brief Moves the current NPC, advances its animations and submits its models
+ * and their reflections for drawing
  */
-void RPBowPlayer::setAnimation(u16 animA, u16 animB) {
-    mPrevAnimIdA = mAnimIdA;
-    mPrevAnimIdB = mAnimIdB;
-    mPrevAnimFrameA = mAnimFrameA;
-    mPrevAnimFrameB = mAnimFrameB;
-    mAnimIdA = animA;
-    mAnimIdB = animB;
-    mAnimFrameA = 0.0f;
-    mAnimFrameB = 0.0f;
+extern "C" void fn_8031F28C(RPBowPlayer* pPlayer, f32 time) {
+    switch (pPlayer->mSubData.mState) {
+    case 1:
+        pPlayer->mSubData.mScale += 1.0f / 180.0f;
+        if (pPlayer->mSubData.mScale > 1.0f) {
+            pPlayer->mSubData.mState = 2;
+            pPlayer->mSubData.mTimer = -1;
+        }
+        break;
+    }
+
+    pPlayer->mSubData.mTimer++;
+
+    nw4r::math::VEC3 front(std::sinf(pPlayer->mSubData.mRotY), 0.0f,
+                           -std::cosf(pPlayer->mSubData.mRotY));
+    nw4r::math::VEC3 right(front.z, 0.0f, -front.x);
+
+    PLAYER_POS = nw4r::math::VEC3(0.0f, 0.0f, pPlayer->mSubData.mOffsetZ) +
+           front * pPlayer->mSubData.mScale * pPlayer->mSubData.mOffsetZ;
+    PLAYER_POS += nw4r::math::VEC3(pPlayer->mSubData.mOffsetX, 0.0f, 0.0f);
+    PLAYER_POS += pPlayer->mSpawnPos;
+
+    nw4r::math::MTX34RotXYZRad(&PLAYER_ROT_MTX, 0.0f, -pPlayer->mSubData.mRotY, 0.0f);
+
+    fn_8031FEB8(pPlayer);
+
+    if (pPlayer->mAnimIdA == 0 && pPlayer->mSubData.field_0x58 < 4) {
+        if (pPlayer->mAnimFrameA >
+            (&pPlayer->field_0xF8)[pPlayer->mSubData.field_0x58]) {
+            fn_80315DB0(pPlayer->unkPtr_0xF4,
+                        (&pPlayer->field_0x108)[pPlayer->mSubData.field_0x58]);
+            pPlayer->mSubData.field_0x58++;
+        }
+    }
+
+    static_cast<RPBowSoundView*>(pPlayer->unkPtr_0xF4)->Set3DPosition(PLAYER_POS);
+
+    nw4r::math::MTX34 mtx;
+    nw4r::math::MTX34 turnMtx;
+    nw4r::math::MTX34RotXYZRad(&turnMtx, 0.0f, 3.14159f, 0.0f);
+
+    PSMTXIdentity(mtx);
+    PSMTXConcat(turnMtx, mtx, mtx);
+    PSMTXConcat(PLAYER_ROT_MTX, mtx, mtx);
+
+    f32 side = pPlayer->mFlags[pPlayer->mCurrentGroup] != 0
+                   ? pPlayer->field_0x24
+                   : -pPlayer->field_0x24;
+    if (pPlayer->mSubData.flag_0x55 != 0) {
+        side = 0.0f;
+    }
+
+    nw4r::math::VEC3 trans =
+        nw4r::math::VEC3(
+            pPlayer->mSubData.mOffsetX -
+                nw4r::math::VEC3Dot(&pPlayer->mSpawnPos, &right),
+            pPlayer->mSpawnPos.y,
+            pPlayer->mSubData.mOffsetZ +
+                nw4r::math::VEC3Dot(&pPlayer->mSpawnPos, &front)) +
+        right * side;
+    PSMTXTransApply(mtx, mtx, trans.x, trans.y, trans.z);
+
+    nw4r::math::VEC3 scale(pPlayer->field_0x18, pPlayer->field_0x18,
+                           pPlayer->field_0x18);
+
+    nw4r::math::MTX34 reflectionMtx = mtx;
+    reflectionMtx._10 *= -1.0f;
+    reflectionMtx._11 *= -1.0f;
+    reflectionMtx._12 *= -1.0f;
+    reflectionMtx._13 *= -1.0f;
 
     for (int i = 0; i < 2; i++) {
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
-            ->GetBodyModel()
-            ->GetModelAnm()
-            ->Start(RPGrpModelAnm::Anm_Chr, animA, 0.0f);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
-            ->GetBodyModel()
-            ->GetModelAnm()
-            ->Start(RPGrpModelAnm::Anm_Chr, animB, 0.0f);
-    }
+        if (KOKESHI->GetBodyModel()->GetScnObj() != NULL) {
+            KOKESHI->GetBodyModel()->GetScnObj()->SetMtx(
+                nw4r::g3d::ScnObj::MTX_LOCAL, i == 0 ? &mtx : &reflectionMtx);
+        }
+        KOKESHI->GetBodyModel()->SetBaseScale(scale);
+        KOKESHI->GetBodyModel()->UpdateFrame();
+        KOKESHI->GetBodyModel()->Calc();
 
-    mAnimWeightA = 0.0f;
+        EGG::Matrix34f leftMtx;
+        EGG::Matrix34f rightMtx;
+        EGG::Matrix34f headMtx;
+        KOKESHI->GetHeadJointMtx(&headMtx);
+        KOKESHI->GetLeftHandJointMtx(&leftMtx);
+        KOKESHI->GetRightHandJointMtx(&rightMtx);
+
+        if (i == 0) {
+            f32 ratio = pPlayer->mSpawnPos.z / pPlayer->mSubData.mOffsetZ;
+            f32 step = ratio * (THROW_FRAMES[0] - 2);
+            int idx = static_cast<int>(step);
+            f32 rest = step - idx;
+
+            nw4r::math::MTX34 extraMtx = mtx;
+            extraMtx._03 = headMtx._03;
+            extraMtx._13 = pPlayer->field_0x11C;
+            extraMtx._23 = headMtx._23;
+
+            if (pPlayer->mpExtraModel->GetScnObj() != NULL) {
+                pPlayer->mpExtraModel->GetScnObj()->SetMtx(
+                    nw4r::g3d::ScnObj::MTX_LOCAL, &extraMtx);
+            }
+            pPlayer->mpExtraModel->SetBaseScale(scale * 1.0f);
+            pPlayer->mpExtraModel->UpdateFrame();
+            pPlayer->mpExtraModel->Calc();
+            pPlayer->mpExtraModel->Entry();
+
+            GXColor color;
+            color.r = color.g = color.b = 0;
+            f32 alpha = time * pPlayer->mWaitTime;
+            if (alpha > 1.0f) {
+                alpha = 1.0f;
+            }
+            color.a = static_cast<u8>(60.0f * alpha);
+            GXColor arg = color;
+            fn_801C37EC(pPlayer->mpExtraModel, 0, 0, &arg);
+        }
+
+        nw4r::math::VEC3 rightRot(90.0f, 0.0f, 0.0f);
+        nw4r::math::MTX34 rightRotMtx;
+        nw4r::math::MTX34RotXYZDeg(&rightRotMtx, rightRot.x, rightRot.y,
+                                   rightRot.z);
+        PSMTXConcat(rightMtx, rightRotMtx, rightMtx);
+
+        nw4r::math::VEC3 leftRot(-90.0f, 0.0f, 0.0f);
+        nw4r::math::MTX34 leftRotMtx;
+        nw4r::math::MTX34RotXYZDeg(&leftRotMtx, leftRot.x, leftRot.y,
+                                   leftRot.z);
+        PSMTXConcat(leftMtx, leftRotMtx, leftMtx);
+
+        if (pPlayer->mFlags[pPlayer->mCurrentGroup] == 0) {
+            nw4r::math::MTX34 flip(1.0f, 0.0f, 0.0f, 0.0f,
+                                   0.0f, 1.0f, 0.0f, 0.0f,
+                                   0.0f, 0.0f, -1.0f, 0.0f);
+            PSMTXConcat(headMtx, flip, headMtx);
+            PSMTXConcat(leftMtx, flip, leftMtx);
+            PSMTXConcat(rightMtx, flip, rightMtx);
+        }
+
+        if (i != 0) {
+            nw4r::math::MTX34 flip(-1.0f, 0.0f, 0.0f, 0.0f,
+                                   0.0f, 1.0f, 0.0f, 0.0f,
+                                   0.0f, 0.0f, 1.0f, 0.0f);
+            PSMTXConcat(headMtx, flip, headMtx);
+        }
+
+        if (KOKESHI->GetHeadModel()->GetScnObj() != NULL) {
+            KOKESHI->GetHeadModel()->GetScnObj()->SetMtx(
+                nw4r::g3d::ScnObj::MTX_LOCAL, &headMtx);
+        }
+        KOKESHI->GetHeadModel()->SetBaseScale(scale);
+        KOKESHI->GetHeadModel()->UpdateFrame();
+        KOKESHI->GetHeadModel()->Calc();
+
+        if (KOKESHI->GetLeftHandModel()->GetScnObj() != NULL) {
+            KOKESHI->GetLeftHandModel()->GetScnObj()->SetMtx(
+                nw4r::g3d::ScnObj::MTX_LOCAL, &leftMtx);
+        }
+        KOKESHI->GetLeftHandModel()->SetBaseScale(scale);
+        KOKESHI->GetLeftHandModel()->UpdateFrame();
+        KOKESHI->GetLeftHandModel()->Calc();
+
+        if (KOKESHI->GetRightHandModel()->GetScnObj() != NULL) {
+            KOKESHI->GetRightHandModel()->GetScnObj()->SetMtx(
+                nw4r::g3d::ScnObj::MTX_LOCAL, &rightMtx);
+        }
+        KOKESHI->GetRightHandModel()->SetBaseScale(scale);
+        KOKESHI->GetRightHandModel()->UpdateFrame();
+        KOKESHI->GetRightHandModel()->Calc();
+
+        KOKESHI->GetBodyModel()->Entry();
+        KOKESHI->GetHeadModel()->Entry();
+        KOKESHI->GetLeftHandModel()->Entry();
+        KOKESHI->GetRightHandModel()->Entry();
+    }
+}
+
+/**
+ * @brief Gets the point at the circle's angle, pushed out to its depth and
+ * shifted by its X offset
+ */
+extern "C" nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle) {
+    nw4r::math::VEC3 dir(std::sinf(pCircle->angle), 0.0f,
+                         -std::cosf(pCircle->angle));
+    nw4r::math::VEC3 pos = nw4r::math::VEC3(0.0f, 0.0f, pCircle->depth) +
+                           dir * pCircle->radius * pCircle->depth;
+    pos += nw4r::math::VEC3(pCircle->offsetX, 0.0f, 0.0f);
+    return pos;
+}
+
+/**
+ * @brief Restarts the lane NPC state
+ */
+void RPBowPlayer::startThrow() {
+    mSubData.mState = 1;
+    mSubData.mTimer = -1;
+    setAnimation(0, 1);
+}
+
+/**
+ * @brief Resets the lane NPC state and its animations
+ */
+void RPBowPlayer::reset(int alternate, u8 flag) {
+    std::memset(&mSubData, 0, sizeof(SubNpcLaneData));
+
+    *reinterpret_cast<nw4r::math::VEC3*>(&field_0x0C) =
+        nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    mSubData.mOffsetZ = 20.0f;
+    mSubData.mState = 0;
+    mSubData.mTimer = -1;
+
+    mAnimIdA = 0;
+    mAnimIdB = 0;
+    mAnimFrameA = 0.0f;
+    mAnimFrameB = 0.0f;
+    mPrevAnimIdA = 0;
+    mPrevAnimIdB = 0;
+    mPrevAnimFrameA = 0.0f;
+    mPrevAnimFrameB = 0.0f;
     mAnimWeightB = 0.0f;
+    mAnimWeightA = 0.0f;
+
+    // The values must come from an enum: MWCC turns the same choice between two
+    // plain integers into branch-free code.
+    setAnimation(3, alternate ? EAnim_Alternate : EAnim_Default);
+
+    mAnimWeightB = 1.0f;
+    mAnimWeightA = 1.0f;
+    mSpawnPos = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    mSubData.flag_0x55 = flag;
 }
 
 /**
@@ -394,315 +620,93 @@ extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer) {
 }
 
 /**
- * @brief Resets the lane NPC state and its animations
+ * @brief Starts two body animations on the current NPC and remembers the
+ * previous ones
  */
-void RPBowPlayer::reset(int alternate, u8 flag) {
-    std::memset(&mSubData, 0, sizeof(SubNpcLaneData));
-
-    *reinterpret_cast<nw4r::math::VEC3*>(&field_0x0C) =
-        nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    mSubData.mOffsetZ = 20.0f;
-    mSubData.mState = 0;
-    mSubData.mTimer = -1;
-
-    mAnimIdA = 0;
-    mAnimIdB = 0;
+void RPBowPlayer::setAnimation(u16 animA, u16 animB) {
+    mPrevAnimIdA = mAnimIdA;
+    mPrevAnimIdB = mAnimIdB;
+    mPrevAnimFrameA = mAnimFrameA;
+    mPrevAnimFrameB = mAnimFrameB;
+    mAnimIdA = animA;
+    mAnimIdB = animB;
     mAnimFrameA = 0.0f;
     mAnimFrameB = 0.0f;
-    mPrevAnimIdA = 0;
-    mPrevAnimIdB = 0;
-    mPrevAnimFrameA = 0.0f;
-    mPrevAnimFrameB = 0.0f;
-    mAnimWeightB = 0.0f;
-    mAnimWeightA = 0.0f;
-
-    int animB = 5;
-    if (alternate != 0) {
-        animB = 4;
-    }
-    setAnimation(3, animB);
-
-    mAnimWeightB = 1.0f;
-    mAnimWeightA = 1.0f;
-    mSpawnPos = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    mSubData.flag_0x55 = flag;
-}
-
-/**
- * @brief Restarts the lane NPC state
- */
-void RPBowPlayer::startThrow() {
-    mSubData.mState = 1;
-    mSubData.mTimer = -1;
-    setAnimation(0, 1);
-}
-
-/**
- * @brief Gets the point at the circle's angle, pushed out to its depth and
- * shifted by its X offset
- */
-extern "C" nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle) {
-    nw4r::math::VEC3 dir(std::sinf(pCircle->angle), 0.0f,
-                         -std::cosf(pCircle->angle));
-    nw4r::math::VEC3 pos = nw4r::math::VEC3(0.0f, 0.0f, pCircle->depth) +
-                           dir * pCircle->radius * pCircle->depth;
-    pos += nw4r::math::VEC3(pCircle->offsetX, 0.0f, 0.0f);
-    return pos;
-}
-
-static const s32 THROW_FRAMES[1] = {30};
-
-/**
- * @brief Moves the current NPC, advances its animations and submits its models
- * and their reflections for drawing
- */
-extern "C" void fn_8031F28C(RPBowPlayer* pPlayer, f32 time) {
-    switch (pPlayer->mSubData.mState) {
-    case 1:
-        pPlayer->mSubData.mScale += 1.0f / 180.0f;
-        if (pPlayer->mSubData.mScale > 1.0f) {
-            pPlayer->mSubData.mState = 2;
-            pPlayer->mSubData.mTimer = -1;
-        }
-        break;
-    }
-
-    pPlayer->mSubData.mTimer++;
-
-    nw4r::math::VEC3 front(std::sinf(pPlayer->mSubData.mRotY), 0.0f,
-                           -std::cosf(pPlayer->mSubData.mRotY));
-    nw4r::math::VEC3 right(front.z, 0.0f, -front.x);
-
-    PLAYER_POS = nw4r::math::VEC3(0.0f, 0.0f, pPlayer->mSubData.mOffsetZ) +
-           front * pPlayer->mSubData.mScale * pPlayer->mSubData.mOffsetZ;
-    PLAYER_POS += nw4r::math::VEC3(pPlayer->mSubData.mOffsetX, 0.0f, 0.0f);
-    PLAYER_POS += pPlayer->mSpawnPos;
-
-    nw4r::math::MTX34RotXYZRad(&PLAYER_ROT_MTX, 0.0f, -pPlayer->mSubData.mRotY, 0.0f);
-
-    fn_8031FEB8(pPlayer);
-
-    if (pPlayer->mAnimIdA == 0 && pPlayer->mSubData.field_0x58 < 4) {
-        if (pPlayer->mAnimFrameA >
-            (&pPlayer->field_0xF8)[pPlayer->mSubData.field_0x58]) {
-            fn_80315DB0(pPlayer->unkPtr_0xF4,
-                        (&pPlayer->field_0x108)[pPlayer->mSubData.field_0x58]);
-            pPlayer->mSubData.field_0x58++;
-        }
-    }
-
-    static_cast<RPBowSoundView*>(pPlayer->unkPtr_0xF4)->Set3DPosition(PLAYER_POS);
-
-    nw4r::math::MTX34 mtx;
-    nw4r::math::MTX34 turnMtx;
-    nw4r::math::MTX34RotXYZRad(&turnMtx, 0.0f, 3.14159f, 0.0f);
-
-    PSMTXIdentity(mtx);
-    PSMTXConcat(turnMtx, mtx, mtx);
-    PSMTXConcat(PLAYER_ROT_MTX, mtx, mtx);
-
-    f32 side = pPlayer->mFlags[pPlayer->mCurrentGroup] != 0
-                   ? pPlayer->field_0x24
-                   : -pPlayer->field_0x24;
-    if (pPlayer->mSubData.flag_0x55 != 0) {
-        side = 0.0f;
-    }
-
-    nw4r::math::VEC3 trans =
-        nw4r::math::VEC3(
-            pPlayer->mSubData.mOffsetX -
-                nw4r::math::VEC3Dot(&pPlayer->mSpawnPos, &right),
-            pPlayer->mSpawnPos.y,
-            pPlayer->mSubData.mOffsetZ +
-                nw4r::math::VEC3Dot(&pPlayer->mSpawnPos, &front)) +
-        right * side;
-    PSMTXTransApply(mtx, mtx, trans.x, trans.y, trans.z);
-
-    nw4r::math::VEC3 scale(pPlayer->field_0x18, pPlayer->field_0x18,
-                           pPlayer->field_0x18);
-
-    nw4r::math::MTX34 reflectionMtx = mtx;
-    reflectionMtx._10 *= -1.0f;
-    reflectionMtx._11 *= -1.0f;
-    reflectionMtx._12 *= -1.0f;
-    reflectionMtx._13 *= -1.0f;
 
     for (int i = 0; i < 2; i++) {
-        if (KOKESHI->GetBodyModel()->GetScnObj() != NULL) {
-            KOKESHI->GetBodyModel()->GetScnObj()->SetMtx(
-                nw4r::g3d::ScnObj::MTX_LOCAL, i == 0 ? &mtx : &reflectionMtx);
-        }
-        KOKESHI->GetBodyModel()->SetBaseScale(scale);
-        KOKESHI->GetBodyModel()->UpdateFrame();
-        KOKESHI->GetBodyModel()->Calc();
+        (&mGroups[mCurrentGroup].realKokeshi)[i]
+            ->GetBodyModel()
+            ->GetModelAnm()
+            ->Start(RPGrpModelAnm::Anm_Chr, animA, 0.0f);
+        (&mGroups[mCurrentGroup].realKokeshi)[i]
+            ->GetBodyModel()
+            ->GetModelAnm()
+            ->Start(RPGrpModelAnm::Anm_Chr, animB, 0.0f);
+    }
 
-        EGG::Matrix34f leftMtx;
-        EGG::Matrix34f rightMtx;
-        EGG::Matrix34f headMtx;
-        KOKESHI->GetHeadJointMtx(&headMtx);
-        KOKESHI->GetLeftHandJointMtx(&leftMtx);
-        KOKESHI->GetRightHandJointMtx(&rightMtx);
+    mAnimWeightA = 0.0f;
+    mAnimWeightB = 0.0f;
+}
 
-        if (i == 0) {
-            f32 ratio = pPlayer->mSpawnPos.z / pPlayer->mSubData.mOffsetZ;
-            f32 step = ratio * (THROW_FRAMES[0] - 2);
-            int idx = static_cast<int>(step);
-            f32 rest = step - idx;
+/**
+ * @brief Stores three IDs and an extra model
+ */
+void RPBowPlayer::setModelData(u16 idD4, u16 idD6, u16 idD8,
+                               RPGrpModel* pModel) {
+    field_0xD4 = idD4;
+    field_0xD8 = idD8;
+    field_0xD6 = idD6;
+    mpExtraModel = pModel;
+}
 
-            nw4r::math::MTX34 extraMtx = mtx;
-            extraMtx._03 = headMtx._03;
-            extraMtx._13 = pPlayer->field_0x11C;
-            extraMtx._23 = headMtx._23;
+/**
+ * @brief Stores an NPC's two Mii models and binds the face model
+ */
+void RPBowPlayer::registerGroups(int idx, RPSysKokeshi* pRealKokeshi,
+                                 RPSysKokeshi* pReflectionKokeshi) {
+    mGroups[idx].realKokeshi = pRealKokeshi;
+    mGroups[idx].reflectionKokeshi = pReflectionKokeshi;
+    static_cast<RPSportsFaceChanger*>(mpModelDataArray[idx])
+        ->SetModel(pRealKokeshi->GetHeadModel());
+}
 
-            if (pPlayer->mpExtraModel->GetScnObj() != NULL) {
-                pPlayer->mpExtraModel->GetScnObj()->SetMtx(
-                    nw4r::g3d::ScnObj::MTX_LOCAL, &extraMtx);
-            }
-            pPlayer->mpExtraModel->SetBaseScale(scale * 1.0f);
-            pPlayer->mpExtraModel->UpdateFrame();
-            pPlayer->mpExtraModel->Calc();
-            pPlayer->mpExtraModel->Entry();
+/**
+ * @brief Creates the sound object and one face changer per NPC
+ */
+extern "C" void fn_80320968(RPBowPlayer* pPlayer) {
+    pPlayer->unkPtr_0xF4 = new RPBowSoundObject();
 
-            GXColor color;
-            color.r = color.g = color.b = 0;
-            f32 alpha = time * pPlayer->mWaitTime;
-            if (alpha > 1.0f) {
-                alpha = 1.0f;
-            }
-            color.a = static_cast<u8>(60.0f * alpha);
-            GXColor arg = color;
-            fn_801C37EC(pPlayer->mpExtraModel, 0, 0, &arg);
-        }
-
-        nw4r::math::VEC3 rightRot(90.0f, 0.0f, 0.0f);
-        nw4r::math::MTX34 rightRotMtx;
-        nw4r::math::MTX34RotXYZDeg(&rightRotMtx, rightRot.x, rightRot.y,
-                                   rightRot.z);
-        PSMTXConcat(rightMtx, rightRotMtx, rightMtx);
-
-        nw4r::math::VEC3 leftRot(-90.0f, 0.0f, 0.0f);
-        nw4r::math::MTX34 leftRotMtx;
-        nw4r::math::MTX34RotXYZDeg(&leftRotMtx, leftRot.x, leftRot.y,
-                                   leftRot.z);
-        PSMTXConcat(leftMtx, leftRotMtx, leftMtx);
-
-        if (pPlayer->mFlags[pPlayer->mCurrentGroup] == 0) {
-            nw4r::math::MTX34 flip(1.0f, 0.0f, 0.0f, 0.0f,
-                                   0.0f, 1.0f, 0.0f, 0.0f,
-                                   0.0f, 0.0f, -1.0f, 0.0f);
-            PSMTXConcat(headMtx, flip, headMtx);
-            PSMTXConcat(leftMtx, flip, leftMtx);
-            PSMTXConcat(rightMtx, flip, rightMtx);
-        }
-
-        if (i != 0) {
-            nw4r::math::MTX34 flip(-1.0f, 0.0f, 0.0f, 0.0f,
-                                   0.0f, 1.0f, 0.0f, 0.0f,
-                                   0.0f, 0.0f, 1.0f, 0.0f);
-            PSMTXConcat(headMtx, flip, headMtx);
-        }
-
-        if (KOKESHI->GetHeadModel()->GetScnObj() != NULL) {
-            KOKESHI->GetHeadModel()->GetScnObj()->SetMtx(
-                nw4r::g3d::ScnObj::MTX_LOCAL, &headMtx);
-        }
-        KOKESHI->GetHeadModel()->SetBaseScale(scale);
-        KOKESHI->GetHeadModel()->UpdateFrame();
-        KOKESHI->GetHeadModel()->Calc();
-
-        if (KOKESHI->GetLeftHandModel()->GetScnObj() != NULL) {
-            KOKESHI->GetLeftHandModel()->GetScnObj()->SetMtx(
-                nw4r::g3d::ScnObj::MTX_LOCAL, &leftMtx);
-        }
-        KOKESHI->GetLeftHandModel()->SetBaseScale(scale);
-        KOKESHI->GetLeftHandModel()->UpdateFrame();
-        KOKESHI->GetLeftHandModel()->Calc();
-
-        if (KOKESHI->GetRightHandModel()->GetScnObj() != NULL) {
-            KOKESHI->GetRightHandModel()->GetScnObj()->SetMtx(
-                nw4r::g3d::ScnObj::MTX_LOCAL, &rightMtx);
-        }
-        KOKESHI->GetRightHandModel()->SetBaseScale(scale);
-        KOKESHI->GetRightHandModel()->UpdateFrame();
-        KOKESHI->GetRightHandModel()->Calc();
-
-        KOKESHI->GetBodyModel()->Entry();
-        KOKESHI->GetHeadModel()->Entry();
-        KOKESHI->GetLeftHandModel()->Entry();
-        KOKESHI->GetRightHandModel()->Entry();
+    for (int i = 0; i < 4; i++) {
+        pPlayer->mpModelDataArray[i] = new RPSportsFaceChanger();
     }
 }
 
 /**
- * @brief Shows or hides the current NPC and the extra model. Only the real Mii
- * is changed, not its reflection.
+ * @brief Sets the lane NPC tuning and resets its state
  */
-void RPBowPlayer::SetVisible(bool enable) {
-    for (int i = 0; i < 1; i++) {
-        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetBodyModel()->SetVisible(
-            enable);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetHeadModel()->SetVisible(
-            enable);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
-            ->GetLeftHandModel()
-            ->SetVisible(enable);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
-            ->GetRightHandModel()
-            ->SetVisible(enable);
-    }
-
-    mpExtraModel->SetVisible(enable);
+void RPBowPlayer::Reset() {
+    field_0x18 = 0.7f;
+    field_0x1C = 5.0f;
+    field_0x20 = 1.8f;
+    field_0x24 = 2.0f;
+    field_0xCC = 1.0f;
+    field_0xD0 = 0.08f;
+    field_0xE8 = -0.2f;
+    field_0xEC = 1.0f;
+    mCurrentGroup = 0;
+    field_0x28 = 1.0f;
+    field_0xF8 = 52.0f;
+    field_0xFC = 72.0f;
+    field_0x100 = 89.0f;
+    field_0x104 = 105.0f;
+    field_0x108 = 0.5f;
+    field_0x10C = 0.4f;
+    field_0x110 = 0.4f;
+    field_0x114 = 1.0f;
+    field_0x11C = 0.01f;
+    mSpawnPos = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    mWaitTime = 2.7f;
+    reset(1, 0);
 }
 
-/**
- * @brief Sets the draw group of the current NPC and the extra model. Only the
- * real Mii is changed, not its reflection.
- */
-void RPBowPlayer::SetDrawGroup(u8 drawGroup) {
-    for (int i = 0; i < 1; i++) {
-        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetBodyModel()->SetDrawGroup(
-            drawGroup);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetHeadModel()->SetDrawGroup(
-            drawGroup);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
-            ->GetLeftHandModel()
-            ->SetDrawGroup(drawGroup);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
-            ->GetRightHandModel()
-            ->SetDrawGroup(drawGroup);
-    }
-
-    mpExtraModel->SetDrawGroup(drawGroup);
-}
-
-/**
- * @brief Gets the matrix of the ball in the current NPC's right hand. The ball
- * is mirrored in Z unless the NPC's flag is set.
- */
-extern "C" nw4r::math::MTX34 fn_8031EFE4(const RPBowPlayer* pHolder) {
-    EGG::Matrix34f handMtx;
-    pHolder->mGroups[pHolder->mCurrentGroup].realKokeshi->GetRightHandJointMtx(
-        &handMtx);
-
-    nw4r::math::VEC3 trans(0.6f, 0.0f, -1.2f);
-    nw4r::math::VEC3 rot(-90.0f, 0.0f, 180.0f);
-
-    nw4r::math::MTX34 rotMtx;
-    nw4r::math::MTX34RotXYZDeg(&rotMtx, rot.x, rot.y, rot.z);
-
-    if (pHolder->mFlags[pHolder->mCurrentGroup] == 0) {
-        nw4r::math::MTX34 flip(1.0f, 0.0f, 0.0f, 0.0f,
-                               0.0f, 1.0f, 0.0f, 0.0f,
-                               0.0f, 0.0f, -1.0f, 0.0f);
-        PSMTXConcat(rotMtx, flip, rotMtx);
-    }
-
-    nw4r::math::MTX34 mtx;
-    PSMTXIdentity(mtx);
-    PSMTXTransApply(mtx, mtx, trans.x, trans.y, trans.z);
-    PSMTXConcat(mtx, rotMtx, mtx);
-    PSMTXConcat(handMtx, mtx, mtx);
-    return mtx;
-}
-
-void RPBowPlayer::Update() {}
+RPBowPlayer::~RPBowPlayer() {}

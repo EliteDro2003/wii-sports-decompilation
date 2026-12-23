@@ -249,8 +249,11 @@ static inline RPSysMiddleDB* CreateOfficialDB(int num) {
 
 /**
  * @brief Creates every scene entity and the Miis they use
- * @details TODO: The instructions match. The original keeps the official
- * database in r17 and the first random index in r16; here they are swapped.
+ * @details TODO: The instructions match. The original keeps the random database
+ * in r15, the first random index in r16 and the official database in r17; here
+ * they are in r16, r17 and r15. Returning from both branches of
+ * CreateOfficialDB puts the random database in r15, but moves the NULL case.
+ * About 40 forms of the two helpers and the order shuffle tried.
  */
 extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                             int playerNum) {

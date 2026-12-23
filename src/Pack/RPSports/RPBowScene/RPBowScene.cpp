@@ -649,7 +649,9 @@ void RPBowScene::OnReset() {
             mPlayerNum = 1;
             // TODO: the instructions match, but the original keeps the mode in
             // r3 and this keeps it in r0. Testing for mode 1 in the else branch
-            // fixes the register and adds two instructions.
+            // fixes the register and adds two instructions. "= mode == 0" in the
+            // else branch fixes it too, but is not folded to 0. About 65 forms
+            // of the test, the getter and the two setters gave nothing else.
             if (RPSportsStaticMem::instance()->GetMode() == 0) {
                 mIsTraining = true;
             } else {
@@ -951,6 +953,9 @@ void RPBowScene::OnUserDraw() {
                 } else {
                     // TODO: 6 lines differ. The original loads the name after
                     // the stack store of the int to float conversion.
+                    // About 55 forms of the array, the name and the arguments
+                    // do not move it; even a load from an unrelated member is
+                    // placed first.
                     fn_801C38B8(names[i], 0xFFFFFFFF, 0, 100.0f, y, 1.0f);
                 }
 

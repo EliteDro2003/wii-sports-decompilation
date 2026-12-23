@@ -438,9 +438,6 @@ void RPBowLaneChallenge::VF_0x30(PinPhysicsBody*, nw4r::math::MTX34*) {}
 
 /**
  * @brief Steps a copy of the ball against a collider and returns its pose
- *
- * TODO: Not matching yet, 6 lines differ. The original loads field_74 before
- * field_78, which swaps f0 and f1 around the first matrix copy.
  */
 #define PREVIEW_PIN (&pin)
 
@@ -452,11 +449,10 @@ extern "C" nw4r::math::MTX34 fn_803415D8(RPBowLane* pCollider, PhysicsBody* pBal
     PREVIEW_PIN->PinPhysicsBody::Reset();
     PREVIEW_PIN->restMtx = GetBodyMtx(*pBall);
     *reinterpret_cast<s32*>(&PREVIEW_PIN->field_0x264) = 1;
+    PREVIEW_PIN->state.linearDamping = pData->field_74;
     f32 angular = pData->field_78;
-    f32 linear = pData->field_74;
     f32 radius = pData->field_7C;
     f32 response = pData->field_80;
-    PREVIEW_PIN->state.linearDamping = linear;
     PREVIEW_PIN->state.angularDamping = angular;
     PREVIEW_PIN->state.interactionRadius = radius;
     PREVIEW_PIN->state.angularResponseScale = response;
