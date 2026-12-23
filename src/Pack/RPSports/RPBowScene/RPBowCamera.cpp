@@ -206,7 +206,9 @@ extern "C" void fn_80319E94(RPBowCamera* pCamera) {
  *
  * TODO: 1250 of 1250 instructions line up. The rest is register choice and
  * order in the blends at the top, in the two += steps before the swing
- * curves, and in one pointer to unk_0x7C.
+ * curves, and in one pointer to unk_0x7C. The original loads the inputs of
+ * distance first. All 24 orders of the four blends, with and without a helper,
+ * and about 45 mixes of named base values gave nothing better.
  */
 extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     const RPBowCamera* pConst = pCamera;
