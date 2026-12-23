@@ -35,7 +35,7 @@ inline f32 GetSign(f32 value) {
 
 RPBoxPosture::RPBoxPosture(RPBoxBoxer* pBoxer)
     : mpBoxer(pBoxer), mpSway(NULL), mpRigid(NULL) {
-    mpSway = new RPBoxSway;
+    mpSway = new Sway;
     mpRigid = new RPUtlRigid;
 }
 
@@ -337,10 +337,6 @@ f32 RPBoxPosture::GetRigidHeight() const {
     return 5.1f;
 }
 
-// NOTE: Only f4 and f5 are swapped, between the zero of the first test and the
-// length in the inlined RPBoxCurve::Get. With that length in a local of Get this
-// matches, but then RPBoxPunch::CalcRatio does not. Other forms of the test, the
-// clamp and the division were tried.
 void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
     if (mStepFrame >= 0.0f) {
         mStepFrame += RP_DEBUG_STUB_7::GetFrameStep();
@@ -350,7 +346,7 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
         }
 
         f32 frame = mStepFrame / mStepLength;
-        f32 ratio = sStepCurve.Get(frame);
+        f32 ratio = sStepCurve.GetValue(frame);
         if (ratio < 0.0f) {
             ratio = 0.0f;
         } else if (ratio > 1.0f) {
@@ -412,19 +408,19 @@ void RPBoxPosture::CalcLean(const nw4r::math::VEC3* pLean) {
     PSMTXConcat(mLeanMtx, rot, mLeanMtx);
 }
 
-RPBoxSway::RPBoxSway()
+RPBoxPosture::Sway::Sway()
     : mSpeed(0.02f), mSpeedTired(0.03f), mSplit(0.6f), mSplitTired(0.5f),
       mUp(0.5f), mDown(0.5f), mUpTired(0.5f), mDownTired(0.5f), mRandom(0.2f),
       unk38(0.3f), unk3C(0.2f) {}
 
-void RPBoxSway::Reset() {
+void RPBoxPosture::Sway::Reset() {
     mPhase = 0.0f;
     unk10 = 1.0f;
     mPos = RPUtlDohMath::VEC3_ZERO;
     unk40 = 0.0f;
 }
 
-void RPBoxSway::Calc(const RPBoxBoxer* pBoxer) {
+void RPBoxPosture::Sway::Calc(const RPBoxBoxer* pBoxer) {
     f32 tired = 1.0f - pBoxer->mpCondition->mDownRatio;
 
     mPhase += RPBoxLerp(tired, mSpeed, mSpeedTired) *

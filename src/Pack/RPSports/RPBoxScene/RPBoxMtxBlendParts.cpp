@@ -11,6 +11,7 @@ static const Vec sArmRotation = {0.0f, -1.403f, 0.0f};
 // its parameters, and forms with and without locals or a return value, gave
 // the same or worse. So did 27 forms without the helper: the sign as an if,
 // the step before or after the difference, and other orders of its product.
+// Getting the target from an inline function with a local is a little closer.
 void RPBoxMtxBlendArm::CalcArm(const RPBoxArm* pArm) {
     f32 target = 0.0f;
     if (pArm->GetAction() == RPBoxArm::ACTION_9) {

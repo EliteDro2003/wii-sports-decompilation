@@ -114,6 +114,9 @@ public:
         pPos->z = mPos.z;
     }
 
+    f32 getMass() const {
+        return mMass;
+    }
     void setMass(f32 mass) {
         mMass = mass;
         mInvMass = 1.0f / mass;

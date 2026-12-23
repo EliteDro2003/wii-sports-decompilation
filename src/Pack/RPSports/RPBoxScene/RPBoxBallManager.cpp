@@ -106,8 +106,6 @@ RPBoxBallCollider::RPBoxBallCollider(RPBoxBall* pBall) : mpBall(pBall) {
     mpUserData = pInfo;
 }
 
-// TODO: The registers and order of the vector scaling differ, as in
-// RPBoxSandbagCollider::OnHit. 10 forms tried.
 void RPBoxBallCollider::OnHit(RPUtlCollider* pOther,
                               const RPUtlColliderHit* pHit, f32 step) {
     const RPBoxColliderInfo* pInfo =
@@ -127,7 +125,7 @@ void RPBoxBallCollider::OnHit(RPUtlCollider* pOther,
             f32 length = nw4r::math::VEC3Len(&normal);
 
             if (length > 0.0f) {
-                normal *= 1.0f / length;
+                nw4r::math::VEC3Scale(&normal, &normal, 1.0f / length);
                 mpBall->mPunchRatio =
                     1.0f - RPBoxGetRatio(nw4r::math::VEC3Dot(&dir, &normal),
                                          -1.0f, -0.1f);
@@ -205,15 +203,10 @@ void RPBoxBall::CalcCollision() {
     }
 }
 
-// TODO: The original steps through the arms from the start of the boxer, which
-// swaps two registers in every other form. 14 forms tried.
 void RPBoxBall::CollideBoxer(RPBoxBoxer* pBoxer) {
     if (mCanCollide && !mWasHit) {
-        RPBoxArm* pArm;
-        RPBoxArm** ppArm = pBoxer->mpArms;
-
-        for (int i = 0; i < 2; i++, ppArm++) {
-            pArm = *ppArm;
+        for (int i = 0; i < 2; i++) {
+            RPBoxArm* pArm = pBoxer->GetSideArm(i);
             pArm->SetColliderKind(1);
 
             if (pArm->IsCollide()) {
@@ -316,11 +309,11 @@ inline void RPBoxBallManager::OnPass() {
     }
 }
 
-// TODO: The registers of the rate and the mass are swapped. 25 forms tried.
 void RPBoxBall::AddGravity() {
     if (IsActive()) {
         if (IsFly()) {
-            mpRigid->mForce.y -= (!mWasHit ? 0.08f : 0.3f) * mpRigid->mMass;
+            f32 accel = !mWasHit ? 0.08f : 0.3f;
+            mpRigid->mForce.y -= accel * mpRigid->getMass();
         }
 
         mHitFlags = 0;
@@ -576,7 +569,8 @@ BOOL RPBoxBallManager::SelectThrow() {
 
     int frame = mMotion != lastMotion ? 56 : 66;
     mRestFrame = static_cast<int>((frame - THROW_FRAMES[mMotion]) / mSpeed);
-    mSpeed = speed * mThrows[mThrowNo++].speedRate;
+    mSpeed = speed * mThrows[mThrowNo].speedRate;
+    mThrowNo++;
     return TRUE;
 }
 

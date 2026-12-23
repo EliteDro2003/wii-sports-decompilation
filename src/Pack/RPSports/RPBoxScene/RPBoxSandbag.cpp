@@ -110,22 +110,34 @@ inline void SetAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3* pX,
 }
 
 /**
+ * @brief Members of RPBoxSandbagCollider
+ * @details The original sets the members before the virtual table, so they are
+ * in a base class. Its own table is not in the game.
+ */
+class RPBoxSandbagColliderBase : public RPUtlCollider {
+public:
+    RPBoxSandbagColliderBase(RPUtlRigidCollider* pRigid, RPBoxSandbagBag* pBag,
+                             u8 no)
+        : mpRigid(pRigid), mpBag(pBag), mNo(no) {}
+
+protected:
+    RPUtlRigidCollider* mpRigid; // at 0x60
+    RPBoxSandbagBag* mpBag;      // at 0x64
+    u8 mNo;                      // at 0x68
+};
+
+/**
  * @brief Collision sphere of a sandbag
  */
-class RPBoxSandbagCollider : public RPUtlCollider {
+class RPBoxSandbagCollider : public RPBoxSandbagColliderBase {
 public:
     RPBoxSandbagCollider(RPUtlRigidCollider* pRigid, RPBoxSandbagBag* pBag,
                          u8 no)
-        : mpRigid(pRigid), mpBag(pBag), mNo(no) {}
+        : RPBoxSandbagColliderBase(pRigid, pBag, no) {}
 
     virtual void VF_0xC();
     virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step);
-
-private:
-    RPUtlRigidCollider* mpRigid; // at 0x60
-    RPBoxSandbagBag* mpBag;      // at 0x64
-    u8 mNo;                      // at 0x68
 };
 
 void RPBoxSandbagCollider::OnHit(RPUtlCollider* pOther,
@@ -213,8 +225,8 @@ void RPBoxSandbagBag::GetTarget(nw4r::math::VEC3* pOffset,
     pOffset->z = best.z;
 }
 
-// TODO: 23 instructions differ, only float registers and their load order. The
-// original also has an unused 10.0f here, a third blend did not add it.
+// TODO: 23 instructions differ, only float registers and their load order. About
+// 30 forms tried.
 BOOL RPBoxSandbagBag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
                           f32 angRate) {
     if (mpParent->IsFinish()) {
@@ -223,6 +235,7 @@ BOOL RPBoxSandbagBag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
 
     f32 angScale = 1.0f;
     f32 linScale = 1.0f;
+    f32 unkScale = 1.0f; // Unused, but its 10.0f is in the original
 
     if (mLife > 0.0f) {
         f32 damage = mDamageRate * pPunch->GetDamage();
@@ -239,6 +252,7 @@ BOOL RPBoxSandbagBag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
                 mpParent->UpdateScore();
                 linScale *= RPBoxLerp(ratio, 6.0f, 12.0f);
                 angScale *= RPBoxLerp(ratio, 6.0f, 16.0f);
+                unkScale *= RPBoxLerp(ratio, 6.0f, 10.0f);
                 mStateMgr.ChangeState(EState_Break);
             } else {
                 mLife = 0.01f;
@@ -380,8 +394,17 @@ void RPBoxSandbagBag::DrawShadow() {
     mpShadow->DrawQuad(mtx, color);
 }
 
-// TODO: 0x10 bytes too long. The original stores a column of the matrix that it
-// never reads, and multiplies the chain by a step of one.
+/**
+ * @brief Adds a vector with a scale (guess)
+ * @details The scale is a parameter because the original also multiplies by one.
+ */
+static inline void AddScaled(nw4r::math::VEC3* pOut,
+                             const nw4r::math::VEC3* pAdd, f32 scale) {
+    pOut->x += pAdd->x * scale;
+    pOut->y += pAdd->y * scale;
+    pOut->z += pAdd->z * scale;
+}
+
 void RPBoxSandbagBag::CalcCollision() {
     mpRigid->mForce.y += 0.1f * (-gRPBoxScale * mpRigid->mMass);
 
@@ -405,13 +428,18 @@ void RPBoxSandbagBag::CalcCollision() {
     mpRigid->ClearHits();
 
     if (IsHang()) {
-        mChains[0].pos.x = mpAnchor->mPos.x;
-        mChains[0].pos.y = mpAnchor->mPos.y;
-        mChains[0].pos.z = mpAnchor->mPos.z;
-        mChains[2].pos.x = mpRigid->GetSpherePos(0).x;
-        mChains[2].pos.y = mpRigid->GetSpherePos(0).y;
-        mChains[2].pos.z = mpRigid->GetSpherePos(0).z;
-        mChains[1].pos = (mChains[0].pos + mChains[2].pos) * 0.5f;
+        // Never read, but the original stores it
+        nw4r::math::VEC3 axis;
+        axis.x = mtx._01;
+        axis.y = mtx._11;
+        axis.z = mtx._21;
+        mpAnchor->GetPos(&mChains[0].pos);
+        const nw4r::math::VEC3& rTop = mpRigid->GetSpherePos(0);
+        mChains[2].pos.x = rTop.x;
+        mChains[2].pos.y = rTop.y;
+        mChains[2].pos.z = rTop.z;
+        nw4r::math::VEC3Add(&mChains[1].pos, &mChains[0].pos, &mChains[2].pos);
+        nw4r::math::VEC3Scale(&mChains[1].pos, &mChains[1].pos, 0.5f);
         return;
     }
 
@@ -423,7 +451,7 @@ void RPBoxSandbagBag::CalcCollision() {
             acc[j].y = RPUtlDohMath::VEC3_ZERO.y;
             acc[j].z = RPUtlDohMath::VEC3_ZERO.z;
             acc[j].y += -0.001f;
-            mChains[j].vel *= 0.99f;
+            nw4r::math::VEC3Scale(&mChains[j].vel, &mChains[j].vel, 0.99f);
 
             if (j == CHAIN_MAX - 1) {
                 mChains[j].pos = mpRigid->GetSpherePos(0);
@@ -432,6 +460,7 @@ void RPBoxSandbagBag::CalcCollision() {
         }
 
         for (int j = 0; j < CHAIN_MAX - 1; j++) {
+            const nw4r::math::VEC3& rPos = mChains[j].pos;
             nw4r::math::VEC3 next;
 
             if (j == CHAIN_MAX - 1) {
@@ -440,15 +469,16 @@ void RPBoxSandbagBag::CalcCollision() {
                 next = mChains[j + 1].pos;
             }
 
-            nw4r::math::VEC3 dir = mChains[j].pos - next;
+            nw4r::math::VEC3 dir;
+            nw4r::math::VEC3Sub(&dir, &rPos, &next);
             f32 length = nw4r::math::VEC3Len(&dir);
 
             if (length > 0.0f) {
                 f32 inv = 1.0f / length;
+                f32 pull = -0.01f * (length - 3.75f);
                 dir.x *= inv;
                 dir.y *= inv;
                 dir.z *= inv;
-                f32 pull = -0.01f * (length - 3.75f);
 
                 for (int k = 0; k < 2; k++) {
                     if (j + k >= CHAIN_MAX) {
@@ -461,22 +491,18 @@ void RPBoxSandbagBag::CalcCollision() {
 
                     f32 speed =
                         nw4r::math::VEC3Dot(&dir, &mChains[j + k].vel);
-                    nw4r::math::VEC3 damp(speed * dir.x, speed * dir.y,
-                                          speed * dir.z);
-                    acc[j + k].x += damp.x * -0.01f;
-                    acc[j + k].y += damp.y * -0.01f;
-                    acc[j + k].z += damp.z * -0.01f;
+                    nw4r::math::VEC3 damp;
+                    damp.x = speed * dir.x;
+                    damp.y = speed * dir.y;
+                    damp.z = speed * dir.z;
+                    AddScaled(&acc[j + k], &damp, -0.01f);
                 }
             }
         }
 
         for (int j = 0; j < CHAIN_MAX - 1; j++) {
-            mChains[j].vel.x += acc[j].x * 1.0f;
-            mChains[j].vel.y += acc[j].y * 1.0f;
-            mChains[j].vel.z += acc[j].z * 1.0f;
-            mChains[j].pos.x += mChains[j].vel.x * 1.0f;
-            mChains[j].pos.y += mChains[j].vel.y * 1.0f;
-            mChains[j].pos.z += mChains[j].vel.z * 1.0f;
+            AddScaled(&mChains[j].vel, &acc[j], 1.0f);
+            AddScaled(&mChains[j].pos, &mChains[j].vel, 1.0f);
 
             if (mChains[j].pos.y <= 1.0f) {
                 mChains[j].pos.y = 1.0f;
@@ -488,7 +514,6 @@ void RPBoxSandbagBag::CalcCollision() {
     }
 }
 
-// TODO: Registers of the last loop differ.
 void RPBoxSandbagBag::EditWorldMtx(RPGrpModel* pModel) {
     if ((mModel == EModel_Opaque &&
          pModel == mpModels[mArg.type][EModel_Opaque]) ||
@@ -532,12 +557,10 @@ void RPBoxSandbagBag::EditWorldMtx(RPGrpModel* pModel) {
                                          RPUtlDohMath::AxisOrder_YX);
         }
     } else {
-        const nw4r::math::MTX34* pSrc;
-
         for (int i = 0; i < static_cast<int>(LENGTHOF(sJointIds)); i++) {
-            pSrc =
-                mpModels[mArg.type][EModel_Opaque]->GetWorldMtx(sJointIds[i]);
-            nw4r::math::MTX34Copy(pModel->ReferWorldMtx(sJointIds[i]), pSrc);
+            nw4r::math::MTX34Copy(
+                pModel->ReferWorldMtx(sJointIds[i]),
+                mpModels[mArg.type][EModel_Opaque]->GetWorldMtx(sJointIds[i]));
         }
     }
 }
@@ -801,8 +824,39 @@ inline f32 RPBoxSandbagBag::GetLastLifeRatio() const {
     return mLastLife / LIFE_MAX[mArg.type];
 }
 
-// TODO: 24 instructions differ, registers of the loop that finds a free bag and
-// of the last comparison. About 20 forms tried.
+/**
+ * @brief Starts a free sandbag, if there is no current one (guess)
+ */
+static inline void StartFree(RPBoxSandbag* p, int level) {
+    if (p->mpCurrent != NULL) {
+        return;
+    }
+
+    for (int i = 0; i < RPBoxSandbag::BAG_MAX; i++) {
+        if (p->mpBags[i]->IsFree()) {
+            RPBoxSandbagBag::Arg arg;
+            arg.x = LEVELS[level].range *
+                    (6.0f * (2.0f * (RPUtlRandom::getF32() - 0.5f)));
+            arg.waitFrame = LEVELS[level].waitFrame +
+                            LEVELS[level].waitRand * RPUtlRandom::getF32();
+            arg.downFrame = LEVELS[level].downFrame +
+                            LEVELS[level].downRand * RPUtlRandom::getF32();
+            arg.type = BAG_TYPES[p->mBreakNum % 44];
+            p->mpBags[i]->Start(arg);
+            p->mpCurrent = p->mpBags[i];
+            return;
+        }
+    }
+}
+
+/**
+ * @brief Gets a frame count of a boxer (guess)
+ */
+static inline f32 GetWait(const RPBoxBoxer* pBoxer) {
+    return pBoxer->unk3DC;
+}
+
+// TODO: Only registers of the loop in StartFree differ. About 40 forms tried.
 void RPBoxSandbag::VF_0x18() {
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
@@ -867,22 +921,7 @@ void RPBoxSandbag::VF_0x18() {
             }
             }
 
-            int level = mLevel;
-
-            if (mpCurrent == NULL) {
-                for (int i = 0; i < BAG_MAX; i++) {
-                    if (mpBags[i]->IsFree()) {
-                        RPBoxSandbagBag::Arg arg;
-                        arg.x = LEVELS[level].range * (6.0f * (2.0f * (RPUtlRandom::getF32() - 0.5f)));
-                        arg.waitFrame = LEVELS[level].waitFrame + LEVELS[level].waitRand * RPUtlRandom::getF32();
-                        arg.downFrame = LEVELS[level].downFrame + LEVELS[level].downRand * RPUtlRandom::getF32();
-                        arg.type = BAG_TYPES[mBreakNum % 44];
-                        mpBags[i]->Start(arg);
-                        mpCurrent = mpBags[i];
-                        break;
-                    }
-                }
-            }
+            StartFree(this, mLevel);
         }
         break;
     }
@@ -895,12 +934,12 @@ void RPBoxSandbag::VF_0x18() {
     mpLifeRing->Calc(1);
 
     RPBoxBoxer* pBoxer =
-        RPBoxScene::GetInstance()->GetObjManager()->mpBoxers[0];
+        RPBoxScene::GetInstance()->GetObjManager()->GetBoxer(0);
 
     if (mGuideMgr.GetFrame() > 30.0f) {
         if (pBoxer->IsAction(17)) {
             mGuideMgr.ChangeState(EGuide_1);
-        } else if (pBoxer->unk3DC >= 120.0f) {
+        } else if (GetWait(pBoxer) >= 120.0f) {
             mGuideMgr.ChangeState(EGuide_3);
         }
     }
@@ -924,7 +963,7 @@ void RPBoxSandbag::VF_0x18() {
     }
 
     case EGuide_3: {
-        if (mGuideMgr.GetFrame() >= 60.0f && pBoxer->unk3DC <= 60.0f) {
+        if (mGuideMgr.GetFrame() >= 60.0f && GetWait(pBoxer) <= 60.0f) {
             mGuideMgr.ChangeState(EGuide_2);
         }
         break;
@@ -980,7 +1019,7 @@ RPBoxSandbag::~RPBoxSandbag() {}
 // TODO: The original loads each part of the color right before its store. Plain
 // numbers do that, but then the constants land in .sdata.
 RPBoxSandbag::RPBoxSandbag()
-    : mShadowColor(SHADOW_R, SHADOW_G, SHADOW_B, SHADOW_A) {
+    : mShadowColor((GXColor){145, 125, 115, 255}) {
     for (int i = 0; i < BAG_MAX; i++) {
         mpBags[i] = new RPBoxSandbagBag(this, i);
     }
