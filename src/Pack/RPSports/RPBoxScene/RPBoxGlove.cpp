@@ -744,10 +744,8 @@ void RPBoxGlove::Calc() {
     }
 }
 
-// NOTE: Only registers differ, in the lookup of PUNCH_ANMS. Tried: locals for
-// the index parts in other orders, a pointer to the row, inline accessors, and
-// the whole lookup in an inline function. About 45 more forms and two searches
-// with match.py permute did not help.
+// NOTE: The kind of punch and the main side have to be enumerations, declared in
+// this order. Integers give other registers in the lookup of PUNCH_ANMS.
 void RPBoxGlove::CalcMotion() {
     mColor = 0;
     switch (mType) {
@@ -805,8 +803,11 @@ void RPBoxGlove::CalcMotion() {
                 flags |= EFlag_SaveMtx;
                 length = 8;
                 int hit = mpBoxer->unk3D4;
-                anm = PUNCH_ANMS[mpBoxer->mpArms[hit]->mPunch.mKind]
-                                [((mpBoxer->mModeFlags >> 6) & 1) ^ 1][hit];
+                RPBoxPunch::EKind kind =
+                    mpBoxer->mpArms[hit]->mPunch.GetKind();
+                RPBoxBoxer::Arm::ESide main =
+                    static_cast<RPBoxBoxer::Arm::ESide>(mpBoxer->GetMainSide());
+                anm = PUNCH_ANMS[kind][main][hit];
                 break;
             case RPBoxBlendMgr::EMotion_9:
                 anm = 3;
