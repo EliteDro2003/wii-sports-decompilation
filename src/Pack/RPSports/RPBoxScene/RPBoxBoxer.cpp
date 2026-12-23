@@ -736,10 +736,11 @@ void RPBoxBoxer::ApplyCollision() {
 }
 
 // TODO: Only registers differ: the flag and the collider come before the
-// pointer of the outer loop in the original. 35 orders and forms tried.
+// pointer of the outer loop in the original. All orders of the declarations and
+// 70 other forms tried.
 void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
-    u32 flag;
     RPUtlCollider* pCollider;
+    u32 flag;
     RPUtlCollider* pHeadCollider;
     RPBoxHead* pHead = pBoxer->unkE0;
 
