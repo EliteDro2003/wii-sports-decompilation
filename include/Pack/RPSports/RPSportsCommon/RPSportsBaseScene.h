@@ -51,6 +51,17 @@ public:
         ELevel_None, //!< Normal game
     };
 
+    /**
+     * @brief Sport IDs
+     */
+    enum ESport {
+        ESport_Bsb, //!< Baseball
+        ESport_Tns, //!< Tennis
+        ESport_Gol, //!< Golf
+        ESport_Box, //!< Boxing
+        ESport_Bow, //!< Bowling
+    };
+
 public:
     /**
      * @brief Configures the scene
@@ -146,10 +157,10 @@ public:
     s32 GetMode() const {
         return mMode;
     }
-    s32 GetLevel() const {
+    ELevel GetLevel() const {
         return mLevel;
     }
-    s32 GetSport() const {
+    ESport GetSport() const {
         return mSport;
     }
     /**
@@ -226,13 +237,13 @@ private:
     //! Game mode
     s32 mMode; // at 0x44
     //! Training/fitness test event
-    s32 mLevel; // at 0x48
+    ELevel mLevel; // at 0x48
     //! Whether the screen blur is fading in
     BOOL mIsBlur; // at 0x4C
     //! Screen blur strength
     f32 mBlurRatio; // at 0x50
     //! Sport ID
-    s32 mSport; // at 0x54
+    ESport mSport; // at 0x54
     //! Whether the game can be paused
     BOOL mIsPauseEnable; // at 0x58
     //! Whether no frame has been calculated since the reset
