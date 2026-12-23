@@ -202,6 +202,13 @@ static inline f32 Lerp(const f32& from, const f32& to, f32 t) {
     return t * (to - from) + from;
 }
 
+/**
+ * @brief Position of a value between two others
+ */
+static inline f32 Rate(f32 x, f32 x0, f32 x1) {
+    return (x - x0) / (x1 - x0);
+}
+
 static inline void Normalize(nw4r::math::VEC3* pVec) {
     if (0.0f != pVec->x || 0.0f != pVec->y || 0.0f != pVec->z) {
         nw4r::math::VEC3Normalize(pVec, pVec);
@@ -484,6 +491,9 @@ void RPBsbCamera::EnterState0() {
     }
 }
 
+// NOTE: Only the loads of START_RATE differ. The original loads it before the
+// stores to the camera data, as if it were const. A const static does not end up
+// in .sdata, and a const reference or an inline getter did not change the order.
 void RPBsbCamera::CalcState0() {
     switch (mStep) {
     case 0:
@@ -536,6 +546,9 @@ void RPBsbCamera::EnterState2() {
     mTimer = 0.0f;
 }
 
+// NOTE: Six instructions differ, all in the registers of the first height scale
+// (between FLY_HEIGHT_0 and FLY_HEIGHT_1). Lerp, a local for the ratio or the
+// range, and other operand orders did not fix them.
 void RPBsbCamera::CalcState2() {
     RPUtlVec3 ballPos = mpBall->mpPhysics->GetPos();
     RPUtlVec3 pos;
@@ -595,23 +608,25 @@ void RPBsbCamera::CalcState2() {
         if (height2 <= FLY_HEIGHT_0) {
             heightScale = FLY_FOVY_MIN;
         } else if (height2 <= FLY_HEIGHT_1) {
-            f32 t = (height2 - FLY_HEIGHT_0) / (FLY_HEIGHT_1 - FLY_HEIGHT_0);
-            heightScale = (heightScale - FLY_FOVY_MIN) * t + FLY_FOVY_MIN;
+            heightScale = (heightScale - FLY_FOVY_MIN) *
+                              Rate(height2, FLY_HEIGHT_0, FLY_HEIGHT_1) +
+                          FLY_FOVY_MIN;
         } else if (height2 > FLY_HEIGHT_3) {
             heightScale = FLY_FOVY_MAX;
         } else if (height2 > FLY_HEIGHT_2) {
             // The original uses the scale here instead of the height
-            f32 t = (heightScale - FLY_HEIGHT_2) / (FLY_HEIGHT_3 - FLY_HEIGHT_2);
-            heightScale = (FLY_FOVY_MAX - heightScale) * t + heightScale;
+            heightScale = (FLY_FOVY_MAX - heightScale) *
+                              Rate(heightScale, FLY_HEIGHT_2, FLY_HEIGHT_3) +
+                          heightScale;
         }
 
         f32 distScale = 1.0f;
         if (dist > FLY_ZOOM_DIST_1) {
             distScale = FLY_FOVY_MIN;
         } else if (dist > FLY_ZOOM_DIST_0) {
-            f32 t = (dist - FLY_ZOOM_DIST_0) /
-                    (FLY_ZOOM_DIST_1 - FLY_ZOOM_DIST_0);
-            distScale = distScale - (distScale - FLY_FOVY_MIN) * t;
+            distScale = distScale -
+                        (distScale - FLY_FOVY_MIN) *
+                            Rate(dist, FLY_ZOOM_DIST_0, FLY_ZOOM_DIST_1);
         }
 
         f32 scale = heightScale > distScale ? heightScale : distScale;
@@ -995,7 +1010,8 @@ void RPBsbCamera::CalcState8() {
         break;
 
     case 1:
-        fovy = Lerp(mpData->mFovy, fovy * SIDE_CATCH_FOVY, SIDE_CATCH_FOVY_RATE);
+        fovy = Lerp(mpData->mFovy, fovy * SIDE_CATCH_FOVY,
+                        SIDE_CATCH_FOVY_RATE);
 
         if (pFielderManager != NULL) {
             int position;
@@ -1008,12 +1024,14 @@ void RPBsbCamera::CalcState8() {
 
     case 2:
         if (mpFielder->unk408) {
-            fovy = Lerp(mpData->mFovy, fovy * SIDE_FIELDER_FOVY, SIDE_CATCH_FOVY_RATE);
+            fovy = Lerp(mpData->mFovy, fovy * SIDE_FIELDER_FOVY,
+                        SIDE_CATCH_FOVY_RATE);
 
             look = mpFielder->GetPos();
             look.y += SIDE_FIELDER_HEIGHT;
         } else {
-            fovy = Lerp(mpData->mFovy, fovy * SIDE_CATCH_FOVY, SIDE_CATCH_FOVY_RATE);
+            fovy = Lerp(mpData->mFovy, fovy * SIDE_CATCH_FOVY,
+                        SIDE_CATCH_FOVY_RATE);
         }
         break;
     }
@@ -1051,6 +1069,7 @@ void RPBsbCamera::EnterState9() {
     SetDataToBase();
 }
 
+// NOTE: Only the load of BASE_RATE differs, see CalcState0.
 void RPBsbCamera::CalcState9() {
     RPUtlVec3 pos;
     pos = mpData->mPos;
