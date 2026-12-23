@@ -276,6 +276,8 @@ void RPUtlRigid::applyForce(const nw4r::math::VEC3& rOffset, f32 linRate,
 // in the higher registers and friction - 1 below it. Tried: ProjectOnPlane,
 // inline functions for the first or the second half or the dot product,
 // VEC3Scale, *=, locals or reused parameters for the scale and the dot product.
+// Also a plane struct, swapped dot arguments, both dot products first, the
+// velocity by reference or pointer, and the body inside the length check.
 void RPUtlRigid::collideVelocity(const nw4r::math::VEC3& rNormal,
                                  f32 restitution, f32 friction, f32 depth) {
     mPos.x += rNormal.x * depth;

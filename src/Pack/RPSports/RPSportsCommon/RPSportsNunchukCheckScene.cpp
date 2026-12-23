@@ -279,7 +279,9 @@ inline bool RPSysNunchukCheckScene::IsPlayerOK(u8 player) {
 
 // TODO: Saved registers differ (this in r25, the panel in r24, okNum in r26).
 // Tried: Start with and without each local, the types and order of the locals, a
-// local for CORE_FRAME, and other shapes for Start and the first loop.
+// local for CORE_FRAME, and other shapes for Start and the first loop. Also the
+// panel functions and IsPlayerOK without inline, a second counter, a player or
+// controller local, a const this and const locals.
 
 /**
  * @brief Skips the scene when every controller is ready, or starts the check
