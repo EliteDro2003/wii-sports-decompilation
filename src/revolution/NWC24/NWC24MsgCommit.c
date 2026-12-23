@@ -137,7 +137,6 @@ NWC24Err NWC24CommitMsgInternal(NWC24iMsgObj* pMsg, NWC24MsgBoxId id) {
     }
 
     if (id == NWC24_MSGBOX_SEND) {
-        // Regswap happens inside of this code block.
         result = WriteSMTP_MAILFROM(pMsg);
         HANDLE_ERROR(result);
 
@@ -1033,13 +1032,17 @@ static NWC24Err WriteXWiiMBNoReplyField(NWC24iMsgObj* pMsg) {
     return result;
 }
 
+static u32 GetMBRegDate(const NWC24iMsgObj* pMsg) {
+    return NWC24i_MSGOBJ_GET_MB_REGDATE(pMsg);
+}
+
 static NWC24Err WriteXWiiMBRegDateField(NWC24iMsgObj* pMsg) {
     NWC24Err result;
     u32 fieldLen;
     u32 regDate;
     char* pWork;
 
-    regDate = NWC24i_MSGOBJ_GET_MB_REGDATE(pMsg);
+    regDate = GetMBRegDate(pMsg);
     if (regDate == 0) {
         return NWC24_OK;
     }
@@ -1060,13 +1063,17 @@ static NWC24Err WriteXWiiMBRegDateField(NWC24iMsgObj* pMsg) {
     return result;
 }
 
+static u32 GetMBDelay(const NWC24iMsgObj* pMsg) {
+    return NWC24i_MSGOBJ_GET_MB_DELAY(pMsg);
+}
+
 static NWC24Err WriteXWiiMBDelayField(NWC24iMsgObj* pMsg) {
     NWC24Err result;
     u32 fieldLen;
     u32 delay;
     char* pWork;
 
-    delay = NWC24i_MSGOBJ_GET_MB_DELAY(pMsg);
+    delay = GetMBDelay(pMsg);
     if (delay == 0) {
         return NWC24_OK;
     }
