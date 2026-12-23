@@ -2913,8 +2913,6 @@ inline void ProjectPlane(nw4r::math::VEC3* pPos,
     pPos->z -= depth * rNormal.z;
 }
 
-// TODO: 34 instructions differ, the order of the sums of the position.
-// 10 forms tried (helpers that add, order of the locals).
 void RPBoxBody::CalcFront() {
     nw4r::math::MTX34 mtx;
     nw4r::math::MTX34 invMtx;
@@ -2984,10 +2982,11 @@ void RPBoxBody::CalcFront() {
     PSMTXConcat(mtx, turnMtx, mtx);
 
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
+    const nw4r::math::VEC3& rPos = GetRigidPos(this);
     f32 height = unk43C.y;
-    pos.x = axisY.x * height + unk140->mPos.x;
-    pos.y = axisY.y * height + unk140->mPos.y;
-    pos.z = axisY.z * height + unk140->mPos.z;
+    pos.x = axisY.x * height + rPos.x;
+    pos.y = axisY.y * height + rPos.y;
+    pos.z = axisY.z * height + rPos.z;
     f32 leanX = unk43C.x * pWeave->mLean.x;
     pos.x += boxerX.x * leanX;
     pos.y += boxerX.y * leanX;
