@@ -566,6 +566,7 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     int stride = (sizeof(AnimCurveKeyHead) + num + 1) & ~1;
     int rangeStride = num * 2;
 
+    u8* pKeys;
     u16 iframe;
     u8* pKey0;
     u8 flag0;
@@ -574,7 +575,7 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     u32 loop1;
     f32 frame = CalcFrame(pHeader, tick, life, &iframe, &loop0);
 
-    u8* pKeys = pKeyTable->datas;
+    pKeys = pKeyTable->datas;
     int idx;
     int frame0;
     int frame1;
@@ -732,6 +733,7 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
             reinterpret_cast<u8*>(pRange) + pHeader->rangeTable);
 
     u8 enable = pHeader->kindEnable;
+    u8* pKeys;
     u16 iframe;
     u8* pKey0;
     u8 flag0;
@@ -756,7 +758,7 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     int stride = sizeof(AnimCurveKeyHead) + num * sizeof(f32);
     int rangeStride = num * (2 * sizeof(f32));
 
-    u8* pKeys = pKeyTable->datas;
+    pKeys = pKeyTable->datas;
     int idx;
     int frame0;
     int frame1;
@@ -941,6 +943,7 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
         reinterpret_cast<AnimCurveRandomTable*>(
             reinterpret_cast<u8*>(pRange) + pHeader->rangeTable);
 
+    u8* pKeys;
     u16 iframe;
     u8* pKey0;
     u8 flag0;
@@ -950,7 +953,7 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     f32 frame = CalcFrame(pHeader, tick, life, &iframe, &loop0);
 
 
-    u8* pKeys = pKeyTable->datas;
+    pKeys = pKeyTable->datas;
     int idx;
     int frame0;
     int frame1;
