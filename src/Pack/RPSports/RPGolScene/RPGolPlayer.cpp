@@ -413,6 +413,8 @@ inline BOOL RPGolPlayer::FindFoot(const RPGolVec3& rBallPos, RPGolVec3* pFoot,
 // slope moves to f4 when dist is (1.0f - unk74) * 3.0f, but that adds
 // instructions. A getter, a default argument or a reference for the mask did not
 // move its load.
+// About 30 more: other types of the mask and of the parameter, inline members of
+// RPGolKColManager that add the mask, and a lerp for dist.
 void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
     RPGolKColManager* pCol = RPGolKColManager::GetInstance();
     BOOL valid = TRUE;

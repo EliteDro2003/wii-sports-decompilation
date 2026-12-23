@@ -228,10 +228,25 @@ void RPGolDrawManager::SetSmallFovy(RPGolCameraBase* pCamera) {
         pCamera->GetFovy());
 }
 
-// TODO: 6 lines differ. The original loads the 0 of SetDrawFlag and the FALSE
-// of each inlined IsHideMap on their own, ours keeps one 0 in r31. About 30
-/// forms of the flag, the switches and IsHideMap were tried, and about 50 more
-// types and splits of IsHideMap.
+// NOTE: Name is a guess. This is the same test as IsHideMap, which only matches
+// with an early return, while UserDraw only matches with one result variable.
+/**
+ * @brief Tests whether the views of the map are not drawn
+ */
+static inline BOOL IsHideMapView() {
+    BOOL hide;
+    if (RPGolConfig::IsDebugMode()) {
+        hide = TRUE;
+    } else {
+        hide = FALSE;
+        if (RPGolConfig::GetInstance()->GetMode() == RPGolConfig::EMode_1 &&
+            RPGolCameraManager::GetInstance()->IsDemo()) {
+            hide = TRUE;
+        }
+    }
+    return hide;
+}
+
 void RPGolDrawManager::UserDraw() {
     RP_GET_INSTANCE(RPSysTextWriter)->SetDrawFlag(0);
     RPGolFieldManager::GetInstance()->DrawSun();
@@ -259,7 +274,7 @@ void RPGolDrawManager::UserDraw() {
     }
 
     case EView_Map: {
-        if (IsHideMap()) {
+        if (IsHideMapView()) {
             break;
         }
 
@@ -273,7 +288,7 @@ void RPGolDrawManager::UserDraw() {
     }
 
     case EView_Small: {
-        if (IsHideMap()) {
+        if (IsHideMapView()) {
             break;
         }
 

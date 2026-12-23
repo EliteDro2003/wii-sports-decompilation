@@ -66,20 +66,18 @@ public:
      * @brief Tests whether the ball of a player is on the course
      */
     BOOL IsBallVisible(int i) const {
-        if (mPlayers[i].mScore <= 0) {
+        // Reading the instance again keeps the address of the player in its own
+        // register, next to the address of the array
+        const RPGolPlayer* pPlayer = &GetInstance()->mPlayers[i];
+        if (pPlayer->mScore <= 0) {
             return FALSE;
         }
 
-        // NOTE: Nonmatching. The original computes the address of the player
-        // only once for mScore and mIsHoleOut. About 30 forms were tried
-        // (references, accessors, one test or several); a local pointer is the
-        // only one that keeps the address of the array for IsGiveUp. About 130
-        // more forms with inline helpers for each test did not help.
         const RPGolPlayer* pPlayers = mPlayers;
         if (i == mpCurrentPlayer - pPlayers && !unk33C) {
             return TRUE;
         }
-        if (mPlayers[i].mIsHoleOut || pPlayers[i].IsGiveUp()) {
+        if (pPlayer->mIsHoleOut || pPlayers[i].IsGiveUp()) {
             return FALSE;
         }
         return TRUE;

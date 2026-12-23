@@ -34,6 +34,9 @@ static inline f32 Len(const RPGolVec3& rVec) {
 static inline f32 Len(const RPGolVec2& rVec) {
     return nw4r::math::FSqrt(rVec.LenSq());
 }
+static inline f32 Approach(f32 x, f32 target, f32 t) {
+    return x + t * (target - x);
+}
 static inline void LerpTo(f32& rX, f32 target, f32 t) {
     rX = rX + t * (target - rX);
 }
@@ -126,12 +129,11 @@ RPGolCameraPlace::RPGolCameraPlace() {
     mType = EType_Place;
 }
 
-// NOTE: Not matching. Only the registers of 22 lines differ: r3 and r4 in
-// IsEndDangerAttr, r4 and r5 of the config, frame and landing frame, and f0 and
-// f1 of the inlined GetTarget. Tried about 90 more forms of these three places:
-// the order of the locals, getters, the test as a switch or with a result, and
-/// the limits and the target through references. Nor did about 35 splits into
-// inline members and tests that take the attribute by value.
+// NOTE: Not matching. Only the registers of IsEndDangerAttr differ (r3 and r4).
+// Tried about 170 forms of it: the test as a switch, with a result or by value,
+// getters, members of the ball, other orders and types, and other splits. With
+// the attribute in a local before the test of the state, the registers are right
+// but its load moves up.
 void RPGolCameraPlace::Start() {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
 
@@ -140,7 +142,7 @@ void RPGolCameraPlace::Start() {
 
     *mpPos = FindPlace(pBall->mLandPos, pBall->mEndPos, IsEndDanger(pBall));
 
-    int frame = pBall->mFrame;
+    int frame = pBall->GetFrame();
     int land = pBall->mLandFrame;
     int end = pBall->mEndFrame;
     BOOL target = RPGolConfig::GetInstance()->IsTarget();
@@ -412,7 +414,7 @@ void RPGolCameraPlace::GetTarget(RPGolVec3* pOut, f32 rate) {
     if (mpTarget != NULL) {
         nw4r::math::VEC3Lerp(pOut, &rBallPos, mpTarget, mTargetRate);
         pOut->y = mpTarget->y;
-        LerpTo(mTargetRate, 1.0f, 0.02f);
+        mTargetRate = Approach(mTargetRate, 1.0f, 0.02f);
     } else if (mPinFrame > PIN_WAIT) {
         *pOut = GetMiddle(rBallPos,
                           GetPinPos());
