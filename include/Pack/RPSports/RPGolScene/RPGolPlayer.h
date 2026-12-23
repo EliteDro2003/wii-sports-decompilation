@@ -25,9 +25,18 @@ public:
      */
     EGG::CoreController* GetController() const;
 
+    /**
+     * @brief Tests whether the player has used up the strokes of the hole
+     */
+    BOOL IsGiveUp() const {
+        return unk7C == mScore + 2;
+    }
+
 public:
     // TODO: not mapped yet
-    char unk4[0x40 - 0x4]; // at 0x4
+    char unk4[0x37 - 0x4]; // at 0x4
+    bool mIsHoleOut;       // at 0x37
+    char unk38[0x40 - 0x38];
     RPGolVec2 mShotDir;    // at 0x40, direction of the shot on the ground
     char unk48[0x54 - 0x48];
     RPGolVec3 mBallPos; // at 0x54, start of the shot
@@ -35,7 +44,7 @@ public:
     u16 mGroundAttr; // at 0x6C, ground attribute under the ball
     char unk6E[0x78 - 0x6E];
     int mScore;            // at 0x78, strokes on the current hole
-    char unk7C[0x80 - 0x7C];
+    int unk7C;             // at 0x7C
     bool unk80;            // at 0x80, selects the first model of the clubs
     int mChannel;          // at 0x84
     char unk88[0xCC - 0x88];
