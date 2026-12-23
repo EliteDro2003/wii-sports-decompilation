@@ -8,15 +8,15 @@
 extern "C" {
 #endif
 
-DSError TRKSuppAccessFile(u32 handle, u8* data, size_t* count, u32* ioResult,
+DSError TRKSuppAccessFile(u32 handle, u8* data, size_t* count, TRKIOResult* ioResult,
                           BOOL wait, BOOL read);
 DSError TRKRequestSend(TRKMessageBuffer* buf, int* replyId, u32 minLength,
                        int retries, BOOL timeout);
 DSError HandleOpenFileSupportRequest(const char* path, u8 mode, u32* handle,
-                                     u32* ioResult);
-DSError HandleCloseFileSupportRequest(u32 handle, u32* ioResult);
+                                     TRKIOResult* ioResult);
+DSError HandleCloseFileSupportRequest(u32 handle, TRKIOResult* ioResult);
 DSError HandlePositionFileSupportRequest(u32 handle, u32* position, u8 mode,
-                                         u32* ioResult);
+                                         TRKIOResult* ioResult);
 
 #ifdef __cplusplus
 }

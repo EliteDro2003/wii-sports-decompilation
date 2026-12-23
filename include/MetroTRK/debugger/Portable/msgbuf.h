@@ -42,6 +42,40 @@ typedef enum {
     kDSPositionFile
 } TRKMessageCommand;
 
+// Errors in a reply. The names are guesses.
+typedef enum {
+    kReplyNoError,
+    kReplyError,
+    kReplyBadLength,
+    kReplyUnknownError,
+
+    kReplyBadStep = 0x11,
+    kReplyUnsupportedOption,
+    kReplyInvalidMemory,
+    kReplyInvalidRegister,
+    kReplyExceptionInNub,
+    kReplyNotStopped,
+
+    kReplyOsError = 0x20,
+    kReplyInvalidProcess,
+    kReplyInvalidThread
+} TRKReplyError;
+
+// Options of the memory commands. The names are guesses.
+typedef enum {
+    kMemoryNoAccess = 0x2,
+    kMemoryUserSpace = 0x8,
+    kMemoryKeepAlignment = 0x40
+} TRKMemoryOption;
+
+// What to step. The names are guesses.
+typedef enum {
+    kStepIntoCount = 0x0,
+    kStepIntoRange = 0x1,
+    kStepOverCount = 0x10,
+    kStepOverRange = 0x11
+} TRKStepOption;
+
 // Results of the file commands. The names are guesses.
 typedef enum { kDSIONoError, kDSIOError, kDSIOEOF } TRKIOResult;
 
@@ -93,6 +127,37 @@ typedef struct TRKPacket {
             u16 dataLength; // at 0x14
             u32 position;   // at 0x18
         } file;
+
+        struct {
+            u8 option; // at 0x8
+            u8 UNK_0x9[0xC - 0x9];
+            u8 value; // at 0xC
+        } setOption;
+
+        struct {
+            u8 option; // at 0x8
+            u8 UNK_0x9[0xC - 0x9];
+            u8 count; // at 0xC
+            u8 UNK_0xD[0x10 - 0xD];
+            u32 start; // at 0x10
+            u32 end;   // at 0x14
+        } step;
+
+        struct {
+            u8 set; // at 0x8
+            u8 UNK_0x9[0xC - 0x9];
+            u16 first; // at 0xC
+            u16 UNK_0xE;
+            u16 last; // at 0x10
+        } registers;
+
+        struct {
+            u8 options; // at 0x8
+            u8 UNK_0x9[0xC - 0x9];
+            u16 length; // at 0xC
+            u16 UNK_0xE;
+            u32 addr; // at 0x10
+        } memory;
 
         u32 words[(kPacketSize - 0x8) / sizeof(u32)];
     } u; // at 0x8
