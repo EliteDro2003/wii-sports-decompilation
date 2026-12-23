@@ -9,8 +9,8 @@
 
 // The functions are written in reverse address order (-inline deferred).
 
-// Empty string in this unit's .sbss
-extern "C" wchar_t lbl_804BF738[4];
+//! Shown when a player is not a pro
+static wchar_t sEmptyString[4];
 
 typedef RPSportsPlayerData::ESport ESport;
 typedef RPSportsPlayerData::EGame EGame;
@@ -448,7 +448,7 @@ const wchar_t* RPSportsPlayer::GetProString(f32 skill) {
                                                                     0);
     }
 
-    return lbl_804BF738;
+    return sEmptyString;
 }
 
 static inline bool IsAllMedal(const RPSportsPlayer* pPlayer, int level) {
