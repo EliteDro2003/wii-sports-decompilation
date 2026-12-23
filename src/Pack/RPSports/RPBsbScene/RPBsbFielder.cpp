@@ -160,8 +160,8 @@ static inline void CalcModel(RPGrpModel* pModel,
     pModel->Calc();
 }
 
-static inline void Slerp(EGG::Matrix34f* pOut, const EGG::Matrix34f& rFrom,
-                         const EGG::Matrix34f& rTo, f32 t) {
+static inline void Slerp(EGG::Matrix34f* pOut, EGG::Matrix34f& rFrom,
+                         EGG::Matrix34f& rTo, f32 t) {
     EGG::Matrix34f mtx;
     RPUtlMath::SlerpMtx(&mtx, rFrom, rTo, t);
     *pOut = mtx;
