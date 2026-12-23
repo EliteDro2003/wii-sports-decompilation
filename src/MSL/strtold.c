@@ -60,9 +60,9 @@ enum {
 
 #define IS_FINAL(state) ((state) & (STATE_DONE | STATE_FAILURE))
 #define IS_FAILURE(state)                                                      \
-    ((state) == STATE_HEX                                                      \
-         ? count - 1 <= 2 || !(hexState & HEX_SUCCESS_STATES)                  \
-         : !((state) & SUCCESS_STATES))
+    ((state) != STATE_HEX                                                      \
+         ? !((state) & SUCCESS_STATES)                                         \
+         : count - 1 <= 2 || !(hexState & HEX_SUCCESS_STATES))
 
 #define GET_CHAR() (*read)(arg, 0, __GetChar)
 #define UNGET_CHAR(c) (*read)(arg, c, __UngetChar)
@@ -70,7 +70,7 @@ enum {
 // Copies a mantissa to its place behind the sign and the exponent of a double
 static inline void copy_mantissa(u8* dst, const u8* src) {
     u32 bit;
-    int shift;
+    u32 shift;
     u8 byte;
 
     for (bit = 0; bit <= MANTISSA_BITS - 1; bit += 8) {
@@ -91,7 +91,6 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
                       int* chars_scanned, BOOL* overflow) {
     int state = STATE_START;
     int hexState = 0;
-    int count = 1;
     int spaces = 0;
     int c;
     decimal d = {0};
@@ -103,6 +102,7 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
     int expAdjust = 0;
     int hexExponent = 0;
     u32 hexDigits = 0;
+    int count = 1;
     int nibble;
     u8 mantissa[8];
     u8* bytes;
@@ -440,14 +440,16 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
                     if (nibble % 2 != 0) {
                         byte |= digit;
                     } else {
-                        byte |= digit << 4;
+                        byte |= (digit & 0xF) << 4;
                     }
 
                     bytes[nibble++ / 2] = byte;
+                    count++;
+                    c = GET_CHAR();
+                } else {
+                    count++;
+                    c = GET_CHAR();
                 }
-
-                count++;
-                c = GET_CHAR();
                 break;
             }
 
@@ -468,14 +470,16 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
                     if (nibble % 2 != 0) {
                         byte |= digit;
                     } else {
-                        byte |= digit << 4;
+                        byte |= (digit & 0xF) << 4;
                     }
 
                     bytes[nibble++ / 2] = byte;
+                    count++;
+                    c = GET_CHAR();
+                } else {
+                    count++;
+                    c = GET_CHAR();
                 }
-
-                count++;
-                c = GET_CHAR();
                 break;
             }
 
