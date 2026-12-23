@@ -1692,7 +1692,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolClubPT.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolBalloon.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolAvatar.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolSwing.cpp"),
+            Object(Matching, "Pack/RPSports/RPGolScene/RPGolSwing.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolCameraMap.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolTeeObj.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolSky.cpp"),
