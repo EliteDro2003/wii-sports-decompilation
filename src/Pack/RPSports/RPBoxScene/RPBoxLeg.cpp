@@ -339,7 +339,6 @@ void RPBoxLeg::UpdateSpheres() {
     mpRigid->UpdateSpheres(mMtx);
 }
 
-// TODO: Only registers differ. About 400 forms tried.
 void RPBoxLeg::CalcPose() {
     CalcTarget();
 
@@ -413,8 +412,7 @@ void RPBoxLeg::CalcPose() {
             break;
         }
 
-        BOOL canStep =
-            (mpBoxer->mpLegs[mSide == 0]->mLegFlags & ELegFlag_CanStep) != 0;
+        BOOL canStep = (mpBoxer->mpLegs[mSide == 0]->mLegFlags & ELegFlag_CanStep) ? TRUE : FALSE;
         BOOL step = FALSE;
 
         nw4r::math::VEC3 diff;
