@@ -1014,7 +1014,7 @@ config.libs = [
             Object(Matching, "revolution/PAD/Pad.c"),
             Object(NonMatching, "revolution/WPAD/WPAD.c"),
             Object(NonMatching, "revolution/WPAD/WPADHIDParser.c"),
-            Object(NonMatching, "revolution/WPAD/WPADEncrypt.c"),
+            Object(Matching, "revolution/WPAD/WPADEncrypt.c"),
             Object(Matching, "revolution/WPAD/WPADMem.c"),
             Object(Matching, "revolution/WPAD/debug_msg.c"),
             Object(Matching, "revolution/EUART/euart.c"),
