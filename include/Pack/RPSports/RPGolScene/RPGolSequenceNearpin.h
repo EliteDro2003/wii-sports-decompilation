@@ -84,6 +84,22 @@ public:
     enum { SHOT_NUM = 10 };
 
 public:
+    /**
+     * @brief Shows the result of the shot
+     */
+    void ShowResult();
+    /**
+     * @brief Gets the total distance of all shots
+     *
+     * @param cm Whether to return centimeters instead of meters
+     */
+    f32 GetTotal(BOOL cm) const;
+    /**
+     * @brief Starts the sound for the result of the shot
+     */
+    void PlayResultSe() const;
+
+public:
     Start mStart;               // at 0x4
     Intro mIntro;               // at 0x18
     FitnessStart mFitnessStart; // at 0x2C
