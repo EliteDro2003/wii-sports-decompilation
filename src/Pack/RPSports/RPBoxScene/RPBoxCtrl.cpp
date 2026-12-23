@@ -115,7 +115,8 @@ void RPBoxCtrl::CalcLean() {
     nw4r::math::VEC3Len(&diff);
 
     if (nw4r::math::FAbs(mAccLens[0] - mAccLens[1]) <= 0.7f) {
-        f32 rate = mpBoxer->unk3CC; if (rate == 0.0f) {
+        f32 rate = mpBoxer->unk3CC;
+        if (rate == 0.0f) {
             mWaitFrame = 2;
         }
 
