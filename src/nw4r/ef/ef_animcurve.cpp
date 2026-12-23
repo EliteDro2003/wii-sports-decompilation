@@ -234,15 +234,10 @@ static inline f32 CalcFrameInt(u8* pCmdList, u32 tick,
         } else if (pHeader->frameLength <= 1 ||
                    !(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_TURN)) {
 
-            f32 speed = static_cast<f32>(pHeader->loopCount) *
-                        (static_cast<f32>(pHeader->frameLength) /
-                         static_cast<f32>(life));
-
-            *pLoop = static_cast<f32>(tick) * speed /
-                     static_cast<f32>(pHeader->frameLength);
-
-            *pFrame = static_cast<f32>(tick) * speed -
-                    static_cast<f32>(*pLoop * pHeader->frameLength);
+            f32 speed = static_cast<f32>(pHeader->loopCount) * (static_cast<f32>(pHeader->frameLength) / static_cast<f32>(life));
+            u32 loop = static_cast<f32>(tick) * speed / static_cast<f32>(pHeader->frameLength);
+            *pLoop = loop;
+            *pFrame = static_cast<f32>(tick) * speed - static_cast<f32>(loop * pHeader->frameLength);
         } else {
 
             f32 speed = (1.0f + static_cast<f32>((pHeader->frameLength - 1)) *
