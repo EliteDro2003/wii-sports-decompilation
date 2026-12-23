@@ -1,0 +1,91 @@
+#ifndef RP_SPORTS_BOX_MITT_PATTERN_H
+#define RP_SPORTS_BOX_MITT_PATTERN_H
+#include <Pack/types_pack.h>
+
+#include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
+
+#include <nw4r/math.h>
+
+//! @addtogroup rp_box
+//! @{
+
+// NOTE: Only the name RPBoxMittPattern is official (from the unit name). The
+// rest are guesses.
+
+/**
+ * @brief One of the mitts of the trainer
+ */
+struct RPBoxMitt {
+    enum EState {
+        EState_Hold, //!< At its place, may swing
+        EState_Move, //!< On the way to its next place
+    };
+
+    enum {
+        EFlag_Arrive = 1 << 0, //!< Is at its next place
+        EFlag_Close = 1 << 1,  //!< Not held out for a punch
+        EFlag_Time = 1 << 3,   //!< Its time is over
+        EFlag_Hit = 1 << 4,    //!< Was hit in this frame
+    };
+
+    RPBoxStateMgr<EState> mStateMgr; // at 0x0
+    nw4r::math::VEC3 mPos;           // at 0x20
+    nw4r::math::VEC3 mStartPos;      // at 0x2C
+    nw4r::math::VEC3 mEndPos;        // at 0x38
+    nw4r::math::VEC3 mSwing;         // at 0x44
+    f32 mRatio;                      // at 0x50
+    f32 mSpeed;                      // at 0x54
+    f32 mTime;                       // at 0x58, frames left
+    f32 mPhase;                      // at 0x5C, of the swing, -1 to 1
+    f32 mPhaseSpeed;                 // at 0x60
+    u16 mFlags;                      // at 0x64
+
+    void Reset();
+    void Calc();
+};
+
+/**
+ * @brief Decides where the trainer holds the mitts
+ */
+class RPBoxMittPattern {
+public:
+    static const int SIDE_MAX = 2;
+
+    enum EState {
+        EState_Stop,
+        EState_1,
+        EState_Wait, //!< Before the next pattern
+        EState_Hold, //!< Waits for the punches
+    };
+
+public:
+    RPBoxStateMgr<EState> mStateMgr; // at 0x0
+    RPBoxMitt mMitts[SIDE_MAX];      // at 0x20
+    u16 mWaitFrame;                  // at 0xF0
+    u16 unkF2;                       // at 0xF2
+    u8 mLevel;                       // at 0xF4, 0 to 4
+
+public:
+    RPBoxMittPattern();
+    virtual ~RPBoxMittPattern() {} // at 0x8
+
+    void Reset();
+    /**
+     * @brief Updates the mitts
+     *
+     * @param hits Mitts that the player has hit
+     */
+    void Calc(u32 hits);
+
+private:
+    /**
+     * @brief Picks the places and times of the mitts
+     */
+    void MakePattern(int side, u32 kind, int slideX, int slideY, f32* pX,
+                     f32* pY, f32* pTimes, const f32* pBase);
+    void Next();
+};
+
+//! @}
+
+#endif

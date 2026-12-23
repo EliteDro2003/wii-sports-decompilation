@@ -208,6 +208,10 @@ public:
     virtual void calc();    // at 0x10
     virtual void onReset(); // at 0x14
 
+    const nw4r::math::VEC3& GetAverageAcc() const {
+        return mAverageAcc;
+    }
+
 private:
     void CalcAttitude();
 };
