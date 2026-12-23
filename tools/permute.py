@@ -1285,7 +1285,7 @@ class Search:
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         flips = flip_check.Flips.__new__(flip_check.Flips)
-        flips.source, flips.texts, flips.codes, flips.functions = path, {}, {}, {}
+        flips.source, flips.texts, flips.codes, flips.functions, flips.nested = path, {}, {}, {}, {}
         flips.read(path)
         code = flips.codes[path]
         self.types = set(re.findall(r"\b(?:class|struct|union|enum)\s+(\w+)", code))
@@ -1311,7 +1311,7 @@ class Search:
         self.functions = [chosen]
         for name in helpers:
             cls, _, fn = name.rpartition("::")
-            hits = [(f, s) for f, s in with_body if f.name == fn and (not cls or f.cls == cls) and s is not chosen[1]]
+            hits = [(f, s) for f, s in with_body if f.name == fn and (not cls or f.cls == flips.nested.get(cls, cls)) and s is not chosen[1]]
             if not hits:
                 raise SystemExit(f"helper {name} is not in the preprocessed text (or was cut)")
             self.functions += hits
