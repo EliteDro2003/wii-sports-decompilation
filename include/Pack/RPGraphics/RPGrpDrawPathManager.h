@@ -35,6 +35,16 @@ public:
         EFlag_DrawPathDOF = 1 << 6,
     };
 
+    // NOTE: Names are guesses.
+    /**
+     * @brief Timings at which the callback draws
+     */
+    enum {
+        ETiming_AfterSV = 4, // only used when the shadow volumes are enabled
+
+        ETiming_Max = 6
+    };
+
 public:
     // NOTE: Names are guesses (RPGrpRenderer).
     /**
