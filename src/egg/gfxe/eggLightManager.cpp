@@ -273,9 +273,9 @@ void LightManager::LoadScnLightInner(nw4r::g3d::ResAnmScn scn, f32 frame,
 }
 
 // Only registers differ: the two offsets of the ambient loop are swapped.
-// Only registers differ: the two offsets of the ambient loop are swapped.
 // Tried: references and values for both sides, a copy helper, a local for each
-// array, and other types of the counter.
+// array, other types of the counter, a while loop, a second index, and const
+// changes of this function and its getters.
 void LightManager::CopyToG3D_World(nw4r::g3d::ScnRoot* pScnRoot) const {
 #line 424
     EGG_ASSERT(pScnRoot != NULL);
@@ -338,18 +338,16 @@ struct BinDataV1 {
 };
 
 // NOTE: The name is a guess.
-static inline u16 Min(const u16& a, const u16& b) {
-    return a >= b ? static_cast<u32>(b) : static_cast<u32>(a);
+static inline u16 Min(const u16& a, u32 b) {
+    return a >= b ? b : a;
 }
 
-// Only registers differ: the light count and the light array are swapped in the
-// formats 0 and 2. Tried: order and place of the declarations, a const or u32
-// count, and no local for the light array.
 void LightManager::SetBinaryInner(const Bin& rBin) {
     switch (rBin.header.version) {
     case 0: {
         const BinV0* pData = reinterpret_cast<const BinV0*>(&rBin);
-        u16 lightNum = Min(pData->lightNum, GetNum());
+        u16 num = GetNum();
+        u16 lightNum = Min(pData->lightNum, num);
 
         m_pAmbientSet[0].color = pData->ambient[0];
         m_pAmbientSet[1].color = pData->ambient[1];

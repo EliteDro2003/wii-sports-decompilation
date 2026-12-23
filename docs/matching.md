@@ -25,6 +25,18 @@ VARIANTS = {
 
 `match.py diff` ignores addresses and label names, so it can say `MATCH` when only a data reference differs. The report (`build/RSPE01_01/report.json`, written by `ninja`) is the final word on a function. `match.py unit` catches those differences for a whole unit.
 
+## Trying const changes
+
+`const` on a member function, or on what a parameter points to, decides which loads MWCC may move across stores and calls. Try it before you rewrite the body of a near miss:
+
+`python tools/match.py flips <unit> [function]`
+
+It changes one `const` at a time, in the header and the source together: the function itself, its pointer and reference parameters, and the functions of the unit's own headers that it calls. Then it tries by-value parameters as const references, and small combinations. It works on temporary copies, stops at the first match and prints the best results with and without register names. A match also lists the names to change in `symbols.txt`. Without a function name it does all unmatched functions of the unit. `--limit` sets the compiles per function (60 by default).
+
+- Keep a flip only when it is plausible. A function that changes the object is not const.
+- "lost" means that the flip breaks functions of the unit that match now.
+- Virtual functions are skipped, because a changed one no longer overrides.
+
 ## Checking a unit before marking it Matching
 
 ```

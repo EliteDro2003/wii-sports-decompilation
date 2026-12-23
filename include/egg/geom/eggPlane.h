@@ -20,7 +20,7 @@ public:
     }
     ~Plane3f() {}
 
-    Vector3f project(const Vector3f& rVec) const;
+    Vector3f project(const Vector3f& rVec);
 
 private:
     Vector3f normal; // at 0x0
