@@ -478,13 +478,34 @@ void RPGolClubManager::ResetSearch() {
 inline void RPGolClubManager::StartSearch() {
     RPGolVec3 vel;
     f32 spin;
+    f32 power = IndexToPower(mOrder[mProgress]);
     RPGolPlayer* pPlayer =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
-    GetClub()->Shoot(IndexToPower(mOrder[mProgress]), pPlayer->mShotDir,
+    GetClub()->Shoot(power, pPlayer->mShotDir,
                      pPlayer->mGroundAttr, &vel, &spin);
     mpSimBall->CopyPrediction(RPGolBallManager::GetInstance()->GetCurrentBall(),
                               NULL);
     mpSimBall->ShootDirect(vel, spin, 0.0f);
+}
+
+/**
+ * @brief Maps a value from one range to another, without a limit
+ *
+ * NOTE: Same result as RPGolUtlInline::Map. Only this order of the
+ * assignments gives the constants and the loads of the original.
+ */
+static inline f32 MapRange(f32 x, f32 inMin, f32 inMax, f32 outMin,
+                           f32 outMax) {
+    f32 range = inMax;
+    f32 value = outMin;
+    range -= inMin;
+    f32 zero = 0.0f;
+    if (range == zero) {
+        value = outMin;
+    } else {
+        value = outMin + (outMax - outMin) * (x - inMin) / range;
+    }
+    return value;
 }
 
 static inline BOOL UpdateMin(f32* pMin, f32 value) {
@@ -495,7 +516,13 @@ static inline BOOL UpdateMin(f32* pMin, f32 value) {
     return FALSE;
 }
 
+// NOTE: Nonmatching. Two registers are swapped in the loop over the errors: the
+// original keeps the pointer to the errors in r26 and the length in r27. About
+// 60 forms were tried (scope and order of the variables, no length variable,
+// shared loop counters, a pointer or a copy of the error, other splits of
+// GetRangeIndex).
 void RPGolClubManager::CalcSearch() {
+    int len;
     if (mProgress == INDEX_NONE) {
         mProgress = 0;
         StartSearch();
@@ -535,16 +562,18 @@ void RPGolClubManager::CalcSearch() {
         } else {
             mSmoothed[i] =
                 (mErrors[i] + 5.0f * mErrors[i + 1] + 15.0f * mErrors[i + 2] +
-                 30.0f * mErrors[i + 3] + 45.0f * mErrors[i + 4] + 51.0f * mErrors[i + 5] +
-                 45.0f * mErrors[i + 6] + 30.0f * mErrors[i + 7] + 15.0f * mErrors[i + 8] +
+                 30.0f * mErrors[i + 3] + 45.0f * mErrors[i + 4] +
+                 51.0f * mErrors[i + 5] + 45.0f * mErrors[i + 6] +
+                 30.0f * mErrors[i + 7] + 15.0f * mErrors[i + 8] +
                  5.0f * mErrors[i + 9] + mErrors[i + 10]) /
                 243.0f;
             if (inside) {
                 inside = FALSE;
-                int len = i - start;
+                len = i - start;
                 if (len > bestLen) {
+                    f32 t = GetRangeRate();
                     bestLen = len;
-                    best = GetRangeIndex(start, i);
+                    best = GetRangeIndex(t, start, i);
                 }
             }
         }
@@ -555,10 +584,11 @@ void RPGolClubManager::CalcSearch() {
     }
 
     if (inside) {
-        int len = POWER_MAX - start;
+        len = POWER_MAX - start;
         if (len > bestLen) {
+            f32 t = GetRangeRate();
             bestLen = len;
-            best = GetRangeIndex(start, POWER_MAX);
+            best = GetRangeIndex(t, start, POWER_MAX);
         }
     }
 
@@ -800,17 +830,20 @@ void RPGolClubManager::StartOverRumble() {
                            ->GetController());
 }
 
-// NOTE: The original has this function here, but the linker removed it, because
-// its only calls are inlined
-int RPGolClubManager::GetRangeIndex(f32 start, f32 end) {
-    f32 dist =
-        fn_8029E760(RPGolPlayerManager::GetInstance()->GetCurrentPlayer());
-    f32 t = RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(dist, 15.0f, 10.0f, 0.5f, 1.0f), 0.5f, 1.0f);
+// NOTE: The original has these two functions here, but the linker removed them,
+// because their only calls are inlined. The split in two is a guess.
+int RPGolClubManager::GetRangeIndex(f32 t, f32 start, f32 end) {
     int index = Lerp(t, start, end);
     f32 result = 0.5f * (start + end);
     if (index - 12.8f > result) {
         result = index - 12.8f;
     }
     return result;
+}
+
+f32 RPGolClubManager::GetRangeRate() {
+    f32 dist =
+        fn_8029E760(RPGolPlayerManager::GetInstance()->GetCurrentPlayer());
+    return RPGolUtlInline::Clamp(MapRange(dist, 15.0f, 10.0f, 0.5f, 1.0f), 0.5f,
+                                 1.0f);
 }
