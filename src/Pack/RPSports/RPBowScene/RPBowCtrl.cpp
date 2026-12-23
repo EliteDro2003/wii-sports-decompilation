@@ -308,14 +308,15 @@ static inline f32 GetStraightRate(f32 x) {
                    RPBowResourceManager::sInstance->pGlobalFile)
             ->rows[last][7];
     }
-    const f32& rLow =
-        static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->pGlobalFile)
-            ->rows[idx][7];
     return frac * (static_cast<RPBowExcelTable*>(
-                       RPBowResourceManager::sInstance->pGlobalFile)
+                       RPBowResourceManager::sInstance->GetGlobalFile())
                        ->rows[idx + 1][7] -
-                   rLow) +
-           rLow;
+                   static_cast<RPBowExcelTable*>(
+                       RPBowResourceManager::sInstance->GetGlobalFile())
+                       ->rows[idx][7]) +
+           static_cast<RPBowExcelTable*>(
+                       RPBowResourceManager::sInstance->GetGlobalFile())
+                       ->rows[idx][7];
 }
 
 // Reads the speed table at a fractional index
@@ -332,14 +333,15 @@ static inline f32 GetSpeedValue(f32 x) {
                    RPBowResourceManager::sInstance->pGlobalFile)
             ->values[last];
     }
-    const f32& rLow =
-        static_cast<RPBowExcelSpeeds*>(RPBowResourceManager::sInstance->pGlobalFile)
-            ->values[idx];
     return frac * (static_cast<RPBowExcelSpeeds*>(
-                       RPBowResourceManager::sInstance->pGlobalFile)
+                       RPBowResourceManager::sInstance->GetGlobalFile())
                        ->values[idx + 1] -
-                   rLow) +
-           rLow;
+                   static_cast<RPBowExcelSpeeds*>(
+                       RPBowResourceManager::sInstance->GetGlobalFile())
+                       ->values[idx]) +
+           static_cast<RPBowExcelSpeeds*>(
+                       RPBowResourceManager::sInstance->GetGlobalFile())
+                       ->values[idx];
 }
 
 RPBowSequenceActor::~RPBowSequenceActor() {}

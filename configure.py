@@ -1883,7 +1883,8 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowScene.cpp"),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowSound.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowObjManager.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowCamera.cpp"),
+            # Built without deferred inlining: functions and constants are in source order
+            Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowCamera.cpp", cflags=cflags_rp_box),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowAccAnalyzer.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowField.cpp"),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowPlayer.cpp",
