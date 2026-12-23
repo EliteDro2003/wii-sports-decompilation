@@ -1330,25 +1330,31 @@ static s16 __joinAccZBits(s16 high, s16 low) {
     return (s16)(high & ~0xFF) | (low & 0xC0);
 }
 
+static s16 __joinPixelBits(s16 high, s16 low) {
+    return (s16)((high & 0xFF) << 8) | (low & 0xFF);
+}
+
 static inline void __parseDpdEx(WPADStatusEx* pStatus, int index,
                                 const u8* pData) {
     DPDObject* pObj = &pStatus->obj[index];
     DPDObjEx* pExp = &pStatus->exp[index];
+    s16 x2, y2;
 
     pObj->x = __joinDpdBits(pData[0], (pData[2] & 0x30) << 4);
     pObj->y = DPD_MAX_Y - __joinDpdBits(pData[1], (pData[2] & 0xC0) << 2);
-    pExp->pixel = ((s16)((pData[7] & 0xFF) << 8) | pData[8]) << 6;
+    pExp->pixel = __joinPixelBits(pData[7], pData[8]) << 6;
     pExp->radius = pData[2] & 0x0F;
 
     pExp->range_x1 = (s8)pData[3] == -1 ? 0 : pData[3];
     pExp->range_y1 = (s8)pData[4] == -1 ? 0 : pData[4];
-    pExp->range_x2 = (s8)pData[5] == -1 ? 0 : pData[5];
-    pExp->range_y2 = (s8)pData[6] == -1 ? 0 : pData[6];
-
+    x2 = (s8)pData[5] == -1 ? 0 : pData[5];
+    pExp->range_x2 = x2;
+    y2 = (s8)pData[6] == -1 ? 0 : pData[6];
+    pExp->range_y2 = y2;
     pExp->range_x1 = pExp->range_x1 << 3;
     pExp->range_y1 = DPD_MAX_Y - (s16)(pExp->range_y1 << 3);
-    pExp->range_x2 = pExp->range_x2 << 3;
-    pExp->range_y2 = DPD_MAX_Y - (s16)(pExp->range_y2 << 3);
+    pExp->range_x2 = x2 << 3;
+    pExp->range_y2 = DPD_MAX_Y - (s16)(y2 << 3);
 
     pObj->size = PI * ((f32)pExp->radius * (f32)pExp->radius);
 
