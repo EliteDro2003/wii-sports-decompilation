@@ -1663,7 +1663,7 @@ config.libs = [
         "progress_category": "baseball",  # str | List[str]
         "objects": [
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbScene.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbSequenceVs.cpp"),
+            Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbSequenceVs.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbBall.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbField.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbAvatar.cpp"),
