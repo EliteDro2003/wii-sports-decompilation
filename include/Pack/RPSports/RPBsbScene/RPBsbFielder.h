@@ -50,6 +50,12 @@ public:
 
     virtual BOOL VF_0x18(); // at 0x18
 
+    void Start(f32 delay) {
+        mTimer = delay;
+        mStep = 0;
+        Insert(0x4000, NULL);
+    }
+
 public:
     int mStep;             // at 0x14
     f32 mTimer;            // at 0x18
@@ -99,7 +105,7 @@ public:
     /**
      * @brief Loads the glove and the gear
      */
-    void LoadGlove();
+    void LoadGlove() DECOMP_DONT_INLINE;
     /**
      * @brief Updates the model of the glove
      */
@@ -117,6 +123,10 @@ public:
      * @brief Makes the current position the last one, too
      */
     void ResetLastPos();
+    /**
+     * @brief Adds the velocity to the position
+     */
+    void CalcPos(f32 step);
 
     /**
      * @brief Runs to a position
@@ -222,7 +232,7 @@ public:
     /**
      * @brief Gets the chance to drop the ball
      */
-    f32 GetErrorRatio();
+    f32 GetErrorRatio() DECOMP_DONT_INLINE;
     /**
      * @brief Bounces the ball off the glove
      */
