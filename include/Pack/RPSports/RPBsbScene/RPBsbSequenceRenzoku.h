@@ -7,21 +7,84 @@
 //! @addtogroup rp_bsb
 //! @{
 
+// Forward declarations
+class RPBsbBatting2D;
+
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
-
 
 /**
  * @brief Swing control (training)
  */
 class RPBsbSequenceRenzoku : public RPBsbSequenceBase {
 public:
-    RPBsbSequenceRenzoku();
+    typedef RPUtlSequenceState<RPBsbSequenceRenzoku> RenzokuState;
 
-    // TODO: The overrides, states and members are not known yet.
+    enum { cBallObjNum = 50 };
+
+public:
+    RPBsbSequenceRenzoku();
+    virtual ~RPBsbSequenceRenzoku(); // at 0x8
+
+    virtual void CalcInit(); // at 0x14
+
+    virtual void Configure(RPBsbConfig* pConfig); // at 0x18
+    virtual void LoadResource();                  // at 0x1C
+    virtual void Reset();                         // at 0x20
+    virtual BOOL Update(f32 step);                // at 0x24
+    virtual void CalcView();                      // at 0x28
+    virtual void DrawOpa();                       // at 0x34
+    virtual void DrawShadow();                    // at 0x3C
+    virtual void Exit();                          // at 0x48
+    virtual u32 GetPhysicalScore();               // at 0x4C
+    virtual void StoreResult();                   // at 0x50
+
+    virtual void EnterMain();   // at 0x74
+    virtual void CalcMain();    // at 0x78
+    virtual void EnterFinish(); // at 0x7C
+    virtual void CalcFinish();  // at 0x80
+
+    virtual void CalcPlay(f32 step); // at 0x8C
+
+    virtual void EnterSetup();     // at 0x94
+    virtual void CalcSetup();      // at 0x98
+    virtual void EnterPitchWait(); // at 0x9C
+    virtual void CalcPitchWait();  // at 0xA0
+    virtual void EnterPitch();     // at 0xA4
+    virtual void CalcPitch();      // at 0xA8
+    virtual void EnterNextBall();  // at 0xAC
+    virtual void CalcNextBall();   // at 0xB0
 
 private:
-    char UNK_0x144[0x1E8 - 0x144];
+    void Setup();
+
+    /**
+     * @brief Moves all balls and the batter
+     */
+    void CalcBalls(f32 step);
+
+    /**
+     * @brief Plays the sound of a hit or a miss
+     *
+     * @param combo Hits in a row, or a negative value for a miss
+     */
+    void StartComboSound(int combo);
+
+private:
+    RenzokuState mSetupState;     // at 0x144
+    RenzokuState mPitchWaitState; // at 0x164, until the pitcher lets go
+    RenzokuState mPitchState;     // at 0x184, until the ball is hit or missed
+    RenzokuState mNextBallState;  // at 0x1A4
+
+    int unk1C4;                // at 0x1C4
+    RPBsbBatting2D* mpBatting; // at 0x1C8
+    RPBsbBall* mpBalls;        // at 0x1CC, array
+    int mBallCount;            // at 0x1D0
+    int mHitCount;             // at 0x1D4
+    int mCombo;                // at 0x1D8, hits in a row
+    int mMaxCombo;             // at 0x1DC
+    int mBallIdx;              // at 0x1E0, pitched ball
+    f32 mComboScore;           // at 0x1E4, sum of the hits in a row
 };
 
 //! @}
