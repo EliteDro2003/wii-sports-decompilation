@@ -20,7 +20,6 @@ class RPSysLytAnmObj;
 class RPBsbLytResult : public RPUtlLytFrameBase {
 public:
     RPBsbLytResult();
-    ~RPBsbLytResult();
 
     bool IsFinished() const;
 
@@ -28,6 +27,9 @@ public:
     virtual void Reset();                      // at 0xC
     virtual void Calc();                       // at 0x10
     virtual void Draw();                       // at 0x14
+
+    // The base class has no virtual destructor
+    virtual ~RPBsbLytResult(); // at 0x1C
 
     void Play();
     void Stop();
