@@ -170,7 +170,7 @@ public:
      * @param boxer Boxer, only used by the first sound
      * @param rate Strength (0 to 1)
      */
-    void PlayRateSe(int se, int boxer, f32 rate);
+    void PlayGroupSe(int se, int boxer, f32 rate);
     /**
      * @brief Plays one of the sounds that belong to no boxer
      */

@@ -190,6 +190,8 @@ private:
     };
 
     friend class ChangeDemo;
+    // Runs the plays of the match
+    friend class RPBsbJudgeSequence;
 
     int mBatTeam;                         // at 0x224
     int mScoreTeam;                       // at 0x228

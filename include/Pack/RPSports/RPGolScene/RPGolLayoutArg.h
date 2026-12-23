@@ -77,7 +77,7 @@ public:
     int mMode;                         // at 0x34, see EMode
     bool mIsHideMap;                   // at 0x38
     int mClub;                         // at 0x3C
-    u8 mSide;                          // at 0x40, 0 or 1 by the player's hand
+    bool mSide;                        // at 0x40, 0 or 1 by the player's hand
     u8 mBalls[SHOT_MAX];               // at 0x41
     f32 mWindSpeed;                    // at 0x4C
     f32 mPinDistance;                  // at 0x50
@@ -86,6 +86,7 @@ public:
     int mHoleNo;                       // at 0x5C
     int mPar;                          // at 0x60
     int mTargetPoint;                  // at 0x64
+    // Set when the ball is on the green (RPGolPlayerManager)
     bool mIsFeet;                      // at 0x68
     int mShotNo;                       // at 0x6C
     int mStartPoint;                   // at 0x70

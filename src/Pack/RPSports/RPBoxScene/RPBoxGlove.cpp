@@ -785,7 +785,7 @@ void RPBoxGlove::CalcMotion() {
                 break;
             case RPBoxBlendMgr::EMotion_7:
                 length = 20;
-                anm = SANDBAG_ANMS[mpBoxer->mpSandbag->mStateMgr2.GetState()];
+                anm = SANDBAG_ANMS[mpBoxer->mpSandbag->mGuideMgr.GetState()];
                 break;
             case RPBoxBlendMgr::EMotion_8:
                 flags |= EFlag_SaveMtx;

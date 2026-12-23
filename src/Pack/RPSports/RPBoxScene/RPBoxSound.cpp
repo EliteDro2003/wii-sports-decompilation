@@ -258,7 +258,7 @@ void RPBoxSound::PlayCount(u8 count, int players) {
     }
 }
 
-void RPBoxSound::PlayRateSe(int se, int boxer, f32 rate) {
+void RPBoxSound::PlayGroupSe(int se, int boxer, f32 rate) {
     if (se == 0) {
         if (mMode != EMode_Normal) {
             return;

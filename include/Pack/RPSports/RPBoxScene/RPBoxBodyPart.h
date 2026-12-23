@@ -146,6 +146,12 @@ class RPBoxHead : public RPBoxBodyPart {
 public:
     char unk148[0x270 - 0x148];
     RPUtlCollider* mpCollider; // at 0x270
+
+public:
+    /**
+     * @brief Sets the radius of the collider
+     */
+    void SetColliderKind(int kind);
 };
 
 /**

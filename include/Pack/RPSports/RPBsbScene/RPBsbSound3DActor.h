@@ -15,6 +15,8 @@
  */
 class RPBsbSound3DActor : public TRPSndStopObject<4> {
 public:
+    virtual ~RPBsbSound3DActor() {} // at 0x40
+
     /**
      * @brief Plays the sound of the ball hitting something
      *

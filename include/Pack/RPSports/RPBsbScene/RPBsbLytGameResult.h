@@ -9,6 +9,7 @@
 
 // Forward declarations
 class RPBsbJudge;
+class RPSysKokeshiIcon;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -21,16 +22,27 @@ public:
     RPBsbLytGameResult();
     virtual ~RPBsbLytGameResult(); // at 0x8
 
-    // TODO: The overrides are not known yet.
+    virtual void VF_0xC();  // at 0xC
+    virtual void VF_0x10(); // at 0x10
+    virtual void VF_0x14(); // at 0x14
+    virtual BOOL VF_0x18(); // at 0x18
+    virtual BOOL VF_0x1C(); // at 0x1C
+    virtual void VF_0x24(); // at 0x24
+    virtual void VF_0x28(); // at 0x28
 
     void Open(RPBsbJudge* pJudge);
     BOOL IsEnd() const;
 
+private:
+    void SetScores(RPBsbJudge* pJudge);
+    void SetNumber(int team, int idx, int num, bool visible);
+    void DrawIcons();
+    void OpenButton();
+
 public:
-    f32 unk2C; // at 0x2C
-    int mStep; // at 0x30
-    int unk34; // at 0x34, from RPBsbLytVsGame
-    int unk38; // at 0x38, from RPBsbLytVsGame
+    f32 mTimer;                   // at 0x2C
+    int mStep;                    // at 0x30
+    RPSysKokeshiIcon* mpIcons[2]; // at 0x34, from RPBsbLytVsGame
 };
 
 //! @}
