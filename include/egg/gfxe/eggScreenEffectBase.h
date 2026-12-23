@@ -91,7 +91,8 @@ protected:
     }
 
     static TextureBuffer* getBuffer(BufferType type) {
-        return spBufferSet[type].mpTexBuffer;
+        const EffectBuffer* pBuffer = &spBufferSet[type];
+        return pBuffer->mpTexBuffer;
     }
 
     static void setGlbFlag0(bool enable) {
