@@ -569,11 +569,6 @@ void RPBoxCtrlCpu::StateDodge(int step, f32 /* frame */, f32 stepFrame) {
     }
 }
 
-// NOTE: Not matching. At the start of case 3 the original loads mLastHand before
-// mpCtrl, in its own register (16 instructions, only order and registers). Own
-// locals for the hand or the rate, other orders, inline helpers for the arm and
-// const forms (about 80) did not change it. With the hand cast to u8 the order is
-// right, but the extsb is missing.
 void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     if (0.0f == frame) {
         mPunchCount = 0;
@@ -663,7 +658,8 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     case 3: {
         BOOL isMiss = FALSE;
         BOOL isHit = FALSE;
-        RPBoxArm* pArm = mpCtrl->mpBoxer->GetArm(mLastHand);
+        EHand hand = static_cast<EHand>(mLastHand);
+        RPBoxArm* pArm = mpCtrl->mpBoxer->GetArm(hand);
         f32 wait = 1.0f + 2.0f * RPBoxLerp(1.0f - GetRate(mParam.reaction),
                                            0.01f, 0.99f);
         f32 punchFrame = pArm->GetPunchFrame();
