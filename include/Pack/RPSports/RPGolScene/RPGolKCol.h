@@ -75,7 +75,7 @@ public:
     };
 
     //! Function that receives the prism list of an octree block
-    typedef void (RPGolKCol::*ListFunc)(const u16* pList);
+    typedef void (RPGolKCol::*ListFunc)(u16* pList);
 
 public:
     virtual ~RPGolKCol() {} // at 0x8
@@ -83,7 +83,7 @@ public:
     /**
      * @brief Uses a new collision file
      */
-    void Init(const RPGolKclHeader* pFile);
+    void Init(RPGolKclHeader* pFile);
 
     /**
      * @brief Gets the attribute of the next prism of the list
@@ -161,13 +161,13 @@ public:
     /**
      * @brief Tests whether the point is inside the outline of the prism
      */
-    BOOL IsInside(f32 margin) const;
+    BOOL IsInside(f32 margin);
     /**
      * @brief Gets the point on the plane of the prism
      */
-    RPGolVec3 GetGroundPos() const;
-    const RPGolVec3& GetNormal() const;
-    u16 GetAttribute() const;
+    RPGolVec3 GetGroundPos();
+    const RPGolVec3& GetNormal();
+    u16 GetAttribute();
 
     /**
      * @brief Finds the highest ground at a point
@@ -182,36 +182,36 @@ private:
                                const RPGolVec3& rEdge2, const RPGolVec3& rEdge,
                                f32 height);
     RPGolVec3 GetPlanePos(const RPGolVec2& rPos, const RPGolVec3& rVertex,
-                          const RPGolVec3& rNormal) const;
+                          const RPGolVec3& rNormal);
 
-    void MakeOutline(const RPGolKclPrism* pPrism, RPGolKclOutline* pOutline);
+    void MakeOutline(RPGolKclPrism* pPrism, RPGolKclOutline* pOutline);
 
-    const u16* FindBlock(const RPGolVec3& rPos) const;
+    u16* FindBlock(const RPGolVec3& rPos);
     void VisitSphere(const RPGolVec3& rPos, ListFunc pFunc, f32 radius);
-    void VisitBox(const u8* pBlock, u32 offset, ListFunc pFunc, u32 minX,
+    void VisitBox(u8* pBlock, u32 offset, ListFunc pFunc, u32 minX,
                   u32 minY, u32 minZ, u32 maxX, u32 maxY, u32 maxZ);
-    void VisitAll(const u8* pBlock, u32 offset, ListFunc pFunc);
-    void CollectList(const u16* pList);
+    void VisitAll(u8* pBlock, u32 offset, ListFunc pFunc);
+    void CollectList(u16* pList);
 
     void VisitColumn(const RPGolVec2& rPos);
-    void VisitColumn(const u8* pBlock, u32 offset, u32 shift, u32 x, u32 z);
-    void CollectColumnList(const u16* pList);
+    void VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z);
+    void CollectColumnList(u16* pList);
 
 protected:
     RPGolKclHeader mKcl;            // at 0x4
     RPGolVec3 mPos;                 // at 0x40, sphere of the walk
     RPGolVec2 mColumnPos;           // at 0x4C, column of the walk
     f32 mRadius;                    // at 0x54
-    const u16* mpList;              // at 0x58
+    u16* mpList;              // at 0x58
     int mPrismNum;                  // at 0x5C
     RPGolKclOutline* mpOutlines;    // at 0x60
-    const RPGolKclPrism* mpCupPrism; // at 0x64
+    RPGolKclPrism* mpCupPrism; // at 0x64
     RPGolVec3 mCupPos;              // at 0x68
     f32 mCupRadius;                 // at 0x74
     f32 mCupDepth;                  // at 0x78
     u16 mBuffer[LIST_MAX];          // at 0x7C
     u16* mpBufferEnd;               // at 0x27C
-    const u16* mpBufferList;        // at 0x280, one entry before the buffer
+    u16* mpBufferList;        // at 0x280, one entry before the buffer
     EListType mListType;            // at 0x284
     RPGolVec3 mSearchPos;           // at 0x288
     RPGolVec2 mSearchColumn;        // at 0x294
