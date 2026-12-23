@@ -268,23 +268,23 @@ static const char* parse_format(const char* format, ScanFormat* out) {
 
 int __sformatter(__ReadProc read, void* arg, const char* format, va_list args,
                  BOOL secure) {
-    int numRead = 0;
+    u32 uvalue;
     int numAssigned = 0;
-    int numConverted = 0;
+    int numRead = 0;
     BOOL failed = FALSE;
-    int c;
-    char* dst;
-    char* start;
-    int base;
     int received;
     int length;
+    long value;
+    int numConverted = 0;
+    char* dst;
+    BOOL fits;
+    char ch;
+    char* start;
+    int base;
+    u32 maxLength;
+    int c;
     BOOL negative;
     BOOL overflow;
-    BOOL fits;
-    u32 maxLength;
-    char ch;
-    long value;
-    u32 uvalue;
     s64 llvalue = 0;
     u64 ullvalue;
     long double real;
@@ -848,19 +848,17 @@ exit:
 
 int __StringRead(void* arg, int c, int action) {
     __InStr* in = (__InStr*)arg;
-    u8 next;
 
     switch (action) {
     case __GetChar: {
-        next = *in->next;
-
-        if ((char)next == '\0') {
+        if (*in->next == '\0') {
             in->at_end = TRUE;
             return EOF;
         }
 
+        c = (u8)*in->next;
         in->next++;
-        return next;
+        return c;
     }
 
     case __UngetChar: {
