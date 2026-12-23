@@ -1106,6 +1106,10 @@ public:
             }
             return flag;
         }
+        //! NOTE: Name is a guess
+        RPUtlCollider* GetCollider() const {
+            return mpCollider;
+        }
         bool IsFlag2(u32 flag) const {
             return mFlags2 & flag;
         }
