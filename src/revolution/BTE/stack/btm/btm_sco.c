@@ -350,6 +350,7 @@ void btm_sco_check_send_pkts (UINT16 sco_inx)
 }
 #endif /* BTM_SCO_HCI_INCLUDED == TRUE */
 
+#ifndef REVOLUTION
 /*******************************************************************************
 **
 ** Function         btm_route_sco_data
@@ -393,6 +394,7 @@ void  btm_route_sco_data(BT_HDR *p_msg)
     GKI_freebuf(p_msg);
 #endif
 }
+#endif
 
 
 
@@ -1314,6 +1316,52 @@ void btm_sco_acl_removed (BD_ADDR bda)
     }
 #endif
 }
+
+#ifdef REVOLUTION
+/*******************************************************************************
+**
+** Function         btm_route_sco_data
+**
+** Description      Route received SCO data.
+**
+** Returns          void
+**
+*******************************************************************************/
+void  btm_route_sco_data(BT_HDR *p_msg)
+{
+#if BTM_SCO_HCI_INCLUDED == TRUE
+    UINT16      sco_inx, handle;
+    UINT8       *p = (UINT8 *)(p_msg + 1) + p_msg->offset;
+    UINT8       pkt_size = 0;
+    UINT8       pkt_status = 0;
+
+    /* Extract Packet_Status_Flag and handle */
+    STREAM_TO_UINT16 (handle, p);
+    pkt_status = HCID_GET_EVENT(handle);
+    handle   = HCID_GET_HANDLE (handle);
+
+    STREAM_TO_UINT8 (pkt_size, p);
+
+    if ((sco_inx = btm_find_scb_by_handle(handle)) != BTM_MAX_SCO_LINKS )
+    {
+        /* send data callback */
+        if (!btm_cb.sco_cb.p_data_cb )
+            /* if no data callback registered,  just free the buffer  */
+            GKI_freebuf (p_msg);
+        else
+        {
+            (*btm_cb.sco_cb.p_data_cb)(sco_inx, p_msg, (tBTM_SCO_DATA_FLAG) pkt_status);
+        }
+    }
+    else /* no mapping handle SCO connection is active, free the buffer */
+    {
+        GKI_freebuf (p_msg);
+    }
+#else
+    GKI_freebuf(p_msg);
+#endif
+}
+#endif
 
 
 /*******************************************************************************
