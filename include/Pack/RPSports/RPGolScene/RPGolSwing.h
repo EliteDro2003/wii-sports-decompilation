@@ -199,10 +199,10 @@ public:
     f32 unk1B8;           // at 0x1B8
     int unk1BC;           // at 0x1BC
 
-private:
-    //! Limit of the excess of the power
+    //! Limit of the excess of the power, also used by the clubs
     static f32 sOverMax;
 
+private:
     static RPSysEffect* spDiaEffect;
     static RPSysEffect* spDotEffect;
     static bool sIsRestartEffect;
