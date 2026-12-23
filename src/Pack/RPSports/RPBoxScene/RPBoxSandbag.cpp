@@ -119,7 +119,7 @@ public:
         : mpRigid(pRigid), mpBag(pBag), mNo(no) {}
 
     virtual void VF_0xC();
-    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step);
 
 private:
@@ -128,16 +128,14 @@ private:
     u8 mNo;                      // at 0x68
 };
 
-// TODO: 22 instructions differ, the order of the first two vector operations.
-// 15 forms tried (operators, VEC3Add and VEC3Scale, declaration order).
-void RPBoxSandbagCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
-                                 f32 step) {
+void RPBoxSandbagCollider::OnHit(RPUtlCollider* pOther,
+                                 const RPUtlColliderHit* pHit, f32 step) {
+    const RPBoxColliderInfo* pInfo =
+        static_cast<RPBoxColliderInfo*>(pOther->GetUserData());
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3 push;
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
     nw4r::math::VEC3Scale(&push, &pHit->normal, step);
-    const RPBoxColliderInfo* pInfo =
-        static_cast<RPBoxColliderInfo*>(pOther->mpUserData);
 
     switch (pInfo->kind) {
     case RPBoxColliderInfo::EKind_Arm: {

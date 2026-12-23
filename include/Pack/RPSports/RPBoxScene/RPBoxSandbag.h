@@ -115,6 +115,9 @@ public:
         return mStateMgr.GetState() == EState_Hide &&
                mStateMgr.GetNextState() == static_cast<EState>(-1);
     }
+    bool IsAlive() const {
+        return mLife > 0.0f;
+    }
     BOOL IsWhole() const {
         return mStateMgr.GetState() != EState_Break &&
                mStateMgr.GetNextState() != EState_Break;
@@ -223,6 +226,13 @@ public:
      * @return Whether there is one
      */
     BOOL GetBagPos(nw4r::math::VEC3* pPos) const;
+
+    /**
+     * @brief Tests whether the guide has just changed
+     */
+    BOOL IsGuideChange() const {
+        return 0.0f == mGuideMgr.GetFrame();
+    }
 
     void UserDraw();
 

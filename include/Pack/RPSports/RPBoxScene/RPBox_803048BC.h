@@ -7,6 +7,9 @@
 //! @addtogroup rp_box
 //! @{
 
+// Forward declarations
+class RPBoxBoxer;
+
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
@@ -22,7 +25,7 @@ public:
     virtual ~RPBox_803048BC() {} // at 0x8
 
     void Reset();
-    void Calc();
+    void Calc(const RPBoxBoxer* pBoxer);
 };
 
 //! @}

@@ -298,7 +298,8 @@ RPBoxField::Rope::Rope(u8 no) : mNo(no) {
 }
 
 void RPBoxField::Collider::OnHit(RPUtlCollider* /* pOther */,
-                               RPUtlColliderHit* /* pHit */, f32 /* step */) {}
+                                 const RPUtlColliderHit* /* pHit */,
+                                 f32 /* step */) {}
 
 void RPBoxField::Collider::ClearHit() {
     mState = EState_None;

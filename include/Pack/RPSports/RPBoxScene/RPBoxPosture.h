@@ -129,6 +129,38 @@ public:
      * @brief Calculates the matrix again, without a new frame
      */
     void CalcMtx();
+
+    /**
+     * @brief Falls down
+     */
+    void Fall(f32 speed) {
+        mFallSpeed = speed;
+        mStateMgr.ChangeState(EState_Fall);
+    }
+    /**
+     * @brief Starts to get up
+     */
+    void GetUp(f32 speed) {
+        mGetUpSpeed = speed;
+        mStateMgr.ChangeState(EState_GetUp);
+    }
+    /**
+     * @brief Stands again, with all of the balance
+     */
+    bool IsUp() const {
+        return mStateMgr.GetState() == EState_Up;
+    }
+    void Stand() {
+        mBalance = 1.0f;
+        mStateMgr.ChangeState(EState_Stand);
+    }
+
+    /**
+     * @brief Raises the height of the next frame, if it is lower
+     */
+    void RaiseHeight(f32 height) {
+        mNextHeight = height > mNextHeight ? height : mNextHeight;
+    }
     /**
      * @brief Moves the boxer to where the rigid body is
      */
@@ -168,6 +200,9 @@ public:
 
     void SetBlendRatio(f32 ratio) {
         mComplementer.mRatio = ratio;
+    }
+    f32 GetBlendRatio() const {
+        return mComplementer.mRatio;
     }
 
 private:

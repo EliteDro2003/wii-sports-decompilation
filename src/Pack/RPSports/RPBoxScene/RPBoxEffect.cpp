@@ -448,7 +448,7 @@ void RPBoxEffect::Calc() {
 
     Frame frame;
     frame.Reset();
-    nw4r::math::VEC3Scale(&frame.dir, &mpBoxer->unkE0->unk1E8, 0.5f);
+    nw4r::math::VEC3Scale(&frame.dir, &mpBoxer->unkE0->mMove, 0.5f);
 
     if (mpBoxer->IsAction(13)) {
         if (mpBoxer->mNo == 2) {

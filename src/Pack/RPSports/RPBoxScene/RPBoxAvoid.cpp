@@ -21,7 +21,7 @@ public:
     }
     // Implicit destructor, at 0x8
 
-    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step); // at 0x1C
 
 private:
@@ -29,7 +29,7 @@ private:
 };
 
 void RPBoxAvoidCollider::OnHit(RPUtlCollider* /* pOther */,
-                               RPUtlColliderHit* /* pHit */, f32 /* step */) {}
+                               const RPUtlColliderHit* /* pHit */, f32 /* step */) {}
 
 void RPBoxAvoid::Calc(const nw4r::math::VEC3* pHeadPos,
                       const nw4r::math::MTX34* pMtx,

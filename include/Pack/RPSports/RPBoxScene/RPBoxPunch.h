@@ -21,6 +21,22 @@ struct RPBoxPose;
  */
 class RPBoxPunch {
 public:
+    int GetResult() const {
+        return mResult;
+    }
+    /**
+     * @brief Gets the progress of the stop after a hit
+     */
+    f32 GetStopRatio() const {
+        return unk108;
+    }
+    f32 GetHitRatio() const {
+        return mHitRatio;
+    }
+    f32 GetHitRatioMax() const {
+        return mHitRatioMax;
+    }
+
     /**
      * @brief Part of the punch
      */

@@ -108,14 +108,14 @@ RPBoxBallCollider::RPBoxBallCollider(RPBoxBall* pBall) : mpBall(pBall) {
 
 // TODO: The registers and order of the vector scaling differ, as in
 // RPBoxSandbagCollider::OnHit. 10 forms tried.
-void RPBoxBallCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
-                              f32 step) {
+void RPBoxBallCollider::OnHit(RPUtlCollider* pOther,
+                              const RPUtlColliderHit* pHit, f32 step) {
+    const RPBoxColliderInfo* pInfo =
+        static_cast<RPBoxColliderInfo*>(pOther->GetUserData());
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3 push;
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
     nw4r::math::VEC3Scale(&push, &pHit->normal, step);
-    const RPBoxColliderInfo* pInfo =
-        static_cast<RPBoxColliderInfo*>(pOther->mpUserData);
 
     switch (pInfo->kind) {
     case RPBoxColliderInfo::EKind_Arm: {
@@ -135,7 +135,7 @@ void RPBoxBallCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
                 if (mpBall->mPunchRatio > 0.0f) {
                     mpBall->mHitFlags |= RPBoxBall::EHitFlag_Punch;
                     static_cast<RPBoxArm*>(pInfo->pOwner)->mFlags |=
-                        RPBoxBodyPart::EFlag_3;
+                        RPBoxBodyPart::EFlag_HitBall;
                 }
             }
         }

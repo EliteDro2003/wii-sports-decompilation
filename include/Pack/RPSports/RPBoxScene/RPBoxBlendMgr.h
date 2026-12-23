@@ -63,6 +63,31 @@ public:
 
     void Calc();
 
+    void Reset() {
+        mMotionMgr.ChangeState(static_cast<EMotion>(-1));
+        mMotionMgr.Reset(EMotion_None);
+        mStateMgr.Reset(EState_None);
+        mFadeIn = mFadeOut = 0;
+        mLength = -1;
+        mRatio = 0.0f;
+        mSpeed = 1.0f;
+    }
+
+    /**
+     * @brief Starts another motion
+     */
+    void Start(EMotion motion) {
+        unk44 = mMotionMgr.GetState();
+        mMotionMgr.Reset(motion);
+    }
+
+    /**
+     * @brief Tests whether the motion has ended
+     */
+    BOOL IsEnd() const {
+        return mStateMgr.GetState() == EState_End;
+    }
+
     EMotion GetMotion() const {
         return mMotionMgr.GetState();
     }
