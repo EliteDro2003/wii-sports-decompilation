@@ -144,7 +144,9 @@ public:
  */
 class RPBoxHead : public RPBoxBodyPart {
 public:
-    char unk148[0x270 - 0x148];
+    char unk148[0x1E8 - 0x148];
+    nw4r::math::VEC3 unk1E8; // at 0x1E8, velocity (guess)
+    char unk1F4[0x270 - 0x1F4];
     RPUtlCollider* mpCollider; // at 0x270
 
 public:
