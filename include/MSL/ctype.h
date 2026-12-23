@@ -104,6 +104,30 @@ extern const wchar_t __wupper_mapC[256];
 
 extern __Locale _current_locale;
 
+inline int isalpha(int x) {
+    return (x < 0 || x >= 256)
+               ? 0
+               : (&_current_locale)->cmap->ctype_table[x] & __CTYPE_ALPHA;
+}
+
+inline int isdigit(int x) {
+    return (x < 0 || x >= 256)
+               ? 0
+               : (&_current_locale)->cmap->ctype_table[x] & __CTYPE_DIGIT;
+}
+
+inline int isspace(int x) {
+    return (x < 0 || x >= 256)
+               ? 0
+               : (&_current_locale)->cmap->ctype_table[x] & __CTYPE_SPACE;
+}
+
+inline int isxdigit(int x) {
+    return (x < 0 || x >= 256)
+               ? 0
+               : (&_current_locale)->cmap->ctype_table[x] & __CTYPE_XDIGIT;
+}
+
 inline int tolower(int x) {
     return (x < 0 || x >= 256)
                ? x
