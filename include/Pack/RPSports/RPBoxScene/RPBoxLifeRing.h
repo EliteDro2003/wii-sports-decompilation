@@ -11,97 +11,13 @@
 //! @{
 
 // Forward declarations
+class RPBoxLifeRingLight;
 class RPGrpCamera;
 class RPGrpView;
 class RPSysEffect;
 
 // NOTE: Only the name RPBoxLifeRing is official (from the unit name). The rest
 // are guesses.
-
-/**
- * @brief One of the lights around the life ring
- */
-class RPBoxLifeRingLight : public RP_DEBUG_STUB_1 {
-public:
-    /**
-     * @brief States of the light, the first two are also effect indices
-     */
-    enum EState {
-        EState_On,
-        EState_Blink,
-        EState_Off,
-
-        EState_EffectMax = EState_Off
-    };
-
-    /**
-     * @brief Effects of a change
-     */
-    enum ESwitch { ESwitch_On, ESwitch_Off, ESwitch_Max };
-
-public:
-    // Implicit destructor, at 0x8
-    virtual void LoadResource(u32 drawSceneID, int side); // at 0xC
-
-    void Reset();
-    /**
-     * @brief Updates the effects of a change
-     */
-    void CalcSwitch();
-    /**
-     * @brief Updates the effect of the current state
-     */
-    void CalcState();
-
-    /**
-     * @brief Changes the state
-     *
-     * @param state New state
-     * @param isSwitch Whether to play the effect of the change
-     */
-    void ChangeState(EState state, BOOL isSwitch);
-
-    void SetAlpha(u8 alpha);
-    void SetDraw(BOOL enable);
-
-    void SetVisible(bool visible) {
-        mIsVisible = visible;
-    }
-    void SetScale(f32 scale) {
-        mScale = scale;
-    }
-    void SetMtx(const nw4r::math::MTX34& rMtx) {
-        mMtx = rMtx;
-    }
-    void SetOnPos(nw4r::math::VEC3 pos) {
-        mOnPos.x = pos.x;
-        mOnPos.y = pos.y;
-        mOnPos.z = pos.z;
-    }
-    void SetOffPos(nw4r::math::VEC3 pos) {
-        mOffPos.x = pos.x;
-        mOffPos.y = pos.y;
-        mOffPos.z = pos.z;
-    }
-    void SetRotate(nw4r::math::VEC3 rotate) {
-        mRotate.x = rotate.x;
-        mRotate.y = rotate.y;
-        mRotate.z = rotate.z;
-    }
-
-private:
-    nw4r::math::MTX34 mMtx;         // at 0x4
-    bool mIsVisible;                // at 0x34
-    nw4r::math::VEC3 mOnPos;        // at 0x38, of the "turn on" effect
-    nw4r::math::VEC3 mRotate;       // at 0x44
-    u8 mAlpha;                      // at 0x50
-    f32 mScale;                     // at 0x54
-    EState mState;                  // at 0x58
-    char unk5C[0x60 - 0x5C];
-    nw4r::math::VEC3 mOffPos;       // at 0x60, of the "turn off" effect
-    RPSysEffect** mppEffects;       // at 0x6C, see EState
-    RPSysEffect** mppSwitchEffects; // at 0x70, see ESwitch
-};
 
 /**
  * @brief Ring of lights that shows how much life is left
@@ -210,6 +126,89 @@ private:
     int mLight;                             // at 0x8C, next light to change
     int mLightEnd;                          // at 0x90
     int mSound;                             // at 0x94, see ESound
+};
+
+/**
+ * @brief One of the lights around the life ring
+ */
+class RPBoxLifeRingLight : public RP_DEBUG_STUB_1 {
+public:
+    /**
+     * @brief States of the light, the first two are also effect indices
+     */
+    enum EState {
+        EState_On,
+        EState_Blink,
+        EState_Off,
+
+        EState_EffectMax = EState_Off
+    };
+
+    /**
+     * @brief Effects of a change
+     */
+    enum ESwitch { ESwitch_On, ESwitch_Off, ESwitch_Max };
+
+public:
+    // Implicit destructor, at 0x8
+    virtual void LoadResource(u32 drawSceneID, int side); // at 0xC
+
+    void Reset();
+    /**
+     * @brief Updates the effects of a change
+     */
+    void CalcSwitch();
+    /**
+     * @brief Updates the effect of the current state
+     */
+    void CalcState();
+
+    /**
+     * @brief Changes the state
+     *
+     * @param state New state
+     * @param isSwitch Whether to play the effect of the change
+     */
+    void ChangeState(EState state, BOOL isSwitch);
+
+    void SetAlpha(u8 alpha);
+    void SetDraw(BOOL enable);
+
+    void SetVisible(bool visible) {
+        mIsVisible = visible;
+    }
+    void SetScale(f32 scale) {
+        mScale = scale;
+    }
+    void SetMtx(const nw4r::math::MTX34& rMtx) {
+        mMtx = rMtx;
+    }
+    void SetSwitchPos(nw4r::math::VEC3 onPos, nw4r::math::VEC3 offPos) {
+        mOnPos.x = onPos.x;
+        mOnPos.y = onPos.y;
+        mOnPos.z = onPos.z;
+        mOffPos.x = offPos.x;
+        mOffPos.y = offPos.y;
+        mOffPos.z = offPos.z;
+    }
+    void SetRotate(nw4r::math::VEC3 rotate) {
+        mRotate.x = rotate.x;
+        mRotate.y = rotate.y;
+        mRotate.z = rotate.z;
+    }
+
+private:
+    nw4r::math::MTX34 mMtx;         // at 0x4
+    bool mIsVisible;                // at 0x34
+    nw4r::math::VEC3 mOnPos;        // at 0x38, of the "turn on" effect
+    nw4r::math::VEC3 mRotate;       // at 0x44
+    u8 mAlpha;                      // at 0x50
+    f32 mScale;                     // at 0x54
+    EState mState;                  // at 0x58
+    char unk5C[0x60 - 0x5C];
+    nw4r::math::VEC3 mOffPos;       // at 0x60, of the "turn off" effect
+    RPSysEffect** mppEffects;       // at 0x6C, see EState
+    RPSysEffect** mppSwitchEffects; // at 0x70, see ESwitch
 };
 
 //! @}
