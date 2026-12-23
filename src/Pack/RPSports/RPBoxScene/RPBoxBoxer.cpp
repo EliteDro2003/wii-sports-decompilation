@@ -2188,8 +2188,8 @@ void RPBoxHead::VF_0x1C() {
         if (mNodFrame >= mNodLength) {
             mNodFrame = -1.0f;
         } else {
-            f32 frame = mNodFrame / mNodLength;
-            f32 ratio = sNodCurve.Get(frame);
+            f32 length = mNodLength;
+            f32 ratio = sNodCurve.Get(mNodFrame / length);
             if (ratio < 0.0f) {
                 ratio = 0.0f;
             } else if (ratio > 1.0f) {
