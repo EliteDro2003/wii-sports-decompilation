@@ -150,7 +150,11 @@ typedef void (*tBTU_EVENT_CALLBACK)(BT_HDR *p_hdr);
 
 /* eL2CAP Info Request and other proto cmds timer */
 #define BTU_TTYPE_L2CAP_FCR_ACK     78
+#ifdef REVOLUTION
+#define BTU_TTYPE_L2CAP_INFO        73  /* The name is guessed: l2c_process_timeout does nothing for it */
+#else
 #define BTU_TTYPE_L2CAP_INFO        79
+#endif
 
 /* BTU internal for BR/EDR and AMP HCI command timeout (reserve up to 3 AMP controller) */
 #ifdef REVOLUTION
