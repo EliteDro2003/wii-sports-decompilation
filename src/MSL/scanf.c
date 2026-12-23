@@ -298,9 +298,9 @@ int __sformatter(__ReadProc read, void* arg, const char* format, va_list args,
 
     while ((c = *s) != '\0') {
         if (isspace(c)) {
-            while (isspace(*++s)) {
-                ;
-            }
+            do {
+                c = *++s;
+            } while (isspace(c));
 
             if (!failed) {
                 while (isspace(ch = GET_CHAR())) {
@@ -483,6 +483,9 @@ int __sformatter(__ReadProc read, void* arg, const char* format, va_list args,
                 } else {
                     numRead += length;
 
+                    // Not matching: the original loads the size again for the
+                    // second test. Nested, joined, switch and conditional
+                    // forms were tried.
                     if (negative) {
                         if (f.size == SIZE_LONG_LONG) {
                             ullvalue = -ullvalue;
