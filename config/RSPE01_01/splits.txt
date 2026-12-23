@@ -2437,7 +2437,7 @@ revolution/DVD/dvd_broadway.c:
 revolution/SI/SIBios.c:
 	.text       start:0x80140554 end:0x8014155C
 	.data       start:0x803B7190 end:0x803B7200
-	.bss        start:0x8047A3C0 end:0x8047A620
+	.bss        start:0x8047A400 end:0x8047A620
 	.sdata      start:0x804BD9A0 end:0x804BD9A8
 	.sbss       start:0x804BF3D8 end:0x804BF3E8
 
