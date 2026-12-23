@@ -467,17 +467,15 @@ static void __InitRandom(void) {
 }
 
 static u8 __RotateRight(u8 value, u8 shift) {
-    return value << (8 - shift) | value >> shift;
+    u8 bits = shift % 8;
+    return value >> bits | value << (8 - bits);
 }
 
 static u8 __RotateLeft(u8 value, u8 shift) {
-    return value << shift | value >> (8 - shift);
+    u8 bits = shift % 8;
+    return value << bits | value >> (8 - bits);
 }
 
-// The two key functions do not match yet. The code is right, but the compiler
-// schedules the six key[] lines in another order. Tried: other types and
-// operand orders in the rotate helpers, one helper for a whole line, and
-// temporaries for the value and the shift.
 void WPADiCreateKey(s32 chan) {
     WPADCB* p = _wpdcb[chan];
     u8 random[10];
@@ -511,18 +509,18 @@ void WPADiCreateKey(s32 chan) {
 
     enabled = OSDisableInterrupts();
 
-    key[0] = (__RotateRight(base[offset] ^ tb[random[5]], tb[random[2]] % 8) -
+    key[0] = (__RotateRight(base[offset] ^ tb[random[5]], tb[random[2]]) -
               tb[random[9]]) ^ tb[random[4]];
     key[1] = (__RotateRight(base[offset + 1] ^ tb[random[1]],
-                            tb[random[0]] % 8) - tb[random[5]]) ^ tb[random[7]];
+                            tb[random[0]]) - tb[random[5]]) ^ tb[random[7]];
     key[2] = (__RotateRight(base[offset + 2] ^ tb[random[6]],
-                            tb[random[8]] % 8) - tb[random[2]]) ^ tb[random[0]];
+                            tb[random[8]]) - tb[random[2]]) ^ tb[random[0]];
     key[3] = (__RotateRight(base[offset + 3] ^ tb[random[4]],
-                            tb[random[7]] % 8) - tb[random[3]]) ^ tb[random[2]];
+                            tb[random[7]]) - tb[random[3]]) ^ tb[random[2]];
     key[4] = (__RotateRight(base[offset + 4] ^ tb[random[1]],
-                            tb[random[6]] % 8) - tb[random[3]]) ^ tb[random[4]];
+                            tb[random[6]]) - tb[random[3]]) ^ tb[random[4]];
     key[5] = (__RotateRight(base[offset + 5] ^ tb[random[7]],
-                            tb[random[8]] % 8) - tb[random[5]]) ^ tb[random[9]];
+                            tb[random[8]]) - tb[random[5]]) ^ tb[random[9]];
     DEBUGPrint("key : %d %d %d %d %d %d \n", key[0], key[1], key[2], key[3],
                key[4], key[5]);
 
@@ -598,22 +596,22 @@ void WPADiCreateKeyFor3rd(s32 chan) {
 
     enabled = OSDisableInterrupts();
 
-    key[0] = (__RotateLeft(base3[offset] ^ tb3[random[0]], tb3[random[1]] % 8) +
+    key[0] = (__RotateLeft(base3[offset] ^ tb3[random[0]], tb3[random[1]]) +
               tb3[random[6]]) ^ tb3[random[7]];
     key[1] = (__RotateLeft(base3[offset + 1] ^ tb3[random[4]],
-                           tb3[random[2]] % 8) + tb3[random[3]]) ^
+                           tb3[random[2]]) + tb3[random[3]]) ^
                                tb3[random[1]];
     key[2] = (__RotateLeft(base3[offset + 2] ^ tb3[random[2]],
-                           tb3[random[8]] % 8) + tb3[random[4]]) ^
+                           tb3[random[8]]) + tb3[random[4]]) ^
                                tb3[random[5]];
     key[3] = (__RotateLeft(base3[offset + 3] ^ tb3[random[6]],
-                           tb3[random[9]] % 8) + tb3[random[7]]) ^
+                           tb3[random[9]]) + tb3[random[7]]) ^
                                tb3[random[0]];
     key[4] = (__RotateLeft(base3[offset + 4] ^ tb3[random[5]],
-                           tb3[random[4]] % 8) + tb3[random[8]]) ^
+                           tb3[random[4]]) + tb3[random[8]]) ^
                                tb3[random[1]];
     key[5] = (__RotateLeft(base3[offset + 5] ^ tb3[random[9]],
-                           tb3[random[3]] % 8) + tb3[random[8]]) ^
+                           tb3[random[3]]) + tb3[random[8]]) ^
                                tb3[random[5]];
     DEBUGPrint("key : %d %d %d %d %d %d \n", key[0], key[1], key[2], key[3],
                key[4], key[5]);
