@@ -18,7 +18,7 @@ public:
     RPGolTee();
     virtual ~RPGolTee() {} // at 0x8
 
-    void SetPlacement(const Placement* pPlacement);
+    void SetPlacement(Placement* pPlacement);
     void Calc();
 
 private:

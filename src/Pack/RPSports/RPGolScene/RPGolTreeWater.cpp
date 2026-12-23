@@ -3,7 +3,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolResourceManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolString.h>
 
-void RPGolTreeWater::Create(const Placement* pPlacement, int unused, int no) {
+void RPGolTreeWater::Create(Placement* pPlacement, int unused, int no) {
     RPGrpHandle handle = RPGolResourceManager::createModel(
         RPGolString::GetInstance()->FormatFixed(0, "G3D/glf_tree%d.brres", no),
         RPGolResourceManager::EArchive_GameCommon);

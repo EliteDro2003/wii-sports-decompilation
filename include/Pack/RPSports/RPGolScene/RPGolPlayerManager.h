@@ -36,9 +36,16 @@ public:
      * @param player Player that takes the shot
      */
     void SetupShot(int player);
+    /**
+     * @brief Draws in the opaque pass of the main view
+     */
+    void DrawOpa();
 
     RPGolPlayer* GetCurrentPlayer() const {
         return mpCurrentPlayer;
+    }
+    int GetScore(int player) const {
+        return mPlayers[player].mScore;
     }
 
 private:

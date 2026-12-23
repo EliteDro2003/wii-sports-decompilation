@@ -9,6 +9,7 @@
 
 // Forward declarations
 class RPGolCameraBase;
+struct RPGolVec3;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -48,7 +49,32 @@ public:
      */
     void SetupShot(int player);
 
+    /**
+     * @brief Draws the flare of the sun
+     */
+    void DrawSun();
+    /**
+     * @brief Draws in the opaque pass of the main view
+     */
+    void DrawOpa();
+    /**
+     * @brief Draws over the map view
+     */
+    void DrawMap();
+    /**
+     * @brief Draws over the small view (empty)
+     */
+    void DrawSmall();
+
     void fn_80292678(RPGolCameraBase* pCamera);
+
+    /**
+     * @brief Gets the position of the pin (or of the target)
+     */
+    const RPGolVec3& GetPinPos() const;
+
+    //! Archive path of the material settings
+    static const char* MODEL_MISC_FILE;
 
 private:
     virtual ~RPGolFieldManager(); // at 0x8

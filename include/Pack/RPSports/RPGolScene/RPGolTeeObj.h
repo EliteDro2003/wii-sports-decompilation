@@ -15,7 +15,7 @@
  */
 class RPGolTeeObj : public RPGolModel {
 public:
-    void Create(const Placement* pPlacement, int unused);
+    void Create(Placement* pPlacement, int unused);
 };
 
 //! @}
