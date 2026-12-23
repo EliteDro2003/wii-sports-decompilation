@@ -67,7 +67,7 @@ public:
     virtual void LoadResource(); // at 0xC
     virtual void Reset();        // at 0x10
 
-    void CalcArm(const RPBoxArm* pArm);
+    void CalcArm(RPBoxArm* pArm);
 
     const nw4r::math::MTX34& GetMtx() const {
         return mMtx;
