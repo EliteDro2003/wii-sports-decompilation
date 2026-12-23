@@ -693,6 +693,15 @@ static const f32 sArmHitParam[] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 //! Same, for the floor
 static const f32 sFloorHitParam[] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 
+//! Guard position, from the tilt of the controller: up, down
+static RPBoxCurve sGuardUpCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.0f);
+static RPBoxCurve sGuardDownCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.0f);
+//! End of a punch, from the tilt of the controller: up, down
+static RPBoxCurve sPunchUpCurve(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+static RPBoxCurve sPunchDownCurve(0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f);
+//! End of a punch, from the distance and from the lean to the side
+static RPBoxCurve sPunchNearCurve(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.5f);
+static RPBoxCurve sPunchLeanCurve(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
 //! Movement of a nod
 static RPBoxCurve sNodCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.5f);
 
@@ -796,6 +805,8 @@ void RPBoxHead::Calc() {
     RPBoxBodyPart::Calc();
 }
 
+// TODO: This contains the formula of RPBoxCurve::Calc, which does not match
+// inline yet.
 void RPBoxHead::VF_0x1C() {
     RPBoxBodyPart::VF_0x1C();
     PSMTXIdentity(mPoseMtx);
@@ -1225,6 +1236,7 @@ void RPBoxBody::LoadResource() {
     mpBlendHit->LoadResource();
 }
 
+// TODO: 14 instructions differ, the registers of three constants.
 void RPBoxBody::Reset() {
     RPBoxBodyPart::Reset();
 
@@ -1300,6 +1312,8 @@ inline f32 GetSignCurve(const RPBoxCurve& rCurve, f32 value) {
            rCurve.Get(nw4r::math::FAbs(value));
 }
 
+// TODO: This contains the formula of RPBoxCurve::Calc, which does not match
+// inline yet.
 void RPBoxBody::Calc() {
     RPBoxBodyPart::Calc();
 
@@ -1447,6 +1461,8 @@ void RPBoxBody::ClearHit() {
 
 void RPBoxBody::CalcSpring() {}
 
+// TODO: 18 instructions differ, a swap of two registers in the last loop.
+// 15 forms tried (getters, locals, pointer loop, type of the counter).
 void RPBoxBody::CalcPose() {
     RPBoxBodyPart::CalcPose();
 
@@ -1516,9 +1532,16 @@ void RPBoxBody::CalcMtx() {
     CalcFront();
 }
 
+/**
+ * @brief Gets the position of the rigid body of a part
+ */
+inline const nw4r::math::VEC3& GetRigidPos(const RPBoxBodyPart* pPart) {
+    return pPart->unk140->mPos;
+}
+
 void RPBoxBody::CalcWaist() {
-    RPUtlRigid* pLeg0 = mpBoxer->mpLegs[0]->unk140;
-    RPUtlRigid* pLeg1 = mpBoxer->mpLegs[1]->unk140;
+    const nw4r::math::VEC3& rPos0 = GetRigidPos(mpBoxer->mpLegs[0]);
+    const nw4r::math::VEC3& rPos1 = GetRigidPos(mpBoxer->mpLegs[1]);
 
     nw4r::math::VEC3 axisX;
     nw4r::math::VEC3 axisY;
@@ -1526,14 +1549,14 @@ void RPBoxBody::CalcWaist() {
     GetAxis(&axisY, mMtx, 1);
 
     nw4r::math::VEC3 side;
-    nw4r::math::VEC3Sub(&side, &pLeg0->mPos, &pLeg1->mPos);
+    nw4r::math::VEC3Sub(&side, &rPos0, &rPos1);
     f32 length = PSVECMag(side);
     if (length > 0.0f) {
         nw4r::math::VEC3Scale(&side, &side, 1.0f / length);
 
         nw4r::math::VEC3 up;
         nw4r::math::VEC3 center;
-        nw4r::math::VEC3Add(&center, &pLeg0->mPos, &pLeg1->mPos);
+        nw4r::math::VEC3Add(&center, &rPos0, &rPos1);
         nw4r::math::VEC3Scale(&center, &center, 0.5f);
         nw4r::math::VEC3Sub(&up, &unk140->mPos, &center);
         length = PSVECMag(up);
@@ -1573,6 +1596,8 @@ inline void ProjectPlane(nw4r::math::VEC3* pPos,
     pPos->z -= depth * rNormal.z;
 }
 
+// TODO: 34 instructions differ, the order of the sums of the position.
+// 10 forms tried (helpers that add, order of the locals).
 void RPBoxBody::CalcFront() {
     nw4r::math::MTX34 mtx;
     nw4r::math::MTX34 invMtx;
@@ -2786,16 +2811,6 @@ BOOL RPBoxArm::IsCollide() {
     return mPunchMgr.GetState() != EPunch_Back;
 }
 
-//! Guard position, from the tilt of the controller: up, down
-static RPBoxCurve sGuardUpCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.0f);
-static RPBoxCurve sGuardDownCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.0f);
-//! End of a punch, from the tilt of the controller: up, down
-static RPBoxCurve sPunchUpCurve(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
-static RPBoxCurve sPunchDownCurve(0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f);
-//! End of a punch, from the distance and from the lean to the side
-static RPBoxCurve sPunchNearCurve(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.5f);
-static RPBoxCurve sPunchLeanCurve(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
-
 /**
  * @brief Moves a point onto a plane, see ProjectPlane
  */
@@ -2807,6 +2822,8 @@ inline void GetPlanePoint(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rPos,
     pOut->z = rPos.z - depth * rNormal.z;
 }
 
+// TODO: This contains the formula of RPBoxCurve::Calc, which does not match
+// inline yet.
 void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
                             const nw4r::math::VEC3* pTilt) {
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -2944,6 +2961,8 @@ inline void AddTurn(f32* pTurn, const f32& add) {
     *pTurn = RPBoxWrapTurn(*pTurn + add);
 }
 
+// TODO: 30 instructions differ: the order of the first loads and the register of
+// 1.0f. 15 forms tried (locals, helpers, order of the axes).
 void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
     RPBoxBoxer* pBoxer = mpBoxer;
     const RPBoxGuardParam& rParam = pBoxer->mGuardParam;
@@ -3010,6 +3029,9 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
 // the array is in .rodata, so it is larger than 8 bytes.
 static const f32 sLeanReach[] = {4.0f, 7.0f, 0.0f};
 
+// TODO: This contains the formula of RPBoxCurve::Calc, which does not match
+// inline yet. The original also reads the lean again for each
+// test, and picks the side of the lean with a branch.
 void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) {
     RPBoxBoxer* pBoxer = mpBoxer;
     nw4r::math::VEC3 pos(mShoulderPos.x, mGuardPos.y, mGuardPos.z);
