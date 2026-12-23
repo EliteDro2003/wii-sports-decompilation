@@ -1125,7 +1125,7 @@ config.libs = [
             Object(Matching, "revolution/NWC24/NWC24Utils.c"),
             Object(Matching, "revolution/NWC24/NWC24Manage.c"),
             Object(Matching, "revolution/NWC24/NWC24MsgObj.c"),
-            Object(NonMatching, "revolution/NWC24/NWC24MBoxCtrl.c"),
+            Object(Matching, "revolution/NWC24/NWC24MBoxCtrl.c"),
             Object(Matching, "revolution/NWC24/NWC24Mime.c"),
             Object(Matching, "revolution/NWC24/NWC24Parser.c"),
             Object(Matching, "revolution/NWC24/NWC24MsgCommit.c"),
