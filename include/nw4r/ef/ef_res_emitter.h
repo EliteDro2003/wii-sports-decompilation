@@ -152,6 +152,32 @@ struct EmitterDrawSetting {
         AHEAD_DIR_EMITTER_DESIGN,
         AHEAD_DIR_PARTICLE,
         AHEAD_DIR_PARTICLE_BOTH = 6,
+
+        // Stripe
+        AHEAD_ST_SPEED = 0,
+        AHEAD_ST_EMITTER_CENTER,
+        AHEAD_ST_EMITTER_DESIGN,
+        AHEAD_ST_PARTICLE,
+        AHEAD_ST_PARTICLE_BOTH = 6,
+    };
+
+    // The stripe strategies pack three settings into typeOption2.
+    // The names are guesses.
+    enum StripeOption {
+        STRIPE_CONNECT_NONE = 0,
+        STRIPE_CONNECT_RING = 1,
+        STRIPE_CONNECT_EMITTER = 2,
+        STRIPE_CONNECT_MASK = 7,
+
+        STRIPE_INITIAL_AXIS_EMITTER_Y = 0 << 3,
+        STRIPE_INITIAL_AXIS_X = 1 << 3,
+        STRIPE_INITIAL_AXIS_Z = 2 << 3,
+        STRIPE_INITIAL_AXIS_XYZ = 3 << 3,
+        STRIPE_INITIAL_AXIS_MASK = 7 << 3,
+
+        STRIPE_TEXMAP_STRETCH = 0 << 6,
+        STRIPE_TEXMAP_REPEAT = 1 << 6,
+        STRIPE_TEXMAP_MASK = 3 << 6,
     };
 
     enum OptionTypeCommon { TYPE_CMN_NORMAL, TYPE_CMN_CROSS };
