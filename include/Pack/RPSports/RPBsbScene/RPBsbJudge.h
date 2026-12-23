@@ -100,6 +100,10 @@ public:
      * @brief Gets where a home run ball will land
      */
     RPUtlVec3 GetLandingPos();
+    /**
+     * @brief Tests whether the ball is in the strike zone (guessed name)
+     */
+    BOOL IsStrike(RPBsbBall* pBall);
 
     // TODO: The states and members are not known yet.
 
