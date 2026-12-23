@@ -101,7 +101,7 @@ public:
      *
      * @param rOffset Offset of the point from the center
      */
-    EGG::Vector3f GetSpinVelocity(const EGG::Vector3f& rOffset);
+    EGG::Vector3f GetSpinVelocity(const EGG::Vector3f& rOffset) const;
 
     /**
      * @brief Computes the velocity changes from a contact

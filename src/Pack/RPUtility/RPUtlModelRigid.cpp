@@ -415,11 +415,8 @@ void RPSportsUtlModelRigid::CalcContact(EGG::Vector3f* pLinVel,
     *pAngVel = localArm.cross(localVel) / mInertia;
 }
 
-// TODO: The original schedules the first three loads before the prologue stores.
-// Tried: the other matrix helpers, zero without the reference, setBase, and the
-// cross product without a local. Also the matrix constructor and SetMtx12.
 EGG::Vector3f
-RPSportsUtlModelRigid::GetSpinVelocity(const EGG::Vector3f& rOffset) {
+RPSportsUtlModelRigid::GetSpinVelocity(const EGG::Vector3f& rOffset) const {
     nw4r::math::MTX34 mtx;
     const EGG::Vector3f& z0 = EGG::Vector3f::zero;
     SetMtx12R(&mtx, z0.z, z0.y, z0.x, mAxisZ.z, mAxisZ.y, mAxisZ.x, mAxisY.z, mAxisY.y, mAxisY.x, mAxisX.z, mAxisX.y, mAxisX.x);
