@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Add the request for the state of the ACL queues
+ *      - Do not check in_use when a device is removed
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2005-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -179,7 +192,11 @@ void bta_hh_sm_execute(tBTA_HH_DEV_CB *p_cb, UINT16 event, tBTA_HH_DATA * p_data
     tBTA_HH_EVT     cback_event = 0;
 #if BTA_HH_DEBUG == TRUE
     tBTA_HH_STATE   in_state ;
+#ifdef REVOLUTION
+#define debug_event event /* the second trace shows the masked event */
+#else
     UINT16          debug_event = event;
+#endif
 #endif
 
     memset(&cback_data, 0, sizeof(tBTA_HH));
@@ -314,6 +331,11 @@ BOOLEAN bta_hh_hdl_event(BT_HDR *p_msg)
             bta_hh_disc_cmpl();
             break;
 
+#ifdef REVOLUTION
+        case BTA_HH_API_GET_ACL_Q_EVT:
+            bta_hh_get_acl_q_info();
+            break;
+#endif
         default:
             /* all events processed in state machine need to find corresponding
                 CB before proceed */
@@ -331,6 +353,7 @@ BOOLEAN bta_hh_hdl_event(BT_HDR *p_msg)
                 else /* else remove device by handle */
                 {
                     index = bta_hh_cb.cb_index[p_msg->layer_specific];
+#ifndef REVOLUTION
 // btla-specific ++
                     /* If BT disable is done while the HID device is connected and Link_Key uses unauthenticated combination
                       * then we can get into a situation where remove_bonding is called with the index set to 0 (without getting
@@ -342,6 +365,7 @@ BOOLEAN bta_hh_hdl_event(BT_HDR *p_msg)
                            index = BTA_HH_MAX_KNOWN;
                     }
 // btla-specific --
+#endif
                 }
             }
             else if (p_msg->layer_specific < BTA_HH_MAX_KNOWN )
@@ -405,6 +429,10 @@ static char *bta_hh_evt_code(tBTA_HH_INT_EVT evt_code)
         return "BTA_HH_API_GET_DSCP_EVT";
     case BTA_HH_OPEN_CMPL_EVT:
         return "BTA_HH_OPEN_CMPL_EVT";
+#ifdef REVOLUTION
+    case BTA_HH_API_GET_ACL_Q_EVT:
+        return "BTA_HH_API_GET_ACL_Q_EVT";
+#endif
     default:
         return "unknown HID Host event code";
     }

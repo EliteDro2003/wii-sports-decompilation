@@ -3,10 +3,6 @@
 
 #include <Pack/RPSystem.h>
 
-static f32 SPEED_SCALE = 1.6f;
-static int SHOW_FRAMES = 120;
-static f32 ALPHA_STEP = 0.1f;
-
 RPBsbSpeed2D::RPBsbSpeed2D()
     : mpLyt(NULL),
       mStep(0),
@@ -35,9 +31,9 @@ void RPBsbSpeed2D::VF_0x14() {
 }
 
 void RPBsbSpeed2D::Show(f32 speed, int type) {
-    // NOTE: Does not match. The original loads SPEED_SCALE and SHOW_FRAMES
-    // earlier. Locals for them, other statement orders and a combined
-    // expression were tried (about 30 variants).
+    static f32 SPEED_SCALE = 1.6f;
+    static int SHOW_FRAMES = 120;
+
     // Meters per frame to kilometers per hour
     f32 kmh = 3.6f * (6.0f * speed);
     f32 value = 0.5f + kmh;
@@ -50,8 +46,8 @@ void RPBsbSpeed2D::Show(f32 speed, int type) {
     }
 
     mType = type;
-    mStep = 0;
     mSpeed = static_cast<int>(value);
+    mStep = 0;
     mTimer = SHOW_FRAMES;
     mAlpha = 0.0f;
     struct {
@@ -64,6 +60,8 @@ void RPBsbSpeed2D::Show(f32 speed, int type) {
 }
 
 BOOL RPBsbSpeed2D::VF_0x18() {
+    static f32 ALPHA_STEP = 0.1f;
+
     switch (mStep) {
     case 0: {
         mAlpha += ALPHA_STEP;

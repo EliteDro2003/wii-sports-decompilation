@@ -2,12 +2,9 @@
 
 #include <nw4r/g3d.h>
 
-RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, u8 viewNo, u32 typeOption,
-                             u32 bufferOption)
-    : RPGrpModel(viewNo) {
-    const nw4r::g3d::ResMdl mdl =
-        RPGrpModelResManager::GetCurrent()
-            ->GetData<RPGrpModelResManager::Type_ResMdl>(handle);
+inline nw4r::g3d::ScnObj*
+RPGrpModelG3D::CreateScnObj(nw4r::g3d::ResMdl mdl, u8 viewNo, u32 typeOption,
+                            u32 bufferOption) {
     nw4r::g3d::ScnObj* pScnObj;
     u32 size;
 
@@ -18,6 +15,18 @@ RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, u8 viewNo, u32 typeOption,
         pScnObj = nw4r::g3d::ScnMdl::Construct(spAllocator, &size, mdl,
                                                bufferOption, viewNo);
     }
+
+    return pScnObj;
+}
+
+RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, u8 viewNo, u32 typeOption,
+                             u32 bufferOption)
+    : RPGrpModel(viewNo) {
+    const nw4r::g3d::ResMdl mdl =
+        RPGrpModelResManager::GetCurrent()
+            ->GetData<RPGrpModelResManager::Type_ResMdl>(handle);
+    nw4r::g3d::ScnObj* pScnObj =
+        CreateScnObj(mdl, viewNo, typeOption, bufferOption);
 
 #if defined(VERSION_RSPE01_01)
     mpModelEx = new EGG::ModelEx(pScnObj);
@@ -27,23 +36,14 @@ RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, u8 viewNo, u32 typeOption,
 RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, int idx, u8 viewNo,
                              u32 typeOption, u32 bufferOption)
     : RPGrpModel(viewNo) {
-    nw4r::g3d::ScnObj* pScnObj;
-    u32 size;
-
     const nw4r::g3d::ResFile file =
         RPGrpModelResManager::GetCurrent()
             ->GetData<RPGrpModelResManager::Type_ResFile>(handle);
 
     const nw4r::g3d::ResMdl mdl = file.GetResMdl(idx);
 
-
-    if (bufferOption == 0 && !(typeOption & TypeOption_NoSimple)) {
-        pScnObj =
-            nw4r::g3d::ScnMdlSimple::Construct(spAllocator, &size, mdl, viewNo);
-    } else {
-        pScnObj = nw4r::g3d::ScnMdl::Construct(spAllocator, &size, mdl,
-                                               bufferOption, viewNo);
-    }
+    nw4r::g3d::ScnObj* pScnObj =
+        CreateScnObj(mdl, viewNo, typeOption, bufferOption);
 
 #if defined(VERSION_RSPE01_01)
     mpModelEx = new EGG::ModelEx(pScnObj);
@@ -53,23 +53,14 @@ RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, int idx, u8 viewNo,
 RPGrpModelG3D::RPGrpModelG3D(RPGrpHandle handle, const char* pName, u8 viewNo,
                              u32 typeOption, u32 bufferOption)
     : RPGrpModel(viewNo) {
-    nw4r::g3d::ScnObj* pScnObj;
-    u32 size;
-
     const nw4r::g3d::ResFile file =
         RPGrpModelResManager::GetCurrent()
             ->GetData<RPGrpModelResManager::Type_ResFile>(handle);
 
     const nw4r::g3d::ResMdl mdl = file.GetResMdl(pName);
 
-
-    if (bufferOption == 0 && !(typeOption & TypeOption_NoSimple)) {
-        pScnObj =
-            nw4r::g3d::ScnMdlSimple::Construct(spAllocator, &size, mdl, viewNo);
-    } else {
-        pScnObj = nw4r::g3d::ScnMdl::Construct(spAllocator, &size, mdl,
-                                               bufferOption, viewNo);
-    }
+    nw4r::g3d::ScnObj* pScnObj =
+        CreateScnObj(mdl, viewNo, typeOption, bufferOption);
 
 #if defined(VERSION_RSPE01_01)
     mpModelEx = new EGG::ModelEx(pScnObj);
@@ -160,7 +151,7 @@ void RPGrpModelG3D::SetJointVisible(u32 idx, bool enable) {
         nw4r::g3d::ScnMdl::CopiedVisAccess access(GetScnMdl(), idx);
         access.SetVisibilityEx(enable);
     } else {
-        GetScnMdlSimple()->GetResMdl().GetResNode(idx).SetVisibility(enable);
+        GetScnMdlSimple()->GetResMdl().GetResNode(static_cast<int>(idx)).SetVisibility(enable);
     }
 }
 
@@ -169,7 +160,7 @@ bool RPGrpModelG3D::IsJointVisible(u32 idx) const {
         nw4r::g3d::ScnMdl::CopiedVisAccess access(GetScnMdl(), idx);
         return access.IsVisible();
     } else {
-        return GetScnMdlSimple()->GetResMdl().GetResNode(idx).IsVisible();
+        return GetScnMdlSimple()->GetResMdl().GetResNode(static_cast<int>(idx)).IsVisible();
     }
 }
 #endif
@@ -226,16 +217,14 @@ void RPGrpModelG3D::ExecCallbackA(nw4r::g3d::ChrAnmResult* pResult,
 void RPGrpModelG3D::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip,
                                   nw4r::g3d::ResMdl /* mdl */,
                                   nw4r::g3d::FuncObjCalcWorld* pFuncObj) {
-    if (!sJointWorldMtxInitialized) {
-        sJointWorldMtxInitialized = true;
-    }
+    static nw4r::math::MTX34 mtx;
 
-    pManip->GetMtx(&sJointWorldMtx);
+    pManip->GetMtx(&mtx);
 
     mpCallback->EditJointWorldMtx(
-        this, GetScnMdlSimple()->GetScnMdlCallbackNodeID(), &sJointWorldMtx);
+        this, GetScnMdlSimple()->GetScnMdlCallbackNodeID(), &mtx);
 
-    pManip->SetMtx(&sJointWorldMtx);
+    pManip->SetMtx(&mtx);
 
     pFuncObj->SetCallbackNodeID(GetScnMdlSimple()->GetScnMdlCallbackNodeID());
 }

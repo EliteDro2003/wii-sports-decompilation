@@ -45,6 +45,9 @@ extern volatile union {
     float f;
 } WGPIPE DECL_ADDRESS(0xCC008000);
 
+// Physical address of the write/gather pipe
+#define GX_WGPIPE_PHYS_ADDR 0x0C008000
+
 /**
  * FIFO commands
  */

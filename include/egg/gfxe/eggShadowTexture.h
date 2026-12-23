@@ -3,9 +3,15 @@
 #include <egg/types_egg.h>
 
 #include <egg/gfxe/eggModelSnapshot.h>
-#include <egg/gfxe/eggPostEffectBase.h>
+#include <egg/gfxe/eggPostEffectBlur.h>
+#include <egg/gfxe/eggPostEffectBlurSimple.h>
+#include <egg/gfxe/eggScreen.h>
+
+#include <nw4r/g3d.h>
+#include <nw4r/math.h>
 
 namespace EGG {
+
 class ShadowTexture : public ModelSnapshot {
 public:
     // Only the type name is official. The values are the indices of a
@@ -18,18 +24,34 @@ public:
         u8 UNK_0x4;
     };
 
+    // NOTE: The names are guesses.
+    enum {
+        cFlag_Blur = 1 << 1,
+        cFlag_HalfSize = 1 << 2,
+        cFlag_Drawn = 1 << 3,
+        cFlag_Enable = 1 << 4,
+        cFlag_BlurSimple = 1 << 5,
+    };
+
+    // NOTE: The names are guesses.
+    enum {
+        cStaticFlag_AlphaCompare = 1 << 0,
+        cStaticFlag_DrawAlpha = 1 << 1,
+    };
+
 public:
-    ShadowTexture(u16, int, u16);
+    ShadowTexture(u16 size, int format, u16 mdlMax);
 
     virtual void InitList(); // at 0x18
 
+    void Replace(ModelEx* pMdl, const char* pName);
+    void ResetEffectMtx();
+
     void Calc();
-    void Draw(Screen*, bool, bool, bool);
+    void Draw(Screen* pScreen, bool alpha, bool clearEfb, bool clearCapture);
 
     static void BeginDrawQuad(Blend blend);
     void DrawQuad(const nw4r::math::MTX34& rMtx, const GXColor& rColor) const;
-
-    void Replace(EGG::ModelEx* pModelEx, const char* pName);
 
     // Temporary names, needed for regalloc
     void SetCapTexture0(CapTexture* pCapTexture) {
@@ -59,19 +81,49 @@ public:
         mBlur1 = rBlur;
     }
 
-    // private:
-    u16 SHORT_0x70;
-    u8 mAlpha; // at 0x72
-    f32 FLOAT_0x74;
-    nw4r::math::VEC3 VEC_0x78;
-    char UNK_0x84[0xE4 - 0x84];
-    // TO-DO: May not be base
-    PostEffectBase* POST_EFF_0xE4;
-    PostEffectBase* POST_EFF_0xE8;
-    Blur mBlur0; // at 0xEC
-    Blur mBlur1; // at 0xF4
-    char UNK_0xFC[0x200 - 0xFC];
+private:
+    // NOTE: The name is a guess. The members' names come from an assert.
+    struct EffectMtx {
+        nw4r::g3d::ResTexSrt m_texSrt; // at 0x0
+        u8 id;                         // at 0x4
+    };
+
+    static const int EFFECT_MTX_MAX = 32;
+
+private:
+    void CalcShadow();
+    void CalcProjectionMatrix();
+    void DrawShape();
+
+    void SetUpTextureAndColor(const nw4r::math::MTX34& rMtx,
+                              const GXColor& rColor) const;
+    static void SetMaterial(Blend blend);
+
+public:
+    u16 SHORT_0x70;              // at 0x70
+    u8 mAlpha;                   // at 0x72
+    f32 FLOAT_0x74;              // at 0x74
+    nw4r::math::VEC3 VEC_0x78;   // at 0x78
+    nw4r::math::MTX34 mShadowMtx; // at 0x84
+    nw4r::math::MTX34 mTexMtx;    // at 0xB4
+    PostEffectBlur* POST_EFF_0xE4;
+    PostEffectBlurSimple* POST_EFF_0xE8;
+
+    union {
+        struct {
+            Blur mBlur0; // at 0xEC
+            Blur mBlur1; // at 0xF4
+        };
+        Blur mBlurs[2]; // at 0xEC
+    };
+
+private:
+    u8 m_effectMtxNum;                        // at 0xFC
+    EffectMtx m_effectMtxSet[EFFECT_MTX_MAX]; // at 0x100
+
+    static u16 sFlags;
 };
+
 } // namespace EGG
 
 #endif

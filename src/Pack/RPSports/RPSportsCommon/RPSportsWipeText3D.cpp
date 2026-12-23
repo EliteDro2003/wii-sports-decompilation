@@ -898,6 +898,8 @@ RPSportsWipeSlide::RPSportsWipeSlide(RPSportsWipeText3D* pParent)
 }
 
 // TODO: The loop counter and the array pointer are set up in the other order.
+// Tried: do-while, continue, u32, locals for the screen and the view, and inline
+// functions for the loop or its body.
 void RPSportsWipeSlide::Reset() {
     RPSportsWipeBase::Reset();
     mIsHold = false;
@@ -988,6 +990,8 @@ void RPSportsWipeSlide::CalcIdle(int frame) {
 
 // TODO: The Y scale is loaded before the effect matrix is filled in. The original
 // loads it between the last two rows.
+// Tried: a chained assignment, a local, a constructor, pos instead of mtx, and
+// inline functions for the translation or the scale.
 void RPSportsWipeSlide::CalcModel() {
     nw4r::math::VEC3 scale(
         EGG::Screen::GetSizeXMax(EGG::Screen::TV_MODE_WIDE) / 42.0f,
@@ -1007,9 +1011,9 @@ void RPSportsWipeSlide::CalcModel() {
     mpModel->Entry();
 
     const nw4r::math::MTX34* pTop =
-        mpModel->GetWorldMtx(mpModel->GetJointIndex("eff_top"));
+        mpModel->GetWorldMtxPtr(mpModel->GetJointIndex("eff_top"));
     const nw4r::math::MTX34* pUnder =
-        mpModel->GetWorldMtx(mpModel->GetJointIndex("eff_under"));
+        mpModel->GetWorldMtxPtr(mpModel->GetJointIndex("eff_under"));
 
     nw4r::math::VEC3 dir(pTop->_03 - pUnder->_03, pTop->_13 - pUnder->_13,
                          pTop->_23 - pUnder->_23);
@@ -1138,19 +1142,19 @@ void RPSportsText3DBase::CalcVisible() {
     }
 }
 
-f32 RPSportsText3DBase::GetScale() {
+inline f32 RPSportsText3DBase::CalcScale() {
     f32 scale = 22.0f;
-    f32 min;
-    if (EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE) {
-        min = 0.625f;
-    } else {
-        min = 0.25f;
-    }
+    f32 min =
+        EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE ? 0.625f : 0.25f;
 
     f32 t = static_cast<f32>(GetView()->GetScreen()->GetWidth()) /
             static_cast<f32>(EGG::Screen::GetSizeXMax());
 
     return scale * Lerp(t, min, 1.0f);
+}
+
+f32 RPSportsText3DBase::GetScale() {
+    return CalcScale();
 }
 
 /******************************************************************************
@@ -1283,8 +1287,6 @@ void RPSportsText3D::Calc() {
     }
 }
 
-// TODO: f4 and f5 are swapped. A ternary for the minimum in
-// RPSportsText3DBase::GetScale() fixes this function but breaks that one.
 f32 RPSportsText3D::GetScale() {
     f32 scale = 1.0f;
     return scale * RPSportsText3DBase::GetScale();
@@ -1377,8 +1379,6 @@ void RPSportsText3DNumber::Calc() {
  * RPSportsText3DScore
  *
  ******************************************************************************/
-// TODO: Two instructions differ. The original keeps the resource manager in r27
-// (the register of the handle), this code uses r28.
 RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
     : RPSportsText3DBase(pParent), mTeam(0) {
     static const char* sScoreFile = "G3D/bbl_score_model.brres";
@@ -1398,9 +1398,11 @@ RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
         "score_out",
     };
 
-    RPGrpHandle handle = CreateResFile(
-        RPSysResourceManager::GetInstance()->GetStaticLocalArchive(),
-        sScoreFile);
+    RPGrpHandle handle = RPGrpModelResManager::GetCurrent()->CreateData(
+        RPGrpModelResManager::Type_ResFile,
+        RPSysResourceManager::GetFileFromArchive(
+            RPSysResourceManager::GetInstance()->GetStaticLocalArchive(),
+            sScoreFile));
 
     mpModel = RPGrpModel::Construct(handle, "score_set", 3, 0, 0);
     mpModel->SetDrawScene(7);
@@ -1586,7 +1588,7 @@ void RPSportsText3DScore::Calc() {
                     int idx = k + (j * DIGIT_MAX + i * (2 * DIGIT_MAX));
                     pModel = mpDigit[i][j * DIGIT_MAX + k];
 
-                    pMtx = mpModel->GetWorldMtx(
+                    pMtx = mpModel->GetWorldMtxPtr(
                         mpModel->GetJointIndex(sScoreJointNames[idx]));
 
                     if (idx == effectIdx && 34.0f == mAnmFrame) {

@@ -27,9 +27,9 @@ typedef struct _GXRenderModeObj {
 } GXRenderModeObj;
 
 extern GXRenderModeObj GXNtsc480IntDf;
+extern GXRenderModeObj GXMpal480IntDf;
 extern GXRenderModeObj GXPal528IntDf;
 extern GXRenderModeObj GXEurgb60Hz480IntDf;
-extern GXRenderModeObj GXMpal480IntDf;
 
 void GXSetDispCopySrc(u16 x, u16 y, u16 w, u16 h);
 void GXSetTexCopySrc(u16 x, u16 y, u16 w, u16 h);
@@ -37,13 +37,14 @@ void GXSetTexCopySrc(u16 x, u16 y, u16 w, u16 h);
 void GXSetDispCopyDst(u16 w, u16 numXfbLines);
 void GXSetTexCopyDst(u16 w, u16 h, GXTexFmt fmt, GXBool mipmap);
 
+void GXSetDispCopyFrame2Field(u32 mode);
 void GXSetCopyClamp(GXCopyClamp clamp);
 
 void GXSetDispCopyGamma(u32);
 
 u32 GXGetNumXfbLines(u16 efbHeight, f32 scaleY);
 f32 GXGetYScaleFactor(u16 efbHeight, u16 xfbHeight);
-void GXSetDispCopyYScale(f32 scaleY);
+u32 GXSetDispCopyYScale(f32 scaleY);
 
 void GXSetCopyClear(GXColor color, u32 z);
 void GXSetCopyFilter(GXBool, const u8 sample_pattern[12][2], GXBool,
@@ -51,6 +52,8 @@ void GXSetCopyFilter(GXBool, const u8 sample_pattern[12][2], GXBool,
 
 void GXCopyDisp(void*, GXBool);
 void GXCopyTex(void*, GXBool);
+
+void GXClearBoundingBox(void);
 
 #ifdef __cplusplus
 }

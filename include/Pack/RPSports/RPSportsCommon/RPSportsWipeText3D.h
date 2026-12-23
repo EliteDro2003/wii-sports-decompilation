@@ -372,6 +372,10 @@ public:
     virtual void Calc();             // at 0x10
     virtual void CalcVisible();      // at 0x18
     virtual f32 GetScale();          // at 0x1C
+
+    // NOTE: The name is a guess. The registers of both GetScale functions only
+    // match when this is a separate inline function.
+    inline f32 CalcScale();
     virtual bool IsLoop();           // at 0x20
 
     void Start(u8 viewIdx, f32 x, f32 y) {

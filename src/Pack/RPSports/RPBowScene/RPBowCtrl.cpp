@@ -584,7 +584,7 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
  *   gives the right registers, but then the compiler folds the "+ 1". Three
  *   reads through a getter that returns a reference (as GetTableValue, which
  *   fixed fn_80321FB0) also give them, but index from the array's address.
- *   About 110 forms of the two helpers tried.
+ *   About 120 forms of the two helpers tried.
  *   A later round tried about 70 more: table pointer locals, cell getters with
  *   every mix of int and s32, clamp and split helpers, a lerp helper and an
  *   if/else with one result. Only the s32 index moves the registers.

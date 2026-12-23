@@ -12,9 +12,6 @@ static const char* ANM_BALL = "bblGameText_00_ball_00.brlan";
 static const char* ANM_GAME = "bblGameText_00_game00.brlan";
 static const char* ANM_ADVISE = "bblGameText_00_advise_00.brlan";
 
-static f32 TIMER_STEP = 1.0f;
-static f32 LOWER_Y = -90.0f;
-
 enum {
     EAnm_Batting,
     EAnm_Pitching,
@@ -73,10 +70,9 @@ void RPBsbGameText2D::Item::VF_0x14() {
     mTimer = 0.0f;
 }
 
-// NOTE: One load differs. The original loads TIMER_STEP before it saves the
-// link register, as if it were a constant (as in RPBsbSpeed2D::Show). Making it
-// const folds it into .sdata2. About 20 forms were tried.
 BOOL RPBsbGameText2D::Item::VF_0x18() {
+    static f32 TIMER_STEP = 1.0f;
+
     mTimer += TIMER_STEP;
 
     switch (mStep) {
@@ -327,6 +323,8 @@ inline RPUtlLytAnm* RPBsbGameText2D::GetEntryAnm(Entry* pEntry) {
 }
 
 void RPBsbGameText2D::ShowEntry(Entry* pEntry, bool hold) {
+    static f32 LOWER_Y = -90.0f;
+
     for (int i = 0; i < cItemNum; i++) {
         Item* pItem = mpItems[i];
 

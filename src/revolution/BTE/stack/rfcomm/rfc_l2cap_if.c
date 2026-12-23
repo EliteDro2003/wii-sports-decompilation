@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Remove handling of connection collisions
+ *      - Restore old trace text
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -68,7 +81,9 @@ void rfcomm_l2cap_if_init (void)
     p_l2c->pL2CA_QoSViolationInd_Cb  = RFCOMM_QoSViolationInd;
     p_l2c->pL2CA_DataInd_Cb          = RFCOMM_BufDataInd;
     p_l2c->pL2CA_CongestionStatus_Cb = RFCOMM_CongestionStatusInd;
+#ifndef REVOLUTION
     p_l2c->pL2CA_TxComplete_Cb       = NULL;
+#endif
 
 
     L2CA_Register (BT_PSM_RFCOMM, p_l2c);
@@ -88,6 +103,10 @@ void RFCOMM_ConnectInd (BD_ADDR bd_addr, UINT16 lcid, UINT16 psm, UINT8 id)
 {
     tRFC_MCB *p_mcb = rfc_alloc_multiplexer_channel(bd_addr, FALSE);
 
+#ifdef REVOLUTION
+    /* store mcb even if null */
+    rfc_save_lcid_mcb (p_mcb, lcid);
+#else
     if ((p_mcb)&&(p_mcb->state != RFC_MX_STATE_IDLE))
     {
         /* if this is collision case */
@@ -117,6 +136,7 @@ void RFCOMM_ConnectInd (BD_ADDR bd_addr, UINT16 lcid, UINT16 psm, UINT8 id)
         /* store mcb even if null */
         rfc_save_lcid_mcb (p_mcb, lcid);
     }
+#endif
 
     if (p_mcb == NULL)
     {
@@ -148,6 +168,7 @@ void RFCOMM_ConnectCnf (UINT16 lcid, UINT16 result)
         return;
     }
 
+#ifndef REVOLUTION
     if (p_mcb->pending_lcid)
     {
         /* if peer rejects our connect request but peer's connect request is pending */
@@ -193,6 +214,7 @@ void RFCOMM_ConnectCnf (UINT16 lcid, UINT16 result)
             p_mcb->pending_lcid = 0;
         }
     }
+#endif
 
     /* Save LCID to be used in all consecutive calls to L2CAP */
     p_mcb->lcid         = lcid;
@@ -239,7 +261,11 @@ void RFCOMM_ConfigCnf (UINT16 lcid, tL2CAP_CFG_INFO *p_cfg)
 
     if (!p_mcb)
     {
+#ifdef REVOLUTION
+        RFCOMM_TRACE_ERROR1 ("RFCOMM_ConfigCnf LCID:0x%x", lcid);
+#else
         RFCOMM_TRACE_ERROR1 ("RFCOMM_ConfigCnf no MCB LCID:0x%x", lcid);
+#endif
         return;
     }
 

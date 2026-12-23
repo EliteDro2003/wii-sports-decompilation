@@ -58,7 +58,7 @@ def resolve_unit(name: str) -> str:
             name = name[: -len(ext)]
     if name.startswith("src/"):
         name = name[4:]
-    if os.path.exists(os.path.join(ROOT, "src", name + ".cpp")) or "/" in name:
+    if os.path.exists(source_path(name)) or "/" in name:
         return name
     hits = []
     for dirpath, _, files in os.walk(os.path.join(ROOT, "src")):
@@ -201,6 +201,12 @@ def cmd_unit(args):
     sys.exit(1 if failed else 0)
 
 
+def source_path(unit: str) -> str:
+    """The source file of a unit: C++, or C when only that exists."""
+    base = os.path.join(ROOT, "src", unit)
+    return base + (".cpp" if os.path.exists(base + ".cpp") else ".c")
+
+
 def compile_command(unit: str) -> List[str]:
     """The compiler call that ninja uses for a unit, without its -c and -o paths."""
     target = f"build/{VERSION}/src/{unit}.o"
@@ -225,7 +231,7 @@ def score_variant(unit: str, fn: str, command: List[str], text: str, orig: str):
     with tempfile.TemporaryDirectory(prefix="try_") as tmp:
         # Same file name: the static initializer is named after it.
         name = os.path.basename(unit)
-        cpp = os.path.join(tmp, name + ".cpp")
+        cpp = os.path.join(tmp, name + os.path.splitext(source_path(unit))[1])
         with open(cpp, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         local = "src/" + os.path.dirname(unit)
@@ -245,7 +251,7 @@ def cmd_try(args):
     Variants are compiled in parallel from temporary copies. The source file is
     only written at the end, and only when a variant is better."""
     unit = resolve_unit(args.unit)
-    src = os.path.join(ROOT, "src", unit + ".cpp")
+    src = source_path(unit)
     ns: Dict[str, object] = {}
     with open(args.variants, encoding="utf-8") as f:
         exec(f.read(), ns)

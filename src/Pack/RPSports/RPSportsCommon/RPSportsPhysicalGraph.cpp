@@ -324,7 +324,7 @@ void RPSportsPhysicalGraph::LoadMonths() {
 // TODO: Does not match. The copies of the two month pointers before
 // the first loop are scheduled too early.
 // Tried: walking pointers, the counter declared outside the loop, and every order
-// of the month pointers and their references.
+// of the month pointers and their references (about 18 forms).
 void RPSportsPhysicalGraph::MergeMonths() {
     Month* pDst;
     Month* pSrc;
@@ -446,7 +446,8 @@ void RPSportsPhysicalGraph::MergeMonths() {
 // TODO: Does not match. The loop has the right instructions, but uses
 // other registers, and 60.0f is loaded too late before it. Tried: inline helpers
 // for either coordinate, locals for the age and the rate, and a VEC2 for the
-// position.
+// position. A local for 60.0f before the base position loads it in time (54
+// instead of 76 differing lines), but other loads then move.
 void RPSportsPhysicalGraph::CalcMonth(Month* pMonth, int range) {
     if (pMonth->isValid) {
         f32 min;

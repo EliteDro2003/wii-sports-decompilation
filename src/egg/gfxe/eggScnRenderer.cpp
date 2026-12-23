@@ -155,19 +155,19 @@ void ScnRenderer::createPath(u32 createFlags, MEMAllocator* pAllocator) {
         switch (i) {
         case cDrawPath_XluSnap: {
             // clang-format off
-            pPath->setPriorityScnProc(DrawPathXluSnap::cStep_0, 0,  true);
-            pPath->setPriorityScnProc(DrawPathXluSnap::cStep_1, 25, true);
-            pPath->setPriorityScnProc(DrawPathXluSnap::cStep_2, 24, false);
-            pPath->setPriorityScnProc(DrawPathXluSnap::cStep_3, 49, false);
+            pPath->setPriorityScnProc(DrawPathXluSnap::cStep_CaptureBack, 0,  true);
+            pPath->setPriorityScnProc(DrawPathXluSnap::cStep_CaptureXlu, 25, true);
+            pPath->setPriorityScnProc(DrawPathXluSnap::cStep_Draw, 24, false);
+            pPath->setPriorityScnProc(DrawPathXluSnap::cStep_DrawLate, 49, false);
             // clang-format on
             break;
         }
 
         case cDrawPath_SV: {
             // clang-format off
-            pPath->setPriorityScnProc(DrawPathShadowVolume::cStep_0, 26, true);
-            pPath->setPriorityScnProc(DrawPathShadowVolume::cStep_1, 51, true);
-            pPath->setPriorityScnProc(DrawPathShadowVolume::cStep_2, 76, true);
+            pPath->setPriorityScnProc(DrawPathShadowVolume::cStep_Begin, 26, true);
+            pPath->setPriorityScnProc(DrawPathShadowVolume::cStep_DrawVolume, 51, true);
+            pPath->setPriorityScnProc(DrawPathShadowVolume::cStep_DrawShadow, 76, true);
             // clang-format on
             break;
         }
@@ -182,18 +182,18 @@ void ScnRenderer::createPath(u32 createFlags, MEMAllocator* pAllocator) {
 
         case cDrawPath_Bloom: {
             // clang-format off
-            pPath->setPriorityScnProc(DrawPathBloom::cStep_0, 51, false);
-            pPath->setPriorityScnProc(DrawPathBloom::cStep_1, 54, false);
-            pPath->setPriorityScnProc(DrawPathBloom::cStep_2, 57, false);
+            pPath->setPriorityScnProc(DrawPathBloom::cStep_Capture, 51, false);
+            pPath->setPriorityScnProc(DrawPathBloom::cStep_Release, 54, false);
+            pPath->setPriorityScnProc(DrawPathBloom::cStep_Draw, 57, false);
             // clang-format on
             break;
         }
 
         case cDrawPath_DOF: {
             // clang-format off
-            pPath->setPriorityScnProc(DrawPathDOF::cStep_0, 52, false);
-            pPath->setPriorityScnProc(DrawPathDOF::cStep_1, 55, false);
-            pPath->setPriorityScnProc(DrawPathDOF::cStep_2, 56, false);
+            pPath->setPriorityScnProc(DrawPathDOF::cStep_Capture, 52, false);
+            pPath->setPriorityScnProc(DrawPathDOF::cStep_Release, 55, false);
+            pPath->setPriorityScnProc(DrawPathDOF::cStep_Draw, 56, false);
             // clang-format on
             break;
         }

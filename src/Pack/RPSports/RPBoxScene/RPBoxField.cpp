@@ -149,7 +149,7 @@ void RPBoxField::Rope::EditWorldMtx(RPGrpModel* pModel) {
     } else if (pModel == mpModels[1]) {
         for (u16 i = 0; i < NODE_MAX; i++) {
             nw4r::math::MTX34* pMtx = pModel->ReferWorldMtx(i);
-            const nw4r::math::MTX34* pRopeMtx = mpModels[0]->GetWorldMtx(i);
+            const nw4r::math::MTX34* pRopeMtx = mpModels[0]->GetWorldMtxPtr(i);
 
             if (i != 0 && i < NODE_MAX - 1) {
                 nw4r::math::MTX34Copy(pMtx, pRopeMtx);
@@ -274,7 +274,7 @@ void RPBoxField::Rope::Reset() {
 
     for (int i = 0; i < NODE_MAX; i++) {
         const nw4r::math::MTX34* pMtx =
-            mpModels[0]->GetWorldMtx(static_cast<u8>(i));
+            mpModels[0]->GetWorldMtxPtr(static_cast<u8>(i));
 
         mNodes[i].pos.x = pMtx->_03;
         mNodes[i].pos.y = pMtx->_13;

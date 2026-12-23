@@ -3,29 +3,29 @@
 Current state of this repo, for whoever picks it up next: a person or a Claude session.
 Update it at the end of every working session. The plan lives in [ROADMAP.md](ROADMAP.md).
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-23_
 
 ## Where I left off
 
-Written at the end of the session on 2026-12-22. Start here.
+Written at a checkpoint on 2026-12-23, while agents were still running. Start here.
 
-- **State.** The first Tennis round is merged into `master` and built: 59.35% matched, 47.49% linked, hash OK. Tennis went from 0 to 56 of 75 units linked and 970 of 1045 functions matched.
-- **Pushed.** `origin/master` has the whole round (2026-12-22).
-- **Nothing is running.** All agents finished, and all their branches are merged. The unfinished units are listed below.
+- **State.** `master` is built and checked: 91.30% matched, 75.15% linked, hash OK. The day started at 71.66% and 55.71%.
+- **Pushed.** `origin/master` has everything that is described here.
+- **Still running at the checkpoint:** `t2/bte` (Bluetooth), `t2/msl` (C library and debugger), `t2/pads` (controllers, audio effects, maths), `t2/boxtail` (Boxing) and `t2/engtail` (EGG and NW4R). `t2/bowltail` (Bowling) is finished but not merged. Each has a branch `t2/<name>` that is only on this machine. Look at `git worktree list` and `git status` in each worktree before you remove anything.
 
 To pick up again:
 
 1. Run `git status` and the daily sync (see CLAUDE.md).
-2. Continue with Tennis. 19 units are left, closest first: `RPTnsPlayer` 100/101, `RPTnsSwing` 16/17, `RPTnsBall` 33/34, `RPTnsRuleMatch` 10/11, `RPTnsCtrlCpuTrainer` 10/11, `RPTnsRuleNeraiuchi` 7/8, `RPTnsReplay` 3/4, `RPTnsCameraGameSet` 6/7, `RPTnsPole` 22/24, `RPTnsSequenceVs` 8/10, `RPTnsAudience` 20/23, `RPTnsTarget` 25/28, `RPTnsServerIcon2D` 15/18, `RPTnsMiss2D` 15/18, `RPTnsMiiManager` 16/19, `RPTnsCameraManager` 0/8, `RPTnsDemoCameraCtrl` 0/8, `RPTnsWall` 17/26, `RPTnsPlayerManager` 0/23. What is open in each one, and what was already tried, is under Open follow-ups.
-3. Good first tasks: write `RPTnsCameraManager`, `RPTnsDemoCameraCtrl` and `RPTnsPlayerManager`. None of them has a source yet. The camera headers that the camera manager needs exist; `RPTnsPlayerManager` still needs its own header. Then finish the draft of `RPTnsWall`. After those, try the units that are one function short, with the habits in the Tennis section of [docs/matching.md](docs/matching.md).
-4. After Tennis: Golf, Baseball and Boxing. Baseball seems to contain copies of the 2D sound actor that is matched now (see Open follow-ups).
+2. Merge what the agents finished, one full build for several branches (see below).
+3. Take the next units from [What is left](#what-is-left). Most need one to three functions.
 
-How the round was run:
+How the rounds are run:
 
-- Each agent has its own worktree in `.sync/`, owns a few units and their headers, and never runs a full build. It checks whole units with `python tools/match.py unit <unit>`. The main session merges several branches into `sc/integrate` (worktree `.sync/sc-merge`), runs one full build, compares the report with the last one, and only then moves `master` forward.
-- The helper scripts for this are in `.sync/` on the second machine and are not in git: `merge.sh`, `land.sh`, `fullbuild.py`, `stale.sh`, `rmwt.sh`, `habits_to_docs.py`, `tns_brief.md` (what each agent is told) and `tennis_queue.md` (the state of the round).
-- Shared headers cause most of the merge work. Give every header one owner, commit header changes early and on their own, and pass the hash to the agents that use it.
-- Twelve agents plus a build used the whole CPU and slowed other sessions down. Seven is more comfortable. Start their work with `nice -n 19`.
+- Each agent has its own worktree in `.sync/` (git-ignored), owns a set of units and checks them with `python tools/match.py unit <unit>`. The main session merges several branches into `t2/integrate`, runs one full build, compares the report with the last one, and only then moves `master` forward. No function may be lost.
+- The helpers are in `.sync/` on the main account and not in git: `env.sh`, `integrate.sh`, `land.sh`, `room.ps1` (waits when CPU or memory is short), `slot.py` (two heavy jobs at once), `merge_symbols.py`, `merge_configure.py`, `brief.md` (what each agent is told) and `notes.md` (all results, attempts and class maps).
+- `.sync/ocache.exe` is a compile cache for all worktrees. It skips every compile whose inputs did not change. `configure.py` uses it when `MWCC_WRAPPER` is set, which `.sync/env.sh` does. `OCACHE_OFF=1` turns it off.
+- **False "NOT SAFE" results.** `match.py unit` reads the objects of other linked units but does not rebuild them. After a merge they can be stale. Build the unit that the message names and check again. To do: let the tool refresh them itself.
+- **Power loss.** The PC lost power on 2026-12-23 at 09:48. Commits were intact, uncommitted files were filled with zeros. Commit after every function. If `.ninja_log` is damaged, ninja downloads its tools again; pass `--dtk`, `--objdiff`, `--sjiswrap` and `--compilers` to `configure.py` to prevent that.
 
 ## Goal
 
@@ -90,20 +90,42 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-22 after the first Tennis round: 59.35% matched overall, 47.49% fully linked (763 of 1,117 units, 9,347 of 14,121 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-23: 91.30% matched overall, 75.15% fully linked (1,034 of 1,183 units, 13,660 of 14,122 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
-| Area | Matched | Size |
+| Area | Progress | Size |
 | --- | --- | --- |
-| NW4R | 84.9% | 499 KB |
-| EGG | 67.1% | 184 KB |
-| RVL SDK | 51.9% | 738 KB |
-| RVLFaceLib / Home Menu lib | 100% | 62 / 46 KB |
-| RP Kernel / System / Graphics / Audio | 99.0 / 100 / 87.9 / 100% matched, 90.1 / 100 / 71.4 / 39.6% linked (2026-12-22) | 92 / 54 / 55 / 13 KB |
-| RP Utility | 76.22% matched, 47.03% linked (2026-12-22) | 76 KB |
-| RP Sports Common | 94.80% matched, 59.08% linked (1,174/1,193 functions, 2026-12-22) | 286 KB |
-| Tennis | 87.28% matched, 56.09% linked (970/1,045 functions, 56/75 units, 2026-12-22) | 232 KB |
-| Baseball / Golf / Boxing | 0.0 / 0.1 / 0.0% | 255 / 230 / 302 KB |
-| Bowling | 86.63% matched, 56.75% linked (611/628 functions, 39/52 units, 2026-12-22) | 264 KB |
+| NW4R | 95.32% matched, 89.89% linked (2,240/2,250 functions, 185/191 units) | 499 KB |
+| EGG | 95.13% matched, 87.41% linked (845/851 functions, 79/84 units) | 183 KB |
+| RVL SDK | 82.03% matched, 74.97% linked (2,525/2,870 functions, 284/359 units) | 737 KB |
+| RVLFaceLib | 100.00% matched, 100.00% linked (204/204 functions, 15/15 units) | 62 KB |
+| Home Menu lib | 100.00% matched, 100.00% linked (132/132 functions, 6/6 units) | 45 KB |
+| RP Kernel | 100.00% matched, 100.00% linked (498/498 functions, 49/49 units) | 92 KB |
+| RP System | 100.00% matched, 100.00% linked (400/400 functions, 24/24 units) | 54 KB |
+| RP Graphics | 95.96% matched, 92.22% linked (368/369 functions, 26/27 units) | 55 KB |
+| RP Audio | 100.00% matched, 100.00% linked (83/83 functions, 7/7 units) | 13 KB |
+| RP Utility | 93.25% matched, 80.53% linked (446/450 functions, 44/47 units) | 76 KB |
+| RP Sports Common | 97.03% matched, 77.00% linked (1,183/1,193 functions, 70/77 units) | 286 KB |
+| Tennis | 97.39% matched, 77.63% linked (1,037/1,045 functions, 69/75 units) | 231 KB |
+| Baseball | 97.96% matched, 67.02% linked (1,261/1,271 functions, 41/48 units) | 255 KB |
+| Golf | 95.62% matched, 62.82% linked (982/994 functions, 63/72 units) | 230 KB |
+| Boxing | 79.86% matched, 36.75% linked (841/884 functions, 30/46 units) | 301 KB |
+| Bowling | 87.84% matched, 67.12% linked (615/628 functions, 42/52 units) | 264 KB |
+
+### What is left
+
+Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 461 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
+
+- **Tennis:** `RPTnsTarget` 28/28, `RPTnsPlayer` 100/101, `RPTnsSwing` 16/17, `RPTnsMiiManager` 17/19, `RPTnsPole` 22/24, `RPTnsSequenceVs` 8/10
+- **Baseball:** `RPBsbAccAnalyzer` 10/11, `RPBsbCtrl` 68/69, `RPBsbJudge` 43/44, `RPBsbSequenceRenzoku` 32/33, `RPBsbSequenceVs` 59/60, `RPBsbDrawManager` 29/31, `RPBsbBatter` 63/66
+- **Golf:** `RPGolBall` 53/54, `RPGolCameraManager` 25/26, `RPGolCameraPlace` 9/10, `RPGolDrawManager` 22/23, `RPGolFieldManager` 65/66, `RPGolKCol` 36/37, `RPGolBallManager` 13/15, `RPGolPlayer` 60/62, `RPGolSequenceStroke` 18/20
+- **Boxing:** `RPBoxBallManager` 31/32, `RPBoxCtrl` 12/13, `RPBoxField` 32/33, `RPBoxLeg` 28/29, `RPBoxLifeRing` 18/19, `RPBoxMittPattern` 9/10, `RPBoxMtxBlendParts` 13/14, `RPBoxPosition` 15/16, `RPBoxWeave` 4/5, `RPBoxMain` 28/30, `RPBoxCameraNormal` 7/10, `RPBoxCtrlCpu` 21/24, `RPBoxGlove` 19/22, `RPBoxSandbag` 40/43, `RPBoxCameraManager` 32/36, `RPBoxBoxer` 143/158
+- **Bowling:** `RPBowBallModel` 5/6, `RPBowCamera` 7/8, `RPBowField` 5/6, `RPBowKCol` 4/5, `RPBowLane` 112/113, `RPBowLytCountNagitaoshi` 4/5, `RPBowSequenceStandard` 15/16, `RPBowCtrl` 8/10, `RPBowObjManager` 15/17, `RPBowScene` 42/44
+- **Sports Common:** `RPSportsLytBwgGlfScorecard` 9/10, `RPSportsNunchukCheckScene` 19/20, `RPSportsPlayer` 49/50, `RPSportsPlayerSelectMgr` 25/26, `RPSportsScore` 9/10, `RPSportsPhysicalGraph` 27/29, `RPSportsWipeText3D` 71/74
+- **RP Utility:** `RPUtlDohCollision` 6/7, `RPUtlRigid` 12/13, `RPUtlModelRigid` 10/12
+- **RP Graphics:** `RPGrpModelRfl` 38/39
+- **EGG:** `eggController` 42/42, `eggModelBoundingInfo` 8/9, `eggPlane` 1/2, `eggDrawPathDOF` 8/10, `eggLightManager` 18/20
+- **NW4R:** `lyt_material` 21/21, `ef_cylinder` 1/2, `ef_disc` 0/1, `ef_drawbillboardstrategy` 12/13, `lyt_window` 20/21, `ef_animcurve` 0/6
+- **RVL SDK and C library:** `NETVersion` 1/1, `cnt` 5/5, `DebuggerDriver` 8/9, `NWC24MBoxCtrl` 12/13, `NWC24MsgCommit` 17/18, `WPAD` 67/68, `mem_TRK` 2/3, `pf_entry_iterator` 8/9, `uusb_ppc` 14/15, `pf_cp932` 4/6, `SIBios` 3/9, `mem_expHeap` 5/11; and 67 small units or data blocks with nothing matched yet
 
 ## Matched in this repo
 
@@ -222,6 +244,21 @@ This table stops at 2026-12-21, and some rows use older unit names and counts. F
 
 ## Open follow-ups
 
+### To review (2026-12-23)
+
+These match, but a person should look at them. None is urgent.
+
+- Guessed stand-ins for functions that the linker stripped: `RPGolWindStripped`, `RPGolMath2Stripped`, `RPUtlDirMathStripped`, `RPBsbBallStripped`, `RPBsbCtrlStripped`, `RPBsbBatterStripped`, `RPBsbCamera::CalcFocus`, four functions in `eggDrawHelper.cpp`, `Projection::getDistance` and `searchString`.
+- Guessed names: `RPGrpModel::GetWorldMtxPtr`, `EGG::IScnProcBase`, many names in the GX, VI and Bluetooth sources. The sources mark them.
+- `RPBoxCurve` has `Get` and `GetValue`, which differ by one local. Two units need different forms.
+- `RPSportsPlayerSelectScene::StartHandSelect` has overwritten stores. `RPBoxObjManager` has `if (false)` and a warning pragma. `RPBoxBoxer` has two empty `if` statements. `MapRange` in `RPGolClubManager` has a redundant assignment.
+- `hidd_conn.c` uses `#pragma dont_inline` for one function.
+- `RPBoxBoxer`: `SetBlendRatio` must be inline for `RPBoxLeg`, but then it is in the wrong place in `RPBoxBoxer`.
+
+### Collected before 2026-12-23
+
+Many of these are solved since. [What is left](#what-is-left) shows which units are still open; use the notes below for what was already tried.
+
 Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 
 - Three copies of the state machine template (RPSportsStateMachine.h, RPSportsMgrStateMachine.h, RPSportsFrameStateMachine.h) differ only in member declaration order. Look for the original cause and merge them.
@@ -299,8 +336,17 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-23 (parallel agents: sports, engine and libraries)**
+  - Up to twelve agents worked at once. Matched code went from 71.66% to 91.30%, linked code from 55.71% to 75.15%, functions from 11,402 to 13,660. Every merge passed the hash check and no function was lost.
+  - **Sports:** Baseball, Golf and Boxing have source for nearly everything. Baseball 97.96% matched, 67.02% linked (1,261/1,271 functions, 41/48 units). Golf 95.62% matched, 62.82% linked (982/994 functions, 63/72 units). Boxing 79.86% matched, 36.75% linked (841/884 functions, 30/46 units).
+  - **Engine:** the particle effects, draw paths, post effects, lights and shadow textures. EGG 95.13% matched, 87.41% linked (845/851 functions, 79/84 units). NW4R 95.32% matched, 89.89% linked (2,240/2,250 functions, 185/191 units).
+  - **Libraries:** all of GX and VI is linked. The Bluetooth library is split into its original files. Its sources were already in the repository (Bluedroid, Apache 2.0) and are adapted to the older version that the game uses; seven files had no source and are written from the assembly. RVL SDK 82.03% matched, 74.97% linked (2,525/2,870 functions, 284/359 units).
+  - **Workflow:** compile cache, combined builds, a stricter landing check, and finished worktrees that new agents take over.
+  - Power loss at 09:48, see Where I left off. Nothing was lost except a few uncommitted edits.
+  - Nothing was run in the game. Next: see Where I left off.
+
 - **2026-12-22 (parallel agents, all scenes)**
-  - Many agents worked at once, one worktree each under `.sync/` (git-ignored). Matched code went from 59.35% to 71.66%, linked code from 47.49% to 55.71%. Every merge passed the hash check with no function lost or worse. Nothing is pushed.
+  - Many agents worked at once, one worktree each under `.sync/` (git-ignored). Matched code went from 59.35% to 71.66%, linked code from 47.49% to 55.71%. Every merge passed the hash check with no function lost or worse. Pushed on 2026-12-23.
   - The session stopped at a usage limit with eleven agents unfinished. Their work is on the branches `t2/<name>` and partly uncommitted in `.sync/<name>`: `bsbball`, `bsbjdg`, `bsbcam` (Baseball), `boxsnd`, `boxmain`, `boxleg`, `boxbody`, `boxmove` (Boxing), `golseq`, `golrest` (Golf, `golrest` has no commits), `near` (shared code). It is unreviewed and unmerged. Look at `git status` in each worktree first, and do not remove these worktrees.
   - `.sync/notes.md` has the results, the merge notes marked PENDING, class maps and new MWCC habits. `.sync/brief.md` is the agent brief. `.sync/integrate.sh` merges and checks a branch, `.sync/land.sh` moves `master` after a pass.
   - Not done yet: ROADMAP ticks, the new habits in `docs/matching.md`, the README tracker, the snapshot sections above, and removal of finished worktrees.

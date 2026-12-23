@@ -22,20 +22,47 @@ public:
     void setColor(const GXColor& rColor) {
         mColor = rColor;
     }
+    // NOTE: Name is a guess (RPGrpDrawPathManager).
+    void setKeepAlpha() {
+        mShadowFlags |= cFlag_KeepAlpha;
+    }
 
 private:
     enum Step {
-        cStep_0,
-        cStep_1,
-        cStep_2,
+        cStep_Begin,
+        cStep_DrawVolume,
+        cStep_DrawShadow,
 
         cStep_Max
     };
 
 private:
-    char UNK_0x7A[0x88 - 0x7A];
-    GXColor mColor; // at 0x88, name is a guess
-    char UNK_0x8C[0x98 - 0x8C];
+    // NOTE: Names are guesses. Only mpFull is known, from an assertion.
+    enum {
+        cFlag_HalfSize = 1 << 0,  // Shadow texture is half size
+        cFlag_KeepAlpha = 1 << 1, // Save the alpha of the framebuffer
+        cFlag_NoDraw = 1 << 3,
+        cFlag_NoRestore = 1 << 5, // Do not put the saved screen back
+    };
+
+    enum Blend {
+        cBlend_MulInv,
+        cBlend_Sub,
+        cBlend_Normal,
+
+        cBlend_Max
+    };
+
+private:
+    char UNK_0x7A[0x7C - 0x7A];
+    u16 mShadowFlags;       // at 0x7C
+    u8 mClearAlpha;         // at 0x7E
+    TextureBuffer* mpFull;  // at 0x80
+    TextureBuffer* mpDepth; // at 0x84
+    GXColor mColor;         // at 0x88
+    Blend mBlend;           // at 0x8C
+    u32 mDrawFlag;          // at 0x90
+    s16 mFogID;             // at 0x94
 };
 
 } // namespace EGG

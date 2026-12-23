@@ -1,10 +1,11 @@
+#include <Pack/RPSports/RPBoxScene/RPBoxBoxer.h>
+
 #include <Pack/RPGraphics/RPGrpRenderer.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxArm.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxAvoid.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBallManager.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBlendMgr.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBodyPart.h>
-#include <Pack/RPSports/RPBoxScene/RPBoxBoxer.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxCameraNormal.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxCombination.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxCondition.h>
@@ -186,6 +187,8 @@ inline void SetVec(nw4r::math::VEC3* pVec, const nw4r::math::_VEC3& rValue) {
     pVec->y = rValue.y;
     pVec->z = rValue.z;
 }
+
+RPBoxBoxer::~RPBoxBoxer() {}
 
 void RPBoxBoxer::VF_0xC() {
     unk1BC = 10;
@@ -374,7 +377,7 @@ void RPBoxBoxer::VF_0x14() {
     mpCamera->Reset();
     PSMTXIdentity(mMtx);
     PSMTXIdentity(mInvMtx);
-
+    mActionMgr.Stop();
     mActionMgr.Reset(EAction_1);
     mStateMgr.Reset(static_cast<EMode>(0));
     unk94.Reset(EBlend_0);
@@ -434,8 +437,7 @@ void RPBoxBoxer::Restart() {
     PSMTXIdentity(unk17C);
 }
 
-// NOTE: Not matching: registers of the inlined RPBoxArm::GetPunchFrame and the
-// order of two loads in a lerp.
+// TODO: Two loads are swapped in the lerp of unk3C4. 13 forms tried.
 void RPBoxBoxer::VF_0x18() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -733,11 +735,12 @@ void RPBoxBoxer::ApplyCollision() {
     unkE4->ApplyCollision();
 }
 
-// NOTE: Only registers differ: the flag and the collider come before the
-// pointers of the loops in the original.
+// TODO: Only registers differ: the flag and the collider come before the
+// pointer of the outer loop in the original. 35 orders and forms tried.
 void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
     u32 flag;
     RPUtlCollider* pCollider;
+    RPUtlCollider* pHeadCollider;
     RPBoxHead* pHead = pBoxer->unkE0;
 
     for (int i = 0; i < 2; i++) {
@@ -775,7 +778,7 @@ void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
             }
         }
 
-        RPUtlCollider* pHeadCollider = pHead->mpCollider;
+        pHeadCollider = pHead->mpCollider;
         if (pArm->mPunch.mResult == 0) {
             pHead->SetColliderKind(2);
             if (RPUtlCollider::Collide(pCollider, pHeadCollider, 1.0f) == 1) {
@@ -1316,8 +1319,11 @@ inline f32 ToFrames(u32 num) {
     return num * RP_DEBUG_STUB_7::GetFrameStep();
 }
 
-// NOTE: Not matching: case 32 keeps its result in another register.
-bool RPBoxBoxer::IsAction(int action) {
+void RPBoxBodyPart::VF_0x14() {}
+
+// TODO: 3 instructions differ: case 32 keeps its result in another register.
+// 25 forms of the condition tried.
+bool RPBoxBoxer::IsAction(int action) const {
     switch (action) {
     case 0: {
         return mActionMgr.GetState() == EAction_1 ||
@@ -1619,21 +1625,21 @@ bool RPBoxBoxer::IsAction(int action) {
     }
 }
 
-// NOTE: Not matching: the order of the first load and a second branch of the
-// switch. About 25 sets of empty cases were tried.
-void RPBoxBoxer::UserDraw() {
+// TODO: One branch of the switch is missing: the original handles the values
+// below RENDERPASS_SYSDRAW on their own. About 100 sets of cases tried.
+void RPBoxBoxer::UserDraw() const {
     if (!IsActive()) {
         return;
     }
 
     switch (RPGrpRenderer::GetDrawPass()) {
+    case RPGrpRenderer::RENDERPASS_SV: {
+        return;
+    }
+
     case RPGrpRenderer::RENDERPASS_SYSDRAW: {
         mpGlove->UserDraw();
         mpEffect->UserDraw(RPGrpRenderer::GetCurrentViewID());
-        break;
-    }
-
-    case RPGrpRenderer::RENDERPASS_SV: {
         break;
     }
     }
@@ -1649,8 +1655,7 @@ BOOL RPBoxBoxer::IsXluSnap() {
     return RPBoxScene::GetInstance()->IsXluSnap() == TRUE;
 }
 
-// NOTE: Not matching: the order of the first load and a store.
-BOOL RPBoxBoxer::IsHandVisible(int /* side */) {
+BOOL RPBoxBoxer::IsHandVisible(int /* side */) const {
     return (mModeFlags & EFlag_4) || IsAction(29);
 }
 
@@ -1844,7 +1849,7 @@ void RPBoxBoxer::GetTarget(nw4r::math::VEC3* pOffset,
  *
  ******************************************************************************/
 
-RPBoxBodyPart::RPBoxBodyPart(RPBoxBoxer* pBoxer)
+RPBoxBoxer::BodyPart::BodyPart(RPBoxBoxer* pBoxer)
     : mpBoxer(pBoxer), unk140(NULL) {}
 
 void RPBoxBodyPart::LoadResource() {}
@@ -1864,8 +1869,6 @@ void RPBoxBodyPart::Reset() {
     unkFC = RPUtlDohMath::VEC3_ZERO;
     unk5C = 8;
 }
-
-void RPBoxBodyPart::VF_0x14() {}
 
 void RPBoxBodyPart::Calc() {
     mShakeMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
@@ -1967,6 +1970,13 @@ void RPBoxBodyPart::Integrate(f32 linRate, f32 angRate) {
 }
 
 // NOTE: The rotation of the center uses one more saved register in the original.
+/**
+ * @brief Gets the position of the rigid body of a part
+ */
+inline const nw4r::math::VEC3& GetRigidPos(const RPBoxBodyPart* pPart) {
+    return pPart->unk140->mPos;
+}
+
 void RPBoxBodyPart::Follow(const nw4r::math::MTX34* pTarget) {
     PSMTXCopy(*pTarget, mComplementer.mFrom);
     mComplementer.Calc();
@@ -1990,15 +2000,16 @@ void RPBoxBodyPart::Follow(const nw4r::math::MTX34* pTarget) {
     } else {
         C_QUATSlerp(quat, unk140->mRot, quat, unk50);
         PSMTXQuat(mMtx, quat);
-        RPBoxVec3Lerp(&pos, unk50, pos, unk140->mPos);
+        RPBoxVec3Lerp(&pos, unk50, pos, GetRigidPos(this));
 
         nw4r::math::VEC3 center;
-        RotateVec(&center, quat, unk140->mCenterOffset);
+        RPUtlRigid* pRigid = unk140;
+        RotateVec(&center, quat, pRigid->mCenterOffset);
         mMtx._03 = pos.x + center.x;
         mMtx._13 = pos.y + center.y;
         mMtx._23 = pos.z + center.z;
 
-        unk140->mRot = quat;
+        pRigid->mRot = quat;
         unk140->mPos = pos;
     }
 }
@@ -2041,29 +2052,6 @@ BOOL RPBoxBodyPart::IsState(int state) {
  * RPBoxHead
  *
  ******************************************************************************/
-
-/**
- * @brief Collider of the head
- */
-class RPBoxHeadCollider : public RPUtlCollider {
-public:
-    RPBoxHeadCollider(RPBoxHead* pHead) : mpHead(pHead) {}
-    // Implicit destructor, at 0x8
-
-    virtual void VF_0xC();
-    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                       f32 step);
-
-    void SetKind(int kind) {
-        mKind = kind;
-        static_cast<RPBoxColliderInfo*>(mpUserData)->part =
-            static_cast<u8>(kind);
-    }
-
-private:
-    int mKind;         // at 0x60, what it is tested against
-    RPBoxHead* mpHead; // at 0x64
-};
 
 //! Guard position, from the tilt of the controller: up, down
 static RPBoxCurve sGuardUpCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.0f);
@@ -2108,13 +2096,21 @@ inline void MakeTurnQuat(nw4r::math::QUAT* pQuat,
     }
 }
 
+inline void RPBoxHead::Collider::SetKind(int kind) {
+    mKind = kind;
+    static_cast<RPBoxColliderInfo*>(mpUserData)->part =
+        static_cast<u8>(kind);
+}
+
+RPBoxBoxer::Head::Head(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
+
 void RPBoxHead::LoadResource() {
     unk140 = new RPUtlRigid();
     unk140->init();
 
     mpSpring = new RPBoxSpring(unk140, mpBoxer->unkE4->unk140);
 
-    mpCollider = new RPBoxHeadCollider(this);
+    mpCollider = new RPBoxHead::Collider(this);
     mpCollider->VF_0xC();
 
     RPBoxRigidParam param = {
@@ -2177,8 +2173,8 @@ void RPBoxHead::Calc() {
     RPBoxBodyPart::Calc();
 }
 
-// TODO: This contains RPBoxCurve::Get, whose float registers still differ
-// here.
+// TODO: The registers of the inlined curve differ, and the original stores up.x
+// before it scales it. 30 forms tried.
 void RPBoxHead::VF_0x1C() {
     RPBoxBodyPart::VF_0x1C();
     PSMTXIdentity(mPoseMtx);
@@ -2192,8 +2188,8 @@ void RPBoxHead::VF_0x1C() {
         if (mNodFrame >= mNodLength) {
             mNodFrame = -1.0f;
         } else {
-            f32 frame = mNodFrame / mNodLength;
-            f32 ratio = sNodCurve.Get(frame);
+            f32 length = mNodLength;
+            f32 ratio = sNodCurve.Get(mNodFrame / length);
             if (ratio < 0.0f) {
                 ratio = 0.0f;
             } else if (ratio > 1.0f) {
@@ -2210,15 +2206,15 @@ void RPBoxHead::VF_0x1C() {
         f32 move = nw4r::math::FAbs(pWeave->mMove.z);
         if (move > amount && nw4r::math::FAbs(pWeave->mLean.z) > mNodLean) {
             f32 max = pWeave->mMove.z < 0.0f ? mNodMax.x : mNodMax.y;
-            mNodEnd.x = RPBoxLerp(move, mNodMin.x, max) *
-                        (pWeave->mMove.z > 0.0f ? 1.0f : -1.0f);
+            f32 end = RPBoxLerp(move, mNodMin.x, max);
+            mNodEnd.x = end * (pWeave->mMove.z > 0.0f ? 1.0f : -1.0f);
             amount = nw4r::math::FAbs(pWeave->mMove.z);
         }
 
         if (amount > 0.0f) {
             mNodFrame = 0.0f;
-            mNodStart = mNod;
             mNodLength = RPBoxLerp(amount, mNodFrameMin, mNodFrameMax);
+            mNodStart = mNod;
         }
     }
 
@@ -2378,14 +2374,14 @@ void RPBoxHead::SetColliderKind(int kind) {
     }
     }
 
-    static_cast<RPBoxHeadCollider*>(mpCollider)->SetKind(kind);
+    mpCollider->SetKind(kind);
 }
 
 BOOL RPBoxHead::IsState(int state) {
     return RPBoxBodyPart::IsState(state);
 }
 
-void RPBoxHeadCollider::VF_0xC() {
+void RPBoxHead::Collider::VF_0xC() {
     mKind = 0;
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = 0;
@@ -2438,9 +2434,7 @@ inline void TouchFloor(RPBoxBodyPart* pPart, const RPUtlColliderHit* pHit,
     }
 }
 
-// TODO: 3 instructions differ: the switch of the original starts its search at
-// case 2. 13 forms tried (empty cases, order of the cases, default).
-void RPBoxHeadCollider::OnHit(RPUtlCollider* pOther,
+void RPBoxHead::Collider::OnHit(RPUtlCollider* pOther,
                               const RPUtlColliderHit* pHit, f32 step) {
     const RPBoxColliderInfo* pInfo =
         static_cast<const RPBoxColliderInfo*>(pOther->mpUserData);
@@ -2448,6 +2442,10 @@ void RPBoxHeadCollider::OnHit(RPUtlCollider* pOther,
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
 
     switch (pInfo->kind) {
+    case RPBoxColliderInfo::EKind_Ball: {
+        break;
+    }
+
     case RPBoxColliderInfo::EKind_Arm: {
         if (pInfo->side <= 3) {
             CollidePart(mpHead, pHit, pos, step, sArmHitParam);
@@ -2460,10 +2458,6 @@ void RPBoxHeadCollider::OnHit(RPUtlCollider* pOther,
         break;
     }
 
-    case RPBoxColliderInfo::EKind_Sandbag:
-    case RPBoxColliderInfo::EKind_Ball: {
-        break;
-    }
     }
 }
 
@@ -2473,63 +2467,15 @@ void RPBoxHeadCollider::OnHit(RPUtlCollider* pOther,
  *
  ******************************************************************************/
 
-/**
- * @brief Members of a sphere of the upper body
- * @details NOTE: The members are set before the virtual table, so they are in
- * a base class, as in RPBoxLeg. Its own table is not in the game.
- */
-class RPBoxBodySphereBase : public RPUtlCollider {
-public:
-    RPBoxBodySphereBase(RPUtlRigidCollider* pRigid, RPBoxBody* pBody, u8 no)
-        : mpRigid(pRigid), mpBody(pBody), mNo(no) {}
-
-protected:
-    RPUtlRigidCollider* mpRigid; // at 0x60
-    RPBoxBody* mpBody;           // at 0x64
-    u8 mNo;                      // at 0x68
-};
-
-/**
- * @brief Sphere on the rigid body of the upper body
- */
-class RPBoxBodySphere : public RPBoxBodySphereBase {
-public:
-    RPBoxBodySphere(RPUtlRigidCollider* pRigid, RPBoxBody* pBody, u8 no)
-        : RPBoxBodySphereBase(pRigid, pBody, no) {}
-    // Implicit destructor, at 0x8
-
-    virtual void VF_0xC();
-    virtual void ClearHit();
-    virtual void OnSeparate(nw4r::math::VEC3* /* pDiff */,
-                            nw4r::math::VEC3* /* pGap */) {}
-    virtual int OnKclHit(RPUtlKclOwner* /* pOwner */,
-                         RPUtlKclPrism* /* pPrism */,
-                         nw4r::math::VEC3* /* pNormal */, f32 /* depth */) {
-        return 0;
-    }
-    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                       f32 step);
-};
-
-/**
- * @brief Collider of the chest or the hips
- */
-class RPBoxBodyCollider : public RPUtlCollider {
-public:
-    RPBoxBodyCollider(RPBoxBody* pBody, u8 no) {
-        RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-        pInfo->kind = 0;
-        pInfo->no = pBody->mpBoxer->unk18;
-        pInfo->side = 4;
-        pInfo->part = no;
-        pInfo->pOwner = pBody;
-        mpUserData = pInfo;
-    }
-    // Implicit destructor, at 0x8
-
-    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                       f32 step);
-};
+inline RPBoxBody::Collider::Collider(RPBoxBody* pBody, u8 no) {
+    RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
+    pInfo->kind = 0;
+    pInfo->no = pBody->mpBoxer->unk18;
+    pInfo->side = 4;
+    pInfo->part = no;
+    pInfo->pOwner = pBody;
+    mpUserData = pInfo;
+}
 
 //! Direction of the main hand along the X axis, right and left
 static const s8 sHandSigns[] = {1, -1};
@@ -2558,6 +2504,8 @@ inline f32 GetStartTurn(const RPBoxBoxer* pBoxer) {
     }
     return 0.0f;
 }
+
+RPBoxBoxer::Body::Body(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
 
 void RPBoxBody::LoadResource() {
     nw4r::math::_VEC3 lean = {0.5f, 2.0f, 0.5f};
@@ -2602,10 +2550,10 @@ void RPBoxBody::LoadResource() {
     mParam = param;
 
     unk140 = mpRigid = new RPUtlRigidCollider(SPHERE_MAX);
-    mpRigid->CreateColliders<RPBoxBodySphere>(this);
+    mpRigid->CreateColliders<RPBoxBody::Sphere>(this);
 
     for (int i = 0; i < COLLIDER_MAX; i++) {
-        mpColliders[i] = new RPBoxBodyCollider(this, i);
+        mpColliders[i] = new RPBoxBody::Collider(this, i);
         mpColliders[i]->VF_0xC();
     }
 
@@ -2613,7 +2561,6 @@ void RPBoxBody::LoadResource() {
     mpBlendHit->LoadResource();
 }
 
-// TODO: 14 instructions differ, the registers of three constants.
 void RPBoxBody::Reset() {
     RPBoxBodyPart::Reset();
 
@@ -2672,25 +2619,24 @@ void RPBoxBody::Reset() {
     unk140->setMass(mParam.mass);
     unk140->setBoxInertia(mParam.size.x, mParam.size.y, mParam.size.z, 1.0f);
 
-    unk438 = 0.0f;
-    unk410 = 1.0f;
     // The original has these constants too, and never uses them
     nw4r::math::VEC3 center(0.0f, 3.2f, 0.0f);
     nw4r::math::VEC3 size(2.5f, 1.0f, 1.0f);
+    unk438 = 0.0f;
+    unk410 = 1.0f;
     mTilt = RPUtlDohMath::VEC3_ZERO;
     mpBlendHit->Reset();
 }
 
 /**
- * @brief Gets the value of a curve for a value with a sign
+ * @brief Gets the sign of a value
  */
-inline f32 GetSignCurve(const RPBoxCurve& rCurve, f32 value) {
-    return (value > 0.0f ? 1.0f : -1.0f) *
-           rCurve.Get(nw4r::math::FAbs(value));
+inline f32 GetSign(f32 value) {
+    return value > 0.0f ? 1.0f : -1.0f;
 }
 
-// TODO: This contains RPBoxCurve::Get, whose float registers still differ
-// here.
+// TODO: Only float registers differ, in the two signed curves of the angle. 45
+// forms tried (helpers for the sign and the curve, locals).
 void RPBoxBody::Calc() {
     RPBoxBodyPart::Calc();
 
@@ -2717,36 +2663,40 @@ void RPBoxBody::Calc() {
     }
     }
 
+    nw4r::math::MTX34 hipMtx;
+    nw4r::math::MTX34 turnMtx;
+    nw4r::math::MTX34 invMtx;
+    nw4r::math::MTX34 chestMtx;
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
-    nw4r::math::VEC3 angle(pWeave->unk44.x,
-                           GetSignCurve(sHipTurnCurve, pWeave->unk44.y),
-                           GetSignCurve(sHipSideCurve, pWeave->unk44.z));
+    nw4r::math::VEC3 angle(pWeave->unk44.x, GetSign(pWeave->unk44.y) * sHipTurnCurve.Get(nw4r::math::FAbs(pWeave->unk44.y)), GetSign(pWeave->unk44.z) * sHipSideCurve.Get(nw4r::math::FAbs(pWeave->unk44.z)));
+    nw4r::math::VEC3 up;
+    nw4r::math::VEC3 front;
+    nw4r::math::VEC3 axisX;
+    nw4r::math::VEC3 axisY;
+    nw4r::math::VEC3 axisZ;
+
     if (angle.x > 0.0f) {
         angle.x = sHipFrontCurve.Get(angle.x);
     } else {
         angle.x = -sHipBackCurve.Get(-angle.x);
     }
 
-    nw4r::math::VEC3 up;
     up.x = unk458 * angle.z;
     up.y = 1.0f;
     up.z = -unk450 * angle.x;
     PSVECNormalize(up, up);
 
-    nw4r::math::VEC3 front;
     front.x = unk454 * angle.y;
     front.y = 0.0f;
     front.z = 1.0f;
     PSVECNormalize(front, front);
 
-    nw4r::math::MTX34 hipMtx;
     hipMtx._03 = hipMtx._13 = hipMtx._23 = 0.0f;
     SetAxis(&hipMtx, 0, &RPUtlDohMath::AXIS_XP);
     SetAxis(&hipMtx, 1, &up);
     SetAxis(&hipMtx, 2, &front);
     RPUtlDohMath::MTX34Normalize(&hipMtx, &hipMtx, RPUtlDohMath::AxisOrder_YZ);
 
-    nw4r::math::MTX34 turnMtx;
     PSMTXRotRad(turnMtx, 'y', NW4R_MATH_PI * GetStartTurn(mpBoxer));
     turnMtx._03 = 0.0f;
     turnMtx._13 = 0.0f;
@@ -2755,45 +2705,32 @@ void RPBoxBody::Calc() {
     RPBoxMtxLerpRot(&mHipMtx, mHipRate * RP_DEBUG_STUB_7::GetFrameStep(),
                     &mHipMtx, &hipMtx);
     PSMTXConcat(mHipMtx, turnMtx, mPoseMtx);
-    CalcUpper();
-}
 
-/**
- * @brief Tilts the chest against the hips
- */
-inline void RPBoxBody::CalcUpper() {
-    RPBoxWeave* pWeave = mpBoxer->mpWeave;
-
-    nw4r::math::MTX34 invMtx;
     PSMTXInverse(mpBoxer->mpPosture->mMoveMtx, invMtx);
-    nw4r::math::VEC3 axisX;
-    nw4r::math::VEC3 axisY;
-    nw4r::math::VEC3 axisZ;
     GetAxis(&axisX, invMtx, 0);
     GetAxis(&axisY, invMtx, 1);
     GetAxis(&axisZ, invMtx, 2);
 
-    nw4r::math::VEC3 up(0.0f, 1.0f, 0.0f);
-    nw4r::math::VEC3 front(0.0f, 0.0f, 1.0f);
+    nw4r::math::VEC3 chestUp(0.0f, 1.0f, 0.0f);
+    nw4r::math::VEC3 chestFront(0.0f, 0.0f, 1.0f);
 
     f32 side = unk468.z * pWeave->unk44.z;
-    up.x += axisX.x * side;
-    up.y += axisX.y * side;
-    up.z += axisX.z * side;
+    chestUp.x += axisX.x * side;
+    chestUp.y += axisX.y * side;
+    chestUp.z += axisX.z * side;
     f32 tilt = unk468.x * pWeave->unk44.x;
-    up.x += axisZ.x * tilt;
-    up.y += axisZ.y * tilt;
-    up.z += axisZ.z * tilt;
+    chestUp.x += axisZ.x * tilt;
+    chestUp.y += axisZ.y * tilt;
+    chestUp.z += axisZ.z * tilt;
     f32 turn = unk468.y * pWeave->unk44.y;
-    front.x += axisX.x * turn;
-    front.y += axisX.y * turn;
-    front.z += axisX.z * turn;
-    PSVECNormalize(up, up);
-    PSVECNormalize(front, front);
+    chestFront.x += axisX.x * turn;
+    chestFront.y += axisX.y * turn;
+    chestFront.z += axisX.z * turn;
+    PSVECNormalize(chestUp, chestUp);
+    PSVECNormalize(chestFront, chestFront);
 
-    nw4r::math::MTX34 chestMtx;
-    SetAxis(&chestMtx, 1, &up);
-    SetAxis(&chestMtx, 2, &front);
+    SetAxis(&chestMtx, 1, &chestUp);
+    SetAxis(&chestMtx, 2, &chestFront);
     RPUtlDohMath::MTX34Normalize(&chestMtx, &chestMtx,
                                  RPUtlDohMath::AxisOrder_YZ);
     RPBoxMtxLerpRot(&mChestMtx, mChestRate * RP_DEBUG_STUB_7::GetFrameStep(),
@@ -2909,13 +2846,6 @@ void RPBoxBody::CalcMtx() {
     CalcFront();
 }
 
-/**
- * @brief Gets the position of the rigid body of a part
- */
-inline const nw4r::math::VEC3& GetRigidPos(const RPBoxBodyPart* pPart) {
-    return pPart->unk140->mPos;
-}
-
 void RPBoxBody::CalcWaist() {
     const nw4r::math::VEC3& rPos0 = GetRigidPos(mpBoxer->mpLegs[0]);
     const nw4r::math::VEC3& rPos1 = GetRigidPos(mpBoxer->mpLegs[1]);
@@ -2973,8 +2903,6 @@ inline void ProjectPlane(nw4r::math::VEC3* pPos,
     pPos->z -= depth * rNormal.z;
 }
 
-// TODO: 34 instructions differ, the order of the sums of the position.
-// 10 forms tried (helpers that add, order of the locals).
 void RPBoxBody::CalcFront() {
     nw4r::math::MTX34 mtx;
     nw4r::math::MTX34 invMtx;
@@ -3044,10 +2972,11 @@ void RPBoxBody::CalcFront() {
     PSMTXConcat(mtx, turnMtx, mtx);
 
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
+    const nw4r::math::VEC3& rPos = GetRigidPos(this);
     f32 height = unk43C.y;
-    pos.x = axisY.x * height + unk140->mPos.x;
-    pos.y = axisY.y * height + unk140->mPos.y;
-    pos.z = axisY.z * height + unk140->mPos.z;
+    pos.x = axisY.x * height + rPos.x;
+    pos.y = axisY.y * height + rPos.y;
+    pos.z = axisY.z * height + rPos.z;
     f32 leanX = unk43C.x * pWeave->mLean.x;
     pos.x += boxerX.x * leanX;
     pos.y += boxerX.y * leanX;
@@ -3076,7 +3005,7 @@ BOOL RPBoxBody::IsState(int state) {
     return RPBoxBodyPart::IsState(state);
 }
 
-void RPBoxBodySphere::VF_0xC() {
+void RPBoxBody::Sphere::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = 0;
     pInfo->no = mpBody->mpBoxer->unk18;
@@ -3086,13 +3015,13 @@ void RPBoxBodySphere::VF_0xC() {
     mpUserData = pInfo;
 }
 
-void RPBoxBodySphere::ClearHit() {
+void RPBoxBody::Sphere::ClearHit() {
     mState = EState_None;
     mPush.x = mPush.y = mPush.z = mPushOther.x = mPushOther.y = mPushOther.z =
         0.0f;
 }
 
-void RPBoxBodySphere::OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
+void RPBoxBody::Sphere::OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                             f32 step) {
     const RPBoxColliderInfo* pInfo =
         static_cast<const RPBoxColliderInfo*>(pOther->mpUserData);
@@ -3114,7 +3043,7 @@ void RPBoxBodySphere::OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
     }
 }
 
-void RPBoxBodyCollider::OnHit(RPUtlCollider* /* pOther */,
+void RPBoxBody::Collider::OnHit(RPUtlCollider* /* pOther */,
                               const RPUtlColliderHit* pHit, f32 /* step */) {
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
@@ -3126,24 +3055,7 @@ void RPBoxBodyCollider::OnHit(RPUtlCollider* /* pOther */,
  *
  ******************************************************************************/
 
-/**
- * @brief Collider of an arm
- */
-class RPBoxArmCollider : public RPUtlCollider {
-public:
-    RPBoxArmCollider(RPBoxArm* pArm) : mpArm(pArm) {}
-    // Implicit destructor, at 0x8
-
-    virtual void VF_0xC();
-    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                       f32 step);
-
-private:
-    RPBoxArm* mpArm; // at 0x60
-    f32 mSpeed;      // at 0x64
-};
-
-RPBoxArm::RPBoxArm(RPBoxBoxer* pBoxer, int side)
+RPBoxBoxer::Arm::Arm(RPBoxBoxer* pBoxer, int side)
     : RPBoxBodyPart(pBoxer), mSide(side), mPunch(side != 0), mpBlendLoop(NULL),
       mpBlendArm(NULL) {
     mpPosHistory = new RPUtlRingBuffer<nw4r::math::VEC3>(20);
@@ -3151,10 +3063,15 @@ RPBoxArm::RPBoxArm(RPBoxBoxer* pBoxer, int side)
 }
 
 void RPBoxArm::LoadResource() {
+    // NOTE: A guess. The original has these constants here and never uses them
+    nw4r::math::_VEC3 offset = {-0.5f, -1.0f, 3.0f};
+    f32 damping = 6.0f;
+    f32 spring = 4.0f;
+
     unk140 = new RPUtlRigid();
     unk140->init();
 
-    mpCollider = new RPBoxArmCollider(this);
+    mpCollider = new RPBoxArm::Collider(this);
     mpCollider->VF_0xC();
 
     mpBlendLoop = new RPBoxMtxBlendLoop();
@@ -3249,9 +3166,8 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// NOTE: Close, but not matching. What is left are registers (isFree and what
-// follows it), how the side of the main hand is tested, and two reloads of
-// mFlags2 and unk3CC.
+// TODO: Registers and one swapped pair of loads differ in the start of the punch
+// (the combination and the main hand). 30 forms tried.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -3436,7 +3352,7 @@ void RPBoxArm::Calc() {
     tilt.z = RPBoxLerp(mFixedRatio, tilt.z, mFixedTilt.z);
 
     f32 rate = input.flags & RPBoxArmInput::EFlag_8 ? 1.0f : 0.0f;
-    if (mpBoxer->unk3CC != 0.0f) {
+    if (mpBoxer->unk3CC) {
         rate = 0.0f;
     }
     mpBoxer->mpWeave->SetTilt(mSide, &tilt, &input.tilt, rate);
@@ -3451,8 +3367,8 @@ void RPBoxArm::Calc() {
     ClampUnit(&mAngle.z);
 
     if (IsFlag2(EFlag2_2)) {
-        mActionMgr.ChangeState(EAction_7);
         mFlags2 &= ~EFlag2_2;
+        mActionMgr.ChangeState(EAction_7);
     }
     mFlags2 &= ~EFlag2_4;
 
@@ -3687,6 +3603,8 @@ inline void RPBoxArm::CalcTiredRatio() {
 
 // NOTE: Only the way the other arm is read differs, in two places: the original
 // adds the offset of mpArms before the index.
+// TODO: 8 instructions differ: the original adds the offset of mpArms before the
+// index for both uses of pOther. 20 forms of the access tried.
 void RPBoxArm::CalcPose() {
     RPBoxBoxer* pBoxer = mpBoxer;
     mPunch.Calc();
@@ -3875,11 +3793,12 @@ void RPBoxArm::CalcPose() {
     GetAxis(&z, mMtx, 2);
 
     f32 offsetX = pOwner->unk220.x * gRPBoxSideSigns[mSide];
-    f32 offsetZ = pOwner->unk220.z;
     nw4r::math::VEC3 pos;
-    pos.x = x.x * offsetX + unk140->mPos.x;
-    pos.y = x.y * offsetX + unk140->mPos.y;
-    pos.z = x.z * offsetX + unk140->mPos.z;
+    const nw4r::math::VEC3& rPos = GetRigidPos(this);
+    pos.x = x.x * offsetX + rPos.x;
+    pos.y = x.y * offsetX + rPos.y;
+    pos.z = x.z * offsetX + rPos.z;
+    f32 offsetZ = pOwner->unk220.z;
     pos.x += z.x * offsetZ;
     pos.y += z.y * offsetZ;
     pos.z += z.z * offsetZ;
@@ -4098,7 +4017,8 @@ void RPBoxArm::SetHitFlag(u32 flag) {
     unk13C |= flag;
 }
 
-// NOTE: Only the load of the vtable of pArm is one instruction too late.
+// TODO: The load of the vtable of pArm is one instruction too late. 20 forms
+// tried.
 void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     u32 flag = 1 << 1;
     if (pArm->mSide == 0) {
@@ -4123,6 +4043,8 @@ void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     SetHitFlag(flag);
 }
 
+// TODO: 6 instructions differ: case EIs_12 swaps the registers of the result and
+// of the inlined IsStay. 35 forms tried.
 BOOL RPBoxArm::IsState(int state) {
     switch (state) {
     case EIs_PunchStart: {
@@ -4196,10 +4118,10 @@ inline void GetPlanePoint(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rPos,
     pOut->z = rPos.z - depth * rNormal.z;
 }
 
-// TODO: This contains RPBoxCurve::Get, whose float registers still differ
-// here.
+// TODO: Only float registers differ, in the first sum of pPos and in the part that
+// follows the other arm. 25 forms tried.
 void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
-                            const nw4r::math::VEC3* pTilt) {
+                            const nw4r::math::VEC3* pTilt) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     nw4r::math::VEC3 tilt = *pTilt;
 
@@ -4254,10 +4176,7 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
     f32 limitX = gRPBoxSideSigns[mSide] * tilt.x > 0.0f ? rParam.outside.x
                                                         : rParam.inside.x;
     nw4r::math::VEC3 limit(limitX, limitY, 0.0f);
-    f32 cross = 0.0f;
-    if (gRPBoxSideSigns[mSide] * bodyLean >= 0.0f) {
-        cross = rParam.cross.x;
-    }
+    f32 cross = gRPBoxSideSigns[mSide] * bodyLean >= 0.0f ? rParam.cross.x : 0.0f;
     f32 x = limit.x * tilt.x + bodyLean * cross;
     f32 y = tiltY * limit.y;
     int punch = mPunchMgr.GetState();
@@ -4275,15 +4194,17 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
         nw4r::math::VEC3 diff;
         nw4r::math::VEC3 target;
         nw4r::math::VEC3 move;
-        RPUtlRigid* pOther = mpBoxer->mpOpponent->mpArms[mTouchSide]->unk140;
+        const nw4r::math::VEC3& rPos = GetRigidPos(this);
+        const nw4r::math::VEC3& rOther =
+            GetRigidPos(mpBoxer->mpOpponent->mpArms[mTouchSide]);
         nw4r::math::VEC3 front;
         front.x = mpBoxer->mMtx._02;
         front.y = mpBoxer->mMtx._12;
         front.z = mpBoxer->mMtx._22;
-        nw4r::math::VEC3Sub(&diff, &pOther->mPos, &unk140->mPos);
+        nw4r::math::VEC3Sub(&diff, &rOther, &rPos);
         ProjectPlane(&diff, front, 0.0f);
 
-        nw4r::math::VEC3Add(&target, &unk140->mPos, &diff);
+        nw4r::math::VEC3Add(&target, &rPos, &diff);
         nw4r::math::VEC3Sub(&target, &target, &mShoulderPos);
         nw4r::math::VEC3Sub(&move, &target, pPos);
         f32 length = PSVECMag(move);
@@ -4299,7 +4220,7 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
 }
 
 void RPBoxArm::CalcGuardMtx(nw4r::math::MTX34* pMtx,
-                            const nw4r::math::VEC3* pAngle) {
+                            const nw4r::math::VEC3* pAngle) const {
     nw4r::math::VEC3 axisY;
     nw4r::math::VEC3 axisX;
     axisY.x = 0.0f;
@@ -4335,9 +4256,7 @@ inline void AddTurn(f32* pTurn, const f32& add) {
     *pTurn = RPBoxWrapTurn(*pTurn + add);
 }
 
-// TODO: 30 instructions differ: the order of the first loads and the register
-// of 1.0f. 15 forms tried (locals, helpers, order of the axes).
-void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
+void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     const RPBoxGuardParam& rParam = pBoxer->mGuardParam;
     nw4r::math::VEC3 ratio = mAngle;
@@ -4397,10 +4316,9 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
     CalcGuardPos(&pPose->pos, &tilt);
 }
 
-// TODO: This contains RPBoxCurve::Get, whose float registers still differ
-// here. The original also reads the lean again for each
-// test, and picks the side of the lean with a branch.
-void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) {
+// TODO: Mostly float registers differ, from the first curve to dir. 40 forms tried
+// (locals of the tilt, helpers for the sign, order of the locals).
+void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     nw4r::math::VEC3 pos(mShoulderPos.x, mGuardPos.y, mGuardPos.z);
 
@@ -4409,6 +4327,8 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) {
     nw4r::math::VEC3 axisZ;
     RPBoxMtxGetAxes(&pBoxer->mMtx, &axisX, &axisY, &axisZ);
 
+    // Not used, but the original reads it
+    f32 sign = gRPBoxSideSigns[mSide];
     nw4r::math::VEC3 dir;
     nw4r::math::VEC3 tilt(
         gRPBoxSideSigns[mSide] *
@@ -4416,8 +4336,9 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) {
         mSmoothTilt.y, mSmoothTilt.z);
 
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
-    int leanSide = pWeave->mLean.x >= 0.0f ? 1 : 0;
-    f32 leanX = (pWeave->mLean.x > 0.0f ? 1.0f : -1.0f) *
+    ESide leanSide =
+        pWeave->mLean.x >= 0.0f ? ESide_Right : ESide_Left;
+    f32 leanX = GetSign(pWeave->mLean.x) *
                 sPunchLeanCurve.Get(nw4r::math::FAbs(pWeave->mLean.x));
 
     f32 front = tilt.z * pBoxer->unk2B8.z + 100.0f;
@@ -4531,7 +4452,7 @@ f32 RPBoxArm::GetBlendArmRatio() const {
     return mpBlendArm->GetRatio();
 }
 
-void RPBoxArmCollider::VF_0xC() {
+void RPBoxArm::Collider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = 0;
     pInfo->no = mpArm->mpBoxer->unk18;
@@ -4550,12 +4471,11 @@ inline void AddCounterPower(RPBoxPunch* pPunch, f32 power) {
     pPunch->unkE0 = power;
 }
 
-// TODO: About 50 instructions differ, all in the tests before the first vector
-// operation: the original loads mpArm earlier and keeps each partial result in
-// a register. About 25 forms tried (helpers that return bool, nested tests,
-// declaration order).
-void RPBoxArmCollider::OnHit(RPUtlCollider* pOther,
-                             const RPUtlColliderHit* pHit, f32 step) {
+// TODO: 23 instructions differ: the original keeps the partial results of the test
+// for a punch in variables. 25 forms tried.
+void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
+                               const RPUtlColliderHit* pHit, f32 step) {
+    RPBoxArm* pOwnArm = mpArm;
     const RPBoxColliderInfo* pOwn =
         static_cast<RPBoxColliderInfo*>(GetUserData());
     const RPBoxColliderInfo* pInfo =
@@ -4563,26 +4483,11 @@ void RPBoxArmCollider::OnHit(RPUtlCollider* pOther,
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
 
-    bool isOther = true;
-    bool isEnemy = false;
-    if (pInfo->kind == RPBoxColliderInfo::EKind_Arm && pInfo->no != pOwn->no) {
-        isEnemy = true;
-    }
-    if (!isEnemy && pInfo->kind == RPBoxColliderInfo::EKind_Arm) {
-        isOther = false;
-    }
-    bool isPunch = false;
-    bool isHit = false;
-    bool isGo = false;
-    if (mpArm->IsState(2) && mpArm->mPunch.mResult == 0) {
-        isGo = true;
-    }
-    if (isGo && isOther) {
-        isHit = true;
-    }
-    if (isHit && mpArm->mPunch.mKind != 5) {
-        isPunch = true;
-    }
+    bool isOther = (pInfo->kind == RPBoxColliderInfo::EKind_Arm &&
+                    pInfo->no != pOwn->no) ||
+                   pInfo->kind != RPBoxColliderInfo::EKind_Arm;
+    bool isPunch = pOwnArm->IsState(2) && mpArm->mPunch.mResult == 0 &&
+                   isOther && mpArm->mPunch.mKind != 5;
 
     nw4r::math::VEC3 normal;
     f32 speed = 0.0f;
@@ -4782,10 +4687,6 @@ void RPBoxArmCollider::OnHit(RPUtlCollider* pOther,
  *
  ******************************************************************************/
 
-// NOTE: The original has this vector here and nothing uses it. It may be a
-// local of a function above.
-static const nw4r::math::_VEC3 sUnusedVector = {-0.5f, -1.0f, 3.0f};
-
 //! Frame of the motion that shows the hit, for each kind of punch
 static const u16 sHitFrames[] = {9, 19, 19, 19, 19, 9};
 //! Another frame for each kind. The original has it too, and never uses it: it
@@ -4801,8 +4702,10 @@ inline void LowerBlendRatio(RPBoxBodyPart* pPart, f32 ratio) {
     }
 }
 
-// TODO: 32 instructions differ: the original adds the offset of mpArms before
-// the index, and one more register is in use from the start. 7 forms tried.
+RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
+
+// TODO: The original adds the offset of mpArms before the index in case EMotion_8.
+// 30 forms tried, see CalcPose of the arm.
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {

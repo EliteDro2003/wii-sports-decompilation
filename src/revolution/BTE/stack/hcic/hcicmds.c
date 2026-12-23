@@ -1,5 +1,22 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Let the caller allocate the buffer of some commands
+ *      - Remove the controller id
+ *      - Remove the paging reset from btsnd_hcic_reset
+ *      - Let the caller give the buffer of the power mode commands
+ *      - Do not queue commands while a page is in progress
+ *      - Remove the callback of vendor specific commands
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -38,6 +55,11 @@
 #define btu_hcif_send_cmd(p1, p2) HCI_CMD_TO_LOWER((p2))
 #else
 #include "btm_int.h"    /* Included for UIPC_* macro definitions */
+#endif
+
+#ifdef REVOLUTION
+/* There is only one controller */
+#define btu_hcif_send_cmd(controller_id, p) btu_hcif_send_cmd(p)
 #endif
 
 BOOLEAN btsnd_hcic_inquiry(const LAP inq_lap, UINT8 duration, UINT8 response_cnt)
@@ -164,7 +186,7 @@ BOOLEAN btsnd_hcic_create_conn(BD_ADDR dest, UINT16 packet_types,
     UINT8_TO_STREAM  (pp, allow_switch);
 #endif
 /* If calling from LMP_TEST or ScriptEngine, then send HCI command immediately */
-#if (!defined (LMP_TEST) && !defined(BTISE))
+#if (!defined (LMP_TEST) && !defined(BTISE) && !defined(REVOLUTION))
     btm_acl_paging (p, dest);
 #else
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID, p);
@@ -247,13 +269,23 @@ BOOLEAN btsnd_hcic_create_conn_cancel(BD_ADDR dest)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_accept_conn (void *buffer, BD_ADDR dest, UINT8 role)
+#else
 BOOLEAN btsnd_hcic_accept_conn (BD_ADDR dest, UINT8 role)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_ACCEPT_CONN)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -266,16 +298,28 @@ BOOLEAN btsnd_hcic_accept_conn (BD_ADDR dest, UINT8 role)
     UINT8_TO_STREAM  (pp, role);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID, p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_reject_conn (void *buffer, BD_ADDR dest, UINT8 reason)
+#else
 BOOLEAN btsnd_hcic_reject_conn (BD_ADDR dest, UINT8 reason)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_REJECT_CONN)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -289,7 +333,9 @@ BOOLEAN btsnd_hcic_reject_conn (BD_ADDR dest, UINT8 reason)
     UINT8_TO_STREAM (pp, reason);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID, p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_link_key_req_reply (BD_ADDR bd_addr, LINK_KEY link_key)
@@ -526,7 +572,7 @@ BOOLEAN btsnd_hcic_rmt_name_req (BD_ADDR bd_addr, UINT8 page_scan_rep_mode,
     UINT16_TO_STREAM (pp, clock_offset);
 
 /* If calling from LMP_TEST or ScriptEngine, then send HCI command immediately */
-#if (!defined (LMP_TEST) && !defined(BTISE))
+#if (!defined (LMP_TEST) && !defined(BTISE) && !defined(REVOLUTION))
     btm_acl_paging (p, bd_addr);
 #else
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID, p);
@@ -697,16 +743,29 @@ BOOLEAN btsnd_hcic_setup_esco_conn (UINT16 handle, UINT32 tx_bw,
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_accept_esco_conn (void *buffer, BD_ADDR bd_addr, UINT32 tx_bw,
+                                     UINT32 rx_bw, UINT16 max_latency,
+                                     UINT16 content_fmt, UINT8 retrans_effort,
+                                     UINT16 packet_types)
+#else
 BOOLEAN btsnd_hcic_accept_esco_conn (BD_ADDR bd_addr, UINT32 tx_bw,
                                      UINT32 rx_bw, UINT16 max_latency,
                                      UINT16 content_fmt, UINT8 retrans_effort,
                                      UINT16 packet_types)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_ACCEPT_ESCO)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -725,16 +784,28 @@ BOOLEAN btsnd_hcic_accept_esco_conn (BD_ADDR bd_addr, UINT32 tx_bw,
     UINT16_TO_STREAM (pp, packet_types);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_reject_esco_conn (void *buffer, BD_ADDR bd_addr, UINT8 reason)
+#else
 BOOLEAN btsnd_hcic_reject_esco_conn (BD_ADDR bd_addr, UINT8 reason)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_REJECT_ESCO)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -748,15 +819,30 @@ BOOLEAN btsnd_hcic_reject_esco_conn (BD_ADDR bd_addr, UINT8 reason)
     UINT8_TO_STREAM  (pp, reason);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
+#ifdef REVOLUTION
+BOOLEAN btsnd_hcic_hold_mode (void *buffer, UINT16 handle, UINT16 max_hold_period,
+                              UINT16 min_hold_period)
+#else
 BOOLEAN btsnd_hcic_hold_mode (UINT16 handle, UINT16 max_hold_period,
                               UINT16 min_hold_period)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifdef REVOLUTION
+    /* Only allocate a buffer when the caller did not give one */
+    if (p == NULL)
+#endif
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_HOLD_MODE)) == NULL)
         return (FALSE);
 
@@ -776,13 +862,27 @@ BOOLEAN btsnd_hcic_hold_mode (UINT16 handle, UINT16 max_hold_period,
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+BOOLEAN btsnd_hcic_sniff_mode (void *buffer, UINT16 handle, UINT16 max_sniff_period,
+                               UINT16 min_sniff_period, UINT16 sniff_attempt,
+                               UINT16 sniff_timeout)
+#else
 BOOLEAN btsnd_hcic_sniff_mode (UINT16 handle, UINT16 max_sniff_period,
                                UINT16 min_sniff_period, UINT16 sniff_attempt,
                                UINT16 sniff_timeout)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifdef REVOLUTION
+    /* Only allocate a buffer when the caller did not give one */
+    if (p == NULL)
+#endif
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_SNIFF_MODE)) == NULL)
         return (FALSE);
 
@@ -804,11 +904,23 @@ BOOLEAN btsnd_hcic_sniff_mode (UINT16 handle, UINT16 max_sniff_period,
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+BOOLEAN btsnd_hcic_exit_sniff_mode (void *buffer, UINT16 handle)
+#else
 BOOLEAN btsnd_hcic_exit_sniff_mode (UINT16 handle)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifdef REVOLUTION
+    /* Only allocate a buffer when the caller did not give one */
+    if (p == NULL)
+#endif
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_CMD_HANDLE)) == NULL)
         return (FALSE);
 
@@ -826,12 +938,25 @@ BOOLEAN btsnd_hcic_exit_sniff_mode (UINT16 handle)
     return TRUE;
 }
 
+#ifdef REVOLUTION
+BOOLEAN btsnd_hcic_park_mode (void *buffer, UINT16 handle, UINT16 beacon_max_interval,
+                              UINT16 beacon_min_interval)
+#else
 BOOLEAN btsnd_hcic_park_mode (UINT16 handle, UINT16 beacon_max_interval,
                               UINT16 beacon_min_interval)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifdef REVOLUTION
+    /* Only allocate a buffer when the caller did not give one */
+    if (p == NULL)
+#endif
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_PARK_MODE)) == NULL)
         return (FALSE);
 
@@ -851,11 +976,23 @@ BOOLEAN btsnd_hcic_park_mode (UINT16 handle, UINT16 beacon_max_interval,
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+BOOLEAN btsnd_hcic_exit_park_mode (void *buffer, UINT16 handle)
+#else
 BOOLEAN btsnd_hcic_exit_park_mode (UINT16 handle)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifdef REVOLUTION
+    /* Only allocate a buffer when the caller did not give one */
+    if (p == NULL)
+#endif
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_CMD_HANDLE)) == NULL)
         return (FALSE);
 
@@ -1107,7 +1244,11 @@ BOOLEAN btsnd_hcic_set_event_mask_page_2 (UINT8 local_controller_id, BT_EVENT_MA
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+BOOLEAN btsnd_hcic_reset (void)
+#else
 BOOLEAN btsnd_hcic_reset (UINT8 local_controller_id)
+#endif
 {
     BT_HDR *p;
     UINT8 *pp;
@@ -1124,6 +1265,7 @@ BOOLEAN btsnd_hcic_reset (UINT8 local_controller_id)
     UINT8_TO_STREAM (pp, HCIC_PARAM_SIZE_RESET);
 
     btu_hcif_send_cmd (local_controller_id,  p);
+#ifndef REVOLUTION
 /* If calling from LMP_TEST or ScriptEngine, then send HCI command immediately */
 #if (!defined (LMP_TEST) && !defined(BTISE))
     if (local_controller_id == LOCAL_BR_EDR_CONTROLLER_ID)
@@ -1132,18 +1274,30 @@ BOOLEAN btsnd_hcic_reset (UINT8 local_controller_id)
         btm_acl_set_discing (FALSE);
     }
 #endif
+#endif
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_set_event_filter (void *buffer, UINT8 filt_type, UINT8 filt_cond_type,
+                                     UINT8 *filt_cond, UINT8 filt_cond_len)
+#else
 BOOLEAN btsnd_hcic_set_event_filter (UINT8 filt_type, UINT8 filt_cond_type,
                                      UINT8 *filt_cond, UINT8 filt_cond_len)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
     /* Use buffer large enough to hold all sizes in this command */
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(2 + filt_cond_len)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -1188,7 +1342,9 @@ BOOLEAN btsnd_hcic_set_event_filter (UINT8 filt_type, UINT8 filt_cond_type,
     }
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_flush (UINT8 local_controller_id, UINT16 handle)
@@ -1274,13 +1430,23 @@ BOOLEAN btsnd_hcic_new_unit_key (void)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_read_stored_key (void *buffer, BD_ADDR bd_addr, BOOLEAN read_all_flag)
+#else
 BOOLEAN btsnd_hcic_read_stored_key (BD_ADDR bd_addr, BOOLEAN read_all_flag)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_READ_STORED_KEY)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -1294,18 +1460,31 @@ BOOLEAN btsnd_hcic_read_stored_key (BD_ADDR bd_addr, BOOLEAN read_all_flag)
     UINT8_TO_STREAM  (pp, read_all_flag);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_write_stored_key (void *buffer, UINT8 num_keys, BD_ADDR *bd_addr,
+                                     LINK_KEY *link_key)
+#else
 BOOLEAN btsnd_hcic_write_stored_key (UINT8 num_keys, BD_ADDR *bd_addr,
                                      LINK_KEY *link_key)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
     int j;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(1 + (num_keys * (BD_ADDR_LEN + LINK_KEY_LEN)))) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -1328,7 +1507,9 @@ BOOLEAN btsnd_hcic_write_stored_key (UINT8 num_keys, BD_ADDR *bd_addr,
     }
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_delete_stored_key (BD_ADDR bd_addr, BOOLEAN delete_all_flag)
@@ -1354,14 +1535,24 @@ BOOLEAN btsnd_hcic_delete_stored_key (BD_ADDR bd_addr, BOOLEAN delete_all_flag)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_change_name (void *buffer, BD_NAME name)
+#else
 BOOLEAN btsnd_hcic_change_name (BD_NAME name)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
     UINT16 len = strlen ((char *)name) + 1;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_CHANGE_NAME)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -1374,7 +1565,9 @@ BOOLEAN btsnd_hcic_change_name (BD_NAME name)
     ARRAY_TO_STREAM (pp, name, len);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_read_name (void)
@@ -1459,13 +1652,23 @@ BOOLEAN btsnd_hcic_read_page_tout (void)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_write_page_tout (void *buffer, UINT16 timeout)
+#else
 BOOLEAN btsnd_hcic_write_page_tout (UINT16 timeout)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_PARAM2)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -1478,7 +1681,9 @@ BOOLEAN btsnd_hcic_write_page_tout (UINT16 timeout)
     UINT16_TO_STREAM  (pp, timeout);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_read_scan_enable (void)
@@ -1501,13 +1706,23 @@ BOOLEAN btsnd_hcic_read_scan_enable (void)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_write_scan_enable (void *buffer, UINT8 flag)
+#else
 BOOLEAN btsnd_hcic_write_scan_enable (UINT8 flag)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_PARAM1)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -1520,7 +1735,9 @@ BOOLEAN btsnd_hcic_write_scan_enable (UINT8 flag)
     UINT8_TO_STREAM  (pp, flag);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_read_pagescan_cfg(void)
@@ -1543,13 +1760,23 @@ BOOLEAN btsnd_hcic_read_pagescan_cfg(void)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_write_pagescan_cfg(void *buffer, UINT16 interval, UINT16 window)
+#else
 BOOLEAN btsnd_hcic_write_pagescan_cfg(UINT16 interval, UINT16 window)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_PAGESCAN_CFG)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -1563,7 +1790,9 @@ BOOLEAN btsnd_hcic_write_pagescan_cfg(UINT16 interval, UINT16 window)
     UINT16_TO_STREAM (pp, window);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_read_inqscan_cfg(void)
@@ -1586,13 +1815,23 @@ BOOLEAN btsnd_hcic_read_inqscan_cfg(void)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_write_inqscan_cfg(void *buffer, UINT16 interval, UINT16 window)
+#else
 BOOLEAN btsnd_hcic_write_inqscan_cfg(UINT16 interval, UINT16 window)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_INQSCAN_CFG)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -1606,7 +1845,9 @@ BOOLEAN btsnd_hcic_write_inqscan_cfg(UINT16 interval, UINT16 window)
     UINT16_TO_STREAM (pp, window);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_read_auth_enable (void)
@@ -1713,13 +1954,23 @@ BOOLEAN btsnd_hcic_read_dev_class(void)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_write_dev_class(void *buffer, DEV_CLASS dev_class)
+#else
 BOOLEAN btsnd_hcic_write_dev_class(DEV_CLASS dev_class)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_PARAM3)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -1732,7 +1983,9 @@ BOOLEAN btsnd_hcic_write_dev_class(DEV_CLASS dev_class)
     DEVCLASS_TO_STREAM (pp, dev_class);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_read_voice_settings(void)
@@ -1799,13 +2052,23 @@ BOOLEAN btsnd_hcic_read_auto_flush_tout (UINT16 handle)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_write_auto_flush_tout (void *buffer, UINT16 handle, UINT16 tout)
+#else
 BOOLEAN btsnd_hcic_write_auto_flush_tout (UINT16 handle, UINT16 tout)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_AUTO_FLUSH_TOUT)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -1819,7 +2082,9 @@ BOOLEAN btsnd_hcic_write_auto_flush_tout (UINT16 handle, UINT16 tout)
     UINT16_TO_STREAM (pp, tout);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_read_num_bcast_xmit (void)
@@ -2071,7 +2336,11 @@ BOOLEAN btsnd_hcic_read_link_super_tout (UINT8 local_controller_id, UINT16 handl
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+BOOLEAN btsnd_hcic_write_link_super_tout (UINT16 handle, UINT16 timeout)
+#else
 BOOLEAN btsnd_hcic_write_link_super_tout (UINT8 local_controller_id, UINT16 handle, UINT16 timeout)
+#endif
 {
     BT_HDR *p;
     UINT8 *pp;
@@ -2134,14 +2403,24 @@ BOOLEAN btsnd_hcic_read_cur_iac_lap (void)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_write_cur_iac_lap (void *buffer, UINT8 num_cur_iac, LAP * const iac_lap)
+#else
 BOOLEAN btsnd_hcic_write_cur_iac_lap (UINT8 num_cur_iac, LAP * const iac_lap)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
     int i;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(1 + (LAP_LEN * num_cur_iac))) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -2157,7 +2436,9 @@ BOOLEAN btsnd_hcic_write_cur_iac_lap (UINT8 num_cur_iac, LAP * const iac_lap)
         LAP_TO_STREAM (pp, iac_lap[i]);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_read_page_scan_per (void)
@@ -2733,7 +3014,11 @@ BOOLEAN btsnd_hcic_refresh_encryption_key (UINT16 handle)
 ** End of Lisbon Commands
 **************************/
 
+#ifdef REVOLUTION
+BOOLEAN btsnd_hcic_read_local_ver (void)
+#else
 BOOLEAN btsnd_hcic_read_local_ver (UINT8 local_controller_id)
+#endif
 {
     BT_HDR *p;
     UINT8 *pp;
@@ -2815,13 +3100,23 @@ BOOLEAN btsnd_hcic_read_local_ext_features (UINT8 page_num)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_read_buffer_size (void *buffer)
+#else
 BOOLEAN btsnd_hcic_read_buffer_size (void)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_READ_CMD)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -2832,7 +3127,9 @@ BOOLEAN btsnd_hcic_read_buffer_size (void)
     UINT8_TO_STREAM  (pp,  HCIC_PARAM_SIZE_READ_CMD);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_read_country_code (void)
@@ -3192,13 +3489,23 @@ BOOLEAN btsnd_hcic_read_inqscan_type(void)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_write_inqscan_type (void *buffer, UINT8 type)
+#else
 BOOLEAN btsnd_hcic_write_inqscan_type (UINT8 type)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_PARAM1)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -3211,7 +3518,9 @@ BOOLEAN btsnd_hcic_write_inqscan_type (UINT8 type)
     UINT8_TO_STREAM  (pp, type);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_read_inquiry_mode (void)
@@ -3234,13 +3543,23 @@ BOOLEAN btsnd_hcic_read_inquiry_mode (void)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_write_inquiry_mode (void *buffer, UINT8 mode)
+#else
 BOOLEAN btsnd_hcic_write_inquiry_mode (UINT8 mode)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_PARAM1)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -3253,7 +3572,9 @@ BOOLEAN btsnd_hcic_write_inquiry_mode (UINT8 mode)
     UINT8_TO_STREAM  (pp, mode);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 BOOLEAN btsnd_hcic_read_pagescan_type (void)
@@ -3276,13 +3597,23 @@ BOOLEAN btsnd_hcic_read_pagescan_type (void)
     return (TRUE);
 }
 
+#ifdef REVOLUTION
+void btsnd_hcic_write_pagescan_type (void *buffer, UINT8 type)
+#else
 BOOLEAN btsnd_hcic_write_pagescan_type (UINT8 type)
+#endif
 {
+#ifdef REVOLUTION
+    BT_HDR *p = (BT_HDR *)buffer;
+#else
     BT_HDR *p;
+#endif
     UINT8 *pp;
 
+#ifndef REVOLUTION
     if ((p = HCI_GET_CMD_BUF(HCIC_PARAM_SIZE_WRITE_PARAM1)) == NULL)
         return (FALSE);
+#endif
 
     pp = (UINT8 *)(p + 1);
 
@@ -3295,7 +3626,9 @@ BOOLEAN btsnd_hcic_write_pagescan_type (UINT8 type)
     UINT8_TO_STREAM  (pp, type);
 
     btu_hcif_send_cmd (LOCAL_BR_EDR_CONTROLLER_ID,  p);
+#ifndef REVOLUTION
     return (TRUE);
+#endif
 }
 
 /* Must have room to store BT_HDR + max VSC length + callback pointer */
@@ -3303,17 +3636,26 @@ BOOLEAN btsnd_hcic_write_pagescan_type (UINT8 type)
 #error "HCI_CMD_POOL_BUF_SIZE must be larger than 268"
 #endif
 
+#ifdef REVOLUTION
+void btsnd_hcic_vendor_spec_cmd (void *buffer, UINT16 opcode, UINT8 len,
+                                 UINT8 *p_data)
+#else
 void btsnd_hcic_vendor_spec_cmd (void *buffer, UINT16 opcode, UINT8 len,
                                  UINT8 *p_data, void *p_cmd_cplt_cback)
+#endif
 {
     BT_HDR *p = (BT_HDR *)buffer;
     UINT8 *pp = (UINT8 *)(p + 1);
 
     p->len    = HCIC_PREAMBLE_SIZE + len;
+#ifdef REVOLUTION
+    p->offset = 0;
+#else
     p->offset = sizeof(void *);
 
     *((void **)pp) = p_cmd_cplt_cback;  /* Store command complete callback in buffer */
     pp += sizeof(void *);               /* Skip over callback pointer */
+#endif
 
     UINT16_TO_STREAM (pp, HCI_GRP_VENDOR_SPECIFIC | opcode);
     UINT8_TO_STREAM  (pp, len);

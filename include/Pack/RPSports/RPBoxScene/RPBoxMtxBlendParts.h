@@ -2,6 +2,7 @@
 #define RP_SPORTS_BOX_MTX_BLEND_PARTS_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPSports/RPBoxScene/RPBoxBoxer.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxMtxBlend.h>
 #include <nw4r/math.h>
 
@@ -10,9 +11,6 @@
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
-
-// Forward declarations
-class RPBoxArm;
 
 /**
  * @brief Blend with three matrices

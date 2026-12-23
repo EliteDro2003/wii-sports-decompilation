@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore the old ACL links: old role switch, no change of the link key, no extended features and no busy level
+ *      - Add btm_chg_all_acl_pkt_types
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2000-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -38,6 +51,16 @@
 #include "l2c_int.h"
 #include "hcidefs.h"
 static void btm_establish_continue (tACL_CONN *p_acl_cb);
+
+#ifdef REVOLUTION
+/* The old functions do not report that they were called */
+#undef BTM_TRACE_DEBUG0
+#define BTM_TRACE_DEBUG0(m)
+
+/* A debug message that is really there */
+#define BTM_ACL_TRACE_DEBUG0(m) {if (btm_cb.trace_level >= BT_TRACE_LEVEL_DEBUG) \
+                                 BT_TRACE_0(TRACE_LAYER_BTM, TRACE_TYPE_DEBUG, m);}
+#endif
 
 #define BTM_DEV_REPLY_TIMEOUT   3       /* 3 second timeout waiting for responses */
 
@@ -85,7 +108,9 @@ tACL_CONN *btm_bda_to_acl (BD_ADDR bda)
 {
     tACL_CONN   *p = &btm_cb.acl_db[0];
     UINT16       xx;
+#ifndef REVOLUTION
     if (bda)
+#endif
     {
         for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p++)
         {
@@ -139,16 +164,23 @@ UINT8 btm_handle_to_acl_index (UINT16 hci_handle)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
+                      UINT16 hci_handle, UINT8 link_role)
+#else
 void btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
                       UINT16 hci_handle, UINT8 link_role, UINT8 is_le_link)
+#endif
 {
     tBTM_SEC_DEV_REC *p_dev_rec;
     UINT8             yy;
     tACL_CONN        *p;
     UINT8             xx;
 
+#ifndef REVOLUTION
     BTM_TRACE_DEBUG3 ("btm_acl_created hci_handle=%d link_role=%d  is_le_link=%d",
                       hci_handle,link_role, is_le_link);
+#endif
     /* Ensure we don't have duplicates */
     p = btm_bda_to_acl(bda);
     if (p != (tACL_CONN *)NULL)
@@ -158,9 +190,14 @@ void btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
 #if BLE_INCLUDED == TRUE
         p->is_le_link = is_le_link;
 #endif
+#ifdef REVOLUTION
+        BTM_TRACE_EVENT6 ("Duplicate btm_acl_created: RemBdAddr: %02x%02x%02x%02x%02x%02x",
+                          bda[0], bda[1], bda[2], bda[3], bda[4], bda[5]);
+#else
         BTM_TRACE_DEBUG6 ("Duplicate btm_acl_created: RemBdAddr: %02x%02x%02x%02x%02x%02x",
                           bda[0], bda[1], bda[2], bda[3], bda[4], bda[5]);
         BTM_SetLinkPolicy(p->remote_addr, &btm_cb.btm_def_link_policy);
+#endif
         return;
     }
 
@@ -172,12 +209,16 @@ void btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
             p->in_use            = TRUE;
             p->hci_handle        = hci_handle;
             p->link_role         = link_role;
+#ifndef REVOLUTION
             p->link_up_issued    = FALSE;
+#endif
 #if BLE_INCLUDED == TRUE
             p->is_le_link        = is_le_link;
 #endif
             p->restore_pkt_types = 0;   /* Only exists while SCO is active */
+#ifndef REVOLUTION
             p->switch_role_state = BTM_ACL_SWKEY_STATE_IDLE;
+#endif
 
 #if BTM_PWR_MGR_INCLUDED == FALSE
             p->mode             = BTM_ACL_MODE_NORMAL;
@@ -191,9 +232,18 @@ void btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
                 memcpy (p->remote_dc, dc, DEV_CLASS_LEN);
 
             if (bdn)
+#ifdef REVOLUTION
+                memcpy (p->remote_name, bdn, BD_NAME_LEN);
+#else
                 memcpy (p->remote_name, bdn, BTM_MAX_REM_BD_NAME_LEN);
+#endif
 
 
+#ifdef REVOLUTION
+            btsnd_hcic_read_rmt_clk_offset (p->hci_handle);
+            btsnd_hcic_rmt_ver_req (p->hci_handle);
+
+#endif
             /* Check if we already know features for this device */
             p_dev_rec = btm_find_dev_by_handle (hci_handle);
 
@@ -213,14 +263,17 @@ void btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
             {
 
                 /* if BR/EDR do something more */
+#ifndef REVOLUTION
                 btsnd_hcic_read_rmt_clk_offset (p->hci_handle);
                 btsnd_hcic_rmt_ver_req (p->hci_handle);
+#endif
 
                 for (yy = 0; yy < BD_FEATURES_LEN; yy++)
                 {
                     if (p_dev_rec->features[yy])
                     {
                         memcpy (p->features, p_dev_rec->features, BD_FEATURES_LEN);
+#ifndef REVOLUTION
                         if (BTM_SEC_MODE_SP == btm_cb.security_mode &&
                             HCI_SIMPLE_PAIRING_SUPPORTED(p->features))
                         {
@@ -232,7 +285,7 @@ void btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
                         }
                         /* peer does not support SSP */
                         p_dev_rec->sm4 |= BTM_SM4_KNOWN;
-
+#endif
                         btm_establish_continue (p);
                         return;
                     }
@@ -275,6 +328,7 @@ void btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_acl_report_role_change (UINT8 hci_status, BD_ADDR bda)
 {
     tBTM_ROLE_SWITCH_CMPL   ref_data;
@@ -289,6 +343,7 @@ void btm_acl_report_role_change (UINT8 hci_status, BD_ADDR bda)
         btm_cb.devcb.p_switch_role_cb = NULL;
     }
 }
+#endif
 
 /*******************************************************************************
 **
@@ -318,14 +373,16 @@ void btm_acl_removed (BD_ADDR bda)
     {
         p->in_use = FALSE;
 
+#ifndef REVOLUTION
         /* if the disconnected channel has a pending role switch, clear it now */
         btm_acl_report_role_change(HCI_ERR_NO_CONNECTION, bda);
-
+#endif
+#ifndef REVOLUTION
         /* Only notify if link up has had a chance to be issued */
         if (p->link_up_issued)
         {
             p->link_up_issued = FALSE;
-
+#endif
             /* If anyone cares, tell him database changed */
 #if (defined(BTM_BUSY_LEVEL_CHANGE_INCLUDED) && BTM_BUSY_LEVEL_CHANGE_INCLUDED == TRUE)
             if (btm_cb.p_bl_changed_cb)
@@ -341,7 +398,9 @@ void btm_acl_removed (BD_ADDR bda)
             if (btm_cb.p_acl_changed_cb)
                 (*btm_cb.p_acl_changed_cb) (bda, NULL, NULL, NULL, FALSE);
 #endif
+#ifndef REVOLUTION
         }
+#endif
 
 #if (defined BLE_INCLUDED && BLE_INCLUDED == TRUE)
 
@@ -424,7 +483,9 @@ void btm_acl_device_down (void)
     {
         if (p->in_use)
         {
+#ifndef REVOLUTION
             BTM_TRACE_DEBUG1 ("hci_handle=%d HCI_ERR_HW_FAILURE ",p->hci_handle );
+#endif
             l2c_link_hci_disc_comp (p->hci_handle, HCI_ERR_HW_FAILURE);
         }
     }
@@ -550,6 +611,80 @@ tBTM_STATUS BTM_GetRole (BD_ADDR remote_bd_addr, UINT8 *p_role)
 **                  BTM_BUSY if the previous command is not completed
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+tBTM_STATUS BTM_SwitchRole (BD_ADDR remote_bd_addr, UINT8 new_role, tBTM_CMPL_CB *p_cb)
+{
+    tACL_CONN         *p;
+    tBTM_SEC_DEV_REC  *p_dev_rec;
+    BOOLEAN            is_sco_active;
+    tBTM_STATUS        status;
+    tBTM_PM_MODE       pwr_mode;
+    tBTM_PM_PWR_MD     settings;
+
+    /* Make sure the local device supports switching */
+    if (!(HCI_SWITCH_SUPPORTED(btm_cb.devcb.local_features)))
+        return(BTM_MODE_UNSUPPORTED);
+
+    if ((p = btm_bda_to_acl(remote_bd_addr)) == NULL)
+        return(BTM_UNKNOWN_ADDR);
+
+    /* Finished if already in desired role */
+    if (p->link_role == new_role)
+        return(BTM_SUCCESS);
+
+    /* Check if there is any SCO Active on this BD Address */
+    is_sco_active = btm_is_sco_active_by_bdaddr(remote_bd_addr);
+    if (is_sco_active == TRUE)
+        return(BTM_NO_RESOURCES);
+
+    /* Ignore role switch request if the previous request was not completed */
+    if (p->switch_role_state != BTM_ACL_SWKEY_STATE_IDLE)
+    {
+        BTM_ACL_TRACE_DEBUG0 ("Role change request declined since the previous request for this device is not completed ");
+        return(BTM_BUSY);
+    }
+
+    memset (&btm_cb.devcb.switch_role_ref_data, 0, sizeof(tBTM_ROLE_SWITCH_CMPL));
+
+    /* Cannot switch role while parked or sniffing */
+    if ((status = BTM_ReadPowerMode(p->remote_addr, &pwr_mode)) != BTM_SUCCESS)
+        return(status);
+
+    /* Wake up the link if in sniff or park before attempting switch */
+    if (pwr_mode == BTM_PM_MD_PARK || pwr_mode == BTM_PM_MD_SNIFF)
+    {
+        settings.mode = BTM_PM_MD_ACTIVE;
+        status = BTM_SetPowerMode (BTM_PM_SET_ONLY_ID, p->remote_addr, &settings);
+        if (status != BTM_CMD_STARTED)
+            return(BTM_WRONG_MODE);
+
+        p->switch_role_state = BTM_ACL_SWKEY_STATE_MODE_CHANGE;
+    }
+    /* some devices do not support switch while encryption is on */
+    else if (((p_dev_rec = btm_find_dev (remote_bd_addr)) != NULL)
+             && ((p_dev_rec->sec_flags & BTM_SEC_ENCRYPTED) != 0))
+    {
+        if (!btsnd_hcic_set_conn_encrypt (p->hci_handle, FALSE))
+            return(BTM_NO_RESOURCES);
+
+        p->switch_role_state = BTM_ACL_SWKEY_STATE_ENCRYPTION_OFF;
+    }
+    else
+    {
+        if (!btsnd_hcic_switch_role (remote_bd_addr, new_role))
+            return(BTM_NO_RESOURCES);
+
+        p->switch_role_state = BTM_ACL_SWKEY_STATE_IN_PROGRESS;
+    }
+
+    /* Initialize return structure in case request fails */
+    memcpy (btm_cb.devcb.switch_role_ref_data.remote_bd_addr, remote_bd_addr,
+            BD_ADDR_LEN);
+    btm_cb.devcb.switch_role_ref_data.role = new_role;
+    btm_cb.devcb.p_switch_role_cb = p_cb;
+    return(BTM_CMD_STARTED);
+}
+#else
 tBTM_STATUS BTM_SwitchRole (BD_ADDR remote_bd_addr, UINT8 new_role, tBTM_CMPL_CB *p_cb)
 {
     tACL_CONN   *p;
@@ -687,6 +822,7 @@ tBTM_STATUS BTM_SwitchRole (BD_ADDR remote_bd_addr, UINT8 new_role, tBTM_CMPL_CB
     }
     return(BTM_CMD_STARTED);
 }
+#endif
 
 /*******************************************************************************
 **
@@ -701,6 +837,7 @@ tBTM_STATUS BTM_SwitchRole (BD_ADDR remote_bd_addr, UINT8 new_role, tBTM_CMPL_CB
 **                  BTM_BUSY if the previous command is not completed
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 tBTM_STATUS BTM_ChangeLinkKey (BD_ADDR remote_bd_addr, tBTM_CMPL_CB *p_cb)
 {
     tACL_CONN   *p;
@@ -782,6 +919,7 @@ tBTM_STATUS BTM_ChangeLinkKey (BD_ADDR remote_bd_addr, tBTM_CMPL_CB *p_cb)
     btm_cb.devcb.p_chg_link_key_cb = p_cb;
     return(BTM_CMD_STARTED);
 }
+#endif
 
 /*******************************************************************************
 **
@@ -791,6 +929,7 @@ tBTM_STATUS BTM_ChangeLinkKey (BD_ADDR remote_bd_addr, tBTM_CMPL_CB *p_cb)
 **                  is received.
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_acl_link_key_change (UINT16 handle, UINT8 status)
 {
     tBTM_CHANGE_KEY_CMPL *p_data;
@@ -846,6 +985,7 @@ void btm_acl_link_key_change (UINT16 handle, UINT8 status)
     BTM_TRACE_ERROR2("Change Link Key Complete Event: Handle 0x%02x, HCI Status 0x%02x",
                      handle, p_data->hci_status);
 }
+#endif
 
 /*******************************************************************************
 **
@@ -859,6 +999,50 @@ void btm_acl_link_key_change (UINT16 handle, UINT8 status)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_acl_encrypt_change (UINT16 handle, UINT8 status, UINT8 encr_enable)
+{
+    tACL_CONN *p;
+    UINT8     xx;
+
+    xx = btm_handle_to_acl_index(handle);
+    /* don't assume that we can never get a bad hci_handle */
+    if (xx < MAX_L2CAP_LINKS)
+        p = &btm_cb.acl_db[xx];
+    else
+        return;
+
+    /* Process Role Switch if active */
+    if (p->switch_role_state == BTM_ACL_SWKEY_STATE_ENCRYPTION_OFF)
+    {
+        /* if encryption turn off failed we still will try to switch role */
+        if (encr_enable)
+            p->switch_role_state = BTM_ACL_SWKEY_STATE_IDLE;
+        else
+            p->switch_role_state = BTM_ACL_SWKEY_STATE_SWITCHING;
+
+        if (!btsnd_hcic_switch_role (p->remote_addr, (UINT8)!p->link_role))
+        {
+            p->switch_role_state = BTM_ACL_SWKEY_STATE_IDLE;
+            if (btm_cb.devcb.p_switch_role_cb)
+            {
+                (*btm_cb.devcb.p_switch_role_cb)(&btm_cb.devcb.switch_role_ref_data);
+                btm_cb.devcb.p_switch_role_cb = NULL;
+            }
+        }
+    }
+    /* Finished enabling Encryption after role switch */
+    else if (p->switch_role_state == BTM_ACL_SWKEY_STATE_ENCRYPTION_ON)
+    {
+        p->switch_role_state = BTM_ACL_SWKEY_STATE_IDLE;
+        if (btm_cb.devcb.p_switch_role_cb)
+        {
+            (*btm_cb.devcb.p_switch_role_cb)(&btm_cb.devcb.switch_role_ref_data);
+            btm_cb.devcb.p_switch_role_cb = NULL;
+        }
+    }
+}
+#else
 void btm_acl_encrypt_change (UINT16 handle, UINT8 status, UINT8 encr_enable)
 {
     tACL_CONN *p;
@@ -984,6 +1168,7 @@ void btm_acl_encrypt_change (UINT16 handle, UINT8 status, UINT8 encr_enable)
         }
     }
 }
+#endif
 /*******************************************************************************
 **
 ** Function         BTM_SetLinkPolicy
@@ -1199,7 +1384,9 @@ void btm_read_remote_features_complete (UINT8 *p)
     UINT8             status;
     UINT16            handle;
     int               xx, yy;
+#ifndef REVOLUTION
     UINT8             req_pend;
+#endif
     tBTM_SEC_DEV_REC *p_dev_rec;
     BTM_TRACE_DEBUG0 ("btm_read_remote_features_complete");
     STREAM_TO_UINT8  (status, p);
@@ -1216,14 +1403,21 @@ void btm_read_remote_features_complete (UINT8 *p)
                     STREAM_TO_UINT8 (p_acl_cb->features[yy], p);
 
                 p_dev_rec = btm_find_dev_by_handle (handle);
+#ifndef REVOLUTION
                 if (!p_dev_rec)
                 {
                     /* Get a new device; might be doing dedicated bonding */
                     p_dev_rec = btm_find_or_alloc_dev (p_acl_cb->remote_addr);
                 }
-
+#endif
+#ifdef REVOLUTION
+                if (p_dev_rec)
+                    memcpy (p_dev_rec->features, p_acl_cb->features, BD_FEATURES_LEN);
+#else
                 memcpy (p_dev_rec->features, p_acl_cb->features, BD_FEATURES_LEN);
+#endif
 
+#ifndef REVOLUTION
                 if (BTM_SEC_MODE_SP == btm_cb.security_mode &&
                     HCI_SIMPLE_PAIRING_SUPPORTED(p_acl_cb->features))
                 {
@@ -1242,7 +1436,7 @@ void btm_read_remote_features_complete (UINT8 *p)
                         l2cu_resubmit_pending_sec_req (p_dev_rec->bd_addr);
                     }
                 }
-
+#endif
                 btm_establish_continue (p_acl_cb);
                 break;
             }
@@ -1260,6 +1454,7 @@ void btm_read_remote_features_complete (UINT8 *p)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_read_remote_ext_features_complete (UINT8 *p)
 {
     tACL_CONN        *p_acl_cb = &btm_cb.acl_db[0];
@@ -1317,6 +1512,7 @@ void btm_read_remote_ext_features_complete (UINT8 *p)
         }
     }
 }
+#endif
 
 /*******************************************************************************
 **
@@ -1328,10 +1524,12 @@ void btm_read_remote_ext_features_complete (UINT8 *p)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_read_remote_ext_features_failed (UINT8 status)
 {
     BTM_TRACE_ERROR1 ("btm_read_remote_ext_features_failed (status 0x%02x)", status);
 }
+#endif
 
 /*******************************************************************************
 **
@@ -1365,7 +1563,9 @@ static void btm_establish_continue (tACL_CONN *p_acl_cb)
         BTM_SetLinkSuperTout (p_acl_cb->remote_addr, btm_cb.btm_def_link_super_tout);
     }
 #endif
+#ifndef REVOLUTION
     p_acl_cb->link_up_issued = TRUE;
+#endif
 
     /* If anyone cares, tell him database changed */
 #if (defined(BTM_BUSY_LEVEL_CHANGE_INCLUDED) && BTM_BUSY_LEVEL_CHANGE_INCLUDED == TRUE)
@@ -1429,8 +1629,12 @@ tBTM_STATUS BTM_SetLinkSuperTout (BD_ADDR remote_bda, UINT16 timeout)
         /* Only send if current role is Master; 2.0 spec requires this */
         if (p->link_role == BTM_ROLE_MASTER)
         {
+#ifdef REVOLUTION
+            if (!btsnd_hcic_write_link_super_tout (p->hci_handle, timeout))
+#else
             if (!btsnd_hcic_write_link_super_tout (LOCAL_BR_EDR_CONTROLLER_ID,
                                                    p->hci_handle, timeout))
+#endif
                 return(BTM_NO_RESOURCES);
 
             return(BTM_CMD_STARTED);
@@ -1452,11 +1656,13 @@ tBTM_STATUS BTM_SetLinkSuperTout (BD_ADDR remote_bda, UINT16 timeout)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void BTM_RegForLstoEvt (tBTM_LSTO_CBACK *p_cback)
 {
     BTM_TRACE_DEBUG0 ("BTM_RegForLstoEvt");
     btm_cb.p_lsto_cback = p_cback;
 }
+#endif
 
 /*******************************************************************************
 **
@@ -1467,6 +1673,7 @@ void BTM_RegForLstoEvt (tBTM_LSTO_CBACK *p_cback)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_proc_lsto_evt(UINT16 handle, UINT16 timeout)
 {
     UINT8 xx;
@@ -1484,6 +1691,7 @@ void btm_proc_lsto_evt(UINT16 handle, UINT16 timeout)
         }
     }
 }
+#endif
 
 #if BTM_PWR_MGR_INCLUDED == FALSE
 /*******************************************************************************
@@ -1962,6 +2170,59 @@ void btm_process_clk_off_comp_evt (UINT16 hci_handle, UINT16 clock_offset)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_acl_role_changed (UINT8 hci_status, BD_ADDR bd_addr, UINT8 new_role)
+{
+    UINT8                   *p_bda = (bd_addr) ? bd_addr : btm_cb.connecting_bda;
+    tACL_CONN               *p = btm_bda_to_acl(p_bda);
+    tBTM_ROLE_SWITCH_CMPL   *p_data = &btm_cb.devcb.switch_role_ref_data;
+
+    /* Ignore any stray events */
+    if (p == NULL)
+        return;
+
+    p_data->hci_status = hci_status;
+
+    if (hci_status == HCI_SUCCESS)
+    {
+        p_data->role = new_role;
+        memcpy(p_data->remote_bd_addr, p_bda, BD_ADDR_LEN);
+
+        /* Update cached value */
+        p->link_role = new_role;
+    }
+
+    /* Reload LSTO: link supervision timeout is reset in the LM after a role switch */
+    if (bd_addr)
+        BTM_SetLinkSuperTout (p->remote_addr, p->link_super_tout);
+
+    /* if switching state is switching we need to turn encryption on */
+    /* if idle, we did not change encryption */
+    if (p->switch_role_state == BTM_ACL_SWKEY_STATE_SWITCHING)
+    {
+        if (btsnd_hcic_set_conn_encrypt (p->hci_handle, TRUE))
+        {
+            p->switch_role_state = BTM_ACL_SWKEY_STATE_ENCRYPTION_ON;
+            return;
+        }
+    }
+
+    /* Set the switch_role_state to IDLE since the reply received from HCI */
+    /* regardless of its result either success or failed. */
+    if (p && p->switch_role_state == BTM_ACL_SWKEY_STATE_IN_PROGRESS)
+        p->switch_role_state = BTM_ACL_SWKEY_STATE_IDLE;
+
+    /* if role switch complete is needed, report it now */
+    if (btm_cb.devcb.p_switch_role_cb)
+    {
+        (*btm_cb.devcb.p_switch_role_cb)(p_data);
+        btm_cb.devcb.p_switch_role_cb = NULL;
+    }
+
+    BTM_TRACE_EVENT2("Role Switch Event: new_role 0x%02x, HCI Status 0x%02x",
+                     p_data->role, p_data->hci_status);
+}
+#else
 void btm_acl_role_changed (UINT8 hci_status, BD_ADDR bd_addr, UINT8 new_role)
 {
     UINT8                   *p_bda = (bd_addr) ? bd_addr : btm_cb.devcb.switch_role_ref_data.remote_bd_addr;
@@ -2071,6 +2332,7 @@ void btm_acl_role_changed (UINT8 hci_status, BD_ADDR bd_addr, UINT8 new_role)
 #endif
 
 }
+#endif
 
 #if (RFCOMM_INCLUDED==TRUE)
 /*******************************************************************************
@@ -2228,9 +2490,15 @@ tBTM_STATUS btm_set_packet_types (tACL_CONN *p, UINT16 pkt_types)
     }
 
     /* Exclude packet types not supported by the peer */
+#ifndef REVOLUTION
     btm_acl_chk_peer_pkt_type_support (p, &temp_pkt_types);
+#endif
 
+#ifdef REVOLUTION
+    BTM_TRACE_EVENT1 ("SetPacketType Mask -> 0x%04x", temp_pkt_types);
+#else
     BTM_TRACE_DEBUG1 ("SetPacketType Mask -> 0x%04x", temp_pkt_types);
+#endif
 
     if (!btsnd_hcic_change_conn_type (p->hci_handle, temp_pkt_types))
     {
@@ -2297,7 +2565,7 @@ UINT16 btm_get_max_packet_size (BD_ADDR addr)
             pkt_size = HCI_DM1_PACKET_SIZE;
     }
 
-#ifdef BRCM_VS
+#if defined(BRCM_VS) || defined(REVOLUTION)
     /* Using HCI size 1017 instead of 1021 */
     if ((pkt_size == HCI_EDR3_DH5_PACKET_SIZE)
         && (btu_cb.hcit_acl_data_size == 1017))
@@ -2467,7 +2735,9 @@ void btm_qos_setup_complete (UINT8 status, UINT16 handle, FLOW_SPEC *p_flow)
 
     if (p_cb)
     {
+#ifndef REVOLUTION
         memset(&qossu, 0, sizeof(tBTM_QOS_SETUP_CMPL));
+#endif
         qossu.status = status;
         qossu.handle = handle;
         if (p_flow != NULL)
@@ -2479,8 +2749,13 @@ void btm_qos_setup_complete (UINT8 status, UINT16 handle, FLOW_SPEC *p_flow)
             qossu.flow.latency = p_flow->latency;
             qossu.flow.delay_variation = p_flow->delay_variation;
         }
+#ifdef REVOLUTION
+        BTM_TRACE_DEBUG1 ("BTM: p_flow->delay_variation: 0x%02x",
+                          p_flow->delay_variation);
+#else
         BTM_TRACE_DEBUG1 ("BTM: p_flow->delay_variation: 0x%02x",
                           qossu.flow.delay_variation);
+#endif
         (*p_cb)(&qossu);
     }
 }
@@ -2587,6 +2862,7 @@ tBTM_STATUS BTM_ReadLinkQuality (BD_ADDR remote_bda, tBTM_CMPL_CB *p_cb)
 ** Returns          BTM_CMD_STARTED if successfully initiated or error code
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 tBTM_STATUS BTM_ReadTxPower (BD_ADDR remote_bda, tBTM_CMPL_CB *p_cb)
 {
     tACL_CONN   *p;
@@ -2634,6 +2910,7 @@ tBTM_STATUS BTM_ReadTxPower (BD_ADDR remote_bda, tBTM_CMPL_CB *p_cb)
     /* If here, no BD Addr found */
     return (BTM_UNKNOWN_ADDR);
 }
+#endif
 /*******************************************************************************
 **
 ** Function         btm_read_tx_power_complete
@@ -2644,6 +2921,7 @@ tBTM_STATUS BTM_ReadTxPower (BD_ADDR remote_bda, tBTM_CMPL_CB *p_cb)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_read_tx_power_complete (UINT8 *p, BOOLEAN is_ble)
 {
     tBTM_CMPL_CB            *p_cb = btm_cb.devcb.p_tx_power_cmpl_cb;
@@ -2696,6 +2974,7 @@ void btm_read_tx_power_complete (UINT8 *p, BOOLEAN is_ble)
         (*p_cb)(&results);
     }
 }
+#endif
 
 /*******************************************************************************
 **
@@ -2731,8 +3010,13 @@ void btm_read_rssi_complete (UINT8 *p)
             STREAM_TO_UINT16 (handle, p);
 
             STREAM_TO_UINT8 (results.rssi, p);
+#ifdef REVOLUTION
+            BTM_TRACE_EVENT2 ("BTM RSSI Complete: rssi %d, hci status 0x%02x",
+                              results.rssi, results.hci_status);
+#else
             BTM_TRACE_DEBUG2 ("BTM RSSI Complete: rssi %d, hci status 0x%02x",
                               results.rssi, results.hci_status);
+#endif
 
             /* Search through the list of active channels for the correct BD Addr */
             for (index = 0; index < MAX_L2CAP_LINKS; index++, p_acl_cb++)
@@ -2785,8 +3069,13 @@ void btm_read_link_quality_complete (UINT8 *p)
             STREAM_TO_UINT16 (handle, p);
 
             STREAM_TO_UINT8 (results.link_quality, p);
+#ifdef REVOLUTION
+            BTM_TRACE_EVENT2 ("BTM Link Quality Complete: Link Quality %d, hci status 0x%02x",
+                              results.link_quality, results.hci_status);
+#else
             BTM_TRACE_DEBUG2 ("BTM Link Quality Complete: Link Quality %d, hci status 0x%02x",
                               results.link_quality, results.hci_status);
+#endif
 
             /* Search through the list of active channels for the correct BD Addr */
             for (index = 0; index < MAX_L2CAP_LINKS; index++, p_acl_cb++)
@@ -2814,6 +3103,17 @@ void btm_read_link_quality_complete (UINT8 *p)
 ** Returns          BTM_SUCCESS if successfully initiated, otherwise BTM_NO_RESOURCES.
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+tBTM_STATUS btm_remove_acl (BD_ADDR bd_addr)
+{
+    UINT16      hci_handle = BTM_GetHCIConnHandle(bd_addr);
+
+    if (!btsnd_hcic_disconnect (hci_handle, HCI_ERR_PEER_USER))
+        return(BTM_NO_RESOURCES);
+
+    return(BTM_SUCCESS);
+}
+#else
 tBTM_STATUS btm_remove_acl (BD_ADDR bd_addr)
 {
     UINT16  hci_handle = BTM_GetHCIConnHandle(bd_addr);
@@ -2841,6 +3141,7 @@ tBTM_STATUS btm_remove_acl (BD_ADDR bd_addr)
 
     return status;
 }
+#endif
 
 
 /*******************************************************************************
@@ -2873,6 +3174,7 @@ UINT8 BTM_SetTraceLevel (UINT8 new_level)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_cont_rswitch_or_chglinkkey (tACL_CONN *p, tBTM_SEC_DEV_REC *p_dev_rec,
                                      UINT8 hci_status)
 {
@@ -2946,6 +3248,7 @@ void btm_cont_rswitch_or_chglinkkey (tACL_CONN *p, tBTM_SEC_DEV_REC *p_dev_rec,
         }
     }
 }
+#endif
 
 /*******************************************************************************
 **
@@ -2954,6 +3257,7 @@ void btm_cont_rswitch_or_chglinkkey (tACL_CONN *p, tBTM_SEC_DEV_REC *p_dev_rec,
 ** Description      send pending page request
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_acl_resubmit_page (void)
 {
     tBTM_SEC_DEV_REC *p_dev_rec;
@@ -2980,6 +3284,7 @@ void btm_acl_resubmit_page (void)
     else
         btm_cb.paging = FALSE;
 }
+#endif
 
 /*******************************************************************************
 **
@@ -2988,6 +3293,7 @@ void btm_acl_resubmit_page (void)
 ** Description      set paging to FALSE and free the page queue - called at hci_reset
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void  btm_acl_reset_paging (void)
 {
     BT_HDR *p;
@@ -2998,6 +3304,7 @@ void  btm_acl_reset_paging (void)
 
     btm_cb.paging = FALSE;
 }
+#endif
 
 /*******************************************************************************
 **
@@ -3006,11 +3313,13 @@ void  btm_acl_reset_paging (void)
 ** Description      set discing to the given value
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void  btm_acl_set_discing (BOOLEAN discing)
 {
     BTM_TRACE_DEBUG0 ("btm_acl_set_discing");
     btm_cb.discing = discing;
 }
+#endif
 
 /*******************************************************************************
 **
@@ -3019,6 +3328,7 @@ void  btm_acl_set_discing (BOOLEAN discing)
 ** Description      send a paging command or queue it in btm_cb
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void  btm_acl_paging (BT_HDR *p, BD_ADDR bda)
 {
     tBTM_SEC_DEV_REC *p_dev_rec;
@@ -3060,6 +3370,7 @@ void  btm_acl_paging (BT_HDR *p, BD_ADDR bda)
         }
     }
 }
+#endif
 
 /*******************************************************************************
 **
@@ -3074,6 +3385,7 @@ void  btm_acl_paging (BT_HDR *p, BD_ADDR bda)
 **          Note: Function only used if BTM_BUSY_LEVEL_CHANGE_INCLUDED == TRUE
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 BOOLEAN  btm_acl_notif_conn_collision (BD_ADDR bda)
 {
 #if (BTM_BUSY_LEVEL_CHANGE_INCLUDED == TRUE)
@@ -3096,6 +3408,7 @@ BOOLEAN  btm_acl_notif_conn_collision (BD_ADDR bda)
     return FALSE;
 #endif
 }
+#endif
 
 
 /*******************************************************************************
@@ -3105,6 +3418,7 @@ BOOLEAN  btm_acl_notif_conn_collision (BD_ADDR bda)
 ** Description      Check if peer supports requested packets
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_acl_chk_peer_pkt_type_support (tACL_CONN *p, UINT16 *p_pkt_type)
 {
     /* 3 and 5 slot packets? */
@@ -3139,3 +3453,75 @@ void btm_acl_chk_peer_pkt_type_support (tACL_CONN *p, UINT16 *p_pkt_type)
         }
     }
 }
+#endif
+
+#ifdef REVOLUTION
+/*******************************************************************************
+**
+** Function         btm_chg_all_acl_pkt_types
+**
+** Description      Changes the packet types of all ACL links when a SCO link is
+**                  opened, and restores them when the last SCO link is closed.
+**                  There is no source to compare with, the function is derived
+**                  from the code of the game. Its name comes from the symbol map.
+**
+** Returns          void
+**
+*******************************************************************************/
+void btm_chg_all_acl_pkt_types (BOOLEAN sco_active)
+{
+    tACL_CONN      *p = &btm_cb.acl_db[0];
+    UINT16          pkt_types;
+    UINT16          xx;
+    tBTM_PM_MODE    mode;
+    tBTM_PM_PWR_MD  settings;
+
+    if (sco_active)
+    {
+        for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p++)
+        {
+            if (p->in_use)
+            {
+                BTM_TRACE_DEBUG1 ("btm BEFORE SCO setting to 1 slot; hci hdl 0x%x", p->hci_handle);
+
+                p->restore_pkt_types = p->pkt_types_mask;
+
+                pkt_types = BTM_ACL_PKT_TYPES_MASK_DM1 + BTM_ACL_PKT_TYPES_MASK_DH1;
+                if (btm_cb.devcb.local_version.hci_version >= HCI_PROTO_VERSION_2_0)
+                    pkt_types |= (BTM_ACL_PKT_TYPES_MASK_NO_2_DH3 + BTM_ACL_PKT_TYPES_MASK_NO_3_DH3 +
+                                  BTM_ACL_PKT_TYPES_MASK_NO_2_DH5 + BTM_ACL_PKT_TYPES_MASK_NO_3_DH5);
+
+                btm_set_packet_types (p, pkt_types);
+            }
+        }
+    }
+    else
+    {
+        for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p++)
+        {
+            if (p->in_use && p->restore_pkt_types)
+            {
+                if (BTM_ReadPowerMode (p->remote_addr, &mode) == BTM_SUCCESS)
+                {
+                    /* The packet types are restored with the mode change if the link is in sniff mode */
+                    if (mode == BTM_PM_MD_SNIFF)
+                    {
+                        BTM_TRACE_DEBUG1 ("btm last SCO removed; unsniffing hci hdl 0x%x", p->hci_handle);
+
+                        settings.mode = BTM_PM_MD_ACTIVE;
+                        BTM_SetPowerMode (BTM_PM_SET_ONLY_ID, p->remote_addr, &settings);
+                    }
+                    else
+                    {
+                        BTM_TRACE_DEBUG2 ("btm last SCO removed; hci hdl 0x%x, types 0x%02x",
+                                          p->hci_handle, p->pkt_types_mask);
+
+                        btm_set_packet_types (p, p->restore_pkt_types);
+                        p->restore_pkt_types = 0;
+                    }
+                }
+            }
+        }
+    }
+}
+#endif

@@ -1,5 +1,19 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - The response buffer is part of the connection control block
+ *      - Remove unused sdpu_uuid16_to_uuid128
+ *      - Remove the limit in sdpu_sort_attr_list
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -24,7 +38,9 @@
 
 #include <stdlib.h>
 #include <string.h>
+#ifndef REVOLUTION
 #include <netinet/in.h>
+#endif
 #include <stdio.h>
 
 #include "gki.h"
@@ -149,6 +165,7 @@ void sdpu_release_ccb (tCONN_CB *p_ccb)
 
     /* Drop any response pointer we may be holding */
     p_ccb->con_state = SDP_STATE_IDLE;
+#ifndef REVOLUTION
 #if SDP_CLIENT_ENABLED == TRUE
     p_ccb->is_attr_search = FALSE;
 #endif
@@ -161,6 +178,7 @@ void sdpu_release_ccb (tCONN_CB *p_ccb)
         GKI_freebuf(p_ccb->rsp_list);
         p_ccb->rsp_list = NULL;
     }
+#endif
 }
 
 
@@ -815,11 +833,27 @@ void sdpu_sort_attr_list( UINT16 num_attr, tSDP_DISCOVERY_DB *p_db )
     {
         return;
     }
+#ifndef REVOLUTION
     else if (num_attr > SDP_MAX_ATTR_FILTERS)
     {
         num_attr = SDP_MAX_ATTR_FILTERS;
     }
+#endif
 
+#ifdef REVOLUTION
+    for( i = 0; i < num_attr - 1; i++ )
+    {
+        if( p_db->attr_filters[i] > p_db->attr_filters[i+1] )
+        {
+            /* swap the attribute IDs and start from the beginning */
+            x = p_db->attr_filters[i];
+            p_db->attr_filters[i] = p_db->attr_filters[i+1];
+            p_db->attr_filters[i+1] = x;
+
+            i = (UINT16)-1;
+        }
+    }
+#else
     num_attr--; /* for the for-loop */
     for( i = 0; i < num_attr; )
     {
@@ -835,6 +869,7 @@ void sdpu_sort_attr_list( UINT16 num_attr, tSDP_DISCOVERY_DB *p_db )
         else
             i++;
     }
+#endif
 }
 
 
@@ -1029,6 +1064,7 @@ UINT8 *sdpu_build_partial_attrib_entry (UINT8 *p_out, tSDP_ATTRIBUTE *p_attr, UI
 ** Returns          None
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void sdpu_uuid16_to_uuid128(UINT16 uuid16, UINT8* p_uuid128)
 {
     UINT16 uuid16_bo;
@@ -1038,3 +1074,4 @@ void sdpu_uuid16_to_uuid128(UINT16 uuid16, UINT8* p_uuid128)
     uuid16_bo = ntohs(uuid16);
     memcpy(p_uuid128+ 2, &uuid16_bo, sizeof(uint16_t));
 }
+#endif

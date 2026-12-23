@@ -100,9 +100,6 @@ static f32 FOCUS_DIST = 16.0f;
 static f32 PATH0_UNK = 200.0f;
 static f32 PATH1_UNK = 200.0f;
 static f32 FRAME_STEP = 1.0f;
-static f32 START_RATE = 0.1f;
-static f32 RETURN_RATE = 0.05f;
-static f32 BASE_RATE = 0.1f;
 static f32 RETURN_END_FRAMES = 0.0f;
 
 /**
@@ -424,20 +421,7 @@ BOOL RPBsbCamera::VF_0x18() {
     Calc();
 
     if (!IsInitState()) {
-        RPGrpDrawPathDOF* pDOF = RPGrpModelManager::GetCurrent()
-                                     ->GetDrawPathManager(0)
-                                     ->GetDrawPathDOF();
-
-        if (unk20E) {
-            pDOF->SetFocusDist(FOCUS_DIST);
-
-            if (FOCUS_RANGE <= 0.0f) {
-                FOCUS_RANGE = 0.1f;
-            }
-
-            pDOF->SetFocusRange(FOCUS_RANGE);
-            pDOF->SetBlurRadius(BLUR_RADIUS);
-        }
+        CalcFocus();
 
         if (sIsApplied) {
             mpData->Apply(mFovyScale);
@@ -491,10 +475,9 @@ void RPBsbCamera::EnterState0() {
     }
 }
 
-// NOTE: Only the loads of START_RATE differ. The original loads it before the
-// stores to the camera data, as if it were const. A const static does not end up
-// in .sdata, and a const reference or an inline getter did not change the order.
 void RPBsbCamera::CalcState0() {
+    static f32 START_RATE = 0.1f;
+
     switch (mStep) {
     case 0:
         mStep++;
@@ -546,9 +529,6 @@ void RPBsbCamera::EnterState2() {
     mTimer = 0.0f;
 }
 
-// NOTE: Six instructions differ, all in the registers of the first height scale
-// (between FLY_HEIGHT_0 and FLY_HEIGHT_1). Lerp, a local for the ratio or the
-// range, and other operand orders did not fix them.
 void RPBsbCamera::CalcState2() {
     RPUtlVec3 ballPos = mpBall->mpPhysics->GetPos();
     RPUtlVec3 pos;
@@ -608,8 +588,10 @@ void RPBsbCamera::CalcState2() {
         if (height2 <= FLY_HEIGHT_0) {
             heightScale = FLY_FOVY_MIN;
         } else if (height2 <= FLY_HEIGHT_1) {
+            // Written out: Rate changes the registers here
             heightScale = (heightScale - FLY_FOVY_MIN) *
-                              Rate(height2, FLY_HEIGHT_0, FLY_HEIGHT_1) +
+                              ((height2 - FLY_HEIGHT_0) /
+                               (FLY_HEIGHT_1 - FLY_HEIGHT_0)) +
                           FLY_FOVY_MIN;
         } else if (height2 > FLY_HEIGHT_3) {
             heightScale = FLY_FOVY_MAX;
@@ -757,6 +739,8 @@ void RPBsbCamera::EnterState4() {
 }
 
 void RPBsbCamera::CalcState4() {
+    static f32 RETURN_RATE = 0.05f;
+
     RPUtlVec3 pos;
     pos = mpData->mPos;
     RPUtlVec3 target;
@@ -1069,8 +1053,9 @@ void RPBsbCamera::EnterState9() {
     SetDataToBase();
 }
 
-// NOTE: Only the load of BASE_RATE differs, see CalcState0.
 void RPBsbCamera::CalcState9() {
+    static f32 BASE_RATE = 0.1f;
+
     RPUtlVec3 pos;
     pos = mpData->mPos;
     RPUtlVec3 target;
@@ -1282,4 +1267,23 @@ void RPBsbCamera::SetShadowEnable(bool enable) {
     }
 
     unk20E = enable;
+}
+
+// The name is a guess. The original has no copy of this function; its constant
+// comes first in .sdata2, so it was probably here, inlined and then stripped.
+void RPBsbCamera::CalcFocus() {
+    RPGrpDrawPathDOF* pDOF = RPGrpModelManager::GetCurrent()
+                                 ->GetDrawPathManager(0)
+                                 ->GetDrawPathDOF();
+
+    if (unk20E) {
+        pDOF->SetFocusDist(FOCUS_DIST);
+
+        if (FOCUS_RANGE <= 0.0f) {
+            FOCUS_RANGE = 0.1f;
+        }
+
+        pDOF->SetFocusRange(FOCUS_RANGE);
+        pDOF->SetBlurRadius(BLUR_RADIUS);
+    }
 }

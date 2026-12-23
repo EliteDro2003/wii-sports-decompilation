@@ -513,7 +513,8 @@ void RPBsbJudge::CheckHit() {
 
 // Not matching: only registers differ (r25 to r27). The original has the ball in
 // r25 and its physics in r26. Tried: the order of the declarations, where the
-// ball and the input are read, other forms of isNotFair, no local for the ball.
+// ball and the input are read, other forms of isNotFair, no local for the ball,
+// by-value getters on each member read.
 BOOL RPBsbJudge::IsFoulEnd(int kind) {
     Input* pInput = mpInput;
     RPBsbBall* pBall = pInput->pBall;

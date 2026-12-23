@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore the old action lists and state tables
+ *      - Remove the traces and the DI control block
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2003-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -34,7 +47,9 @@
 #if BTA_DYNAMIC_MEMORY == FALSE
 tBTA_DM_CB  bta_dm_cb;
 tBTA_DM_SEARCH_CB bta_dm_search_cb;
+#ifndef REVOLUTION
 tBTA_DM_DI_CB       bta_dm_di_cb;
+#endif
 #endif
 
 
@@ -43,6 +58,67 @@ tBTA_DM_DI_CB       bta_dm_di_cb;
 /* type for action functions */
 typedef void (*tBTA_DM_ACTION)(tBTA_DM_MSG *p_data);
 
+#ifdef REVOLUTION
+/* state machine action enumeration list */
+enum
+{
+    BTA_DM_ENABLE,                      /* 0 bta_dm_enable */
+    BTA_DM_DISABLE,                     /* 1 bta_dm_disable */
+    BTA_DM_SET_DEV_NAME,                /* 2 bta_dm_set_dev_name */
+    BTA_DM_SET_VISIBILITY,              /* 3 bta_dm_set_visibility */
+    BTA_DM_BOND,                        /* 4 bta_dm_bond */
+    BTA_DM_PIN_REPLY,                   /* 5 bta_dm_pin_reply */
+    BTA_DM_AUTH_REPLY,                  /* 6 bta_dm_auth_reply */
+    BTA_DM_SIGNAL_STRENGTH,             /* 7 bta_dm_signal_strength */
+    BTA_DM_ACL_CHANGE,                  /* 8 bta_dm_acl_change */
+    BTA_DM_PM_BTM_STATUS,               /* 9 bta_dm_pm_btm_status */
+    BTA_DM_PM_TIMER,                    /* 10 bta_dm_pm_timer */
+    BTA_DM_KEEP_ACL,                    /* 11 bta_dm_keep_acl */
+    BTA_DM_SEND_HCI_RESET,              /* 12 bta_dm_send_hci_reset */
+    BTA_DM_NUM_ACTION_FUNCS             /* 13 */
+};
+
+/* action function list */
+const tBTA_DM_ACTION bta_dm_action[] =
+{
+    bta_dm_enable,            /* 0 BTA_DM_ENABLE */
+    bta_dm_disable,           /* 1 BTA_DM_DISABLE */
+    bta_dm_set_dev_name,      /* 2 BTA_DM_SET_DEV_NAME */
+    bta_dm_set_visibility,    /* 3 BTA_DM_SET_VISIBILITY */
+    bta_dm_bond,              /* 4 BTA_DM_BOND */
+    bta_dm_pin_reply,         /* 5 BTA_DM_PIN_REPLY */
+    bta_dm_auth_reply,        /* 6 BTA_DM_AUTH_REPLY */
+    bta_dm_signal_strength,   /* 7 BTA_DM_SIGNAL_STRENGTH */
+    bta_dm_acl_change,        /* 8 BTA_DM_ACL_CHANGE */
+    bta_dm_pm_btm_status,     /* 9 BTA_DM_PM_BTM_STATUS */
+    bta_dm_pm_timer,          /* 10 BTA_DM_PM_TIMER */
+    bta_dm_keep_acl,          /* 11 BTA_DM_KEEP_ACL */
+    bta_dm_send_hci_reset     /* 12 BTA_DM_SEND_HCI_RESET */
+};
+
+#define BTA_DM_IGNORE_ACTION       BTA_DM_NUM_ACTION_FUNCS
+#define BTA_DM_ACTIONS             2       /* number of actions */
+#define BTA_DM_NUM_COLS            3       /* number of columns in the table */
+
+/* event table; there is only one state */
+const UINT8 bta_dm_st_table[][BTA_DM_NUM_COLS] =
+{
+/* Event                        Action 1                    Action 2                Next State */
+/* API_ENABLE */            {BTA_DM_ENABLE,             BTA_DM_IGNORE_ACTION,   0},
+/* API_DISABLE */           {BTA_DM_DISABLE,            BTA_DM_IGNORE_ACTION,   0},
+/* API_SET_NAME */          {BTA_DM_SET_DEV_NAME,       BTA_DM_IGNORE_ACTION,   0},
+/* API_SET_VISIBILITY */    {BTA_DM_SET_VISIBILITY,     BTA_DM_IGNORE_ACTION,   0},
+/* API_SIG_STRENGTH */      {BTA_DM_SIGNAL_STRENGTH,    BTA_DM_IGNORE_ACTION,   0},
+/* ACL_CHANGE */            {BTA_DM_ACL_CHANGE,         BTA_DM_IGNORE_ACTION,   0},
+/* API_BOND */              {BTA_DM_BOND,               BTA_DM_IGNORE_ACTION,   0},
+/* API_PIN_REPLY */         {BTA_DM_PIN_REPLY,          BTA_DM_IGNORE_ACTION,   0},
+/* API_AUTH_REPLY */        {BTA_DM_AUTH_REPLY,         BTA_DM_IGNORE_ACTION,   0},
+/* PM_BTM_STATUS */         {BTA_DM_PM_BTM_STATUS,      BTA_DM_IGNORE_ACTION,   0},
+/* PM_TIMER */              {BTA_DM_PM_TIMER,           BTA_DM_IGNORE_ACTION,   0},
+/* API_KEEP_ACL */          {BTA_DM_KEEP_ACL,           BTA_DM_IGNORE_ACTION,   0},
+/* API_SEND_HCI_RESET */    {BTA_DM_SEND_HCI_RESET,     BTA_DM_IGNORE_ACTION,   0}
+};
+#else
 /* action function list */
 const tBTA_DM_ACTION bta_dm_action[] =
 {
@@ -108,6 +184,7 @@ const tBTA_DM_ACTION bta_dm_action[] =
     bta_dm_execute_callback,     /*  BTA_DM_API_EXECUTE_CBACK_EVT        */
     bta_dm_set_afh_channel_assesment      /* BTA_DM_API_SET_AFH_CHANNEL_ASSESMENT_EVT */
 };
+#endif
 
 
 
@@ -131,7 +208,11 @@ enum
     BTA_DM_SEARCH_CANCEL_NOTIFY,        /* 14 bta_dm_search_cancel_notify */
     BTA_DM_SEARCH_CANCEL_TRANSAC_CMPL,  /* 15 bta_dm_search_cancel_transac_cmpl */
     BTA_DM_DISC_RMT_NAME,               /* 16 bta_dm_disc_rmt_name */
+#ifdef REVOLUTION
+    BTA_DM_CANCEL_RMT_NAME,             /* 17 bta_dm_cancel_rmt_name */
+#else
     BTA_DM_API_DI_DISCOVER,             /* 17 bta_dm_di_disc */
+#endif
     BTA_DM_SEARCH_NUM_ACTIONS           /* 18 */
 };
 
@@ -157,7 +238,11 @@ const tBTA_DM_ACTION bta_dm_search_action[] =
   bta_dm_search_cancel_notify,      /* 14 BTA_DM_SEARCH_CANCEL_NOTIFY */
   bta_dm_search_cancel_transac_cmpl, /* 15 BTA_DM_SEARCH_CANCEL_TRANSAC_CMPL */
   bta_dm_disc_rmt_name,             /* 16 BTA_DM_DISC_RMT_NAME */
+#ifdef REVOLUTION
+  bta_dm_cancel_rmt_name            /* 17 BTA_DM_CANCEL_RMT_NAME */
+#else
   bta_dm_di_disc                    /* 17 BTA_DM_API_DI_DISCOVER */
+#endif
 };
 
 #define BTA_DM_SEARCH_IGNORE       BTA_DM_SEARCH_NUM_ACTIONS
@@ -178,10 +263,15 @@ const UINT8 bta_dm_search_idle_st_table[][BTA_DM_SEARCH_NUM_COLS] =
 /* API_SEARCH_DISC */       {BTA_DM_API_DISCOVER,              BTA_DM_SEARCH_IGNORE,          BTA_DM_DISCOVER_ACTIVE},
 /* INQUIRY_CMPL */          {BTA_DM_SEARCH_IGNORE,             BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
 /* REMT_NAME_EVT */         {BTA_DM_SEARCH_IGNORE,             BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
+#ifdef REVOLUTION
+/* REMT_NAME_TOUT_EVT */   {BTA_DM_SEARCH_IGNORE,              BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
+#endif
 /* SDP_RESULT_EVT */        {BTA_DM_FREE_SDP_DB,               BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
 /* SEARCH_CMPL_EVT */       {BTA_DM_SEARCH_IGNORE,             BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
 /* DISCV_RES_EVT */         {BTA_DM_SEARCH_IGNORE,             BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
+#ifndef REVOLUTION
 /* API_DI_DISCOVER_EVT */   {BTA_DM_API_DI_DISCOVER,           BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_ACTIVE}
+#endif
 
 };
 const UINT8 bta_dm_search_search_active_st_table[][BTA_DM_SEARCH_NUM_COLS] =
@@ -193,10 +283,15 @@ const UINT8 bta_dm_search_search_active_st_table[][BTA_DM_SEARCH_NUM_COLS] =
 /* API_SEARCH_DISC */       {BTA_DM_SEARCH_IGNORE,             BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_ACTIVE},
 /* INQUIRY_CMPL */          {BTA_DM_INQUIRY_CMPL,              BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_ACTIVE},
 /* REMT_NAME_EVT */         {BTA_DM_REMT_NAME,                 BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_ACTIVE},
+#ifdef REVOLUTION
+/* REMT_NAME_TOUT_EVT */   {BTA_DM_CANCEL_RMT_NAME,            BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_ACTIVE},
+#endif
 /* SDP_RESULT_EVT */        {BTA_DM_SDP_RESULT,                BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_ACTIVE},
 /* SEARCH_CMPL_EVT */       {BTA_DM_SEARCH_CMPL,               BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
 /* DISCV_RES_EVT */         {BTA_DM_SEARCH_RESULT,             BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_ACTIVE},
+#ifndef REVOLUTION
 /* API_DI_DISCOVER_EVT */   {BTA_DM_SEARCH_IGNORE,             BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_ACTIVE}
+#endif
 
 
 };
@@ -210,10 +305,15 @@ const UINT8 bta_dm_search_search_cancelling_st_table[][BTA_DM_SEARCH_NUM_COLS] =
 /* API_SEARCH_DISC */       {BTA_DM_QUEUE_DISC,                 BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_CANCELLING},
 /* INQUIRY_CMPL */          {BTA_DM_SEARCH_CANCEL_CMPL,         BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
 /* REMT_NAME_EVT */         {BTA_DM_SEARCH_CANCEL_TRANSAC_CMPL, BTA_DM_SEARCH_CANCEL_CMPL,     BTA_DM_SEARCH_IDLE},
+#ifdef REVOLUTION
+/* REMT_NAME_TOUT_EVT */   {BTA_DM_SEARCH_IGNORE,              BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_CANCELLING},
+#endif
 /* SDP_RESULT_EVT */        {BTA_DM_SEARCH_CANCEL_TRANSAC_CMPL, BTA_DM_SEARCH_CANCEL_CMPL,     BTA_DM_SEARCH_IDLE},
 /* SEARCH_CMPL_EVT */       {BTA_DM_SEARCH_CANCEL_CMPL,         BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
 /* DISCV_RES_EVT */         {BTA_DM_SEARCH_CANCEL_CMPL,         BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
+#ifndef REVOLUTION
 /* API_DI_DISCOVER_EVT */   {BTA_DM_SEARCH_IGNORE,              BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_CANCELLING}
+#endif
 
 
 };
@@ -223,14 +323,27 @@ const UINT8 bta_dm_search_disc_active_st_table[][BTA_DM_SEARCH_NUM_COLS] =
 
 /* Event                        Action 1                            Action 2                    Next State */
 /* API_SEARCH */            {BTA_DM_SEARCH_IGNORE,             BTA_DM_SEARCH_IGNORE,          BTA_DM_DISCOVER_ACTIVE},
+#ifdef REVOLUTION
+/* API_SEARCH_CANCEL */     {BTA_DM_SEARCH_CANCEL_NOTIFY,      BTA_DM_SEARCH_IGNORE,          BTA_DM_DISCOVER_ACTIVE},
+#else
 /* API_SEARCH_CANCEL */     {BTA_DM_SEARCH_CANCEL_NOTIFY,      BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_CANCELLING},
+#endif
 /* API_SEARCH_DISC */       {BTA_DM_SEARCH_IGNORE,             BTA_DM_SEARCH_IGNORE,          BTA_DM_DISCOVER_ACTIVE},
 /* INQUIRY_CMPL */          {BTA_DM_SEARCH_IGNORE,             BTA_DM_SEARCH_IGNORE,          BTA_DM_DISCOVER_ACTIVE},
 /* REMT_NAME_EVT */         {BTA_DM_DISC_RMT_NAME,             BTA_DM_SEARCH_IGNORE,          BTA_DM_DISCOVER_ACTIVE},
+#ifdef REVOLUTION
+/* REMT_NAME_TOUT_EVT */   {BTA_DM_CANCEL_RMT_NAME,            BTA_DM_SEARCH_IGNORE,          BTA_DM_DISCOVER_ACTIVE},
+#endif
 /* SDP_RESULT_EVT */        {BTA_DM_SDP_RESULT,                BTA_DM_SEARCH_IGNORE,          BTA_DM_DISCOVER_ACTIVE},
+#ifdef REVOLUTION
+/* SEARCH_CMPL_EVT */       {BTA_DM_SEARCH_IGNORE,             BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
+#else
 /* SEARCH_CMPL_EVT */       {BTA_DM_SEARCH_CMPL,               BTA_DM_SEARCH_IGNORE,          BTA_DM_SEARCH_IDLE},
+#endif
 /* DISCV_RES_EVT */         {BTA_DM_DISC_RESULT,               BTA_DM_SEARCH_IGNORE,          BTA_DM_DISCOVER_ACTIVE},
+#ifndef REVOLUTION
 /* API_DI_DISCOVER_EVT */   {BTA_DM_SEARCH_IGNORE,             BTA_DM_SEARCH_IGNORE,          BTA_DM_DISCOVER_ACTIVE}
+#endif
 
 };
 
@@ -245,6 +358,7 @@ const tBTA_DM_ST_TBL bta_dm_search_st_tbl[] = {
 };
 
 
+#ifndef REVOLUTION
 /*******************************************************************************
 **
 ** Function         bta_dm_sm_disable
@@ -261,6 +375,7 @@ void bta_dm_sm_disable( )
 }
 
 
+#endif
 /*******************************************************************************
 **
 ** Function         bta_dm_sm_execute
@@ -273,6 +388,24 @@ void bta_dm_sm_disable( )
 *******************************************************************************/
 BOOLEAN bta_dm_sm_execute(BT_HDR *p_msg)
 {
+#ifdef REVOLUTION
+    tBTA_DM_ST_TBL      state_table = bta_dm_st_table;
+    UINT8               action;
+    int                 i;
+
+    /* execute action functions */
+    for (i = 0; i < BTA_DM_ACTIONS; i++)
+    {
+        if ((action = state_table[p_msg->event & 0x00ff][i]) != BTA_DM_IGNORE_ACTION)
+        {
+            (*bta_dm_action[action])( (tBTA_DM_MSG*) p_msg);
+        }
+        else
+        {
+            break;
+        }
+    }
+#else
     UINT16  event = p_msg->event & 0x00ff;
 
     APPL_TRACE_EVENT1("bta_dm_sm_execute event:0x%x", event);
@@ -283,9 +416,11 @@ BOOLEAN bta_dm_sm_execute(BT_HDR *p_msg)
         (*bta_dm_action[event])( (tBTA_DM_MSG*) p_msg);
     }
 
+#endif
     return TRUE;
 }
 
+#ifndef REVOLUTION
 /*******************************************************************************
 **
 ** Function         bta_dm_sm_search_disable
@@ -303,6 +438,7 @@ void bta_dm_search_sm_disable( )
 }
 
 
+#endif
 /*******************************************************************************
 **
 ** Function         bta_dm_search_sm_execute
@@ -319,8 +455,10 @@ BOOLEAN bta_dm_search_sm_execute(BT_HDR *p_msg)
     UINT8               action;
     int                 i;
 
+#ifndef REVOLUTION
     APPL_TRACE_EVENT2("bta_dm_search_sm_execute state:%d, event:0x%x",
         bta_dm_search_cb.state, p_msg->event);
+#endif
 
     /* look up the state table for the current state */
     state_table = bta_dm_search_st_tbl[bta_dm_search_cb.state];

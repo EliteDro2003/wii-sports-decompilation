@@ -19,6 +19,11 @@ public:
             pRenderer->getDrawPathBase(EGG::ScnRenderer::cDrawPath_SV));
     }
 
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPGrpDrawPathSV() override {} // at 0x8
+
     // NOTE: Name is a guess (RPGolDrawManager).
     void SetColor(const GXColor& rColor) {
         mpSV->setColor(rColor);

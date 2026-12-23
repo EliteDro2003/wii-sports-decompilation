@@ -239,10 +239,9 @@ public:
         GXNormal3f32(x, y, z);
     }
 
-    void multScalar(f32 scale) {
-        x *= scale;
-        y *= scale;
-        z *= scale;
+    // NOTE: Returns a new vector, unlike divScalar (from Plane3f::project).
+    Vector3f multScalar(f32 scale) const {
+        return Vector3f(x * scale, y * scale, z * scale);
     }
     void divScalar(f32 scale) {
         f32 inv = 1 / scale;

@@ -14,6 +14,11 @@ public:
     RPGrpDrawPathHDR(EGG::ScnRenderer* pRenderer)
         : RPGrpDrawPath(pRenderer, pRenderer->getDrawPathBase(
                                        EGG::ScnRenderer::cDrawPath_HDR)) {}
+
+    /**
+     * @brief Destructor
+     */
+    virtual ~RPGrpDrawPathHDR() override {} // at 0x8
 };
 
 //! @}

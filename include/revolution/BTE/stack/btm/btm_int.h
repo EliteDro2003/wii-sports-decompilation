@@ -1,5 +1,21 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Add the functions of the old discovery database
+ *      - Restore the old prototypes of the functions called by btu_hcif
+ *      - Restore the old prototypes of btm_sec_l2cap_access_req and btm_sec_is_bonding
+      - Restore the old layout of the BTM control block, with the discovery database and without simple pairing
+ *      - Add a prototype for btm_read_trusted_mask
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -95,7 +111,9 @@ typedef struct
 
     BOOLEAN         in_use;
     UINT8           link_role;
+#ifndef REVOLUTION
     BOOLEAN         link_up_issued;     /* True if busy_level link up has been issued */
+#endif
 
 #define BTM_ACL_SWKEY_STATE_IDLE                0
 #define BTM_ACL_SWKEY_STATE_MODE_CHANGE         1
@@ -104,13 +122,17 @@ typedef struct
 #define BTM_ACL_SWKEY_STATE_ENCRYPTION_ON       4
 #define BTM_ACL_SWKEY_STATE_IN_PROGRESS         5
     UINT8           switch_role_state;
+#ifndef REVOLUTION
     UINT8           change_key_state;
+#endif
 
 #define BTM_ACL_ENCRYPT_STATE_IDLE              0
 #define BTM_ACL_ENCRYPT_STATE_ENCRYPT_OFF       1   /* encryption turning off */
 #define BTM_ACL_ENCRYPT_STATE_TEMP_FUNC         2   /* temporarily off for change link key or role switch */
 #define BTM_ACL_ENCRYPT_STATE_ENCRYPT_ON        3   /* encryption turning on */
+#ifndef REVOLUTION
     UINT8           encrypt_state;                  /* overall BTM encryption state */
+#endif
 
 #if BTM_PWR_MGR_INCLUDED == FALSE
     UINT8           mode;
@@ -130,6 +152,75 @@ typedef struct
 
 /* Define the Device Management control structure
 */
+#ifdef REVOLUTION
+typedef struct
+{
+    tBTM_DEV_STATUS_CB  *p_dev_status_cb;   /* Device status change callback        */
+    tBTM_VS_EVT_CB      *p_vend_spec_cb[BTM_MAX_VSE_CALLBACKS];     /* Register for vendor specific events  */
+
+    tBTM_CMPL_CB        *p_stored_link_key_cmpl_cb;   /* Read/Write/Delete stored link key    */
+
+    TIMER_LIST_ENT       reset_timer;
+    tBTM_CMPL_CB        *p_reset_cmpl_cb;   /* Callback function to be called       */
+                                            /* when startup of the device is done   */
+    TIMER_LIST_ENT       rln_timer;
+    tBTM_CMPL_CB        *p_rln_cmpl_cb;     /* Callback function to be called when  */
+                                            /* read local name function complete    */
+    TIMER_LIST_ENT       rlinkp_timer;
+    tBTM_CMPL_CB        *p_rlinkp_cmpl_cb;  /* Callback function to be called when  */
+                                            /* read link policy function completes  */
+    TIMER_LIST_ENT       rssi_timer;
+    tBTM_CMPL_CB        *p_rssi_cmpl_cb;    /* Callback function to be called when  */
+                                            /* read rssi function completes         */
+    TIMER_LIST_ENT       lnk_quality_timer;
+    tBTM_CMPL_CB        *p_lnk_qual_cmpl_cb;/* Callback function to be called when  */
+                                            /* read link quality function completes */
+    TIMER_LIST_ENT       qossu_timer;
+    tBTM_CMPL_CB        *p_qossu_cmpl_cb;   /* Callback function to be called when  */
+                                            /* qos setup function completes         */
+
+    tBTM_CMPL_CB        *p_vsc_cmpl_cb;     /* Called when the vendor specific command
+                                               is complete (guessed name)           */
+    tBTM_CMPL_CB        *p_hci_reset_cmpl_cb; /* Called when BTM_SendHciReset is
+                                               complete (guessed name)              */
+    tBTM_ROLE_SWITCH_CMPL switch_role_ref_data;
+    tBTM_CMPL_CB        *p_switch_role_cb;  /* Callback function to be called when  */
+                                            /* requested switch role is completed   */
+
+    BD_ADDR              local_addr;        /* BD_ADDR of the local device          */
+    tBTM_VERSION_INFO    local_version;     /* Local Version Information            */
+    BD_FEATURES          local_features;    /* Local features bit mask              */
+    DEV_CLASS            dev_class;         /* Local device class                   */
+    UINT16               page_timeout;      /* (guessed name)                       */
+#define BTM_DEV_STATE_WAIT_RESET_CMPLT  0
+#define BTM_DEV_STATE_WAIT_AFTER_RESET  1
+/* The three states of the setup sequence are derived from the code, the names are guesses */
+#define BTM_DEV_STATE_READ_BUF_SIZE     2
+#define BTM_DEV_STATE_READ_VERSION      3
+#define BTM_DEV_STATE_READ_FEATURES     4
+#define BTM_DEV_STATE_READY             5
+    UINT8                state;
+    UINT8                retry_count;       /* Resets left to try (guessed name)    */
+    BOOLEAN              vsc_busy;          /* TRUE while a vendor specific command
+                                               waits for its answer (guessed name)  */
+} tBTM_DEVCB;
+
+/* The old discovery database. The structure is derived from the code of the game,
+   its names are guesses. */
+#define BTM_DISCOVERY_DB_SIZE   4000
+#define BTM_DISCOVERY_MAX_UUIDS 4
+
+typedef struct
+{
+    TIMER_LIST_ENT       timer_entry;
+    UINT16               num_uuids;
+    tSDP_UUID            uuid_list[BTM_DISCOVERY_MAX_UUIDS];
+    UINT8                unknown[12];       /* Not used by the game                 */
+    tBTM_CMPL_CB        *p_cmpl_cb;
+    UINT8                db_buf[BTM_DISCOVERY_DB_SIZE];
+    BOOLEAN              in_use;
+} tBTM_DISCOVERY_CB;
+#else
 typedef struct
 {
     tBTM_DEV_STATUS_CB  *p_dev_status_cb;   /* Device status change callback        */
@@ -201,6 +292,7 @@ typedef struct
     BOOLEAN              loc_auth_req;      /* the auth_req flag  */
     BD_FEATURES          brcm_features;     /* Broadcom specific features bit mask  */
 } tBTM_DEVCB;
+#endif
 
 
 /* Define the structures and constants used for inquiry
@@ -303,7 +395,9 @@ typedef struct
 
     UINT8            state;             /* Current state that the inquiry process is in */
     UINT8            inq_active;        /* Bit Mask indicating type of inquiry is active */
+#ifndef REVOLUTION
     BOOLEAN          no_inc_ssp;        /* TRUE, to stop inquiry on incoming SSP */
+#endif
 } tBTM_INQUIRY_VAR_ST;
 
 /* The MSB of the clock offset field indicates that the offset is valid if TRUE */
@@ -366,6 +460,19 @@ typedef struct
 
 /* Define the structure used for SCO Management
 */
+#ifdef REVOLUTION
+typedef struct
+{
+    tBTM_SCO_CB     *p_conn_cb;         /* Callback for when connected  */
+    tBTM_SCO_CB     *p_disc_cb;         /* Callback for when disconnect */
+    UINT16           state;             /* The state of the SCO link    */
+    UINT16           hci_handle;        /* HCI Handle                   */
+    BOOLEAN          is_orig;           /* TRUE if the originator       */
+    BOOLEAN          rem_bd_known;      /* TRUE if remote BD addr known */
+
+    tBTM_ESCO_INFO   esco;              /* Current settings             */
+} tSCO_CONN;
+#else
 typedef struct
 {
     tBTM_ESCO_INFO   esco;              /* Current settings             */
@@ -380,8 +487,21 @@ typedef struct
     BOOLEAN          rem_bd_known;      /* TRUE if remote BD addr known */
 
 } tSCO_CONN;
+#endif
 
 /* SCO Management control block */
+#ifdef REVOLUTION
+typedef struct
+{
+    tBTM_SCO_IND_CBACK  *app_sco_ind_cb;
+    tSCO_CONN            sco_db[BTM_MAX_SCO_LINKS];
+    BD_ADDR              xfer_addr;
+    UINT16               sco_disc_reason;
+    tBTM_ESCO_PARAMS     def_esco_parms;
+    BOOLEAN              esco_supported;    /* TRUE if 1.2 cntlr AND supports eSCO links */
+    tBTM_SCO_TYPE        desired_sco_mode;
+} tSCO_CB;
+#else
 typedef struct
 {
     tBTM_SCO_IND_CBACK  *app_sco_ind_cb;
@@ -403,6 +523,7 @@ typedef struct
 #endif
 
 } tSCO_CB;
+#endif
 
 
 #if BTM_SCO_INCLUDED == TRUE
@@ -428,7 +549,11 @@ typedef struct
     UINT32          orig_mx_chan_id;    /* Channel on the multiplexer protocol    */
     UINT32          term_mx_chan_id;    /* Channel on the multiplexer protocol    */
     UINT16          psm;                /* L2CAP PSM value */
+#ifdef REVOLUTION
+    UINT8           security_flags;     /* Bitmap of required security features */
+#else
     UINT16          security_flags;     /* Bitmap of required security features */
+#endif
     UINT8           service_id;         /* Passed in authorization callback */
 #if (L2CAP_UCD_INCLUDED == TRUE)
     UINT16          ucd_security_flags; /* Bitmap of required security features for UCD */
@@ -509,8 +634,12 @@ typedef struct
 #define BTM_SEC_STATE_ENCRYPTING        2
 #define BTM_SEC_STATE_GETTING_NAME      3
 #define BTM_SEC_STATE_AUTHORIZING       4
+#ifdef REVOLUTION
+#define BTM_SEC_STATE_DISCONNECTING     5
+#else
 #define BTM_SEC_STATE_SWITCHING_ROLE    5
 #define BTM_SEC_STATE_DISCONNECTING     6
+#endif
 #define BTM_SEC_STATE_DELAY_FOR_ENC     7   /* delay to check for encryption to work around controller problems */
 
     UINT8       sec_state;              /* Operating state                    */
@@ -519,10 +648,19 @@ typedef struct
     BOOLEAN     is_ucd;                 /* TRUE if device is sending or receiving UCD */
                                         /* if incoming security failed, received UCD will be discarded */
 #endif
+#ifndef REVOLUTION
     BOOLEAN     role_master;            /* TRUE if current mode is master     */
+#endif
+#ifdef REVOLUTION
+    UINT8       security_required;      /* Security required for connection   */
+#else
     UINT16      security_required;      /* Security required for connection   */
+#endif
     BOOLEAN     link_key_not_sent;      /* link key notification has not been sent waiting for name */
     UINT8       link_key_type;          /* Type of key used in pairing   */
+#ifdef REVOLUTION
+    BOOLEAN     role_master;            /* TRUE if current mode is master     */
+#endif
     BOOLEAN     link_key_changed;       /* Changed link key during current connection */
 
 #define BTM_SM4_UNKNOWN     0x00
@@ -533,9 +671,11 @@ typedef struct
 #define BTM_SM4_RETRY       0x02        /* set this bit to retry on HCI_ERR_KEY_MISSING or HCI_ERR_LMP_ERR_TRANS_COLLISION */
 #define BTM_SM4_DD_ACP      0x20        /* set this bit to indicate peer initiated dedicated bonding */
 #define BTM_SM4_CONN_PEND   0x40        /* set this bit to indicate accepting acl conn; to be cleared on btm_acl_created */
+#ifndef REVOLUTION
     UINT8       sm4;                    /* BTM_SM4_TRUE, if the peer supports SM4 */
     tBTM_IO_CAP rmt_io_caps;            /* IO capability of the peer device */
     BOOLEAN     rmt_auth_req;           /* the auth_req flag as in the IO caps rsp evt */
+#endif
 
 #if (BLE_INCLUDED == TRUE)
     UINT8               enc_key_size;           /* current link encryption key size */
@@ -621,7 +761,11 @@ typedef struct
 
 typedef struct
 {
+#ifdef REVOLUTION
+    tBTM_PM_PWR_MD req_mode[BTM_MAX_PM_RECORDS]; /* the desired mode and parameters of the connection*/
+#else
     tBTM_PM_PWR_MD req_mode[BTM_MAX_PM_RECORDS+1]; /* the desired mode and parameters of the connection*/
+#endif
     tBTM_PM_PWR_MD set_mode;  /* the mode and parameters sent down to the host controller. */
     UINT16         interval;  /* the interval from last mode change event. */
 #if (BTM_SSR_INCLUDED == TRUE)
@@ -745,14 +889,20 @@ typedef struct
     tBTM_ACL_DB_CHANGE_CB *p_acl_changed_cb;    /* Callback for when ACL DB changed */
 #endif
 
+#ifndef REVOLUTION
     tBTM_LSTO_CBACK       *p_lsto_cback;  /* for link supervision timeout change event */
+#endif
 
     /****************************************************
     **      Power Management
     ****************************************************/
 #if BTM_PWR_MGR_INCLUDED == TRUE
     tBTM_PM_MCB pm_mode_db[MAX_L2CAP_LINKS];   /* per ACL link */
+#ifdef REVOLUTION
+    tBTM_PM_RCB pm_reg_db[BTM_MAX_PM_RECORDS]; /* per application/module */
+#else
     tBTM_PM_RCB pm_reg_db[BTM_MAX_PM_RECORDS+1]; /* per application/module */
+#endif
     UINT8       pm_pend_link;  /* the index of acl_db, which has a pending PM cmd */
     UINT8       pm_pend_id;    /* the id pf the module, which has a pending PM cmd */
 #endif /* BTM_PWR_MGR_INCLUDED == TRUE */
@@ -779,6 +929,14 @@ typedef struct
     UINT16      btm_sco_pkt_types_supported;
 
 
+#ifdef REVOLUTION
+    /*****************************************************
+    **      Discovery
+    *****************************************************/
+    tBTM_DISCOVERY_CB       disc_cb;
+    tSDP_DISCOVERY_DB       *p_disc_db;         /* Points to disc_cb.db_buf */
+
+#endif
     /*****************************************************
     **      Inquiry
     *****************************************************/
@@ -799,12 +957,44 @@ typedef struct
     tBTM_APPL_INFO          api;
 
 #define BTM_SEC_MAX_RMT_NAME_CALLBACKS  2
+#ifdef REVOLUTION
+#define BTM_SEC_MAX_LINK_KEY_CALLBACKS  2   /* (guessed name) */
+    tBTM_LINK_KEY_CALLBACK  *p_link_key_notif_callback[BTM_SEC_MAX_LINK_KEY_CALLBACKS]; /* (guessed name) */
+#endif
     tBTM_RMT_NAME_CALLBACK  *p_rmt_name_callback[BTM_SEC_MAX_RMT_NAME_CALLBACKS];
 
     tBTM_FILTER_CB          *p_conn_filter_cb;  /* Callback that can be set if host */
                                                 /* wants to verify connectability filters*/
 
     tBTM_SEC_DEV_REC        *p_collided_dev_rec;
+#ifdef REVOLUTION
+    TIMER_LIST_ENT           pairing_tle;   /* Timer for pairing process    */
+    BD_ADDR                  pairing_bda;   /* The device currently pairing */
+    TIMER_LIST_ENT           sec_collision_tle;
+    UINT32                   dev_rec_count;      /* Counter used for device record timestamp */
+    UINT8                    security_mode;
+    BOOLEAN                  pairing_disabled;
+    BOOLEAN                  connect_only_paired;
+    BOOLEAN                  security_mode_changed;  /* mode changed during bonding */
+    BOOLEAN                  pin_type_changed;       /* pin type changed during bonding */
+    BOOLEAN                  link_opened_for_bond;   /* TRUE if the link was made only for bonding (guessed name) */
+    UINT8                    disc_reason;            /* reason of a disconnection that waits for the end of the
+                                                        bonding, 0 if there is none */
+    UINT8                    pin_code_len;  /* for legacy devices */
+    PIN_CODE                 pin_code;      /* for legacy devices */
+    tBTM_SEC_SERV_REC        sec_serv_rec[BTM_SEC_MAX_SERVICE_RECORDS];
+    tBTM_SEC_DEV_REC         sec_dev_rec[BTM_SEC_MAX_DEVICE_RECORDS];
+    tBTM_MKEY_CALLBACK      *mkey_cback;
+
+    BD_ADDR                  connecting_bda;
+    DEV_CLASS                connecting_dc;
+
+    UINT8                    first_disabled_channel;
+    UINT8                    last_disabled_channel;
+
+    UINT8                    acl_disc_reason;
+    UINT8                    trace_level;
+#else
     TIMER_LIST_ENT           sec_collision_tle;
     UINT32                   collision_start_time;
     UINT32                   max_collision_delay;
@@ -863,6 +1053,7 @@ typedef struct
     tBTM_PCM2_ACTION        pcm2_action;
 #endif
 
+#endif
 } tBTM_CB;
 
 
@@ -899,7 +1090,11 @@ extern void         btm_inq_rmt_name_failed(void);
 extern void         btm_clr_inq_db (BD_ADDR p_bda);
 extern void         btm_inq_db_init (void);
 extern void         btm_process_inq_results (UINT8 *p, UINT8 inq_res_mode);
+#ifdef REVOLUTION
+extern void         btm_process_inq_complete (UINT8 status);
+#else
 extern void         btm_process_inq_complete (UINT8 status, UINT8 mode);
+#endif
 extern void         btm_event_filter_complete (UINT8 *p);
 extern void         btm_inq_stop_on_ssp(void);
 extern void         btm_inq_clear_ssp(void);
@@ -915,8 +1110,17 @@ extern BOOLEAN btm_lookup_eir(BD_ADDR_PTR p_rem_addr);
 */
 extern void         btm_acl_init (void);
 extern void         btm_acl_timeout (TIMER_LIST_ENT  *p_tle);
+#ifdef REVOLUTION
+extern void btm_discovery_db_init (void);
+extern void btm_discovery_timeout (void);
+#endif
+#ifdef REVOLUTION
+extern void         btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
+                                     UINT16 hci_handle, UINT8 link_role);
+#else
 extern void         btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
                                      UINT16 hci_handle, UINT8 link_role, UINT8 is_le_link);
+#endif
 extern void         btm_acl_removed (BD_ADDR bda);
 extern void         btm_acl_device_down (void);
 extern void         btm_acl_update_busy_level (tBTM_BLI_EVENT event);
@@ -927,6 +1131,10 @@ extern void         btm_cont_rswitch_or_chglinkkey (tACL_CONN *p,
                                                     UINT8 hci_status);
 
 extern UINT8        btm_handle_to_acl_index (UINT16 hci_handle);
+#ifdef REVOLUTION
+extern UINT8        btm_num_sco_links_active (void);
+extern void         btm_chg_all_acl_pkt_types (BOOLEAN sco_active);    /* (guessed parameter name) */
+#endif
 extern void         btm_read_link_policy_complete (UINT8 *p);
 extern void         btm_read_rssi_complete (UINT8 *p);
 extern void         btm_read_tx_power_complete (UINT8 *p, BOOLEAN is_ble);
@@ -937,6 +1145,9 @@ extern void         btm_acl_role_changed (UINT8 hci_status, BD_ADDR bd_addr, UIN
 extern void         btm_acl_encrypt_change (UINT16 handle, UINT8 status, UINT8 encr_enable);
 BTM_API extern UINT16       btm_get_acl_disc_reason_code (void);
 BTM_API extern tBTM_STATUS  btm_remove_acl (BD_ADDR bd_addr);
+#ifdef REVOLUTION
+extern UINT32      *btm_read_trusted_mask (BD_ADDR bd_addr);
+#endif
 extern void         btm_read_remote_features_complete (UINT8 *p);
 extern void         btm_read_remote_ext_features_complete (UINT8 *p);
 extern void         btm_read_remote_ext_features_failed (UINT8 status);
@@ -964,7 +1175,11 @@ extern void btm_pm_proc_mode_change (UINT8 hci_status, UINT16 hci_handle, UINT8 
                                      UINT16 interval);
 extern void btm_pm_proc_ssr_evt (UINT8 *p, UINT16 evt_len);
 #if BTM_SCO_INCLUDED == TRUE
+#ifdef REVOLUTION
+extern void btm_sco_chk_pend_unpark (UINT8 hci_status, UINT16 hci_handle, UINT8 mode);
+#else
 extern void btm_sco_chk_pend_unpark (UINT8 hci_status, UINT16 hci_handle);
+#endif
 #else
 #define btm_sco_chk_pend_unpark(hci_status, hci_handle)
 #endif /* BTM_SCO_INCLUDED */
@@ -997,7 +1212,12 @@ extern void btm_sco_flush_sco_data(UINT16 sco_inx);
 **********************************************
 */
 extern void btm_dev_init (void);
+#ifdef REVOLUTION
+extern void btm_db_reset (void);
+extern void btm_discovery_db_reset (void);
+#else
 extern void btm_dev_absent (void);
+#endif
 extern void btm_dev_timeout (TIMER_LIST_ENT *p_tle);
 extern void btm_reset_complete (void);
 extern void btm_read_local_version_complete (UINT8 *p, UINT16 evt_len);
@@ -1016,8 +1236,12 @@ extern void btm_ble_clear_white_list_complete(UINT8 *p, UINT16 evt_len);
 #endif  /* BLE_INCLUDED */
 
 /* Vendor Specific Command complete evt handler */
+#ifdef REVOLUTION
+extern void btm_vsc_complete (UINT8 *p, UINT16 cc_opcode, UINT16 evt_len);
+#else
 extern void btm_vsc_complete (UINT8 *p, UINT16 cc_opcode, UINT16 evt_len,
                               tBTM_CMPL_CB *p_vsc_cplt_cback);
+#endif
 extern void btm_inq_db_reset (void);
 extern void btm_vendor_specific_evt (UINT8 *p, UINT8 evt_len);
 extern UINT8 btm_get_hci_version (void);
@@ -1044,12 +1268,25 @@ extern tBTM_SEC_DEV_REC  *btm_find_dev_by_handle (UINT16 handle);
 **********************************************
 */
 extern BOOLEAN btm_dev_support_switch (BD_ADDR bd_addr);
+#ifdef REVOLUTION
+extern tBTM_STATUS  btm_sec_l2cap_access_req (BD_ADDR bd_addr, UINT16 psm,
+                                       UINT16 handle, CONNECTION_TYPE conn_type,
+                                       tBTM_SEC_CALLBACK *p_callback);
+extern BOOLEAN btm_sec_is_bonding (UINT16 handle);
+#else
 extern tBTM_STATUS  btm_sec_l2cap_access_req (BD_ADDR bd_addr, UINT16 psm,
                                        UINT16 handle, CONNECTION_TYPE conn_type,
                                        tBTM_SEC_CALLBACK *p_callback, void *p_ref_data);
+#endif
+#ifdef REVOLUTION
+extern void         btm_sec_mx_access_request (BD_ADDR bd_addr, UINT16 psm, BOOLEAN is_originator,
+                                        UINT32 mx_proto_id, UINT32 mx_chan_id,
+                                        tBTM_SEC_CALLBACK *p_callback, void *p_ref_data);
+#else
 extern tBTM_STATUS  btm_sec_mx_access_request (BD_ADDR bd_addr, UINT16 psm, BOOLEAN is_originator,
                                         UINT32 mx_proto_id, UINT32 mx_chan_id,
                                         tBTM_SEC_CALLBACK *p_callback, void *p_ref_data);
+#endif
 extern void  btm_sec_conn_req (UINT8 *bda, UINT8 *dc);
 extern void btm_create_conn_cancel_complete (UINT8 *p);
 extern void btm_proc_lsto_evt(UINT16 handle, UINT16 timeout);

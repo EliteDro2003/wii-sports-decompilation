@@ -556,7 +556,7 @@ public:
         return ref().numOffset;
     }
 
-    ResTexPlttInfo GetResTexPlttInfo(u32 idx) {
+    ResTexPlttInfo GetResTexPlttInfo(u32 idx) const {
         return ofs_to_obj<ResTexPlttInfo>(ref().vec[idx].toTexPlttInfo);
     }
 };

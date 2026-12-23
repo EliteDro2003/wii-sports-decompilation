@@ -807,13 +807,9 @@ void RPBsbFielder::CalcHeldBall(f32 ratio) {
         pos = RPUtlMath::MultVec(mGloveMtx, GetBallOffset());
         EGG::Matrix34f mtx = pPhysics->mMtx;
         RPUtlVec3 cur(mtx._03, mtx._13, mtx._23);
-        // NOTE: The original computes this position and does not use it. Each
-        // component goes into another stack slot. Only the slots differ here.
-        nw4r::math::VEC3 a, b, c;
-        const RPUtlVec3& v = cur + (pos - cur) * ratio;
-        a.x = v.x;
-        b.y = v.y;
-        c.z = v.z;
+        // NOTE: The original computes this position and does not use it
+        nw4r::math::VEC3 next;
+        next = cur + (pos - cur) * ratio;
         SetColumn(&mtx, 3, pos);
         pPhysics->mMtx = mtx;
         mIsBallCaught = false;

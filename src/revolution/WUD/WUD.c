@@ -320,7 +320,7 @@ static u8 WUDiStartSearch(void) {
 
     dm_inq.mode = BTM_LIMITED_INQUIRY;
     dm_inq.max_resps = 1;
-    dm_inq.report_dup = FALSE;
+    dm_inq.filter_type = BTA_DM_INQ_CLR;
 
     if (p->syncSkipChecks) {
         dm_inq.duration = 5 - 2;
@@ -2531,9 +2531,9 @@ void WUDSecurityCallback(tBTA_DM_SEC_EVT event, tBTA_DM_SEC* pData) {
                    pAuthCmpl->key[12], pAuthCmpl->key[13], pAuthCmpl->key[14], pAuthCmpl->key[15]);
         // clang-format on
 
-        DEBUGPrint("  result = %d\n", pAuthCmpl->key_type);
+        DEBUGPrint("  result = %d\n", pAuthCmpl->success);
 
-        if (pAuthCmpl->key_type == HCI_LKEY_TYPE_COMBINATION) {
+        if (!pAuthCmpl->success) {
             break;
         }
 

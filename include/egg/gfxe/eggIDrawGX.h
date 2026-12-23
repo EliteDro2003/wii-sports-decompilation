@@ -54,6 +54,11 @@ public:
         sDrawFlag &= ~cFlag_Dither;
     }
 
+    // NOTE: Name is a guess (DrawPathShadowVolume).
+    static u32 getDrawFlag() {
+        return sDrawFlag;
+    }
+
 protected:
     enum {
         cFlag_ColorUpdate = 1 << 0,

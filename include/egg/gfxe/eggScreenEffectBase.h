@@ -62,6 +62,11 @@ public:
         }
     }
 
+    // NOTE: Name is a guess (DrawPathXluSnap).
+    bool isPixModeSync() const {
+        return mFlags & cFlag_PixModeSync;
+    }
+
     void setScreen(const Screen& rScreen);
 
     TextureBuffer* captureEfb(BufferType type, bool alpha) const;
@@ -86,7 +91,8 @@ protected:
     }
 
     static TextureBuffer* getBuffer(BufferType type) {
-        return spBufferSet[type].mpTexBuffer;
+        const EffectBuffer* pBuffer = &spBufferSet[type];
+        return pBuffer->mpTexBuffer;
     }
 
     static void setGlbFlag0(bool enable) {
@@ -116,6 +122,7 @@ protected:
 private:
     enum {
         cFlag_Enable = 1 << 0,
+        cFlag_PixModeSync = 1 << 1, // NOTE: Name is a guess
     };
 
     enum {

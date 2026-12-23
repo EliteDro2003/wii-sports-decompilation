@@ -84,8 +84,10 @@ TextureBuffer* ScreenEffectBase::captureEfb(BufferType type, bool alpha) const {
                 }
 
             } else {
-                sWorkSpaceHideV[GX_VIEWPORT_L] = rEfb.vp.x;
-                sWorkSpaceHideV[GX_VIEWPORT_T] = rEfb.vp.y;
+                // clang-format off
+                sWorkSpaceV[GX_VIEWPORT_L] = sWorkSpaceHideV[GX_VIEWPORT_L] = rEfb.vp.x;
+                sWorkSpaceV[GX_VIEWPORT_T] = sWorkSpaceHideV[GX_VIEWPORT_T] = rEfb.vp.y;
+                // clang-format on
                 sWorkSpaceHideV[GX_VIEWPORT_W] = sWorkSpaceV[GX_VIEWPORT_W];
                 sWorkSpaceHideV[GX_VIEWPORT_H] = sWorkSpaceV[GX_VIEWPORT_H];
             }

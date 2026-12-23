@@ -12,7 +12,6 @@ public:
     virtual void reset();               // at 0x14
     virtual void setMaterialInternal(); // at 0x18
 
-private:
     enum EBlendMode {
         //! Color blends with framebuffer
         cBlendMode_Opa,
@@ -21,6 +20,16 @@ private:
         //! Color blends with framebuffer, texture alpha controls intensity
         cBlendMode_Intensity,
     };
+
+    // NOTE: Name is a guess (DrawPathDOF).
+    void setTexBlendMode(EBlendMode mode) {
+        mBlendMode = mode;
+    }
+
+    // NOTE: Name is a guess (DrawPathBloom).
+    void setColor(const GXColor& rColor) {
+        mColor = rColor;
+    }
 
 private:
     GXColor mColor; // at 0x20

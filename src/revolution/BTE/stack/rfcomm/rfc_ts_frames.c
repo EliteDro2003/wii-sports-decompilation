@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Remove the check of the address extension bit
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -581,11 +593,13 @@ UINT8 rfc_parse_data (tRFC_MCB *p_mcb, MX_FRAME *p_frame, BT_HDR *p_buf)
     }
 
     RFCOMM_PARSE_CTRL_FIELD (ead, p_frame->cr, p_frame->dlci, p_data);
+#ifndef REVOLUTION
     if( !ead )
     {
         RFCOMM_TRACE_ERROR0 ("Bad Address(EA must be 1)");
         return (RFC_EVENT_BAD_FRAME);
     }
+#endif
     RFCOMM_PARSE_TYPE_FIELD (p_frame->type, p_frame->pf, p_data);
     RFCOMM_PARSE_LEN_FIELD (eal, len, p_data);
 
