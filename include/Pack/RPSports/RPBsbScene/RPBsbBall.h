@@ -34,11 +34,11 @@ struct RPBsbPitch {
         nextSpinAcc.x = nextSpinAcc.y = nextSpinAcc.z = 0.0f;
     }
 
-    nw4r::math::VEC3 vel;         // at 0x0
-    nw4r::math::VEC3 spin;        // at 0xC
-    nw4r::math::VEC3 spinAcc;     // at 0x18
-    nw4r::math::VEC3 addVel;      // at 0x24, added after changeTime
-    nw4r::math::VEC3 nextSpinAcc; // at 0x30, replaces spinAcc after changeTime
+    RPUtlVec3 vel;         // at 0x0
+    RPUtlVec3 spin;        // at 0xC
+    RPUtlVec3 spinAcc;     // at 0x18
+    RPUtlVec3 addVel;      // at 0x24, added after changeTime
+    RPUtlVec3 nextSpinAcc; // at 0x30, replaces spinAcc after changeTime
     f32 changeTime;        // at 0x3C, or -1 for a pitch that does not change
     int unk40;             // at 0x40, never set
 };
@@ -48,14 +48,14 @@ struct RPBsbPitch {
  */
 class RPBsbBallPhysics {
 public:
-    RPUtlVec3 GetPos() const;
-    RPUtlVec3 GetVel() const;
+    RPUtlVec3 GetPos();
+    RPUtlVec3 GetVel();
     void SetPos(const nw4r::math::VEC3& rPos);
 
     void Init();
     void Calc(f32 step);
     void Move(f32 step);
-    void SetSpin(const nw4r::math::VEC3& rAxis, f32 spin);
+    void SetSpin(const RPUtlVec3& rAxis, f32 spin);
     void SetFlying();
     f32 GetSpeedRatio() const;
     bool IsHeldBy(int owner) const;
@@ -72,13 +72,13 @@ public:
 
 public:
     EGG::Matrix34f mMtx;       // at 0x0
-    nw4r::math::MTX34 mMtx30;  // at 0x30
-    nw4r::math::VEC3 mAccel;   // at 0x60
-    nw4r::math::VEC3 mVel;     // at 0x6C
-    nw4r::math::VEC3 mSpin;    // at 0x78
-    nw4r::math::VEC3 mSpinAcc; // at 0x84
-    nw4r::math::VEC3 mAddVel;  // at 0x90
-    nw4r::math::VEC3 mNextSpinAcc; // at 0x9C
+    EGG::Matrix34f mMtx30;     // at 0x30
+    RPUtlVec3 mAccel;   // at 0x60
+    RPUtlVec3 mVel;     // at 0x6C
+    RPUtlVec3 mSpin;    // at 0x78
+    RPUtlVec3 mSpinAcc; // at 0x84
+    RPUtlVec3 mAddVel;  // at 0x90
+    RPUtlVec3 mNextSpinAcc; // at 0x9C
     bool mIsHeld;              // at 0xA8
     bool unkA9;                // at 0xA9
     bool unkAA;                // at 0xAA
@@ -109,7 +109,7 @@ public:
     /**
      * @brief Copies the state of another ball
      */
-    void Copy(const RPBsbBall& rOther);
+    void Copy(RPBsbBall& rOther);
     void DrawShadow();
     /**
      * @brief Turns the effects of a batted ball on or off
@@ -161,12 +161,12 @@ public:
     bool unkC;                   // at 0xC
     bool mIsVisible;             // at 0xD
     bool unkE;                   // at 0xE, a fielder dropped the ball
-    GXColor unkF;                // at 0xF
+    u8 unkF[3];                  // at 0xF, a color
     f32 mRadius;                 // at 0x14
-    nw4r::math::VEC3 mScale;     // at 0x18
-    nw4r::math::VEC3 unk24;      // at 0x24
+    RPUtlVec3 mScale;            // at 0x18
+    RPUtlVec3 unk24;             // at 0x24
     nw4r::math::MTX34 mTailMtx;  // at 0x30, matrix of mpTailEffect
-    nw4r::math::VEC3 mEffectPos; // at 0x60, position of the other effects
+    RPUtlVec3 mEffectPos;        // at 0x60, position of the other effects
     RPSysEffect* mpTailEffect;   // at 0x6C
     RPSysEffect* mpGlowEffect;   // at 0x70
     RPSysEffect* mpPointEffect;  // at 0x74

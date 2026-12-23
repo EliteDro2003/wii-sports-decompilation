@@ -928,7 +928,7 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
     u32 flags = mpJudge->mFlags;
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     RPUtlVec3 pos = pPhysics->GetPos();
-    BOOL isSlow = mpCtrl->unk1C == 1;
+    BOOL isSlow = mpCtrl->mPitch.type == RPBsbPitchParam::EType_Splitter;
     f32 timing = mpBatter->mSwingTiming;
 
     switch (mStep) {

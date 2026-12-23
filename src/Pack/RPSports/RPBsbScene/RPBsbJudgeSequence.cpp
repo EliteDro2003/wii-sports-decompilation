@@ -246,7 +246,7 @@ void RPBsbJudgeSequence::CalcPitch() {
         SetNextState(&mCountState);
     }
 
-    pSequence->ShowSpeed(pSequence->mpSpeed, pBall, pPitchCtrl->unk1C);
+    pSequence->ShowSpeed(pSequence->mpSpeed, pBall, pPitchCtrl->mPitch.type);
 }
 
 void RPBsbJudgeSequence::EnterHit() {
