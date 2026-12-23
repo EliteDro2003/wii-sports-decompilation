@@ -33,6 +33,11 @@ static inline f32 SmoothStep(f32 from, f32 to, f32 t) {
     return from + (2.0f * t - 3.0f) * (t * (t * (from - to)));
 }
 
+// NOTE: Without this, the registers of the pin position are swapped
+static inline const RPGolVec3& GetPinPos() {
+    return RPGolFieldManager::GetInstance()->GetPinPos();
+}
+
 RPGolCameraMap::~RPGolCameraMap() {}
 
 RPGolCameraMap::RPGolCameraMap() {
@@ -47,9 +52,6 @@ RPGolCameraMap::RPGolCameraMap() {
     mpSound = new RPGolSystemSound();
 }
 
-// NOTE: Only registers differ: the pin is in r26 and the player in r27, and the
-// original has them the other way around. Tried: the order and the types of the
-// locals, helpers for the distances and for the scales.
 void RPGolCameraMap::SetupShot(int player) {
     BOOL fixed = RPGolConfig::GetInstance()->IsNearpin() ||
                  RPGolConfig::GetInstance()->IsOnepat();
@@ -62,7 +64,7 @@ void RPGolCameraMap::SetupShot(int player) {
 
     const RPGolVec3& rBallPos =
         RPGolBallManager::GetInstance()->GetCurrentBall()->GetPos();
-    const RPGolVec3& rPinPos = RPGolFieldManager::GetInstance()->GetPinPos();
+    const RPGolVec3& rPinPos = GetPinPos();
     const RPGolVec3& rTarget = RPGolConfig::GetMapTarget();
     RPGolVec3 teePos = RPGolFieldManager::GetCommonTeePos();
     RPGolPlayer* pPlayer =
@@ -119,7 +121,7 @@ void RPGolCameraMap::Calc() {
 
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
     const RPGolVec3& rBallPos = pBall->GetPos();
-    RPGolVec3 pinPos = RPGolFieldManager::GetInstance()->GetPinPos();
+    RPGolVec3 pinPos = GetPinPos();
     const RPGolVec3& rTarget = RPGolConfig::GetMapTarget();
     RPGolVec3 teePos = RPGolFieldManager::GetInstance()->fn_802922EC();
     if (!fixed) {
