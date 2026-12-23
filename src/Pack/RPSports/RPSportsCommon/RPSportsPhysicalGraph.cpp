@@ -328,6 +328,9 @@ void RPSportsPhysicalGraph::LoadMonths() {
 // second and third branch. The original seems to clear the age first, perhaps in
 // a function that is inlined. Not used, because the plain store is odd. A zero in a
 // local, the same store twice and copies of the point do not match.
+// Every form that matches has that zero store, also with "last" set first or in a
+// chain with it. "= 0" and then "+= age" leaves 3 lines, clearing isValid first 4
+// or more, a ternary over 100.
 void RPSportsPhysicalGraph::MergeMonths() {
     Month* pDst;
     Month* pSrc;
