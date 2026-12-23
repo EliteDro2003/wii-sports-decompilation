@@ -70,6 +70,13 @@ public:
      */
     bool IsEmpty() const;
 
+    EState GetState() const {
+        return mState;
+    }
+    f32 GetSmoothSq() const {
+        return mSmoothSq;
+    }
+
     bool IsTired() const {
         return mState == EState_Tired;
     }

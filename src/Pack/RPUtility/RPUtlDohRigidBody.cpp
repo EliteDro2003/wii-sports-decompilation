@@ -70,7 +70,7 @@ void RPUtlCollider::ClearHit() {
 void RPUtlRigidCollider::ClearHits() {
     for (int i = 0; i < mSphereNum; i++) {
         Sphere& rSphere = mpSpheres[i];
-        rSphere.pCollider->Reset();
+        rSphere.pCollider->ClearHit();
         rSphere.push.x = rSphere.push.y = rSphere.push.z = 0.0f;
     }
 

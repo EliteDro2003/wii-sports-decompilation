@@ -1732,7 +1732,12 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxObjManager.cpp", extra_cflags=["-inline deferred"]),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxScene.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMain.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxBoxer.cpp"),
+            # Deferred inlining: the constructor and Reset of RPBoxBodyPart come
+            # late in the object but are inlined into the ones of RPBoxArm, and
+            # the weak destructors are in order only when the source is in
+            # natural order (constructor first).
+            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxBoxer.cpp",
+                   extra_cflags=["-inline deferred"]),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxField.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxSound3DActor.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxSoundActor.cpp"),
