@@ -31,53 +31,29 @@ public:
     RPBsbAreaModel() : mIsVisible(false) {
         RPUtlMath::Identity(&mMtx);
     }
-    virtual ~RPBsbAreaModel() {} // at 0x8
+    virtual ~RPBsbAreaModel(); // at 0x8
 
     virtual void Load(const char* pFileName, const char* pModelName,
-                      const char* /* pLabel */) { // at 0xC
-        RPUtlModelDebug::Load(pFileName, pModelName,
-                              RPUtlResourceManager::EArchive_GameCommon, 0, 0);
-    }
-
+                      const char* pLabel); // at 0xC
     /**
      * @brief Loads a model whose texture moves
      */
     virtual void LoadTexSrt(const char* pFileName, const char* pModelName,
-                            const char* /* pLabel */) { // at 0x10
-        LoadAnm(pFileName, pModelName, RPGrpModelAnm::Anm_TexSrt, 0, 0, 1.0f);
-    }
-
+                            const char* pLabel); // at 0x10
     /**
      * @brief Loads a model whose shape follows an angle
      */
     virtual void LoadShp(const char* pFileName, const char* pModelName,
-                         const char* /* pLabel */) { // at 0x14
-        LoadAnm(pFileName, pModelName, RPGrpModelAnm::Anm_Shp, 1, 0x7000, 0.0f);
-    }
+                         const char* pLabel); // at 0x14
 
-    virtual void Reset() { // at 0x18
-        mIsVisible = false;
-        RPUtlMath::Identity(&mMtx);
-    }
-
-    virtual void Calc() { // at 0x1C
-        static RPUtlVec3 sScale(1.0f, 1.0f, 1.0f);
-
-        SetMtx(sScale, mMtx);
-        RPUtlModelDebug::Calc();
-    }
-
-    virtual void Entry() { // at 0x20
-        UpdateFrame();
-
-        if (mIsVisible) {
-            RPUtlModelDebug::Entry();
-        }
-    }
+    virtual void Reset(); // at 0x18
+    virtual void Calc();  // at 0x1C
+    virtual void Entry(); // at 0x20
 
     void SetPriority(u8 priority) {
-        mpModel->SetPriorityOpa(priority);
-        mpModel->SetUnk4(priority);
+        RPGrpModel* pModel = mpModel;
+        pModel->SetPriorityOpa(priority);
+        pModel->SetUnk4(priority);
     }
 
     /**
@@ -190,7 +166,7 @@ private:
     /**
      * @brief Turns the area models to an area
      */
-    void ShowArea(int area);
+    void ShowArea(int area) DECOMP_DONT_INLINE;
 
     void SetMarksVisible(bool visible);
 
