@@ -40,6 +40,8 @@ public:
     void PlaceFielders();
     void SetSide(int side);
 
+    // NOTE: Name is a guess.
+    bool IsAnyVF_0x50(int* pPosition);
     RPBsbFielder* GetFielder(int no) const;
     /**
      * @brief Finds the fielder with a position number
