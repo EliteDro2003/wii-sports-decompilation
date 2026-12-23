@@ -581,7 +581,10 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
  * - in the inlined GetSpeedValue and GetStraightRate the index is in r5 and
  *   the table in r4/r5, instead of r4 and r3. fn_80320EFC has the same
  *   difference where it uses these two outside of a loop. An s32 (long) index
- *   gives the right registers, but then the compiler folds the "+ 1".
+ *   gives the right registers, but then the compiler folds the "+ 1". Three
+ *   reads through a getter that returns a reference (as GetTableValue, which
+ *   fixed fn_80321FB0) also give them, but index from the array's address.
+ *   About 110 forms of the two helpers tried.
  */
 void fn_8032212C(RPBowAimState* pState) {
     if (!pState->work.locked) {
