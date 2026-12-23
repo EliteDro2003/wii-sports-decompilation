@@ -138,9 +138,9 @@ void AXFXChorusExpCallback(AXFX_BUFFERUPDATE* update, AXFX_CHORUS_EXP* fx) {
     s32* pBusOut[CHANNELS];
     f32* pCoef;
     f32 input, sum;
+    u32 i, j, k;
     s32 pos, diff;
     u32 count, frac, srcPos, histIndex;
-    u32 i, j, k;
 
     if (fx->active) {
         fx->active &= ~2;
@@ -183,7 +183,8 @@ void AXFXChorusExpCallback(AXFX_BUFFERUPDATE* update, AXFX_CHORUS_EXP* fx) {
         srcPos = FROM_FP(fx->delay.lastPos);
         histIndex = fx->histIndex;
 
-        for (; count != 0; count--) {
+        while (count != 0) {
+            count--;
             fx->history[0][histIndex] = fx->delay.line[0][srcPos];
             fx->history[1][histIndex] = fx->delay.line[1][srcPos];
             fx->history[2][histIndex] = fx->delay.line[2][srcPos];
