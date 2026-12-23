@@ -73,6 +73,25 @@ static inline void MoveXZ(RPGolVec2* pOut, const RPGolVec2& rPos,
     pOut->y = rPos.y + rDir.y * dist;
 }
 
+/**
+ * @brief Turns to the pin, as long as the shot stays on the screen
+ */
+static inline void LookAtPin(RPGolVec2* pOut, const RPGolPlayer* pPlayer,
+                             const RPGolVec2& rShotDir) {
+    f32 limit = 10.0f * DEG_TO_RAD;
+
+    GetPinDir(pOut, pPlayer->GetBallPos());
+    f32 angle = RPGolMath::GetAngle(*pOut, rShotDir);
+
+    if (angle > limit) {
+        angle = RPGolUtlInline::Map(angle, limit, NW4R_MATH_PI, -limit, 0.0f);
+        RPGolMath::Rotate(rShotDir, pOut, angle);
+    } else if (angle < -limit) {
+        angle = RPGolUtlInline::Map(angle, -limit, -NW4R_MATH_PI, limit, 0.0f);
+        RPGolMath::Rotate(rShotDir, pOut, angle);
+    }
+}
+
 RPGolCameraShot::~RPGolCameraShot() {}
 
 RPGolCameraShot::RPGolCameraShot() {
@@ -85,9 +104,7 @@ void RPGolCameraShot::Start() {
     mIsPlayerView = false;
 
     if (RPGolConfig::GetInstance()->IsOnepat()) {
-        GetPinDir(
-            &mDir,
-            RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mBallPos);
+        GetPinDir(&mDir, RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->GetBallPos());
     } else {
         mDir = RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mShotDir;
     }
@@ -107,6 +124,9 @@ void RPGolCameraShot::Calc() {
     Update(FALSE);
 }
 
+// NOTE: Only two loads differ. For the low view the original loads the rate
+// before the constant 0.05f. Tried: Max as references, ternary and if, a helper
+// for the step, a local for the rate or for the step, the accessor.
 void RPGolCameraShot::Update(BOOL start) {
     const RPGolPlayer* pPlayer =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
@@ -123,23 +143,10 @@ void RPGolCameraShot::Update(BOOL start) {
     }
 
     if (IsOnGreen(pPlayer)) {
-        const RPGolPlayer* pTurn =
-            RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
-        const RPGolVec2& rShotDir = pTurn->mShotDir;
-        f32 limit = 10.0f * DEG_TO_RAD;
-
-        // Look at the pin, as long as the shot stays on the screen
-        GetPinDir(&mDir, pTurn->mBallPos);
-        f32 angle = RPGolMath::GetAngle(mDir, rShotDir);
-        if (angle > limit) {
-            angle =
-                RPGolUtlInline::Map(angle, limit, NW4R_MATH_PI, -limit, 0.0f);
-            RPGolMath::Rotate(rShotDir, &mDir, angle);
-        } else if (angle < -limit) {
-            angle =
-                RPGolUtlInline::Map(angle, -limit, -NW4R_MATH_PI, limit, 0.0f);
-            RPGolMath::Rotate(rShotDir, &mDir, angle);
-        }
+        LookAtPin(&mDir, RPGolPlayerManager::GetInstance()->GetCurrentPlayer(),
+                  RPGolPlayerManager::GetInstance()
+                      ->GetCurrentPlayer()
+                      ->GetShotDir());
     } else {
         mDir = pPlayer->mShotDir;
     }
@@ -164,6 +171,9 @@ void RPGolCameraShot::Update(BOOL start) {
     }
 }
 
+// NOTE: Only the registers of mpDir and mpPos differ, where the camera moves
+// along z. Tried: compound or plain assignment for each axis, local pointers and
+// references, helpers for one axis and for all three.
 void RPGolCameraShot::UpdatePlayerView() {
     const RPGolPlayer* pPlayer =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
@@ -205,9 +215,9 @@ void RPGolCameraShot::UpdatePlayerView() {
     RPGolUtlMtx::FromDirXZ(mpDir, dir, DEG_TO_RAD * pitch);
 
     *mpPos = pPlayer->mBallPos;
-    mpPos->x += mpDir->x.x * side + mpDir->z.x * back;
+    mpPos->x = mpDir->x.x * side + mpDir->z.x * back + mpPos->x;
     mpPos->y += height;
-    mpPos->z += mpDir->x.z * side + mpDir->z.z * back;
+    mpPos->z = mpDir->x.z * side + mpDir->z.z * back + mpPos->z;
 
     // Keep the camera above the ground
     RPGolVec2 dirXZ;
