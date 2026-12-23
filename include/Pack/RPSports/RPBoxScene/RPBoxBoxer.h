@@ -162,6 +162,9 @@ public:
      */
     void ResetLate();
 
+    RPBoxArm*& GetArm(int side) {
+        return mpArms[side];
+    }
     /**
      * @brief Gets the arm that hits (guess)
      */

@@ -41,7 +41,8 @@ public:
         EPunch_8, //!< Guards (guess)
         EPunch_9,
         EPunch_10,
-        EPunch_12 = 12,
+        EPunch_11,
+        EPunch_12,
         EPunch_13,
         EPunch_14,
     };
@@ -165,7 +166,7 @@ public:
                       const nw4r::math::VEC3* pAngle);
     void CalcGuardPos(nw4r::math::VEC3* pPos, const nw4r::math::VEC3* pTilt);
     void CalcPunchHit();
-    void CalcTiredRatio();
+    inline void CalcTiredRatio();
 
     /**
      * @brief Gets the other arm of the same boxer
@@ -177,6 +178,9 @@ public:
      */
     int GetSide() const {
         return mSide;
+    }
+    bool IsFlag2(u32 flag) const {
+        return mFlags2 & flag;
     }
     int GetAction() const {
         return mActionMgr.GetState();

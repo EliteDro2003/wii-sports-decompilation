@@ -71,6 +71,11 @@ public:
 
     void SetPosAt(const nw4r::math::VEC3& rPos, const nw4r::math::VEC3& rAt);
 
+    // NOTE: Name is a guess (RPGolFieldManager).
+    const nw4r::math::VEC3& GetDir() const {
+        return mDir;
+    }
+
 private:
     enum {
         cFlag_0 = 1 << 0,

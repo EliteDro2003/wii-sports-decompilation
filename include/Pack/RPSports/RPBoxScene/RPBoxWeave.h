@@ -46,7 +46,7 @@ public:
     nw4r::math::VEC3 mRawTilts[SIDE_MAX]; // at 0x18
     f32 mRates[SIDE_MAX];                 // at 0x30
     nw4r::math::VEC3 mLean;       // at 0x38, how far the boxer leans
-    nw4r::math::VEC3 mAngle;      // at 0x44
+    nw4r::math::VEC3 unk44;      // at 0x44, turn of the upper body (RPBoxBoxer)
     nw4r::math::VEC3 mLeanBase;   // at 0x50, before mLeanRate
     nw4r::math::VEC3 mAngleBase;  // at 0x5C, before mAngleRate
     nw4r::math::VEC3 mLeanRate;   // at 0x68, moves to Param::lean

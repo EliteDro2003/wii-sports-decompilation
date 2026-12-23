@@ -94,7 +94,7 @@ void RPBoxWeave::Calc(EMode mode, f32 rate) {
     f32 height = mLeanBase.z * down;
     mLeanBase.y = mDownX * nw4r::math::FAbs(mLeanBase.x) + height;
 
-    MultVec(&mAngle, mAngleBase, mAngleRate);
+    MultVec(&unk44, mAngleBase, mAngleRate);
     MultVec(&mLean, mLeanBase, mLeanRate);
 
     if (RP_DEBUG_STUB_7::IsFrameTick()) {
@@ -129,7 +129,7 @@ void RPBoxWeave::Reset() {
         mRates[i] = 0.0f;
     }
 
-    mLean = mAngle = mLeanBase = mAngleBase = mMove = RPUtlDohMath::VEC3_ZERO;
+    mLean = unk44 = mLeanBase = mAngleBase = mMove = RPUtlDohMath::VEC3_ZERO;
     mLeanRate.x = mLeanRate.y = mLeanRate.z = 1.0f;
     mAngleRate.x = mAngleRate.y = mAngleRate.z = 1.0f;
     mpHistory->clear();

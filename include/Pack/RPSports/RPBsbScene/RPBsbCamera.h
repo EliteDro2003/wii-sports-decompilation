@@ -13,6 +13,8 @@
 class RPBsbBall;
 class RPBsbBatter;
 class RPBsbCameraData;
+class RPBsbFielderManager;
+class RPBsbSequenceVs;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -39,6 +41,11 @@ public:
     // They are not named yet.
 
     void SetMode(int mode);
+    // NOTE: The two functions below ignore their arguments. What they do is not
+    // known yet.
+    void SetPath0(int view, BOOL unk);
+    void SetPath1(int view, BOOL unk);
+    void SetShadowEnable(bool enable);
 
 public:
     char UNK_0x40[0x204 - 0x40];
@@ -46,10 +53,14 @@ public:
     char UNK_0x208[0x20D - 0x208];
     bool unk20D;               // at 0x20D
     bool unk20E;               // at 0x20E
-    char UNK_0x20F[0x270 - 0x20F];
+    bool mIsNoCpu;             // at 0x20F
+    char UNK_0x210[0x270 - 0x210];
     RPBsbBall* mpBall;         // at 0x270
     RPBsbBatter* mpBatter;     // at 0x274
-    char UNK_0x278[0x3B4 - 0x278];
+    char UNK_0x278[0x27C - 0x278];
+    RPBsbSequenceVs* mpSequence; // at 0x27C
+    RPBsbFielderManager* mpFielderManager; // at 0x280
+    char UNK_0x284[0x3B4 - 0x284];
 };
 
 //! @}

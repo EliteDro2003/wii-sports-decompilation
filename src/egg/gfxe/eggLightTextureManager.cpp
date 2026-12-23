@@ -28,7 +28,7 @@ LightTextureManager::LightTextureManager(const LightManager* pManager)
         mppLightTextures[i] = NULL;
     }
 
-    mppLightObjs = new LightObj*[mLightObjNum];
+    mppLightObjs = new LightObject*[mLightObjNum];
     for (int i = 0; i < mLightObjNum; i++) {
         mppLightObjs[i] = NULL;
     }

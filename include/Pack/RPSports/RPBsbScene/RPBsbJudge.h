@@ -18,10 +18,32 @@ class RPBsbFielderManager;
 class RPBsbPitcher;
 class RPBsbRunnerManager;
 class RPBsbSequenceBase;
+class RPBsbVsScore2D;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
+
+/**
+ * @brief Runs of both teams
+ */
+class RPBsbScore {
+public:
+    enum { cTeamNum = 2, cInningNum = 10 };
+
+public:
+    int GetScore(int team, int inning) const;
+    int GetTotal(int team) const;
+
+public:
+    int unk0;                          // at 0x0
+    int unk4;                          // at 0x4
+    int unk8;                          // at 0x8
+    int unkC;                          // at 0xC
+    int mRuns[cTeamNum][cInningNum];   // at 0x10
+    int mInning;                       // at 0x60
+    int mHalf;                         // at 0x64
+};
 
 /**
  * @brief Umpire: counts strikes, balls and outs
@@ -37,9 +59,9 @@ public:
         RPBsbBall* pBall;                     // at 0x8
         RPBsbFielderManager* pFielderManager; // at 0xC
         RPBsbRunnerManager* pRunnerManager;   // at 0x10
-        void* unk14;                          // at 0x14
-        int unk18;                            // at 0x18
-        int unk1C;                            // at 0x1C
+        RPBsbVsScore2D* pScore2D;             // at 0x14
+        int batTeam;                          // at 0x18
+        int scoreTeam;                        // at 0x1C
         int unk20;                            // at 0x20
     };
 
@@ -52,6 +74,10 @@ public:
         cFlag_BigHomerun = 1 << 12,
         cFlag_Landed = 1 << 13,
         cFlag_Catcher = 1 << 16, // The pitch arrived
+        cFlag_NoChangeDemo = 1 << 17,
+        cFlag_NoFinishDelay = 1 << 18, // The last out was seen
+        cFlag_Win0 = 1 << 23,          // The first team won
+        cFlag_Tie = 1 << 25,
     };
 
 public:
@@ -61,6 +87,14 @@ public:
     void Start();
     void Update();
     void CalcView();
+    /**
+     * @brief Gets the number of hits of a team
+     */
+    int GetHitNum(int team) const;
+    void FinishGame();
+    void FinishInning(int team);
+    void ChangeSide();
+
     void SetHomePos(const nw4r::math::VEC3& rPos);
     /**
      * @brief Gets where a home run ball will land
@@ -75,7 +109,10 @@ public:
     RPBsbSequenceBase* mpSequence;  // at 0xF0
     char UNK_0xF4[0x160 - 0xF4];
     nw4r::math::VEC3 mLastBallPos;  // at 0x160
-    char UNK_0x16C[0x188 - 0x16C];
+    char UNK_0x16C[0x178 - 0x16C];
+    int mHitNum[2];                 // at 0x178
+    RPBsbScore* mpScore;            // at 0x180
+    char UNK_0x184[0x188 - 0x184];
     u32 mFlags;                     // at 0x188
 };
 

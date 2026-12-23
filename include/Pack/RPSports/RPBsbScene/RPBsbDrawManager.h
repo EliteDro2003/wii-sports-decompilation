@@ -65,6 +65,15 @@ public:
     void ResetScreens();
     RPUtlObjectConfig GetObjectConfig() const;
     void SetViewEnable(bool view0, bool view1);
+    /**
+     * @brief Turns four screens of the renderer on or off
+     */
+    void SetScreenEnable(bool screens01, bool screens23);
+    void SetSplitView();
+
+    void SetUnkAC(bool enable) {
+        unkAC = enable;
+    }
 
     RPGrpCamera* GetCamera(int view) const {
         return mpCameras[view];

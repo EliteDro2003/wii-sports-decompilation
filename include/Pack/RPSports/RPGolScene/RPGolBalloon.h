@@ -30,12 +30,20 @@ public:
     void fn_802B02A8(BOOL near);
     void fn_802B02F8();
     void SetDrawOrder(int order);
-    void fn_802B03B8(RPGolBall* pBall);
+    void fn_802B03B8(const RPGolBall* pBall);
     void LoadResource(int player);
 
 private:
-    // TODO: not mapped yet
-    char unk54[0x60 - 0x54]; // at 0x54
+    //! Timer value of a balloon that stays hidden
+    static const u32 TIMER_HIDDEN = 0x80000000;
+    //! Timer value of a balloon that stays visible
+    static const int TIMER_VISIBLE = 0x7FFFFFFF;
+    //! Frames that the balloon takes to fade out
+    static const int FADE_FRAME = 30;
+
+    bool mIsFlipped; // at 0x54, whether the pin is on the left of the ball
+    int mTimer;      // at 0x58, frames before the balloon fades out
+    int mFade;       // at 0x5C
 };
 
 //! @}

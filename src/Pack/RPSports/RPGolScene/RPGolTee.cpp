@@ -2,7 +2,7 @@
 
 #include <Pack/RPSports/RPGolScene/RPGolBall.h>
 
-RPGolTee::RPGolTee() : unk50(0) {}
+RPGolTee::RPGolTee() : mLevel(0) {}
 
 void RPGolTee::SetPlacement(Placement* pPlacement) {
     RPGolModel::SetPlacement(pPlacement);
