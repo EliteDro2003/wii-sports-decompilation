@@ -4118,6 +4118,24 @@ BOOL RPBoxArm::IsCollide() {
 }
 
 /**
+ * @brief Subtracts two positions
+ */
+inline void Sub(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rA,
+                const nw4r::math::VEC3& rB) {
+    nw4r::math::VEC3Sub(pOut, &rA, &rB);
+}
+
+/**
+ * @brief Moves a position along an axis
+ */
+inline void AddScaled(nw4r::math::VEC3* pPos, const nw4r::math::VEC3& rAxis,
+                      f32 scale) {
+    pPos->x += rAxis.x * scale;
+    pPos->y += rAxis.y * scale;
+    pPos->z += rAxis.z * scale;
+}
+
+/**
  * @brief Moves a point onto a plane, see ProjectPlane
  */
 inline void GetPlanePoint(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rPos,
@@ -4128,8 +4146,6 @@ inline void GetPlanePoint(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rPos,
     pOut->z = rPos.z - depth * rNormal.z;
 }
 
-// TODO: Only float registers differ, in the first sum of pPos and in the part that
-// follows the other arm. 25 forms tried.
 void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
                             const nw4r::math::VEC3* pTilt) const {
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -4187,17 +4203,11 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
                                                         : rParam.inside.x;
     nw4r::math::VEC3 limit(limitX, limitY, 0.0f);
     f32 cross = gRPBoxSideSigns[mSide] * bodyLean >= 0.0f ? rParam.cross.x : 0.0f;
-    f32 x = limit.x * tilt.x + bodyLean * cross;
-    f32 y = tiltY * limit.y;
     int punch = mPunchMgr.GetState();
 
-    nw4r::math::VEC3Scale(pPos, &axisX, x);
-    pPos->x += axisY.x * y;
-    pPos->y += axisY.y * y;
-    pPos->z += axisY.z * y;
-    pPos->x += axisZ.x * depth;
-    pPos->y += axisZ.y * depth;
-    pPos->z += axisZ.z * depth;
+    nw4r::math::VEC3Scale(pPos, &axisX, limit.x * tilt.x + bodyLean * cross);
+    AddScaled(pPos, axisY, tiltY * limit.y);
+    AddScaled(pPos, axisZ, depth);
 
     if (punch == EPunch_8 || punch == EPunch_7 || punch == EPunch_13) {
         // Follow the arm that touches this one, in the plane of the boxer
@@ -4211,7 +4221,7 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
         front.x = mpBoxer->mMtx._02;
         front.y = mpBoxer->mMtx._12;
         front.z = mpBoxer->mMtx._22;
-        nw4r::math::VEC3Sub(&diff, &rOther, &rPos);
+        Sub(&diff, rOther, rPos);
         ProjectPlane(&diff, front, 0.0f);
 
         nw4r::math::VEC3Add(&target, &rPos, &diff);
@@ -4479,12 +4489,12 @@ inline void AddCounterPower(RPBoxPunch* pPunch, f32 power) {
     pPunch->unkE0 = power;
 }
 
-// TODO: Only the registers of pOwnArm and pOwn are swapped. 55 forms tried. The
-// partial results of the test for a punch come from the inline in it.
+// The partial results of the test for a punch come from the inline in it.
 void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
                                const RPUtlColliderHit* pHit, f32 step) {
     RPBoxArm* pOwnArm = mpArm;
-    const RPBoxColliderInfo* pOwn =
+    // NOTE: The pointer has to be const, which picks its register
+    const RPBoxColliderInfo* const pOwn =
         static_cast<RPBoxColliderInfo*>(GetUserData());
     const RPBoxColliderInfo* pInfo =
         static_cast<RPBoxColliderInfo*>(pOther->GetUserData());
@@ -4666,7 +4676,7 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
         if (isPunch) {
             RPBoxSandbagBag* pBag =
                 static_cast<RPBoxSandbagBag*>(pInfo->pOwner);
-            lbl_804BF978 = pInfo->part;
+            RPBoxSandbagBag::sHitNo = pInfo->part;
             mSpeed = speed;
             if (pBag->IsAlive()) {
                 pTarget = pBag;

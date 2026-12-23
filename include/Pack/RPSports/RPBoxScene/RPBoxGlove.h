@@ -92,7 +92,7 @@ public:
     /**
      * @brief Draws the shadow on the floor
      */
-    void DrawShadow();
+    void DrawShadow() const;
     /**
      * @brief Shows or hides the models in the current view
      */
@@ -139,9 +139,6 @@ public:
     nw4r::math::MTX34 mRootMtx; // at 0x50, root joint in the boxer's space
     f32 mFaceTimer;            // at 0x80
 };
-
-// TODO: Name this. An arm stores the number of the sandbag that it hit here.
-extern "C" u16 lbl_804BF978;
 
 //! @}
 

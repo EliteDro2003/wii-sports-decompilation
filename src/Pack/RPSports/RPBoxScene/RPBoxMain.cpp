@@ -133,14 +133,18 @@ inline BOOL RPBoxMain::IsSingle() const {
  * @brief Tests whether the first round starts with the explanation
  */
 inline BOOL RPBoxMain::IsExplain() const {
-    return mRound == 0 &&
-           (mState.GetPrevState() == EMatchState_RoundStart ||
-            mState.GetState() == EMatchState_RoundStart) &&
-           ((mMode == EMode_Single &&
-             0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(0)) ||
-            (mMode == EMode_Versus &&
-             0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(0) &&
-             0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(1)));
+    BOOL isExplain = FALSE;
+    if (mRound == 0 &&
+        (mState.GetPrevState() == EMatchState_RoundStart ||
+         mState.GetState() == EMatchState_RoundStart) &&
+        ((mMode == EMode_Single &&
+          0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(0)) ||
+         (mMode == EMode_Versus &&
+          0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(0) &&
+          0.0f == GetObjManager()->GetMiiManager()->GetSkillLevel(1)))) {
+        isExplain = TRUE;
+    }
+    return isExplain;
 }
 
 /**
@@ -378,14 +382,11 @@ points[1].y = -EGG::Screen::GetSizeYMax() / 2;
     }
 }
 
-// NOTE: The instructions match except for the registers that hold frame,
-// pPosition and the Mii numbers, one read of the scene before the sound of
-// EMatchState_RoundStart and the stack slot of the first white color. Other
-// orders and types of the locals, blocks and inline helpers were tried.
+// NOTE: The const locals and the order of the first two pick the registers.
 void RPBoxMain::CalcMatch() {
     static const int sRoundBells[] = {0, 1, 2};
-    RPBoxPosition* pPosition = GetObjManager()->GetPosition();
-    int frame = mState.GetFrame();
+    const int frame = mState.GetFrame();
+    RPBoxPosition* const pPosition = GetObjManager()->GetPosition();
 
     switch (mState.GetState()) {
     case EMatchState_Intro: {
@@ -394,8 +395,8 @@ void RPBoxMain::CalcMatch() {
             RPBoxScene::GetInstance()->GetSlowManager()->Reset();
             GetSound()->SetMode(RPBoxSound::EMode_2);
 
-            u8 mii0 = GetObjManager()->GetBoxer(0)->mpGlove->unk28;
-            u8 mii1 = GetObjManager()->GetBoxer(1)->mpGlove->unk28;
+            const u8 mii0 = GetObjManager()->GetBoxer(0)->mpGlove->unk28;
+            const u8 mii1 = GetObjManager()->GetBoxer(1)->mpGlove->unk28;
 
             {
                 RPBoxLayoutArg arg;
@@ -445,6 +446,9 @@ void RPBoxMain::CalcMatch() {
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
                 RPBoxCameraChanger::EState_2);
             GetSound()->SetMode(RPBoxSound::EMode_1);
+            // The original reads the scene once more here and does nothing with
+            // it, probably for a member function that is empty in this build
+            GetSound();
         }
         if (frame == 0) {
             GetSound()->PlayBgm(RPBoxSound::EBgm_8);
@@ -463,7 +467,7 @@ void RPBoxMain::CalcMatch() {
             if (!IsExplain()) {
                 GetSound()->PlayMainSe(0);
             }
-            GetWipe()->StartFade(7, 0, GetWhite());
+            GetWipe()->StartFade(7, 0);
         }
         RPBoxScene::GetInstance()->GetReplay()->SetFlag(
             RPBoxReplay::EFlag_Record);
@@ -563,7 +567,7 @@ void RPBoxMain::CalcMatch() {
             } else {
                 mState.ChangeState(EMatchState_NextRound);
             }
-            GetWipe()->StartFade(7, 0, GetWhite());
+            GetWipe()->StartFade(7, 0);
         }
         pPosition->Stub_802E8098();
         break;
@@ -938,7 +942,7 @@ mDownFrame = mDownCount + 1.0f;
                 }
             } else if (remain <= 8.0f) {
                 mReplayIndex++;
-                GetWipe()->StartFade(7, 0, GetWhite());
+                GetWipe()->StartFade(7, 0);
                 mPhase.SetStep(0);
             }
 
@@ -1191,7 +1195,7 @@ void RPBoxMain::CalcResult() {
 
     case 3: {
         if (frame >= 90) {
-            GetWipe()->StartFade(7, 0, GetWhite());
+            GetWipe()->StartFade(7, 0);
             mPhase.ChangeState(4);
         }
         break;

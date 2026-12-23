@@ -108,7 +108,9 @@ public:
 private:
     RPGrpDrawPathManager(u32 pathFlags, RPGrpModelScene* pModelScene);
 
-private:
+// NOTE: Not private, RPBoxGlove::UserDraw only matches when it reads the member
+// without a getter.
+public:
     u16 unkA;
     u16 unkC;
     RPGrpModelScene* mpModelScene; // at 0x10

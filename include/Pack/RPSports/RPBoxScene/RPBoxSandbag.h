@@ -166,6 +166,12 @@ public:
         };
 
     public:
+        //! Number of the bag that an arm hit last, only written. The name and the
+        //! class are guesses: by the order of .sbss it is in a file between
+        //! RPBoxGlove and RPBoxLeg.
+        static u16 sHitNo;
+
+    public:
         Bag(RPBoxSandbag* pParent, u8 no);
         virtual ~Bag() {} // at 0x8
 
