@@ -125,18 +125,10 @@ inline BOOL RPBoxMain::IsExplain() const {
 }
 
 /**
- * @brief Tests whether the only player has lost
+ * @brief Tests whether the mode is a match
  */
-inline BOOL RPBoxMain::IsLose() const {
-    return mResult == EResult_Win1 && mMode != EMode_Versus;
-}
-
-/**
- * @brief Tests whether a mode is a match
- */
-static inline BOOL IsMatch(RPBoxMain::EMode mode) {
-    return mode == RPBoxMain::EMode_Single || mode == RPBoxMain::EMode_Versus ||
-           mode == RPBoxMain::EMode_Demo;
+inline BOOL RPBoxMain::IsMatch() const {
+    return mMode == EMode_Single || mMode == EMode_Versus || mMode == EMode_Demo;
 }
 
 /**
@@ -161,28 +153,19 @@ static inline void SetNames(RPBoxLayoutArg* pArg, const wchar_t* pName0,
  *
  * @param ratio 0 for black or white, 1 for the normal color
  */
-inline void RPBoxMain::SetFade(f32 ratio) const {
-    RPGrpView::ScreenEffect* pEffect =
-        RPGrpRenderer::GetCurrent()->GetView(VIEW_FADE)->GetScreenEffect();
-
-    if (IsFadeBlack()) {
+static inline void SetFadeColor(f32 ratio, BOOL isBlack,
+                                RPGrpView::ScreenEffect* pEffect) {
+    if (isBlack) {
         GXColor color = sFadeBlack;
         color.r = 255.0f * ratio;
         color.g = 255.0f * ratio;
         color.b = 255.0f * ratio;
         pEffect->SetColorMultiply(color);
     } else {
-        GXColor color = sFadeWhite;
+        GXColor color = {255, 255, 255, 0};
         color.a = 255.0f * (1.0f - ratio);
         pEffect->SetColorBlend(color);
     }
-}
-
-/**
- * @brief Tests whether the screen fades to black and not to white
- */
-inline BOOL RPBoxMain::IsFadeBlack() const {
-    return IsLose() || mResult == EResult_Draw;
 }
 
 /**
@@ -341,6 +324,11 @@ void RPBoxMain::UserDraw() {
     }
 
     switch (RPGrpRenderer::GetCurrentViewID()) {
+    case RPBoxScene::EView_2DLeft:
+    case RPBoxScene::EView_2DRight: {
+        break;
+    }
+
     case RPBoxScene::EView_2D: {
         switch (mMode) {
         case EMode_Single:
@@ -356,12 +344,10 @@ void RPBoxMain::UserDraw() {
                 EGG::DrawGX::BeginDrawLine(EGG::DrawGX::COLORCHAN_COLOR,
                                            EGG::DrawGX::ZMODE_ALWAYS);
                 nw4r::math::VEC3 points[2];
-                points[0].x = 0.0f;
-                points[0].y = EGG::Screen::GetSizeYMax() / 2;
-                points[0].z = 0.0f;
-                points[1].x = 0.0f;
-                points[1].y = -EGG::Screen::GetSizeYMax() / 2;
-                points[1].z = 0.0f;
+points[0].z = points[1].z = 0.0f;
+points[0].x = points[1].x = 0.0f;
+points[0].y = EGG::Screen::GetSizeYMax() / 2;
+points[1].y = -EGG::Screen::GetSizeYMax() / 2;
                 EGG::DrawGX::DrawLine(points, 2, EGG::DrawGX::BLACK, 8);
             }
             break;
@@ -681,7 +667,7 @@ BOOL RPBoxMain::IsIntro() const {
 }
 
 BOOL RPBoxMain::IsReplay() const {
-    return IsMatch(mMode) && mState.GetState() == EMatchState_Down &&
+    return IsMatch() && mState.GetState() == EMatchState_Down &&
            (mPhase.GetState() == EDownPhase_Replay ||
             mPhase.GetState() == EDownPhase_End);
 }
@@ -967,7 +953,12 @@ void RPBoxMain::CalcDown() {
             GetSound()->StopCheer();
         }
 
-        SetFade(1.0f - RPBoxGetRatio(frame, 0.0f, 80.0f));
+        SetFadeColor(1.0f - RPBoxGetRatio(frame, 0.0f, 80.0f),
+                     (mResult == EResult_Win1 && mMode != EMode_Versus) ||
+                         mResult == EResult_Draw,
+                     RPGrpRenderer::GetCurrent()
+                         ->GetView(VIEW_FADE)
+                         ->GetScreenEffect());
 
         if (frame >= 140) {
             RPBoxScene::GetInstance()->GetReplay()->mStateMgr.ChangeState(
@@ -980,6 +971,14 @@ void RPBoxMain::CalcDown() {
         break;
     }
     }
+}
+
+/**
+ * @brief Sets the result of a round
+ */
+static inline void SetResult(RPBoxLayoutArg* pArg, int round, int result) {
+    pArg->round = round;
+    pArg->results[round] = result;
 }
 
 void RPBoxMain::CalcJudge() {
@@ -1012,8 +1011,7 @@ void RPBoxMain::CalcJudge() {
             RPBoxLayoutManager::GetInstance()->GetJudgeState() == 2) {
             RPBoxLayoutArg arg;
             for (int i = 0; i < 3; i++) {
-                arg.round = i;
-                arg.results[i] = mScores[i];
+                SetResult(&arg, i, mScores[i]);
             }
             arg.layout = RPBoxLayoutArg::ELayout_Judge;
             arg.command = 1;
@@ -1097,7 +1095,12 @@ void RPBoxMain::CalcJudge() {
         if (mResult == EResult_Draw) {
             mState.ChangeState(EMatchState_Result);
         } else {
-            SetFade(1.0f - RPBoxGetRatio(frame, 0.0f, 80.0f));
+            SetFadeColor(1.0f - RPBoxGetRatio(frame, 0.0f, 80.0f),
+                         (mResult == EResult_Win1 && mMode != EMode_Versus) ||
+                             mResult == EResult_Draw,
+                         RPGrpRenderer::GetCurrent()
+                             ->GetView(VIEW_FADE)
+                             ->GetScreenEffect());
             if (frame >= 140) {
                 mState.ChangeState(EMatchState_Result);
             }
@@ -1138,7 +1141,12 @@ void RPBoxMain::CalcResult() {
                 ->GetView(VIEW_FADE)
                 ->GetScreenEffect()
                 ->IsColor()) {
-            SetFade(RPBoxGetRatio(frame, 0.0f, 80.0f));
+            SetFadeColor(RPBoxGetRatio(frame, 0.0f, 80.0f),
+                         (mResult == EResult_Win1 && mMode != EMode_Versus) ||
+                             mResult == EResult_Draw,
+                         RPGrpRenderer::GetCurrent()
+                             ->GetView(VIEW_FADE)
+                             ->GetScreenEffect());
         }
 
         u8 type = !IsSingle();
@@ -1454,6 +1462,13 @@ void RPBoxMain::Judge() {
     }
 }
 
+/**
+ * @brief Multiplies two numbers, a call keeps the product out of an fmadds
+ */
+static inline f32 Mul(f32 a, f32 b) {
+    return a * b;
+}
+
 void RPBoxMain::CalcSkillLevel() {
     if (mMode != EMode_Single) {
         return;
@@ -1463,9 +1478,11 @@ void RPBoxMain::CalcSkillLevel() {
     f32 roundMax = static_cast<u16>(RPBoxCondition::GetRoundMax());
 
     f32 damage0 =
-        GetObjManager()->GetBoxer(0)->mpCondition->mScoreDamage - 1.0f;
+        GetObjManager()->GetBoxer(0)->mpCondition->mScoreDamage;
     f32 damage1 =
-        GetObjManager()->GetBoxer(1)->mpCondition->mScoreDamage - 1.0f;
+        GetObjManager()->GetBoxer(1)->mpCondition->mScoreDamage;
+    damage0 -= 1.0f;
+    damage1 -= 1.0f;
     if (damage0 < 0.0f) {
         damage0 = 0.0f;
     }
@@ -1502,12 +1519,12 @@ void RPBoxMain::CalcSkillLevel() {
     }
 
     case EResult_Draw: {
-        gain = 50.0f * (win + lose) * 0.5f;
+        gain = 50.0f * (win + lose) / 2.0f;
         break;
     }
     }
 
-    gain += 50.0f * GetObjManager()->GetMiiManager()->unk80;
+    gain = gain + Mul(50.0f, GetObjManager()->GetMiiManager()->unk80);
     if (gain < 0.0f) {
         gain = 0.0f;
     }
@@ -1529,9 +1546,10 @@ bool RPBoxMain::IsSkipReplay() const {
     bool isSkip = false;
 
     if (mMode == EMode_Single || mMode == EMode_Demo) {
+        int chan = GetObjManager()->GetBoxer(0)->mpCtrl->GetChannel();
         isSkip = EGG::CoreControllerMgr::instance()
                      ->getNthController(
-                         GetObjManager()->GetBoxer(0)->mpCtrl->GetChannel())
+                         chan)
                      ->downTrigger(BUTTON_SKIP);
     } else if (mMode == EMode_Versus) {
         for (int i = 0; i < RPBoxObjManager::BOXER_MAX; i++) {

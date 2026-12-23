@@ -154,11 +154,9 @@ private:
     inline f32 GetTimeMax() const;
     inline BOOL IsSingle() const;
     inline BOOL IsExplain() const;
-    inline BOOL IsLose() const;
-    inline BOOL IsFadeBlack() const;
     inline int GetLayoutType() const;
     inline BOOL IsSkipAny() const;
-    inline void SetFade(f32 ratio) const;
+    inline BOOL IsMatch() const;
 
     /**
      * @brief Updates the numbers of the training modes
