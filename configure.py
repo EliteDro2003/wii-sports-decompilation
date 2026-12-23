@@ -989,7 +989,7 @@ config.libs = [
             Object(NonMatching, "MetroTRK/debugger/Processor/targimpl.c"),
             Object(NonMatching, "MetroTRK/debugger/Processor/targsupp.c"),
             Object(NonMatching, "MetroTRK/debugger/Processor/mpc_7xx_603e.c"),
-            Object(NonMatching, "MetroTRK/debugger/Export/mslsupp.c"),
+            Object(Matching, "MetroTRK/debugger/Export/mslsupp.c"),
             Object(NonMatching, "MetroTRK/debugger/Processor/__exception.c"),
             Object(NonMatching, "MetroTRK/debugger/Os/dolphin/dolphin_trk.c"),
             Object(NonMatching, "MetroTRK/debugger/Portable/main_TRK.c"),
