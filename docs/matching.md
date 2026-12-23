@@ -25,6 +25,12 @@ VARIANTS = {
 
 `match.py diff` ignores addresses and label names, so it can say `MATCH` when only a data reference differs. The report (`build/RSPE01_01/report.json`, written by `ninja`) is the final word on a function. `match.py unit` catches those differences for a whole unit.
 
+## Sorting what is left
+
+`python tools/match.py triage [--markdown]`
+
+It lists every function below 100% in the units that do not link yet, and says what differs from the original: "registers only", "order only" (the same instructions in another order), "other instructions" or "size differs". The units where one match links the most code come first. The last two columns count the lines that differ without and with register and symbol names. It reads `build/RSPE01_01/report.json` and the objects as they are, so refresh both first. `python tools/endgame.py` writes the same data into the "Endgame" section of [ROADMAP.md](../ROADMAP.md).
+
 ## Trying const changes
 
 `const` on a member function, or on what a parameter points to, decides which loads MWCC may move across stores and calls. Try it before you rewrite the body of a near miss:
@@ -56,6 +62,12 @@ It changes the body at random in ways that should keep its meaning, and goes on 
 - After a match the search goes on for up to 30 seconds and takes needless changes back.
 
 It reaches about 15 to 50 variants per second with `-j 2`, fewer when the PC is busy. For that it preprocesses the unit once, cuts what the function does not need (only as long as its code stays the same) and gives each compiler call many files. The first run for a function takes up to a minute longer for the cutting; the result is kept in `build/permute/`. The search stops when less than 6 GB of memory is free. C units work too: there the search leaves out references and other C++ forms and keeps declarations at the start of their block.
+
+## Trying other compilers and flags
+
+`python tools/compiler_sweep.py <unit> [function] [--flags]`
+
+It compiles the unit with every GameCube and Wii compiler under `build/compilers` and shows the lines that differ for each open function. "lost" counts the functions that match now and would stop matching. `--flags` also tries single flag changes with the unit's own compiler. A row marked `LEAD` matches an open function and loses nothing. Names of data symbols are not compared, so check a lead with `match.py unit`. The objects go to `build/sweep/`.
 
 ## Checking a unit before marking it Matching
 

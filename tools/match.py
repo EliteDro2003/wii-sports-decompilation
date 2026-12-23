@@ -12,6 +12,7 @@ Commands:
   permute  Search over random source changes of one function.
   twins    List unmatched functions with the same opcodes as a matched one.
   m2c      Print a first-draft C/C++ version of a function (needs m2c installed).
+  triage   Sort the open functions by what differs: registers, order or more.
 
 Units are paths under src/ without the extension, for example
 Pack/RPSports/RPBowScene/RPBowSwing. A bare name such as RPBowSwing is also
@@ -487,6 +488,104 @@ def cmd_m2c(args):
         sys.exit(r.returncode)
 
 
+REGISTER = re.compile(r"\b([rf])\d+\b")
+SYMBOL_REF = re.compile(r'("[^"]*"|[^\s,()"]+)@(ha|h|l|sda21)\b')
+TRIAGE_CLASSES = ("registers only", "order only", "other instructions", "size differs")
+
+
+def mask_line(line: str) -> str:
+    """A line without the numbers of its registers and the names of its data symbols."""
+    return REGISTER.sub(r"\1N", SYMBOL_REF.sub(r"SYM@\2", line))
+
+
+def count_diff(a: List[str], b: List[str]) -> int:
+    return sum(1 for l in unified_diff(a, b, "orig", "ours", n=0, lineterm="")
+               if l[:1] in "+-" and not l.startswith(("+++", "---")))
+
+
+def classify(orig: List[str], ours: Optional[List[str]]) -> Dict[str, object]:
+    """The class of one open function, from both disassemblies (see TRIAGE_CLASSES)."""
+    ours = ours or []
+    # The .fn and .endfn lines hold the name and the scope, not code.
+    a, b = [mask_line(l) for l in orig[1:-1]], [mask_line(l) for l in ours[1:-1]]
+    if len(a) != len(b):
+        kind = "size differs"
+    elif a == b:
+        kind = "registers only"
+    elif sorted(a) == sorted(b):
+        kind = "order only"
+    else:
+        kind = "other instructions"
+    return {"class": kind, "masked": count_diff(a, b), "all": count_diff(orig[1:-1], ours[1:-1])}
+
+
+def triage_rows() -> List[Dict[str, object]]:
+    """One row per function below 100% in the units that are not complete.
+
+    Reads report.json and the objects as they are: nothing is rebuilt. A linked
+    unit counts as complete even when one of its functions is below 100%. Sorted by
+    the code size of the unit divided by its open functions, largest first: the
+    units where one match links the most code come first."""
+    with open(os.path.join(BUILD, "report.json"), encoding="utf-8") as f:
+        report = json.load(f)
+    todo = []
+    for u in report["units"]:
+        if u.get("metadata", {}).get("complete"):
+            continue
+        unit = u["name"].split("/", 1)[-1]
+        if not os.path.exists(f"build/{VERSION}/src/{unit}.o"):
+            continue  # no source yet
+        fns = [fn for fn in u.get("functions", []) if fn.get("fuzzy_match_percent", 0.0) < 100]
+        if fns:
+            todo.append((unit, int(u["measures"].get("total_code", 0)), fns))
+
+    def rows_of(item) -> List[Dict[str, object]]:
+        unit, code, fns = item
+        orig = disasm(f"build/{VERSION}/obj/{unit}.o")
+        ours = disasm(f"build/{VERSION}/src/{unit}.o")
+        rows = []
+        for fn in fns:
+            a = function_lines(orig, fn["name"])
+            if a is None:
+                continue
+            row = classify(a, function_lines(ours, fn["name"]))
+            row.update(unit=unit, code=code, open=len(fns), function=fn["name"],
+                       size=int(fn.get("size", 0)))
+            rows.append(row)
+        return rows
+
+    with ThreadPoolExecutor(4) as pool:
+        rows = [row for part in pool.map(rows_of, todo) for row in part]
+    rows.sort(key=lambda r: (-r["code"] / r["open"], r["unit"], -r["size"]))
+    return rows
+
+
+def cmd_triage(args):
+    rows = triage_rows()
+    head = ("unit", "unit bytes", "function", "bytes", "class", "masked", "all")
+    table = [(r["unit"], str(r["code"]), r["function"], str(r["size"]), r["class"],
+              str(r["masked"]), str(r["all"])) for r in rows]
+    if args.markdown:
+        print("| " + " | ".join(head) + " |")
+        print("|" + "|".join(" --- " for _ in head) + "|")
+        for line in table:
+            print("| " + " | ".join(f"`{c}`" if i in (0, 2) else c for i, c in enumerate(line)) + " |")
+        print()
+    else:
+        width = [max(len(line[i]) for line in [head, *table]) for i in range(len(head))]
+        for line in [head, *table]:
+            print("  ".join(c.ljust(w) for c, w in zip(line, width)).rstrip())
+    units = len({r["unit"] for r in rows})
+    print(f"{len(rows)} functions in {units} units")
+    for kind in TRIAGE_CLASSES:
+        n = sum(r["class"] == kind for r in rows)
+        print(f"- {kind}: {n}" if args.markdown else f"  {kind}: {n}")
+    equal = sum(r["all"] == 0 for r in rows)
+    if equal:
+        print(f"{equal} of them have no line that differs. report.json is probably older than "
+              f"the objects: rebuild build/{VERSION}/report.json.", file=sys.stderr)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -564,6 +663,10 @@ def main():
     s.add_argument("--context", help="C header with types (see tools/decompctx.py)")
     s.add_argument("extra", nargs=argparse.REMAINDER, help="more m2c options after --")
     s.set_defaults(func=cmd_m2c)
+
+    s = sub.add_parser("triage", help="classify the open functions by what differs")
+    s.add_argument("--markdown", action="store_true", help="print a markdown table")
+    s.set_defaults(func=cmd_triage)
 
     args = p.parse_args()
     os.chdir(ROOT)
