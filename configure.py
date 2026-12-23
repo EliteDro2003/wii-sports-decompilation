@@ -1009,7 +1009,7 @@ config.libs = [
             Object(Matching, "revolution/GX/GXAttr.c"),
             Object(NonMatching, "revolution/GX/GXMisc.c"),
             Object(Matching, "revolution/GX/GXGeometry.c"),
-            Object(NonMatching, "revolution/GX/GXFrameBuf.c"),
+            Object(Matching, "revolution/GX/GXFrameBuf.c"),
             Object(Matching, "revolution/GX/GXLight.c"),
             Object(Matching, "revolution/GX/GXTexture.c"),
             Object(Matching, "revolution/GX/GXBump.c"),
