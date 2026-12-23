@@ -4953,8 +4953,3 @@ void RPBoxBlendMgr::Calc() {
     }
     }
 }
-
-void RPBoxBodyPart::SetBlendRatio(f32 ratio) {
-    mComplementer.mMode = RPBoxMtxComplementer::EMode_Lerp;
-    mComplementer.mRatio = ratio;
-}
