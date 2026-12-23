@@ -236,7 +236,8 @@ static inline f32 Wrap(f32 value) {
 static inline f32 GetRandomBoth(f32 from, f32 to) {
     f32 value = RPBoxLerp(RPUtlRandom::getF32(), from, to);
     f32 sign = GetRandomSign();
-    return sign * value;
+    f32 result = sign * value;
+    return result;
 }
 
 /**
@@ -749,12 +750,14 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
             mStepEnd.y = GetRandomBoth(
                 sStepMin.y, RPBoxLerp(shift, sStepMin.y, sStepMax.y));
 
-            mStepEnd.x =
-                0.5f *
-                Wrap(2.0f * (mStepEnd.x + GetLeanX(mpCtrl->mpBoxer)));
-            mStepEnd.y =
-                0.5f *
-                Wrap(2.0f * (mStepEnd.y + GetLeanY(mpCtrl->mpBoxer)));
+            f32 endX = mStepEnd.x + GetLeanX(mpCtrl->mpBoxer);
+            endX = Wrap(endX * 2.0f);
+            endX *= 0.5f;
+            mStepEnd.x = endX;
+            f32 endY = mStepEnd.y + GetLeanY(mpCtrl->mpBoxer);
+            endY = Wrap(endY * 2.0f);
+            endY *= 0.5f;
+            mStepEnd.y = endY;
         }
 
         MoveX(mParam.speed, mStepEnd.x, FALSE);
@@ -803,8 +806,8 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     f32 reach =
         1.0f - nw4r::math::FAbs(diff) / GetReach(target);
     if (reach > 0.0f) {
-        f32 chance = 0.99f * mParam.startNear / 255.0f * reach;
-        if (chance > RPUtlRandom::getF32()) {
+        f32 chance = 0.99f * mParam.startNear / 255.0f;
+        if (chance * reach > RPUtlRandom::getF32()) {
             isAttack = TRUE;
         }
     } else {
