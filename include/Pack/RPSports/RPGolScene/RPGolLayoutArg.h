@@ -24,6 +24,16 @@ public:
     /**
      * @brief What the ball counter and the distance line show
      */
+    //! Icons of the ball counter (mBalls)
+    enum EBall {
+        EBall_None,   //!< Not played yet
+        EBall_Used,   //!< Played (Onepat)
+        EBall_Miss,   //!< No points, or off the green
+        EBall_Hit,    //!< Points, or on the green
+        EBall_Best,   //!< Full points, or in the cup
+        EBall_Current //!< The next ball (Onepat)
+    };
+
     //! Icons of the place where the ball lies (mLie)
     enum ELie {
         ELie_Green,
