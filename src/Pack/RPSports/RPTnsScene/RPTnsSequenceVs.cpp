@@ -743,18 +743,15 @@ static inline void UpdatePlayerDifficulty(const RPTnsRuleMatch* pRule,
     }
 }
 
-// TODO: Only registers differ (16 lines). The original has pRule in r30 and the
-// pPlayer of the second loop in r29; here they are swapped. The two inline helpers
-// (guesses) fixed the loop counters, GetWinner and "winner ^ 1" as an argument fixed
-// winner and loser. Tried without effect: every declaration order, helpers for the
-// other loops, other types and parameters for the two helpers.
+// NOTE: The two inline helpers are guesses. Reading mpRuleMatch directly instead of
+// through GetRuleMatch gives pRule its register.
 /**
  * @brief Updates the skill and the difficulty of the players after a game
  */
 void RPTnsSequenceVs::UpdateSkill() {
     int i;
     RPTnsRuleMatch* pRule =
-        RPTnsMain::GetInstance()->GetSequenceManager()->GetRuleMatch();
+        RPTnsMain::GetInstance()->GetSequenceManager()->mpRuleMatch;
     int winner = pRule->GetWinner();
     int loser = winner ^ 1;
 
