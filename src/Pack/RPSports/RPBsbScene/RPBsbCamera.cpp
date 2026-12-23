@@ -529,9 +529,6 @@ void RPBsbCamera::EnterState2() {
     mTimer = 0.0f;
 }
 
-// NOTE: Six instructions differ, all in the registers of the first height scale
-// (between FLY_HEIGHT_0 and FLY_HEIGHT_1). Lerp, a local for the ratio or the
-// range, and other operand orders did not fix them.
 void RPBsbCamera::CalcState2() {
     RPUtlVec3 ballPos = mpBall->mpPhysics->GetPos();
     RPUtlVec3 pos;
@@ -591,8 +588,10 @@ void RPBsbCamera::CalcState2() {
         if (height2 <= FLY_HEIGHT_0) {
             heightScale = FLY_FOVY_MIN;
         } else if (height2 <= FLY_HEIGHT_1) {
+            // Written out: Rate changes the registers here
             heightScale = (heightScale - FLY_FOVY_MIN) *
-                              Rate(height2, FLY_HEIGHT_0, FLY_HEIGHT_1) +
+                              ((height2 - FLY_HEIGHT_0) /
+                               (FLY_HEIGHT_1 - FLY_HEIGHT_0)) +
                           FLY_FOVY_MIN;
         } else if (height2 > FLY_HEIGHT_3) {
             heightScale = FLY_FOVY_MAX;
