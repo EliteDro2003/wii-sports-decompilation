@@ -3,6 +3,7 @@
 #include <egg/types_egg.h>
 
 #include <egg/core/eggIBinary.h>
+#include <egg/gfxe/eggLightTexture.h>
 #include <egg/gfxe/eggScreen.h>
 #include <egg/prim.h>
 
@@ -10,7 +11,6 @@ namespace EGG {
 
 // Forward declarations
 class LightManager;
-class LightTexture;
 class LightObject;
 
 class LightTextureManager : public IBinary<LightTextureManager> {
@@ -29,13 +29,18 @@ public:
 
     virtual const char* GetBinaryType() const; // at 0x10
 
-    virtual u8 GetVersion() const { // at 0x18
-        return VERSION;
+    virtual u32 GetBinarySize() const { // at 0x14
+        return sizeof(Bin);
     }
+
+    virtual u8 GetVersion() const; // at 0x18
 
     u16 createTexture(const char* pName);
     u16 replaceModelTexture(int, ModelEx*) const;
     int getTextureIndex(const char* pName) const;
+
+    LightTexture* getTexture(const char* pName) const;
+    void setTextureBinary(const LightTexture::Bin& rBin);
 
     void correctLightObject();
     void frameReset();
@@ -60,6 +65,11 @@ public:
 
     bool isEnableClearWorkSpace() const {
         return mFlags & cFlag_ClearWorkSpace;
+    }
+
+    // NOTE: The name is a guess.
+    bool isFlag5() const {
+        return mFlags & cFlag_5;
     }
 
     u16 getLightObjectMax() const {
