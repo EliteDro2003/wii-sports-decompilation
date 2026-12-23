@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore old behavior: no sniff subrating attributes, simpler device lookup, old handle limit
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2002-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -206,6 +218,7 @@ static void hidh_search_callback (UINT16 sdp_result)
         p_nvi->sup_timeout = p_attr->attr_value.v.u16;
     }
 
+#ifndef REVOLUTION
     if (((p_attr = SDP_FindAttributeInRec (p_rec, ATTR_ID_HID_SSR_HOST_MAX_LAT)) != NULL))
     {
         attr_mask |= HID_SSR_MAX_LATENCY;
@@ -221,7 +234,7 @@ static void hidh_search_callback (UINT16 sdp_result)
     }
     else
         p_nvi->ssr_max_latency = HID_SSR_PARAM_INVALID;
-
+#endif
     hh_cb.sdp_rec.p_sdp_layer_rec = p_rec;
     hh_cb.sdp_cback(SDP_SUCCESS, attr_mask, &hh_cb.sdp_rec);
 }
@@ -342,8 +355,12 @@ tHID_STATUS HID_HostAddDev ( BD_ADDR addr, UINT16 attr_mask, UINT8 *handle )
 
     for( i=0; i<HID_HOST_MAX_DEVICES; i++)
     {
+#ifdef REVOLUTION
+        if (!memcmp(addr, hh_cb.devices[i].addr, BD_ADDR_LEN))
+#else
         if((hh_cb.devices[i].in_use) &&
            (!memcmp(addr, hh_cb.devices[i].addr, BD_ADDR_LEN)))
+#endif
             break;
     }
 
@@ -389,7 +406,11 @@ tHID_STATUS HID_HostRemoveDev ( UINT8 dev_handle )
     if( !hh_cb.reg_flag )
         return (HID_ERR_NOT_REGISTERED);
 
+#ifdef REVOLUTION
+    if( (dev_handle > HID_HOST_MAX_DEVICES) || (!hh_cb.devices[dev_handle].in_use) )
+#else
     if( (dev_handle >= HID_HOST_MAX_DEVICES) || (!hh_cb.devices[dev_handle].in_use) )
+#endif
         return HID_ERR_INVALID_PARAM;
 
     HID_HostCloseDev( dev_handle ) ;
@@ -415,7 +436,11 @@ tHID_STATUS HID_HostOpenDev ( UINT8 dev_handle )
     if( !hh_cb.reg_flag )
         return (HID_ERR_NOT_REGISTERED);
 
+#ifdef REVOLUTION
+    if( (dev_handle > HID_HOST_MAX_DEVICES) || (!hh_cb.devices[dev_handle].in_use) )
+#else
     if( (dev_handle >= HID_HOST_MAX_DEVICES) || (!hh_cb.devices[dev_handle].in_use) )
+#endif
         return HID_ERR_INVALID_PARAM;
 
     if( hh_cb.devices[dev_handle].state != HID_DEV_NO_CONN )
@@ -448,7 +473,11 @@ tHID_STATUS HID_HostWriteDev( UINT8 dev_handle, UINT8 t_type,
         status = HID_ERR_NOT_REGISTERED;
     }
 
+#ifdef REVOLUTION
+    if( (dev_handle > HID_HOST_MAX_DEVICES) || (!hh_cb.devices[dev_handle].in_use) )
+#else
     if( (dev_handle >= HID_HOST_MAX_DEVICES) || (!hh_cb.devices[dev_handle].in_use) )
+#endif
     {
         HIDH_TRACE_ERROR0("HID_ERR_INVALID_PARAM");
         status = HID_ERR_INVALID_PARAM;
@@ -485,7 +514,11 @@ tHID_STATUS HID_HostCloseDev( UINT8 dev_handle )
     if( !hh_cb.reg_flag )
         return (HID_ERR_NOT_REGISTERED);
 
+#ifdef REVOLUTION
+    if( (dev_handle > HID_HOST_MAX_DEVICES) || (!hh_cb.devices[dev_handle].in_use) )
+#else
     if( (dev_handle >= HID_HOST_MAX_DEVICES) || (!hh_cb.devices[dev_handle].in_use) )
+#endif
         return HID_ERR_INVALID_PARAM;
 
     hh_cb.devices[dev_handle].conn_tries = HID_HOST_MAX_CONN_RETRY+1;

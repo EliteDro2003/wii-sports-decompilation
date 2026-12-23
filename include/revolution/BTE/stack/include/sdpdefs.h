@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore old version of the Device ID specification
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -56,7 +68,11 @@
 #define ATTR_ID_PRIMARY_RECORD                  0x0204
 #define ATTR_ID_VENDOR_ID_SOURCE                0x0205
 
+#ifdef REVOLUTION
+#define BLUETOOTH_DI_SPECIFICATION          0x0009
+#else
 #define BLUETOOTH_DI_SPECIFICATION              0x0103  /* 1.3 */
+#endif
 #define DI_VENDOR_ID_DEFAULT                    0xFFFF
 #define DI_VENDOR_ID_SOURCE_BTSIG               0x0001
 #define DI_VENDOR_ID_SOURCE_USBIF               0x0002

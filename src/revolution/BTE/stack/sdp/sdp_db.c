@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Remove verbose trace of SDP_AddAttribute
+ *      - Truncate all attribute types which are too long
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -400,7 +413,7 @@ BOOLEAN SDP_AddAttribute (UINT32 handle, UINT16 attr_id, UINT8 attr_type,
     UINT16          xx, yy, zz;
     tSDP_RECORD     *p_rec = &sdp_cb.server_db.record[0];
 
-#if (BT_TRACE_VERBOSE == TRUE)
+#if (BT_TRACE_VERBOSE == TRUE) && !defined(REVOLUTION)
     if (sdp_cb.trace_level >= BT_TRACE_LEVEL_DEBUG)
     {
         if ((attr_type == UINT_DESC_TYPE) ||
@@ -467,14 +480,26 @@ BOOLEAN SDP_AddAttribute (UINT32 handle, UINT16 attr_id, UINT8 attr_type,
                     p_rec->attribute[yy] = p_rec->attribute[yy - 1];
             }
 
+#ifdef REVOLUTION
+            p_rec->num_attributes++;
+
+#endif
+#ifdef REVOLUTION
+            p_attr->id   = attr_id;
+            p_attr->len  = attr_len;
+            p_attr->type = attr_type;
+#else
             p_attr->id   = attr_id;
             p_attr->type = attr_type;
             p_attr->len  = attr_len;
+#endif
 
             if (p_rec->free_pad_ptr + attr_len >= SDP_MAX_PAD_LEN)
             {
+#ifndef REVOLUTION
                 /* do truncate only for text string type descriptor */
                 if (attr_type == TEXT_STR_DESC_TYPE)
+#endif
                 {
                     SDP_TRACE_WARNING2("SDP_AddAttribute: attr_len:%d too long. truncate to (%d)",
                         attr_len, SDP_MAX_PAD_LEN - p_rec->free_pad_ptr );
@@ -483,17 +508,22 @@ BOOLEAN SDP_AddAttribute (UINT32 handle, UINT16 attr_id, UINT8 attr_type,
                     p_val[SDP_MAX_PAD_LEN - p_rec->free_pad_ptr] = '\0';
                     p_val[SDP_MAX_PAD_LEN - p_rec->free_pad_ptr+1] = '\0';
                 }
+#ifndef REVOLUTION
                 else
                     attr_len = 0;
+#endif
             }
 
             if ((attr_len > 0) && (p_val != 0))
             {
+#ifndef REVOLUTION
                 p_attr->len  = attr_len;
+#endif
                 memcpy (&p_rec->attr_pad[p_rec->free_pad_ptr], p_val, (size_t)attr_len);
                 p_attr->value_ptr = &p_rec->attr_pad[p_rec->free_pad_ptr];
                 p_rec->free_pad_ptr += attr_len;
             }
+#ifndef REVOLUTION
             else if ((attr_len == 0 && p_attr->len != 0) || /* if truncate to 0 length, simply don't add */
                       p_val == 0)
             {
@@ -503,6 +533,7 @@ BOOLEAN SDP_AddAttribute (UINT32 handle, UINT16 attr_id, UINT8 attr_type,
                 return (FALSE);
             }
             p_rec->num_attributes++;
+#endif
 
             /*** Mark DI record as used by Broadcom ***/
             if (handle == sdp_cb.server_db.di_primary_handle &&

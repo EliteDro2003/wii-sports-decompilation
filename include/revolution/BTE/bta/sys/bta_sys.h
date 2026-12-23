@@ -4,6 +4,8 @@
  *  2024/03/26:
  *      - Add #defines for RVL target
  *      - Add prototype for bta_sys_compress_register
+ *  2026/12/23:
+ *      - bta_sys_disable takes no argument
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -276,7 +278,11 @@ extern UINT16 bta_sys_get_sys_features(void);
 extern void bta_sys_sendmsg(void *p_msg);
 extern void bta_sys_start_timer(TIMER_LIST_ENT *p_tle, UINT16 type, INT32 timeout);
 extern void bta_sys_stop_timer(TIMER_LIST_ENT *p_tle);
+#ifdef REVOLUTION
+extern void bta_sys_disable(void);
+#else
 extern void bta_sys_disable(tBTA_SYS_HW_MODULE module);
+#endif
 
 extern void bta_sys_hw_register( tBTA_SYS_HW_MODULE module, tBTA_SYS_HW_CBACK *cback);
 extern void bta_sys_hw_unregister( tBTA_SYS_HW_MODULE module );

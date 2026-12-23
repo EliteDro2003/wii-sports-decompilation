@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore old behavior: older L2CAP callbacks, no outgoing service selection, no pending connect response
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2002-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -70,7 +82,9 @@ static const tL2CAP_APPL_INFO hst_reg_info =
     NULL,
     hidh_l2cif_data_ind,
     hidh_l2cif_cong_ind,
+#ifndef REVOLUTION
     NULL                        /* tL2CA_TX_COMPLETE_CB */
+#endif
 };
 
 /*******************************************************************************
@@ -87,7 +101,9 @@ tHID_STATUS hidh_conn_reg (void)
     int xx;
 
     /* Initialize the L2CAP configuration. We only care about MTU and flush */
+#ifndef REVOLUTION
     memset(&hh_cb.l2cap_cfg, 0, sizeof(tL2CAP_CFG_INFO));
+#endif
 
     hh_cb.l2cap_cfg.mtu_present          = TRUE;
     hh_cb.l2cap_cfg.mtu                  = HID_HOST_MTU;
@@ -163,6 +179,9 @@ tHID_STATUS hidh_conn_disconnect (UINT8 dhandle)
 void hidh_sec_check_complete_term (BD_ADDR bd_addr, void *p_ref_data, UINT8 res)
 {
     tHID_HOST_DEV_CTB *p_dev= (tHID_HOST_DEV_CTB *) p_ref_data;
+#ifdef REVOLUTION
+    UINT8 dhandle = p_dev - &(hh_cb.devices[0]);
+#endif
 
     if( res == BTM_SUCCESS && p_dev->conn.conn_state == HID_CONN_STATE_SECURITY )
     {
@@ -181,8 +200,12 @@ void hidh_sec_check_complete_term (BD_ADDR bd_addr, void *p_ref_data, UINT8 res)
     else if (res != BTM_SUCCESS)
     {
         p_dev->conn.disc_reason = HID_ERR_AUTH_FAILED;      /* Save reason for disconnecting */
+#ifdef REVOLUTION
+        hidh_conn_disconnect (dhandle);
+#else
         p_dev->conn.conn_state = HID_CONN_STATE_UNUSED;
         L2CA_ConnectRsp (p_dev->addr, p_dev->conn.ctrl_id, p_dev->conn.ctrl_cid, L2CAP_CONN_SECURITY_BLOCK, L2CAP_CONN_OK);
+#endif
     }
 }
 
@@ -212,7 +235,7 @@ static void hidh_l2cif_connect_ind (BD_ADDR  bd_addr, UINT16 l2cap_cid, UINT16 p
             break;
     }
 
-    if (i >= HID_HOST_MAX_DEVICES)
+    if (i == HID_HOST_MAX_DEVICES)
     {
         L2CA_ConnectRsp (bd_addr, l2cap_id, l2cap_cid, L2CAP_CONN_SECURITY_BLOCK, 0);
         return;
@@ -263,6 +286,12 @@ static void hidh_l2cif_connect_ind (BD_ADDR  bd_addr, UINT16 l2cap_cid, UINT16 p
         p_hcon->disc_reason = HID_L2CAP_CONN_FAIL;  /* In case disconnection occurs before security is completed, then set CLOSE_EVT reason code to 'connection failure' */
 
         p_hcon->conn_state = HID_CONN_STATE_SECURITY;
+#ifdef REVOLUTION
+        btm_sec_mx_access_request (p_dev->addr, HID_PSM_CONTROL,
+            FALSE, BTM_SEC_PROTO_HID,
+            (p_dev->attr_mask & HID_SEC_REQUIRED) ? HID_SEC_CHN : HID_NOSEC_CHN,
+            &hidh_sec_check_complete_term, p_dev);
+#else
         if(btm_sec_mx_access_request (p_dev->addr, HID_PSM_CONTROL,
             FALSE, BTM_SEC_PROTO_HID,
             (p_dev->attr_mask & HID_SEC_REQUIRED) ? HID_SEC_CHN : HID_NOSEC_CHN,
@@ -270,6 +299,7 @@ static void hidh_l2cif_connect_ind (BD_ADDR  bd_addr, UINT16 l2cap_cid, UINT16 p
         {
             L2CA_ConnectRsp (bd_addr, l2cap_id, l2cap_cid, L2CAP_CONN_PENDING, L2CAP_CONN_OK);
         }
+#endif
 
         return;
     }
@@ -383,7 +413,7 @@ static void hidh_l2cif_connect_cfm (UINT16 l2cap_cid, UINT16 result)
     tHID_HOST_DEV_CTB *p_dev = NULL;
 
     /* Find CCB based on CID, and verify we are in a state to accept this message */
-    if( (dhandle = find_conn_by_cid(l2cap_cid)) < HID_HOST_MAX_DEVICES )
+    if( (dhandle = find_conn_by_cid(l2cap_cid)) != HID_HOST_MAX_DEVICES )
     {
         p_dev = &hh_cb.devices[dhandle];
         p_hcon = &hh_cb.devices[dhandle].conn;
@@ -463,7 +493,7 @@ static void hidh_l2cif_config_ind (UINT16 l2cap_cid, tL2CAP_CFG_INFO *p_cfg)
     tHID_HOST_DEV_CTB *p_dev;
 
     /* Find CCB based on CID */
-    if( (dhandle = find_conn_by_cid(l2cap_cid)) < HID_HOST_MAX_DEVICES )
+    if( (dhandle = find_conn_by_cid(l2cap_cid)) != HID_HOST_MAX_DEVICES )
     {
         p_dev = &hh_cb.devices[dhandle];
         p_hcon = &hh_cb.devices[dhandle].conn;
@@ -526,7 +556,7 @@ static void hidh_l2cif_config_cfm (UINT16 l2cap_cid, tL2CAP_CFG_INFO *p_cfg)
     HIDH_TRACE_EVENT2 ("HID - Rcvd cfg cfm, CID: 0x%x  Result: %d", l2cap_cid, p_cfg->result);
 
     /* Find CCB based on CID */
-    if( (dhandle = find_conn_by_cid(l2cap_cid)) < HID_HOST_MAX_DEVICES )
+    if( (dhandle = find_conn_by_cid(l2cap_cid)) != HID_HOST_MAX_DEVICES )
         p_hcon = &hh_cb.devices[dhandle].conn;
 
     if (p_hcon == NULL)
@@ -579,7 +609,7 @@ static void hidh_l2cif_disconnect_ind (UINT16 l2cap_cid, BOOLEAN ack_needed)
     UINT16 hid_close_evt_reason;
 
     /* Find CCB based on CID */
-    if( (dhandle = find_conn_by_cid(l2cap_cid)) < HID_HOST_MAX_DEVICES )
+    if( (dhandle = find_conn_by_cid(l2cap_cid)) != HID_HOST_MAX_DEVICES )
         p_hcon = &hh_cb.devices[dhandle].conn;
 
     if (p_hcon == NULL)
@@ -657,7 +687,7 @@ static void hidh_l2cif_disconnect_cfm (UINT16 l2cap_cid, UINT16 result)
     tHID_CONN    *p_hcon = NULL;
 
     /* Find CCB based on CID */
-    if( (dhandle = find_conn_by_cid(l2cap_cid)) < HID_HOST_MAX_DEVICES )
+    if( (dhandle = find_conn_by_cid(l2cap_cid)) != HID_HOST_MAX_DEVICES )
         p_hcon = &hh_cb.devices[dhandle].conn;
 
     if (p_hcon == NULL)
@@ -697,7 +727,7 @@ static void hidh_l2cif_cong_ind (UINT16 l2cap_cid, BOOLEAN congested)
     tHID_CONN    *p_hcon = NULL;
 
     /* Find CCB based on CID */
-    if( (dhandle = find_conn_by_cid(l2cap_cid)) < HID_HOST_MAX_DEVICES )
+    if( (dhandle = find_conn_by_cid(l2cap_cid)) != HID_HOST_MAX_DEVICES )
         p_hcon = &hh_cb.devices[dhandle].conn;
 
     if (p_hcon == NULL)
@@ -740,10 +770,12 @@ static void hidh_l2cif_data_ind (UINT16 l2cap_cid, BT_HDR *p_msg)
     UINT8 dhandle;
     tHID_CONN    *p_hcon = NULL;
 
+#ifndef REVOLUTION
     HIDH_TRACE_DEBUG1 ("HID - hidh_l2cif_data_ind [l2cap_cid=0x%04x]", l2cap_cid);
+#endif
 
     /* Find CCB based on CID */
-     if ((dhandle = find_conn_by_cid(l2cap_cid)) < HID_HOST_MAX_DEVICES)
+     if ((dhandle = find_conn_by_cid(l2cap_cid)) != HID_HOST_MAX_DEVICES)
         p_hcon = &hh_cb.devices[dhandle].conn;
 
     if (p_hcon == NULL)
@@ -949,9 +981,11 @@ tHID_STATUS hidh_conn_snd_data (UINT8 dhandle, UINT8 trans_type, UINT8 param,
 *******************************************************************************/
 tHID_STATUS hidh_conn_initiate (UINT8 dhandle)
 {
+#ifndef REVOLUTION
     UINT8   service_id = BTM_SEC_SERVICE_HID_NOSEC_CTRL;
     UINT32  mx_chan_id = HID_NOSEC_CHN;
 
+#endif
     tHID_HOST_DEV_CTB *p_dev = &hh_cb.devices[dhandle];
 
     if( p_dev->conn.conn_state != HID_CONN_STATE_UNUSED )
@@ -964,12 +998,14 @@ tHID_STATUS hidh_conn_initiate (UINT8 dhandle)
     /* We are the originator of this connection */
     p_dev->conn.conn_flags = HID_CONN_FLAGS_IS_ORIG;
 
+#ifndef REVOLUTION
     if(p_dev->attr_mask & HID_SEC_REQUIRED)
     {
         service_id = BTM_SEC_SERVICE_HID_SEC_CTRL;
         mx_chan_id = HID_SEC_CHN;
     }
     BTM_SetOutService (p_dev->addr, service_id, mx_chan_id);
+#endif
 
     /* Check if L2CAP started the connection process */
     if ((p_dev->conn.ctrl_cid = L2CA_ConnectReq (HID_PSM_CONTROL, p_dev->addr)) == 0)
