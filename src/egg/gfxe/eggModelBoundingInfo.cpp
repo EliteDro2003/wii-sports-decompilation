@@ -124,20 +124,10 @@ void ModelBoundingInfo::calc() {
     nw4r::math::MTX34 mtx;
     m_pMdl->getLocalMtx(&mtx);
 
-    nw4r::math::VEC3 bx, by, bz;
+    nw4r::math::VEC3 bx(mtx._00, mtx._10, mtx._20);
+    nw4r::math::VEC3 by(mtx._01, mtx._11, mtx._21);
+    nw4r::math::VEC3 bz(mtx._02, mtx._12, mtx._22);
     nw4r::math::VEC3* pBases[] = {&bx, &by, &bz};
-
-    bx.x = mtx._00;
-    bx.y = mtx._10;
-    bx.z = mtx._20;
-
-    by.x = mtx._01;
-    by.y = mtx._11;
-    by.z = mtx._21;
-
-    bz.x = mtx._02;
-    bz.y = mtx._12;
-    bz.z = mtx._22;
 
     nw4r::math::VEC3 scale;
     nw4r::g3d::ScnLeaf* pScnLeaf = m_pMdl->getScnLeaf();
@@ -166,13 +156,10 @@ void ModelBoundingInfo::calc() {
     nw4r::math::VEC3 max;
     nw4r::math::VEC3Transform(&max, &mtx, &m_pBV->m_shape.max);
 
-    if (unk4 != 1.0f) {
-        nw4r::math::VEC3 sp74;
-        f32 sc = (unk4 - 1.0f) / 2;
-
-        sp74.x = sc * (max.x - min.x);
-        sp74.y = sc * (max.y - min.y);
-        sp74.z = sc * (max.z - min.z);
+    if (1.0f != unk4) {
+        f32 sc = 0.5f * (unk4 - 1.0f);
+        nw4r::math::VEC3 sp74(sc * (max.x - min.x), sc * (max.y - min.y),
+                              sc * (max.z - min.z));
 
         min.x -= sp74.x;
         min.y -= sp74.y;
@@ -196,13 +183,11 @@ void ModelBoundingInfo::calc() {
             nw4r::math::VEC3Transform(&setMax[i], &mtx,
                                       &m_pBV->m_pShapeSet[i].max);
 
-            if (unk4 != 1.0f) {
-                nw4r::math::VEC3 sp68;
-                f32 sc = (unk4 - 1.0f) / 2;
-
-                sp68.x = sc * (setMax[i].x - setMin[i].x);
-                sp68.y = sc * (setMax[i].y - setMin[i].y);
-                sp68.z = sc * (setMax[i].z - setMin[i].z);
+            if (1.0f != unk4) {
+                f32 sc = 0.5f * (unk4 - 1.0f);
+                nw4r::math::VEC3 sp68(sc * (setMax[i].x - setMin[i].x),
+                                      sc * (setMax[i].y - setMin[i].y),
+                                      sc * (setMax[i].z - setMin[i].z));
 
                 setMin[i].x -= sp68.x;
                 setMin[i].y -= sp68.y;
