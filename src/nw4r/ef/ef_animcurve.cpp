@@ -348,15 +348,15 @@ static inline int FindKey(const AnimCurveKey* pKeyTable, int stride,
     int mid = hi / 2;
 
     int midFrame = KEY_FRAME(0);
-    if (frame < midFrame || (first && frame == midFrame)) {
+    if (frame < midFrame) {
+        return 0;
+    }
+    if (first && frame == midFrame) {
         return 0;
     }
 
     midFrame = KEY_FRAME(hi);
-    if (midFrame < frame) {
-        return hi;
-    }
-    if (!first && frame == midFrame) {
+    if (midFrame < frame || (!first && frame == midFrame)) {
         return hi;
     }
 
@@ -1215,9 +1215,12 @@ void AnimCurveExecuteTexture(u8* pCmdList, Particle* pParticle, u32 tick,
     }
     }
 
+    const u8* pKeys = pKeyTable->datas;
+    int keyIdx = FindKey(pKeyTable, sizeof(AnimCurveTextureKey), frame, false);
+
     const AnimCurveTextureKey* pKey =
-        reinterpret_cast<const AnimCurveTextureKey*>(pKeyTable->datas) +
-        FindKey(pKeyTable, sizeof(AnimCurveTextureKey), frame, false);
+        reinterpret_cast<const AnimCurveTextureKey*>(
+            pKeys + keyIdx * sizeof(AnimCurveTextureKey));
 
     u8 flag = pKey->head.random;
     u16 name;
@@ -1237,7 +1240,7 @@ void AnimCurveExecuteTexture(u8* pCmdList, Particle* pParticle, u32 tick,
         } mix;
 
         mix.value = seed * 0x3F81F635 + pHeader->randomSeed * 0x30A74193 +
-                    (loop * 0x7B929 + (idx * 0x371097E7 + 0x4BF53));
+                    (loop * 0x7B929 + idx * 0x371097E7 + 0x4BF53);
 
         mix.bytes[2] ^= mix.bytes[3];
         mix.bytes[1] ^= mix.bytes[2];
@@ -1254,12 +1257,12 @@ void AnimCurveExecuteTexture(u8* pCmdList, Particle* pParticle, u32 tick,
 
             switch (pValue->reverseRandom) {
             case 1: {
-                reverse = (mix.value >> 16 & 1) | (reverse & 2);
+                reverse = (reverse & 2) | (mix.value >> 16 & 1);
                 break;
             }
 
             case 2: {
-                reverse = (mix.value >> 16 & 2) | (reverse & 1);
+                reverse = (reverse & 1) | (mix.value >> 16 & 2);
                 break;
             }
 
@@ -1303,8 +1306,19 @@ void createChild(u8* pKeyData, u16 seed, AnimCurveHeader* pHeader,
     if (pKey->head.random == 0) {
         pValue = &pKey->value;
     } else {
-        u32 random = CalcSeed(seed, pHeader->randomSeed, loop,
-                              *reinterpret_cast<u16*>(&pKey->value));
+        u16 idx = *reinterpret_cast<u16*>(&pKey->value);
+
+        union {
+            u32 value;
+            u8 bytes[4];
+        } mix;
+
+        mix.value = seed * 0x3F81F635 + pHeader->randomSeed * 0x30A74193 +
+                    0x4BF53 + (loop * 0x7B929 + idx * 0x371097E7);
+
+        mix.bytes[2] ^= mix.bytes[3];
+        mix.bytes[1] ^= mix.bytes[2];
+        mix.bytes[0] ^= mix.bytes[1];
 
         // The original leaves the value unset without this flag
         if (pKey->head.random & KEY_RANDOM_TABLE) {
@@ -1313,7 +1327,7 @@ void createChild(u8* pKeyData, u16 seed, AnimCurveHeader* pHeader,
             }
 
             pValue = reinterpret_cast<AnimCurveChildValue*>(pRandom->datas) +
-                     (random >> 16) % pRandom->count;
+                     (mix.value >> 16) % pRandom->count;
         }
     }
 
