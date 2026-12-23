@@ -1004,7 +1004,7 @@ config.libs = [
             Object(Matching, "revolution/EXI/EXIUart.c"),
             Object(Matching, "revolution/EXI/EXICommon.c"),
             Object(Matching, "revolution/FS/fs.c"),
-            Object(NonMatching, "revolution/GX/GXInit.c"),
+            Object(Matching, "revolution/GX/GXInit.c"),
             Object(Matching, "revolution/GX/GXFifo.c"),
             Object(Matching, "revolution/GX/GXAttr.c"),
             Object(Matching, "revolution/GX/GXMisc.c"),
