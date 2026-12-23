@@ -46,13 +46,17 @@ RPGolCameraManager::RPGolCameraManager() {
 
 RPGolCameraManager::~RPGolCameraManager() {}
 
+static inline f32 DistSqXZ(const RPGolVec3& rA, const RPGolVec3& rB) {
+    RPGolVec2 diff(rA.x - rB.x, rA.z - rB.z);
+    return diff.LenSq();
+}
+
 /**
  * @brief Tests whether two points are within a distance on the ground
  */
 static inline bool IsNearXZ(const RPGolVec3& rA, const RPGolVec3& rB,
                             f32 dist) {
-    RPGolVec2 diff(rA.x - rB.x, rA.z - rB.z);
-    return diff.LenSq() < dist * dist;
+    return DistSqXZ(rA, rB) < dist * dist;
 }
 
 /**
@@ -60,8 +64,7 @@ static inline bool IsNearXZ(const RPGolVec3& rA, const RPGolVec3& rB,
  */
 static inline bool IsFarXZ(const RPGolVec3& rA, const RPGolVec3& rB,
                            f32 dist) {
-    RPGolVec2 diff(rA.x - rB.x, rA.z - rB.z);
-    return diff.LenSq() > dist * dist;
+    return DistSqXZ(rA, rB) > dist * dist;
 }
 
 inline void RPGolCameraManager::SetCamera(RPGolCameraBase* pCamera) {
@@ -121,21 +124,16 @@ void RPGolCameraManager::PreCalc() {
     }
 }
 
-// NOTE: Only registers differ: the ball is in r31 and this in r29, instead of
-// r28 and r31. Tried: const locals, references or pointers for each local, the
-// order of the declarations, the part for the shake as an inline function,
-// inline tests that take the ball, and about 40 splits between this function and
-// an inline member that takes the ball, the positions or the player.
 void RPGolCameraManager::Calc() {
     RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
     const RPGolVec3& rPos = pBall->GetPos();
     const RPGolVec3& rPinPos = RPGolFieldManager::GetInstance()->GetPinPos();
-    RPGolPlayer* pPlayer =
-        RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
+    const RPGolVec3& rShotPos =
+        RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->GetBallPos();
 
     if (IsFollowing() && IsFarXZ(rPos, rPinPos, RPGolCup::fn_802B7448()) &&
         IsNearXZ(rPos, rPinPos, 5.0f) &&
-        IsFarXZ(pPlayer->mBallPos, rPinPos, 10.0f) && pBall->mSpeed < 0.05f) {
+        IsFarXZ(rShotPos, rPinPos, 10.0f) && pBall->mSpeed < 0.05f) {
         RPGolCameraBase::EnableShake();
     }
 
@@ -144,7 +142,7 @@ void RPGolCameraManager::Calc() {
         RPGolCameraBase::StartShake(0.18f, 0.2f, 0.4f, 1.5f * NW4R_MATH_PI);
     } else if (pBall->mAttr == RPGolKColManager::EAttribute_CupSide) {
         mShakeTimer++;
-        if (mShakeTimer >= 8 && IsFarXZ(pPlayer->mBallPos, rPinPos, 10.0f)) {
+        if (mShakeTimer >= 8 && IsFarXZ(rShotPos, rPinPos, 10.0f)) {
             RPGolCameraBase::EnableShake();
         }
     } else {
