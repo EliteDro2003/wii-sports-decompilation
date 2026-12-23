@@ -282,12 +282,12 @@ void RPBoxCameraNormal::CalcEvent() {
     }
 }
 
-// NOTE: Not matching. The length is right, but 97 instructions differ in order
-// or registers: the ratio of the first weave axis, the speed, the
-// block from the first curve to unk27C, and the head move. In the block and in
-// the head move the original loads the 0.9f or 0.8f of the blend later. About
-// 135 orders and forms of the block were tried, and own locals, const and reused
-// locals and other helper forms for the other parts.
+// NOTE: Not matching. The length is right, but the order or the registers differ
+// in the speed, in the load of the third part of the lean and in the block from
+// the first curve to unk27C. There the original loads the 0.9f of the blend
+// later. About 135 orders and forms of the block were tried, and 40 forms of the
+// speed and the lean. With a constructor call the lean has the right order of
+// the loads, but the registers of its first two parts are swapped.
 void RPBoxCameraNormal::CalcFollow() {
     f32 step = RP_DEBUG_STUB_7::GetFrameStep();
     const ModeParam* pParam = mpParam;
@@ -307,7 +307,9 @@ void RPBoxCameraNormal::CalcFollow() {
     nw4r::math::VEC3 weave(mpBoxer->mpWeave->mLean.x,
                            -nw4r::math::FAbs(mpBoxer->mpWeave->mLean.x),
                            mpBoxer->mpWeave->mLean.z);
-    weave.x = GetSignedRatio(weave.x, mWeaveParam.dead.x, 1.0f);
+    // NOTE: The local sets the registers of this ratio
+    f32 dead = mWeaveParam.dead.x;
+    weave.x = GetSignedRatio(weave.x, dead, 1.0f);
     weave.y = GetSignedRatio(weave.y, mWeaveParam.dead.y, 1.0f);
     weave.z = GetSignedRatio(weave.z, mWeaveParam.dead.z, 1.0f);
 
@@ -445,15 +447,15 @@ void RPBoxCameraNormal::CalcFollow() {
     f32 angle = nw4r::math::Atan2Rad(headAxis.z, headAxis.y) -
                 NW4R_MATH_PI / 2.0f;
     angle = Clamp(angle, -NW4R_MATH_PI / 2.0f, NW4R_MATH_PI / 2.0f);
-    angle = GetSignedRatio(angle, 0.0f, 1.5f);
+    f32 ratio = GetSignedRatio(angle, 0.0f, 1.5f);
 
-    curve = GetSign(angle) * sCurveTilt.Get(nw4r::math::FAbs(angle));
+    curve = GetSign(ratio) * sCurveTilt.Get(nw4r::math::FAbs(ratio));
     nw4r::math::MTX34 tiltMtx;
     PSMTXRotRad(tiltMtx, 'z', NW4R_MATH_PI * (-0.1f * curve));
 
-    mHeadMove.x = RPBoxLerp(0.8f * step, mHeadMove.x, sTiltMove.x * angle);
+    mHeadMove.x = RPBoxLerp(0.8f * step, mHeadMove.x, sTiltMove.x * ratio);
     mHeadMove.y = RPBoxLerp(0.8f * step, mHeadMove.y,
-                            sTiltMove.y * nw4r::math::FAbs(angle));
+                            sTiltMove.y * nw4r::math::FAbs(ratio));
 
     RPBoxMtxLerpRot(&mHeadMtx, 0.6f * step, &mHeadMtx, &tiltMtx);
     mHeadMtx._03 = headPos.x;
