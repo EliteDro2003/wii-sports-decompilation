@@ -48,7 +48,7 @@ public:
     /**
      * @brief Kind of part
      */
-    enum EKind { EKind_Head, EKind_Body, EKind_Arm };
+    enum EKind { EKind_Head, EKind_Body, EKind_Arm, EKind_Leg };
 
     /**
      * @brief State of the shake after a hit (guess)

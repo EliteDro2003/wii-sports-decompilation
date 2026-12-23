@@ -41,11 +41,11 @@ public:
      * @param pullDamp Damping when longer than the rest length
      * @param push Strength when shorter than the rest length
      * @param pushDamp Damping when shorter than the rest length
-     * @param angRate Scale of the turn
      * @param linRate Scale of the push
+     * @param angRate Scale of the turn
      */
-    void Calc(f32 pull, f32 pullDamp, f32 push, f32 pushDamp, f32 angRate,
-              f32 linRate);
+    void Calc(f32 pull, f32 pullDamp, f32 push, f32 pushDamp, f32 linRate,
+              f32 angRate);
 
     void SetRate(int i, f32 rate) {
         mRates[i] = rate;

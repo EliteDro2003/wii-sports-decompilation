@@ -42,6 +42,10 @@ public:
     void HideBalloons();
     void fn_8029B240();
 
+    // NOTE: Name is a guess.
+    RPGolBall* GetBall(int i) {
+        return &mBalls[i];
+    }
     RPGolBall* GetCurrentBall() const {
         return mpCurrentBall;
     }

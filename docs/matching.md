@@ -852,3 +852,88 @@ Also things to try, not rules.
 - `#pragma inline_max_size(N)` acts on functions defined inside a class too, not only on automatic inlining. Its effect is not monotonic near the limit, so test neighbouring values before trusting a range.
 - `inline_max_size(512)` gives the same code as no pragma in the five Tennis pool units, so 512 may be the default.
 - No single value fits every Tennis pool unit (256 breaks RPTnsBallManager), so treat this pragma as a diagnostic: it shows which helpers the original did not inline. Do not mark a unit Matching because of it without the owner's approval.
+
+## Habits found on 2026-12-22 (Golf, Baseball, Boxing and shared code round)
+
+Grouped by what the diff shows. Each one fixed at least one function. They are things to try, not rules.
+
+### Const and parameter types
+
+- Check const on pointer and reference parameters early. It fixed functions that were 18 to 241 lines off.
+  - The original stores before it loads: the parameter is probably not const (`RPUtlMath::SlerpMtx`, `RPUtlMath::LerpBasis`, `RPSportsKokeshiMgr::CalcMtx`).
+  - Loads sit above stores: it probably is const (`RPUtlLytFrameCursor::SetTarget`).
+- A const pointer parameter can change the caller too. The compiler may keep an extra walking pointer for `f(&arr[i])`. `T& r = arr[i]; f(&r);` removed it in `RPGolBallManager::CalcModel`. After such a change, compare every caller, also in units that are not linked.
+- A const getter groups its three float loads. A non-const one mixes `lfs` and `stfs`.
+- `const f32&` on an inline helper keeps the load order of its argument. `T* const` forces a copy.
+- A getter that returns an enum instead of an int can change registers in the caller. A local that holds the result may need the enum type (`RPSportsLytTrainingResult::SetupTexts`).
+
+### Load and store order
+
+- `mCurrentId = 0; mpCurrent = mpCameras[mCurrentId];` keeps the store before the load. `mpCameras[0]` moves the load up.
+- `b->x = b->y = value` avoids reloading the pointer.
+- Calling through getters keeps a loaded pointer. Direct member access reloads it.
+- An inline setter with two members groups their loads.
+- `v.x = ..; v.y = ..; v.z = ..;` runs in x, y, z order. `VEC3(x, y, z)` loads its arguments from last to first.
+- Reading a member into a local before an `if` moves the load above the first branch.
+- `f(3, c ? EnumA : EnumB)` keeps a branch and sets the other arguments first. Plain integers become branch-free.
+
+### Swapped registers
+
+- Bind a reference to an array slot before the other array accesses of the loop.
+- Fetch a singleton through an inline getter, or without one. Try both.
+- Declare an index before the loop flag. One counter declared at the top and shared by all loops can fix callee-saved registers.
+- Declare a pointer before another one and assign it later to give it the higher register.
+- Move a small `if`/`else` or `switch` that picks a value into a static inline.
+- A redundant `static_cast` on an inline getter's result can free the first register.
+- `x = x % N` and `x %= N` differ. So do `high = toss; high += k;` and `high = toss + k;`.
+- `x / 4.0f` puts `x` first in `fmuls`, `x * 0.25f` puts the constant first.
+- `x = StepUp(x, step, max)` with a named sum inside the inline fixes a capped add.
+- One expression instead of `+=` steps fixes `fmadds` registers. A sum in its own local prevents `fmadds`.
+- Compare with r14 to r31 masked as well. A register shift can hide the best shape in the raw line count.
+
+### Copies
+
+- `RPUtlVec3` to `RPUtlVec3` copies with `lwz`/`stw`. Through `const VEC3&` it copies with `lfs`/`stfs`.
+- A user copy constructor that assigns x, then y, gives float copies. A struct with an inline destructor is copied member by member.
+- A struct that holds one float copies with `lwz`, a plain `f32` with `lfs`.
+- `MTX34 m = MTX34(f());` makes an extra matrix copy. `MTX34 m = f();` does not.
+- If a loader copies several members at once, they are one struct (`RPBoxBoxer`, 0x244 to 0x260).
+
+### Booleans, branches and loops
+
+- `if (a || b) return true; return false;` differs in size from `return a || b;`.
+- `a == X || a == X + 1` becomes a range test only through a local copy.
+- `!u8` stored in a `bool` gives `srwi`, in a `u8` it gives `extrwi`.
+- An inline is called, not expanded, inside `?:`.
+- `while (--i >= 0)` gives `subic.` and `bge`. An empty `do { } while (++i <= N - 1);` survives, an empty `for` is removed.
+- Empty `case` entries add an extra `blt` or `bge`.
+- An extra live register at the end can mean that the function returns the value.
+
+### Stack slots
+
+- Aggregates inside an inline helper take their slots in the opposite order. Two nested helpers move a temporary to the lowest slot.
+- An uninitialised vector takes its slot from the place of its declaration.
+
+### Constants, strings and vtables
+
+- Stripped functions still count. An unused or always-inlined member sets the order of constants, strings and weak destructors.
+- Strings are pooled in code generation order, so with deferred inlining the last function comes first.
+- Constants used by one function should be function statics. This also changes how loads are scheduled.
+- A file-level constant between the floats of two functions in `.sdata2` means that the unit was built without deferred code generation (`-pragma "defer_codegen off"`, `RPBowPlayer`).
+- Vtables come out in reverse order of the class definitions. A class nested after the state members puts its vtable before the state vtable.
+- Implicit and explicit inline destructors are emitted in opposite orders.
+- The unit with the first virtual function that is not inline in the class gets the vtable.
+
+### Inlining
+
+- A constructor inlined into another one stops expanding calls when the result passes the inline limit (512). Accessors on a list node add cost even when the code does not change. This fixed three Tennis pool units without a pragma.
+- One extra local in a callee can stop it from being inlined.
+- Boxing is built without `-inline deferred` (`cflags_rp_box`): only functions defined earlier in the file are inlined. A few units need it, with constructor-first order: `RPBoxBoxer`, and `RPBoxObjManager` improves with it. Decide per unit with `extra_cflags`.
+
+### Method
+
+- `diff` hides data values, so a reversed table still looks like a match. Check tables by value.
+- `unit` does not compare the instructions of stripped functions. Use `diff` to count matches.
+- `--matching` skips units that are not linked. After a header change, also run `unit` on those that have source.
+- After marking a unit as matching, run `configure.py` before `--matching`, or the unit is not counted.
+- Stop after about 30 variants. About 6,400 generated forms of `RPBoxCurve::Calc` found nothing.

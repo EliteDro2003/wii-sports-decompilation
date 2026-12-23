@@ -455,7 +455,7 @@ void RPBoxHead::VF_0x1C() {
         f32 amount = 0.0f;
         RPBoxWeave* pWeave = mpBoxer->mpWeave;
         f32 move = nw4r::math::FAbs(pWeave->mMove.z);
-        if (move > amount && nw4r::math::FAbs(pWeave->unk40) > mNodLean) {
+        if (move > amount && nw4r::math::FAbs(pWeave->mLean.z) > mNodLean) {
             f32 max = pWeave->mMove.z < 0.0f ? mNodMax.x : mNodMax.y;
             mNodEnd.x = RPBoxLerp(move, mNodMin.x, max) *
                         (pWeave->mMove.z > 0.0f ? 1.0f : -1.0f);
@@ -663,7 +663,8 @@ inline void TouchFloor(RPBoxBodyPart* pPart, const RPUtlColliderHit* pHit,
     }
 
     if (pPart->GetKind() == RPBoxBodyPart::EKind_Body &&
-        pPart->mpBoxer->mpPosture->unk170 == 2) {
+        pPart->mpBoxer->mpPosture->mStateMgr.GetState() ==
+            RPBoxPosture::EState_Down) {
         pPart->mFlags |= RPBoxBodyPart::EFlag_FloorStay;
     }
 
@@ -1255,11 +1256,11 @@ void RPBoxBody::CalcFront() {
     pos.x = axisY.x * height + unk140->mPos.x;
     pos.y = axisY.y * height + unk140->mPos.y;
     pos.z = axisY.z * height + unk140->mPos.z;
-    f32 leanX = unk43C.x * pWeave->unk38;
+    f32 leanX = unk43C.x * pWeave->mLean.x;
     pos.x += boxerX.x * leanX;
     pos.y += boxerX.y * leanX;
     pos.z += boxerX.z * leanX;
-    f32 leanZ = unk43C.z * pWeave->unk40;
+    f32 leanZ = unk43C.z * pWeave->mLean.z;
     pos.x += boxerZ.x * leanZ;
     pos.y += boxerZ.y * leanZ;
     pos.z += boxerZ.z * leanZ;

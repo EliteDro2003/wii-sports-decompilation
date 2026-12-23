@@ -130,6 +130,76 @@ inline void RPBoxMtxLerp(nw4r::math::MTX34* pOut, f32 ratio,
 }
 
 /**
+ * @brief Gets the axes of a matrix
+ *
+ * @param pMtx Matrix
+ * @param[out] pX X-axis (optional)
+ * @param[out] pY Y-axis (optional)
+ * @param[out] pZ Z-axis (optional)
+ */
+inline void RPBoxMtxGetAxes(const nw4r::math::MTX34* pMtx,
+                            nw4r::math::VEC3* pX, nw4r::math::VEC3* pY,
+                            nw4r::math::VEC3* pZ) {
+    if (pX != NULL) {
+        pX->x = pMtx->_00;
+        pX->y = pMtx->_10;
+        pX->z = pMtx->_20;
+    }
+    if (pY != NULL) {
+        pY->x = pMtx->_01;
+        pY->y = pMtx->_11;
+        pY->z = pMtx->_21;
+    }
+    if (pZ != NULL) {
+        pZ->x = pMtx->_02;
+        pZ->y = pMtx->_12;
+        pZ->z = pMtx->_22;
+    }
+}
+
+/**
+ * @brief Sets the axes of a matrix
+ *
+ * @param[out] pMtx Matrix
+ * @param pX X-axis (optional)
+ * @param pY Y-axis (optional)
+ * @param pZ Z-axis (optional)
+ */
+inline void RPBoxMtxSetAxes(nw4r::math::MTX34* pMtx,
+                            const nw4r::math::VEC3* pX,
+                            const nw4r::math::VEC3* pY,
+                            const nw4r::math::VEC3* pZ) {
+    if (pX != NULL) {
+        pMtx->_00 = pX->x;
+        pMtx->_10 = pX->y;
+        pMtx->_20 = pX->z;
+    }
+    if (pY != NULL) {
+        pMtx->_01 = pY->x;
+        pMtx->_11 = pY->y;
+        pMtx->_21 = pY->z;
+    }
+    if (pZ != NULL) {
+        pMtx->_02 = pZ->x;
+        pMtx->_12 = pZ->y;
+        pMtx->_22 = pZ->z;
+    }
+}
+
+/**
+ * @brief Keeps a turn, in units of half a circle, between -1 and 1
+ */
+inline f32 RPBoxWrapTurn(f32 turn) {
+    while (turn > 1.0f) {
+        turn -= 2.0f;
+    }
+    while (turn < -1.0f) {
+        turn += 2.0f;
+    }
+    return turn;
+}
+
+/**
  * @brief Keeps a matrix close to another one
  * @details This function is in the unit of RPBoxSpring.
  *
