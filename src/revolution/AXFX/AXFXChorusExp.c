@@ -237,6 +237,7 @@ void AXFXChorusExpCallback(AXFX_BUFFERUPDATE* update, AXFX_CHORUS_EXP* fx) {
 
 static BOOL __InitParams(AXFX_CHORUS_EXP* fx) {
     f32 delay, depth, step;
+    f32 add, grad;
     u32 i, j;
 
     if (fx->delayTime < 0.1f || fx->delayTime > 50.0f) {
@@ -278,14 +279,14 @@ static BOOL __InitParams(AXFX_CHORUS_EXP* fx) {
     fx->lfo.phaseAdd = 65536.0f * (256.0f * fx->rate / AX_SAMPLE_RATE);
 
     step = AX_SAMPLE_RATE / fx->rate / 256.0f;
-    depth /= step;
     fx->lfo.stepSamp = 65536.0f * step;
     fx->lfo.phase = 0;
     fx->lfo.sign = 0;
     fx->lfo.lastNum = -1;
     fx->lfo.lastValue = 0;
     fx->lfo.grad = 0;
-    fx->lfo.gradFactor = 65536.0f * depth;
+    grad = depth / step;
+    fx->lfo.gradFactor = 65536.0f * grad;
 
     for (i = 0; i < CHANNELS; i++) {
         for (j = 0; j < HISTORY_SIZE; j++) {
