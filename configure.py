@@ -1012,7 +1012,7 @@ config.libs = [
             Object(Matching, "revolution/NdevExi2AD/exi2.c"),
             Object(NonMatching, "revolution/KPAD/KPAD.c"),
             Object(Matching, "revolution/PAD/Pad.c"),
-            Object(NonMatching, "revolution/WPAD/WPAD.c"),
+            Object(Matching, "revolution/WPAD/WPAD.c"),
             Object(NonMatching, "revolution/WPAD/WPADHIDParser.c"),
             Object(Matching, "revolution/WPAD/WPADEncrypt.c"),
             Object(Matching, "revolution/WPAD/WPADMem.c"),
