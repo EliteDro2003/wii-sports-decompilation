@@ -9,6 +9,7 @@
 
 // Forward declarations
 class RPGolCameraBase;
+class RPGrpModel;
 struct RPGolVec3;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
@@ -65,6 +66,15 @@ public:
      * @brief Draws over the small view (empty)
      */
     void DrawSmall();
+
+    /**
+     * @brief Adds a model to a shadow texture
+     *
+     * @param idx Shadow texture (0-2)
+     * @param pModel Model that casts the shadow
+     * @param useMaterial Whether to draw it with its own material
+     */
+    static void AddShadowModel(int idx, RPGrpModel* pModel, BOOL useMaterial);
 
     void fn_80292678(RPGolCameraBase* pCamera);
 
