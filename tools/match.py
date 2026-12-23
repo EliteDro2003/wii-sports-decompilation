@@ -71,6 +71,11 @@ def resolve_unit(name: str) -> str:
     return hits[0]
 
 
+def source_ext(unit: str) -> str:
+    """.c for the C libraries, .cpp for everything else."""
+    return ".c" if os.path.exists(os.path.join(ROOT, "src", unit + ".c")) else ".cpp"
+
+
 def build_unit(*units: str) -> bool:
     """Builds our objects. Prints the compiler output and returns False on error."""
     for i in range(0, len(units), 100):  # Windows limits the command line
@@ -225,7 +230,7 @@ def score_variant(unit: str, fn: str, command: List[str], text: str, orig: str):
     with tempfile.TemporaryDirectory(prefix="try_") as tmp:
         # Same file name: the static initializer is named after it.
         name = os.path.basename(unit)
-        cpp = os.path.join(tmp, name + ".cpp")
+        cpp = os.path.join(tmp, name + source_ext(unit))
         with open(cpp, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         local = "src/" + os.path.dirname(unit)
@@ -245,7 +250,7 @@ def cmd_try(args):
     Variants are compiled in parallel from temporary copies. The source file is
     only written at the end, and only when a variant is better."""
     unit = resolve_unit(args.unit)
-    src = os.path.join(ROOT, "src", unit + ".cpp")
+    src = os.path.join(ROOT, "src", unit + source_ext(unit))
     ns: Dict[str, object] = {}
     with open(args.variants, encoding="utf-8") as f:
         exec(f.read(), ns)
