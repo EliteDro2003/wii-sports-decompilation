@@ -5,11 +5,6 @@
 #include <Pack/RPSports/RPGolScene/RPGolFieldManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolPlayerManager.h>
 
-// TODO: These belong to other units that have no header yet.
-extern "C" {
-BOOL fn_8028ED9C();
-}
-
 RPGolBallManager* RPGolBallManager::spInstance;
 
 static inline BOOL UpdateMax(f32* pMax, f32 value) {
@@ -128,7 +123,7 @@ void RPGolBallManager::Calc() {
     mpCurrentBall->CalcSound();
     mpCurrentBall->CalcEffect();
 
-    if (!fn_8028ED9C()) {
+    if (!RPGolCameraManager::IsFollowing()) {
         BOOL near =
             nw4r::math::VEC3DistSq(
                 &mpCurrentBall->GetPos(),
