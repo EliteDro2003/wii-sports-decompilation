@@ -366,22 +366,6 @@ void RPGolSequenceOnepat::Retry::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
 }
 
-/**
- * @brief Gets the score of the training, up to 1000
- */
-static inline int GetScore(const RPGolSequenceOnepat* pSequence) {
-    int base = pSequence->mClearNum * 90 + pSequence->mBallNum * 10;
-    int bonus = nw4r::ut::Max(
-        50 - RPGolPlayerManager::GetInstance()->GetPracticeNum() * 4, 0);
-    int score = base + bonus;
-    if (score < 0) {
-        score = 0;
-    } else if (score > 1000) {
-        score = 1000;
-    }
-    return score;
-}
-
 // NOTE: Not matching yet. Only the registers of pSequence, score and clearNum
 // differ. The order of the declarations and inline helpers did not fix it.
 void RPGolSequenceOnepat::End::Calc() {
@@ -400,7 +384,7 @@ void RPGolSequenceOnepat::End::Calc() {
 
     if (Step() && NextStep()) {
         RPGolSequenceOnepat* pSequence = GetSequence();
-        int score = GetScore(pSequence);
+        int score = pSequence->GetScore();
         int clearNum = pSequence->mClearNum;
         bool hasBest =
             RPSportsPlayerMgr::GetInstance()
@@ -415,6 +399,19 @@ void RPGolSequenceOnepat::End::Calc() {
         }
         EndTraining(score, clearNum, isPerfect);
     }
+}
+
+int RPGolSequenceOnepat::GetScore() const {
+    int base = mClearNum * 90 + mBallNum * 10;
+    int bonus = nw4r::ut::Max(
+        50 - RPGolPlayerManager::GetInstance()->GetPracticeNum() * 4, 0);
+    int score = base + bonus;
+    if (score < 0) {
+        score = 0;
+    } else if (score > 1000) {
+        score = 1000;
+    }
+    return score;
 }
 
 void RPGolSequenceOnepat::ShowShotInfo() {

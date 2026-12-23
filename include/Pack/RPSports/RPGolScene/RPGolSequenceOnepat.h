@@ -73,6 +73,10 @@ public:
     };
 
     /**
+     * @brief Gets the score of the training, up to 1000
+     */
+    int GetScore() const;
+    /**
      * @brief Shows the result of the shot
      */
     class Result : public RPGolPhaseBase {
