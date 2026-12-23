@@ -1,3 +1,5 @@
+#include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
+
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPGraphics/RPGrpCamera.h>
 #include <Pack/RPGraphics/RPGrpCaptureTexture.h>
@@ -12,7 +14,6 @@
 #include <Pack/RPGraphics/RPGrpView.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPKernel/RPSysHomeMenuMgr.h>
-#include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
 
