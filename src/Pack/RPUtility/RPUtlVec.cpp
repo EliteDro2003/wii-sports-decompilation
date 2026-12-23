@@ -253,3 +253,15 @@ f32 RPUtlMath::RandF(f32 max) {
     return max * (static_cast<f32>((std::rand() * RandU16()) % 32768) /
                   32767.0f);
 }
+
+// NOTE: The linker stripped this function, only its constants are left in
+// .sdata2. The name and the body are guesses.
+f32 RPUtlVecStripped(f32 x, int num) {
+    x = 2.0f * x - 1.0f;
+
+    if (x < 0.0f) {
+        x *= -1.0f;
+    }
+
+    return x * static_cast<f32>(num);
+}
