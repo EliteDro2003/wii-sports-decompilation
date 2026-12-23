@@ -9,7 +9,7 @@
  * parameters and the locals are guesses.
  */
 
-#define PI 3.141592f
+extern const f32 PI;
 
 #define DPD_MAX_X 1023
 #define DPD_MAX_Y 767
@@ -1467,3 +1467,5 @@ void __a1_3f_data_type(u8 port, u8* pReport) {
 }
 
 void __a1_unused_report(u8 port, u8* pReport) {}
+
+const f32 PI = 3.141592f;
