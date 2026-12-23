@@ -92,7 +92,7 @@ public:
     /**
      * @brief Draws the shadow on the floor
      */
-    void DrawShadow();
+    void DrawShadow() const;
     /**
      * @brief Shows or hides the models in the current view
      */
