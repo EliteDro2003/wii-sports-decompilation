@@ -18,7 +18,7 @@
 
 typedef void (*WPADReportHandler)(u8 port, u8* pReport);
 
-static const f32 PI = 3.141592f;
+const f32 PI = 3.141592f;
 
 u8 _devType[WPAD_MAX_CONTROLLERS];
 u8 _devMode[WPAD_MAX_CONTROLLERS];
@@ -133,6 +133,10 @@ void abortInitExtension(s32 chan, s32 result) {
     }
 }
 
+static s16 __joinDpdBits(int low, int high) {
+    return (s16)low | high;
+}
+
 void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
     static const s16 defaultX[] = {127, 127, 896, 896};
     static const s16 defaultY[] = {93, 674, 674, 93};
@@ -177,35 +181,27 @@ void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
                 pBuffer[offset + WPAD_DPD_CONFIG_BLOCK_CHECKSUM]) {
                 DEBUGPrint("Dpd Setting is ok.\n");
 
-                pStatus->obj[0].x = (s16)pReport[offset + 0] |
-                                    (pReport[offset + 2] & 0x30) << 4;
+                pStatus->obj[0].x = __joinDpdBits(pReport[offset + 0], (pReport[offset + 2] & 0x30) << 4);
                 pStatus->obj[0].y =
-                    DPD_MAX_Y - (s16)((s16)pReport[offset + 1] |
-                                      (pReport[offset + 2] & 0xC0) << 2);
+                    DPD_MAX_Y - __joinDpdBits(pReport[offset + 1], (pReport[offset + 2] & 0xC0) << 2);
                 pStatus->obj[0].size = p->defaultDpdSize;
                 pStatus->obj[0].traceId = 0;
 
-                pStatus->obj[1].x = (s16)pReport[offset + 3] |
-                                    (pReport[offset + 2] & 0x03) << 8;
+                pStatus->obj[1].x = __joinDpdBits(pReport[offset + 3], (pReport[offset + 2] & 0x03) << 8);
                 pStatus->obj[1].y =
-                    DPD_MAX_Y - (s16)((s16)pReport[offset + 4] |
-                                      (pReport[offset + 2] & 0x0C) << 6);
+                    DPD_MAX_Y - __joinDpdBits(pReport[offset + 4], (pReport[offset + 2] & 0x0C) << 6);
                 pStatus->obj[1].size = p->defaultDpdSize;
                 pStatus->obj[1].traceId = 1;
 
-                pStatus->obj[2].x = (s16)pReport[offset + 5] |
-                                    (pReport[offset + 7] & 0x30) << 4;
+                pStatus->obj[2].x = __joinDpdBits(pReport[offset + 5], (pReport[offset + 7] & 0x30) << 4);
                 pStatus->obj[2].y =
-                    DPD_MAX_Y - (s16)((s16)pReport[offset + 6] |
-                                      (pReport[offset + 7] & 0xC0) << 2);
+                    DPD_MAX_Y - __joinDpdBits(pReport[offset + 6], (pReport[offset + 7] & 0xC0) << 2);
                 pStatus->obj[2].size = p->defaultDpdSize;
                 pStatus->obj[2].traceId = 2;
 
-                pStatus->obj[3].x = (s16)pReport[offset + 8] |
-                                    (pReport[offset + 7] & 0x03) << 8;
+                pStatus->obj[3].x = __joinDpdBits(pReport[offset + 8], (pReport[offset + 7] & 0x03) << 8);
                 pStatus->obj[3].y =
-                    DPD_MAX_Y - (s16)((s16)pReport[offset + 9] |
-                                      (pReport[offset + 7] & 0x0C) << 6);
+                    DPD_MAX_Y - __joinDpdBits(pReport[offset + 9], (pReport[offset + 7] & 0x0C) << 6);
                 pStatus->obj[3].size = p->defaultDpdSize;
                 pStatus->obj[3].traceId = 3;
                 break;
@@ -784,9 +780,9 @@ void __parse_dpd_data(WPADStatus** ppStatus, u8 command, const u8* pData,
                 u8 y = pData[i * 3 + 1];
                 u8 extra = pData[i * 3 + 2];
 
-                (*ppStatus)->obj[i].x = (s16)x | (extra & 0x30) << 4;
+                (*ppStatus)->obj[i].x = __joinDpdBits(x, (extra & 0x30) << 4);
                 (*ppStatus)->obj[i].y =
-                    DPD_MAX_Y - (s16)((s16)y | (extra & 0xC0) << 2);
+                    DPD_MAX_Y - __joinDpdBits(y, (extra & 0xC0) << 2);
                 (*ppStatus)->obj[i].size = extra & 0x0F;
                 (*ppStatus)->obj[i].size =
                     (u8)(PI * ((f32)(*ppStatus)->obj[i].size *
@@ -815,13 +811,13 @@ void __parse_dpd_data(WPADStatus** ppStatus, u8 command, const u8* pData,
             u8 extra = pData[i / 2 * 5 + 2];
 
             if (i % 2 == 0) {
-                (*ppStatus)->obj[i].x = (s16)x | (extra & 0x30) << 4;
+                (*ppStatus)->obj[i].x = __joinDpdBits(x, (extra & 0x30) << 4);
                 (*ppStatus)->obj[i].y =
-                    DPD_MAX_Y - (s16)((s16)y | (extra & 0xC0) << 2);
+                    DPD_MAX_Y - __joinDpdBits(y, (extra & 0xC0) << 2);
             } else {
-                (*ppStatus)->obj[i].x = (s16)x | (extra & 0x03) << 8;
+                (*ppStatus)->obj[i].x = __joinDpdBits(x, (extra & 0x03) << 8);
                 (*ppStatus)->obj[i].y =
-                    DPD_MAX_Y - (s16)((s16)y | (extra & 0x0C) << 6);
+                    DPD_MAX_Y - __joinDpdBits(y, (extra & 0x0C) << 6);
             }
 
             if ((*ppStatus)->obj[i].x == DPD_MAX_X ||
@@ -1330,8 +1326,8 @@ static inline void __parseDpdEx(WPADStatusEx* pStatus, int index, const u8* pDat
     DPDObject* pObj = &pStatus->obj[index];
     DPDObjEx* pExp = &pStatus->exp[index];
 
-    pObj->x = (s16)pData[0] | (pData[2] & 0x30) << 4;
-    pObj->y = DPD_MAX_Y - (s16)((s16)pData[1] | (pData[2] & 0xC0) << 2);
+    pObj->x = __joinDpdBits(pData[0], (pData[2] & 0x30) << 4);
+    pObj->y = DPD_MAX_Y - __joinDpdBits(pData[1], (pData[2] & 0xC0) << 2);
     pExp->pixel = ((s16)(pData[7] << 8) | pData[8]) << 6;
     pExp->radius = pData[2] & 0x0F;
 
