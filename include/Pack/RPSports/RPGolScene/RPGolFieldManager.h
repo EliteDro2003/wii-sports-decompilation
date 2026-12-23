@@ -284,10 +284,10 @@ private:
     void UpdateGrid();
     void UpdateLight();
 
-    inline void SelectPin();
-    inline void SetupCupGrid();
-    inline void UpdateGridColor();
-    inline BOOL IsWindHidden() const;
+    void SelectPin();
+    void SetupCupGrid();
+    void UpdateGridColor();
+    BOOL IsWindHidden() const;
 
     RPGrpShadowTexture* mpShadows[SHADOW_NUM]; // at 0x4
     int mShadowTimer;            // at 0x10, frames until shadow 1 turns off
