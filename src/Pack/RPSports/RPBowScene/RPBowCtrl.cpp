@@ -242,7 +242,7 @@ extern const s32 lbl_804C5DC8;
 extern "C" {
 
 // Debug drawing helpers of RPUtlLytBase. The colors are packed RGBA words.
-void fn_801C38B8(const char* pText, u32 color, int center, f32 x, f32 y,
+void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
                  f32 scale);
 void fn_801C39CC(f32 x, f32 y);
 void fn_801C39E4();
@@ -892,28 +892,25 @@ void fn_80320EFC(RPBowAimState* pState) {
         a = 0.0f;
         s = (f32)std::sin(a);
         c = (f32)std::cos(a);
-        fn_801C38B8("0", 0xFFFFFFFF, 1, 80.0f * c + cx, 80.0f * s + cy,
-                    1.0f);
+        fn_801C38B8(80.0f * c + cx, 80.0f * s + cy, "0", 0xFFFFFFFF, 1, 1.0f);
         a = 1.570795f;
         s = (f32)std::sin(a);
         c = (f32)std::cos(a);
-        fn_801C38B8("90", 0xFFFFFFFF, 1, 80.0f * c + cx, 80.0f * s + cy - 5.0f,
+        fn_801C38B8(80.0f * c + cx, 80.0f * s + cy - 5.0f, "90", 0xFFFFFFFF, 1,
                     1.0f);
         a = -1.570795f;
         s = (f32)std::sin(a);
         c = (f32)std::cos(a);
-        fn_801C38B8("-90", 0xFFFFFFFF, 1, 80.0f * c + cx, 80.0f * s + cy,
-                    1.0f);
+        fn_801C38B8(80.0f * c + cx, 80.0f * s + cy, "-90", 0xFFFFFFFF, 1, 1.0f);
         a = -2.9670572f;
         s = (f32)std::sin(a);
         c = (f32)std::cos(a);
-        fn_801C38B8("-180", 0xFFFFFFFF, 1, 80.0f * c + cx, 80.0f * s + cy - 3.0f,
-                    1.0f);
+        fn_801C38B8(80.0f * c + cx, 80.0f * s + cy - 3.0f, "-180", 0xFFFFFFFF,
+                    1, 1.0f);
         a = 3.14159f;
         s = (f32)std::sin(a);
         c = (f32)std::cos(a);
-        fn_801C38B8("180", 0xFFFFFFFF, 1, 80.0f * c + cx, 80.0f * s + cy,
-                    1.0f);
+        fn_801C38B8(80.0f * c + cx, 80.0f * s + cy, "180", 0xFFFFFFFF, 1, 1.0f);
 
         for (int i = 0; i < 64; i++) {
             f32 a = 2.0f * (3.14159f * (i / 64.0f)) - 3.14159f;
@@ -963,7 +960,7 @@ void fn_80320EFC(RPBowAimState* pState) {
             }
             fn_801C39E4();
             std::sprintf(buf2, "P=%3.2f", col);
-            fn_801C38B8(buf2, 0xFFFF00FF, 0, x, y, 0.7f);
+            fn_801C38B8(x, y, buf2, 0xFFFF00FF, 0, 0.7f);
         }
 
         beginDrawLine__12RPUtlLytBaseFUliUc(0xFF80FF80, 16, 8);
@@ -978,9 +975,8 @@ void fn_80320EFC(RPBowAimState* pState) {
             f32 x = sx * (10.0f * pState->pSwing->track.twist) + x0;
             fn_801C3B94(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
             std::sprintf(buf3, "%3.2f", 10.0f * pState->pSwing->track.twist);
-            fn_801C38B8(buf3, 0xFFFF00FF, 1,
-                        sx * (10.0f * pState->pSwing->track.twist) + x0,
-                        36.0f + y0, 1.0f);
+            fn_801C38B8(sx * (10.0f * pState->pSwing->track.twist) + x0,
+                        36.0f + y0, buf3, 0xFFFF00FF, 1, 1.0f);
 
             beginDrawLine__12RPUtlLytBaseFUliUc(0xFFFFFF00, 16, 8);
             for (int i = 0; i < 16; i++) {
@@ -995,10 +991,10 @@ void fn_80320EFC(RPBowAimState* pState) {
             fn_801C3B94(0xFFFF00FF, 8, x0 - 20.0f, y0 - sy * v, x0 + w,
                         y0 - sy * v);
             std::sprintf(buf3, "%3.2f", v);
-            fn_801C38B8(buf3, 0xFFFF00FF, 1, x0 - 42.0f, y0 - sy * v, 1.0f);
+            fn_801C38B8(x0 - 42.0f, y0 - sy * v, buf3, 0xFFFF00FF, 1, 1.0f);
             std::sprintf(buf3, "\x83\x70\x83\x8F\x81\x5B:%3.2f",
                          pState->pSwing->track.speed);
-            fn_801C38B8(buf3, 0xFFFF00FF, 1, 0.8f * w + x0, y0 - 30.0f, 1.0f);
+            fn_801C38B8(0.8f * w + x0, y0 - 30.0f, buf3, 0xFFFF00FF, 1, 1.0f);
         }
 
         if (pState->pSwing->track.isSideReady &&
@@ -1007,8 +1003,8 @@ void fn_80320EFC(RPBowAimState* pState) {
                 buf3,
                 "\x83\x58\x83\x67\x83\x8C\x81\x5B\x83\x67\x90\xAC\x97\xA7:%5.2f",
                 GetStraightRate(10.0f * pState->pSwing->track.twist));
-            fn_801C38B8(buf3, 0xFF40FF40, 1, w / 2.0f + x0,
-                        y0 - h / 2.0f - 80.0f, 1.0f);
+            fn_801C38B8(w / 2.0f + x0, y0 - h / 2.0f - 80.0f, buf3, 0xFF40FF40,
+                        1, 1.0f);
             f32 y =
                 y0 - sy * (10.0f * GetStraightRate(10.0f * pState->pSwing->track.twist));
             fn_801C3B94(0xFF40FF40, 8, x0 - 20.0f, y, x0 + w, y);
@@ -1040,14 +1036,14 @@ void fn_80320EFC(RPBowAimState* pState) {
             f32 x = sx * pState->pSwing->track.speed + x0;
             fn_801C3B94(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
             std::sprintf(buf1, "%3.2f", pState->pSwing->track.speed);
-            fn_801C38B8(buf1, 0xFFFF00FF, 1,
-                        sx * pState->pSwing->track.speed + x0, 36.0f + y0, 1.0f);
+            fn_801C38B8(sx * pState->pSwing->track.speed + x0, 36.0f + y0, buf1,
+                        0xFFFF00FF, 1, 1.0f);
 
             f32 v = GetSpeedValue(pState->pSwing->track.speed);
             fn_801C3B94(0xFFFF00FF, 8, x0 - 20.0f, y0 - sy * v, x0 + w,
                         y0 - sy * v);
             std::sprintf(buf1, "%3.2f", v);
-            fn_801C38B8(buf1, 0xFFFF00FF, 1, x0 - 42.0f, y0 - sy * v, 1.0f);
+            fn_801C38B8(x0 - 42.0f, y0 - sy * v, buf1, 0xFFFF00FF, 1, 1.0f);
         }
     }
 
@@ -1063,32 +1059,33 @@ void fn_80320EFC(RPBowAimState* pState) {
         std::sprintf(buf0,
                      "\x96\xCA\x90\xCF\x31:%3.2f  \x96\xCA\x90\xCF\x32:%3.2f",
                      lbl_804BF9B0[0], lbl_804BF9B0[1]);
-        fn_801C38B8(buf0, 0xFFFFFFFF, 0, 570.0f, 400.0f, 1.0f);
+        fn_801C38B8(570.0f, 400.0f, buf0, 0xFFFFFFFF, 0, 1.0f);
         f32 b = pState->pSwing->track.maxPositiveX;
         f32 a = pState->pSwing->track.maxNegativeX;
         std::sprintf(buf0, "-:%3.2f%%", a / (a + b));
-        fn_801C38B8(buf0, 0xFFFFFFFF, 0, 570.0f, 420.0f, 1.0f);
+        fn_801C38B8(570.0f, 420.0f, buf0, 0xFFFFFFFF, 0, 1.0f);
 
         if (pState->work.judge == 1) {
-            fn_801C38B8("\x90\xE2\x91\xCE\x81\x40\x89\x45", 0xFFFFFFFF, 0,
-                        570.0f, 440.0f, 1.0f);
+            fn_801C38B8(570.0f, 440.0f, "\x90\xE2\x91\xCE\x81\x40\x89\x45",
+                        0xFFFFFFFF, 0, 1.0f);
         }
         if (pState->work.judge == 2) {
-            fn_801C38B8("\x90\xE2\x91\xCE\x81\x40\x8D\xB6", 0xFFFFFFFF, 0,
-                        570.0f, 440.0f, 1.0f);
+            fn_801C38B8(570.0f, 440.0f, "\x90\xE2\x91\xCE\x81\x40\x8D\xB6",
+                        0xFFFFFFFF, 0, 1.0f);
         }
         if (pState->work.judge == 3) {
-            fn_801C38B8("\x89\x89\x8F\x6F\x81\x40\x89\x45", 0xFFFFFFFF, 0,
-                        570.0f, 440.0f, 1.0f);
+            fn_801C38B8(570.0f, 440.0f, "\x89\x89\x8F\x6F\x81\x40\x89\x45",
+                        0xFFFFFFFF, 0, 1.0f);
         }
         if (pState->work.judge == 4) {
-            fn_801C38B8("\x89\x89\x8F\x6F\x81\x40\x8D\xB6", 0xFFFFFFFF, 0,
-                        570.0f, 440.0f, 1.0f);
+            fn_801C38B8(570.0f, 440.0f, "\x89\x89\x8F\x6F\x81\x40\x8D\xB6",
+                        0xFFFFFFFF, 0, 1.0f);
         }
         if (pState->work.judge == 5) {
-            fn_801C38B8("\x82\x77\x83\x8C\x81\x5B\x83\x67\x82\xC5\x83\x41"
+            fn_801C38B8(570.0f, 440.0f,
+                        "\x82\x77\x83\x8C\x81\x5B\x83\x67\x82\xC5\x83\x41"
                         "\x83\x45\x83\x67",
-                        0xFFFFFFFF, 0, 570.0f, 440.0f, 1.0f);
+                        0xFFFFFFFF, 0, 1.0f);
         }
     }
 }

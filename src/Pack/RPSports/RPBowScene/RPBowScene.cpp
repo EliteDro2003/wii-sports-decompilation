@@ -625,14 +625,12 @@ void RPBowScene::OnReset() {
         if (RPSportsStaticMem::instance()->GetMode() == 0 ||
             RPSportsStaticMem::instance()->GetMode() == 1) {
             mPlayerNum = 1;
-            // TODO: the instructions match, but the original keeps the mode in
-            // r3 and this keeps it in r0. Testing for mode 1 in the else branch
-            // fixes the register and adds two instructions. "= mode == 0" in the
-            // else branch fixes it too, but is not folded to 0. About 65 forms
-            // of the test, the getter and the two setters gave nothing else.
-            // A later round of 50: the mode in a local, tested with "== 0" and
-            // "else if != 0", fixes every register but leaves one extra beq.
-            if (RPSportsStaticMem::instance()->GetMode() == 0) {
+            // The first store does nothing, but the original keeps the mode in the
+            // register that it needs. A guess: no form without such a store
+            // matches (about 190 tried by hand, and a search).
+            s32 mode = RPSportsStaticMem::instance()->GetMode();
+            if (mode == 0) {
+                mIsTraining = mode;
                 mIsTraining = true;
             } else {
                 mIsTraining = false;
