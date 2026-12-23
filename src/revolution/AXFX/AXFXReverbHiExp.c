@@ -150,8 +150,9 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
     s32* pOutL;
     s32* pOutR;
     s32* pOutS;
-    f32 lpfGain, fusedGain, crosstalk;
     f32 input, early, sum, line, value;
+    f32 lpfCoef, allpassCoef, lpfGain, fusedGain, crosstalk;
+    f32* pLine;
     u32 i, j, k;
 
     if (fx->active) {
@@ -176,8 +177,10 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
     }
 
     lpfGain = 1.0f - fx->lpfCoef;
+    lpfCoef = fx->lpfCoef;
     fusedGain = 0.6f * fx->fusedGain;
     crosstalk = 0.5f * fx->crosstalk;
+    allpassCoef = fx->allpassCoef;
 
     for (i = 0; i < AX_SAMPLES_PER_FRAME; i++) {
         for (k = 0; k < CHANNELS; k++) {
@@ -200,26 +203,28 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
 
             sum = 0.0f;
             for (j = 0; j < COMB_FILTERS; j++) {
-                line = fx->combLine[k][j][fx->combPos[j]];
-                fx->combLine[k][j][fx->combPos[j]] =
+                pLine = fx->combLine[k][j];
+                line = pLine[fx->combPos[j]];
+                pLine[fx->combPos[j]] =
                     value + line * fx->combCoef[j];
                 sum += line;
             }
 
             for (j = 0; j < ALLPASS_FILTERS; j++) {
-                line = fx->allpassLine[k][j][fx->allpassPos[j]];
-                value = sum + line * fx->allpassCoef;
-                fx->allpassLine[k][j][fx->allpassPos[j]] = value;
-                sum = line - value * fx->allpassCoef;
+                pLine = fx->allpassLine[k][j];
+                line = pLine[fx->allpassPos[j]];
+                value = sum + line * allpassCoef;
+                pLine[fx->allpassPos[j]] = value;
+                sum = line - value * allpassCoef;
             }
 
             fx->lastLpfOut[k] =
-                lpfGain * sum + fx->lpfCoef * fx->lastLpfOut[k];
+                lpfGain * sum + lpfCoef * fx->lastLpfOut[k];
 
             line = fx->lastAllpassLine[k][fx->lastAllpassPos[k]];
-            value = fx->lastLpfOut[k] + line * fx->allpassCoef;
+            value = fx->lastLpfOut[k] + line * allpassCoef;
             fx->lastAllpassLine[k][fx->lastAllpassPos[k]] = value;
-            output[k] = line - value * fx->allpassCoef;
+            output[k] = line - value * allpassCoef;
 
             if (++fx->lastAllpassPos[k] >= fx->lastAllpassLength[k]) {
                 fx->lastAllpassPos[k] = 0;
