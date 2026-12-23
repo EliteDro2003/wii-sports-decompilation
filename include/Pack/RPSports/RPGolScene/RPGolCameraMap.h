@@ -3,10 +3,12 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPSports/RPGolScene/RPGolCameraBase.h>
-#include <Pack/RPAudio/RPSndActor2D.h>
 
 //! @addtogroup rp_gol
 //! @{
+
+// Forward declarations
+class RPGolSystemSound;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -28,28 +30,28 @@ public:
      */
     void SetupShot(int player);
     /**
-     * @brief Stops the zoom at the start
+     * @brief Starts the camera without waiting for the zoom
      */
-    void Stop();
+    void StartZoomed();
     /**
-     * @brief Shows the whole area around the ball at once
+     * @brief Starts the camera
      */
-    void Finish();
+    void StartZoom();
     /**
-     * @brief Tests whether the zoom has started
+     * @brief Tests whether the camera has been started
      */
-    BOOL IsStart() const;
+    BOOL IsStarted() const;
 
 private:
-    //! Frames before the zoom starts
+    //! Frames before the zoom
     enum { WAIT_FRAME = 40 };
 
-    bool mIsZoom;          // at 0x48
-    int mWait;             // at 0x4C
-    f32 mZoomRate;         // at 0x50
-    f32 mHoleScale;        // at 0x54
-    f32 mBallScale;        // at 0x58
-    TRPSndActor2D<5, 5>* mpSound; // at 0x5C
+    bool mIsZoom;     // at 0x48, zoom in on the area between ball and pin
+    int mWait;        // at 0x4C, more than WAIT_FRAME until the camera starts
+    f32 mZoomRate;    // at 0x50
+    f32 mHoleScale;   // at 0x54
+    f32 mBallScale;   // at 0x58
+    RPGolSystemSound* mpSound; // at 0x5C
 };
 
 //! @}

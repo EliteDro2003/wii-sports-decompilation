@@ -52,7 +52,8 @@ public:
 
 public:
     // TODO: not mapped yet
-    char unk4[0x37 - 0x4]; // at 0x4
+    char unk4[0x36 - 0x4]; // at 0x4
+    bool mIsMapZoomed;     // at 0x36, the map has zoomed in on the green
     bool mIsHoleOut;       // at 0x37
     char unk38[0x40 - 0x38];
     RPGolVec2 mShotDir;    // at 0x40, direction of the shot on the ground
@@ -60,7 +61,8 @@ public:
     RPGolVec3 mBallPos; // at 0x54, start of the shot
     char unk60[0x6C - 0x60];
     u16 mGroundAttr; // at 0x6C, ground attribute under the ball
-    char unk6E[0x78 - 0x6E];
+    char unk6E[0x74 - 0x6E];
+    f32 unk74;             // at 0x74
     int mScore;            // at 0x78, strokes on the current hole
     int unk7C;             // at 0x7C
     bool unk80;            // at 0x80, selects the first model of the clubs
