@@ -118,6 +118,18 @@ public:
      */
     void ResetAlpha();
 
+    // NOTE: Name is a guess (RPGolTree).
+    /**
+     * @brief Lowers the target alpha of this frame
+     *
+     * @param alpha Highest alpha to allow
+     */
+    void LimitAlpha(int alpha) {
+        if (alpha < mTargetAlpha) {
+            mTargetAlpha = alpha;
+        }
+    }
+
     RPGrpScreen* GetMainScreen() const {
         return mpMainScreen;
     }
