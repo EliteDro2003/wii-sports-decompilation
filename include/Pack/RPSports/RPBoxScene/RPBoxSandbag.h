@@ -109,45 +109,14 @@ public:
     }
 
 public:
-    Bag* mpBags[BAG_MAX]; // at 0x20
-    Bag* mpCurrent;       // at 0x30
+    Bag* mpBags[BAG_MAX];             // at 0x20
+    Bag* mpCurrent;                   // at 0x30
     GXColor mShadowColor;             // at 0x34
     RPBoxStateMgr<EState> mStateMgr;  // at 0x38
     RPBoxStateMgr<EGuide> mGuideMgr;  // at 0x58
 
-    // NOTE: The order of the virtual tables needs these classes inside RPBoxSandbag,
-    // after its states.
-    /**
-     * @brief Members of BagCollider
-     * @details The original sets the members before the virtual table, so they are
-     * in a base class. Its own table is not in the game.
-     */
-    class BagColliderBase : public RPUtlCollider {
-    public:
-        BagColliderBase(RPUtlRigidCollider* pRigid, Bag* pBag,
-                                 u8 no)
-            : mpRigid(pRigid), mpBag(pBag), mNo(no) {}
-
-    protected:
-        RPUtlRigidCollider* mpRigid; // at 0x60
-        Bag* mpBag;      // at 0x64
-        u8 mNo;                      // at 0x68
-    };
-
-    /**
-     * @brief Collision sphere of a sandbag
-     */
-    class BagCollider : public BagColliderBase {
-    public:
-        BagCollider(RPUtlRigidCollider* pRigid, Bag* pBag,
-                             u8 no)
-            : BagColliderBase(pRigid, pBag, no) {}
-
-        virtual void VF_0xC();
-        virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                           f32 step);
-    };
-
+    // NOTE: The order of the virtual tables needs the classes nested like this,
+    // each after the states of the outer class.
     /**
      * @brief One sandbag
      */
@@ -198,7 +167,7 @@ public:
 
     public:
         Bag(RPBoxSandbag* pParent, u8 no);
-        // Implicit destructor, at 0x8
+        virtual ~Bag() {} // at 0x8
 
         virtual void EditWorldMtx(RPGrpModel* pModel); // at 0x14
 
@@ -264,6 +233,37 @@ public:
         RPGrpModel* mpModels[TYPE_MAX][EModel_Max]; // at 0x10
         RPGrpShadowTexture* mpShadow;              // at 0x28
         RPBoxStateMgr<EState> mStateMgr;           // at 0x2C
+
+        /**
+         * @brief Members of Collider
+         * @details The original sets the members before the virtual table, so
+         * they are in a base class. Its own table is not in the game.
+         */
+        class ColliderBase : public RPUtlCollider {
+        public:
+            ColliderBase(RPUtlRigidCollider* pRigid, Bag* pBag, u8 no)
+                : mpRigid(pRigid), mpBag(pBag), mNo(no) {}
+
+        protected:
+            RPUtlRigidCollider* mpRigid; // at 0x60
+            Bag* mpBag;                  // at 0x64
+            u8 mNo;                      // at 0x68
+        };
+
+        /**
+         * @brief Collision sphere of a sandbag
+         */
+        class Collider : public ColliderBase {
+        public:
+            Collider(RPUtlRigidCollider* pRigid, Bag* pBag, u8 no)
+                : ColliderBase(pRigid, pBag, no) {}
+
+            virtual void VF_0xC();
+            virtual void OnHit(RPUtlCollider* pOther,
+                               const RPUtlColliderHit* pHit, f32 step);
+        };
+
+    public:
         RPBoxSpring* mpSprings[SPRING_MAX];        // at 0x4C
         RPUtlRigid* mpAnchor;                      // at 0x54
         char unk58[0x88 - 0x58];
@@ -289,7 +289,7 @@ public:
 };
 
 typedef RPBoxSandbag::Bag RPBoxSandbagBag;
-typedef RPBoxSandbag::BagCollider RPBoxSandbagCollider;
+typedef RPBoxSandbag::Bag::Collider RPBoxSandbagCollider;
 
 //! @}
 

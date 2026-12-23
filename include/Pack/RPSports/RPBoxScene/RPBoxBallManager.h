@@ -125,8 +125,8 @@ public:
     Ball* mpBalls[BALL_MAX];       // at 0x24
     RPBoxStateMgr<EState> mStateMgr;    // at 0x224
 
-    // NOTE: The order of the virtual tables needs these classes inside the manager,
-    // after its states.
+    // NOTE: The order of the virtual tables needs these classes inside the
+    // manager, after its states.
     /**
      * @brief One ball of the ball throwing training
      */

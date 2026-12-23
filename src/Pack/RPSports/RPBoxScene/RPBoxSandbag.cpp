@@ -16,9 +16,6 @@
 
 #include <nw4r/math.h>
 
-// TODO: The vtables come out in another order than in the original, and the
-// constant 10.0f comes too late. Reversing the functions and building with
-// -inline deferred changed none of this, and no function got better.
 
 // NOTE: The names of the types, variables and inline functions in this file
 // are guesses.
@@ -109,7 +106,7 @@ inline void SetAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3* pX,
     }
 }
 
-void RPBoxSandbag::BagCollider::OnHit(RPUtlCollider* pOther,
+void RPBoxSandbag::Bag::Collider::OnHit(RPUtlCollider* pOther,
                                  const RPUtlColliderHit* pHit, f32 step) {
     const RPBoxColliderInfo* pInfo =
         static_cast<RPBoxColliderInfo*>(pOther->GetUserData());
@@ -147,7 +144,7 @@ void RPBoxSandbag::BagCollider::OnHit(RPUtlCollider* pOther,
     }
 }
 
-void RPBoxSandbag::BagCollider::VF_0xC() {
+void RPBoxSandbag::Bag::Collider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Sandbag;
     pInfo->no = mpBag->mNo;
