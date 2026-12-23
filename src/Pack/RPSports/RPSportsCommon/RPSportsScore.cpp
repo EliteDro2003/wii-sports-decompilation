@@ -37,8 +37,6 @@ void RPSportsScore::SetValue(int idx, s32 value) {
     mValues[idx] = value;
 }
 
-// TODO: 6 lines differ; the original loads mSport and mValues[idx] after the
-// register saves.
 bool RPSportsScore::GetString(int idx, wchar_t* pBuffer, u32 maxLen,
                               bool half) {
     s32 value = mValues[idx];
@@ -76,19 +74,28 @@ bool RPSportsScore::GetString(int idx, wchar_t* pBuffer, u32 maxLen,
     return singular;
 }
 
+// NOTE: Only one extra store is left: ours also writes the vtable of the copy.
+// The original keeps the overwritten sport, mode and game of the new score but
+// has no vtable store. A nested struct for these three gives an exact match
+// here, but it breaks Sort and RPSportsMedalScoreData::GetScore.
 bool RPSportsScore::Compare(const RPSportsScore& rOld,
                             const RPSportsScore& rNew, RPSportsScore* pBest) {
     bool update = false;
 
-    // TODO: the original keeps every store to tmp (b's fields, then a's)
-    // but no vtable store; neither the copy nor this form gives that.
-    RPSportsScore tmp;
-    tmp = rNew;
+    RPSportsScore copy = rNew;
+    RPSportsScore& tmp = copy;
     tmp.mSport = rOld.mSport;
     tmp.mMode = rOld.mMode;
     tmp.mGame = rOld.mGame;
 
     switch (tmp.mSport) {
+    case 1:
+    case 3:
+    case 4:
+        if (rOld.mValues[0] < tmp.mValues[0]) {
+            update = true;
+        }
+        break;
     case 0:
         if (tmp.mMode == 0 && tmp.mGame == 0) {
             if (rOld.mValues[0] < tmp.mValues[0]) {
@@ -98,13 +105,6 @@ bool RPSportsScore::Compare(const RPSportsScore& rOld,
                 update = true;
             }
         } else if (rOld.mValues[0] < tmp.mValues[0]) {
-            update = true;
-        }
-        break;
-    case 1:
-    case 3:
-    case 4:
-        if (rOld.mValues[0] < tmp.mValues[0]) {
             update = true;
         }
         break;
@@ -190,4 +190,10 @@ f32 RPSportsScore::ConvertDistance(f32 meters) {
         meters = 3.28084f * meters;
     }
     return meters;
+}
+
+// NOTE: The linker stripped this function, only its constants are left in
+// .sdata2. The name and the body are guesses.
+f32 RPSportsScoreStripped(f32 x) {
+    return x * 300.0f / 1000.0f;
 }
