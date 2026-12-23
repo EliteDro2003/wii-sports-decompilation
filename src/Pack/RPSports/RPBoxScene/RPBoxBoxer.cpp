@@ -27,16 +27,40 @@ inline RPBoxArm* RPBoxArm::GetOther() const {
 }
 
 /**
- * @brief Raises a value to the third power
+ * @brief Blends two vectors
  */
-inline f32 Pow3(f32 x) {
-    return x * (x * x);
+inline void RPBoxVec3Lerp(nw4r::math::VEC3* pOut, f32 ratio,
+                          const nw4r::math::VEC3& rFrom,
+                          const nw4r::math::VEC3& rTo) {
+    if (0.0f == ratio) {
+        *pOut = rFrom;
+    } else if (1.0f == ratio) {
+        *pOut = rTo;
+    } else {
+        pOut->x = rFrom.x + ratio * (rTo.x - rFrom.x);
+        pOut->y = rFrom.y + ratio * (rTo.y - rFrom.y);
+        pOut->z = rFrom.z + ratio * (rTo.z - rFrom.z);
+    }
 }
 
-inline f32 GetShake(f32 frame) {
-    f32 ratio = RPBoxGetRatio(frame, 0.0f, 10.0f);
-    return 1.0f - ratio * (ratio * ratio);
+/**
+ * @brief Raises a value to the fourth power
+ */
+inline f32 Pow4(f32 x) {
+    return x * (x * (x * x));
 }
+
+/**
+ * @brief Blends two poses
+ *
+ * @param[out] pOut Blended pose
+ * @param pFrom Pose at zero
+ * @param pTo Pose at one
+ * @param posRatio Blend ratio of the position
+ * @param rotRatio Blend ratio of the rotation
+ */
+void RPBoxLerpPose(RPBoxPose* pOut, const RPBoxPose* pFrom,
+                   const RPBoxPose* pTo, f32 posRatio, f32 rotRatio);
 
 /******************************************************************************
  *
@@ -78,8 +102,9 @@ void RPBoxBodyPart::Calc() {
     }
 
     case EShake_Start: {
-        f32 ratio = RPBoxGetRatio(frame, 0.0f, 10.0f);
-        mShake = 1.0f - ratio * (ratio * ratio);
+        // The original rounds the ratio, so it seems to be a double
+        f64 ratio = RPBoxGetRatio(frame, 0.0f, 10.0f);
+        mShake = 1.0f - Pow4(ratio);
         if (mShake <= 0.0f) {
             mShake = 0.0f;
             mShakeMgr.ChangeState(EShake_End);
@@ -311,6 +336,251 @@ void RPBoxArm::VF_0x14() {
 
     mPosRatio = mRotRatio = mPunchRatio = unk164 = 0.0f;
     mPunchMgr.Reset(EPunch_Guard);
+}
+
+/**
+ * @brief Keeps a value between -1 and 1
+ */
+inline void ClampUnit(f32* pValue) {
+    if (*pValue < -1.0f) {
+        *pValue = -1.0f;
+    } else if (*pValue > 1.0f) {
+        *pValue = 1.0f;
+    }
+}
+
+// NOTE: Close, but not matching. What is left are registers (isFree and what
+// follows it), how the side of the main hand is tested, and two reloads of
+// mFlags2 and unk3CC.
+void RPBoxArm::Calc() {
+    RPBoxWeave* pWeave;
+    RPBoxBoxer* pBoxer = mpBoxer;
+    RPBoxArmInput input = pBoxer->mInputs[mSide];
+
+    RPBoxBodyPart::Calc();
+
+    switch (mpBoxer->unk70) {
+    case 2: {
+        input.flags = 0;
+        break;
+    }
+
+    case 4: {
+        input.flags = 0;
+        input.tilt.x = input.tilt.y = input.tilt.z = 0.0f;
+        break;
+    }
+
+    case 0:
+    case 1:
+    case 3: {
+        break;
+    }
+    }
+
+    mFlags2 &= ~(EFlag2_18 | EFlag2_19 | EFlag2_20 | EFlag2_21);
+
+    pWeave = mpBoxer->mpWeave;
+    mpTiltHistory->get(8);
+
+    mFlags2 |= EFlag2_20;
+    if (mSmoothTilt.y <= pBoxer->unk2E4.y &&
+        -gRPBoxSideSigns[mSide] * mSmoothTilt.x >= pBoxer->unk2E4.x) {
+        mFlags2 |= EFlag2_19 | EFlag2_21;
+        mFlags2 &= ~EFlag2_20;
+    }
+
+    switch (mpBoxer->mActionMgr.GetState()) {
+    case 4: {
+        if (0.0f == mpBoxer->mActionMgr.GetFrame()) {
+            mPunchMgr.Reset(EPunch_Guard);
+            mPunch.Cancel();
+        }
+        break;
+    }
+
+    case 10: {
+        if (mActionMgr.GetState() != EAction_8 &&
+            mActionMgr.GetState() != EAction_9) {
+            mActionMgr.ChangeState(EAction_9);
+            mPunchMgr.ChangeState(EPunch_14);
+        }
+        break;
+    }
+
+    case 2: {
+        break;
+    }
+    }
+
+    mTiltMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+    f32 frame = mTiltMgr.GetFrame();
+
+    switch (mTiltMgr.GetState()) {
+    case ETilt_Free: {
+        if (0.0f == frame) {
+            mFixedRatio = 0.0f;
+            mFixedTilt = RPUtlDohMath::VEC3_ZERO;
+        }
+        mPosRate = mRotRate = 1.0f;
+        break;
+    }
+
+    case ETilt_1: {
+        if (0.0f == frame) {
+            mFixedRatio = 1.0f;
+            mFixedTilt.x = gRPBoxSideSigns[mSide];
+            mFixedTilt.y = 0.0f;
+            mFixedTilt.z = 0.0f;
+        }
+        break;
+    }
+
+    case ETilt_2: {
+        if (0.0f == frame) {
+            mFixedRatio = 1.0f;
+            mFixedTilt.x = gRPBoxSideSigns[mSide];
+            mFixedTilt.y = 0.0f;
+            mFixedTilt.z = 0.0f;
+        }
+        mPosRate = mRotRate = 1.0f;
+        if (mpBoxer->mActionMgr.GetState() != 2) {
+            mTiltMgr.ChangeState(ETilt_Free);
+        }
+        break;
+    }
+    }
+
+    if (mPunchMgr.GetState() == EPunch_8) {
+        mRotRate = pBoxer->unk378;
+        mPosRate = pBoxer->unk37C;
+    } else if (mPunchMgr.GetState() == EPunch_7) {
+    } else if (mPunchMgr.GetState() == EPunch_13) {
+        mRotRate = pBoxer->unk3B0;
+        mPosRate = pBoxer->unk3B4;
+    } else if (mActionMgr.GetState() == EAction_Punch) {
+        mPosRate = pBoxer->unk240;
+    }
+
+    CalcTargets(mTargets);
+
+    if (input.flags & RPBoxArmInput::EFlag_Punch) {
+        if (IsState(EIs_CanPunch)) {
+            int kind;
+            BOOL isFree = TRUE;
+            if (mpBoxer->unk70 != 1 &&
+                mPunch.mStateMgr.GetState() == RPBoxPunch::EState_Wait) {
+                isFree = FALSE;
+            }
+
+            if (isFree) {
+                kind = 5;
+            } else if (input.flags & RPBoxArmInput::EFlag_CloseA) {
+                kind = 4;
+                if (mFlags2 & EFlag2_19) {
+                    kind = 3;
+                }
+            } else if (input.flags & RPBoxArmInput::EFlag_CloseB) {
+                if (mFlags2 & EFlag2_20) {
+                    kind = 4;
+                } else {
+                    kind = 3;
+                }
+            } else {
+                kind = 1;
+                if (mFlags2 & EFlag2_21) {
+                    kind = 2;
+                }
+            }
+
+            f32 one = 1.0f;
+            u16 combo = mpBoxer->mpCombination->GetCount();
+            f32 ratio = mpBoxer->mpCombination->GetTimeRatio();
+            if (combo != 0 && mSide == mpBoxer->mpCombination->GetSide()) {
+                combo = 0;
+                ratio = 0.0f;
+            }
+
+            if (!isFree) {
+                RPBoxVec3Lerp(&mTargetPose.pos, ratio, mTargets[0],
+                              mTargets[1]);
+            } else {
+                mTargetPose.pos = mTargets[2];
+            }
+
+            mPunch.Start(kind, &mSmoothTilt, &mGuardPos, &mTargetPose,
+                         &mpBoxer->mMtx, mSide == mpBoxer->GetMainSide(),
+                         combo, input.power, one, mpBoxer->unk108);
+            mActionMgr.ChangeState(EAction_Punch);
+            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_0,
+                                        mPunch.GetPower());
+        } else if (mActionMgr.GetState() == EAction_Punch) {
+            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_1,
+                                        mPunch.GetPower());
+        }
+    }
+
+    if (input.flags & RPBoxArmInput::EFlag_Special) {
+        if (mActionMgr.GetState() == EAction_9) {
+            mActionMgr.ChangeState(EAction_8);
+        }
+    }
+
+    if (IsState(EIs_7) && mActionMgr.GetState() == EAction_Guard) {
+        mActionMgr.ChangeState(EAction_5);
+    }
+
+    nw4r::math::VEC3 tilt(input.tilt.x, input.tilt.z, input.tilt.z);
+    tilt.x = RPBoxLerp(mFixedRatio, tilt.x, mFixedTilt.x);
+    tilt.y = RPBoxLerp(mFixedRatio, tilt.y, mFixedTilt.y);
+    tilt.z = RPBoxLerp(mFixedRatio, tilt.z, mFixedTilt.z);
+
+    f32 rate = input.flags & RPBoxArmInput::EFlag_8 ? 1.0f : 0.0f;
+    if (mpBoxer->unk3CC != 0.0f) {
+        rate = 0.0f;
+    }
+    mpBoxer->mpWeave->SetTilt(mSide, &tilt, &input.tilt, rate);
+
+    mTilt = tilt;
+    mTilt.y = RPBoxLerp(RPBoxGetRatio(tilt.y, -0.8f, 1.0f), -1.0f, 1.0f);
+    mAngle = mTilt;
+    ClampUnit(&mTilt.x);
+    ClampUnit(&mTilt.z);
+    ClampUnit(&mAngle.x);
+    ClampUnit(&mAngle.y);
+    ClampUnit(&mAngle.z);
+
+    if (mFlags2 & EFlag2_2) {
+        mActionMgr.ChangeState(EAction_7);
+        mFlags2 &= ~EFlag2_2;
+    }
+    mFlags2 &= ~EFlag2_4;
+
+    nw4r::math::VEC3 shoulder = mpBoxer->mGuardParam.shoulder;
+    mShoulderPos = shoulder;
+    mShoulderPos.x = gRPBoxSideSigns[mSide] * shoulder.x +
+                     pWeave->unk44.z * pBoxer->unk264.z;
+    mShoulderPos.z += pWeave->unk44.x * pBoxer->unk264.x +
+                      pWeave->unk44.y * pBoxer->unk264.y;
+
+    RPBoxPosture* pPosture = mpBoxer->mpPosture;
+    nw4r::math::VEC3Add(&mShoulderPos, &mShoulderPos, &pPosture->unk20C);
+    PSMTXMultVec(pPosture->unk34, mShoulderPos, mShoulderPos);
+
+    RPBoxPose pose;
+    CalcGuardPose(&pose);
+    RPBoxLerpPose(&mLocalPose, &mLocalPose, &pose,
+                  mPosRate * (pBoxer->unk208 * RP_DEBUG_STUB_7::GetFrameStep()),
+                  mRotRate *
+                      (pBoxer->unk20C * RP_DEBUG_STUB_7::GetFrameStep()));
+
+    nw4r::math::MTX34Mult(&mGuardPose.mtx, &mpBoxer->mpPosture->unk34,
+                          &mLocalPose.mtx);
+    nw4r::math::VEC3Add(&mGuardPose.pos, &mShoulderPos, &mLocalPose.pos);
+
+    RPBoxVec3Lerp(&mSmoothTilt, pBoxer->unk210, mSmoothTilt, mTilt);
+    CalcGuardPos(&mGuardPos, &mSmoothTilt);
+    nw4r::math::VEC3Add(&mGuardPos, &mShoulderPos, &mGuardPos);
 }
 
 void RPBoxArm::VF_0x1C() {
@@ -582,6 +852,7 @@ void RPBoxArm::SetHitFlag(u32 flag) {
     unk13C |= flag;
 }
 
+// NOTE: Only the load of the vtable of pArm is one instruction too late.
 void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     u32 flag = 1 << 1;
     if (pArm->mSide == 0) {
@@ -692,13 +963,6 @@ void RPBoxArm::Integrate(f32 linRate, f32 angRate) {
     unk140->mAngMomentum.y *= angRate;
     unk140->mAngMomentum.z *= angRate;
     unk140->integrateImpulse(rate * RP_DEBUG_STUB_7::GetStep());
-}
-
-/**
- * @brief Raises a value to the fourth power
- */
-inline f32 Pow4(f32 x) {
-    return x * (x * (x * x));
 }
 
 void RPBoxArm::SetColliderKind(int kind) {
