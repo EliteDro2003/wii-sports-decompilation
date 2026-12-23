@@ -91,6 +91,7 @@ private:
         RPGolVec3 pos; // at 0x24
     };
 
+    void UpdateFlag();
     void SetFlagRate(f32 rate);
     void UpdateVisible();
 

@@ -117,45 +117,8 @@ inline void RPGolPin::UpdateVisible() {
     }
 }
 
-/**
- * @brief Computes a * x + b
- */
-static inline f32 MulAdd(f32 x, f32 a, f32 b) {
-    return x * a + b;
-}
-
-/**
- * @brief Moves a point along a direction
- */
-static inline void AddScaled(RPGolVec3* pOut, const RPGolVec3& rVec, f32 t) {
-    pOut->x += rVec.x * t;
-    pOut->y += rVec.y * t;
-    pOut->z += rVec.z * t;
-}
-
-/**
- * @brief Sets the speed of every flag animation
- */
-inline void RPGolPin::SetFlagRate(f32 rate) {
-    RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
-    for (u32 i = 0; i < ARRAY_SIZE(sAnimNames); i++) {
-        pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i), rate);
-    }
-}
-
 void RPGolPin::Calc() {
-    mShake *= 0.94f;
-    SetFlagRate(1.0f - 0.7f * mShake);
-
-    // The plate leans with the flag
-    mFlag.dir = mDir;
-    mFlag.pos = mPos;
-    f32 scale = MulAdd(mWind, 0.5f, 0.5f);
-    mFlag.dir.z.y -= 0.55f;
-    mFlag.dir.z.x *= scale;
-    mFlag.dir.z.z *= scale;
-    mFlag.pos.y += 26.0f;
-    AddScaled(&mFlag.pos, mFlag.dir.z, 3.6f);
+    UpdateFlag();
 
     UpdateVisible();
     if (!mIsVisible) {
@@ -273,6 +236,50 @@ void RPGolPin::SetWind(int speed, f32 angle) {
 
     RPGolUtlMtx::FromRotY(mpDir, angle);
     mWind = speed / 15.0f;
+}
+
+/**
+ * @brief Computes a * x + b
+ */
+static inline f32 MulAdd(f32 x, f32 a, f32 b) {
+    return x * a + b;
+}
+
+/**
+ * @brief Moves a point along a direction
+ */
+static inline void AddScaled(RPGolVec3* pOut, const RPGolVec3& rVec, f32 t) {
+    pOut->x += rVec.x * t;
+    pOut->y += rVec.y * t;
+    pOut->z += rVec.z * t;
+}
+
+/**
+ * @brief Sets the speed of every flag animation
+ */
+void RPGolPin::SetFlagRate(f32 rate) {
+    RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
+    for (u32 i = 0; i < ARRAY_SIZE(sAnimNames); i++) {
+        pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i), rate);
+    }
+}
+
+/**
+ * @brief Moves the flag
+ */
+void RPGolPin::UpdateFlag() {
+    mShake *= 0.94f;
+    SetFlagRate(1.0f - 0.7f * mShake);
+
+    // The plate leans with the flag
+    mFlag.dir = mDir;
+    mFlag.pos = mPos;
+    mFlag.dir.z.y -= 0.55f;
+    f32 scale = MulAdd(mWind, 0.5f, 0.5f);
+    mFlag.dir.z.x *= scale;
+    mFlag.dir.z.z *= scale;
+    mFlag.pos.y += 26.0f;
+    AddScaled(&mFlag.pos, mFlag.dir.z, 3.6f);
 }
 
 BOOL RPGolPin::TestHitFlag(const RPGolVec3& rPos, RPGolVec3* pNormal,
