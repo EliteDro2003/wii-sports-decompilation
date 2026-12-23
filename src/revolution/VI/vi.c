@@ -1068,24 +1068,25 @@ static inline void SetInterruptRegs(VITiming* tm) {
 }
 
 static inline void SetDisplayConfig(void) {
+    u32 oldClock;
     u32 clock;
+    u32 oldDcr;
     u32 dcr;
-    u32 scanMode = HorVer.scanMode;
+    u32 scanMode;
 
-    dcr = regs[VI_DCR];
-    clock = regs[VI_VICLK];
+    oldDcr = regs[VI_DCR];
+    oldClock = regs[VI_VICLK];
+    scanMode = HorVer.scanMode;
 
-    if (scanMode == VI_SCANMODE_PROG ||
-        scanMode == VI_SCANMODE_3D) {
-        dcr = dcr & ~VI_DCR_NIN | VI_DCR_NIN;
-        clock = clock & ~VI_VICLK_SPEED | VI_VICLK_54MHZ;
+    if (scanMode == VI_SCANMODE_PROG || scanMode == VI_SCANMODE_3D) {
+        dcr = oldDcr & ~VI_DCR_NIN | VI_DCR_NIN;
+        clock = oldClock & ~VI_VICLK_SPEED | VI_VICLK_54MHZ;
     } else {
-        dcr = dcr & ~VI_DCR_NIN | (scanMode & 1) << 2;
-        clock = clock & ~VI_VICLK_SPEED;
+        dcr = oldDcr & ~VI_DCR_NIN | (scanMode & 1) << 2;
+        clock = oldClock & ~VI_VICLK_SPEED;
     }
 
-    dcr = dcr & ~VI_DCR_DLR | HorVer.threeD << 3;
-    dcr = dcr & ~VI_DCR_FMT;
+    dcr = (dcr & ~VI_DCR_DLR | HorVer.threeD << 3) & ~VI_DCR_FMT;
 
     if (HorVer.tvFormat == VI_TVFORMAT_PAL ||
         HorVer.tvFormat == VI_TVFORMAT_MPAL ||
