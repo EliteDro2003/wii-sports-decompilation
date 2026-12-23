@@ -86,10 +86,10 @@ public:
      * @name Panes that hold the map and the small view
      */
     /**@{*/
-    int GetSmallWidth();
-    int GetSmallHeight();
-    nw4r::math::VEC2 GetSmallPos();
-    nw4r::math::VEC2 GetMapPos();
+    int GetSmallWidth() const;
+    int GetSmallHeight() const;
+    nw4r::math::VEC2 GetSmallPos() const;
+    nw4r::math::VEC2 GetMapPos() const;
     /**@}*/
 
 private:

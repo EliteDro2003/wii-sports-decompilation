@@ -130,7 +130,8 @@ RPGolCameraPlace::RPGolCameraPlace() {
 // IsEndDangerAttr, r4 and r5 of the config, frame and landing frame, and f0 and
 // f1 of the inlined GetTarget. Tried about 90 more forms of these three places:
 // the order of the locals, getters, the test as a switch or with a result, and
-// the limits and the target through references.
+/// the limits and the target through references. Nor did about 35 splits into
+// inline members and tests that take the attribute by value.
 void RPGolCameraPlace::Start() {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
 

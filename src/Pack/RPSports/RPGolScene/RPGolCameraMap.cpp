@@ -26,12 +26,6 @@ static inline f32 Abs(f32 x) {
 static inline f32 Dist(const RPGolVec3* pA, const RPGolVec3* pB) {
     return nw4r::math::FSqrt(nw4r::math::VEC3DistSq(pA, pB));
 }
-/**
- * @brief Interpolates with a slow start and end
- */
-static inline f32 SmoothStep(f32 from, f32 to, f32 t) {
-    return from + (2.0f * t - 3.0f) * (t * (t * (from - to)));
-}
 
 // NOTE: Without this, the registers of the pin position are swapped
 static inline const RPGolVec3& GetPinPos() {

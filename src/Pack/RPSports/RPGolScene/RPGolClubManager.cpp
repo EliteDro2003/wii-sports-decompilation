@@ -487,13 +487,17 @@ static inline BOOL UpdateMin(f32* pMin, f32 value) {
     return FALSE;
 }
 
-// NOTE: Nonmatching. Two registers are swapped in the loop over the errors: the
-// original keeps the pointer to the errors in r26 and the length in r27. About
-// 60 forms were tried (scope and order of the variables, no length variable,
-// shared loop counters, a pointer or a copy of the error, other splits of
-// GetRangeIndex).
+inline void RPGolClubManager::UpdateRange(int start, int end, int* pBest,
+                                          int* pBestLen) {
+    int len = end - start;
+    if (len > *pBestLen) {
+        f32 t = GetRangeRate();
+        *pBestLen = len;
+        *pBest = GetRangeIndex(t, start, end);
+    }
+}
+
 void RPGolClubManager::CalcSearch() {
-    int len;
     if (mProgress == INDEX_NONE) {
         mProgress = 0;
         StartSearch();
@@ -540,12 +544,7 @@ void RPGolClubManager::CalcSearch() {
                 243.0f;
             if (inside) {
                 inside = FALSE;
-                len = i - start;
-                if (len > bestLen) {
-                    f32 t = GetRangeRate();
-                    bestLen = len;
-                    best = GetRangeIndex(t, start, i);
-                }
+                UpdateRange(start, i, &best, &bestLen);
             }
         }
 
@@ -555,12 +554,7 @@ void RPGolClubManager::CalcSearch() {
     }
 
     if (inside) {
-        len = POWER_MAX - start;
-        if (len > bestLen) {
-            f32 t = GetRangeRate();
-            bestLen = len;
-            best = GetRangeIndex(t, start, POWER_MAX);
-        }
+        UpdateRange(start, POWER_MAX, &best, &bestLen);
     }
 
     if (bestLen > 0) {

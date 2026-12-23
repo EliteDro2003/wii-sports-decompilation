@@ -425,25 +425,9 @@ static inline void SetMtx(nw4r::math::MTX34* pMtx, const RPGolPose& rPose) {
     pMtx->_23 = rPose.pos.z;
 }
 
-/**
- * @brief Gets how much the camera of the map has zoomed in
- */
-// NOTE: Not matching. The first two loads of the scales are swapped. Tried 20
-// forms: other orders of the locals, and an inline curve with every order of
-// its arguments.
-static inline f32 GetMapScale(const RPGolCameraMap* pMap) {
-    if (!pMap->IsZoom()) {
-        return 1.0f;
-    }
-    f32 from = pMap->GetHoleScale();
-    f32 to = pMap->GetBallScale();
-    f32 t = pMap->GetZoomRate();
-    return (from + (2.0f * t - 3.0f) * (t * (t * (from - to)))) / to;
-}
-
 void RPGolFieldManager::CalcMapEffects() {
     RPGolDrawManager::GetInstance()->PlaceMap();
-    f32 zoom = GetMapScale(RPGolCameraManager::GetMap());
+    f32 zoom = RPGolCameraManager::GetMap()->GetZoomScale();
 
     mpMap->UpdateFrame();
 
@@ -1132,7 +1116,8 @@ const RPGolVec3& RPGolFieldManager::GetCommonTeePos() {
 }
 
 // NOTE: Not matching. The two addi before the call of NormalizeXZ are swapped.
-// Tried 12 forms: other orders and types of the locals, and inline wrappers.
+// Tried about 45 forms: other orders and types of the locals, inline wrappers and
+// getters, a returned vector, and other parameter types of NormalizeXZ.
 void RPGolFieldManager::UpdateLight() {
     RPGolVec3 lightDir = RPGrpModelManager::GetCurrent()
                              ->GetModelScene(0)

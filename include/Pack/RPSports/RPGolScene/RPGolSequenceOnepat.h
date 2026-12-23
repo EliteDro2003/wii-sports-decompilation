@@ -106,6 +106,13 @@ public:
     class End : public RPGolPhaseBase {
     public:
         virtual void Calc() override; // at 0xC
+
+    private:
+        /**
+         * @brief Saves the score of the training
+         * @note The original shows this function only through its registers
+         */
+        void Finish(RPGolSequenceOnepat* pSequence);
     };
 
 public:

@@ -272,23 +272,13 @@ void RPGolCameraPursuit::Calc() {
     RPGolUtlMtx::MakeFromZ(mpDir);
 }
 
-// NOTE: Not matching yet, only registers. The original has the ball in r29 and
-// the start position in r31, here they are swapped. Tried: with and without
-// getters for the ball, player and pin, other orders and types of the locals,
-// other forms of IsOnGreen and of the return, inline helpers that take the
-// ball, the player or both positions.
-int RPGolCameraPursuit::CheckStart(const RPGolCameraBase* pCamera) {
-    const RPGolPlayer* pPlayer =
-        RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
-    if (!pPlayer->IsOnGreen()) {
-        return ECheck_None;
-    }
-
-    const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
-    if (!pBall->mIsMoving) {
-        return ECheck_Wait;
-    }
-
+/**
+ * @brief Tests whether a ball that moves is on its way to the pin
+ * @note The original shows this function only through its registers
+ */
+static inline int CheckToPin(const RPGolCameraBase* pCamera,
+                             const RPGolBall* pBall,
+                             const RPGolPlayer* pPlayer) {
     const RPGolVec3& rStartPos = pPlayer->mBallPos;
     const RPGolVec3& rPinPos = GetPinPos();
 
@@ -296,13 +286,28 @@ int RPGolCameraPursuit::CheckStart(const RPGolCameraBase* pCamera) {
     RPGolVec3 dir = rStartPos - rPinPos;
     if (Abs(RPGolUtlVec::GetAngle(pCamera->GetDir().z, dir, RPGolUtlVec::Y)) >
         NW4R_MATH_DEG_TO_RAD(45.0f)) {
-        return ECheck_None;
+        return RPGolCameraPursuit::ECheck_None;
     }
     if (IsWithinXZ(rStartPos, rPinPos, 35.0f)) {
-        return ECheck_None;
+        return RPGolCameraPursuit::ECheck_None;
     }
 
     return pBall->mFrame >= 10;
+}
+
+int RPGolCameraPursuit::CheckStart(const RPGolCameraBase* pCamera) {
+    const RPGolPlayer* pPlayer =
+        RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
+    if (!pPlayer->IsOnGreen()) {
+        return ECheck_None;
+    }
+    if (!RPGolBallManager::GetInstance()->GetCurrentBall()->mIsMoving) {
+        return ECheck_Wait;
+    }
+
+    return CheckToPin(pCamera,
+                      RPGolBallManager::GetInstance()->GetCurrentBall(),
+                      pPlayer);
 }
 
 f32 RPGolCameraPursuit::VF_0xC(const RPGolBall* /* pBall */) {

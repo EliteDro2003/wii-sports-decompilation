@@ -169,9 +169,17 @@ void RPGolCameraShot::Update(BOOL start) {
     }
 }
 
-// NOTE: Only the registers of mpDir and mpPos differ, where the camera moves
-// along z. Tried: compound or plain assignment for each axis, local pointers and
-// references, helpers for one axis and for all three.
+// NOTE: The original shows these two only through the registers of mpDir and
+// mpPos. The direction has to be the first of the two parameters.
+static inline void MoveX(const RPGolDir* pDir, RPGolVec3* pPos, f32 side,
+                         f32 back) {
+    pPos->x = pDir->x.x * side + pDir->z.x * back + pPos->x;
+}
+static inline void MoveZ(const RPGolDir* pDir, RPGolVec3* pPos, f32 side,
+                         f32 back) {
+    pPos->z = pDir->x.z * side + pDir->z.z * back + pPos->z;
+}
+
 void RPGolCameraShot::UpdatePlayerView() {
     const RPGolPlayer* pPlayer =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
@@ -214,9 +222,9 @@ void RPGolCameraShot::UpdatePlayerView() {
     RPGolUtlMtx::FromDirXZ(mpDir, dir, DEG_TO_RAD * pitch);
 
     *mpPos = pPlayer->mBallPos;
-    mpPos->x = mpDir->x.x * side + mpDir->z.x * back + mpPos->x;
+    MoveX(mpDir, mpPos, side, back);
     mpPos->y += height;
-    mpPos->z = mpDir->x.z * side + mpDir->z.z * back + mpPos->z;
+    MoveZ(mpDir, mpPos, side, back);
 
     // Keep the camera above the ground
     RPGolVec2 dirXZ;

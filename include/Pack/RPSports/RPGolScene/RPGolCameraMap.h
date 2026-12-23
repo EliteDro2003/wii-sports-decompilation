@@ -14,6 +14,13 @@ class RPGolSystemSound;
 // guesses.
 
 /**
+ * @brief Interpolates with a slow start and end
+ */
+static inline f32 SmoothStep(f32 from, f32 to, f32 t) {
+    return from + (2.0f * t - 3.0f) * (t * (t * (from - to)));
+}
+
+/**
  * @brief Camera of the course map
  */
 class RPGolCameraMap : public RPGolCameraBase {
@@ -42,18 +49,19 @@ public:
      */
     BOOL IsStarted() const;
 
-    // NOTE: Names are guesses (RPGolFieldManager)
+    // NOTE: Name is a guess (RPGolFieldManager)
     bool IsZoom() const {
         return mIsZoom;
     }
-    f32 GetZoomRate() const {
-        return mZoomRate;
-    }
-    f32 GetHoleScale() const {
-        return mHoleScale;
-    }
-    f32 GetBallScale() const {
-        return mBallScale;
+    /**
+     * @brief Gets the scale of the map compared with its last scale
+     * @note Name is a guess (RPGolFieldManager)
+     */
+    f32 GetZoomScale() const {
+        if (!mIsZoom) {
+            return 1.0f;
+        }
+        return SmoothStep(mHoleScale, mBallScale, mZoomRate) / mBallScale;
     }
 
 private:

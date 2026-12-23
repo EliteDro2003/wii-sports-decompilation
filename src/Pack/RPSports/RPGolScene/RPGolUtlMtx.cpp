@@ -113,23 +113,26 @@ void RPGolUtlMtx::MakeInvMtx(RPGolDir& rDir, const RPGolVec3& rPos,
     pOut->_23 = -RPGolUtlVec::Dot(rDir.z, rPos);
 }
 
-// TODO: The original computes the last sums of the X and Y axes in another
-// order. Tried: about 45 forms (local matrix, rows, arrays, loops, setters with
-// three and nine values, other term orders).
+/**
+ * @brief Multiplies a row of a rotation with a column of a matrix
+ */
+static inline f32 MultRow(const RPGolVec3& rRow, const nw4r::math::MTX34& rMtx,
+                          int col) {
+    return rRow.x * rMtx.m[0][col] + rRow.y * rMtx.m[1][col] +
+           rRow.z * rMtx.m[2][col];
+}
+
 void RPGolUtlMtx::Rotate(RPGolDir* pDir, const nw4r::math::MTX34& rMtx) {
     RPGolDir dir;
     dir.x.Set(pDir->x.x, pDir->y.x, pDir->z.x);
     dir.y.Set(pDir->x.y, pDir->y.y, pDir->z.y);
     dir.z.Set(pDir->x.z, pDir->y.z, pDir->z.z);
-    pDir->x.Set(dir.x.x * rMtx._00 + dir.x.y * rMtx._10 + dir.x.z * rMtx._20,
-                dir.y.x * rMtx._00 + dir.y.y * rMtx._10 + dir.y.z * rMtx._20,
-                dir.z.x * rMtx._00 + dir.z.y * rMtx._10 + dir.z.z * rMtx._20);
-    pDir->y.Set(dir.x.x * rMtx._01 + dir.x.y * rMtx._11 + dir.x.z * rMtx._21,
-                dir.y.x * rMtx._01 + dir.y.y * rMtx._11 + dir.y.z * rMtx._21,
-                dir.z.x * rMtx._01 + dir.z.y * rMtx._11 + dir.z.z * rMtx._21);
-    pDir->z.Set(dir.x.x * rMtx._02 + dir.x.y * rMtx._12 + dir.x.z * rMtx._22,
-                dir.y.x * rMtx._02 + dir.y.y * rMtx._12 + dir.y.z * rMtx._22,
-                dir.z.x * rMtx._02 + dir.z.y * rMtx._12 + dir.z.z * rMtx._22);
+    pDir->x.Set(MultRow(dir.x, rMtx, 0), MultRow(dir.y, rMtx, 0),
+                MultRow(dir.z, rMtx, 0));
+    pDir->y.Set(MultRow(dir.x, rMtx, 1), MultRow(dir.y, rMtx, 1),
+                MultRow(dir.z, rMtx, 1));
+    pDir->z.Set(MultRow(dir.x, rMtx, 2), MultRow(dir.y, rMtx, 2),
+                MultRow(dir.z, rMtx, 2));
 }
 
 void RPGolUtlMtx::ToQuat(const RPGolDir& rDir, nw4r::math::QUAT* pOut) {
