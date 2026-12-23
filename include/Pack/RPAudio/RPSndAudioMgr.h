@@ -333,6 +333,24 @@ public:
         return startSound(&mHandleWaveSound, id);
     }
     /**
+     * @brief Attempts to start the specified wave sound
+     * @details Same as startWaveSound, but calls the u32 overload of
+     * startSound, which has its own vtable slot.
+     *
+     * @param id Sound ID
+     * @return Success
+     */
+    bool playWaveSound(u32 id) {
+        if (mIsDisableFanfare) {
+            const char* pName = getSoundArchive().GetSoundLabelString(id);
+            if (pName[0] == 'B' && pName[1] == 'g' && pName[2] == 'm') {
+                return false;
+            }
+        }
+
+        return startSound(&mHandleWaveSound, id);
+    }
+    /**
      * @brief Stops the current wave sound
      *
      * @param frames Fade-out length
