@@ -69,8 +69,8 @@ public:
                          const nw4r::math::VEC2& rPosScreen) const;
 
     void ConvertFromCanvasLU(f32 x, f32 y, f32* pX, f32* pY) const {
-        *pX = GetSize().x / 2.0f + x;
-        *pY = -(-(GetSize().y / 2.0f - y));
+        *pX = x - GetSize().x / 2.0f;
+        *pY = -(y - GetSize().y / 2.0f);
     }
     void ConvertFromCanvasCC(f32 x, f32 y, f32* pX, f32* pY) const {
         *pX = x + GetSize().x / 2.0f;
@@ -98,7 +98,7 @@ public:
         if (mCanvasMode == CANVAS_LU) {
             *pX = GetSize().x / 2.0f * x;
             *pY = GetSize().y / 2.0f * y;
-            ConvertFromCanvasLU(*pX, *pY, pX, pY);
+            ConvertFromCanvasCC(*pX, *pY, pX, pY);
         } else if (mCanvasMode == CANVAS_CC) {
             *pX = (GetSize().x / 2.0f) * x;
             *pY = (GetSize().y / 2.0f) * y;

@@ -251,14 +251,16 @@ void Frustum::GetViewToScreen(nw4r::math::VEC3* pScreenPos,
 #line 458
     EGG_ASSERT(pScreenPos);
 
-    f32 f30_z = rViewPos.z;
-    f32 f1_nz = -f30_z;
+    // Not used, but the original sets it
+    bool inside = true;
 
-    if (f1_nz < mNearZ) {
-        f30_z = -mNearZ;
+    f32 z = rViewPos.z;
+    if (-z < mNearZ) {
+        z = -mNearZ;
+        inside = false;
     }
 
-    f32 f0_range = mFarZ - mNearZ;
+    f32 range = mFarZ - mNearZ;
 
     switch (mProjType) {
     case PROJ_PERSP: {
@@ -270,13 +272,10 @@ void Frustum::GetViewToScreen(nw4r::math::VEC3* pScreenPos,
 
         f32 cot = 1.0f / mTanFovY;
 
-        f32 tmp0 = mNearZ / f0_range;
-        f32 tmp1 = f1_nz / f30_z;
-
         nw4r::math::VEC3 p;
-        p.x = -((f30_z * ox) - (rViewPos.x * cot / GetAspect()));
-        p.y = rViewPos.y * cot - f30_z * oy;
-        p.z = (tmp1 + 1.0f) * tmp0 + 1.0f;
+        p.x = rViewPos.x * cot / GetAspect() - z * ox;
+        p.y = rViewPos.y * cot - z * oy;
+        p.z = 1.0f + mNearZ / range * (1.0f + mFarZ / z);
 
         p.x /= -rViewPos.z;
         p.y /= -rViewPos.z;
@@ -292,7 +291,7 @@ void Frustum::GetViewToScreen(nw4r::math::VEC3* pScreenPos,
     case PROJ_ORTHO: {
         pScreenPos->x = rViewPos.x * mScale.x;
         pScreenPos->y = rViewPos.y * mScale.y;
-        pScreenPos->z = (-f30_z - mNearZ) / f0_range;
+        pScreenPos->z = (-z - mNearZ) / range;
         break;
     }
 
