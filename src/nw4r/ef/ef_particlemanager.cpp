@@ -148,15 +148,14 @@ static inline u32 NextRandom(u32 random) {
     return random * 0x343FD + 0x269EC3;
 }
 
+// Macros, because MWCC orders the factors of a product differently when the value
+// comes from an inline function
+
 // From -1 to 1
-static inline f32 RandomToSigned(u32 random) {
-    return static_cast<s16>(random >> 16) / 32768.0f;
-}
+#define RANDOM_TO_SIGNED(random) (static_cast<s16>((random) >> 16) / 32768.0f)
 
 // From 0 to 1
-static inline f32 RandomToUnsigned(u32 random) {
-    return (random >> 16) / 65535.0f;
-}
+#define RANDOM_TO_UNSIGNED(random) (((random) >> 16) / 65535.0f)
 
 void ParticleManager::Calc() {
     Particle* pFirst = static_cast<Particle*>(
@@ -505,11 +504,11 @@ void ParticleManager::Calc() {
                     math::VEC3 affect;
 
                     if (pField->flags & FieldRandom::FLAG_BOX) {
-                        affect.x = power * RandomToSigned(random);
+                        affect.x = RANDOM_TO_SIGNED(random) * power;
                         random = NextRandom(random);
-                        affect.y = power * RandomToSigned(random);
+                        affect.y = RANDOM_TO_SIGNED(random) * power;
                         random = NextRandom(random);
-                        affect.z = power * RandomToSigned(random);
+                        affect.z = RANDOM_TO_SIGNED(random) * power;
                     } else {
                         math::VEC3 dir;
 
@@ -536,23 +535,23 @@ void ParticleManager::Calc() {
                         GetDirMtxY(&mtxDir, dir);
 
                         if (0.0f != pField->spread) {
-                            f32 phi = RandomToUnsigned(random) * pField->spread;
+                            f32 phi = RANDOM_TO_UNSIGNED(random) * pField->spread;
                             random = NextRandom(random);
                             f32 theta =
-                                2.0f * (NW4R_MATH_PI * RandomToUnsigned(random));
+                                2.0f * (NW4R_MATH_PI * RANDOM_TO_UNSIGNED(random));
 
                             affect.x = std::sinf(phi) * std::sinf(theta);
                             affect.y = std::cosf(phi);
                             affect.z = std::sinf(phi) * std::cosf(theta);
 
                             random = NextRandom(random);
-                            affect *= power * RandomToUnsigned(random);
+                            affect *= RANDOM_TO_UNSIGNED(random) * power;
 
                             math::VEC3TransformCoord(&affect, &mtxDir,
                                                      &affect);
                         } else {
                             affect.x = 0.0f;
-                            affect.y = power * RandomToSigned(random);
+                            affect.y = RANDOM_TO_SIGNED(random) * power;
                             affect.z = 0.0f;
 
                             math::VEC3TransformCoord(&affect, &mtxDir,
