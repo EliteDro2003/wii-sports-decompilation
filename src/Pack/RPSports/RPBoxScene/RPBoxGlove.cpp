@@ -326,6 +326,9 @@ inline void RPBoxGlove::GetJointMtx(int joint, nw4r::math::MTX34* pMtx) const {
     }
 }
 
+// NOTE: Only registers differ in StorePose and ApplyPose: pArm and pLeg have the
+// highest register of the loop in the original. Tried: other declaration orders,
+// an accessor, a reference, const, no local, and an inline for each limb.
 void RPBoxGlove::StorePose() {
     nw4r::math::MTX34 mtx;
 
@@ -570,6 +573,8 @@ void RPBoxGlove::GetHeadMtx(nw4r::math::MTX34* pMtx) const {
     pMtx->_23 += y.z * height;
 }
 
+// NOTE: The original loads mpBoxer two instructions earlier. Tried: locals for the
+// boxer, the matrix and the size, in other orders.
 void RPBoxGlove::DrawShadow() {
     RPBoxPosture* pPosture = mpBoxer->mpPosture;
 
@@ -580,6 +585,8 @@ void RPBoxGlove::DrawShadow() {
     mpShadowTexture->DrawQuad(mtx, mShadowColor);
 }
 
+// NOTE: Only registers differ, the first three locals are below the loop counter
+// in the original. Tried: other declaration orders and types.
 void RPBoxGlove::UserDraw() {
     BOOL isOwnView = mpBoxer->IsOwnView();
     BOOL isXluSnap = mpBoxer->IsXluSnap();
@@ -734,6 +741,8 @@ void RPBoxGlove::Calc() {
     }
 }
 
+// NOTE: Only registers differ, in the lookup of PUNCH_ANMS. Tried: locals for the
+// index parts in other orders, a pointer to the row, and an inline.
 void RPBoxGlove::CalcMotion() {
     mColor = 0;
     switch (mType) {
@@ -792,7 +801,7 @@ void RPBoxGlove::CalcMotion() {
                 length = 8;
                 int hit = mpBoxer->unk3D4;
                 anm = PUNCH_ANMS[mpBoxer->mpArms[hit]->mPunch.mKind]
-                                [!mpBoxer->IsLeftHand()][hit];
+                                [((mpBoxer->mModeFlags >> 6) & 1) ^ 1][hit];
                 break;
             case RPBoxBlendMgr::EMotion_9:
                 anm = 3;
@@ -876,9 +885,8 @@ void RPBoxGlove::CalcMotion() {
         f32 stamina = mpBoxer->mpStamina->GetSmoothSq();
         f32 t = -stamina * (stamina - 2.0f);
         f32 frame = RPBoxLerp(t, 0.0f, 1.0f);
-        bool isGym = mpBoxer->mModeFlags & RPBoxBoxer::EFlag_5;
-        u8 anm = isGym ? 3
-                     : (mpBoxer->unk18 != 0);
+        u32 isGym = (mpBoxer->mModeFlags >> 5) & 1;
+        u8 anm = isGym ? 3 : (mpBoxer->unk18 != 0);
 
         switch (mColor) {
         case 0:
