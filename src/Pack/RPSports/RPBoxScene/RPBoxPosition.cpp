@@ -51,8 +51,8 @@ void RPBoxPosition::SetTraining() {
 
 // Not matching yet: two instructions short, from the order of the sums in the
 // loop. Tried about 35 forms: orders of the sums and of the locals, a local
-// boxer pointer or reference, three loops, casts, inline accessors, and
-// -inline deferred.
+// boxer pointer or reference, two or three loops, casts, inline accessors,
+// inline functions for the product or the sum, and -inline deferred.
 void RPBoxPosition::CalcMove() {
     f32 lean = 0.0f;
     f32 push = 0.0f;

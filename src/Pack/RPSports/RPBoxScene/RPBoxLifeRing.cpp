@@ -177,7 +177,8 @@ inline s8 RPBoxLifeRing::GetLightIndex(f32 life) {
 
 // TODO: Not matching. Only the registers of the two loops that set the alpha
 // differ. Tried: SetAlpha in one or both branches, a shared or separate
-// counter, the alpha as u8, int or function local, and the branches swapped.
+// counter, the alpha as u8, int or function local, the branches swapped, and
+// other forms of the loops in both SetAlpha functions.
 void RPBoxLifeRing::Calc(int sound) {
     int i;
 
