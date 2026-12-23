@@ -45,13 +45,14 @@ enum AnimCurveTarget {
     AC_TARGET_TEXTUREINDROTATE,
     AC_TARGET_TEXTUREINDTRANSLATE,
 
-    AC_TARGET_UNK32 = 32,
+    // The order of the field names is a guess from what the code does
+    AC_TARGET_FIELD_GRAVITY = 32,
     AC_TARGET_FIELD_SPEED,
-    AC_TARGET_UNK34,
-    AC_TARGET_UNK35,
-    AC_TARGET_UNK36,
-    AC_TARGET_UNK38 = 38, // FieldSpin?
-    AC_TARGET_UNK39,
+    AC_TARGET_FIELD_MAGNET,
+    AC_TARGET_FIELD_NEWTON,
+    AC_TARGET_FIELD_VORTEX,
+    AC_TARGET_FIELD_SPIN = 38,
+    AC_TARGET_FIELD_RANDOM,
     AC_TARGET_EMIT_COMMONPARAM = 64,
     AC_TARGET_EMIT_SCALE,
     AC_TARGET_EMIT_ROTATE,
@@ -142,6 +143,73 @@ struct AnimCurveNameTable {
     u16 count;       // at 0x0
     u16 PADDING_0x2; // at 0x2
     Name datas[1];   // at 0x4
+};
+
+// The field structures follow the name table of a field curve. All names in them
+// are guesses.
+
+// What a field changes
+enum FieldOutput {
+    FIELD_OUTPUT_VELOCITY,
+    FIELD_OUTPUT_POSITION,
+};
+
+struct FieldGravity {
+    f32 power;      // at 0x0
+    math::VEC3 dir; // at 0x4
+    u8 local;       // at 0x10
+    u8 output;      // at 0x11
+};
+
+struct FieldRandom {
+    enum Flag {
+        FLAG_BOX = (1 << 1), // Each axis gets its own random value
+    };
+
+    f32 power;    // at 0x0
+    f32 spread;   // at 0x4
+    u16 interval; // at 0x8
+    u8 flags;     // at 0xA
+    u8 output;    // at 0xB
+};
+
+struct FieldMagnet {
+    f32 power;      // at 0x0
+    math::VEC3 pos; // at 0x4
+    u8 local;       // at 0x10
+    u8 output;      // at 0x11
+    u8 unk12;       // at 0x12
+    u8 unk13;       // at 0x13
+};
+
+struct FieldNewton {
+    f32 power;      // at 0x0
+    f32 distance;   // at 0x4
+    math::VEC3 pos; // at 0x8
+    u8 local;       // at 0x14
+    u8 output;      // at 0x15
+    u8 unk16;       // at 0x16
+    u8 unk17;       // at 0x17
+};
+
+struct FieldVortex {
+    f32 innerSpeed;    // at 0x0
+    f32 outerSpeed;    // at 0x4
+    f32 distance;      // at 0x8
+    math::VEC3 rotate; // at 0xC
+    u8 local;          // at 0x18
+    u8 output;         // at 0x19
+    u8 unk1A;          // at 0x1A
+    u8 unk1B;          // at 0x1B
+};
+
+struct FieldSpin {
+    f32 speed;         // at 0x0
+    math::VEC3 rotate; // at 0x4
+    u8 local;          // at 0x10
+    u8 output;         // at 0x11
+    u8 unk12;          // at 0x12
+    u8 unk13;          // at 0x13
 };
 
 class ResAnimCurve {
