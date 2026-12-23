@@ -115,6 +115,7 @@ extern volatile u16* __memReg; // Memory interface
 
 GXFifoObj* GXInit(void*, u32);
 void __GXInitRevisionBits(void);
+void __GXInitGX(void);
 
 #ifdef __cplusplus
 }
