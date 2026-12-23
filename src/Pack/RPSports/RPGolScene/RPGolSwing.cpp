@@ -732,8 +732,6 @@ static inline void StartRemoteSe(unsigned int id) {
     RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSeWithRemote(id, remote);
 }
 
-// NOTE: Does not match yet. Registers of the last gauge value and the load
-// order of mGauge differ. All forms of the range helper were tried.
 void RPGolSwing::CalcGauge() {
     f32 power = GetShotPower(FALSE);
     if (power > 1.0f) {
@@ -741,20 +739,17 @@ void RPGolSwing::CalcGauge() {
     }
 
     f32 prev = mGauge;
-    mGauge = Approach(mGauge, power,
-                      power <= (IsPutter() ? 0.1f : 0.08f) ? 0.01f : 0.05f);
+    f32 min = IsPutter() ? 0.1f : 0.08f;
+    mGauge = Approach(mGauge, power, power <= min ? 0.01f : 0.05f);
 
     f32 limit = RPGolClubManager::GetPowerLimit();
     f32 over = mGauge >= limit ? unk1A8 : 0.0f;
     if (over > 0.0f) {
         if (over > 1.0f) {
-            over = RPGolUtlInline::Clamp(
-                RPGolUtlInline::Map(1.0f, 1.5f, 1.0f, sOverMax, over), 1.0f,
-                1.5f);
+            over =
+                RPGolUtlInline::MapClamp(1.0f, 1.5f, 1.0f, sOverMax, over);
         } else {
-            over = RPGolUtlInline::Clamp(
-                RPGolUtlInline::Map(0.15f, 1.0f, 0.0f, 1.0f, over), 0.15f,
-                1.0f);
+            over = RPGolUtlInline::MapClamp(0.15f, 1.0f, 0.0f, 1.0f, over);
         }
     }
 
@@ -773,7 +768,7 @@ void RPGolSwing::CalcGauge() {
     }
 
     if (mGauge >= 0.75f * limit) {
-        f32 step = unk1AC * 0.07f + 0.03f;
+        f32 step = Lerp(0.03f, 0.1f, unk1AC);
         step = step > 0.1f ? 0.1f : step;
         if (mIsPractice) {
             if (unk1BC == 0) {
