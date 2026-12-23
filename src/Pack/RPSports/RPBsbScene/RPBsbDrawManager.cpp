@@ -250,15 +250,20 @@ void RPBsbDrawManager::EnterState0() {}
 void RPBsbDrawManager::CalcState0() {}
 
 inline RPBsbDrawManager::Rect RPBsbDrawManager::CalcRect(f32 ratio) const {
+    // The order of these declarations picks the registers
+    u16 h, w;
+    s16 y, x;
     Rect rect;
-    rect.x =
-        ratio * (mEndRect.x - mStartRect.x) + mStartRect.x;
-    rect.y =
-        ratio * (mEndRect.y - mStartRect.y) + mStartRect.y;
-    rect.w =
-        ratio * (mEndRect.w - mStartRect.w) + mStartRect.w;
-    rect.h =
-        ratio * (mEndRect.h - mStartRect.h) + mStartRect.h;
+
+    x = ratio * (mEndRect.x - mStartRect.x) + mStartRect.x;
+    y = ratio * (mEndRect.y - mStartRect.y) + mStartRect.y;
+    w = ratio * (mEndRect.w - mStartRect.w) + mStartRect.w;
+    h = ratio * (mEndRect.h - mStartRect.h) + mStartRect.h;
+
+    rect.x = x;
+    rect.y = y;
+    rect.w = w;
+    rect.h = h;
     return rect;
 }
 
@@ -280,13 +285,6 @@ void RPBsbDrawManager::EnterState1() {
     mTimer = 0.0f;
 }
 
-// NOTE: Only registers differ: the x, width and height of the rectangle are in
-// r4, r3 and r6 in the original, in r6, r4 and r3 here. The same is true for
-// CalcState2. The const width and height in SetScreenRect remove the two extra
-// stores of 0, and the local step fixes the last sum. Tried for the registers:
-// the order of the assignments and locals in CalcRect, a setter, LerpRect with
-// references, other constructors of Rect, and the ratio, the rectangle or the
-// whole block in an inline, and const on the helpers and their parameters.
 void RPBsbDrawManager::CalcState1() {
     f32 ratio = mTimer / SLIDE_OUT_FRAMES;
     if (ratio > 1.0f) {

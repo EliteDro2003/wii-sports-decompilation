@@ -56,7 +56,10 @@ void DBInitComm(u8** flagOut, OSInterruptHandler handler) {
 // volatile, locals, inline setters, other compiler versions, other parameter
 // types for __OSSetInterruptHandler. It matches with -opt level=1 and with the
 // Wii 1.0 compilers, but then four other functions do not. match.py permute
-// found nothing: every form gives the same code.
+// found nothing: every form gives the same code. Also without effect: blocks and
+// labels around the store or the call, the store inside the call's arguments, an
+// unprototyped call, and a callback that is volatile or not static. The function
+// sits between others that use the same statics, so it is not another file.
 void DBInitInterrupts(void) {
     __OSMaskInterrupts(OS_INTR_MASK(OS_INTR_EXI_2_EXI) |
                        OS_INTR_MASK(OS_INTR_EXI_2_TC));
