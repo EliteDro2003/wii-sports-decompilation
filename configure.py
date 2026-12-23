@@ -1613,7 +1613,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbKCol.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbModelAnm.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbSequenceHomerun.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbSequenceBase.cpp"),
+            Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbSequenceBase.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbSound3DActor.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbSoundActor.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbGameText2D.cpp"),
