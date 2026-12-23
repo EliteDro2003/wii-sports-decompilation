@@ -1138,19 +1138,19 @@ void RPSportsText3DBase::CalcVisible() {
     }
 }
 
-f32 RPSportsText3DBase::GetScale() {
+inline f32 RPSportsText3DBase::CalcScale() {
     f32 scale = 22.0f;
-    f32 min;
-    if (EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE) {
-        min = 0.625f;
-    } else {
-        min = 0.25f;
-    }
+    f32 min =
+        EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE ? 0.625f : 0.25f;
 
     f32 t = static_cast<f32>(GetView()->GetScreen()->GetWidth()) /
             static_cast<f32>(EGG::Screen::GetSizeXMax());
 
     return scale * Lerp(t, min, 1.0f);
+}
+
+f32 RPSportsText3DBase::GetScale() {
+    return CalcScale();
 }
 
 /******************************************************************************
@@ -1283,8 +1283,6 @@ void RPSportsText3D::Calc() {
     }
 }
 
-// TODO: f4 and f5 are swapped. A ternary for the minimum in
-// RPSportsText3DBase::GetScale() fixes this function but breaks that one.
 f32 RPSportsText3D::GetScale() {
     f32 scale = 1.0f;
     return scale * RPSportsText3DBase::GetScale();
