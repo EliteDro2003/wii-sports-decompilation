@@ -577,23 +577,14 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
 
 /**
  * @brief Tracks the swing and launches the ball when it is released
- *
- * TODO: 25 of 655 instructions differ, only in register numbers:
- * - the cosine of the launch angle is in f30 instead of f29;
- * - in the inlined GetSpeedValue and GetStraightRate the index is in r5 and
- *   the table in r4/r5, instead of r4 and r3. fn_80320EFC has the same
- *   difference where it uses these two outside of a loop. An s32 (long) index
- *   gives the right registers, but then the compiler folds the "+ 1". Three
- *   reads through a getter that returns a reference (as GetTableValue, which
- *   fixed fn_80321FB0) also give them, but index from the array's address.
- *   About 120 forms of the two helpers tried.
- *   A later round tried about 70 more: table pointer locals, cell getters with
- *   every mix of int and s32, clamp and split helpers, a lerp helper and an
- *   if/else with one result. Only the s32 index moves the registers.
  */
 void fn_8032212C(RPBowAimState* pState) {
+    f32 c;
+    f32 speed;
+    f32 spin;
+
     if (!pState->work.locked) {
-        f32 c = -(f32)std::cos(pState->work.rotation);
+        c = -(f32)std::cos(pState->work.rotation);
         f32 sn = (f32)std::sin(pState->work.rotation);
         nw4r::math::VEC3 dir(sn, 0.0f, c);
         nw4r::math::VEC3 pos(pState->work.position, 0.0f, pState->work.aimDepth);
@@ -692,8 +683,8 @@ void fn_8032212C(RPBowAimState* pState) {
     }
 
     if (!pState->work.spinSet && pState->pSwing->track.isPowerReady) {
-        f32 speed = pState->pSwing->track.speed;
-        f32 spin = 10.0f * pState->pSwing->track.twist;
+        speed = pState->pSwing->track.speed;
+        spin = 10.0f * pState->pSwing->track.twist;
         f32 curve = fn_80321F0C(pState, WrapAngle(pState->pSwing->track.releaseAngle));
         f32 amount = fn_80321FB0(pState, speed, spin);
         amount *= curve;
@@ -842,12 +833,14 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * @brief Draws the debug view of the throw: the swing dial, the curve table
  * and the speed table
  *
- * TODO: 172 of 1028 instructions differ, only in register numbers (nearly all
- * float registers, see also the note at fn_8032212C). The original seems to
+ * TODO: 141 of 1028 instructions differ, only in register numbers (nearly all
+ * float registers). The original seems to
  * share function level variables between the sections: sharing the angle of
- * the second loop with the x of the curve loop lowers the count to 161.
+ * the second loop with the x of the curve loop lowered an earlier count from 172 to 161.
  * Without effect: the buffers declared in the sections, a function after the
  * last one, the launch angle inside the call or in s.
+ * About 640 sets of variables moved to the top of the function or merged
+ * across the sections: none is better.
  */
 void fn_80320EFC(RPBowAimState* pState) {
     char buf3[256];

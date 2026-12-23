@@ -531,6 +531,8 @@ inline RPBowPinModelNagitaoshi::RPBowPinModelNagitaoshi() {}
  * About 65 forms tried: the Miis declared in the loops, const pointers, the
  * loops and the setup split into helpers, a material local, getters for the
  * Miis and the part model, parameter orders, a function after the last one.
+ * Passing each Mii through an inline that returns it gives the material and
+ * its offset the right registers, but the Miis then go too low (r20, r21).
  */
 extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
     RPSysKokeshi* pReal;

@@ -197,9 +197,12 @@ extern const s32 lbl_804C5C00[] = {30};
  * and has no ps_mr. The rest is register choice.
  * - Blends: every order that starts with distance, with every useful mix of
  *   locals for the base values, and all orders of the four declarations.
+ *   Then every order with a dozen inline lerp helpers: none is better.
  * - The two += steps: 64 mixes of a CameraTransformSub* local, references,
  *   separate locals for the differences, and about 40 inline helpers. "a +=
  *   Scale(b - a, follow)" with an inline Scale fixes some of the registers.
+ *   About 1900 mixes of these with other ways to write the step before them,
+ *   and both differences computed before both additions, give nothing better.
  */
 extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     const RPBowCamera* pConst = pCamera;
