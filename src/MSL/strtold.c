@@ -68,27 +68,6 @@ enum {
 #define GET_CHAR() (*read)(arg, 0, __GetChar)
 #define UNGET_CHAR(c) (*read)(arg, c, __UngetChar)
 
-// Copies a mantissa to its place behind the sign and the exponent of a double
-static inline void copy_mantissa(u8* dst, const u8* src) {
-    u32 bit;
-    u32 shift;
-    u8 byte;
-
-    for (bit = 0; bit <= MANTISSA_BITS - 1; src++, bit += 8) {
-        byte = *src;
-        shift = bit + 12;
-
-        if (bit + 8 > MANTISSA_BITS - 1) {
-            byte &= 0xFF << (MANTISSA_BITS - 1 - bit);
-        }
-
-        shift %= 8;
-        *dst |= (u8)(byte >> shift);
-        dst++;
-        *dst |= (u8)(byte << (8 - shift));
-    }
-}
-
 long double __strtold(int max_width, __ReadProc read, void* arg,
                       int* chars_scanned, BOOL* overflow) {
     int state = STATE_START;
@@ -188,10 +167,12 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
         }
 
         case STATE_NAN: {
+            int i;
             int j = 0;
             char model[] = "NAN(";
             char digits[MAX_NAN_DIGITS] = "";
-            int i = 1;
+
+            i = 1;
 
             while (i < 4 && model[i] == toupper(c)) {
                 i++;
@@ -248,9 +229,14 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
             }
 
             if (c == '0') {
-                count++;
+                int upper;
 
-                if (toupper(c = GET_CHAR()) == 'X') {
+                count++;
+                upper = GET_CHAR();
+                c = upper;
+                upper = toupper(upper);
+
+                if (upper == 'X') {
                     state = STATE_HEX;
                     hexState = HEX_START;
                 } else {
@@ -635,7 +621,6 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
         } result;
         u8* dst = result.bytes;
         u32 i;
-        int shift;
 
         if (hexExpNegative) {
             hexExponent = -hexExponent;
@@ -648,20 +633,43 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
             ;
         }
 
-        shift = i + 1;
+        i++;
 
-        if (shift != 0) {
+        if (i != 0) {
             u8 carry = 0;
 
             for (bytes = &mantissa[7]; bytes >= mantissa; bytes--) {
                 u8 byte = *bytes;
-                *bytes = carry | (byte << shift);
-                carry = byte >> (8 - shift);
+                *bytes = carry | (byte << i);
+                carry = byte >> (8 - i);
             }
         }
 
         memset(dst, 0, sizeof(result));
-        copy_mantissa(&result.bytes[1], mantissa);
+
+        // Copy the mantissa to its place behind the sign and the exponent
+        {
+            u8* src = mantissa;
+            u8* out = &result.bytes[1];
+            u32 bit;
+            u8 byte;
+            u32 pos;
+            u32 shift;
+
+            for (bit = 0; bit <= MANTISSA_BITS - 1; src++, bit += 8) {
+                byte = *src;
+                pos = bit + 12;
+
+                if (bit + 8 > MANTISSA_BITS - 1) {
+                    byte &= 0xFF << (MANTISSA_BITS - 1 - bit);
+                }
+
+                shift = pos % 8;
+                *out |= (u8)(byte >> shift);
+                out++;
+                *out |= (u8)(byte << (8 - shift));
+            }
+        }
 
         hexExponent += 1022;
 
