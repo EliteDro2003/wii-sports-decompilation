@@ -122,6 +122,12 @@ inline int isspace(int x) {
                : (&_current_locale)->cmap->ctype_table[x] & __CTYPE_SPACE;
 }
 
+inline int isupper(int x) {
+    return (x < 0 || x >= 256)
+               ? 0
+               : (&_current_locale)->cmap->ctype_table[x] & __CTYPE_UPPER;
+}
+
 inline int isxdigit(int x) {
     return (x < 0 || x >= 256)
                ? 0
