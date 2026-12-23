@@ -1322,9 +1322,6 @@ inline f32 ToFrames(u32 num) {
 
 void RPBoxBodyPart::VF_0x14() {}
 
-// TODO: 3 instructions differ: case 32 keeps its result in another register.
-// 65 forms of the condition tried. A plain return of two conditions gives the
-// register, but with these four it adds flags.
 bool RPBoxBoxer::IsAction(int action) const {
     switch (action) {
     case 0: {
@@ -4051,8 +4048,6 @@ void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     SetHitFlag(flag);
 }
 
-// TODO: 6 instructions differ: case EIs_12 swaps the registers of the result and
-// of the inlined IsStay. 130 forms tried, also with other bodies of IsStay.
 BOOL RPBoxArm::IsState(int state) {
     switch (state) {
     case EIs_PunchStart: {
@@ -4098,8 +4093,15 @@ BOOL RPBoxArm::IsState(int state) {
     }
 
     case EIs_12: {
-        BOOL result = FALSE;
-        if (mPunchMgr.IsStay(EPunch_12) && !(mFlags2 & EFlag2_24)) {
+        BOOL result;
+        BOOL isStay;
+        isStay = result = FALSE;
+        if (mPunchMgr.mState == EPunch_12 &&
+            mPunchMgr.mNextState ==
+                static_cast<EPunch>(RPBoxStateMgr<EPunch>::STATE_NONE)) {
+            isStay = TRUE;
+        }
+        if (isStay && !(mFlags2 & EFlag2_24)) {
             result = TRUE;
         }
         return result;
