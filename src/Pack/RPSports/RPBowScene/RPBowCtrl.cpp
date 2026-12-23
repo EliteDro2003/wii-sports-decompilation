@@ -577,17 +577,14 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
 
 /**
  * @brief Tracks the swing and launches the ball when it is released
- *
- * TODO: 3 of 655 instructions differ, only in one register: the cosine of the
- * launch angle is in f30 instead of f29. Without effect: the order and place of
- * the declarations of launch, lc and ls, the vector built from fields, and
- * the launch angle stored back in angle. Sharing lc with the later spin gives
- * f29 when speed and spin are declared at the top, but moves the rotation at
- * the start and swaps speed and spin.
  */
 void fn_8032212C(RPBowAimState* pState) {
+    f32 c;
+    f32 speed;
+    f32 spin;
+
     if (!pState->work.locked) {
-        f32 c = -(f32)std::cos(pState->work.rotation);
+        c = -(f32)std::cos(pState->work.rotation);
         f32 sn = (f32)std::sin(pState->work.rotation);
         nw4r::math::VEC3 dir(sn, 0.0f, c);
         nw4r::math::VEC3 pos(pState->work.position, 0.0f, pState->work.aimDepth);
@@ -686,8 +683,8 @@ void fn_8032212C(RPBowAimState* pState) {
     }
 
     if (!pState->work.spinSet && pState->pSwing->track.isPowerReady) {
-        f32 speed = pState->pSwing->track.speed;
-        f32 spin = 10.0f * pState->pSwing->track.twist;
+        speed = pState->pSwing->track.speed;
+        spin = 10.0f * pState->pSwing->track.twist;
         f32 curve = fn_80321F0C(pState, WrapAngle(pState->pSwing->track.releaseAngle));
         f32 amount = fn_80321FB0(pState, speed, spin);
         amount *= curve;
