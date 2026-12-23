@@ -1112,6 +1112,7 @@ extern void         btm_cont_rswitch_or_chglinkkey (tACL_CONN *p,
 extern UINT8        btm_handle_to_acl_index (UINT16 hci_handle);
 #ifdef REVOLUTION
 extern UINT8        btm_num_sco_links_active (void);
+extern void         btm_chg_all_acl_pkt_types (BOOLEAN sco_active);    /* (guessed parameter name) */
 #endif
 extern void         btm_read_link_policy_complete (UINT8 *p);
 extern void         btm_read_rssi_complete (UINT8 *p);
