@@ -4,16 +4,6 @@
 #include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
 
 /**
- * @brief Moves a vector towards another one
- */
-inline void LerpTo(nw4r::math::VEC3* pVec, f32 ratio,
-                   const nw4r::math::VEC3& rTo) {
-    pVec->x = RPBoxLerp(ratio, pVec->x, rTo.x);
-    pVec->y = RPBoxLerp(ratio, pVec->y, rTo.y);
-    pVec->z = RPBoxLerp(ratio, pVec->z, rTo.z);
-}
-
-/**
  * @brief Multiplies two vectors by component
  */
 inline void MultVec(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rA,
@@ -24,32 +14,19 @@ inline void MultVec(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rA,
 }
 
 /**
- * @brief Gets how far the size of a value is between two others, with the sign
- * of the value
- */
-inline f32 GetSignRatio(const f32& rValue, f32 start, f32 end) {
-    f32 ratio = RPBoxGetRatio(nw4r::math::FAbs(rValue), start, end);
-    f32 sign;
-    if (rValue > 0.0f) {
-        sign = 1.0f;
-    } else {
-        sign = -1.0f;
-    }
-    return sign * ratio;
-}
-
-/**
  * @brief Moves a value from one range to another
  */
 inline f32 MapRange(f32 value, f32 start, f32 end, f32 outStart, f32 outEnd) {
     return RPBoxLerp(RPBoxGetRatio(value, start, end), outStart, outEnd);
 }
 
-// NOTE: Only float registers differ: the two weights with the lerp of
-// mAngleBase, the first GetSignRatio call and two loads of LerpTo. About 60
-// variants tried: weights and targets with constructors, by member and in
-// helpers, shared or separate locals for the ratios, the order of the lerps,
-// and GetSignRatio with references, locals and a void return.
+/**
+ * @brief Gets the sign of a value
+ */
+inline f32 GetSign(f32 value) {
+    return value > 0.0f ? 1.0f : -1.0f;
+}
+
 void RPBoxWeave::Calc(EMode mode, f32 rate) {
     f32 paramRate = mParamRate * RP_DEBUG_STUB_7::GetFrameStep();
     nw4r::math::VEC3 sizes[SIDE_MAX];
@@ -57,8 +34,12 @@ void RPBoxWeave::Calc(EMode mode, f32 rate) {
     nw4r::math::VEC3 angle;
     lean = mParams[mode].lean;
     angle = mParams[mode].angle;
-    LerpTo(&mAngleRate, paramRate, angle);
-    LerpTo(&mLeanRate, paramRate, lean);
+    mAngleRate.x = RPBoxLerp(paramRate, mAngleRate.x, angle.x);
+    mAngleRate.y = RPBoxLerp(paramRate, mAngleRate.y, angle.y);
+    mAngleRate.z = RPBoxLerp(paramRate, mAngleRate.z, angle.z);
+    mLeanRate.x = RPBoxLerp(paramRate, mLeanRate.x, lean.x);
+    mLeanRate.y = RPBoxLerp(paramRate, mLeanRate.y, lean.y);
+    mLeanRate.z = RPBoxLerp(paramRate, mLeanRate.z, lean.z);
 
     for (int i = 0; i < SIDE_MAX; i++) {
         sizes[i].x = nw4r::math::FAbs(mTilts[i].x);
@@ -72,15 +53,17 @@ void RPBoxWeave::Calc(EMode mode, f32 rate) {
     nw4r::math::VEC3 diff;
     nw4r::math::VEC3Sub(&diff, &sizes[0], &sizes[1]);
 
-    f32 ratioX = RPBoxGetRatio(nw4r::math::FAbs(diff.x), 0.0f, mAngleMax.x);
-    f32 ratioY = RPBoxGetRatio(nw4r::math::FAbs(diff.y), 0.0f, mAngleMax.y);
-    nw4r::math::VEC3 weight(1.0f - ratioX, 1.0f - ratioY, 0.0f);
+    nw4r::math::VEC3 weight(
+        1.0f - RPBoxGetRatio(nw4r::math::FAbs(diff.x), 0.0f, mAngleMax.x),
+        1.0f - RPBoxGetRatio(nw4r::math::FAbs(diff.y), 0.0f, mAngleMax.y),
+        0.0f);
     nw4r::math::VEC3 target(0.5f * sum.y * weight.y, 0.5f * diff.y,
                             0.5f * sum.x * weight.x);
 
-    f32 leanRatioX = RPBoxGetRatio(nw4r::math::FAbs(diff.x), 0.0f, mLeanMax.x);
-    f32 leanRatioY = RPBoxGetRatio(nw4r::math::FAbs(diff.y), 0.0f, mLeanMax.y);
-    nw4r::math::VEC3 leanWeight(1.0f - leanRatioX, 1.0f - leanRatioY, 0.0f);
+    nw4r::math::VEC3 leanWeight(
+        1.0f - RPBoxGetRatio(nw4r::math::FAbs(diff.x), 0.0f, mLeanMax.x),
+        1.0f - RPBoxGetRatio(nw4r::math::FAbs(diff.y), 0.0f, mLeanMax.y),
+        0.0f);
     nw4r::math::VEC3 leanTarget(0.5f * sum.x * leanWeight.x, 0.0f,
                                 0.5f * -sum.y * leanWeight.y);
 
@@ -102,9 +85,12 @@ void RPBoxWeave::Calc(EMode mode, f32 rate) {
     }
 
     nw4r::math::VEC3Sub(&mMove, &mLean, mpHistory->get(mMoveFrame));
-    mMove.x = GetSignRatio(mMove.x, mMoveMin.x, mMoveMax.x);
-    mMove.y = GetSignRatio(mMove.y, mMoveMin.y, mMoveMax.y);
-    mMove.z = GetSignRatio(mMove.z, mMoveMin.z, mMoveMax.z);
+    mMove.x = GetSign(mMove.x) * RPBoxGetRatio(nw4r::math::FAbs(mMove.x),
+                                                  mMoveMin.x, mMoveMax.x);
+    mMove.y = GetSign(mMove.y) * RPBoxGetRatio(nw4r::math::FAbs(mMove.y),
+                                                  mMoveMin.y, mMoveMax.y);
+    mMove.z = GetSign(mMove.z) * RPBoxGetRatio(nw4r::math::FAbs(mMove.z),
+                                                  mMoveMin.z, mMoveMax.z);
     mMoveLength = RPBoxGetRatio(PSVECMag(mMove), 0.5f, 2.0f);
 
     if (mRates[0] > mRates[1]) {
@@ -112,7 +98,8 @@ void RPBoxWeave::Calc(EMode mode, f32 rate) {
     } else {
         unk8C = -mRates[1];
     }
-    unk8C = GetSignRatio(unk8C, 0.0f, 1.0f);
+    unk8C =
+        GetSign(unk8C) * RPBoxGetRatio(nw4r::math::FAbs(unk8C), 0.0f, 1.0f);
 }
 
 void RPBoxWeave::SetTilt(u8 side, const nw4r::math::VEC3* pTilt,
