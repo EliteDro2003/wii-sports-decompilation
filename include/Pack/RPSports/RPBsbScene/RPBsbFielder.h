@@ -279,8 +279,8 @@ public:
     RPUtlVec3 GetBasePos(int base);
 
     // NOTE: Name is a guess (RPBsbField).
-    RPUtlVec3 GetVel() const {
-        return unk164;
+    RPUtlVec3 GetVel() {
+        return static_cast<const nw4r::math::VEC3&>(unk164);
     }
 
 public:

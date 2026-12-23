@@ -28,7 +28,7 @@ public:
         Result() : ignoreAttribute(13), unk14(true), unk15(false) {}
 
         RPUtlVec3 push;        // at 0x0, vector out of the collision model
-        u32 attribute;         // at 0xC, attribute of the nearest prism
+        int attribute;         // at 0xC, attribute of the nearest prism
         u32 ignoreAttribute;   // at 0x10, attribute to skip
         bool unk14;            // at 0x14
         bool unk15;            // at 0x15
