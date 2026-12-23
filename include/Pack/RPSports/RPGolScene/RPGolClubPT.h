@@ -18,7 +18,7 @@ public:
     virtual void Shoot(f32 power, const RPGolVec2& rDir, u16 attr,
                        RPGolVec3* pVel, f32* pSpin); // at 0xC
     virtual void VF_0x10(f32 power, f32* pOut);      // at 0x10
-    virtual f32 VF_0x14(f32 start, f32 time);        // at 0x14
+    virtual f32 VF_0x14(f32 start, f32 time, u16 attr); // at 0x14
     virtual f32 ToShotPower(f32 power, u16 attr);    // at 0x18
     virtual f32 ToSwingPower(f32 power, u16 attr);   // at 0x1C
     virtual f32 VF_0x20(f32 power, u16 attr);        // at 0x20

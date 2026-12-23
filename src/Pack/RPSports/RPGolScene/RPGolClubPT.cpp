@@ -65,7 +65,7 @@ f32 RPGolClubPT::VF_0x34() const {
     return 0.0f;
 }
 
-f32 RPGolClubPT::VF_0x14(f32 /* start */, f32 /* time */) {
+f32 RPGolClubPT::VF_0x14(f32 /* start */, f32 /* time */, u16 /* attr */) {
     return 0.0f;
 }
 

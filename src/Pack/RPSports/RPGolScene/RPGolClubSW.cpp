@@ -66,7 +66,7 @@ f32 RPGolClubSW::VF_0x34() const {
     return 6.0f;
 }
 
-f32 RPGolClubSW::VF_0x14(f32 start, f32 time) {
+f32 RPGolClubSW::VF_0x14(f32 start, f32 time, u16 /* attr */) {
     f32 t = nw4r::ut::Min(time, RPGolGlobal::MAX_POWER) - start;
     if (t <= 0.0f) {
         return 0.0f;
