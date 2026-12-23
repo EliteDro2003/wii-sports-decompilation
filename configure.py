@@ -1611,7 +1611,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsCtrl.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsCtrlPlayer.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsCtrlCpu.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsPlayer.cpp"),
+            Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsPlayer.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsPlayerManager.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsSwing.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsBall.cpp"),
