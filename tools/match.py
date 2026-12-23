@@ -101,7 +101,7 @@ def disasm(obj: str) -> str:
 
 ADDR = re.compile(r"^\s*/\*[^*]*\*/\s*")
 LABEL = re.compile(r"\.L_[0-9A-Fa-f]+")
-DATA = re.compile(r'lbl_[0-9A-F]+|"@[^"]*"|@stringBase\d*|"@stringBase\d*"')
+DATA = re.compile(r'lbl_[0-9A-F]+|jumptable_[0-9A-F]+|"@[^"]*"|@stringBase\d*|"@stringBase\d*"')
 
 
 def function_lines(asm: str, fn: str, normalize: bool = True) -> Optional[List[str]]:
