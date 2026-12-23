@@ -847,6 +847,9 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
 // lean getters, the whole test as an inline method. Three runs of match.py
 // permute found nothing, one of them on that method. A local for the difference
 // or the own lean puts the rate in f6, as in the original, but not the rest.
+// Two searches over about 18,000 combinations of plain forms found none better: the
+// test, the dodge and the attack as inline members, other bodies of GetReach,
+// GetSpeedScale, GetRate, RPBoxLerp and the lean getters, and GetDiff in both tests.
 void RPBoxCtrlCpu::Think() {
     RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
     f32 frame = pBoxer->mActionMgr.GetFrame();
