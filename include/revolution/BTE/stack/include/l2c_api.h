@@ -187,7 +187,8 @@ typedef struct
     BOOLEAN     fcr_present;
     tL2CAP_FCR_OPTS fcr;
 #ifdef REVOLUTION
-    UINT32      unk30[3];               /* Never accessed; only the size is known */
+    UINT32      unk30[2];               /* Never accessed; only the size is known */
+    UINT16      flags;                  /* bit 0: 0-no continuation, 1-continuation */
 #else
     BOOLEAN     fcs_present;            /* Optionally bypasses FCS checks */
     UINT8       fcs;                    /* '0' if desire is to bypass FCS, otherwise '1' */
