@@ -300,8 +300,8 @@ typedef struct
 /* callback event data for BTA_HH_ACL_Q_INFO_EVT (names are guesses) */
 typedef struct
 {
-    UINT16              round_robin_quota;  /* Round-robin link quota */
     UINT16              xmit_window;        /* Total ACL window for all links */
+    UINT16              num_lm_acl_bufs;    /* # of ACL buffers on controller */
     UINT16              num_devices;
     tBTA_HH_DEV_Q_INFO  dev[BTA_HH_MAX_ACL_Q_INFO];
 } tBTA_HH_ACL_Q_INFO;
