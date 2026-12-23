@@ -1458,6 +1458,14 @@ void RPSportsText3DScore::Reset() {
 // s32 for the score or the tens, and match.py flips. Two match.py permute searches
 // from the 18-line form tried all 901 single changes without a gain, then stopped
 // because memory was short, so combinations of changes are still open.
+// The 18 lines include 8 that only name sScoreJointNames, so 10 really differ. That
+// is also the best score of match.py permute, which does not count those 8.
+// Later on 2026-12-23, from the 18-line form (about 130 more forms, and a search with
+// both inlines as helpers): the digit index from an inline with every mix of return
+// and local type, added to in place, reused from another local, picked by a switch,
+// and the block, the number and the model as inlines. A switch that returns 2 or 1
+// puts the index in r0, but its branches differ (22). Every other form with the right
+// branches leaves it in r5, because the load of the second number takes r0 first.
 void RPSportsText3DScore::Calc() {
     static const char* sScoreJointNames[RPSportsText3DScore::TEAM_MAX * 2 *
                                         RPSportsText3DScore::DIGIT_MAX] = {

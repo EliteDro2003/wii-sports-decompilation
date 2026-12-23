@@ -321,6 +321,9 @@ void RPTnsPole::BlendColor(GXColor* pOut, const GXColor& rA, const GXColor& rB,
 // rBallPos. Tried without effect: helpers for the poles, the goal, the spark and
 // the mark, getters for the rule, the ball and the pool, const pointers, and other
 // forms of RPTnsObjPool::Alloc and RPTnsList::PopFront.
+// On 2026-12-23: 85 mixes of forms for rBallPos, pRule, isHit and pMark, and two
+// match.py permute searches (25,000 forms) with Alloc, PopFront, PushFront, FreeNode
+// and Mark::Start as helpers. pMark stayed in r29 in all of the best ones.
 void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     if (!isReal) {
         return;
