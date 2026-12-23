@@ -405,13 +405,17 @@ void RPBoxSandbagBag::CalcCollision() {
     mpRigid->ClearHits();
 
     if (IsHang()) {
-        mChains[0].pos.x = mpAnchor->mPos.x;
-        mChains[0].pos.y = mpAnchor->mPos.y;
-        mChains[0].pos.z = mpAnchor->mPos.z;
-        mChains[2].pos.x = mpRigid->GetSpherePos(0).x;
-        mChains[2].pos.y = mpRigid->GetSpherePos(0).y;
-        mChains[2].pos.z = mpRigid->GetSpherePos(0).z;
-        mChains[1].pos = (mChains[0].pos + mChains[2].pos) * 0.5f;
+        nw4r::math::VEC3 axis;
+        axis.x = mtx._01;
+        axis.y = mtx._11;
+        axis.z = mtx._21;
+        mpAnchor->GetPos(&mChains[0].pos);
+        const nw4r::math::VEC3& rTop = mpRigid->GetSpherePos(0);
+        mChains[2].pos.x = rTop.x;
+        mChains[2].pos.y = rTop.y;
+        mChains[2].pos.z = rTop.z;
+        nw4r::math::VEC3Add(&mChains[1].pos, &mChains[0].pos, &mChains[2].pos);
+        nw4r::math::VEC3Scale(&mChains[1].pos, &mChains[1].pos, 0.5f);
         return;
     }
 
