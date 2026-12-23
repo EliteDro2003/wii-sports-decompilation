@@ -68,11 +68,6 @@ public:
     void CollideKcl(const nw4r::math::VEC3& rPos, const f32& rRadius,
                     RPUtlKclOwner* pOwner);
 
-    /**
-     * @brief Clears the hit state from the last test
-     */
-    void ClearHit();
-
     void SetPos(const nw4r::math::VEC3& rPos) {
         mPos.x = rPos.x;
         mPos.y = rPos.y;
@@ -105,9 +100,21 @@ public:
     // The vtable pointer follows the data members, at 0x5C
 
 public:
-    virtual ~RPUtlCollider(); // at 0x8
-    virtual void VF_0xC();    // at 0xC
-    virtual void Reset();     // at 0x10
+    RPUtlCollider() : mFlags(0), unk1(1), mType(EType_None) {
+        mPos.x = mPos.y = mPos.z = 0.0f;
+        mExtent.x = mExtent.y = mExtent.z = 0.0f;
+        mPush.x = mPush.y = mPush.z = mPushOther.x = mPushOther.y =
+            mPushOther.z = 0.0f;
+        mpUserData = NULL;
+    }
+    virtual ~RPUtlCollider() {} // at 0x8
+
+    virtual void VF_0xC() {} // at 0xC
+
+    /**
+     * @brief Clears the hit state from the last test
+     */
+    virtual void ClearHit(); // at 0x10
     virtual void OnSeparate(nw4r::math::VEC3* pDiff,
                             nw4r::math::VEC3* pGap); // at 0x14
 
