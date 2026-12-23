@@ -129,6 +129,13 @@ public:
      * @brief Calculates the matrix again, without a new frame
      */
     void CalcMtx();
+
+    /**
+     * @brief Raises the height of the next frame, if it is lower
+     */
+    void RaiseHeight(f32 height) {
+        mNextHeight = height > mNextHeight ? height : mNextHeight;
+    }
     /**
      * @brief Moves the boxer to where the rigid body is
      */

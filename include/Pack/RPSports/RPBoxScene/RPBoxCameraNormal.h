@@ -80,6 +80,13 @@ public:
      */
     void GetBoxerAlpha(u8* pAlpha);
 
+    /**
+     * @brief Sets how much the camera follows the weaving
+     */
+    void SetFollow(f32 follow) {
+        mFollowGoal = follow;
+    }
+
 private:
     RPGrpCamera* GetRenderCamera();
 

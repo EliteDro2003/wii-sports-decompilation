@@ -148,6 +148,19 @@ public:
     void Reset();
     void Calc();
 
+    /**
+     * @brief Gets the matrix of the place of a boxer
+     */
+    const nw4r::math::MTX34* GetMtx(int i) const {
+        return &mBoxers[i].mtx;
+    }
+    /**
+     * @brief Tests for something that happened in the last frame
+     */
+    bool IsLastFlag(u32 flag) const {
+        return mLastFlags & flag;
+    }
+
 private:
     /**
      * @brief Moves the center without a blend

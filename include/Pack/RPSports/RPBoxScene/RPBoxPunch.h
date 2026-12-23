@@ -21,6 +21,10 @@ struct RPBoxPose;
  */
 class RPBoxPunch {
 public:
+    int GetResult() const {
+        return mResult;
+    }
+
     /**
      * @brief Part of the punch
      */

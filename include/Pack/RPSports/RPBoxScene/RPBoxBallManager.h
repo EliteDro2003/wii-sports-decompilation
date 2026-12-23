@@ -219,6 +219,10 @@ public:
      */
     void OnPass();
 
+    void SetHandMtx(u8 hand, const nw4r::math::MTX34& rMtx) {
+        PSMTXCopy(rMtx, mHandMtx[hand]);
+    }
+
     bool IsFinishState() const {
         return mStateMgr.GetState() == EState_Finish;
     }
