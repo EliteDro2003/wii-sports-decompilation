@@ -58,9 +58,12 @@ inline void RPBsbDrawManager::SetScreenRect(RPGrpScreen* pScreen, Rect rect) {
 }
 
 inline void RPBsbDrawManager::SetFullScreen() {
+    // The order of these picks the registers
+    s16 y = EGG::Screen::GetSizeYMax() / 2;
+    s16 x = EGG::Screen::GetSizeXMax() / 2;
     u16 w = EGG::Screen::GetSizeXMax();
     u16 h = EGG::Screen::GetSizeYMax();
-    SetScreenRect(mpScreens[0], w / 2, h / 2, w, h);
+    SetScreenRect(mpScreens[0], x, y, w, h);
 }
 
 void RPBsbDrawManager::VF_0xC() {
@@ -201,14 +204,11 @@ void RPBsbDrawManager::VF_0x24() {
     Remove();
 }
 
-// NOTE: The registers of the width and height tables are swapped here and in
-// VF_0xC, and the second screen is in r29 instead of r31. Other orders of the
-// locals and one screen variable for both screens did not fix it.
 void RPBsbDrawManager::SetSplitView() {
     SetScreenEnable(true, true);
     SetFullScreen();
 
-    RPGrpScreen* pScreen = mpScreens[1];
+    RPGrpScreen* pScreen = GetScreen(1);
     u16 w = 128;
     u16 h = 64;
     pScreen->SetPositionX(0.0f);
@@ -257,11 +257,8 @@ inline RPBsbDrawManager::Rect RPBsbDrawManager::CalcRect(f32 ratio) const {
     return rect;
 }
 
-// NOTE: Only the registers of the screen, the width and the height differ.
-// Block locals, a helper with the screen as its parameter and other orders of
-// the locals did not fix it.
 void RPBsbDrawManager::EnterState1() {
-    RPGrpScreen* pScreen = mpScreens[mSubView];
+    RPGrpScreen* pScreen = GetScreen(mSubView);
 
     u16 h = pScreen->GetHeight();
     u16 w = pScreen->GetWidth();
