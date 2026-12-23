@@ -44,6 +44,37 @@ static const f32 sRates[] = {0.985f, 0.95f};
 static const f32 sSlowRates[] = {0.988f, 0.96f};
 //! How an arm reacts to the push of a collision: restitution, friction
 static const f32 sPushParam[] = {0.01f, 0.8f};
+
+// NOTE: The order of these is the one of the original .rodata
+//! End of the spring on the body, for the right side (guess)
+static const nw4r::math::_VEC3 sSpringOffset = {0.0f, 2.75f, 0.0f};
+//! Reaction to an arm: restitution, linear and angular friction, spin
+static const f32 sArmHitParam[] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+//! Same, for the floor
+static const f32 sFloorHitParam[] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+//! Center of the collider of the head
+static const Vec sHeadPos = {0.0f, 0.0f, -2.0f};
+//! Limits of the guard pose of a player
+static const RPBoxGuardParam sGuardParam = {
+    {3.0f, 3.0f, 3.5f},       {-5.4f, 0.0f, 0.0f},
+    {1.5f, 3.0f, 0.0f},       {4.5f, 3.0f, 0.0f},
+    {-0.95f, 0.21f, -0.407f}, {-0.5f, -0.03f, 0.12f},
+    {-0.164f, -0.33f, 0.419f}};
+//! Limits of the guard pose of the trainer with the mitts
+static const RPBoxGuardParam sMittGuardParam = {
+    {2.0f, 3.5f, 3.0f},      {0.0f, 0.0f, 0.0f},  {0.0f, 1.5f, 0.0f},
+    {0.0f, 0.0f, 0.0f},      {-0.54f, 0.5f, -0.346f}, {-0.6f, 0.5f, 0.0f},
+    {-0.54f, 0.5f, 0.127f}};
+//! Another guard pose. The original has it too, and never uses it
+static const RPBoxGuardParam sUnusedGuardParam = {
+    {2.0f, 3.0f, 3.0f},       {-5.4f, 0.0f, 0.0f},
+    {1.0f, 3.4f, 0.0f},       {3.5f, 3.0f, 0.0f},
+    {-1.0f, 0.079f, -0.407f}, {-0.61f, 0.03f, 0.127f},
+    {-0.103f, 0.066f, 0.261f}};
+//! Distance to the side at the end of a punch that leans: of the arm on the
+//! side that the boxer leans to, and of the other arm
+// NOTE: The third value is not used, but the original has it.
+static const f32 sLeanReach[] = {4.0f, 7.0f, 0.0f};
 const s8 gRPBoxSideSigns[] = {1, -1};
 
 inline RPBoxArm* RPBoxArm::GetOther() const {
@@ -115,13 +146,6 @@ void RPBoxLerpPose(RPBoxPose* pOut, const RPBoxPose* pFrom,
  * RPBoxBoxer
  *
  ******************************************************************************/
-
-//! Limits of the guard pose of a player
-static const RPBoxGuardParam sGuardParam = {
-    {3.0f, 3.0f, 3.5f},       {-5.4f, 0.0f, 0.0f},
-    {1.5f, 3.0f, 0.0f},       {4.5f, 3.0f, 0.0f},
-    {-0.95f, 0.21f, -0.407f}, {-0.5f, -0.03f, 0.12f},
-    {-0.164f, -0.33f, 0.419f}};
 
 /**
  * @brief Settings of the rigid body of an arm
@@ -666,9 +690,6 @@ void RPBoxBoxer::CalcCollision2() {
     unkE0->ClearHit();
 }
 
-//! Center of the collider of the head
-static const Vec sHeadPos = {0.0f, 0.0f, -2.0f};
-
 void RPBoxBoxer::CalcCollision() {
     mpAvoid->mEnable = IsAction(5);
 
@@ -1104,25 +1125,6 @@ void RPBoxBoxer::CalcAction() {
     }
 }
 
-//! Limits of the guard pose of the trainer with the mitts. Only the first one
-//! is used
-static const RPBoxGuardParam sMittGuardParams[] = {
-    {{2.0f, 3.5f, 3.0f},
-     {0.0f, 0.0f, 0.0f},
-     {0.0f, 1.5f, 0.0f},
-     {0.0f, 0.0f, 0.0f},
-     {-0.54f, 0.5f, -0.346f},
-     {-0.6f, 0.5f, 0.0f},
-     {-0.54f, 0.5f, 0.127f}},
-    {{2.0f, 3.0f, 3.0f},
-     {-5.4f, 0.0f, 0.0f},
-     {1.0f, 3.4f, 0.0f},
-     {3.5f, 3.0f, 0.0f},
-     {-1.0f, 0.079f, -0.407f},
-     {-0.61f, 0.03f, 0.127f},
-     {-0.103f, 0.066f, 0.261f}},
-};
-
 /**
  * @brief Moves a vector towards another one
  */
@@ -1144,7 +1146,7 @@ inline f32 LerpTurn(f32 ratio, f32 from, f32 to) {
 void RPBoxBoxer::CalcGuardParam() {
     const RPBoxGuardParam* pParam = &sGuardParam;
     if (mStateMgr.GetState() == EMode_Mitt && mNo == 2) {
-        pParam = &sMittGuardParams[0];
+        pParam = &sMittGuardParam;
     }
 
     f32 ratio = 0.1f;
@@ -2062,11 +2064,6 @@ private:
     int mKind;         // at 0x60, what it is tested against
     RPBoxHead* mpHead; // at 0x64
 };
-
-//! Reaction to an arm: restitution, linear and angular friction, spin
-static const f32 sArmHitParam[] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-//! Same, for the floor
-static const f32 sFloorHitParam[] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 
 //! Guard position, from the tilt of the controller: up, down
 static RPBoxCurve sGuardUpCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.0f);
@@ -3648,9 +3645,6 @@ void RPBoxArm::ClearHit() {
     mpCollider->ClearHit();
 }
 
-//! End of the spring on the body, for the right side (guess)
-static const nw4r::math::_VEC3 sSpringOffset = {0.0f, 2.75f, 0.0f};
-
 void RPBoxArm::CalcSpring() {
     nw4r::math::VEC3 offset(2.0f * gRPBoxSideSigns[mSide], sSpringOffset.y,
                             0.0f);
@@ -4341,8 +4335,8 @@ inline void AddTurn(f32* pTurn, const f32& add) {
     *pTurn = RPBoxWrapTurn(*pTurn + add);
 }
 
-// TODO: 30 instructions differ: the order of the first loads and the register of
-// 1.0f. 15 forms tried (locals, helpers, order of the axes).
+// TODO: 30 instructions differ: the order of the first loads and the register
+// of 1.0f. 15 forms tried (locals, helpers, order of the axes).
 void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
     RPBoxBoxer* pBoxer = mpBoxer;
     const RPBoxGuardParam& rParam = pBoxer->mGuardParam;
@@ -4402,12 +4396,6 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
         mTilt.z);
     CalcGuardPos(&pPose->pos, &tilt);
 }
-
-//! Distance to the side at the end of a punch that leans: of the arm on the
-//! side that the boxer leans to, and of the other arm
-// NOTE: The third value is not used here. It may belong to something else, but
-// the array is in .rodata, so it is larger than 8 bytes.
-static const f32 sLeanReach[] = {4.0f, 7.0f, 0.0f};
 
 // TODO: This contains RPBoxCurve::Get, whose float registers still differ
 // here. The original also reads the lean again for each
@@ -4794,9 +4782,15 @@ void RPBoxArmCollider::OnHit(RPUtlCollider* pOther,
  *
  ******************************************************************************/
 
+// NOTE: The original has this vector here and nothing uses it. It may be a
+// local of a function above.
+static const nw4r::math::_VEC3 sUnusedVector = {-0.5f, -1.0f, 3.0f};
+
 //! Frame of the motion that shows the hit, for each kind of punch
-static const u16 sHitFrames[] = {9,  19, 19, 19, 19, 9,
-                                 11, 21, 21, 21, 20, 11};
+static const u16 sHitFrames[] = {9, 19, 19, 19, 19, 9};
+//! Another frame for each kind. The original has it too, and never uses it: it
+//! takes the length from sHitFrames as well (maybe a bug)
+static const u16 sEndFrames[] = {11, 21, 21, 21, 20, 11};
 
 /**
  * @brief Moves a part to the motion, but never back to the simulation
