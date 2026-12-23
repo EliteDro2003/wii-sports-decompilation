@@ -11,7 +11,7 @@
  * @brief Rigid body simulation (used by Boxing)
  */
 class RPUtlRigid {
-private:
+public:
     //! Mass
     f32 mMass; // at 0x0
     //! Inertia tensor (body space)
@@ -96,6 +96,17 @@ public:
      * @param[out] pSpin Rotation quaternion
      */
     virtual void getSpinQuat(nw4r::math::QUAT* pSpin) const; // at 0x24
+
+    void GetPos(nw4r::math::VEC3* pPos) const {
+        pPos->x = mPos.x;
+        pPos->y = mPos.y;
+        pPos->z = mPos.z;
+    }
+
+    void setMass(f32 mass) {
+        mMass = mass;
+        mInvMass = 1.0f / mass;
+    }
 
     /**
      * @brief Responds to a contact, adding forces to the next step

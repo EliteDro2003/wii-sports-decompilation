@@ -139,7 +139,7 @@ void RPBoxCameraNormal::GetBoxerAlpha(u8* pAlpha) {
 
     nw4r::math::VEC3 viewPos;
     nw4r::math::VEC3TransformCoord(&viewPos, &pCamera->GetViewMtx(),
-                                   &mpBoxer->unkE0->unk140->pos);
+                                   &mpBoxer->unkE0->unk140->mPos);
     f32 depth = RPBoxGetRatio(-viewPos.z, mFadeStart, mFadeEnd);
 
     f32 alpha = RPBoxLerp(sCurveAlpha.Get(unk418), mAlpha, 1.0f);
