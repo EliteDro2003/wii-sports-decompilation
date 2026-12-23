@@ -303,6 +303,8 @@ class Unit:
                 m = re.search(r"\{\s*(?:return\s+(\w+)|(\w+)\s*=\s*\w+)\s*;\s*\}$", t)
                 if m and (m.group(1) or m.group(2)) in used:
                     called.add(fn)
+            if RESET.match(fn) and any(len(t) < 400 for t in texts):
+                called.add(fn)
         work = list(called)
         while work:
             for text in bodies.get(work.pop(), ()):
@@ -577,9 +579,9 @@ class Changer:
     """Finds the places in one body where each kind of change is possible."""
 
     def __init__(self, tree: Node, params: Dict[str, str], getters: Dict[str, List[str]],
-                 members: Dict[str, str], setters: Dict[str, str], is_c: bool = False):
+                 members: Dict[str, str], setters: Dict[str, str], is_c: bool = False, resets: Tuple[str, ...] = ()):
         self.tree = tree
-        self.is_c = is_c
+        self.is_c, self.resets = is_c, resets
         self.scope = Scope(tree, params)
         self.params = params
         self.getters, self.members, self.setters = getters, members, setters
@@ -923,6 +925,100 @@ class Changer:
                 if not self.scope.clash(self.scope.effects(s[1][3])[0], self.scope.effects(s)[1]):
                     yield self.set(path, b[:i] + (("expr", ("assign", "=", to, ("atom", "0"))),) + b[i:])
 
+    def do_chain(self) -> Iterator[Site]:
+        """a = 0; b = 0; as a = b = 0; and back."""
+        for path, b in self.blocks:
+            for i in range(1, len(b)):
+                s = b[i]
+                if s[0] != "expr" or s[1][0] != "assign" or s[1][1] != "=":
+                    continue
+                to, e = s[1][2], s[1][3]
+                if e[0] == "assign" and e[1] == "=":
+                    first, second = ("expr", e), ("expr", ("assign", "=", to, e[3]))
+                    yield self.set(path, b[:i] + (first, second) + b[i + 1:])
+                    yield self.set(path, b[:i] + (second, first) + b[i + 1:])
+                    yield self.set(path, b[:i] + (("expr", e[:2] + (e[2], ("assign", "=", to, e[3]))),) + b[i + 1:])
+                last = e
+                while last[0] == "assign":
+                    last = last[3]
+                after = b[i + 1] if i + 1 < len(b) else ("empty",)
+                if after[0] == "expr" and after[1][:2] == ("assign", "=") and after[1][3] == last and \
+                        not self.scope.effects(last)[1] and \
+                        not self.scope.clash(self.scope.effects(s)[1], self.scope.effects(last)[0]):
+                    yield self.set(path, b[:i] + (("expr", ("assign", "=", after[1][2], s[1])),) + b[i + 2:])
+                    if e == last:
+                        yield self.set(path, b[:i] + (("expr", ("assign", "=", to, after[1])),) + b[i + 2:])
+
+    def do_reset(self) -> Iterator[Site]:
+        """x.Clear(); before another call on x or a store to its members sets it up."""
+        for path, b in self.blocks:
+            seen = set()
+            for i in range(1, len(b)):
+                s = b[i]
+                if s[0] != "expr":
+                    continue
+                e = s[1][1] if s[1][0] == "call" else s[1][2] if s[1][:2] == ("assign", "=") else None
+                if not e or e[0] != "member" or e[1:3] in seen:
+                    continue
+                seen.add(e[1:3])
+                for name in self.resets:
+                    if e[3] != name:
+                        call = ("expr", ("call", ("member", e[1], e[2], name)))
+                        yield self.set(path, b[:i] + (call,) + b[i:])
+
+    def do_counter(self) -> Iterator[Site]:
+        """A second counter in the loop header, at the end of the body, or computed from the first."""
+        for path, b in self.blocks:
+            for i in range(1, len(b)):
+                s = b[i]
+                if s[0] != "for" or not s[3] or not s[2]:
+                    continue
+                _, init, cond, step, body = s
+                block = as_block(body)
+                if any(n[0] == "raw" and n[1].startswith("continue") for _, n in walk(body)):
+                    continue
+                last = block[-1] if len(block) > 1 else ("empty",)
+                if last[0] == "expr" and (last[1][0] in ("post", "un") and last[1][1] in ("++", "--") or
+                                          last[1][0] == "assign" and last[1][1] in ("+=", "-=")) and \
+                        not ct.names(last) & {n[2] for n in block[1:] if n[0] == "decl"}:
+                    for both in (("comma", step, last[1]), ("comma", last[1], step)):
+                        yield self.set(path + (i,), ("for", init, cond, both, block[:-1]))
+                if step[0] == "comma":
+                    for one, other in ((step[1], step[2]), (step[2], step[1])):
+                        yield self.set(path + (i,), ("for", init, cond, one, block + (("expr", other),)))
+                counter = ("atom", init[2]) if init[0] == "decl" else \
+                    init[1][2] if init[0] == "expr" and init[1][0] == "assign" else None
+                start = init[5] if init[0] == "decl" else init[1][3] if counter else None
+                if not counter or start != ZERO or self.writes_to(body, counter[1]):
+                    continue
+                if step in (("un", "++", counter), ("post", "++", counter)):  # i * 2 + 1 as its own counter
+                    name = self.new_name()
+                    for e in dict.fromkeys(n for _, n in walk(body) if n[0] == "bin"):
+                        first, by = ZERO, e
+                        if e[1] == "+" and e[2][0] == "bin" and e[3][0] == "atom" and e[3][1].isdigit():
+                            first, by = e[3], e[2]
+                        if by[1] != "*" or by[2] != counter or by[3][0] != "atom" or not by[3][1].isdigit():
+                            continue
+                        var = ("atom", name)
+                        new = ct.transform(body, lambda n, e=e, var=var: var if n == e else None)
+                        more = ("assign", "+=", var, by[3])
+                        for both in (("comma", step, more), ("comma", more, step)):
+                            yield self.set(path, b[:i] + (("decl", "int", name, "", "=", first),
+                                                          ("for", init, cond, both, new)) + b[i + 1:])
+                if step[0] == "comma" and i > 1 and b[i - 1][0] == "decl" and b[i - 1][4] == "=":
+                    var, first = ("atom", b[i - 1][2]), b[i - 1][5]
+                    for one, other in ((step[1], step[2]), (step[2], step[1])):
+                        by = other[3] if other[:3] == ("assign", "+=", var) else \
+                            ONE if other[0] in ("un", "post") and other[1:3] == ("++", var) else None
+                        if by is None or first[0] != "atom" or by[0] != "atom" or counter not in one or \
+                                any(names_in(x, var) for x in b[i + 1:]) or self.writes_to(body, var[1]):
+                            continue
+                        e = counter if by == ONE else ("bin", "*", counter, by)
+                        e = e if first == ZERO else ("bin", "+", e, first)
+                        inside = (("decl", b[i - 1][1], var[1], "", "=", e),)
+                        yield self.set(path, b[:i - 1] + (("for", init, cond, one, block[:1] + inside + block[1:]),) +
+                                       b[i + 1:])
+
     def do_wrap(self) -> Iterator[Site]:
         """A value as the result of an inline function, and back."""
         for path, n in self.nodes:
@@ -946,8 +1042,12 @@ class Changer:
                             yield self.set(path, ("bin", "/" if n[1] == "*" else "*", x, ("atom", new)))
 
     def do_test(self) -> Iterator[Site]:
-        """p and p != 0, !p and p == 0, and conditions in another order."""
+        """p and p != 0, !p and p == 0, a test and ? 1 : 0, and conditions in another order."""
         for path, n in self.nodes:
+            place = {"assign": 3, "decl": 5, "return": 1}.get(n[0])
+            e = n[place] if place else None
+            if e and (e[0] == "bin" and (e[1] in NEGATED or e[1] in ("&&", "||")) or e[0] == "un" and e[1] == "!"):
+                yield self.set(path + (place,), ("cond", e, ONE, ZERO))
             if n[0] in ("if", "while"):
                 e = n[1]
                 if e[0] in ("atom", "member", "call"):
@@ -984,6 +1084,12 @@ class Changer:
                             yield self.set(path, b[:i] + (set_(c[1]), ("if", s[1], s[2], None)) + b[i + 1:])
                         if not self.scope.effects(a[1])[1]:
                             yield self.set(path, b[:i] + (set_(a[1]), ("if", negate(s[1]), s[3], None)) + b[i + 1:])
+                    old = b[i - 1]
+                    if a and s[3] is None and i > 1 and old[0] == "decl" and old[4] == "=" and not old[3] and \
+                            a[0] == ("atom", old[2]) and "&" not in old[1] and not names_in(s[1], a[0]):
+                        decl = ("decl", re.sub(r"^const (?!.*\*)", "", old[1]), old[2], "", None, None)
+                        other = ("block", ("expr", ("assign", "=", a[0], old[5])))
+                        yield self.set(path, b[:i - 1] + (decl, ("if", s[1], s[2], other)) + b[i + 1:])
                     before = store(b[i - 1]) if i > 1 else None
                     if a and s[3] is None and before and before[0] == a[0]:
                         yield self.set(path, b[:i - 1] + (("if", s[1], s[2], ("block", b[i - 1])),) + b[i + 1:])
@@ -1147,8 +1253,10 @@ class Changer:
 
 WEIGHTS = {"move": 5, "split": 3, "join": 2, "sink": 1, "extract": 6, "inline": 3, "type": 5, "refptr": 2,
            "operands": 4, "compound": 2, "half": 1, "test": 2, "cond": 2, "branch": 2, "result": 1, "loop": 2,
-           "getter": 3, "vector": 1, "steps": 1, "wrap": 1, "dead": 2}
-NOT_IN_C = ("refptr", "wrap", "vector", "getter")
+           "getter": 3, "vector": 1, "steps": 1, "wrap": 1, "dead": 2, "chain": 1,
+           "reset": 1, "counter": 2}
+NOT_IN_C = ("refptr", "wrap", "vector", "getter", "reset")
+RESET = re.compile(r"(?:[Cc]lear|[Rr]eset)$")
 
 
 # --- The search -------------------------------------------------------------
@@ -1333,8 +1441,15 @@ class Search:
         self.getters: Dict[str, List[str]] = {}
         self.members: Dict[str, str] = {}
         self.setters: Dict[str, str] = {}
+        used = {n[3] for t in trees for _, n in walk(t) if n[0] == "member"}
+        used |= {n[1] for t in trees for _, n in walk(t) if n[0] == "atom"}
+        self.resets = tuple(sorted({f.name for f in flips.functions.values() for s in f.sites
+                                    if f.cls and RESET.match(f.name) and not s.params}))
+        by_reference = []
         for f, s in with_body:
             body = text[slice(*s.body)]
+            if f.name in used and len(f.sites) == 1 and not f.fixed and re.fullmatch(r"\{\s*return\s+m[A-Z]\w*(?:\s*(?:\.|->)\s*\w+)*\s*;\s*\}", body):
+                by_reference += self.return_flips(text, f, s)
             if m := re.fullmatch(r"\{\s*return\s+(\w+)\s*;\s*\}", body):
                 if not s.params and not m.group(1).isdigit():
                     self.getters.setdefault(m.group(1), [])
@@ -1345,9 +1460,27 @@ class Search:
                 if len(s.params) == 1:
                     self.setters[m.group(1)] = f.name
         # Const and type changes of the function and what it calls.
-        self.flips = flips.flips(chosen[0]) if use_flips else []
+        self.flips = flips.flips(chosen[0]) + by_reference if use_flips else []
         if self.u.is_c:
             self.flips = [f for f in self.flips if not any("&" in new for *_, new in f.edits)]
+
+    def return_flips(self, text: str, f, s) -> List:
+        """An inline getter that returns by value or by const reference."""
+        name = text.rfind(f.name, 0, s.close)
+        start = max(text.rfind(c, 0, name) for c in ";{}\n") + 1
+        m = re.fullmatch(r"\s*(?:(?:public|private|protected)\s*:\s*)?((?:static |inline |virtual )*)(.*?)\s*", text[start:name])
+        kind = m.group(2) if m else ""
+        if not kind or re.search(r"\bvoid\b(?!.*\*)|[=:]\s*$|\b(return|operator)\b", kind):
+            return []
+        a = start + m.start(2)
+        if bare := re.fullmatch(r"const (.*?)\s*&", kind):
+            new = bare.group(1)
+        elif kind.endswith("&"):
+            return []
+        else:
+            new = f"const {kind}&" if "*" not in kind else f"{kind} const&"
+        return [flip_check.Flip(f"{f.cls}::{f.name} returns {new}", [(os.path.join(self.tmp, "cut.cpp"), a, a + len(kind), new)],
+                                "&" in new)]
 
     def render(self, state: State) -> str:
         edits = [(s.body[0], s.body[1], "\n".join(ct.lines(t))) for (_, s), t, o in
@@ -1440,7 +1573,7 @@ class Search:
             if len(cache) > 40:
                 cache.clear()
             cache[key] = Changer(state.trees[which], self.params[which], self.getters, self.members, self.setters,
-                                 self.u.is_c)
+                                 self.u.is_c, self.resets)
         return cache[key]
 
     def singles(self) -> List[State]:
@@ -1467,7 +1600,7 @@ class Search:
             w = 0 if len(self.functions) == 1 or rng.random() < 0.6 else rng.randrange(1, len(self.functions))
             c = self.changer(state, w, cache) if step == 0 else \
                 Changer(state.trees[w], self.params[w], self.getters, self.members, self.setters,
-                                 self.u.is_c)
+                                 self.u.is_c, self.resets)
             for _ in range(8):
                 kind = rng.choices(list(WEIGHTS), list(WEIGHTS.values()))[0]
                 if sites := c.sites(kind):
