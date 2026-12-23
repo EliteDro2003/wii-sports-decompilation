@@ -47,6 +47,12 @@ public:
      * @param side 0 = right-handed, 1 = left-handed
      */
     RPUtlVec3 GetBatPos(int side);
+    /**
+     * @brief Gets the position of a base
+     *
+     * @param base 0 = home
+     */
+    RPUtlVec3 GetBasePos(int base);
     RPUtlVec3 GetHomePos();
 
     /**
