@@ -396,10 +396,6 @@ public:
     bool isGameOver;    // at 0x25
     u8 _26[0x26];
     PinStatus pins;     // at 0x4C
-
-    bool IsOver() const {
-        return frame > lastFrame;
-    }
 };
 
 // The lane state as the roll step sees it
@@ -1584,21 +1580,17 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
 
     if (done) {
         RPBowScoreRollC* pScore = pScene->pScore;
-        // TODO: 7 lines differ. The original keeps the frame and last frame
-        // loaded here for fn_8032E2C4; this version loads them again.
-        // Making IsOver() non-const (or the fn_8032E2C4 parameter const) removes
-        // the second load, but then the frame gets r0 and the throw number r6,
-        // the reverse of the original (30 lines). About 200 forms tried: const
-        // and plain getters per field, locals, wrappers, helpers for the
-        // indexed frame, reversed compares and one shared score pointer.
+        // Both frame numbers are read as RPBowScoreState, like fn_8032E2C4 does.
+        // Other types or one shared pointer give other registers.
         if (pScore->isGameOver) {
             pScene->mode = 6;
             pScene->timer = -1;
-        } else if (pScore->IsOver()) {
+        } else if (reinterpret_cast<RPBowScoreState*>(pScene->pScore)->frame >
+                   reinterpret_cast<RPBowScoreState*>(pScore)->lastFrame) {
             pScene->mode = 9;
             pScene->timer = -1;
         } else {
-            if (fn_8032E2C4((RPBowScoreState*)pScene->pScore)) {
+            if (fn_8032E2C4(reinterpret_cast<RPBowScoreState*>(pScore))) {
                 pScene->mode = 2;
                 pScene->timer = -1;
             } else {
