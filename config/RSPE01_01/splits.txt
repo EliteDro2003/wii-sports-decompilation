@@ -2485,7 +2485,7 @@ revolution/BTE/bta/hh/bta_hh_utils.c:
 	.data       start:0x803B0EA8 end:0x803B1168
 	.sbss2      start:0x804C6A10 end:0x804C6A18
 
-revolution/BTE/stack/btm/btm_acl.o:
+revolution/BTE/stack/btm/btm_acl.c:
 	.text       start:0x801149F4 end:0x80116738
 	.data       start:0x803B1168 end:0x803B1588
 
