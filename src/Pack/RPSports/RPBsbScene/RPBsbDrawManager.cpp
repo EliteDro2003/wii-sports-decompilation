@@ -286,7 +286,7 @@ void RPBsbDrawManager::EnterState1() {
 // stores of 0, and the local step fixes the last sum. Tried for the registers:
 // the order of the assignments and locals in CalcRect, a setter, LerpRect with
 // references, other constructors of Rect, and the ratio, the rectangle or the
-// whole block in an inline (about 60 forms).
+// whole block in an inline, and const on the helpers and their parameters.
 void RPBsbDrawManager::CalcState1() {
     f32 ratio = mTimer / SLIDE_OUT_FRAMES;
     if (ratio > 1.0f) {
