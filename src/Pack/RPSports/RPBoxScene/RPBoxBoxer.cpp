@@ -2213,8 +2213,8 @@ void RPBoxHead::VF_0x1C() {
 
         if (amount > 0.0f) {
             mNodFrame = 0.0f;
-            mNodStart = mNod;
             mNodLength = RPBoxLerp(amount, mNodFrameMin, mNodFrameMax);
+            mNodStart = mNod;
         }
     }
 
