@@ -3,7 +3,6 @@
 #include <math.h>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
-// TODO: fn_803349E0 does not match yet.
 
 // A resource header whose first four words are offsets from its start
 struct RPBowResHeader {
@@ -79,6 +78,11 @@ struct RPBowKclContact {
 
 static inline f32 KclDot(const RPBowKclPoint* pA, const RPBowKclPoint* pB) {
     return pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
+}
+
+static inline void KclDot(f32* pOut, const RPBowKclPoint* pA,
+                          const RPBowKclPoint* pB) {
+    *pOut = pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
 }
 
 static inline u16 GetPrismAttribute(RPBowKclPrism* pPrism) {
@@ -627,11 +631,6 @@ hit:
     return TRUE;
 }
 
-// TODO: The code is equal; the float registers differ. The original keeps rel.x
-// in f5 and the second edge in f27 to f29; here they are in f26 and f11 to f13.
-// About 70 forms tried: locals for rel, the lengths and the edge factors,
-// declaration orders, forms of the dot product, a subtract helper, a function
-// after this one. This is the closest.
 /**
  * @brief Tests a sphere against a prism given by its vectors
  */
@@ -649,25 +648,25 @@ BOOL fn_803349E0(RPBowKclContact* pHit, const RPBowKclPoint* pPos,
 
     rel.x = pPos->x - pVertex->x;
     rel.y = pPos->y - pVertex->y;
-    f32 relZ = pPos->z - pVertex->z;
-    rel.z = relZ;
+    rel.z = pPos->z - pVertex->z;
 
-    d[1] = KclDot(&rel, pEdge0);
+    KclDot(&d[1], &rel, pEdge0);
     if (d[1] >= radius) {
         return FALSE;
     }
 
-    d[2] = KclDot(&rel, pEdge1);
+    KclDot(&d[2], &rel, pEdge1);
     if (d[2] >= radius) {
         return FALSE;
     }
 
-    d[3] = KclDot(&rel, pEdge2) - height;
+    KclDot(&d[3], &rel, pEdge2);
+    d[3] -= height;
     if (d[3] >= radius) {
         return FALSE;
     }
 
-    d[0] = KclDot(&rel, pFace);
+    KclDot(&d[0], &rel, pFace);
     dist = radius - d[0];
     if (dist < 0.0f || dist > 1.8f) {
         return FALSE;
