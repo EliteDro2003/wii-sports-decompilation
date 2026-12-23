@@ -182,6 +182,13 @@ public:
     bool IsFlag2(u32 flag) const {
         return mFlags2 & flag;
     }
+    //! Tests whether the punch broke the sandbag (guess)
+    BOOL IsCrash() const {
+        return (mFlags2 >> 9) & 1;
+    }
+    int GetPunchKind() const {
+        return mPunch.mKind;
+    }
     int GetAction() const {
         return mActionMgr.GetState();
     }

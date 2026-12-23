@@ -168,7 +168,7 @@ private:
     RPBoxStateMgr<ERing> mRingMgr;                    // at 0x3148
 
 public:
-    virtual ~RPBoxEffect() {} // at 0x8
+    virtual ~RPBoxEffect(); // at 0x8
 };
 
 //! @}

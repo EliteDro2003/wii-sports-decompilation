@@ -162,6 +162,9 @@ public:
      */
     void ResetLate();
 
+    RPBoxArm* GetSideArm(int side) const {
+        return mpArms[side];
+    }
     RPBoxArm*& GetArm(int side) {
         return mpArms[side];
     }
