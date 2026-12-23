@@ -1833,7 +1833,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxField.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxSound3DActor.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxSoundActor.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxGlove.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxGlove.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxEffect.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxPosition.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxCameraBase.cpp"),

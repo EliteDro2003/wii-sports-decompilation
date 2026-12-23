@@ -21,6 +21,23 @@ struct RPBoxPose;
  */
 class RPBoxPunch {
 public:
+    /**
+     * @brief Kind of punch
+     */
+    enum EKind {
+        EKind_0,
+        EKind_1,
+        EKind_2,
+        EKind_3,
+        EKind_4,
+        EKind_5,
+
+        EKind_Max
+    };
+
+    EKind GetKind() const {
+        return static_cast<EKind>(mKind);
+    }
     int GetResult() const {
         return mResult;
     }
@@ -73,9 +90,6 @@ public:
         EFlag_7 = 1 << 7, //!< Counters the other boxer (guess)
         EFlag_HitEnd = 1 << 8,
     };
-
-    //! Number of kinds of punch
-    static const int EKind_Max = 6;
 
 public:
     int mSide;                        // at 0x0
