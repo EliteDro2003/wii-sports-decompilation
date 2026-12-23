@@ -97,6 +97,10 @@ public:
      */
     void SetSide(int side);
     void CollideBall(RPBsbBall* pOther);
+    /**
+     * @brief Plays the sound of a throw
+     */
+    void PlayThrowSound();
 
     // TODO: The other members are not known yet.
 
