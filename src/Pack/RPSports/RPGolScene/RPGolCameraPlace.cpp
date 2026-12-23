@@ -134,6 +134,9 @@ RPGolCameraPlace::RPGolCameraPlace() {
 // getters, members of the ball, other orders and types, and other splits. With
 // the attribute in a local before the test of the state, the registers are right
 // but its load moves up.
+// Found by match.py permute: it matches when IsEndDangerAttr copies pBall into a
+// local and that into a second local. Nobody writes that, so it is not used. More
+// inline levels, one copy, and references instead of the copies do not match.
 void RPGolCameraPlace::Start() {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
 
