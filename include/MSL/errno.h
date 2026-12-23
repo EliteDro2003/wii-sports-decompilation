@@ -8,6 +8,7 @@ extern "C" {
 extern int errno;
 
 #define EDOM 33
+#define EFPOS 40
 
 #ifdef __cplusplus
 }
