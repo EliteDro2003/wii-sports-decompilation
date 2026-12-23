@@ -990,7 +990,7 @@ config.libs = [
             Object(Matching, "MetroTRK/debugger/Processor/targsupp.c"),
             Object(Matching, "MetroTRK/debugger/Processor/mpc_7xx_603e.c"),
             Object(Matching, "MetroTRK/debugger/Export/mslsupp.c"),
-            Object(NonMatching, "MetroTRK/debugger/Processor/__exception.c"),
+            Object(Matching, "MetroTRK/debugger/Processor/__exception.c"),
             Object(Matching, "MetroTRK/debugger/Os/dolphin/dolphin_trk.c"),
             Object(Matching, "MetroTRK/debugger/Portable/main_TRK.c"),
             Object(Matching, "MetroTRK/debugger/Os/dolphin/dolphin_trk_glue.c", extra_cflags=["-sdata2 0", '-pragma "pool_strings off"']),
