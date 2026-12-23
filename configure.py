@@ -1678,7 +1678,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolPhaseBase.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolSequenceDebug.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolSequenceManager.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolPin.cpp"),
+            Object(Matching, "Pack/RPSports/RPGolScene/RPGolPin.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolCourseSelectScene.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolClubSW.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolClubPT.cpp"),
