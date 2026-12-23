@@ -2765,6 +2765,292 @@ BOOL RPBoxArm::IsCollide() {
     return mPunchMgr.GetState() != EPunch_Back;
 }
 
+//! Guard position, from the tilt of the controller: up, down
+static RPBoxCurve sGuardUpCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.0f);
+static RPBoxCurve sGuardDownCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.0f);
+//! End of a punch, from the tilt of the controller: up, down
+static RPBoxCurve sPunchUpCurve(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+static RPBoxCurve sPunchDownCurve(0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f);
+//! End of a punch, from the distance and from the lean to the side
+static RPBoxCurve sPunchNearCurve(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.5f);
+static RPBoxCurve sPunchLeanCurve(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+
+/**
+ * @brief Moves a point onto a plane, see ProjectPlane
+ */
+inline void GetPlanePoint(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rPos,
+                          const nw4r::math::VEC3& rNormal, f32 dist) {
+    f32 depth = nw4r::math::VEC3Dot(&rNormal, &rPos) - dist;
+    pOut->x = rPos.x - depth * rNormal.x;
+    pOut->y = rPos.y - depth * rNormal.y;
+    pOut->z = rPos.z - depth * rNormal.z;
+}
+
+void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
+                            const nw4r::math::VEC3* pTilt) {
+    RPBoxBoxer* pBoxer = mpBoxer;
+    nw4r::math::VEC3 tilt = *pTilt;
+
+    if (tilt.y > 0.0f) {
+        tilt.y = sGuardUpCurve.Get(tilt.y);
+    } else {
+        tilt.y = -sGuardDownCurve.Get(-tilt.y);
+    }
+    if (tilt.y < -1.0f) {
+        tilt.y = -1.0f;
+    } else if (tilt.y > 1.0f) {
+        tilt.y = 1.0f;
+    }
+
+    f32 lean = pBoxer->unk10C - pBoxer->unk270;
+    if (lean < 0.0f) {
+        lean = 0.0f;
+    }
+    tilt.x += gRPBoxSideSigns[mSide] * (-lean * pBoxer->unk274);
+    if (tilt.x < -1.0f) {
+        tilt.x = -1.0f;
+    } else if (tilt.x > 1.0f) {
+        tilt.x = 1.0f;
+    }
+
+    nw4r::math::VEC3 axisZ;
+    nw4r::math::VEC3 axisX;
+    nw4r::math::VEC3 axisY;
+    RPBoxMtxGetAxes(&pBoxer->mpPosture->unk34, &axisX, &axisY, &axisZ);
+
+    f32 shoulder = nw4r::math::VEC3Dot(&mShoulderPos, &axisZ);
+    f32 depth;
+    if (tilt.z > 0.0f) {
+        depth = tilt.z *
+                (2.5f +
+                 (nw4r::math::VEC3Dot(&mpBoxer->unkE0->unk140->mPos, &axisZ) -
+                  shoulder));
+    } else {
+        depth = tilt.z *
+                (3.5f +
+                 (nw4r::math::VEC3Dot(&mpBoxer->unkE4->unk140->mPos, &axisZ) -
+                  shoulder));
+        if (depth < 0.0f) {
+            depth = 0.0f;
+        }
+    }
+
+    const RPBoxGuardParam& rParam = pBoxer->mGuardParam;
+    f32 bodyLean = mpBoxer->mpWeave->unk44.z;
+    f32 limitY = tilt.y > 0.0f ? rParam.outside.y : rParam.inside.y;
+    f32 limitX = gRPBoxSideSigns[mSide] * tilt.x > 0.0f ? rParam.outside.x
+                                                        : rParam.inside.x;
+    nw4r::math::VEC3 limit(limitX, limitY, 0.0f);
+    f32 cross = 0.0f;
+    if (gRPBoxSideSigns[mSide] * bodyLean >= 0.0f) {
+        cross = rParam.cross.x;
+    }
+    f32 x = limit.x * tilt.x + bodyLean * cross;
+    f32 y = tilt.y * limit.y;
+
+    nw4r::math::VEC3Scale(pPos, &axisX, x);
+    pPos->x += axisY.x * y;
+    pPos->y += axisY.y * y;
+    pPos->z += axisY.z * y;
+    pPos->x += axisZ.x * depth;
+    pPos->y += axisZ.y * depth;
+    pPos->z += axisZ.z * depth;
+
+    int punch = mPunchMgr.GetState();
+    if (punch == EPunch_8 || punch == EPunch_7 || punch == EPunch_13) {
+        // Follow the arm that touches this one, in the plane of the boxer
+        nw4r::math::VEC3 move;
+        nw4r::math::VEC3 target;
+        nw4r::math::VEC3 diff;
+        RPUtlRigid* pOther = mpBoxer->mpOpponent->mpArms[mTouchSide]->unk140;
+        nw4r::math::VEC3 front;
+        front.x = mpBoxer->mMtx._02;
+        front.y = mpBoxer->mMtx._12;
+        front.z = mpBoxer->mMtx._22;
+        nw4r::math::VEC3Sub(&diff, &pOther->mPos, &unk140->mPos);
+        ProjectPlane(&diff, front, 0.0f);
+
+        nw4r::math::VEC3Add(&target, &unk140->mPos, &diff);
+        nw4r::math::VEC3Sub(&target, &target, &mShoulderPos);
+        nw4r::math::VEC3Sub(&move, &target, pPos);
+        f32 length = PSVECMag(move);
+        if (length > pBoxer->unk39C) {
+            f32 scale = pBoxer->unk39C / length;
+            pPos->x += move.x * scale;
+            pPos->y += move.y * scale;
+            pPos->z += move.z * scale;
+        } else {
+            *pPos = target;
+        }
+    }
+}
+
+void RPBoxArm::CalcGuardMtx(nw4r::math::MTX34* pMtx,
+                            const nw4r::math::VEC3* pAngle) {
+    nw4r::math::VEC3 axisY;
+    nw4r::math::VEC3 axisX;
+    axisY.x = 0.0f;
+    nw4r::math::SinCosRad(&axisY.z, &axisY.y, NW4R_MATH_PI * pAngle->x);
+    axisX.z = 0.0f;
+    nw4r::math::SinCosRad(&axisX.y, &axisX.x,
+                          NW4R_MATH_PI * (pAngle->z * gRPBoxSideSigns[mSide]));
+    PSVECNormalize(axisX, axisX);
+
+    RPBoxMtxSetAxes(pMtx, &axisX, &axisY, &RPUtlDohMath::AXIS_ZP);
+    RPUtlDohMath::MTX34Normalize(pMtx, pMtx, RPUtlDohMath::AxisOrder_YX);
+    pMtx->_03 = pMtx->_13 = pMtx->_23 = 0.0f;
+
+    nw4r::math::MTX34 turnMtx;
+    PSMTXRotRad(turnMtx, 'z',
+                NW4R_MATH_PI * (gRPBoxSideSigns[mSide] * pAngle->y));
+    PSMTXConcat(*pMtx, turnMtx, *pMtx);
+}
+
+/**
+ * @brief Interpolates between two turns, the short way round
+ */
+inline void LerpTurn(f32* pOut, f32 ratio, f32 from, f32 to) {
+    *pOut = RPBoxWrapTurn(ratio * RPBoxWrapTurn(to - from) + from);
+}
+
+/**
+ * @brief Adds two turns
+ */
+inline void AddTurn(f32* pOut, f32 a, f32 b) {
+    *pOut = RPBoxWrapTurn(a + b);
+}
+
+void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
+    RPBoxBoxer* pBoxer = mpBoxer;
+    const RPBoxGuardParam& rParam = pBoxer->mGuardParam;
+    nw4r::math::VEC3 ratio = mAngle;
+    nw4r::math::VEC3 angle;
+
+    if (ratio.y >= 0.0f) {
+        LerpTurn(&angle.x, ratio.y, rParam.midAngle.x, rParam.maxAngle.x);
+    } else {
+        LerpTurn(&angle.x, -ratio.y, rParam.midAngle.x, rParam.minAngle.x);
+    }
+
+    f32 max = mSide == 0 ? rParam.maxAngle.z : rParam.minAngle.z;
+    f32 min = mSide == 0 ? rParam.minAngle.z : rParam.maxAngle.z;
+    if (ratio.x >= 0.0f) {
+        LerpTurn(&angle.z, ratio.x, rParam.midAngle.z, max);
+    } else {
+        LerpTurn(&angle.z, -ratio.x, rParam.midAngle.z, min);
+    }
+
+    if (ratio.z >= 0.0f) {
+        LerpTurn(&angle.y, ratio.z, rParam.midAngle.y, rParam.maxAngle.y);
+    } else {
+        LerpTurn(&angle.y, -ratio.z, rParam.midAngle.y, rParam.minAngle.y);
+    }
+
+    if (mPunchMgr.GetState() == EPunch_8) {
+        const nw4r::math::VEC3& rTurn =
+            mTouchRight * gRPBoxSideSigns[mSide] < 0.0f ? pBoxer->unk384
+                                                        : pBoxer->unk390;
+        AddTurn(&angle.x, angle.x, rTurn.x);
+        AddTurn(&angle.y, angle.y, rTurn.y);
+        AddTurn(&angle.z, angle.z, rTurn.z);
+    } else if (GetOther()->mActionMgr.GetState() == EAction_Punch) {
+        angle = static_cast<const nw4r::math::_VEC3&>(pBoxer->unk27C);
+    }
+
+    f32 lean = mpBoxer->mpWeave->unk44.z;
+    if ((lean < 0.0f && mSide == 1) || (lean > 0.0f && mSide == 0)) {
+        angle.z *= RPBoxLerp(nw4r::math::FAbs(lean), 1.0f, pBoxer->unk23C);
+    }
+    CalcGuardMtx(&pPose->mtx, &angle);
+
+    f32 height = RPBoxGetRatio(mTilt.y, -1.0f, 1.0f);
+    nw4r::math::VEC3 tilt;
+    tilt.x = mTilt.x;
+    tilt.y = RPBoxLerp(
+        height, -1.0f,
+        RPBoxLerp(mpBoxer->mpStamina->GetSmoothSq(), pBoxer->unk214, 1.0f));
+    tilt.z = mTilt.z;
+    CalcGuardPos(&pPose->pos, &tilt);
+}
+
+//! Distance to the side at the end of a punch that leans: of the arm on the
+//! side that the boxer leans to, and of the other arm
+static const f32 sLeanReach[] = {4.0f, 7.0f};
+
+void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) {
+    RPBoxBoxer* pBoxer = mpBoxer;
+    nw4r::math::VEC3 pos(mShoulderPos.x, mGuardPos.y, mGuardPos.z);
+
+    nw4r::math::VEC3 axisX;
+    nw4r::math::VEC3 axisY;
+    nw4r::math::VEC3 axisZ;
+    RPBoxMtxGetAxes(&pBoxer->mMtx, &axisX, &axisY, &axisZ);
+
+    nw4r::math::VEC3 dir;
+    nw4r::math::VEC3 tilt(
+        gRPBoxSideSigns[mSide] *
+            RPBoxLerp(sPunchNearCurve.Get(1.0f - mpBoxer->unk108), -1.0f, 1.0f),
+        mSmoothTilt.y, mSmoothTilt.z);
+
+    f32 lean = mpBoxer->mpWeave->mLean.x;
+    int leanSide = lean >= 0.0f;
+    f32 leanX = (lean > 0.0f ? 1.0f : -1.0f) *
+                sPunchLeanCurve.Get(nw4r::math::FAbs(lean));
+
+    nw4r::math::VEC3 offset;
+    offset.z = tilt.z * pBoxer->unk2B8.z + 100.0f;
+    f32 height = tilt.y > 0.0f ? sPunchUpCurve.Get(tilt.y)
+                               : -sPunchDownCurve.Get(-mTilt.y);
+    offset.y = pBoxer->unk2B8.y * height + pBoxer->unk2D0;
+    offset.x = tilt.x * pBoxer->unk2B8.x +
+               leanX * (mSide == leanSide ? sLeanReach[0] : sLeanReach[1]);
+
+    dir.x = axisX.x * offset.x + axisY.x * offset.y + axisZ.x * offset.z;
+    dir.y = axisX.y * offset.x + axisY.y * offset.y + axisZ.y * offset.z;
+    dir.z = axisX.z * offset.x + axisY.z * offset.y + axisZ.z * offset.z;
+
+    nw4r::math::VEC3 hitDir = dir;
+    if (mpBoxer->unk70 != 3) {
+        RPBoxHitTarget* pTarget = NULL;
+        if (mpBoxer->mpOpponent != NULL) {
+            pTarget = mpBoxer->mpOpponent;
+        }
+        if (pTarget != NULL) {
+            pTarget->GetTarget(&hitDir, pos, axisZ);
+        }
+    }
+
+    f32 reach = pBoxer->unk30C + mPunch.GetReach(0);
+    if (mpBoxer->unk70 == 3) {
+        reach *= 0.5f;
+    }
+    f32 depth = nw4r::math::VEC3Dot(&axisZ, &hitDir);
+    if (depth > reach) {
+        depth = reach;
+    }
+
+    for (int i = 0; i < 3; i++) {
+        nw4r::math::VEC3 end;
+        switch (i) {
+        case 0: {
+            GetPlanePoint(&end, dir, axisZ, depth);
+            break;
+        }
+
+        case 1: {
+            GetPlanePoint(&end, hitDir, axisZ, depth);
+            break;
+        }
+
+        case 2: {
+            GetPlanePoint(&end, dir, axisZ, pBoxer->unk30C + mPunch.GetReach(1));
+            break;
+        }
+        }
+        nw4r::math::VEC3Add(&pTargets[i], &pos, &end);
+    }
+}
+
 f32 RPBoxArm::GetPunchFrame() const {
     if (mPunchMgr.GetState() == EPunch_Back) {
         return 2.0f + (1.0f - RPBoxLerp(mPunchRatio, 0.0f, mPunch.mHitRatio));
