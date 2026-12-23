@@ -184,8 +184,7 @@ f32 RPBoxCtrlCpu::GetGuardRatio() const {
  * @brief Gets how far the gloves are down, from 0 to 2 (guess)
  */
 inline f32 RPBoxCtrlCpu::GetGuardRatioNeg() const {
-    f32 rad = NW4R_MATH_PI * (2.0f * mGuardPhase);
-    return 2.0f * RPBoxGetRatio(-nw4r::math::SinRad(rad), 0.0f, 1.0f);
+    return 2.0f * RPBoxGetRatio(-nw4r::math::SinRad(NW4R_MATH_PI * (2.0f * mGuardPhase)), 0.0f, 1.0f);
 }
 
 static inline bool IsLeftHand(const RPBoxBoxer* pBoxer) {
@@ -284,30 +283,6 @@ inline void RPBoxCtrlCpu::ShiftBase() {
     mBaseLean.x = Wrap(mBaseLean.x + move.x * GetRateMax1(mParam.shift));
     mBaseLean.y =
         Wrap(mBaseLean.y + move.y * (0.3f * GetRateMax1(mParam.shift)));
-}
-
-/**
- * @brief Punches with mPunchHand
- */
-inline void RPBoxCtrlCpu::Punch() {
-    mLastHand = mPunchHand;
-    mpInputs[mPunchHand].flags |= RPBoxArmInput::EFlag_Punch;
-    mpInputs[mPunchHand].power = GetRate(mParam.power) * GetRandomScale();
-
-    if (mpInputs[mPunchHand].power < 0.0f) {
-        mpInputs[mPunchHand].power = 0.0f;
-    } else if (mpInputs[mPunchHand].power > 1.0f) {
-        mpInputs[mPunchHand].power = 1.0f;
-    }
-
-    if (mBoxId == 0 && RPBoxScene::GetInstance()->GetMain()->Stub_802CB9C4()) {
-        mpInputs[mPunchHand].power *= 1.8f;
-    }
-
-    f32 scale = mPunchCount == 0 ? 0.5f : 1.0f;
-    if (GetRate(mParam.closeA) * scale > RPUtlRandom::getF32()) {
-        mpInputs[mPunchHand].flags |= RPBoxArmInput::EFlag_CloseA;
-    }
 }
 
 /**
@@ -434,6 +409,31 @@ void RPBoxCtrlCpu::MoveX(int speed, f32 target, BOOL unused) {
     }
 }
 
+/**
+ * @brief Punches with mPunchHand
+ */
+inline void RPBoxCtrlCpu::Punch() {
+    mLastHand = mPunchHand;
+    mpInputs[mPunchHand].flags |= RPBoxArmInput::EFlag_Punch;
+    f32 change = RandF(0.2f);
+    mpInputs[mPunchHand].power = mParam.power / 255.0f * (1.0f + change - 0.1f);
+
+    if (mpInputs[mPunchHand].power < 0.0f) {
+        mpInputs[mPunchHand].power = 0.0f;
+    } else if (mpInputs[mPunchHand].power > 1.0f) {
+        mpInputs[mPunchHand].power = 1.0f;
+    }
+
+    if (mBoxId == 0 && RPBoxScene::GetInstance()->GetMain()->Stub_802CB9C4()) {
+        mpInputs[mPunchHand].power *= 1.8f;
+    }
+
+    f32 scale = mPunchCount == 0 ? 0.5f : 1.0f;
+    if (mParam.closeA / 255.0f * scale > RPUtlRandom::getF32()) {
+        mpInputs[mPunchHand].flags |= RPBoxArmInput::EFlag_CloseA;
+    }
+}
+
 void RPBoxCtrlCpu::StateIdle(int /* step */, f32 /* frame */, f32 stepFrame) {
     if (0.0f == stepFrame) {
         mSwayWidth = 0.1f;
@@ -555,8 +555,8 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     }
 
     int speed = mParam.attackSpeed + mParam.attack;
-    f32 rate = 1.0f + GetRate(mParam.attack) *
-                          (1.0f - mpCtrl->mpBoxer->mpOpponent->unk10C);
+    f32 lean = mpCtrl->mpBoxer->mpOpponent->unk10C;
+    f32 rate = 1.0f + mParam.attack / 255.0f * (1.0f - lean);
 
     if (mPunchCount != 0) {
         // The result is not used
@@ -611,8 +611,9 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
                 if (IS_CHANCE(mParam.attack)) {
                     ShiftBase();
                 }
+                s8 last = mLastHand;
                 mStepMgr.ChangeState(2);
-                mPunchHand = !mLastHand;
+                mPunchHand = !last;
             }
         } else if (mMotionMgr.GetState() == EMotion_None &&
                    mMotionMgr.GetNextState() ==
@@ -637,12 +638,13 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
                                            0.01f, 0.99f);
         f32 punchFrame = pArm->GetPunchFrame();
 
-        if (!mpCtrl->mpBoxer->unk3CC || punchFrame > wait ||
+        f32 frame2 = mpCtrl->mpBoxer->unk3CC;
+        if (0.0f == frame2 || punchFrame > wait ||
             pArm->GetAction() == RPBoxArm::EAction_Guard) {
-            if (pArm->mPunch.mResult == RPBoxPunch::EResult_Body ||
-                pArm->mPunch.mResult == RPBoxPunch::EResult_Head) {
+            if (static_cast<RPBoxPunch::EResult>(pArm->mPunch.mResult) == RPBoxPunch::EResult_Body ||
+                static_cast<RPBoxPunch::EResult>(pArm->mPunch.mResult) == RPBoxPunch::EResult_Head) {
                 isHit = TRUE;
-            } else if (pArm->mPunch.mResult == RPBoxPunch::EResult_Glove) {
+            } else if (static_cast<RPBoxPunch::EResult>(pArm->mPunch.mResult) == RPBoxPunch::EResult_Glove) {
                 mPunchCount = 0;
                 isMiss = TRUE;
             } else if (!IS_CHANCE(mParam.attack)) {
