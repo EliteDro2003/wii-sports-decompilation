@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPSports/RPGolScene/RPGolDebugObject.h>
+#include <Pack/RPSports/RPGolScene/RPGolKColManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolTypes.h>
 
 #include <egg/core.h>
@@ -30,6 +31,17 @@ public:
      */
     BOOL IsGiveUp() const {
         return unk7C == mScore + 2;
+    }
+
+    /**
+     * @brief Tests whether the ball lies on the green
+     */
+    BOOL IsOnGreen() const {
+        return (mGroundAttr == RPGolKColManager::EAttribute_Green ||
+                mGroundAttr == RPGolKColManager::EAttribute_CupSide ||
+                mGroundAttr == RPGolKColManager::EAttribute_Cup)
+                   ? TRUE
+                   : FALSE;
     }
 
     // NOTE: The accessors have no symbols, but some code only matches with them
