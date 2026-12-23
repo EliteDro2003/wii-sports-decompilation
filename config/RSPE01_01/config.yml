@@ -20,6 +20,13 @@ add_relocations:
   - source: 0x80316E34
     type: l
     target: __vt__14RPBowBallModel
+  # The same for the vtable of RPSysKokeshiOverloadInfo
+  - source: 0x8031768C
+    type: ha
+    target: __vt__24RPSysKokeshiOverloadInfo
+  - source: 0x803176A4
+    type: l
+    target: __vt__24RPSysKokeshiOverloadInfo
 
 # Nothing refers to these, but they are in the original
 force_active:
