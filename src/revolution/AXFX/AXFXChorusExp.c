@@ -237,7 +237,7 @@ void AXFXChorusExpCallback(AXFX_BUFFERUPDATE* update, AXFX_CHORUS_EXP* fx) {
 
 static BOOL __InitParams(AXFX_CHORUS_EXP* fx) {
     f32 delay, depth, step;
-    f32 add, grad;
+    f32 grad;
     u32 i, j;
 
     if (fx->delayTime < 0.1f || fx->delayTime > 50.0f) {
@@ -300,10 +300,9 @@ static BOOL __InitParams(AXFX_CHORUS_EXP* fx) {
 }
 
 static void __CalcLFO(s32* pOut, AXFX_CHORUS_EXP_LFO* lfo) {
-    s64 value;
-    s64 diff;
-    s64 factor;
     s32 current;
+    s64 value;
+    s64 temp;
     u32 num;
     u32 i;
 
@@ -315,10 +314,9 @@ static void __CalcLFO(s32* pOut, AXFX_CHORUS_EXP_LFO* lfo) {
 
             num = FROM_FP(num);
             current = lfo->table[num];
-            diff = lfo->table[(num + 1) & 0x7F] - current;
-            factor = lfo->gradFactor;
-
-            lfo->grad = diff * factor >> 24;
+            temp = lfo->table[(num + 1) & 0x7F] - current;
+            temp *= lfo->gradFactor;
+            lfo->grad = temp >> 24;
             value = (s64)current * lfo->depthSamp >> 24;
         } else {
             value = lfo->lastValue + lfo->grad;
