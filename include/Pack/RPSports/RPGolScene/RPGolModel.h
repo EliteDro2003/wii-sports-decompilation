@@ -135,6 +135,18 @@ public:
         mScale = rScale;
     }
 
+    // NOTE: Names are guesses (RPGolAvatar)
+    void SetTransform(const RPGolDir& rDir, const RPGolVec3& rPos) {
+        mDir = rDir;
+        mPos = rPos;
+    }
+    void SetMtx(const nw4r::math::MTX34& rMtx) {
+        mDir.x.Set(rMtx._00, rMtx._10, rMtx._20);
+        mDir.y.Set(rMtx._01, rMtx._11, rMtx._21);
+        mDir.z.Set(rMtx._02, rMtx._12, rMtx._22);
+        mPos.Set(rMtx._03, rMtx._13, rMtx._23);
+    }
+
 private:
     void SetPlacementImpl(Placement* pPlacement);
     void SetupModel(int group, int scene);
