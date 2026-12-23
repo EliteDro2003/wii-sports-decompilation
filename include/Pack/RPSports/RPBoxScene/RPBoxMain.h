@@ -157,6 +157,7 @@ private:
     inline BOOL IsLose() const;
     inline BOOL IsFadeBlack() const;
     inline int GetLayoutType() const;
+    inline BOOL IsSkipAny() const;
     inline void SetFade(f32 ratio) const;
 
     /**

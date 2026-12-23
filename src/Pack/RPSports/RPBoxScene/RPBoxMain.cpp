@@ -603,36 +603,35 @@ void RPBoxMain::CalcMatch() {
     mTimeRatio = mTime / GetTimeMax();
 }
 
+inline BOOL RPBoxMain::IsSkipAny() const { return IsSkipExplain(0) || (mMode == EMode_Versus && IsSkipExplain(1)); }
+enum EPage { EPage_0, EPage_12 = 12 };
 void RPBoxMain::CalcExplain() {
     switch (mPhase.GetState()) {
     case 0: {
-        BOOL isEnd = FALSE;
         int frame = mPhase.GetFrame();
+        BOOL isEnd = FALSE;
 
         if (frame == 0 ||
             !RPBoxLayoutManager::GetInstance()->IsExplainActive()) {
             BOOL isRight = GetObjManager()->GetBoxer(0)->GetMainSide();
-            int commands[6] = {isRight ? 5 : 17, isRight ? 0 : 12, isRight ? 1 : 13, isRight ? 2 : 14, isRight ? 3 : 15, isRight ? 4 : 16};
+            int commands[6] = {isRight ? 5 : 17, isRight ? EPage_0 : EPage_12, isRight ? 1 : 13, isRight ? 2 : 14, isRight ? 3 : 15, isRight ? 4 : 16};
 
             if (mPhase.GetStep() >= 6) {
                 mPhase.ChangeState(1);
             } else {
                 RPBoxLayoutArg arg;
-                arg.layout = RPBoxLayoutArg::ELayout_Explain;
-                arg.command = commands[mPhase.GetStep()];
+                SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain, commands[mPhase.GetStep()]);
                 arg.frame = 600;
                 arg.unk44 = GetLayoutType();
                 RPBoxLayoutManager::GetInstance()->Send(arg);
                 mPhase.SetStep(mPhase.GetStep() + 1);
             }
-        } else if (IsSkipExplain(0) ||
-                   (mMode == EMode_Versus && IsSkipExplain(1))) {
+        } else if (IsSkipAny()) {
             BOOL isRight = GetObjManager()->GetBoxer(0)->GetMainSide();
             int commands[6] = {isRight ? 11 : 23, isRight ? 6 : 18, isRight ? 7 : 19, isRight ? 8 : 20, isRight ? 9 : 21, isRight ? 10 : 22};
 
             RPBoxLayoutArg arg;
-            arg.layout = RPBoxLayoutArg::ELayout_Explain;
-            arg.command = commands[mPhase.GetStep() - 1];
+            SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain, commands[mPhase.GetStep() - 1]);
             arg.unk44 = GetLayoutType();
             RPBoxLayoutManager::GetInstance()->Send(arg);
             mPhase.ChangeState(1);
@@ -1424,31 +1423,31 @@ void RPBoxMain::ClearScore() {
 }
 
 void RPBoxMain::Judge() {
-    int win0 = 0;
-    int win1 = 0;
+    int wins[2] = {0, 0};
 
     mLastRound = 2;
+    f32 limit = 0.1f;
 
     for (int i = 0; i < 3; i++) {
         f32 diff = mDamages[0][i] - mDamages[1][i];
-        if (diff < -0.1f) {
+        if (diff < -limit) {
             mScores[i] = EResult_Win0;
-            win0++;
-        } else if (diff > 0.1f) {
+            wins[0]++;
+        } else if (diff > limit) {
             mScores[i] = EResult_Win1;
-            win1++;
+            wins[1]++;
         } else {
             mScores[i] = EResult_Draw;
         }
 
-        if (win0 == 2 || win1 == 2) {
+        if (wins[0] == 2 || wins[1] == 2) {
             mLastRound = i;
         }
     }
 
-    if (win0 == win1) {
+    if (wins[0] == wins[1]) {
         mResult = EResult_Draw;
-    } else if (win0 > win1) {
+    } else if (wins[0] > wins[1]) {
         mResult = EResult_Win0;
     } else {
         mResult = EResult_Win1;
@@ -1552,6 +1551,14 @@ bool RPBoxMain::IsSkipReplay() const {
     return isSkip;
 }
 
+/**
+ * @brief Sets the position of a layout on the screen
+ */
+static inline void SetPos(RPBoxLayoutArg* pArg, nw4r::math::VEC2 pos) {
+    pArg->unkC[0] = pos.x;
+    pArg->unkC[1] = pos.y;
+}
+
 void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) {
     static const int sSingleCommands[2][2] = {{0, 1}, {6, 7}};
     static const int sVersusCommands[2][2][2] = {{{2, 3}, {8, 9}},
@@ -1563,24 +1570,25 @@ void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) {
     }
 
     RPBoxLayoutArg arg;
+    int mode = mMode;
     arg.frame = 120;
 
-    if (mMode == EMode_Single || mMode == EMode_Demo) {
-        arg.layout = RPBoxLayoutArg::ELayout_None;
+    if (mode == EMode_Single || mode == EMode_Demo) {
         arg.command = sSingleCommands[kind][show ? 0 : 1];
-    } else {
         arg.layout = RPBoxLayoutArg::ELayout_None;
+    } else {
         arg.command = sVersusCommands[boxer][kind][show ? 0 : 1];
+        arg.layout = RPBoxLayoutArg::ELayout_None;
     }
 
     if (kind == 1 && pBoxer->mView3D != -1) {
         nw4r::math::VEC3 pos;
         RPBoxScene::GetInstance()->GetView(static_cast<u8>(pBoxer->mView3D))->GetWorldToScreen(
             &pos, pBoxer->unkE0->unk140->mPos);
-        nw4r::math::VEC2 pos2D(pos.x, pos.y);
-        nw4r::math::VEC2 pos2 = pos2D;
-        arg.unkC[0] = pos2.x;
-        arg.unkC[1] = pos2.y;
+        nw4r::math::VEC2 pos2D;
+        pos2D.x = pos.x;
+        pos2D.y = pos.y;
+        SetPos(&arg, pos2D);
     }
 
     RPBoxLayoutManager::GetInstance()->Send(arg);
