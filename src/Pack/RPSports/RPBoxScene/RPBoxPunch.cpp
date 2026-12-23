@@ -211,8 +211,6 @@ void RPBoxPunch::Cancel() {
     Reset();
 }
 
-// NOTE: Only the inlined RPBoxCurve::Calc differs (order and registers), and
-// the original keeps one more float register. See the note in that class.
 void RPBoxPunch::CalcRatio(f32* pRatio, f32* pPosRatio, f32* pRotRatio,
                            f32 min) {
     f32 step = mSpeed * mDistanceInv * RP_DEBUG_STUB_7::GetStep();

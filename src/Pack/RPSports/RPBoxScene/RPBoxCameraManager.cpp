@@ -269,8 +269,8 @@ inline void SetMtxAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3* pX,
     }
 }
 
-// NOTE: The float instructions differ because of RPBoxCurve::Get, see the note
-// there. The original also keeps the addresses of target.y and target.z in
+// NOTE: Float registers around the inlined curve differ, although the curve
+// itself matches in other units. The original also keeps the addresses of target.y and target.z in
 // registers.
 void RPBoxCameraReplay::CalcScene(u16 no, f32 frame) {
     if (!RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {

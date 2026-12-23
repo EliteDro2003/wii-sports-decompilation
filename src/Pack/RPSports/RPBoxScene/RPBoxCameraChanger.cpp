@@ -139,8 +139,6 @@ void RPBoxCameraChanger::CalcResult() {
     }
 }
 
-// NOTE: Only the order of the float instructions of RPBoxCurve::Calc and the
-// registers after it differ. See the note there.
 void RPBoxCameraChanger::CalcView(int view) {
     View& rView = mViews[view];
 
@@ -153,7 +151,7 @@ void RPBoxCameraChanger::CalcView(int view) {
     nw4r::math::MTX34 mtx;
 
     if (pTo != NULL && rView.ratio > 0.0f) {
-        f32 ratio = RPBoxCurve::Calc(rView.ratio, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f,
+        f32 ratio = RPBoxCurve::Calc(rView.ratio, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f,
                                      0.0f);
 
         if (ratio <= 0.0f) {

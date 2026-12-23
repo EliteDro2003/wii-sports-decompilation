@@ -29,6 +29,10 @@ const f32 sRigidDamping[] = {0.99f, 0.95f};
 
 static RPBoxCurve sStepCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.5f);
 
+inline f32 GetSign(f32 value) {
+    return value > 0.0f ? 1.0f : -1.0f;
+}
+
 RPBoxPosture::RPBoxPosture(RPBoxBoxer* pBoxer)
     : mpBoxer(pBoxer), mpSway(NULL), mpRigid(NULL) {
     mpSway = new RPBoxSway;
@@ -333,8 +337,10 @@ f32 RPBoxPosture::GetRigidHeight() const {
     return 5.1f;
 }
 
-// NOTE: Only the inlined RPBoxCurve::Calc differs, and with it the float
-// registers of the rest. See the note in that class.
+// NOTE: Only f4 and f5 are swapped, between the zero of the first test and the
+// length in the inlined RPBoxCurve::Get. With that length in a local of Get this
+// matches, but then RPBoxPunch::CalcRatio does not. Other forms of the test, the
+// clamp and the division were tried.
 void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
     if (mStepFrame >= 0.0f) {
         mStepFrame += RP_DEBUG_STUB_7::GetFrameStep();
@@ -343,7 +349,8 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
             return;
         }
 
-        f32 ratio = sStepCurve.Get(mStepFrame / mStepLength);
+        f32 frame = mStepFrame / mStepLength;
+        f32 ratio = sStepCurve.Get(frame);
         if (ratio < 0.0f) {
             ratio = 0.0f;
         } else if (ratio > 1.0f) {
@@ -361,17 +368,15 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
                       RPUtlDohMath::VEC3_ZERO);
 
         f32 amount = 0.0f;
-        f32 zero = 0.0f;
-        f32 move = pMove->z;
-        f32 size = nw4r::math::FAbs(move);
-        if (size > amount) {
+        f32 size = nw4r::math::FAbs(pMove->z);
+        if (size > 0.0f) {
             f32 x = RPBoxLerp(size, sStepMin.x, sStepMax.x);
             f32 y = RPBoxLerp(size, sStepMin.y, sStepMax.y);
             f32 z = RPBoxLerp(size, sStepMin.z, sStepMax.z);
             amount = size;
             mStepEnd.x = x;
             mStepEnd.y = y;
-            f32 stepSign = move > zero ? 1.0f : -1.0f;
+            f32 stepSign = GetSign(pMove->z);
             mStepEnd.z = stepSign * z;
         }
 
@@ -379,7 +384,7 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
             mStepFrame = 0.0f;
             mStepLength = RPBoxLerp(amount, 12.0f, 20.0f);
             mStepStart = mStepPos;
-            f32 sign = pMove->z > 0.0f ? 1.0f : -1.0f;
+            f32 sign = GetSign(pMove->z);
             f32 y = RPBoxLerp(amount, sShoulderMin.y, sShoulderMax.y);
             f32 z = RPBoxLerp(amount, sShoulderMin.z, sShoulderMax.z);
             mShoulderStart = unk20C;

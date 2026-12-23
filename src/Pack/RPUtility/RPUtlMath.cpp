@@ -221,11 +221,6 @@ void RPUtlDirMath::FromMtx(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     pDir->z.z = rMtx._22;
 }
 
-// TODO: Does not match. The original loads all twelve components before the first
-// product, so it needs f29-f31, and its 3.0f constant comes before 2.0f. Tried:
-// every order of the weights, 2t written out or in a local, components in locals,
-// vector operators, running sums, non-const parameters, results in temporaries
-// and components multiplied in place.
 void RPUtlDirMath::Hermite(nw4r::math::VEC3* pOut,
                            const nw4r::math::VEC3& rP0,
                            const nw4r::math::VEC3& rP1,
@@ -244,4 +239,11 @@ void RPUtlDirMath::Hermite(nw4r::math::VEC3* pOut,
     pOut->x = rP0.x * h00 + rT0.x * h10 + rT1.x * h11 + rP1.x * h01;
     pOut->y = rP0.y * h00 + rT0.y * h10 + rT1.y * h11 + rP1.y * h01;
     pOut->z = rP0.z * h00 + rT0.z * h10 + rT1.z * h11 + rP1.z * h01;
+}
+
+// Not in the final game (stripped by the linker), but needed to order the
+// constants. Hermite also only matches when a function with floats follows it.
+// The name and the contents are guesses.
+f32 RPUtlDirMathStripped(f32 t) {
+    return 1.0f - t * t * (3.0f - 2.0f * t);
 }
