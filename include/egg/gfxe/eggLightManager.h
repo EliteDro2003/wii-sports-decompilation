@@ -39,7 +39,7 @@ public:
     void LoadScnLightInner(nw4r::g3d::ResAnmScn, f32, u32);
 
     LightObject* GetLightObj(u16 index) const {
-#line 157
+#line 166
         EGG_ASSERT(index < GetNum());
         return m_ppLightSet[index];
     }
