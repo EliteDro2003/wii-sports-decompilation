@@ -39,7 +39,9 @@ struct RPBoxLayoutArg {
     f32 scale;                  // at 0x24 (FTest)
     int score;                  // at 0x28 (FTest)
     int unk2C;                  // at 0x2C
-    RPSysKokeshiIcon* icons[2]; // at 0x30
+    // An array here changes the way that copies are made
+    RPSysKokeshiIcon* icon0;    // at 0x30
+    RPSysKokeshiIcon* icon1;    // at 0x34
     const wchar_t* names[2];    // at 0x38
     int unk40;                  // at 0x40
     int unk44;                  // at 0x44, 2 for one player (guess)
