@@ -37,9 +37,9 @@ public:
     /**
      * @brief Moves the players to the start of a shot
      *
-     * @param player Player that takes the shot
+     * @param retry Whether the last shot does not count
      */
-    void SetupShot(int player);
+    void SetupShot(BOOL retry);
     /**
      * @brief Draws in the opaque pass of the main view
      */
@@ -93,8 +93,59 @@ public:
         return mPlayers[player].mScore;
     }
 
+    /**
+     * @brief Blocks the address for half a second
+     */
+    void StartWait();
+    /**
+     * @brief Stops the explanation of the controls
+     */
+    void EndExplain();
+    /**
+     * @brief Decides whether to explain the controls
+     */
+    void SetupExplain();
+    /**
+     * @brief Ends the hole for the current player
+     */
+    static void SetHoleOut();
+    /**
+     * @brief Tests whether every player has finished the hole
+     */
+    BOOL IsAllHoleOut() const;
+    /**
+     * @brief Shows the state of the shot in the layout
+     */
+    void UpdateLayout();
+    /**
+     * @brief Tests whether the gauge of the shot is hidden
+     */
+    static BOOL IsGaugeHidden();
+
 private:
     virtual ~RPGolPlayerManager(); // at 0x8
+
+    /**
+     * @brief Sorts the players by their scores on the holes before one
+     */
+    void SetupOrder(int hole);
+    /**
+     * @brief Selects the player that is farthest from the pin
+     */
+    void SelectPlayer();
+
+    /**
+     * @brief Tests whether the current player aims on the green
+     */
+    BOOL IsAimGreen() const {
+        return mpCurrentPlayer->IsOnGreen() && !mpCurrentPlayer->IsUnk74();
+    }
+    /**
+     * @brief Tests whether the line of the shot is shown
+     */
+    BOOL IsLineVisible() const {
+        return IsAimGreen() && unk33D;
+    }
 
     RPGolPlayerManager();
 
@@ -109,7 +160,7 @@ private:
     int mOrder[4];                // at 0x34C, players in the order of the tee
     RPGolVec3 mLine[33];          // at 0x35C, line of the shot on the ground
     RPGolModel* mpLineModels;     // at 0x4E8, array of three
-    RPGolModel* unk4EC;           // at 0x4EC
+    RPGolModel* mpSquareModel;    // at 0x4EC, end of the line
     bool unk4F0;                  // at 0x4F0, whether to explain the controls
     int unk4F4;                   // at 0x4F4
 
