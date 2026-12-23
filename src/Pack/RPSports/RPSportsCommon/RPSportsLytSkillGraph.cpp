@@ -485,6 +485,8 @@ void RPSportsLytSkillGraph::Draw() {
 }
 
 // TODO: Saved registers only (r24-r29 are assigned in another order)
+// Tried: every order of the locals and loop forms, the loops and tests in static
+// inline helpers, and other shapes for the level locals of StartProChange.
 void RPSportsLytSkillGraph::Open() {
     mFlags |= cFlag_Open;
     SetEnable(FALSE);
