@@ -31,6 +31,14 @@
 
 #include <egg/math.h>
 
+// TODO: Not linked yet, for three reasons:
+// - CalcHitBall is a near match.
+// - The weak VF_0x14 of RPSportsLytBase comes before LoadResource in the
+//   original, and after it here.
+// - The vtable of TRPSndActor2D<4,4> is empty in the original, because a unit
+//   earlier in the link (probably RPBsbBall) provides it. That unit has to be
+//   linked from source first.
+
 // NOTE: The names of the static variables are guesses.
 
 static f32 sIntroDelay = 40.0f;
