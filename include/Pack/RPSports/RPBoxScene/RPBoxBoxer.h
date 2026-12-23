@@ -1043,10 +1043,10 @@ public:
          * @param[out] pTargets Miss, hit and block (guess)
          */
         void CalcTargets(nw4r::math::VEC3* pTargets);
-        void CalcGuardPose(RPBoxPose* pPose);
+        void CalcGuardPose(RPBoxPose* pPose) const;
         void CalcGuardMtx(nw4r::math::MTX34* pMtx,
-                          const nw4r::math::VEC3* pAngle);
-        void CalcGuardPos(nw4r::math::VEC3* pPos, const nw4r::math::VEC3* pTilt);
+                          const nw4r::math::VEC3* pAngle) const;
+        void CalcGuardPos(nw4r::math::VEC3* pPos, const nw4r::math::VEC3* pTilt) const;
         void CalcPunchHit();
         inline void CalcTiredRatio();
 

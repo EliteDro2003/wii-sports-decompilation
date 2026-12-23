@@ -4130,7 +4130,7 @@ inline void GetPlanePoint(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rPos,
 // TODO: This contains RPBoxCurve::Get, whose float registers still differ
 // here.
 void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
-                            const nw4r::math::VEC3* pTilt) {
+                            const nw4r::math::VEC3* pTilt) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     nw4r::math::VEC3 tilt = *pTilt;
 
@@ -4230,7 +4230,7 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
 }
 
 void RPBoxArm::CalcGuardMtx(nw4r::math::MTX34* pMtx,
-                            const nw4r::math::VEC3* pAngle) {
+                            const nw4r::math::VEC3* pAngle) const {
     nw4r::math::VEC3 axisY;
     nw4r::math::VEC3 axisX;
     axisY.x = 0.0f;
@@ -4266,9 +4266,7 @@ inline void AddTurn(f32* pTurn, const f32& add) {
     *pTurn = RPBoxWrapTurn(*pTurn + add);
 }
 
-// TODO: 30 instructions differ: the order of the first loads and the register
-// of 1.0f. 15 forms tried (locals, helpers, order of the axes).
-void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
+void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     const RPBoxGuardParam& rParam = pBoxer->mGuardParam;
     nw4r::math::VEC3 ratio = mAngle;
