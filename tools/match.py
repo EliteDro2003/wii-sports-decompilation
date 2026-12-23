@@ -8,6 +8,7 @@ Commands:
   diff     Rebuild a unit and diff functions against the original.
   unit     Rebuild a unit and predict whether it is safe to mark Matching.
   try      Try several replacements for one piece of source and keep the best.
+  flips    Try const on a function, its parameters and what it calls.
   twins    List unmatched functions with the same opcodes as a matched one.
   m2c      Print a first-draft C/C++ version of a function (needs m2c installed).
 
@@ -331,6 +332,16 @@ def cmd_try(args):
     print(f"kept: {best_name} ({best_score})")
 
 
+def cmd_flips(args):
+    """Tries const changes in temporary copies (see flip_check.py)."""
+    import flip_check
+
+    unit = resolve_unit(args.unit)
+    if not build_unit(unit):
+        sys.exit(1)
+    flip_check.run(unit, args.function, args.jobs, args.limit, args.show)
+
+
 def cmd_asm(args):
     unit = resolve_unit(args.unit)
     path = os.path.join(BUILD, "asm", unit + ".s")
@@ -469,6 +480,14 @@ def main():
     s.add_argument("variants", help="Python file defining OLD and VARIANTS")
     s.add_argument("-j", "--jobs", type=int, default=4, help="variants to compile at once")
     s.set_defaults(func=cmd_try)
+
+    s = sub.add_parser("flips", help="try const changes for unmatched functions")
+    s.add_argument("unit")
+    s.add_argument("function", nargs="?", help="only this function (default: all unmatched ones)")
+    s.add_argument("-j", "--jobs", type=int, default=3, help="variants to compile at once")
+    s.add_argument("--limit", type=int, default=60, help="compiles per function")
+    s.add_argument("--show", type=int, default=8, help="results to print per function")
+    s.set_defaults(func=cmd_flips)
 
     s = sub.add_parser("asm", help="print original assembly")
     s.add_argument("unit")
