@@ -476,6 +476,10 @@ cflags_rp_pch = [
     "-prefix SportsPack.mch",
 ]
 
+# Boxing does not defer inlining: functions come out in source order, and only
+# functions defined earlier in the file are inlined.
+cflags_rp_box = [flag for flag in cflags_rp_pch if flag != "-inline deferred"]
+
 config.linker_version = {
     "RSPE01_00": "GC/3.0a5",
     "RSPE01_01": "GC/3.0a5.2",
@@ -1721,12 +1725,12 @@ config.libs = [
     {
         "lib": "RP",
         "mw_version": config.linker_version,
-        "cflags": cflags_rp_pch,
+        "cflags": cflags_rp_box,
         "progress_category": "boxing",  # str | List[str]
         "objects": [
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxAccAnalyzer.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxObjManager.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxScene.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxScene.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMain.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxBoxer.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxField.cpp"),
@@ -1741,13 +1745,13 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxSound.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxCameraManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxAudience.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMtxBlend.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxSlowManager.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxMtxBlend.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxSlowManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxCtrl.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxReplay.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxSandbag.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxBallManager.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMtxComplementer.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxMtxComplementer.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxSpring.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxPunch.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMittPattern.cpp"),
@@ -1755,15 +1759,15 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLeg.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxPosture.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxWeave.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBox_803048BC.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBox_803048BC.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMiiManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxAvoid.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxCondition.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxStamina.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxDirector.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLayoutArg.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxCombination.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLayoutManager.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxCondition.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxStamina.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxDirector.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxLayoutArg.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxCombination.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxLayoutManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLytFTest.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLytJudge.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLytGauge.cpp"),

@@ -175,6 +175,24 @@ public:
         mUp = rUp;
     }
 
+    // NOTE: Names are guesses (RPBoxCameraBase).
+    void SetAnmViewMtx(const nw4r::math::MTX34& rMtx) {
+        nw4r::math::MTX34Copy(&mAnmViewMtx, &rMtx);
+    }
+    void SetUp(f32 x, f32 y, f32 z) {
+        mUp.x = x;
+        mUp.y = y;
+        mUp.z = z;
+    }
+    void SetRotation(f32 x, f32 y, f32 z) {
+        mRotation.x = x;
+        mRotation.y = y;
+        mRotation.z = z;
+    }
+    void SetDistance(f32 distance) {
+        mDistance = distance;
+    }
+
     /**
      * @brief Sets the type of this camera
      *

@@ -26,7 +26,7 @@ private:
 
 public:
     RP_DEBUG_STUB_7();
-    virtual ~RP_DEBUG_STUB_7(); // at 0x8
+    virtual ~RP_DEBUG_STUB_7() {} // at 0x8
 
     virtual void VF_0xC();  // at 0xC
     virtual void VF_0x10(); // at 0x10
@@ -39,6 +39,28 @@ public:
     virtual void VF_0x2C(); // at 0x2C
     virtual void VF_0x30(); // at 0x30
     virtual void VF_0x34(); // at 0x34
+
+    /**
+     * @brief Number of steps the owner splits each frame into (guess)
+     */
+    static s32 GetStepNum() {
+        return sUnk0;
+    }
+    static void SetStepNum(s32 num) {
+        sUnk0 = num;
+        sUnk1 = 1.0f / num;
+    }
+
+    /**
+     * @brief Game frames that pass per real frame; below one in slow motion
+     */
+    static f32 GetFrameStep() {
+        return sFrameStep;
+    }
+    static void SetFrameStep(f32 step) {
+        sFrameStep = step;
+        sUnk2 = step > 1e-22f ? 1.0f / sFrameStep : 1e22f;
+    }
 
 private:
     static s32 sUnk0;

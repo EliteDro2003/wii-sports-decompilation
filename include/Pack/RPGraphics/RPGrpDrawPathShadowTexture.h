@@ -60,6 +60,11 @@ public:
         return mpShadowTextureManager->IsEnable();
     }
 
+    // NOTE: Name is a guess (RPBoxScene).
+    void Reset() {
+        mpShadowTextureManager->Reset();
+    }
+
 private:
     //! Shadow texture manager
     EGG::ShadowTextureManager* mpShadowTextureManager; // at 0xC

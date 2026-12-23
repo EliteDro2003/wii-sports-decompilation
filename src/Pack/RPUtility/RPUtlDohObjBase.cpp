@@ -7,36 +7,6 @@ RP_DEBUG_STUB_6* RP_DEBUG_STUB_6::spActiveTail = NULL;
 RP_DEBUG_STUB_6* RP_DEBUG_STUB_6::spHead = NULL;
 RP_DEBUG_STUB_6* RP_DEBUG_STUB_6::spTail = NULL;
 
-void RP_DEBUG_STUB_6::VF_0x24() {
-    // Stubbed for release
-}
-
-void RP_DEBUG_STUB_6::VF_0x20() {
-    // Stubbed for release
-}
-
-void RP_DEBUG_STUB_6::VF_0x1C() {
-    // Stubbed for release
-}
-
-void RP_DEBUG_STUB_6::VF_0x18() {
-    // Stubbed for release
-}
-
-void RP_DEBUG_STUB_6::VF_0x14() {
-    // Stubbed for release
-}
-
-void RP_DEBUG_STUB_6::VF_0x10() {
-    // Stubbed for release
-}
-
-void RP_DEBUG_STUB_6::VF_0xC() {
-    // Stubbed for release
-}
-
-RP_DEBUG_STUB_6::~RP_DEBUG_STUB_6() {}
-
 RP_DEBUG_STUB_6::RP_DEBUG_STUB_6()
     : mpNextActive(NULL), mpNext(NULL), mFlags(0) {
     if (spHead != NULL) {
