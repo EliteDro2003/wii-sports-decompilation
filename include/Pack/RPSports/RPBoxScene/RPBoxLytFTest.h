@@ -2,7 +2,7 @@
 #define RP_SPORTS_BOX_LYT_F_TEST_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPUtility/RPUtlLytObject.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytBase.h>
 
 #include <nw4r/lyt.h>
 
@@ -21,14 +21,8 @@ class RPSysLytTextBox;
 /**
  * @brief Score of the fitness test and trainings (guess)
  */
-class RPBoxLytFTest : public RPUtlLytObject {
+class RPBoxLytFTest : public RPSportsLytBase {
 private:
-    RPSysLayout* mpLayout;        // at 0x4
-    RPSysLytAnmObj** mppAnmObjs;  // at 0x8
-    nw4r::lyt::Pane** mppPanes;   // at 0xC
-    RPSysLytTextBox** mppTexts;   // at 0x10
-    bool mIsOpen;            // at 0x14
-    int unk18;               // at 0x18
     f32 unk1C;               // at 0x1C
     bool unk20;              // at 0x20
     RPSysKokeshiIcon* mpIcon; // at 0x24
@@ -38,10 +32,10 @@ private:
     char unkB0[0xB8 - 0xB0];
 
 public:
-    virtual void Configure();                      // at 0xC
+    virtual void Create();                         // at 0xC
     virtual void LoadResource(const char* pName);  // at 0x14
     virtual void Reset();                          // at 0x18
-    virtual void UserDraw();                       // at 0x1C
+    virtual void Draw();                           // at 0x1C
     virtual void Calc();                           // at 0x20
     virtual void Exit();                           // at 0x24
 

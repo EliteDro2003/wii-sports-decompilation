@@ -323,10 +323,10 @@ void RPBoxLayoutManager::Calc() {
 }
 
 void RPBoxLayoutManager::UserDraw() {
-    mpJudge->UserDraw();
-    mpExplain->UserDraw();
-    mpGauge->UserDraw();
-    mpFTest->UserDraw();
+    mpJudge->Draw();
+    mpExplain->Draw();
+    mpGauge->Draw();
+    mpFTest->Draw();
 }
 
 void RPBoxLayoutManager::Reset() {
@@ -364,10 +364,10 @@ void RPBoxLayoutManager::Configure() {
     mpFTest = new RPBoxLytFTest();
     mpExplain = new RPBoxLytExplain();
 
-    mpGauge->Configure();
-    mpJudge->Configure();
-    mpFTest->Configure();
-    mpExplain->Configure();
+    mpGauge->Create();
+    mpJudge->Create();
+    mpFTest->Create();
+    mpExplain->Create();
 }
 
 RPBoxLayoutManager::~RPBoxLayoutManager() {}

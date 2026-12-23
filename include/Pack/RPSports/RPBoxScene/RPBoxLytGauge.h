@@ -2,7 +2,7 @@
 #define RP_SPORTS_BOX_LYT_GAUGE_H
 #include <Pack/types_pack.h>
 
-#include <Pack/RPUtility/RPUtlLytObject.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytBase.h>
 
 #include <nw4r/lyt.h>
 
@@ -21,14 +21,8 @@ class RPSysLytTextBox;
 /**
  * @brief Round timer and names of the boxers (guess)
  */
-class RPBoxLytGauge : public RPUtlLytObject {
+class RPBoxLytGauge : public RPSportsLytBase {
 private:
-    RPSysLayout* mpLayout;        // at 0x4
-    RPSysLytAnmObj** mppAnmObjs;  // at 0x8
-    nw4r::lyt::Pane** mppPanes;   // at 0xC
-    RPSysLytTextBox** mppTexts;   // at 0x10
-    char unk14[0x18 - 0x14];
-    int unk18;     // at 0x18
     int unk1C;     // at 0x1C
     int unk20;     // at 0x20
     char unk24[0x28 - 0x24];
@@ -39,10 +33,10 @@ private:
     char unk30[0x34 - 0x30];
 
 public:
-    virtual void Configure();                      // at 0xC
+    virtual void Create();                         // at 0xC
     virtual void LoadResource(const char* pName);  // at 0x14
     virtual void Reset();                          // at 0x18
-    virtual void UserDraw();                       // at 0x1C
+    virtual void Draw();                           // at 0x1C
     virtual void Calc();                           // at 0x20
     virtual void Exit();                           // at 0x24
 

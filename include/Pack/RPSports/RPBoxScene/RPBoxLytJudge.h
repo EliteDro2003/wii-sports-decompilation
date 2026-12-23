@@ -3,7 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPSports/RPBoxScene/RPBoxLayoutArg.h>
-#include <Pack/RPUtility/RPUtlLytObject.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsLytBase.h>
 
 #include <nw4r/lyt.h>
 
@@ -21,14 +21,8 @@ class RPSysLytTextBox;
 /**
  * @brief Referee calls, count and match result (guess)
  */
-class RPBoxLytJudge : public RPUtlLytObject {
+class RPBoxLytJudge : public RPSportsLytBase {
 private:
-    RPSysLayout* mpLayout;        // at 0x4
-    RPSysLytAnmObj** mppAnmObjs;  // at 0x8
-    nw4r::lyt::Pane** mppPanes;   // at 0xC
-    RPSysLytTextBox** mppTexts;   // at 0x10
-    char unk14[0x18 - 0x14];
-    int unk18;           // at 0x18
     wchar_t mNumber[64]; // at 0x1C
     RPBoxLayoutArg mArg; // at 0x9C
     bool mIsActive;      // at 0xE4
@@ -39,10 +33,10 @@ private:
     char unkF8[0xFC - 0xF8];
 
 public:
-    virtual void Configure();                      // at 0xC
+    virtual void Create();                         // at 0xC
     virtual void LoadResource(const char* pName);  // at 0x14
     virtual void Reset();                          // at 0x18
-    virtual void UserDraw();                       // at 0x1C
+    virtual void Draw();                           // at 0x1C
     virtual void Calc();                           // at 0x20
     virtual void Exit();                           // at 0x24
 
