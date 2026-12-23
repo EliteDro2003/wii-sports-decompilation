@@ -82,8 +82,8 @@ inline void RPBoxCondition::SetGetUpHealth(int num) {
 void RPBoxCondition::Calc(f32 count) {
     switch (mState) {
     case EState_Normal: {
-        mDizzyRecover = RPBoxLerp(mDizzyRecover, 1.0f, 0.008f);
-        mDizzy -= RPBoxLerp(0.0f, 0.012f, mDizzyRecover) *
+        mDizzyRecover = RPBoxLerp(0.008f, mDizzyRecover, 1.0f);
+        mDizzy -= RPBoxLerp(mDizzyRecover, 0.0f, 0.012f) *
                   RP_DEBUG_STUB_7::GetFrameStep();
         if (mDizzy <= 0.0f) {
             mDizzy = 0.0f;

@@ -55,7 +55,7 @@ public:
     virtual ~RPBoxStamina() {} // at 0x8
 
     void Reset();
-    void Calc(BOOL enable, BOOL refill);
+    void Calc(bool enable, bool refill);
 
     /**
      * @brief Applies the cost of an action

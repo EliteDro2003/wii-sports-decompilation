@@ -10,11 +10,11 @@
 /**
  * @brief Blends two values
  *
+ * @param ratio Blend ratio
  * @param from Value at zero
  * @param to Value at one
- * @param ratio Blend ratio
  */
-inline f32 RPBoxLerp(f32 from, f32 to, f32 ratio) {
+inline f32 RPBoxLerp(f32 ratio, f32 from, f32 to) {
     return from * (1.0f - ratio) + to * ratio;
 }
 

@@ -85,7 +85,7 @@ void RPBoxSlowManager::Calc() {
     }
     }
 
-    mRate = RPBoxLerp(mStartRate, mTargetRate, ratio);
+    mRate = RPBoxLerp(ratio, mStartRate, mTargetRate);
     SetFrameStep(mRate);
 }
 
