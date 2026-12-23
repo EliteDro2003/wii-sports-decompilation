@@ -245,7 +245,7 @@ class RPSysMessage;
 void fn_803295D0(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
 
 extern "C" {
-void fn_801C38B8(const char* pText, u32 color, int center, f32 x, f32 y,
+void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
                  f32 scale);
 void fn_80316C7C(RPBowObjManager* pMgr);
 void fn_80318EB0(RPBowObjManager* pMgr, RPBowScene* pScene, bool isNormal,
@@ -929,108 +929,102 @@ void RPBowScene::OnUserDraw() {
                     (i == 1 && mpLaneNagitaoshi == NULL) ||
                     (i == 2 && mpLaneChallenge == NULL) ||
                     (i == 3 && mpLaneChallenge == NULL)) {
-                    fn_801C38B8("-----------", 0xFFFFFFFF, 0, 100.0f, y, 1.0f);
+                    fn_801C38B8(100.0f, y, "-----------", 0xFFFFFFFF, 0, 1.0f);
                 } else {
-                    // TODO: 6 lines differ. The original loads the name after
-                    // the stack store of the int to float conversion.
-                    // About 55 forms of the array, the name and the arguments
-                    // do not move it; even a load from an unrelated member is
-                    // placed first. Another 26 forms (print helpers, getters, a
-                    // struct of names) and a function after this one change
-                    // nothing.
-                    fn_801C38B8(names[i], 0xFFFFFFFF, 0, 100.0f, y, 1.0f);
+                    fn_801C38B8(100.0f, y, names[i], 0xFFFFFFFF, 0, 1.0f);
                 }
 
                 if (i == mMenuIndex) {
-                    fn_801C38B8("*", 0xFFFFFFFF, 0, 75.0f, y, 1.0f);
+                    fn_801C38B8(75.0f, y, "*", 0xFFFFFFFF, 0, 1.0f);
                 }
 
                 if (i >= EMenu_Hand0 && i <= EMenu_Hand3) {
                     if (mIsRightHand[i - EMenu_Hand0]) {
-                        fn_801C38B8("右", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "右", 0xFFFFFFFF, 0, 1.0f);
                     } else {
-                        fn_801C38B8("左", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "左", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 if (i == EMenu_Stage) {
                     if (mStage == -1) {
-                        fn_801C38B8("１面から順に", 0xFFFFFFFF, 0, 300.0f, y,
+                        fn_801C38B8(300.0f, y, "１面から順に", 0xFFFFFFFF, 0,
                                     1.0f);
                     } else {
                         char text[32];
                         std::sprintf(text, "%d面", mStage + 1);
-                        fn_801C38B8(text, 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, text, 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 if (i == EMenu_LastStage) {
                     if (mLastStage == -1) {
-                        fn_801C38B8("デフォルト（クリアシーケンスのデバッグ用）",
-                                    0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y,
+                                    "デフォルト（クリアシーケンスのデバッグ用）",
+                                    0xFFFFFFFF, 0, 1.0f);
                     } else {
                         char text[32];
                         std::sprintf(text,
                                      "%d面（クリアシーケンスのデバッグ用）",
                                      mLastStage + 1);
-                        fn_801C38B8(text, 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, text, 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 if (i == EMenu_DebugStop) {
                     if (mIsDebugStop) {
-                        fn_801C38B8("有効", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "有効", 0xFFFFFFFF, 0, 1.0f);
                     } else {
-                        fn_801C38B8("無効", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 if (i == EMenu_AllStrike) {
                     if (mIsAllStrike) {
-                        fn_801C38B8("絶対クリア／絶対ストライク", 0xFFFFFFFF,
-                                    0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "絶対クリア／絶対ストライク",
+                                    0xFFFFFFFF, 0, 1.0f);
                     } else {
-                        fn_801C38B8("無効", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 if (i == EMenu_CurveByPad) {
                     if (mIsCurveByPad) {
-                        fn_801C38B8("有効", 0xFFFFFFFF, 0, 350.0f, y, 1.0f);
+                        fn_801C38B8(350.0f, y, "有効", 0xFFFFFFFF, 0, 1.0f);
                     } else {
-                        fn_801C38B8("無効", 0xFFFFFFFF, 0, 350.0f, y, 1.0f);
+                        fn_801C38B8(350.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 if (i == EMenu_PlayerNum) {
                     if (mPlayerNum == 1) {
-                        fn_801C38B8("１人", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "１人", 0xFFFFFFFF, 0, 1.0f);
                     }
                     if (mPlayerNum == 2) {
-                        fn_801C38B8("２人", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "２人", 0xFFFFFFFF, 0, 1.0f);
                     }
                     if (mPlayerNum == 3) {
-                        fn_801C38B8("３人", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "３人", 0xFFFFFFFF, 0, 1.0f);
                     }
                     if (mPlayerNum == 4) {
-                        fn_801C38B8("４人", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "４人", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 if (i == EMenu_Training) {
                     if (mIsTraining) {
-                        fn_801C38B8("トレーニング", 0xFFFFFFFF, 0, 300.0f, y,
+                        fn_801C38B8(300.0f, y, "トレーニング", 0xFFFFFFFF, 0,
                                     1.0f);
                     } else {
-                        fn_801C38B8("体力測定", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "体力測定", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 
                 if (i == EMenu_AllSplit) {
                     if (mIsAllSplit) {
-                        fn_801C38B8("有効", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "有効", 0xFFFFFFFF, 0, 1.0f);
                     } else {
-                        fn_801C38B8("無効", 0xFFFFFFFF, 0, 300.0f, y, 1.0f);
+                        fn_801C38B8(300.0f, y, "無効", 0xFFFFFFFF, 0, 1.0f);
                     }
                 }
 

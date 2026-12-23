@@ -18,7 +18,8 @@ static const char* const sPlayerNames[] = {"１Ｐさん", "２Ｐさま", "３�
 
 extern "C" {
 
-void fn_801C38B8(const char* pText, int a, int b, f32 x, f32 y, f32 scale);
+void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
+                 f32 scale);
 void fn_8034F6A0(RPBowLayoutManager* pSet, int idx, bool show);
 bool fn_8034F570(RPBowLayoutManager* pSet, int idx);
 bool fn_8034F53C(RPBowLayoutManager* pSet);
@@ -325,15 +326,15 @@ void fn_8032F514(RPBowGameModeState* pState) {
     char buffer[256];
 
     if (pState->current.showDebugD) {
-        fn_801C38B8("トライアゲイン", -128, 1, 400.0f, 100.0f, 2.0f);
+        fn_801C38B8(400.0f, 100.0f, "トライアゲイン", -128, 1, 2.0f);
     }
 
     if (pState->current.showDebugA) {
         std::sprintf(buffer, "%dピン", pState->pNagitaoshi->stages[0].field_0xCC);
-        fn_801C38B8(buffer, -1, 1, 300.0f, 260.0f, 2.0f);
+        fn_801C38B8(300.0f, 260.0f, buffer, -1, 1, 2.0f);
 
         std::sprintf(buffer, "体力測定用得点 : %f ", pState->pNagitaoshi->field_0x3E0);
-        fn_801C38B8(buffer, -1, 1, 300.0f, 300.0f, 1.8f);
+        fn_801C38B8(300.0f, 300.0f, buffer, -1, 1, 1.8f);
     }
 
     if (pState->current.showDebugB) {
@@ -351,10 +352,10 @@ void fn_8032F514(RPBowGameModeState* pState) {
         }
 
         std::sprintf(buffer, "%d 回成功", count);
-        fn_801C38B8(buffer, -1, 1, 300.0f, 260.0f, 2.0f);
+        fn_801C38B8(300.0f, 260.0f, buffer, -1, 1, 2.0f);
 
         std::sprintf(buffer, "体力測定用得点 : %f ", pState->pChallenge->field_0xDC);
-        fn_801C38B8(buffer, -1, 1, 300.0f, 300.0f, 1.8f);
+        fn_801C38B8(300.0f, 300.0f, buffer, -1, 1, 1.8f);
     }
 }
 

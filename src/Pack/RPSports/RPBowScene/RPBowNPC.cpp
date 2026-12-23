@@ -447,8 +447,8 @@ void RPBowNPC::update() {
     }
 }
 
-extern "C" void fn_801C38B8(const char* pText, u32 color, int center, f32 x,
-                            f32 y, f32 scale);
+extern "C" void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color,
+                            BOOL shadow, f32 scale);
 
 /**
  * @brief Prints debug information for this NPC manager
@@ -467,7 +467,7 @@ void RPBowNPC::debugPrintNpcState() {
     std::sprintf(text, "NPC[%d(%s)] %s  phy:%d", mLaneIdx,
                  mIsSecondThrow ? "2nd" : "1st", names[mStateId],
                  phase);
-    fn_801C38B8(text, 0xFFFFFFFF, 1, x, y, 1.0f);
+    fn_801C38B8(x, y, text, 0xFFFFFFFF, 1, 1.0f);
 }
 
 /**
