@@ -4023,14 +4023,8 @@ void RPBoxArm::SetHitFlag(u32 flag) {
     unk13C |= flag;
 }
 
-// TODO: The load of the vtable of pArm is one instruction too late. About 100
-// forms tried, with inline helpers for the flag and the test, a reference and a
-// const parameter, and a search with match.py permute.
 void RPBoxArm::TouchArm(RPBoxArm* pArm) {
-    u32 flag = 1 << 1;
-    if (pArm->mSide == 0) {
-        flag = 1 << 0;
-    }
+    u32 flag = pArm->GetSideFlag();
 
     if (pArm->IsState(EIs_Punch)) {
         if (mPunchMgr.GetState() == EPunch_Guard) {
