@@ -534,7 +534,10 @@ static inline int ClampU8(int value) {
 }
 
 static inline f32 CalcRandomF32(const f32* pValue, u32 random) {
-    return pValue[0] + pValue[1] * static_cast<f32>(random >> 16);
+    f32 range = pValue[1];
+    f32 base = pValue[0];
+
+    return base + range * static_cast<f32>(random >> 16);
 }
 
 void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
@@ -625,13 +628,15 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
 
     u8 flag0 = reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->random;
     const u8* pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
-    const u8* pInterp =
-        reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->interp;
-    bool isRandom0 = flag0 != 0;
 
     u8 flag1 = reinterpret_cast<const AnimCurveKeyHead*>(pKey1)->random;
     const u8* pValue1 = pKey1 + sizeof(AnimCurveKeyHead);
+
+    bool isRandom0 = flag0 != 0;
     bool isRandom1 = flag1 != 0;
+
+    const u8* pInterp =
+        reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->interp;
 
     if (!isRandom0 && !isRandom1) {
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
@@ -809,13 +814,15 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
     u8 flag0 = reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->random;
     const u8* pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
-    const u8* pInterp =
-        reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->interp;
-    bool isRandom0 = flag0 != 0;
 
     u8 flag1 = reinterpret_cast<const AnimCurveKeyHead*>(pKey1)->random;
     const u8* pValue1 = pKey1 + sizeof(AnimCurveKeyHead);
+
+    bool isRandom0 = flag0 != 0;
     bool isRandom1 = flag1 != 0;
+
+    const u8* pInterp =
+        reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->interp;
 
     if (!isRandom0 && !isRandom1) {
         const f32* pFixed0 = reinterpret_cast<const f32*>(pValue0);
@@ -1022,13 +1029,15 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
     u8 flag0 = reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->random;
     const u8* pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
-    const u8* pInterp =
-        reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->interp;
-    bool isRandom0 = flag0 != 0;
 
     u8 flag1 = reinterpret_cast<const AnimCurveKeyHead*>(pKey1)->random;
     const u8* pValue1 = pKey1 + sizeof(AnimCurveKeyHead);
+
+    bool isRandom0 = flag0 != 0;
     bool isRandom1 = flag1 != 0;
+
+    const u8* pInterp =
+        reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->interp;
 
     if (!isRandom0 && !isRandom1) {
         const f32* pFixed0 = reinterpret_cast<const f32*>(pValue0);
