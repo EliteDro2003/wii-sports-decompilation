@@ -2,6 +2,8 @@
 #define RP_SPORTS_BSB_CTRL_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPUtility/RPUtlVec.h>
+
 //! @addtogroup rp_bsb
 //! @{
 
@@ -32,7 +34,23 @@ public:
      * @brief Throws a slow ball
      */
     virtual void StartGuidePitch() = 0;   // at 0x24
-    // TODO: The virtual functions from 0x28 on are not named yet.
+    virtual void VF_0x28() = 0;           // at 0x28
+    virtual RPUtlVec3 VF_0x2C() = 0;      // at 0x2C, an acceleration
+    virtual RPUtlVec3 VF_0x30(f32 time) = 0; // at 0x30, an acceleration
+    virtual f32 VF_0x34(f32 time) = 0;    // at 0x34
+    /**
+     * @brief Gets the power of the swing, from 0 to 1
+     */
+    virtual f32 GetPower() = 0;    // at 0x38
+    virtual f32 VF_0x3C() = 0;     // at 0x3C
+    virtual void VF_0x40(f32) = 0; // at 0x40
+    virtual f32 VF_0x44(f32, f32) = 0; // at 0x44
+    virtual f32 VF_0x48() = 0;     // at 0x48
+    /**
+     * @brief Gets how much the pitcher sweats, from 0 to 1
+     */
+    virtual f32 GetSweat() = 0; // at 0x4C
+    // TODO: The virtual functions from 0x50 on are not declared yet.
 
     void SetPitcher(RPBsbPitcher* pPitcher);
 
@@ -66,6 +84,16 @@ public:
     virtual void VF_0x1C();                // at 0x1C
     virtual void VF_0x20();                // at 0x20
     virtual void StartGuidePitch();        // at 0x24
+    virtual void VF_0x28();                // at 0x28
+    virtual RPUtlVec3 VF_0x2C();           // at 0x2C
+    virtual RPUtlVec3 VF_0x30(f32 time);   // at 0x30
+    virtual f32 VF_0x34(f32 time);         // at 0x34
+    virtual f32 GetPower();                // at 0x38
+    virtual f32 VF_0x3C();                 // at 0x3C
+    virtual void VF_0x40(f32);             // at 0x40
+    virtual f32 VF_0x44(f32, f32);         // at 0x44
+    virtual f32 VF_0x48();                 // at 0x48
+    virtual f32 GetSweat();                // at 0x4C
 
 private:
     char UNK_0x40[0x50 - 0x40];
@@ -85,6 +113,16 @@ public:
     virtual void VF_0x1C();                // at 0x1C
     virtual void VF_0x20();                // at 0x20
     virtual void StartGuidePitch();        // at 0x24
+    virtual void VF_0x28();                // at 0x28
+    virtual RPUtlVec3 VF_0x2C();           // at 0x2C
+    virtual RPUtlVec3 VF_0x30(f32 time);   // at 0x30
+    virtual f32 VF_0x34(f32 time);         // at 0x34
+    virtual f32 GetPower();                // at 0x38
+    virtual f32 VF_0x3C();                 // at 0x3C
+    virtual void VF_0x40(f32);             // at 0x40
+    virtual f32 VF_0x44(f32, f32);         // at 0x44
+    virtual f32 VF_0x48();                 // at 0x48
+    virtual f32 GetSweat();                // at 0x4C
 
     /**
      * @brief Chooses the next pitch of the training
