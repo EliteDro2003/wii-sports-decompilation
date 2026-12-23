@@ -231,6 +231,9 @@ void RPGolDrawManager::SetSmallFovy(RPGolCameraBase* pCamera) {
         pCamera->GetFovy());
 }
 
+// TODO: 6 lines differ. The original loads the 0 of SetDrawFlag and the FALSE
+// of each inlined IsHideMap on their own, ours keeps one 0 in r31. About 30
+// forms of the flag, the switches and IsHideMap were tried.
 void RPGolDrawManager::UserDraw() {
     RP_GET_INSTANCE(RPSysTextWriter)->SetDrawFlag(0);
     RPGolFieldManager::GetInstance()->DrawSun();
