@@ -672,7 +672,7 @@ void __a1_21_user_data(u8 port, u8* pReport) {
             DEBUGPrint("base addr: %08x\n", p->wmReadAddress);
             DEBUGPrint("length   : %d\n", p->wmReadLength);
 
-            result = p->wmReadHadError < 0 ? (s32)WPAD_ERR_TRANSFER : (s32)WPAD_ERR_OK;
+            result = p->wmReadHadError < 0 ? (int)WPAD_ERR_TRANSFER : (int)WPAD_ERR_OK;
 
             if ((p->wmReadAddress == WM_ADDR_MEM_DEV_CONFIG_0 &&
                  p->configIndex == 0) ||
@@ -743,10 +743,10 @@ void __a1_22_ack(u8 port, u8* pReport) {
 
     DEBUGPrint("ack --> report ID = %02x, error code = %d\n", reportID, error);
 
+    result = error == 0 ? (int)WPAD_ERR_OK : (int)WPAD_ERR_TRANSFER;
+
     pStatus->err = WPAD_ERR_COMMUNICATION_ERROR;
     pStatus->dev = p->devType;
-
-    result = error == 0 ? (s32)WPAD_ERR_OK : (s32)WPAD_ERR_TRANSFER;
 
     if (error != 0) {
         DEBUGPrint("ack error --> report ID = %d, error code = %d\n", reportID,
