@@ -846,12 +846,14 @@ static s16 __joinExtBits(s16 high, s16 low) {
     return (s16)(high & ~3) | (low & 3);
 }
 
-static s16 __scaleStick(s16 value) {
-    return value << 2;
+static s16 __scaleStick(int value) {
+    s16 result = value;
+    result <<= 2;
+    return result;
 }
 
 static s16 __joinReducedStick(s16 high, s16 middle, s16 low) {
-    return (high & 0x18) | (middle & 0x06) | (low & 0x01);
+    return ((high & 0x18) | (s16)(middle & 0x06)) | (low & 0x01);
 }
 
 static u8 __joinReducedTrigger(u8 high, u8 low) {
