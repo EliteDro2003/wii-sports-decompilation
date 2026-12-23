@@ -92,6 +92,11 @@ public:
      */
     void CalcSpeedSound();
     void Hide(bool fade);
+    /**
+     * @brief Bounces two balls off each other
+     */
+    void SetSide(int side);
+    void CollideBall(RPBsbBall* pOther);
 
     // TODO: The other members are not known yet.
 
@@ -104,7 +109,8 @@ public:
     char UNK_0xF[0x14 - 0xF];
     f32 mRadius;                 // at 0x14
     nw4r::math::VEC3 mScale;     // at 0x18
-    char UNK_0x24[0x7C - 0x24];
+    char UNK_0x24[0x78 - 0x24];
+    f32 unk78;                   // at 0x78, timer
     RPBsbKCol::Result* mpHit;    // at 0x7C, last contact
     char UNK_0x80[0x94 - 0x80];
 };

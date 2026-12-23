@@ -146,6 +146,7 @@ public:
     nw4r::math::VEC3 mLandingPos;         // at 0xB8
     nw4r::math::VEC3 mRollPos;            // at 0xC4
     nw4r::math::VEC3 mCameraPos;          // at 0xD0
+    char UNK_0xDC[0xE0 - 0xDC];
 };
 
 //! @}
