@@ -222,7 +222,7 @@ void RPBoxDirector::Calc() {
 }
 
 void RPBoxDirector::Reset() {
-    mStateMgr.SetState(static_cast<EEvent>(mStateMgr.STATE_NONE));
+    mStateMgr.Stop();
     mStateMgr.Reset(EEvent_None);
     mStatus = 0;
 
