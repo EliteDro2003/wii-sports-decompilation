@@ -973,7 +973,7 @@ config.libs = [
         "objects": [
             Object(NonMatching, "MetroTRK/debugger/Portable/mainloop.c"),
             Object(Matching, "MetroTRK/debugger/Portable/nubevent.c"),
-            Object(NonMatching, "MetroTRK/debugger/Portable/nubinit.c"),
+            Object(Matching, "MetroTRK/debugger/Portable/nubinit.c"),
             Object(Matching, "MetroTRK/debugger/Portable/msg.c"),
             Object(Matching, "MetroTRK/debugger/Portable/msgbuf.c"),
             Object(Matching, "MetroTRK/debugger/Portable/serpoll.c"),
