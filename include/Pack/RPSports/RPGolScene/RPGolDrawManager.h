@@ -67,12 +67,37 @@ public:
      */
     void SetCamera(const RPGolCameraBase* pCamera);
     /**
+     * @brief Sets the camera of the map view
+     */
+    void SetMapCamera(const RPGolCameraBase* pCamera);
+    void fn_802949D0(const RPGolCameraBase* pCamera); // static camera
+    void fn_802949B4(const RPGolCameraBase* pCamera); // tilt camera
+
+    // NOTE: These two set the angle of a view to the angle of the camera.
+    void fn_80294900(const RPGolCameraBase* pCamera); // main view
+    void fn_8029484C(const RPGolCameraBase* pCamera); // tilt camera
+
+    /**
+     * @brief Gets the scale at which an area fits in the map screen
+     *
+     * @param width Width of the area
+     * @param height Height of the area
+     * @param margin Factor for the size of the area
+     * @param min Lower limit
+     */
+    f32 GetMapScale(f32 width, f32 height, f32 margin, f32 min);
+    void SetMapScale(f32 scale);
+
+    /**
      * @brief Makes the next update set the alpha at once
      */
     void ResetAlpha();
 
     RPGrpScreen* GetMainScreen() const {
         return mpMainScreen;
+    }
+    RPGrpScreen* GetSmallScreen() const {
+        return mpSmallScreen;
     }
 
 private:
