@@ -241,6 +241,14 @@ public:
      */
     BOOL IsMapHidden();
 
+    // NOTE: The setters have no symbols. Names are guesses.
+    void SetWindVisible(bool visible) {
+        mIsWindVisible = visible;
+    }
+    void SetMapVisible(bool visible) {
+        mIsMapVisible = visible;
+    }
+
 private:
     virtual ~RPGolFieldManager(); // at 0x8
 
