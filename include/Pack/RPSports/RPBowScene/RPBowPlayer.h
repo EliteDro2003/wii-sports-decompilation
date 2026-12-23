@@ -98,6 +98,16 @@ public:
     virtual void Update();
     void registerGroups(int index, RPSysKokeshi* realKokeshi,
                         RPSysKokeshi* reflectionKokeshi);
+    /**
+     * @brief Gets a player's Mii (name is a guess)
+     *
+     * @param index Player index
+     * @param kind 0 for the Mii, 1 for its reflection
+     */
+    RPSysKokeshi* GetKokeshi(int index, int kind) const {
+        return kind == 0 ? mGroups[index].realKokeshi
+                         : mGroups[index].reflectionKokeshi;
+    }
     void setModelData(u16 idD4, u16 idD6, u16 idD8, RPGrpModel* model);
     void setAnimation(u16 indexA, u16 indexB);
     void reset(int alternate, u8 flag);

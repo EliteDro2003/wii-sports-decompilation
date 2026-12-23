@@ -253,10 +253,15 @@ static inline RPSysMiddleDB* CreateOfficialDB(int num) {
  * in r15, the first random index in r16 and the official database in r17; here
  * they are in r16, r17 and r15. Returning from both branches of
  * CreateOfficialDB puts the random database in r15, but moves the NULL case.
- * About 60 forms of the two helpers, the order shuffle, the declarations and
- * by-value getters tried, then about 40 more:
- * a conditional expression, helpers that create either database, the result by
- * reference, the code in place, a shuffle helper.
+ * About 800 forms of the helpers, types and declarations tried, and two
+ * searches. What moves the three registers (random, official, index):
+ * - this form: r16, r15, r17
+ * - u32 indices in SwapRandom: r17, r16, r15
+ * - the official database made in place, or returned through a reference:
+ *   r15, r24, r16 (the other two are right)
+ * - an s16 or u16 first index: r17, r15, r16, but it adds an extsh or clrlwi
+ * No effect: the order of the declarations, more levels of inlines, a void*
+ * result, inlines for the random database and for the locations.
  */
 extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                             int playerNum) {
@@ -478,6 +483,13 @@ static inline void FlipCull(RPGrpModelMaterial* pMaterial) {
 }
 
 /**
+ * @brief Gets one of a model's materials
+ */
+static inline RPGrpModelMaterial* GetMaterial(RPGrpModel* pModel, int i) {
+    return pModel->GetMaterials()[i];
+}
+
+/**
  * @brief Sets up a floor reflection: it draws early, and its materials cull
  * the other side because the model is mirrored
  */
@@ -485,7 +497,7 @@ static inline void SetupReflection(RPGrpModel* pModel) {
     SetPriority(pModel, 1);
 
     for (int i = 0; i < pModel->GetMaterialNum(); i++) {
-        FlipCull(pModel->GetMaterials()[i]);
+        FlipCull(GetMaterial(pModel, i));
     }
 }
 
@@ -526,13 +538,6 @@ inline RPBowPinModelNagitaoshi::RPBowPinModelNagitaoshi() {}
 
 /**
  * @brief Loads the scene's models and animations and gives them to the entities
- * @details TODO: The instructions match. In the Mii loops the original keeps
- * the two Miis in lower saved registers than the material and its offset.
- * About 65 forms tried: the Miis declared in the loops, const pointers, the
- * loops and the setup split into helpers, a material local, getters for the
- * Miis and the part model, parameter orders, a function after the last one.
- * Passing each Mii through an inline that returns it gives the material and
- * its offset the right registers, but the Miis then go too low (r20, r21).
  */
 extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
     RPSysKokeshi* pReal;
@@ -676,8 +681,8 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
 
     RPBowPlayer* pPlayer = pMgr->entities.laneData;
     for (int i = 0; i < 4; i++) {
-        pReal = pPlayer->mGroups[i].realKokeshi;
-        pReflection = pPlayer->mGroups[i].reflectionKokeshi;
+        pReal = pPlayer->GetKokeshi(i, 0);
+        pReflection = pPlayer->GetKokeshi(i, 1);
         RPSysKokeshiOverloadInfo info(4);
         SetupMiiPair(pReal, pReflection, &info);
 
@@ -702,9 +707,8 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
                           RPGrpModel::Construct(hShadow, 0, 1, 0, 0x100));
 
     for (int i = 0; i < 4; i++) {
-        pReal = pMgr->entities.playerLaneNpcs[i]->mKokeshis[0];
-        pReflection =
-            pMgr->entities.playerLaneNpcs[i]->mKokeshis[1];
+        pReal = pMgr->entities.playerLaneNpcs[i]->GetKokeshi(0);
+        pReflection = pMgr->entities.playerLaneNpcs[i]->GetKokeshi(1);
         RPSysKokeshiOverloadInfo info(4);
         SetupMiiPair(pReal, pReflection, &info);
         pReflection->GetHeadModel()->SetReverseCulling(true);
@@ -723,8 +727,8 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
         for (int i = 0; i < 4; i++) {
             RPBowAudience* pAudience = pMgr->entities.backgroundNpcs[i];
             for (int j = 0; j < 2; j++) {
-                pReal = pAudience->mModelGroups[j][0];
-                pReflection = pAudience->mModelGroups[j][1];
+                pReal = pAudience->GetKokeshi(j, 0);
+                pReflection = pAudience->GetKokeshi(j, 1);
                 SetupMiiPair(pReal, pReflection, NULL);
                 pReflection->GetHeadModel()->SetReverseCulling(true);
 
@@ -743,8 +747,8 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
 
         for (int i = 0; i < 18; i++) {
             RPBowNPCPlayer* pNpc = pMgr->entities.npcs[i];
-            pReal = pNpc->mpKokeshi[0];
-            pReflection = pNpc->mpKokeshi[1];
+            pReal = pNpc->GetKokeshi(0);
+            pReflection = pNpc->GetKokeshi(1);
             RPGrpModel* pShadow =
                 RPGrpModel::Construct(hShadow, 0, 1, 0, 0x100);
             SetupMiiPair(pReal, pReflection, NULL);

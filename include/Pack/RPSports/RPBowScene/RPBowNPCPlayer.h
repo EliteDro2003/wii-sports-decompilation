@@ -60,6 +60,14 @@ public:
     u8 pad_0xA6[0x2];                      // offset 0xA6, size 0x2
 
     void initNpcInstance(RPSysKokeshi* realKokeshi, RPSysKokeshi* reflectionKokeshi);
+    /**
+     * @brief Gets one of the Miis (name is a guess)
+     *
+     * @param kind 0 for the Mii, 1 for its reflection
+     */
+    RPSysKokeshi* GetKokeshi(int kind) const {
+        return mpKokeshi[kind];
+    }
     void initNpcContext(int laneIdx, int npcIdx);
     void initNpcBoundingBoxes(void* pShadowModel);
     virtual void Reset();

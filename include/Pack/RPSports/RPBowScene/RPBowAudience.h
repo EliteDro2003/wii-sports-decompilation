@@ -35,6 +35,15 @@ public:
 
     void initializeConfig(int index);
     void setModelGroups(int managerIndex, RPSysKokeshi* realKokeshi, RPSysKokeshi* reflectionKokeshi);
+    /**
+     * @brief Gets one of the Miis (name is a guess)
+     *
+     * @param group Index of the pair
+     * @param kind 0 for the Mii, 1 for its reflection
+     */
+    RPSysKokeshi* GetKokeshi(int group, int kind) const {
+        return mModelGroups[group][kind];
+    }
     virtual void Reset();
     void reset();
     void updateMovement(nw4r::math::VEC3* outPosition, bool* outStateFlag);
