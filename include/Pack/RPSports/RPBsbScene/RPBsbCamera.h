@@ -128,6 +128,10 @@ public:
      * @brief Turns the depth of field on or off
      */
     void SetShadowEnable(bool enable);
+    /**
+     * @brief Updates the depth of field
+     */
+    void CalcFocus();
 
 private:
     typedef RPUtlSequenceState<RPBsbCamera> State;
