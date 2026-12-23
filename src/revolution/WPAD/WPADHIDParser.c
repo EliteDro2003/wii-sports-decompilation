@@ -133,8 +133,12 @@ void abortInitExtension(s32 chan, s32 result) {
     }
 }
 
+static s16 __joinMaskedS16(s16 a, u16 maskA, s16 b, u16 maskB) {
+    return (s16)(a & maskA) | (b & maskB);
+}
+
 static s16 __joinDpdBits(int low, int high) {
-    return (s16)low | high;
+    return __joinMaskedS16(low, 0xFFFF, high, 0x0300);
 }
 
 // NOTE: Not matching yet. Only registers and the order of two loads differ in
@@ -1370,25 +1374,21 @@ static s16 __joinAccXYBits(s16 high, s16 low) {
 }
 
 static s16 __joinAccZBits(s16 high, s16 low) {
-    return (s16)(high & ~0xFF) | (low & 0xC0);
+    return (s16)(high & ~0xFF) | (s16)(low & 0xC0);
 }
 
 static s16 __joinAccZLowBits(s16 high, s16 low) {
     return (s16)(high & 0x30) | (s16)(low & 0x0C);
 }
 
-static s16 __joinPixelBits(s16 high, s16 low) {
+static int __joinPixelBits(s16 high, s16 low) {
     return (s16)(high << 8 & 0xFF00) | (low & 0xFF);
 }
 
-// NOTE: Not matching yet in the 0x3E and 0x3F handlers. Tried: helpers for the
-// range values, other types and orders, and dead stores. The original loads the
-// two float constants earlier.
 static inline void __parseDpdEx(WPADStatusEx* pStatus, int index,
                                 const u8* pData) {
     DPDObject* pObj = &pStatus->obj[index];
     DPDObjEx* pExp = &pStatus->exp[index];
-    int x2, y2;
 
     pObj->x = __joinDpdBits(pData[0], (pData[2] & 0x30) << 4);
     pObj->y = DPD_MAX_Y - __joinDpdBits(pData[1], (pData[2] & 0xC0) << 2);
@@ -1397,14 +1397,12 @@ static inline void __parseDpdEx(WPADStatusEx* pStatus, int index,
 
     pExp->range_x1 = (s8)pData[3] == -1 ? 0 : pData[3];
     pExp->range_y1 = (s8)pData[4] == -1 ? 0 : pData[4];
-    x2 = (s8)pData[5] == -1 ? 0 : pData[5];
-    pExp->range_x2 = x2;
-    y2 = (s8)pData[6] == -1 ? 0 : pData[6];
-    pExp->range_y2 = y2;
+    pExp->range_x2 = (s8)pData[5] == -1 ? 0 : pData[5];
+    pExp->range_y2 = (s8)pData[6] == -1 ? 0 : pData[6];
     pExp->range_x1 = pExp->range_x1 << 3;
     pExp->range_y1 = DPD_MAX_Y - (s16)(pExp->range_y1 << 3);
-    pExp->range_x2 = (s16)x2 << 3;
-    pExp->range_y2 = DPD_MAX_Y - (s16)((s16)y2 << 3);
+    pExp->range_x2 = pExp->range_x2 << 3;
+    pExp->range_y2 = DPD_MAX_Y - (s16)(pExp->range_y2 << 3);
 
     pObj->size = PI * ((f32)pExp->radius * (f32)pExp->radius);
 
