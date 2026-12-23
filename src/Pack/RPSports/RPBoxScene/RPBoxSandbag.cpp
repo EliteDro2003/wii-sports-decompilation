@@ -110,22 +110,34 @@ inline void SetAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3* pX,
 }
 
 /**
+ * @brief Members of RPBoxSandbagCollider
+ * @details The original sets the members before the virtual table, so they are
+ * in a base class. Its own table is not in the game.
+ */
+class RPBoxSandbagColliderBase : public RPUtlCollider {
+public:
+    RPBoxSandbagColliderBase(RPUtlRigidCollider* pRigid, RPBoxSandbagBag* pBag,
+                             u8 no)
+        : mpRigid(pRigid), mpBag(pBag), mNo(no) {}
+
+protected:
+    RPUtlRigidCollider* mpRigid; // at 0x60
+    RPBoxSandbagBag* mpBag;      // at 0x64
+    u8 mNo;                      // at 0x68
+};
+
+/**
  * @brief Collision sphere of a sandbag
  */
-class RPBoxSandbagCollider : public RPUtlCollider {
+class RPBoxSandbagCollider : public RPBoxSandbagColliderBase {
 public:
     RPBoxSandbagCollider(RPUtlRigidCollider* pRigid, RPBoxSandbagBag* pBag,
                          u8 no)
-        : mpRigid(pRigid), mpBag(pBag), mNo(no) {}
+        : RPBoxSandbagColliderBase(pRigid, pBag, no) {}
 
     virtual void VF_0xC();
     virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step);
-
-private:
-    RPUtlRigidCollider* mpRigid; // at 0x60
-    RPBoxSandbagBag* mpBag;      // at 0x64
-    u8 mNo;                      // at 0x68
 };
 
 void RPBoxSandbagCollider::OnHit(RPUtlCollider* pOther,
