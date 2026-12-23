@@ -866,7 +866,9 @@ void RPGolSequenceStroke::RequestEndSe() {
 }
 
 // NOTE: Not matching yet, only the registers of the locals differ. The order of
-// the declarations and direct member accesses did not fix it.
+/// the declarations and direct member accesses did not fix it. With the pin from an
+// inline getter, 82 instead of 108 lines differ. About 30 more forms (sets and
+// orders of the locals, inline members that take the ball) were not better.
 void RPGolSequenceStroke::CalcMoveSe() {
     RPGolBall* pBall = GetBall();
     RPGolPlayer* pPlayer = GetPlayer();
