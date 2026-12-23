@@ -242,6 +242,10 @@ void DrawBillboardStrategy::DrawYBillboard(const DrawInfo& rInfo,
     for (Particle* pIt = pGetFirstFunc(pManager); pIt != NULL;
          pIt = pGetNextFunc(pManager, pIt)) {
 
+        if (pIt->GetLifeStatus() != ReferencedObject::NW4R_EF_LS_ACTIVE) {
+            continue;
+        }
+
         f32 sx = pIt->Draw_GetSizeX();
         if (sx < std::numeric_limits<f32>::epsilon()) {
             continue;
@@ -269,10 +273,10 @@ inline void DrawBillboardStrategy::DispParticle_YBillboard(
     math::VEC3 rot;
     pParticle->Draw_GetRotate(&rot);
 
-    math::VEC3 d1;
-    math::VEC3 d0;
-    math::VEC3 p0;
     math::VEC3 pos;
+    math::VEC3 p0;
+    math::VEC3 d0;
+    math::VEC3 d1;
 
     math::VEC3Transform(&pos, &rViewMtx, &pParticle->mParameter.mPosition);
 
@@ -283,7 +287,7 @@ inline void DrawBillboardStrategy::DispParticle_YBillboard(
     f32 vy_rc = vy * rc;
 
     if (rot.z != 0.0f) {
-        f32 cr, sr;
+        f32 sr, cr;
         math::SinCosRad(&sr, &cr, -rot.z);
 
         f32 cr_sx = cr * sx;
@@ -370,6 +374,10 @@ void DrawBillboardStrategy::DrawDirectionalBillboard(const DrawInfo& rInfo,
     for (Particle* pIt = pGetFirstFunc(pManager); pIt != NULL;
          pIt = pGetNextFunc(pManager, pIt)) {
 
+        if (pIt->GetLifeStatus() != ReferencedObject::NW4R_EF_LS_ACTIVE) {
+            continue;
+        }
+
         f32 sx = pIt->Draw_GetSizeX();
         if (sx < std::numeric_limits<f32>::epsilon()) {
             continue;
@@ -404,7 +412,7 @@ void DrawBillboardStrategy::DrawDirectionalBillboard(const DrawInfo& rInfo,
             math::VEC3 move;
             pIt->GetMoveDir(&move);
 
-            stretch += 0.5f * math::FSqrt(math::VEC3LenSq(&move)) / sy;
+            stretch += 0.5f * math::FSqrt(math::VEC3Dot(&move, &move)) / sy;
         }
 
         DispParticle_Directional(pIt, viewMtx, vx, vy, vz, rc, rs, sx, sy, stretch,
@@ -419,10 +427,10 @@ inline void DrawBillboardStrategy::DispParticle_Directional(
 
 #pragma unused(vz)
 
-    math::VEC3 d1;
-    math::VEC3 d0;
-    math::VEC3 p0;
     math::VEC3 pos;
+    math::VEC3 p0;
+    math::VEC3 d0;
+    math::VEC3 d1;
 
     math::VEC3Transform(&pos, &rViewMtx, &pParticle->mParameter.mPosition);
 
