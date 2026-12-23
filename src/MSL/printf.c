@@ -571,7 +571,7 @@ static char* double2hex(long double num, char* buffer, PrintFormat f) {
     int bit;
     int i;
     u8 digit;
-    double magnitude;
+    long double magnitude;
 
     if (f.precision > MAX_LENGTH) {
         return NULL;
