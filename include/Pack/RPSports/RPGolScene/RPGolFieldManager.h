@@ -90,7 +90,52 @@ public:
      */
     void SetPinWind(int speed, f32 angle);
 
+    /**
+     * @brief Shakes the flag of the current pin
+     */
+    void AddPinShake(f32 shake);
+
+    /**
+     * @brief Gets the world position of a point on a target
+     */
+    void GetTargetWorldPos(int target, const RPGolVec3& rLocalPos,
+                           RPGolVec3* pPos);
+    /**
+     * @brief Gets the position of the target that is closest to a point
+     */
+    const RPGolVec3& GetNearestTargetPos(const RPGolVec3& rPos);
+
+    /**
+     * @name Collision of a sphere with the course objects
+     */
+    /**@{*/
+    BOOL TestHitTarget(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
+                       int* pScore, int* pTarget, RPGolVec3* pLocalPos,
+                       f32 radius);
+    // NOTE: The radius is not used
+    BOOL TestHitFlag(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
+                     f32 radius);
+    BOOL TestHitPole(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
+                     f32 radius);
+    //! @return RPGolTree::EHit
+    int TestHitTree(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
+                    f32 radius);
+    /**@}*/
+
+    /**
+     * @brief Gets the velocity of the wind at a height
+     */
+    void GetWindVelocity(RPGolVec3* pOut, f32 height);
+
+    /**
+     * @brief Selects the models of the trees for a camera
+     */
     void fn_80292678(RPGolCameraBase* pCamera);
+
+    /**
+     * @brief Gets the position of the current tee
+     */
+    const RPGolVec3& fn_802922EC() const;
 
     /**
      * @brief Gets the position of the pin (or of the target)
