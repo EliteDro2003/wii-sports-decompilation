@@ -695,7 +695,7 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     BOOL isSway = TRUE;
     BOOL isStart = FALSE;
     f32 time = RPBoxLerp(GetRate(mParam.reaction), 120.0f, 60.0f);
-    BOOL isTime = stepFrame >= time * GetRandomScale();
+    bool isTime = stepFrame >= time * GetRandomScale();
 
     switch (step) {
     case 0: {
@@ -760,8 +760,8 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
         MoveX(mParam.speed, mStepEnd.x, FALSE);
         MoveY(mParam.speed, mStepEnd.y, FALSE);
 
-        if (isTime && (IsNear(GetLeanX(mpCtrl->mpBoxer), mStepEnd.x) ||
-                       IsNear(GetLeanY(mpCtrl->mpBoxer), mStepEnd.y))) {
+        if (isTime && (nw4r::math::FAbs(GetLeanX(mpCtrl->mpBoxer) - mStepEnd.x) <= 0.1f ||
+                       nw4r::math::FAbs(GetLeanY(mpCtrl->mpBoxer) - mStepEnd.y) <= 0.1f)) {
             mStepMgr.ChangeState(4);
         }
         isMoveY = FALSE;
@@ -772,8 +772,8 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
         MoveX(mParam.speed, mStepStart.x, FALSE);
         MoveY(mParam.speed, mStepStart.y, FALSE);
 
-        if (IsNear(GetLeanX(mpCtrl->mpBoxer), mStepStart.x) ||
-            IsNear(GetLeanY(mpCtrl->mpBoxer), mStepStart.y) || isTime) {
+        if (nw4r::math::FAbs(GetLeanX(mpCtrl->mpBoxer) - mStepStart.x) <= 0.1f ||
+            nw4r::math::FAbs(GetLeanY(mpCtrl->mpBoxer) - mStepStart.y) <= 0.1f || isTime) {
             mStepMgr.ChangeState(0);
             isStart = TRUE;
         }
@@ -782,9 +782,11 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     }
     }
 
-    if (isStart &&
-        0.03f * GetRateMax1(mParam.shift) >= RPUtlRandom::getF32()) {
-        mStepMgr.ChangeState(3);
+    if (isStart) {
+        f32 chance = 0.03f * GetRateMax1(mParam.shift);
+        if (chance >= RPUtlRandom::getF32()) {
+            mStepMgr.ChangeState(3);
+        }
     }
 
     if (isMoveY) {
@@ -801,12 +803,15 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     f32 reach =
         1.0f - nw4r::math::FAbs(diff) / GetReach(target);
     if (reach > 0.0f) {
-        if (0.99f * mParam.startNear / 255.0f * reach >
-            RPUtlRandom::getF32()) {
+        f32 chance = 0.99f * mParam.startNear / 255.0f * reach;
+        if (chance > RPUtlRandom::getF32()) {
             isAttack = TRUE;
         }
-    } else if (0.99f * GetRate(mParam.startFar) > RPUtlRandom::getF32()) {
-        isAttack = TRUE;
+    } else {
+        f32 chance = 0.99f * mParam.startFar / 255.0f;
+        if (chance > RPUtlRandom::getF32()) {
+            isAttack = TRUE;
+        }
     }
 
     if (isAttack && GetGuardRatio() > 0.0f) {
