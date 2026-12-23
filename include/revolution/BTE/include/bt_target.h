@@ -57,6 +57,18 @@
 #define MAX_RFC_PORTS           5
 #define MAX_BD_CONNECTIONS      1
 
+#define RFCOMM_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_DEBUG
+
+#define PORT_RX_LOW_WM          5000
+#define PORT_RX_HIGH_WM         8000
+#define PORT_RX_CRITICAL_WM     12000
+#define PORT_RX_BUF_LOW_WM      8
+#define PORT_RX_BUF_HIGH_WM     16
+#define PORT_TX_HIGH_WM         8000
+#define PORT_TX_BUF_HIGH_WM     16
+#define PORT_SCHEDULE_LOCK
+#define PORT_SCHEDULE_UNLOCK
+
 #define BTA_DM_COD              {0x40, 0x02, 0x04}
 #define BTA_SYS_TIMER_PERIOD    1000
 
