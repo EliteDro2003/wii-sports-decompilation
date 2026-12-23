@@ -448,27 +448,22 @@ static inline void SetPos(nw4r::math::VEC2* pPos, int i, int num, int age,
     pPos->y = base.y + -height * (age - 20) / ages;
 }
 
-// TODO: Does not match. Before the loop, the original stores the base
-// position after both sizes. In the loop only registers differ: the point's age
-// gets the last one (r8), after the point and the counter. Tried: every order of
-// the locals, a constructor, getters by reference, the base inside the loop, and
-// other parameter types for SetPos (about 180 forms in all on 2026-12-23). The
-// local for 60.0f is needed for its register.
 void RPSportsPhysicalGraph::CalcMonth(Month* pMonth, int range) {
     if (pMonth->isValid) {
         f32 min;
         f32 max;
         GetRange(range, &min, &max);
         nw4r::math::VEC2 base;
+        base = mBounds[EBound_LT];
         base.x = min;
-        base.y = GetBottom();
         f32 ages = 60.0f;
         f32 width = std::fabs(max - min);
         f32 height = std::fabs(mBounds[EBound_RB].y - mBounds[EBound_LT].y);
         for (int i = 0; i < pMonth->num; i++) {
             if (pMonth->points[i].isValid == true) {
-                SetPos(&pMonth->points[i].pos, i, pMonth->num,
-                       pMonth->points[i].age, min, width, base, height, ages);
+                s32 age = pMonth->points[i].age;
+                SetPos(&pMonth->points[i].pos, i, pMonth->num, age, min, width,
+                       base, height, ages);
             }
         }
     }
