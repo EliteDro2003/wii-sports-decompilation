@@ -190,6 +190,20 @@ public:
      */
     f32 GetLegRatio() const;
 
+    // NOTE: These three names are guesses, from the use in RPBoxLeg.
+    /**
+     * @brief Gets how much of its angular momentum a leg keeps each frame
+     */
+    f32 GetLegAngRate() const;
+    /**
+     * @brief Gets how much of its speed a leg keeps each frame
+     */
+    f32 GetLegLinRate() const;
+    /**
+     * @brief Gets the height that the feet stand on
+     */
+    f32 GetFloorHeight() const;
+
     void StoreReplay(u16 index);
     void ApplyReplay(f32 index);
 
