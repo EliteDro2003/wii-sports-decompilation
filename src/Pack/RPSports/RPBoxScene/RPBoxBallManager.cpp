@@ -135,7 +135,7 @@ void RPBoxBallCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
                 if (mpBall->mPunchRatio > 0.0f) {
                     mpBall->mHitFlags |= RPBoxBall::EHitFlag_Punch;
                     static_cast<RPBoxArm*>(pInfo->pOwner)->mFlags |=
-                        RPBoxBodyPart::EFlag_3;
+                        RPBoxBodyPart::EFlag_HitBall;
                 }
             }
         }

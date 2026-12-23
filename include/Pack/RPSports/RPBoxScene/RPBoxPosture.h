@@ -131,6 +131,28 @@ public:
     void CalcMtx();
 
     /**
+     * @brief Falls down
+     */
+    void Fall(f32 speed) {
+        mFallSpeed = speed;
+        mStateMgr.ChangeState(EState_Fall);
+    }
+    /**
+     * @brief Starts to get up
+     */
+    void GetUp(f32 speed) {
+        mGetUpSpeed = speed;
+        mStateMgr.ChangeState(EState_GetUp);
+    }
+    /**
+     * @brief Stands again, with all of the balance
+     */
+    void Stand() {
+        mBalance = 1.0f;
+        mStateMgr.ChangeState(EState_Stand);
+    }
+
+    /**
      * @brief Raises the height of the next frame, if it is lower
      */
     void RaiseHeight(f32 height) {

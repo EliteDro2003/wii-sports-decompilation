@@ -224,6 +224,13 @@ public:
      */
     BOOL GetBagPos(nw4r::math::VEC3* pPos) const;
 
+    /**
+     * @brief Tests whether the guide has just changed
+     */
+    BOOL IsGuideChange() const {
+        return 0.0f == mGuideMgr.GetFrame();
+    }
+
     void UserDraw();
 
     void CalcCollision();

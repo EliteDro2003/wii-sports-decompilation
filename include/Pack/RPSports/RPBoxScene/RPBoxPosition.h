@@ -155,6 +155,12 @@ public:
         return &mBoxers[i].mtx;
     }
     /**
+     * @brief Gets what happened in the last frame
+     */
+    u32 GetLastFlags() const {
+        return mLastFlags;
+    }
+    /**
      * @brief Tests for something that happened in the last frame
      */
     bool IsLastFlag(u32 flag) const {

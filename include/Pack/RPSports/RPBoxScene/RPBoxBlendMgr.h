@@ -80,6 +80,13 @@ public:
         unk44 = mMotionMgr.GetState();
         mMotionMgr.Reset(motion);
     }
+
+    /**
+     * @brief Tests whether the motion has ended
+     */
+    BOOL IsEnd() const {
+        return mStateMgr.GetState() == EState_End;
+    }
 };
 
 //! @}
