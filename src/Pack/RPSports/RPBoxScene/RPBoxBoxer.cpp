@@ -2206,8 +2206,8 @@ void RPBoxHead::VF_0x1C() {
         f32 move = nw4r::math::FAbs(pWeave->mMove.z);
         if (move > amount && nw4r::math::FAbs(pWeave->mLean.z) > mNodLean) {
             f32 max = pWeave->mMove.z < 0.0f ? mNodMax.x : mNodMax.y;
-            mNodEnd.x = RPBoxLerp(move, mNodMin.x, max);
-            mNodEnd.x *= pWeave->mMove.z > 0.0f ? 1.0f : -1.0f;
+            f32 end = RPBoxLerp(move, mNodMin.x, max);
+            mNodEnd.x = end * (pWeave->mMove.z > 0.0f ? 1.0f : -1.0f);
             amount = nw4r::math::FAbs(pWeave->mMove.z);
         }
 
