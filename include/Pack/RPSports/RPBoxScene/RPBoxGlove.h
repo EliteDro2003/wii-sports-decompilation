@@ -26,7 +26,12 @@ public:
     virtual void VF_0x14(); // at 0x14
     virtual void VF_0x18(); // at 0x18
 
+    // NOTE: The names of these are guesses from what RPBoxBoxer does
+    void LoadResource();
+    void CreateModel();
     void Reset();
+    void Calc();
+    void CalcMtx();
 
     /**
      * @brief Gets the matrix of a joint near the head (guess)
@@ -44,7 +49,9 @@ public:
 
 public:
     RPBoxBoxer* mpBoxer; // at 0x4
-    char unk8[0x84 - 0x8];
+    char unk8[0x28 - 0x8];
+    u8 unk28;            // at 0x28, index for RPBoxMiiManager::GetBoxId
+    char unk29[0x84 - 0x29];
 };
 
 //! @}
