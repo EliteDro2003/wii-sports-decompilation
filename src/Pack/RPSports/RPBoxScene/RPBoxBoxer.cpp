@@ -504,6 +504,8 @@ void RPBoxBoxer::VF_0x18() {
     RPBoxWeave::EMode mode = RPBoxWeave::EMode_Normal;
     switch (mActionMgr.GetState()) {
     case EAction_1: {
+        // NOTE: A guess. The original tests for this and does nothing, so the
+        // body is empty to give the same branch.
         if (0.0f == mActionMgr.GetFrame()) {
         }
         break;
@@ -1061,6 +1063,8 @@ void RPBoxBoxer::CalcAction() {
     }
 
     case EAction_10: {
+        // NOTE: A guess. The original tests for this and does nothing, so the
+        // body is empty to give the same branch.
         if (0.0f == frame) {
         }
         break;
