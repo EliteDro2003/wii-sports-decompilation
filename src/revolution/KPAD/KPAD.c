@@ -940,8 +940,11 @@ void calc_dpd_variable(KPADWork* pWork, s8 valid) {
     pWork->status.dpd_valid_fg = valid;
 }
 
-// Only float registers at the end differ (length and scale are swapped). Tried:
-// declaration order, a local for the length, other statement orders.
+// NOTE: Not matching yet. Two float registers at the end are swapped: secLength
+// is in f3 and distVV1 in f1, ours are the other way round. The local for
+// distVV1 is what puts the instructions in the right order. Tried: all
+// declaration orders, a local for the length, other statement orders, inline
+// helpers for the length and the scaling, and the other 3.0 compilers.
 void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
     DPDObject* pRaw;
     KPADObject* pDst;
@@ -950,7 +953,7 @@ void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
     KPADObject* pObjA;
     KPADObject* pCount;
     KPADObject* pLast;
-    f32 y, x, scale;
+    f32 y, x, scale, dist;
     s8 valid;
 
     if (pSample->format == WPAD_FMT_CORE_BTN_ACC_DPD ||
@@ -1078,7 +1081,8 @@ selected:
         scale = 1.0f / pWork->secLength;
         x *= scale;
         y *= scale;
-        pWork->secDist = pWork->distVV1 * scale;
+        dist = pWork->distVV1;
+        pWork->secDist = dist * scale;
         pWork->secNrm.x = x;
         pWork->secNrm.y = y;
 
