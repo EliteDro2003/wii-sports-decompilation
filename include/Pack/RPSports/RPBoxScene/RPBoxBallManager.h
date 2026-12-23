@@ -58,7 +58,9 @@ public:
     int unk20;                    // at 0x20
     void* mpBalls[BALL_MAX];      // at 0x24
     RPBoxStateMgr<int> mStateMgr; // at 0x224
-    char unk244[0x344 - 0x244];
+    char unk244[0x33C - 0x244];
+    int mMotion; // at 0x33C, of the thrower
+    char unk340[0x344 - 0x340];
 };
 
 //! @}

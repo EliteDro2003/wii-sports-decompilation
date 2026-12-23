@@ -34,6 +34,11 @@ public:
      * @return Channel, or -1 for the CPU
      */
     s8 GetChannel();
+    /**
+     * @brief Gets the player that controls the boxer
+     * @return Player, or -1 for the CPU
+     */
+    int GetPlayer();
 
 public:
     RPBoxBoxer* mpBoxer;           // at 0x10

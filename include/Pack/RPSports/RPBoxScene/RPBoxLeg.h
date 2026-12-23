@@ -28,7 +28,10 @@ public:
     RPUtlRigidCollider* mpRigid; // at 0x17C
     char unk180[0x190 - 0x180];
     f32 unk190; // at 0x190
-    char unk194[0x398 - 0x194];
+    char unk194[0x25C - 0x194];
+    RPBoxMtxComplementer mUpperMtx; // at 0x25C, hip to knee
+    RPBoxMtxComplementer mLowerMtx; // at 0x2F8, knee to ankle
+    char unk394[0x398 - 0x394];
 };
 
 //! @}

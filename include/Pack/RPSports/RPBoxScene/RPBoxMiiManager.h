@@ -8,6 +8,7 @@
 //! @{
 
 // Forward declarations
+class RPGrpModel;
 class RPGrpModelRecord;
 class RPSysKokeshi;
 class RPSysKokeshiIcon;
@@ -79,6 +80,18 @@ public:
      * @brief Gets the skill level that the skill graph shows for a player
      */
     f32 GetSkillLevel(int player);
+
+    /**
+     * @brief Tests whether a character uses the left hand (guess)
+     */
+    BOOL IsLeftHanded(u8 i);
+    /**
+     * @brief Gets the models of a character
+     *
+     * @param i Index of the character
+     * @param[out] ppModels Models: head, body, two gloves or mitts, two hands
+     */
+    void GetModels(u8 i, RPGrpModel** ppModels);
 
     RPSysKokeshiIcon* GetIcon(u8 i) const {
         return mEntries[i].pIcon;

@@ -2,6 +2,7 @@
 #define RP_SPORTS_BOX_POSTURE_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPSports/RPBoxScene/RPBoxMtxComplementer.h>
 #include <nw4r/math.h>
 
 //! @addtogroup rp_box
@@ -26,16 +27,18 @@ public:
     void Push(const RPBoxBoxer* pBoxer, const nw4r::math::VEC3* pPush);
 
     void SetBlendRatio(f32 ratio) {
-        mBlendRatio = ratio;
+        mComplementer.mRatio = ratio;
     }
 
 public:
     char unk0[0x4];
     nw4r::math::MTX34 unk4;   // at 0x4
     nw4r::math::MTX34 unk34;  // at 0x34
-    char unk64[0x134 - 0x64];
-    f32 mBlendRatio;          // at 0x134
-    char unk138[0x170 - 0x138];
+    char unk64[0x94 - 0x64];
+    nw4r::math::MTX34 unk94;  // at 0x94
+    char unkC4[0xD0 - 0xC4];
+    RPBoxMtxComplementer mComplementer; // at 0xD0
+    char unk16C[0x170 - 0x16C];
     int unk170;               // at 0x170
     char unk174[0x20C - 0x174];
     nw4r::math::VEC3 unk20C;  // at 0x20C

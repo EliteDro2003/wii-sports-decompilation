@@ -62,6 +62,30 @@ public:
     virtual ~RPBoxBlendMgr() {} // at 0x8
 
     void Calc();
+
+    EMotion GetMotion() const {
+        return mMotionMgr.GetState();
+    }
+    EState GetState() const {
+        return mStateMgr.GetState();
+    }
+    /**
+     * @brief Tests whether a motion has just started
+     */
+    BOOL IsStart() const {
+        BOOL isStart = FALSE;
+        if (mStateMgr.GetState() == EState_Play &&
+            0.0f == mStateMgr.GetFrame()) {
+            isStart = TRUE;
+        }
+        return isStart;
+    }
+    f32 GetFrame() const {
+        return mFrame;
+    }
+    void SetLength(s16 length) {
+        mLength = length;
+    }
 };
 
 //! @}

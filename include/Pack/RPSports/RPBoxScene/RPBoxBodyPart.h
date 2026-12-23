@@ -159,9 +159,14 @@ public:
     enum EState {};
 
 public:
-    char unk148[0x1A8 - 0x148];
+    nw4r::math::MTX34 mHipMtx;      // at 0x148, turn of the hips
+    char unk178[0x1A8 - 0x178];
     nw4r::math::MTX34 unk1A8;       // at 0x1A8
-    char unk1D8[0x414 - 0x1D8];
+    char unk1D8[0x208 - 0x1D8];
+    RPBoxMtxComplementer mUpperMtx; // at 0x208, chest in world space
+    char unk2A4[0x2D4 - 0x2A4];
+    RPBoxMtxComplementer mWaistMtx; // at 0x2D4, between the legs and mMtx
+    char unk370[0x414 - 0x370];
     RPBoxStateMgr<EState> unk414;   // at 0x414
     char unk434[0x4F4 - 0x434];
     RPUtlRigidCollider* mpRigid;    // at 0x4F4
