@@ -841,6 +841,13 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * last one, the launch angle inside the call or in s.
  * About 640 sets of variables moved to the top of the function or merged
  * across the sections: none is better.
+ * In the original px of the 64-step loop and x and t of the curve loop are
+ * f19, below the constants. An inline that returns "r * cos(a) + c" for px, or
+ * "16.0f * (i / n)" for t, moves them below the constants too, but to f18, and
+ * a and col then get f19. One shared variable for px and x is the best of all
+ * merged pairs (22 lines fewer), but gives f25.
+ * Without effect: each section or point in an inline, getters for the swing or
+ * its track, the angle in a local or an inline.
  */
 void fn_80320EFC(RPBowAimState* pState) {
     char buf3[256];
