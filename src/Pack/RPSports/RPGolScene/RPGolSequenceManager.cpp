@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolSequenceManager.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPAudio/archive/rp_Gol_sound.h>
 #include <Pack/RPKernel/RPSysMessageWinMgr.h>
 #include <Pack/RPSports/RPGolScene/RPGolBallManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolConfig.h>
@@ -138,7 +139,7 @@ void RPGolSequenceManager::CalcGuide() {
         RPSysMessageWinMgr* pWindow = RP_GET_INSTANCE(RPSysMessageWinMgr);
         if (pWindow->isActive()) {
             if (pWindow->isWait()) {
-                RPSndAudioMgr::GetInstance()->startSystemSe(0xBFu);
+                RPSndAudioMgr::GetInstance()->startSystemSe(SE_TR_COMMON_win_CLOSE);
             }
             pWindow->close();
         } else {
@@ -195,7 +196,7 @@ void RPGolSequenceManager::CalcGuide() {
         RP_GET_INSTANCE(RPSysMessageWinMgr)
             ->setMessage(RPGolMain::GetInstance()->GetMessage(), group, 0);
         RP_GET_INSTANCE(RPSysMessageWinMgr)->open(false, 0);
-        RPSndAudioMgr::GetInstance()->startSystemSe(0xBEu);
+        RPSndAudioMgr::GetInstance()->startSystemSe(SE_TR_COMMON_win_OPEN);
         pManager->mGuideState = EGuide_Message;
         break;
     }
@@ -204,7 +205,7 @@ void RPGolSequenceManager::CalcGuide() {
         RPGolPlayerManager::GetInstance()->StartWait();
         if (GetController()->downTrigger(BUTTON_ANY | EGG::cCORE_BUTTON_A)) {
             RP_GET_INSTANCE(RPSysMessageWinMgr)->close();
-            RPSndAudioMgr::GetInstance()->startSystemSe(0xBFu);
+            RPSndAudioMgr::GetInstance()->startSystemSe(SE_TR_COMMON_win_CLOSE);
             RPGolLayoutManager::GetInstance()->GetArg()->mIsAButton = false;
             RPGolPlayerManager::GetInstance()->EnableShot();
             pManager->mGuideState = EGuide_End;
