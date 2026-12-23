@@ -124,9 +124,9 @@ ParticleManager::CreateParticle(u16 life, math::VEC3 pos, math::VEC3 vel,
 
 template <typename T> inline const T* GetField(const AnimCurveHeader* pHeader) {
     return reinterpret_cast<const T*>(
-        reinterpret_cast<const u8*>(pHeader) + pHeader->keyTable +
-        pHeader->rangeTable + pHeader->randomTable + pHeader->nameTable +
-        sizeof(AnimCurveHeader));
+        reinterpret_cast<const u8*>(pHeader) + sizeof(AnimCurveHeader) +
+        pHeader->keyTable + pHeader->rangeTable + pHeader->randomTable +
+        pHeader->nameTable);
 }
 
 static inline u32 CalcFieldSeed(u16 seed, u16 curveSeed, u16 tick) {
@@ -496,7 +496,11 @@ void ParticleManager::Calc() {
 
                     if (!(pTrackAsHeader->processFlag &
                           AnimCurveHeader::PROC_FLAG_TIMING)) {
-                        if (tick == 0 || tick % (pField->interval + 1) != 0) {
+                        if (tick == 0) {
+                            break;
+                        }
+
+                        if (tick % (pField->interval + 1) != 0) {
                             break;
                         }
                     } else {
@@ -550,13 +554,17 @@ void ParticleManager::Calc() {
                             affect.z = std::sinf(phi) * std::cosf(theta);
 
                             affect *= random.RandUnsigned() * power;
+
+                            math::VEC3TransformCoord(&affect, &mtxDir,
+                                                     &affect);
                         } else {
                             affect.x = 0.0f;
                             affect.y = random.RandSigned() * power;
                             affect.z = 0.0f;
-                        }
 
-                        math::VEC3TransformCoord(&affect, &mtxDir, &affect);
+                            math::VEC3TransformCoord(&affect, &mtxDir,
+                                                     &affect);
+                        }
                     }
 
                     math::VEC3TransformCoord(&affect, &mtxEmToLocNoTrans,
