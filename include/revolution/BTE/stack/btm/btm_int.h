@@ -6,6 +6,7 @@
  *      - Restore the old prototypes of the functions called by btu_hcif
  *      - Restore the old prototypes of btm_sec_l2cap_access_req and btm_sec_is_bonding
       - Restore the old layout of the BTM control block, with the discovery database and without simple pairing
+ *      - Add a prototype for btm_read_trusted_mask
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -1144,6 +1145,9 @@ extern void         btm_acl_role_changed (UINT8 hci_status, BD_ADDR bd_addr, UIN
 extern void         btm_acl_encrypt_change (UINT16 handle, UINT8 status, UINT8 encr_enable);
 BTM_API extern UINT16       btm_get_acl_disc_reason_code (void);
 BTM_API extern tBTM_STATUS  btm_remove_acl (BD_ADDR bd_addr);
+#ifdef REVOLUTION
+extern UINT32      *btm_read_trusted_mask (BD_ADDR bd_addr);
+#endif
 extern void         btm_read_remote_features_complete (UINT8 *p);
 extern void         btm_read_remote_ext_features_complete (UINT8 *p);
 extern void         btm_read_remote_ext_features_failed (UINT8 status);

@@ -5,6 +5,11 @@
  *      - Restore old function signatures
  *  2025/11/23:
  *      - Add BTA_HhGetAclQueueInfo prototype
+ *  2026/12/23:
+ *      - Build with the debug output of the HID host
+ *      - Restore the old device description, without DI record and sniff subrating
+ *      - GET_REPORT passes the header of the report by value
+ *      - Add BTA_HH_ACL_Q_INFO_EVT and its data
  *
  *  Compile with REVOLUTION defined to include these changes.
  *
@@ -38,6 +43,10 @@
 /*****************************************************************************
 **  Constants and Type Definitions
 *****************************************************************************/
+#ifdef REVOLUTION
+#define BTA_HH_DEBUG    TRUE
+#endif
+
 #ifndef BTA_HH_DEBUG
 #define BTA_HH_DEBUG    FALSE
 #endif
@@ -66,7 +75,11 @@
 #define BTA_HH_RMV_DEV_EVT      12      /* remove device finished */
 #define BTA_HH_VC_UNPLUG_EVT    13      /* virtually unplugged */
 #define BTA_HH_UPDATE_UCD_EVT   14
+#ifdef REVOLUTION
+#define BTA_HH_ACL_Q_INFO_EVT   15      /* state of the ACL queues (name is a guess) */
+#else
 #define BTA_HH_API_ERR_EVT      15      /* API error is caught */
+#endif
 
 typedef UINT16 tBTA_HH_EVT;
 
@@ -180,6 +193,9 @@ typedef tHID_DEV_DSCP_INFO tBTA_HH_DEV_DESCR;
 #define BTA_HH_VENDOR_ID_INVALID       0xffff
 
 
+#ifdef REVOLUTION
+typedef tBTA_HH_DEV_DESCR tBTA_HH_DEV_DSCP_INFO;
+#else
 /* report descriptor information */
 typedef struct
 {
@@ -191,6 +207,7 @@ typedef struct
     UINT8               ctry_code;      /*Country Code.*/
     tBTA_HH_DEV_DESCR   descriptor;
 }tBTA_HH_DEV_DSCP_INFO;
+#endif
 
 /* callback event data for BTA_HH_OPEN_EVT */
 typedef struct
@@ -259,11 +276,36 @@ typedef struct
     union
     {
         tBTA_HH_PROTO_MODE      proto_mode; /* GET_PROTO_EVT :protocol mode */
+#ifdef REVOLUTION
+        BT_HDR                  rpt_data;   /* GET_RPT_EVT   : header of the report */
+#else
         BT_HDR                  *p_rpt_data;   /* GET_RPT_EVT   : report data  */
+#endif
         UINT8                   idle_rate;  /* GET_IDLE_EVT  : idle rate    */
     }               rsp_data;
 
 }tBTA_HH_HSDATA;
+#ifdef REVOLUTION
+
+/* transmit queue of one device (names are guesses) */
+typedef struct
+{
+    UINT8           handle;                 /* device handle */
+    UINT16          queue_size;             /* packets waiting on the link */
+    UINT16          not_acked;              /* packets sent but not acked */
+} tBTA_HH_DEV_Q_INFO;
+
+#define BTA_HH_MAX_ACL_Q_INFO   4
+
+/* callback event data for BTA_HH_ACL_Q_INFO_EVT (names are guesses) */
+typedef struct
+{
+    UINT16              xmit_window;        /* Total ACL window for all links */
+    UINT16              num_lm_acl_bufs;    /* # of ACL buffers on controller */
+    UINT16              num_devices;
+    tBTA_HH_DEV_Q_INFO  dev[BTA_HH_MAX_ACL_Q_INFO];
+} tBTA_HH_ACL_Q_INFO;
+#endif
 
 /* union of data associated with HD callback */
 typedef union
@@ -281,6 +323,9 @@ typedef union
                                                    BTA_HH_GET_RPT_EVT
                                                    BTA_HH_GET_PROTO_EVT
                                                    BTA_HH_GET_IDLE_EVT */
+#ifdef REVOLUTION
+    tBTA_HH_ACL_Q_INFO      acl_q_info;         /* BTA_HH_ACL_Q_INFO_EVT */
+#endif
 } tBTA_HH;
 
 /* BTA HH callback function */

@@ -620,11 +620,11 @@ BOOLEAN L2CA_SetAclPriority (BD_ADDR bd_addr, UINT8 priority)
 ** Function         L2CA_RegisterCompression
 **
 ** Description      This function would register the compression callbacks,
-**                  but data compression is not supported. The parameters are
-**                  not known.
+**                  but data compression is not supported. The type of the
+**                  second parameter is a guess.
 **
 *******************************************************************************/
-void L2CA_RegisterCompression (void)
+void L2CA_RegisterCompression (tL2CA_COMPRESS_MEM_CB *p_cback, void *p_unk)
 {
 }
 

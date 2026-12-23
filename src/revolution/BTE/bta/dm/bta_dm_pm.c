@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore the old power manager: no sniff subrating, no per-link policy
+ *      - Remove the debug traces
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2003-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -38,10 +51,15 @@ static void bta_dm_pm_set_mode(BD_ADDR peer_addr, BOOLEAN timed_out );
 static void bta_dm_pm_timer_cback(void *p_tle);
 static void bta_dm_pm_btm_cback(BD_ADDR bd_addr, tBTM_PM_STATUS status, UINT16 value, UINT8 hci_status);
 static BOOLEAN bta_dm_pm_park(BD_ADDR peer_addr);
+#ifdef REVOLUTION
+static BOOLEAN bta_dm_pm_sniff(BD_ADDR peer_addr);
+static void bta_dm_pm_active(BD_ADDR peer_addr);
+#else
 static BOOLEAN bta_dm_pm_sniff(tBTA_DM_PEER_DEVICE *p_peer_dev, UINT8 index);
 static BOOLEAN bta_dm_pm_is_sco_active ();
 static void bta_dm_pm_hid_check(BOOLEAN bScoActive);
 static void bta_dm_pm_set_sniff_policy(tBTA_DM_PEER_DEVICE *p_dev, BOOLEAN bDisable);
+#endif
 #if (BTM_SSR_INCLUDED == TRUE)
 static void bta_dm_pm_ssr(BD_ADDR peer_addr);
 static void bta_dm_ssr_cfg_cback(UINT8 id, UINT8 app_id, UINT16 max_lat, UINT16 min_rmt_to);
@@ -93,11 +111,14 @@ void bta_dm_init_pm(void)
 *******************************************************************************/
 void bta_dm_disable_pm(void)
 {
+#ifndef REVOLUTION
     UINT8 i;
 
     bta_sys_pm_register(NULL);
+#endif
     BTM_PmRegister( BTM_PM_DEREG, &bta_dm_cb.pm_id, NULL);
 
+#ifndef REVOLUTION
     /* Need to stop all active timers. */
     for(i=0; i<BTA_DM_NUM_PM_TIMER; i++)
     {
@@ -108,8 +129,10 @@ void bta_dm_disable_pm(void)
             bta_dm_cb.pm_timer[i].in_use = FALSE;
         }
     }
+#endif
 }
 
+#ifndef REVOLUTION
 /*******************************************************************************
 **
 ** Function         bta_dm_pm_stop_timer
@@ -137,7 +160,468 @@ static void bta_dm_pm_stop_timer(BD_ADDR peer_addr)
 
     }
 }
+#endif
 
+#ifdef REVOLUTION
+/*******************************************************************************
+**
+** Function         bta_dm_pm_cback
+**
+** Description      Conn change callback from sys for low power management
+**
+**
+** Returns          void
+**
+*******************************************************************************/
+static void bta_dm_pm_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 app_id, BD_ADDR peer_addr)
+{
+    UINT8 i, j;
+    UINT8 k;
+    UINT16 policy_setting;
+    tBTM_VERSION_INFO vers;
+
+    /* Disable/Enable sniff policy on the SCO link if sco Up/Down */
+    if ((BTM_ReadLocalVersion(&vers) == BTM_SUCCESS) &&
+        (vers.manufacturer == LMP_COMPID_BROADCOM) &&
+        (vers.hci_version < HCI_PROTO_VERSION_2_0))
+    {
+        if (status == BTA_SYS_SCO_OPEN)
+        {
+            policy_setting = bta_dm_cfg.policy_settings &
+                (HCI_ENABLE_MASTER_SLAVE_SWITCH |
+                 HCI_ENABLE_HOLD_MODE |
+                 HCI_ENABLE_PARK_MODE);
+            BTM_SetLinkPolicy(peer_addr, &policy_setting);
+        }
+        else if (status == BTA_SYS_SCO_CLOSE)
+        {
+            policy_setting = bta_dm_cfg.policy_settings;
+            BTM_SetLinkPolicy(peer_addr, &policy_setting);
+        }
+    }
+
+    /* find if there is an power mode entry for the service */
+    for (i = 1; i <= p_bta_dm_pm_cfg[0].app_id; i++)
+    {
+        if ((p_bta_dm_pm_cfg[i].id == id)
+            && ((p_bta_dm_pm_cfg[i].app_id == BTA_ALL_APP_ID) || (p_bta_dm_pm_cfg[i].app_id == app_id)))
+            break;
+    }
+
+    /* if no entries are there for the app_id and subystem in p_bta_dm_pm_spec*/
+    if (i > p_bta_dm_pm_cfg[0].app_id)
+        return;
+
+    for (k = 0; k < BTA_DM_NUM_PM_TIMER; k++)
+    {
+        if (bta_dm_cb.pm_timer[k].in_use && !bdcmp(bta_dm_cb.pm_timer[k].peer_bdaddr, peer_addr))
+        {
+            bta_sys_stop_timer(&bta_dm_cb.pm_timer[k].timer);
+            bta_dm_cb.pm_timer[k].in_use = FALSE;
+            break;
+        }
+    }
+
+    /* if no action for the event */
+    if (p_bta_dm_pm_spec[p_bta_dm_pm_cfg[i].spec_idx].actn_tbl[status][0].power_mode == BTA_DM_PM_NO_ACTION)
+        return;
+
+    for (j = 0; j < bta_dm_conn_srvcs.count; j++)
+    {
+        /* check if an entry already present */
+        if ((bta_dm_conn_srvcs.conn_srvc[j].id == id)
+            && (bta_dm_conn_srvcs.conn_srvc[j].app_id == app_id)
+            && !bdcmp(bta_dm_conn_srvcs.conn_srvc[j].peer_bdaddr, peer_addr))
+            break;
+    }
+
+    /* if subsystem has no more preference on the power mode remove
+       the cb */
+    if (p_bta_dm_pm_spec[p_bta_dm_pm_cfg[i].spec_idx].actn_tbl[status][0].power_mode == BTA_DM_PM_NO_PREF_RVL)
+    {
+        if (j != bta_dm_conn_srvcs.count)
+        {
+            /* this copies one entry too many: the count goes down only after the loop */
+            for (; j < bta_dm_conn_srvcs.count; j++)
+            {
+                memcpy(&bta_dm_conn_srvcs.conn_srvc[j], &bta_dm_conn_srvcs.conn_srvc[j+1], sizeof(bta_dm_conn_srvcs.conn_srvc[j]));
+            }
+
+            bta_dm_conn_srvcs.count--;
+        }
+    }
+    else if (j == bta_dm_conn_srvcs.count)
+    {
+        /* check if we have more connected service that cbs */
+        if (bta_dm_conn_srvcs.count == BTA_DM_NUM_CONN_SRVS)
+        {
+            APPL_TRACE_WARNING0("bta_dm_act no more connected service cbs");
+            return;
+        }
+
+        /* fill in a new cb */
+        bta_dm_conn_srvcs.conn_srvc[j].id = id;
+        bta_dm_conn_srvcs.conn_srvc[j].app_id = app_id;
+        bdcpy(bta_dm_conn_srvcs.conn_srvc[j].peer_bdaddr, peer_addr);
+
+        bta_dm_conn_srvcs.count++;
+    }
+
+    for (k = 0; k < bta_dm_cb.device_list.count; k++)
+    {
+        if (!bdcmp(bta_dm_cb.device_list.peer_device[k].peer_bdaddr, peer_addr))
+        {
+            bta_dm_cb.device_list.peer_device[k].pm_mode_attempted = 0;
+            bta_dm_cb.device_list.peer_device[k].pm_mode_failed = 0;
+            break;
+        }
+    }
+
+    bta_dm_conn_srvcs.conn_srvc[j].state = status;
+
+    bta_dm_pm_set_mode(peer_addr, FALSE);
+}
+
+/*******************************************************************************
+**
+** Function         bta_dm_pm_set_mode
+**
+** Description      Set the power mode for the device
+**
+**
+** Returns          void
+**
+*******************************************************************************/
+static void bta_dm_pm_set_mode(BD_ADDR peer_addr, BOOLEAN timed_out)
+{
+    tBTA_DM_PM_ACTTION  pm_action = BTA_DM_PM_NO_ACTION;
+    UINT16              timeout = 0;
+    UINT8               i, j;
+    tBTA_DM_PM_ACTTION  failed_pm = 0;
+    tBTA_DM_PEER_DEVICE *p_peer_device = NULL;
+    tBTA_DM_PM_ACTTION  allowed_modes = 0;
+    tBTA_DM_PM_ACTTION  pref_modes = 0;
+
+    if (!bta_dm_cb.device_list.count)
+        return;
+
+    /* see if any attempt to put device in low power mode failed */
+    for (i = 0; i < bta_dm_cb.device_list.count; i++)
+    {
+        if (!bdcmp(bta_dm_cb.device_list.peer_device[i].peer_bdaddr, peer_addr))
+        {
+            p_peer_device = &bta_dm_cb.device_list.peer_device[i];
+            failed_pm = p_peer_device->pm_mode_failed;
+            break;
+        }
+    }
+
+    /* if no peer device found return */
+    if (p_peer_device == NULL)
+        return;
+
+    for (i = 0; i < bta_dm_conn_srvcs.count; i++)
+    {
+        if (!bdcmp(bta_dm_conn_srvcs.conn_srvc[i].peer_bdaddr, peer_addr))
+        {
+            /* p_bta_dm_pm_cfg[0].app_id is the number of entries */
+            for (j = 1; j <= p_bta_dm_pm_cfg[0].app_id; j++)
+            {
+                if ((p_bta_dm_pm_cfg[j].id == bta_dm_conn_srvcs.conn_srvc[i].id)
+                    && ((p_bta_dm_pm_cfg[j].app_id == BTA_ALL_APP_ID) ||
+                    (p_bta_dm_pm_cfg[j].app_id == bta_dm_conn_srvcs.conn_srvc[i].app_id)))
+                    break;
+            }
+
+            allowed_modes |= p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].allow_mask;
+
+            /* PM actions are in the order of strictness */
+
+            /* first check if the first preference is ok */
+            if (!(failed_pm & p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0].power_mode))
+            {
+                pref_modes |= p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0].power_mode;
+                if (p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0].power_mode > pm_action)
+                {
+                    pm_action = p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0].power_mode;
+                    timeout = p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0].timeout;
+                }
+            }
+            /* if first preference has already failed, try second preference */
+            else if (!(failed_pm & p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1].power_mode))
+            {
+                pref_modes |= p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1].power_mode;
+                if (p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1].power_mode > pm_action)
+                {
+                    pm_action = p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1].power_mode;
+                    timeout = p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1].timeout;
+                }
+            }
+        }
+    }
+
+    if (pm_action & (BTA_DM_PM_PARK_RVL | BTA_DM_PM_SNIFF_RVL))
+    {
+        /* some service don't like the mode */
+        if (!(allowed_modes & pm_action))
+        {
+            /* select the other mode if its allowed and preferred, otherwise 0 which is BTA_DM_PM_NO_ACTION */
+            pm_action = (allowed_modes & (BTA_DM_PM_PARK_RVL | BTA_DM_PM_SNIFF_RVL) & pref_modes);
+
+            /* no timeout needed if no action is required */
+            if (pm_action == BTA_DM_PM_NO_ACTION)
+            {
+                timeout = 0;
+            }
+        }
+    }
+
+    if (!timed_out && timeout)
+    {
+        for (i = 0; i < BTA_DM_NUM_PM_TIMER; i++)
+        {
+            if (!bta_dm_cb.pm_timer[i].in_use)
+            {
+                bta_dm_cb.pm_timer[i].in_use = TRUE;
+                bdcpy(bta_dm_cb.pm_timer[i].peer_bdaddr, peer_addr);
+                bta_dm_cb.pm_timer[i].timer.p_cback = bta_dm_pm_timer_cback;
+                bta_sys_start_timer(&bta_dm_cb.pm_timer[i].timer, 0, timeout);
+                return;
+            }
+        }
+
+        /* no more timers */
+        if (i == BTA_DM_NUM_PM_TIMER)
+        {
+            APPL_TRACE_WARNING0("bta_dm_act no more pm timers");
+            return;
+        }
+    }
+
+    if (pm_action == BTA_DM_PM_NO_ACTION)
+    {
+    }
+    else if (pm_action == BTA_DM_PM_PARK_RVL)
+    {
+        p_peer_device->pm_mode_attempted = BTA_DM_PM_PARK_RVL;
+        bta_dm_pm_park(peer_addr);
+    }
+    else if (pm_action == BTA_DM_PM_SNIFF_RVL)
+    {
+        p_peer_device->pm_mode_attempted = BTA_DM_PM_SNIFF_RVL;
+        bta_dm_pm_sniff(peer_addr);
+    }
+    else if (pm_action == BTA_DM_PM_ACTIVE_RVL)
+    {
+        bta_dm_pm_active(peer_addr);
+    }
+}
+
+/*******************************************************************************
+**
+** Function         bta_dm_pm_park
+**
+** Description      Switch to park mode.
+**
+**
+** Returns          BOOLEAN
+**
+*******************************************************************************/
+static BOOLEAN bta_dm_pm_park(BD_ADDR peer_addr)
+{
+    tBTM_PM_MODE    mode;
+
+    /* if not in park mode, switch to park */
+    BTM_ReadPowerMode(peer_addr, &mode);
+
+    if (mode != BTM_PM_MD_PARK)
+    {
+        BTM_SetPowerMode(bta_dm_cb.pm_id, peer_addr, &p_bta_dm_pm_md[BTA_DM_PM_PARK_IDX]);
+    }
+
+    return TRUE;
+}
+
+/*******************************************************************************
+**
+** Function         bta_dm_pm_sniff
+**
+** Description      Switch to sniff mode.
+**
+**
+** Returns          BOOLEAN
+**
+*******************************************************************************/
+static BOOLEAN bta_dm_pm_sniff(BD_ADDR peer_addr)
+{
+    tBTM_PM_MODE    mode;
+
+    /* if not in sniff mode, switch to sniff */
+    BTM_ReadPowerMode(peer_addr, &mode);
+
+    if (mode != BTM_PM_MD_SNIFF)
+    {
+        BTM_SetPowerMode(bta_dm_cb.pm_id, peer_addr, &p_bta_dm_pm_md[0]);
+    }
+
+    return TRUE;
+}
+
+/*******************************************************************************
+**
+** Function         bta_dm_pm_active
+**
+** Description      Brings connection to active mode
+**
+**
+** Returns          void
+**
+*******************************************************************************/
+static void bta_dm_pm_active(BD_ADDR peer_addr)
+{
+    tBTM_PM_PWR_MD  pm;
+
+    /* switch to active mode */
+    pm.mode = BTM_PM_MD_ACTIVE;
+
+    BTM_SetPowerMode(bta_dm_cb.pm_id, peer_addr, &pm);
+}
+
+/*******************************************************************************
+**
+** Function         bta_dm_pm_btm_cback
+**
+** Description      BTM power manager callback.
+**
+**
+** Returns          void
+**
+*******************************************************************************/
+static void bta_dm_pm_btm_cback(BD_ADDR bd_addr, tBTM_PM_STATUS status, UINT16 value, UINT8 hci_status)
+{
+    tBTA_DM_PM_BTM_STATUS  *p_buf;
+
+    if ((p_buf = (tBTA_DM_PM_BTM_STATUS *) GKI_getbuf(sizeof(tBTA_DM_PM_BTM_STATUS))) != NULL)
+    {
+        p_buf->hdr.event = BTA_DM_PM_BTM_STATUS_EVT;
+        p_buf->status = status;
+        p_buf->value = value;
+        p_buf->hci_status = hci_status;
+        bdcpy(p_buf->bd_addr, bd_addr);
+        bta_sys_sendmsg(p_buf);
+    }
+}
+
+/*******************************************************************************
+**
+** Function         bta_dm_pm_timer_cback
+**
+** Description      Power management timer callback.
+**
+**
+** Returns          void
+**
+*******************************************************************************/
+static void bta_dm_pm_timer_cback(void *p_tle)
+{
+    tBTA_DM_PM_TIMER  *p_buf;
+    UINT8 i;
+
+    for (i = 0; i < BTA_DM_NUM_PM_TIMER; i++)
+    {
+        if (bta_dm_cb.pm_timer[i].in_use)
+        {
+            if (&bta_dm_cb.pm_timer[i].timer == (TIMER_LIST_ENT*) p_tle)
+            {
+                bta_dm_cb.pm_timer[i].in_use = FALSE;
+                break;
+            }
+        }
+    }
+
+    /* no more timers */
+    if (i == BTA_DM_NUM_PM_TIMER)
+    {
+        return;
+    }
+
+    if ((p_buf = (tBTA_DM_PM_TIMER *) GKI_getbuf(sizeof(tBTA_DM_PM_TIMER))) != NULL)
+    {
+        p_buf->hdr.event = BTA_DM_PM_TIMER_EVT;
+        bdcpy(p_buf->bd_addr, bta_dm_cb.pm_timer[i].peer_bdaddr);
+        bta_sys_sendmsg(p_buf);
+    }
+}
+
+/*******************************************************************************
+**
+** Function         bta_dm_pm_btm_status
+**
+** Description      Process BTM power manager status.
+**
+**
+** Returns          void
+**
+*******************************************************************************/
+void bta_dm_pm_btm_status(tBTA_DM_MSG *p_data)
+{
+    UINT8 i;
+
+    for (i = 0; i < BTA_DM_NUM_PM_TIMER; i++)
+    {
+        if (bta_dm_cb.pm_timer[i].in_use && !bdcmp(bta_dm_cb.pm_timer[i].peer_bdaddr, p_data->pm_status.bd_addr))
+        {
+            bta_sys_stop_timer(&bta_dm_cb.pm_timer[i].timer);
+            bta_dm_cb.pm_timer[i].in_use = FALSE;
+            break;
+        }
+    }
+
+    /* check new mode */
+    switch (p_data->pm_status.status)
+    {
+        case BTM_PM_STS_ACTIVE:
+            /* if our sniff or park attempt failed
+            we should not try it again*/
+            if (p_data->pm_status.hci_status != 0)
+            {
+                for (i = 0; i < bta_dm_cb.device_list.count; i++)
+                {
+                    if (!bdcmp(bta_dm_cb.device_list.peer_device[i].peer_bdaddr, p_data->pm_status.bd_addr))
+                    {
+                        if (bta_dm_cb.device_list.peer_device[i].pm_mode_attempted & (BTA_DM_PM_PARK_RVL | BTA_DM_PM_SNIFF_RVL))
+                        {
+                            bta_dm_cb.device_list.peer_device[i].pm_mode_failed
+                                |= ((BTA_DM_PM_PARK_RVL | BTA_DM_PM_SNIFF_RVL) & bta_dm_cb.device_list.peer_device[i].pm_mode_attempted);
+                            bta_dm_pm_set_mode(p_data->pm_status.bd_addr, FALSE);
+                        }
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                bta_dm_pm_set_mode(p_data->pm_status.bd_addr, FALSE);
+            }
+            break;
+    }
+}
+
+/*******************************************************************************
+**
+** Function         bta_dm_pm_timer
+**
+** Description      Process power management timer expiration.
+**
+**
+** Returns          void
+**
+*******************************************************************************/
+void bta_dm_pm_timer(tBTA_DM_MSG *p_data)
+{
+    bta_dm_pm_set_mode(p_data->pm_timer.bd_addr, TRUE);
+}
+#else
 /*******************************************************************************
 **
 ** Function         bta_dm_pm_cback
@@ -992,3 +1476,4 @@ static void bta_dm_pm_set_sniff_policy(tBTA_DM_PEER_DEVICE *p_dev, BOOLEAN bDisa
     BTM_SetLinkPolicy(p_dev->peer_bdaddr, &policy_setting);
 
 }
+#endif /* REVOLUTION */

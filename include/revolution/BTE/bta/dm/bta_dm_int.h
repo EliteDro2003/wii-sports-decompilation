@@ -4,6 +4,8 @@
  *  2024/03/26:
  *      - Add tBTA_DM_COMPRESS_CFG structure for RVL target
  *      - Added prototypes missing from bta_dm_act
+ *  2026/12/23:
+ *      - Restore the old events, messages and control blocks
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -58,7 +60,54 @@
 #define BTA_DM_MSG_LEN 50
 
 #define BTA_SERVICE_ID_TO_SERVICE_MASK(id)       (1 << (id))
+#ifdef REVOLUTION
 
+/* Longest device name, without the end of the string (name is a guess) */
+#define BTA_DM_NAME_LEN     32
+#endif
+
+#ifdef REVOLUTION
+/* DM events */
+enum
+{
+    /* device manager local device API events */
+    BTA_DM_API_ENABLE_EVT = BTA_SYS_EVT_START(BTA_ID_DM),
+    BTA_DM_API_DISABLE_EVT,
+    BTA_DM_API_SET_NAME_EVT,
+    BTA_DM_API_SET_VISIBILITY_EVT,
+    BTA_API_DM_SIG_STRENGTH_EVT,
+    BTA_DM_ACL_CHANGE_EVT,
+
+    /* security API events */
+    BTA_DM_API_BOND_EVT,
+    BTA_DM_API_PIN_REPLY_EVT,
+    BTA_DM_API_AUTH_REPLY_EVT,
+
+    /* power manger events */
+    BTA_DM_PM_BTM_STATUS_EVT,
+    BTA_DM_PM_TIMER_EVT,
+
+    BTA_DM_API_KEEP_ACL_EVT,        /* name is a guess */
+    BTA_DM_API_SEND_HCI_RESET_EVT,  /* name is a guess */
+    BTA_DM_MAX_EVT
+};
+
+
+/* DM search events */
+enum
+{
+    /* DM search API events */
+    BTA_DM_API_SEARCH_EVT = BTA_SYS_EVT_START(BTA_ID_DM_SEARCH),
+    BTA_DM_API_SEARCH_CANCEL_EVT,
+    BTA_DM_API_DISCOVER_EVT,
+    BTA_DM_INQUIRY_CMPL_EVT,
+    BTA_DM_REMT_NAME_EVT,
+    BTA_DM_REMT_NAME_TOUT_EVT,      /* name is a guess */
+    BTA_DM_SDP_RESULT_EVT,
+    BTA_DM_SEARCH_CMPL_EVT,
+    BTA_DM_DISCOVERY_RESULT_EVT
+};
+#else
 /* DM events */
 enum
 {
@@ -142,6 +191,8 @@ enum
 
 };
 
+#endif
+
 /* data type for BTA_DM_API_ENABLE_EVT */
 typedef struct
 {
@@ -153,7 +204,11 @@ typedef struct
 typedef struct
 {
     BT_HDR              hdr;
+#ifdef REVOLUTION
+    char    name[BTA_DM_NAME_LEN];
+#else
     char    name[BD_NAME_LEN];
+#endif
 } tBTA_DM_API_SET_NAME;
 
 /* data type for BTA_DM_API_SET_VISIBILITY_EVT */
@@ -162,8 +217,10 @@ typedef struct
     BT_HDR              hdr;
     tBTA_DM_DISC    disc_mode;
     tBTA_DM_CONN    conn_mode;
+#ifndef REVOLUTION
     UINT8           pair_mode;
     UINT8           conn_paired_only;
+#endif
 } tBTA_DM_API_SET_VISIBILITY;
 
 /* data type for BTA_DM_API_SET_AFH_CHANNELS_EVT */
@@ -200,10 +257,12 @@ typedef struct
     tBTA_DM_INQ inq_params;
     tBTA_SERVICE_MASK services;
     tBTA_DM_SEARCH_CBACK * p_cback;
+#ifndef REVOLUTION
     tBTA_DM_RS_RES  rs_res;
 #if BLE_INCLUDED == TRUE && BTA_GATT_INCLUDED == TRUE
     UINT8           num_uuid;
     tBT_UUID        *p_uuid;
+#endif
 #endif
 } tBTA_DM_API_SEARCH;
 
@@ -214,12 +273,14 @@ typedef struct
     BD_ADDR bd_addr;
     tBTA_SERVICE_MASK services;
     tBTA_DM_SEARCH_CBACK * p_cback;
+#ifndef REVOLUTION
     BOOLEAN         sdp_search;
 #if BLE_INCLUDED == TRUE && BTA_GATT_INCLUDED == TRUE
     UINT8           num_uuid;
     tBT_UUID        *p_uuid;
 #endif
     tSDP_UUID    uuid;
+#endif
 } tBTA_DM_API_DISCOVER;
 
 /* data type for BTA_DM_API_DI_DISC_EVT */
@@ -237,6 +298,10 @@ typedef struct
 {
     BT_HDR      hdr;
     BD_ADDR bd_addr;
+#ifdef REVOLUTION
+    UINT8 pin_len;
+    UINT8 p_pin[PIN_CODE_LEN];
+#endif
 } tBTA_DM_API_BOND;
 
 /* data type for BTA_DM_API_BOND_CANCEL_EVT */
@@ -364,12 +429,20 @@ typedef struct
 typedef struct
 {
     BT_HDR          hdr;
+#ifndef REVOLUTION
     tBTM_BL_EVENT   event;
     UINT8           busy_level;
+#else
+    UINT8           unk_8[2];       /* never set */
+#endif
     BOOLEAN         is_new;
+#ifndef REVOLUTION
     UINT8           new_role;
+#endif
     BD_ADDR         bd_addr;
+#ifndef REVOLUTION
     UINT8           hci_status;
+#endif
 } tBTA_DM_ACL_CHANGE;
 
 /* data type for BTA_DM_PM_BTM_STATUS_EVT */
@@ -523,6 +596,30 @@ typedef struct
 }tBTA_DM_API_SET_EIR_CONFIG;
 #endif
 
+#ifdef REVOLUTION
+/* union of all data types */
+typedef union
+{
+    /* GKI event buffer header */
+    BT_HDR              hdr;
+    tBTA_DM_API_ENABLE  enable;
+    tBTA_DM_API_SET_NAME set_name;
+    tBTA_DM_API_SET_VISIBILITY set_visibility;
+    tBTA_DM_API_SEARCH search;
+    tBTA_DM_API_DISCOVER discover;
+    tBTA_DM_API_BOND bond;
+    tBTA_DM_API_PIN_REPLY pin_reply;
+    tBTA_DM_API_AUTH_REPLY auth_reply;
+    tBTA_DM_REM_NAME rem_name;
+    tBTA_DM_DISC_RESULT disc_result;
+    tBTA_DM_INQUIRY_CMPL inq_cmpl;
+    tBTA_DM_SDP_RESULT sdp_event;
+    tBTA_API_DM_SIG_STRENGTH sig_strength;
+    tBTA_DM_ACL_CHANGE  acl_change;
+    tBTA_DM_PM_BTM_STATUS pm_status;
+    tBTA_DM_PM_TIMER pm_timer;
+} tBTA_DM_MSG;
+#else
 /* union of all data types */
 typedef union
 {
@@ -605,6 +702,7 @@ typedef union
 #endif
 
 } tBTA_DM_MSG;
+#endif
 
 
 #define BTA_DM_NUM_PEER_DEVICE 7
@@ -626,11 +724,15 @@ typedef UINT8 tBTA_DM_DEV_INFO;
 typedef struct
 {
     BD_ADDR                     peer_bdaddr;
+#ifndef REVOLUTION
     UINT16                      link_policy;
+#endif
     tBTA_DM_CONN_STATE          conn_state;
     tBTA_PREF_ROLES             pref_role;
     BOOLEAN                     in_use;
+#ifndef REVOLUTION
     tBTA_DM_DEV_INFO            info;
+#endif
 #if (BTM_SSR_INCLUDED == TRUE)
     tBTM_PM_STATUS              prev_low;   /* previous low power mode used */
 #endif
@@ -683,6 +785,31 @@ extern tBTA_DM_CONNECTED_SRVCS bta_dm_conn_srvcs;
 
 #define BTA_DM_NUM_PM_TIMER 3
 
+#ifdef REVOLUTION
+/* DM control block */
+typedef struct
+{
+    tBTA_DM_ACTIVE_LINK         device_list;
+    tBTA_DM_SEC_CBACK           *p_sec_cback;
+    TIMER_LIST_ENT              signal_strength_timer;
+    tBTA_SIG_STRENGTH_MASK      signal_strength_mask;
+    UINT16                      state;
+    UINT16                      signal_strength_period;
+    BOOLEAN                     disabling;
+    TIMER_LIST_ENT              disable_timer;
+    UINT32                      wbt_sdp_handle;          /* WIDCOMM Extensions SDP record handle */
+    UINT8                       wbt_scn;                 /* WIDCOMM Extensions SCN */
+    UINT8                       unk_91[4];               /* never used by the code that is left */
+    UINT8                       pm_id;
+    tBTA_PM_TIMER               pm_timer[BTA_DM_NUM_PM_TIMER];
+
+    /* Storage for pin code request parameters */
+    BD_ADDR                     pin_bd_addr;
+    DEV_CLASS                   pin_dev_class;
+
+    BOOLEAN                     keep_acl;                /* TRUE to keep the links open (name is a guess) */
+} tBTA_DM_CB;
+#else
 /* DM control block */
 typedef struct
 {
@@ -733,11 +860,33 @@ typedef struct
     TIMER_LIST_ENT              switch_delay_timer;
 
 } tBTA_DM_CB;
+#endif
 
 #ifndef BTA_DM_SDP_DB_SIZE
 #define BTA_DM_SDP_DB_SIZE 250
 #endif
 
+#ifdef REVOLUTION
+/* DM search control block */
+typedef struct
+{
+    tBTA_DM_SEARCH_CBACK * p_search_cback;
+    tBTM_INQ_INFO        * p_btm_inq_info;
+    tBTA_SERVICE_MASK      services;
+    tBTA_SERVICE_MASK      services_to_search;
+    tBTA_SERVICE_MASK      services_found;
+    tSDP_DISCOVERY_DB    * p_sdp_db;
+    UINT16                 state;
+    BD_ADDR                peer_bdaddr;
+    char                   peer_name[BTA_DM_NAME_LEN];
+    TIMER_LIST_ENT         search_timer;
+    TIMER_LIST_ENT         rmt_name_timer;   /* cancels a remote name request (name is a guess) */
+    UINT8                  service_index;
+    tBTA_DM_MSG          * p_search_queue;   /* search or discover commands during search cancel stored here */
+    BOOLEAN                wait_disc;
+    BOOLEAN                search_timer_on;  /* TRUE while search_timer runs (name is a guess) */
+} tBTA_DM_SEARCH_CB;
+#else
 /* DM search control block */
 typedef struct
 {
@@ -777,6 +926,7 @@ typedef struct
 
 
 } tBTA_DM_SEARCH_CB;
+#endif
 
 /* DI control block */
 typedef struct
@@ -987,6 +1137,11 @@ extern void bta_dm_search_cancel_cmpl (tBTA_DM_MSG *p_data);
 extern void bta_dm_search_cancel_notify (tBTA_DM_MSG *p_data);
 extern void bta_dm_search_cancel_transac_cmpl(tBTA_DM_MSG *p_data);
 extern void bta_dm_disc_rmt_name (tBTA_DM_MSG *p_data);
+#ifdef REVOLUTION
+extern void bta_dm_cancel_rmt_name (tBTA_DM_MSG *p_data);
+extern void bta_dm_keep_acl (tBTA_DM_MSG *p_data);
+extern void bta_dm_send_hci_reset (tBTA_DM_MSG *p_data);
+#endif
 extern tBTA_DM_PEER_DEVICE * bta_dm_find_peer_device(BD_ADDR peer_addr);
 extern void bta_dm_immediate_disable(void);
 
