@@ -52,7 +52,27 @@ private:
         cAnmNum
     };
 
-    enum { cPaneNum = 16, cTextBoxNum = 10 };
+    enum {
+        cPane_Box,
+        cPane_FTest0,
+        cPane_Score0,
+        cPane_TScore0,
+        cPane_Score1,
+        cPane_TScore1,
+        cPane_Trainer0,
+        cPane_Trainer1,
+        cPane_FTest1,
+        cPane_TScore2,
+        cPane_TScore4,
+        cPane_FTest2,
+        cPane_TScore3,
+        cPane_TimeWBase,
+        cPane_TimeBase,
+        cPane_Hand,
+        cPaneNum
+    };
+
+    enum { cTextBoxNum = 10 };
 
     /**
      * @brief Kind of training
@@ -63,6 +83,17 @@ private:
         cKind_2,
         cKind_3,
     };
+
+    /**
+     * @brief Hides everything that depends on the kind of training
+     */
+    void HidePanes() {
+        mppPanes[cPane_FTest0]->SetVisible(false);
+        mppPanes[cPane_FTest1]->SetVisible(false);
+        mppPanes[cPane_FTest2]->SetVisible(false);
+        mppPanes[cPane_TimeWBase]->SetVisible(false);
+        mppPanes[cPane_TimeBase]->SetVisible(false);
+    }
 
     bool HasSign() const {
         return mKind == cKind_1 || mKind == cKind_2;
