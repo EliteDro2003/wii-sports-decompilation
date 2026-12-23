@@ -134,6 +134,18 @@ inline int isxdigit(int x) {
                : (&_current_locale)->cmap->ctype_table[x] & __CTYPE_XDIGIT;
 }
 
+inline int iswdigit(wchar_t x) {
+    return x >= 256
+               ? 0
+               : (&_current_locale)->cmap->wctype_table[x] & __CTYPE_DIGIT;
+}
+
+inline int iswupper(wchar_t x) {
+    return x >= 256
+               ? 0
+               : (&_current_locale)->cmap->wctype_table[x] & __CTYPE_UPPER;
+}
+
 inline int tolower(int x) {
     return (x < 0 || x >= 256)
                ? x
