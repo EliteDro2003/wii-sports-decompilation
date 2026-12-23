@@ -145,33 +145,19 @@ static inline u32 CalcFieldSeed(u16 seed, u16 curveSeed, u16 tick) {
     return mix.value;
 }
 
-// Unlike ef::Random, this gives the value from before the step
-class FieldRandomGenerator {
-private:
-    u32 mSeed; // at 0x0
+static inline u32 NextRandom(u32 random) {
+    return random * 0x343FD + 0x269EC3;
+}
 
-public:
-    explicit FieldRandomGenerator(u32 seed) : mSeed(seed) {}
+// From -1 to 1
+static inline f32 RandomToSigned(u32 random) {
+    return static_cast<s16>(random >> 16) / 32768.0f;
+}
 
-    // From -1 to 1
-    f32 RandSigned() {
-        f32 value = static_cast<s16>(mSeed >> 16) / 32768.0f;
-        Step();
-        return value;
-    }
-
-    // From 0 to 1
-    f32 RandUnsigned() {
-        f32 value = (mSeed >> 16) / 65535.0f;
-        Step();
-        return value;
-    }
-
-private:
-    void Step() {
-        mSeed = mSeed * 0x343FD + 0x269EC3;
-    }
-};
+// From 0 to 1
+static inline f32 RandomToUnsigned(u32 random) {
+    return (random >> 16) / 65535.0f;
+}
 
 void ParticleManager::Calc() {
     Particle* pFirst = static_cast<Particle*>(
@@ -491,8 +477,8 @@ void ParticleManager::Calc() {
                     const FieldRandom* pField =
                         GetField<FieldRandom>(pTrackAsHeader);
 
-                    FieldRandomGenerator random(
-                        CalcFieldSeed(seed, pTrackAsHeader->randomSeed, tick));
+                    u32 random =
+                        CalcFieldSeed(seed, pTrackAsHeader->randomSeed, tick);
 
                     if (!(pTrackAsHeader->processFlag &
                           AnimCurveHeader::PROC_FLAG_TIMING)) {
@@ -516,9 +502,11 @@ void ParticleManager::Calc() {
                     math::VEC3 affect;
 
                     if (pField->flags & FieldRandom::FLAG_BOX) {
-                        affect.x = random.RandSigned() * power;
-                        affect.y = random.RandSigned() * power;
-                        affect.z = random.RandSigned() * power;
+                        affect.x = RandomToSigned(random) * power;
+                        random = NextRandom(random);
+                        affect.y = RandomToSigned(random) * power;
+                        random = NextRandom(random);
+                        affect.z = RandomToSigned(random) * power;
                     } else {
                         math::VEC3 dir;
 
@@ -545,21 +533,23 @@ void ParticleManager::Calc() {
                         GetDirMtxY(&mtxDir, dir);
 
                         if (0.0f != pField->spread) {
-                            f32 phi = random.RandUnsigned() * pField->spread;
+                            f32 phi = RandomToUnsigned(random) * pField->spread;
+                            random = NextRandom(random);
                             f32 theta =
-                                2.0f * (NW4R_MATH_PI * random.RandUnsigned());
+                                2.0f * (NW4R_MATH_PI * RandomToUnsigned(random));
 
                             affect.x = std::sinf(phi) * std::sinf(theta);
                             affect.y = std::cosf(phi);
                             affect.z = std::sinf(phi) * std::cosf(theta);
 
-                            affect *= random.RandUnsigned() * power;
+                            random = NextRandom(random);
+                            affect *= RandomToUnsigned(random) * power;
 
                             math::VEC3TransformCoord(&affect, &mtxDir,
                                                      &affect);
                         } else {
                             affect.x = 0.0f;
-                            affect.y = random.RandSigned() * power;
+                            affect.y = RandomToSigned(random) * power;
                             affect.z = 0.0f;
 
                             math::VEC3TransformCoord(&affect, &mtxDir,
