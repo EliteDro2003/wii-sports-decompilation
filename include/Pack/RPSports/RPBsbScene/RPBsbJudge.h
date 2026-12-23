@@ -34,6 +34,8 @@ public:
 public:
     int GetScore(int team, int inning) const;
     int GetTotal(int team) const;
+    // NOTE: Guessed name. Gets the number of innings (3).
+    int GetInningNum() const;
 
 public:
     int unk0;                          // at 0x0
