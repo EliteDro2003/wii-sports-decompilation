@@ -144,6 +144,9 @@ private:
     void PlaceWii(int direction);
     u32 GetSpeakerFlag();
     int GetGroup();
+    s32 GetMiiNum(int group) const {
+        return mpGroups[group].num;
+    }
     bool IsFirstPage();
     bool IsLastPage();
     bool IsTaken(int button);
