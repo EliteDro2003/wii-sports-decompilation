@@ -95,7 +95,7 @@ void RPGolCameraBase::GetDirXZ(RPGolVec2* pDir) const {
     pDir->y = -pDir->y;
 }
 
-f32 RPGolCameraBase::VF_0xC() {
+f32 RPGolCameraBase::VF_0xC(const RPGolModel* /* pModel */) {
     return RPGolBall::fn_80297924();
 }
 

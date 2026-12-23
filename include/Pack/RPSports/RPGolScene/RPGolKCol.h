@@ -175,6 +175,13 @@ BOOL TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect, u32 attrMask, f
     BOOL FindGround(const RPGolVec2& rPos, RPGolVec3* pPos, RPGolVec3* pNormal,
                     u16* pAttr, u32* pAttrMask);
 
+    /**
+     * @brief Gets the lowest point of the course
+     */
+    f32 GetMinHeight() const {
+        return mKcl.areaMin.y;
+    }
+
 private:
     static RPGolVec3 GetCorner(const RPGolVec3& rVertex, const RPGolVec3& rFace,
                                const RPGolVec3& rEdge2, const RPGolVec3& rEdge,
