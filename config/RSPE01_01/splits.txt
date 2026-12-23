@@ -14,6 +14,9 @@ Sections:
 	.sdata2     type:rodata align:32
 	.sbss2      type:bss align:32
 
+Pack/RPSports/RPSportsCommon/RPSportsStrapArchive.cpp:
+	.BINARY     start:0x80355280 end:0x80375780
+
 nw4r/ut/ut_list.cpp:
 	.text       start:0x800076E0 end:0x8000797C
 
