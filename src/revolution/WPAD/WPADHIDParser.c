@@ -144,15 +144,15 @@ void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
     WPADCB* p = _wpdcb[chan];
     u8* pBuffer = p->wmReadDataPtr;
     u8 i;
-    int j;
     int offset;
     int sum;
+    int j;
 
-    for (j = 0; j < WPAD_MAX_DPD_OBJECTS; j++) {
-        pStatus->obj[j].x = defaultX[j];
-        pStatus->obj[j].y = defaultY[j];
-        pStatus->obj[j].size = p->defaultDpdSize;
-        pStatus->obj[j].traceId = j;
+    for (i = 0; i < WPAD_MAX_DPD_OBJECTS; i++) {
+        pStatus->obj[i].x = defaultX[i];
+        pStatus->obj[i].y = defaultY[i];
+        pStatus->obj[i].size = p->defaultDpdSize;
+        pStatus->obj[i].traceId = i;
     }
 
     p->devConfig.accX0g = 530;
@@ -216,10 +216,10 @@ void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
 
     for (i = 0; i < WPAD_MAX_CONFIG_BLOCKS; i++) {
         offset = i * WPAD_DEV_CONFIG_BLOCK_SIZE;
+        sum = 0;
         if (p->configIndex == 0) {
             offset += WPAD_MAX_CONFIG_BLOCKS * WPAD_DPD_CONFIG_BLOCK_SIZE;
         }
-        sum = 0;
 
         for (j = offset; j < offset + WPAD_DEV_CONFIG_BLOCK_CHECKSUM; j++) {
             sum += pBuffer[j];
@@ -543,9 +543,9 @@ void __a1_20_status_report(u8 port, u8* pReport) {
         pBuffer[i] = 0;
     }
 
-    pStatus->button = __getButton(pReport);
-
     attached = p->wpInfo.attach;
+
+    pStatus->button = __getButton(pReport);
 
     p->wpInfo.nearempty = (pReport[RPT_BTN0] & 0x80) >> 7;
     p->wpInfo.dpd = (pReport[RPT20_FLAGS] & 0x08) >> 3;
@@ -672,7 +672,7 @@ void __a1_21_user_data(u8 port, u8* pReport) {
             DEBUGPrint("base addr: %08x\n", p->wmReadAddress);
             DEBUGPrint("length   : %d\n", p->wmReadLength);
 
-            result = p->wmReadHadError < 0 ? WPAD_ERR_TRANSFER : WPAD_ERR_OK;
+            result = p->wmReadHadError < 0 ? (s32)WPAD_ERR_TRANSFER : (s32)WPAD_ERR_OK;
 
             if ((p->wmReadAddress == WM_ADDR_MEM_DEV_CONFIG_0 &&
                  p->configIndex == 0) ||
