@@ -48,7 +48,7 @@ public:
     bool unk24;               // at 0x24
     bool mIsLeftHanded;       // at 0x25
     bool mIsSideThrow;        // at 0x26
-    char UNK_0x28[0x3C - 0x28];
+    char UNK_0x27[0x3C - 0x27];
     bool mIsReleased;         // at 0x3C
 };
 

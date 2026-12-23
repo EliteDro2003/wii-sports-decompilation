@@ -85,7 +85,7 @@ inline void RPBsbGuide2D::Start(int page, int nextPage) {
     mLength = 60.0f * sGuidePageLength;
 
     if (nextPage >= 0) {
-        mLength *= 2.0f;
+        mLength = 2.0f * mLength;
     }
 }
 
@@ -220,11 +220,12 @@ void RPBsbSequenceBase::Configure(RPBsbConfig* pConfig) {
     mpGameText = RPBsbGameText2D::GetInstance();
     mpConfig = pConfig;
 
+    RPBsbRemote* pRemotes = pConfig->mpRemotes;
     RPBsbField* pField = pConfig->mpField;
     RPBsbCameraData* pCameraData0 = pConfig->mpCameraData0;
     RPBsbCameraData* pCameraData1 = pConfig->mpCameraData1;
-    mpRemotes[0] = &pConfig->mpRemotes[0];
-    mpRemotes[1] = &pConfig->mpRemotes[1];
+    mpRemotes[0] = &pRemotes[0];
+    mpRemotes[1] = &pRemotes[1];
 
     mpSound = new RPBsbSoundActor();
 
@@ -296,6 +297,24 @@ void RPBsbSequenceBase::EnterIntro() {
     mTimer = 0.0f;
 }
 
+static inline void OpenIntro() {
+    RPSportsLytPlayerIntro* pIntro =
+        RPSportsBaseScene::GetInstance()->GetLytPlayerIntro();
+    if (pIntro != NULL) {
+        pIntro->Open();
+    }
+}
+
+static inline bool IsIntroClosed() {
+    RPSportsLytPlayerIntro* pIntro =
+        RPSportsBaseScene::GetInstance()->GetLytPlayerIntro();
+    if (pIntro != NULL && pIntro->IsClosed()) {
+        return true;
+    }
+
+    return false;
+}
+
 void RPBsbSequenceBase::CalcIntro() {
     int mode = RPSportsStaticMem::instance()->mMode;
     RPSportsWipeText3D* pWipe = RPSportsBaseScene::GetInstance()->GetWipeText3D();
@@ -314,12 +333,7 @@ void RPBsbSequenceBase::CalcIntro() {
             if (mode == 1) {
                 SetNextState(&mReadyState);
             } else {
-                RPSportsLytPlayerIntro* pIntro =
-                    RPSportsBaseScene::GetInstance()->GetLytPlayerIntro();
-                if (pIntro != NULL) {
-                    pIntro->Open();
-                }
-
+                OpenIntro();
                 mStep++;
             }
         }
@@ -327,9 +341,7 @@ void RPBsbSequenceBase::CalcIntro() {
     }
 
     case 1: {
-        RPSportsLytPlayerIntro* pIntro =
-            RPSportsBaseScene::GetInstance()->GetLytPlayerIntro();
-        if (pIntro != NULL && pIntro->IsClosed()) {
+        if (IsIntroClosed()) {
             GXColor white = {255, 255, 255, 255};
             pWipe->StartFade(5, 1, white);
             mStep++;
@@ -539,7 +551,7 @@ bool RPBsbSequenceBase::IsNeedGuide() {
             int homerun = pPlayer->GetBsbHomerunRunsBest();
             int uchiwake = pPlayer->GetBsbUchiwakeBest();
             int renzoku = pPlayer->GetBsbRenzokuBest();
-            total += uchiwake + (renzoku + homerun);
+            total += homerun + uchiwake + renzoku;
         }
 
         if (total == 0) {
@@ -568,7 +580,8 @@ bool RPBsbSequenceBase::IsNeedAdvice() {
             }
         }
     } else if (mpConfig->mGameType == RPBsbConfig::EGameType_Homerun) {
-        if (pPlayerMgr->GetPlayer(-1)->GetBsbHomerunRunsBest() <= 5) {
+        int best = pPlayerMgr->GetPlayer(-1)->GetBsbHomerunRunsBest();
+        if (best <= 5) {
             return true;
         }
     }
@@ -640,7 +653,9 @@ void RPBsbSequenceBase::ShowFeet(RPBsbFeet2D* pFeet, RPBsbBall* pBall) {
 }
 
 RPUtlVec3 RPBsbSequenceBase::GetSpeedPos() {
-    return sSpeedPos;
+    RPUtlVec3 pos;
+    pos = sSpeedPos;
+    return pos;
 }
 
 f32 RPBsbSequenceBase::GetFeetScale() {
@@ -653,9 +668,11 @@ void RPBsbSequenceBase::ResetBallTime(RPBsbBall* pBall) {
 }
 
 void RPBsbSequenceBase::CalcTime(f32 step) {
-    mBallTime += step;
+    f32 time = mBallTime + step;
+    bool isOver = time > sBallTimeMax;
+    mBallTime = time;
 
-    if (mBallTime > sBallTimeMax) {
+    if (isOver) {
         mBallTime = 0.0f;
     }
 }
@@ -725,20 +742,22 @@ void RPBsbSequenceBase::CalcBatter(f32 step) {
 }
 
 void RPBsbSequenceBase::CalcPitchBall(RPBsbBall* pBall, f32 step) {
+    RPBsbBallPhysics* pPhysics;
+    RPBsbBatter* pBatter = mpBatter;
+    pPhysics = pBall->mpPhysics;
+    RPBsbField* pField = mpConfig->mpField;
+
     static RPBsbKCol::Result sHit;
 
-    RPBsbBatter* pBatter = mpBatter;
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
-    RPBsbField* pField = mpConfig->mpField;
-    f32 time = 0.0f;
     int stepNum = sPitchBallStepNum;
+    f32 subStep = step / stepNum;
+    f32 time = 0.0f;
 
-    step /= stepNum;
     pBatter->mpBall = pBall;
 
     for (int i = 0; i < stepNum; i++) {
-        pBall->Calc(step);
-        pBatter->CalcSwing(false, step, time);
+        pBall->Calc(subStep);
+        pBatter->CalcSwing(false, subStep, time);
 
         if (pPhysics->unkAC) {
             pPhysics->unkAB = false;
@@ -747,7 +766,7 @@ void RPBsbSequenceBase::CalcPitchBall(RPBsbBall* pBall, f32 step) {
             break;
         }
 
-        time += step;
+        time += subStep;
     }
 
     if (pField->CheckBall(&sHit, pBall)) {
@@ -757,25 +776,28 @@ void RPBsbSequenceBase::CalcPitchBall(RPBsbBall* pBall, f32 step) {
 }
 
 void RPBsbSequenceBase::CalcHitBall(RPBsbBall* pBall, f32 step) {
+    RPBsbBallPhysics* pPhysics;
+    int stepNum;
+    RPBsbField* pField;
+    pPhysics = pBall->mpPhysics;
+    pField = mpConfig->mpField;
+
     static RPBsbKCol::Result sHit;
 
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
-    RPBsbField* pField = mpConfig->mpField;
+    stepNum = sHitBallStepNum;
+    f32 subStep = step / stepNum;
     bool isHit = false;
     f32 time = 0.0f;
-    int stepNum = sHitBallStepNum;
-
-    step /= stepNum;
 
     for (int i = 0; i < stepNum; i++) {
-        pBall->Calc(step);
+        pBall->Calc(subStep);
 
         if (pBall->mIsVisible && pField->CheckBall(&sHit, pBall)) {
             isHit = true;
             pBall->mpHit->attribute = sHit.attribute;
         }
 
-        time += step;
+        time += subStep;
     }
 
     if (isHit) {
@@ -851,7 +873,7 @@ void RPBsbSequenceBase::StartHomerunSound(BOOL normal) {
 void RPBsbSequenceBase::StartStream(int type) {
     switch (type) {
     case 0: {
-        RPSndAudioMgr::GetInstance()->startStreamOnce(66);
+        RPSndAudioMgr::GetInstance()->playStreamOnce(66);
         break;
     }
 
@@ -870,7 +892,7 @@ void RPBsbSequenceBase::StopStream(int frames) {
 }
 
 void RPBsbSequenceBase::StartSystemSe(u32 id) {
-    RPSndAudioMgr::GetInstance()->startSystemSe(static_cast<unsigned int>(id));
+    RPSndAudioMgr::GetInstance()->playSystemSe(id);
 }
 
 bool RPBsbSequenceBase::IsBelowGround(const nw4r::math::VEC3& rPos) {
@@ -967,8 +989,8 @@ void RPBsbSwingAdvice::VF_0x14() {
 }
 
 BOOL RPBsbSwingAdvice::VF_0x18() {
-    RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     u32 flags = mpJudge->mFlags;
+    RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     RPUtlVec3 pos = pPhysics->GetPos();
     BOOL isSlow = mpCtrl->unk1C == 1;
     f32 timing = mpBatter->mSwingTiming;
@@ -1073,8 +1095,8 @@ void RPBsbSwingAdvice::Start(RPBsbBatter* pBatter, RPBsbBall* pBall,
                              RPBsbCtrl* pCtrl) {
     mpBatter = pBatter;
     mpBall = pBall;
-    mpCtrl = pCtrl;
     mStep = cStep_Pitch;
+    mpCtrl = pCtrl;
     Insert(0x4000, NULL);
 }
 

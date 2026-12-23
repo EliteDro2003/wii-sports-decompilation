@@ -17,10 +17,11 @@
 class RPBsbSoundActor : public TRPSndActor2D<4, 4> {
 public:
     RPBsbSoundActor()
-        : TRPSndActor2D<4, 4>(1),
-          mCheerVolume(0.0f),
-          mCheerStart(0.0f),
-          mCheerTimer(0) {}
+        : TRPSndActor2D<4, 4>(1) {
+        mCheerStart = 0.0f;
+        mCheerVolume = 0.0f;
+        mCheerTimer = 0;
+    }
     virtual ~RPBsbSoundActor() {} // at 0x8
 
     /**
