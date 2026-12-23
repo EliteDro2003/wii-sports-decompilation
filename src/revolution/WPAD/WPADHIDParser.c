@@ -524,12 +524,12 @@ static u16 __getButton(const u8* pReport) {
 
 void __a1_20_status_report(u8 port, u8* pReport) {
     WPADCB* p;
+    BOOL enabled;
+    BOOL attached;
     WPADStatus* pStatus;
     u8* pBuffer;
     int i;
     WPADExtensionCallback pCallback;
-    BOOL attached;
-    BOOL enabled;
 
     DEBUGPrint("Received report 20\n");
 
@@ -625,10 +625,10 @@ void __a1_20_status_report(u8 port, u8* pReport) {
 
 void __a1_21_user_data(u8 port, u8* pReport) {
     WPADCB* p;
+    BOOL enabled;
     WPADStatus* pStatus;
     u8* pBuffer;
     int i;
-    BOOL enabled;
     u8 size;
     u8 error;
     u16 address;
@@ -720,10 +720,10 @@ void __a1_21_user_data(u8 port, u8* pReport) {
 
 void __a1_22_ack(u8 port, u8* pReport) {
     WPADCB* p;
+    BOOL enabled;
     WPADStatus* pStatus;
     u8* pBuffer;
     int i;
-    BOOL enabled;
     u8 reportID;
     u8 error;
     s32 result;
@@ -842,6 +842,10 @@ static s16 __joinBits(s16 high, int low) {
     return (s16)(high & ~3) | low;
 }
 
+static s16 __joinExtBits(s16 high, int low) {
+    return (s16)(high & ~3) | (low & 3);
+}
+
 static void __parseAcc(WPADCB* p, WPADStatus* pStatus, const u8* pReport) {
     pStatus->accX = __joinBits(pReport[3] << 2, pReport[RPT_BTN0] >> 5 & 3) -
                     p->devConfig.accX0g;
@@ -863,13 +867,13 @@ static inline void __parseFSData(WPADCB* p, const u8* pData) {
 
     pStatus->fsStickX = pData[0];
     pStatus->fsStickY = pData[1];
-    pStatus->fsAccX = __joinBits(pData[2] << 2, pData[5] >> 2 & 3) -
+    pStatus->fsAccX = __joinExtBits(pData[2] << 2, pData[5] >> 2) -
                       p->extConfig.u.fs.accX0g;
-    pStatus->fsAccY = __joinBits(pData[3] << 2, pData[5] >> 4 & 3) -
+    pStatus->fsAccY = __joinExtBits(pData[3] << 2, pData[5] >> 4) -
                       p->extConfig.u.fs.accY0g;
-    pStatus->fsAccZ = __joinBits(pData[4] << 2, pData[5] >> 6 & 3) -
+    pStatus->fsAccZ = __joinExtBits(pData[4] << 2, pData[5] >> 6) -
                       p->extConfig.u.fs.accZ0g;
-    pStatus->button |= (~pData[5] & 3) << 13;
+    pStatus->button |= (~pData[5]) << 13;
 
     if (!p->calibrated) {
         p->calibrated = TRUE;
@@ -931,10 +935,10 @@ static inline void __parseCLData(WPADCB* p, const u8* pData, u8 length) {
 
     case WPAD_DEV_MODE_CLASSIC_EXTENDED: {
         pStatus = (WPADCLStatus*)p->rxBufs[p->rxBufIndex];
-        pStatus->clLStickX = __joinBits(pData[0] << 2, pData[4] & 3) - 512;
-        pStatus->clRStickX = __joinBits(pData[1] << 2, pData[4] >> 2 & 3) - 512;
-        pStatus->clLStickY = __joinBits(pData[2] << 2, pData[4] >> 4 & 3) - 512;
-        pStatus->clRStickY = __joinBits(pData[3] << 2, pData[4] >> 6 & 3) - 512;
+        pStatus->clLStickX = __joinExtBits(pData[0] << 2, pData[4]) - 512;
+        pStatus->clRStickX = __joinExtBits(pData[1] << 2, pData[4] >> 2) - 512;
+        pStatus->clLStickY = __joinExtBits(pData[2] << 2, pData[4] >> 4) - 512;
+        pStatus->clRStickY = __joinExtBits(pData[3] << 2, pData[4] >> 6) - 512;
         pStatus->clTriggerL = pData[5];
 
         if (length > 6) {
@@ -1081,12 +1085,17 @@ void __a1_31_data_type(u8 port, u8* pReport) {
 }
 
 void __a1_32_data_type(u8 port, u8* pReport) {
-    BOOL enabled = OSDisableInterrupts();
-    WPADCB* p = _wpdcb[port];
-    WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
-    u8* pBuffer = (u8*)pStatus;
+    WPADCB* p;
+    WPADStatus* pStatus;
+    BOOL enabled;
+    u8* pBuffer;
     int i;
 
+    enabled = OSDisableInterrupts();
+    p = _wpdcb[port];
+
+    pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
+    pBuffer = (u8*)pStatus;
     for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
         pBuffer[i] = 0;
     }
@@ -1204,12 +1213,17 @@ void __a1_35_data_type(u8 port, u8* pReport) {
 }
 
 void __a1_36_data_type(u8 port, u8* pReport) {
-    BOOL enabled = OSDisableInterrupts();
-    WPADCB* p = _wpdcb[port];
-    WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
-    u8* pBuffer = (u8*)pStatus;
+    WPADCB* p;
+    WPADStatus* pStatus;
+    BOOL enabled;
+    u8* pBuffer;
     int i;
 
+    enabled = OSDisableInterrupts();
+    p = _wpdcb[port];
+
+    pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
+    pBuffer = (u8*)pStatus;
     for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
         pBuffer[i] = 0;
     }
