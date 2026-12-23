@@ -80,10 +80,7 @@ inline void ModelBoundingInfo::rotateAABB(AABBShape* pOut,
                                           nw4r::math::VEC3* const* ppBases) {
     nw4r::math::VEC3 delta = rBox.max - rBox.min;
 
-    f32 size[3];
-    size[0] = nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[0]));
-    size[1] = nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[1]));
-    size[2] = nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[2]));
+    f32 size[3] = {nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[0])), nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[1])), nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[2]))};
 
     *pOut = rBox;
 
@@ -91,8 +88,7 @@ inline void ModelBoundingInfo::rotateAABB(AABBShape* pOut,
         nw4r::math::VEC3 p;
 
         if (i < 6) {
-            f32 sign = i < 3 ? 1.0f : -1.0f;
-            nw4r::math::VEC3Scale(&p, ppBases[i % 3], size[i % 3] * sign);
+            nw4r::math::VEC3Scale(&p, ppBases[i % 3], size[i % 3] * (i < 3 ? 1.0f : -1.0f));
             nw4r::math::VEC3Add(&p, i < 3 ? &rBox.min : &rBox.max, &p);
         } else {
             p.x = (i == 6 ? rBox.min : rBox.max).x;
@@ -156,8 +152,9 @@ void ModelBoundingInfo::calc() {
     nw4r::math::VEC3 max;
     nw4r::math::VEC3Transform(&max, &mtx, &m_pBV->m_shape.max);
 
-    if (1.0f != unk4) {
-        f32 sc = 0.5f * (unk4 - 1.0f);
+    f32 adjust = unk4;
+    if (1.0f != adjust) {
+        f32 sc = 0.5f * (adjust - 1.0f);
         nw4r::math::VEC3 sp74(sc * (max.x - min.x), sc * (max.y - min.y),
                               sc * (max.z - min.z));
 
