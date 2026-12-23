@@ -192,10 +192,9 @@ void ShadowTexture::DrawShape() {
     GXSetChanMatColor(GX_COLOR0A0, color);
 
     nw4r::math::MTX34* viewMtxSet[256];
+    void* pStart = G3DUtility::getTempMemCurrent();
     int count_calc = 0;
     int count_draw = 0;
-
-    void* pStart = G3DUtility::getTempMemCurrent();
 
     for (int i = 0; i < m_mdlNum; i++) {
         ModelEx* pModel = m_mdlList[i].pModel;
