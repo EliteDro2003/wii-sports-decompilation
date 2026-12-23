@@ -1067,14 +1067,11 @@ selected:
         pWork->secNrm.x = x;
         pWork->secNrm.y = y;
 
-        pWork->secHorizon.x =
-            pWork->secNrmHori.x * x + pWork->secNrmHori.y * y;
-        pWork->secHorizon.y =
-            pWork->secNrmHori.y * x - pWork->secNrmHori.x * y;
+        pWork->secHorizon.x = pWork->secNrmHori.x * x + pWork->secNrmHori.y * y;
+        pWork->secHorizon.y = pWork->secNrmHori.y * x - pWork->secNrmHori.x * y;
 
         if (pWork->ahCircleCount == 0 &&
-            pWork->secHorizon.x * pWork->accHorizon.x +
-                    pWork->secHorizon.y * pWork->accHorizon.y <=
+            pWork->secHorizon.x * pWork->accHorizon.x + pWork->secHorizon.y * pWork->accHorizon.y <=
                 kp_err_acc_inpr) {
             pWork->selected[0].error = pWork->selected[1].error = 1;
             valid = 0;
