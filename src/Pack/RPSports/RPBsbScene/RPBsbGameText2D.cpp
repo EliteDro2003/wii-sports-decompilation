@@ -12,8 +12,6 @@ static const char* ANM_BALL = "bblGameText_00_ball_00.brlan";
 static const char* ANM_GAME = "bblGameText_00_game00.brlan";
 static const char* ANM_ADVISE = "bblGameText_00_advise_00.brlan";
 
-static f32 LOWER_Y = -90.0f;
-
 enum {
     EAnm_Batting,
     EAnm_Pitching,
@@ -325,6 +323,8 @@ inline RPUtlLytAnm* RPBsbGameText2D::GetEntryAnm(Entry* pEntry) {
 }
 
 void RPBsbGameText2D::ShowEntry(Entry* pEntry, bool hold) {
+    static f32 LOWER_Y = -90.0f;
+
     for (int i = 0; i < cItemNum; i++) {
         Item* pItem = mpItems[i];
 
