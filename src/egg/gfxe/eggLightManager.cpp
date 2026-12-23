@@ -273,6 +273,9 @@ void LightManager::LoadScnLightInner(nw4r::g3d::ResAnmScn scn, f32 frame,
 }
 
 // Only registers differ: the two offsets of the ambient loop are swapped.
+// Only registers differ: the two offsets of the ambient loop are swapped.
+// Tried: references and values for both sides, a copy helper, a local for each
+// array, and other types of the counter.
 void LightManager::CopyToG3D_World(nw4r::g3d::ScnRoot* pScnRoot) const {
 #line 424
     EGG_ASSERT(pScnRoot != NULL);
@@ -340,7 +343,8 @@ static inline u16 Min(const u16& a, const u16& b) {
 }
 
 // Only registers differ: the light count and the light array are swapped in the
-// formats 0 and 2.
+// formats 0 and 2. Tried: order and place of the declarations, a const or u32
+// count, and no local for the light array.
 void LightManager::SetBinaryInner(const Bin& rBin) {
     switch (rBin.header.version) {
     case 0: {
