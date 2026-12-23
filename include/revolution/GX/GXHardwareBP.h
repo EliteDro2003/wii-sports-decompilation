@@ -101,6 +101,7 @@ typedef enum {
     GX_BP_REG_COPYCLEARAR = 0x4F,
     GX_BP_REG_COPYCLEARGB = 0x50,
     GX_BP_REG_COPYCLEARZ = 0x51,
+    GX_BP_REG_COPYEXECUTE = 0x52,
     GX_BP_REG_COPYFILTER0 = 0x53,
     GX_BP_REG_COPYFILTER1 = 0x54,
     GX_BP_REG_BOUNDINGBOX0 = 0x55,
@@ -322,6 +323,82 @@ typedef enum {
 
         /* get value  */ #define GX_BP_GET_GENMODE_COPLANAR(reg) GX_BITGET((reg), 12, 1)
         /* set value  */ #define GX_BP_SET_GENMODE_COPLANAR(reg, x) ((reg) = GX_BITSET((reg), 12, 1, x))
+
+
+/******************************************************************************
+ * BP structure - DispCopyFilter
+ *****************************************************************************/
+// X0 [28:31] (4)
+        /* start bit  */ #define GX_BP_DISPCOPYFILTER_X0_B 28
+        /* end bit    */ #define GX_BP_DISPCOPYFILTER_X0_E 31
+        /* bit size   */ #define GX_BP_DISPCOPYFILTER_X0_SZ 4
+
+        /* raw mask   */ #define GX_BP_DISPCOPYFILTER_X0_MASK (((1 << 4) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_DISPCOPYFILTER_X0_LMASK ((1 << 4) - 1)
+        /* bit shift  */ #define GX_BP_DISPCOPYFILTER_X0_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_DISPCOPYFILTER_X0(reg) GX_BITGET((reg), 28, 4)
+        /* set value  */ #define GX_BP_SET_DISPCOPYFILTER_X0(reg, x) ((reg) = GX_BITSET((reg), 28, 4, x))
+
+// Y0 [24:27] (4)
+        /* start bit  */ #define GX_BP_DISPCOPYFILTER_Y0_B 24
+        /* end bit    */ #define GX_BP_DISPCOPYFILTER_Y0_E 27
+        /* bit size   */ #define GX_BP_DISPCOPYFILTER_Y0_SZ 4
+
+        /* raw mask   */ #define GX_BP_DISPCOPYFILTER_Y0_MASK (((1 << 4) - 1) << (31 - 27))
+        /* local mask */ #define GX_BP_DISPCOPYFILTER_Y0_LMASK ((1 << 4) - 1)
+        /* bit shift  */ #define GX_BP_DISPCOPYFILTER_Y0_SHIFT 4
+
+        /* get value  */ #define GX_BP_GET_DISPCOPYFILTER_Y0(reg) GX_BITGET((reg), 24, 4)
+        /* set value  */ #define GX_BP_SET_DISPCOPYFILTER_Y0(reg, x) ((reg) = GX_BITSET((reg), 24, 4, x))
+
+// X1 [20:23] (4)
+        /* start bit  */ #define GX_BP_DISPCOPYFILTER_X1_B 20
+        /* end bit    */ #define GX_BP_DISPCOPYFILTER_X1_E 23
+        /* bit size   */ #define GX_BP_DISPCOPYFILTER_X1_SZ 4
+
+        /* raw mask   */ #define GX_BP_DISPCOPYFILTER_X1_MASK (((1 << 4) - 1) << (31 - 23))
+        /* local mask */ #define GX_BP_DISPCOPYFILTER_X1_LMASK ((1 << 4) - 1)
+        /* bit shift  */ #define GX_BP_DISPCOPYFILTER_X1_SHIFT 8
+
+        /* get value  */ #define GX_BP_GET_DISPCOPYFILTER_X1(reg) GX_BITGET((reg), 20, 4)
+        /* set value  */ #define GX_BP_SET_DISPCOPYFILTER_X1(reg, x) ((reg) = GX_BITSET((reg), 20, 4, x))
+
+// Y1 [16:19] (4)
+        /* start bit  */ #define GX_BP_DISPCOPYFILTER_Y1_B 16
+        /* end bit    */ #define GX_BP_DISPCOPYFILTER_Y1_E 19
+        /* bit size   */ #define GX_BP_DISPCOPYFILTER_Y1_SZ 4
+
+        /* raw mask   */ #define GX_BP_DISPCOPYFILTER_Y1_MASK (((1 << 4) - 1) << (31 - 19))
+        /* local mask */ #define GX_BP_DISPCOPYFILTER_Y1_LMASK ((1 << 4) - 1)
+        /* bit shift  */ #define GX_BP_DISPCOPYFILTER_Y1_SHIFT 12
+
+        /* get value  */ #define GX_BP_GET_DISPCOPYFILTER_Y1(reg) GX_BITGET((reg), 16, 4)
+        /* set value  */ #define GX_BP_SET_DISPCOPYFILTER_Y1(reg, x) ((reg) = GX_BITSET((reg), 16, 4, x))
+
+// X2 [12:15] (4)
+        /* start bit  */ #define GX_BP_DISPCOPYFILTER_X2_B 12
+        /* end bit    */ #define GX_BP_DISPCOPYFILTER_X2_E 15
+        /* bit size   */ #define GX_BP_DISPCOPYFILTER_X2_SZ 4
+
+        /* raw mask   */ #define GX_BP_DISPCOPYFILTER_X2_MASK (((1 << 4) - 1) << (31 - 15))
+        /* local mask */ #define GX_BP_DISPCOPYFILTER_X2_LMASK ((1 << 4) - 1)
+        /* bit shift  */ #define GX_BP_DISPCOPYFILTER_X2_SHIFT 16
+
+        /* get value  */ #define GX_BP_GET_DISPCOPYFILTER_X2(reg) GX_BITGET((reg), 12, 4)
+        /* set value  */ #define GX_BP_SET_DISPCOPYFILTER_X2(reg, x) ((reg) = GX_BITSET((reg), 12, 4, x))
+
+// Y2 [8:11] (4)
+        /* start bit  */ #define GX_BP_DISPCOPYFILTER_Y2_B 8
+        /* end bit    */ #define GX_BP_DISPCOPYFILTER_Y2_E 11
+        /* bit size   */ #define GX_BP_DISPCOPYFILTER_Y2_SZ 4
+
+        /* raw mask   */ #define GX_BP_DISPCOPYFILTER_Y2_MASK (((1 << 4) - 1) << (31 - 11))
+        /* local mask */ #define GX_BP_DISPCOPYFILTER_Y2_LMASK ((1 << 4) - 1)
+        /* bit shift  */ #define GX_BP_DISPCOPYFILTER_Y2_SHIFT 20
+
+        /* get value  */ #define GX_BP_GET_DISPCOPYFILTER_Y2(reg) GX_BITGET((reg), 8, 4)
+        /* set value  */ #define GX_BP_SET_DISPCOPYFILTER_Y2(reg, x) ((reg) = GX_BITSET((reg), 8, 4, x))
 
 
 /******************************************************************************
@@ -1318,6 +1395,410 @@ typedef enum {
 
         /* get value  */ #define GX_BP_GET_FIELDMASK_EVEN(reg) GX_BITGET((reg), 30, 1)
         /* set value  */ #define GX_BP_SET_FIELDMASK_EVEN(reg, x) ((reg) = GX_BITSET((reg), 30, 1, x))
+
+
+/******************************************************************************
+ * BP structure - CopySrcXY
+ *****************************************************************************/
+// LEFT [22:31] (10)
+        /* start bit  */ #define GX_BP_COPYSRCXY_LEFT_B 22
+        /* end bit    */ #define GX_BP_COPYSRCXY_LEFT_E 31
+        /* bit size   */ #define GX_BP_COPYSRCXY_LEFT_SZ 10
+
+        /* raw mask   */ #define GX_BP_COPYSRCXY_LEFT_MASK (((1 << 10) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_COPYSRCXY_LEFT_LMASK ((1 << 10) - 1)
+        /* bit shift  */ #define GX_BP_COPYSRCXY_LEFT_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_COPYSRCXY_LEFT(reg) GX_BITGET((reg), 22, 10)
+        /* set value  */ #define GX_BP_SET_COPYSRCXY_LEFT(reg, x) ((reg) = GX_BITSET((reg), 22, 10, x))
+
+// TOP [12:21] (10)
+        /* start bit  */ #define GX_BP_COPYSRCXY_TOP_B 12
+        /* end bit    */ #define GX_BP_COPYSRCXY_TOP_E 21
+        /* bit size   */ #define GX_BP_COPYSRCXY_TOP_SZ 10
+
+        /* raw mask   */ #define GX_BP_COPYSRCXY_TOP_MASK (((1 << 10) - 1) << (31 - 21))
+        /* local mask */ #define GX_BP_COPYSRCXY_TOP_LMASK ((1 << 10) - 1)
+        /* bit shift  */ #define GX_BP_COPYSRCXY_TOP_SHIFT 10
+
+        /* get value  */ #define GX_BP_GET_COPYSRCXY_TOP(reg) GX_BITGET((reg), 12, 10)
+        /* set value  */ #define GX_BP_SET_COPYSRCXY_TOP(reg, x) ((reg) = GX_BITSET((reg), 12, 10, x))
+
+
+/******************************************************************************
+ * BP structure - CopySrcWH
+ *****************************************************************************/
+// WIDTH [22:31] (10) - Width - 1
+        /* start bit  */ #define GX_BP_COPYSRCWH_WIDTH_B 22
+        /* end bit    */ #define GX_BP_COPYSRCWH_WIDTH_E 31
+        /* bit size   */ #define GX_BP_COPYSRCWH_WIDTH_SZ 10
+
+        /* raw mask   */ #define GX_BP_COPYSRCWH_WIDTH_MASK (((1 << 10) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_COPYSRCWH_WIDTH_LMASK ((1 << 10) - 1)
+        /* bit shift  */ #define GX_BP_COPYSRCWH_WIDTH_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_COPYSRCWH_WIDTH(reg) GX_BITGET((reg), 22, 10)
+        /* set value  */ #define GX_BP_SET_COPYSRCWH_WIDTH(reg, x) ((reg) = GX_BITSET((reg), 22, 10, x))
+
+// HEIGHT [12:21] (10) - Height - 1
+        /* start bit  */ #define GX_BP_COPYSRCWH_HEIGHT_B 12
+        /* end bit    */ #define GX_BP_COPYSRCWH_HEIGHT_E 21
+        /* bit size   */ #define GX_BP_COPYSRCWH_HEIGHT_SZ 10
+
+        /* raw mask   */ #define GX_BP_COPYSRCWH_HEIGHT_MASK (((1 << 10) - 1) << (31 - 21))
+        /* local mask */ #define GX_BP_COPYSRCWH_HEIGHT_LMASK ((1 << 10) - 1)
+        /* bit shift  */ #define GX_BP_COPYSRCWH_HEIGHT_SHIFT 10
+
+        /* get value  */ #define GX_BP_GET_COPYSRCWH_HEIGHT(reg) GX_BITGET((reg), 12, 10)
+        /* set value  */ #define GX_BP_SET_COPYSRCWH_HEIGHT(reg, x) ((reg) = GX_BITSET((reg), 12, 10, x))
+
+
+/******************************************************************************
+ * BP register 0x4B - CopyDst
+ *****************************************************************************/
+// BASE [8:31] (24) - Main memory address / 32
+        /* start bit  */ #define GX_BP_COPYDST_BASE_B 8
+        /* end bit    */ #define GX_BP_COPYDST_BASE_E 31
+        /* bit size   */ #define GX_BP_COPYDST_BASE_SZ 24
+
+        /* raw mask   */ #define GX_BP_COPYDST_BASE_MASK (((1 << 24) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_COPYDST_BASE_LMASK ((1 << 24) - 1)
+        /* bit shift  */ #define GX_BP_COPYDST_BASE_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_COPYDST_BASE(reg) GX_BITGET((reg), 8, 24)
+        /* set value  */ #define GX_BP_SET_COPYDST_BASE(reg, x) ((reg) = GX_BITSET((reg), 8, 24, x))
+
+
+/******************************************************************************
+ * BP register 0x4D - CopyStride
+ *****************************************************************************/
+// STRIDE [22:31] (10) - Bytes per line / 32
+        /* start bit  */ #define GX_BP_COPYSTRIDE_STRIDE_B 22
+        /* end bit    */ #define GX_BP_COPYSTRIDE_STRIDE_E 31
+        /* bit size   */ #define GX_BP_COPYSTRIDE_STRIDE_SZ 10
+
+        /* raw mask   */ #define GX_BP_COPYSTRIDE_STRIDE_MASK (((1 << 10) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_COPYSTRIDE_STRIDE_LMASK ((1 << 10) - 1)
+        /* bit shift  */ #define GX_BP_COPYSTRIDE_STRIDE_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_COPYSTRIDE_STRIDE(reg) GX_BITGET((reg), 22, 10)
+        /* set value  */ #define GX_BP_SET_COPYSTRIDE_STRIDE(reg, x) ((reg) = GX_BITSET((reg), 22, 10, x))
+
+
+/******************************************************************************
+ * BP register 0x4E - CopyScaleY
+ *****************************************************************************/
+// SCALE [23:31] (9) - 256 / scale
+        /* start bit  */ #define GX_BP_COPYSCALEY_SCALE_B 23
+        /* end bit    */ #define GX_BP_COPYSCALEY_SCALE_E 31
+        /* bit size   */ #define GX_BP_COPYSCALEY_SCALE_SZ 9
+
+        /* raw mask   */ #define GX_BP_COPYSCALEY_SCALE_MASK (((1 << 9) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_COPYSCALEY_SCALE_LMASK ((1 << 9) - 1)
+        /* bit shift  */ #define GX_BP_COPYSCALEY_SCALE_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_COPYSCALEY_SCALE(reg) GX_BITGET((reg), 23, 9)
+        /* set value  */ #define GX_BP_SET_COPYSCALEY_SCALE(reg, x) ((reg) = GX_BITSET((reg), 23, 9, x))
+
+
+/******************************************************************************
+ * BP register 0x4F - CopyClearAR
+ *****************************************************************************/
+// RED [24:31] (8)
+        /* start bit  */ #define GX_BP_COPYCLEARAR_RED_B 24
+        /* end bit    */ #define GX_BP_COPYCLEARAR_RED_E 31
+        /* bit size   */ #define GX_BP_COPYCLEARAR_RED_SZ 8
+
+        /* raw mask   */ #define GX_BP_COPYCLEARAR_RED_MASK (((1 << 8) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_COPYCLEARAR_RED_LMASK ((1 << 8) - 1)
+        /* bit shift  */ #define GX_BP_COPYCLEARAR_RED_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_COPYCLEARAR_RED(reg) GX_BITGET((reg), 24, 8)
+        /* set value  */ #define GX_BP_SET_COPYCLEARAR_RED(reg, x) ((reg) = GX_BITSET((reg), 24, 8, x))
+
+// ALPHA [16:23] (8)
+        /* start bit  */ #define GX_BP_COPYCLEARAR_ALPHA_B 16
+        /* end bit    */ #define GX_BP_COPYCLEARAR_ALPHA_E 23
+        /* bit size   */ #define GX_BP_COPYCLEARAR_ALPHA_SZ 8
+
+        /* raw mask   */ #define GX_BP_COPYCLEARAR_ALPHA_MASK (((1 << 8) - 1) << (31 - 23))
+        /* local mask */ #define GX_BP_COPYCLEARAR_ALPHA_LMASK ((1 << 8) - 1)
+        /* bit shift  */ #define GX_BP_COPYCLEARAR_ALPHA_SHIFT 8
+
+        /* get value  */ #define GX_BP_GET_COPYCLEARAR_ALPHA(reg) GX_BITGET((reg), 16, 8)
+        /* set value  */ #define GX_BP_SET_COPYCLEARAR_ALPHA(reg, x) ((reg) = GX_BITSET((reg), 16, 8, x))
+
+
+/******************************************************************************
+ * BP register 0x50 - CopyClearGB
+ *****************************************************************************/
+// BLUE [24:31] (8)
+        /* start bit  */ #define GX_BP_COPYCLEARGB_BLUE_B 24
+        /* end bit    */ #define GX_BP_COPYCLEARGB_BLUE_E 31
+        /* bit size   */ #define GX_BP_COPYCLEARGB_BLUE_SZ 8
+
+        /* raw mask   */ #define GX_BP_COPYCLEARGB_BLUE_MASK (((1 << 8) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_COPYCLEARGB_BLUE_LMASK ((1 << 8) - 1)
+        /* bit shift  */ #define GX_BP_COPYCLEARGB_BLUE_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_COPYCLEARGB_BLUE(reg) GX_BITGET((reg), 24, 8)
+        /* set value  */ #define GX_BP_SET_COPYCLEARGB_BLUE(reg, x) ((reg) = GX_BITSET((reg), 24, 8, x))
+
+// GREEN [16:23] (8)
+        /* start bit  */ #define GX_BP_COPYCLEARGB_GREEN_B 16
+        /* end bit    */ #define GX_BP_COPYCLEARGB_GREEN_E 23
+        /* bit size   */ #define GX_BP_COPYCLEARGB_GREEN_SZ 8
+
+        /* raw mask   */ #define GX_BP_COPYCLEARGB_GREEN_MASK (((1 << 8) - 1) << (31 - 23))
+        /* local mask */ #define GX_BP_COPYCLEARGB_GREEN_LMASK ((1 << 8) - 1)
+        /* bit shift  */ #define GX_BP_COPYCLEARGB_GREEN_SHIFT 8
+
+        /* get value  */ #define GX_BP_GET_COPYCLEARGB_GREEN(reg) GX_BITGET((reg), 16, 8)
+        /* set value  */ #define GX_BP_SET_COPYCLEARGB_GREEN(reg, x) ((reg) = GX_BITSET((reg), 16, 8, x))
+
+
+/******************************************************************************
+ * BP register 0x51 - CopyClearZ
+ *****************************************************************************/
+// Z [8:31] (24)
+        /* start bit  */ #define GX_BP_COPYCLEARZ_Z_B 8
+        /* end bit    */ #define GX_BP_COPYCLEARZ_Z_E 31
+        /* bit size   */ #define GX_BP_COPYCLEARZ_Z_SZ 24
+
+        /* raw mask   */ #define GX_BP_COPYCLEARZ_Z_MASK (((1 << 24) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_COPYCLEARZ_Z_LMASK ((1 << 24) - 1)
+        /* bit shift  */ #define GX_BP_COPYCLEARZ_Z_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_COPYCLEARZ_Z(reg) GX_BITGET((reg), 8, 24)
+        /* set value  */ #define GX_BP_SET_COPYCLEARZ_Z(reg, x) ((reg) = GX_BITSET((reg), 8, 24, x))
+
+
+/******************************************************************************
+ * BP register 0x52 - CopyExecute
+ *****************************************************************************/
+// CLAMP_TOP [31:31] (1)
+        /* start bit  */ #define GX_BP_COPYEXECUTE_CLAMP_TOP_B 31
+        /* end bit    */ #define GX_BP_COPYEXECUTE_CLAMP_TOP_E 31
+        /* bit size   */ #define GX_BP_COPYEXECUTE_CLAMP_TOP_SZ 1
+
+        /* raw mask   */ #define GX_BP_COPYEXECUTE_CLAMP_TOP_MASK (((1 << 1) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_COPYEXECUTE_CLAMP_TOP_LMASK ((1 << 1) - 1)
+        /* bit shift  */ #define GX_BP_COPYEXECUTE_CLAMP_TOP_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_COPYEXECUTE_CLAMP_TOP(reg) GX_BITGET((reg), 31, 1)
+        /* set value  */ #define GX_BP_SET_COPYEXECUTE_CLAMP_TOP(reg, x) ((reg) = GX_BITSET((reg), 31, 1, x))
+
+// CLAMP_BOTTOM [30:30] (1)
+        /* start bit  */ #define GX_BP_COPYEXECUTE_CLAMP_BOTTOM_B 30
+        /* end bit    */ #define GX_BP_COPYEXECUTE_CLAMP_BOTTOM_E 30
+        /* bit size   */ #define GX_BP_COPYEXECUTE_CLAMP_BOTTOM_SZ 1
+
+        /* raw mask   */ #define GX_BP_COPYEXECUTE_CLAMP_BOTTOM_MASK (((1 << 1) - 1) << (31 - 30))
+        /* local mask */ #define GX_BP_COPYEXECUTE_CLAMP_BOTTOM_LMASK ((1 << 1) - 1)
+        /* bit shift  */ #define GX_BP_COPYEXECUTE_CLAMP_BOTTOM_SHIFT 1
+
+        /* get value  */ #define GX_BP_GET_COPYEXECUTE_CLAMP_BOTTOM(reg) GX_BITGET((reg), 30, 1)
+        /* set value  */ #define GX_BP_SET_COPYEXECUTE_CLAMP_BOTTOM(reg, x) ((reg) = GX_BITSET((reg), 30, 1, x))
+
+// FORMAT_HI [28:28] (1) - High bit of the texture format
+        /* start bit  */ #define GX_BP_COPYEXECUTE_FORMAT_HI_B 28
+        /* end bit    */ #define GX_BP_COPYEXECUTE_FORMAT_HI_E 28
+        /* bit size   */ #define GX_BP_COPYEXECUTE_FORMAT_HI_SZ 1
+
+        /* raw mask   */ #define GX_BP_COPYEXECUTE_FORMAT_HI_MASK (((1 << 1) - 1) << (31 - 28))
+        /* local mask */ #define GX_BP_COPYEXECUTE_FORMAT_HI_LMASK ((1 << 1) - 1)
+        /* bit shift  */ #define GX_BP_COPYEXECUTE_FORMAT_HI_SHIFT 3
+
+        /* get value  */ #define GX_BP_GET_COPYEXECUTE_FORMAT_HI(reg) GX_BITGET((reg), 28, 1)
+        /* set value  */ #define GX_BP_SET_COPYEXECUTE_FORMAT_HI(reg, x) ((reg) = GX_BITSET((reg), 28, 1, x))
+
+// FORMAT [25:27] (3) - Low bits of the texture format
+        /* start bit  */ #define GX_BP_COPYEXECUTE_FORMAT_B 25
+        /* end bit    */ #define GX_BP_COPYEXECUTE_FORMAT_E 27
+        /* bit size   */ #define GX_BP_COPYEXECUTE_FORMAT_SZ 3
+
+        /* raw mask   */ #define GX_BP_COPYEXECUTE_FORMAT_MASK (((1 << 3) - 1) << (31 - 27))
+        /* local mask */ #define GX_BP_COPYEXECUTE_FORMAT_LMASK ((1 << 3) - 1)
+        /* bit shift  */ #define GX_BP_COPYEXECUTE_FORMAT_SHIFT 4
+
+        /* get value  */ #define GX_BP_GET_COPYEXECUTE_FORMAT(reg) GX_BITGET((reg), 25, 3)
+        /* set value  */ #define GX_BP_SET_COPYEXECUTE_FORMAT(reg, x) ((reg) = GX_BITSET((reg), 25, 3, x))
+
+// GAMMA [23:24] (2)
+        /* start bit  */ #define GX_BP_COPYEXECUTE_GAMMA_B 23
+        /* end bit    */ #define GX_BP_COPYEXECUTE_GAMMA_E 24
+        /* bit size   */ #define GX_BP_COPYEXECUTE_GAMMA_SZ 2
+
+        /* raw mask   */ #define GX_BP_COPYEXECUTE_GAMMA_MASK (((1 << 2) - 1) << (31 - 24))
+        /* local mask */ #define GX_BP_COPYEXECUTE_GAMMA_LMASK ((1 << 2) - 1)
+        /* bit shift  */ #define GX_BP_COPYEXECUTE_GAMMA_SHIFT 7
+
+        /* get value  */ #define GX_BP_GET_COPYEXECUTE_GAMMA(reg) GX_BITGET((reg), 23, 2)
+        /* set value  */ #define GX_BP_SET_COPYEXECUTE_GAMMA(reg, x) ((reg) = GX_BITSET((reg), 23, 2, x))
+
+// MIPMAP [22:22] (1) - Scale the copy to half size
+        /* start bit  */ #define GX_BP_COPYEXECUTE_MIPMAP_B 22
+        /* end bit    */ #define GX_BP_COPYEXECUTE_MIPMAP_E 22
+        /* bit size   */ #define GX_BP_COPYEXECUTE_MIPMAP_SZ 1
+
+        /* raw mask   */ #define GX_BP_COPYEXECUTE_MIPMAP_MASK (((1 << 1) - 1) << (31 - 22))
+        /* local mask */ #define GX_BP_COPYEXECUTE_MIPMAP_LMASK ((1 << 1) - 1)
+        /* bit shift  */ #define GX_BP_COPYEXECUTE_MIPMAP_SHIFT 9
+
+        /* get value  */ #define GX_BP_GET_COPYEXECUTE_MIPMAP(reg) GX_BITGET((reg), 22, 1)
+        /* set value  */ #define GX_BP_SET_COPYEXECUTE_MIPMAP(reg, x) ((reg) = GX_BITSET((reg), 22, 1, x))
+
+// SCALE_Y [21:21] (1) - Use the vertical scale
+        /* start bit  */ #define GX_BP_COPYEXECUTE_SCALE_Y_B 21
+        /* end bit    */ #define GX_BP_COPYEXECUTE_SCALE_Y_E 21
+        /* bit size   */ #define GX_BP_COPYEXECUTE_SCALE_Y_SZ 1
+
+        /* raw mask   */ #define GX_BP_COPYEXECUTE_SCALE_Y_MASK (((1 << 1) - 1) << (31 - 21))
+        /* local mask */ #define GX_BP_COPYEXECUTE_SCALE_Y_LMASK ((1 << 1) - 1)
+        /* bit shift  */ #define GX_BP_COPYEXECUTE_SCALE_Y_SHIFT 10
+
+        /* get value  */ #define GX_BP_GET_COPYEXECUTE_SCALE_Y(reg) GX_BITGET((reg), 21, 1)
+        /* set value  */ #define GX_BP_SET_COPYEXECUTE_SCALE_Y(reg, x) ((reg) = GX_BITSET((reg), 21, 1, x))
+
+// CLEAR [20:20] (1) - Clear the EFB
+        /* start bit  */ #define GX_BP_COPYEXECUTE_CLEAR_B 20
+        /* end bit    */ #define GX_BP_COPYEXECUTE_CLEAR_E 20
+        /* bit size   */ #define GX_BP_COPYEXECUTE_CLEAR_SZ 1
+
+        /* raw mask   */ #define GX_BP_COPYEXECUTE_CLEAR_MASK (((1 << 1) - 1) << (31 - 20))
+        /* local mask */ #define GX_BP_COPYEXECUTE_CLEAR_LMASK ((1 << 1) - 1)
+        /* bit shift  */ #define GX_BP_COPYEXECUTE_CLEAR_SHIFT 11
+
+        /* get value  */ #define GX_BP_GET_COPYEXECUTE_CLEAR(reg) GX_BITGET((reg), 20, 1)
+        /* set value  */ #define GX_BP_SET_COPYEXECUTE_CLEAR(reg, x) ((reg) = GX_BITSET((reg), 20, 1, x))
+
+// FIELD [18:19] (2) - Copy one field of the frame
+        /* start bit  */ #define GX_BP_COPYEXECUTE_FIELD_B 18
+        /* end bit    */ #define GX_BP_COPYEXECUTE_FIELD_E 19
+        /* bit size   */ #define GX_BP_COPYEXECUTE_FIELD_SZ 2
+
+        /* raw mask   */ #define GX_BP_COPYEXECUTE_FIELD_MASK (((1 << 2) - 1) << (31 - 19))
+        /* local mask */ #define GX_BP_COPYEXECUTE_FIELD_LMASK ((1 << 2) - 1)
+        /* bit shift  */ #define GX_BP_COPYEXECUTE_FIELD_SHIFT 12
+
+        /* get value  */ #define GX_BP_GET_COPYEXECUTE_FIELD(reg) GX_BITGET((reg), 18, 2)
+        /* set value  */ #define GX_BP_SET_COPYEXECUTE_FIELD(reg, x) ((reg) = GX_BITSET((reg), 18, 2, x))
+
+// TO_XFB [17:17] (1) - Copy to the XFB instead of a texture
+        /* start bit  */ #define GX_BP_COPYEXECUTE_TO_XFB_B 17
+        /* end bit    */ #define GX_BP_COPYEXECUTE_TO_XFB_E 17
+        /* bit size   */ #define GX_BP_COPYEXECUTE_TO_XFB_SZ 1
+
+        /* raw mask   */ #define GX_BP_COPYEXECUTE_TO_XFB_MASK (((1 << 1) - 1) << (31 - 17))
+        /* local mask */ #define GX_BP_COPYEXECUTE_TO_XFB_LMASK ((1 << 1) - 1)
+        /* bit shift  */ #define GX_BP_COPYEXECUTE_TO_XFB_SHIFT 14
+
+        /* get value  */ #define GX_BP_GET_COPYEXECUTE_TO_XFB(reg) GX_BITGET((reg), 17, 1)
+        /* set value  */ #define GX_BP_SET_COPYEXECUTE_TO_XFB(reg, x) ((reg) = GX_BITSET((reg), 17, 1, x))
+
+// YUV [15:16] (2)
+        /* start bit  */ #define GX_BP_COPYEXECUTE_YUV_B 15
+        /* end bit    */ #define GX_BP_COPYEXECUTE_YUV_E 16
+        /* bit size   */ #define GX_BP_COPYEXECUTE_YUV_SZ 2
+
+        /* raw mask   */ #define GX_BP_COPYEXECUTE_YUV_MASK (((1 << 2) - 1) << (31 - 16))
+        /* local mask */ #define GX_BP_COPYEXECUTE_YUV_LMASK ((1 << 2) - 1)
+        /* bit shift  */ #define GX_BP_COPYEXECUTE_YUV_SHIFT 15
+
+        /* get value  */ #define GX_BP_GET_COPYEXECUTE_YUV(reg) GX_BITGET((reg), 15, 2)
+        /* set value  */ #define GX_BP_SET_COPYEXECUTE_YUV(reg, x) ((reg) = GX_BITSET((reg), 15, 2, x))
+
+
+/******************************************************************************
+ * BP register 0x53 - CopyFilter0
+ *****************************************************************************/
+// W0 [26:31] (6)
+        /* start bit  */ #define GX_BP_COPYFILTER0_W0_B 26
+        /* end bit    */ #define GX_BP_COPYFILTER0_W0_E 31
+        /* bit size   */ #define GX_BP_COPYFILTER0_W0_SZ 6
+
+        /* raw mask   */ #define GX_BP_COPYFILTER0_W0_MASK (((1 << 6) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_COPYFILTER0_W0_LMASK ((1 << 6) - 1)
+        /* bit shift  */ #define GX_BP_COPYFILTER0_W0_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_COPYFILTER0_W0(reg) GX_BITGET((reg), 26, 6)
+        /* set value  */ #define GX_BP_SET_COPYFILTER0_W0(reg, x) ((reg) = GX_BITSET((reg), 26, 6, x))
+
+// W1 [20:25] (6)
+        /* start bit  */ #define GX_BP_COPYFILTER0_W1_B 20
+        /* end bit    */ #define GX_BP_COPYFILTER0_W1_E 25
+        /* bit size   */ #define GX_BP_COPYFILTER0_W1_SZ 6
+
+        /* raw mask   */ #define GX_BP_COPYFILTER0_W1_MASK (((1 << 6) - 1) << (31 - 25))
+        /* local mask */ #define GX_BP_COPYFILTER0_W1_LMASK ((1 << 6) - 1)
+        /* bit shift  */ #define GX_BP_COPYFILTER0_W1_SHIFT 6
+
+        /* get value  */ #define GX_BP_GET_COPYFILTER0_W1(reg) GX_BITGET((reg), 20, 6)
+        /* set value  */ #define GX_BP_SET_COPYFILTER0_W1(reg, x) ((reg) = GX_BITSET((reg), 20, 6, x))
+
+// W2 [14:19] (6)
+        /* start bit  */ #define GX_BP_COPYFILTER0_W2_B 14
+        /* end bit    */ #define GX_BP_COPYFILTER0_W2_E 19
+        /* bit size   */ #define GX_BP_COPYFILTER0_W2_SZ 6
+
+        /* raw mask   */ #define GX_BP_COPYFILTER0_W2_MASK (((1 << 6) - 1) << (31 - 19))
+        /* local mask */ #define GX_BP_COPYFILTER0_W2_LMASK ((1 << 6) - 1)
+        /* bit shift  */ #define GX_BP_COPYFILTER0_W2_SHIFT 12
+
+        /* get value  */ #define GX_BP_GET_COPYFILTER0_W2(reg) GX_BITGET((reg), 14, 6)
+        /* set value  */ #define GX_BP_SET_COPYFILTER0_W2(reg, x) ((reg) = GX_BITSET((reg), 14, 6, x))
+
+// W3 [8:13] (6)
+        /* start bit  */ #define GX_BP_COPYFILTER0_W3_B 8
+        /* end bit    */ #define GX_BP_COPYFILTER0_W3_E 13
+        /* bit size   */ #define GX_BP_COPYFILTER0_W3_SZ 6
+
+        /* raw mask   */ #define GX_BP_COPYFILTER0_W3_MASK (((1 << 6) - 1) << (31 - 13))
+        /* local mask */ #define GX_BP_COPYFILTER0_W3_LMASK ((1 << 6) - 1)
+        /* bit shift  */ #define GX_BP_COPYFILTER0_W3_SHIFT 18
+
+        /* get value  */ #define GX_BP_GET_COPYFILTER0_W3(reg) GX_BITGET((reg), 8, 6)
+        /* set value  */ #define GX_BP_SET_COPYFILTER0_W3(reg, x) ((reg) = GX_BITSET((reg), 8, 6, x))
+
+
+/******************************************************************************
+ * BP register 0x54 - CopyFilter1
+ *****************************************************************************/
+// W4 [26:31] (6)
+        /* start bit  */ #define GX_BP_COPYFILTER1_W4_B 26
+        /* end bit    */ #define GX_BP_COPYFILTER1_W4_E 31
+        /* bit size   */ #define GX_BP_COPYFILTER1_W4_SZ 6
+
+        /* raw mask   */ #define GX_BP_COPYFILTER1_W4_MASK (((1 << 6) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_COPYFILTER1_W4_LMASK ((1 << 6) - 1)
+        /* bit shift  */ #define GX_BP_COPYFILTER1_W4_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_COPYFILTER1_W4(reg) GX_BITGET((reg), 26, 6)
+        /* set value  */ #define GX_BP_SET_COPYFILTER1_W4(reg, x) ((reg) = GX_BITSET((reg), 26, 6, x))
+
+// W5 [20:25] (6)
+        /* start bit  */ #define GX_BP_COPYFILTER1_W5_B 20
+        /* end bit    */ #define GX_BP_COPYFILTER1_W5_E 25
+        /* bit size   */ #define GX_BP_COPYFILTER1_W5_SZ 6
+
+        /* raw mask   */ #define GX_BP_COPYFILTER1_W5_MASK (((1 << 6) - 1) << (31 - 25))
+        /* local mask */ #define GX_BP_COPYFILTER1_W5_LMASK ((1 << 6) - 1)
+        /* bit shift  */ #define GX_BP_COPYFILTER1_W5_SHIFT 6
+
+        /* get value  */ #define GX_BP_GET_COPYFILTER1_W5(reg) GX_BITGET((reg), 20, 6)
+        /* set value  */ #define GX_BP_SET_COPYFILTER1_W5(reg, x) ((reg) = GX_BITSET((reg), 20, 6, x))
+
+// W6 [14:19] (6)
+        /* start bit  */ #define GX_BP_COPYFILTER1_W6_B 14
+        /* end bit    */ #define GX_BP_COPYFILTER1_W6_E 19
+        /* bit size   */ #define GX_BP_COPYFILTER1_W6_SZ 6
+
+        /* raw mask   */ #define GX_BP_COPYFILTER1_W6_MASK (((1 << 6) - 1) << (31 - 19))
+        /* local mask */ #define GX_BP_COPYFILTER1_W6_LMASK ((1 << 6) - 1)
+        /* bit shift  */ #define GX_BP_COPYFILTER1_W6_SHIFT 12
+
+        /* get value  */ #define GX_BP_GET_COPYFILTER1_W6(reg) GX_BITGET((reg), 14, 6)
+        /* set value  */ #define GX_BP_SET_COPYFILTER1_W6(reg, x) ((reg) = GX_BITSET((reg), 14, 6, x))
 
 
 /******************************************************************************

@@ -53,7 +53,15 @@ typedef struct _GXData {
     u32 dstAlpha;  // at 0x224
     u32 zMode;     // at 0x228
     u32 zControl;  // at 0x22C
-    char UNK_0x230[0x254 - 0x230];
+    u32 dispCopySrcXY;  // at 0x230
+    u32 dispCopySrcWH;  // at 0x234
+    u32 dispCopyStride; // at 0x238
+    u32 dispCopyCtrl;   // at 0x23C
+    u32 texCopySrcXY;   // at 0x240
+    u32 texCopySrcWH;   // at 0x244
+    u32 texCopyStride;  // at 0x248
+    u32 texCopyCtrl;    // at 0x24C
+    GXBool texCopyZ;    // at 0x250
     u32 genMode; // at 0x254
     GXTexRegion texRegions0[GX_MAX_TEXMAP]; // at 0x258
     GXTexRegion texRegions1[GX_MAX_TEXMAP]; // at 0x2D8
