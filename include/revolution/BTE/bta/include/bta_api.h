@@ -308,7 +308,9 @@ typedef struct
     tBTA_DM_INQ_MODE    mode;           /* Inquiry mode, limited or general. */
     UINT8               duration;       /* Inquiry duration in 1.28 sec units. */
     UINT8               max_resps;      /* Maximum inquiry responses.  Set to zero for unlimited responses. */
+#ifndef REVOLUTION
     BOOLEAN             report_dup;     /* report duplicated inquiry response with higher RSSI value */
+#endif
     tBTA_DM_INQ_FILT    filter_type;    /* Filter condition type. */
     tBTA_DM_INQ_COND    filter_cond;    /* Filter condition data. */
 } tBTA_DM_INQ;
