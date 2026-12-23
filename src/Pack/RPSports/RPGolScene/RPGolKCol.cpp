@@ -873,8 +873,12 @@ void RPGolKCol::VisitColumn(const RPGolVec2& rPos) {
 // calls are inlined, other forms of the statements change nothing.
 // The types matter: `s32 next` or `pBlock + offset` gives 74 lines, a second
 // local for the child offset about 700, a loop over both children is not inlined
-// as deep. Signed parameters give 40 or 74. The permute tool tried about 800
-// forms before it ran out of memory, so a full search is still open.
+// as deep. Signed parameters give 40 or 74.
+// Three full permute searches (28,000 forms, two starts) found nothing better.
+// Reusing the offset parameter for the child offset gives about 1200 lines, a
+// local for the child block 864, a local for the new shift 1266. Helpers with an
+// out pointer, which fixed RPBowKCol, give 1000 and more. No other KCol unit has
+// a recursive walk like this one.
 void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
     u32 next =
         *reinterpret_cast<s32*>(reinterpret_cast<u32>(pBlock) + offset);
