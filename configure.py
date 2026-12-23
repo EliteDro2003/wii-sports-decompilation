@@ -1728,7 +1728,7 @@ config.libs = [
         "cflags": cflags_rp_box,
         "progress_category": "boxing",  # str | List[str]
         "objects": [
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxAccAnalyzer.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxAccAnalyzer.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxObjManager.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxScene.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMain.cpp"),
