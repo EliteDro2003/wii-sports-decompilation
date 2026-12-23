@@ -36,6 +36,11 @@ public:
      *
      * @param time Time since the start of the frame
      */
+    /**
+     * @brief Waits outside of the box
+     */
+    void StartStandby();
+
     void CalcSwing(bool unk, f32 step, f32 time);
 
     // TODO: The overrides, states and members are not known yet.
@@ -61,7 +66,9 @@ public:
     RPBsbBat* mpBat;        // at 0x2A8
     char UNK_0x2AC[0x2B4 - 0x2AC];
     RPBsbPitcher* mpPitcher; // at 0x2B4
-    char UNK_0x2B8[0x4F0 - 0x2B8];
+    char UNK_0x2B8[0x4DC - 0x2B8];
+    int unk4DC;             // at 0x4DC
+    char UNK_0x4E0[0x4F0 - 0x4E0];
 };
 
 //! @}

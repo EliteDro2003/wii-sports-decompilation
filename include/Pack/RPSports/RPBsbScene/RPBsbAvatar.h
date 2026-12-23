@@ -50,6 +50,11 @@ public:
      * @brief Sets the hand from the data of the CPU player
      */
     void InitCpuHand();
+    void InitCpuBatHand();
+    /**
+     * @brief Tests whether the Mii belongs to the player's own console
+     */
+    BOOL IsOfficial();
     void Draw();
 
     void SetMtx(const EGG::Matrix34f& rMtx) {

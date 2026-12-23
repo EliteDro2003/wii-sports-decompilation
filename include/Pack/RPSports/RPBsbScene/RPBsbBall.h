@@ -80,6 +80,7 @@ public:
     /**
      * @brief Bounces two balls off each other
      */
+    void SetSide(int side);
     void CollideBall(RPBsbBall* pOther);
 
     // TODO: The other members are not known yet.
