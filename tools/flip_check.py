@@ -217,6 +217,11 @@ def param_flips(text: str) -> List[Tuple[str, str, bool]]:
     return [(f"{decl} -> {new}", lead + new + tail, adds) for new, adds in forms]
 
 
+def nested_names(code: str) -> Dict[str, str]:
+    """Other names of nested classes: "typedef A::B C;" makes C another name of B."""
+    return {new: old for old, new in re.findall(r"\btypedef\s+(?:\w+\s*::\s*)+(\w+)\s+(\w+)\s*;", code)}
+
+
 class Flips:
     """The const changes of one unit."""
 
@@ -233,7 +238,12 @@ class Flips:
         self.texts: Dict[str, str] = {}
         self.codes: Dict[str, str] = {}
         self.functions: Dict[tuple, Function] = {}
-        for path in [self.source, *self.own_headers()]:
+        self.nested: Dict[str, str] = {}
+        paths = [self.source, *self.own_headers()]
+        for path in paths:
+            with open(os.path.join(match.ROOT, path), encoding="utf-8") as f:
+                self.nested.update(nested_names(f.read()))
+        for path in paths:
             self.read(path)
         self.base = {k: self.score(k, self.ours) for k in self.orig if k in self.ours}
 
@@ -252,7 +262,9 @@ class Flips:
         with open(os.path.join(match.ROOT, path), encoding="utf-8") as f:
             self.texts[path] = f.read()
         code = self.codes[path] = blank(self.texts[path])
+        self.nested.update(nested_names(code))
         for cls, name, before, site in scan(path, code, 0, len(code), ""):
+            cls = self.nested.get(cls, cls)
             types = tuple(param_type(code[slice(*p)]) for p in site.params)
             is_const = site.const_end > site.close
             fn = self.functions.setdefault((cls, name, types, is_const), Function(cls, name))
@@ -275,7 +287,7 @@ class Flips:
             for m in re.finditer(r"(?:(\w+)\s*::\s*|(\.|->)\s*)?\b(\w+)\s*\(", self.codes[site.path][slice(*site.body)]):
                 scope, member, name = m.groups()
                 for f in self.functions.values():
-                    if f.name == name and f is not fn and (not scope or f.cls == scope) and (f.cls or not member):
+                    if f.name == name and f is not fn and (not scope or f.cls == self.nested.get(scope, scope)) and (f.cls or not member):
                         found[id(f)] = f
         return sorted(found.values(), key=lambda f: f.cls not in ("", fn.cls))
 
