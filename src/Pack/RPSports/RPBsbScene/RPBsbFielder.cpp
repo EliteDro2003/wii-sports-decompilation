@@ -557,8 +557,8 @@ bool RPBsbFielder::VF_0x4C() {
 }
 
 bool RPBsbFielder::IsRunner() {
-    if (mpSequence->IsBaseRun() || mpSequence->IsState1CC() ||
-        mpSequence->IsState1EC()) {
+    if (mpSequence->IsBaseRun() || mpSequence->IsBaseStop() ||
+        mpSequence->IsBaseWait()) {
         return true;
     }
 
@@ -566,7 +566,7 @@ bool RPBsbFielder::IsRunner() {
 }
 
 bool RPBsbFielder::IsRunning() {
-    if (mpSequence->IsBaseRun() || mpSequence->IsState1CC()) {
+    if (mpSequence->IsBaseRun() || mpSequence->IsBaseStop()) {
         return true;
     }
 

@@ -30,8 +30,8 @@ public:
     virtual void CalcWait();          // at 0x24
     virtual void EnterReturn();       // at 0x28
     virtual void CalcReturn();        // at 0x2C
-    virtual void EnterState10C();     // at 0x30
-    virtual void CalcState10C();      // at 0x34
+    virtual void EnterArrive();       // at 0x30
+    virtual void CalcArrive();        // at 0x34
     virtual void EnterReady();        // at 0x38
     virtual void CalcReady();         // at 0x3C
     virtual void EnterChase();        // at 0x40
@@ -40,22 +40,22 @@ public:
     virtual void CalcJump();          // at 0x4C
     virtual void EnterDive();         // at 0x50
     virtual void CalcDive();          // at 0x54
-    virtual void EnterStateEC();      // at 0x58
-    virtual void CalcStateEC();       // at 0x5C
+    virtual void EnterGiveUp();       // at 0x58
+    virtual void CalcGiveUp();        // at 0x5C
     virtual void EnterCatch();        // at 0x60
     virtual void CalcCatch();         // at 0x64
     virtual void EnterDiveCatch();    // at 0x68
     virtual void CalcDiveCatch();     // at 0x6C
-    virtual void EnterState16C();     // at 0x70
-    virtual void CalcState16C();      // at 0x74
+    virtual void EnterHold();         // at 0x70
+    virtual void CalcHold();          // at 0x74
     virtual void EnterThrow();        // at 0x78
     virtual void CalcThrow();         // at 0x7C
     virtual void EnterBaseRun();      // at 0x80
     virtual void CalcBaseRun();       // at 0x84
-    virtual void EnterState1CC();     // at 0x88
-    virtual void CalcState1CC();      // at 0x8C
-    virtual void EnterState1EC();     // at 0x90
-    virtual void CalcState1EC();      // at 0x94
+    virtual void EnterBaseStop();     // at 0x88
+    virtual void CalcBaseStop();      // at 0x8C
+    virtual void EnterBaseWait();     // at 0x90
+    virtual void CalcBaseWait();      // at 0x94
     virtual void EnterCatcherWait();  // at 0x98
     virtual void CalcCatcherWait();   // at 0x9C
     virtual void EnterCatcherCatch(); // at 0xA0
@@ -88,8 +88,8 @@ public:
     bool IsMissed2() const;
     bool IsCatcherCatch() const;
     bool IsBaseRun() const;
-    bool IsState1CC() const;
-    bool IsState1EC() const;
+    bool IsBaseStop() const;
+    bool IsBaseWait() const;
 
     /**
      * @brief Sets the velocity that leads to the target position
@@ -104,7 +104,7 @@ public:
     /**
      * @brief Gets where the glove is
      */
-    RPUtlVec3 GetGloveDir();
+    RPUtlVec3 GetGlovePos();
     /**
      * @brief Gets the direction of the glove in a dive
      */
@@ -117,21 +117,21 @@ private:
     RPUtlSequenceState<RPBsbFielderSequence> mJumpState;         // at 0x8C
     RPUtlSequenceState<RPBsbFielderSequence> mDiveState;         // at 0xAC
     RPUtlSequenceState<RPBsbFielderSequence> mReturnState;       // at 0xCC
-    RPUtlSequenceState<RPBsbFielderSequence> mStateEC;           // at 0xEC
-    RPUtlSequenceState<RPBsbFielderSequence> mState10C;          // at 0x10C
+    RPUtlSequenceState<RPBsbFielderSequence> mGiveUpState;       // at 0xEC
+    RPUtlSequenceState<RPBsbFielderSequence> mArriveState;       // at 0x10C
     RPUtlSequenceState<RPBsbFielderSequence> mCatchState;        // at 0x12C
     RPUtlSequenceState<RPBsbFielderSequence> mDiveCatchState;    // at 0x14C
-    RPUtlSequenceState<RPBsbFielderSequence> mState16C;          // at 0x16C
+    RPUtlSequenceState<RPBsbFielderSequence> mHoldState;         // at 0x16C
     RPUtlSequenceState<RPBsbFielderSequence> mThrowState;        // at 0x18C
     RPUtlSequenceState<RPBsbFielderSequence> mBaseRunState;      // at 0x1AC
-    RPUtlSequenceState<RPBsbFielderSequence> mState1CC;          // at 0x1CC
-    RPUtlSequenceState<RPBsbFielderSequence> mState1EC;          // at 0x1EC
+    RPUtlSequenceState<RPBsbFielderSequence> mBaseStopState;     // at 0x1CC
+    RPUtlSequenceState<RPBsbFielderSequence> mBaseWaitState;     // at 0x1EC
     RPUtlSequenceState<RPBsbFielderSequence> mCatcherWaitState;  // at 0x20C
     RPUtlSequenceState<RPBsbFielderSequence> mCatcherCatchState; // at 0x22C
     RPBsbFielder* mpFielder; // at 0x24C
     int mStep;               // at 0x250
     f32 mTimer;              // at 0x254
-    bool unk258;             // at 0x258
+    bool mIsGloveSet;        // at 0x258, the catcher reaches for the ball
 };
 
 //! @}
