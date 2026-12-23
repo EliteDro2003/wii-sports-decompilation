@@ -15,6 +15,8 @@ class RPBoxArm;
 class RPBoxBodyPart;
 class RPBoxAvoid;
 class RPBoxBallManager;
+class RPBoxBody;
+class RPBoxHead;
 class RPBoxCameraNormal;
 class RPBoxCombination;
 class RPBoxCondition;
