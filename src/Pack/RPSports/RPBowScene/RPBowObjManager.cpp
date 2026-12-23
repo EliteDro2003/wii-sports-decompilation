@@ -253,10 +253,15 @@ static inline RPSysMiddleDB* CreateOfficialDB(int num) {
  * in r15, the first random index in r16 and the official database in r17; here
  * they are in r16, r17 and r15. Returning from both branches of
  * CreateOfficialDB puts the random database in r15, but moves the NULL case.
- * About 60 forms of the two helpers, the order shuffle, the declarations and
- * by-value getters tried, then about 40 more:
- * a conditional expression, helpers that create either database, the result by
- * reference, the code in place, a shuffle helper.
+ * About 800 forms of the helpers, types and declarations tried, and two
+ * searches. What moves the three registers (random, official, index):
+ * - this form: r16, r15, r17
+ * - u32 indices in SwapRandom: r17, r16, r15
+ * - the official database made in place, or returned through a reference:
+ *   r15, r24, r16 (the other two are right)
+ * - an s16 or u16 first index: r17, r15, r16, but it adds an extsh or clrlwi
+ * No effect: the order of the declarations, more levels of inlines, a void*
+ * result, inlines for the random database and for the locations.
  */
 extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                             int playerNum) {
