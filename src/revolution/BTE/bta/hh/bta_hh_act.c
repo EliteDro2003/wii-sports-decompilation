@@ -1131,11 +1131,11 @@ void bta_hh_maint_dev_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 *******************************************************************************/
 void bta_hh_get_acl_q_info(void)
 {
+    UINT8               xx;
+    UINT8               num = 0;
     tBTA_HH_ACL_Q_INFO  q_info;
     tL2C_CCB            *p_ccb;
     tL2C_LCB            *p_lcb;
-    UINT8               num = 0;
-    UINT8               xx;
 
     memset(&q_info, 0, sizeof(tBTA_HH_ACL_Q_INFO));
 
@@ -1157,9 +1157,9 @@ void bta_hh_get_acl_q_info(void)
         }
     }
 
-    q_info.round_robin_quota = l2cb.round_robin_quota;
-    q_info.xmit_window       = l2cb.controller_xmit_window;
-    q_info.num_devices       = num;
+    q_info.xmit_window     = l2cb.controller_xmit_window;
+    q_info.num_lm_acl_bufs = l2cb.num_lm_acl_bufs;
+    q_info.num_devices     = num;
 
     (* bta_hh_cb.p_cback)(BTA_HH_ACL_Q_INFO_EVT, (tBTA_HH *)&q_info);
 }
