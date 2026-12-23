@@ -18,53 +18,13 @@ class RPBsbFielder;
 class RPBsbFielderManager;
 class RPBsbPitcher;
 class RPBsbRunnerManager;
+class RPBsbScore;
 class RPBsbSequenceBase;
 class RPBsbVsScore2D;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
-
-/**
- * @brief Runs of both teams
- */
-class RPBsbScore {
-public:
-    enum { cTeamNum = 2, cInningNum = 10 };
-
-public:
-    RPBsbScore() {
-        ClearRuns();
-    }
-    virtual ~RPBsbScore(); // at 0x8
-
-    int GetScore(int team, int inning) const;
-    int GetTotal(int team) const;
-    // NOTE: Guessed name. Gets the number of innings (3).
-    int GetInningNum() const;
-    int GetInning() const {
-        return mInning;
-    }
-
-    void Reset();
-    void ClearRuns();
-    /**
-     * @brief Tests whether a team won early because it leads by five runs
-     */
-    BOOL IsCalled() const;
-    /**
-     * @brief Tests whether the game is over
-     */
-    BOOL IsFinished() const;
-
-public:
-    int unk4;                          // at 0x4, strikes
-    int unk8;                          // at 0x8, balls
-    int unkC;                          // at 0xC, outs
-    int mRuns[cTeamNum][cInningNum];   // at 0x10
-    int mInning;                       // at 0x60
-    int mHalf;                         // at 0x64, 0 = the first team bats
-};
 
 /**
  * @brief Umpire: counts strikes, balls and outs
@@ -256,6 +216,47 @@ public:
     RPBsbScore* mpScore;            // at 0x180
     RPBsbBall* mpLandingBall;       // at 0x184
     u32 mFlags;                     // at 0x188
+};
+
+/**
+ * @brief Runs of both teams
+ */
+class RPBsbScore {
+public:
+    enum { cTeamNum = 2, cInningNum = 10 };
+
+public:
+    RPBsbScore() {
+        ClearRuns();
+    }
+    virtual ~RPBsbScore(); // at 0x8
+
+    int GetScore(int team, int inning) const;
+    int GetTotal(int team) const;
+    // NOTE: Guessed name. Gets the number of innings (3).
+    int GetInningNum() const;
+    int GetInning() const {
+        return mInning;
+    }
+
+    void Reset();
+    void ClearRuns();
+    /**
+     * @brief Tests whether a team won early because it leads by five runs
+     */
+    BOOL IsCalled() const;
+    /**
+     * @brief Tests whether the game is over
+     */
+    BOOL IsFinished() const;
+
+public:
+    int unk4;                          // at 0x4, strikes
+    int unk8;                          // at 0x8, balls
+    int unkC;                          // at 0xC, outs
+    int mRuns[cTeamNum][cInningNum];   // at 0x10
+    int mInning;                       // at 0x60
+    int mHalf;                         // at 0x64, 0 = the first team bats
 };
 
 //! @}

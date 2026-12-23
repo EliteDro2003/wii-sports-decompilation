@@ -187,7 +187,7 @@ public:
     /**
      * @brief Gets the two ends of the bat
      */
-    void GetBatEnds(const nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
+    void GetBatEnds(nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
                     RPUtlVec3* pTip);
     RPUtlVec3 GetLookPos();
     RPUtlVec3 GetBatAxis();
@@ -250,21 +250,22 @@ public:
 
         virtual RPUtlVec3 Get(); // at 0x8
 
-        void Set(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 time,
-                 f32 speed) {
+        void Set(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 time) {
             mFrom = rFrom;
             mTo = rTo;
             mTime = time;
-            mSpeed = speed;
         }
 
         /**
          * @brief Starts to move from the last target to a new one
          */
-        void SetNext(const RPUtlVec3& rTo, f32 time, f32 speed) {
+        void SetNext(const RPUtlVec3& rTo, f32 time) {
             mFrom = mTo;
             mTo = rTo;
             mTime = time;
+        }
+
+        void SetSpeed(f32 speed) {
             mSpeed = speed;
         }
 
@@ -296,20 +297,22 @@ public:
 
         virtual f32 Get(); // at 0x8
 
-        void Set(const f32& rFrom, const f32& rTo, f32 time, f32 speed) {
+        void Set(const f32& rFrom, const f32& rTo, f32 time) {
             mFrom = rFrom;
             mTo = rTo;
             mTime = time;
-            mSpeed = speed;
         }
 
         /**
          * @brief Starts to move from the last target to a new one
          */
-        void SetNext(const f32& rTo, f32 time, f32 speed) {
+        void SetNext(const f32& rTo, f32 time) {
             mFrom = mTo;
             mTo = rTo;
             mTime = time;
+        }
+
+        void SetSpeed(f32 speed) {
             mSpeed = speed;
         }
 
