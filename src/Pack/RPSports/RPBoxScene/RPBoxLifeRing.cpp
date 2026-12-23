@@ -192,6 +192,10 @@ inline s8 RPBoxLifeRing::GetLightIndex(f32 life) {
 // (about 200 forms, and three runs of match.py permute). A do loop that steps
 // its own pointer, declared after the counter, gives the right registers, but
 // it starts at mpLights and not at this.
+// None better, about 650 combinations: typed getters for the lights, the switch
+// effects, mpEffect and mTimer, with int, s32 or u32 counters in all loops, u8,
+// int or u32 for the alpha, the fade loop in a second helper or a member, and the
+// whole fade or the last loops in an inline member.
 void RPBoxLifeRing::Calc(int sound) {
     mSound = sound;
 
