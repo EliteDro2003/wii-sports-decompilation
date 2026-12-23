@@ -253,7 +253,9 @@ static inline RPSysMiddleDB* CreateOfficialDB(int num) {
  * in r15, the first random index in r16 and the official database in r17; here
  * they are in r16, r17 and r15. Returning from both branches of
  * CreateOfficialDB puts the random database in r15, but moves the NULL case.
- * About 40 forms of the two helpers and the order shuffle tried.
+ * About 40 forms of the two helpers and the order shuffle tried, then about 40
+ * more: a conditional expression, helpers that create either database, the
+ * result by reference, the code in place, a shuffle helper, declaration orders.
  */
 extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                             int playerNum) {
@@ -525,6 +527,9 @@ inline RPBowPinModelNagitaoshi::RPBowPinModelNagitaoshi() {}
  * @brief Loads the scene's models and animations and gives them to the entities
  * @details TODO: The instructions match. In the Mii loops the original keeps
  * the two Miis in lower saved registers than the material and its offset.
+ * About 65 forms tried: the Miis declared in the loops, const pointers, the
+ * loops and the setup split into helpers, a material local, getters for the
+ * Miis and the part model, parameter orders, a function after the last one.
  */
 extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
     RPSysKokeshi* pReal;
