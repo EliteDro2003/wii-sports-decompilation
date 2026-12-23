@@ -44,6 +44,10 @@ typedef struct ScanFormat {
 #define UNGET_CHAR(c) (*read)(arg, c, __UngetChar)
 #define TEST_ERROR() (*read)(arg, 0, __TestForError)
 
+static inline BOOL is_long_long(const ScanFormat* f) {
+    return f->size == SIZE_LONG_LONG;
+}
+
 static const char* parse_format(const char* format, ScanFormat* out) {
     const char* s = format;
     int c;
@@ -483,12 +487,10 @@ int __sformatter(__ReadProc read, void* arg, const char* format, va_list args,
                 } else {
                     numRead += length;
 
-                    // Not matching: the original loads the size again for the
-                    // second test. Nested, joined, switch and conditional
-                    // forms, inline helpers, casts and loops were tried. Only
-                    // a volatile read of the size gives the same code.
+                    // The original loads the size again for the second test. One
+                    // read through a const pointer and one direct read give that.
                     if (negative) {
-                        if (f.size == SIZE_LONG_LONG) {
+                        if (is_long_long(&f)) {
                             ullvalue = -ullvalue;
                         }
 
