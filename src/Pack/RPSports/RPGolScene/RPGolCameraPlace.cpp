@@ -86,9 +86,13 @@ static inline BOOL IsEndDangerState(const RPGolBall* pBall) {
  * @brief Tests whether the shot ends on bad ground
  */
 static inline BOOL IsEndDangerAttr(const RPGolBall* pBall) {
-    return pBall->mEndAttr == RPGolKColManager::EAttribute_Bunker ||
-           pBall->mEndAttr == RPGolKColManager::EAttribute_OB ||
-           pBall->mEndAttr == RPGolKColManager::EAttribute_SandOB;
+    // The two copies do nothing, but Start needs them for its registers. A guess:
+    // no other form matches (about 170 tried by hand, and a search).
+    const RPGolBall* pCopy = pBall;
+    const RPGolBall* pEndBall = pCopy;
+    return pEndBall->mEndAttr == RPGolKColManager::EAttribute_Bunker ||
+           pEndBall->mEndAttr == RPGolKColManager::EAttribute_OB ||
+           pEndBall->mEndAttr == RPGolKColManager::EAttribute_SandOB;
 }
 static inline BOOL IsEndDanger(const RPGolBall* pBall) {
     return IsEndDangerState(pBall) || IsEndDangerAttr(pBall);
@@ -129,14 +133,6 @@ RPGolCameraPlace::RPGolCameraPlace() {
     mType = EType_Place;
 }
 
-// NOTE: Not matching. Only the registers of IsEndDangerAttr differ (r3 and r4).
-// Tried about 170 forms of it: the test as a switch, with a result or by value,
-// getters, members of the ball, other orders and types, and other splits. With
-// the attribute in a local before the test of the state, the registers are right
-// but its load moves up.
-// Found by match.py permute: it matches when IsEndDangerAttr copies pBall into a
-// local and that into a second local. Nobody writes that, so it is not used. More
-// inline levels, one copy, and references instead of the copies do not match.
 void RPGolCameraPlace::Start() {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
 
