@@ -49,7 +49,7 @@ void RPGolSequenceDebug::Start::Calc() {
     BeginStep();
 
     if (Step() && NextStep()) {
-        RPGolMain::GetInstance()->SetupShot(0);
+        RPGolMain::GetInstance()->SetupShot(FALSE);
     }
 
     if (IsStep()) {
@@ -168,7 +168,7 @@ void RPGolSequenceDebug::CupIn::Calc() {
     }
 
     if (Step() && NextStep()) {
-        RPGolMain::GetInstance()->SetupShot(0);
+        RPGolMain::GetInstance()->SetupShot(FALSE);
     }
 
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
@@ -209,7 +209,7 @@ void RPGolSequenceDebug::Distance::Calc() {
     }
 
     if (Step() && NextStep()) {
-        RPGolMain::GetInstance()->SetupShot(0);
+        RPGolMain::GetInstance()->SetupShot(FALSE);
     }
 
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
@@ -224,7 +224,7 @@ void RPGolSequenceDebug::Retry::Calc() {
         if (pBall->IsMoving()) {
             pBall->Stop();
         }
-        RPGolMain::GetInstance()->SetupShot(0);
+        RPGolMain::GetInstance()->SetupShot(FALSE);
     }
 
     RPGolSequenceManager::SetNext(&GetSequence()->mShot);
