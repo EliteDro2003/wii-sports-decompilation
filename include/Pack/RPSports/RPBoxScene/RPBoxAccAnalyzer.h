@@ -30,7 +30,7 @@ struct RPBoxAccSmooth {
 
     void Reset();
     void Calc(const nw4r::math::VEC2& rTarget) {
-        nw4r::math::VEC2 diff = rTarget - mValue;
+        nw4r::math::VEC2 diff(rTarget.x - mValue.x, rTarget.y - mValue.y);
         f32 len = nw4r::math::VEC2Len(&diff);
 
         if (len < mStableRange) {
