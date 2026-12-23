@@ -1285,20 +1285,20 @@ bool RPBsbBatter::CheckHit(f32 step, const RPUtlVec3& rPos,
     RPUtlVec3 tip;
     GetBatEnds(mBatMtx, &grip, &tip);
 
+    f32 range = radius + sRadiusTip;
     f32 distance = 0.0f;
-    if (RPUtlMath::IsSegmentNear(grip, tip, rPos, &distance,
-                                 radius + sRadiusTip)) {
+    if (RPUtlMath::IsSegmentNear(grip, tip, rPos, &distance, range)) {
         RPUtlVec3 toBall = rPos - grip;
         RPUtlVec3 bat = tip - grip;
-        f32 t = Clamp(nw4r::math::VEC3Dot(&toBall, &bat) / mpBat->mLengthSq,
-                      0.0f, 1.0f);
+        f32 lengthSq = mpBat->mLengthSq;
+        f32 t = Clamp(nw4r::math::VEC3Dot(&toBall, &bat) / lengthSq, 0.0f, 1.0f);
 
         RPUtlVec3 point = grip + bat * t;
         RPUtlVec3 normal = rPos - point;
         nw4r::math::VEC3Normalize(&normal, &normal);
 
-        if (distance <
-                radius + (sRadiusGrip + t * (sRadiusTip - sRadiusGrip)) &&
+        f32 max = radius + (sRadiusGrip + t * (sRadiusTip - sRadiusGrip));
+        if (distance < max &&
             nw4r::math::VEC3Dot(&normal, &rVel) < 0.0f) {
             RPUtlVec3 lastGrip;
             RPUtlVec3 lastTip;
@@ -1307,7 +1307,9 @@ bool RPBsbBatter::CheckHit(f32 step, const RPUtlVec3& rPos,
             RPUtlVec3 gripVel = grip - lastGrip;
             RPUtlVec3 tipVel = tip - lastTip;
             RPUtlVec3 toPoint = point - grip;
-            f32 ratio = nw4r::math::VEC3Len(&toPoint) / mpBat->mLength;
+            // The original keeps the length in the register of the radius
+            radius = mpBat->mLength;
+            f32 ratio = nw4r::math::VEC3Len(&toPoint) / radius;
             f32 power = GetHitPower(ratio);
 
             RPUtlVec3 batVel;
@@ -1323,19 +1325,19 @@ bool RPBsbBatter::CheckHit(f32 step, const RPUtlVec3& rPos,
                 batVel *= sEarlyScale2;
             }
 
-            batVel *= sPowerMin + mpCtrl->GetPower() * (sPowerMax - sPowerMin);
+            f32 swing = mpCtrl->GetPower();
+            batVel *= sPowerMin + swing * (sPowerMax - sPowerMin);
 
+            f32 y = rPos.y;
             f32 scale;
-            if (rPos.y > sHeightMax) {
+            if (y > sHeightMax) {
                 scale = sHeightScaleMax;
-            } else if (rPos.y > sHeightMiddle) {
-                scale = 1.0f + (sHeightScaleMax - 1.0f) *
-                                   ((rPos.y - sHeightMiddle) /
-                                    (sHeightMax - sHeightMiddle));
-            } else if (rPos.y > sHeightMin) {
-                scale = sHeightScaleMin + (1.0f - sHeightScaleMin) *
-                                              ((rPos.y - sHeightMin) /
-                                               (sHeightMiddle - sHeightMin));
+            } else if (y > sHeightMiddle) {
+                f32 t = (y - sHeightMiddle) / (sHeightMax - sHeightMiddle);
+                scale = 1.0f + (sHeightScaleMax - 1.0f) * t;
+            } else if (y > sHeightMin) {
+                f32 t = (y - sHeightMin) / (sHeightMiddle - sHeightMin);
+                scale = sHeightScaleMin + (1.0f - sHeightScaleMin) * t;
             } else {
                 scale = sHeightScaleMin;
             }
