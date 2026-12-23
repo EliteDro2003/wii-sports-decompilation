@@ -12,8 +12,9 @@
 #include <Pack/RPSports/RPGolScene/RPGolMath.h>
 #include <Pack/RPSports/RPGolScene/RPGolPlayerManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolResourceManager.h>
-#include <Pack/RPSports/RPGolScene/RPGolRumble.h>
 #include <Pack/RPSports/RPGolScene/RPGolSound.h>
+// NOTE: The order of these two sets the order of the vtables
+#include <Pack/RPSports/RPGolScene/RPGolRumble.h>
 #include <Pack/RPSports/RPGolScene/RPGolSwing.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlInline.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlMtx2.h>
@@ -212,6 +213,8 @@ void RPGolBall::InitTables() {
     sBounce[16] = 0.001f;
     fn_802AA6B0();
 }
+
+RPGolBall::Contact::Contact() : attr(0), normal(RPGolUtlVec::Y) {}
 
 RPGolBall::RPGolBall(bool simulated) : mContacts(4) {
     mIsSimulated = simulated;
@@ -558,6 +561,54 @@ void RPGolBall::CalcSwing() {
     }
 }
 
+static inline f32 GetMinHeight(const RPGolKColManager* pKCol) {
+    return reinterpret_cast<const RPGolKColManagerView*>(pKCol)->minHeight;
+}
+
+static inline void StartSplash(const RPGolVec3& rPos) {
+    RPGolEffect effect("Gol_ikepocha", rPos);
+}
+
+/**
+ * @brief Smallest and largest components of a set of vectors
+ */
+struct VecRange {
+    VecRange() : min(0.0f, 0.0f, 0.0f), max(0.0f, 0.0f, 0.0f) {}
+
+    void Add(const RPGolVec3& rVec) {
+        nw4r::math::VEC3Maximize(&max, &rVec, &max);
+        nw4r::math::VEC3Minimize(&min, &rVec, &min);
+    }
+
+    RPGolVec3 min;
+    RPGolVec3 max;
+};
+
+/**
+ * @brief Smallest and largest of a set of values
+ */
+struct FloatRange {
+    FloatRange() {
+        max = 0.0f;
+        min = 0.0f;
+    }
+
+    f32 GetSum() const {
+        return min + max;
+    }
+
+    void Add(f32 value) {
+        if (value < min) {
+            min = value;
+        } else if (value > max) {
+            max = value;
+        }
+    }
+
+    f32 min;
+    f32 max;
+};
+
 inline BOOL RPGolBall::HitTarget(BOOL last) {
     RPGolVec3 normal;
     int part;
@@ -898,25 +949,26 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
         maxAttr = 14;
     }
 
-    RPGolVec3 normalMin(0.0f, 0.0f, 0.0f);
-    RPGolVec3 normalMax(0.0f, 0.0f, 0.0f);
-    RPGolVec3 posMin(0.0f, 0.0f, 0.0f);
-    RPGolVec3 posMax(0.0f, 0.0f, 0.0f);
-    RPGolVec3 velMin(0.0f, 0.0f, 0.0f);
-    RPGolVec3 velMax(0.0f, 0.0f, 0.0f);
-    f32 impactMax = 0.0f;
-    f32 impactMin = 0.0f;
+    VecRange normals;
+    VecRange pushes;
+    VecRange vels;
+    FloatRange impacts;
+    RPGolVec3 push;
+    RPGolVec3 along;
+    RPGolVec3 across;
     RPGolVec3 normal;
 
     fn_802A599C(pKCol, *mpPos, 0.5f);
 
+    RPGolVec3 axis(0.0f, 0.0f, 0.0f);
     f32 impactSum = 0.0f;
     f32 impactTop = 0.0f;
-    RPGolVec3 axis(0.0f, 0.0f, 0.0f);
-
     f32 depth;
     u16 attr;
-    while (fn_802A58A8(pKCol, &depth, &normal, &attr, TRUE)) {
+    while (TRUE) {
+        if (!fn_802A58A8(pKCol, &depth, &normal, &attr, TRUE)) {
+            break;
+        }
         if (attr == 0) {
             continue;
         }
@@ -929,7 +981,7 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
                 }
                 mState = EState_Water;
                 if (!mIsSimulated || last) {
-                    RPGolEffect effect("Gol_ikepocha", *mpPos);
+                    StartSplash(*mpPos);
                     PlayBound(7, last, mSpeed);
                 }
                 break;
@@ -951,31 +1003,20 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
             maxAttr = attr;
         }
 
-        nw4r::math::VEC3Maximize(&normalMax, &normal, &normalMax);
-        nw4r::math::VEC3Minimize(&normalMin, &normal, &normalMin);
-
-        RPGolVec3 push;
+        normals.Add(normal);
         nw4r::math::VEC3Scale(&push, &normal, depth);
-        nw4r::math::VEC3Maximize(&posMax, &push, &posMax);
-        nw4r::math::VEC3Minimize(&posMin, &push, &posMin);
+        pushes.Add(push);
 
-        RPGolVec3 along;
-        RPGolVec3 across;
         f32 impact = -Split(mVelocity, normal, &along, &across);
         if (impact < 0.0f) {
             continue;
         }
 
-        if (impact < impactMin) {
-            impactMin = impact;
-        } else if (impact > impactMax) {
-            impactMax = impact;
-        }
+        impacts.Add(impact);
 
         RPGolVec3 cross;
         nw4r::math::VEC3Cross(&cross, &normal, &across);
-        RPGolVec3 part = cross * impact;
-        nw4r::math::VEC3Add(&axis, &axis, &part);
+        axis += cross * impact;
         impactSum += impact;
         if (impact > impactTop) {
             impactTop = impact;
@@ -1002,19 +1043,18 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
             push.y = nw4r::ut::Min(push.y, 0.1f);
         }
         nw4r::math::VEC3Sub(&push, &push, &across);
-        nw4r::math::VEC3Maximize(&velMax, &push, &velMax);
-        nw4r::math::VEC3Minimize(&velMin, &push, &velMin);
+        vels.Add(push);
         mSpin = 0.0f;
         mSideSpin = 0.0f;
     }
 
-    nw4r::math::VEC3Add(mpPos, mpPos, &posMin);
-    nw4r::math::VEC3Add(mpPos, mpPos, &posMax);
-    nw4r::math::VEC3Add(&mVelocity, &mVelocity, &velMin);
-    nw4r::math::VEC3Add(&mVelocity, &mVelocity, &velMax);
+    nw4r::math::VEC3Add(mpPos, mpPos, &pushes.min);
+    nw4r::math::VEC3Add(mpPos, mpPos, &pushes.max);
+    nw4r::math::VEC3Add(&mVelocity, &mVelocity, &vels.min);
+    nw4r::math::VEC3Add(&mVelocity, &mVelocity, &vels.max);
 
     if (impactSum > 0.0f) {
-        nw4r::math::VEC3Scale(&axis, &axis, 1.0f / (impactSum * 0.5f));
+        axis *= 1.0f / (impactSum / 2.0f);
         f32 t = RPGolUtlInline::Clamp(
             RPGolUtlInline::Map(impactTop, 0.0f, 0.25f, 0.07f, 1.0f), 0.07f,
             1.0f);
@@ -1023,20 +1063,20 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
 
     if (mState == EState_Water) {
         mVelocity.x *= 0.96f;
-        mVelocity.z *= 0.96f;
         mVelocity.y *= 0.97f;
+        mVelocity.z *= 0.96f;
     }
 
     if (count > 0) {
         if (count > 1) {
-            nw4r::math::VEC3Add(&normal, &normalMin, &normalMax);
+            nw4r::math::VEC3Add(&normal, &normals.min, &normals.max);
             if (RPGolUtlVec::Normalize(normal, &normal) == 0.0f) {
                 normal = RPGolUtlVec::Y;
             }
         }
 
         unk14B = true;
-        f32 impact = impactMin + impactMax;
+        f32 impact = impacts.GetSum();
         PlayBound(maxAttr, last, impact);
 
         if ((!mIsSimulated || last) && impact > 0.05f && mState != EState_Water) {
@@ -1091,9 +1131,7 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
     }
 
     if (mState == EState_Normal &&
-        mpPos->y < reinterpret_cast<const RPGolKColManagerView*>(
-                       RPGolKColManager::GetInstance())->minHeight -
-                       100.0f) {
+        mpPos->y < GetMinHeight(RPGolKColManager::GetInstance()) - 100.0f) {
         maxAttr = 4;
         Stop();
     }
@@ -1119,6 +1157,9 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
     }
 }
 
+// NOTE: Not matching. The original passes both colors in one stack slot, and
+// this version uses two. Tried const, reference and scoped colors, one or two
+// copies of WHITE, a loop and inline helpers.
 void RPGolBall::DrawShadow() {
     nw4r::math::MTX34 mtx;
     RPGolUtlMtx2::MakeFlipMtx(*mpPos, &mtx, 500.0f, 1.0f);
@@ -1165,6 +1206,9 @@ void RPGolBall::Stop() {
     StopImpl(FALSE);
 }
 
+// NOTE: Not matching. Only registers differ: the original keeps the cup in r29
+// and this in r28. Tried about 30 orders of the declarations, getters for the
+// position and forms of RPGolRing::GetLast.
 BOOL RPGolBall::fn_802974B0(RPGolVec3* pPos, u16* pAttr) {
     const RPGolVec3& rCup = fn_80292294(RPGolFieldManager::GetInstance());
 
