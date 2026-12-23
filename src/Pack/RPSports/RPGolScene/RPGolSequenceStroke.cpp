@@ -109,31 +109,31 @@ static inline f32 Pow(f32 base, f32 exp) {
 
 int RPGolSequenceStroke::GetLie(const RPGolBall* pBall) {
     if (pBall->IsOnGreen()) {
-        return 0;
+        return RPGolLayoutArg::ELie_Green;
     }
     if (pBall->mState == RPGolBall::EState_OB) {
-        return 5;
+        return RPGolLayoutArg::ELie_OB;
     }
     if (pBall->mState == RPGolBall::EState_3) {
-        return 5;
+        return RPGolLayoutArg::ELie_OB;
     }
     if (pBall->mState == RPGolBall::EState_Water) {
-        return 6;
+        return RPGolLayoutArg::ELie_Water;
     }
 
     switch (pBall->mAttr) {
     default:
-        return 2;
+        return RPGolLayoutArg::ELie_Fairway;
     case RPGolKColManager::EAttribute_Rough:
-        return 3;
+        return RPGolLayoutArg::ELie_Rough;
     case RPGolKColManager::EAttribute_Bunker:
-        return 4;
+        return RPGolLayoutArg::ELie_Bunker;
     case RPGolKColManager::EAttribute_GreenEdge:
-        return 1;
+        return RPGolLayoutArg::ELie_GreenEdge;
     case RPGolKColManager::EAttribute_OB:
-        return 5;
+        return RPGolLayoutArg::ELie_OB;
     case RPGolKColManager::EAttribute_SandOB:
-        return 5;
+        return RPGolLayoutArg::ELie_OB;
     }
 }
 

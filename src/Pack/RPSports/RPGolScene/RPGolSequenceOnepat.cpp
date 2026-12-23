@@ -370,9 +370,10 @@ void RPGolSequenceOnepat::Retry::Calc() {
  * @brief Gets the score of the training, up to 1000
  */
 static inline int GetScore(const RPGolSequenceOnepat* pSequence) {
-    int score = pSequence->mClearNum * 90;
-    score += pSequence->mBallNum * 10;
-    score += nw4r::ut::Max(50 - RPGolPlayerManager::GetInstance()->GetPracticeNum() * 4, 0);
+    int base = pSequence->mClearNum * 90 + pSequence->mBallNum * 10;
+    int bonus = nw4r::ut::Max(
+        50 - RPGolPlayerManager::GetInstance()->GetPracticeNum() * 4, 0);
+    int score = base + bonus;
     if (score < 0) {
         score = 0;
     } else if (score > 1000) {
@@ -381,6 +382,8 @@ static inline int GetScore(const RPGolSequenceOnepat* pSequence) {
     return score;
 }
 
+// NOTE: Not matching yet. Only the registers of pSequence, score and clearNum
+// differ. The order of the declarations and inline helpers did not fix it.
 void RPGolSequenceOnepat::End::Calc() {
     BeginStep();
 
@@ -459,11 +462,8 @@ void RPGolSequenceOnepat::ShowResult() {
     pArg->SetShotDistance(mDistance);
     pArg->mIsFeet = isOnGreen;
     pArg->mIsOutOfRange = false;
-    int lie = 7;
-    if (isOnGreen) {
-        lie = 0;
-    }
-    pArg->mLie = lie;
+    pArg->mLie =
+        isOnGreen ? RPGolLayoutArg::ELie_Green : RPGolLayoutArg::ELie_None;
     RPGolLayoutManager::GetInstance()->Show(
         RPGolLayoutManager::ELayout_LiePinTA, true);
 }
