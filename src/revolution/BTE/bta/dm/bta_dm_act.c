@@ -61,8 +61,8 @@
    switching and no device information records, so little of the code below
    the #else is shared. */
 
-/* Value of the remote name response timer that is not started for long page
-   timeouts (name is a guess) */
+/* The remote name timer is only started for page timeouts shorter than this
+   (name is a guess) */
 #define BTA_DM_MAX_PAGE_TIMEOUT     30000
 
 static void bta_dm_inq_results_cb (tBTM_INQ_RESULTS *p_inq, UINT8 *p_eir);
@@ -1826,6 +1826,7 @@ static void bta_dm_compress_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 a
 static void bta_dm_rm_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 app_id, BD_ADDR peer_addr)
 {
     UINT8 i, j;
+    UINT8 role;
 
     if (status == BTA_SYS_CONN_OPEN)
     {
@@ -1840,8 +1841,10 @@ static void bta_dm_rm_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 app_id,
                     if (((p_bta_dm_rm_cfg[j].app_id == app_id) || (p_bta_dm_rm_cfg[j].app_id == BTA_ALL_APP_ID))
                         && (p_bta_dm_rm_cfg[j].id == id))
                     {
-                        if (p_bta_dm_rm_cfg[j].cfg > bta_dm_cb.device_list.peer_device[i].pref_role)
-                            bta_dm_cb.device_list.peer_device[i].pref_role = p_bta_dm_rm_cfg[j].cfg;
+                        role = p_bta_dm_rm_cfg[j].cfg;
+
+                        if (role > bta_dm_cb.device_list.peer_device[i].pref_role)
+                            bta_dm_cb.device_list.peer_device[i].pref_role = role;
                         break;
                     }
                 }
