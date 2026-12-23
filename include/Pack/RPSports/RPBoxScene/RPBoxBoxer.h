@@ -181,6 +181,12 @@ public:
         return !(mModeFlags & EFlag_LeftHand);
     }
 
+    // NOTE: Name is a guess (RPBoxPosture).
+    /**
+     * @brief Gets how much both legs follow the motion
+     */
+    f32 GetLegRatio() const;
+
     void StoreReplay(u16 index);
     void ApplyReplay(f32 index);
 
