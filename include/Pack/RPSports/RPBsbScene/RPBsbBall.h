@@ -72,7 +72,7 @@ public:
 
 public:
     EGG::Matrix34f mMtx;       // at 0x0
-    nw4r::math::MTX34 mMtx30;  // at 0x30
+    EGG::Matrix34f mMtx30;     // at 0x30
     RPUtlVec3 mAccel;   // at 0x60
     RPUtlVec3 mVel;     // at 0x6C
     RPUtlVec3 mSpin;    // at 0x78

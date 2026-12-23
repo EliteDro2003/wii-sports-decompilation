@@ -4,8 +4,8 @@
 #include <Pack/RPGraphics/RPGrpShadowTexture.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBatter.h>
-#include <Pack/RPSports/RPBsbScene/RPBsbSoundActor.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbSound3DActor.h>
+#include <Pack/RPSports/RPBsbScene/RPBsbSoundActor.h>
 #include <Pack/RPUtility/RPUtlMath.h>
 #include <Pack/RPUtility/RPUtlShadowDrawer.h>
 #include <egg/gfxe.h>
@@ -50,11 +50,24 @@ static inline f32 Clamp(f32 x, f32 min, f32 max) {
     return x;
 }
 
+static inline void SetVec(nw4r::math::VEC3* pVec, f32 x, f32 y, f32 z) {
+    pVec->x = x;
+    pVec->y = y;
+    pVec->z = z;
+}
+
 static inline void SetColumn(nw4r::math::MTX34* pMtx, int col,
                              const nw4r::math::VEC3& rVec) {
     pMtx->m[0][col] = rVec.x;
     pMtx->m[1][col] = rVec.y;
     pMtx->m[2][col] = rVec.z;
+}
+
+static inline void CopyColumn(const nw4r::math::MTX34& rMtx, int col,
+                              nw4r::math::VEC3* pVec) {
+    pVec->x = rMtx.m[0][col];
+    pVec->y = rMtx.m[1][col];
+    pVec->z = rMtx.m[2][col];
 }
 
 static inline bool IsZero(const nw4r::math::VEC3& rVec) {
@@ -63,9 +76,7 @@ static inline bool IsZero(const nw4r::math::VEC3& rVec) {
 
 void RPBsbBallPhysics::Init() {
     RPUtlMath::Identity(&mMtx);
-    mAccel.x = 0.0f;
-    mAccel.y = sPitchGravity;
-    mAccel.z = 0.0f;
+    SetVec(&mAccel, 0.0f, sPitchGravity, 0.0f);
     mVel.x = mVel.y = mVel.z = 0.0f;
     mSpin.x = mSpin.y = mSpin.z = 0.0f;
     mSpinAcc.x = mSpinAcc.y = mSpinAcc.z = 0.0f;
@@ -97,18 +108,14 @@ void RPBsbBallPhysics::SetPos(const nw4r::math::VEC3& rPos) {
 
 RPUtlVec3 RPBsbBallPhysics::GetPos() const {
     RPUtlVec3 pos;
-    pos.x = mMtx._03;
-    pos.y = mMtx._13;
-    pos.z = mMtx._23;
+    CopyColumn(mMtx, 3, &pos);
     return pos;
 }
 
 void RPBsbBallPhysics::SetFlying() {
     unkAC = true;
     mIsFlying = true;
-    mAccel.x = 0.0f;
-    mAccel.y = sFlyGravity;
-    mAccel.z = 0.0f;
+    SetVec(&mAccel, 0.0f, sFlyGravity, 0.0f);
 }
 
 f32 RPBsbBallPhysics::GetSpeedRatio() const {
@@ -127,9 +134,10 @@ void RPBsbBallPhysics::Calc(f32 step) {
         Move(step);
     }
 
+    f32 max = sTimeMax;
     mTime += step;
-    if (mTime > sTimeMax) {
-        mTime = sTimeMax;
+    if (mTime > max) {
+        mTime = max;
     }
 }
 
@@ -154,7 +162,7 @@ void RPBsbBallPhysics::Move(f32 step) {
     f32 spin = PSVECMag(mSpin);
     f32 speed = PSVECMag(vel);
     RPUtlVec3 pos;
-    pos = GetPos();
+    CopyColumn(mMtx, 3, &pos);
 
     if (speed > 0.001f) {
         RPUtlVec3 force;
@@ -177,14 +185,18 @@ void RPBsbBallPhysics::Move(f32 step) {
             if (y > PSVECMag(flat)) {
                 force.x = force.y = force.z = 0.0f;
             } else {
-                force.x *= sFlyCurveXZ;
-                force.z *= sFlyCurveXZ;
-                force.y *= sFlyCurveY;
+                f32 xz = sFlyCurveXZ;
+                f32 curveY = sFlyCurveY;
+                force.x *= xz;
+                force.z *= xz;
+                force.y *= curveY;
             }
         } else {
-            force.x *= sPitchCurveXZ;
-            force.z *= sPitchCurveXZ;
-            force.y *= sPitchCurveY;
+            f32 xz = sPitchCurveXZ;
+            f32 curveY = sPitchCurveY;
+            force.x *= xz;
+            force.z *= xz;
+            force.y *= curveY;
         }
 
         accel += force;
@@ -252,7 +264,7 @@ RPBsbBall::RPBsbBall()
 RPBsbBall::~RPBsbBall() {}
 
 void RPBsbBall::Create() {
-    mpTailEffect = new RPSysEffect("Bsb_balltail01", 0, 0);
+    mpTailEffect = new RPSysEffect("Bsb_ball_tail01", 0, 0);
     mpPointEffect = new RPSysEffect("Bsb_ballpoint01", 0, 0);
     mpGlowEffect = new RPSysEffect("Bsb_ballglow01", 0, 0);
     mpSound3D = new RPBsbSound3DActor();
@@ -262,8 +274,9 @@ void RPBsbBall::Create() {
 void RPBsbBall::LoadResource() {
     Load(sFileName, sModelName, static_cast<RPUtlResourceManager::EArchive>(0),
          0, 0);
-    mpModel->SetUnk3(12);
-    mpModel->SetUnk4(12);
+    RPGrpModel* pModel = mpModel;
+    pModel->SetUnk3(12);
+    pModel->SetUnk4(12);
     CreateBoundingInfo();
 
     if (mpShadowTexture != NULL) {
@@ -297,25 +310,33 @@ void RPBsbBall::Show() {
     }
 }
 
-static inline void StopEffect(RPSysEffect* pEffect, bool kill) {
-    if (pEffect != NULL) {
-        if (kill) {
-            pEffect->forceKill();
-        } else {
-            pEffect->fade();
-        }
-    }
-}
-
 void RPBsbBall::Hide(bool fade) {
     if (!mIsVisible) {
         return;
     }
 
     mIsVisible = false;
-    StopEffect(mpGlowEffect, fade);
-    StopEffect(mpPointEffect, fade);
-    StopEffect(mpTailEffect, fade);
+    if (mpGlowEffect != NULL) {
+        if (fade) {
+            mpGlowEffect->forceKill();
+        } else {
+            mpGlowEffect->fade();
+        }
+    }
+    if (mpPointEffect != NULL) {
+        if (fade) {
+            mpPointEffect->forceKill();
+        } else {
+            mpPointEffect->fade();
+        }
+    }
+    if (mpTailEffect != NULL) {
+        if (fade) {
+            mpTailEffect->forceKill();
+        } else {
+            mpTailEffect->fade();
+        }
+    }
 }
 
 void RPBsbBall::SetPitch(const RPBsbPitch& rPitch) {
@@ -389,20 +410,22 @@ void RPBsbBall::CalcView() {
     mpGlowEffect->setPos(mEffectPos);
     mpGlowEffect->update();
 
-    if (mpSound3D != NULL && mpPhysics->unkAA && mpPhysics->GetVel().y < 0.05f) {
-        f32 volume = mpPhysics->GetSpeedRatio();
-        switch (mpHit->attribute) {
-        case 3:
-        case 4: {
-            mpSound3D->HoldRoll(26, volume);
-            break;
-        }
+    if (mpSound3D != NULL && mpPhysics->unkAA) {
+        if (mpPhysics->GetVel().y < 0.05f) {
+            f32 volume = mpPhysics->GetSpeedRatio();
+            switch (mpHit->attribute) {
+            case 3:
+            case 4: {
+                mpSound3D->HoldRoll(26, volume);
+                break;
+            }
 
-        case 6:
-        case 7: {
-            mpSound3D->HoldRoll(25, volume);
-            break;
-        }
+            case 6:
+            case 7: {
+                mpSound3D->HoldRoll(25, volume);
+                break;
+            }
+            }
         }
     }
 
@@ -505,29 +528,29 @@ void RPBsbBall::SetHitEffect(bool on) {
 }
 
 void RPBsbBall::DrawShadow() {
-    if (!mIsVisible || mpPhysics->mIsHeld) {
-        return;
+    if (mIsVisible && !mpPhysics->mIsHeld) {
+        RPUtlShadowDrawer shadow;
+        shadow.mLocalMtx = sShadowMtx;
+        RPUtlVec3 pos = mpPhysics->GetPos();
+        pos.y = 0.0f;
+        SetColumn(&shadow.mLocalMtx, 3, pos);
+        shadow.mColor = sShadowColor;
+
+        EGG::DrawGX::BeginDrawShadowVolume(0);
+        EGG::DrawGX::SetVtxState(EGG::DrawGX::VTXTYPE_CYLINDER);
+        GXSetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_NOOP);
+        GXSetCullMode(GX_CULL_BACK);
+        shadow.drawShadow();
+        GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ONE, GX_BL_ONE, GX_LO_NOOP);
+        GXSetCullMode(GX_CULL_FRONT);
+        shadow.drawShadow();
     }
-
-    RPUtlShadowDrawer shadow;
-    shadow.mLocalMtx = sShadowMtx;
-    RPUtlVec3 pos = mpPhysics->GetPos();
-    pos.y = 0.0f;
-    SetColumn(&shadow.mLocalMtx, 3, pos);
-    shadow.mColor = sShadowColor;
-
-    EGG::DrawGX::BeginDrawShadowVolume(0);
-    EGG::DrawGX::SetVtxState(EGG::DrawGX::VTXTYPE_CYLINDER);
-    GXSetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_NOOP);
-    GXSetCullMode(GX_CULL_BACK);
-    shadow.drawShadow();
-    GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ONE, GX_BL_ONE, GX_LO_NOOP);
-    GXSetCullMode(GX_CULL_FRONT);
-    shadow.drawShadow();
 }
 
 RPUtlVec3 RPBsbBallPhysics::GetVel() const {
-    return mVel;
+    RPUtlVec3 vel;
+    vel = mVel;
+    return vel;
 }
 
 void RPBsbBall::CollideBall(RPBsbBall* pOther) {
@@ -536,31 +559,30 @@ void RPBsbBall::CollideBall(RPBsbBall* pOther) {
     RPBsbBallPhysics* pPhysics = mpPhysics;
     RPBsbBallPhysics* pOtherPhysics = pOther->mpPhysics;
 
-    if (!mIsVisible || !pOther->mIsVisible) {
-        return;
-    }
+    if (mIsVisible && pOther->mIsVisible) {
+        RPUtlVec3 pos = pPhysics->GetPos();
+        RPUtlVec3 otherPos = pOtherPhysics->GetPos();
+        RPUtlVec3 vel = pPhysics->GetVel();
+        RPUtlVec3 otherVel = pOtherPhysics->GetVel();
 
-    RPUtlVec3 pos = pPhysics->GetPos();
-    RPUtlVec3 otherPos = pOtherPhysics->GetPos();
-    RPUtlVec3 vel = pPhysics->GetVel();
-    RPUtlVec3 otherVel = pOtherPhysics->GetVel();
+        RPUtlVec3 diff = otherPos - pos;
+        if (PSVECMag(diff) < radius + otherRadius) {
+            RPUtlVec3 dir = pos - otherPos;
+            RPUtlVec3 otherDir = otherPos - pos;
 
-    if (PSVECMag(otherPos - pos) < radius + otherRadius) {
-        RPUtlVec3 dir = pos - otherPos;
-        RPUtlVec3 otherDir = otherPos - pos;
+            RPUtlVec3 hit = RPUtlMath::Project(vel, dir);
+            RPUtlVec3 rest = vel - hit;
+            RPUtlVec3 otherHit = RPUtlMath::Project(otherVel, otherDir);
+            RPUtlVec3 otherRest = otherVel - otherHit;
 
-        RPUtlVec3 hit = RPUtlMath::Project(vel, dir);
-        RPUtlVec3 rest = vel - hit;
-        RPUtlVec3 otherHit = RPUtlMath::Project(otherVel, otherDir);
-        RPUtlVec3 otherRest = otherVel - otherHit;
-
-        f32 dot = nw4r::math::VEC3Dot(&vel, &dir);
-        f32 otherDot = nw4r::math::VEC3Dot(&otherVel, &otherDir);
-        if (dot < 0.0f || otherDot < 0.0f) {
-            pPhysics->mVel = rest + otherHit;
-            pPhysics->SetSpin(dir, 1.0f);
-            pOtherPhysics->mVel = otherRest + hit;
-            pOtherPhysics->SetSpin(otherDir, 1.0f);
+            f32 dot = nw4r::math::VEC3Dot(&vel, &dir);
+            f32 otherDot = nw4r::math::VEC3Dot(&otherVel, &otherDir);
+            if (dot < 0.0f || otherDot < 0.0f) {
+                pPhysics->mVel = rest + otherHit;
+                pPhysics->SetSpin(dir, 1.0f);
+                pOtherPhysics->mVel = otherRest + hit;
+                pOtherPhysics->SetSpin(otherDir, 1.0f);
+            }
         }
     }
 }
