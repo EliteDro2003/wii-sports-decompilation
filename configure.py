@@ -908,7 +908,7 @@ config.libs = [
             Object(NonMatching, "MSL/math_api.c"),
             Object(Matching, "MSL/misc_io.c"),
             Object(NonMatching, "MSL/printf.c"),
-            Object(NonMatching, "MSL/rand.c"),
+            Object(Matching, "MSL/rand.c"),
             Object(NonMatching, "MSL/scanf.c"),
             Object(Matching, "MSL/string.c"),
             Object(NonMatching, "MSL/strtold.c"),
