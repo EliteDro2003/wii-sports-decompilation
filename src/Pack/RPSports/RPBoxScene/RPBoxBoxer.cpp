@@ -1,10 +1,11 @@
+#include <Pack/RPSports/RPBoxScene/RPBoxBoxer.h>
+
 #include <Pack/RPGraphics/RPGrpRenderer.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxArm.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxAvoid.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBallManager.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBlendMgr.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBodyPart.h>
-#include <Pack/RPSports/RPBoxScene/RPBoxBoxer.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxCameraNormal.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxCombination.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxCondition.h>
@@ -186,6 +187,8 @@ inline void SetVec(nw4r::math::VEC3* pVec, const nw4r::math::_VEC3& rValue) {
     pVec->y = rValue.y;
     pVec->z = rValue.z;
 }
+
+RPBoxBoxer::~RPBoxBoxer() {}
 
 void RPBoxBoxer::VF_0xC() {
     unk1BC = 10;
@@ -1316,6 +1319,8 @@ inline f32 ToFrames(u32 num) {
     return num * RP_DEBUG_STUB_7::GetFrameStep();
 }
 
+void RPBoxBodyPart::VF_0x14() {}
+
 // NOTE: Not matching: case 32 keeps its result in another register.
 bool RPBoxBoxer::IsAction(int action) {
     switch (action) {
@@ -1865,8 +1870,6 @@ void RPBoxBodyPart::Reset() {
     unk5C = 8;
 }
 
-void RPBoxBodyPart::VF_0x14() {}
-
 void RPBoxBodyPart::Calc() {
     mShakeMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
@@ -2090,6 +2093,8 @@ inline void RPBoxHead::Collider::SetKind(int kind) {
     static_cast<RPBoxColliderInfo*>(mpUserData)->part =
         static_cast<u8>(kind);
 }
+
+RPBoxHead::RPBoxHead(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
 
 void RPBoxHead::LoadResource() {
     unk140 = new RPUtlRigid();
@@ -2493,6 +2498,8 @@ inline f32 GetStartTurn(const RPBoxBoxer* pBoxer) {
     }
     return 0.0f;
 }
+
+inline RPBoxBody::RPBoxBody(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
 
 void RPBoxBody::LoadResource() {
     nw4r::math::_VEC3 lean = {0.5f, 2.0f, 0.5f};
@@ -4720,6 +4727,8 @@ inline void LowerBlendRatio(RPBoxBodyPart* pPart, f32 ratio) {
     }
 }
 
+RPBoxBlendMgr::RPBoxBlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
+
 // TODO: 32 instructions differ: the original adds the offset of mpArms before
 // the index, and one more register is in use from the start. 7 forms tried.
 void RPBoxBlendMgr::Calc() {
@@ -4968,4 +4977,9 @@ void RPBoxBlendMgr::Calc() {
         break;
     }
     }
+}
+
+void RPBoxBodyPart::SetBlendRatio(f32 ratio) {
+    mComplementer.mMode = RPBoxMtxComplementer::EMode_Lerp;
+    mComplementer.mRatio = ratio;
 }

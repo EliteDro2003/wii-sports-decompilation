@@ -5,7 +5,6 @@
 #include <nw4r/math.h>
 
 #include <Pack/RPUtility/RP_DEBUG_STUB_6.h>
-#include <Pack/RPSports/RPBoxScene/RPBoxBodyPart.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
 
 //! @addtogroup rp_box
@@ -82,6 +81,18 @@ struct RPBoxArmInput {
     u32 flags;             // at 0xC
     u8 unk10;              // at 0x10
     f32 power;             // at 0x14
+};
+
+/**
+ * @brief Settings of the rigid body of a part
+ */
+struct RPBoxRigidParam {
+    f32 mass;               // at 0x0
+    nw4r::math::_VEC3 size; // at 0x4, for the inertia
+    f32 spring;             // at 0x10
+    f32 damping;            // at 0x14
+    f32 angRate;            // at 0x18, how much the spring turns the part
+    f32 gravity;            // at 0x1C
 };
 
 /**
@@ -176,7 +187,7 @@ public:
 
 public:
     RPBoxBoxer(int no);
-    // Implicit destructor, at 0x8
+    virtual ~RPBoxBoxer(); // at 0x8
 
     virtual void VF_0xC();  // at 0xC
     virtual void VF_0x10(); // at 0x10
@@ -494,5 +505,9 @@ public:
 };
 
 //! @}
+
+// Not at the top: the order of the virtual tables shows that the original
+// declares the boxer before its body parts.
+#include <Pack/RPSports/RPBoxScene/RPBoxBodyPart.h>
 
 #endif

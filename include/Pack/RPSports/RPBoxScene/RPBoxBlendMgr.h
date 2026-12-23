@@ -42,7 +42,7 @@ public:
     enum EState { EState_None, EState_Play, EState_End };
 
 public:
-    RPBoxBlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
+    RPBoxBlendMgr(RPBoxBoxer* pBoxer);
 
 private:
     RPBoxBoxer* mpBoxer;              // at 0x0

@@ -2,6 +2,7 @@
 #define RP_SPORTS_BOX_BODY_PART_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPSports/RPBoxScene/RPBoxBoxer.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxMtxComplementer.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
@@ -26,18 +27,6 @@ class RPBoxSpring;
 struct RPBoxPose {
     nw4r::math::VEC3 pos;  // at 0x0
     nw4r::math::MTX34 mtx; // at 0xC
-};
-
-/**
- * @brief Settings of the rigid body of a part
- */
-struct RPBoxRigidParam {
-    f32 mass;               // at 0x0
-    nw4r::math::_VEC3 size; // at 0x4, for the inertia
-    f32 spring;             // at 0x10
-    f32 damping;            // at 0x14
-    f32 angRate;            // at 0x18, how much the spring turns the part
-    f32 gravity;            // at 0x1C
 };
 
 /**
@@ -115,10 +104,7 @@ public:
     /**
      * @brief Sets how much of the simulation the part keeps
      */
-    virtual void SetBlendRatio(f32 ratio) { // at 0x48
-        mComplementer.mMode = RPBoxMtxComplementer::EMode_Lerp;
-        mComplementer.mRatio = ratio;
-    }
+    virtual void SetBlendRatio(f32 ratio); // at 0x48
     /**
      * @brief Slows the rigid body down and advances it
      */
@@ -223,7 +209,7 @@ public:
     };
 
 public:
-    RPBoxHead(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
+    RPBoxHead(RPBoxBoxer* pBoxer);
     virtual ~RPBoxHead(); // at 0x8
 
     virtual void LoadResource();
@@ -382,7 +368,7 @@ public:
     };
 
 public:
-    RPBoxBody(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
+    RPBoxBody(RPBoxBoxer* pBoxer);
     virtual ~RPBoxBody(); // at 0x8
 
     virtual void LoadResource();
