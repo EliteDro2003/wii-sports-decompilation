@@ -16,6 +16,10 @@
 struct RPGolVec2 : public nw4r::math::VEC2 {
     RPGolVec2() {}
     RPGolVec2(f32 fx, f32 fy) : nw4r::math::VEC2(fx, fy) {}
+    RPGolVec2(const RPGolVec2& rVec) {
+        x = rVec.x;
+        y = rVec.y;
+    }
     ~RPGolVec2() {}
 
     f32 LenSq() const {
@@ -30,6 +34,9 @@ struct RPGolVec2 : public nw4r::math::VEC2 {
         return x * rRhs.x + y * rRhs.y;
     }
 
+    RPGolVec2 operator-() const {
+        return RPGolVec2(-x, -y);
+    }
     RPGolVec2 operator+(const RPGolVec2& rRhs) const {
         return RPGolVec2(x + rRhs.x, y + rRhs.y);
     }

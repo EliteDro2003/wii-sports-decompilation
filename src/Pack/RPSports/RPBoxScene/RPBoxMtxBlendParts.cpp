@@ -34,7 +34,7 @@ void RPBoxMtxBlendArm::LoadResource() {
 
 RPBoxMtxBlendArm::RPBoxMtxBlendArm() : RPBoxMtxBlend(EMode_Clamp) {}
 
-void RPBoxMtxBlendLoop::CalcLoop() {
+void RPBoxMtxBlendLoop::CalcLoop(const RPBoxArm* /* pArm */) {
     RPBoxMtxBlend::Calc(0.0f);
 }
 

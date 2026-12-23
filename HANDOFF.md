@@ -299,6 +299,12 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 
 Newest first. One entry per working session: what changed, what's next.
 
+- **2026-12-22 (parallel agents, all scenes)**
+  - Many agents worked at once, one worktree each under `.sync/` (git-ignored). Matched code went from 59.35% to 71.66%, linked code from 47.49% to 55.71%. Every merge passed the hash check with no function lost or worse. Nothing is pushed.
+  - The session stopped at a usage limit with eleven agents unfinished. Their work is on the branches `t2/<name>` and partly uncommitted in `.sync/<name>`: `bsbball`, `bsbjdg`, `bsbcam` (Baseball), `boxsnd`, `boxmain`, `boxleg`, `boxbody`, `boxmove` (Boxing), `golseq`, `golrest` (Golf, `golrest` has no commits), `near` (shared code). It is unreviewed and unmerged. Look at `git status` in each worktree first, and do not remove these worktrees.
+  - `.sync/notes.md` has the results, the merge notes marked PENDING, class maps and new MWCC habits. `.sync/brief.md` is the agent brief. `.sync/integrate.sh` merges and checks a branch, `.sync/land.sh` moves `master` after a pass.
+  - Not done yet: ROADMAP ticks, the new habits in `docs/matching.md`, the README tracker, the snapshot sections above, and removal of finished worktrees.
+
 - **2026-12-22 (search visibility)**
   - Rewrote the README introduction, added a FAQ, a documentation table and a disclaimer, and gave the guides descriptive titles. The README tracker is filled in by `tools/readme_progress.py`.
   - Set the GitHub description and topics. Fixed six broken links that came from the upstream template.

@@ -133,6 +133,14 @@ public:
     RPGrpScreen* GetMainScreen() const {
         return mpMainScreen;
     }
+    // NOTE: Name is a guess.
+    RPGrpScreen* GetMapScreen() const {
+        return mpMapScreen;
+    }
+    // NOTE: Name is a guess.
+    RPGrpScreen* GetBase2Screen() const {
+        return mpBase2Screen;
+    }
     RPGrpScreen* GetSmallScreen() const {
         return mpSmallScreen;
     }

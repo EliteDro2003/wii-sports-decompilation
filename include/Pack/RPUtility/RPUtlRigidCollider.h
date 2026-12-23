@@ -68,11 +68,6 @@ public:
     void CollideKcl(const nw4r::math::VEC3& rPos, const f32& rRadius,
                     RPUtlKclOwner* pOwner);
 
-    /**
-     * @brief Clears the hit state from the last test
-     */
-    void ClearHit();
-
     void SetPos(const nw4r::math::VEC3& rPos) {
         mPos.x = rPos.x;
         mPos.y = rPos.y;
@@ -90,22 +85,40 @@ public:
 
 public:
     u8 mFlags;                    // at 0x0
+    u8 unk1;                      // at 0x1
     s32 mType;                    // at 0x4
     nw4r::math::VEC3 mPos;        // at 0x8
     nw4r::math::VEC3 mExtent;     // at 0x14
     s32 mState;                   // at 0x20
     nw4r::math::VEC3 mPush;       // at 0x24
     nw4r::math::VEC3 mPushOther;  // at 0x30
-    char unk3C[0x44 - 0x3C];      // at 0x3C
+    char unk3C[0x40 - 0x3C];      // at 0x3C
+    void* mpUserData;             // at 0x40
     f32 mRadius;                  // at 0x44
     char unk48[0x5C - 0x48];      // at 0x48
 
     // The vtable pointer follows the data members, at 0x5C
 
 public:
+    RPUtlCollider() : mFlags(0), unk1(1), mType(EType_None) {
+        mPos.x = 0.0f;
+        mPos.y = 0.0f;
+        mPos.z = 0.0f;
+        mExtent.x = 0.0f;
+        mExtent.y = 0.0f;
+        mExtent.z = 0.0f;
+        mPush.x = mPush.y = mPush.z = mPushOther.x = mPushOther.y =
+            mPushOther.z = 0.0f;
+        mpUserData = NULL;
+    }
     virtual ~RPUtlCollider(); // at 0x8
-    virtual void VF_0xC();    // at 0xC
-    virtual void Reset();     // at 0x10
+
+    virtual void VF_0xC() {} // at 0xC
+
+    /**
+     * @brief Clears the hit state from the last test
+     */
+    virtual void ClearHit(); // at 0x10
     virtual void OnSeparate(nw4r::math::VEC3* pDiff,
                             nw4r::math::VEC3* pGap); // at 0x14
 
@@ -122,6 +135,15 @@ public:
     // A plane collider keeps its normal where a sphere keeps its radius
     nw4r::math::VEC3* GetPlaneNormal() {
         return reinterpret_cast<nw4r::math::VEC3*>(&mRadius);
+    }
+
+    /**
+     * @brief Gets the sum of the pushes from both sides
+     */
+    void GetPush(nw4r::math::VEC3* pPush) const {
+        pPush->x = mPush.x + mPushOther.x;
+        pPush->y = mPush.y + mPushOther.y;
+        pPush->z = mPush.z + mPushOther.z;
     }
 
     void AddPush(const nw4r::math::VEC3* pNormal, f32 scale) {
@@ -149,6 +171,11 @@ public:
         }
     }
 };
+
+// Inline, but outside of the class: it has to stay the first virtual function
+// that is not inline in the class. Otherwise the unit of ClearHit gets the
+// vtable, which is weak in the original.
+inline RPUtlCollider::~RPUtlCollider() {}
 
 /**
  * @brief Rigid body that carries a set of collision spheres
@@ -232,13 +259,38 @@ public:
 
     void ResetPushScale(int idx);
 
-private:
+    // NOTE: Name is a guess (RPBoxSandbag).
+    /**
+     * @brief Creates the collider of every sphere
+     *
+     * @tparam TCollider Collider class
+     * @param pOwner Object that the colliders report to
+     */
+    template <typename TCollider, typename TOwner>
+    void CreateColliders(TOwner* pOwner);
+
+    const nw4r::math::VEC3& GetSpherePos(u8 idx) const {
+        return mpSpheres[idx].pCollider->mPos;
+    }
+
+public:
     u8 mSphereNum;            // at 0xE8
     Sphere* mpSpheres;        // at 0xEC
     nw4r::math::VEC3 mPushMin; // at 0xF0
     nw4r::math::VEC3 mPushMax; // at 0xFC
     bool mIsHit;              // at 0x108
 };
+
+template <typename TCollider, typename TOwner>
+void RPUtlRigidCollider::CreateColliders(TOwner* pOwner) {
+    for (int i = 0; i < mSphereNum; i++) {
+        mpSpheres[i].pCollider = new TCollider(this, pOwner, i);
+        mpSpheres[i].pCollider->mpUserData = reinterpret_cast<void*>(i);
+        mpSpheres[i].pCollider->VF_0xC();
+        SetSphere(static_cast<u8>(i), nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
+                  0.0f);
+    }
+}
 
 //! @}
 

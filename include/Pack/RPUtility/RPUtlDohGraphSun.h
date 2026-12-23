@@ -53,6 +53,21 @@ public:
         return mpEntries[idx];
     }
 
+    // NOTE: Names are guesses (RPGolFieldManager)
+    void SetSunSize(f32 size) {
+        mSunSize = size;
+    }
+    void SetLensScale(f32 scale) {
+        mLensScale = scale;
+    }
+    void SetLensDepth(f32 scale, f32 min) {
+        mLensDepthScale = scale;
+        mLensDepthMin = min;
+    }
+    void SetConeScale(f32 scale) {
+        mConeScale = scale;
+    }
+
 private:
     u8 mViewNum;                 // at 0x4
     Entry* mpEntries;            // at 0x8
