@@ -528,7 +528,7 @@ def main():
     s.add_argument("--time", type=float, default=300, help="seconds to search")
     s.add_argument("--seed", type=int, default=1)
     s.add_argument("--no-flips", action="store_true", help="do not change const and parameter types")
-    s.add_argument("--start", metavar="FILE", help="start from this body (as written by --save)")
+    s.add_argument("--start", metavar="FILE", help="start from this body (preprocessed text, as written by --save)")
     s.add_argument("--save", metavar="FILE", help="write the best body to this file")
     s.set_defaults(func=cmd_permute)
 

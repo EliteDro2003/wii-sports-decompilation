@@ -184,10 +184,8 @@ class Unit:
         stem = os.path.basename(self.unit)
         sources = []
         for i, text in enumerate(texts):
-            sub = os.path.join(folder, f"v{i}")
-            os.makedirs(sub, exist_ok=True)
             # The static initializer is named after the file, so keep its name.
-            path = os.path.join(sub, stem + ".cpp") if len(texts) == 1 else os.path.join(folder, f"v{i}.cpp")
+            path = os.path.join(folder, stem + ".cpp" if len(texts) == 1 else f"v{i}.cpp")
             with open(path, "w", encoding="cp932", newline="\n") as f:
                 f.write(text)
             sources.append(path)
@@ -901,6 +899,29 @@ class Changer:
                     continue
                 yield self.set(path, b[:i] + (first, ("expr", ("assign", e[1] + "=", x, e[3]))) + b[i + 1:])
 
+    def do_dead(self) -> Iterator[Site]:
+        """A store that the next one overwrites. The compiler drops it only after it has ordered the code."""
+        bases = list(dict.fromkeys(n[2] for _, n in self.nodes if n[0] == "member" and n[1] == "." and
+                                   n[2][0] in ("atom", "member", "index")))
+        for path, b in self.blocks:
+            done = None
+            for i in range(1, len(b)):
+                s = b[i]
+                if s[0] != "expr" or s[1][0] != "assign" or s[1][1] != "=":
+                    done = None
+                    continue
+                to = s[1][2]
+                if to[0] == "member" and to[1] == "." and to[2] != done:
+                    done = to[2]  # copy a whole struct before the stores to its members
+                    for e in bases:
+                        if e != done:
+                            copy = ("expr", ("assign", "=", done, e))
+                            yield lambda c=copy, i=i, b=b, path=path: put(self.tree, path, b[:i] + (c,) + b[i:])
+                elif to[0] != "member" or to[1] != ".":
+                    done = None
+                if not self.scope.clash(self.scope.effects(s[1][3])[0], self.scope.effects(s)[1]):
+                    yield self.set(path, b[:i] + (("expr", ("assign", "=", to, ("atom", "0"))),) + b[i:])
+
     def do_wrap(self) -> Iterator[Site]:
         """A value as the result of an inline function, and back."""
         for path, n in self.nodes:
@@ -1125,7 +1146,7 @@ class Changer:
 
 WEIGHTS = {"move": 5, "split": 3, "join": 2, "sink": 1, "extract": 6, "inline": 3, "type": 5, "refptr": 2,
            "operands": 4, "compound": 2, "half": 1, "test": 2, "cond": 2, "branch": 2, "result": 1, "loop": 2,
-           "getter": 3, "vector": 1, "steps": 1, "wrap": 1}
+           "getter": 3, "vector": 1, "steps": 1, "wrap": 1, "dead": 2}
 NOT_IN_C = ("refptr", "wrap", "vector", "getter")
 
 
@@ -1272,6 +1293,7 @@ class Search:
 
         with_body = [(f, s) for f in flips.functions.values() for s in f.sites if s.body]
         mine = [(f, s) for f, s in with_body if flips.is_function(f, self.key[0])]
+        mine = [m for m in mine if m[0].cls] or mine
         if not mine:
             raise SystemExit("the function is not in the preprocessed text")
         mine.sort(key=lambda x: x[1].close)
@@ -1485,6 +1507,7 @@ class Search:
                 if better and verbose:
                     print(f"   [{self.clock():5.0f} s] {r.raw} lines, {r.masked} masked, but it breaks: "
                           f"{', '.join(lost[:4])}", flush=True)
+                    self.show(r.state)
             r.cost += 1000
             return
         with self.lock:
@@ -1498,7 +1521,7 @@ class Search:
     def clock(self) -> float:
         return time.time() - self.started
 
-    def run(self, seconds: float, batch: int = 28):
+    def run(self, seconds: float, batch: int = 48):
         self.started = time.time()
         end = self.started + seconds
         singles = self.singles()
@@ -1571,7 +1594,8 @@ class Search:
         if first is None:  # a form given by the user
             first = self.score([self.base], os.path.join(self.tmp, "job0"))[0]
             if first is None:
-                raise SystemExit("the given start does not compile")
+                raise SystemExit("the given start does not compile. It must be preprocessed text as --save writes it: "
+                                 "macros and constants from #define are not known here")
             self.top = first
         self.base_raw = (first.raw, first.masked, first.cost)
         threads = [threading.Thread(target=work, args=(n,), daemon=True) for n in range(self.jobs)]
@@ -1584,14 +1608,17 @@ class Search:
                 end = time.time() + 30
         self.seconds = self.clock()
 
+    def show(self, state: State):
+        for l in list(unified_diff(self.lines0, self.lines(state), "now", "best", n=2, lineterm=""))[2:]:
+            print("   " + l, flush=True)
+
     def report(self):
         top = self.top
         print(f"\nBest: {top.raw} lines differ, {top.masked} with registers masked"
               f"{'  MATCH' if top.raw == 0 else ''}. Changes: {' '.join(top.state.how) or 'none'}")
         for i in top.state.flips:
             print(f"   declaration: {self.flips[i].label} (effect on other functions not checked)")
-        for l in list(unified_diff(self.lines0, self.lines(top.state), "now", "best", n=2, lineterm=""))[2:]:
-            print("   " + l)
+        self.show(top.state)
         rate = self.tried / max(self.seconds, 1)
         print(f"{self.tried} variants in {self.seconds:.0f} s ({rate:.0f} per second, {self.how}, "
               f"{len(self.text) // 1024} KB): {self.failed} did not compile, {self.same} gave the same code")

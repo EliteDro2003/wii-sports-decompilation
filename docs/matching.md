@@ -47,13 +47,15 @@ It changes the body at random in ways that should keep its meaning, and goes on 
 
 - Give the full symbol when a name has overloads.
 - `--helper [Class::]Name` also changes an inline function that the target calls. Its other callers are checked too.
-- `--save FILE` writes the best body, and `--start FILE` goes on from it. Another `--seed` gives another search.
+- `--save FILE` writes the best body, and `--start FILE` goes on from it. The start must be preprocessed text as `--save` writes it: macros and `#define` constants are not known there. Another `--seed` gives another search.
 - The diff shows the preprocessed text: macros are expanded, and new locals have the type `__typeof__(...)`. Write the real type.
-- "it breaks" means that a form is better here but another function of the unit stops matching. Such forms are not kept.
+- "it breaks" means that a form is better here but another function of the unit stops matching. The change is printed, but such forms are not kept.
+- `perm_inline(x)` in the result means that x is better as the return value of an inline function. Find out which one.
+- `x = 0;` or a whole-struct copy right before other stores is a dead store: the compiler removes it only after it has ordered the instructions. The original may have a reset or a copy there. If not every member is stored again, the copy changes the meaning unless the result matches.
 - A match is only a hint. Some changes assume that getters have no side effects, so check that the form means the same. Then write it as a person would, and check it with `match.py diff` and `match.py unit`. Do not commit a form that nobody would write.
 - After a match the search goes on for up to 30 seconds and takes needless changes back.
 
-It reaches about 50 to 100 variants per second with `-j 4`. For that it preprocesses the unit once, cuts what the function does not need (only as long as its code stays the same) and gives each compiler call many files. The first run for a function takes up to a minute longer for the cutting; the result is kept in `build/permute/`. The search stops when less than 6 GB of memory is free. C units work too: there the search leaves out references and other C++ forms and keeps declarations at the start of their block.
+It reaches about 15 to 50 variants per second with `-j 2`, fewer when the PC is busy. For that it preprocesses the unit once, cuts what the function does not need (only as long as its code stays the same) and gives each compiler call many files. The first run for a function takes up to a minute longer for the cutting; the result is kept in `build/permute/`. The search stops when less than 6 GB of memory is free. C units work too: there the search leaves out references and other C++ forms and keeps declarations at the start of their block.
 
 ## Checking a unit before marking it Matching
 
