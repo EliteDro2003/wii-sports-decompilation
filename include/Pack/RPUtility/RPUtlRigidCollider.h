@@ -111,7 +111,7 @@ public:
             mPushOther.z = 0.0f;
         mpUserData = NULL;
     }
-    virtual ~RPUtlCollider() {} // at 0x8
+    virtual ~RPUtlCollider(); // at 0x8
 
     virtual void VF_0xC() {} // at 0xC
 
@@ -171,6 +171,11 @@ public:
         }
     }
 };
+
+// Inline, but outside of the class: it has to stay the first virtual function
+// that is not inline in the class. Otherwise the unit of ClearHit gets the
+// vtable, which is weak in the original.
+inline RPUtlCollider::~RPUtlCollider() {}
 
 /**
  * @brief Rigid body that carries a set of collision spheres
