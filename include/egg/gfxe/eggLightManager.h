@@ -40,23 +40,23 @@ public:
 
 public:
     LightManager(u32 lightNum, u32 ambientNum, u8 viewNum);
+    virtual ~LightManager() {} // at 0x1C
 
     virtual void SetBinaryInner(const Bin& rBin); // at 0x8
     virtual void GetBinaryInner(Bin* pBin) const; // at 0xC
     virtual const char* GetBinaryType() const;    // at 0x10
 
     virtual u32 GetBinarySize() const { // at 0x14
-        return sizeof(Bin) + (m_maxLight - 1) * sizeof(LightObject::Bin) +
-               m_maxAmbient * sizeof(BinData::Ambient);
+        return sizeof(Bin) + (m_binLightNum - 1) * sizeof(LightObject::Bin) +
+               m_binAmbientNum * sizeof(BinData::Ambient);
     }
 
     virtual u8 GetVersion() const { // at 0x18
         return VERSION;
     }
 
-    virtual ~LightManager() {} // at 0x1C
-
     void Reset();
+    void SetBinaryNum(u16 lightNum, u16 ambientNum);
     void Calc(nw4r::g3d::ScnRoot* pScnRoot);
     void CalcView(const nw4r::math::MTX34& rViewMtx, u8 viewNo,
                   nw4r::g3d::ScnRoot* pScnRoot);
@@ -70,7 +70,7 @@ public:
 
     void DoneDraw();
 
-    void LoadScnLightInner(nw4r::g3d::ResAnmScn scn, f32 frame, u32 setRef);
+    void LoadScnLightInner(nw4r::g3d::ResAnmScn scn, f32 frame, int setRef);
 
     const LightObject* GetLightObj(u16 index) const {
 #line 157
@@ -122,6 +122,11 @@ private:
     static const u8 VERSION = 2;
 
 private:
+    // NOTE: The name is a guess.
+    GXLightObj* GetObjSet(u8 viewNo) const {
+        return m_pObjSet[viewNo];
+    }
+
     void CopyToG3D_World(nw4r::g3d::ScnRoot* pScnRoot) const;
     void CopyToG3D_View(nw4r::g3d::ScnRoot* pScnRoot,
                         const nw4r::math::MTX34& rInvViewMtx) const;
@@ -129,8 +134,8 @@ private:
 private:
     u16 m_lightNum;                              // at 0x4
     u16 m_ambientNum;                            // at 0x6
-    u16 m_maxLight;                              // at 0x8
-    u16 m_maxAmbient;                            // at 0xA
+    u16 m_binLightNum;                           // at 0x8
+    u16 m_binAmbientNum;                         // at 0xA
     LightObject** m_ppLightSet;                  // at 0xC
     AmbientObject* m_pAmbientSet;                // at 0x10
     GXColor m_baseColor;                         // at 0x14
