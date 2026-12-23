@@ -61,7 +61,8 @@ public:
 
     void CopyFromAnother(const Frustum& rOther);
 
-    void GetViewToScreen(nw4r::math::VEC3* pScreenPos,
+    // Returns false if the point is in front of the near plane
+    bool GetViewToScreen(nw4r::math::VEC3* pScreenPos,
                          const nw4r::math::VEC3& rViewPos) const;
     void GetScreenToView(nw4r::math::VEC3* pViewPos,
                          const nw4r::math::VEC3& rScreenPos) const;
