@@ -287,6 +287,12 @@ private:
     void SelectPin();
     void SetupCupGrid();
     void UpdateGridColor();
+
+    // NOTE: Only inlined. The loops must be methods of their own to match.
+    void LoadTargetPins();
+    void CalcTrees();
+    void CalcTargets();
+    void CalcTargetPins();
     BOOL IsWindHidden() const;
 
     RPGrpShadowTexture* mpShadows[SHADOW_NUM]; // at 0x4

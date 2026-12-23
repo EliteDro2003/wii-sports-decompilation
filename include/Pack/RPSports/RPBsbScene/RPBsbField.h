@@ -12,6 +12,7 @@
 // Forward declarations
 class RPBsbAvatar;
 class RPBsbBall;
+class RPBsbFielderManager;
 class RPBsbSoundActor;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
@@ -68,6 +69,29 @@ public:
 
     void SetBatterShadow(RPBsbAvatar* pBatter);
     void SetPitcherShadow(RPBsbAvatar* pPitcher);
+    void SetFielderShadows(RPBsbFielderManager* pManager);
+    /**
+     * @brief Hides a shadow
+     *
+     * @param no 0 = batter, 1 = pitcher
+     */
+    void HideShadow(int no);
+
+    void CreateBoard();
+    /**
+     * @brief Shows one number on the scoreboard
+     *
+     * @param lit Whether to light the number
+     * @param inning Inning, or 4 for the total
+     */
+    void SetBoardScore(BOOL lit, int team, int inning, int score);
+    /**
+     * @brief Shows one of the two scoreboards
+     */
+    void SetBoardType(int type);
+    void SetBoardCpu(int team, BOOL isCpu);
+    void SetBoardCpuIndex(int team, int cpu);
+    void SetBoardCapture();
 
 public:
     nw4r::math::VEC3 mScale;       // at 0x10

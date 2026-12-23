@@ -175,9 +175,12 @@ public:
     RPBoxBoxer* mpOpponent;           // at 0xFC
     RPBoxSandbag* mpSandbag;          // at 0x100
     RPBoxBallManager* mpBallManager;  // at 0x104
-    char unk108[0x11C - 0x108];
+    char unk108[0x118 - 0x108];
+    f32 unk118;                       // at 0x118
     nw4r::math::MTX34 mMtx;           // at 0x11C
-    char unk14C[0x3D4 - 0x14C];
+    char unk14C[0x3CC - 0x14C];
+    f32 unk3CC;                       // at 0x3CC
+    char unk3D0[0x3D4 - 0x3D0];
     int unk3D4;                       // at 0x3D4, arm that hits (guess)
     char unk3D8[0x43C - 0x3D8];
 };

@@ -15,6 +15,9 @@
  */
 class RPGolCup : public RPGolModel {
 public:
+    // NOTE: An implicit destructor changes the order in RPGolFieldManager
+    virtual ~RPGolCup() {} // at 0x8
+
     void LoadResource();
     /**
      * @brief Draws the models

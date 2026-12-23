@@ -101,6 +101,26 @@ public:
     }
 
     /**
+     * @brief Tests whether a boxer does action 2
+     */
+    bool IsAction2(u8 boxer) const {
+        return mActions.action2 & (1 << boxer);
+    }
+    /**
+     * @brief Tests whether EEvent_7 is about a boxer (guess)
+     */
+    bool IsEvent7(u8 boxer) const {
+        return mStateMgr.GetState() == EEvent_7 &&
+               (mActions.unk10 & (1 << boxer));
+    }
+    /**
+     * @brief Tests whether a boxer does action 30 or EEvent_7 is about it
+     */
+    bool IsAction30(u8 boxer) const {
+        return (mActions.action30 & (1 << boxer)) || IsEvent7(boxer);
+    }
+
+    /**
      * @brief Tests a flag of the scene mode
      */
     bool IsFlag(u16 flag) const {

@@ -118,6 +118,13 @@ public:
         return spCurrentScreen;
     }
 
+    /**
+     * @brief Gets the camera currently being rendered with
+     */
+    static RPGrpCamera* GetCurrentCamera() {
+        return spCurrentCamera;
+    }
+
     static u8 GetCurrentViewID() {
         return sCurrentViewID;
     }

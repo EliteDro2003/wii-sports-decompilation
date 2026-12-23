@@ -9,7 +9,6 @@
 #include <Pack/RPSports/RPGolScene/RPGolCameraMap.h>
 #include <Pack/RPSports/RPGolScene/RPGolClubManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolConfig.h>
-#include <Pack/RPSports/RPGolScene/RPGolCup.h>
 #include <Pack/RPSports/RPGolScene/RPGolDrawManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolEffect.h>
 #include <Pack/RPSports/RPGolScene/RPGolKColManager.h>
@@ -20,20 +19,25 @@
 #include <Pack/RPSports/RPGolScene/RPGolPin.h>
 #include <Pack/RPSports/RPGolScene/RPGolPlayerManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolResourceManager.h>
-#include <Pack/RPSports/RPGolScene/RPGolSky.h>
 #include <Pack/RPSports/RPGolScene/RPGolString.h>
 #include <Pack/RPSports/RPGolScene/RPGolTarget.h>
 #include <Pack/RPSports/RPGolScene/RPGolTargetPin.h>
 #include <Pack/RPSports/RPGolScene/RPGolTee.h>
-#include <Pack/RPSports/RPGolScene/RPGolTeeObj.h>
 #include <Pack/RPSports/RPGolScene/RPGolTree.h>
-#include <Pack/RPSports/RPGolScene/RPGolTreeWater.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlMtx.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlUnit.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlVec.h>
 #include <Pack/RPSports/RPGolScene/RPGolWind.h>
 #include <Pack/RPUtility/RPUtlDohGraphSun.h>
 #include <Pack/RPUtility/RPUtlMapData.h>
+
+// The order of these headers sets the order of the vtables
+// clang-format off
+#include <Pack/RPSports/RPGolScene/RPGolTreeWater.h>
+#include <Pack/RPSports/RPGolScene/RPGolTeeObj.h>
+#include <Pack/RPSports/RPGolScene/RPGolSky.h>
+#include <Pack/RPSports/RPGolScene/RPGolCup.h>
+// clang-format on
 
 #include <egg/core.h>
 #include <egg/gfxe.h>
@@ -77,8 +81,8 @@ static const char* GetCollisionFile();
 static const char* GetMapDataFile();
 static const char* GetCourseFile();
 static const char* GetCourseModel();
-static const char* GetCameraAnim();
-static const char* GetSceneAnim();
+static const char* GetCameraAnimName();
+static const char* GetSceneAnimName();
 static const char* GetLightMapFile();
 static const char* GetBloomFile();
 static const char* GetLightFile();
@@ -86,22 +90,8 @@ static const char* GetMapFile();
 static const char* GetMapModel();
 static const char* GetMapTreeModel();
 
-static inline f32 Min(f32 x, f32 max) {
-    return x > max ? max : x;
-}
-static inline f32 Max(f32 x, f32 min) {
-    return x < min ? min : x;
-}
-
 static inline f32 Lerp(f32 from, f32 to, f32 t) {
     return from + t * (to - from);
-}
-
-/**
- * @brief Interpolates with a slow start and end
- */
-static inline f32 SmoothStep(f32 from, f32 to, f32 t) {
-    return from + (2.0f * t - 3.0f) * (t * (t * (from - to)));
 }
 
 static inline bool IsLess(f32 a, f32 b) {
@@ -162,6 +152,12 @@ RPGolFieldManager::RPGolFieldManager() {
 
 RPGolFieldManager::~RPGolFieldManager() {}
 
+void RPGolFieldManager::LoadTargetPins() {
+    for (int i = 0; i < TARGET_PIN_NUM; i++) {
+        mpTargetPins[i].LoadResource();
+    }
+}
+
 void RPGolFieldManager::LoadResource() {
     mpMapData = RPUtlMapData::Create(
         RPGolResourceManager::hasFile(GetMapDataFile(),
@@ -170,18 +166,17 @@ void RPGolFieldManager::LoadResource() {
     CountObjects();
     CreateObjects();
 
-    RPGolKColManager::GetInstance()->Init(static_cast<RPGolKclHeader*>(
-        RPGolResourceManager::hasFile(
-            GetCollisionFile(), RPGolResourceManager::EArchive_GameStage)));
+    void* pCollision = RPGolResourceManager::hasFile(
+        GetCollisionFile(), RPGolResourceManager::EArchive_GameStage);
+    RPGolKColManager::GetInstance()->Init(
+        static_cast<RPGolKclHeader*>(pCollision));
 
     LoadModels();
     CreateShadowTextures();
 
     mpWind->LoadResource();
     mpCup->LoadResource();
-    for (int i = 0; i < TARGET_PIN_NUM; i++) {
-        mpTargetPins[i].LoadResource();
-    }
+    LoadTargetPins();
 
     mpSun->CreateModel();
     mpSun->GetEntry(0).viewID = 0;
@@ -247,17 +242,19 @@ void RPGolFieldManager::SetupShot(int player) {
     }
 }
 
+static inline nw4r::g3d::ResAnmScn
+GetSceneAnim(const RPGrpModelResManager* pResManager, RPGrpHandle handle,
+             const char* pName) {
+    return pResManager->GetData<RPGrpModelResManager::Type_ResAnmScn>(handle,
+                                                                      pName);
+}
+
 /**
- * @brief Gets an environment file of the course, or the default one
+ * @brief Gets the length of a scene animation
  */
-static inline void* GetSceneFile(const char* pName, const char* pDefault) {
-    if (RPGolResourceManager::checkFile(
-            pName, RPGolResourceManager::EArchive_GameStage)) {
-        return RPGolResourceManager::hasFile(
-            pName, RPGolResourceManager::EArchive_GameStage);
-    }
-    return RPGolResourceManager::hasFile(
-        pDefault, RPGolResourceManager::EArchive_GameCommon);
+static inline int GetSceneAnimFrame(const RPGrpModelResManager* pResManager,
+                                    RPGrpHandle handle, const char* pName) {
+    return GetSceneAnim(pResManager, handle, pName).GetNumFrame();
 }
 
 void RPGolFieldManager::LoadModels() {
@@ -273,14 +270,11 @@ void RPGolFieldManager::LoadModels() {
         mpCourse->RegistAnim(handle, RPGrpModelAnm::Anm_TexSrt, pName, true);
     }
 
-    pName = GetCameraAnim();
+    pName = GetCameraAnimName();
     if (pResManager->HasFile<RPGrpModelResManager::Type_ResAnmScn>(handle,
                                                                    pName)) {
         RPGolCameraManager::GetInstance()->SetDemoAnim(
-            handle, pName,
-            pResManager
-                ->GetData<RPGrpModelResManager::Type_ResAnmScn>(handle, pName)
-                .GetNumFrame());
+            handle, pName, GetSceneAnimFrame(pResManager, handle, pName));
     }
 
     if (RPGolConfig::fn_8029D970()) {
@@ -288,7 +282,7 @@ void RPGolFieldManager::LoadModels() {
         GetGreenMaterial(mpCourse)->SetManualMapMode(EFFECT_MTX_CUP);
     }
 
-    pName = GetSceneAnim();
+    pName = GetSceneAnimName();
     RPGrpLightManager* pLightManager =
         RPGrpModelManager::GetCurrent()->GetModelScene(0)->GetLightManager();
     pLightManager->LoadScnLight(handle, pName);
@@ -297,15 +291,38 @@ void RPGolFieldManager::LoadModels() {
         ->GetFogManager()
         ->LoadScnFog(handle, pName);
 
-    RPGrpModelManager::GetCurrent()
-        ->GetDrawPathManager(0)
-        ->GetDrawPathLightMap()
-        ->SetBinary(GetSceneFile(GetLightMapFile(), sLightMapFile));
-    RPGrpModelManager::GetCurrent()
-        ->GetDrawPathManager(0)
-        ->GetDrawPathBloom()
-        ->SetBinary(GetSceneFile(GetBloomFile(), sBloomFile));
-    pLightManager->SetBinary(GetSceneFile(GetLightFile(), sLightFile));
+    RPGrpDrawPathLightMap* pLightMap = RPGrpModelManager::GetCurrent()
+                                           ->GetDrawPathManager(0)
+                                           ->GetDrawPathLightMap();
+    const char* pFile = GetLightMapFile();
+    pLightMap->SetBinary(
+        RPGolResourceManager::checkFile(
+            pFile, RPGolResourceManager::EArchive_GameStage)
+            ? RPGolResourceManager::hasFile(
+                  pFile, RPGolResourceManager::EArchive_GameStage)
+            : RPGolResourceManager::hasFile(
+                  sLightMapFile, RPGolResourceManager::EArchive_GameCommon));
+
+    RPGrpDrawPathBloom* pBloom = RPGrpModelManager::GetCurrent()
+                                     ->GetDrawPathManager(0)
+                                     ->GetDrawPathBloom();
+    pFile = GetBloomFile();
+    pBloom->SetBinary(
+        RPGolResourceManager::checkFile(
+            pFile, RPGolResourceManager::EArchive_GameStage)
+            ? RPGolResourceManager::hasFile(
+                  pFile, RPGolResourceManager::EArchive_GameStage)
+            : RPGolResourceManager::hasFile(
+                  sBloomFile, RPGolResourceManager::EArchive_GameCommon));
+
+    pFile = GetLightFile();
+    pLightManager->SetBinary(
+        RPGolResourceManager::checkFile(
+            pFile, RPGolResourceManager::EArchive_GameStage)
+            ? RPGolResourceManager::hasFile(
+                  pFile, RPGolResourceManager::EArchive_GameStage)
+            : RPGolResourceManager::hasFile(
+                  sLightFile, RPGolResourceManager::EArchive_GameCommon));
 
     handle = RPGolResourceManager::createModel(
         GetMapFile(), RPGolResourceManager::EArchive_GameStage);
@@ -349,6 +366,25 @@ void RPGolFieldManager::Calc() {
     mpSun->Calc(mSunPos);
 }
 
+void RPGolFieldManager::CalcTrees() {
+    RPGolCameraBase* pCamera = RPGolCameraManager::GetInstance()->GetCurrent();
+    for (int i = 0; i < mTreeNum; i++) {
+        mpTrees[i].Calc(pCamera);
+    }
+}
+
+void RPGolFieldManager::CalcTargets() {
+    for (int i = 0; i < mTargetNum; i++) {
+        mpTargets[i].Calc();
+    }
+}
+
+void RPGolFieldManager::CalcTargetPins() {
+    for (int i = 0; i < TARGET_PIN_NUM; i++) {
+        mpTargetPins[i].Calc();
+    }
+}
+
 void RPGolFieldManager::PostCalc() {
     mpCourse->UpdateFrame();
     if (mpSky != NULL) {
@@ -357,20 +393,13 @@ void RPGolFieldManager::PostCalc() {
 
     UpdateGridColor();
 
-    RPGolCameraBase* pCamera = RPGolCameraManager::GetInstance()->GetCurrent();
-    for (int i = 0; i < mTreeNum; i++) {
-        mpTrees[i].Calc(pCamera);
-    }
+    CalcTrees();
 
     mpCurrentPin->Calc();
 
     if (RPGolConfig::GetInstance()->IsTarget()) {
-        for (int i = 0; i < mTargetNum; i++) {
-            mpTargets[i].Calc();
-        }
-        for (int i = 0; i < TARGET_PIN_NUM; i++) {
-            mpTargetPins[i].Calc();
-        }
+        CalcTargets();
+        CalcTargetPins();
     }
 
     CalcMapEffects();
@@ -379,15 +408,35 @@ void RPGolFieldManager::PostCalc() {
 }
 
 /**
+ * @brief Converts a pose to a matrix
+ */
+static inline void SetMtx(nw4r::math::MTX34* pMtx, const RPGolPose& rPose) {
+    pMtx->_00 = rPose.dir.x.x;
+    pMtx->_01 = rPose.dir.y.x;
+    pMtx->_02 = rPose.dir.z.x;
+    pMtx->_03 = rPose.pos.x;
+    pMtx->_10 = rPose.dir.x.y;
+    pMtx->_11 = rPose.dir.y.y;
+    pMtx->_12 = rPose.dir.z.y;
+    pMtx->_13 = rPose.pos.y;
+    pMtx->_20 = rPose.dir.x.z;
+    pMtx->_21 = rPose.dir.y.z;
+    pMtx->_22 = rPose.dir.z.z;
+    pMtx->_23 = rPose.pos.z;
+}
+
+/**
  * @brief Gets how much the camera of the map has zoomed in
  */
+// NOTE: Not matching. The first two loads of the scales are swapped.
 static inline f32 GetMapScale(const RPGolCameraMap* pMap) {
     if (!pMap->IsZoom()) {
         return 1.0f;
     }
-    return SmoothStep(pMap->GetHoleScale(), pMap->GetBallScale(),
-                      pMap->GetZoomRate()) /
-           pMap->GetBallScale();
+    f32 from = pMap->GetHoleScale();
+    f32 to = pMap->GetBallScale();
+    f32 t = pMap->GetZoomRate();
+    return (from + (2.0f * t - 3.0f) * (t * (t * (from - to)))) / to;
 }
 
 void RPGolFieldManager::CalcMapEffects() {
@@ -414,11 +463,13 @@ void RPGolFieldManager::CalcMapEffects() {
 
     RPGolDir dir;
     RPGolUtlMtx::FromDirXZ(
-        &dir, RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->GetShotDir());
+        &dir,
+        RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->GetShotDir());
     RPGolPose pose(dir, RPGolPlayerManager::GetInstance()
                             ->GetCurrentPlayer()
                             ->GetBallPos());
-    nw4r::math::MTX34 mtx = pose.ToMtx();
+    nw4r::math::MTX34 mtx;
+    SetMtx(&mtx, pose);
 
     if (!RPGolConfig::GetInstance()->IsTarget() &&
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsOnGreen()) {
@@ -597,32 +648,40 @@ const RPGolVec3& RPGolFieldManager::GetPinPos() const {
     return mpCurrentPin->GetPos();
 }
 
+/**
+ * @brief Sets the opacity and the blur of a shadow
+ */
+static inline void SetupShadow(RPGrpShadowTexture*& rpShadow) {
+    rpShadow->SetAlpha(sShadowColor.a);
+    EGG::ShadowTexture::Blur blur0 = {1.0f, 65};
+    rpShadow->SetBlur0(blur0);
+    EGG::ShadowTexture::Blur blur1 = {2.0f, 45};
+    rpShadow->SetBlur1(blur1);
+}
+
 void RPGolFieldManager::CreateShadowTextures() {
     if (!RPGolConfig::fn_8029D970()) {
         return;
     }
 
     for (int i = 0; i < SHADOW_NUM; i++) {
-        mpShadows[i] = new RPGrpShadowTexture(sShadowSizes[i], 1, 128);
-        mpShadows[i]->InitList();
+        RPGrpShadowTexture*& rpShadow = mpShadows[i];
+        rpShadow = new RPGrpShadowTexture(sShadowSizes[i], 1, 128);
+        rpShadow->InitList();
         if (sShadowFlags[i]) {
-            mpShadows[i]->SHORT_0x70 |= 0x2;
+            rpShadow->SHORT_0x70 |= 0x2;
         } else {
-            mpShadows[i]->SHORT_0x70 &= ~0x2;
+            rpShadow->SHORT_0x70 &= ~0x2;
         }
-        RPGolDrawManager::GetInstance()->SetShadowTexture(i, mpShadows[i]);
-        mpShadows[i]->Replace(mpCourse->GetModel(), sShadowNames[i]);
+        RPGolDrawManager::GetInstance()->SetShadowTexture(i, rpShadow);
+        rpShadow->Replace(mpCourse->GetModel(), sShadowNames[i]);
     }
 
     if (RPGolConfig::fn_8029D970()) {
         mpCourse->SetTevKColor(3, sShadowColor);
 
         for (int i = 0; i < SHADOW_NUM; i++) {
-            mpShadows[i]->SetAlpha(sShadowColor.a);
-            EGG::ShadowTexture::Blur blur0 = {1.0f, 65};
-            mpShadows[i]->SetBlur0(blur0);
-            EGG::ShadowTexture::Blur blur1 = {2.0f, 45};
-            mpShadows[i]->SetBlur1(blur1);
+            SetupShadow(mpShadows[i]);
         }
     }
 
@@ -888,11 +947,25 @@ void RPGolFieldManager::UpdateGrid() {
     }
 }
 
-static inline void SetGreenColor(const RPGolModel* pModel, u8 r, u8 g, u8 b) {
+static inline f32 AddMin(f32 x, f32 add, f32 max) {
+    f32 sum = x + add;
+    return sum > max ? max : sum;
+}
+
+static inline f32 SubMax(f32 x, f32 sub, f32 min) {
+    f32 diff = x - sub;
+    return diff < min ? min : diff;
+}
+
+/**
+ * @brief Sets the color of the grid on a model
+ */
+static inline void SetGreenColor(const RPGolModel* pModel,
+                                 const GXColor& rColor) {
     GXColor color;
-    color.r = r;
-    color.g = g;
-    color.b = b;
+    color.r = rColor.r;
+    color.g = rColor.g;
+    color.b = rColor.b;
     color.a = 255;
     RPGrpModelMaterial* pMaterial = GetGreenMaterial(pModel);
     pMaterial->GetMatTevColor()->SetTevKColor(
@@ -906,22 +979,24 @@ static inline void SetGreenColor(const RPGolModel* pModel, u8 r, u8 g, u8 b) {
 void RPGolFieldManager::UpdateGridColor() {
     if (RPGolConfig::fn_8029D970()) {
         if (mIsGrid) {
-            mGridRate = Min(mGridRate + 0.08f, 1.0f);
+            mGridRate = AddMin(mGridRate, 0.08f, 1.0f);
         } else {
-            mGridRate = Max(mGridRate - 0.08f, 0.0f);
+            mGridRate = SubMax(mGridRate, 0.08f, 0.0f);
         }
 
-        int r = Lerp(255.0f, sGridColor.r, mGridRate);
-        int g = Lerp(255.0f, sGridColor.g, mGridRate);
-        int b = Lerp(255.0f, sGridColor.b, mGridRate);
-        SetGreenColor(mpCourse, r, g, b);
-        SetGreenColor(mpMap, r, g, b);
+        GXColor color;
+        color.r = Lerp(255.0f, sGridColor.r, mGridRate);
+        color.g = Lerp(255.0f, sGridColor.g, mGridRate);
+        color.b = Lerp(255.0f, sGridColor.b, mGridRate);
+        SetGreenColor(mpCourse, color);
+        SetGreenColor(mpMap, color);
     }
 }
 
 static inline void StartPlayerSe(unsigned int id) {
     RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
-        id, 1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel);
+        id,
+        1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel);
 }
 
 static inline BOOL IsPar3() {
@@ -1054,6 +1129,7 @@ const RPGolVec3& RPGolFieldManager::GetCommonTeePos() {
         .GetPos();
 }
 
+// NOTE: Not matching. The two addi before the call of NormalizeXZ are swapped.
 void RPGolFieldManager::UpdateLight() {
     RPGolVec3 lightDir = RPGrpModelManager::GetCurrent()
                              ->GetModelScene(0)
@@ -1090,9 +1166,9 @@ void RPGolFieldManager::UpdateLight() {
         height = 2000.0f;
     }
 
-    f32 offset = -dist * pSky->GetScale().x;
-    mSunPos.x += dir.x * offset;
-    mSunPos.z += dir.y * offset;
+    dist = -dist * pSky->GetScale().x;
+    mSunPos.x += dir.x * dist;
+    mSunPos.z += dir.y * dist;
     mSunPos.y += height * pSky->GetScale().y;
 }
 
@@ -1185,11 +1261,11 @@ static const char* GetLightMapFile() {
     return GetScenePath("plmap");
 }
 
-static const char* GetSceneAnim() {
+static const char* GetSceneAnimName() {
     return GetPartName(NULL, NULL, "scene");
 }
 
-static const char* GetCameraAnim() {
+static const char* GetCameraAnimName() {
     return GetPartName(NULL, NULL, "cam");
 }
 

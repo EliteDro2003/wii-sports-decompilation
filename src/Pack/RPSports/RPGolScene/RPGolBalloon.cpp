@@ -163,10 +163,13 @@ void RPGolBalloon::fn_802B02A8(BOOL near) {
     }
 }
 
+// NOTE: Without this, the registers of the pin position are swapped
+static inline const RPGolVec3& GetPinPos() {
+    return RPGolFieldManager::GetInstance()->GetPinPos();
+}
+
 void RPGolBalloon::fn_802B020C() {
-    // NOTE: Nonmatching. rPin and rCamera swap r30 and r31. About 30 forms were
-    // tried (pointers, other orders and scopes, an inline test).
-    const RPGolVec3& rPin = RPGolFieldManager::GetInstance()->GetPinPos();
+    const RPGolVec3& rPin = GetPinPos();
     const RPGolVec3& rCamera =
         RPGolCameraManager::GetInstance()->GetShot()->GetPos();
 

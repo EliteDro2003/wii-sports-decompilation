@@ -152,20 +152,25 @@ protected:
 
 /**
  * @brief Base of the cameras that RPBoxCameraManager owns
- * @details Its functions are in the unit of RPBoxCameraManager. Every name is
- * a guess.
+ * @details Shows numbered scenes. Its functions are in the unit of
+ * RPBoxCameraManager. Every name is a guess.
  */
 class RPBoxCameraDemo : public RPBoxCameraBase {
 public:
-    RPBoxCameraDemo();
+    /**
+     * @brief Constructor
+     *
+     * @param boxer Boxer to show, for the cameras that only show one
+     */
+    RPBoxCameraDemo(u8 boxer);
     virtual ~RPBoxCameraDemo() {} // at 0x8
 
     virtual void Reset(); // at 0x10
     virtual void Calc();  // at 0x14
 
-    virtual void VF_0x18();              // at 0x18
-    virtual void CalcScene(u16 no) = 0;  // at 0x1C
-    virtual void VF_0x20() = 0;          // at 0x20
+    virtual void VF_0x18();                        // at 0x18
+    virtual void CalcScene(u16 no, f32 frame) = 0; // at 0x1C
+    virtual int GetKind() const = 0;               // at 0x20
 
     /**
      * @brief Requests a scene
@@ -187,9 +192,20 @@ public:
     }
 
 protected:
-    int unk220;                   // at 0x220
+    /**
+     * @brief Resets this class and its base
+     */
+    void ResetDemo() {
+        mStateMgr.Reset(0);
+        unk23C = 0;
+        RPBoxCameraBase::Reset();
+    }
+
+protected:
+    u8 mBoxer;                    // at 0x220
     RPBoxStateMgr<u16> mStateMgr; // at 0x224
     u16 unk23C;                   // at 0x23C
+    u16 unk23E;                   // at 0x23E, bit 0 keeps the scene once
 };
 
 //! @}

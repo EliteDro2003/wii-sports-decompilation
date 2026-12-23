@@ -15,6 +15,9 @@
  */
 class RPGolTeeObj : public RPGolModel {
 public:
+    // NOTE: An implicit destructor changes the order in RPGolFieldManager
+    virtual ~RPGolTeeObj() {} // at 0x8
+
     void Create(Placement* pPlacement, int unused);
 };
 
