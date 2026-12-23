@@ -46,7 +46,7 @@ static const RPBoxReplay::EKind sReplayKinds[] = {RPBoxReplay::EKind_Down,
                                                   RPBoxReplay::EKind_Finish};
 
 //! Text for each result, with one player and with two
-static const s8 sResultTexts[2][4] = {
+static const u8 sResultTexts[2][4] = {
     {RPSportsText3D::EType_Win, RPSportsText3D::EType_Win,
      RPSportsText3D::EType_Lose, RPSportsText3D::EType_Tie},
     {RPSportsText3D::EType_Win, RPSportsText3D::EType_Win,
@@ -131,19 +131,6 @@ inline BOOL RPBoxMain::IsLose() const {
     return mResult == EResult_Win1 && mMode != EMode_Versus;
 }
 
-static inline f32 ClampMin(f32 value) {
-    return value < 0.0f ? 0.0f : value;
-}
-
-static inline f32 Clamp(f32 value) {
-    if (value < 0.0f) {
-        value = 0.0f;
-    } else if (value > 1.0f) {
-        value = 1.0f;
-    }
-    return value;
-}
-
 /**
  * @brief Tests whether a mode is a match
  */
@@ -178,7 +165,7 @@ inline void RPBoxMain::SetFade(f32 ratio) const {
     RPGrpView::ScreenEffect* pEffect =
         RPGrpRenderer::GetCurrent()->GetView(VIEW_FADE)->GetScreenEffect();
 
-    if (IsLose() || mResult == EResult_Draw) {
+    if (IsFadeBlack()) {
         GXColor color = sFadeBlack;
         color.r = 255.0f * ratio;
         color.g = 255.0f * ratio;
@@ -187,8 +174,50 @@ inline void RPBoxMain::SetFade(f32 ratio) const {
     } else {
         GXColor color = sFadeWhite;
         color.a = 255.0f * (1.0f - ratio);
-        pEffect->SetColorAdd(color);
+        pEffect->SetColorBlend(color);
     }
+}
+
+/**
+ * @brief Tests whether the screen fades to black and not to white
+ */
+inline BOOL RPBoxMain::IsFadeBlack() const {
+    return IsLose() || mResult == EResult_Draw;
+}
+
+/**
+ * @brief Gets the kind of layout for the number of players
+ */
+inline int RPBoxMain::GetLayoutType() const {
+    if (mMode == EMode_Versus) {
+        return 1;
+    }
+    return 2;
+}
+
+/**
+ * @brief Chooses the layout and its command
+ */
+static inline void SetCommand(RPBoxLayoutArg* pArg, int layout, u8 command) {
+    pArg->layout = layout;
+    pArg->command = command;
+}
+
+/**
+ * @brief Chooses a page of the explanation for the main hand
+ */
+static inline int GetPage(BOOL isRight, int right, int left) {
+    if (isRight) {
+        return right;
+    }
+    return left;
+}
+
+/**
+ * @brief Gets the number of frames until a replay ends
+ */
+static inline f32 GetRemain(const RPBoxReplay* pReplay) {
+    return (pReplay->mLength - pReplay->mPlayFrame) / pReplay->mSpeed;
 }
 
 RPBoxMain::RPBoxMain() : mMode(EMode_None) {
@@ -208,8 +237,8 @@ void RPBoxMain::Reset() {
     RPGrpView::ScreenEffect* pEffect =
         RPGrpRenderer::GetCurrent()->GetView(VIEW_FADE)->GetScreenEffect();
     pEffect->SetColorMultiply(EGG::DrawGX::WHITE);
-    GXColor add = {0, 0, 0, 0};
-    pEffect->SetColorAdd(add);
+    GXColor blend = {0, 0, 0, 0};
+    pEffect->SetColorBlend(blend);
 
     ClearScore();
     mState.Reset(0);
@@ -357,8 +386,8 @@ void RPBoxMain::UserDraw() {
 
 void RPBoxMain::CalcMatch() {
     static const int sRoundBells[] = {0, 1, 2};
-    int frame = mState.GetFrame();
     RPBoxPosition* pPosition = GetObjManager()->GetPosition();
+    int frame = mState.GetFrame();
 
     switch (mState.GetState()) {
     case EMatchState_Intro: {
@@ -378,7 +407,7 @@ void RPBoxMain::CalcMatch() {
                 arg.icon1 = GetObjManager()->GetMiiManager()->GetIcon(mii1);
                 SetNames(&arg, GetObjManager()->GetMiiManager()->GetName(mii0),
                          GetObjManager()->GetMiiManager()->GetName(mii1));
-                arg.unk44 = mMode == EMode_Versus ? 1 : 2;
+                arg.unk44 = GetLayoutType();
                 RPBoxLayoutManager::GetInstance()->Send(arg);
             }
 
@@ -583,12 +612,12 @@ void RPBoxMain::CalcExplain() {
             !RPBoxLayoutManager::GetInstance()->IsExplainActive()) {
             BOOL isRight = GetObjManager()->GetBoxer(0)->GetMainSide();
             int commands[6];
-            commands[0] = isRight ? 5 : 17;
-            commands[1] = isRight ? 0 : 12;
-            commands[2] = isRight ? 1 : 13;
-            commands[3] = isRight ? 2 : 14;
-            commands[4] = isRight ? 3 : 15;
-            commands[5] = isRight ? 4 : 16;
+            commands[0] = GetPage(isRight, 5, 17);
+            commands[1] = GetPage(isRight, 0, 12);
+            commands[2] = GetPage(isRight, 1, 13);
+            commands[3] = GetPage(isRight, 2, 14);
+            commands[4] = GetPage(isRight, 3, 15);
+            commands[5] = GetPage(isRight, 4, 16);
 
             if (mPhase.GetStep() >= 6) {
                 mPhase.ChangeState(1);
@@ -597,7 +626,7 @@ void RPBoxMain::CalcExplain() {
                 arg.layout = RPBoxLayoutArg::ELayout_Explain;
                 arg.command = commands[mPhase.GetStep()];
                 arg.frame = 600;
-                arg.unk44 = mMode == EMode_Versus ? 1 : 2;
+                arg.unk44 = GetLayoutType();
                 RPBoxLayoutManager::GetInstance()->Send(arg);
                 mPhase.SetStep(mPhase.GetStep() + 1);
             }
@@ -605,17 +634,17 @@ void RPBoxMain::CalcExplain() {
                    (mMode == EMode_Versus && IsSkipExplain(1))) {
             BOOL isRight = GetObjManager()->GetBoxer(0)->GetMainSide();
             int commands[6];
-            commands[0] = isRight ? 11 : 23;
-            commands[1] = isRight ? 6 : 18;
-            commands[2] = isRight ? 7 : 19;
-            commands[3] = isRight ? 8 : 20;
-            commands[4] = isRight ? 9 : 21;
-            commands[5] = isRight ? 10 : 22;
+            commands[0] = GetPage(isRight, 11, 23);
+            commands[1] = GetPage(isRight, 6, 18);
+            commands[2] = GetPage(isRight, 7, 19);
+            commands[3] = GetPage(isRight, 8, 20);
+            commands[4] = GetPage(isRight, 9, 21);
+            commands[5] = GetPage(isRight, 10, 22);
 
             RPBoxLayoutArg arg;
             arg.layout = RPBoxLayoutArg::ELayout_Explain;
             arg.command = commands[mPhase.GetStep() - 1];
-            arg.unk44 = mMode == EMode_Versus ? 1 : 2;
+            arg.unk44 = GetLayoutType();
             RPBoxLayoutManager::GetInstance()->Send(arg);
             mPhase.ChangeState(1);
             GetSound()->StopWaveBgm(60);
@@ -670,8 +699,8 @@ BOOL RPBoxMain::IsReplay() const {
 }
 
 void RPBoxMain::CalcFight() {
-    int frame = mPhase.GetFrame();
     mTime -= RP_DEBUG_STUB_7::GetFrameStep();
+    int frame = mPhase.GetFrame();
 
     switch (mPhase.GetState()) {
     case 0: {
@@ -679,7 +708,7 @@ void RPBoxMain::CalcFight() {
 
         if (pDirector->GetEvent() == RPBoxDirector::EEvent_1) {
             if (static_cast<u32>(pDirector->mStateMgr.GetFrame()) == 0) {
-                mHintBoxer = !pDirector->IsAction2(0);
+                mHintBoxer = pDirector->IsAction2(0) ? 0 : 1;
                 ShowHint(1, 1 - mHintBoxer, TRUE);
             } else if (pDirector->unk24 >= 0.5f) {
                 if (mPhase.GetStep() == 0) {
@@ -821,8 +850,7 @@ void RPBoxMain::CalcDown() {
 
     case EDownPhase_NextCount: {
         if (frame == 0) {
-            mDownCount++;
-            if (mDownCount >= 10) {
+            if (++mDownCount >= 10) {
                 mPhase.ChangeState(EDownPhase_Ko);
             }
         } else if (frame >= 0) {
@@ -912,8 +940,7 @@ void RPBoxMain::CalcDown() {
 
         case 1: {
             RPBoxReplay* pReplay = RPBoxScene::GetInstance()->GetReplay();
-            f32 remain =
-                (pReplay->mLength - pReplay->mPlayFrame) / pReplay->mSpeed;
+            f32 remain = GetRemain(pReplay);
 
             if (sReplayKinds[mReplayIndex] == RPBoxReplay::EKind_Finish) {
                 if (remain <= 135.0f) {
@@ -1126,7 +1153,7 @@ void RPBoxMain::CalcResult() {
             SetFade(RPBoxGetRatio(frame, 0.0f, 80.0f));
         }
 
-        int type = !IsSingle();
+        u8 type = !IsSingle();
         if (frame == 60) {
             GetWipe()->StartText(2, sResultTexts[type][mResult], true, 0.0f,
                                  0.0f);
@@ -1237,11 +1264,11 @@ void RPBoxMain::CalcTrainingReady() {
     case 3: {
         if (frame == 10) {
             RPBoxLayoutArg arg;
-            arg.layout = RPBoxLayoutArg::ELayout_FTest;
-            arg.command = sCommands[mMode - EMode_Mitt];
             arg.icon0 = GetObjManager()->GetMiiManager()->GetIcon(
                 RPBoxMiiManager::ENTRY_TRAINER);
             arg.icon1 = NULL;
+            SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest,
+                       sCommands[mMode - EMode_Mitt]);
             RPBoxLayoutManager::GetInstance()->Send(arg);
         }
         if (frame == 30) {
@@ -1322,8 +1349,8 @@ void RPBoxMain::CalcTrainingEnd() {
     case 1: {
         if (frame == 40) {
             RPBoxLayoutArg arg;
-            arg.layout = RPBoxLayoutArg::ELayout_FTest;
-            arg.command = sCommands[mMode - EMode_Mitt];
+            SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest,
+                       sCommands[mMode - EMode_Mitt]);
             RPBoxLayoutManager::GetInstance()->Send(arg);
         } else if (frame == 10) {
             mPhase.ChangeState(2);
@@ -1375,7 +1402,7 @@ void RPBoxMain::CalcTrainingEnd() {
 
             case RPSportsBaseScene::EMode_Physical: {
                 RPSportsStaticMem* pMem = RPSportsStaticMem::instance();
-                pMem->SetCurrentPhysicalScore(static_cast<int>(ratio));
+                pMem->SetCurrentPhysicalScore(static_cast<u16>(ratio));
                 pMem->ChangePhysicalScene();
                 break;
             }
@@ -1398,8 +1425,9 @@ void RPBoxMain::ClearScore() {
 
     for (int i = 0; i < SCORE_MAX; i++) {
         mScores[i] = 0;
-        mDamages[0][i] = 0.0f;
-        mDamages[1][i] = 0.0f;
+        for (int j = 0; j < 2; j++) {
+            mDamages[j][i] = 0.0f;
+        }
     }
 
     unkDC = 0;
@@ -1450,13 +1478,29 @@ void RPBoxMain::CalcSkillLevel() {
         GetObjManager()->GetBoxer(0)->mpCondition->mScoreDamage - 1.0f;
     f32 damage1 =
         GetObjManager()->GetBoxer(1)->mpCondition->mScoreDamage - 1.0f;
-    damage0 = ClampMin(damage0);
-    damage1 = ClampMin(damage1);
+    if (damage0 < 0.0f) {
+        damage0 = 0.0f;
+    }
+    if (damage1 < 0.0f) {
+        damage1 = 0.0f;
+    }
 
     f32 round = mRound;
-    f32 win = Clamp(1.0f - 0.5f * damage0);
-    f32 lose = -1.0f * Clamp(1.0f - 0.5f * damage1);
+    f32 win = 1.0f - 0.5f * damage0;
+    f32 lose = 1.0f - 0.5f * damage1;
     f32 gain = 0.0f;
+
+    if (win < 0.0f) {
+        win = 0.0f;
+    } else if (win > 1.0f) {
+        win = 1.0f;
+    }
+    if (lose < 0.0f) {
+        lose = 0.0f;
+    } else if (lose > 1.0f) {
+        lose = 1.0f;
+    }
+    lose *= -1.0f;
 
     switch (mResult) {
     case EResult_Win0: {
@@ -1475,7 +1519,10 @@ void RPBoxMain::CalcSkillLevel() {
     }
     }
 
-    gain = ClampMin(gain + 50.0f * GetObjManager()->GetMiiManager()->unk80);
+    gain += 50.0f * GetObjManager()->GetMiiManager()->unk80;
+    if (gain < 0.0f) {
+        gain = 0.0f;
+    }
     level = 0.96f * level + gain;
 
     RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(0);
@@ -1493,7 +1540,7 @@ void RPBoxMain::CalcSkillLevel() {
 bool RPBoxMain::IsSkipReplay() const {
     bool isSkip = false;
 
-    if (IsSingle()) {
+    if (mMode == EMode_Single || mMode == EMode_Demo) {
         isSkip = EGG::CoreControllerMgr::instance()
                      ->getNthController(
                          GetObjManager()->GetBoxer(0)->mpCtrl->GetChannel())
@@ -1529,7 +1576,7 @@ void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) {
     RPBoxLayoutArg arg;
     arg.frame = 120;
 
-    if (IsSingle()) {
+    if (mMode == EMode_Single || mMode == EMode_Demo) {
         arg.layout = RPBoxLayoutArg::ELayout_None;
         arg.command = sSingleCommands[kind][show ? 0 : 1];
     } else {
@@ -1581,19 +1628,17 @@ void RPBoxMain::CalcFTest(int score, int miss) {
 
     {
         RPBoxLayoutArg arg;
-        arg.layout = RPBoxLayoutArg::ELayout_FTest;
-        arg.command = 7;
         arg.score = score;
         arg.unk2C = 0;
+        SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest, 7);
         RPBoxLayoutManager::GetInstance()->Send(arg);
     }
 
     if (miss != -1) {
         RPBoxLayoutArg arg;
-        arg.layout = RPBoxLayoutArg::ELayout_FTest;
-        arg.command = 7;
         arg.score = -miss;
         arg.unk2C = 1;
+        SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest, 7);
         RPBoxLayoutManager::GetInstance()->Send(arg);
     }
 }

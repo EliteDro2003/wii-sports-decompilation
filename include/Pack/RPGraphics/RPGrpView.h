@@ -158,12 +158,12 @@ public:
 
         // NOTE: Name is a guess (RPBoxMain).
         /**
-         * @brief Tests whether the multiply or add color changes the screen
+         * @brief Tests whether the multiply or blend color changes the screen
          * @note The original tests green twice and never blue.
          */
         BOOL IsColor() const {
             return mColorMultiply.r != 255 || mColorMultiply.g != 255 ||
-                   mColorMultiply.g != 255 || mColorAdd.a != 0;
+                   mColorMultiply.g != 255 || mColorBlend.a != 0;
         }
     };
 

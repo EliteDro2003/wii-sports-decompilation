@@ -105,7 +105,7 @@ public:
     u8 mRound;                  // at 0xCC
     s8 mDownCount;              // at 0xCD
     f32 mDownFrame;             // at 0xD0, count with a fraction
-    u8 mLastRound;              // at 0xD4, round that decides the match
+    char mLastRound;            // at 0xD4, round that decides the match
     u8 mReplayIndex;            // at 0xD5
     s16 mReplayFrame;           // at 0xD6
     u16 unkD8;                  // at 0xD8
@@ -155,6 +155,8 @@ private:
     inline BOOL IsSingle() const;
     inline BOOL IsExplain() const;
     inline BOOL IsLose() const;
+    inline BOOL IsFadeBlack() const;
+    inline int GetLayoutType() const;
     inline void SetFade(f32 ratio) const;
 
     /**
