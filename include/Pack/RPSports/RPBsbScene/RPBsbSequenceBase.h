@@ -79,6 +79,10 @@ public:
     RPBsbConfig* GetConfig() const {
         return mpConfig;
     }
+    // NOTE: Name is a guess (RPBsbJudgeSequence).
+    RPBsbJudge* GetJudge() const {
+        return mpJudge;
+    }
 
     // Introduction of the player
     virtual void EnterIntro(); // at 0x5C

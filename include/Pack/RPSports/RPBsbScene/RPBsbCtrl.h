@@ -84,6 +84,7 @@ public:
     int mTeam;                // at 0x34
     int mIsPitch;             // at 0x38
     bool mIsReleased;         // at 0x3C
+    bool mIsMistake;          // at 0x3D
 };
 
 /**
@@ -114,7 +115,7 @@ public:
     virtual void StartRumble(int time);    // at 0x58
 
 private:
-    char UNK_0x3D[0x4C - 0x3D];
+    char UNK_0x3E[0x4C - 0x3E];
 
 public:
     bool mIsPro; // at 0x4C
@@ -163,7 +164,7 @@ public:
     void SelectPitchUchiwake();
 
 private:
-    char UNK_0x3D[0x44 - 0x3D];
+    char UNK_0x3E[0x44 - 0x3E];
 
 public:
     RPBsbJudge* mpJudge; // at 0x44
