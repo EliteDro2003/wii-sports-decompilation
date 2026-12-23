@@ -186,6 +186,13 @@ public:
         return mBallPos;
     }
 
+    /**
+     * @brief Tests whether the player aims a putt
+     */
+    BOOL IsPuttReady() const {
+        return IsOnGreen() && !IsUnk74();
+    }
+
     // TODO: What the value is
     bool IsUnk74() const {
         return 0.0f != unk74;

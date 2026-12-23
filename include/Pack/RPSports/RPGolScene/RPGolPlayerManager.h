@@ -37,9 +37,9 @@ public:
     /**
      * @brief Moves the players to the start of a shot
      *
-     * @param player Player that takes the shot
+     * @param retry Whether the last shot does not count
      */
-    void SetupShot(int player);
+    void SetupShot(BOOL retry);
     /**
      * @brief Draws in the opaque pass of the main view
      */
@@ -134,6 +134,13 @@ private:
      */
     void SelectPlayer();
 
+    /**
+     * @brief Tests whether the line of the shot is shown (on the green)
+     */
+    BOOL IsLineVisible() const {
+        return mpCurrentPlayer->IsPuttReady() && unk33D;
+    }
+
     RPGolPlayerManager();
 
     RPGolPlayer mPlayers[4];      // at 0x4
@@ -147,7 +154,7 @@ private:
     int mOrder[4];                // at 0x34C, players in the order of the tee
     RPGolVec3 mLine[33];          // at 0x35C, line of the shot on the ground
     RPGolModel* mpLineModels;     // at 0x4E8, array of three
-    RPGolModel* unk4EC;           // at 0x4EC
+    RPGolModel* mpSquareModel;    // at 0x4EC, end of the line
     bool unk4F0;                  // at 0x4F0, whether to explain the controls
     int unk4F4;                   // at 0x4F4
 
