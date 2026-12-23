@@ -22,6 +22,14 @@ public:
     NpcIdleState npcIdleState;      // offset 0x30, size 0x48
 
     void init(RPSysKokeshi* realKokeshi, RPSysKokeshi* reflectionKokeshi, int index);
+    /**
+     * @brief Gets one of the Miis (name is a guess)
+     *
+     * @param kind 0 for the Mii, 1 for its reflection
+     */
+    RPSysKokeshi* GetKokeshi(int kind) const {
+        return mKokeshis[kind];
+    }
     virtual void Reset();
     void hideActiveBowler();
     virtual void Draw(nw4r::math::MTX34* pViewMtx);
