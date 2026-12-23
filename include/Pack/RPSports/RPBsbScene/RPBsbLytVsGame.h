@@ -32,10 +32,10 @@ public:
     /**
      * @brief Shows a runner on a base
      *
-     * @param no 0 = first base
+     * @param base 0 = first base
      */
-    void ShowRunner(int no);
-    void HideRunner(int no);
+    void SetRunnerOn(int base);
+    void SetRunnerOff(int base);
 
 public:
     f32 unk2C;               // at 0x2C

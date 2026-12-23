@@ -186,9 +186,9 @@ void RPBsbRunner2D::Move(f32 step) {
         }
 
         if (taken) {
-            mpLyt->ShowRunner(i);
+            mpLyt->SetRunnerOn(i);
         } else {
-            mpLyt->HideRunner(i);
+            mpLyt->SetRunnerOff(i);
         }
     }
 }
