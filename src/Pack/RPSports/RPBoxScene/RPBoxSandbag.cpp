@@ -55,10 +55,10 @@ static const LevelParam LEVELS[] = {{0.1f, 4, 0, 1000, 200},
                                     {0.6f, 4, 0, 200, 100}};
 static const CollideParam COLLIDE_PARAM = {0.0f, 0.1f, 0.1f, 1.0f, 0.1f};
 static const f32 UNK_SIGNS[] = {-1.0f, 1.0f, 0.0f};
+// NOTE: The last two entries are never used
 static const int BAG_TYPES[] = {2, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
                                 1, 0, 2, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
-                                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-static const int CHAIN_JOINTS[] = {0, 1};
+                                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 static const int BAG_JOINTS[] = {2, 3, 4, 5};
 static const f32 PUSH_PARAM[] = {0.3f, 0.8f};
 
@@ -486,18 +486,21 @@ void RPBoxSandbagBag::EditWorldMtx(RPGrpModel* pModel) {
         mModel == EModel_Alpha) {
         const nw4r::math::MTX34* pRoot =
             pModel->GetScnObj()->GetMtxPtr(nw4r::g3d::ScnObj::MTX_LOCAL);
-        nw4r::math::VEC3 axisX(pRoot->_00, pRoot->_10, pRoot->_20);
+        nw4r::math::VEC3 axisX;
+        axisX.x = pRoot->_00;
+        axisX.y = pRoot->_10;
+        axisX.z = pRoot->_20;
 
         for (int i = 0; i < CHAIN_MAX - 1; i++) {
             nw4r::math::MTX34* pMtx = pModel->ReferWorldMtx(sJointIds[i]);
-            pMtx->_03 = mChains[i].pos.x;
-            pMtx->_13 = mChains[i].pos.y;
-            pMtx->_23 = mChains[i].pos.z;
+            const nw4r::math::VEC3& rPos = mChains[i].pos;
+            pMtx->_03 = rPos.x;
+            pMtx->_13 = rPos.y;
+            pMtx->_23 = rPos.z;
 
-            nw4r::math::VEC3 next = i == CHAIN_MAX - 1
-                                        ? mpRigid->GetSpherePos(1)
-                                        : mChains[i + 1].pos;
-            nw4r::math::VEC3 axisY = mChains[i].pos - next;
+            nw4r::math::VEC3 axisY =
+                rPos - (i == CHAIN_MAX - 1 ? mpRigid->GetSpherePos(1)
+                                           : mChains[i + 1].pos);
             PSVECNormalize(axisY, axisY);
             SetAxes(pMtx, &axisX, &axisY);
             RPUtlDohMath::MTX34Normalize(pMtx, pMtx,
@@ -859,7 +862,7 @@ void RPBoxSandbag::VF_0x18() {
                         arg.x = LEVELS[level].range * (6.0f * (2.0f * (RPUtlRandom::getF32() - 0.5f)));
                         arg.waitFrame = LEVELS[level].waitFrame + LEVELS[level].waitRand * RPUtlRandom::getF32();
                         arg.downFrame = LEVELS[level].downFrame + LEVELS[level].downRand * RPUtlRandom::getF32();
-                        arg.type = BAG_TYPES[mBreakNum % static_cast<int>(LENGTHOF(BAG_TYPES))];
+                        arg.type = BAG_TYPES[mBreakNum % 44];
                         mpBags[i]->Start(arg);
                         mpCurrent = mpBags[i];
                         break;
@@ -958,7 +961,9 @@ void RPBoxSandbag::VF_0xC() {}
 
 RPBoxSandbag::~RPBoxSandbag() {}
 
-RPBoxSandbag::RPBoxSandbag() : mShadowColor(145, 125, 115, 255) {
+static const GXColor SHADOW_COLOR = {145, 125, 115, 255};
+
+RPBoxSandbag::RPBoxSandbag() : mShadowColor(SHADOW_COLOR) {
     for (int i = 0; i < BAG_MAX; i++) {
         mpBags[i] = new RPBoxSandbagBag(this, i);
     }

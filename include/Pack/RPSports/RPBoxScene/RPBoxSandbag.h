@@ -156,14 +156,14 @@ public:
 };
 
 /**
- * @brief Color that is set from references
+ * @brief Color that is copied one part at a time
  */
 struct RPBoxSandbagColor : public GXColor {
-    RPBoxSandbagColor(const u8& rR, const u8& rG, const u8& rB, const u8& rA) {
-        r = rR;
-        g = rG;
-        b = rB;
-        a = rA;
+    RPBoxSandbagColor(const GXColor& rColor) {
+        r = rColor.r;
+        g = rColor.g;
+        b = rColor.b;
+        a = rColor.a;
     }
 };
 
