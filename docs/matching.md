@@ -37,6 +37,24 @@ It changes one `const` at a time, in the header and the source together: the fun
 - "lost" means that the flip breaks functions of the unit that match now.
 - Virtual functions are skipped, because a changed one no longer overrides.
 
+## Searching for a form automatically
+
+When the instructions are right and only registers or the order of a few instructions differ, let the PC search:
+
+`python tools/match.py permute <unit> <function> [--time 300] [-j 2] [--seed 1]`
+
+It changes the body at random in ways that should keep its meaning, and goes on from the best forms: the order of declarations and statements, new or removed locals, types and `const`, references against pointers, operand order, `if`/`else` against `?:`, early returns, loop forms, getters against members, and the changes of `match.py flips`. The score is the number of differing lines, plus a strong penalty for lines that differ without register names. The source is never changed. The best form is printed as a diff at the end.
+
+- Give the full symbol when a name has overloads.
+- `--helper [Class::]Name` also changes an inline function that the target calls. Its other callers are checked too.
+- `--save FILE` writes the best body, and `--start FILE` goes on from it. Another `--seed` gives another search.
+- The diff shows the preprocessed text: macros are expanded, and new locals have the type `__typeof__(...)`. Write the real type.
+- "it breaks" means that a form is better here but another function of the unit stops matching. Such forms are not kept.
+- A match is only a hint. Some changes assume that getters have no side effects, so check that the form means the same. Then write it as a person would, and check it with `match.py diff` and `match.py unit`. Do not commit a form that nobody would write.
+- After a match the search goes on for up to 30 seconds and takes needless changes back.
+
+It reaches about 50 to 100 variants per second with `-j 4`. For that it preprocesses the unit once, cuts what the function does not need (only as long as its code stays the same) and gives each compiler call many files. The first run for a function takes up to a minute longer for the cutting; the result is kept in `build/permute/`. The search stops when less than 6 GB of memory is free. C units work too: there the search leaves out references and other C++ forms and keeps declarations at the start of their block.
+
 ## Checking a unit before marking it Matching
 
 ```

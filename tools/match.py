@@ -9,6 +9,7 @@ Commands:
   unit     Rebuild a unit and predict whether it is safe to mark Matching.
   try      Try several replacements for one piece of source and keep the best.
   flips    Try const on a function, its parameters and what it calls.
+  permute  Search over random source changes of one function.
   twins    List unmatched functions with the same opcodes as a matched one.
   m2c      Print a first-draft C/C++ version of a function (needs m2c installed).
 
@@ -360,6 +361,17 @@ def cmd_flips(args):
     flip_check.run(unit, args.function, args.jobs, args.limit, args.show)
 
 
+def cmd_permute(args):
+    """Searches over source changes in temporary copies (see permute.py)."""
+    import permute
+
+    unit = resolve_unit(args.unit)
+    if not build_unit(unit):
+        sys.exit(1)
+    permute.run(unit, args.function, args.helper, args.jobs, args.time, args.seed, not args.no_flips,
+                args.start, args.save)
+
+
 def cmd_asm(args):
     unit = resolve_unit(args.unit)
     path = os.path.join(BUILD, "asm", unit + ".s")
@@ -506,6 +518,19 @@ def main():
     s.add_argument("--limit", type=int, default=60, help="compiles per function")
     s.add_argument("--show", type=int, default=8, help="results to print per function")
     s.set_defaults(func=cmd_flips)
+
+    s = sub.add_parser("permute", help="search over random source changes of one function")
+    s.add_argument("unit")
+    s.add_argument("function")
+    s.add_argument("--helper", action="append", default=[], metavar="[CLASS::]NAME",
+                   help="also change this inline function that it calls (can be repeated)")
+    s.add_argument("-j", "--jobs", type=int, default=2, help="compilers to run at once")
+    s.add_argument("--time", type=float, default=300, help="seconds to search")
+    s.add_argument("--seed", type=int, default=1)
+    s.add_argument("--no-flips", action="store_true", help="do not change const and parameter types")
+    s.add_argument("--start", metavar="FILE", help="start from this body (as written by --save)")
+    s.add_argument("--save", metavar="FILE", help="write the best body to this file")
+    s.set_defaults(func=cmd_permute)
 
     s = sub.add_parser("asm", help="print original assembly")
     s.add_argument("unit")
