@@ -203,6 +203,9 @@ public:
     /**
      * @brief Gets the arm of the hand that is used more (guess)
      */
+    bool IsFlag5() const {
+        return mModeFlags & EFlag_5;
+    }
     bool IsLeftHand() const {
         return mModeFlags & EFlag_LeftHand;
     }
