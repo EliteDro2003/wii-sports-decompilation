@@ -8,6 +8,9 @@
 //! @addtogroup rp_gol
 //! @{
 
+// Forward declarations
+class RPGolBall;
+
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
@@ -105,6 +108,41 @@ public:
     };
 
 public:
+    /**
+     * @brief Gets the icon of the place where the ball lies
+     * (RPGolLayoutArg::mLie)
+     */
+    static int GetLie(const RPGolBall* pBall);
+
+    /**
+     * @brief Shows the result of the hole and starts its fanfare
+     */
+    void ShowResult();
+    /**
+     * @brief Fills the scorecard, and saves new best scores
+     */
+    void SetupScorecard();
+    /**
+     * @brief Changes the skill levels after the game
+     */
+    void UpdateSkillLevel();
+    /**
+     * @brief Counts the holes in one of the game
+     */
+    void UpdateAceCount();
+    /**
+     * @brief Requests the sounds about the end of the shot
+     */
+    void RequestEndSe();
+    /**
+     * @brief Starts the sounds about the shot while the ball moves
+     */
+    void CalcMoveSe();
+    /**
+     * @brief Updates the explanation of the controls
+     */
+    void CalcExplain();
+
 public:
     HoleStart mHoleStart;       // at 0x4
     HoleDemo mHoleDemo;         // at 0x18
@@ -117,14 +155,14 @@ public:
     NextHole mNextHole;         // at 0xA4
     Scorecard mScorecard;       // at 0xB8
     FinalResult mFinalResult;   // at 0xCC
-    int mExplainState; // at 0xE0
-    int mExplainTimer; // at 0xE4
-    int unkE8;         // at 0xE8
-    int unkEC;         // at 0xEC
-    bool unkF0;        // at 0xF0
-    bool unkF1;        // at 0xF1
-    bool unkF2;        // at 0xF2
-    int unkF4;         // at 0xF4
+    int mExplainState;   // at 0xE0, 0 if there is no explanation
+    int mExplainTimer;   // at 0xE4, frames since the window opened
+    int mMessageTimer;   // at 0xE8, frames since the message changed
+    int mCloseTimer;     // at 0xEC
+    bool mIsNearEnd;     // at 0xF0, the ball will stop close to the cup
+    bool mIsNearPass;    // at 0xF1, the ball will pass close to the cup
+    bool mIsCupSide;     // at 0xF2, the ball has touched the rim of the cup
+    int mPassTimer;      // at 0xF4, frames since the ball has left the rim
 };
 
 //! @}
