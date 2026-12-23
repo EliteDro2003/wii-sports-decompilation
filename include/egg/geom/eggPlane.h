@@ -20,6 +20,7 @@ public:
     }
     ~Plane3f() {}
 
+    Vector3f getOrigin();
     Vector3f project(const Vector3f& rVec);
 
 private:

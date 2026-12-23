@@ -826,7 +826,7 @@ config.libs = [
             Object(Matching, "egg/gfx/eggDrawHelper.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "egg/gfx/eggProjection.cpp"),
             Object(Matching, "egg/prim/eggAssert.cpp", extra_cflags=["-Cpp_exceptions on"]),
-            Object(NonMatching, "egg/geom/eggPlane.cpp", extra_cflags=["-Cpp_exceptions on"]),
+            Object(Matching, "egg/geom/eggPlane.cpp", extra_cflags=["-Cpp_exceptions on", "-ipa file"]),
             Object(Matching, "egg/math/eggMath.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "egg/math/eggMatrix.cpp", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "egg/math/eggQuat.cpp", extra_cflags=["-Cpp_exceptions on"]),
