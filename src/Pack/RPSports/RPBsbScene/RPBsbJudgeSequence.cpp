@@ -346,56 +346,61 @@ void RPBsbJudgeSequence::CalcCount() {
         mTimer = sResultLength;
         mEndDelay = 60.0f;
         SetNextState(&mEndPlayState);
-    } else if ((flags & RPBsbJudge::cFlag_Strike) ||
-               (flags & RPBsbJudge::cFlag_Ball)) {
-        if (flags & RPBsbJudge::cFlag_Strike) {
-            pGameText->Show(13, false);
-            pSequence->StartSound(0x51);
-
-            if (flags & RPBsbJudge::cFlag_StrikeOut) {
-                SetNextState(&mOutState);
-            } else {
-                mTimer = sCountLength;
-                mEndDelay = 0.0f;
-                SetNextState(&mEndPlayState);
-            }
-        } else if (flags & RPBsbJudge::cFlag_Ball) {
-            pGameText->Show(14, false);
-            pSequence->StartSound(0x52);
-
-            if (flags & RPBsbJudge::cFlag_Walk) {
-                SetNextState(&mResultState);
-            } else {
-                mTimer = sCountLength;
-                mEndDelay = 0.0f;
-                SetNextState(&mEndPlayState);
-            }
-        }
     } else {
-        mTimer = sCountLength;
-        mEndDelay = 0.0f;
-        SetNextState(&mEndPlayState);
+        u32 isStrike = flags & RPBsbJudge::cFlag_Strike;
+
+        if (isStrike || (flags & RPBsbJudge::cFlag_Ball)) {
+            if (isStrike) {
+                pGameText->Show(13, false);
+                pSequence->StartSound(0x51);
+
+                if (flags & RPBsbJudge::cFlag_StrikeOut) {
+                    SetNextState(&mOutState);
+                } else {
+                    mTimer = sCountLength;
+                    mEndDelay = 0.0f;
+                    SetNextState(&mEndPlayState);
+                }
+            } else if (flags & RPBsbJudge::cFlag_Ball) {
+                pGameText->Show(14, false);
+                pSequence->StartSound(0x52);
+
+                if (flags & RPBsbJudge::cFlag_Walk) {
+                    SetNextState(&mResultState);
+                } else {
+                    mTimer = sCountLength;
+                    mEndDelay = 0.0f;
+                    SetNextState(&mEndPlayState);
+                }
+            }
+        } else {
+            mTimer = sCountLength;
+            mEndDelay = 0.0f;
+            SetNextState(&mEndPlayState);
+        }
     }
 }
 
 void RPBsbJudgeSequence::EnterResult() {
-    RPBsbGameText2D* pGameText;
     RPBsbField* pField;
-    RPBsbJudge* pJudge;
     RPBsbCamera* pCamera0;
     RPBsbCamera* pCamera1;
-    RPBsbDrawManager* pDrawManager;
-    RPBsbSequenceVs* pSequence;
     u32 flags;
+    RPBsbSequenceVs* pSequence;
+    RPBsbJudge* pJudge;
+    RPBsbGameText2D* pGameText;
+    RPBsbDrawManager* pDrawManager;
 
     pSequence = mpSequence;
-    pDrawManager = static_cast<RPBsbDrawManager*>(RPBsbDrawManager::GetInstance());
-    pJudge = pSequence->mpJudge;
+    // The cast has no effect but gives the pointer the register of the original
+    pDrawManager =
+        static_cast<RPBsbDrawManager*>(RPBsbDrawManager::GetInstance());
+    pJudge = pSequence->GetJudge();
     pCamera0 = pSequence->mpCameras[0];
     pCamera1 = pSequence->mpCameras[1];
+    pField = pSequence->mpConfig->mpField;
     pGameText = pSequence->mpGameText;
     flags = pJudge->mFlags;
-    pField = pSequence->mpConfig->mpField;
 
     mStep = 0;
     mTimer = 80.0f;
@@ -467,7 +472,9 @@ void RPBsbJudgeSequence::CalcResult() {
     pField = pSequence->mpConfig->mpField;
     pBatter = pSequence->mpBatter;
     pScore2D = pSequence->mpScore2D;
-    pDrawManager = static_cast<RPBsbDrawManager*>(RPBsbDrawManager::GetInstance());
+    // The cast has no effect but gives the pointer the register of the original
+    pDrawManager =
+        static_cast<RPBsbDrawManager*>(RPBsbDrawManager::GetInstance());
     num = 0;
 
     mTimer -= mFrameStep;
@@ -511,8 +518,8 @@ void RPBsbJudgeSequence::CalcResult() {
             if (num != 0) {
                 pRunnerManager->StartRun(pSequence->mpBatter->unk10C, num,
                                          forced);
-                pRunner2D->Start(num, forced);
                 isRun = TRUE;
+                pRunner2D->Start(num, forced);
             }
 
             pJudge->ResetCount();
@@ -957,4 +964,14 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
 
     mTimer += 1.0f;
     return FALSE;
+}
+
+// Always inlined. The linker strips this copy, which puts 0.0f first in .sdata2.
+void RPBsbJudgeSequence::Sound::Start() {
+    mStep = 0;
+    mTimer = 0.0f;
+
+    if (!IsRegistered()) {
+        Insert(0x4000, NULL);
+    }
 }
