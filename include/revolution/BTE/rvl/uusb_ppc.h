@@ -10,6 +10,7 @@ extern "C" {
 typedef enum {
     UUSB_EP_CTRL = 0, // HCI commands
     UUSB_EP_BULK = 2, // ACL data
+    UUSB_EP_SCO = 3,  // voice data, not supported
 } UUSBEndpoint;
 
 // Events for the user of the USB transport (guessed names)

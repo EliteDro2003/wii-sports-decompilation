@@ -143,8 +143,8 @@ void uusb_CloseDeviceCB(IPCResult result, void* p_arg) {
 
 /* Called when an HCI event has arrived */
 void uusb_ReadIntrDataCB(IPCResult result, void* p_arg) {
-    BT_HDR* p_buf = (BT_HDR*)p_arg;
     BT_HDR* p_msg;
+    BT_HDR* p_buf = (BT_HDR*)p_arg;
     UINT8* p;
     UINT32 cp_len;
     int i;
@@ -165,7 +165,7 @@ void uusb_ReadIntrDataCB(IPCResult result, void* p_arg) {
         return;
     }
 
-    if (p_buf > (BT_HDR*)NULL) {
+    if (p_buf != (BT_HDR*)NULL) {
         if (result <= 0) {
             UUSB_TRACE(("HCISU_ERR: uusb_ReadIntrDataCB(): Got Error code %d\n",
                         result));
@@ -176,7 +176,7 @@ void uusb_ReadIntrDataCB(IPCResult result, void* p_arg) {
             p_buf->event = BT_EVT_TO_BTU_HCI_EVT;
             p_buf->len = result;
 
-            cp_len = p_buf->len + p_buf->offset + BT_HDR_SIZE;
+            cp_len = BT_HDR_SIZE + p_buf->len + p_buf->offset;
             cp_len = (cp_len & ~3) + 4;
             memcpy(p_msg, p_buf, cp_len);
 
@@ -186,8 +186,7 @@ void uusb_ReadIntrDataCB(IPCResult result, void* p_arg) {
 
             p = (UINT8*)(p_msg + 1) + p_msg->offset;
             for (i = 0; i < result; i++) {
-                UUSB_TRACE(("%02x ", *p));
-                p++;
+                UUSB_TRACE(("%02x ", p[i]));
             }
             UUSB_TRACE(("\n"));
 
@@ -202,8 +201,8 @@ void uusb_ReadIntrDataCB(IPCResult result, void* p_arg) {
 
 /* Called when ACL data has arrived */
 void uusb_ReadBulkDataCB(IPCResult result, void* p_arg) {
-    BT_HDR* p_buf = (BT_HDR*)p_arg;
     BT_HDR* p_msg;
+    BT_HDR* p_buf = (BT_HDR*)p_arg;
     UINT8* p;
     UINT32 cp_len;
     int i;
@@ -229,7 +228,7 @@ void uusb_ReadBulkDataCB(IPCResult result, void* p_arg) {
         if ((p_msg = GKI_getpoolbuf(HCI_ACL_POOL_ID)) == NULL) {
             GKI_freebuf(p_buf);
         } else {
-            cp_len = p_buf->len + p_buf->offset + BT_HDR_SIZE;
+            cp_len = BT_HDR_SIZE + p_buf->len + p_buf->offset;
             cp_len = (cp_len & ~3) + 4;
             memcpy(p_msg, p_buf, cp_len);
 
@@ -239,14 +238,13 @@ void uusb_ReadBulkDataCB(IPCResult result, void* p_arg) {
 
             p = (UINT8*)(p_msg + 1) + p_msg->offset;
             for (i = 0; i < p_msg->len; i++) {
-                UUSB_TRACE(("%02x ", *p));
-                p++;
+                UUSB_TRACE(("%02x ", p[i]));
             }
             UUSB_TRACE(("\n"));
 
             /* The packet can be a part of an L2CAP message */
             p_msg = l2cap_link_chk_pkt_start(p_msg);
-            if (p_msg > (BT_HDR*)NULL && l2cap_link_chk_pkt_end()) {
+            if (p_msg != (BT_HDR*)NULL && l2cap_link_chk_pkt_end()) {
                 OSSwitchFiberEx((u32)p_msg, 0, 0, 0, bta_ci_hci_msg_handler,
                                 __uusb_ppc_stack2 + UUSB_STACK_SIZE);
             }
@@ -573,6 +571,9 @@ UINT16 UUSB_Write(UINT8 endpoint, UINT8* p_data, UINT16 len, void* p_msg) {
     UUSB_TRACE(("\n"));
 
     switch (endpoint) {
+    case UUSB_EP_SCO:
+        break;
+
     case UUSB_EP_CTRL:
         if ((p_buf = GKI_getpoolbuf(usb.hci_cmd_usb_pool_id)) == NULL) {
             UUSB_TRACE(("HCISU_ERR: UUSB_Write: Unable to get buffer from "
@@ -679,8 +680,6 @@ UINT16 UUSB_Write(UINT8 endpoint, UINT8* p_data, UINT16 len, void* p_msg) {
         }
         break;
 
-    default:
-        break;
     }
 
     return result;
