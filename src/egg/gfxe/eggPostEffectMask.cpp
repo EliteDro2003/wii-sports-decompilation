@@ -5,31 +5,30 @@
 namespace EGG {
 
 /**
- * Subtracts a constant color from the texture
- */
-/**
  * Multiplies the color by the texture
  */
 static inline void setTevMultiply(int stage, GXTexMapID map) {
-        GXSetTevOrder(static_cast<GXTevStageID>(stage), GX_TEXCOORD0,
-                      map, GX_COLOR_NULL);
+    GXSetTevOrder(static_cast<GXTevStageID>(stage), GX_TEXCOORD0, map,
+                  GX_COLOR_NULL);
 
-        GXColor one = {1, 1, 1, 255};
-        GXSetTevKColorSel(static_cast<GXTevStageID>(stage),
-                          GX_TEV_KCSEL_K1);
-        GXSetTevKColor(GX_KCOLOR1, one);
+    GXColor one = {1, 1, 1, 255};
+    GXSetTevKColorSel(static_cast<GXTevStageID>(stage), GX_TEV_KCSEL_K1);
+    GXSetTevKColor(GX_KCOLOR1, one);
 
-        // Color *= Tex.RGB
-        GXSetTevColorIn(static_cast<GXTevStageID>(stage), GX_CC_ZERO,
-                        GX_CC_TEXC, GX_CC_CPREV, GX_CC_ZERO);
-        GXSetTevColorOp(static_cast<GXTevStageID>(stage), GX_TEV_ADD,
-                        GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
-        GXSetTevAlphaIn(static_cast<GXTevStageID>(stage), GX_CA_ZERO,
-                        GX_CA_TEXA, GX_CA_APREV, GX_CA_ZERO);
-        GXSetTevAlphaOp(static_cast<GXTevStageID>(stage), GX_TEV_ADD,
-                        GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    // Color *= Tex.RGB
+    GXSetTevColorIn(static_cast<GXTevStageID>(stage), GX_CC_ZERO,
+                    GX_CC_TEXC, GX_CC_CPREV, GX_CC_ZERO);
+    GXSetTevColorOp(static_cast<GXTevStageID>(stage), GX_TEV_ADD,
+                    GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaIn(static_cast<GXTevStageID>(stage), GX_CA_ZERO,
+                    GX_CA_TEXA, GX_CA_APREV, GX_CA_ZERO);
+    GXSetTevAlphaOp(static_cast<GXTevStageID>(stage), GX_TEV_ADD,
+                    GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
 }
 
+/**
+ * Subtracts a constant color from the texture
+ */
 static inline void setTevSubtract(int stage, GXTexMapID map, GXColor color) {
     GXSetTevOrder(static_cast<GXTevStageID>(stage), GX_TEXCOORD0, map,
                   GX_COLOR_NULL);
