@@ -112,7 +112,15 @@ public:
     RPGrpModel* GetModel() const {
         return mpModel;
     }
-    void SetModel(RPGrpModel* pModel);
+    /**
+     * @brief Sets the model
+     *
+     * @note The original passes the name, but the function ignores it.
+     *
+     * @param pModel Model
+     * @param pName Model name (not used)
+     */
+    void SetModel(RPGrpModel* pModel, const char* pName);
 
     RPGolDir& GetDir() const {
         return *mpDir;
