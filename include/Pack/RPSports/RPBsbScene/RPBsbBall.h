@@ -34,11 +34,11 @@ struct RPBsbPitch {
         nextSpinAcc.x = nextSpinAcc.y = nextSpinAcc.z = 0.0f;
     }
 
-    nw4r::math::VEC3 vel;         // at 0x0
-    nw4r::math::VEC3 spin;        // at 0xC
-    nw4r::math::VEC3 spinAcc;     // at 0x18
-    nw4r::math::VEC3 addVel;      // at 0x24, added after changeTime
-    nw4r::math::VEC3 nextSpinAcc; // at 0x30, replaces spinAcc after changeTime
+    RPUtlVec3 vel;         // at 0x0
+    RPUtlVec3 spin;        // at 0xC
+    RPUtlVec3 spinAcc;     // at 0x18
+    RPUtlVec3 addVel;      // at 0x24, added after changeTime
+    RPUtlVec3 nextSpinAcc; // at 0x30, replaces spinAcc after changeTime
     f32 changeTime;        // at 0x3C, or -1 for a pitch that does not change
     int unk40;             // at 0x40, never set
 };

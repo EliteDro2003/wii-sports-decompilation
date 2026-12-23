@@ -139,8 +139,30 @@ static inline f32 RandRange(f32 min, f32 max) {
     return min + RPUtlMath::RandF(max - min);
 }
 
-static inline f32 GetSkill(const RPBsbConfig* pConfig) {
-    return Clamp(pConfig->mSkill, 0.0f, 1.0f);
+inline f32 RPBsbCpuCtrl::GetSkill() const {
+    return Clamp(mpConfig->mSkill, 0.0f, 1.0f);
+}
+
+inline f32 RPBsbCpuCtrl::GetConcentration() const {
+    return Clamp(1.0f - mSwingNum / (20.0f + 40.0f * GetSkill()), 0.0f, 1.0f);
+}
+
+inline f32 RPBsbCpuCtrl::GetTiredness() const {
+    f32 skill = GetSkill();
+    int start = static_cast<int>(skill * sTiredSkill + sTiredStart);
+    return Clamp(static_cast<f32>(mPitchNum - start) / start, 0.0f, 1.0f);
+}
+
+inline int RPBsbCpuCtrl::GetLead() const {
+    RPBsbScore* pScore = mpJudge->mpScore;
+    int own = pScore->GetTotal(mTeam);
+    int lead = own - pScore->GetTotal(mTeam ^ 1);
+    if (lead < 0) {
+        lead = 0;
+    } else if (lead > 4) {
+        lead = 4;
+    }
+    return lead;
 }
 
 /**
@@ -243,7 +265,7 @@ RPBsbPitch RPBsbCtrl::CreatePitch(const RPBsbPitchParam& rParam) {
     f32 t = rParam.speed;
     int type = rParam.type;
     int course = rParam.course;
-    bool isLeftHanded = rParam.isLeftHanded;
+    u8 isLeftHanded = rParam.isLeftHanded;
 
     f32 speed = Lerp(sSpeeds[type], t);
 
@@ -391,8 +413,8 @@ RPUtlVec3 RPBsbPlayerCtrl::VF_0x30(f32 time) {
 }
 
 f32 RPBsbPlayerCtrl::VF_0x34(f32 limit) {
-    f32 result = 99.9f;
     f32 last = 0.0f;
+    f32 result = 99.9f;
     int num = mpRemote->mReadLength;
 
     for (int i = 0; i < num; i++) {
@@ -435,8 +457,9 @@ f32 RPBsbPlayerCtrl::VF_0x3C() {
 
 int RPBsbPlayerCtrl::SelectPitch() {
     int course = -1;
-    u32 trigger = mpRemote->GetTrigger();
-    u32 hold = mpRemote->GetHold();
+    RPBsbRemote* pRemote = mpRemote;
+    u32 trigger = pRemote->GetTrigger();
+    u32 hold = pRemote->GetHold();
     BOOL isVs = mpConfig->mCpuTeam == 0;
     BOOL isChanged = FALSE;
 
@@ -478,12 +501,12 @@ int RPBsbPlayerCtrl::SelectPitch() {
     mPitch.type = type;
 
     if (trigger & EGG::cCORE_BUTTON_1) {
-        mPitch.isSideThrow = false;
         isChanged = TRUE;
+        mPitch.isSideThrow = false;
     }
     if (trigger & EGG::cCORE_BUTTON_2) {
-        mPitch.isSideThrow = true;
         isChanged = TRUE;
+        mPitch.isSideThrow = true;
     }
 
     if (course > -1) {
@@ -597,7 +620,7 @@ BOOL RPBsbPlayerCtrl::TryMistake(RPBsbPitchParam* pParam) {
             return TRUE;
         }
     } else {
-        bool isLeftHanded = pParam->isLeftHanded;
+        u8 isLeftHanded = pParam->isLeftHanded;
         f32 limit;
         if (mpConfig->mCpuTeam == 0) {
             limit = 0.1f;
@@ -648,10 +671,10 @@ RPBsbCpuCtrl::RPBsbCpuCtrl()
 RPBsbCpuCtrl::~RPBsbCpuCtrl() {}
 
 void RPBsbCpuCtrl::Calc(f32 step) {
-    if (mIsPitch) {
-        CalcPitching(step);
-    } else {
+    if (mIsPitch == 0) {
         CalcBatting(step);
+    } else {
+        CalcPitching(step);
     }
 }
 
@@ -688,11 +711,15 @@ void RPBsbCpuCtrl::StartGuidePitch() {
 }
 
 RPUtlVec3 RPBsbCpuCtrl::VF_0x2C(int /* idx */) {
-    return RPUtlVec3(0.0f, 0.0f, 0.0f);
+    RPUtlVec3 acc;
+    acc.x = acc.y = acc.z = 0.0f;
+    return acc;
 }
 
 RPUtlVec3 RPBsbCpuCtrl::VF_0x30(f32 /* time */) {
-    return RPUtlVec3(0.0f, 0.0f, 0.0f);
+    RPUtlVec3 acc;
+    acc.x = acc.y = acc.z = 0.0f;
+    return acc;
 }
 
 f32 RPBsbCpuCtrl::VF_0x34(f32 /* limit */) {
@@ -701,36 +728,13 @@ f32 RPBsbCpuCtrl::VF_0x34(f32 /* limit */) {
 
 void RPBsbCpuCtrl::VF_0x28(const RPUtlVec3& /* rAcc */) {}
 
-/**
- * @brief Gets how well the CPU still bats. It drops with every swing.
- */
-static inline f32 GetConcentration(const RPBsbConfig* pConfig, int swingNum) {
-    return Clamp(1.0f - swingNum / (20.0f + 40.0f * GetSkill(pConfig)), 0.0f,
-                 1.0f);
-}
-
-/**
- * @brief Gets how many runs a team is ahead, from 0 to 4
- */
-static inline int GetLead(const RPBsbJudge* pJudge, int team) {
-    RPBsbScore* pScore = pJudge->mpScore;
-    int own = pScore->GetTotal(team);
-    int lead = own - pScore->GetTotal(team ^ 1);
-    if (lead < 0) {
-        lead = 0;
-    } else if (lead > 4) {
-        lead = 4;
-    }
-    return lead;
-}
-
 f32 RPBsbCpuCtrl::GetPower() {
-    f32 skill = GetSkill(mpConfig);
-    f32 concentration = GetConcentration(mpConfig, mSwingNum);
+    f32 skill = GetSkill();
+    f32 concentration = GetConcentration();
     f32 power =
         Clamp(0.01f * (120.0f * (concentration * skill)), 0.8f, 1.2f);
 
-    int lead = GetLead(mpJudge, mTeam);
+    int lead = GetLead();
     const f32 chances[] = {0.0f, 0.0f, 0.1f, 0.25f, 0.5f};
     if (RPUtlMath::RandF(1.0f) < chances[lead]) {
         power *= sWeakSwing;
@@ -753,24 +757,15 @@ f32 RPBsbCpuCtrl::VF_0x40(f32 offset) {
 }
 
 f32 RPBsbCpuCtrl::VF_0x44(f32, f32) {
-    return 0.01f * (1.0f + 9.0f * (1.0f - GetSkill(mpConfig)));
+    return 0.01f * (1.0f + 9.0f * (1.0f - GetSkill()));
 }
 
 f32 RPBsbCpuCtrl::VF_0x48() {
-    return 0.9f + 0.2f * GetSkill(mpConfig);
-}
-
-/**
- * @brief Gets how tired the CPU pitcher is
- */
-static inline f32 GetTiredness(const RPBsbConfig* pConfig, int pitchNum) {
-    int start =
-        static_cast<int>(sTiredStart + GetSkill(pConfig) * sTiredSkill);
-    return Clamp(static_cast<f32>(pitchNum - start) / start, 0.0f, 1.0f);
+    return 0.9f + 0.2f * GetSkill();
 }
 
 f32 RPBsbCpuCtrl::GetSweat() {
-    return GetTiredness(mpConfig, mPitchNum);
+    return GetTiredness();
 }
 
 void RPBsbCpuCtrl::StartRumble(int /* time */) {}
@@ -797,8 +792,9 @@ void RPBsbCpuCtrl::SelectPitch(u8 isLeftHanded, int level) {
     pBall->Show();
     pBall->SetRandomRotation();
     pBall->SetPitch(pitch);
-    mpPitcher->mpBall = pBall;
-    mpPitcher->StartPitch(mPitch.isSideThrow);
+    RPBsbPitcher* pPitcher = mpPitcher;
+    pPitcher->mpBall = pBall;
+    pPitcher->StartPitch(mPitch.isSideThrow);
 }
 
 void RPBsbCpuCtrl::SelectPitchRenzoku(f32 progress) {
@@ -827,8 +823,9 @@ void RPBsbCpuCtrl::SelectPitchRenzoku(f32 progress) {
     pBall->Show();
     pBall->SetRandomRotation();
     pBall->SetPitch(pitch);
-    mpPitcher->mpBall = pBall;
-    mpPitcher->StartPitch(mPitch.isSideThrow);
+    RPBsbPitcher* pPitcher = mpPitcher;
+    pPitcher->mpBall = pBall;
+    pPitcher->StartPitch(mPitch.isSideThrow);
 }
 
 void RPBsbCpuCtrl::SelectPitchUchiwake() {
@@ -839,8 +836,9 @@ void RPBsbCpuCtrl::SelectPitchUchiwake() {
     pBall->Show();
     pBall->SetRandomRotation();
     pBall->SetPitch(pitch);
-    mpPitcher->mpBall = pBall;
-    mpPitcher->StartPitch(mPitch.isSideThrow);
+    RPBsbPitcher* pPitcher = mpPitcher;
+    pPitcher->mpBall = pBall;
+    pPitcher->StartPitch(mPitch.isSideThrow);
 }
 
 bool RPBsbCpuCtrl::VF_0x54() {
@@ -848,7 +846,7 @@ bool RPBsbCpuCtrl::VF_0x54() {
 }
 
 void RPBsbCpuCtrl::ChooseCurve(RPBsbPitchParam* pParam) {
-    f32 skill = GetSkill(mpConfig);
+    f32 skill = GetSkill();
 
     int row;
     if (pParam->type == RPBsbPitchParam::EType_Curveball) {
@@ -866,7 +864,7 @@ void RPBsbCpuCtrl::ChooseCurve(RPBsbPitchParam* pParam) {
 }
 
 void RPBsbCpuCtrl::ChooseType(RPBsbPitchParam* pParam) {
-    f32 skill = GetSkill(mpConfig);
+    f32 skill = GetSkill();
 
     f32 chances[RPBsbPitchParam::EType_Max];
     for (int i = 0; i < RPBsbPitchParam::EType_Max; i++) {
@@ -890,7 +888,7 @@ void RPBsbCpuCtrl::ChooseType(RPBsbPitchParam* pParam) {
 
 void RPBsbCpuCtrl::ChooseCourse(RPBsbPitchParam* pParam) {
     RPBsbScore* pScore = mpJudge->mpScore;
-    f32 skill = GetSkill(mpConfig);
+    f32 skill = GetSkill();
     int balls = pScore->unk8;
     f32 random = RPUtlMath::RandF(1.0f);
 
@@ -898,7 +896,7 @@ void RPBsbCpuCtrl::ChooseCourse(RPBsbPitchParam* pParam) {
     if (balls == 0 || balls == 1) {
         chance = 0.5f + 0.4f * (1.0f - skill);
     } else {
-        chance = balls * 0.25f;
+        chance = balls / 4.0f;
     }
 
     if (random <= chance) {
@@ -911,7 +909,8 @@ void RPBsbCpuCtrl::ChooseCourse(RPBsbPitchParam* pParam) {
 }
 
 BOOL RPBsbCpuCtrl::TryMistake(RPBsbPitchParam* pParam) {
-    f32 chance = GetTiredness(mpConfig, mPitchNum) * 0.9f;
+    f32 tiredness = GetTiredness();
+    f32 chance = tiredness * 0.9f;
     if (RPUtlMath::RandF(1.0f) <= chance) {
         pParam->type = RPBsbPitchParam::EType_Fastball;
         pParam->speed = 0.3f;
@@ -924,19 +923,20 @@ BOOL RPBsbCpuCtrl::TryMistake(RPBsbPitchParam* pParam) {
 
 BOOL RPBsbCpuCtrl::IsTake(BOOL isStrike, const RPBsbPitchParam& rParam) {
     BOOL isSplitter = rParam.type == RPBsbPitchParam::EType_Splitter;
-    f32 concentration = GetConcentration(mpConfig, mSwingNum);
-    f32 skill = GetSkill(mpConfig);
+    f32 concentration = GetConcentration();
+    f32 skill = GetSkill();
 
     f32 chance;
     if (isSplitter) {
         int center = mCounts[ECount_CourseCenter];
-        int num = mCounts[ECount_CourseLeft] +
-                  (mCounts[ECount_CourseRight] + center);
+        int num = mCounts[ECount_CourseRight] +
+                  (mCounts[ECount_CourseLeft] + center);
         f32 ratio = 1.0f;
         if (num != 0) {
             ratio = static_cast<f32>(center) / num;
         }
-        chance = 100.0f * (concentration * (0.5f + skill) * ratio);
+        chance = concentration * (0.5f + skill);
+        chance = 100.0f * (chance * ratio);
     } else if (isStrike) {
         chance = 50.0f * (1.0f - concentration * skill);
     } else {
@@ -944,13 +944,19 @@ BOOL RPBsbCpuCtrl::IsTake(BOOL isStrike, const RPBsbPitchParam& rParam) {
     }
     chance = Clamp(chance, 0.0f, 100.0f);
 
-    return RPUtlMath::RandF(100.0f) < chance ? TRUE : FALSE;
+    f32 random = RPUtlMath::RandF(100.0f);
+    BOOL isTake = FALSE;
+    if (random < chance) {
+        isTake = TRUE;
+    }
+    return isTake;
 }
 
 BOOL RPBsbCpuCtrl::PredictStrike() {
+    RPBsbBallPhysics* pPhysics;
     RPBsbBall* pBall = mpPredictBall;
     RPBsbJudge* pJudge = mpJudge;
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    pPhysics = pBall->mpPhysics;
 
     for (int i = 0; i < sPredictStepNum; i++) {
         pBall->Calc(sPredictStep);
@@ -958,7 +964,8 @@ BOOL RPBsbCpuCtrl::PredictStrike() {
             return TRUE;
         }
 
-        RPUtlVec3 pos = pPhysics->GetPos();
+        RPUtlVec3 pos;
+        pos = pPhysics->GetPos();
         if (pos.x + pos.z < 2.0f * sPredictEnd) {
             return FALSE;
         }
@@ -968,10 +975,10 @@ BOOL RPBsbCpuCtrl::PredictStrike() {
 }
 
 void RPBsbCpuCtrl::CalcAim(BOOL isMiss) {
-    f32 skill = GetSkill(mpConfig);
-    f32 concentration = GetConcentration(mpConfig, mSwingNum);
+    f32 skill = GetSkill();
+    f32 concentration = GetConcentration();
 
-    int lead = GetLead(mpJudge, mTeam);
+    int lead = GetLead();
     const f32 errors[] = {0.0f, 0.0f, 0.1f, 0.25f, 0.5f};
     f32 aim = errors[lead];
     aim += RPUtlMath::RandF(sAimRandom);
@@ -983,9 +990,9 @@ void RPBsbCpuCtrl::CalcAim(BOOL isMiss) {
     }
 
     if (RPUtlMath::RandI(2) == 0) {
-        aim = sAimScaleLate * aim;
+        aim *= sAimScaleLate;
     } else {
-        aim = sAimScaleEarly * aim;
+        aim *= sAimScaleEarly;
     }
 
     if (IsOutsidePitch()) {
@@ -1218,19 +1225,16 @@ void RPBsbCpuCtrl::CalcBatting(f32 step) {
                 hits++;
             }
 
-            f32 skill = GetSkill(mpConfig);
-            f32 concentration = GetConcentration(mpConfig, mSwingNum);
+            f32 skill = GetSkill();
+            f32 concentration = GetConcentration();
             f32 ratio = hits / 3.0f;
             f32 chance = (0.5f + 0.5f * ratio) *
                          (40.0f + 60.0f * (concentration * skill));
             chance = Clamp(chance, 0.0f, 100.0f);
 
-            if (RPUtlMath::RandF(100.0f) <= chance) {
-                CalcAim(FALSE);
-                sSwingOffset = 0.0f;
-            } else {
-                f32 skill = GetSkill(mpConfig);
-                f32 concentration = GetConcentration(mpConfig, mSwingNum);
+            if (!(RPUtlMath::RandF(100.0f) <= chance)) {
+                f32 skill = GetSkill();
+                f32 concentration = GetConcentration();
                 f32 offset =
                     1.0f + sMissScale * (1.0f - concentration * skill);
                 if (RPUtlMath::RandF(1.0f) < 0.5f) {
@@ -1244,6 +1248,9 @@ void RPBsbCpuCtrl::CalcBatting(f32 step) {
                 mTimer += offset;
                 sSwingOffset = offset;
                 CalcAim(TRUE);
+            } else {
+                CalcAim(FALSE);
+                sSwingOffset = 0.0f;
             }
             mState++;
         }
@@ -1302,7 +1309,7 @@ void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
     case 1: {
         if (!TryMistake(&mPitch)) {
             ChooseType(&mPitch);
-            f32 skill = GetSkill(mpConfig);
+            f32 skill = GetSkill();
             f32 speed = RandRange(0.0f, skill * sTypeSpeed);
             mPitch.speed = speed * GetTypeSpeed(mPitch.type, skill);
             ChooseCourse(&mPitch);
@@ -1334,7 +1341,7 @@ void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
 RPBsbPitch RPBsbCpuCtrl::CreateGuidePitch(const RPBsbPitchParam& rParam) {
     f32 speed = sGuideSpeed + sGuideSpeedStep * rParam.speed;
     bool isSideThrow = rParam.isSideThrow;
-    bool isLeftHanded = rParam.isLeftHanded;
+    u8 isLeftHanded = rParam.isLeftHanded;
     u8 isBatterLeftHanded = rParam.isBatterLeftHanded;
 
     RPUtlVec3 dir;
@@ -1373,7 +1380,7 @@ RPBsbPitch RPBsbCpuCtrl::CreateRenzokuPitch(const RPBsbPitchParam& rParam) {
     f32 t = rParam.speed;
     int type = rParam.type;
     int course = rParam.course;
-    bool isLeftHanded = rParam.isLeftHanded;
+    u8 isLeftHanded = rParam.isLeftHanded;
     bool isSideThrow = rParam.isSideThrow;
 
     static RPUtlVec3 spins[RPBsbPitchParam::EType_Max][2] = {
@@ -1426,7 +1433,7 @@ RPBsbPitch RPBsbCpuCtrl::CreateRenzokuPitch(const RPBsbPitchParam& rParam) {
 
 RPBsbPitch RPBsbCpuCtrl::CreateUchiwakePitch(const RPBsbPitchParam& rParam) {
     const f32 speed = 3.28f;
-    bool isLeftHanded = rParam.isLeftHanded;
+    u8 isLeftHanded = rParam.isLeftHanded;
 
     RPUtlVec3 dir = sDir;
     RPUtlVec3 side(0.0f, 0.0f, 0.0f);

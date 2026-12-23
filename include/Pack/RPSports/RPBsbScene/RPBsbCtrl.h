@@ -53,7 +53,7 @@ struct RPBsbPitchParam {
     int type;                // at 0x4
     int course;              // at 0x8
     u8 isBatterLeftHanded;   // at 0xC
-    bool isLeftHanded;       // at 0xD
+    u8 isLeftHanded;         // at 0xD
     bool isSideThrow;        // at 0xE
     f32 curve;               // at 0x10, extra curve in percent
 };
@@ -268,6 +268,23 @@ private:
     };
 
 private:
+    /**
+     * @brief Gets the skill of the CPU, from 0 to 1
+     */
+    f32 GetSkill() const;
+    /**
+     * @brief Gets how well the CPU still bats. It drops with every swing.
+     */
+    f32 GetConcentration() const;
+    /**
+     * @brief Gets how tired the pitcher is, from 0 to 1
+     */
+    f32 GetTiredness() const;
+    /**
+     * @brief Gets how many runs the team is ahead, from 0 to 4
+     */
+    int GetLead() const;
+
     void CalcPitching(f32 step);
     void CalcBatting(f32 step);
 
