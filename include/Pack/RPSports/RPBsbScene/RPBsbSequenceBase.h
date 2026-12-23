@@ -228,6 +228,11 @@ public:
         return FALSE;
     }
 
+    // NOTE: Name is a guess (RPBsbJudge).
+    RPBsbConfig* GetConfig() const {
+        return mpConfig;
+    }
+
     // Introduction of the player
     virtual void EnterIntro(); // at 0x5C
     virtual void CalcIntro();  // at 0x60
