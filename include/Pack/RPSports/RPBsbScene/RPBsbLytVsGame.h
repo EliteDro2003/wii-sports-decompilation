@@ -63,6 +63,7 @@ public:
 
 private:
     void CreateIcons();
+    void DrawIcons();
 
 public:
     f32 unk2C;               // at 0x2C
