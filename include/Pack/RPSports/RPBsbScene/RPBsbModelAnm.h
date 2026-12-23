@@ -28,7 +28,7 @@ public:
      *
      * @param pName Joint name
      */
-    int GetJointIndex(const char* pName) const;
+    int GetJointIndex(const char* pName);
 
     /**
      * @brief Updates the frame
