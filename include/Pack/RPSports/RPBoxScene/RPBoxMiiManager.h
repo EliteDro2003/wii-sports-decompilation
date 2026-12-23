@@ -22,8 +22,18 @@ public:
     virtual void VF_0x10(); // at 0x10
     virtual void VF_0x14(); // at 0x14
 
+    /**
+     * @brief Gets the Boxing number of a CPU character
+     *
+     * @param i Index of the character
+     * @return Number, or -1 for a player
+     */
+    s16 GetBoxId(u8 i);
+
 public:
-    int unk10[(0x88 - 0x10) / 4];
+    int unk10[(0x80 - 0x10) / 4];
+    f32 unk80; // at 0x80
+    int unk84; // at 0x84
 };
 
 //! @}
