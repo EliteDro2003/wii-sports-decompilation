@@ -55,7 +55,7 @@ public:
     void Calc();
     void Entry();
 
-private:
+protected:
     RPGrpModel* mpModel; // at 0x4
 };
 
