@@ -1071,7 +1071,7 @@ config.libs = [
             Object(Matching, "revolution/SC/scapi_prdinfo.c"),
             Object(Matching, "revolution/USB/usb.c"),
             Object(NonMatching, "revolution/VI/vi.c"),
-            Object(NonMatching, "revolution/VI/i2c.c"),
+            Object(Matching, "revolution/VI/i2c.c"),
             Object(NonMatching, "revolution/VI/vi3in1.c"),
             Object(Matching, "revolution/WUD/WUD.c"),
             Object(Matching, "revolution/WUD/WUDHidHost.c"),
