@@ -633,8 +633,12 @@ typedef struct
 #define BTM_SEC_STATE_ENCRYPTING        2
 #define BTM_SEC_STATE_GETTING_NAME      3
 #define BTM_SEC_STATE_AUTHORIZING       4
+#ifdef REVOLUTION
+#define BTM_SEC_STATE_DISCONNECTING     5
+#else
 #define BTM_SEC_STATE_SWITCHING_ROLE    5
 #define BTM_SEC_STATE_DISCONNECTING     6
+#endif
 #define BTM_SEC_STATE_DELAY_FOR_ENC     7   /* delay to check for encryption to work around controller problems */
 
     UINT8       sec_state;              /* Operating state                    */
@@ -643,7 +647,9 @@ typedef struct
     BOOLEAN     is_ucd;                 /* TRUE if device is sending or receiving UCD */
                                         /* if incoming security failed, received UCD will be discarded */
 #endif
+#ifndef REVOLUTION
     BOOLEAN     role_master;            /* TRUE if current mode is master     */
+#endif
 #ifdef REVOLUTION
     UINT8       security_required;      /* Security required for connection   */
 #else
@@ -651,6 +657,9 @@ typedef struct
 #endif
     BOOLEAN     link_key_not_sent;      /* link key notification has not been sent waiting for name */
     UINT8       link_key_type;          /* Type of key used in pairing   */
+#ifdef REVOLUTION
+    BOOLEAN     role_master;            /* TRUE if current mode is master     */
+#endif
     BOOLEAN     link_key_changed;       /* Changed link key during current connection */
 
 #define BTM_SM4_UNKNOWN     0x00
@@ -946,10 +955,10 @@ typedef struct
     *****************************************************/
     tBTM_APPL_INFO          api;
 
-#ifdef REVOLUTION
-#define BTM_SEC_MAX_RMT_NAME_CALLBACKS  4
-#else
 #define BTM_SEC_MAX_RMT_NAME_CALLBACKS  2
+#ifdef REVOLUTION
+#define BTM_SEC_MAX_LINK_KEY_CALLBACKS  2   /* (guessed name) */
+    tBTM_LINK_KEY_CALLBACK  *p_link_key_notif_callback[BTM_SEC_MAX_LINK_KEY_CALLBACKS]; /* (guessed name) */
 #endif
     tBTM_RMT_NAME_CALLBACK  *p_rmt_name_callback[BTM_SEC_MAX_RMT_NAME_CALLBACKS];
 
@@ -967,8 +976,9 @@ typedef struct
     BOOLEAN                  connect_only_paired;
     BOOLEAN                  security_mode_changed;  /* mode changed during bonding */
     BOOLEAN                  pin_type_changed;       /* pin type changed during bonding */
-    BOOLEAN                  sec_req_pending;        /* (guessed) */
-    UINT8                    pairing_flags;          /* (guessed) */
+    BOOLEAN                  link_opened_for_bond;   /* TRUE if the link was made only for bonding (guessed name) */
+    UINT8                    disc_reason;            /* reason of a disconnection that waits for the end of the
+                                                        bonding, 0 if there is none */
     UINT8                    pin_code_len;  /* for legacy devices */
     PIN_CODE                 pin_code;      /* for legacy devices */
     tBTM_SEC_SERV_REC        sec_serv_rec[BTM_SEC_MAX_SERVICE_RECORDS];
@@ -1264,9 +1274,15 @@ extern tBTM_STATUS  btm_sec_l2cap_access_req (BD_ADDR bd_addr, UINT16 psm,
                                        UINT16 handle, CONNECTION_TYPE conn_type,
                                        tBTM_SEC_CALLBACK *p_callback, void *p_ref_data);
 #endif
+#ifdef REVOLUTION
+extern void         btm_sec_mx_access_request (BD_ADDR bd_addr, UINT16 psm, BOOLEAN is_originator,
+                                        UINT32 mx_proto_id, UINT32 mx_chan_id,
+                                        tBTM_SEC_CALLBACK *p_callback, void *p_ref_data);
+#else
 extern tBTM_STATUS  btm_sec_mx_access_request (BD_ADDR bd_addr, UINT16 psm, BOOLEAN is_originator,
                                         UINT32 mx_proto_id, UINT32 mx_chan_id,
                                         tBTM_SEC_CALLBACK *p_callback, void *p_ref_data);
+#endif
 extern void  btm_sec_conn_req (UINT8 *bda, UINT8 *dc);
 extern void btm_create_conn_cancel_complete (UINT8 *p);
 extern void btm_proc_lsto_evt(UINT16 handle, UINT16 timeout);

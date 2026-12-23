@@ -1209,7 +1209,7 @@ typedef void (tBTM_ESCO_CBACK) (tBTM_ESCO_EVT event, tBTM_ESCO_EVT_DATA *p_data)
 
 #ifndef BTM_SEC_MAX_SERVICES
 #ifdef REVOLUTION
-#define BTM_SEC_MAX_SERVICES            64
+#define BTM_SEC_MAX_SERVICES            46
 #else
 #define BTM_SEC_MAX_SERVICES            65
 #endif
