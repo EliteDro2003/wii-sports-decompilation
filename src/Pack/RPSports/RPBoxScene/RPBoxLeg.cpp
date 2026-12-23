@@ -341,8 +341,8 @@ void RPBoxLeg::UpdateSpheres() {
 }
 
 // NOTE: The order of the instructions around the two curves of EState_Step
-// differs, and registers in other places. The order of the curves, a local for
-// the frame and other orders of the sums were tried.
+// differs, and registers in other places. About 180 forms tried: the order of the
+// curves and the sums, other forms of the curve, and one lerp for the vector.
 void RPBoxLeg::CalcPose() {
     CalcTarget();
 
@@ -499,13 +499,15 @@ void RPBoxLeg::CalcPose() {
             mToe = 0.0f;
         }
 
-        f32 ratio = sStepCurve.Get(mStepRatio);
-        f32 height = sHeightCurve.Get(mStepRatio);
-        mPos.x = RPBoxLerp(ratio, mStepStart.x, mTarget.x);
-        mPos.z = RPBoxLerp(ratio, mStepStart.z, mTarget.z);
+        f32 step = mStepRatio;
+        f32 ratio = sStepCurve.Get(step);
+        f32 height = sHeightCurve.Get(step);
+        f32 rest = 1.0f - ratio;
+        mPos.x = mStepStart.x * rest + mTarget.x * ratio;
+        mPos.z = mStepStart.z * rest + mTarget.z * ratio;
         mPos.y = mStepHeight * height +
                  RPBoxLerp(height, mStepStart.y, mTarget.y);
-        mToe = mStepToe * sToeCurve.Get(mStepRatio);
+        mToe = mStepToe * sToeCurve.Get(step);
         break;
     }
 
