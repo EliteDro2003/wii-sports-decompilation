@@ -1774,12 +1774,9 @@ extern "C" bool fn_80324584(RPBowLane* pLane, const nw4r::math::VEC3* pStart,
 
 /**
  * @brief Sets the physics tuning to its defaults
- *
- * TODO: 14 lines differ, all in the order of the constant loads before
- * field_246. The original loads 0.007f, 0.008f and 0.009f later, as if some of
- * their stores to floats[] still waited for an earlier access. About 80 forms
- * tried: place of the zero stores and of the flags, copies between the two
- * rows, row pointers, a 2D view, loops and named constants.
+ * @details The first five entries of both rows are cleared and then set again
+ * below. The compiler drops most of the cleared values after scheduling, so
+ * only three of the ten zero stores are left in the output.
  */
 void RPBowLane::fn_80323F30() {
     std::memset(&gBowlingPhysicsData, 0, sizeof(BowlingPhysicsData));
@@ -1917,6 +1914,13 @@ void RPBowLane::fn_80323F30() {
     gBowlingPhysicsData.floats[0] = 0.0f;
     gBowlingPhysicsData.floats[10] = 0.0f;
     gBowlingPhysicsData.floats[1] = 0.0f;
+    gBowlingPhysicsData.floats[11] = 0.0f;
+    gBowlingPhysicsData.floats[2] = 0.0f;
+    gBowlingPhysicsData.floats[12] = 0.0f;
+    gBowlingPhysicsData.floats[3] = 0.0f;
+    gBowlingPhysicsData.floats[13] = 0.0f;
+    gBowlingPhysicsData.floats[4] = 0.0f;
+    gBowlingPhysicsData.floats[14] = 0.0f;
     gBowlingPhysicsData.floats[5] = 0.02f;
     gBowlingPhysicsData.floats[15] = 0.02f;
     gBowlingPhysicsData.floats[6] = 0.03f;
