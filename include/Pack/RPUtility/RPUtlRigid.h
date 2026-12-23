@@ -114,17 +114,6 @@ public:
         pPos->z = mPos.z;
     }
 
-    // NOTE: Name is a guess (RPBoxSandbag).
-    /**
-     * @brief Adds a force at a point in world space
-     */
-    void applyForceAt(const nw4r::math::VEC3& rPos, f32 linRate, f32 angRate,
-                      const nw4r::math::VEC3& rForce) {
-        nw4r::math::VEC3 offset(rPos.x - mPos.x, rPos.y - mPos.y,
-                                rPos.z - mPos.z);
-        applyForce(offset, linRate, angRate, rForce);
-    }
-
     void setMass(f32 mass) {
         mMass = mass;
         mInvMass = 1.0f / mass;
