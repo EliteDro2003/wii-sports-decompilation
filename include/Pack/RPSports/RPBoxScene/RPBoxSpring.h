@@ -17,6 +17,17 @@ class RPUtlRigid;
  * @brief Spring between two rigid bodies
  */
 class RPBoxSpring {
+private:
+    RPUtlRigid* mpRigids[2];         // at 0x0
+    nw4r::math::VEC3 mOffsets[2];    // at 0x8, ends, in body space
+    nw4r::math::VEC3 mPositions[2];  // at 0x20, ends, in world space
+    nw4r::math::VEC3 mLastPositions[2]; // at 0x38
+    f32 mLength;                     // at 0x50
+    f32 mRestLength;                 // at 0x54
+    f32 mRates[2];                   // at 0x58, how much each body moves
+
+    // The vtable pointer follows the data members, at 0x60
+
 public:
     RPBoxSpring(RPUtlRigid* pRigid0, RPUtlRigid* pRigid1);
     virtual ~RPBoxSpring() {} // at 0x8
@@ -51,15 +62,6 @@ public:
         mOffsets[1].y = rOffset1.y;
         mOffsets[1].z = rOffset1.z;
     }
-
-private:
-    RPUtlRigid* mpRigids[2];         // at 0x0
-    nw4r::math::VEC3 mOffsets[2];    // at 0x8, ends, in body space
-    nw4r::math::VEC3 mPositions[2];  // at 0x20, ends, in world space
-    nw4r::math::VEC3 mLastPositions[2]; // at 0x38
-    f32 mLength;                     // at 0x50
-    f32 mRestLength;                 // at 0x54
-    f32 mRates[2];                   // at 0x58, how much each body moves
 };
 
 //! @}
