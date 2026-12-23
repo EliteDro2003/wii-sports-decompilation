@@ -5,6 +5,7 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbKCol.h>
 #include <Pack/RPUtility/RPUtlModelDebug.h>
 #include <Pack/RPUtility/RPUtlVec.h>
+#include <egg/math.h>
 #include <nw4r/math.h>
 
 //! @addtogroup rp_bsb
@@ -31,8 +32,13 @@ public:
     f32 GetSpeedRatio() const;
     bool IsHeldBy(int owner) const;
 
+    void SetOwner(int owner) {
+        mIsHeld = true;
+        mOwner = owner;
+    }
+
 public:
-    nw4r::math::MTX34 mMtx;    // at 0x0
+    EGG::Matrix34f mMtx;       // at 0x0
     nw4r::math::MTX34 mMtx30;  // at 0x30
     nw4r::math::VEC3 mAccel;   // at 0x60
     nw4r::math::VEC3 mVel;     // at 0x6C
