@@ -197,6 +197,12 @@ public:
          */
         void GetTopPos(nw4r::math::VEC3* pPos) const;
 
+        // NOTE: Guessed getter, the registers in IsFree need the local
+        EState GetState() const {
+            EState state = mStateMgr.GetState();
+            return state;
+        }
+
         /**
          * @brief Tests whether the bag can take part
          */
@@ -208,7 +214,7 @@ public:
          * @brief Tests whether the bag can be used again
          */
         BOOL IsFree() const {
-            return mStateMgr.GetState() == EState_Hide &&
+            return GetState() == EState_Hide &&
                    mStateMgr.GetNextState() == static_cast<EState>(-1);
         }
         bool IsAlive() const {
