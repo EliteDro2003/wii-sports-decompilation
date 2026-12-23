@@ -48,7 +48,11 @@ public:
     virtual void LoadResource(); // at 0xC
     virtual void Reset();        // at 0x10
 
-    void CalcLoop();
+    void CalcLoop(const RPBoxArm* pArm);
+
+    const nw4r::math::MTX34& GetMtx() const {
+        return mMtx;
+    }
 
 private:
     nw4r::math::MTX34 mMtx; // at 0xC

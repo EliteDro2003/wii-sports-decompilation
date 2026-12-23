@@ -37,6 +37,9 @@ public:
     nw4r::math::MTX34 mFrom; // at 0x34, matrix at zero
     f32 mRatio;              // at 0x64
     nw4r::math::MTX34 mMtx;  // at 0x68, blended matrix
+
+public:
+    virtual ~RPBoxMtxComplementer() {} // at 0x8
 };
 
 //! @}

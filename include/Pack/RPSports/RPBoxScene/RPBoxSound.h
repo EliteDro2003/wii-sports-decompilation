@@ -45,6 +45,25 @@ public:
     void Calc();
     void Exit();
 
+    /**
+     * @brief Plays one of the sounds that belong to no boxer
+     */
+    void PlaySe(int se);
+    /**
+     * @brief Plays one of the sounds of the life ring
+     */
+    void PlayRingSe(int se);
+
+    /**
+     * @brief Plays one of a group of sounds
+     *
+     * @param group Sound group
+     * @param index Sound in the group, or -1 for a random one (guess)
+     */
+    void PlayGroupSe(int group, int index);
+    // NOTE: The name is a guess
+    void PlayGroupSe(int group, int index, f32 volume);
+
     void SetMode(int mode) {
         mMode = mode;
     }
