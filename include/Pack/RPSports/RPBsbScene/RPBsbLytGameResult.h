@@ -35,6 +35,9 @@ public:
 
 private:
     void SetScores(RPBsbJudge* pJudge);
+    void SetNumber(int team, int idx, int num, bool visible);
+    void DrawIcons();
+    void OpenButton();
 
 public:
     f32 mTimer;                   // at 0x2C
