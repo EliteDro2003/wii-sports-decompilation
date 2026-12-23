@@ -1003,7 +1003,7 @@ void RPBoxCtrlCpu::Calc() {
     f32 guard = GetGuardRatio();
     mGuardTilt[IsRightHand(mpCtrl->mpBoxer)].y += -0.05f * guard;
 
-    mGuardSpeed = mGuardSpeed * 0.99f + 0.00005f;
+    mGuardSpeed = RPBoxLerp(0.01f, mGuardSpeed, 0.005f);
     mGuardPhase = Wrap(mGuardPhase + mGuardSpeed);
 
     Think();
@@ -1051,7 +1051,7 @@ void RPBoxCtrlCpu::Calc() {
     if (!IsFight(RPBoxScene::GetInstance()->GetDirector())) {
         active = 0.0f;
     }
-    mActiveRatio = mActiveRatio * 0.9f + active * 0.1f;
+    mActiveRatio = RPBoxLerp(0.1f, mActiveRatio, active);
 
     nw4r::math::VEC2 lean(GetLeanX(mpCtrl->mpBoxer),
                           GetLeanY(mpCtrl->mpBoxer));
@@ -1060,22 +1060,18 @@ void RPBoxCtrlCpu::Calc() {
     lean.y = nw4r::math::FAbs(lean.y) *
              (GetSign(lean.y) * (2.0f - nw4r::math::FAbs(lean.y)));
 
+    nw4r::math::VEC2 sway(mSwayRatio * mSway.x, mSwayRatio * mSway.y);
     nw4r::math::VEC2 still(1.0f - nw4r::math::FAbs(mMove.x),
                            1.0f - nw4r::math::FAbs(mMove.y));
     still.x = still.x * still.x;
     still.y = still.y * still.y;
     still.x = still.x * still.x;
     still.y = still.y * still.y;
-    nw4r::math::VEC2 moveRatio(1.0f - still.x, 1.0f - still.y);
-
-    nw4r::math::VEC2 sway(mSwayRatio * mSway.x, mSwayRatio * mSway.y);
 
     for (int i = 0; i < HAND_MAX; i++) {
-        nw4r::math::VEC2 guardTilt;
-        guardTilt.x = mGuardTilt[i].x *
-                      RPBoxLerp(nw4r::math::FAbs(mMove.x), 1.0f, 0.0f);
-        guardTilt.y = mGuardTilt[i].y *
-                      RPBoxLerp(nw4r::math::FAbs(mMove.y), 1.0f, 0.0f);
+        nw4r::math::VEC2 guardTilt(
+            mGuardTilt[i].x * RPBoxLerp(nw4r::math::FAbs(mMove.x), 1.0f, 0.0f),
+            mGuardTilt[i].y * RPBoxLerp(nw4r::math::FAbs(mMove.y), 1.0f, 0.0f));
         if (!IsFight(RPBoxScene::GetInstance()->GetDirector())) {
             guardTilt.y = -0.2f;
         }
@@ -1083,11 +1079,10 @@ void RPBoxCtrlCpu::Calc() {
         nw4r::math::VEC2 motion(mMotionRatio[i].x * mMotionTilt[i].x,
                                 mMotionRatio[i].y * mMotionTilt[i].y);
 
-        nw4r::math::VEC3 tilt;
-        tilt.x = RPBoxLerp(moveRatio.x, sway.x + (mBaseLean.x + motion.x),
-                           mLean.x);
-        tilt.y = 0.0f;
-        tilt.z = RPBoxLerp(moveRatio.y, motion.y + sway.y, -mLean.y);
+        nw4r::math::VEC3 tilt(
+            RPBoxLerp(1.0f - still.x, sway.x + (mBaseLean.x + motion.x),
+                      mLean.x),
+            0.0f, RPBoxLerp(1.0f - still.y, motion.y + sway.y, -mLean.y));
 
         tilt.x = guardTilt.x +
                  RPBoxLerp(mActiveRatio, sway.x + motion.x, tilt.x) +
