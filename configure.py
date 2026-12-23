@@ -1472,7 +1472,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPhysicalResultScene.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPhysicalExplainScene.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsBaseScene.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsLytSkillGraph.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytSkillGraph.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytButton.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLayoutCursorBase.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.cpp"),
