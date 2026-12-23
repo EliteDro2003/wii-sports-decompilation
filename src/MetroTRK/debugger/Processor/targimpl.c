@@ -3,10 +3,10 @@
 // Names of the types, members and static functions here are guesses
 
 typedef struct TRKMemMapEntry {
-    const u8* start; // at 0x0
-    const u8* end;   // at 0x4
-    BOOL readable;   // at 0x8
-    BOOL writable;   // at 0xC
+    u32 start;     // at 0x0
+    u32 end;       // at 0x4
+    BOOL readable; // at 0x8
+    BOOL writable; // at 0xC
 } TRKMemMapEntry;
 
 // An exception while the nub itself runs
@@ -57,7 +57,7 @@ typedef void (*TRKCodeFunc)(void* value, void* temp);
 #define SPR_HID2 920
 #define SPR_FPECR 1022
 
-const TRKMemMapEntry gTRKMemMap[1] = {{(u8*)0x00000000, (u8*)0xFFFFFFFF, TRUE, TRUE}};
+const TRKMemMapEntry gTRKMemMap[1] = {{0x00000000, 0xFFFFFFFF, TRUE, TRUE}};
 
 TRKRestoreFlags gTRKRestoreFlags = {FALSE, FALSE};
 static TRKExceptionStatus gTRKExceptionStatus = {0, 0, 0, 0, TRUE, FALSE};
@@ -397,8 +397,8 @@ asm void WriteFPSCR(register u64* value) {
 
 DSError TRKValidMemory32(const void* addr, size_t size, BOOL write) {
     DSError err = kInvalidMemory;
-    const u8* start = (const u8*)addr;
-    const u8* end = start + size - 1;
+    u32 start = (u32)addr;
+    u32 end = start + (size - 1);
     int i;
 
     if (end < start) {
@@ -414,12 +414,12 @@ DSError TRKValidMemory32(const void* addr, size_t size, BOOL write) {
                 err = kNoError;
 
                 if (start < gTRKMemMap[i].start) {
-                    err = TRKValidMemory32(start, gTRKMemMap[i].start - start,
+                    err = TRKValidMemory32((void*)start, gTRKMemMap[i].start - start,
                                            write);
                 }
 
                 if (err == kNoError && end > gTRKMemMap[i].end) {
-                    err = TRKValidMemory32(gTRKMemMap[i].end,
+                    err = TRKValidMemory32((void*)gTRKMemMap[i].end,
                                            end - gTRKMemMap[i].end, write);
                 }
             }
@@ -434,15 +434,15 @@ DSError TRKTargetAccessMemory(void* data, u32 addr, size_t* size,
                               BOOL userSpace, BOOL read) {
 #pragma unused(userSpace)
     DSError err;
-    u32 target;
+    void* target;
     u32 msr;
     u32 targetMsr;
     TRKExceptionStatus saved = gTRKExceptionStatus;
 
     gTRKExceptionStatus.detected = FALSE;
 
-    target = TRKTargetTranslate(addr);
-    err = TRKValidMemory32((void*)target, *size, !read);
+    target = (void*)TRKTargetTranslate(addr);
+    err = TRKValidMemory32(target, *size, read == FALSE);
 
     if (err != kNoError) {
         *size = 0;
@@ -451,12 +451,12 @@ DSError TRKTargetAccessMemory(void* data, u32 addr, size_t* size,
         targetMsr = msr | (gTRKCPUState.ext1.msr & MSR_DR);
 
         if (read) {
-            TRK_ppc_memcpy(data, (void*)target, *size, msr, targetMsr);
+            TRK_ppc_memcpy(data, target, *size, msr, targetMsr);
         } else {
-            TRK_ppc_memcpy((void*)target, data, *size, targetMsr, msr);
-            TRK_flush_cache((void*)target, *size);
+            TRK_ppc_memcpy(target, data, *size, targetMsr, msr);
+            TRK_flush_cache(target, *size);
 
-            if (addr != target) {
+            if ((void*)addr != target) {
                 TRK_flush_cache((void*)addr, *size);
             }
         }
