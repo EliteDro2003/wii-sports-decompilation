@@ -41,7 +41,6 @@ public:
 
 public:
     ShadowTexture(u16 size, int format, u16 mdlMax);
-    virtual ~ShadowTexture(); // at 0x8
 
     virtual void InitList(); // at 0x18
 

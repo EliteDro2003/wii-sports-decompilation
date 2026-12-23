@@ -453,6 +453,4 @@ void ShadowTexture::SetMaterial(Blend blend) {
     DrawGX::SetBlendMode(BLEND_MODES[blend]);
 }
 
-ShadowTexture::~ShadowTexture() {}
-
 } // namespace EGG
