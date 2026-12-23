@@ -282,6 +282,18 @@ static inline void ThrowBall(const RPBowAimState* pState,
     pState->pLane->fn_80324DD0(&velocity, pState->work.released);
 }
 
+static inline RPBowExcelTable* GetExcelTable() {
+    return static_cast<RPBowExcelTable*>(
+        RPBowResourceManager::sInstance->pGlobalFile);
+}
+
+// Reads one cell of the Excel table. The table must go through a local, or
+// callers get other registers.
+static inline f32 GetTableValue(int row, int column) {
+    RPBowExcelTable* pTable = GetExcelTable();
+    return pTable->rows[row][column];
+}
+
 // Reads column 7 of the Excel table at a fractional row
 static inline f32 GetStraightRate(f32 x) {
     int idx = (int)x;
@@ -732,11 +744,6 @@ bool fn_80322114(RPBowAimState* pState) {
 /**
  * @brief Reads the Excel table at a fractional column and a fractional row,
  * interpolating linearly in both
- *
- * TODO: Partial match. The original steps two row pointers through the loop,
- * one for each column; ours shares one. A second loop counter equal to i
- * gives the two pointers (14 of 89 instructions left, registers only), but
- * nothing explains such a counter, so it is left out.
  */
 f32 fn_80321FB0(void* /* pThis */, f32 column, f32 row) {
     f32 values[32];
@@ -763,10 +770,8 @@ f32 fn_80321FB0(void* /* pThis */, f32 column, f32 row) {
             idx1 = 6;
         }
 
-        RPBowExcelTable* pTable =
-            static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->pGlobalFile);
-        f32 v1 = pTable->rows[i][idx1];
-        f32 v0 = pTable->rows[i][idx0];
+        f32 v0 = GetTableValue(i, idx0);
+        f32 v1 = GetTableValue(i, idx1);
         if (v0 < 0.0f) {
             v0 = 0.0f;
         }
