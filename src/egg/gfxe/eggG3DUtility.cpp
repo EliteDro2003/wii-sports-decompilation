@@ -234,7 +234,7 @@ u16 G3DUtility::searchStringResTexPlttInfo(const nw4r::g3d::ResMdl mdl,
          id_info < mdl.GetResTexPlttInfoOffsetFromTexNameNumEntries();
          id_info++) {
 
-        nw4r::g3d::ResTexPlttInfoOffset offset =
+        const nw4r::g3d::ResTexPlttInfoOffset& offset =
             mdl.GetResTexPlttInfoOffsetFromTexName(id_info);
 
         for (u16 id_ofs = 0; id_ofs < offset.GetNumOffset(); id_ofs++) {
