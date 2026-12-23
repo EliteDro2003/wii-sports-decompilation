@@ -1,6 +1,8 @@
 #ifndef RVL_SDK_SI_SIBIOS_H
 #define RVL_SDK_SI_SIBIOS_H
 #include <types.h>
+
+#include <revolution/OS/OSContext.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -24,7 +26,8 @@ typedef enum {
     SI_MAX_TYPE
 } SIType;
 
-typedef void (*SICallback)(s32 chan, u32 status);
+typedef void (*SICallback)(s32 chan, u32 status, OSContext* ctx);
+typedef void (*SITypeCallback)(s32 chan, u32 type);
 
 void SIInit(void);
 u32 SISetXY(u32 lines, u32 times);
