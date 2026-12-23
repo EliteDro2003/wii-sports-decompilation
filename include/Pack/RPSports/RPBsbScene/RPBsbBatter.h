@@ -274,6 +274,13 @@ public:
      * @brief Slows the time down after a hit
      */
     void StartSlow(f32 ratio, f32 angle);
+    /**
+     * @brief Sets how long and how much the batter is slowed down
+     */
+    void SetSlow(f32 timer, f32 rate) {
+        mSlowTimer = timer;
+        mSlowRate = rate;
+    }
 
     void CalcHeadMtx(EGG::Matrix34f* pOut);
     /**

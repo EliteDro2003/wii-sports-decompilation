@@ -37,6 +37,11 @@ public:
         mOwner = owner;
     }
 
+    void SetSlow(f32 timer, f32 rate) {
+        mSlowTimer = timer;
+        mSlowRate = rate;
+    }
+
 public:
     EGG::Matrix34f mMtx;       // at 0x0
     nw4r::math::MTX34 mMtx30;  // at 0x30

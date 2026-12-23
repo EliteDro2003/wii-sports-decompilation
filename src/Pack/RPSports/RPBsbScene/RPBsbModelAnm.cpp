@@ -11,8 +11,6 @@ void RPBsbModelAnm::SetModel(RPGrpModel* pModel) {
     mpAnm = pModel->GetModelAnm();
 }
 
-// TODO: Two instructions are swapped (the load of the model and the save of
-// LR). Other return types and locals did not help.
 int RPBsbModelAnm::GetJointIndex(const char* pName) {
     return mpModel->GetJointIndex(pName);
 }

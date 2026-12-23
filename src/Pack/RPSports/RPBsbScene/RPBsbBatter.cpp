@@ -219,7 +219,7 @@ static inline void CopyColumn(const nw4r::math::MTX34& rMtx, int col,
 }
 
 static inline bool IsZero(const nw4r::math::VEC3& rVec) {
-    return rVec.x * rVec.x + rVec.y * rVec.y + rVec.z * rVec.z <= FLT_EPSILON;
+    return rVec.LenSq() <= FLT_EPSILON;
 }
 
 static inline void Normalize(nw4r::math::VEC3* pVec) {
@@ -523,7 +523,7 @@ void RPBsbBatter::CalcFace() {
     }
 
     mpSound3D->set3DPosition(GetPos());
-    mChestDir = RPBsbLerp(mChestDir, mTargetDir, sChestSpeed);
+    mChestDir = RPBsbLerp(mChestDir, mTargetDir, sSpeed);
 }
 
 bool RPBsbBatter::IsBuntPose() {
@@ -570,7 +570,10 @@ RPUtlVec3 RPBsbLerpVec3::Get() {
 }
 
 f32 RPBsbLerpF32::Get() {
-    return mFrom + mTime * (mTo - mFrom);
+    f32 to = mTo;
+    f32 from = mFrom;
+    f32 t = mTime;
+    return from + t * (to - from);
 }
 
 inline void RPBsbBatter::CalcEffectIn(f32 time) {
@@ -585,6 +588,13 @@ inline void RPBsbBatter::CalcEffectOut(f32 time) {
     mpBat->SetEffectAlpha(alpha);
 }
 
+static inline void Slerp(EGG::Matrix34f* pOut, const EGG::Matrix34f& rFrom,
+                         const EGG::Matrix34f& rTo, f32 t) {
+    EGG::Matrix34f mtx;
+    RPUtlMath::SlerpMtx(&mtx, rFrom, rTo, t);
+    *pOut = mtx;
+}
+
 void RPBsbBatter::CalcBatMtx(f32 step) {
     static f32 sMoveUp = 0.9f;
     static f32 sMoveDown = 0.9f;
@@ -593,18 +603,19 @@ void RPBsbBatter::CalcBatMtx(f32 step) {
     mpKokeshi->GetBodyModel()->GetWorldMtx(unkF8, &hand);
     MirrorMtx(&hand, 0);
 
-    EGG::Matrix34f mtx;
-    RPUtlMath::SlerpMtx(&mtx, hand, mHandMtx, mHandRatio);
-    hand = mtx;
+    Slerp(&hand, hand, mHandMtx, mHandRatio);
     MirrorMtx(&hand, 0);
 
     static RPUtlVec3 zero(0.0f, 0.0f, 0.0f);
-    RPUtlVec3 pos(hand._03, hand._13, hand._23);
+    f32 x = hand._03;
+    f32 y = hand._13;
+    f32 z = hand._23;
+    RPUtlVec3 pos(x, y, z);
     SetColumn(&hand, 3, zero);
 
+    RPUtlVec3 to;
     RPUtlVec3 from;
     from = GetBatAxis();
-    RPUtlVec3 to;
     to = mBatAxis.Get();
     nw4r::math::QUAT quat;
     RPUtlMath::MakeVectorRotation(&quat, from, to);
@@ -907,8 +918,9 @@ void RPBsbBatter::CalcFollow() {
         int idx = static_cast<int>(frame);
 
         EGG::Matrix34f mtx;
+        f32 t = frame - idx;
         RPUtlMath::LerpBasis(&mtx, sSwingMtx[idx], sSwingMtx[idx + 1], 0, 1, 2,
-                             frame - idx);
+                             t);
         mHandMtx = mtx;
 
         if (mIsLeftHanded) {
@@ -988,7 +1000,7 @@ void RPBsbBatter::EnterReturn() {
 
     unk283 = false;
     mSwingTiming = 0.0f;
-    mpModelAnm->mRate = mReturnRate;
+    mpModelAnm->SetRate(mReturnRate);
     mpModelAnm->StartBlend(ANM_SWING_WAIT2, mReturnBlend, mReturnFrame);
 
     RPUtlVec3 axis = GetBatAxis();
@@ -1169,7 +1181,8 @@ RPUtlVec3 RPBsbBatter::GetSway(const RPUtlVec3& rAcc, f32 /* step */) {
 
 RPUtlVec3 RPBsbBatter::GetBuntSway(const RPUtlVec3& rAcc, f32 /* step */) {
     RPUtlVec3 out(0.0f, 0.0f, 0.0f);
-    out.y = -Clamp(rAcc.z, -0.9f, 0.9f) * sBuntSwayY;
+    f32 z = Clamp(rAcc.z, -0.9f, 0.9f);
+    out.y = -z * sBuntSwayY;
     return out;
 }
 
@@ -1381,7 +1394,7 @@ bool RPBsbBatter::HitBall(f32 step) {
                  &isJust)) {
         RPBsbCtrl* pCtrl = mpCtrl;
 
-        if (isJust || IsBunt()) {
+        if (isJust || (unk286 && unk285)) {
             RPUtlVec3 effectPos;
             effectPos = pos;
             {
@@ -1425,7 +1438,7 @@ bool RPBsbBatter::HitBall(f32 step) {
         }
 
         f32 spin = Clamp(1.0f + (3.1415927f - angle), 1.0f, 3.0f);
-        if (IsBunt()) {
+        if (unk286 && unk285) {
             pPhysics->mSpin.x = sBuntSpin.x;
             pPhysics->mSpin.y = sBuntSpin.y;
             pPhysics->mSpin.z = sBuntSpin.z;
@@ -1475,10 +1488,8 @@ void RPBsbBatter::StartSlow(f32 ratio, f32 angle) {
             ballTimer = 0.0f;
         }
 
-        mSlowTimer = timer;
-        mSlowRate = sRate * sSlowRate;
-        pBall->mpPhysics->mSlowTimer = ballTimer;
-        pBall->mpPhysics->mSlowRate = sBallRate * sSlowRate;
+        SetSlow(timer, sRate * sSlowRate);
+        pBall->mpPhysics->SetSlow(ballTimer, sBallRate * sSlowRate);
     }
 }
 

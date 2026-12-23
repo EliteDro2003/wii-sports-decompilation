@@ -56,6 +56,10 @@ public:
 
     bool IsFinished() const;
 
+    void SetRate(f32 rate) {
+        mRate = rate;
+    }
+
 public:
     RPGrpModel* mpModel;  // at 0x4
     RPGrpModelAnm* mpAnm; // at 0x8
