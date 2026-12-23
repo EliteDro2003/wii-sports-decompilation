@@ -36,12 +36,10 @@ public:
     /**
      * @brief Tests whether the ball lies on the green
      */
-    BOOL IsOnGreen() const {
-        return (mGroundAttr == RPGolKColManager::EAttribute_Green ||
-                mGroundAttr == RPGolKColManager::EAttribute_CupSide ||
-                mGroundAttr == RPGolKColManager::EAttribute_Cup)
-                   ? TRUE
-                   : FALSE;
+    bool IsOnGreen() const {
+        return mGroundAttr == RPGolKColManager::EAttribute_Green ||
+               mGroundAttr == RPGolKColManager::EAttribute_CupSide ||
+               mGroundAttr == RPGolKColManager::EAttribute_Cup;
     }
 
     // NOTE: The accessors have no symbols, but some code only matches with them
