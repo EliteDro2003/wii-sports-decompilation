@@ -90,8 +90,7 @@ static inline void Lerp(RPGolVec3* pDst, const RPGolVec3& rFrom,
  * @brief Gets the longest distance of the camera to the ball
  */
 static inline f32 GetMaxDist(f32 near, f32 far, f32 rate) {
-    return RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(near, far, 1.0f, 0.25f, rate), near, far);
+    return RPGolUtlInline::MapClamp(near, far, 1.0f, 0.25f, rate);
 }
 
 RPGolCameraPursuit::~RPGolCameraPursuit() {}
@@ -135,9 +134,6 @@ void RPGolCameraPursuit::StartFrom(const RPGolCameraBase* pCamera) {
     mPinSpeed = 0.0f;
 }
 
-// NOTE: Not matching yet, 5 instructions. In GetMaxDist the original loads
-// 1.0f into f0 and 0.0f into f1, here they are the other way around. Tried:
-// all orders of the arguments, locals for the limits, the map written out.
 void RPGolCameraPursuit::Calc() {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
     const RPGolVec3& rPinPos = GetPinPos();
@@ -153,9 +149,8 @@ void RPGolCameraPursuit::Calc() {
     RPGolVec3 pinDir = rPinPos - mBallPos;
     f32 dist = GetViewDist(pinDir, *mpDir);
 
-    f32 max = RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 80.0f, mStartPinDist), 0.0f,
-        1.0f);
+    f32 max =
+        RPGolUtlInline::MapClamp(0.0f, 1.0f, 0.0f, 80.0f, mStartPinDist);
 
     if (mIsApproach) {
         mMoveSpeed = -mMoveRate;
