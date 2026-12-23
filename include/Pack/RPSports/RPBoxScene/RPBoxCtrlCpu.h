@@ -186,6 +186,7 @@ private:
     inline void StartSway();
     inline void ShiftBase();
     inline void Punch();
+    inline f32 GetReach(f32 target) const;
     f32 GetGuardRatio() const;
     inline f32 GetGuardRatioNeg() const;
 };
