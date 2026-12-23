@@ -42,7 +42,7 @@ void GXSetCopyClamp(GXCopyClamp clamp);
 
 void GXSetDispCopyGamma(u32);
 
-u16 GXGetNumXfbLines(u16 efbHeight, f32 scaleY);
+u32 GXGetNumXfbLines(u16 efbHeight, f32 scaleY);
 f32 GXGetYScaleFactor(u16 efbHeight, u16 xfbHeight);
 u32 GXSetDispCopyYScale(f32 scaleY);
 

@@ -180,9 +180,9 @@ static u32 __GXGetNumXfbLines(u32 efbHeight, u32 scale) {
     return lines;
 }
 
-u16 GXGetNumXfbLines(u16 efbHeight, f32 scaleY) {
+u32 GXGetNumXfbLines(u16 efbHeight, f32 scaleY) {
     u32 scale = (u32)(256.0f / scaleY) & 0x1FF;
-    return __GXGetNumXfbLines(efbHeight, scale);
+    return (u16)__GXGetNumXfbLines(efbHeight, scale);
 }
 
 f32 GXGetYScaleFactor(u16 efbHeight, u16 xfbHeight) {
