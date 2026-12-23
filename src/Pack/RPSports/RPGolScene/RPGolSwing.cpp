@@ -43,6 +43,9 @@ static RPGolModel sFillModel;
 static RPGolModel sOverModel;
 static RPGolModel sFrameModel;
 
+// NOTE: The original has 0x88 bytes here that no code uses. The type is a guess.
+static f32 sUnused[2][17];
+
 RPSysEffect* RPGolSwing::spDiaEffect;
 RPSysEffect* RPGolSwing::spDotEffect;
 bool RPGolSwing::sIsRestartEffect;
@@ -91,8 +94,7 @@ static inline f32 MapRange(f32 x, f32 inMin, f32 inMax, f32 outMin,
  * @brief Moves a value toward a target
  */
 static inline f32 Approach(f32 value, f32 target, f32 rate) {
-    value += rate * (target - value);
-    return value;
+    return value + rate * (target - value);
 }
 
 static inline nw4r::math::VEC2 Scale(f32 scale, const nw4r::math::VEC2& rVec) {
@@ -273,6 +275,7 @@ BOOL RPGolSwing::Calc(RPSysCoreController* pController, f32* pRate) {
     return shot;
 }
 
+// NOTE: Does not match yet. The load order inside the ring and the registers of the range differ.
 void RPGolSwing::CalcSide(const EGG::CoreStatus* pStatus) {
     EGG::Vector3f accel = pStatus->getAccel();
     if (mIsLeft) {
@@ -347,6 +350,8 @@ BOOL RPGolSwing::CanAddress() const {
     return TRUE;
 }
 
+// NOTE: Does not match yet. The original copies mAngleRange for the last range, ours does not. Eleven
+// forms of the range helper were tried.
 void RPGolSwing::CalcPosture(const RPGolVec3& rAccel) {
     RPGolVec3 dir;
     mAccelDiff = Abs(1.0f - RPGolUtlVec::Normalize(rAccel, &dir));
@@ -428,6 +433,7 @@ inline void RPGolSwing::CalcGaugeEnd() {
     }
 }
 
+// NOTE: Does not match yet. The registers of the angle and its difference are swapped.
 BOOL RPGolSwing::CalcStatus(const EGG::CoreStatus* pStatus, f32* pRate) {
     BOOL shot = FALSE;
     RPGolVec3 accel = pStatus->getAccel();
@@ -489,6 +495,7 @@ BOOL RPGolSwing::CalcStatus(const EGG::CoreStatus* pStatus, f32* pRate) {
     return shot;
 }
 
+// NOTE: Does not match yet. Registers after the clamp of mAngleSpeed and in the final blend differ.
 void RPGolSwing::CalcReady(f32* pRate) {
     u16 attr = GetPlayer()->mGroundAttr;
 
@@ -560,15 +567,18 @@ void RPGolSwing::CalcReady(f32* pRate) {
     CalcGaugeEnd();
 }
 
+// NOTE: Does not match yet. The original loads mSpeedMin and mSpeedMax later. Tried locals for each
+// argument and five forms of the biased range helper.
 void RPGolSwing::CheckShot(u16 attr) {
     if (!UpdateMax(&unkEC, Abs(mAngle))) {
         unkEC *= 0.99f;
     }
 
-    f32 speed = MapBiasClamp(0.4f, unkEC, Abs(mAngleMax), mAngleRange,
+    f32 angle = unkEC;
+    f32 speed = MapBiasClamp(0.4f, angle, Abs(mAngleMax), mAngleRange,
                              mSpeedMin, mSpeedMax);
     if (!UpdateMax(&mShotSpeed, speed)) {
-        mShotSpeed += unkF8 * (speed - mShotSpeed);
+        mShotSpeed = Approach(mShotSpeed, speed, unkF8);
     }
 
     f32 rate = MapBiasClamp(0.1f, mMaxAccelDiff, 0.5f, 0.0f, 0.0001f, unk78);
@@ -576,7 +586,7 @@ void RPGolSwing::CheckShot(u16 attr) {
         RPGolClubManager::GetInstance()->GetBestSwingPower(attr) > mShotSpeed) {
         rate = 0.00001f;
     }
-    unkF8 += (1.0f - unkF8) * rate;
+    unkF8 = Approach(unkF8, 1.0f, rate);
 
     if (mSpeed > mShotSpeed) {
         mPhase = EPhase_Down;
@@ -599,28 +609,29 @@ static inline BOOL IsParThree() {
 }
 
 /**
- * @brief Tests whether a point is inside the cup
+ * @brief Tests whether two points on the ground are closer than a distance
  */
-static inline BOOL IsInCup(const RPGolVec3& rPos) {
-    const RPGolVec3& rPin = RPGolFieldManager::GetInstance()->GetPinPos();
-    if (rPos.y < rPin.y) {
-        f32 radius = RPGolCup::fn_802B7448();
-        RPGolVec2 diff(rPos.x - rPin.x, rPos.z - rPin.z);
-        return diff.LenSq() < radius * radius;
-    }
-    return FALSE;
+static inline BOOL IsNearXZ(const RPGolVec3& rA, const RPGolVec3& rB,
+                            f32 dist) {
+    RPGolVec2 diff(rA.x - rB.x, rA.z - rB.z);
+    return diff.LenSq() < dist * dist;
 }
 
+// NOTE: Does not match yet. The original loads MAX_POWER into another register, and mRate and
+// mStartRate swap registers. Tried other range helpers and extra locals.
 BOOL RPGolSwing::CalcShot(f32* pRate) {
-    BOOL shot = FALSE;
     u16 attr = GetPlayer()->mGroundAttr;
+    BOOL shot = FALSE;
 
     f32 range = mAngleRange - NW4R_MATH_DEG_TO_RAD(40.0f);
     f32 end = range * RPGolUtlInline::Clamp(GetShotPower(FALSE), 0.0f, 1.0f);
-    mAngleSpeed = (0.005f * (end - mAngle) + mAngleSpeed) * 0.92f;
+    mAngleSpeed += 0.005f * (end - mAngle);
+    mAngleSpeed *= 0.92f;
     mAngle += mAngleSpeed;
 
     switch (mPhase) {
+    case EPhase_Down:
+        break;
     case EPhase_Impact: {
         BOOL finish = FALSE;
         if (mFrame % 5 == 0) {
@@ -628,8 +639,9 @@ BOOL RPGolSwing::CalcShot(f32* pRate) {
         }
         mFrame++;
 
+        f32 power = GetShotPower(FALSE);
         int frame = RPGolUtlInline::Clamp(
-            MapRange(GetShotPower(FALSE), RPGolGlobal::MAX_POWER,
+            MapRange(power, RPGolGlobal::MAX_POWER,
                                 1.0f, 75.0f, 100.0f),
             75.0f, 100.0f);
         if (mFrame > frame) {
@@ -640,8 +652,14 @@ BOOL RPGolSwing::CalcShot(f32* pRate) {
         }
 
         RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
-        if (pBall->mIsMoving && IsInCup(pBall->GetPos())) {
-            finish = TRUE;
+        if (pBall->mIsMoving) {
+            const RPGolVec3& rPos = pBall->GetPos();
+            const RPGolVec3& rPin =
+                RPGolFieldManager::GetInstance()->GetPinPos();
+            if (rPos.y < rPin.y &&
+                IsNearXZ(rPos, rPin, RPGolCup::fn_802B7448())) {
+                finish = TRUE;
+            }
         }
 
         if (finish) {
@@ -653,7 +671,7 @@ BOOL RPGolSwing::CalcShot(f32* pRate) {
     }
     case EPhase_Follow:
         mFrame++;
-        if (mFrame == 1 && IsStrokeMode() && IsParThree() &&
+        if (mFrame == 1 && IsStrokeMode() && !IsParThree() &&
             GetPlayer()->mGroundAttr == RPGolKColManager::EAttribute_Tee &&
             RPGolClubManager::GetInstance()->GetClubType() ==
                 RPGolClubManager::EClub_WD &&
@@ -685,11 +703,15 @@ BOOL RPGolSwing::CalcShot(f32* pRate) {
     f32 limit = RPGolClubManager::GetPowerLimit();
     f32 power = GetShotPower(FALSE);
     if (power > limit) {
-        unk1A8 = RPGolClubManager::GetInstance()->GetClub()->VF_0x14(limit,
-                                                                     power);
+        unk1A8 = RPGolClubManager::GetInstance()->GetClub()->VF_0x14(limit, power,
+                                                                     attr);
         unk1A8 = unk1A8 > sOverMax ? sOverMax : unk1A8;
         if (unk1BC == 0) {
-            unk1BC = mFrame & 1 ? 1 : 2;
+            int side = 2;
+            if (mFrame & 1) {
+                side = 1;
+            }
+            unk1BC = side;
         }
     } else {
         unk1BC = 0;
@@ -705,10 +727,12 @@ static inline void StartRemoteSe(unsigned int id) {
     RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSeWithRemote(id, remote);
 }
 
+// NOTE: Does not match yet. Registers of the last gauge value and the load order of mGauge differ. All
+// forms of the range helper were tried.
 void RPGolSwing::CalcGauge() {
     f32 power = GetShotPower(FALSE);
     if (power > 1.0f) {
-        power = MapRange(power, 1.0f, 1.25f, 1.03f, 1.25f);
+        power = RPGolUtlInline::Map(power, 1.0f, 1.25f, 1.03f, 1.25f);
     }
 
     f32 prev = mGauge;
@@ -720,11 +744,11 @@ void RPGolSwing::CalcGauge() {
     if (over > 0.0f) {
         if (over > 1.0f) {
             over = RPGolUtlInline::Clamp(
-                MapRange(over, 1.0f, sOverMax, 1.0f, 1.5f), 1.0f,
+                RPGolUtlInline::Map(over, 1.0f, sOverMax, 1.0f, 1.5f), 1.0f,
                 1.5f);
         } else {
             over = RPGolUtlInline::Clamp(
-                MapRange(over, 0.0f, 1.0f, 0.15f, 1.0f), 0.15f,
+                RPGolUtlInline::Map(over, 0.0f, 1.0f, 0.15f, 1.0f), 0.15f,
                 1.0f);
         }
     }
@@ -796,6 +820,21 @@ f32 RPGolSwing::GetShotPower(BOOL assist) const {
     }
 }
 
+/**
+ * @brief Removes the part of a vector along a direction
+ *
+ * @return Length of the part along the direction
+ */
+static inline f32 Split(const RPGolVec3& rVec, const RPGolVec3& rDir,
+                        RPGolVec3* pAcross) {
+    f32 dot = nw4r::math::VEC3Dot(&rVec, &rDir);
+    nw4r::math::VEC3Scale(pAcross, &rDir, dot);
+    nw4r::math::VEC3Sub(pAcross, &rVec, pAcross);
+    return dot;
+}
+
+// NOTE: Does not match yet. The original keeps the addresses of the four filters in registers.
+// References, pointers and an inline with pointer arguments all fold them.
 void RPGolSwing::CalcAccel(const RPGolVec3& rAccel) {
     f32& rPrevLen = unkB0;
     f32& rUp = unkB4;
@@ -803,13 +842,10 @@ void RPGolSwing::CalcAccel(const RPGolVec3& rAccel) {
     f32& rOut = unkBC;
 
     RPGolVec3 across;
-    RPGolVec3 accel(rAccel.x, rAccel.y, 0.0f);
-    f32 dot = nw4r::math::VEC3Dot(&mSwingDir, &accel);
-    nw4r::math::VEC3Scale(&across, &mSwingDir, dot);
-    nw4r::math::VEC3Sub(&across, &accel, &across);
+    f32 value = -Split(RPGolVec3(rAccel.x, rAccel.y, 0.0f), mSwingDir, &across);
     f32 len = nw4r::math::VEC3Len(&across);
 
-    f32 value = -dot + 0.70710677f;
+    value += 0.70710677f;
     f32 lenDiff = len - rPrevLen;
     f32 zDiff = rAccel.z - unkAC;
     unkAC = rAccel.z;
@@ -830,7 +866,7 @@ void RPGolSwing::CalcAccel(const RPGolVec3& rAccel) {
                                                10.0f),
                                            0.0f, 10.0f));
     } else {
-        f32 rate = 1.0f + fn_8029683C(RPGolUtlInline::MapBias(0.6f, speed, 0.0f,
+        f32 rate = 1.0f + fn_8029683C(RPGolUtlInline::MapBias(0.6f, rUp, 0.0f,
                                                               1.0f, 0.0f,
                                                               20.0f),
                                       0.0f, 20.0f);
@@ -845,7 +881,7 @@ void RPGolSwing::CalcAccel(const RPGolVec3& rAccel) {
     f32 rate = fn_8029683C(
         RPGolUtlInline::MapBias(0.3f, Abs(sum), 0.0f, 1.0f, 0.0f, 1.0f), 0.0f,
         1.0f);
-    rate = (sum > 0.0f ? 1.0f : -1.0f) * rate;
+    rate *= sum > 0.0f ? 1.0f : -1.0f;
     rOut = rOut * 0.9f + 0.1f * rate;
 }
 
@@ -985,6 +1021,7 @@ static inline void MakeQuad(EGG::Screen* pScreen, nw4r::math::MTX34* pMtx,
                                    nw4r::math::FAbs(y1 - y0));
 }
 
+// NOTE: Does not match yet. One instruction is missing, and the registers differ because of it.
 void RPGolSwing::MakeGauge(nw4r::math::MTX34* pBars, nw4r::math::MTX34* pFrame,
                            nw4r::math::MTX34* pOver,
                            nw4r::math::MTX34* pFill) {
@@ -1009,9 +1046,11 @@ void RPGolSwing::MakeGauge(nw4r::math::MTX34* pBars, nw4r::math::MTX34* pFrame,
         }
         mGaugeX = lowX + rate * (x - lowX);
     } else if (mIsLeft) {
-        mGaugeX = mGaugeX + 6.0f > x ? x : mGaugeX + 6.0f;
+        f32 next = mGaugeX + 6.0f;
+        mGaugeX = next > x ? x : next;
     } else {
-        mGaugeX = mGaugeX - 6.0f < x ? x : mGaugeX - 6.0f;
+        f32 next = mGaugeX - 6.0f;
+        mGaugeX = next < x ? x : next;
     }
 
     f32 left = mGaugeX - 8.3f;
@@ -1029,25 +1068,27 @@ void RPGolSwing::MakeGauge(nw4r::math::MTX34* pBars, nw4r::math::MTX34* pFrame,
 
     EGG::Screen* pScreen = RPGolDrawManager::GetInstance()->GetBase2Screen();
     f32 limit = RPGolClubManager::GetPowerLimit();
+    f32 center = mGaugeX;
     f32 frameY = bottom - 16.0f;
     f32 frameX = 8.3f + right;
     f32 overY = bottom - 16.0f * limit;
     f32 fillY0 = overY - 7.0f * (16.0f * limit);
     f32 fillY1 = frameY - 7.0f * (16.0f * limit);
 
-    MakeQuad(pScreen, pFrame, mGaugeX, bottom, frameX, frameY);
+    MakeQuad(pScreen, pFrame, center, bottom, frameX, frameY);
     pFrame->_11 = -pFrame->_11;
-    MakeQuad(pScreen, pOver, mGaugeX, bottom, frameX, overY);
+    MakeQuad(pScreen, pOver, center, bottom, frameX, overY);
     pOver->_11 = -pOver->_11;
-    MakeQuad(pScreen, pFill, mGaugeX, fillY0, frameX, fillY1);
+    MakeQuad(pScreen, pFill, center, fillY0, frameX, fillY1);
     pFill->_11 = -pFill->_11;
 
-    left += 2.49f;
-    right -= 2.49f;
+    left += 2.4900002f;
+    right -= 2.4900002f;
     MakeQuad(pScreen, &pBars[0], left, bottom + step * (top - bottom), right,
              bottom);
 
-    for (int i = 1; i < BAR_NUM; i++) {
+    nw4r::math::MTX34* pBar = &pBars[1];
+    for (int i = 1; i < BAR_NUM; i++, pBar++) {
         bend *= curve;
         if (unk1B0 > 0.0f) {
             bend = Abs(bend);
@@ -1058,10 +1099,10 @@ void RPGolSwing::MakeGauge(nw4r::math::MTX34* pBars, nw4r::math::MTX34* pFrame,
         right += bend;
         f32 y0 = bottom + step * i * (top - bottom);
         f32 y1 = bottom + step * (i + 1) * (top - bottom);
-        MakeQuad(pScreen, &pBars[i], left, y1, right, y0);
-        if (pBars[i]._11 > 0.0f) {
-            pBars[i]._01 =
-                2.0f * (mGauge * (-bend * mGauge)) / (step * pBars[i]._11);
+        MakeQuad(pScreen, pBar, left, y1, right, y0);
+        if (pBar->_11 > 0.0f) {
+            pBar->_01 =
+                2.0f * (mGauge * (-bend * mGauge)) / (step * pBar->_11);
         }
     }
 }
