@@ -1114,7 +1114,9 @@ inline void RPSportsPlayerSelectMgr::PlaceWii(int direction) {
  *
  * @param direction Direction of the slide (0 if the page does not slide)
  */
-// TODO: In the last loop "i" and the byte offset of the group swap r27 and r29
+// TODO: In the last loop "i" and the byte offset of the group swap r27 and r29.
+// Tried: shared or early "i" and "group", a Group pointer or reference, inline
+// getters for the group and its size, and each branch in an inline member.
 void RPSportsPlayerSelectMgr::PlaceMiis(int direction) {
     if (mTab == ETab_Wii) {
         PlaceWii(direction);
