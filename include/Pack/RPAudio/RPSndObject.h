@@ -276,9 +276,13 @@ protected:
  *
  ******************************************************************************/
 
-template <int N>
+/**
+ * @brief Sound object with a position for each controller
+ * @note Boxing uses it with eight more handles, the other sports with four.
+ */
+template <int N, int M = N>
 class TRPSndObject : public TRPSndAudio3DActor<N>,
-                     public TRPSndAudioActorBaseWithHandles<N, N> {
+                     public TRPSndAudioActorBaseWithHandles<N, M> {
 public:
     enum RemoteFlag {
         FLAG_REMOTE_1 = 1 << 0,
@@ -295,7 +299,7 @@ public:
                  nw4r::snd::Sound3DManager& /* rManager */,
                  u32 remoteFlag = FLAG_REMOTE_ALL)
         : TRPSndAudio3DActor<N>(rPlayer),
-          TRPSndAudioActorBaseWithHandles<N, N>(0),
+          TRPSndAudioActorBaseWithHandles<N, M>(0),
           BOOL_0x7C(false),
           mRemoteFlag(remoteFlag) {}
 
