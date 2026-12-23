@@ -179,7 +179,7 @@ void RPGolKCol::VisitSphere(const RPGolVec3& rPos, ListFunc pFunc,
     for (u32 x = firstX; x <= lastX; x++) {
         for (u32 y = firstY; y <= lastY; y++) {
             for (u32 z = firstZ; z <= lastZ; z++) {
-                u32 offset = (x | z << mKcl.zShift | y << mKcl.yShift) * 4;
+                u32 offset = (z << mKcl.zShift | y << mKcl.yShift | x) * 4;
                 VisitBox(pBlocks, offset, pFunc,
                          x == firstX ? minX : 0, y == firstY ? minY : 0,
                          z == firstZ ? minZ : 0, x == lastX ? maxX : -1,
@@ -224,12 +224,12 @@ void RPGolKCol::VisitBox(u8* pBlock, u32 offset, ListFunc pFunc,
     u32 highMinY = minY & 0x80000000 ? minY : 0;
     u32 lowMinZ = minZ & 0x80000000 ? 0xFFFFFFFF : minZ;
     u32 highMinZ = minZ & 0x80000000 ? minZ : 0;
-    u32 lowMaxX = maxX & 0x80000000 ? 0xFFFFFFFF : maxX;
     u32 highMaxX = maxX & 0x80000000 ? maxX : 0;
-    u32 lowMaxY = maxY & 0x80000000 ? 0xFFFFFFFF : maxY;
+    u32 lowMaxX = maxX & 0x80000000 ? 0xFFFFFFFF : maxX;
     u32 highMaxY = maxY & 0x80000000 ? maxY : 0;
-    u32 lowMaxZ = maxZ & 0x80000000 ? 0xFFFFFFFF : maxZ;
+    u32 lowMaxY = maxY & 0x80000000 ? 0xFFFFFFFF : maxY;
     u32 highMaxZ = maxZ & 0x80000000 ? maxZ : 0;
+    u32 lowMaxZ = maxZ & 0x80000000 ? 0xFFFFFFFF : maxZ;
 
     VisitBox(pBlock, 0 * 4, pFunc, lowMinX, lowMinY, lowMinZ, lowMaxX, lowMaxY,
              lowMaxZ);
@@ -811,22 +811,25 @@ void RPGolKCol::VisitColumn(const RPGolVec2& rPos) {
         return;
     }
 
-    u32 shift = mKcl.blockShift;
     u8* pBlocks = mKcl.pBlocks;
+    u32 shift = mKcl.blockShift;
     u32 blockX = x >> shift;
     u32 blockZ = z >> shift;
     u32 lastY = ~mKcl.maskY >> shift;
 
     for (u32 y = 0; y <= lastY; y++) {
         u32 offset =
-            (blockX | blockZ << mKcl.zShift | y << mKcl.yShift) * 4;
+            (blockZ << mKcl.zShift | y << mKcl.yShift | blockX) * 4;
         VisitColumn(pBlocks, offset, shift, x, z);
     }
 }
 
-void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x,
-                            u32 z) {
-    s32 next = *reinterpret_cast<s32*>(pBlock + offset);
+// TODO: 40 lines differ, all in the registers of one inlined level. Reusing
+// `next` for the child offset and adding the offset as an integer matter; about
+// 40 other forms were worse.
+void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
+    u32 next =
+        *reinterpret_cast<s32*>(reinterpret_cast<u32>(pBlock) + offset);
     if (next & 0x80000000) {
         CollectColumnList(
             reinterpret_cast<u16*>(pBlock + (next & 0x7FFFFFFF)));
@@ -835,9 +838,9 @@ void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x,
 
     pBlock += next;
     shift--;
-    u32 index = (((z >> shift) & 1) << 2 | ((x >> shift) & 1)) * 4;
-    VisitColumn(pBlock, index, shift, x, z);
-    VisitColumn(pBlock, index + 2 * 4, shift, x, z);
+    next = (((z >> shift) & 1) << 2 | ((x >> shift) & 1)) * 4;
+    VisitColumn(pBlock, next, shift, x, z);
+    VisitColumn(pBlock, next + 2 * 4, shift, x, z);
 }
 
 void RPGolKCol::CollectColumnList(u16* pList) {
