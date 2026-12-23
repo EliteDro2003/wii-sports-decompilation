@@ -2,8 +2,9 @@
 #define EGG_GFXE_LIGHT_TEXTURE_MANAGER_H
 #include <egg/types_egg.h>
 
-#include <egg/core.h>
+#include <egg/core/eggIBinary.h>
 #include <egg/gfxe/eggScreen.h>
+#include <egg/prim.h>
 
 namespace EGG {
 
@@ -15,7 +16,9 @@ class LightObject;
 class LightTextureManager : public IBinary<LightTextureManager> {
 public:
     struct BinData {
-        char unk10[0x20 - 0x10];
+        u16 texNum; // at 0x10
+        u8 PADDING_0x12[0x20 - 0x12];
+        // The binaries of the textures follow
     };
 
 public:
@@ -24,9 +27,7 @@ public:
     virtual void SetBinaryInner(const IBinary::Bin& rBinary); // at 0x8
     virtual void GetBinaryInner(IBinary::Bin* pBinary) const; // at 0xC
 
-    virtual const char* GetBinaryType() const { // at 0x10
-        return "LMAP";
-    }
+    virtual const char* GetBinaryType() const; // at 0x10
 
     virtual u8 GetVersion() const { // at 0x18
         return VERSION;
@@ -61,10 +62,26 @@ public:
         return mFlags & cFlag_ClearWorkSpace;
     }
 
+    u16 getLightObjectMax() const {
+        return mLightObjectMax;
+    }
+
     LightTexture* getTexture(u16 index) const {
 #line 112
         EGG_ASSERT(index < mTexNum);
         return mppLightTextures[index];
+    }
+
+    // NOTE: The name is a guess.
+    const LightObject* getLightObject(u16 index) const {
+#line 179
+        EGG_ASSERT(index < mLightObjectMax);
+        return mppLightObjs[index];
+    }
+
+    // NOTE: The name is a guess.
+    const LightManager* getLightManager() const {
+        return mpLightManager;
     }
 
     u32 getMax() const {
@@ -73,6 +90,7 @@ public:
 
 private:
     enum {
+        cFlag_1 = 1 << 1,
         cFlag_2 = 1 << 2,
         cFlag_ClearWorkSpace = 1 << 3,
         cFlag_Enable = 1 << 4,
@@ -91,8 +109,8 @@ private:
     LightTexture** mppLightTextures;    // at 0x8
     const LightManager* mpLightManager; // at 0xC
     u32 mDrawFlags;                     // at 0x10
-    u16 mLightObjNum;                   // at 0x14
-    LightObject** mppLightObjs;         // at 0x18
+    u16 mLightObjectMax;                // at 0x14
+    const LightObject** mppLightObjs;   // at 0x18
 };
 
 } // namespace EGG
