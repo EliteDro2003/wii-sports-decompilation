@@ -224,11 +224,10 @@ void reset_kpad(KPADWork* pWork) {
     pWork->status.dpd_valid_fg = 0;
     pWork->distCount = 0;
 
-    pWork->accHorizon.x = 1.0f;
-    pWork->accHorizon.y = 0.0f;
-
     pWork->status.pos = pWork->status.vec = Vec2_0;
     pWork->status.speed = 0.0f;
+    pWork->accHorizon.x = 1.0f;
+    pWork->accHorizon.y = 0.0f;
 
     pWork->status.horizon.x = pWork->secHorizon.x = 1.0f;
     pWork->status.horizon.y = pWork->secHorizon.y = 0.0f;
@@ -749,8 +748,8 @@ s8 select_1obj_first(KPADWork* pWork) {
 }
 
 s8 select_1obj_continue(KPADWork* pWork) {
-    KPADObject *pObj, *pSelected;
-    KPADObject *pBestObj, *pBestSelected;
+    KPADObject *pSelected, *pObj;
+    KPADObject *pBestSelected, *pBestObj;
     f32 best, dist;
     f32 x, y;
 
@@ -785,14 +784,12 @@ s8 select_1obj_continue(KPADWork* pWork) {
 
     *pBestSelected = *pBestObj;
 
-    x = pWork->secNrmHori.x * pWork->accHorizon.x +
-        pWork->secNrmHori.y * pWork->accHorizon.y;
-    y = pWork->secNrmHori.y * pWork->accHorizon.x -
-        pWork->secNrmHori.x * pWork->accHorizon.y;
-    pWork->secNrm.x = x;
-    pWork->secNrm.y = y;
-    x *= pWork->secLength;
-    y *= pWork->secLength;
+    pWork->secNrm.x = pWork->secNrmHori.x * pWork->accHorizon.x +
+                      pWork->secNrmHori.y * pWork->accHorizon.y;
+    pWork->secNrm.y = pWork->secNrmHori.y * pWork->accHorizon.x -
+                      pWork->secNrmHori.x * pWork->accHorizon.y;
+    x = pWork->secLength * pWork->secNrm.x;
+    y = pWork->secLength * pWork->secNrm.y;
 
     if (pBestSelected == &pWork->selected[0]) {
         pWork->selected[1].center.x = pBestSelected->center.x + x;
@@ -813,21 +810,9 @@ s8 select_1obj_continue(KPADWork* pWork) {
     return 1;
 }
 
-static f32 calc_weight(f32 diff, f32 playRadius, f32 sensitivity) {
-    if (diff >= playRadius) {
-        diff = 1.0f;
-    } else {
-        diff /= playRadius;
-        diff *= diff;
-        diff *= diff;
-    }
-
-    return diff * sensitivity;
-}
-
 void calc_dpd_variable(KPADWork* pWork, s8 valid) {
     Vec2 pos, vec;
-    f32 weight, dist;
+    f32 weight, dist, diff;
 
     if (valid == 0) {
         pWork->status.dpd_valid_fg = 0;
@@ -877,11 +862,11 @@ void calc_dpd_variable(KPADWork* pWork, s8 valid) {
         pWork->status.dist_vec = 0.0f;
         pWork->status.dist_speed = 0.0f;
     } else {
-        dist -= pWork->status.dist;
-        if (dist < 0.0f) {
-            weight = -dist;
+        diff = dist - pWork->status.dist;
+        if (diff < 0.0f) {
+            weight = -diff;
         } else {
-            weight = dist;
+            weight = diff;
         }
 
         if (weight >= pWork->distPlayRadius) {
@@ -893,7 +878,7 @@ void calc_dpd_variable(KPADWork* pWork, s8 valid) {
         }
         weight *= pWork->distSensitivity;
 
-        pWork->status.dist_vec = weight * dist;
+        pWork->status.dist_vec = weight * diff;
         if (pWork->status.dist_vec < 0.0f) {
             pWork->status.dist_speed = -pWork->status.dist_vec;
         } else {
@@ -903,18 +888,17 @@ void calc_dpd_variable(KPADWork* pWork, s8 valid) {
     }
 
     {
-        f32 cx, cy, nx, ny;
-
-        nx = pWork->secNrmHori.x * pWork->secNrm.x +
-             pWork->secNrmHori.y * pWork->secNrm.y;
-        ny = -pWork->secNrm.y * pWork->secNrmHori.x +
-             pWork->secNrm.x * pWork->secNrmHori.y;
+        f32 nx, ny, cx, cy;
 
         cx = 0.5f *
              (pWork->selected[0].center.x + pWork->selected[1].center.x);
         cy = 0.5f *
              (pWork->selected[0].center.y + pWork->selected[1].center.y);
 
+        nx = pWork->secNrm.x * pWork->secNrmHori.x +
+             pWork->secNrm.y * pWork->secNrmHori.y;
+        ny = -pWork->secNrm.y * pWork->secNrmHori.x +
+             pWork->secNrm.x * pWork->secNrmHori.y;
         vec.x = pWork->posScale *
                 (pWork->centerOrg.x - (nx * cx - ny * cy));
         vec.y = pWork->posScale *
