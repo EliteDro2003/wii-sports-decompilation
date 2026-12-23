@@ -307,7 +307,8 @@ public:
     f32 unk118;                       // at 0x118
     nw4r::math::MTX34 mMtx;           // at 0x11C
     nw4r::math::MTX34 mInvMtx;        // at 0x14C
-    char unk17C[0x1BC - 0x17C];
+    char unk17C[0x1B8 - 0x17C];
+    f32 unk1B8;                       // at 0x1B8
     u16 unk1BC;                       // at 0x1BC
     u16 unk1BE;                       // at 0x1BE
     f32 unk1C0;                       // at 0x1C0

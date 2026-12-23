@@ -114,6 +114,9 @@ public:
      */
     void GetModels(u8 i, RPGrpModel** ppModels);
 
+    RPSysKokeshi* GetKokeshi(u8 i) const {
+        return mEntries[i].pKokeshi;
+    }
     RPSysKokeshiIcon* GetIcon(u8 i) const {
         return mEntries[i].pIcon;
     }
