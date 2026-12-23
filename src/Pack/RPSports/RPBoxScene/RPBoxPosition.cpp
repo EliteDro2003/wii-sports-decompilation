@@ -54,17 +54,20 @@ void RPBoxPosition::SetTraining() {
  * @details NOTE: The size of CalcMove is only right when this returns the sum
  * and the caller assigns it once more.
  */
-static inline f32 AddScaled(f32* pSum, f32 scale, f32 value) {
-    *pSum += scale * value;
+static inline f32 AddScaled(f32* pSum, f32 scale, const f32& rValue) {
+    *pSum += scale * rValue;
     return *pSum;
 }
 
 // NOTE: Not matching. The length is right. Float registers differ, and a few
-// loads and stores of the two loop passes are one or two places off. About 115
+// loads and stores of the two loop passes are one or two places off. About 250
 // forms were tried: orders of the sums and of the locals, loops, inline functions
-// for the product, the sum and the blend, and own locals for every factor.
+// for the product, the sum and the blend, and own locals for every factor. Two
+// searches of 300 seconds ended at 68 lines, 4 of them without register names.
+// Own locals for unk118 and for the parts of angleRate remove most of the order
+// differences, but then more registers differ. The original keeps the condition
+// in f8, here it gets f1.
 void RPBoxPosition::CalcMove() {
-    f32 side, value;
     f32 lean = 0.0f;
     f32 push = 0.0f;
     f32 condition = 1.0f;
@@ -72,14 +75,8 @@ void RPBoxPosition::CalcMove() {
     for (int i = 0; i < BOXER_MAX; i++) {
         RPBoxBoxer* pBoxer = mBoxers[i].pBoxer;
 
-        side = sSides[i];
-        value = pBoxer->mpWeave->mLean.x;
-        lean = AddScaled(&lean, side, value);
-
-        side = sSides[i];
-        value = pBoxer->unk3C4;
-        push = AddScaled(&push, side, value);
-
+        lean = AddScaled(&lean, sSides[i], pBoxer->mpWeave->mLean.x);
+        push = AddScaled(&push, sSides[i], pBoxer->unk3C4);
         condition *= pBoxer->unk118;
     }
 
