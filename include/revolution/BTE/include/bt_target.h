@@ -58,6 +58,7 @@
 #define MAX_BD_CONNECTIONS      1
 
 #define RFCOMM_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_DEBUG
+#define SDP_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_NONE
 
 #define PORT_RX_LOW_WM          5000
 #define PORT_RX_HIGH_WM         8000
@@ -68,6 +69,13 @@
 #define PORT_TX_BUF_HIGH_WM     16
 #define PORT_SCHEDULE_LOCK
 #define PORT_SCHEDULE_UNLOCK
+
+#define SDP_POOL_ID             2
+#define SDP_MAX_PAD_LEN         350
+#define SDP_MAX_ATTR_LEN        80
+#define SDP_MAX_ATTR_FILTERS    12
+#define SDP_MAX_LIST_BYTE_COUNT 1000
+#define SDP_RAW_DATA_INCLUDED   FALSE
 
 #define BTA_DM_COD              {0x40, 0x02, 0x04}
 #define BTA_SYS_TIMER_PERIOD    1000

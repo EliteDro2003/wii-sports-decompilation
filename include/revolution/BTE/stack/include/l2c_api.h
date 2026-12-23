@@ -5,6 +5,7 @@
  *      - Restore old L2CAP_MIN_OFFSET
  *      - Remove the transmit complete callback from tL2CAP_APPL_INFO
  *      - Restore old layout of tL2CAP_CFG_INFO
+ *      - Restore the old result of L2CA_Register
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -381,7 +382,11 @@ extern "C"
 **                  BTM_SetSecurityLevel().
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+L2C_API extern BOOLEAN L2CA_Register (UINT16 psm, tL2CAP_APPL_INFO *p_cb_info);
+#else
 L2C_API extern UINT16 L2CA_Register (UINT16 psm, tL2CAP_APPL_INFO *p_cb_info);
+#endif
 
 /*******************************************************************************
 **

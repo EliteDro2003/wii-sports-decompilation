@@ -2630,7 +2630,7 @@ revolution/BTE/stack/rfcomm/rfc_utils.c:
 	.rodata     start:0x8037C9C0 end:0x8037CAC0
 	.data       start:0x803B5378 end:0x803B5408
 
-revolution/BTE/stack/sdp/sdp_api.o:
+revolution/BTE/stack/sdp/sdp_api.c:
 	.text       start:0x801333B0 end:0x80134218
 	.data       start:0x803B5408 end:0x803B5458
 
@@ -2651,7 +2651,7 @@ revolution/BTE/stack/sdp/sdp_server.c:
 	.text       start:0x80136CC8 end:0x801379D8
 	.data       start:0x803B59B0 end:0x803B59F0
 
-revolution/BTE/stack/sdp/sdp_utils.o:
+revolution/BTE/stack/sdp/sdp_utils.c:
 	.text       start:0x801379D8 end:0x80138A18
 	.rodata     start:0x8037CAC0 end:0x8037CAD0
 	.data       start:0x803B59F0 end:0x803B5AE8

@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore old layout of tCONN_CB
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -184,13 +196,19 @@ typedef struct
     UINT16            rem_mtu_size;
     UINT16            connection_id;
     UINT16            list_len;                 /* length of the response in the GKI buffer */
+#ifdef REVOLUTION
+    UINT8             rsp_list[SDP_MAX_LIST_BYTE_COUNT]; /* Buffer holding the response */
+#else
     UINT8             *rsp_list;                /* pointer to GKI buffer holding response */
+#endif
 
 #if SDP_CLIENT_ENABLED == TRUE
     tSDP_DISCOVERY_DB *p_db;                    /* Database to save info into   */
     tSDP_DISC_CMPL_CB *p_cb;                    /* Callback for discovery done  */
+#ifndef REVOLUTION
     tSDP_DISC_CMPL_CB2 *p_cb2;                   /* Callback for discovery done piggy back with the user data */
     void               *user_data;              /* piggy back user data */
+#endif
     UINT32            handles[SDP_MAX_DISC_SERVER_RECS]; /* Discovered server record handles */
     UINT16            num_handles;              /* Number of server handles     */
     UINT16            cur_handle;               /* Current handle being processed */
@@ -213,7 +231,9 @@ typedef struct
 
 #if SDP_SERVER_ENABLED == TRUE
     UINT16            cont_offset;              /* Continuation state data in the server response */
+#ifndef REVOLUTION
     tSDP_CONT_INFO    cont_info;                /* structure to hold continuation information for the server response */
+#endif
 #endif  /* SDP_SERVER_ENABLED == TRUE */
 
 } tCONN_CB;
