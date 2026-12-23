@@ -74,6 +74,8 @@ static const char* JOINT_NAMES[] = {"sandbag_root", "chain1", "chain2",
 
 static u16 sJointIds[LENGTHOF(JOINT_NAMES)];
 
+u16 RPBoxSandbagBag::sHitNo;
+
 inline f32 GetSign(int i) {
     return i == 0 ? 1.0f : -1.0f;
 }

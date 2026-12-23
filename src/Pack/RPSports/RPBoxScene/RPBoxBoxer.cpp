@@ -4676,7 +4676,7 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
         if (isPunch) {
             RPBoxSandbagBag* pBag =
                 static_cast<RPBoxSandbagBag*>(pInfo->pOwner);
-            lbl_804BF978 = pInfo->part;
+            RPBoxSandbagBag::sHitNo = pInfo->part;
             mSpeed = speed;
             if (pBag->IsAlive()) {
                 pTarget = pBag;
