@@ -41,6 +41,10 @@ public:
     // They are not named yet.
 
     void SetMode(int mode);
+    /**
+     * @brief Tests whether the view of the side change is over (guessed name)
+     */
+    BOOL IsChangeSideEnd() const;
     // NOTE: The two functions below ignore their arguments. What they do is not
     // known yet.
     void SetPath0(int view, BOOL unk);

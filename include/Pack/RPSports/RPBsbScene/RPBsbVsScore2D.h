@@ -25,6 +25,11 @@ public:
     // TODO: The overrides are not known yet.
 
     void Show();
+    void Hide();
+    /**
+     * @brief Shows the name of the current inning
+     */
+    void UpdateInning();
     void SetLyt(RPBsbLytVsGame* pLyt);
     void StartScore(int team, int score);
 

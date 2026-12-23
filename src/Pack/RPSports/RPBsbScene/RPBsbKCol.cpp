@@ -18,8 +18,6 @@ void RPBsbKCol::Load(const char* pName) {
     mpModel->Init(pFile);
 }
 
-// TODO: Not matching from +0xB4 on (order of the multiplications of the push).
-// About 14 forms of the vector math were tried.
 BOOL RPBsbKCol::Check(Result* pResult, const nw4r::math::VEC3* pPos,
                       f32 radius) {
     static const int CONTACT_MAX = 16;
@@ -43,10 +41,8 @@ BOOL RPBsbKCol::Check(Result* pResult, const nw4r::math::VEC3* pPos,
             continue;
         }
 
-        RPUtlVec3 push;
-        push.x = sContacts[i].normal.x * sContacts[i].depth;
-        push.y = sContacts[i].normal.y * sContacts[i].depth;
-        push.z = sContacts[i].normal.z * sContacts[i].depth;
+        RPUtlVec3 push = sContacts[i].normal;
+        push *= sContacts[i].depth;
 
         if (push.x < min.x) {
             min.x = push.x;
