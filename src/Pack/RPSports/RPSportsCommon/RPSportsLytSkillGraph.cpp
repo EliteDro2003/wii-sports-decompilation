@@ -484,28 +484,31 @@ void RPSportsLytSkillGraph::Draw() {
     }
 }
 
-// TODO: Saved registers only (r24-r29 are assigned in another order)
-// Tried: every order of the locals and loop forms, the loops and tests in static
-// inline helpers, and other shapes for the level locals of StartProChange.
-void RPSportsLytSkillGraph::Open() {
-    mFlags |= cFlag_Open;
-    SetEnable(FALSE);
-    mTimer = 60;
-    SortRank();
-
+/**
+ * @brief Starts the change animations of the players one after the other, in
+ * the order of their ranks
+ */
+inline void RPSportsLytSkillGraph::StartProChange() {
     int delay = 60;
     int rank = 0;
     do {
         int i = 0;
         do {
-            RPSportsLytSkillGraphPlayer* pPlayer = mpPlayers[i];
-            if (rank == pPlayer->mRank) {
-                if (pPlayer->StartProChange(delay)) {
+            if (rank == mpPlayers[i]->mRank) {
+                if (mpPlayers[i]->StartProChange(delay)) {
                     delay += 60;
                 }
             }
         } while (++i < mPlayerNum);
     } while (++rank < mPlayerNum);
+}
+
+void RPSportsLytSkillGraph::Open() {
+    mFlags |= cFlag_Open;
+    SetEnable(FALSE);
+    mTimer = 60;
+    SortRank();
+    StartProChange();
 }
 
 f32 RPSportsLytSkillGraph::GetSkillLevel(int player) {

@@ -471,7 +471,9 @@ static inline bool IsAllMedal(const RPSportsPlayer* pPlayer, int level) {
 // TODO: 20 lines differ, saved registers only (the first data pointer should be
 // r29, the ones of the first loop r27 and r28). Tried: declaration orders here and
 // in IsAllMedal, every loop form, GetData written out, and inline helpers for the
-// first loop, the data pointer and the setter.
+// first loop, the data pointer and the setter. Also tried: each loop and the setter
+// at every inline depth (MWCC expands inline calls breadth first and that sets the
+// colouring order). The first data pointer always stays next to "level".
 void RPSportsPlayer::SetTrainingMedal(u8 medal, int sport, int game) {
     RPSportsPlayerData* pData = GetData();
 

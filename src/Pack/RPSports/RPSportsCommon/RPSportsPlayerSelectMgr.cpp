@@ -1116,7 +1116,9 @@ inline void RPSportsPlayerSelectMgr::PlaceWii(int direction) {
  */
 // TODO: In the last loop "i" and the byte offset of the group swap r27 and r29.
 // Tried: shared or early "i" and "group", a Group pointer or reference, inline
-// getters for the group and its size, and each branch in an inline member.
+// getters for the group and its size, and each branch in an inline member. An inline
+// helper for the three pane calls or for the loop, at two depths, and locals shared
+// by the branches only rotate i, the offset and the model pane.
 void RPSportsPlayerSelectMgr::PlaceMiis(int direction) {
     if (mTab == ETab_Wii) {
         PlaceWii(direction);
