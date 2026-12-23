@@ -552,11 +552,11 @@ void RPBsbBatter::StartStandby() {
     SetNextState(&mStandbyState);
 }
 
-RPUtlVec3 RPBsbLerpVec3::Get() {
+RPUtlVec3 RPBsbBatter::LerpVec3::Get() {
     return RPBsbLerp(mFrom, mTo, mTime);
 }
 
-f32 RPBsbLerpF32::Get() {
+f32 RPBsbBatter::LerpF32::Get() {
     f32 to = mTo;
     f32 from = mFrom;
     f32 t = mTime;

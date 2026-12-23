@@ -69,97 +69,6 @@ public:
 RPUtlVec3 RPBsbLerp(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 t);
 
 /**
- * @brief Moves a number from one value to another
- */
-class RPBsbLerpF32 {
-public:
-    RPBsbLerpF32() : mTime(0.0f), mSpeed(0.0f) {}
-
-    virtual f32 Get(); // at 0x8
-
-    void Set(const f32& rFrom, const f32& rTo, f32 time, f32 speed) {
-        mFrom = rFrom;
-        mTo = rTo;
-        mTime = time;
-        mSpeed = speed;
-    }
-
-    /**
-     * @brief Starts to move from the last target to a new one
-     */
-    void SetNext(const f32& rTo, f32 time, f32 speed) {
-        mFrom = mTo;
-        mTo = rTo;
-        mTime = time;
-        mSpeed = speed;
-    }
-
-    void Calc(f32 step) {
-        mTime += mSpeed * step;
-
-        f32 time = mTime;
-        if (time > 1.0f) {
-            time = 1.0f;
-        } else if (time < 0.0f) {
-            time = 0.0f;
-        }
-        mTime = time;
-    }
-
-public:
-    f32 mFrom;  // at 0x4
-    f32 mTo;    // at 0x8
-    f32 mTime;  // at 0xC, from 0 to 1
-    f32 mSpeed; // at 0x10
-};
-
-/**
- * @brief Moves a vector from one value to another
- */
-class RPBsbLerpVec3 {
-public:
-    RPBsbLerpVec3() : mTime(0.0f), mSpeed(0.0f) {}
-
-    virtual RPUtlVec3 Get(); // at 0x8
-
-    void Set(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 time,
-             f32 speed) {
-        mFrom = rFrom;
-        mTo = rTo;
-        mTime = time;
-        mSpeed = speed;
-    }
-
-    /**
-     * @brief Starts to move from the last target to a new one
-     */
-    void SetNext(const RPUtlVec3& rTo, f32 time, f32 speed) {
-        mFrom = mTo;
-        mTo = rTo;
-        mTime = time;
-        mSpeed = speed;
-    }
-
-    void Calc(f32 step) {
-        mTime += mSpeed * step;
-
-        f32 time = mTime;
-        if (time > 1.0f) {
-            time = 1.0f;
-        } else if (time < 0.0f) {
-            time = 0.0f;
-        }
-        mTime = time;
-    }
-
-public:
-    RPUtlVec3 mFrom; // at 0x4
-    RPUtlVec3 mTo;   // at 0x10
-    f32 mTime;       // at 0x1C, from 0 to 1
-    f32 mSpeed;      // at 0x20
-};
-
-/**
  * @brief Batter
  */
 class RPBsbBatter : public RPBsbAvatar, public IRPGrpModelCallback {
@@ -329,6 +238,100 @@ public:
     RPUtlSequenceState<RPBsbBatter> mWatchState;   // at 0x208
     RPUtlSequenceState<RPBsbBatter> mReturnState;  // at 0x228
     RPUtlSequenceState<RPBsbBatter> mStandbyState; // at 0x248
+
+    // Declared here because the vtables come out in this order
+
+    /**
+     * @brief Moves a vector from one value to another
+     */
+    class LerpVec3 {
+    public:
+        LerpVec3() : mTime(0.0f), mSpeed(0.0f) {}
+
+        virtual RPUtlVec3 Get(); // at 0x8
+
+        void Set(const RPUtlVec3& rFrom, const RPUtlVec3& rTo, f32 time,
+                 f32 speed) {
+            mFrom = rFrom;
+            mTo = rTo;
+            mTime = time;
+            mSpeed = speed;
+        }
+
+        /**
+         * @brief Starts to move from the last target to a new one
+         */
+        void SetNext(const RPUtlVec3& rTo, f32 time, f32 speed) {
+            mFrom = mTo;
+            mTo = rTo;
+            mTime = time;
+            mSpeed = speed;
+        }
+
+        void Calc(f32 step) {
+            mTime += mSpeed * step;
+
+            f32 time = mTime;
+            if (time > 1.0f) {
+                time = 1.0f;
+            } else if (time < 0.0f) {
+                time = 0.0f;
+            }
+            mTime = time;
+        }
+
+    public:
+        RPUtlVec3 mFrom; // at 0x4
+        RPUtlVec3 mTo;   // at 0x10
+        f32 mTime;       // at 0x1C, from 0 to 1
+        f32 mSpeed;      // at 0x20
+    };
+
+    /**
+     * @brief Moves a number from one value to another
+     */
+    class LerpF32 {
+    public:
+        LerpF32() : mTime(0.0f), mSpeed(0.0f) {}
+
+        virtual f32 Get(); // at 0x8
+
+        void Set(const f32& rFrom, const f32& rTo, f32 time, f32 speed) {
+            mFrom = rFrom;
+            mTo = rTo;
+            mTime = time;
+            mSpeed = speed;
+        }
+
+        /**
+         * @brief Starts to move from the last target to a new one
+         */
+        void SetNext(const f32& rTo, f32 time, f32 speed) {
+            mFrom = mTo;
+            mTo = rTo;
+            mTime = time;
+            mSpeed = speed;
+        }
+
+        void Calc(f32 step) {
+            mTime += mSpeed * step;
+
+            f32 time = mTime;
+            if (time > 1.0f) {
+                time = 1.0f;
+            } else if (time < 0.0f) {
+                time = 0.0f;
+            }
+            mTime = time;
+        }
+
+    public:
+        f32 mFrom;  // at 0x4
+        f32 mTo;    // at 0x8
+        f32 mTime;  // at 0xC, from 0 to 1
+        f32 mSpeed; // at 0x10
+    };
+
     f32 unk268;              // at 0x268, the last time of CalcSwing
     f32 mSwingStart;         // at 0x26C, time when the swing starts
     f32 mSlowTimer;          // at 0x270
@@ -370,9 +373,9 @@ public:
     f32 mHandRatio;              // at 0x460, 1 = the hand is at mHandMtx
     f32 mPredictTimer;           // at 0x464
     RPUtlVec3 mNextBallPos;      // at 0x468
-    RPBsbLerpVec3 mBatPos;       // at 0x474
-    RPBsbLerpVec3 mBatAxis;      // at 0x498
-    RPBsbLerpF32 mBatAngle;      // at 0x4BC
+    LerpVec3 mBatPos;       // at 0x474
+    LerpVec3 mBatAxis;      // at 0x498
+    LerpF32 mBatAngle;      // at 0x4BC
     int mHistory[HISTORY_MAX];   // at 0x4D0
     void* unk4DC;                // at 0x4DC
     RPUtlVec3 mStandbyLookPos;   // at 0x4E0
