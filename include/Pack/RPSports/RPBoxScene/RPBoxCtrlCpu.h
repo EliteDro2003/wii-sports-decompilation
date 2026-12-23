@@ -61,6 +61,8 @@ struct RPBoxCpuStyle {
  */
 class RPBoxCtrlCpu {
 public:
+    enum EHand { EHand_Left, EHand_Right };
+
     static const int HAND_MAX = 2;
 
     //! Entries of the skill table
@@ -184,8 +186,8 @@ private:
     inline void StartSway();
     inline void ShiftBase();
     inline void Punch();
-    inline f32 GetReachRatio() const;
-    inline bool IsInReach() const;
+    f32 GetGuardRatio() const;
+    inline f32 GetGuardRatioNeg() const;
 };
 
 //! @}

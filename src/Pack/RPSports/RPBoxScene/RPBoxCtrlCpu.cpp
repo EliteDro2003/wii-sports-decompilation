@@ -107,184 +107,6 @@ static f32 GetRate(u8 value) {
     return value / 255.0f;
 }
 
-static inline f32 GetRateMax1(u8 value) {
-    f32 rate = value / 255.0f;
-    if (rate > 1.0f) {
-        rate = 1.0f;
-    }
-    return rate;
-}
-
-static inline bool IsChance(u8 value) {
-    return value / 255.0f > RPUtlRandom::getF32();
-}
-
-static f32 GetSwayWidth(u8 width, u8 move, f32 scale = 1.0f) {
-    return scale * RPBoxLerp(width / 255.0f, 0.6f, 1.0f) *
-           RPBoxLerp(move / 255.0f, 0.1f, 0.8f);
-}
-
-static f32 GetSwaySpeed(u8 speed, f32 scale = 1.0f) {
-    return scale * RPBoxLerp(speed / 255.0f, 0.02f, 0.08f);
-}
-
-/**
- * @brief Gets a random scale around one
- */
-static f32 GetRandomScale() {
-    return 1.0f + 0.2f * RPUtlRandom::getF32() - 0.1f;
-}
-
-/**
- * @brief Gets how far the gloves are up or down
- */
-static f32 GetGuardRatio(f32 phase) {
-    return 2.0f *
-           RPBoxGetRatio(nw4r::math::SinRad(NW4R_MATH_PI * (2.0f * phase)),
-                         0.0f, 1.0f);
-}
-static inline f32 GetGuardRatioNeg(f32 phase) {
-    return 2.0f *
-           RPBoxGetRatio(-nw4r::math::SinRad(NW4R_MATH_PI * (2.0f * phase)),
-                         0.0f, 1.0f);
-}
-
-static inline bool IsLeftHand(const RPBoxBoxer* pBoxer) {
-    return pBoxer->mModeFlags & RPBoxBoxer::EFlag_LeftHand;
-}
-/**
- * @brief Tests whether the right hand of a boxer is used more
- * @details Not RPBoxBoxer::GetMainSide, which gives other instructions.
- */
-static inline bool IsRightHand(const RPBoxBoxer* pBoxer) {
-    return IsLeftHand(pBoxer) ^ 1;
-}
-
-/**
- * @brief Gets a random sign
- */
-static inline f32 GetRandomSign() {
-    return RPUtlRandom::getF32() - 0.5f > 0.0f ? 1.0f : -1.0f;
-}
-
-static inline f32 GetSign(f32 value) {
-    return value > 0.0f ? 1.0f : -1.0f;
-}
-
-static inline f32 Wrap(f32 value) {
-    while (value > 1.0f) {
-        value -= 2.0f;
-    }
-    while (value < -1.0f) {
-        value += 2.0f;
-    }
-    return value;
-}
-
-/**
- * @brief Gets a random value in a range, or its negative
- */
-static inline f32 GetRandomBoth(f32 from, f32 to) {
-    f32 value = RPBoxLerp(RPUtlRandom::getF32(), from, to);
-    return GetRandomSign() * value;
-}
-
-/**
- * @brief Tests whether the boxers fight right now
- */
-static inline bool IsFight() {
-    u32 status = RPBoxScene::GetInstance()->GetDirector()->mStatus;
-    return (status & RPBoxDirector::EStatus_0) &&
-           !(status & RPBoxDirector::EStatus_5);
-}
-
-static inline bool IsNear(f32 a, f32 b) {
-    return nw4r::math::FAbs(a - b) <= 0.1f;
-}
-
-/**
- * @brief Moves the sway on
- */
-inline void RPBoxCtrlCpu::CalcSway() {
-    f32 value = nw4r::math::SinRad(
-        0.5f *
-        (NW4R_MATH_PI * nw4r::math::CosRad(NW4R_MATH_PI * mSwayPhase)));
-
-    mSway.x = mSwayWidth *
-              (value > 0.0f ? sCurveSway.Get(value) : -sCurveSway.Get(-value));
-    mSwayPhase = Wrap(mSwayPhase + mSwaySpeed * GetRandomScale() *
-                                       RP_DEBUG_STUB_7::GetFrameStep());
-    mSwayRatio = 1.0f;
-}
-
-/**
- * @brief Picks the size and speed of the sway
- */
-inline void RPBoxCtrlCpu::StartSway() {
-    mSwayWidth =
-        GetSwayWidth(mStyle.swayWidth, mParam.move) * GetRandomScale();
-    f32 speed = GetSwaySpeed(mParam.speed) * GetRandomScale();
-    mSwaySpeed = GetRandomSign() * speed;
-}
-
-/**
- * @brief Moves the middle of the sway at random
- */
-inline void RPBoxCtrlCpu::ShiftBase() {
-    nw4r::math::VEC2 move;
-    move.y = GetRandomBoth(0.2f, 0.8f);
-    move.x = GetRandomBoth(0.2f, 0.8f);
-
-    mBaseLean.x = Wrap(mBaseLean.x + move.x * GetRateMax1(mParam.shift));
-    mBaseLean.y =
-        Wrap(mBaseLean.y + move.y * (0.3f * GetRateMax1(mParam.shift)));
-}
-
-/**
- * @brief Punches with mPunchHand
- */
-inline void RPBoxCtrlCpu::Punch() {
-    mLastHand = mPunchHand;
-    mpInputs[mPunchHand].flags |= RPBoxArmInput::EFlag_Punch;
-    mpInputs[mPunchHand].power = mParam.power / 255.0f * GetRandomScale();
-
-    if (mpInputs[mPunchHand].power < 0.0f) {
-        mpInputs[mPunchHand].power = 0.0f;
-    } else if (mpInputs[mPunchHand].power > 1.0f) {
-        mpInputs[mPunchHand].power = 1.0f;
-    }
-
-    if (mBoxId == 0 && RPBoxScene::GetInstance()->GetMain()->Stub_802CB9C4()) {
-        mpInputs[mPunchHand].power *= 1.8f;
-    }
-
-    f32 scale = mPunchCount == 0 ? 0.5f : 1.0f;
-    if (mParam.closeA / 255.0f * scale > RPUtlRandom::getF32()) {
-        mpInputs[mPunchHand].flags |= RPBoxArmInput::EFlag_CloseA;
-    }
-}
-
-/**
- * @brief Gets how far inside its reach the opponent is, negative outside
- */
-inline f32 RPBoxCtrlCpu::GetReachRatio() const {
-    const RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
-    f32 target = -GetLeanX(pBoxer->mpOpponent);
-    f32 diff = GetLeanX(pBoxer) - target;
-    f32 reach = RPBoxLerp(nw4r::math::FAbs(target), 0.1f, 0.2f) *
-                RPBoxLerp(mParam.speed / 255.0f, 2.0f, 1.0f);
-    return 1.0f - nw4r::math::FAbs(diff) / reach;
-}
-
-inline bool RPBoxCtrlCpu::IsInReach() const {
-    const RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
-    f32 target = -GetLeanX(pBoxer->mpOpponent);
-    f32 diff = GetLeanX(pBoxer) - target;
-    f32 reach = RPBoxLerp(nw4r::math::FAbs(target), 0.1f, 0.2f) *
-                RPBoxLerp(mParam.speed / 255.0f, 2.0f, 1.0f);
-    return nw4r::math::FAbs(diff) <= reach;
-}
-
 /**
  * @brief Blends two sets of parameters
  */
@@ -311,6 +133,186 @@ void BlendParam(RPBoxCpuParam* pOut, const RPBoxCpuParam* pFrom,
     pOut->unk11 = BLEND(unk11);
     pOut->motionTime = BLEND(motionTime);
 #undef BLEND
+}
+
+static inline f32 GetRateMax1(u8 value) {
+    f32 rate = value / 255.0f;
+    if (rate > 1.0f) {
+        rate = 1.0f;
+    }
+    return rate;
+}
+
+static inline f32 RandF(f32 max) {
+    return max * RPUtlRandom::getF32();
+}
+
+//! Tests a random value against a parameter
+#define IS_CHANCE(value) (GetRate(value) > RPUtlRandom::getF32())
+
+static f32 GetSwayWidth(u8 width, u8 move, f32 scale = 1.0f) {
+    return scale * RPBoxLerp(width / 255.0f, 0.6f, 1.0f) *
+           RPBoxLerp(move / 255.0f, 0.1f, 0.8f);
+}
+
+static f32 GetSwaySpeed(u8 speed, f32 scale = 1.0f) {
+    return scale * RPBoxLerp(speed / 255.0f, 0.02f, 0.08f);
+}
+
+/**
+ * @brief Gets a random scale around one
+ */
+static f32 GetRandomScale() {
+    return 1.0f + RandF(0.2f) - 0.1f;
+}
+
+/**
+ * @brief Gets how far the gloves are up, from 0 to 2 (guess)
+ */
+f32 RPBoxCtrlCpu::GetGuardRatio() const {
+    f32 rad = NW4R_MATH_PI * (2.0f * mGuardPhase);
+    return 2.0f * RPBoxGetRatio(nw4r::math::SinRad(rad), 0.0f, 1.0f);
+}
+/**
+ * @brief Gets how far the gloves are down, from 0 to 2 (guess)
+ */
+inline f32 RPBoxCtrlCpu::GetGuardRatioNeg() const {
+    f32 rad = NW4R_MATH_PI * (2.0f * mGuardPhase);
+    return 2.0f * RPBoxGetRatio(-nw4r::math::SinRad(rad), 0.0f, 1.0f);
+}
+
+static inline bool IsLeftHand(const RPBoxBoxer* pBoxer) {
+    return pBoxer->mModeFlags & RPBoxBoxer::EFlag_LeftHand;
+}
+/**
+ * @brief Tests whether the right hand of a boxer is used more
+ * @details Not RPBoxBoxer::GetMainSide, which gives other instructions.
+ */
+static inline bool IsRightHand(const RPBoxBoxer* pBoxer) {
+    return IsLeftHand(pBoxer) ^ 1;
+}
+
+/**
+ * @brief Gets a random sign
+ */
+static inline f32 GetRandomSign() {
+    return RPUtlRandom::getF32() - 0.5f > 0.0f ? 1.0f : -1.0f;
+}
+
+/**
+ * @brief Gets a random speed close to a value, in a random direction
+ */
+static inline f32 GetRandomSpeed(f32 speed) {
+    f32 change = RandF(0.2f);
+    f32 sign = GetRandomSign();
+    return sign * (speed * (1.0f + change - 0.1f));
+}
+
+static inline f32 GetSign(f32 value) {
+    return value > 0.0f ? 1.0f : -1.0f;
+}
+
+static inline f32 Wrap(f32 value) {
+    while (value > 1.0f) {
+        value -= 2.0f;
+    }
+    while (value < -1.0f) {
+        value += 2.0f;
+    }
+    return value;
+}
+
+/**
+ * @brief Gets a random value in a range, or its negative
+ */
+static inline f32 GetRandomBoth(f32 from, f32 to) {
+    f32 value = RPBoxLerp(RPUtlRandom::getF32(), from, to);
+    f32 sign = GetRandomSign();
+    return sign * value;
+}
+
+/**
+ * @brief Tests whether the boxers fight right now
+ */
+static inline bool IsFight(const RPBoxDirector* pDirector) {
+    return (pDirector->mStatus & RPBoxDirector::EStatus_0) &&
+           !(pDirector->mStatus & RPBoxDirector::EStatus_5);
+}
+
+static inline bool IsNear(f32 a, f32 b) {
+    return nw4r::math::FAbs(a - b) <= 0.1f;
+}
+
+/**
+ * @brief Moves the sway on
+ */
+inline void RPBoxCtrlCpu::CalcSway() {
+    f32 value = nw4r::math::SinRad(
+        0.5f *
+        (NW4R_MATH_PI * nw4r::math::CosRad(NW4R_MATH_PI * mSwayPhase)));
+
+    mSway.x =
+        (value > 0.0f ? sCurveSway.Get(value) : -sCurveSway.Get(-value)) *
+        mSwayWidth;
+    mSwayPhase = Wrap(mSwayPhase + mSwaySpeed * GetRandomScale() *
+                                       RP_DEBUG_STUB_7::GetFrameStep());
+    mSwayRatio = 1.0f;
+}
+
+/**
+ * @brief Picks the size and speed of the sway
+ */
+inline void RPBoxCtrlCpu::StartSway() {
+    mSwayWidth =
+        GetSwayWidth(mStyle.swayWidth, mParam.move) * GetRandomScale();
+    mSwaySpeed = GetRandomSpeed(GetSwaySpeed(mParam.speed));
+}
+
+/**
+ * @brief Moves the middle of the sway at random
+ */
+inline void RPBoxCtrlCpu::ShiftBase() {
+    nw4r::math::VEC2 move(GetRandomBoth(0.2f, 0.8f), GetRandomBoth(0.2f, 0.8f));
+
+    mBaseLean.x = Wrap(mBaseLean.x + move.x * GetRateMax1(mParam.shift));
+    mBaseLean.y =
+        Wrap(mBaseLean.y + move.y * (0.3f * GetRateMax1(mParam.shift)));
+}
+
+/**
+ * @brief Punches with mPunchHand
+ */
+inline void RPBoxCtrlCpu::Punch() {
+    mLastHand = mPunchHand;
+    mpInputs[mPunchHand].flags |= RPBoxArmInput::EFlag_Punch;
+    mpInputs[mPunchHand].power = GetRate(mParam.power) * GetRandomScale();
+
+    if (mpInputs[mPunchHand].power < 0.0f) {
+        mpInputs[mPunchHand].power = 0.0f;
+    } else if (mpInputs[mPunchHand].power > 1.0f) {
+        mpInputs[mPunchHand].power = 1.0f;
+    }
+
+    if (mBoxId == 0 && RPBoxScene::GetInstance()->GetMain()->Stub_802CB9C4()) {
+        mpInputs[mPunchHand].power *= 1.8f;
+    }
+
+    f32 scale = mPunchCount == 0 ? 0.5f : 1.0f;
+    if (mParam.closeA / 255.0f * scale > RPUtlRandom::getF32()) {
+        mpInputs[mPunchHand].flags |= RPBoxArmInput::EFlag_CloseA;
+    }
+}
+
+/**
+ * @brief Gets how close a boxer has to be to punch
+ *
+ * @param target Lean of the opponent
+ * @param speed Speed of the boxer
+ */
+static inline f32 GetReach(f32 target, u8 speed) {
+    f32 rate = speed / 255.0f;
+    return RPBoxLerp(nw4r::math::FAbs(target), 0.1f, 0.2f) *
+           RPBoxLerp(rate, 2.0f, 1.0f);
 }
 
 void RPBoxCtrlCpu::MotionOne(f32 /* frame */, f32 ratio) {
@@ -431,8 +433,7 @@ void RPBoxCtrlCpu::StateIdle(int /* step */, f32 /* frame */, f32 stepFrame) {
     if (0.0f == stepFrame) {
         mSwayWidth = 0.1f;
         mSway.x = mSway.y = 0.0f;
-        f32 speed = 0.02f * GetRandomScale();
-        mSwaySpeed = GetRandomSign() * speed;
+        mSwaySpeed = GetRandomSpeed(0.02f);
     }
 
     CalcSway();
@@ -442,8 +443,8 @@ void RPBoxCtrlCpu::StateIdle(int /* step */, f32 /* frame */, f32 stepFrame) {
         mMotionMgr.GetState() == EMotion_None &&
         RPUtlRandom::getF32() < 0.005f) {
         int hand = IsRightHand(mpCtrl->mpBoxer);
-        if (!IsChance(mParam.mainHand)) {
-            hand = !hand;
+        if (!IS_CHANCE(mParam.mainHand)) {
+            hand = !hand ? EHand_Right : EHand_Left;
         }
         mPunchHand = hand;
         Punch();
@@ -451,12 +452,13 @@ void RPBoxCtrlCpu::StateIdle(int /* step */, f32 /* frame */, f32 stepFrame) {
 
     if (RPUtlRandom::getF32() < 0.01f &&
         mMotionMgr.GetState() == EMotion_None) {
-        int motion = EMotion_Max * RPUtlRandom::getF32();
-        mMotionHand = RPUtlRandom::getF32() > 0.5f ? 0 : 1;
-        mMotionMgr.ChangeState(static_cast<EMotion>(motion));
+        f32 motion = EMotion_Max * RPUtlRandom::getF32();
+        mMotionHand =
+            RPUtlRandom::getF32() > 0.5f ? EHand_Left : EHand_Right;
+        mMotionMgr.ChangeState(static_cast<EMotion>(static_cast<int>(motion)));
     }
 
-    if (IsFight()) {
+    if (IsFight(RPBoxScene::GetInstance()->GetDirector())) {
         mStateMgr.ChangeState(EState_Watch);
     }
 }
@@ -475,7 +477,7 @@ void RPBoxCtrlCpu::StateDodge(int step, f32 /* frame */, f32 stepFrame) {
         }
 
         if (mpCtrl->mpBoxer->mActionMgr.GetState() == 2) {
-            if (IsChance(mParam.move)) {
+            if (IS_CHANCE(mParam.move)) {
                 f32 sign = GetRandomSign();
                 mBaseLean.x =
                     0.5f * (mParam.counter / 255.0f * sign) +
@@ -484,7 +486,7 @@ void RPBoxCtrlCpu::StateDodge(int step, f32 /* frame */, f32 stepFrame) {
             } else {
                 mStepMgr.ChangeState(1);
             }
-        } else if (!IsChance(mStyle.step)) {
+        } else if (!IS_CHANCE(mStyle.step)) {
             mStepMgr.ChangeState(1);
         } else {
             mStepMgr.ChangeState(2);
@@ -532,7 +534,7 @@ void RPBoxCtrlCpu::StateDodge(int step, f32 /* frame */, f32 stepFrame) {
     }
 
     f32 diff = mDodgeLean.x - -GetLeanX(mpCtrl->mpBoxer->mpOpponent);
-    if (nw4r::math::FAbs(diff) >= 0.3f && IsChance(mParam.move)) {
+    if (nw4r::math::FAbs(diff) >= 0.3f && IS_CHANCE(mParam.move)) {
         mStepMgr.ChangeState(4);
     }
 }
@@ -548,13 +550,12 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     }
 
     int speed = mParam.attackSpeed + mParam.attack;
-    f32 rate =
-        1.0f + mParam.attack / 255.0f *
-                   (1.0f - mpCtrl->mpBoxer->mpOpponent->unk10C);
+    f32 rate = 1.0f + GetRate(mParam.attack) *
+                          (1.0f - mpCtrl->mpBoxer->mpOpponent->unk10C);
 
     if (mPunchCount != 0) {
         // The result is not used
-        RPUtlRandom::getU32();
+        BOOL unused = IS_CHANCE(mParam.combo);
     }
 
     MoveX(speed * rate, -GetLeanX(mpCtrl->mpBoxer->mpOpponent), FALSE);
@@ -563,20 +564,29 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
 
     switch (step) {
     case 0: {
+        const RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
+
         if (RPBoxScene::GetInstance()->GetDirector()->IsAction2(
-                mpCtrl->mpBoxer->unk18)) {
-            if (IsChance(mParam.reaction) && stepFrame >= 13.0f) {
+                pBoxer->unk18)) {
+            if (IS_CHANCE(mParam.reaction) && stepFrame >= 13.0f) {
                 mStepMgr.ChangeState(2);
             }
-        } else if (IsInReach()) {
-            mStepMgr.ChangeState(1);
-        } else if (stepFrame >=
-                   RPBoxLerp(mParam.attack / 255.0f, 90.0f, 30.0f) *
-                       GetRandomScale()) {
-            if (!IsChance(mStyle.rhythm)) {
-                mStepMgr.ChangeState(5);
-            } else {
+        } else {
+            f32 target = -GetLeanX(pBoxer->mpOpponent);
+            f32 diff = GetLeanX(pBoxer) - target;
+
+            if (nw4r::math::FAbs(diff) <= GetReach(target, mParam.speed)) {
                 mStepMgr.ChangeState(1);
+            } else {
+                f32 time = RPBoxLerp(GetRate(mParam.attack), 90.0f, 30.0f);
+
+                if (stepFrame >= time * GetRandomScale()) {
+                    if (!IS_CHANCE(mStyle.rhythm)) {
+                        mStepMgr.ChangeState(5);
+                    } else {
+                        mStepMgr.ChangeState(1);
+                    }
+                }
             }
         }
         break;
@@ -586,20 +596,22 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
         if (0.0f == stepFrame) {
             if (mPunchCount == 0) {
                 int hand = IsRightHand(mpCtrl->mpBoxer);
-                if (!IsChance(mParam.mainHand)) {
-                    hand = !hand;
+                if (!IS_CHANCE(mParam.mainHand)) {
+                    hand = !hand ? EHand_Right : EHand_Left;
                 }
                 mPunchHand = mMotionHand = hand;
                 mMotionMgr.ChangeState(static_cast<EMotion>(
                     static_cast<int>(EMotion_Max * RPUtlRandom::getF32())));
             } else {
-                if (IsChance(mParam.attack)) {
+                if (IS_CHANCE(mParam.attack)) {
                     ShiftBase();
                 }
                 mStepMgr.ChangeState(2);
                 mPunchHand = !mLastHand;
             }
-        } else if (mMotionMgr.IsStay(EMotion_None)) {
+        } else if (mMotionMgr.GetState() == EMotion_None &&
+                   mMotionMgr.GetNextState() ==
+                       RPBoxStateMgr<EMotion>::STATE_NONE) {
             mStepMgr.ChangeState(2);
         }
         break;
@@ -620,7 +632,7 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
                                            0.01f, 0.99f);
         f32 punchFrame = pArm->GetPunchFrame();
 
-        if (0.0f == mpCtrl->mpBoxer->unk3CC || punchFrame > wait ||
+        if (!mpCtrl->mpBoxer->unk3CC || punchFrame > wait ||
             pArm->GetAction() == RPBoxArm::EAction_Guard) {
             if (pArm->mPunch.mResult == RPBoxPunch::EResult_Body ||
                 pArm->mPunch.mResult == RPBoxPunch::EResult_Head) {
@@ -628,25 +640,25 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
             } else if (pArm->mPunch.mResult == RPBoxPunch::EResult_Glove) {
                 mPunchCount = 0;
                 isMiss = TRUE;
-            } else if (!IsChance(mParam.attack)) {
-                mStateMgr.ChangeState(EState_Dodge);
-            } else {
+            } else if (!IS_CHANCE(mParam.attack)) {
                 mPunchCount = 0;
                 isMiss = TRUE;
+            } else {
+                mStateMgr.ChangeState(EState_Dodge);
             }
         }
 
         if (isHit) {
-            if (IsChance(mParam.combo)) {
+            if (IS_CHANCE(mParam.combo)) {
                 mStepMgr.ChangeState(1);
             } else {
                 mStepMgr.ChangeState(5);
             }
         } else if (isMiss) {
-            if (GetGuardRatioNeg(mGuardPhase) > RPUtlRandom::getF32()) {
+            if (GetGuardRatioNeg() > RPUtlRandom::getF32()) {
                 mStepMgr.ChangeState(5);
-            } else if (IsChance(mParam.again) &&
-                       GetGuardRatio(mGuardPhase) != 0.0f) {
+            } else if (IS_CHANCE(mParam.again) &&
+                       GetGuardRatio()) {
                 mStepMgr.ChangeState(0);
             } else {
                 mStepMgr.ChangeState(5);
@@ -666,9 +678,8 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     BOOL isMoveY = TRUE;
     BOOL isSway = TRUE;
     BOOL isStart = FALSE;
-    BOOL isTime = stepFrame >= RPBoxLerp(mParam.reaction / 255.0f, 120.0f,
-                                         60.0f) *
-                                   GetRandomScale();
+    f32 time = RPBoxLerp(GetRate(mParam.reaction), 120.0f, 60.0f);
+    BOOL isTime = stepFrame >= time * GetRandomScale();
 
     switch (step) {
     case 0: {
@@ -679,7 +690,7 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
         }
 
         if (isTime) {
-            if (GetGuardRatio(mGuardPhase) >= 0.0f) {
+            if (GetGuardRatio() >= 0.0f) {
                 mStepMgr.ChangeState(2);
             } else {
                 mStepMgr.ChangeState(1);
@@ -768,7 +779,11 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     }
 
     BOOL isAttack = FALSE;
-    f32 reach = GetReachRatio();
+    const RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
+    f32 target = -GetLeanX(pBoxer->mpOpponent);
+    f32 diff = GetLeanX(pBoxer) - target;
+    f32 reach =
+        1.0f - nw4r::math::FAbs(diff) / GetReach(target, mParam.speed);
     if (reach > 0.0f) {
         if (0.99f * mParam.startNear / 255.0f * reach >
             RPUtlRandom::getF32()) {
@@ -778,7 +793,7 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
         isAttack = TRUE;
     }
 
-    if (isAttack && GetGuardRatio(mGuardPhase) > 0.0f) {
+    if (isAttack && GetGuardRatio() > 0.0f) {
         mStateMgr.ChangeState(EState_Attack);
     }
 }
@@ -789,65 +804,64 @@ void RPBoxCtrlCpu::Think() {
 
     switch (pBoxer->mActionMgr.GetState()) {
     case 1: {
-        if (!IsFight()) {
-            mStateMgr.ChangeState(EState_Idle);
-            break;
-        }
+        if (IsFight(RPBoxScene::GetInstance()->GetDirector())) {
+            if (0.0f == frame && pBoxer->mActionMgr.GetPrevState() != 2) {
+                mStateMgr.ChangeState(EState_Watch);
+            }
 
-        if (0.0f == frame && pBoxer->mActionMgr.GetPrevState() != 2) {
-            mStateMgr.ChangeState(EState_Watch);
-        }
+            if (RPBoxScene::GetInstance()->GetDirector()->IsAction2(
+                    mpCtrl->mpBoxer->unk18) &&
+                IS_CHANCE(mParam.counter)) {
+                mStateMgr.ChangeState(EState_Attack);
+            }
 
-        if (RPBoxScene::GetInstance()->GetDirector()->IsAction2(
-                mpCtrl->mpBoxer->unk18) &&
-            IsChance(mParam.counter)) {
-            mStateMgr.ChangeState(EState_Attack);
-        }
+            if (mpCtrl->mpBoxer->IsAction(13)) {
+                if (IS_CHANCE(mParam.dodge)) {
+                    const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
+                    f32 target = -GetLeanX(pSelf->mpOpponent);
+                    f32 diff = GetLeanX(pSelf) - target;
+                    if (nw4r::math::FAbs(diff) > GetReach(target, mParam.speed)) {
+                        mStateMgr.ChangeState(EState_Attack);
+                    } else {
+                        mStateMgr.ChangeState(EState_Dodge);
+                    }
+                }
+            } else if (mpCtrl->mpBoxer->mpOpponent->IsAction(16)) {
+                f32 rhythm = (mStyle.rhythm - 128) / 255;
+                f32 ratio = GetGuardRatioNeg();
 
-        if (mpCtrl->mpBoxer->IsAction(13)) {
-            if (IsChance(mParam.dodge)) {
-                if (!IsInReach()) {
-                    mStateMgr.ChangeState(EState_Attack);
+                if (ratio > 0.0f && rhythm > 0.0f) {
+                    mGuardSpeed += 2.0f * (0.005f * rhythm);
                 } else {
-                    mStateMgr.ChangeState(EState_Dodge);
+                    ratio = GetGuardRatio();
+                    if (rhythm < 0.0f && ratio > 0.0f) {
+                        mGuardSpeed -= 2.0f * (0.005f * rhythm);
+                    }
+                }
+            } else {
+                RPBoxBoxer* pOpponent = mpCtrl->mpBoxer->mpOpponent;
+
+                if (pOpponent->unk3CC > 1.0f &&
+                    pOpponent->GetHitArm()->mPunch.mResult ==
+                        RPBoxPunch::EResult_None &&
+                    2.0f * (1.0f - mStyle.rhythm / 255.0f +
+                            mParam.reaction / 255.0f)) {
+                    mStateMgr.ChangeState(EState_Attack);
                 }
             }
-        } else if (mpCtrl->mpBoxer->mpOpponent->IsAction(16)) {
-            f32 rhythm = (mStyle.rhythm - 128) / 127;
-            f32 ratio = GetGuardRatioNeg(mGuardPhase);
 
-            if (ratio > 0.0f && rhythm > 0.0f) {
-                mGuardSpeed += 2.0f * (0.005f * rhythm);
-            } else {
-                ratio = GetGuardRatio(mGuardPhase);
-                if (rhythm < 0.0f && ratio > 0.0f) {
-                    mGuardSpeed -= 2.0f * (0.005f * rhythm);
+            if (mpCtrl->mpBoxer->mpOpponent->unk10C <=
+                    mParam.attack / 255.0f * RPUtlRandom::getF32() &&
+                IS_CHANCE(mParam.startNear)) {
+                const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
+                f32 target = -GetLeanX(pSelf->mpOpponent);
+                f32 diff = GetLeanX(pSelf) - target;
+                if (diff <= GetReach(target, mParam.speed)) {
+                    mStateMgr.ChangeState(EState_Attack);
                 }
             }
         } else {
-            RPBoxBoxer* pOpponent = mpCtrl->mpBoxer->mpOpponent;
-
-            if (pOpponent->unk3CC > 1.0f &&
-                pOpponent->GetHitArm()->mPunch.mResult ==
-                    RPBoxPunch::EResult_None &&
-                2.0f * (1.0f - mStyle.rhythm / 255.0f +
-                        mParam.reaction / 255.0f) !=
-                    0.0f) {
-                mStateMgr.ChangeState(EState_Attack);
-            }
-        }
-
-        if (mpCtrl->mpBoxer->mpOpponent->unk10C <=
-                mParam.attack / 255.0f * RPUtlRandom::getF32() &&
-            IsChance(mParam.startNear)) {
-            const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
-            f32 target = -GetLeanX(pSelf->mpOpponent);
-            f32 diff = GetLeanX(pSelf) - target;
-            f32 reach = RPBoxLerp(nw4r::math::FAbs(target), 0.1f, 0.2f) *
-                        RPBoxLerp(mParam.speed / 255.0f, 2.0f, 1.0f);
-            if (diff <= reach) {
-                mStateMgr.ChangeState(EState_Attack);
-            }
+            mStateMgr.ChangeState(EState_Idle);
         }
         break;
     }
@@ -979,7 +993,7 @@ void RPBoxCtrlCpu::Calc() {
         mGuardTilt[i].y = -height * (height >= 0.0f ? 0.3f : 0.6f);
     }
 
-    f32 guard = GetGuardRatio(mGuardPhase);
+    f32 guard = GetGuardRatio();
     mGuardTilt[IsRightHand(mpCtrl->mpBoxer)].y += -0.05f * guard;
 
     mGuardSpeed = mGuardSpeed * 0.99f + 0.00005f;
@@ -995,7 +1009,7 @@ void RPBoxCtrlCpu::Calc() {
     mMotionMgr.Calc();
 
     f32 length = 45.0f * (mParam.motionTime / 255.0f);
-    if (!IsFight()) {
+    if (!IsFight(RPBoxScene::GetInstance()->GetDirector())) {
         length = 45.0f;
     }
     f32 ratio = 1.0f;
@@ -1027,7 +1041,7 @@ void RPBoxCtrlCpu::Calc() {
     }
 
     f32 active = 1.0f;
-    if (!IsFight()) {
+    if (!IsFight(RPBoxScene::GetInstance()->GetDirector())) {
         active = 0.0f;
     }
     mActiveRatio = mActiveRatio * 0.9f + active * 0.1f;
@@ -1055,7 +1069,7 @@ void RPBoxCtrlCpu::Calc() {
                       RPBoxLerp(nw4r::math::FAbs(mMove.x), 1.0f, 0.0f);
         guardTilt.y = mGuardTilt[i].y *
                       RPBoxLerp(nw4r::math::FAbs(mMove.y), 1.0f, 0.0f);
-        if (!IsFight()) {
+        if (!IsFight(RPBoxScene::GetInstance()->GetDirector())) {
             guardTilt.y = -0.2f;
         }
 
