@@ -279,6 +279,9 @@ void RPBsbDrawManager::EnterState1() {
 // only its size. A constructor that takes the position, separate position and
 // size structs, output parameters and by-value helpers did not fix it. The same
 // is true for CalcState2.
+// Also tried: a constructor that clears only the size (one extra dead store is
+// then missing), both screen coordinates in locals, SetPosSize, all of them with
+// the position and size read into locals first (about 100 forms).
 void RPBsbDrawManager::CalcState1() {
     f32 ratio = mTimer / SLIDE_OUT_FRAMES;
     if (ratio > 1.0f) {
