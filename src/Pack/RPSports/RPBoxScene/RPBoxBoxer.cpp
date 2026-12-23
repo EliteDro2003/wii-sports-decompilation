@@ -4091,11 +4091,8 @@ BOOL RPBoxArm::IsState(int state) {
     }
 
     case EIs_12: {
-        BOOL result = FALSE;
-        if (mPunchMgr.IsStay(EPunch_12) && !(mFlags2 & EFlag2_24)) {
-            result = TRUE;
-        }
-        return result;
+        BOOL isStay = mPunchMgr.IsStay(EPunch_12);
+        return isStay && !(mFlags2 & EFlag2_24);
     }
 
     default: {
