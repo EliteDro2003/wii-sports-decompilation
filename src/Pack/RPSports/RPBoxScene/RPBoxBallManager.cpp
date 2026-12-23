@@ -70,7 +70,7 @@ static const u16 SHOW_FRAMES[] = {0, 1, 1, 1, 1, 1, 1, 1};
 
 //! Column of a hand that has not thrown yet
 static const int NO_COLUMNS[RPBoxBallManager::HAND_MAX] = {-1, -1};
-//! Pair to throw at each column, see sPairColumns
+//! Pair to throw at each column, see SelectThrow
 static const u8 PAIRS[] = {1, 1, 0, 0, 0};
 
 static const char* MODEL_NAMES[] = {"box_ball_tns", "box_ball_bbl",
@@ -82,9 +82,6 @@ static const char* TAIL_NAMES[] = {
 static const char* HIT_NAMES[] = {"Box_hit02_yellow", "Box_hit02_yellow",
                                   "Box_hit01_yellow", "Box_hit03_yellow",
                                   "Box_hit01_yellow", "Box_hit03_yellow"};
-
-//! Columns of two balls thrown together
-static u8 sPairColumns[][2] = {{3, 2}, {2, 1}};
 
 inline void SetModelMtx(RPGrpModel* pModel, const nw4r::math::MTX34& rMtx) {
     if (pModel->GetScnObj() != NULL) {
@@ -464,7 +461,6 @@ inline f32 Clamp(f32 value, f32 min, f32 max) {
     return value;
 }
 
-// TODO: Only registers differ, in the loop for two balls. About 40 forms tried.
 BOOL RPBoxBallManager::SelectThrow() {
     mIsMotionChange = true;
 
@@ -556,6 +552,10 @@ BOOL RPBoxBallManager::SelectThrow() {
     }
 
     if (pair >= 0) {
+        // Columns of the two balls. Loads of a static of the function can move
+        // ahead of stores, those of a static of the file can not.
+        static u8 sPairColumns[][2] = {{3, 2}, {2, 1}};
+
         for (int i = 0; i < HAND_MAX; i++) {
             mArgs[i].Set(6.0f * RPUtlRandom::getF32(), i,
                          sPairColumns[pair][i], 0, power);
