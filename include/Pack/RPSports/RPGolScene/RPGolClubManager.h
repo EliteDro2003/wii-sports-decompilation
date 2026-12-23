@@ -11,6 +11,7 @@
 
 // Forward declarations
 class RPGolBall;
+class RPGolModel;
 class RPGolRumble;
 class RPGolSound;
 
@@ -51,6 +52,66 @@ public:
     void Reset();
     void SetupShot();
 
+    /**
+     * @brief Changes to the next or the previous club, if the ball is not on
+     * the green
+     */
+    void ChangeClub(BOOL next);
+
+    /**
+     * @brief Gets the distance of the current club, in meters
+     */
+    static f32 GetClubDistance();
+    /**
+     * @brief Gets the model of the current or the next club
+     */
+    static RPGolModel* GetModel(BOOL next);
+    void SetDrawGroup(int group);
+
+    void SetSoundPosition(const RPGolVec3& rPos);
+    /**
+     * @brief Starts the sound of a swing without a ball
+     */
+    void StartPracticeSound(f32 power, u16 attr);
+    /**
+     * @brief Starts the sound, rumble and effects of a shot
+     *
+     * @param power Swing power
+     * @param attr Ground attribute under the ball
+     * @param noSwing Whether to skip the sound and rumble of the club
+     * @param noEffect Whether to skip the effects
+     */
+    void StartShotEffect(f32 power, u16 attr, BOOL noSwing, BOOL noEffect);
+    /**
+     * @brief Starts the rumble of a swing with too much power
+     */
+    void StartOverRumble();
+
+    /**
+     * @brief Searches for the shot power that ends closest to the cup, over
+     * many frames
+     */
+    void CalcSearch();
+    void ResetSearch();
+
+    /**
+     * @brief Converts the swing power to the shot power
+     */
+    f32 ToShotPower(f32 power, u16 attr);
+    /**
+     * @brief Converts the swing power to the shot power, and moves it toward
+     * the best power
+     */
+    f32 AssistPower(f32 power, u16 attr);
+    /**
+     * @brief Gets the swing power that ends closest to the cup
+     */
+    f32 GetBestSwingPower(u16 attr);
+    /**
+     * @brief Gets the power limit of the current club
+     */
+    static f32 GetPowerLimit();
+
     int GetClubType() const {
         return mClub;
     }
@@ -59,7 +120,33 @@ public:
     }
 
 private:
+    //! No power in the search tables
+    enum { INDEX_NONE = -9999 };
+
+private:
     virtual ~RPGolClubManager(); // at 0x8
+
+    RPGolClubManager();
+
+    /**
+     * @brief Makes the order of the search, from coarse to fine
+     */
+    void InitOrder();
+    /**
+     * @brief Moves the simulated ball by one step
+     *
+     * @return Whether the ball stopped
+     */
+    BOOL StepSearch();
+    /**
+     * @brief Shoots the simulated ball with the next power
+     */
+    void StartSearch();
+
+    /**
+     * @brief Shows the ground of the shot in the layout
+     */
+    void UpdateLayout();
 
     RPGolSound* mpSound;                       // at 0x4
     RPSysEffect* mpHoleEffect;                 // at 0x8

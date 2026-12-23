@@ -71,6 +71,16 @@ public:
      */
     RPGolModel* GetModel() const;
 
+    int GetType() const {
+        return mType;
+    }
+    RPGolModel* GetModel1() const {
+        return mpModel1;
+    }
+    RPGolModel* GetModel2() const {
+        return mpModel2;
+    }
+
 protected:
     /**
      * @brief Makes the launch velocity and the spin of a shot

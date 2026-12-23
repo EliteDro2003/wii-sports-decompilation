@@ -12,12 +12,26 @@
 // guesses.
 
 /**
+ * @brief Orientation and position
+ */
+struct RPGolPose {
+    nw4r::math::MTX34 ToMtx() const {
+        return nw4r::math::MTX34(dir.x.x, dir.y.x, dir.z.x, pos.x, //
+                                 dir.x.y, dir.y.y, dir.z.y, pos.y, //
+                                 dir.x.z, dir.y.z, dir.z.z, pos.z);
+    }
+
+    RPGolDir dir;  // at 0x0
+    RPGolVec3 pos; // at 0x24
+};
+
+/**
  * @brief Effect that starts when it is constructed, and fades away by itself
  * after it is destroyed
  */
 class RPGolEffect : public RPSysEffect {
 public:
-    RPGolEffect(const char* pName, const nw4r::math::MTX34* pMtx);
+    RPGolEffect(const char* pName, const RPGolPose& rPose);
     /**
      * @brief Constructor
      *
