@@ -1763,7 +1763,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMiiManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxAvoid.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxCondition.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxStamina.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxStamina.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxDirector.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxLayoutArg.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxCombination.cpp"),
