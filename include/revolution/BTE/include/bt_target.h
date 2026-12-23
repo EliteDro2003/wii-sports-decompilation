@@ -3,6 +3,9 @@
  *  NOTICE OF CHANGES
  *  2024/03/25:
  *      - Add #defines for RVL target
+ *  2026/12/23:
+ *      - Add the sizes that the RVL version uses (RFCOMM)
+ *      - Allow MAX_BD_CONNECTIONS to be set
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -50,6 +53,9 @@
 
 #define BTM_SSR_INCLUDED        FALSE
 #define BTM_EIR_SERVER_INCLUDED FALSE
+
+#define MAX_RFC_PORTS           5
+#define MAX_BD_CONNECTIONS      1
 
 #define BTA_DM_COD              {0x40, 0x02, 0x04}
 #define BTA_SYS_TIMER_PERIOD    1000
@@ -1658,10 +1664,12 @@ and USER_HW_DISABLE_API macros */
 #endif
 
 /* The maximum simultaneous links to different devices. */
+#ifndef MAX_BD_CONNECTIONS
 #ifndef MAX_ACL_CONNECTIONS
 #define MAX_BD_CONNECTIONS          7
 #else
 #define MAX_BD_CONNECTIONS          MAX_ACL_CONNECTIONS
+#endif
 #endif
 
 /* The port receive queue low watermark level, in bytes. */

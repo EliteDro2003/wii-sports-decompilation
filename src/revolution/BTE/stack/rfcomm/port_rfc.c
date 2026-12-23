@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Remove the data callout callback
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -832,6 +844,7 @@ void PORT_DataInd (tRFC_MCB *p_mcb, UINT8 dlci, BT_HDR *p_buf)
         GKI_freebuf (p_buf);
         return;
     }
+#ifndef REVOLUTION
     /* If client registered callout callback with flow control we can just deliver receive data */
     if (p_port->p_data_co_callback)
     {
@@ -843,7 +856,7 @@ void PORT_DataInd (tRFC_MCB *p_mcb, UINT8 dlci, BT_HDR *p_buf)
         //GKI_freebuf (p_buf);
         return;
     }
-
+#endif
     /* If client registered callback we can just deliver receive data */
     if (p_port->p_data_callback)
     {

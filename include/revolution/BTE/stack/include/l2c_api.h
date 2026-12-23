@@ -1,5 +1,19 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore old L2CAP_MIN_OFFSET
+ *      - Remove the transmit complete callback from tL2CAP_APPL_INFO
+ *      - Restore old layout of tL2CAP_CFG_INFO
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -35,7 +49,11 @@
 /* Define the minimum offset that L2CAP needs in a buffer. This is made up of
 ** HCI type(1), len(2), handle(2), L2CAP len(2) and CID(2) => 9
 */
+#ifdef REVOLUTION
+#define L2CAP_MIN_OFFSET    9
+#else
 #define L2CAP_MIN_OFFSET    13     /* plus control(2), SDU length(2) */
+#endif
 
 /* Minimum offset for broadcast needs another two bytes for the PSM */
 #define L2CAP_BCST_MIN_OFFSET       11
@@ -167,11 +185,15 @@ typedef struct
     UINT16      flush_to;
     BOOLEAN     fcr_present;
     tL2CAP_FCR_OPTS fcr;
+#ifdef REVOLUTION
+    UINT32      unk30[3];               /* Never accessed; only the size is known */
+#else
     BOOLEAN     fcs_present;            /* Optionally bypasses FCS checks */
     UINT8       fcs;                    /* '0' if desire is to bypass FCS, otherwise '1' */
     BOOLEAN               ext_flow_spec_present;
     tHCI_EXT_FLOW_SPEC    ext_flow_spec;
     UINT16      flags;                  /* bit 0: 0-no continuation, 1-continuation */
+#endif
 } tL2CAP_CFG_INFO;
 
 /* L2CAP channel configured field bitmap */
@@ -307,7 +329,9 @@ typedef struct
     tL2CA_QOS_VIOLATION_IND_CB  *pL2CA_QoSViolationInd_Cb;
     tL2CA_DATA_IND_CB           *pL2CA_DataInd_Cb;
     tL2CA_CONGESTION_STATUS_CB  *pL2CA_CongestionStatus_Cb;
+#ifndef REVOLUTION
     tL2CA_TX_COMPLETE_CB        *pL2CA_TxComplete_Cb;
+#endif
 
 } tL2CAP_APPL_INFO;
 
