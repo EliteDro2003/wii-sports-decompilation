@@ -3869,7 +3869,6 @@ TRKTargetAccessDefault = .text:0x800C4F94; // type:function size:0xF4 scope:glob
 TRKTargetReadInstruction = .text:0x800C5088; // type:function size:0x4C scope:global
 TRKTargetAccessMemory = .text:0x800C50D4; // type:function size:0x14C scope:global
 TRKValidMemory32 = .text:0x800C5220; // type:function size:0x2A4 scope:global
-gap_03_800C54C4_text = .text:0x800C54C4; // type:function size:0xC scope:global
 TRKAccessFile = .text:0x800C54D0; // type:function size:0x8 scope:global
 TRKOpenFile = .text:0x800C54D8; // type:function size:0x8 scope:global
 TRKCloseFile = .text:0x800C54E0; // type:function size:0x8 scope:global

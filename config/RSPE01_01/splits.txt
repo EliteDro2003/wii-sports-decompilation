@@ -1791,7 +1791,7 @@ MetroTRK/debugger/Portable/string_TRK.c:
 	.text       start:0x800C3A90 end:0x800C3AAC
 
 MetroTRK/debugger/Processor/targimpl.c:
-	.text       start:0x800C3AAC end:0x800C54D0
+	.text       start:0x800C3AAC end:0x800C54C4
 	.rodata     start:0x8037C2E0 end:0x8037C368
 	.data       start:0x80399380 end:0x803993B0
 	.bss        start:0x8040D698 end:0x8040DC18
