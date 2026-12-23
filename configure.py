@@ -1680,7 +1680,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolGlobal.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolString.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolPhaseBase.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolSequenceDebug.cpp"),
+            Object(Matching, "Pack/RPSports/RPGolScene/RPGolSequenceDebug.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolSequenceManager.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolPin.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolCourseSelectScene.cpp"),
