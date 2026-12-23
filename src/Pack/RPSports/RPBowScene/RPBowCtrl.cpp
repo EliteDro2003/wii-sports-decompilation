@@ -1083,7 +1083,8 @@ void fn_80320EFC(RPBowAimState* pState) {
         }
         if (pState->work.judge == 5) {
             fn_801C38B8(570.0f, 440.0f,
-                        "\x82\x77\x83\x8C\x81\x5B\x83\x67\x82\xC5\x83\x41" "\x83\x45\x83\x67",
+                        "\x82\x77\x83\x8C\x81\x5B\x83\x67\x82\xC5\x83\x41"
+                        "\x83\x45\x83\x67",
                         0xFFFFFFFF, 0, 1.0f);
         }
     }
