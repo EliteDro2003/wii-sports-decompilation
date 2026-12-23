@@ -71,8 +71,6 @@ public:
     };
 
 public:
-    virtual ~RPBowScene();
-
     virtual void OnConfigure() override;    // at 0x5C
     virtual void OnLoadResource() override; // at 0x60
     virtual void OnReset() override;        // at 0x64

@@ -53,7 +53,6 @@ struct CameraTimeState {
 class RPBowCameraData : public IRPSysHostIOSocket {
 public:
     // total size: 0x17D4 (new in the scene's create function)
-    virtual ~RPBowCameraData();
     CameraState state;          // offset 0x4, size 0x2C
     u32 currentNodeIdx;         // offset 0x30, size 0x4
     CameraAnimNode nodes[52];   // offset 0x34, size 0x1790

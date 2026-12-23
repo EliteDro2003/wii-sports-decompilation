@@ -1939,8 +1939,8 @@ void RPBowLane::VF_0x18() {
     throwContext.field_0x8C = (*pData).field_110;
     throwContext.field_0x94 = (*pData).field_114;
     throwContext.field_0x98 = (*pData).field_118;
-    throwContext.field_0x60 = (*pData).field_11C;
-    throwContext.field_0x7C = (*pData).field_128;
+    reinterpret_cast<f32&>(throwContext.contact.field_00) = (*pData).field_11C;
+    throwContext.contact.field_1C = (*pData).field_128;
 
     for (int i = 0; i < pinCount; i++) {
         fn_80323F28(reinterpret_cast<RPBowCamParams**>(pPinManager)[i], (*pData).field_74);

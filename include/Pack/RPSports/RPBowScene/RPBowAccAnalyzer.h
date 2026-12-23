@@ -90,8 +90,6 @@ struct RPBowSwingTrack {
  */
 class RPBowAccAnalyzer : public IRPSysHostIOSocket {
 public:
-    virtual ~RPBowAccAnalyzer();
-
     /**
      * @brief Moves the swing to another phase
      * @note The frame counter is raised at the end of the same update

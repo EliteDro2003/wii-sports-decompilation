@@ -75,8 +75,6 @@ struct SceneEntities {
 class RPBowObjManager : public IRPSysHostIOSocket {
 public:
     // total size: 0x218
-    virtual ~RPBowObjManager();
-
     SceneEntities entities;           // offset 0x4, size 0x1E0
     u8 bDrawLane;                     // offset 0x1E4, size 0x1
     u8 pad_0x1E5;                     // offset 0x1E5, size 0x1

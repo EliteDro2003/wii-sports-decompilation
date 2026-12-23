@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugRecord.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
 
 struct BowlingPhysicsData;
@@ -72,9 +73,7 @@ struct ThrowContext {
     u8 field_0x58;              // offset 0x58, size 0x1
     u8 pad_0x59[0x3];           // offset 0x59, size 0x3
     u8 pad_0x5C[0x4];           // offset 0x5C, size 0x4
-    float field_0x60;           // offset 0x60, size 0x4
-    u8 pad_0x64[0x18];          // offset 0x64, size 0x18
-    float field_0x7C;           // offset 0x7C, size 0x4
+    ThrowPosState_A contact;    // offset 0x60, size 0x20
     u32 field_0x80;             // offset 0x80, size 0x4
     float field_0x84;           // offset 0x84, size 0x4
     float field_0x88;           // offset 0x88, size 0x4
