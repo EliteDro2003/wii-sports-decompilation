@@ -42,6 +42,20 @@ public:
     void SetRestLength(f32 length) {
         mRestLength = length;
     }
+    void SetOffset(int i, const nw4r::math::VEC3& rOffset) {
+        mOffsets[i].x = rOffset.x;
+        mOffsets[i].y = rOffset.y;
+        mOffsets[i].z = rOffset.z;
+    }
+    const nw4r::math::VEC3& GetPosition(int i) const {
+        return mPositions[i];
+    }
+    f32 GetLength() const {
+        return mLength;
+    }
+    f32 GetRestLength() const {
+        return mRestLength;
+    }
     void SetOffsets(const nw4r::math::VEC3& rOffset0,
                     const nw4r::math::VEC3& rOffset1) {
         mOffsets[0].x = rOffset0.x;
