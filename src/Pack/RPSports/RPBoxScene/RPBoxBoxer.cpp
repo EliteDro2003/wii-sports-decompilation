@@ -3614,6 +3614,8 @@ inline void RPBoxArm::CalcTiredRatio() {
 
 // NOTE: Only the way the other arm is read differs, in two places: the original
 // adds the offset of mpArms before the index.
+// TODO: 8 instructions differ: the original adds the offset of mpArms before the
+// index for both uses of pOther. 20 forms of the access tried.
 void RPBoxArm::CalcPose() {
     RPBoxBoxer* pBoxer = mpBoxer;
     mPunch.Calc();
@@ -4479,12 +4481,11 @@ inline void AddCounterPower(RPBoxPunch* pPunch, f32 power) {
     pPunch->unkE0 = power;
 }
 
-// TODO: About 50 instructions differ, all in the tests before the first vector
-// operation: the original loads mpArm earlier and keeps each partial result in
-// a register. About 25 forms tried (helpers that return bool, nested tests,
-// declaration order).
+// TODO: 23 instructions differ: the original keeps the partial results of the test
+// for a punch in variables. 25 forms tried.
 void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
                              const RPUtlColliderHit* pHit, f32 step) {
+    RPBoxArm* pOwnArm = mpArm;
     const RPBoxColliderInfo* pOwn =
         static_cast<RPBoxColliderInfo*>(GetUserData());
     const RPBoxColliderInfo* pInfo =
@@ -4492,26 +4493,11 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
 
-    bool isOther = true;
-    bool isEnemy = false;
-    if (pInfo->kind == RPBoxColliderInfo::EKind_Arm && pInfo->no != pOwn->no) {
-        isEnemy = true;
-    }
-    if (!isEnemy && pInfo->kind == RPBoxColliderInfo::EKind_Arm) {
-        isOther = false;
-    }
-    bool isPunch = false;
-    bool isHit = false;
-    bool isGo = false;
-    if (mpArm->IsState(2) && mpArm->mPunch.mResult == 0) {
-        isGo = true;
-    }
-    if (isGo && isOther) {
-        isHit = true;
-    }
-    if (isHit && mpArm->mPunch.mKind != 5) {
-        isPunch = true;
-    }
+    bool isOther = (pInfo->kind == RPBoxColliderInfo::EKind_Arm &&
+                    pInfo->no != pOwn->no) ||
+                   pInfo->kind != RPBoxColliderInfo::EKind_Arm;
+    bool isPunch = pOwnArm->IsState(2) && mpArm->mPunch.mResult == 0 &&
+                   isOther && mpArm->mPunch.mKind != 5;
 
     nw4r::math::VEC3 normal;
     f32 speed = 0.0f;
@@ -4728,8 +4714,8 @@ inline void LowerBlendRatio(RPBoxBodyPart* pPart, f32 ratio) {
 
 RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 
-// TODO: 32 instructions differ: the original adds the offset of mpArms before
-// the index, and one more register is in use from the start. 7 forms tried.
+// TODO: The original adds the offset of mpArms before the index in case EMotion_8.
+// 30 forms tried, see CalcPose of the arm.
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
