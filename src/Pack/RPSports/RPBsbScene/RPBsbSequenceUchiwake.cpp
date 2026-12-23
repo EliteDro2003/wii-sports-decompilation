@@ -190,10 +190,10 @@ void RPBsbSequenceUchiwake::LoadResource() {
     mpBall->LoadResource();
 
     for (int i = 0; i < cBatterNum; i++) {
-        mpBatters[i].VF_0x28();
+        mpBatters[i].Create();
     }
 
-    mpPitcher->VF_0x28();
+    mpPitcher->Create();
 
     mpLytResult->Load(RPUtlResourceManager::instance()->GetArchive(
         RPUtlResourceManager::EArchive_GameLocal));
@@ -264,8 +264,8 @@ BOOL RPBsbSequenceUchiwake::Update(f32 step) {
 void RPBsbSequenceUchiwake::CalcView() {
     RPBsbSequenceBase::CalcView();
 
-    mpPitcher->VF_0x34();
-    mpBatter->VF_0x34();
+    mpPitcher->CalcFace();
+    mpBatter->CalcFace();
     mpJudge->CalcView();
     mpBall->CalcView();
 

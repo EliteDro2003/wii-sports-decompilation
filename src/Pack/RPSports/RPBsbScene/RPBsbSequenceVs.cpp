@@ -279,12 +279,12 @@ void RPBsbSequenceVs::LoadResource() {
         RPBsbBatter* pBatter = GetBatter(i, 0);
 
         for (int j = 0; j < cPlayerNum; j++, pBatter++) {
-            pBatter->VF_0x28();
+            pBatter->Create();
         }
     }
 
     for (int i = 0; i < cTeamNum; i++) {
-        mpPitchers[i]->VF_0x28();
+        mpPitchers[i]->Create();
     }
 
     mpScore2D->VF_0x10();
@@ -301,7 +301,7 @@ void RPBsbSequenceVs::LoadResource() {
 
         for (int j = 0; j < cPlayerNum; j++, pFielder++) {
             pFielder->unk110 = colors[i];
-            pFielder->VF_0x28();
+            pFielder->Create();
         }
     }
 
@@ -393,14 +393,14 @@ void RPBsbSequenceVs::CalcView() {
     RPBsbSequenceBase::CalcView();
 
     if (mpBatter != NULL) {
-        mpBatter->VF_0x34();
+        mpBatter->CalcFace();
     }
 
     mpJudge->CalcView();
     mpBall->CalcView();
 
     if (mpPitcher != NULL) {
-        mpPitcher->VF_0x34();
+        mpPitcher->CalcFace();
     }
 
     RPUtlVec3 cameraPos;
@@ -520,7 +520,7 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
 
             RPBsbBatter* pFirst = GetBatter(j, 0);
             if (i > 0) {
-                pBatter->unk30 = pFirst->IsOfficial();
+                pBatter->mIsOfficial = pFirst->IsOfficial();
             }
 
             pBatter->mCpuID = mCpuID[j][i];
@@ -613,7 +613,7 @@ void RPBsbSequenceVs::CreateFielders(RPBsbConfig* pConfig) {
             }
 
             if (i > 0) {
-                pFielder->unk30 = mpFielders0->IsOfficial();
+                pFielder->mIsOfficial = mpFielders0->IsOfficial();
             } else {
                 pFielder->mIsLeftHanded = mpPitchers[j]->mIsLeftHanded;
             }
@@ -873,7 +873,7 @@ void RPBsbSequenceVs::CalcLineUp() {
             pBatter->CalcSwing(false, 1.0f, 0.0f);
 
             if (pBatter != mpBatter) {
-                pBatter->VF_0x34();
+                pBatter->CalcFace();
             }
 
             pos.x += space.x;

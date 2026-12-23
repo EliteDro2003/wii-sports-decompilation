@@ -137,10 +137,10 @@ void RPBsbSequenceRenzoku::LoadResource() {
     }
 
     for (int i = 0; i < cBatterNum; i++) {
-        mpBatters[i].VF_0x28();
+        mpBatters[i].Create();
     }
 
-    mpPitcher->VF_0x28();
+    mpPitcher->Create();
 }
 
 void RPBsbSequenceRenzoku::Reset() {
@@ -171,8 +171,8 @@ BOOL RPBsbSequenceRenzoku::Update(f32 step) {
 void RPBsbSequenceRenzoku::CalcView() {
     RPBsbSequenceBase::CalcView();
 
-    mpPitcher->VF_0x34();
-    mpBatter->VF_0x34();
+    mpPitcher->CalcFace();
+    mpBatter->CalcFace();
     mpJudge->CalcView();
 
     RPBsbBall* pBall = mpBalls;
@@ -419,12 +419,12 @@ void RPBsbSequenceRenzoku::Setup() {
     }
 
     mpBatter->mpBat->SetVisible(true);
-    mpBatter->unk298 = 0.0f;
-    mpBatter->unk29C = sBatterUnk29C;
-    mpBatter->unk28C = sBatterUnk28C;
-    mpBatter->unk290 = sBatterUnk290;
-    mpBatter->unk294 = sBatterUnk294;
-    mpPitcher->unk48C = sPitcherUnk48C;
+    mpBatter->mWatchTime = 0.0f;
+    mpBatter->mReturnRate = sBatterUnk29C;
+    mpBatter->mFollowTime = sBatterUnk28C;
+    mpBatter->mReturnBlend = sBatterUnk290;
+    mpBatter->mReturnFrame = sBatterUnk294;
+    mpPitcher->mFollowTime = sPitcherUnk48C;
 
     RPBsbField* pField = mpConfig->mpField;
     pField->SetBatterShadow(mpBatter);

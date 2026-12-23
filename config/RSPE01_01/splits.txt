@@ -4575,7 +4575,7 @@ Pack/RPSports/RPBsbScene/RPBsbBall.cpp:
 Pack/RPSports/RPBsbScene/RPBsbField.cpp:
 	.text       start:0x802564B4 end:0x80258768
 	.ctors      start:0x803551B0 end:0x803551B4
-	.rodata     start:0x8038C980 end:0x8038CB50
+	.rodata     start:0x8038C980 end:0x8038CB28
 	.data       start:0x803C5440 end:0x803C54D8
 	.bss        start:0x804A6638 end:0x804A69A8
 	.sdata      start:0x804BDEA8 end:0x804BDEF0
@@ -4584,6 +4584,7 @@ Pack/RPSports/RPBsbScene/RPBsbField.cpp:
 
 Pack/RPSports/RPBsbScene/RPBsbAvatar.cpp:
 	.text       start:0x80258768 end:0x80259BBC
+	.rodata     start:0x8038CB28 end:0x8038CB50
 	.data       start:0x803C54D8 end:0x803C5520
 	.sdata      start:0x804BDEF0 end:0x804BDF10
 	.sdata2     start:0x804C3408 end:0x804C3420
