@@ -29,6 +29,13 @@ public:
     void SetTeam(int team);
     void SetCpuIndex(int team, int cpu);
     void SetIsCpu(int team, BOOL isCpu);
+    /**
+     * @brief Shows a runner on a base
+     *
+     * @param no 0 = first base
+     */
+    void ShowRunner(int no);
+    void HideRunner(int no);
 
 public:
     f32 unk2C;               // at 0x2C
