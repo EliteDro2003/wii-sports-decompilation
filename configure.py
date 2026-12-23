@@ -905,7 +905,7 @@ config.libs = [
             Object(Matching, "MSL/mbstring.c"),
             Object(Matching, "MSL/mem.c"),
             Object(Matching, "MSL/mem_funcs.c"),
-            Object(NonMatching, "MSL/math_api.c"),
+            Object(Matching, "MSL/math_api.c"),
             Object(Matching, "MSL/misc_io.c"),
             Object(NonMatching, "MSL/printf.c"),
             Object(Matching, "MSL/rand.c"),
