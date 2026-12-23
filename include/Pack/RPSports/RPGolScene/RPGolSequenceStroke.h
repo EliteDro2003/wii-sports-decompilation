@@ -123,6 +123,10 @@ public:
      */
     void SetupScorecard();
     /**
+     * @brief Gets the skill points for a score, which halve every two strokes
+     */
+    static f32 GetSkillGain(f32 diff);
+    /**
      * @brief Changes the skill levels after the game
      */
     void UpdateSkillLevel();

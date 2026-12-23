@@ -748,17 +748,6 @@ void RPGolSequenceStroke::SetupScorecard() {
     }
 }
 
-/**
- * @brief Gets the skill points for a score, which halve every two strokes
- */
-static inline f32 GetSkillGain(f32 diff) {
-    f32 gain = Pow(2.0f, -diff / 2.0f);
-    gain *= 30.0f;
-    return gain;
-}
-
-// NOTE: The function matches, but the original has 30.0f before 0.125f in the
-// constant pool.
 void RPGolSequenceStroke::UpdateSkillLevel() {
     RPSportsLytSkillGraph* pGraph =
         RPSportsBaseScene::GetInstance()->GetLytSkillGraph();
@@ -773,6 +762,13 @@ void RPGolSequenceStroke::UpdateSkillLevel() {
         }
         pGraph->SetSkillLevel(i, level);
     }
+}
+
+// NOTE: Inlined and stripped. The order of the constants shows that it was here.
+f32 RPGolSequenceStroke::GetSkillGain(f32 diff) {
+    f32 gain = Pow(2.0f, -diff / 2.0f);
+    gain *= 30.0f;
+    return gain;
 }
 
 void RPGolSequenceStroke::UpdateAceCount() {
