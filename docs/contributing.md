@@ -4,6 +4,8 @@ Thank you for your interest in the project!
 
 We ask that you please follow these contribution guidelines to ensure consistency across the codebase and its documentation.
 
+Several agents or people working in parallel on one PC follow [agents_workflow.md](agents_workflow.md).
+
 ## Project Structure
 
 ```text
