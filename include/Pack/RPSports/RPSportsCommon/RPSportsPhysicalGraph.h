@@ -273,9 +273,6 @@ private:
     s32 GetSpAge() const {
         return mSpAge;
     }
-    f32 GetBottom() const {
-        return mBounds[EBound_LT].y;
-    }
 
 private:
     Triangle mTriangle;                            // at 0x0
