@@ -842,7 +842,7 @@ static s16 __joinBits(s16 high, int low) {
     return (s16)(high & ~3) | low;
 }
 
-static s16 __joinExtBits(s16 high, int low) {
+static s16 __joinExtBits(s16 high, s16 low) {
     return (s16)(high & ~3) | (low & 3);
 }
 
