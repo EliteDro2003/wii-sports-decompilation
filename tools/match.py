@@ -370,7 +370,7 @@ def cmd_permute(args):
     if not build_unit(unit):
         sys.exit(1)
     permute.run(unit, args.function, args.helper, args.jobs, args.time, args.seed, not args.no_flips,
-                args.start, args.save, args.result)
+                args.start, args.save, args.result, tuple(args.also))
 
 
 def cmd_asm(args):
@@ -623,6 +623,9 @@ def main():
     s.add_argument("function")
     s.add_argument("--helper", action="append", default=[], metavar="[CLASS::]NAME",
                    help="also change this inline function that it calls (can be repeated)")
+    s.add_argument("--also", action="append", default=[], metavar="FUNCTION",
+                   help='score this function too, the sum counts (can be repeated). "callers": all open '
+                        "functions of the unit that call a --helper")
     s.add_argument("-j", "--jobs", type=int, default=2, help="compilers to run at once")
     s.add_argument("--time", type=float, default=300, help="seconds to search")
     s.add_argument("--seed", type=int, default=1)
