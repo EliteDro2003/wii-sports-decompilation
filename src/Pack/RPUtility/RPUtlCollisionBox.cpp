@@ -97,63 +97,40 @@ RPUtlBoxShape::RPUtlBoxShape() {}
 
 void RPUtlBoxShape::Set(const nw4r::math::VEC3& rCenter, const RPUtlDir& rDir,
                         const nw4r::math::VEC3& rHalf) {
-    f32 zx, zy, zz;
-    f32 xx, xy, xz;
-    f32 yx, yy, yz;
-    yx = rDir.y.x;
-    yy = rDir.y.y;
-    yz = rDir.y.z;
+    f32 xz, xy, xx;
+    f32 exx, exy, exz;
+
+    f32 eyx = rDir.y.x * rHalf.y;
+    f32 eyy = rDir.y.y * rHalf.y;
+    f32 eyz = rDir.y.z * rHalf.y;
+
     xx = rDir.x.x;
     xy = rDir.x.y;
     xz = rDir.x.z;
-    zx = rDir.z.x;
-    zy = rDir.z.y;
-    zz = rDir.z.z;
 
-    f32 eyx = yx * rHalf.y;
-    f32 eyy = yy * rHalf.y;
-    f32 eyz = yz * rHalf.y;
+    exx = xx * rHalf.x;
+    exy = xy * rHalf.x;
+    exz = xz * rHalf.x;
 
-    f32 exx = xx * rHalf.x;
-    f32 exy = xy * rHalf.x;
-    f32 exz = xz * rHalf.x;
+    f32 ezx = rDir.z.x * rHalf.z;
+    f32 ezy = rDir.z.y * rHalf.z;
+    f32 ezz = rDir.z.z * rHalf.z;
 
     f32 pxx = rCenter.x + exx;
-    f32 mxx = rCenter.x - exx;
     f32 pxy = rCenter.y + exy;
-    f32 mxy = rCenter.y - exy;
     f32 pxz = rCenter.z + exz;
+
+    f32 mxx = rCenter.x - exx;
+    f32 mxy = rCenter.y - exy;
     f32 mxz = rCenter.z - exz;
 
-    f32 ezx = zx * rHalf.z;
-    f32 ezy = zy * rHalf.z;
-    f32 ezz = zz * rHalf.z;
-
     f32 ppx = eyx + ezx;
-    f32 pmx = eyx - ezx;
     f32 ppy = eyy + ezy;
-    f32 pmy = eyy - ezy;
     f32 ppz = eyz + ezz;
-    f32 pmz = eyz - ezz;
 
-    normals[0].x = yx;
-    normals[0].y = yy;
-    normals[0].z = yz;
-    normals[1].x = zx;
-    normals[1].y = zy;
-    normals[1].z = zz;
-    normals[2].x = xx;
-    normals[2].y = xy;
-    normals[2].z = xz;
-    normals[3].x = -xx;
-    normals[3].y = -xy;
-    normals[3].z = -xz;
-    normals[4].x = -zx;
-    normals[4].y = -zy;
-    normals[4].z = -zz;
-    normals[5].x = -yx;
-    normals[5].y = -yy;
-    normals[5].z = -yz;
+    f32 pmx = eyx - ezx;
+    f32 pmy = eyy - ezy;
+    f32 pmz = eyz - ezz;
 
     corners[0].x = mxx + ppx;
     corners[0].y = mxy + ppy;
@@ -186,4 +163,24 @@ void RPUtlBoxShape::Set(const nw4r::math::VEC3& rCenter, const RPUtlDir& rDir,
     corners[7].x = pxx - ppx;
     corners[7].y = pxy - ppy;
     corners[7].z = pxz - ppz;
+
+    normals[0].x = rDir.y.x;
+    normals[0].y = rDir.y.y;
+    normals[0].z = rDir.y.z;
+    normals[1].x = rDir.z.x;
+    normals[1].y = rDir.z.y;
+    normals[1].z = rDir.z.z;
+    normals[2].x = xx;
+    normals[2].y = xy;
+    normals[2].z = xz;
+
+    normals[3].x = -xx;
+    normals[3].y = -xy;
+    normals[3].z = -xz;
+    normals[4].x = -rDir.z.x;
+    normals[4].y = -rDir.z.y;
+    normals[4].z = -rDir.z.z;
+    normals[5].x = -rDir.y.x;
+    normals[5].y = -rDir.y.y;
+    normals[5].z = -rDir.y.z;
 }
