@@ -2,6 +2,7 @@
 #include <nw4r/math.h>
 #include <nw4r/ut.h>
 
+#include <cmath>
 #include <cstring>
 
 namespace nw4r {
@@ -119,6 +120,59 @@ ParticleManager::CreateParticle(u16 life, math::VEC3 pos, math::VEC3 vel,
     return pParticle;
 }
 
+// The helpers below and all names in the field code are guesses
+
+template <typename T> inline const T* GetField(const AnimCurveHeader* pHeader) {
+    return reinterpret_cast<const T*>(
+        reinterpret_cast<const u8*>(pHeader) + pHeader->keyTable +
+        pHeader->rangeTable + pHeader->randomTable + pHeader->nameTable +
+        sizeof(AnimCurveHeader));
+}
+
+static inline u32 CalcFieldSeed(u16 seed, u16 curveSeed, u16 tick) {
+    union {
+        u32 value;
+        u8 bytes[4];
+    } mix;
+
+    mix.value = seed * 0x3F81F635 + curveSeed * 0x30A74193 +
+                (tick * 0x371097E7 + 0x4BF53);
+
+    mix.bytes[2] ^= mix.bytes[3];
+    mix.bytes[1] ^= mix.bytes[2];
+    mix.bytes[0] ^= mix.bytes[1];
+
+    return mix.value;
+}
+
+// Unlike ef::Random, this gives the value from before the step
+class FieldRandomGenerator {
+private:
+    u32 mSeed; // at 0x0
+
+public:
+    explicit FieldRandomGenerator(u32 seed) : mSeed(seed) {}
+
+    // From -1 to 1
+    f32 RandSigned() {
+        f32 value = static_cast<s16>(mSeed >> 16) / 32768.0f;
+        Step();
+        return value;
+    }
+
+    // From 0 to 1
+    f32 RandUnsigned() {
+        f32 value = (mSeed >> 16) / 65535.0f;
+        Step();
+        return value;
+    }
+
+private:
+    void Step() {
+        mSeed = mSeed * 0x343FD + 0x269EC3;
+    }
+};
+
 void ParticleManager::Calc() {
     Particle* pFirst = static_cast<Particle*>(
         ut::List_GetNext(&mActivityList.mActiveList, mLastCalced));
@@ -153,9 +207,6 @@ void ParticleManager::Calc() {
     mtxGlbToLocNoTrans._03 = 0.0f;
     mtxGlbToLocNoTrans._13 = 0.0f;
     mtxGlbToLocNoTrans._23 = 0.0f;
-
-    math::MTX34 mtxLocToGlbNoTrans;
-    math::MTX34Inv(&mtxLocToGlbNoTrans, &mtxGlbToLocNoTrans);
 
     math::MTX34 mtxLocToEmNoTrans = mtxLocToEm;
     mtxLocToEmNoTrans._03 = 0.0f;
@@ -202,7 +253,6 @@ void ParticleManager::Calc() {
 
         math::VEC3 addVel(0.0f, 0.0f, 0.0f);
         math::VEC3 addPos(0.0f, 0.0f, 0.0f);
-        math::VEC3 affect(0.0f, 0.0f, 0.0f);
 
         bool findEmitterTiming = false;
 
@@ -256,7 +306,7 @@ void ParticleManager::Calc() {
             u16 ctrl = *reinterpret_cast<u16*>(&pTrackAsHeader->curveFlag);
             u8 kind = pTrackAsHeader->kindType;
 
-            switch (ctrl >> 4) {
+            switch (ctrl >> 8) {
             case AC_TYPE_PARTICLE_U8: {
                 u8* pTarget;
 
@@ -396,38 +446,356 @@ void ParticleManager::Calc() {
                 case AC_TARGET_FIELD_SPEED: {
                     f32 speed;
                     AnimCurveExecuteF32(pPtclTrack, &speed, tick, seed, life);
-                    math::VEC3Scale(&affect, &affect, speed - 1.0f);
+
+                    math::VEC3 affect;
+                    math::VEC3Scale(&affect, &prevVel, speed - 1.0f);
                     addVel += affect;
                     break;
                 }
 
-                case AC_TARGET_UNK32: {
-                    // 80019ec0
+                case AC_TARGET_FIELD_GRAVITY: {
+                    const FieldGravity* pField =
+                        GetField<FieldGravity>(pTrackAsHeader);
+
+                    f32 power = pField->power;
+                    AnimCurveExecuteF32(pPtclTrack, &power, tick, seed, life);
+
+                    math::VEC3 affect;
+                    affect.x = pField->dir.x * power;
+                    affect.y = pField->dir.y * power;
+                    affect.z = pField->dir.z * power;
+
+                    if (pField->local) {
+                        math::VEC3TransformCoord(&affect, &mtxEmToLocNoTrans,
+                                                 &affect);
+                    } else {
+                        math::VEC3TransformCoord(&affect, &mtxGlbToLocNoTrans,
+                                                 &affect);
+                    }
+
+                    switch (pField->output) {
+                    case FIELD_OUTPUT_VELOCITY: {
+                        addVel += affect;
+                        break;
+                    }
+
+                    case FIELD_OUTPUT_POSITION: {
+                        addPos += affect;
+                        break;
+                    }
+                    }
                     break;
                 }
 
-                case AC_TARGET_UNK34: {
-                    // 8001a51c
+                case AC_TARGET_FIELD_RANDOM: {
+                    const FieldRandom* pField =
+                        GetField<FieldRandom>(pTrackAsHeader);
+
+                    FieldRandomGenerator random(
+                        CalcFieldSeed(seed, pTrackAsHeader->randomSeed, tick));
+
+                    if (!(pTrackAsHeader->processFlag &
+                          AnimCurveHeader::PROC_FLAG_TIMING)) {
+                        if (tick == 0 || tick % (pField->interval + 1) != 0) {
+                            break;
+                        }
+                    } else {
+                        if (pIt->mTick != 0 &&
+                            tick % (pField->interval + 1) != 0) {
+                            break;
+                        }
+                    }
+
+                    f32 power = pField->power;
+                    AnimCurveExecuteF32(pPtclTrack, &power, tick, seed, life);
+
+                    math::VEC3 affect;
+
+                    if (pField->flags & FieldRandom::FLAG_BOX) {
+                        affect.x = random.RandSigned() * power;
+                        affect.y = random.RandSigned() * power;
+                        affect.z = random.RandSigned() * power;
+                    } else {
+                        math::VEC3 dir;
+
+                        if (pIt->mTick == 0) {
+                            dir.x = prevVel.x;
+                            dir.y = prevVel.y;
+                            dir.z = prevVel.z;
+                        } else {
+                            dir.x = prevDir.x;
+                            dir.y = prevDir.y;
+                            dir.z = prevDir.z;
+                        }
+
+                        math::VEC3TransformCoord(&dir, &mtxLocToEmNoTrans,
+                                                 &dir);
+
+                        if (math::VEC3LenSq(&dir) < NW4R_MATH_FLT_MIN) {
+                            dir.y = 1.0f;
+                        } else {
+                            math::VEC3Normalize(&dir, &dir);
+                        }
+
+                        math::MTX34 mtxDir;
+                        GetDirMtxY(&mtxDir, dir);
+
+                        if (0.0f != pField->spread) {
+                            f32 phi = random.RandUnsigned() * pField->spread;
+                            f32 theta =
+                                2.0f * (NW4R_MATH_PI * random.RandUnsigned());
+
+                            affect.x = std::sinf(phi) * std::sinf(theta);
+                            affect.y = std::cosf(phi);
+                            affect.z = std::sinf(phi) * std::cosf(theta);
+
+                            affect *= random.RandUnsigned() * power;
+                        } else {
+                            affect.x = 0.0f;
+                            affect.y = random.RandSigned() * power;
+                            affect.z = 0.0f;
+                        }
+
+                        math::VEC3TransformCoord(&affect, &mtxDir, &affect);
+                    }
+
+                    math::VEC3TransformCoord(&affect, &mtxEmToLocNoTrans,
+                                             &affect);
+
+                    switch (pField->output) {
+                    case FIELD_OUTPUT_VELOCITY: {
+                        addVel += affect;
+                        break;
+                    }
+
+                    case FIELD_OUTPUT_POSITION: {
+                        addPos += affect;
+                        break;
+                    }
+                    }
                     break;
                 }
 
-                case AC_TARGET_UNK35: {
-                    // 8001a6f0
+                case AC_TARGET_FIELD_SPIN: {
+                    FieldSpin spin =
+                        *GetField<FieldSpin>(pTrackAsHeader);
+                    AnimCurveExecuteF32(pPtclTrack, &spin.speed, tick, seed,
+                                        life);
+
+                    math::VEC3 axis;
+                    Rotation2VecY(spin.rotate, &axis);
+
+                    math::MTX34 mtxSpin;
+                    math::MTX34RotAxisRad(&mtxSpin, &axis, spin.speed);
+
+                    math::VEC3 pos;
+                    if (spin.local) {
+                        math::VEC3TransformCoord(&pos, &mtxLocToEm, &prevPos);
+                    } else {
+                        math::VEC3TransformCoord(&pos, &mtxLocToGlb, &prevPos);
+
+                        math::VEC3 origin(0.0f, 0.0f, 0.0f);
+                        math::VEC3TransformCoord(&origin, &mtxEmToGlb, &origin);
+                        pos -= origin;
+                    }
+
+                    math::VEC3 affect;
+                    math::VEC3TransformCoord(&affect, &mtxSpin, &pos);
+                    affect -= pos;
+
+                    if (spin.local) {
+                        math::VEC3TransformCoord(&affect, &mtxEmToLocNoTrans,
+                                                 &affect);
+                    } else {
+                        math::VEC3TransformCoord(&affect, &mtxGlbToLocNoTrans,
+                                                 &affect);
+                    }
+
+                    switch (spin.output) {
+                    case FIELD_OUTPUT_VELOCITY: {
+                        addVel += affect;
+                        break;
+                    }
+
+                    case FIELD_OUTPUT_POSITION: {
+                        addPos += affect;
+                        break;
+                    }
+                    }
                     break;
                 }
 
-                case AC_TARGET_UNK36: {
-                    // 8001a904
+                case AC_TARGET_FIELD_MAGNET: {
+                    FieldMagnet magnet =
+                        *GetField<FieldMagnet>(pTrackAsHeader);
+                    AnimCurveExecuteF32(pPtclTrack, &magnet.power, tick, seed,
+                                        life);
+
+                    math::VEC3 pos;
+                    if (magnet.local) {
+                        math::VEC3TransformCoord(&pos, &mtxLocToEm, &prevPos);
+                    } else {
+                        math::VEC3TransformCoord(&pos, &mtxLocToGlb, &prevPos);
+
+                        math::VEC3 origin(0.0f, 0.0f, 0.0f);
+                        math::VEC3TransformCoord(&origin, &mtxEmToGlb, &origin);
+                        pos -= origin;
+                    }
+
+                    math::VEC3 affect;
+                    math::VEC3Sub(&affect, &magnet.pos, &pos);
+
+                    if (0.0f != affect.x || 0.0f != affect.y ||
+                        0.0f != affect.z) {
+                        math::VEC3Normalize(&affect, &affect);
+                    }
+
+                    affect *= magnet.power;
+
+                    if (magnet.local) {
+                        math::VEC3TransformCoord(&affect, &mtxEmToLocNoTrans,
+                                                 &affect);
+                    } else {
+                        math::VEC3TransformCoord(&affect, &mtxGlbToLocNoTrans,
+                                                 &affect);
+                    }
+
+                    switch (magnet.output) {
+                    case FIELD_OUTPUT_VELOCITY: {
+                        addVel += affect;
+                        break;
+                    }
+
+                    case FIELD_OUTPUT_POSITION: {
+                        addPos += affect;
+                        break;
+                    }
+                    }
                     break;
                 }
 
-                case AC_TARGET_UNK38: {
-                    // 8001a364
+                case AC_TARGET_FIELD_NEWTON: {
+                    FieldNewton newton =
+                        *GetField<FieldNewton>(pTrackAsHeader);
+                    AnimCurveExecuteF32(pPtclTrack, &newton.power, tick, seed,
+                                        life);
+
+                    math::VEC3 pos;
+                    if (newton.local) {
+                        math::VEC3TransformCoord(&pos, &mtxLocToEm, &prevPos);
+                    } else {
+                        math::VEC3TransformCoord(&pos, &mtxLocToGlb, &prevPos);
+
+                        math::VEC3 origin(0.0f, 0.0f, 0.0f);
+                        math::VEC3TransformCoord(&origin, &mtxEmToGlb, &origin);
+                        pos -= origin;
+                    }
+
+                    math::VEC3 affect;
+                    math::VEC3Sub(&affect, &newton.pos, &pos);
+
+                    f32 lenSq = math::VEC3LenSq(&affect);
+
+                    if (0.0f != affect.x || 0.0f != affect.y ||
+                        0.0f != affect.z) {
+                        math::VEC3Normalize(&affect, &affect);
+                    }
+
+                    affect *= newton.power;
+
+                    f32 distSq = newton.distance * newton.distance;
+                    if (lenSq > distSq) {
+                        affect *= distSq / lenSq;
+                    }
+
+                    if (newton.local) {
+                        math::VEC3TransformCoord(&affect, &mtxEmToLocNoTrans,
+                                                 &affect);
+                    } else {
+                        math::VEC3TransformCoord(&affect, &mtxGlbToLocNoTrans,
+                                                 &affect);
+                    }
+
+                    switch (newton.output) {
+                    case FIELD_OUTPUT_VELOCITY: {
+                        addVel += affect;
+                        break;
+                    }
+
+                    case FIELD_OUTPUT_POSITION: {
+                        addPos += affect;
+                        break;
+                    }
+                    }
                     break;
                 }
 
-                case AC_TARGET_UNK39: {
-                    // 80019fac
+                case AC_TARGET_FIELD_VORTEX: {
+                    FieldVortex vortex =
+                        *GetField<FieldVortex>(pTrackAsHeader);
+                    AnimCurveExecuteF32(pPtclTrack, &vortex.innerSpeed, tick, seed,
+                                        life);
+
+                    math::VEC3 axis;
+                    Rotation2VecY(vortex.rotate, &axis);
+
+                    math::VEC3 pos;
+                    if (vortex.local) {
+                        math::VEC3TransformCoord(&pos, &mtxLocToEm, &prevPos);
+                    } else {
+                        math::VEC3TransformCoord(&pos, &mtxLocToGlb, &prevPos);
+
+                        math::VEC3 origin(0.0f, 0.0f, 0.0f);
+                        math::VEC3TransformCoord(&origin, &mtxEmToGlb, &origin);
+                        pos -= origin;
+                    }
+
+                    math::VEC3 radius;
+                    math::VEC3Scale(&radius, &axis,
+                                    math::VEC3Dot(&axis, &pos));
+                    math::VEC3Sub(&radius, &pos, &radius);
+
+                    f32 lenSq = math::VEC3LenSq(&radius);
+                    vortex.distance *= vortex.distance;
+
+                    if (0.0f == lenSq) {
+                        break;
+                    }
+
+                    f32 speed;
+                    if (lenSq >= vortex.distance) {
+                        speed = vortex.outerSpeed;
+                    } else {
+                        f32 rate = lenSq / vortex.distance;
+                        speed = (1.0f - rate) * vortex.innerSpeed +
+                                rate * vortex.outerSpeed;
+                    }
+
+                    math::VEC3Normalize(&radius, &radius);
+
+                    math::VEC3 affect;
+                    math::VEC3Cross(&affect, &radius, &axis);
+                    affect *= speed;
+
+                    if (vortex.local) {
+                        math::VEC3TransformCoord(&affect, &mtxEmToLocNoTrans,
+                                                 &affect);
+                    } else {
+                        math::VEC3TransformCoord(&affect, &mtxGlbToLocNoTrans,
+                                                 &affect);
+                    }
+
+                    switch (vortex.output) {
+                    case FIELD_OUTPUT_VELOCITY: {
+                        addVel += affect;
+                        break;
+                    }
+
+                    case FIELD_OUTPUT_POSITION: {
+                        addPos += affect;
+                        break;
+                    }
+                    }
                     break;
                 }
                 }
@@ -435,12 +803,15 @@ void ParticleManager::Calc() {
             }
 
             case AC_TYPE_PARTICLE_ROTATE: {
-                if (kind == AC_TARGET_12) {
+                switch (kind) {
+                case AC_TARGET_ROTATE: {
+                    f32* pTarget =
+                        reinterpret_cast<f32*>(&pIt->mParameter.mRotate);
+                    AnimCurveExecuteRotate(pPtclTrack, pTarget, tick, seed,
+                                           life);
                     break;
                 }
-
-                f32* pTarget = reinterpret_cast<f32*>(&pIt->mParameter.mRotate);
-                AnimCurveExecuteRotate(pPtclTrack, pTarget, tick, seed, life);
+                }
                 break;
             }
 
@@ -463,6 +834,19 @@ void ParticleManager::Calc() {
         }
 
         pIt->mTick++;
+
+        pIt->mParameter.mVelocity += addVel;
+
+        pIt->mParameter.mPosition.x += addPos.x * pIt->mParameter.mMomentum;
+        pIt->mParameter.mPosition.y += addPos.y * pIt->mParameter.mMomentum;
+        pIt->mParameter.mPosition.z += addPos.z * pIt->mParameter.mMomentum;
+
+        pIt->mParameter.mPosition.x +=
+            pIt->mParameter.mVelocity.x * pIt->mParameter.mMomentum;
+        pIt->mParameter.mPosition.y +=
+            pIt->mParameter.mVelocity.y * pIt->mParameter.mMomentum;
+        pIt->mParameter.mPosition.z +=
+            pIt->mParameter.mVelocity.z * pIt->mParameter.mMomentum;
     }
 
     mLastCalced =
