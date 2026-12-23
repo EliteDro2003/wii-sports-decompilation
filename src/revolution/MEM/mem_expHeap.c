@@ -209,12 +209,12 @@ static void* AllocUsedBlockFromFreeBlock_(MEMiExpHeapHead* exp,
 }
 
 static void* AllocFromHead_(MEMiHeapHead* heap, u32 size, s32 align) {
+    BOOL isFastAlloc;
     MEMiExpHeapMBlock* it;
-    MEMiExpHeapHead* exp;
     MEMiExpHeapMBlock* bestBlk;
     u32 bestBlkSize;
     void* bestBlkMemPtr;
-    BOOL isFastAlloc;
+    MEMiExpHeapHead* exp;
 
     exp = GetExpHeapHeadPtrFromHeapHead_(heap);
     isFastAlloc = GetAllocMode_(exp) == MEM_EXP_HEAP_ALLOC_FAST;
@@ -223,7 +223,7 @@ static void* AllocFromHead_(MEMiHeapHead* heap, u32 size, s32 align) {
     bestBlkMemPtr = 0;
 
     for (it = exp->freeMBlocks.head; it != NULL; it = it->next) {
-        void* start = GetMemPtrForMBlock_(it);
+        void* const start = GetMemPtrForMBlock_(it);
         void* alignStart = ROUND_UP_PTR(GetUIntPtr(start), align);
         u32 padding = GetOffsetFromPtr(start, alignStart);
 
@@ -244,12 +244,12 @@ static void* AllocFromHead_(MEMiHeapHead* heap, u32 size, s32 align) {
 }
 
 static void* AllocFromTail_(MEMiHeapHead* heap, u32 size, s32 align) {
+    BOOL isFastAlloc;
     MEMiExpHeapMBlock* it;
-    MEMiExpHeapHead* exp;
     MEMiExpHeapMBlock* bestBlk;
     u32 bestBlkSize;
     void* bestBlkMemPtr;
-    BOOL isFastAlloc;
+    MEMiExpHeapHead* exp;
 
     exp = GetExpHeapHeadPtrFromHeapHead_(heap);
     isFastAlloc = GetAllocMode_(exp) == MEM_EXP_HEAP_ALLOC_FAST;
@@ -258,7 +258,7 @@ static void* AllocFromTail_(MEMiHeapHead* heap, u32 size, s32 align) {
     bestBlkMemPtr = 0;
 
     for (it = exp->freeMBlocks.tail; it != NULL; it = it->prev) {
-        void* start = GetMemPtrForMBlock_(it);
+        void* const start = GetMemPtrForMBlock_(it);
         void* end = ROUND_DOWN_PTR(
             GetUIntPtr(SubU32ToPtr(AddU32ToPtr(start, it->size), size)), align);
 
