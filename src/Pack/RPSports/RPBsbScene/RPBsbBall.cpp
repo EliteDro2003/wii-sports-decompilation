@@ -30,12 +30,6 @@ static f32 sFlyCurveY = 0.002f;
 static f32 sRotateScale = 0.5f;
 //! Height from which a high ball makes a sound
 static f32 sHighBall = 130.0f;
-static f32 sPitchGravity = -0.01f;
-static f32 sFlyGravity = -0.025f;
-static f32 sSpeedMax = 5.0f;
-static f32 sTimeMax = 1000000.0f;
-
-static GXColor sShadowColor = {255, 255, 255, 255};
 
 static EGG::Matrix34f sShadowMtx;
 static GXColor sUnusedColor1 = sUnusedColor0;
@@ -54,6 +48,12 @@ static inline void SetVec(nw4r::math::VEC3* pVec, f32 x, f32 y, f32 z) {
     pVec->x = x;
     pVec->y = y;
     pVec->z = z;
+}
+
+static inline void ScaleVec(nw4r::math::VEC3* pVec, f32 x, f32 y, f32 z) {
+    pVec->x *= x;
+    pVec->y *= y;
+    pVec->z *= z;
 }
 
 static inline void SetColumn(nw4r::math::MTX34* pMtx, int col,
@@ -75,8 +75,10 @@ static inline bool IsZero(const nw4r::math::VEC3& rVec) {
 }
 
 void RPBsbBallPhysics::Init() {
+    static f32 sGravity = -0.01f;
+
     RPUtlMath::Identity(&mMtx);
-    SetVec(&mAccel, 0.0f, sPitchGravity, 0.0f);
+    SetVec(&mAccel, 0.0f, sGravity, 0.0f);
     mVel.x = mVel.y = mVel.z = 0.0f;
     mSpin.x = mSpin.y = mSpin.z = 0.0f;
     mSpinAcc.x = mSpinAcc.y = mSpinAcc.z = 0.0f;
@@ -113,16 +115,22 @@ RPUtlVec3 RPBsbBallPhysics::GetPos() const {
 }
 
 void RPBsbBallPhysics::SetFlying() {
+    static f32 sGravity = -0.025f;
+
     unkAC = true;
     mIsFlying = true;
-    SetVec(&mAccel, 0.0f, sFlyGravity, 0.0f);
+    SetVec(&mAccel, 0.0f, sGravity, 0.0f);
 }
 
 f32 RPBsbBallPhysics::GetSpeedRatio() const {
+    static f32 sSpeedMax = 5.0f;
+
     return Clamp(PSVECMag(mVel) / sSpeedMax, 0.0f, 1.0f);
 }
 
 void RPBsbBallPhysics::Calc(f32 step) {
+    static f32 sTimeMax = 1000000.0f;
+
     unkAC = false;
 
     if (mSlowTimer > 0.0f) {
@@ -134,10 +142,9 @@ void RPBsbBallPhysics::Calc(f32 step) {
         Move(step);
     }
 
-    f32 max = sTimeMax;
     mTime += step;
-    if (mTime > max) {
-        mTime = max;
+    if (mTime > sTimeMax) {
+        mTime = sTimeMax;
     }
 }
 
@@ -162,7 +169,10 @@ void RPBsbBallPhysics::Move(f32 step) {
     f32 spin = PSVECMag(mSpin);
     f32 speed = PSVECMag(vel);
     RPUtlVec3 pos;
-    CopyColumn(mMtx, 3, &pos);
+    f32 x = mMtx._03;
+    f32 y = mMtx._13;
+    f32 z = mMtx._23;
+    SetVec(&pos, x, y, z);
 
     if (speed > 0.001f) {
         RPUtlVec3 force;
@@ -185,18 +195,10 @@ void RPBsbBallPhysics::Move(f32 step) {
             if (y > PSVECMag(flat)) {
                 force.x = force.y = force.z = 0.0f;
             } else {
-                f32 xz = sFlyCurveXZ;
-                f32 curveY = sFlyCurveY;
-                force.x *= xz;
-                force.z *= xz;
-                force.y *= curveY;
+                ScaleVec(&force, sFlyCurveXZ, sFlyCurveY, sFlyCurveXZ);
             }
         } else {
-            f32 xz = sPitchCurveXZ;
-            f32 curveY = sPitchCurveY;
-            force.x *= xz;
-            force.z *= xz;
-            force.y *= curveY;
+            ScaleVec(&force, sPitchCurveXZ, sPitchCurveY, sPitchCurveXZ);
         }
 
         accel += force;
@@ -341,12 +343,13 @@ void RPBsbBall::Hide(bool fade) {
 
 void RPBsbBall::SetPitch(const RPBsbPitch& rPitch) {
     RPBsbBallPhysics* pPhysics = mpPhysics;
+    f32 changeTime = rPitch.changeTime;
     pPhysics->mVel = rPitch.vel;
     pPhysics->mSpin = rPitch.spin;
     pPhysics->mSpinAcc = rPitch.spinAcc;
     pPhysics->mAddVel = rPitch.addVel;
     pPhysics->mNextSpinAcc = rPitch.nextSpinAcc;
-    pPhysics->mAddTimer = rPitch.changeTime;
+    pPhysics->mAddTimer = changeTime;
 }
 
 void RPBsbBall::SetRandomRotation() {
@@ -411,7 +414,8 @@ void RPBsbBall::CalcView() {
     mpGlowEffect->update();
 
     if (mpSound3D != NULL && mpPhysics->unkAA) {
-        if (mpPhysics->GetVel().y < 0.05f) {
+        f32 velY = mpPhysics->GetVel().y;
+        if (velY < 0.05f) {
             f32 volume = mpPhysics->GetSpeedRatio();
             switch (mpHit->attribute) {
             case 3:
@@ -528,6 +532,8 @@ void RPBsbBall::SetHitEffect(bool on) {
 }
 
 void RPBsbBall::DrawShadow() {
+    static GXColor sShadowColor = {255, 255, 255, 255};
+
     if (mIsVisible && !mpPhysics->mIsHeld) {
         RPUtlShadowDrawer shadow;
         shadow.mLocalMtx = sShadowMtx;
