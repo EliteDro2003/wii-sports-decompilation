@@ -378,9 +378,13 @@ void RPBoxHead::LoadResource() {
     mNodLean = 0.15f;
     mNodBackRate = 0.05f;
     nw4r::math::_VEC3 nodMin = {0.1f, 0.0f, 0.2f};
-    mNodMin = nodMin;
+    mNodMin.x = nodMin.x;
+    mNodMin.y = nodMin.y;
+    mNodMin.z = nodMin.z;
     nw4r::math::_VEC3 nodMax = {0.4f, 0.8f, 0.8f};
-    mNodMax = nodMax;
+    mNodMax.x = nodMax.x;
+    mNodMax.y = nodMax.y;
+    mNodMax.z = nodMax.z;
     mNodFrameMin = 15;
     mNodFrameMax = 25;
 }
@@ -778,7 +782,9 @@ inline f32 GetStartTurn(const RPBoxBoxer* pBoxer) {
 
 void RPBoxBody::LoadResource() {
     nw4r::math::_VEC3 lean = {0.5f, 2.0f, 0.5f};
-    unk43C = lean;
+    unk43C.x = lean.x;
+    unk43C.y = lean.y;
+    unk43C.z = lean.z;
     unk448 = 1.0f;
     unk44C = -0.3f;
     mHipRate = 0.1f;
@@ -786,7 +792,9 @@ void RPBoxBody::LoadResource() {
     unk454 = 2.0f;
     unk458 = 0.6f;
     nw4r::math::_VEC3 tilt = {-0.8f, 0.0f, 0.6f};
-    unk468 = tilt;
+    unk468.x = tilt.x;
+    unk468.y = tilt.y;
+    unk468.z = tilt.z;
     mChestRate = 0.15f;
     unk47C = 1.0f;
     unk480 = 0.2f;
@@ -886,10 +894,10 @@ void RPBoxBody::Reset() {
 
     unk438 = 0.0f;
     unk410 = 1.0f;
-    mTilt = RPUtlDohMath::VEC3_ZERO;
     // The original has these constants too, and never uses them
     nw4r::math::VEC3 center(0.0f, 3.2f, 0.0f);
     nw4r::math::VEC3 size(2.5f, 1.0f, 1.0f);
+    mTilt = RPUtlDohMath::VEC3_ZERO;
     mpBlendHit->Reset();
 }
 
