@@ -1482,7 +1482,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytTrainingMenu.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsSkipAButton.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsFaceChanger.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsLytTrainingRanking.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytTrainingRanking.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsLytTrainingResult.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalMenu.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalExplain.cpp"),
