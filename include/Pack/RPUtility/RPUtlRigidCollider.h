@@ -137,11 +137,29 @@ public:
         return reinterpret_cast<nw4r::math::VEC3*>(&mRadius);
     }
 
+    /**
+     * @brief Clears the hit state like ClearHit, but inline (guess)
+     */
+    void ResetHit() {
+        mState = EState_None;
+        mPush.x = mPush.y = mPush.z = mPushOther.x = mPushOther.y =
+            mPushOther.z = 0.0f;
+    }
+
+    /**
+     * @brief Gets the sum of the pushes from both sides
+     */
+    void GetPush(nw4r::math::VEC3* pPush) const {
+        pPush->x = mPush.x + mPushOther.x;
+        pPush->y = mPush.y + mPushOther.y;
+        pPush->z = mPush.z + mPushOther.z;
+    }
+
     void AddPush(const nw4r::math::VEC3* pNormal, f32 scale) {
         mState = EState_Hit;
-        f32 x = pNormal->x * scale;
         f32 z = pNormal->z * scale;
         f32 y = pNormal->y * scale;
+        f32 x = pNormal->x * scale;
 
         if (x < mPush.x) {
             mPush.x = x;
@@ -244,6 +262,34 @@ public:
     bool CalcPush(nw4r::math::VEC3* pPush);
 
     void ResetPushScale(int idx);
+
+    /**
+     * @brief Adds a push to the smallest and largest ones so far
+     */
+    void AddPush(const nw4r::math::VEC3& rPush) {
+        mIsHit = true;
+        f32 z = rPush.z;
+        f32 y = rPush.y;
+        f32 x = rPush.x;
+
+        if (x < mPushMin.x) {
+            mPushMin.x = x;
+        } else if (x > mPushMax.x) {
+            mPushMax.x = x;
+        }
+
+        if (y < mPushMin.y) {
+            mPushMin.y = y;
+        } else if (y > mPushMax.y) {
+            mPushMax.y = y;
+        }
+
+        if (z < mPushMin.z) {
+            mPushMin.z = z;
+        } else if (z > mPushMax.z) {
+            mPushMax.z = z;
+        }
+    }
 
     const nw4r::math::VEC3& GetSpherePos(u8 idx) const {
         return mpSpheres[idx].pCollider->mPos;
