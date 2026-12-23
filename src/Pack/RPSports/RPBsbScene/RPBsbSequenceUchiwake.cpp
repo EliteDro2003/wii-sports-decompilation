@@ -637,16 +637,6 @@ static inline f32 GetJudgeAngle(int area) {
     return angles[area];
 }
 
-/**
- * @brief Gets the direction of an area, from the center
- */
-static inline f32 GetModelAngle(int area) {
-    f32 angles[RPBsbSequenceUchiwake::EArea_Max] = {0.0f, 0.0f, 0.0f};
-    angles[RPBsbSequenceUchiwake::EArea_0] = -sSideAngle;
-    angles[RPBsbSequenceUchiwake::EArea_2] = sSideAngle;
-    return angles[area];
-}
-
 static inline void SetColumn(EGG::Matrix34f* pMtx, int col,
                              const nw4r::math::VEC3& rVec) {
     (*pMtx)(0, col) = rVec.x;
@@ -654,9 +644,9 @@ static inline void SetColumn(EGG::Matrix34f* pMtx, int col,
     (*pMtx)(2, col) = rVec.z;
 }
 
-void RPBsbSequenceUchiwake::JudgeArea(const nw4r::math::VEC3& rPos, int area) {
-    f32 areaAngle = GetJudgeAngle(area);
+f32 RPBsbSequenceUchiwake::JudgeArea(const nw4r::math::VEC3& rPos, int area) {
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
+    f32 areaAngle = GetJudgeAngle(area);
 
     RPUtlVec3 homePos = mpConfig->mpField->GetHomePos();
     RPUtlVec3 diff = static_cast<const RPUtlVec3&>(rPos) - homePos;
@@ -693,6 +683,8 @@ void RPBsbSequenceUchiwake::JudgeArea(const nw4r::math::VEC3& rPos, int area) {
 
     mScore += static_cast<int>(score);
     mAngleSum += static_cast<int>(angle);
+
+    return score;
 }
 
 void RPBsbSequenceUchiwake::CalcMarks(const nw4r::math::VEC3& rBallPos,
