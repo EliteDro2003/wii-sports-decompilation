@@ -571,6 +571,7 @@ static char* double2hex(long double num, char* buffer, PrintFormat f) {
     int bit;
     int i;
     u8 digit;
+    double magnitude;
 
     if (f.precision > MAX_LENGTH) {
         return NULL;
@@ -580,7 +581,9 @@ static char* double2hex(long double num, char* buffer, PrintFormat f) {
     form.digits = MAX_DIGITS;
     __num2dec(&form, num, &d);
 
-    if (fabs(num) == 0.0) {
+    magnitude = fabs(num);
+
+    if (magnitude == 0.0) {
         p = buffer - 6;
         strcpy(p, "0x0p0");
         return p;
