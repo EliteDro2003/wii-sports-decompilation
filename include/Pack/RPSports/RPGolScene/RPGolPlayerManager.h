@@ -84,6 +84,36 @@ public:
         return TRUE;
     }
 
+    // NOTE: The next five have no symbols. Names are guesses.
+    /**
+     * @brief Tests whether the player has not hit the ball yet
+     */
+    bool IsReady() const {
+        return unk33C;
+    }
+    /**
+     * @brief Lets the player hit the ball
+     */
+    void EnableShot() {
+        mpCurrentPlayer->EndStance(false);
+        unk33D = true;
+    }
+    /**
+     * @brief Keeps the player from hitting the ball
+     */
+    void DisableShot() {
+        unk33D = false;
+    }
+    /**
+     * @brief Shows the gauge of the shot
+     */
+    void ShowGauge() {
+        unk344 = true;
+    }
+    int GetPracticeNum() const {
+        return mPracticeNum;
+    }
+
     // NOTE: Name is a guess (RPGolFieldManager)
     bool IsExplain() const {
         return unk4F0;
