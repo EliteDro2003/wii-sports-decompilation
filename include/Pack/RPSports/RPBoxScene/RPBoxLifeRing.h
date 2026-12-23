@@ -95,6 +95,7 @@ public:
 private:
     void CalcUp();
     void CalcDown();
+    void CalcFade();
 
     /**
      * @brief Keeps the ring on the screen

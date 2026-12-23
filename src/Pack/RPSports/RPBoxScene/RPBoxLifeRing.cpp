@@ -85,21 +85,12 @@ inline void RPBoxLifeRingLight::CalcState() {
     mppEffects[i]->update();
 }
 
-// NOTE: Guessed helper, the registers of the second alpha loop in Calc need it
-static inline void SetLightsAlpha(RPBoxLifeRingLight** ppLights, u8 alpha) {
-    for (int i = 0; i < RPBoxLifeRing::LIGHT_MAX; i++) {
-        ppLights[i]->SetAlpha(alpha);
-    }
-}
-
-// NOTE: Guessed helper, the register of the alpha in Calc needs it
-static inline u8 GetFadeAlpha(int timer) {
-    return timer * 255 / 25;
-}
-
 inline void RPBoxLifeRing::SetAlpha(u8 alpha) {
     mpEffect->setColor(alpha);
-    SetLightsAlpha(mpLights, alpha);
+
+    for (int i = 0; i < LIGHT_MAX; i++) {
+        mpLights[i]->SetAlpha(alpha);
+    }
 }
 
 inline void RPBoxLifeRing::SetVisible(bool visible) {
@@ -184,18 +175,16 @@ inline s8 RPBoxLifeRing::GetLightIndex(f32 life) {
     return index;
 }
 
-// TODO: Not matching. In the loop of the fade, the counter and the light
-// pointer have each other's register (6 instructions). Tried: SetAlpha in one
-// or both branches, SetLightsAlpha in both, a shared or separate counter, the
-// alpha as u8, int or function local, the branches swapped, a light local,
-// getters and enum casts, and other forms of the loops and of the two helpers
-// (about 200 forms, and three runs of match.py permute). A do loop that steps
-// its own pointer, declared after the counter, gives the right registers, but
-// it starts at mpLights and not at this.
-// None better, about 650 combinations: typed getters for the lights, the switch
-// effects, mpEffect and mTimer, with int, s32 or u32 counters in all loops, u8,
-// int or u32 for the alpha, the fade loop in a second helper or a member, and the
-// whole fade or the last loops in an inline member.
+inline void RPBoxLifeRing::CalcFade() {
+    if (mTimer > 0) {
+        SetAlpha(mTimer * 255 / 25);
+    } else {
+        SetAlpha(255);
+        SetVisible(false);
+        mState = EState_None;
+    }
+}
+
 void RPBoxLifeRing::Calc(int sound) {
     mSound = sound;
 
@@ -226,17 +215,7 @@ void RPBoxLifeRing::Calc(int sound) {
     }
 
     case EState_Fade: {
-        if (mTimer > 0) {
-            u8 alpha = GetFadeAlpha(mTimer);
-            mpEffect->setColor(alpha);
-            for (int i = 0; i < LIGHT_MAX; i++) {
-                mpLights[i]->SetAlpha(alpha);
-            }
-        } else {
-            SetAlpha(255);
-            SetVisible(false);
-            mState = EState_None;
-        }
+        CalcFade();
         break;
     }
     }
