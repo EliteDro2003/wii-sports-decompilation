@@ -3,6 +3,10 @@
 
 namespace EGG {
 
+// Literals of a function that the linker removed
+DECOMP_FORCELITERAL(eggFrustum_cpp,
+                    1.0f, 45.0f, 0.41421357f, 0.0f, 180.0f, 0.5f, 0.7111111f);
+
 nw4r::math::VEC2 Frustum::sGlobalScale(1.0f, 1.0f);
 nw4r::math::VEC2 Frustum::sGlobalOffset(0.0f, 0.0f);
 
