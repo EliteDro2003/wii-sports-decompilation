@@ -46,7 +46,7 @@ typedef struct VITiming {
 } VITiming;
 
 typedef struct VIPosition {
-    s16 dispPosX;       // at 0x0
+    u16 dispPosX;       // at 0x0
     u16 dispPosY;       // at 0x2
     u16 dispSizeX;      // at 0x4
     u16 dispSizeY;      // at 0x6
@@ -126,7 +126,7 @@ static u16 shdwRegs[60];
 static BOOL IsInitialized = FALSE;
 static volatile u32 vsync_timing_err_cnt = 0;
 static volatile u32 vsync_timing_test_flag = 0;
-static volatile u32 __VIDimming_All_Clear = 0;
+static volatile BOOL __VIDimming_All_Clear = FALSE;
 static volatile u32 THD_TIME_TO_DIMMING = 0;
 static volatile u32 NEW_TIME_TO_DIMMING = 0;
 static volatile u32 THD_TIME_TO_DVD_STOP = 0;
@@ -180,7 +180,7 @@ static BOOL OnShutdown(BOOL final, u32 event) {
                 return FALSE;
             }
 
-            return TRUE;
+            break;
         }
 
         case OS_SD_EVENT_FATAL:
@@ -190,15 +190,15 @@ static BOOL OnShutdown(BOOL final, u32 event) {
             return TRUE;
         }
         }
-    } else {
-        return TRUE;
     }
+
+    return TRUE;
 }
 
 static inline void GetDisplayPosition(u32* h, u32* v) {
     u32 currH;
-    u32 currV;
     u32 lastV;
+    u32 currV;
 
     currV = VI_HW_REGS[VI_DPV] & 0x7FF;
 
@@ -652,6 +652,20 @@ static VITiming* getTiming(u32 mode) {
     return NULL;
 }
 
+static inline u32 GetEncoderFormat(u32 tvFormat) {
+    switch (tvFormat) {
+    case VI_TVFORMAT_PAL:
+    case VI_TVFORMAT_MPAL:
+    case VI_TVFORMAT_DEBUG: {
+        return tvFormat;
+    }
+
+    default: {
+        return VI_TVFORMAT_NTSC;
+    }
+    }
+}
+
 void __VIInit(u32 mode) {
     VITiming* tm;
     u32 scanMode;
@@ -703,18 +717,7 @@ void __VIInit(u32 mode) {
     VI_HW_REGS[VI_DI0_L] = h;
     VI_HW_REGS[VI_DI0_H] = v | VI_DI_ENB;
 
-    switch (tvFormat) {
-    case VI_TVFORMAT_PAL:
-    case VI_TVFORMAT_MPAL:
-    case VI_TVFORMAT_DEBUG: {
-        break;
-    }
-
-    default: {
-        tvFormat = VI_TVFORMAT_NTSC;
-        break;
-    }
-    }
+    tvFormat = GetEncoderFormat(tvFormat);
 
     if (scanMode <= VI_SCANMODE_DS) {
         VI_HW_REGS[VI_DCR] = tvFormat << 8 | VI_DCR_ENB | (scanMode & 1) << 2;
@@ -730,7 +733,7 @@ static inline void AdjustPosition(u16 acv) {
     s32 field;
 
     HorVer.adjDispPosX = CLAMP(0, VI_MAX_WIDTH - HorVer.dispSizeX,
-                               HorVer.dispPosX + displayOffsetH);
+                               (s16)HorVer.dispPosX + displayOffsetH);
 
     step = HorVer.xfbMode == VI_XFBMODE_SF ? 2 : 1;
     field = HorVer.dispPosY & 1;
@@ -955,7 +958,7 @@ static void setFbbRegs(VIPosition* pos, u32* top, u32* bottom, u32* rightTop,
     regs[VI_TFBL_L] = *top & 0xFFFF;
     changed |= VI_REG_BIT(VI_TFBL_L);
 
-    regs[VI_TFBL_H] = shifted << 12 | *top >> 16 | pos->offsetX << 8;
+    regs[VI_TFBL_H] = *top >> 16 | pos->offsetX << 8 | shifted << 12;
     changed |= VI_REG_BIT(VI_TFBL_H);
 
     regs[VI_BFBL_L] = *bottom & 0xFFFF;
@@ -1060,11 +1063,11 @@ static inline void SetDisplayConfig(void) {
 
     if (HorVer.scanMode == VI_SCANMODE_PROG ||
         HorVer.scanMode == VI_SCANMODE_3D) {
-        clock = clock & ~VI_VICLK_SPEED | VI_VICLK_54MHZ;
         dcr = dcr & ~VI_DCR_NIN | VI_DCR_NIN;
+        clock = clock & ~VI_VICLK_SPEED | VI_VICLK_54MHZ;
     } else {
-        clock = clock & ~VI_VICLK_SPEED;
         dcr = dcr & ~VI_DCR_NIN | (HorVer.scanMode & 1) << 2;
+        clock = clock & ~VI_VICLK_SPEED;
     }
 
     dcr = dcr & ~VI_DCR_DLR | HorVer.threeD << 3;
@@ -1200,7 +1203,7 @@ void VIConfigure(const GXRenderModeObj* rmo) {
 
     default: {
     panic:
-#line 2544
+#line 2542
         OS_ERROR("VIConfigure(): Tried to change mode from (%d) to (%d), "
                  "which is forbidden\n",
                  bootFormat, gameFormat);
@@ -1261,9 +1264,10 @@ void VIConfigure(const GXRenderModeObj* rmo) {
 }
 
 void VIConfigurePan(u16 x, u16 y, u16 w, u16 h) {
+    BOOL enabled;
     VITiming* tm;
-    BOOL enabled = OSDisableInterrupts();
 
+    enabled = OSDisableInterrupts();
     HorVer.panPosX = x;
     HorVer.panPosY = y;
     HorVer.panSizeX = w;
