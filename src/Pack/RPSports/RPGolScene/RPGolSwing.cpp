@@ -85,6 +85,17 @@ static inline f32 Approach(f32 value, f32 target, f32 rate) {
     return value + rate * (target - value);
 }
 
+/**
+ * @brief Blends two values
+ */
+static inline f32 Lerp(f32 from, f32 to, f32 rate) {
+    return from + rate * (to - from);
+}
+
+static inline f32 GetDiff(f32 from, f32 to) {
+    return to - from;
+}
+
 static inline nw4r::math::VEC2 Scale(f32 scale, const nw4r::math::VEC2& rVec) {
     return nw4r::math::VEC2(scale * rVec.x, scale * rVec.y);
 }
@@ -412,7 +423,7 @@ inline void RPGolSwing::CalcRate() {
 inline void RPGolSwing::CalcGaugeEnd() {
     mGauge = Approach(mGauge, 0.0f, 0.05f);
     unk1AC = Approach(unk1AC, 0.0f, 0.1f);
-    unk1B8 += unk1AC * 0.07f + 0.03f;
+    unk1B8 += Lerp(0.03f, 0.1f, unk1AC);
     f32 sin = nw4r::math::SinRad(unk1B8);
     if (mGauge >= 0.1f) {
         unk1B0 = 5.0f * (unk1AC * RPGolMathTrig::fn_802A3CF4(0.55f, sin));
@@ -422,8 +433,14 @@ inline void RPGolSwing::CalcGaugeEnd() {
     }
 }
 
-// NOTE: Does not match yet. The registers of the angle and its difference are
-// swapped.
+/**
+ * @brief Gets how much the angle and the pull of the controller slow a swing
+ */
+static inline f32 GetSlowRate(f32 pull, f32 angle) {
+    return 1.0f + RPGolUtlInline::MapBias(0.8f, pull, 0.0f, 2.0f, 0.0f, 6.0f) +
+           4.0f * angle;
+}
+
 BOOL RPGolSwing::CalcStatus(const EGG::CoreStatus* pStatus, f32* pRate) {
     BOOL shot = FALSE;
     RPGolVec3 accel = pStatus->getAccel();
@@ -433,12 +450,10 @@ BOOL RPGolSwing::CalcStatus(const EGG::CoreStatus* pStatus, f32* pRate) {
 
     CalcAccel(accel);
 
-    f32 diff = accel.x - mPrevAccelX;
+    f32 diff = GetDiff(mPrevAccelX, accel.x);
     if (diff > 0.0f && accel.x > 0.0f) {
         f32 angle = Abs(mAngle);
-        f32 rate = RPGolUtlInline::MapBias(0.8f, Abs(accel.z - 1.0f), 0.0f,
-                                           2.0f, 0.0f, 6.0f);
-        unk194 += diff * unk80 / (1.0f + rate + 4.0f * angle);
+        unk194 += diff * unk80 / GetSlowRate(Abs(accel.z - 1.0f), angle);
     }
     mPrevAccelX = accel.x;
 
