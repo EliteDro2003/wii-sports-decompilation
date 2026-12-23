@@ -38,7 +38,7 @@ public:
 
     void LoadScnLightInner(nw4r::g3d::ResAnmScn, f32, u32);
 
-    LightObj* GetLightObj(u16 index) const {
+    LightObject* GetLightObj(u16 index) const {
 #line 157
         EGG_ASSERT(index < GetNum());
         return m_ppLightSet[index];
@@ -68,7 +68,7 @@ private:
     u16 m_numLight;   // at 0x4
     u16 m_numAmbient; // at 0x6
     char UNK_0x8[0xC - 0x8];
-    LightObj** m_ppLightSet; // at 0xC
+    LightObject** m_ppLightSet; // at 0xC
     GXColor* m_pAmbColor0;   // at 0x10
     char UNK_0X14[0x18 - 0x14];
     u8 m_viewNum;     // at 0x18
