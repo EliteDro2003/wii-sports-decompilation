@@ -553,7 +553,7 @@ static void l2c_csm_open (tL2C_CCB *p_ccb, UINT16 event, void *p_data)
 {
     tL2CA_DISCONNECT_IND_CB *disconnect_ind = p_ccb->p_rcb->api.pL2CA_DisconnectInd_Cb;
     UINT16                  local_cid = p_ccb->local_cid;
-    tL2CAP_CFG_INFO         *p_cfg = (tL2CAP_CFG_INFO *)p_data;
+    tL2CAP_CFG_INFO         *p_cfg;
     tL2C_CHNL_STATE         tempstate;
     UINT8                   tempcfgdone;
 
@@ -574,6 +574,7 @@ static void l2c_csm_open (tL2C_CCB *p_ccb, UINT16 event, void *p_data)
         break;
 
     case L2CEVT_L2CAP_CONFIG_REQ:                   /* Peer config request   */
+        p_cfg = (tL2CAP_CFG_INFO *)p_data;
         tempstate = p_ccb->chnl_state;
         tempcfgdone = p_ccb->config_done;
         p_ccb->chnl_state = CST_CONFIG;
@@ -617,8 +618,8 @@ static void l2c_csm_open (tL2C_CCB *p_ccb, UINT16 event, void *p_data)
         break;
 
     case L2CEVT_L2CA_CONFIG_REQ:                    /* Upper layer config req   */
-        l2cu_process_our_cfg_req (p_ccb, p_cfg);
-        l2cu_send_peer_config_req (p_ccb, p_cfg);
+        l2cu_process_our_cfg_req (p_ccb, (tL2CAP_CFG_INFO *)p_data);
+        l2cu_send_peer_config_req (p_ccb, (tL2CAP_CFG_INFO *)p_data);
         p_ccb->chnl_state = CST_CONFIG;
         p_ccb->config_done = 0;
         btu_start_timer (&p_ccb->timer_entry, BTU_TTYPE_L2CAP_CHNL, L2CAP_CHNL_CFG_TIMEOUT);
