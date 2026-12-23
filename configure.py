@@ -15,6 +15,7 @@
 # fmt: off
 
 import argparse
+import os
 import sys
 from os import walk
 from os.path import join as joinpath
@@ -189,6 +190,9 @@ config.sjiswrap_path = args.sjiswrap
 config.progress = args.progress
 if not is_windows():
     config.wrapper = args.wrapper
+elif os.environ.get("MWCC_WRAPPER"):
+    # Optional: a program that starts the compiler, such as a compile cache.
+    config.wrapper = Path(os.environ["MWCC_WRAPPER"])
 # Don't build asm unless we're --non-matching
 if not config.non_matching:
     config.asm_dir = None
