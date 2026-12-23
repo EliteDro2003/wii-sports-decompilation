@@ -65,7 +65,7 @@
    (name is a guess) */
 #define BTA_DM_MAX_PAGE_TIMEOUT     30000
 
-static void bta_dm_inq_results_cb (tBTM_INQ_RESULTS *p_inq, UINT8 *p_eir);
+static void bta_dm_inq_results_cb (tBTM_INQ_RESULTS *p_inq);
 static void bta_dm_inq_cmpl_cb (void * p_result);
 static void bta_dm_service_search_remname_cback (BD_ADDR bd_addr, DEV_CLASS dc, BD_NAME bd_name);
 static void bta_dm_remname_cback (tBTM_REMOTE_DEV_NAME *p_remote_name);
@@ -1176,7 +1176,7 @@ static void bta_dm_sdp_callback (UINT16 sdp_status)
 ** Returns          void
 **
 *******************************************************************************/
-static void bta_dm_inq_results_cb (tBTM_INQ_RESULTS *p_inq, UINT8 *p_eir)
+static void bta_dm_inq_results_cb (tBTM_INQ_RESULTS *p_inq)
 {
     tBTA_DM_SEARCH     result;
     tBTM_INQ_INFO      *p_inq_info;
