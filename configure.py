@@ -813,7 +813,7 @@ config.libs = [
             Object(Matching, "egg/gfxe/eggLightObject.cpp"),
             Object(NonMatching, "egg/gfxe/eggPostEffectMaskDOF.cpp"),
             Object(NonMatching, "egg/gfxe/eggScreenEffectBase.cpp"),
-            Object(NonMatching, "egg/gfxe/eggFrustum.cpp"),
+            Object(Matching, "egg/gfxe/eggFrustum.cpp"),
             Object(Matching, "egg/gfxe/eggGXUtility.cpp"),
             Object(Matching, "egg/gfxe/eggIDrawGX.cpp"),
             Object(Matching, "egg/gfx/eggDrawHelper.cpp", extra_cflags=["-Cpp_exceptions on"]),
