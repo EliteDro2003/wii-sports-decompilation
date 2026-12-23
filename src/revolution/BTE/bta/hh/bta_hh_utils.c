@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Remove the DI record and sniff subrating
+ *      - Restore the debug output of the keyboard report parser
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2005-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -26,6 +39,12 @@
 /*****************************************************************************
 **  Constants
 *****************************************************************************/
+#ifdef REVOLUTION
+#define DSCP_DESCR              dscp_info
+#else
+#define DSCP_DESCR              dscp_info.descriptor
+#endif
+
 #define BTA_HH_KB_CTRL_MASK         0x11
 #define BTA_HH_KB_SHIFT_MASK        0x22
 #define BTA_HH_KB_ALT_MASK          0x44
@@ -36,6 +55,11 @@
 
 
 #define BTA_HH_MAX_RPT_CHARS    8
+
+#ifdef REVOLUTION
+/* bd_addr_null of bd.c is not linked; this file has its own copy (name is a guess) */
+static const BD_ADDR bta_hh_bd_addr_null = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+#endif
 
 static const UINT8 bta_hh_mod_key_mask[BTA_HH_MOD_MAX_KEY] =
 {
@@ -65,7 +89,11 @@ UINT8  bta_hh_find_cb(BD_ADDR bda)
     {
         /* check if any active/known devices is a match */
         if ((!bdcmp (bda, bta_hh_cb.kdev[xx].addr) &&
+#ifdef REVOLUTION
+              bdcmp(bda, bta_hh_bd_addr_null) != 0) )
+#else
               bdcmp(bda, bd_addr_null) != 0) )
+#endif
         {
 #if BTA_HH_DEBUG
             APPL_TRACE_DEBUG2("found kdev_cb[%d] hid_handle = %d ", xx,
@@ -121,7 +149,7 @@ void bta_hh_clean_up_kdev(tBTA_HH_DEV_CB *p_cb)
     index = p_cb->index;                        /* Preserve index for this control block */
 
     /* Free buffer for report descriptor info */
-    utl_freebuf((void **)&p_cb->dscp_info.descriptor.dsc_list);
+    utl_freebuf((void **)&p_cb->DSCP_DESCR.dsc_list);
 
     memset(p_cb, 0, sizeof (tBTA_HH_DEV_CB));   /* Reset control block */
 
@@ -130,6 +158,7 @@ void bta_hh_clean_up_kdev(tBTA_HH_DEV_CB *p_cb)
     p_cb->hid_handle = BTA_HH_INVALID_HANDLE;
 
 }
+#ifndef REVOLUTION
 /*******************************************************************************
 **
 ** Function         bta_hh_update_di_info
@@ -150,6 +179,7 @@ void bta_hh_update_di_info(tBTA_HH_DEV_CB *p_cb, UINT16 vendor_id, UINT16 produc
     p_cb->dscp_info.product_id    =   product_id;
     p_cb->dscp_info.version       =   version;
 }
+#endif
 /*******************************************************************************
 **
 ** Function         bta_hh_add_device_to_list
@@ -162,10 +192,15 @@ void bta_hh_update_di_info(tBTA_HH_DEV_CB *p_cb, UINT16 vendor_id, UINT16 produc
 void bta_hh_add_device_to_list(tBTA_HH_DEV_CB *p_cb, UINT8 handle,
                                UINT16 attr_mask,
                                tHID_DEV_DSCP_INFO *p_dscp_info,
+#ifdef REVOLUTION
+                               UINT8 sub_class,
+                               UINT8 app_id)
+#else
                                UINT8 sub_class,
                                UINT16 ssr_max_latency,
                                UINT16 ssr_min_tout,
                                UINT8 app_id)
+#endif
 {
 #if BTA_HH_DEBUG
     APPL_TRACE_DEBUG1("subclass = 0x%2x", sub_class);
@@ -178,6 +213,7 @@ void bta_hh_add_device_to_list(tBTA_HH_DEV_CB *p_cb, UINT8 handle,
     p_cb->sub_class = sub_class;
     p_cb->app_id    = app_id;
 
+#ifndef REVOLUTION
     if (ssr_max_latency == HID_SSR_PARAM_INVALID)
         p_cb->dscp_info.ssr_max_latency = BTA_HH_SSR_MAX_LATENCY_DEF;
     else
@@ -188,17 +224,18 @@ void bta_hh_add_device_to_list(tBTA_HH_DEV_CB *p_cb, UINT8 handle,
     else
         p_cb->dscp_info.ssr_min_tout = ssr_min_tout;
 
+#endif
     /* store report descriptor info */
     if ( p_dscp_info)
     {
-        utl_freebuf((void **)&p_cb->dscp_info.descriptor.dsc_list);
+        utl_freebuf((void **)&p_cb->DSCP_DESCR.dsc_list);
 
         if (p_dscp_info->dl_len &&
-        (p_cb->dscp_info.descriptor.dsc_list =
+        (p_cb->DSCP_DESCR.dsc_list =
             (UINT8 *)GKI_getbuf(p_dscp_info->dl_len)) != NULL)
         {
-            p_cb->dscp_info.descriptor.dl_len = p_dscp_info->dl_len;
-            memcpy(p_cb->dscp_info.descriptor.dsc_list, p_dscp_info->dsc_list,
+            p_cb->DSCP_DESCR.dl_len = p_dscp_info->dl_len;
+            memcpy(p_cb->DSCP_DESCR.dsc_list, p_dscp_info->dsc_list,
                     p_dscp_info->dl_len);
         }
     }
@@ -225,13 +262,17 @@ BOOLEAN bta_hh_tod_spt(tBTA_HH_DEV_CB *p_cb,UINT8 sub_class)
         {
             p_cb->app_id = p_bta_hh_cfg->p_devt_list[xx].app_id;
 #if BTA_HH_DEBUG
+#ifndef REVOLUTION
             APPL_TRACE_EVENT1("bta_hh_tod_spt sub_class:0x%x supported", sub_class);
+#endif
 #endif
             return TRUE;
         }
     }
 #if BTA_HH_DEBUG
+#ifndef REVOLUTION
             APPL_TRACE_EVENT1("bta_hh_tod_spt sub_class:0x%x NOT supported", sub_class);
+#endif
 #endif
     return FALSE;
 }
@@ -279,11 +320,22 @@ void bta_hh_parse_keybd_rpt(tBTA_HH_BOOT_RPT *p_kb_data, UINT8 *p_report,
     {
         if (ctl_shift & bta_hh_mod_key_mask[xx])
         {
+#ifdef REVOLUTION
+            /* This function is not linked: only its strings are known. Where they
+               are used is a guess. */
+            if (bta_hh_mod_key_mask[xx] == BTA_HH_KB_ALT_MASK)
+                APPL_TRACE_DEBUG0("Alt key pressed");
+#else
             APPL_TRACE_DEBUG1("Mod Key[%02x] pressed", bta_hh_mod_key_mask[xx] );
+#endif
             p_kb->mod_key[xx] = TRUE;
         }
         else if (p_kb->mod_key[xx])
         {
+#ifdef REVOLUTION
+            if (bta_hh_mod_key_mask[xx] == BTA_HH_KB_ALT_MASK)
+                APPL_TRACE_DEBUG0("Alt key not pressed");
+#endif
             p_kb->mod_key[xx] = FALSE;
         }
         /* control key flag is set */
@@ -322,7 +374,14 @@ void bta_hh_parse_keybd_rpt(tBTA_HH_BOOT_RPT *p_kb_data, UINT8 *p_report,
             p_data->this_char[key_idx ++] = this_char;
 
 #if BTA_HH_DEBUG
+#ifdef REVOLUTION
+        /* 1 to 3 are the error codes of the HID keyboard page */
+        if (this_char <= 0x03)
+            APPL_TRACE_ERROR1("BTA_HhParseKeybdRpt:  Cannot interpret scan code \
+                0x%02x", this_char);
+#else
         APPL_TRACE_DEBUG1("found keycode %02x ",  this_report[xx]);
+#endif
 #endif
         p_data->caps_lock   = p_kb->caps_lock;
         p_kb->num_lock      = p_kb->num_lock;
