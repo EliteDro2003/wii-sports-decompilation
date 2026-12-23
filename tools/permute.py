@@ -565,15 +565,24 @@ MIRROR = {"==": "==", "!=": "!=", "<": ">", ">": "<", "<=": ">=", ">=": "<="}
 ONE, ZERO = ("atom", "1"), ("atom", "0")
 
 
+FINE: Dict[int, Node] = {}  # nodes that as_c leaves as they are, by id
+
+
 def as_c(tree: Optional[Node]) -> Optional[Node]:
     """Moves late declarations to the start of their block, as C89 wants. None if that fails."""
-    if tree is None or tree[0] in ("expr", "decl", "return", "raw", "empty"):
+    if tree is None or tree[0] in ("expr", "decl", "return", "raw", "empty") or id(tree) in FINE:
         return tree
     fields = [as_c(f) if isinstance(f, tuple) else f for f in tree]
     if any(isinstance(old, tuple) and new is None for old, new in zip(tree, fields)):
         return None
     if tree[0] == "for" and tree[1][0] == "decl":
         return None
+    late = tree[0] == "block" and any(a[0] != "decl" == b[0] for a, b in zip(tree[1:], tree[2:]))
+    if not late and all(new is old for new, old in zip(fields, tree)):
+        if len(FINE) > 100000:
+            FINE.clear()
+        FINE[id(tree)] = tree
+        return tree  # the same object, so that its text is known
     if tree[0] != "block":
         return tuple(fields)
     first, rest = [], []
@@ -1580,6 +1589,8 @@ class Search:
         self.deep = {i for i, k in enumerate(kinds) if k}
         folder = os.path.join(self.tmp, "copies")
         started = time.time()
+        self.u.run_compiler([self.text], folder)
+        alone = time.time() - started
         for deep in (False, True):
             if deep and not (maker.passed_on and maker.helpers):
                 break
@@ -1588,8 +1599,8 @@ class Search:
                 self.copies = maker
                 if not deep:
                     # Half of the calls only find errors, which is quick.
-                    each = max(time.time() - started - 0.3, 0.02) / 13
-                    self.chains = min(max(round(STEP_SECONDS / (24 * each)), 1), MAX_CHAINS)
+                    each = max(time.time() - started - 2 * alone, 0.03) / 12
+                    self.chains = min(max(round(max(STEP_SECONDS, 2 * alone) / (24 * each)), 1), MAX_CHAINS)
             elif deep:
                 maker.passed_on = False
             else:
@@ -1805,25 +1816,35 @@ class Search:
         out += [State(self.base.trees, frozenset([i]), ("flip",)) for i in range(len(self.flips))]
         return out
 
-    def mutate(self, state: State, rng: random.Random, cache: Dict) -> Optional[State]:
+    def mutate(self, state: State, rng: random.Random, cache: Dict,
+               shared: Optional[Dict[int, List[State]]] = None) -> Optional[State]:
+        """The state with 1 to 5 random changes.
+
+        To find the places for a change takes longer than to make it. So the variants of
+        one batch share their first changes: shared has the forms with 1, 2... changes."""
         count = rng.choices((1, 2, 3, 5), (55, 25, 14, 6))[0]
-        how = state.how
-        for step in range(count):
-            if self.flips and rng.random() < 0.04:
-                state = State(state.trees, state.flips ^ {rng.randrange(len(self.flips))}, how := how + ("flip",))
-                continue
-            w = 0 if len(self.functions) == 1 or rng.random() < 0.6 else rng.randrange(1, len(self.functions))
-            c = self.changer(state, w, cache) if step == 0 else \
-                Changer(state.trees[w], self.params[w], self.getters, self.members, self.setters,
-                                 self.u.is_c, self.resets)
-            for _ in range(8):
-                kind = rng.choices(list(WEIGHTS), list(WEIGHTS.values()))[0]
-                if sites := c.sites(kind):
-                    tree = rng.choice(sites)()
-                    if tree is not None:
-                        trees = state.trees[:w] + (tree,) + state.trees[w + 1:]
-                        state = State(trees, state.flips, how := how + (kind,))
-                        break
+        for step in range(1, count):
+            known = shared.setdefault(step, []) if shared is not None else []
+            if len(known) >= max(16 >> step, 2):
+                state = rng.choice(known)
+            else:
+                state = self.change(state, rng, cache)
+                known.append(state)
+        return self.change(state, rng, cache)
+
+    def change(self, state: State, rng: random.Random, cache: Dict) -> State:
+        """The state with one random change."""
+        if self.flips and rng.random() < 0.04:
+            return State(state.trees, state.flips ^ {rng.randrange(len(self.flips))}, state.how + ("flip",))
+        w = 0 if len(self.functions) == 1 or rng.random() < 0.6 else rng.randrange(1, len(self.functions))
+        c = self.changer(state, w, cache)
+        for _ in range(8):
+            kind = rng.choices(list(WEIGHTS), list(WEIGHTS.values()))[0]
+            if sites := c.sites(kind):
+                tree = rng.choice(sites)()
+                if tree is not None:
+                    trees = state.trees[:w] + (tree,) + state.trees[w + 1:]
+                    return State(trees, state.flips, state.how + (kind,))
         return state
 
     def revert(self, state: State, rng: random.Random) -> Optional[State]:
@@ -1918,10 +1939,11 @@ class Search:
                 done = self.top and self.top.raw == 0
                 if done and cur.raw:
                     cur, idle = self.top, 0
-                states = []
+                states: List[Optional[State]] = []
+                shared: Dict[int, List[State]] = {}
                 for _ in range(batch):
                     s = self.revert(cur.state, rng) if rng.random() < (0.5 if done else 0.06) else None
-                    states.append(s or self.mutate(cur.state, rng, cache))
+                    states.append(s or self.mutate(cur.state, rng, cache, shared))
                 results = [r for r in (yield from self.score([s for s in states if s])) if r]
                 for r in results:
                     self.offer(r)

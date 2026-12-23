@@ -10,7 +10,7 @@ Expressions: atom, bin, assign, un, post, call, index, member, cast, cond, raw
 """
 
 import re
-from typing import Callable, Iterator, List, Optional, Set, Tuple
+from typing import Callable, Dict, Iterator, List, Optional, Set, Tuple
 
 Node = tuple
 Path = Tuple[int, ...]
@@ -443,6 +443,19 @@ def simple(s: Node) -> str:
     return s[1].rstrip("; ")
 
 
+KEPT: Dict[tuple, Tuple[Node, str]] = {}
+
+
+def kept(function: Callable[[Node], str], node: Node) -> str:
+    """The text of a node. Variants share most of their nodes, so it is remembered."""
+    key = (function, id(node))
+    if (found := KEPT.get(key)) is None:
+        if len(KEPT) > 100000:
+            KEPT.clear()
+        found = KEPT[key] = (node, function(node))  # the node stays, and so its id
+    return found[1]
+
+
 def lines(s: Node, pad: str = "") -> Iterator[str]:
     """The text of a statement, one line per simple statement."""
     k = s[0]
@@ -457,41 +470,45 @@ def lines(s: Node, pad: str = "") -> Iterator[str]:
         yield from body(s)
         yield pad + "}"
     elif k == "if":
-        yield f"{pad}if ({show(s[1])}) {{"
+        yield f"{pad}if ({kept(show, s[1])}) {{"
         yield from body(s[2])
         if s[3] is not None:
             yield pad + "} else {"
             yield from body(s[3])
         yield pad + "}"
     elif k == "for":
-        cond = show(s[2]) if s[2] else ""
-        yield f"{pad}for ({simple(s[1])}; {cond}; {show(s[3]) if s[3] else ''}) {{"
+        cond = kept(show, s[2]) if s[2] else ""
+        yield f"{pad}for ({kept(simple, s[1])}; {cond}; {kept(show, s[3]) if s[3] else ''}) {{"
         yield from body(s[4])
         yield pad + "}"
     elif k in ("while", "switch"):
-        yield f"{pad}{k} ({show(s[1])}) {{"
+        yield f"{pad}{k} ({kept(show, s[1])}) {{"
         yield from body(s[2])
         yield pad + "}"
     elif k == "do":
         yield pad + "do {"
         yield from body(s[1])
-        yield f"{pad}}} while ({show(s[2])});"
+        yield f"{pad}}} while ({kept(show, s[2])});"
     elif k == "return":
-        yield f"{pad}return{' ' + show(s[1]) if s[1] else ''};"
+        yield f"{pad}return{' ' + kept(show, s[1]) if s[1] else ''};"
     elif k == "raw":
         yield pad + s[1]
     else:
-        yield f"{pad}{simple(s)};"
+        yield f"{pad}{kept(simple, s)};"
 
 
 # --- Walking and changing ---------------------------------------------------
 
 def walk(node: Node, path: Path = ()) -> Iterator[Tuple[Path, Node]]:
     """Every node with its path, the outer ones first."""
-    yield path, node
-    for i in range(1, len(node)):
-        if isinstance(node[i], tuple):
-            yield from walk(node[i], path + (i,))
+    todo = [(path, node)]
+    while todo:
+        item = todo.pop()
+        yield item
+        path, node = item
+        for i in range(len(node) - 1, 0, -1):
+            if isinstance(node[i], tuple):
+                todo.append((path + (i,), node[i]))
 
 
 def get(node: Node, path: Path) -> Node:

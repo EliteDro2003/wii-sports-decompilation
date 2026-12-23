@@ -103,10 +103,16 @@ class Copies:
         # Inline functions that call a helper pass its changes on.
         with_body = [(f, s) for f in flips.functions.values() for s in f.sites if s.body]
         names: Set[str] = {f.name for f, _ in functions[targets:]}
+        used: Set[str] = set()  # what the scored functions can reach
+        new = {f.name for f, _ in functions[:targets]}
+        while names and new:
+            used |= new
+            new = {n for f, s in with_body if f.name in new
+                   for n in re.findall(r"\w+(?=\s*\()", self.code[slice(*s.body)])} - used
         self.passed_on = True
         while names:
             called = re.compile(r"\b(?:" + "|".join(map(re.escape, names)) + r")\s*\(")
-            more = [(f, s) for f, s in with_body if all(s is not t for _, t in chosen) and
+            more = [(f, s) for f, s in with_body if f.name in used and all(s is not t for _, t in chosen) and
                     called.search(self.code, *s.body)]
             chosen += more
             names = {f.name for f, _ in more}
