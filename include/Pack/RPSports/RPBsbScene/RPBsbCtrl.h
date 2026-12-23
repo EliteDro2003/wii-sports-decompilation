@@ -310,6 +310,7 @@ private:
 
     void ChooseCourse(RPBsbPitchParam* pParam);
     void ChooseType(RPBsbPitchParam* pParam);
+    void ChooseSpeed(RPBsbPitchParam* pParam);
     void ChooseCurve(RPBsbPitchParam* pParam) DECOMP_DONT_INLINE;
 
     RPBsbPitch CreateGuidePitch(const RPBsbPitchParam& rParam);
