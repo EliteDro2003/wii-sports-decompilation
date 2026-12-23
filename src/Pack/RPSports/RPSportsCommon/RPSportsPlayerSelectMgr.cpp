@@ -1122,6 +1122,8 @@ inline void RPSportsPlayerSelectMgr::PlaceWii(int direction) {
 // Also tried on 2026-12-23: s32 for i or group, the panes or the group declared at
 // the top or outside the loop, a second index, and separate expressions for the group
 // in the store and in the loop. An s32 group moves the offset to r26, not to r29.
+// Two match.py permute searches (about 11000 forms) only got from 20 to 16 lines,
+// with GetModelPane called through an extra inline.
 void RPSportsPlayerSelectMgr::PlaceMiis(int direction) {
     if (mTab == ETab_Wii) {
         PlaceWii(direction);
