@@ -172,6 +172,10 @@ public:
      * @brief Tests what the boxer is doing
      */
     BOOL IsAction(int action);
+    /**
+     * @brief Tests whether the current view is the one of this boxer
+     */
+    BOOL IsOwnView();
 
     /**
      * @brief Gets the arm of the hand that is used more (guess)

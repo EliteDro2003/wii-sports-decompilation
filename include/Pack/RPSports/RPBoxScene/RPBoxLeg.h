@@ -24,7 +24,9 @@ public:
     void SetGetUpRatio(f32 ratio);
 
 public:
-    char unk148[0x190 - 0x148];
+    char unk148[0x17C - 0x148];
+    RPUtlRigidCollider* mpRigid; // at 0x17C
+    char unk180[0x190 - 0x180];
     f32 unk190; // at 0x190
     char unk194[0x398 - 0x194];
 };

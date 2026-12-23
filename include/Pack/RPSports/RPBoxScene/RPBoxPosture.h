@@ -20,6 +20,11 @@ class RPBoxPosture {
 public:
     RPBoxPosture(RPBoxBoxer* pBoxer);
 
+    /**
+     * @brief Pushes the boxer away from the ropes (guess)
+     */
+    void Push(const RPBoxBoxer* pBoxer, const nw4r::math::VEC3* pPush);
+
     void SetBlendRatio(f32 ratio) {
         mBlendRatio = ratio;
     }
