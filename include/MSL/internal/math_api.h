@@ -5,6 +5,8 @@
 extern "C" {
 #endif
 
+int __signbitd(double);
+
 int __fpclassify(long double);
 int __fpclassifyd(double);
 int __fpclassifyf(float);

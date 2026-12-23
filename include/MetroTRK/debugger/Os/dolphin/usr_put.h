@@ -5,7 +5,8 @@
 extern "C" {
 #endif
 
-void usr_puts_serial(const char* msg);
+void usr_put_initialize(void);
+int usr_puts_serial(const char* msg);
 
 #ifdef __cplusplus
 }

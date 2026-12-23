@@ -501,7 +501,7 @@ runtime/global_destructor_chain.c:
 	.text       start:0x8008BE40 end:0x8008BEA0
 	.sbss       start:0x804DF328 end:0x804DF330
 
-runtime/NMWException.c:
+runtime/NMWException.cpp:
 	extab       start:0x800064E0 end:0x80006520
 	extabindex  start:0x80006B40 end:0x80006B70
 	.text       start:0x8008BEA0 end:0x8008C1D0

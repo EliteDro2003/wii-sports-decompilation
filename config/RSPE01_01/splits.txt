@@ -1441,7 +1441,7 @@ runtime/global_destructor_chain.c:
 	.text       start:0x800B1834 end:0x800B1894
 	.sbss       start:0x804BED58 end:0x804BED60
 
-runtime/NMWException.c:
+runtime/NMWException.cpp:
 	extab       start:0x80006568 end:0x800065A8
 	extabindex  start:0x80006CD4 end:0x80006D04
 	.text       start:0x800B1894 end:0x800B1BC4
@@ -1474,7 +1474,7 @@ MSL/alloc.c:
 	extabindex  start:0x80006D04 end:0x80006D28
 	.text       start:0x800B2414 end:0x800B2928
 	.rodata     start:0x8037B2E0 end:0x8037B2F8
-	.bss        start:0x8040B960 end:0x8040BC98
+	.bss        start:0x8040B960 end:0x8040B998
 	.sbss       start:0x804BED60 end:0x804BED68
 
 MSL/errno.c:
@@ -1485,17 +1485,23 @@ MSL/ansi_files.c:
 	extabindex  start:0x80006D28 end:0x80006D40
 	.text       start:0x800B2928 end:0x800B2A38
 	.data       start:0x80398798 end:0x803988D8
+	.bss        start:0x8040B998 end:0x8040BC98
 
 MSL/ansi_fp.c:
 	extab       start:0x800065D0 end:0x80006608
 	extabindex  start:0x80006D40 end:0x80006D94
 	.text       start:0x800B2A38 end:0x800B43A8
-	.rodata     start:0x8037B2F8 end:0x8037B8E0
+	.rodata     start:0x8037B2F8 end:0x8037B3D8
 	.data       start:0x803988D8 end:0x80398A40
-	.sdata2     start:0x804C0AD0 end:0x804C0B20
+	.sdata2     start:0x804C0AD0 end:0x804C0B08
+
+MSL/ctype.c:
+	.rodata     start:0x8037B3D8 end:0x8037B7D8
 
 MSL/locale.c:
+	.rodata     start:0x8037B7D8 end:0x8037B8E0
 	.data       start:0x80398A40 end:0x80398C38
+	.sdata2     start:0x804C0B08 end:0x804C0B20
 
 MSL/arith.c:
 	.text       start:0x800B43A8 end:0x800B43B8
@@ -1562,7 +1568,7 @@ MSL/scanf.c:
 	extabindex  start:0x80006E9C end:0x80006EC0
 	.text       start:0x800B76C8 end:0x800B8C34
 	.rodata     start:0x8037B910 end:0x8037B938
-	.data       start:0x80398E88 end:0x80399030
+	.data       start:0x80398E88 end:0x80398FA8
 
 MSL/string.c:
 	.text       start:0x800B8C34 end:0x800B8FA8
@@ -1581,6 +1587,7 @@ MSL/strtoul.c:
 	extab       start:0x800066E0 end:0x800066F0
 	extabindex  start:0x80006ED8 end:0x80006EF0
 	.text       start:0x800BA420 end:0x800BAD14
+	.data       start:0x80398FA8 end:0x80399030
 
 MSL/wmem.c:
 	.text       start:0x800BAD14 end:0x800BAD44
@@ -1785,7 +1792,7 @@ MetroTRK/debugger/Portable/string_TRK.c:
 	.text       start:0x800C3A90 end:0x800C3AAC
 
 MetroTRK/debugger/Processor/targimpl.c:
-	.text       start:0x800C3AAC end:0x800C54D0
+	.text       start:0x800C3AAC end:0x800C54C4
 	.rodata     start:0x8037C2E0 end:0x8037C368
 	.data       start:0x80399380 end:0x803993B0
 	.bss        start:0x8040D698 end:0x8040DC18

@@ -7,6 +7,7 @@ extern "C" {
 
 typedef enum {
     kUARTNoError = 0x0000,
+    kUARTFailed = -1, // the name is a guess
 } UARTError;
 
 #ifdef __cplusplus

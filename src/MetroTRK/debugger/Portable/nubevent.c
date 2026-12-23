@@ -12,7 +12,7 @@ typedef struct TRKEventQueue {
 
 TRKEventQueue gTRKEventQueue;
 
-DSError TRKInitializeEventQueue(TRKEvent* event) {
+DSError TRKInitializeEventQueue(void) {
     TRKInitializeMutex(&gTRKEventQueue.mutex);
     TRKAcquireMutex(&gTRKEventQueue.mutex);
 

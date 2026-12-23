@@ -15,22 +15,24 @@ typedef struct lconv {
     char* mon_grouping;      // at 0x18
     char* positive_sign;     // at 0x1C
     char* negative_sign;     // at 0x20
-    char int_frac_digits;    // at 0x24
-    char frac_digits;        // at 0x25
-    char p_cs_precedes;      // at 0x26
-    char p_sep_by_space;     // at 0x27
-    char n_cs_precedes;      // at 0x28
-    char n_sep_by_space;     // at 0x29
-    char p_sign_posn;        // at 0x2A
-    char n_sign_posn;        // at 0x2B
+    char frac_digits;        // at 0x24
+    char p_cs_precedes;      // at 0x25
+    char p_sep_by_space;     // at 0x26
+    char n_cs_precedes;      // at 0x27
+    char n_sep_by_space;     // at 0x28
+    char p_sign_posn;        // at 0x29
+    char n_sign_posn;        // at 0x2A
     char* int_curr_symbol;   // at 0x2C
-    char int_p_cs_precedes;  // at 0x30
-    char int_n_cs_precedes;  // at 0x31
-    char int_p_sep_by_space; // at 0x32
-    char int_n_sep_by_space; // at 0x33
-    char int_p_sign_posn;    // at 0x34
-    char int_n_sign_posn;    // at 0x35
+    char int_frac_digits;    // at 0x30
+    char int_p_cs_precedes;  // at 0x31
+    char int_n_cs_precedes;  // at 0x32
+    char int_p_sep_by_space; // at 0x33
+    char int_n_sep_by_space; // at 0x34
+    char int_p_sign_posn;    // at 0x35
+    char int_n_sign_posn;    // at 0x36
 } lconv;
+
+extern lconv __lconv;
 
 #ifdef __cplusplus
 }
