@@ -4328,8 +4328,6 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) const {
     CalcGuardPos(&pPose->pos, &tilt);
 }
 
-// TODO: Mostly float registers differ, from the first curve to dir. 40 forms tried
-// (locals of the tilt, helpers for the sign, order of the locals).
 void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     nw4r::math::VEC3 pos(mShoulderPos.x, mGuardPos.y, mGuardPos.z);
@@ -4339,8 +4337,8 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     nw4r::math::VEC3 axisZ;
     RPBoxMtxGetAxes(&pBoxer->mMtx, &axisX, &axisY, &axisZ);
 
-    // Not used, but the original reads it
-    f32 sign = gRPBoxSideSigns[mSide];
+    // The sign is not used. The local is needed again below for the front
+    f32 value = gRPBoxSideSigns[mSide];
     nw4r::math::VEC3 dir;
     nw4r::math::VEC3 tilt(
         gRPBoxSideSigns[mSide] *
@@ -4353,13 +4351,13 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     f32 leanX = GetSign(pWeave->mLean.x) *
                 sPunchLeanCurve.Get(nw4r::math::FAbs(pWeave->mLean.x));
 
-    f32 front = tilt.z * pBoxer->unk2B8.z + 100.0f;
+    value = tilt.z * pBoxer->unk2B8.z + 100.0f;
     f32 height = tilt.y > 0.0f ? sPunchUpCurve.Get(tilt.y)
                                : -sPunchDownCurve.Get(-mTilt.y);
     nw4r::math::VEC3 offset(
         tilt.x * pBoxer->unk2B8.x +
             leanX * (mSide == leanSide ? sLeanReach[0] : sLeanReach[1]),
-        pBoxer->unk2B8.y * height + pBoxer->unk2D0, front);
+        pBoxer->unk2B8.y * height + pBoxer->unk2D0, value);
 
     dir.x = axisX.x * offset.x + axisY.x * offset.y + axisZ.x * offset.z;
     dir.y = axisX.y * offset.x + axisY.y * offset.y + axisZ.y * offset.z;
