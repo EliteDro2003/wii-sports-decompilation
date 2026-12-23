@@ -166,6 +166,10 @@ public:
     u16 GetHeight() const {
         return static_cast<u16>(GetSize().y);
     }
+    // NOTE: Name is a guess (RPGolDrawManager).
+    void SetHeight(u16 height) {
+        SetSizeY(height);
+    }
     void SetSizeY(f32 sizeY) {
 #line 123
         EGG_ASSERT(sizeY >= 0.f);

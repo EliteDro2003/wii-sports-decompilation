@@ -101,6 +101,12 @@ public:
         mPosition.x = x;
     }
 
+    // NOTE: Name is a guess (RPGolDrawManager).
+    void SetPositionY(f32 y) {
+        mFlags |= FLAG_DIRTY;
+        mPosition.y = y;
+    }
+
     // NOTE: Name is a guess (RPSportsKokeshiMgr).
     void SetAlignEfb() {
         mFlags |= FLAG_DIRTY | FLAG_ALIGN_EFB_POS | FLAG_ALIGN_EFB_SIZE;
