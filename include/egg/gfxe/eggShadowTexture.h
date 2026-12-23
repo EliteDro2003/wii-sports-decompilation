@@ -54,10 +54,6 @@ public:
     static void BeginDrawQuad(Blend blend);
     void DrawQuad(const nw4r::math::MTX34& rMtx, const GXColor& rColor) const;
 
-    bool IsEnableDraw() const {
-        return (SHORT_0x70 & cFlag_Enable) && !(SHORT_0x70 & cFlag_Drawn);
-    }
-
     // Temporary names, needed for regalloc
     void SetCapTexture0(CapTexture* pCapTexture) {
         POST_EFF_0xE4->setCapTexture(pCapTexture);

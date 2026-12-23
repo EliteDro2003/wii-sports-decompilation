@@ -195,7 +195,7 @@ void ShadowTexture::DrawShape() {
     int count_calc = 0;
     int count_draw = 0;
 
-    u8* pStart = G3DUtility::getTempMemCurrent();
+    void* pStart = G3DUtility::getTempMemCurrent();
 
     for (int i = 0; i < m_mdlNum; i++) {
         ModelEx* pModel = m_mdlList[i].pModel;
@@ -249,7 +249,9 @@ void ShadowTexture::DrawShape() {
 
 void ShadowTexture::Draw(Screen* pScreen, bool alpha, bool clearEfb,
                          bool clearCapture) {
-    if (!IsEnableDraw()) {
+    const bool enable =
+        (SHORT_0x70 & cFlag_Enable) && !(SHORT_0x70 & cFlag_Drawn);
+    if (!enable) {
         return;
     }
 
