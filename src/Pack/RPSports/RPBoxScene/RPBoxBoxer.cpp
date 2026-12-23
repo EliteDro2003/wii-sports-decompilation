@@ -2786,8 +2786,18 @@ void RPBoxBody::ClearHit() {
 
 void RPBoxBody::CalcSpring() {}
 
-// TODO: 18 instructions differ, a swap of two registers in the last loop.
-// 15 forms tried (getters, locals, pointer loop, type of the counter).
+inline void RPBoxBody::CalcColliders() {
+    for (int i = 0; i < COLLIDER_MAX; i++) {
+        nw4r::math::VEC3 center(0.0f, i == 0 ? mChestY : mHipY, 0.0f);
+        if (i == 0) {
+            PSMTXMultVec(unk1A8, center, center);
+        }
+        PSMTXMultVec(mMtx, center, center);
+        mpColliders[i]->SetPos(center);
+        mpColliders[i]->SetRadius(mColliderRadius);
+    }
+}
+
 void RPBoxBody::CalcPose() {
     RPBoxBodyPart::CalcPose();
 
@@ -2825,15 +2835,7 @@ void RPBoxBody::CalcPose() {
     CalcFront();
 
     mpRigid->UpdateSpheres(mMtx);
-    for (int i = 0; i < COLLIDER_MAX; i++) {
-        nw4r::math::VEC3 center(0.0f, i == 0 ? mChestY : mHipY, 0.0f);
-        if (i == 0) {
-            PSMTXMultVec(unk1A8, center, center);
-        }
-        PSMTXMultVec(mMtx, center, center);
-        mpColliders[i]->SetPos(center);
-        mpColliders[i]->SetRadius(mColliderRadius);
-    }
+    CalcColliders();
 }
 
 void RPBoxBody::ApplyCollision() {

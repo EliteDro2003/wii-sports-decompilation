@@ -897,6 +897,10 @@ public:
          */
         void CalcWaist();
         /**
+         * @brief Moves the colliders of the chest and the hips (guess)
+         */
+        inline void CalcColliders();
+        /**
          * @brief Calculates unk374 and unk3A4 from the lean of the boxer
          */
         void CalcFront();
