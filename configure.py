@@ -1641,7 +1641,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsSequenceRenzoku.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsSequenceManager.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsSequenceNeraiuchi.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsSequenceVs.cpp"),
+            Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsSequenceVs.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsSequenceSelect.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsRuleKabeuchi.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsSequenceKabeuchi.cpp"),
