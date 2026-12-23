@@ -2,6 +2,8 @@
 #define RP_SPORTS_GOL_LAYOUT_ARG_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPSports/RPSportsCommon/RPSportsLayoutBase.h>
+
 //! @addtogroup rp_gol
 //! @{
 
@@ -10,9 +12,37 @@
 
 /**
  * @brief Values that the golf layouts show
+ * @details The first part is the same structure that Bowling and the layouts
+ * in RPSportsCommon use.
  */
-class RPGolLayoutArg {
+class RPGolLayoutArg : public RPSportsLayoutArg {
 public:
+    static const int PLAYER_MAX = 4;
+    static const int HOLE_MAX = 9;
+    static const int SHOT_MAX = 10;
+
+    /**
+     * @brief What the ball counter and the distance line show
+     */
+    enum EMode {
+        EMode_Hole,    //!< Distance to the hole, in whole units
+        EMode_Green,   //!< Distance to the hole, with a decimal
+        EMode_Target,  //!< Five balls, no distance
+        EMode_HoleInfo //!< Number and par of the hole, no balls
+    };
+
+    //! Results from here on are names (albatross, eagle...), not numbers
+    static const int RESULT_NAME = 1000;
+
+public:
+    RPGolLayoutArg()
+        : mIsWindChanged(false),
+          mPadFrame(1),
+          mIsWindVisible(true),
+          mIsContour(false),
+          mExplainAnm(0),
+          mIsMapVisible(true) {}
+
     /**
      * @brief Gets the wind speed, in the unit of the region
      */
@@ -33,15 +63,44 @@ public:
      */
     int SetShotDistance(f32 dist);
 
-private:
-    // TODO: not mapped yet. The meaning of the four values is a guess.
-    char unk0[0x4C];         // at 0x0
-    f32 mWindSpeed;          // at 0x4C
-    f32 mPinDistance;        // at 0x50
-    f32 mShotDistance;       // at 0x54
-    char unk58[0x68 - 0x58]; // at 0x58
-    bool mIsFeet;            // at 0x68
-    char unk69[0xD0 - 0x69]; // at 0x69
+    int GetMode() const {
+        return mMode;
+    }
+    int GetLie() const {
+        return mLie;
+    }
+
+public:
+    int mMode;                         // at 0x34, see EMode
+    bool mIsHideMap;                   // at 0x38
+    int mClub;                         // at 0x3C
+    u8 mSide;                          // at 0x40, 0 or 1 by the player's hand
+    u8 mBalls[SHOT_MAX];               // at 0x41
+    f32 mWindSpeed;                    // at 0x4C
+    f32 mPinDistance;                  // at 0x50
+    f32 mShotDistance;                 // at 0x54
+    int mResult;                       // at 0x58
+    int mHoleNo;                       // at 0x5C
+    int mPar;                          // at 0x60
+    int mTargetPoint;                  // at 0x64
+    bool mIsFeet;                      // at 0x68
+    int mShotNo;                       // at 0x6C
+    int mStartPoint;                   // at 0x70
+    int mGiveUpScore;                  // at 0x74
+    bool mIsTryAgain;                  // at 0x78
+    int mLie;                          // at 0x7C
+    bool mIsOutOfRange;                // at 0x80
+    u8 mPars[HOLE_MAX];                // at 0x81
+    int mHoleNum;                      // at 0x8C
+    u8 mScores[PLAYER_MAX][HOLE_MAX];  // at 0x90
+    bool mIsAButton;                   // at 0xB4
+    int mStartHole;                    // at 0xB8
+    bool mIsWindChanged;               // at 0xBC
+    int mPadFrame;                     // at 0xC0
+    bool mIsWindVisible;               // at 0xC4
+    bool mIsContour;                   // at 0xC5
+    int mExplainAnm;                   // at 0xC8
+    bool mIsMapVisible;                // at 0xCC
 };
 
 //! @}
