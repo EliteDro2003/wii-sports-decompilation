@@ -1,3 +1,9 @@
+// The order of the assert strings of these headers depends on this order
+#include <egg/gfxe/eggModelEx.h>
+
+#include <egg/gfxe/eggAnalizeDL.h>
+#include <egg/gfxe/eggG3DUtility.h>
+
 #include <egg/gfxe.h>
 #include <egg/prim.h>
 
@@ -414,8 +420,26 @@ void ModelEx::drawShapeDirectly(u32 drawFlag, bool opa, bool xlu,
     sDrawFlag = cDrawShape_None;
 }
 
-DECOMP_FORCEACTIVE(eggModelEx_cpp_3,
-                  "type < cSearchType_Max");
+// NOTE: The linker removed this function. Its table and its assert string are
+// still there. The name of the function is a guess.
+u16 ModelEx::searchString(SearchType type, const char* pName,
+                          StringSearchResult* pResultSet, u32 resultNum) const {
+    typedef u16 (*SearchFunc)(const nw4r::g3d::ResMdl mdl, const char* pName,
+                              StringSearchResult* pResultSet, u32 resultNum);
+
+    static const SearchFunc SEARCH_FUNCS[] = {
+        G3DUtility::searchStringResNode, G3DUtility::searchStringResMat,
+        G3DUtility::searchStringResTexPlttInfo};
+
+    EGG_ASSERT(type < cSearchType_Max);
+
+    if (getScnMdlSimple() == NULL) {
+        return 0;
+    }
+
+    return SEARCH_FUNCS[type](getScnMdlSimple()->GetResMdl(), pName, pResultSet,
+                              resultNum);
+}
 
 u16 ModelEx::replaceTexture(const char* pName, const GXTexObj& rTexObj,
                             bool saveFilterWrap,

@@ -1058,13 +1058,14 @@ egg/gfxe/eggModelBoundingInfo.cpp:
 	.text       start:0x80093C98 end:0x80094C58
 	.rodata     start:0x803798F8 end:0x80379970
 	.data       start:0x80397B28 end:0x80397B78
+	.sdata      start:0x804BD4C0 end:0x804BD4D8
 	.sdata2     start:0x804C0778 end:0x804C0788
 
 egg/gfxe/eggModelEx.cpp:
 	.text       start:0x80094C58 end:0x80096550
 	.rodata     start:0x80379970 end:0x80379AD8
 	.data       start:0x80397B78 end:0x80397C30
-	.sdata      start:0x804BD4C0 end:0x804BD4E8
+	.sdata      start:0x804BD4D8 end:0x804BD4E8
 
 egg/gfxe/eggModelSnapshot.cpp:
 	.text       start:0x80096550 end:0x800969F4
