@@ -183,7 +183,7 @@ public:
      * @param view View of the player
      * @param result 1 = win, 0 = tie, -1 = lose
      */
-    void StartTextResult(int view, int result);
+    void StartTextResult(int view, int result, bool sound);
 
 protected:
     State mIntroState;                // at 0x2C

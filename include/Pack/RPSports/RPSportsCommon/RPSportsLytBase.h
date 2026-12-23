@@ -37,7 +37,7 @@ protected:
      */
     void PlayAnm(u16 anm, u16 pane) {
         mpLayout->unbindAnmObj(mppAnms[anm]);
-        mppAnms[anm]->setPlayMode(RPSysFrameCtrl::EPlayMode_OneTime);
+        mppAnms[anm]->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
         mppAnms[anm]->setRate(1.0f);
         mppAnms[anm]->play();
         RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
