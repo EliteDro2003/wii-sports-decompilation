@@ -39,13 +39,14 @@ public:
     /**
      * @brief Tests whether the ball leaves the area that the camera can show
      */
-    BOOL IsBallAway() const;
+    BOOL IsBallAway();
 
 private:
     /**
      * @brief Gets how close the ball is to the edge of the screen (0-1)
      */
-    f32 GetEdgeRate() const;
+    // NOTE: The compiler would inline this into Calc
+    f32 GetEdgeRate() DECOMP_DONT_INLINE;
 
     RPGolVec3 mTarget;       // at 0x48
     RPGolVec3 mTargetVel;    // at 0x54
