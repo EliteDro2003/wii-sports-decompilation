@@ -134,6 +134,9 @@ public:
     void SetScale(const RPGolVec3& rScale) {
         mScale = rScale;
     }
+    void SetScale(f32 scale) {
+        mScale.x = mScale.y = mScale.z = scale;
+    }
 
     // NOTE: Names are guesses (RPGolAvatar)
     void SetTransform(const RPGolDir& rDir, const RPGolVec3& rPos) {
