@@ -32,6 +32,14 @@ public:
         return unk7C == mScore + 2;
     }
 
+    // NOTE: The accessors have no symbols, but some code only matches with them
+    const RPGolVec2& GetShotDir() const {
+        return mShotDir;
+    }
+    const RPGolVec3& GetBallPos() const {
+        return mBallPos;
+    }
+
 public:
     // TODO: not mapped yet
     char unk4[0x37 - 0x4]; // at 0x4
