@@ -204,10 +204,6 @@ void RPSportsUtlModelRigid::UpdateMtx() {
     Transpose(&mInvMtx, &mMtx);
 }
 
-// TODO: The original enters the loop with a branch to the test at its end and
-// loads the constants before it. Ours tests num first (8 bytes more). Tried:
-// while, !=, u32, counting down, a break in the body, continue, indexing instead
-// of the two pointers, and the parameter as the pointer.
 void RPSportsUtlModelRigid::Collide(int num,
                                     const RPSportsUtlModelRigidContact* pContacts,
                                     EGG::Vector3f* pResponse,
@@ -223,7 +219,8 @@ void RPSportsUtlModelRigid::Collide(int num,
     for (int i = 0; i < num; i++) {
         mpPair0->Extend(pContact->normal * pContact->depth);
 
-        if (AsVec(mVec1C).dot(pContact->normal) < zero) {
+        // NOTE: Not AsVec, which makes MWCC test num before it enters the loop
+        if (static_cast<EGG::Vector3f&>(mVec1C).dot(pContact->normal) < zero) {
             EGG::Vector3f linVel(EGG::Vector3f::zero);
             EGG::Vector3f angVel(EGG::Vector3f::zero);
             EGG::Plane3f plane(pContact->normal, EGG::Vector3f::zero);
