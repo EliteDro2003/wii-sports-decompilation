@@ -420,9 +420,16 @@ class Check:
 
     def _apply(self, it: Item) -> bytes:
         out = bytearray(self.elf.data(it.sym.shndx)[it.start:it.start + it.size])
+        unused = it.pinned and all(s.name in self.lost for s in it.aliases)
         for r in it.relocs:
             o, t = r.offset - it.start, self._address(r)
             name = self.elf.syms[r.sym].name
+            if unused and name in self.lost and r.type == R_ADDR32:
+                # A weak copy that only keeps its space: the linker leaves its
+                # references to other dropped weak symbols at zero (seen in the
+                # vtable of RPUtlSequenceStateBase in RPBsbSequenceManager)
+                struct.pack_into(">I", out, o, 0)
+                continue
             if t is None and it.addr is not None and LINKER_SYMBOL.search(name):
                 # Only the linker knows this address: take the original's word
                 out[o & ~3:(o & ~3) + 4] = self.p.dol.read(it.addr + (o & ~3), 4) or bytes(4)
