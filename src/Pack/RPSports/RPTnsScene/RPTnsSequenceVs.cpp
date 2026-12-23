@@ -502,17 +502,31 @@ void RPTnsSequenceVs::GameSet::Calc() {
     SetNextPhase(EPhase_Result);
 }
 
-// TODO: Only registers differ (58 lines). The original has pMain in r25, pScene
-// in r27 and isDone in r26; here they are in r27, r26 and r25. Tried without
-// effect: the loop body or the whole block in an inline function, other
-// declaration orders, and other forms of the winner test. The end of the loop body
-// (from "int winner") in an inline function gives 50 lines and the right scratch
-// registers, but pMain, pScene and isDone still rotate.
+/**
+ * @brief Remembers that a player's team won against the strongest CPU
+ *
+ * NOTE: This helper is a guess. It gives the end of the loop in Result::Calc its
+ * registers.
+ */
+static inline void CheckDefeatChampion(RPSportsPlayer* pSportsPlayer,
+                                       RPTnsPlayer* pOpponent0,
+                                       RPTnsPlayer* pOpponent1, int team,
+                                       int winner) {
+    if (team == winner) {
+        int id0 = pOpponent0->mpData->mCpuId;
+        int id1 = pOpponent1->mpData->mCpuId;
+        if (id0 == 0 || id1 == 0) {
+            pSportsPlayer->SetDefeatChampion();
+        }
+    }
+}
+
 /**
  * @brief Updates the players and starts the results
  */
 void RPTnsSequenceVs::Result::Calc() {
-    RPTnsMain* pMain = RPTnsMain::GetInstance();
+    // NOTE: The const fixes the registers of pMain, pScene and isDone
+    RPTnsMain* const pMain = RPTnsMain::GetInstance();
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
 
@@ -562,7 +576,7 @@ void RPTnsSequenceVs::Result::Calc() {
                 continue;
             }
 
-            int channel = pPlayer->mpData->mChannel;
+            int channel = pPlayer->mpData->GetChannel();
             if (isDone[channel]) {
                 continue;
             }
@@ -572,7 +586,7 @@ void RPTnsSequenceVs::Result::Calc() {
             f32 skill = pPlayer->mpData->mSkill;
             if (pPlayer->GetPlayerXor2()->mCtrlKind ==
                     RPTnsPlayerManager::ECtrl_Player &&
-                channel != pPlayer->GetPlayerXor2()->mpData->mChannel) {
+                channel != pPlayer->GetPlayerXor2()->mpData->GetChannel()) {
                 if (pScene->GetLytSkillGraph()->GetSkillLevel(channel) >
                     skill) {
                     skill = pScene->GetLytSkillGraph()->GetSkillLevel(channel);
@@ -586,15 +600,9 @@ void RPTnsSequenceVs::Result::Calc() {
                 RPSportsPlayerMgr::GetInstance()->GetPlayer(channel);
             pSportsPlayer->AddStandardPlayCount(static_cast<u16>(gameNum));
 
-            int winner =
-                pMain->GetSequenceManager()->GetRuleMatch()->GetWinner();
-            if (pPlayer->GetTeam() == winner) {
-                int id0 = pOpponent0->mpData->mCpuId;
-                int id1 = pOpponent1->mpData->mCpuId;
-                if (id0 == 0 || id1 == 0) {
-                    pSportsPlayer->SetDefeatChampion();
-                }
-            }
+            CheckDefeatChampion(
+                pSportsPlayer, pOpponent0, pOpponent1, pPlayer->GetTeam(),
+                pMain->GetSequenceManager()->GetRuleMatch()->GetWinner());
         } while (--i >= 0);
 
         pScene->StartNormalResult();
