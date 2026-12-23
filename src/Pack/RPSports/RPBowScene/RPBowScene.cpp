@@ -632,6 +632,10 @@ void RPBowScene::OnReset() {
             // of the test, the getter and the two setters gave nothing else.
             // A later round of 50: the mode in a local, tested with "== 0" and
             // "else if != 0", fixes every register but leaves one extra beq.
+            // It matches with a store that does nothing: "s32 mode = GetMode();"
+            // and "mIsTraining = mode;" right before "mIsTraining = true;". So
+            // the original used the mode once more in one of the branches. 70
+            // more forms and a search found no form without such a store.
             if (RPSportsStaticMem::instance()->GetMode() == 0) {
                 mIsTraining = true;
             } else {
