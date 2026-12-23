@@ -52,7 +52,7 @@ struct RPBsbPitchParam {
     f32 speed;               // at 0x0, from 0 to 1
     int type;                // at 0x4
     int course;              // at 0x8
-    bool isBatterLeftHanded; // at 0xC
+    u8 isBatterLeftHanded;   // at 0xC
     bool isLeftHanded;       // at 0xD
     bool isSideThrow;        // at 0xE
     f32 curve;               // at 0x10, extra curve in percent
@@ -77,7 +77,7 @@ public:
           mIsMistake(false),
           mTimer(0.0f) {}
 
-    virtual ~RPBsbCtrl() {} // at 0x8
+    virtual ~RPBsbCtrl();   // at 0x8
     virtual void Reset();   // at 0xC
 
     virtual void Calc(f32 step) = 0;      // at 0x10
