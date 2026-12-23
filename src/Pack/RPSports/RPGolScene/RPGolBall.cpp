@@ -1113,13 +1113,6 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
     }
 }
 
-// NOTE: Not matching. The original passes both colors in one stack slot, and
-// this version uses two. Tried const, reference and scoped colors, one or two
-/// copies of WHITE, a loop and inline helpers. With both cones in one inline
-// function the first copy gets the right slot, but the second one still has its
-// own.
-// About 45 more forms: loops over both passes (never unrolled), nested inlines,
-// getters that return the color, and one assigned color.
 void RPGolBall::DrawShadow() {
     nw4r::math::MTX34 mtx;
     RPGolUtlMtx2::MakeFlipMtx(*mpPos, &mtx, 500.0f, 1.0f);
@@ -1128,12 +1121,11 @@ void RPGolBall::DrawShadow() {
     GXSetZMode(GX_TRUE, GX_GEQUAL, GX_FALSE);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_NOOP);
     GXSetCullMode(GX_CULL_FRONT);
-    GXColor color = EGG::DrawGX::WHITE;
-    EGG::DrawGX::DrawCornY(EGG::DrawGX::CIRCLE_32, mtx, color);
+    EGG::DrawGX::DrawCornY(EGG::DrawGX::CIRCLE_32, mtx);
 
     GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ONE, GX_BL_ONE, GX_LO_NOOP);
     GXSetCullMode(GX_CULL_BACK);
-    EGG::DrawGX::DrawCornY(EGG::DrawGX::CIRCLE_32, mtx, color);
+    EGG::DrawGX::DrawCornY(EGG::DrawGX::CIRCLE_32, mtx);
 }
 
 f32 RPGolBall::fn_8029792C() {

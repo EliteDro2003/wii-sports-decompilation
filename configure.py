@@ -1753,7 +1753,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolTree.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolTreeWater.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolTee.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolBall.cpp"),
+            Object(Matching, "Pack/RPSports/RPGolScene/RPGolBall.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolBallManager.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolCameraBase.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolCameraShot.cpp"),

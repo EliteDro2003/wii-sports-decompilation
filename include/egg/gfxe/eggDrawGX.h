@@ -124,7 +124,7 @@ public:
     static void DrawCircle2D(Circle circle, f32 x, f32 y, f32 radius,
                              GXColor color);
     static void DrawCornY(Circle circle, const nw4r::math::MTX34& rMtx,
-                          GXColor color);
+                          GXColor color = WHITE);
     static void DrawPolygon(const nw4r::math::VEC3& rP0,
                             const nw4r::math::VEC3& rP1,
                             const nw4r::math::VEC3& rP2, GXColor color);
