@@ -1331,7 +1331,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPGraphics/RPGrpFog.cpp"),
             Object(Matching, "Pack/RPGraphics/RPGrpRenderer.cpp"),
             Object(Matching, "Pack/RPGraphics/RPGrpScreen.cpp"),
-            Object(NonMatching, "Pack/RPGraphics/RPGrpView.cpp"),
+            Object(Matching, "Pack/RPGraphics/RPGrpView.cpp"),
             Object(Matching, "Pack/RPGraphics/RPGrpViewRender2D.cpp"),
             Object(Matching, "Pack/RPGraphics/RPGrpViewRender3D.cpp"),
             Object(Matching, "Pack/RPGraphics/RPGrpModelScene.cpp"),
