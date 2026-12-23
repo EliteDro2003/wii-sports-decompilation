@@ -8,19 +8,19 @@
 // How often to look for an answer
 #define kPollCount 79999980
 
-DSError TRKSuppAccessFile(u32 handle, u8* data, size_t* count, u32* ioResult,
+DSError TRKSuppAccessFile(u32 handle, u8* data, size_t* count, TRKIOResult* ioResult,
                           BOOL wait, BOOL read) {
-    TRKPacket packet;
+    u16 replyLength;
+    TRKMessageBuffer* replyBuf;
+    u32 replyResult;
     int replyId;
     int id;
-    TRKMessageBuffer* buf;
+    DSError err;
+    TRKPacket packet;
     u32 length;
     u32 done;
     BOOL stop;
-    TRKMessageBuffer* replyBuf;
-    DSError err;
-    u8 replyResult;
-    u16 replyLength;
+    TRKMessageBuffer* buf;
 
     if (data == NULL || *count == 0) {
         return kInvalidParameter;
@@ -57,14 +57,14 @@ DSError TRKSuppAccessFile(u32 handle, u8* data, size_t* count, u32* ioResult,
             if (wait) {
                 BOOL fromConsole = read && handle == 0;
 
-                err = TRKRequestSend(buf, &replyId, 5, 3, !fromConsole);
+                err = TRKRequestSend(buf, &replyId, read ? 5 : 5, 3, fromConsole == FALSE);
 
                 if (err == kNoError) {
                     replyBuf = TRKGetBuffer(replyId);
                 }
 
                 replyResult =
-                    TRKMessageBufferGet(replyBuf, TRKPacket, 0).u.file.result;
+                    (u8)TRKMessageBufferGet(replyBuf, TRKPacket, 0).u.file.result;
                 replyLength = TRKMessageBufferGet(replyBuf, TRKPacket, 0)
                                   .u.file.dataLength;
 
@@ -136,7 +136,7 @@ DSError TRKRequestSend(TRKMessageBuffer* buf, int* replyId, u32 minLength,
 
                 command = TRKMessageBufferGet(replyBuf, TRKPacket, 0).command;
 
-                if (command >= kDSReply) {
+                if ((u32)command >= kDSReply) {
                     break;
                 }
 
@@ -177,7 +177,7 @@ DSError TRKRequestSend(TRKMessageBuffer* buf, int* replyId, u32 minLength,
 }
 
 DSError HandleOpenFileSupportRequest(const char* path, u8 mode, u32* handle,
-                                     u32* ioResult) {
+                                     TRKIOResult* ioResult) {
     TRKPacket packet;
     int replyId;
     int id;
@@ -218,7 +218,7 @@ DSError HandleOpenFileSupportRequest(const char* path, u8 mode, u32* handle,
     return err;
 }
 
-DSError HandleCloseFileSupportRequest(u32 handle, u32* ioResult) {
+DSError HandleCloseFileSupportRequest(u32 handle, TRKIOResult* ioResult) {
     TRKPacket packet;
     int replyId;
     int id;
@@ -259,7 +259,7 @@ DSError HandleCloseFileSupportRequest(u32 handle, u32* ioResult) {
 }
 
 DSError HandlePositionFileSupportRequest(u32 handle, u32* position, u8 mode,
-                                         u32* ioResult) {
+                                         TRKIOResult* ioResult) {
     TRKPacket packet;
     int replyId;
     int id;

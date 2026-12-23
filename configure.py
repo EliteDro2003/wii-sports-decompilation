@@ -979,7 +979,7 @@ config.libs = [
             Object(Matching, "MetroTRK/debugger/Portable/serpoll.c"),
             Object(Matching, "MetroTRK/debugger/Os/dolphin/usr_put.c"),
             Object(Matching, "MetroTRK/debugger/Portable/dispatch.c"),
-            Object(NonMatching, "MetroTRK/debugger/Portable/msghndlr.c"),
+            Object(NonMatching, "MetroTRK/debugger/Portable/msghndlr.c", extra_cflags=["-sdata2 0", '-pragma "pool_strings off"']),
             Object(NonMatching, "MetroTRK/debugger/Portable/support.c"),
             Object(Matching, "MetroTRK/debugger/Portable/mutex_TRK.c"),
             Object(Matching, "MetroTRK/debugger/Portable/notify.c"),

@@ -7,7 +7,7 @@ int __read_console(u32 handle, char* buffer, size_t* count, void* ref) {
 #pragma unused(handle)
 #pragma unused(ref)
     size_t n;
-    u32 result;
+    TRKIOResult result;
 
     if (!GetUseSerialIO()) {
         return __io_error;
@@ -36,7 +36,7 @@ int __TRK_write_console(u32 handle, char* buffer, size_t* count, void* ref) {
 #pragma unused(handle)
 #pragma unused(ref)
     size_t n;
-    u32 result;
+    TRKIOResult result;
 
     if (!GetUseSerialIO()) {
         return __io_error;
