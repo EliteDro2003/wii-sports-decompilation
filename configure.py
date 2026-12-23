@@ -918,7 +918,7 @@ config.libs = [
             Object(NonMatching, "MSL/wprintf.c"),
             Object(Matching, "MSL/wstring.c"),
             Object(Matching, "MSL/wchar_io.c"),
-            Object(NonMatching, "MSL/uart_console_io_gcn.c"),
+            Object(Matching, "MSL/uart_console_io_gcn.c"),
             Object(Matching, "MSL/abort_exit_ppc_eabi.c"),
             Object(Matching, "MSL/math_sun.c"),
             Object(Matching, "MSL/math_float.c"),
