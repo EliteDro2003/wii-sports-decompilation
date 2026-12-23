@@ -801,7 +801,7 @@ config.libs = [
             Object(Matching, "egg/gfxe/eggPostEffectBase.cpp"),
             Object(Matching, "egg/gfxe/eggPostEffectBlur.cpp"),
             Object(Matching, "egg/gfxe/eggPostEffectBlurGather.cpp"),
-            Object(NonMatching, "egg/gfxe/eggPostEffectBlurSimple.cpp"),
+            Object(Matching, "egg/gfxe/eggPostEffectBlurSimple.cpp"),
             Object(Matching, "egg/gfxe/eggPostEffectHDR.cpp"),
             Object(NonMatching, "egg/gfxe/eggPostEffectMask.cpp"),
             Object(Matching, "egg/gfxe/eggPostEffectSimple.cpp"),
