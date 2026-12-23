@@ -268,28 +268,33 @@ static const char* parse_format(const char* format, ScanFormat* out) {
 
 int __sformatter(__ReadProc read, void* arg, const char* format, va_list args,
                  BOOL secure) {
-    BOOL failed = FALSE;
-    int length;
-    int numRead = 0;
-    int numAssigned = 0;
-    char* start;
-    int numConverted = 0;
     int c;
+    int numRead;
+    int numAssigned;
+    int numConverted;
+    int received;
     const char* s = format;
-    char ch;
     long value;
     u32 uvalue;
+    int length;
     char* dst;
+    s64 llvalue = 0;
+    u64 ullvalue;
+    char* start;
+    int base;
     BOOL negative;
+    BOOL overflow;
+    long double real;
+    char ch;
     BOOL fits;
     u32 maxLength;
-    int base;
-    s64 llvalue = 0;
-    int received;
-    BOOL overflow;
-    u64 ullvalue;
-    long double real;
+    BOOL failed;
     ScanFormat f;
+
+    failed = FALSE;
+    numRead = 0;
+    numAssigned = 0;
+    numConverted = 0;
 
     while ((c = *s) != '\0') {
         if (isspace(c)) {
