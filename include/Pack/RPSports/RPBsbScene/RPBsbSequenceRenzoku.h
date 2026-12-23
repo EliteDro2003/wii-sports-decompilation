@@ -68,7 +68,9 @@ private:
      *
      * @param combo Hits in a row, or a negative value for a miss
      */
-    void StartComboSound(int combo);
+    void StartComboSound(int combo) DECOMP_DONT_INLINE;
+
+    f32 GetMissRate() const;
 
 private:
     RenzokuState mSetupState;     // at 0x144
