@@ -12,6 +12,13 @@ static nw4r::math::VEC2 sDefaultVec2A(1000.0f, 1000.0f);
 static nw4r::math::VEC2 sDefaultVec2B(1.0f, 1.0f);
 static nw4r::math::VEC3 sDefaultVec3(100.0f, 100.0f, 0.0f);
 
+// Not in the final game (stripped by the linker), but needed to put 1.0f before
+// 1000.0f in .sdata2. The name and body are guesses.
+void RPUtlLytFrameCursorCircleStripped(nw4r::math::VEC2* pScale) {
+    pScale->x = 1.0f;
+    pScale->y = 1.0f;
+}
+
 void RPUtlLytFrameCursorCircle::Load(EGG::Archive* pArchive) {
     fn_801C4034(pArchive, "cCursorCircle.arc", mpAccessor);
 
@@ -308,4 +315,18 @@ u8 RPUtlLytFrameCursorCircle::CalcAlpha() {
     }
 
     return 255;
+}
+
+// Not in the final game (stripped by the linker), but needed to order the
+// constants. The body is that of RPUtlLytFrameCursor::GetTargetScreenPos.
+EGG::Vector2f RPUtlLytFrameCursorCircle::GetTargetScreenPos() {
+    EGG::Vector2f pos(0.0f, 0.0f);
+
+    Target target = mTargets[1];
+    if (target.mIsValid) {
+        pos.x = mTargets[1].mTrans.x / (u16)(EGG::Screen::GetSizeXMax() / 2);
+        pos.y = mTargets[1].mTrans.y / (u16)(EGG::Screen::GetSizeYMax() / 2);
+    }
+
+    return pos;
 }
