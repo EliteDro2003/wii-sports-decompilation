@@ -352,6 +352,7 @@ class Flips:
         print(f"\n{name}: {before[0]} lines differ, {before[1]} with registers masked", flush=True)
         source_fns = [f for f in self.functions.values()
                       if any(s.body for s in f.sites) and self.is_function(f, key[0])]
+        source_fns = [f for f in source_fns if f.cls] or source_fns
         if not source_fns:
             print("   not found in the source")
             return
@@ -419,7 +420,7 @@ class Flips:
     def is_function(fn: Function, key: str) -> bool:
         name, _, scope = key.rpartition("__") if "__" in key[1:] else (key, "", "")
         if not fn.cls:
-            return fn.name in (key, name) and not scope
+            return fn.name in (key, name)  # a scope is then its namespace, or a class: members go first
         return fn.name == name and re.search(r"\d" + re.escape(fn.cls) + r"$", scope) is not None
 
     def print_names(self, key, fns: Dict):
