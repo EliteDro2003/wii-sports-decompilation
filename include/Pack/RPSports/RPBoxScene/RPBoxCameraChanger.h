@@ -97,6 +97,11 @@ public:
     ESplit GetSplit() const {
         return mSplit;
     }
+    // NOTE: Name is a guess (RPBoxMain).
+    BOOL IsNormal() const {
+        return mStateMgr.GetNextState() == EState_Normal ||
+               mStateMgr.GetState() == EState_Normal;
+    }
 
 private:
     void SetSplit(ESplit split);

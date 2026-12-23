@@ -101,6 +101,56 @@ public:
     }
 
     /**
+     * @brief Tests whether a boxer does action 2
+     */
+    bool IsAction2(u8 boxer) const {
+        return mActions.action2 & (1 << boxer);
+    }
+    /**
+     * @brief Tests whether EEvent_7 is about a boxer (guess)
+     */
+    bool IsEvent7(u8 boxer) const {
+        return mStateMgr.GetState() == EEvent_7 &&
+               (mActions.unk10 & (1 << boxer));
+    }
+    /**
+     * @brief Tests whether a boxer does action 30 or EEvent_7 is about it
+     */
+    bool IsAction30(u8 boxer) const {
+        return (mActions.action30 & (1 << boxer)) || IsEvent7(boxer);
+    }
+
+    /**
+     * @brief Tests whether both boxers do action 0
+     */
+    BOOL IsAction0Both() const {
+        return (mActions.action0 & 1) && (mActions.action0 & 2);
+    }
+
+    /**
+     * @brief Sets EStatus_0, and EStatus_2 if the last frame did not have it
+     * @note The names of these setters are guesses.
+     */
+    void SetStatus0() {
+        if (!(mStatus & EStatus_Last0)) {
+            mStatus |= EStatus_2;
+        }
+        mStatus |= EStatus_0;
+    }
+    /**
+     * @brief Sets EStatus_5, and EStatus_7 if the last frame did not have it
+     */
+    void SetStatus5() {
+        if (!(mStatus & EStatus_Last5)) {
+            mStatus |= EStatus_7;
+        }
+        mStatus |= EStatus_5;
+    }
+    void SetStatus9() {
+        mStatus |= EStatus_9;
+    }
+
+    /**
      * @brief Tests a flag of the scene mode
      */
     bool IsFlag(u16 flag) const {
