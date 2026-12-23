@@ -667,8 +667,8 @@ void RPGolKCol::StartBlock(const RPGolVec3& rPos, f32 radius) {
     mRadius = radius;
 }
 
-void RPGolKCol::CollectSphere(const RPGolVec3& rPos, u32 attrMask, BOOL /* unused */,
-                              f32 radius) {
+void RPGolKCol::CollectSphere(const RPGolVec3& rPos, u32 attrMask,
+                              BOOL /* unused */, f32 radius) {
     mListType = EListType_Sphere;
     mpBufferEnd = mBuffer;
     mSearchPos = rPos;
@@ -699,7 +699,8 @@ BOOL RPGolKCol::Next(f32* pDepth, RPGolVec3* pNormal, u16* pAttr,
 void RPGolKCol::CollectList(u16* pList) {
     mpList = pList;
 
-    while (TestSphere(mSearchPos, mSearchRadius, TRUE, mSearchMask, NULL, NULL, NULL, FALSE)) {
+    while (TestSphere(mSearchPos, mSearchRadius, TRUE, mSearchMask, NULL, NULL,
+                      NULL, FALSE)) {
         *mpBufferEnd++ = *mpList;
         if (mpBufferEnd >= mBuffer + LIST_MAX) {
             mpBufferEnd--;
@@ -744,8 +745,10 @@ BOOL RPGolKCol::FindSlope(const RPGolVec3& rPos, const RPGolVec2& rDir,
                           u32 attrMask, RPGolVec3* pPos, RPGolVec3* pNormal,
                           u16* pAttr, f32* pAngle, f32 dist, f32 maxAngle,
                           f32 minAngle, f32 radius) {
-    f32 minDist = 0.01f;
-    f32 maxStep = NW4R_MATH_PI / 6.0f;
+    f32 minDist;
+    f32 maxStep;
+    maxStep = NW4R_MATH_PI / 6.0f;
+    minDist = 0.01f;
     BOOL found = FALSE;
     RPGolVec3 pos;
     f32 depth;
