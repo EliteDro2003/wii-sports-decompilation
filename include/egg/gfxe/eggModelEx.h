@@ -11,6 +11,7 @@ namespace EGG {
 
 // Forward declarations
 struct TextureReplaceResult;
+struct StringSearchResult;
 
 class ModelEx {
 public:
@@ -21,6 +22,14 @@ public:
         cType_ScnProcModel,
         cType_ScnRfl,
         cType_Unknown
+    };
+
+    // NOTE: Only cSearchType_Max is official. The order comes from a table.
+    enum SearchType {
+        cSearchType_Node,
+        cSearchType_Mat,
+        cSearchType_TexPlttInfo,
+        cSearchType_Max
     };
 
     enum DrawShape {
@@ -64,6 +73,9 @@ public:
 
     void drawShapeDirectly(u32 drawFlag, bool opa, bool xlu,
                            nw4r::math::MTX34* pViewMtx);
+
+    u16 searchString(SearchType type, const char* pName,
+                     StringSearchResult* pResultSet, u32 resultNum) const;
 
     u16 replaceTexture(const char* pName, const GXTexObj& rTexObj,
                        bool saveFilterWrap, TextureReplaceResult* pResultSet,

@@ -9,9 +9,10 @@ namespace EGG {
 // NOTE: The class name comes from the symbol of the destructor. The rest is a
 // guess.
 struct Color : public nw4r::ut::Color {
+    Color() {}
     Color(int red, int green, int blue, int alpha)
         : nw4r::ut::Color(red, green, blue, alpha) {}
-    ~Color(); // in eggDrawHelper.cpp
+    ~Color() {}
 };
 
 } // namespace EGG

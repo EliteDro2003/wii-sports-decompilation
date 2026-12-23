@@ -62,7 +62,23 @@ public:
         sTempMemIndex = 0;
     }
 
-    static void* alloc(u32 size) {
+    // NOTE: Name is a guess (ShadowTexture).
+    static u8* getTempMemCurrent() {
+        return sTempMem + sTempMemIndex;
+    }
+
+    // The align parameter's name comes from the assert.
+    static void* alloc(u32 size, u32 align = 0) {
+        if (align > 0) {
+            u32 over = sTempMemIndex % align;
+            if (over != 0) {
+                sTempMemIndex += align - over;
+            }
+
+#line 167
+            EGG_ASSERT(sTempMemIndex % align == 0);
+        }
+
         void* pBlock = sTempMem + sTempMemIndex;
         sTempMemIndex += size;
 
@@ -71,12 +87,12 @@ public:
         return pBlock;
     }
 
-    template <typename T> static T* allocObj() {
-        return static_cast<T*>(alloc(sizeof(T)));
+    template <typename T> static T* allocObj(u32 align = 0) {
+        return static_cast<T*>(alloc(sizeof(T), align));
     }
 
-    template <typename T> static T* allocArray(u32 count) {
-        return static_cast<T*>(alloc(sizeof(T) * count));
+    template <typename T> static T* allocArray(u32 count, u32 align = 0) {
+        return static_cast<T*>(alloc(sizeof(T) * count, align));
     }
 
     static MEMAllocator* getAllocator() {

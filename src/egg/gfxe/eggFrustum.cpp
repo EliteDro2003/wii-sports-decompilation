@@ -3,6 +3,10 @@
 
 namespace EGG {
 
+// Literals of a function that the linker removed
+DECOMP_FORCELITERAL(eggFrustum_cpp,
+                    1.0f, 45.0f, 0.41421357f, 0.0f, 180.0f, 0.5f, 0.7111111f);
+
 nw4r::math::VEC2 Frustum::sGlobalScale(1.0f, 1.0f);
 nw4r::math::VEC2 Frustum::sGlobalOffset(0.0f, 0.0f);
 
@@ -245,54 +249,47 @@ void Frustum::CopyFromAnother(const Frustum& rOther) {
     mFlags = rOther.mFlags;
 }
 
-void Frustum::GetViewToScreen(nw4r::math::VEC3* pScreenPos,
+bool Frustum::GetViewToScreen(nw4r::math::VEC3* pScreenPos,
                               const nw4r::math::VEC3& rViewPos) const {
 
 #line 458
     EGG_ASSERT(pScreenPos);
 
-    f32 f30_z = rViewPos.z;
-    f32 f1_nz = -f30_z;
+    bool inside = true;
 
-    if (f1_nz < mNearZ) {
-        f30_z = -mNearZ;
+    f32 z = rViewPos.z;
+    if (-z < mNearZ) {
+        z = -mNearZ;
+        inside = false;
     }
 
-    f32 f0_range = mFarZ - mNearZ;
+    f32 range = mFarZ - mNearZ;
 
     switch (mProjType) {
     case PROJ_PERSP: {
-        f32 ox = mOffset.x + sGlobalOffset.x;
+        f32 cot = 1.0f / mTanFovY;
         f32 oy = mOffset.y + sGlobalOffset.y;
+        f32 ox = mOffset.x + sGlobalOffset.x;
 
         ox = ox / (mSize.x / 2);
         oy = oy / (mSize.y / 2);
+        nw4r::math::VEC3 p(rViewPos.x * cot / GetAspect() - z * ox,
+                           rViewPos.y * cot - z * oy,
+                           1.0f + mNearZ / range * (1.0f + mFarZ / z));
 
-        f32 cot = 1.0f / mTanFovY;
-
-        f32 tmp0 = mNearZ / f0_range;
-        f32 tmp1 = f1_nz / f30_z;
-
-        nw4r::math::VEC3 p;
-        p.x = -((f30_z * ox) - (rViewPos.x * cot / GetAspect()));
-        p.y = rViewPos.y * cot - f30_z * oy;
-        p.z = (tmp1 + 1.0f) * tmp0 + 1.0f;
-
-        p.x /= -rViewPos.z;
-        p.y /= -rViewPos.z;
-
-        pScreenPos->x = p.x;
-        pScreenPos->y = p.y;
+        pScreenPos->x = p.x / -rViewPos.z;
+        pScreenPos->y = p.y / -rViewPos.z;
         pScreenPos->z = p.z;
 
-        ConvertFromNormalCC(p.x, p.y, &pScreenPos->x, &pScreenPos->y);
+        ConvertFromNormalCC(pScreenPos->x, pScreenPos->y, &pScreenPos->x,
+                            &pScreenPos->y);
         break;
     }
 
     case PROJ_ORTHO: {
         pScreenPos->x = rViewPos.x * mScale.x;
         pScreenPos->y = rViewPos.y * mScale.y;
-        pScreenPos->z = (-f30_z - mNearZ) / f0_range;
+        pScreenPos->z = (-z - mNearZ) / range;
         break;
     }
 
@@ -300,6 +297,8 @@ void Frustum::GetViewToScreen(nw4r::math::VEC3* pScreenPos,
         break;
     }
     }
+
+    return inside;
 }
 
 void Frustum::GetScreenToView(nw4r::math::VEC3* pViewPos,
@@ -309,7 +308,7 @@ void Frustum::GetScreenToView(nw4r::math::VEC3* pViewPos,
 
     switch (mProjType) {
     case PROJ_PERSP: {
-        nw4r::math::VEC2 pos;
+        nw4r::math::VEC3 pos;
         ConvertToNormalCC(rScreenPos.x, rScreenPos.y, &pos.x, &pos.y);
 
         f32 div = (rScreenPos.z - 1.0f) * (mFarZ - mNearZ) - mNearZ;
