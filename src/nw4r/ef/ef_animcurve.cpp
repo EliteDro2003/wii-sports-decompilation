@@ -928,7 +928,10 @@ static inline bool CalcMirror(const AnimCurveRotateRange* pRange,
 
 static inline f32 CalcRandomRotate(const AnimCurveRotateRange::Value* pValue,
                                    u32 random) {
-    return pValue->base + pValue->range * static_cast<f32>(random >> 16);
+    f32 range = pValue->range;
+    f32 base = pValue->base;
+
+    return base + range * static_cast<f32>(random >> 16);
 }
 
 void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
