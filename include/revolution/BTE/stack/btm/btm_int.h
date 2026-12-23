@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Add the functions of the old discovery database
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -915,6 +927,10 @@ extern BOOLEAN btm_lookup_eir(BD_ADDR_PTR p_rem_addr);
 */
 extern void         btm_acl_init (void);
 extern void         btm_acl_timeout (TIMER_LIST_ENT  *p_tle);
+#ifdef REVOLUTION
+extern void btm_discovery_db_init (void);
+extern void btm_discovery_timeout (void);
+#endif
 extern void         btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
                                      UINT16 hci_handle, UINT8 link_role, UINT8 is_le_link);
 extern void         btm_acl_removed (BD_ADDR bda);

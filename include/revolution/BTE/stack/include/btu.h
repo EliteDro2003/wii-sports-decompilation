@@ -3,6 +3,7 @@
  *  NOTICE OF CHANGES
  *  2026/12/23:
  *      - Restore the old prototype of btu_hcif_send_cmd
+ *      - Restore the old BTU control block, with a single command queue, and the functions of the game that replace btu_task
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -61,6 +62,9 @@ typedef void (*tBTU_EVENT_CALLBACK)(BT_HDR *p_hdr);
 #define BTU_TTYPE_L2CAP_HOLD        4
 #define BTU_TTYPE_SDP               5
 #define BTU_TTYPE_BTM_SCO           6
+#ifdef REVOLUTION
+#define BTU_TTYPE_BTM_DISCOVERY     8
+#endif
 #define BTU_TTYPE_BTM_ACL           9
 #define BTU_TTYPE_BTM_RMT_NAME      10
 #define BTU_TTYPE_RFCOMM_MFC        11
@@ -149,7 +153,11 @@ typedef void (*tBTU_EVENT_CALLBACK)(BT_HDR *p_hdr);
 #define BTU_TTYPE_L2CAP_INFO        79
 
 /* BTU internal for BR/EDR and AMP HCI command timeout (reserve up to 3 AMP controller) */
+#ifdef REVOLUTION
+#define BTU_TTYPE_BTU_CMD_CMPL                      60
+#else
 #define BTU_TTYPE_BTU_CMD_CMPL                      80
+#endif
 #define BTU_TTYPE_BTU_AMP1_CMD_CMPL                 81
 #define BTU_TTYPE_BTU_AMP2_CMD_CMPL                 82
 #define BTU_TTYPE_BTU_AMP3_CMD_CMPL                 83
@@ -234,10 +242,17 @@ typedef struct
     tBTU_TIMER_REG   timer_reg[BTU_MAX_REG_TIMER];
     tBTU_EVENT_REG   event_reg[BTU_MAX_REG_EVENT];
 
+#ifndef REVOLUTION
     TIMER_LIST_Q  quick_timer_queue;        /* Timer queue for transport level (100/10 msec)*/
+#endif
     TIMER_LIST_Q  timer_queue;              /* Timer queue for normal BTU task (1 second)   */
 
     TIMER_LIST_ENT   cmd_cmpl_timer;        /* Command complete timer */
+
+#ifdef REVOLUTION
+    BUFFER_Q         cmd_xmit_q;            /* Commands waiting to be sent */
+    BUFFER_Q         cmd_cmpl_q;            /* Commands waiting for an answer */
+#endif
 
     UINT16    hcit_acl_data_size;           /* Max ACL data size across HCI transport    */
     UINT16    hcit_acl_pkt_size;            /* Max ACL packet size across HCI transport  */
@@ -249,10 +264,16 @@ typedef struct
                                             /* (this is data size plus 4 bytes overhead) */
 #endif
 
+#ifdef REVOLUTION
+    UINT16      cmd_window;                 /* Number of commands the controller can take */
+    BOOLEAN     reset_complete;             /* TRUE after first ack from device received */
+                                            /* (guessed, the game never uses this byte)  */
+#else
     BOOLEAN     reset_complete;             /* TRUE after first ack from device received */
     UINT8       trace_level;                /* Trace level for HCI layer */
 
     tHCI_CMD_CB hci_cmd_cb[BTU_MAX_LOCAL_CTRLS]; /* including BR/EDR */
+#endif
 } tBTU_CB;
 
 #ifdef __cplusplus
@@ -302,19 +323,31 @@ BTU_API extern void btu_check_bt_sleep (void);
 /* Functions provided by btu_hcif.c
 ************************************
 */
+#ifdef REVOLUTION
+BTU_API extern void  btu_hcif_process_event (BT_HDR *p_buf);
+#else
 BTU_API extern void  btu_hcif_process_event (UINT8 controller_id, BT_HDR *p_buf);
+#endif
 #ifdef REVOLUTION
 BTU_API extern void  btu_hcif_send_cmd (BT_HDR *p_msg);
 #else
 BTU_API extern void  btu_hcif_send_cmd (UINT8 controller_id, BT_HDR *p_msg);
 #endif
 BTU_API extern void  btu_hcif_send_host_rdy_for_data(void);
+#ifdef REVOLUTION
+BTU_API extern void  btu_hcif_cmd_timeout (void);
+#else
 BTU_API extern void  btu_hcif_cmd_timeout (UINT8 controller_id);
+#endif
 
 /* Functions provided by btu_core.c
 ************************************
 */
 BTU_API extern void  btu_init_core(void);
+#ifdef REVOLUTION
+BTU_API extern void  btu_task_init(void);
+BTU_API extern void  btu_task_msg_handler(void);
+#endif
 BTU_API extern void  BTE_Init(void);
 BTU_API extern UINT16 BTU_AclPktSize(void);
 BTU_API extern UINT16 BTU_BleAclPktSize(void);
