@@ -150,6 +150,11 @@ public:
      */
     void PlayBoundSound();
 
+    // Reading the member through this decides registers in the callers
+    RPBsbBallPhysics* GetPhysics() const {
+        return mpPhysics;
+    }
+
 private:
     /**
      * @brief Turns the tail of the ball to the flight direction
