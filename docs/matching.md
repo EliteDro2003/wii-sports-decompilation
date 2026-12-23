@@ -57,6 +57,8 @@ It changes the body at random in ways that should keep its meaning, and goes on 
 
 It reaches about 15 to 50 variants per second with `-j 2`, fewer when the PC is busy. For that it preprocesses the unit once, cuts what the function does not need (only as long as its code stays the same) and gives each compiler call many files. The first run for a function takes up to a minute longer for the cutting; the result is kept in `build/permute/`. The search stops when less than 6 GB of memory is free. C units work too: there the search leaves out references and other C++ forms and keeps declarations at the start of their block.
 
+To search many functions without watching, use `python tools/permute_batch.py --time 300`. It takes the open functions from `report.json` (or `--list FILE`), one after another, and writes `results.json`, the best bodies and the printed diffs to `build/permute/batch/`. You can stop it at any time: the next run goes on where it stopped. `--dry-run` shows the list, `--results` shows the scores.
+
 ## Checking a unit before marking it Matching
 
 ```

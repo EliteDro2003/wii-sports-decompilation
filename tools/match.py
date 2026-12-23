@@ -369,7 +369,7 @@ def cmd_permute(args):
     if not build_unit(unit):
         sys.exit(1)
     permute.run(unit, args.function, args.helper, args.jobs, args.time, args.seed, not args.no_flips,
-                args.start, args.save)
+                args.start, args.save, args.result)
 
 
 def cmd_asm(args):
@@ -530,6 +530,7 @@ def main():
     s.add_argument("--no-flips", action="store_true", help="do not change const and parameter types")
     s.add_argument("--start", metavar="FILE", help="start from this body (preprocessed text, as written by --save)")
     s.add_argument("--save", metavar="FILE", help="write the best body to this file")
+    s.add_argument("--result", metavar="FILE", help="write the scores to this file as JSON (for permute_batch.py)")
     s.set_defaults(func=cmd_permute)
 
     s = sub.add_parser("asm", help="print original assembly")
