@@ -189,10 +189,11 @@ inline BOOL RPBoxMain::IsFadeBlack() const {
  * @brief Gets the kind of layout for the number of players
  */
 inline int RPBoxMain::GetLayoutType() const {
+    int type = 2;
     if (mMode == EMode_Versus) {
-        return 1;
+        type = 1;
     }
-    return 2;
+    return type;
 }
 
 /**
@@ -611,13 +612,7 @@ void RPBoxMain::CalcExplain() {
         if (frame == 0 ||
             !RPBoxLayoutManager::GetInstance()->IsExplainActive()) {
             BOOL isRight = GetObjManager()->GetBoxer(0)->GetMainSide();
-            int commands[6];
-            commands[0] = GetPage(isRight, 5, 17);
-            commands[1] = GetPage(isRight, 0, 12);
-            commands[2] = GetPage(isRight, 1, 13);
-            commands[3] = GetPage(isRight, 2, 14);
-            commands[4] = GetPage(isRight, 3, 15);
-            commands[5] = GetPage(isRight, 4, 16);
+            int commands[6] = {isRight ? 5 : 17, isRight ? 0 : 12, isRight ? 1 : 13, isRight ? 2 : 14, isRight ? 3 : 15, isRight ? 4 : 16};
 
             if (mPhase.GetStep() >= 6) {
                 mPhase.ChangeState(1);
@@ -633,13 +628,7 @@ void RPBoxMain::CalcExplain() {
         } else if (IsSkipExplain(0) ||
                    (mMode == EMode_Versus && IsSkipExplain(1))) {
             BOOL isRight = GetObjManager()->GetBoxer(0)->GetMainSide();
-            int commands[6];
-            commands[0] = GetPage(isRight, 11, 23);
-            commands[1] = GetPage(isRight, 6, 18);
-            commands[2] = GetPage(isRight, 7, 19);
-            commands[3] = GetPage(isRight, 8, 20);
-            commands[4] = GetPage(isRight, 9, 21);
-            commands[5] = GetPage(isRight, 10, 22);
+            int commands[6] = {isRight ? 11 : 23, isRight ? 6 : 18, isRight ? 7 : 19, isRight ? 8 : 20, isRight ? 9 : 21, isRight ? 10 : 22};
 
             RPBoxLayoutArg arg;
             arg.layout = RPBoxLayoutArg::ELayout_Explain;
@@ -708,7 +697,7 @@ void RPBoxMain::CalcFight() {
 
         if (pDirector->GetEvent() == RPBoxDirector::EEvent_1) {
             if (static_cast<u32>(pDirector->mStateMgr.GetFrame()) == 0) {
-                mHintBoxer = pDirector->IsAction2(0) ? 0 : 1;
+                mHintBoxer = pDirector->IsAction2(0) == false;
                 ShowHint(1, 1 - mHintBoxer, TRUE);
             } else if (pDirector->unk24 >= 0.5f) {
                 if (mPhase.GetStep() == 0) {
@@ -1424,10 +1413,10 @@ void RPBoxMain::ClearScore() {
     mLastRound = -1;
 
     for (int i = 0; i < SCORE_MAX; i++) {
-        mScores[i] = 0;
         for (int j = 0; j < 2; j++) {
             mDamages[j][i] = 0.0f;
         }
+        mScores[i] = 0;
     }
 
     unkDC = 0;
@@ -1586,11 +1575,12 @@ void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) {
 
     if (kind == 1 && pBoxer->mView3D != -1) {
         nw4r::math::VEC3 pos;
-        RPBoxScene::GetInstance()->GetView(pBoxer->mView3D)->GetWorldToScreen(
+        RPBoxScene::GetInstance()->GetView(static_cast<u8>(pBoxer->mView3D))->GetWorldToScreen(
             &pos, pBoxer->unkE0->unk140->mPos);
         nw4r::math::VEC2 pos2D(pos.x, pos.y);
-        arg.unkC[0] = pos2D.x;
-        arg.unkC[1] = pos2D.y;
+        nw4r::math::VEC2 pos2 = pos2D;
+        arg.unkC[0] = pos2.x;
+        arg.unkC[1] = pos2.y;
     }
 
     RPBoxLayoutManager::GetInstance()->Send(arg);
