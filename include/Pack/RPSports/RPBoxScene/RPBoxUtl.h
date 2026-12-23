@@ -2,10 +2,14 @@
 #define RP_SPORTS_BOX_UTL_H
 #include <Pack/types_pack.h>
 
+#include <nw4r/math.h>
+
+#include <math.h>
+
 //! @addtogroup rp_box
 //! @{
 
-// NOTE: No official symbols exist for this function. Every use was inlined.
+// NOTE: No official symbols exist for these functions. Every use was inlined.
 
 /**
  * @brief Blends two values
@@ -16,6 +20,78 @@
  */
 inline f32 RPBoxLerp(f32 ratio, f32 from, f32 to) {
     return from * (1.0f - ratio) + to * ratio;
+}
+
+/**
+ * @brief Moves a value towards a target
+ *
+ * @param[in,out] pValue Value
+ * @param target Value to reach
+ * @param step Most that the value can change
+ */
+inline void RPBoxApproach(f32* pValue, f32 target, f32 step) {
+    f32 value = *pValue;
+    f32 diff = target - value;
+
+    if (nw4r::math::FAbs(diff) <= step) {
+        *pValue = target;
+    } else {
+        *pValue = value + step * (diff > 0.0f ? 1.0f : -1.0f);
+    }
+}
+
+/**
+ * @brief Blends the rotation of two matrices
+ *
+ * @param[out] pOut Blended matrix, with the translation of pFrom
+ * @param ratio Blend ratio
+ * @param pFrom Matrix at zero
+ * @param pTo Matrix at one
+ */
+inline void RPBoxMtxLerpRot(nw4r::math::MTX34* pOut, f32 ratio,
+                            const nw4r::math::MTX34* pFrom,
+                            const nw4r::math::MTX34* pTo) {
+    nw4r::math::VEC3 trans(pFrom->_03, pFrom->_13, pFrom->_23);
+    nw4r::math::QUAT quat;
+    nw4r::math::QUAT quatFrom;
+    nw4r::math::QUAT quatTo;
+
+    C_QUATMtx(quatFrom, *pFrom);
+    C_QUATMtx(quatTo, *pTo);
+    C_QUATSlerp(quatFrom, quatTo, quat, ratio);
+    PSMTXQuat(*pOut, quat);
+
+    pOut->_03 = trans.x;
+    pOut->_13 = trans.y;
+    pOut->_23 = trans.z;
+}
+
+/**
+ * @brief Blends two matrices without scaling
+ *
+ * @param[out] pOut Blended matrix
+ * @param ratio Blend ratio
+ * @param pFrom Matrix at zero
+ * @param pTo Matrix at one
+ */
+inline void RPBoxMtxLerp(nw4r::math::MTX34* pOut, f32 ratio,
+                         const nw4r::math::MTX34* pFrom,
+                         const nw4r::math::MTX34* pTo) {
+    nw4r::math::VEC3 trans(RPBoxLerp(ratio, pFrom->_03, pTo->_03),
+                           RPBoxLerp(ratio, pFrom->_13, pTo->_13),
+                           RPBoxLerp(ratio, pFrom->_23, pTo->_23));
+    nw4r::math::QUAT quat;
+    nw4r::math::QUAT quatFrom;
+    nw4r::math::QUAT quatTo;
+
+    C_QUATMtx(quatFrom, *pFrom);
+    C_QUATMtx(quatTo, *pTo);
+    C_QUATSlerp(quatFrom, quatTo, quat, ratio);
+    PSMTXQuat(*pOut, quat);
+
+    pOut->_03 = trans.x;
+    pOut->_13 = trans.y;
+    pOut->_23 = trans.z;
 }
 
 //! @}

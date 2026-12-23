@@ -44,7 +44,7 @@ public:
     /**
      * @brief Tests whether the view that shows every second frame is needed
      */
-    bool IsDrawCapture() const;
+    BOOL IsDrawCapture() const;
 
     /**
      * @brief Checks the ropes against the boxers

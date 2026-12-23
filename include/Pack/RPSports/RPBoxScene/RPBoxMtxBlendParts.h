@@ -15,47 +15,12 @@
 class RPBoxArm;
 
 /**
- * @brief Turns the arm (guess)
- */
-class RPBoxMtxBlendArm : public RPBoxMtxBlend {
-public:
-    RPBoxMtxBlendArm();
-
-    virtual void LoadResource(); // at 0xC
-    virtual void Reset();        // at 0x10
-
-    void CalcArm(const RPBoxArm* pArm);
-
-    const nw4r::math::MTX34& GetMtx() const {
-        return mMtx;
-    }
-
-private:
-    nw4r::math::MTX34 mMtx; // at 0xC
-};
-
-/**
- * @brief Blend that repeats
- */
-class RPBoxMtxBlendLoop : public RPBoxMtxBlend {
-public:
-    RPBoxMtxBlendLoop();
-
-    virtual void LoadResource(); // at 0xC
-    virtual void Reset();        // at 0x10
-
-    void CalcLoop();
-
-private:
-    nw4r::math::MTX34 mMtx; // at 0xC
-};
-
-/**
  * @brief Blend with three matrices
  */
 class RPBoxMtxBlendHit : public RPBoxMtxBlend {
 public:
     RPBoxMtxBlendHit();
+    virtual ~RPBoxMtxBlendHit() {} // at 0x8
 
     virtual void LoadResource(); // at 0xC
     virtual void Reset();        // at 0x10
@@ -70,6 +35,44 @@ private:
     nw4r::math::MTX34 unk24;  // at 0x24
     nw4r::math::MTX34 unk54;  // at 0x54
     nw4r::math::MTX34 unk84;  // at 0x84
+};
+
+/**
+ * @brief Blend that repeats
+ */
+class RPBoxMtxBlendLoop : public RPBoxMtxBlend {
+public:
+    RPBoxMtxBlendLoop();
+    virtual ~RPBoxMtxBlendLoop() {} // at 0x8
+
+    virtual void LoadResource(); // at 0xC
+    virtual void Reset();        // at 0x10
+
+    void CalcLoop();
+
+private:
+    nw4r::math::MTX34 mMtx; // at 0xC
+};
+
+/**
+ * @brief Turns the arm (guess)
+ */
+class RPBoxMtxBlendArm : public RPBoxMtxBlend {
+public:
+    RPBoxMtxBlendArm();
+    virtual ~RPBoxMtxBlendArm() {} // at 0x8
+
+    virtual void LoadResource(); // at 0xC
+    virtual void Reset();        // at 0x10
+
+    void CalcArm(const RPBoxArm* pArm);
+
+    const nw4r::math::MTX34& GetMtx() const {
+        return mMtx;
+    }
+
+private:
+    nw4r::math::MTX34 mMtx; // at 0xC
 };
 
 //! @}

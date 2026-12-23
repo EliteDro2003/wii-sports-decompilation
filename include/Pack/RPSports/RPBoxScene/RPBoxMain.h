@@ -89,6 +89,24 @@ public:
     virtual void Exit();         // at 0x24
     virtual void UserDraw();     // at 0x28
 
+    /**
+     * @brief Always false
+     */
+    BOOL Stub_802CB9C4() const;
+    /**
+     * @brief Tests whether a player has beaten the champion
+     */
+    bool IsDefeatChampion(int player) const;
+
+    /**
+     * @brief Tests whether a match shows a replay
+     */
+    BOOL IsReplay() const;
+    /**
+     * @brief Tests whether the boxers are being introduced (guess)
+     */
+    BOOL IsIntro() const;
+
     EMode GetMode() const {
         return mMode;
     }

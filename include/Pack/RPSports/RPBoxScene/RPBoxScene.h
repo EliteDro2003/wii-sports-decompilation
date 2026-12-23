@@ -70,11 +70,6 @@ public:
     }
 
     /**
-     * @brief Tests whether a player has beaten the champion
-     */
-    static bool IsDefeatChampion(int player);
-
-    /**
      * @brief Destructor
      */
     virtual ~RPBoxScene(); // at 0x8
@@ -89,7 +84,7 @@ public:
     /**
      * @brief Tests whether this is an even frame
      */
-    bool IsEvenFrame() const;
+    BOOL IsEvenFrame() const;
     /**
      * @brief Gets the game speed, also during a replay
      */
@@ -108,6 +103,15 @@ public:
      * @brief Gets a file from the Boxing stage archive
      */
     static void* GetStageFile(const char* pName);
+    /**
+     * @brief Gets a file from the Boxing stage archive, same as GetStageFile
+     */
+    static void* GetStageFile2(const char* pName);
+
+    /**
+     * @brief Does nothing, RPBoxMain calls it
+     */
+    void Stub_802CAD10();
 
     RPBoxObjManager* GetObjManager() const {
         return mpObjManager;
@@ -152,7 +156,7 @@ public:
     RPGrpView* mpViews[EView_Max];       // at 0xB8
     RPGrpScreen* mpScreens[EView_Max];   // at 0xD8
     int unkF8;                           // at 0xF8
-    int unkFC;                           // at 0xFC
+    BOOL mIsXluSnap;                     // at 0xFC, see SetDrawPath
     u16 mFlags;                          // at 0x100
     u32 mFrame;                          // at 0x104
     u32 unk108;                          // at 0x108, also counts frames
