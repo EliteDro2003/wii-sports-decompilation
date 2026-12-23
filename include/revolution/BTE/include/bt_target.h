@@ -7,6 +7,7 @@
  *      - Add the sizes that the RVL version uses (RFCOMM)
  *      - Allow MAX_BD_CONNECTIONS to be set
  *      - Send HCI packets with bte_hcisu_send
+ *      - Restore the old limits of the BTM
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -54,12 +55,25 @@
 
 #define BTM_SSR_INCLUDED        FALSE
 #define BTM_EIR_SERVER_INCLUDED FALSE
+#define BTM_EIR_CLIENT_INCLUDED FALSE
 
 #define MAX_RFC_PORTS           5
 #define MAX_BD_CONNECTIONS      1
 
 #define RFCOMM_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_DEBUG
 #define SDP_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_NONE
+#define BTM_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_NONE
+#define BTM_INQ_DB_SIZE 12
+#define BTM_MAX_SCO_LINKS 3
+#define BTM_SEC_MAX_DEVICE_RECORDS 16
+#define BTM_SEC_MAX_SERVICE_RECORDS 24
+#define BTM_MAX_LOC_BD_NAME_LEN 31
+#define BTM_MAX_REM_BD_NAME_LEN 64
+#define BTM_MAX_PM_RECORDS 1
+#define BTM_BUSY_LEVEL_CHANGE_INCLUDED FALSE
+#define BTM_MAX_VSE_CALLBACKS 1
+#define BTM_INQ_GET_REMOTE_NAME FALSE
+#define BTM_DISC_DURING_RS FALSE
 #define HID_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_NONE
 #define HID_HOST_MAX_DEVICES 16
 #define HID_HOST_MAX_CONN_RETRY 0
@@ -1313,7 +1327,11 @@ and USER_HW_DISABLE_API macros */
 
 /* The maximum number of simultaneous links that L2CAP can support. */
 #ifndef MAX_ACL_CONNECTIONS
+#ifdef REVOLUTION
+#define MAX_L2CAP_LINKS             4
+#else
 #define MAX_L2CAP_LINKS             7
+#endif
 #else
 #define MAX_L2CAP_LINKS             MAX_ACL_CONNECTIONS
 #endif

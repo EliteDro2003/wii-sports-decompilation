@@ -3,6 +3,8 @@
  *  NOTICE OF CHANGES
  *  2025/03/13:
  *      - Restore old function signatures
+ *  2026/12/23:
+ *      - Restore the old inquiry parameters, security callbacks and number of services
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -565,7 +567,9 @@ typedef struct              /* contains the parameters passed to the inquiry fun
     UINT8   mode;                       /* general or limited */
     UINT8   duration;                   /* duration of the inquiry (1.28 sec increments) */
     UINT8   max_resps;                  /* maximum number of responses to return */
+#ifndef REVOLUTION
     BOOLEAN report_dup;                 /* report duplicated inquiry response with higher RSSI value */
+#endif
     UINT8   filter_cond_type;           /* new devices, BD ADDR, COD, or No filtering */
     tBTM_INQ_FILT_COND  filter_cond;    /* filter value based on filter cond type */
 } tBTM_INQ_PARMS;
@@ -1190,7 +1194,11 @@ typedef void (tBTM_ESCO_CBACK) (tBTM_ESCO_EVT event, tBTM_ESCO_EVT_DATA *p_data)
 #define BTM_SEC_SERVICE_FIRST_EMPTY     51
 
 #ifndef BTM_SEC_MAX_SERVICES
+#ifdef REVOLUTION
+#define BTM_SEC_MAX_SERVICES            64
+#else
 #define BTM_SEC_MAX_SERVICES            65
+#endif
 #endif
 
 /************************************************************************************************
@@ -1695,8 +1703,10 @@ typedef struct
     tBTM_LINK_KEY_REQ_CALLBACK  *p_link_key_req_callback;
     tBTM_AUTH_COMPLETE_CALLBACK *p_auth_complete_callback;
     tBTM_ABORT_CALLBACK         *p_abort_callback;
+#ifndef REVOLUTION
     tBTM_BOND_CANCEL_CMPL_CALLBACK *p_bond_cancel_cmpl_callback;
     tBTM_SP_CALLBACK            *p_sp_callback;
+#endif
 #if BLE_INCLUDED == TRUE
 #if SMP_INCLUDED == TRUE
     tBTM_LE_CALLBACK            *p_le_callback;
