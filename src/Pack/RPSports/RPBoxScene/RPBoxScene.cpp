@@ -129,7 +129,7 @@ f32 RPBoxScene::GetFrameStep() const {
     return RP_DEBUG_STUB_7::GetFrameStep();
 }
 
-BOOL RPBoxScene::IsEvenFrame() const {
+BOOL RPBoxScene::IsEvenFrame(u8 /* no */) const {
     return (mFrame & 1) == 0;
 }
 
