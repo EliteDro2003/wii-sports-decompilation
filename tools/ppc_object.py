@@ -15,8 +15,7 @@ from typing import Dict, List, Optional, Tuple
 
 from flip_check import symbol_key
 
-DATA_NAME = re.compile(r"lbl_|jumptable_|@|\.\.\.|\.(?:s?data|s?bss|rodata)")
-LOCAL_SUFFIX = re.compile(r"\$\d+")
+DATA_NAME = re.compile(r".*\$\d|lbl_|jumptable_|@|\.\.\.|\.(?:s?data|s?bss|rodata)")
 Token = Tuple[int, str]
 
 
@@ -115,7 +114,7 @@ class Object:
             if reloc := relocs.get(value + i * 4):
                 info, addend = reloc
                 kind = info & 0xFF
-                target = LOCAL_SUFFIX.sub("$", symbol_key(self.symbols[info >> 8][0]))
+                target = symbol_key(self.symbols[info >> 8][0])
                 if op == 18:
                     word &= 0xFC000003
                 else:

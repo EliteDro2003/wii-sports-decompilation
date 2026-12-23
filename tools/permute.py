@@ -1119,6 +1119,7 @@ class Search:
         self.seen: Set[int] = set()
         self.tried = self.failed = self.same = 0
         self.stop = False
+        self.offsets: Dict[int, int] = {}
 
         with open(os.path.join(match.BUILD, "obj", unit + ".o"), "rb") as f:
             data = f.read()
@@ -1149,16 +1150,34 @@ class Search:
         self.others = self.other_scores(self.full)
 
         def same(data: bytes) -> bool:
-            code = self.find(ppc_object.Object(data, self.constants))
-            return code is not None and code.tokens == self.base_code.tokens
+            return self.string_offsets(ppc_object.Object(data, self.constants)) is not None
         self.how, self.text = self.u.trims(self.symbol(), same)
         self.text = self.cached(self.text, jobs, same)
+        obj, = self.u.compile([self.text], os.path.join(tmp, "trim"))
+        self.offsets = self.string_offsets(ppc_object.Object(obj, self.constants)) or {}
         self.prepare(helpers, use_flips)
         if start:
             with open(start, encoding="utf-8") as f:
                 self.base = State((ct.Parser(f.read(), self.types).block(),) + self.base.trees[1:])
         self.lines0 = self.lines(State(self.originals))
         self.top = self.measure(self.base, self.base_code) if not start else None
+
+    def string_offsets(self, obj: ppc_object.Object) -> Optional[Dict[int, int]]:
+        """How offsets of strings and tables differ in the cut unit. None if more differs."""
+        code = self.find(obj)
+        if code is None or len(code.tokens) != len(self.base_code.tokens):
+            return None
+        moved: Dict[int, int] = {}
+        fixed: Set[int] = set()
+        for (word, name), (full, name2) in zip(code.tokens, self.base_code.tokens):
+            if name != name2 or word >> 16 != full >> 16 or word != full and word >> 26 != 14:
+                return None
+            if word >> 26 == 14:
+                if word == full:
+                    fixed.add(word & 0xFFFF)
+                elif moved.setdefault(word & 0xFFFF, full & 0xFFFF) != full & 0xFFFF:
+                    return None
+        return None if fixed & set(moved) else moved
 
     def cached(self, text: str, jobs: int, same: Callable[[bytes], bool]) -> str:
         """The shrunk text, from an earlier search if the unit is still the same."""
@@ -1184,7 +1203,13 @@ class Search:
             if not same:
                 return None
             key = same[min(self.key[1], len(same) - 1)]
-        return obj.code(key)
+        code = obj.code(key)
+        if self.offsets and code:
+            for tokens in (code.tokens, code.masked):
+                for i, (word, name) in enumerate(tokens):
+                    if word >> 26 == 14 and (new := self.offsets.get(word & 0xFFFF)) is not None:
+                        tokens[i] = (word & 0xFFFF0000 | new, name)
+        return code
 
     def other_scores(self, obj: ppc_object.Object) -> Dict[tuple, int]:
         out = {}
