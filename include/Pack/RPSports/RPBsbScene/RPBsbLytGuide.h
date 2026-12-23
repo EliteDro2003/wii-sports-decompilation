@@ -90,6 +90,9 @@ private:
 
     void SetPicture();
     void CalcFade();
+    void StartIn();
+    void StartOut();
+    void StartTitleOut();
 
 private:
     RPSysMessage* mpMessage; // at 0x1C
