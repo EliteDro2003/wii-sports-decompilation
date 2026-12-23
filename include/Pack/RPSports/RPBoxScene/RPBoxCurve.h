@@ -46,7 +46,10 @@ public:
      * the original instruction order where this is inlined. About 35 were
      * tried: with and without locals for the squares, the difference of the
      * values and the keys, reading the members directly, four parameter
-     * orders, and operands swapped in each product.
+     * orders, and operands swapped in each product. A generated search over
+     * several thousand more (operand order, which terms are locals, and their
+     * order) found forms with the right instruction and load order in a small
+     * test, but never the right registers, and none matched a real caller.
      */
     static f32 Calc(f32 frame, f32 startFrame, f32 startValue, f32 startSlope,
                     f32 endFrame, f32 endValue, f32 endSlope) {
