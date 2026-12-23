@@ -674,7 +674,7 @@ public:
     // Implicit destructor, at 0x8
 
     virtual void VF_0xC();
-    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step);
 
     void SetKind(int kind) {
@@ -1050,8 +1050,10 @@ inline void TouchFloor(RPBoxBodyPart* pPart, const RPUtlColliderHit* pHit,
     }
 }
 
-void RPBoxHeadCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
-                              f32 step) {
+// TODO: 3 instructions differ: the switch of the original starts its search at
+// case 2. 13 forms tried (empty cases, order of the cases, default).
+void RPBoxHeadCollider::OnHit(RPUtlCollider* pOther,
+                              const RPUtlColliderHit* pHit, f32 step) {
     const RPBoxColliderInfo* pInfo =
         static_cast<const RPBoxColliderInfo*>(pOther->mpUserData);
     nw4r::math::VEC3 pos;
@@ -1070,7 +1072,8 @@ void RPBoxHeadCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
         break;
     }
 
-    case RPBoxColliderInfo::EKind_Sandbag: {
+    case RPBoxColliderInfo::EKind_Sandbag:
+    case RPBoxColliderInfo::EKind_Ball: {
         break;
     }
     }
@@ -1083,12 +1086,28 @@ void RPBoxHeadCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
  ******************************************************************************/
 
 /**
+ * @brief Members of a sphere of the upper body
+ * @details NOTE: The members are set before the virtual table, so they are in
+ * a base class, as in RPBoxLeg. Its own table is not in the game.
+ */
+class RPBoxBodySphereBase : public RPUtlCollider {
+public:
+    RPBoxBodySphereBase(RPUtlRigidCollider* pRigid, RPBoxBody* pBody, u8 no)
+        : mpRigid(pRigid), mpBody(pBody), mNo(no) {}
+
+protected:
+    RPUtlRigidCollider* mpRigid; // at 0x60
+    RPBoxBody* mpBody;           // at 0x64
+    u8 mNo;                      // at 0x68
+};
+
+/**
  * @brief Sphere on the rigid body of the upper body
  */
-class RPBoxBodySphere : public RPUtlCollider {
+class RPBoxBodySphere : public RPBoxBodySphereBase {
 public:
     RPBoxBodySphere(RPUtlRigidCollider* pRigid, RPBoxBody* pBody, u8 no)
-        : mpRigid(pRigid), mpBody(pBody), mNo(no) {}
+        : RPBoxBodySphereBase(pRigid, pBody, no) {}
     // Implicit destructor, at 0x8
 
     virtual void VF_0xC();
@@ -1100,13 +1119,8 @@ public:
                          nw4r::math::VEC3* /* pNormal */, f32 /* depth */) {
         return 0;
     }
-    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step);
-
-private:
-    RPUtlRigidCollider* mpRigid; // at 0x60
-    RPBoxBody* mpBody;           // at 0x64
-    u8 mNo;                      // at 0x68
 };
 
 /**
@@ -1125,7 +1139,7 @@ public:
     }
     // Implicit destructor, at 0x8
 
-    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step);
 };
 
@@ -1139,13 +1153,20 @@ static RPBoxCurve sHipTurnCurve(0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f);
 static RPBoxCurve sHipSideCurve(0.0f, 0.0f, 4.0f, 1.0f, 1.0f, -4.0f);
 
 /**
+ * @brief Tests whether the left hand is the main hand
+ */
+inline bool IsLeftHand(const RPBoxBoxer* pBoxer) {
+    return pBoxer->mModeFlags & RPBoxBoxer::EFlag_LeftHand;
+}
+
+/**
  * @brief Gets how far the boxer turned at the start, in half turns
  */
 inline f32 GetStartTurn(const RPBoxBoxer* pBoxer) {
     if (pBoxer->unk70 == 0) {
         return 0.25f *
                RPBoxGetRatio(pBoxer->mActionMgr.GetFrame(), 0.0f, 30.0f) *
-               sHandSigns[pBoxer->GetMainSide()];
+               sHandSigns[IsLeftHand(pBoxer) ^ 1];
     }
     return 0.0f;
 }
@@ -1669,7 +1690,7 @@ void RPBoxBodySphere::ClearHit() {
         0.0f;
 }
 
-void RPBoxBodySphere::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+void RPBoxBodySphere::OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                             f32 step) {
     const RPBoxColliderInfo* pInfo =
         static_cast<const RPBoxColliderInfo*>(pOther->mpUserData);
@@ -1692,7 +1713,7 @@ void RPBoxBodySphere::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
 }
 
 void RPBoxBodyCollider::OnHit(RPUtlCollider* /* pOther */,
-                              RPUtlColliderHit* pHit, f32 /* step */) {
+                              const RPUtlColliderHit* pHit, f32 /* step */) {
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
 }
@@ -1712,7 +1733,7 @@ public:
     // Implicit destructor, at 0x8
 
     virtual void VF_0xC();
-    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step);
 
 private:
@@ -3132,25 +3153,46 @@ void RPBoxArmCollider::VF_0xC() {
 }
 
 /**
- * @brief Tests whether a collider does not belong to the same boxer
+ * @brief Raises the damage of a punch by the power of the punch that it met
  */
-inline bool IsOther(const RPBoxColliderInfo* pInfo,
-                    const RPBoxColliderInfo* pOwn) {
-    return pInfo->kind != RPBoxColliderInfo::EKind_Arm ||
-           pInfo->no != pOwn->no;
+inline void AddCounterPower(RPBoxPunch* pPunch, f32 power) {
+    pPunch->mFlags |= RPBoxPunch::EFlag_3;
+    pPunch->unkE0 = power;
 }
 
-void RPBoxArmCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
-                             f32 step) {
+// TODO: About 50 instructions differ, all in the tests before the first vector
+// operation: the original loads mpArm earlier and keeps each partial result in
+// a register. About 25 forms tried (helpers that return bool, nested tests,
+// declaration order).
+void RPBoxArmCollider::OnHit(RPUtlCollider* pOther,
+                             const RPUtlColliderHit* pHit, f32 step) {
+    const RPBoxColliderInfo* pOwn =
+        static_cast<RPBoxColliderInfo*>(GetUserData());
+    const RPBoxColliderInfo* pInfo =
+        static_cast<RPBoxColliderInfo*>(pOther->GetUserData());
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
 
-    const RPBoxColliderInfo* pInfo =
-        static_cast<RPBoxColliderInfo*>(pOther->mpUserData);
-    const RPBoxColliderInfo* pOwn = static_cast<RPBoxColliderInfo*>(mpUserData);
-    bool isOther = IsOther(pInfo, pOwn);
-    bool isPunch = mpArm->IsState(2) && mpArm->mPunch.mResult == 0 &&
-                   isOther && mpArm->mPunch.mKind != 5;
+    bool isOther = true;
+    bool isEnemy = false;
+    if (pInfo->kind == RPBoxColliderInfo::EKind_Arm && pInfo->no != pOwn->no) {
+        isEnemy = true;
+    }
+    if (!isEnemy && pInfo->kind == RPBoxColliderInfo::EKind_Arm) {
+        isOther = false;
+    }
+    bool isPunch = false;
+    bool isHit = false;
+    bool isGo = false;
+    if (mpArm->IsState(2) && mpArm->mPunch.mResult == 0) {
+        isGo = true;
+    }
+    if (isGo && isOther) {
+        isHit = true;
+    }
+    if (isHit && mpArm->mPunch.mKind != 5) {
+        isPunch = true;
+    }
 
     nw4r::math::VEC3 normal;
     f32 speed = 0.0f;
@@ -3292,8 +3334,7 @@ void RPBoxArmCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
                 if (!(mpArm->mPunch.mFlags & RPBoxPunch::EFlag_7)) {
                     f32 power = pBoxer->GetHitArm()->mPunch.GetPower();
                     if (pBoxer->IsAction(38)) {
-                        mpArm->mPunch.mFlags |= RPBoxPunch::EFlag_3;
-                        mpArm->mPunch.unkE0 = power;
+                        AddCounterPower(&mpArm->mPunch, power);
                     }
                 }
 

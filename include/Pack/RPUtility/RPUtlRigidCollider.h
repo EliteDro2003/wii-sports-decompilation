@@ -129,12 +129,16 @@ public:
      */
     virtual int OnKclHit(RPUtlKclOwner* pOwner, RPUtlKclPrism* pPrism,
                          nw4r::math::VEC3* pNormal, f32 depth); // at 0x18
-    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step); // at 0x1C
 
     // A plane collider keeps its normal where a sphere keeps its radius
     nw4r::math::VEC3* GetPlaneNormal() {
         return reinterpret_cast<nw4r::math::VEC3*>(&mRadius);
+    }
+
+    void* GetUserData() const {
+        return mpUserData;
     }
 
     /**

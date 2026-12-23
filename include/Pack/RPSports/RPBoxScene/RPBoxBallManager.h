@@ -143,7 +143,7 @@ public:
     RPBoxBallCollider(RPBoxBall* pBall);
 
     virtual void VF_0xC();
-    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step);
 
 private:

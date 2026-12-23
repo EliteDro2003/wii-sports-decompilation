@@ -110,7 +110,7 @@ public:
 
     virtual void VF_0xC();   // at 0xC
     virtual void ClearHit(); // at 0x10
-    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step); // at 0x1C
 };
 
@@ -130,7 +130,7 @@ inline void GetColumn(nw4r::math::VEC3* pOut, const nw4r::math::MTX34& rMtx,
 void CreateColliders(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg);
 
 void RPBoxLegCollider::OnHit(RPUtlCollider* /* pOther */,
-                             RPUtlColliderHit* pHit, f32 /* step */) {
+                             const RPUtlColliderHit* pHit, f32 /* step */) {
     nw4r::math::VEC3 pos = mPos + *pHit->pPush;
 }
 
