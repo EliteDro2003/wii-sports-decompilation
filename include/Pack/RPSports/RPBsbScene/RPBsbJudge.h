@@ -43,6 +43,7 @@ public:
     // NOTE: Guessed name. Gets the number of innings (3).
     int GetInningNum() const;
 
+    void Reset();
     void ClearRuns();
     /**
      * @brief Tests whether a team won early because it leads by five runs
