@@ -274,6 +274,10 @@ u16 RPGolKCol::NextAttribute() {
     return 0;
 }
 
+static inline f32 Sq(f32 x) {
+    return x * x;
+}
+
 // Squared length of a sum of two scaled vectors
 static inline f32 SumLenSq(const RPGolVec3& rA, f32 a, const RPGolVec3& rB,
                            f32 b) {
@@ -285,6 +289,20 @@ static inline f32 SumLenSq(const RPGolVec2& rA, f32 a, const RPGolVec2& rB,
                            f32 b) {
     RPGolVec2 sum = rA * a + rB * b;
     return sum.LenSq();
+}
+
+// Squared distance to the corner between two edges, from the distances to them
+// and the dot product of their normals
+static inline f32 CornerLenSq(const RPGolVec3& rA, const RPGolVec3& rB, f32 c,
+                              f32 distB, f32 distA) {
+    f32 t = (c * distB - distA) / (c * c - 1.0f);
+    return SumLenSq(rA, t, rB, distB - t * c);
+}
+
+static inline f32 CornerLenSq(const RPGolVec2& rA, const RPGolVec2& rB, f32 c,
+                              f32 distB, f32 distA) {
+    f32 t = (c * distB - distA) / (c * c - 1.0f);
+    return SumLenSq(rA, t, rB, distB - t * c);
 }
 
 BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
@@ -444,22 +462,18 @@ BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
         goto calc;
 
     {
-        f32 t;
         f32 lenSq;
 
     corner01:
-        t = (c * dist1 - dist0) / (c * c - 1.0f);
-        lenSq = SumLenSq(rEdge0, t, rEdge1, dist1 - t * c);
+        lenSq = CornerLenSq(rEdge0, rEdge1, c, dist1, dist0);
         goto corner;
 
     corner12:
-        t = (c * dist2 - dist1) / (c * c - 1.0f);
-        lenSq = SumLenSq(rEdge1, t, rEdge2, dist2 - t * c);
+        lenSq = CornerLenSq(rEdge1, rEdge2, c, dist2, dist1);
         goto corner;
 
     corner20:
-        t = (c * dist0 - dist2) / (c * c - 1.0f);
-        lenSq = SumLenSq(rEdge2, t, rEdge0, dist0 - t * c);
+        lenSq = CornerLenSq(rEdge2, rEdge0, c, dist0, dist2);
 
     corner:
         if (lenSq < 0.0f) {
@@ -871,12 +885,12 @@ void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
 
 void RPGolKCol::CollectColumnList(u16* pList) {
     f32 radius = mSearchRadius;
-    f32 radiusSq = radius * radius;
+    f32 radiusSq = Sq(radius);
     const RPGolVec2& rPos = mSearchColumn;
 
     while (*++pList != 0) {
-        const RPGolKclOutline* pOutline = &mpOutlines[*pList];
         RPGolKclPrism* pPrism = &mKcl.pPrisms[*pList];
+        const RPGolKclOutline* pOutline = &mpOutlines[*pList];
         RPGolVec2 edge0;
         RPGolVec2 edge1;
         RPGolVec2 edge2;
@@ -969,7 +983,6 @@ void RPGolKCol::CollectColumnList(u16* pList) {
         }
 
     {
-        f32 t;
         f32 lenSq;
 
     corner01:
@@ -979,16 +992,14 @@ void RPGolKCol::CollectColumnList(u16* pList) {
         goto add;
 
     corner12:
-        t = (c * dist2 - dist1) / (c * c - 1.0f);
-        lenSq = SumLenSq(edge1, t, edge2, dist2 - t * c);
+        lenSq = CornerLenSq(edge1, edge2, c, dist2, dist1);
         if (radiusSq <= lenSq) {
             continue;
         }
         goto add;
 
     corner20:
-        t = (c * dist0 - dist2) / (c * c - 1.0f);
-        lenSq = SumLenSq(edge2, t, edge0, dist0 - t * c);
+        lenSq = CornerLenSq(edge2, edge0, c, dist0, dist2);
         if (radiusSq <= lenSq) {
             continue;
         }
@@ -1080,7 +1091,9 @@ RPGolVec3 RPGolKCol::GetPlanePos(const RPGolVec2& rPos,
     }
 
     f32 dx = rPos.x - rVertex.x; f32 dz = rPos.y - rVertex.z;
-    return RPGolVec3(rPos.x, rVertex.y + -(rNormal.x * dx + rNormal.z * dz) / rNormal.y, rPos.y);
+    return RPGolVec3(rPos.x,
+                     rVertex.y + -(rNormal.x * dx + rNormal.z * dz) / rNormal.y,
+                     rPos.y);
 }
 
 const RPGolVec3& RPGolKCol::GetNormal() {
