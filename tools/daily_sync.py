@@ -127,7 +127,10 @@ def prepare_worktree(name, ref, branch=None):
 
 def build(wt):
     """Configure, build and check the hash. Returns (status, measures)."""
-    res = run([sys.executable, "configure.py"], cwd=wt, check=False)
+    # Use the compilers of the main checkout. In a new worktree ninja would
+    # download them again, and the ISP filter blocks files.decomp.dev.
+    compilers = os.path.join(ROOT, "build", "compilers")
+    res = run([sys.executable, "configure.py", "--compilers", compilers], cwd=wt, check=False)
     if res.returncode != 0:
         return "configure failed", None
     res = run([NINJA, *NINJA_ARGS], cwd=wt, check=False)
@@ -136,6 +139,7 @@ def build(wt):
     sha = os.path.join("config", VERSION, "build.sha1")
     hash_ok = ok and run([dtk, "shasum", "-c", sha], cwd=wt, check=False).returncode == 0
     if not ok:
+        print(f"{wt}: build failed\n{res.stdout[-1500:]}")
         # A failed build leaves an old report.json behind; don't trust it.
         return "build failed", None
     with open(os.path.join(wt, "build", VERSION, "report.json"), encoding="utf-8") as f:
