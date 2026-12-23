@@ -3177,12 +3177,17 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// TODO: Only the operands of one subf are swapped: the compare with GetMainSide().
+// TODO: 4 lines differ, all registers are right. The original loads the side of the
+// combination after the branch on combo, not before it, and the operands of the subf
+// for the compare with GetMainSide() are swapped.
 // The registers need three things together: isFree from an inline, the side of the
-// combination in a local, and mSide without its getter in the first compare. In the
-// second one mSide == GetMainSide() has the right operands, but the wrong registers
-// (14 lines). A local for the main side, casts, a flag, and inlines of the boxer and
-// of the arm give one of these two again. About 440 forms tried.
+// combination in a local, and mSide without its getter in the first compare. The
+// load moves behind the branch when the side is read in the condition (assigned
+// there, or in an inline), but then other registers change (32 lines or more).
+// mSide == GetMainSide() has the right operands in the wrong registers (14 lines).
+// A local for the main side, casts, a flag, and inlines of the boxer and of the arm
+// give nothing better. About 440 forms tried, and eight searches with match.py
+// permute, one from here and one from IsSide(mSide) (best 8 lines).
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
