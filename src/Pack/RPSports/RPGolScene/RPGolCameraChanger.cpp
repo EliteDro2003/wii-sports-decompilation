@@ -7,10 +7,10 @@
 bool RPGolCameraChanger::IsBallFar(const RPGolCameraBase* pCamera) {
     return nw4r::math::VEC3DistSq(
                &pCamera->GetPos(),
-               RPGolBallManager::GetInstance()->GetCurrentBall()->mpPos) >
+               &RPGolBallManager::GetInstance()->GetCurrentBall()->GetPos()) >
            2500.0f;
 }
 
-bool RPGolCameraChanger::fn_802A79F8(RPGolCameraPlace* pCamera) {
-    return pCamera->fn_802C4818();
+bool RPGolCameraChanger::IsPlaceStart(const RPGolCameraBase* pCamera) {
+    return RPGolCameraPlace::IsBallInRange(pCamera);
 }

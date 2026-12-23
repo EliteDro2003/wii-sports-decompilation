@@ -9,7 +9,6 @@
 
 // Forward declarations
 class RPGolCameraBase;
-class RPGolCameraPlace;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -26,7 +25,10 @@ public:
      * @brief Tests whether the ball is more than 50 away from the camera
      */
     bool IsBallFar(const RPGolCameraBase* pCamera);
-    bool fn_802A79F8(RPGolCameraPlace* pCamera);
+    /**
+     * @brief Tests whether the landing camera can take over
+     */
+    bool IsPlaceStart(const RPGolCameraBase* pCamera);
 };
 
 //! @}

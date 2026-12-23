@@ -18,8 +18,6 @@ f32 RPGolCameraBase::sShakePhase;
 f32 RPGolCameraBase::sShakeEnd;
 bool RPGolCameraBase::sShakeEnable;
 
-RPGolCameraBase::~RPGolCameraBase() {}
-
 RPGolCameraBase::RPGolCameraBase() {
     mpDir = &mView.dir;
     mpPos = &mView.pos;
@@ -95,7 +93,7 @@ void RPGolCameraBase::GetDirXZ(RPGolVec2* pDir) const {
     pDir->y = -pDir->y;
 }
 
-f32 RPGolCameraBase::VF_0xC() {
+f32 RPGolCameraBase::VF_0xC(const RPGolBall* /* pBall */) {
     return RPGolBall::fn_80297924();
 }
 

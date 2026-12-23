@@ -34,7 +34,7 @@ public:
 
 public:
     RPGolModel();
-    virtual ~RPGolModel(); // at 0x8
+    virtual ~RPGolModel() {} // at 0x8
 
     /**
      * @brief Creates the model at a placement
@@ -55,7 +55,7 @@ public:
      * @brief Creates the model without a placement
      */
     void Construct(RPGrpHandle handle, const char* pName, int group, int scene,
-                   int view, u32 bufferOption, u32 typeOption);
+                   int view, u32 bufferOption, u32 typeOption, int unused);
 
     void SetPlacement(Placement* pPlacement);
 
@@ -75,9 +75,9 @@ public:
     void Calc();
 
     /**
-     * @brief Makes the billboard matrix face the direction of this model
+     * @brief Makes the billboard matrix face against a direction
      */
-    void CalcBillboard();
+    static void CalcBillboard(const RPGolDir& rDir);
     /**
      * @brief Gives the billboard matrix, the position and the scale to the
      * model
@@ -119,6 +119,12 @@ public:
     }
     RPGolVec3& GetPos() const {
         return *mpPos;
+    }
+    const RPGolVec3& GetScale() const {
+        return mScale;
+    }
+    void SetScale(const RPGolVec3& rScale) {
+        mScale = rScale;
     }
 
 private:

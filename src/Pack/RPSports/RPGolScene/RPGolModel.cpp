@@ -6,8 +6,6 @@
 
 nw4r::math::MTX34 RPGolModel::sBillboardMtx;
 
-RPGolModel::~RPGolModel() {}
-
 RPGolModel::RPGolModel() {
     mpDir = &mDir;
     mpPos = &mPos;
@@ -55,7 +53,7 @@ inline void RPGolModel::SetupModel(int group, int scene) {
 
 void RPGolModel::Construct(RPGrpHandle handle, const char* pName, int group,
                            int scene, int view, u32 bufferOption,
-                           u32 typeOption) {
+                           u32 typeOption, int /* unused */) {
     mpModel =
         RPGrpModel::Construct(handle, pName, view, typeOption, bufferOption);
     SetupModel(group, scene);
@@ -113,9 +111,9 @@ void RPGolModel::UpdateMtx() {
     mpModel->SetBaseScale(mScale);
 }
 
-void RPGolModel::CalcBillboard() {
+void RPGolModel::CalcBillboard(const RPGolDir& rDir) {
     RPGolVec2 xz;
-    RPGolMath::GetXZ(&xz, mDir.y);
+    RPGolMath::GetXZ(&xz, rDir.z);
     RPGolMath::Normalize(&xz);
 
     struct {

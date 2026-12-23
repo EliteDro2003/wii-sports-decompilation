@@ -4,12 +4,10 @@
 
 #include <Pack/RPSports/RPGolScene/RPGolDebugObject.h>
 #include <Pack/RPSports/RPGolScene/RPGolBall.h>
+#include <Pack/RPSports/RPGolScene/RPGolBalloon.h>
 
 //! @addtogroup rp_gol
 //! @{
-
-// Forward declarations
-class RPGolBalloon;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -39,6 +37,10 @@ public:
      */
     void CalcModel();
     void SetupShot();
+
+    void DrawShadow();
+    void HideBalloons();
+    void fn_8029B240();
 
     RPGolBall* GetCurrentBall() const {
         return mpCurrentBall;
