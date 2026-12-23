@@ -306,7 +306,6 @@ void RPBoxAudience::VF_0x14() {
         mModel = EModel_Large;
     }
 
-    mStateMgr.Stop();
     mStateMgr.Reset(EAnm_Calm);
     mAnm = EAnm_Wild;
     unk2B0 = mVolume = 0.0f;

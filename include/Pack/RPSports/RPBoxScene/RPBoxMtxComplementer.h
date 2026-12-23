@@ -31,6 +31,14 @@ public:
      */
     void Calc();
 
+    /**
+     * @brief Blends without keeping an axis
+     */
+    void SetLerp(f32 ratio) {
+        mMode = EMode_Lerp;
+        mRatio = ratio;
+    }
+
 public:
     EMode mMode;             // at 0x0
     nw4r::math::MTX34 mTo;   // at 0x4, matrix at one

@@ -15,10 +15,6 @@
 
 #include <nw4r/math.h>
 
-// TODO: The vtables come out in another order than in the original (manager,
-// collider, states of the ball, states of the manager). Declaring the ball and
-// the collider inside the manager class, after its states, may fix that.
-
 // NOTE: The names of the types, variables and inline functions in this file
 // are guesses.
 
@@ -74,7 +70,7 @@ static const u16 SHOW_FRAMES[] = {0, 1, 1, 1, 1, 1, 1, 1};
 
 //! Column of a hand that has not thrown yet
 static const int NO_COLUMNS[RPBoxBallManager::HAND_MAX] = {-1, -1};
-//! Pair to throw at each column, see sPairColumns
+//! Pair to throw at each column, see SelectThrow
 static const u8 PAIRS[] = {1, 1, 0, 0, 0};
 
 static const char* MODEL_NAMES[] = {"box_ball_tns", "box_ball_bbl",
@@ -87,16 +83,13 @@ static const char* HIT_NAMES[] = {"Box_hit02_yellow", "Box_hit02_yellow",
                                   "Box_hit01_yellow", "Box_hit03_yellow",
                                   "Box_hit01_yellow", "Box_hit03_yellow"};
 
-//! Columns of two balls thrown together
-static u8 sPairColumns[][2] = {{3, 2}, {2, 1}};
-
 inline void SetModelMtx(RPGrpModel* pModel, const nw4r::math::MTX34& rMtx) {
     if (pModel->GetScnObj() != NULL) {
         pModel->GetScnObj()->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &rMtx);
     }
 }
 
-RPBoxBallCollider::RPBoxBallCollider(RPBoxBall* pBall) : mpBall(pBall) {
+RPBoxBallManager::BallCollider::BallCollider(RPBoxBall* pBall) : mpBall(pBall) {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Ball;
     pInfo->no = mpBall->mNo;
@@ -106,7 +99,7 @@ RPBoxBallCollider::RPBoxBallCollider(RPBoxBall* pBall) : mpBall(pBall) {
     mpUserData = pInfo;
 }
 
-void RPBoxBallCollider::OnHit(RPUtlCollider* pOther,
+void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
                               const RPUtlColliderHit* pHit, f32 step) {
     const RPBoxColliderInfo* pInfo =
         static_cast<RPBoxColliderInfo*>(pOther->GetUserData());
@@ -152,9 +145,9 @@ void RPBoxBallCollider::OnHit(RPUtlCollider* pOther,
                              rParam.spinAngRate);
 }
 
-void RPBoxBallCollider::VF_0xC() {}
+void RPBoxBallManager::BallCollider::VF_0xC() {}
 
-void RPBoxBall::Start(const Arg& rArg) {
+void RPBoxBallManager::Ball::Start(const Arg& rArg) {
     mArg = rArg;
 
     mpRigid->init();
@@ -184,7 +177,7 @@ void RPBoxBall::Start(const Arg& rArg) {
     }
 }
 
-void RPBoxBall::CalcCollision() {
+void RPBoxBallManager::Ball::CalcCollision() {
     if (!IsActive() || !IsFly()) {
         return;
     }
@@ -203,7 +196,7 @@ void RPBoxBall::CalcCollision() {
     }
 }
 
-void RPBoxBall::CollideBoxer(RPBoxBoxer* pBoxer) {
+void RPBoxBallManager::Ball::CollideBoxer(RPBoxBoxer* pBoxer) {
     if (mCanCollide && !mWasHit) {
         for (int i = 0; i < 2; i++) {
             RPBoxArm* pArm = pBoxer->GetSideArm(i);
@@ -220,7 +213,7 @@ void RPBoxBall::CollideBoxer(RPBoxBoxer* pBoxer) {
     }
 }
 
-void RPBoxBall::ApplyCollision() {
+void RPBoxBallManager::Ball::ApplyCollision() {
     const RPUtlCollider* pCollider = mpCollider;
 
     if (pCollider->mState == RPUtlCollider::EState_Hit) {
@@ -233,7 +226,7 @@ void RPBoxBall::ApplyCollision() {
     }
 }
 
-void RPBoxBall::Entry() {
+void RPBoxBallManager::Ball::Entry() {
     if (!IsActive()) {
         return;
     }
@@ -309,7 +302,7 @@ inline void RPBoxBallManager::OnPass() {
     }
 }
 
-void RPBoxBall::AddGravity() {
+void RPBoxBallManager::Ball::AddGravity() {
     if (IsActive()) {
         if (IsFly()) {
             f32 accel = !mWasHit ? 0.08f : 0.3f;
@@ -331,7 +324,7 @@ inline f32 GetGridPos(int cell, f32 half, f32 size, const f32& base) {
     return size * (0.5f + (cell - half)) + base;
 }
 
-void RPBoxBall::Calc() {
+void RPBoxBallManager::Ball::Calc() {
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     f32 frame = mStateMgr.GetFrame();
 
@@ -393,12 +386,12 @@ void RPBoxBall::Calc() {
     }
 }
 
-void RPBoxBall::Reset() {
+void RPBoxBallManager::Ball::Reset() {
     mpRigid->init();
     mStateMgr.Reset(EState_Hide);
 }
 
-void RPBoxBall::LoadResource() {
+void RPBoxBallManager::Ball::LoadResource() {
     RPGrpHandle handle = RPGrpModelResManager::GetCurrent()->CreateData(
         RPGrpModelResManager::Type_ResFile,
         RPBoxScene::GetStageFile("G3D/box_ball.brres"));
@@ -420,7 +413,7 @@ void RPBoxBall::LoadResource() {
     mpShadow = RPGrpModel::Construct(handle, "box_ball_shadow", 3, 0, 0);
 }
 
-RPBoxBall::RPBoxBall(RPBoxBallManager* pManager, u8 no)
+RPBoxBallManager::Ball::Ball(RPBoxBallManager* pManager, u8 no)
     : mNo(no),
       mType(EType_Tennis),
       mpManager(pManager),
@@ -468,7 +461,6 @@ inline f32 Clamp(f32 value, f32 min, f32 max) {
     return value;
 }
 
-// TODO: Only registers differ, in the loop for two balls. About 40 forms tried.
 BOOL RPBoxBallManager::SelectThrow() {
     mIsMotionChange = true;
 
@@ -560,6 +552,10 @@ BOOL RPBoxBallManager::SelectThrow() {
     }
 
     if (pair >= 0) {
+        // Columns of the two balls. Loads of a static of the function can move
+        // ahead of stores, those of a static of the file can not.
+        static u8 sPairColumns[][2] = {{3, 2}, {2, 1}};
+
         for (int i = 0; i < HAND_MAX; i++) {
             mArgs[i].Set(6.0f * RPUtlRandom::getF32(), i,
                          sPairColumns[pair][i], 0, power);
@@ -831,7 +827,6 @@ void RPBoxBallManager::VF_0x14() {
         mpBalls[i]->Reset();
     }
 
-    mStateMgr.Stop();
     mStateMgr.Reset(EState_Wait);
     mMotion = 0;
     mSpeed = 1.0f;

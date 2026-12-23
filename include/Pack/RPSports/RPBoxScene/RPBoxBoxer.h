@@ -237,6 +237,13 @@ public:
     Arm*& GetArm(int side) {
         return mpArms[side];
     }
+    // Steps a pointer instead of indexing: three places in the original add the
+    // offset of mpArms before the side (guessed name)
+    Arm* GetArmStep(int side) {
+        Arm** ppArm = mpArms;
+        ppArm += side;
+        return *ppArm;
+    }
     /**
      * @brief Gets the arm that hits (guess)
      */
@@ -890,6 +897,10 @@ public:
          */
         void CalcWaist();
         /**
+         * @brief Moves the colliders of the chest and the hips (guess)
+         */
+        inline void CalcColliders();
+        /**
          * @brief Calculates unk374 and unk3A4 from the lean of the boxer
          */
         void CalcFront();
@@ -1056,6 +1067,13 @@ public:
         void CalcGuardPos(nw4r::math::VEC3* pPos, const nw4r::math::VEC3* pTilt) const;
         void CalcPunchHit();
         inline void CalcTiredRatio();
+
+        /**
+         * @brief Tests whether the arm is on its way to the target (guess)
+         */
+        BOOL IsPunch() {
+            return IsState(EIs_Punch);
+        }
 
         /**
          * @brief Gets the other arm of the same boxer
@@ -1254,11 +1272,6 @@ public:
         }
     };
 };
-
-inline void RPBoxBoxer::BodyPart::SetBlendRatio(f32 ratio) {
-    mComplementer.mMode = RPBoxMtxComplementer::EMode_Lerp;
-    mComplementer.mRatio = ratio;
-}
 
 inline RPBoxBoxer::Head::~Head() {}
 inline RPBoxBoxer::Head::Collider::~Collider() {}

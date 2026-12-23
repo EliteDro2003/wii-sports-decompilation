@@ -189,9 +189,6 @@ void RPBoxCameraIdle::CalcScene(u16 no, f32 frame) {
     }
 }
 
-// NOTE: Only the order of the stores of RPBoxStateMgr::Reset differs. About 35
-// forms of it were tried. RPBoxCameraSplit::Reset uses the same inline and
-// matches.
 void RPBoxCameraIdle::Reset() {
     ResetDemo();
     mShotMgr.Reset(EShot_Both);
@@ -414,9 +411,6 @@ void RPBoxCameraReplay::CalcScene(u16 no, f32 frame) {
     pDOF->SetFocusRange(range);
 }
 
-// NOTE: Only the order of the stores of RPBoxStateMgr::Reset differs. About 35
-// forms of it were tried. RPBoxCameraSplit::Reset uses the same inline and
-// matches.
 void RPBoxCameraReplay::Reset() {
     ResetDemo();
 
@@ -606,9 +600,6 @@ void RPBoxCameraEvent::CalcScene(u16 no, f32 frame) {
     }
 }
 
-// NOTE: Only the order of the stores of RPBoxStateMgr::Reset differs. About 35
-// forms of it were tried. RPBoxCameraSplit::Reset uses the same inline and
-// matches.
 void RPBoxCameraEvent::Reset() {
     ResetDemo();
     SetPosition(-18.0f, 4.7f, -14.0f);

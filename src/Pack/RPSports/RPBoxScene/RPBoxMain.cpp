@@ -1628,10 +1628,7 @@ static inline void SetPos(RPBoxLayoutArg* pArg, nw4r::math::VEC2 pos) {
     pArg->unkC[1] = pos.y;
 }
 
-// NOTE: One difference is left: the original stores arg.frame before it compares
-// the mode. Reading the mode later, a switch and inline tests of the mode were
-// tried.
-void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) {
+void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) const {
     static const int sSingleCommands[2][2] = {{0, 1}, {6, 7}};
     static const int sVersusCommands[2][2][2] = {{{2, 3}, {8, 9}},
                                                  {{4, 5}, {10, 11}}};
@@ -1642,10 +1639,9 @@ void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) {
     }
 
     RPBoxLayoutArg arg;
-    int mode = mMode;
     arg.frame = 120;
 
-    if (mode == EMode_Single || mode == EMode_Demo) {
+    if (mMode == EMode_Single || mMode == EMode_Demo) {
         arg.command = sSingleCommands[kind][show ? 0 : 1];
         arg.layout = RPBoxLayoutArg::ELayout_None;
     } else {

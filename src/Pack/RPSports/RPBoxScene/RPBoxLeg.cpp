@@ -192,14 +192,14 @@ void RPBoxLeg::SetSupport(BOOL support) {
 }
 
 void RPBoxLeg::SetGetUpRatio(f32 ratio) {
-    RPBoxBodyPart::SetBlendRatio(ratio);
+    mComplementer.SetLerp(ratio);
     mThighMtx.mRatio = 0.0f;
     mShinMtx.mRatio = 0.0f;
     mLegFlags &= ~ELegFlag_Blend;
 }
 
 void RPBoxLeg::SetBlendRatio(f32 ratio) {
-    RPBoxBodyPart::SetBlendRatio(ratio);
+    mComplementer.SetLerp(ratio);
     mThighMtx.mRatio = ratio;
     mShinMtx.mRatio = ratio;
 
@@ -712,7 +712,6 @@ void RPBoxLeg::Reset() {
 
     mStandPos = mPos;
 
-    mStateMgr.Stop();
     mStateMgr.Reset(EState_Stand);
     mStandToe.z = mPos.z + 1.0f;
     nw4r::math::VEC3Sub(&unk208, &mStandToe, &mStandPos);

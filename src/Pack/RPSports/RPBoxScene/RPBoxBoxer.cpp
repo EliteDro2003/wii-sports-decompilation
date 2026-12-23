@@ -377,7 +377,6 @@ void RPBoxBoxer::VF_0x14() {
     mpCamera->Reset();
     PSMTXIdentity(mMtx);
     PSMTXIdentity(mInvMtx);
-    mActionMgr.Stop();
     mActionMgr.Reset(EAction_1);
     mStateMgr.Reset(static_cast<EMode>(0));
     unk94.Reset(EBlend_0);
@@ -437,7 +436,8 @@ void RPBoxBoxer::Restart() {
     PSMTXIdentity(unk17C);
 }
 
-// TODO: Two loads are swapped in the lerp of unk3C4. 13 forms tried.
+// TODO: Two loads are swapped in the lerp of unk3C4. 35 forms tried, with inlines
+// for the step and for the whole lerp.
 void RPBoxBoxer::VF_0x18() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -1322,7 +1322,8 @@ inline f32 ToFrames(u32 num) {
 void RPBoxBodyPart::VF_0x14() {}
 
 // TODO: 3 instructions differ: case 32 keeps its result in another register.
-// 25 forms of the condition tried.
+// 65 forms of the condition tried. A plain return of two conditions gives the
+// register, but with these four it adds flags.
 bool RPBoxBoxer::IsAction(int action) const {
     switch (action) {
     case 0: {
@@ -1625,21 +1626,32 @@ bool RPBoxBoxer::IsAction(int action) const {
     }
 }
 
-// TODO: One branch of the switch is missing: the original handles the values
-// below RENDERPASS_SYSDRAW on their own. About 100 sets of cases tried.
+// NOTE: Which passes the empty cases name is a guess. The original needs some
+// after RENDERPASS_SYSDRAW, a gap before RENDERPASS_SV, and some after it.
 void RPBoxBoxer::UserDraw() const {
     if (!IsActive()) {
         return;
     }
 
     switch (RPGrpRenderer::GetDrawPass()) {
+    case RPGrpRenderer::RENDERPASS_SYSDRAW: {
+        mpGlove->UserDraw();
+        mpEffect->UserDraw(RPGrpRenderer::GetCurrentViewID());
+        break;
+    }
+
+    case RPGrpRenderer::RENDERPASS_DRAWBEFORE:
+    case RPGrpRenderer::RENDERPASS_DRAW:
+    case RPGrpRenderer::RENDERPASS_DRAWDONE:
+    case RPGrpRenderer::RENDERPASS_DRAW2D: {
+        break;
+    }
+
     case RPGrpRenderer::RENDERPASS_SV: {
         return;
     }
 
-    case RPGrpRenderer::RENDERPASS_SYSDRAW: {
-        mpGlove->UserDraw();
-        mpEffect->UserDraw(RPGrpRenderer::GetCurrentViewID());
+    case RPGrpRenderer::RENDERPASS_EFFECT_2: {
         break;
     }
     }
@@ -2173,8 +2185,13 @@ void RPBoxHead::Calc() {
     RPBoxBodyPart::Calc();
 }
 
-// TODO: The registers of the inlined curve differ, and the original stores up.x
-// before it scales it. 30 forms tried.
+/**
+ * @brief Gets the sign of a value
+ */
+inline f32 GetSign(f32 value) {
+    return value > 0.0f ? 1.0f : -1.0f;
+}
+
 void RPBoxHead::VF_0x1C() {
     RPBoxBodyPart::VF_0x1C();
     PSMTXIdentity(mPoseMtx);
@@ -2188,8 +2205,7 @@ void RPBoxHead::VF_0x1C() {
         if (mNodFrame >= mNodLength) {
             mNodFrame = -1.0f;
         } else {
-            f32 length = mNodLength;
-            f32 ratio = sNodCurve.Get(mNodFrame / length);
+            f32 ratio = sNodCurve.GetValue(mNodFrame / mNodLength);
             if (ratio < 0.0f) {
                 ratio = 0.0f;
             } else if (ratio > 1.0f) {
@@ -2207,7 +2223,7 @@ void RPBoxHead::VF_0x1C() {
         if (move > amount && nw4r::math::FAbs(pWeave->mLean.z) > mNodLean) {
             f32 max = pWeave->mMove.z < 0.0f ? mNodMax.x : mNodMax.y;
             f32 end = RPBoxLerp(move, mNodMin.x, max);
-            mNodEnd.x = end * (pWeave->mMove.z > 0.0f ? 1.0f : -1.0f);
+            mNodEnd.x = end * GetSign(pWeave->mMove.z);
             amount = nw4r::math::FAbs(pWeave->mMove.z);
         }
 
@@ -2219,7 +2235,11 @@ void RPBoxHead::VF_0x1C() {
     }
 
     nw4r::math::VEC3 up;
-    up.x = mpBoxer->unkE4->mMtx._01;
+    const nw4r::math::MTX34& rMtx = mpBoxer->unkE4->mMtx;
+    up.x = rMtx._01;
+    // Overwritten below, but the original only matches when all three are read
+    up.y = rMtx._11;
+    up.z = rMtx._21;
     up.x *= 0.8f;
     up.y = 1.0f;
     up.z = 0.0f;
@@ -2575,7 +2595,6 @@ void RPBoxBody::Reset() {
     PSMTXIdentity(unk2A4);
     PSMTXIdentity(mLastMtx);
 
-    unk414.Stop();
     mChestMtx._13 = 1.75f;
     unk434 = 1.0f;
     unk414.Reset(EState_Guard);
@@ -2626,13 +2645,6 @@ void RPBoxBody::Reset() {
     unk410 = 1.0f;
     mTilt = RPUtlDohMath::VEC3_ZERO;
     mpBlendHit->Reset();
-}
-
-/**
- * @brief Gets the sign of a value
- */
-inline f32 GetSign(f32 value) {
-    return value > 0.0f ? 1.0f : -1.0f;
 }
 
 // TODO: Only float registers differ, in the two signed curves of the angle. 45
@@ -2775,8 +2787,18 @@ void RPBoxBody::ClearHit() {
 
 void RPBoxBody::CalcSpring() {}
 
-// TODO: 18 instructions differ, a swap of two registers in the last loop.
-// 15 forms tried (getters, locals, pointer loop, type of the counter).
+inline void RPBoxBody::CalcColliders() {
+    for (int i = 0; i < COLLIDER_MAX; i++) {
+        nw4r::math::VEC3 center(0.0f, i == 0 ? mChestY : mHipY, 0.0f);
+        if (i == 0) {
+            PSMTXMultVec(unk1A8, center, center);
+        }
+        PSMTXMultVec(mMtx, center, center);
+        mpColliders[i]->SetPos(center);
+        mpColliders[i]->SetRadius(mColliderRadius);
+    }
+}
+
 void RPBoxBody::CalcPose() {
     RPBoxBodyPart::CalcPose();
 
@@ -2814,15 +2836,7 @@ void RPBoxBody::CalcPose() {
     CalcFront();
 
     mpRigid->UpdateSpheres(mMtx);
-    for (int i = 0; i < COLLIDER_MAX; i++) {
-        nw4r::math::VEC3 center(0.0f, i == 0 ? mChestY : mHipY, 0.0f);
-        if (i == 0) {
-            PSMTXMultVec(unk1A8, center, center);
-        }
-        PSMTXMultVec(mMtx, center, center);
-        mpColliders[i]->SetPos(center);
-        mpColliders[i]->SetRadius(mColliderRadius);
-    }
+    CalcColliders();
 }
 
 void RPBoxBody::ApplyCollision() {
@@ -3601,10 +3615,6 @@ inline void RPBoxArm::CalcTiredRatio() {
     mRotRatio = mPunchRatio * mPunchRatio;
 }
 
-// NOTE: Only the way the other arm is read differs, in two places: the original
-// adds the offset of mpArms before the index.
-// TODO: 8 instructions differ: the original adds the offset of mpArms before the
-// index for both uses of pOther. 20 forms of the access tried.
 void RPBoxArm::CalcPose() {
     RPBoxBoxer* pBoxer = mpBoxer;
     mPunch.Calc();
@@ -3619,7 +3629,7 @@ void RPBoxArm::CalcPose() {
 
     EPunch punch = mPunchMgr.GetState();
     if (punch == EPunch_Hit || punch == EPunch_Back) {
-        RPBoxArm* pOther = mpBoxer->GetArm(mSide == 0);
+        RPBoxArm* pOther = mpBoxer->GetArmStep(mSide == 0);
         if (pOther->mPunchMgr.GetState() == EPunch_Go &&
             0.0f == pOther->mPunchMgr.GetFrame()) {
             mPunch.ClearHitStop();
@@ -3684,7 +3694,7 @@ void RPBoxArm::CalcPose() {
         }
 
         if (mPunchMgr.GetStep() == 1) {
-            RPBoxArm* pOther = mpBoxer->GetArm(mSide == 0);
+            RPBoxArm* pOther = mpBoxer->GetArmStep(mSide == 0);
             if (mPunchNo < pOther->mPunchNo ||
                 (mPunchNo > pOther->mPunchNo &&
                  pOther->mActionMgr.GetState() == EAction_Guard)) {
@@ -4018,7 +4028,7 @@ void RPBoxArm::SetHitFlag(u32 flag) {
 }
 
 // TODO: The load of the vtable of pArm is one instruction too late. 20 forms
-// tried.
+// tried, 35 in total with inline helpers for the flag and the test.
 void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     u32 flag = 1 << 1;
     if (pArm->mSide == 0) {
@@ -4044,7 +4054,7 @@ void RPBoxArm::TouchArm(RPBoxArm* pArm) {
 }
 
 // TODO: 6 instructions differ: case EIs_12 swaps the registers of the result and
-// of the inlined IsStay. 35 forms tried.
+// of the inlined IsStay. 130 forms tried, also with other bodies of IsStay.
 BOOL RPBoxArm::IsState(int state) {
     switch (state) {
     case EIs_PunchStart: {
@@ -4471,8 +4481,8 @@ inline void AddCounterPower(RPBoxPunch* pPunch, f32 power) {
     pPunch->unkE0 = power;
 }
 
-// TODO: 23 instructions differ: the original keeps the partial results of the test
-// for a punch in variables. 25 forms tried.
+// TODO: Only the registers of pOwnArm and pOwn are swapped. 55 forms tried. The
+// partial results of the test for a punch come from the inline in it.
 void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
                                const RPUtlColliderHit* pHit, f32 step) {
     RPBoxArm* pOwnArm = mpArm;
@@ -4486,7 +4496,7 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
     bool isOther = (pInfo->kind == RPBoxColliderInfo::EKind_Arm &&
                     pInfo->no != pOwn->no) ||
                    pInfo->kind != RPBoxColliderInfo::EKind_Arm;
-    bool isPunch = pOwnArm->IsState(2) && mpArm->mPunch.mResult == 0 &&
+    bool isPunch = pOwnArm->IsPunch() && mpArm->mPunch.mResult == 0 &&
                    isOther && mpArm->mPunch.mKind != 5;
 
     nw4r::math::VEC3 normal;
@@ -4704,8 +4714,8 @@ inline void LowerBlendRatio(RPBoxBodyPart* pPart, f32 ratio) {
 
 RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 
-// TODO: The original adds the offset of mpArms before the index in case EMotion_8.
-// 30 forms tried, see CalcPose of the arm.
+// TODO: Only the registers of the boxer and the arm index in case EMotion_8
+// differ. 60 forms tried.
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
@@ -4776,7 +4786,7 @@ void RPBoxBlendMgr::Calc() {
     case EMotion_8: {
         isFixed = TRUE;
         f32 ratio = mpBoxer->unk3CC;
-        int kind = mpBoxer->GetArm(mpBoxer->unk3D4)->mPunch.mKind;
+        int kind = mpBoxer->GetArmStep(mpBoxer->unk3D4)->mPunch.mKind;
         int hit = sHitFrames[kind];
         int rest = sHitFrames[kind] - hit;
         if (kind == 5) {
@@ -4952,4 +4962,8 @@ void RPBoxBlendMgr::Calc() {
         break;
     }
     }
+}
+
+void RPBoxBodyPart::SetBlendRatio(f32 ratio) {
+    mComplementer.SetLerp(ratio);
 }
