@@ -137,6 +137,8 @@ static s16 __joinDpdBits(int low, int high) {
     return (s16)low | high;
 }
 
+// NOTE: Not matching yet. Only registers and the order of two loads differ in
+// the default pointer data.
 void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
     s16 defaultX[] = {127, 127, 896, 896};
     s16 defaultY[] = {93, 674, 674, 93};
@@ -769,6 +771,7 @@ void __a1_22_ack(u8 port, u8* pReport) {
     OSRestoreInterrupts(enabled);
 }
 
+// NOTE: Not matching yet. The first loop differs in registers.
 void __parse_dpd_data(WPADStatus** ppStatus, u8 command, const u8* pData,
                       s32 length) {
     u8 i;
@@ -1148,6 +1151,7 @@ void __a1_32_data_type(u8 port, u8* pReport) {
     OSRestoreInterrupts(enabled);
 }
 
+// NOTE: Not matching yet. One register differs in the button data.
 void __a1_33_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
@@ -1229,6 +1233,7 @@ void __a1_35_data_type(u8 port, u8* pReport) {
     __swapRxBuffer(p);
 }
 
+// NOTE: Not matching yet. The order of the button, err and memcpy setup differs.
 void __a1_36_data_type(u8 port, u8* pReport) {
     WPADCB* p;
     WPADStatus* pStatus;
@@ -1265,6 +1270,7 @@ void __a1_36_data_type(u8 port, u8* pReport) {
     OSRestoreInterrupts(enabled);
 }
 
+// NOTE: Not matching yet. One register differs in the button data.
 void __a1_37_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
@@ -1338,6 +1344,8 @@ static s16 __joinPixelBits(s16 high, s16 low) {
     return (s16)(high << 8 & 0xFF00) | (low & 0xFF);
 }
 
+// NOTE: Not matching yet in the 0x3E and 0x3F handlers. The original loads the
+// two float constants earlier.
 static inline void __parseDpdEx(WPADStatusEx* pStatus, int index,
                                 const u8* pData) {
     DPDObject* pObj = &pStatus->obj[index];
