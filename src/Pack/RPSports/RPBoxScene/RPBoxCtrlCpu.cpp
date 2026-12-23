@@ -711,7 +711,9 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
 // opponent in r4 (6 instructions). Own locals for the boxers, the postures and
 // the leans, helpers, const forms and other orders (about 230) were tried, and
 // two runs of match.py permute. Reading GetLeanX(pBoxer) into an unused local
-// before the target leaves only r3 and r4 swapped.
+// before the target leaves only r3 and r4 swapped. Really using that local, or
+// reading both leans in one inline, also changes float registers. Moving the
+// test into a method and declaring isAttack later did not help either.
 void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     BOOL isMoveY = TRUE;
     BOOL isSway = TRUE;
@@ -845,7 +847,9 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
 // NOTE: Not matching. Only float registers differ, in the reach test of the
 // dodge (5 instructions). About 250 forms were tried: helpers for the distance,
 // other declaration orders, reused locals, other forms of GetReach and of the
-// lean getters. Two runs of match.py permute found nothing.
+// lean getters, the whole test as an inline method. Three runs of match.py
+// permute found nothing, one of them on that method. A local for the difference
+// or the own lean puts the rate in f6, as in the original, but not the rest.
 void RPBoxCtrlCpu::Think() {
     RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
     f32 frame = pBoxer->mActionMgr.GetFrame();
