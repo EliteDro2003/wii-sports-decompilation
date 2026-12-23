@@ -16,6 +16,10 @@
 
 #include <nw4r/math.h>
 
+// TODO: The vtables come out in another order than in the original, and the
+// constant 10.0f comes too late. Reversing the functions and building with
+// -inline deferred changed none of this, and no function got better.
+
 // NOTE: The names of the types, variables and inline functions in this file
 // are guesses.
 
@@ -124,6 +128,8 @@ private:
     u8 mNo;                      // at 0x68
 };
 
+// TODO: 22 instructions differ, the order of the first two vector operations.
+// 15 forms tried (operators, VEC3Add and VEC3Scale, declaration order).
 void RPBoxSandbagCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
                                  f32 step) {
     nw4r::math::VEC3 pos;
@@ -209,6 +215,8 @@ void RPBoxSandbagBag::GetTarget(nw4r::math::VEC3* pOffset,
     pOffset->z = best.z;
 }
 
+// TODO: 23 instructions differ, only float registers and their load order. The
+// original also has an unused 10.0f here, a third blend did not add it.
 BOOL RPBoxSandbagBag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
                           f32 angRate) {
     if (mpParent->IsFinish()) {
@@ -374,6 +382,8 @@ void RPBoxSandbagBag::DrawShadow() {
     mpShadow->DrawQuad(mtx, color);
 }
 
+// TODO: 0x10 bytes too long. The original stores a column of the matrix that it
+// never reads, and multiplies the chain by a step of one.
 void RPBoxSandbagBag::CalcCollision() {
     mpRigid->mForce.y += 0.1f * (-gRPBoxScale * mpRigid->mMass);
 
@@ -480,6 +490,7 @@ void RPBoxSandbagBag::CalcCollision() {
     }
 }
 
+// TODO: Registers of the last loop differ.
 void RPBoxSandbagBag::EditWorldMtx(RPGrpModel* pModel) {
     if ((mModel == EModel_Opaque &&
          pModel == mpModels[mArg.type][EModel_Opaque]) ||
@@ -498,9 +509,10 @@ void RPBoxSandbagBag::EditWorldMtx(RPGrpModel* pModel) {
             pMtx->_13 = rPos.y;
             pMtx->_23 = rPos.z;
 
-            nw4r::math::VEC3 axisY =
-                rPos - (i == CHAIN_MAX - 1 ? mpRigid->GetSpherePos(1)
-                                           : mChains[i + 1].pos);
+            nw4r::math::VEC3 axisY;
+            nw4r::math::VEC3 next = i == CHAIN_MAX - 1 ? mpRigid->GetSpherePos(1)
+                                    : mChains[i + 1].pos;
+            nw4r::math::VEC3Sub(&axisY, &rPos, &next);
             PSVECNormalize(axisY, axisY);
             SetAxes(pMtx, &axisX, &axisY);
             RPUtlDohMath::MTX34Normalize(pMtx, pMtx,
@@ -522,8 +534,10 @@ void RPBoxSandbagBag::EditWorldMtx(RPGrpModel* pModel) {
                                          RPUtlDohMath::AxisOrder_YX);
         }
     } else {
+        const nw4r::math::MTX34* pSrc;
+
         for (int i = 0; i < static_cast<int>(LENGTHOF(sJointIds)); i++) {
-            const nw4r::math::MTX34* pSrc =
+            pSrc =
                 mpModels[mArg.type][EModel_Opaque]->GetWorldMtx(sJointIds[i]);
             nw4r::math::MTX34Copy(pModel->ReferWorldMtx(sJointIds[i]), pSrc);
         }
@@ -789,6 +803,8 @@ inline f32 RPBoxSandbagBag::GetLastLifeRatio() const {
     return mLastLife / LIFE_MAX[mArg.type];
 }
 
+// TODO: 24 instructions differ, registers of the loop that finds a free bag and
+// of the last comparison. About 20 forms tried.
 void RPBoxSandbag::VF_0x18() {
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
@@ -933,6 +949,8 @@ inline void RPBoxSandbagBag::Reset() {
         ->SetTexture(mpShadow);
 }
 
+// TODO: The store of mpCurrent and the load of mpLifeRing are swapped. 32 forms
+// tried.
 void RPBoxSandbag::VF_0x14() {
     for (int i = 0; i < BAG_MAX; i++) {
         mpBags[i]->Reset();
@@ -961,9 +979,10 @@ void RPBoxSandbag::VF_0xC() {}
 
 RPBoxSandbag::~RPBoxSandbag() {}
 
-static const GXColor SHADOW_COLOR = {145, 125, 115, 255};
-
-RPBoxSandbag::RPBoxSandbag() : mShadowColor(SHADOW_COLOR) {
+// TODO: The original loads each part of the color right before its store. Plain
+// numbers do that, but then the constants land in .sdata.
+RPBoxSandbag::RPBoxSandbag()
+    : mShadowColor(SHADOW_R, SHADOW_G, SHADOW_B, SHADOW_A) {
     for (int i = 0; i < BAG_MAX; i++) {
         mpBags[i] = new RPBoxSandbagBag(this, i);
     }

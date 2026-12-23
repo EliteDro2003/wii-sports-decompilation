@@ -159,11 +159,11 @@ public:
  * @brief Color that is copied one part at a time
  */
 struct RPBoxSandbagColor : public GXColor {
-    RPBoxSandbagColor(const GXColor& rColor) {
-        r = rColor.r;
-        g = rColor.g;
-        b = rColor.b;
-        a = rColor.a;
+    RPBoxSandbagColor(const u8& rR, const u8& rG, const u8& rB, const u8& rA) {
+        r = rR;
+        g = rG;
+        b = rB;
+        a = rA;
     }
 };
 
@@ -174,6 +174,12 @@ class RPBoxSandbag : public RP_DEBUG_STUB_6, public RPBoxTraining {
 public:
     //! Number of sandbags
     static const int BAG_MAX = 4;
+
+    //! Color of the shadows
+    static const u8 SHADOW_R = 145;
+    static const u8 SHADOW_G = 125;
+    static const u8 SHADOW_B = 115;
+    static const u8 SHADOW_A = 255;
 
     enum EState {
         EState_Wait,
