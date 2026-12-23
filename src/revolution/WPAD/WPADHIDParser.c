@@ -535,8 +535,16 @@ s32 WPADiHIDParser(u8 port, u8* pReport) {
     return result;
 }
 
+// The masks change nothing for two bytes, but the compiler drops them only after
+// it has ordered the instructions, so all report handlers depend on them.
+static u16 __joinMasked(u16 a, u16 maskA, u16 b, u16 maskB) {
+    return (a & maskA) | (b & maskB);
+}
+
 static u16 __getButton(const u8* pReport) {
-    return (pReport[RPT_BTN1] << 8 | pReport[RPT_BTN0]) & REPORT_BUTTON_MASK;
+    return __joinMasked(pReport[RPT_BTN0], 0x00FF, pReport[RPT_BTN1] << 8,
+                        0xFF00) &
+           REPORT_BUTTON_MASK;
 }
 
 void __a1_20_status_report(u8 port, u8* pReport) {
@@ -666,7 +674,8 @@ void __a1_21_user_data(u8 port, u8* pReport) {
 
     size = (pReport[RPT21_SIZE_ERR] >> 4) + 1;
     error = pReport[RPT21_SIZE_ERR] & 0x0F;
-    address = pReport[RPT21_ADDR0] << 8 | pReport[RPT21_ADDR1];
+    address = __joinMasked(pReport[RPT21_ADDR0] << 8, 0xFF00,
+                           pReport[RPT21_ADDR1], 0x00FF);
 
     if (error != 0) {
         DEBUGPrint("read error happens!\n");
@@ -1182,11 +1191,6 @@ void __a1_32_data_type(u8 port, u8* pReport) {
     OSRestoreInterrupts(enabled);
 }
 
-// NOTE: Not matching yet. One register differs in the button data (r5, ours is
-// r3), here and in the 0x37 handler. Tried: other types and shapes for
-// __getButton, a macro, locals for the bytes, and a setter that takes ppStatus.
-// Storing the value first and masking it in the status gives r5, but it adds a
-// store and a load.
 void __a1_33_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
@@ -1268,8 +1272,6 @@ void __a1_35_data_type(u8 port, u8* pReport) {
     __swapRxBuffer(p);
 }
 
-// NOTE: Not matching yet. The order of the button, err and memcpy setup
-// differs.
 void __a1_36_data_type(u8 port, u8* pReport) {
     WPADCB* p;
     WPADStatus* pStatus;
@@ -1306,7 +1308,6 @@ void __a1_36_data_type(u8 port, u8* pReport) {
     OSRestoreInterrupts(enabled);
 }
 
-// NOTE: Not matching yet. One register differs in the button data.
 void __a1_37_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
