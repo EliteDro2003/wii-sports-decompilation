@@ -62,6 +62,15 @@ public:
     void Calc(EGG::CoreController* pController, int num);
 
 private:
+    /**
+     * @brief Gets the number of recorded samples
+     */
+    int GetNum() {
+        int end = mStopFunc != NULL ? mHead : mEnd;
+        int start = mStart;
+        return start < end ? end - start : end + ACC_NUM - start;
+    }
+
     bool IsBack(const RPUtlVec3& rAcc);
     bool IsStop(const RPUtlVec3& rAcc);
 

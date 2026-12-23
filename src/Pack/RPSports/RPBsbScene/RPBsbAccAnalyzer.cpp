@@ -58,13 +58,9 @@ void RPBsbAccAnalyzer::StartUntilBack(const RPUtlVec3& rLimit) {
     mSum.x = mSum.y = mSum.z = 0.0f;
 }
 
-// TODO: Three instructions differ at +0x64. The order of the addi, fmr and li before
-// the loop is wrong. About 150 variants were tried. A local for num - 1, or the
-// loop in an inline helper, gives the right order but swaps saved registers.
 f32 RPBsbAccAnalyzer::GetPower() {
-    int end = mStopFunc != NULL ? mHead : mEnd;
+    int num = GetNum();
     int idx = mStart;
-    int num = idx < end ? end - idx : end + ACC_NUM - idx;
     f32 max = 0.0f;
 
     for (int i = 0; i < num - 1; i++) {
