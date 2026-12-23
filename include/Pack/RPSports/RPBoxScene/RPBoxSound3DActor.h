@@ -16,7 +16,7 @@
 class RPBoxSound3DActor : public TRPSndStopObject<4, 8> {
 public:
     RPBoxSound3DActor() {
-        SetSlowOff();
+        sIsSlow = FALSE;
         mStepNum = 0;
         mIsAltStepLeft = FALSE;
         mIsAltStepRight = FALSE;

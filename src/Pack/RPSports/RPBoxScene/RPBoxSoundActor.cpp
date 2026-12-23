@@ -33,7 +33,7 @@ void RPBoxSoundActor::SetSlowOn() {
     sIsSlow = TRUE;
 }
 
-void RPBoxSoundActor::Hold(u32 id, int side, f32 rate) {
+void RPBoxSoundActor::Hold(u32 id, f32 rate, int side) {
     if (rate < 0.002f) {
         return;
     }
@@ -49,7 +49,7 @@ void RPBoxSoundActor::Hold(u32 id, int side, f32 rate) {
 
 // The linker strips this function. Its place in the file sets the order of the
 // template functions. Its name and its body are guesses.
-void RPBoxSoundActor::StartSide(u32 id, int side, f32 rate) {
+void RPBoxSoundActor::StartSide(u32 id, f32 rate, int side) {
     if (rate < 0.002f) {
         return;
     }
@@ -115,7 +115,7 @@ void RPBoxSoundActor::PlayStep(int side, int type, f32 rate) {
     }
 }
 
-void RPBoxSoundActor::StartPitch(u32 id, int side, f32 rate) {
+void RPBoxSoundActor::StartPitch(u32 id, f32 rate, int side) {
     if (rate < 0.002f) {
         return;
     }
@@ -136,7 +136,7 @@ void RPBoxSoundActor::StartPitch(u32 id, int side, f32 rate) {
     }
 }
 
-void RPBoxSoundActor::HoldPitch(u32 id, int side, f32 rate) {
+void RPBoxSoundActor::HoldPitch(u32 id, f32 rate, int side) {
     if (rate < 0.002f) {
         return;
     }

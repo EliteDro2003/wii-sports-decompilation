@@ -22,7 +22,7 @@ public:
 
 public:
     RPBoxSoundActor() : TRPSndActor2D<8, 8>(1) {
-        SetSlowOff();
+        sIsSlow = FALSE;
         mStepNum = 0;
         mIsAltStepLeft = FALSE;
         mIsAltStepRight = FALSE;
@@ -45,7 +45,7 @@ public:
      * @param side Side of the screen
      * @param rate Strength (0 to 1), only tested against silence
      */
-    void Hold(u32 id, int side, f32 rate);
+    void Hold(u32 id, f32 rate, int side);
     /**
      * @brief Starts a sound on one side (not used)
      *
@@ -53,7 +53,7 @@ public:
      * @param side Side of the screen
      * @param rate Strength (0 to 1), only tested against silence
      */
-    void StartSide(u32 id, int side, f32 rate);
+    void StartSide(u32 id, f32 rate, int side);
     /**
      * @brief Plays one of the footstep sounds
      *
@@ -69,7 +69,7 @@ public:
      * @param side Side of the screen
      * @param rate Strength (0 to 1)
      */
-    void StartPitch(u32 id, int side, f32 rate);
+    void StartPitch(u32 id, f32 rate, int side);
     /**
      * @brief Holds a sound whose pitch and volume depend on a rate
      *
@@ -77,7 +77,7 @@ public:
      * @param side Side of the screen
      * @param rate Strength (0 to 1)
      */
-    void HoldPitch(u32 id, int side, f32 rate);
+    void HoldPitch(u32 id, f32 rate, int side);
     /**
      * @brief Starts a sound on one side
      */
