@@ -317,7 +317,10 @@ void RPTnsPole::BlendColor(GXColor* pOut, const GXColor& rA, const GXColor& rB,
 }
 
 // TODO: pMark is in r29, the original has it in r27 (26 lines, registers only).
-// Moving the mark code to an inline helper does not help.
+// The original seems to pick the register of pMark after those of pRule and
+// rBallPos. Tried without effect: helpers for the poles, the goal, the spark and
+// the mark, getters for the rule, the ball and the pool, const pointers, and other
+// forms of RPTnsObjPool::Alloc and RPTnsList::PopFront.
 void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     if (!isReal) {
         return;
