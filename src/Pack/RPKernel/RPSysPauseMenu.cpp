@@ -53,8 +53,6 @@ const char* RPSysPauseMenu::BUTTON_TEXT_BOX_NAMES[EButton_Max] = {
 /**
  * @brief Loads the menu's resources
  */
-// TODO Nonmatching: two loops over the buttons step their pointers in
-// another order
 void RPSysPauseMenu::createLayout() {
     static const bmg_message cButtonMessages[EButton_Max] = {
         MSG_TUPLE(CMN_MSG_750_000),
@@ -79,8 +77,9 @@ void RPSysPauseMenu::createLayout() {
     mpCenterPane = mpLayout->findPane("N_center_00");
     mpBgPane = mpLayout->findPane("N_bg_00");
 
-    for (int i = 0; i < EButton_Max; i++) {
-        mButton[i].pNPane = mpLayout->findPane(BUTTON_PANE_NAMES[i]);
+    // The second counter gives the original's order of pointer steps
+    for (int i = 0, j = 0; i < EButton_Max; i++, j++) {
+        mButton[i].pNPane = mpLayout->findPane(BUTTON_PANE_NAMES[j]);
         mButton[i].pBPane = RPSysLayout::castToBounding(
             mpLayout->findPane(BUTTON_BOUNDING_NAMES[i]));
         mButton[i].pTxtPane = mpLayout->findTextBox(BUTTON_TEXT_BOX_NAMES[i]);
@@ -105,9 +104,9 @@ void RPSysPauseMenu::createLayout() {
         RPSysResourceManager::GetMessageResource("common_message.bmg");
     RPSysMessage* pMessage = new (pHeap) RPSysMessage(pBinary, pHeap);
 
-    for (int i = 0; i < EButton_Max; i++) {
-        mButton[i].pTxtPane->setMessage(pMessage, cButtonMessages[i].group,
-                                        cButtonMessages[i].index);
+    for (int i = 0, j = 0; i < EButton_Max; i++, j++) {
+        mButton[i].pTxtPane->setMessage(pMessage, cButtonMessages[j].group,
+                                        cButtonMessages[j].index);
     }
 
     mpFrameCursor->Load(pArchive, pHeap);
