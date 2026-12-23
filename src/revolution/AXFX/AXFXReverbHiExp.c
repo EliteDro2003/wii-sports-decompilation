@@ -149,6 +149,7 @@ static inline f32 __AllPass(f32* pLine, u32 pos, f32 input, f32 coef) {
     return line - value * coef;
 }
 
+// NOTE: Not matching yet. Two of the unrolled line pointers use another register.
 void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
     s32* pBuffer[CHANNELS];
     f32 mix[CHANNELS];
