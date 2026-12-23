@@ -84,6 +84,11 @@ public:
         return TRUE;
     }
 
+    // NOTE: Name is a guess (RPGolFieldManager)
+    bool IsExplain() const {
+        return unk4F0;
+    }
+
     int GetScore(int player) const {
         return mPlayers[player].mScore;
     }
