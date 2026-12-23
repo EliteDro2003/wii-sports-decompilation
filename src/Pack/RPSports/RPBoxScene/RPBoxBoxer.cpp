@@ -3166,9 +3166,6 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// NOTE: Close, but not matching. What is left are registers (isFree and what
-// follows it), how the side of the main hand is tested, and two reloads of
-// mFlags2 and unk3CC.
 // TODO: Registers and one swapped pair of loads differ in the start of the punch
 // (the combination and the main hand). 30 forms tried.
 void RPBoxArm::Calc() {
