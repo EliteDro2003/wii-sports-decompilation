@@ -326,9 +326,6 @@ inline void RPBoxGlove::GetJointMtx(int joint, nw4r::math::MTX34* pMtx) const {
     }
 }
 
-// NOTE: Only registers differ in StorePose and ApplyPose: pArm and pLeg have the
-// highest register of the loop in the original. Tried: other declaration orders,
-// an accessor, a reference, const, no local, and an inline for each limb.
 void RPBoxGlove::StorePose() {
     nw4r::math::MTX34 mtx;
 
@@ -347,9 +344,8 @@ void RPBoxGlove::StorePose() {
     GetJointMtx(EJoint_Hip, &mtx);
     PSMTXCopy(mtx, mpBoxer->unkE4->mWaistMtx.mTo);
 
-    RPBoxArm* pArm;
     for (int i = 0; i < 2; i++) {
-        pArm = mpBoxer->mpArms[i];
+        RPBoxArm* pArm = mpBoxer->GetSideArm(i);
 
         GetJointMtx(i * 3 + EJoint_WristL, &mtx);
         PSMTXCopy(mtx, pArm->mComplementer.mTo);
@@ -359,9 +355,8 @@ void RPBoxGlove::StorePose() {
         PSMTXCopy(mtx, pArm->mLowerMtx.mTo);
     }
 
-    RPBoxLeg* pLeg;
     for (int i = 0; i < 2; i++) {
-        pLeg = mpBoxer->mpLegs[i];
+        RPBoxLeg* pLeg = mpBoxer->GetSideLeg(i);
 
         GetJointMtx(i * 3 + EJoint_LegL1, &mtx);
         PSMTXCopy(mtx, pLeg->mUpperMtx.mTo);
@@ -392,9 +387,8 @@ void RPBoxGlove::ApplyPose() {
     SetJointMtx(EJoint_Hip,
                 &pBoxer->unkE4->mWaistMtx.mMtx);
 
-    RPBoxArm* pArm;
     for (int i = 0; i < 2; i++) {
-        pArm = pBoxer->mpArms[i];
+        RPBoxArm* pArm = pBoxer->GetSideArm(i);
         SetJointMtx(i * 3 + EJoint_WristL, &pArm->mMtx);
         SetJointMtx(i * 3 + EJoint_ArmL1,
                     &pArm->mUpperMtx.mMtx);
@@ -402,9 +396,8 @@ void RPBoxGlove::ApplyPose() {
                     &pArm->mLowerMtx.mMtx);
     }
 
-    RPBoxLeg* pLeg;
     for (int i = 0; i < 2; i++) {
-        pLeg = pBoxer->mpLegs[i];
+        RPBoxLeg* pLeg = pBoxer->GetSideLeg(i);
         SetJointMtx(i * 3 + EJoint_LegL1,
                     &pLeg->mUpperMtx.mMtx);
         SetJointMtx(i * 3 + EJoint_LegL2,
@@ -573,8 +566,8 @@ void RPBoxGlove::GetHeadMtx(nw4r::math::MTX34* pMtx) const {
     pMtx->_23 += y.z * height;
 }
 
-// NOTE: The original loads mpBoxer two instructions earlier. Tried: locals for the
-// boxer, the matrix and the size, in other orders.
+// NOTE: The original loads mpBoxer two instructions earlier. Tried: locals for
+// the boxer, the matrix and the size, in other orders, and an accessor.
 void RPBoxGlove::DrawShadow() {
     RPBoxPosture* pPosture = mpBoxer->mpPosture;
 
@@ -585,8 +578,10 @@ void RPBoxGlove::DrawShadow() {
     mpShadowTexture->DrawQuad(mtx, mShadowColor);
 }
 
-// NOTE: Only registers differ, the first three locals are below the loop counter
-// in the original. Tried: other declaration orders and types.
+// NOTE: Only registers differ, the first three locals are below the loop
+// counter in the original. An inline member for the loop body, with the locals as
+// parameters, gives these registers but reads alpha too early. Tried: other
+// declaration orders and types, alpha by reference, inlines for parts of it.
 void RPBoxGlove::UserDraw() {
     BOOL isOwnView = mpBoxer->IsOwnView();
     BOOL isXluSnap = mpBoxer->IsXluSnap();
@@ -612,7 +607,8 @@ void RPBoxGlove::UserDraw() {
 
             isSnap = TRUE;
             if (i > EModel_Body) {
-                BOOL isHand = i > EModel_Body && mpBoxer->IsHandVisible(i - EModel_GloveL);
+                BOOL isHand = i > EModel_Body &&
+                              mpBoxer->IsHandVisible(i - EModel_GloveL);
                 if (!isHand) {
                     isSnap = FALSE;
                 }
@@ -741,8 +737,8 @@ void RPBoxGlove::Calc() {
     }
 }
 
-// NOTE: Only registers differ, in the lookup of PUNCH_ANMS. Tried: locals for the
-// index parts in other orders, a pointer to the row, and an inline.
+// NOTE: Only registers differ, in the lookup of PUNCH_ANMS. Tried: locals for
+// the index parts in other orders, a pointer to the row, and inline accessors.
 void RPBoxGlove::CalcMotion() {
     mColor = 0;
     switch (mType) {
