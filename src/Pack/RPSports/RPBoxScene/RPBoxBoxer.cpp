@@ -4798,6 +4798,8 @@ inline void LowerBlendRatio(RPBoxBodyPart* pPart, f32 ratio) {
     }
 }
 
+// TODO: 32 instructions differ: the original adds the offset of mpArms before
+// the index, and one more register is in use from the start. 7 forms tried.
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
