@@ -187,8 +187,11 @@ inline s8 RPBoxLifeRing::GetLightIndex(f32 life) {
 // TODO: Not matching. In the loop of the fade, the counter and the light
 // pointer have each other's register (6 instructions). Tried: SetAlpha in one
 // or both branches, SetLightsAlpha in both, a shared or separate counter, the
-// alpha as u8, int or function local, the branches swapped, a light local, and
-// other forms of the loops and of the two helpers.
+// alpha as u8, int or function local, the branches swapped, a light local,
+// getters and enum casts, and other forms of the loops and of the two helpers
+// (about 200 forms, and three runs of match.py permute). A do loop that steps
+// its own pointer, declared after the counter, gives the right registers, but
+// it starts at mpLights and not at this.
 void RPBoxLifeRing::Calc(int sound) {
     mSound = sound;
 
