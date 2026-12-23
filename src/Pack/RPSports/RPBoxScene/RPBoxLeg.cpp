@@ -192,14 +192,14 @@ void RPBoxLeg::SetSupport(BOOL support) {
 }
 
 void RPBoxLeg::SetGetUpRatio(f32 ratio) {
-    RPBoxBodyPart::SetBlendRatio(ratio);
+    mComplementer.SetLerp(ratio);
     mThighMtx.mRatio = 0.0f;
     mShinMtx.mRatio = 0.0f;
     mLegFlags &= ~ELegFlag_Blend;
 }
 
 void RPBoxLeg::SetBlendRatio(f32 ratio) {
-    RPBoxBodyPart::SetBlendRatio(ratio);
+    mComplementer.SetLerp(ratio);
     mThighMtx.mRatio = ratio;
     mShinMtx.mRatio = ratio;
 

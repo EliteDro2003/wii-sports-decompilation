@@ -4958,3 +4958,7 @@ void RPBoxBlendMgr::Calc() {
     }
     }
 }
+
+void RPBoxBodyPart::SetBlendRatio(f32 ratio) {
+    mComplementer.SetLerp(ratio);
+}
