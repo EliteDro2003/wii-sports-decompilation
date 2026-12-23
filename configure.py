@@ -564,7 +564,7 @@ config.libs = [
             Object(Matching, "nw4r/ef/drawstrategy/ef_drawstrategybuilder.cpp"),
             Object(MatchingFor("RSPE01_01"), "nw4r/ef/drawstrategy/ef_drawstrategyimpl.cpp"),
             Object(NonMatching, "nw4r/ef/drawstrategy/ef_drawbillboardstrategy.cpp"),
-            Object(NonMatching, "nw4r/ef/drawstrategy/ef_drawdirectionalstrategy.cpp"),
+            Object(Matching, "nw4r/ef/drawstrategy/ef_drawdirectionalstrategy.cpp"),
             Object(NonMatching, "nw4r/ef/drawstrategy/ef_drawfreestrategy.cpp"),
             Object(Matching, "nw4r/ef/drawstrategy/ef_drawlinestrategy.cpp"),
             Object(Matching, "nw4r/ef/drawstrategy/ef_drawpointstrategy.cpp"),
