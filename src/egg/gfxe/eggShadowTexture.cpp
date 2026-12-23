@@ -327,7 +327,10 @@ void ShadowTexture::Draw(Screen* pScreen, bool alpha, bool clearEfb,
             pCapture->setClearColor(CLEAR_COLOR);
         }
 
-        int format = drawAlpha ? GX_CTF_A8 : GX_CTF_R8;
+        int format = GX_CTF_R8;
+        if (drawAlpha) {
+            format = GX_CTF_A8;
+        }
         pCapture->capture(x, y, (SHORT_0x70 & cFlag_HalfSize) != 0, format);
         pCapture->setLoadMap(GX_TEXMAP0);
 
