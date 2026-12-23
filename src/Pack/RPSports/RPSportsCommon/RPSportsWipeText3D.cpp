@@ -1453,14 +1453,12 @@ void RPSportsText3DScore::Reset() {
     mAnmFrame = 0.0f;
 }
 
-static inline int GetTens(int score) {
-    return score / 10;
-}
-
 // TODO: Registers only (11 instructions): the original keeps the digit index in
 // r0 and the tens in r4. Tried: a ternary, else and other types for the index,
 // locals for the score and the pointers, inline functions for the index, the
 // number and the digit, and mpDigit[TEAM_MAX][2][DIGIT_MAX].
+// An inline function that returns score / 10 puts the tens in r4 (30 to 18
+// lines differ), but the digit index then goes to r5.
 void RPSportsText3DScore::Calc() {
     static const char* sScoreJointNames[RPSportsText3DScore::TEAM_MAX * 2 *
                                         RPSportsText3DScore::DIGIT_MAX] = {
@@ -1484,7 +1482,7 @@ void RPSportsText3DScore::Calc() {
             for (int i = 0; i < TEAM_MAX; i++) {
                 for (int j = 0; j < 2; j++) {
                     if (j == 0 || (j == 1 && mTeam == i)) {
-                        int tens = GetTens(mScore[i][j]);
+                        int tens = mScore[i][j] / 10;
                         int ones = mScore[i][j] - tens * 10;
 
                         if (tens > 0) {
