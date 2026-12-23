@@ -101,8 +101,12 @@ public:
 
 public:
     RPUtlCollider() : mFlags(0), unk1(1), mType(EType_None) {
-        mPos.x = mPos.y = mPos.z = 0.0f;
-        mExtent.x = mExtent.y = mExtent.z = 0.0f;
+        mPos.x = 0.0f;
+        mPos.y = 0.0f;
+        mPos.z = 0.0f;
+        mExtent.x = 0.0f;
+        mExtent.y = 0.0f;
+        mExtent.z = 0.0f;
         mPush.x = mPush.y = mPush.z = mPushOther.x = mPushOther.y =
             mPushOther.z = 0.0f;
         mpUserData = NULL;
