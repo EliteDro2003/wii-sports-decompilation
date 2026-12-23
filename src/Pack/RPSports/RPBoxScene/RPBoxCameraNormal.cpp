@@ -303,9 +303,9 @@ void RPBoxCameraNormal::CalcFollow() {
     GetMtxAxes(boxerMtx, &axisX, &axisY, &axisZ);
     GetMtxTrans(boxerMtx, &trans);
 
-    nw4r::math::VEC3 weave(mpBoxer->mpWeave->unk38,
-                           -nw4r::math::FAbs(mpBoxer->mpWeave->unk38),
-                           mpBoxer->mpWeave->unk40);
+    nw4r::math::VEC3 weave(mpBoxer->mpWeave->mLean.x,
+                           -nw4r::math::FAbs(mpBoxer->mpWeave->mLean.x),
+                           mpBoxer->mpWeave->mLean.z);
     weave.x = GetSignedRatio(weave.x, mWeaveParam.dead.x, 1.0f);
     weave.y = GetSignedRatio(weave.y, mWeaveParam.dead.y, 1.0f);
     weave.z = GetSignedRatio(weave.z, mWeaveParam.dead.z, 1.0f);
@@ -322,7 +322,7 @@ void RPBoxCameraNormal::CalcFollow() {
 
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3 lean(mWeaveX.GetValue(), mWeaveY.GetValue(),
-                          mpBoxer->mpWeave->unk40);
+                          mpBoxer->mpWeave->mLean.z);
 
     f32 height = pParam->height.base;
     f32 distance = pParam->distance.base;
@@ -420,8 +420,8 @@ bool isOther = !RPBoxScene::GetInstance()->GetDirector()->IsAction30(mpBoxer->un
     nw4r::math::VEC3 up = axisY;
 
     nw4r::math::MTX34 headMtx;
-    fn_80302A34(mpBoxer->mpPosture, &headMtx);
-    headMtx._13 = fn_80302A2C(mpBoxer->mpPosture);
+    mpBoxer->mpPosture->GetRigidMtx(&headMtx);
+    headMtx._13 = mpBoxer->mpPosture->GetRigidHeight();
 
     nw4r::math::VEC3 headPos;
     nw4r::math::VEC3 lastPos;
