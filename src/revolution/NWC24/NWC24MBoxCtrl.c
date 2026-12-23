@@ -85,7 +85,7 @@ NWC24Err NWC24iOpenMBox(void) {
         return result;
     }
 
-    result = GetMBoxFilePath(NWC24_MSGBOX_SEND, pPath, NWC24i_PATH_WORK_SIZE);
+    result = GetMBoxFilePath(NWC24_MSGBOX_RECV, pPath, NWC24i_PATH_WORK_SIZE);
     if (result != NWC24_OK) {
         return result;
     }
@@ -95,7 +95,7 @@ NWC24Err NWC24iOpenMBox(void) {
         return result;
     }
 
-    result = GetMBoxFilePath(NWC24_MSGBOX_RECV, pPath, NWC24i_PATH_WORK_SIZE);
+    result = GetMBoxFilePath(NWC24_MSGBOX_SEND, pPath, NWC24i_PATH_WORK_SIZE);
     if (result != NWC24_OK) {
         return result;
     }
