@@ -70,17 +70,20 @@ void DrawPathBloom::internalCalc() {
         mpMask->setIntensity((219.0f * mData.threshold + 16.0f) / 255.0f);
         mpMask->setColor(mData.maskColor);
 
-        mpBlurSimple->setAlpha(255.0f * mData.stages[0].intensity);
+        f32 scale = 255.0f * mData.stages[0].intensity;
+
+        u8 color = scale;
+
+        mpBlurSimple->setAlpha(scale);
         mpBlurSimple->setOffset(mData.stages[0].radius);
 
-        u8 scale = 255.0f * mData.stages[0].intensity;
         mpBlur->setNumBlurData(1);
         mpBlur->getBlurData(0)->BYTE_0x0 = 8;
-        mpBlur->getBlurData(0)->mColor = (GXColor){scale, scale, scale, scale};
+        mpBlur->getBlurData(0)->mColor = (GXColor){color, color, color, color};
         mpBlur->getBlurData(0)->mRadius = mData.stages[0].radius;
 
-        mData.stages[2].radius = 2.0f * mData.stages[1].radius;
         mData.stages[2].intensity = 0.5f * mData.stages[1].intensity;
+        mData.stages[2].radius = 2.0f * mData.stages[1].radius;
 
         mpBlurWide->setNumBlurData(mData.circleNum);
         for (int i = 0; i < mData.circleNum; i++) {
@@ -122,11 +125,10 @@ void DrawPathBloom::internalDraw(u16 step) {
         }
 
         bool hide = (mFlags & cFlag_WorkHide) && !half;
-        bool circle = mData.flags & BinData::cFlag_CircleBlur ? true : false;
+        bool circle = (mData.flags & BinData::cFlag_CircleBlur) != 0;
 
         if (!isGlbFlag1()) {
-            pushWorkBuffer(hide && !(mFlags & cFlag_Alpha) ? cWorkBuffer_1
-                                                           : cWorkBuffer_0);
+            pushWorkBuffer(hide && !isFlag8() ? cWorkBuffer_1 : cWorkBuffer_0);
         }
 
         const Screen::DataEfb& rEfb = rScreen.GetDataEfb();

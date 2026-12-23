@@ -67,6 +67,10 @@ public:
     void clearFlag8() {
         mFlags &= ~cFlag_Alpha;
     }
+    // NOTE: Name is a guess.
+    bool isFlag8() const {
+        return mFlags & cFlag_Alpha;
+    }
 
 private:
     enum Step {
