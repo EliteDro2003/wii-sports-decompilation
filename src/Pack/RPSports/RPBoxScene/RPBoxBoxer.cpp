@@ -3805,9 +3805,10 @@ void RPBoxArm::CalcPose() {
     f32 offsetX = pOwner->unk220.x * gRPBoxSideSigns[mSide];
     f32 offsetZ = pOwner->unk220.z;
     nw4r::math::VEC3 pos;
-    pos.x = x.x * offsetX + unk140->mPos.x;
-    pos.y = x.y * offsetX + unk140->mPos.y;
-    pos.z = x.z * offsetX + unk140->mPos.z;
+    const nw4r::math::VEC3& rPos = GetRigidPos(this);
+    pos.x = x.x * offsetX + rPos.x;
+    pos.y = x.y * offsetX + rPos.y;
+    pos.z = x.z * offsetX + rPos.z;
     pos.x += z.x * offsetZ;
     pos.y += z.y * offsetZ;
     pos.z += z.z * offsetZ;
