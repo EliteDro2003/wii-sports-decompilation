@@ -22,6 +22,7 @@ extern "C" {
  * CP registers
  */
 typedef enum {
+    GX_CP_REG_PERFSEL = 0x20,
     GX_CP_REG_MATRIXINDEXA = 0x30,
     GX_CP_REG_MATRIXINDEXB = 0x40,
     GX_CP_REG_VCD_LO = 0x50,
@@ -32,6 +33,32 @@ typedef enum {
     GX_CP_REG_ARRAYBASE = 0xA0,
     GX_CP_REG_ARRAYSTRIDE = 0xB0,
 } GX_CP_REG;
+
+/**
+ * Memory-mapped CP registers (halfword index from __cpReg)
+ */
+typedef enum {
+    GX_CP_MMIO_STATUS = 0,
+    GX_CP_MMIO_CONTROL = 1,
+    GX_CP_MMIO_CLEAR = 2,
+    GX_CP_MMIO_PERFSEL = 3,
+} GX_CP_MMIO;
+
+/******************************************************************************
+ * CP register 0x20 - PerfSel
+ *****************************************************************************/
+// SEL [24:27] (4) - Selected counter
+        /* start bit  */ #define GX_CP_PERFSEL_SEL_B 24
+        /* end bit    */ #define GX_CP_PERFSEL_SEL_E 27
+        /* bit size   */ #define GX_CP_PERFSEL_SEL_SZ 4
+
+        /* raw mask   */ #define GX_CP_PERFSEL_SEL_MASK (((1 << 4) - 1) << (31 - 27))
+        /* local mask */ #define GX_CP_PERFSEL_SEL_LMASK ((1 << 4) - 1)
+        /* bit shift  */ #define GX_CP_PERFSEL_SEL_SHIFT 4
+
+        /* get value  */ #define GX_CP_GET_PERFSEL_SEL(reg) GX_BITGET((reg), 24, 4)
+        /* set value  */ #define GX_CP_SET_PERFSEL_SEL(reg, x) ((reg) = GX_BITSET((reg), 24, 4, x))
+
 
 /******************************************************************************
  * CP register 0x30 - MatrixIndexA
