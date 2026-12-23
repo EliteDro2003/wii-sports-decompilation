@@ -382,6 +382,19 @@ void RPBoxSandbagBag::DrawShadow() {
 
 // TODO: 0x10 bytes too long. The original stores a column of the matrix that it
 // never reads, and multiplies the chain by a step of one.
+static inline void AddScaled(nw4r::math::VEC3* pOut,
+                             const nw4r::math::VEC3* pAdd, f32 scale) {
+    pOut->x += pAdd->x * scale;
+    pOut->y += pAdd->y * scale;
+    pOut->z += pAdd->z * scale;
+}
+
+static inline void Scale(nw4r::math::VEC3* p, const nw4r::math::VEC3* q, f32 s) {
+    p->x = q->x * s;
+    p->y = q->y * s;
+    p->z = q->z * s;
+}
+
 void RPBoxSandbagBag::CalcCollision() {
     mpRigid->mForce.y += 0.1f * (-gRPBoxScale * mpRigid->mMass);
 
@@ -448,10 +461,7 @@ void RPBoxSandbagBag::CalcCollision() {
             f32 length = nw4r::math::VEC3Len(&dir);
 
             if (length > 0.0f) {
-                f32 inv = 1.0f / length;
-                dir.x *= inv;
-                dir.y *= inv;
-                dir.z *= inv;
+                Scale(&dir, &dir, 1.0f / length);
                 f32 pull = -0.01f * (length - 3.75f);
 
                 for (int k = 0; k < 2; k++) {
@@ -465,22 +475,16 @@ void RPBoxSandbagBag::CalcCollision() {
 
                     f32 speed =
                         nw4r::math::VEC3Dot(&dir, &mChains[j + k].vel);
-                    nw4r::math::VEC3 damp(speed * dir.x, speed * dir.y,
-                                          speed * dir.z);
-                    acc[j + k].x += damp.x * -0.01f;
-                    acc[j + k].y += damp.y * -0.01f;
-                    acc[j + k].z += damp.z * -0.01f;
+                    nw4r::math::VEC3 damp;
+                    Scale(&damp, &dir, speed);
+                    AddScaled(&acc[j + k], &damp, -0.01f);
                 }
             }
         }
 
         for (int j = 0; j < CHAIN_MAX - 1; j++) {
-            mChains[j].vel.x += acc[j].x * 1.0f;
-            mChains[j].vel.y += acc[j].y * 1.0f;
-            mChains[j].vel.z += acc[j].z * 1.0f;
-            mChains[j].pos.x += mChains[j].vel.x * 1.0f;
-            mChains[j].pos.y += mChains[j].vel.y * 1.0f;
-            mChains[j].pos.z += mChains[j].vel.z * 1.0f;
+            AddScaled(&mChains[j].vel, &acc[j], 1.0f);
+            AddScaled(&mChains[j].pos, &mChains[j].vel, 1.0f);
 
             if (mChains[j].pos.y <= 1.0f) {
                 mChains[j].pos.y = 1.0f;
