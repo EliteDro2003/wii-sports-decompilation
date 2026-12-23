@@ -136,7 +136,7 @@ void RPBoxLayoutManager::SendExplain(const RPBoxLayoutArg& rArg) {
     }
 
     if (isOpen) {
-        mpExplain->Open(kind, isOpen, rArg.unk8, rArg.unk44);
+        mpExplain->Open(kind, isOpen, rArg.frame, rArg.unk44);
     } else {
         mpExplain->Close(kind, isOpen);
     }
@@ -175,13 +175,13 @@ void RPBoxLayoutManager::SendFTest(const RPBoxLayoutArg& rArg) {
     }
 
     case 6: {
-        f32 scale = rArg.unk24;
+        f32 scale = rArg.scale;
         mpFTest->SetScale(scale);
         break;
     }
 
     case 7: {
-        mpFTest->SetScore(rArg.unk28, rArg.unk2C == 1);
+        mpFTest->SetScore(rArg.score, rArg.unk2C == 1);
         break;
     }
     }
@@ -274,7 +274,7 @@ void RPBoxLayoutManager::Send(RPBoxLayoutArg arg) {
         }
 
         case 1: {
-            mpGauge->SetRound(arg.unk20);
+            mpGauge->SetRound(arg.round);
             break;
         }
 

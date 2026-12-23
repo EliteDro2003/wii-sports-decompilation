@@ -8,6 +8,9 @@
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
+// Forward declarations
+class RPSysKokeshiIcon;
+
 /**
  * @brief Command for RPBoxLayoutManager
  */
@@ -27,21 +30,19 @@ struct RPBoxLayoutArg {
     // Needed for the way that copies are made
     ~RPBoxLayoutArg() {}
 
-    int layout;       // at 0x0, see ELayout
-    u8 command;       // at 0x4, meaning depends on the layout
-    int unk8;         // at 0x8
-    f32 unkC[2];      // at 0xC
-    int unk14[2];     // at 0x14
-    int unk1C;        // at 0x1C
-    int unk20;        // at 0x20
-    f32 unk24;        // at 0x24
-    int unk28;        // at 0x28
-    int unk2C;        // at 0x2C
-    int unk30;        // at 0x30
-    int unk34;        // at 0x34
-    int unk38[2];     // at 0x38
-    int unk40;        // at 0x40
-    int unk44;        // at 0x44
+    int layout;                 // at 0x0, see ELayout
+    u8 command;                 // at 0x4, meaning depends on the layout
+    int frame;                  // at 0x8, delay in frames (Explain)
+    f32 unkC[2];                // at 0xC
+    int results[3];             // at 0x14, winner of each round (Judge)
+    int round;                  // at 0x20
+    f32 scale;                  // at 0x24 (FTest)
+    int score;                  // at 0x28 (FTest)
+    int unk2C;                  // at 0x2C
+    RPSysKokeshiIcon* icons[2]; // at 0x30
+    const wchar_t* names[2];    // at 0x38
+    int unk40;                  // at 0x40
+    int unk44;                  // at 0x44, 2 for one player (guess)
 };
 
 //! @}
