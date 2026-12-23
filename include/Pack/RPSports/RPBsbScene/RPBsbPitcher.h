@@ -20,7 +20,7 @@ public:
     // TODO: The overrides, states and other members are not known yet.
 
 public:
-    char UNK_0x158[0x485 - 0x158];
+    char UNK_0x155[0x485 - 0x155];
     bool mIsReleased; // at 0x485, whether the ball left the hand
     char UNK_0x486[0x498 - 0x486];
 };

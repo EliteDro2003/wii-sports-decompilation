@@ -153,7 +153,7 @@ public:
     nw4r::math::VEC3 unkDC;             // at 0xDC
     nw4r::math::VEC3 unkE8;             // at 0xE8
     bool unkF4;                         // at 0xF4
-    bool mIsLeftHanded;                 // at 0xF5
+    u8 mIsLeftHanded;                   // at 0xF5
     bool unkF6;                         // at 0xF6
     u8 mViewNum;                        // at 0xF7
     int unkF8;                          // at 0xF8
