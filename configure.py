@@ -1018,7 +1018,7 @@ config.libs = [
             Object(Matching, "revolution/GX/GXDraw.c"),
             Object(Matching, "revolution/GX/GXDisplayList.c"),
             Object(Matching, "revolution/GX/GXTransform.c"),
-            Object(NonMatching, "revolution/GX/GXPerf.c"),
+            Object(Matching, "revolution/GX/GXPerf.c"),
             Object(Matching, "revolution/IPC/ipcMain.c"),
             Object(Matching, "revolution/IPC/ipcclt.c"),
             Object(Matching, "revolution/IPC/memory.c"),
