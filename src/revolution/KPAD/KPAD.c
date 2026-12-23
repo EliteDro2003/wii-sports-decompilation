@@ -560,8 +560,6 @@ void read_kpad_acc(KPADWork* pWork, KPADSample* pSample) {
         sqrtf(last.x * last.x + last.y * last.y + last.z * last.z);
 }
 
-// Only the registers of best, 0.0f and 1.0f differ. Tried: declaration order,
-// one variable for scale and dist, other branch shapes.
 s8 select_2obj_first(KPADWork* pWork) {
     KPADObject *pObjA, *pObjB;
     KPADObject *pBestA, *pBestB;
