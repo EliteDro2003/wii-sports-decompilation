@@ -1102,8 +1102,13 @@ extern void         btm_acl_timeout (TIMER_LIST_ENT  *p_tle);
 extern void btm_discovery_db_init (void);
 extern void btm_discovery_timeout (void);
 #endif
+#ifdef REVOLUTION
+extern void         btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
+                                     UINT16 hci_handle, UINT8 link_role);
+#else
 extern void         btm_acl_created (BD_ADDR bda, DEV_CLASS dc, BD_NAME bdn,
                                      UINT16 hci_handle, UINT8 link_role, UINT8 is_le_link);
+#endif
 extern void         btm_acl_removed (BD_ADDR bda);
 extern void         btm_acl_device_down (void);
 extern void         btm_acl_update_busy_level (tBTM_BLI_EVENT event);
