@@ -4728,7 +4728,10 @@ RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 
 // TODO: Only the registers of the boxer and the arm index in case EMotion_8
 // differ. 100 forms tried, also with getters for the arm, its index and the kind
-// of punch, and a search with match.py permute.
+// of punch, and a search with match.py permute. Closest lead: the index in an
+// ESide local and `RPBoxArm** p = mpBoxer->mpArms; p += side;` written here, not
+// in GetArmStep. Then the boxer and the index are right, but p and mLength swap
+// r7 and r8 (12 lines too). A second search from that form found nothing.
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
