@@ -145,6 +145,13 @@ struct EmitterDrawSetting {
         AHEAD_BB_EMITTER_DESIGN,
         AHEAD_BB_PARTICLE,
         AHEAD_BB_PARTICLE_BOTH,
+
+        // Directional
+        AHEAD_DIR_SPEED = 0,
+        AHEAD_DIR_EMITTER_CENTER,
+        AHEAD_DIR_EMITTER_DESIGN,
+        AHEAD_DIR_PARTICLE,
+        AHEAD_DIR_PARTICLE_BOTH = 6,
     };
 
     enum OptionTypeCommon { TYPE_CMN_NORMAL, TYPE_CMN_CROSS };
