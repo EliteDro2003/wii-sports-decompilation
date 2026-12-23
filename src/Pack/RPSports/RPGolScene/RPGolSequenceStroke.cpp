@@ -709,6 +709,8 @@ void RPGolSequenceStroke::ShowResult() {
 // swapped registers. The order of the declarations and inline helpers (for one
 /// score, one hole and all holes) did not fix it. Nor did about 40 more forms: row
 // pointers, accessors of the argument, and splits of the other two loops.
+// About 45 more: setters and getters of the argument, rows as structs, a local for
+// the hole or the row, and the loops in one inline.
 void RPGolSequenceStroke::SetupScorecard() {
     RPGolLayoutManager* pLayout = RPGolLayoutManager::GetInstance();
     pLayout->Show(RPGolLayoutManager::ELayout_BwgGlfScorecard, true);
