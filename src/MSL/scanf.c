@@ -485,7 +485,8 @@ int __sformatter(__ReadProc read, void* arg, const char* format, va_list args,
 
                     // Not matching: the original loads the size again for the
                     // second test. Nested, joined, switch and conditional
-                    // forms were tried.
+                    // forms, inline helpers, casts and loops were tried. Only
+                    // a volatile read of the size gives the same code.
                     if (negative) {
                         if (f.size == SIZE_LONG_LONG) {
                             ullvalue = -ullvalue;
