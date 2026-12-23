@@ -78,6 +78,7 @@ enum ECheer {
 
 static void SetFadeColor(f32 ratio, BOOL isBlack,
                          RPGrpView::ScreenEffect* pEffect);
+static f32 GetFrameRatio(int frame, f32 start, f32 end);
 
 static inline GXColor GetWhite() {
     return (GXColor){255, 255, 255, 255};
@@ -377,6 +378,10 @@ points[1].y = -EGG::Screen::GetSizeYMax() / 2;
     }
 }
 
+// NOTE: The instructions match except for the registers that hold frame,
+// pPosition and the Mii numbers, one read of the scene before the sound of
+// EMatchState_RoundStart and the stack slot of the first white color. Other
+// orders and types of the locals, blocks and inline helpers were tried.
 void RPBoxMain::CalcMatch() {
     static const int sRoundBells[] = {0, 1, 2};
     RPBoxPosition* pPosition = GetObjManager()->GetPosition();
@@ -964,7 +969,7 @@ mDownFrame = mDownCount + 1.0f;
             GetSound()->StopCheer();
         }
 
-        SetFadeColor(1.0f - RPBoxGetRatio(frame, 0.0f, 80.0f),
+        SetFadeColor(1.0f - GetFrameRatio(frame, 0.0f, 80.0f),
                      (mResult == EResult_Win1 && mMode != EMode_Versus) ||
                          mResult == EResult_Draw,
                      RPGrpRenderer::GetCurrent()
@@ -1106,7 +1111,7 @@ void RPBoxMain::CalcJudge() {
         if (mResult == EResult_Draw) {
             mState.ChangeState(EMatchState_Result);
         } else {
-            SetFadeColor(1.0f - RPBoxGetRatio(frame, 0.0f, 80.0f),
+            SetFadeColor(1.0f - GetFrameRatio(frame, 0.0f, 80.0f),
                          (mResult == EResult_Win1 && mMode != EMode_Versus) ||
                              mResult == EResult_Draw,
                          RPGrpRenderer::GetCurrent()
@@ -1152,7 +1157,7 @@ void RPBoxMain::CalcResult() {
                 ->GetView(VIEW_FADE)
                 ->GetScreenEffect()
                 ->IsColor()) {
-            SetFadeColor(RPBoxGetRatio(frame, 0.0f, 80.0f),
+            SetFadeColor(GetFrameRatio(frame, 0.0f, 80.0f),
                          (mResult == EResult_Win1 && mMode != EMode_Versus) ||
                              mResult == EResult_Draw,
                          RPGrpRenderer::GetCurrent()
@@ -1443,6 +1448,19 @@ void RPBoxMain::ClearScore() {
     unkDA = 0;
 }
 
+/**
+ * @brief Gets how far a number of frames is between two others
+ */
+static f32 GetFrameRatio(int frame, f32 start, f32 end) {
+    if (frame <= start) {
+        return 0.0f;
+    }
+    if (frame >= end) {
+        return 1.0f;
+    }
+    return (frame - start) / (end - start);
+}
+
 void RPBoxMain::Judge() {
     int wins[2] = {0, 0};
 
@@ -1610,6 +1628,9 @@ static inline void SetPos(RPBoxLayoutArg* pArg, nw4r::math::VEC2 pos) {
     pArg->unkC[1] = pos.y;
 }
 
+// NOTE: One difference is left: the original stores arg.frame before it compares
+// the mode. Reading the mode later, a switch and inline tests of the mode were
+// tried.
 void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) {
     static const int sSingleCommands[2][2] = {{0, 1}, {6, 7}};
     static const int sVersusCommands[2][2][2] = {{{2, 3}, {8, 9}},
