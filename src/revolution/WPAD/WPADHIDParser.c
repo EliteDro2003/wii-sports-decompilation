@@ -804,20 +804,19 @@ void __a1_22_ack(u8 port, u8* pReport) {
     OSRestoreInterrupts(enabled);
 }
 
-// NOTE: Not matching yet. The first loop differs in registers and in the order
-// of the three loads. Tried: every order of the locals, other types for them,
-// no locals, and a pointer to the current object. match.py permute found small
-// gains (26 lines instead of 32) only with odd forms.
 void __parse_dpd_data(WPADStatus** ppStatus, u8 command, const u8* pData,
                       s32 length) {
     u8 i;
+    s16 x;
+    u8 y;
+    s16 extra;
 
     if (command == WPAD_DPD_STANDARD) {
         for (i = 0; i < WPAD_MAX_DPD_OBJECTS; i++) {
             if (i * 3 + 2 < length) {
-                s16 x = pData[i * 3 + 0];
-                s16 y = pData[i * 3 + 1];
-                s16 extra = pData[i * 3 + 2];
+                x = pData[i * 3 + 0];
+                y = pData[i * 3 + 1];
+                extra = pData[i * 3 + 2];
 
                 (*ppStatus)->obj[i].x = __joinDpdBits(x, (extra & 0x30) << 4);
                 (*ppStatus)->obj[i].y =
@@ -845,9 +844,9 @@ void __parse_dpd_data(WPADStatus** ppStatus, u8 command, const u8* pData,
         }
     } else if (command == WPAD_DPD_BASIC) {
         for (i = 0; i < WPAD_MAX_DPD_OBJECTS; i++) {
-            s16 x = *(pData + i * 3 - i / 2);
-            s16 y = *(pData + i * 3 - i / 2 + 1);
-            s16 extra = *(pData + i / 2 * 5 + 2);
+            x = *(pData + i * 3 - i / 2);
+            y = *(pData + i * 3 - i / 2 + 1);
+            extra = *(pData + i / 2 * 5 + 2);
 
             if (i % 2 == 0) {
                 (*ppStatus)->obj[i].x = __joinDpdBits(x, (extra & 0x30) << 4);
