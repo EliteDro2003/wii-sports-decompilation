@@ -89,7 +89,7 @@ DSError TRKDoReadMemory(TRKMessageBuffer* buf) {
 
     length = size;
     err = TRKTargetAccessMemory(data, addr, &length,
-                                !(options & kMemoryUserSpace), TRUE);
+                                options & kMemoryUserSpace ? FALSE : TRUE, TRUE);
 
     TRKResetBuffer(buf, FALSE);
 
@@ -97,8 +97,8 @@ DSError TRKDoReadMemory(TRKMessageBuffer* buf) {
         TRK_memset(&packet, 0, kPacketSize);
 
         packet.length = length + kPacketSize;
-        packet.command = kDSReply;
         packet.u.reply.error = err;
+        packet.command = kDSReply;
         packet.u.reply.sequence = g_CurrentSequence++;
 
         TRKAppendBuffer(buf, &packet, kPacketSize);
@@ -159,7 +159,7 @@ DSError TRKDoWriteMemory(TRKMessageBuffer* buf) {
     TRKReadBuffer(buf, data, length);
 
     err = TRKTargetAccessMemory(data, addr, &length,
-                                !(options & kMemoryUserSpace), FALSE);
+                                options & kMemoryUserSpace ? FALSE : TRUE, FALSE);
 
     TRKResetBuffer(buf, FALSE);
 
