@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore the old prototype of btu_hcif_send_cmd
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -291,7 +303,11 @@ BTU_API extern void btu_check_bt_sleep (void);
 ************************************
 */
 BTU_API extern void  btu_hcif_process_event (UINT8 controller_id, BT_HDR *p_buf);
+#ifdef REVOLUTION
+BTU_API extern void  btu_hcif_send_cmd (BT_HDR *p_msg);
+#else
 BTU_API extern void  btu_hcif_send_cmd (UINT8 controller_id, BT_HDR *p_msg);
+#endif
 BTU_API extern void  btu_hcif_send_host_rdy_for_data(void);
 BTU_API extern void  btu_hcif_cmd_timeout (UINT8 controller_id);
 
