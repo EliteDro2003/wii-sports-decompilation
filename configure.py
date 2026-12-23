@@ -1101,7 +1101,7 @@ config.libs = [
             Object(Matching, "revolution/BASE/PPCArch.c"),
             # rfc_ts_frames only matches with versions before GC/3.0a5.2
             Object(Matching, "revolution/BTE/gki/common/gki_buffer.c", mw_version="GC/3.0a5"),
-            Object(NonMatching, "revolution/BTE/gki/common/gki_time.c", mw_version="GC/3.0a5"),
+            Object(Matching, "revolution/BTE/gki/common/gki_time.c", mw_version="GC/3.0a5"),
             Object(NonMatching, "revolution/BTE/rvl/gki_ppc.c", mw_version="GC/3.0a5"),
             Object(NonMatching, "revolution/BTE/hci/src/hcisu_h2.c", mw_version="GC/3.0a5"),
             Object(NonMatching, "revolution/BTE/rvl/uusb_ppc.c", mw_version="GC/3.0a5"),
