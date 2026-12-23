@@ -4,7 +4,6 @@
 
 static int sAccYNum = 40;
 static int sAccYSkip = 10;
-static f32 sPowerScale = 0.3f;
 
 RPBsbAccAnalyzer::RPBsbAccAnalyzer()
     : mpAccs(NULL), mHead(0), mStart(0), mEnd(0), mpAccYs(NULL), mAccYHead(0),
@@ -81,6 +80,7 @@ f32 RPBsbAccAnalyzer::GetPower() {
         }
     }
 
+    static f32 sPowerScale = 0.3f;
     max *= sPowerScale;
     return max;
 }
