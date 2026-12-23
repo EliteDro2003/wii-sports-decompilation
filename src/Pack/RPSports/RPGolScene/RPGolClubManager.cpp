@@ -226,15 +226,17 @@ void RPGolClubManager::ChangeClub(BOOL next) {
 }
 
 void RPGolClubManager::SetupShot() {
-    RPGolPlayer* pPlayer =
-        RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
-    u16 attr = pPlayer->mGroundAttr;
+    u16 attr =
+        RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mGroundAttr;
 
     if (IsPuttAttr(attr)) {
         mClub = EClub_PT;
     } else if (RPGolConfig::GetInstance()->IsNearpin()) {
         mClub = EClub_SW;
     } else {
+        RPGolPlayer* pPlayer =
+            RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
+
         // Shortest club that reaches the cup, or else the longest one
         f32 dist = fn_8029E760(pPlayer);
         f32 best = -dist;
