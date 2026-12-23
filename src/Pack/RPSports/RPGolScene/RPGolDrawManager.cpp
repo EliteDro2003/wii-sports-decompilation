@@ -16,12 +16,6 @@
 
 #include <egg/gfxe.h>
 
-extern "C" {
-
-// RPGolBallManager::DrawShadow (guessed name)
-void fn_8029B2FC(RPGolBallManager* pManager);
-}
-
 // NOTE: All names in this file are guesses.
 
 //! Renderer views, in the order in which they are created
@@ -243,7 +237,7 @@ void RPGolDrawManager::UserDraw() {
         switch (RPGrpRenderer::GetDrawPass()) {
         case RPGrpRenderer::RENDERPASS_SV: {
             EGG::DrawGX::BeginDrawShadowVolume(1);
-            fn_8029B2FC(RPGolBallManager::GetInstance());
+            RPGolBallManager::GetInstance()->DrawShadow();
             break;
         }
 

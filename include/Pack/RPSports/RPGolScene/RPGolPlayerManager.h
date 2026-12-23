@@ -75,6 +75,7 @@ public:
         }
         return TRUE;
     }
+
     int GetScore(int player) const {
         return mPlayers[player].mScore;
     }

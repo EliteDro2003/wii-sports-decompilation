@@ -109,7 +109,7 @@ public:
         u16 attr;         // at 0x0, ground attribute (0 in the air)
         RPGolVec3 normal; // at 0x4
 
-        Contact() : attr(0), normal(RPGolUtlVec::Y) {}
+        Contact();
         Contact(u16 a, const RPGolVec3& rNormal) : attr(a), normal(rNormal) {}
         ~Contact() {}
     };
@@ -208,6 +208,9 @@ public:
      */
     BOOL IsOnGreen() const;
     BOOL IsOnTee() const;
+    BOOL IsHitPin() const {
+        return mIsHitPin;
+    }
     f32 GetCupDistance() const;
     void HideTee();
 
