@@ -217,7 +217,7 @@ void CpuTexture::fillNormalMapSphere() {
 
     for (u16 y = 0; y < height; y++) {
         for (u16 x = 0; x < width; x++) {
-            Vector3f vec;
+            nw4r::math::VEC3 vec;
 
             // Coordinates relative to the center
             int cx = x - (width / 2);
@@ -349,7 +349,9 @@ void CpuTexture::setColor(u16 x, u16 y, GXColor color) {
     }
 
     case GX_TF_I8: {
-        u32 offset = ((x >> 3) + (y >> 2) * (getWidth() / 8)) * 32 + ((x & 7) + (y & 3) * 8);
+        u32 offset = ((x >> 3) + (y >> 2) * (getWidth() / 8)) * 32 + // block
+                     ((x & 7) + (y & 3) * 8);                        // pixel
+
         static_cast<u8*>(getBuffer())[offset] = color.r;
         break;
     }
