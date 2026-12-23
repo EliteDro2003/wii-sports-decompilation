@@ -660,6 +660,8 @@ public:
      */
     class Head : public BodyPart {
     public:
+        class Collider;
+
         f32 mRadius;                    // at 0x148
         f32 mPunchRadius;               // at 0x14C, against the arms (guess)
         f32 mNeckHeight;                // at 0x150, base of the head on the body
@@ -686,7 +688,7 @@ public:
         nw4r::math::MTX34 unk20C;       // at 0x20C
         nw4r::math::MTX34 mPoseMtx;     // at 0x23C, from the motion
         RPBoxSpring* mpSpring;          // at 0x26C
-        RPUtlCollider* mpCollider;      // at 0x270, Collider
+        Collider* mpCollider;           // at 0x270
 
     public:
         /**
@@ -777,14 +779,14 @@ public:
         RPBoxStateMgr<EState> unk414;   // at 0x414
         f32 unk434;                     // at 0x434
         f32 unk438;                     // at 0x438
-        nw4r::math::VEC3 unk43C;        // at 0x43C, how the chest follows the lean
+        nw4r::math::_VEC3 unk43C;       // at 0x43C, how the chest follows the lean
         f32 unk448;                     // at 0x448
         f32 unk44C;                     // at 0x44C, turn of the chest
         f32 unk450;                     // at 0x450, tilt of the hips to the front
         f32 unk454;                     // at 0x454, turn of the hips
         f32 unk458;                     // at 0x458, tilt of the hips to the side
         char unk45C[0x468 - 0x45C];
-        nw4r::math::VEC3 unk468;        // at 0x468, tilt and turn of the chest
+        nw4r::math::_VEC3 unk468;       // at 0x468, tilt and turn of the chest
         f32 mHipRate;                   // at 0x474
         f32 mChestRate;                 // at 0x478
         f32 unk47C;                     // at 0x47C
@@ -899,6 +901,8 @@ public:
      */
     class Arm : public BodyPart {
     public:
+        class Collider;
+
         static const int SIDE_MAX = 2;
 
         //! Doing nothing in particular (guess)
@@ -1079,7 +1083,7 @@ public:
         int mSide;                          // at 0x148
         int mPunchNo;                       // at 0x14C
         RPBoxSpring* mpSpring;              // at 0x150
-        RPUtlCollider* mpCollider;          // at 0x154
+        Collider* mpCollider;          // at 0x154
         f32 mPunchRatio;                    // at 0x158
         f32 mPosRatio;                      // at 0x15C
         f32 mRotRatio;                      // at 0x160

@@ -2366,7 +2366,7 @@ void RPBoxHead::SetColliderKind(int kind) {
     }
     }
 
-    static_cast<RPBoxHead::Collider*>(mpCollider)->SetKind(kind);
+    mpCollider->SetKind(kind);
 }
 
 BOOL RPBoxHead::IsState(int state) {
@@ -2499,7 +2499,7 @@ inline f32 GetStartTurn(const RPBoxBoxer* pBoxer) {
     return 0.0f;
 }
 
-inline RPBoxBoxer::Body::Body(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
+RPBoxBoxer::Body::Body(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
 
 void RPBoxBody::LoadResource() {
     nw4r::math::_VEC3 lean = {0.5f, 2.0f, 0.5f};
