@@ -230,7 +230,8 @@ inline void RPBsbCamera::SineCurve::Set(f32 from_, f32 to_) {
 }
 
 inline void RPBsbCamera::SineCurve::Advance() {
-    ratio = Clamp(ratio + step, 0.0f, 1.0f);
+    ratio += step;
+    ratio = Clamp(ratio, 0.0f, 1.0f);
 }
 
 inline f32 RPBsbCamera::SineCurve::Get() const {
@@ -401,7 +402,11 @@ void RPBsbCamera::SetMode(int mode) {
 }
 
 bool RPBsbCamera::IsTurnEnd() const {
-    return IsCurrentState(&mState10) && mTimer > TURN_FRAMES;
+    if (IsCurrentState(&mState10) && mTimer > TURN_FRAMES) {
+        return true;
+    }
+
+    return false;
 }
 
 BOOL RPBsbCamera::VF_0x18() {
@@ -529,8 +534,10 @@ void RPBsbCamera::EnterState2() {
 
 void RPBsbCamera::CalcState2() {
     RPUtlVec3 ballPos = mpBall->mpPhysics->GetPos();
-    RPUtlVec3 pos = mpData->mPos;
-    RPUtlVec3 target = mpData->mTarget;
+    RPUtlVec3 pos;
+    pos = mpData->mPos;
+    RPUtlVec3 target;
+    target = mpData->mTarget;
     f32 fovy = mpData->mFovy;
 
     switch (mStep) {
@@ -547,9 +554,8 @@ void RPBsbCamera::CalcState2() {
 
     case 1: {
         if (mpBall->mpPhysics->unkAA) {
-            if (mpBall->mpHit->attribute == 9 ||
-                mpBall->mpHit->attribute == 12 ||
-                mpBall->mpHit->attribute == 10) {
+            int attribute = mpBall->mpHit->attribute;
+            if (attribute == 9 || attribute == 12 || attribute == 10) {
                 mIsBallFollowed = false;
             }
         }
@@ -634,8 +640,10 @@ void RPBsbCamera::EnterState3() {
 void RPBsbCamera::CalcState3() {
     RPUtlVec3 ballPos = mpBall->mpPhysics->GetPos();
     RPUtlVec3 ballVel = mpBall->mpPhysics->GetVel();
-    RPUtlVec3 pos = mpData->mPos;
-    RPUtlVec3 target = mpData->mTarget;
+    RPUtlVec3 pos;
+    pos = mpData->mPos;
+    RPUtlVec3 target;
+    target = mpData->mTarget;
     f32 fovy = mpData->mFovy;
 
     // Not used
@@ -663,7 +671,9 @@ void RPBsbCamera::CalcState3() {
         mPosTo = mHomePos - dir * HIT_BACK_DIST;
         mPosTo.y = HIT_POS_Y;
 
-        RPUtlVec3 targetDir(dir.x, HIT_DIR_Y, dir.z);
+        RPUtlVec3 targetDir;
+        targetDir = dir;
+        targetDir.y = HIT_DIR_Y;
         mTargetTo = mPosTo + targetDir * HIT_TARGET_DIST;
 
         mFovyTo = HIT_FOVY;
@@ -727,8 +737,10 @@ void RPBsbCamera::EnterState4() {
 }
 
 void RPBsbCamera::CalcState4() {
-    RPUtlVec3 pos = mpData->mPos;
-    RPUtlVec3 target = mpData->mTarget;
+    RPUtlVec3 pos;
+    pos = mpData->mPos;
+    RPUtlVec3 target;
+    target = mpData->mTarget;
     f32 fovy = mpData->mFovy;
 
     switch (mStep) {
@@ -802,8 +814,10 @@ void RPBsbCamera::CalcState4() {
 void RPBsbCamera::EnterState5() {}
 
 void RPBsbCamera::CalcState5() {
-    RPUtlVec3 pos = mpData->mPos;
-    RPUtlVec3 target = mpData->mTarget;
+    RPUtlVec3 pos;
+    pos = mpData->mPos;
+    RPUtlVec3 target;
+    target = mpData->mTarget;
     const RPBsbCameraData& rData = FindCameraData(20);
 
     mpData->mPos = RPBsbLerp(pos, rData.mPos, BATTER_RATE);
@@ -816,11 +830,12 @@ void RPBsbCamera::EnterState6() {
     mFovyTo = FACE_FOVY;
     mFovyFrom = mpData->mFovy;
 
+    RPBsbAvatar* pAvatar = mpAvatar;
     const RPBsbCameraData& rData = FindCameraData(19);
     mFacePosFrom = mpData->mPos;
     mPosTo = rData.mPos;
 
-    if (mpAvatar->mIsLeftHanded) {
+    if (pAvatar->mIsLeftHanded) {
         SwapXZ(&mPosTo);
     }
 
@@ -828,7 +843,7 @@ void RPBsbCamera::EnterState6() {
     RPUtlVec3 offset(1.0f, 0.0f, 1.0f);
     offset *= FACE_OFFSET_SCALE;
 
-    RPUtlVec3 face = mpAvatar->GetPos();
+    RPUtlVec3 face = pAvatar->GetPos();
     face.y += FACE_OFFSET_Y;
     face += offset;
 
@@ -844,8 +859,10 @@ void RPBsbCamera::EnterState6() {
 }
 
 void RPBsbCamera::CalcState6() {
-    RPUtlVec3 pos = mpData->mPos;
-    RPUtlVec3 target = mpData->mTarget;
+    RPUtlVec3 pos;
+    pos = mpData->mPos;
+    RPUtlVec3 target;
+    target = mpData->mTarget;
     f32 fovy = mpData->mFovy;
 
     switch (mStep) {
@@ -927,9 +944,12 @@ void RPBsbCamera::EnterState8() {
 void RPBsbCamera::CalcState8() {
     RPUtlVec3 ballPos = mpBall->mpPhysics->GetPos();
     RPUtlVec3 ballVel = mpBall->mpPhysics->GetVel();
-    RPUtlVec3 ground(ballPos.x, SIDE_LOOK_HEIGHT, ballPos.z);
+    RPUtlVec3 ground;
+    ground = ballPos;
+    ground.y = SIDE_LOOK_HEIGHT;
     RPUtlVec3 look;
-    RPUtlVec3 target = mpData->mTarget;
+    RPUtlVec3 target;
+    target = mpData->mTarget;
     RPBsbFielderManager* pFielderManager = mpFielderManager;
 
     if (ballVel.y > 0.0f && 0.0f == mLookRatio) {
@@ -987,10 +1007,8 @@ void RPBsbCamera::CalcState8() {
                        (fovy * SIDE_FIELDER_FOVY - mpData->mFovy) +
                    mpData->mFovy;
 
-            RPUtlVec3 fielderPos = mpFielder->GetPos();
-            look.x = fielderPos.x;
-            look.y = fielderPos.y + SIDE_FIELDER_HEIGHT;
-            look.z = fielderPos.z;
+            look = mpFielder->GetPos();
+            look.y += SIDE_FIELDER_HEIGHT;
         } else {
             fovy = SIDE_CATCH_FOVY_RATE *
                        (fovy * SIDE_CATCH_FOVY - mpData->mFovy) +
@@ -1006,12 +1024,14 @@ void RPBsbCamera::CalcState8() {
 }
 
 void RPBsbCamera::EnterState9() {
+    RPBsbAvatar* pAvatar = mpAvatar;
+
     mStep = 0;
     mTimer = 0.0f;
 
     switch (mMode) {
     case 1:
-        if (mpAvatar != NULL && mpAvatar->mIsLeftHanded) {
+        if (pAvatar != NULL && pAvatar->mIsLeftHanded) {
             SetBase(FindCameraData(16));
         } else {
             SetBase(FindCameraData(15));
@@ -1019,7 +1039,7 @@ void RPBsbCamera::EnterState9() {
         break;
 
     case 2:
-        if (mpAvatar != NULL && mpAvatar->mIsLeftHanded) {
+        if (pAvatar != NULL && pAvatar->mIsLeftHanded) {
             SetBase(FindCameraData(18));
         } else {
             SetBase(FindCameraData(17));
@@ -1031,8 +1051,10 @@ void RPBsbCamera::EnterState9() {
 }
 
 void RPBsbCamera::CalcState9() {
-    RPUtlVec3 pos = mpData->mPos;
-    RPUtlVec3 target = mpData->mTarget;
+    RPUtlVec3 pos;
+    pos = mpData->mPos;
+    RPUtlVec3 target;
+    target = mpData->mTarget;
     f32 fovy = mpData->mFovy;
 
     mpData->mPos = pos + (mBasePos - pos) * BASE_RATE;
@@ -1047,7 +1069,9 @@ void RPBsbCamera::EnterState10() {
 
     RPBsbCameraData data;
     data.mPos = sTurnPos;
-    data.mUp = RPUtlVec3(0.0f, 1.0f, 0.0f);
+    data.mUp.x = 0.0f;
+    data.mUp.y = 1.0f;
+    data.mUp.z = 0.0f;
     data.mTarget = sTurnTarget;
     data.mFovy = TURN_FOVY;
     SetData(data);
@@ -1059,8 +1083,10 @@ void RPBsbCamera::EnterState10() {
 
 void RPBsbCamera::CalcState10() {
     nw4r::math::MTX34 mtx;
-    RPUtlVec3 pos = mpData->mPos;
-    RPUtlVec3 target = mpData->mTarget;
+    RPUtlVec3 pos;
+    pos = mpData->mPos;
+    RPUtlVec3 target;
+    target = mpData->mTarget;
     RPUtlVec3 dir = target - pos;
 
     RPUtlVec3 axis(0.0f, 1.0f, 0.0f);
@@ -1136,7 +1162,8 @@ void RPBsbCamera::CalcState11() {
         mZoomSpeed = 0.0f;
     }
 
-    mpData->mFovy = fovy - mZoomSpeed;
+    fovy -= mZoomSpeed;
+    mpData->mFovy = fovy;
 }
 
 void RPBsbCamera::EnterState12() {
