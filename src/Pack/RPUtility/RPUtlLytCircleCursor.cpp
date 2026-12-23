@@ -116,7 +116,7 @@ void RPUtlLytFrameCursorCircle::SetEnable(bool enable) {
 }
 
 static inline bool IsSamePane(const RPUtlLytFrameCursor::Target& rCur,
-                               nw4r::lyt::Pane* pPane) {
+                               const nw4r::lyt::Pane* pPane) {
     RPUtlLytFrameCursor::Target next;
     next.mSize.width = 0.0f;
     next.mSize.height = 0.0f;
@@ -129,7 +129,7 @@ static inline bool IsTargetValid(const RPUtlLytFrameCursor::Target& rTarget) {
     return target.mIsValid;
 }
 
-void RPUtlLytFrameCursorCircle::SetTarget(nw4r::lyt::Pane* pPane) {
+void RPUtlLytFrameCursorCircle::SetTarget(const nw4r::lyt::Pane* pPane) {
     if (IsPaneMissing()) {
         return;
     }
@@ -210,8 +210,8 @@ void RPUtlLytFrameCursorCircle::UpdateFrame(int idx) {
     }
 
     // Unused here, but the original still converts both values to float.
-    f32 offset = 2.0f * (2.0f * (static_cast<f32>(count) / half)) + -2.0f;
-    (void)offset;
+    f32 rate = static_cast<f32>(count) / half;
+    (void)rate;
 
     if (unk14 == 1) {
         mpFramePanes[idx]->SetAlpha(CalcAlpha());

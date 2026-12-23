@@ -33,7 +33,7 @@ public:
 
     void SetEnable(bool enable);
 
-    void SetTarget(nw4r::lyt::Pane* pPane);
+    void SetTarget(const nw4r::lyt::Pane* pPane);
     void UpdateFrame(int idx);
     u8 CalcAlpha();
 

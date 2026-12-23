@@ -173,7 +173,7 @@ void RPUtlLytFrameCursor::SetFrame(int idx) {
 }
 
 static inline bool IsSamePane(const RPUtlLytFrameCursor::Target& rCur,
-                               nw4r::lyt::Pane* pPane) {
+                               const nw4r::lyt::Pane* pPane) {
     RPUtlLytFrameCursor::Target next;
     next.mSize.width = 0.0f;
     next.mSize.height = 0.0f;
@@ -186,7 +186,7 @@ static inline bool IsTargetValid(const RPUtlLytFrameCursor::Target& rTarget) {
     return target.mIsValid;
 }
 
-void RPUtlLytFrameCursor::SetTarget(nw4r::lyt::Pane* pPane) {
+void RPUtlLytFrameCursor::SetTarget(const nw4r::lyt::Pane* pPane) {
     if (IsPaneMissing()) {
         return;
     }
