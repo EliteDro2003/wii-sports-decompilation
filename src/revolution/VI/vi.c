@@ -1066,15 +1066,19 @@ static inline void SetInterruptRegs(VITiming* tm) {
 }
 
 static inline void SetDisplayConfig(void) {
-    u32 dcr = regs[VI_DCR];
-    u32 clock = regs[VI_VICLK];
+    u32 clock;
+    u32 dcr;
+    u32 scanMode = HorVer.scanMode;
 
-    if (HorVer.scanMode == VI_SCANMODE_PROG ||
-        HorVer.scanMode == VI_SCANMODE_3D) {
+    dcr = regs[VI_DCR];
+    clock = regs[VI_VICLK];
+
+    if (scanMode == VI_SCANMODE_PROG ||
+        scanMode == VI_SCANMODE_3D) {
         dcr = dcr & ~VI_DCR_NIN | VI_DCR_NIN;
         clock = clock & ~VI_VICLK_SPEED | VI_VICLK_54MHZ;
     } else {
-        dcr = dcr & ~VI_DCR_NIN | (HorVer.scanMode & 1) << 2;
+        dcr = dcr & ~VI_DCR_NIN | (scanMode & 1) << 2;
         clock = clock & ~VI_VICLK_SPEED;
     }
 
