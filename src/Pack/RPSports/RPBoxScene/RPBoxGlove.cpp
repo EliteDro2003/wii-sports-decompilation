@@ -562,9 +562,12 @@ void RPBoxGlove::GetHeadMtx(nw4r::math::MTX34* pMtx) const {
                 mpModels[EModel_Body]->GetWorldMtx(sJointIds[EJoint_Head] + 1),
                 TRUE);
 
+    f32 height = 2.5f;
     nw4r::math::VEC3 y;
     GetMtxAxis(pMtx, 1, &y);
-    AddMtxTrans(pMtx, &y, 2.5f);
+    pMtx->_03 += y.x * height;
+    pMtx->_13 += y.y * height;
+    pMtx->_23 += y.z * height;
 }
 
 void RPBoxGlove::DrawShadow() {
@@ -590,6 +593,7 @@ void RPBoxGlove::UserDraw() {
         ->SetAlpha(alpha);
 
     for (int i = 0; i <= EModel_GloveR; i++) {
+        BOOL isSnap;
         BOOL isXlu = FALSE;
         BOOL isVisible = TRUE;
 
@@ -599,13 +603,9 @@ void RPBoxGlove::UserDraw() {
                 isVisible = FALSE;
             }
 
-            BOOL isSnap = TRUE;
+            isSnap = TRUE;
             if (i > EModel_Body) {
-                BOOL isHand = FALSE;
-                if (i > EModel_Body &&
-                    mpBoxer->IsHandVisible(i - EModel_GloveL)) {
-                    isHand = TRUE;
-                }
+                BOOL isHand = i > EModel_Body && mpBoxer->IsHandVisible(i - EModel_GloveL);
                 if (!isHand) {
                     isSnap = FALSE;
                 }
@@ -759,7 +759,7 @@ void RPBoxGlove::CalcMotion() {
     if (pModel != NULL) {
         RPBoxBlendMgr* pBlendMgr = mpBoxer->mpBlendMgr;
 
-        if (pBlendMgr->IsStart()) {
+        if (mpBoxer->mpBlendMgr->IsStart()) {
             u16 flags = 0;
             u16 length = 12;
             int anm = -1;
@@ -790,8 +790,9 @@ void RPBoxGlove::CalcMotion() {
             case RPBoxBlendMgr::EMotion_8:
                 flags |= EFlag_SaveMtx;
                 length = 8;
-                anm = PUNCH_ANMS[mpBoxer->GetHitArm()->mPunch.mKind]
-                                [!mpBoxer->IsLeftHand()][mpBoxer->unk3D4];
+                int hit = mpBoxer->unk3D4;
+                anm = PUNCH_ANMS[mpBoxer->mpArms[hit]->mPunch.mKind]
+                                [!mpBoxer->IsLeftHand()][hit];
                 break;
             case RPBoxBlendMgr::EMotion_9:
                 anm = 3;
@@ -1076,11 +1077,10 @@ void RPBoxGlove::LoadResource() {
         }
     }
 
-    u16 frames = RPBoxReplay::FRAME_MAX;
     for (int i = EModel_GloveL; i <= EModel_GloveR; i++) {
         mpModels[i]->SetCallback(this);
         mpModels[i]->CreateBoundingInfo(RPGrpModel::BoundOption_Sphere);
-        mpModels[i]->CreateRecord(frames);
+        mpModels[i]->CreateRecord(RPBoxReplay::FRAME_MAX);
     }
 }
 
