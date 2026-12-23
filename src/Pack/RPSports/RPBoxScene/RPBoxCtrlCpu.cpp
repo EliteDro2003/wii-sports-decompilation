@@ -305,13 +305,18 @@ inline void RPBoxCtrlCpu::ShiftBase() {
 }
 
 /**
- * @brief Gets how close the opponent has to be for a punch
- *
- * @param target Lean of the opponent
+ * @brief Gets the part of the reach that depends on the speed, from 2 to 1
  */
-inline f32 RPBoxCtrlCpu::GetReach(f32 target) const {
-    return RPBoxLerp(nw4r::math::FAbs(target), 0.1f, 0.2f) *
-           RPBoxLerp(GetRate(mParam.speed), 2.0f, 1.0f);
+inline f32 RPBoxCtrlCpu::GetSpeedScale() const {
+    return RPBoxLerp(GetRate(mParam.speed), 2.0f, 1.0f);
+}
+
+/**
+ * @brief Gets how close the opponent has to be for a punch
+ */
+inline f32 RPBoxCtrlCpu::GetReach() const {
+    f32 target = GetFoeLeanX(mpCtrl->mpBoxer);
+    return RPBoxLerp(nw4r::math::FAbs(target), 0.1f, 0.2f) * GetSpeedScale();
 }
 
 void RPBoxCtrlCpu::MotionOne(f32 /* frame */, f32 ratio) {
@@ -605,7 +610,7 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
             f32 target = GetFoeLeanX(pBoxer);
             f32 dist = nw4r::math::FAbs(GetLeanX(pBoxer) - target);
 
-            if (dist <= GetReach(target)) {
+            if (dist <= GetReach()) {
                 mStepMgr.ChangeState(1);
             } else {
                 f32 time = RPBoxLerp(GetRate(mParam.attack), 90.0f, 30.0f);
@@ -707,13 +712,6 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     }
 }
 
-// NOTE: Not matching. Near the end the original keeps the boxer in r3 and the
-// opponent in r4 (6 instructions). Own locals for the boxers, the postures and
-// the leans, helpers, const forms and other orders (about 230) were tried, and
-// two runs of match.py permute. Reading GetLeanX(pBoxer) into an unused local
-// before the target leaves only r3 and r4 swapped. Really using that local, or
-// reading both leans in one inline, also changes float registers. Moving the
-// test into a method and declaring isAttack later did not help either.
 void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     BOOL isMoveY = TRUE;
     BOOL isSway = TRUE;
@@ -823,10 +821,9 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     }
 
     BOOL isAttack = FALSE;
-    const RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
-    f32 target = GetFoeLeanX(pBoxer);
-    f32 diff = GetDiff(GetLeanX(pBoxer), target);
-    f32 reach = 1.0f - nw4r::math::FAbs(diff) / GetReach(target);
+    RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
+    f32 diff = GetDiff(GetLeanX(pBoxer), GetFoeLeanX(pBoxer));
+    f32 reach = 1.0f - nw4r::math::FAbs(diff) / GetReach();
     if (reach > 0.0f) {
         f32 chance = 0.99f * mParam.startNear / 255.0f;
         if (chance * reach > RPUtlRandom::getF32()) {
@@ -850,6 +847,9 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
 // lean getters, the whole test as an inline method. Three runs of match.py
 // permute found nothing, one of them on that method. A local for the difference
 // or the own lean puts the rate in f6, as in the original, but not the rest.
+// Two searches over about 18,000 combinations of plain forms found none better: the
+// test, the dodge and the attack as inline members, other bodies of GetReach,
+// GetSpeedScale, GetRate, RPBoxLerp and the lean getters, and GetDiff in both tests.
 void RPBoxCtrlCpu::Think() {
     RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
     f32 frame = pBoxer->mActionMgr.GetFrame();
@@ -871,7 +871,7 @@ void RPBoxCtrlCpu::Think() {
                 if (IS_CHANCE(mParam.dodge)) {
                     f32 target = GetFoeLeanX(mpCtrl->mpBoxer);
                     f32 dist = GetDistance(GetLeanX(mpCtrl->mpBoxer), target);
-                    if (dist > GetReach(target)) {
+                    if (dist > GetReach()) {
                         mStateMgr.ChangeState(EState_Attack);
                     } else {
                         mStateMgr.ChangeState(EState_Dodge);
@@ -908,7 +908,7 @@ void RPBoxCtrlCpu::Think() {
                 const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
                 f32 target = GetFoeLeanX(pSelf);
                 f32 diff = GetDiff(GetLeanX(pSelf), target);
-                if (diff <= GetReach(target)) {
+                if (diff <= GetReach()) {
                     mStateMgr.ChangeState(EState_Attack);
                 }
             }

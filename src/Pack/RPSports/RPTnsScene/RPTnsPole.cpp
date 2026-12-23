@@ -324,6 +324,10 @@ void RPTnsPole::BlendColor(GXColor* pOut, const GXColor& rA, const GXColor& rB,
 // On 2026-12-23: 85 mixes of forms for rBallPos, pRule, isHit and pMark, and two
 // match.py permute searches (25,000 forms) with Alloc, PopFront, PushFront, FreeNode
 // and Mark::Start as helpers. pMark stayed in r29 in all of the best ones.
+// Then about 10,000 combinations of plain forms, none better: inline members
+// for the pole tests, the hit pole, the goal, the spark, the mark and the whole
+// body, each with other bodies of Alloc, PopFront, PushFront and Start, and with the
+// rule, the radius and the ball position as locals, getters or read at each use.
 void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     if (!isReal) {
         return;

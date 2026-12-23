@@ -1466,6 +1466,11 @@ void RPSportsText3DScore::Reset() {
 // and the block, the number and the model as inlines. A switch that returns 2 or 1
 // puts the index in r0, but its branches differ (22). Every other form with the right
 // branches leaves it in r5, because the load of the second number takes r0 first.
+// The 18-line form also comes from an inline member SetNumbers(i, j) that holds the
+// whole "tens" block, with no helper for the division. About 8,500 combinations of plain
+// forms, none better: members for this and the frame 0 block, both branches, the colors, the
+// cleared digits and the digit to hide, mpDigit with two or three dimensions or through
+// a pointer, getters for the score and the numbers, and score % 10 for the ones.
 void RPSportsText3DScore::Calc() {
     static const char* sScoreJointNames[RPSportsText3DScore::TEAM_MAX * 2 *
                                         RPSportsText3DScore::DIGIT_MAX] = {
