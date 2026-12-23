@@ -120,8 +120,8 @@ static u32 CurrTvMode;
 static u32 NextBufAddr;
 static u32 CurrBufAddr;
 static VIPosition HorVer;
-static volatile u16 regs[60];
-static volatile u16 shdwRegs[60];
+static u16 regs[60];
+static u16 shdwRegs[60];
 
 static BOOL IsInitialized = FALSE;
 static volatile u32 vsync_timing_err_cnt = 0;
@@ -196,9 +196,9 @@ static BOOL OnShutdown(BOOL final, u32 event) {
 }
 
 static inline void GetDisplayPosition(u32* h, u32* v) {
-    u32 lastV;
-    u32 currV;
     u32 currH;
+    u32 currV;
+    u32 lastV;
 
     currV = VI_HW_REGS[VI_DPV] & 0x7FF;
 
@@ -227,7 +227,7 @@ static inline BOOL IsFirstField(void) {
 static inline BOOL WriteShadowRegs(void) {
     u32 index;
 
-    if (shdwChangeMode != 1 || !IsFirstField()) {
+    if (shdwChangeMode != 1 || IsFirstField()) {
         while (shdwChanged != 0) {
             index = CountLeadingZeros64(shdwChanged);
             VI_HW_REGS[index] = shdwRegs[index];
@@ -279,9 +279,6 @@ static inline void SetNewDimmingTime(u32 tvFormat) {
         break;
     }
 
-    case VI_TVFORMAT_NTSC:
-    case VI_TVFORMAT_MPAL:
-    case VI_TVFORMAT_EURGB60:
     default: {
         switch (g_current_time_to_dim) {
         case 1: {
@@ -319,7 +316,7 @@ void __VIRetraceHandler(s16 intr, OSContext* ctx) {
     u32 tvType;
     u32 bit;
     s32 i;
-    u32 reg;
+    u16 reg;
     u32 status = 0;
 
     reg = VI_HW_REGS[VI_DI0_H];
@@ -402,9 +399,6 @@ void __VIRetraceHandler(s16 intr, OSContext* ctx) {
             break;
         }
 
-        case VI_TVFORMAT_NTSC:
-        case VI_TVFORMAT_MPAL:
-        case VI_TVFORMAT_EURGB60:
         default: {
             SetNewDimmingTime(VI_TVFORMAT_NTSC);
             THD_TIME_TO_DVD_STOP = VI_MINUTES_60HZ(30);
@@ -716,15 +710,14 @@ void __VIInit(u32 mode) {
         break;
     }
 
-    case VI_TVFORMAT_NTSC:
     default: {
         tvFormat = VI_TVFORMAT_NTSC;
         break;
     }
     }
 
-    if (scanMode < VI_SCANMODE_PROG) {
-        VI_HW_REGS[VI_DCR] = VI_DCR_ENB | scanMode << 2 | tvFormat << 8;
+    if (scanMode <= VI_SCANMODE_DS) {
+        VI_HW_REGS[VI_DCR] = tvFormat << 8 | VI_DCR_ENB | (scanMode & 1) << 2;
         VI_HW_REGS[VI_VICLK] = VI_VICLK_27MHZ;
     } else {
         VI_HW_REGS[VI_DCR] = VI_DCR_ENB | VI_DCR_NIN | tvFormat << 8;
@@ -878,9 +871,6 @@ void VIInit(void) {
         break;
     }
 
-    case VI_TVFORMAT_NTSC:
-    case VI_TVFORMAT_MPAL:
-    case VI_TVFORMAT_EURGB60:
     default: {
         THD_TIME_TO_DIMMING = VI_MINUTES_60HZ(5);
         NEW_TIME_TO_DIMMING = VI_MINUTES_60HZ(5);
@@ -902,9 +892,10 @@ void VIInit(void) {
 }
 
 void VIWaitForRetrace(void) {
+    BOOL enabled;
     u32 startCount;
-    BOOL enabled = OSDisableInterrupts();
 
+    enabled = OSDisableInterrupts();
     startCount = retraceCount;
     do {
         OSSleepThread(&retraceQueue);
@@ -995,6 +986,7 @@ static void setVerticalRegs(u16 dispPosY, u16 dispSizeY, u8 equ, u16 acv,
     u16 regPrbEven;
     u16 regPsbOdd;
     u16 regPsbEven;
+    u16 regAcv;
     s32 c;
     s32 d;
 
@@ -1008,27 +1000,27 @@ static void setVerticalRegs(u16 dispPosY, u16 dispSizeY, u8 equ, u16 acv,
 
     if (dispPosY % 2 == 0) {
         regPrbOdd = prbOdd + d * dispPosY;
-        regPsbOdd = psbOdd + d * (c * acv - dispSizeY - dispPosY);
         regPrbEven = prbEven + d * dispPosY;
+        regPsbOdd = psbOdd + d * (c * acv - dispSizeY - dispPosY);
         regPsbEven = psbEven + d * (c * acv - dispSizeY - dispPosY);
     } else {
         regPrbOdd = prbEven + d * dispPosY;
-        regPsbOdd = psbEven + d * (c * acv - dispSizeY - dispPosY);
         regPrbEven = prbOdd + d * dispPosY;
+        regPsbOdd = psbEven + d * (c * acv - dispSizeY - dispPosY);
         regPsbEven = psbOdd + d * (c * acv - dispSizeY - dispPosY);
     }
 
-    acv = dispSizeY / c;
+    regAcv = dispSizeY / c;
 
     if (black) {
-        regPrbOdd += 2 * acv - 2;
+        regPrbOdd += 2 * regAcv - 2;
         regPsbOdd += 2;
-        regPrbEven += 2 * acv - 2;
+        regPrbEven += 2 * regAcv - 2;
         regPsbEven += 2;
-        acv = 0;
+        regAcv = 0;
     }
 
-    regs[VI_VTR] = equ | acv << 4;
+    regs[VI_VTR] = equ | regAcv << 4;
     changed |= VI_REG_BIT(VI_VTR);
 
     regs[VI_VTO_L] = regPrbOdd;
@@ -1096,7 +1088,7 @@ static inline void SetScalingRegs(u16 panSizeX, u16 dispSizeX, BOOL threeD) {
     panSizeX = threeD ? panSizeX * 2 : panSizeX;
 
     if (panSizeX < dispSizeX) {
-        scale = (dispSizeX + (panSizeX << 8) - 1) / dispSizeX;
+        scale = (dispSizeX + (u32)(panSizeX << 8) - 1) / dispSizeX;
 
         regs[VI_HSR] = scale | 1 << 12;
         changed |= VI_REG_BIT(VI_HSR);
@@ -1148,7 +1140,7 @@ static inline void SetPictureConfig(u16 fbSizeX, u32 xfbMode, u16 panPosX,
                                     u16 panSizeX, u8* wordPerLine, u8* stride,
                                     u8* readWidth, u8* offsetX) {
     *wordPerLine = (fbSizeX + 15) / 16;
-    *stride = xfbMode == VI_XFBMODE_SF ? *wordPerLine : *wordPerLine * 2;
+    *stride = xfbMode == VI_XFBMODE_SF ? *wordPerLine : (u8)(*wordPerLine * 2);
     *offsetX = panPosX % 16;
     *readWidth = (*offsetX + panSizeX + 15) / 16;
 
@@ -1404,8 +1396,9 @@ VITVFormat VIGetTvFormat(void) {
 VIScanMode VIGetScanMode(void) {
     u32 mode;
     BOOL enabled = OSDisableInterrupts();
+    u32 clock = VI_HW_REGS[VI_VICLK] & VI_VICLK_SPEED;
 
-    if ((VI_HW_REGS[VI_VICLK] & VI_VICLK_SPEED) == VI_VICLK_54MHZ) {
+    if (clock == VI_VICLK_54MHZ) {
         mode = VI_SCANMODE_PROG;
     } else {
         mode = (VI_HW_REGS[VI_DCR] & VI_DCR_NIN) >> 2 == 0 ? VI_SCANMODE_INT
