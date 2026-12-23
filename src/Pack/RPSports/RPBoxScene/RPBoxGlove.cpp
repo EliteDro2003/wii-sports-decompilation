@@ -582,7 +582,8 @@ void RPBoxGlove::DrawShadow() {
 // NOTE: Only registers differ, the first three locals are below the loop
 // counter in the original. An inline member for the loop body, with the locals as
 // parameters, gives these registers but reads alpha too early. Tried: other
-// declaration orders and types, alpha by reference, inlines for parts of it.
+// declaration orders and types, alpha by reference, inlines for parts of it, the
+// whole loop as an inline member, const, and helpers that set alpha (75 forms).
 void RPBoxGlove::UserDraw() {
     BOOL isOwnView = mpBoxer->IsOwnView();
     BOOL isXluSnap = mpBoxer->IsXluSnap();
@@ -739,7 +740,8 @@ void RPBoxGlove::Calc() {
 }
 
 // NOTE: Only registers differ, in the lookup of PUNCH_ANMS. Tried: locals for
-// the index parts in other orders, a pointer to the row, and inline accessors.
+// the index parts in other orders, a pointer to the row, inline accessors, and
+// the whole lookup in an inline function.
 void RPBoxGlove::CalcMotion() {
     mColor = 0;
     switch (mType) {
