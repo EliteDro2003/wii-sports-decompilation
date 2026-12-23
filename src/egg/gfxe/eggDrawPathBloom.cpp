@@ -34,12 +34,12 @@ DrawPathBloom::DrawPathBloom()
     mData.drawColor = DrawGX::WHITE;
     mData.flags = BinData::cFlag_Gather2 | BinData::cFlag_BlurTwice |
                   BinData::cFlag_CircleBlur;
-    mData.stages[0].radius = 1.0f;
-    mData.stages[0].intensity = 0.3f;
-    mData.stages[1].radius = 2.0f;
-    mData.stages[1].intensity = 0.08f;
-    mData.stages[2].radius = 4.0f;
-    mData.stages[2].intensity = 0.04f;
+    mData.blur.radius = 1.0f;
+    mData.blur.intensity = 0.3f;
+    mData.circle[0].radius = 2.0f;
+    mData.circle[0].intensity = 0.08f;
+    mData.circle[1].radius = 4.0f;
+    mData.circle[1].intensity = 0.04f;
     mData.circleNum = 2;
     mData.blendMode = 1;
     mData.gatherScale0 = mData.gatherScale1 = 0.0f;
@@ -70,28 +70,28 @@ void DrawPathBloom::internalCalc() {
         mpMask->setIntensity((219.0f * mData.threshold + 16.0f) / 255.0f);
         mpMask->setColor(mData.maskColor);
 
-        f32 scale = 255.0f * mData.stages[0].intensity;
+        f32 scale = 255.0f * mData.blur.intensity;
 
         u8 color = scale;
 
         mpBlurSimple->setAlpha(scale);
-        mpBlurSimple->setOffset(mData.stages[0].radius);
+        mpBlurSimple->setOffset(mData.blur.radius);
 
         mpBlur->setNumBlurData(1);
         mpBlur->getBlurData(0)->BYTE_0x0 = 8;
         mpBlur->getBlurData(0)->mColor = (GXColor){color, color, color, color};
-        mpBlur->getBlurData(0)->mRadius = mData.stages[0].radius;
+        mpBlur->getBlurData(0)->mRadius = mData.blur.radius;
 
-        mData.stages[2].intensity = 0.5f * mData.stages[1].intensity;
-        mData.stages[2].radius = 2.0f * mData.stages[1].radius;
+        mData.circle[1].intensity = 0.5f * mData.circle[0].intensity;
+        mData.circle[1].radius = 2.0f * mData.circle[0].radius;
 
         mpBlurWide->setNumBlurData(mData.circleNum);
         for (int i = 0; i < mData.circleNum; i++) {
-            u8 scale = 255.0f * mData.stages[1 + i].intensity;
+            u8 scale = 255.0f * mData.circle[i].intensity;
             mpBlurWide->getBlurData(i)->mColor =
                 (GXColor){scale, scale, scale, scale};
             // @bug Uses the radius of the first circle for all of them
-            mpBlurWide->getBlurData(i)->mRadius = mData.stages[1].radius;
+            mpBlurWide->getBlurData(i)->mRadius = mData.circle[0].radius;
             mpBlurWide->getBlurData(i)->BYTE_0x0 = (i + 1) * 8;
         }
 

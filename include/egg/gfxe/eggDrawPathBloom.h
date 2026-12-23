@@ -23,7 +23,7 @@ public:
     struct BlurStage {
         f32 radius;    // at 0x0
         f32 intensity; // at 0x4
-        u32 unk8[6];   // at 0x8
+        f32 unk8[6];   // at 0x8
     };
 
     struct BinData {
@@ -39,12 +39,11 @@ public:
         GXColor drawColor;   // at 0x8
         u16 flags;           // at 0xC
         u16 unkE;            // at 0xE
-        BlurStage stages[3]; // at 0x10
+        BlurStage blur;      // at 0x10
+        BlurStage circle[2]; // at 0x30
         u8 blendMode;        // at 0x70
         u8 circleNum;        // at 0x71
-        u8 unk72[24];        // at 0x72
-        u8 unk8A;            // at 0x8A
-        u8 unk8B;            // at 0x8B
+        u8 unk72[26];        // at 0x72
         f32 gatherScale0;    // at 0x8C
         f32 gatherScale1;    // at 0x90
     };
