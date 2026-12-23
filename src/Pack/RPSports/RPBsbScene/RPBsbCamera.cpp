@@ -198,7 +198,7 @@ static inline f32 Clamp(f32 x, f32 min, f32 max) {
     return x;
 }
 
-static inline f32 Lerp(f32 from, f32 to, f32 t) {
+static inline f32 Lerp(const f32& from, const f32& to, f32 t) {
     return t * (to - from) + from;
 }
 
