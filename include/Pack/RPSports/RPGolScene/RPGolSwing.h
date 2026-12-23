@@ -45,12 +45,12 @@ public:
     /**
      * @brief Sets the smoothing of the controllers of every player
      */
-    static void InitController();
+    void InitController();
     static void LoadResource();
     static void CreateEffect();
-    static void StartEffect();
+    void StartEffect();
     static void RestartEffect();
-    static void KillEffect();
+    void KillEffect();
 
     /**
      * @brief Prepares the swing of a player

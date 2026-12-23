@@ -41,7 +41,7 @@ public:
 
 public:
     RPGolPlayer();
-    virtual ~RPGolPlayer(); // at 0x8
+    virtual ~RPGolPlayer() {} // at 0x8
 
     /**
      * @brief Creates the avatar of a player
@@ -202,12 +202,6 @@ public:
 private:
     void HoldAmbientSe();
     void PlaySe(int se);
-    /**
-     * @brief Tests whether the sound of a result has been requested
-     */
-    BOOL IsResultSe() const {
-        return mSeState[4] != 0 || mSeState[5] != 0;
-    }
 
     void SetupStance(BOOL retry);
     void CalcStance(BOOL force);
@@ -215,7 +209,6 @@ private:
     void SetStance(const RPGolVec3& rBallPos, BOOL force);
 
     // NOTE: No symbols, because these are inlined
-    inline RPGolVec2 GetStanceDir() const;
     inline BOOL FindFoot(const RPGolVec3& rBallPos, RPGolVec3* pFoot,
                          RPGolVec3* pNormal, f32* pAngle) const;
     inline void UpdateSideDir();
@@ -233,7 +226,7 @@ public:
     bool unk35;                      // at 0x35
     bool mIsMapZoomed;               // at 0x36, map shows only the green
     bool mIsHoleOut;                 // at 0x37
-    bool unk38;                      // at 0x38, skill level of 80 or more
+    bool unk38;                      // at 0x38, skill level of 80 or less
     f32 mShotAngle;                  // at 0x3C
     RPGolVec2 mShotDir;        // at 0x40, direction of the shot on the ground
     RPGolVec2 mSideDir;        // at 0x48, normal to the direction of the shot
