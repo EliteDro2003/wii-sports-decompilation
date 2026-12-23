@@ -41,7 +41,7 @@ public:
 
     // private:
     u16 SHORT_0x70;
-    char UNK_0x72[0x74 - 0x72];
+    u8 BYTE_0x72; // alpha
     f32 FLOAT_0x74;
     nw4r::math::VEC3 VEC_0x78;
     char UNK_0x84[0xE4 - 0x84];
