@@ -3,6 +3,7 @@
  *  NOTICE OF CHANGES
  *  2026/12/23:
  *      - Remove the data callout callback
+ *      - Restore old trace text
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -100,7 +101,9 @@ int port_open_continue (tPORT *p_port)
     {
         /* MX state machine ignores RFC_MX_EVENT_START_REQ in these states */
         /* When it enters RFC_MX_STATE_CONNECTED, it will check any openning ports */
+#ifndef REVOLUTION
         RFCOMM_TRACE_DEBUG1 ("port_open_continue: mx state(%d) mx channel is openning", p_mcb->state);
+#endif
     }
     return (PORT_SUCCESS);
 }
@@ -566,6 +569,10 @@ void PORT_PortNegInd (tRFC_MCB *p_mcb, UINT8 dlci, tPORT_STATE *p_pars,
         p_port = port_find_dlci_port (dlci);
         if (!p_port)
         {
+#ifdef REVOLUTION
+            /* @bug p_port is NULL */
+            p_port->peer_port_pars = *p_pars;
+#endif
             RFCOMM_PortNegRsp (p_mcb, dlci, p_pars, 0);
             return;
         }
@@ -1007,11 +1014,19 @@ UINT32 port_rfc_send_tx_data (tPORT *p_port)
 
             if ((p_buf = (BT_HDR *)GKI_dequeue (&p_port->tx.queue)) != NULL)
             {
+#ifndef REVOLUTION
                 p_port->tx.queue_size -= p_buf->len;
+#endif
 
                 PORT_SCHEDULE_UNLOCK;
 
+#ifdef REVOLUTION
+                RFCOMM_TRACE_EVENT0 ("Sending RFCOMM_DataReq");
+
+                p_port->tx.queue_size -= p_buf->len;
+#else
                 RFCOMM_TRACE_DEBUG1 ("Sending RFCOMM_DataReq tx.queue_size=%d", p_port->tx.queue_size);
+#endif
 
                 RFCOMM_DataReq (p_port->rfc.p_mcb, p_port->dlci, p_buf);
 

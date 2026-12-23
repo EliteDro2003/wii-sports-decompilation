@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Always stop the timer of an open multiplexer channel
+ *      - Clear the DLCI of a closed port
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -141,7 +154,9 @@ tRFC_MCB *rfc_alloc_multiplexer_channel (BD_ADDR bd_addr, BOOLEAN is_initiator)
         {
             /* Multiplexer channel found do not change anything */
             /* If there was an inactivity timer running stop it now */
+#ifndef REVOLUTION
             if (rfc_cb.port.rfc_mcb[i].state == RFC_MX_STATE_CONNECTED)
+#endif
                 rfc_timer_stop (&rfc_cb.port.rfc_mcb[i]);
             return (&rfc_cb.port.rfc_mcb[i]);
         }
@@ -374,6 +389,9 @@ void rfc_port_closed (tPORT *p_port)
     if (p_mcb)
     {
         p_mcb->port_inx[p_port->dlci] = 0;
+#ifdef REVOLUTION
+        p_port->dlci = 0;
+#endif
 
         /* If there are no more ports opened on this MCB release it */
         rfc_check_mcb_active (p_mcb);
