@@ -51,6 +51,7 @@ It changes the body at random in ways that should keep its meaning, and goes on 
 - The diff shows the preprocessed text: macros are expanded, and new locals have the type `__typeof__(...)`. Write the real type.
 - "it breaks" means that a form is better here but another function of the unit stops matching. The change is printed, but such forms are not kept.
 - `perm_inline(x)` in the result means that x is better as the return value of an inline function. Find out which one.
+- `x = 0;` or a whole-struct copy right before other stores is a dead store: the compiler removes it only after it has ordered the instructions. The original may have a reset or a copy there. If not every member is stored again, the copy changes the meaning unless the result matches.
 - A match is only a hint. Some changes assume that getters have no side effects, so check that the form means the same. Then write it as a person would, and check it with `match.py diff` and `match.py unit`. Do not commit a form that nobody would write.
 - After a match the search goes on for up to 30 seconds and takes needless changes back.
 

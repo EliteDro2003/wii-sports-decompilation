@@ -899,6 +899,29 @@ class Changer:
                     continue
                 yield self.set(path, b[:i] + (first, ("expr", ("assign", e[1] + "=", x, e[3]))) + b[i + 1:])
 
+    def do_dead(self) -> Iterator[Site]:
+        """A store that the next one overwrites. The compiler drops it only after it has ordered the code."""
+        bases = list(dict.fromkeys(n[2] for _, n in self.nodes if n[0] == "member" and n[1] == "." and
+                                   n[2][0] in ("atom", "member", "index")))
+        for path, b in self.blocks:
+            done = None
+            for i in range(1, len(b)):
+                s = b[i]
+                if s[0] != "expr" or s[1][0] != "assign" or s[1][1] != "=":
+                    done = None
+                    continue
+                to = s[1][2]
+                if to[0] == "member" and to[1] == "." and to[2] != done:
+                    done = to[2]  # copy a whole struct before the stores to its members
+                    for e in bases:
+                        if e != done:
+                            copy = ("expr", ("assign", "=", done, e))
+                            yield lambda c=copy, i=i, b=b, path=path: put(self.tree, path, b[:i] + (c,) + b[i:])
+                elif to[0] != "member" or to[1] != ".":
+                    done = None
+                if not self.scope.clash(self.scope.effects(s[1][3])[0], self.scope.effects(s)[1]):
+                    yield self.set(path, b[:i] + (("expr", ("assign", "=", to, ("atom", "0"))),) + b[i:])
+
     def do_wrap(self) -> Iterator[Site]:
         """A value as the result of an inline function, and back."""
         for path, n in self.nodes:
@@ -1123,7 +1146,7 @@ class Changer:
 
 WEIGHTS = {"move": 5, "split": 3, "join": 2, "sink": 1, "extract": 6, "inline": 3, "type": 5, "refptr": 2,
            "operands": 4, "compound": 2, "half": 1, "test": 2, "cond": 2, "branch": 2, "result": 1, "loop": 2,
-           "getter": 3, "vector": 1, "steps": 1, "wrap": 1}
+           "getter": 3, "vector": 1, "steps": 1, "wrap": 1, "dead": 2}
 NOT_IN_C = ("refptr", "wrap", "vector", "getter")
 
 
