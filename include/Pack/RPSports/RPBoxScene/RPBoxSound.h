@@ -49,6 +49,10 @@ public:
      * @brief Plays one of the sounds that belong to no boxer
      */
     void PlaySe(int se);
+    /**
+     * @brief Plays one of the sounds of the life ring
+     */
+    void PlayRingSe(int se);
 
     void SetMode(int mode) {
         mMode = mode;
