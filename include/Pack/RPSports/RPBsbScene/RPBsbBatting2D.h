@@ -116,6 +116,20 @@ public:
     void SetBallNum(int num);
     void SetHitNum(int num);
 
+    void SetNum(int type, int num) {
+        switch (type) {
+        case ENum_Ball: {
+            SetBallNum(num);
+            break;
+        }
+
+        case ENum_Hit: {
+            SetHitNum(num);
+            break;
+        }
+        }
+    }
+
 private:
     NumAnm* mpBallNumAnm; // at 0x2C
     NumAnm* mpHitNumAnm;  // at 0x30
