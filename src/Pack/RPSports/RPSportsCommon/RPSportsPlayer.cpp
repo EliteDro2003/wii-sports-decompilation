@@ -139,8 +139,8 @@ RPTime16 RPSportsPlayer::GetStandardFirstDate() const {
 }
 
 RPTime16 RPSportsPlayer::GetTrainingFirstDate() const {
-    return GetData()->getTrainingFirstDate(static_cast<ESport>(mSport),
-                                           GetGame());
+    EGame game = GetGame();
+    return GetData()->getTrainingFirstDate(static_cast<ESport>(mSport), game);
 }
 
 void RPSportsPlayer::AddStandardPlayCount(int num) {
@@ -163,30 +163,31 @@ u16 RPSportsPlayer::GetStandardPlayCount() const {
 }
 
 void RPSportsPlayer::IncTrainingPlayCount() {
-    u16 count = GetData()->getTrainingPlayCount(static_cast<ESport>(mSport),
-                                                GetGame());
+    u16 count = GetTrainingPlayCount();
 
     if (count == 0) {
         RPTime16 date = RPSysSystem::GetInstance()->getCalendarTime16();
+        EGame game = GetGame();
         GetData()->setTrainingFirstDate(date, static_cast<ESport>(mSport),
-                                        GetGame());
+                                        game);
     }
 
     if (count < 0xFFFF) {
         count++;
     }
 
-    GetData()->setTrainingPlayCount(count, static_cast<ESport>(mSport),
-                                    GetGame());
+    EGame game = GetGame();
+    GetData()->setTrainingPlayCount(count, static_cast<ESport>(mSport), game);
 }
 
 u16 RPSportsPlayer::GetTrainingPlayCount() const {
-    return GetData()->getTrainingPlayCount(static_cast<ESport>(mSport),
-                                           GetGame());
+    EGame game = GetGame();
+    return GetData()->getTrainingPlayCount(static_cast<ESport>(mSport), game);
 }
 
 u8 RPSportsPlayer::GetTrainingMedal() const {
-    return GetData()->getTrainingMedal(static_cast<ESport>(mSport), GetGame());
+    EGame game = GetGame();
+    return GetData()->getTrainingMedal(static_cast<ESport>(mSport), game);
 }
 
 void RPSportsPlayer::SetTrainingMedal(u8 medal) {
@@ -453,11 +454,9 @@ const wchar_t* RPSportsPlayer::GetProString(f32 skill) {
 
 static inline bool IsAllMedal(const RPSportsPlayer* pPlayer, int level) {
     RPSportsPlayerData* pData = pPlayer->GetData();
-    int game;
-    int sport;
 
-    for (sport = 0; sport < 5; sport++) {
-        for (game = 0; game < 3; game++) {
+    for (int sport = 0; sport < 5; sport++) {
+        for (int game = 0; game < 3; game++) {
             if (pData->getTrainingMedal(static_cast<ESport>(sport),
                                         static_cast<EGame>(game)) < level) {
                 return false;
@@ -468,20 +467,13 @@ static inline bool IsAllMedal(const RPSportsPlayer* pPlayer, int level) {
     return true;
 }
 
-// TODO: 14 lines differ, saved registers only: the data pointer and "sport" of the
-// first loop swap r28 and r29. The const on pData and "level" declared first gave
-// the other registers. Tried: declaration orders here and in IsAllMedal, every loop
-// form, GetData written out, const, types, and inline helpers for the loops, the
-// data pointer and the setter at every inline depth.
 void RPSportsPlayer::SetTrainingMedal(u8 medal, int sport, int game) {
-    int level;
-    RPSportsPlayerData* const pData = GetData();
+    RPSportsPlayerData* pData = GetData();
     bool before[5];
-    level = 0;
-    do {
-        before[level] = IsAllMedal(this, level);
-        level++;
-    } while (level < 5);
+
+    for (int i = 0; i < 5; i++) {
+        before[i] = IsAllMedal(this, i);
+    }
 
     pData->setTrainingMedal(medal, static_cast<ESport>(sport),
                             static_cast<EGame>(game));

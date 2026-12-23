@@ -104,8 +104,10 @@ public:
     RPSportsPlayer();          // 0x801F86C4
 
     RPSportsPlayerData* GetData() const {
-        return mpSysPlayer != NULL ? mpSysPlayer->getSportsPlayerData()
-                                   : mpGuestData;
+        if (mpSysPlayer != NULL) {
+            return mpSysPlayer->getSportsPlayerData();
+        }
+        return mpGuestData;
     }
 
 public:

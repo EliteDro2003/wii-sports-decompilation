@@ -262,6 +262,13 @@ static inline RPSysMiddleDB* CreateOfficialDB(int num) {
  * - an s16 or u16 first index: r17, r15, r16, but it adds an extsh or clrlwi
  * No effect: the order of the declarations, more levels of inlines, a void*
  * result, inlines for the random database and for the locations.
+ * Also about 10000 combinations, every pair included, of index and count types
+ * with typed getters and setters for the order, the counts, the random number
+ * and the locations, shared loop counters, and the databases returned, made in
+ * place or written through a reference. The three registers never came out right
+ * together. CreateOfficialDB with an inline that makes the database and returns
+ * it, or with a return in each branch, gives 27 lines, but copies the pointer
+ * before the constructor call.
  */
 extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                             int playerNum) {
