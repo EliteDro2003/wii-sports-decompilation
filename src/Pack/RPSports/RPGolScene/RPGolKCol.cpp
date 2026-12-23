@@ -10,6 +10,11 @@
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
+extern "C" {
+
+f32 fn_8029683C(f32 x, f32 min, f32 max); // clamp
+}
+
 //! Most steps that FindSlope takes
 static const int SLOPE_STEP_MAX = 64;
 
@@ -269,7 +274,19 @@ u16 RPGolKCol::NextAttribute() {
     return 0;
 }
 
-static inline f32 SumLenSq(const RPGolVec3& rA, f32 a, const RPGolVec3& rB, f32 b) { RPGolVec3 v = rA * a + rB * b; return v.LenSq(); }
+// Squared length of a sum of two scaled vectors
+static inline f32 SumLenSq(const RPGolVec3& rA, f32 a, const RPGolVec3& rB,
+                           f32 b) {
+    RPGolVec3 sum = rA * a + rB * b;
+    return sum.LenSq();
+}
+
+static inline f32 SumLenSq(const RPGolVec2& rA, f32 a, const RPGolVec2& rB,
+                           f32 b) {
+    RPGolVec2 sum = rA * a + rB * b;
+    return sum.LenSq();
+}
+
 BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
                            u32 attrMask, f32* pDepth, RPGolVec3* pNormal,
                            u16* pAttr, BOOL testCup) {
@@ -502,6 +519,14 @@ void RPGolKCol::ClearCup() {
     mpCupPrism = NULL;
 }
 
+static inline void Offset(RPGolVec3* pOut, const RPGolVec3& rPos,
+                          const RPGolVec3& rVec, f32 scale) {
+    *pOut = rPos;
+    pOut->x += rVec.x * scale;
+    pOut->y += rVec.y * scale;
+    pOut->z += rVec.z * scale;
+}
+
 static inline BOOL IsLonger(const RPGolVec3& rVec, f32 len) {
     return rVec.LenSq() > len * len;
 }
@@ -510,46 +535,54 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
                         u16* pAttr, f32 radius) {
     RPGolVec3 dir(rPos.x - mCupPos.x, 0.0f, rPos.z - mCupPos.z);
 
+    RPGolVec3 edge;
+    RPGolVec3 d;
+    RPGolVec2 edgeXZ;
+    f32 distFace;
+    f32 distSide;
+    f32 c;
+    f32 bottom;
+
     if (RPGolUtlVec::Normalize(dir, &dir) != 0.0f) {
         // Edge of the hole
-        RPGolVec3 edge = mCupPos;
-        edge.x += dir.x * mCupRadius;
-        edge.y += dir.y * mCupRadius;
-        edge.z += dir.z * mCupRadius;
+        Offset(&edge, mCupPos, dir, mCupRadius);
 
-        RPGolVec2 edgeXZ;
         RPGolMath::GetXZ(&edgeXZ, edge);
         edge = GetPlanePos(edgeXZ, mCupPos, *pNormal);
 
-        RPGolVec3 d = rPos;
-        d -= edge;
         dir.x = -dir.x;
         dir.y = -dir.y;
         dir.z = -dir.z;
+        d = rPos;
+        d -= edge;
 
-        f32 distFace = RPGolUtlVec::Dot(d, *pNormal);
+        distFace = RPGolUtlVec::Dot(d, *pNormal);
         if (distFace >= radius) {
             return FALSE;
         }
 
-        f32 distSide = RPGolUtlVec::Dot(d, dir);
+        distSide = RPGolUtlVec::Dot(d, dir);
         if (!(distSide >= radius)) {
             if (distFace > distSide) {
                 if (distFace <= 0.0f) {
                     goto inside;
                 }
-                if (RPGolUtlVec::Dot(*pNormal, dir) * distFace > distSide) {
-                    goto inside;
+                c = RPGolUtlVec::Dot(*pNormal, dir);
+                if (!(c * distFace > distSide)) {
+                    goto corner;
                 }
+                goto inside;
             } else {
                 if (distSide <= 0.0f) {
                     goto inside;
                 }
-                if (RPGolUtlVec::Dot(dir, *pNormal) * distSide > distFace) {
+                c = RPGolUtlVec::Dot(dir, *pNormal);
+                if (c * distSide > distFace) {
                     goto side;
                 }
             }
 
+        corner:
             if (IsLonger(d, radius)) {
                 return FALSE;
             }
@@ -565,7 +598,7 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
             return TRUE;
 
         side:
-            f32 bottom = radius + (mCupPos.y - rPos.y - mCupDepth);
+            bottom = radius + (mCupPos.y - rPos.y - mCupDepth);
             if (bottom >= 0.0f) {
                 RPGolVec3 push = dir * (radius - distSide);
                 push.y += bottom;
@@ -583,25 +616,10 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
             }
 
             return TRUE;
-
-        inside:
-            f32 rate = RPGolUtlInline::Clamp(
-                RPGolUtlInline::MapBias(0.01f, distSide, -radius, 0.0f, 0.0f,
-                                        0.5f),
-                0.0f, 0.5f);
-            if (rate > 0.1f) {
-                *pAttr = 10;
-            }
-
-            pNormal->x += dir.x * rate;
-            pNormal->y += dir.y * rate;
-            pNormal->z += dir.z * rate;
-            RPGolUtlVec::Normalize(*pNormal, pNormal);
-            return TRUE;
         }
     }
 
-    f32 bottom = radius + (mCupPos.y - rPos.y - mCupDepth);
+    bottom = radius + (mCupPos.y - rPos.y - mCupDepth);
     if (bottom >= 0.0f) {
         pNormal->x = 0.0f;
         pNormal->y = 1.0f;
@@ -612,6 +630,21 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
     }
 
     return FALSE;
+
+inside:
+    f32 rate = fn_8029683C(
+        RPGolUtlInline::MapBias(0.01f, distSide, -radius, 0.0f, 0.0f,
+                                0.5f),
+        0.0f, 0.5f);
+    if (rate > 0.1f) {
+        *pAttr = 10;
+    }
+
+    pNormal->x += dir.x * rate;
+    pNormal->y += dir.y * rate;
+    pNormal->z += dir.z * rate;
+    RPGolUtlVec::Normalize(*pNormal, pNormal);
+    return TRUE;
 }
 
 void RPGolKCol::StartBlock(const RPGolVec3& rPos, f32 radius) {
@@ -947,7 +980,7 @@ void RPGolKCol::CollectColumnList(u16* pList) {
 
     corner12:
         t = (c * dist2 - dist1) / (c * c - 1.0f);
-        lenSq = (edge1 * t + edge2 * (dist2 - t * c)).LenSq();
+        lenSq = SumLenSq(edge1, t, edge2, dist2 - t * c);
         if (radiusSq <= lenSq) {
             continue;
         }
@@ -955,7 +988,7 @@ void RPGolKCol::CollectColumnList(u16* pList) {
 
     corner20:
         t = (c * dist0 - dist2) / (c * c - 1.0f);
-        lenSq = (edge2 * t + edge0 * (dist0 - t * c)).LenSq();
+        lenSq = SumLenSq(edge2, t, edge0, dist0 - t * c);
         if (radiusSq <= lenSq) {
             continue;
         }
@@ -1046,11 +1079,8 @@ RPGolVec3 RPGolKCol::GetPlanePos(const RPGolVec2& rPos,
         return RPGolVec3(rPos.x, rVertex.y, rPos.y);
     }
 
-    return RPGolVec3(rPos.x,
-                     rVertex.y + -(rNormal.x * (rPos.x - rVertex.x) +
-                                   rNormal.z * (rPos.y - rVertex.z)) /
-                                     rNormal.y,
-                     rPos.y);
+    f32 dx = rPos.x - rVertex.x; f32 dz = rPos.y - rVertex.z;
+    return RPGolVec3(rPos.x, rVertex.y + -(rNormal.x * dx + rNormal.z * dz) / rNormal.y, rPos.y);
 }
 
 const RPGolVec3& RPGolKCol::GetNormal() {
