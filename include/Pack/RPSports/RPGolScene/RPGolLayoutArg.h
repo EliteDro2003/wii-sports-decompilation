@@ -24,6 +24,18 @@ public:
     /**
      * @brief What the ball counter and the distance line show
      */
+    //! Icons of the place where the ball lies (mLie)
+    enum ELie {
+        ELie_Green,
+        ELie_GreenEdge,
+        ELie_Fairway,
+        ELie_Rough,
+        ELie_Bunker,
+        ELie_OB,
+        ELie_Water,
+        ELie_None //!< Off the green in the training games
+    };
+
     enum EMode {
         EMode_Hole,    //!< Distance to the hole, in whole units
         EMode_Green,   //!< Distance to the hole, with a decimal
