@@ -584,6 +584,7 @@ void RPSportsWipeText3D::EndScoreWait() {
  *
  ******************************************************************************/
 void RPSportsWipeObject::Reset() {
+    mState.Clear();
     mState.Init(RPSportsWipeState::EState_Idle);
     mViewIdx = -1;
     mType = -1;
@@ -881,10 +882,6 @@ RPSportsWipeSlide::RPSportsWipeSlide(RPSportsWipeText3D* pParent)
     }
 }
 
-// TODO: The loop counter and the array pointer are set up in the other order.
-// Tried: do-while, continue, u32, locals for the screen and the view, and inline
-// functions for the loop or its body. Also a counter set before mIsHold, a while
-// loop, an inline getter for the view and a reference to the old screen.
 void RPSportsWipeSlide::Reset() {
     RPSportsWipeBase::Reset();
     mIsHold = false;
