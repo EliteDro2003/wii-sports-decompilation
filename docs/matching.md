@@ -1000,3 +1000,80 @@ Check a suspected assembly function before you write one: if the original folds 
 - Loads of a function-local `static f32` move ahead of stores, file-level ones do not. A function-local `static f32` that is never written behaves like a constant but stays in `.sdata`.
 - In `.rodata`, an object is aligned to 8 bytes only if its size is a multiple of 8. A table that lands 4 bytes late may be two objects.
 - Members stored before the vtable pointer belong to a base class. The order of class definitions can set the vtable order.
+
+## Habits found later on 2026-12-23 (engine, libraries and second look at the sports)
+
+Short notes from the agents. Each was seen to work at least once; test before you trust one.
+
+- **Look at structure first.** A second agent that tried inline helpers, class members and nested classes solved functions that many register variants had not.
+- **Destructors.** A destructor of 0x40 bytes calls no base destructor, so every base destructor is empty and visible in the header. Do not write it out in a .cpp: units that derive from the class lose their match.
+- `VEC3Scale(&v, &v, s)` instead of `v *= s`.
+- Calls nested as arguments, without a pointer local.
+- `x * 1.0f + y` survives only when the scale is an inline parameter.
+- `a[i++].x` split into two statements.
+- An unused blend still adds its constant to `.sdata2`.
+- Literals bound to `const u8&` go to `.sdata`.
+- Any small function after the last one can be enough (Wind).
+- An inline helper reading `m.m[row][col]` fixes sum order where `_00` fields do not.
+- In a const member, pass members straight to the inline, not through locals.
+- Test a singleton's object directly, then fetch it again as an argument of an inline helper holding the rest.
+- Put a whole block in an inline member taking the object.
+- Put a repeated "if longer, update" block in one inline with output pointers.
+- Inline parameter order sets the pointer registers.
+- By-value inline getter on a member read fixes saved registers.
+- A tunable as a function-local `static f32` loads before the stores but stays in `.sdata`, after the file-scope statics.
+- `T* const p = ...` in place can fix registers.
+- `VEC3 v; v = expr;` differs from `VEC3 v = expr;`.
+- A non-inline function at the end puts its constant first in `.sdata2`, inline does not.
+- Separate "old" and "new" variables for a register value (VIConfigure).
+- `u32 reg = HW; reg &= ~x; HW = reg;` differs from `HW &= ~x`. u16 local for a hardware read saves a mask.
+- One result variable instead of early returns avoids the compare-to-boolean idiom.
+- An inline returning the switch value keeps branches.
+- Extra named locals keep a bl (auto-inline limit).
+- Fill loop from 1 with `src[i - 1]` unrolls differently.
+- Uninitialised statics come out in reverse order, `= 0` ones in order.
+- A folded `| 0` leaves a nop.
+- Return u32 and cast to u16 inside if callers do not re-mask.
+- An empty case before default moves the switch pivot.
+- A macro orders product factors differently than an inline.
+- `f32 x = 0.0f` before an if/else that sets it. `default: continue;` in a switch that picks a pointer.
+- Flat `a + b + c + K` versus `(c + K)`.
+- Reading a field through another pointer type forces a reload.
+- One `Particle*` reused for first element and loop.
+- `f32 t = i * rate; f(t)` stops repeated evaluation in an inlined callee.
+- Getter with `const T* p = &arr[i]; return p->x;` makes later stores recompute the base.
+- Const reference to a returned object removes the zero check before a loop.
+- A destructor declared after another virtual puts its thunk first.
+- Array of structs copies in a loop, separate members unroll.
+- `(flags & BIT) != 0`, `? true : false` and plain differ.
+- `X* p = &arr[i]` or an enum limit gives full unrolling.
+- Saved FPRs follow the declaration order of constant locals.
+- Small getters defined after their callers are not inlined. u32 return instead of u8 removes the caller's `clrlwi`.
+- A TEV block with its GXColor in an inline helper fixes stack slots.
+- `u32 offset` changes add order in index math. `li r3, 1` kept to the end means the function returns a value.
+- `VEC3 v(a, b, c)` evaluates the last argument first.
+- Assert strings of different headers come out in reverse include order.
+- Weak inlines come out in reverse order of use per calling function.
+- Small shared inline called from both branches fixes FP registers.
+- An if assignment before a call keeps the branch before the argument loads, a ternary does not.
+- Inlined calls expand breadth first; moving a loop into or out of an inline rotates saved registers.
+- A non-inline member of a primary class template defined outside the class stays out of line and lands after the callers.
+- Overloads of one virtual name are emitted together.
+- Reversed temporary stack slots mean the code sits in a shared inline.
+- A guard byte plus `addic.`/beq on an address is a function-local static with a constructor.
+- Reusing a float parameter as scratch keeps its saved register.
+- `x >= 0 ? 1 : 0` becomes `mfcr`, enum values keep the branches.
+- Vtables in `.data` are in reverse class declaration order, nesting moves them. `virtual ~X();` plus `inline X::~X() {}` outside makes vtable and destructor weak.
+- Constructors of VEC3 members count toward the auto-inline limit, _VEC3 avoids that.
+- Matrices declared first mean one function, not a helper.
+- An unused local converting int to float leaves its stores.
+- An empty case placed first leaves a dead b. `if (x)` on a float versus `x != 0.0f`.
+- Cast parameter assigned to a local inside the case, not at the top. `if (x) return 2; return 1;` gives addi, ?: adds `clrlwi`. int counter avoids the `clrlwi` of UINT16 in unrolled loops. `y = ++x->id` uses one add for both stores.
+- `a = b = 0` stores b first.
+- A loop in an inlined helper can get other registers than the same loop written out.
+- An inlined helper evaluates its argument once; if the asm reloads it, the code was written out.
+- Reading a table through a local pointer changes the index order.
+- Copying a field to a local before compare and store changes registers.
+- A variable known to be constant reuses its register, a literal adds an li.
+- Overwritten stores are removed after scheduling, within a limited reach, so a few odd zero stores can be the rest of a longer series; writing the whole series restores the order of the constant loads.
+- A pointer local to the enclosing struct, used twice, gives a real addi for a member address, while a pointer to the member itself is propagated away.
