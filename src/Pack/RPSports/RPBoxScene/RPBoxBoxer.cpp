@@ -748,12 +748,7 @@ void RPBoxBoxer::ApplyCollision() {
     unkE4->ApplyCollision();
 }
 
-// TODO: Only registers differ: the flag and the collider come before the
-// pointer of the outer loop in the original. All orders of the declarations and
-// 85 other forms tried, and a search with match.py permute.
 void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
-    RPUtlCollider* pCollider;
-    u32 flag;
     RPUtlCollider* pHeadCollider;
     RPBoxHead* pHead = pBoxer->unkE0;
 
@@ -764,11 +759,8 @@ void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
         }
 
         pArm->SetColliderKind(0);
-        flag = 2;
-        if (pArm->mSide == 0) {
-            flag = 1;
-        }
-        pCollider = pArm->mpCollider;
+        u32 flag = pArm->GetSideFlag();
+        RPUtlCollider* pCollider = pArm->GetCollider();
 
         if (first) {
             for (int j = 0; j < 2; j++) {
