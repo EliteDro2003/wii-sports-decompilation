@@ -18,7 +18,7 @@
 class RPBoxReplay {
 public:
     //! Number of frames in the ring buffers
-    static const u16 FRAME_MAX = 360;
+    static const u16 FRAME_MAX;
 
     /**
      * @brief What the replay does
@@ -70,6 +70,9 @@ public:
         return mSpeed;
     }
 
+    bool IsFlag(u16 flag) const {
+        return mFlags & flag;
+    }
     void SetFlag(u16 flag) {
         mFlags |= flag;
     }

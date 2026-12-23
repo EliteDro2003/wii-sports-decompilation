@@ -31,8 +31,9 @@ public:
 
 public:
     RPBoxStateMgr() : mNextState(static_cast<T>(STATE_NONE)) {
-        Clear();
-        mState = static_cast<T>(STATE_NONE);
+        mState = mLastState = mPrevState = static_cast<T>(STATE_NONE);
+        mFrame = mLastFrame = 0.0f;
+        mStep = 0;
     }
 
     virtual ~RPBoxStateMgr() {} // at 0x8
@@ -41,8 +42,8 @@ public:
      * @brief Forgets the past states and rewinds the timer
      */
     void Clear() {
-        mPrevState = mLastState = static_cast<T>(STATE_NONE);
-        mLastFrame = mFrame = 0.0f;
+        mLastState = mPrevState = static_cast<T>(STATE_NONE);
+        mFrame = mLastFrame = 0.0f;
         mStep = 0;
     }
 
@@ -77,7 +78,7 @@ public:
 
         if (mState != mLastState) {
             mPrevState = mLastState;
-            mLastFrame = mFrame = 0.0f;
+            mFrame = mLastFrame = 0.0f;
             mStep = 0;
         } else {
             mFrame += 1.0f;
