@@ -12,20 +12,10 @@
 static s8 sSides[RPBoxPosition::BOXER_MAX] = {1, -1};
 
 /**
- * @brief Tests whether the state of the main class has just started
+ * @brief Gets the frames since the state of the main class started
  */
-static inline BOOL IsFirstFrame() {
-    return static_cast<int>(
-               RPBoxScene::GetInstance()->GetMain()->mState.GetFrame()) == 0;
-}
-
-/**
- * @brief Makes a rotation around the vertical axis
- *
- * @param angle Angle in half turns
- */
-static inline void SetRotation(nw4r::math::MTX34* pMtx, f32 angle) {
-    PSMTXRotRad(*pMtx, 'y', NW4R_MATH_DEG_TO_RAD(180.0f * angle));
+static inline int GetStateFrame() {
+    return RPBoxScene::GetInstance()->GetMain()->mState.GetFrame();
 }
 
 void RPBoxPosition::Stub_802E7B88() {}
@@ -35,7 +25,7 @@ void RPBoxPosition::Stub_802E7B8C() {}
 void RPBoxPosition::Stub_802E7B90() {}
 
 void RPBoxPosition::SetTraining() {
-    if (IsFirstFrame()) {
+    if (GetStateFrame() == 0) {
         switch (RPBoxScene::GetInstance()->GetMain()->GetMode()) {
         case RPBoxMain::EMode_Mitt: {
             mBoxers[0].place = mTrainingPlaces[0][0];
@@ -65,14 +55,16 @@ void RPBoxPosition::CalcMove() {
     f32 condition = 1.0f;
 
     for (int i = 0; i < BOXER_MAX; i++) {
-        condition *= mBoxers[i].pBoxer->unk118;
-        lean += sSides[i] * mBoxers[i].pBoxer->mpWeave->unk38;
-        push += sSides[i] * mBoxers[i].pBoxer->unk3C4;
+        RPBoxBoxer* pBoxer = mBoxers[i].pBoxer;
+        lean += pBoxer->mpWeave->unk38 * sSides[i];
+        push += pBoxer->unk3C4 * sSides[i];
+        condition *= pBoxer->unk118;
     }
 
     f32 step = RP_DEBUG_STUB_7::GetFrameStep();
+    f32 rate = 0.1f * step;
 
-    mCondition = RPBoxLerp(0.1f * step, mCondition, condition);
+    mCondition = RPBoxLerp(rate, mCondition, condition);
     mState.angle = RPBoxLerp(mAngleRatio * mAngleRate * mCondition,
                              mState.angle, lean * mAngleSpeed);
 
@@ -82,7 +74,7 @@ void RPBoxPosition::CalcMove() {
     }
 
     mSpeed = RPBoxLerp(mCondition * mMoveRate, mSpeed,
-                       mMoveSpeed * (RPBoxLerp(dist, 0.5f, 1.0f) * push));
+                       mMoveSpeed * (push * RPBoxLerp(dist, 0.5f, 1.0f)));
 
     f32 move = mMoveRatio * (step * mSpeed);
     mState.pos.x += mDir.x * move;
@@ -98,7 +90,7 @@ void RPBoxPosition::CalcMove() {
 }
 
 void RPBoxPosition::SetResult(s8 winner) {
-    if (IsFirstFrame()) {
+    if (GetStateFrame() == 0) {
         ClearRatio();
         mFlags |= EFlag_Set;
 
@@ -114,14 +106,14 @@ void RPBoxPosition::SetResult(s8 winner) {
 }
 
 void RPBoxPosition::SetRoundEnd() {
-    if (IsFirstFrame()) {
+    if (GetStateFrame() == 0) {
         SetState(mEndState);
         mFlags |= EFlag_Set;
     }
 }
 
 void RPBoxPosition::SetRoundStart() {
-    if (IsFirstFrame()) {
+    if (GetStateFrame() == 0) {
         SetState(mIntroState);
         mFlags |= EFlag_Set;
     }
@@ -149,11 +141,10 @@ void RPBoxPosition::CalcFight() {
 }
 
 void RPBoxPosition::CalcIntro() {
-    int frame = RPBoxScene::GetInstance()->GetMain()->mState.GetFrame();
+    int frame = GetStateFrame();
 
     if (frame < mIntroWait) {
-        // Nothing uses the result
-        RPBoxGetRatio(frame, 0.0f, mIntroWait);
+        f32 ratio = RPBoxGetRatio(frame, 0.0f, mIntroWait);
     } else if (frame <= mIntroWait + mIntroWalk) {
         f32 ratio = RPBoxGetRatio(frame, mIntroWait, mIntroWait + mIntroWalk);
 
@@ -164,8 +155,9 @@ void RPBoxPosition::CalcIntro() {
             mFlags |= EFlag_IntroLate;
         }
 
+        f32 dist = RPBoxLerp(ratio, mIntroState.dist, mFightState.dist);
         mAngleRatio = ratio * ratio;
-        mState.dist = RPBoxLerp(ratio, mIntroState.dist, mFightState.dist);
+        mState.dist = dist;
     } else {
         mFlags |= EFlag_IntroEnd;
     }
@@ -174,7 +166,7 @@ void RPBoxPosition::CalcIntro() {
 }
 
 void RPBoxPosition::SetIntro() {
-    if (IsFirstFrame()) {
+    if (GetStateFrame() == 0) {
         SetState(mIntroState);
         mFlags |= EFlag_Set;
     }
@@ -222,7 +214,7 @@ void RPBoxPosition::Calc() {
 
         if (isPair) {
             nw4r::math::MTX34 rot;
-            SetRotation(&rot, mState.angle);
+            PSMTXRotRad(rot, 'y', NW4R_MATH_DEG_TO_RAD(180.0f * mState.angle));
             PSMTXMultVec(rot, RPUtlDohMath::AXIS_ZP, mDir);
 
             for (int i = 0; i < BOXER_MAX; i++) {
@@ -230,11 +222,11 @@ void RPBoxPosition::Calc() {
 
                 PSMTXTrans(mBoxers[i].mtx, 0.0f, 0.0f,
                            sSides[i] * mState.dist);
-                SetRotation(&mtx, mState.angles[i]);
-                PSMTXConcat(mBoxers[i].mtx, mtx, mBoxers[i].mtx);
-                PSMTXConcat(rot, mBoxers[i].mtx, mBoxers[i].mtx);
+                PSMTXRotRad(mtx, 'y', NW4R_MATH_DEG_TO_RAD(180.0f * mState.angles[i]));
+                nw4r::math::MTX34Mult(&mBoxers[i].mtx, &mBoxers[i].mtx, &mtx);
+                nw4r::math::MTX34Mult(&mBoxers[i].mtx, &rot, &mBoxers[i].mtx);
                 PSMTXTrans(mtx, mState.pos.x, mState.pos.y, mState.pos.z);
-                PSMTXConcat(mtx, mBoxers[i].mtx, mBoxers[i].mtx);
+                nw4r::math::MTX34Mult(&mBoxers[i].mtx, &mtx, &mBoxers[i].mtx);
             }
         }
         break;
@@ -247,7 +239,7 @@ void RPBoxPosition::Calc() {
             nw4r::math::MTX34 rot;
             nw4r::math::MTX34 trans;
 
-            SetRotation(&rot, mBoxers[i].place.angle);
+            PSMTXRotRad(rot, 'y', NW4R_MATH_DEG_TO_RAD(180.0f * mBoxers[i].place.angle));
             PSMTXTrans(trans, mBoxers[i].place.pos.x, mBoxers[i].place.pos.y,
                        mBoxers[i].place.pos.z);
             PSMTXConcat(trans, rot, mBoxers[i].mtx);

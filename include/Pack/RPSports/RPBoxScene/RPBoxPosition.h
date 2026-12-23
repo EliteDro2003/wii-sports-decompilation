@@ -157,7 +157,9 @@ private:
         ClearRatio();
     }
     void ClearRatio() {
-        mAngleRatio = mMoveRatio = mDistRatio = 0.0f;
+        mAngleRatio = 0.0f;
+        mMoveRatio = 0.0f;
+        mDistRatio = 0.0f;
     }
 };
 
