@@ -468,24 +468,28 @@ static inline bool IsAllMedal(const RPSportsPlayer* pPlayer, int level) {
     return true;
 }
 
-// TODO: 28 lines differ, saved registers only (the data pointer should be
-// r29, the level counter r26).
+// TODO: 20 lines differ, saved registers only (the first data pointer should be
+// r29, the ones of the first loop r27 and r28). Tried: declaration orders here and
+// in IsAllMedal, every loop form, GetData written out, and inline helpers for the
+// first loop, the data pointer and the setter.
 void RPSportsPlayer::SetTrainingMedal(u8 medal, int sport, int game) {
     RPSportsPlayerData* pData = GetData();
 
     bool before[5];
-    for (int level = 0; level < 5; level++) {
+    int level = 0;
+    do {
         before[level] = IsAllMedal(this, level);
-    }
+        level++;
+    } while (level < 5);
 
     pData->setTrainingMedal(medal, static_cast<ESport>(sport),
                             static_cast<EGame>(game));
 
-    for (int level = 0; level < 5; level++) {
-        if (!before[level] && IsAllMedal(this, level)) {
-            mNewMedalLevel[level] = true;
+    for (int i = 0; i < 5; i++) {
+        if (!before[i] && IsAllMedal(this, i)) {
+            mNewMedalLevel[i] = true;
         } else {
-            mNewMedalLevel[level] = false;
+            mNewMedalLevel[i] = false;
         }
     }
 }
