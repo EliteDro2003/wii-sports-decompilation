@@ -156,11 +156,6 @@ static inline f32 __AllPass(f32* pLine, u32 pos, f32 input, f32 coef) {
     return line - value * coef;
 }
 
-// NOTE: Not matching yet. The line pointers of the second comb filter and of the
-// second all-pass filter use another register. Tried: inline functions for each
-// filter, hand-unrolled filters with shared and separate pointers, and one
-// pointer for all delay lines. match.py permute found nothing better in 6,000
-// forms of the other callback in AXFXReverbHiExp.c.
 void AXFXReverbHiExpCallbackDpl2(AXFX_BUFFERUPDATE_DPL2* update,
                                  AXFX_REVERBHI_EXP_DPL2* fx) {
     s32* pBuffer[CHANNELS];
@@ -171,7 +166,9 @@ void AXFXReverbHiExpCallbackDpl2(AXFX_BUFFERUPDATE_DPL2* update,
     f32 input, value, line, sum, early;
     f32 lpfCoef, allpassCoef, lpfGain, fusedGain, crosstalk;
     f32 l, r, ls, rs;
-    f32* pLine;
+    f32* pEarly;
+    f32* pComb;
+    f32* pAllpass;
     u32 i, j, k;
 
     if (fx->active) {
@@ -212,9 +209,10 @@ void AXFXReverbHiExpCallbackDpl2(AXFX_BUFFERUPDATE_DPL2* update,
                 input = *pBuffer[k];
             }
 
-            early = fx->earlyLine[k][fx->earlyPos[0]] * fx->earlyCoef[0] +
-                    fx->earlyLine[k][fx->earlyPos[1]] * fx->earlyCoef[1] +
-                    fx->earlyLine[k][fx->earlyPos[2]] * fx->earlyCoef[2];
+            pEarly = fx->earlyLine[k];
+            early = pEarly[fx->earlyPos[0]] * fx->earlyCoef[0] +
+                    pEarly[fx->earlyPos[1]] * fx->earlyCoef[1] +
+                    pEarly[fx->earlyPos[2]] * fx->earlyCoef[2];
 
             if (fx->preDelayLength != 0) {
                 value = fx->preDelayLine[k][fx->preDelayPos];
@@ -225,33 +223,33 @@ void AXFXReverbHiExpCallbackDpl2(AXFX_BUFFERUPDATE_DPL2* update,
 
             sum = 0.0f;
             for (j = 0; j < COMB_FILTERS; j++) {
-                pLine = fx->combLine[k][j];
-                line = pLine[fx->combPos[j]];
-                pLine[fx->combPos[j]] = value + line * fx->combCoef[j];
+                pComb = fx->combLine[k][j];
+                line = pComb[fx->combPos[j]];
+                pComb[fx->combPos[j]] = value + line * fx->combCoef[j];
                 sum += line;
             }
 
             for (j = 0; j < ALLPASS_FILTERS; j++) {
-                f32* pLine = fx->allpassLine[k][j];
-                f32 line = pLine[fx->allpassPos[j]];
-                f32 value = sum + line * allpassCoef;
-                pLine[fx->allpassPos[j]] = value;
+                pAllpass = fx->allpassLine[k][j];
+                line = pAllpass[fx->allpassPos[j]];
+                value = sum + line * allpassCoef;
+                pAllpass[fx->allpassPos[j]] = value;
                 sum = line - value * allpassCoef;
             }
 
             sum = lpfGain * sum + lpfCoef * fx->lastLpfOut[k];
             fx->lastLpfOut[k] = sum;
+
+            pAllpass = fx->lastAllpassLine[k];
             output[k] =
-                __AllPass(fx->lastAllpassLine[k], fx->lastAllpassPos[k],
-                          sum, allpassCoef);
+                __AllPass(pAllpass, fx->lastAllpassPos[k], sum, allpassCoef);
 
             if (++fx->lastAllpassPos[k] >= fx->lastAllpassLength[k]) {
                 fx->lastAllpassPos[k] = 0;
             }
 
-            line = output[k];
-            line *= fusedGain;
-            output[k] = line + early;
+            output[k] *= fusedGain;
+            output[k] += early;
         }
 
         l = output[1] + output[2] + output[3];
