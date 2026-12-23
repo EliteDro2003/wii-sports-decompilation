@@ -61,6 +61,10 @@ public:
     void SetUnk11(bool enable) {
         unk11 = enable;
     }
+    // NOTE: Name is a guess.
+    bool IsUnk11() const {
+        return unk11;
+    }
     void SetScene(RPGolScene* pScene) {
         mpScene = pScene;
     }
@@ -76,7 +80,7 @@ private:
     RPSportsFxSetter* mpFxSetter; // at 0x8
     RPSysMessage* mpMessage;      // at 0xC
     bool mIsStop;                 // at 0x10, stops the game but not the models
-    bool unk11;                   // at 0x11, only written
+    bool unk11;                   // at 0x11, hides the gauge
 
     static RPGolMain* spInstance;
 };

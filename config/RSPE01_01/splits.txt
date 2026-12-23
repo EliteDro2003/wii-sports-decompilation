@@ -4935,15 +4935,17 @@ Pack/RPSports/RPGolScene/RPGolModel.cpp:
 Pack/RPSports/RPGolScene/RPGolFieldManager.cpp:
 	.text       start:0x80290B44 end:0x80294184
 	.ctors      start:0x803551F8 end:0x803551FC
-	.rodata     start:0x8038E2B0 end:0x8038E4A0
+	.rodata     start:0x8038E2B0 end:0x8038E458
 	.data       start:0x803C77F8 end:0x803C78E8
-	.sdata      start:0x804BE818 end:0x804BE830
+	.sdata      start:0x804BE818 end:0x804BE828
 	.sbss       start:0x804BF868 end:0x804BF870
 	.sdata2     start:0x804C3ED8 end:0x804C3F70
 
 Pack/RPSports/RPGolScene/RPGolDrawManager.cpp:
 	.text       start:0x80294184 end:0x8029528C
+	.rodata     start:0x8038E458 end:0x8038E4A0
 	.data       start:0x803C78E8 end:0x803C78F8
+	.sdata      start:0x804BE828 end:0x804BE830
 	.sbss       start:0x804BF870 end:0x804BF878
 	.sdata2     start:0x804C3F70 end:0x804C3FA8
 
@@ -5610,7 +5612,7 @@ Pack/RPSports/RPBoxScene/RPBoxLytExplain.cpp:
 	.text       start:0x8030A6E8 end:0x8030C014
 	.rodata     start:0x80391E38 end:0x80391F98
 	.data       start:0x803CA050 end:0x803CA148
-	.sdata      start:0x804BE950 end:0x804BE968
+	.sdata      start:0x804BE950 end:0x804BE960
 	.sdata2     start:0x804C5910 end:0x804C5948
 
 Pack/RPSports/RPBoxScene/RPBoxCtrlCpu.cpp:
@@ -5636,6 +5638,7 @@ Pack/RPSports/RPBowScene/RPBowScene.cpp:
 
 Pack/RPSports/RPBowScene/RPBowSound.cpp:
 	.text       start:0x80315990 end:0x80316418
+	.sdata      start:0x804BE960 end:0x804BE968
 	.sbss       start:0x804BF9A0 end:0x804BF9A8
 	.sdata2     start:0x804C5B00 end:0x804C5B48
 

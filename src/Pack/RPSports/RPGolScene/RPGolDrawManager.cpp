@@ -43,6 +43,9 @@ enum {
 //! Color of the shadow volumes
 static const GXColor sLightColor = {0, 0, 32, 64};
 
+//! Archive path of the material settings
+static const char* sModelMiscFile = "Environment/scene_ModelMisc.pmmisc";
+
 const u8 RPGolDrawManager::UNK3_FIELD = 0;
 const u8 RPGolDrawManager::UNK3_TREE = 1;
 const u8 RPGolDrawManager::UNK3_BALLOON = 2;
@@ -95,7 +98,7 @@ void RPGolDrawManager::LoadResource() {
 void RPGolDrawManager::LoadBloom() {
     RPGrpModelManager::GetCurrent()->GetModelMisc()->SetBinary(
         RPGolResourceManager::hasFile(
-            RPGolFieldManager::MODEL_MISC_FILE,
+            sModelMiscFile,
             RPGolResourceManager::EArchive_GameCommon));
 }
 

@@ -199,6 +199,14 @@ public:
         mUp.y = y;
         mUp.z = z;
     }
+    void SetRotation(const nw4r::math::VEC3& rRotation) {
+        mRotation = rRotation;
+    }
+    void SetPosition(f32 x, f32 y, f32 z) {
+        mPosition.x = x;
+        mPosition.y = y;
+        mPosition.z = z;
+    }
 
     /**
      * @brief Sets the type of this camera
@@ -236,6 +244,9 @@ public:
     }
     const nw4r::math::VEC3& GetUp() const {
         return mUp;
+    }
+    const nw4r::math::VEC3& GetRotation() const {
+        return mRotation;
     }
     const nw4r::math::VEC3& GetForward() const {
         return mForward;

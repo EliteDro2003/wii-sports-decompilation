@@ -15,6 +15,9 @@
  */
 class RPGolTreeWater : public RPGolModel {
 public:
+    // NOTE: An implicit destructor changes the order in RPGolFieldManager
+    virtual ~RPGolTreeWater() {} // at 0x8
+
     /**
      * @brief Creates the model
      *

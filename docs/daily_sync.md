@@ -16,7 +16,7 @@ gh api "repos/doldecomp/ogws/compare/master...<owner>:<repo>:<branch>" --jq '.ah
 ## Steps
 
 1. Check `git status` and the running processes. If another session is merging into `master` or has uncommitted changes in files the sync touches, run with `--report` only.
-2. Run `python tools/daily_sync.py` from the main checkout. It takes several minutes, because it builds every source.
+2. Run `python tools/daily_sync.py` from the main checkout. It takes several minutes, because it builds every source. Add `-j 5` to leave CPU for other work.
    - It fetches every source, adding the remote if needed.
    - It resets branch `sync/daily` to `master` in the worktree `.sync/merge`, then merges each `merge` source. After each merge it builds and checks the SHA-1. A conflicting merge is aborted; a merge that breaks the build or the hash is undone.
    - It builds `master`, `sync/daily` and each source in its own worktree under `.sync/` and records the matched and linked code percentages.

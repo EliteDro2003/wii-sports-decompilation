@@ -27,30 +27,8 @@
 
 // TODO: These belong to other units that have no header yet.
 extern "C" {
-// RPGolFieldManager
-void fn_80290B44(RPGolFieldManager* pManager, f32 power);
-void fn_80291044(RPGolFieldManager* pManager, int target, const RPGolVec3& rVec,
-                 const RPGolVec3& rPos);
-const RPGolVec3& fn_80291060(RPGolFieldManager* pManager,
-                             const RPGolVec3& rPos);
-BOOL fn_80291118(RPGolFieldManager* pManager, const RPGolVec3& rPos,
-                 RPGolVec3* pNormal, f32* pDepth, int* pPart, int* pTarget,
-                 RPGolVec3* pVec, f32 radius); // target collision
-BOOL fn_802911C0(RPGolFieldManager* pManager, const RPGolVec3& rPos,
-                 RPGolVec3* pNormal, f32* pDepth, f32 radius); // cup collision
-BOOL fn_802911C8(RPGolFieldManager* pManager, const RPGolVec3& rPos,
-                 RPGolVec3* pNormal, f32* pDepth, f32 radius); // pin collision
-int fn_802911D0(RPGolFieldManager* pManager, const RPGolVec3& rPos,
-                RPGolVec3* pNormal, f32* pDepth, f32 radius); // tree collision
-void fn_8029128C(RPGolFieldManager* pManager, RPGolVec3* pWind, f32 height);
-
-
-// Others
 f32 fn_8029683C(f32 x, f32 min, f32 max);      // clamp
-void fn_802A0164(RPGolPlayer* pPlayer, BOOL enable);
-void fn_802A01A0(RPGolPlayer* pPlayer, BOOL enable);
 void fn_802AC1C4(const RPGolVec3& rPos, int part, int target);
-f32 fn_802B2A40(RPGolSwing* pSwing, int unk);
 }
 
 static const char* sBallResource = "G3D/glf_ball1.brres";
@@ -500,7 +478,8 @@ void RPGolBall::Predict(int frame, BOOL copy) {
     }
 
     if (RPGolConfig::GetInstance()->IsTarget()) {
-        unk12C = fn_80291060(RPGolFieldManager::GetInstance(), mLandPos);
+        unk12C =
+            RPGolFieldManager::GetInstance()->GetNearestTargetPos(mLandPos);
     }
 }
 
@@ -517,7 +496,7 @@ void RPGolBall::CalcPredict() {
 }
 
 void RPGolBall::CalcSwing() {
-    f32 power = fn_802B2A40(mpSwing, 0);
+    f32 power = mpSwing->GetShotPower(FALSE);
 
     RPGolVec3 vel;
     f32 spin;
@@ -590,8 +569,8 @@ inline BOOL RPGolBall::HitTarget(BOOL last) {
     RPGolVec3 normal;
     int part;
     f32 depth;
-    if (fn_80291118(RPGolFieldManager::GetInstance(), *mpPos, &normal, &depth,
-                    &part, &unkBC, &unkC0, 0.5f)) {
+    if (RPGolFieldManager::GetInstance()->TestHitTarget(
+            *mpPos, &normal, &depth, &part, &unkBC, &unkC0, 0.5f)) {
         fn_80298A44(normal, FALSE, depth, 0.5f, 0.6f);
         if (!mIsSimulated || last) {
             fn_802AC1C4(*mpPos, part, unkBC);
@@ -703,7 +682,8 @@ void RPGolBall::fn_80298E70(BOOL last) {
         RPGolVec3 dir(mVelocity.x, 0.0f, mVelocity.z);
         if (RPGolUtlVec::Normalize(dir, &dir) != 0.0f) {
             RPGolVec3 wind;
-            fn_8029128C(RPGolFieldManager::GetInstance(), &wind, mpPos->y);
+            RPGolFieldManager::GetInstance()->GetWindVelocity(&wind,
+                                                              mpPos->y);
             RPGolVec3 along;
             RPGolVec3 across;
             Split(wind, dir, &along, &across);
@@ -771,8 +751,8 @@ void RPGolBall::fn_80298E70(BOOL last) {
 void RPGolBall::fn_80298C98(BOOL last) {
     RPGolVec3 normal;
     f32 depth;
-    int hit = fn_802911D0(RPGolFieldManager::GetInstance(), *mpPos, &normal,
-                          &depth, 0.5f);
+    int hit = RPGolFieldManager::GetInstance()->TestHitTree(*mpPos, &normal,
+                                                            &depth, 0.5f);
     if (hit == 0) {
         return;
     }
@@ -836,14 +816,13 @@ void RPGolBall::fn_80298A44(RPGolVec3 normal, BOOL flat, f32 depth, f32 bounce,
 void RPGolBall::fn_802988E0(BOOL last) {
     RPGolVec3 normal;
     f32 depth;
-    if (fn_802911C8(RPGolFieldManager::GetInstance(), *mpPos, &normal, &depth,
-                    0.5f)) {
+    if (RPGolFieldManager::GetInstance()->TestHitPole(*mpPos, &normal,
+                                                      &depth, 0.5f)) {
         if ((!mIsSimulated || last) && mSpeed > 0.1f) {
             mpSound->startSound(0x4Au, 0);
             if (IsStrokeMode()) {
-                fn_802A01A0(
-                    RPGolPlayerManager::GetInstance()->GetCurrentPlayer(),
-                    TRUE);
+                RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->StartSe(
+                    1);
             }
         }
 
@@ -863,8 +842,8 @@ BOOL RPGolBall::fn_802985B8(BOOL last) {
 
     RPGolVec3 normal;
     f32 depth;
-    if (fn_802911C0(RPGolFieldManager::GetInstance(), *mpPos, &normal, &depth,
-                    0.5f)) {
+    if (RPGolFieldManager::GetInstance()->TestHitFlag(*mpPos, &normal,
+                                                      &depth, 0.5f)) {
         RPGolVec3 along;
         RPGolVec3 across;
         f32 impact = -Split(mVelocity, normal, &along, &across);
@@ -878,9 +857,9 @@ BOOL RPGolBall::fn_802985B8(BOOL last) {
                 RPSndAudioMgr::GetInstance()->startSystemSe(0u);
             }
             if (IsStrokeMode()) {
-                fn_802A0164(
-                    RPGolPlayerManager::GetInstance()->GetCurrentPlayer(),
-                    TRUE);
+                RPGolPlayerManager::GetInstance()
+                    ->GetCurrentPlayer()
+                    ->RequestSe(1);
             }
         }
 
@@ -909,7 +888,7 @@ BOOL RPGolBall::fn_802985B8(BOOL last) {
             mVelocity.y *= 0.95f;
         }
         if (mVelocity.y < -0.05f && (!mIsSimulated || last)) {
-            fn_80290B44(RPGolFieldManager::GetInstance(), 0.035f);
+            RPGolFieldManager::GetInstance()->AddPinShake(0.035f);
         }
 
         hit = TRUE;
@@ -1246,7 +1225,7 @@ void RPGolBall::CalcEffect() {
 }
 
 void RPGolBall::fn_802973DC() {
-    fn_80291044(RPGolFieldManager::GetInstance(), unkBC, unkC0, *mpPos);
+    RPGolFieldManager::GetInstance()->GetTargetWorldPos(unkBC, unkC0, mpPos);
 }
 
 BOOL RPGolBall::IsTimeUp() const {
@@ -1257,7 +1236,7 @@ void RPGolBall::CalcSound() {
     if (mIsMoving && !IsFlying()) {
         f32 volume = RPGolUtlInline::Clamp(
             RPGolUtlInline::Map(mSpeed, 0.0f, 0.5f, 0.0f, 1.0f), 0.0f, 1.0f);
-        mpSound->fn_802B7AD0(mAttr, volume);
+        mpSound->HoldRoll(mAttr, volume);
     }
     mpSound->set3DPosition(*mpPos);
 }
@@ -1270,12 +1249,12 @@ void RPGolBall::PlayBound(u16 attr, BOOL last, f32 speed) {
     if (attr == 11) {
         if (!unk149) {
             unk149 = true;
-            mpSound->fn_802B7C0C(11, 1.0f);
+            mpSound->StartBound(11, 1.0f);
         }
     } else if (attr == 10) {
         f32 volume = fn_8029683C(
             RPGolUtlInline::Map(speed, 0.01f, 0.1f, 0.0f, 1.0f), 0.0f, 1.0f);
-        mpSound->fn_802B7C0C(attr, volume);
+        mpSound->StartBound(attr, volume);
     } else if (speed > 0.05f && mFrame >= 15) {
         f32 volume = fn_8029683C(
             RPGolUtlInline::Map(speed, 0.05f, 0.5f, 0.0f, 1.0f), 0.0f, 1.0f);
@@ -1285,7 +1264,7 @@ void RPGolBall::PlayBound(u16 attr, BOOL last, f32 speed) {
                 return;
             }
         }
-        mpSound->fn_802B7C0C(attr, volume);
+        mpSound->StartBound(attr, volume);
     }
 }
 

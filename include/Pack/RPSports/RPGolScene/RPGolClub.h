@@ -38,8 +38,11 @@ public:
     virtual void VF_0x10(f32 power, f32* pOut) = 0;      // at 0x10
     /**
      * @brief Gets the speed of a time inside the swing
+     *
+     * @note The caller (RPGolSwing) passes the ground attribute, but no club
+     * reads it.
      */
-    virtual f32 VF_0x14(f32 start, f32 time) = 0; // at 0x14
+    virtual f32 VF_0x14(f32 start, f32 time, u16 attr) = 0; // at 0x14
     /**
      * @brief Converts the swing power to the shot power
      *

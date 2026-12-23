@@ -3,14 +3,14 @@
 RPBoxLayoutArg::RPBoxLayoutArg() {
     layout = ELayout_None;
     command = 0;
-    unk8 = -1;
+    frame = -1;
     unkC[0] = 0.0f;
     unkC[1] = 0.0f;
-    unk20 = 0;
-    unk24 = 0.0f;
-    unk28 = 0;
-    unk30 = 0;
-    unk34 = 0;
+    round = 0;
+    scale = 0.0f;
+    score = 0;
+    icon0 = NULL;
+    icon1 = NULL;
     unk40 = 0;
     unk44 = 2;
 }
