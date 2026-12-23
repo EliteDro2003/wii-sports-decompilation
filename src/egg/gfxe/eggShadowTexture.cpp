@@ -142,7 +142,8 @@ void ShadowTexture::CalcShadow() {
         nw4r::math::VEC3Normalize(&right, &right);
         nw4r::math::VEC3Cross(&up, &dir, &right);
 
-        f32 scale = sizeScale * getWidth() / (2.0f * m_radius * 1.0f);
+        f32 height = 1.0f;
+        f32 scale = sizeScale * getWidth() / (2.0f * m_radius * height);
 
         rMtx._00 = right.x * scale;
         rMtx._01 = right.y * scale;
@@ -198,7 +199,7 @@ void ShadowTexture::DrawShape() {
 
     for (int i = 0; i < m_mdlNum; i++) {
         ModelEx* pModel = m_mdlList[i].pModel;
-        u32 viewMtxNum = pModel->getNumViewMtx();
+        int viewMtxNum = pModel->getNumViewMtx();
 
         if (viewMtxNum > 0) {
             G3DUtility::alignTempMem(32);
@@ -254,7 +255,7 @@ void ShadowTexture::Draw(Screen* pScreen, bool alpha, bool clearEfb,
 
     u16 width = getWidth();
     u16 height = getHeight();
-    bool drawAlpha = (alpha & sFlags & cStaticFlag_DrawAlpha) ? true : false;
+    bool drawAlpha = ((alpha & sFlags) & cStaticFlag_DrawAlpha) ? true : false;
 
     if (SHORT_0x70 & cFlag_HalfSize) {
         width *= 2;
@@ -263,9 +264,11 @@ void ShadowTexture::Draw(Screen* pScreen, bool alpha, bool clearEfb,
 
     f32 far = 4.0f * m_radius;
 
-    Screen screen(static_cast<s16>(pScreen->GetPosition().x),
-                  static_cast<s16>(pScreen->GetPosition().y), width, height,
-                  pScreen->GetParent(), Screen::CANVAS_CC);
+    s16 posX = pScreen->GetPosition().x;
+    s16 posY = pScreen->GetPosition().y;
+
+    Screen screen(posX, posY, width, height, pScreen->GetParent(),
+                  Screen::CANVAS_CC);
     screen.SetVpSizeAbsolute();
     screen.SetProjectionAbsolute();
     screen.SetProjectionType(Screen::PROJ_ORTHO);
@@ -323,8 +326,8 @@ void ShadowTexture::Draw(Screen* pScreen, bool alpha, bool clearEfb,
             pCapture->setClearColor(CLEAR_COLOR);
         }
 
-        pCapture->capture(x, y, (SHORT_0x70 & cFlag_HalfSize) != 0,
-                          drawAlpha ? GX_CTF_A8 : GX_CTF_R8);
+        int format = drawAlpha ? GX_CTF_A8 : GX_CTF_R8;
+        pCapture->capture(x, y, (SHORT_0x70 & cFlag_HalfSize) != 0, format);
         pCapture->setLoadMap(GX_TEXMAP0);
 
         Screen blurScreen(screen);
