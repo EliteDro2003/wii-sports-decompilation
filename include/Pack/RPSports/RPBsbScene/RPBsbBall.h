@@ -48,8 +48,8 @@ struct RPBsbPitch {
  */
 class RPBsbBallPhysics {
 public:
-    RPUtlVec3 GetPos() const;
-    RPUtlVec3 GetVel() const;
+    RPUtlVec3 GetPos();
+    RPUtlVec3 GetVel();
     void SetPos(const nw4r::math::VEC3& rPos);
 
     void Init();
@@ -109,7 +109,7 @@ public:
     /**
      * @brief Copies the state of another ball
      */
-    void Copy(const RPBsbBall& rOther);
+    void Copy(RPBsbBall& rOther);
     void DrawShadow();
     /**
      * @brief Turns the effects of a batted ball on or off

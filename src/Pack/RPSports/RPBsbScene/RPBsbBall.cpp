@@ -108,7 +108,7 @@ void RPBsbBallPhysics::SetPos(const nw4r::math::VEC3& rPos) {
     SetColumn(&mMtx, 3, rPos);
 }
 
-RPUtlVec3 RPBsbBallPhysics::GetPos() const {
+RPUtlVec3 RPBsbBallPhysics::GetPos() {
     RPUtlVec3 pos;
     CopyColumn(mMtx, 3, &pos);
     return pos;
@@ -373,7 +373,7 @@ void RPBsbBall::SetSide(int side) {
     mSide = side;
 }
 
-void RPBsbBall::Copy(const RPBsbBall& rOther) {
+void RPBsbBall::Copy(RPBsbBall& rOther) {
     *mpPhysics = *rOther.mpPhysics;
     *mpHit = *rOther.mpHit;
     mIsVisible = rOther.mIsVisible;
@@ -553,7 +553,7 @@ void RPBsbBall::DrawShadow() {
     }
 }
 
-RPUtlVec3 RPBsbBallPhysics::GetVel() const {
+RPUtlVec3 RPBsbBallPhysics::GetVel() {
     RPUtlVec3 vel;
     vel = mVel;
     return vel;
