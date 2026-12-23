@@ -154,9 +154,9 @@ void ModelBoundingInfo::calc() {
 
     f32 adjust = unk4;
     if (1.0f != adjust) {
-        f32 sc = 0.5f * (adjust - 1.0f);
-        nw4r::math::VEC3 sp74(sc * (max.x - min.x), sc * (max.y - min.y),
-                              sc * (max.z - min.z));
+        nw4r::math::VEC3 sp74(0.5f * (adjust - 1.0f) * (max.x - min.x),
+                              0.5f * (adjust - 1.0f) * (max.y - min.y),
+                              0.5f * (adjust - 1.0f) * (max.z - min.z));
 
         min.x -= sp74.x;
         min.y -= sp74.y;
