@@ -1411,7 +1411,7 @@ config.libs = [
             Object(Matching, "Pack/RPUtility/RPUtlStableValue.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlReplay.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlLytFrameCursor.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlLytCircleCursor.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlLytCircleCursor.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlLytButton.cpp"),
             Object(NonMatching, "Pack/RPUtility/RPUtlCollisionBox.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlLoadSaveDataScene.cpp"),
