@@ -161,11 +161,13 @@ void DrawPathDOF::internalDraw(u16 step) {
     }
 }
 
-// NOTE: Does not match yet. The original loads the near and far Z of the
-// GXSetFog call after its color. Locals for the arguments, a named color and an
-// inline helper around the call did not change that. Getters that return a
-// reference move the loads there, but in the other order (4 lines differ).
-// The getters do return by value: with references four linked units break.
+// NOTE: Does not match yet (8 lines, order only). The original loads the far
+// and then the near Z of the first GXSetFog call after its color. Getters by
+// value load them in that order, but before the color. Getters that return a
+// reference load them after the color, but near first (4 lines). The getters do
+// return by value: with either one as a reference, linked units break.
+// Tried: locals and references for each argument, a color local, reference,
+// array or inline helper, and inline helpers around the call.
 void DrawPathDOF::internalDrawStandard(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
@@ -361,13 +363,10 @@ void DrawPathDOF::internalDrawStandard(u16 step) {
     }
 }
 
-// NOTE: Does not match yet. Only float registers differ, in the block that
-// builds the quad matrix: "cot", "height" and the absolute distance rotate.
-// Tried: the order of the locals, a local for the distance, integer sizes,
-// references and an inline helper for the scale.
-// Reading the tangent directly instead of through its getter, with the cotangent
-// and half the height in locals after "scaleX" and "scaleY", leaves one swap
-// (the cotangent and the absolute distance). The member is not accessible here.
+// NOTE: Does not match yet (10 lines, registers only). The cotangent and the
+// absolute distance swap f4 and f5.
+// Tried: the order of the locals, inline helpers for the cotangent and the
+// scale, nw4r::ut::Abs, __fabs and integer sizes in locals.
 void DrawPathDOF::internalDrawLite(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
@@ -422,7 +421,6 @@ void DrawPathDOF::internalDrawLite(u16 step) {
                               DrawGX::BLEND_NORMAL, true, true);
         mpTexBuffer->load(GX_TEXMAP0);
 
-
         for (int i = 0; i < cLayer_Max; i++) {
             f32 range[cLayer_Max] = {-mNearRange, mFocusRange};
             int num = 1;
@@ -449,11 +447,13 @@ void DrawPathDOF::internalDrawLite(u16 step) {
                 GXColor color = {255, 255, 255, 0};
                 color.a = alpha;
 
-                f32 height = screen.GetSize().y;
-                f32 scaleX = screen.GetWidth() * nw4r::math::FAbs(dist);
-                f32 scaleY = screen.GetHeight() * nw4r::math::FAbs(dist);
+                f32 absDist = nw4r::math::FAbs(dist);
+                f32 scaleX = screen.GetWidth() * absDist;
+                f32 scaleY = screen.GetHeight() * absDist;
+
                 f32 cot = 1.0f / screen.GetTanFovy();
-                f32 scale = 0.5f * height * cot;
+                f32 halfHeight = 0.5f * screen.GetSize().y;
+                f32 scale = halfHeight * cot;
 
                 nw4r::math::MTX34 mtx;
                 PSMTXScale(mtx, scaleX / scale, scaleY / scale, 1.0f);
