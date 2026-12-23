@@ -505,7 +505,9 @@ void RPTnsSequenceVs::GameSet::Calc() {
 // TODO: Only registers differ (58 lines). The original has pMain in r25, pScene
 // in r27 and isDone in r26; here they are in r27, r26 and r25. Tried without
 // effect: the loop body or the whole block in an inline function, other
-// declaration orders, and other forms of the winner test.
+// declaration orders, and other forms of the winner test. The end of the loop body
+// (from "int winner") in an inline function gives 50 lines and the right scratch
+// registers, but pMain, pScene and isDone still rotate.
 /**
  * @brief Updates the players and starts the results
  */
@@ -741,11 +743,11 @@ static inline void UpdatePlayerDifficulty(const RPTnsRuleMatch* pRule,
     }
 }
 
-// TODO: Only registers differ (44 lines). The original has pRule in r30, winner
-// in r31, loser in r28 and pPlayer in r29; here they are in r29, r30, r31 and
-// r28. The two inline helpers (guesses) fixed the loop counters. Tried without
-// effect: other forms and orders of winner and loser, passing the score instead
-// of the rule, and helpers for the other loops.
+// TODO: Only registers differ (16 lines). The original has pRule in r30 and the
+// pPlayer of the second loop in r29; here they are swapped. The two inline helpers
+// (guesses) fixed the loop counters, GetWinner and "winner ^ 1" as an argument fixed
+// winner and loser. Tried without effect: every declaration order, helpers for the
+// other loops, other types and parameters for the two helpers.
 /**
  * @brief Updates the skill and the difficulty of the players after a game
  */
@@ -753,7 +755,7 @@ void RPTnsSequenceVs::UpdateSkill() {
     int i;
     RPTnsRuleMatch* pRule =
         RPTnsMain::GetInstance()->GetSequenceManager()->GetRuleMatch();
-    int winner = pRule->mWinner;
+    int winner = pRule->GetWinner();
     int loser = winner ^ 1;
 
     i = RPTnsPlayerManager::cPlayerNum - 1;
@@ -777,7 +779,7 @@ void RPTnsSequenceVs::UpdateSkill() {
         }
     } while (--i >= 0);
 
-    f32 value = GetSkillChange(pRule, loser);
+    f32 value = GetSkillChange(pRule, winner ^ 1);
 
     i = RPTnsPlayerManager::cPlayerNum - 1;
     do {
