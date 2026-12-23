@@ -107,6 +107,10 @@ static inline f32 GetFoeLeanX(const RPBoxBoxer* pBoxer) {
     return -GetLeanX(pBoxer->mpOpponent);
 }
 
+
+static inline f32 GetDiff(f32 a, f32 b) {
+    return a - b;
+}
 /**
  * @brief Converts a parameter to a ratio
  */
@@ -802,9 +806,8 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     BOOL isAttack = FALSE;
     const RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
     f32 target = GetFoeLeanX(pBoxer);
-    f32 diff = GetLeanX(pBoxer) - target;
-    f32 reach =
-        1.0f - nw4r::math::FAbs(diff) / GetReach(target);
+    f32 diff = GetDiff(GetLeanX(pBoxer), target);
+    f32 reach = 1.0f - nw4r::math::FAbs(diff) / GetReach(target);
     if (reach > 0.0f) {
         f32 chance = 0.99f * mParam.startNear / 255.0f;
         if (chance * reach > RPUtlRandom::getF32()) {
@@ -843,8 +846,8 @@ void RPBoxCtrlCpu::Think() {
                 if (IS_CHANCE(mParam.dodge)) {
                     const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
                     f32 target = GetFoeLeanX(pSelf);
-                    f32 dist = nw4r::math::FAbs(GetLeanX(pSelf) - target);
-                    if (dist > GetReach(target)) {
+                    f32 diff = GetDiff(GetLeanX(pSelf), target);
+                    if (nw4r::math::FAbs(diff) > GetReach(target)) {
                         mStateMgr.ChangeState(EState_Attack);
                     } else {
                         mStateMgr.ChangeState(EState_Dodge);
@@ -874,13 +877,14 @@ void RPBoxCtrlCpu::Think() {
                 }
             }
 
+            f32 rate = GetRate(mParam.attack);
             if (mpCtrl->mpBoxer->mpOpponent->unk10C <=
-                    RandF(GetRate(mParam.attack)) &&
+                    rate * RPUtlRandom::getF32() &&
                 IS_CHANCE(mParam.startNear)) {
                 const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
                 f32 target = GetFoeLeanX(pSelf);
-                f32 dist = GetLeanX(pSelf) - target;
-                if (dist <= GetReach(target)) {
+                f32 diff = GetDiff(GetLeanX(pSelf), target);
+                if (diff <= GetReach(target)) {
                     mStateMgr.ChangeState(EState_Attack);
                 }
             }
