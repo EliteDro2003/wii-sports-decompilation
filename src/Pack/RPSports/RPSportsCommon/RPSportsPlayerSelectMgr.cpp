@@ -154,7 +154,7 @@ inline void RPSportsPlayerSelectMgr::UpdateCursorCircle(bool hide) {
  *
  * @param hide Whether to clear the name
  */
-inline void RPSportsPlayerSelectMgr::UpdateName(bool hide) {
+void RPSportsPlayerSelectMgr::UpdateName(bool hide) {
     if (hide) {
         mpMenuFrame->SetPlayerName(mpMessage, 0x1C7, 0, L"");
     } else if (mButton >= RPSportsLytPlayerSelect::EButton_Face &&
