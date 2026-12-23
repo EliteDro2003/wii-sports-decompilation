@@ -893,7 +893,6 @@ public:
          * @brief Calculates unk374 and unk3A4 from the lean of the boxer
          */
         void CalcFront();
-        inline void CalcUpper();
     };
 
     /**

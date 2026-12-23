@@ -2632,8 +2632,8 @@ void RPBoxBody::Reset() {
  * @brief Gets the value of a curve for a value with a sign
  */
 inline f32 GetSignCurve(const RPBoxCurve& rCurve, f32 value) {
-    return (value > 0.0f ? 1.0f : -1.0f) *
-           rCurve.Get(nw4r::math::FAbs(value));
+    f32 ratio = rCurve.Get(nw4r::math::FAbs(value));
+    return (value > 0.0f ? 1.0f : -1.0f) * ratio;
 }
 
 // TODO: This contains RPBoxCurve::Get, whose float registers still differ
@@ -2664,36 +2664,42 @@ void RPBoxBody::Calc() {
     }
     }
 
+    nw4r::math::MTX34 hipMtx;
+    nw4r::math::MTX34 turnMtx;
+    nw4r::math::MTX34 invMtx;
+    nw4r::math::MTX34 chestMtx;
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
     nw4r::math::VEC3 angle(pWeave->unk44.x,
                            GetSignCurve(sHipTurnCurve, pWeave->unk44.y),
                            GetSignCurve(sHipSideCurve, pWeave->unk44.z));
+    nw4r::math::VEC3 up;
+    nw4r::math::VEC3 front;
+    nw4r::math::VEC3 axisX;
+    nw4r::math::VEC3 axisY;
+    nw4r::math::VEC3 axisZ;
+
     if (angle.x > 0.0f) {
         angle.x = sHipFrontCurve.Get(angle.x);
     } else {
         angle.x = -sHipBackCurve.Get(-angle.x);
     }
 
-    nw4r::math::VEC3 up;
     up.x = unk458 * angle.z;
     up.y = 1.0f;
     up.z = -unk450 * angle.x;
     PSVECNormalize(up, up);
 
-    nw4r::math::VEC3 front;
     front.x = unk454 * angle.y;
     front.y = 0.0f;
     front.z = 1.0f;
     PSVECNormalize(front, front);
 
-    nw4r::math::MTX34 hipMtx;
     hipMtx._03 = hipMtx._13 = hipMtx._23 = 0.0f;
     SetAxis(&hipMtx, 0, &RPUtlDohMath::AXIS_XP);
     SetAxis(&hipMtx, 1, &up);
     SetAxis(&hipMtx, 2, &front);
     RPUtlDohMath::MTX34Normalize(&hipMtx, &hipMtx, RPUtlDohMath::AxisOrder_YZ);
 
-    nw4r::math::MTX34 turnMtx;
     PSMTXRotRad(turnMtx, 'y', NW4R_MATH_PI * GetStartTurn(mpBoxer));
     turnMtx._03 = 0.0f;
     turnMtx._13 = 0.0f;
@@ -2702,45 +2708,32 @@ void RPBoxBody::Calc() {
     RPBoxMtxLerpRot(&mHipMtx, mHipRate * RP_DEBUG_STUB_7::GetFrameStep(),
                     &mHipMtx, &hipMtx);
     PSMTXConcat(mHipMtx, turnMtx, mPoseMtx);
-    CalcUpper();
-}
 
-/**
- * @brief Tilts the chest against the hips
- */
-inline void RPBoxBody::CalcUpper() {
-    RPBoxWeave* pWeave = mpBoxer->mpWeave;
-
-    nw4r::math::MTX34 invMtx;
     PSMTXInverse(mpBoxer->mpPosture->mMoveMtx, invMtx);
-    nw4r::math::VEC3 axisX;
-    nw4r::math::VEC3 axisY;
-    nw4r::math::VEC3 axisZ;
     GetAxis(&axisX, invMtx, 0);
     GetAxis(&axisY, invMtx, 1);
     GetAxis(&axisZ, invMtx, 2);
 
-    nw4r::math::VEC3 up(0.0f, 1.0f, 0.0f);
-    nw4r::math::VEC3 front(0.0f, 0.0f, 1.0f);
+    nw4r::math::VEC3 chestUp(0.0f, 1.0f, 0.0f);
+    nw4r::math::VEC3 chestFront(0.0f, 0.0f, 1.0f);
 
     f32 side = unk468.z * pWeave->unk44.z;
-    up.x += axisX.x * side;
-    up.y += axisX.y * side;
-    up.z += axisX.z * side;
+    chestUp.x += axisX.x * side;
+    chestUp.y += axisX.y * side;
+    chestUp.z += axisX.z * side;
     f32 tilt = unk468.x * pWeave->unk44.x;
-    up.x += axisZ.x * tilt;
-    up.y += axisZ.y * tilt;
-    up.z += axisZ.z * tilt;
+    chestUp.x += axisZ.x * tilt;
+    chestUp.y += axisZ.y * tilt;
+    chestUp.z += axisZ.z * tilt;
     f32 turn = unk468.y * pWeave->unk44.y;
-    front.x += axisX.x * turn;
-    front.y += axisX.y * turn;
-    front.z += axisX.z * turn;
-    PSVECNormalize(up, up);
-    PSVECNormalize(front, front);
+    chestFront.x += axisX.x * turn;
+    chestFront.y += axisX.y * turn;
+    chestFront.z += axisX.z * turn;
+    PSVECNormalize(chestUp, chestUp);
+    PSVECNormalize(chestFront, chestFront);
 
-    nw4r::math::MTX34 chestMtx;
-    SetAxis(&chestMtx, 1, &up);
-    SetAxis(&chestMtx, 2, &front);
+    SetAxis(&chestMtx, 1, &chestUp);
+    SetAxis(&chestMtx, 2, &chestFront);
     RPUtlDohMath::MTX34Normalize(&chestMtx, &chestMtx,
                                  RPUtlDohMath::AxisOrder_YZ);
     RPBoxMtxLerpRot(&mChestMtx, mChestRate * RP_DEBUG_STUB_7::GetFrameStep(),
