@@ -99,6 +99,12 @@ public:
     T GetState() const {
         return mState;
     }
+    /**
+     * @brief Tests for a state that no requested change will end
+     */
+    BOOL IsStay(T state) const {
+        return mState == state && mNextState == static_cast<T>(STATE_NONE);
+    }
     T GetNextState() const {
         return mNextState;
     }
