@@ -155,6 +155,16 @@ public:
         void SetBlurAlpha(u8 alpha) {
             mBlurAlpha = alpha;
         }
+
+        // NOTE: Name is a guess (RPBoxMain).
+        /**
+         * @brief Tests whether the multiply or blend color changes the screen
+         * @note The original tests green twice and never blue.
+         */
+        BOOL IsColor() const {
+            return mColorMultiply.r != 255 || mColorMultiply.g != 255 ||
+                   mColorMultiply.g != 255 || mColorBlend.a != 0;
+        }
     };
 
 protected:
