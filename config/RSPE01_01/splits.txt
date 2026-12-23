@@ -2412,12 +2412,12 @@ revolution/BTE/main/bte_init.c:
 
 revolution/BTE/main/bte_logmsg.c:
 	.text       start:0x8010E41C end:0x8010E580
-	.bss        start:0x8046B480 end:0x8046BC60
+	.bss        start:0x8046B480 end:0x8046BC50
 	.sdata      start:0x804BD900 end:0x804BD908
 
 revolution/BTE/main/bte_main.o:
 	.text       start:0x8010E580 end:0x8010E6D8
-	.bss        start:0x8046BC60 end:0x8046CC90
+	.bss        start:0x8046BC60 end:0x8046CC90 align:32
 	.sdata      start:0x804BD908 end:0x804BD910
 	.sbss       start:0x804BF2B8 end:0x804BF2C0
 
