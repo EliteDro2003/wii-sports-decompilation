@@ -511,16 +511,12 @@ void RPBsbJudge::CheckHit() {
     }
 }
 
-// Not matching: only registers differ (r25 to r27). The original has the ball in
-// r25 and its physics in r26. Tried: the order of the declarations, where the
-// ball and the input are read, other forms of isNotFair, no local for the ball,
-// by-value getters on each member read. Also without effect: every declaration
-// order, references, the second half or the tests in an inline helper, and const
-// locals. A const member function, or the whole body in an inline member, is worse.
+// The early declaration of isNotFair and GetPhysics decide the registers.
 BOOL RPBsbJudge::IsFoulEnd(int kind) {
+    bool isNotFair;
     Input* pInput = mpInput;
     RPBsbBall* pBall = pInput->pBall;
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    RPBsbBallPhysics* pPhysics = pBall->GetPhysics();
     RPUtlVec3 vel = pPhysics->GetVel();
     RPBsbField* pField = mpSequence->GetConfig()->mpField;
     RPBsbFielderManager* pManager = pInput->pFielderManager;
@@ -533,7 +529,7 @@ BOOL RPBsbJudge::IsFoulEnd(int kind) {
     }
 
     BOOL isFoul = mpSequence->IsFoul(pBall, TRUE);
-    BOOL isNotFair = kind != 1;
+    isNotFair = kind != 1;
     BOOL result = FALSE;
 
     RPUtlVec3 pos = pPhysics->GetPos();
