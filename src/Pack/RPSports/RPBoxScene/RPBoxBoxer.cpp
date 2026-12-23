@@ -4489,12 +4489,12 @@ inline void AddCounterPower(RPBoxPunch* pPunch, f32 power) {
     pPunch->unkE0 = power;
 }
 
-// TODO: Only the registers of pOwnArm and pOwn are swapped. 55 forms tried. The
-// partial results of the test for a punch come from the inline in it.
+// The partial results of the test for a punch come from the inline in it.
 void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
                                const RPUtlColliderHit* pHit, f32 step) {
     RPBoxArm* pOwnArm = mpArm;
-    const RPBoxColliderInfo* pOwn =
+    // NOTE: The pointer has to be const, which picks its register
+    const RPBoxColliderInfo* const pOwn =
         static_cast<RPBoxColliderInfo*>(GetUserData());
     const RPBoxColliderInfo* pInfo =
         static_cast<RPBoxColliderInfo*>(pOther->GetUserData());
