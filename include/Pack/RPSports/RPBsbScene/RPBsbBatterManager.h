@@ -24,8 +24,8 @@ public:
     RPBsbBatterManager();
     virtual ~RPBsbBatterManager(); // at 0x8
 
-    virtual void VF_0xC();  // at 0xC
-    virtual void VF_0x10(); // at 0x10
+    virtual void Calc(f32 step); // at 0xC
+    virtual void CalcView();     // at 0x10
 
     void SetField(RPBsbField* pField);
     void SetBatter(int team, int no, RPBsbBatter* pBatter);

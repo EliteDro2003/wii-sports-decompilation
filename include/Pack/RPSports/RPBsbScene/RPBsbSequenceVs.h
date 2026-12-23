@@ -28,57 +28,9 @@ class RPBsbVsScore2D;
 // rest are guesses.
 
 /**
- * @brief Introduces the next batter between two plays
- */
-class RPBsbChangeDemo : public RPUtlObject {
-public:
-    RPBsbChangeDemo()
-        : mStep(cStep_None), mTimer(0.0f), mpCamera(NULL), mpSequence(NULL) {}
-    virtual ~RPBsbChangeDemo(); // at 0x8
-
-    virtual void VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
-
-    /**
-     * @param isNext Whether the next batter comes in
-     */
-    void Start(bool isNext);
-    bool IsEnd() const;
-    bool IsPlaying() const;
-
-private:
-    enum EStep {
-        cStep_None,
-
-        cStep_FadeOut = 10,
-        cStep_Setup,
-        cStep_WaitText,
-        cStep_WaitText2,
-        cStep_WaitEnd,
-
-        cStep_FadeOut2 = 20,
-        cStep_ResetCamera,
-
-        cStep_End = 30,
-    };
-
-private:
-    int mStep;      // at 0x14
-    f32 mTimer;     // at 0x18
-    f32 mTextDelay; // at 0x1C, random
-    bool mIsNext;   // at 0x20
-
-public:
-    RPBsbCamera* mpCamera;       // at 0x24
-    RPBsbSequenceVs* mpSequence; // at 0x28
-};
-
-/**
  * @brief Match against another team
  */
 class RPBsbSequenceVs : public RPBsbSequenceBase {
-    friend class RPBsbChangeDemo;
-
 public:
     typedef RPUtlSequenceState<RPBsbSequenceVs> VsState;
 
@@ -188,6 +140,57 @@ private:
     VsState mGameSetState;                // at 0x1C4
     VsState mResultState;                 // at 0x1E4
     VsState mVsEndState;                  // at 0x204
+
+    // Nested after the states, because the vtables come out in this order
+
+    /**
+     * @brief Introduces the next batter between two plays
+     */
+    class ChangeDemo : public RPUtlObject {
+    public:
+        ChangeDemo()
+            : mStep(cStep_None), mTimer(0.0f), mpCamera(NULL), mpSequence(NULL) {}
+        virtual ~ChangeDemo(); // at 0x8
+
+        virtual void VF_0x14(); // at 0x14
+        virtual BOOL VF_0x18(); // at 0x18
+
+        /**
+         * @param isNext Whether the next batter comes in
+         */
+        void Start(bool isNext);
+        bool IsEnd() const;
+        bool IsPlaying() const;
+
+    private:
+        enum EStep {
+            cStep_None,
+
+            cStep_FadeOut = 10,
+            cStep_Setup,
+            cStep_WaitText,
+            cStep_WaitText2,
+            cStep_WaitEnd,
+
+            cStep_FadeOut2 = 20,
+            cStep_ResetCamera,
+
+            cStep_End = 30,
+        };
+
+    private:
+        int mStep;      // at 0x14
+        f32 mTimer;     // at 0x18
+        f32 mTextDelay; // at 0x1C, random
+        bool mIsNext;   // at 0x20
+
+    public:
+        RPBsbCamera* mpCamera;       // at 0x24
+        RPBsbSequenceVs* mpSequence; // at 0x28
+    };
+
+    friend class ChangeDemo;
+
     int mBatTeam;                         // at 0x224
     int mScoreTeam;                       // at 0x228
     int mCpuID[cTeamNum][cPlayerNum];     // at 0x22C
@@ -208,7 +211,7 @@ private:
     RPBsbFielderManager* mpFielderManager; // at 0x2B0
     RPBsbRunnerManager* mpRunnerManager;  // at 0x2B4
     RPBsbBatterManager* mpBatterManager;  // at 0x2B8
-    RPBsbChangeDemo* mpChangeDemo;        // at 0x2BC
+    ChangeDemo* mpChangeDemo;        // at 0x2BC
 };
 
 //! @}
