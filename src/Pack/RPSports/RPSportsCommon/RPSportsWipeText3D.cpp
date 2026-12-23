@@ -1449,8 +1449,10 @@ void RPSportsText3DScore::Reset() {
     mAnmFrame = 0.0f;
 }
 
-// TODO: Same instructions, but the digit index, the wait count and the counters
-// of the last loop get other registers.
+// TODO: Registers only (11 instructions): the original keeps the digit index in
+// r0 and the tens in r4. Tried: a ternary, else and other types for the index,
+// locals for the score and the pointers, inline functions for the index, the
+// number and the digit, and mpDigit[TEAM_MAX][2][DIGIT_MAX].
 void RPSportsText3DScore::Calc() {
     static const char* sScoreJointNames[RPSportsText3DScore::TEAM_MAX * 2 *
                                         RPSportsText3DScore::DIGIT_MAX] = {
@@ -1538,19 +1540,18 @@ void RPSportsText3DScore::Calc() {
             mpModel->GetModelAnm()->Start(RPGrpModelAnm::Anm_Clr, 0, 0.0f);
         }
 
-        int wait = mWait;
         bool update;
-        if (wait >= 0) {
+        if (mWait >= 0) {
             update = true;
             if (static_cast<u32>(mState.GetFrame()) >= 68 &&
-                wait + 68 > static_cast<u32>(mState.GetFrame())) {
+                mWait + 68 > static_cast<u32>(mState.GetFrame())) {
                 update = false;
             }
         } else {
             update = static_cast<u32>(mState.GetFrame()) <= 68;
         }
 
-        if (wait > 0) {
+        if (mWait > 0) {
             mWait--;
         }
 
@@ -1583,12 +1584,9 @@ void RPSportsText3DScore::Calc() {
         for (int i = 0; i < TEAM_MAX; i++) {
             for (int j = 0; j < 2; j++) {
                 for (int k = 0; k < DIGIT_MAX; k++) {
-                    RPGrpModel* pModel;
-                    const nw4r::math::MTX34* pMtx;
-                    int idx = k + (j * DIGIT_MAX + i * (2 * DIGIT_MAX));
-                    pModel = mpDigit[i][j * DIGIT_MAX + k];
-
-                    pMtx = mpModel->GetWorldMtxPtr(
+                    RPGrpModel* pModel = mpDigit[i][j * DIGIT_MAX + k];
+                    int idx = i * (2 * DIGIT_MAX) + j * DIGIT_MAX + k;
+                    const nw4r::math::MTX34* pMtx = mpModel->GetWorldMtxPtr(
                         mpModel->GetJointIndex(sScoreJointNames[idx]));
 
                     if (idx == effectIdx && 34.0f == mAnmFrame) {
