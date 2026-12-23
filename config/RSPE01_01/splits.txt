@@ -2449,7 +2449,7 @@ revolution/BTE/bta/dm/bta_dm_act.c:
 	.text       start:0x8010F2B8 end:0x801115F4
 	.rodata     start:0x8037C710 end:0x8037C7B8
 	.data       start:0x803B0510 end:0x803B0650
-	.bss        start:0x8046CDA8 end:0x8046CF88
+	.bss        start:0x8046CDA8 end:0x8046CDD8
 	.sdata2     start:0x804C1398 end:0x804C13A0
 
 revolution/BTE/bta/dm/bta_dm_api.c:
@@ -2459,10 +2459,12 @@ revolution/BTE/bta/dm/bta_dm_api.c:
 revolution/BTE/bta/dm/bta_dm_main.c:
 	.text       start:0x80111A60 end:0x80111BC0
 	.rodata     start:0x8037C7B8 end:0x8037C8E0
+	.bss        start:0x8046CDD8 end:0x8046CF58
 
 revolution/BTE/bta/dm/bta_dm_pm.c:
 	.text       start:0x80111BC0 end:0x801125DC
 	.data       start:0x803B0650 end:0x803B06A0
+	.bss        start:0x8046CF58 end:0x8046CF88
 
 revolution/BTE/bta/hh/bta_hh_act.c:
 	.text       start:0x801125DC end:0x80113D24
