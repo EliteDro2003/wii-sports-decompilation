@@ -60,6 +60,9 @@ public:
     f32 GetUnk6C() const {
         return unk6C;
     }
+    void SetUnk6C(f32 value) {
+        unk6C = value;
+    }
 
 private:
     RPBoxLayoutManager() {}
