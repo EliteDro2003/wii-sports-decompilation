@@ -1,12 +1,23 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxArm.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxAvoid.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxBallManager.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBlendMgr.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBodyPart.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBoxer.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxCameraNormal.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxCombination.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxCondition.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxCtrl.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxCurve.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxDirector.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxEffect.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxField.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxGlove.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxLeg.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxMain.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxMtxBlendParts.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxObjManager.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxPosition.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxPosture.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxPunchHit.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxSandbag.h>
@@ -15,6 +26,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxStamina.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxWeave.h>
+#include <Pack/RPSports/RPBoxScene/RPBox_803048BC.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
@@ -91,6 +103,363 @@ inline f32 Pow4(f32 x) {
  */
 void RPBoxLerpPose(RPBoxPose* pOut, const RPBoxPose* pFrom,
                    const RPBoxPose* pTo, f32 posRatio, f32 rotRatio);
+
+/******************************************************************************
+ *
+ * RPBoxBoxer
+ *
+ ******************************************************************************/
+
+//! Limits of the guard pose of a player
+static const RPBoxGuardParam sGuardParam = {
+    {3.0f, 3.0f, 3.5f},       {-5.4f, 0.0f, 0.0f},
+    {1.5f, 3.0f, 0.0f},       {4.5f, 3.0f, 0.0f},
+    {-0.95f, 0.21f, -0.407f}, {-0.5f, -0.03f, 0.12f},
+    {-0.164f, -0.33f, 0.419f}};
+
+/**
+ * @brief Settings of the rigid body of an arm
+ */
+struct RPBoxArmParam {
+    f32 mass;
+    nw4r::math::_VEC3 size;
+    f32 spring;
+    f32 damping;
+    f32 angRate;
+    f32 gravity;
+};
+
+RPBoxBoxer::RPBoxBoxer(int no)
+    : mNo(no),
+      unk18(false),
+      mpGlove(NULL),
+      mpCamera(NULL),
+      mpPosture(NULL),
+      unkC8(NULL),
+      mpWeave(NULL),
+      mpStamina(NULL),
+      mpCondition(NULL),
+      unkE0(NULL),
+      unkE4(NULL) {
+    if (mNo == 0) {
+        unk18 = false;
+    } else {
+        unk18 = true;
+    }
+}
+
+/**
+ * @brief Sets a vector to a constant
+ */
+inline void SetVec(nw4r::math::VEC3* pVec, const nw4r::math::_VEC3& rValue) {
+    pVec->x = rValue.x;
+    pVec->y = rValue.y;
+    pVec->z = rValue.z;
+}
+
+void RPBoxBoxer::VF_0xC() {
+    unk1BC = 10;
+    unk1BE = 10;
+    unk1C0 = 2.0f;
+    unk1C4 = 2.0f;
+    unk1C8 = 0.5f;
+    unk1CC = 0.1f;
+    unk1D0 = 0.2f;
+    unk1D4 = 0.2f;
+    unk1D8 = 0.7f;
+    unk1DC = 5.0f;
+    unk1E0 = 10.0f;
+    unk1EC = 0.01f;
+    unk1F0 = 0.02f;
+    unk1F4 = 0.005f;
+    unk1F8 = 30;
+    unk1FC = 0.5f;
+    unk200 = 0.1f;
+    unk204 = 5.0f;
+    unk208 = 0.12f;
+    unk20C = 0.15f;
+    unk210 = 0.15f;
+    unk214 = 0.0f;
+    unk218 = 2.0f;
+
+    RPBoxRigidParam armParam = {
+        2.0f, {2.0f, 2.0f, 2.0f}, 4.0f, 6.0f, 0.1f, 0.3f};
+    mArmParam = armParam;
+
+    nw4r::math::_VEC3 v264 = {0.0f, 0.0f, 1.0f};
+    SetVec(&unk264, v264);
+    nw4r::math::_VEC3 v220 = {0.3f, 0.0f, 1.5f};
+    SetVec(&unk220, v220);
+    unk234 = 6.0f;
+    unk238 = 1.0f;
+    unk23C = -0.7f;
+    unk240 = 0.1f;
+    unk270 = 0.7f;
+    unk274 = 0.8f;
+
+    nw4r::math::_VEC3 v27C = {-0.6f, -0.27f, 0.2f};
+    SetVec(&unk27C, v27C);
+    nw4r::math::_VEC3 v288 = {0.0f, 1.0f, 0.0f};
+    SetVec(&unk288, v288);
+    nw4r::math::_VEC3 v294 = {0.0f, -1.0f, 0.0f};
+    SetVec(&unk294, v294);
+    nw4r::math::_VEC3 v2A0 = {0.88f, -1.0f, 3.79f};
+    SetVec(&unk2A0, v2A0);
+    nw4r::math::_VEC3 v2AC = {1.43f, -1.0f, 3.25f};
+    SetVec(&unk2AC, v2AC);
+    nw4r::math::_VEC3 v2B8 = {3.0f, 1.8f, 100.0f};
+    SetVec(&unk2B8, v2B8);
+    nw4r::math::_VEC3 v2C4 = {0.0f, 0.0f, 0.0f};
+    SetVec(&unk2C4, v2C4);
+    unk2D0 = 0.3f;
+    unk2D4 = -0.1f;
+
+    nw4r::math::_VEC3 v2D8 = {0.0f, -0.5f, 0.0f};
+    SetVec(&unk2D8, v2D8);
+    nw4r::math::_VEC3 v2E4 = {-0.8f, -0.8f, 0.0f};
+    SetVec(&unk2E4, v2E4);
+    nw4r::math::_VEC3 v2F0 = {1.0f, 0.0f, 0.0f};
+    SetVec(&unk2F0, v2F0);
+    unk2FC = 0.05f;
+    unk300 = 0.05f;
+    unk304 = 0.05f;
+    unk308 = 0.05f;
+    unk30C = 0.0f;
+    unk310 = 0.2f;
+    unk314 = 0.2f;
+
+    nw4r::math::_VEC3 v318 = {-0.325f, 0.288f, 0.13f};
+    SetVec(&unk318, v318);
+    nw4r::math::_VEC3 v324 = {-0.2646f, -0.1f, 0.1914f};
+    SetVec(&unk324, v324);
+    unk330 = 2.0f;
+    unk334 = 1.0f;
+    unk338 = 0.5f;
+
+    nw4r::math::_VEC3 v33C = {-2.0f, -6.0f, -2.0f};
+    SetVec(&unk33C, v33C);
+    unk348 = 0.015f;
+    unk34C = 0.1f;
+    unk350 = 0.1f;
+    unk354 = 0.01f;
+    unk358 = 0.8f;
+    unk35C = 2.5f;
+    unk360 = 3.0f;
+
+    nw4r::math::_VEC3 v384 = {-1.4f, 0.6f, -0.6f};
+    SetVec(&unk384, v384);
+    nw4r::math::_VEC3 v390 = {0.08f, 0.21f, -0.4f};
+    SetVec(&unk390, v390);
+    unk374 = 80;
+    unk378 = 1.5f;
+    unk37C = 1.5f;
+    unk39C = 3.0f;
+    unk380 = 1.0f;
+    unk370 = 0.01f;
+    unk364 = 0.5f;
+    unk368 = 1.0f;
+    unk36C = 0.6f;
+    unk3B8 = 0.5f;
+    unk3BC = 2.0f;
+    unk3C0 = 0.1f;
+    unk3A0 = 0.5f;
+    unk3A4 = 1.0f;
+    unk3A8 = 0.6f;
+    unk3AC = 4;
+    unk3B0 = 2.0f;
+    unk3B4 = 8.0f;
+
+    mpCtrl = new RPBoxCtrl(this);
+    mpPosture = new RPBoxPosture(this);
+    mpWeave = new RPBoxWeave();
+    unkC8 = new RPBox_803048BC();
+    mpAvoid = new RPBoxAvoid();
+    mpStamina = new RPBoxStamina();
+    mpCondition = new RPBoxCondition();
+    mpCombination = new RPBoxCombination();
+
+    unkE4 = new RPBoxBody(this);
+    unkE4->LoadResource();
+    unkE0 = new RPBoxHead(this);
+    unkE0->LoadResource();
+
+    for (int i = 0; i < 2; i++) {
+        mpArms[i] = new RPBoxArm(this, i);
+        mpArms[i]->LoadResource();
+    }
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i] = new RPBoxLeg(this, i);
+        mpLegs[i]->LoadResource();
+    }
+
+    mpGlove = new RPBoxGlove(this);
+    mpGlove->LoadResource();
+    mpBlendMgr = new RPBoxBlendMgr(this);
+    mpEffect = new RPBoxEffect(this);
+    mpCamera = new RPBoxCameraNormal(this);
+}
+
+void RPBoxBoxer::VF_0x10() {
+    mpGlove->CreateModel();
+    mpEffect->LoadResource();
+}
+
+inline void RPBoxBoxer::CalcMatrix(const nw4r::math::MTX34* pMtx) {
+    mpPosture->CalcFeet();
+    PSMTXConcat(*pMtx, mpPosture->unk4, mMtx);
+    PSMTXInverse(mMtx, mInvMtx);
+}
+
+inline void RPBoxBoxer::SetPosition(const nw4r::math::MTX34* pMtx) {
+    CalcMatrix(pMtx);
+    mpPosture->Restart();
+
+    unkE4->VF_0x14();
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->VF_0x14();
+    }
+    unkE0->VF_0x14();
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->VF_0x14();
+    }
+}
+
+void RPBoxBoxer::VF_0x14() {
+    mView3D = mView2D = -1;
+    mIsPlayer = false;
+    mpOpponent = NULL;
+    mpBallManager = NULL;
+    mpSandbag = NULL;
+
+    for (int i = 0; i < 2; i++) {
+        mInputs[i].flags = 0;
+        mInputs[i].tilt.x = 0.0f;
+        mInputs[i].tilt.y = -1.0f;
+        mInputs[i].tilt.z = 0.0f;
+    }
+
+    mpCondition->Reset();
+    mpCtrl->Reset();
+    mpPosture->Reset();
+    mpCamera->Reset();
+    PSMTXIdentity(mMtx);
+    PSMTXIdentity(mInvMtx);
+
+    mActionMgr.Reset(EAction_1);
+    mStateMgr.Reset(static_cast<EMode>(0));
+    unk94.Reset(EBlend_0);
+    unk70 = 1;
+
+    unkE4->Reset();
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->Reset();
+    }
+    unkE0->Reset();
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->Reset();
+    }
+
+    SetPosition(&RPUtlDohMath::MTX34_IDENT);
+
+    unk3D8 = 0;
+    unk110 = 0.0f;
+    unk114 = 0.0f;
+    mpEffect->Reset();
+    Restart();
+
+    mPunchNo = 0;
+    mGuardParam = sGuardParam;
+    unk3E2 = 0;
+    unk3E3 = 10;
+    unk3C4 = 0.0f;
+}
+
+void RPBoxBoxer::ResetLate() {
+    mpCtrl->Reset();
+    mpGlove->Reset();
+}
+
+void RPBoxBoxer::Restart() {
+    mpCtrl->Restart();
+    mpCondition->Recover();
+    mpStamina->Reset();
+    mpWeave->Reset();
+    unkC8->Reset();
+    mpBlendMgr->Reset();
+    mpAvoid->Reset();
+    mpCombination->LoadResource();
+
+    CalcCollision2();
+
+    unk3E0 = 0;
+    unk118 = 0.0f;
+    unk1AC = RPUtlDohMath::VEC3_ZERO;
+    unk1B8 = 0.0f;
+    mpHitBy = NULL;
+    unk108 = unk10C = 0.0f;
+    unk3CC = 0.0f;
+    unk3D0 = 0.0f;
+    unk3D4 = 0;
+    unk3DC = 0.0f;
+    PSMTXIdentity(unk17C);
+}
+
+void RPBoxBoxer::CalcCollision2() {
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->ClearHit();
+    }
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->ClearHit();
+    }
+    unkE4->ClearHit();
+    unkE0->ClearHit();
+}
+
+//! Center of the collider of the head
+static const Vec sHeadPos = {0.0f, 0.0f, -2.0f};
+
+void RPBoxBoxer::CalcCollision() {
+    mpAvoid->mEnable = IsAction(5);
+
+    if (mpOpponent != NULL) {
+        nw4r::math::VEC3 pos;
+        PSMTXMultVec(unkE0->mMtx, &sHeadPos, pos);
+        mpAvoid->Calc(&pos, &mMtx, &mInvMtx, mpOpponent->IsAction(14));
+        unk3E2 |= mpAvoid->IsStart();
+    }
+
+    CalcBlend();
+    mpPosture->CalcRigid();
+
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->CalcSpring();
+    }
+    unkE4->CalcSpring();
+    unkE0->CalcSpring();
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->CalcSpring();
+    }
+
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->CalcPose();
+    }
+    unkE4->CalcPose();
+    unkE0->CalcPose();
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->CalcPose();
+    }
+}
+
+void RPBoxBoxer::ApplyCollision() {
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->ApplyCollision();
+    }
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->ApplyCollision();
+    }
+    unkE0->ApplyCollision();
+    unkE4->ApplyCollision();
+}
 
 /******************************************************************************
  *
