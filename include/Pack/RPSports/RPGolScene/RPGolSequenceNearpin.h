@@ -99,7 +99,7 @@ public:
      *
      * @note The original does not inline it into Result::Calc
      */
-    void PlayResultSe() const DECOMP_DONT_INLINE;
+    void PlayResultSe() DECOMP_DONT_INLINE;
 
 public:
     Start mStart;               // at 0x4

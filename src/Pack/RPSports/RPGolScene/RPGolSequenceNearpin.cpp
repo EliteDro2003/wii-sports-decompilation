@@ -91,15 +91,15 @@ static inline f32 Scale(f32 x, f32 s) {
  */
 static inline int GetBallIcon(f32 dist) {
     if (DISTANCE_NONE == dist) {
-        return 0;
+        return RPGolLayoutArg::EBall_None;
     }
     if (DISTANCE_OFF_GREEN == dist) {
-        return 2;
+        return RPGolLayoutArg::EBall_Miss;
     }
     if (DISTANCE_CUP_IN == dist) {
-        return 4;
+        return RPGolLayoutArg::EBall_Best;
     }
-    return 3;
+    return RPGolLayoutArg::EBall_Hit;
 }
 
 /**
@@ -381,7 +381,8 @@ void RPGolSequenceNearpin::Result::Calc() {
  */
 static inline int GetScore() {
     int base = 900 - static_cast<int>(3.0f * GetSequence()->GetTotal(FALSE));
-    int bonus = nw4r::ut::Max(100 - RPGolPlayerManager::GetInstance()->GetPracticeNum() * 4, 0);
+    int bonus = nw4r::ut::Max(
+        100 - RPGolPlayerManager::GetInstance()->GetPracticeNum() * 4, 0);
     int score = base + bonus;
     if (score < 0) {
         score = 0;
@@ -418,7 +419,7 @@ void RPGolSequenceNearpin::End::Calc() {
     }
 }
 
-void RPGolSequenceNearpin::PlayResultSe() const {
+void RPGolSequenceNearpin::PlayResultSe() {
     f32 dist = mDistances[mShotIndex];
 
     if (DISTANCE_OFF_GREEN == dist) {

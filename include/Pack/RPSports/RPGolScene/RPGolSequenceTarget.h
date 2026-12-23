@@ -92,6 +92,18 @@ public:
      */
     void SetupWinds();
     /**
+     * @brief Gets the score of the training, up to 1000
+     */
+    int GetScore() const;
+    /**
+     * @brief Gets the sum of the points of all shots
+     */
+    int GetTotal() const;
+    /**
+     * @brief Shows the shot layout with the results so far
+     */
+    void ShowShotInfo();
+    /**
      * @brief Sets the points of the shot, and moves the pin to the ball
      */
     void SetScore(int score, const RPGolVec3& rPos, int target);
@@ -102,11 +114,11 @@ public:
     /**
      * @brief Plays the sound of the hit, by the points
      */
-    void PlayHitSe() const;
+    void PlayHitSe() DECOMP_DONT_INLINE;
     /**
      * @brief Plays the fanfare of the result, by the points
      */
-    void PlayScoreFanfare() const;
+    void PlayScoreFanfare() DECOMP_DONT_INLINE;
     /**
      * @brief Flashes the wind and plays its sound while the player waits
      */

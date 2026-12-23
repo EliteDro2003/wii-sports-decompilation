@@ -428,11 +428,11 @@ void RPGolSequenceOnepat::ShowShotInfo() {
     for (int i = 0; i < BALL_NUM; i++) {
         int idx = BALL_NUM - 1 - i;
         if (mBallNum + i > BALL_NUM) {
-            pArg->mBalls[idx] = 0;
+            pArg->mBalls[idx] = RPGolLayoutArg::EBall_None;
         } else if (mBallNum + i == BALL_NUM) {
-            pArg->mBalls[idx] = 5;
+            pArg->mBalls[idx] = RPGolLayoutArg::EBall_Current;
         } else {
-            pArg->mBalls[idx] = 1;
+            pArg->mBalls[idx] = RPGolLayoutArg::EBall_Used;
         }
     }
 }
