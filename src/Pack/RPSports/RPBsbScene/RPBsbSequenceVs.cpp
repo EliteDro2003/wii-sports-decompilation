@@ -336,12 +336,17 @@ void RPBsbSequenceVs::LoadResource() {
 }
 
 void RPBsbSequenceVs::Reset() {
+    // NOTE: The order of these gives the original registers
+    int position;
+    RPBsbBatter* pBatter;
+    int team;
+
     RPBsbSequenceBase::Reset();
 
     mpBall->Reset();
 
     for (int i = 0; i < cTeamNum; i++) {
-        RPBsbBatter* pBatter = GetBatter(i, 0);
+        pBatter = GetBatter(i, 0);
 
         for (int j = 0; j < cPlayerNum; j++, pBatter++) {
             pBatter->Reset();
@@ -361,10 +366,11 @@ void RPBsbSequenceVs::Reset() {
     mpLytPlayerInfo->VF_0x14();
     mpChangeDemo->VF_0x14();
 
-    for (int i = 0; i < cTeamNum; i++) {
-        RPBsbFielder* pFielder = GetFielder(i, 0);
+    for (team = 0; team < cTeamNum; team++) {
+        RPBsbFielder* pFielder = GetFielder(team, 0);
 
-        for (int j = 0; j < cPlayerNum; j++, pFielder++) {
+        for (position = 0; position < cPlayerNum;
+             position++, pFielder++) {
             pFielder->Reset();
         }
     }
@@ -789,6 +795,8 @@ void RPBsbSequenceVs::CalcReady() {
 }
 
 void RPBsbSequenceVs::EnterLineUp() {
+    RPBsbBatter* pBatter;
+
     mStep = 0;
     mTimer = 0.0f;
 
@@ -804,7 +812,7 @@ void RPBsbSequenceVs::EnterLineUp() {
     mpConfig->mpField->SetBoardType(1);
 
     for (int i = 0; i < cTeamNum; i++) {
-        RPBsbBatter* pBatter = GetBatter(i, 0);
+        pBatter = GetBatter(i, 0);
 
         for (int j = 0; j < cPlayerNum; j++, pBatter++) {
             pBatter->Reset();
@@ -1175,6 +1183,18 @@ void RPBsbSequenceVs::ShowInningScore() {
 }
 
 void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
+    // NOTE: The order of these gives the original registers
+    int side;
+    int batter;
+    int position;
+    int runTeam;
+    int batTeam;
+    int fieldTeam;
+    int runner;
+    RPBsbFielder* pRunner;
+    RPBsbBatter* pBatter;
+    RPBsbFielder* pFielder;
+
     if (mpPitcher != NULL) {
         mpPitcher->ResetSweat();
     }
@@ -1188,47 +1208,41 @@ void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
         mpJudge->ChangeSide();
     }
 
-    {
-        int team = mBatTeam;
-        RPBsbFielder* pRunner = GetFielder(team, 0);
-        mpRunnerManager->mTeam = team;
+    runTeam = mBatTeam;
+    pRunner = GetFielder(runTeam, 0);
+    mpRunnerManager->mTeam = runTeam;
 
-        for (int i = 0; i < cPlayerNum; i++, pRunner++) {
-            mpRunnerManager->SetRunner(team, i, pRunner);
-        }
-
-        mpRunnerManager->ResetRunners();
-        mpRunnerManager->ResetPosition();
+    for (runner = 0; runner < cPlayerNum; runner++, pRunner++) {
+        mpRunnerManager->SetRunner(runTeam, runner, pRunner);
     }
 
-    {
-        int team = mBatTeam;
-        RPBsbBatter* pBatter = GetBatter(team, 0);
-        mpBatterManager->mTeam = team;
+    mpRunnerManager->ResetRunners();
+    mpRunnerManager->ResetPosition();
 
-        for (int i = 0; i < cPlayerNum; i++, pBatter++) {
-            mpBatterManager->SetBatter(team, i, pBatter);
-        }
+    batTeam = mBatTeam;
+    pBatter = GetBatter(batTeam, 0);
+    mpBatterManager->mTeam = batTeam;
 
-        mpBatterManager->ResetPosition();
+    for (batter = 0; batter < cPlayerNum; batter++, pBatter++) {
+        mpBatterManager->SetBatter(batTeam, batter, pBatter);
     }
+
+    mpBatterManager->ResetPosition();
 
     NextBatter(isStart, FALSE);
 
-    {
-        int team = mBatTeam ^ 1;
-        mpPitcher = mpPitchers[team];
-        RPBsbFielder* pFielder = GetFielder(team, 0);
-        mpFielderManager->mTeam = team;
+    fieldTeam = mBatTeam ^ 1;
+    mpPitcher = mpPitchers[fieldTeam];
+    pFielder = GetFielder(fieldTeam, 0);
+    mpFielderManager->mTeam = fieldTeam;
 
-        for (int i = 0; i < cPlayerNum; i++, pFielder++) {
-            mpFielderManager->SetFielder(team, i, pFielder);
-        }
-
-        mpFielderManager->ResetFielders();
-        mpFielderManager->ResetPosition();
-        mpFielderManager->SetHomePos();
+    for (position = 0; position < cPlayerNum; position++, pFielder++) {
+        mpFielderManager->SetFielder(fieldTeam, position, pFielder);
     }
+
+    mpFielderManager->ResetFielders();
+    mpFielderManager->ResetPosition();
+    mpFielderManager->SetHomePos();
 
     SetPitcherPos(mpPitcher);
     mpPitcher->StartWait();
@@ -1241,7 +1255,7 @@ void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
     mpCameras[1]->mpBatter = reinterpret_cast<RPBsbBatter*>(mpPitcher);
 
     if (IsNoCpu()) {
-        int side = 2;
+        side = 2;
         if (mBatTeam == 0) {
             side = 1;
         }
