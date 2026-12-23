@@ -4,6 +4,7 @@
 
 #include <Pack/RPSports/RPBoxScene/RPBoxMtxComplementer.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
 
 #include <nw4r/math.h>
@@ -148,6 +149,15 @@ public:
 
     f32 GetBlendRatio() const {
         return mComplementer.mRatio;
+    }
+    f32 GetMotionRate() const {
+        return unk4C;
+    }
+    /**
+     * @brief Gets how much of the motion other joints should use
+     */
+    f32 GetMotionRatio() const {
+        return RPBoxLerp(GetMotionRate(), GetBlendRatio(), 0.0f);
     }
 };
 
@@ -305,7 +315,6 @@ private:
      */
     void CalcFront();
     inline void CalcUpper();
-    inline f32 GetSpherePos(nw4r::math::VEC3* pPos, int i) const;
 };
 
 //! Direction of each side along the X axis
