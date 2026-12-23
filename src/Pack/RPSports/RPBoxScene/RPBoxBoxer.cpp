@@ -436,7 +436,8 @@ void RPBoxBoxer::Restart() {
     PSMTXIdentity(unk17C);
 }
 
-// TODO: Two loads are swapped in the lerp of unk3C4. 13 forms tried.
+// TODO: Two loads are swapped in the lerp of unk3C4. 35 forms tried, with inlines
+// for the step and for the whole lerp.
 void RPBoxBoxer::VF_0x18() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -1321,7 +1322,8 @@ inline f32 ToFrames(u32 num) {
 void RPBoxBodyPart::VF_0x14() {}
 
 // TODO: 3 instructions differ: case 32 keeps its result in another register.
-// 25 forms of the condition tried.
+// 65 forms of the condition tried. A plain return of two conditions gives the
+// register, but with these four it adds flags.
 bool RPBoxBoxer::IsAction(int action) const {
     switch (action) {
     case 0: {
@@ -4023,7 +4025,7 @@ void RPBoxArm::SetHitFlag(u32 flag) {
 }
 
 // TODO: The load of the vtable of pArm is one instruction too late. 20 forms
-// tried.
+// tried, 35 in total with inline helpers for the flag and the test.
 void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     u32 flag = 1 << 1;
     if (pArm->mSide == 0) {
@@ -4049,7 +4051,7 @@ void RPBoxArm::TouchArm(RPBoxArm* pArm) {
 }
 
 // TODO: 6 instructions differ: case EIs_12 swaps the registers of the result and
-// of the inlined IsStay. 35 forms tried.
+// of the inlined IsStay. 130 forms tried, also with other bodies of IsStay.
 BOOL RPBoxArm::IsState(int state) {
     switch (state) {
     case EIs_PunchStart: {
