@@ -20,13 +20,13 @@ void RPGolKCol::Init(const RPGolKclHeader* pFile) {
     mKcl = *pFile;
 
     mKcl.pPositions = reinterpret_cast<RPGolVec3*>(
-        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pPositions));
+        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(mKcl.pPositions));
     mKcl.pNormals = reinterpret_cast<RPGolVec3*>(
-        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pNormals));
+        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(mKcl.pNormals));
     mKcl.pPrisms = reinterpret_cast<RPGolKclPrism*>(
-        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pPrisms));
+        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(mKcl.pPrisms));
     mKcl.pBlocks = reinterpret_cast<u8*>(
-        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(pFile->pBlocks));
+        reinterpret_cast<u32>(pFile) + reinterpret_cast<u32>(mKcl.pBlocks));
 
     mPos.Set(0.0f, 0.0f, 0.0f);
     mRadius = 0.0f;
@@ -109,7 +109,12 @@ const u16* RPGolKCol::FindBlock(const RPGolVec3& rPos) const {
                  4;
 
     s32 next;
-    while ((next = *reinterpret_cast<const s32*>(pBlock + offset)) >= 0) {
+    for (;;) {
+        next = *reinterpret_cast<const s32*>(pBlock + offset);
+        if (next & 0x80000000) {
+            break;
+        }
+
         shift--;
         pBlock += next;
         offset = (((z >> shift) & 1) << 2 | ((y >> shift) & 1) << 1 |
@@ -174,8 +179,8 @@ void RPGolKCol::VisitSphere(const RPGolVec3& rPos, ListFunc pFunc,
     for (u32 x = firstX; x <= lastX; x++) {
         for (u32 y = firstY; y <= lastY; y++) {
             for (u32 z = firstZ; z <= lastZ; z++) {
-                VisitBox(pBlocks,
-                         (x | z << mKcl.zShift | y << mKcl.yShift) * 4, pFunc,
+                u32 offset = (x | z << mKcl.zShift | y << mKcl.yShift) * 4;
+                VisitBox(pBlocks, offset, pFunc,
                          x == firstX ? minX : 0, y == firstY ? minY : 0,
                          z == firstZ ? minZ : 0, x == lastX ? maxX : -1,
                          y == lastY ? maxY : -1, z == lastZ ? maxZ : -1);
@@ -711,13 +716,13 @@ BOOL RPGolKCol::FindSlope(const RPGolVec3& rPos, const RPGolVec2& rDir,
 
     // Turn in large steps first
     f32 bigRadius = dist + radius;
-    bigRadius = 2.0f > bigRadius ? 2.0f : bigRadius;
+    bigRadius = 2.0f > bigRadius ? bigRadius : 2.0f;
     f32 step = 2.0f * (bigRadius - radius) / dist;
     step = step > maxStep ? maxStep : step;
 
+    int i = 0;
     CollectSphere(rPos, attrMask, TRUE, 0.01f + (dist + bigRadius));
 
-    int i = 0;
     while (maxAngle >= minAngle) {
         RPGolUtlVec::Move(rPos, rDir, &pos, dist, maxAngle);
         i++;
@@ -728,7 +733,8 @@ BOOL RPGolKCol::FindSlope(const RPGolVec3& rPos, const RPGolVec2& rDir,
 
         if (FindDeepest(&depth, &normal, &attr) && normal.y != 0.0f) {
             f32 back = depth / dist;
-            maxAngle += back > step ? back : step;
+            step = back > step ? step : back;
+            maxAngle += step;
             break;
         }
 
@@ -812,9 +818,9 @@ void RPGolKCol::VisitColumn(const RPGolVec2& rPos) {
     u32 lastY = ~mKcl.maskY >> shift;
 
     for (u32 y = 0; y <= lastY; y++) {
-        VisitColumn(pBlocks,
-                    (blockX | blockZ << mKcl.zShift | y << mKcl.yShift) * 4,
-                    shift, x, z);
+        u32 offset =
+            (blockX | blockZ << mKcl.zShift | y << mKcl.yShift) * 4;
+        VisitColumn(pBlocks, offset, shift, x, z);
     }
 }
 
@@ -841,9 +847,12 @@ void RPGolKCol::CollectColumnList(const u16* pList) {
     while (*++pList != 0) {
         const RPGolKclOutline* pOutline = &mpOutlines[*pList];
         const RPGolKclPrism* pPrism = &mKcl.pPrisms[*pList];
-        RPGolVec2 edge0 = pOutline->edge0;
-        RPGolVec2 edge1 = pOutline->edge1;
-        RPGolVec2 edge2 = pOutline->edge2;
+        RPGolVec2 edge0;
+        RPGolVec2 edge1;
+        RPGolVec2 edge2;
+        edge0 = pOutline->edge0;
+        edge1 = pOutline->edge1;
+        edge2 = pOutline->edge2;
 
         RPGolVec2 d;
         RPGolMath::SubXZ(&d, mKcl.pPositions[pPrism->posIndex], mSearchColumn);
@@ -978,9 +987,9 @@ BOOL RPGolKCol::NextColumn() {
 RPGolVec3 RPGolKCol::GetCorner(const RPGolVec3& rVertex, const RPGolVec3& rFace,
                                const RPGolVec3& rEdge2, const RPGolVec3& rEdge,
                                f32 height) {
-    RPGolVec3 corner;
+    nw4r::math::VEC3 corner;
     nw4r::math::VEC3Cross(&corner, &rFace, &rEdge);
-    corner *= height / RPGolUtlVec::Dot(corner, rEdge2);
+    corner *= height / nw4r::math::VEC3Dot(&corner, &rEdge2);
     corner += rVertex;
     return corner;
 }
@@ -1001,9 +1010,12 @@ void RPGolKCol::fn_802A4194() {
 BOOL RPGolKCol::IsInside(f32 margin) const {
     const RPGolKclPrism* pPrism = &mKcl.pPrisms[*mpList];
     const RPGolKclOutline* pOutline = &mpOutlines[*mpList];
-    RPGolVec2 edge0 = pOutline->edge0;
-    RPGolVec2 edge1 = pOutline->edge1;
-    RPGolVec2 edge2 = pOutline->edge2;
+    RPGolVec2 edge0;
+    RPGolVec2 edge1;
+    RPGolVec2 edge2;
+    edge0 = pOutline->edge0;
+    edge1 = pOutline->edge1;
+    edge2 = pOutline->edge2;
 
     RPGolVec2 d;
     RPGolMath::SubXZ(&d, mKcl.pPositions[pPrism->posIndex], mColumnPos);
@@ -1029,14 +1041,14 @@ RPGolVec3 RPGolKCol::GetGroundPos() const {
 
 RPGolVec3 RPGolKCol::GetPlanePos(const RPGolVec2& rPos,
                                  const RPGolVec3& rVertex,
-                                 const RPGolVec3& rNormal) {
+                                 const RPGolVec3& rNormal) const {
     if (0.0f == rNormal.y) {
         return RPGolVec3(rPos.x, rVertex.y, rPos.y);
     }
 
     return RPGolVec3(rPos.x,
-                     rVertex.y + (-rNormal.x * (rPos.x - rVertex.x) -
-                                  rNormal.z * (rPos.y - rVertex.z)) /
+                     rVertex.y + -(rNormal.x * (rPos.x - rVertex.x) +
+                                   rNormal.z * (rPos.y - rVertex.z)) /
                                      rNormal.y,
                      rPos.y);
 }

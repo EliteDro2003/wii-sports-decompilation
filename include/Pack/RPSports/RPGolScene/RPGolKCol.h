@@ -181,9 +181,8 @@ private:
     static RPGolVec3 GetCorner(const RPGolVec3& rVertex, const RPGolVec3& rFace,
                                const RPGolVec3& rEdge2, const RPGolVec3& rEdge,
                                f32 height);
-    static RPGolVec3 GetPlanePos(const RPGolVec2& rPos,
-                                 const RPGolVec3& rVertex,
-                                 const RPGolVec3& rNormal);
+    RPGolVec3 GetPlanePos(const RPGolVec2& rPos, const RPGolVec3& rVertex,
+                          const RPGolVec3& rNormal) const;
 
     void MakeOutline(const RPGolKclPrism* pPrism, RPGolKclOutline* pOutline);
 
