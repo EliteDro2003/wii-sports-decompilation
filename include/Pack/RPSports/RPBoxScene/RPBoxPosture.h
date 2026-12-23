@@ -169,6 +169,9 @@ public:
     void SetBlendRatio(f32 ratio) {
         mComplementer.mRatio = ratio;
     }
+    f32 GetBlendRatio() const {
+        return mComplementer.mRatio;
+    }
 
 private:
     /**

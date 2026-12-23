@@ -115,6 +115,9 @@ public:
         return mStateMgr.GetState() == EState_Hide &&
                mStateMgr.GetNextState() == static_cast<EState>(-1);
     }
+    bool IsAlive() const {
+        return mLife > 0.0f;
+    }
     BOOL IsWhole() const {
         return mStateMgr.GetState() != EState_Break &&
                mStateMgr.GetNextState() != EState_Break;
