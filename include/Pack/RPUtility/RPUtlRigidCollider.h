@@ -318,9 +318,10 @@ public:
      * @brief Moves a sphere on the body, without a new base position
      */
     void SetSpherePos(u8 idx, const nw4r::math::VEC3& rPos) {
-        mpSpheres[idx].localPos.x = rPos.x;
-        mpSpheres[idx].localPos.y = rPos.y;
-        mpSpheres[idx].localPos.z = rPos.z;
+        Sphere& rSphere = mpSpheres[idx];
+        rSphere.localPos.x = rPos.x;
+        rSphere.localPos.y = rPos.y;
+        rSphere.localPos.z = rPos.z;
     }
 
 public:
