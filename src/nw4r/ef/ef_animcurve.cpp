@@ -936,7 +936,7 @@ static inline bool CalcMirror(AnimCurveRotateRange* pRange,
     return mirror;
 }
 
-static inline f32 CalcRandomRotate(AnimCurveRotateRange::Value* pValue,
+static inline f32 CalcRandomRotate(const AnimCurveRotateRange::Value* pValue,
                                    u32 random) {
     f32 base = pValue->base;
     f32 range = pValue->range;
@@ -958,9 +958,6 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
     u8* pKeys;
     u16 iframe;
-    u8* pKey0;
-    u8 flag0;
-    u8* pValue0;
     u32 loop0 = 0;
     u32 loop1;
     f32 frame = CalcFrame(pHeader, tick, life, &iframe, &loop0);
@@ -974,9 +971,9 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
                    &idx, &frame0, &frame1, &exact);
 
     if (exact) {
-        pKey0 = pKeys + idx * sizeof(AnimCurveRotateKey);
-        flag0 = reinterpret_cast<AnimCurveKeyHead*>(pKey0)->random;
-        pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
+        u8* pKey0 = pKeys + idx * sizeof(AnimCurveRotateKey);
+        u8 flag0 = reinterpret_cast<AnimCurveKeyHead*>(pKey0)->random;
+        u8* pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
 
         if (flag0 == 0) {
             f32* pValue = reinterpret_cast<f32*>(pValue0);
@@ -1022,23 +1019,40 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
         return;
     }
 
+    u8 flag0;
+    u8 flag1;
+    u8* pValue0;
+    u8* pValue1;
+    const u8* pInterp;
+    bool isRandom1;
+    bool isRandom0;
+    u8* pKey0;
+    u8* pKey1;
+    f32* pFixed0;
+    f32* pFixed1;
+    AnimCurveRotateRange::Value* pRandom0;
+    AnimCurveRotateRange::Value* pRandom1;
+    const u8* pCurve;
+
     CalcLoopSection(pHeader, pKeyTable, idx, &loop0, &loop1);
 
     f32 ratio = CalcRatioF32(frame, frame0, frame1);
 
     pKey0 = pKeys + idx * sizeof(AnimCurveRotateKey);
-    flag0 = reinterpret_cast<AnimCurveKeyHead*>(pKey0)->random;
     pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
-    bool isRandom0 = flag0 != 0;
-    u8* pKey1 = pKeys + (idx + 1) * sizeof(AnimCurveRotateKey);
-    u8 flag1 = reinterpret_cast<AnimCurveKeyHead*>(pKey1)->random;
-    u8* pValue1 = pKey1 + sizeof(AnimCurveKeyHead);
-    bool isRandom1 = flag1 != 0;
-    u8* pInterp = reinterpret_cast<AnimCurveKeyHead*>(pKey0)->interp;
+    pInterp = reinterpret_cast<AnimCurveKeyHead*>(pKey0)->interp;
+    flag0 = reinterpret_cast<AnimCurveKeyHead*>(pKey0)->random;
+    isRandom0 = flag0 != 0;
+    pKey1 = pKeys + (idx + 1) * sizeof(AnimCurveRotateKey);
+    pValue1 = pKey1 + sizeof(AnimCurveKeyHead);
+    flag1 = reinterpret_cast<AnimCurveKeyHead*>(pKey1)->random;
+    isRandom1 = flag1 != 0;
 
     if (!isRandom0 && !isRandom1) {
-        f32* pFixed0 = reinterpret_cast<f32*>(pValue0);
-        f32* pFixed1 = reinterpret_cast<f32*>(pValue1);
+        pFixed0 = reinterpret_cast<f32*>(pValue0);
+        pFixed1 = reinterpret_cast<f32*>(pValue1);
+
+        pCurve = pInterp;
 
         for (int i = 0; i < 3; i++) {
             f32 value;
@@ -1046,16 +1060,16 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
             if (*pFixed0 == *pFixed1) {
                 value = *pFixed0;
             } else {
-                value = InterpolateF32(*pInterp, ratio, *pFixed0, *pFixed1);
+                value = InterpolateF32(*pCurve, ratio, *pFixed0, *pFixed1);
             }
 
             *pTarget++ = value;
             pFixed0++;
             pFixed1++;
-            pInterp++;
+            pCurve++;
         }
     } else if (isRandom0 && !isRandom1) {
-        f32* pFixed1 = reinterpret_cast<f32*>(pValue1);
+        pFixed1 = reinterpret_cast<f32*>(pValue1);
 
         u16 idx0 = *reinterpret_cast<u16*>(pValue0);
         u32 random0 = CalcSeed(seed, pHeader->randomSeed, loop0, idx0);
@@ -1066,7 +1080,9 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
         bool mirror0 = CalcMirror(pRange0, &random0);
 
-        AnimCurveRotateRange::Value* pRandom0 = pRange0->values;
+        pRandom0 = pRange0->values;
+
+        pCurve = pInterp;
 
         for (int i = 0; i < 3; i++) {
             f32 value0 = CalcRandomRotate(pRandom0, random0);
@@ -1076,8 +1092,8 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
                 value0 = -value0;
             }
 
-            *pTarget++ = InterpolateF32(*pInterp, ratio, value0, *pFixed1);
-            pInterp++;
+            *pTarget++ = InterpolateF32(*pCurve, ratio, value0, *pFixed1);
+            pCurve++;
 
             if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
                 random0 = NextRandom(random0);
@@ -1086,7 +1102,7 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
             pFixed1++;
         }
     } else if (!isRandom0 && isRandom1) {
-        f32* pFixed0 = reinterpret_cast<f32*>(pValue0);
+        pFixed0 = reinterpret_cast<f32*>(pValue0);
 
         u16 idx1 = *reinterpret_cast<u16*>(pValue1);
         u32 random1 = CalcSeed(seed, pHeader->randomSeed, loop1, idx1);
@@ -1097,7 +1113,9 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
         bool mirror1 = CalcMirror(pRange1, &random1);
 
-        AnimCurveRotateRange::Value* pRandom1 = pRange1->values;
+        pRandom1 = pRange1->values;
+
+        pCurve = pInterp;
 
         for (int i = 0; i < 3; i++) {
             f32 value1 = CalcRandomRotate(pRandom1, random1);
@@ -1107,8 +1125,8 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
                 value1 = -value1;
             }
 
-            *pTarget++ = InterpolateF32(*pInterp, ratio, *pFixed0, value1);
-            pInterp++;
+            *pTarget++ = InterpolateF32(*pCurve, ratio, *pFixed0, value1);
+            pCurve++;
             pFixed0++;
 
             if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
@@ -1134,8 +1152,10 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
         bool mirror1 = CalcMirror(pRange1, &random1);
 
-        AnimCurveRotateRange::Value* pRandom0 = pRange0->values;
-        AnimCurveRotateRange::Value* pRandom1 = pRange1->values;
+        pRandom0 = pRange0->values;
+        pRandom1 = pRange1->values;
+
+        pCurve = pInterp;
 
         for (int i = 0; i < 3; i++) {
             f32 value0 = CalcRandomRotate(pRandom0, random0);
@@ -1152,8 +1172,8 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
                 value1 = -value1;
             }
 
-            *pTarget++ = InterpolateF32(*pInterp, ratio, value0, value1);
-            pInterp++;
+            *pTarget++ = InterpolateF32(*pCurve, ratio, value0, value1);
+            pCurve++;
 
             if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
                 random0 = NextRandom(random0);

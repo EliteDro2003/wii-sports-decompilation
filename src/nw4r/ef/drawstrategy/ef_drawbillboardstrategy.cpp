@@ -425,10 +425,6 @@ void DrawBillboardStrategy::DrawDirectionalBillboard(const DrawInfo& rInfo,
     }
 }
 
-// Not matching: 12 instructions differ, only in float registers and the order of
-// a few stores. Tried: about 40 orders and groupings of the products, and all
-// combinations of the offset, position and zero store orders. Also the offsets
-// in steps or in locals, the pivot read directly, and a constructor for p0.
 inline void DrawBillboardStrategy::DispParticle_Directional(
     Particle* pParticle, const math::MTX34& rViewMtx, f32 vx, f32 vy, f32 vz,
     f32 rc, f32 rs, f32 sx, f32 sy, f32 stretch, const math::VEC2& rPivot,
@@ -443,6 +439,7 @@ inline void DrawBillboardStrategy::DispParticle_Directional(
 
     math::VEC3Transform(&pos, &rViewMtx, &pParticle->mParameter.mPosition);
 
+    p0.z = pos.z;
     f32 px = rPivot.x;
     f32 py = rPivot.y;
 
@@ -451,12 +448,11 @@ inline void DrawBillboardStrategy::DispParticle_Directional(
     f32 vy_rc = vy * rc;
     f32 vy_rs = vy * rs;
 
-    f32 exp1 = sy * (stretch + py - 1.0f) - py;
     f32 exp0 = px - sx * px;
+    f32 exp1 = sy * (stretch + py - 1.0f) - py;
 
     p0.y = pos.y + (vx_rs * exp0 - vy_rc * exp1);
     p0.x = pos.x + (vx_rc * exp0 + vy_rs * exp1);
-    p0.z = pos.z;
 
     f32 vx_rc_sx = vx_rc * sx;
     f32 vx_rs_sx = vx_rs * sx;
