@@ -1880,7 +1880,7 @@ config.libs = [
         "cflags": cflags_rp_pch,
         "progress_category": "bowling",  # str | List[str]
         "objects": [
-            Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowScene.cpp"),
+            Object(Matching, "Pack/RPSports/RPBowScene/RPBowScene.cpp"),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowSound.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowObjManager.cpp"),
             # Built without deferred inlining: functions and constants are in source order
