@@ -341,18 +341,14 @@ static inline void FindKeySection(const AnimCurveKey* pKeyTable, int stride,
 }
 
 static inline int FindKey(const AnimCurveKey* pKeyTable, int stride,
-                          u16 iframe, bool first) {
+                          int frame, bool first) {
     const u8* pKeys = pKeyTable->datas;
-    int frame = iframe;
     int lo = 0;
     int hi = pKeyTable->count - 1;
     int mid = hi / 2;
 
     int midFrame = KEY_FRAME(0);
-    if (frame < midFrame) {
-        return 0;
-    }
-    if (first && frame == midFrame) {
+    if (frame < midFrame || (frame == midFrame && first)) {
         return 0;
     }
 
