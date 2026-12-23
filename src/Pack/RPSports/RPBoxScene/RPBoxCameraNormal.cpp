@@ -282,8 +282,12 @@ void RPBoxCameraNormal::CalcEvent() {
     }
 }
 
-// NOTE: The float instructions around the inlined curves differ. RPBoxCurve::Get
-// itself matches in other units, so the cause is in this function.
+// NOTE: Not matching. The length is right, but 97 instructions differ in order
+// or registers: the ratio of the first weave axis, the speed, the lean, the
+// block from the first curve to unk27C, and the head move. In the block and in
+// the head move the original loads the 0.9f or 0.8f of the blend later. About
+// 100 orders of the block were tried, and own locals, reused locals and other
+// helper forms for the other parts.
 void RPBoxCameraNormal::CalcFollow() {
     f32 step = RP_DEBUG_STUB_7::GetFrameStep();
     const ModeParam* pParam = mpParam;
@@ -369,7 +373,13 @@ void RPBoxCameraNormal::CalcFollow() {
     }
     unk418 = RPBoxLerp(unk418 > goal ? 0.1f : 0.95f, unk418, goal);
 
-bool isOther = !RPBoxScene::GetInstance()->GetDirector()->IsAction30(mpBoxer->unk18) && RPBoxScene::GetInstance()->GetDirector()->IsAction30(1 - mpBoxer->unk18); bool isSelf=RPBoxScene::GetInstance()->GetDirector()->IsAction30(mpBoxer->unk18);
+    bool isOther =
+        !RPBoxScene::GetInstance()->GetDirector()->IsAction30(
+            mpBoxer->unk18) &&
+        RPBoxScene::GetInstance()->GetDirector()->IsAction30(
+            1 - mpBoxer->unk18);
+    bool isSelf = RPBoxScene::GetInstance()->GetDirector()->IsAction30(
+        mpBoxer->unk18);
     if (isOther) {
         unk40C = 1.0f;
     }

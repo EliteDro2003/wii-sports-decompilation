@@ -16,7 +16,9 @@
  * @tparam T State enumeration
  */
 template <typename T> class RPBoxStateMgr {
-private:
+public:
+    // NOTE: Public, since RPBoxBoxer::IsAction only matches when it reads mState
+    // without the getter.
     T mState;       // at 0x0
     T mNextState;   // at 0x4
     T mLastState;   // at 0x8

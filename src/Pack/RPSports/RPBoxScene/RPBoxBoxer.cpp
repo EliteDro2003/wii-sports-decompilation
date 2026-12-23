@@ -736,10 +736,11 @@ void RPBoxBoxer::ApplyCollision() {
 }
 
 // TODO: Only registers differ: the flag and the collider come before the
-// pointer of the outer loop in the original. 35 orders and forms tried.
+// pointer of the outer loop in the original. All orders of the declarations and
+// 70 other forms tried.
 void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
-    u32 flag;
     RPUtlCollider* pCollider;
+    u32 flag;
     RPUtlCollider* pHeadCollider;
     RPBoxHead* pHead = pBoxer->unkE0;
 
@@ -1321,9 +1322,6 @@ inline f32 ToFrames(u32 num) {
 
 void RPBoxBodyPart::VF_0x14() {}
 
-// TODO: 3 instructions differ: case 32 keeps its result in another register.
-// 65 forms of the condition tried. A plain return of two conditions gives the
-// register, but with these four it adds flags.
 bool RPBoxBoxer::IsAction(int action) const {
     switch (action) {
     case 0: {
@@ -1542,15 +1540,11 @@ bool RPBoxBoxer::IsAction(int action) const {
     }
 
     case 32: {
-        bool result = false;
-        if ((mModeFlags & EFlag_2) && !IsAction(2) &&
-            RPBoxScene::GetInstance()->GetDirector()->GetEvent() !=
-            RPBoxDirector::EEvent_5 &&
-            (RPBoxScene::GetInstance()->GetDirector()->mStatus &
-            RPBoxDirector::EStatus_0)) {
-            result = true;
-        }
-        return result;
+        return (mModeFlags & EFlag_2) && !IsAction(2) &&
+               RPBoxScene::GetInstance()->GetDirector()->mStateMgr.mState !=
+                   RPBoxDirector::EEvent_5 &&
+               (RPBoxScene::GetInstance()->GetDirector()->mStatus &
+                RPBoxDirector::EStatus_0);
     }
 
     case 33: {
@@ -3180,8 +3174,8 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// TODO: Registers and one swapped pair of loads differ in the start of the punch
-// (the combination and the main hand). 30 forms tried.
+// TODO: Registers and the order of two arguments differ in the start of the punch
+// (from isFree on). 90 forms tried, also with parts of it as inline members.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -3326,7 +3320,7 @@ void RPBoxArm::Calc() {
             f32 one = 1.0f;
             u16 combo = mpBoxer->mpCombination->GetCount();
             f32 ratio = mpBoxer->mpCombination->GetTimeRatio();
-            if (combo != 0 && mSide == mpBoxer->mpCombination->GetSide()) {
+            if (combo != 0 && mpBoxer->mpCombination->IsSide(mSide)) {
                 combo = 0;
                 ratio = 0.0f;
             }
@@ -3366,7 +3360,8 @@ void RPBoxArm::Calc() {
     tilt.z = RPBoxLerp(mFixedRatio, tilt.z, mFixedTilt.z);
 
     f32 rate = input.flags & RPBoxArmInput::EFlag_8 ? 1.0f : 0.0f;
-    if (mpBoxer->unk3CC) {
+    f32 punch = mpBoxer->unk3CC;
+    if (0.0f != punch) {
         rate = 0.0f;
     }
     mpBoxer->mpWeave->SetTilt(mSide, &tilt, &input.tilt, rate);
@@ -4053,8 +4048,6 @@ void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     SetHitFlag(flag);
 }
 
-// TODO: 6 instructions differ: case EIs_12 swaps the registers of the result and
-// of the inlined IsStay. 130 forms tried, also with other bodies of IsStay.
 BOOL RPBoxArm::IsState(int state) {
     switch (state) {
     case EIs_PunchStart: {
@@ -4100,8 +4093,15 @@ BOOL RPBoxArm::IsState(int state) {
     }
 
     case EIs_12: {
-        BOOL result = FALSE;
-        if (mPunchMgr.IsStay(EPunch_12) && !(mFlags2 & EFlag2_24)) {
+        BOOL result;
+        BOOL isStay;
+        isStay = result = FALSE;
+        if (mPunchMgr.mState == EPunch_12 &&
+            mPunchMgr.mNextState ==
+                static_cast<EPunch>(RPBoxStateMgr<EPunch>::STATE_NONE)) {
+            isStay = TRUE;
+        }
+        if (isStay && !(mFlags2 & EFlag2_24)) {
             result = TRUE;
         }
         return result;
@@ -4326,8 +4326,6 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) const {
     CalcGuardPos(&pPose->pos, &tilt);
 }
 
-// TODO: Mostly float registers differ, from the first curve to dir. 40 forms tried
-// (locals of the tilt, helpers for the sign, order of the locals).
 void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     nw4r::math::VEC3 pos(mShoulderPos.x, mGuardPos.y, mGuardPos.z);
@@ -4337,8 +4335,8 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     nw4r::math::VEC3 axisZ;
     RPBoxMtxGetAxes(&pBoxer->mMtx, &axisX, &axisY, &axisZ);
 
-    // Not used, but the original reads it
-    f32 sign = gRPBoxSideSigns[mSide];
+    // The sign is not used. The local is needed again below for the front
+    f32 value = gRPBoxSideSigns[mSide];
     nw4r::math::VEC3 dir;
     nw4r::math::VEC3 tilt(
         gRPBoxSideSigns[mSide] *
@@ -4351,13 +4349,13 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     f32 leanX = GetSign(pWeave->mLean.x) *
                 sPunchLeanCurve.Get(nw4r::math::FAbs(pWeave->mLean.x));
 
-    f32 front = tilt.z * pBoxer->unk2B8.z + 100.0f;
+    value = tilt.z * pBoxer->unk2B8.z + 100.0f;
     f32 height = tilt.y > 0.0f ? sPunchUpCurve.Get(tilt.y)
                                : -sPunchDownCurve.Get(-mTilt.y);
     nw4r::math::VEC3 offset(
         tilt.x * pBoxer->unk2B8.x +
             leanX * (mSide == leanSide ? sLeanReach[0] : sLeanReach[1]),
-        pBoxer->unk2B8.y * height + pBoxer->unk2D0, front);
+        pBoxer->unk2B8.y * height + pBoxer->unk2D0, value);
 
     dir.x = axisX.x * offset.x + axisY.x * offset.y + axisZ.x * offset.z;
     dir.y = axisX.y * offset.x + axisY.y * offset.y + axisZ.y * offset.z;

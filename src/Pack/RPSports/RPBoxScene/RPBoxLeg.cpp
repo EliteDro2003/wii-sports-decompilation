@@ -73,48 +73,6 @@ static f32 sShinLength = nw4r::math::FSqrt(sFootOffset.x * sFootOffset.x +
                                            sFootOffset.z * sFootOffset.z);
 
 /**
- * @brief Collider of one sphere of a rigid body
- * @details NOTE: The members are set before the virtual table, so they are in
- * a base class. Its own table is not in the game. In the original the table of
- * RPBoxLegCollider comes after the one of RPBoxLeg, here it comes first. A
- * destructor outside of the class and template forms do not change that.
- */
-class RPBoxSphereCollider : public RPUtlCollider {
-public:
-    RPBoxSphereCollider(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg, u8 no)
-        : mpRigid(pRigid), mpLeg(pLeg), mNo(no) {}
-    // Implicit destructor, at 0x8
-
-    virtual void OnSeparate(nw4r::math::VEC3* /* pDiff */,
-                            nw4r::math::VEC3* /* pGap */) {} // at 0x14
-    virtual int OnKclHit(RPUtlKclOwner* /* pOwner */,
-                         RPUtlKclPrism* /* pPrism */,
-                         nw4r::math::VEC3* /* pNormal */, f32 /* depth */) {
-        return 0;
-    } // at 0x18
-
-protected:
-    RPUtlRigidCollider* mpRigid; // at 0x60
-    RPBoxLeg* mpLeg;             // at 0x64
-    u8 mNo;                      // at 0x68
-};
-
-/**
- * @brief Collider of a leg
- */
-class RPBoxLegCollider : public RPBoxSphereCollider {
-public:
-    RPBoxLegCollider(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg, u8 no)
-        : RPBoxSphereCollider(pRigid, pLeg, no) {}
-    // Implicit destructor, at 0x8
-
-    virtual void VF_0xC();   // at 0xC
-    virtual void ClearHit(); // at 0x10
-    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                       f32 step); // at 0x1C
-};
-
-/**
  * @brief Gets an axis or the translation of a matrix
  */
 inline void GetColumn(nw4r::math::VEC3* pOut, const nw4r::math::MTX34& rMtx,
@@ -129,18 +87,18 @@ inline void GetColumn(nw4r::math::VEC3* pOut, const nw4r::math::MTX34& rMtx,
  */
 void CreateColliders(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg);
 
-void RPBoxLegCollider::OnHit(RPUtlCollider* /* pOther */,
-                             const RPUtlColliderHit* pHit, f32 /* step */) {
+void RPBoxLeg::Collider::OnHit(RPUtlCollider* /* pOther */,
+                               const RPUtlColliderHit* pHit, f32 /* step */) {
     nw4r::math::VEC3 pos = mPos + *pHit->pPush;
 }
 
-void RPBoxLegCollider::ClearHit() {
+void RPBoxLeg::Collider::ClearHit() {
     mState = EState_None;
     mPush.x = mPush.y = mPush.z = mPushOther.x = mPushOther.y = mPushOther.z =
         0.0f;
 }
 
-void RPBoxLegCollider::VF_0xC() {
+void RPBoxLeg::Collider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = 0;
     pInfo->side = 1;
@@ -162,14 +120,13 @@ void RPBoxLeg::GetHipPos(nw4r::math::VEC3* pPos) const {
  * @brief Calculates where the foot should be
  */
 void RPBoxLeg::CalcTarget() {
-    const RPBoxBody* pBody = mpBoxer->unkE4;
     nw4r::math::VEC3 side;
-    GetColumn(&side, pBody->unk374, 0);
+    GetColumn(&side, mpBoxer->unkE4->unk374, 0);
     nw4r::math::VEC3 pos;
-    GetColumn(&pos, pBody->unk374, 3);
+    GetColumn(&pos, mpBoxer->unkE4->unk374, 3);
 
-    f32 tiltX = RPBoxGetRatio(pBody->mTilt.x, sTiltMin.x, sTiltMax.x);
-    f32 tiltZ = RPBoxGetRatio(pBody->mTilt.z, sTiltMin.z, sTiltMax.z);
+    f32 tiltX = RPBoxGetRatio(mpBoxer->unkE4->mTilt.x, sTiltMin.x, sTiltMax.x);
+    f32 tiltZ = RPBoxGetRatio(mpBoxer->unkE4->mTilt.z, sTiltMin.z, sTiltMax.z);
     f32 stand = RPBoxGetRatio(pos.y,
                                    0.2f * mpBoxer->mpPosture->GetRigidHeight(),
                                    mpBoxer->mpPosture->GetRigidHeight());
@@ -382,9 +339,6 @@ void RPBoxLeg::UpdateSpheres() {
     mpRigid->UpdateSpheres(mMtx);
 }
 
-// NOTE: The order of the instructions around the two curves of EState_Step
-// differs, and registers in other places. The order of the curves, a local for
-// the frame and other orders of the sums were tried.
 void RPBoxLeg::CalcPose() {
     CalcTarget();
 
@@ -458,8 +412,7 @@ void RPBoxLeg::CalcPose() {
             break;
         }
 
-        BOOL canStep =
-            (mpBoxer->mpLegs[mSide == 0]->mLegFlags & ELegFlag_CanStep) != 0;
+        BOOL canStep = (mpBoxer->mpLegs[mSide == 0]->mLegFlags & ELegFlag_CanStep) ? TRUE : FALSE;
         BOOL step = FALSE;
 
         nw4r::math::VEC3 diff;
@@ -545,8 +498,7 @@ void RPBoxLeg::CalcPose() {
         f32 height = sHeightCurve.Get(mStepRatio);
         mPos.x = RPBoxLerp(ratio, mStepStart.x, mTarget.x);
         mPos.z = RPBoxLerp(ratio, mStepStart.z, mTarget.z);
-        mPos.y = mStepHeight * height +
-                 RPBoxLerp(height, mStepStart.y, mTarget.y);
+        mPos.y = mStepHeight * height + RPBoxLerp(height, mStepStart.y, mTarget.y);
         mToe = mStepToe * sToeCurve.Get(mStepRatio);
         break;
     }
@@ -759,7 +711,7 @@ void RPBoxLeg::LoadResource() {
 
 void CreateColliders(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg) {
     for (int i = 0; i < pRigid->mSphereNum; i++) {
-        pRigid->mpSpheres[i].pCollider = new RPBoxLegCollider(pRigid, pLeg, i);
+        pRigid->mpSpheres[i].pCollider = new RPBoxLeg::Collider(pRigid, pLeg, i);
         pRigid->mpSpheres[i].pCollider->mpUserData =
             reinterpret_cast<void*>(i);
         pRigid->mpSpheres[i].pCollider->VF_0xC();
