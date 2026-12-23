@@ -1253,7 +1253,7 @@ void RPGolBall::CalcSound() {
     if (mIsMoving && !IsFlying()) {
         f32 volume = RPGolUtlInline::Clamp(
             RPGolUtlInline::Map(mSpeed, 0.0f, 0.5f, 0.0f, 1.0f), 0.0f, 1.0f);
-        mpSound->fn_802B7AD0(mAttr, volume);
+        mpSound->HoldRoll(mAttr, volume);
     }
     mpSound->set3DPosition(*mpPos);
 }
@@ -1266,12 +1266,12 @@ void RPGolBall::PlayBound(u16 attr, BOOL last, f32 speed) {
     if (attr == 11) {
         if (!unk149) {
             unk149 = true;
-            mpSound->fn_802B7C0C(11, 1.0f);
+            mpSound->StartBound(11, 1.0f);
         }
     } else if (attr == 10) {
         f32 volume = fn_8029683C(
             RPGolUtlInline::Map(speed, 0.01f, 0.1f, 0.0f, 1.0f), 0.0f, 1.0f);
-        mpSound->fn_802B7C0C(attr, volume);
+        mpSound->StartBound(attr, volume);
     } else if (speed > 0.05f && mFrame >= 15) {
         f32 volume = fn_8029683C(
             RPGolUtlInline::Map(speed, 0.05f, 0.5f, 0.0f, 1.0f), 0.0f, 1.0f);
@@ -1281,7 +1281,7 @@ void RPGolBall::PlayBound(u16 attr, BOOL last, f32 speed) {
                 return;
             }
         }
-        mpSound->fn_802B7C0C(attr, volume);
+        mpSound->StartBound(attr, volume);
     }
 }
 

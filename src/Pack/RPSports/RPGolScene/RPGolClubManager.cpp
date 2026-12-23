@@ -288,19 +288,19 @@ void RPGolClubManager::StartPracticeSound(f32 power, u16 attr) {
 
     switch (GetClub()->GetType()) {
     case EClub_WD: {
-        mpSound->fn_802B7770(7, volume);
-        mpSound->fn_802B7770(8, volume);
+        mpSound->StartSwing(7, volume);
+        mpSound->StartSwing(8, volume);
         break;
     }
     case EClub_IR:
     case EClub_SW: {
-        mpSound->fn_802B7770(9, volume);
-        mpSound->fn_802B7770(10, volume);
+        mpSound->StartSwing(9, volume);
+        mpSound->StartSwing(10, volume);
         break;
     }
     case EClub_PT: {
-        mpSound->fn_802B7770(11, volume);
-        mpSound->fn_802B7770(12, volume);
+        mpSound->StartSwing(11, volume);
+        mpSound->StartSwing(12, volume);
         break;
     }
     }
@@ -316,19 +316,19 @@ void RPGolClubManager::StartShotEffect(f32 power, u16 attr, BOOL noSwing,
     if (!noSwing) {
         switch (type) {
         case EClub_WD: {
-            mpSound->fn_802B7770(1, power);
-            mpSound->fn_802B7770(2, power);
+            mpSound->StartSwing(1, power);
+            mpSound->StartSwing(2, power);
             break;
         }
         case EClub_IR:
         case EClub_SW: {
-            mpSound->fn_802B7770(3, power);
-            mpSound->fn_802B7770(4, power);
+            mpSound->StartSwing(3, power);
+            mpSound->StartSwing(4, power);
             break;
         }
         case EClub_PT: {
-            mpSound->fn_802B7770(5, power);
-            mpSound->fn_802B7770(6, power);
+            mpSound->StartSwing(5, power);
+            mpSound->StartSwing(6, power);
             break;
         }
         }
@@ -384,7 +384,7 @@ void RPGolClubManager::StartShotEffect(f32 power, u16 attr, BOOL noSwing,
         effect.setLife(LerpClamp(power, 20.0f, 47.0f));
     }
 
-    mpSound->fn_802B7888(attr, power);
+    mpSound->StartShot(attr, power);
 
     if (!tee && !noSwing && !noEffect) {
         power = RPGolUtlInline::Clamp(power, 0.0f, 1.0f);
