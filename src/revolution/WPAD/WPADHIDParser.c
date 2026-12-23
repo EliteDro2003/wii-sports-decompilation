@@ -518,15 +518,6 @@ s32 WPADiHIDParser(u8 port, u8* pReport) {
     return result;
 }
 
-static void __clearStatus(void* pStatus) {
-    int i;
-    u8* pBuffer = (u8*)pStatus;
-
-    for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
-        pBuffer[i] = 0;
-    }
-}
-
 static u16 __getButton(const u8* pReport) {
     return (pReport[RPT_BTN1] << 8 | pReport[RPT_BTN0]) & REPORT_BUTTON_MASK;
 }
@@ -534,6 +525,8 @@ static u16 __getButton(const u8* pReport) {
 void __a1_20_status_report(u8 port, u8* pReport) {
     WPADCB* p;
     WPADStatus* pStatus;
+    u8* pBuffer;
+    int i;
     WPADExtensionCallback pCallback;
     BOOL attached;
     BOOL enabled;
@@ -549,7 +542,10 @@ void __a1_20_status_report(u8 port, u8* pReport) {
     }
 
     pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
-    __clearStatus(pStatus);
+    pBuffer = (u8*)pStatus;
+    for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+        pBuffer[i] = 0;
+    }
 
     pStatus->button = __getButton(pReport);
 
@@ -630,6 +626,8 @@ void __a1_20_status_report(u8 port, u8* pReport) {
 void __a1_21_user_data(u8 port, u8* pReport) {
     WPADCB* p;
     WPADStatus* pStatus;
+    u8* pBuffer;
+    int i;
     BOOL enabled;
     u8 size;
     u8 error;
@@ -642,7 +640,10 @@ void __a1_21_user_data(u8 port, u8* pReport) {
     p = _wpdcb[port];
 
     pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
-    __clearStatus(pStatus);
+    pBuffer = (u8*)pStatus;
+    for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+        pBuffer[i] = 0;
+    }
 
     pStatus->button = __getButton(pReport);
 
@@ -720,6 +721,8 @@ void __a1_21_user_data(u8 port, u8* pReport) {
 void __a1_22_ack(u8 port, u8* pReport) {
     WPADCB* p;
     WPADStatus* pStatus;
+    u8* pBuffer;
+    int i;
     BOOL enabled;
     u8 reportID;
     u8 error;
@@ -732,7 +735,10 @@ void __a1_22_ack(u8 port, u8* pReport) {
     p = _wpdcb[port];
 
     pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
-    __clearStatus(pStatus);
+    pBuffer = (u8*)pStatus;
+    for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+        pBuffer[i] = 0;
+    }
 
     pStatus->button = __getButton(pReport);
 
@@ -832,16 +838,16 @@ void __parse_dpd_data(WPADStatus** ppStatus, u8 command, const u8* pData,
     }
 }
 
-static s16 __joinBits(s16 high, s16 low) {
+static s16 __joinBits(s16 high, int low) {
     return (s16)(high & ~3) | low;
 }
 
 static void __parseAcc(WPADCB* p, WPADStatus* pStatus, const u8* pReport) {
     pStatus->accX = __joinBits(pReport[3] << 2, pReport[RPT_BTN0] >> 5 & 3) -
                     p->devConfig.accX0g;
-    pStatus->accY = __joinBits(pReport[4] << 2, pReport[RPT_BTN1] >> 4 & 2) -
+    pStatus->accY = __joinBits(pReport[4] << 2, (s16)((pReport[RPT_BTN1] >> 5 & 1) << 1)) -
                     p->devConfig.accY0g;
-    pStatus->accZ = __joinBits(pReport[5] << 2, pReport[RPT_BTN1] >> 5 & 2) -
+    pStatus->accZ = __joinBits(pReport[5] << 2, (s16)((pReport[RPT_BTN1] >> 6 & 1) << 1)) -
                     p->devConfig.accZ0g;
 }
 
@@ -1051,8 +1057,12 @@ void __a1_30_data_type(u8 port, u8* pReport) {
 void __a1_31_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
+    u8* pBuffer = (u8*)pStatus;
+    int i;
 
-    __clearStatus(pStatus);
+    for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+        pBuffer[i] = 0;
+    }
 
     pStatus->button = __getButton(pReport);
 
@@ -1074,8 +1084,12 @@ void __a1_32_data_type(u8 port, u8* pReport) {
     BOOL enabled = OSDisableInterrupts();
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
+    u8* pBuffer = (u8*)pStatus;
+    int i;
 
-    __clearStatus(pStatus);
+    for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+        pBuffer[i] = 0;
+    }
 
     pStatus->button = __getButton(pReport);
 
@@ -1114,8 +1128,12 @@ void __a1_32_data_type(u8 port, u8* pReport) {
 void __a1_33_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
+    u8* pBuffer = (u8*)pStatus;
+    int i;
 
-    __clearStatus(pStatus);
+    for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+        pBuffer[i] = 0;
+    }
 
     pStatus->button = __getButton(pReport);
 
@@ -1141,8 +1159,12 @@ void __a1_34_data_type(u8 port, u8* pReport) {}
 void __a1_35_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
+    u8* pBuffer = (u8*)pStatus;
+    int i;
 
-    __clearStatus(pStatus);
+    for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+        pBuffer[i] = 0;
+    }
 
     pStatus->button = __getButton(pReport);
 
@@ -1185,8 +1207,12 @@ void __a1_36_data_type(u8 port, u8* pReport) {
     BOOL enabled = OSDisableInterrupts();
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
+    u8* pBuffer = (u8*)pStatus;
+    int i;
 
-    __clearStatus(pStatus);
+    for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+        pBuffer[i] = 0;
+    }
 
     pStatus->button = __getButton(pReport);
     pStatus->err = WPAD_ERR_INVALID;
@@ -1211,8 +1237,12 @@ void __a1_36_data_type(u8 port, u8* pReport) {
 void __a1_37_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
+    u8* pBuffer = (u8*)pStatus;
+    int i;
 
-    __clearStatus(pStatus);
+    for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+        pBuffer[i] = 0;
+    }
 
     pStatus->button = __getButton(pReport);
 
@@ -1294,10 +1324,14 @@ static inline void __parseDpdEx(WPADStatusEx* pStatus, int index, const u8* pDat
 void __a1_3e_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatusEx* pStatus = (WPADStatusEx*)p->rxBufs[p->rxBufIndex];
+    u8* pBuffer = (u8*)pStatus;
+    int i;
     BOOL enabled;
 
     if (!_recv_3e[port] && !_recv_3f[port]) {
-        __clearStatus(pStatus);
+        for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+            pBuffer[i] = 0;
+        }
     }
 
     pStatus->button = __getButton(pReport);
@@ -1313,7 +1347,7 @@ void __a1_3e_data_type(u8 port, u8* pReport) {
     pStatus->dev = p->devType;
     p->wpInfo.nearempty = FALSE;
 
-    pStatus->accX = __joinBits(pReport[3] << 2, pReport[RPT_BTN0] >> 6 & 2) -
+    pStatus->accX = __joinBits(pReport[3] << 2, (s16)((pReport[RPT_BTN0] >> 7 & 1) << 1)) -
                     p->devConfig.accX0g;
     pStatus->accZ |= (s16)(((s16)(pReport[RPT_BTN1] << 3) & ~0xFF) |
                            (pReport[RPT_BTN0] << 1 & 0xC0));
@@ -1338,10 +1372,14 @@ void __a1_3e_data_type(u8 port, u8* pReport) {
 void __a1_3f_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatusEx* pStatus = (WPADStatusEx*)p->rxBufs[p->rxBufIndex];
+    u8* pBuffer = (u8*)pStatus;
+    int i;
     BOOL enabled;
 
     if (!_recv_3e[port] && !_recv_3f[port]) {
-        __clearStatus(pStatus);
+        for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+            pBuffer[i] = 0;
+        }
     }
 
     pStatus->button = __getButton(pReport);
@@ -1357,7 +1395,7 @@ void __a1_3f_data_type(u8 port, u8* pReport) {
     pStatus->dev = p->devType;
     p->wpInfo.nearempty = FALSE;
 
-    pStatus->accY = __joinBits(pReport[3] << 2, pReport[RPT_BTN0] >> 6 & 2) -
+    pStatus->accY = __joinBits(pReport[3] << 2, (s16)((pReport[RPT_BTN0] >> 7 & 1) << 1)) -
                     p->devConfig.accY0g;
     pStatus->accZ |= (s16)((pReport[RPT_BTN1] >> 1 & 0x30) |
                            (pReport[RPT_BTN0] >> 3 & 0x0C));
