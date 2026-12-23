@@ -1354,7 +1354,7 @@ config.libs = [
         "cflags": cflags_rp_pch,
         "progress_category": "audio",  # str | List[str]
         "objects": [
-            Object(NonMatching, "Pack/RPAudio/RPSndAudioMgr.cpp"),
+            Object(Matching, "Pack/RPAudio/RPSndAudioMgr.cpp"),
             Object(MatchingFor("RSPE01_01"), "Pack/RPAudio/RPSndSpeakerMgr.cpp"),
             Object(Matching, "Pack/RPAudio/RPSndObject.cpp"),
             Object(Matching, "Pack/RPAudio/RPSndUtility.cpp"),
