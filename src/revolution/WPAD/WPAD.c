@@ -15,6 +15,11 @@
 
 RVL_LIB_VERSION(WPAD, "May 17 2007", "01:52:03", "0x4199_60831");
 
+// REVIEW: Stand-in for data that nothing in the game uses. The original .bss is
+// 0x48 bytes longer, after _wpd. The linker keeps it because WPADiInitSub refers
+// to the whole section. The name, the type and the number of objects are guesses.
+u8 _wpadUnusedBss[0x48];
+
 WPADCB _wpd[WPAD_MAX_CONTROLLERS];
 WPADCB* _wpdcb[WPAD_MAX_CONTROLLERS];
 
