@@ -164,6 +164,7 @@ static inline f32 CalcFrame(const AnimCurveHeader* pHeader, u32 tick, u32 life,
 static inline u16 CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
                                u32 life, u32* pLoop, bool* pTurned) {
     u16 frame;
+    int last;
 
     if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_INFLOOP) &&
         pHeader->loopCount <= 1) {
@@ -192,7 +193,7 @@ static inline u16 CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
                 frame = tick - *pLoop * pHeader->frameLength;
             }
         } else {
-            int last = pHeader->frameLength - 1;
+            last = pHeader->frameLength - 1;
             *pLoop = tick / last;
 
             if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_INFLOOP) &&
@@ -239,7 +240,7 @@ static inline u16 CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
             frame = static_cast<f32>(tick) * speed -
                     static_cast<f32>(*pLoop * pHeader->frameLength);
         } else {
-            int last = pHeader->frameLength - 1;
+            last = pHeader->frameLength - 1;
 
             f32 speed = (1.0f + static_cast<f32>(last) *
                                     static_cast<f32>(pHeader->loopCount)) /
@@ -1314,7 +1315,7 @@ void createChild(u8* pKeyData, u16 seed, AnimCurveHeader* pHeader,
         } mix;
 
         mix.value = seed * 0x3F81F635 + pHeader->randomSeed * 0x30A74193 +
-                    0x4BF53 + (loop * 0x7B929 + idx * 0x371097E7);
+                    loop * 0x7B929 + idx * 0x371097E7 + 0x4BF53;
 
         mix.bytes[2] ^= mix.bytes[3];
         mix.bytes[1] ^= mix.bytes[2];
