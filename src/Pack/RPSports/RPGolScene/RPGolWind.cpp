@@ -124,8 +124,7 @@ void RPGolWind::CalcModel() {
 }
 
 void RPGolWind::GetVelocity(RPGolVec3* pOut, f32 height) {
-    f32 speed =
-        RPGolUtlInline::MapBias(0.6f, mSpeed, 0.0f, 15.0f, 0.0f, 15.0f);
+    f32 speed = RPGolUtlInline::MapBias(0.6f, 0.0f, 15.0f, 0.0f, 15.0f, mSpeed);
 
     height -= RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mBallPos.y;
     speed *= fn_8029683C(RPGolUtlInline::Map(0.1f, 1.0f, 0.0f, 300.0f, height),

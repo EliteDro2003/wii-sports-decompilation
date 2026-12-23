@@ -160,10 +160,10 @@ void RPGolCameraPursuit::Calc() {
     if (mIsApproach) {
         mMoveSpeed = -mMoveRate;
         mPinSpeed = -mPinRate;
-        f32 moveRate = RPGolUtlInline::MapBias(0.6f, dist, mStartPinDist, 10.0f,
-                                               0.0f, max);
-        f32 pinRate = RPGolUtlInline::MapBias(0.2f, dist, mStartPinDist, 10.0f,
-                                              0.0f, max);
+        f32 moveRate = RPGolUtlInline::MapBias(0.6f, 0.0f, max, mStartPinDist,
+                                               10.0f, dist);
+        f32 pinRate = RPGolUtlInline::MapBias(0.2f, 0.0f, max, mStartPinDist,
+                                              10.0f, dist);
         mMoveRate = RPGolUtlInline::Clamp(moveRate, 0.0f, max);
         mPinRate = RPGolUtlInline::Clamp(pinRate, 0.0f, max);
         mMoveSpeed += moveRate;

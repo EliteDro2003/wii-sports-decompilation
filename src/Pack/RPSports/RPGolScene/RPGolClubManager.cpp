@@ -718,7 +718,7 @@ f32 RPGolClubManager::ToShotPower(f32 power, u16 attr) {
 static inline f32 MapBiasClamp(f32 bias, f32 x, f32 inMax, f32 outMin,
                                f32 outMax) {
     return RPGolUtlInline::Clamp(
-        RPGolUtlInline::MapBias(bias, x, 0.0f, inMax, outMin, outMax), outMin,
+        RPGolUtlInline::MapBias(bias, outMin, outMax, 0.0f, inMax, x), outMin,
         outMax);
 }
 

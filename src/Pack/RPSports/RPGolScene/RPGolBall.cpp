@@ -831,7 +831,7 @@ void RPGolBall::fn_802988E0(BOOL last) {
         f32 impact = -dot;
         nw4r::math::VEC3Scale(&along, &normal, dot);
         f32 friction = RPGolUtlInline::Clamp(
-            RPGolUtlInline::MapBias(0.3f, impact, 0.5f, 0.0f, 0.001f, 0.3f),
+            RPGolUtlInline::MapBias(0.3f, 0.001f, 0.3f, 0.5f, 0.0f, impact),
             0.001f, 0.3f);
         fn_80298A44(normal, TRUE, depth, 0.7f, friction);
     }

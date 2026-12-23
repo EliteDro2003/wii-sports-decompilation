@@ -437,7 +437,7 @@ f32 RPGolCameraPlace::GetNearRate() const {
     f32 dist = 1.0f + Dist(rBallPos, rPinPos);
     dist += 0.0f * Len(RPGolVec2(mTargetVel.x, mTargetVel.z));
     return RPGolUtlInline::Clamp(
-        RPGolUtlInline::MapBias(0.15f, dist, 300.0f, 5.0f, 0.0f, 1.0f), 0.0f,
+        RPGolUtlInline::MapBias(0.15f, 0.0f, 1.0f, 300.0f, 5.0f, dist), 0.0f,
         1.0f);
 }
 

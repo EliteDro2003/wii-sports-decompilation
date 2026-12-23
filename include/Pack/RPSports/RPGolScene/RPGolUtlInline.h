@@ -52,11 +52,23 @@ public:
      *
      * @param bias Shape of the curve
      */
-    static f32 MapBias(f32 bias, f32 x, f32 inMin, f32 inMax, f32 outMin,
-                       f32 outMax) {
+    static f32 MapBias(f32 bias, f32 outMin, f32 outMax, f32 inMin, f32 inMax,
+                       f32 x) {
         return outMin + (outMax - outMin) *
                             RPGolMathTrig::fn_802A3CF4(
                                 bias, (x - inMin) / (inMax - inMin));
+    }
+
+    /**
+     * @brief Maps a value from one range to another along a bias curve, and
+     * limits the result
+     *
+     * @param bias Shape of the curve
+     */
+    static f32 MapBiasClamp(f32 bias, f32 outMin, f32 outMax, f32 inMin,
+                            f32 inMax, f32 x) {
+        return Clamp(MapBias(bias, outMin, outMax, inMin, inMax, x), outMin,
+                     outMax);
     }
 
     /**
@@ -64,8 +76,8 @@ public:
      *
      * @param bias Shape of the curve
      */
-    static f32 MapBiasInv(f32 bias, f32 x, f32 inMin, f32 inMax, f32 outMin,
-                          f32 outMax) {
+    static f32 MapBiasInv(f32 bias, f32 outMin, f32 outMax, f32 inMin,
+                          f32 inMax, f32 x) {
         return outMin + (outMax - outMin) *
                             RPGolMathTrig::fn_802A3BF4(
                                 bias, (x - inMin) / (inMax - inMin));

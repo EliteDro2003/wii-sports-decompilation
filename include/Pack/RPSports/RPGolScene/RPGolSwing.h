@@ -114,8 +114,9 @@ private:
     void CalcGauge();
     inline void CalcRate();
     inline void CalcGaugeEnd();
-    // NOTE: These two have no symbols, because they are inlined. The order of the
-    // constants shows where they are in the source.
+    // NOTE: These three have no symbols, because they are inlined. The order of
+    // the constants shows where they are in the source.
+    void CalcSpeed(const EGG::CoreStatus* pStatus);
     void CalcUpSwing(const RPGolVec3& rAccel);
     void CalcReturn(f32* pRate);
 
