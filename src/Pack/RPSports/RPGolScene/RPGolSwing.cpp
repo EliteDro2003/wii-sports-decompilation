@@ -500,8 +500,6 @@ BOOL RPGolSwing::CalcStatus(const EGG::CoreStatus* pStatus, f32* pRate) {
     return shot;
 }
 
-// NOTE: Does not match yet. Registers after the clamp of mAngleSpeed and in the
-// final blend differ.
 void RPGolSwing::CalcReady(f32* pRate) {
     u16 attr = GetPlayer()->mGroundAttr;
 
@@ -540,12 +538,12 @@ void RPGolSwing::CalcReady(f32* pRate) {
     mAngleSpeed += unk194;
     mAngleSpeed = RPGolUtlInline::Clamp(mAngleSpeed, -0.06f, 0.12f);
     unk194 *= 0.99f;
-    unk19C *= RPGolUtlInline::Clamp(mAccelDiff * (0.999f - 0.99f) + 0.99f,
-                                    0.99f, 0.999f);
+    unk19C *= RPGolUtlInline::Clamp(Lerp(0.99f, 0.999f, mAccelDiff), 0.99f,
+                                    0.999f);
 
-    f32 rate = 0.006f * RPGolMathTrig::fn_802A3CF4(0.3f, 1.0f - unk19C);
-    mAngleSpeed = (rate * (mPostureAngle - mAngle) + mAngleSpeed) *
-                  (unk19C * (0.99f - 0.9f) + 0.9f);
+    f32 rate = RPGolMathTrig::fn_802A3CF4(0.3f, 1.0f - unk19C);
+    mAngleSpeed += 0.006f * rate * (mPostureAngle - mAngle);
+    mAngleSpeed *= Lerp(0.9f, 0.99f, unk19C);
     if (mAngle + mAngleSpeed < mAngleMax || mAngleSpeed < 0.0f) {
         mAngle += mAngleSpeed;
     }
