@@ -1695,7 +1695,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolCameraDemo.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolTarget.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolCup.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolSound.cpp"),
+            Object(Matching, "Pack/RPSports/RPGolScene/RPGolSound.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolEffect.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolCameraTilt.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolCameraStatic.cpp"),
