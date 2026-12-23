@@ -1024,7 +1024,7 @@ config.libs = [
             Object(Matching, "revolution/IPC/memory.c"),
             Object(Matching, "revolution/IPC/ipcProfile.c"),
             Object(Matching, "revolution/MEM/mem_heapCommon.c"),
-            Object(NonMatching, "revolution/MEM/mem_expHeap.c"),
+            Object(Matching, "revolution/MEM/mem_expHeap.c"),
             Object(Matching, "revolution/MEM/mem_frameHeap.c"),
             Object(Matching, "revolution/MEM/mem_allocator.c"),
             Object(Matching, "revolution/MEM/mem_list.c"),
