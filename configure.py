@@ -1443,7 +1443,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsBuildTimeViewer.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsBodyManager.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPackBootScene.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsPlayerSelectScene.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPlayerSelectScene.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsMenuBgModel.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsKokeshiHead.cpp"),
