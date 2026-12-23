@@ -57,7 +57,7 @@ public:
      *
      * @param isLeft Whether the player is left-handed
      */
-    void Reset(bool isLeft);
+    void Reset(u8 hand);
     void OnChangeClub();
     /**
      * @brief Starts the practice mode
@@ -163,7 +163,7 @@ public:
     int mStopCount;       // at 0x94
     f32 mSpeedDiff;       // at 0x98
     RPGolRing<nw4r::math::VEC2> mAccels; // at 0x9C
-    bool mIsLeft;         // at 0xA8
+    u8 mIsLeft;           // at 0xA8, RPSportsPlayerData::EHand
     f32 unkAC;            // at 0xAC
     f32 unkB0;            // at 0xB0
     f32 unkB4;            // at 0xB4

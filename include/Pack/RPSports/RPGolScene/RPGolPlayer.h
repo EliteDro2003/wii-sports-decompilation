@@ -202,11 +202,26 @@ public:
 private:
     void HoldAmbientSe();
     void PlaySe(int se);
+    /**
+     * @brief Tests whether the sound of a result has been requested
+     */
+    BOOL IsResultSe() const {
+        return mSeState[4] != 0 || mSeState[5] != 0;
+    }
 
     void SetupStance(BOOL retry);
     void CalcStance(BOOL force);
     void FindStance(RPGolVec3* pBallPos) const;
     void SetStance(const RPGolVec3& rBallPos, BOOL force);
+
+    // NOTE: No symbols, because these are inlined
+    inline RPGolVec2 GetStanceDir() const;
+    inline BOOL FindFoot(const RPGolVec3& rBallPos, RPGolVec3* pFoot,
+                         RPGolVec3* pNormal, f32* pAngle) const;
+    inline void UpdateSideDir();
+    inline void AimAt(const RPGolVec3& rDir);
+    inline void AimAtPin(BOOL noError);
+    inline f32 CalcStanceRate(f32 dist) const;
 
 public:
     int mSeState[8];                 // at 0x4, 2 is requested, 3 is started
@@ -231,7 +246,7 @@ public:
     f32 unk74;                 // at 0x74
     int mScore;                // at 0x78, strokes on the current hole
     int unk7C;                 // at 0x7C
-    bool unk80;                // at 0x80, selects the first model of the clubs
+    u8 unk80;                  // at 0x80, RPSportsPlayerData::EHand
     int mChannel;              // at 0x84
     RPGolBall* mpBall;         // at 0x88
     RPGolSwing* mpSwing;       // at 0x8C

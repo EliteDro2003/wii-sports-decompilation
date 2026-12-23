@@ -171,8 +171,8 @@ void RPGolSwing::InitParam() {
     mAngleHalf = 0.5f * mAngleRange;
 }
 
-void RPGolSwing::Reset(bool isLeft) {
-    mIsLeft = isLeft;
+void RPGolSwing::Reset(u8 hand) {
+    mIsLeft = hand;
     ResetAll();
 }
 
