@@ -61,9 +61,9 @@ public:
     /**
      * @brief Moves the course objects to the start of a shot
      *
-     * @param player Player that takes the shot
+     * @param retry Whether the last shot does not count
      */
-    void SetupShot(int player);
+    void SetupShot(BOOL retry);
 
     /**
      * @brief Draws the flare of the sun
