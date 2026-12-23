@@ -565,7 +565,7 @@ static wchar_t* double2hex(long double num, wchar_t* buffer, PrintFormat f) {
     PrintFormat expFormat;
     decform form;
     decimal d;
-    char point = *__lconv.decimal_point;
+    wchar_t point = (u8)*__lconv.decimal_point;
     wchar_t* p;
     u8* bytes;
     int exponent;
@@ -912,7 +912,8 @@ static wchar_t* float2str(long double num, wchar_t* buffer, PrintFormat f) {
         *--p = sign;
         *--p = f.conversion;
 
-        if (result + BUFFER_SIZE - p + f.precision > MAX_LENGTH) {
+        // A bug: this counts from the wrong end of the text
+        if (result - p + f.precision > MAX_LENGTH) {
             return NULL;
         }
 
@@ -1375,9 +1376,10 @@ void* __wStringWrite(void* arg, const wchar_t* str, size_t len) {
     __wOutStr* out = (__wOutStr*)arg;
     size_t n = out->len + len <= out->max_len ? len : out->max_len - out->len;
 
-    wmemcpy(out->str + out->len, str, n);
+    void* end = wmemcpy(out->str + out->len, str, n);
+
     out->len += n;
-    return (void*)1;
+    return end;
 }
 
 int swprintf(wchar_t* str, size_t size, const wchar_t* format, ...) {
@@ -1393,15 +1395,13 @@ int swprintf(wchar_t* str, size_t size, const wchar_t* format, ...) {
 
     len = __wpformatter(__wStringWrite, &out, format, args);
 
-    if (len < 0) {
-        return len;
-    }
-
-    if ((size_t)len < size) {
-        str[len] = L'\0';
-    } else {
-        str[size - 1] = L'\0';
-        return -1;
+    if (len >= 0) {
+        if ((size_t)len < size) {
+            str[len] = L'\0';
+        } else {
+            str[size - 1] = L'\0';
+            len = -1;
+        }
     }
 
     return len;
