@@ -26,6 +26,11 @@ public:
         mBlendMode = mode;
     }
 
+    // NOTE: Name is a guess (DrawPathBloom).
+    void setColor(const GXColor& rColor) {
+        mColor = rColor;
+    }
+
 private:
     GXColor mColor; // at 0x20
     f32 mIntensity; // at 0x24

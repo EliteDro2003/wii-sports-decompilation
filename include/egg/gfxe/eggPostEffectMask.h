@@ -18,7 +18,10 @@ public:
     virtual void reset();               // at 0x14
     virtual void setMaterialInternal(); // at 0x18
 
-    // NOTE: Names are guesses (DrawPathDOF).
+    // NOTE: Names are guesses (DrawPathDOF, DrawPathBloom).
+    void setColor(const GXColor& rColor) {
+        mColor = rColor;
+    }
     void setUnk20(u32 value) {
         unk20 = value;
     }

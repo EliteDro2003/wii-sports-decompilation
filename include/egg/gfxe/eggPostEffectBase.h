@@ -57,6 +57,12 @@ public:
         mBlendMode = mode;
     }
 
+    // NOTE: Name is a guess (DrawPathBloom).
+    void setScale(f32 x, f32 y) {
+        mScaleX = x;
+        mScaleY = y;
+    }
+
     CapTexture* getCapTexture() const {
         return mpCapTexture;
     }
