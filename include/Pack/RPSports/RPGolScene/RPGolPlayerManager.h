@@ -40,6 +40,9 @@ public:
     RPGolPlayer* GetCurrentPlayer() const {
         return mpCurrentPlayer;
     }
+    int GetScore(int player) const {
+        return mPlayers[player].mScore;
+    }
 
 private:
     virtual ~RPGolPlayerManager(); // at 0x8
