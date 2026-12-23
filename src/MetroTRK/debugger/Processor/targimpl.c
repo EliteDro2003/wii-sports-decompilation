@@ -454,10 +454,10 @@ DSError TRKTargetAccessMemory(void* data, u32 addr, size_t* size,
             TRK_ppc_memcpy(data, target, *size, msr, targetMsr);
         } else {
             TRK_ppc_memcpy(target, data, *size, targetMsr, msr);
-            TRK_flush_cache(target, *size);
+            TRK_flush_cache((u32)target, *size);
 
             if ((void*)addr != target) {
-                TRK_flush_cache((void*)addr, *size);
+                TRK_flush_cache(addr, *size);
             }
         }
     }
@@ -529,7 +529,7 @@ static DSError TRKAccessSpecialReg(void* value, u32 spr, BOOL read) {
 
     code[CODE_LENGTH - 1] = INST_BLR;
 
-    TRK_flush_cache(code, sizeof(code));
+    TRK_flush_cache((u32)code, sizeof(code));
     ((TRKCodeFunc)code)(value, &TRKvalue128_temp);
     return kNoError;
 }
@@ -541,7 +541,7 @@ static DSError TRKAccessPairedReg(void* value, u32 reg, BOOL read) {
     code[0] = read ? INST_PSQ_ST(reg, 3) : INST_PSQ_L(reg, 3);
     code[CODE_LENGTH - 1] = INST_BLR;
 
-    TRK_flush_cache(code, sizeof(code));
+    TRK_flush_cache((u32)code, sizeof(code));
     ((TRKCodeFunc)code)(value, &TRKvalue128_temp);
     return kNoError;
 }
@@ -555,7 +555,7 @@ static DSError TRKAccessFloatReg(u64* value, u32 reg, BOOL read) {
         code[0] = read ? INST_STFD(reg, 3) : INST_LFD(reg, 3);
         code[CODE_LENGTH - 1] = INST_BLR;
 
-        TRK_flush_cache(code, sizeof(code));
+        TRK_flush_cache((u32)code, sizeof(code));
         ((TRKCodeFunc)code)(value, &TRKvalue128_temp);
     } else if (reg == 32) {
         if (read) {
@@ -926,7 +926,7 @@ DSError TRKTargetSupportRequest(void) {
         gTRKCPUState.def.gpr[3] = ioResult;
 
         if (command == kDSReadFile) {
-            TRK_flush_cache((void*)gTRKCPUState.def.gpr[6], *count);
+            TRK_flush_cache(gTRKCPUState.def.gpr[6], *count);
         }
     }
 

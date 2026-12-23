@@ -48,7 +48,7 @@ void __TRK_copy_vectors(void) {
             void* dst = (void*)TRKTargetTranslate(offset);
 
             TRK_memcpy(dst, gTRKInterruptVectorTable + offset, 0x100);
-            TRK_flush_cache(dst, 0x100);
+            TRK_flush_cache((u32)dst, 0x100);
         }
     }
 }

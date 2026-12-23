@@ -1,6 +1,6 @@
 #include <MetroTRK.h>
 
-asm void TRK_flush_cache(register void* addr, register size_t size) {
+asm void TRK_flush_cache(register u32 addr, register size_t size) {
     // clang-format off
     nofralloc
 

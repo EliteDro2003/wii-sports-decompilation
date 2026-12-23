@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-void TRK_flush_cache(void* addr, size_t size);
+void TRK_flush_cache(u32 addr, size_t size);
 
 #ifdef __cplusplus
 }
