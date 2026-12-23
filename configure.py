@@ -891,7 +891,7 @@ config.libs = [
         "cflags": cflags_msl,
         "progress_category": "sdk",  # str | List[str]
         "objects": [
-            Object(NonMatching, "MSL/alloc.c"),
+            Object(Matching, "MSL/alloc.c"),
             Object(Matching, "MSL/ansi_files.c"),
             Object(Matching, "MSL/ansi_fp.c"),
             Object(Matching, "MSL/arith.c"),
