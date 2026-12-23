@@ -11,6 +11,8 @@
 //! @{
 
 // Forward declarations
+class RPBsbBall;
+class RPBsbCtrl;
 class RPBsbModelAnm;
 class RPBsbSound3DActor;
 class RPBsbSoundActor;
@@ -32,7 +34,7 @@ public:
     virtual void LoadResource(); // at 0x24
     virtual void VF_0x28();      // at 0x28
     virtual void Reset();        // at 0x2C
-    virtual void VF_0x30();      // at 0x30
+    virtual void Move(f32 step); // at 0x30
     virtual void VF_0x34();      // at 0x34
     /**
      * @brief Hides the models that are outside of the view
@@ -42,6 +44,13 @@ public:
     virtual void VF_0x40();  // at 0x40
 
     void SetSide(int side);
+    void SetCtrl(RPBsbCtrl* pCtrl);
+    void SetTeam(int team, int channel);
+    /**
+     * @brief Sets the hand from the data of the CPU player
+     */
+    void InitCpuHand();
+    void Draw();
 
     void SetMtx(const EGG::Matrix34f& rMtx) {
         mMtx = rMtx;
@@ -56,8 +65,8 @@ public:
     RPSportsFaceChanger* mpFaceChanger;    // at 0x44
     RPBsbModelAnm* mpModelAnm;             // at 0x48
     void* unk4C;                           // at 0x4C
-    void* unk50;                           // at 0x50
-    void* unk54;                           // at 0x54
+    RPBsbCtrl* mpCtrl;                     // at 0x50
+    RPBsbBall* mpBall;                     // at 0x54
     void* unk58;                           // at 0x58
     RPBsbSound3DActor* mpSound3D;          // at 0x5C
     RPBsbSoundActor* mpSound;              // at 0x60
@@ -70,7 +79,7 @@ public:
     nw4r::math::VEC3 unkDC;                // at 0xDC
     nw4r::math::VEC3 unkE8;                // at 0xE8
     bool unkF4;                            // at 0xF4
-    bool mIsLeftHanded;                    // at 0xF5
+    u8 mIsLeftHanded;                      // at 0xF5
     bool unkF6;                            // at 0xF6
     u8 unkF7;                              // at 0xF7
     int unkF8;                             // at 0xF8

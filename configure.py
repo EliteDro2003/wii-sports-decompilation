@@ -1604,7 +1604,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbCameraData.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbKCol.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbModelAnm.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbSequenceHomerun.cpp"),
+            Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbSequenceHomerun.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbSequenceBase.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbSound3DActor.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbSoundActor.cpp"),
@@ -1635,7 +1635,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbLytGameResult.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbLytPlayerInfo.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbLytGuide.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbLytPitchGuide.cpp"),
+            Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbLytPitchGuide.cpp"),
         ],
     },
     {

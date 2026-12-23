@@ -10,6 +10,8 @@
 //! @{
 
 // Forward declarations
+class RPBsbAvatar;
+class RPBsbBall;
 class RPBsbSoundActor;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
@@ -38,6 +40,34 @@ public:
      * @brief Gets where the batter stands
      */
     nw4r::math::VEC3 GetBatterPos(int team) const;
+    RPUtlVec3 GetPitchPos(int no);
+    /**
+     * @brief Gets where a batter stands
+     *
+     * @param side 0 = right-handed, 1 = left-handed
+     */
+    RPUtlVec3 GetBatPos(int side);
+    RPUtlVec3 GetHomePos();
+
+    /**
+     * @brief Bounces a ball off the stadium
+     */
+    BOOL CheckBall(Result* pResult, RPBsbBall* pBall);
+    /**
+     * @brief Tests whether a ball flies within an angle around the center
+     *
+     * @param angle Angle in degrees
+     */
+    BOOL IsInAngle(RPBsbBall* pBall, f32 angle);
+    /**
+     * @brief Tests whether a position is behind the home base
+     */
+    bool IsBehindHome(const nw4r::math::VEC3& rPos);
+    BOOL IsFoulGround(const nw4r::math::VEC3& rPos);
+    BOOL IsFoulFly(const nw4r::math::VEC3& rPos);
+
+    void SetBatterShadow(RPBsbAvatar* pBatter);
+    void SetPitcherShadow(RPBsbAvatar* pPitcher);
 
 public:
     nw4r::math::VEC3 mScale;       // at 0x10
