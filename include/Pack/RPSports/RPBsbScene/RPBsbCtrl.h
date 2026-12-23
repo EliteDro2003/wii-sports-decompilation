@@ -96,6 +96,10 @@ public:
      * @param progress From 0 to 1
      */
     void SelectPitchRenzoku(f32 progress);
+    /**
+     * @brief Chooses the next pitch of the batting practice
+     */
+    void SelectPitchUchiwake();
 
 private:
     char UNK_0x40[0x88 - 0x40];
