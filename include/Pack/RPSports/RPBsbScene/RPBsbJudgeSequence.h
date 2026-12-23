@@ -113,14 +113,7 @@ private:
 
         virtual BOOL VF_0x18(); // at 0x18
 
-        void Start() {
-            mStep = 0;
-            mTimer = 0.0f;
-
-            if (!IsRegistered()) {
-                Insert(0x4000, NULL);
-            }
-        }
+        void Start();
 
     private:
         int mStep;     // at 0x14
