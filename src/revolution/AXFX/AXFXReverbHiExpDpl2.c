@@ -42,10 +42,7 @@ static u32 __FilterSizeTable[FUSED_MODE_MAX]
                                 {1823, 2357, 2693, 571, 179, 47, 73, 67, 71},
 };
 
-// NOTE: Not matching yet. Only the instruction order in the prologue differs:
-// the original creates the stack frame first. Tried: declaration order, other
-// loops, sums split into locals.
-u32 AXFXReverbHiExpGetMemSizeDpl2(const AXFX_REVERBHI_EXP_DPL2* fx) {
+u32 AXFXReverbHiExpGetMemSizeDpl2(AXFX_REVERBHI_EXP_DPL2* fx) {
     u32 num;
 
     num = __EarlySizeTable[EARLY_MODE_MAX - 1][EARLY_TAPS - 1];
