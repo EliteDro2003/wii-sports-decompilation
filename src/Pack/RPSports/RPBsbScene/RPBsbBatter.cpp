@@ -985,7 +985,9 @@ void RPBsbBatter::CalcWatch() {
 }
 
 // TODO: The order of three loads and stores differs in the first SetNext, see
-// SetSwingTarget. Calling Set with the last target gives the same code.
+// SetSwingTarget. Calling Set with the last target gives the same code. File
+// scope speeds, const speeds, reference parameters and a SetNext without the
+// time parameter did not help.
 void RPBsbBatter::EnterReturn() {
     static f32 sAxisSpeed = 0.1f;
     static f32 sAngleSpeed = 0.05f;
@@ -1537,7 +1539,8 @@ void RPBsbBatter::CalcHeadMtx(EGG::Matrix34f* pOut) {
 
 // TODO: The original copies the position one component at a time. Ours loads all
 // three first. References, pointers, the EGG accessors, casts and constructors
-// did not help.
+// did not help. Loops, setters, non-const matrices and helpers that return the
+// column did not either.
 void RPBsbBatter::GetBatEnds(const nw4r::math::MTX34& rMtx, RPUtlVec3* pGrip,
                              RPUtlVec3* pTip) {
     RPUtlVec3 pos;
@@ -1630,7 +1633,7 @@ RPUtlVec3 RPBsbBatter::GetBatAxis() {
 
 // TODO: The original loads 0.0f before sSpeed for both Set calls. Other orders
 // of the arguments and stores, locals, references and a nested helper did not
-// give that order.
+// give that order. With sSpeed at file scope it loads even earlier.
 void RPBsbBatter::SetSwingTarget(const RPUtlVec3& rPos) {
     static f32 sSpeed = 0.2f;
 

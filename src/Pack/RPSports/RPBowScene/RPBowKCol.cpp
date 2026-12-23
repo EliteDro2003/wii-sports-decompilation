@@ -627,7 +627,8 @@ hit:
     return TRUE;
 }
 
-// TODO: The code is equal; the float registers differ.
+// TODO: The code is equal; the float registers differ. Tried: the order of the
+// locals, the operand order, references and getters in KclDot, locals for rel.
 /**
  * @brief Tests a sphere against a prism given by its vectors
  */
