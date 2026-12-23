@@ -2593,14 +2593,14 @@ revolution/BTE/stack/l2cap/l2c_utils.c:
 	.data       start:0x803B4620 end:0x803B4708
 	.sdata      start:0x804BD940 end:0x804BD950
 
-revolution/BTE/stack/rfcomm/port_api.o:
+revolution/BTE/stack/rfcomm/port_api.c:
 	.text       start:0x8012CF20 end:0x8012CF70
 
 revolution/BTE/stack/rfcomm/port_rfc.c:
 	.text       start:0x8012CF70 end:0x8012E36C
 	.data       start:0x803B4708 end:0x803B4A38
 
-revolution/BTE/stack/rfcomm/port_utils.o:
+revolution/BTE/stack/rfcomm/port_utils.c:
 	.text       start:0x8012E36C end:0x8012E944
 	.data       start:0x803B4A38 end:0x803B4B80
 
