@@ -75,9 +75,11 @@ static inline f32 CalcFrame(const AnimCurveHeader* pHeader, u32 tick, u32 life,
                pHeader->loopCount <= 1) {
 
         if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_FITTING)) {
-            iframe = tick >= pHeader->frameLength - 1
-                         ? pHeader->frameLength - 1
-                         : tick;
+            iframe = tick;
+            if (tick >= pHeader->frameLength - 1) {
+                iframe = pHeader->frameLength - 1;
+            }
+
             frame = iframe;
         } else {
             frame = static_cast<f32>(tick) *
@@ -107,7 +109,11 @@ static inline f32 CalcFrame(const AnimCurveHeader* pHeader, u32 tick, u32 life,
             if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_INFLOOP) &&
                 loop >= pHeader->loopCount) {
 
-                iframe = pHeader->loopCount % 2 == 0 ? 0 : last;
+                if (pHeader->loopCount % 2 == 0) {
+                    iframe = 0;
+                } else {
+                    iframe = last;
+                }
                 loop = static_cast<u8>(pHeader->loopCount - 1);
             } else if (loop % 2 == 0) {
                 iframe = tick - loop * last;
@@ -162,7 +168,11 @@ static inline u16 CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
         pHeader->loopCount <= 1) {
 
         if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_FITTING)) {
-            frame = tick >= pHeader->frameLength ? pHeader->frameLength : tick;
+            if (tick >= pHeader->frameLength) {
+                frame = pHeader->frameLength;
+            } else {
+                frame = tick;
+            }
         } else {
             frame = pHeader->frameLength * tick / life;
         }
@@ -230,10 +240,11 @@ static inline u16 CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
         } else {
             int last = pHeader->frameLength - 1;
 
-            u32 total = static_cast<f32>(tick) *
-                        ((1.0f + static_cast<f32>(last) *
-                                     static_cast<f32>(pHeader->loopCount)) /
-                         static_cast<f32>(life));
+            f32 speed = (1.0f + static_cast<f32>(last) *
+                                    static_cast<f32>(pHeader->loopCount)) /
+                        static_cast<f32>(life);
+
+            u32 total = static_cast<f32>(tick) * speed;
 
             *pLoop = total / last;
 
@@ -263,67 +274,72 @@ static inline u16 CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
 #define KEY_FRAME(idx)                                                         \
     reinterpret_cast<const AnimCurveKeyHead*>(pKeys + (idx) * stride)->frame
 
-static inline int FindKeySection(const AnimCurveKey* pKeyTable, int stride,
-                                 u16 iframe, f32 rawFrame, int* pFrame0,
-                                 int* pFrame1, bool* pExact) {
+static inline BOOL FindKeySection(const AnimCurveKey* pKeyTable, int stride,
+                                  u16 iframe, f32 rawFrame, int* pIdx,
+                                  int* pFrame0, int* pFrame1) {
     const u8* pKeys = pKeyTable->datas;
     int frame = iframe;
     int lo = 0;
     int hi = pKeyTable->count - 1;
     int mid = hi / 2;
+    int idx;
+    int frame1;
 
-    *pExact = math::FAbs(static_cast<f32>(frame) - rawFrame) <
-              std::numeric_limits<f32>::epsilon();
-    *pFrame0 = KEY_FRAME(0);
+    BOOL exact = static_cast<f32>(__fabs(static_cast<f32>(frame) - rawFrame)) <
+                 std::numeric_limits<f32>::epsilon();
+    *pFrame0 =
+        reinterpret_cast<const AnimCurveKeyHead*>(pKeyTable->datas)->frame;
 
     if (frame < *pFrame0) {
-        *pExact = true;
-        return 0;
-    }
-
-    if (frame == *pFrame0) {
+        idx = 0;
+        exact = TRUE;
+    } else if (frame == *pFrame0) {
+        idx = 0;
         if (hi == 0) {
-            *pExact = true;
-            return 0;
+            exact = TRUE;
+        } else if (!exact) {
+            frame1 = KEY_FRAME(1);
         }
+    } else {
+        frame1 = KEY_FRAME(hi);
 
-        if (!*pExact) {
-            *pFrame1 = KEY_FRAME(1);
-        }
-        return 0;
-    }
-
-    *pFrame1 = KEY_FRAME(hi);
-    if (*pFrame1 <= frame) {
-        *pExact = true;
-        return hi;
-    }
-
-    int midFrame = KEY_FRAME(mid);
-
-    while (lo < mid) {
-        if (frame == midFrame) {
-            if (!*pExact) {
-                *pFrame0 = midFrame;
-                *pFrame1 = KEY_FRAME(mid + 1);
-            }
-            return mid;
-        }
-
-        if (midFrame < frame) {
-            lo = mid;
-            *pFrame0 = midFrame;
+        if (frame1 <= frame) {
+            idx = hi;
+            exact = TRUE;
         } else {
-            hi = mid;
-            *pFrame1 = midFrame;
-        }
+            int midFrame = KEY_FRAME(mid);
 
-        mid = (lo + hi) / 2;
-        midFrame = KEY_FRAME(mid);
+            while (lo < mid) {
+                if (frame == midFrame) {
+                    idx = mid;
+                    if (!exact) {
+                        *pFrame0 = midFrame;
+                        frame1 = KEY_FRAME(mid + 1);
+                    }
+                    goto end;
+                }
+
+                if (midFrame < frame) {
+                    lo = mid;
+                    *pFrame0 = midFrame;
+                } else {
+                    hi = mid;
+                    frame1 = midFrame;
+                }
+
+                mid = (lo + hi) / 2;
+                midFrame = KEY_FRAME(mid);
+            }
+
+            idx = lo;
+            exact = FALSE;
+        }
     }
 
-    *pExact = false;
-    return lo;
+end:
+    *pIdx = idx;
+    *pFrame1 = frame1;
+    return exact;
 }
 
 static inline int FindKey(const AnimCurveKey* pKeyTable, int stride,
@@ -378,8 +394,8 @@ static inline u32 CalcSeed(u16 seed, u16 curveSeed, u32 loop, u16 idx) {
         u8 bytes[4];
     } mix;
 
-    mix.value = seed * 0x3F81F635 + curveSeed * 0x30A74193 + loop * 0x7B929 +
-                (idx * 0x371097E7 + 0x4BF53);
+    mix.value = seed * 0x3F81F635 + curveSeed * 0x30A74193 +
+                (loop * 0x7B929 + idx * 0x371097E7 + 0x4BF53);
 
     mix.bytes[2] ^= mix.bytes[3];
     mix.bytes[1] ^= mix.bytes[2];
@@ -396,13 +412,15 @@ static inline const u8* GetRandomValue(const AnimCurveRandom* pRange,
                                        const AnimCurveRandomTable* pRandom,
                                        int stride, u8 flag, u16 idx,
                                        u32* pSeed) {
+    const u8* pValue;
+
     if (!(flag & KEY_RANDOM_TABLE)) {
-        return pRange->datas + idx * stride;
+        pValue = pRange->datas + idx * stride;
+    } else {
+        pValue = pRandom->datas + (*pSeed >> 16) % pRandom->count * stride;
+        *pSeed = NextRandom(*pSeed);
     }
 
-    const u8* pValue =
-        pRandom->datas + (*pSeed >> 16) % pRandom->count * stride;
-    *pSeed = NextRandom(*pSeed);
     return pValue;
 }
 
@@ -415,7 +433,7 @@ static inline void CalcLoopSection(const AnimCurveHeader* pHeader,
         ((pHeader->processFlag & AnimCurveHeader::PROC_FLAG_INFLOOP) ||
          pHeader->loopCount > 1)) {
 
-        if (*pLoop0 % 2 == 0 && idx + 1 >= pKeyTable->count - 1 &&
+        if (*pLoop0 % 2 == 0 && idx + 1 >= *reinterpret_cast<const u16*>(pKeyTable) - 1 &&
             ((pHeader->processFlag & AnimCurveHeader::PROC_FLAG_INFLOOP) ||
              *pLoop0 < pHeader->loopCount - 1)) {
             *pLoop1 = *pLoop0 + 1;
@@ -427,8 +445,10 @@ static inline void CalcLoopSection(const AnimCurveHeader* pHeader,
     }
 }
 
-static inline u32 CalcRatioU8(f32 frame, u16 frame0, u16 frame1) {
-    return static_cast<u32>(65536.0f * (frame - frame0)) / (frame1 - frame0);
+static inline u32 CalcRatioU8(f32 frame, int frame0, int frame1) {
+    return static_cast<u32>(65536.0f *
+                            (frame - static_cast<u16>(frame0))) /
+           (static_cast<u16>(frame1) - static_cast<u16>(frame0));
 }
 
 static inline f32 CalcRatioF32(f32 frame, u16 frame0, u16 frame1) {
@@ -502,8 +522,10 @@ static inline f32 InterpolateF32(u8 type, f32 t, f32 a, f32 b) {
 }
 
 static inline int CalcRandomU8(const u8* pValue, u32 random) {
-    int value = pValue[0] + pValue[1] * static_cast<s16>(random >> 16) / 0x8000;
+    return pValue[0] + pValue[1] * static_cast<s16>(random >> 16) / 0x8000;
+}
 
+static inline int ClampU8(int value) {
     if (value < 0) {
         value = 0;
     }
@@ -523,6 +545,20 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     const AnimCurveHeader* pHeader =
         reinterpret_cast<AnimCurveHeader*>(pCmdList);
 
+    u8 enable = pHeader->kindEnable;
+    int num = 8;
+    u8 mask = 0x80;
+
+    for (; mask != 0; mask >>= 1, num--) {
+        if (enable & mask) {
+            break;
+        }
+    }
+
+    if (num == 0) {
+        return;
+    }
+
     const AnimCurveKey* pKeyTable =
         reinterpret_cast<const AnimCurveKey*>(pHeader + 1);
 
@@ -533,19 +569,6 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
         reinterpret_cast<const AnimCurveRandomTable*>(
             reinterpret_cast<const u8*>(pRange) + pHeader->rangeTable);
 
-    int num = 8;
-    u8 mask = 0x80;
-
-    for (; mask != 0; mask >>= 1, num--) {
-        if (pHeader->kindEnable & mask) {
-            break;
-        }
-    }
-
-    if (num == 0) {
-        return;
-    }
-
     int stride = (sizeof(AnimCurveKeyHead) + num + 1) & ~1;
     int rangeStride = num * 2;
 
@@ -553,21 +576,21 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     u32 loop0;
     f32 frame = CalcFrame(pHeader, tick, life, &iframe, &loop0);
 
+    const u8* pKeys = pKeyTable->datas;
+    int idx;
     int frame0;
     int frame1;
-    bool exact;
-    int idx = FindKeySection(pKeyTable, stride, iframe, frame, &frame0,
-                             &frame1, &exact);
-
-    const u8* pKey0 = pKeyTable->datas + idx * stride;
+    BOOL exact = FindKeySection(pKeyTable, stride, iframe, frame, &idx,
+                                &frame0, &frame1);
 
     if (exact) {
+        const u8* pKey0 = pKeys + idx * stride;
         u8 flag0 = reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->random;
         const u8* pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
 
         if (flag0 == 0) {
             for (; mask != 0; mask >>= 1, pTarget++) {
-                if (pHeader->kindEnable & mask) {
+                if (enable & mask) {
                     *pTarget = *pValue0++;
                 }
             }
@@ -581,9 +604,10 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
                            &random0));
 
         for (; mask != 0; mask >>= 1, pTarget++) {
-            if (pHeader->kindEnable & mask) {
+            if (enable & mask) {
                 int value = CalcRandomU8(pRandom0, random0);
                 pRandom0 += 2;
+                value = ClampU8(value);
                 if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
                     random0 = NextRandom(random0);
                 }
@@ -598,22 +622,22 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
 
     u32 ratio = CalcRatioU8(frame, frame0, frame1);
 
-    const u8* pKey1 = pKeyTable->datas + (idx + 1) * stride;
+    const u8* pKey0 = pKeys + idx * stride;
+    const u8* pKey1 = pKeys + (idx + 1) * stride;
 
     u8 flag0 = reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->random;
     const u8* pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
     const u8* pInterp =
         reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->interp;
+    bool isRandom0 = flag0 != 0;
 
     u8 flag1 = reinterpret_cast<const AnimCurveKeyHead*>(pKey1)->random;
     const u8* pValue1 = pKey1 + sizeof(AnimCurveKeyHead);
-
-    bool isRandom0 = flag0 != 0;
     bool isRandom1 = flag1 != 0;
 
     if (!isRandom0 && !isRandom1) {
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
-            if (pHeader->kindEnable & mask) {
+            if (enable & mask) {
                 if (*pValue0 == *pValue1) {
                     *pTarget = *pValue0;
                 } else {
@@ -633,9 +657,10 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
                            &random0));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
-            if (pHeader->kindEnable & mask) {
+            if (enable & mask) {
                 int value0 = CalcRandomU8(pRandom0, random0);
                 pRandom0 += 2;
+                value0 = ClampU8(value0);
                 if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
                     random0 = NextRandom(random0);
                 }
@@ -652,9 +677,10 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
                            &random1));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
-            if (pHeader->kindEnable & mask) {
+            if (enable & mask) {
                 int value1 = CalcRandomU8(pRandom1, random1);
                 pRandom1 += 2;
+                value1 = ClampU8(value1);
                 if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
                     random1 = NextRandom(random1);
                 }
@@ -677,14 +703,16 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
                            &random1));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
-            if (pHeader->kindEnable & mask) {
+            if (enable & mask) {
                 int value0 = CalcRandomU8(pRandom0, random0);
                 pRandom0 += 2;
+                value0 = ClampU8(value0);
                 if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
                     random0 = NextRandom(random0);
                 }
                 int value1 = CalcRandomU8(pRandom1, random1);
                 pRandom1 += 2;
+                value1 = ClampU8(value1);
                 if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
                     random1 = NextRandom(random1);
                 }
@@ -710,6 +738,7 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
         reinterpret_cast<const AnimCurveRandomTable*>(
             reinterpret_cast<const u8*>(pRange) + pHeader->rangeTable);
 
+    u8 enable = pHeader->kindEnable;
     u16 iframe;
     u32 loop0;
     f32 frame = CalcFrame(pHeader, tick, life, &iframe, &loop0);
@@ -718,7 +747,7 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     u8 mask = 0x80;
 
     for (; mask != 0; mask >>= 1, num--) {
-        if (pHeader->kindEnable & mask) {
+        if (enable & mask) {
             break;
         }
     }
@@ -730,15 +759,15 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     int stride = sizeof(AnimCurveKeyHead) + num * sizeof(f32);
     int rangeStride = num * (2 * sizeof(f32));
 
+    const u8* pKeys = pKeyTable->datas;
+    int idx;
     int frame0;
     int frame1;
-    bool exact;
-    int idx = FindKeySection(pKeyTable, stride, iframe, frame, &frame0,
-                             &frame1, &exact);
-
-    const u8* pKey0 = pKeyTable->datas + idx * stride;
+    BOOL exact = FindKeySection(pKeyTable, stride, iframe, frame, &idx,
+                                &frame0, &frame1);
 
     if (exact) {
+        const u8* pKey0 = pKeys + idx * stride;
         u8 flag0 = reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->random;
         const u8* pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
 
@@ -746,7 +775,7 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
             const f32* pValue = reinterpret_cast<const f32*>(pValue0);
 
             for (; mask != 0; mask >>= 1, pValue++, pTarget++) {
-                if (pHeader->kindEnable & mask) {
+                if (enable & mask) {
                     *pTarget = *pValue;
                 }
             }
@@ -760,7 +789,7 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
                            &random0));
 
         for (; mask != 0; mask >>= 1, pTarget++) {
-            if (pHeader->kindEnable & mask) {
+            if (enable & mask) {
                 *pTarget = CalcRandomF32(pRandom0, random0);
                 pRandom0 += 2;
                 if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
@@ -776,17 +805,17 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
     f32 ratio = CalcRatioF32(frame, frame0, frame1);
 
-    const u8* pKey1 = pKeyTable->datas + (idx + 1) * stride;
+    const u8* pKey0 = pKeys + idx * stride;
+    const u8* pKey1 = pKeys + (idx + 1) * stride;
 
     u8 flag0 = reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->random;
     const u8* pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
     const u8* pInterp =
         reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->interp;
+    bool isRandom0 = flag0 != 0;
 
     u8 flag1 = reinterpret_cast<const AnimCurveKeyHead*>(pKey1)->random;
     const u8* pValue1 = pKey1 + sizeof(AnimCurveKeyHead);
-
-    bool isRandom0 = flag0 != 0;
     bool isRandom1 = flag1 != 0;
 
     if (!isRandom0 && !isRandom1) {
@@ -795,10 +824,12 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
         const f32* pFixed1 = reinterpret_cast<const f32*>(pValue1);
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
-            if (pHeader->kindEnable & mask) {
-                f32 value = *pFixed0;
+            if (enable & mask) {
+                f32 value;
 
-                if (*pFixed0 != *pFixed1) {
+                if (*pFixed0 == *pFixed1) {
+                    value = *pFixed0;
+                } else {
                     value = InterpolateF32(*pInterp, ratio, *pFixed0, *pFixed1);
                 }
 
@@ -817,7 +848,7 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
                            &random0));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
-            if (pHeader->kindEnable & mask) {
+            if (enable & mask) {
                 f32 value0 = CalcRandomF32(pRandom0, random0);
                 pRandom0 += 2;
                 if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
@@ -838,7 +869,7 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
                            &random1));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
-            if (pHeader->kindEnable & mask) {
+            if (enable & mask) {
                 f32 value1 = CalcRandomF32(pRandom1, random1);
                 pRandom1 += 2;
                 if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
@@ -863,7 +894,7 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
                            &random1));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
-            if (pHeader->kindEnable & mask) {
+            if (enable & mask) {
                 f32 value0 = CalcRandomF32(pRandom0, random0);
                 pRandom0 += 2;
                 if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
@@ -886,7 +917,7 @@ static inline bool CalcMirror(const AnimCurveRotateRange* pRange,
     bool mirror = false;
 
     if (pRange->mirror) {
-        if (!(*pRandom >> 16 & 1)) {
+        if (!(*pRandom & 0x10000)) {
             mirror = true;
         }
 
@@ -897,14 +928,8 @@ static inline bool CalcMirror(const AnimCurveRotateRange* pRange,
 }
 
 static inline f32 CalcRandomRotate(const AnimCurveRotateRange::Value* pValue,
-                                   u32 random, bool mirror) {
-    f32 value = pValue->base + pValue->range * static_cast<f32>(random >> 16);
-
-    if (mirror) {
-        value = -value;
-    }
-
-    return value;
+                                   u32 random) {
+    return pValue->base + pValue->range * static_cast<f32>(random >> 16);
 }
 
 void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
@@ -926,15 +951,17 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     u32 loop0;
     f32 frame = CalcFrame(pHeader, tick, life, &iframe, &loop0);
 
+    const int stride = sizeof(AnimCurveRotateKey);
+
+    const u8* pKeys = pKeyTable->datas;
+    int idx;
     int frame0;
     int frame1;
-    bool exact;
-    int idx = FindKeySection(pKeyTable, sizeof(AnimCurveRotateKey), iframe, frame, &frame0,
-                             &frame1, &exact);
-
-    const u8* pKey0 = pKeyTable->datas + idx * sizeof(AnimCurveRotateKey);
+    BOOL exact = FindKeySection(pKeyTable, stride, iframe, frame, &idx,
+                                &frame0, &frame1);
 
     if (exact) {
+        const u8* pKey0 = pKeys + idx * sizeof(AnimCurveRotateKey);
         u8 flag0 = reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->random;
         const u8* pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
 
@@ -956,17 +983,26 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
         bool mirror0 = CalcMirror(pRange0, &random0);
 
-        pTarget[0] = CalcRandomRotate(&pRange0->values[0], random0, mirror0);
+        pTarget[0] = CalcRandomRotate(&pRange0->values[0], random0);
+        if (mirror0) {
+            pTarget[0] = -pTarget[0];
+        }
         if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
             random0 = NextRandom(random0);
         }
 
-        pTarget[1] = CalcRandomRotate(&pRange0->values[1], random0, mirror0);
+        pTarget[1] = CalcRandomRotate(&pRange0->values[1], random0);
+        if (mirror0) {
+            pTarget[1] = -pTarget[1];
+        }
         if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_SYNC)) {
             random0 = NextRandom(random0);
         }
 
-        pTarget[2] = CalcRandomRotate(&pRange0->values[2], random0, mirror0);
+        pTarget[2] = CalcRandomRotate(&pRange0->values[2], random0);
+        if (mirror0) {
+            pTarget[2] = -pTarget[2];
+        }
         return;
     }
 
@@ -975,18 +1011,17 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
     f32 ratio = CalcRatioF32(frame, frame0, frame1);
 
-    const u8* pKey1 =
-        pKeyTable->datas + (idx + 1) * sizeof(AnimCurveRotateKey);
+    const u8* pKey0 = pKeys + idx * sizeof(AnimCurveRotateKey);
+    const u8* pKey1 = pKeys + (idx + 1) * sizeof(AnimCurveRotateKey);
 
     u8 flag0 = reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->random;
     const u8* pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
     const u8* pInterp =
         reinterpret_cast<const AnimCurveKeyHead*>(pKey0)->interp;
+    bool isRandom0 = flag0 != 0;
 
     u8 flag1 = reinterpret_cast<const AnimCurveKeyHead*>(pKey1)->random;
     const u8* pValue1 = pKey1 + sizeof(AnimCurveKeyHead);
-
-    bool isRandom0 = flag0 != 0;
     bool isRandom1 = flag1 != 0;
 
     if (!isRandom0 && !isRandom1) {
@@ -994,9 +1029,11 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
         const f32* pFixed1 = reinterpret_cast<const f32*>(pValue1);
 
         for (int i = 0; i < 3; i++) {
-            f32 value = *pFixed0;
+            f32 value;
 
-            if (*pFixed0 != *pFixed1) {
+            if (*pFixed0 == *pFixed1) {
+                value = *pFixed0;
+            } else {
                 value = InterpolateF32(*pInterp, ratio, *pFixed0, *pFixed1);
             }
 
@@ -1020,8 +1057,12 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
         const AnimCurveRotateRange::Value* pRandom0 = pRange0->values;
 
         for (int i = 0; i < 3; i++) {
-            f32 value0 = CalcRandomRotate(pRandom0, random0, mirror0);
+            f32 value0 = CalcRandomRotate(pRandom0, random0);
             pRandom0++;
+
+            if (mirror0) {
+                value0 = -value0;
+            }
 
             *pTarget++ = InterpolateF32(*pInterp, ratio, value0, *pFixed1);
             pInterp++;
@@ -1047,8 +1088,12 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
         const AnimCurveRotateRange::Value* pRandom1 = pRange1->values;
 
         for (int i = 0; i < 3; i++) {
-            f32 value1 = CalcRandomRotate(pRandom1, random1, mirror1);
+            f32 value1 = CalcRandomRotate(pRandom1, random1);
             pRandom1++;
+
+            if (mirror1) {
+                value1 = -value1;
+            }
 
             *pTarget++ = InterpolateF32(*pInterp, ratio, *pFixed0, value1);
             pInterp++;
@@ -1081,11 +1126,19 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
         const AnimCurveRotateRange::Value* pRandom1 = pRange1->values;
 
         for (int i = 0; i < 3; i++) {
-            f32 value0 = CalcRandomRotate(pRandom0, random0, mirror0);
+            f32 value0 = CalcRandomRotate(pRandom0, random0);
             pRandom0++;
 
-            f32 value1 = CalcRandomRotate(pRandom1, random1, mirror1);
+            if (mirror0) {
+                value0 = -value0;
+            }
+
+            f32 value1 = CalcRandomRotate(pRandom1, random1);
             pRandom1++;
+
+            if (mirror1) {
+                value1 = -value1;
+            }
 
             *pTarget++ = InterpolateF32(*pInterp, ratio, value0, value1);
             pInterp++;
@@ -1235,19 +1288,8 @@ void createChild(u8* pKeyData, u16 seed, AnimCurveHeader* pHeader,
     if (pKey->head.random == 0) {
         pValue = &pKey->value;
     } else {
-        u16 idx = *reinterpret_cast<u16*>(&pKey->value);
-
-        union {
-            u32 value;
-            u8 bytes[4];
-        } mix;
-
-        mix.value = seed * 0x3F81F635 + pHeader->randomSeed * 0x30A74193 +
-                    0x4BF53 + (loop * 0x7B929 + idx * 0x371097E7);
-
-        mix.bytes[2] ^= mix.bytes[3];
-        mix.bytes[1] ^= mix.bytes[2];
-        mix.bytes[0] ^= mix.bytes[1];
+        u32 random = CalcSeed(seed, pHeader->randomSeed, loop,
+                              *reinterpret_cast<u16*>(&pKey->value));
 
         // The original leaves the value unset without this flag
         if (pKey->head.random & KEY_RANDOM_TABLE) {
@@ -1256,7 +1298,7 @@ void createChild(u8* pKeyData, u16 seed, AnimCurveHeader* pHeader,
             }
 
             pValue = reinterpret_cast<AnimCurveChildValue*>(pRandom->datas) +
-                     (mix.value >> 16) % pRandom->count;
+                     (random >> 16) % pRandom->count;
         }
     }
 
