@@ -288,6 +288,15 @@ public:
      */
     RPUtlVec3 GetBasePos(int base);
 
+    // NOTE: Name is a guess (RPBsbField).
+    RPUtlVec3 GetVel() {
+        return static_cast<const nw4r::math::VEC3&>(unk164);
+    }
+
+    RPUtlVec3 GetHomePos() {
+        return static_cast<const nw4r::math::VEC3&>(mHomePos);
+    }
+
 public:
     RPUtlVec3 unk164;                 // at 0x164, a velocity
     RPUtlVec3 unk170;                 // at 0x170, an acceleration
