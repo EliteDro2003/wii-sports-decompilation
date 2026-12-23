@@ -6,6 +6,7 @@
  *  2026/12/23:
  *      - Add the sizes that the RVL version uses (RFCOMM)
  *      - Allow MAX_BD_CONNECTIONS to be set
+ *      - Send HCI packets with bte_hcisu_send
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -829,7 +830,12 @@
 extern "C" {
 #endif
 
+#ifdef REVOLUTION
+BT_API extern void bte_hcisu_send (BT_HDR *p_msg, UINT16 event);
+#define bte_main_hci_send(p, e) bte_hcisu_send(p, e)
+#else
 BT_API extern void bte_main_hci_send (BT_HDR *p_msg, UINT16 event);
+#endif
 #if (HCISU_H4_INCLUDED == TRUE)
 BT_API extern void bte_main_lpm_allow_bt_device_sleep(void);
 #endif
