@@ -129,6 +129,20 @@ inline void RPBoxMtxLerp(nw4r::math::MTX34* pOut, f32 ratio,
     pOut->_23 = trans.z;
 }
 
+/**
+ * @brief Keeps a matrix close to another one
+ * @details This function is in the unit of RPBoxSpring.
+ *
+ * @param[in,out] pMtx Matrix
+ * @param pBase Matrix to stay close to
+ * @param maxTilt Most that the Y-axis can tilt, as a sine (negative for no
+ * limit)
+ * @param maxTwist Most turn around the Y-axis, in units of half a circle
+ * (negative for no limit)
+ */
+void RPBoxMtxLimit(nw4r::math::MTX34* pMtx, const nw4r::math::MTX34* pBase,
+                   f32 maxTilt, f32 maxTwist);
+
 //! @}
 
 #endif

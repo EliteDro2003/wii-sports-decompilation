@@ -34,7 +34,9 @@ public:
     f32 unk3C;              // at 0x3C
     f32 unk40;              // at 0x40, how far the boxer leans forwards (guess)
     nw4r::math::VEC3 unk44; // at 0x44
-    char unk50[0x160 - 0x50];
+    char unk50[0x80 - 0x50];
+    nw4r::math::VEC3 mMove; // at 0x80, recent change of the lean, -1 to 1
+    char unk8C[0x160 - 0x8C];
 };
 
 //! @}

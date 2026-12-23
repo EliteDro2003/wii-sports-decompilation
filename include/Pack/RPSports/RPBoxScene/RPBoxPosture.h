@@ -28,13 +28,16 @@ public:
     char unk0[0x4];
     nw4r::math::MTX34 unk4;   // at 0x4
     nw4r::math::MTX34 unk34;  // at 0x34
-    char unk64[0x134 - 0x64];
+    nw4r::math::MTX34 mMoveMtx; // at 0x64
+    char unk94[0x134 - 0x94];
     f32 mBlendRatio;          // at 0x134
     char unk138[0x170 - 0x138];
     int unk170;               // at 0x170
     char unk174[0x20C - 0x174];
     nw4r::math::VEC3 unk20C;  // at 0x20C
-    char unk218[0x278 - 0x218];
+    char unk218[0x260 - 0x218];
+    f32 mStandRatio;          // at 0x260
+    char unk264[0x278 - 0x264];
 };
 
 // TODO: Make these members (RPBoxCameraNormal calls them)
