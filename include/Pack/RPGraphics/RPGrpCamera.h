@@ -171,7 +171,8 @@ public:
     void SetTarget(const nw4r::math::VEC3& rTarget) {
         mTarget = rTarget;
     }
-    // NOTE: These three are guesses (RPGolCameraResult).
+    // NOTE: The names of these three are guesses (RPGolCameraResult,
+    // RPBoxCameraBase).
     void SetTarget(f32 x, f32 y, f32 z) {
         mTarget.x = x;
         mTarget.y = y;
@@ -197,14 +198,6 @@ public:
         mUp.x = x;
         mUp.y = y;
         mUp.z = z;
-    }
-    void SetRotation(f32 x, f32 y, f32 z) {
-        mRotation.x = x;
-        mRotation.y = y;
-        mRotation.z = z;
-    }
-    void SetDistance(f32 distance) {
-        mDistance = distance;
     }
 
     /**
