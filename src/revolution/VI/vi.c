@@ -163,6 +163,8 @@ static BOOL OnShutdown(BOOL final, u32 event) {
     static BOOL first = TRUE;
     static u32 count = 0;
 
+    BOOL result;
+
     if (!final) {
         switch (event) {
         case OS_SD_EVENT_1:
@@ -173,13 +175,12 @@ static BOOL OnShutdown(BOOL final, u32 event) {
                 VIFlush();
                 count = retraceCount;
                 first = FALSE;
-                return FALSE;
+                result = FALSE;
+            } else if (count == retraceCount) {
+                result = FALSE;
+            } else {
+                result = TRUE;
             }
-
-            if (count == retraceCount) {
-                return FALSE;
-            }
-
             break;
         }
 
@@ -187,14 +188,15 @@ static BOOL OnShutdown(BOOL final, u32 event) {
         case OS_SD_EVENT_RESTART:
         case OS_SD_EVENT_RETURN_TO_MENU:
         case 6: {
-            return TRUE;
+            result = TRUE;
+            break;
         }
         }
     } else {
-        return TRUE;
+        result = TRUE;
     }
 
-    return TRUE;
+    return result;
 }
 
 static inline void GetDisplayPosition(u32* h, u32* v) {
