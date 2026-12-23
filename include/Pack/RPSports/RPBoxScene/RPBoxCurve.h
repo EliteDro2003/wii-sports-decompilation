@@ -46,25 +46,23 @@ public:
      * the registers where this is inlined. The order of the assignments picks
      * the order of the instructions.
      */
-    static f32 Calc(f32 frame, f32 endSlope, f32 endFrame, f32 startSlope,
-                    f32 startFrame, f32 endValue, f32 startValue) {
-        f32 result, base, rate, sum, delta, diff, t, t2, a, twice, span, blend,
+    static f32 Calc(f32 frame, f32 endFrame, f32 endSlope, f32 startSlope,
+                    f32 endValue, f32 startFrame, f32 startValue) {
+        f32 base, rate, sum, delta, result, diff, span, t, t2, a, twice, blend,
             slope;
-
         diff = frame - startFrame;
+        delta = startValue - endValue;
         span = endFrame - startFrame;
         t = diff / span;
         t2 = t * t;
         twice = t + t;
         a = t2 - t;
-        delta = startValue - endValue;
         sum = startSlope * a + startSlope;
         blend = twice * a - t2;
         rate = endSlope * a + sum;
-        base = blend * delta + startValue;
         slope = t * startSlope - rate;
+        base = blend * delta + startValue;
         result = base - diff * slope;
-
         return result;
     }
 
@@ -72,8 +70,8 @@ public:
      * @brief Gets the value at a frame
      */
     f32 Get(f32 frame) const {
-        return Calc(frame, mEnd.slope, mEnd.frame, mStart.slope, mStart.frame,
-                    mEnd.value, mStart.value);
+        return Calc(frame, mEnd.frame, mEnd.slope, mStart.slope, mEnd.value,
+                    mStart.frame, mStart.value);
     }
 };
 
