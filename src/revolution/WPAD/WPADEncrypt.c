@@ -496,24 +496,33 @@ void WPADiCreateKey(s32 chan) {
         random[i] = tb[__Random()];
     }
 
-    DEBUGPrint("ans : %d %d %d %d %d %d\n", base[offset], base[offset + 1], base[offset + 2], base[offset + 3],
+    DEBUGPrint("ans : %d %d %d %d %d %d\n", base[offset], base[offset + 1],
+               base[offset + 2], base[offset + 3],
                base[offset + 4], base[offset + 5]);
 
     DEBUGPrint("rand: %d %d %d %d %d %d %d %d %d %d\n", random[0], random[1],
                random[2], random[3], random[4], random[5], random[6], random[7],
                random[8], random[9]);
 
-    DEBUGPrint("t0  : %d %d %d %d %d %d %d %d %d %d\n", tb[random[0]], tb[random[1]], tb[random[2]],
-               tb[random[3]], tb[random[4]], tb[random[5]], tb[random[6]], tb[random[7]], tb[random[8]], tb[random[9]]);
+    DEBUGPrint("t0  : %d %d %d %d %d %d %d %d %d %d\n", tb[random[0]],
+               tb[random[1]], tb[random[2]],
+               tb[random[3]], tb[random[4]], tb[random[5]], tb[random[6]],
+                   tb[random[7]], tb[random[8]], tb[random[9]]);
 
     enabled = OSDisableInterrupts();
 
-    key[0] = (__RotateRight(base[offset] ^ tb[random[5]], tb[random[2]] % 8) - tb[random[9]]) ^ tb[random[4]];
-    key[1] = (__RotateRight(base[offset + 1] ^ tb[random[1]], tb[random[0]] % 8) - tb[random[5]]) ^ tb[random[7]];
-    key[2] = (__RotateRight(base[offset + 2] ^ tb[random[6]], tb[random[8]] % 8) - tb[random[2]]) ^ tb[random[0]];
-    key[3] = (__RotateRight(base[offset + 3] ^ tb[random[4]], tb[random[7]] % 8) - tb[random[3]]) ^ tb[random[2]];
-    key[4] = (__RotateRight(base[offset + 4] ^ tb[random[1]], tb[random[6]] % 8) - tb[random[3]]) ^ tb[random[4]];
-    key[5] = (__RotateRight(base[offset + 5] ^ tb[random[7]], tb[random[8]] % 8) - tb[random[5]]) ^ tb[random[9]];
+    key[0] = (__RotateRight(base[offset] ^ tb[random[5]], tb[random[2]] % 8) -
+              tb[random[9]]) ^ tb[random[4]];
+    key[1] = (__RotateRight(base[offset + 1] ^ tb[random[1]],
+                            tb[random[0]] % 8) - tb[random[5]]) ^ tb[random[7]];
+    key[2] = (__RotateRight(base[offset + 2] ^ tb[random[6]],
+                            tb[random[8]] % 8) - tb[random[2]]) ^ tb[random[0]];
+    key[3] = (__RotateRight(base[offset + 3] ^ tb[random[4]],
+                            tb[random[7]] % 8) - tb[random[3]]) ^ tb[random[2]];
+    key[4] = (__RotateRight(base[offset + 4] ^ tb[random[1]],
+                            tb[random[6]] % 8) - tb[random[3]]) ^ tb[random[4]];
+    key[5] = (__RotateRight(base[offset + 5] ^ tb[random[7]],
+                            tb[random[8]] % 8) - tb[random[5]]) ^ tb[random[9]];
     DEBUGPrint("key : %d %d %d %d %d %d \n", key[0], key[1], key[2], key[3],
                key[4], key[5]);
 
@@ -523,8 +532,10 @@ void WPADiCreateKey(s32 chan) {
     ft[3] = tb[(table + 1) * 256 + key[0]] ^ tb[(table + 2) * 256 + random[2]];
     ft[4] = tb[(table + 1) * 256 + key[1]] ^ tb[(table + 2) * 256 + random[4]];
     ft[5] = tb[(table + 1) * 256 + key[3]] ^ tb[(table + 2) * 256 + random[9]];
-    ft[6] = tb[(table + 1) * 256 + random[0]] ^ tb[(table + 2) * 256 + random[6]];
-    ft[7] = tb[(table + 1) * 256 + random[1]] ^ tb[(table + 2) * 256 + random[8]];
+    ft[6] =
+        tb[(table + 1) * 256 + random[0]] ^ tb[(table + 2) * 256 + random[6]];
+    ft[7] =
+        tb[(table + 1) * 256 + random[1]] ^ tb[(table + 2) * 256 + random[8]];
 
     sb[0] = tb[(table + 1) * 256 + key[0]] ^ tb[(table + 2) * 256 + random[1]];
     sb[1] = tb[(table + 1) * 256 + key[5]] ^ tb[(table + 2) * 256 + random[4]];
@@ -532,8 +543,10 @@ void WPADiCreateKey(s32 chan) {
     sb[3] = tb[(table + 1) * 256 + key[2]] ^ tb[(table + 2) * 256 + random[9]];
     sb[4] = tb[(table + 1) * 256 + key[4]] ^ tb[(table + 2) * 256 + random[7]];
     sb[5] = tb[(table + 1) * 256 + key[1]] ^ tb[(table + 2) * 256 + random[8]];
-    sb[6] = tb[(table + 1) * 256 + random[3]] ^ tb[(table + 2) * 256 + random[5]];
-    sb[7] = tb[(table + 1) * 256 + random[2]] ^ tb[(table + 2) * 256 + random[6]];
+    sb[6] =
+        tb[(table + 1) * 256 + random[3]] ^ tb[(table + 2) * 256 + random[5]];
+    sb[7] =
+        tb[(table + 1) * 256 + random[2]] ^ tb[(table + 2) * 256 + random[6]];
 
     DEBUGPrint("ft  : %d %d %d %d %d %d %d %d\n", ft[0], ft[1], ft[2], ft[3],
                ft[4], ft[5], ft[6], ft[7]);
@@ -570,44 +583,74 @@ void WPADiCreateKeyFor3rd(s32 chan) {
         random[i] = tb3[__Random()];
     }
 
-    DEBUGPrint("ans : %d %d %d %d %d %d\n", base3[offset], base3[offset + 1], base3[offset + 2], base3[offset + 3],
+    DEBUGPrint("ans : %d %d %d %d %d %d\n", base3[offset], base3[offset + 1],
+               base3[offset + 2], base3[offset + 3],
                base3[offset + 4], base3[offset + 5]);
 
     DEBUGPrint("rand: %d %d %d %d %d %d %d %d %d %d\n", random[0], random[1],
                random[2], random[3], random[4], random[5], random[6], random[7],
                random[8], random[9]);
 
-    DEBUGPrint("t0  : %d %d %d %d %d %d %d %d %d %d\n", tb3[random[0]], tb3[random[1]], tb3[random[2]],
-               tb3[random[3]], tb3[random[4]], tb3[random[5]], tb3[random[6]], tb3[random[7]], tb3[random[8]], tb3[random[9]]);
+    DEBUGPrint("t0  : %d %d %d %d %d %d %d %d %d %d\n", tb3[random[0]],
+               tb3[random[1]], tb3[random[2]],
+               tb3[random[3]], tb3[random[4]], tb3[random[5]], tb3[random[6]],
+                   tb3[random[7]], tb3[random[8]], tb3[random[9]]);
 
     enabled = OSDisableInterrupts();
 
-    key[0] = (__RotateLeft(base3[offset] ^ tb3[random[0]], tb3[random[1]] % 8) + tb3[random[6]]) ^ tb3[random[7]];
-    key[1] = (__RotateLeft(base3[offset + 1] ^ tb3[random[4]], tb3[random[2]] % 8) + tb3[random[3]]) ^ tb3[random[1]];
-    key[2] = (__RotateLeft(base3[offset + 2] ^ tb3[random[2]], tb3[random[8]] % 8) + tb3[random[4]]) ^ tb3[random[5]];
-    key[3] = (__RotateLeft(base3[offset + 3] ^ tb3[random[6]], tb3[random[9]] % 8) + tb3[random[7]]) ^ tb3[random[0]];
-    key[4] = (__RotateLeft(base3[offset + 4] ^ tb3[random[5]], tb3[random[4]] % 8) + tb3[random[8]]) ^ tb3[random[1]];
-    key[5] = (__RotateLeft(base3[offset + 5] ^ tb3[random[9]], tb3[random[3]] % 8) + tb3[random[8]]) ^ tb3[random[5]];
+    key[0] = (__RotateLeft(base3[offset] ^ tb3[random[0]], tb3[random[1]] % 8) +
+              tb3[random[6]]) ^ tb3[random[7]];
+    key[1] = (__RotateLeft(base3[offset + 1] ^ tb3[random[4]],
+                           tb3[random[2]] % 8) + tb3[random[3]]) ^
+                               tb3[random[1]];
+    key[2] = (__RotateLeft(base3[offset + 2] ^ tb3[random[2]],
+                           tb3[random[8]] % 8) + tb3[random[4]]) ^
+                               tb3[random[5]];
+    key[3] = (__RotateLeft(base3[offset + 3] ^ tb3[random[6]],
+                           tb3[random[9]] % 8) + tb3[random[7]]) ^
+                               tb3[random[0]];
+    key[4] = (__RotateLeft(base3[offset + 4] ^ tb3[random[5]],
+                           tb3[random[4]] % 8) + tb3[random[8]]) ^
+                               tb3[random[1]];
+    key[5] = (__RotateLeft(base3[offset + 5] ^ tb3[random[9]],
+                           tb3[random[3]] % 8) + tb3[random[8]]) ^
+                               tb3[random[5]];
     DEBUGPrint("key : %d %d %d %d %d %d \n", key[0], key[1], key[2], key[3],
                key[4], key[5]);
 
-    ft[0] = tb3[(table + 1) * 256 + key[4]] ^ tb3[(table + 2) * 256 + random[3]];
-    ft[1] = tb3[(table + 1) * 256 + key[2]] ^ tb3[(table + 2) * 256 + random[5]];
-    ft[2] = tb3[(table + 1) * 256 + key[5]] ^ tb3[(table + 2) * 256 + random[7]];
-    ft[3] = tb3[(table + 1) * 256 + key[0]] ^ tb3[(table + 2) * 256 + random[2]];
-    ft[4] = tb3[(table + 1) * 256 + key[1]] ^ tb3[(table + 2) * 256 + random[4]];
-    ft[5] = tb3[(table + 1) * 256 + key[3]] ^ tb3[(table + 2) * 256 + random[9]];
-    ft[6] = tb3[(table + 1) * 256 + random[0]] ^ tb3[(table + 2) * 256 + random[6]];
-    ft[7] = tb3[(table + 1) * 256 + random[1]] ^ tb3[(table + 2) * 256 + random[8]];
+    ft[0] =
+        tb3[(table + 1) * 256 + key[4]] ^ tb3[(table + 2) * 256 + random[3]];
+    ft[1] =
+        tb3[(table + 1) * 256 + key[2]] ^ tb3[(table + 2) * 256 + random[5]];
+    ft[2] =
+        tb3[(table + 1) * 256 + key[5]] ^ tb3[(table + 2) * 256 + random[7]];
+    ft[3] =
+        tb3[(table + 1) * 256 + key[0]] ^ tb3[(table + 2) * 256 + random[2]];
+    ft[4] =
+        tb3[(table + 1) * 256 + key[1]] ^ tb3[(table + 2) * 256 + random[4]];
+    ft[5] =
+        tb3[(table + 1) * 256 + key[3]] ^ tb3[(table + 2) * 256 + random[9]];
+    ft[6] =
+        tb3[(table + 1) * 256 + random[0]] ^ tb3[(table + 2) * 256 + random[6]];
+    ft[7] =
+        tb3[(table + 1) * 256 + random[1]] ^ tb3[(table + 2) * 256 + random[8]];
 
-    sb[0] = tb3[(table + 1) * 256 + key[0]] ^ tb3[(table + 2) * 256 + random[1]];
-    sb[1] = tb3[(table + 1) * 256 + key[5]] ^ tb3[(table + 2) * 256 + random[4]];
-    sb[2] = tb3[(table + 1) * 256 + key[3]] ^ tb3[(table + 2) * 256 + random[0]];
-    sb[3] = tb3[(table + 1) * 256 + key[2]] ^ tb3[(table + 2) * 256 + random[9]];
-    sb[4] = tb3[(table + 1) * 256 + key[4]] ^ tb3[(table + 2) * 256 + random[7]];
-    sb[5] = tb3[(table + 1) * 256 + key[1]] ^ tb3[(table + 2) * 256 + random[8]];
-    sb[6] = tb3[(table + 1) * 256 + random[3]] ^ tb3[(table + 2) * 256 + random[5]];
-    sb[7] = tb3[(table + 1) * 256 + random[2]] ^ tb3[(table + 2) * 256 + random[6]];
+    sb[0] =
+        tb3[(table + 1) * 256 + key[0]] ^ tb3[(table + 2) * 256 + random[1]];
+    sb[1] =
+        tb3[(table + 1) * 256 + key[5]] ^ tb3[(table + 2) * 256 + random[4]];
+    sb[2] =
+        tb3[(table + 1) * 256 + key[3]] ^ tb3[(table + 2) * 256 + random[0]];
+    sb[3] =
+        tb3[(table + 1) * 256 + key[2]] ^ tb3[(table + 2) * 256 + random[9]];
+    sb[4] =
+        tb3[(table + 1) * 256 + key[4]] ^ tb3[(table + 2) * 256 + random[7]];
+    sb[5] =
+        tb3[(table + 1) * 256 + key[1]] ^ tb3[(table + 2) * 256 + random[8]];
+    sb[6] =
+        tb3[(table + 1) * 256 + random[3]] ^ tb3[(table + 2) * 256 + random[5]];
+    sb[7] =
+        tb3[(table + 1) * 256 + random[2]] ^ tb3[(table + 2) * 256 + random[6]];
 
     DEBUGPrint("ft  : %d %d %d %d %d %d %d %d\n", ft[0], ft[1], ft[2], ft[3],
                ft[4], ft[5], ft[6], ft[7]);

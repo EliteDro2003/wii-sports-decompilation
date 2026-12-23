@@ -183,27 +183,43 @@ void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
                 pBuffer[offset + WPAD_DPD_CONFIG_BLOCK_CHECKSUM]) {
                 DEBUGPrint("Dpd Setting is ok.\n");
 
-                pStatus->obj[0].x = __joinDpdBits(pReport[offset + 0], (pReport[offset + 2] & 0x30) << 4);
+                pStatus->obj[0].x = __joinDpdBits(pReport[offset + 0],
+                                                  (pReport[offset + 2] &
+                                                   0x30) << 4);
                 pStatus->obj[0].y =
-                    DPD_MAX_Y - __joinDpdBits(pReport[offset + 1], (pReport[offset + 2] & 0xC0) << 2);
+                    DPD_MAX_Y -
+                        __joinDpdBits(pReport[offset + 1],
+                                      (pReport[offset + 2] & 0xC0) << 2);
                 pStatus->obj[0].size = p->defaultDpdSize;
                 pStatus->obj[0].traceId = 0;
 
-                pStatus->obj[1].x = __joinDpdBits(pReport[offset + 3], (pReport[offset + 2] & 0x03) << 8);
+                pStatus->obj[1].x = __joinDpdBits(pReport[offset + 3],
+                                                  (pReport[offset + 2] &
+                                                   0x03) << 8);
                 pStatus->obj[1].y =
-                    DPD_MAX_Y - __joinDpdBits(pReport[offset + 4], (pReport[offset + 2] & 0x0C) << 6);
+                    DPD_MAX_Y -
+                        __joinDpdBits(pReport[offset + 4],
+                                      (pReport[offset + 2] & 0x0C) << 6);
                 pStatus->obj[1].size = p->defaultDpdSize;
                 pStatus->obj[1].traceId = 1;
 
-                pStatus->obj[2].x = __joinDpdBits(pReport[offset + 5], (pReport[offset + 7] & 0x30) << 4);
+                pStatus->obj[2].x = __joinDpdBits(pReport[offset + 5],
+                                                  (pReport[offset + 7] &
+                                                   0x30) << 4);
                 pStatus->obj[2].y =
-                    DPD_MAX_Y - __joinDpdBits(pReport[offset + 6], (pReport[offset + 7] & 0xC0) << 2);
+                    DPD_MAX_Y -
+                        __joinDpdBits(pReport[offset + 6],
+                                      (pReport[offset + 7] & 0xC0) << 2);
                 pStatus->obj[2].size = p->defaultDpdSize;
                 pStatus->obj[2].traceId = 2;
 
-                pStatus->obj[3].x = __joinDpdBits(pReport[offset + 8], (pReport[offset + 7] & 0x03) << 8);
+                pStatus->obj[3].x = __joinDpdBits(pReport[offset + 8],
+                                                  (pReport[offset + 7] &
+                                                   0x03) << 8);
                 pStatus->obj[3].y =
-                    DPD_MAX_Y - __joinDpdBits(pReport[offset + 9], (pReport[offset + 7] & 0x0C) << 6);
+                    DPD_MAX_Y -
+                        __joinDpdBits(pReport[offset + 9],
+                                      (pReport[offset + 7] & 0x0C) << 6);
                 pStatus->obj[3].size = p->defaultDpdSize;
                 pStatus->obj[3].traceId = 3;
                 break;
@@ -674,7 +690,8 @@ void __a1_21_user_data(u8 port, u8* pReport) {
             DEBUGPrint("base addr: %08x\n", p->wmReadAddress);
             DEBUGPrint("length   : %d\n", p->wmReadLength);
 
-            result = p->wmReadHadError < 0 ? (int)WPAD_ERR_TRANSFER : (int)WPAD_ERR_OK;
+            result = p->wmReadHadError < 0 ? (int)WPAD_ERR_TRANSFER :
+                     (int)WPAD_ERR_OK;
 
             if ((p->wmReadAddress == WM_ADDR_MEM_DEV_CONFIG_0 &&
                  p->configIndex == 0) ||
@@ -860,11 +877,14 @@ static u8 __joinReducedTrigger(u8 high, u8 low) {
 }
 
 static void __parseAcc(WPADStatus** ppStatus, WPADCB* p, const u8* pReport) {
-    (*ppStatus)->accX = __joinBits(pReport[3] << 2, pReport[RPT_BTN0] >> 5 & 3) -
+    (*ppStatus)->accX =
+        __joinBits(pReport[3] << 2, pReport[RPT_BTN0] >> 5 & 3) -
                     p->devConfig.accX0g;
-    (*ppStatus)->accY = __joinBits(pReport[4] << 2, (s16)((pReport[RPT_BTN1] >> 5 & 1) << 1)) -
+    (*ppStatus)->accY =
+        __joinBits(pReport[4] << 2, (s16)((pReport[RPT_BTN1] >> 5 & 1) << 1)) -
                     p->devConfig.accY0g;
-    (*ppStatus)->accZ = __joinBits(pReport[5] << 2, (s16)((pReport[RPT_BTN1] >> 6 & 1) << 1)) -
+    (*ppStatus)->accZ =
+        __joinBits(pReport[5] << 2, (s16)((pReport[RPT_BTN1] >> 6 & 1) << 1)) -
                     p->devConfig.accZ0g;
 }
 
@@ -924,14 +944,16 @@ static s16 __clampStick(s16 value) {
     return value;
 }
 
-static inline void __readCLData(WPADCLStatus** ppStatus, WPADCB* p, const u8* pData, u8 length) {
+static inline void __readCLData(WPADCLStatus** ppStatus, WPADCB* p,
+                                const u8* pData, u8 length) {
     switch (p->devMode) {
     case WPAD_DEV_MODE_CLASSIC_REDUCED: {
         *ppStatus = (WPADCLStatus*)p->rxBufs[p->rxBufIndex];
         (*ppStatus)->clLStickX = (s16)((pData[0] & 0x3F) << 4) - 512;
         (*ppStatus)->clLStickY = (s16)((pData[1] & 0x3F) << 4) - 512;
         (*ppStatus)->clRStickX =
-            (s16)(__joinReducedStick(pData[0] >> 3, pData[1] >> 5, pData[2] >> 7)
+            (s16)(__joinReducedStick(pData[0] >> 3, pData[1] >> 5,
+                                     pData[2] >> 7)
                   << 5) -
             512;
         (*ppStatus)->clRStickY = (s16)((pData[2] & 0x1F) << 5) - 512;
@@ -945,9 +967,12 @@ static inline void __readCLData(WPADCLStatus** ppStatus, WPADCB* p, const u8* pD
     case WPAD_DEV_MODE_CLASSIC_EXTENDED: {
         *ppStatus = (WPADCLStatus*)p->rxBufs[p->rxBufIndex];
         (*ppStatus)->clLStickX = __joinExtBits(pData[0] << 2, pData[4]) - 512;
-        (*ppStatus)->clRStickX = __joinExtBits(pData[1] << 2, pData[4] >> 2) - 512;
-        (*ppStatus)->clLStickY = __joinExtBits(pData[2] << 2, pData[4] >> 4) - 512;
-        (*ppStatus)->clRStickY = __joinExtBits(pData[3] << 2, pData[4] >> 6) - 512;
+        (*ppStatus)->clRStickX =
+            __joinExtBits(pData[1] << 2, pData[4] >> 2) - 512;
+        (*ppStatus)->clLStickY =
+            __joinExtBits(pData[2] << 2, pData[4] >> 4) - 512;
+        (*ppStatus)->clRStickY =
+            __joinExtBits(pData[3] << 2, pData[4] >> 6) - 512;
         (*ppStatus)->clTriggerL = pData[5];
 
         if (length > 6) {
@@ -1233,7 +1258,8 @@ void __a1_35_data_type(u8 port, u8* pReport) {
     __swapRxBuffer(p);
 }
 
-// NOTE: Not matching yet. The order of the button, err and memcpy setup differs.
+// NOTE: Not matching yet. The order of the button, err and memcpy setup
+// differs.
 void __a1_36_data_type(u8 port, u8* pReport) {
     WPADCB* p;
     WPADStatus* pStatus;

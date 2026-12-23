@@ -42,6 +42,9 @@ static u32 __FilterSizeTable[FUSED_MODE_MAX]
                                 {1823, 2357, 2693, 571, 179, 47, 73, 67},
 };
 
+// NOTE: Not matching yet. Only the instruction order in the prologue differs:
+// the original creates the stack frame first. Tried: declaration order, other
+// loops, sums split into locals.
 u32 AXFXReverbHiExpGetMemSize(const AXFX_REVERBHI_EXP* fx) {
     u32 num;
 
@@ -149,7 +152,8 @@ static inline f32 __AllPass(f32* pLine, u32 pos, f32 input, f32 coef) {
     return line - value * coef;
 }
 
-// NOTE: Not matching yet. Two of the unrolled line pointers use another register.
+// NOTE: Not matching yet. Two of the unrolled line pointers use another
+// register.
 void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
     s32* pBuffer[CHANNELS];
     f32 mix[CHANNELS];

@@ -101,7 +101,8 @@ static MEMiExpHeapMBlock* InsertMBlock_(MEMiExpHeapMBlockList* list,
     return mblock;
 }
 
-static void GetRegionOfMBlock_(MEMiExpHeapRegion* region, MEMiExpHeapMBlock* mblock) {
+static void GetRegionOfMBlock_(MEMiExpHeapRegion* region,
+                               MEMiExpHeapMBlock* mblock) {
     region->start = SubU32ToPtr(mblock, GetAlignmentForMBlock_(mblock));
     region->end = GetMBlockEndAddr_(mblock);
 }
@@ -411,7 +412,8 @@ u32 MEMResizeForMBlockExpHeap(MEMiHeapHead* heap, void* memBlock, u32 size) {
 
             if (GetOffsetFromPtr(region.start, region.end) >=
                 sizeof(MEMiExpHeapMBlock)) {
-                InsertMBlock_(&exp->freeMBlocks, InitFreeMBlock_(&region), prev);
+                InsertMBlock_(&exp->freeMBlocks, InitFreeMBlock_(&region),
+                              prev);
             }
 
             FillAllocMemory(heap, oldStart,

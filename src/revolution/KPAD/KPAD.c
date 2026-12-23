@@ -396,8 +396,10 @@ void calc_acc_horizon(KPADWork* pWork) {
     pWork->accHorizon.x = x / length;
     pWork->accHorizon.y = y / length;
 
-    pWork->ahCircle.x += kp_ah_circle_pw * (pWork->accHorizon.x - pWork->ahCircle.x);
-    pWork->ahCircle.y += kp_ah_circle_pw * (pWork->accHorizon.y - pWork->ahCircle.y);
+    pWork->ahCircle.x +=
+        kp_ah_circle_pw * (pWork->accHorizon.x - pWork->ahCircle.x);
+    pWork->ahCircle.y +=
+        kp_ah_circle_pw * (pWork->accHorizon.y - pWork->ahCircle.y);
 
     dx = pWork->accHorizon.x - pWork->ahCircle.x;
     dy = pWork->accHorizon.y - pWork->ahCircle.y;
@@ -891,8 +893,10 @@ void calc_dpd_variable(KPADWork* pWork, s8 valid) {
     {
         f32 nx, ny;
 
-        vec.x = 0.5f * (pWork->selected[0].center.x + pWork->selected[1].center.x);
-        vec.y = 0.5f * (pWork->selected[0].center.y + pWork->selected[1].center.y);
+        vec.x =
+            0.5f * (pWork->selected[0].center.x + pWork->selected[1].center.x);
+        vec.y =
+            0.5f * (pWork->selected[0].center.y + pWork->selected[1].center.y);
         nx = pWork->secNrm.x * pWork->secNrmHori.x +
              pWork->secNrm.y * pWork->secNrmHori.y;
         ny = -pWork->secNrm.y * pWork->secNrmHori.x +
@@ -1082,7 +1086,8 @@ selected:
         pWork->secHorizon.y = pWork->secNrmHori.y * x - pWork->secNrmHori.x * y;
 
         if (pWork->ahCircleCount == 0 &&
-            pWork->secHorizon.x * pWork->accHorizon.x + pWork->secHorizon.y * pWork->accHorizon.y <=
+            pWork->secHorizon.x * pWork->accHorizon.x +
+                pWork->secHorizon.y * pWork->accHorizon.y <=
                 kp_err_acc_inpr) {
             pWork->selected[0].error = pWork->selected[1].error = 1;
             valid = 0;
