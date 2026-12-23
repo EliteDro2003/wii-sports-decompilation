@@ -116,14 +116,17 @@ public:
             *pY /= GetSize().y / 2.0f;
         }
     }
+    // Guessed name
+    void ConvertToNormal(f32 x, f32 y, f32* pX, f32* pY) const {
+        *pX = x / (GetSize().x / 2.0f);
+        *pY = y / (GetSize().y / 2.0f);
+    }
     void ConvertToNormalCC(f32 x, f32 y, f32* pX, f32* pY) const {
         if (mCanvasMode == CANVAS_LU) {
             ConvertFromCanvasLU(x, y, pX, pY);
-            *pX /= GetSize().x / 2.0f;
-            *pY /= GetSize().y / 2.0f;
+            ConvertToNormal(*pX, *pY, pX, pY);
         } else if (mCanvasMode == CANVAS_CC) {
-            *pX = x / (GetSize().x / 2.0f);
-            *pY = y / (GetSize().y / 2.0f);
+            ConvertToNormal(x, y, pX, pY);
         }
     }
 
