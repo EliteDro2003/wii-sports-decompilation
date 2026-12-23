@@ -249,7 +249,8 @@ void RPTnsPole::DrawAfterBall() {
 
 // TODO: The original allocates the stack frame first and stores pos.z last
 // (4 lines). Building pos in an inline helper, with a constructor, as a copy or
-// with operator-, and testing it in an inline helper, are all worse.
+// with operator-, and testing it in an inline helper, are all worse. No effect:
+// every order of the coordinates, locals for them, and other return forms.
 int RPTnsPole::CheckGoal(const nw4r::math::VEC3* pPos, f32 radius) const {
     nw4r::math::VEC3 pos;
     pos.x = pPos->x - mPosX;
