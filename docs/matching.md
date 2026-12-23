@@ -61,6 +61,12 @@ It changes the body at random in ways that should keep its meaning, and goes on 
 
 It reaches about 50 to 100 variants per second with `-j 4`. For that it preprocesses the unit once, cuts what the function does not need (only as long as its code stays the same) and gives each compiler call many files. The first run for a function takes up to a minute longer for the cutting; the result is kept in `build/permute/`. The search stops when less than 6 GB of memory is free. C units work too: there the search leaves out references and other C++ forms and keeps declarations at the start of their block.
 
+## Trying other compilers and flags
+
+`python tools/compiler_sweep.py <unit> [function] [--flags]`
+
+It compiles the unit with every GameCube and Wii compiler under `build/compilers` and shows the lines that differ for each open function. "lost" counts the functions that match now and would stop matching. `--flags` also tries single flag changes with the unit's own compiler. A row marked `LEAD` matches an open function and loses nothing. Names of data symbols are not compared, so check a lead with `match.py unit`. The objects go to `build/sweep/`.
+
 ## Checking a unit before marking it Matching
 
 ```
