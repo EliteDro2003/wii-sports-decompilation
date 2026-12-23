@@ -945,6 +945,7 @@ void calc_dpd_variable(KPADWork* pWork, s8 valid) {
 // distVV1 is what puts the instructions in the right order. Tried: all
 // declaration orders, a local for the length, other statement orders, inline
 // helpers for the length and the scaling, and the other 3.0 compilers.
+// match.py permute found nothing better in 9,700 forms (two seeds).
 void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
     DPDObject* pRaw;
     KPADObject* pDst;

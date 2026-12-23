@@ -138,7 +138,8 @@ static s16 __joinDpdBits(int low, int high) {
 }
 
 // NOTE: Not matching yet. Only registers and the order of two loads differ in
-// the default pointer data.
+// the default pointer data. match.py permute found nothing better in 2,300
+// forms.
 void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
     s16 defaultX[] = {127, 127, 896, 896};
     s16 defaultY[] = {93, 674, 674, 93};
@@ -792,7 +793,8 @@ void __a1_22_ack(u8 port, u8* pReport) {
 
 // NOTE: Not matching yet. The first loop differs in registers and in the order
 // of the three loads. Tried: every order of the locals, other types for them,
-// no locals, and a pointer to the current object.
+// no locals, and a pointer to the current object. match.py permute found small
+// gains (26 lines instead of 32) only with odd forms.
 void __parse_dpd_data(WPADStatus** ppStatus, u8 command, const u8* pData,
                       s32 length) {
     u8 i;
@@ -1183,6 +1185,8 @@ void __a1_32_data_type(u8 port, u8* pReport) {
 // NOTE: Not matching yet. One register differs in the button data (r5, ours is
 // r3), here and in the 0x37 handler. Tried: other types and shapes for
 // __getButton, a macro, locals for the bytes, and a setter that takes ppStatus.
+// Storing the value first and masking it in the status gives r5, but it adds a
+// store and a load.
 void __a1_33_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];

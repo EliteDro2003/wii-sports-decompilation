@@ -152,7 +152,8 @@ static inline f32 __AllPass(f32* pLine, u32 pos, f32 input, f32 coef) {
 // NOTE: Not matching yet. The line pointers of the second comb filter and of the
 // second all-pass filter use another register. Tried: inline functions for each
 // filter, hand-unrolled filters with shared and separate pointers, and one
-// pointer for all delay lines.
+// pointer for all delay lines. match.py permute found nothing better in 6,000
+// forms.
 void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
     s32* pBuffer[CHANNELS];
     f32 mix[CHANNELS];

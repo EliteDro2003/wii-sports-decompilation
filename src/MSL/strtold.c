@@ -71,10 +71,12 @@ enum {
 // Not matching: 44 lines differ, all from two places.
 // - The original compares the count of hexadecimal digits with 14 through a
 //   register. Constants, typed constants, casts, inline functions and locals
-//   all give an immediate, also with the other 3.0 compilers.
+//   all give an immediate, also with the other 3.0 compilers. So do pointer
+//   differences, assignments in the test, 64-bit and floating-point constants.
 // - The loop that copies the mantissa uses other registers and an lbzu for the
 //   output. About 60 forms with pointers and indices were tried, and inline
-//   functions for one byte and for the whole loop.
+//   functions for one byte and for the whole loop. match.py permute found
+//   nothing better in 3,700 forms.
 long double __strtold(int max_width, __ReadProc read, void* arg,
                       int* chars_scanned, BOOL* overflow) {
     int state = STATE_START;
