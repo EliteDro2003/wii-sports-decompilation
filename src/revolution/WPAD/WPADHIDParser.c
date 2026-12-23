@@ -860,12 +860,12 @@ static u8 __joinReducedTrigger(u8 high, u8 low) {
     return (high & 0x18) | (low & 0x07);
 }
 
-static void __parseAcc(WPADCB* p, WPADStatus* pStatus, const u8* pReport) {
-    pStatus->accX = __joinBits(pReport[3] << 2, pReport[RPT_BTN0] >> 5 & 3) -
+static void __parseAcc(WPADStatus** ppStatus, WPADCB* p, const u8* pReport) {
+    (*ppStatus)->accX = __joinBits(pReport[3] << 2, pReport[RPT_BTN0] >> 5 & 3) -
                     p->devConfig.accX0g;
-    pStatus->accY = __joinBits(pReport[4] << 2, (s16)((pReport[RPT_BTN1] >> 5 & 1) << 1)) -
+    (*ppStatus)->accY = __joinBits(pReport[4] << 2, (s16)((pReport[RPT_BTN1] >> 5 & 1) << 1)) -
                     p->devConfig.accY0g;
-    pStatus->accZ = __joinBits(pReport[5] << 2, (s16)((pReport[RPT_BTN1] >> 6 & 1) << 1)) -
+    (*ppStatus)->accZ = __joinBits(pReport[5] << 2, (s16)((pReport[RPT_BTN1] >> 6 & 1) << 1)) -
                     p->devConfig.accZ0g;
 }
 
@@ -925,62 +925,64 @@ static s16 __clampStick(s16 value) {
     return value;
 }
 
-static inline void __parseCLData(WPADCB* p, const u8* pData, u8 length) {
-    WPADCLStatus* pStatus;
-    s16 x, y;
-
+static inline void __readCLData(WPADCLStatus** ppStatus, WPADCB* p, const u8* pData, u8 length) {
     switch (p->devMode) {
     case WPAD_DEV_MODE_CLASSIC_REDUCED: {
-        pStatus = (WPADCLStatus*)p->rxBufs[p->rxBufIndex];
-        pStatus->clLStickX = (s16)((pData[0] & 0x3F) << 4) - 512;
-        pStatus->clLStickY = (s16)((pData[1] & 0x3F) << 4) - 512;
-        pStatus->clRStickX =
+        *ppStatus = (WPADCLStatus*)p->rxBufs[p->rxBufIndex];
+        (*ppStatus)->clLStickX = (s16)((pData[0] & 0x3F) << 4) - 512;
+        (*ppStatus)->clLStickY = (s16)((pData[1] & 0x3F) << 4) - 512;
+        (*ppStatus)->clRStickX =
             (s16)(__joinReducedStick(pData[0] >> 3, pData[1] >> 5, pData[2] >> 7)
                   << 5) -
             512;
-        pStatus->clRStickY = (s16)((pData[2] & 0x1F) << 5) - 512;
-        pStatus->clTriggerL =
+        (*ppStatus)->clRStickY = (s16)((pData[2] & 0x1F) << 5) - 512;
+        (*ppStatus)->clTriggerL =
             __joinReducedTrigger(pData[2] >> 2, pData[3] >> 5) << 3;
-        pStatus->clTriggerR = (pData[3] & 0x1F) << 3;
-        pStatus->clButton = (pData[4] << 8 | pData[5]) ^ 0xFFFF;
+        (*ppStatus)->clTriggerR = (pData[3] & 0x1F) << 3;
+        (*ppStatus)->clButton = (pData[4] << 8 | pData[5]) ^ 0xFFFF;
         break;
     }
 
     case WPAD_DEV_MODE_CLASSIC_EXTENDED: {
-        pStatus = (WPADCLStatus*)p->rxBufs[p->rxBufIndex];
-        pStatus->clLStickX = __joinExtBits(pData[0] << 2, pData[4]) - 512;
-        pStatus->clRStickX = __joinExtBits(pData[1] << 2, pData[4] >> 2) - 512;
-        pStatus->clLStickY = __joinExtBits(pData[2] << 2, pData[4] >> 4) - 512;
-        pStatus->clRStickY = __joinExtBits(pData[3] << 2, pData[4] >> 6) - 512;
-        pStatus->clTriggerL = pData[5];
+        *ppStatus = (WPADCLStatus*)p->rxBufs[p->rxBufIndex];
+        (*ppStatus)->clLStickX = __joinExtBits(pData[0] << 2, pData[4]) - 512;
+        (*ppStatus)->clRStickX = __joinExtBits(pData[1] << 2, pData[4] >> 2) - 512;
+        (*ppStatus)->clLStickY = __joinExtBits(pData[2] << 2, pData[4] >> 4) - 512;
+        (*ppStatus)->clRStickY = __joinExtBits(pData[3] << 2, pData[4] >> 6) - 512;
+        (*ppStatus)->clTriggerL = pData[5];
 
         if (length > 6) {
-            pStatus->clTriggerR = pData[6];
-            pStatus->clButton = (pData[7] << 8 | pData[8]) ^ 0xFFFF;
+            (*ppStatus)->clTriggerR = pData[6];
+            (*ppStatus)->clButton = (pData[7] << 8 | pData[8]) ^ 0xFFFF;
         } else {
-            pStatus->clTriggerR = 0;
-            pStatus->clButton = 0;
+            (*ppStatus)->clTriggerR = 0;
+            (*ppStatus)->clButton = 0;
         }
         break;
     }
 
     case WPAD_DEV_MODE_CLASSIC_STANDARD: {
-        pStatus = (WPADCLStatus*)p->rxBufs[p->rxBufIndex];
-        pStatus->clLStickX = __scaleStick(pData[0]) - 512;
-        pStatus->clRStickX = __scaleStick(pData[1]) - 512;
-        pStatus->clLStickY = __scaleStick(pData[2]) - 512;
-        pStatus->clRStickY = __scaleStick(pData[3]) - 512;
-        pStatus->clTriggerL = pData[4];
-        pStatus->clTriggerR = pData[5];
+        *ppStatus = (WPADCLStatus*)p->rxBufs[p->rxBufIndex];
+        (*ppStatus)->clLStickX = __scaleStick(pData[0]) - 512;
+        (*ppStatus)->clRStickX = __scaleStick(pData[1]) - 512;
+        (*ppStatus)->clLStickY = __scaleStick(pData[2]) - 512;
+        (*ppStatus)->clRStickY = __scaleStick(pData[3]) - 512;
+        (*ppStatus)->clTriggerL = pData[4];
+        (*ppStatus)->clTriggerR = pData[5];
 
         if (length > 6) {
-            pStatus->clButton = (pData[6] << 8 | pData[7]) ^ 0xFFFF;
+            (*ppStatus)->clButton = (pData[6] << 8 | pData[7]) ^ 0xFFFF;
         } else {
-            pStatus->clButton = 0;
+            (*ppStatus)->clButton = 0;
         }
         break;
     }
     }
+
+}
+
+static inline void __adjustCLStatus(WPADCB* p, WPADCLStatus* pStatus) {
+    s16 x, y;
 
     if (!p->calibrated) {
         p->calibrated = TRUE;
@@ -1093,13 +1095,14 @@ void __a1_31_data_type(u8 port, u8* pReport) {
     pStatus->dev = p->devType;
     p->wpInfo.nearempty = pReport[RPT_BTN0] >> 7 & 1;
 
-    __parseAcc(p, pStatus, pReport);
+    __parseAcc(&pStatus, p, pReport);
     __swapRxBuffer(p);
 }
 
 void __a1_32_data_type(u8 port, u8* pReport) {
     WPADCB* p;
     WPADStatus* pStatus;
+    WPADCLStatus* pCLStatus;
     BOOL enabled;
     u8* pBuffer;
     int i;
@@ -1133,7 +1136,9 @@ void __a1_32_data_type(u8 port, u8* pReport) {
         if (p->devType == WPAD_DEV_FREESTYLE) {
             __parseFSData(p, &pReport[RPT32_EXT_OFFSET]);
         } else if (p->devType == WPAD_DEV_CLASSIC) {
-            __parseCLData(p, &pReport[RPT32_EXT_OFFSET], RPT32_EXT_LENGTH);
+            __readCLData(&pCLStatus, p, &pReport[RPT32_EXT_OFFSET],
+                         RPT32_EXT_LENGTH);
+            __adjustCLStatus(p, pCLStatus);
         }
 
         if (memcmp(checkBuffer, checkInvalidData, RPT32_EXT_LENGTH) == 0 &&
@@ -1170,7 +1175,7 @@ void __a1_33_data_type(u8 port, u8* pReport) {
     pStatus->dev = p->devType;
     p->wpInfo.nearempty = pReport[RPT_BTN0] >> 7 & 1;
 
-    __parseAcc(p, pStatus, pReport);
+    __parseAcc(&pStatus, p, pReport);
     __parse_dpd_data(&pStatus, p->currentDpdCommand, &pReport[RPT33_DPD_OFFSET],
                      RPT33_DPD_LENGTH);
     __swapRxBuffer(p);
@@ -1181,6 +1186,7 @@ void __a1_34_data_type(u8 port, u8* pReport) {}
 void __a1_35_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
+    WPADCLStatus* pCLStatus;
     u8* pBuffer = (u8*)pStatus;
     int i;
 
@@ -1204,7 +1210,7 @@ void __a1_35_data_type(u8 port, u8* pReport) {
     pStatus->dev = p->devType;
     p->wpInfo.nearempty = pReport[RPT_BTN0] >> 7 & 1;
 
-    __parseAcc(p, pStatus, pReport);
+    __parseAcc(&pStatus, p, pReport);
 
     memcpy(checkBuffer, &pReport[RPT35_EXT_OFFSET], RPT35_EXT_LENGTH);
     WPADiDecode(port, &pReport[RPT35_EXT_OFFSET], RPT35_EXT_LENGTH, 0);
@@ -1213,7 +1219,9 @@ void __a1_35_data_type(u8 port, u8* pReport) {
         if (p->devType == WPAD_DEV_FREESTYLE) {
             __parseFSData(p, &pReport[RPT35_EXT_OFFSET]);
         } else if (p->devType == WPAD_DEV_CLASSIC) {
-            __parseCLData(p, &pReport[RPT35_EXT_OFFSET], RPT35_EXT_LENGTH);
+            __readCLData(&pCLStatus, p, &pReport[RPT35_EXT_OFFSET],
+                         RPT35_EXT_LENGTH);
+            __adjustCLStatus(p, pCLStatus);
         }
 
         if (memcmp(checkBuffer, checkInvalidData, RPT35_EXT_LENGTH) == 0 &&
@@ -1264,6 +1272,7 @@ void __a1_36_data_type(u8 port, u8* pReport) {
 void __a1_37_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
+    WPADCLStatus* pCLStatus;
     u8* pBuffer = (u8*)pStatus;
     int i;
 
@@ -1290,7 +1299,7 @@ void __a1_37_data_type(u8 port, u8* pReport) {
     pStatus->dev = p->devType;
     p->wpInfo.nearempty = pReport[RPT_BTN0] >> 7 & 1;
 
-    __parseAcc(p, pStatus, pReport);
+    __parseAcc(&pStatus, p, pReport);
     __parse_dpd_data(&pStatus, p->currentDpdCommand, &pReport[RPT37_DPD_OFFSET],
                      RPT37_DPD_LENGTH);
 
@@ -1301,7 +1310,9 @@ void __a1_37_data_type(u8 port, u8* pReport) {
         if (p->devType == WPAD_DEV_FREESTYLE) {
             __parseFSData(p, &pReport[RPT37_EXT_OFFSET]);
         } else if (p->devType == WPAD_DEV_CLASSIC) {
-            __parseCLData(p, &pReport[RPT37_EXT_OFFSET], RPT37_EXT_LENGTH);
+            __readCLData(&pCLStatus, p, &pReport[RPT37_EXT_OFFSET],
+                         RPT37_EXT_LENGTH);
+            __adjustCLStatus(p, pCLStatus);
         }
 
         if (memcmp(checkBuffer, checkInvalidData, RPT37_EXT_LENGTH) == 0 &&
