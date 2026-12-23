@@ -1323,7 +1323,7 @@ inline f32 ToFrames(u32 num) {
 void RPBoxBodyPart::VF_0x14() {}
 
 // NOTE: Not matching: case 32 keeps its result in another register.
-bool RPBoxBoxer::IsAction(int action) {
+bool RPBoxBoxer::IsAction(int action) const {
     switch (action) {
     case 0: {
         return mActionMgr.GetState() == EAction_1 ||
@@ -1625,21 +1625,21 @@ bool RPBoxBoxer::IsAction(int action) {
     }
 }
 
-// NOTE: Not matching: the order of the first load and a second branch of the
-// switch. About 25 sets of empty cases were tried.
-void RPBoxBoxer::UserDraw() {
+// TODO: One branch of the switch is missing: the original handles the values
+// below RENDERPASS_SYSDRAW on their own. About 100 sets of cases tried.
+void RPBoxBoxer::UserDraw() const {
     if (!IsActive()) {
         return;
     }
 
     switch (RPGrpRenderer::GetDrawPass()) {
+    case RPGrpRenderer::RENDERPASS_SV: {
+        return;
+    }
+
     case RPGrpRenderer::RENDERPASS_SYSDRAW: {
         mpGlove->UserDraw();
         mpEffect->UserDraw(RPGrpRenderer::GetCurrentViewID());
-        break;
-    }
-
-    case RPGrpRenderer::RENDERPASS_SV: {
         break;
     }
     }
@@ -1655,8 +1655,7 @@ BOOL RPBoxBoxer::IsXluSnap() {
     return RPBoxScene::GetInstance()->IsXluSnap() == TRUE;
 }
 
-// NOTE: Not matching: the order of the first load and a store.
-BOOL RPBoxBoxer::IsHandVisible(int /* side */) {
+BOOL RPBoxBoxer::IsHandVisible(int /* side */) const {
     return (mModeFlags & EFlag_4) || IsAction(29);
 }
 
@@ -2427,8 +2426,6 @@ inline void TouchFloor(RPBoxBodyPart* pPart, const RPUtlColliderHit* pHit,
     }
 }
 
-// TODO: 3 instructions differ: the switch of the original starts its search at
-// case 2. 13 forms tried (empty cases, order of the cases, default).
 void RPBoxHead::Collider::OnHit(RPUtlCollider* pOther,
                               const RPUtlColliderHit* pHit, f32 step) {
     const RPBoxColliderInfo* pInfo =
@@ -2437,6 +2434,10 @@ void RPBoxHead::Collider::OnHit(RPUtlCollider* pOther,
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
 
     switch (pInfo->kind) {
+    case RPBoxColliderInfo::EKind_Ball: {
+        break;
+    }
+
     case RPBoxColliderInfo::EKind_Arm: {
         if (pInfo->side <= 3) {
             CollidePart(mpHead, pHit, pos, step, sArmHitParam);
@@ -2449,10 +2450,6 @@ void RPBoxHead::Collider::OnHit(RPUtlCollider* pOther,
         break;
     }
 
-    case RPBoxColliderInfo::EKind_Sandbag:
-    case RPBoxColliderInfo::EKind_Ball: {
-        break;
-    }
     }
 }
 

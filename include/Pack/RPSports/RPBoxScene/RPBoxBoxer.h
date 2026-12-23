@@ -247,7 +247,7 @@ public:
     /**
      * @brief Tests what the boxer is doing
      */
-    bool IsAction(int action);
+    bool IsAction(int action) const;
     /**
      * @brief Tests whether the current view is the one of this boxer
      */
@@ -266,7 +266,7 @@ public:
      *
      * @param side Hand, not used
      */
-    BOOL IsHandVisible(int side);
+    BOOL IsHandVisible(int side) const;
 
     bool IsFlag5() const {
         return mModeFlags & EFlag_5;
@@ -304,7 +304,7 @@ public:
     void StoreReplay(u16 index);
     void ApplyReplay(f32 index);
 
-    void UserDraw();
+    void UserDraw() const;
     void UserDraw2D();
 
     void CalcCollision();
