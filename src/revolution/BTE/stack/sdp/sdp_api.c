@@ -1,5 +1,19 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Remove Android logging
+ *      - Remove the service search with user data
+ *      - Remove debug output and wildcards from SDP_FindServiceInDb and SDP_FindServiceUUIDInDb
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -36,11 +50,13 @@
 #include "sdpint.h"
 #include "btu.h"
 
+#ifndef REVOLUTION
 #include <cutils/log.h>
 #define info(fmt, ...)  LOGI ("%s: " fmt,__FUNCTION__,  ## __VA_ARGS__)
 #define debug(fmt, ...) LOGD ("%s: " fmt,__FUNCTION__,  ## __VA_ARGS__)
 #define error(fmt, ...) LOGE ("## ERROR : %s: " fmt "##",__FUNCTION__,  ## __VA_ARGS__)
 #define asrt(s) if(!(s)) LOGE ("## %s assert %s failed at line:%d ##",__FUNCTION__, #s, __LINE__)
+#endif
 
 
 /**********************************************************************
@@ -216,6 +232,7 @@ BOOLEAN SDP_ServiceSearchAttributeRequest (UINT8 *p_bd_addr, tSDP_DISCOVERY_DB *
 ** Returns          TRUE if discovery started, FALSE if failed.
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 BOOLEAN SDP_ServiceSearchAttributeRequest2 (UINT8 *p_bd_addr, tSDP_DISCOVERY_DB *p_db,
                                             tSDP_DISC_CMPL_CB2 *p_cb2, void * user_data)
 {
@@ -240,6 +257,7 @@ BOOLEAN SDP_ServiceSearchAttributeRequest2 (UINT8 *p_bd_addr, tSDP_DISCOVERY_DB 
     return(FALSE);
 #endif
 }
+#endif
 
 #if SDP_CLIENT_ENABLED == TRUE
 void SDP_SetIdleTimeout (BD_ADDR addr, UINT16 timeout)
@@ -478,9 +496,11 @@ tSDP_DISC_REC *SDP_FindServiceInDb (tSDP_DISCOVERY_DB *p_db, UINT16 service_uuid
     tSDP_DISC_REC   *p_rec;
     tSDP_DISC_ATTR  *p_attr, *p_sattr, *p_extra_sattr;
 
+#ifndef REVOLUTION
     /* Must have a valid database */
     if (p_db == NULL)
         return(NULL);
+#endif
 
     if (!p_start_rec)
         p_rec = p_db->p_first_rec;
@@ -498,6 +518,7 @@ tSDP_DISC_REC *SDP_FindServiceInDb (tSDP_DISCOVERY_DB *p_db, UINT16 service_uuid
                 for (p_sattr = p_attr->attr_value.v.p_sub_attr; p_sattr; p_sattr = p_sattr->p_next_attr)
                 {
 
+#ifndef REVOLUTION
                     if ((SDP_DISC_ATTR_TYPE(p_sattr->attr_len_type) == UUID_DESC_TYPE)
                      && (SDP_DISC_ATTR_LEN(p_sattr->attr_len_type) == 2) ) {
                         printf("SDP_FindServiceInDb - p_sattr value = 0x%x serviceuuid = 0x%x\r\n", p_sattr->attr_value.v.u16, service_uuid);
@@ -512,14 +533,20 @@ tSDP_DISC_REC *SDP_FindServiceInDb (tSDP_DISCOVERY_DB *p_db, UINT16 service_uuid
 
                     }
 
+#endif
                     if ((SDP_DISC_ATTR_TYPE(p_sattr->attr_len_type) == UUID_DESC_TYPE)
                         && (SDP_DISC_ATTR_LEN(p_sattr->attr_len_type) == 2)
+#ifdef REVOLUTION
+                        && (p_sattr->attr_value.v.u16 == service_uuid))
+#else
                         /* for a specific uuid, or any one */
                         && ((p_sattr->attr_value.v.u16 == service_uuid) || service_uuid == 0))
+#endif
                     {
                         return(p_rec);
                     }
 
+#ifndef REVOLUTION
                     /* Checking for Toyota G Block Car Kit:
                     **  This car kit puts an extra data element sequence
                     **  where the UUID is suppose to be!!!
@@ -542,21 +569,28 @@ tSDP_DISC_REC *SDP_FindServiceInDb (tSDP_DISCOVERY_DB *p_db, UINT16 service_uuid
                             }
                         }
                     }
+#endif
                 }
                 break;
             }
             else if (p_attr->attr_id == ATTR_ID_SERVICE_ID)
             {
+#ifndef REVOLUTION
                 if ((SDP_DISC_ATTR_TYPE(p_attr->attr_len_type) == UUID_DESC_TYPE)
                     && (SDP_DISC_ATTR_LEN(p_attr->attr_len_type) == 2))
                 {
                     printf("SDP_FindServiceInDb - p_attr value = 0x%x serviceuuid= 0x%x \r\n", p_attr->attr_value.v.u16, service_uuid);
                 }
 
+#endif
                 if ((SDP_DISC_ATTR_TYPE(p_attr->attr_len_type) == UUID_DESC_TYPE)
                     && (SDP_DISC_ATTR_LEN(p_attr->attr_len_type) == 2)
+#ifdef REVOLUTION
+                    && (p_attr->attr_value.v.u16 == service_uuid))
+#else
                     /* find a specific UUID or anyone */
                     && ((p_attr->attr_value.v.u16 == service_uuid) || service_uuid == 0))
+#endif
                     return(p_rec);
             }
 
@@ -657,9 +691,11 @@ tSDP_DISC_REC *SDP_FindServiceUUIDInDb (tSDP_DISCOVERY_DB *p_db, tBT_UUID *p_uui
     tSDP_DISC_REC   *p_rec;
     tSDP_DISC_ATTR  *p_attr, *p_sattr;
 
+#ifndef REVOLUTION
     /* Must have a valid database */
     if (p_db == NULL)
         return(NULL);
+#endif
 
     if (!p_start_rec)
         p_rec = p_db->p_first_rec;
@@ -678,6 +714,7 @@ tSDP_DISC_REC *SDP_FindServiceUUIDInDb (tSDP_DISCOVERY_DB *p_db, tBT_UUID *p_uui
                 {
                     if (SDP_DISC_ATTR_TYPE(p_sattr->attr_len_type) == UUID_DESC_TYPE)
                     {
+#ifndef REVOLUTION
 
                         printf("uuid len=%d ", p_uuid->len);
                         if (p_uuid->len == 2)
@@ -689,6 +726,7 @@ tSDP_DISC_REC *SDP_FindServiceUUIDInDb (tSDP_DISCOVERY_DB *p_db, tBT_UUID *p_uui
                             printf("\n");
                         }
 
+#endif
                         if (sdpu_compare_uuid_with_attr (p_uuid, p_sattr))
                             return(p_rec);
                     }
@@ -1113,7 +1151,9 @@ UINT16 SDP_SetLocalDiRecord( tSDP_DI_RECORD *p_device_info, UINT32 *p_handle )
     UINT16  di_specid = BLUETOOTH_DI_SPECIFICATION;
     UINT8   temp_u16[2];
     UINT8   *p_temp;
+#ifndef REVOLUTION
     UINT8   u8;
+#endif
 
     *p_handle = 0;
     if ( p_device_info == NULL )
@@ -1219,9 +1259,14 @@ UINT16 SDP_SetLocalDiRecord( tSDP_DI_RECORD *p_device_info, UINT32 *p_handle )
     /* mandatory */
     if ( result == SDP_SUCCESS)
     {
+#ifdef REVOLUTION
+        if ( !(SDP_AddAttribute(handle, ATTR_ID_PRIMARY_RECORD,
+                                BOOLEAN_DESC_TYPE, 1, (UINT8 *)&p_device_info->primary_record)) )
+#else
         u8 = (UINT8)p_device_info->primary_record;
         if ( !(SDP_AddAttribute(handle, ATTR_ID_PRIMARY_RECORD,
                                 BOOLEAN_DESC_TYPE, 1, &u8)) )
+#endif
             result = SDP_DI_REG_FAILED;
     }
 
