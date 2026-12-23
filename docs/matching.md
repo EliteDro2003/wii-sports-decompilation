@@ -29,7 +29,7 @@ VARIANTS = {
 
 `python tools/match.py triage [--markdown]`
 
-It lists every function below 100% in the units that do not link yet, and says what differs from the original: "registers only", "order only" (the same instructions in another order), "other instructions" or "size differs". The units where one match links the most code come first. The last two columns count the lines that differ without and with register and symbol names. It reads `build/RSPE01_01/report.json` and the objects as they are, so refresh both first.
+It lists every function below 100% in the units that do not link yet, and says what differs from the original: "registers only", "order only" (the same instructions in another order), "other instructions" or "size differs". The units where one match links the most code come first. The last two columns count the lines that differ without and with register and symbol names. It reads `build/RSPE01_01/report.json` and the objects as they are, so refresh both first. `python tools/endgame.py` writes the same data into the "Endgame" section of [ROADMAP.md](../ROADMAP.md).
 
 ## Trying const changes
 
