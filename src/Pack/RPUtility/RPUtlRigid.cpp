@@ -55,6 +55,16 @@ inline void LerpVec(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rFrom,
     }
 }
 
+/**
+ * @brief Adds a scaled direction to a vector
+ */
+inline void AddScaled(nw4r::math::VEC3* pVec, const nw4r::math::VEC3& rDir,
+                      f32 scale) {
+    pVec->x += rDir.x * scale;
+    pVec->y += rDir.y * scale;
+    pVec->z += rDir.z * scale;
+}
+
 } // namespace
 
 // The functions are written in reverse address order (-inline deferred).
@@ -272,12 +282,6 @@ void RPUtlRigid::applyForce(const nw4r::math::VEC3& rOffset, f32 linRate,
     }
 }
 
-// TODO: Registers only (18 instructions). The original has the first dot product
-// in the higher registers and friction - 1 below it. Tried: ProjectOnPlane,
-// inline functions for the first or the second half or the dot product,
-// VEC3Scale, *=, locals or reused parameters for the scale and the dot product.
-// Also a plane struct, swapped dot arguments, both dot products first, the
-// velocity by reference or pointer, and the body inside the length check.
 void RPUtlRigid::collideVelocity(const nw4r::math::VEC3& rNormal,
                                  f32 restitution, f32 friction, f32 depth) {
     mPos.x += rNormal.x * depth;
@@ -291,23 +295,17 @@ void RPUtlRigid::collideVelocity(const nw4r::math::VEC3& rNormal,
 
     nw4r::math::VEC3 normal = rNormal * (1.0f / len);
 
-    f32 offset = 0.0f;
-    f32 dist = nw4r::math::VEC3Dot(&normal, &mVel) - offset;
-
     nw4r::math::VEC3 tangent;
-    tangent.x = mVel.x - dist * normal.x;
-    tangent.y = mVel.y - dist * normal.y;
-    tangent.z = mVel.z - dist * normal.z;
+    ProjectOnPlane(&tangent, normal, 0.0f, mVel);
 
-    nw4r::math::VEC3 delta = tangent * (friction - 1.0f);
+    nw4r::math::VEC3 delta;
+    nw4r::math::VEC3Scale(&delta, &tangent, friction - 1.0f);
 
     f32 dot = nw4r::math::VEC3Dot(&normal, &mVel);
     if (dot < 0.0f) {
         // Reuses the parameter as the impulse
         restitution = -dot * (1.0f + restitution);
-        delta.x += normal.x * restitution;
-        delta.y += normal.y * restitution;
-        delta.z += normal.z * restitution;
+        AddScaled(&delta, normal, restitution);
     }
 
     nw4r::math::VEC3Add(&mVel, &delta, &mVel);

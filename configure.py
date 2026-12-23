@@ -1461,7 +1461,7 @@ config.libs = [
         "progress_category": "utility",  # str | List[str]
         "objects": [
             Object(Matching, "Pack/RPUtility/RPUtlDohMath.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlRigid.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlRigid.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlAccAnalyzer.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlKCol.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlClassBase.cpp"),
