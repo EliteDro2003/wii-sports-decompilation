@@ -420,8 +420,8 @@ bool isOther = !RPBoxScene::GetInstance()->GetDirector()->IsAction30(mpBoxer->un
     nw4r::math::VEC3 up = axisY;
 
     nw4r::math::MTX34 headMtx;
-    fn_80302A34(mpBoxer->mpPosture, &headMtx);
-    headMtx._13 = fn_80302A2C(mpBoxer->mpPosture);
+    mpBoxer->mpPosture->GetRigidMtx(&headMtx);
+    headMtx._13 = mpBoxer->mpPosture->GetRigidHeight();
 
     nw4r::math::VEC3 headPos;
     nw4r::math::VEC3 lastPos;
