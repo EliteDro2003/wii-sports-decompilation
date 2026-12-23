@@ -126,8 +126,11 @@ void RPBsbJudgeSequence::CalcStart() {
 }
 
 void RPBsbJudgeSequence::EnterSetup() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbFielderManager* pManager = pSequence->mpFielderManager;
+    RPBsbFielderManager* pManager;
+    RPBsbSequenceVs* pSequence;
+
+    pSequence = mpSequence;
+    pManager = pSequence->mpFielderManager;
 
     pSequence->mpBall->Reset();
     pManager->Reset();
@@ -140,8 +143,11 @@ void RPBsbJudgeSequence::EnterSetup() {
 }
 
 void RPBsbJudgeSequence::CalcSetup() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbFielderManager* pManager = pSequence->mpFielderManager;
+    RPBsbFielderManager* pManager;
+    RPBsbSequenceVs* pSequence;
+
+    pSequence = mpSequence;
+    pManager = pSequence->mpFielderManager;
 
     mTimer -= mFrameStep;
 
@@ -220,16 +226,21 @@ void RPBsbJudgeSequence::EnterPitch() {
 }
 
 void RPBsbJudgeSequence::CalcPitch() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbBall* pBall = pSequence->mpBall;
-    RPBsbCtrl* pPitchCtrl = pSequence->mpCtrls[pSequence->mBatTeam ^ 1];
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    RPBsbCtrl* pPitchCtrl;
+    RPBsbBall* pBall;
+    RPBsbBallPhysics* pPhysics;
+    RPBsbSequenceVs* pSequence;
+
+    pSequence = mpSequence;
+    pBall = pSequence->mpBall;
+    pPitchCtrl = pSequence->mpCtrls[pSequence->mBatTeam ^ 1];
+    pPhysics = pBall->mpPhysics;
     // The original does not use the position and the catcher
     RPUtlVec3 pos = pPhysics->GetPos();
     pSequence->mpFielderManager->FindFielder(2);
     u32 flags = pSequence->mpJudge->mFlags;
 
-    if (pPhysics->mIsFlying) {
+    if (pPhysics->unkAC) {
         SetNextState(&mHitState);
     } else if (flags & RPBsbJudge::cFlag_Catcher) {
         SetNextState(&mCountState);
@@ -239,10 +250,15 @@ void RPBsbJudgeSequence::CalcPitch() {
 }
 
 void RPBsbJudgeSequence::EnterHit() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbCamera* pCamera0 = pSequence->mpCameras[0];
-    RPBsbCamera* pCamera1 = pSequence->mpCameras[1];
-    RPBsbBall* pBall = pSequence->mpBall;
+    RPBsbCamera* pCamera1;
+    RPBsbBall* pBall;
+    RPBsbSequenceVs* pSequence;
+    RPBsbCamera* pCamera0;
+
+    pSequence = mpSequence;
+    pCamera0 = pSequence->mpCameras[0];
+    pCamera1 = pSequence->mpCameras[1];
+    pBall = pSequence->mpBall;
 
     pCamera0->mpBall = pBall;
     pCamera0->SetMode(6);
@@ -263,14 +279,21 @@ void RPBsbJudgeSequence::EnterHit() {
 }
 
 void RPBsbJudgeSequence::CalcHit() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbJudge* pJudge = pSequence->mpJudge;
-    RPBsbBallPhysics* pPhysics = pSequence->mpBall->mpPhysics;
+    RPBsbBallPhysics* pPhysics;
+    RPBsbJudge* pJudge;
+    RPBsbSequenceVs* pSequence;
+    RPBsbCamera* pCamera0;
+    RPBsbCamera* pCamera1;
+    u32 flags;
+
+    pSequence = mpSequence;
+    pJudge = pSequence->mpJudge;
+    pPhysics = pSequence->mpBall->mpPhysics;
     // Not used in the original either
     RPUtlVec3 pos = pPhysics->GetPos();
-    u32 flags = pJudge->mFlags;
-    RPBsbCamera* pCamera0 = pSequence->mpCameras[0];
-    RPBsbCamera* pCamera1 = pSequence->mpCameras[1];
+    flags = pJudge->mFlags;
+    pCamera0 = pSequence->mpCameras[0];
+    pCamera1 = pSequence->mpCameras[1];
 
     if (flags & RPBsbJudge::cFlag_Homerun) {
         SetNextState(&mResultState);
@@ -306,12 +329,16 @@ void RPBsbJudgeSequence::EnterCount() {
 }
 
 void RPBsbJudgeSequence::CalcCount() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbGameText2D* pGameText = pSequence->mpGameText;
-    RPBsbJudge* pJudge = pSequence->mpJudge;
+    u32 flags;
+    RPBsbSequenceVs* pSequence;
+    RPBsbGameText2D* pGameText;
+    RPBsbJudge* pJudge;
+    pSequence = mpSequence;
+    pGameText = pSequence->mpGameText;
+    pJudge = pSequence->mpJudge;
 
     mTimer -= mFrameStep;
-    u32 flags = pJudge->mFlags;
+    flags = pJudge->mFlags;
 
     if (flags & RPBsbJudge::cFlag_Foul) {
         pGameText->Show(7, false);
@@ -352,14 +379,23 @@ void RPBsbJudgeSequence::CalcCount() {
 }
 
 void RPBsbJudgeSequence::EnterResult() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbDrawManager* pDrawManager = RPBsbDrawManager::GetInstance();
-    RPBsbJudge* pJudge = pSequence->mpJudge;
-    RPBsbField* pField = pSequence->mpConfig->mpField;
-    RPBsbCamera* pCamera0 = pSequence->mpCameras[0];
-    RPBsbCamera* pCamera1 = pSequence->mpCameras[1];
-    RPBsbGameText2D* pGameText = pSequence->mpGameText;
-    u32 flags = pJudge->mFlags;
+    RPBsbGameText2D* pGameText;
+    RPBsbField* pField;
+    RPBsbJudge* pJudge;
+    RPBsbCamera* pCamera0;
+    RPBsbCamera* pCamera1;
+    RPBsbDrawManager* pDrawManager;
+    RPBsbSequenceVs* pSequence;
+    u32 flags;
+
+    pSequence = mpSequence;
+    pDrawManager = static_cast<RPBsbDrawManager*>(RPBsbDrawManager::GetInstance());
+    pJudge = pSequence->mpJudge;
+    pCamera0 = pSequence->mpCameras[0];
+    pCamera1 = pSequence->mpCameras[1];
+    pGameText = pSequence->mpGameText;
+    flags = pJudge->mFlags;
+    pField = pSequence->mpConfig->mpField;
 
     mStep = 0;
     mTimer = 80.0f;
@@ -412,16 +448,27 @@ void RPBsbJudgeSequence::EnterResult() {
 }
 
 void RPBsbJudgeSequence::CalcResult() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbField* pField = pSequence->mpConfig->mpField;
-    RPBsbFielderManager* pManager = pSequence->mpFielderManager;
-    RPBsbJudge* pJudge = pSequence->mpJudge;
-    RPBsbRunner2D* pRunner2D = pSequence->mpRunner2D;
-    RPBsbRunnerManager* pRunnerManager = pSequence->mpRunnerManager;
-    RPBsbBatter* pBatter = pSequence->mpBatter;
-    RPBsbDrawManager* pDrawManager = RPBsbDrawManager::GetInstance();
-    RPBsbVsScore2D* pScore2D = pSequence->mpScore2D;
-    int num = 0;
+    RPBsbFielderManager* pManager;
+    RPBsbJudge* pJudge;
+    RPBsbRunner2D* pRunner2D;
+    RPBsbRunnerManager* pRunnerManager;
+    RPBsbBatter* pBatter;
+    RPBsbDrawManager* pDrawManager;
+    RPBsbSequenceVs* pSequence;
+    RPBsbField* pField;
+    int num;
+    RPBsbVsScore2D* pScore2D;
+
+    pSequence = mpSequence;
+    pManager = pSequence->mpFielderManager;
+    pJudge = pSequence->mpJudge;
+    pRunner2D = pSequence->mpRunner2D;
+    pRunnerManager = pSequence->mpRunnerManager;
+    pField = pSequence->mpConfig->mpField;
+    pBatter = pSequence->mpBatter;
+    pScore2D = pSequence->mpScore2D;
+    pDrawManager = static_cast<RPBsbDrawManager*>(RPBsbDrawManager::GetInstance());
+    num = 0;
 
     mTimer -= mFrameStep;
 
@@ -504,10 +551,15 @@ void RPBsbJudgeSequence::CalcResult() {
 }
 
 void RPBsbJudgeSequence::EnterOut() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbGameText2D* pGameText = pSequence->mpGameText;
-    RPBsbBatter* pBatter = pSequence->mpBatter;
-    u32 flags = pSequence->mpJudge->mFlags;
+    RPBsbBatter* pBatter;
+    RPBsbGameText2D* pGameText;
+    RPBsbSequenceVs* pSequence;
+    u32 flags;
+
+    pSequence = mpSequence;
+    pGameText = pSequence->mpGameText;
+    pBatter = pSequence->mpBatter;
+    flags = pSequence->mpJudge->mFlags;
 
     if (flags & RPBsbJudge::cFlag_StrikeOut) {
         pGameText->Show(16, false);
@@ -526,12 +578,19 @@ void RPBsbJudgeSequence::EnterOut() {
 }
 
 void RPBsbJudgeSequence::CalcOut() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbJudge* pJudge = pSequence->mpJudge;
-    RPBsbVsScore2D* pScore2D = pSequence->mpScore2D;
-    RPBsbFielderManager* pManager = pSequence->mpFielderManager;
-    RPBsbGameText2D* pGameText = pSequence->mpGameText;
-    RPBsbBatter* pBatter = pSequence->mpBatter;
+    RPBsbJudge* pJudge;
+    RPBsbFielderManager* pManager;
+    RPBsbGameText2D* pGameText;
+    RPBsbVsScore2D* pScore2D;
+    RPBsbBatter* pBatter;
+    RPBsbSequenceVs* pSequence;
+
+    pSequence = mpSequence;
+    pJudge = pSequence->mpJudge;
+    pScore2D = pSequence->mpScore2D;
+    pManager = pSequence->mpFielderManager;
+    pGameText = pSequence->mpGameText;
+    pBatter = pSequence->mpBatter;
 
     mTimer -= mFrameStep;
 
@@ -591,13 +650,21 @@ void RPBsbJudgeSequence::EnterChangeSide() {
 }
 
 void RPBsbJudgeSequence::CalcChangeSide() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbGameText2D* pGameText = pSequence->mpGameText;
-    RPBsbBall* pBall = pSequence->mpBall;
-    RPBsbRunner2D* pRunner2D = pSequence->mpRunner2D;
-    RPBsbCamera* pCamera = pSequence->mpCameras[0];
-    RPBsbVsScore2D* pScore2D = pSequence->mpScore2D;
-    RPSportsWipeText3D* pWipe =
+    RPBsbGameText2D* pGameText;
+    RPBsbBall* pBall;
+    RPBsbRunner2D* pRunner2D;
+    RPBsbVsScore2D* pScore2D;
+    RPBsbSequenceVs* pSequence;
+    RPBsbCamera* pCamera;
+    RPSportsWipeText3D* pWipe;
+
+    pSequence = mpSequence;
+    pGameText = pSequence->mpGameText;
+    pBall = pSequence->mpBall;
+    pRunner2D = pSequence->mpRunner2D;
+    pCamera = pSequence->mpCameras[0];
+    pScore2D = pSequence->mpScore2D;
+    pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
 
     mTimer -= mFrameStep;
@@ -657,13 +724,21 @@ void RPBsbJudgeSequence::EnterEndPlay() {
 }
 
 void RPBsbJudgeSequence::CalcEndPlay() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbField* pField = pSequence->mpConfig->mpField;
-    RPBsbJudge* pJudge = pSequence->mpJudge;
-    RPBsbFielderManager* pManager = pSequence->mpFielderManager;
-    RPBsbRunnerManager* pRunnerManager = pSequence->mpRunnerManager;
-    RPBsbVsScore2D* pScore2D = pSequence->mpScore2D;
-    u32 flags = pJudge->mFlags;
+    RPBsbFielderManager* pManager;
+    RPBsbVsScore2D* pScore2D;
+    RPBsbField* pField;
+    RPBsbJudge* pJudge;
+    RPBsbRunnerManager* pRunnerManager;
+    u32 flags;
+    RPBsbSequenceVs* pSequence;
+
+    pSequence = mpSequence;
+    pJudge = pSequence->mpJudge;
+    pManager = pSequence->mpFielderManager;
+    pRunnerManager = pSequence->mpRunnerManager;
+    pField = pSequence->mpConfig->mpField;
+    pScore2D = pSequence->mpScore2D;
+    flags = pJudge->mFlags;
 
     mEndDelay -= mFrameStep;
 
@@ -707,12 +782,19 @@ void RPBsbJudgeSequence::EnterNext() {
 }
 
 void RPBsbJudgeSequence::CalcNext() {
-    RPBsbSequenceVs* pSequence = mpSequence;
-    RPBsbField* pField = pSequence->mpConfig->mpField;
-    RPBsbGameText2D* pGameText = pSequence->mpGameText;
-    RPBsbCamera* pCamera0 = pSequence->mpCameras[0];
-    RPBsbCamera* pCamera1 = pSequence->mpCameras[1];
-    RPBsbFielderManager* pManager = pSequence->mpFielderManager;
+    RPBsbCamera* pCamera0;
+    RPBsbCamera* pCamera1;
+    RPBsbFielderManager* pManager;
+    RPBsbSequenceVs* pSequence;
+    RPBsbField* pField;
+    RPBsbGameText2D* pGameText;
+
+    pSequence = mpSequence;
+    pGameText = pSequence->mpGameText;
+    pCamera0 = pSequence->mpCameras[0];
+    pCamera1 = pSequence->mpCameras[1];
+    pField = pSequence->mpConfig->mpField;
+    pManager = pSequence->mpFielderManager;
 
     mTimer -= mFrameStep;
 
