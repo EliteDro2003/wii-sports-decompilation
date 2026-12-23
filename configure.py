@@ -799,7 +799,7 @@ config.libs = [
             Object(Matching, "egg/gfxe/eggFogManager.cpp"),
             Object(Matching, "egg/gfxe/eggG3DUtility.cpp"),
             Object(Matching, "egg/gfxe/eggGfxEngine.cpp"),
-            Object(NonMatching, "egg/gfxe/eggLightManager.cpp"),
+            Object(Matching, "egg/gfxe/eggLightManager.cpp"),
             Object(Matching, "egg/gfxe/eggLightTexture.cpp"),
             Object(Matching, "egg/gfxe/eggLightTextureManager.cpp"),
             Object(NonMatching, "egg/gfxe/eggModelBoundingInfo.cpp"),

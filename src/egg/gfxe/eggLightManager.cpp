@@ -272,10 +272,6 @@ void LightManager::LoadScnLightInner(nw4r::g3d::ResAnmScn scn, f32 frame,
     }
 }
 
-// Only registers differ: the two offsets of the ambient loop are swapped.
-// Tried: references and values for both sides, a copy helper, a local for each
-// array, other types of the counter, a while loop, a second index, and const
-// changes of this function and its getters.
 void LightManager::CopyToG3D_World(nw4r::g3d::ScnRoot* pScnRoot) const {
 #line 424
     EGG_ASSERT(pScnRoot != NULL);
@@ -293,8 +289,8 @@ void LightManager::CopyToG3D_World(nw4r::g3d::ScnRoot* pScnRoot) const {
     }
 
     for (int i = 0; i < GetAmbientNum(); i++) {
-        reinterpret_cast<u32&>(l.GetAmbLightObjArray()[i]) =
-            reinterpret_cast<const u32&>(m_pAmbientSet[i].color);
+        reinterpret_cast<nw4r::ut::Color&>(l.GetAmbLightObjArray()[i]) =
+            m_pAmbientSet[i].color;
     }
 
     for (int i = 0; i < GetNum(); i++) {

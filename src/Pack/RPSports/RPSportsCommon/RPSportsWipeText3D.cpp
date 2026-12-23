@@ -1453,6 +1453,10 @@ void RPSportsText3DScore::Reset() {
     mAnmFrame = 0.0f;
 }
 
+static inline int GetTens(int score) {
+    return score / 10;
+}
+
 // TODO: Registers only (11 instructions): the original keeps the digit index in
 // r0 and the tens in r4. Tried: a ternary, else and other types for the index,
 // locals for the score and the pointers, inline functions for the index, the
@@ -1480,7 +1484,7 @@ void RPSportsText3DScore::Calc() {
             for (int i = 0; i < TEAM_MAX; i++) {
                 for (int j = 0; j < 2; j++) {
                     if (j == 0 || (j == 1 && mTeam == i)) {
-                        int tens = mScore[i][j] / 10;
+                        int tens = GetTens(mScore[i][j]);
                         int ones = mScore[i][j] - tens * 10;
 
                         if (tens > 0) {

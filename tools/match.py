@@ -524,7 +524,7 @@ def main():
     s.add_argument("function")
     s.add_argument("--helper", action="append", default=[], metavar="[CLASS::]NAME",
                    help="also change this inline function that it calls (can be repeated)")
-    s.add_argument("-j", "--jobs", type=int, default=4, help="compilers to run at once")
+    s.add_argument("-j", "--jobs", type=int, default=2, help="compilers to run at once")
     s.add_argument("--time", type=float, default=300, help="seconds to search")
     s.add_argument("--seed", type=int, default=1)
     s.add_argument("--no-flips", action="store_true", help="do not change const and parameter types")

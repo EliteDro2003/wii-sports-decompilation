@@ -155,6 +155,8 @@ class Unit:
                 full.append(arg)
                 short.append(arg)
         self.command = [*short, "-w", "off", "-nofail"]
+        self.is_c = "-lang=c" in short or not any(a.startswith("-lang") for a in short) and \
+            match.source_path(unit).endswith(".c")
         self.text = self.preprocess(full, prefix)
 
     def preprocess(self, command: List[str], prefix: str) -> str:
@@ -284,7 +286,7 @@ class Unit:
             if not c.fixed:
                 describe(code, c)
         ident = re.compile(r"[A-Za-z_]\w*")
-        name = symbol.split("__")[0] if "__" in symbol[1:] else symbol
+        name = symbol.split("__")[0] if "__" in symbol[1:] and not self.is_c else symbol
         target = [c for c in chunks if c.body and name in c.names]
         # Names used by the function and by every body it can reach.
         called: Set[str] = {name, "operator", *extra}
@@ -531,6 +533,31 @@ MIRROR = {"==": "==", "!=": "!=", "<": ">", ">": "<", "<=": ">=", ">=": "<="}
 ONE, ZERO = ("atom", "1"), ("atom", "0")
 
 
+def as_c(tree: Optional[Node]) -> Optional[Node]:
+    """Moves late declarations to the start of their block, as C89 wants. None if that fails."""
+    if tree is None or tree[0] in ("expr", "decl", "return", "raw", "empty"):
+        return tree
+    fields = [as_c(f) if isinstance(f, tuple) else f for f in tree]
+    if any(isinstance(old, tuple) and new is None for old, new in zip(tree, fields)):
+        return None
+    if tree[0] == "for" and tree[1][0] == "decl":
+        return None
+    if tree[0] != "block":
+        return tuple(fields)
+    first, rest = [], []
+    for s in fields[1:]:
+        if s[0] != "decl" or not rest:
+            (rest if s[0] != "decl" else first).append(s)
+            continue
+        if s[4] and (s[3] or s[1].startswith("static") or s[1].endswith("const") or
+                     s[5][0] == "raw" and s[5][1].startswith("{")):
+            return None
+        first.append(("decl", re.sub(r"^const (?!.*\*)", "", s[1]), s[2], s[3], None, None))
+        if s[4]:
+            rest.append(("expr", ("assign", "=", ("atom", s[2]), s[5])))
+    return ("block", *first, *rest)
+
+
 def as_block(s: Node) -> Node:
     return s if s[0] == "block" else ("block", s)
 
@@ -551,8 +578,9 @@ class Changer:
     """Finds the places in one body where each kind of change is possible."""
 
     def __init__(self, tree: Node, params: Dict[str, str], getters: Dict[str, List[str]],
-                 members: Dict[str, str], setters: Dict[str, str]):
+                 members: Dict[str, str], setters: Dict[str, str], is_c: bool = False):
         self.tree = tree
+        self.is_c = is_c
         self.scope = Scope(tree, params)
         self.params = params
         self.getters, self.members, self.setters = getters, members, setters
@@ -562,7 +590,11 @@ class Changer:
 
     def sites(self, kind: str) -> List[Site]:
         if kind not in self.found:
-            self.found[kind] = list(getattr(self, "do_" + kind)())
+            if self.is_c:
+                found = [] if kind in NOT_IN_C else getattr(self, "do_" + kind)()
+                self.found[kind] = [lambda f=f: as_c(f()) for f in found]
+            else:
+                self.found[kind] = list(getattr(self, "do_" + kind)())
         return self.found[kind]
 
     def new_name(self) -> str:
@@ -675,32 +707,34 @@ class Changer:
         elif e[0] == "atom" and FLOAT.match(e[1]):
             kind = "f32"
         elif e[0] == "bin" and e[1] in NEGATED or e[0] == "un" and e[1] == "!":
-            kind = "bool"
+            kind = "int" if self.is_c else "bool"
         elif e[0] in ("cast", "named"):
             kind = re.sub(r"^\(\s*|\s*\)$|^\w+_cast\s*<\s*|\s*>$", "", e[1])
         var = ("atom", name)
         decl = ("decl", kind, name, "", "=", e)
         yield self.set(path, b[:i] + (decl, put(b[i], p, var)) + b[i + 1:])
-        reads = self.scope.effects(e)[0]
-        # All later uses, until something changes the value.
-        rest = list(b[i:])
         swap = lambda n: var if n == e else None
-        count = 0
-        for j, s in enumerate(rest):
-            writes = self.scope.effects(s)[1]
-            hit = self.scope.clash(writes, reads)
-            if hit and s[0] not in ("expr", "decl"):
-                break
-            if hit and s[0] == "expr" and s[1][0] == "assign":
-                new = ("expr", s[1][:3] + (ct.transform(s[1][3], swap),))
-            else:
-                new = ct.transform(s, swap)
-            count += new != s
-            rest[j] = new
-            if hit:
-                break
-        if count and tuple(rest) != b[i:] and put(b[i], p, var) != rest[0] or count > 1:
-            yield self.set(path, b[:i] + (decl,) + tuple(rest))
+
+        def everywhere() -> Optional[Node]:
+            """All later uses, until something changes the value."""
+            reads = self.scope.effects(e)[0]
+            rest = list(b[i:])
+            count = 0
+            for j, s in enumerate(rest):
+                hit = self.scope.clash(self.scope.effects(s)[1], reads)
+                if hit and s[0] not in ("expr", "decl"):
+                    break
+                if hit and s[0] == "expr" and s[1][0] == "assign":
+                    rest[j] = ("expr", s[1][:3] + (ct.transform(s[1][3], swap),))
+                else:
+                    rest[j] = ct.transform(s, swap)
+                count += rest[j] != s
+                if hit:
+                    break
+            if count > 1 or count and put(b[i], p, var) != rest[0]:
+                return put(self.tree, path, b[:i] + (decl,) + tuple(rest))
+            return None
+        yield everywhere
         if e[0] in ("member", "index"):  # a reference or a pointer to it
             ref = ("decl", kind + " &", name, "", "=", e)
             pointer = ("decl", kind + " *", name, "", "=", ("un", "&", e))
@@ -710,8 +744,9 @@ class Changer:
                 if n[0] == "member" and n[1] == "." and n[2] == e:
                     return ("member", "->", var, n[3])
                 return deref if n == e else None
-            yield self.set(path, b[:i] + (ref,) + tuple(ct.transform(s, swap) for s in b[i:]))
-            yield self.set(path, b[:i] + (pointer,) + tuple(ct.transform(s, through) for s in b[i:]))
+            if not self.is_c:
+                yield lambda: put(self.tree, path, b[:i] + (ref,) + tuple(ct.transform(s, swap) for s in b[i:]))
+            yield lambda: put(self.tree, path, b[:i] + (pointer,) + tuple(ct.transform(s, through) for s in b[i:]))
 
     def do_inline(self) -> Iterator[Site]:
         """A local that is set once, put back where it is used."""
@@ -772,7 +807,7 @@ class Changer:
                 if n[4] == "=" and n[5][0] in ("member", "index", "atom") and plain[:1].isupper():
                     forms.append("const " + plain + " &")
             for f in forms:
-                if f:
+                if f and not (self.is_c and ("&" in f or f in ("bool", "BOOL"))):
                     yield self.set(path, n[:1] + (f,) + n[2:])
 
     def do_refptr(self) -> Iterator[Site]:
@@ -895,7 +930,8 @@ class Changer:
                 e = n[1]
                 if e[0] in ("atom", "member", "call"):
                     yield self.set(path + (1,), ("bin", "!=", e, ZERO))
-                    yield self.set(path + (1,), ("bin", "==", e, ("atom", "true")))
+                    if not self.is_c:
+                        yield self.set(path + (1,), ("bin", "==", e, ("atom", "true")))
             if n[0] == "un" and n[1] == "!":
                 yield self.set(path, ("bin", "==", n[2], ZERO))
                 if n[2][0] == "bin" and n[2][1] in NEGATED:
@@ -989,7 +1025,7 @@ class Changer:
             then = as_block(b[-2][2])
             if then[-1][0] == "return" and then[-1][1]:
                 x = ("atom", name)
-                kind = "BOOL" if last[1][0] == "atom" else f"__typeof__({show(last[1])})"
+                kind = ("int" if self.is_c else "BOOL") if last[1][0] == "atom" else f"__typeof__({show(last[1])})"
                 store = ("block",) + then[1:-1] + (("expr", ("assign", "=", x, then[-1][1])),)
                 yield self.set((), b[:-2] + (("decl", kind, name, "", "=", last[1]),
                                              ("if", b[-2][1], store, None), ("return", x)))
@@ -1090,6 +1126,7 @@ class Changer:
 WEIGHTS = {"move": 5, "split": 3, "join": 2, "sink": 1, "extract": 6, "inline": 3, "type": 5, "refptr": 2,
            "operands": 4, "compound": 2, "half": 1, "test": 2, "cond": 2, "branch": 2, "result": 1, "loop": 2,
            "getter": 3, "vector": 1, "steps": 1, "wrap": 1}
+NOT_IN_C = ("refptr", "wrap", "vector", "getter")
 
 
 # --- The search -------------------------------------------------------------
@@ -1115,6 +1152,7 @@ class Search:
                  use_flips: bool = True, start: Optional[str] = None):
         self.jobs, self.seed, self.tmp = jobs, seed, tmp
         self.u = Unit(unit, tmp)
+        self.wrap = "" if self.u.is_c else WRAP
         self.lock = threading.Lock()
         self.seen: Set[int] = set()
         self.tried = self.failed = self.same = 0
@@ -1285,6 +1323,8 @@ class Search:
                     self.setters[m.group(1)] = f.name
         # Const and type changes of the function and what it calls.
         self.flips = flips.flips(chosen[0]) if use_flips else []
+        if self.u.is_c:
+            self.flips = [f for f in self.flips if not any("&" in new for *_, new in f.edits)]
 
     def render(self, state: State) -> str:
         edits = [(s.body[0], s.body[1], "\n".join(ct.lines(t))) for (_, s), t, o in
@@ -1297,7 +1337,7 @@ class Search:
                 continue
             parts += [self.text[last:start], new]
             last = end
-        return WRAP + "".join(parts) + self.text[last:]
+        return self.wrap + "".join(parts) + self.text[last:]
 
     def lines(self, state: State) -> List[str]:
         out = []
@@ -1359,7 +1399,7 @@ class Search:
             return []  # report() says that this needs a check
         for start, end, new in sorted(edits, reverse=True):
             whole = whole[:start] + new + whole[end:]
-        obj, = self.u.compile([WRAP + whole], os.path.join(self.tmp, f"whole{threading.get_ident()}"))
+        obj, = self.u.compile([self.wrap + whole], os.path.join(self.tmp, f"whole{threading.get_ident()}"))
         if obj is None:
             return ["(the whole unit does not compile)"]
         parsed = ppc_object.Object(obj, self.constants)
@@ -1376,7 +1416,8 @@ class Search:
         if key not in cache:
             if len(cache) > 40:
                 cache.clear()
-            cache[key] = Changer(state.trees[which], self.params[which], self.getters, self.members, self.setters)
+            cache[key] = Changer(state.trees[which], self.params[which], self.getters, self.members, self.setters,
+                                 self.u.is_c)
         return cache[key]
 
     def singles(self) -> List[State]:
@@ -1402,7 +1443,8 @@ class Search:
                 continue
             w = 0 if len(self.functions) == 1 or rng.random() < 0.6 else rng.randrange(1, len(self.functions))
             c = self.changer(state, w, cache) if step == 0 else \
-                Changer(state.trees[w], self.params[w], self.getters, self.members, self.setters)
+                Changer(state.trees[w], self.params[w], self.getters, self.members, self.setters,
+                                 self.u.is_c)
             for _ in range(8):
                 kind = rng.choices(list(WEIGHTS), list(WEIGHTS.values()))[0]
                 if sites := c.sites(kind):
@@ -1426,6 +1468,8 @@ class Search:
         try:
             tree = ct.Parser("\n".join(b[:j1] + a[i1:i2] + b[j2:]), self.types).block()
         except ct.ParseError:
+            return None
+        if self.u.is_c and (tree := as_c(tree)) is None:
             return None
         return State(state.trees[:w] + (tree,) + state.trees[w + 1:], state.flips, state.how + ("revert",))
 
