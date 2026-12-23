@@ -117,24 +117,6 @@ inline void RPGolPin::UpdateVisible() {
     }
 }
 
-/**
- * @brief Maps a value from one range to another, without a limit
- *
- * NOTE: Same result as RPGolUtlInline::Map, and the same helper as in
- * RPGolClubManager.cpp. Only this order of the assignments gives the registers
- * of the original.
- */
-static inline f32 MapRange(f32 x, f32 inMin, f32 inMax, f32 outMin,
-                           f32 outMax) {
-    f32 range = inMax;
-    range -= inMin;
-    f32 zero = 0.0f;
-    if (zero == range) {
-        return outMin;
-    }
-    return outMin + (outMax - outMin) * (x - inMin) / range;
-}
-
 void RPGolPin::Calc() {
     UpdateFlag();
 
@@ -148,7 +130,7 @@ void RPGolPin::Calc() {
     f32 depth = fn_8029683C(
         RPGolCameraManager::GetInstance()->GetCurrent()->GetDepth(*mpPos),
         1000.0f, 2000.0f);
-    f32 size = MapRange(depth, 1000.0f, 2000.0f, 1.0f, 2.0f);
+    f32 size = RPGolUtlInline::Map(1.0f, 2.0f, 1000.0f, 2000.0f, depth);
     SetScale(size);
     mShadow.SetScale(size);
 }

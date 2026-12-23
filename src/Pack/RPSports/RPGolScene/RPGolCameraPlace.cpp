@@ -147,7 +147,7 @@ void RPGolCameraPlace::Start() {
     if (frame < land) {
         int roll = end - land;
         f32 offset = RPGolUtlInline::Clamp(
-            RPGolUtlInline::Map(roll, 0.0f, 200.0f, 0.0f, height), 0.0f,
+            RPGolUtlInline::Map(0.0f, height, 0.0f, 200.0f, roll), 0.0f,
             height);
         mStartHeight = mpPos->y + offset;
         mEndHeight = mpPos->y - offset;
@@ -164,7 +164,7 @@ void RPGolCameraPlace::Start() {
     f32 near = 100.0f;
     f32 far = 1000.0f;
     mView.fovy = RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(len, far, near, 42.0f, DEFAULT_FOVY), 42.0f,
+        RPGolUtlInline::Map(42.0f, DEFAULT_FOVY, far, near, len), 42.0f,
         DEFAULT_FOVY);
 
     nw4r::math::MTX34 mtx;
@@ -240,11 +240,11 @@ void RPGolCameraPlace::Calc() {
         if (time <= duration) {
             f32 dur = duration;
             LerpTo(mpPos->y,
-                   RPGolUtlInline::Map(time, 0.0f, dur, mStartHeight,
-                                       mEndHeight + -5.0f * rate),
+                   RPGolUtlInline::Map(mStartHeight, mEndHeight + -5.0f * rate,
+                                       0.0f, dur, time),
                    0.04f);
         }
-        target.y += RPGolUtlInline::Map(time, 0.0f, duration, 10.0f, 0.0f);
+        target.y += RPGolUtlInline::Map(10.0f, 0.0f, 0.0f, duration, time);
     } else {
         target.y += 10.0f;
     }
@@ -444,7 +444,7 @@ f32 RPGolCameraPlace::GetNearRate() const {
 f32 RPGolCameraPlace::GetPinRate(int frame) {
     f32 time = frame - PIN_WAIT;
     return RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(time, 0.0f, 45.0f, 0.0f, 0.007f), 0.0f, 0.007f);
+        RPGolUtlInline::Map(0.0f, 0.007f, 0.0f, 45.0f, time), 0.0f, 0.007f);
 }
 
 void RPGolCameraPlace::SetTarget(const RPGolVec3* pTarget) {

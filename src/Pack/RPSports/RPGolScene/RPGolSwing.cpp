@@ -79,18 +79,6 @@ static inline f32 MapBiasClamp(f32 bias, f32 x, f32 inMin, f32 inMax,
 }
 
 /**
- * @brief Maps a value from one range to another, without a limit
- */
-static inline f32 MapRange(f32 x, f32 inMin, f32 inMax, f32 outMin,
-                           f32 outMax) {
-    inMax -= inMin;
-    if (0.0f == inMax) {
-        return outMin;
-    }
-    return outMin + (outMax - outMin) * (x - inMin) / inMax;
-}
-
-/**
  * @brief Moves a value toward a target
  */
 static inline f32 Approach(f32 value, f32 target, f32 rate) {
@@ -318,7 +306,7 @@ void RPGolSwing::CalcSide(const EGG::CoreStatus* pStatus) {
 
     if (mSpeedDiff < 0.0003f) {
         int frame = RPGolUtlInline::Clamp(
-            MapRange(mSpeed, 0.1f, 0.15f, 4.0f, 30.0f), 4.0f, 30.0f);
+            RPGolUtlInline::Map(4.0f, 30.0f, 0.1f, 0.15f, mSpeed), 4.0f, 30.0f);
         if (++mStopCount > frame) {
             mSide = 3;
         }
@@ -380,8 +368,8 @@ void RPGolSwing::CalcPosture(const RPGolVec3& rAccel) {
     if (IsPutter()) {
         mSwingDir.Set(1.0f, 0.0f, 0.0f);
     } else {
-        f32 x = MapRange(blend, 0.0f, half, 1.0f, 0.0f);
-        f32 y = MapRange(blend, 0.0f, half, 0.0f, -1.0f);
+        f32 x = RPGolUtlInline::Map(1.0f, 0.0f, 0.0f, half, blend);
+        f32 y = RPGolUtlInline::Map(0.0f, -1.0f, 0.0f, half, blend);
         mSwingDir.Set(x, y, 0.0f);
         RPGolUtlVec::Normalize(mSwingDir, &mSwingDir);
     }
@@ -401,10 +389,10 @@ void RPGolSwing::CalcPosture(const RPGolVec3& rAccel) {
 
     f32 sum = unk6C + rad;
     f32 back = sum > 0.0f ? 0.0f : -sum;
-    f32 x = MapRange(back, 0.0f, mAngleRange - unk6C, 0.0f,
-                                mAngleRange);
-    f32 y = MapRange(mAngleHalf, unk6C, mAngleRange, 0.0f,
-                                mAngleRange);
+    f32 x =
+        RPGolUtlInline::Map(0.0f, mAngleRange, 0.0f, mAngleRange - unk6C, back);
+    f32 y =
+        RPGolUtlInline::Map(0.0f, mAngleRange, unk6C, mAngleRange, mAngleHalf);
     f32 angle2 = RPGolMathTrig::fn_802A3BF4(y / mAngleRange, x / mAngleRange);
     angle2 = -mAngleRange * angle2;
     mPostureAngle = RPGolUtlInline::Clamp(angle2, -mAngleBack, mAngleMax);
@@ -422,8 +410,8 @@ inline void RPGolSwing::CalcRate() {
 }
 
 inline void RPGolSwing::CalcGaugeEnd() {
-    unk1AC = Approach(unk1AC, 0.0f, 0.1f);
     mGauge = Approach(mGauge, 0.0f, 0.05f);
+    unk1AC = Approach(unk1AC, 0.0f, 0.1f);
     unk1B8 += unk1AC * 0.07f + 0.03f;
     f32 sin = nw4r::math::SinRad(unk1B8);
     if (mGauge >= 0.1f) {
@@ -472,8 +460,8 @@ BOOL RPGolSwing::CalcStatus(const EGG::CoreStatus* pStatus, f32* pRate) {
         mAngleSpeed *= 0.9f;
         mAngle += mAngleSpeed;
         CalcRate();
-        *pRate = MapRange(mRate, mStartRate, 0.5f, mStartOutRate,
-                                     0.5f);
+        *pRate =
+            RPGolUtlInline::Map(mStartOutRate, 0.5f, mStartRate, 0.5f, mRate);
         ResetSpeed();
 
         f32 end = IsPutter() ? NW4R_MATH_DEG_TO_RAD(0.1f)
@@ -645,8 +633,8 @@ BOOL RPGolSwing::CalcShot(f32* pRate) {
 
         f32 power = GetShotPower(FALSE);
         int frame = RPGolUtlInline::Clamp(
-            MapRange(power, RPGolGlobal::MAX_POWER,
-                                1.0f, 75.0f, 100.0f),
+            RPGolUtlInline::Map(75.0f, 100.0f, RPGolGlobal::MAX_POWER, 1.0f,
+                                power),
             75.0f, 100.0f);
         if (mFrame > frame) {
             finish = TRUE;
@@ -693,7 +681,7 @@ BOOL RPGolSwing::CalcShot(f32* pRate) {
     }
 
     CalcRate();
-    *pRate = MapRange(mRate, mStartRate, 1.0f, mStartOutRate, 1.0f);
+    *pRate = RPGolUtlInline::Map(mStartOutRate, 1.0f, mStartRate, 1.0f, mRate);
     if (mPhase == EPhase_Down && *pRate > mImpactRate) {
         mPhase = EPhase_Impact;
         mFrame = 0;
@@ -736,7 +724,7 @@ static inline void StartRemoteSe(unsigned int id) {
 void RPGolSwing::CalcGauge() {
     f32 power = GetShotPower(FALSE);
     if (power > 1.0f) {
-        power = RPGolUtlInline::Map(power, 1.0f, 1.25f, 1.03f, 1.25f);
+        power = RPGolUtlInline::Map(1.03f, 1.25f, 1.0f, 1.25f, power);
     }
 
     f32 prev = mGauge;
@@ -748,11 +736,11 @@ void RPGolSwing::CalcGauge() {
     if (over > 0.0f) {
         if (over > 1.0f) {
             over = RPGolUtlInline::Clamp(
-                RPGolUtlInline::Map(over, 1.0f, sOverMax, 1.0f, 1.5f), 1.0f,
+                RPGolUtlInline::Map(1.0f, 1.5f, 1.0f, sOverMax, over), 1.0f,
                 1.5f);
         } else {
             over = RPGolUtlInline::Clamp(
-                RPGolUtlInline::Map(over, 0.0f, 1.0f, 0.15f, 1.0f), 0.15f,
+                RPGolUtlInline::Map(0.15f, 1.0f, 0.0f, 1.0f, over), 0.15f,
                 1.0f);
         }
     }

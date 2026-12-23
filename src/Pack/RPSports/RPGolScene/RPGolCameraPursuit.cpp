@@ -91,7 +91,7 @@ static inline void Lerp(RPGolVec3* pDst, const RPGolVec3& rFrom,
  */
 static inline f32 GetMaxDist(f32 near, f32 far, f32 rate) {
     return RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(rate, 1.0f, 0.25f, near, far), near, far);
+        RPGolUtlInline::Map(near, far, 1.0f, 0.25f, rate), near, far);
 }
 
 RPGolCameraPursuit::~RPGolCameraPursuit() {}
@@ -154,7 +154,7 @@ void RPGolCameraPursuit::Calc() {
     f32 dist = GetViewDist(pinDir, *mpDir);
 
     f32 max = RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(mStartPinDist, 0.0f, 80.0f, 0.0f, 1.0f), 0.0f,
+        RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 80.0f, mStartPinDist), 0.0f,
         1.0f);
 
     if (mIsApproach) {
@@ -336,8 +336,8 @@ f32 RPGolCameraPursuit::GetEdgeRate() {
 
     if (z < 1.0f) {
         f32 rate = nw4r::math::FSqrt(x * x + y * y) / (-z * mView.fovy);
-        return fn_8029683C(
-            RPGolUtlInline::Map(rate, 0.0f, 0.005f, 0.0f, 1.0f), 0.0f, 1.0f);
+        return fn_8029683C(RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 0.005f, rate),
+                           0.0f, 1.0f);
     }
     return 0.0f;
 }

@@ -63,31 +63,13 @@ static inline void AddScaled(RPGolVec3* pOut, const RPGolVec3& rVec, f32 t) {
     pOut->z += rVec.z * t;
 }
 
-/**
- * @brief Maps a value from one range to another, without a limit
- *
- * NOTE: Same result as RPGolUtlInline::Map, and the same helper as in
- * RPGolClubManager.cpp. Only this order of the assignments gives the registers
- * of the original.
- */
-static inline f32 MapRange(f32 x, f32 inMin, f32 inMax, f32 outMin,
-                           f32 outMax) {
-    f32 range = inMax;
-    range -= inMin;
-    f32 zero = 0.0f;
-    if (zero == range) {
-        return outMin;
-    }
-    return outMin + (outMax - outMin) * (x - inMin) / range;
-}
-
 void RPGolWind::Calc() {
     mArrow.GetModel()->GetModelAnm()->SetFrame(RPGrpModelAnm::Anm_Clr, 0,
                                                mSpeed * 2);
     mArrow.GetModel()->GetModelAnm()->SetUpdateRate(
         RPGrpModelAnm::Anm_TexSrt, 0,
         RPGolUtlInline::Clamp(
-            RPGolUtlInline::Map(mSpeed, 0.0f, 15.0f, 0.7f, 2.0f), 0.7f, 2.0f));
+            RPGolUtlInline::Map(0.7f, 2.0f, 0.0f, 15.0f, mSpeed), 0.7f, 2.0f));
     mArrow.UpdateFrame();
 
     RPGolDir dir;
@@ -109,7 +91,7 @@ void RPGolWind::Calc() {
         mpEffect->setMtx(pose.ToMtx());
 
         f32 speed = mSpeedF;
-        f32 ratio = MapRange(speed, 1.0f, 15.0f, 0.5f, 2.0f);
+        f32 ratio = RPGolUtlInline::Map(0.5f, 2.0f, 1.0f, 15.0f, speed);
         mpEffect->setEmitRatio(ratio);
         mpEffect->update();
     } else {
@@ -146,7 +128,7 @@ void RPGolWind::GetVelocity(RPGolVec3* pOut, f32 height) {
         RPGolUtlInline::MapBias(0.6f, mSpeed, 0.0f, 15.0f, 0.0f, 15.0f);
 
     height -= RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mBallPos.y;
-    speed *= fn_8029683C(RPGolUtlInline::Map(height, 0.0f, 300.0f, 0.1f, 1.0f),
+    speed *= fn_8029683C(RPGolUtlInline::Map(0.1f, 1.0f, 0.0f, 300.0f, height),
                          0.1f, 1.0f);
 
     if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsOnGreen()) {

@@ -800,7 +800,7 @@ void RPGolPlayer::HoldAmbientSe() {
  */
 inline f32 RPGolPlayer::CalcStanceRate(f32 dist) const {
     return RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(dist, 0.0f, 25.0f, 0.0f, 1.0f), 0.0f, 1.0f);
+        RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 25.0f, dist), 0.0f, 1.0f);
 }
 
 f32 RPGolPlayer::GetPinDistance() const {

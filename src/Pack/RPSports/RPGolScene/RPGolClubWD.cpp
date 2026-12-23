@@ -75,10 +75,10 @@ f32 RPGolClubWD::VF_0x14(f32 start, f32 time, u16 /* attr */) {
     f32 speed;
     if (t < RPGolGlobal::STEP_TIME) {
         speed =
-            RPGolUtlInline::Map(t, 0.0f, RPGolGlobal::STEP_TIME, 0.2f, 1.0f);
+            RPGolUtlInline::Map(0.2f, 1.0f, 0.0f, RPGolGlobal::STEP_TIME, t);
     } else {
-        speed = RPGolUtlInline::Map(t, RPGolGlobal::STEP_TIME, 1.0f, 1.0f,
-                                    RPGolSwing::sOverMax);
+        speed = RPGolUtlInline::Map(1.0f, RPGolSwing::sOverMax,
+                                    RPGolGlobal::STEP_TIME, 1.0f, t);
     }
 
     return nw4r::ut::Max(speed, 0.2f);

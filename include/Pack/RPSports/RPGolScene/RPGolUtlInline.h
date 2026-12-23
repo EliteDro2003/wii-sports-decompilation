@@ -32,15 +32,12 @@ public:
     /**
      * @brief Maps a value from one range to another, without a limit
      */
-    static f32 Map(f32 x, f32 inMin, f32 inMax, f32 outMin, f32 outMax) {
-        // NOTE: The in-place subtraction matters for the constants
-        f32 range = inMax;
-        range -= inMin;
-        if (range == 0.0f) {
+    static f32 Map(f32 outMin, f32 outMax, f32 inMin, f32 inMax, f32 x) {
+        if ((inMax -= inMin) == 0.0f) {
             return outMin;
         }
 
-        return outMin + (outMax - outMin) * (x - inMin) / range;
+        return outMin + (outMax - outMin) * (x - inMin) / inMax;
     }
 
     /**
