@@ -912,7 +912,7 @@ config.libs = [
             Object(NonMatching, "MSL/scanf.c"),
             Object(Matching, "MSL/string.c"),
             Object(NonMatching, "MSL/strtold.c"),
-            Object(NonMatching, "MSL/strtoul.c"),
+            Object(Matching, "MSL/strtoul.c"),
             Object(Matching, "MSL/wctype.c"),
             Object(Matching, "MSL/wmem.c"),
             Object(NonMatching, "MSL/wprintf.c"),
