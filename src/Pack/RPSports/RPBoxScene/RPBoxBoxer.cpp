@@ -736,11 +736,12 @@ void RPBoxBoxer::ApplyCollision() {
     unkE4->ApplyCollision();
 }
 
-// NOTE: Only registers differ: the flag and the collider come before the
-// pointers of the loops in the original.
+// TODO: Only registers differ: the flag and the collider come before the
+// pointer of the outer loop in the original. 35 orders and forms tried.
 void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
     u32 flag;
     RPUtlCollider* pCollider;
+    RPUtlCollider* pHeadCollider;
     RPBoxHead* pHead = pBoxer->unkE0;
 
     for (int i = 0; i < 2; i++) {
@@ -778,7 +779,7 @@ void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
             }
         }
 
-        RPUtlCollider* pHeadCollider = pHead->mpCollider;
+        pHeadCollider = pHead->mpCollider;
         if (pArm->mPunch.mResult == 0) {
             pHead->SetColliderKind(2);
             if (RPUtlCollider::Collide(pCollider, pHeadCollider, 1.0f) == 1) {
