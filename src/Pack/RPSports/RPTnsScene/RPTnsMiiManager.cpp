@@ -146,6 +146,8 @@ void RPTnsMiiManager::CreateVs() {
     // in the loop header, copies of both (pIndices, pIds) are indexed with a
     // local odd. Then only 13 lines differ besides the registers: the counter
     // for odd, and the address of indices[odd], which should not be kept.
+    // An even += 2 counter with the copies gives the same 13 lines. A helper for
+    // the partner and other ways to write i * 2 + 1 change nothing.
     for (i = 0; i < cPlayerNum; i++) {
         int odd = i * 2 + 1;
         RPTnsPlayerData* pData = mpCpuDatas[i];
@@ -464,7 +466,9 @@ void RPTnsMiiManager::LoadResourceVs() {
 
 // TODO Not matching, 4 lines: the original keeps this + 0xC and loads
 // the icon at offset 0x78, here the pointer is this + 0x84. Without the
-// reference the registers of the loop pointers differ.
+// reference the registers of the loop pointers differ: the original sets up the
+// icons first, then the avatars. Tried without effect: getters, helpers for the
+// avatar and the icon, const pointers, other loops and an inner loop of one step.
 void RPTnsMiiManager::LoadResourceTraining() {
     int i = cPlayerNum - 1;
     do {
