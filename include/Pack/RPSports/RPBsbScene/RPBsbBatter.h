@@ -85,14 +85,6 @@ public:
     }
 
     /**
-     * @brief Starts to move
-     */
-    void Start(f32 time, f32 speed) {
-        mTime = time;
-        mSpeed = speed;
-    }
-
-    /**
      * @brief Starts to move from the last target to a new one
      */
     void SetNext(const f32& rTo, f32 time, f32 speed) {

@@ -733,7 +733,10 @@ void RPBsbBatter::CalcWait() {
         RPUtlVec3 swing(0.0f, 0.0f, sSwingTime);
         pCtrl->VF_0x28(swing);
         f32 offset = pCtrl->VF_0x40(mNextBallPos.z - mNextBallPos.x);
-        mBatAngle.Start(0.0f, sAngleSpeed);
+        f32 zero = 0.0f;
+        f32 speed = sAngleSpeed;
+        mBatAngle.mTime = zero;
+        mBatAngle.mSpeed = speed;
 
         if (!IsZero(mNextBallPos)) {
             mNextBallPos.y += offset;
@@ -1682,8 +1685,9 @@ RPUtlVec3 RPBsbBatter::PredictBallPos(f32* pDrop) {
     static int sStepMax = 60;
     static f32 sStep = 1.0f;
 
+    RPBsbBallPhysics* pPhysics;
     RPBsbBall* pBall = mpNextBall;
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    pPhysics = pBall->mpPhysics;
     RPUtlVec3 pos;
     RPUtlVec3 last = pPhysics->GetPos();
     RPUtlVec3 out(0.0f, 0.0f, 0.0f);
