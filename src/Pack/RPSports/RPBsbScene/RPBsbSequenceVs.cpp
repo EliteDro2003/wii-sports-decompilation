@@ -247,7 +247,7 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
     pField->SetBoardCpu(1, mpBatters1->mIsCpu);
     pField->CreateBoard();
 
-    mpChangeDemo = new RPBsbChangeDemo();
+    mpChangeDemo = new ChangeDemo();
     mpChangeDemo->mpSequence = this;
     mpChangeDemo->mpCamera = mpCameras[0];
 }
@@ -986,6 +986,8 @@ void RPBsbSequenceVs::EnterGameSet() {
     mpJudge->FinishGame();
 }
 
+// NOTE: 4 instructions differ. r28 and r29 (pGameText and pWipe) are swapped.
+// Tried: all orders of the four declarations and assignments, const.
 void RPBsbSequenceVs::CalcGameSet() {
     RPBsbGameText2D* pGameText;
     RPSportsWipeText3D* pWipe;
@@ -1333,6 +1335,9 @@ void RPBsbSequenceVs::EndPlay() {
     }
 }
 
+// NOTE: 13 instructions differ, all registers: pScore should be in r31 and the
+// text pointer and the inning in r30. Tried: the order of all the locals, a
+// local for the text pointer, inline helpers for the totals.
 void RPBsbSequenceVs::VF_0x54() {
     RPBsbScore* pScore = mpJudge->mpScore;
     int team = mScoreTeam;
@@ -1429,14 +1434,16 @@ void RPBsbSequenceVs::Draw2D() {}
 
 void RPBsbSequenceVs::DrawSubView() {}
 
-RPBsbChangeDemo::~RPBsbChangeDemo() {}
+RPBsbSequenceVs::ChangeDemo::~ChangeDemo() {}
 
-void RPBsbChangeDemo::VF_0x14() {
+void RPBsbSequenceVs::ChangeDemo::VF_0x14() {
     mStep = cStep_None;
     mTimer = 0.0f;
 }
 
-BOOL RPBsbChangeDemo::VF_0x18() {
+// NOTE: 5 instructions differ. The colors of both fades share a stack slot in
+// the original. Tried: literals, one or two locals, inline helpers.
+BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
     RPBsbSequenceVs* pSequence = mpSequence;
     RPBsbCamera* pCamera = pSequence->mpCameras[0];
     RPSportsWipeText3D* pWipe =
@@ -1519,17 +1526,17 @@ BOOL RPBsbChangeDemo::VF_0x18() {
     return FALSE;
 }
 
-void RPBsbChangeDemo::Start(bool isNext) {
+void RPBsbSequenceVs::ChangeDemo::Start(bool isNext) {
     mStep = cStep_FadeOut;
     mIsNext = isNext;
     mTimer = 0.0f;
 }
 
-bool RPBsbChangeDemo::IsEnd() const {
+bool RPBsbSequenceVs::ChangeDemo::IsEnd() const {
     return mStep == cStep_End;
 }
 
-bool RPBsbChangeDemo::IsPlaying() const {
+bool RPBsbSequenceVs::ChangeDemo::IsPlaying() const {
     if (mStep == cStep_None || mStep == cStep_End) {
         return false;
     }
