@@ -1,0 +1,393 @@
+#include <Pack/RPSports/RPBsbScene/RPBsbPitcher.h>
+
+#include <Pack/RPGraphics/RPGrpModel.h>
+#include <Pack/RPGraphics/RPGrpModelAnm.h>
+#include <Pack/RPKernel/RPSysEffectBase.h>
+#include <Pack/RPSports/RPBsbScene/RPBsbBall.h>
+#include <Pack/RPSports/RPBsbScene/RPBsbCtrl.h>
+#include <Pack/RPSports/RPBsbScene/RPBsbModelAnm.h>
+#include <Pack/RPSports/RPBsbScene/RPBsbSound3DActor.h>
+#include <Pack/RPUtility/RPUtlKokeshi.h>
+#include <Pack/RPUtility/RPUtlMath.h>
+
+// NOTE: The names of the static variables are guesses.
+
+enum {
+    ANM_PITCH,
+    ANM_PITCH_SIDE,
+    ANM_WAIT,
+
+    ANM_MAX
+};
+
+static const char* sAnmNames[ANM_MAX] = {"bbl_p_pitch1R", "bbl_p_pitch2R",
+                                         "bbl_p_waitR"};
+
+static f32 sPitchTime = 4.3f;
+static f32 sPitchBlend = 5.0f;
+//! Animation frames of the release
+static f32 sReleaseFrame = 79.0f;
+static f32 sReleaseFrameSide = 83.0f;
+static f32 sFollowTime = 80.0f;
+static f32 sSweatSize = 2.0f;
+//! Animation frame of the arm swing
+static f32 sSwingFrame = 68.0f;
+//! Animation frame that shows the ball
+static f32 sShowBallFrame = 43.0f;
+static f32 sSweatRatioMin = 0.06f;
+static f32 sSweatRatioMax = 0.35f;
+static f32 sPitchStartFrame = 0.0f;
+
+// The first three are not used
+static RPUtlVec3 sUnused0(1.0f, 0.0f, 1.0f);
+static RPUtlVec3 sUnused1(3.5f, 3.5f, 3.5f);
+static RPUtlVec3 sUnused2(0.0f, 11.0f, 0.0f);
+//! Position of the ball in the hand
+static RPUtlVec3 sBallOffset(0.875f, 0.0f, 0.25f);
+
+static inline void SetColumn(nw4r::math::MTX34* pMtx, int col,
+                             const nw4r::math::VEC3& rVec) {
+    pMtx->m[0][col] = rVec.x;
+    pMtx->m[1][col] = rVec.y;
+    pMtx->m[2][col] = rVec.z;
+}
+
+static inline void CalcModel(RPGrpModel* pModel,
+                             const nw4r::math::MTX34& rMtx) {
+    if (pModel->GetScnObj() != NULL) {
+        pModel->GetScnObj()->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &rMtx);
+    }
+
+    pModel->Calc();
+}
+
+RPBsbPitcher::RPBsbPitcher()
+    : mIsPitching(true),
+      unk478(0.0f),
+      mIsPitchStarted(false),
+      mIsReleased(false),
+      mStartFrame(sPitchStartFrame),
+      mFollowTime(sFollowTime),
+      mpSweatEffect(NULL) {
+    mWaitState.Set(this, &RPBsbPitcher::EnterWait, &RPBsbPitcher::CalcWait);
+    mPitchState.Set(this, &RPBsbPitcher::EnterPitch, &RPBsbPitcher::CalcPitch);
+    mFollowState.Set(this, &RPBsbPitcher::EnterFollow,
+                     &RPBsbPitcher::CalcFollow);
+}
+
+RPBsbPitcher::~RPBsbPitcher() {}
+
+void RPBsbPitcher::LoadResource() {
+    RPBsbAvatar::LoadResource();
+
+    RPSysKokeshiGenInfo info;
+    SetupGenInfo(&info);
+    info.SetBodyType(3);
+    info.SetHandType(1);
+    info.SetResolution(RFLResolution_128M);
+    info.SetExpressionFlag(RFLExpFlag_Normal | RFLExpFlag_Blink);
+    mpKokeshi = new RPUtlKokeshi(&info);
+    CreateFaceChanger();
+
+    mpGlove = new RPBsbGlove();
+    mpShockEffect = new RPSysEffect("Bsb_error_shock", 0, 0);
+    mpDelayedShock = new RPBsbDelayedEffect(mpShockEffect);
+    mpSweatEffect = new RPSysEffect("Bsb_sweat01", 0, 0);
+}
+
+void RPBsbPitcher::Create() {
+    RPSysKokeshiOverloadInfo info;
+    SetupOverloadInfo(&info);
+    mpKokeshi->Load(&info);
+    mpKokeshi->CreateBoundingInfo();
+    LoadGlove();
+
+    unk100 = mpModelAnm->GetJointIndex("chest");
+    unkF8 = mpModelAnm->GetJointIndex("wrist_l");
+    unkFC = mpModelAnm->GetJointIndex("wrist_r");
+
+    mpKokeshi->GetBodyModel()->GetModelAnm()->CreateBuffer(
+        RPGrpModelAnm::Anm_Chr, ANM_MAX);
+
+    RPGrpHandle handle = LoadAnm();
+    RegistAnm(ANM_PITCH, sAnmNames[ANM_PITCH], handle);
+    RegistAnm(ANM_PITCH_SIDE, sAnmNames[ANM_PITCH_SIDE], handle);
+    RegistAnm(ANM_WAIT, sAnmNames[ANM_WAIT], handle);
+}
+
+void RPBsbPitcher::Reset() {
+    RPBsbFielder::Reset();
+    RPUtlBaseSequence::Reset();
+
+    unk478 = sPitchTime;
+    unk120 = 0.0f;
+    unk494 = -1.0f;
+    unk3FC = false;
+    mIsPitchStarted = false;
+    mIsReleased = false;
+    mIsPitching = true;
+    mIsSideThrow = false;
+}
+
+void RPBsbPitcher::StartWait() {
+    SetNextState(&mWaitState);
+}
+
+void RPBsbPitcher::VF_0x44() {
+    SetPos(mHomePos);
+    unk3FC = false;
+}
+
+void RPBsbPitcher::ResetSweat() {
+    if (unkF6) {
+        mpSweatEffect->forceKill();
+    }
+}
+
+void RPBsbPitcher::StartPitch(bool isSideThrow) {
+    mIsSideThrow = isSideThrow;
+
+    RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
+    pPhysics->SetOwner(unk10C);
+
+    RPUtlVec3 pos = GetPos();
+    static RPUtlVec3 offset(6.7f, 9.2f, 4.1f);
+    pPhysics->SetPos(pos + offset);
+
+    mpBall->unkC = false;
+    SetNextState(&mPitchState);
+    unk478 = sPitchTime;
+}
+
+void RPBsbPitcher::Move(f32 step) {
+    if (mIsPitching) {
+        unk118 = step;
+        RPBsbAvatar::Move(step);
+
+        mIsPitchStarted = false;
+        mIsReleased = false;
+        Calc();
+        CalcLookRatio(step);
+
+        static RPUtlVec3 scale(1.0f, 1.0f, 1.0f);
+        SetModelMtx(scale, mMtx);
+        CalcAnm(step);
+        CalcGloveMtx(step);
+        CalcHeldBall(1.0f);
+    } else {
+        RPBsbFielder::Move(step);
+    }
+}
+
+void RPBsbPitcher::CalcFace() {
+    RPBsbAvatar::CalcFace();
+    VF_0x3C();
+    VF_0x40();
+    CalcGlove();
+
+    if (unkF4) {
+        mpGlove->Draw();
+        EntryBody();
+        EntryRightHand();
+    }
+
+    mpShockEffect->setMtx(mHeadMtx);
+    mpShockEffect->update();
+
+    if (unkF6) {
+        SetSweatVisible(unkF4);
+
+        f32 sweat = mpCtrl->GetSweat();
+        f32 range = sSweatRatioMax;
+        f32 min = sSweatRatioMin;
+        range -= min;
+        f32 ratio = min + sweat * range;
+        nw4r::math::VEC2 size(sSweatSize, sSweatSize);
+        mpSweatEffect->setParticleScale(size);
+        mpSweatEffect->setEmitRatio(ratio);
+        mpSweatEffect->setMtx(mHeadMtx);
+        mpSweatEffect->update();
+    }
+
+    mpSound3D->set3DPosition(GetPos());
+}
+
+void RPBsbPitcher::VF_0x48() {}
+
+bool RPBsbPitcher::VF_0x50() {
+    return false;
+}
+
+bool RPBsbPitcher::VF_0x54() {
+    return false;
+}
+
+bool RPBsbPitcher::VF_0x58() {
+    return false;
+}
+
+bool RPBsbPitcher::VF_0x5C() {
+    return false;
+}
+
+bool RPBsbPitcher::VF_0x60() {
+    return false;
+}
+
+bool RPBsbPitcher::VF_0x4C() {
+    return IsCurrentState(&mWaitState);
+}
+
+void RPBsbPitcher::CalcInit() {
+    SetNextState(&mWaitState);
+}
+
+void RPBsbPitcher::EnterWait() {
+    static f32 sBlend = 20.0f;
+
+    mIsLooking = false;
+    mpModelAnm->mRate = 1.0f;
+    mpModelAnm->StartAuto(ANM_WAIT, sBlend, 0.0f);
+
+    if (unkF6 && mpCtrl->GetSweat() > 0.0f) {
+        mpSweatEffect->create();
+    }
+}
+
+void RPBsbPitcher::CalcWait() {}
+
+void RPBsbPitcher::EnterPitch() {
+    mIsPitchStarted = true;
+    unk11C = 0;
+
+    if (mIsSideThrow) {
+        mpModelAnm->StartBlend(ANM_PITCH_SIDE, sPitchBlend, mStartFrame);
+    } else {
+        mpModelAnm->StartBlend(ANM_PITCH, sPitchBlend, mStartFrame);
+    }
+}
+
+void RPBsbPitcher::CalcPitch() {
+    f32 frame = mpModelAnm->mFrame;
+    f32 releaseFrame = mIsSideThrow ? sReleaseFrameSide : sReleaseFrame;
+
+    switch (unk11C) {
+    case 0:
+        if (frame >= sShowBallFrame) {
+            mpBall->unkC = true;
+        }
+
+        if (frame >= sSwingFrame) {
+            f32 volume = 1.0f;
+            mpSound3D->StartPlayer(2, volume, mViewFlag);
+            mpSound3D->StartPlayer(3, volume, mViewFlag);
+            unk11C++;
+        }
+        break;
+    case 1:
+        if (frame >= releaseFrame) {
+            mIsReleased = true;
+
+            f32 volume = mpBall->mpPhysics->GetSpeedRatio();
+            mpSound3D->StartPlayer(8, volume, mViewFlag);
+            mpSound3D->StartPlayer(9, volume, mViewFlag);
+            SetNextState(&mFollowState);
+        }
+        break;
+    }
+}
+
+void RPBsbPitcher::EnterFollow() {
+    mIsLooking = true;
+    unk120 = 0.0f;
+
+    if (unkF6) {
+        mpSweatEffect->fade();
+    }
+}
+
+void RPBsbPitcher::CalcFollow() {
+    unk120 += unk118;
+
+    if (unk120 > mFollowTime) {
+        SetNextState(&mWaitState);
+    }
+}
+
+void RPBsbPitcher::CalcHeldBall(f32 /* step */) {
+    if (mpBall == NULL) {
+        return;
+    }
+
+    RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
+    if (pPhysics == NULL) {
+        return;
+    }
+
+    if (!pPhysics->IsHeldBy(unk10C)) {
+        return;
+    }
+
+    RPUtlVec3 offset;
+    offset = sBallOffset;
+
+    nw4r::math::MTX34 hand;
+    mpKokeshi->GetBodyModel()->GetWorldMtx(unkFC, &hand);
+
+    EGG::Matrix34f mtx;
+    RPUtlMath::Identity(&mtx);
+    SetColumn(&mtx, 3, offset);
+    PSMTXConcat(hand, mtx, mtx);
+    MirrorMtx(&mtx, 2);
+    PSMTXConcat(mtx, pPhysics->mMtx30, mtx);
+    pPhysics->mMtx = mtx;
+
+    if (mIsReleased) {
+        pPhysics->mIsHeld = false;
+        pPhysics->mOwner = -1;
+    }
+}
+
+void RPBsbPitcher::VF_0x3C() {
+    if (mpBall != NULL) {
+        RPUtlVec3 pos = mpBall->mpPhysics->GetPos();
+
+        if (mpBall->mIsVisible) {
+            mLookPos = pos;
+        }
+    }
+}
+
+void RPBsbPitcher::VF_0x40() {
+    EGG::Matrix34f head;
+    mpKokeshi->GetHeadJointMtx(&head);
+
+    nw4r::math::MTX34 neck;
+    mpKokeshi->GetBodyModel()->GetWorldMtx(1, &neck);
+
+    static RPUtlVec3 axes[4];
+    for (int i = 0; i < 3; i++) {
+        axes[i] = RPUtlMath::GetColumn(neck, i);
+    }
+    axes[3] = RPUtlMath::GetColumn(head, 3);
+
+    nw4r::math::MTX34 base;
+    SetColumn(&base, 0, axes[1]);
+    SetColumn(&base, 1, axes[2]);
+    SetColumn(&base, 2, axes[0]);
+    SetColumn(&base, 3, axes[3]);
+    GetHeadMtx(base, &head);
+
+    CalcModel(mpKokeshi->GetHeadModel(), head);
+    mHeadMtx = head;
+
+    EGG::Matrix34f hand;
+    mpKokeshi->GetRightHandJointMtx(&hand);
+    MirrorMtx(&hand, 0);
+    CalcModel(mpKokeshi->GetRightHand(), hand);
+}
+
+void RPBsbPitcher::CalcGloveMtx(f32 /* step */) {
+    mpKokeshi->GetBodyModel()->GetWorldMtx(unkF8, &mGloveMtx);
+    MirrorMtx(&mGloveMtx, 2);
+}
