@@ -264,12 +264,11 @@ bool Frustum::GetViewToScreen(nw4r::math::VEC3* pScreenPos,
     switch (mProjType) {
     case PROJ_PERSP: {
         f32 cot = 1.0f / mTanFovY;
-        f32 ox = mOffset.x + sGlobalOffset.x;
         f32 oy = mOffset.y + sGlobalOffset.y;
+        f32 ox = mOffset.x + sGlobalOffset.x;
 
         ox = ox / (mSize.x / 2);
         oy = oy / (mSize.y / 2);
-
         nw4r::math::VEC3 p(rViewPos.x * cot / GetAspect() - z * ox,
                            rViewPos.y * cot - z * oy,
                            1.0f + mNearZ / range * (1.0f + mFarZ / z));
