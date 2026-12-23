@@ -246,8 +246,10 @@ static const char* parse_format(const char* format, ScanFormat* out) {
         }
 
         if (invert) {
-            for (i = 0; i < 32; i++) {
-                f.char_set[i] = ~f.char_set[i];
+            u8* set = f.char_set;
+
+            for (i = 32; i != 0; i--, set++) {
+                *set = ~*set;
             }
         }
         break;
@@ -845,19 +847,19 @@ exit:
 
 int __StringRead(void* arg, int c, int action) {
     __InStr* in = (__InStr*)arg;
-    char next;
+    u8 next;
 
     switch (action) {
     case __GetChar: {
         next = *in->next;
 
-        if (next == '\0') {
+        if ((char)next == '\0') {
             in->at_end = TRUE;
             return EOF;
         }
 
         in->next++;
-        return (u8)next;
+        return next;
     }
 
     case __UngetChar: {
