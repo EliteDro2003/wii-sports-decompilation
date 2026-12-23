@@ -578,18 +578,12 @@ void fn_80322B68(RPBowAimState* pState, BOOL checkLane, f32 moveLimit,
 /**
  * @brief Tracks the swing and launches the ball when it is released
  *
- * TODO: 25 of 655 instructions differ, only in register numbers:
- * - the cosine of the launch angle is in f30 instead of f29;
- * - in the inlined GetSpeedValue and GetStraightRate the index is in r5 and
- *   the table in r4/r5, instead of r4 and r3. fn_80320EFC has the same
- *   difference where it uses these two outside of a loop. An s32 (long) index
- *   gives the right registers, but then the compiler folds the "+ 1". Three
- *   reads through a getter that returns a reference (as GetTableValue, which
- *   fixed fn_80321FB0) also give them, but index from the array's address.
- *   About 120 forms of the two helpers tried.
- *   A later round tried about 70 more: table pointer locals, cell getters with
- *   every mix of int and s32, clamp and split helpers, a lerp helper and an
- *   if/else with one result. Only the s32 index moves the registers.
+ * TODO: 3 of 655 instructions differ, only in one register: the cosine of the
+ * launch angle is in f30 instead of f29. Without effect: the order and place of
+ * the declarations of launch, lc and ls, the vector built from fields, and
+ * the launch angle stored back in angle. Sharing lc with the later spin gives
+ * f29 when speed and spin are declared at the top, but moves the rotation at
+ * the start and swaps speed and spin.
  */
 void fn_8032212C(RPBowAimState* pState) {
     if (!pState->work.locked) {
@@ -842,10 +836,10 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * @brief Draws the debug view of the throw: the swing dial, the curve table
  * and the speed table
  *
- * TODO: 172 of 1028 instructions differ, only in register numbers (nearly all
- * float registers, see also the note at fn_8032212C). The original seems to
+ * TODO: 141 of 1028 instructions differ, only in register numbers (nearly all
+ * float registers). The original seems to
  * share function level variables between the sections: sharing the angle of
- * the second loop with the x of the curve loop lowers the count to 161.
+ * the second loop with the x of the curve loop lowered an earlier count from 172 to 161.
  * Without effect: the buffers declared in the sections, a function after the
  * last one, the launch angle inside the call or in s.
  */

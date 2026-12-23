@@ -200,6 +200,8 @@ extern const s32 lbl_804C5C00[] = {30};
  * - The two += steps: 64 mixes of a CameraTransformSub* local, references,
  *   separate locals for the differences, and about 40 inline helpers. "a +=
  *   Scale(b - a, follow)" with an inline Scale fixes some of the registers.
+ *   About 1900 mixes of these with other ways to write the step before them,
+ *   and both differences computed before both additions, give nothing better.
  */
 extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     const RPBowCamera* pConst = pCamera;
