@@ -167,7 +167,7 @@ void RPGolCameraManager::Calc() {
     }
 
     mpCurrent->Apply();
-    RPGolDrawManager::GetInstance()->fn_80294900(mpCurrent);
+    RPGolDrawManager::GetInstance()->SetFovy(mpCurrent);
     RPGolModel::CalcBillboard(mpCurrent->GetDir());
 
     mpMap->Calc();
@@ -183,9 +183,9 @@ void RPGolCameraManager::Reset() {
     mpPursuit->Reset();
     mpDemo->Reset();
     RPGolDrawManager::GetInstance()->SetMapCamera(mpMap);
-    RPGolDrawManager::GetInstance()->fn_802949D0(mpStatic);
+    RPGolDrawManager::GetInstance()->SetBaseCamera(mpStatic);
     mpTilt->Reset();
-    RPGolDrawManager::GetInstance()->fn_802949B4(mpTilt);
+    RPGolDrawManager::GetInstance()->SetSmallCamera(mpTilt);
 
     mpNext = NULL;
     mpCurrent = NULL;

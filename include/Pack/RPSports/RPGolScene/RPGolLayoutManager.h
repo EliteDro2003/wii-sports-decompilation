@@ -6,6 +6,8 @@
 
 #include <egg/core.h>
 
+#include <nw4r/math.h>
+
 //! @addtogroup rp_gol
 //! @{
 
@@ -28,9 +30,23 @@ public:
 
     void LoadResource(EGG::Archive* pLocalArchive, EGG::Archive* pStaticArchive,
                       RPSysMessage* pMessage);
+    /**
+     * @brief Creates the layouts
+     */
+    void Create(u8, u8, int, int, u8, int);
     void Reset();
     void Calc();
     void UserDraw(u8 view, int pass);
+
+    /**
+     * @name Panes that hold the map and the small view
+     */
+    /**@{*/
+    int GetSmallWidth();
+    int GetSmallHeight();
+    nw4r::math::VEC2 GetSmallPos();
+    nw4r::math::VEC2 GetMapPos();
+    /**@}*/
 
 private:
     virtual ~RPGolLayoutManager(); // at 0x8

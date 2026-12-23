@@ -31,7 +31,7 @@ void RPGolCameraTilt::Reset() {
     Move(pPos, RPGolVec3(0.0f, 30.0f, 0.0f), rZ, 120.0f);
     mView.fovy = 20.0f;
 
-    RPGolDrawManager::GetInstance()->fn_8029484C(this);
+    RPGolDrawManager::GetInstance()->SetSmallFovy(this);
     Apply();
 }
 

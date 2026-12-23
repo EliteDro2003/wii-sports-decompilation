@@ -20,7 +20,7 @@ public:
      *
      * @param no Tree model number
      */
-    void Create(const Placement* pPlacement, int unused, int no);
+    void Create(Placement* pPlacement, int unused, int no);
     void Calc();
 };
 

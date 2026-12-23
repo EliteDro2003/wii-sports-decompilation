@@ -48,7 +48,7 @@ public:
      * @param bufferOption Buffer option of RPGrpModel::Construct
      * @param typeOption Type option of RPGrpModel::Construct
      */
-    void Construct(const Placement* pPlacement, int unused, RPGrpHandle handle,
+    void Construct(Placement* pPlacement, int unused, RPGrpHandle handle,
                    const char* pName, int group, int scene, int view,
                    u32 bufferOption, u32 typeOption);
     /**
@@ -57,7 +57,7 @@ public:
     void Construct(RPGrpHandle handle, const char* pName, int group, int scene,
                    int view, u32 bufferOption, u32 typeOption);
 
-    void SetPlacement(const Placement* pPlacement);
+    void SetPlacement(Placement* pPlacement);
 
     /**
      * @brief Binds an animation
@@ -122,7 +122,7 @@ public:
     }
 
 private:
-    void SetPlacementImpl(const Placement* pPlacement);
+    void SetPlacementImpl(Placement* pPlacement);
     void SetupModel(int group, int scene);
 
     //! Matrix that all billboards share
@@ -130,7 +130,7 @@ private:
 
 protected:
     RPGrpModel* mpModel;           // at 0x4
-    const Placement* mpPlacement;  // at 0x8
+    Placement* mpPlacement;        // at 0x8
     RPGolDir mDir;                 // at 0xC
     RPGolVec3 mPos;                // at 0x30
     RPGolVec3 mScale;              // at 0x3C

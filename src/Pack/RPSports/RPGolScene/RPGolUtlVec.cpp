@@ -52,20 +52,17 @@ void RPGolUtlVec::Move(const RPGolVec3& rPos, const RPGolVec2& rDir,
     pOut->z += dir.z * dist;
 }
 
-// TODO: The original loads rTo first and mixes the three axes more. Tried: about
-// 60 forms of the same formula, with and without local vectors.
+// Moves from a to b with the smooth step curve
+static inline f32 SmoothStepValue(f32 a, f32 b, f32 t) {
+    return a + (2.0f * t - 3.0f) * (t * (t * (a - b)));
+}
+
 void RPGolUtlVec::SmoothStep(const RPGolVec3& rFrom, const RPGolVec3& rTo,
                              RPGolVec3* pOut, f32 t) {
-    f32 dx = rFrom.x - rTo.x;
-    f32 dy = rFrom.y - rTo.y;
-    f32 dz = rFrom.z - rTo.z;
-    f32 scale = 2.0f * t - 3.0f;
-    f32 x = rFrom.x + scale * (t * (t * dx));
-    f32 y = rFrom.y + scale * (t * (t * dy));
-    f32 z = rFrom.z + scale * (t * (t * dz));
-    pOut->x = x;
-    pOut->y = y;
-    pOut->z = z;
+    f32 x = SmoothStepValue(rFrom.x, rTo.x, t);
+    f32 y = SmoothStepValue(rFrom.y, rTo.y, t);
+    f32 z = SmoothStepValue(rFrom.z, rTo.z, t);
+    pOut->Set(x, y, z);
 }
 
 f32 RPGolUtlVec::GetAngle(const RPGolVec3& rA, const RPGolVec3& rB,
