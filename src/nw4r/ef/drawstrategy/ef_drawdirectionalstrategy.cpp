@@ -8,14 +8,119 @@
 namespace nw4r {
 namespace ef {
 
-inline math::MTX34 CalcLocalTransform(u8 pivotType, f32 px, f32 py, f32 sx,
-                                      f32 sy, f32 rate,
-                                      const nw4r::math::MTX34& rRot);
-
-inline math::MTX34 CalcRotate(Particle* pParticle, u8 axis);
-
 static u8 directional_tex0_u8[] ALIGN(32) = {0x00, 0x01, 0x00, 0x00,
                                                        0x01, 0x00, 0x01, 0x01};
+
+inline math::MTX34 CalcRotate(Particle* pParticle, u8 axis) {
+    math::VEC3 rot;
+    pParticle->Draw_GetRotate(&rot);
+
+    f32 sx = 0.0f;
+    f32 cx = 1.0f;
+    f32 sy = 0.0f;
+    f32 cy = 1.0f;
+    f32 sz = 0.0f;
+    f32 cz = 1.0f;
+
+    switch (axis) {
+    case AXIS_X: {
+        if (rot.x != 0.0f) {
+            math::SinCosRad(&sx, &cx, -rot.x);
+        }
+
+        // clang-format off
+        return math::MTX34(
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f,   cx,  -sx, 0.0f,
+            0.0f,   sx,   cx, 0.0f);
+        // clang-format on
+    }
+
+    case AXIS_Y: {
+        if (rot.y != 0.0f) {
+            math::SinCosRad(&sy, &cy, -rot.y);
+        }
+
+        // clang-format off
+        return math::MTX34(
+              cy, 0.0f,   sy, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+             -sy, 0.0f,   cy, 0.0f);
+        // clang-format on
+    }
+
+    case AXIS_Z: {
+        if (rot.z != 0.0f) {
+            math::SinCosRad(&sz, &cz, -rot.z);
+        }
+
+        // clang-format off
+        return math::MTX34(
+              cz,  -sz, 0.0f, 0.0f,
+              sz,   cz, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f);
+        // clang-format on
+    }
+
+    case AXIS_MAX:
+    default: {
+        if (rot.x) {
+            math::SinCosRad(&sx, &cx, -rot.x);
+        }
+
+        if (rot.y) {
+            math::SinCosRad(&sy, &cy, -rot.y);
+        }
+
+        if (rot.z) {
+            math::SinCosRad(&sz, &cz, -rot.z);
+        }
+
+        f32 sx_sy = sx * sy;
+        f32 cx_sy = cx * sy;
+
+        // clang-format off
+        return math::MTX34(
+            cy * cz,  sx_sy * cz - cx * sz,  cx_sy * cz + sx * sz,  0.0f,
+            cy * sz,  sx_sy * sz + cx * cz,  cx_sy * sz - sx * cz,  0.0f,
+                -sy,               cy * sx,               cx * cy,  0.0f);
+        // clang-format on
+    }
+    }
+}
+
+inline math::MTX34 CalcLocalTransform(u8 pivotType, f32 px, f32 py, f32 sx,
+                                      f32 sy, f32 rate,
+                                      const nw4r::math::MTX34& rRot) {
+
+    switch (pivotType) {
+    case 0: {
+        f32 sx_px = sx * px;
+        f32 sy_rate = sy * rate;
+        f32 sy_py = sy * (py + rate - 1.0f);
+
+        // clang-format off
+        return math::MTX34(
+            rRot._00 * sx,  rRot._01 * sy_rate,  rRot._02 * sx,  -rRot._00 * sx_px - rRot._01 * sy_py + px,
+            rRot._10 * sx,  rRot._11 * sy_rate,  rRot._12 * sx,  -rRot._10 * sx_px - rRot._11 * sy_py + py,
+            rRot._20 * sx,  rRot._21 * sy_rate,  rRot._22 * sx,  -rRot._20 * sx_px - rRot._21 * sy_py);
+        // clang-format on
+    }
+
+    case 1:
+    default: {
+        f32 sx_px = sx * px;
+        f32 sy_py = sy * py;
+
+        // clang-format off
+        return math::MTX34(
+            rRot._00 * sx,  rRot._02 * sy,  rRot._01 * sx,  -rRot._00 * sx_px - rRot._02 * sy_py + px,
+            rRot._10 * sx,  rRot._12 * sy,  rRot._11 * sx,  -rRot._10 * sx_px - rRot._12 * sy_py,
+            rRot._20 * sx,  rRot._22 * sy,  rRot._21 * sx,  -rRot._20 * sx_px - rRot._22 * sy_py - py);
+        // clang-format on
+    }
+    }
+}
 
 DrawDirectionalStrategy::DrawDirectionalStrategy() {}
 
@@ -239,116 +344,6 @@ void DrawDirectionalStrategy::DrawDirectional(const DrawInfo& rInfo,
 
             DrawQuad(drawMtx, px, mNumTexmap > 0);
         }
-    }
-}
-
-inline math::MTX34 CalcRotate(Particle* pParticle, u8 axis) {
-    math::VEC3 rot;
-    pParticle->Draw_GetRotate(&rot);
-
-    f32 sx = 0.0f;
-    f32 cx = 1.0f;
-    f32 sy = 0.0f;
-    f32 cy = 1.0f;
-    f32 sz = 0.0f;
-    f32 cz = 1.0f;
-
-    switch (axis) {
-    case AXIS_X: {
-        if (rot.x != 0.0f) {
-            math::SinCosRad(&sx, &cx, -rot.x);
-        }
-
-        // clang-format off
-        return math::MTX34(
-            1.0f, 0.0f, 0.0f, 0.0f,
-            0.0f,   cx,  -sx, 0.0f,
-            0.0f,   sx,   cx, 0.0f);
-        // clang-format on
-    }
-
-    case AXIS_Y: {
-        if (rot.y != 0.0f) {
-            math::SinCosRad(&sy, &cy, -rot.y);
-        }
-
-        // clang-format off
-        return math::MTX34(
-              cy, 0.0f,   sy, 0.0f,
-            0.0f, 1.0f, 0.0f, 0.0f,
-             -sy, 0.0f,   cy, 0.0f);
-        // clang-format on
-    }
-
-    case AXIS_Z: {
-        if (rot.z != 0.0f) {
-            math::SinCosRad(&sz, &cz, -rot.z);
-        }
-
-        // clang-format off
-        return math::MTX34(
-              cz,  -sz, 0.0f, 0.0f,
-              sz,   cz, 0.0f, 0.0f,
-            0.0f, 0.0f, 1.0f, 0.0f);
-        // clang-format on
-    }
-
-    default: {
-        if (rot.x != 0.0f) {
-            math::SinCosRad(&sx, &cx, -rot.x);
-        }
-
-        if (rot.y != 0.0f) {
-            math::SinCosRad(&sy, &cy, -rot.y);
-        }
-
-        if (rot.z != 0.0f) {
-            math::SinCosRad(&sz, &cz, -rot.z);
-        }
-
-        f32 sx_sy = sx * sy;
-        f32 cx_sy = cx * sy;
-
-        // clang-format off
-        return math::MTX34(
-            cy * cz,  sx_sy * cz - cx * sz,  cx_sy * cz + sx * sz,  0.0f,
-            cy * sz,  sx_sy * sz + cx * cz,  cx_sy * sz - sx * cz,  0.0f,
-                -sy,               cy * sx,               cx * cy,  0.0f);
-        // clang-format on
-    }
-    }
-}
-
-inline math::MTX34 CalcLocalTransform(u8 pivotType, f32 px, f32 py, f32 sx,
-                                      f32 sy, f32 rate,
-                                      const nw4r::math::MTX34& rRot) {
-
-    switch (pivotType) {
-    case 0: {
-        f32 sx_px = sx * px;
-        f32 sy_py = sy * (py + rate - 1.0f);
-        f32 sy_rate = sy * rate;
-
-        // clang-format off
-        return math::MTX34(
-            rRot._00 * sx,  rRot._01 * sy_rate,  rRot._02 * sx,  -rRot._00 * sx_px - rRot._01 * sy_py + px,
-            rRot._10 * sx,  rRot._11 * sy_rate,  rRot._12 * sx,  -rRot._10 * sx_px - rRot._11 * sy_py + py,
-            rRot._20 * sx,  rRot._21 * sy_rate,  rRot._22 * sx,  -rRot._20 * sx_px - rRot._21 * sy_py);
-        // clang-format on
-    }
-
-    case 1:
-    default: {
-        f32 sx_px = sx * px;
-        f32 sy_py = sy * py;
-
-        // clang-format off
-        return math::MTX34(
-            rRot._00 * sx,  rRot._02 * sy,  rRot._01 * sx,  -rRot._00 * sx_px - rRot._02 * sy_py + px,
-            rRot._10 * sx,  rRot._12 * sy,  rRot._11 * sx,  -rRot._10 * sx_px - rRot._12 * sy_py,
-            rRot._20 * sx,  rRot._22 * sy,  rRot._21 * sx,  -rRot._20 * sx_px - rRot._22 * sy_py - py);
-        // clang-format on
-    }
     }
 }
 
