@@ -93,6 +93,7 @@ public:
     }
 
 private:
+    inline int CountRemotes();
     void UpdateRemoteNum();
     void CalcIn(bool display);
     void CalcSelect();
@@ -136,11 +137,6 @@ private:
      * @param id Message group ID (Wii Sports uses one for each sport)
      */
     void ChangeCaption(u32 id);
-
-    /**
-     * @brief Deselects all buttons of the selection screen
-     */
-    void ClearButtons();
 
     /**
      * @brief Gets the players whose remotes play the sound effects
