@@ -1110,6 +1110,17 @@ public:
         RPUtlCollider* GetCollider() const {
             return mpCollider;
         }
+        /**
+         * @brief Tests whether the next punch does not depend on the tilt (guess)
+         */
+        BOOL IsFreePunch() const {
+            BOOL isFree = TRUE;
+            if (mpBoxer->unk70 != 1 &&
+                mPunch.mStateMgr.GetState() == RPBoxPunch::EState_Wait) {
+                isFree = FALSE;
+            }
+            return isFree;
+        }
         bool IsFlag2(u32 flag) const {
             return mFlags2 & flag;
         }
