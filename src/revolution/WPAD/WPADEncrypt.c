@@ -467,13 +467,17 @@ static void __InitRandom(void) {
 }
 
 static u8 __RotateRight(u8 value, u8 shift) {
-    return value >> shift | value << (8 - shift);
+    return value << (8 - shift) | value >> shift;
 }
 
 static u8 __RotateLeft(u8 value, u8 shift) {
     return value << shift | value >> (8 - shift);
 }
 
+// The two key functions do not match yet. The code is right, but the compiler
+// schedules the six key[] lines in another order. Tried: other types and
+// operand orders in the rotate helpers, one helper for a whole line, and
+// temporaries for the value and the shift.
 void WPADiCreateKey(s32 chan) {
     WPADCB* p = _wpdcb[chan];
     u8 random[10];
