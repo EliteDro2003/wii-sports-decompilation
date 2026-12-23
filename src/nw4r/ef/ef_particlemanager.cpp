@@ -505,11 +505,11 @@ void ParticleManager::Calc() {
                     math::VEC3 affect;
 
                     if (pField->flags & FieldRandom::FLAG_BOX) {
-                        affect.x = RandomToSigned(random) * power;
+                        affect.x = power * RandomToSigned(random);
                         random = NextRandom(random);
-                        affect.y = RandomToSigned(random) * power;
+                        affect.y = power * RandomToSigned(random);
                         random = NextRandom(random);
-                        affect.z = RandomToSigned(random) * power;
+                        affect.z = power * RandomToSigned(random);
                     } else {
                         math::VEC3 dir;
 
@@ -546,13 +546,13 @@ void ParticleManager::Calc() {
                             affect.z = std::sinf(phi) * std::cosf(theta);
 
                             random = NextRandom(random);
-                            affect *= RandomToUnsigned(random) * power;
+                            affect *= power * RandomToUnsigned(random);
 
                             math::VEC3TransformCoord(&affect, &mtxDir,
                                                      &affect);
                         } else {
                             affect.x = 0.0f;
-                            affect.y = RandomToSigned(random) * power;
+                            affect.y = power * RandomToSigned(random);
                             affect.z = 0.0f;
 
                             math::VEC3TransformCoord(&affect, &mtxDir,
@@ -597,12 +597,12 @@ void ParticleManager::Calc() {
 
                         math::VEC3 origin(0.0f, 0.0f, 0.0f);
                         math::VEC3TransformCoord(&origin, &mtxEmToGlb, &origin);
-                        pos -= origin;
+                        math::VEC3Sub(&pos, &pos, &origin);
                     }
 
                     math::VEC3 affect;
                     math::VEC3TransformCoord(&affect, &mtxSpin, &pos);
-                    affect -= pos;
+                    math::VEC3Sub(&affect, &affect, &pos);
 
                     if (spin.local) {
                         math::VEC3TransformCoord(&affect, &mtxEmToLocNoTrans,
@@ -640,7 +640,7 @@ void ParticleManager::Calc() {
 
                         math::VEC3 origin(0.0f, 0.0f, 0.0f);
                         math::VEC3TransformCoord(&origin, &mtxEmToGlb, &origin);
-                        pos -= origin;
+                        math::VEC3Sub(&pos, &pos, &origin);
                     }
 
                     math::VEC3 affect;
@@ -651,7 +651,7 @@ void ParticleManager::Calc() {
                         math::VEC3Normalize(&affect, &affect);
                     }
 
-                    affect *= magnet.power;
+                    math::VEC3Scale(&affect, &affect, magnet.power);
 
                     if (magnet.local) {
                         math::VEC3TransformCoord(&affect, &mtxEmToLocNoTrans,
@@ -689,7 +689,7 @@ void ParticleManager::Calc() {
 
                         math::VEC3 origin(0.0f, 0.0f, 0.0f);
                         math::VEC3TransformCoord(&origin, &mtxEmToGlb, &origin);
-                        pos -= origin;
+                        math::VEC3Sub(&pos, &pos, &origin);
                     }
 
                     math::VEC3 affect;
@@ -702,11 +702,11 @@ void ParticleManager::Calc() {
                         math::VEC3Normalize(&affect, &affect);
                     }
 
-                    affect *= newton.power;
+                    math::VEC3Scale(&affect, &affect, newton.power);
 
                     f32 distSq = newton.distance * newton.distance;
                     if (lenSq > distSq) {
-                        affect *= distSq / lenSq;
+                        math::VEC3Scale(&affect, &affect, distSq / lenSq);
                     }
 
                     if (newton.local) {
@@ -748,7 +748,7 @@ void ParticleManager::Calc() {
 
                         math::VEC3 origin(0.0f, 0.0f, 0.0f);
                         math::VEC3TransformCoord(&origin, &mtxEmToGlb, &origin);
-                        pos -= origin;
+                        math::VEC3Sub(&pos, &pos, &origin);
                     }
 
                     math::VEC3 radius;
@@ -776,7 +776,7 @@ void ParticleManager::Calc() {
 
                     math::VEC3 affect;
                     math::VEC3Cross(&affect, &radius, &axis);
-                    affect *= speed;
+                    math::VEC3Scale(&affect, &affect, speed);
 
                     if (vortex.local) {
                         math::VEC3TransformCoord(&affect, &mtxEmToLocNoTrans,
