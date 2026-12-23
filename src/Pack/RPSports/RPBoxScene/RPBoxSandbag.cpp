@@ -810,8 +810,39 @@ inline f32 RPBoxSandbagBag::GetLastLifeRatio() const {
     return mLastLife / LIFE_MAX[mArg.type];
 }
 
-// TODO: 24 instructions differ, registers of the loop that finds a free bag and
-// of the last comparison. About 20 forms tried.
+/**
+ * @brief Starts a free sandbag, if there is no current one (guess)
+ */
+static inline void StartFree(RPBoxSandbag* p, int level) {
+    if (p->mpCurrent != NULL) {
+        return;
+    }
+
+    for (int i = 0; i < RPBoxSandbag::BAG_MAX; i++) {
+        if (p->mpBags[i]->IsFree()) {
+            RPBoxSandbagBag::Arg arg;
+            arg.x = LEVELS[level].range *
+                    (6.0f * (2.0f * (RPUtlRandom::getF32() - 0.5f)));
+            arg.waitFrame = LEVELS[level].waitFrame +
+                            LEVELS[level].waitRand * RPUtlRandom::getF32();
+            arg.downFrame = LEVELS[level].downFrame +
+                            LEVELS[level].downRand * RPUtlRandom::getF32();
+            arg.type = BAG_TYPES[p->mBreakNum % 44];
+            p->mpBags[i]->Start(arg);
+            p->mpCurrent = p->mpBags[i];
+            return;
+        }
+    }
+}
+
+/**
+ * @brief Gets a frame count of a boxer (guess)
+ */
+static inline f32 GetWait(const RPBoxBoxer* pBoxer) {
+    return pBoxer->unk3DC;
+}
+
+// TODO: Only registers of the loop in StartFree differ. About 40 forms tried.
 void RPBoxSandbag::VF_0x18() {
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
@@ -876,22 +907,7 @@ void RPBoxSandbag::VF_0x18() {
             }
             }
 
-            int level = mLevel;
-
-            if (mpCurrent == NULL) {
-                for (int i = 0; i < BAG_MAX; i++) {
-                    if (mpBags[i]->IsFree()) {
-                        RPBoxSandbagBag::Arg arg;
-                        arg.x = LEVELS[level].range * (6.0f * (2.0f * (RPUtlRandom::getF32() - 0.5f)));
-                        arg.waitFrame = LEVELS[level].waitFrame + LEVELS[level].waitRand * RPUtlRandom::getF32();
-                        arg.downFrame = LEVELS[level].downFrame + LEVELS[level].downRand * RPUtlRandom::getF32();
-                        arg.type = BAG_TYPES[mBreakNum % 44];
-                        mpBags[i]->Start(arg);
-                        mpCurrent = mpBags[i];
-                        break;
-                    }
-                }
-            }
+            StartFree(this, mLevel);
         }
         break;
     }
@@ -904,12 +920,12 @@ void RPBoxSandbag::VF_0x18() {
     mpLifeRing->Calc(1);
 
     RPBoxBoxer* pBoxer =
-        RPBoxScene::GetInstance()->GetObjManager()->mpBoxers[0];
+        RPBoxScene::GetInstance()->GetObjManager()->GetBoxer(0);
 
     if (mGuideMgr.GetFrame() > 30.0f) {
         if (pBoxer->IsAction(17)) {
             mGuideMgr.ChangeState(EGuide_1);
-        } else if (pBoxer->unk3DC >= 120.0f) {
+        } else if (GetWait(pBoxer) >= 120.0f) {
             mGuideMgr.ChangeState(EGuide_3);
         }
     }
@@ -933,7 +949,7 @@ void RPBoxSandbag::VF_0x18() {
     }
 
     case EGuide_3: {
-        if (mGuideMgr.GetFrame() >= 60.0f && pBoxer->unk3DC <= 60.0f) {
+        if (mGuideMgr.GetFrame() >= 60.0f && GetWait(pBoxer) <= 60.0f) {
             mGuideMgr.ChangeState(EGuide_2);
         }
         break;
