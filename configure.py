@@ -901,7 +901,7 @@ config.libs = [
             Object(Matching, "MSL/errno.c"),
             Object(Matching, "MSL/file_io.c"),
             Object(Matching, "MSL/FILE_POS.c"),
-            Object(NonMatching, "MSL/locale.c", extra_cflags=['-pragma "pool_strings off"']),
+            Object(Matching, "MSL/locale.c", extra_cflags=['-pragma "pool_strings off"']),
             Object(Matching, "MSL/mbstring.c"),
             Object(Matching, "MSL/mem.c"),
             Object(Matching, "MSL/mem_funcs.c"),
