@@ -202,9 +202,7 @@ void DrawBillboardStrategy::DrawYBillboard(const DrawInfo& rInfo,
     bool flags = mNumTexmap > 0;
     const math::MTX34& rInfoMtx = *rInfo.GetViewMtx();
 
-    math::VEC2 pivot;
-    pivot.y = rSetting.pivotY / 100.0f;
-    pivot.x = rSetting.pivotX / 100.0f;
+    math::VEC2 pivot(rSetting.pivotX / 100.0f, rSetting.pivotY / 100.0f);
 
     math::MTX34 viewMtx;
     pManager->CalcGlobalMtx(&viewMtx);
@@ -315,8 +313,10 @@ inline void DrawBillboardStrategy::DispParticle_YBillboard(
         d1.y = vy_rs * (sr_sx - cr_sy);
         d1.z = vy_rc * (sr_sx - cr_sy);
     } else {
-        f32 exp0 = px - px * sx;
-        f32 exp1 = py * sy - py;
+        f32 px_sx = px * sx;
+        f32 py_sy = py * sy;
+        f32 exp0 = px - px_sx;
+        f32 exp1 = py_sy - py;
 
         p0.x = pos.x + vx * exp0;
         p0.y = pos.y + vy_rs * exp1;
