@@ -560,6 +560,8 @@ void read_kpad_acc(KPADWork* pWork, KPADSample* pSample) {
         sqrtf(last.x * last.x + last.y * last.y + last.z * last.z);
 }
 
+// Only the registers of best, 0.0f and 1.0f differ. Tried: declaration order,
+// one variable for scale and dist, other branch shapes.
 s8 select_2obj_first(KPADWork* pWork) {
     KPADObject *pObjA, *pObjB;
     KPADObject *pBestA, *pBestB;
@@ -934,13 +936,15 @@ void calc_dpd_variable(KPADWork* pWork, s8 valid) {
     pWork->status.dpd_valid_fg = valid;
 }
 
+// Only float registers at the end differ (length and scale are swapped). Tried:
+// declaration order, a local for the length, other statement orders.
 void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
     DPDObject* pRaw;
-    KPADObject* p1;
-    KPADObject* p2;
-    KPADObject* pB;
-    KPADObject* p3;
-    KPADObject* p4;
+    KPADObject* pDst;
+    KPADObject* pClip;
+    KPADObject* pObjB;
+    KPADObject* pObjA;
+    KPADObject* pCount;
     KPADObject* pLast;
     f32 y, x, scale;
     s8 valid;
@@ -948,70 +952,70 @@ void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
     if (pSample->format == WPAD_FMT_CORE_BTN_ACC_DPD ||
         pSample->format == WPAD_FMT_FS_BTN_ACC_DPD ||
         pSample->format == WPAD_FMT_CLASSIC_BTN_ACC_DPD) {
-        p1 = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
+        pDst = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
         pRaw = &pSample->u.core.obj[WPAD_MAX_DPD_OBJECTS - 1];
         do {
             if (pRaw->size != 0) {
-                p1->center.x =
+                pDst->center.x =
                     (1.0f / 512.0f) * pRaw->x - (1023.0f / 1024.0f);
-                p1->center.y =
+                pDst->center.y =
                     (1.0f / 512.0f) * pRaw->y - (767.0f / 1024.0f);
-                p1->error = 0;
-                p1->state = 0;
+                pDst->error = 0;
+                pDst->state = 0;
             } else {
-                p1->error = -1;
+                pDst->error = -1;
             }
 
             pRaw--;
-        } while (--p1 >= pWork->objs);
+        } while (--pDst >= pWork->objs);
     } else {
-        p1 = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
+        pDst = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
         do {
-            p1->error = -1;
-        } while (--p1 >= pWork->objs);
+            pDst->error = -1;
+        } while (--pDst >= pWork->objs);
     }
 
     pLast = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
-    p2 = pLast;
+    pClip = pLast;
     do {
-        if (p2->error < 0) {
+        if (pClip->error < 0) {
             continue;
         }
 
-        if (p2->center.x <= pWork->frameMin.x ||
-            p2->center.x >= pWork->frameMax.x ||
-            p2->center.y <= pWork->frameMin.y ||
-            p2->center.y >= pWork->frameMax.y) {
-            p2->error |= 1;
+        if (pClip->center.x <= pWork->frameMin.x ||
+            pClip->center.x >= pWork->frameMax.x ||
+            pClip->center.y <= pWork->frameMin.y ||
+            pClip->center.y >= pWork->frameMax.y) {
+            pClip->error |= 1;
         }
-    } while (--p2 >= pWork->objs);
+    } while (--pClip >= pWork->objs);
 
-    p3 = pWork->objs;
+    pObjA = pWork->objs;
     do {
-        if (p3->error != 0) {
+        if (pObjA->error != 0) {
             continue;
         }
 
-        pB = p3 + 1;
+        pObjB = pObjA + 1;
         do {
-            if (pB->error != 0) {
+            if (pObjB->error != 0) {
                 continue;
             }
 
-            if (p3->center.x == pB->center.x &&
-                p3->center.y == pB->center.y) {
-                pB->error |= 2;
+            if (pObjA->center.x == pObjB->center.x &&
+                pObjA->center.y == pObjB->center.y) {
+                pObjB->error |= 2;
             }
-        } while (++pB <= pLast);
-    } while (++p3 < pLast);
+        } while (++pObjB <= pLast);
+    } while (++pObjA < pLast);
 
     pWork->numValidObjs = 0;
-    p4 = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
+    pCount = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
     do {
-        if (p4->error == 0) {
+        if (pCount->error == 0) {
             pWork->numValidObjs++;
         }
-    } while (--p4 >= pWork->objs);
+    } while (--pCount >= pWork->objs);
 
     if (pWork->status.acc_vertical.x <= kp_err_up_inpr) {
         goto invalid;
@@ -1206,9 +1210,9 @@ void read_kpad_stick(KPADWork* pWork, KPADSample* pSample) {
 s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
     KPADWork* pWork = &inside_kpads[chan];
     KPADSample* pRaw;
-    KPADSample* pRawB;
-    KPADStatus* pStatusB;
-    u32 countB;
+    KPADSample* pScanRaw;
+    KPADStatus* pScan;
+    u32 scanCount;
     KPADStatus* pStatus;
     KPADSample latest;
     BOOL enabled;
@@ -1219,7 +1223,7 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
     u32 count;
     u32 devType;
     u32 hold, coreHold, clHold;
-    u32 last, changed;
+    u32 last;
 
     enabled = OSDisableInterrupts();
     if (pWork->readBusy) {
@@ -1305,25 +1309,25 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
     hold = coreHold = clHold = KPAD_BUTTON_NONE;
     devType = WPAD_DEV_NOT_FOUND;
 
-    pStatusB = pSamples + result;
-    pStatusB--;
-    countB = result;
+    pScan = pSamples + result;
+    pScan--;
+    scanCount = result;
     do {
-        pStatusB--;
-        if (countB > 1) {
-            pRawB = (KPADSample*)pStatusB;
+        pScan--;
+        if (scanCount > 1) {
+            pScanRaw = (KPADSample*)pScan;
         } else {
-            pRawB = &latest;
+            pScanRaw = &latest;
         }
 
-        switch (pRawB->u.core.err) {
+        switch (pScanRaw->u.core.err) {
         case WPAD_ERR_OK: {
-            devType = pRawB->u.core.dev;
+            devType = pScanRaw->u.core.dev;
             if (devType == WPAD_DEV_FREESTYLE) {
-                coreHold = pRawB->u.core.button;
+                coreHold = pScanRaw->u.core.button;
                 clHold = 0;
             } else if (devType == WPAD_DEV_CLASSIC) {
-                clHold = pRawB->u.cl.clButton;
+                clHold = pScanRaw->u.cl.clButton;
                 coreHold = 0;
             } else {
                 clHold = 0;
@@ -1333,11 +1337,11 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
         // FALL THROUGH
         case WPAD_ERR_CORRUPTED:
         case WPAD_ERR_COMMUNICATION_ERROR: {
-            hold = pRawB->u.core.button;
+            hold = pScanRaw->u.core.button;
             break;
         }
         }
-    } while (--countB != 0);
+    } while (--scanCount != 0);
 
     if (hold == KPAD_BUTTON_NONE) {
         do {
@@ -1356,7 +1360,7 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
 
     last = pWork->status.hold & KPAD_BUTTON_MASK;
     pWork->status.hold = (hold & (KPAD_BUTTON_MASK & ~KPAD_BUTTON_FS_MASK)) |
-           (coreHold & KPAD_BUTTON_FS_MASK);
+                         (coreHold & KPAD_BUTTON_FS_MASK);
     pWork->status.trig = pWork->status.hold ^ last;
     pWork->status.release = pWork->status.trig;
     pWork->status.trig &= pWork->status.hold;
@@ -1365,7 +1369,8 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
     if (devType == WPAD_DEV_CLASSIC) {
         last = pWork->status.ex_status.cl.hold & KPAD_BUTTON_MASK;
         pWork->status.ex_status.cl.hold = clHold & KPAD_BUTTON_MASK;
-        pWork->status.ex_status.cl.trig = pWork->status.ex_status.cl.hold ^ last;
+        pWork->status.ex_status.cl.trig =
+            pWork->status.ex_status.cl.hold ^ last;
         pWork->status.ex_status.cl.release = pWork->status.ex_status.cl.trig;
         pWork->status.ex_status.cl.trig &= pWork->status.ex_status.cl.hold;
         pWork->status.ex_status.cl.release &= last;
