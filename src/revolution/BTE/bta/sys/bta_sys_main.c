@@ -9,6 +9,8 @@
  *      - Modify bta_sys_disable to match RVL version
  *  2026/12/23:
  *      - Do not include bta_ar_api.h, the RVL version has no audio routing
+ *  2026/12/23:
+ *      - bta_sys_disable takes no argument
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -684,7 +686,11 @@ void bta_sys_stop_timer(TIMER_LIST_ENT *p_tle)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void bta_sys_disable(void)
+#else
 void bta_sys_disable(tBTA_SYS_HW_MODULE module)
+#endif
 {
     int bta_id = 0;
     int bta_id_max = 0;
