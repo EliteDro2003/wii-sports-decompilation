@@ -782,7 +782,7 @@ config.libs = [
             Object(Matching, "egg/gfxe/eggCapTexture.cpp"),
             Object(NonMatching, "egg/gfxe/eggCpuTexture.cpp"),
             Object(Matching, "egg/gfxe/eggDrawGX.cpp"),
-            Object(NonMatching, "egg/gfxe/eggDrawPathBase.cpp"),
+            Object(Matching, "egg/gfxe/eggDrawPathBase.cpp"),
             Object(Matching, "egg/gfxe/eggDrawPathBloom.cpp"),
             Object(NonMatching, "egg/gfxe/eggDrawPathDOF.cpp"),
             Object(Matching, "egg/gfxe/eggDrawPathHDR.cpp"),
