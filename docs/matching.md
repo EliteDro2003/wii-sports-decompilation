@@ -175,6 +175,7 @@ Look up what the diff shows in this table, then read that section only.
 - **Several open functions in one unit often share one wrong helper.** Judge each change on all of them at once. One corrected helper matched five report handlers in `WPADHIDParser`.
 - **Try two changes at a time.** Changes that do nothing or make the diff worse alone can match together: a type and a getter (`PlaceMiis`), two getters (`CollideBoxer`, `fn_80316C7C`). A search from a worse form can also find what the search from the best form does not.
 - **Remove odd casts first.** A cast that only reaches the right element can mean that the wrong array is indexed. A plain index into the whole array matched `WPADiRetrieveChannel` after 13,000 search variants.
+- **Go back to the plainest form after each new getter or helper.** `do` loops, `const` pointers and early declarations are often leftovers of register tries, and they can block the match (`SetTrainingMedal`).
 
 ### How to search
 
@@ -253,6 +254,8 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - Reading a member directly instead of through its getter changes registers of unrelated saved locals, and the reverse.
 - Read two values through typed getters of the object that owns them, both together. One getter alone often does nothing.
 - An index local as `s32` or `u32` instead of `int`, plus one getter that takes this index, swaps the loop counter with the `index * size` offset. Use the getter for only one of the two accesses (`PlaceMiis`).
+- A getter that returns from an `if` gives other saved registers than the same getter with `?:`. If the change breaks callers that pass a second getter as an argument, read that value into a local first (`RPSportsPlayer::GetData`).
+- An `s32` index plus a constant into the enclosing array (`devices[10 + i]`) gives other registers than an index into the sub-array (`WPADiRetrieveChannel`).
 
 ### Move the loop or block into an inline
 
@@ -303,6 +306,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - **Change one loop's form.** Rewriting only one loop as `do`/`while` moves its pointer register (`RPBowLytScore::Calc`). `do { } while (--i >= 1)` and the equal `for` gave different registers for the other locals. Try loop forms one at a time.
 - In inlined recursion, one more integer conversion (`u32` against `s32`, or `reinterpret_cast<u32>(p) + offset` against `p + offset`) changes registers on all levels.
 - An enum local for an index moves the registers of the object it was read from. A flag may need `u32` instead of `int` (`CollideBoxer`). `u32` instead of `int` for a local of an inline can rotate three saved registers.
+- Write a repeated expression out at each use instead of naming it. The compiler shares it as a temporary, and temporaries get other registers than named locals (`read_kpad_dpd`).
 
 ## Swapped volatile or argument registers
 
@@ -381,6 +385,8 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - A subtraction in an inline `GetDiff(a, b)`, or inlines that take `const VEC3&`, can fix float and paired-single registers.
 - The original can mix a `Lerp` inline with blends that are written out. In `fn_8031A0E0` the distance and height use the inline, the pitch and field of view do not.
 - In a distance test, use an inline that writes through an out pointer (`Dot(&d[1], &rel, pEdge)`), then a separate `d[3] -= height` (`fn_803349E0`).
+- Float registers of two `VEC3Dot` calls swapped: put the first call in an inline that also does the projection.
+- A helper takes a vector by `const&` and the caller then reads the members directly: they are loaded again. Pass the later use through a `const&` helper too (`collideVelocity`).
 
 ## A load or store too early or too late
 

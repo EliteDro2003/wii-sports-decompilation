@@ -262,7 +262,7 @@ static inline RPSysMiddleDB* CreateOfficialDB(int num) {
  * - an s16 or u16 first index: r17, r15, r16, but it adds an extsh or clrlwi
  * No effect: the order of the declarations, more levels of inlines, a void*
  * result, inlines for the random database and for the locations.
- * Also about 10000 combinations, every pair included, of index and count types
+ * Also about 10000 combinations, perhaps not every pair, of index and count types
  * with typed getters and setters for the order, the counts, the random number
  * and the locations, shared loop counters, and the databases returned, made in
  * place or written through a reference. The three registers never came out right
