@@ -18,33 +18,46 @@ public:
 
     // NOTE: Name is a guess.
     void setFlag(u8 flag) {
-        BYTE_0x7C |= flag;
+        mSnapFlags |= flag;
     }
 
     // NOTE: Name is a guess (RPSportsKokeshiMgr).
     void setAlpha(u8 alpha) {
-        BYTE_0x7D = alpha;
+        mAlpha = alpha;
     }
 
 private:
     enum Step {
-        cStep_0,
-        cStep_1,
-        cStep_2,
-        cStep_3,
+        cStep_CaptureBack, // Before the translucent models
+        cStep_CaptureXlu,  // After the translucent models
+        cStep_Draw,
+        cStep_DrawLate,
 
         cStep_Max
     };
 
 private:
-    u8 BYTE_0x7A;
-    u8 BYTE_0x7B;
-    u8 BYTE_0x7C;
-    u8 BYTE_0x7D;
-    int WORD_0x80;
-    TextureBuffer* BUF_0x84;
-    TextureBuffer* BUF_0x88;
-    TextureBuffer* BUF_0x8C;
+    // NOTE: Names are guesses.
+    enum {
+        cFlag_KeepBack = 1 << 0, // Put the background back after the capture
+        cFlag_CaptureZ = 1 << 1, // Capture the Z buffer too
+        cFlag_DrawLate = 1 << 2, // Draw in the last step
+    };
+
+    enum Mode {
+        cMode_AlphaTest,
+        cMode_1,
+        cMode_RGB565,
+    };
+
+private:
+    char UNK_0x7A[0x7C - 0x7A];
+    u8 mSnapFlags;          // at 0x7C
+    u8 mAlpha;              // at 0x7D
+    Mode mMode;             // at 0x80
+    TextureBuffer* mpXlu;   // at 0x84
+    TextureBuffer* mpDepth; // at 0x88
+    TextureBuffer* mpBack;  // at 0x8C
 };
 
 } // namespace EGG
