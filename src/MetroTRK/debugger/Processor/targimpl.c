@@ -623,7 +623,7 @@ DSError TRKTargetAccessExtended1(u32 first, u32 last, TRKMessageBuffer* buf,
                                  size_t* size, BOOL read) {
     // Not set when there is nothing to do
     DSError err;
-    u32 count;
+    int count;
     u32* regs;
     TRKExceptionStatus saved;
 
