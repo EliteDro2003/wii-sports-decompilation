@@ -766,10 +766,10 @@ BOOL RPBsbSequenceBase::IsFoul(RPBsbBall* pBall, BOOL landing) {
 
     if (pField != NULL) {
         if (pPhysics->unkAB || landing) {
-            return pField->IsFoulFly(pos);
+            return pField->IsFoulGround(pos);
         }
 
-        return pField->IsFoulGround(pos);
+        return pField->IsFoulFly(pos);
     }
 
     return FALSE;
