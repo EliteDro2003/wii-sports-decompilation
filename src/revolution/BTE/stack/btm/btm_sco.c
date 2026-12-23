@@ -1,5 +1,17 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore the old SCO links: commands use a buffer taken in advance, ACL packet types change with SCO links, no role change during a connection
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2000-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -133,6 +145,79 @@ void btm_sco_init (void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+static void btm_esco_conn_rsp (UINT16 sco_inx, UINT8 hci_status, BD_ADDR bda,
+                               tBTM_ESCO_PARAMS *p_parms)
+{
+    tSCO_CONN        *p_sco = NULL;
+    void             *p_buf;
+    tBTM_ESCO_PARAMS *p_setup;
+    UINT16            temp_pkt_types;
+
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) == NULL)
+    {
+        BTM_TRACE_ERROR0("btm_esco_conn_rsp -> No Resources");
+        return;
+    }
+
+    if (sco_inx < BTM_MAX_SCO_LINKS)
+        p_sco = &btm_cb.sco_cb.sco_db[sco_inx];
+
+    /* Reject the connect request if refused by caller */
+    if (hci_status != HCI_SUCCESS)
+    {
+        if (p_sco)
+        {
+            p_sco->state = (p_sco->state == SCO_ST_W4_CONN_RSP) ? SCO_ST_LISTENING
+                                                                : SCO_ST_UNUSED;
+        }
+
+        if (!btm_cb.sco_cb.esco_supported)
+            btsnd_hcic_reject_conn (p_buf, bda, hci_status);
+        else
+            btsnd_hcic_reject_esco_conn (p_buf, bda, hci_status);
+    }
+    else    /* Connection is being accepted */
+    {
+        btm_chg_all_acl_pkt_types (TRUE);
+
+        p_sco->state = SCO_ST_CONNECTING;
+        if (btm_cb.sco_cb.esco_supported && p_sco->esco.data.link_type == BTM_LINK_TYPE_ESCO)
+        {
+            p_setup = &p_sco->esco.setup;
+
+            if (p_parms)
+                *p_setup = *p_parms;
+
+            p_setup->packet_types = btm_cb.sco_cb.def_esco_parms.packet_types;
+
+            temp_pkt_types = (p_setup->packet_types &
+                              BTM_SCO_SUPPORTED_PKTS_MASK &
+                              btm_cb.btm_sco_pkt_types_supported);
+
+            /* Make sure at least one eSCO packet type is sent, else might confuse peer */
+            if (!(temp_pkt_types & BTM_ESCO_LINK_ONLY_MASK))
+            {
+                temp_pkt_types |= BTM_SCO_PKT_TYPES_MASK_EV3;
+            }
+
+            /* OR in any exception packet types if at least 2.0 version of spec */
+            if (btm_cb.devcb.local_version.hci_version >= HCI_PROTO_VERSION_2_0)
+            {
+                temp_pkt_types |= ((p_setup->packet_types & BTM_SCO_EXCEPTION_PKTS_MASK) |
+                    (btm_cb.btm_sco_pkt_types_supported & BTM_SCO_EXCEPTION_PKTS_MASK));
+            }
+
+            btsnd_hcic_accept_esco_conn (p_buf, bda, p_setup->tx_bw, p_setup->rx_bw,
+                                         p_setup->max_latency, p_setup->voice_contfmt,
+                                         p_setup->retrans_effort, temp_pkt_types);
+            p_setup->packet_types = temp_pkt_types;
+        }
+        else
+            btsnd_hcic_accept_conn (p_buf, bda, 0);
+    }
+}
+#else
 static void btm_esco_conn_rsp (UINT16 sco_inx, UINT8 hci_status, BD_ADDR bda,
                                tBTM_ESCO_PARAMS *p_parms)
 {
@@ -230,6 +315,7 @@ static void btm_esco_conn_rsp (UINT16 sco_inx, UINT8 hci_status, BD_ADDR bda,
     }
 #endif
 }
+#endif
 
 
 #if BTM_SCO_HCI_INCLUDED == TRUE
@@ -402,8 +488,14 @@ static tBTM_STATUS btm_send_connect_request(UINT16 acl_handle,
                                             tBTM_ESCO_PARAMS *p_setup)
 {
     UINT16 temp_pkt_types;
+#ifndef REVOLUTION
     UINT8 xx;
     tACL_CONN *p_acl;
+#endif
+#ifdef REVOLUTION
+
+    btm_chg_all_acl_pkt_types (TRUE);
+#endif
 
     /* Send connect request depending on version of spec */
     if (!btm_cb.sco_cb.esco_supported)
@@ -423,6 +515,7 @@ static tBTM_STATUS btm_send_connect_request(UINT16 acl_handle,
                 (btm_cb.btm_sco_pkt_types_supported & BTM_SCO_EXCEPTION_PKTS_MASK));
         }
 
+#ifndef REVOLUTION
         /* Finally, remove EDR eSCO if the remote device doesn't support it */
         /* UPF25:  Only SCO was brought up in this case */
         btm_handle_to_acl_index(acl_handle);
@@ -444,8 +537,7 @@ static tBTM_STATUS btm_send_connect_request(UINT16 acl_handle,
                                    HCI_ESCO_PKT_TYPES_MASK_NO_3_EV5);
             }
         }
-
-
+#endif
         BTM_TRACE_API6("      txbw 0x%x, rxbw 0x%x, lat 0x%x, voice 0x%x, retrans 0x%02x, pkt 0x%04x",
             p_setup->tx_bw, p_setup->rx_bw,
             p_setup->max_latency, p_setup->voice_contfmt,
@@ -500,7 +592,9 @@ void btm_accept_sco_link(UINT16 sco_inx, tBTM_ESCO_PARAMS *p_setup,
 
     if (sco_inx >= BTM_MAX_SCO_LINKS)
     {
+#ifndef REVOLUTION
         BTM_TRACE_ERROR1("btm_accept_sco_link: Invalid sco_inx(%d)", sco_inx);
+#endif
         return;
     }
 
@@ -563,7 +657,9 @@ tBTM_STATUS BTM_CreateSco (BD_ADDR remote_bda, BOOLEAN is_orig, UINT16 pkt_types
     UINT16            xx;
     UINT16            acl_handle = 0;
     UINT16            temp_pkt_types;
+#ifndef REVOLUTION
     tACL_CONN        *p_acl;
+#endif
 
 #if (BTM_PWR_MGR_INCLUDED == TRUE) && (BTM_SCO_WAKE_PARKED_LINK == TRUE)
     tBTM_PM_MODE      md;
@@ -674,6 +770,7 @@ tBTM_STATUS BTM_CreateSco (BD_ADDR remote_bda, BOOLEAN is_orig, UINT16 pkt_types
             p->hci_handle = BTM_INVALID_HCI_HANDLE;
             p->is_orig = is_orig;
 
+#ifndef REVOLUTION
             if( p->state != SCO_ST_PEND_UNPARK )
             {
                 if (is_orig)
@@ -689,8 +786,12 @@ tBTM_STATUS BTM_CreateSco (BD_ADDR remote_bda, BOOLEAN is_orig, UINT16 pkt_types
                     }
                 }
             }
-
+#endif
+#ifdef REVOLUTION
+            if( p->state != SCO_ST_PEND_UNPARK )
+#else
             if( p->state != SCO_ST_PEND_UNPARK && p->state != SCO_ST_PEND_ROLECHANGE )
+#endif
             {
                 if (is_orig)
                 {
@@ -728,6 +829,28 @@ tBTM_STATUS BTM_CreateSco (BD_ADDR remote_bda, BOOLEAN is_orig, UINT16 pkt_types
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_sco_chk_pend_unpark (UINT8 hci_status, UINT16 hci_handle, UINT8 mode)
+{
+    UINT16      xx;
+    UINT16      acl_handle;
+    tSCO_CONN   *p = &btm_cb.sco_cb.sco_db[0];
+
+    for (xx = 0; xx < BTM_MAX_SCO_LINKS; xx++, p++)
+    {
+        if ((p->state == SCO_ST_PEND_UNPARK) && (mode == HCI_MODE_ACTIVE) &&
+            (hci_status == HCI_SUCCESS) &&
+            (hci_handle == (acl_handle = BTM_GetHCIConnHandle (p->esco.data.bd_addr))))
+        {
+            BTM_TRACE_API2("btm_sco_chk_pend_unpark -> (e)SCO Link for ACL handle 0x%04x, Desired Type %d",
+                                    acl_handle, btm_cb.sco_cb.desired_sco_mode);
+
+            if ((btm_send_connect_request(acl_handle, &p->esco.setup)) == BTM_CMD_STARTED)
+                p->state = SCO_ST_CONNECTING;
+        }
+    }
+}
+#else
 void btm_sco_chk_pend_unpark (UINT8 hci_status, UINT16 hci_handle)
 {
 #if (BTM_MAX_SCO_LINKS>0)
@@ -751,6 +874,7 @@ void btm_sco_chk_pend_unpark (UINT8 hci_status, UINT16 hci_handle)
 #endif
 }
 #endif
+#endif
 
 /*******************************************************************************
 **
@@ -762,6 +886,7 @@ void btm_sco_chk_pend_unpark (UINT8 hci_status, UINT16 hci_handle)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_sco_chk_pend_rolechange (UINT16 hci_handle)
 {
 #if (BTM_MAX_SCO_LINKS>0)
@@ -783,6 +908,7 @@ void btm_sco_chk_pend_rolechange (UINT16 hci_handle)
     }
 #endif
 }
+#endif
 
 /*******************************************************************************
 **
@@ -813,6 +939,25 @@ void btm_sco_conn_req (BD_ADDR bda,  DEV_CLASS dev_class, UINT8 link_type)
         {
             /* If this guy was a wildcard, he is not one any more */
             p->rem_bd_known = TRUE;
+#ifdef REVOLUTION
+            p->esco.data.link_type = link_type;
+            memcpy (p->esco.data.bd_addr, bda, BD_ADDR_LEN);
+
+            /* If no callback, auto-accept the connection */
+            if (!p->esco.p_esco_cback)
+            {
+                btm_esco_conn_rsp(xx, HCI_SUCCESS, bda, NULL);
+            }
+            else    /* Notify upper layer of connect indication */
+            {
+                memcpy(evt_data.bd_addr, bda, BD_ADDR_LEN);
+                memcpy(evt_data.dev_class, dev_class, DEV_CLASS_LEN);
+                evt_data.link_type = link_type;
+                evt_data.sco_inx = xx;
+                p->state = SCO_ST_W4_CONN_RSP;
+                p->esco.p_esco_cback(BTM_ESCO_CONN_REQ_EVT, (tBTM_ESCO_EVT_DATA *)&evt_data);
+            }
+#else
             p->esco.data.link_type = link_type;
             p->state = SCO_ST_W4_CONN_RSP;
             memcpy (p->esco.data.bd_addr, bda, BD_ADDR_LEN);
@@ -845,7 +990,7 @@ void btm_sco_conn_req (BD_ADDR bda,  DEV_CLASS dev_class, UINT8 link_type)
                 evt_data.sco_inx = xx;
                 p->esco.p_esco_cback(BTM_ESCO_CONN_REQ_EVT, (tBTM_ESCO_EVT_DATA *)&evt_data);
             }
-
+#endif
             return;
         }
     }
@@ -913,6 +1058,20 @@ void btm_sco_connected (UINT8 hci_status, BD_ADDR bda, UINT16 hci_handle,
         {
             if (hci_status != HCI_SUCCESS)
             {
+#ifdef REVOLUTION
+                /* Report the error if originator, otherwise remain in Listen mode */
+                if (p->state == SCO_ST_CONNECTING)
+                {
+                    /* avoid calling disconnect callback because of sco creation race */
+                    if (hci_status != HCI_ERR_LMP_ERR_TRANS_COLLISION)
+                    {
+                        p->state = SCO_ST_UNUSED;
+                        (*p->p_disc_cb)(xx);
+                    }
+                }
+                else
+                    p->state = SCO_ST_LISTENING;
+#else
                 /* Report the error if originator, otherwise remain in Listen mode */
                 if (p->is_orig)
                 {
@@ -940,7 +1099,7 @@ void btm_sco_connected (UINT8 hci_status, BD_ADDR bda, UINT16 hci_handle,
                     else
                         p->state = SCO_ST_LISTENING;
                 }
-
+#endif
                 return;
             }
 
@@ -1092,6 +1251,12 @@ void btm_sco_removed (UINT16 hci_handle, UINT8 reason)
 #endif
 
     btm_cb.sco_cb.sco_disc_reason = reason;
+#ifdef REVOLUTION
+
+    /* The packet types of the ACL links are changed back with the last SCO link */
+    if (btm_num_sco_links_active() <= 1)
+        btm_chg_all_acl_pkt_types (FALSE);
+#endif
 
 #if (BTM_MAX_SCO_LINKS>0)
     p = &btm_cb.sco_cb.sco_db[0];
@@ -1675,7 +1840,11 @@ BOOLEAN btm_is_sco_active (UINT16 handle)
 ** Returns          UINT8
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+UINT8 btm_num_sco_links_active (void)
+#else
 UINT8 BTM_GetNumScoLinks (void)
+#endif
 {
 #if (BTM_MAX_SCO_LINKS>0)
     tSCO_CONN *p = &btm_cb.sco_cb.sco_db[0];
