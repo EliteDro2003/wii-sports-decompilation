@@ -62,6 +62,22 @@ public:
         sTempMemIndex = 0;
     }
 
+    // NOTE: The names of the next two functions are guesses. The parameter's name
+    // comes from the assert.
+    static void alignTempMem(u32 align) {
+        u32 over = sTempMemIndex % align;
+        if (over != 0) {
+            sTempMemIndex += align - over;
+        }
+
+#line 167
+        EGG_ASSERT(sTempMemIndex % align == 0);
+    }
+
+    static u8* getTempMemCurrent() {
+        return sTempMem + sTempMemIndex;
+    }
+
     static void* alloc(u32 size) {
         void* pBlock = sTempMem + sTempMemIndex;
         sTempMemIndex += size;
