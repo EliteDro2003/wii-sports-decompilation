@@ -972,11 +972,15 @@ void RPBsbSequenceVs::EnterGameSet() {
 }
 
 void RPBsbSequenceVs::CalcGameSet() {
-    RPBsbGameText2D* pGameText = mpGameText;
-    RPSportsWipeText3D* pWipe =
-        RPSportsBaseScene::GetInstance()->GetWipeText3D();
-    RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(-1);
-    u32 flags = mpJudge->mFlags;
+    RPBsbGameText2D* pGameText;
+    RPSportsWipeText3D* pWipe;
+    u32 flags;
+    RPSportsPlayer* pPlayer;
+
+    pGameText = mpGameText;
+    pWipe = RPSportsBaseScene::GetInstance()->GetWipeText3D();
+    pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(-1);
+    flags = mpJudge->mFlags;
 
     mTimer += mFrameStep;
 
