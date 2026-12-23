@@ -190,6 +190,8 @@ static BOOL OnShutdown(BOOL final, u32 event) {
             return TRUE;
         }
         }
+    } else {
+        return TRUE;
     }
 
     return TRUE;
@@ -823,10 +825,9 @@ void VIInit(void) {
         HorVer.tvFormat = VI_TVFORMAT_EURGB60;
     }
 
-    HorVer.timing = getTiming(VI_TVMODE(
-        HorVer.tvFormat == VI_TVFORMAT_DEBUG ? VI_TVFORMAT_NTSC
-                                             : HorVer.tvFormat,
-        HorVer.scanMode));
+    tvFormat = HorVer.tvFormat == VI_TVFORMAT_DEBUG ? VI_TVFORMAT_NTSC
+                                                    : HorVer.tvFormat;
+    HorVer.timing = getTiming(VI_TVMODE(tvFormat, HorVer.scanMode));
 
     regs[VI_DCR] = dcr;
     CurrTiming = HorVer.timing;
@@ -1155,13 +1156,15 @@ void VIConfigure(const GXRenderModeObj* rmo) {
     static u32 message = 0;
 
     VITiming* tm;
+    u32 scanMode;
     u32 bootFormat;
     u32 gameFormat;
     BOOL enabled = OSDisableInterrupts();
 
-    if (HorVer.scanMode != VI_TVMODE_SCANMODE(rmo->tvInfo)) {
+    scanMode = VI_TVMODE_SCANMODE(rmo->tvInfo);
+    if (HorVer.scanMode != scanMode) {
         changeMode = 1;
-        HorVer.scanMode = VI_TVMODE_SCANMODE(rmo->tvInfo);
+        HorVer.scanMode = scanMode;
     }
 
     gameFormat = VI_TVMODE_FORMAT(rmo->tvInfo);
