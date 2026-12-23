@@ -268,7 +268,7 @@ static const char* parse_format(const char* format, ScanFormat* out) {
 
 int __sformatter(__ReadProc read, void* arg, const char* format, va_list args,
                  BOOL secure) {
-    int c;
+    char c;
     int numRead;
     int numAssigned;
     int numConverted;
