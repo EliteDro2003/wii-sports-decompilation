@@ -384,6 +384,7 @@ static void __FreeDelayLine(AXFX_REVERBHI_EXP* fx) {
 
 static BOOL __InitParams(AXFX_REVERBHI_EXP* fx) {
     u32 i;
+    f32 exponent;
 
     if (fx->earlyMode >= EARLY_MODE_MAX) {
         return FALSE;
@@ -445,8 +446,10 @@ static BOOL __InitParams(AXFX_REVERBHI_EXP* fx) {
     for (i = 0; i < COMB_FILTERS; i++) {
         fx->combPos[i] = 0;
         fx->combLength[i] = __FilterSizeTable[fx->fusedMode][i];
-        fx->combCoef[i] = pow(10.0, -3.0f * fx->combLength[i] /
-                                        (AX_SAMPLE_RATE * fx->fusedTime));
+
+        exponent =
+            -3.0f * fx->combLength[i] / (AX_SAMPLE_RATE * fx->fusedTime);
+        fx->combCoef[i] = pow(10.0, exponent);
     }
 
     for (i = 0; i < ALLPASS_FILTERS; i++) {
