@@ -428,7 +428,9 @@ static inline void SetMtx(nw4r::math::MTX34* pMtx, const RPGolPose& rPose) {
 /**
  * @brief Gets how much the camera of the map has zoomed in
  */
-// NOTE: Not matching. The first two loads of the scales are swapped.
+// NOTE: Not matching. The first two loads of the scales are swapped. Tried 20
+// forms: other orders of the locals, and an inline curve with every order of
+// its arguments.
 static inline f32 GetMapScale(const RPGolCameraMap* pMap) {
     if (!pMap->IsZoom()) {
         return 1.0f;
@@ -1130,6 +1132,7 @@ const RPGolVec3& RPGolFieldManager::GetCommonTeePos() {
 }
 
 // NOTE: Not matching. The two addi before the call of NormalizeXZ are swapped.
+// Tried 12 forms: other orders and types of the locals, and inline wrappers.
 void RPGolFieldManager::UpdateLight() {
     RPGolVec3 lightDir = RPGrpModelManager::GetCurrent()
                              ->GetModelScene(0)

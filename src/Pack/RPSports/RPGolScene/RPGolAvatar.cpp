@@ -89,27 +89,6 @@ inline void RPGolAvatar::SetDrawGroup(int group) {
     RPGolClubManager::GetInstance()->SetDrawGroup(group);
 }
 
-/**
- * @brief Maps a value from one range to another, without a limit
- *
- * NOTE: Same result as RPGolUtlInline::Map. Only this order of the assignments
- * gives the constants and the loads of the original (see RPGolClubManager).
- */
-static inline f32 MapRange(f32 x, f32 inMin, f32 inMax, f32 outMin,
-                           f32 outMax) {
-    f32 range = inMax;
-    f32 value = outMin;
-    value = outMax - outMin;
-    range -= inMin;
-    f32 zero = 0.0f;
-    if (zero == range) {
-        value = outMin;
-    } else {
-        value = outMin + (outMax - outMin) * (x - inMin) / range;
-    }
-    return value;
-}
-
 void RPGolAvatar::Calc(const RPGolPose& rPose, BOOL fade) {
     mpFaceChanger->Calc();
 
@@ -129,10 +108,10 @@ void RPGolAvatar::Calc(const RPGolPose& rPose, BOOL fade) {
             RPGolCameraManager::GetInstance()->GetCurrent()->GetViewDistSqXZ(
                 rPose.pos);
         if (distSq < 900.0f) {
-            f32 alpha = fn_8029683C(
-                MapRange(nw4r::math::FSqrt(distSq), 15.0f, 30.0f, 8.0f,
-                                    255.0f),
-                8.0f, 255.0f);
+            f32 alpha =
+                fn_8029683C(RPGolUtlInline::Map(8.0f, 255.0f, 15.0f, 30.0f,
+                                                nw4r::math::FSqrt(distSq)),
+                            8.0f, 255.0f);
             RPGolDrawManager::GetInstance()->LimitAlpha(alpha);
             SetDrawGroup(1);
         }

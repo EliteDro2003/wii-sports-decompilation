@@ -647,8 +647,7 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
 
 inside:
     f32 rate = fn_8029683C(
-        RPGolUtlInline::MapBias(0.01f, distSide, -radius, 0.0f, 0.0f,
-                                0.5f),
+        RPGolUtlInline::MapBias(0.01f, 0.0f, 0.5f, -radius, 0.0f, distSide),
         0.0f, 0.5f);
     if (rate > 0.1f) {
         *pAttr = 10;

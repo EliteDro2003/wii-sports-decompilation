@@ -59,7 +59,7 @@ public:
      * @param n Age of the value (0 for the newest)
      */
     T& GetLast(int n) const {
-        return mpBuffer[(mSize + mIndex - (n + 1)) % mSize];
+        return mpBuffer[(mSize + (mIndex - (n + 1))) % mSize];
     }
 
     T& operator[](int i) const {

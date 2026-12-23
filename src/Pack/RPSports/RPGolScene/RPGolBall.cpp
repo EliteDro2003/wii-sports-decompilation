@@ -349,7 +349,7 @@ void RPGolBall::CalcModel(BOOL marker) {
     f32 depth = pCamera->GetDepth(*mpPos);
     if (!(depth <= 0.0f)) {
         f32 s = nw4r::ut::Max(
-            RPGolUtlInline::Map(depth, 0.0f, dist, 1.0f, scale), 1.0f);
+            RPGolUtlInline::Map(1.0f, scale, 0.0f, dist, depth), 1.0f);
         mScale.x = s;
         mScale.y = s;
         mScale.z = s;
@@ -794,7 +794,7 @@ void RPGolBall::fn_80298A44(RPGolVec3 normal, BOOL flat, f32 depth, f32 bounce,
     nw4r::math::VEC3Cross(&axis, &normal, &across);
     axis *= 2.0f;
     f32 t = RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(impact, 0.0f, 0.25f, 0.07f, 1.0f), 0.07f, 1.0f);
+        RPGolUtlInline::Map(0.07f, 1.0f, 0.0f, 0.25f, impact), 0.07f, 1.0f);
     nw4r::math::VEC3Lerp(&mRollAxis, &mRollAxis, &axis, t);
 
     if (impact > 0.0f) {
@@ -831,7 +831,7 @@ void RPGolBall::fn_802988E0(BOOL last) {
         f32 impact = -dot;
         nw4r::math::VEC3Scale(&along, &normal, dot);
         f32 friction = RPGolUtlInline::Clamp(
-            RPGolUtlInline::MapBias(0.3f, impact, 0.5f, 0.0f, 0.001f, 0.3f),
+            RPGolUtlInline::MapBias(0.3f, 0.001f, 0.3f, 0.5f, 0.0f, impact),
             0.001f, 0.3f);
         fn_80298A44(normal, TRUE, depth, 0.7f, friction);
     }
@@ -1012,7 +1012,7 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
     if (impactSum > 0.0f) {
         axis *= 1.0f / (impactSum / 2.0f);
         f32 t = RPGolUtlInline::Clamp(
-            RPGolUtlInline::Map(impactTop, 0.0f, 0.25f, 0.07f, 1.0f), 0.07f,
+            RPGolUtlInline::Map(0.07f, 1.0f, 0.0f, 0.25f, impactTop), 0.07f,
             1.0f);
         nw4r::math::VEC3Lerp(&mRollAxis, &mRollAxis, &axis, t);
     }
@@ -1041,7 +1041,7 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
             }
 
             f32 t = RPGolUtlInline::Clamp(
-                RPGolUtlInline::Map(impact, 0.05f, 0.5f, 0.0f, 1.0f), 0.0f,
+                RPGolUtlInline::Map(0.0f, 1.0f, 0.05f, 0.5f, impact), 0.0f,
                 1.0f);
             switch (maxAttr) {
             case 12: {
@@ -1235,7 +1235,7 @@ BOOL RPGolBall::IsTimeUp() const {
 void RPGolBall::CalcSound() {
     if (mIsMoving && !IsFlying()) {
         f32 volume = RPGolUtlInline::Clamp(
-            RPGolUtlInline::Map(mSpeed, 0.0f, 0.5f, 0.0f, 1.0f), 0.0f, 1.0f);
+            RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 0.5f, mSpeed), 0.0f, 1.0f);
         mpSound->HoldRoll(mAttr, volume);
     }
     mpSound->set3DPosition(*mpPos);
@@ -1253,11 +1253,11 @@ void RPGolBall::PlayBound(u16 attr, BOOL last, f32 speed) {
         }
     } else if (attr == 10) {
         f32 volume = fn_8029683C(
-            RPGolUtlInline::Map(speed, 0.01f, 0.1f, 0.0f, 1.0f), 0.0f, 1.0f);
+            RPGolUtlInline::Map(0.0f, 1.0f, 0.01f, 0.1f, speed), 0.0f, 1.0f);
         mpSound->StartBound(attr, volume);
     } else if (speed > 0.05f && mFrame >= 15) {
         f32 volume = fn_8029683C(
-            RPGolUtlInline::Map(speed, 0.05f, 0.5f, 0.0f, 1.0f), 0.0f, 1.0f);
+            RPGolUtlInline::Map(0.0f, 1.0f, 0.05f, 0.5f, speed), 0.0f, 1.0f);
         if (mState == EState_Water) {
             mStateCount++;
             if (mStateCount >= 20) {

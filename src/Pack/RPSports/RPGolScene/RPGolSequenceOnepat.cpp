@@ -367,7 +367,8 @@ void RPGolSequenceOnepat::Retry::Calc() {
 }
 
 // NOTE: Not matching yet. Only the registers of pSequence, score and clearNum
-// differ. The order of the declarations and inline helpers did not fix it.
+// differ. The order of the declarations and inline helpers did not fix it, nor
+// did a helper for the perfect game or ten other forms of GetScore.
 void RPGolSequenceOnepat::End::Calc() {
     BeginStep();
 

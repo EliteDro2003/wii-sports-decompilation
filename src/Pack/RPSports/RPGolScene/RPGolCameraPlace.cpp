@@ -70,20 +70,25 @@ static inline f32 GetMinHeight(BOOL target) {
     return target ? 50.0f : 25.0f;
 }
 
+// NOTE: These take the ball. With its members as arguments, the registers of
+// Start are swapped.
 /**
- * @brief Tests for a ball state in which the shot failed
+ * @brief Tests whether the shot ends in a state in which it failed
  */
-static inline BOOL IsDangerState(int state) {
-    BOOL danger = TRUE;
-    if (state != RPGolBall::EState_Water && state != RPGolBall::EState_3) {
-        danger = FALSE;
-    }
-    return danger;
+static inline BOOL IsEndDangerState(const RPGolBall* pBall) {
+    return pBall->mEndState == RPGolBall::EState_Water ||
+           pBall->mEndState == RPGolBall::EState_3;
 }
-static inline BOOL IsDangerAttr(u16 attr) {
-    return attr == RPGolKColManager::EAttribute_Bunker ||
-           attr == RPGolKColManager::EAttribute_OB ||
-           attr == RPGolKColManager::EAttribute_SandOB;
+/**
+ * @brief Tests whether the shot ends on bad ground
+ */
+static inline BOOL IsEndDangerAttr(const RPGolBall* pBall) {
+    return pBall->mEndAttr == RPGolKColManager::EAttribute_Bunker ||
+           pBall->mEndAttr == RPGolKColManager::EAttribute_OB ||
+           pBall->mEndAttr == RPGolKColManager::EAttribute_SandOB;
+}
+static inline BOOL IsEndDanger(const RPGolBall* pBall) {
+    return IsEndDangerState(pBall) || IsEndDangerAttr(pBall);
 }
 
 static inline f32 DotXZ(const RPGolVec2& rDir, const RPGolVec3& rVec) {
@@ -121,25 +126,21 @@ RPGolCameraPlace::RPGolCameraPlace() {
     mType = EType_Place;
 }
 
-// NOTE: Not matching. Only registers differ: this is in r30 and the ball in
-// r31, and the original has them the other way around. They are right when
-// IsDangerAttr compares the attributes one by one, but the original tests them
-// with one bit mask. The constants 42 and 1000 are also swapped. Tried about 60
-// forms of the danger test, the order of the locals and the fovy.
+// NOTE: Not matching. Only the registers of 22 lines differ: r3 and r4 in
+// IsEndDangerAttr, r4 and r5 of the config, frame and landing frame, and f0 and
+// f1 of the inlined GetTarget. Tried about 90 more forms of these three places:
+// the order of the locals, getters, the test as a switch or with a result, and
+// the limits and the target through references.
 void RPGolCameraPlace::Start() {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
 
     mPinFrame = 0;
     mpTarget = NULL;
 
-    BOOL danger = TRUE;
-    if (!IsDangerState(pBall->mEndState) && !IsDangerAttr(pBall->mEndAttr)) {
-        danger = FALSE;
-    }
-    *mpPos = FindPlace(pBall->mLandPos, pBall->mEndPos, danger);
+    *mpPos = FindPlace(pBall->mLandPos, pBall->mEndPos, IsEndDanger(pBall));
 
-    int land = pBall->mLandFrame;
     int frame = pBall->mFrame;
+    int land = pBall->mLandFrame;
     int end = pBall->mEndFrame;
     BOOL target = RPGolConfig::GetInstance()->IsTarget();
     f32 height = 0.5f * (GetMaxHeight(target) - GetMinHeight(target));
@@ -147,7 +148,7 @@ void RPGolCameraPlace::Start() {
     if (frame < land) {
         int roll = end - land;
         f32 offset = RPGolUtlInline::Clamp(
-            RPGolUtlInline::Map(roll, 0.0f, 200.0f, 0.0f, height), 0.0f,
+            RPGolUtlInline::Map(0.0f, height, 0.0f, 200.0f, roll), 0.0f,
             height);
         mStartHeight = mpPos->y + offset;
         mEndHeight = mpPos->y - offset;
@@ -161,11 +162,8 @@ void RPGolCameraPlace::Start() {
     GetTarget(&mTarget, GetNearRate());
 
     f32 len = Len(mTarget - *mpPos);
-    f32 near = 100.0f;
-    f32 far = 1000.0f;
-    mView.fovy = RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(len, far, near, 42.0f, DEFAULT_FOVY), 42.0f,
-        DEFAULT_FOVY);
+    mView.fovy =
+        RPGolUtlInline::MapClamp(42.0f, DEFAULT_FOVY, 1000.0f, 100.0f, len);
 
     nw4r::math::MTX34 mtx;
     C_MTXLookAt(mtx, *mpPos, RPGolUtlVec::Y, mTarget);
@@ -240,11 +238,11 @@ void RPGolCameraPlace::Calc() {
         if (time <= duration) {
             f32 dur = duration;
             LerpTo(mpPos->y,
-                   RPGolUtlInline::Map(time, 0.0f, dur, mStartHeight,
-                                       mEndHeight + -5.0f * rate),
+                   RPGolUtlInline::Map(mStartHeight, mEndHeight + -5.0f * rate,
+                                       0.0f, dur, time),
                    0.04f);
         }
-        target.y += RPGolUtlInline::Map(time, 0.0f, duration, 10.0f, 0.0f);
+        target.y += RPGolUtlInline::Map(10.0f, 0.0f, 0.0f, duration, time);
     } else {
         target.y += 10.0f;
     }
@@ -437,14 +435,14 @@ f32 RPGolCameraPlace::GetNearRate() const {
     f32 dist = 1.0f + Dist(rBallPos, rPinPos);
     dist += 0.0f * Len(RPGolVec2(mTargetVel.x, mTargetVel.z));
     return RPGolUtlInline::Clamp(
-        RPGolUtlInline::MapBias(0.15f, dist, 300.0f, 5.0f, 0.0f, 1.0f), 0.0f,
+        RPGolUtlInline::MapBias(0.15f, 0.0f, 1.0f, 300.0f, 5.0f, dist), 0.0f,
         1.0f);
 }
 
 f32 RPGolCameraPlace::GetPinRate(int frame) {
     f32 time = frame - PIN_WAIT;
     return RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(time, 0.0f, 45.0f, 0.0f, 0.007f), 0.0f, 0.007f);
+        RPGolUtlInline::Map(0.0f, 0.007f, 0.0f, 45.0f, time), 0.0f, 0.007f);
 }
 
 void RPGolCameraPlace::SetTarget(const RPGolVec3* pTarget) {
