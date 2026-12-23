@@ -204,6 +204,10 @@ void RPSportsUtlModelRigid::UpdateMtx() {
     Transpose(&mInvMtx, &mMtx);
 }
 
+// TODO: The original enters the loop with a branch to the test at its end and
+// loads the constants before it. Ours tests num first (8 bytes more). Tried:
+// while, !=, u32, counting down, a break in the body, continue, indexing instead
+// of the two pointers, and the parameter as the pointer.
 void RPSportsUtlModelRigid::Collide(int num,
                                     const RPSportsUtlModelRigidContact* pContacts,
                                     EGG::Vector3f* pResponse,
@@ -413,7 +417,7 @@ void RPSportsUtlModelRigid::CalcContact(EGG::Vector3f* pLinVel,
 
 // TODO: The original schedules the first three loads before the prologue stores.
 // Tried: the other matrix helpers, zero without the reference, setBase, and the
-// cross product without a local.
+// cross product without a local. Also the matrix constructor and SetMtx12.
 EGG::Vector3f
 RPSportsUtlModelRigid::GetSpinVelocity(const EGG::Vector3f& rOffset) {
     nw4r::math::MTX34 mtx;
