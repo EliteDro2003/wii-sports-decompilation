@@ -78,6 +78,10 @@ static inline BOOL IsGreenAttr(u16 attr) {
     return attr == 6 || attr == 10 || attr == 11;
 }
 
+static inline BOOL IsPuttAttr(u16 attr) {
+    return IsGreenAttr(attr) || attr == 9;
+}
+
 static inline f32 Lerp(f32 t, f32 start, f32 end) {
     return start + (end - start) * t;
 }
@@ -226,12 +230,7 @@ void RPGolClubManager::SetupShot() {
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
     u16 attr = pPlayer->mGroundAttr;
 
-    BOOL putt = TRUE;
-    if (!IsGreenAttr(attr) && attr != 9) {
-        putt = FALSE;
-    }
-
-    if (putt) {
+    if (IsPuttAttr(attr)) {
         mClub = EClub_PT;
     } else if (RPGolConfig::GetInstance()->IsNearpin()) {
         mClub = EClub_SW;
@@ -249,7 +248,8 @@ void RPGolClubManager::SetupShot() {
                 continue;
             }
 
-            f32 diff = 9.144f * mpClubs[i]->GetMaxDistance() - dist;
+            f32 reach = 9.144f * mpClubs[i]->GetMaxDistance();
+            f32 diff = reach - dist;
             if (best < 0.0f) {
                 if (diff > best) {
                     best = diff;
@@ -276,13 +276,14 @@ f32 RPGolClubManager::GetClubDistance() {
 }
 
 RPGolModel* RPGolClubManager::GetModel(BOOL next) {
+    RPGolClubManager* pManager = spInstance;
     int club;
     if (next) {
-        club = (spInstance->mClub + 1) % EClub_Max;
+        club = (pManager->mClub + 1) % EClub_Max;
     } else {
-        club = spInstance->mClub;
+        club = pManager->mClub;
     }
-    return spInstance->mpClubs[club]->GetModel();
+    return pManager->mpClubs[club]->GetModel();
 }
 
 void RPGolClubManager::SetDrawGroup(int group) {
@@ -411,9 +412,8 @@ void RPGolClubManager::StartShotEffect(f32 power, u16 attr, BOOL noSwing,
 
         RPGolPose pose;
         fn_802955D0(&pose.dir, normal, dir);
-        pose.pos.x = ground.x + normal.x * -radius;
-        pose.pos.y = ground.y + normal.y * -radius;
-        pose.pos.z = ground.z + normal.z * -radius;
+        pose.pos = ground;
+        pose.pos.AddScaled(normal, -radius);
 
         switch (attr) {
         case 1: {
@@ -491,22 +491,6 @@ inline void RPGolClubManager::StartSearch() {
     mpSimBall->ShootDirect(vel, spin, 0.0f);
 }
 
-/**
- * @brief Chooses a power inside a range that ends in the cup
- */
-static inline int GetRangeIndex(f32 start, f32 end) {
-    f32 dist =
-        fn_8029E760(RPGolPlayerManager::GetInstance()->GetCurrentPlayer());
-    f32 t = RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(dist, 15.0f, 10.0f, 0.5f, 1.0f), 0.5f, 1.0f);
-    int index = Lerp(t, start, end);
-    f32 result = 0.5f * (start + end);
-    if (index - 12.8f > result) {
-        result = index - 12.8f;
-    }
-    return result;
-}
-
 static inline BOOL UpdateMin(f32* pMin, f32 value) {
     if (value < *pMin) {
         *pMin = value;
@@ -521,11 +505,11 @@ void RPGolClubManager::CalcSearch() {
         StartSearch();
     }
 
-    if (mProgress < POWER_NUM) {
+    if (mProgress <= POWER_MAX) {
         for (int i = 0; i < 160; i++) {
             if (StepSearch()) {
                 mProgress++;
-                if (mProgress >= POWER_NUM) {
+                if (mProgress > POWER_MAX) {
                     break;
                 }
                 StartSearch();
@@ -535,7 +519,7 @@ void RPGolClubManager::CalcSearch() {
 
     for (int i = 1; i <= PADDING_NUM; i++) {
         mpErrors[-i] = mpErrors[0];
-        mpErrors[POWER_NUM - 1 + i] = mpErrors[POWER_NUM - 1];
+        mpErrors[POWER_MAX + i] = mpErrors[POWER_MAX];
     }
 
     mMinError = 9999.0f;
@@ -546,8 +530,7 @@ void RPGolClubManager::CalcSearch() {
     int best = 0;
     int bestLen = 0;
     for (int i = 0; i < POWER_NUM; i++) {
-        const f32* pErrors = &mErrors[i];
-        if (pErrors[PADDING_NUM] == 0.0f) {
+        if (mErrors[i + PADDING_NUM] == 0.0f) {
             mSmoothed[i] = 0.0f;
             if (!inside) {
                 start = i;
@@ -555,17 +538,17 @@ void RPGolClubManager::CalcSearch() {
             }
         } else {
             mSmoothed[i] =
-                (pErrors[0] + 5.0f * pErrors[1] + 15.0f * pErrors[2] +
-                 30.0f * pErrors[3] + 45.0f * pErrors[4] + 51.0f * pErrors[5] +
-                 45.0f * pErrors[6] + 30.0f * pErrors[7] + 15.0f * pErrors[8] +
-                 5.0f * pErrors[9] + pErrors[10]) /
+                (mErrors[i] + 5.0f * mErrors[i + 1] + 15.0f * mErrors[i + 2] +
+                 30.0f * mErrors[i + 3] + 45.0f * mErrors[i + 4] + 51.0f * mErrors[i + 5] +
+                 45.0f * mErrors[i + 6] + 30.0f * mErrors[i + 7] + 15.0f * mErrors[i + 8] +
+                 5.0f * mErrors[i + 9] + mErrors[i + 10]) /
                 243.0f;
             if (inside) {
                 inside = FALSE;
                 int len = i - start;
                 if (len > bestLen) {
-                    best = GetRangeIndex(start, i);
                     bestLen = len;
+                    best = GetRangeIndex(start, i);
                 }
             }
         }
@@ -576,10 +559,10 @@ void RPGolClubManager::CalcSearch() {
     }
 
     if (inside) {
-        int len = POWER_NUM - 1 - start;
+        int len = POWER_MAX - start;
         if (len > bestLen) {
-            best = GetRangeIndex(start, POWER_NUM - 1);
             bestLen = len;
+            best = GetRangeIndex(start, POWER_MAX);
         }
     }
 
@@ -605,32 +588,37 @@ BOOL RPGolClubManager::StepSearch() {
             mpSimBall->Stop();
             stopped = TRUE;
             penalty = TRUE;
-        }
 
-        if (mpSimBall->mState == RPGolBall::EState_Water) {
-            if (!mpSimBall->fn_802974B0(&pos, NULL)) {
+            if (mpSimBall->mState == RPGolBall::EState_Water) {
+                if (!mpSimBall->fn_802974B0(&pos, NULL)) {
+                    pos = RPGolPlayerManager::GetInstance()
+                              ->GetCurrentPlayer()
+                              ->mBallPos;
+                    attr = RPGolPlayerManager::GetInstance()
+                               ->GetCurrentPlayer()
+                               ->mGroundAttr;
+                }
+                goto done;
+            }
+            if (mpSimBall->mState == RPGolBall::EState_OB ||
+                mpSimBall->mState == RPGolBall::EState_3) {
                 pos = RPGolPlayerManager::GetInstance()
                           ->GetCurrentPlayer()
                           ->mBallPos;
                 attr = RPGolPlayerManager::GetInstance()
                            ->GetCurrentPlayer()
                            ->mGroundAttr;
+                goto done;
             }
-        } else if (mpSimBall->mState == RPGolBall::EState_OB ||
-                   mpSimBall->mState == RPGolBall::EState_3) {
-            pos = RPGolPlayerManager::GetInstance()
-                      ->GetCurrentPlayer()
-                      ->mBallPos;
-            attr = RPGolPlayerManager::GetInstance()
-                       ->GetCurrentPlayer()
-                       ->mGroundAttr;
-        } else if (!mpSimBall->mIsMoving) {
+        }
+        if (!mpSimBall->mIsMoving) {
             stopped = TRUE;
             pos = mpSimBall->GetPos();
             attr = mpSimBall->mAttr;
         }
     }
 
+done:
     if (stopped) {
         int index = mOrder[mProgress];
         BOOL hitPin = mpSimBall->mIsHitPin;
@@ -690,24 +678,27 @@ BOOL RPGolClubManager::StepSearch() {
 void RPGolClubManager::InitOrder() {
     int num = 0;
     mOrder[0] = 0;
-    for (int step = POWER_NUM - 1; step > 0; step >>= 1) {
-        num++;
-        mOrder[num] = step;
-        for (int i = step + step * 2; i < POWER_NUM; i += step * 2) {
-            num++;
-            mOrder[num] = i;
+    for (int step = POWER_MAX; step > 0; step >>= 1) {
+        mOrder[++num] = step;
+        int i = step;
+        while (TRUE) {
+            i += step * 2;
+            if (i >= POWER_NUM) {
+                break;
+            }
+            mOrder[++num] = i;
         }
     }
 
     mPrev[0] = INDEX_NONE;
     mNext[0] = INDEX_NONE;
-    mPrev[POWER_NUM - 1] = 0;
-    mNext[POWER_NUM - 1] = INDEX_NONE;
+    mPrev[POWER_MAX] = 0;
+    mNext[POWER_MAX] = INDEX_NONE;
 
     for (int i = 2; i < POWER_NUM; i++) {
         int value = mOrder[i];
         int prev = 0;
-        int next = POWER_NUM - 1;
+        int next = POWER_MAX;
         for (int j = 0; j < i; j++) {
             int other = mOrder[j];
             if (prev < other && other < value) {
@@ -734,6 +725,10 @@ static inline f32 MapBiasClamp(f32 bias, f32 x, f32 inMax, f32 outMin,
         outMax);
 }
 
+static inline f32 Abs(f32 x) {
+    return x > 0.0f ? x : -x;
+}
+
 static inline BOOL IsCloser(f32 a, f32 b) {
     return a * a < b * b;
 }
@@ -755,12 +750,12 @@ static inline f32 GetAssistRate(f32 diff, BOOL inCup) {
 f32 RPGolClubManager::AssistPower(f32 power, u16 attr) {
     RPGolClub* pClub = GetClub();
     f32 shot = pClub->ToShotPower(power, attr);
+    f32 result = shot;
 
     if (power < 1.0f && mMinError < 300.0f) {
         f32 bestShot = IndexToPower(mBestIndex);
         f32 best = pClub->ToSwingPower(bestShot, attr);
-        f32 diff = power - best;
-        diff = diff > 0.0f ? diff : -diff;
+        f32 diff = Abs(power - best);
         BOOL inCup = mMinError == 0.0f;
 
         f32 rate;
@@ -784,10 +779,10 @@ f32 RPGolClubManager::AssistPower(f32 power, u16 attr) {
             rate = GetAssistRate(diff, inCup);
         }
 
-        shot = Lerp(rate, bestShot, shot);
+        result = Lerp(rate, bestShot, shot);
     }
 
-    return RPGolUtlInline::Clamp(shot, 0.0f, RPGolGlobal::MAX_POWER);
+    return RPGolUtlInline::Clamp(result, 0.0f, RPGolGlobal::MAX_POWER);
 }
 
 f32 RPGolClubManager::GetBestSwingPower(u16 attr) {
@@ -806,4 +801,19 @@ void RPGolClubManager::StartOverRumble() {
     mpRumbles[8].Start(RPGolPlayerManager::GetInstance()
                            ->GetCurrentPlayer()
                            ->GetController());
+}
+
+// NOTE: The original has this function here, but the linker removed it, because
+// its only calls are inlined
+int RPGolClubManager::GetRangeIndex(f32 start, f32 end) {
+    f32 dist =
+        fn_8029E760(RPGolPlayerManager::GetInstance()->GetCurrentPlayer());
+    f32 t = RPGolUtlInline::Clamp(
+        RPGolUtlInline::Map(dist, 15.0f, 10.0f, 0.5f, 1.0f), 0.5f, 1.0f);
+    int index = Lerp(t, start, end);
+    f32 result = 0.5f * (start + end);
+    if (index - 12.8f > result) {
+        result = index - 12.8f;
+    }
+    return result;
 }

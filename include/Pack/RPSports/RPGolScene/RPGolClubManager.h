@@ -36,7 +36,7 @@ public:
     };
 
     //! Shot powers of the prediction
-    enum { POWER_NUM = 257 };
+    enum { POWER_MAX = 256, POWER_NUM = POWER_MAX + 1 };
     //! Extra distances at both ends of the table
     enum { PADDING_NUM = 5 };
     enum { RUMBLE_NUM = 9 };
@@ -142,6 +142,11 @@ private:
      * @brief Shoots the simulated ball with the next power
      */
     void StartSearch();
+
+    /**
+     * @brief Chooses a power inside a range of powers that end in the cup
+     */
+    static int GetRangeIndex(f32 start, f32 end);
 
     /**
      * @brief Shows the ground of the shot in the layout
