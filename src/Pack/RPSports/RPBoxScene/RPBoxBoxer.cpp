@@ -3174,8 +3174,10 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// TODO: Registers and the order of two arguments differ in the start of the punch
-// (from isFree on). 90 forms tried, also with parts of it as inline members.
+// TODO: Only registers differ in the start of the punch: isFree, the flags, the
+// side of the combination and the two sides that are compared. The getters for
+// the side and the near ratio are needed. About 190 forms tried, also with parts
+// of it as inline members.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -3320,7 +3322,8 @@ void RPBoxArm::Calc() {
             f32 one = 1.0f;
             u16 combo = mpBoxer->mpCombination->GetCount();
             f32 ratio = mpBoxer->mpCombination->GetTimeRatio();
-            if (combo != 0 && mpBoxer->mpCombination->IsSide(mSide)) {
+            if (combo != 0 &&
+                mpBoxer->mpCombination->GetSide() == GetSide()) {
                 combo = 0;
                 ratio = 0.0f;
             }
@@ -3333,8 +3336,8 @@ void RPBoxArm::Calc() {
             }
 
             mPunch.Start(kind, &mSmoothTilt, &mGuardPos, &mTargetPose,
-                         &mpBoxer->mMtx, mSide == mpBoxer->GetMainSide(),
-                         combo, input.power, one, mpBoxer->unk108);
+                         &mpBoxer->mMtx, mpBoxer->GetMainSide() == GetSide(),
+                         combo, input.power, one, mpBoxer->GetNearRatio());
             mActionMgr.ChangeState(EAction_Punch);
             mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_0,
                                         mPunch.GetPower());

@@ -59,11 +59,10 @@ static inline f32 AddScaled(f32* pSum, f32 scale, f32 value) {
     return *pSum;
 }
 
-// NOTE: Not matching. The length is right, but the original multiplies the
-// condition by the rate after it computes 1 - rate, reads the weave of the
-// second boxer later and has other float registers. About 90 forms were tried:
-// orders of the sums and of the locals, loops, inline functions for the
-// product, the sum and the blend, and own locals for every factor.
+// NOTE: Not matching. The length is right. Float registers differ, and a few
+// loads and stores of the two loop passes are one or two places off. About 115
+// forms were tried: orders of the sums and of the locals, loops, inline functions
+// for the product, the sum and the blend, and own locals for every factor.
 void RPBoxPosition::CalcMove() {
     f32 side, value;
     f32 lean = 0.0f;
@@ -88,7 +87,8 @@ void RPBoxPosition::CalcMove() {
     f32 rate = 0.1f * step;
 
     mCondition = RPBoxLerp(rate, mCondition, condition);
-    mState.angle = RPBoxLerp(mAngleRatio * mAngleRate * mCondition,
+    f32 angleRate = mAngleRatio * mAngleRate;
+    mState.angle = RPBoxLerp(angleRate * mCondition,
                              mState.angle, lean * mAngleSpeed);
 
     f32 dist = nw4r::math::VEC3Len(&mState.pos) / mRadius;
