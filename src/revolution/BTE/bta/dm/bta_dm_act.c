@@ -484,34 +484,24 @@ void bta_dm_search_cancel (tBTA_DM_MSG *p_data)
 
 /*******************************************************************************
 **
-** Function         bta_dm_read_remote_device_name
+** Function         bta_dm_send_empty_rmt_name
 **
-** Description      Starts a remote name request with a timer. If the request
-**                  does not start, an empty name is reported.
+** Description      Reports an empty name for a device when the remote name
+**                  request does not start (name is a guess)
 **
 ** Returns          void
 **
 *******************************************************************************/
-static void bta_dm_read_remote_device_name (BD_ADDR bd_addr, tBTM_CMPL_CB *p_cback)
+static void bta_dm_send_empty_rmt_name (BD_ADDR bd_addr)
 {
     tBTA_DM_REM_NAME * p_msg;
 
-    if (btm_cb.devcb.page_timeout < BTA_DM_MAX_PAGE_TIMEOUT)
+    if ((p_msg = (tBTA_DM_REM_NAME *) GKI_getbuf(sizeof(tBTA_DM_REM_NAME))) != NULL)
     {
-        bta_sys_start_timer(&bta_dm_search_cb.rmt_name_timer, BTA_DM_REMT_NAME_TOUT_EVT, btm_cb.devcb.page_timeout + 100);
-    }
-
-    if (BTM_ReadRemoteDeviceName(bd_addr, p_cback) != BTM_CMD_STARTED)
-    {
-        bta_sys_stop_timer(&bta_dm_search_cb.rmt_name_timer);
-
-        if ((p_msg = (tBTA_DM_REM_NAME *) GKI_getbuf(sizeof(tBTA_DM_REM_NAME))) != NULL)
-        {
-            bdcpy(p_msg->result.disc_res.bd_addr, bd_addr);
-            p_msg->result.disc_res.bd_name[0] = 0;
-            p_msg->hdr.event = BTA_DM_REMT_NAME_EVT;
-            bta_sys_sendmsg(p_msg);
-        }
+        bdcpy(p_msg->result.disc_res.bd_addr, bd_addr);
+        p_msg->result.disc_res.bd_name[0] = 0;
+        p_msg->hdr.event = BTA_DM_REMT_NAME_EVT;
+        bta_sys_sendmsg(p_msg);
     }
 }
 
@@ -545,39 +535,17 @@ void bta_dm_discover (tBTA_DM_MSG *p_data)
     }
     else
     {
-        bta_dm_read_remote_device_name(bta_dm_search_cb.peer_bdaddr, (tBTM_CMPL_CB *)bta_dm_disc_remname_cback);
+        if (btm_cb.devcb.page_timeout < BTA_DM_MAX_PAGE_TIMEOUT)
+        {
+            bta_sys_start_timer(&bta_dm_search_cb.rmt_name_timer, BTA_DM_REMT_NAME_TOUT_EVT, btm_cb.devcb.page_timeout + 100);
+        }
+
+        if (BTM_ReadRemoteDeviceName(bta_dm_search_cb.peer_bdaddr, (tBTM_CMPL_CB *)bta_dm_disc_remname_cback) != BTM_CMD_STARTED)
+        {
+            bta_sys_stop_timer(&bta_dm_search_cb.rmt_name_timer);
+            bta_dm_send_empty_rmt_name(bta_dm_search_cb.peer_bdaddr);
+        }
     }
-}
-
-/*******************************************************************************
-**
-** Function         bta_dm_discover_device
-**
-** Description      Starts the service discovery on the current device of the
-**                  inquiry database
-**
-** Returns          void
-**
-*******************************************************************************/
-static void bta_dm_discover_device(void)
-{
-    /* do not wait for the link to go down if it was up before the discovery */
-    if (BTM_IsAclConnectionUp(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr))
-        bta_dm_search_cb.wait_disc = FALSE;
-    else
-        bta_dm_search_cb.wait_disc = TRUE;
-
-    bta_dm_search_cb.search_timer_on = FALSE;
-
-    BTM_SecAddRmtNameNotifyCallback(&bta_dm_service_search_remname_cback);
-
-    bta_dm_search_cb.service_index = 0;
-    bta_dm_search_cb.services_found = 0;
-    bta_dm_search_cb.services_to_search = bta_dm_search_cb.services;
-    bta_dm_search_cb.peer_name[0] = 0;
-    bdcpy(bta_dm_search_cb.peer_bdaddr, bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr);
-
-    bta_dm_find_services(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr);
 }
 
 /*******************************************************************************
@@ -603,7 +571,23 @@ void bta_dm_inq_cmpl (tBTA_DM_MSG *p_data)
         if (bta_dm_search_cb.services)
         {
             /* start searching for services */
-            bta_dm_discover_device();
+            /* do not wait for the link to go down if it was up before the discovery */
+            if (BTM_IsAclConnectionUp(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr))
+                bta_dm_search_cb.wait_disc = FALSE;
+            else
+                bta_dm_search_cb.wait_disc = TRUE;
+
+            bta_dm_search_cb.search_timer_on = FALSE;
+
+            BTM_SecAddRmtNameNotifyCallback(&bta_dm_service_search_remname_cback);
+
+            bta_dm_search_cb.service_index = 0;
+            bta_dm_search_cb.services_found = 0;
+            bta_dm_search_cb.services_to_search = bta_dm_search_cb.services;
+            bta_dm_search_cb.peer_name[0] = 0;
+            bdcpy(bta_dm_search_cb.peer_bdaddr, bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr);
+
+            bta_dm_find_services(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr);
         }
         else
         {
@@ -621,7 +605,16 @@ void bta_dm_inq_cmpl (tBTA_DM_MSG *p_data)
                 }
                 else
                 {
-                    bta_dm_read_remote_device_name(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr, (tBTM_CMPL_CB *)bta_dm_remname_cback);
+                    if (btm_cb.devcb.page_timeout < BTA_DM_MAX_PAGE_TIMEOUT)
+                    {
+                        bta_sys_start_timer(&bta_dm_search_cb.rmt_name_timer, BTA_DM_REMT_NAME_TOUT_EVT, btm_cb.devcb.page_timeout + 100);
+                    }
+
+                    if (BTM_ReadRemoteDeviceName(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr, (tBTM_CMPL_CB *)bta_dm_remname_cback) != BTM_CMD_STARTED)
+                    {
+                        bta_sys_stop_timer(&bta_dm_search_cb.rmt_name_timer);
+                        bta_dm_send_empty_rmt_name(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr);
+                    }
                     done = FALSE;
                     break;
                 }
@@ -674,7 +667,16 @@ void bta_dm_rmt_name (tBTA_DM_MSG *p_data)
         }
         else
         {
-            bta_dm_read_remote_device_name(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr, (tBTM_CMPL_CB *)bta_dm_remname_cback);
+            if (btm_cb.devcb.page_timeout < BTA_DM_MAX_PAGE_TIMEOUT)
+            {
+                bta_sys_start_timer(&bta_dm_search_cb.rmt_name_timer, BTA_DM_REMT_NAME_TOUT_EVT, btm_cb.devcb.page_timeout + 100);
+            }
+
+            if (BTM_ReadRemoteDeviceName(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr, (tBTM_CMPL_CB *)bta_dm_remname_cback) != BTM_CMD_STARTED)
+            {
+                bta_sys_stop_timer(&bta_dm_search_cb.rmt_name_timer);
+                bta_dm_send_empty_rmt_name(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr);
+            }
             done = FALSE;
             break;
         }
@@ -1113,7 +1115,23 @@ static void bta_dm_discover_next_device(void)
     /* searching next device on inquiry result */
     if ((bta_dm_search_cb.p_btm_inq_info = BTM_InqDbNext(bta_dm_search_cb.p_btm_inq_info)) != NULL)
     {
-        bta_dm_discover_device();
+        /* do not wait for the link to go down if it was up before the discovery */
+        if (BTM_IsAclConnectionUp(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr))
+            bta_dm_search_cb.wait_disc = FALSE;
+        else
+            bta_dm_search_cb.wait_disc = TRUE;
+
+        bta_dm_search_cb.search_timer_on = FALSE;
+
+        BTM_SecAddRmtNameNotifyCallback(&bta_dm_service_search_remname_cback);
+
+        bta_dm_search_cb.service_index = 0;
+        bta_dm_search_cb.services_found = 0;
+        bta_dm_search_cb.peer_name[0] = 0;
+        bta_dm_search_cb.services_to_search = bta_dm_search_cb.services;
+        bdcpy(bta_dm_search_cb.peer_bdaddr, bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr);
+
+        bta_dm_find_services(bta_dm_search_cb.p_btm_inq_info->results.remote_bd_addr);
     }
     else
     {
@@ -1421,9 +1439,9 @@ static UINT8 bta_dm_new_link_key_cback(BD_ADDR bd_addr, DEV_CLASS dev_class,
     bdcpy(sec_event.auth_cmpl.bd_addr, bd_addr);
     memcpy(sec_event.auth_cmpl.bd_name, bd_name, (BTA_DM_NAME_LEN - 1));
     sec_event.auth_cmpl.bd_name[BTA_DM_NAME_LEN - 1] = 0;
+    memcpy(sec_event.auth_cmpl.key, key, LINK_KEY_LEN);
     sec_event.auth_cmpl.key_present = TRUE;
     sec_event.auth_cmpl.success = TRUE;
-    memcpy(sec_event.auth_cmpl.key, key, LINK_KEY_LEN);
 
     if (bta_dm_cb.p_sec_cback)
         bta_dm_cb.p_sec_cback(BTA_DM_AUTH_CMPL_EVT, &sec_event);
@@ -1665,14 +1683,14 @@ static void bta_dm_disable_conn_down_timer_cback (TIMER_LIST_ENT *p_tle)
 *******************************************************************************/
 static void bta_dm_rssi_cback (tBTM_RSSI_RESULTS *p_result)
 {
-    tBTA_DM_SEC result;
+    tBTA_DM_SIG_STRENGTH result;
 
     if (p_result->status == BTM_SUCCESS)
     {
-        bdcpy(result.sig_strength.bd_addr, p_result->rem_bda);
-        result.sig_strength.mask = BTA_SIG_STRENGTH_RSSI_MASK;
-        result.sig_strength.rssi_value = p_result->rssi;
-        bta_dm_cb.p_sec_cback(BTA_DM_SIG_STRENGTH_EVT, &result);
+        bdcpy(result.bd_addr, p_result->rem_bda);
+        result.mask = BTA_SIG_STRENGTH_RSSI_MASK;
+        result.rssi_value = p_result->rssi;
+        bta_dm_cb.p_sec_cback(BTA_DM_SIG_STRENGTH_EVT, (tBTA_DM_SEC*)&result);
     }
 }
 
@@ -1687,14 +1705,14 @@ static void bta_dm_rssi_cback (tBTM_RSSI_RESULTS *p_result)
 *******************************************************************************/
 static void bta_dm_link_quality_cback (tBTM_LINK_QUALITY_RESULTS *p_result)
 {
-    tBTA_DM_SEC result;
+    tBTA_DM_SIG_STRENGTH result;
 
     if (p_result->status == BTM_SUCCESS)
     {
-        bdcpy(result.sig_strength.bd_addr, p_result->rem_bda);
-        result.sig_strength.mask = BTA_SIG_STRENGTH_LINK_QUALITY_MASK;
-        result.sig_strength.link_quality_value = p_result->link_quality;
-        bta_dm_cb.p_sec_cback(BTA_DM_SIG_STRENGTH_EVT, &result);
+        bdcpy(result.bd_addr, p_result->rem_bda);
+        result.mask = BTA_SIG_STRENGTH_LINK_QUALITY_MASK;
+        result.link_quality_value = p_result->link_quality;
+        bta_dm_cb.p_sec_cback(BTA_DM_SIG_STRENGTH_EVT, (tBTA_DM_SEC*)&result);
     }
 }
 
@@ -1711,8 +1729,8 @@ static BOOLEAN bta_dm_l2cap_server_compress_cback(BD_ADDR bd_addr, UINT32 unk1, 
                                                   UINT32 unk4, UINT32 unk5, UINT32 unk6,
                                                   UINT8 **memory_p, UINT32 *memory_size)
 {
-    int     i;
     BOOLEAN result = FALSE;
+    int     i;
 
     for (i = 0; i < BTA_DM_NUM_COMPRESS_SRVCS; i++)
     {
@@ -1739,7 +1757,7 @@ static BOOLEAN bta_dm_l2cap_server_compress_cback(BD_ADDR bd_addr, UINT32 unk1, 
 static void bta_dm_compress_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 app_id, BD_ADDR peer_addr)
 {
     UINT8   i, j, k;
-    BOOLEAN found = FALSE;
+    BOOLEAN found;
 
     if (status == BTA_SYS_CONN_OPEN)
     {
@@ -1749,6 +1767,8 @@ static void bta_dm_compress_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 a
                 && (p_bta_dm_compress_cfg[i].id == id)
                 && (p_bta_dm_compress_cfg[i].mask == 1))
             {
+                found = FALSE;
+
                 /* no compression while a service of the other kind is connected */
                 for (j = 1; j <= p_bta_dm_compress_cfg[0].app_id; j++)
                 {
