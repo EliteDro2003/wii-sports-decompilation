@@ -16,7 +16,6 @@
 
 #include <nw4r/math.h>
 
-
 // NOTE: The names of the types, variables and inline functions in this file
 // are guesses.
 
@@ -952,14 +951,13 @@ inline void RPBoxSandbag::Bag::Reset() {
         ->SetTexture(mpShadow);
 }
 
-// TODO: The store of mpCurrent and the load of mpLifeRing are swapped. 32 forms
-// tried.
 void RPBoxSandbag::VF_0x14() {
     for (int i = 0; i < BAG_MAX; i++) {
         mpBags[i]->Reset();
     }
 
     mpCurrent = NULL;
+    mStateMgr.Stop();
     mStateMgr.Reset(EState_Wait);
     unk7E = 0;
     mLevel = 0;
