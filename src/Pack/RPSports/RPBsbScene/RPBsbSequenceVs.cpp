@@ -403,7 +403,8 @@ void RPBsbSequenceVs::CalcView() {
         mpPitcher->VF_0x34();
     }
 
-    nw4r::math::VEC3 cameraPos = mpConfig->mpCameraData0->mPos;
+    RPUtlVec3 cameraPos;
+    cameraPos = mpConfig->mpCameraData0->mPos;
     mpFielderManager->mCameraPos = cameraPos;
     mpFielderManager->CalcView();
     mpRunnerManager->CalcView();
@@ -486,6 +487,14 @@ void RPBsbSequenceVs::SetupCpu(RPBsbConfig* pConfig) {
     }
 }
 
+static inline int GetChannel(const RPBsbConfig::Team* pTeam, int team) {
+    if (pTeam->isCpu) {
+        return -1;
+    }
+
+    return RPSportsPlayerMgr::GetInstance()->GetChannel(team);
+}
+
 void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
     RPUtlVec3 homePos = pConfig->mpField->GetHomePos();
 
@@ -497,9 +506,7 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
     for (int i = 0; i < cPlayerNum; i++) {
         for (int j = 0; j < cTeamNum; j++) {
             RPBsbConfig::Team* pTeam = &pConfig->mTeams[j];
-            int channel = pTeam->isCpu
-                              ? -1
-                              : RPSportsPlayerMgr::GetInstance()->GetChannel(j);
+            int channel = GetChannel(pTeam, j);
 
             RPBsbBatter* pBatter = GetBatter(j, i);
 
@@ -547,9 +554,7 @@ void RPBsbSequenceVs::CreatePitchers(RPBsbConfig* pConfig) {
         mpPitchers[i] = new RPBsbPitcher();
 
         RPBsbConfig::Team* pTeam = &pConfig->mTeams[i];
-        int channel = pTeam->isCpu
-                          ? -1
-                          : RPSportsPlayerMgr::GetInstance()->GetChannel(i);
+        int channel = GetChannel(pTeam, i);
 
         if (pTeam->isCpu) {
             mpPitchers[i]->mIsCpu = TRUE;
@@ -591,9 +596,7 @@ void RPBsbSequenceVs::CreateFielders(RPBsbConfig* pConfig) {
     for (int i = 0; i < cPlayerNum; i++) {
         for (int j = 0; j < cTeamNum; j++) {
             RPBsbConfig::Team* pTeam = &pConfig->mTeams[j];
-            int channel = pTeam->isCpu
-                              ? -1
-                              : RPSportsPlayerMgr::GetInstance()->GetChannel(j);
+            int channel = GetChannel(pTeam, j);
 
             RPBsbFielder* pFielder = GetFielder(j, i);
             RPBsbBatter* pBatter = GetBatter(j, i);
@@ -827,15 +830,23 @@ void RPBsbSequenceVs::EnterLineUp() {
 }
 
 void RPBsbSequenceVs::CalcLineUp() {
+    RPBsbBatter* pBatter;
+    RPUtlVec3 cameraPos;
+
     f32 step = mFrameStep;
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
-    nw4r::math::VEC3 cameraPos = mpConfig->mpCameraData0->mPos;
-    nw4r::math::VEC3 space(1.0f * sLineUpSpace, 0.0f * sLineUpSpace, 1.0f * sLineUpSpace);
+    cameraPos = mpConfig->mpCameraData0->mPos;
+
+    RPUtlVec3 space(1.0f, 0.0f, 1.0f);
+    space.x *= sLineUpSpace;
+    space.y *= sLineUpSpace;
+    space.z *= sLineUpSpace;
+
 
     for (int i = 0; i < cTeamNum; i++) {
-        RPBsbBatter* pBatter;
-        nw4r::math::VEC3 pos = sLineUpPos;
+        RPUtlVec3 pos;
+        pos = static_cast<const nw4r::math::VEC3&>(sLineUpPos);
 
         EGG::Matrix34f mtx;
         RPUtlMath::Identity(&mtx);
