@@ -1010,7 +1010,7 @@ config.libs = [
         "objects": [
             Object(NonMatching, "revolution/NdevExi2AD/DebuggerDriver.c"),
             Object(Matching, "revolution/NdevExi2AD/exi2.c"),
-            Object(NonMatching, "revolution/KPAD/KPAD.c"),
+            Object(Matching, "revolution/KPAD/KPAD.c"),
             Object(Matching, "revolution/PAD/Pad.c"),
             Object(Matching, "revolution/WPAD/WPAD.c"),
             Object(NonMatching, "revolution/WPAD/WPADHIDParser.c"),

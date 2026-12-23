@@ -940,12 +940,6 @@ void calc_dpd_variable(KPADWork* pWork, s8 valid) {
     pWork->status.dpd_valid_fg = valid;
 }
 
-// NOTE: Not matching yet. Two float registers at the end are swapped: secLength
-// is in f3 and distVV1 in f1, ours are the other way round. The local for
-// distVV1 is what puts the instructions in the right order. Tried: all
-// declaration orders, a local for the length, other statement orders, inline
-// helpers for the length and the scaling, and the other 3.0 compilers.
-// match.py permute found nothing better in 9,700 forms (two seeds).
 void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
     DPDObject* pRaw;
     KPADObject* pDst;
@@ -954,7 +948,7 @@ void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
     KPADObject* pObjA;
     KPADObject* pCount;
     KPADObject* pLast;
-    f32 y, x, scale, dist;
+    f32 y, x;
     s8 valid;
 
     if (pSample->format == WPAD_FMT_CORE_BTN_ACC_DPD ||
@@ -1079,11 +1073,9 @@ selected:
         x = pWork->selected[1].center.x - pWork->selected[0].center.x;
         y = pWork->selected[1].center.y - pWork->selected[0].center.y;
         pWork->secLength = sqrtf(x * x + y * y);
-        scale = 1.0f / pWork->secLength;
-        x *= scale;
-        y *= scale;
-        dist = pWork->distVV1;
-        pWork->secDist = dist * scale;
+        x *= 1.0f / pWork->secLength;
+        y *= 1.0f / pWork->secLength;
+        pWork->secDist = pWork->distVV1 * (1.0f / pWork->secLength);
         pWork->secNrm.x = x;
         pWork->secNrm.y = y;
 
