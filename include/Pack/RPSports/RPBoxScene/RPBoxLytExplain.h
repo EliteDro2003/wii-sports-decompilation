@@ -70,7 +70,14 @@ private:
 
     enum EState { cState_Show, cState_Fade };
 
+    /**
+     * @brief Plays the animations that open or close the layout
+     */
     void PlayInOut(BOOL isIn);
+    /**
+     * @brief Sets the transparency from the timer
+     */
+    void CalcFade();
     void Hide();
 
 private:
