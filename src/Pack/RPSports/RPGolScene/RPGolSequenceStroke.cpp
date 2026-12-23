@@ -705,12 +705,6 @@ void RPGolSequenceStroke::ShowResult() {
     pLayout->GetArg()->mResult = result;
 }
 
-// NOTE: Not matching yet. The start of the score row and the row itself have
-// swapped registers. The order of the declarations and inline helpers (for one
-/// score, one hole and all holes) did not fix it. Nor did about 40 more forms: row
-// pointers, accessors of the argument, and splits of the other two loops.
-// About 45 more: setters and getters of the argument, rows as structs, a local for
-// the hole or the row, and the loops in one inline.
 void RPGolSequenceStroke::SetupScorecard() {
     RPGolLayoutManager* pLayout = RPGolLayoutManager::GetInstance();
     pLayout->Show(RPGolLayoutManager::ELayout_BwgGlfScorecard, true);
@@ -738,13 +732,13 @@ void RPGolSequenceStroke::SetupScorecard() {
     for (int i = 0; i < playerNum; i++) {
         RPSportsPlayer* pPlayer =
             RPSportsPlayerMgr::GetInstance()->GetPlayer(i);
-        RPSportsPlayerData::ECourse course =
-            static_cast<RPSportsPlayerData::ECourse>(
-                RPSportsStaticMem::instance()->GetUnkAC());
-        int best = pPlayer->GetGolStandardBest(course);
+        u32 course = RPSportsStaticMem::instance()->GetUnkAC();
+        int best = pPlayer->GetGolStandardBest(
+            static_cast<RPSportsPlayerData::ECourse>(course));
         int score = RPGolConfig::GetTotalParScore(i, TRUE);
         if (score < best) {
-            pPlayer->SetGolStandardBest(score, course);
+            pPlayer->SetGolStandardBest(
+                score, static_cast<RPSportsPlayerData::ECourse>(course));
             pArg->flags[i] = true;
         } else {
             pArg->flags[i] = false;
