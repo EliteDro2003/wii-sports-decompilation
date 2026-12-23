@@ -1094,7 +1094,7 @@ config.libs = [
             Object(NonMatching, "revolution/AXFX/AXFXReverbHiExpDpl2.c"),
             Object(Matching, "revolution/AXFX/AXFXDelay.c"),
             Object(Matching, "revolution/AXFX/AXFXChorus.c"),
-            Object(NonMatching, "revolution/AXFX/AXFXChorusExp.c"),
+            Object(Matching, "revolution/AXFX/AXFXChorusExp.c"),
             Object(Matching, "revolution/AXFX/AXFXLfoTable.c"),
             Object(Matching, "revolution/AXFX/AXFXSrcCoef.c"),
             Object(Matching, "revolution/AXFX/AXFXHooks.c"),
