@@ -190,8 +190,9 @@ void RPBoxSandbag::Bag::GetTarget(nw4r::math::VEC3* pOffset,
     pOffset->z = best.z;
 }
 
-// TODO: 23 instructions differ, only float registers and their load order. About
-// 30 forms tried.
+// TODO: Only float registers differ (f5 and f6 are swapped). With RPBoxLerp in
+// place of the local for 1 - ratio the order of the loads differs too. About 180
+// forms tried: locals, inline helpers, other tests of the life.
 BOOL RPBoxSandbag::Bag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
                           f32 angRate) {
     if (mpParent->IsFinish()) {
@@ -203,7 +204,8 @@ BOOL RPBoxSandbag::Bag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
     f32 unkScale = 1.0f; // Unused, but its 10.0f is in the original
 
     if (mLife > 0.0f) {
-        f32 damage = mDamageRate * pPunch->GetDamage();
+        f32 rate = mDamageRate;
+        f32 damage = rate * pPunch->GetDamage();
         mLife -= damage;
 
         if (mLife <= 0.0f) {
@@ -215,9 +217,10 @@ BOOL RPBoxSandbag::Bag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
                 mpParent->unk8++;
                 mpParent->mBreakNum++;
                 mpParent->UpdateScore();
-                linScale *= RPBoxLerp(ratio, 6.0f, 12.0f);
-                angScale *= RPBoxLerp(ratio, 6.0f, 16.0f);
-                unkScale *= RPBoxLerp(ratio, 6.0f, 10.0f);
+                f32 inv = 1.0f - ratio;
+                linScale *= 6.0f * inv + 12.0f * ratio;
+                angScale *= 6.0f * inv + 16.0f * ratio;
+                unkScale *= 6.0f * inv + 10.0f * ratio;
                 mStateMgr.ChangeState(EState_Break);
             } else {
                 mLife = 0.01f;
@@ -821,7 +824,9 @@ static inline f32 GetWait(const RPBoxBoxer* pBoxer) {
     return pBoxer->unk3DC;
 }
 
-// TODO: Only registers of the loop in StartFree differ. About 40 forms tried.
+// TODO: Only registers of the loop in StartFree differ (i, the bag, the flag).
+// About 130 forms tried: inline levels, members, order of declarations, other
+// forms of IsFree and of the loop.
 void RPBoxSandbag::VF_0x18() {
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
