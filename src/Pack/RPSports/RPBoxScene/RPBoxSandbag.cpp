@@ -488,7 +488,6 @@ void RPBoxSandbagBag::CalcCollision() {
     }
 }
 
-// TODO: Registers of the last loop differ.
 void RPBoxSandbagBag::EditWorldMtx(RPGrpModel* pModel) {
     if ((mModel == EModel_Opaque &&
          pModel == mpModels[mArg.type][EModel_Opaque]) ||
@@ -532,12 +531,10 @@ void RPBoxSandbagBag::EditWorldMtx(RPGrpModel* pModel) {
                                          RPUtlDohMath::AxisOrder_YX);
         }
     } else {
-        const nw4r::math::MTX34* pSrc;
-
         for (int i = 0; i < static_cast<int>(LENGTHOF(sJointIds)); i++) {
-            pSrc =
-                mpModels[mArg.type][EModel_Opaque]->GetWorldMtx(sJointIds[i]);
-            nw4r::math::MTX34Copy(pModel->ReferWorldMtx(sJointIds[i]), pSrc);
+            nw4r::math::MTX34Copy(
+                pModel->ReferWorldMtx(sJointIds[i]),
+                mpModels[mArg.type][EModel_Opaque]->GetWorldMtx(sJointIds[i]));
         }
     }
 }
