@@ -75,6 +75,91 @@ protected:
         RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
     }
 
+    /**
+     * @brief Plays an animation once from the start, on a pane that another
+     * animation may use
+     */
+    void PlayAnmForce(u16 anm, u16 pane) {
+        mLength = mppAnms[anm]->getEndFrame() - mppAnms[anm]->getStartFrame();
+        mpLayout->unbindAnmObj(mppAnms[anm]);
+        mppAnms[anm]->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
+        mppAnms[anm]->setRate(1.0f);
+        mppAnms[anm]->play();
+        RPSysLayout::forceBindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
+    }
+
+    /**
+     * @brief Plays an animation in a loop
+     */
+    void PlayAnmLoop(u16 anm, u16 pane, f32 rate) {
+        mpLayout->unbindAnmObj(mppAnms[anm]);
+        mppAnms[anm]->setRate(rate);
+        mppAnms[anm]->setPlayMode(RPSysFrameCtrl::cPlayMode_Loop);
+        mppAnms[anm]->play();
+        RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
+        mLength = mppAnms[anm]->getEndFrame() - mppAnms[anm]->getStartFrame();
+    }
+
+    /**
+     * @brief Plays an animation in a loop, starting at a given frame
+     */
+    void PlayAnmLoopFrom(u16 anm, u16 pane, s16 frame) {
+        mpLayout->unbindAnmObj(mppAnms[anm]);
+        mppAnms[anm]->setPlayMode(RPSysFrameCtrl::cPlayMode_Loop);
+        mppAnms[anm]->play();
+        mppAnms[anm]->setFrame(frame);
+        RPSysLayout::forceBindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
+        mLength = mppAnms[anm]->getEndFrame() - mppAnms[anm]->getStartFrame();
+    }
+
+    /**
+     * @brief Sets an animation to its last frame
+     */
+    void SetAnmEnd(u16 anm, u16 pane) {
+        mLength = 0;
+        mpLayout->unbindAnmObj(mppAnms[anm]);
+        mppAnms[anm]->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
+        mppAnms[anm]->setFrame(mppAnms[anm]->getEndFrame());
+        mppAnms[anm]->setRate(1.0f);
+        mppAnms[anm]->play();
+        RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
+    }
+
+    /**
+     * @brief Stops an animation where it is
+     */
+    void StopAnm(u16 anm, u16 pane) {
+        mLength = 0;
+        mpLayout->unbindAnmObj(mppAnms[anm]);
+        mppAnms[anm]->setPlayMode(RPSysFrameCtrl::cPlayMode_Rewind);
+        mppAnms[anm]->stop();
+        RPSysLayout::forceBindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
+    }
+
+    /**
+     * @brief Stops an animation at a given frame
+     */
+    void StopAnmAt(u16 anm, u16 pane, s16 frame) {
+        mLength = 0;
+        mpLayout->unbindAnmObj(mppAnms[anm]);
+        mppAnms[anm]->setPlayMode(RPSysFrameCtrl::cPlayMode_Rewind);
+        mppAnms[anm]->setFrame(frame);
+        mppAnms[anm]->stop();
+        RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
+    }
+
+    /**
+     * @brief Shows one frame of an animation, and nothing else of it
+     */
+    void InitAnmFrame(u16 anm, u16 pane, s16 frame) {
+        mLength = 0;
+        mpLayout->unbindAnmObj(mppAnms[anm]);
+        RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
+        mppAnms[anm]->reset();
+        mppAnms[anm]->init(frame, frame, RPSysFrameCtrl::cPlayMode_OneTime);
+        RPSysLayout::forceBindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
+    }
+
     void SetPaneVisible(u16 pane, bool visible) {
         mppPanes[pane]->SetVisible(visible);
     }
