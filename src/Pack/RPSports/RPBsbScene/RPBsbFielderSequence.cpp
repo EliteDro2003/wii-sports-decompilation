@@ -186,7 +186,7 @@ void RPBsbFielderSequence::Reset() {
 
 bool RPBsbFielderSequence::IsWaiting() const {
     if (IsCurrentState(&mWaitState) || IsCurrentState(&mReadyState) ||
-           IsCurrentState(&mCatcherWaitState)) {
+        IsCurrentState(&mCatcherWaitState)) {
         return true;
     }
 
@@ -257,7 +257,7 @@ bool RPBsbFielderSequence::IsDiving() const {
 
 bool RPBsbFielderSequence::IsMissed() const {
     if ((IsCurrentState(&mCatchState) && mStep == 3) ||
-           (IsCurrentState(&mDiveCatchState) && mStep == 2)) {
+        (IsCurrentState(&mDiveCatchState) && mStep == 2)) {
         return true;
     }
 
@@ -266,7 +266,7 @@ bool RPBsbFielderSequence::IsMissed() const {
 
 bool RPBsbFielderSequence::IsMissed2() const {
     if ((IsCurrentState(&mCatchState) && mStep == 3) ||
-           (IsCurrentState(&mDiveCatchState) && mStep == 2)) {
+        (IsCurrentState(&mDiveCatchState) && mStep == 2)) {
         return true;
     }
 
@@ -515,7 +515,10 @@ void RPBsbFielderSequence::CalcChase() {
     ballPos.y = 0.0f;
     f32 ballDist = nw4r::math::VEC3Len(&ballPos);
 
+    // The original does not use this one
     static RPUtlVec3 up(0.0f, 1.0f, 0.0f);
+
+    RPUtlVec3 target;
 
     // Where the glove meets the way of the ball
     RPUtlVec3 predictedPos = pManager->GetPredictedPos();
@@ -531,7 +534,6 @@ void RPBsbFielderSequence::CalcChase() {
     f32 acrossDist = nw4r::math::VEC3Len(&across);
 
     bool isGiveUp = false;
-    RPUtlVec3 target;
 
     if (pFielder->unk114 == POSITION_CATCHER) {
         target = ballPos;
