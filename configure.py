@@ -896,7 +896,7 @@ config.libs = [
             Object(NonMatching, "MSL/ansi_fp.c"),
             Object(NonMatching, "MSL/arith.c"),
             Object(Matching, "MSL/buffer_io.c"),
-            Object(NonMatching, "MSL/ctype.c"),
+            Object(Matching, "MSL/ctype.c"),
             Object(NonMatching, "MSL/direct_io.c"),
             Object(NonMatching, "MSL/errno.c"),
             Object(Matching, "MSL/file_io.c"),
