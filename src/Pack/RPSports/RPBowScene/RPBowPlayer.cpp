@@ -10,11 +10,15 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
-// TODO: reset does not match yet. The original sets the first two arguments of
-// setAnimation before it picks the third one.
-// To link, THROW_FRAMES must also come between -1.0f and 1.0f / 180.0f in
+// TODO: To link, THROW_FRAMES must also come between -1.0f and 1.0f / 180.0f in
 // .sdata2 (we emit it first), and TRPSndObject needs its full list of virtual
 // functions, because RPBowSoundObject's vtable belongs to this unit.
+
+// Animations that reset picks from. Names are guesses.
+enum EAnim {
+    EAnim_Alternate = 4,
+    EAnim_Default,
+};
 
 /**
  * @brief Aim settings that place a point on a circle around the lane
@@ -416,11 +420,9 @@ void RPBowPlayer::reset(int alternate, u8 flag) {
     mAnimWeightB = 0.0f;
     mAnimWeightA = 0.0f;
 
-    int animB = 5;
-    if (alternate != 0) {
-        animB = 4;
-    }
-    setAnimation(3, animB);
+    // The values must come from an enum: MWCC turns the same choice between two
+    // plain integers into branch-free code.
+    setAnimation(3, alternate ? EAnim_Alternate : EAnim_Default);
 
     mAnimWeightB = 1.0f;
     mAnimWeightA = 1.0f;
