@@ -21,8 +21,16 @@ public:
     void SetPlacement(Placement* pPlacement);
     void Calc();
 
+    // NOTE: Names are guesses (RPGolFieldManager)
+    int GetLevel() const {
+        return mLevel;
+    }
+    void SetLevel(int level) {
+        mLevel = level;
+    }
+
 private:
-    int unk50; // at 0x50
+    int mLevel; // at 0x50, difficulty in the training modes
 };
 
 //! @}

@@ -52,6 +52,7 @@ def find_ninja():
 
 
 NINJA = find_ninja()
+NINJA_ARGS = []
 
 
 def run(cmd, cwd=ROOT, check=True, quiet=True):
@@ -129,7 +130,7 @@ def build(wt):
     res = run([sys.executable, "configure.py"], cwd=wt, check=False)
     if res.returncode != 0:
         return "configure failed", None
-    res = run([NINJA], cwd=wt, check=False)
+    res = run([NINJA, *NINJA_ARGS], cwd=wt, check=False)
     ok = res.returncode == 0
     dtk = os.path.join(wt, "build", "tools", "dtk.exe")
     sha = os.path.join("config", VERSION, "build.sha1")
@@ -240,7 +241,10 @@ def write_latest(rows, previous, merges):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--report", action="store_true", help="report only, merge nothing")
+    ap.add_argument("-j", "--jobs", type=int, help="limit the parallel build jobs (default: ninja decides)")
     args = ap.parse_args()
+    if args.jobs:
+        NINJA_ARGS[:] = ["-j", str(args.jobs)]
     sources = read_sources()
     fetch(sources)
     merges, merge_wt = (None, None) if args.report else merge_step(sources)

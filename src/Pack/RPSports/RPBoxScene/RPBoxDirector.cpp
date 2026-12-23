@@ -155,7 +155,7 @@ void RPBoxDirector::CalcActions() {
         SetBit(mActions.action21, i, pBoxer->IsAction(21));
         SetBit(mActions.action24, i, pBoxer->IsAction(24));
         if (SetBit(mActions.action13, i, pBoxer->IsAction(13))) {
-            mActions.unk13 = pOther->GetHitArm()->unk3E4;
+            mActions.unk13 = pOther->GetHitArm()->GetHitStrength();
         }
         SetBit(mActions.action8, i, pBoxer->IsAction(8));
         SetBit(mActions.action7, i, pBoxer->IsAction(7));

@@ -148,6 +148,10 @@ public:
     const RPGolVec3& GetPos() const {
         return *mpPos;
     }
+    // NOTE: Name is a guess
+    const View& GetView() const {
+        return mView;
+    }
     f32 GetFovy() const {
         return mView.fovy;
     }

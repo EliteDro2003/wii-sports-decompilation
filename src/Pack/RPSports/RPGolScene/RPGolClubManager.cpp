@@ -26,15 +26,6 @@
 #include <nw4r/math.h>
 #include <nw4r/ut.h>
 
-// TODO: These belong to other units that have no header yet.
-extern "C" {
-// RPGolPlayer
-f32 fn_8029E6D8(const RPGolPlayer* pPlayer);
-f32 fn_8029E760(const RPGolPlayer* pPlayer); // distance to the cup
-// RPGolPlayerManager
-void fn_802A2798(RPGolPlayerManager* pManager);
-}
-
 // TODO: Use the layout classes when their headers are mapped.
 struct RPGolLayoutView {
     char unk0[0xC0];
@@ -195,7 +186,7 @@ void RPGolClubManager::ChangeClub(BOOL next) {
     if (next) {
         if (mClub < EClub_PT) {
             mClub++;
-            fn_802A2798(RPGolPlayerManager::GetInstance());
+            RPGolPlayerManager::GetInstance()->OnChangeClub();
             ResetSearch();
             StartSe(0x50);
             StartSe(0x51);
@@ -206,7 +197,7 @@ void RPGolClubManager::ChangeClub(BOOL next) {
     } else {
         if (mClub > EClub_WD) {
             mClub--;
-            fn_802A2798(RPGolPlayerManager::GetInstance());
+            RPGolPlayerManager::GetInstance()->OnChangeClub();
             ResetSearch();
             StartSe(0x50);
             StartSe(0x51);
@@ -232,7 +223,7 @@ void RPGolClubManager::SetupShot() {
             RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
 
         // Shortest club that reaches the cup, or else the longest one
-        f32 dist = fn_8029E760(pPlayer);
+        f32 dist = pPlayer->GetPinDistance();
         f32 best = -dist;
         mClub = EClub_Max;
 
@@ -262,7 +253,7 @@ void RPGolClubManager::SetupShot() {
         }
     }
 
-    fn_802A2798(RPGolPlayerManager::GetInstance());
+    RPGolPlayerManager::GetInstance()->OnChangeClub();
     UpdateLayout();
     mpHoleEffect->forceKill();
 }
@@ -297,19 +288,19 @@ void RPGolClubManager::StartPracticeSound(f32 power, u16 attr) {
 
     switch (GetClub()->GetType()) {
     case EClub_WD: {
-        mpSound->fn_802B7770(7, volume);
-        mpSound->fn_802B7770(8, volume);
+        mpSound->StartSwing(7, volume);
+        mpSound->StartSwing(8, volume);
         break;
     }
     case EClub_IR:
     case EClub_SW: {
-        mpSound->fn_802B7770(9, volume);
-        mpSound->fn_802B7770(10, volume);
+        mpSound->StartSwing(9, volume);
+        mpSound->StartSwing(10, volume);
         break;
     }
     case EClub_PT: {
-        mpSound->fn_802B7770(11, volume);
-        mpSound->fn_802B7770(12, volume);
+        mpSound->StartSwing(11, volume);
+        mpSound->StartSwing(12, volume);
         break;
     }
     }
@@ -325,19 +316,19 @@ void RPGolClubManager::StartShotEffect(f32 power, u16 attr, BOOL noSwing,
     if (!noSwing) {
         switch (type) {
         case EClub_WD: {
-            mpSound->fn_802B7770(1, power);
-            mpSound->fn_802B7770(2, power);
+            mpSound->StartSwing(1, power);
+            mpSound->StartSwing(2, power);
             break;
         }
         case EClub_IR:
         case EClub_SW: {
-            mpSound->fn_802B7770(3, power);
-            mpSound->fn_802B7770(4, power);
+            mpSound->StartSwing(3, power);
+            mpSound->StartSwing(4, power);
             break;
         }
         case EClub_PT: {
-            mpSound->fn_802B7770(5, power);
-            mpSound->fn_802B7770(6, power);
+            mpSound->StartSwing(5, power);
+            mpSound->StartSwing(6, power);
             break;
         }
         }
@@ -393,7 +384,7 @@ void RPGolClubManager::StartShotEffect(f32 power, u16 attr, BOOL noSwing,
         effect.setLife(LerpClamp(power, 20.0f, 47.0f));
     }
 
-    mpSound->fn_802B7888(attr, power);
+    mpSound->StartShot(attr, power);
 
     if (!tee && !noSwing && !noEffect) {
         power = RPGolUtlInline::Clamp(power, 0.0f, 1.0f);
@@ -788,8 +779,9 @@ f32 RPGolClubManager::AssistPower(f32 power, u16 attr) {
         f32 rate;
         if (mClub == EClub_PT) {
             if (inCup) {
-                f32 dist = fn_8029E6D8(
-                    RPGolPlayerManager::GetInstance()->GetCurrentPlayer());
+                f32 dist = RPGolPlayerManager::GetInstance()
+                               ->GetCurrentPlayer()
+                               ->GetPinDistanceXZ();
                 f32 far = RPGolUtlInline::Clamp(
                     RPGolUtlInline::Map(dist, 5.0f, 150.0f, 0.0f, 1.0f), 0.0f,
                     1.0f);
@@ -843,7 +835,7 @@ int RPGolClubManager::GetRangeIndex(f32 t, f32 start, f32 end) {
 
 f32 RPGolClubManager::GetRangeRate() {
     f32 dist =
-        fn_8029E760(RPGolPlayerManager::GetInstance()->GetCurrentPlayer());
+        RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->GetPinDistance();
     return RPGolUtlInline::Clamp(MapRange(dist, 15.0f, 10.0f, 0.5f, 1.0f), 0.5f,
                                  1.0f);
 }

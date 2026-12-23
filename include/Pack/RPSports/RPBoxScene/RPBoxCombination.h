@@ -43,6 +43,13 @@ public:
      */
     void Add(int side);
 
+    f32 GetTimeRatio() const {
+        return mTimeRatio;
+    }
+    int GetSide() const {
+        return mSide;
+    }
+
     u16 GetCount() const {
         return mCount;
     }

@@ -147,7 +147,7 @@ void RPBsbField::Create() {
         mpShadows[i] = new RPGrpShadowTexture(0x80, 1, 4);
         mpShadows[i]->InitList();
         mpShadows[i]->SHORT_0x70 |= 2;
-        mpShadows[i]->BYTE_0x72 = 0x78;
+        mpShadows[i]->mAlpha = 0x78;
         mpShadows[i]->VEC_0x78 = nw4r::math::VEC3(0.2f, -1.0f, 0.0f);
         pManager->GetDrawPathShadowTexture()->SetTexture(mpShadows[i]);
     }
