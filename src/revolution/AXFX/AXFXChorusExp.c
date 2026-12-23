@@ -187,7 +187,8 @@ void AXFXChorusExpCallback(AXFX_BUFFERUPDATE* update, AXFX_CHORUS_EXP* fx) {
             fx->history[0][histIndex] = fx->delay.line[0][srcPos];
             fx->history[1][histIndex] = fx->delay.line[1][srcPos];
             fx->history[2][histIndex] = fx->delay.line[2][srcPos];
-            histIndex = (histIndex + 1) & (HISTORY_SIZE - 1);
+            histIndex++;
+            histIndex &= HISTORY_SIZE - 1;
 
             if (++srcPos >= fx->delay.size) {
                 srcPos = 0;
@@ -201,7 +202,8 @@ void AXFXChorusExpCallback(AXFX_BUFFERUPDATE* update, AXFX_CHORUS_EXP* fx) {
             sum = 0.0f;
             for (j = 0; j < HISTORY_SIZE; j++) {
                 sum += pCoef[j] * fx->history[k][histIndex];
-                histIndex = (histIndex + 1) & (HISTORY_SIZE - 1);
+                histIndex++;
+                histIndex &= HISTORY_SIZE - 1;
             }
 
             if (fx->busIn != NULL) {
@@ -275,13 +277,14 @@ static BOOL __InitParams(AXFX_CHORUS_EXP* fx) {
     fx->lfo.phaseAdd = 65536.0f * (256.0f * fx->rate / AX_SAMPLE_RATE);
 
     step = AX_SAMPLE_RATE / fx->rate / 256.0f;
+    depth /= step;
     fx->lfo.stepSamp = 65536.0f * step;
     fx->lfo.phase = 0;
     fx->lfo.sign = 0;
     fx->lfo.lastNum = -1;
     fx->lfo.lastValue = 0;
     fx->lfo.grad = 0;
-    fx->lfo.gradFactor = 65536.0f * (depth / step);
+    fx->lfo.gradFactor = 65536.0f * depth;
 
     for (i = 0; i < CHANNELS; i++) {
         for (j = 0; j < HISTORY_SIZE; j++) {
@@ -295,9 +298,11 @@ static BOOL __InitParams(AXFX_CHORUS_EXP* fx) {
 }
 
 static void __CalcLFO(s32* pOut, AXFX_CHORUS_EXP_LFO* lfo) {
-    s64 value, diff;
+    s64 value;
+    s64 diff;
+    s64 factor;
     s32 current;
-    u32 num, index;
+    u32 num;
     u32 i;
 
     for (i = 0; i < AX_SAMPLES_PER_FRAME; i++) {
@@ -306,18 +311,19 @@ static void __CalcLFO(s32* pOut, AXFX_CHORUS_EXP_LFO* lfo) {
         if (num != lfo->lastNum) {
             lfo->lastNum = num;
 
-            index = FROM_FP(num);
-            current = lfo->table[index];
-            diff = lfo->table[(index + 1) & 0x7F] - current;
+            num = FROM_FP(num);
+            current = lfo->table[num];
+            diff = lfo->table[(num + 1) & 0x7F] - current;
+            factor = lfo->gradFactor;
 
+            lfo->grad = diff * factor >> 24;
             value = (s64)current * lfo->depthSamp >> 24;
-            lfo->grad = diff * lfo->gradFactor >> 24;
         } else {
             value = lfo->lastValue + lfo->grad;
         }
 
         lfo->lastValue = value;
-        if (lfo->sign > 0) {
+        if (lfo->sign >= 1) {
             value = -value;
         }
 
