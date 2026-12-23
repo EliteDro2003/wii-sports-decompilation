@@ -137,6 +137,15 @@ public:
         return reinterpret_cast<nw4r::math::VEC3*>(&mRadius);
     }
 
+    /**
+     * @brief Gets the sum of the pushes from both sides
+     */
+    void GetPush(nw4r::math::VEC3* pPush) const {
+        pPush->x = mPush.x + mPushOther.x;
+        pPush->y = mPush.y + mPushOther.y;
+        pPush->z = mPush.z + mPushOther.z;
+    }
+
     void AddPush(const nw4r::math::VEC3* pNormal, f32 scale) {
         mState = EState_Hit;
         f32 x = pNormal->x * scale;
