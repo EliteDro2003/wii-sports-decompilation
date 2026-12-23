@@ -78,7 +78,6 @@ BOOLEAN         btm_sec_are_all_trusted (UINT32 p_mask[]);
 void            btm_sec_collision_timeout (void);
 void            btm_sec_pin_code_request_timeout (void);
 static void     btm_restore_mode (void);
-static void     btm_send_link_key_notif (tBTM_SEC_DEV_REC *p_dev_rec);
 
 #define BTM_SEC_RMT_NAME_TIMEOUT    30      /* seconds (guessed name) */
 #define BTM_SEC_PIN_TIMEOUT         60      /* seconds (guessed name) */
@@ -301,7 +300,7 @@ BOOLEAN BTM_SetSecurityLevel (BOOLEAN is_originator, char *p_name, UINT8 service
             strncpy ((char *)p_srec->term_service_name, p_name, BTM_SEC_SERVICE_NAME_LEN);
         }
 
-        p_srec->security_flags |= (UINT8)(sec_level | BTM_SEC_IN_USE);
+        p_srec->security_flags |= (sec_level | BTM_SEC_IN_USE);
 
         BTM_TRACE_API6 ("BTM_SEC_REG[%d]: id %d, is_orig %d, psm 0x%04x, proto_id %d, chan_id %d",
                          index, service_id, is_originator, psm, mx_proto_id, mx_chan_id);
@@ -413,6 +412,7 @@ tBTM_STATUS BTM_SecBond (BD_ADDR bd_addr, UINT8 pin_len, UINT8 *p_pin, UINT32 tr
     tBTM_SEC_DEV_REC *p_dev_rec;
     tBTM_INQ_INFO    *p_inq_info;
     BOOLEAN           allow_switch;
+    BOOLEAN           cmd_ok;
 
     BTM_TRACE_API6 ("BTM_SecBond BDA: %02x:%02x:%02x:%02x:%02x:%02x",
                     bd_addr[0], bd_addr[1], bd_addr[2], bd_addr[3], bd_addr[4], bd_addr[5]);
@@ -499,20 +499,21 @@ tBTM_STATUS BTM_SecBond (BD_ADDR bd_addr, UINT8 pin_len, UINT8 *p_pin, UINT32 tr
 
     if ((p_inq_info = BTM_InqDbRead (bd_addr)) != NULL)
     {
-        if (btsnd_hcic_create_conn (bd_addr, (HCI_PKT_TYPES_MASK_DM1 | HCI_PKT_TYPES_MASK_DH1),
-                                    p_inq_info->results.page_scan_rep_mode,
-                                    p_inq_info->results.page_scan_mode,
-                                    (UINT16)(p_inq_info->results.clock_offset | BTM_CLOCK_OFFSET_VALID),
-                                    allow_switch))
-            return(BTM_CMD_STARTED);
+        cmd_ok = btsnd_hcic_create_conn (bd_addr, (HCI_PKT_TYPES_MASK_DM1 | HCI_PKT_TYPES_MASK_DH1),
+                                         p_inq_info->results.page_scan_rep_mode,
+                                         p_inq_info->results.page_scan_mode,
+                                         (UINT16)(p_inq_info->results.clock_offset | BTM_CLOCK_OFFSET_VALID),
+                                         allow_switch);
     }
     else
     {
-        if (btsnd_hcic_create_conn (bd_addr, (HCI_PKT_TYPES_MASK_DM1 | HCI_PKT_TYPES_MASK_DH1),
-                                    HCI_PAGE_SCAN_REP_MODE_R1, HCI_MANDATARY_PAGE_SCAN_MODE,
-                                    p_dev_rec->clock_offset, allow_switch))
-            return(BTM_CMD_STARTED);
+        cmd_ok = btsnd_hcic_create_conn (bd_addr, (HCI_PKT_TYPES_MASK_DM1 | HCI_PKT_TYPES_MASK_DH1),
+                                         HCI_PAGE_SCAN_REP_MODE_R1, HCI_MANDATARY_PAGE_SCAN_MODE,
+                                         p_dev_rec->clock_offset, allow_switch);
     }
+
+    if (cmd_ok)
+        return(BTM_CMD_STARTED);
 
     BTM_TRACE_ERROR0("BTM_SecBond: no buffer");
     btm_restore_mode ();
@@ -906,7 +907,18 @@ void btm_sec_rmt_name_request_complete (UINT8 *p_bd_addr, UINT8 *p_bd_name, UINT
             return;
 
         p_dev_rec->link_key_not_sent = FALSE;
-        btm_send_link_key_notif (p_dev_rec);
+        if (btm_cb.api.p_link_key_callback)
+            (*btm_cb.api.p_link_key_callback) (p_dev_rec->bd_addr, p_dev_rec->dev_class,
+                                               p_dev_rec->sec_bd_name, p_dev_rec->link_key,
+                                               p_dev_rec->link_key_type);
+
+        for (i = 0; i < BTM_SEC_MAX_LINK_KEY_CALLBACKS; i++)
+        {
+            if (btm_cb.p_link_key_notif_callback[i])
+                (*btm_cb.p_link_key_notif_callback[i]) (p_dev_rec->bd_addr, p_dev_rec->dev_class,
+                                                        p_dev_rec->sec_bd_name, p_dev_rec->link_key,
+                                                        p_dev_rec->link_key_type);
+        }
     }
 
     /* If this is a bonding procedure can disconnect the link now */
@@ -1161,6 +1173,7 @@ void btm_sec_connected (UINT8 *bda, UINT16 handle, UINT8 status, UINT8 enc_mode)
 {
     tBTM_SEC_DEV_REC *p_dev_rec = btm_find_dev (bda);
     UINT8             rc;
+    int               i;
 
     BTM_TRACE_EVENT3 ("Security Manager: btm_sec_connected handle:%d status:%d enc_mode:%d",
                       handle, status, enc_mode);
@@ -1246,7 +1259,18 @@ void btm_sec_connected (UINT8 *bda, UINT16 handle, UINT8 status, UINT8 enc_mode)
     if ((p_dev_rec->security_required & BTM_SEC_BOND) && p_dev_rec->link_key_not_sent)
     {
         p_dev_rec->link_key_not_sent = FALSE;
-        btm_send_link_key_notif (p_dev_rec);
+        if (btm_cb.api.p_link_key_callback)
+            (*btm_cb.api.p_link_key_callback) (p_dev_rec->bd_addr, p_dev_rec->dev_class,
+                                               p_dev_rec->sec_bd_name, p_dev_rec->link_key,
+                                               p_dev_rec->link_key_type);
+
+        for (i = 0; i < BTM_SEC_MAX_LINK_KEY_CALLBACKS; i++)
+        {
+            if (btm_cb.p_link_key_notif_callback[i])
+                (*btm_cb.p_link_key_notif_callback[i]) (p_dev_rec->bd_addr, p_dev_rec->dev_class,
+                                                        p_dev_rec->sec_bd_name, p_dev_rec->link_key,
+                                                        p_dev_rec->link_key_type);
+        }
 
         /* remember flag before it is initialized */
         if (btm_cb.api.p_auth_complete_callback)
@@ -1515,7 +1539,7 @@ void btm_sec_pin_code_request (UINT8 *p_bda)
         {
             p_dev_rec = &btm_cb.sec_dev_rec[0];
 
-            for (i = 0; i < BTM_SEC_MAX_DEVICE_RECORDS; i++, p_dev_rec++)
+            for ( ; i < BTM_SEC_MAX_DEVICE_RECORDS; i++, p_dev_rec++)
             {
                 if (!(p_dev_rec->sec_flags & BTM_SEC_IN_USE))
                     break;
@@ -1936,31 +1960,6 @@ void btm_sec_collision_timeout (void)
     {
         /* There is no next procedure or start of procedure failed, notify the waiting layer */
         BTM_SEC_REPORT_RESULT (btm_cb.p_collided_dev_rec, btm_cb.p_collided_dev_rec->bd_addr, status);
-    }
-}
-
-/*******************************************************************************
-**
-** Function         btm_send_link_key_notif
-**
-** Description      Call the link key callbacks.
-**
-*******************************************************************************/
-static void btm_send_link_key_notif (tBTM_SEC_DEV_REC *p_dev_rec)
-{
-    int i;
-
-    if (btm_cb.api.p_link_key_callback)
-        (*btm_cb.api.p_link_key_callback) (p_dev_rec->bd_addr, p_dev_rec->dev_class,
-                                           p_dev_rec->sec_bd_name, p_dev_rec->link_key,
-                                           p_dev_rec->link_key_type);
-
-    for (i = 0; i < BTM_SEC_MAX_LINK_KEY_CALLBACKS; i++)
-    {
-        if (btm_cb.p_link_key_notif_callback[i])
-            (*btm_cb.p_link_key_notif_callback[i]) (p_dev_rec->bd_addr, p_dev_rec->dev_class,
-                                                    p_dev_rec->sec_bd_name, p_dev_rec->link_key,
-                                                    p_dev_rec->link_key_type);
     }
 }
 
