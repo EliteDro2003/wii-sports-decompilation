@@ -1152,7 +1152,8 @@ config.libs = [
             Object(Matching, "revolution/VF/pf_cluster.c"),
             Object(Matching, "revolution/VF/pf_dir.c"),
             Object(Matching, "revolution/VF/pf_entry.c"),
-            Object(NonMatching, "revolution/VF/pf_entry_iterator.c"),
+            # Only the older compiler gives this file's instruction order
+            Object(Matching, "revolution/VF/pf_entry_iterator.c", mw_version="GC/3.0a5"),
             Object(Matching, "revolution/VF/pf_fat.c"),
             Object(Matching, "revolution/VF/pf_fat12.c"),
             Object(Matching, "revolution/VF/pf_fat16.c"),
