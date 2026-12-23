@@ -390,8 +390,8 @@ void PSMTXRotTrig(register Mtx mtx, register f32 sinA, register f32 cosA,
     register f32 work;
     register f32 c, s;
 
-    c_one = 1.0f;
     c_zero = 0.0f;
+    c_one = 1.0f;
 
     ASM (
         frsp   s, sinA
