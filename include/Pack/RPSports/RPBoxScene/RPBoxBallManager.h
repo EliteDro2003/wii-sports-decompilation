@@ -2,6 +2,7 @@
 #define RP_SPORTS_BOX_BALL_MANAGER_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPUtility/RPUtlRigidCollider.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_6.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxTraining.h>
@@ -18,7 +19,6 @@ class RPBoxBoxer;
 class RPBoxField;
 class RPGrpModel;
 class RPSysEffect;
-class RPUtlRigid;
 
 // NOTE: Only the class name RPBoxBallManager is official (from the unit name).
 // The rest are guesses.
@@ -68,15 +68,7 @@ public:
         u8 side;      // at 0xA
         bool canHide; // at 0xB
 
-        void Clear() {
-            type = -1;
-            power = 1.0f;
-            gridX = 0;
-            gridY = 0;
-            side = 0;
-        }
-
-        void Set(s16 type_, u8 side_, u8 gridX_, u8 gridY_, f32 power_) {
+        void Set(f32 type_, int side_, int gridX_, int gridY_, f32 power_) {
             type = type_;
             side = side_;
             gridX = gridX_;
@@ -95,17 +87,27 @@ public:
     void Calc();
     void Entry();
 
-    void CollideBoxer(RPBoxBoxer* pBoxer);
+    void AddGravity();
+    void CalcCollision();
+    void CollideBoxer(RPBoxBoxer* pBoxer) DECOMP_DONT_INLINE;
+    void ApplyCollision();
 
-    bool IsShown() const {
+    BOOL IsShown() const {
         return mStateMgr.GetState() == EState_Wait ||
                mStateMgr.GetState() == EState_Fly;
     }
-    bool IsActive() const {
+    BOOL IsActive() const {
         return IsShown() || mStateMgr.GetNextState() == EState_Wait;
     }
-    bool IsFly() const {
+    BOOL IsFly() const {
         return mStateMgr.GetState() == EState_Fly;
+    }
+
+    /**
+     * @brief Tests whether the ball got past the boxer
+     */
+    BOOL IsBehindBoxer() const {
+        return mpRigid->mPos.z >= -22.0f;
     }
 
     void Throw() {
@@ -131,6 +133,21 @@ public:
     bool mWasHit;                    // at 0x54
     int mResult;                     // at 0x58
     f32 mPunchRatio;                 // at 0x5C, how straight the punch hit
+};
+
+/**
+ * @brief Collision sphere of a ball
+ */
+class RPBoxBallCollider : public RPUtlCollider {
+public:
+    RPBoxBallCollider(RPBoxBall* pBall);
+
+    virtual void VF_0xC();
+    virtual void OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
+                       f32 step);
+
+private:
+    RPBoxBall* mpBall; // at 0x60
 };
 
 /**
@@ -165,7 +182,7 @@ public:
 
 public:
     RPBoxBallManager();
-    // Implicit destructor, at 0x8
+    virtual ~RPBoxBallManager(); // at 0x8
 
     virtual void VF_0xC();  // at 0xC
     virtual void VF_0x10(); // at 0x10
@@ -197,6 +214,11 @@ public:
     void CollideBalls();
     void ApplyCollision();
 
+    /**
+     * @brief Counts a ball that nobody hit
+     */
+    void OnPass();
+
     bool IsFinishState() const {
         return mStateMgr.GetState() == EState_Finish;
     }
@@ -205,7 +227,7 @@ private:
     /**
      * @brief Readies a ball for each hand that throws
      */
-    void StartBalls();
+    void StartBalls() DECOMP_DONT_INLINE;
     /**
      * @brief Selects the next throw of the pattern
      *
