@@ -1456,7 +1456,7 @@ config.libs = [
             Object(Matching, "Pack/RPUtility/RPUtlMapData.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlShadowVolume.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlObjBase.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlDohCollision.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlDohCollision.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlDohRigidBody.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlKokeshi.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlResourceManager.cpp"),
