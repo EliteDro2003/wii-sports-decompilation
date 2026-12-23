@@ -16,7 +16,8 @@
 
 // Hexadecimal digits that fit in the mantissa of a double
 #define MANTISSA_BITS 53
-#define MAX_HEX_DIGITS ((MANTISSA_BITS + 3) / 4)
+#define MAX_HEX_DIGITS                                                         \
+    (MANTISSA_BITS % 4 != 0 ? MANTISSA_BITS / 4 + 1 : MANTISSA_BITS / 4)
 
 #define MAX_NAN_DIGITS 32
 
@@ -73,8 +74,8 @@ static inline void copy_mantissa(u8* dst, const u8* src) {
     u32 shift;
     u8 byte;
 
-    for (bit = 0; bit <= MANTISSA_BITS - 1; bit += 8) {
-        byte = *src++;
+    for (bit = 0; bit <= MANTISSA_BITS - 1; src++, bit += 8) {
+        byte = *src;
         shift = bit + 12;
 
         if (bit + 8 > MANTISSA_BITS - 1) {
@@ -83,7 +84,8 @@ static inline void copy_mantissa(u8* dst, const u8* src) {
 
         shift %= 8;
         *dst |= (u8)(byte >> shift);
-        *++dst |= (u8)(byte << (8 - shift));
+        dst++;
+        *dst |= (u8)(byte << (8 - shift));
     }
 }
 
@@ -166,10 +168,10 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
             }
 
             if (i == 3 || i == 8) {
-                long double result;
+                float result;
 
                 if (negative) {
-                    result = -INFINITY;
+                    result = -(double)INFINITY;
                 } else {
                     result = INFINITY;
                 }
