@@ -182,7 +182,14 @@ static inline void SetColor(GXColor& rColor, u32 rgba) {
     rColor.a = rgba;
 }
 
-static inline u32 GetLightID(const nw4r::g3d::ResLightSet& set, u32 idx) { if (set.IsValid()) { const nw4r::g3d::ResLightSetData& r = set.ref(); return r.lightId[idx]; } return idx; }
+static inline u32 GetLightID(const nw4r::g3d::ResLightSet& set, u32 idx) {
+    if (set.IsValid()) {
+        const nw4r::g3d::ResLightSetData& r = set.ref();
+        return r.lightId[idx];
+    }
+
+    return idx;
+}
 
 void LightManager::LoadScnLightInner(nw4r::g3d::ResAnmScn scn, f32 frame,
                                      int setRef) {
