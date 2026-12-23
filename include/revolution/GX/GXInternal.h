@@ -32,12 +32,14 @@ typedef struct _GXFifoObjImpl {
     void* base;        // at 0x0
     void* end;         // at 0x4
     u32 size;          // at 0x8
-    void* hiWatermark; // at 0xC
-    void* loWatermark; // at 0x10
+    u32 hiWatermark;   // at 0xC
+    u32 loWatermark;   // at 0x10
     void* readPtr;     // at 0x14
     void* writePtr;    // at 0x18
-    u32 count;         // at 0x1C
+    s32 count;         // at 0x1C
     u8 wrap;           // at 0x20
+    GXBool cpuFifo;    // at 0x21
+    GXBool gpFifo;     // at 0x22
 } GXFifoObjImpl;
 
 typedef struct _GXLightObjImpl {

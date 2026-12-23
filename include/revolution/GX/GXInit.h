@@ -22,7 +22,7 @@ typedef struct _GXData {
     u16 vlim;      // at 0x6
     u32 cpCtrlReg; // at 0x8
     u32 cpStatReg; // at 0xC
-    char UNK_0x10[0x4];
+    u32 cpClearReg; // at 0x10
     u32 vcdLoReg;            // at 0x14
     u32 vcdHiReg;            // at 0x18
     u32 vatA[GX_MAX_VTXFMT]; // at 0x1C
@@ -108,7 +108,7 @@ extern GXData* const __GXData;
 #define gxdt __GXData
 
 // Memory-mapped registers
-extern volatile u16* __piReg;  // Processor interface
+extern volatile u32* __piReg;  // Processor interface
 extern volatile u16* __cpReg;  // Command processor
 extern volatile u16* __peReg;  // Pixel engine
 extern volatile u16* __memReg; // Memory interface
