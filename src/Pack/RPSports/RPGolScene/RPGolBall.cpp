@@ -28,7 +28,6 @@
 // TODO: These belong to other units that have no header yet.
 extern "C" {
 // RPGolFieldManager
-const RPGolVec3& fn_802922EC(RPGolFieldManager* pManager); // tee position
 void fn_80290B44(RPGolFieldManager* pManager, f32 power);
 void fn_80291044(RPGolFieldManager* pManager, int target, const RPGolVec3& rVec,
                  const RPGolVec3& rPos);
@@ -226,7 +225,7 @@ void RPGolBall::LoadResource(int player) {
 }
 
 void RPGolBall::Reset() {
-    const RPGolVec3& rTee = fn_802922EC(RPGolFieldManager::GetInstance());
+    const RPGolVec3& rTee = RPGolFieldManager::GetInstance()->fn_802922EC();
     *mpPos = rTee;
 
     mpDir->SetIdentity();
