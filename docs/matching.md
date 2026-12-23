@@ -168,6 +168,9 @@ Look up what the diff shows in this table, then read that section only.
 - **Declare first, assign later.** Put all locals of a float formula in one list, then assign them. Declaration order and parameter order pick the registers. Assignment order picks the order of the instructions. Search the two separately. This solved `RPBoxCurve::Calc`.
 - **Check a suspected assembly function before you write one.** If the original folds constants (`1.0f - 0.0f`), it was C++.
 - **Declared but undefined members.** Search the header before inventing a name. `RPBowLaneDataHolder::SetDrawGroup` and `SetVisibility` were already declared for `fn_8031F114` and `fn_8031F180`.
+- **Check guessed signatures of the callees.** If a call loads a float and an integer argument in the wrong order, the parameter order of the callee is wrong. Floats and integers use separate registers, so a wrong order still links and other callers can still match. Look at every `extern "C"` function with a guessed signature first (`RPBowScene::OnUserDraw`).
+- **Move whole statement groups before you change expressions.** A group on the wrong side of a call looks like many small differences.
+- **Search a helper that you wrote by hand.** `permute --helper` on a new inline can solve what a search of the function alone does not (`RPBoxBoxer::VF_0x18`). If the result shows `perm_inline(x)`, write a real inline and try a local for its result.
 
 ### How to search
 
@@ -204,6 +207,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - `const char*` locals declared once outside a loop, then assigned inside it and again after it, fix string registers.
 - Copying a changed variable into a new block-scoped local, instead of reusing it, fixed most saved registers in one function.
 - **Test a field, then load it into a block-scoped local** (`if (p->a[i] >= 0) { int s = p->a[i]; ... }`). This gave a different register for `s` than loading first and testing the local. A block-scoped `int h = p->head;` in an `else` fixed the address order there too.
+- Pointer locals declared at the top and assigned later get low volatile registers in declaration order. `bool x;` declared at the top and assigned later gives other saved registers than `BOOL x`, with the same instructions.
 
 ### Pointer locals and `T* const`
 
@@ -239,6 +243,8 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - Pass the object to an inline test, not its members, to fix swapped saved registers.
 - A redundant `static_cast` on an inline getter's result can free the first register.
 - A getter that returns an enum instead of an int can change registers in the caller. A local that holds the result may need the enum type (`RPSportsLytTrainingResult::SetupTexts`).
+- A typed getter that returns a local, plus a `static_cast` where it is used, fixes index registers. The same getter without the cast changes the instructions (`fn_8031A0E0`). A getter that returns `void*`, cast at each use, fixes index and table registers in inlined helpers.
+- Reading a member directly instead of through its getter changes registers of unrelated saved locals, and the reverse.
 
 ### Move the loop or block into an inline
 
@@ -287,6 +293,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - An inline setter that takes `const f32&`, for a local whose address is taken, can improve the registers of a loop.
 - Copy a member to a local in a wrap loop (`int num = size; while (i >= num) i -= num;`). It fixed the register order across a whole function (547 to 287 lines).
 - **Change one loop's form.** Rewriting only one loop as `do`/`while` moves its pointer register (`RPBowLytScore::Calc`). `do { } while (--i >= 1)` and the equal `for` gave different registers for the other locals. Try loop forms one at a time.
+- In inlined recursion, one more integer conversion (`u32` against `s32`, or `reinterpret_cast<u32>(p) + offset` against `p + offset`) changes registers on all levels.
 
 ## Swapped volatile or argument registers
 
@@ -306,6 +313,9 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - The parameter order of an inline sets the pointer registers.
 - A non-const pointer parameter (`u8*`, not `const u8*`) fixed the register order in `ProcessTagRuby`.
 - `end = p->pos` (struct assignment) and a `Point&` reference fixed register order. `start.x = c ? a : b; up.x = down.x = start.x;` gives the odd `frsp` copy.
+- For a table lookup with several indices, put each index in its own enum local. The order of the declarations matters, and one local alone may not help (`RPBoxGlove::CalcMotion`).
+- When an inline fills a struct and returns it by value, give each member its own typed local. Declare the locals in reverse member order before the struct, assign them in member order, then copy them in. This fixed three rotated registers (`RPBsbDrawManager::CalcState1`).
+- Assigning through `ut::Color&` instead of `u32&` swaps two offset registers. `const T& x = getter()` instead of a copy can fix registers too.
 
 ## Swapped float registers
 
@@ -342,6 +352,8 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - `f32 frame = GetFrameStep(); step = frame * step;` keeps the load of the constant first.
 - `x = a; x = x / b;` on one local gives other registers and load order than `x = a / b`.
 - **Non-const locals with equal values share a register.** In `fn_80320EFC`, `y0 = 200.0f` and `w = 200.0f` both used `f21`. Making the locals `const` folded the sums into new constants instead.
+- `(b - a) * p->rate` written twice gives other registers than one local for the rate, with the same single load.
+- A new local instead of a reused variable changes several float registers at once.
 
 ### Helpers and types
 
@@ -356,6 +368,9 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - `__fabsf` and `nw4r::math::FAbs` allocate registers differently.
 - `v *= 1.0f / dist` and `VEC3Scale(&v, &v, 1.0f / dist)` allocate registers differently. The second form was right more than once.
 - **A local `f32 v[3]` array, not a `VEC3` indexed through an `f32*`,** fixed a swapped float register pair (`RPUtlMath::ClampComponent`).
+- `f32 s = r * x; r = s;` on the parameter of an inline gives other registers and another load order than `r = r * x`.
+- A subtraction in an inline `GetDiff(a, b)`, or inlines that take `const VEC3&`, can fix float and paired-single registers.
+- The original can mix a `Lerp` inline with blends that are written out. In `fn_8031A0E0` the distance and height use the inline, the pitch and field of view do not.
 
 ## A load or store too early or too late
 
@@ -375,6 +390,13 @@ First check `const`: see [const and references](#const-and-references).
 - Overwritten stores remain when the whole matrix column is read first.
 - Fields copied as one-word structs keep stores that are overwritten later.
 - If a store sits late in the original, look at which helper owns it. Moving the store out of an inlined helper fixed two functions.
+- By-value inline getters used as call arguments load before the whole statement, last argument first. Getters that return a reference load in place, first argument first. One class can have both kinds, so test each getter alone against the linked units.
+- `const f32&` getters act like direct member access. By-value float getters copy, which changes load order and registers.
+- A `const u8*` for a read pointer that walks lets its loads move across stores.
+- One read through the scene's pointer and one through a local, each cast to another struct, fixed a load order.
+- An unused getter call leaves a load that the next block reuses.
+- An overwritten store is removed only after the instructions are ordered. So a whole-struct copy or a reset before single member stores changes the order and leaves no other trace.
+- The same is true for a store that does nothing. It can be the only form that matches (`MergeMonths`, `Rope::Calc`, `RPBowScene::OnReset`). Do not commit such a form without the owner's yes, and mark it as a guess.
 
 ### Loads around branches and calls
 
@@ -435,6 +457,8 @@ First check `const`: see [const and references](#const-and-references).
 - `mr r3, rX; b end; li r3, 0` at the end means that the function returns directly, not through an inlined wrapper.
 - `BOOL w = !cond; if (w) return; Set(id, w);` reuses the tested value as the stored zero.
 - **Reload through a local when the original keeps the tested value.** `LaneContext* pLane = pRoot->pLaneA; if (pLane != NULL) { pLane->Call(); ... }` keeps the pointer in `r3` for the first call.
+- An extra `ps_mr` in a vector `+=` can come from later code in the same block. A named local for the argument of the next `cos` call removed it.
+- An `int` local converted to `u32` (the return of an inline, or a second local) adds a copy that later disappears. It can move the vtable load ahead of `mr r3, r4` (`RPBoxArm::TouchArm`).
 
 ### A member or pointer is loaded again
 
@@ -632,6 +656,7 @@ See [inline functions and getters](#inline-functions-and-getters) for the limit 
 - **The grouping of a sum with constants decides load and add order:** flat `a + b + c + K` against `a + b + (c + K)`.
 - An inline helper that reads `m.m[row][col]` fixes the sum order where `_00` fields do not.
 - `(a + b) / 2.0f` on `VEC3` matched where `* 0.5f` did not.
+- `f32 frame = GetFrameStep(); step = frame * step;` keeps the load of the constant first.
 
 ### `fmadds`, `fmsubs` and `fnmsubs`
 
@@ -757,6 +782,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - `const GXColor c = X;` keeps a by-value colour in one register.
 - **A by-value `GXColor` parameter never arrives in `r3`.** If `r3` is split into bytes, the parameter is a `u32` 0xAARRGGBB. A `clrlwi 16` before `GXBegin` means the vertex count is an `int` (`RPUtlLytBase::beginDrawLine`).
 - **A 4-byte POD struct returned in r3.** When a result is split into bytes stored one by one through r0, the callee returns a `GXColor` by value (`GXColor c = fn(); c.a = x;`). Make sure such C functions are declared `extern "C"`.
+- A default argument passed by value (`GXColor color = WHITE`) shares one stack slot across calls and copies the constant once. A color local or a wrapper does not.
 
 ### Passing and returning by value
 
@@ -909,6 +935,8 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - Constants used by one function should be function statics. This also changes how loads are scheduled.
 - A `const int` local set from `sizeof` can leave a stray constant object, so use `sizeof` directly.
 - Two-entry pointer tables in `.sdata2` may be split in `symbols.txt`.
+- A file-scope `static const GXColor` goes first in `.sdata2`. An initializer inside the function goes at the function's place.
+- Constants that come too early can belong to a stripped function: remove its `inline` and place it first. Without deferred inlining, the source order gives the order of functions and constants.
 
 ### Strings
 
