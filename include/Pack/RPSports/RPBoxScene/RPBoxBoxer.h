@@ -1095,6 +1095,17 @@ public:
         int GetSide() const {
             return mSide;
         }
+        /**
+         * @brief Gets the hit flag that tells which side touched the other arm
+         * @details NOTE: Name is a guess
+         */
+        u32 GetSideFlag() const {
+            int flag = 1 << 1;
+            if (mSide == 0) {
+                flag = 1 << 0;
+            }
+            return flag;
+        }
         bool IsFlag2(u32 flag) const {
             return mFlags2 & flag;
         }
