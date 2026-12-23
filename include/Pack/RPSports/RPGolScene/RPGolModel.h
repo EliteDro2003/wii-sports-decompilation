@@ -120,6 +120,9 @@ public:
     RPGolVec3& GetPos() const {
         return *mpPos;
     }
+    const RPGolVec3& GetScale() const {
+        return mScale;
+    }
     void SetScale(const RPGolVec3& rScale) {
         mScale = rScale;
     }
