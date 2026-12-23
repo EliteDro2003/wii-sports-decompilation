@@ -1718,7 +1718,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolLytScorecard.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolSequenceStroke.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolCameraPlace.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolCameraPursuit.cpp"),
+            Object(Matching, "Pack/RPSports/RPGolScene/RPGolCameraPursuit.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolCollisionCone.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolLytExplain.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolTargetPin.cpp"),
