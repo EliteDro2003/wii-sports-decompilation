@@ -377,7 +377,7 @@ void RPBoxBoxer::VF_0x14() {
     mpCamera->Reset();
     PSMTXIdentity(mMtx);
     PSMTXIdentity(mInvMtx);
-
+    mActionMgr.Stop();
     mActionMgr.Reset(EAction_1);
     mStateMgr.Reset(static_cast<EMode>(0));
     unk94.Reset(EBlend_0);
@@ -437,8 +437,7 @@ void RPBoxBoxer::Restart() {
     PSMTXIdentity(unk17C);
 }
 
-// NOTE: Not matching: registers of the inlined RPBoxArm::GetPunchFrame and the
-// order of two loads in a lerp.
+// TODO: Two loads are swapped in the lerp of unk3C4. 13 forms tried.
 void RPBoxBoxer::VF_0x18() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -1322,7 +1321,8 @@ inline f32 ToFrames(u32 num) {
 
 void RPBoxBodyPart::VF_0x14() {}
 
-// NOTE: Not matching: case 32 keeps its result in another register.
+// TODO: 3 instructions differ: case 32 keeps its result in another register.
+// 25 forms of the condition tried.
 bool RPBoxBoxer::IsAction(int action) const {
     switch (action) {
     case 0: {
@@ -4025,7 +4025,8 @@ void RPBoxArm::SetHitFlag(u32 flag) {
     unk13C |= flag;
 }
 
-// NOTE: Only the load of the vtable of pArm is one instruction too late.
+// TODO: The load of the vtable of pArm is one instruction too late. 15 forms
+// tried.
 void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     u32 flag = 1 << 1;
     if (pArm->mSide == 0) {
@@ -4050,6 +4051,8 @@ void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     SetHitFlag(flag);
 }
 
+// TODO: 6 instructions differ: case EIs_12 swaps the registers of the result and
+// of the inlined IsStay. 25 forms tried.
 BOOL RPBoxArm::IsState(int state) {
     switch (state) {
     case EIs_PunchStart: {
