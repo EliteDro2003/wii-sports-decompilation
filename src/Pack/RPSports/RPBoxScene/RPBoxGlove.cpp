@@ -94,6 +94,11 @@ enum EState {
     EState_Draw,   //!< Applies the parts of the boxer
 };
 
+//! Color of the shadow in a match
+static const GXColor SHADOW_COLOR = {125, 135, 135, 255};
+//! Color of the shadow in the gym
+static const GXColor GYM_SHADOW_COLOR = {145, 125, 115, 255};
+
 //! Axes of each joint
 static const int AXES[] = {
     EAxis_Root,  EAxis_Chest, EAxis_Chest, EAxis_ArmL, EAxis_ArmL, EAxis_ArmL,
@@ -404,6 +409,13 @@ void RPBoxGlove::ApplyPose() {
                     &pLeg->mShinMtx.mMtx);
         SetJointMtx(i * 3 + EJoint_AnkleL, &pLeg->mMtx);
     }
+}
+
+// NOTE: The original has a function here that the linker stripped. Only the
+// place of the constant for unsigned conversions in .sdata2 is known. The name
+// and the code are guesses.
+f32 RPBoxGloveStripped(u16 length) {
+    return length;
 }
 
 void RPBoxGlove::EditWorldMtx(RPGrpModel* pModel) {
@@ -1046,10 +1058,10 @@ void RPBoxGlove::Reset() {
     }
 
     if (!(mpBoxer->mModeFlags & RPBoxBoxer::EFlag_5)) {
-        GXColor color = {125, 135, 135, 255};
+        GXColor color = SHADOW_COLOR;
         mShadowColor = color;
     } else {
-        GXColor color = {145, 125, 115, 255};
+        GXColor color = GYM_SHADOW_COLOR;
         mShadowColor = color;
     }
 }
