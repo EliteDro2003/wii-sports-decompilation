@@ -1,3 +1,8 @@
+// The order of the assert strings of these headers depends on this order
+#include <egg/gfxe/eggModelBoundingInfo.h>
+
+#include <egg/gfxe/eggModelEx.h>
+
 #include <egg/gfxe.h>
 #include <egg/prim.h>
 

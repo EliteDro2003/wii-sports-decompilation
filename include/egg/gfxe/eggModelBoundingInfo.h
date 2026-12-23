@@ -2,7 +2,6 @@
 #define EGG_GFXE_MODEL_BOUNDING_INFO_H
 #include <egg/types_egg.h>
 
-#include <egg/gfxe/eggModelEx.h>
 #include <egg/prim.h>
 
 #include <nw4r/math.h>
