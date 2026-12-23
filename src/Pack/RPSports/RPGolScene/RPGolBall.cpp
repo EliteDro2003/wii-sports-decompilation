@@ -28,7 +28,6 @@
 // TODO: These belong to other units that have no header yet.
 extern "C" {
 // RPGolFieldManager
-const RPGolVec3& fn_802922EC(RPGolFieldManager* pManager); // tee position
 void fn_80290B44(RPGolFieldManager* pManager, f32 power);
 void fn_80291044(RPGolFieldManager* pManager, int target, const RPGolVec3& rVec,
                  const RPGolVec3& rPos);
@@ -48,10 +47,7 @@ void fn_8029128C(RPGolFieldManager* pManager, RPGolVec3* pWind, f32 height);
 
 // Others
 f32 fn_8029683C(f32 x, f32 min, f32 max);      // clamp
-void fn_802A0164(RPGolPlayer* pPlayer, BOOL enable);
-void fn_802A01A0(RPGolPlayer* pPlayer, BOOL enable);
 void fn_802AC1C4(const RPGolVec3& rPos, int part, int target);
-f32 fn_802B2A40(RPGolSwing* pSwing, int unk);
 }
 
 static const char* sBallResource = "G3D/glf_ball1.brres";
@@ -226,7 +222,7 @@ void RPGolBall::LoadResource(int player) {
 }
 
 void RPGolBall::Reset() {
-    const RPGolVec3& rTee = fn_802922EC(RPGolFieldManager::GetInstance());
+    const RPGolVec3& rTee = RPGolFieldManager::GetInstance()->fn_802922EC();
     *mpPos = rTee;
 
     mpDir->SetIdentity();
@@ -518,7 +514,7 @@ void RPGolBall::CalcPredict() {
 }
 
 void RPGolBall::CalcSwing() {
-    f32 power = fn_802B2A40(mpSwing, 0);
+    f32 power = mpSwing->GetShotPower(FALSE);
 
     RPGolVec3 vel;
     f32 spin;
@@ -842,9 +838,8 @@ void RPGolBall::fn_802988E0(BOOL last) {
         if ((!mIsSimulated || last) && mSpeed > 0.1f) {
             mpSound->startSound(0x4Au, 0);
             if (IsStrokeMode()) {
-                fn_802A01A0(
-                    RPGolPlayerManager::GetInstance()->GetCurrentPlayer(),
-                    TRUE);
+                RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->StartSe(
+                    1);
             }
         }
 
@@ -879,9 +874,9 @@ BOOL RPGolBall::fn_802985B8(BOOL last) {
                 RPSndAudioMgr::GetInstance()->startSystemSe(0u);
             }
             if (IsStrokeMode()) {
-                fn_802A0164(
-                    RPGolPlayerManager::GetInstance()->GetCurrentPlayer(),
-                    TRUE);
+                RPGolPlayerManager::GetInstance()
+                    ->GetCurrentPlayer()
+                    ->RequestSe(1);
             }
         }
 
