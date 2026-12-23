@@ -14,10 +14,8 @@ namespace ef {
 // Left in F32 and Rotate: the ratio takes f1 and the constant 3.0f f2, in the
 // original it is the other way round. Left in all three: the original computes
 // pValue0 before the offset of the second key, ours after it, and the registers
-// of the key block follow from that. U8 also needs the first register for
-// loop1. A CalcLoopSection that returns loop1 gives that (540 instead of 708
-// lines differ), but it makes Rotate much worse (770 instead of 334) and F32
-// slightly worse.
+// of the key block follow from that. GetKeys fits U8 only, F32 gets worse with
+// it.
 // Tried without effect on these points: the order of the statements in the key
 // block, accessors for the parts of a key, forms of CalcRatioF32 and
 // InterpolateF32 (also with the result through a pointer), the loops of Rotate
@@ -312,6 +310,11 @@ static inline int CalcStrideF32(int num) {
 static inline int CalcRangeStrideF32(int num) {
     int size = num * (2 * sizeof(f32));
     return size;
+}
+
+static inline u8* GetKeys(AnimCurveKey* pKeyTable) {
+    u8* pKeys = pKeyTable->datas;
+    return pKeys;
 }
 
 static inline u16 GetKeyFrame(u8* pKeys, int idx, int stride) {
@@ -609,7 +612,6 @@ static inline f32 CalcRandomF32(f32* pValue, u32 random) {
 
 void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
                          u32 life) {
-    int stride;
     AnimCurveKey* pKeyTable;
     u8 enable;
     AnimCurveRandom* pRange;
@@ -617,18 +619,19 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     u8* pKeys;
     u16 iframe;
     u32 loop0;
-    u32 loop1;
     f32 frame;
+    int stride;
     int num;
     int rangeStride;
-    int idx;
     int frame1;
     BOOL exact;
     AnimCurveHeader* pHeader;
     u8 flag1;
     u8* pValue1;
     u8* pInterp;
+    u32 loop1;
     bool isRandom1;
+    int idx;
     bool isRandom0;
     int frame0;
     u8* pKey0;
@@ -652,16 +655,16 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
         return;
     }
 
-    loop0 = 0;
-    pKeyTable = reinterpret_cast<AnimCurveKey*>(pHeader + 1);
     stride = (sizeof(AnimCurveKeyHead) + num + 1) & ~1;
+    pKeyTable = reinterpret_cast<AnimCurveKey*>(pHeader + 1);
     pRange = reinterpret_cast<AnimCurveRandom*>(
         reinterpret_cast<u8*>(pKeyTable) + pHeader->keyTable);
+    loop0 = 0;
     pRandom = reinterpret_cast<AnimCurveRandomTable*>(
         reinterpret_cast<u8*>(pRange) + pHeader->rangeTable);
     rangeStride = CalcRangeStrideU8(num);
     frame = CalcFrame(pHeader, tick, life, &iframe, &loop0);
-    pKeys = pKeyTable->datas;
+    pKeys = GetKeys(pKeyTable);
 
     FindKeySection(pKeyTable, pKeys, stride, iframe, frame, &idx, &frame0,
                    &frame1, &exact);
@@ -703,9 +706,9 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
 
     ratio = CalcRatioU8(frame, frame0, frame1);
     pKey0 = pKeys + idx * stride;
+    pKey1 = pKeys + (idx + 1) * stride;
     pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
     flag0 = reinterpret_cast<AnimCurveKeyHead*>(pKey0)->random;
-    pKey1 = pKeys + (idx + 1) * stride;
     pValue1 = pKey1 + sizeof(AnimCurveKeyHead);
     pInterp = reinterpret_cast<AnimCurveKeyHead*>(pKey0)->interp;
     isRandom0 = flag0 != 0;
