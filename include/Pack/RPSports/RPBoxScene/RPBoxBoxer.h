@@ -165,6 +165,9 @@ public:
     RPBoxArm* GetSideArm(int side) const {
         return mpArms[side];
     }
+    RPBoxLeg* GetSideLeg(int side) const {
+        return mpLegs[side];
+    }
     RPBoxArm*& GetArm(int side) {
         return mpArms[side];
     }
