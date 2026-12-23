@@ -11,6 +11,6 @@ bool RPGolCameraChanger::IsBallFar(const RPGolCameraBase* pCamera) {
            2500.0f;
 }
 
-bool RPGolCameraChanger::fn_802A79F8(RPGolCameraPlace* pCamera) {
-    return pCamera->fn_802C4818();
+bool RPGolCameraChanger::IsPlaceStart(const RPGolCameraBase* pCamera) {
+    return RPGolCameraPlace::IsBallInRange(pCamera);
 }

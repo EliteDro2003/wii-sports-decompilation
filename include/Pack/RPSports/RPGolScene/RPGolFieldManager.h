@@ -132,6 +132,21 @@ public:
      */
     void fn_80292678(RPGolCameraBase* pCamera);
 
+    void fn_80290B4C(const RPGolVec3& rOffset);
+    /**
+     * @brief Turns on the shadow volumes
+     */
+    void EnableShadow();
+    /**
+     * @brief Turns off the shadow volumes
+     */
+    void DisableShadow();
+
+    /**
+     * @brief Gets the position of the tee that all pins share
+     */
+    static const RPGolVec3& GetCommonTeePos();
+
     /**
      * @brief Gets the position of the current tee
      */

@@ -75,9 +75,9 @@ public:
     void Calc();
 
     /**
-     * @brief Makes the billboard matrix face the direction of this model
+     * @brief Makes the billboard matrix face against a direction
      */
-    void CalcBillboard();
+    static void CalcBillboard(const RPGolDir& rDir);
     /**
      * @brief Gives the billboard matrix, the position and the scale to the
      * model
@@ -112,7 +112,15 @@ public:
     RPGrpModel* GetModel() const {
         return mpModel;
     }
-    void SetModel(RPGrpModel* pModel);
+    /**
+     * @brief Sets the model
+     *
+     * @note The original passes the name, but the function ignores it.
+     *
+     * @param pModel Model
+     * @param pName Model name (not used)
+     */
+    void SetModel(RPGrpModel* pModel, const char* pName);
 
     RPGolDir& GetDir() const {
         return *mpDir;
@@ -128,6 +136,18 @@ public:
     }
     void SetScale(f32 scale) {
         mScale.x = mScale.y = mScale.z = scale;
+    }
+
+    // NOTE: Names are guesses (RPGolAvatar)
+    void SetTransform(const RPGolDir& rDir, const RPGolVec3& rPos) {
+        mDir = rDir;
+        mPos = rPos;
+    }
+    void SetMtx(const nw4r::math::MTX34& rMtx) {
+        mDir.x.Set(rMtx._00, rMtx._10, rMtx._20);
+        mDir.y.Set(rMtx._01, rMtx._11, rMtx._21);
+        mDir.z.Set(rMtx._02, rMtx._12, rMtx._22);
+        mPos.Set(rMtx._03, rMtx._13, rMtx._23);
     }
 
 private:

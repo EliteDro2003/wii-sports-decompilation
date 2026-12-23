@@ -28,10 +28,7 @@
 // TODO: These belong to other units that have no header yet.
 extern "C" {
 f32 fn_8029683C(f32 x, f32 min, f32 max);      // clamp
-void fn_802A0164(RPGolPlayer* pPlayer, BOOL enable);
-void fn_802A01A0(RPGolPlayer* pPlayer, BOOL enable);
 void fn_802AC1C4(const RPGolVec3& rPos, int part, int target);
-f32 fn_802B2A40(RPGolSwing* pSwing, int unk);
 }
 
 static const char* sBallResource = "G3D/glf_ball1.brres";
@@ -499,7 +496,7 @@ void RPGolBall::CalcPredict() {
 }
 
 void RPGolBall::CalcSwing() {
-    f32 power = fn_802B2A40(mpSwing, 0);
+    f32 power = mpSwing->GetShotPower(FALSE);
 
     RPGolVec3 vel;
     f32 spin;
@@ -824,9 +821,8 @@ void RPGolBall::fn_802988E0(BOOL last) {
         if ((!mIsSimulated || last) && mSpeed > 0.1f) {
             mpSound->startSound(0x4Au, 0);
             if (IsStrokeMode()) {
-                fn_802A01A0(
-                    RPGolPlayerManager::GetInstance()->GetCurrentPlayer(),
-                    TRUE);
+                RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->StartSe(
+                    1);
             }
         }
 
@@ -861,9 +857,9 @@ BOOL RPGolBall::fn_802985B8(BOOL last) {
                 RPSndAudioMgr::GetInstance()->startSystemSe(0u);
             }
             if (IsStrokeMode()) {
-                fn_802A0164(
-                    RPGolPlayerManager::GetInstance()->GetCurrentPlayer(),
-                    TRUE);
+                RPGolPlayerManager::GetInstance()
+                    ->GetCurrentPlayer()
+                    ->RequestSe(1);
             }
         }
 
@@ -1240,7 +1236,7 @@ void RPGolBall::CalcSound() {
     if (mIsMoving && !IsFlying()) {
         f32 volume = RPGolUtlInline::Clamp(
             RPGolUtlInline::Map(mSpeed, 0.0f, 0.5f, 0.0f, 1.0f), 0.0f, 1.0f);
-        mpSound->fn_802B7AD0(mAttr, volume);
+        mpSound->HoldRoll(mAttr, volume);
     }
     mpSound->set3DPosition(*mpPos);
 }
@@ -1253,12 +1249,12 @@ void RPGolBall::PlayBound(u16 attr, BOOL last, f32 speed) {
     if (attr == 11) {
         if (!unk149) {
             unk149 = true;
-            mpSound->fn_802B7C0C(11, 1.0f);
+            mpSound->StartBound(11, 1.0f);
         }
     } else if (attr == 10) {
         f32 volume = fn_8029683C(
             RPGolUtlInline::Map(speed, 0.01f, 0.1f, 0.0f, 1.0f), 0.0f, 1.0f);
-        mpSound->fn_802B7C0C(attr, volume);
+        mpSound->StartBound(attr, volume);
     } else if (speed > 0.05f && mFrame >= 15) {
         f32 volume = fn_8029683C(
             RPGolUtlInline::Map(speed, 0.05f, 0.5f, 0.0f, 1.0f), 0.0f, 1.0f);
@@ -1268,7 +1264,7 @@ void RPGolBall::PlayBound(u16 attr, BOOL last, f32 speed) {
                 return;
             }
         }
-        mpSound->fn_802B7C0C(attr, volume);
+        mpSound->StartBound(attr, volume);
     }
 }
 

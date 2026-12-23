@@ -124,7 +124,7 @@ void RPGolWind::Calc() {
 
         mpSound->mRemoteFlag =
             1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel;
-        mpSound->fn_802B7DF8(mSpeed, pan & 7);
+        mpSound->HoldSeq(static_cast<s8>(mSpeed), pan & 7);
     }
 }
 

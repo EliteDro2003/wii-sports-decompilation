@@ -17,12 +17,16 @@ public:
     RPGolSystemSound() : TRPSndActor2D<5, 5>(1) {}
 
     /**
-     * @brief Plays the wind sound for one frame
+     * @brief Holds the sound with ID 0x67
      *
-     * @param speed Wind speed (0-15), sequence variable 0
-     * @param dir Direction from the camera (0-7), sequence variable 1
+     * @param var0 Value of the first sequence variable
+     * @param var1 Value of the second sequence variable
      */
-    void fn_802B7DF8(s8 speed, s8 dir);
+    void HoldSeq(int var0, int var1);
+    /**
+     * @brief Starts a sound in a free handle
+     */
+    void Start(u32 id);
 };
 
 //! @}

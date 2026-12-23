@@ -135,6 +135,13 @@ public:
     int GetType() const {
         return mType;
     }
+    /**
+     * @brief Tests whether a camera of a type shows the ball from the place of
+     * the shot
+     */
+    static BOOL IsShotOrZoom(int type) {
+        return (type == EType_Shot || type == EType_Zoom) ? TRUE : FALSE;
+    }
     const RPGolDir& GetDir() const {
         return *mpDir;
     }

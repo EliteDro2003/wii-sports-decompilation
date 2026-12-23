@@ -2,6 +2,7 @@
 #define RP_SPORTS_BSB_BALL_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPSports/RPBsbScene/RPBsbKCol.h>
 #include <Pack/RPUtility/RPUtlModelDebug.h>
 #include <Pack/RPUtility/RPUtlVec.h>
 #include <nw4r/math.h>
@@ -19,6 +20,7 @@
 class RPBsbBallPhysics {
 public:
     RPUtlVec3 GetPos() const;
+    RPUtlVec3 GetVel() const;
     void SetPos(const nw4r::math::VEC3& rPos);
 
     void Init();
@@ -59,11 +61,36 @@ public:
     RPBsbBall();
     virtual ~RPBsbBall(); // at 0x8
 
-    // TODO: The other slots and members are not known yet.
+    virtual void Create();       // at 0xC
+    virtual void LoadResource(); // at 0x10
+    virtual void Reset();        // at 0x14
+    virtual void Calc(f32 step); // at 0x18
+    virtual void CalcView();     // at 0x1C
+
+    void DrawShadow();
+    /**
+     * @brief Turns the effects of a batted ball on or off
+     */
+    void SetHitEffect(bool on);
+    /**
+     * @brief Sets the pitch of the flight sound from the speed
+     */
+    void CalcSpeedSound();
+    void Hide(bool fade);
+
+    // TODO: The other members are not known yet.
+
 
 public:
     RPBsbBallPhysics* mpPhysics; // at 0x8
-    char UNK_0xC[0x94 - 0xC];
+    bool unkC;                   // at 0xC
+    bool mIsVisible;             // at 0xD
+    char UNK_0xE[0x14 - 0xE];
+    f32 mRadius;                 // at 0x14
+    nw4r::math::VEC3 mScale;     // at 0x18
+    char UNK_0x24[0x7C - 0x24];
+    RPBsbKCol::Result* mpHit;    // at 0x7C, last contact
+    char UNK_0x80[0x94 - 0x80];
 };
 
 //! @}
