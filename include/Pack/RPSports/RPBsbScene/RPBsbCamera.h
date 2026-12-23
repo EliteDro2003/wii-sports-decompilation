@@ -10,8 +10,8 @@
 //! @{
 
 // Forward declarations
+class RPBsbAvatar;
 class RPBsbBall;
-class RPBsbBatter;
 class RPBsbCameraData;
 class RPBsbFielderManager;
 class RPBsbSequenceVs;
@@ -56,7 +56,7 @@ public:
     bool mIsNoCpu;             // at 0x20F
     char UNK_0x210[0x270 - 0x210];
     RPBsbBall* mpBall;         // at 0x270
-    RPBsbBatter* mpBatter;     // at 0x274
+    RPBsbAvatar* mpAvatar;     // at 0x274, batter or pitcher
     char UNK_0x278[0x27C - 0x278];
     RPBsbSequenceVs* mpSequence; // at 0x27C
     RPBsbFielderManager* mpFielderManager; // at 0x280

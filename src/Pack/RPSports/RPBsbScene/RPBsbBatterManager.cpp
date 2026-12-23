@@ -34,9 +34,9 @@ void RPBsbBatterManager::Reset() {
     mOrder[0] = -1;
 }
 
-void RPBsbBatterManager::VF_0xC() {}
+void RPBsbBatterManager::Calc(f32 /* step */) {}
 
-void RPBsbBatterManager::VF_0x10() {}
+void RPBsbBatterManager::CalcView() {}
 
 void RPBsbBatterManager::Next() {
     mOrder[mTeam]++;
