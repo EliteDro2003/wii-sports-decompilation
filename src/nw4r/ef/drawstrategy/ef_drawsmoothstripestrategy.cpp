@@ -93,17 +93,8 @@ void DrawSmoothStripeStrategy::DrawSection_BSpline(int numSection,
         math::VEC3 weight = CalcWeight_BSpline(t);
         Vertex vertex(rVertex0, rVertex1, rVertex2, weight);
 
-        f32 texCoord = vertex.mTexCoord;
-
-        GXPosition(vertex.mVertex0);
-        if (flags & STRIPE_FLAG_TEXTURE) {
-            GXTexCoord2f32(1.0f, texCoord);
-        }
-
-        GXPosition(vertex.mVertex1);
-        if (flags & STRIPE_FLAG_TEXTURE) {
-            GXTexCoord2f32(0.0f, texCoord);
-        }
+        DrawVertexPair(vertex.mVertex0, vertex.mVertex1, vertex.mTexCoord,
+                       flags);
     }
 }
 
@@ -115,17 +106,8 @@ void DrawSmoothStripeStrategy::DrawSectionEnd_BSpline(const Vertex& rVertex0,
     math::VEC3 weight = CalcWeight_BSpline(1.0f);
     Vertex vertex(rVertex0, rVertex1, rVertex2, weight);
 
-    f32 texCoord = vertex.mTexCoord;
-
-    GXPosition(vertex.mVertex0);
-    if (flags & STRIPE_FLAG_TEXTURE) {
-        GXTexCoord2f32(1.0f, texCoord);
-    }
-
-    GXPosition(vertex.mVertex1);
-    if (flags & STRIPE_FLAG_TEXTURE) {
-        GXTexCoord2f32(0.0f, texCoord);
-    }
+    DrawVertexPair(vertex.mVertex0, vertex.mVertex1, vertex.mTexCoord,
+                   flags);
 }
 
 void DrawSmoothStripeStrategy::DrawSectionTube_BSpline(
@@ -150,12 +132,9 @@ void DrawSmoothStripeStrategy::DrawSectionTube_BSpline(
         GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT0, numDivision * 2 + 2);
 
         if (flags & STRIPE_FLAG_ELDERS_FIRST) {
-            const Trigonometric* pIt;
-            int j;
-
-            for (j = 0, pIt = pTrigonometric; j <= numDivision; pIt++, j++) {
-                f32 s = pIt->mSin;
-                f32 c = pIt->mCos;
+            for (int j = 0; j <= numDivision; j++) {
+                f32 s = pTrigonometric[j].mSin;
+                f32 c = pTrigonometric[j].mCos;
 
                 GXPosition(prev.mX * c + prev.mZ * s + prev.mCenter);
                 if (flags & STRIPE_FLAG_TEXTURE) {
@@ -168,12 +147,9 @@ void DrawSmoothStripeStrategy::DrawSectionTube_BSpline(
                 }
             }
         } else {
-            const Trigonometric* pIt;
-            int j;
-
-            for (j = 0, pIt = pTrigonometric; j <= numDivision; pIt++, j++) {
-                f32 s = pIt->mSin;
-                f32 c = pIt->mCos;
+            for (int j = 0; j <= numDivision; j++) {
+                f32 s = pTrigonometric[j].mSin;
+                f32 c = pTrigonometric[j].mCos;
 
                 GXPosition(cur.mX * c + cur.mZ * s + cur.mCenter);
                 if (flags & STRIPE_FLAG_TEXTURE) {
@@ -323,6 +299,7 @@ void DrawSmoothStripeStrategy::DrawSmoothStripe_BSpline_ConnectRing(
     }
 
     Vertex vertex[5];
+    // Never used, but the original calls their constructors
     math::VEC3 unused0;
     math::VEC3 unused1;
 
@@ -434,6 +411,7 @@ void DrawSmoothStripeStrategy::DrawSmoothStripe_BSpline_ConnectEmitter(
     int v1 = 0;
     int v2 = 0;
 
+    // Never used, but the original calls their constructors
     math::VEC3 unused0;
     math::VEC3 unused1;
 

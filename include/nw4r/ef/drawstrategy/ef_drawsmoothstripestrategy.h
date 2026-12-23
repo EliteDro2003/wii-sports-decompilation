@@ -233,6 +233,22 @@ private:
     }
 
     // The name of this function is a guess, all callers inline it.
+    static void DrawVertexPair(const math::VEC3& rVertex0,
+                               const math::VEC3& rVertex1, f32 texCoord,
+                               int flags) {
+
+        GXPosition(rVertex0);
+        if (flags & STRIPE_FLAG_TEXTURE) {
+            GXTexCoord2f32(1.0f, texCoord);
+        }
+
+        GXPosition(rVertex1);
+        if (flags & STRIPE_FLAG_TEXTURE) {
+            GXTexCoord2f32(0.0f, texCoord);
+        }
+    }
+
+    // The name of this function is a guess, all callers inline it.
     static math::MTX34 CalcAxisMtx(AheadContextStripe* pContext, int flags,
                                    Particle* pParticle,
                                    const math::VEC3& rAhead,
