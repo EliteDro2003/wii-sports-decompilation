@@ -984,7 +984,7 @@ config.libs = [
             Object(Matching, "MetroTRK/debugger/Portable/mutex_TRK.c"),
             Object(Matching, "MetroTRK/debugger/Portable/notify.c"),
             Object(Matching, "MetroTRK/debugger/Processor/flush_cache.c"),
-            Object(NonMatching, "MetroTRK/debugger/Portable/mem_TRK.c"),
+            Object(Matching, "MetroTRK/debugger/Portable/mem_TRK.c"),
             Object(Matching, "MetroTRK/debugger/Portable/string_TRK.c"),
             Object(Matching, "MetroTRK/debugger/Processor/targimpl.c"),
             Object(Matching, "MetroTRK/debugger/Processor/targsupp.c"),
