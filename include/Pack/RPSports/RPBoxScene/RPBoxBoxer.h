@@ -1069,6 +1069,13 @@ public:
         inline void CalcTiredRatio();
 
         /**
+         * @brief Tests whether the arm is on its way to the target (guess)
+         */
+        BOOL IsPunch() {
+            return IsState(EIs_Punch);
+        }
+
+        /**
          * @brief Gets the other arm of the same boxer
          */
         inline Arm* GetOther() const;

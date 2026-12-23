@@ -4480,8 +4480,8 @@ inline void AddCounterPower(RPBoxPunch* pPunch, f32 power) {
     pPunch->unkE0 = power;
 }
 
-// TODO: 23 instructions differ: the original keeps the partial results of the test
-// for a punch in variables. 25 forms tried.
+// TODO: Only the registers of pOwnArm and pOwn are swapped. 55 forms tried. The
+// partial results of the test for a punch come from the inline in it.
 void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
                                const RPUtlColliderHit* pHit, f32 step) {
     RPBoxArm* pOwnArm = mpArm;
@@ -4495,7 +4495,7 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
     bool isOther = (pInfo->kind == RPBoxColliderInfo::EKind_Arm &&
                     pInfo->no != pOwn->no) ||
                    pInfo->kind != RPBoxColliderInfo::EKind_Arm;
-    bool isPunch = pOwnArm->IsState(2) && mpArm->mPunch.mResult == 0 &&
+    bool isPunch = pOwnArm->IsPunch() && mpArm->mPunch.mResult == 0 &&
                    isOther && mpArm->mPunch.mKind != 5;
 
     nw4r::math::VEC3 normal;
