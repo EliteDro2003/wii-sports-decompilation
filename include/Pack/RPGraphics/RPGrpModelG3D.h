@@ -71,14 +71,14 @@ public:
         return &GetScnMdlSimple()->GetWldMtxArray()[idx];
     }
 
+    virtual void GetViewMtx(nw4r::math::MTX34* pMtx) const override { // at 0x4C
+        GetScnMdlSimple()->GetMtx(nw4r::g3d::ScnObj::MTX_VIEW, pMtx);
+    }
+
     virtual void GetViewMtx(u16 nodeIdx,
                             nw4r::math::MTX34* pMtx) const override { // at 0x48
         u32 idx = GetScnMdlSimple()->GetResMdl().GetResNode(nodeIdx).GetMtxID();
         nw4r::math::MTX34Copy(pMtx, &spCalcViewMtxArray[idx]);
-    }
-
-    virtual void GetViewMtx(nw4r::math::MTX34* pMtx) const override { // at 0x4C
-        GetScnMdlSimple()->GetMtx(nw4r::g3d::ScnObj::MTX_VIEW, pMtx);
     }
 
     virtual const char* GetJointName(u16 idx) const override { // at 0x54
