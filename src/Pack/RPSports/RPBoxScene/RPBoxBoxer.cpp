@@ -4329,6 +4329,8 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) {
     nw4r::math::VEC3 axisZ;
     RPBoxMtxGetAxes(&pBoxer->mMtx, &axisX, &axisY, &axisZ);
 
+    // Not used, but the original reads it
+    f32 sign = gRPBoxSideSigns[mSide];
     nw4r::math::VEC3 dir;
     nw4r::math::VEC3 tilt(
         gRPBoxSideSigns[mSide] *
@@ -4336,8 +4338,9 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) {
         mSmoothTilt.y, mSmoothTilt.z);
 
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
-    int leanSide = pWeave->mLean.x >= 0.0f ? 1 : 0;
-    f32 leanX = (pWeave->mLean.x > 0.0f ? 1.0f : -1.0f) *
+    ESide leanSide =
+        pWeave->mLean.x >= 0.0f ? ESide_Right : ESide_Left;
+    f32 leanX = GetSign(pWeave->mLean.x) *
                 sPunchLeanCurve.Get(nw4r::math::FAbs(pWeave->mLean.x));
 
     f32 front = tilt.z * pBoxer->unk2B8.z + 100.0f;

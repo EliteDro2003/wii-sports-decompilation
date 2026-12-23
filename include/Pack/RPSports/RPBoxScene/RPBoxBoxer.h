@@ -902,6 +902,14 @@ public:
     public:
         class Collider;
 
+        //! NOTE: Names are a guess, see RPBoxCtrlCpu::EHand
+        enum ESide {
+            ESide_Left,
+            ESide_Right,
+
+            ESide_Max
+        };
+
         static const int SIDE_MAX = 2;
 
         //! Doing nothing in particular (guess)
