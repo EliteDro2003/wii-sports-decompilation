@@ -20,6 +20,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxPosition.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxPosture.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxPunchHit.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxReplay.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxSandbag.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxScene.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxSpring.h>
@@ -31,6 +32,10 @@
 #include <Pack/RPUtility/RPUtlRandom.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+
+#include <egg/core.h>
+
+#include <nw4r/ut.h>
 
 //! How much of the velocity an arm keeps each frame: linear, angular (guess)
 static const f32 sRates[] = {0.985f, 0.95f};
@@ -404,6 +409,236 @@ void RPBoxBoxer::Restart() {
     PSMTXIdentity(unk17C);
 }
 
+// NOTE: Not matching: registers of the inlined RPBoxArm::GetPunchFrame, the
+// order of two loads in a lerp, and an empty case of the last switch that
+// keeps its branch in the original.
+void RPBoxBoxer::VF_0x18() {
+    if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
+        return;
+    }
+
+    if (unk3E3 == 1) {
+        int channel = mpCtrl->GetChannel();
+        if (channel != -1) {
+            EGG::CoreController* pCtrl =
+                EGG::CoreControllerMgr::instance()->getNthController(channel);
+            if (pCtrl->getReadLength() > 0 &&
+                pCtrl->getCoreStatus(0)->getHold() & WPAD_BUTTON_1 &&
+                RPBoxScene::GetInstance()->GetMain()->IsDefeatChampion(
+                    static_cast<u8>(channel))) {
+                mModeFlags |= EFlag_Champion;
+            }
+        }
+    }
+    if (unk3E3 != 0) {
+        unk3E3--;
+    }
+
+    RPBoxPosition* pPosition =
+        RPBoxScene::GetInstance()->GetObjManager()->GetPosition();
+    if (pPosition->IsLastFlag(RPBoxPosition::EFlag_Set)) {
+        SetPosition(pPosition->GetMtx(unk18));
+    }
+
+    mpCtrl->Calc();
+    CalcMode();
+    CalcAction();
+    CalcGuardParam();
+
+    if (mpArms[0]->mPunchNo > mpArms[1]->mPunchNo) {
+        unk3D4 = 0;
+    } else {
+        unk3D4 = 1;
+    }
+    unk3CC = GetHitArm()->GetPunchFrame();
+    unk3D0 = GetHitArm()->mPunch.unk108;
+
+    if (0.0f == unk3CC) {
+        unk3DC += RP_DEBUG_STUB_7::GetFrameStep();
+    } else {
+        unk3DC = 0.0f;
+    }
+
+    if (unk3CC > 0.0f && GetHitArm()->mPunch.mKind != 5) {
+        unk118 = 0.0f;
+    } else {
+        unk118 =
+            RPBoxLerp(0.05f * RP_DEBUG_STUB_7::GetFrameStep(), unk118, 1.0f);
+    }
+
+    if (IsAction(17)) {
+        if (GetHitArm()->mPunch.GetResult() == RPBoxPunch::EResult_Head ||
+            GetHitArm()->mPunch.GetResult() == RPBoxPunch::EResult_Body) {
+            unk3C4 += 0.3f;
+        }
+    } else if (IsAction(18)) {
+        unk3C4 -= 0.6f;
+    } else if (IsAction(27)) {
+        unk3C4 -= 0.2f;
+    } else {
+        unk3C4 =
+            RPBoxLerp(0.01f * RP_DEBUG_STUB_7::GetFrameStep(), unk3C4, 0.0f);
+    }
+    if (unk3C4 < -1.0f) {
+        unk3C4 = -1.0f;
+    } else if (unk3C4 > 1.0f) {
+        unk3C4 = 1.0f;
+    }
+
+    unkC8->Calc(this);
+    CalcMatrix(
+        RPBoxScene::GetInstance()->GetObjManager()->GetPosition()->GetMtx(
+            unk18));
+    mpCombination->Calc();
+
+    if (unkE4->IsState(0)) {
+        unk1AC = unkE4->unkFC;
+    } else if (unkE0->IsState(0)) {
+        unk1AC = unkE0->unkFC;
+    }
+
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->Calc();
+    }
+
+    RPBoxWeave::EMode mode = RPBoxWeave::EMode_Normal;
+    switch (mActionMgr.GetState()) {
+    case EAction_1: {
+        break;
+    }
+
+    case EAction_10: {
+        mode = RPBoxWeave::EMode_3;
+        break;
+    }
+
+    case EAction_Down: {
+        mode = RPBoxWeave::EMode_2;
+        break;
+    }
+
+    case EAction_6:
+    case EAction_7:
+    case EAction_8: {
+        mode = RPBoxWeave::EMode_4;
+        break;
+    }
+    }
+    mpWeave->Calc(mode, unk118);
+
+    for (int i = 0; i < 2; i++) {
+        mpPosture->RaiseHeight(mpLegs[i]->mToe);
+    }
+    mpPosture->Calc();
+
+    unkE4->Calc();
+    unkE0->Calc();
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->Calc();
+    }
+
+    mpHitBy = NULL;
+    mpEffect->Calc();
+}
+
+// Set by RPBoxObjManager
+extern f32 gRPBoxScale;
+
+void RPBoxBoxer::VF_0x1C() {
+    if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
+        return;
+    }
+
+    mpBlendMgr->Calc();
+    mpGlove->Calc();
+
+    unkE4->VF_0x1C();
+    for (int i = 0; i < 2; i++) {
+        if (mpArms[i]->mActionMgr.GetNextState() == RPBoxArm::EAction_Punch) {
+            mPunchNo++;
+            mpCombination->Clear(i);
+        }
+        mpArms[i]->VF_0x1C();
+    }
+    unkE0->VF_0x1C();
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->VF_0x1C();
+    }
+
+    f32 accel = -gRPBoxScale;
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->AddGravity(accel);
+    }
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->AddGravity(accel);
+    }
+    unkE4->AddGravity(accel);
+    unkE0->AddGravity(accel);
+
+    unk3E2 = false;
+}
+
+/**
+ * @brief Moves a point along a direction onto a plane
+ */
+inline void ProjectOnPlane(nw4r::math::VEC3* pVec,
+                           const nw4r::math::VEC3& rNormal, f32 dist) {
+    f32 dot = nw4r::math::VEC3Dot(&rNormal, pVec) - dist;
+    pVec->x -= dot * rNormal.x;
+    pVec->y -= dot * rNormal.y;
+    pVec->z -= dot * rNormal.z;
+}
+
+void RPBoxBoxer::VF_0x20() {
+    if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
+        return;
+    }
+
+    mpPosture->CalcMtx();
+    unkE4->CalcMtx();
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->CalcMtx();
+    }
+    unkE0->CalcMtx();
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->CalcMtx();
+    }
+
+    nw4r::math::VEC3 diff;
+    nw4r::math::VEC3 axisZ;
+    nw4r::math::VEC3 axisY;
+    nw4r::math::VEC3Sub(&diff, &mpArms[0]->unk140->mPos,
+                        &mpArms[1]->unk140->mPos);
+    RPBoxMtxGetAxes(&mMtx, NULL, &axisY, &axisZ);
+    ProjectOnPlane(&diff, axisZ, 0.0f);
+
+    unk108 = 1.0f - RPBoxGetRatio(PSVECMag(diff), unk1DC, unk1E0);
+    f32 height = nw4r::math::FAbs(nw4r::math::VEC3Dot(&axisY, &diff));
+    unk10C = unk108 * (1.0f - RPBoxGetRatio(height, 0.5f, unk1DC));
+
+    mpStamina->Calc(IsAction(32),
+                    !(RPBoxScene::GetInstance()->GetDirector()->mStatus &
+                      RPBoxDirector::EStatus_0));
+    mpCamera->SetFollow(unkE4->unk410);
+    mpCamera->Calc();
+    mpGlove->CalcMtx();
+    mpEffect->CalcMtx();
+    mpCtrl->CalcRumble();
+
+    if (mpBallManager != NULL && mNo == 2) {
+        for (int i = 0; i < 2; i++) {
+            mpBallManager->SetHandMtx(i, mpArms[i]->mMtx);
+        }
+        mpBallManager->mPlayerX = mpOpponent->mpWeave->mLean.x;
+    }
+
+    CalcLook();
+}
+
+void RPBoxBoxer::VF_0x24() {
+    mpEffect->Entry();
+}
+
 void RPBoxBoxer::CalcCollision2() {
     for (int i = 0; i < 2; i++) {
         mpArms[i]->ClearHit();
@@ -459,6 +694,119 @@ void RPBoxBoxer::ApplyCollision() {
     }
     unkE0->ApplyCollision();
     unkE4->ApplyCollision();
+}
+
+// NOTE: Only registers differ: the flag and the collider come before the
+// pointers of the loops in the original.
+void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
+    u32 flag;
+    RPUtlCollider* pCollider;
+    RPBoxHead* pHead = pBoxer->unkE0;
+
+    for (int i = 0; i < 2; i++) {
+        RPBoxArm* pArm = mpArms[i];
+        if (!pArm->IsCollide()) {
+            continue;
+        }
+
+        pArm->SetColliderKind(0);
+        flag = 2;
+        if (pArm->mSide == 0) {
+            flag = 1;
+        }
+        pCollider = pArm->mpCollider;
+
+        if (first) {
+            for (int j = 0; j < 2; j++) {
+                RPBoxArm* pOther = pBoxer->mpArms[j];
+                if (pOther->IsCollide()) {
+                    pOther->SetColliderKind(0);
+                    if (RPUtlCollider::Collide(pCollider, pOther->mpCollider,
+                                               0.5f) == 1) {
+                        pArm->TouchArm(pOther);
+                        pOther->TouchArm(pArm);
+                    }
+                }
+            }
+        }
+
+        if (pBoxer->mpAvoid->mStateMgr.GetState() == RPBoxAvoid::EState_3 &&
+            pArm->mPunch.mResult == 0) {
+            if (RPUtlCollider::Collide(pCollider, pBoxer->mpAvoid->mpCollider,
+                                       0.0f) == 1) {
+                mpArms[i]->SetHitFlag(8);
+            }
+        }
+
+        RPUtlCollider* pHeadCollider = pHead->mpCollider;
+        if (pArm->mPunch.mResult == 0) {
+            pHead->SetColliderKind(2);
+            if (RPUtlCollider::Collide(pCollider, pHeadCollider, 1.0f) == 1) {
+                mpArms[i]->SetHitFlag(4);
+                pHead->SetHitFlag(flag);
+            }
+        }
+        pHead->SetColliderKind(0);
+        RPUtlCollider::Collide(pHeadCollider, pCollider, 0.0f);
+
+        if (pArm->mPunch.mResult == 0) {
+            for (int j = 0; j < 2; j++) {
+                if (RPUtlCollider::Collide(pCollider,
+                                           pBoxer->unkE4->mpColliders[j],
+                                           1.0f) == 1) {
+                    mpArms[i]->SetHitFlag(0x10);
+                    pBoxer->unkE4->SetHitFlag(flag);
+                }
+            }
+        }
+        pBoxer->unkE4->mpRigid->Collide(pCollider, 0.0f);
+    }
+}
+
+void RPBoxBoxer::CollideField(RPBoxField* pField) {
+    mpArms[1]->SetColliderKind(1);
+    mpArms[0]->SetColliderKind(1);
+    unkE0->SetColliderKind(0);
+    pField->CollideBoxer(this);
+}
+
+void RPBoxBoxer::CollideSelf() {
+    unkE0->SetColliderKind(0);
+    RPUtlCollider* pHeadCollider = unkE0->mpCollider;
+    mpArms[1]->SetColliderKind(1);
+    mpArms[0]->SetColliderKind(1);
+
+    if (mpAvoid->mStateMgr.GetState() == RPBoxAvoid::EState_Avoid &&
+        RPUtlCollider::Collide(pHeadCollider, mpAvoid->mpCollider, 0.0f) !=
+            1) {
+        mpAvoid->mStateMgr.ChangeState(RPBoxAvoid::EState_3);
+    }
+
+    if (0.0f == unk3CC) {
+        RPUtlCollider::Collide(mpArms[1]->mpCollider, mpArms[0]->mpCollider,
+                               0.5f);
+    }
+    mpLegs[1]->mpRigid->Collide(mpLegs[0]->mpRigid, 0.5f);
+
+    for (int i = 0; i < 2; i++) {
+        RPUtlCollider* pCollider = mpArms[i]->mpCollider;
+        unkE4->mpRigid->Collide(pCollider, 0.0f);
+        RPUtlCollider::Collide(pHeadCollider, pCollider, 0.0f);
+        for (int j = 0; j < 2; j++) {
+            mpLegs[j]->mpRigid->Collide(pCollider, 0.0f);
+        }
+    }
+    for (int i = 0; i < 2; i++) {
+        unkE4->mpRigid->Collide(mpLegs[i]->mpRigid, 0.0f);
+        mpLegs[i]->mpRigid->Collide(pHeadCollider, 1.0f);
+    }
+
+    unkE0->SetColliderKind(1);
+    unkE4->mpRigid->Collide(unkE0->mpCollider, 0.0f);
+}
+
+f32 RPBoxBoxer::GetLegRatio() const {
+    return mpLegs[0]->GetRatio() * mpLegs[1]->GetRatio();
 }
 
 /******************************************************************************
