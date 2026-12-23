@@ -158,12 +158,13 @@ static inline f32 RandF(f32 max) {
 #define IS_CHANCE(value) (GetRate(value) > RPUtlRandom::getF32())
 
 static f32 GetSwayWidth(u8 width, u8 move, f32 scale = 1.0f) {
-    return scale * RPBoxLerp(width / 255.0f, 0.6f, 1.0f) *
-           RPBoxLerp(move / 255.0f, 0.1f, 0.8f);
+    f32 moveRate = GetRate(move);
+    f32 widthRate = GetRate(width);
+    return scale * RPBoxLerp(widthRate, 0.6f, 1.0f) *
+           RPBoxLerp(moveRate, 0.1f, 0.8f);
 }
-
 static f32 GetSwaySpeed(u8 speed, f32 scale = 1.0f) {
-    return scale * RPBoxLerp(speed / 255.0f, 0.02f, 0.08f);
+    return scale * RPBoxLerp(GetRate(speed), 0.02f, 0.08f);
 }
 
 /**
@@ -257,9 +258,14 @@ inline void RPBoxCtrlCpu::CalcSway() {
         0.5f *
         (NW4R_MATH_PI * nw4r::math::CosRad(NW4R_MATH_PI * mSwayPhase)));
 
-    mSway.x =
-        (value > 0.0f ? sCurveSway.Get(value) : -sCurveSway.Get(-value)) *
-        mSwayWidth;
+    if (value > 0.0f) {
+        value = sCurveSway.Get(value);
+    } else {
+        value = -value;
+        value = -sCurveSway.Get(value);
+    }
+    value *= mSwayWidth;
+    mSway.x = value;
     mSwayPhase = Wrap(mSwayPhase + mSwaySpeed * GetRandomScale() *
                                        RP_DEBUG_STUB_7::GetFrameStep());
     mSwayRatio = 1.0f;
@@ -269,9 +275,11 @@ inline void RPBoxCtrlCpu::CalcSway() {
  * @brief Picks the size and speed of the sway
  */
 inline void RPBoxCtrlCpu::StartSway() {
-    mSwayWidth =
-        GetSwayWidth(mStyle.swayWidth, mParam.move) * GetRandomScale();
-    mSwaySpeed = GetRandomSpeed(GetSwaySpeed(mParam.speed));
+    mSwayWidth = GetSwayWidth(mStyle.swayWidth, mParam.move) * GetRandomScale();
+    f32 change = RandF(0.2f);
+    f32 speed = GetSwaySpeed(mParam.speed);
+    f32 sign = GetRandomSign();
+    mSwaySpeed = sign * (speed * (1.0f + change - 0.1f));
 }
 
 /**
@@ -485,7 +493,7 @@ void RPBoxCtrlCpu::StateDodge(int step, f32 /* frame */, f32 stepFrame) {
             if (IS_CHANCE(mParam.move)) {
                 f32 sign = GetRandomSign();
                 mBaseLean.x =
-                    0.5f * (GetRate(mParam.counter) * sign) +
+                    0.5f * (mParam.counter / 255.0f * sign) +
                     GetLeanX(mpCtrl->mpBoxer);
                 mStepMgr.ChangeState(3);
             } else {
