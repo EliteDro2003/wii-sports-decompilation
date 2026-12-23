@@ -892,7 +892,7 @@ config.libs = [
         "progress_category": "sdk",  # str | List[str]
         "objects": [
             Object(NonMatching, "MSL/alloc.c"),
-            Object(NonMatching, "MSL/ansi_files.c"),
+            Object(Matching, "MSL/ansi_files.c"),
             Object(NonMatching, "MSL/ansi_fp.c"),
             Object(NonMatching, "MSL/arith.c"),
             Object(Matching, "MSL/buffer_io.c"),
