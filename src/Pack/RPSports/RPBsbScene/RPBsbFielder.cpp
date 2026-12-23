@@ -161,7 +161,7 @@ static inline void CalcModel(RPGrpModel* pModel,
 }
 
 static inline void Slerp(EGG::Matrix34f* pOut, EGG::Matrix34f& rFrom,
-                         EGG::Matrix34f& rTo, f32 t) {
+                         EGG::Matrix34f& rTo, const f32& t) {
     EGG::Matrix34f mtx;
     RPUtlMath::SlerpMtx(&mtx, rFrom, rTo, t);
     *pOut = mtx;
@@ -1049,8 +1049,6 @@ void RPBsbFielder::GetGloveBaseMtx(nw4r::math::MTX34* pOut) {
     SetColumn(pOut, 3, pos);
 }
 
-// NOTE: Two argument setups of the last Slerp come one instruction early.
-// Other ways to write the translation and the references did not change it.
 void RPBsbFielder::CalcGloveMtx(f32 step) {
     static f32 sGloveSpeed = 0.1f;
 
