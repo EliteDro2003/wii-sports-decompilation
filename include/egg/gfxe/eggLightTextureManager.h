@@ -92,7 +92,7 @@ private:
     const LightManager* mpLightManager; // at 0xC
     u32 mDrawFlags;                     // at 0x10
     u16 mLightObjNum;                   // at 0x14
-    LightObj** mppLightObjs;            // at 0x18
+    LightObject** mppLightObjs;            // at 0x18
 };
 
 } // namespace EGG
