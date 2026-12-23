@@ -275,7 +275,8 @@ BOOL RPGolSwing::Calc(RPSysCoreController* pController, f32* pRate) {
     return shot;
 }
 
-// NOTE: Does not match yet. The load order inside the ring and the registers of the range differ.
+// NOTE: Does not match yet. The load order inside the ring and the registers of
+// the range differ.
 void RPGolSwing::CalcSide(const EGG::CoreStatus* pStatus) {
     EGG::Vector3f accel = pStatus->getAccel();
     if (mIsLeft) {
@@ -350,8 +351,8 @@ BOOL RPGolSwing::CanAddress() const {
     return TRUE;
 }
 
-// NOTE: Does not match yet. The original copies mAngleRange for the last range, ours does not. Eleven
-// forms of the range helper were tried.
+// NOTE: Does not match yet. The original copies mAngleRange for the last range,
+// ours does not. Eleven forms of the range helper were tried.
 void RPGolSwing::CalcPosture(const RPGolVec3& rAccel) {
     RPGolVec3 dir;
     mAccelDiff = Abs(1.0f - RPGolUtlVec::Normalize(rAccel, &dir));
@@ -433,7 +434,8 @@ inline void RPGolSwing::CalcGaugeEnd() {
     }
 }
 
-// NOTE: Does not match yet. The registers of the angle and its difference are swapped.
+// NOTE: Does not match yet. The registers of the angle and its difference are
+// swapped.
 BOOL RPGolSwing::CalcStatus(const EGG::CoreStatus* pStatus, f32* pRate) {
     BOOL shot = FALSE;
     RPGolVec3 accel = pStatus->getAccel();
@@ -495,7 +497,8 @@ BOOL RPGolSwing::CalcStatus(const EGG::CoreStatus* pStatus, f32* pRate) {
     return shot;
 }
 
-// NOTE: Does not match yet. Registers after the clamp of mAngleSpeed and in the final blend differ.
+// NOTE: Does not match yet. Registers after the clamp of mAngleSpeed and in the
+// final blend differ.
 void RPGolSwing::CalcReady(f32* pRate) {
     u16 attr = GetPlayer()->mGroundAttr;
 
@@ -567,8 +570,8 @@ void RPGolSwing::CalcReady(f32* pRate) {
     CalcGaugeEnd();
 }
 
-// NOTE: Does not match yet. The original loads mSpeedMin and mSpeedMax later. Tried locals for each
-// argument and five forms of the biased range helper.
+// NOTE: Does not match yet. The original loads mSpeedMin and mSpeedMax later.
+// Tried locals for each argument and five forms of the biased range helper.
 void RPGolSwing::CheckShot(u16 attr) {
     if (!UpdateMax(&unkEC, Abs(mAngle))) {
         unkEC *= 0.99f;
@@ -617,8 +620,9 @@ static inline BOOL IsNearXZ(const RPGolVec3& rA, const RPGolVec3& rB,
     return diff.LenSq() < dist * dist;
 }
 
-// NOTE: Does not match yet. The original loads MAX_POWER into another register, and mRate and
-// mStartRate swap registers. Tried other range helpers and extra locals.
+// NOTE: Does not match yet. The original loads MAX_POWER into another register,
+// and mRate and mStartRate swap registers. Tried other range helpers and extra
+// locals.
 BOOL RPGolSwing::CalcShot(f32* pRate) {
     u16 attr = GetPlayer()->mGroundAttr;
     BOOL shot = FALSE;
@@ -727,8 +731,8 @@ static inline void StartRemoteSe(unsigned int id) {
     RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSeWithRemote(id, remote);
 }
 
-// NOTE: Does not match yet. Registers of the last gauge value and the load order of mGauge differ. All
-// forms of the range helper were tried.
+// NOTE: Does not match yet. Registers of the last gauge value and the load
+// order of mGauge differ. All forms of the range helper were tried.
 void RPGolSwing::CalcGauge() {
     f32 power = GetShotPower(FALSE);
     if (power > 1.0f) {
@@ -833,8 +837,9 @@ static inline f32 Split(const RPGolVec3& rVec, const RPGolVec3& rDir,
     return dot;
 }
 
-// NOTE: Does not match yet. The original keeps the addresses of the four filters in registers.
-// References, pointers and an inline with pointer arguments all fold them.
+// NOTE: Does not match yet. The original keeps the addresses of the four
+// filters in registers. References, pointers and an inline with pointer
+// arguments all fold them.
 void RPGolSwing::CalcAccel(const RPGolVec3& rAccel) {
     f32& rPrevLen = unkB0;
     f32& rUp = unkB4;
@@ -1021,7 +1026,8 @@ static inline void MakeQuad(EGG::Screen* pScreen, nw4r::math::MTX34* pMtx,
                                    nw4r::math::FAbs(y1 - y0));
 }
 
-// NOTE: Does not match yet. One instruction is missing, and the registers differ because of it.
+// NOTE: Does not match yet. One instruction is missing, and the registers
+// differ because of it.
 void RPGolSwing::MakeGauge(nw4r::math::MTX34* pBars, nw4r::math::MTX34* pFrame,
                            nw4r::math::MTX34* pOver,
                            nw4r::math::MTX34* pFill) {
