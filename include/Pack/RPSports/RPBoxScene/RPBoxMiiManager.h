@@ -12,6 +12,7 @@ class RPGrpModel;
 class RPGrpModelRecord;
 class RPSysKokeshi;
 class RPSysKokeshiIcon;
+class RPSysMiddleDB;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -23,10 +24,17 @@ class RPBoxMiiManager : public RP_DEBUG_STUB_6 {
 public:
     //! Number of characters
     static const int ENTRY_MAX = 6;
+    //! CPU opponent of a single player
+    static const int ENTRY_OPPONENT = 4;
     //! Character of the trainer
     static const int ENTRY_TRAINER = 5;
     //! CPU character who is the champion
     static const int CPU_CHAMPION = 24;
+
+    enum {
+        EFlag_Player = 1 << 0, //!< The Mii of a player
+        EFlag_Used = 1 << 1,   //!< Has models and an icon
+    };
 
     /**
      * @brief One character
@@ -34,7 +42,7 @@ public:
     struct Entry {
         RPSysKokeshi* pKokeshi;  // at 0x0
         RPSysKokeshiIcon* pIcon; // at 0x4
-        u32 flags;               // at 0x8, bit 0: the Mii of a player
+        u32 flags;               // at 0x8
         s16 cpu;                 // at 0xC, see GetCpu
     };
 
@@ -42,8 +50,17 @@ public:
     RPBoxMiiManager();
     // Implicit destructor, at 0x8
 
-    virtual void VF_0xC();  // at 0xC
+    /**
+     * @brief Chooses the characters and creates their models and icons
+     */
+    virtual void VF_0xC(); // at 0xC
+    /**
+     * @brief Loads the models and the animations
+     */
     virtual void VF_0x10(); // at 0x10
+    /**
+     * @brief Clears the records of the bodies
+     */
     virtual void VF_0x14(); // at 0x14
 
     /**
@@ -98,12 +115,12 @@ public:
     }
 
 public:
-    int unk10;                     // at 0x10
+    RPSysMiddleDB* mpMiddleDB;     // at 0x10, Miis of the CPU characters
     Entry mEntries[ENTRY_MAX];     // at 0x14
     RPGrpModelRecord* mpRecords[2]; // at 0x74, guess
     u8 unk7C;                      // at 0x7C, next entry of mpRecords
-    f32 unk80; // at 0x80
-    int unk84; // at 0x84
+    f32 unk80; // at 0x80, skill of the opponent, from 0 to 1
+    s16 unk84; // at 0x84, Boxing number of the opponent, 0 is the best
 };
 
 //! @}
