@@ -347,6 +347,10 @@ void ParticleManager::Calc() {
                         &pIt->mParameter.mColor[COLOR_LAYER_1][COLOR_IDX_SEC].r;
                     break;
                 }
+
+                default: {
+                    continue;
+                }
                 }
 
                 AnimCurveExecuteU8(pPtclTrack, pTarget, tick, seed, life);
