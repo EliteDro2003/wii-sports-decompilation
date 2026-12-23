@@ -10,6 +10,8 @@
 //! @{
 
 // Forward declarations
+class RPBsbBall;
+class RPBsbBatter;
 class RPBsbCameraData;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
@@ -36,8 +38,18 @@ public:
     // TODO: The virtual functions from 0x58 on are pairs of state functions.
     // They are not named yet.
 
-private:
-    char UNK_0x40[0x3B4 - 0x40];
+    void SetMode(int mode);
+
+public:
+    char UNK_0x40[0x204 - 0x40];
+    int mMode;                 // at 0x204
+    char UNK_0x208[0x20D - 0x208];
+    bool unk20D;               // at 0x20D
+    bool unk20E;               // at 0x20E
+    char UNK_0x20F[0x270 - 0x20F];
+    RPBsbBall* mpBall;         // at 0x270
+    RPBsbBatter* mpBatter;     // at 0x274
+    char UNK_0x278[0x3B4 - 0x278];
 };
 
 //! @}
