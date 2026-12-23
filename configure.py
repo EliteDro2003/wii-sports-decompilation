@@ -1163,7 +1163,8 @@ config.libs = [
             Object(Matching, "revolution/VF/pf_path.c"),
             Object(Matching, "revolution/VF/pf_sector.c"),
             Object(Matching, "revolution/VF/pf_volume.c"),
-            Object(NonMatching, "revolution/VF/pf_cp932.c"),
+            # Only the older compiler gives this file's instruction order
+            Object(Matching, "revolution/VF/pf_cp932.c", mw_version="GC/3.0a5"),
             Object(Matching, "revolution/VF/pf_api_util.c"),
             Object(Matching, "revolution/VF/pf_attach.c"),
             Object(Matching, "revolution/VF/pf_detach.c"),
