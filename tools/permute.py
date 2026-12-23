@@ -681,26 +681,28 @@ class Changer:
         var = ("atom", name)
         decl = ("decl", kind, name, "", "=", e)
         yield self.set(path, b[:i] + (decl, put(b[i], p, var)) + b[i + 1:])
-        reads = self.scope.effects(e)[0]
-        # All later uses, until something changes the value.
-        rest = list(b[i:])
         swap = lambda n: var if n == e else None
-        count = 0
-        for j, s in enumerate(rest):
-            writes = self.scope.effects(s)[1]
-            hit = self.scope.clash(writes, reads)
-            if hit and s[0] not in ("expr", "decl"):
-                break
-            if hit and s[0] == "expr" and s[1][0] == "assign":
-                new = ("expr", s[1][:3] + (ct.transform(s[1][3], swap),))
-            else:
-                new = ct.transform(s, swap)
-            count += new != s
-            rest[j] = new
-            if hit:
-                break
-        if count and tuple(rest) != b[i:] and put(b[i], p, var) != rest[0] or count > 1:
-            yield self.set(path, b[:i] + (decl,) + tuple(rest))
+
+        def everywhere() -> Optional[Node]:
+            """All later uses, until something changes the value."""
+            reads = self.scope.effects(e)[0]
+            rest = list(b[i:])
+            count = 0
+            for j, s in enumerate(rest):
+                hit = self.scope.clash(self.scope.effects(s)[1], reads)
+                if hit and s[0] not in ("expr", "decl"):
+                    break
+                if hit and s[0] == "expr" and s[1][0] == "assign":
+                    rest[j] = ("expr", s[1][:3] + (ct.transform(s[1][3], swap),))
+                else:
+                    rest[j] = ct.transform(s, swap)
+                count += rest[j] != s
+                if hit:
+                    break
+            if count > 1 or count and put(b[i], p, var) != rest[0]:
+                return put(self.tree, path, b[:i] + (decl,) + tuple(rest))
+            return None
+        yield everywhere
         if e[0] in ("member", "index"):  # a reference or a pointer to it
             ref = ("decl", kind + " &", name, "", "=", e)
             pointer = ("decl", kind + " *", name, "", "=", ("un", "&", e))
@@ -710,8 +712,8 @@ class Changer:
                 if n[0] == "member" and n[1] == "." and n[2] == e:
                     return ("member", "->", var, n[3])
                 return deref if n == e else None
-            yield self.set(path, b[:i] + (ref,) + tuple(ct.transform(s, swap) for s in b[i:]))
-            yield self.set(path, b[:i] + (pointer,) + tuple(ct.transform(s, through) for s in b[i:]))
+            yield lambda: put(self.tree, path, b[:i] + (ref,) + tuple(ct.transform(s, swap) for s in b[i:]))
+            yield lambda: put(self.tree, path, b[:i] + (pointer,) + tuple(ct.transform(s, through) for s in b[i:]))
 
     def do_inline(self) -> Iterator[Site]:
         """A local that is set once, put back where it is used."""
