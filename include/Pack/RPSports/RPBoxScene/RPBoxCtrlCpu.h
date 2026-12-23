@@ -45,36 +45,6 @@ struct RPBoxCpuParam {
     u8 dodge;      // at 0x10, moves when it is in action 13
     u8 unk11;      // at 0x11
     u8 motionTime; // at 0x12, length of the arm motions
-
-    void SetAttack(u8 attack_, u8 move_, u8 guardWidth_, u8 reaction_,
-                   u8 power_) {
-        attack = attack_;
-        move = move_;
-        guardWidth = guardWidth_;
-        reaction = reaction_;
-        power = power_;
-    }
-    void SetStart(u8 near_, u8 far_, u8 mainHand_, u8 again_, u8 combo_) {
-        startNear = near_;
-        startFar = far_;
-        mainHand = mainHand_;
-        again = again_;
-        combo = combo_;
-    }
-    void SetSpeed(u8 attackSpeed_, u8 closeA_, u8 counter_, u8 speed_,
-                  u8 speedY_, u8 shift_) {
-        attackSpeed = attackSpeed_;
-        closeA = closeA_;
-        counter = counter_;
-        speed = speed_;
-        speedY = speedY_;
-        shift = shift_;
-    }
-    void SetOther(u8 dodge_, u8 unk11_, u8 motionTime_) {
-        dodge = dodge_;
-        unk11 = unk11_;
-        motionTime = motionTime_;
-    }
 };
 
 /**

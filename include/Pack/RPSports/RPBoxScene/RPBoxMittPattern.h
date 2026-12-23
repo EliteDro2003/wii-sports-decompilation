@@ -93,6 +93,13 @@ public:
                mStateMgr.GetNextState() == EState_Stop;
     }
 
+    RPBoxMitt& GetMitt(u8 side) {
+        return mMitts[side];
+    }
+    BOOL IsReady(u8 side) const {
+        return mMitts[side].IsReady();
+    }
+
 private:
     /**
      * @brief Picks the places and times of the mitts

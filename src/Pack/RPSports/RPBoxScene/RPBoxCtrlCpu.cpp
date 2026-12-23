@@ -149,6 +149,17 @@ static inline f32 GetGuardRatioNeg(f32 phase) {
                          0.0f, 1.0f);
 }
 
+static inline bool IsLeftHand(const RPBoxBoxer* pBoxer) {
+    return pBoxer->mModeFlags & RPBoxBoxer::EFlag_LeftHand;
+}
+/**
+ * @brief Tests whether the right hand of a boxer is used more
+ * @details Not RPBoxBoxer::GetMainSide, which gives other instructions.
+ */
+static inline bool IsRightHand(const RPBoxBoxer* pBoxer) {
+    return IsLeftHand(pBoxer) ^ 1;
+}
+
 /**
  * @brief Gets a random sign
  */
@@ -280,13 +291,25 @@ inline bool RPBoxCtrlCpu::IsInReach() const {
 void BlendParam(RPBoxCpuParam* pOut, const RPBoxCpuParam* pFrom,
                 const RPBoxCpuParam* pTo, f32 ratio) {
 #define BLEND(x) RPBoxLerp(ratio, pFrom->x, pTo->x)
-    pOut->SetAttack(BLEND(attack), BLEND(move), BLEND(guardWidth),
-                    BLEND(reaction), BLEND(power));
-    pOut->SetStart(BLEND(startNear), BLEND(startFar), BLEND(mainHand),
-                   BLEND(again), BLEND(combo));
-    pOut->SetSpeed(BLEND(attackSpeed), BLEND(closeA), BLEND(counter),
-                   BLEND(speed), BLEND(speedY), BLEND(shift));
-    pOut->SetOther(BLEND(dodge), BLEND(unk11), BLEND(motionTime));
+    pOut->attack = BLEND(attack);
+    pOut->move = BLEND(move);
+    pOut->guardWidth = BLEND(guardWidth);
+    pOut->reaction = BLEND(reaction);
+    pOut->power = BLEND(power);
+    pOut->startNear = BLEND(startNear);
+    pOut->startFar = BLEND(startFar);
+    pOut->mainHand = BLEND(mainHand);
+    pOut->again = BLEND(again);
+    pOut->combo = BLEND(combo);
+    pOut->attackSpeed = BLEND(attackSpeed);
+    pOut->closeA = BLEND(closeA);
+    pOut->counter = BLEND(counter);
+    pOut->speed = BLEND(speed);
+    pOut->speedY = BLEND(speedY);
+    pOut->shift = BLEND(shift);
+    pOut->dodge = BLEND(dodge);
+    pOut->unk11 = BLEND(unk11);
+    pOut->motionTime = BLEND(motionTime);
 #undef BLEND
 }
 
@@ -332,6 +355,9 @@ void RPBoxCtrlCpu::MotionNone(f32 /* frame */, f32 /* ratio */) {
     }
 }
 
+static inline f32 LerpSpeed(int speed, f32 from, f32 to) {
+    return from * (1.0f - speed / 255.0f) + to * (speed / 255.0f);
+}
 void RPBoxCtrlCpu::MoveY(int speed, f32 target, BOOL unused) {
     if (nw4r::math::FAbs(speed) > 255.0f) {
         speed = 255.0f * GetSign(speed);
@@ -340,20 +366,20 @@ void RPBoxCtrlCpu::MoveY(int speed, f32 target, BOOL unused) {
     f32 lean = GetLeanY(mpCtrl->mpBoxer);
 
     if (speed >= 0) {
-        f32 ratio = 0.2f * (1.0f - speed / 255.0f) + 1.2f * (speed / 255.0f);
+        f32 ratio = LerpSpeed(speed, 0.2f, 1.2f);
         if (ratio > 1.0f) {
             ratio = 1.0f;
         }
 
-        f32 move = ratio * (target - lean);
-        if (move < -1.0f) {
-            move = -1.0f;
-        } else if (move > 1.0f) {
-            move = 1.0f;
+        target = ratio * (target - lean);
+        if (target < -1.0f) {
+            target = -1.0f;
+        } else if (target > 1.0f) {
+            target = 1.0f;
         }
-        mMove.y = move;
+        mMove.y = target;
 
-        f32 next = lean - move;
+        f32 next = lean - target;
         if (next < -0.6f) {
             next = -0.6f;
         }
@@ -377,21 +403,19 @@ void RPBoxCtrlCpu::MoveX(int speed, f32 target, BOOL unused) {
     f32 lean = GetLeanX(mpCtrl->mpBoxer);
 
     if (speed >= 0) {
-        f32 ratio = RPBoxLerp(nw4r::math::FAbs(target), 0.2f, 1.2f) *
-                        (1.0f - speed / 255.0f) +
-                    1.2f * (speed / 255.0f);
+        f32 ratio = LerpSpeed(speed, RPBoxLerp(nw4r::math::FAbs(target), 0.2f, 1.2f), 1.2f);
         if (ratio > 1.0f) {
             ratio = 1.0f;
         }
 
-        f32 move = ratio * (target - lean);
-        if (move < -1.0f) {
-            move = -1.0f;
-        } else if (move > 1.0f) {
-            move = 1.0f;
+        target = ratio * (target - lean);
+        if (target < -1.0f) {
+            target = -1.0f;
+        } else if (target > 1.0f) {
+            target = 1.0f;
         }
-        mMove.x = move;
-        mLean.x = lean + move;
+        mMove.x = target;
+        mLean.x = lean + target;
     } else {
         f32 rate = RPBoxLerp(nw4r::math::FAbs(speed) / 255.0f, 0.3f, 0.5f);
         f32 diff = mAwayLean.x - target;
@@ -417,7 +441,7 @@ void RPBoxCtrlCpu::StateIdle(int /* step */, f32 /* frame */, f32 stepFrame) {
           RPBoxDirector::EStatus_5) &&
         mMotionMgr.GetState() == EMotion_None &&
         RPUtlRandom::getF32() < 0.005f) {
-        int hand = mpCtrl->mpBoxer->GetMainSide();
+        int hand = IsRightHand(mpCtrl->mpBoxer);
         if (!IsChance(mParam.mainHand)) {
             hand = !hand;
         }
@@ -561,7 +585,7 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     case 1: {
         if (0.0f == stepFrame) {
             if (mPunchCount == 0) {
-                int hand = mpCtrl->mpBoxer->GetMainSide();
+                int hand = IsRightHand(mpCtrl->mpBoxer);
                 if (!IsChance(mParam.mainHand)) {
                     hand = !hand;
                 }
@@ -848,22 +872,24 @@ void RPBoxCtrlCpu::Think() {
 }
 
 void RPBoxCtrlCpu::SetupParam() {
-    mStyle.rhythm = STYLES[mBoxId].rhythm;
-    mStyle.swayWidth = STYLES[mBoxId].swayWidth;
-    mStyle.step = STYLES[mBoxId].step;
+    mStyle = STYLES[mBoxId];
 
-    if (mLevel < 0.1f) {
+    f32 level1 = 0.1f;
+    f32 level2 = 1.0f / 3.0f;
+    f32 level3 = 2.0f / 3.0f;
+
+    if (mLevel < level1) {
         BlendParam(&mParam, &PARAMS[0], &PARAMS[1],
-                   RPBoxGetRatio(mLevel, 0.0f, 0.1f));
-    } else if (mLevel < 1.0f / 3.0f) {
+                   RPBoxGetRatio(mLevel, 0.0f, level1));
+    } else if (mLevel < level2) {
         BlendParam(&mParam, &PARAMS[1], &PARAMS[2],
-                   RPBoxGetRatio(mLevel, 0.1f, 1.0f / 3.0f));
-    } else if (mLevel < 2.0f / 3.0f) {
+                   RPBoxGetRatio(mLevel, level1, level2));
+    } else if (mLevel < level3) {
         BlendParam(&mParam, &PARAMS[2], &PARAMS[3],
-                   RPBoxGetRatio(mLevel, 1.0f / 3.0f, 2.0f / 3.0f));
+                   RPBoxGetRatio(mLevel, level2, level3));
     } else if (mLevel < 1.0f) {
         BlendParam(&mParam, &PARAMS[3], &PARAMS[4],
-                   RPBoxGetRatio(mLevel, 2.0f / 3.0f, 1.0f));
+                   RPBoxGetRatio(mLevel, level3, 1.0f));
     } else {
         BlendParam(&mParam, &PARAMS[5], &PARAMS[5], 0.0f);
     }
@@ -877,16 +903,24 @@ void RPBoxCtrlCpu::StartMitt() {
     mpMittPattern->mStateMgr.ChangeState(RPBoxMittPattern::EState_Hold);
 }
 
+/**
+ * @brief Points a glove at a mitt
+ */
+static inline void SetTilt(RPBoxArmInput* pInput, const nw4r::math::VEC3& rPos) {
+    pInput->tilt.x = rPos.x;
+    pInput->tilt.y = rPos.y;
+    pInput->tilt.z = rPos.y;
+}
 void RPBoxCtrlCpu::CalcMitt() {
-    for (u8 i = 0; i < HAND_MAX; i++) {
+    for (int i = 0; i < HAND_MAX; i++) {
         RPBoxArm* pArm = mpCtrl->mpBoxer->GetArm(i);
 
         if (pArm->IsFlag2(1 << 24)) {
-            if (mpMittPattern->mMitts[i].IsReady() &&
+            if (mpMittPattern->IsReady(i) &&
                 !mpMittPattern->IsStop()) {
                 mpCtrl->unk4 += RPBoxMittPattern::sHitScore;
             }
-            mpMittPattern->mMitts[i].mFlags |=
+            mpMittPattern->GetMitt(i).mFlags |=
                 RPBoxMitt::EFlag_Close | RPBoxMitt::EFlag_Hit;
         } else if (pArm->IsFlag2(1 << 25)) {
             if (!mpMittPattern->IsStop()) {
@@ -911,11 +945,8 @@ void RPBoxCtrlCpu::CalcMitt() {
     mpMittPattern->Calc(mpCtrl->mScore);
 
     for (int i = 0; i < HAND_MAX; i++) {
-        mpInputs[i].tilt.x = mpMittPattern->mMitts[i].mPos.x;
-        mpInputs[i].tilt.y = mpMittPattern->mMitts[i].mPos.y;
-        mpInputs[i].tilt.z = mpMittPattern->mMitts[i].mPos.y;
-
-        if (mpMittPattern->mMitts[i].IsReady()) {
+        SetTilt(&mpInputs[i], mpMittPattern->GetMitt(i).mPos);
+        if (mpMittPattern->IsReady(i)) {
             mpInputs[i].flags |= RPBoxArmInput::EFlag_Special;
         }
     }
@@ -949,7 +980,7 @@ void RPBoxCtrlCpu::Calc() {
     }
 
     f32 guard = GetGuardRatio(mGuardPhase);
-    mGuardTilt[mpCtrl->mpBoxer->GetMainSide()].y += -0.05f * guard;
+    mGuardTilt[IsRightHand(mpCtrl->mpBoxer)].y += -0.05f * guard;
 
     mGuardSpeed = mGuardSpeed * 0.99f + 0.00005f;
     mGuardPhase = Wrap(mGuardPhase + mGuardSpeed);
@@ -1084,10 +1115,10 @@ void RPBoxCtrlCpu::Restart() {
         unk138[i] = RPUtlDohMath::VEC2_ZERO;
     }
 
+    mPunchHand = mMotionHand = IsRightHand(mpCtrl->mpBoxer);
     mGuardSpeed = 0.005f;
     mGuardPhase = 0.0f;
     mActiveRatio = 0.0f;
-    mPunchHand = mMotionHand = mpCtrl->mpBoxer->GetMainSide();
     mSwayRatio = 0.0f;
 
     SetupParam();
