@@ -881,7 +881,8 @@ void RPSportsLytTrainingResult::SetFaceColor() {
  * @brief Fills in the text boxes from the text table
  */
 void RPSportsLytTrainingResult::SetupTexts() {
-    int sport = RPSportsBaseScene::GetInstance()->GetSport();
+    RPSportsBaseScene::ESport sport =
+        RPSportsBaseScene::GetInstance()->GetSport();
     int game = RPSportsStaticMem::instance()->mUnkC;
     RPSportsPlayer* pPlayer = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1);
     int singular = 0;

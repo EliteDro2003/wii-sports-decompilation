@@ -316,11 +316,12 @@ f32 RPSportsLytVsPlayer::SetLevel() {
     if (num == 2) {
         levelR = pMgr->GetPlayer(1)->GetSkillLevel(0);
     } else {
-        // TODO: The original keeps the maximum in r0 and loads the
-        // scene field into r3; this gives r4 and r0. Six instructions differ.
-        int max = 1500;
-        if (RPSportsBaseScene::GetInstance()->GetSport() == 0) {
+        int max;
+        if (RPSportsBaseScene::GetInstance()->GetSport() ==
+            RPSportsBaseScene::ESport_Bsb) {
             max = 1200;
+        } else {
+            max = 1500;
         }
 
         if (levelL > max) {

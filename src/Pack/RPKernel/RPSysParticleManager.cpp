@@ -88,6 +88,9 @@ void RPSysParticleManager::SetParticleLife(u16 life) {
  *
  * @param rSize New size
  */
+// TODO: The original loads both sizes after the flags are stored, y first. Here
+// the scheduler moves the loads up. Tried: member copies in every order, locals,
+// inline setters, array access, casts and separate blocks.
 void RPSysParticleManager::SetParticleSize(const nw4r::math::VEC2& rSize) {
     mModifyFlags |= EFlag_ModifySize;
     mModifySize = rSize;

@@ -3,8 +3,10 @@
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-// TODO: TestPrism (94.6%) and Collide (97.6%) differ only in float registers
-// and scheduling.
+// TODO: Collide (97.6%) differs only in float registers and scheduling. Tried:
+// extents in locals (z, y, x order leaves 6 lines besides registers), Sub, Gap
+// and Dot helpers that write through a pointer, and pointer locals or a separate
+// scale for the sphere against sphere push.
 
 /**
  * @brief Object that holds a KCL collision model
@@ -20,6 +22,11 @@ nw4r::math::VEC3 lbl_804A4868[2] = {nw4r::math::VEC3(), nw4r::math::VEC3()};
 static inline f32 Dot(const nw4r::math::VEC3* pA,
                       const nw4r::math::VEC3* pB) {
     return pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
+}
+
+static inline void Dot(f32* pOut, const nw4r::math::VEC3* pA,
+                       const nw4r::math::VEC3* pB) {
+    *pOut = pA->x * pB->x + pA->y * pB->y + pA->z * pB->z;
 }
 
 static inline void SwapPush() {
@@ -39,35 +46,39 @@ static inline void SwapPush() {
  * @param[out] ppNormal Face normal
  * @return Whether the sphere touches the prism
  */
-static int TestPrism(RPUtlKclHeader* pKcl, RPUtlKclPrism* pPrism,
-                     const nw4r::math::VEC3* pCenter, f32 radius,
+static int TestPrism(const RPUtlKclHeader* pKcl, RPUtlKclPrism* pPrism,
+                     nw4r::math::VEC3* pCenter, f32 radius,
                      f32* pDepth, nw4r::math::VEC3** ppNormal) {
     f32 r2 = radius * radius;
     nw4r::math::VEC3* pPos = &pKcl->pPositions[pPrism->posIndex];
-    nw4r::math::VEC3 d(pCenter->x - pPos->x, pCenter->y - pPos->y, pCenter->z - pPos->z);
+    nw4r::math::VEC3 d;
+    d.x = pCenter->x - pPos->x;
+    d.y = pCenter->y - pPos->y;
+    d.z = pCenter->z - pPos->z;
     f32 dist[4];
     nw4r::math::VEC3* pNormals = pKcl->pNormals;
 
     nw4r::math::VEC3* pN0 = &pNormals[pPrism->edge0];
-    dist[1] = Dot(&d, pN0);
+    Dot(&dist[1], &d, pN0);
     if (dist[1] >= radius) {
         return 0;
     }
 
     nw4r::math::VEC3* pN1 = &pNormals[pPrism->edge1];
-    dist[2] = Dot(&d, pN1);
+    Dot(&dist[2], &d, pN1);
     if (dist[2] >= radius) {
         return 0;
     }
 
     nw4r::math::VEC3* pN2 = &pNormals[pPrism->edge2];
-    dist[3] = Dot(&d, pN2) - pPrism->height;
+    Dot(&dist[3], &d, pN2);
+    dist[3] -= pPrism->height;
     if (dist[3] >= radius) {
         return 0;
     }
 
     nw4r::math::VEC3* pFace = &pNormals[pPrism->faceIndex];
-    dist[0] = Dot(&d, pFace);
+    Dot(&dist[0], &d, pFace);
 
     f32 depth = radius - dist[0];
     if (depth < 0.0f || depth > pKcl->thickness) {

@@ -221,6 +221,10 @@ void RPUtlDirMath::FromMtx(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     pDir->z.z = rMtx._22;
 }
 
+// TODO: Does not match. The original loads all twelve components before the first
+// product, so it needs f29-f31, and its 3.0f constant comes before 2.0f. Tried:
+// every order of the weights, 2t written out or in a local, components in locals,
+// vector operators and running sums.
 void RPUtlDirMath::Hermite(nw4r::math::VEC3* pOut,
                            const nw4r::math::VEC3& rP0,
                            const nw4r::math::VEC3& rP1,

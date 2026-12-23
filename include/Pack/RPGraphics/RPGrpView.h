@@ -358,6 +358,17 @@ public:
         mFlags |= EFlag_FillBufferTexture;
     }
 
+    // NOTE: Names are guesses (RPBoxScene).
+    void DisableSysDraw() {
+        mFlags &= ~EFlag_SysDraw;
+    }
+    void EnableCaptureEfb() {
+        mFlags |= EFlag_CaptureEfb;
+    }
+    void DisableDrawEffect() {
+        mFlags &= ~EFlag_DrawEffect;
+    }
+
     // NOTE: Names below are guesses (RPGrpRenderer).
 
     /**

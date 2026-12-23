@@ -48,17 +48,6 @@ static inline f32 LerpT(f32 t, f32 a, f32 b) {
     return a * (1.0f - t) + b * t;
 }
 
-static inline bool IsEntryVisible(const RPUtlDohGraphSun::Entry* pEntry,
-                                  u8 viewID) {
-    bool visible = false;
-
-    if (pEntry->viewID == viewID && pEntry->enable) {
-        visible = true;
-    }
-
-    return visible;
-}
-
 RPUtlDohGraphSun::RPUtlDohGraphSun(u8 viewNum)
     : mViewNum(viewNum), mpEntries(NULL) {
     mSunSize = 250.0f;
@@ -287,14 +276,14 @@ static inline f32 Lerp(f32 a, f32 b, f32 t) {
 }
 
 void RPUtlDohGraphSun::Draw() {
-    // TODO: The entry pointer (r4) and visible (r5) swap registers
     if (RPGrpRenderer::GetDrawPass() == 2) {
         u8 viewID = RPGrpRenderer::GetCurrentViewID();
 
         for (int i = 0; i < mViewNum; i++) {
             Entry* pEntry = &mpEntries[i];
-            bool visible = IsEntryVisible(pEntry, viewID);
-            pEntry->pSunModel->SetVisible(visible);
+            bool visible =
+                pEntry->viewID == viewID && mpEntries[i].enable;
+            mpEntries[i].pSunModel->SetVisible(visible);
             mpEntries[i].pLensModel->SetVisible(visible);
         }
     } else if (RPGrpRenderer::GetDrawPass() == 4) {
@@ -326,8 +315,8 @@ void RPUtlDohGraphSun::CalcVisibility() {
 
             for (int j = 0; j < num; j++) {
                 f32 s, c;
-                nw4r::math::SinCosRad(&s, &c,
-                                      3.1415927f * (2.0f * j) / num);
+                f32 rad = 3.1415927f * (2.0f * j) / num;
+                nw4r::math::SinCosRad(&s, &c, rad);
 
                 bool inside = false;
                 f32 x = radius * c + pEntry->screenPos.x;

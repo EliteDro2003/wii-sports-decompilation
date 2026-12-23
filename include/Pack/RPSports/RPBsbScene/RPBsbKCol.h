@@ -2,6 +2,8 @@
 #define RP_SPORTS_BSB_KCOL_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPUtility/RPUtlVec.h>
+
 #include <nw4r/math.h>
 
 //! @addtogroup rp_bsb
@@ -24,9 +26,8 @@ public:
      */
     struct Result {
         Result() : ignoreAttribute(13), unk14(true), unk15(false) {}
-        ~Result() {}
 
-        nw4r::math::VEC3 push; // at 0x0, vector out of the collision model
+        RPUtlVec3 push;        // at 0x0, vector out of the collision model
         u32 attribute;         // at 0xC, attribute of the nearest prism
         u32 ignoreAttribute;   // at 0x10, attribute to skip
         bool unk14;            // at 0x14

@@ -231,19 +231,18 @@ bool RPUtlMath::ClampComponent(nw4r::math::VEC3* pVec, int axis, int sign,
     return clamped;
 }
 
-void RPUtlMath::MultVec(nw4r::math::VEC3* pOut, const nw4r::math::MTX34& rMtx,
-                        const nw4r::math::VEC3& rVec) {
-    PSMTXMultVec(rMtx, rVec, *pOut);
+RPUtlVec3 RPUtlMath::MultVec(const nw4r::math::MTX34& rMtx,
+                             const nw4r::math::VEC3& rVec) {
+    RPUtlVec3 out;
+    PSMTXMultVec(rMtx, rVec, out);
+    return out;
 }
 
-void RPUtlMath::GetColumn(nw4r::math::VEC3* pOut,
-                          const nw4r::math::MTX34& rMtx, int col) {
+RPUtlVec3 RPUtlMath::GetColumn(const nw4r::math::MTX34& rMtx, int col) {
     f32 z = rMtx.m[2][col];
     f32 y = rMtx.m[1][col];
     f32 x = rMtx.m[0][col];
-    pOut->x = x;
-    pOut->y = y;
-    pOut->z = z;
+    return RPUtlVec3(x, y, z);
 }
 
 int RPUtlMath::RandI(int max) {

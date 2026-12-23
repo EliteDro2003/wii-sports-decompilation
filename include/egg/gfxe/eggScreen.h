@@ -112,6 +112,14 @@ public:
         mFlags |= FLAG_DIRTY | FLAG_ALIGN_EFB_POS | FLAG_ALIGN_EFB_SIZE;
     }
 
+    // NOTE: Name is a guess (RPBoxScene).
+    void SetVpSizeAbsolute() {
+        if (!(mFlags & FLAG_VPSIZE_ABSOLUTE)) {
+            mFlags |= FLAG_DIRTY;
+        }
+        mFlags |= FLAG_VPSIZE_ABSOLUTE;
+    }
+
     static void SetTVMode(TVMode tvMode);
     static void SetTVModeDefault();
 

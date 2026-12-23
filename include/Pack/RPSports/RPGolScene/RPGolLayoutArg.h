@@ -63,6 +63,9 @@ public:
      */
     int SetShotDistance(f32 dist);
 
+    int GetPlayerNum() const {
+        return playerNum;
+    }
     int GetMode() const {
         return mMode;
     }

@@ -178,7 +178,9 @@ void RPSportsRimoconEntryMgr::Reset() {
 }
 
 // TODO: One register differs. The loop counter of ClearButtons (inlined through
-// CalcOpenPanel) should be in r30, not r29.
+// CalcOpenPanel) should be in r30, not r29. Tried: every loop form, the loop in
+// CalcOpenPanel or in a static inline helper, "inline" on each callee, and other
+// shapes for the loop of UpdateRemoteNum.
 
 /**
  * @brief Updates the current state

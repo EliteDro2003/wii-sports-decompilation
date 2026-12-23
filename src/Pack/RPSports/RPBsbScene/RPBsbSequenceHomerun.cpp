@@ -125,10 +125,10 @@ void RPBsbSequenceHomerun::LoadResource() {
     mpBall->LoadResource();
 
     for (int i = 0; i < cBatterNum; i++) {
-        mpBatters[i].VF_0x28();
+        mpBatters[i].Create();
     }
 
-    mpPitcher->VF_0x28();
+    mpPitcher->Create();
 
     mpHomerun2D->VF_0x10();
     mpSpeed->VF_0x10();
@@ -166,8 +166,8 @@ BOOL RPBsbSequenceHomerun::Update(f32 step) {
 void RPBsbSequenceHomerun::CalcView() {
     RPBsbSequenceBase::CalcView();
 
-    mpPitcher->VF_0x34();
-    mpBatter->VF_0x34();
+    mpPitcher->CalcFace();
+    mpBatter->CalcFace();
     mpJudge->CalcView();
     mpBall->CalcView();
 }
