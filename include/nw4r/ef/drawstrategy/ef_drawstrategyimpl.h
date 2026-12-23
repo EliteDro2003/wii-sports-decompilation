@@ -229,7 +229,7 @@ protected:
     }
 
     int GetNumDrawParticle(ParticleManager* pManager) {
-        return pManager->mActivityList.GetNumActive();
+        return pManager->mActivityList.mNumActive;
     }
 
     static Particle* GetElderParticle(ParticleManager* pManager,

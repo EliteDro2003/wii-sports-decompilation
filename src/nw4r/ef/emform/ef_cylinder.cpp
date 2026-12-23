@@ -5,6 +5,10 @@
 namespace nw4r {
 namespace ef {
 
+// Not matching: the original keeps the random seed of "dist" in a register
+// across the square root and uses it again for "angle", ours loads it again.
+// Tried: all spellings of the square root, a conditional expression, a helper
+// function, a reference to the random generator, and the order of the terms.
 void EmitterFormCylinder::EmissionSub(
     Emitter* pEmitter, ParticleManager* pManager, int count, u32 flags,
     f32* pParams, u16 life, f32 lifeRnd, const math::MTX34* pSpace, f32 sizeX,

@@ -210,21 +210,21 @@ nw4r/ef/drawstrategy/ef_drawstrategyimpl.cpp:
 nw4r/ef/drawstrategy/ef_drawbillboardstrategy.cpp:
 	.text       start:0x80023394 end:0x80025340
 	.data       start:0x80393FF0 end:0x80394010
-	.sdata      start:0x804BD3A0 end:0x804BD3C0
+	.sdata      start:0x804BD3A0 end:0x804BD3A8 align:32
 	.sdata2     start:0x804BFD88 end:0x804BFDB8
 
 nw4r/ef/drawstrategy/ef_drawdirectionalstrategy.cpp:
 	.text       start:0x80025340 end:0x80027444
 	.rodata     start:0x80375780 end:0x803757E0
 	.data       start:0x80394010 end:0x80394048
-	.sdata      start:0x804BD3C0 end:0x804BD3E0
+	.sdata      start:0x804BD3C0 end:0x804BD3C8 align:32
 	.sdata2     start:0x804BFDB8 end:0x804BFDE8
 
 nw4r/ef/drawstrategy/ef_drawfreestrategy.cpp:
 	.text       start:0x80027444 end:0x80027BD0
 	.rodata     start:0x803757E0 end:0x80375840
 	.data       start:0x80394048 end:0x80394060
-	.sdata      start:0x804BD3E0 end:0x804BD3E8
+	.sdata      start:0x804BD3E0 end:0x804BD3E8 align:32
 	.sdata2     start:0x804BFDE8 end:0x804BFE10
 
 nw4r/ef/drawstrategy/ef_drawlinestrategy.cpp:
