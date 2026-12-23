@@ -2492,7 +2492,7 @@ revolution/BTE/stack/btm/btm_acl.o:
 revolution/BTE/stack/btm/btm_dev.c:
 	.text       start:0x80116738 end:0x80116E04
 
-revolution/BTE/stack/btm/btm_devctl.o:
+revolution/BTE/stack/btm/btm_devctl.c:
 	.text       start:0x80116E04 end:0x8011878C
 	.data       start:0x803B1588 end:0x803B17E8
 	.sdata      start:0x804BD920 end:0x804BD938

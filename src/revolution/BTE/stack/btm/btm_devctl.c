@@ -3,6 +3,9 @@
  *  NOTICE OF CHANGES
  *  2025/03/13:
  *      - Restore old function signatures
+ *  2026/12/23:
+ *      - Restore the old setup sequence after a reset, with retries, and BTM_SendHciReset
+ *      - Restore the old vendor specific commands and callbacks, and commands with a buffer taken in advance
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -119,6 +122,14 @@ response message */
 #define BTM_SET_DEV_NAME_UPON_RESET TRUE
 #endif
 
+#ifdef REVOLUTION
+#define BTM_DEV_RETRY_TIMEOUT       1   /* seconds between two tries of a setup command (guessed name) */
+#define BTM_DEV_MAX_TRIES           5   /* tries before the device is reset again (guessed name) */
+#define BTM_DEV_DEF_PAGE_TIMEOUT    ((8192 * 625) / 1000)  /* in milliseconds (guessed name) */
+
+#define BTM_SCO_HOST_BUF_SIZE       30
+#endif
+
 /* host SCO buffer size */
 #ifndef BTM_SCO_HOST_BUF_SIZE
 #define BTM_SCO_HOST_BUF_SIZE       0xff
@@ -132,6 +143,10 @@ response message */
 /*              L O C A L    F U N C T I O N     P R O T O T Y P E S            */
 /********************************************************************************/
 static void btm_dev_reset (void);
+#ifdef REVOLUTION
+static void btm_get_hci_buf_size (void);
+static void btm_get_local_version (void);
+#endif
 static void btm_after_reset_hold_complete (void);
 static void btm_continue_reset (void);
 
@@ -151,13 +166,17 @@ void btm_dev_init (void)
 #endif
 
     /* Initialize nonzero defaults */
+#ifdef REVOLUTION
+    memcpy (btm_cb.devcb.dev_class, BTM_INIT_CLASS_OF_DEVICE, DEV_CLASS_LEN);
+    btm_cb.devcb.page_timeout = BTM_DEV_DEF_PAGE_TIMEOUT;
+#else
 #if (BTM_MAX_LOC_BD_NAME_LEN > 0)
     memset(btm_cb.cfg.bd_name, 0, sizeof(tBTM_LOC_BD_NAME));
 #if (BTM_USE_DEF_LOCAL_NAME == TRUE)
     BCM_STRNCPY_S(btm_cb.cfg.bd_name, sizeof(btm_cb.cfg.bd_name), BTM_DEF_LOCAL_NAME, BTM_MAX_LOC_BD_NAME_LEN);
 #endif
 #endif
-
+#endif
     btm_cb.devcb.reset_timer.param  = (TIMER_PARAM_TYPE)TT_DEV_RESET;
     btm_cb.devcb.rln_timer.param    = (TIMER_PARAM_TYPE)TT_DEV_RLN;
     btm_cb.devcb.rlinkp_timer.param = (TIMER_PARAM_TYPE)TT_DEV_RLNKP;
@@ -203,12 +222,19 @@ void btm_dev_init (void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_db_reset (void)
+#else
 static void btm_db_reset (void)
+#endif
 {
     tBTM_CMPL_CB    *p_cb;
     tBTM_STATUS      status = BTM_DEV_RESET;
 
     btm_inq_db_reset();
+#ifdef REVOLUTION
+    btm_discovery_db_reset();
+#endif
 
     if (btm_cb.devcb.p_rln_cmpl_cb)
     {
@@ -250,6 +276,7 @@ static void btm_db_reset (void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_dev_absent (void)
 {
     btm_cb.devcb.state = BTM_DEV_STATE_WAIT_RESET_CMPLT;
@@ -262,6 +289,7 @@ void btm_dev_absent (void)
 
     btu_stop_timer (&btm_cb.devcb.reset_timer);
 }
+#endif
 
 
 /*******************************************************************************
@@ -275,6 +303,45 @@ void btm_dev_absent (void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void BTM_DeviceReset (tBTM_CMPL_CB *p_cb)
+{
+    /* If device is already resetting, do not allow another */
+    if ((!btm_cb.devcb.p_reset_cmpl_cb) || (btm_cb.devcb.p_reset_cmpl_cb == p_cb))
+    {
+        /* Flush all ACL connections */
+        btm_acl_device_down();
+
+        /* Clear the callback, so application would not hang on reset */
+        btm_db_reset();
+
+        /* Save address of the completion routine, if provided */
+        btm_cb.devcb.p_reset_cmpl_cb = p_cb;
+
+        btm_dev_reset ();
+
+        /* If anyone wants device status notifications, give him one */
+        btm_report_device_status (BTM_DEV_STATUS_DOWN);
+    }
+}
+
+/* The function below has no source to compare with. It is derived from the code of the game. */
+void BTM_SendHciReset (tBTM_CMPL_CB *p_cb)
+{
+    /* If device is already resetting, do not allow another */
+    if ((!btm_cb.devcb.p_reset_cmpl_cb) || (btm_cb.devcb.p_reset_cmpl_cb == p_cb)
+     || (btm_cb.devcb.p_hci_reset_cmpl_cb == p_cb))
+    {
+        btm_acl_device_down();
+        btm_db_reset();
+
+        btm_cb.devcb.p_hci_reset_cmpl_cb = p_cb;
+
+        btm_dev_reset ();
+        btm_report_device_status (BTM_DEV_STATUS_DOWN);
+    }
+}
+#else
 void BTM_DeviceReset (tBTM_CMPL_CB *p_cb)
 {
     tBTM_STATUS status;
@@ -303,6 +370,7 @@ void BTM_DeviceReset (tBTM_CMPL_CB *p_cb)
         }
     }
 }
+#endif
 
 
 /*******************************************************************************
@@ -340,8 +408,10 @@ tBTM_STATUS BTM_SetAfhChannels (UINT8 first, UINT8 last)
         (!HCI_LMP_AFH_CLASS_MASTR_SUPPORTED(btm_cb.devcb.local_features)))
         return (BTM_MODE_UNSUPPORTED);
 
+#ifndef REVOLUTION
     if (!BTM_IsDeviceUp())
         return (BTM_WRONG_MODE);
+#endif
 
     if ((btm_cb.first_disabled_channel != first)
      || (btm_cb.last_disabled_channel  != last))
@@ -406,6 +476,19 @@ void BTM_ContinueReset (void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+static void btm_dev_reset (void)
+{
+    btm_cb.devcb.state = BTM_DEV_STATE_WAIT_RESET_CMPLT;
+    btm_cb.devcb.retry_count = BTM_DEV_MAX_TRIES;
+
+    /* Start reset timer.  When timer expires we will reset again */
+    btu_start_timer (&btm_cb.devcb.reset_timer, BTU_TTYPE_BTM_DEV_CTL,
+                     BTM_DEV_RESET_TIMEOUT);
+
+    btsnd_hcic_reset ();
+}
+#else
 static void btm_dev_reset (void)
 {
     btm_cb.devcb.state = BTM_DEV_STATE_WAIT_RESET_CMPLT;
@@ -420,6 +503,7 @@ static void btm_dev_reset (void)
                      BTM_DEV_RESET_TIMEOUT);
     btsnd_hcic_reset (LOCAL_BR_EDR_CONTROLLER_ID);
 }
+#endif
 
 
 /*******************************************************************************
@@ -431,6 +515,24 @@ static void btm_dev_reset (void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+static void btm_get_hci_buf_size (void)
+{
+    void *p_buf;
+
+    if (--btm_cb.devcb.retry_count == 0)
+    {
+        btm_dev_reset ();
+        return;
+    }
+
+    btu_start_timer (&btm_cb.devcb.reset_timer, BTU_TTYPE_BTM_DEV_CTL, BTM_DEV_RETRY_TIMEOUT);
+
+    /* Send a Read Buffer Size message to the Host Controller. */
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+        btsnd_hcic_read_buffer_size (p_buf);
+}
+#else
 void btm_get_hci_buf_size (void)
 {
 
@@ -440,6 +542,7 @@ void btm_get_hci_buf_size (void)
     btsnd_hcic_read_buffer_size ();
 
 }
+#endif
 #if BLE_INCLUDED == TRUE
 /*******************************************************************************
 **
@@ -485,6 +588,24 @@ void btm_get_ble_buffer_size(void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+static void btm_get_local_version (void)
+{
+    if (--btm_cb.devcb.retry_count == 0)
+    {
+        btm_dev_reset ();
+        return;
+    }
+
+    btu_start_timer (&btm_cb.devcb.reset_timer, BTU_TTYPE_BTM_DEV_CTL, BTM_DEV_RETRY_TIMEOUT);
+
+    /* Send a Read Local Version message to the Host Controller. */
+    btsnd_hcic_read_local_ver ();
+    btsnd_hcic_read_bd_addr ();
+
+    btm_pm_reset();
+}
+#else
 void btm_get_local_version (void)
 {
 
@@ -499,6 +620,7 @@ void btm_get_local_version (void)
 #endif
 
 }
+#endif
 
 /*******************************************************************************
 **
@@ -509,12 +631,27 @@ void btm_get_local_version (void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+static void btm_get_local_features (void)
+{
+    if (--btm_cb.devcb.retry_count == 0)
+    {
+        btm_dev_reset ();
+        return;
+    }
+
+    btu_start_timer (&btm_cb.devcb.reset_timer, BTU_TTYPE_BTM_DEV_CTL, BTM_DEV_RETRY_TIMEOUT);
+
+    btsnd_hcic_read_local_features ();
+}
+#else
 void btm_get_local_features (void)
 {
     btu_start_timer (&btm_cb.devcb.reset_timer, BTU_TTYPE_BTM_DEV_CTL, BTM_DEV_REPLY_TIMEOUT);
 
     btsnd_hcic_read_local_features ();
 }
+#endif
 
 /*******************************************************************************
 **
@@ -529,10 +666,35 @@ void btm_dev_timeout (TIMER_LIST_ENT  *p_tle)
 {
     TIMER_PARAM_TYPE timer_type = (TIMER_PARAM_TYPE)p_tle->param;
 
+#ifdef REVOLUTION
+    if (timer_type == (TIMER_PARAM_TYPE)TT_DEV_RESET)
+#else
     if ((timer_type & TT_DEV_RESET_MASK) == TT_DEV_RESET)
+#endif
     {
+#ifdef REVOLUTION
+        switch (btm_cb.devcb.state)
+        {
+        case BTM_DEV_STATE_WAIT_RESET_CMPLT:
+            btm_dev_reset();
+            break;
+
+        case BTM_DEV_STATE_WAIT_AFTER_RESET:
+            btm_after_reset_hold_complete();
+            break;
+
+        case BTM_DEV_STATE_READ_BUF_SIZE:
+            btm_get_hci_buf_size();
+            break;
+
+        case BTM_DEV_STATE_READ_VERSION:
+            btm_get_local_version();
+            break;
+        }
+#else
         /* Call device reset as long as there is timeout*/
         btm_dev_reset();
+#endif
     }
     else if (timer_type == (TIMER_PARAM_TYPE)TT_DEV_RLN)
     {
@@ -557,6 +719,40 @@ void btm_dev_timeout (TIMER_LIST_ENT  *p_tle)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_reset_complete (void)
+{
+    tBTM_CMPL_CB *p_cb = btm_cb.devcb.p_hci_reset_cmpl_cb;
+
+    BTM_TRACE_EVENT0 ("btm_reset_complete");
+
+    if (btm_cb.devcb.p_hci_reset_cmpl_cb)
+    {
+        p_cb = btm_cb.devcb.p_hci_reset_cmpl_cb;
+        btm_cb.devcb.p_hci_reset_cmpl_cb = NULL;
+        (*p_cb)((void *) NULL);
+        return;
+    }
+
+    /* Handle if btm initiated the reset */
+    if (btm_cb.devcb.state == BTM_DEV_STATE_WAIT_RESET_CMPLT)
+    {
+        /* Tell L2CAP that all connections are gone */
+        l2cu_device_reset ();
+
+        /* After the reset controller should restore all parameters to defaults. */
+        btm_cb.btm_inq_vars.inq_scan_window   = HCI_DEF_INQUIRYSCAN_WINDOW;
+        btm_cb.btm_inq_vars.inq_scan_period   = HCI_DEF_INQUIRYSCAN_INTERVAL;
+        btm_cb.btm_inq_vars.inq_scan_type     = HCI_DEF_SCAN_TYPE;
+
+        btm_cb.btm_inq_vars.page_scan_window  = HCI_DEF_PAGESCAN_WINDOW;
+        btm_cb.btm_inq_vars.page_scan_period  = HCI_DEF_PAGESCAN_INTERVAL;
+        btm_cb.btm_inq_vars.page_scan_type    = HCI_DEF_SCAN_TYPE;
+
+        btm_after_reset_hold_complete();
+    }
+}
+#else
 void btm_reset_complete (void)
 {
     int devinx;
@@ -608,6 +804,7 @@ void btm_reset_complete (void)
 #endif
     }
 }
+#endif
 
 /*******************************************************************************
 **
@@ -621,7 +818,11 @@ void btm_reset_complete (void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+static void btm_continue_reset (void)
+#else
 void btm_continue_reset (void)
+#endif
 {
 
     /* Reinitialize the default class of device */
@@ -632,10 +833,18 @@ void btm_continue_reset (void)
 #endif
 #endif
 
+#ifdef REVOLUTION
+    btm_cb.devcb.state = BTM_DEV_STATE_READ_BUF_SIZE;
+    btm_cb.devcb.retry_count = BTM_DEV_MAX_TRIES;
+#endif
     btm_get_hci_buf_size ();
 
     /* default device class */
+#ifdef REVOLUTION
+    BTM_SetDeviceClass(btm_cb.devcb.dev_class);
+#else
     BTM_SetDeviceClass((UINT8 *) BTM_INIT_CLASS_OF_DEVICE);
+#endif
 
 #if (BTM_MAX_LOC_BD_NAME_LEN > 0) && (BTM_SET_DEV_NAME_UPON_RESET == TRUE)
     BTM_SetLocalDeviceName(btm_cb.cfg.bd_name);
@@ -656,7 +865,11 @@ void btm_continue_reset (void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+static void btm_after_reset_hold_complete (void)
+#else
 void btm_after_reset_hold_complete (void)
+#endif
 {
 #ifdef BTM_APP_DEV_INIT
     btu_stop_timer(&btm_cb.devcb.reset_timer);
@@ -726,6 +939,10 @@ void btm_read_hci_buf_size_complete (UINT8 *p, UINT16 evt_len)
         btm_read_local_version_complete( buf, 9 );
     }
 #else
+#ifdef REVOLUTION
+    btm_cb.devcb.state = BTM_DEV_STATE_READ_VERSION;
+    btm_cb.devcb.retry_count = BTM_DEV_MAX_TRIES;
+#endif
     btm_get_local_version ();
 #endif
 }
@@ -843,6 +1060,10 @@ void btm_read_local_version_complete (UINT8 *p, UINT16 evt_len)
     btm_brcm_feat_init();
 #else
     /* get local feature if BRCM specific feature is not included  */
+#ifdef REVOLUTION
+    btm_cb.devcb.state = BTM_DEV_STATE_READ_FEATURES;
+    btm_cb.devcb.retry_count = BTM_DEV_MAX_TRIES;
+#endif
     btm_get_local_features ();
 #endif
 #endif
@@ -868,7 +1089,9 @@ void btm_read_local_features_complete (UINT8 *p, UINT16 evt_len)
     UINT8 last;
     UINT8 first;
 
+#ifndef REVOLUTION
     btu_stop_timer (&btm_cb.devcb.reset_timer);
+#endif
     /* If there was a callback address for reset complete, call it */
     p_devcb->p_reset_cmpl_cb = NULL;
 
@@ -876,7 +1099,9 @@ void btm_read_local_features_complete (UINT8 *p, UINT16 evt_len)
     if (status == HCI_SUCCESS)
     {
         /* stop guard timer to avoid accidental timeout */
+#ifndef REVOLUTION
         btu_stop_timer(&p_devcb->reset_timer);
+#endif
 
         p_devcb->state = BTM_DEV_STATE_READY;
 
@@ -1097,18 +1322,42 @@ UINT8 btm_get_voice_coding_support( void )
 *******************************************************************************/
 tBTM_STATUS BTM_SetLocalDeviceName (char *p_name)
 {
+#ifdef REVOLUTION
+    void     *p_buf;
+#endif
     UINT8    *p;
 #if BLE_INCLUDED == TRUE && GAP_INCLUDED == TRUE
     tGAP_BLE_ATTR_VALUE     attr_value;
 #endif
 
+#ifdef REVOLUTION
+    if (!p_name)
+#else
     if (!p_name || !p_name[0] || (strlen ((char *)p_name) > BD_NAME_LEN))
+#endif
         return (BTM_ILLEGAL_VALUE);
 
     if (btm_cb.devcb.state == BTM_DEV_STATE_WAIT_RESET_CMPLT ||
         btm_cb.devcb.state == BTM_DEV_STATE_WAIT_AFTER_RESET)
         return (BTM_DEV_RESET);
 
+#ifdef REVOLUTION
+    p = (UINT8 *)btm_cb.cfg.bd_name;
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+    {
+        /* Save the device name */
+        if (p != (UINT8 *)p_name)
+        {
+            memset (btm_cb.cfg.bd_name, 0, sizeof(btm_cb.cfg.bd_name));
+            strncpy (btm_cb.cfg.bd_name, p_name, BTM_MAX_LOC_BD_NAME_LEN);
+        }
+
+        btsnd_hcic_change_name(p_buf, p);
+        return (BTM_CMD_STARTED);
+    }
+    else
+        return (BTM_NO_RESOURCES);
+#else
 #if BTM_MAX_LOC_BD_NAME_LEN > 0
     /* Save the device name if local storage is enabled */
     p = (UINT8 *)btm_cb.cfg.bd_name;
@@ -1130,6 +1379,7 @@ tBTM_STATUS BTM_SetLocalDeviceName (char *p_name)
         return (BTM_CMD_STARTED);
     else
         return (BTM_NO_RESOURCES);
+#endif
 }
 
 
@@ -1284,7 +1534,11 @@ void btm_read_local_addr_complete (UINT8 *p, UINT16 evt_len)
 tBTM_STATUS BTM_ReadLocalVersion (tBTM_VERSION_INFO *p_vers)
 {
     /* Make sure the device has retrieved the info (not being reset) */
+#ifdef REVOLUTION
+    if (btm_cb.devcb.state < BTM_DEV_STATE_READ_FEATURES)
+#else
     if (btm_cb.devcb.state < BTM_DEV_STATE_READY)
+#endif
         return (BTM_DEV_RESET);
 
     *p_vers = btm_cb.devcb.local_version;
@@ -1306,8 +1560,12 @@ tBTM_STATUS BTM_ReadLocalVersion (tBTM_VERSION_INFO *p_vers)
 *******************************************************************************/
 tBTM_STATUS BTM_SetDeviceClass (DEV_CLASS dev_class)
 {
+#ifdef REVOLUTION
+    void *p_buf;
+#else
     if(!memcmp (btm_cb.devcb.dev_class, dev_class, DEV_CLASS_LEN))
         return(BTM_SUCCESS);
+#endif
 
     memcpy (btm_cb.devcb.dev_class, dev_class, DEV_CLASS_LEN);
 
@@ -1315,10 +1573,20 @@ tBTM_STATUS BTM_SetDeviceClass (DEV_CLASS dev_class)
         btm_cb.devcb.state == BTM_DEV_STATE_WAIT_AFTER_RESET)
         return (BTM_DEV_RESET);
 
+#ifdef REVOLUTION
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+    {
+        btsnd_hcic_write_dev_class (p_buf, dev_class);
+        return (BTM_SUCCESS);
+    }
+    else
+        return (BTM_NO_RESOURCES);
+#else
     if (!btsnd_hcic_write_dev_class (dev_class))
         return (BTM_NO_RESOURCES);
 
     return (BTM_SUCCESS);
+#endif
 }
 
 
@@ -1360,10 +1628,12 @@ UINT8 *BTM_ReadLocalFeatures (void)
 ** Returns          pointer to the Broadcom features string
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 UINT8 *BTM_ReadBrcmFeatures (void)
 {
     return (btm_cb.devcb.brcm_features);
 }
+#endif
 
 /*******************************************************************************
 **
@@ -1402,6 +1672,42 @@ tBTM_DEV_STATUS_CB *BTM_RegisterForDeviceStatusNotif (tBTM_DEV_STATUS_CB *p_cb)
 **      Opcode will be OR'd with HCI_GRP_VENDOR_SPECIFIC.
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+tBTM_STATUS BTM_VendorSpecificCommand(UINT16 opcode, UINT8 param_len,
+                                      UINT8 *p_param_buf, tBTM_VSC_CMPL_CB *p_cb)
+{
+    void *p_buf;
+
+    BTM_TRACE_EVENT2 ("BTM: BTM_VendorSpecificCommand: Opcode: 0x%04X, ParamLen: %i.",
+                      opcode, param_len);
+
+    if (btm_cb.devcb.vsc_busy)
+    {
+        BTM_TRACE_EVENT0 ("BTM: Unable to send vendor specific command (controller is busy).");
+        return (BTM_BUSY);
+    }
+
+    /* Allocate a buffer to hold HCI command */
+    if ((p_buf = GKI_getbuf((UINT16)(sizeof(BT_HDR) + param_len + HCIC_PREAMBLE_SIZE))) != NULL)
+    {
+        /* Save the callback function, the answer is expected only if there is one */
+        btm_cb.devcb.p_vsc_cmpl_cb = (tBTM_CMPL_CB *)p_cb;
+        if (p_cb)
+            btm_cb.devcb.vsc_busy = TRUE;
+
+        /* Send the HCI command (opcode will be OR'd with HCI_GRP_VENDOR_SPECIFIC) */
+        btsnd_hcic_vendor_spec_cmd (p_buf, opcode, param_len, p_param_buf);
+
+        /* Return value */
+        if (p_cb != NULL)
+            return (BTM_CMD_STARTED);
+        else
+            return (BTM_SUCCESS);
+    }
+    else
+        return (BTM_NO_RESOURCES);
+}
+#else
 tBTM_STATUS BTM_VendorSpecificCommand(UINT16 opcode, UINT8 param_len,
                                       UINT8 *p_param_buf, tBTM_VSC_CMPL_CB *p_cb)
 {
@@ -1427,6 +1733,7 @@ tBTM_STATUS BTM_VendorSpecificCommand(UINT16 opcode, UINT8 param_len,
         return (BTM_NO_RESOURCES);
 
 }
+#endif
 
 
 /*******************************************************************************
@@ -1439,6 +1746,27 @@ tBTM_STATUS BTM_VendorSpecificCommand(UINT16 opcode, UINT8 param_len,
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_vsc_complete (UINT8 *p, UINT16 opcode, UINT16 evt_len)
+{
+    tBTM_VSC_CMPL   vcs_cplt_params;
+    UINT8          *p_buf = vcs_cplt_params.param_buf;
+    tBTM_CMPL_CB   *p_cb = btm_cb.devcb.p_vsc_cmpl_cb;
+
+    btm_cb.devcb.vsc_busy = FALSE;
+    btm_cb.devcb.p_vsc_cmpl_cb = NULL;
+
+    /* If there was a callback address for vcs complete, call it */
+    if (p_cb)
+    {
+        /* Pass paramters to the callback function */
+        vcs_cplt_params.opcode = opcode;        /* Number of bytes in return info */
+        vcs_cplt_params.param_len = evt_len;    /* Number of bytes in return info */
+        memcpy (p_buf, p, evt_len);
+        (*p_cb)(&vcs_cplt_params);  /* Call the VSC complete callback function */
+    }
+}
+#else
 void btm_vsc_complete (UINT8 *p, UINT16 opcode, UINT16 evt_len,
                        tBTM_CMPL_CB *p_vsc_cplt_cback)
 {
@@ -1454,6 +1782,7 @@ void btm_vsc_complete (UINT8 *p, UINT16 opcode, UINT16 evt_len,
         (*p_vsc_cplt_cback)(&vcs_cplt_params);  /* Call the VSC complete callback function */
     }
 }
+#endif
 
 /*******************************************************************************
 **
@@ -1472,9 +1801,16 @@ void btm_vsc_complete (UINT8 *p, UINT16 opcode, UINT16 evt_len,
 *******************************************************************************/
 #ifdef REVOLUTION
 tBTM_STATUS BTM_RegisterForVSEvents (tBTM_VS_EVT_CB *p_cb)
+{
+    /* Only one callback, NULL removes it */
+    if (btm_cb.devcb.p_vend_spec_cb[0] && p_cb)
+        return (BTM_BUSY);
+
+    btm_cb.devcb.p_vend_spec_cb[0] = p_cb;
+    return (BTM_SUCCESS);
+}
 #else
 tBTM_STATUS BTM_RegisterForVSEvents (tBTM_VS_EVT_CB *p_cb, BOOLEAN is_register)
-#endif
 {
     tBTM_STATUS retval = BTM_SUCCESS;
     UINT8 i, free_idx = BTM_MAX_VSE_CALLBACKS;
@@ -1518,6 +1854,7 @@ tBTM_STATUS BTM_RegisterForVSEvents (tBTM_VS_EVT_CB *p_cb, BOOLEAN is_register)
 
     return (retval);
 }
+#endif
 
 /*******************************************************************************
 **
@@ -1531,6 +1868,25 @@ tBTM_STATUS BTM_RegisterForVSEvents (tBTM_VS_EVT_CB *p_cb, BOOLEAN is_register)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_vendor_specific_evt (UINT8 *p, UINT8 evt_len)
+{
+    tBTM_DEVCB     *p_devcb = &btm_cb.devcb;
+    tBTM_VS_EVT_CB *p_cb;
+
+    if (p_devcb->local_version.manufacturer != LMP_COMPID_ZEEVO)
+    {
+        BTM_TRACE_EVENT0 ("BTM Event: Received a vendor specific event from controller");
+    }
+
+    p_cb = p_devcb->p_vend_spec_cb[0];
+    p_devcb->p_vsc_cmpl_cb = NULL;
+    p_devcb->vsc_busy = FALSE;
+
+    if (p_cb)
+        (*p_cb)(evt_len, p);
+}
+#else
 void btm_vendor_specific_evt (UINT8 *p, UINT8 evt_len)
 {
     UINT8 i;
@@ -1543,6 +1899,7 @@ void btm_vendor_specific_evt (UINT8 *p, UINT8 evt_len)
             (*btm_cb.devcb.p_vend_spec_cb[i])(evt_len, p);
     }
 }
+#endif
 
 
 /*******************************************************************************
@@ -1559,13 +1916,30 @@ void btm_vendor_specific_evt (UINT8 *p, UINT8 evt_len)
 *******************************************************************************/
 tBTM_STATUS BTM_WritePageTimeout(UINT16 timeout)
 {
+#ifdef REVOLUTION
+    void *p_buf;
+
+#endif
     BTM_TRACE_EVENT1 ("BTM: BTM_WritePageTimeout: Timeout: %d.", timeout);
 
+#ifdef REVOLUTION
+    btm_cb.devcb.page_timeout = (timeout * 625) / 1000;
+
+    /* Send the HCI command */
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+    {
+        btsnd_hcic_write_page_tout (p_buf, timeout);
+        return (BTM_SUCCESS);
+    }
+    else
+        return (BTM_NO_RESOURCES);
+#else
     /* Send the HCI command */
     if (btsnd_hcic_write_page_tout (timeout))
         return (BTM_SUCCESS);
     else
         return (BTM_NO_RESOURCES);
+#endif
 }
 
 /*******************************************************************************
@@ -1610,18 +1984,30 @@ tBTM_STATUS BTM_WriteVoiceSettings(UINT16 settings)
 tBTM_STATUS BTM_EnableTestMode(void)
 {
     UINT8   cond;
+#ifdef REVOLUTION
+    void   *p_buf;
+#endif
 
     BTM_TRACE_EVENT0 ("BTM: BTM_EnableTestMode");
 
     /* set auto accept connection as this is needed during test mode */
     /* Allocate a buffer to hold HCI command */
     cond = HCI_DO_AUTO_ACCEPT_CONNECT;
+#ifdef REVOLUTION
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) == NULL)
+        return (BTM_NO_RESOURCES);
+
+    btsnd_hcic_set_event_filter(p_buf, HCI_FILTER_CONNECTION_SETUP,
+                                HCI_FILTER_COND_NEW_DEVICE,
+                                &cond, sizeof(cond));
+#else
     if (!btsnd_hcic_set_event_filter(HCI_FILTER_CONNECTION_SETUP,
                                      HCI_FILTER_COND_NEW_DEVICE,
                                      &cond, sizeof(cond)))
     {
         return (BTM_NO_RESOURCES);
     }
+#endif
 
     /* put device to connectable mode */
     if (!BTM_SetConnectability(BTM_CONNECTABLE, BTM_DEFAULT_CONN_WINDOW,
@@ -1637,13 +2023,14 @@ tBTM_STATUS BTM_EnableTestMode(void)
         return BTM_NO_RESOURCES;
     }
 
+#ifndef REVOLUTION
     /* mask off all of event from controller */
     if (!btsnd_hcic_set_event_mask(LOCAL_BR_EDR_CONTROLLER_ID,
                                    (UINT8 *)"\x00\x00\x00\x00\x00\x00\x00\x00"))
     {
         return BTM_NO_RESOURCES;
     }
-
+#endif
     /* Send the HCI command */
     if (btsnd_hcic_enable_test_mode ())
         return (BTM_SUCCESS);
@@ -1683,6 +2070,9 @@ UINT8 btm_get_hci_version (void)
 tBTM_STATUS BTM_ReadStoredLinkKey (BD_ADDR bd_addr,	tBTM_CMPL_CB *p_cb)
 {
     BD_ADDR local_bd_addr;
+#ifdef REVOLUTION
+    void *p_buf;
+#endif
     BOOLEAN read_all_flag = FALSE;
 
     /* Check if the previous command is completed */
@@ -1701,13 +2091,24 @@ tBTM_STATUS BTM_ReadStoredLinkKey (BD_ADDR bd_addr,	tBTM_CMPL_CB *p_cb)
     BTM_TRACE_EVENT1 ("BTM: BTM_ReadStoredLinkKey: Read_All: %s",
                         read_all_flag ? "TRUE" : "FALSE");
 
+#ifdef REVOLUTION
+    /* Send the HCI command */
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+    {
+        btm_cb.devcb.p_stored_link_key_cmpl_cb = p_cb;
+        btsnd_hcic_read_stored_key (p_buf, bd_addr, read_all_flag);
+        return (BTM_SUCCESS);
+    }
+    else
+        return (BTM_NO_RESOURCES);
+#else
     /* Send the HCI command */
     btm_cb.devcb.p_stored_link_key_cmpl_cb = p_cb;
     if (btsnd_hcic_read_stored_key (bd_addr, read_all_flag))
         return (BTM_SUCCESS);
     else
         return (BTM_NO_RESOURCES);
-
+#endif
 }
 
 
@@ -1731,6 +2132,10 @@ tBTM_STATUS BTM_WriteStoredLinkKey (UINT8 num_keys,
                                     LINK_KEY *link_key,
                                     tBTM_CMPL_CB *p_cb)
 {
+#ifdef REVOLUTION
+    void *p_buf;
+
+#endif
     /* Check if the previous command is completed */
     if (btm_cb.devcb.p_stored_link_key_cmpl_cb)
         return (BTM_BUSY);
@@ -1741,13 +2146,24 @@ tBTM_STATUS BTM_WriteStoredLinkKey (UINT8 num_keys,
     if(num_keys > HCI_MAX_NUM_OF_LINK_KEYS_PER_CMMD)
         num_keys = HCI_MAX_NUM_OF_LINK_KEYS_PER_CMMD;
 
+#ifdef REVOLUTION
+    /* Send the HCI command */
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+    {
+        btm_cb.devcb.p_stored_link_key_cmpl_cb = p_cb;
+        btsnd_hcic_write_stored_key (p_buf, num_keys, bd_addr, link_key);
+        return (BTM_SUCCESS);
+    }
+    else
+        return (BTM_NO_RESOURCES);
+#else
     /* Send the HCI command */
     btm_cb.devcb.p_stored_link_key_cmpl_cb = p_cb;
     if (btsnd_hcic_write_stored_key (num_keys, bd_addr, link_key))
         return (BTM_SUCCESS);
     else
         return (BTM_NO_RESOURCES);
-
+#endif
 }
 
 
@@ -1821,6 +2237,10 @@ void btm_read_stored_link_key_complete (UINT8 *p)
 
         /* Extract the result fields from the HCI event if status is success */
         STREAM_TO_UINT8  (result.status, p);
+#ifdef REVOLUTION
+        STREAM_TO_UINT16 (result.max_keys, p);
+        STREAM_TO_UINT16 (result.read_keys, p);
+#else
         if (result.status == HCI_SUCCESS)
         {
             STREAM_TO_UINT16 (result.max_keys, p);
@@ -1832,6 +2252,7 @@ void btm_read_stored_link_key_complete (UINT8 *p)
             result.max_keys = 0;
             result.read_keys = 0;
         }
+#endif
         /* Call the call back and pass the result */
         (*p_cb)(&result);
     }
