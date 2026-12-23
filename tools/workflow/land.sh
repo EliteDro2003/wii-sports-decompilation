@@ -13,6 +13,7 @@ cd "$MERGE_TREE" || exit 1
 tail -7 "$OUT"
 [ "$(git branch --show-current)" = "$MERGE_BRANCH" ] || { echo "merge tree is not on $MERGE_BRANCH"; echo NOT LANDED; exit 1; }
 [ "$(git -C "$WF_ROOT" branch --show-current)" = "$MAIN_BRANCH" ] || { echo "main checkout is not on $MAIN_BRANCH"; echo NOT LANDED; exit 1; }
+grep -q "^building commit $(git rev-parse HEAD)" "$OUT" || { echo "the output is for another commit than $(git rev-parse --short HEAD)"; echo NOT LANDED; exit 1; }
 # Nothing may be left to compile: the output must describe this exact tree.
 ninja build.ninja >/dev/null; D=$(ninja -n | grep -c MWCC); echo "still due $D"
 G=1; grep -q 'gate exit 0' "$OUT" && G=0

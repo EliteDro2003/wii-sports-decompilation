@@ -23,6 +23,8 @@ for b in "$@"; do
   }
 done
 J=$(powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$WF_TOOLS/room.ps1")" | tr -d "\r") || { echo "PC too busy, merged but not built"; exit 1; }
+COMMIT=$(git rev-parse HEAD)
+echo "building commit $COMMIT"   # land.sh lands only this commit
 echo "using $J jobs"
 python "$WF_TOOLS/slot.py" ninja -j "$J" > "$WF_SYNC/integrate.log" 2>&1; N=$?
 echo "ninja exit $N"
@@ -30,12 +32,12 @@ if [ $N != 0 ]; then
   grep -A12 "### mwcceppc\|ninja: error" "$WF_SYNC/integrate.log" | cut -c1-160 | head -50
   echo "BUILD FAILED, nothing checked"; exit 1
 fi
-build/tools/dtk.exe shasum -c "config/$WF_VERSION/build.sha1"
+build/tools/dtk.exe shasum -c "config/$WF_VERSION/build.sha1"; HASH=$?
 # The report gate: no function may be lost or worse than in the last landed build.
 python tools/compare_reports.py "$BASELINE" "build/$WF_VERSION/report.json" --all > "$WF_SYNC/compare.log"
-echo "gate exit $?"
+GATE=$?; echo "gate exit $GATE"
 grep -v GAINED "$WF_SYNC/compare.log" | tail -15
 grep -c GAINED "$WF_SYNC/compare.log"
 # Commit messages must not carry tool attribution. Any line printed here needs a look.
 git log master..HEAD --format=%B | grep -n "${WF_FORBIDDEN:-Co-Authored\|Claude\|Anthropic}"
-exit 0
+[ $HASH = 0 ] && [ $GATE = 0 ]   # the exit code: 0 only when the hash and the report gate passed
