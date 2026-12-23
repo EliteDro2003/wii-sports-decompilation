@@ -1115,7 +1115,9 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
 
 // NOTE: Not matching. The original passes both colors in one stack slot, and
 // this version uses two. Tried const, reference and scoped colors, one or two
-// copies of WHITE, a loop and inline helpers.
+/// copies of WHITE, a loop and inline helpers. With both cones in one inline
+// function the first copy gets the right slot, but the second one still has its
+// own.
 void RPGolBall::DrawShadow() {
     nw4r::math::MTX34 mtx;
     RPGolUtlMtx2::MakeFlipMtx(*mpPos, &mtx, 500.0f, 1.0f);
