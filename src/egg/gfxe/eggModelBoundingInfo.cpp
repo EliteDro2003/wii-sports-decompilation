@@ -128,6 +128,9 @@ inline void ModelBoundingInfo::rotateAABB(AABBShape* pOut,
 // other orders of the locals, a local for each pointer, the leaf through an
 // inline getter, every parameter order of rotateAABB, a scale getter like
 // ModelEx::getLocalMtx, and other ways to fill and pass the base array.
+// Inlines that fill the base vectors, the base array or the scale change
+// nothing. A loop over the three sizes, base pointers read in the order 1, 2, 0
+// into locals, and storing the base vectors field by field are all worse.
 void ModelBoundingInfo::calc() {
     nw4r::math::MTX34 mtx;
     m_pMdl->getLocalMtx(&mtx);
