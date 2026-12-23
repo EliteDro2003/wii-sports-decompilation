@@ -6,6 +6,15 @@ namespace ef {
 
 // All names in this file that the header does not declare are guesses, only
 // "createChild" is known.
+//
+// Not matching yet. The instructions of AnimCurveExecuteTexture and createChild
+// agree up to register choice. In the U8, F32 and Rotate functions the size is
+// right and registers and some instruction order are left. Tried: outputs of
+// the helpers by pointer, reference and return value, local copies of the
+// header fields, declaration order, and forms of the seed sum.
+// The constants also come out in another order: the original has the ones of
+// CalcFrame and CalcFrameInt first, as if the helpers were compiled as plain
+// static functions, but then MWCC does not inline them here.
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
@@ -164,7 +173,6 @@ static inline f32 CalcFrame(const AnimCurveHeader* pHeader, u32 tick, u32 life,
 static inline bool CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
                                 u32 life, u16* pFrame, u32* pLoop) {
     bool turned = false;
-    u16 frame;
     int last;
 
     if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_INFLOOP) &&
@@ -172,12 +180,12 @@ static inline bool CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
 
         if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_FITTING)) {
             if (tick >= pHeader->frameLength) {
-                frame = pHeader->frameLength;
+                *pFrame = pHeader->frameLength;
             } else {
-                frame = tick;
+                *pFrame = tick;
             }
         } else {
-            frame = pHeader->frameLength * tick / life;
+            *pFrame = pHeader->frameLength * tick / life;
         }
     } else if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_FITTING)) {
         if (pHeader->frameLength <= 1 ||
@@ -189,9 +197,9 @@ static inline bool CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
                 *pLoop >= pHeader->loopCount) {
 
                 *pLoop = static_cast<u8>(pHeader->loopCount - 1);
-                frame = pHeader->frameLength;
+                *pFrame = pHeader->frameLength;
             } else {
-                frame = tick - *pLoop * pHeader->frameLength;
+                *pFrame = tick - *pLoop * pHeader->frameLength;
             }
         } else {
             last = pHeader->frameLength - 1;
@@ -206,25 +214,25 @@ static inline bool CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
                         turned = true;
                     }
 
-                    frame = 0;
+                    *pFrame = 0;
                 } else {
-                    frame = static_cast<u8>(last);
+                    *pFrame = static_cast<u8>(last);
                 }
 
                 *pLoop = static_cast<u8>(pHeader->loopCount - 1);
             } else if (*pLoop % 2 == 0) {
-                frame = tick - *pLoop * last;
+                *pFrame = tick - *pLoop * last;
             } else {
-                frame = last * (*pLoop + 1) - tick;
+                *pFrame = last * (*pLoop + 1) - tick;
             }
         }
     } else {
         if (tick >= life) {
             if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_TURN) ||
                 pHeader->loopCount % 2 != 0) {
-                frame = pHeader->frameLength;
+                *pFrame = pHeader->frameLength;
             } else {
-                frame = 0;
+                *pFrame = 0;
             }
 
             *pLoop = static_cast<u8>(pHeader->loopCount - 1);
@@ -238,7 +246,7 @@ static inline bool CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
             *pLoop = static_cast<f32>(tick) * speed /
                      static_cast<f32>(pHeader->frameLength);
 
-            frame = static_cast<f32>(tick) * speed -
+            *pFrame = static_cast<f32>(tick) * speed -
                     static_cast<f32>(*pLoop * pHeader->frameLength);
         } else {
             last = pHeader->frameLength - 1;
@@ -257,21 +265,20 @@ static inline bool CalcFrameInt(const AnimCurveHeader* pHeader, u32 tick,
                         turned = true;
                     }
 
-                    frame = 0;
+                    *pFrame = 0;
                 } else {
-                    frame = static_cast<u8>(last);
+                    *pFrame = static_cast<u8>(last);
                 }
 
                 *pLoop = static_cast<u8>(pHeader->loopCount - 1);
             } else if (*pLoop % 2 == 0) {
-                frame = total - *pLoop * last;
+                *pFrame = total - *pLoop * last;
             } else {
-                frame = last * (*pLoop + 1) - total;
+                *pFrame = last * (*pLoop + 1) - total;
             }
         }
     }
 
-    *pFrame = frame;
     return turned;
 }
 
@@ -355,7 +362,7 @@ static inline int FindKey(const AnimCurveKey* pKeyTable, int stride,
     }
 
     midFrame = KEY_FRAME(hi);
-    if (midFrame < frame || (!first && frame == midFrame)) {
+    if (midFrame < frame || (frame == midFrame && !first)) {
         return hi;
     }
 
