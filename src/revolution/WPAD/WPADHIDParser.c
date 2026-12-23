@@ -1027,9 +1027,12 @@ void __a1_30_data_type(u8 port, u8* pReport) {
     BOOL enabled = OSDisableInterrupts();
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
+    u8* pBuffer = (u8*)pStatus;
+    int i;
 
-    __clearStatus(pStatus);
-
+    for (i = 0; i < (int)RX_BUFFER_SIZE; i++) {
+        pBuffer[i] = 0;
+    }
     pStatus->button = __getButton(pReport);
 
     if (p->dataFormat == WPAD_FMT_CORE_BTN) {
