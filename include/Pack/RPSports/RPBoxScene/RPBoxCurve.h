@@ -70,8 +70,22 @@ public:
      * @brief Gets the value at a frame
      */
     f32 Get(f32 frame) const {
-        return Calc(frame, mEnd.frame, mEnd.slope, mStart.slope, mEnd.value,
-                    mStart.frame, mStart.value);
+        f32 base, rate, sum, delta, result, diff, span, t, t2, a, twice, blend,
+            slope;
+        diff = frame - mStart.frame;
+        delta = mStart.value - mEnd.value;
+        span = mEnd.frame - mStart.frame;
+        t = diff / span;
+        t2 = t * t;
+        twice = t + t;
+        a = t2 - t;
+        sum = mStart.slope * a + mStart.slope;
+        blend = twice * a - t2;
+        rate = mEnd.slope * a + sum;
+        slope = t * mStart.slope - rate;
+        base = blend * delta + mStart.value;
+        result = base - diff * slope;
+        return result;
     }
 };
 
