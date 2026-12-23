@@ -82,6 +82,13 @@ public:
     }
 
     /**
+     * @brief Tests whether a whole frame passed in this update (guess)
+     */
+    static bool IsFrameTick() {
+        return sFrameTick;
+    }
+
+    /**
      * @brief Adds a model to draw in this frame
      */
     static void AddModel(RPGrpModel* pModel) {
