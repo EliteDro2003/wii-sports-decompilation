@@ -909,7 +909,7 @@ config.libs = [
             Object(Matching, "MSL/misc_io.c"),
             # The structs passed by value are copied through integer registers, which
             # GC/3.0a3 to GC/3.0a5 do through float registers.
-            Object(NonMatching, "MSL/printf.c", mw_version="GC/3.0a5.2"),
+            Object(Matching, "MSL/printf.c", mw_version="GC/3.0a5.2"),
             Object(Matching, "MSL/rand.c"),
             Object(NonMatching, "MSL/scanf.c"),
             Object(Matching, "MSL/string.c"),
