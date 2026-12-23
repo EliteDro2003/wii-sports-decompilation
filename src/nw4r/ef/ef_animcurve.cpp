@@ -271,8 +271,9 @@ static inline f32 CalcFrameInt(u8* pCmdList, u32 tick,
     return *pFrame;
 }
 
-#define KEY_FRAME(idx)                                                         \
-    reinterpret_cast<AnimCurveKeyHead*>(pKeys + (idx) * stride)->frame
+static inline u16 GetKeyFrame(u8* pKeys, int idx, int stride) {
+    return reinterpret_cast<AnimCurveKeyHead*>(pKeys + idx * stride)->frame;
+}
 
 static inline void FindKeySection(AnimCurveKey* pKeyTable, u8* pKeys,
                                   int stride, int frame, f32 rawFrame,
@@ -285,7 +286,7 @@ static inline void FindKeySection(AnimCurveKey* pKeyTable, u8* pKeys,
     *pExact = static_cast<f32>(__fabs(static_cast<f32>(frame) - rawFrame)) <
               std::numeric_limits<f32>::epsilon();
     *pFrame0 =
-        KEY_FRAME(0);
+        GetKeyFrame(pKeys, 0, stride);
 
     if (frame < *pFrame0) {
         *pIdx = 0;
@@ -298,26 +299,26 @@ static inline void FindKeySection(AnimCurveKey* pKeyTable, u8* pKeys,
         if (hi == 0) {
             *pExact = TRUE;
         } else if (!*pExact) {
-            *pFrame1 = KEY_FRAME(1);
+            *pFrame1 = GetKeyFrame(pKeys, 1, stride);
         }
         return;
     }
 
-    *pFrame1 = KEY_FRAME(hi);
+    *pFrame1 = GetKeyFrame(pKeys, hi, stride);
     if (*pFrame1 <= frame) {
         *pIdx = hi;
         *pExact = TRUE;
         return;
     }
 
-    int midFrame = KEY_FRAME(mid);
+    int midFrame = GetKeyFrame(pKeys, mid, stride);
 
     while (lo < mid) {
         if (frame == midFrame) {
             *pIdx = mid;
             if (!*pExact) {
                 *pFrame0 = midFrame;
-                *pFrame1 = KEY_FRAME(mid + 1);
+                *pFrame1 = GetKeyFrame(pKeys, mid + 1, stride);
             }
             return;
         }
@@ -331,7 +332,7 @@ static inline void FindKeySection(AnimCurveKey* pKeyTable, u8* pKeys,
         }
 
         mid = (lo + hi) / 2;
-        midFrame = KEY_FRAME(mid);
+        midFrame = GetKeyFrame(pKeys, mid, stride);
     }
 
     *pIdx = lo;
@@ -344,17 +345,17 @@ static inline int FindKey(AnimCurveKey* pKeyTable, u8* pKeys, int stride,
     int lo = 0;
     int mid = hi / 2;
 
-    int midFrame = KEY_FRAME(0);
+    int midFrame = GetKeyFrame(pKeys, 0, stride);
     if (frame < midFrame || (frame == midFrame && first)) {
         return 0;
     }
 
-    midFrame = KEY_FRAME(hi);
+    midFrame = GetKeyFrame(pKeys, hi, stride);
     if (midFrame < frame || (frame == midFrame && !first)) {
         return hi;
     }
 
-    midFrame = KEY_FRAME(mid);
+    midFrame = GetKeyFrame(pKeys, mid, stride);
 
     while (lo < mid) {
         if (frame == midFrame) {
@@ -373,7 +374,7 @@ static inline int FindKey(AnimCurveKey* pKeyTable, u8* pKeys, int stride,
         }
 
         mid = (lo + hi) / 2;
-        midFrame = KEY_FRAME(mid);
+        midFrame = GetKeyFrame(pKeys, mid, stride);
     }
 
     return lo;
@@ -916,9 +917,8 @@ static inline bool CalcMirror(AnimCurveRotateRange* pRange,
 
 static inline f32 CalcRandomRotate(AnimCurveRotateRange::Value* pValue,
                                    u32 random) {
-    f32 range = pValue->range;
     f32 base = pValue->base;
-
+    f32 range = pValue->range;
     return base + range * static_cast<f32>(random >> 16);
 }
 
@@ -1003,19 +1003,14 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     f32 ratio = CalcRatioF32(frame, frame0, frame1);
 
     u8* pKey0 = pKeys + idx * sizeof(AnimCurveRotateKey);
-    u8* pKey1 = pKeys + (idx + 1) * sizeof(AnimCurveRotateKey);
-
     u8 flag0 = reinterpret_cast<AnimCurveKeyHead*>(pKey0)->random;
     u8* pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
-
+    bool isRandom0 = flag0 != 0;
+    u8* pKey1 = pKeys + (idx + 1) * sizeof(AnimCurveRotateKey);
     u8 flag1 = reinterpret_cast<AnimCurveKeyHead*>(pKey1)->random;
     u8* pValue1 = pKey1 + sizeof(AnimCurveKeyHead);
-
-    bool isRandom0 = flag0 != 0;
     bool isRandom1 = flag1 != 0;
-
-    u8* pInterp =
-        reinterpret_cast<AnimCurveKeyHead*>(pKey0)->interp;
+    u8* pInterp = reinterpret_cast<AnimCurveKeyHead*>(pKey0)->interp;
 
     if (!isRandom0 && !isRandom1) {
         f32* pFixed0 = reinterpret_cast<f32*>(pValue0);
