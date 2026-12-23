@@ -5,6 +5,7 @@
 #include <nw4r/math.h>
 
 #include <Pack/RPUtility/RP_DEBUG_STUB_6.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxBodyPart.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
 
 //! @addtogroup rp_box
@@ -288,12 +289,7 @@ public:
     f32 unk238;                       // at 0x238
     f32 unk23C;                       // at 0x23C
     f32 unk240;                       // at 0x240
-    f32 unk244;                       // at 0x244, mass of an arm
-    nw4r::math::VEC3 unk248;          // at 0x248, size of an arm
-    f32 unk254;                       // at 0x254, spring of the arms
-    f32 unk258;                       // at 0x258
-    f32 unk25C;                       // at 0x25C
-    f32 unk260;                       // at 0x260, gravity of the arms
+    RPBoxRigidParam mArmParam;        // at 0x244, of the rigid body of an arm
     nw4r::math::VEC3 unk264;          // at 0x264
     f32 unk270;                       // at 0x270
     f32 unk274;                       // at 0x274

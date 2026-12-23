@@ -1385,9 +1385,9 @@ void RPBoxArm::VF_0x14() {
     RPBoxBodyPart::Reset();
 
     unk140->init();
-    unk140->setMass(pBoxer->unk244);
-    unk140->setBoxInertia(pBoxer->unk248.x, pBoxer->unk248.y,
-                          pBoxer->unk248.z, 1.0f);
+    unk140->setMass(pBoxer->mArmParam.mass);
+    unk140->setBoxInertia(pBoxer->mArmParam.size.x, pBoxer->mArmParam.size.y,
+                          pBoxer->mArmParam.size.z, 1.0f);
 
     mTilt = mSmoothTilt = mAngle = unk45C = RPUtlDohMath::VEC3_ZERO;
     mShoulderPos = RPUtlDohMath::VEC3_ZERO;
@@ -1843,7 +1843,7 @@ void RPBoxArm::AddGravity(f32 accel) {
         isTired = TRUE;
     }
 
-    f32 rate = isTired ? 1.0f : mpBoxer->unk260;
+    f32 rate = isTired ? 1.0f : mpBoxer->mArmParam.gravity;
     unk140->mForce.y += rate * (accel * unk140->mMass);
 }
 
@@ -1867,8 +1867,9 @@ void RPBoxArm::CalcSpring() {
     mpSpring->SetRestLength(
         RPBoxLerp(pBoxer->unk238 * RP_DEBUG_STUB_7::GetStep(),
                   mpSpring->GetLength(), length));
-    mpSpring->Calc(pBoxer->unk254, pBoxer->unk258, pBoxer->unk254,
-                   pBoxer->unk258, 1.0f, pBoxer->unk25C);
+    mpSpring->Calc(pBoxer->mArmParam.spring, pBoxer->mArmParam.damping,
+                   pBoxer->mArmParam.spring, pBoxer->mArmParam.damping, 1.0f,
+                   pBoxer->mArmParam.angRate);
 }
 
 /**
