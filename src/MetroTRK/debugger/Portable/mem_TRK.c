@@ -22,6 +22,9 @@ DECL_SECTION(".init") void* TRK_memset(void* dest, int val, size_t count) {
 }
 
 // https://decomp.me/scratch/xJC0Q
+// Not matching: the word pointer is in r3 and the counter in r4 in the original,
+// ours has them swapped. All orders of the declarations, separate counters, and
+// the use of dst, c or bdst in place of the locals do not change that.
 void TRK_fill_mem(void* dst, int c, size_t count) {
     int work;
     char* bdst = (char*)dst;
