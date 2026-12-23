@@ -78,12 +78,10 @@ ModelBoundingInfo::~ModelBoundingInfo() {
 inline void ModelBoundingInfo::rotateAABB(AABBShape* pOut,
                                           const AABBShape& rBox,
                                           nw4r::math::VEC3* const* ppBases) {
-    nw4r::math::VEC3 delta = rBox.max - rBox.min;
-
+    nw4r::math::VEC3 delta;
+    nw4r::math::VEC3Sub(&delta, &rBox.max, &rBox.min);
     f32 size[3] = {nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[0])), nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[1])), nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[2]))};
-
     *pOut = rBox;
-
     for (int i = 0; i < 8; i++) {
         nw4r::math::VEC3 p;
 
