@@ -20,6 +20,7 @@ diff also has the macros expanded (NULL is 0).
 import bisect
 import ctypes
 import hashlib
+import json
 import math
 import os
 import random
@@ -1624,15 +1625,31 @@ class Search:
               f"{len(self.text) // 1024} KB): {self.failed} did not compile, {self.same} gave the same code")
 
 
+def write_result(path: str, values: Dict):
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(values, f)
+
+
 def run(unit: str, function: str, helpers: List[str], jobs: int, seconds: float, seed: int, use_flips: bool,
-        start: Optional[str], save: Optional[str]):
+        start: Optional[str], save: Optional[str], result: Optional[str] = None):
     with tempfile.TemporaryDirectory(prefix="permute_", ignore_cleanup_errors=True) as tmp:
         t = time.time()
         search = Search(unit, function, helpers, jobs, seed, tmp, use_flips, start)
         print(f"{search.key[0]}: ready after {time.time() - t:.1f} s ({search.how}, {len(search.text) // 1024} KB, "
               f"{len(search.flips)} declaration changes)", flush=True)
+        if result and not start and search.base_code.tokens == search.goal.tokens:
+            print("the function matches already")
+            write_result(result, {"start": 0, "start_masked": 0, "best": 0, "best_masked": 0, "match": True})
+            return
         search.run(seconds)
         search.report()
+        if result:
+            top = search.top
+            write_result(result, {
+                "start": search.base_raw[0], "start_masked": search.base_raw[1], "best": top.raw,
+                "best_masked": top.masked, "match": top.raw == 0, "changes": list(top.state.how),
+                "declarations": [search.flips[i].label for i in top.state.flips],
+                "variants": search.tried, "seconds": round(search.seconds), "stopped": search.stop})
         if save:
             with open(save, "w", encoding="utf-8", newline="\n") as f:
                 f.write("\n".join(ct.lines(search.top.state.trees[0])) + "\n")
