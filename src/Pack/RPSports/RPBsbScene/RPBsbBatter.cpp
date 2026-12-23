@@ -523,7 +523,7 @@ void RPBsbBatter::CalcFace() {
     }
 
     mpSound3D->set3DPosition(GetPos());
-    mChestDir = RPBsbLerp(mChestDir, mTargetDir, sSpeed);
+    mChestDir = RPBsbLerp(mChestDir, mTargetDir, sChestSpeed);
 }
 
 bool RPBsbBatter::IsBuntPose() {

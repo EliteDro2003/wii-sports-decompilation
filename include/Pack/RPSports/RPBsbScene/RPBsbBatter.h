@@ -254,7 +254,7 @@ public:
      *
      * @param ratio Where the ball hits the bat, from 0 (grip) to 1
      */
-    f32 GetHitPower(f32 ratio);
+    f32 GetHitPower(f32 ratio) DECOMP_DONT_INLINE;
     /**
      * @brief Tests whether the bat hits the ball
      *
