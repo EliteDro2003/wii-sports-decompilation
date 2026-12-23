@@ -17,7 +17,7 @@ typedef enum {
     VDAC_CHANGED_RGB_MODE = (1 << 7),
 } VIVdacChanged;
 
-extern u32 Vdac_Flag_Changed;
+extern volatile u32 Vdac_Flag_Changed;
 
 void __VISetYUVSEL(u8 dtvStatus);
 void __VISetFilter4EURGB60(u8 enable);

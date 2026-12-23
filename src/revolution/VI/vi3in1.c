@@ -22,7 +22,7 @@ static s32 Vdac_Flag_Region;
 static u32 __type;
 static u32 __gamma;
 static s32 __level;
-u32 Vdac_Flag_Changed;
+volatile u32 Vdac_Flag_Changed;
 
 static u8 VIZeroACPType[26];
 
