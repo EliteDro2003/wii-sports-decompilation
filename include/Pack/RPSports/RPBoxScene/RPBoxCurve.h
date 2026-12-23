@@ -86,6 +86,32 @@ public:
         result = base - diff * slope;
         return result;
     }
+
+    /**
+     * @brief Gets the value at a frame
+     * @details NOTE: The same as Get, with a local for the length of the
+     * curve. RPBoxPosture only matches with the local, and RPBoxPunch only
+     * without it, so there are two functions here. The original may have had
+     * one that fits both. The name is a guess.
+     */
+    f32 GetValue(f32 frame) const {
+        f32 base, rate, sum, delta, result, diff, span, t, t2, a, twice, blend,
+            slope;
+        diff = frame - mStart.frame;
+        span = mEnd.frame - mStart.frame;
+        t = diff / span;
+        t2 = t * t;
+        twice = t + t;
+        a = t2 - t;
+        delta = mStart.value - mEnd.value;
+        sum = mStart.slope * a + mStart.slope;
+        blend = twice * a - t2;
+        rate = mEnd.slope * a + sum;
+        slope = t * mStart.slope - rate;
+        base = blend * delta + mStart.value;
+        result = base - diff * slope;
+        return result;
+    }
 };
 
 //! @}
