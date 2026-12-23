@@ -76,6 +76,22 @@ static inline f32 Clamp(f32 x, f32 min, f32 max) {
     return x;
 }
 
+inline RPBsbBatter* RPBsbSequenceVs::GetBatter(int team, int no) {
+    if (team == 0) {
+        return &mpBatters0[no];
+    }
+
+    return &mpBatters1[no];
+}
+
+inline RPBsbFielder* RPBsbSequenceVs::GetFielder(int team, int no) {
+    if (team == 0) {
+        return &mpFielders0[no];
+    }
+
+    return &mpFielders1[no];
+}
+
 RPBsbSequenceVs::RPBsbSequenceVs()
     : mBatTeam(0),
       mScoreTeam(0),
@@ -138,7 +154,9 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
         static_cast<RPBsbPlayerCtrl*>(mpCtrls[1])->mIsPro = pPlayer1->IsPro();
     } else {
         for (int i = 0; i < cTeamNum; i++) {
-            if (pConfig->mTeams[i].isCpu) {
+            RPBsbConfig::Team* pTeam = &pConfig->mTeams[i];
+
+            if (pTeam->isCpu) {
                 RPBsbCpuCtrl* pCtrl = new RPBsbCpuCtrl();
                 mpCtrls[i] = pCtrl;
                 pCtrl->mpJudge = mpJudge;
@@ -258,7 +276,7 @@ void RPBsbSequenceVs::LoadResource() {
     mpBall->LoadResource();
 
     for (int i = 0; i < cTeamNum; i++) {
-        RPBsbBatter* pBatter = GetBatters(i);
+        RPBsbBatter* pBatter = GetBatter(i, 0);
 
         for (int j = 0; j < cPlayerNum; j++, pBatter++) {
             pBatter->VF_0x28();
@@ -279,7 +297,7 @@ void RPBsbSequenceVs::LoadResource() {
     colors[1] = mpBatters1->mpKokeshi->GetAdditionalInfo().color;
 
     for (int i = 0; i < cTeamNum; i++) {
-        RPBsbFielder* pFielder = GetFielders(i);
+        RPBsbFielder* pFielder = GetFielder(i, 0);
 
         for (int j = 0; j < cPlayerNum; j++, pFielder++) {
             pFielder->unk110 = colors[i];
@@ -293,13 +311,13 @@ void RPBsbSequenceVs::LoadResource() {
 
     for (int i = 0; i < cTeamNum; i++) {
         for (int j = 0; j < cPlayerNum; j++) {
-            SetClothColor(&GetFielders(i)[j], clothColors[i]);
+            SetClothColor(GetFielder(i, j), clothColors[i]);
         }
     }
 
     for (int i = 0; i < cTeamNum; i++) {
         for (int j = 0; j < cPlayerNum; j++) {
-            SetClothColor(&GetBatters(i)[j], clothColors[i]);
+            SetClothColor(GetBatter(i, j), clothColors[i]);
         }
     }
 
@@ -323,7 +341,7 @@ void RPBsbSequenceVs::Reset() {
     mpBall->Reset();
 
     for (int i = 0; i < cTeamNum; i++) {
-        RPBsbBatter* pBatter = GetBatters(i);
+        RPBsbBatter* pBatter = GetBatter(i, 0);
 
         for (int j = 0; j < cPlayerNum; j++, pBatter++) {
             pBatter->Reset();
@@ -344,7 +362,7 @@ void RPBsbSequenceVs::Reset() {
     mpChangeDemo->VF_0x14();
 
     for (int i = 0; i < cTeamNum; i++) {
-        RPBsbFielder* pFielder = GetFielders(i);
+        RPBsbFielder* pFielder = GetFielder(i, 0);
 
         for (int j = 0; j < cPlayerNum; j++, pFielder++) {
             pFielder->Reset();
@@ -379,7 +397,7 @@ void RPBsbSequenceVs::CalcView() {
         mpPitcher->VF_0x34();
     }
 
-    RPUtlVec3 cameraPos = mpConfig->mpCameraData0->mPos;
+    nw4r::math::VEC3 cameraPos = mpConfig->mpCameraData0->mPos;
     mpFielderManager->mCameraPos = cameraPos;
     mpFielderManager->CalcView();
     mpRunnerManager->CalcView();
@@ -472,13 +490,14 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
 
     for (int i = 0; i < cPlayerNum; i++) {
         for (int j = 0; j < cTeamNum; j++) {
-            int channel = pConfig->mTeams[j].isCpu
+            RPBsbConfig::Team* pTeam = &pConfig->mTeams[j];
+            int channel = pTeam->isCpu
                               ? -1
                               : RPSportsPlayerMgr::GetInstance()->GetChannel(j);
 
-            RPBsbBatter* pBatter = &GetBatters(j)[i];
+            RPBsbBatter* pBatter = GetBatter(j, i);
 
-            if (pConfig->mTeams[j].isCpu) {
+            if (pTeam->isCpu) {
                 pBatter->mIsCpu = TRUE;
                 pBatter->unkF6 = true;
             } else {
@@ -486,7 +505,7 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
                 pBatter->unkF6 = false;
             }
 
-            RPBsbBatter* pFirst = GetBatters(j);
+            RPBsbBatter* pFirst = GetBatter(j, 0);
             if (i > 0) {
                 pBatter->unk30 = pFirst->IsOfficial();
             }
@@ -500,7 +519,7 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
             pBatter->unkDC = homePos;
 
             if (!pFirst->mIsCpu) {
-                pBatter->mIsLeftHanded = pConfig->mTeams[j].handSecondary;
+                pBatter->mIsLeftHanded = pTeam->handSecondary;
             } else {
                 pBatter->InitCpuBatHand();
             }
@@ -521,11 +540,12 @@ void RPBsbSequenceVs::CreatePitchers(RPBsbConfig* pConfig) {
     for (int i = 0; i < cTeamNum; i++) {
         mpPitchers[i] = new RPBsbPitcher();
 
-        int channel = pConfig->mTeams[i].isCpu
+        RPBsbConfig::Team* pTeam = &pConfig->mTeams[i];
+        int channel = pTeam->isCpu
                           ? -1
                           : RPSportsPlayerMgr::GetInstance()->GetChannel(i);
 
-        if (pConfig->mTeams[i].isCpu) {
+        if (pTeam->isCpu) {
             mpPitchers[i]->mIsCpu = TRUE;
             mpPitchers[i]->unkF6 = true;
         } else {
@@ -539,7 +559,7 @@ void RPBsbSequenceVs::CreatePitchers(RPBsbConfig* pConfig) {
         mpPitchers[i]->unk114 = 1;
 
         if (!mpPitchers[i]->mIsCpu) {
-            mpPitchers[i]->mIsLeftHanded = pConfig->mTeams[i].handPrimary;
+            mpPitchers[i]->mIsLeftHanded = pTeam->handPrimary;
         } else {
             mpPitchers[i]->InitCpuHand();
         }
@@ -564,17 +584,18 @@ void RPBsbSequenceVs::CreateFielders(RPBsbConfig* pConfig) {
 
     for (int i = 0; i < cPlayerNum; i++) {
         for (int j = 0; j < cTeamNum; j++) {
-            int channel = pConfig->mTeams[j].isCpu
+            RPBsbConfig::Team* pTeam = &pConfig->mTeams[j];
+            int channel = pTeam->isCpu
                               ? -1
                               : RPSportsPlayerMgr::GetInstance()->GetChannel(j);
 
-            RPBsbFielder* pFielder = &GetFielders(j)[i];
-            RPBsbBatter* pBatter = &GetBatters(j)[i];
+            RPBsbFielder* pFielder = GetFielder(j, i);
+            RPBsbBatter* pBatter = GetBatter(j, i);
 
             // The batters play in the field too
             info = pBatter->mpKokeshi->GetGenInfo();
 
-            if (pConfig->mTeams[j].isCpu) {
+            if (pTeam->isCpu) {
                 pFielder->mIsCpu = TRUE;
                 pFielder->unkF6 = true;
             } else {
@@ -673,7 +694,7 @@ void RPBsbSequenceVs::CalcVsIntro() {
                 4, RPSportsText3D::EType_Vs, false, 0.0f, sVsTextY);
 
             for (int i = 0; i < cTeamNum; i++) {
-                RPBsbBatter* pBatter = GetBatters(i);
+                RPBsbBatter* pBatter = GetBatter(i, 0);
 
                 if (mpConfig->mTeams[i].isCpu) {
                     RPSportsBaseScene::GetInstance()->GetLytVsPlayer()->SetCpu(
@@ -701,8 +722,8 @@ void RPBsbSequenceVs::CalcVsIntro() {
 
     case 2: {
         if (RPSportsBaseScene::GetInstance()->GetLytVsPlayer()->IsEnd()) {
-            RPSysScene* pScene = static_cast<RPSysScene*>(mpOwner);
-            pScene->setSceneFadeColor(nw4r::ut::Color());
+            static_cast<RPSysScene*>(mpOwner)->setSceneFadeColor(
+                nw4r::ut::Color());
             static_cast<RPSysScene*>(mpOwner)->startFadeOut();
 
             if (!IsNoCpu()) {
@@ -753,7 +774,7 @@ void RPBsbSequenceVs::CalcReady() {
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
 
-    CalcPlay(step);
+    RPBsbSequenceBase::CalcPlay(step);
     mTimer += step;
 
     switch (mStep) {
@@ -783,7 +804,7 @@ void RPBsbSequenceVs::EnterLineUp() {
     mpConfig->mpField->SetBoardType(1);
 
     for (int i = 0; i < cTeamNum; i++) {
-        RPBsbBatter* pBatter = GetBatters(i);
+        RPBsbBatter* pBatter = GetBatter(i, 0);
 
         for (int j = 0; j < cPlayerNum; j++, pBatter++) {
             pBatter->Reset();
@@ -801,12 +822,12 @@ void RPBsbSequenceVs::CalcLineUp() {
     f32 step = mFrameStep;
     RPSportsWipeText3D* pWipe =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
-    RPUtlVec3 cameraPos = mpConfig->mpCameraData0->mPos;
-    RPUtlVec3 space = RPUtlVec3(1.0f, 0.0f, 1.0f) * sLineUpSpace;
+    nw4r::math::VEC3 cameraPos = mpConfig->mpCameraData0->mPos;
+    nw4r::math::VEC3 space(1.0f * sLineUpSpace, 0.0f * sLineUpSpace, 1.0f * sLineUpSpace);
 
     for (int i = 0; i < cTeamNum; i++) {
         RPBsbBatter* pBatter;
-        RPUtlVec3 pos = sLineUpPos;
+        nw4r::math::VEC3 pos = sLineUpPos;
 
         EGG::Matrix34f mtx;
         RPUtlMath::Identity(&mtx);
@@ -836,7 +857,9 @@ void RPBsbSequenceVs::CalcLineUp() {
                 pBatter->VF_0x34();
             }
 
-            pos += space;
+            pos.x += space.x;
+            pos.y += space.y;
+            pos.z += space.z;
         }
     }
 
@@ -1097,7 +1120,9 @@ void RPBsbSequenceVs::EnterResult() {
     // NOTE: The result of this line is not used
     Clamp(120.0f * (scoreDiff / 3.0f), -120.0f, 120.0f);
 
-    f32 bonus = 0.65f * nw4r::math::AtanRad(0.1f * hitDiff) * 150.0f;
+    f32 bonus = 0.1f * hitDiff;
+    bonus = 0.65f * nw4r::math::AtanRad(bonus);
+    bonus *= 150.0f;
     f32 level = 0.91f * pSkillGraph->GetSkillLevel(0) + bonus;
     level += 150.0f * mpConfig->mSkill;
     level = Clamp(level, 0.0f, 10000.0f);
@@ -1165,7 +1190,7 @@ void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
 
     {
         int team = mBatTeam;
-        RPBsbFielder* pRunner = GetFielders(team);
+        RPBsbFielder* pRunner = GetFielder(team, 0);
         mpRunnerManager->mTeam = team;
 
         for (int i = 0; i < cPlayerNum; i++, pRunner++) {
@@ -1178,7 +1203,7 @@ void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
 
     {
         int team = mBatTeam;
-        RPBsbBatter* pBatter = GetBatters(team);
+        RPBsbBatter* pBatter = GetBatter(team, 0);
         mpBatterManager->mTeam = team;
 
         for (int i = 0; i < cPlayerNum; i++, pBatter++) {
@@ -1193,7 +1218,7 @@ void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
     {
         int team = mBatTeam ^ 1;
         mpPitcher = mpPitchers[team];
-        RPBsbFielder* pFielder = GetFielders(team);
+        RPBsbFielder* pFielder = GetFielder(team, 0);
         mpFielderManager->mTeam = team;
 
         for (int i = 0; i < cPlayerNum; i++, pFielder++) {
@@ -1465,5 +1490,9 @@ bool RPBsbChangeDemo::IsEnd() const {
 }
 
 bool RPBsbChangeDemo::IsPlaying() const {
-    return mStep != cStep_None && mStep != cStep_End;
+    if (mStep == cStep_None || mStep == cStep_End) {
+        return false;
+    }
+
+    return true;
 }

@@ -176,20 +176,9 @@ private:
      */
     inline void CalcPlayers(f32 step);
 
-    RPBsbBatter* GetBatters(int team) {
-        if (team == 0) {
-            return mpBatters0;
-        }
-
-        return mpBatters1;
-    }
-    RPBsbFielder* GetFielders(int team) {
-        if (team == 0) {
-            return mpFielders0;
-        }
-
-        return mpFielders1;
-    }
+    // Defined in the source file
+    inline RPBsbBatter* GetBatter(int team, int no);
+    inline RPBsbFielder* GetFielder(int team, int no);
 
 private:
     VsState mVsIntroState;                // at 0x144
