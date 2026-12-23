@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Add the request for the state of the ACL queues
+ *      - Restore the old prototype of bta_hh_add_device_to_list
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 2005-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -53,6 +66,9 @@ enum
     /* not handled by execute state machine */
     BTA_HH_API_ENABLE_EVT,
     BTA_HH_API_DISABLE_EVT,
+#ifdef REVOLUTION
+    BTA_HH_API_GET_ACL_Q_EVT,
+#endif
     BTA_HH_DISC_CMPL_EVT
 };
 typedef UINT16 tBTA_HH_INT_EVT;         /* HID host internal events */
@@ -227,17 +243,29 @@ extern void bta_hh_parse_mice_rpt(tBTA_HH_BOOT_RPT *p_kb_data,
 extern BOOLEAN bta_hh_tod_spt(tBTA_HH_DEV_CB *p_cb,UINT8 sub_class);
 extern void bta_hh_clean_up_kdev(tBTA_HH_DEV_CB *p_cb);
 
+#ifdef REVOLUTION
+extern void bta_hh_add_device_to_list(tBTA_HH_DEV_CB *p_cb, UINT8 handle,
+                                      UINT16 attr_mask,
+                                      tHID_DEV_DSCP_INFO *p_dscp_info,
+                                      UINT8 sub_class, UINT8 app_id);
+#else
 extern void bta_hh_add_device_to_list(tBTA_HH_DEV_CB *p_cb, UINT8 handle,
                                       UINT16 attr_mask,
                                       tHID_DEV_DSCP_INFO *p_dscp_info,
                                       UINT8 sub_class, UINT16 max_latency, UINT16 min_tout, UINT8 app_id);
+#endif
+#ifndef REVOLUTION
 extern void bta_hh_update_di_info(tBTA_HH_DEV_CB *p_cb, UINT16 vendor_id, UINT16 product_id,
                            UINT16 version);
+#endif
 
 /* action functions used outside state machine */
 extern void bta_hh_api_enable(tBTA_HH_DATA *p_data);
 extern void bta_hh_api_disable(void);
 extern void bta_hh_disc_cmpl(void);
+#ifdef REVOLUTION
+extern void bta_hh_get_acl_q_info(void);
+#endif
 
 
 #if BTA_HH_DEBUG
