@@ -12,7 +12,7 @@ int udp_cc_shutdown(void);
 int udp_cc_open(void);
 int udp_cc_close(void);
 int udp_cc_read(void* dst, u32 n);
-int udp_cc_write(const void* src, u32 n);
+int udp_cc_write(const u8* src, int n);
 int udp_cc_peek(void);
 int udp_cc_pre_continue(void);
 int udp_cc_post_stop(void);

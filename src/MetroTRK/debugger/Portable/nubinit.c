@@ -2,10 +2,10 @@
 
 BOOL gTRKBigEndian;
 
-static DSError TRKInitializeEndian(void) {
+static int TRKInitializeEndian(void) {
     u8 bytes[4];
     u32 value;
-    DSError err = kNoError;
+    int err = 0;
 
     gTRKBigEndian = TRUE;
 
@@ -27,7 +27,7 @@ static DSError TRKInitializeEndian(void) {
 }
 
 DSError TRKInitializeNub(void) {
-    DSError err = TRKInitializeEndian();
+    int err = TRKInitializeEndian();
     DSError uartErr;
 
     if (err == kNoError) {

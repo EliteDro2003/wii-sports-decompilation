@@ -1,8 +1,8 @@
 #include <MetroTRK.h>
 
 DSError TRKDoNotifyStopped(int command) {
-    int id;
     int replyId;
+    int id;
     TRKMessageBuffer* buf;
     DSError err;
 

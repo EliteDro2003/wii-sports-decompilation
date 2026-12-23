@@ -1,5 +1,7 @@
 #include <MetroTRK.h>
 
+// In .sbss, but reached with a full address
+#pragma section RW ".sdata" ".sbss" data_mode = far_abs
 DECL_SECTION(".sdata") volatile u8* gTRKInputPendingPtr;
 
 void TRKNubMainLoop(void) {

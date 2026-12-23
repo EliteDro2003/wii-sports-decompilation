@@ -13,8 +13,8 @@ enum {
 };
 
 BOOL gIsInitialized;
-u8 gRecvBuf[RECV_BUFFER_SIZE];
 CircleBuffer gRecvCB;
+u8 gRecvBuf[RECV_BUFFER_SIZE];
 
 // Only the loop is left. It printed the bytes in a debug build, maybe.
 void OutputData(const void* data, int n) {
@@ -51,35 +51,37 @@ int gdev_cc_close(void) {
 
 int gdev_cc_read(void* dst, u32 n) {
     u8 buffer[RECV_BUFFER_SIZE];
-    u32 err = 0;
+    int want;
+    int err = 0;
     u32 avail;
 
     if (!gIsInitialized) {
         return kGdevNotInitialized;
     }
 
-    while (CBGetBytesAvailableForRead(&gRecvCB) < n) {
+    want = n;
+
+    while (CBGetBytesAvailableForRead(&gRecvCB) < (u32)want) {
         err = 0;
         avail = DBQueryData();
 
         if (avail != 0) {
-            err = DBRead(buffer, n);
+            err = DBRead(buffer, want);
 
-            if (err == 0) {
+            if ((u32)err == 0) {
                 CircleBufferWriteBytes(&gRecvCB, buffer, avail);
             }
         }
     }
 
-    if (err == 0) {
-        CircleBufferReadBytes(&gRecvCB, dst, n);
+    if ((u32)err == 0) {
+        CircleBufferReadBytes(&gRecvCB, dst, want);
     }
 
     return err;
 }
 
-int gdev_cc_write(const void* src, int n) {
-    const u8* p = (const u8*)src;
+int gdev_cc_write(const u8* src, int n) {
     int written;
 
     if (!gIsInitialized) {
@@ -87,13 +89,13 @@ int gdev_cc_write(const void* src, int n) {
     }
 
     while (n > 0) {
-        written = DBWrite(p, n);
+        written = DBWrite(src, n);
 
         if (written == 0) {
             break;
         }
 
-        p += written;
+        src += written;
         n -= written;
     }
 

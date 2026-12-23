@@ -27,7 +27,7 @@ __declspec(weak) int udp_cc_read(void* dst, u32 n) {
     return 0;
 }
 
-__declspec(weak) int udp_cc_write(const void* src, u32 n) {
+__declspec(weak) int udp_cc_write(const u8* src, int n) {
 #pragma unused(src)
 #pragma unused(n)
     return 0;

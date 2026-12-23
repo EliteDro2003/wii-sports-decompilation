@@ -11,6 +11,12 @@ block_relocations:
   - source: 0x800EC914
   - source: 0x800EC98C
 
+# Nothing refers to these, but they are in the original
+force_active:
+  - TRKOpenFile
+  - TRKCloseFile
+  - TRKPositionFile
+
 extract:
   - symbol: sStaticSoundArchive__14RPSndStaticMgr
     binary: rp_Static_sound.brsar

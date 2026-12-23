@@ -1,5 +1,7 @@
 #include <MetroTRK.h>
 
+// Nothing calls most of these. The force_active list in config.yml keeps them.
+
 asm u32 TRKAccessFile(int command, u32 handle, size_t* count, char* buffer) {
     // clang-format off
     nofralloc
