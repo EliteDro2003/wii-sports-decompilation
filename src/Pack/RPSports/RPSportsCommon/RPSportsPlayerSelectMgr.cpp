@@ -1119,6 +1119,9 @@ inline void RPSportsPlayerSelectMgr::PlaceWii(int direction) {
 // getters for the group and its size, and each branch in an inline member. An inline
 // helper for the three pane calls or for the loop, at two depths, and locals shared
 // by the branches only rotate i, the offset and the model pane.
+// Also tried on 2026-12-23: s32 for i or group, the panes or the group declared at
+// the top or outside the loop, a second index, and separate expressions for the group
+// in the store and in the loop. An s32 group moves the offset to r26, not to r29.
 void RPSportsPlayerSelectMgr::PlaceMiis(int direction) {
     if (mTab == ETab_Wii) {
         PlaceWii(direction);
