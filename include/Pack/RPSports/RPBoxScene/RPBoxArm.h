@@ -245,9 +245,28 @@ public:
     u32 mFlags2;                        // at 0x680
     RPUtlRingBuffer<nw4r::math::VEC3>* mpPosHistory;  // at 0x684
     RPUtlRingBuffer<nw4r::math::VEC3>* mpTiltHistory; // at 0x688
+
+public:
+    /**
+     * @brief Collider of an arm
+     */
+    class Collider : public RPUtlCollider {
+    public:
+        Collider(RPBoxArm* pArm) : mpArm(pArm) {}
+        virtual ~Collider(); // at 0x8
+
+        virtual void VF_0xC();
+        virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
+                           f32 step);
+
+    private:
+        RPBoxArm* mpArm; // at 0x60
+        f32 mSpeed;      // at 0x64
+    };
 };
 
 inline RPBoxArm::~RPBoxArm() {}
+inline RPBoxArm::Collider::~Collider() {}
 
 //! @}
 

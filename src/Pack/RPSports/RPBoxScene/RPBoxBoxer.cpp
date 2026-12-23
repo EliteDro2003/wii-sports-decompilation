@@ -2042,31 +2042,6 @@ BOOL RPBoxBodyPart::IsState(int state) {
  *
  ******************************************************************************/
 
-/**
- * @brief Collider of the head
- */
-class RPBoxHeadCollider : public RPUtlCollider {
-public:
-    RPBoxHeadCollider(RPBoxHead* pHead) : mpHead(pHead) {}
-    virtual ~RPBoxHeadCollider(); // at 0x8
-
-    virtual void VF_0xC();
-    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                       f32 step);
-
-    void SetKind(int kind) {
-        mKind = kind;
-        static_cast<RPBoxColliderInfo*>(mpUserData)->part =
-            static_cast<u8>(kind);
-    }
-
-private:
-    int mKind;         // at 0x60, what it is tested against
-    RPBoxHead* mpHead; // at 0x64
-};
-
-inline RPBoxHeadCollider::~RPBoxHeadCollider() {}
-
 //! Guard position, from the tilt of the controller: up, down
 static RPBoxCurve sGuardUpCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.0f);
 static RPBoxCurve sGuardDownCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.0f);
@@ -2110,13 +2085,19 @@ inline void MakeTurnQuat(nw4r::math::QUAT* pQuat,
     }
 }
 
+inline void RPBoxHead::Collider::SetKind(int kind) {
+    mKind = kind;
+    static_cast<RPBoxColliderInfo*>(mpUserData)->part =
+        static_cast<u8>(kind);
+}
+
 void RPBoxHead::LoadResource() {
     unk140 = new RPUtlRigid();
     unk140->init();
 
     mpSpring = new RPBoxSpring(unk140, mpBoxer->unkE4->unk140);
 
-    mpCollider = new RPBoxHeadCollider(this);
+    mpCollider = new RPBoxHead::Collider(this);
     mpCollider->VF_0xC();
 
     RPBoxRigidParam param = {
@@ -2380,14 +2361,14 @@ void RPBoxHead::SetColliderKind(int kind) {
     }
     }
 
-    static_cast<RPBoxHeadCollider*>(mpCollider)->SetKind(kind);
+    static_cast<RPBoxHead::Collider*>(mpCollider)->SetKind(kind);
 }
 
 BOOL RPBoxHead::IsState(int state) {
     return RPBoxBodyPart::IsState(state);
 }
 
-void RPBoxHeadCollider::VF_0xC() {
+void RPBoxHead::Collider::VF_0xC() {
     mKind = 0;
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = 0;
@@ -2442,7 +2423,7 @@ inline void TouchFloor(RPBoxBodyPart* pPart, const RPUtlColliderHit* pHit,
 
 // TODO: 3 instructions differ: the switch of the original starts its search at
 // case 2. 13 forms tried (empty cases, order of the cases, default).
-void RPBoxHeadCollider::OnHit(RPUtlCollider* pOther,
+void RPBoxHead::Collider::OnHit(RPUtlCollider* pOther,
                               const RPUtlColliderHit* pHit, f32 step) {
     const RPBoxColliderInfo* pInfo =
         static_cast<const RPBoxColliderInfo*>(pOther->mpUserData);
@@ -2475,67 +2456,15 @@ void RPBoxHeadCollider::OnHit(RPUtlCollider* pOther,
  *
  ******************************************************************************/
 
-/**
- * @brief Members of a sphere of the upper body
- * @details NOTE: The members are set before the virtual table, so they are in
- * a base class, as in RPBoxLeg. Its own table is not in the game.
- */
-class RPBoxBodySphereBase : public RPUtlCollider {
-public:
-    RPBoxBodySphereBase(RPUtlRigidCollider* pRigid, RPBoxBody* pBody, u8 no)
-        : mpRigid(pRigid), mpBody(pBody), mNo(no) {}
-
-protected:
-    RPUtlRigidCollider* mpRigid; // at 0x60
-    RPBoxBody* mpBody;           // at 0x64
-    u8 mNo;                      // at 0x68
-};
-
-/**
- * @brief Sphere on the rigid body of the upper body
- */
-class RPBoxBodySphere : public RPBoxBodySphereBase {
-public:
-    RPBoxBodySphere(RPUtlRigidCollider* pRigid, RPBoxBody* pBody, u8 no)
-        : RPBoxBodySphereBase(pRigid, pBody, no) {}
-    virtual ~RPBoxBodySphere(); // at 0x8
-
-    virtual void VF_0xC();
-    virtual void ClearHit();
-    virtual void OnSeparate(nw4r::math::VEC3* /* pDiff */,
-                            nw4r::math::VEC3* /* pGap */) {}
-    virtual int OnKclHit(RPUtlKclOwner* /* pOwner */,
-                         RPUtlKclPrism* /* pPrism */,
-                         nw4r::math::VEC3* /* pNormal */, f32 /* depth */) {
-        return 0;
-    }
-    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                       f32 step);
-};
-
-inline RPBoxBodySphere::~RPBoxBodySphere() {}
-
-/**
- * @brief Collider of the chest or the hips
- */
-class RPBoxBodyCollider : public RPUtlCollider {
-public:
-    RPBoxBodyCollider(RPBoxBody* pBody, u8 no) {
-        RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-        pInfo->kind = 0;
-        pInfo->no = pBody->mpBoxer->unk18;
-        pInfo->side = 4;
-        pInfo->part = no;
-        pInfo->pOwner = pBody;
-        mpUserData = pInfo;
-    }
-    virtual ~RPBoxBodyCollider(); // at 0x8
-
-    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                       f32 step);
-};
-
-inline RPBoxBodyCollider::~RPBoxBodyCollider() {}
+inline RPBoxBody::Collider::Collider(RPBoxBody* pBody, u8 no) {
+    RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
+    pInfo->kind = 0;
+    pInfo->no = pBody->mpBoxer->unk18;
+    pInfo->side = 4;
+    pInfo->part = no;
+    pInfo->pOwner = pBody;
+    mpUserData = pInfo;
+}
 
 //! Direction of the main hand along the X axis, right and left
 static const s8 sHandSigns[] = {1, -1};
@@ -2608,10 +2537,10 @@ void RPBoxBody::LoadResource() {
     mParam = param;
 
     unk140 = mpRigid = new RPUtlRigidCollider(SPHERE_MAX);
-    mpRigid->CreateColliders<RPBoxBodySphere>(this);
+    mpRigid->CreateColliders<RPBoxBody::Sphere>(this);
 
     for (int i = 0; i < COLLIDER_MAX; i++) {
-        mpColliders[i] = new RPBoxBodyCollider(this, i);
+        mpColliders[i] = new RPBoxBody::Collider(this, i);
         mpColliders[i]->VF_0xC();
     }
 
@@ -3082,7 +3011,7 @@ BOOL RPBoxBody::IsState(int state) {
     return RPBoxBodyPart::IsState(state);
 }
 
-void RPBoxBodySphere::VF_0xC() {
+void RPBoxBody::Sphere::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = 0;
     pInfo->no = mpBody->mpBoxer->unk18;
@@ -3092,13 +3021,13 @@ void RPBoxBodySphere::VF_0xC() {
     mpUserData = pInfo;
 }
 
-void RPBoxBodySphere::ClearHit() {
+void RPBoxBody::Sphere::ClearHit() {
     mState = EState_None;
     mPush.x = mPush.y = mPush.z = mPushOther.x = mPushOther.y = mPushOther.z =
         0.0f;
 }
 
-void RPBoxBodySphere::OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
+void RPBoxBody::Sphere::OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                             f32 step) {
     const RPBoxColliderInfo* pInfo =
         static_cast<const RPBoxColliderInfo*>(pOther->mpUserData);
@@ -3120,7 +3049,7 @@ void RPBoxBodySphere::OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
     }
 }
 
-void RPBoxBodyCollider::OnHit(RPUtlCollider* /* pOther */,
+void RPBoxBody::Collider::OnHit(RPUtlCollider* /* pOther */,
                               const RPUtlColliderHit* pHit, f32 /* step */) {
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
@@ -3131,25 +3060,6 @@ void RPBoxBodyCollider::OnHit(RPUtlCollider* /* pOther */,
  * RPBoxArm
  *
  ******************************************************************************/
-
-/**
- * @brief Collider of an arm
- */
-class RPBoxArmCollider : public RPUtlCollider {
-public:
-    RPBoxArmCollider(RPBoxArm* pArm) : mpArm(pArm) {}
-    virtual ~RPBoxArmCollider(); // at 0x8
-
-    virtual void VF_0xC();
-    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                       f32 step);
-
-private:
-    RPBoxArm* mpArm; // at 0x60
-    f32 mSpeed;      // at 0x64
-};
-
-inline RPBoxArmCollider::~RPBoxArmCollider() {}
 
 RPBoxArm::RPBoxArm(RPBoxBoxer* pBoxer, int side)
     : RPBoxBodyPart(pBoxer), mSide(side), mPunch(side != 0), mpBlendLoop(NULL),
@@ -3167,7 +3077,7 @@ void RPBoxArm::LoadResource() {
     unk140 = new RPUtlRigid();
     unk140->init();
 
-    mpCollider = new RPBoxArmCollider(this);
+    mpCollider = new RPBoxArm::Collider(this);
     mpCollider->VF_0xC();
 
     mpBlendLoop = new RPBoxMtxBlendLoop();
@@ -4544,7 +4454,7 @@ f32 RPBoxArm::GetBlendArmRatio() const {
     return mpBlendArm->GetRatio();
 }
 
-void RPBoxArmCollider::VF_0xC() {
+void RPBoxArm::Collider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = 0;
     pInfo->no = mpArm->mpBoxer->unk18;
@@ -4567,7 +4477,7 @@ inline void AddCounterPower(RPBoxPunch* pPunch, f32 power) {
 // operation: the original loads mpArm earlier and keeps each partial result in
 // a register. About 25 forms tried (helpers that return bool, nested tests,
 // declaration order).
-void RPBoxArmCollider::OnHit(RPUtlCollider* pOther,
+void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
                              const RPUtlColliderHit* pHit, f32 step) {
     const RPBoxColliderInfo* pOwn =
         static_cast<RPBoxColliderInfo*>(GetUserData());

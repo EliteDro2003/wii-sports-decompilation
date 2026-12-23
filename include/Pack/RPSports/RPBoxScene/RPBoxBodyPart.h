@@ -200,7 +200,27 @@ public:
     nw4r::math::MTX34 unk20C;       // at 0x20C
     nw4r::math::MTX34 mPoseMtx;     // at 0x23C, from the motion
     RPBoxSpring* mpSpring;          // at 0x26C
-    RPUtlCollider* mpCollider;      // at 0x270, RPBoxHeadCollider
+    RPUtlCollider* mpCollider;      // at 0x270, Collider
+
+public:
+    /**
+     * @brief Collider of the head
+     */
+    class Collider : public RPUtlCollider {
+    public:
+        Collider(RPBoxHead* pHead) : mpHead(pHead) {}
+        virtual ~Collider(); // at 0x8
+
+        virtual void VF_0xC();
+        virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
+                           f32 step);
+
+        void SetKind(int kind);
+
+    private:
+        int mKind;         // at 0x60, what it is tested against
+        RPBoxHead* mpHead; // at 0x64
+    };
 
 public:
     RPBoxHead(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
@@ -224,7 +244,7 @@ public:
     /**
      * @brief Sets the radius of the collider
      *
-     * @param kind What it is tested against, see RPBoxHeadCollider
+     * @param kind What it is tested against, see Collider
      */
     void SetColliderKind(int kind);
 
@@ -242,6 +262,7 @@ public:
 };
 
 inline RPBoxHead::~RPBoxHead() {}
+inline RPBoxHead::Collider::~Collider() {}
 
 /**
  * @brief Upper body
@@ -310,6 +331,57 @@ public:
     RPUtlCollider* mpColliders[COLLIDER_MAX]; // at 0x4F8, chest and hips
 
 public:
+    /**
+     * @brief Members of a sphere of the upper body
+     * @details NOTE: The members are set before the virtual table, so they are in
+     * a base class, as in RPBoxLeg. Its own table is not in the game.
+     */
+    class SphereBase : public RPUtlCollider {
+    public:
+        SphereBase(RPUtlRigidCollider* pRigid, RPBoxBody* pBody, u8 no)
+            : mpRigid(pRigid), mpBody(pBody), mNo(no) {}
+
+    protected:
+        RPUtlRigidCollider* mpRigid; // at 0x60
+        RPBoxBody* mpBody;           // at 0x64
+        u8 mNo;                      // at 0x68
+    };
+
+    /**
+     * @brief Sphere on the rigid body of the upper body
+     */
+    class Sphere : public SphereBase {
+    public:
+        Sphere(RPUtlRigidCollider* pRigid, RPBoxBody* pBody, u8 no)
+            : SphereBase(pRigid, pBody, no) {}
+        virtual ~Sphere(); // at 0x8
+
+        virtual void VF_0xC();
+        virtual void ClearHit();
+        virtual void OnSeparate(nw4r::math::VEC3* /* pDiff */,
+                                nw4r::math::VEC3* /* pGap */) {}
+        virtual int OnKclHit(RPUtlKclOwner* /* pOwner */,
+                             RPUtlKclPrism* /* pPrism */,
+                             nw4r::math::VEC3* /* pNormal */, f32 /* depth */) {
+            return 0;
+        }
+        virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
+                           f32 step);
+    };
+
+    /**
+     * @brief Collider of the chest or the hips
+     */
+    class Collider : public RPUtlCollider {
+    public:
+        Collider(RPBoxBody* pBody, u8 no);
+        virtual ~Collider(); // at 0x8
+
+        virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
+                           f32 step);
+    };
+
+public:
     RPBoxBody(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
     virtual ~RPBoxBody(); // at 0x8
 
@@ -340,6 +412,8 @@ private:
 };
 
 inline RPBoxBody::~RPBoxBody() {}
+inline RPBoxBody::Sphere::~Sphere() {}
+inline RPBoxBody::Collider::~Collider() {}
 
 //! Direction of each side along the X axis
 extern const s8 gRPBoxSideSigns[];
