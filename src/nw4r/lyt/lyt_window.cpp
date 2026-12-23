@@ -462,6 +462,10 @@ void Window::DrawContent(const math::VEC2& rBase,
     // clang-format on
 }
 
+// Only registers differ. The original keeps the flip table in r21, below the
+// addresses of the texture coordinates, ours takes r31. About 60 forms of the
+// table getter, the coordinate helpers and the draw macro kept r31. The getter
+// has to be inline, otherwise two stores swap.
 void Window::DrawFrame(const math::VEC2& rBase, const Frame& rFrame,
                        const WindowFrameSize& rFrameSize, u8 alpha) {
 
