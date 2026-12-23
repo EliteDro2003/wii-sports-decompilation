@@ -27,6 +27,7 @@ public:
         EMode_None,    //!< Before the mode is known
         EMode_6,       //!< One boxer alone, looks unused
         EMode_Demo,    //!< CPU against CPU (guess)
+        EMode_8,       //!< Only RPBoxCameraChanger knows it
     };
 
     /**

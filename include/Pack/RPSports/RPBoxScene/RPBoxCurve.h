@@ -41,22 +41,31 @@ public:
     virtual ~RPBoxCurve() {} // at 0x8
 
     /**
-     * @brief Gets the value at a frame
+     * @brief Gets the value of a curve at a frame
      * @details NOTE: The arithmetic is right, but no form found so far gives
      * the original instruction order where this is inlined. About 35 were
      * tried: with and without locals for the squares, the difference of the
-     * values and the keys, static forms with four parameter orders, and
-     * operands swapped in each product.
+     * values and the keys, reading the members directly, four parameter
+     * orders, and operands swapped in each product.
+     */
+    static f32 Calc(f32 frame, f32 startFrame, f32 startValue, f32 startSlope,
+                    f32 endFrame, f32 endValue, f32 endSlope) {
+        f32 diff = frame - startFrame;
+        f32 t = diff / (endFrame - startFrame);
+        f32 t2 = t * t;
+        f32 a = t2 - t;
+
+        return ((t + t) * a - t2) * (startValue - endValue) + startValue -
+               diff * (t * startSlope -
+                       (endSlope * a + (startSlope * a + startSlope)));
+    }
+
+    /**
+     * @brief Gets the value at a frame
      */
     f32 Get(f32 frame) const {
-        f32 diff = frame - mStart.frame;
-        f32 t = diff / (mEnd.frame - mStart.frame);
-        f32 a = t * t - t;
-
-        return ((t + t) * a - t * t) * (mStart.value - mEnd.value) +
-               mStart.value -
-               diff * (t * mStart.slope -
-                       (mEnd.slope * a + (mStart.slope * a + mStart.slope)));
+        return Calc(frame, mStart.frame, mStart.value, mStart.slope,
+                    mEnd.frame, mEnd.value, mEnd.slope);
     }
 };
 

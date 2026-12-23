@@ -97,6 +97,9 @@ public:
     T GetState() const {
         return mState;
     }
+    T GetNextState() const {
+        return mNextState;
+    }
     T GetPrevState() const {
         return mPrevState;
     }

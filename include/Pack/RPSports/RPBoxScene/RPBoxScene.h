@@ -125,6 +125,13 @@ public:
     RPBoxSlowManager* GetSlowManager() const {
         return mpSlowManager;
     }
+    /**
+     * @brief Turns on the snapshot behind translucent models
+     */
+    void SetXluSnap(BOOL enable) {
+        mIsXluSnap = enable;
+    }
+
     RPBoxMain* GetMain() const {
         return mpMain;
     }

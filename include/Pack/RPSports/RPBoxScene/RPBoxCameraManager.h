@@ -8,7 +8,8 @@
 //! @{
 
 // Forward declarations
-class RPBoxCameraBase;
+class RPBoxCameraDemo;
+class RPGrpCamera;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -31,10 +32,10 @@ public:
     virtual void VF_0x24(); // at 0x24
 
 public:
-    RPBoxCameraBase* unk10;    // at 0x10
-    RPBoxCameraBase* unk14;    // at 0x14
-    RPBoxCameraBase* unk18;    // at 0x18
-    RPBoxCameraBase* unk1C[2]; // at 0x1C
+    RPBoxCameraDemo* mpDemo;       // at 0x10, intro, down and result scenes
+    RPBoxCameraDemo* mpReplay;     // at 0x14
+    RPGrpCamera* unk18;            // at 0x18, camera of the first view
+    RPBoxCameraDemo* mpSplits[2];  // at 0x1C, cameras of the halves
 };
 
 //! @}
