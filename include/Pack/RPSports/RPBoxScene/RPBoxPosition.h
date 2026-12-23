@@ -98,7 +98,7 @@ private:
 
 public:
     RPBoxPosition();
-    virtual ~RPBoxPosition() {} // at 0x8
+    virtual ~RPBoxPosition(); // at 0x8
 
     // The main class calls these in the training modes. They do nothing
     void Stub_802E7B88();
