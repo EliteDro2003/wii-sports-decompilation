@@ -17,9 +17,8 @@
 
 namespace EGG {
 
-template <> const char* IBinary<LightTexture>::spExtension = "bltex";
-
 u16 LightTexture::sTextureSize = 32;
+template <> const char* IBinary<LightTexture>::spExtension = "bltex";
 CpuTexture* LightTexture::spPatternSet[cPttrn_Max];
 
 u16 LightTexture::sDrawWidth;
@@ -200,9 +199,8 @@ void LightTexture::initialize(u16 textureSize, Heap* pHeap) {
             CpuTexture::GRADATION_QUADRATIC_EASEOUT,
         };
 
-        CpuTexture* pTexture = new (pHeap, 4) CpuTexture(64, 4, GX_TF_I8);
-        spPatternSet[i] = pTexture;
-
+        spPatternSet[i] = new (pHeap, 4) CpuTexture(64, 4, GX_TF_I8);
+        CpuTexture* pTexture = spPatternSet[i];
         pTexture->configure();
         pTexture->setWrapS(GX_REPEAT);
         pTexture->setWrapT(GX_REPEAT);
@@ -575,7 +573,8 @@ void LightTexture::SetBinaryInner(const Bin& rBin) {
         mDrawType = static_cast<DrawType>(rBin.data.drawType);
         setLightMask(rBin.data.lightMask);
 
-        u16 lightNum = nw4r::ut::Min<u32>(rBin.data.lightNum, mLightNum);
+        int lightNum = rBin.data.lightNum > mLightNum ? mLightNum
+                                                      : rBin.data.lightNum;
 
         const BinData::Light* pLights = rBin.data.lights;
         for (int i = 0; i < lightNum; i++) {
