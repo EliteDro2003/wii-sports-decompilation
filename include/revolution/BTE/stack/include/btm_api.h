@@ -107,7 +107,11 @@ typedef struct
 {
     UINT16  opcode;
     UINT16  param_len;
+#ifdef REVOLUTION
+    UINT8   param_buf[BTM_MAX_VENDOR_SPECIFIC_LEN];  /* (guessed name) */
+#else
     UINT8   *p_param_buf;
+#endif
 } tBTM_VSC_CMPL;
 
 #define  BTM_VSC_CMPL_DATA_SIZE  (BTM_MAX_VENDOR_SPECIFIC_LEN + sizeof(tBTM_VSC_CMPL))
@@ -2227,6 +2231,12 @@ extern "C" {
 **
 *******************************************************************************/
     BTM_API extern void BTM_ContinueReset (void);
+
+#ifdef REVOLUTION
+/* Resets the controller like BTM_DeviceReset, the callback is called right after the
+   answer to the HCI reset command. */
+    BTM_API extern void BTM_SendHciReset (tBTM_CMPL_CB *p_cb);
+#endif
 
 
 /*******************************************************************************

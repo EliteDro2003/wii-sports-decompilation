@@ -192,7 +192,11 @@ typedef struct
     UINT16               page_timeout;      /* (guessed name)                       */
 #define BTM_DEV_STATE_WAIT_RESET_CMPLT  0
 #define BTM_DEV_STATE_WAIT_AFTER_RESET  1
-#define BTM_DEV_STATE_READY             2
+/* The three states of the setup sequence are derived from the code, the names are guesses */
+#define BTM_DEV_STATE_READ_BUF_SIZE     2
+#define BTM_DEV_STATE_READ_VERSION      3
+#define BTM_DEV_STATE_READ_FEATURES     4
+#define BTM_DEV_STATE_READY             5
     UINT8                state;
     UINT8                retry_count;       /* Resets left to try (guessed name)    */
     BOOLEAN              vsc_busy;          /* TRUE while a vendor specific command
@@ -1188,7 +1192,12 @@ extern void btm_sco_flush_sco_data(UINT16 sco_inx);
 **********************************************
 */
 extern void btm_dev_init (void);
+#ifdef REVOLUTION
+extern void btm_db_reset (void);
+extern void btm_discovery_db_reset (void);
+#else
 extern void btm_dev_absent (void);
+#endif
 extern void btm_dev_timeout (TIMER_LIST_ENT *p_tle);
 extern void btm_reset_complete (void);
 extern void btm_read_local_version_complete (UINT8 *p, UINT16 evt_len);
