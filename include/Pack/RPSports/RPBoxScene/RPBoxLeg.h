@@ -5,6 +5,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxBodyPart.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxMtxComplementer.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
+#include <Pack/RPUtility/RPUtlRigidCollider.h>
 
 #include <nw4r/math.h>
 
@@ -45,7 +46,7 @@ public:
 
 public:
     RPBoxLeg(RPBoxBoxer* pBoxer, int side);
-    // Implicit destructor, at 0x8
+    virtual ~RPBoxLeg() {} // at 0x8
 
     virtual void LoadResource();                      // at 0xC
     virtual void Reset();                             // at 0x10
@@ -94,6 +95,48 @@ public:
     int mSide;                          // at 0x148
     RPBoxSpring* mpSpring;              // at 0x14C, from the body to the foot
     RPBoxStateMgr<EState> mStateMgr;    // at 0x150
+
+    /**
+     * @brief Collider of one sphere of a rigid body
+     * @details NOTE: The members are set before the virtual table, so they are in
+     * a base class. Its own table is not in the game.
+     */
+    class SphereCollider : public RPUtlCollider {
+    public:
+        SphereCollider(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg, u8 no)
+            : mpRigid(pRigid), mpLeg(pLeg), mNo(no) {}
+        // Implicit destructor, at 0x8
+
+        virtual void OnSeparate(nw4r::math::VEC3* /* pDiff */,
+                                nw4r::math::VEC3* /* pGap */) {} // at 0x14
+        virtual int OnKclHit(RPUtlKclOwner* /* pOwner */,
+                             RPUtlKclPrism* /* pPrism */,
+                             nw4r::math::VEC3* /* pNormal */, f32 /* depth */) {
+            return 0;
+        } // at 0x18
+
+    protected:
+        RPUtlRigidCollider* mpRigid; // at 0x60
+        RPBoxLeg* mpLeg;             // at 0x64
+        u8 mNo;                      // at 0x68
+    };
+
+    /**
+     * @brief Collider of a leg
+     */
+    class Collider : public SphereCollider {
+    public:
+        Collider(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg, u8 no)
+            : SphereCollider(pRigid, pLeg, no) {}
+        // Implicit destructor, at 0x8
+
+        virtual void VF_0xC();   // at 0xC
+        virtual void ClearHit(); // at 0x10
+        virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
+                           f32 step); // at 0x1C
+    };
+
+public:
     char unk170[0x17C - 0x170];
     RPUtlRigidCollider* mpRigid;        // at 0x17C, same as unk140
     f32 unk180;                         // at 0x180

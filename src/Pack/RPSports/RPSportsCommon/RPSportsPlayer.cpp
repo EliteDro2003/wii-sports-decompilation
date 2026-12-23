@@ -402,9 +402,9 @@ RPSportsPlayer::GetBestScore(const RPSportsPlayerData* pData) {
     int game = GetGame();
 
     RPSportsScore score;
-    score.mSport = mSport;
-    score.mMode = 0;
-    score.mGame = game;
+    score.mSport.value = mSport;
+    score.mMode.value = 0;
+    score.mGame.value = game;
 
     switch (mSport) {
     case 0:
@@ -468,17 +468,16 @@ static inline bool IsAllMedal(const RPSportsPlayer* pPlayer, int level) {
     return true;
 }
 
-// TODO: 20 lines differ, saved registers only (the first data pointer should be
-// r29, the ones of the first loop r27 and r28). Tried: declaration orders here and
-// in IsAllMedal, every loop form, GetData written out, and inline helpers for the
-// first loop, the data pointer and the setter. Also tried: each loop and the setter
-// at every inline depth (MWCC expands inline calls breadth first and that sets the
-// colouring order). The first data pointer always stays next to "level".
+// TODO: 14 lines differ, saved registers only: the data pointer and "sport" of the
+// first loop swap r28 and r29. The const on pData and "level" declared first gave
+// the other registers. Tried: declaration orders here and in IsAllMedal, every loop
+// form, GetData written out, const, types, and inline helpers for the loops, the
+// data pointer and the setter at every inline depth.
 void RPSportsPlayer::SetTrainingMedal(u8 medal, int sport, int game) {
-    RPSportsPlayerData* pData = GetData();
-
+    int level;
+    RPSportsPlayerData* const pData = GetData();
     bool before[5];
-    int level = 0;
+    level = 0;
     do {
         before[level] = IsAllMedal(this, level);
         level++;

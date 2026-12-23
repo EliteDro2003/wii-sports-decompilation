@@ -15,6 +15,7 @@
 class RPGolSystemSound : public TRPSndActor2D<5, 5> {
 public:
     RPGolSystemSound() : TRPSndActor2D<5, 5>(1) {}
+    virtual ~RPGolSystemSound() {} // at 0x8
 
     /**
      * @brief Holds the sound with ID 0x67

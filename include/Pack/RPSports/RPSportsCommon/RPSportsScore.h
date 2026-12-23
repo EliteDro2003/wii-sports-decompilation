@@ -17,6 +17,15 @@ public:
     //! Number of values in a score
     static const int VALUE_NUM = 3;
 
+    /**
+     * @brief One property of the played game
+     * @details The struct is a guess. Compare only matches when the sport, the
+     * mode and the game are copied as structs, not as numbers.
+     */
+    struct Type {
+        s32 value; // at 0x0
+    };
+
 public:
     RPSportsScore();
     explicit RPSportsScore(s32 value0);
@@ -36,11 +45,11 @@ public:
 
 public:
     //! Sport the score belongs to (5 = none)
-    s32 mSport; // at 0x4
+    Type mSport; // at 0x4
     //! Game mode (3 = none)
-    s32 mMode; // at 0x8
+    Type mMode; // at 0x8
     //! Training game (3 = none)
-    s32 mGame; // at 0xC
+    Type mGame; // at 0xC
     //! Score values
     s32 mValues[VALUE_NUM]; // at 0x10
     //! Rank after sorting

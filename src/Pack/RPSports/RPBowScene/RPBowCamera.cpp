@@ -204,21 +204,15 @@ extern "C" void fn_80319E94(RPBowCamera* pCamera) {
  * @brief Runs the gameplay camera: aiming (0), throwing (1), the failed throw
  * (2), and the camera's drift after it stops following (3)
  *
- * TODO: 1250 of 1250 instructions line up. The rest is register choice and
- * order in the blends at the top, in the two += steps before the swing
- * curves, and in one pointer to unk_0x7C. The original loads the inputs of
- * distance first. All 24 orders of the four blends, with and without a helper,
- * and about 45 mixes of named base values gave nothing better.
- *
- * Later round, three separate findings:
- * - Blends: distance, then a local for unk_0x270, pitch, height, then a local
- *   for unk_0x288, fov. With registers masked only one line is out of place
- *   (20 lines for the form below), but more registers differ.
- * - unk_0x7C: reading it twice through a CameraTransformSub* local in the "at"
- *   line gives the original's addi. Then only r7 and r8 are swapped there.
- * - The two += steps: the original has no ps_mr. 64 mixes of that pointer and
- *   about 40 inline helpers did not remove both. "a += Scale(b - a, follow)"
- *   with an inline Scale fixes some of the registers.
+ * TODO: With registers masked, one line of the blends at the top is out of
+ * place (the fmadds of distance), and the two += steps before the swing curves
+ * differ. There the original reads both scaled differences back from the stack
+ * and has no ps_mr. The rest is register choice.
+ * - Blends: every order that starts with distance, with every useful mix of
+ *   locals for the base values, and all orders of the four declarations.
+ * - The two += steps: 64 mixes of a CameraTransformSub* local, references,
+ *   separate locals for the differences, and about 40 inline helpers. "a +=
+ *   Scale(b - a, follow)" with an inline Scale fixes some of the registers.
  */
 extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     const RPBowCamera* pConst = pCamera;
@@ -283,11 +277,12 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
         blend = 0.0f;
     }
 
-    f32 basePitch = pParams->unk_0x270;
-    height = blend * (pParams->unk_0x258 - pParams->unk_0x26C) + pParams->unk_0x26C;
     distance = blend * (pParams->unk_0x25C - pParams->unk_0x274) + pParams->unk_0x274;
+    f32 basePitch = pParams->unk_0x270;
     pitch = blend * (pParams->unk_0x260 - basePitch) + basePitch;
-    fov = blend * (pParams->unk_0x264 - pParams->unk_0x288) + pParams->unk_0x288;
+    height = blend * (pParams->unk_0x258 - pParams->unk_0x26C) + pParams->unk_0x26C;
+    f32 baseFov = pParams->unk_0x288;
+    fov = blend * (pParams->unk_0x264 - baseFov) + baseFov;
 
     switch (mode) {
     case 0:
@@ -507,8 +502,8 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
 
             eye = pCamera->ctSub.unk_0x70 +
                   (nextEye - pCamera->ctSub.unk_0x70) * rate;
-            at = pCamera->ctSub.unk_0x7C +
-                 (nextAt - pCamera->ctSub.unk_0x7C) * rate;
+            CameraTransformSub* pSub = &pCamera->ctSub;
+            at = pSub->unk_0x7C + (nextAt - pSub->unk_0x7C) * rate;
 
             nw4r::math::VEC3 view = at - eye;
             nw4r::math::VEC3Normalize(&view, &view);

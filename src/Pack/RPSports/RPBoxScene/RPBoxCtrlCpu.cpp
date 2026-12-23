@@ -571,8 +571,9 @@ void RPBoxCtrlCpu::StateDodge(int step, f32 /* frame */, f32 stepFrame) {
 
 // NOTE: Not matching. At the start of case 3 the original loads mLastHand before
 // mpCtrl, in its own register (16 instructions, only order and registers). Own
-// locals for the hand or the rate, other orders and an inline helper for the
-// arm did not change it.
+// locals for the hand or the rate, other orders, inline helpers for the arm and
+// const forms (about 80) did not change it. With the hand cast to u8 the order is
+// right, but the extsb is missing.
 void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     if (0.0f == frame) {
         mPunchCount = 0;
@@ -712,7 +713,7 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
 
 // NOTE: Not matching. Near the end the original keeps the boxer in r3 and the
 // opponent in r4 (6 instructions). Own locals for the boxers, the postures and
-// the leans, and other orders, were tried.
+// the leans, helpers, const forms and other orders (about 120) were tried.
 void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     BOOL isMoveY = TRUE;
     BOOL isSway = TRUE;

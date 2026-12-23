@@ -140,15 +140,19 @@ void RPTnsMiiManager::CreateVs() {
     int ids[cCpuMax];
     int indices[cCpuMax];
 
-    // TODO Not matching: the original keeps pointers to the even
-    // entries and a separate counter for the odd ones. The closest shape so far
-    // is not used here because it moves every register: pIndex and pId step by 2
-    // in the loop header, copies of both (pIndices, pIds) are indexed with a
-    // local odd. Then only 13 lines differ besides the registers: the counter
-    // for odd, and the address of indices[odd], which should not be kept.
-    // An even += 2 counter with the copies gives the same 13 lines. A helper for
-    // the partner and other ways to write i * 2 + 1 change nothing.
-    for (i = 0; i < cPlayerNum; i++) {
+    // TODO Not matching: the original has two counters, one for even
+    // and one for odd, and reads indices[odd] again at the end of the loop. Ours
+    // computes odd from even and keeps the address of indices[odd]. With int*
+    // copies of both arrays for the odd entries, 13 lines differ besides the
+    // registers. Tried: a header counter for odd or for both, odd from even, even
+    // from odd, pointers to the even entries, and the loop body or the two
+    // branches in an inline member (about 110 forms on 2026-12-23). A second
+    // round (about 200 forms and a match.py permute search) showed: a counter in
+    // the header gives walking pointers, and an index computed from i gives base
+    // plus index. But MWCC always turns odd into even + 1 when both exist, and the
+    // original keeps them apart.
+    int even = 0;
+    for (i = 0; i < cPlayerNum; i++, even += 2) {
         int odd = i * 2 + 1;
         RPTnsPlayerData* pData = mpCpuDatas[i];
         int partner = i + cPlayerNum;
@@ -158,25 +162,25 @@ void RPTnsMiiManager::CreateVs() {
             pData->SetCpuDifficulty(RPSportsPlayerMgr::GetInstance()
                                         ->GetPlayer(i)
                                         ->GetTnsDifficulty());
-            indices[i * 2] = pData->mCpuIndex;
-            ids[i * 2] = pData->mCpuId;
+            indices[even] = pData->mCpuIndex;
+            ids[even] = pData->mCpuId;
 
-            ids[odd] = FindCpu(ids[i * 2], ids, odd);
+            ids[odd] = FindCpu(ids[even], ids, odd);
             pPartner->SetCpuId(ids[odd]);
             indices[odd] = pPartner->mCpuIndex;
         } else {
-            indices[i * 2] = FindRandomCpu(indices, i * 2);
-            pData->SetCpu(indices[i * 2]);
-            ids[i * 2] = pData->mCpuId;
+            indices[even] = FindRandomCpu(indices, even);
+            pData->SetCpu(indices[even]);
+            ids[even] = pData->mCpuId;
 
-            ids[odd] = FindCpu(ids[i * 2], ids, odd);
+            ids[odd] = FindCpu(ids[even], ids, odd);
             pPartner->SetCpuId(ids[odd]);
             indices[odd] = pPartner->mCpuIndex;
         }
 
-        pMiddleDB->SetCurrentIndex(indices[i * 2]);
+        pMiddleDB->SetCurrentIndex(indices[even]);
         mpCpuIcons[i] = new RPSysKokeshiIcon(&info);
-        pMiddleDB->SetCurrentIndex(indices[i * 2]);
+        pMiddleDB->SetCurrentIndex(indices[even]);
         mpCpuColorIcons[i] = new RPSysKokeshiIcon(&colorInfo);
 
         pMiddleDB->SetCurrentIndex(indices[odd]);

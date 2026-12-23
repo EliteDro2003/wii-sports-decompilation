@@ -584,6 +584,7 @@ void RPSportsWipeText3D::EndScoreWait() {
  *
  ******************************************************************************/
 void RPSportsWipeObject::Reset() {
+    mState.Clear();
     mState.Init(RPSportsWipeState::EState_Idle);
     mViewIdx = -1;
     mType = -1;
@@ -881,10 +882,6 @@ RPSportsWipeSlide::RPSportsWipeSlide(RPSportsWipeText3D* pParent)
     }
 }
 
-// TODO: The loop counter and the array pointer are set up in the other order.
-// Tried: do-while, continue, u32, locals for the screen and the view, and inline
-// functions for the loop or its body. Also a counter set before mIsHold, a while
-// loop, an inline getter for the view and a reference to the old screen.
 void RPSportsWipeSlide::Reset() {
     RPSportsWipeBase::Reset();
     mIsHold = false;
@@ -989,11 +986,6 @@ void RPSportsWipeSlide::CalcIdle(int frame) {
     }
 }
 
-// TODO: The Y scale is loaded before the effect matrix is filled in. The original
-// loads it between the last two rows.
-// Tried: a chained assignment, a local, a constructor, pos instead of mtx, and
-// inline functions for the translation or the scale, in all combinations. Also
-// m[i][3], a loop over the rows and a VEC3 for the translation.
 void RPSportsWipeSlide::CalcModel() {
     nw4r::math::VEC3 scale(
         EGG::Screen::GetSizeXMax(EGG::Screen::TV_MODE_WIDE) / 42.0f,
@@ -1030,6 +1022,7 @@ void RPSportsWipeSlide::CalcModel() {
     mEffectMtx._13 = mtx._13;
     mEffectMtx._23 = mtx._23;
 
+    mEffectScale = scale;
     mEffectScale.z = scale.y;
     mEffectScale.y = scale.y;
     mEffectScale.x = scale.y;

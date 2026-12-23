@@ -36,19 +36,16 @@ struct RPBowBallHistoryEntry {
     u8 pad_115[3];          // offset 0x115, size 0x3
 };
 
+// The layout is the one of RPSportsUtlModelRigidContact. The constructor and the
+// destructor are implicit.
 struct ThrowPosState_A {
     // total size: 0x20
-    ThrowPosState_A();
-    ~ThrowPosState_A();
-
-    u32 field_00;  // offset 0x0, size 0x4
-    f32 field_04;  // offset 0x4, size 0x4
-    f32 field_08;  // offset 0x8, size 0x4
-    f32 field_0C;  // offset 0xC, size 0x4
-    f32 field_10;  // offset 0x10, size 0x4
-    f32 field_14;  // offset 0x14, size 0x4
-    f32 field_18;  // offset 0x18, size 0x4
-    f32 field_1C;  // offset 0x1C, size 0x4
+    u32 field_00;          // offset 0x0, size 0x4
+    f32 field_04;          // offset 0x4, size 0x4
+    f32 field_08;          // offset 0x8, size 0x4
+    EGG::Vector3f normal;  // offset 0xC, size 0xC
+    f32 field_18;          // offset 0x18, size 0x4
+    f32 field_1C;          // offset 0x1C, size 0x4
 };
 
 struct ThrowPosState_B {

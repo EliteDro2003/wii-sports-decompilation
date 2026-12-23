@@ -1,57 +1,5 @@
-#include <Pack/RPSports/RPBowScene/RPBowScene.h>
-
 #include <Pack/RPSports/RPBowScene/IRPBowSequence.h>
-#include <Pack/RPSports/RPBowScene/RPBowAccAnalyzer.h>
-#include <Pack/RPSports/RPBowScene/RPBowCamera.h>
-#include <Pack/RPSports/RPBowScene/RPBowCameraData.h>
-#include <Pack/RPSports/RPBowScene/RPBowChallengeDataManager.h>
-#include <Pack/RPSports/RPBowScene/RPBowDebugRecord.h>
-#include <Pack/RPSports/RPBowScene/RPBowLane.h>
-#include <Pack/RPSports/RPBowScene/RPBowLaneChallenge.h>
-#include <Pack/RPSports/RPBowScene/RPBowLaneManager.h>
-#include <Pack/RPSports/RPBowScene/RPBowLaneNagitaoshi.h>
-#include <Pack/RPSports/RPBowScene/RPBowLayoutManager.h>
-#include <Pack/RPSports/RPBowScene/RPBowNPCManager.h>
-#include <Pack/RPSports/RPBowScene/RPBowObjManager.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
-#include <Pack/RPSports/RPBowScene/RPBowPlayer.h>
-#include <Pack/RPSports/RPBowScene/RPBowResourceManager.h>
-#include <Pack/RPSports/RPBowScene/RPBowSequenceChallenge.h>
-#include <Pack/RPSports/RPBowScene/RPBowSequenceCommon.h>
-#include <Pack/RPSports/RPBowScene/RPBowSequenceEditor.h>
-#include <Pack/RPSports/RPBowScene/RPBowSequenceNagitaoshi.h>
-#include <Pack/RPSports/RPBowScene/RPBowSequenceStandard.h>
-#include <Pack/RPSports/RPSportsCommon/RPSportsFxSetter.h>
-
-#include <Pack/RPAudio.h>
-#include <Pack/RPUtility.h>
-#include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
-#include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
-#include <egg/core/eggController.h>
-#include <egg/core/eggDisposer.h>
-#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
-#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
-
-#include <cstdio>
-
-// NOTE: No official symbols exist for this unit. It holds the bowling
-// scene and many small virtual getters of its helper classes. Names are
-// guesses.
-
-/**
- * @brief Host I/O of the Excel data (unit RPUtlExcelDataHostIO)
- * @details TODO: RPUtlLytAnmSocket.h merges this 4-byte class with the layout
- * animation of RPUtlLayoutSimpleAnm. The scene allocates 4 bytes, so this unit
- * has its own declaration until the two are split.
- */
-class RPUtlLytAnmSocket : public IRPSysHostIOSocket {
-public:
-    RPUtlLytAnmSocket(s32 arg0, u32 arg1, u32 arg2);
-    virtual ~RPUtlLytAnmSocket(); // at 0x8
-    virtual BOOL VF_0x14();       // at 0x14
-
-    void Register(s32 arg0, const char* pName, void* pValue, s32 arg3);
-};
 
 /**
  * @brief Interface of the score states
@@ -71,6 +19,11 @@ public:
     }
 };
 
+#include <Pack/RPSports/RPBowScene/RPBowScene.h>
+#include <Pack/RPSports/RPBowScene/RPBowAccAnalyzer.h>
+#include <Pack/RPSports/RPBowScene/RPBowCamera.h>
+#include <Pack/RPSports/RPBowScene/RPBowObjManager.h>
+
 // One frame of a player's score card
 struct RPBowScoreFrame {
     PinStatus throws[3]; // at 0x0
@@ -85,8 +38,6 @@ struct RPBowScoreFrame {
  */
 class RPBowGameScore : public IRPBowScore, public IRPSysHostIOSocket {
 public:
-    virtual ~RPBowGameScore() {}
-
     virtual int VF_0x8() { // at 0x8
         return playerNum;
     }
@@ -123,6 +74,26 @@ public:
     RPBowScoreFrame frames[4][11]; // at 0x74
     // total size: 0xD84
 };
+
+// The aim of the current player (scene offset 0xA0, 0x538 bytes; set up by
+// fn_80323228). The name is a guess.
+class RPBowSoundManager : public IRPSysHostIOSocket {
+public:
+    u8 _004[0x495];
+    bool isCurveByPad; // at 0x499
+    u8 _49A[0x9E];
+};
+
+#include <Pack/RPSports/RPBowScene/RPBowSequenceChallenge.h>
+
+/**
+ * @brief The Spin Control game flow, with the gates (its own vtable has the
+ * same functions as RPBowSequenceChallenge)
+ */
+class RPBowSequenceGateChallenge : public RPBowSequenceChallenge {};
+
+#include <Pack/RPSports/RPBowScene/RPBowLaneManager.h>
+#include <Pack/RPSports/RPBowScene/RPBowNPCManager.h>
 
 // The throws of one player. The pins grow by one row per throw.
 struct RPBowStageFrame {
@@ -179,13 +150,6 @@ public:
  */
 class RPBowChallengeScoreBase : public IRPBowScore {
 public:
-    virtual int VF_0x8() { // at 0x8
-        return kind;
-    }
-    virtual int VF_0xC() { // at 0xC
-        return playerNo;
-    }
-
     int kind;       // at 0x4
     int index;      // at 0x8
     u8 _0C[0xB0];   // at 0xC
@@ -202,33 +166,65 @@ public:
  */
 class RPBowChallengeScore : public RPBowChallengeScoreBase {
 public:
+    virtual int VF_0x8() { // at 0x8
+        return kind;
+    }
+    virtual int VF_0xC() { // at 0xC
+        return playerNo;
+    }
     virtual int VF_0x1C(int arg) { // at 0x1C
         return arg;
     }
 };
 
-/**
- * @brief The Spin Control game flow, with the gates (its own vtable has the
- * same functions as RPBowSequenceChallenge)
- */
-class RPBowSequenceGateChallenge : public RPBowSequenceChallenge {};
+#include <Pack/RPSports/RPBowScene/RPBowCameraData.h>
+#include <Pack/RPSports/RPBowScene/RPBowChallengeDataManager.h>
+#include <Pack/RPSports/RPBowScene/RPBowDebugRecord.h>
+#include <Pack/RPSports/RPBowScene/RPBowLane.h>
+#include <Pack/RPSports/RPBowScene/RPBowLaneChallenge.h>
+#include <Pack/RPSports/RPBowScene/RPBowLaneNagitaoshi.h>
+#include <Pack/RPSports/RPBowScene/RPBowLayoutManager.h>
+#include <Pack/RPSports/RPBowScene/RPBowPlayer.h>
+#include <Pack/RPSports/RPBowScene/RPBowResourceManager.h>
+#include <Pack/RPSports/RPBowScene/RPBowSequenceCommon.h>
+#include <Pack/RPSports/RPBowScene/RPBowSequenceEditor.h>
+#include <Pack/RPSports/RPBowScene/RPBowSequenceNagitaoshi.h>
+#include <Pack/RPSports/RPBowScene/RPBowSequenceStandard.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsFxSetter.h>
+#include <Pack/RPAudio.h>
+#include <Pack/RPUtility.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsRenderUtility.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
+#include <egg/core/eggController.h>
+#include <egg/core/eggDisposer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayer.h>
+#include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
+#include <cstdio>
 
 // The bowling scene's sound effect setter
 class RPBowFxSetter : public RPSportsFxSetter {
 public:
-    virtual ~RPBowFxSetter();
+    virtual ~RPBowFxSetter() {}
     virtual void Apply(int arg);
 };
 
-// The aim of the current player (scene offset 0xA0, 0x538 bytes; set up by
-// fn_80323228). The name is a guess.
-class RPBowSoundManager : public IRPSysHostIOSocket {
-public:
-    virtual ~RPBowSoundManager();
+// NOTE: No official symbols exist for this unit. It holds the bowling
+// scene and many small virtual getters of its helper classes. Names are
+// guesses.
 
-    u8 _004[0x495];
-    bool isCurveByPad; // at 0x499
-    u8 _49A[0x9E];
+/**
+ * @brief Host I/O of the Excel data (unit RPUtlExcelDataHostIO)
+ * @details TODO: RPUtlLytAnmSocket.h merges this 4-byte class with the layout
+ * animation of RPUtlLayoutSimpleAnm. The scene allocates 4 bytes, so this unit
+ * has its own declaration until the two are split.
+ */
+class RPUtlLytAnmSocket : public IRPSysHostIOSocket {
+public:
+    RPUtlLytAnmSocket(s32 arg0, u32 arg1, u32 arg2);
+    virtual ~RPUtlLytAnmSocket(); // at 0x8
+    virtual BOOL VF_0x14();       // at 0x14
+
+    void Register(s32 arg0, const char* pName, void* pValue, s32 arg3);
 };
 
 // The owner of the swing analyzer (no members)
@@ -300,12 +296,6 @@ void fn_8034FBE8(RPBowLayoutManager* pMgr, u8 scene0, u8 scene1,
                  RPGrpScreen* pScreen, u8 scene2, u8 scene3, u8 scene4);
 }
 
-ThrowPosState_A::~ThrowPosState_A() {}
-
-LaneContextSubClassB::~LaneContextSubClassB() {}
-
-LaneContextSubClassA::~LaneContextSubClassA() {}
-
 /**
  * @brief Sets the two epsilon limits and clears the two values after them
  */
@@ -316,23 +306,11 @@ LaneContextSubClassA::LaneContextSubClassA() {
     unkFloats[7] = 0.0f;
 }
 
+LaneContextSubClassA::~LaneContextSubClassA() {}
+
 LaneContextSubClassB::LaneContextSubClassB() {}
 
-RPBowCameraData::~RPBowCameraData() {}
-
-RPBowNPCManager::~RPBowNPCManager() {}
-
-RPBowLaneManager::~RPBowLaneManager() {}
-
-RPBowObjManager::~RPBowObjManager() {}
-
-RPBowAccAnalyzer::~RPBowAccAnalyzer() {}
-
-RPBowSoundManager::~RPBowSoundManager() {}
-
-RPBowFxSetter::~RPBowFxSetter() {}
-
-RPBowScene::~RPBowScene() {}
+LaneContextSubClassB::~LaneContextSubClassB() {}
 
 /**
  * @brief Sets the reverb that fits the output mode

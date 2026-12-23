@@ -441,29 +441,29 @@ void RPSportsPhysicalGraph::MergeMonths() {
     }
 }
 
-// TODO: Does not match. The original stores the base position after
-// both sizes, and the point's age gets the last register (r8). Tried: inline
-// helpers for either coordinate, locals for the age and the rate, a VEC2 for the
-// position, every order of the locals, and about 75 forms on 2026-12-23. The
-// local for 60.0f is needed for its register. One inline that sets the position
-// from the index, the month's size and the age also fixes r3 to r5 of the loop.
+static inline void SetPos(nw4r::math::VEC2* pPos, int i, int num, int age,
+                          const f32& min, f32 width,
+                          const nw4r::math::VEC2& base, f32 height, f32 ages) {
+    pPos->x = min + width * (static_cast<f32>(i) / num);
+    pPos->y = base.y + -height * (age - 20) / ages;
+}
+
 void RPSportsPhysicalGraph::CalcMonth(Month* pMonth, int range) {
     if (pMonth->isValid) {
         f32 min;
         f32 max;
         GetRange(range, &min, &max);
         nw4r::math::VEC2 base;
+        base = mBounds[EBound_LT];
         base.x = min;
-        base.y = GetBottom();
         f32 ages = 60.0f;
         f32 width = std::fabs(max - min);
         f32 height = std::fabs(mBounds[EBound_RB].y - mBounds[EBound_LT].y);
         for (int i = 0; i < pMonth->num; i++) {
             if (pMonth->points[i].isValid == true) {
-                f32 x = min + width * (static_cast<f32>(i) / pMonth->num);
-                f32 y = base.y + -height * (pMonth->points[i].age - 20) / ages;
-                pMonth->points[i].pos.x = x;
-                pMonth->points[i].pos.y = y;
+                s32 age = pMonth->points[i].age;
+                SetPos(&pMonth->points[i].pos, i, pMonth->num, age, min, width,
+                       base, height, ages);
             }
         }
     }

@@ -1108,3 +1108,72 @@ Short notes from the agents. Each was seen to work at least once; test before yo
 - A variable known to be constant reuses its register, a literal adds an li.
 - Overwritten stores are removed after scheduling, within a limited reach, so a few odd zero stores can be the rest of a longer series; writing the whole series restores the order of the constant loads.
 - A pointer local to the enclosing struct, used twice, gives a real addi for a member address, while a pointer to the member itself is propagated away.
+- `T* const p = Inline(x);` in a loop gives p its own, later register.
+- Named `zero` and `one` float locals set constant registers and load order.
+- `if/else` instead of `?:` changes s64 registers.
+- A struct copy `a = *p` keeps the struct on the stack, a pointer array goes to registers.
+- A stripped non-static function that uses a static first moves it to the front of .bss.
+- In asm blocks the declaration order sets float registers, so use one variable per register.
+- An `extern const` defined at the end of the file is loaded by name.
+- Vec2 locals fix the operand order of fmuls.
+- Casting a local array to `u32` for a call lets its address be hoisted out of the loop.
+- `int count` against `u32` stops `count * 4` being shared with pointer arithmetic.
+- `x == FALSE` or `?:` can give different code from `!x`.
+- `read ? 5 : 5` leaves a dead compare.
+- A static with `= 0` can come first in .bss.
+- `-pragma "pool_strings off"` with `-sdata2 0` gives unpooled strings in .rodata.
+- `#pragma section RW ".sdata" ".sbss" data_mode = far_abs` puts a variable in .sbss with full addressing.
+- With `-inline deferred`, C functions are emitted in reverse order and asm functions in source order.
+- `while ((p = f()) == NULL)` puts the test at the bottom, `while (TRUE)` with a break keeps it at the top.
+- `p[0] + (UINT16)(p[1] << 8)` gives clrlslwi, `STREAM_TO_UINT16` gives slwi.
+- `8 + a + b` and `a + b + 8` use different temporaries.
+- `p[i]` in a loop increments i before the pointer, `*p; p++` does the reverse.
+- `p != (T*)NULL` gives cmplw with a zero register, plain `p != NULL` gives cmpwi.
+- A template virtual defined in the class is emitted after its first user; defined outside without `inline`, it moves to the vtable group near the end.
+- An inline member that uses a template member can change the order of that template's functions, even with no caller.
+- The grouping of a sum with constants decides load and add order.
+- A `const int` local set from `sizeof` can leave a stray constant object, so use `sizeof` directly.
+- Reading `GetInstance()` again inside a member inline, for one element pointer, keeps that address apart from `this` and the array.
+- One result variable set in `if`, `else` and a nested `if` stops its 0 from merging with an earlier constant 0.
+- By-value getters for int members raise the saved registers of those locals, so use them only on some locals.
+- A reference to the needed member instead of the object pointer changes the saved register order.
+- Nesting one more inline can move `this` to r31.
+- `x = Approach(x, target, t)` by value gives other float registers than `LerpTo(x&, ...)`.
+- To find what sets the saved registers, delete blocks one at a time and watch the order change.
+- `const` on getters and parameters fixed three functions in three files at once (RPTnsPole, RPTnsSwing, RPUtlModelRigid): try it first.
+- Set a value in its own `SetSpeed` inline, not as a parameter of `Set`, to fix the load order of 0.0f and the value.
+- A non-const matrix reference parameter makes copies go one component at a time.
+- A count from a member inline, then reading the index member again, fixes the order before a loop.
+- A default colour argument that calls an inline getter shares one stack slot.
+- An inline that takes the params struct and stores into it fixes float registers.
+- Compute a derived maximum in an inline without arguments first, then read the static into a local.
+- `f32 step = 1.0f; mTimer += step;` fixes the register pair of `+= 1.0f`.
+- `const u16` locals used several times keep evaluation before the stores.
+- Class order in a header and include order set the vtable order in `.data`.
+- Passing `(GXColor){...}` directly puts its constant at the function's place in `.sdata2`.
+- Weak assert strings follow the header order of their inlines, even when the assert folds away.
+- Try the constness of the method first; the `C` in our symbol names is a guess.
+- `static_cast<Vector3f&>(member)` instead of an inline cast helper removes the guard before a loop.
+- Moving a whole switch case into an inline helper fixes float registers.
+- `__fabsf` and `nw4r::math::FAbs` allocate registers differently.
+- A function that is always inlined but not declared inline still places its constants.
+- `L""` in an `inline` function gives a separate copy per use.
+- Assert strings follow the setter order in the class, and setters defined outside the class come first.
+- Reading a member directly instead of through a local can free a saved register.
+- `% 8` inside an inlined helper, in a u8 local, schedules differently from `% 8` at the call.
+- In `a >> s | b << (8 - s)` the operand order changes the schedule.
+- The width of a parameter (u8 or u32) changes the order in which constant arguments load at the call.
+- Reusing a parameter as a counter and then as a pointer can give the original registers.
+- `T* const p = X::GetInstance();` at the top of a function fixed three rotated saved registers.
+- Reading a member directly instead of through its const getter can fix a swap, and the reverse too, so try one member at a time.
+- `Helper(..., p->GetTeam(), winner)` with `team == winner` inside loads `winner` before the call.
+- A getter on an earlier local can fix the register of a later one.
+- `x = a; x = x / b;` on one local gives other registers and load order than `x = a / b`.
+- `EGG::Vector3f` instead of `nw4r::math::VEC3` for a local makes the compiler keep the addresses of y and z in registers.
+- A random sign in its own local flips the operands of fmuls.
+- A loop moved into a helper that takes the array pointer changes the counter and pointer registers.
+- A small getter returning `u8` changes the register of the result.
+- An output that is never read can come from a helper that writes straight through its pointers.
+- Sharing one index and one key pointer between branches fixed a whole function.
+- A named local for a repeated member load moves the load earlier.
+- A const flip that makes the score worse can still be right: `Plane3f::project` went from 22 to 26 with the flip alone and to 0 with one more local, so retry a few body forms under each plausible flip.

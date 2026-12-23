@@ -29,7 +29,7 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
 
 ## Phase 2: Shared foundations
 
-- [ ] **RP Utility**: 93.25% matched, 80.53% linked (446/450 functions, 44/47 units), 76 KB (2026-12-23)
+- [ ] **RP Utility**: 99.48% matched, 94.58% linked (449/450 functions, 46/47 units), 76 KB (2026-12-23)
   - [x] `RPUtlLytBase` (split into four units, all linked), `RPUtlLytFrameCursor::UpdateFrame`, `RPUtlMath::ClampComponent`/`MakeVectorRotation`, `RPUtlCollisionChecker::NextSphere` (2026-12-21)
   - [x] `RPUtlAccAnalyzer`
   - [ ] `RPUtlRigid` (11/13 functions)
@@ -84,7 +84,7 @@ Bowling comes first because it was furthest along when this fork started.
   - [x] Single-function round: linked `RPBowSequenceEditor`, `RPBowNPCManager`, `RPBowLaneManager`, `RPBowPinsetterLane`, `RPBowLytPin`, `RPBowLytPinNagitaoshi` and `RPBowNPCBall`; six more Bowling functions above 99.6% (2026-12-21)
   - [x] Near-miss round 2: linked `RPBowSound` and `RPBowLytMoveExplain`; `RPBowLytCount`, `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain, each one register or scheduling swap away (2026-12-21)
   - [x] Near-miss round 3: linked `RPBowLytCount`; `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain (2026-12-21)
-  - Now: 87.84% matched, 67.12% linked (615/628 functions, 42/52 units) (2026-12-23)
+  - Now: 88.41% matched, 67.12% linked (616/628 functions, 42/52 units) (2026-12-23)
   - [x] Bowling round: 86.63% matched and 56.75% linked, 39 of 52 units; 17 functions left in 13 units (2026-12-22)
 
 **Exit:** all of Bowling builds from source (with `--non-matching` allowed).
@@ -96,10 +96,10 @@ Bowling comes first because it was furthest along when this fork started.
   - [x] First round: 87.28% matched and 56.09% linked, 56 of 75 units, 970 of 1,045 functions (2026-12-22)
   - [x] Write the units without a source: camera manager, demo camera control, player manager (2026-12-23)
   - [ ] Finish the remaining units (listed in HANDOFF.md)
-  - Now: 97.39% matched, 77.63% linked (1,037/1,045 functions, 69/75 units) (2026-12-23)
-- [ ] Baseball: 97.96% matched, 67.02% linked (1,261/1,271 functions, 41/48 units) (2026-12-23)
-- [ ] Golf: 95.62% matched, 62.82% linked (982/994 functions, 63/72 units) (2026-12-23)
-- [ ] Boxing: 79.86% matched, 36.75% linked (841/884 functions, 30/46 units) (2026-12-23)
+  - Now: 98.57% matched, 91.22% linked (1,042/1,045 functions, 72/75 units) (2026-12-23)
+- [ ] Baseball: 99.17% matched, 92.01% linked (1,268/1,271 functions, 46/48 units) (2026-12-23)
+- [ ] Golf: 97.00% matched, 67.33% linked (987/994 functions, 66/72 units) (2026-12-23)
+- [ ] Boxing: 84.94% matched, 45.04% linked (856/884 functions, 33/46 units) (2026-12-23)
 - [ ] Training modes, menus, Mii channel data, saves
 - [ ] Keep the project bring-your-own-disc: never commit game code or assets
 
@@ -107,11 +107,11 @@ Bowling comes first because it was furthest along when this fork started.
 
 Not part of the original order, but needed for a complete match.
 
-- [ ] NW4R: 95.32% matched, 89.89% linked (2,240/2,250 functions, 185/191 units) (2026-12-23)
-- [ ] EGG: 95.13% matched, 87.41% linked (845/851 functions, 79/84 units) (2026-12-23)
-- [ ] RVL SDK: 82.03% matched, 74.97% linked (2,525/2,870 functions, 284/359 units) (2026-12-23)
+- [ ] NW4R: 96.36% matched, 92.28% linked (2,243/2,250 functions, 186/191 units) (2026-12-23)
+- [ ] EGG: 96.11% matched, 91.30% linked (847/851 functions, 80/84 units) (2026-12-23)
+- [ ] RVL SDK: 97.17% matched, 89.23% linked (2,854/2,868 functions, 352/360 units) (2026-12-23)
   - [x] GX and VI (2026-12-23)
-  - [ ] Bluetooth (`revolution/BTE`): split into its original files, 65 of 66 linked; `uusb_ppc` is left (2026-12-23)
+  - [x] Bluetooth (`revolution/BTE`): split into its original files, all 66 linked (2026-12-23)
 
 ## Risks to watch
 

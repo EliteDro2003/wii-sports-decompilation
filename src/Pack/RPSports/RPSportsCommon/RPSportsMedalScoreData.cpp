@@ -44,8 +44,8 @@ RPSportsMedalScoreData
 };
 
 s32 RPSportsMedalScoreData::GetMedal(const RPSportsScore& rScore) {
-    s32 sport = rScore.mSport;
-    s32 game = rScore.mGame;
+    s32 sport = rScore.mSport.value;
+    s32 game = rScore.mGame.value;
     s32 medal = EMedal_Platinum;
     RPSportsScore best;
 

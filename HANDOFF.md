@@ -9,15 +9,15 @@ _Last updated: 2026-12-23_
 
 Written at a checkpoint on 2026-12-23, while agents were still running. Start here.
 
-- **State.** `master` is built and checked: 91.30% matched, 75.15% linked, hash OK. The day started at 71.66% and 55.71%.
+- **State.** `master` is built and checked: 95.70% matched, 82.99% linked, hash OK. The day started at 71.66% and 55.71%.
 - **Pushed.** `origin/master` has everything that is described here.
-- **Still running at the checkpoint:** `t2/bte` (Bluetooth), `t2/msl` (C library and debugger), `t2/pads` (controllers, audio effects, maths), `t2/boxtail` (Boxing) and `t2/engtail` (EGG and NW4R). `t2/bowltail` (Bowling) is finished but not merged. Each has a branch `t2/<name>` that is only on this machine. Look at `git worktree list` and `git status` in each worktree before you remove anything.
+- **Still running at the checkpoint:** `t2/boxtail` (Boxing), `t2/perm` (automatic search for register swaps) and `t2/link` (units whose functions all match, and data without an owner). Each has a branch `t2/<name>` that is only on this machine. Look at `git worktree list` and `git status` in each worktree before you remove anything.
 
 To pick up again:
 
 1. Run `git status` and the daily sync (see CLAUDE.md).
 2. Merge what the agents finished, one full build for several branches (see below).
-3. Take the next units from [What is left](#what-is-left). Most need one to three functions.
+3. Take the next units from [What is left](#what-is-left). Most need one function, and most of those differ only in registers. Try `match.py flips` first (it tries `const` changes by itself), then structure. Trying forms by hand has little effect now.
 
 How the rounds are run:
 
@@ -89,42 +89,42 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-23: 91.30% matched overall, 75.15% fully linked (1,034 of 1,183 units, 13,660 of 14,122 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-23: 95.70% matched overall, 82.99% fully linked (1,120 of 1,187 units, 14,030 of 14,121 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Progress | Size |
 | --- | --- | --- |
-| NW4R | 95.32% matched, 89.89% linked (2,240/2,250 functions, 185/191 units) | 499 KB |
-| EGG | 95.13% matched, 87.41% linked (845/851 functions, 79/84 units) | 183 KB |
-| RVL SDK | 82.03% matched, 74.97% linked (2,525/2,870 functions, 284/359 units) | 737 KB |
+| NW4R | 96.36% matched, 92.28% linked (2,243/2,250 functions, 186/191 units) | 499 KB |
+| EGG | 96.11% matched, 91.30% linked (847/851 functions, 80/84 units) | 183 KB |
+| RVL SDK | 97.17% matched, 89.23% linked (2,854/2,868 functions, 352/360 units) | 737 KB |
 | RVLFaceLib | 100.00% matched, 100.00% linked (204/204 functions, 15/15 units) | 62 KB |
 | Home Menu lib | 100.00% matched, 100.00% linked (132/132 functions, 6/6 units) | 45 KB |
 | RP Kernel | 100.00% matched, 100.00% linked (498/498 functions, 49/49 units) | 92 KB |
 | RP System | 100.00% matched, 100.00% linked (400/400 functions, 24/24 units) | 54 KB |
 | RP Graphics | 95.96% matched, 92.22% linked (368/369 functions, 26/27 units) | 55 KB |
 | RP Audio | 100.00% matched, 100.00% linked (83/83 functions, 7/7 units) | 13 KB |
-| RP Utility | 93.25% matched, 80.53% linked (446/450 functions, 44/47 units) | 76 KB |
+| RP Utility | 99.48% matched, 94.58% linked (449/450 functions, 46/47 units) | 76 KB |
 | RP Sports Common | 97.03% matched, 77.00% linked (1,183/1,193 functions, 70/77 units) | 286 KB |
-| Tennis | 97.39% matched, 77.63% linked (1,037/1,045 functions, 69/75 units) | 231 KB |
-| Baseball | 97.96% matched, 67.02% linked (1,261/1,271 functions, 41/48 units) | 255 KB |
-| Golf | 95.62% matched, 62.82% linked (982/994 functions, 63/72 units) | 230 KB |
-| Boxing | 79.86% matched, 36.75% linked (841/884 functions, 30/46 units) | 301 KB |
-| Bowling | 87.84% matched, 67.12% linked (615/628 functions, 42/52 units) | 264 KB |
+| Tennis | 98.57% matched, 91.22% linked (1,042/1,045 functions, 72/75 units) | 231 KB |
+| Baseball | 99.17% matched, 92.01% linked (1,268/1,271 functions, 46/48 units) | 255 KB |
+| Golf | 97.00% matched, 67.33% linked (987/994 functions, 66/72 units) | 230 KB |
+| Boxing | 84.94% matched, 45.04% linked (856/884 functions, 33/46 units) | 301 KB |
+| Bowling | 88.41% matched, 67.12% linked (616/628 functions, 42/52 units) | 264 KB |
 
 ### What is left
 
-Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 461 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
+Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 90 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
 
-- **Tennis:** `RPTnsTarget` 28/28, `RPTnsPlayer` 100/101, `RPTnsSwing` 16/17, `RPTnsMiiManager` 17/19, `RPTnsPole` 22/24, `RPTnsSequenceVs` 8/10
-- **Baseball:** `RPBsbAccAnalyzer` 10/11, `RPBsbCtrl` 68/69, `RPBsbJudge` 43/44, `RPBsbSequenceRenzoku` 32/33, `RPBsbSequenceVs` 59/60, `RPBsbDrawManager` 29/31, `RPBsbBatter` 63/66
-- **Golf:** `RPGolBall` 53/54, `RPGolCameraManager` 25/26, `RPGolCameraPlace` 9/10, `RPGolDrawManager` 22/23, `RPGolFieldManager` 65/66, `RPGolKCol` 36/37, `RPGolBallManager` 13/15, `RPGolPlayer` 60/62, `RPGolSequenceStroke` 18/20
-- **Boxing:** `RPBoxBallManager` 31/32, `RPBoxCtrl` 12/13, `RPBoxField` 32/33, `RPBoxLeg` 28/29, `RPBoxLifeRing` 18/19, `RPBoxMittPattern` 9/10, `RPBoxMtxBlendParts` 13/14, `RPBoxPosition` 15/16, `RPBoxWeave` 4/5, `RPBoxMain` 28/30, `RPBoxCameraNormal` 7/10, `RPBoxCtrlCpu` 21/24, `RPBoxGlove` 19/22, `RPBoxSandbag` 40/43, `RPBoxCameraManager` 32/36, `RPBoxBoxer` 143/158
-- **Bowling:** `RPBowBallModel` 5/6, `RPBowCamera` 7/8, `RPBowField` 5/6, `RPBowKCol` 4/5, `RPBowLane` 112/113, `RPBowLytCountNagitaoshi` 4/5, `RPBowSequenceStandard` 15/16, `RPBowCtrl` 8/10, `RPBowObjManager` 15/17, `RPBowScene` 42/44
+- **Tennis:** `RPTnsTarget` 28/28, `RPTnsPole` 23/24, `RPTnsMiiManager` 17/19
+- **Baseball:** `RPBsbJudge` 43/44, `RPBsbDrawManager` 29/31
+- **Golf:** `RPGolBall` 53/54, `RPGolCameraPlace` 9/10, `RPGolFieldManager` 65/66, `RPGolKCol` 36/37, `RPGolSequenceStroke` 19/20, `RPGolPlayer` 60/62
+- **Boxing:** `RPBoxCameraNormal` 9/10, `RPBoxCtrl` 12/13, `RPBoxField` 32/33, `RPBoxLeg` 28/29, `RPBoxLifeRing` 18/19, `RPBoxMain` 29/30, `RPBoxMtxBlendParts` 13/14, `RPBoxPosition` 15/16, `RPBoxWeave` 4/5, `RPBoxSandbag` 41/43, `RPBoxCtrlCpu` 21/24, `RPBoxGlove` 19/22, `RPBoxBoxer` 148/158
+- **Bowling:** `RPBowLane` 113/113, `RPBowBallModel` 5/6, `RPBowCamera` 7/8, `RPBowField` 5/6, `RPBowKCol` 4/5, `RPBowLytCountNagitaoshi` 4/5, `RPBowSequenceStandard` 15/16, `RPBowCtrl` 8/10, `RPBowObjManager` 15/17, `RPBowScene` 42/44
 - **Sports Common:** `RPSportsLytBwgGlfScorecard` 9/10, `RPSportsNunchukCheckScene` 19/20, `RPSportsPlayer` 49/50, `RPSportsPlayerSelectMgr` 25/26, `RPSportsScore` 9/10, `RPSportsPhysicalGraph` 27/29, `RPSportsWipeText3D` 71/74
-- **RP Utility:** `RPUtlDohCollision` 6/7, `RPUtlRigid` 12/13, `RPUtlModelRigid` 10/12
+- **RP Utility:** `RPUtlRigid` 12/13
 - **RP Graphics:** `RPGrpModelRfl` 38/39
-- **EGG:** `eggController` 42/42, `eggModelBoundingInfo` 8/9, `eggPlane` 1/2, `eggDrawPathDOF` 8/10, `eggLightManager` 18/20
-- **NW4R:** `lyt_material` 21/21, `ef_cylinder` 1/2, `ef_disc` 0/1, `ef_drawbillboardstrategy` 12/13, `lyt_window` 20/21, `ef_animcurve` 0/6
-- **RVL SDK and C library:** `NETVersion` 1/1, `cnt` 5/5, `DebuggerDriver` 8/9, `NWC24MBoxCtrl` 12/13, `NWC24MsgCommit` 17/18, `WPAD` 67/68, `mem_TRK` 2/3, `pf_entry_iterator` 8/9, `uusb_ppc` 14/15, `pf_cp932` 4/6, `SIBios` 3/9, `mem_expHeap` 5/11; and 67 small units or data blocks with nothing matched yet
+- **EGG:** `eggPlane` 2/2, `eggLightManager` 19/20, `eggModelBoundingInfo` 8/9, `eggDrawPathDOF` 8/10
+- **NW4R:** `ef_cylinder` 1/2, `ef_disc` 0/1, `ef_drawbillboardstrategy` 12/13, `lyt_window` 20/21, `ef_animcurve` 3/6
+- **RVL SDK and C library:** `auto_06_80355280_BINARY` 0/0, `auto_09_8040F5E8_bss` 0/0, `auto_09_80414098_bss` 0/0, `auto_09_8047A3C0_bss` 0/0, `auto_09_804A8A38_bss` 0/0, `auto_11_804BF978_sbss` 0/0, `AXFXReverbHiExp` 8/9, `AXFXReverbHiExpDpl2` 8/9, `DebuggerDriver` 8/9, `KPAD` 26/27, `WPAD` 67/68, `auto_03_800C54C4_text` 0/1, `scanf` 3/4, `strtold` 1/2, `WPADHIDParser` 15/22
 
 ## Matched in this repo
 
@@ -249,10 +249,17 @@ These match, but a person should look at them. None is urgent.
 
 - Guessed stand-ins for functions that the linker stripped: `RPGolWindStripped`, `RPGolMath2Stripped`, `RPUtlDirMathStripped`, `RPBsbBallStripped`, `RPBsbCtrlStripped`, `RPBsbBatterStripped`, `RPBsbCamera::CalcFocus`, four functions in `eggDrawHelper.cpp`, `Projection::getDistance` and `searchString`.
 - Guessed names: `RPGrpModel::GetWorldMtxPtr`, `EGG::IScnProcBase`, many names in the GX, VI and Bluetooth sources. The sources mark them.
-- `RPBoxCurve` has `Get` and `GetValue`, which differ by one local. Two units need different forms.
+- `RPBoxStateMgr`: the members are public, because `IsAction` only matches when it reads `mState` directly.
 - `RPSportsPlayerSelectScene::StartHandSelect` has overwritten stores. `RPBoxObjManager` has `if (false)` and a warning pragma. `RPBoxBoxer` has two empty `if` statements. `MapRange` in `RPGolClubManager` has a redundant assignment.
 - `hidd_conn.c` uses `#pragma dont_inline` for one function.
 - `RPBoxBoxer`: `SetBlendRatio` must be inline for `RPBoxLeg`, but then it is in the wrong place in `RPBoxBoxer`.
+
+- Two units of the file system library (`pf_entry_iterator`, `pf_cp932`) match only with compiler GC/3.0a5, their neighbour `pf_path` needs 3.0a5.2.
+- `NWC24MsgCommit` has a second `LoopBackEnable` entry and an odd string that are only there for the data.
+- `EGG::CoreController::getNthDevType` has no known caller. It gives the original function order.
+- Guessed helpers: `IsHideMapView` (`RPGolDrawManager`), `CheckDefeatChampion` (`RPTnsSequenceVs`), two in `RPBoxLifeRing`. Guessed names: `__CNTErrorMap`, `AXFX_BUS_DPL2`.
+- `eggFrustum.h`: two agents found the same missing assertion in `SetCanvasMode`. Its line number is unknown.
+- `tools/unit_check.py`: unused weak copies keep all references at zero. No link has proved this yet; `RPSportsNunchukCheckScene` or `RPSportsWipeText3D` will.
 
 ### Collected before 2026-12-23
 
@@ -336,11 +343,11 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 Newest first. One entry per working session: what changed, what's next.
 
 - **2026-12-23 (parallel agents: sports, engine and libraries)**
-  - Up to twelve agents worked at once. Matched code went from 71.66% to 91.30%, linked code from 55.71% to 75.15%, functions from 11,402 to 13,660. Every merge passed the hash check and no function was lost.
-  - **Sports:** Baseball, Golf and Boxing have source for nearly everything. Baseball 97.96% matched, 67.02% linked (1,261/1,271 functions, 41/48 units). Golf 95.62% matched, 62.82% linked (982/994 functions, 63/72 units). Boxing 79.86% matched, 36.75% linked (841/884 functions, 30/46 units).
-  - **Engine:** the particle effects, draw paths, post effects, lights and shadow textures. EGG 95.13% matched, 87.41% linked (845/851 functions, 79/84 units). NW4R 95.32% matched, 89.89% linked (2,240/2,250 functions, 185/191 units).
-  - **Libraries:** all of GX and VI is linked. The Bluetooth library is split into its original files. Its sources were already in the repository (Bluedroid, Apache 2.0) and are adapted to the older version that the game uses; seven files had no source and are written from the assembly. RVL SDK 82.03% matched, 74.97% linked (2,525/2,870 functions, 284/359 units).
-  - **Workflow:** compile cache, combined builds, a stricter landing check, and finished worktrees that new agents take over.
+  - Up to twelve agents worked at once. Matched code went from 71.66% to 95.70%, linked code from 55.71% to 82.99%, functions from 11,402 to 14,030. Every merge passed the hash check and no function was lost.
+  - **Sports:** Baseball, Golf and Boxing have source for nearly everything. Baseball 99.17% matched, 92.01% linked (1,268/1,271 functions, 46/48 units). Golf 97.00% matched, 67.33% linked (987/994 functions, 66/72 units). Boxing 84.94% matched, 45.04% linked (856/884 functions, 33/46 units). Tennis 98.57% matched, 91.22% linked (1,042/1,045 functions, 72/75 units).
+  - **Engine:** the particle effects, draw paths, post effects, lights and shadow textures. EGG 96.11% matched, 91.30% linked (847/851 functions, 80/84 units). NW4R 96.36% matched, 92.28% linked (2,243/2,250 functions, 186/191 units).
+  - **Libraries:** all of GX, VI and the Bluetooth library is linked, and most of the C library, the debugger, the maths and the controller code. The Bluetooth sources were already in the repository (Bluedroid, Apache 2.0) and are adapted to the older version that the game uses; seven files had no source and are written from the assembly. RVL SDK 97.17% matched, 89.23% linked (2,854/2,868 functions, 352/360 units).
+  - **Workflow:** compile cache, combined builds, a stricter landing check, and finished worktrees that new agents take over. `match.py unit` rebuilds outdated objects of other units before it says NOT SAFE. `match.py flips` tries `const` changes by itself.
   - Power loss at 09:48, see Where I left off. Nothing was lost except a few uncommitted edits.
   - Nothing was run in the game. Next: see Where I left off.
 
