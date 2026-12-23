@@ -1784,7 +1784,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowCamera.cpp"),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowAccAnalyzer.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowField.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowPlayer.cpp",
+            Object(Matching, "Pack/RPSports/RPBowScene/RPBowPlayer.cpp",
                    extra_cflags=['-pragma "defer_codegen off"']),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowResourceManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowCtrl.cpp"),
