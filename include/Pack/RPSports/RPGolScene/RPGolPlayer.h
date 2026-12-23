@@ -3,6 +3,7 @@
 #include <Pack/types_pack.h>
 
 #include <Pack/RPSports/RPGolScene/RPGolDebugObject.h>
+#include <Pack/RPSports/RPGolScene/RPGolKColManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolTypes.h>
 
 #include <egg/core.h>
@@ -32,18 +33,37 @@ public:
         return unk7C == mScore + 2;
     }
 
+    /**
+     * @brief Tests whether the ball lies on the green
+     */
+    bool IsOnGreen() const {
+        return mGroundAttr == RPGolKColManager::EAttribute_Green ||
+               mGroundAttr == RPGolKColManager::EAttribute_CupSide ||
+               mGroundAttr == RPGolKColManager::EAttribute_Cup;
+    }
+
     // TODO: What the value is
     bool IsUnk74() const {
         return 0.0f != unk74;
+    }
+
+    // NOTE: The accessors have no symbols, but some code only matches with them
+    const RPGolVec2& GetShotDir() const {
+        return mShotDir;
+    }
+    const RPGolVec3& GetBallPos() const {
+        return mBallPos;
     }
 
 public:
     // TODO: not mapped yet
     char unk4[0x2C - 0x4];           // at 0x4
     const EGG::ResTIMG* mpFaceImage; // at 0x2C, face of the player
-    char unk30[0x37 - 0x30];
+    char unk30[0x36 - 0x30];
+    bool mIsMapZoomed;     // at 0x36, the map has zoomed in on the green
     bool mIsHoleOut;       // at 0x37
-    char unk38[0x40 - 0x38];
+    char unk38[0x3C - 0x38];
+    f32 mShotAngle;        // at 0x3C, angle of mShotDir, in radians
     RPGolVec2 mShotDir;    // at 0x40, direction of the shot on the ground
     char unk48[0x54 - 0x48];
     RPGolVec3 mBallPos; // at 0x54, start of the shot
