@@ -39,7 +39,7 @@ public:
     }
 
 private:
-    static const u32 CIRCLE_MAX = 4;
+    enum { CIRCLE_MAX = 4 };
 
     u8 mNumBlurData; // at 0x20
     u32 WORD_0x24;
