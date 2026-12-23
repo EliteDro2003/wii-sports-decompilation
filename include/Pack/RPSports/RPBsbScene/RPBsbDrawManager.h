@@ -87,6 +87,11 @@ public:
         return mpCameras[view];
     }
 
+    // Reading the member through this decides registers in the callers
+    RPGrpScreen* GetScreen(int view) const {
+        return mpScreens[view];
+    }
+
 private:
     void SetFullScreen();
     void SetScreenRect(RPGrpScreen* pScreen, s16 x, s16 y, u16 w, u16 h);
