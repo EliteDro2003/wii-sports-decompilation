@@ -1006,11 +1006,7 @@ extern void btm_sco_connected (UINT8 hci_status, BD_ADDR bda, UINT16 hci_handle,
 extern void btm_esco_proc_conn_chg (UINT8 status, UINT16 handle, UINT8 tx_interval,
                                     UINT8 retrans_window, UINT16 rx_pkt_len,
                                     UINT16 tx_pkt_len);
-#ifdef REVOLUTION
-extern void btm_sco_conn_req (BD_ADDR bda,  DEV_CLASS dev_class);
-#else
 extern void btm_sco_conn_req (BD_ADDR bda,  DEV_CLASS dev_class, UINT8 link_type);
-#endif
 extern void btm_sco_removed (UINT16 hci_handle, UINT8 reason);
 extern void btm_sco_acl_removed (BD_ADDR bda);
 extern void btm_route_sco_data (BT_HDR *p_msg);
@@ -1094,11 +1090,7 @@ extern void  btm_sec_abort_access_req (BD_ADDR bd_addr);
 extern void  btm_sec_auth_complete (UINT16 handle, UINT8 status);
 extern void  btm_sec_mkey_comp_event (UINT16 handle, UINT8 status, UINT8 key_flg);
 extern void  btm_sec_encrypt_change (UINT16 handle, UINT8 status, UINT8 encr_enable);
-#ifdef REVOLUTION
-extern void  btm_sec_connected (UINT8 *bda, UINT16 handle, UINT8 status);
-#else
 extern void  btm_sec_connected (UINT8 *bda, UINT16 handle, UINT8 status, UINT8 enc_mode);
-#endif
 extern tBTM_STATUS btm_sec_disconnect (UINT16 handle, UINT8 reason);
 extern void  btm_sec_disconnected (UINT16 handle, UINT8 reason);
 extern void  btm_sec_rmt_name_request_complete (UINT8 *bd_addr, UINT8 *bd_name, UINT8 status);

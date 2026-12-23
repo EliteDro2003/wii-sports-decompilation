@@ -381,7 +381,7 @@ static void btu_hcif_connection_comp_evt (UINT8 *p, UINT16 evt_len)
 
     if (link_type == HCI_LINK_TYPE_ACL)
     {
-        btm_sec_connected (bda, handle, status);
+        btm_sec_connected (bda, handle, status, enc_mode);
 
         l2c_link_hci_conn_comp (status, handle, bda);
     }
@@ -412,7 +412,7 @@ static void btu_hcif_connection_request_evt (UINT8 *p, UINT16 evt_len)
     }
     else
     {
-        btm_sco_conn_req (bda, dc);
+        btm_sco_conn_req (bda, dc, link_type);
     }
 }
 
@@ -727,7 +727,7 @@ static void btu_hcif_hdl_command_status (UINT16 opcode, UINT8 status, UINT8 *p_c
                         {
                             p_cmd++;
                             STREAM_TO_BDADDR (bd_addr, p_cmd);
-                            btm_sec_connected (bd_addr, HCI_INVALID_HANDLE, status);
+                            btm_sec_connected (bd_addr, HCI_INVALID_HANDLE, status, 0);
                             l2c_link_hci_conn_comp (status, HCI_INVALID_HANDLE, bd_addr);
                         }
                         break;
