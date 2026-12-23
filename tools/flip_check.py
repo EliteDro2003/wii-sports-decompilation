@@ -70,6 +70,7 @@ def functions_of(asm: str) -> Dict[Tuple[str, int], Asm]:
         body.append(line)
         if line.startswith(".endfn"):
             name = line.split(None, 1)[1]
+            body[0] = f".fn {name}"  # without global, weak or local
             raw = [match.LABEL.sub(".L", l) for l in body]
             lines = [match.DATA.sub("LBL", SYMBOL.sub(lambda m: symbol_key(m.group()), l)) for l in raw]
             key = symbol_key(name)
@@ -296,7 +297,10 @@ class Flips:
                 flip = Flip(f"{fn.label}: {variants[-1][0]}",
                             [(s.path, *s.params[i], v[1]) for s, v in zip(fn.sites, variants)], variants[0][2])
                 by_value = ("&" in variants[0][0].split("->")[0]) != ("&" in variants[0][0].split("->")[1])
-                (value if by_value else near).append(flip)
+                if not by_value:
+                    near.append(flip)
+                elif any(s.body for s in fn.sites):  # else its other callers show the type
+                    value.append(flip)
         return near, value
 
     def flips(self, fn: Function) -> List[Flip]:
@@ -424,7 +428,6 @@ class Flips:
         names = {}
         for a, b in zip(old, new):
             for x, y in zip(SYMBOL.findall(a), SYMBOL.findall(b)):
-                x, y = x.rstrip(","), y.rstrip(",")
                 if x != y and symbol_key(x) == symbol_key(y):
                     names[x] = y
         for x, y in names.items():
