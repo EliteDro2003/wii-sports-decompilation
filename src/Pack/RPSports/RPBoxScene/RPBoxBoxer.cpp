@@ -436,8 +436,22 @@ void RPBoxBoxer::Restart() {
     PSMTXIdentity(unk17C);
 }
 
-// TODO: Two loads are swapped in the lerp of unk3C4. 100 forms tried, with inlines
-// for the step and for the whole lerp, and a search with match.py permute.
+/**
+ * @brief Changes a rate per frame into the rate for this frame (guess)
+ */
+inline f32 GetStepRate(f32 rate) {
+    f32 stepRate = rate * RP_DEBUG_STUB_7::GetFrameStep();
+    return stepRate;
+}
+
+/**
+ * @brief Moves a value towards a target (guess)
+ */
+inline void ApproachValue(f32* pValue, f32 target, f32 rate) {
+    rate = GetStepRate(rate);
+    *pValue = RPBoxLerp(rate, *pValue, target);
+}
+
 void RPBoxBoxer::VF_0x18() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -502,8 +516,7 @@ void RPBoxBoxer::VF_0x18() {
     } else if (IsAction(27)) {
         unk3C4 -= 0.2f;
     } else {
-        unk3C4 =
-            RPBoxLerp(0.01f * RP_DEBUG_STUB_7::GetFrameStep(), unk3C4, 0.0f);
+        ApproachValue(&unk3C4, 0.0f, 0.01f);
     }
     if (unk3C4 < -1.0f) {
         unk3C4 = -1.0f;
@@ -4023,14 +4036,8 @@ void RPBoxArm::SetHitFlag(u32 flag) {
     unk13C |= flag;
 }
 
-// TODO: The load of the vtable of pArm is one instruction too late. About 100
-// forms tried, with inline helpers for the flag and the test, a reference and a
-// const parameter, and a search with match.py permute.
 void RPBoxArm::TouchArm(RPBoxArm* pArm) {
-    u32 flag = 1 << 1;
-    if (pArm->mSide == 0) {
-        flag = 1 << 0;
-    }
+    u32 flag = pArm->GetSideFlag();
 
     if (pArm->IsState(EIs_Punch)) {
         if (mPunchMgr.GetState() == EPunch_Guard) {
