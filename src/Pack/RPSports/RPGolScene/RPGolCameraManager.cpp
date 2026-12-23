@@ -49,13 +49,6 @@ RPGolCameraManager::RPGolCameraManager() {
 RPGolCameraManager::~RPGolCameraManager() {}
 
 /**
- * @brief Tests whether the place where the ball stops is known
- */
-static inline BOOL IsEndKnown(const RPGolBall* pBall) {
-    return pBall->mpSwing == NULL && pBall->mEndFrame >= 0;
-}
-
-/**
  * @brief Tests whether two points are within a distance on the ground
  */
 static inline bool IsNearXZ(const RPGolVec3& rA, const RPGolVec3& rB,
@@ -146,8 +139,7 @@ void RPGolCameraManager::Calc() {
         RPGolCameraBase::EnableShake();
     }
 
-    if (IsEndKnown(pBall) &&
-        pBall->IsEndInCup() && rPos.y < rPinPos.y &&
+    if (pBall->IsPredicted() && pBall->IsEndInCup() && rPos.y < rPinPos.y &&
         IsNearXZ(rPos, rPinPos, fn_802B7448()) && IsFollowing()) {
         RPGolCameraBase::StartShake(0.18f, 0.2f, 0.4f, 1.5f * NW4R_MATH_PI);
     } else if (pBall->mAttr == RPGolKColManager::EAttribute_CupSide) {
