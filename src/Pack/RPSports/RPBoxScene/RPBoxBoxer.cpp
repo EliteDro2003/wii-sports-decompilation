@@ -2176,8 +2176,8 @@ void RPBoxHead::Calc() {
     RPBoxBodyPart::Calc();
 }
 
-// TODO: This contains the formula of RPBoxCurve::Calc, which does not match
-// inline yet.
+// TODO: This contains RPBoxCurve::Get, whose float registers still differ
+// here.
 void RPBoxHead::VF_0x1C() {
     RPBoxBodyPart::VF_0x1C();
     PSMTXIdentity(mPoseMtx);
@@ -2191,7 +2191,8 @@ void RPBoxHead::VF_0x1C() {
         if (mNodFrame >= mNodLength) {
             mNodFrame = -1.0f;
         } else {
-            f32 ratio = sNodCurve.Get(mNodFrame / mNodLength);
+            f32 frame = mNodFrame / mNodLength;
+            f32 ratio = sNodCurve.Get(frame);
             if (ratio < 0.0f) {
                 ratio = 0.0f;
             } else if (ratio > 1.0f) {
@@ -2222,8 +2223,8 @@ void RPBoxHead::VF_0x1C() {
 
     nw4r::math::VEC3 up;
     up.x = mpBoxer->unkE4->mMtx._01;
-    up.y = 1.0f;
     up.x *= 0.8f;
+    up.y = 1.0f;
     up.z = 0.0f;
     PSVECNormalize(up, up);
     mPoseMtx._01 = up.x;
@@ -2240,9 +2241,10 @@ void RPBoxHead::VF_0x1C() {
         dir.z *= scale;
 
         nw4r::math::VEC3 front;
-        front.x = mpBoxer->mMtx._02;
-        front.y = mpBoxer->mMtx._12;
-        front.z = mpBoxer->mMtx._22;
+        const nw4r::math::MTX34& rMtx = mpBoxer->mMtx;
+        front.x = rMtx._02;
+        front.y = rMtx._12;
+        front.z = rMtx._22;
 
         nw4r::math::QUAT quat;
         MakeTurnQuat(&quat, front, dir, mLookRate);
@@ -2254,7 +2256,10 @@ void RPBoxHead::VF_0x1C() {
         RotateVec(&mFront, turn, mFront);
     }
 
-    SetAxis(&mPoseMtx, 2, &mFront);
+    const nw4r::math::VEC3& rFront = mFront;
+    mPoseMtx._02 = rFront.x;
+    mPoseMtx._12 = rFront.y;
+    mPoseMtx._22 = rFront.z;
     RPUtlDohMath::MTX34Normalize(&mPoseMtx, &mPoseMtx,
                                  RPUtlDohMath::AxisOrder_ZY);
 
@@ -2683,8 +2688,8 @@ inline f32 GetSignCurve(const RPBoxCurve& rCurve, f32 value) {
            rCurve.Get(nw4r::math::FAbs(value));
 }
 
-// TODO: This contains the formula of RPBoxCurve::Calc, which does not match
-// inline yet.
+// TODO: This contains RPBoxCurve::Get, whose float registers still differ
+// here.
 void RPBoxBody::Calc() {
     RPBoxBodyPart::Calc();
 
@@ -4193,8 +4198,8 @@ inline void GetPlanePoint(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rPos,
     pOut->z = rPos.z - depth * rNormal.z;
 }
 
-// TODO: This contains the formula of RPBoxCurve::Calc, which does not match
-// inline yet.
+// TODO: This contains RPBoxCurve::Get, whose float registers still differ
+// here.
 void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
                             const nw4r::math::VEC3* pTilt) {
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -4400,8 +4405,8 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
 // the array is in .rodata, so it is larger than 8 bytes.
 static const f32 sLeanReach[] = {4.0f, 7.0f, 0.0f};
 
-// TODO: This contains the formula of RPBoxCurve::Calc, which does not match
-// inline yet. The original also reads the lean again for each
+// TODO: This contains RPBoxCurve::Get, whose float registers still differ
+// here. The original also reads the lean again for each
 // test, and picks the side of the lean with a branch.
 void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) {
     RPBoxBoxer* pBoxer = mpBoxer;
