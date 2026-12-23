@@ -59,29 +59,13 @@ enum {
      HEX_EXP_LEADING_ZEROS | HEX_EXP_DIGITS)
 
 #define IS_FINAL(state) ((state) & (STATE_DONE | STATE_FAILURE))
-#define IS_SUCCESS(state)                                                      \
-    ((state) == STATE_HEX ? count - 1 > 2 && (hexState & HEX_SUCCESS_STATES)   \
-                          : (state) & SUCCESS_STATES)
+#define IS_FAILURE(state)                                                      \
+    ((state) == STATE_HEX                                                      \
+         ? count - 1 <= 2 || !(hexState & HEX_SUCCESS_STATES)                  \
+         : !((state) & SUCCESS_STATES))
 
 #define GET_CHAR() (*read)(arg, 0, __GetChar)
 #define UNGET_CHAR(c) (*read)(arg, c, __UngetChar)
-
-// Shifts a big-endian number to the left by less than eight bits
-static inline void shift_left(u8* bytes, int size, int bits) {
-    u8* p;
-    u8 carry;
-    u8 byte;
-
-    if (bits != 0) {
-        carry = 0;
-
-        for (p = bytes + size - 1; p >= bytes; p--) {
-            byte = *p;
-            *p = carry | (byte << bits);
-            carry = byte >> (8 - bits);
-        }
-    }
-}
 
 // Copies a mantissa to its place behind the sign and the exponent of a double
 static inline void copy_mantissa(u8* dst, const u8* src) {
@@ -91,14 +75,15 @@ static inline void copy_mantissa(u8* dst, const u8* src) {
 
     for (bit = 0; bit <= MANTISSA_BITS - 1; bit += 8) {
         byte = *src++;
+        shift = bit + 12;
 
         if (bit + 8 > MANTISSA_BITS - 1) {
             byte &= 0xFF << (MANTISSA_BITS - 1 - bit);
         }
 
-        shift = (bit + 12) % 8;
-        *dst++ |= byte >> shift;
-        *dst |= byte << (8 - shift);
+        shift %= 8;
+        *dst |= (u8)(byte >> shift);
+        *++dst |= (u8)(byte << (8 - shift));
     }
 }
 
@@ -121,7 +106,7 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
     int nibble;
     u8 mantissa[8];
     u8* bytes;
-    char dot = *__lconv.decimal_point;
+    u8 dot = *__lconv.decimal_point;
 
     *overflow = FALSE;
     c = GET_CHAR();
@@ -198,10 +183,10 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
         }
 
         case STATE_NAN: {
+            int j = 0;
             char model[] = "NAN(";
             char digits[MAX_NAN_DIGITS] = "";
             int i = 1;
-            int j = 0;
 
             while (i < 4 && model[i] == toupper(c)) {
                 i++;
@@ -259,9 +244,8 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
 
             if (c == '0') {
                 count++;
-                c = GET_CHAR();
 
-                if (toupper(c) == 'X') {
+                if (toupper(c = GET_CHAR()) == 'X') {
                     state = STATE_HEX;
                     hexState = HEX_START;
                 } else {
@@ -446,7 +430,7 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
 
                 if (hexDigits < MAX_HEX_DIGITS) {
                     u8 byte;
-                    int digit;
+                    u8 digit;
 
                     hexDigits++;
                     byte = bytes[nibble / 2];
@@ -459,8 +443,7 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
                         byte |= digit << 4;
                     }
 
-                    bytes[nibble / 2] = byte;
-                    nibble++;
+                    bytes[nibble++ / 2] = byte;
                 }
 
                 count++;
@@ -476,7 +459,7 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
 
                 if (hexDigits < MAX_HEX_DIGITS) {
                     u8 byte;
-                    int digit;
+                    u8 digit;
 
                     byte = bytes[nibble / 2];
                     c = toupper(c);
@@ -488,8 +471,7 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
                         byte |= digit << 4;
                     }
 
-                    bytes[nibble / 2] = byte;
-                    nibble++;
+                    bytes[nibble++ / 2] = byte;
                 }
 
                 count++;
@@ -574,7 +556,7 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
         }
     }
 
-    if (!IS_SUCCESS(state)) {
+    if (IS_FAILURE(state)) {
         *chars_scanned = 0;
     } else {
         *chars_scanned = count + spaces - 1;
@@ -642,7 +624,9 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
             double value;
             u8 bytes[8];
         } result;
-        int i;
+        u8* dst = result.bytes;
+        u32 i;
+        int shift;
 
         if (hexExpNegative) {
             hexExponent = -hexExponent;
@@ -651,12 +635,23 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
         hexExponent += hexDigits * 4;
 
         // Move the leading one out of the mantissa
-        for (i = 0; i < 4 && !(mantissa[0] & (0x80 >> i)); i++) {
-            hexExponent--;
+        for (i = 0; i < 4 && !(mantissa[0] & (0x80 >> i)); i++, hexExponent--) {
+            ;
         }
 
-        shift_left(mantissa, sizeof(mantissa), i + 1);
-        memset(&result, 0, sizeof(result));
+        shift = i + 1;
+
+        if (shift != 0) {
+            u8 carry = 0;
+
+            for (bytes = &mantissa[7]; bytes >= mantissa; bytes--) {
+                u8 byte = *bytes;
+                *bytes = carry | (byte << shift);
+                carry = byte >> (8 - shift);
+            }
+        }
+
+        memset(dst, 0, sizeof(result));
         copy_mantissa(&result.bytes[1], mantissa);
 
         hexExponent += 1022;
@@ -680,8 +675,8 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
 
 double atof(const char* str) {
     __InStr in;
-    int scanned;
     BOOL overflow;
+    int scanned;
     double value;
     double size;
 
