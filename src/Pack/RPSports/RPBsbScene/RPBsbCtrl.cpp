@@ -131,7 +131,7 @@ static inline f32 Lerp(const f32* pRange, f32 t) {
     return pRange[0] + t * (pRange[1] - pRange[0]);
 }
 
-static inline f32 RandCentered(f32 range) {
+static inline f32 RandCentered(const f32& range) {
     return RPUtlMath::RandF(range) - 0.5f * range;
 }
 
@@ -169,37 +169,10 @@ inline int RPBsbCpuCtrl::GetLead() const {
  * @brief Turns a pitch direction and spin around for a left-handed pitcher
  */
 static inline void MirrorPitch(RPUtlVec3* pDir, RPUtlVec3* pSpin) {
+    pSpin->y *= -1.0f;
     f32 x = pDir->x;
     pDir->x = pDir->z;
-    pSpin->y *= -1.0f;
     pDir->z = x;
-}
-
-/**
- * @brief Gets a value of the CPU's pitching that depends on its skill
- *
- * @param row 0-3: curve of a pitch type in percent, 4-7: chance of a type
- */
-static inline f32 GetPitchValue(int row, f32 skill) {
-    const f32 table[8][5] = {{0.0f, 0.0f, 10.0f, 20.0f, 50.0f},
-                             {0.0f, 0.0f, 10.0f, 20.0f, 50.0f},
-                             {0.0f, 0.0f, 0.0f, 10.0f, 20.0f},
-                             {0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
-                             {90.0f, 60.0f, 30.0f, 25.0f, 25.0f},
-                             {0.0f, 0.0f, 10.0f, 25.0f, 25.0f},
-                             {5.0f, 20.0f, 30.0f, 25.0f, 25.0f},
-                             {5.0f, 20.0f, 30.0f, 25.0f, 25.0f}};
-
-    f32 pos = 4.0f * skill;
-    int idx = static_cast<int>(pos);
-    int next = idx;
-    f32 t = 0.0f;
-    if (idx < 4) {
-        next = idx + 1;
-        t = pos - idx;
-    }
-
-    return table[row][idx] + t * (table[row][next] - table[row][idx]);
 }
 
 static inline f32 CalcOffsetError(f32 offset, f32 aim, f32 min, f32 max) {
@@ -269,7 +242,8 @@ RPBsbPitch RPBsbCtrl::CreatePitch(const RPBsbPitchParam& rParam) {
 
     f32 speed = Lerp(sSpeeds[type], t);
 
-    RPUtlVec3 dir = sDir;
+    RPUtlVec3 dir;
+    dir = sDir;
     RPUtlVec3 side(0.0f, 0.0f, 0.0f);
     dir.y = Lerp(sDirY[type], t);
     if (rParam.isSideThrow) {
@@ -292,7 +266,8 @@ RPBsbPitch RPBsbCtrl::CreatePitch(const RPBsbPitchParam& rParam) {
     RPUtlMath::RotXYZRad(&mtx, 0.0f, angle, 0.0f);
     dir = RPUtlMath::MultVec(mtx, dir);
 
-    RPUtlVec3 spin = RPBsbLerp(sSpins[type][0], sSpins[type][1], t);
+    RPUtlVec3 spin;
+    spin = RPBsbLerp(sSpins[type][0], sSpins[type][1], t);
     f32 changeTime = Lerp(sChangeTimes[type], t);
 
     if (isLeftHanded) {
@@ -314,22 +289,19 @@ RPBsbPitch RPBsbCtrl::CreatePitch(const RPBsbPitchParam& rParam) {
     RPUtlVec3 spinAcc(0.0f, 0.0f, 0.0f);
 
     switch (type) {
-    case RPBsbPitchParam::EType_Fastball: {
-        break;
-    }
-
-    case RPBsbPitchParam::EType_Splitter: {
-        pitch.nextSpinAcc.x = pitch.nextSpinAcc.y = pitch.nextSpinAcc.z = 0.0f;
-        RPUtlVec3 vel = RPBsbLerp(sSplitterVel[0], sSplitterVel[1], t);
-        pitch.addVel = vel * (1.0f + 0.01f * curve);
-        break;
-    }
-
     case RPBsbPitchParam::EType_Curveball:
     case RPBsbPitchParam::EType_Screwball: {
         spinAcc.y = sCurveScale * (spin.y * curve);
         pitch.nextSpinAcc = spinAcc;
         pitch.addVel.x = pitch.addVel.y = pitch.addVel.z = 0.0f;
+        break;
+    }
+
+    case RPBsbPitchParam::EType_Splitter: {
+        pitch.nextSpinAcc.x = pitch.nextSpinAcc.y = pitch.nextSpinAcc.z = 0.0f;
+        RPUtlVec3 vel;
+        vel = RPBsbLerp(sSplitterVel[0], sSplitterVel[1], t);
+        pitch.addVel = vel * (1.0f + 0.01f * curve);
         break;
     }
     }
@@ -855,6 +827,33 @@ bool RPBsbCpuCtrl::VF_0x54() {
     return true;
 }
 
+/**
+ * @brief Gets a value of the CPU's pitching that depends on its skill
+ *
+ * @param row 0-3: curve of a pitch type in percent, 4-7: chance of a type
+ */
+static inline f32 GetPitchValue(int row, f32 skill) {
+    const f32 table[8][5] = {{0.0f, 0.0f, 10.0f, 20.0f, 50.0f},
+                             {0.0f, 0.0f, 10.0f, 20.0f, 50.0f},
+                             {0.0f, 0.0f, 0.0f, 10.0f, 20.0f},
+                             {0.0f, 0.0f, 0.0f, 0.0f, 0.0f},
+                             {90.0f, 60.0f, 30.0f, 25.0f, 25.0f},
+                             {0.0f, 0.0f, 10.0f, 25.0f, 25.0f},
+                             {5.0f, 20.0f, 30.0f, 25.0f, 25.0f},
+                             {5.0f, 20.0f, 30.0f, 25.0f, 25.0f}};
+
+    f32 pos = 4.0f * skill;
+    int idx = static_cast<int>(pos);
+    int next = idx;
+    f32 t = 0.0f;
+    if (idx < 4) {
+        next = idx + 1;
+        t = pos - idx;
+    }
+
+    return table[row][idx] + t * (table[row][next] - table[row][idx]);
+}
+
 void RPBsbCpuCtrl::ChooseCurve(RPBsbPitchParam* pParam) {
     f32 skill = GetSkill();
 
@@ -1298,15 +1297,18 @@ void RPBsbCpuCtrl::CalcBatting(f32 step) {
  * @brief Gets the factor for the speed of a pitch type
  */
 static inline f32 GetTypeSpeed(int type, f32 skill) {
+    f32 scale = 1.0f;
     switch (type) {
     case RPBsbPitchParam::EType_Splitter: {
-        return 1.0f + 0.01f * GetPitchValue(3, skill);
+        scale = 1.0f + 0.01f * GetPitchValue(3, skill);
+        break;
     }
 
     default: {
-        return 1.0f;
+        break;
     }
     }
+    return scale;
 }
 
 void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
@@ -1322,7 +1324,9 @@ void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
         if (!TryMistake(&mPitch)) {
             ChooseType(&mPitch);
             f32 skill = GetSkill();
-            f32 speed = RandRange(0.0f, skill * sTypeSpeed);
+            f32 min = 0.0f;
+            f32 max = skill * sTypeSpeed;
+            f32 speed = RandRange(min, max);
             mPitch.speed = speed * GetTypeSpeed(mPitch.type, skill);
             ChooseCourse(&mPitch);
             ChooseCurve(&mPitch);
@@ -1353,17 +1357,18 @@ void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
 
 RPBsbPitch RPBsbCpuCtrl::CreateGuidePitch(const RPBsbPitchParam& rParam) {
     f32 speed = sGuideSpeed + sGuideSpeedStep * rParam.speed;
-    bool isSideThrow = rParam.isSideThrow;
-    u8 isLeftHanded = rParam.isLeftHanded;
     u8 isBatterLeftHanded = rParam.isBatterLeftHanded;
+    u8 isLeftHanded = rParam.isLeftHanded;
+    bool isSideThrow = rParam.isSideThrow;
 
     RPUtlVec3 dir;
-    dir.x = isSideThrow ? sSideDir.x : sDir.x;
-    dir.y = isSideThrow ? sSideDir.y : sDir.y;
-    dir.z = isSideThrow ? sSideDir.z : sDir.z;
+    dir.x = (isSideThrow ? sSideDir : sDir).x;
+    dir.y = (isSideThrow ? sSideDir : sDir).y;
+    dir.z = (isSideThrow ? sSideDir : sDir).z;
     dir.y -= sGuideDrop * rParam.speed;
 
-    RPUtlVec3 spin = sGuideSpin;
+    RPUtlVec3 spin;
+    spin = sGuideSpin;
     if (isLeftHanded) {
         MirrorPitch(&dir, &spin);
     }
@@ -1404,7 +1409,8 @@ RPBsbPitch RPBsbCpuCtrl::CreateRenzokuPitch(const RPBsbPitchParam& rParam) {
 
     f32 speed = Lerp(sRenzokuSpeeds[type], t);
 
-    RPUtlVec3 dir = sDir;
+    RPUtlVec3 dir;
+    dir = sDir;
     RPUtlVec3 side(0.0f, 0.0f, 0.0f);
     dir.y = Lerp(sRenzokuDirY[type], t);
     if (isSideThrow) {
@@ -1427,7 +1433,8 @@ RPBsbPitch RPBsbCpuCtrl::CreateRenzokuPitch(const RPBsbPitchParam& rParam) {
     RPUtlMath::RotXYZRad(&mtx, 0.0f, angle, 0.0f);
     dir = RPUtlMath::MultVec(mtx, dir);
 
-    RPUtlVec3 spin = RPBsbLerp(spins[type][0], spins[type][1], t);
+    RPUtlVec3 spin;
+    spin = RPBsbLerp(spins[type][0], spins[type][1], t);
     if (isLeftHanded) {
         MirrorPitch(&dir, &spin);
     }
@@ -1445,11 +1452,12 @@ RPBsbPitch RPBsbCpuCtrl::CreateRenzokuPitch(const RPBsbPitchParam& rParam) {
 }
 
 RPBsbPitch RPBsbCpuCtrl::CreateUchiwakePitch(const RPBsbPitchParam& rParam) {
-    const f32 speed = 3.28f;
+    f32 speed = 3.28f;
     u8 isLeftHanded = rParam.isLeftHanded;
 
-    RPUtlVec3 dir = sDir;
     RPUtlVec3 side(0.0f, 0.0f, 0.0f);
+    RPUtlVec3 dir;
+    dir = sDir;
     dir.y = 0.0f;
     if (rParam.isSideThrow) {
         side = sSideDir - sDir;

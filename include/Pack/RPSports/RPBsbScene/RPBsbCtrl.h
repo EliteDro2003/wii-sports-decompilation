@@ -191,7 +191,7 @@ private:
     /**
      * @brief Sets the speed of the pitch from the swing of the remote
      */
-    void CalcPitchSpeed(RPBsbPitchParam* pParam);
+    void CalcPitchSpeed(RPBsbPitchParam* pParam) DECOMP_DONT_INLINE;
 
 private:
     RPBsbRemote* mpRemote; // at 0x44
@@ -310,7 +310,7 @@ private:
 
     void ChooseCourse(RPBsbPitchParam* pParam);
     void ChooseType(RPBsbPitchParam* pParam);
-    void ChooseCurve(RPBsbPitchParam* pParam);
+    void ChooseCurve(RPBsbPitchParam* pParam) DECOMP_DONT_INLINE;
 
     RPBsbPitch CreateGuidePitch(const RPBsbPitchParam& rParam);
     RPBsbPitch CreateRenzokuPitch(const RPBsbPitchParam& rParam);
