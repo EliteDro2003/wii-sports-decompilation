@@ -1322,13 +1322,22 @@ void __a1_37_data_type(u8 port, u8* pReport) {
 
 void __a1_3d_data_type(u8 port, u8* pReport) {}
 
-static inline void __parseDpdEx(WPADStatusEx* pStatus, int index, const u8* pData) {
+static s16 __joinAccXYBits(s16 high, s16 low) {
+    return (s16)(high & ~3) | (s16)(low & 2);
+}
+
+static s16 __joinAccZBits(s16 high, s16 low) {
+    return (s16)(high & ~0xFF) | (low & 0xC0);
+}
+
+static inline void __parseDpdEx(WPADStatusEx* pStatus, int index,
+                                const u8* pData) {
     DPDObject* pObj = &pStatus->obj[index];
     DPDObjEx* pExp = &pStatus->exp[index];
 
     pObj->x = __joinDpdBits(pData[0], (pData[2] & 0x30) << 4);
     pObj->y = DPD_MAX_Y - __joinDpdBits(pData[1], (pData[2] & 0xC0) << 2);
-    pExp->pixel = ((s16)(pData[7] << 8) | pData[8]) << 6;
+    pExp->pixel = ((s16)((pData[7] & 0xFF) << 8) | pData[8]) << 6;
     pExp->radius = pData[2] & 0x0F;
 
     pExp->range_x1 = (s8)pData[3] == -1 ? 0 : pData[3];
@@ -1381,10 +1390,10 @@ void __a1_3e_data_type(u8 port, u8* pReport) {
     pStatus->dev = p->devType;
     p->wpInfo.nearempty = FALSE;
 
-    pStatus->accX = __joinBits(pReport[3] << 2, (s16)((pReport[RPT_BTN0] >> 7 & 1) << 1)) -
+    pStatus->accX = __joinAccXYBits(pReport[3] << 2, pReport[RPT_BTN0] >> 6) -
                     p->devConfig.accX0g;
-    pStatus->accZ |= (s16)(((s16)(pReport[RPT_BTN1] << 3) & ~0xFF) |
-                           (pReport[RPT_BTN0] << 1 & 0xC0));
+    pStatus->accZ |=
+        __joinAccZBits(pReport[RPT_BTN1] << 3, pReport[RPT_BTN0] << 1);
 
     __parseDpdEx(pStatus, RPT3E_DPD0, &pReport[RPT3E_DPD0_OFFSET]);
     __parseDpdEx(pStatus, RPT3E_DPD1, &pReport[RPT3E_DPD1_OFFSET]);
@@ -1429,7 +1438,7 @@ void __a1_3f_data_type(u8 port, u8* pReport) {
     pStatus->dev = p->devType;
     p->wpInfo.nearempty = FALSE;
 
-    pStatus->accY = __joinBits(pReport[3] << 2, (s16)((pReport[RPT_BTN0] >> 7 & 1) << 1)) -
+    pStatus->accY = __joinAccXYBits(pReport[3] << 2, pReport[RPT_BTN0] >> 6) -
                     p->devConfig.accY0g;
     pStatus->accZ |= (s16)((pReport[RPT_BTN1] >> 1 & 0x30) |
                            (pReport[RPT_BTN0] >> 3 & 0x0C));
