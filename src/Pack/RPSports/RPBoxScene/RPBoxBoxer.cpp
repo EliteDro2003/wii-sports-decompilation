@@ -2173,8 +2173,8 @@ void RPBoxHead::Calc() {
     RPBoxBodyPart::Calc();
 }
 
-// TODO: This contains RPBoxCurve::Get, whose float registers still differ
-// here.
+// TODO: The registers of the inlined curve differ, and the original stores up.x
+// before it scales it. 30 forms tried.
 void RPBoxHead::VF_0x1C() {
     RPBoxBodyPart::VF_0x1C();
     PSMTXIdentity(mPoseMtx);
@@ -2635,8 +2635,8 @@ inline f32 GetSign(f32 value) {
     return value > 0.0f ? 1.0f : -1.0f;
 }
 
-// TODO: This contains RPBoxCurve::Get, whose float registers still differ
-// here.
+// TODO: Only float registers differ, in the two signed curves of the angle. 45
+// forms tried (helpers for the sign and the curve, locals).
 void RPBoxBody::Calc() {
     RPBoxBodyPart::Calc();
 
@@ -3169,6 +3169,8 @@ inline void ClampUnit(f32* pValue) {
 // NOTE: Close, but not matching. What is left are registers (isFree and what
 // follows it), how the side of the main hand is tested, and two reloads of
 // mFlags2 and unk3CC.
+// TODO: Registers and one swapped pair of loads differ in the start of the punch
+// (the combination and the main hand). 30 forms tried.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -4018,7 +4020,7 @@ void RPBoxArm::SetHitFlag(u32 flag) {
     unk13C |= flag;
 }
 
-// TODO: The load of the vtable of pArm is one instruction too late. 15 forms
+// TODO: The load of the vtable of pArm is one instruction too late. 20 forms
 // tried.
 void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     u32 flag = 1 << 1;
@@ -4044,8 +4046,8 @@ void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     SetHitFlag(flag);
 }
 
-// TODO: 6 instructions differ: case EIs_12 swaps the registers of the result and
-// of the inlined IsStay. 25 forms tried.
+// TODO: Case EIs_12 differs: the original clears the result before the test of the
+// inlined IsStay. 35 forms tried.
 BOOL RPBoxArm::IsState(int state) {
     switch (state) {
     case EIs_PunchStart: {
@@ -4116,8 +4118,8 @@ inline void GetPlanePoint(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rPos,
     pOut->z = rPos.z - depth * rNormal.z;
 }
 
-// TODO: This contains RPBoxCurve::Get, whose float registers still differ
-// here.
+// TODO: Only float registers differ, in the first sum of pPos and in the part that
+// follows the other arm. 25 forms tried.
 void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
                             const nw4r::math::VEC3* pTilt) const {
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -4314,9 +4316,8 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) const {
     CalcGuardPos(&pPose->pos, &tilt);
 }
 
-// TODO: This contains RPBoxCurve::Get, whose float registers still differ
-// here. The original also reads the lean again for each
-// test, and picks the side of the lean with a branch.
+// TODO: Mostly float registers differ, from the first curve to dir. 40 forms tried
+// (locals of the tilt, helpers for the sign, order of the locals).
 void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     nw4r::math::VEC3 pos(mShoulderPos.x, mGuardPos.y, mGuardPos.z);
@@ -4473,7 +4474,7 @@ inline void AddCounterPower(RPBoxPunch* pPunch, f32 power) {
 // TODO: 23 instructions differ: the original keeps the partial results of the test
 // for a punch in variables. 25 forms tried.
 void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
-                             const RPUtlColliderHit* pHit, f32 step) {
+                               const RPUtlColliderHit* pHit, f32 step) {
     RPBoxArm* pOwnArm = mpArm;
     const RPBoxColliderInfo* pOwn =
         static_cast<RPBoxColliderInfo*>(GetUserData());
