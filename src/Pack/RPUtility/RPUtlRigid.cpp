@@ -272,6 +272,10 @@ void RPUtlRigid::applyForce(const nw4r::math::VEC3& rOffset, f32 linRate,
     }
 }
 
+// TODO: Registers only (18 instructions). The original has the first dot product
+// in the higher registers and friction - 1 below it. Tried: ProjectOnPlane,
+// inline functions for the first or the second half or the dot product,
+// VEC3Scale, *=, locals or reused parameters for the scale and the dot product.
 void RPUtlRigid::collideVelocity(const nw4r::math::VEC3& rNormal,
                                  f32 restitution, f32 friction, f32 depth) {
     mPos.x += rNormal.x * depth;
@@ -318,13 +322,11 @@ void RPUtlRigid::collide(const nw4r::math::VEC3& rNormal,
 
     nw4r::math::VEC3 normal = rNormal * (1.0f / len);
 
-    nw4r::math::VEC3 tangent;
-    ProjectOnPlane(&tangent, normal, 0.0f, mVel);
-
     nw4r::math::VEC3 friction;
-    friction.x = tangent.x * -1.0f;
-    friction.y = tangent.y * -1.0f;
-    friction.z = tangent.z * -1.0f;
+    ProjectOnPlane(&friction, normal, 0.0f, mVel);
+    friction.x *= -1.0f;
+    friction.y *= -1.0f;
+    friction.z *= -1.0f;
 
     mForce.x += friction.x * linFriction;
     mForce.y += friction.y * linFriction;
@@ -335,38 +337,38 @@ void RPUtlRigid::collide(const nw4r::math::VEC3& rNormal,
         return;
     }
 
-    f32 impulse = speed * (1.0f + restitution);
-    mForce.x += normal.x * impulse;
-    mForce.y += normal.y * impulse;
-    mForce.z += normal.z * impulse;
+    // Reuses the parameter as the impulse
+    restitution = speed * (1.0f + restitution);
+    mForce.x += normal.x * restitution;
+    mForce.y += normal.y * restitution;
+    mForce.z += normal.z * restitution;
 
     nw4r::math::VEC3 force;
     force.x = speed * (friction.x * angFriction);
     force.y = speed * (friction.y * angFriction);
     force.z = speed * (friction.z * angFriction);
 
+    nw4r::math::VEC3 spinDir;
     nw4r::math::QUAT spin;
     getSpinQuat(&spin);
 
-    nw4r::math::VEC3 spinDir;
     RotateVec(&spinDir, spin, normal);
     ProjectOnPlane(&spinDir, normal, 0.0f, spinDir);
 
     f32 spinLen = nw4r::math::VEC3Len(&spinDir);
     if (spinLen > 0.0f) {
-        f32 linScale = speed * spinLinRate / spinLen;
-        f32 angScale = speed * spinAngRate / spinLen;
+        // Reuses the parameters as the scales
+        spinLinRate = speed * spinLinRate / spinLen;
 
-        mForce.x += spinDir.x * linScale;
-        mForce.y += spinDir.y * linScale;
-        mForce.z += spinDir.z * linScale;
+        mForce.x += spinDir.x * spinLinRate;
+        mForce.y += spinDir.y * spinLinRate;
+        mForce.z += spinDir.z * spinLinRate;
 
-        force.x += spinDir.x * angScale;
-        force.y += spinDir.y * angScale;
-        force.z += spinDir.z * angScale;
+        spinAngRate = speed * spinAngRate / spinLen;
+        force.x += spinDir.x * spinAngRate;
+        force.y += spinDir.y * spinAngRate;
+        force.z += spinDir.z * spinAngRate;
     }
 
-    nw4r::math::VEC3 offset(rPoint.x - mPos.x, rPoint.y - mPos.y,
-                            rPoint.z - mPos.z);
-    applyForce(offset, 0.0f, 1.0f, force);
+    applyForceAt(rPoint, 0.0f, 1.0f, force);
 }
