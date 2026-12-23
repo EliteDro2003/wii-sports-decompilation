@@ -28,13 +28,13 @@ void bte_hcisu_send(BT_HDR* p_msg, UINT16 event) {
 }
 
 /* Starts the transport */
-void bte_hcisu_task(void) {
+void bte_hcisu_task(UINT32 param) {
     if (p_hcisu_if == NULL) {
         return;
     }
 
     if (p_hcisu_if->init != NULL) {
-        p_hcisu_if->init(BTU_TASK, BTU_HCI_RCV_MBOX + 1, BTE_HCISU_EVENT_BASE);
+        p_hcisu_if->init(GKI_PPC_TASK, BTU_HCI_RCV_MBOX + 1, BTE_HCISU_EVENT_BASE);
     }
 
     if (p_hcisu_if->open != NULL) {
@@ -51,5 +51,5 @@ void bte_hcisu_close(void) {
 
 /* Gives a message from the controller to the stack */
 void bta_ci_hci_msg_handler(void* p_msg) {
-    GKI_send_msg(BTU_TASK, BTU_HCI_RCV_MBOX, p_msg);
+    GKI_send_msg(GKI_PPC_TASK, BTU_HCI_RCV_MBOX, p_msg);
 }

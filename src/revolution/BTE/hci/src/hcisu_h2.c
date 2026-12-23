@@ -90,9 +90,9 @@ void hcisu_h2_usb_cback(UINT8 event, INT8 status) {
 }
 
 /* Reads the messages of one port. Returns the number of bytes. */
-UINT32 hcisu_h2_receive_msg(UINT16 idx, tHCISU_H2_CB* p_cb) {
-    UINT16 port = idx + 1;
-    UINT32 bytes_read = 0;
+UINT16 hcisu_h2_receive_msg(UINT16 idx, tHCISU_H2_CB* p_cb) {
+    UINT16 bytes_read = 0;
+    UINT16 port;
     UINT16 msg_len;
     UINT16 len;
     UINT8 byte;
@@ -102,7 +102,13 @@ UINT32 hcisu_h2_receive_msg(UINT16 idx, tHCISU_H2_CB* p_cb) {
         return 0;
     }
 
-    while (UUSB_Read(port, &byte, 1)) {
+    port = idx + 1;
+
+    while (TRUE) {
+        if (UUSB_Read(port, &byte, 1) == 0) {
+            break;
+        }
+
         msg_received = FALSE;
         bytes_read++;
 

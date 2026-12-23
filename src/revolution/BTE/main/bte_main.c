@@ -97,7 +97,7 @@ tBTA_STATUS BTA_Init(void)
 
     p_hcisu_cfg = &bte_hcisu_h2_cfg;
     p_hcisu_if  = &hcisu_h2;
-    bte_hcisu_task();
+    bte_hcisu_task(0);
 
     while (wait4hci != 0)
         GKI_delay(100);

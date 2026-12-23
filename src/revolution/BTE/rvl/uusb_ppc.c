@@ -263,7 +263,12 @@ void uusb_issue_bulk_read(void) {
     UINT8* p_data;
     IPCResult result;
 
-    while ((p_buf = GKI_getpoolbuf(usb.hci_acl_usb_pool_id)) == NULL) {
+    while (TRUE) {
+        p_buf = GKI_getpoolbuf(usb.hci_acl_usb_pool_id);
+        if (p_buf != NULL) {
+            break;
+        }
+
         UUSB_TRACE(("HCISU_ERR: ****\n* uusb_issue_bulk_read(): unable to get "
                     "buffer - try again\n****\n"));
     }
@@ -295,7 +300,12 @@ void uusb_issue_intr_read(void) {
     UINT8* p_data;
     IPCResult result;
 
-    while ((p_buf = GKI_getpoolbuf(usb.hci_cmd_usb_pool_id)) == NULL) {
+    while (TRUE) {
+        p_buf = GKI_getpoolbuf(usb.hci_cmd_usb_pool_id);
+        if (p_buf != NULL) {
+            break;
+        }
+
         UUSB_TRACE(("HCISU_ERR: ****\n* uusb_issue_intr_read(): unable to get "
                     "buffer - try again\n****\n"));
     }

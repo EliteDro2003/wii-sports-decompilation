@@ -32,7 +32,7 @@ extern const tHCISU_IF hcisu_h2;
 extern const tHCISU_IF* p_hcisu_if;
 extern void* p_hcisu_cfg;
 
-void bte_hcisu_task(void);
+void bte_hcisu_task(UINT32 param);
 void bte_hcisu_close(void);
 void bta_ci_hci_msg_handler(void* p_msg);
 
