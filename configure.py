@@ -1590,7 +1590,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsTitleBgCamera.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytTitle.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPhysicalText.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsPhysicalGraph.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPhysicalGraph.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalResult.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsMailMgr.cpp"),
         ],
