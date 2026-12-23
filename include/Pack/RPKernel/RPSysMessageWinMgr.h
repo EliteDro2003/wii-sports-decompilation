@@ -109,6 +109,20 @@ public:
      */
     void draw();
 
+    // NOTE: The two accessors have no symbols. Names are guesses.
+    /**
+     * @brief Tests whether the window is visible
+     */
+    bool isActive() const {
+        return mFlags.onBit(cFlag_Active);
+    }
+    /**
+     * @brief Tests whether the window accepts requests
+     */
+    bool isWait() const {
+        return mFlags.onBit(cFlag_Wait);
+    }
+
 private:
     /**
      * @brief State flags

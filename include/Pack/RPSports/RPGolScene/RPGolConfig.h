@@ -182,7 +182,7 @@ public:
     /**
      * @brief Tests whether the current hole is the first one of the mode
      */
-    static BOOL IsFirstHole();
+    static bool IsFirstHole();
 
     /**
      * @brief Gets the strokes of a player on a hole
