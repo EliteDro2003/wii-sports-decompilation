@@ -23,6 +23,8 @@ typedef struct __InStr {
 
 int __StringRead(void* arg, int c, int action);
 
+int __sformatter(__ReadProc read, void* arg, const char* format, va_list args,
+                 BOOL secure);
 int sscanf(const char*, const char*, ...);
 
 #ifdef __cplusplus
