@@ -48,6 +48,17 @@ public:
     };
 
 public:
+    RPUtlCollider()
+        : mFlags(0),
+          unk1(1),
+          mType(EType_None),
+          mPos(0.0f, 0.0f, 0.0f),
+          mExtent(0.0f, 0.0f, 0.0f) {
+        mPush.x = mPush.y = mPush.z = mPushOther.x = mPushOther.y =
+            mPushOther.z = 0.0f;
+        mpUserData = NULL;
+    }
+
     /**
      * @brief Tests two colliders against each other
      *
@@ -67,11 +78,6 @@ public:
      */
     void CollideKcl(const nw4r::math::VEC3& rPos, const f32& rRadius,
                     RPUtlKclOwner* pOwner);
-
-    /**
-     * @brief Clears the hit state from the last test
-     */
-    void ClearHit();
 
     void SetPos(const nw4r::math::VEC3& rPos) {
         mPos.x = rPos.x;
@@ -105,9 +111,12 @@ public:
     // The vtable pointer follows the data members, at 0x5C
 
 public:
-    virtual ~RPUtlCollider(); // at 0x8
-    virtual void VF_0xC();    // at 0xC
-    virtual void Reset();     // at 0x10
+    virtual ~RPUtlCollider() {} // at 0x8
+    virtual void VF_0xC() {}    // at 0xC
+    /**
+     * @brief Clears the hit state from the last test
+     */
+    virtual void ClearHit(); // at 0x10
     virtual void OnSeparate(nw4r::math::VEC3* pDiff,
                             nw4r::math::VEC3* pGap); // at 0x14
 
@@ -234,6 +243,16 @@ public:
 
     void ResetPushScale(int idx);
 
+    // NOTE: Name is a guess (RPBoxSandbag).
+    /**
+     * @brief Creates the collider of every sphere
+     *
+     * @tparam TCollider Collider class
+     * @param pOwner Object that the colliders report to
+     */
+    template <typename TCollider, typename TOwner>
+    void CreateColliders(TOwner* pOwner);
+
     const nw4r::math::VEC3& GetSpherePos(u8 idx) const {
         return mpSpheres[idx].pCollider->mPos;
     }
@@ -245,6 +264,17 @@ public:
     nw4r::math::VEC3 mPushMax; // at 0xFC
     bool mIsHit;              // at 0x108
 };
+
+template <typename TCollider, typename TOwner>
+void RPUtlRigidCollider::CreateColliders(TOwner* pOwner) {
+    for (int i = 0; i < mSphereNum; i++) {
+        mpSpheres[i].pCollider = new TCollider(this, pOwner, i);
+        mpSpheres[i].pCollider->mpUserData = reinterpret_cast<void*>(i);
+        mpSpheres[i].pCollider->VF_0xC();
+        SetSphere(static_cast<u8>(i), nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
+                  0.0f);
+    }
+}
 
 //! @}
 

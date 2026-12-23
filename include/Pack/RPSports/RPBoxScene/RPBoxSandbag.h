@@ -93,6 +93,13 @@ public:
     void CalcCollision();
     void Entry();
     void DrawShadow();
+    void ApplyCollision();
+    void CollideBoxer(RPBoxBoxer* pBoxer);
+
+    /**
+     * @brief Gets the point that hangs on the chain
+     */
+    void GetTopPos(nw4r::math::VEC3* pPos) const;
 
     /**
      * @brief Tests whether the bag can take part
@@ -106,7 +113,7 @@ public:
      */
     BOOL IsFree() const {
         return mStateMgr.GetState() == EState_Hide &&
-               mStateMgr.GetNextState() == -1;
+               mStateMgr.GetNextState() == static_cast<EState>(-1);
     }
     BOOL IsWhole() const {
         return mStateMgr.GetState() != EState_Break &&
@@ -132,7 +139,7 @@ public:
     RPBoxSandbag* mpParent;                    // at 0xC
     RPGrpModel* mpModels[TYPE_MAX][EModel_Max]; // at 0x10
     RPGrpShadowTexture* mpShadow;              // at 0x28
-    RPBoxStateMgr<int> mStateMgr;              // at 0x2C
+    RPBoxStateMgr<EState> mStateMgr;           // at 0x2C
     RPBoxSpring* mpSprings[SPRING_MAX];        // at 0x4C
     RPUtlRigid* mpAnchor;                      // at 0x54
     char unk58[0x88 - 0x58];
@@ -174,7 +181,7 @@ public:
 
 public:
     RPBoxSandbag();
-    // Implicit destructor, at 0x8
+    virtual ~RPBoxSandbag(); // at 0x8
 
     virtual void VF_0xC();  // at 0xC
     virtual void VF_0x10(); // at 0x10
