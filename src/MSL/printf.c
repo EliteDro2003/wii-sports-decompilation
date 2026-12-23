@@ -721,8 +721,8 @@ static void round_decimal(decimal* d, int length) {
         return;
     }
 
+    c = d->sig.text[length] - '0';
     p = (char*)d->sig.text + length;
-    c = *p - '0';
 
     if (c == 5) {
         q = (char*)d->sig.text + d->sig.length;

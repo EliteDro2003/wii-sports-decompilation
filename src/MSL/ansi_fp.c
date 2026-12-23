@@ -4,7 +4,6 @@
 #include <internal/fdlibm.h>
 
 #define DBL_BITS 53
-#define DBL_MAX 1.7976931348623157e308
 
 static inline int count_trailing_zeros32(u32 x) {
     return 32 - __cntlzw(~x & (x - 1));
