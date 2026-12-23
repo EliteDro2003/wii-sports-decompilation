@@ -1475,7 +1475,7 @@ config.libs = [
             Object(Matching, "Pack/RPUtility/RPUtlExcelDataHostIO.cpp"),
             Object(Matching, "Pack/RPUtility/RP_DEBUG_STUB_2.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlSequenceBase.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlModelRigid.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlModelRigid.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlAccComplementer.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtl_801C72A0.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlStableValue.cpp"),
