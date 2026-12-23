@@ -154,7 +154,6 @@ private:
     inline f32 GetTimeMax() const;
     inline BOOL IsSingle() const;
     inline BOOL IsExplain() const;
-    inline int GetLayoutType() const;
     inline BOOL IsSkipAny() const;
     inline BOOL IsMatch() const;
 

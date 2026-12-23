@@ -52,6 +52,30 @@ static const u8 sResultTexts[2][4] = {
     {RPSportsText3D::EType_Win, RPSportsText3D::EType_Win,
      RPSportsText3D::EType_Win, RPSportsText3D::EType_Tie}};
 
+/**
+ * @brief Kind of the layouts, see RPBoxLayoutArg::unk44 (guess)
+ */
+enum EGauge {
+    EGauge_Versus = 1,
+    EGauge_Single,
+};
+
+/**
+ * @brief First pages of the explanation for the two main hands
+ */
+enum EPage {
+    EPage_Right,
+    EPage_Left = 12,
+};
+
+/**
+ * @brief Sounds of the audience at the end of a round
+ */
+enum ECheer {
+    ECheer_Round = 5,
+    ECheer_Last,
+};
+
 static const GXColor sFadeBlack = {0, 0, 0, 255};
 static const GXColor sFadeWhite = {255, 255, 255, 0};
 
@@ -160,17 +184,6 @@ static inline void SetFadeColor(f32 ratio, BOOL isBlack,
         color.a = 255.0f * (1.0f - ratio);
         pEffect->SetColorBlend(color);
     }
-}
-
-/**
- * @brief Gets the kind of layout for the number of players
- */
-inline int RPBoxMain::GetLayoutType() const {
-    int type = 2;
-    if (mMode == EMode_Versus) {
-        type = 1;
-    }
-    return type;
 }
 
 /**
@@ -406,7 +419,7 @@ void RPBoxMain::CalcMatch() {
                          GetObjManager()->GetMiiManager()->GetIcon(mii1));
                 SetNames(&arg, GetObjManager()->GetMiiManager()->GetName(mii0),
                          GetObjManager()->GetMiiManager()->GetName(mii1));
-                arg.unk44 = GetLayoutType();
+                arg.unk44 = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
                 RPBoxLayoutManager::GetInstance()->Send(arg);
             }
 
@@ -552,7 +565,7 @@ void RPBoxMain::CalcMatch() {
             GetSound()->PlayMainSe(0);
         }
         if (frame == 10) {
-            GetSound()->PlayCheer(mRound == 2 ? 6 : 5);
+            GetSound()->PlayCheer(mRound == 2 ? ECheer_Last : ECheer_Round);
         }
         if (frame == 60) {
             ShowGauge(FALSE);
@@ -601,8 +614,13 @@ void RPBoxMain::CalcMatch() {
     mTimeRatio = mTime / GetTimeMax();
 }
 
-inline BOOL RPBoxMain::IsSkipAny() const { return IsSkipExplain(0) || (mMode == EMode_Versus && IsSkipExplain(1)); }
-enum EPage { EPage_0, EPage_12 = 12 };
+/**
+ * @brief Tests whether any player skips the explanation
+ */
+inline BOOL RPBoxMain::IsSkipAny() const {
+    return IsSkipExplain(0) || (mMode == EMode_Versus && IsSkipExplain(1));
+}
+
 void RPBoxMain::CalcExplain() {
     switch (mPhase.GetState()) {
     case 0: {
@@ -612,7 +630,7 @@ void RPBoxMain::CalcExplain() {
         if (frame == 0 ||
             !RPBoxLayoutManager::GetInstance()->IsExplainActive()) {
             BOOL isRight = GetObjManager()->GetBoxer(0)->GetMainSide();
-            int commands[6] = {isRight ? 5 : 17, isRight ? EPage_0 : EPage_12, isRight ? 1 : 13, isRight ? 2 : 14, isRight ? 3 : 15, isRight ? 4 : 16};
+            int commands[6] = {isRight ? 5 : 17, isRight ? EPage_Right : EPage_Left, isRight ? 1 : 13, isRight ? 2 : 14, isRight ? 3 : 15, isRight ? 4 : 16};
 
             if (mPhase.GetStep() >= 6) {
                 mPhase.ChangeState(1);
@@ -620,7 +638,7 @@ void RPBoxMain::CalcExplain() {
                 RPBoxLayoutArg arg;
                 SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain, commands[mPhase.GetStep()]);
                 arg.frame = 600;
-                arg.unk44 = GetLayoutType();
+                arg.unk44 = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
                 RPBoxLayoutManager::GetInstance()->Send(arg);
                 mPhase.SetStep(mPhase.GetStep() + 1);
             }
@@ -630,7 +648,7 @@ void RPBoxMain::CalcExplain() {
 
             RPBoxLayoutArg arg;
             SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain, commands[mPhase.GetStep() - 1]);
-            arg.unk44 = GetLayoutType();
+            arg.unk44 = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
             RPBoxLayoutManager::GetInstance()->Send(arg);
             mPhase.ChangeState(1);
             GetSound()->StopWaveBgm(60);
