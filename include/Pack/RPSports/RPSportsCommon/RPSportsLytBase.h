@@ -41,6 +41,15 @@ public:
 
 protected:
     /**
+     * @brief Gets the length of an animation in frames
+     */
+    int GetAnmLength(u16 anm) {
+        // Going through the frame controller decides the registers
+        RPSysFrameCtrl* pFrameCtrl = mppAnms[anm]->getFrameCtrl();
+        return pFrameCtrl->getEndFrame() - pFrameCtrl->getStartFrame();
+    }
+
+    /**
      * @brief Plays an animation once from the start
      */
     void PlayAnm(u16 anm, u16 pane) {
@@ -49,7 +58,7 @@ protected:
         mppAnms[anm]->setRate(1.0f);
         mppAnms[anm]->play();
         RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
-        mLength = mppAnms[anm]->getEndFrame() - mppAnms[anm]->getStartFrame();
+        mLength = GetAnmLength(anm);
     }
 
     /**
@@ -61,7 +70,7 @@ protected:
         mppAnms[anm]->playFromEnd();
         mppAnms[anm]->setPlayMode(RPSysFrameCtrl::cPlayMode_Rewind);
         RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
-        mLength = mppAnms[anm]->getEndFrame() - mppAnms[anm]->getStartFrame();
+        mLength = GetAnmLength(anm);
     }
 
     /**
@@ -80,7 +89,7 @@ protected:
      * animation may use
      */
     void PlayAnmForce(u16 anm, u16 pane) {
-        mLength = mppAnms[anm]->getEndFrame() - mppAnms[anm]->getStartFrame();
+        mLength = GetAnmLength(anm);
         mpLayout->unbindAnmObj(mppAnms[anm]);
         mppAnms[anm]->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
         mppAnms[anm]->setRate(1.0f);
@@ -97,7 +106,7 @@ protected:
         mppAnms[anm]->setPlayMode(RPSysFrameCtrl::cPlayMode_Loop);
         mppAnms[anm]->play();
         RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
-        mLength = mppAnms[anm]->getEndFrame() - mppAnms[anm]->getStartFrame();
+        mLength = GetAnmLength(anm);
     }
 
     /**
@@ -109,7 +118,7 @@ protected:
         mppAnms[anm]->play();
         mppAnms[anm]->setFrame(frame);
         RPSysLayout::forceBindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
-        mLength = mppAnms[anm]->getEndFrame() - mppAnms[anm]->getStartFrame();
+        mLength = GetAnmLength(anm);
     }
 
     /**
