@@ -198,6 +198,10 @@ static inline f32 Clamp(f32 x, f32 min, f32 max) {
     return x;
 }
 
+static inline f32 Lerp(f32 from, f32 to, f32 t) {
+    return t * (to - from) + from;
+}
+
 static inline void Normalize(nw4r::math::VEC3* pVec) {
     if (0.0f != pVec->x || 0.0f != pVec->y || 0.0f != pVec->z) {
         nw4r::math::VEC3Normalize(pVec, pVec);
@@ -492,7 +496,7 @@ void RPBsbCamera::CalcState0() {
         mpData->mPos = RPBsbLerp(mpData->mPos, mBasePos, START_RATE);
         mpData->mTarget = RPBsbLerp(mpData->mTarget, mBaseTarget, START_RATE);
         mpData->mFovy =
-            START_RATE * (mBaseFovy - mpData->mFovy) + mpData->mFovy;
+            Lerp(mpData->mFovy, mBaseFovy, START_RATE);
         break;
     }
 }
@@ -830,8 +834,8 @@ void RPBsbCamera::EnterState6() {
     mFovyTo = FACE_FOVY;
     mFovyFrom = mpData->mFovy;
 
-    RPBsbAvatar* pAvatar = mpAvatar;
     const RPBsbCameraData& rData = FindCameraData(19);
+    RPBsbAvatar* pAvatar = mpAvatar;
     mFacePosFrom = mpData->mPos;
     mPosTo = rData.mPos;
 
@@ -948,9 +952,9 @@ void RPBsbCamera::CalcState8() {
     ground = ballPos;
     ground.y = SIDE_LOOK_HEIGHT;
     RPUtlVec3 look;
+    RPBsbFielderManager* pFielderManager = mpFielderManager;
     RPUtlVec3 target;
     target = mpData->mTarget;
-    RPBsbFielderManager* pFielderManager = mpFielderManager;
 
     if (ballVel.y > 0.0f && 0.0f == mLookRatio) {
         look = ballPos;
@@ -971,7 +975,8 @@ void RPBsbCamera::CalcState8() {
 
     f32 fovy;
     if (unk20D) {
-        fovy = mpData->mFovy + SIDE_FOVY_STEP;
+        fovy = mpData->mFovy;
+        fovy += SIDE_FOVY_STEP;
         if (fovy > SIDE_FOVY_MAX) {
             fovy = SIDE_FOVY_MAX;
         }
@@ -989,8 +994,7 @@ void RPBsbCamera::CalcState8() {
         break;
 
     case 1:
-        fovy = SIDE_CATCH_FOVY_RATE * (fovy * SIDE_CATCH_FOVY - mpData->mFovy) +
-               mpData->mFovy;
+        fovy = Lerp(mpData->mFovy, fovy * SIDE_CATCH_FOVY, SIDE_CATCH_FOVY_RATE);
 
         if (pFielderManager != NULL) {
             int position;
@@ -1003,16 +1007,12 @@ void RPBsbCamera::CalcState8() {
 
     case 2:
         if (mpFielder->unk408) {
-            fovy = SIDE_CATCH_FOVY_RATE *
-                       (fovy * SIDE_FIELDER_FOVY - mpData->mFovy) +
-                   mpData->mFovy;
+            fovy = Lerp(mpData->mFovy, fovy * SIDE_FIELDER_FOVY, SIDE_CATCH_FOVY_RATE);
 
             look = mpFielder->GetPos();
             look.y += SIDE_FIELDER_HEIGHT;
         } else {
-            fovy = SIDE_CATCH_FOVY_RATE *
-                       (fovy * SIDE_CATCH_FOVY - mpData->mFovy) +
-                   mpData->mFovy;
+            fovy = Lerp(mpData->mFovy, fovy * SIDE_CATCH_FOVY, SIDE_CATCH_FOVY_RATE);
         }
         break;
     }
