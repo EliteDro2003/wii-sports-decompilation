@@ -10,6 +10,12 @@ class DrawPathDOF : public DrawPathBase {
     friend class ScnRenderer;
 
 public:
+    // NOTE: Names are guesses.
+    enum Type {
+        cType_CopyZ, // Depth comes from a copy of the Z buffer
+    };
+
+public:
     DrawPathDOF();
     virtual ~DrawPathDOF();         // at 0x8
     virtual u16 getNumStep() const; // at 0x1C
@@ -31,6 +37,9 @@ public:
         EGG_ASSERT(radius > 0.f);
         mBlurRadius = radius;
     }
+    void setType(Type type) {
+        mType = type;
+    }
 
 private:
     enum Step {
@@ -43,7 +52,8 @@ private:
     };
 
 private:
-    char UNK_0x7C[0x84 - 0x7C];
+    char UNK_0x7C[0x80 - 0x7C];
+    Type mType;      // at 0x80, name is a guess
     f32 mFocusDist;  // at 0x84
     f32 mFocusRange; // at 0x88
     f32 unk8C;       // at 0x8C

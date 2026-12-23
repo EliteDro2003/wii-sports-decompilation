@@ -22,6 +22,10 @@ public:
     void setColor(const GXColor& rColor) {
         mColor = rColor;
     }
+    // NOTE: Name is a guess (RPGrpDrawPathManager).
+    void setFlag2() {
+        mFlags |= 1 << 1;
+    }
 
 private:
     enum Step {
@@ -33,7 +37,9 @@ private:
     };
 
 private:
-    char UNK_0x7A[0x88 - 0x7A];
+    char UNK_0x7A[0x7C - 0x7A];
+    u16 mFlags; // at 0x7C, name is a guess
+    char UNK_0x7E[0x88 - 0x7E];
     GXColor mColor; // at 0x88, name is a guess
     char UNK_0x8C[0x98 - 0x8C];
 };
