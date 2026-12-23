@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxReplay.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxScene.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxSlowManager.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
 
 namespace {
@@ -84,9 +85,7 @@ void RPBoxSlowManager::Calc() {
     }
     }
 
-    f32 target = mTargetRate;
-    f32 start = mStartRate;
-    mRate = start * (1.0f - ratio) + target * ratio;
+    mRate = RPBoxLerp(mStartRate, mTargetRate, ratio);
     SetFrameStep(mRate);
 }
 
