@@ -114,6 +114,10 @@ private:
     void CalcGauge();
     inline void CalcRate();
     inline void CalcGaugeEnd();
+    // NOTE: These two have no symbols, because they are inlined. The order of the
+    // constants shows where they are in the source.
+    void CalcUpSwing(const RPGolVec3& rAccel);
+    void CalcReturn(f32* pRate);
 
     void MakeGauge(nw4r::math::MTX34* pBars, nw4r::math::MTX34* pFrame,
                    nw4r::math::MTX34* pFill, nw4r::math::MTX34* pOver);

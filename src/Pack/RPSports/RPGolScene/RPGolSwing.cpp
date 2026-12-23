@@ -433,14 +433,6 @@ inline void RPGolSwing::CalcGaugeEnd() {
     }
 }
 
-/**
- * @brief Gets how much the angle and the pull of the controller slow a swing
- */
-static inline f32 GetSlowRate(f32 pull, f32 angle) {
-    return 1.0f + RPGolUtlInline::MapBias(0.8f, pull, 0.0f, 2.0f, 0.0f, 6.0f) +
-           4.0f * angle;
-}
-
 BOOL RPGolSwing::CalcStatus(const EGG::CoreStatus* pStatus, f32* pRate) {
     BOOL shot = FALSE;
     RPGolVec3 accel = pStatus->getAccel();
@@ -450,13 +442,7 @@ BOOL RPGolSwing::CalcStatus(const EGG::CoreStatus* pStatus, f32* pRate) {
 
     CalcAccel(accel);
 
-    f32 diff = GetDiff(mPrevAccelX, accel.x);
-    if (diff > 0.0f && accel.x > 0.0f) {
-        f32 angle = Abs(mAngle);
-        unk194 += diff * unk80 / GetSlowRate(Abs(accel.z - 1.0f), angle);
-    }
-    mPrevAccelX = accel.x;
-
+    CalcUpSwing(accel);
     CalcPosture(accel);
 
     switch (mPhase) {
@@ -468,26 +454,9 @@ BOOL RPGolSwing::CalcStatus(const EGG::CoreStatus* pStatus, f32* pRate) {
     case EPhase_Follow:
         shot = CalcShot(pRate);
         break;
-    case EPhase_Return: {
-        f32 speed = 0.008f * mAngle;
-        speed = speed > 0.005f ? 0.005f : speed;
-        mAngleSpeed -= speed;
-        mAngleSpeed *= 0.9f;
-        mAngle += mAngleSpeed;
-        CalcRate();
-        *pRate =
-            RPGolUtlInline::Map(mStartOutRate, 0.5f, mStartRate, 0.5f, mRate);
-        ResetSpeed();
-
-        f32 end = IsPutter() ? NW4R_MATH_DEG_TO_RAD(0.1f)
-                             : NW4R_MATH_DEG_TO_RAD(2.0f);
-        if (mAngle < end) {
-            mPhase = EPhase_Ready;
-            ResetShot();
-        }
-        CalcGaugeEnd();
+    case EPhase_Return:
+        CalcReturn(pRate);
         break;
-    }
     }
 
     if (IsPutter()) {
@@ -793,6 +762,43 @@ void RPGolSwing::CalcGauge() {
     if (mGauge < 0.5f * limit && mGauge > prev) {
         SetBarFrames(0.0f);
     }
+}
+
+void RPGolSwing::CalcReturn(f32* pRate) {
+    f32 speed = 0.008f * mAngle;
+    speed = speed > 0.005f ? 0.005f : speed;
+    mAngleSpeed -= speed;
+    mAngleSpeed *= 0.9f;
+    mAngle += mAngleSpeed;
+    CalcRate();
+    *pRate =
+        RPGolUtlInline::Map(mStartOutRate, 0.5f, mStartRate, 0.5f, mRate);
+    ResetSpeed();
+
+    f32 end = IsPutter() ? NW4R_MATH_DEG_TO_RAD(0.1f)
+                         : NW4R_MATH_DEG_TO_RAD(2.0f);
+    if (mAngle < end) {
+        mPhase = EPhase_Ready;
+        ResetShot();
+    }
+    CalcGaugeEnd();
+}
+
+/**
+ * @brief Gets how much the angle and the pull of the controller slow a swing
+ */
+static inline f32 GetSlowRate(f32 pull, f32 angle) {
+    return 1.0f + RPGolUtlInline::MapBias(0.8f, pull, 0.0f, 2.0f, 0.0f, 6.0f) +
+           4.0f * angle;
+}
+
+void RPGolSwing::CalcUpSwing(const RPGolVec3& rAccel) {
+    f32 diff = GetDiff(mPrevAccelX, rAccel.x);
+    if (diff > 0.0f && rAccel.x > 0.0f) {
+        f32 angle = Abs(mAngle);
+        unk194 += diff * unk80 / GetSlowRate(Abs(rAccel.z - 1.0f), angle);
+    }
+    mPrevAccelX = rAccel.x;
 }
 
 f32 RPGolSwing::GetShotPower(BOOL assist) const {
