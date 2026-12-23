@@ -496,7 +496,11 @@ void bta_hh_start_sdp(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 void bta_hh_sdp_cmpl(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 {
     tBTA_HH_CONN            conn_dat;
+#ifdef REVOLUTION
+    tHID_STATUS             status;
+#else
     tBTA_HH_STATUS          status = p_data->status;
+#endif
 
 #if BTA_HH_DEBUG
     APPL_TRACE_DEBUG1 ("bta_hh_sdp_cmpl:  status 0x%2X",p_data->status);
@@ -507,6 +511,9 @@ void bta_hh_sdp_cmpl(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
     conn_dat.handle = p_cb->hid_handle;
     bdcpy(conn_dat.bda, p_cb->addr);
 
+#ifdef REVOLUTION
+    status = p_data->status;
+#endif
     /* if SDP compl success */
     if ( status == BTA_HH_OK)
     {
@@ -651,7 +658,11 @@ void bta_hh_open_cmpl_act(tBTA_HH_DEV_CB *p_cb, tBTA_HH_DATA *p_data)
 #else
         if ((HID_HostWriteDev(dev_handle,
 #endif
+#ifdef REVOLUTION
+                              HID_TRANS_SET_PROTOCOL, p_cb->mode,
+#else
                               HID_TRANS_SET_PROTOCOL, HID_PAR_PROTOCOL_BOOT_MODE,
+#endif
                               0,
                               0, NULL)) != HID_SUCCESS)
         {
@@ -1122,8 +1133,9 @@ void bta_hh_get_acl_q_info(void)
 {
     tBTA_HH_ACL_Q_INFO  q_info;
     tL2C_CCB            *p_ccb;
-    UINT8               xx;
+    tL2C_LCB            *p_lcb;
     UINT8               num = 0;
+    UINT8               xx;
 
     memset(&q_info, 0, sizeof(tBTA_HH_ACL_Q_INFO));
 
@@ -1134,12 +1146,12 @@ void bta_hh_get_acl_q_info(void)
             q_info.dev[num].handle = bta_hh_cb.kdev[xx].hid_handle;
 
             p_ccb = l2cu_find_ccb_by_cid(NULL,
-                        hh_cb.devices[bta_hh_cb.kdev[xx].hid_handle].conn.ctrl_cid);
+                        hh_cb.devices[bta_hh_cb.kdev[xx].hid_handle].conn.intr_cid);
 
-            if (p_ccb != NULL && p_ccb->p_lcb != NULL && p_ccb->p_lcb->in_use)
+            if (p_ccb != NULL && (p_lcb = p_ccb->p_lcb) != NULL && p_lcb->in_use)
             {
-                q_info.dev[num].queue_size = p_ccb->p_lcb->link_xmit_data_q.count;
-                q_info.dev[num].not_acked  = p_ccb->p_lcb->sent_not_acked;
+                q_info.dev[num].queue_size = p_lcb->link_xmit_data_q.count;
+                q_info.dev[num].not_acked  = p_lcb->sent_not_acked;
             }
             num ++;
         }
