@@ -7,6 +7,8 @@
  *      - Modify bta_sys_event to match RVL version
  *      - Modify bta_sys_register to match RVL version
  *      - Modify bta_sys_disable to match RVL version
+ *  2026/12/23:
+ *      - Do not include bta_ar_api.h, the RVL version has no audio routing
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -57,7 +59,7 @@
 #include "gki.h"
 #include "ptim.h"
 #include <string.h>
-#if( defined BTA_AR_INCLUDED ) && (BTA_AR_INCLUDED == TRUE)
+#if( defined BTA_AR_INCLUDED ) && (BTA_AR_INCLUDED == TRUE) && !defined(REVOLUTION)
 #include "bta_ar_api.h"
 #endif
 

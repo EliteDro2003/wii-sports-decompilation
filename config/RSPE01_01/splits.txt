@@ -2433,7 +2433,7 @@ revolution/BTE/bta/sys/bd.c:
 revolution/BTE/bta/sys/bta_sys_conn.c:
 	.text       start:0x8010EBFC end:0x8010EE50
 
-revolution/BTE/bta/sys/bta_sys_main.o:
+revolution/BTE/bta/sys/bta_sys_main.c:
 	.text       start:0x8010EE50 end:0x8010F094
 	.data       start:0x803B04D8 end:0x803B0510
 	.bss        start:0x8046CD18 end:0x8046CDA8
@@ -2445,14 +2445,14 @@ revolution/BTE/bta/sys/ptim.c:
 revolution/BTE/bta/sys/utl.c:
 	.text       start:0x8010F274 end:0x8010F2B8
 
-revolution/BTE/bta/dm/bta_dm_act.o:
+revolution/BTE/bta/dm/bta_dm_act.c:
 	.text       start:0x8010F2B8 end:0x801115F4
 	.rodata     start:0x8037C710 end:0x8037C7B8
 	.data       start:0x803B0510 end:0x803B0650
 	.bss        start:0x8046CDA8 end:0x8046CF88
 	.sdata2     start:0x804C1398 end:0x804C13A0
 
-revolution/BTE/bta/dm/bta_dm_api.o:
+revolution/BTE/bta/dm/bta_dm_api.c:
 	.text       start:0x801115F4 end:0x80111A60
 	.sdata2     start:0x804C13A0 end:0x804C13B0
 
@@ -2469,7 +2469,7 @@ revolution/BTE/bta/hh/bta_hh_act.c:
 	.data       start:0x803B06A0 end:0x803B0B98
 	.sdata      start:0x804BD918 end:0x804BD920
 
-revolution/BTE/bta/hh/bta_hh_api.o:
+revolution/BTE/bta/hh/bta_hh_api.c:
 	.text       start:0x80113D24 end:0x801140F4
 	.data       start:0x803B0B98 end:0x803B0BC8
 	.sdata2     start:0x804C13B0 end:0x804C13B8
