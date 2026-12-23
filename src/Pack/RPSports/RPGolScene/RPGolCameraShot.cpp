@@ -26,17 +26,6 @@ static inline f32 Lerp(f32 from, f32 to, f32 t) {
 }
 
 /**
- * @brief Tests whether the ball of the current player is on the green
- */
-static inline BOOL IsOnGreen(const RPGolPlayer* pPlayer) {
-    return (pPlayer->mGroundAttr == RPGolKColManager::EAttribute_Green ||
-            pPlayer->mGroundAttr == RPGolKColManager::EAttribute_CupSide ||
-            pPlayer->mGroundAttr == RPGolKColManager::EAttribute_Cup)
-               ? TRUE
-               : FALSE;
-}
-
-/**
  * @brief Changes the side of an angle for the other hand of the player
  */
 static inline f32 MirrorAngle(f32 rad) {
@@ -142,7 +131,7 @@ void RPGolCameraShot::Update(BOOL start) {
         mHighRate = Min(mHighRate + 0.05f, 1.0f);
     }
 
-    if (IsOnGreen(pPlayer)) {
+    if (pPlayer->IsOnGreen()) {
         LookAtPin(&mDir, RPGolPlayerManager::GetInstance()->GetCurrentPlayer(),
                   RPGolPlayerManager::GetInstance()
                       ->GetCurrentPlayer()
@@ -192,8 +181,9 @@ void RPGolCameraShot::UpdatePlayerView() {
         side = 5.0f;
         height = 4.7f;
         back = 23.0f;
-    } else if (IsOnGreen(
-                   RPGolPlayerManager::GetInstance()->GetCurrentPlayer())) {
+    } else if (RPGolPlayerManager::GetInstance()
+                   ->GetCurrentPlayer()
+                   ->IsOnGreen()) {
         pitch = -10.0f;
         yaw = -170.0f;
         side = 0.5f;
