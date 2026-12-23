@@ -150,6 +150,7 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
     s32* pBusOut[CHANNELS];
     f32 input, value, line, sum, early;
     f32 lpfCoef, allpassCoef, lpfGain, fusedGain, crosstalk;
+    f32 l, r, s;
     f32* pLine;
     u32 i, j, k;
 
@@ -228,12 +229,18 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
                 fx->lastAllpassPos[k] = 0;
             }
 
-            output[k] = output[k] * fusedGain + early;
+            line = output[k];
+            line *= fusedGain;
+            output[k] = line + early;
         }
 
-        mix[0] = output[0] + (output[1] + output[2]) * crosstalk;
-        mix[1] = output[1] + (output[0] + output[2]) * crosstalk;
-        mix[2] = output[2] + (output[0] + output[1]) * crosstalk;
+        l = output[1] + output[2];
+        r = output[0] + output[2];
+        s = output[0] + output[1];
+
+        mix[0] = output[0] + l * crosstalk;
+        mix[1] = output[1] + r * crosstalk;
+        mix[2] = output[2] + s * crosstalk;
 
         *pBuffer[0]++ = mix[0] * fx->outGain;
         *pBuffer[1]++ = mix[1] * fx->outGain;
