@@ -62,11 +62,10 @@ static void btm_cback (UINT16 index, void *p_data)
             case GAP_EVT_INQUIRY_COMPLETE:
                 gap_inq_cmpl.num_results = ((tBTM_INQUIRY_CMPL *)p_data)->num_resp;
                 gap_inq_cmpl.status = (((tBTM_INQUIRY_CMPL *)p_data)->status == BTM_SUCCESS) ? BT_PASS : GAP_ERR_PROCESSING;
+                p_data = &gap_inq_cmpl;
 
                 GAP_TRACE_EVENT2 ("   GAP Inquiry Complete Event (Status 0x%04x, Result(s) %d)",
                                   gap_inq_cmpl.status, gap_inq_cmpl.num_results);
-
-                p_data = &gap_inq_cmpl;
                 break;
 
             case GAP_EVT_DISCOVERY_COMPLETE:
