@@ -97,7 +97,7 @@ typedef struct _GXData {
     u32 perfSel;    // at 0x5F4
     GXBool dlistActive; // at 0x5F8
     GXBool dlistSave;   // at 0x5F9
-    u8 BYTE_0x5FA;
+    GXBool abortWait;   // at 0x5FA (guessed name)
     u8 vatDirtyFlags; // at 0x5FB
     u32 gxDirtyFlags; // at 0x5FC
 } GXData;
@@ -114,6 +114,7 @@ extern volatile u16* __peReg;  // Pixel engine
 extern volatile u16* __memReg; // Memory interface
 
 GXFifoObj* GXInit(void*, u32);
+void __GXInitRevisionBits(void);
 
 #ifdef __cplusplus
 }

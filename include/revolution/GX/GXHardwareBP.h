@@ -1802,6 +1802,22 @@ typedef enum {
 
 
 /******************************************************************************
+ * BP register 0x47 - PeToken
+ *****************************************************************************/
+// TOKEN [16:31] (16)
+        /* start bit  */ #define GX_BP_PETOKEN_TOKEN_B 16
+        /* end bit    */ #define GX_BP_PETOKEN_TOKEN_E 31
+        /* bit size   */ #define GX_BP_PETOKEN_TOKEN_SZ 16
+
+        /* raw mask   */ #define GX_BP_PETOKEN_TOKEN_MASK (((1 << 16) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_PETOKEN_TOKEN_LMASK ((1 << 16) - 1)
+        /* bit shift  */ #define GX_BP_PETOKEN_TOKEN_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_PETOKEN_TOKEN(reg) GX_BITGET((reg), 16, 16)
+        /* set value  */ #define GX_BP_SET_PETOKEN_TOKEN(reg, x) ((reg) = GX_BITSET((reg), 16, 16, x))
+
+
+/******************************************************************************
  * BP register 0x59 - ScissorOffset
  *****************************************************************************/
 // OX [22:31] (10)

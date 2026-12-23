@@ -18,6 +18,7 @@ extern "C" {
 #include <revolution/GX/GXHardware.h>
 #include <revolution/GX/GXHardwareBP.h>
 #include <revolution/GX/GXHardwareCP.h>
+#include <revolution/GX/GXHardwarePE.h>
 #include <revolution/GX/GXHardwareXF.h>
 #include <revolution/GX/GXInit.h>
 #include <revolution/GX/GXInternal.h>

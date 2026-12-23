@@ -20,6 +20,9 @@ BOOL GXGetGPFifo(GXFifoObj*);
 
 void GXGetFifoPtrs(const GXFifoObj*, void** readPtr, void** writePtr);
 
+GXBool __GXIsGPFifoReady(void);
+void __GXCleanGPFifo(void);
+
 u32 GXGetFifoCount(GXFifoObj*);
 u8 GXGetFifoWrap(GXFifoObj*);
 
