@@ -5,6 +5,7 @@
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPSports/RPGolScene/RPGolModel.h>
 #include <Pack/RPSports/RPGolScene/RPGolTypes.h>
+#include <Pack/RPSports/RPGolScene/RPGolUtlVec.h>
 
 //! @addtogroup rp_gol
 //! @{
@@ -22,11 +23,7 @@ class RPGolSwing;
  */
 template <typename T> class RPGolRing {
 public:
-    RPGolRing(int size) {
-        mpBuffer = new T[size];
-        mSize = size;
-        mIndex = 0;
-    }
+    RPGolRing(int size);
 
     /**
      * @brief Sets every value
@@ -36,6 +33,13 @@ public:
             mpBuffer[i] = rValue;
         }
         mIndex = 0;
+    }
+
+    void Copy(const RPGolRing& rOther) {
+        for (int i = 0; i < mSize; i++) {
+            mpBuffer[i] = rOther.mpBuffer[i];
+        }
+        mIndex = rOther.mIndex;
     }
 
     /**
@@ -68,6 +72,14 @@ public:
     int mIndex;  // at 0x8, next value to replace
 };
 
+template <typename T> RPGolRing<T>::RPGolRing(int size) {
+    if (size > 0) {
+        mpBuffer = new T[size];
+    }
+    mSize = size;
+    mIndex = 0;
+}
+
 /**
  * @brief Golf ball
  *
@@ -87,6 +99,8 @@ public:
 
     //! Number of simulation steps in one frame
     enum { STEP_NUM = 4 };
+    //! Steps after which the ball stops (30 seconds)
+    enum { MAX_STEP = 1800 * STEP_NUM };
 
     /**
      * @brief Ground contact of one step
@@ -95,7 +109,7 @@ public:
         u16 attr;         // at 0x0, ground attribute (0 in the air)
         RPGolVec3 normal; // at 0x4
 
-        Contact() {}
+        Contact();
         Contact(u16 a, const RPGolVec3& rNormal) : attr(a), normal(rNormal) {}
         ~Contact() {}
     };
@@ -157,14 +171,12 @@ public:
     void Step(BOOL last);
 
     void fn_80299528();
-    void fn_80298E70();
+    void fn_80298E70(BOOL last);
     void fn_80298C98(BOOL last);
-    void fn_80298A44(const RPGolVec3& rNormal, BOOL power, f32 depth,
-                     f32 radius, f32 bounce);
+    void fn_80298A44(RPGolVec3 normal, BOOL flat, f32 depth, f32 bounce,
+                     f32 friction);
     void fn_802988E0(BOOL last);
     BOOL fn_802985B8(BOOL last);
-    void fn_8029859C();
-    void fn_8029855C();
     void fn_80297A00(BOOL target, BOOL last);
 
     void DrawShadow();
@@ -176,11 +188,9 @@ public:
     /**
      * @brief Tests whether the ball does not touch the ground
      */
-    BOOL IsFlying() const {
-        return (mStep < 8 || mAttr == 0) && mState != EState_Water;
-    }
+    BOOL IsFlying() const;
 
-    void ShootSwing(RPGolSwing* pSwing);
+    void ShootSwing(f32 power, RPGolSwing* pSwing);
     /**
      * @brief Stops the ball, unless a swing is still active
      */
@@ -198,8 +208,28 @@ public:
      */
     BOOL IsOnGreen() const;
     BOOL IsOnTee() const;
+    BOOL IsHitPin() const {
+        return mIsHitPin;
+    }
     f32 GetCupDistance() const;
     void HideTee();
+
+    /**
+     * @brief Tests whether the simulation has reached the end of the shot
+     */
+    BOOL IsPredicted() const {
+        return mpSwing == NULL && mEndFrame >= 0;
+    }
+
+    void StopImpl(BOOL last);
+    BOOL IsFlyingImpl() const;
+    bool IsMoving() const {
+        return mIsMoving;
+    }
+    /**
+     * @brief Moves the ball out of a target
+     */
+    BOOL HitTarget(BOOL last);
 
 public:
     bool mIsSimulated;       // at 0x50
