@@ -309,21 +309,24 @@ void RPBsbSequenceVs::LoadResource() {
     clothColors[0] = mpBatters0->mpKokeshi->GetFavoriteColor();
     clothColors[1] = mpBatters1->mpKokeshi->GetFavoriteColor();
 
-    for (int i = 0; i < cTeamNum; i++) {
-        for (int j = 0; j < cPlayerNum; j++) {
-            SetClothColor(GetFielder(i, j), clothColors[i]);
-        }
+    for (int i = 0; i < cPlayerNum; i++) {
+        SetClothColor(&mpFielders0[i], clothColors[0]);
     }
 
-    for (int i = 0; i < cTeamNum; i++) {
-        for (int j = 0; j < cPlayerNum; j++) {
-            SetClothColor(GetBatter(i, j), clothColors[i]);
-        }
+    for (int i = 0; i < cPlayerNum; i++) {
+        SetClothColor(&mpFielders1[i], clothColors[1]);
     }
 
-    for (int i = 0; i < cTeamNum; i++) {
-        SetClothColor(mpPitchers[i], clothColors[i]);
+    for (int i = 0; i < cPlayerNum; i++) {
+        SetClothColor(&mpBatters0[i], clothColors[0]);
     }
+
+    for (int i = 0; i < cPlayerNum; i++) {
+        SetClothColor(&mpBatters1[i], clothColors[1]);
+    }
+
+    SetClothColor(mpPitchers[0], clothColors[0]);
+    SetClothColor(mpPitchers[1], clothColors[1]);
 
     mpLytCommon->VF_0x10();
     mpLytVsGame->VF_0x10();
