@@ -193,7 +193,7 @@ public:
     }
     inline void SetFovy(f32 fovy);
 
-    f32 GetTanFovy() const {
+    const f32& GetTanFovy() const {
         return mTanFovY;
     }
 
