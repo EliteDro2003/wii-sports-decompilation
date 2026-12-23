@@ -8,6 +8,10 @@
 //! @addtogroup rp_box
 //! @{
 
+// Forward declarations
+class RPUtlCollider;
+class RPUtlRigidCollider;
+
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
@@ -51,6 +55,14 @@ public:
      */
     void CalcCollision();
     void ApplyCollision();
+    /**
+     * @brief Checks a rigid body against the floor and the ropes
+     */
+    void CollideRigid(RPUtlRigidCollider* pRigid);
+    /**
+     * @brief Checks a single collider against the floor and the ropes
+     */
+    void CollideSphere(RPUtlCollider* pCollider);
 
 public:
     int unk10[(0xA8 - 0x10) / 4];

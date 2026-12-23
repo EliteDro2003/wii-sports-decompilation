@@ -205,32 +205,32 @@ void RPBoxLayoutManager::SendJudge(const RPBoxLayoutArg& rArg) {
     }
 
     case 3: {
-        mpJudge->Play(3, 3);
+        mpJudge->StopLamp(3, 3);
         break;
     }
 
     case 4: {
-        mpJudge->Play(4, 4);
+        mpJudge->StopLamp(4, 4);
         break;
     }
 
     case 5: {
-        mpJudge->Play(5, 5);
+        mpJudge->StopLamp(5, 5);
         break;
     }
 
     case 6: {
-        mpJudge->Play(6, 6);
+        mpJudge->StopLamp(6, 6);
         break;
     }
 
     case 7: {
-        mpJudge->Play(7, 7);
+        mpJudge->StopLamp(7, 7);
         break;
     }
 
     case 8: {
-        mpJudge->Play(8, 8);
+        mpJudge->StopLamp(8, 8);
         break;
     }
 
@@ -323,10 +323,10 @@ void RPBoxLayoutManager::Calc() {
 }
 
 void RPBoxLayoutManager::UserDraw() {
-    mpJudge->UserDraw();
-    mpExplain->UserDraw();
-    mpGauge->UserDraw();
-    mpFTest->UserDraw();
+    mpJudge->Draw();
+    mpExplain->Draw();
+    mpGauge->Draw();
+    mpFTest->Draw();
 }
 
 void RPBoxLayoutManager::Reset() {
@@ -364,10 +364,10 @@ void RPBoxLayoutManager::Configure() {
     mpFTest = new RPBoxLytFTest();
     mpExplain = new RPBoxLytExplain();
 
-    mpGauge->Configure();
-    mpJudge->Configure();
-    mpFTest->Configure();
-    mpExplain->Configure();
+    mpGauge->Create();
+    mpJudge->Create();
+    mpFTest->Create();
+    mpExplain->Create();
 }
 
 RPBoxLayoutManager::~RPBoxLayoutManager() {}
