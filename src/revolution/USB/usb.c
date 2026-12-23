@@ -338,7 +338,7 @@ IPCResult IUSB_WriteBlkMsgAsync(s32 fd, u32 endpoint, u32 length,
                            USB_IOCTLV_BLKMSG, callback, callbackArg, TRUE);
 }
 
-static IPCResult __CtrlMsgInt(s32 fd, u8 requestType, u8 request, u16 value,
+static IPCResult __CtrlMsgInt(s32 fd, u8 requestType, u32 request, u16 value,
                               u16 index, u16 length, void* buffer,
                               USBCallback callback, void* callbackArg,
                               u8 async) {
@@ -472,7 +472,7 @@ end_async:
     return result;
 }
 
-IPCResult IUSB_WriteCtrlMsgAsync(s32 fd, u8 requestType, u8 request, u16 value,
+IPCResult IUSB_WriteCtrlMsgAsync(s32 fd, u8 requestType, u32 request, u16 value,
                                  u16 index, u16 length, void* buffer,
                                  USBCallback callback, void* callbackArg) {
     DCFlushRange(buffer, length);

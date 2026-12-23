@@ -275,6 +275,8 @@ void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
                p->devConfig.motor);
 }
 
+const f32 PI = 3.141592f;
+
 void getExtConfig(s32 chan, s32 result) {
     WPADCB* p = _wpdcb[chan];
     u8* pBuffer = p->wmReadDataPtr;
@@ -788,7 +790,9 @@ void __a1_22_ack(u8 port, u8* pReport) {
     OSRestoreInterrupts(enabled);
 }
 
-// NOTE: Not matching yet. The first loop differs in registers.
+// NOTE: Not matching yet. The first loop differs in registers and in the order
+// of the three loads. Tried: every order of the locals, other types for them,
+// no locals, and a pointer to the current object.
 void __parse_dpd_data(WPADStatus** ppStatus, u8 command, const u8* pData,
                       s32 length) {
     u8 i;
@@ -1176,7 +1180,9 @@ void __a1_32_data_type(u8 port, u8* pReport) {
     OSRestoreInterrupts(enabled);
 }
 
-// NOTE: Not matching yet. One register differs in the button data.
+// NOTE: Not matching yet. One register differs in the button data (r5, ours is
+// r3), here and in the 0x37 handler. Tried: other types and shapes for
+// __getButton, a macro, locals for the bytes, and a setter that takes ppStatus.
 void __a1_33_data_type(u8 port, u8* pReport) {
     WPADCB* p = _wpdcb[port];
     WPADStatus* pStatus = (WPADStatus*)p->rxBufs[p->rxBufIndex];
@@ -1370,7 +1376,8 @@ static s16 __joinPixelBits(s16 high, s16 low) {
     return (s16)(high << 8 & 0xFF00) | (low & 0xFF);
 }
 
-// NOTE: Not matching yet in the 0x3E and 0x3F handlers. The original loads the
+// NOTE: Not matching yet in the 0x3E and 0x3F handlers. Tried: helpers for the
+// range values, other types and orders, and dead stores. The original loads the
 // two float constants earlier.
 static inline void __parseDpdEx(WPADStatusEx* pStatus, int index,
                                 const u8* pData) {
@@ -1505,5 +1512,3 @@ void __a1_3f_data_type(u8 port, u8* pReport) {
 }
 
 void __a1_unused_report(u8 port, u8* pReport) {}
-
-const f32 PI = 3.141592f;

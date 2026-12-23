@@ -16,6 +16,7 @@ force_active:
   - TRKOpenFile
   - TRKCloseFile
   - TRKPositionFile
+  - NETGetRexPPCVersionPrintable
 
 extract:
   - symbol: sStaticSoundArchive__14RPSndStaticMgr

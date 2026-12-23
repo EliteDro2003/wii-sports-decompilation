@@ -42,10 +42,7 @@ static u32 __FilterSizeTable[FUSED_MODE_MAX]
                                 {1823, 2357, 2693, 571, 179, 47, 73, 67, 71},
 };
 
-// NOTE: Not matching yet. Only the instruction order in the prologue differs:
-// the original creates the stack frame first. Tried: declaration order, other
-// loops, sums split into locals.
-u32 AXFXReverbHiExpGetMemSizeDpl2(const AXFX_REVERBHI_EXP_DPL2* fx) {
+u32 AXFXReverbHiExpGetMemSizeDpl2(AXFX_REVERBHI_EXP_DPL2* fx) {
     u32 num;
 
     num = __EarlySizeTable[EARLY_MODE_MAX - 1][EARLY_TAPS - 1];
@@ -159,8 +156,10 @@ static inline f32 __AllPass(f32* pLine, u32 pos, f32 input, f32 coef) {
     return line - value * coef;
 }
 
-// NOTE: Not matching yet. Two of the unrolled line pointers use another
-// register.
+// NOTE: Not matching yet. The line pointers of the second comb filter and of the
+// second all-pass filter use another register. Tried: inline functions for each
+// filter, hand-unrolled filters with shared and separate pointers, and one
+// pointer for all delay lines.
 void AXFXReverbHiExpCallbackDpl2(AXFX_BUFFERUPDATE_DPL2* update,
                                  AXFX_REVERBHI_EXP_DPL2* fx) {
     s32* pBuffer[CHANNELS];
