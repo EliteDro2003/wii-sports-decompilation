@@ -82,9 +82,9 @@ public:
     virtual void OnExit() override;         // at 0x74
 
     /**
-     * @brief Tests whether this is an even frame
+     * @brief Tests whether this is an even frame, the argument is not used
      */
-    BOOL IsEvenFrame() const;
+    BOOL IsEvenFrame(u8 no) const;
     /**
      * @brief Gets the game speed, also during a replay
      */

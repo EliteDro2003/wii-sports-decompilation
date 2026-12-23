@@ -196,6 +196,12 @@ public:
      */
     void ResetLate();
 
+    RPBoxArm* GetSideArm(int side) const {
+        return mpArms[side];
+    }
+    RPBoxLeg* GetSideLeg(int side) const {
+        return mpLegs[side];
+    }
     RPBoxArm*& GetArm(int side) {
         return mpArms[side];
     }
@@ -215,13 +221,27 @@ public:
      */
     BOOL IsOwnView();
     /**
-     * @brief Tests whether the scene takes a picture that needs XLU models
-     * (guess)
+     * @brief Tests whether the scene shows the boxers through the XLU snap
      */
     BOOL IsXluSnap();
-    BOOL IsBackView();
-    BOOL IsVisible() const;
+    /**
+     * @brief Tests whether the boxer also stays visible in its own view
+     * (guess)
+     */
+    BOOL IsBodyVisible();
+    /**
+     * @brief Tests whether a hand shows in the boxer's own view (guess)
+     *
+     * @param side Hand, not used
+     */
+    BOOL IsHandVisible(int side);
 
+    bool IsFlag5() const {
+        return mModeFlags & EFlag_5;
+    }
+    bool IsLeftHand() const {
+        return mModeFlags & EFlag_LeftHand;
+    }
     /**
      * @brief Gets the arm of the hand that is used more (guess)
      */
@@ -282,6 +302,23 @@ public:
         mModeFlags = flags;
     }
 
+    /**
+     * @brief Where the boxer shows and how it takes part
+     */
+    struct View {
+        s8 view3D;     // at 0x0
+        s8 view2D;     // at 0x1
+        bool isPlayer; // at 0x2
+        u16 flags;     // at 0x4
+    };
+
+    const View& GetView() const {
+        return mView;
+    }
+    void SetView(const View& rView) {
+        SetView(rView.view3D, rView.view2D, rView.isPlayer, rView.flags);
+    }
+
 private:
     /**
      * @brief Calculates the matrix from the place where the boxer stands
@@ -309,12 +346,17 @@ private:
 
 public:
     int mNo;                          // at 0x14, 2 is the trainer
-    bool unk18;                       // at 0x18, whether the number is not 0
+    u8 unk18;                         // at 0x18, whether the number is not 0
     u8 unk19;                         // at 0x19
-    s8 mView3D;                       // at 0x1A
-    s8 mView2D;                       // at 0x1B
-    bool mIsPlayer;                   // at 0x1C
-    u16 mModeFlags;                   // at 0x1E
+    union {
+        View mView;                   // at 0x1A
+        struct {
+            s8 mView3D;               // at 0x1A
+            s8 mView2D;               // at 0x1B
+            bool mIsPlayer;           // at 0x1C
+            u16 mModeFlags;           // at 0x1E
+        };
+    };
     RPBoxArmInput mInputs[2];         // at 0x20
     RPBoxStateMgr<EMode> mStateMgr;   // at 0x50
     int unk70;                        // at 0x70, 0 to 5

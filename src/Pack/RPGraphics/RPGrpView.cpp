@@ -13,11 +13,6 @@
  ******************************************************************************/
 
 /**
- * @brief Default framebuffer clear color
- */
-GXColor RPGrpView::DEFAULT_CLEAR_COLOR = {0, 0, 0, 255};
-
-/**
  * @brief View clipper instance
  */
 RPGrpView::Clipper RPGrpView::sClipper;
@@ -37,7 +32,7 @@ RPGrpView::RPGrpView(u8 no)
       mDrawScene(0),
       mFlags(EFlag_DrawEffect | EFlag_SysDraw | EFlag_SysCalc),
       mProjType(EProjType_Max),
-      mClearColor(DEFAULT_CLEAR_COLOR),
+      mClearColor((GXColor){0, 0, 0, 255}),
       mpScreen(NULL),
       mpNext(NULL),
       mpScreenEffect(NULL) {}
@@ -194,11 +189,7 @@ void RPGrpView::GetScreenToWorld(nw4r::math::VEC3* pWorldPos,
  * @details If no screen is attached, this function returns the root screen.
  */
 RPGrpScreen* RPGrpView::GetEnableScreen() const {
-    if (GetScreen() != NULL) {
-        return GetScreen();
-    }
-
-    return &RPGrpScreen::GetRootScreen();
+    return GetScreen() != NULL ? GetScreen() : &RPGrpScreen::GetRootScreen();
 }
 
 /**
@@ -378,10 +369,13 @@ void RPGrpView::ScreenEffect::Draw(const RPGrpScreen* pScreen) {
             pScreenCapture->setVFilterBlur();
             pScreenCapture->capture(x, y, true);
 
-            // TODO(kiwi) PostEffectBlurSimple needs work
             EGG::PostEffectBlurSimple eff;
             eff.configure();
+            eff.setOffset(mBlurOffset);
             eff.setBlendMode(EGG::PostEffectBase::cBlendMode_None);
+            eff.setTevScale(GX_CS_SCALE_1);
+            eff.setAlpha(200);
+            eff.setUseMask(false);
             eff.setCapTexture(pScreenCapture);
 
             // Draw the result of the blur posteffect (downscaled)

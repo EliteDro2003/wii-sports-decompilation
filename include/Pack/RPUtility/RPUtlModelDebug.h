@@ -55,6 +55,10 @@ public:
     void Calc();
     void Entry();
 
+    RPGrpModel* GetModel() const {
+        return mpModel;
+    }
+
 protected:
     RPGrpModel* mpModel; // at 0x4
 };

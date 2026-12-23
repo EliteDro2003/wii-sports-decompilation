@@ -44,7 +44,8 @@ public:
      * @brief Gets the value of a curve at a frame
      * @details NOTE: The order of the parameters and of the declarations picks
      * the registers where this is inlined. The order of the assignments picks
-     * the order of the instructions.
+     * the order of the instructions. Get does not call this: the registers of
+     * its callers only match when it reads the keys itself.
      */
     static f32 Calc(f32 frame, f32 endFrame, f32 endSlope, f32 startSlope,
                     f32 endValue, f32 startFrame, f32 startValue) {
@@ -70,8 +71,20 @@ public:
      * @brief Gets the value at a frame
      */
     f32 Get(f32 frame) const {
-        return Calc(frame, mEnd.frame, mEnd.slope, mStart.slope, mEnd.value,
-                    mStart.frame, mStart.value);
+        f32 base, rate, sum, delta, result, diff, t, t2, a, twice, blend, slope;
+        diff = frame - mStart.frame;
+        t = diff / (mEnd.frame - mStart.frame);
+        t2 = t * t;
+        twice = t + t;
+        a = t2 - t;
+        delta = mStart.value - mEnd.value;
+        sum = mStart.slope * a + mStart.slope;
+        blend = twice * a - t2;
+        rate = mEnd.slope * a + sum;
+        slope = t * mStart.slope - rate;
+        base = blend * delta + mStart.value;
+        result = base - diff * slope;
+        return result;
     }
 };
 

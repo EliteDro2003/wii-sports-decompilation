@@ -203,9 +203,6 @@ protected:
     ScreenEffect* mpScreenEffect; // at 0x18
 
 private:
-    //! Default framebuffer clear color
-    static GXColor DEFAULT_CLEAR_COLOR;
-
     //! View clipper instance
     static Clipper sClipper;
 
@@ -367,6 +364,20 @@ public:
     }
     void DisableDrawEffect() {
         mFlags &= ~EFlag_DrawEffect;
+    }
+
+    // NOTE: Names are guesses (RPBsbDrawManager).
+    void EnableDrawEffect() {
+        mFlags |= EFlag_DrawEffect;
+    }
+    void DisableCaptureEfb() {
+        mFlags &= ~EFlag_CaptureEfb;
+    }
+    void EnableFillBufferColor() {
+        mFlags |= EFlag_FillBufferColor;
+    }
+    void SetClearColor(GXColor color) {
+        mClearColor = color;
     }
 
     // NOTE: Names below are guesses (RPGrpRenderer).

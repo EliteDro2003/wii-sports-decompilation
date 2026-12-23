@@ -27,6 +27,7 @@ public:
         mFocusRange = range;
     }
     void setBlurRadius(f32 radius) {
+#line 143
         EGG_ASSERT(radius > 0.f);
         mBlurRadius = radius;
     }

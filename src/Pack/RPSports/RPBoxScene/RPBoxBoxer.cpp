@@ -299,14 +299,14 @@ void RPBoxBoxer::VF_0xC() {
     }
 
     mpGlove = new RPBoxGlove(this);
-    mpGlove->LoadResource();
+    mpGlove->Stub_802E58DC();
     mpBlendMgr = new RPBoxBlendMgr(this);
     mpEffect = new RPBoxEffect(this);
     mpCamera = new RPBoxCameraNormal(this);
 }
 
 void RPBoxBoxer::VF_0x10() {
-    mpGlove->CreateModel();
+    mpGlove->LoadResource();
     mpEffect->LoadResource();
 }
 
@@ -540,7 +540,7 @@ void RPBoxBoxer::VF_0x18() {
     }
 
     mpHitBy = NULL;
-    mpEffect->Calc();
+    mpEffect->CalcRing();
 }
 
 // Set by RPBoxObjManager
@@ -552,7 +552,7 @@ void RPBoxBoxer::VF_0x1C() {
     }
 
     mpBlendMgr->Calc();
-    mpGlove->Calc();
+    mpGlove->CalcMotion();
 
     unkE4->VF_0x1C();
     for (int i = 0; i < 2; i++) {
@@ -635,8 +635,8 @@ void RPBoxBoxer::VF_0x20() {
                       RPBoxDirector::EStatus_0));
     mpCamera->SetFollow(unkE4->unk410);
     mpCamera->Calc();
-    mpGlove->CalcMtx();
-    mpEffect->CalcMtx();
+    mpGlove->Calc();
+    mpEffect->Calc();
     mpCtrl->CalcRumble();
 
     if (mpBallManager != NULL && mNo == 2) {
@@ -650,7 +650,7 @@ void RPBoxBoxer::VF_0x20() {
 }
 
 void RPBoxBoxer::VF_0x24() {
-    mpEffect->Entry();
+    mpEffect->Exit();
 }
 
 void RPBoxBoxer::CalcCollision2() {
@@ -1295,8 +1295,8 @@ void RPBoxBoxer::CalcLook() {
 
 void RPBoxBoxer::ApplyReplay(f32 index) {
     mpGlove->ApplyReplay(index);
-    mpGlove->CalcMtx();
-    mpEffect->CalcMtx();
+    mpGlove->Calc();
+    mpEffect->Calc();
 }
 
 void RPBoxBoxer::StoreReplay(u16 index) {
@@ -1381,7 +1381,7 @@ bool RPBoxBoxer::IsAction(int action) {
     case 12: {
         RPBoxPosture* pPosture = mpPosture;
         return pPosture->mStateMgr.GetState() == RPBoxPosture::EState_Up &&
-               mpEffect->IsEnd();
+               mpEffect->IsRingWait();
     }
 
     case 13: {
@@ -1644,11 +1644,11 @@ BOOL RPBoxBoxer::IsXluSnap() {
 }
 
 // NOTE: Not matching: the order of the first load and a store.
-BOOL RPBoxBoxer::IsBackView() {
+BOOL RPBoxBoxer::IsHandVisible(int /* side */) {
     return (mModeFlags & EFlag_4) || IsAction(29);
 }
 
-BOOL RPBoxBoxer::IsVisible() const {
+BOOL RPBoxBoxer::IsBodyVisible() {
     return !(mModeFlags & EFlag_8);
 }
 

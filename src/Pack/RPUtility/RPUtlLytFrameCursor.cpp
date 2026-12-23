@@ -12,6 +12,12 @@ static nw4r::math::VEC2 sDefaultVec2A(1000.0f, 1000.0f);
 static nw4r::math::VEC2 sDefaultVec2B(1.0f, 1.0f);
 static nw4r::math::VEC3 sDefaultVec3(100.0f, 100.0f, 0.0f);
 
+// Not in the final game (stripped by the linker), but needed to put 1.0f before
+// 1000.0f in .sdata2. The name and body are guesses.
+void RPUtlLytFrameCursorStripped(nw4r::math::VEC2* pScale) {
+    pScale->x = 1.0f;
+    pScale->y = 1.0f;
+}
 
 
 const char* sTargetPaneNames[] = {
@@ -173,7 +179,7 @@ void RPUtlLytFrameCursor::SetFrame(int idx) {
 }
 
 static inline bool IsSamePane(const RPUtlLytFrameCursor::Target& rCur,
-                               nw4r::lyt::Pane* pPane) {
+                               const nw4r::lyt::Pane* pPane) {
     RPUtlLytFrameCursor::Target next;
     next.mSize.width = 0.0f;
     next.mSize.height = 0.0f;
@@ -186,7 +192,7 @@ static inline bool IsTargetValid(const RPUtlLytFrameCursor::Target& rTarget) {
     return target.mIsValid;
 }
 
-void RPUtlLytFrameCursor::SetTarget(nw4r::lyt::Pane* pPane) {
+void RPUtlLytFrameCursor::SetTarget(const nw4r::lyt::Pane* pPane) {
     if (IsPaneMissing()) {
         return;
     }

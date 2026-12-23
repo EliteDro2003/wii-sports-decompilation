@@ -67,26 +67,18 @@ public:
             mAlignV = rOther.mAlignV;
         }
 
-        void Set(nw4r::lyt::Pane* pPane) {
+        void Set(const nw4r::lyt::Pane* pPane) {
             mIsValid = true;
             std::strcpy(mName, pPane->GetName());
-            u8 alignH = pPane->GetBasePositionH();
-            u8 alignV = pPane->GetBasePositionV();
+            mSize.width = pPane->GetSize().width;
+            mSize.height = pPane->GetSize().height;
             nw4r::math::MTX34 mtx = pPane->GetGlobalMtx();
-            f32 width = pPane->GetSize().width;
-            f32 height = pPane->GetSize().height;
-            f32 transX = mtx._03;
-            f32 transY = mtx._13;
-            f32 scaleX = mtx._00;
-            f32 scaleY = mtx._11;
-            mSize.width = width;
-            mSize.height = height;
-            mTrans.x = transX;
-            mTrans.y = transY;
-            mScale.x = scaleX;
-            mScale.y = scaleY;
-            mAlignH = alignH;
-            mAlignV = alignV;
+            mTrans.x = mtx._03;
+            mTrans.y = mtx._13;
+            mScale.x = mtx._00;
+            mScale.y = mtx._11;
+            mAlignH = pPane->GetBasePositionH();
+            mAlignV = pPane->GetBasePositionV();
         }
     };
 
@@ -110,7 +102,7 @@ public:
     bool IsEnable() const;
     void SetFrame(int idx);
 
-    void SetTarget(nw4r::lyt::Pane* pPane);
+    void SetTarget(const nw4r::lyt::Pane* pPane);
     void UpdateFrame(int idx);
     u8 CalcAlpha();
 

@@ -219,6 +219,9 @@ static TextInfo sTextInfos[] = {
 //! Score text
 static wchar_t sScoreText[32];
 
+//! Frames to wait before the medal effect (comes first in .sbss)
+static f32 sMedalWait = 0.0f;
+
 //! Number of entries in the text table
 static int sTextInfoNum;
 
@@ -228,7 +231,6 @@ static f32 sOutWait = 15.0f;
 static f32 sOutEffectWait = 3.0f;
 static f32 sRecordWait = 20.0f;
 static f32 sButtonWait = 20.0f;
-static f32 sMedalWait = 0.0f;
 static f32 sMedalEffectWait = 80.0f;
 
 // Medal effect position relative to the medal

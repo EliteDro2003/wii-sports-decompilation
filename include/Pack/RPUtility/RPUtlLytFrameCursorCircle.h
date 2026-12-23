@@ -33,9 +33,12 @@ public:
 
     void SetEnable(bool enable);
 
-    void SetTarget(nw4r::lyt::Pane* pPane);
+    void SetTarget(const nw4r::lyt::Pane* pPane);
     void UpdateFrame(int idx);
     u8 CalcAlpha();
+
+    // Stripped from the game. Known only from its constants.
+    EGG::Vector2f GetTargetScreenPos();
 
 private:
     bool IsPaneMissing() const {

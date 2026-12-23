@@ -126,8 +126,8 @@ void RPUtlMath::MakeVectorRotation(nw4r::math::QUAT* pOut,
 }
 
 void RPUtlMath::SlerpMtx(nw4r::math::MTX34* pOut,
-                         const nw4r::math::MTX34& rFrom,
-                         const nw4r::math::MTX34& rTo, f32 t) {
+                         nw4r::math::MTX34& rFrom,
+                         nw4r::math::MTX34& rTo, f32 t) {
     nw4r::math::QUAT q;
     nw4r::math::QUAT from;
     nw4r::math::QUAT to;
@@ -143,8 +143,8 @@ void RPUtlMath::SlerpMtx(nw4r::math::MTX34* pOut,
 }
 
 static inline void LerpColumn(nw4r::math::VEC3* pOut,
-                              const nw4r::math::MTX34& rFrom,
-                              const nw4r::math::MTX34& rTo, int col, f32 t) {
+                              nw4r::math::MTX34& rFrom,
+                              nw4r::math::MTX34& rTo, int col, f32 t) {
     f32* p = reinterpret_cast<f32*>(pOut);
     for (int i = 0; i < 3; i++) {
         p[i] = rFrom.m[i][col] + t * (rTo.m[i][col] - rFrom.m[i][col]);
@@ -152,8 +152,8 @@ static inline void LerpColumn(nw4r::math::VEC3* pOut,
 }
 
 void RPUtlMath::LerpBasis(nw4r::math::MTX34* pOut,
-                          const nw4r::math::MTX34& rFrom,
-                          const nw4r::math::MTX34& rTo, int axis0, int axis1,
+                          nw4r::math::MTX34& rFrom,
+                          nw4r::math::MTX34& rTo, int axis0, int axis1,
                           int axis2, f32 t) {
     nw4r::math::VEC3 cols[4];
     nw4r::math::VEC3* pAxis0 = &cols[axis0];
@@ -252,4 +252,16 @@ int RPUtlMath::RandI(int max) {
 f32 RPUtlMath::RandF(f32 max) {
     return max * (static_cast<f32>((std::rand() * RandU16()) % 32768) /
                   32767.0f);
+}
+
+// NOTE: The linker stripped this function, only its constants are left in
+// .sdata2. The name and the body are guesses.
+f32 RPUtlVecStripped(f32 x, int num) {
+    x = 2.0f * x - 1.0f;
+
+    if (x < 0.0f) {
+        x *= -1.0f;
+    }
+
+    return x * static_cast<f32>(num);
 }

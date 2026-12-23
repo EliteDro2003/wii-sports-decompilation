@@ -732,15 +732,12 @@ EGG::Vector3f RPSportsKokeshiMgr::CalcScale(const nw4r::lyt::Pane* pPane) {
     return scale;
 }
 
-// TODO: Only the registers of the pane matrix copy differ. The original uses
-// one more saved register (r27), which also moves the prologue.
-
 /**
  * @brief Calculates a head matrix that faces the camera from a pane
  *
  * @param pPane Pane
  */
-EGG::Matrix34f RPSportsKokeshiMgr::CalcMtx(const nw4r::lyt::Pane* pPane) {
+EGG::Matrix34f RPSportsKokeshiMgr::CalcMtx(nw4r::lyt::Pane* pPane) {
     nw4r::math::MTX34 paneMtx = pPane->GetGlobalMtx();
 
     EGG::Vector3f pos;

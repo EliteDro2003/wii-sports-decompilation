@@ -1,0 +1,817 @@
+#include <Pack/RPSports/RPBoxScene/RPBoxField.h>
+
+#include <Pack/RPGraphics/IRPGrpModelCallback.h>
+#include <Pack/RPGraphics/RPGrpCamera.h>
+#include <Pack/RPGraphics/RPGrpCaptureTexture.h>
+#include <Pack/RPGraphics/RPGrpDrawPathBloom.h>
+#include <Pack/RPGraphics/RPGrpDrawPathLightMap.h>
+#include <Pack/RPGraphics/RPGrpDrawPathManager.h>
+#include <Pack/RPGraphics/RPGrpFogManager.h>
+#include <Pack/RPGraphics/RPGrpLightManager.h>
+#include <Pack/RPGraphics/RPGrpModel.h>
+#include <Pack/RPGraphics/RPGrpModelAnm.h>
+#include <Pack/RPGraphics/RPGrpModelManager.h>
+#include <Pack/RPGraphics/RPGrpModelRecord.h>
+#include <Pack/RPGraphics/RPGrpModelScene.h>
+#include <Pack/RPGraphics/RPGrpRenderer.h>
+#include <Pack/RPGraphics/RPGrpTexture.h>
+#include <Pack/RPGraphics/RPGrpView.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxBodyPart.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxBoxer.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxCameraBase.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxCameraChanger.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxCameraManager.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxLeg.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxMain.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxObjManager.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxPosture.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxPunchHit.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxReplay.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxScene.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxSound.h>
+#include <Pack/RPUtility/RPUtlDohMath.h>
+#include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+
+// NOTE: The names of the tables, helpers and local classes are guesses.
+
+//! Stiffness of the ropes
+static const nw4r::math::_VEC3 ROPE_SPRING = {1.0f, 1.0f, 1.0f};
+//! Part of the speed that the ropes keep
+static const nw4r::math::_VEC3 ROPE_DAMP = {0.98f, 0.98f, 0.98f};
+
+//! Side of each corner along the X and Z axes
+static const f32 CORNER_SIGNS[RPBoxField::CORNER_MAX][2] = {
+    {-1.0f, 1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, -1.0f}};
+
+/**
+ * @brief Gets the place of a wall of the gym
+ */
+static inline nw4r::math::VEC3 GetWallPos(int i) {
+    const nw4r::math::_VEC3 pos[RPBoxField::WALL_MAX] = {{-132.0f, 0.0f, 0.0f},
+                                                         {0.0f, 0.0f, -110.0f},
+                                                         {132.0f, 0.0f, 0.0f},
+                                                         {0.0f, 0.0f, 14.0f},
+                                                         {0.0f, 32.0f, 0.0f}};
+    return pos[i];
+}
+
+//! Direction of each rope
+static const f32 ROPE_ANGLES[RPBoxField::ROPE_MAX] = {0.0f, 90.0f, 180.0f,
+                                                      270.0f};
+//! Place of each rope
+static const nw4r::math::_VEC3 ROPE_POS[RPBoxField::ROPE_MAX] = {
+    {0.0f, 0.0f, -29.0f},
+    {-29.0f, 0.0f, 0.0f},
+    {0.0f, 0.0f, 29.0f},
+    {29.0f, 0.0f, 0.0f}};
+
+static const char* sModelNames[RPBoxField::EModel_Gym] = {
+    "box_ring",     "box_hall",      "box_light",    "box_corner_B",
+    "box_corner_R", "box_corner_W1", "box_corner_W2"};
+static const char* sGymModelNames[1] = {"box_gym"};
+//! Names of the light and fog resources
+static const char* sSceneNames[2] = {"box_ring", "box_gym"};
+//! Light files. In the gym, they follow the mode of the main class
+static const char* sLightFiles[4] = {
+    "EnvMain/scene_Light_MainGame.plight",
+    "EnvMiniGame/scene_Light_MiniGame03.plight",
+    "EnvMiniGame/scene_Light_MiniGame02.plight",
+    "EnvMiniGame/scene_Light_MiniGame01.plight"};
+static const char* sLightMapFiles[2] = {"EnvMain/scene_Lm_MainGame.plmap",
+                                        "EnvMiniGame/scene_Lm_MiniGame.plmap"};
+static const char* sBloomFiles[2] = {"EnvMain/box_ring.pblm",
+                                     "EnvMiniGame/box_gym.pblm"};
+//! Rope and its shadow
+static const char* sRopeModelNames[2] = {"box_rope", "box_rope_kage"};
+
+//! Direction of each wall
+static const nw4r::math::VEC3* sWallNormals[RPBoxField::WALL_MAX] = {
+    &RPUtlDohMath::AXIS_XP, &RPUtlDohMath::AXIS_ZP, &RPUtlDohMath::AXIS_XN,
+    &RPUtlDohMath::AXIS_ZN, &RPUtlDohMath::AXIS_YN};
+
+/**
+ * @brief Sets one column of a matrix
+ */
+static inline void SetColumn(nw4r::math::MTX34* pMtx, int col,
+                             const nw4r::math::VEC3* pVec) {
+    if (pVec != NULL) {
+        pMtx->m[0][col] = pVec->x;
+        pMtx->m[1][col] = pVec->y;
+        pMtx->m[2][col] = pVec->z;
+    }
+}
+
+/**
+ * @brief Tests whether a value is between two others
+ */
+static inline BOOL IsBetween(f32 value, f32 min, f32 max) {
+    return min < value && value < max;
+}
+
+/**
+ * @brief Tests whether a mode takes place in the gym
+ */
+static inline BOOL IsTraining(RPBoxMain::EMode mode) {
+    BOOL ret = TRUE;
+    BOOL isMitt = TRUE;
+    if (mode != RPBoxMain::EMode_Mitt && mode != RPBoxMain::EMode_Ball) {
+        isMitt = FALSE;
+    }
+    if (!isMitt && mode != RPBoxMain::EMode_Sandbag) {
+        ret = FALSE;
+    }
+    return ret;
+}
+
+void RPBoxField::Rope::EditWorldMtx(RPGrpModel* pModel) {
+    if (pModel == mpModels[0]) {
+        nw4r::math::VEC3 normal(-1.0f * mNormal.x, -1.0f * mNormal.y,
+                                -1.0f * mNormal.z);
+
+        for (u16 i = 0; i < NODE_MAX; i++) {
+            nw4r::math::MTX34* pMtx = pModel->ReferWorldMtx(i);
+
+            if (i < NODE_MAX - 1) {
+                nw4r::math::VEC3 axis;
+                nw4r::math::VEC3Sub(&axis, &mNodes[i + 1].pos, &mNodes[i].pos);
+                nw4r::math::VEC3Normalize(&axis, &axis);
+
+                SetColumn(pMtx, 0, &axis);
+                SetColumn(pMtx, 2, &normal);
+                RPUtlDohMath::MTX34Normalize(pMtx, pMtx,
+                                             RPUtlDohMath::AxisOrder_XZ);
+            }
+
+            pMtx->_03 = mNodes[i].pos.x;
+            pMtx->_13 = mNodes[i].pos.y;
+            pMtx->_23 = mNodes[i].pos.z;
+        }
+    } else if (pModel == mpModels[1]) {
+        for (u16 i = 0; i < NODE_MAX; i++) {
+            nw4r::math::MTX34* pMtx = pModel->ReferWorldMtx(i);
+            const nw4r::math::MTX34* pRopeMtx = mpModels[0]->GetWorldMtx(i);
+
+            if (i != 0 && i < NODE_MAX - 1) {
+                nw4r::math::MTX34Copy(pMtx, pRopeMtx);
+                SetColumn(pMtx, 1, &RPUtlDohMath::AXIS_YP);
+                RPUtlDohMath::MTX34Normalize(pMtx, pMtx,
+                                             RPUtlDohMath::AxisOrder_YX);
+            } else {
+                pMtx->_03 = pRopeMtx->_03;
+                pMtx->_23 = pRopeMtx->_23;
+            }
+
+            pMtx->_13 = 8.5f;
+        }
+    }
+}
+
+// NOTE: The original has no such function, but the constants of ApplyCollision
+// come before the ones of Collide, so something that the linker removed must
+// have used it here. The name is a guess.
+void RPBoxField::Rope::Update() {
+    ApplyCollision();
+}
+
+void RPBoxField::Rope::Collide(RPUtlCollider* pCollider) {
+    nw4r::math::VEC2 pos(nw4r::math::VEC3Dot(&mAxis, &pCollider->mPos),
+                         nw4r::math::VEC3Dot(&mNormal, &pCollider->mPos));
+    nw4r::math::VEC2 last;
+    f32 radius = pCollider->mRadius;
+
+    for (int i = 0; i < NODE_MAX; i++) {
+        nw4r::math::VEC2 node(nw4r::math::VEC3Dot(&mAxis, &mNodes[i].pos),
+                              nw4r::math::VEC3Dot(&mNormal, &mNodes[i].pos));
+
+        if (i > 0 && last.x <= pos.x && pos.x < node.x) {
+            f32 slope = (last.y - node.y) / (last.x - node.x);
+            f32 depth =
+                slope * (pos.x - node.x) + node.y - (pos.y + radius);
+
+            if (depth < 0.0f) {
+                nw4r::math::VEC3 push;
+                nw4r::math::VEC3Scale(&push, &mNormal, depth);
+                pCollider->AddPush(&push, 0.5f);
+
+                nw4r::math::VEC3Scale(&push, &push, -0.5f);
+                mNodes[i].AddPush(push);
+                mNodes[i - 1].AddPush(push);
+            }
+        }
+
+        last = node;
+    }
+}
+
+// NOTE: Not matching: the zero for the loop counter and the constant 0.0f of the
+// first force loop are loaded in the other order. About 30 forms of the loops,
+// the counters and the zero fill made no difference.
+void RPBoxField::Rope::Calc() {
+    nw4r::math::VEC3 forces[NODE_MAX];
+    for (int i = 0; i < NODE_MAX; i++) {
+        forces[i] = RPUtlDohMath::VEC3_ZERO;
+    }
+
+    for (int i = 0; i < NODE_MAX - 1; i++) {
+        mNodes[i].ClearPush();
+
+        nw4r::math::VEC3 diff;
+        nw4r::math::VEC3Sub(&diff, &mNodes[i].pos, &mNodes[i + 1].pos);
+        if (mNo == 0 || mNo == 2) {
+            diff.x = 0.0f;
+        } else {
+            diff.z = 0.0f;
+        }
+
+        nw4r::math::VEC3 force;
+        force.x = diff.x * ROPE_SPRING.x;
+        force.y = diff.y * ROPE_SPRING.y;
+        force.z = diff.z * ROPE_SPRING.z;
+        for (int j = 0; j < 2; j++) {
+            nw4r::math::VEC3 add;
+            nw4r::math::VEC3Scale(&add, &force, j == 0 ? -1.0f : 1.0f);
+            nw4r::math::VEC3Add(&forces[i + j], &forces[i + j], &add);
+        }
+    }
+
+    for (int i = 1; i < NODE_MAX - 1; i++) {
+        mNodes[i].vel.x *= ROPE_DAMP.x;
+        mNodes[i].vel.y *= ROPE_DAMP.y;
+        mNodes[i].vel.z *= ROPE_DAMP.z;
+
+        f32 step = RP_DEBUG_STUB_7::GetStep();
+        AddScaled(&mNodes[i].vel, &forces[i], step);
+
+        step = RP_DEBUG_STUB_7::GetStep();
+        AddScaled(&mNodes[i].pos, &mNodes[i].vel, step);
+    }
+}
+
+void RPBoxField::Rope::Reset() {
+    nw4r::math::MTX34 mtx;
+    PSMTXRotRad(mtx, 'y', NW4R_MATH_DEG_TO_RAD(ROPE_ANGLES[mNo]));
+    PSMTXTransApply(mtx, mtx, ROPE_POS[mNo].x, ROPE_POS[mNo].y,
+                    ROPE_POS[mNo].z);
+
+    mAxis.x = mtx._00;
+    mAxis.y = mtx._10;
+    mAxis.z = mtx._20;
+    mNormal.x = mtx._02;
+    mNormal.y = mtx._12;
+    mNormal.z = mtx._22;
+    nw4r::math::VEC3Scale(&mNormal, &mNormal, -1.0f);
+
+    for (int i = 0; i < MODEL_MAX; i++) {
+        mpModels[i]->SetDrawGroup(0);
+        if (mpModels[i]->GetScnObj() != NULL) {
+            mpModels[i]->GetScnObj()->SetMtx(
+                nw4r::g3d::ScnObj::MTX_LOCAL, &mtx);
+        }
+        mpModels[i]->SetCallback(NULL);
+        mpModels[i]->Calc();
+        mpModels[i]->SetCallback(this);
+    }
+
+    for (int i = 0; i < NODE_MAX; i++) {
+        const nw4r::math::MTX34* pMtx =
+            mpModels[0]->GetWorldMtx(static_cast<u8>(i));
+
+        mNodes[i].pos.x = pMtx->_03;
+        mNodes[i].pos.y = pMtx->_13;
+        mNodes[i].pos.z = pMtx->_23;
+        mNodes[i].vel = RPUtlDohMath::VEC3_ZERO;
+        mNodes[i].ClearPush();
+    }
+}
+
+RPBoxField::Rope::Rope(u8 no) : mNo(no) {
+    RPGrpModelResManager* pManager = RPGrpModelResManager::GetCurrent();
+    void* pFile = RPBoxScene::GetStageFile2("G3D/box_ring.brres");
+    RPGrpHandle handle = pManager->CreateData(
+        RPGrpModelResManager::Type_ResFile, pFile, 0);
+
+    for (int i = 0; i < MODEL_MAX; i++) {
+        mpModels[i] =
+            RPGrpModel::Construct(handle, sRopeModelNames[i], 3, 0, 0);
+        mpModels[i]->CreateRecord(RPBoxReplay::FRAME_MAX);
+    }
+}
+
+void RPBoxField::Collider::OnHit(RPUtlCollider* /* pOther */,
+                                 const RPUtlColliderHit* /* pHit */,
+                                 f32 /* step */) {}
+
+void RPBoxField::Collider::ClearHit() {
+    mState = EState_None;
+    mPush.x = mPush.y = mPush.z = mPushOther.x = mPushOther.y = mPushOther.z =
+        0.0f;
+}
+
+void RPBoxField::Collider::VF_0xC() {
+    RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
+    pInfo->kind = 1;
+    pInfo->no = 0;
+    pInfo->side = mKind;
+    pInfo->part = 0;
+    pInfo->pOwner = mpField;
+    mpUserData = pInfo;
+}
+
+inline void RPBoxField::SetRopeVisible(bool visible) {
+    for (int i = 0; i < ROPE_MAX; i++) {
+        mpRopes[i]->SetVisible(visible);
+    }
+}
+
+inline void RPBoxField::SetCornerVisible(bool visible) {
+    for (int i = EModel_CornerB; i <= EModel_CornerW2; i++) {
+        mpModels[i]->SetVisible(visible);
+    }
+}
+
+inline void RPBoxField::CollideRope(RPUtlCollider* pCollider) {
+    switch (mType) {
+    case EType_Ring: {
+        break;
+    }
+    default: {
+        return;
+    }
+    }
+
+    for (int i = 0; i < ROPE_MAX; i++) {
+        mpRopes[i]->Collide(pCollider);
+    }
+}
+
+void RPBoxField::CalcScreen() {
+    mScreenMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+
+    switch (mScreenMgr.GetState()) {
+    case EScreen_Capture: {
+        if (mScreenMgr.GetFrame() == 0.0f) {
+            mFlags |= EFlag_Capture;
+            RPBoxScene::GetInstance()
+                ->GetObjManager()
+                ->GetCameraManager()
+                ->unk18->StartScene(1);
+        }
+
+        if (mScreenMgr.GetPrevState() == EScreen_Movie &&
+            mScreenMgr.GetFrame() > 1.0f && mScreenMgr.GetStep() == 0) {
+            mpModels[EModel_Hall]->GetModelAnm()->Cancel(
+                RPGrpModelAnm::Anm_TexPat, 0);
+            mpModels[EModel_Hall]->ReplaceTexture(
+                "box_TV.2", RPGrpTexture(mpCapture), true);
+            mpModels[EModel_Hall]->GetModelAnm()->Cancel(
+                RPGrpModelAnm::Anm_TexSrt, 0);
+            mpModels[EModel_Hall]->GetModelAnm()->Start(
+                RPGrpModelAnm::Anm_TexSrt, 1);
+            mpModels[EModel_Hall]->GetModelAnm()->SetUpdateRate(
+                RPGrpModelAnm::Anm_TexSrt, 1, 0.0f);
+            mScreenMgr.SetStep(1);
+        } else if (mScreenMgr.GetFrame() >= 1200.0f) {
+            mScreenMgr.ChangeState(EScreen_Movie);
+        }
+        break;
+    }
+
+    case EScreen_Movie: {
+        f32 wait = 15.0f;
+
+        if (mScreenMgr.GetFrame() == 0.0f) {
+            RPBoxScene::GetInstance()
+                ->GetObjManager()
+                ->GetCameraManager()
+                ->unk18->StartScene(2);
+
+            mMovieFrame = 0.0f;
+            if (++mMovie > MOVIE_MAX - 1) {
+                mMovie = 0;
+            }
+
+            mpModels[EModel_Hall]->GetModelAnm()->Start(
+                RPGrpModelAnm::Anm_TexPat, 0, 1.0f);
+            mpModels[EModel_Hall]->GetModelAnm()->SetUpdateRate(
+                RPGrpModelAnm::Anm_TexPat, 0, 0.0f);
+            mpModels[EModel_Hall]->GetModelAnm()->Cancel(
+                RPGrpModelAnm::Anm_TexSrt, 1);
+            mpModels[EModel_Hall]->GetModelAnm()->Start(
+                RPGrpModelAnm::Anm_TexSrt, 0);
+            mFlags &= ~EFlag_Capture;
+        }
+
+        if (IsBetween(mScreenMgr.GetFrame(), wait, 800.0f + wait)) {
+            mMovieFrame += RPBoxScene::GetInstance()->GetFrameStep();
+        }
+
+        mpModels[EModel_Hall]->GetModelAnm()->SetFrame(
+            RPGrpModelAnm::Anm_TexSrt, 0, 800.0f * mMovie + mMovieFrame);
+        mpModels[EModel_Hall]->GetModelAnm()->SetUpdateRate(
+            RPGrpModelAnm::Anm_TexSrt, 0, 0.0f);
+
+        if (mScreenMgr.GetFrame() >= 1.0f + (2.0f * wait + 800.0f)) {
+            if (RPBoxScene::GetInstance()->GetCameraChanger()->GetSplit() ==
+                RPBoxCameraChanger::ESplit_Half) {
+                mScreenMgr.Reset(EScreen_Movie);
+            } else {
+                mScreenMgr.ChangeState(EScreen_Capture);
+            }
+        }
+        break;
+    }
+    }
+}
+
+void RPBoxField::HideNear() {
+    RPGrpModelManager::GetCurrent()->GetDrawPathManager(0);
+    RPGrpCamera* pCamera = RPGrpRenderer::GetCurrentCamera();
+
+    mpModels[EModel_Hall]->SetVisible(true);
+
+    nw4r::math::MTX34 mtx;
+    PSMTXTrans(mtx, 0.0f, 55.0f, 0.0f);
+    BOOL isClip = RPGrpRenderer::GetCurrentView()->Clip(
+            nw4r::math::VEC3(mtx._03, mtx._13, mtx._23), 35.0f);
+    mpModels[EModel_Light]->SetVisible(!isClip);
+
+    SetRopeVisible(true);
+    SetCornerVisible(true);
+
+    for (int i = 0; i < RPBoxObjManager::BOXER_MAX; i++) {
+        if ((RPBoxScene::GetInstance()
+                 ->GetObjManager()
+                 ->GetBoxer(i)
+                 ->IsOwnView() &&
+             RPBoxScene::GetInstance()->mIsXluSnap == TRUE) ||
+            (i == 0 && RPBoxScene::GetInstance()->GetReplay()->IsPlay())) {
+
+            if (mType == EType_Ring) {
+                for (int j = 0; j < ROPE_MAX; j++) {
+                    if (nw4r::math::VEC3Dot(&mpRopes[j]->mNormal,
+                                            &pCamera->GetForward()) >= 0.5f) {
+                        mpRopes[j]->SetVisible(false);
+                    }
+                }
+
+                for (int j = EModel_CornerB; j <= EModel_CornerW2; j++) {
+                    nw4r::math::VEC3 dir = mCornerPos[j - EModel_CornerB];
+                    dir.y = 0.0f;
+                    nw4r::math::VEC3Normalize(&dir, &dir);
+
+                    if (nw4r::math::VEC3Dot(&dir, &pCamera->GetForward()) >=
+                        0.5f) {
+                        mpModels[j]->SetVisible(false);
+                    }
+                }
+            }
+        }
+    }
+}
+
+void RPBoxField::UserDraw() {
+    if (!IsActive()) {
+        return;
+    }
+
+    switch (RPGrpRenderer::GetCurrentViewID()) {
+    case RPBoxScene::EView_1: {
+        if (RPGrpRenderer::GetDrawPass() ==
+                RPGrpRenderer::RENDERPASS_DRAWBEFORE &&
+            mType == EType_Ring) {
+            mpModels[EModel_Hall]->SetVisible(false);
+            mpModels[EModel_Light]->SetVisible(false);
+            SetRopeVisible(true);
+            SetCornerVisible(true);
+        }
+        if (RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW) {
+            mpCapture->Capture();
+        }
+        break;
+    }
+
+    case RPBoxScene::EView_Main:
+    case RPBoxScene::EView_Left:
+    case RPBoxScene::EView_Right: {
+        if (RPGrpRenderer::GetDrawPass() ==
+                RPGrpRenderer::RENDERPASS_DRAWBEFORE &&
+            mType == EType_Ring) {
+            HideNear();
+        }
+        break;
+    }
+    }
+}
+
+BOOL RPBoxField::IsDrawCapture() const {
+    return mFlags & EFlag_Capture ? TRUE : FALSE;
+}
+
+void RPBoxField::VF_0x24() {}
+
+void RPBoxField::ApplyReplay(f32 index) {
+    if (mType != EType_Ring) {
+        return;
+    }
+    for (int i = 0; i < ROPE_MAX; i++) {
+        mpRopes[i]->ApplyReplay(index);
+    }
+}
+
+void RPBoxField::StoreReplay(u16 index) {
+    if (mType != EType_Ring) {
+        return;
+    }
+    for (int i = 0; i < ROPE_MAX; i++) {
+        mpRopes[i]->StoreReplay(index);
+    }
+}
+
+void RPBoxField::VF_0x20() {
+    switch (mType) {
+    case EType_Ring: {
+        for (int i = 0; i < EModel_Gym; i++) {
+            if (i <= EModel_Light) {
+                mpModels[i]->UpdateFrame();
+                mpModels[i]->Calc();
+            }
+            RP_DEBUG_STUB_7::AddModel(mpModels[i]);
+        }
+        for (int i = 0; i < ROPE_MAX; i++) {
+            mpRopes[i]->AddModel();
+        }
+        break;
+    }
+
+    case EType_Gym: {
+        for (int i = EModel_Gym; i < EModel_Max; i++) {
+            mpModels[i]->Calc();
+            RP_DEBUG_STUB_7::AddModel(mpModels[i]);
+        }
+        RPBoxScene::GetInstance()->GetSound()->HoldGym();
+        break;
+    }
+    }
+}
+
+void RPBoxField::ApplyCollision() {
+    switch (mType) {
+    case EType_Ring: {
+        break;
+    }
+    default: {
+        return;
+    }
+    }
+
+    for (int i = 0; i < ROPE_MAX; i++) {
+        mpRopes[i]->ApplyCollision();
+    }
+}
+
+void RPBoxField::CollideRigid(RPUtlRigidCollider* pRigid) {
+    pRigid->Collide(mpFloor, 1.0f);
+
+    switch (mType) {
+    case EType_Ring: {
+        break;
+    }
+    case EType_Gym: {
+        for (int i = 0; i < WALL_MAX; i++) {
+            pRigid->Collide(mpWalls[i], 1.0f);
+        }
+        break;
+    }
+    }
+}
+
+void RPBoxField::CollideSphere(RPUtlCollider* pCollider) {
+    RPUtlCollider::Collide(pCollider, mpFloor, 1.0f);
+
+    switch (mType) {
+    case EType_Ring: {
+        break;
+    }
+    case EType_Gym: {
+        for (int i = 0; i < WALL_MAX; i++) {
+            RPUtlCollider::Collide(pCollider, mpWalls[i], 1.0f);
+        }
+        break;
+    }
+    }
+}
+
+void RPBoxField::CollideBoxer(RPBoxBoxer* pBoxer) {
+    RPUtlCollider::Collide(pBoxer->unkE0->mpCollider, mpFloor, 1.0f);
+    pBoxer->unkE4->mpRigid->Collide(mpFloor, 1.0f);
+
+    for (int i = 0; i < 2; i++) {
+        RPUtlCollider::Collide(pBoxer->mpArms[i]->mpCollider, mpFloor, 1.0f);
+    }
+    for (int i = 0; i < 2; i++) {
+        if (pBoxer->mpLegs[i]->mpRigid->Collide(mpFloor, 1.0f)) {
+            pBoxer->mpLegs[i]->SetHitFlag(0x1000);
+        }
+    }
+
+    if (mType == EType_Ring) {
+        RPUtlCollider collider;
+        collider.ResetHit();
+
+        collider.SetPos(pBoxer->unkE4->unk140->mPos);
+        collider.SetRadius(3.0f);
+        CollideRope(&collider);
+
+        collider.SetPos(pBoxer->unkE0->unk140->mPos);
+        collider.SetRadius(2.0f);
+        CollideRope(&collider);
+
+        if (collider.mState == RPUtlCollider::EState_Hit) {
+            nw4r::math::VEC3 push;
+            collider.GetPush(&push);
+
+            RPUtlRigidCollider* pRigid = pBoxer->unkE4->mpRigid;
+            pRigid->AddPush(push);
+            pBoxer->mpPosture->Push(pBoxer, &push);
+        }
+    }
+}
+
+void RPBoxField::CalcCollision() {
+    switch (mType) {
+    case EType_Ring: {
+        break;
+    }
+    default: {
+        goto end;
+    }
+    }
+
+    for (int i = 0; i < ROPE_MAX; i++) {
+        mpRopes[i]->Calc();
+    }
+
+end:
+    mpFloor->ClearHit();
+}
+
+void RPBoxField::VF_0x1C() {
+    nw4r::math::VEC3 pos(
+        0.0f, RPBoxScene::GetInstance()->GetObjManager()->GetBoxer(0)->mMtx._13,
+        0.0f);
+    mpFloor->SetPos(pos);
+}
+
+void RPBoxField::VF_0x18() {
+    switch (mType) {
+    case EType_Ring: {
+        break;
+    }
+    default: {
+        return;
+    }
+    }
+
+    CalcScreen();
+}
+
+void RPBoxField::VF_0x14() {
+    RPBoxMain::EMode mode = RPBoxScene::GetInstance()->GetMain()->GetMode();
+    mType = IsTraining(mode) ? EType_Gym : EType_Ring;
+
+    RPGrpModelScene* pScene = RPGrpModelManager::GetCurrent()->GetModelScene(0);
+    RPGrpLightManager* pLightManager = pScene->GetLightManager();
+    RPGrpFogManager* pFogManager = pScene->GetFogManager();
+    RPGrpDrawPathLightMap* pLightMap = RPGrpModelManager::GetCurrent()
+                                           ->GetDrawPathManager(0)
+                                           ->GetDrawPathLightMap();
+    RPGrpDrawPathBloom* pBloom = RPGrpModelManager::GetCurrent()
+                                     ->GetDrawPathManager(0)
+                                     ->GetDrawPathBloom();
+
+    pLightManager->LoadScnLight(mHandles[mType], sSceneNames[mType]);
+    pFogManager->LoadScnFog(mHandles[mType], sSceneNames[mType]);
+
+    if (mType == EType_Ring) {
+        pLightManager->SetBinary(RPBoxScene::GetStageFile2(sLightFiles[mType]));
+    } else {
+        pLightManager->SetBinary(RPBoxScene::GetStageFile2(
+            sLightFiles[RPBoxScene::GetInstance()->GetMain()->GetMode() - 1]));
+    }
+    pLightMap->SetBinary(RPBoxScene::GetStageFile2(sLightMapFiles[mType]));
+    pBloom->SetBinary(RPBoxScene::GetStageFile2(sBloomFiles[mType]));
+
+    static_cast<Collider*>(mpFloor)->SetPlane(RPUtlDohMath::AXIS_YP);
+
+    switch (mType) {
+    case EType_Ring: {
+        mScreenMgr.Reset(EScreen_Movie);
+        mMovie = 0;
+        mMovieFrame = 0.0f;
+        for (int i = 0; i < ROPE_MAX; i++) {
+            mpRopes[i]->Reset();
+        }
+        break;
+    }
+
+    case EType_Gym: {
+        for (int i = 0; i < WALL_MAX; i++) {
+            nw4r::math::VEC3 pos = GetWallPos(i);
+            RPUtlCollider* pWall = mpWalls[i];
+            const nw4r::math::VEC3* pNormal = sWallNormals[i];
+            pWall->SetPos(pos);
+            static_cast<Collider*>(mpWalls[i])->SetPlane(*pNormal);
+        }
+        break;
+    }
+    }
+}
+
+void RPBoxField::VF_0x10() {
+    RPGrpModelResManager* pResManager = RPGrpModelResManager::GetCurrent();
+
+    RPGrpHandle handle = pResManager->CreateData(
+        RPGrpModelResManager::Type_ResFile,
+        RPBoxScene::GetStageFile2("G3D/box_ring.brres"), 0);
+    mHandles[EType_Ring] = handle;
+
+    for (int i = 0; i < EModel_Gym; i++) {
+        mpModels[i] = RPGrpModel::Construct(handle, sModelNames[i], 3, 0, 0);
+
+        if (i != 0 && i >= EModel_CornerB) {
+            int corner = i - EModel_CornerB;
+            mCornerPos[corner].x = 35.0f * CORNER_SIGNS[corner][0];
+            mCornerPos[corner].z = 35.0f * CORNER_SIGNS[corner][1];
+            mCornerPos[corner].y = 8.5f;
+        }
+
+        mpModels[i]->SetDrawGroup(0);
+    }
+
+    mpModels[EModel_Hall]->SetUnk3(14);
+    mpModels[EModel_Hall]->SetUnk4(14);
+    mpModels[EModel_Hall]->GetModelAnm()->CreateBuffer(
+        RPGrpModelAnm::Anm_TexSrt, 2);
+    mpModels[EModel_Hall]->GetModelAnm()->CreateBuffer(
+        RPGrpModelAnm::Anm_TexPat, 1);
+    mpModels[EModel_Hall]->GetModelAnm()->RegistFromResFile(
+        RPGrpModelAnm::Anm_TexSrt, 0, handle, "box_hall");
+    mpModels[EModel_Hall]->GetModelAnm()->RegistFromResFile(
+        RPGrpModelAnm::Anm_TexSrt, 1, handle, "box_hall2");
+    mpModels[EModel_Hall]->GetModelAnm()->RegistFromResFile(
+        RPGrpModelAnm::Anm_TexPat, 0, handle, "box_hall");
+
+    mpModels[EModel_Light]->SetUnk3(1);
+    mpModels[EModel_Light]->SetUnk4(1);
+    mpModels[EModel_Light]->GetModelAnm()->CreateBuffer(
+        RPGrpModelAnm::Anm_TexSrt, 1);
+    mpModels[EModel_Light]->GetModelAnm()->RegistFromResFile(
+        RPGrpModelAnm::Anm_TexSrt, 0, handle, "box_light");
+    mpModels[EModel_Light]->GetModelAnm()->Start(RPGrpModelAnm::Anm_TexSrt, 0);
+
+    for (int i = 0; i < ROPE_MAX; i++) {
+        mpRopes[i] = new Rope(i);
+    }
+
+    mHandles[EType_Gym] = pResManager->CreateData(
+        RPGrpModelResManager::Type_ResFile,
+        RPBoxScene::GetStageFile("G3D/box_gym.brres"), 0);
+
+    for (int i = EModel_Gym; i < EModel_Max; i++) {
+        mpModels[i] = RPGrpModel::Construct(
+            mHandles[EType_Gym], sGymModelNames[i - EModel_Gym], 3, 0, 0);
+        mpModels[i]->SetUnk3(14);
+        mpModels[i]->SetUnk4(2);
+    }
+}
+
+void RPBoxField::VF_0xC() {
+    mpFloor = new Collider(this, 0);
+    mpFloor->VF_0xC();
+
+    for (int i = 0; i < WALL_MAX; i++) {
+        mpWalls[i] = new Collider(this, 1);
+        mpWalls[i]->VF_0xC();
+    }
+
+    unk10 = 0.01f;
+    unk14 = 0.001f;
+
+    mpCapture = new RPGrpCaptureTexture(
+        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_1),
+        GX_TF_RGB565);
+    mpCapture->GetCapTexture()->setWrapS(GX_REPEAT);
+    mpCapture->GetCapTexture()->setWrapT(GX_REPEAT);
+    mpCapture->SetEfbFlags(6);
+
+    GXColor color = {0, 0, 0, 0};
+    mpCapture->GetCapTexture()->setClearColor(color);
+}
+
+RPBoxField::~RPBoxField() {}
+
+RPBoxField::RPBoxField() : mFlags(0) {
+    for (int i = 0; i < EModel_Max; i++) {
+        mpModels[i] = NULL;
+    }
+}

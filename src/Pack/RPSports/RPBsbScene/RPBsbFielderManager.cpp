@@ -103,7 +103,7 @@ void RPBsbFielderManager::ResetFielders() {
 }
 
 void RPBsbFielderManager::ResetPosition() {
-    nw4r::math::VEC3 pos = mpField->GetBatterPos(mTeam);
+    RPUtlVec3 pos = mpField->GetBatterPos(mTeam);
     EGG::Matrix34f mtx;
     RPUtlMath::Identity(&mtx);
     SetColumn(&mtx, 3, pos);

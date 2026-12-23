@@ -18,9 +18,6 @@ static void* MemDeallocCallbackArg = NULL;
 
 RP_SINGLETON_IMPL_EX(RPSndAudioMgr);
 
-// TODO: All functions match, but the original has the getFanfareLength strings
-// before the setCameraCount strings in .data, and ours come out the other way.
-
 template <>
 nw4r::snd::Sound3DManager*
     EGG::AudioSoundActorBaseWithCamera<4>::smCommon3DManager[4];
@@ -1020,6 +1017,54 @@ void RPSndAudioMgr::resetSystem(int frames) {
 bool RPSndAudioMgr::startFanfare(u32 id) {
     const char* pName = getSoundArchive().GetSoundLabelString(id);
     return pName != NULL ? startFanfare(pName) : false;
+}
+
+/**
+ * @brief Gets the length of a fanfare in milliseconds
+ *
+ * Defined here and not in the class, so that its strings come before those of
+ * setCameraCount in .data, as in the original.
+ *
+ * @param pName Fanfare sound effect name
+ */
+inline u32 RPSndAudioMgr::getFanfareLength(const char* pName) {
+    if (std::strcmp("RP_COM_BGM_GET_COPPER", pName) == 0) {
+        return 1900;
+    }
+    if (std::strcmp("RP_COM_BGM_GET_SILVER", pName) == 0) {
+        return 3400;
+    }
+    if (std::strcmp("RP_COM_BGM_GET_GOLD", pName) == 0) {
+        return 3100;
+    }
+    if (std::strcmp("RP_COM_BGM_GET_PLATINA", pName) == 0) {
+        return 4900;
+    }
+
+    if (std::strcmp("RP_COMMON_BGM_RANK_COMPLETE", pName) == 0) {
+        return 3300;
+    }
+
+    if (std::strcmp("RP_PNP_BGM_FANFARE_WIN", pName) == 0) {
+        return 3000;
+    }
+
+    if (std::strcmp("FANFARE_HomeRun", pName) == 0) {
+        return 1736;
+    }
+    if (std::strcmp("FANFARE_OutOfTheParkHomer", pName) == 0) {
+        return 2576;
+    }
+
+    if (std::strcmp("FANFARE_Strike", pName) == 0) {
+        return 1760;
+    }
+    if (std::strcmp("FANFARE_SpareGet", pName) == 0) {
+        return 2192;
+    }
+
+    // Assume it runs until the sound is detached
+    return 0xFFFFFFFF;
 }
 
 /**

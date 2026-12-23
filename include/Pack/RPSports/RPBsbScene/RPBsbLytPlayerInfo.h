@@ -21,7 +21,13 @@ public:
     RPBsbLytPlayerInfo();
     virtual ~RPBsbLytPlayerInfo(); // at 0x8
 
-    // TODO: The overrides are not known yet.
+    virtual void VF_0xC();  // at 0xC
+    virtual void VF_0x10(); // at 0x10
+    virtual void VF_0x14(); // at 0x14
+    virtual BOOL VF_0x18(); // at 0x18
+    virtual BOOL VF_0x1C(); // at 0x1C
+    virtual void VF_0x24(); // at 0x24
+    virtual void VF_0x28(); // at 0x28
 
     /**
      * @param time Frames until the layout closes
@@ -29,11 +35,18 @@ public:
     void Show(RPBsbBatter* pBatter, f32 time);
 
 private:
-    f32 unk2C;  // at 0x2C
-    int unk30;  // at 0x30
-    int unk34;  // at 0x34
-    bool unk38; // at 0x38
-    bool unk39; // at 0x39
+    void SetBatter(RPBsbBatter* pBatter);
+    /**
+     * @brief Lights the LED of the remote that the batter uses
+     */
+    void CalcLed();
+
+private:
+    f32 mTimer;       // at 0x2C
+    int mStep;        // at 0x30
+    int mPlayer;      // at 0x34
+    bool mIsCpu;      // at 0x38
+    bool mIsFirstBat; // at 0x39
 };
 
 //! @}

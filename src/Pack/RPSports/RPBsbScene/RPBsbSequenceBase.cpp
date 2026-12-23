@@ -221,7 +221,7 @@ f32 RPBsbSequenceBase::GetReadyTime() {
 
 void RPBsbSequenceBase::EnterIntro() {
     if (RPSportsStaticMem::instance()->mMode != 1) {
-        mpCameras[0]->mpBatter = mpBatter;
+        mpCameras[0]->mpAvatar = mpBatter;
         mpCameras[0]->SetMode(13);
     }
 
@@ -543,7 +543,7 @@ void RPBsbSequenceBase::CreatePitcher() {
 
 void RPBsbSequenceBase::StartPlay() {
     mpCameras[0]->Insert(0x4000, NULL);
-    mpCameras[0]->mpBatter = mpBatter;
+    mpCameras[0]->mpAvatar = mpBatter;
     mpCameras[0]->SetMode(3);
     mpCameras[1]->Insert(0x4000, NULL);
 
@@ -764,10 +764,10 @@ BOOL RPBsbSequenceBase::IsFoul(RPBsbBall* pBall, BOOL landing) {
 
     if (pField != NULL) {
         if (pPhysics->unkAB || landing) {
-            return pField->IsFoulFly(pos);
+            return pField->IsFoulGround(pos);
         }
 
-        return pField->IsFoulGround(pos);
+        return pField->IsFoulFly(pos);
     }
 
     return FALSE;
@@ -928,7 +928,7 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
     u32 flags = mpJudge->mFlags;
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     RPUtlVec3 pos = pPhysics->GetPos();
-    BOOL isSlow = mpCtrl->unk1C == 1;
+    BOOL isSlow = mpCtrl->mPitch.type == RPBsbPitchParam::EType_Splitter;
     f32 timing = mpBatter->mSwingTiming;
 
     switch (mStep) {

@@ -6,6 +6,8 @@
 #include <Pack/RPUtility/RPUtlModelDebug.h>
 #include <Pack/RPUtility/RPUtlVec.h>
 
+#include <revolution/GX.h>
+
 //! @addtogroup rp_bsb
 //! @{
 
@@ -66,7 +68,7 @@ public:
     /**
      * @brief Gets where the batter stands
      */
-    nw4r::math::VEC3 GetBatterPos(int team) const;
+    RPUtlVec3 GetBatterPos(int team) const;
     /**
      * @brief Gets where a fielder stands
      *
@@ -176,6 +178,10 @@ public:
     RPSysKokeshiIcon* mpIcons[2];    // at 0x7C
 
 private:
+    /**
+     * @brief Sets a TEV color of all materials of the stadium
+     */
+    void SetTevKColor(int idx, const GXColor& rColor);
     /**
      * @brief Keeps a fielder above the ground
      */
