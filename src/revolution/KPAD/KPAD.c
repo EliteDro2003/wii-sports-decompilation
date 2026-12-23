@@ -1205,7 +1205,7 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
     KPADSample* pRawB;
     KPADStatus* pStatusB;
     u32 countB;
-    KPADStatus *pStatus, *pEnd;
+    KPADStatus* pStatus;
     KPADSample latest;
     BOOL enabled;
     s32 result = 0;
@@ -1301,8 +1301,8 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
     hold = coreHold = clHold = KPAD_BUTTON_NONE;
     devType = WPAD_DEV_NOT_FOUND;
 
-    pEnd = pSamples + result;
-    pStatusB = pEnd - 1;
+    pStatusB = pSamples + result;
+    pStatusB--;
     countB = result;
     do {
         pStatusB--;
@@ -1365,7 +1365,8 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
 
     calc_button_repeat(pWork, devType, ringCount);
 
-    pStatus = pEnd - 1;
+    pStatus = pSamples + result;
+    pStatus--;
     count = result;
     do {
         pStatus--;
