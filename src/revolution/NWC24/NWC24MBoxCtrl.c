@@ -644,20 +644,7 @@ static NWC24Err DuplicationCheck(NWC24iMBCHeader* pHeader,
     pHeader->oldestMsgId = oldestMsgId;
 
     if (bestMsgId != 0) {
-        pEntry = &NWC24WorkP->mbcEntry;
-
-        result = NWC24FSeek(pFile, bestOffset, NWC24_SEEK_BEG);
-        result = NWC24FRead(pEntry, sizeof(NWC24iMBCEntry), pFile);
-
-        pHeader->numMsgs--;
-        pHeader->totalMsgSize -= pEntry->length;
-
-        memset(pEntry, 0, sizeof(NWC24iMBCEntry));
-        pEntry->appId = pHeader->freeChain;
-        pHeader->freeChain = bestOffset;
-
-        result = NWC24FSeek(pFile, bestOffset, NWC24_SEEK_BEG);
-        result = NWC24FWrite(pEntry, sizeof(NWC24iMBCEntry), pFile);
+        result = ClearMBCEntry(pHeader, pFile, bestOffset);
         deleteErr = DeleteMsgFile(id, bestMsgId);
 
         return result != NWC24_OK ? result : deleteErr;
