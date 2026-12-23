@@ -425,6 +425,8 @@ void DrawBillboardStrategy::DrawDirectionalBillboard(const DrawInfo& rInfo,
     }
 }
 
+// Not matching: 14 instructions differ, only in float registers and the order of
+// a few stores. Tried: about 40 orders and groupings of the products.
 inline void DrawBillboardStrategy::DispParticle_Directional(
     Particle* pParticle, const math::MTX34& rViewMtx, f32 vx, f32 vy, f32 vz,
     f32 rc, f32 rs, f32 sx, f32 sy, f32 stretch, const math::VEC2& rPivot,
@@ -447,8 +449,8 @@ inline void DrawBillboardStrategy::DispParticle_Directional(
     f32 vy_rc = vy * rc;
     f32 vy_rs = vy * rs;
 
-    f32 exp0 = px - sx * px;
     f32 exp1 = sy * (stretch + py - 1.0f) - py;
+    f32 exp0 = px - sx * px;
 
     p0.y = pos.y + (vx_rs * exp0 - vy_rc * exp1);
     p0.x = pos.x + (vx_rc * exp0 + vy_rs * exp1);
