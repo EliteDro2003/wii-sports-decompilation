@@ -163,7 +163,8 @@ void DrawPathDOF::internalDraw(u16 step) {
 
 // NOTE: Does not match yet. The original loads the near and far Z of the
 // GXSetFog call after its color. Locals for the arguments, a named color and an
-// inline helper around the call did not change that.
+// inline helper around the call did not change that. Getters that return a
+// reference move the loads there, but in the other order (4 lines differ).
 void DrawPathDOF::internalDrawStandard(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
@@ -359,9 +360,10 @@ void DrawPathDOF::internalDrawStandard(u16 step) {
     }
 }
 
-// NOTE: Does not match yet. In the block that builds the quad matrix, the
-// original loads the screen height before the color, and 0.5f and 1.0f swap
-// registers. The order of the locals, named halves and helpers were tried.
+// NOTE: Does not match yet. Only float registers differ, in the block that
+// builds the quad matrix: "cot", "height" and the absolute distance rotate.
+// Tried: the order of the locals, a local for the distance, integer sizes,
+// references and an inline helper for the scale.
 void DrawPathDOF::internalDrawLite(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
@@ -443,10 +445,11 @@ void DrawPathDOF::internalDrawLite(u16 step) {
                 GXColor color = {255, 255, 255, 0};
                 color.a = alpha;
 
+                f32 height = screen.GetSize().y;
                 f32 scaleX = screen.GetWidth() * nw4r::math::FAbs(dist);
                 f32 scaleY = screen.GetHeight() * nw4r::math::FAbs(dist);
-                f32 scale =
-                    0.5f * screen.GetSize().y * (1.0f / screen.GetTanFovy());
+                f32 cot = 1.0f / screen.GetTanFovy();
+                f32 scale = 0.5f * height * cot;
 
                 nw4r::math::MTX34 mtx;
                 PSMTXScale(mtx, scaleX / scale, scaleY / scale, 1.0f);
