@@ -747,17 +747,19 @@ void RPBsbSequenceUchiwake::CalcMarks(const nw4r::math::VEC3& rBallPos,
 
     mpModels[EModel_Stick]->mMtx = mtx;
 
-    ballPos.y = height;
-
     arrowMtx = mtx;
     SetColumn(&arrowMtx, 2, dir);
+    ballPos.y = height;
     SetColumn(&arrowMtx, 3, ballPos);
 
     mpModels[EModel_Arrow]->mMtx = arrowMtx;
 }
 
 void RPBsbSequenceUchiwake::ShowArea(int area) {
-    f32 angle = NW4R_MATH_DEG_TO_RAD(GetModelAngle(area));
+    f32 angles[EArea_Max] = {0.0f, 0.0f, 0.0f};
+    angles[EArea_0] = -sSideAngle;
+    angles[EArea_2] = sSideAngle;
+    f32 angle = NW4R_MATH_DEG_TO_RAD(angles[area]);
 
     EGG::Matrix34f mtx;
     RPUtlMath::Identity(&mtx);
