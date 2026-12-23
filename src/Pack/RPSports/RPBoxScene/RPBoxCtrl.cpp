@@ -90,8 +90,10 @@ void RPBoxCtrl::Start() {
 
 int RPBoxCtrl::GetPlayer() {
     if (mMode == EMode_Player) {
-        if (!(mpBoxer->mModeFlags & RPBoxBoxer::EFlag_5)) { return mpBoxer->unk18; }
- return RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+        if (!(mpBoxer->mModeFlags & RPBoxBoxer::EFlag_5)) {
+            return mpBoxer->unk18;
+        }
+        return RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     }
 
     return -1;
