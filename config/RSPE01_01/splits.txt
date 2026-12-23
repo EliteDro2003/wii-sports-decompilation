@@ -2415,7 +2415,7 @@ revolution/BTE/main/bte_logmsg.c:
 	.bss        start:0x8046B480 end:0x8046BC50
 	.sdata      start:0x804BD900 end:0x804BD908
 
-revolution/BTE/main/bte_main.o:
+revolution/BTE/main/bte_main.c:
 	.text       start:0x8010E580 end:0x8010E6D8
 	.bss        start:0x8046BC60 end:0x8046CC90 align:32
 	.sdata      start:0x804BD908 end:0x804BD910
@@ -2485,14 +2485,14 @@ revolution/BTE/bta/hh/bta_hh_utils.c:
 	.data       start:0x803B0EA8 end:0x803B1168
 	.sbss2      start:0x804C6A10 end:0x804C6A18
 
-revolution/BTE/stack/btm/btm_acl.o:
+revolution/BTE/stack/btm/btm_acl.c:
 	.text       start:0x801149F4 end:0x80116738
 	.data       start:0x803B1168 end:0x803B1588
 
 revolution/BTE/stack/btm/btm_dev.c:
 	.text       start:0x80116738 end:0x80116E04
 
-revolution/BTE/stack/btm/btm_devctl.o:
+revolution/BTE/stack/btm/btm_devctl.c:
 	.text       start:0x80116E04 end:0x8011878C
 	.data       start:0x803B1588 end:0x803B17E8
 	.sdata      start:0x804BD920 end:0x804BD938

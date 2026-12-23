@@ -1,5 +1,18 @@
 /******************************************************************************
  *
+ *  NOTICE OF CHANGES
+ *  2026/12/23:
+ *      - Restore the old inquiry: commands with buffers taken in advance, one bit per origin of a remote name request, no extended results
+ *      - Add the old functions of the discovery database
+ * 
+ *  Compile with REVOLUTION defined to include these changes.
+ * 
+ ******************************************************************************/
+
+
+
+/******************************************************************************
+ *
  *  Copyright (C) 1999-2012 Broadcom Corporation
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
@@ -156,6 +169,86 @@ static UINT8       *btm_eir_get_uuid_list( UINT8 *p_eir, UINT8 uuid_size,
 static UINT16       btm_convert_uuid_to_uuid16( UINT8 *p_uuid, UINT8 uuid_size );
 #endif
 
+#ifdef REVOLUTION
+/* The old functions do not report that they were called */
+#undef BTM_TRACE_API0
+#define BTM_TRACE_API0(m)
+
+/* The two messages that are really there */
+#define BTM_INQ_TRACE_API0(m) {if (btm_cb.trace_level >= BT_TRACE_LEVEL_API) \
+                               BT_TRACE_0(TRACE_LAYER_BTM, TRACE_TYPE_API, m);}
+
+/*******************************************************************************
+**
+** Function         btm_discovery_db_init
+**
+** Description      Prepares the database of the service discovery. This function
+**                  and the next two have no source to compare with, they are
+**                  derived from the code of the game. Their names come from the
+**                  symbol map.
+**
+** Returns          void
+**
+*******************************************************************************/
+void btm_discovery_db_init (void)
+{
+    btm_cb.p_disc_db = (tSDP_DISCOVERY_DB *) btm_cb.disc_cb.db_buf;
+
+    memset (&btm_cb.disc_cb, 0, sizeof (tBTM_DISCOVERY_CB));
+
+    btm_cb.disc_cb.num_uuids = 1;
+    btm_cb.disc_cb.uuid_list[0].len = LEN_UUID_16;
+    btm_cb.disc_cb.uuid_list[0].uu.uuid16 = UUID_SERVCLASS_PUBLIC_BROWSE_GROUP;
+
+    SDP_InitDiscoveryDb (btm_cb.p_disc_db, BTM_DISCOVERY_DB_SIZE, 1,
+                         btm_cb.disc_cb.uuid_list, 0, NULL);
+}
+
+/*******************************************************************************
+**
+** Function         btm_discovery_db_reset
+**
+** Description      Stops a running service discovery and prepares the database
+**                  again.
+**
+** Returns          void
+**
+*******************************************************************************/
+void btm_discovery_db_reset (void)
+{
+    tBTM_CMPL_CB *p_cb;
+
+    btu_stop_timer (&btm_cb.disc_cb.timer_entry);
+
+    if (btm_cb.disc_cb.in_use)
+    {
+        p_cb = btm_cb.disc_cb.p_cmpl_cb;
+
+        btm_cb.disc_cb.in_use = FALSE;
+        btm_cb.disc_cb.p_cmpl_cb = NULL;
+
+        if (p_cb)
+            (*p_cb) (NULL);
+    }
+
+    btm_discovery_db_init ();
+}
+
+/*******************************************************************************
+**
+** Function         btm_discovery_timeout
+**
+** Description      Called when the timer of the service discovery expires. It is
+**                  empty in the game.
+**
+** Returns          void
+**
+*******************************************************************************/
+void btm_discovery_timeout (void)
+{
+}
+#endif
+
 /*******************************************************************************
 **
 ** Function         BTM_SetDiscoverability
@@ -182,6 +275,9 @@ tBTM_STATUS BTM_SetDiscoverability (UINT16 inq_mode, UINT16 window, UINT16 inter
     LAP          temp_lap[2];
     BOOLEAN      is_limited;
     BOOLEAN      cod_limited;
+#ifdef REVOLUTION
+    void        *p_buf;
+#endif
 
     BTM_TRACE_API0 ("BTM_SetDiscoverability");
 #if (BLE_INCLUDED == TRUE && BLE_INCLUDED == TRUE)
@@ -195,11 +291,21 @@ tBTM_STATUS BTM_SetDiscoverability (UINT16 inq_mode, UINT16 window, UINT16 inter
 #endif
 
     /*** Check mode parameter ***/
+#ifdef REVOLUTION
+    if (inq_mode != BTM_NON_DISCOVERABLE &&
+        inq_mode != BTM_LIMITED_DISCOVERABLE &&
+        inq_mode != BTM_GENERAL_DISCOVERABLE)
+#else
     if (inq_mode > BTM_MAX_DISCOVERABLE)
+#endif
         return (BTM_ILLEGAL_VALUE);
 
     /* Make sure the controller is active */
+#ifdef REVOLUTION
+    if (btm_cb.devcb.state < BTM_DEV_STATE_READ_VERSION)
+#else
     if (btm_cb.devcb.state < BTM_DEV_STATE_READY)
+#endif
         return (BTM_DEV_RESET);
 
     /* If the window and/or interval is '0', set to default values */
@@ -230,6 +336,51 @@ tBTM_STATUS BTM_SetDiscoverability (UINT16 inq_mode, UINT16 window, UINT16 inter
     /* Set the IAC if needed */
     if (inq_mode != BTM_NON_DISCOVERABLE)
     {
+#ifdef REVOLUTION
+        if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+        {
+            if (inq_mode & BTM_LIMITED_DISCOVERABLE)
+            {
+                /* Use the GIAC and LIAC codes for limited discoverable mode */
+                memcpy (temp_lap[0], limited_inq_lap, LAP_LEN);
+                memcpy (temp_lap[1], general_inq_lap, LAP_LEN);
+
+                btsnd_hcic_write_cur_iac_lap (p_buf, 2, (LAP * const) temp_lap);
+            }
+            else
+                btsnd_hcic_write_cur_iac_lap (p_buf, 1, (LAP * const) &general_inq_lap);
+
+            scan_mode |= HCI_INQUIRY_SCAN_ENABLED;
+        }
+        else
+            return (BTM_NO_RESOURCES);  /* Cannot continue */
+    }
+
+    /* Send down the inquiry scan window and period if changed */
+    if ((window != btm_cb.btm_inq_vars.inq_scan_window) ||
+        (interval != btm_cb.btm_inq_vars.inq_scan_period))
+    {
+        if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+        {
+            btm_cb.btm_inq_vars.inq_scan_window = window;
+            btm_cb.btm_inq_vars.inq_scan_period = interval;
+            btsnd_hcic_write_inqscan_cfg (p_buf, interval, window);
+        }
+        else
+            return (BTM_NO_RESOURCES);
+    }
+
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+    {
+        if (btm_cb.btm_inq_vars.connectable_mode)
+            scan_mode |= HCI_PAGE_SCAN_ENABLED;
+
+        btm_cb.btm_inq_vars.discoverable_mode = inq_mode;
+        btsnd_hcic_write_scan_enable (p_buf, scan_mode);
+    }
+    else
+        return (BTM_NO_RESOURCES);
+#else
         if (inq_mode & BTM_LIMITED_DISCOVERABLE)
         {
             /* Use the GIAC and LIAC codes for limited discoverable mode */
@@ -271,6 +422,7 @@ tBTM_STATUS BTM_SetDiscoverability (UINT16 inq_mode, UINT16 window, UINT16 inter
     }
     else
         return (BTM_NO_RESOURCES);
+#endif
 
     /* Change the service class bit if mode has changed */
     p_cod = BTM_ReadDeviceClass();
@@ -307,6 +459,10 @@ tBTM_STATUS BTM_SetDiscoverability (UINT16 inq_mode, UINT16 window, UINT16 inter
 *******************************************************************************/
 tBTM_STATUS BTM_SetInquiryScanType (UINT16 scan_type)
 {
+#ifdef REVOLUTION
+    void *p_buf;
+
+#endif
 
     BTM_TRACE_API0 ("BTM_SetInquiryScanType");
     if (scan_type != BTM_SCAN_TYPE_STANDARD && scan_type != BTM_SCAN_TYPE_INTERLACED)
@@ -321,8 +477,16 @@ tBTM_STATUS BTM_SetInquiryScanType (UINT16 scan_type)
     {
         if (BTM_IsDeviceUp())
         {
+#ifdef REVOLUTION
+            if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+            {
+                btsnd_hcic_write_inqscan_type (p_buf, (UINT8)scan_type);
+                btm_cb.btm_inq_vars.inq_scan_type = scan_type;
+            }
+#else
             if (btsnd_hcic_write_inqscan_type ((UINT8)scan_type))
                 btm_cb.btm_inq_vars.inq_scan_type = scan_type;
+#endif
             else
                 return (BTM_NO_RESOURCES);
         }
@@ -345,6 +509,10 @@ tBTM_STATUS BTM_SetInquiryScanType (UINT16 scan_type)
 *******************************************************************************/
 tBTM_STATUS BTM_SetPageScanType (UINT16 scan_type)
 {
+#ifdef REVOLUTION
+    void *p_buf;
+
+#endif
     BTM_TRACE_API0 ("BTM_SetPageScanType");
     if (scan_type != BTM_SCAN_TYPE_STANDARD && scan_type != BTM_SCAN_TYPE_INTERLACED)
         return (BTM_ILLEGAL_VALUE);
@@ -358,8 +526,16 @@ tBTM_STATUS BTM_SetPageScanType (UINT16 scan_type)
     {
         if (BTM_IsDeviceUp())
         {
+#ifdef REVOLUTION
+            if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+            {
+                btsnd_hcic_write_pagescan_type (p_buf, (UINT8)scan_type);
+                btm_cb.btm_inq_vars.page_scan_type = scan_type;
+            }
+#else
             if (btsnd_hcic_write_pagescan_type ((UINT8)scan_type))
                 btm_cb.btm_inq_vars.page_scan_type  = scan_type;
+#endif
             else
                 return (BTM_NO_RESOURCES);
         }
@@ -384,6 +560,28 @@ tBTM_STATUS BTM_SetPageScanType (UINT16 scan_type)
 **                  BTM_WRONG_MODE if the device is not up.
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+tBTM_STATUS BTM_SetInquiryMode (UINT8 mode)
+{
+    void *p_buf;
+
+    if (mode != BTM_INQ_RESULT_STANDARD && mode != BTM_INQ_RESULT_WITH_RSSI)
+        return (BTM_ILLEGAL_VALUE);
+
+    if (!HCI_LMP_INQ_RSSI_SUPPORTED(btm_cb.devcb.local_features))
+        return (BTM_MODE_UNSUPPORTED);
+
+    if (!BTM_IsDeviceUp())
+        return (BTM_WRONG_MODE);
+
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+        btsnd_hcic_write_inquiry_mode (p_buf, mode);
+    else
+        return (BTM_NO_RESOURCES);
+
+    return (BTM_SUCCESS);
+}
+#else
 tBTM_STATUS BTM_SetInquiryMode (UINT8 mode)
 {
     BTM_TRACE_API0 ("BTM_SetInquiryMode");
@@ -414,6 +612,7 @@ tBTM_STATUS BTM_SetInquiryMode (UINT8 mode)
 
     return (BTM_SUCCESS);
 }
+#endif
 
 /*******************************************************************************
 **
@@ -471,6 +670,7 @@ UINT16 BTM_ReadDiscoverability (UINT16 *p_window, UINT16 *p_interval)
 **                  BTM_WRONG_MODE if the device is not up.
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 tBTM_STATUS BTM_SetPeriodicInquiryMode (tBTM_INQ_PARMS *p_inqparms, UINT16 max_delay,
                                         UINT16 min_delay, tBTM_INQ_RESULTS_CB *p_results_cb)
 {
@@ -551,6 +751,7 @@ tBTM_STATUS BTM_SetPeriodicInquiryMode (tBTM_INQ_PARMS *p_inqparms, UINT16 max_d
 #endif
     return (status);
 }
+#endif
 
 
 /*******************************************************************************
@@ -565,6 +766,7 @@ tBTM_STATUS BTM_SetPeriodicInquiryMode (tBTM_INQ_PARMS *p_inqparms, UINT16 max_d
 **                  BTM_WRONG_MODE if the device is not up.
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 tBTM_STATUS BTM_CancelPeriodicInquiry(void)
 {
     tBTM_INQUIRY_VAR_ST *p_inq = &btm_cb.btm_inq_vars;
@@ -595,6 +797,7 @@ tBTM_STATUS BTM_CancelPeriodicInquiry(void)
 
     return (status);
 }
+#endif
 
 
 /*******************************************************************************
@@ -614,6 +817,9 @@ tBTM_STATUS BTM_SetConnectability (UINT16 page_mode, UINT16 window, UINT16 inter
 {
     UINT8    scan_mode = 0;
     tBTM_INQUIRY_VAR_ST *p_inq = &btm_cb.btm_inq_vars;
+#ifdef REVOLUTION
+    void    *p_buf;
+#endif
 
     BTM_TRACE_API0 ("BTM_SetConnectability");
 
@@ -632,7 +838,11 @@ tBTM_STATUS BTM_SetConnectability (UINT16 page_mode, UINT16 window, UINT16 inter
         return (BTM_ILLEGAL_VALUE);
 
     /* Make sure the controller is active */
+#ifdef REVOLUTION
+    if (btm_cb.devcb.state < BTM_DEV_STATE_READ_VERSION)
+#else
     if (btm_cb.devcb.state < BTM_DEV_STATE_READY)
+#endif
         return (BTM_DEV_RESET);
 
     /* If the window and/or interval is '0', set to default values */
@@ -665,6 +875,31 @@ tBTM_STATUS BTM_SetConnectability (UINT16 page_mode, UINT16 window, UINT16 inter
     if ((window != p_inq->page_scan_window) ||
         (interval != p_inq->page_scan_period))
     {
+#ifdef REVOLUTION
+        if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+        {
+            p_inq->page_scan_window = window;
+            p_inq->page_scan_period = interval;
+            btsnd_hcic_write_pagescan_cfg (p_buf, interval, window);
+        }
+        else
+            return (BTM_NO_RESOURCES);
+    }
+
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+    {
+        /* Keep the inquiry scan as previouosly set */
+        if (p_inq->discoverable_mode)
+            scan_mode |= HCI_INQUIRY_SCAN_ENABLED;
+
+        p_inq->connectable_mode = page_mode;
+        btsnd_hcic_write_scan_enable (p_buf, scan_mode);
+    }
+    else
+        return (BTM_NO_RESOURCES);
+
+    return (BTM_SUCCESS);
+#else
         p_inq->page_scan_window = window;
         p_inq->page_scan_period = interval;
         if (!btsnd_hcic_write_pagescan_cfg (interval, window))
@@ -684,6 +919,7 @@ tBTM_STATUS BTM_SetConnectability (UINT16 page_mode, UINT16 window, UINT16 inter
     }
 
     return (BTM_NO_RESOURCES);
+#endif
 }
 
 
@@ -750,7 +986,11 @@ tBTM_STATUS BTM_CancelInquiry(void)
     tBTM_STATUS           status = BTM_SUCCESS;
     tBTM_INQUIRY_VAR_ST *p_inq = &btm_cb.btm_inq_vars;
 
+#ifdef REVOLUTION
+    BTM_INQ_TRACE_API0 ("BTM_CancelInquiry called");
+#else
     BTM_TRACE_API0 ("BTM_CancelInquiry called");
+#endif
 
     /*** Make sure the device is ready ***/
     if (!BTM_IsDeviceUp())
@@ -842,6 +1082,15 @@ tBTM_STATUS BTM_StartInquiry (tBTM_INQ_PARMS *p_inqparms, tBTM_INQ_RESULTS_CB *p
     if (p_inq->inq_active || p_inq->inqfilt_active)
         return (BTM_BUSY);
 
+#ifdef REVOLUTION
+    if (p_inqparms->mode != BTM_GENERAL_INQUIRY &&
+        p_inqparms->mode != BTM_LIMITED_INQUIRY)
+        return (BTM_ILLEGAL_VALUE);
+
+    /*** Make sure the device is ready ***/
+    if (!BTM_IsDeviceUp())
+        return (BTM_WRONG_MODE);
+#else
         /*** Make sure the device is ready ***/
     if (!BTM_IsDeviceUp())
         return (BTM_WRONG_MODE);
@@ -849,13 +1098,16 @@ tBTM_STATUS BTM_StartInquiry (tBTM_INQ_PARMS *p_inqparms, tBTM_INQ_RESULTS_CB *p
     if ((p_inqparms->mode & BTM_BR_INQUIRY_MASK)!= BTM_GENERAL_INQUIRY &&
         (p_inqparms->mode & BTM_BR_INQUIRY_MASK)!= BTM_LIMITED_INQUIRY)
         return (BTM_ILLEGAL_VALUE);
+#endif
 
     /* Save the inquiry parameters to be used upon the completion of setting/clearing the inquiry filter */
     p_inq->inqparms = *p_inqparms;
 #if (BLE_INCLUDED == TRUE)
     p_inq->inqparms.mode = (UINT8)(p_inq->inqparms.mode & BTM_BLE_INQUIRY_MASK) | (UINT8)(1 << (p_inqparms->mode & BTM_BR_INQUIRY_MASK));
 #else
+#ifndef REVOLUTION
     p_inq->inqparms.mode = (UINT8)(1 << (p_inqparms->mode & BTM_BR_INQUIRY_MASK));
+#endif
 #endif
 
     /* Initialize the inquiry variables */
@@ -863,9 +1115,16 @@ tBTM_STATUS BTM_StartInquiry (tBTM_INQ_PARMS *p_inqparms, tBTM_INQ_RESULTS_CB *p
     p_inq->p_inq_cmpl_cb = p_cmpl_cb;
     p_inq->p_inq_results_cb = p_results_cb;
     p_inq->inq_cmpl_info.num_resp = 0;         /* Clear the results counter */
+#ifdef REVOLUTION
+    p_inq->inq_active = (UINT8)((p_inqparms->mode == BTM_LIMITED_INQUIRY) ?
+                                BTM_LIMITED_INQUIRY_ACTIVE : BTM_GENERAL_INQUIRY_ACTIVE);
+#else
     p_inq->inq_active = (UINT8)(1 << (p_inqparms->mode & BTM_BR_INQUIRY_MASK));
+#endif
 
+#ifndef REVOLUTION
     BTM_TRACE_DEBUG1("BTM_StartInquiry: p_inq->inq_active = 0x%02x", p_inq->inq_active);
+#endif
 
 /* start LE inquiry here if requested */
 #if BLE_INCLUDED == TRUE
@@ -1007,10 +1266,18 @@ tBTM_STATUS  BTM_CancelRemoteDeviceName (void)
     tBLE_ADDR_TYPE  addr_type;
 #endif
 
+#ifdef REVOLUTION
+    BTM_INQ_TRACE_API0 ("BTM_CancelRemoteDeviceName()");
+#else
     BTM_TRACE_API0 ("BTM_CancelRemoteDeviceName()");
+#endif
 
     /* Make sure there is not already one in progress */
+#ifdef REVOLUTION
+    if (p_inq->remname_active & BTM_RMT_NAME_EXT)
+#else
     if (p_inq->remname_active)
+#endif
     {
 #if BLE_INCLUDED == TRUE
         BTM_ReadDevInfo(p_inq->remname_bda, &dev_type, &addr_type);
@@ -1210,6 +1477,9 @@ tBTM_STATUS BTM_ClearInqDb (BD_ADDR p_bda)
 
     /* If an inquiry or remote name is in progress return busy */
     if (p_inq->inq_active != BTM_INQUIRY_INACTIVE ||
+#ifdef REVOLUTION
+        p_inq->remname_active ||
+#endif
         p_inq->inqfilt_active)
         return (BTM_BUSY);
 
@@ -1290,6 +1560,7 @@ void BTM_SetInquiryFilterCallback (tBTM_FILTER_CB *p_callback)
 ** Returns          BTM_SUCCESS if successful
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 tBTM_STATUS BTM_ReadInquiryRspTxPower (tBTM_CMPL_CB *p_cb)
 {
     if (btm_cb.devcb.p_txpwer_cmpl_cb)
@@ -1309,6 +1580,7 @@ tBTM_STATUS BTM_ReadInquiryRspTxPower (tBTM_CMPL_CB *p_cb)
     else
         return (BTM_CMD_STARTED);
 }
+#endif
 /*******************************************************************************
 **
 ** Function         BTM_WriteInquiryTxPower
@@ -1321,6 +1593,7 @@ tBTM_STATUS BTM_ReadInquiryRspTxPower (tBTM_CMPL_CB *p_cb)
 ** Returns          BTM_SUCCESS if successful
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 tBTM_STATUS  BTM_WriteInquiryTxPower (INT8 tx_power)
 {
     tBTM_STATUS status = BTM_SUCCESS;
@@ -1334,6 +1607,7 @@ tBTM_STATUS  BTM_WriteInquiryTxPower (INT8 tx_power)
 
     return status;
 }
+#endif
 /*********************************************************************************
 **********************************************************************************
 **                                                                              **
@@ -1381,7 +1655,11 @@ void btm_inq_db_reset (void)
     }
 
     /* Cancel a remote name request if active, and notify the caller (if waiting) */
+#ifdef REVOLUTION
+    if (p_inq->remname_active & BTM_RMT_NAME_EXT)
+#else
     if (p_inq->remname_active )
+#endif
     {
         btu_stop_timer (&p_inq->rmt_name_timer_ent);
         p_inq->remname_active = FALSE;
@@ -1442,7 +1720,9 @@ void btm_inq_db_init (void)
 #if 0  /* cleared in btm_init; put back in if called from anywhere else! */
     memset (&btm_cb.btm_inq_vars, 0, sizeof (tBTM_INQUIRY_VAR_ST));
 #endif
+#ifndef REVOLUTION
     btm_cb.btm_inq_vars.no_inc_ssp = BTM_NO_SSP_ON_INQUIRY;
+#endif
 }
 
 /*********************************************************************************
@@ -1454,6 +1734,7 @@ void btm_inq_db_init (void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_inq_stop_on_ssp(void)
 {
     UINT8 normal_active = (BTM_GENERAL_INQUIRY_ACTIVE|BTM_LIMITED_INQUIRY_ACTIVE);
@@ -1480,6 +1761,7 @@ void btm_inq_stop_on_ssp(void)
         btm_cb.btm_inq_vars.inq_active |= BTM_SSP_INQUIRY_ACTIVE;
     }
 }
+#endif
 
 /*********************************************************************************
 **
@@ -1490,10 +1772,12 @@ void btm_inq_stop_on_ssp(void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_inq_clear_ssp(void)
 {
     btm_cb.btm_inq_vars.inq_active &= ~BTM_SSP_INQUIRY_ACTIVE;
 }
+#endif
 
 /*********************************************************************************
 **
@@ -1715,6 +1999,54 @@ tINQ_DB_ENT *btm_inq_db_new (BD_ADDR p_bda)
 **                  BTM_ILLEGAL_VALUE if a bad parameter was detected
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+static tBTM_STATUS btm_set_inq_event_filter (UINT8 filter_cond_type,
+                                             tBTM_INQ_FILT_COND *p_filt_cond)
+{
+    void    *p_buf;
+    UINT8    condition_length = DEV_CLASS_LEN * 2;
+    UINT8    condition_buf[DEV_CLASS_LEN * 2];
+    UINT8   *p_cond = condition_buf;                    /* points to the condition to pass to HCI */
+
+    if ((p_buf = GKI_getpoolbuf (HCI_CMD_POOL_ID)) != NULL)
+    {
+        /* Load the correct filter condition to pass to the lower layer */
+        switch (filter_cond_type)
+        {
+        case BTM_FILTER_COND_DEVICE_CLASS:
+            /* copy the device class and device class fields into contiguous memory to send to HCI */
+            memcpy (condition_buf, p_filt_cond->cod_cond.dev_class, DEV_CLASS_LEN);
+            memcpy (&condition_buf[DEV_CLASS_LEN],
+                    p_filt_cond->cod_cond.dev_class_mask, DEV_CLASS_LEN);
+
+            /* condition length should already be set as the default */
+            break;
+
+        case BTM_FILTER_COND_BD_ADDR:
+            p_cond = p_filt_cond->bdaddr_cond;
+
+            /* condition length should already be set as the default */
+            break;
+
+        case BTM_CLR_INQUIRY_FILTER:
+            condition_length = 0;
+            break;
+
+        default:
+            return (BTM_ILLEGAL_VALUE);     /* Bad parameter was passed in */
+        }
+
+        btm_cb.btm_inq_vars.inqfilt_active = TRUE;
+
+        /* Filter the inquiry results for the specified condition type and value */
+        btsnd_hcic_set_event_filter (p_buf, HCI_FILTER_INQUIRY_RESULT, filter_cond_type,
+                                     p_cond, condition_length);
+        return (BTM_CMD_STARTED);
+    }
+    else
+        return (BTM_NO_RESOURCES);
+}
+#else
 static tBTM_STATUS btm_set_inq_event_filter (UINT8 filter_cond_type,
                                              tBTM_INQ_FILT_COND *p_filt_cond)
 {
@@ -1766,6 +2098,7 @@ static tBTM_STATUS btm_set_inq_event_filter (UINT8 filter_cond_type,
     else
         return (BTM_NO_RESOURCES);
 }
+#endif
 
 
 /*******************************************************************************
@@ -1826,7 +2159,11 @@ void btm_event_filter_complete (UINT8 *p)
             if(status != BTM_SUCCESS)
             {
                 /* Process the inquiry complete (Error Status) */
+#ifdef REVOLUTION
+                btm_process_inq_complete (BTM_ERR_PROCESSING);
+#else
                 btm_process_inq_complete (BTM_ERR_PROCESSING, (UINT8)(p_inq->inqparms.mode & BTM_BR_INQUIRY_MASK));
+#endif
 
                 /* btm_process_inq_complete() does not restore the following settings on periodic inquiry */
                 p_inq->inqfilt_active = FALSE;
@@ -1848,7 +2185,11 @@ void btm_event_filter_complete (UINT8 *p)
                     p_inq->inqfilt_active = FALSE;
 
                     /* Process the inquiry complete (Error Status) */
+#ifdef REVOLUTION
+                    btm_process_inq_complete (BTM_ERR_PROCESSING);
+#else
                     btm_process_inq_complete (BTM_ERR_PROCESSING, (UINT8)(p_inq->inqparms.mode & BTM_BR_INQUIRY_MASK));
+#endif
                 }
             }
             else    /* Initiate the Inquiry or Periodic Inquiry */
@@ -1893,12 +2234,17 @@ static void btm_initiate_inquiry (tBTM_INQUIRY_VAR_ST *p_inq)
     btm_acl_update_busy_level (BTM_BLI_INQ_EVT);
 #endif
 
+#ifndef REVOLUTION
     if (p_inq->inq_active & BTM_SSP_INQUIRY_ACTIVE)
     {
+#ifdef REVOLUTION
+        btm_process_inq_complete (BTM_NO_RESOURCES);
+#else
         btm_process_inq_complete (BTM_NO_RESOURCES, (UINT8)(p_inqparms->mode & BTM_BR_INQUIRY_MASK));
+#endif
         return;
     }
-
+#endif
     /* Make sure the number of responses doesn't overflow the database configuration */
     p_inqparms->max_resps = (UINT8)((p_inqparms->max_resps <= BTM_INQ_DB_SIZE) ? p_inqparms->max_resps : BTM_INQ_DB_SIZE);
 
@@ -1910,7 +2256,11 @@ static void btm_initiate_inquiry (tBTM_INQUIRY_VAR_ST *p_inq)
                                       p_inq->per_min_delay,
                                       *lap, p_inqparms->duration,
                                       p_inqparms->max_resps))
+#ifdef REVOLUTION
+            btm_process_inq_complete (BTM_NO_RESOURCES);
+#else
             btm_process_inq_complete (BTM_NO_RESOURCES, (UINT8)(p_inqparms->mode & BTM_BR_INQUIRY_MASK));
+#endif
     }
     else
     {
@@ -1930,7 +2280,11 @@ static void btm_initiate_inquiry (tBTM_INQUIRY_VAR_ST *p_inq)
 #else
         if (!btsnd_hcic_inquiry(*lap, p_inqparms->duration, p_inqparms->max_resps))
 #endif /* BTM_USE_INQ_RESULTS_FILTER */
+#ifdef REVOLUTION
+            btm_process_inq_complete (BTM_NO_RESOURCES);
+#else
             btm_process_inq_complete (BTM_NO_RESOURCES, (UINT8)(p_inqparms->mode & BTM_BR_INQUIRY_MASK));
+#endif
     }
 }
 
@@ -1949,6 +2303,117 @@ static void btm_initiate_inquiry (tBTM_INQUIRY_VAR_ST *p_inq)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_process_inq_results (UINT8 *p, UINT8 inq_res_mode)
+{
+    UINT8            num_resp, xx;
+    BD_ADDR          bda;
+    tINQ_DB_ENT     *p_i;
+    tBTM_INQ_RESULTS *p_cur;
+    BOOLEAN          is_new = TRUE;
+    tBTM_INQUIRY_VAR_ST *p_inq = &btm_cb.btm_inq_vars;
+    tBTM_INQ_RESULTS_CB *p_inq_results_cb = p_inq->p_inq_results_cb;
+    UINT8            page_scan_rep_mode;
+    UINT8            page_scan_per_mode;
+    UINT8            page_scan_mode = 0;
+    UINT8            rssi = 0;
+    DEV_CLASS        dc;
+    UINT16           clock_offset;
+
+    /* Only process the results if the inquiry is still active */
+    if (!p_inq->inq_active)
+        return;
+
+    STREAM_TO_UINT8 (num_resp, p);
+
+    for (xx = 0; xx < num_resp; xx++)
+    {
+        /* Extract inquiry results */
+        STREAM_TO_BDADDR   (bda, p);
+        STREAM_TO_UINT8    (page_scan_rep_mode, p);
+        STREAM_TO_UINT8    (page_scan_per_mode, p);
+
+        if (inq_res_mode == BTM_INQ_RESULT_STANDARD)
+        {
+            STREAM_TO_UINT8(page_scan_mode, p);
+        }
+
+        STREAM_TO_DEVCLASS (dc, p);
+        STREAM_TO_UINT16   (clock_offset, p);
+        if (inq_res_mode != BTM_INQ_RESULT_STANDARD)
+        {
+            STREAM_TO_UINT8(rssi, p);
+        }
+
+        /* Check if this address has already been processed for this inquiry */
+        if (btm_inq_find_bdaddr(bda))
+            continue;
+
+        /* Host can be registered to verify comming BDA or DC */
+        if (btm_cb.p_inq_filter_cb)
+        {
+            if (!(* btm_cb.p_inq_filter_cb) (bda, dc))
+                continue;
+        }
+
+        /* If existing entry, use that, else get a new one (possibly reusing the oldest) */
+        if ((p_i = btm_inq_db_find (bda)) == NULL)
+        {
+            p_i = btm_inq_db_new (bda);
+            is_new = TRUE;
+        }
+
+        /* If an entry for the device already exists, overwrite it ONLY if it is from
+           a previous inquiry. (Ignore it if it is a duplicate response from the same
+           inquiry.
+        */
+        else if (p_i->inq_count == p_inq->inq_counter)
+            is_new = FALSE;
+
+        if (is_new == TRUE)
+        {
+            /* Save the info */
+            p_cur = &p_i->inq_info.results;
+            p_cur->page_scan_rep_mode = page_scan_rep_mode;
+            p_cur->page_scan_per_mode = page_scan_per_mode;
+            p_cur->page_scan_mode     = page_scan_mode;
+            p_cur->dev_class[0]       = dc[0];
+            p_cur->dev_class[1]       = dc[1];
+            p_cur->dev_class[2]       = dc[2];
+            p_cur->clock_offset       = clock_offset  | BTM_CLOCK_OFFSET_VALID;
+
+            if (inq_res_mode != BTM_INQ_RESULT_STANDARD)
+                p_cur->rssi = (INT8)rssi;
+            else
+                p_cur->rssi = BTM_INQ_RES_IGNORE_RSSI;
+
+            p_i->time_of_resp = GKI_get_tick_count ();
+            p_i->inq_count = p_inq->inq_counter;   /* Mark entry for current inquiry */
+
+            p_inq->inq_cmpl_info.num_resp++;       /* A new response was found */
+
+            /* If the number of responses found and not unlimited, issue a cancel inquiry */
+            if (!(p_inq->inq_active & BTM_PERIODIC_INQUIRY_ACTIVE) &&
+                p_inq->inqparms.max_resps &&
+                p_inq->inq_cmpl_info.num_resp == p_inq->inqparms.max_resps)
+            {
+                btsnd_hcic_inq_cancel();
+            }
+
+            /* Initialize flag to FALSE. This flag is set/used by application */
+            p_i->inq_info.appl_knows_rem_name = FALSE;
+
+            /* If a callback is registered, call it with the results */
+            if (p_inq_results_cb)
+                (p_inq_results_cb)((tBTM_INQ_RESULTS *) p_cur);
+
+            /* If anyone is registered for change notifications, then tell him we added an entry.  */
+            if (p_inq->p_inq_change_cb)
+                (*p_inq->p_inq_change_cb) (&p_i->inq_info, TRUE);
+        }
+    }
+}
+#else
 void btm_process_inq_results (UINT8 *p, UINT8 inq_res_mode)
 {
     UINT8            num_resp, xx;
@@ -2216,6 +2681,7 @@ void btm_process_inq_results (UINT8 *p, UINT8 inq_res_mode)
         }
     }
 }
+#endif
 
 /*******************************************************************************
 **
@@ -2227,6 +2693,7 @@ void btm_process_inq_results (UINT8 *p, UINT8 inq_res_mode)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_sort_inq_result(void)
 {
     UINT8               xx, yy, num_resp;
@@ -2257,6 +2724,7 @@ void btm_sort_inq_result(void)
         GKI_freebuf(p_tmp);
     }
 }
+#endif
 
 /*******************************************************************************
 **
@@ -2271,6 +2739,41 @@ void btm_sort_inq_result(void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_process_inq_complete (UINT8 status)
+{
+    tBTM_CMPL_CB        *p_inq_cb = btm_cb.btm_inq_vars.p_inq_cmpl_cb;
+    tBTM_INQUIRY_VAR_ST *p_inq = &btm_cb.btm_inq_vars;
+
+    /* Ignore any stray or late complete messages if the inquiry is not active */
+    if (p_inq->inq_active)
+    {
+        /* Increment so the start of a next inquiry has a new count */
+        p_inq->inq_counter++;
+
+        p_inq->inq_cmpl_info.status = (tBTM_STATUS)((status == HCI_SUCCESS) ? BTM_SUCCESS : BTM_ERR_PROCESSING);
+
+        /* Notify caller that the inquiry has completed; (periodic inquiries do not send completion events */
+        if (!(p_inq->inq_active & BTM_PERIODIC_INQUIRY_ACTIVE))
+        {
+            /* Clear the results callback if set */
+            p_inq->p_inq_results_cb = (tBTM_INQ_RESULTS_CB *) NULL;
+            p_inq->inq_active = BTM_INQUIRY_INACTIVE;
+            p_inq->state = BTM_INQ_INACTIVE_STATE;
+            p_inq->p_inq_cmpl_cb = (tBTM_CMPL_CB *) NULL;
+
+            btm_clr_inq_result_flt();
+
+            /* If we have a callback registered for inquiry complete, call it */
+            BTM_TRACE_DEBUG2 ("BTM Inq Compl Callback: status 0x%02x, num results %d",
+                        p_inq->inq_cmpl_info.status, p_inq->inq_cmpl_info.num_resp);
+
+            if (p_inq_cb)
+                (p_inq_cb)((tBTM_INQUIRY_CMPL *) &p_inq->inq_cmpl_info);
+        }
+    }
+}
+#else
 void btm_process_inq_complete (UINT8 status, UINT8 mode)
 {
     tBTM_CMPL_CB        *p_inq_cb = btm_cb.btm_inq_vars.p_inq_cmpl_cb;
@@ -2350,6 +2853,7 @@ void btm_process_inq_complete (UINT8 status, UINT8 mode)
         btm_cb.btm_inq_vars.inq_active, btm_cb.btm_inq_vars.state, btm_cb.btm_inq_vars.inqfilt_active);
 #endif
 }
+#endif
 
 /*******************************************************************************
 **
@@ -2363,6 +2867,7 @@ void btm_process_inq_complete (UINT8 status, UINT8 mode)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_process_cancel_complete(UINT8 status, UINT8 mode)
 {
 #if (defined(BTM_BUSY_LEVEL_CHANGE_INCLUDED) && BTM_BUSY_LEVEL_CHANGE_INCLUDED == TRUE)
@@ -2370,6 +2875,7 @@ void btm_process_cancel_complete(UINT8 status, UINT8 mode)
 #endif
      btm_process_inq_complete(status, mode);
 }
+#endif
 /*******************************************************************************
 **
 ** Function         btm_initiate_rem_name
@@ -2390,6 +2896,73 @@ void btm_process_cancel_complete(UINT8 status, UINT8 mode)
 **                  BTM_WRONG_MODE if the device is not up.
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+tBTM_STATUS  btm_initiate_rem_name (BD_ADDR remote_bda, tBTM_INQ_INFO *p_cur,
+                                    UINT8 origin, UINT32 timeout, tBTM_CMPL_CB *p_cb)
+{
+    tBTM_INQUIRY_VAR_ST *p_inq = &btm_cb.btm_inq_vars;
+    BOOLEAN              send_cmd = TRUE;
+    BOOLEAN              cmd_ok = TRUE;
+    tBTM_STATUS          status = BTM_CMD_STARTED;
+
+    /*** Make sure the device is ready ***/
+    if (!BTM_IsDeviceUp())
+        return (BTM_WRONG_MODE);
+
+    /* Make sure there are no two remote name requests from the same origin in progress */
+    if (!(p_inq->remname_active & origin))
+    {
+        if (origin == BTM_RMT_NAME_EXT)
+        {
+            /* A request of the security manager for the same device can be shared */
+            if (p_inq->remname_active)
+            {
+                if (!memcmp (remote_bda, p_inq->remname_bda, BD_ADDR_LEN))
+                    send_cmd = FALSE;
+                else
+                    return (BTM_BUSY);
+            }
+
+            p_inq->p_remname_cmpl_cb = p_cb;
+        }
+        else if (p_inq->remname_active)
+            return (BTM_BUSY);
+
+        if (send_cmd)
+        {
+            memcpy (p_inq->remname_bda, remote_bda, BD_ADDR_LEN);
+
+            btu_start_timer (&p_inq->rmt_name_timer_ent,
+                             BTU_TTYPE_BTM_RMT_NAME,
+                             timeout);
+
+            /* If the database entry exists for the device, use its clock offset */
+            if (p_cur)
+            {
+                cmd_ok = btsnd_hcic_rmt_name_req (remote_bda,
+                                         p_cur->results.page_scan_rep_mode,
+                                         p_cur->results.page_scan_mode,
+                                         (UINT16)(p_cur->results.clock_offset |
+                                                  BTM_CLOCK_OFFSET_VALID));
+            }
+            else /* Otherwise use defaults and mark the clock offset as invalid */
+            {
+                cmd_ok = btsnd_hcic_rmt_name_req (remote_bda, HCI_PAGE_SCAN_REP_MODE_R1,
+                                         HCI_MANDATARY_PAGE_SCAN_MODE, 0);
+            }
+        }
+
+        if (cmd_ok)
+            p_inq->remname_active |= origin;
+        else
+            status = BTM_NO_RESOURCES;
+    }
+    else
+        status = BTM_BUSY;
+
+    return (status);
+}
+#else
 tBTM_STATUS  btm_initiate_rem_name (BD_ADDR remote_bda, tBTM_INQ_INFO *p_cur,
                                     UINT8 origin, UINT32 timeout, tBTM_CMPL_CB *p_cb)
 {
@@ -2485,6 +3058,7 @@ tBTM_STATUS  btm_initiate_rem_name (BD_ADDR remote_bda, tBTM_INQ_INFO *p_cur,
 
 
 }
+#endif
 
 /*******************************************************************************
 **
@@ -2497,6 +3071,53 @@ tBTM_STATUS  btm_initiate_rem_name (BD_ADDR remote_bda, tBTM_INQ_INFO *p_cur,
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+void btm_process_remote_name (BD_ADDR bda, BD_NAME bdn, UINT16 evt_len, UINT8 hci_status)
+{
+    tBTM_REMOTE_DEV_NAME    rem_name;
+    tBTM_INQUIRY_VAR_ST    *p_inq = &btm_cb.btm_inq_vars;
+    tBTM_CMPL_CB           *p_cb = p_inq->p_remname_cmpl_cb;
+    UINT8                   origin = p_inq->remname_active;
+    UINT8                  *p_n1;
+    UINT16                  temp_evt_len;
+
+    btu_stop_timer (&p_inq->rmt_name_timer_ent);
+    p_inq->remname_active = BTM_RMT_NAME_INACTIVE;
+
+    /* Clean up and return the status if the command was not successful */
+    if (hci_status == HCI_SUCCESS)
+    {
+        /* Copy the name from the data stream into the return structure */
+        p_n1 = (UINT8 *)rem_name.remote_bd_name;
+        rem_name.length = (evt_len < BD_NAME_LEN) ? evt_len : BD_NAME_LEN;
+        rem_name.status = BTM_SUCCESS;
+        temp_evt_len = rem_name.length;
+
+        while (temp_evt_len > 0)
+        {
+            *p_n1++ = *bdn++;
+            temp_evt_len--;
+        }
+    }
+    /* If processing a stand alone remote name then report the error in the callback */
+    else
+    {
+        rem_name.status = BTM_BAD_VALUE_RET;
+        rem_name.length = 0;
+        rem_name.remote_bd_name[0] = 0;
+    }
+
+    /* Reset the remote BAD to zero and call callback if possible */
+    memset(p_inq->remname_bda, 0, BD_ADDR_LEN);
+
+    if (origin & BTM_RMT_NAME_EXT)
+    {
+        p_inq->p_remname_cmpl_cb = NULL;
+        if (p_cb)
+            (p_cb)((tBTM_REMOTE_DEV_NAME *)&rem_name);
+    }
+}
+#else
 void btm_process_remote_name (BD_ADDR bda, BD_NAME bdn, UINT16 evt_len, UINT8 hci_status)
 {
     tBTM_REMOTE_DEV_NAME    rem_name = {0};
@@ -2678,6 +3299,7 @@ void btm_process_remote_name (BD_ADDR bda, BD_NAME bdn, UINT16 evt_len, UINT8 hc
     }
 #endif  /* BTM_INQ_GET_REMOTE_NAME == TRUE */
 }
+#endif
 
 /*******************************************************************************
 **
@@ -2692,12 +3314,16 @@ void btm_process_remote_name (BD_ADDR bda, BD_NAME bdn, UINT16 evt_len, UINT8 hc
 *******************************************************************************/
 void btm_inq_rmt_name_failed (void)
 {
+#ifdef REVOLUTION
+    btm_process_remote_name (NULL, NULL, 0, HCI_ERR_UNSPECIFIED);
+#else
     BTM_TRACE_ERROR1 ("btm_inq_rmt_name_failed()  remname_active=%d", btm_cb.btm_inq_vars.remname_active);
 
     if (btm_cb.btm_inq_vars.remname_active)
         btm_process_remote_name (btm_cb.btm_inq_vars.remname_bda, NULL, 0, HCI_ERR_UNSPECIFIED);
     else
         btm_process_remote_name (NULL, NULL, 0, HCI_ERR_UNSPECIFIED);
+#endif
 
     btm_sec_rmt_name_request_complete (NULL, NULL, HCI_ERR_UNSPECIFIED);
 }
@@ -2710,6 +3336,7 @@ void btm_inq_rmt_name_failed (void)
 ** Returns          void
 **
 *******************************************************************************/
+#ifndef REVOLUTION
 void btm_read_linq_tx_power_complete(UINT8 *p)
 {
     tBTM_CMPL_CB                *p_cb = btm_cb.devcb.p_txpwer_cmpl_cb;
@@ -2738,6 +3365,7 @@ void btm_read_linq_tx_power_complete(UINT8 *p)
     }
 
 }
+#endif
 /*******************************************************************************
 **
 ** Function         BTM_WriteEIR

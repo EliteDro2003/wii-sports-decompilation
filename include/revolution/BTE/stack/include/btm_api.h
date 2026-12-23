@@ -202,10 +202,16 @@ typedef UINT8 (tBTM_FILTER_CB) (BD_ADDR bd_addr, DEV_CLASS dc);
 /* BTM_IsInquiryActive return values (Bit Mask)
  * Note: These bit masks are associated with the inquiry modes (BTM_*_INQUIRY) */
 #define BTM_INQUIRY_INACTIVE        0x0     /* no inquiry in progress */
+#ifdef REVOLUTION
+#define BTM_LIMITED_INQUIRY_ACTIVE  0x1     /* a limited inquiry is in progress */
+#define BTM_GENERAL_INQUIRY_ACTIVE  0x2     /* a general inquiry is in progress */
+#define BTM_PERIODIC_INQUIRY_ACTIVE 0x4     /* a periodic inquiry is active */
+#else
 #define BTM_GENERAL_INQUIRY_ACTIVE  0x1     /* a general inquiry is in progress */
 #define BTM_LIMITED_INQUIRY_ACTIVE  0x2     /* a limited inquiry is in progress */
 #define BTM_PERIODIC_INQUIRY_ACTIVE 0x8     /* a periodic inquiry is active */
 #define BTM_SSP_INQUIRY_ACTIVE      0x4     /* SSP is active, so inquiry is disallowed (work around for FW bug) */
+#endif
 
 /* Define scan types */
 #define BTM_SCAN_TYPE_STANDARD      0
@@ -676,7 +682,11 @@ typedef void (tBTM_INQ_DB_CHANGE_CB) (void *p1, BOOLEAN is_new);
 /* Callback function for notifications when the BTM gets inquiry response.
 ** First param is inquiry results database, second is pointer of EIR.
 */
+#ifdef REVOLUTION
+typedef void (tBTM_INQ_RESULTS_CB) (tBTM_INQ_RESULTS *p_inq_results);
+#else
 typedef void (tBTM_INQ_RESULTS_CB) (tBTM_INQ_RESULTS *p_inq_results, UINT8 *p_eir);
+#endif
 
 /*****************************************************************************
 **  ACL CHANNEL MANAGEMENT
@@ -1199,7 +1209,7 @@ typedef void (tBTM_ESCO_CBACK) (tBTM_ESCO_EVT event, tBTM_ESCO_EVT_DATA *p_data)
 
 #ifndef BTM_SEC_MAX_SERVICES
 #ifdef REVOLUTION
-#define BTM_SEC_MAX_SERVICES            64
+#define BTM_SEC_MAX_SERVICES            46
 #else
 #define BTM_SEC_MAX_SERVICES            65
 #endif
