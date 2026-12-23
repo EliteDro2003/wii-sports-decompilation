@@ -3,6 +3,7 @@
  *  NOTICE OF CHANGES
  *  2026/12/23:
  *      - Restore the old functions for role changes
+      - Restore the old control blocks, events, timeouts and prototypes
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -58,7 +59,11 @@
 
 #define L2CAP_CHNL_CONNECT_TOUT_EXT  120          /* 120 seconds */
 #define L2CAP_CHNL_CFG_TIMEOUT       30           /* 30 seconds */
+#ifdef REVOLUTION
+#define L2CAP_CHNL_DISCONNECT_TOUT   30           /* 30 seconds */
+#else
 #define L2CAP_CHNL_DISCONNECT_TOUT   10           /* 10 seconds */
+#endif
 #define L2CAP_DELAY_CHECK_SM4        2            /* 2 seconds */
 #define L2CAP_WAIT_INFO_RSP_TOUT     3            /* 3 seconds */
 #define L2CAP_WAIT_UNPARK_TOUT       2            /* 2 seconds */
@@ -125,6 +130,20 @@ typedef enum
 #define L2CEVT_L2CAP_CONFIG_RSP_NEG   16          /* Peer configuration response (failed) */
 #define L2CEVT_L2CAP_DISCONNECT_REQ   17          /* Peer disconnect request              */
 #define L2CEVT_L2CAP_DISCONNECT_RSP   18          /* Peer disconnect response             */
+#ifdef REVOLUTION
+#define L2CEVT_L2CAP_DATA             19          /* Peer data                            */
+#define L2CEVT_L2CA_CONNECT_REQ       20          /* Upper layer connect request          */
+#define L2CEVT_L2CA_CONNECT_RSP       21          /* Upper layer connect response         */
+#define L2CEVT_L2CA_CONNECT_RSP_NEG   22          /* Upper layer connect response (failed)*/
+#define L2CEVT_L2CA_CONFIG_REQ        23          /* Upper layer config request           */
+#define L2CEVT_L2CA_CONFIG_RSP        24          /* Upper layer config response          */
+#define L2CEVT_L2CA_CONFIG_RSP_NEG    25          /* Upper layer config response (failed) */
+#define L2CEVT_L2CA_DISCONNECT_REQ    26          /* Upper layer disconnect request       */
+#define L2CEVT_L2CA_DISCONNECT_RSP    27          /* Upper layer disconnect response      */
+#define L2CEVT_L2CA_DATA_READ         28          /* Upper layer data read                */
+#define L2CEVT_L2CA_DATA_WRITE        29          /* Upper layer data write               */
+#define L2CEVT_TIMEOUT                30          /* Timeout                              */
+#else
 #define L2CEVT_L2CAP_INFO_RSP         19          /* Peer information response            */
 #define L2CEVT_L2CAP_DATA             20          /* Peer data                            */
 
@@ -144,6 +163,7 @@ typedef enum
 #define L2CEVT_SEC_RE_SEND_CMD        33          /* btm_sec has enough info to proceed   */
 
 #define L2CEVT_ACK_TIMEOUT            34          /* RR delay timeout                     */
+#endif
 
 
 /* Bitmask to skip over Broadcom feature reserved (ID) to avoid sending two
@@ -270,6 +290,130 @@ typedef struct
 } tL2C_UCD_REG;
 #endif
 
+#ifdef REVOLUTION
+typedef struct
+{
+    BOOLEAN             in_use;
+    UINT16              psm;
+    tL2CAP_APPL_INFO    api;
+} tL2C_RCB;
+
+
+/* Define a channel control block (CCB). There may be many channel control blocks
+** between the same two Bluetooth devices (i.e. on the same link).
+** Each CCB has unique local and remote CIDs. All channel control blocks on
+** the same physical link and are chained together.
+*/
+typedef struct t_l2c_ccb
+{
+    BOOLEAN             in_use;                 /* TRUE when in use, FALSE when not */
+    tL2C_CHNL_STATE     chnl_state;             /* Channel state                    */
+
+    struct t_l2c_ccb    *p_next_ccb;            /* Next CCB in the chain            */
+    struct t_l2c_ccb    *p_prev_ccb;            /* Previous CCB in the chain        */
+    struct t_l2c_linkcb *p_lcb;                 /* Link this CCB is assigned to     */
+
+    UINT16              local_cid;              /* Local CID                        */
+    UINT16              remote_cid;             /* Remote CID                       */
+
+    TIMER_LIST_ENT      timer_entry;            /* CCB Timer List Entry             */
+
+    tL2C_RCB            *p_rcb;                 /* Registration CB for this Channel */
+
+#define IB_CFG_DONE     0x01
+#define OB_CFG_DONE     0x02
+#define CFG_DONE_MASK   (IB_CFG_DONE | OB_CFG_DONE)
+
+    UINT8               config_done;            /* Configuration flag word         */
+    UINT8               local_id;               /* Transaction ID for local trans  */
+    UINT8               remote_id;              /* Transaction ID for local  */
+
+    /* The names from here to our_qos are guessed */
+    BOOLEAN             can_retry;              /* TRUE until the connect request was sent */
+
+    UINT16              our_mtu;                /* The MTU we asked for */
+    UINT16              peer_mtu;               /* The MTU the peer asked for */
+    UINT16              our_flush_to;           /* The flush timeout we asked for */
+    UINT16              peer_flush_to;          /* Never accessed */
+    FLOW_SPEC           peer_qos;
+    FLOW_SPEC           our_qos;
+
+    BUFFER_Q            xmit_hold_q;            /* Transmit data hold queue         */
+} tL2C_CCB;
+
+/***********************************************************************
+** Define a queue of linked CCBs.
+*/
+typedef struct
+{
+    tL2C_CCB        *p_first_ccb;               /* The first channel in this queue */
+    tL2C_CCB        *p_last_ccb;                /* The last  channel in this queue */
+} tL2C_CCB_Q;
+
+/* Define a link control block. There is one link control block between
+** this device and any other device (i.e. BD ADDR).
+*/
+typedef struct t_l2c_linkcb
+{
+    BOOLEAN             in_use;                     /* TRUE when in use, FALSE when not */
+    tL2C_LINK_STATE     link_state;
+
+    tL2C_CCB_Q          ccb_queue;                  /* Queue of CCBs on this LCB        */
+    TIMER_LIST_ENT      timer_entry;                /* Timer list entry for timeout evt */
+    UINT16              handle;                     /* The handle used with LM          */
+    BD_ADDR             remote_bd_addr;             /* The BD address of the remote     */
+
+    UINT8               link_role;                  /* Master or slave                  */
+    UINT8               id;
+
+    UINT16              link_flush_tout;            /* Flush timeout used               */
+
+    /* The names of the window and of the limits are guessed */
+    UINT16              link_xmit_quota;            /* Num outstanding pkts allowed     */
+    UINT16              link_xmit_window;           /* Num packets that may still be sent */
+    UINT16              sent_not_acked;             /* Num packets sent but not acked   */
+    UINT16              cong_start;                 /* Queue size where congestion starts */
+    UINT16              cong_end;                   /* Queue size where congestion ends */
+    UINT16              discard_limit;              /* Buffers above this are dropped   */
+
+    BOOLEAN             partial_segment_being_sent; /* Set TRUE when a partial segment  */
+                                                    /* is being sent.                   */
+    BOOLEAN             is_congested;               /* TRUE after the congestion callbacks */
+    BUFFER_Q            link_xmit_data_q;           /* Transmit data buffer queue       */
+
+    BT_HDR              *p_hcit_rcv_acl;            /* Current HCIT ACL buf being rcvd  */
+    tL2CA_ECHO_RSP_CB   *p_echo_rsp_cb;             /* Echo response callback           */
+    UINT16              idle_timeout;               /* Idle timeout                     */
+    UINT8               acl_priority;               /* L2C_PRIORITY_NORMAL or L2C_PRIORITY_HIGH */
+} tL2C_LCB;
+
+/* Define the L2CAP control structure
+*/
+typedef struct
+{
+    UINT8           l2cap_trace_level;
+    UINT8           desire_role;                    /* desire to be master/slave when accepting a connection */
+    UINT16          num_lm_acl_bufs;                /* # of ACL buffers on controller   */
+    UINT16          controller_xmit_window;         /* Total ACL window for all links   */
+
+    tL2C_LCB        lcb_pool[MAX_L2CAP_LINKS];      /* Link Control Block pool          */
+    tL2C_CCB        ccb_pool[MAX_L2CAP_CHANNELS];   /* Channel Control Block pool       */
+    tL2C_RCB        rcb_pool[MAX_L2CAP_CLIENTS];    /* Registration info pool           */
+
+    tL2C_CCB        *p_free_ccb_first;              /* Pointer to first free CCB        */
+    tL2C_CCB        *p_free_ccb_last;               /* Pointer to last  free CCB        */
+
+    UINT16          num_links_active;               /* Number of links active           */
+    UINT16          idle_timeout;                   /* Idle timeout                     */
+
+    tL2C_LCB        *p_cur_hcit_lcb;                /* Current HCI Transport buffer     */
+
+    BUFFER_Q        rcv_hold_q;                     /* Recv pending queue               */
+    TIMER_LIST_ENT  rcv_hold_tle;                   /* Timer list entry for rcv hold    */
+
+    UINT32          unk7E4;                         /* Never accessed; only the size is known */
+} tL2C_CB;
+#else
 typedef struct
 {
     BOOLEAN                 in_use;
@@ -529,6 +673,7 @@ typedef struct
 
     UINT16          dyn_psm;
 } tL2C_CB;
+#endif /* REVOLUTION */
 
 
 
@@ -590,7 +735,11 @@ extern void     l2c_process_held_packets (BOOLEAN timed_out);
 /* Functions provided by l2c_utils.c
 ************************************
 */
+#ifdef REVOLUTION
+extern tL2C_LCB *l2cu_allocate_lcb (BD_ADDR p_bd_addr);
+#else
 extern tL2C_LCB *l2cu_allocate_lcb (BD_ADDR p_bd_addr, BOOLEAN is_bonding);
+#endif
 extern BOOLEAN  l2cu_start_post_bond_timer (UINT16 handle);
 extern void     l2cu_release_lcb (tL2C_LCB *p_lcb);
 extern tL2C_LCB *l2cu_find_lcb_by_bd_addr (BD_ADDR p_bd_addr);
@@ -604,7 +753,11 @@ extern void     l2cu_enqueue_ccb (tL2C_CCB *p_ccb);
 extern void     l2cu_dequeue_ccb (tL2C_CCB *p_ccb);
 extern void     l2cu_change_pri_ccb (tL2C_CCB *p_ccb, tL2CAP_CHNL_PRIORITY priority);
 
+#ifdef REVOLUTION
+extern tL2C_CCB *l2cu_allocate_ccb (tL2C_LCB *p_lcb);
+#else
 extern tL2C_CCB *l2cu_allocate_ccb (tL2C_LCB *p_lcb, UINT16 cid);
+#endif
 extern void     l2cu_release_ccb (tL2C_CCB *p_ccb);
 extern tL2C_CCB *l2cu_find_ccb_by_cid (tL2C_LCB *p_lcb, UINT16 local_cid);
 extern tL2C_CCB *l2cu_find_ccb_by_remote_cid (tL2C_LCB *p_lcb, UINT16 remote_cid);
@@ -679,7 +832,11 @@ extern tL2C_RCB *l2cu_allocate_rcb (UINT16 psm);
 extern tL2C_RCB *l2cu_find_rcb_by_psm (UINT16 psm);
 extern void     l2cu_release_rcb (tL2C_RCB *p_rcb);
 
+#ifdef REVOLUTION
+extern BOOLEAN  l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg);
+#else
 extern UINT8    l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg);
+#endif
 extern void     l2cu_process_peer_cfg_rsp (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg);
 extern void     l2cu_process_our_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg);
 extern void     l2cu_process_our_cfg_rsp (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg);
