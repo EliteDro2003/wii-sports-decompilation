@@ -157,9 +157,6 @@ public:
      */
     const RPGolVec3& GetPinPos() const;
 
-    //! Archive path of the material settings
-    static const char* MODEL_MISC_FILE;
-
 private:
     virtual ~RPGolFieldManager(); // at 0x8
 
