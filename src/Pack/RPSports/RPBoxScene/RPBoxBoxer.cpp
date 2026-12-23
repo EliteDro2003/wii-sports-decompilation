@@ -2837,7 +2837,8 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
 
     const RPBoxGuardParam& rParam = pBoxer->mGuardParam;
     f32 bodyLean = mpBoxer->mpWeave->unk44.z;
-    f32 limitY = tilt.y > 0.0f ? rParam.outside.y : rParam.inside.y;
+    f32 tiltY = tilt.y;
+    f32 limitY = tiltY > 0.0f ? rParam.outside.y : rParam.inside.y;
     f32 limitX = gRPBoxSideSigns[mSide] * tilt.x > 0.0f ? rParam.outside.x
                                                         : rParam.inside.x;
     nw4r::math::VEC3 limit(limitX, limitY, 0.0f);
@@ -2846,7 +2847,8 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
         cross = rParam.cross.x;
     }
     f32 x = limit.x * tilt.x + bodyLean * cross;
-    f32 y = tilt.y * limit.y;
+    f32 y = tiltY * limit.y;
+    int punch = mPunchMgr.GetState();
 
     nw4r::math::VEC3Scale(pPos, &axisX, x);
     pPos->x += axisY.x * y;
@@ -2856,12 +2858,11 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
     pPos->y += axisZ.y * depth;
     pPos->z += axisZ.z * depth;
 
-    int punch = mPunchMgr.GetState();
     if (punch == EPunch_8 || punch == EPunch_7 || punch == EPunch_13) {
         // Follow the arm that touches this one, in the plane of the boxer
-        nw4r::math::VEC3 move;
-        nw4r::math::VEC3 target;
         nw4r::math::VEC3 diff;
+        nw4r::math::VEC3 target;
+        nw4r::math::VEC3 move;
         RPUtlRigid* pOther = mpBoxer->mpOpponent->mpArms[mTouchSide]->unk140;
         nw4r::math::VEC3 front;
         front.x = mpBoxer->mMtx._02;
@@ -2891,18 +2892,20 @@ void RPBoxArm::CalcGuardMtx(nw4r::math::MTX34* pMtx,
     nw4r::math::VEC3 axisX;
     axisY.x = 0.0f;
     nw4r::math::SinCosRad(&axisY.z, &axisY.y, NW4R_MATH_PI * pAngle->x);
+
+    s8 signX = gRPBoxSideSigns[mSide];
     axisX.z = 0.0f;
     nw4r::math::SinCosRad(&axisX.y, &axisX.x,
-                          NW4R_MATH_PI * (pAngle->z * gRPBoxSideSigns[mSide]));
+                          NW4R_MATH_PI * (pAngle->z * signX));
     PSVECNormalize(axisX, axisX);
 
     RPBoxMtxSetAxes(pMtx, &axisX, &axisY, &RPUtlDohMath::AXIS_ZP);
     RPUtlDohMath::MTX34Normalize(pMtx, pMtx, RPUtlDohMath::AxisOrder_YX);
-    pMtx->_03 = pMtx->_13 = pMtx->_23 = 0.0f;
 
+    s8 signZ = gRPBoxSideSigns[mSide];
+    pMtx->_03 = pMtx->_13 = pMtx->_23 = 0.0f;
     nw4r::math::MTX34 turnMtx;
-    PSMTXRotRad(turnMtx, 'z',
-                NW4R_MATH_PI * (gRPBoxSideSigns[mSide] * pAngle->y));
+    PSMTXRotRad(turnMtx, 'z', NW4R_MATH_PI * (signZ * pAngle->y));
     PSMTXConcat(*pMtx, turnMtx, *pMtx);
 }
 
@@ -2916,8 +2919,8 @@ inline void LerpTurn(f32* pOut, f32 ratio, f32 from, f32 to) {
 /**
  * @brief Adds two turns
  */
-inline void AddTurn(f32* pOut, f32 a, f32 b) {
-    *pOut = RPBoxWrapTurn(a + b);
+inline void AddTurn(f32* pTurn, f32 add) {
+    *pTurn = RPBoxWrapTurn(*pTurn + add);
 }
 
 void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
@@ -2950,9 +2953,9 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
         const nw4r::math::VEC3& rTurn =
             mTouchRight * gRPBoxSideSigns[mSide] < 0.0f ? pBoxer->unk384
                                                         : pBoxer->unk390;
-        AddTurn(&angle.x, angle.x, rTurn.x);
-        AddTurn(&angle.y, angle.y, rTurn.y);
-        AddTurn(&angle.z, angle.z, rTurn.z);
+        AddTurn(&angle.x, rTurn.x);
+        AddTurn(&angle.y, rTurn.y);
+        AddTurn(&angle.z, rTurn.z);
     } else if (GetOther()->mActionMgr.GetState() == EAction_Punch) {
         angle = static_cast<const nw4r::math::_VEC3&>(pBoxer->unk27C);
     }
@@ -2964,12 +2967,12 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) {
     CalcGuardMtx(&pPose->mtx, &angle);
 
     f32 height = RPBoxGetRatio(mTilt.y, -1.0f, 1.0f);
-    nw4r::math::VEC3 tilt;
-    tilt.x = mTilt.x;
-    tilt.y = RPBoxLerp(
-        height, -1.0f,
-        RPBoxLerp(mpBoxer->mpStamina->GetSmoothSq(), pBoxer->unk214, 1.0f));
-    tilt.z = mTilt.z;
+    nw4r::math::VEC3 tilt(
+        mTilt.x,
+        RPBoxLerp(height, -1.0f,
+                  RPBoxLerp(mpBoxer->mpStamina->GetSmoothSq(), pBoxer->unk214,
+                            1.0f)),
+        mTilt.z);
     CalcGuardPos(&pPose->pos, &tilt);
 }
 
