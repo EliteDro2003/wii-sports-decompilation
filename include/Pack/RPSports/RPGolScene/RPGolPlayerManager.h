@@ -135,10 +135,16 @@ private:
     void SelectPlayer();
 
     /**
-     * @brief Tests whether the line of the shot is shown (on the green)
+     * @brief Tests whether the current player aims on the green
+     */
+    BOOL IsAimGreen() const {
+        return mpCurrentPlayer->IsOnGreen() && !mpCurrentPlayer->IsUnk74();
+    }
+    /**
+     * @brief Tests whether the line of the shot is shown
      */
     BOOL IsLineVisible() const {
-        return mpCurrentPlayer->IsPuttReady() && unk33D;
+        return IsAimGreen() && unk33D;
     }
 
     RPGolPlayerManager();

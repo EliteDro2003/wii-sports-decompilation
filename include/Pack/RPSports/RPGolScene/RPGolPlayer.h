@@ -187,10 +187,11 @@ public:
     }
 
     /**
-     * @brief Tests whether the player aims a putt
+     * @brief Tests whether the ball lies where the putter is used
      */
-    BOOL IsPuttReady() const {
-        return IsOnGreen() && !IsUnk74();
+    BOOL IsPutt() const {
+        return IsOnGreen() ||
+               mGroundAttr == RPGolKColManager::EAttribute_GreenEdge;
     }
 
     // TODO: What the value is

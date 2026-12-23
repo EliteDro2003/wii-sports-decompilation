@@ -30,6 +30,9 @@
 
 RPGolPlayerManager* RPGolPlayerManager::spInstance;
 
+//! Color of the line of the shot
+static const GXColor sLineColor = {0x20, 0x40, 0xFF, 0x6E};
+
 //! Scales of the balls on the line of the shot
 static const f32 sBallScales[] = {1.6f, 1.9f, 2.2f, 2.2f};
 
@@ -45,10 +48,6 @@ static inline BOOL IsGreenAttr(u16 attr) {
     return attr == RPGolKColManager::EAttribute_Green ||
            attr == RPGolKColManager::EAttribute_CupSide ||
            attr == RPGolKColManager::EAttribute_Cup;
-}
-
-static inline BOOL IsPuttAttr(u16 attr) {
-    return IsGreenAttr(attr) || attr == RPGolKColManager::EAttribute_GreenEdge;
 }
 
 /**
@@ -154,30 +153,29 @@ void RPGolPlayerManager::SetupShot(BOOL retry) {
 void RPGolPlayerManager::Calc() {
     mpCurrentPlayer->Calc();
 
-    if (!unk33C || !IsLineVisible()) {
-        return;
-    }
+    if (unk33C && IsLineVisible()) {
+        RPGolVec2 step;
+        step = GetCurrentPlayer()->GetShotDir();
+        f32 dist = RPGolGlobal::STEP_TIME * RPGolClubManager::GetClubDistance();
+        dist *= 0.125f;
+        step.x *= dist;
+        step.y *= dist;
 
-    RPGolVec2 step = mpCurrentPlayer->GetShotDir();
-    f32 dist = RPGolGlobal::STEP_TIME * RPGolClubManager::GetClubDistance();
-    dist *= 0.125f;
-    step.x *= dist;
-    step.y *= dist;
+        mLine[0] = mpCurrentPlayer->GetBallPos();
 
-    mLine[0] = mpCurrentPlayer->GetBallPos();
+        RPGolKColManager* pCol = RPGolKColManager::GetInstance();
+        for (int i = 1; i < 33; i++) {
+            mLine[i].x = step.x + mLine[i - 1].x;
+            mLine[i].z = step.y + mLine[i - 1].z;
 
-    RPGolKColManager* pCol = RPGolKColManager::GetInstance();
-    for (int i = 1; i < 33; i++) {
-        mLine[i].x = step.x + mLine[i - 1].x;
-        mLine[i].z = step.y + mLine[i - 1].z;
-
-        RPGolVec2 xz;
-        RPGolVec3 pos;
-        RPGolMath::GetXZ(&xz, mLine[i]);
-        if (pCol->FindGround(xz, &pos, NULL, NULL, NULL)) {
-            mLine[i].y = pos.y + RPGolBall::fn_8029792C();
-        } else {
-            mLine[i].y = mLine[i - 1].y;
+            RPGolVec2 xz;
+            RPGolVec3 pos;
+            RPGolMath::GetXZ(&xz, mLine[i]);
+            if (pCol->FindGround(xz, &pos, NULL, NULL, NULL)) {
+                mLine[i].y = pos.y + RPGolBall::fn_8029792C();
+            } else {
+                mLine[i].y = mLine[i - 1].y;
+            }
         }
     }
 }
@@ -288,7 +286,7 @@ void RPGolPlayerManager::PreCalc() {
                 FALSE, FALSE);
             mpCurrentPlayer->ResetSwing();
         } else {
-            if (IsPuttAttr(mpCurrentPlayer->mGroundAttr) &&
+            if (mpCurrentPlayer->IsPutt() &&
                 RPGolClubManager::GetInstance()->GetClubType() ==
                     RPGolClubManager::EClub_PT) {
                 RPGolClubManager::GetInstance()->StartShotEffect(
@@ -304,10 +302,9 @@ void RPGolPlayerManager::PreCalc() {
 
 void RPGolPlayerManager::DrawOpa() {
     if (unk33C && IsLineVisible()) {
-        GXColor color = {0x20, 0x40, 0xFF, 0x6E};
         EGG::DrawGX::BeginDrawLine(EGG::DrawGX::COLORCHAN_COLOR,
                                    EGG::DrawGX::ZMODE_XLU);
-        EGG::DrawGX::DrawLineStrip(mLine, 33, color, 18);
+        EGG::DrawGX::DrawLineStrip(mLine, 33, sLineColor, 18);
     }
 }
 
@@ -376,14 +373,14 @@ void RPGolPlayerManager::SelectPlayer() {
             break;
         }
 
-        f32 dist = nw4r::math::FSqrt(nw4r::math::VEC3DistSq(
-            &pPlayer->mNextPos,
-            &RPGolFieldManager::GetInstance()->GetPinPos()));
+        const RPGolVec3& rPin = RPGolFieldManager::GetInstance()->GetPinPos();
+        f32 dist = nw4r::math::FSqrt(
+            nw4r::math::VEC3DistSq(&pPlayer->mNextPos, &rPin));
 
         // A player on the green waits until everyone is there
         BOOL isGreen = IsGreenAttr(pPlayer->mNextAttr);
-        BOOL isWait = !allGreen && isGreen;
-        BOOL isFirst = allGreen && !isGreen;
+        bool isWait = !allGreen && isGreen;
+        bool isFirst = allGreen && !isGreen;
         if ((dist > max && !isWait) || isFirst) {
             max = dist;
             mpCurrentPlayer = pPlayer;
@@ -415,9 +412,10 @@ void RPGolPlayerManager::SetupOrder(int hole) {
         int min = 999;
         int best = mPlayerNum;
         for (int j = 0; j < mPlayerNum; j++) {
-            if (scores[mOrder[j]] < min) {
-                min = scores[mOrder[j]];
-                best = mOrder[j];
+            int idx = mOrder[j];
+            if (scores[idx] < min) {
+                min = scores[idx];
+                best = idx;
             }
         }
         order[i] = best;
