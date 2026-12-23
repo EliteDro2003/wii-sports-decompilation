@@ -283,11 +283,12 @@ void RPBoxCameraNormal::CalcEvent() {
 }
 
 // NOTE: Not matching. The length is right, but the order or the registers differ
-// in the speed, in the load of the third part of the lean and in the block from
-// the first curve to unk27C. There the original loads the 0.9f of the blend
-// later. About 135 orders and forms of the block were tried, and 40 forms of the
-// speed and the lean. With a constructor call the lean has the right order of
-// the loads, but the registers of its first two parts are swapped.
+// in the speed, in the first two parts of the lean (f1 and f2 are swapped) and in
+// the block from the first curve to unk27C. There the original loads the 0.9f of
+// the blend after the move, and here it is the first load of the block. The place
+// of the curve and of the blend, inline functions for the blend, the products and
+// the sums, and other forms of the step do not change that. About 235 forms were
+// tried, and a search of 300 seconds.
 void RPBoxCameraNormal::CalcFollow() {
     f32 step = RP_DEBUG_STUB_7::GetFrameStep();
     const ModeParam* pParam = mpParam;
@@ -324,10 +325,8 @@ void RPBoxCameraNormal::CalcFollow() {
     mWeaveZ.Calc(weave.z, mWeaveParam.threshold.z, rate.z * nearRate, rate.z);
 
     nw4r::math::VEC3 pos;
-    nw4r::math::VEC3 lean;
-    lean.x = mWeaveX.GetValue();
-    lean.y = mWeaveY.GetValue();
-    lean.z = mpBoxer->mpWeave->mLean.z;
+    nw4r::math::VEC3 lean(mWeaveX.GetValue(), mWeaveY.GetValue(),
+                          mpBoxer->mpWeave->mLean.z);
 
     f32 height = pParam->height.base;
     f32 distance = pParam->distance.base;
