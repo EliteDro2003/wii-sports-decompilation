@@ -66,6 +66,12 @@ BOOL AXFXReverbHiExpInitDpl2(AXFX_REVERBHI_EXP_DPL2* fx) {
     u32 i;
 
     enabled = OSDisableInterrupts();
+
+    if (AXGetMode() != AX_OUTPUT_DPL2) {
+        OSRestoreInterrupts(enabled);
+        return FALSE;
+    }
+
     fx->active = 1;
 
     if (fx->preDelayTimeMax < 0.0f) {
