@@ -1464,8 +1464,8 @@ void RPBoxBodyPart::BlendIn(int level, f32 speed) {
     if (level <= unk5C) {
         unk5C = level;
     }
-    unk48 = speed;
     mBlendMgr.ChangeState(EBlend_In);
+    unk48 = speed;
 }
 
 void RPBoxBodyPart::BlendOut(int level, BOOL force, f32 speed) {
