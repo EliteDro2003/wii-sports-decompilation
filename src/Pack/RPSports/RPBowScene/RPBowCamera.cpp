@@ -209,6 +209,16 @@ extern "C" void fn_80319E94(RPBowCamera* pCamera) {
  * curves, and in one pointer to unk_0x7C. The original loads the inputs of
  * distance first. All 24 orders of the four blends, with and without a helper,
  * and about 45 mixes of named base values gave nothing better.
+ *
+ * Later round, three separate findings:
+ * - Blends: distance, then a local for unk_0x270, pitch, height, then a local
+ *   for unk_0x288, fov. With registers masked only one line is out of place
+ *   (20 lines for the form below), but more registers differ.
+ * - unk_0x7C: reading it twice through a CameraTransformSub* local in the "at"
+ *   line gives the original's addi. Then only r7 and r8 are swapped there.
+ * - The two += steps: the original has no ps_mr. 64 mixes of that pointer and
+ *   about 40 inline helpers did not remove both. "a += Scale(b - a, follow)"
+ *   with an inline Scale fixes some of the registers.
  */
 extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     const RPBowCamera* pConst = pCamera;
