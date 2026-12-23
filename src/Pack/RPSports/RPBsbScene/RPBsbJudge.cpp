@@ -53,6 +53,15 @@ inline void RPBsbScore::ClearRuns() {
     }
 }
 
+inline void RPBsbScore::Reset() {
+    unk4 = 0;
+    unk8 = 0;
+    unkC = 0;
+    ClearRuns();
+    mInning = 1;
+    mHalf = 0;
+}
+
 inline BOOL RPBsbScore::IsCalled() const {
     int diff0 = GetTotal(0) - GetTotal(1);
     int diff1 = GetTotal(1) - GetTotal(0);
@@ -124,12 +133,7 @@ void RPBsbJudge::Init() {
         mHitNum[i] = 0;
     }
 
-    mpScore->unk4 = 0;
-    mpScore->unk8 = 0;
-    mpScore->unkC = 0;
-    mpScore->ClearRuns();
-    mpScore->mInning = 1;
-    mpScore->mHalf = 0;
+    mpScore->Reset();
 
     Reset();
 }
@@ -145,10 +149,11 @@ void RPBsbJudge::SetHomePos(const RPUtlVec3& rPos) {
     RPUtlMath::RotXYZRad(&mZoneMtx, 0.0f, 0.7853982f, 0.0f);
 
     RPUtlVec3 center = rPos + offset;
-    mZoneMtx._03 = center.x;
-    mZoneMtx._13 = center.y;
-    mZoneMtx._23 = center.z;
-    RPUtlMath::Inverse(&mZoneInvMtx, mZoneMtx);
+    nw4r::math::MTX34& rMtx = mZoneMtx;
+    rMtx._03 = center.x;
+    rMtx._13 = center.y;
+    rMtx._23 = center.z;
+    RPUtlMath::Inverse(&mZoneInvMtx, rMtx);
 }
 
 void RPBsbJudge::Start() {
@@ -162,8 +167,10 @@ void RPBsbJudge::Start() {
 }
 
 void RPBsbJudge::ResetCount() {
-    mpScore->unk4 = 0;
-    mpScore->unk8 = 0;
+    RPBsbScore* pScore = mpScore;
+
+    pScore->unk4 = 0;
+    pScore->unk8 = 0;
 }
 
 void RPBsbJudge::ChangeSide() {
@@ -180,8 +187,9 @@ void RPBsbJudge::ChangeSide() {
 }
 
 void RPBsbJudge::Update() {
+    RPBsbBallPhysics* pPhysics;
     Input* pInput = mpInput;
-    RPBsbBallPhysics* pPhysics = pInput->pBall->mpPhysics;
+    pPhysics = pInput->pBall->mpPhysics;
 
     Calc();
 
@@ -238,9 +246,10 @@ BOOL RPBsbJudge::IsStrike(RPBsbBall* pBall) {
     RPUtlVec3 local;
     local = RPUtlMath::MultVec(mZoneInvMtx, pos);
 
-    if (2.0f * __fabsf(local.x) < sZoneSize.x &&
-        2.0f * __fabsf(local.y) < sZoneSize.y &&
-        2.0f * __fabsf(local.z) < sZoneSize.z) {
+    f32 x = nw4r::math::FAbs(local.x) * 2.0f;
+    f32 y = nw4r::math::FAbs(local.y) * 2.0f;
+    f32 z = nw4r::math::FAbs(local.z) * 2.0f;
+    if (x < sZoneSize.x && y < sZoneSize.y && z < sZoneSize.z) {
         result = TRUE;
     }
 
@@ -302,7 +311,8 @@ void RPBsbJudge::CalcWait() {
 
     if (pPitcher->mIsReleased) {
         if (pManager != NULL) {
-            pManager->FindFielder(2)->unk3FE = true;
+            RPBsbFielder* pCatcher = pManager->FindFielder(2);
+            pCatcher->unk3FE = true;
         }
 
         SetNextState(&mPitchState);
@@ -356,7 +366,11 @@ void RPBsbJudge::CalcPitch() {
 void RPBsbJudge::EnterHit() {}
 
 inline BOOL RPBsbJudge::IsBuntOut() const {
-    return mpScore->unk4 == 2 && unk172;
+    if (mpScore->unk4 == 2 && unk172) {
+        return TRUE;
+    }
+
+    return FALSE;
 }
 
 void RPBsbJudge::CalcHit() {
@@ -452,8 +466,9 @@ void RPBsbJudge::CalcEnd() {
 }
 
 void RPBsbJudge::CheckHit() {
+    RPBsbBallPhysics* pPhysics;
     RPBsbBall* pBall = mpInput->pBall;
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    pPhysics = pBall->mpPhysics;
     RPUtlVec3 pos = pPhysics->GetPos();
     BOOL isFoul = mpSequence->IsFoul(pBall, TRUE);
 
@@ -496,13 +511,16 @@ void RPBsbJudge::CheckHit() {
     }
 }
 
+// Not matching: only registers differ (r25 to r27). The original has the ball in
+// r25 and its physics in r26. Tried: the order of the declarations, where the
+// ball and the input are read, other forms of isNotFair, no local for the ball.
 BOOL RPBsbJudge::IsFoulEnd(int kind) {
     Input* pInput = mpInput;
     RPBsbBall* pBall = pInput->pBall;
     RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
     RPUtlVec3 vel = pPhysics->GetVel();
-    RPBsbFielderManager* pManager = pInput->pFielderManager;
     RPBsbField* pField = mpSequence->GetConfig()->mpField;
+    RPBsbFielderManager* pManager = pInput->pFielderManager;
     f32 speed = nw4r::math::VEC3Len(&vel);
 
     // Whether the ball can still become fair
@@ -657,6 +675,8 @@ void RPBsbJudge::CalcLandingBall() {
     RPBsbBall* pBall = mpLandingBall;
     RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
 
+    f32 step = 0.1f;
+
     for (int i = 0; i < 5; i++) {
         for (int j = 0; j < 10; j++) {
             RPUtlVec3 pos = pPhysics->GetPos();
@@ -664,7 +684,7 @@ void RPBsbJudge::CalcLandingBall() {
                 return;
             }
 
-            pBall->Calc(0.1f);
+            pBall->Calc(step);
         }
     }
 }
