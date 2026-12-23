@@ -21,6 +21,18 @@ static inline f32 Max(f32 x, f32 min) {
 static inline f32 Min(f32 x, f32 max) {
     return x > max ? max : x;
 }
+/**
+ * @brief Lowers a value down to a limit
+ */
+static inline void SubFrom(f32& rX, f32 step, f32 min) {
+    rX = Max(rX - step, min);
+}
+/**
+ * @brief Raises a value up to a limit
+ */
+static inline void AddTo(f32& rX, f32 step, f32 max) {
+    rX = Min(rX + step, max);
+}
 static inline f32 Lerp(f32 from, f32 to, f32 t) {
     return from + t * (to - from);
 }
@@ -113,9 +125,6 @@ void RPGolCameraShot::Calc() {
     Update(FALSE);
 }
 
-// NOTE: Only two loads differ. For the low view the original loads the rate
-// before the constant 0.05f. Tried: Max as references, ternary and if, a helper
-// for the step, a local for the rate or for the step, the accessor.
 void RPGolCameraShot::Update(BOOL start) {
     const RPGolPlayer* pPlayer =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
@@ -126,9 +135,9 @@ void RPGolCameraShot::Update(BOOL start) {
     }
 
     if (mIsLow) {
-        mHighRate = Max(mHighRate - 0.05f, 0.0f);
+        SubFrom(mHighRate, 0.05f, 0.0f);
     } else {
-        mHighRate = Min(mHighRate + 0.05f, 1.0f);
+        AddTo(mHighRate, 0.05f, 1.0f);
     }
 
     if (pPlayer->IsOnGreen()) {
