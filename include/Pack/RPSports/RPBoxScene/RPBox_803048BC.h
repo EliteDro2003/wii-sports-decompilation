@@ -1,5 +1,5 @@
-#ifndef RP_SPORTS_BOX__803048_BC_H
-#define RP_SPORTS_BOX__803048_BC_H
+#ifndef RP_SPORTS_BOX_803048BC_H
+#define RP_SPORTS_BOX_803048BC_H
 #include <Pack/types_pack.h>
 
 #include <nw4r/math.h>
