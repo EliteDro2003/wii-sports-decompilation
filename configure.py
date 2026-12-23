@@ -1601,7 +1601,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbBatter.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbRemote.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbFielder.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbFielderManager.cpp"),
+            Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbFielderManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbJudge.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbPitcher.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbCtrl.cpp"),
@@ -1628,11 +1628,11 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbRunner2D.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbJudgeSequence.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbSequenceRenzoku.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbSequenceUchiwake.cpp"),
+            Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbSequenceUchiwake.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbLytAreaHit.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbAreaHit2D.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbDrawManager.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbFielderSequence.cpp"),
+            Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbFielderSequence.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbRunnerManager.cpp"),
             Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbBatterManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbBatting2D.cpp"),
@@ -1732,7 +1732,12 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxObjManager.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxScene.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMain.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxBoxer.cpp"),
+            # Deferred inlining: the constructor and Reset of RPBoxBodyPart come
+            # late in the object but are inlined into the ones of RPBoxArm, and
+            # the weak destructors are in order only when the source is in
+            # natural order (constructor first).
+            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxBoxer.cpp",
+                   extra_cflags=["-inline deferred"]),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxField.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxSound3DActor.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxSoundActor.cpp"),

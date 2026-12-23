@@ -92,6 +92,15 @@ public:
      */
     void CalcSpeedSound();
     void Hide(bool fade);
+    /**
+     * @brief Bounces two balls off each other
+     */
+    void SetSide(int side);
+    void CollideBall(RPBsbBall* pOther);
+    /**
+     * @brief Plays the sound of a throw
+     */
+    void PlayThrowSound();
 
     // TODO: The other members are not known yet.
 
@@ -100,10 +109,12 @@ public:
     RPBsbBallPhysics* mpPhysics; // at 0x8
     bool unkC;                   // at 0xC
     bool mIsVisible;             // at 0xD
-    char UNK_0xE[0x14 - 0xE];
+    bool unkE;                   // at 0xE, a fielder dropped the ball
+    char UNK_0xF[0x14 - 0xF];
     f32 mRadius;                 // at 0x14
     nw4r::math::VEC3 mScale;     // at 0x18
-    char UNK_0x24[0x7C - 0x24];
+    char UNK_0x24[0x78 - 0x24];
+    f32 unk78;                   // at 0x78, timer
     RPBsbKCol::Result* mpHit;    // at 0x7C, last contact
     char UNK_0x80[0x94 - 0x80];
 };

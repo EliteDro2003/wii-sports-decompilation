@@ -377,7 +377,7 @@ public:
     LerpVec3 mBatAxis;      // at 0x498
     LerpF32 mBatAngle;      // at 0x4BC
     int mHistory[HISTORY_MAX];   // at 0x4D0
-    void* unk4DC;                // at 0x4DC
+    int unk4DC;                  // at 0x4DC, number in the batting order
     RPUtlVec3 mStandbyLookPos;   // at 0x4E0
     bool unk4EC;                 // at 0x4EC
 };

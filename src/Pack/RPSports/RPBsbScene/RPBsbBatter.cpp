@@ -312,7 +312,7 @@ RPBsbBatter::RPBsbBatter()
       mpPitcher(NULL),
       mHandRatio(0.0f),
       mPredictTimer(0.0f),
-      unk4DC(NULL) {
+      unk4DC(0) {
     mpBat = new RPBsbBat();
 
     mBatDir.x = 0.0f;
