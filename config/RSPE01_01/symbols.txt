@@ -2927,7 +2927,7 @@ capture__Q23EGG12LightTextureFb = .text:0x80092A7C; // type:function size:0xB4 s
 GetBinaryType__Q23EGG12LightTextureCFv = .text:0x80092B30; // type:function size:0x10 scope:global
 SetBinaryInner__Q23EGG12LightTextureFRCQ33EGG29IBinary<Q23EGG12LightTexture>3Bin = .text:0x80092B40; // type:function size:0x110 scope:global
 GetBinaryInner__Q23EGG12LightTextureCFPQ33EGG29IBinary<Q23EGG12LightTexture>3Bin = .text:0x80092C50; // type:function size:0xF8 scope:global
-GetVersion__Q23EGG12LightTextureCFv = .text:0x80092D48; // type:function size:0x8 scope:weak
+GetVersion__Q23EGG29IBinary<Q23EGG12LightTexture>CFv = .text:0x80092D48; // type:function size:0x8 scope:weak
 GetBinarySize__Q23EGG12LightTextureCFv = .text:0x80092D50; // type:function size:0x14 scope:weak
 @44@SetBinaryInner__Q23EGG12LightTextureFRCQ33EGG29IBinary<Q23EGG12LightTexture>3Bin = .text:0x80092D64; // type:function size:0x8 scope:global
 @44@GetBinaryInner__Q23EGG12LightTextureCFPQ33EGG29IBinary<Q23EGG12LightTexture>3Bin = .text:0x80092D6C; // type:function size:0x8 scope:global
@@ -2943,7 +2943,7 @@ drawAndCaptureTexture__Q23EGG19LightTextureManagerFPQ23EGG12LightManagerRCQ33EGG
 GetBinaryType__Q23EGG19LightTextureManagerCFv = .text:0x80093930; // type:function size:0x10 scope:global
 SetBinaryInner__Q23EGG19LightTextureManagerFRCQ33EGG36IBinary<Q23EGG19LightTextureManager>3Bin = .text:0x80093940; // type:function size:0xB4 scope:global
 GetBinaryInner__Q23EGG19LightTextureManagerCFPQ33EGG36IBinary<Q23EGG19LightTextureManager>3Bin = .text:0x800939F4; // type:function size:0x84 scope:global
-GetVersion__Q23EGG19LightTextureManagerCFv = .text:0x80093A78; // type:function size:0x8 scope:global
+GetVersion__Q23EGG36IBinary<Q23EGG19LightTextureManager>CFv = .text:0x80093A78; // type:function size:0x8 scope:weak
 SetBinary__Q23EGG29IBinary<Q23EGG12LightTexture>FPCv = .text:0x80093A80; // type:function size:0x12C scope:weak
 GetBinary__Q23EGG29IBinary<Q23EGG12LightTexture>CFPv = .text:0x80093BAC; // type:function size:0xE4 scope:weak
 GetBinarySize__Q23EGG19LightTextureManagerCFv = .text:0x80093C90; // type:function size:0x8 scope:weak

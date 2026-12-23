@@ -30,7 +30,9 @@ public:
         return sizeof(T::Bin);
     }; // at 0x14
 
-    virtual u8 GetVersion() const = 0; // at 0x18
+    virtual u8 GetVersion() const { // at 0x18
+        return 0;
+    }
 
     void SetBinary(const void* bin) DECOMP_DONT_INLINE;
 

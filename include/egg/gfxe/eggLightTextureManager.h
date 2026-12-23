@@ -33,8 +33,6 @@ public:
         return sizeof(Bin);
     }
 
-    virtual u8 GetVersion() const; // at 0x18
-
     u16 createTexture(const char* pName);
     u16 replaceModelTexture(int, ModelEx*) const;
     int getTextureIndex(const char* pName) const;
@@ -107,8 +105,6 @@ private:
         cFlag_5 = 1 << 5,
         cFlag_6 = 1 << 6,
     };
-
-    static const u8 VERSION = 0;
 
     static const int LIGHT_TEX_MAX = 32;
     static const int LIGHT_OBJ_MAX = 32;

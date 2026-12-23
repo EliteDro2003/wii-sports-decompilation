@@ -288,8 +288,4 @@ void LightTextureManager::GetBinaryInner(Bin* pBin) const {
     }
 }
 
-u8 LightTextureManager::GetVersion() const {
-    return VERSION;
-}
-
 } // namespace EGG
