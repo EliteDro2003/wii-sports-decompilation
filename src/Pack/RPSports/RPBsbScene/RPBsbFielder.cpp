@@ -806,8 +806,9 @@ void RPBsbFielder::CalcHeldBall(f32 ratio) {
         RPUtlVec3 pos;
         pos = RPUtlMath::MultVec(mGloveMtx, GetBallOffset());
         EGG::Matrix34f mtx = pPhysics->mMtx;
-        RPUtlVec3 cur;
-        CopyColumn(mtx, 3, &cur);
+        RPUtlVec3 cur(mtx._03, mtx._13, mtx._23);
+        // NOTE: The original computes this position and does not use it. Each
+        // component goes into another stack slot. Only the slots differ here.
         nw4r::math::VEC3 a, b, c;
         const RPUtlVec3& v = cur + (pos - cur) * ratio;
         a.x = v.x;
@@ -1048,6 +1049,8 @@ void RPBsbFielder::GetGloveBaseMtx(nw4r::math::MTX34* pOut) {
     SetColumn(pOut, 3, pos);
 }
 
+// NOTE: Two argument setups of the last Slerp come one instruction early.
+// Other ways to write the translation and the references did not change it.
 void RPBsbFielder::CalcGloveMtx(f32 step) {
     static f32 sGloveSpeed = 0.1f;
 
@@ -1075,9 +1078,10 @@ void RPBsbFielder::CalcGloveMtx(f32 step) {
     PSMTXConcat(cur, mtx1, cur);
 
     RPUtlVec3 trans(mGloveDist, 0.0f, 0.0f);
-    SetColumn(&mToMtx2, 3, trans);
+    EGG::Matrix34f& rTo = mToMtx2;
+    SetColumn(&rTo, 3, trans);
     EGG::Matrix34f mtx2;
-    Slerp(&mtx2, mFromMtx2, mToMtx2, mGloveRatio);
+    Slerp(&mtx2, mFromMtx2, rTo, mGloveRatio);
     PSMTXConcat(cur, mtx2, mGloveMtx);
 
     MirrorMtx(&mGloveMtx, 2);
