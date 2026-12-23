@@ -113,7 +113,7 @@ static inline void Normalize(nw4r::math::VEC3* pVec) {
     }
 }
 
-static inline void MoveGloveDist(RPBsbFielder* pFielder, f32 target,
+static inline void MoveGloveDist(RPBsbFielder* pFielder, const f32& target,
                                  f32 step) {
     pFielder->mGloveDist +=
         sGloveDistSpeed * step * (target - pFielder->mGloveDist);
@@ -409,8 +409,9 @@ void RPBsbFielderSequence::CalcReady() {
     static f32 sTimePitcher = 10.0f;
     static f32 sTimeCatcher = 30.0f;
 
+    RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
-    RPBsbBallPhysics* pPhysics = pFielder->mpBall->mpPhysics;
+    pPhysics = pFielder->mpBall->mpPhysics;
     f32 step = pFielder->unk118;
 
     // The original does not use the distance
@@ -492,16 +493,18 @@ void RPBsbFielderSequence::EnterChase() {
 }
 
 void RPBsbFielderSequence::CalcChase() {
+    RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
     f32 step = pFielder->unk118;
     pFielder->CheckBallPassed();
     bool isInfielder = pFielder->IsInfielder();
 
+    bool isLanded;
     RPBsbBall* pBall = pFielder->mpBall;
     RPBsbFielderManager* pManager = pFielder->mpManager;
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    pPhysics = pBall->mpPhysics;
     bool isPredictedLanded = pManager->IsPredictedLanded();
-    bool isLanded = pPhysics->unkAB;
+    isLanded = pPhysics->unkAB;
 
     RPUtlVec3 landingPos = pManager->GetLandingPos();
     RPUtlVec3 rollPos = pManager->GetRollPos();
@@ -670,7 +673,9 @@ void RPBsbFielderSequence::EnterDive() {
     Normalize(&side);
     side *= pFielder->mDiveSide == 1 ? 1.0f : -1.0f;
 
-    RPUtlVec3 up = side;
+    RPUtlVec3 up;
+    up.x = side.x;
+    up.z = side.z;
     up.y = sTilt;
     Normalize(&up);
     pFielder->SetTargetUp(up, sUpRatio);
@@ -768,14 +773,15 @@ void RPBsbFielderSequence::CalcCatch() {
     static f32 sPushScale = 0.5f;
     static f32 sDropTime = 2.0f;
 
+    RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
     RPBsbBall* pBall = pFielder->mpBall;
     f32 step = pFielder->unk118;
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    pPhysics = pBall->mpPhysics;
 
     RPUtlVec3 vel = pPhysics->GetVel();
-    f32 speed = Clamp(nw4r::math::VEC3Len(&vel) * sReachRate, sReachSpeedMin,
-                      sReachSpeedMax);
+    f32 speed = nw4r::math::VEC3Len(&vel);
+    speed = Clamp(speed * sReachRate, sReachSpeedMin, sReachSpeedMax);
 
     switch (mStep) {
     case 0:
@@ -1017,9 +1023,12 @@ void RPBsbFielderSequence::CalcThrow() {
     static f32 sPushScale = 0.8f;
 
     RPBsbFielder* pFielder = mpFielder;
-    RPBsbBall* pBall = pFielder->mpBall;
-    RPBsbFielderManager* pManager = pFielder->mpManager;
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    RPBsbBallPhysics* pPhysics;
+    RPBsbFielderManager* pManager;
+    RPBsbBall* pBall;
+    pBall = pFielder->mpBall;
+    pManager = pFielder->mpManager;
+    pPhysics = pBall->mpPhysics;
 
     RPUtlVec3 pos = pFielder->GetPos();
     RPUtlVec3 up(0.0f, 1.0f, 0.0f);
@@ -1175,7 +1184,7 @@ void RPBsbFielderSequence::CalcBaseRun() {
             mStep++;
         }
         break;
-    default:
+    case 3:
         break;
     }
 
@@ -1286,12 +1295,14 @@ void RPBsbFielderSequence::EnterCatcherWait() {
 }
 
 void RPBsbFielderSequence::CalcCatcherWait() {
+    RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
-    RPBsbBallPhysics* pPhysics = pFielder->mpBall->mpPhysics;
+    pPhysics = pFielder->mpBall->mpPhysics;
 
     RPUtlVec3 pos = pFielder->GetPos();
     RPUtlVec3 ballPos = pPhysics->GetPos();
-    RPUtlVec3 ballDir(ballPos.x, 0.0f, ballPos.z);
+    RPUtlVec3 ballDir = static_cast<const nw4r::math::VEC3&>(ballPos);
+    ballDir.y = 0.0f;
     RPUtlVec3 axis(1.0f, 0.0f, -1.0f);
     f32 step = pFielder->unk118;
 
@@ -1360,13 +1371,15 @@ void RPBsbFielderSequence::CalcCatcherCatch() {
     static f32 sHoldTime = 80.0f;
     static f32 sPullScale = 0.8f;
 
+    RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
     RPBsbBall* pBall = pFielder->mpBall;
     f32 step = pFielder->unk118;
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    pPhysics = pBall->mpPhysics;
 
     RPUtlVec3 vel = pPhysics->GetVel();
-    f32 speed = Clamp(nw4r::math::VEC3Len(&vel) * sReachRate, 0.25f, 0.5f);
+    f32 speed = nw4r::math::VEC3Len(&vel);
+    speed = Clamp(speed * sReachRate, 0.25f, 0.5f);
 
     switch (mStep) {
     case 0:
@@ -1417,9 +1430,10 @@ void RPBsbFielderSequence::CalcCatcherCatch() {
 void RPBsbFielderSequence::CalcVel(f32 step) {
     static f32 sTurn = 0.05f;
 
+    RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
     RPBsbBall* pBall = pFielder->mpBall;
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    pPhysics = pBall->mpPhysics;
 
     RPUtlVec3 glovePos;
     glovePos = GetGlovePos();
@@ -1441,11 +1455,13 @@ void RPBsbFielderSequence::CalcVel(f32 step) {
     }
 
     // Stops when another fielder will catch the ball
-    int owner = pFielder->mpManager->unkC;
+    RPBsbFielderManager* pManager = pFielder->mpManager;
     RPUtlVec3 zero(0.0f, 0.0f, 0.0f);
-    if (!pPhysics->unkAB && owner >= 0 && owner != pFielder->unk10C &&
-        !pBall->unkE) {
-        pFielder->unk164 = RPBsbLerp(pFielder->unk164, zero, 0.1f);
+    f32 ratio = 0.1f;
+    int owner = pManager->unkC;
+    if (!pPhysics->unkAB && owner >= 0 &&
+        owner != pFielder->unk10C && !pBall->unkE) {
+        pFielder->unk164 = RPBsbLerp(pFielder->unk164, zero, ratio);
     } else {
         pFielder->unk164 = vel;
     }
@@ -1500,8 +1516,10 @@ RPUtlVec3 RPBsbFielderSequence::GetDiveGloveDir() {
     RPBsbFielder* pFielder = mpFielder;
 
     if (pFielder->mIsLeftHanded) {
-        return pFielder->mDiveSide == 1 ? sGloveDirDive1 : sGloveDirDive0;
+        return static_cast<const nw4r::math::VEC3&>(
+            pFielder->mDiveSide == 1 ? sGloveDirDive1 : sGloveDirDive0);
     }
 
-    return pFielder->mDiveSide == 1 ? sGloveDirDive0 : sGloveDirDive1;
+    return static_cast<const nw4r::math::VEC3&>(
+        pFielder->mDiveSide == 1 ? sGloveDirDive0 : sGloveDirDive1);
 }
