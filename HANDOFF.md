@@ -24,7 +24,6 @@ How the rounds are run:
 - Each agent has its own worktree in `.sync/` (git-ignored), owns a set of units and checks them with `python tools/match.py unit <unit>`. The main session merges several branches into `t2/integrate`, runs one full build, compares the report with the last one, and only then moves `master` forward. No function may be lost.
 - The helpers are in `.sync/` on the main account and not in git: `env.sh`, `integrate.sh`, `land.sh`, `room.ps1` (waits when CPU or memory is short), `slot.py` (two heavy jobs at once), `merge_symbols.py`, `merge_configure.py`, `brief.md` (what each agent is told) and `notes.md` (all results, attempts and class maps).
 - `.sync/ocache.exe` is a compile cache for all worktrees. It skips every compile whose inputs did not change. `configure.py` uses it when `MWCC_WRAPPER` is set, which `.sync/env.sh` does. `OCACHE_OFF=1` turns it off.
-- **False "NOT SAFE" results.** `match.py unit` reads the objects of other linked units but does not rebuild them. After a merge they can be stale. Build the unit that the message names and check again. To do: let the tool refresh them itself.
 - **Power loss.** The PC lost power on 2026-12-23 at 09:48. Commits were intact, uncommitted files were filled with zeros. Commit after every function. If `.ninja_log` is damaged, ninja downloads its tools again; pass `--dtk`, `--objdiff`, `--sjiswrap` and `--compilers` to `configure.py` to prevent that.
 
 ## Goal

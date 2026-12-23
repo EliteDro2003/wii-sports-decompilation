@@ -50,6 +50,7 @@ It works by doing the linker's job for that one unit: drop what nothing refers t
 
 Options:
 
+- When a unit is not safe, the command rebuilds the outdated objects of all other linked units and checks again. A check reads those objects too, and old ones make a good unit look wrong. After a merge this takes one to two minutes, once.
 - `--no-build` checks the object as it is.
 - `--matching Pack/` also checks every unit under `Pack/` that is already linked from our source. Use it after a change to a shared header or a rename in `symbols.txt`.
 
