@@ -171,8 +171,8 @@ static BOOL OnShutdown(BOOL final, u32 event) {
             if (first) {
                 VISetRGBModeImm();
                 VIFlush();
-                first = FALSE;
                 count = retraceCount;
+                first = FALSE;
                 return FALSE;
             }
 
@@ -246,12 +246,19 @@ static inline BOOL WriteShadowRegs(void) {
     return FALSE;
 }
 
-static inline void CheckVsyncTiming(void) {
+static inline u32 GetCurrentVLine(void) {
     u32 h;
     u32 v;
 
+    GetDisplayPosition(&h, &v);
+    return v;
+}
+
+static inline void CheckVsyncTiming(void) {
+    u32 v;
+
     if (vsync_timing_test_flag) {
-        GetDisplayPosition(&h, &v);
+        v = GetCurrentVLine();
 
         if (v != 1 && v != CurrTiming->numLines / 2 + 1) {
             vsync_timing_err_cnt++;
@@ -774,7 +781,7 @@ static inline BOOL EnableDVDStop(BOOL enable) {
 }
 
 void VIInit(void) {
-    u32 dcr;
+    u16 dcr;
     u32 tvFormat;
 
     if (IsInitialized) {
