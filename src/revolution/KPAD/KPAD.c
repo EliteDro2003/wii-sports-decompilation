@@ -289,20 +289,23 @@ static void calc_pos_scale(KPADWork* pWork) {
     pWork->posScale = length / (x < y ? x : y);
 }
 
-void KPADSetSensorHeight(s32 chan, f32 level) {
-    KPADWork* pWork = &inside_kpads[chan];
-
+static void set_sensor_height(KPADWork* pWork, f32 level) {
     pWork->centerOrg.x = 0.0f;
     pWork->centerOrg.y = -level;
     calc_pos_scale(pWork);
 }
 
+void KPADSetSensorHeight(s32 chan, f32 level) {
+    KPADWork* pWork = &inside_kpads[chan];
+    set_sensor_height(pWork, level);
+}
+
 // Stripped from the game, but KPADInit inlines it. The name is a guess.
-void reset_sensor_height(s32 chan) {
+void reset_sensor_height(KPADWork* pWork) {
     if (WPADGetSensorBarPosition() == WPAD_SENSOR_BAR_TOP) {
-        KPADSetSensorHeight(chan, 0.2f);
+        set_sensor_height(pWork, 0.2f);
     } else {
-        KPADSetSensorHeight(chan, -0.2f);
+        set_sensor_height(pWork, -0.2f);
     }
 }
 
@@ -582,10 +585,10 @@ s8 select_2obj_first(KPADWork* pWork) {
             scale = 1.0f / sqrtf(x * x + y * y);
             x *= scale;
             y *= scale;
-            dist = pWork->distVV1 * scale;
 
             nrm.x = pWork->secNrmHori.x * x + pWork->secNrmHori.y * y;
             nrm.y = pWork->secNrmHori.y * x - pWork->secNrmHori.x * y;
+            dist = pWork->distVV1 * scale;
 
             if (dist <= pWork->distMin || dist >= kp_err_dist_max) {
                 continue;
@@ -1199,7 +1202,10 @@ void read_kpad_stick(KPADWork* pWork, KPADSample* pSample) {
 s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
     KPADWork* pWork = &inside_kpads[chan];
     KPADSample* pRaw;
-    KPADStatus* pStatus;
+    KPADSample* pRawB;
+    KPADStatus* pStatusB;
+    u32 countB;
+    KPADStatus *pStatus, *pEnd;
     KPADSample latest;
     BOOL enabled;
     s32 result = 0;
@@ -1245,13 +1251,15 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
     }
     pWork->ringCount = 0;
 
+    count = result;
+    pStatus = pSamples + count;
+
     index = pWork->ringIndex - result;
     if (index < 0) {
         index += KPAD_RING_BUFFER_SIZE;
     }
 
-    pStatus = pSamples + result - 1;
-    count = result;
+    pStatus--;
     while (--count != 0) {
         pStatus--;
         *(KPADSample*)pStatus = pWork->ring[index];
@@ -1268,7 +1276,7 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
         WPADAccGravityUnit fs = {1, 1, 1};
 
         WPADGetAccGravityUnit(chan, WPAD_ACC_GRAVITY_UNIT_CORE, &core);
-        if (core.x * core.z * core.y != 0) {
+        if (core.x * core.y * core.z != 0) {
             pWork->accScale.x = 1.0f / core.x;
             pWork->accScale.y = 1.0f / core.y;
             pWork->accScale.z = 1.0f / core.z;
@@ -1279,7 +1287,7 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
         }
 
         WPADGetAccGravityUnit(chan, WPAD_ACC_GRAVITY_UNIT_FS, &fs);
-        if (fs.x * fs.z * fs.y != 0) {
+        if (fs.x * fs.y * fs.z != 0) {
             pWork->fsAccScale.x = 1.0f / fs.x;
             pWork->fsAccScale.y = 1.0f / fs.y;
             pWork->fsAccScale.z = 1.0f / fs.z;
@@ -1290,27 +1298,28 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
         }
     }
 
-    clHold = coreHold = hold = KPAD_BUTTON_NONE;
+    hold = coreHold = clHold = KPAD_BUTTON_NONE;
     devType = WPAD_DEV_NOT_FOUND;
 
-    pStatus = pSamples + result - 1;
-    count = result;
+    pEnd = pSamples + result;
+    pStatusB = pEnd - 1;
+    countB = result;
     do {
-        pStatus--;
-        if (count > 1) {
-            pRaw = (KPADSample*)pStatus;
+        pStatusB--;
+        if (countB > 1) {
+            pRawB = (KPADSample*)pStatusB;
         } else {
-            pRaw = &latest;
+            pRawB = &latest;
         }
 
-        switch (pRaw->u.core.err) {
+        switch (pRawB->u.core.err) {
         case WPAD_ERR_OK: {
-            devType = pRaw->u.core.dev;
+            devType = pRawB->u.core.dev;
             if (devType == WPAD_DEV_FREESTYLE) {
-                coreHold = pRaw->u.core.button;
+                coreHold = pRawB->u.core.button;
                 clHold = 0;
             } else if (devType == WPAD_DEV_CLASSIC) {
-                clHold = pRaw->u.cl.clButton;
+                clHold = pRawB->u.cl.clButton;
                 coreHold = 0;
             } else {
                 clHold = 0;
@@ -1320,11 +1329,11 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
         // FALL THROUGH
         case WPAD_ERR_CORRUPTED:
         case WPAD_ERR_COMMUNICATION_ERROR: {
-            hold = pRaw->u.core.button;
+            hold = pRawB->u.core.button;
             break;
         }
         }
-    } while (--count != 0);
+    } while (--countB != 0);
 
     if (hold == KPAD_BUTTON_NONE) {
         do {
@@ -1341,24 +1350,22 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
         clHold = pWork->status.ex_status.cl.hold;
     }
 
-    hold = (hold & (KPAD_BUTTON_MASK & ~KPAD_BUTTON_FS_MASK)) |
-           (coreHold & KPAD_BUTTON_FS_MASK);
     last = pWork->status.hold & KPAD_BUTTON_MASK;
-    pWork->status.hold = hold;
-    pWork->status.trig = hold & (hold ^ last);
-    pWork->status.release = last & (hold ^ last);
+    pWork->status.hold = (hold & (KPAD_BUTTON_MASK & ~KPAD_BUTTON_FS_MASK)) |
+                         (coreHold & KPAD_BUTTON_FS_MASK);
+    pWork->status.trig = (pWork->status.hold ^ last) & pWork->status.hold;
+    pWork->status.release = (pWork->status.hold ^ last) & last;
 
     if (devType == WPAD_DEV_CLASSIC) {
-        hold = clHold & KPAD_BUTTON_MASK;
         last = pWork->status.ex_status.cl.hold & KPAD_BUTTON_MASK;
-        pWork->status.ex_status.cl.hold = hold;
-        pWork->status.ex_status.cl.trig = hold & (hold ^ last);
-        pWork->status.ex_status.cl.release = last & (hold ^ last);
+        pWork->status.ex_status.cl.hold = clHold & KPAD_BUTTON_MASK;
+        pWork->status.ex_status.cl.trig = (pWork->status.ex_status.cl.hold ^ last) & pWork->status.ex_status.cl.hold;
+        pWork->status.ex_status.cl.release = (pWork->status.ex_status.cl.hold ^ last) & last;
     }
 
     calc_button_repeat(pWork, devType, ringCount);
 
-    pStatus = pSamples + result - 1;
+    pStatus = pEnd - 1;
     count = result;
     do {
         pStatus--;
@@ -1405,9 +1412,22 @@ finish:
     return result;
 }
 
+// Stripped from the game, but KPADInit inlines it. The name is a guess.
+void reset_all(void) {
+    KPADWork* pWork = &inside_kpads[KPAD_MAX_CONTROLLERS - 1];
+    s32 i = KPAD_MAX_CONTROLLERS - 1;
+
+    do {
+        WPADControlMotor(i, WPAD_MOTOR_STOP);
+        pWork->needReset = TRUE;
+        pWork--;
+    } while (--i >= 0);
+}
+
 void KPADInit(void) {
     KPADWork* pWork;
-    s32 i, j;
+    s32 i;
+    u32 j;
 
     WPADInit();
     while (WPADGetStatus() != WPAD_LIB_STATUS_3) {
@@ -1444,24 +1464,19 @@ void KPADInit(void) {
         pWork->exRepeatTime = 0;
         pWork->exRepeatNext = KPAD_REPEAT_TIME_NEVER;
 
-        reset_sensor_height(i);
+        reset_sensor_height(pWork);
 
-        for (j = 0; j < KPAD_RING_BUFFER_SIZE; j++) {
+        j = 0;
+        do {
             pWork->ring[j].u.core.err = WPAD_ERR_NO_CONTROLLER;
-        }
+        } while (++j < KPAD_RING_BUFFER_SIZE);
 
         pWork++;
     } while (++i < KPAD_MAX_CONTROLLERS);
 
     KPADSetObjInterval(kp_obj_interval);
 
-    i = KPAD_MAX_CONTROLLERS - 1;
-    pWork = &inside_kpads[i];
-    do {
-        WPADControlMotor(i, WPAD_MOTOR_STOP);
-        pWork->needReset = TRUE;
-        pWork--;
-    } while (--i >= 0);
+    reset_all();
 
     OSRegisterVersion(__KPADVersion);
 }
