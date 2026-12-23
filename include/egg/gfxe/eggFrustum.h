@@ -143,6 +143,9 @@ public:
         return mCanvasMode;
     }
     void SetCanvasMode(CanvasMode canvasMode) {
+        // NOTE: The line number is unknown. Every caller passes a constant, so
+        // only the strings of this assert are left.
+        EGG_ASSERT(canvasMode < CANVAS_MAX);
         if (mCanvasMode != canvasMode) {
             mFlags |= FLAG_DIRTY;
             mCanvasMode = canvasMode;

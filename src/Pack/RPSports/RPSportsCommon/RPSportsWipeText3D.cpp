@@ -54,8 +54,6 @@ static const RPGrpModelResManager::Type
         RPGrpModelResManager::Type_ResAnmShp};
 
 static const u16 sFadeDuration[] = {30, 30};
-static const GXColor sWhite = {255, 255, 255, 255};
-static const u16 sNumberNum[RPSportsText3DNumber::EType_Max] = {3, 10};
 
 /******************************************************************************
  *
@@ -473,21 +471,6 @@ bool RPSportsWipeText3D::IsSceneEnd() {
 
 bool RPSportsWipeText3D::IsSceneCovered() {
     return mpScene->IsCovered();
-}
-
-inline void RPSportsWipeSlide::AttachViews(u8 viewL, u8 viewR) {
-    mViewNo[0] = viewL;
-    mViewNo[1] = viewR;
-
-    for (int i = 0; i < VIEW_MAX; i++) {
-        mpOldScreen[i] = RPGrpRenderer::GetCurrent()
-                             ->GetView((u8)mViewNo[i])
-                             ->AttachScreen(mpScreen[i]);
-
-        mpScreen[i]->SetFovy(mpOldScreen[i]->GetFovy());
-        mpScreen[i]->SetNearZ(mpOldScreen[i]->GetNearZ());
-        mpScreen[i]->SetFarZ(mpOldScreen[i]->GetFarZ());
-    }
 }
 
 void RPSportsWipeText3D::StartSlide(u8 targetNo, u8 viewL, u8 viewR) {
@@ -915,6 +898,22 @@ void RPSportsWipeSlide::Reset() {
     }
 }
 
+// NOTE: Always inlined. The linker strips this copy, but its constants stay.
+void RPSportsWipeSlide::AttachViews(u8 viewL, u8 viewR) {
+    mViewNo[0] = viewL;
+    mViewNo[1] = viewR;
+
+    for (int i = 0; i < VIEW_MAX; i++) {
+        mpOldScreen[i] = RPGrpRenderer::GetCurrent()
+                             ->GetView((u8)mViewNo[i])
+                             ->AttachScreen(mpScreen[i]);
+
+        mpScreen[i]->SetFovy(mpOldScreen[i]->GetFovy());
+        mpScreen[i]->SetNearZ(mpOldScreen[i]->GetNearZ());
+        mpScreen[i]->SetFarZ(mpOldScreen[i]->GetFarZ());
+    }
+}
+
 bool RPSportsWipeSlide::CalcPlay(int frame) {
     RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
 
@@ -1310,6 +1309,8 @@ void RPSportsText3D::CalcVisible() {
  * RPSportsText3DNumber
  *
  ******************************************************************************/
+static const u16 sNumberNum[RPSportsText3DNumber::EType_Max] = {3, 10};
+
 RPSportsText3DNumber::RPSportsText3DNumber(RPSportsWipeText3D* pParent,
                                            int type)
     : RPSportsText3DBase(pParent), mNumberType(type), mppModels(NULL) {

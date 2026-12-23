@@ -1,7 +1,7 @@
-#include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPGraphics/RPGrpModelResManager.h>
 #include <Pack/RPGraphics/RPGrpRenderer.h>
 #include <Pack/RPGraphics/RPGrpScreen.h>
+#include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysKokeshiGenInfo.h>
 #include <Pack/RPKernel/RPSysKokeshiIcon.h>
@@ -736,8 +736,10 @@ inline int RPSysLytNunchukCheck::PlayAnm(nw4r::lyt::Pane* pPane,
 
 /**
  * @brief Skips to the end of an animation
+ * @details Always inlined, but not marked inline: the constants show that the
+ * linker stripped a copy.
  */
-inline void RPSysLytNunchukCheck::PlayAnmEnd(nw4r::lyt::Pane* pPane,
+void RPSysLytNunchukCheck::PlayAnmEnd(nw4r::lyt::Pane* pPane,
                                              RPSysLytAnmObj* pAnm) {
     mpLayout->unbindAnmObj(pAnm);
     pAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
