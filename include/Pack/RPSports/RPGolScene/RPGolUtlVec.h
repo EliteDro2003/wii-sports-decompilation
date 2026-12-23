@@ -27,6 +27,13 @@ public:
 
 public:
     /**
+     * @brief Dot product of two 3D vectors
+     */
+    static f32 Dot(const RPGolVec3& rA, const RPGolVec3& rB) {
+        return nw4r::math::VEC3Dot(&rA, &rB);
+    }
+
+    /**
      * @brief Normalizes a 3D vector
      *
      * @return Old length, or zero if the vector was too short to normalize
