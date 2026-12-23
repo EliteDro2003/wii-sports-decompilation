@@ -70,7 +70,8 @@ typedef struct TRKPacket {
         } access;
 
         struct {
-            u8 mode;        // at 0x8
+            u8 mode; // at 0x8
+            u8 UNK_0x9[0xC - 0x9];
             u16 pathLength; // at 0xC
         } open;
 

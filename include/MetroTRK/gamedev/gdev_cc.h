@@ -18,6 +18,8 @@ int gdev_cc_pre_continue(void);
 int gdev_cc_post_stop(void);
 int gdev_cc_initinterrupts(void);
 
+void OutputData(const void* data, int n);
+
 #ifdef __cplusplus
 }
 #endif

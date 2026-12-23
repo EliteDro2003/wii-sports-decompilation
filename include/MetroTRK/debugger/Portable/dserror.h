@@ -5,10 +5,11 @@
 extern "C" {
 #endif
 
-// The names of kUnknownEndian and of the values after kInvalidMemory are guesses
+// The names of the values below 0x0100 and of the values after kInvalidMemory are guesses
 typedef enum {
     kNoError = 0x0000,
     kUnknownEndian = 0x0001,
+    kInvalidParameter = 0x0002,
     kMsgQueueFull = 0x0100,
     kMsgBufUnavailable = 0x0300,
     kMsgWriteOverflow = 0x0301,
