@@ -150,7 +150,7 @@ void RPTnsRacket::Calc(const nw4r::math::VEC3* pBasePos) {
 
     RPUtlModel::Calc();
 
-    const nw4r::math::MTX34* pMtx = GetModel()->GetWorldMtx(0);
+    const nw4r::math::MTX34* pMtx = GetModel()->GetWorldMtxPtr(0);
     RPUtlDirMath::FromMtx(&mpShadowModel->mPos, &mpShadowModel->mDir, *pMtx);
     mpShadowModel->Calc();
     RPUtlDirMath::FromMtx(&mpColorModel->mPos, &mpColorModel->mDir, *pMtx);

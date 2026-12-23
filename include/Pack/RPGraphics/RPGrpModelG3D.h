@@ -66,7 +66,7 @@ public:
     }
 
     virtual const nw4r::math::MTX34*
-    GetWorldMtx(u16 nodeIdx) const override { // at 0x40
+    GetWorldMtxPtr(u16 nodeIdx) const override { // at 0x40
         u32 idx = GetScnMdlSimple()->GetResMdl().GetResNode(nodeIdx).GetMtxID();
         return &GetScnMdlSimple()->GetWldMtxArray()[idx];
     }

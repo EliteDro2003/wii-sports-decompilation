@@ -62,7 +62,7 @@ public:
     }
 
     virtual const nw4r::math::MTX34*
-    GetWorldMtx(u16 /* nodeIdx */) const override { // at 0x40
+    GetWorldMtxPtr(u16 /* nodeIdx */) const override { // at 0x40
         return GetScnObj()->GetMtxPtr(nw4r::g3d::ScnObj::MTX_LOCAL);
     }
 #endif

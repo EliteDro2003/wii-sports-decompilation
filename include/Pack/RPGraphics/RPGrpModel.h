@@ -152,7 +152,7 @@ public:
     virtual void GetWorldMtx(u16 idx,
                              nw4r::math::MTX34* pMtx) const = 0; // at 0x3C
     virtual const nw4r::math::MTX34*
-    GetWorldMtx(u16 nodeIdx) const = 0;                              // at 0x40
+    GetWorldMtxPtr(u16 nodeIdx) const = 0;                              // at 0x40
     virtual nw4r::math::MTX34* ReferWorldMtx(u16 nodeIdx) const = 0; // at 0x44
 
     virtual void GetViewMtx(u16 idx,

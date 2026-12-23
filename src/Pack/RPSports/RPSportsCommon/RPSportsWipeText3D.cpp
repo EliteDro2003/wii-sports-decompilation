@@ -1011,9 +1011,9 @@ void RPSportsWipeSlide::CalcModel() {
     mpModel->Entry();
 
     const nw4r::math::MTX34* pTop =
-        mpModel->GetWorldMtx(mpModel->GetJointIndex("eff_top"));
+        mpModel->GetWorldMtxPtr(mpModel->GetJointIndex("eff_top"));
     const nw4r::math::MTX34* pUnder =
-        mpModel->GetWorldMtx(mpModel->GetJointIndex("eff_under"));
+        mpModel->GetWorldMtxPtr(mpModel->GetJointIndex("eff_under"));
 
     nw4r::math::VEC3 dir(pTop->_03 - pUnder->_03, pTop->_13 - pUnder->_13,
                          pTop->_23 - pUnder->_23);
@@ -1588,7 +1588,7 @@ void RPSportsText3DScore::Calc() {
                     int idx = k + (j * DIGIT_MAX + i * (2 * DIGIT_MAX));
                     pModel = mpDigit[i][j * DIGIT_MAX + k];
 
-                    pMtx = mpModel->GetWorldMtx(
+                    pMtx = mpModel->GetWorldMtxPtr(
                         mpModel->GetJointIndex(sScoreJointNames[idx]));
 
                     if (idx == effectIdx && 34.0f == mAnmFrame) {
