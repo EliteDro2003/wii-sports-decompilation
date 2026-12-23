@@ -4,7 +4,8 @@
  *  2026/12/23:
  *      - Add the functions of the old discovery database
  *      - Restore the old prototypes of the functions called by btu_hcif
- *      - Restore the old layout of the BTM control block, with the discovery database and without simple pairing
+ *      - Restore the old prototypes of btm_sec_l2cap_access_req and btm_sec_is_bonding
+      - Restore the old layout of the BTM control block, with the discovery database and without simple pairing
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -1253,9 +1254,16 @@ extern tBTM_SEC_DEV_REC  *btm_find_dev_by_handle (UINT16 handle);
 **********************************************
 */
 extern BOOLEAN btm_dev_support_switch (BD_ADDR bd_addr);
+#ifdef REVOLUTION
+extern tBTM_STATUS  btm_sec_l2cap_access_req (BD_ADDR bd_addr, UINT16 psm,
+                                       UINT16 handle, CONNECTION_TYPE conn_type,
+                                       tBTM_SEC_CALLBACK *p_callback);
+extern BOOLEAN btm_sec_is_bonding (UINT16 handle);
+#else
 extern tBTM_STATUS  btm_sec_l2cap_access_req (BD_ADDR bd_addr, UINT16 psm,
                                        UINT16 handle, CONNECTION_TYPE conn_type,
                                        tBTM_SEC_CALLBACK *p_callback, void *p_ref_data);
+#endif
 extern tBTM_STATUS  btm_sec_mx_access_request (BD_ADDR bd_addr, UINT16 psm, BOOLEAN is_originator,
                                         UINT32 mx_proto_id, UINT32 mx_chan_id,
                                         tBTM_SEC_CALLBACK *p_callback, void *p_ref_data);
