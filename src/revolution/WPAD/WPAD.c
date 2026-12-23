@@ -1052,22 +1052,15 @@ static void firmwareCheckCallback(s32 chan, s32 status) {
     WPADiSendGetContStat(&p->stdCmdQueue, NULL, NULL);
 }
 
-// NOTE: Not matching yet. r30 and r31 (the array address and the offset in it)
-// are swapped. Tried: declaration order, const locals, inline helpers, other
-// types for the index, one index for each loop, and pointers to the array. The
-// unsigned index is needed: an inline comparison with a u32 index and no casts
-// comes close too (10 lines). match.py permute found nothing better in 13,000
-// forms.
-// The original .bss is also 0x48 bytes longer, after _wpd. WPADiInitSub refers
-// to the whole section, so the linker keeps objects there that nobody uses.
 s32 WPADiRetrieveChannel(u8 devHandle) {
     BD_ADDR_PTR pAddr;
-    int i;
+    s32 i;
 
     pAddr = _WUDGetDevAddr(devHandle);
 
-    for (i = 0; (s16)i < WPAD_MAX_CONTROLLERS; i++) {
-        if (WUD_BDCMP(_scArray.active[(u32)i].addr, pAddr) != 0) {
+    for (i = 0; i < WPAD_MAX_CONTROLLERS; i++) {
+        if (WUD_BDCMP(_scArray.devices[WUD_MAX_DEV_ENTRY_FOR_STD + i].addr,
+                      pAddr) != 0) {
             continue;
         }
 
@@ -1085,7 +1078,7 @@ s32 WPADiRetrieveChannel(u8 devHandle) {
         }
 
         _chan_active_state[i] = TRUE;
-        WUD_BDCPY(&_scArray.regist[WUD_MAX_DEV_ENTRY_FOR_STD + i].addr, pAddr);
+        WUD_BDCPY(_scArray.devices[WUD_MAX_DEV_ENTRY_FOR_STD + i].addr, pAddr);
         _scFlush = TRUE;
 
         return i;
