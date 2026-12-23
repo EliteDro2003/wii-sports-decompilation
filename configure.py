@@ -326,6 +326,13 @@ cflags_runtime = [
     "-D_IEEE_LIBM",
 ]
 
+# Metrowerks C library flags. Unlike fdlibm, its functions have exception
+# tables (extab and extabindex) in the original.
+cflags_msl = [
+    *cflags_runtime,
+    "-Cpp_exceptions on",
+]
+
 # MetroTRK flags
 cflags_trk = [
     *cflags_base,
@@ -870,7 +877,7 @@ config.libs = [
             Object(Matching, "runtime/__mem.c"),
             Object(Matching, "runtime/__va_arg.c"),
             Object(Matching, "runtime/global_destructor_chain.c"),
-            Object(NonMatching, "runtime/NMWException.c"),
+            Object(NonMatching, "runtime/NMWException.c", extra_cflags=["-Cpp_exceptions on"]),
             Object(Matching, "runtime/ptmf.c"),
             Object(Matching, "runtime/runtime.c"),
             Object(Matching, "runtime/__init_cpp_exceptions.cpp"),
@@ -881,7 +888,7 @@ config.libs = [
     {
         "lib": "MSL_C",
         "mw_version": "GC/3.0a3",
-        "cflags": cflags_runtime,
+        "cflags": cflags_msl,
         "progress_category": "sdk",  # str | List[str]
         "objects": [
             Object(NonMatching, "MSL/alloc.c"),
@@ -915,6 +922,14 @@ config.libs = [
             Object(NonMatching, "MSL/math_sun.c"),
             Object(NonMatching, "MSL/math_float.c"),
             Object(NonMatching, "MSL/extras.c"),
+        ],
+    },
+    {
+        "lib": "MSL_C.fdlibm",
+        "mw_version": "GC/3.0a3",
+        "cflags": cflags_runtime,
+        "progress_category": "sdk",  # str | List[str]
+        "objects": [
             Object(Matching, "MSL/float.c"),
             Object(Matching, "MSL/e_acos.c"),
             Object(Matching, "MSL/e_asin.c"),
