@@ -51,6 +51,7 @@ static const char* parse_format(const char* format, ScanFormat* out) {
     int invert;
     int last;
     int i;
+    u8* set;
     ScanFormat f = {FALSE, FALSE, SIZE_NORMAL, 0, INT_MAX, {0}};
 
     c = *++s;
@@ -191,8 +192,8 @@ static const char* parse_format(const char* format, ScanFormat* out) {
             f.conversion = BAD_CONVERSION;
         }
 
-        for (i = 0; i < 32; i++) {
-            f.char_set[i] = 0xFF;
+        for (i = 32, set = f.char_set; i != 0; i--) {
+            *set++ = 0xFF;
         }
 
         // Every character except the white space
@@ -246,7 +247,7 @@ static const char* parse_format(const char* format, ScanFormat* out) {
         }
 
         if (invert) {
-            u8* set = f.char_set;
+            set = f.char_set;
 
             for (i = 32; i != 0; i--, set++) {
                 *set = ~*set;
