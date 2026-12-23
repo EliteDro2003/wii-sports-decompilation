@@ -255,7 +255,8 @@ void ShadowTexture::Draw(Screen* pScreen, bool alpha, bool clearEfb,
 
     u16 width = getWidth();
     u16 height = getHeight();
-    bool drawAlpha = ((alpha & sFlags) & cStaticFlag_DrawAlpha) ? true : false;
+    u16 flags = alpha & sFlags;
+    bool drawAlpha = (flags & cStaticFlag_DrawAlpha) ? true : false;
 
     if (SHORT_0x70 & cFlag_HalfSize) {
         width *= 2;
@@ -264,8 +265,8 @@ void ShadowTexture::Draw(Screen* pScreen, bool alpha, bool clearEfb,
 
     f32 far = 4.0f * m_radius;
 
-    s16 posX = pScreen->GetPosition().x;
     s16 posY = pScreen->GetPosition().y;
+    s16 posX = pScreen->GetPosition().x;
 
     Screen screen(posX, posY, width, height, pScreen->GetParent(),
                   Screen::CANVAS_CC);
@@ -368,8 +369,7 @@ void ShadowTexture::Draw(Screen* pScreen, bool alpha, bool clearEfb,
                                               {GX_CTF_R8, GX_CTF_R4}};
 
     disablePixModeSync();
-    capture(x, y, false,
-            CAPTURE_FORMATS[!drawAlpha][getFormat() != GX_TF_I8]);
+    capture(x, y, false, CAPTURE_FORMATS[drawAlpha ? 0 : 1][getFormat() == GX_TF_I8 ? 0 : 1]);
 
     SHORT_0x70 |= cFlag_Drawn;
 }
