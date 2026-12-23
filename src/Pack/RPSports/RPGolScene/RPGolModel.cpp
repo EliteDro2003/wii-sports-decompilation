@@ -61,7 +61,7 @@ void RPGolModel::Construct(RPGrpHandle handle, const char* pName, int group,
     SetupModel(group, scene);
 }
 
-void RPGolModel::Construct(const Placement* pPlacement, int /* unused */,
+void RPGolModel::Construct(Placement* pPlacement, int /* unused */,
                            RPGrpHandle handle, const char* pName, int group,
                            int scene, int view, u32 bufferOption,
                            u32 typeOption) {
@@ -71,18 +71,14 @@ void RPGolModel::Construct(const Placement* pPlacement, int /* unused */,
     SetupModel(group, scene);
 }
 
-// TODO: The stores to mpPos come after the loads from the placement here, and
-// before them in the original. Tried: loads through the parameter, a reference
-// and a non-const pointer, local copies, inline setters and member-wise copies.
-void RPGolModel::SetPlacementImpl(const Placement* pPlacement) {
+void RPGolModel::SetPlacementImpl(Placement* pPlacement) {
     mpPlacement = pPlacement;
-
-    *mpPos = mpPlacement->pos;
-    *mpDir = RPGolDir(mpPlacement->dirX, mpPlacement->dirY, mpPlacement->dirZ);
-    mScale = mpPlacement->scale;
+    *mpPos = pPlacement->pos;
+    *mpDir = RPGolDir(pPlacement->dirX, pPlacement->dirY, pPlacement->dirZ);
+    mScale = pPlacement->scale;
 }
 
-void RPGolModel::SetPlacement(const Placement* pPlacement) {
+void RPGolModel::SetPlacement(Placement* pPlacement) {
     SetPlacementImpl(pPlacement);
 }
 
