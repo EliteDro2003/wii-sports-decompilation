@@ -119,6 +119,12 @@ private:
                    nw4r::math::MTX34* pFill, nw4r::math::MTX34* pOver);
 
 public:
+    // NOTE: The clubs read these two as their lowest power.
+    static const f32 MIN_POWER_PT; //!< 0.1, putter
+    static const f32 MIN_POWER;    //!< 0.08, other clubs
+    static const f32 UNK_0_9;      // 0.9, used by RPGolSequenceStroke
+
+public:
     f32 mGauge;           // at 0x4
     f32 mSpeed;           // at 0x8
     f32 mPower;           // at 0xC
@@ -156,7 +162,7 @@ public:
     int mMaxSide;         // at 0x90
     int mStopCount;       // at 0x94
     f32 mSpeedDiff;       // at 0x98
-    RPGolRing<RPGolVec2> mAccels; // at 0x9C
+    RPGolRing<nw4r::math::VEC2> mAccels; // at 0x9C
     bool mIsLeft;         // at 0xA8
     f32 unkAC;            // at 0xAC
     f32 unkB0;            // at 0xB0
