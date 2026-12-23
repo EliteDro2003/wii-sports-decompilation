@@ -109,38 +109,7 @@ inline void SetAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3* pX,
     }
 }
 
-/**
- * @brief Members of RPBoxSandbagCollider
- * @details The original sets the members before the virtual table, so they are
- * in a base class. Its own table is not in the game.
- */
-class RPBoxSandbagColliderBase : public RPUtlCollider {
-public:
-    RPBoxSandbagColliderBase(RPUtlRigidCollider* pRigid, RPBoxSandbagBag* pBag,
-                             u8 no)
-        : mpRigid(pRigid), mpBag(pBag), mNo(no) {}
-
-protected:
-    RPUtlRigidCollider* mpRigid; // at 0x60
-    RPBoxSandbagBag* mpBag;      // at 0x64
-    u8 mNo;                      // at 0x68
-};
-
-/**
- * @brief Collision sphere of a sandbag
- */
-class RPBoxSandbagCollider : public RPBoxSandbagColliderBase {
-public:
-    RPBoxSandbagCollider(RPUtlRigidCollider* pRigid, RPBoxSandbagBag* pBag,
-                         u8 no)
-        : RPBoxSandbagColliderBase(pRigid, pBag, no) {}
-
-    virtual void VF_0xC();
-    virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                       f32 step);
-};
-
-void RPBoxSandbagCollider::OnHit(RPUtlCollider* pOther,
+void RPBoxSandbag::BagCollider::OnHit(RPUtlCollider* pOther,
                                  const RPUtlColliderHit* pHit, f32 step) {
     const RPBoxColliderInfo* pInfo =
         static_cast<RPBoxColliderInfo*>(pOther->GetUserData());
@@ -178,7 +147,7 @@ void RPBoxSandbagCollider::OnHit(RPUtlCollider* pOther,
     }
 }
 
-void RPBoxSandbagCollider::VF_0xC() {
+void RPBoxSandbag::BagCollider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Sandbag;
     pInfo->no = mpBag->mNo;
@@ -187,7 +156,7 @@ void RPBoxSandbagCollider::VF_0xC() {
     mpUserData = pInfo;
 }
 
-void RPBoxSandbagBag::GetTopPos(nw4r::math::VEC3* pPos) const {
+void RPBoxSandbag::Bag::GetTopPos(nw4r::math::VEC3* pPos) const {
     nw4r::math::MTX34 mtx;
     mpRigid->getMatrix(&mtx);
 
@@ -195,7 +164,7 @@ void RPBoxSandbagBag::GetTopPos(nw4r::math::VEC3* pPos) const {
     PSMTXMultVec(mtx, top, *pPos);
 }
 
-void RPBoxSandbagBag::GetTarget(nw4r::math::VEC3* pOffset,
+void RPBoxSandbag::Bag::GetTarget(nw4r::math::VEC3* pOffset,
                                 const nw4r::math::VEC3& rPos,
                                 const nw4r::math::VEC3& rDir) {
     // The distance starts at zero, so no sphere is ever nearer
@@ -227,7 +196,7 @@ void RPBoxSandbagBag::GetTarget(nw4r::math::VEC3* pOffset,
 
 // TODO: 23 instructions differ, only float registers and their load order. About
 // 30 forms tried.
-BOOL RPBoxSandbagBag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
+BOOL RPBoxSandbag::Bag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
                           f32 angRate) {
     if (mpParent->IsFinish()) {
         return FALSE;
@@ -284,7 +253,7 @@ BOOL RPBoxSandbagBag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
     return 0.0f == mLife;
 }
 
-void RPBoxSandbagBag::Start(const Arg& rArg) {
+void RPBoxSandbag::Bag::Start(const Arg& rArg) {
     mArg.waitFrame = rArg.waitFrame;
     mArg.downFrame = rArg.downFrame;
     mArg.x = rArg.x;
@@ -379,7 +348,7 @@ void RPBoxSandbagBag::Start(const Arg& rArg) {
     mChains[2].pos.z = mChains[1].pos.z + up.z * length;
 }
 
-void RPBoxSandbagBag::DrawShadow() {
+void RPBoxSandbag::Bag::DrawShadow() {
     nw4r::math::MTX34 mtx;
     f32 size = 80.0f;
     PSMTXScale(mtx, size, 1.0f, size);
@@ -405,7 +374,7 @@ static inline void AddScaled(nw4r::math::VEC3* pOut,
     pOut->z += pAdd->z * scale;
 }
 
-void RPBoxSandbagBag::CalcCollision() {
+void RPBoxSandbag::Bag::CalcCollision() {
     mpRigid->mForce.y += 0.1f * (-gRPBoxScale * mpRigid->mMass);
 
     if (IsHang()) {
@@ -514,7 +483,7 @@ void RPBoxSandbagBag::CalcCollision() {
     }
 }
 
-void RPBoxSandbagBag::EditWorldMtx(RPGrpModel* pModel) {
+void RPBoxSandbag::Bag::EditWorldMtx(RPGrpModel* pModel) {
     if ((mModel == EModel_Opaque &&
          pModel == mpModels[mArg.type][EModel_Opaque]) ||
         mModel == EModel_Alpha) {
@@ -565,7 +534,7 @@ void RPBoxSandbagBag::EditWorldMtx(RPGrpModel* pModel) {
     }
 }
 
-void RPBoxSandbagBag::Entry() {
+void RPBoxSandbag::Bag::Entry() {
     nw4r::math::MTX34 mtx;
     mpRigid->getMatrix(&mtx);
     mpRigid->UpdateSpheres(mtx);
@@ -593,7 +562,7 @@ void RPBoxSandbagBag::Entry() {
     mpShadow->AddModel(mpModels[mArg.type][mModel], 1.0f);
 }
 
-void RPBoxSandbagBag::Calc() {
+void RPBoxSandbag::Bag::Calc() {
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     f32 frame = mStateMgr.GetFrame();
 
@@ -651,7 +620,7 @@ void RPBoxSandbagBag::Calc() {
     mLastLife = mLife;
 }
 
-void RPBoxSandbagBag::LoadResource() {
+void RPBoxSandbag::Bag::LoadResource() {
     RPGrpHandle handle = RPGrpModelResManager::GetCurrent()->CreateData(
         RPGrpModelResManager::Type_ResFile,
         RPBoxScene::GetStageFile("G3D/box_sandbag.brres"));
@@ -674,7 +643,7 @@ void RPBoxSandbagBag::LoadResource() {
     }
 }
 
-RPBoxSandbagBag::RPBoxSandbagBag(RPBoxSandbag* pParent, u8 no)
+RPBoxSandbag::Bag::Bag(RPBoxSandbag* pParent, u8 no)
     : mNo(no), mpParent(pParent) {
     mpRigid = new RPUtlRigidCollider(SPHERE_MAX);
     mpRigid->CreateColliders<RPBoxSandbagCollider>(this);
@@ -735,7 +704,7 @@ void RPBoxSandbag::UserDraw() {
     }
 }
 
-inline void RPBoxSandbagBag::ApplyCollision() {
+inline void RPBoxSandbag::Bag::ApplyCollision() {
     nw4r::math::VEC3 push;
 
     if (mpRigid->CalcPush(&push)) {
@@ -763,7 +732,7 @@ void RPBoxSandbag::CollideBags() {
     }
 }
 
-inline void RPBoxSandbagBag::CollideBoxer(RPBoxBoxer* pBoxer) {
+inline void RPBoxSandbag::Bag::CollideBoxer(RPBoxBoxer* pBoxer) {
     RPBoxArm* pArm;
 
     for (int i = 0; i < 2; i++) {
@@ -816,11 +785,11 @@ void RPBoxSandbag::VF_0x20() {
 
 void RPBoxSandbag::VF_0x1C() {}
 
-inline f32 RPBoxSandbagBag::GetLifeRatio() const {
+inline f32 RPBoxSandbag::Bag::GetLifeRatio() const {
     return mLife / LIFE_MAX[mArg.type];
 }
 
-inline f32 RPBoxSandbagBag::GetLastLifeRatio() const {
+inline f32 RPBoxSandbag::Bag::GetLastLifeRatio() const {
     return mLastLife / LIFE_MAX[mArg.type];
 }
 
@@ -975,7 +944,7 @@ void RPBoxSandbag::VF_0x18() {
     }
 }
 
-inline void RPBoxSandbagBag::Reset() {
+inline void RPBoxSandbag::Bag::Reset() {
     mStateMgr.Reset(EState_Hide);
     mDamageRate = 1.0f;
     mLife = 1.0f;
