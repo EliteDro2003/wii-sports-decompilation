@@ -24,6 +24,8 @@ struct RPBoxLayoutArg {
     };
 
     RPBoxLayoutArg();
+    // Needed for the way that copies are made
+    ~RPBoxLayoutArg() {}
 
     int layout;       // at 0x0, see ELayout
     u8 command;       // at 0x4, meaning depends on the layout
