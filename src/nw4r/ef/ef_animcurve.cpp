@@ -170,8 +170,9 @@ static inline f32 CalcFrame(AnimCurveHeader* pHeader, u32 tick, u32 life,
     return frame;
 }
 
-static inline bool CalcFrameInt(AnimCurveHeader* pHeader, u32 tick,
-                                u32 life, u16* pFrame, u32* pLoop) {
+static inline bool CalcFrameInt(u8* pCmdList, u32 tick,
+                                u32 life, u16* pFrame, u32* pLoop, f32* pRaw) {
+    AnimCurveHeader* pHeader = reinterpret_cast<AnimCurveHeader*>(pCmdList);
     bool turned = false;
     int last;
 
@@ -223,7 +224,7 @@ static inline bool CalcFrameInt(AnimCurveHeader* pHeader, u32 tick,
             } else if (*pLoop % 2 == 0) {
                 *pFrame = tick - *pLoop * last;
             } else {
-                *pFrame = last * (*pLoop + 1) - tick;
+                *pFrame = last - (tick - *pLoop * last);
             }
         }
     } else {
@@ -279,6 +280,7 @@ static inline bool CalcFrameInt(AnimCurveHeader* pHeader, u32 tick,
         }
     }
 
+    *pRaw = *pFrame;
     return turned;
 }
 
@@ -349,9 +351,8 @@ static inline void FindKeySection(AnimCurveKey* pKeyTable, int stride,
     *pExact = FALSE;
 }
 
-static inline int FindKey(AnimCurveKey* pKeyTable, int stride,
+static inline int FindKey(AnimCurveKey* pKeyTable, u8* pKeys, int stride,
                           int frame, bool first) {
-    u8* pKeys = pKeyTable->datas;
     int hi = pKeyTable->count - 1;
     int lo = 0;
     int mid = hi / 2;
@@ -1192,7 +1193,8 @@ void AnimCurveExecuteTexture(u8* pCmdList, Particle* pParticle, u32 tick,
 
     u32 loop = 0;
     u16 frame;
-    CalcFrameInt(pHeader, tick, life, &frame, &loop);
+    f32 raw;
+    CalcFrameInt(pCmdList, tick, life, &frame, &loop, &raw);
 
     TextureData** ppTexture;
     int layer;
@@ -1222,7 +1224,7 @@ void AnimCurveExecuteTexture(u8* pCmdList, Particle* pParticle, u32 tick,
     }
 
     u8* pKeys = pKeyTable->datas;
-    int keyIdx = FindKey(pKeyTable, sizeof(AnimCurveTextureKey), frame, false);
+    int keyIdx = FindKey(pKeyTable, pKeys, sizeof(AnimCurveTextureKey), frame, false);
 
     AnimCurveTextureKey* pKey =
         reinterpret_cast<AnimCurveTextureKey*>(
@@ -1376,11 +1378,13 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
 
     u32 loop = 0;
     u16 frame;
-    bool turned = CalcFrameInt(pHeader, tick, life, &frame, &loop);
+    f32 raw;
+    bool turned = CalcFrameInt(pCmdList, tick, life, &frame, &loop, &raw);
 
     u32 nextLoop = 0;
     u16 nextFrame;
-    CalcFrameInt(pHeader, tick + 1, life, &nextFrame, &nextLoop);
+    f32 nextRaw;
+    CalcFrameInt(pCmdList, tick + 1, life, &nextFrame, &nextLoop, &nextRaw);
 
     AnimCurveChildKey* pKeys =
         reinterpret_cast<AnimCurveChildKey*>(pKeyTable->datas);
@@ -1396,7 +1400,7 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
 
         if (frame < nextFrame) {
             int idx =
-                FindKey(pKeyTable, sizeof(AnimCurveChildKey), frame, true);
+                FindKey(pKeyTable, reinterpret_cast<u8*>(pKeys), sizeof(AnimCurveChildKey), frame, true);
 
             for (AnimCurveChildKey* pKey = pKeys + idx; idx < pKeyTable->count;
                  pKey++, idx++) {
@@ -1412,7 +1416,7 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
             }
         } else {
             int idx =
-                FindKey(pKeyTable, sizeof(AnimCurveChildKey), frame, false);
+                FindKey(pKeyTable, reinterpret_cast<u8*>(pKeys), sizeof(AnimCurveChildKey), frame, false);
 
             for (AnimCurveChildKey* pKey = pKeys + idx; idx >= 0;
                  pKey--, idx--) {
@@ -1430,7 +1434,7 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
     } else if (pHeader->processFlag & AnimCurveHeader::PROC_FLAG_TURN) {
         if (loop % 2 == 0) {
             int idx =
-                FindKey(pKeyTable, sizeof(AnimCurveChildKey), frame, true);
+                FindKey(pKeyTable, reinterpret_cast<u8*>(pKeys), sizeof(AnimCurveChildKey), frame, true);
 
             for (AnimCurveChildKey* pKey = pKeys + idx; idx < pKeyTable->count;
                  pKey++, idx++) {
@@ -1446,7 +1450,7 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
             }
         } else {
             int idx =
-                FindKey(pKeyTable, sizeof(AnimCurveChildKey), frame, false);
+                FindKey(pKeyTable, reinterpret_cast<u8*>(pKeys), sizeof(AnimCurveChildKey), frame, false);
 
             for (AnimCurveChildKey* pKey = pKeys + idx; idx >= 0;
                  pKey--, idx--) {
@@ -1516,7 +1520,7 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
             }
         }
     } else {
-        int idx = FindKey(pKeyTable, sizeof(AnimCurveChildKey), frame, true);
+        int idx = FindKey(pKeyTable, reinterpret_cast<u8*>(pKeys), sizeof(AnimCurveChildKey), frame, true);
 
         for (AnimCurveChildKey* pKey = pKeys + idx; idx < pKeyTable->count;
              pKey++, idx++) {
