@@ -54,6 +54,9 @@ public:
     char unk29[0x84 - 0x29];
 };
 
+// TODO: Name this. An arm stores the number of the sandbag that it hit here.
+extern "C" u16 lbl_804BF978;
+
 //! @}
 
 #endif
