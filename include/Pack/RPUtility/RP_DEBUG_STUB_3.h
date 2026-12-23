@@ -30,8 +30,9 @@ public:
 
 public:
     RP_DEBUG_STUB_3() : mNextState(STATE_NONE) {
-        Clear();
-        mState = STATE_NONE;
+        mState = mLastState = mPrevState = STATE_NONE;
+        mFrame = mLastFrame = 0.0f;
+        mStep = 0;
     }
 
     virtual ~RP_DEBUG_STUB_3() {} // at 0x8
@@ -40,8 +41,8 @@ public:
      * @brief Forgets the past states and rewinds the timer
      */
     void Clear() {
-        mPrevState = mLastState = STATE_NONE;
-        mLastFrame = mFrame = 0.0f;
+        mLastState = mPrevState = STATE_NONE;
+        mFrame = mLastFrame = 0.0f;
         mStep = 0;
     }
 
@@ -76,7 +77,7 @@ public:
 
         if (mState != mLastState) {
             mPrevState = mLastState;
-            mLastFrame = mFrame = 0.0f;
+            mFrame = mLastFrame = 0.0f;
             mStep = 0;
         } else {
             mFrame += 1.0f;
