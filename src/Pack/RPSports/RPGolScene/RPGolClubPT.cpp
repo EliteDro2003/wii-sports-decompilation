@@ -2,6 +2,7 @@
 
 #include <Pack/RPSports/RPGolScene/RPGolMathTrig.h>
 #include <Pack/RPSports/RPGolScene/RPGolPlayerManager.h>
+#include <Pack/RPSports/RPGolScene/RPGolSwing.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlInline.h>
 
 #include <nw4r/ut.h>
@@ -10,8 +11,6 @@
 extern "C" {
 void fn_802AA6B0();
 f32 fn_8029683C(f32 x, f32 min, f32 max); // clamp
-
-extern const f32 lbl_804C4640; // 0.1, RPGolSwing
 }
 
 f32 RPGolClubPT::sPowerRates[ATTR_NUM];
@@ -66,47 +65,49 @@ f32 RPGolClubPT::VF_0x34() const {
     return 0.0f;
 }
 
-f32 RPGolClubPT::VF_0x14(f32 /* start */, f32 /* time */) {
+f32 RPGolClubPT::VF_0x14(f32 /* start */, f32 /* time */, u16 /* attr */) {
     return 0.0f;
 }
 
 f32 RPGolClubPT::ToShotPower(f32 power, u16 attr) {
     power *= sPowerRates[attr];
 
-    f32 mid = RPGolUtlInline::MapBias(0.42f, 0.15f, lbl_804C4640, 1.0f,
-                                      lbl_804C4640, 1.0f);
+    f32 mid = RPGolUtlInline::MapBias(0.42f, 0.15f, RPGolSwing::MIN_POWER_PT,
+                                      1.0f, RPGolSwing::MIN_POWER_PT, 1.0f);
 
     f32 shot;
     if (power > 0.15f) {
-        shot = RPGolUtlInline::MapBias(0.42f, power, lbl_804C4640, 1.0f,
-                                       lbl_804C4640, 1.0f);
+        shot = RPGolUtlInline::MapBias(0.42f, power, RPGolSwing::MIN_POWER_PT,
+                                       1.0f, RPGolSwing::MIN_POWER_PT, 1.0f);
     } else {
-        shot = RPGolUtlInline::MapBias(UNK_0_2, power, lbl_804C4640, 0.15f,
-                                       lbl_804C4640, mid);
+        shot = RPGolUtlInline::MapBias(UNK_0_2, power, RPGolSwing::MIN_POWER_PT,
+                                       0.15f, RPGolSwing::MIN_POWER_PT, mid);
     }
 
     if (attr == 2) {
-        return fn_8029683C(shot, lbl_804C4640, 1.0f);
+        return fn_8029683C(shot, RPGolSwing::MIN_POWER_PT, 1.0f);
     }
 
     if (attr == 3) {
-        return fn_8029683C(shot, lbl_804C4640, 1.0f);
+        return fn_8029683C(shot, RPGolSwing::MIN_POWER_PT, 1.0f);
     }
 
-    return nw4r::ut::Max(shot, lbl_804C4640);
+    return nw4r::ut::Max(shot, RPGolSwing::MIN_POWER_PT);
 }
 
 f32 RPGolClubPT::ToSwingPower(f32 power, u16 attr) {
-    f32 mid = RPGolUtlInline::MapBias(0.42f, 0.15f, lbl_804C4640, 1.0f,
-                                      lbl_804C4640, 1.0f);
+    f32 mid = RPGolUtlInline::MapBias(0.42f, 0.15f, RPGolSwing::MIN_POWER_PT,
+                                      1.0f, RPGolSwing::MIN_POWER_PT, 1.0f);
 
     f32 swing;
     if (power > mid) {
-        swing = RPGolUtlInline::MapBiasInv(0.42f, power, lbl_804C4640, 1.0f,
-                                           lbl_804C4640, 1.0f);
+        swing = RPGolUtlInline::MapBiasInv(0.42f, power,
+                                           RPGolSwing::MIN_POWER_PT, 1.0f,
+                                           RPGolSwing::MIN_POWER_PT, 1.0f);
     } else {
-        swing = RPGolUtlInline::MapBiasInv(UNK_0_2, power, lbl_804C4640, mid,
-                                           lbl_804C4640, 0.15f);
+        swing = RPGolUtlInline::MapBiasInv(UNK_0_2, power,
+                                           RPGolSwing::MIN_POWER_PT, mid,
+                                           RPGolSwing::MIN_POWER_PT, 0.15f);
     }
 
     return swing / sPowerRates[attr];

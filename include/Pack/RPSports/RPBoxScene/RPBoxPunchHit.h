@@ -35,7 +35,7 @@ struct RPBoxPunchHit {
  * @brief Owner of a collider, see RPUtlCollider::mpUserData
  */
 struct RPBoxColliderInfo {
-    enum EKind { EKind_Arm, EKind_Body, EKind_Sandbag };
+    enum EKind { EKind_Arm, EKind_Body, EKind_Sandbag, EKind_Ball };
 
     int kind;    // at 0x0
     u16 no;      // at 0x4

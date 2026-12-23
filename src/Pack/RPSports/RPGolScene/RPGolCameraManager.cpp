@@ -11,13 +11,11 @@
 #include <Pack/RPSports/RPGolScene/RPGolCameraStatic.h>
 #include <Pack/RPSports/RPGolScene/RPGolCameraTilt.h>
 #include <Pack/RPSports/RPGolScene/RPGolCameraZoom.h>
+#include <Pack/RPSports/RPGolScene/RPGolCup.h>
 #include <Pack/RPSports/RPGolScene/RPGolDrawManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolFieldManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolKColManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolPlayerManager.h>
-
-// TODO: from RPGolCup. Name is not known.
-extern "C" f32 fn_802B7448(); // radius of the cup
 
 RPGolCameraManager* RPGolCameraManager::spInstance;
 
@@ -133,14 +131,14 @@ void RPGolCameraManager::Calc() {
     RPGolPlayer* pPlayer =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
 
-    if (IsFollowing() && IsFarXZ(rPos, rPinPos, fn_802B7448()) &&
+    if (IsFollowing() && IsFarXZ(rPos, rPinPos, RPGolCup::fn_802B7448()) &&
         IsNearXZ(rPos, rPinPos, 5.0f) &&
         IsFarXZ(pPlayer->mBallPos, rPinPos, 10.0f) && pBall->mSpeed < 0.05f) {
         RPGolCameraBase::EnableShake();
     }
 
     if (pBall->IsPredicted() && pBall->IsEndInCup() && rPos.y < rPinPos.y &&
-        IsNearXZ(rPos, rPinPos, fn_802B7448()) && IsFollowing()) {
+        IsNearXZ(rPos, rPinPos, RPGolCup::fn_802B7448()) && IsFollowing()) {
         RPGolCameraBase::StartShake(0.18f, 0.2f, 0.4f, 1.5f * NW4R_MATH_PI);
     } else if (pBall->mAttr == RPGolKColManager::EAttribute_CupSide) {
         mShakeTimer++;
