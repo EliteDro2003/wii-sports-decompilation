@@ -8,6 +8,7 @@
  *      - Allow MAX_BD_CONNECTIONS to be set
  *      - Send HCI packets with bte_hcisu_send
  *      - Restore the old limits of the BTM
+      - Restore the old limits of L2CAP
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -65,6 +66,11 @@
 #define BTM_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_NONE
 #define BTM_AUTOMATIC_HCI_RESET TRUE
 #define L2CAP_NON_FLUSHABLE_PB_INCLUDED FALSE
+#define L2CAP_INITIAL_TRACE_LEVEL BT_TRACE_LEVEL_NONE
+#define L2CAP_ROUND_ROBIN_CHANNEL_SERVICE FALSE
+#define L2CAP_NUM_FIXED_CHNLS 0
+#define L2CAP_LINK_INACTIVITY_TOUT 2
+#define MAX_L2CAP_CLIENTS 8
 #define BTM_INQ_DB_SIZE 12
 #define BTM_MAX_SCO_LINKS 3
 #define BTM_SEC_MAX_DEVICE_RECORDS 16
