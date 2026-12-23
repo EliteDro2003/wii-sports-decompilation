@@ -48,10 +48,10 @@ public:
     }
 
     /**
-     * @brief Sets the state without a change on the next Calc
+     * @brief Leaves the state without a change on the next Calc
      */
-    void SetState(T state) {
-        mState = mNextState = state;
+    void Stop() {
+        mState = mNextState = static_cast<T>(STATE_NONE);
     }
 
     /**
