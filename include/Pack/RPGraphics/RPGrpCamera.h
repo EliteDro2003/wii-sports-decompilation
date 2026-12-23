@@ -189,8 +189,21 @@ public:
         mRotation.y = y;
         mRotation.z = z;
     }
+    void SetRotation(const nw4r::math::VEC3& rRotation) {
+        mRotation = rRotation;
+    }
     void SetDistance(f32 distance) {
         mDistance = distance;
+    }
+    void SetPosition(f32 x, f32 y, f32 z) {
+        mPosition.x = x;
+        mPosition.y = y;
+        mPosition.z = z;
+    }
+    void SetTarget(f32 x, f32 y, f32 z) {
+        mTarget.x = x;
+        mTarget.y = y;
+        mTarget.z = z;
     }
 
     /**
@@ -229,6 +242,9 @@ public:
     }
     const nw4r::math::VEC3& GetUp() const {
         return mUp;
+    }
+    const nw4r::math::VEC3& GetRotation() const {
+        return mRotation;
     }
     const nw4r::math::VEC3& GetForward() const {
         return mForward;
