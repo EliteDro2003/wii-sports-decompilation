@@ -6,6 +6,8 @@
  *      - Remove the transmit complete callback from tL2CAP_APPL_INFO
  *      - Restore old layout of tL2CAP_CFG_INFO
  *      - Restore the old result of L2CA_Register
+ *  2026/12/23:
+ *      - Add a prototype for L2CA_RegisterCompression
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -664,6 +666,19 @@ L2C_API extern UINT16   L2CA_FlushChannel (UINT16 lcid, UINT16 num_to_flush);
 **
 *******************************************************************************/
 L2C_API extern BOOLEAN L2CA_SetAclPriority (BD_ADDR bd_addr, UINT8 priority);
+
+#ifdef REVOLUTION
+/* Asks the application for compression memory. DM uses the first parameter and the
+** last two, the others are only passed. The names and the types of the parameters
+** in the middle are guesses.
+*/
+typedef BOOLEAN (tL2CA_COMPRESS_MEM_CB) (BD_ADDR bd_addr, UINT32 unk1, UINT32 unk2, UINT32 unk3,
+                                         UINT32 unk4, UINT32 unk5, UINT32 unk6,
+                                         UINT8 **memory_p, UINT32 *memory_size);
+
+/* The function is empty. The second parameter is always 0, its type is a guess. */
+L2C_API extern void L2CA_RegisterCompression (tL2CA_COMPRESS_MEM_CB *p_cback, void *p_unk);
+#endif
 
 /*******************************************************************************
 **
