@@ -239,8 +239,8 @@ inline void RPBsbCamera::SineCurve::Advance() {
 }
 
 inline f32 RPBsbCamera::SineCurve::Get() const {
-    return (nw4r::math::SinRad(ratio * (to - from) + from) - sinFrom) /
-           (sinTo - sinFrom);
+    f32 angle = Lerp(from, to, ratio);
+    return (nw4r::math::SinRad(angle) - sinFrom) / (sinTo - sinFrom);
 }
 
 inline void RPBsbCamera::SetData(const RPBsbCameraData& rData) {
@@ -591,14 +591,15 @@ void RPBsbCamera::CalcState2() {
         pos.y = mRiseRate * (height - pos.y) + pos.y;
 
         f32 heightScale = 1.0f;
-        if (ballPos.y <= FLY_HEIGHT_0) {
+        f32 height2 = ballPos.y;
+        if (height2 <= FLY_HEIGHT_0) {
             heightScale = FLY_FOVY_MIN;
-        } else if (ballPos.y <= FLY_HEIGHT_1) {
-            f32 t = (ballPos.y - FLY_HEIGHT_0) / (FLY_HEIGHT_1 - FLY_HEIGHT_0);
+        } else if (height2 <= FLY_HEIGHT_1) {
+            f32 t = (height2 - FLY_HEIGHT_0) / (FLY_HEIGHT_1 - FLY_HEIGHT_0);
             heightScale = (heightScale - FLY_FOVY_MIN) * t + FLY_FOVY_MIN;
-        } else if (ballPos.y > FLY_HEIGHT_3) {
+        } else if (height2 > FLY_HEIGHT_3) {
             heightScale = FLY_FOVY_MAX;
-        } else if (ballPos.y > FLY_HEIGHT_2) {
+        } else if (height2 > FLY_HEIGHT_2) {
             // The original uses the scale here instead of the height
             f32 t = (heightScale - FLY_HEIGHT_2) / (FLY_HEIGHT_3 - FLY_HEIGHT_2);
             heightScale = (FLY_FOVY_MAX - heightScale) * t + heightScale;
@@ -878,7 +879,7 @@ void RPBsbCamera::CalcState6() {
 
         target = RPBsbLerp(mFaceTargetFrom, mTargetTo, ratio);
         pos = RPBsbLerp(mFacePosFrom, mPosTo, ratio);
-        fovy = zoom * (mFovyTo - mFovyFrom) + mFovyFrom;
+        fovy = Lerp(mFovyFrom, mFovyTo, zoom);
         mTimer += FRAME_STEP;
 
         if (mTimer > FACE_LOOK_FRAME) {
