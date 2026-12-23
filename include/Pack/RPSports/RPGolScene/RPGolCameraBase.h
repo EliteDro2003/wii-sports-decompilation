@@ -9,6 +9,7 @@
 //! @{
 
 // Forward declarations
+class RPGolModel;
 class RPGrpCamera;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
@@ -58,7 +59,7 @@ public:
     RPGolCameraBase();
     virtual ~RPGolCameraBase(); // at 0x8
 
-    virtual f32 VF_0xC(); // at 0xC, 200
+    virtual f32 VF_0xC(const RPGolModel* pModel); // at 0xC, 200
     virtual void Reset(); // at 0x10
     /**
      * @brief Starts the camera from its default view

@@ -53,7 +53,7 @@ inline void RPGolModel::SetupModel(int group, int scene) {
 
 void RPGolModel::Construct(RPGrpHandle handle, const char* pName, int group,
                            int scene, int view, u32 bufferOption,
-                           u32 typeOption) {
+                           u32 typeOption, int /* unused */) {
     mpModel =
         RPGrpModel::Construct(handle, pName, view, typeOption, bufferOption);
     SetupModel(group, scene);

@@ -32,9 +32,29 @@ struct RPGolVec3 : public nw4r::math::VEC3 {
     RPGolVec3(const nw4r::math::VEC3& rVec) : nw4r::math::VEC3(rVec) {}
     ~RPGolVec3() {}
 
+    void Set(f32 fx, f32 fy, f32 fz) {
+        x = fx;
+        y = fy;
+        z = fz;
+    }
+
+    /**
+     * @brief Moves the point along a direction
+     */
+    void AddScaled(const RPGolVec3& rDir, f32 dist) {
+        x += rDir.x * dist;
+        y += rDir.y * dist;
+        z += rDir.z * dist;
+    }
+
     RPGolVec3 operator-(const RPGolVec3& rRhs) const {
         RPGolVec3 out;
         nw4r::math::VEC3Sub(&out, this, &rRhs);
+        return out;
+    }
+    RPGolVec3 operator*(f32 scale) const {
+        RPGolVec3 out;
+        nw4r::math::VEC3Scale(&out, this, scale);
         return out;
     }
 };
@@ -48,6 +68,18 @@ struct RPGolDir {
     RPGolDir(const RPGolVec3& rX, const RPGolVec3& rY, const RPGolVec3& rZ)
         : x(rX), y(rY), z(rZ) {}
     ~RPGolDir() {}
+
+    void SetIdentity() {
+        x.x = 1.0f;
+        x.y = 0.0f;
+        x.z = 0.0f;
+        y.x = 0.0f;
+        y.y = 1.0f;
+        y.z = 0.0f;
+        z.x = 0.0f;
+        z.y = 0.0f;
+        z.z = 1.0f;
+    }
 
     RPGolVec3 x; // at 0x0
     RPGolVec3 y; // at 0xC
