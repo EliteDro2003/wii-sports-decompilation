@@ -100,9 +100,7 @@ public:
      * @param attrMask Attributes to test
      * @param testCup Whether to test the hole in the green
      */
-    BOOL TestSphere(const RPGolVec3& rPos, BOOL collect, u32 attrMask,
-                    f32* pDepth, RPGolVec3* pNormal, u16* pAttr, BOOL testCup,
-                    f32 radius);
+BOOL TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect, u32 attrMask, f32* pDepth, RPGolVec3* pNormal, u16* pAttr, BOOL testCup);
 
     /**
      * @brief Makes a hole in the current prism

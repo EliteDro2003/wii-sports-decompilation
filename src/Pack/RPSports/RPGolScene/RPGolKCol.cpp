@@ -47,33 +47,26 @@ void RPGolKCol::Init(RPGolKclHeader* pFile) {
 
 void RPGolKCol::MakeOutline(RPGolKclPrism* pPrism,
                             RPGolKclOutline* pOutline) {
-    const RPGolVec3& rVertex = mKcl.pPositions[pPrism->posIndex];
     const RPGolVec3& rFace = mKcl.pNormals[pPrism->faceIndex];
     const RPGolVec3& rEdge0 = mKcl.pNormals[pPrism->edge0];
     const RPGolVec3& rEdge1 = mKcl.pNormals[pPrism->edge1];
     const RPGolVec3& rEdge2 = mKcl.pNormals[pPrism->edge2];
+    const RPGolVec3& rVertex = mKcl.pPositions[pPrism->posIndex];
 
     RPGolVec3 a = GetCorner(rVertex, rFace, rEdge2, rEdge0, pPrism->height);
     RPGolVec3 b = GetCorner(rVertex, rFace, rEdge2, rEdge1, pPrism->height);
-    a.y = rVertex.y;
-    b.y = rVertex.y;
+    b.y = a.y = rVertex.y;
 
+    pOutline->edge0.Set(a.x - rVertex.x, a.z - rVertex.z);
+    pOutline->edge1.Set(b.x - rVertex.x, b.z - rVertex.z);
+    pOutline->edge2.Set(b.x - a.x, b.z - a.z);
     f32 tmp;
-
-    pOutline->edge0.x = a.x - rVertex.x;
-    pOutline->edge0.y = a.z - rVertex.z;
     tmp = pOutline->edge0.x;
     pOutline->edge0.x = pOutline->edge0.y;
     pOutline->edge0.y = -tmp;
-
-    pOutline->edge1.x = b.x - rVertex.x;
-    pOutline->edge1.y = b.z - rVertex.z;
     tmp = pOutline->edge1.x;
     pOutline->edge1.x = -pOutline->edge1.y;
     pOutline->edge1.y = tmp;
-
-    pOutline->edge2.x = b.x - a.x;
-    pOutline->edge2.y = b.z - a.z;
     tmp = pOutline->edge2.x;
     pOutline->edge2.x = pOutline->edge2.y;
     pOutline->edge2.y = -tmp;
@@ -276,9 +269,10 @@ u16 RPGolKCol::NextAttribute() {
     return 0;
 }
 
-BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, BOOL collect, u32 attrMask,
-                           f32* pDepth, RPGolVec3* pNormal, u16* pAttr,
-                           BOOL testCup, f32 radius) {
+static inline f32 SumLenSq(const RPGolVec3& rA, f32 a, const RPGolVec3& rB, f32 b) { RPGolVec3 v = rA * a + rB * b; return v.LenSq(); }
+BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
+                           u32 attrMask, f32* pDepth, RPGolVec3* pNormal,
+                           u16* pAttr, BOOL testCup) {
     BOOL exact = !collect;
     BOOL skipKnown = FALSE;
     if (collect && mpBufferEnd != mBuffer) {
@@ -438,17 +432,17 @@ BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, BOOL collect, u32 attrMask,
 
     corner01:
         t = (c * dist1 - dist0) / (c * c - 1.0f);
-        lenSq = (rEdge0 * t + rEdge1 * (dist1 - t * c)).LenSq();
+        lenSq = SumLenSq(rEdge0, t, rEdge1, dist1 - t * c);
         goto corner;
 
     corner12:
         t = (c * dist2 - dist1) / (c * c - 1.0f);
-        lenSq = (rEdge1 * t + rEdge2 * (dist2 - t * c)).LenSq();
+        lenSq = SumLenSq(rEdge1, t, rEdge2, dist2 - t * c);
         goto corner;
 
     corner20:
         t = (c * dist0 - dist2) / (c * c - 1.0f);
-        lenSq = (rEdge2 * t + rEdge0 * (dist0 - t * c)).LenSq();
+        lenSq = SumLenSq(rEdge2, t, rEdge0, dist0 - t * c);
 
     corner:
         if (lenSq < 0.0f) {
@@ -651,15 +645,14 @@ void RPGolKCol::Start(const RPGolVec3& rPos, f32 radius) {
 
 BOOL RPGolKCol::Next(f32* pDepth, RPGolVec3* pNormal, u16* pAttr,
                      BOOL testCup) {
-    return TestSphere(mPos, FALSE, 0xFFFFFFFF, pDepth, pNormal, pAttr, testCup,
-                      mRadius);
+    return TestSphere(mPos, mRadius, FALSE, 0xFFFFFFFF, pDepth, pNormal, pAttr,
+                      testCup);
 }
 
 void RPGolKCol::CollectList(u16* pList) {
     mpList = pList;
 
-    while (TestSphere(mSearchPos, TRUE, mSearchMask, NULL, NULL, NULL, FALSE,
-                      mSearchRadius)) {
+    while (TestSphere(mSearchPos, mSearchRadius, TRUE, mSearchMask, NULL, NULL, NULL, FALSE)) {
         *mpBufferEnd++ = *mpList;
         if (mpBufferEnd >= mBuffer + LIST_MAX) {
             mpBufferEnd--;
@@ -846,6 +839,7 @@ void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
 void RPGolKCol::CollectColumnList(u16* pList) {
     f32 radius = mSearchRadius;
     f32 radiusSq = radius * radius;
+    const RPGolVec2& rPos = mSearchColumn;
 
     while (*++pList != 0) {
         const RPGolKclOutline* pOutline = &mpOutlines[*pList];
@@ -858,7 +852,7 @@ void RPGolKCol::CollectColumnList(u16* pList) {
         edge2 = pOutline->edge2;
 
         RPGolVec2 d;
-        RPGolMath::SubXZ(&d, mKcl.pPositions[pPrism->posIndex], mSearchColumn);
+        RPGolMath::SubXZ(&d, mKcl.pPositions[pPrism->posIndex], rPos);
 
         f32 dist0 = d.Dot(edge0);
         if (dist0 >= radius) {
@@ -943,6 +937,7 @@ void RPGolKCol::CollectColumnList(u16* pList) {
 
     {
         f32 t;
+        f32 lenSq;
 
     corner01:
         if (radiusSq <= d.LenSq()) {
@@ -952,14 +947,16 @@ void RPGolKCol::CollectColumnList(u16* pList) {
 
     corner12:
         t = (c * dist2 - dist1) / (c * c - 1.0f);
-        if (radiusSq <= (edge1 * t + edge2 * (dist2 - t * c)).LenSq()) {
+        lenSq = (edge1 * t + edge2 * (dist2 - t * c)).LenSq();
+        if (radiusSq <= lenSq) {
             continue;
         }
         goto add;
 
     corner20:
         t = (c * dist0 - dist2) / (c * c - 1.0f);
-        if (radiusSq <= (edge2 * t + edge0 * (dist0 - t * c)).LenSq()) {
+        lenSq = (edge2 * t + edge0 * (dist0 - t * c)).LenSq();
+        if (radiusSq <= lenSq) {
             continue;
         }
     }
@@ -1000,11 +997,11 @@ RPGolVec3 RPGolKCol::GetCorner(const RPGolVec3& rVertex, const RPGolVec3& rFace,
 // NOTE: This most likely drew the current prism in the debug build
 void RPGolKCol::fn_802A4194() {
     RPGolKclPrism* pPrism = &mKcl.pPrisms[*mpList];
-    const RPGolVec3& rVertex = mKcl.pPositions[pPrism->posIndex];
     const RPGolVec3& rFace = mKcl.pNormals[pPrism->faceIndex];
     const RPGolVec3& rEdge0 = mKcl.pNormals[pPrism->edge0];
     const RPGolVec3& rEdge1 = mKcl.pNormals[pPrism->edge1];
     const RPGolVec3& rEdge2 = mKcl.pNormals[pPrism->edge2];
+    const RPGolVec3& rVertex = mKcl.pPositions[pPrism->posIndex];
 
     RPGolVec3 a = GetCorner(rVertex, rFace, rEdge2, rEdge0, pPrism->height);
     RPGolVec3 b = GetCorner(rVertex, rFace, rEdge2, rEdge1, pPrism->height);

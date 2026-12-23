@@ -22,6 +22,10 @@ struct RPGolVec2 : public nw4r::math::VEC2 {
         return x * x + y * y;
     }
 
+    void Set(f32 fx, f32 fy) {
+        x = fx;
+        y = fy;
+    }
     f32 Dot(const RPGolVec2& rRhs) const {
         return x * rRhs.x + y * rRhs.y;
     }
