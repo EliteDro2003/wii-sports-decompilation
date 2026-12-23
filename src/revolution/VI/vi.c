@@ -17,66 +17,65 @@
 #define VI_MINUTES_50HZ(x) ((x) * 60 * 50)
 #define VI_MINUTES_60HZ(x) ((x) * 60 * 60)
 
-// The member names of these two structures are guesses. The timing members are
-// named after the register fields that they are written to.
+// The timing members are named after the register fields they are written to.
 typedef struct VITiming {
-    u8 equ;       // at 0x0
-    u16 acv;      // at 0x2
-    u16 prbOdd;   // at 0x4
-    u16 prbEven;  // at 0x6
-    u16 psbOdd;   // at 0x8
-    u16 psbEven;  // at 0xA
-    u8 bs1;       // at 0xC
-    u8 bs2;       // at 0xD
-    u8 bs3;       // at 0xE
-    u8 bs4;       // at 0xF
-    u16 be1;      // at 0x10
-    u16 be2;      // at 0x12
-    u16 be3;      // at 0x14
-    u16 be4;      // at 0x16
-    u16 numLines; // at 0x18
-    u16 hlw;      // at 0x1A
-    u8 hsy;       // at 0x1C
-    u8 hcs;       // at 0x1D
-    u8 hce;       // at 0x1E
-    u8 hbe;       // at 0x1F
-    u16 hbs;      // at 0x20
-    u8 borderHbe; // at 0x22
+    u8 equ;        // at 0x0
+    u16 acv;       // at 0x2
+    u16 prbOdd;    // at 0x4
+    u16 prbEven;   // at 0x6
+    u16 psbOdd;    // at 0x8
+    u16 psbEven;   // at 0xA
+    u8 bs1;        // at 0xC
+    u8 bs2;        // at 0xD
+    u8 bs3;        // at 0xE
+    u8 bs4;        // at 0xF
+    u16 be1;       // at 0x10
+    u16 be2;       // at 0x12
+    u16 be3;       // at 0x14
+    u16 be4;       // at 0x16
+    u16 numLines;  // at 0x18
+    u16 hlw;       // at 0x1A
+    u8 hsy;        // at 0x1C
+    u8 hcs;        // at 0x1D
+    u8 hce;        // at 0x1E
+    u8 hbe;        // at 0x1F
+    u16 hbs;       // at 0x20
+    u8 borderHbe;  // at 0x22
     u16 borderHbs; // at 0x24
 } VITiming;
 
 typedef struct VIPosition {
-    u16 dispPosX;       // at 0x0
-    u16 dispPosY;       // at 0x2
-    u16 dispSizeX;      // at 0x4
-    u16 dispSizeY;      // at 0x6
-    u16 adjDispPosX;    // at 0x8
-    u16 adjDispPosY;    // at 0xA
-    u16 adjDispSizeY;   // at 0xC
-    u16 adjPanPosY;     // at 0xE
-    u16 adjPanSizeY;    // at 0x10
-    u16 fbSizeX;        // at 0x12
-    u16 fbSizeY;        // at 0x14
-    u16 panPosX;        // at 0x16
-    u16 panPosY;        // at 0x18
-    u16 panSizeX;       // at 0x1A
-    u16 panSizeY;       // at 0x1C
-    u32 xfbMode;        // at 0x20
-    u32 scanMode;       // at 0x24
-    u32 tvFormat;       // at 0x28
-    u8 wordPerLine;     // at 0x2C
-    u8 stride;          // at 0x2D
-    u8 readWidth;       // at 0x2E
-    u32 bufAddr;        // at 0x30
-    u32 topAddr;        // at 0x34
-    u32 bottomAddr;     // at 0x38
-    u8 offsetX;         // at 0x3C
-    BOOL black;         // at 0x40
-    BOOL threeD;        // at 0x44
-    u32 rightBufAddr;   // at 0x48
-    u32 rightTopAddr;   // at 0x4C
+    u16 dispPosX;        // at 0x0
+    u16 dispPosY;        // at 0x2
+    u16 dispSizeX;       // at 0x4
+    u16 dispSizeY;       // at 0x6
+    u16 adjDispPosX;     // at 0x8
+    u16 adjDispPosY;     // at 0xA
+    u16 adjDispSizeY;    // at 0xC
+    u16 adjPanPosY;      // at 0xE
+    u16 adjPanSizeY;     // at 0x10
+    u16 fbSizeX;         // at 0x12
+    u16 fbSizeY;         // at 0x14
+    u16 panPosX;         // at 0x16
+    u16 panPosY;         // at 0x18
+    u16 panSizeX;        // at 0x1A
+    u16 panSizeY;        // at 0x1C
+    u32 xfbMode;         // at 0x20
+    u32 scanMode;        // at 0x24
+    u32 tvFormat;        // at 0x28
+    u8 wordPerLine;      // at 0x2C
+    u8 stride;           // at 0x2D
+    u8 readWidth;        // at 0x2E
+    u32 bufAddr;         // at 0x30
+    u32 topAddr;         // at 0x34
+    u32 bottomAddr;      // at 0x38
+    u8 offsetX;          // at 0x3C
+    BOOL black;          // at 0x40
+    BOOL threeD;         // at 0x44
+    u32 rightBufAddr;    // at 0x48
+    u32 rightTopAddr;    // at 0x4C
     u32 rightBottomAddr; // at 0x50
-    VITiming* timing;   // at 0x54
+    VITiming* timing;    // at 0x54
 } VIPosition;
 
 static BOOL OnShutdown(BOOL final, u32 event);
@@ -85,17 +84,28 @@ const char* __VIVersion =
     "<< RVL_SDK - VI \trelease build: Nov 30 2006 03:31:49 (0x4199_60831) >>";
 
 static VITiming timing[11] = {
-    {6, 240, 24, 25, 3, 2, 12, 13, 12, 13, 520, 519, 520, 519, 525, 429, 64, 71, 105, 162, 373, 122, 412},
-    {6, 240, 24, 24, 4, 4, 12, 12, 12, 12, 520, 520, 520, 520, 526, 429, 64, 71, 105, 162, 373, 122, 412},
-    {5, 287, 35, 36, 1, 0, 13, 12, 11, 10, 619, 618, 617, 620, 625, 432, 64, 75, 106, 172, 380, 133, 420},
-    {5, 287, 33, 33, 2, 2, 13, 11, 13, 11, 619, 621, 619, 621, 624, 432, 64, 75, 106, 172, 380, 133, 420},
-    {6, 240, 24, 25, 3, 2, 16, 15, 14, 13, 518, 517, 516, 519, 525, 429, 64, 78, 112, 162, 373, 122, 412},
-    {6, 240, 24, 24, 4, 4, 16, 14, 16, 14, 518, 520, 518, 520, 526, 429, 64, 78, 112, 162, 373, 122, 412},
-    {12, 480, 48, 48, 6, 6, 24, 24, 24, 24, 1038, 1038, 1038, 1038, 1050, 429, 64, 71, 105, 162, 373, 122, 412},
-    {12, 480, 44, 44, 10, 10, 24, 24, 24, 24, 1038, 1038, 1038, 1038, 1050, 429, 64, 71, 105, 168, 379, 122, 412},
-    {6, 241, 24, 25, 1, 0, 12, 13, 12, 13, 520, 519, 520, 519, 525, 429, 64, 71, 105, 159, 370, 122, 412},
-    {12, 480, 48, 48, 6, 6, 24, 24, 24, 24, 1038, 1038, 1038, 1038, 1050, 429, 64, 71, 105, 180, 391, 122, 412},
-    {10, 576, 62, 62, 6, 6, 20, 20, 20, 20, 1240, 1240, 1240, 1240, 1250, 432, 64, 75, 106, 172, 380, 122, 412}};
+    {6, 240, 24, 25, 3, 2, 12, 13, 12, 13, 520, 519, 520, 519,
+     525, 429, 64, 71, 105, 162, 373, 122, 412},
+    {6, 240, 24, 24, 4, 4, 12, 12, 12, 12, 520, 520, 520, 520,
+     526, 429, 64, 71, 105, 162, 373, 122, 412},
+    {5, 287, 35, 36, 1, 0, 13, 12, 11, 10, 619, 618, 617, 620,
+     625, 432, 64, 75, 106, 172, 380, 133, 420},
+    {5, 287, 33, 33, 2, 2, 13, 11, 13, 11, 619, 621, 619, 621,
+     624, 432, 64, 75, 106, 172, 380, 133, 420},
+    {6, 240, 24, 25, 3, 2, 16, 15, 14, 13, 518, 517, 516, 519,
+     525, 429, 64, 78, 112, 162, 373, 122, 412},
+    {6, 240, 24, 24, 4, 4, 16, 14, 16, 14, 518, 520, 518, 520,
+     526, 429, 64, 78, 112, 162, 373, 122, 412},
+    {12, 480, 48, 48, 6, 6, 24, 24, 24, 24, 1038, 1038, 1038, 1038,
+     1050, 429, 64, 71, 105, 162, 373, 122, 412},
+    {12, 480, 44, 44, 10, 10, 24, 24, 24, 24, 1038, 1038, 1038, 1038,
+     1050, 429, 64, 71, 105, 168, 379, 122, 412},
+    {6, 241, 24, 25, 1, 0, 12, 13, 12, 13, 520, 519, 520, 519,
+     525, 429, 64, 71, 105, 159, 370, 122, 412},
+    {12, 480, 48, 48, 6, 6, 24, 24, 24, 24, 1038, 1038, 1038, 1038,
+     1050, 429, 64, 71, 105, 180, 391, 122, 412},
+    {10, 576, 62, 62, 6, 6, 20, 20, 20, 20, 1240, 1240, 1240, 1240,
+     1250, 432, 64, 75, 106, 172, 380, 122, 412}};
 
 static u16 taps[25] = {
     496, 476, 430, 372, 297, 219, 142, 70, 12, 226,
@@ -145,7 +155,8 @@ static VITiming* timingExtra = NULL;
 
 static OSShutdownFunctionInfo ShutdownFunctionInfo = {OnShutdown, 127};
 
-// The names of the static inline functions in this file are guesses.
+// The names of the static inline functions in this file are guesses. The member
+// names of VIPosition and VITiming are guesses too.
 
 static inline u32 CountLeadingZeros64(u64 bits) {
     u32 hi = bits >> 32;
@@ -187,7 +198,7 @@ static BOOL OnShutdown(BOOL final, u32 event) {
         case OS_SD_EVENT_FATAL:
         case OS_SD_EVENT_RESTART:
         case OS_SD_EVENT_RETURN_TO_MENU:
-        case 6: {
+        case 6: { // Unknown event
             result = TRUE;
             break;
         }
@@ -785,6 +796,7 @@ static inline BOOL EnableDVDStop(BOOL enable) {
 void VIInit(void) {
     u16 dcr;
     u32 tvFormat;
+    u32 reg;
 
     if (IsInitialized) {
         return;
@@ -865,8 +877,13 @@ void VIInit(void) {
 
     OSInitThreadQueue(&retraceQueue);
 
-    VI_HW_REGS[VI_DI0_H] &= ~VI_DI_INT;
-    VI_HW_REGS[VI_DI1_H] &= ~VI_DI_INT;
+    reg = VI_HW_REGS[VI_DI0_H];
+    reg &= ~VI_DI_INT;
+    VI_HW_REGS[VI_DI0_H] = reg;
+
+    reg = VI_HW_REGS[VI_DI1_H];
+    reg &= ~VI_DI_INT;
+    VI_HW_REGS[VI_DI1_H] = reg;
 
     PreCB = NULL;
     PostCB = NULL;
