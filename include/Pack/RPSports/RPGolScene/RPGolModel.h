@@ -34,7 +34,7 @@ public:
 
 public:
     RPGolModel();
-    virtual ~RPGolModel(); // at 0x8
+    virtual ~RPGolModel() {} // at 0x8
 
     /**
      * @brief Creates the model at a placement
@@ -55,7 +55,7 @@ public:
      * @brief Creates the model without a placement
      */
     void Construct(RPGrpHandle handle, const char* pName, int group, int scene,
-                   int view, u32 bufferOption, u32 typeOption);
+                   int view, u32 bufferOption, u32 typeOption, int unused);
 
     void SetPlacement(Placement* pPlacement);
 
@@ -119,6 +119,9 @@ public:
     }
     RPGolVec3& GetPos() const {
         return *mpPos;
+    }
+    void SetScale(const RPGolVec3& rScale) {
+        mScale = rScale;
     }
 
 private:
