@@ -56,7 +56,7 @@ extern "C" {
 
 f32 lbl_804BF9A0;
 u8 lbl_804BF9A4;
-extern u32 lbl_804BE960;
+u32 lbl_804BE960 = 0x12345678; // Random seed
 
 // With -inline deferred, MWCC emits functions in reverse source order, so
 // they are written here from the highest address down.
