@@ -101,7 +101,6 @@ public:
     // TODO: The other functions are not declared yet.
 
 public:
-    char UNK_0x158[0x164 - 0x158];
     RPUtlVec3 unk164;                 // at 0x164, a velocity
     RPUtlVec3 unk170;                 // at 0x170, an acceleration
     RPUtlVec3 unk17C;                 // at 0x17C, the last position

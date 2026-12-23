@@ -150,7 +150,7 @@ public:
     nw4r::math::VEC3 mOffset;           // at 0x70, from GetPos to mMtx
     EGG::Matrix34f mMtx;                // at 0x7C
     EGG::Matrix34f unkAC;               // at 0xAC
-    nw4r::math::VEC3 unkDC;             // at 0xDC
+    RPUtlVec3 unkDC;                    // at 0xDC
     nw4r::math::VEC3 unkE8;             // at 0xE8
     bool unkF4;                         // at 0xF4
     u8 mIsLeftHanded;                   // at 0xF5
@@ -178,6 +178,7 @@ public:
     f32 unk144;                         // at 0x144
     RPUtlVec3 mLookPos;                 // at 0x148
     bool mIsFaceDirty;                  // at 0x154
+    char UNK_0x158[0x164 - 0x158];
 };
 
 //! @}
