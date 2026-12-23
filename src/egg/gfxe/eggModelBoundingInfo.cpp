@@ -85,13 +85,17 @@ inline void ModelBoundingInfo::rotateAABB(AABBShape* pOut,
                                           nw4r::math::VEC3* const* ppBases) {
     nw4r::math::VEC3 delta;
     nw4r::math::VEC3Sub(&delta, &rBox.max, &rBox.min);
-    f32 size[3] = {nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[0])), nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[1])), nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[2]))};
+    f32 size[3] = {
+        nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[0])),
+        nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[1])),
+        nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[2]))};
     *pOut = rBox;
     for (int i = 0; i < 8; i++) {
         nw4r::math::VEC3 p;
 
         if (i < 6) {
-            nw4r::math::VEC3Scale(&p, ppBases[i % 3], size[i % 3] * (i < 3 ? 1.0f : -1.0f));
+            nw4r::math::VEC3Scale(&p, ppBases[i % 3],
+                                  size[i % 3] * (i < 3 ? 1.0f : -1.0f));
             nw4r::math::VEC3Add(&p, i < 3 ? &rBox.min : &rBox.max, &p);
         } else {
             p.x = (i == 6 ? rBox.min : rBox.max).x;
@@ -119,6 +123,10 @@ inline void ModelBoundingInfo::rotateAABB(AABBShape* pOut,
     }
 }
 
+// 13 instructions differ: the registers of the base pointers and of the leaf,
+// and the order in which the last loop loads the three base pointers. Tried:
+// other orders of the locals, a local for each pointer, the leaf through an
+// inline getter, and every parameter order of rotateAABB.
 void ModelBoundingInfo::calc() {
     nw4r::math::MTX34 mtx;
     m_pMdl->getLocalMtx(&mtx);
@@ -157,17 +165,17 @@ void ModelBoundingInfo::calc() {
 
     f32 adjust = unk4;
     if (1.0f != adjust) {
-        nw4r::math::VEC3 sp74(0.5f * (adjust - 1.0f) * (max.x - min.x),
+        nw4r::math::VEC3 offset(0.5f * (adjust - 1.0f) * (max.x - min.x),
                               0.5f * (adjust - 1.0f) * (max.y - min.y),
                               0.5f * (adjust - 1.0f) * (max.z - min.z));
 
-        min.x -= sp74.x;
-        min.y -= sp74.y;
-        min.z -= sp74.z;
+        min.x -= offset.x;
+        min.y -= offset.y;
+        min.z -= offset.z;
 
-        max.x += sp74.x;
-        max.y += sp74.y;
-        max.z += sp74.z;
+        max.x += offset.x;
+        max.y += offset.y;
+        max.z += offset.z;
     }
 
     nw4r::math::VEC3 setMin[255];
@@ -185,17 +193,17 @@ void ModelBoundingInfo::calc() {
 
             if (1.0f != unk4) {
                 f32 sc = 0.5f * (unk4 - 1.0f);
-                nw4r::math::VEC3 sp68(sc * (setMax[i].x - setMin[i].x),
+                nw4r::math::VEC3 offset(sc * (setMax[i].x - setMin[i].x),
                                       sc * (setMax[i].y - setMin[i].y),
                                       sc * (setMax[i].z - setMin[i].z));
 
-                setMin[i].x -= sp68.x;
-                setMin[i].y -= sp68.y;
-                setMin[i].z -= sp68.z;
+                setMin[i].x -= offset.x;
+                setMin[i].y -= offset.y;
+                setMin[i].z -= offset.z;
 
-                setMax[i].x += sp68.x;
-                setMax[i].y += sp68.y;
-                setMax[i].z += sp68.z;
+                setMax[i].x += offset.x;
+                setMax[i].y += offset.y;
+                setMax[i].z += offset.z;
             }
         }
     }

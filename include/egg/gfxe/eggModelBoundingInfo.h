@@ -65,19 +65,6 @@ private:
     template <typename TShape> TData<TShape>* createShape(bool shapeSet);
     template <typename TShape> void deleteShape(TData<TShape>* pData);
 
-    void setSphere(SphereShape* pSphere, const nw4r::math::VEC3& rMin,
-                   const nw4r::math::VEC3& rMax) {
-#line 191
-        EGG_ASSERT(pSphere);
-
-        pSphere->center.x = (rMax.x + rMin.x) / 2;
-        pSphere->center.y = (rMax.y + rMin.y) / 2;
-        pSphere->center.z = (rMax.z + rMin.z) / 2;
-
-        nw4r::math::VEC3 dir(rMax.x - rMin.x, rMax.y - rMin.y, rMax.z - rMin.z);
-        pSphere->r = 0.5f * nw4r::math::VEC3Len(&dir);
-    }
-
     void setAABB(TData<AABBShape>* pAABB, const nw4r::math::VEC3& rMin,
                  const nw4r::math::VEC3& rMax) {
 #line 214
@@ -103,6 +90,19 @@ private:
         if (rMax.z > pAABB->m_shape.max.z) {
             pAABB->m_shape.max.z = rMax.z;
         }
+    }
+
+    void setSphere(SphereShape* pSphere, const nw4r::math::VEC3& rMin,
+                   const nw4r::math::VEC3& rMax) {
+#line 191
+        EGG_ASSERT(pSphere);
+
+        pSphere->center.x = (rMax.x + rMin.x) / 2;
+        pSphere->center.y = (rMax.y + rMin.y) / 2;
+        pSphere->center.z = (rMax.z + rMin.z) / 2;
+
+        nw4r::math::VEC3 dir(rMax.x - rMin.x, rMax.y - rMin.y, rMax.z - rMin.z);
+        pSphere->r = 0.5f * nw4r::math::VEC3Len(&dir);
     }
 
     static void rotateAABB(AABBShape* pOut, const AABBShape& rBox,
