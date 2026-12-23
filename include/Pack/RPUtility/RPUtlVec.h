@@ -30,6 +30,25 @@ public:
         return *this;
     }
 
+    RPUtlVec3& operator+=(const nw4r::math::VEC3& rRhs) {
+        x += rRhs.x;
+        y += rRhs.y;
+        z += rRhs.z;
+        return *this;
+    }
+    RPUtlVec3& operator-=(const nw4r::math::VEC3& rRhs) {
+        x -= rRhs.x;
+        y -= rRhs.y;
+        z -= rRhs.z;
+        return *this;
+    }
+    RPUtlVec3& operator*=(f32 scale) {
+        x *= scale;
+        y *= scale;
+        z *= scale;
+        return *this;
+    }
+
     // These are never inlined in the original
     RPUtlVec3 operator+(const nw4r::math::VEC3& rRhs) const DECOMP_DONT_INLINE;
     RPUtlVec3 operator-(const nw4r::math::VEC3& rRhs) const DECOMP_DONT_INLINE;
