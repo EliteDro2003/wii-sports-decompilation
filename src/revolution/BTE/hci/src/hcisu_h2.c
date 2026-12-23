@@ -269,7 +269,8 @@ void hcisu_h2_send_msg_now(tHCISU_H2_CB* p_cb, BT_HDR* p_msg) {
 
     if (p_msg->event == BT_EVT_TO_LM_HCI_ACL &&
         p_msg->len > btu_cb.hcit_acl_pkt_size) {
-        STREAM_TO_UINT16(handle, p);
+        handle = p[0] + (UINT16)(p[1] << 8);
+        p += 2;
         handle = (handle & H2_ACL_HANDLE_MASK) | H2_ACL_CONTINUE;
 
         while (p_msg->len > btu_cb.hcit_acl_pkt_size) {
