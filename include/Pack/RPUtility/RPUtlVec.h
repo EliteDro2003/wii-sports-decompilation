@@ -20,7 +20,7 @@ class RPUtlVec3 : public nw4r::math::VEC3 {
 public:
     RPUtlVec3() {}
     RPUtlVec3(f32 fx, f32 fy, f32 fz) : VEC3(fx, fy, fz) {}
-    RPUtlVec3(const nw4r::math::VEC3& rVec) : VEC3(rVec.x, rVec.y, rVec.z) {}
+    RPUtlVec3(const nw4r::math::VEC3& rVec) { x = rVec.x; y = rVec.y; z = rVec.z; }
     ~RPUtlVec3();
 
     RPUtlVec3& operator=(const nw4r::math::VEC3& rVec) {
