@@ -85,12 +85,21 @@ inline void RPBoxLifeRingLight::CalcState() {
     mppEffects[i]->update();
 }
 
+// NOTE: Guessed helper, the registers of the second alpha loop in Calc need it
+static inline void SetLightsAlpha(RPBoxLifeRingLight** ppLights, u8 alpha) {
+    for (int i = 0; i < RPBoxLifeRing::LIGHT_MAX; i++) {
+        ppLights[i]->SetAlpha(alpha);
+    }
+}
+
+// NOTE: Guessed helper, the register of the alpha in Calc needs it
+static inline u8 GetFadeAlpha(int timer) {
+    return timer * 255 / 25;
+}
+
 inline void RPBoxLifeRing::SetAlpha(u8 alpha) {
     mpEffect->setColor(alpha);
-
-    for (int i = 0; i < LIGHT_MAX; i++) {
-        mpLights[i]->SetAlpha(alpha);
-    }
+    SetLightsAlpha(mpLights, alpha);
 }
 
 inline void RPBoxLifeRing::SetVisible(bool visible) {
@@ -175,13 +184,12 @@ inline s8 RPBoxLifeRing::GetLightIndex(f32 life) {
     return index;
 }
 
-// TODO: Not matching. Only the registers of the two loops that set the alpha
-// differ. Tried: SetAlpha in one or both branches, a shared or separate
-// counter, the alpha as u8, int or function local, the branches swapped, and
-// other forms of the loops in both SetAlpha functions.
+// TODO: Not matching. In the loop of the fade, the counter and the light
+// pointer have each other's register (6 instructions). Tried: SetAlpha in one
+// or both branches, SetLightsAlpha in both, a shared or separate counter, the
+// alpha as u8, int or function local, the branches swapped, a light local, and
+// other forms of the loops and of the two helpers.
 void RPBoxLifeRing::Calc(int sound) {
-    int i;
-
     mSound = sound;
 
     if (mTimer > 0) {
@@ -212,9 +220,9 @@ void RPBoxLifeRing::Calc(int sound) {
 
     case EState_Fade: {
         if (mTimer > 0) {
-            u8 alpha = mTimer * 255 / 25;
+            u8 alpha = GetFadeAlpha(mTimer);
             mpEffect->setColor(alpha);
-            for (i = 0; i < LIGHT_MAX; i++) {
+            for (int i = 0; i < LIGHT_MAX; i++) {
                 mpLights[i]->SetAlpha(alpha);
             }
         } else {
