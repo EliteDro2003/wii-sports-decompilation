@@ -17,10 +17,21 @@ class RPUtlRigid;
  * @brief Spring between two rigid bodies
  */
 class RPBoxSpring {
+private:
+    RPUtlRigid* mpRigids[2];         // at 0x0
+    nw4r::math::VEC3 mOffsets[2];    // at 0x8, ends, in body space
+    nw4r::math::VEC3 mPositions[2];  // at 0x20, ends, in world space
+    nw4r::math::VEC3 mLastPositions[2]; // at 0x38
+    f32 mLength;                     // at 0x50
+    f32 mRestLength;                 // at 0x54
+    f32 mRates[2];                   // at 0x58, how much each body moves
+
+    // The vtable pointer follows the data members, at 0x60
+
 public:
-    RPBoxSpring(RPUtlRigid* pRigid0, RPUtlRigid* pRigid1);
     virtual ~RPBoxSpring() {} // at 0x8
 
+    RPBoxSpring(RPUtlRigid* pRigid0, RPUtlRigid* pRigid1);
     void Reset();
 
     /**
@@ -42,24 +53,11 @@ public:
     void SetRestLength(f32 length) {
         mRestLength = length;
     }
-    void SetOffsets(const nw4r::math::VEC3& rOffset0,
-                    const nw4r::math::VEC3& rOffset1) {
-        mOffsets[0].x = rOffset0.x;
-        mOffsets[0].y = rOffset0.y;
-        mOffsets[0].z = rOffset0.z;
-        mOffsets[1].x = rOffset1.x;
-        mOffsets[1].y = rOffset1.y;
-        mOffsets[1].z = rOffset1.z;
+    void SetOffset(int i, const nw4r::math::VEC3& rOffset) {
+        mOffsets[i].x = rOffset.x;
+        mOffsets[i].y = rOffset.y;
+        mOffsets[i].z = rOffset.z;
     }
-
-private:
-    RPUtlRigid* mpRigids[2];         // at 0x0
-    nw4r::math::VEC3 mOffsets[2];    // at 0x8, ends, in body space
-    nw4r::math::VEC3 mPositions[2];  // at 0x20, ends, in world space
-    nw4r::math::VEC3 mLastPositions[2]; // at 0x38
-    f32 mLength;                     // at 0x50
-    f32 mRestLength;                 // at 0x54
-    f32 mRates[2];                   // at 0x58, how much each body moves
 };
 
 //! @}

@@ -78,6 +78,10 @@ inline f32 GetSign(int i) {
     return i == 0 ? 1.0f : -1.0f;
 }
 
+inline f32 GetPow4(f32 x) {
+    return x * (x * (x * x));
+}
+
 inline void SetModelMtx(RPGrpModel* pModel, const nw4r::math::MTX34& rMtx) {
     if (pModel->GetScnObj() != NULL) {
         pModel->GetScnObj()->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &rMtx);
@@ -122,10 +126,10 @@ private:
 
 void RPBoxSandbagCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
                                  f32 step) {
-    nw4r::math::VEC3 push;
     nw4r::math::VEC3 pos;
-    nw4r::math::VEC3Scale(&push, &pHit->normal, step);
+    nw4r::math::VEC3 push;
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
+    nw4r::math::VEC3Scale(&push, &pHit->normal, step);
     const RPBoxColliderInfo* pInfo =
         static_cast<RPBoxColliderInfo*>(pOther->mpUserData);
 
@@ -144,8 +148,7 @@ void RPBoxSandbagCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
             push, pos, COLLIDE_PARAM.restitution, COLLIDE_PARAM.linFriction,
             COLLIDE_PARAM.angFriction, COLLIDE_PARAM.spinLinRate,
             COLLIDE_PARAM.spinAngRate);
-        mpBag->mpRigid->applyForce(pos - mpBag->mpRigid->mPos, 0.0f, 5.0f,
-                                   push);
+        mpBag->mpRigid->applyForceAt(pos, 0.0f, 5.0f, push);
 
         if (nw4r::math::VEC3Len(&push) >= 0.1f) {
             if (pInfo->side == 0) {
@@ -225,7 +228,8 @@ BOOL RPBoxSandbagBag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
                     1.0f - RPBoxGetRatio(mStateMgr.GetFrame(), 60.0f, 300.0f);
                 mLife = 0.0f;
                 mStateMgr.ChangeState(EState_Break);
-                mpParent->AddScore();
+                mpParent->unk8++;
+                mpParent->mBreakNum++;
                 mpParent->UpdateScore();
                 linScale *= RPBoxLerp(ratio, 6.0f, 12.0f);
                 angScale *= RPBoxLerp(ratio, 6.0f, 16.0f);
@@ -245,13 +249,12 @@ BOOL RPBoxSandbagBag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
 
     if (mLife > 0.0f) {
         f32 power = pPunch->mPower;
-        f32 rest = 1.0f - power * (power * (power * power));
+        f32 rest = 1.0f - GetPow4(power);
         force.x = force.x * rest * PUSH_RATES[mArg.type];
         force.z *= RPBoxLerp(rest, 0.5f, 1.0f);
     }
 
-    mpRigid->applyForce(pPunch->mPos - mpRigid->mPos, 0.0f, angScale * angRate,
-                        force);
+    mpRigid->applyForceAt(pPunch->mPos, 0.0f, angScale * angRate, force);
 
     f32 scale = linScale * linRate;
     mpRigid->mForce.x += force.x * scale;
@@ -312,7 +315,8 @@ void RPBoxSandbagBag::Start(const Arg& rArg) {
         mpSprings[i]->Reset();
         mpSprings[i]->SetRate(0, 1.0f);
         mpSprings[i]->SetRate(1, 1.0f);
-        mpSprings[i]->SetOffsets(offset0, offset1);
+        mpSprings[i]->SetOffset(0, offset0);
+        mpSprings[i]->SetOffset(1, offset1);
         mpSprings[i]->Calc(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         mpSprings[i]->SetRestLength(10.5f);
     }
@@ -322,34 +326,37 @@ void RPBoxSandbagBag::Start(const Arg& rArg) {
     mpAnchor->mPos.z = -20.0f;
 
     nw4r::math::MTX34 rot;
+    nw4r::math::MTX34 bagMtx;
+    nw4r::math::MTX34 mtx;
+    nw4r::math::VEC3 up;
     PSMTXRotRad(rot, 'x', NW4R_MATH_DEG_TO_RAD(18.0f));
     C_QUATMtx(mpRigid->mRot, rot);
 
-    nw4r::math::MTX34 mtx;
     mpRigid->getMatrix(&mtx);
-
     nw4r::math::VEC3 top(0.0f, 18.75f, 0.0f);
     nw4r::math::VEC3 diff;
     PSMTXMultVec(mtx, top, diff);
-    diff = mpAnchor->mPos - diff;
+    nw4r::math::VEC3Sub(&diff, &mpAnchor->mPos, &diff);
     mpRigid->mPos += diff;
 
-    nw4r::math::MTX34 bagMtx;
     mpRigid->getMatrix(&bagMtx);
     mpRigid->UpdateSpheres(bagMtx);
 
-    nw4r::math::VEC3 up(bagMtx._01, bagMtx._11, bagMtx._21);
+    up.x = bagMtx._01;
+    up.y = bagMtx._11;
+    up.z = bagMtx._21;
 
     mChains[0].pos = mpAnchor->mPos;
     mChains[0].length = 3.75f;
     mChains[1].length = 3.75f;
     mChains[2].length = 3.75f;
-
-    for (int i = 1; i < CHAIN_MAX; i++) {
-        mChains[i].pos.x = mChains[i - 1].pos.x + up.x * -mChains[i].length;
-        mChains[i].pos.y = mChains[i - 1].pos.y + up.y * -mChains[i].length;
-        mChains[i].pos.z = mChains[i - 1].pos.z + up.z * -mChains[i].length;
-    }
+    f32 length = -mChains[0].length;
+    mChains[1].pos.x = mChains[0].pos.x + up.x * length;
+    mChains[1].pos.y = mChains[0].pos.y + up.y * length;
+    mChains[1].pos.z = mChains[0].pos.z + up.z * length;
+    mChains[2].pos.x = mChains[1].pos.x + up.x * length;
+    mChains[2].pos.y = mChains[1].pos.y + up.y * length;
+    mChains[2].pos.z = mChains[1].pos.z + up.z * length;
 }
 
 void RPBoxSandbagBag::DrawShadow() {
@@ -643,20 +650,23 @@ RPBoxSandbagBag::RPBoxSandbagBag(RPBoxSandbag* pParent, u8 no)
     mpShadow->InitList();
 
     nw4r::math::VEC3 dir(0.0f, -1.0f, 0.0f);
-    mpShadow->VEC_0x78.x = dir.x;
-    mpShadow->VEC_0x78.y = dir.y;
-    mpShadow->VEC_0x78.z = dir.z;
+    nw4r::math::VEC3& rDir = mpShadow->VEC_0x78;
+    rDir.x = dir.x;
+    rDir.y = dir.y;
+    rDir.z = dir.z;
     mpShadow->SHORT_0x70 |= 0x2;
     mpShadow->setAdjust(1.2f);
 
     EGG::ShadowTexture::Unk unkEC = mpShadow->UNK_0xEC;
     EGG::ShadowTexture::Unk unkF4 = mpShadow->UNK_0xF4;
     unkEC.FLOAT_0x0 = 0.5f;
-    mpShadow->UNK_0xEC.FLOAT_0x0 = unkEC.FLOAT_0x0;
-    mpShadow->UNK_0xEC.BYTE_0x4 = unkEC.BYTE_0x4;
+    EGG::ShadowTexture::Unk& rUnkEC = mpShadow->UNK_0xEC;
+    rUnkEC.FLOAT_0x0 = unkEC.FLOAT_0x0;
+    rUnkEC.BYTE_0x4 = unkEC.BYTE_0x4;
     unkF4.FLOAT_0x0 = 2.0f;
-    mpShadow->UNK_0xF4.FLOAT_0x0 = unkF4.FLOAT_0x0;
-    mpShadow->UNK_0xF4.BYTE_0x4 = unkF4.BYTE_0x4;
+    EGG::ShadowTexture::Unk& rUnkF4 = mpShadow->UNK_0xF4;
+    rUnkF4.FLOAT_0x0 = unkF4.FLOAT_0x0;
+    rUnkF4.BYTE_0x4 = unkF4.BYTE_0x4;
 }
 
 BOOL RPBoxSandbag::IsFinish() {

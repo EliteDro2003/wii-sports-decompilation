@@ -223,13 +223,8 @@ public:
     void CollideBags();
     void ApplyCollision();
 
-    void AddScore() {
-        unk8++;
-        mBreakNum++;
-    }
     void UpdateScore() {
-        unk4 = unk8;
-        mScore = unk8;
+        mScore = unk4 = unk8;
     }
 
 public:
