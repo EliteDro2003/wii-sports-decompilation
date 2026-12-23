@@ -198,10 +198,11 @@ void ModelBoundingInfo::calc() {
     }
 
     if (m_pAABB != NULL) {
+        AABBShape* pShape = &m_pAABB->m_shape;
         AABBShape box;
         box.min = min;
         box.max = max;
-        rotateAABB(&m_pAABB->m_shape, box, pBases);
+        rotateAABB(pShape, box, pBases);
 
         if (m_pAABB->m_pShapeSet != NULL) {
             for (u16 i = 0; i < m_pMdl->getNumShape(); i++) {

@@ -147,6 +147,15 @@ public:
         }
     }
 
+    // NOTE: Name is a guess (ModelBoundingInfo).
+    void getLocalScale(nw4r::math::VEC3* pScale) const {
+        if (mScnObj != NULL) {
+            *pScale = getScnLeaf()->GetScale();
+        } else {
+            pScale->x = pScale->y = pScale->z = 1.0f;
+        }
+    }
+
     static u32 getDrawFlag() {
         return sDrawFlag;
     }
