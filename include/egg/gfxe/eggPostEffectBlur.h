@@ -38,6 +38,11 @@ public:
         return &mBlurData[dataNum];
     }
 
+    // NOTE: Name is a guess (DrawPathDOF).
+    void setNumBlurData(u8 num) {
+        mNumBlurData = num;
+    }
+
 private:
     enum { CIRCLE_MAX = 4 };
 

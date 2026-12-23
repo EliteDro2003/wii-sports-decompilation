@@ -18,6 +18,14 @@ public:
     virtual void reset();               // at 0x14
     virtual void setMaterialInternal(); // at 0x18
 
+    // NOTE: Names are guesses (DrawPathDOF).
+    void setUnk20(u32 value) {
+        unk20 = value;
+    }
+    void setIntensity(f32 intensity) {
+        mIntensity = intensity;
+    }
+
 private:
     u32 unk20;
     GXColor mColor;             // at 0x24
