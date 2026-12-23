@@ -415,6 +415,10 @@ inline BOOL RPGolPlayer::FindFoot(const RPGolVec3& rBallPos, RPGolVec3* pFoot,
 // move its load.
 // About 30 more: other types of the mask and of the parameter, inline members of
 // RPGolKColManager that add the mask, and a lerp for dist.
+// The slope is in f4 when dist comes from a lerp with const f32& parameters
+// (a + t * (b - a)), but then b - a is not folded (one instruction too many).
+// With "const u32 mask = MASK_GROUND;" at the top of FindFoot the first call
+// here takes the mask from r31, at the right place, but SetStance gets longer.
 void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
     RPGolKColManager* pCol = RPGolKColManager::GetInstance();
     BOOL valid = TRUE;
@@ -452,9 +456,12 @@ void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
                     RPGolBall::fn_8029792C());
 }
 
-// NOTE: Does not match yet: 12 instructions differ. MASK_GROUND is loaded later
-// in the original (see FindStance), and base and diff are in f4 and f2.
-// Tried: other splits of the sum, of the limits and of base.
+// NOTE: Does not match yet: only the load of MASK_GROUND in FindFoot is too early
+// (see FindStance), which also swaps r6 and r7 there. The mask is loaded last as
+// in the original when FindFoot has locals for the radius, the largest and the
+// smallest angle, in this order. But then 1.0f and the instance move, and
+// FindStance gets worse. Tried: all orders of these locals, wrappers of FindSlope
+// with the mask at other places, and other types of the mask.
 void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
     RPGolClub* pClub = RPGolClubManager::GetInstance()->GetClub();
     f32 length = pClub->VF_0x30();
@@ -478,10 +485,13 @@ void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
         RPGolVec2 levelZ(-body.x.z, body.x.x);
         f32 slope = RPGolUtlVec::GetAngle(
             body.z, RPGolVec3(levelZ.x, 0.0f, levelZ.y), body.x);
-        f32 base = RPGolUtlVec::GetAngle(body.z, dir, body.x) - arm;
 
-        f32 diff = base - slope;
-        f32 posture =
+        f32 posture;
+        f32 diff;
+        f32 base;
+        base = RPGolUtlVec::GetAngle(body.z, dir, body.x) - arm;
+        diff = base - slope;
+        posture =
             RPGolUtlInline::Clamp(lean + diff, -sMaxPosture, sMaxPosture);
         lean += base - posture;
         unkC0 = 57.29578f * posture;
