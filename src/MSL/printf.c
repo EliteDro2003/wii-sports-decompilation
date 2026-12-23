@@ -769,6 +769,7 @@ static char* float2str(long double num, char* buffer, PrintFormat f) {
     int exponent;
     int n;
     char* q;
+    char* last;
     char sign;
     int numInt;
     int numFrac;
@@ -782,9 +783,9 @@ static char* float2str(long double num, char* buffer, PrintFormat f) {
     form.digits = MAX_DIGITS;
     __num2dec(&form, num, &d);
 
-    q = (char*)d.sig.text + d.sig.length;
+    last = (char*)d.sig.text + d.sig.length;
 
-    while (d.sig.length > 1 && *--q == '0') {
+    while (d.sig.length > 1 && *--last == '0') {
         d.sig.length--;
         d.exp++;
     }
