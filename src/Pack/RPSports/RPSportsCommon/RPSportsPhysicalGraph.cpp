@@ -441,12 +441,19 @@ void RPSportsPhysicalGraph::MergeMonths() {
     }
 }
 
-// TODO: Does not match. The original stores the base position after
-// both sizes, and the point's age gets the last register (r8). Tried: inline
-// helpers for either coordinate, locals for the age and the rate, a VEC2 for the
-// position, every order of the locals, and about 75 forms on 2026-12-23. The
-// local for 60.0f is needed for its register. One inline that sets the position
-// from the index, the month's size and the age also fixes r3 to r5 of the loop.
+static inline void SetPos(nw4r::math::VEC2* pPos, int i, int num, int age,
+                          const f32& min, f32 width,
+                          const nw4r::math::VEC2& base, f32 height, f32 ages) {
+    pPos->x = min + width * (static_cast<f32>(i) / num);
+    pPos->y = base.y + -height * (age - 20) / ages;
+}
+
+// TODO: Does not match. Before the loop, the original stores the base
+// position after both sizes. In the loop only registers differ: the point's age
+// gets the last one (r8), after the point and the counter. Tried: every order of
+// the locals, a constructor, getters by reference, the base inside the loop, and
+// other parameter types for SetPos (about 180 forms in all on 2026-12-23). The
+// local for 60.0f is needed for its register.
 void RPSportsPhysicalGraph::CalcMonth(Month* pMonth, int range) {
     if (pMonth->isValid) {
         f32 min;
@@ -460,10 +467,8 @@ void RPSportsPhysicalGraph::CalcMonth(Month* pMonth, int range) {
         f32 height = std::fabs(mBounds[EBound_RB].y - mBounds[EBound_LT].y);
         for (int i = 0; i < pMonth->num; i++) {
             if (pMonth->points[i].isValid == true) {
-                f32 x = min + width * (static_cast<f32>(i) / pMonth->num);
-                f32 y = base.y + -height * (pMonth->points[i].age - 20) / ages;
-                pMonth->points[i].pos.x = x;
-                pMonth->points[i].pos.y = y;
+                SetPos(&pMonth->points[i].pos, i, pMonth->num,
+                       pMonth->points[i].age, min, width, base, height, ages);
             }
         }
     }
