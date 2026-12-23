@@ -108,6 +108,16 @@ public:
     enum { HOLE_NUM = 10, BALL_NUM = 5 };
 
 public:
+    /**
+     * @brief Shows the result of the shot
+     */
+    void ShowResult();
+    /**
+     * @brief Shows the shot layout with the balls that are left
+     */
+    void ShowShotInfo();
+
+public:
     Start mStart;               // at 0x4
     Intro mIntro;               // at 0x18
     FitnessStart mFitnessStart; // at 0x2C
