@@ -746,7 +746,11 @@ typedef struct
 
 typedef struct
 {
+#ifdef REVOLUTION
+    tBTM_PM_PWR_MD req_mode[BTM_MAX_PM_RECORDS]; /* the desired mode and parameters of the connection*/
+#else
     tBTM_PM_PWR_MD req_mode[BTM_MAX_PM_RECORDS+1]; /* the desired mode and parameters of the connection*/
+#endif
     tBTM_PM_PWR_MD set_mode;  /* the mode and parameters sent down to the host controller. */
     UINT16         interval;  /* the interval from last mode change event. */
 #if (BTM_SSR_INCLUDED == TRUE)
@@ -879,7 +883,11 @@ typedef struct
     ****************************************************/
 #if BTM_PWR_MGR_INCLUDED == TRUE
     tBTM_PM_MCB pm_mode_db[MAX_L2CAP_LINKS];   /* per ACL link */
+#ifdef REVOLUTION
+    tBTM_PM_RCB pm_reg_db[BTM_MAX_PM_RECORDS]; /* per application/module */
+#else
     tBTM_PM_RCB pm_reg_db[BTM_MAX_PM_RECORDS+1]; /* per application/module */
+#endif
     UINT8       pm_pend_link;  /* the index of acl_db, which has a pending PM cmd */
     UINT8       pm_pend_id;    /* the id pf the module, which has a pending PM cmd */
 #endif /* BTM_PWR_MGR_INCLUDED == TRUE */
@@ -1102,6 +1110,9 @@ extern void         btm_cont_rswitch_or_chglinkkey (tACL_CONN *p,
                                                     UINT8 hci_status);
 
 extern UINT8        btm_handle_to_acl_index (UINT16 hci_handle);
+#ifdef REVOLUTION
+extern UINT8        btm_num_sco_links_active (void);
+#endif
 extern void         btm_read_link_policy_complete (UINT8 *p);
 extern void         btm_read_rssi_complete (UINT8 *p);
 extern void         btm_read_tx_power_complete (UINT8 *p, BOOLEAN is_ble);
