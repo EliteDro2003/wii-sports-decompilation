@@ -207,6 +207,8 @@ void RPGolTree::Calc(const RPGolCameraBase* pCamera) {
         // NOTE: Nonmatching. The original puts 30 behind 191 in the constants
         // and swaps the registers of 30 and zero. About 40 forms were tried
         // (constants in locals, references or as integers, other forms of Map).
+        // The MapRange of RPGolWind.cpp gives the constants, but swaps the
+        // registers of the distance and zero.
         f32 dist = nw4r::math::FSqrt(unk50);
         f32 alpha = fn_8029683C(
             RPGolUtlInline::Map(dist, 30.0f, 70.0f, 64.0f, 255.0f), 64.0f,
