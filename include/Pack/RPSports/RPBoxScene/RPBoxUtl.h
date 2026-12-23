@@ -23,6 +23,19 @@ inline f32 RPBoxLerp(f32 ratio, f32 from, f32 to) {
 }
 
 /**
+ * @brief Gets how far a value is between two others
+ */
+inline f32 RPBoxGetRatio(f32 value, f32 start, f32 end) {
+    if (value <= start) {
+        return 0.0f;
+    }
+    if (value >= end) {
+        return 1.0f;
+    }
+    return (value - start) / (end - start);
+}
+
+/**
  * @brief Moves a value towards a target
  *
  * @param[in,out] pValue Value

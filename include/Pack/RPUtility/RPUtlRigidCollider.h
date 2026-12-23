@@ -90,13 +90,15 @@ public:
 
 public:
     u8 mFlags;                    // at 0x0
+    u8 unk1;                      // at 0x1
     s32 mType;                    // at 0x4
     nw4r::math::VEC3 mPos;        // at 0x8
     nw4r::math::VEC3 mExtent;     // at 0x14
     s32 mState;                   // at 0x20
     nw4r::math::VEC3 mPush;       // at 0x24
     nw4r::math::VEC3 mPushOther;  // at 0x30
-    char unk3C[0x44 - 0x3C];      // at 0x3C
+    char unk3C[0x40 - 0x3C];      // at 0x3C
+    void* mpUserData;             // at 0x40
     f32 mRadius;                  // at 0x44
     char unk48[0x5C - 0x48];      // at 0x48
 
@@ -232,7 +234,11 @@ public:
 
     void ResetPushScale(int idx);
 
-private:
+    const nw4r::math::VEC3& GetSpherePos(u8 idx) const {
+        return mpSpheres[idx].pCollider->mPos;
+    }
+
+public:
     u8 mSphereNum;            // at 0xE8
     Sphere* mpSpheres;        // at 0xEC
     nw4r::math::VEC3 mPushMin; // at 0xF0

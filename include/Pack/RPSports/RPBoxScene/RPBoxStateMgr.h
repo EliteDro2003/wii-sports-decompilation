@@ -71,8 +71,10 @@ public:
 
     /**
      * @brief Applies a requested change and advances the timer
+     *
+     * @param step Frames that passed
      */
-    void Calc() {
+    void Calc(f32 step = 1.0f) {
         mLastFrame = mFrame;
 
         if (mNextState != static_cast<T>(STATE_NONE)) {
@@ -88,7 +90,7 @@ public:
             mFrame = mLastFrame = 0.0f;
             mStep = 0;
         } else {
-            mFrame += 1.0f;
+            mFrame += step;
         }
 
         mLastState = mState;
