@@ -308,7 +308,7 @@ void Frustum::GetScreenToView(nw4r::math::VEC3* pViewPos,
 
     switch (mProjType) {
     case PROJ_PERSP: {
-        nw4r::math::VEC2 pos;
+        nw4r::math::VEC3 pos;
         ConvertToNormalCC(rScreenPos.x, rScreenPos.y, &pos.x, &pos.y);
 
         f32 div = (rScreenPos.z - 1.0f) * (mFarZ - mNearZ) - mNearZ;
