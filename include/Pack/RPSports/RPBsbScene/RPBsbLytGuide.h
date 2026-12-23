@@ -52,7 +52,30 @@ public:
     }
 
 private:
-    enum { cAnmNum = 8, cPaneNum = 7, cTextBoxNum = 5 };
+    enum {
+        cAnm_TitleIn,
+        cAnm_TitleOut,
+        cAnm_GuideIn,
+        cAnm_GuideOut,
+        cAnm_PictureR,
+        cAnm_PictureL,
+        cAnm_BgIn,
+        cAnm_BgOut,
+        cAnmNum
+    };
+
+    enum {
+        cPane_Title,
+        cPane_PictureR,
+        cPane_PictureL,
+        cPane_Bg,
+        cPane_TitleBg0,
+        cPane_TitleBg1,
+        cPane_TitleText,
+        cPaneNum
+    };
+
+    enum { cTextBoxNum = 5 };
 
     enum EStep {
         cStep_None,
@@ -66,6 +89,7 @@ private:
     };
 
     void SetPicture();
+    void CalcFade();
 
 private:
     RPSysMessage* mpMessage; // at 0x1C

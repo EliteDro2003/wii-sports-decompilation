@@ -44,6 +44,29 @@ protected:
         mLength = mppAnms[anm]->getEndFrame() - mppAnms[anm]->getStartFrame();
     }
 
+    /**
+     * @brief Plays an animation once from the end to the start
+     */
+    void PlayAnmReverse(u16 anm, u16 pane) {
+        mpLayout->unbindAnmObj(mppAnms[anm]);
+        mppAnms[anm]->setRate(-1.0f);
+        mppAnms[anm]->playFromEnd();
+        mppAnms[anm]->setPlayMode(RPSysFrameCtrl::cPlayMode_Rewind);
+        RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
+        mLength = mppAnms[anm]->getEndFrame() - mppAnms[anm]->getStartFrame();
+    }
+
+    /**
+     * @brief Shows one frame of an animation
+     */
+    void SetAnmFrame(u16 anm, u16 pane, u32 frame) {
+        mLength = 0;
+        mpLayout->unbindAnmObj(mppAnms[anm]);
+        mppAnms[anm]->setRate(0.0f);
+        mppAnms[anm]->setFrame(frame);
+        RPSysLayout::bindAnmObjToPane(mppAnms[anm], mppPanes[pane]);
+    }
+
     void SetPaneVisible(u16 pane, bool visible) {
         mppPanes[pane]->SetVisible(visible);
     }
