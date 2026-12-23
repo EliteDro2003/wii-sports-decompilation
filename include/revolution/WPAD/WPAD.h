@@ -337,7 +337,7 @@ void WPADRecalibrate(s32 chan);
 
 //! /////////////////////////////////
 
-s32 WPADReadFaceData(s32 chan, void* dst, u32 size, u32 src, WPADCallback cb);
+s32 WPADReadFaceData(s32 chan, void* dst, u16 size, u32 src, WPADCallback cb);
 
 //! /////////////////////////////////
 

@@ -14,7 +14,9 @@
 #define MSG_WORK_SIZE (NWC24i_STRING_WORK_SIZE - (NWC24i_KSTRLEN("\r\n") - 1))
 
 static NWC24File* m_pFile = NULL;
-static BOOL LoopBackEnable = TRUE;
+// The original object takes eight bytes. Only the first word is ever read, so
+// the second element is a guess.
+static BOOL LoopBackEnable[2] = {TRUE, FALSE};
 
 #define MULTIPART_DIVIDER_LEN                                                  \
     (NWC24i_KSTRLEN("Boundary-NWC24-%08X%05X") + 8 + 5 + NWC24i_KSTRLEN("\r\n"))
@@ -76,7 +78,7 @@ NWC24Err NWC24CommitMsg(NWC24MsgObj* pMsg) {
         return NWC24_ERR_PROTECTED;
     }
 
-    if (LoopBackEnable && (pMsgImpl->flags & NWC24_MSGOBJ_FOR_RECIPIENT)) {
+    if (LoopBackEnable[0] && (pMsgImpl->flags & NWC24_MSGOBJ_FOR_RECIPIENT)) {
         u64 self;
         NWC24GetMyUserId(&self);
 
@@ -137,7 +139,6 @@ NWC24Err NWC24CommitMsgInternal(NWC24iMsgObj* pMsg, NWC24MsgBoxId id) {
     }
 
     if (id == NWC24_MSGBOX_SEND) {
-        // Regswap happens inside of this code block.
         result = WriteSMTP_MAILFROM(pMsg);
         HANDLE_ERROR(result);
 
@@ -1033,13 +1034,17 @@ static NWC24Err WriteXWiiMBNoReplyField(NWC24iMsgObj* pMsg) {
     return result;
 }
 
+static u32 GetMBRegDate(const NWC24iMsgObj* pMsg) {
+    return NWC24i_MSGOBJ_GET_MB_REGDATE(pMsg);
+}
+
 static NWC24Err WriteXWiiMBRegDateField(NWC24iMsgObj* pMsg) {
     NWC24Err result;
     u32 fieldLen;
     u32 regDate;
     char* pWork;
 
-    regDate = NWC24i_MSGOBJ_GET_MB_REGDATE(pMsg);
+    regDate = GetMBRegDate(pMsg);
     if (regDate == 0) {
         return NWC24_OK;
     }
@@ -1060,13 +1065,17 @@ static NWC24Err WriteXWiiMBRegDateField(NWC24iMsgObj* pMsg) {
     return result;
 }
 
+static u32 GetMBDelay(const NWC24iMsgObj* pMsg) {
+    return NWC24i_MSGOBJ_GET_MB_DELAY(pMsg);
+}
+
 static NWC24Err WriteXWiiMBDelayField(NWC24iMsgObj* pMsg) {
     NWC24Err result;
     u32 fieldLen;
     u32 delay;
     char* pWork;
 
-    delay = NWC24i_MSGOBJ_GET_MB_DELAY(pMsg);
+    delay = GetMBDelay(pMsg);
     if (delay == 0) {
         return NWC24_OK;
     }
@@ -1136,7 +1145,9 @@ static NWC24Err WriteMIMEPartBoundary(NWC24iMsgObj* pMsg) {
 
     Mail_memset(pWork, 0, NWC24i_STRING_WORK_SIZE);
     Mail_sprintf(pWork, "\r\n--%s", MultiPartDivider);
-    Mail_strcat(pWork, "\r\n");
+    // The original keeps this string apart from the "\r\n" of the subject
+    // field. The extra terminator is a guess that gives the same data.
+    Mail_strcat(pWork, "\r\n\0");
 
     fieldLen = Mail_strlen(pWork);
 

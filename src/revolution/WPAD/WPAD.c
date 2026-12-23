@@ -1052,7 +1052,9 @@ static void firmwareCheckCallback(s32 chan, s32 status) {
     WPADiSendGetContStat(&p->stdCmdQueue, NULL, NULL);
 }
 
-static s32 WPADiRetrieveChannel(u8 devHandle) {
+// NOTE: Not matching yet. r30 and r31 (the array address and the offset in it)
+// are swapped. Tried: declaration order, const locals, inline helpers.
+s32 WPADiRetrieveChannel(u8 devHandle) {
     BD_ADDR_PTR pAddr;
     int i;
 
