@@ -199,7 +199,7 @@ void DrawBillboardStrategy::DrawYBillboard(const DrawInfo& rInfo,
 
     InitGraphics(rInfo, pManager);
 
-    int flags = mNumTexmap > 0 ? 1 : 0;
+    bool flags = mNumTexmap > 0;
     const math::MTX34& rInfoMtx = *rInfo.GetViewMtx();
 
     math::VEC2 pivot;
@@ -300,8 +300,8 @@ inline void DrawBillboardStrategy::DispParticle_YBillboard(
         f32 cr_sy = cr * sy;
         f32 sr_sy = sr * sy;
 
-        f32 exp0 = px - cr_sx * px - sr_sy * py;
         f32 exp1 = -py - sr_sx * px + cr_sy * py;
+        f32 exp0 = px - cr_sx * px - sr_sy * py;
 
         p0.x = pos.x + vx * exp0;
         p0.y = pos.y + vy_rs * exp1;
@@ -408,8 +408,8 @@ void DrawBillboardStrategy::DrawDirectionalBillboard(const DrawInfo& rInfo,
             rc = 1.0f;
         } else {
             f32 denom = 1.0f / mag;
-            rc = axis.y * denom;
             rs = -axis.x * denom;
+            rc = axis.y * denom;
         }
 
         f32 stretch = 1.0f;
@@ -454,12 +454,17 @@ inline void DrawBillboardStrategy::DispParticle_Directional(
     p0.y = pos.y + (vx_rs * exp0 - vy_rc * exp1);
     p0.z = pos.z;
 
-    d0.x = vx_rc * sx - stretch * (vy_rs * sy);
-    d0.y = vx_rs * sx + stretch * (vy_rc * sy);
+    f32 vx_rc_sx = vx_rc * sx;
+    f32 vx_rs_sx = vx_rs * sx;
+    f32 vy_rc_sy = stretch * (vy_rc * sy);
+    f32 vy_rs_sy = stretch * (vy_rs * sy);
+
+    d0.x = vx_rc_sx - vy_rs_sy;
+    d0.y = vx_rs_sx + vy_rc_sy;
     d0.z = 0.0f;
 
-    d1.x = vx_rc * sx + stretch * (vy_rs * sy);
-    d1.y = vx_rs * sx - stretch * (vy_rc * sy);
+    d1.x = vx_rc_sx + vy_rs_sy;
+    d1.y = vx_rs_sx - vy_rc_sy;
     d1.z = 0.0f;
 
     DispPolygon(p0, d0, d1, flags);
