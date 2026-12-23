@@ -1349,6 +1349,50 @@ typedef enum {
 
 
 /******************************************************************************
+ * BP register 0x64 - TmemTlutSrc
+ *****************************************************************************/
+// BASE [8:31] (24) - Main memory address / 32
+        /* start bit  */ #define GX_BP_TMEMTLUTSRC_BASE_B 8
+        /* end bit    */ #define GX_BP_TMEMTLUTSRC_BASE_E 31
+        /* bit size   */ #define GX_BP_TMEMTLUTSRC_BASE_SZ 24
+
+        /* raw mask   */ #define GX_BP_TMEMTLUTSRC_BASE_MASK (((1 << 24) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_TMEMTLUTSRC_BASE_LMASK ((1 << 24) - 1)
+        /* bit shift  */ #define GX_BP_TMEMTLUTSRC_BASE_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_TMEMTLUTSRC_BASE(reg) GX_BITGET((reg), 8, 24)
+        /* set value  */ #define GX_BP_SET_TMEMTLUTSRC_BASE(reg, x) ((reg) = GX_BITSET((reg), 8, 24, x))
+
+
+/******************************************************************************
+ * BP register 0x65 - TmemTlutDst
+ *****************************************************************************/
+// TMEMOFS [22:31] (10) - TMEM address / 512
+        /* start bit  */ #define GX_BP_TMEMTLUTDST_TMEMOFS_B 22
+        /* end bit    */ #define GX_BP_TMEMTLUTDST_TMEMOFS_E 31
+        /* bit size   */ #define GX_BP_TMEMTLUTDST_TMEMOFS_SZ 10
+
+        /* raw mask   */ #define GX_BP_TMEMTLUTDST_TMEMOFS_MASK (((1 << 10) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_TMEMTLUTDST_TMEMOFS_LMASK ((1 << 10) - 1)
+        /* bit shift  */ #define GX_BP_TMEMTLUTDST_TMEMOFS_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_TMEMTLUTDST_TMEMOFS(reg) GX_BITGET((reg), 22, 10)
+        /* set value  */ #define GX_BP_SET_TMEMTLUTDST_TMEMOFS(reg, x) ((reg) = GX_BITSET((reg), 22, 10, x))
+
+// COUNT [11:21] (11) - Entries / 16
+        /* start bit  */ #define GX_BP_TMEMTLUTDST_COUNT_B 11
+        /* end bit    */ #define GX_BP_TMEMTLUTDST_COUNT_E 21
+        /* bit size   */ #define GX_BP_TMEMTLUTDST_COUNT_SZ 11
+
+        /* raw mask   */ #define GX_BP_TMEMTLUTDST_COUNT_MASK (((1 << 11) - 1) << (31 - 21))
+        /* local mask */ #define GX_BP_TMEMTLUTDST_COUNT_LMASK ((1 << 11) - 1)
+        /* bit shift  */ #define GX_BP_TMEMTLUTDST_COUNT_SHIFT 10
+
+        /* get value  */ #define GX_BP_GET_TMEMTLUTDST_COUNT(reg) GX_BITGET((reg), 11, 11)
+        /* set value  */ #define GX_BP_SET_TMEMTLUTDST_COUNT(reg, x) ((reg) = GX_BITSET((reg), 11, 11, x))
+
+
+/******************************************************************************
  * BP register 0x68 - FieldMode
  *****************************************************************************/
 // TEX_LOD [31:31] (1) - Adjust vertex tex LOD computation to account for interlacing
@@ -1362,6 +1406,258 @@ typedef enum {
 
         /* get value  */ #define GX_BP_GET_FIELDMODE_TEX_LOD(reg) GX_BITGET((reg), 31, 1)
         /* set value  */ #define GX_BP_SET_FIELDMODE_TEX_LOD(reg, x) ((reg) = GX_BITSET((reg), 31, 1, x))
+
+
+/******************************************************************************
+ * BP structure - SetMode0
+ *****************************************************************************/
+// WRAPS [30:31] (2)
+        /* start bit  */ #define GX_BP_SETMODE0_WRAPS_B 30
+        /* end bit    */ #define GX_BP_SETMODE0_WRAPS_E 31
+        /* bit size   */ #define GX_BP_SETMODE0_WRAPS_SZ 2
+
+        /* raw mask   */ #define GX_BP_SETMODE0_WRAPS_MASK (((1 << 2) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_SETMODE0_WRAPS_LMASK ((1 << 2) - 1)
+        /* bit shift  */ #define GX_BP_SETMODE0_WRAPS_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_SETMODE0_WRAPS(reg) GX_BITGET((reg), 30, 2)
+        /* set value  */ #define GX_BP_SET_SETMODE0_WRAPS(reg, x) ((reg) = GX_BITSET((reg), 30, 2, x))
+
+// WRAPT [28:29] (2)
+        /* start bit  */ #define GX_BP_SETMODE0_WRAPT_B 28
+        /* end bit    */ #define GX_BP_SETMODE0_WRAPT_E 29
+        /* bit size   */ #define GX_BP_SETMODE0_WRAPT_SZ 2
+
+        /* raw mask   */ #define GX_BP_SETMODE0_WRAPT_MASK (((1 << 2) - 1) << (31 - 29))
+        /* local mask */ #define GX_BP_SETMODE0_WRAPT_LMASK ((1 << 2) - 1)
+        /* bit shift  */ #define GX_BP_SETMODE0_WRAPT_SHIFT 2
+
+        /* get value  */ #define GX_BP_GET_SETMODE0_WRAPT(reg) GX_BITGET((reg), 28, 2)
+        /* set value  */ #define GX_BP_SET_SETMODE0_WRAPT(reg, x) ((reg) = GX_BITSET((reg), 28, 2, x))
+
+// MAGFILTER [27:27] (1)
+        /* start bit  */ #define GX_BP_SETMODE0_MAGFILTER_B 27
+        /* end bit    */ #define GX_BP_SETMODE0_MAGFILTER_E 27
+        /* bit size   */ #define GX_BP_SETMODE0_MAGFILTER_SZ 1
+
+        /* raw mask   */ #define GX_BP_SETMODE0_MAGFILTER_MASK (((1 << 1) - 1) << (31 - 27))
+        /* local mask */ #define GX_BP_SETMODE0_MAGFILTER_LMASK ((1 << 1) - 1)
+        /* bit shift  */ #define GX_BP_SETMODE0_MAGFILTER_SHIFT 4
+
+        /* get value  */ #define GX_BP_GET_SETMODE0_MAGFILTER(reg) GX_BITGET((reg), 27, 1)
+        /* set value  */ #define GX_BP_SET_SETMODE0_MAGFILTER(reg, x) ((reg) = GX_BITSET((reg), 27, 1, x))
+
+// MINFILTER [24:26] (3)
+        /* start bit  */ #define GX_BP_SETMODE0_MINFILTER_B 24
+        /* end bit    */ #define GX_BP_SETMODE0_MINFILTER_E 26
+        /* bit size   */ #define GX_BP_SETMODE0_MINFILTER_SZ 3
+
+        /* raw mask   */ #define GX_BP_SETMODE0_MINFILTER_MASK (((1 << 3) - 1) << (31 - 26))
+        /* local mask */ #define GX_BP_SETMODE0_MINFILTER_LMASK ((1 << 3) - 1)
+        /* bit shift  */ #define GX_BP_SETMODE0_MINFILTER_SHIFT 5
+
+        /* get value  */ #define GX_BP_GET_SETMODE0_MINFILTER(reg) GX_BITGET((reg), 24, 3)
+        /* set value  */ #define GX_BP_SET_SETMODE0_MINFILTER(reg, x) ((reg) = GX_BITSET((reg), 24, 3, x))
+
+// DIAGLOD [23:23] (1) - Set when edge LOD is off
+        /* start bit  */ #define GX_BP_SETMODE0_DIAGLOD_B 23
+        /* end bit    */ #define GX_BP_SETMODE0_DIAGLOD_E 23
+        /* bit size   */ #define GX_BP_SETMODE0_DIAGLOD_SZ 1
+
+        /* raw mask   */ #define GX_BP_SETMODE0_DIAGLOD_MASK (((1 << 1) - 1) << (31 - 23))
+        /* local mask */ #define GX_BP_SETMODE0_DIAGLOD_LMASK ((1 << 1) - 1)
+        /* bit shift  */ #define GX_BP_SETMODE0_DIAGLOD_SHIFT 8
+
+        /* get value  */ #define GX_BP_GET_SETMODE0_DIAGLOD(reg) GX_BITGET((reg), 23, 1)
+        /* set value  */ #define GX_BP_SET_SETMODE0_DIAGLOD(reg, x) ((reg) = GX_BITSET((reg), 23, 1, x))
+
+// LODBIAS [15:22] (8) - Signed 2.5 fixed point
+        /* start bit  */ #define GX_BP_SETMODE0_LODBIAS_B 15
+        /* end bit    */ #define GX_BP_SETMODE0_LODBIAS_E 22
+        /* bit size   */ #define GX_BP_SETMODE0_LODBIAS_SZ 8
+
+        /* raw mask   */ #define GX_BP_SETMODE0_LODBIAS_MASK (((1 << 8) - 1) << (31 - 22))
+        /* local mask */ #define GX_BP_SETMODE0_LODBIAS_LMASK ((1 << 8) - 1)
+        /* bit shift  */ #define GX_BP_SETMODE0_LODBIAS_SHIFT 9
+
+        /* get value  */ #define GX_BP_GET_SETMODE0_LODBIAS(reg) GX_BITGET((reg), 15, 8)
+        /* set value  */ #define GX_BP_SET_SETMODE0_LODBIAS(reg, x) ((reg) = GX_BITSET((reg), 15, 8, x))
+
+// MAXANISO [11:12] (2)
+        /* start bit  */ #define GX_BP_SETMODE0_MAXANISO_B 11
+        /* end bit    */ #define GX_BP_SETMODE0_MAXANISO_E 12
+        /* bit size   */ #define GX_BP_SETMODE0_MAXANISO_SZ 2
+
+        /* raw mask   */ #define GX_BP_SETMODE0_MAXANISO_MASK (((1 << 2) - 1) << (31 - 12))
+        /* local mask */ #define GX_BP_SETMODE0_MAXANISO_LMASK ((1 << 2) - 1)
+        /* bit shift  */ #define GX_BP_SETMODE0_MAXANISO_SHIFT 19
+
+        /* get value  */ #define GX_BP_GET_SETMODE0_MAXANISO(reg) GX_BITGET((reg), 11, 2)
+        /* set value  */ #define GX_BP_SET_SETMODE0_MAXANISO(reg, x) ((reg) = GX_BITSET((reg), 11, 2, x))
+
+// LODCLAMP [10:10] (1)
+        /* start bit  */ #define GX_BP_SETMODE0_LODCLAMP_B 10
+        /* end bit    */ #define GX_BP_SETMODE0_LODCLAMP_E 10
+        /* bit size   */ #define GX_BP_SETMODE0_LODCLAMP_SZ 1
+
+        /* raw mask   */ #define GX_BP_SETMODE0_LODCLAMP_MASK (((1 << 1) - 1) << (31 - 10))
+        /* local mask */ #define GX_BP_SETMODE0_LODCLAMP_LMASK ((1 << 1) - 1)
+        /* bit shift  */ #define GX_BP_SETMODE0_LODCLAMP_SHIFT 21
+
+        /* get value  */ #define GX_BP_GET_SETMODE0_LODCLAMP(reg) GX_BITGET((reg), 10, 1)
+        /* set value  */ #define GX_BP_SET_SETMODE0_LODCLAMP(reg, x) ((reg) = GX_BITSET((reg), 10, 1, x))
+
+
+/******************************************************************************
+ * BP structure - SetMode1
+ *****************************************************************************/
+// MINLOD [24:31] (8) - 4.4 fixed point
+        /* start bit  */ #define GX_BP_SETMODE1_MINLOD_B 24
+        /* end bit    */ #define GX_BP_SETMODE1_MINLOD_E 31
+        /* bit size   */ #define GX_BP_SETMODE1_MINLOD_SZ 8
+
+        /* raw mask   */ #define GX_BP_SETMODE1_MINLOD_MASK (((1 << 8) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_SETMODE1_MINLOD_LMASK ((1 << 8) - 1)
+        /* bit shift  */ #define GX_BP_SETMODE1_MINLOD_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_SETMODE1_MINLOD(reg) GX_BITGET((reg), 24, 8)
+        /* set value  */ #define GX_BP_SET_SETMODE1_MINLOD(reg, x) ((reg) = GX_BITSET((reg), 24, 8, x))
+
+// MAXLOD [16:23] (8) - 4.4 fixed point
+        /* start bit  */ #define GX_BP_SETMODE1_MAXLOD_B 16
+        /* end bit    */ #define GX_BP_SETMODE1_MAXLOD_E 23
+        /* bit size   */ #define GX_BP_SETMODE1_MAXLOD_SZ 8
+
+        /* raw mask   */ #define GX_BP_SETMODE1_MAXLOD_MASK (((1 << 8) - 1) << (31 - 23))
+        /* local mask */ #define GX_BP_SETMODE1_MAXLOD_LMASK ((1 << 8) - 1)
+        /* bit shift  */ #define GX_BP_SETMODE1_MAXLOD_SHIFT 8
+
+        /* get value  */ #define GX_BP_GET_SETMODE1_MAXLOD(reg) GX_BITGET((reg), 16, 8)
+        /* set value  */ #define GX_BP_SET_SETMODE1_MAXLOD(reg, x) ((reg) = GX_BITSET((reg), 16, 8, x))
+
+
+/******************************************************************************
+ * BP structure - SetImage0
+ *****************************************************************************/
+// WIDTH [22:31] (10) - Width - 1
+        /* start bit  */ #define GX_BP_SETIMAGE0_WIDTH_B 22
+        /* end bit    */ #define GX_BP_SETIMAGE0_WIDTH_E 31
+        /* bit size   */ #define GX_BP_SETIMAGE0_WIDTH_SZ 10
+
+        /* raw mask   */ #define GX_BP_SETIMAGE0_WIDTH_MASK (((1 << 10) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_SETIMAGE0_WIDTH_LMASK ((1 << 10) - 1)
+        /* bit shift  */ #define GX_BP_SETIMAGE0_WIDTH_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_SETIMAGE0_WIDTH(reg) GX_BITGET((reg), 22, 10)
+        /* set value  */ #define GX_BP_SET_SETIMAGE0_WIDTH(reg, x) ((reg) = GX_BITSET((reg), 22, 10, x))
+
+// HEIGHT [12:21] (10) - Height - 1
+        /* start bit  */ #define GX_BP_SETIMAGE0_HEIGHT_B 12
+        /* end bit    */ #define GX_BP_SETIMAGE0_HEIGHT_E 21
+        /* bit size   */ #define GX_BP_SETIMAGE0_HEIGHT_SZ 10
+
+        /* raw mask   */ #define GX_BP_SETIMAGE0_HEIGHT_MASK (((1 << 10) - 1) << (31 - 21))
+        /* local mask */ #define GX_BP_SETIMAGE0_HEIGHT_LMASK ((1 << 10) - 1)
+        /* bit shift  */ #define GX_BP_SETIMAGE0_HEIGHT_SHIFT 10
+
+        /* get value  */ #define GX_BP_GET_SETIMAGE0_HEIGHT(reg) GX_BITGET((reg), 12, 10)
+        /* set value  */ #define GX_BP_SET_SETIMAGE0_HEIGHT(reg, x) ((reg) = GX_BITSET((reg), 12, 10, x))
+
+// FORMAT [8:11] (4)
+        /* start bit  */ #define GX_BP_SETIMAGE0_FORMAT_B 8
+        /* end bit    */ #define GX_BP_SETIMAGE0_FORMAT_E 11
+        /* bit size   */ #define GX_BP_SETIMAGE0_FORMAT_SZ 4
+
+        /* raw mask   */ #define GX_BP_SETIMAGE0_FORMAT_MASK (((1 << 4) - 1) << (31 - 11))
+        /* local mask */ #define GX_BP_SETIMAGE0_FORMAT_LMASK ((1 << 4) - 1)
+        /* bit shift  */ #define GX_BP_SETIMAGE0_FORMAT_SHIFT 20
+
+        /* get value  */ #define GX_BP_GET_SETIMAGE0_FORMAT(reg) GX_BITGET((reg), 8, 4)
+        /* set value  */ #define GX_BP_SET_SETIMAGE0_FORMAT(reg, x) ((reg) = GX_BITSET((reg), 8, 4, x))
+
+
+/******************************************************************************
+ * BP structure - SetImage1/SetImage2
+ *****************************************************************************/
+// TMEMOFS [17:31] (15) - TMEM address / 32
+        /* start bit  */ #define GX_BP_SETIMAGE1_TMEMOFS_B 17
+        /* end bit    */ #define GX_BP_SETIMAGE1_TMEMOFS_E 31
+        /* bit size   */ #define GX_BP_SETIMAGE1_TMEMOFS_SZ 15
+
+        /* raw mask   */ #define GX_BP_SETIMAGE1_TMEMOFS_MASK (((1 << 15) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_SETIMAGE1_TMEMOFS_LMASK ((1 << 15) - 1)
+        /* bit shift  */ #define GX_BP_SETIMAGE1_TMEMOFS_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_SETIMAGE1_TMEMOFS(reg) GX_BITGET((reg), 17, 15)
+        /* set value  */ #define GX_BP_SET_SETIMAGE1_TMEMOFS(reg, x) ((reg) = GX_BITSET((reg), 17, 15, x))
+
+// CACHEWIDTH [14:16] (3)
+        /* start bit  */ #define GX_BP_SETIMAGE1_CACHEWIDTH_B 14
+        /* end bit    */ #define GX_BP_SETIMAGE1_CACHEWIDTH_E 16
+        /* bit size   */ #define GX_BP_SETIMAGE1_CACHEWIDTH_SZ 3
+
+        /* raw mask   */ #define GX_BP_SETIMAGE1_CACHEWIDTH_MASK (((1 << 3) - 1) << (31 - 16))
+        /* local mask */ #define GX_BP_SETIMAGE1_CACHEWIDTH_LMASK ((1 << 3) - 1)
+        /* bit shift  */ #define GX_BP_SETIMAGE1_CACHEWIDTH_SHIFT 15
+
+        /* get value  */ #define GX_BP_GET_SETIMAGE1_CACHEWIDTH(reg) GX_BITGET((reg), 14, 3)
+        /* set value  */ #define GX_BP_SET_SETIMAGE1_CACHEWIDTH(reg, x) ((reg) = GX_BITSET((reg), 14, 3, x))
+
+// CACHEHEIGHT [11:13] (3)
+        /* start bit  */ #define GX_BP_SETIMAGE1_CACHEHEIGHT_B 11
+        /* end bit    */ #define GX_BP_SETIMAGE1_CACHEHEIGHT_E 13
+        /* bit size   */ #define GX_BP_SETIMAGE1_CACHEHEIGHT_SZ 3
+
+        /* raw mask   */ #define GX_BP_SETIMAGE1_CACHEHEIGHT_MASK (((1 << 3) - 1) << (31 - 13))
+        /* local mask */ #define GX_BP_SETIMAGE1_CACHEHEIGHT_LMASK ((1 << 3) - 1)
+        /* bit shift  */ #define GX_BP_SETIMAGE1_CACHEHEIGHT_SHIFT 18
+
+        /* get value  */ #define GX_BP_GET_SETIMAGE1_CACHEHEIGHT(reg) GX_BITGET((reg), 11, 3)
+        /* set value  */ #define GX_BP_SET_SETIMAGE1_CACHEHEIGHT(reg, x) ((reg) = GX_BITSET((reg), 11, 3, x))
+
+
+/******************************************************************************
+ * BP structure - SetImage3
+ *****************************************************************************/
+// BASE [8:31] (24) - Main memory address / 32
+        /* start bit  */ #define GX_BP_SETIMAGE3_BASE_B 8
+        /* end bit    */ #define GX_BP_SETIMAGE3_BASE_E 31
+        /* bit size   */ #define GX_BP_SETIMAGE3_BASE_SZ 24
+
+        /* raw mask   */ #define GX_BP_SETIMAGE3_BASE_MASK (((1 << 24) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_SETIMAGE3_BASE_LMASK ((1 << 24) - 1)
+        /* bit shift  */ #define GX_BP_SETIMAGE3_BASE_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_SETIMAGE3_BASE(reg) GX_BITGET((reg), 8, 24)
+        /* set value  */ #define GX_BP_SET_SETIMAGE3_BASE(reg, x) ((reg) = GX_BITSET((reg), 8, 24, x))
+
+
+/******************************************************************************
+ * BP structure - SetTlut
+ *****************************************************************************/
+// TMEMOFS [22:31] (10) - TMEM address / 512
+        /* start bit  */ #define GX_BP_SETTLUT_TMEMOFS_B 22
+        /* end bit    */ #define GX_BP_SETTLUT_TMEMOFS_E 31
+        /* bit size   */ #define GX_BP_SETTLUT_TMEMOFS_SZ 10
+
+        /* raw mask   */ #define GX_BP_SETTLUT_TMEMOFS_MASK (((1 << 10) - 1) << (31 - 31))
+        /* local mask */ #define GX_BP_SETTLUT_TMEMOFS_LMASK ((1 << 10) - 1)
+        /* bit shift  */ #define GX_BP_SETTLUT_TMEMOFS_SHIFT 0
+
+        /* get value  */ #define GX_BP_GET_SETTLUT_TMEMOFS(reg) GX_BITGET((reg), 22, 10)
+        /* set value  */ #define GX_BP_SET_SETTLUT_TMEMOFS(reg, x) ((reg) = GX_BITSET((reg), 22, 10, x))
+
+// FORMAT [20:21] (2)
+        /* start bit  */ #define GX_BP_SETTLUT_FORMAT_B 20
+        /* end bit    */ #define GX_BP_SETTLUT_FORMAT_E 21
+        /* bit size   */ #define GX_BP_SETTLUT_FORMAT_SZ 2
+
+        /* raw mask   */ #define GX_BP_SETTLUT_FORMAT_MASK (((1 << 2) - 1) << (31 - 21))
+        /* local mask */ #define GX_BP_SETTLUT_FORMAT_LMASK ((1 << 2) - 1)
+        /* bit shift  */ #define GX_BP_SETTLUT_FORMAT_SHIFT 10
+
+        /* get value  */ #define GX_BP_GET_SETTLUT_FORMAT(reg) GX_BITGET((reg), 20, 2)
+        /* set value  */ #define GX_BP_SET_SETTLUT_FORMAT(reg, x) ((reg) = GX_BITSET((reg), 20, 2, x))
 
 
 /******************************************************************************

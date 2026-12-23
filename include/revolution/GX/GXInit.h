@@ -4,6 +4,7 @@
 
 #include <revolution/GX/GXFifo.h>
 #include <revolution/GX/GXPerf.h>
+#include <revolution/GX/GXTexture.h>
 #include <revolution/GX/GXTransform.h>
 #ifdef __cplusplus
 extern "C" {
@@ -37,7 +38,7 @@ typedef struct _GXData {
     u32 texRegs[GX_MAX_TEXCOORD];     // at 0xC8
     u32 dualTexRegs[GX_MAX_TEXCOORD]; // at 0xE8
     u32 txcRegs[GX_MAX_TEXCOORD];     // at 0x108
-    char UNK_0x128[0x148 - 0x128];
+    u32 txcRegsT[GX_MAX_TEXCOORD]; // at 0x128
     u32 scissorTL; // at 0x148
     u32 scissorBR; // at 0x14C
     u32 tref[GX_MAX_TEVSTAGE / 2]; // at 0x150
@@ -54,7 +55,12 @@ typedef struct _GXData {
     u32 zControl;  // at 0x22C
     char UNK_0x230[0x254 - 0x230];
     u32 genMode; // at 0x254
-    char UNK_0x258[0x520 - 0x258];
+    GXTexRegion texRegions0[GX_MAX_TEXMAP]; // at 0x258
+    GXTexRegion texRegions1[GX_MAX_TEXMAP]; // at 0x2D8
+    GXTexRegion texRegions2[GX_MAX_TEXMAP]; // at 0x358
+    GXTlutRegion tlutRegions[20];           // at 0x3D8
+    GXTexRegionCallback texRegionCallback;   // at 0x518
+    GXTlutRegionCallback tlutRegionCallback; // at 0x51C
     GXAttrType normalType;          // at 0x520
     GXBool normal;                  // at 0x524
     GXBool binormal;                // at 0x525
@@ -73,9 +79,10 @@ typedef struct _GXData {
     }; // at 0x544
     f32 offsetZ; // at 0x55C
     f32 scaleZ;  // at 0x560
-    char UNK_0x564[0x5A4 - 0x564];
+    u32 texImage0[GX_MAX_TEXMAP]; // at 0x564
+    u32 texMode0[GX_MAX_TEXMAP];  // at 0x584
     GXTexMapID texMapId[GX_MAX_TEVSTAGE]; // at 0x5A4
-    char UNK_0x5E4[0x5E8 - 0x5E4];
+    u32 tcsManual;  // at 0x5E4
     u32 tcsEnabled; // at 0x5E8
     GXPerf0 perf0;  // at 0x5EC
     GXPerf1 perf1;  // at 0x5F0
