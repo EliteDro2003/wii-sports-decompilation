@@ -79,7 +79,7 @@ void DrawPathShadowVolume::internalDraw(u16 step) {
         StateGX::GXSetColorUpdate_(true);
         StateGX::GXSetAlphaUpdate_(false);
 
-        bool half = mShadowFlags & cFlag_HalfSize;
+        bool half = mShadowFlags & cFlag_HalfSize ? true : false;
 
         TextureBuffer* pShadow = TextureBuffer::alloc(
             !half ? rEfb.vp.width : rEfb.vp.width / 2.0f,
