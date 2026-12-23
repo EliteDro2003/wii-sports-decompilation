@@ -146,7 +146,11 @@ void RPTnsMiiManager::CreateVs() {
     // copies of both arrays for the odd entries, 13 lines differ besides the
     // registers. Tried: a header counter for odd or for both, odd from even, even
     // from odd, pointers to the even entries, and the loop body or the two
-    // branches in an inline member (about 110 forms on 2026-12-23).
+    // branches in an inline member (about 110 forms on 2026-12-23). A second
+    // round (about 200 forms and a match.py permute search) showed: a counter in
+    // the header gives walking pointers, and an index computed from i gives base
+    // plus index. But MWCC always turns odd into even + 1 when both exist, and the
+    // original keeps them apart.
     int even = 0;
     for (i = 0; i < cPlayerNum; i++, even += 2) {
         int odd = i * 2 + 1;
