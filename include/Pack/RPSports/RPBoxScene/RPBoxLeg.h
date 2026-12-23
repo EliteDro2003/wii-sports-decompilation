@@ -79,8 +79,9 @@ private:
      */
     void CalcJointMtx();
 
-    inline BOOL CalcJoints(nw4r::math::VEC3* pJoints,
+    inline BOOL CalcJoints(nw4r::math::VEC3* pHip, nw4r::math::VEC3* pKnee,
                            nw4r::math::VEC3* pFoot) const;
+    inline BOOL SetFoot(nw4r::math::VEC3* pFoot);
     void GetHipPos(nw4r::math::VEC3* pPos) const;
     void GetSpringPos(nw4r::math::VEC3* pPos) const;
     void CalcTarget();

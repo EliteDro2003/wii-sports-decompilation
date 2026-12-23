@@ -52,6 +52,7 @@ def find_ninja():
 
 
 NINJA = find_ninja()
+NINJA_ARGS = []
 
 
 def run(cmd, cwd=ROOT, check=True, quiet=True):
@@ -126,15 +127,19 @@ def prepare_worktree(name, ref, branch=None):
 
 def build(wt):
     """Configure, build and check the hash. Returns (status, measures)."""
-    res = run([sys.executable, "configure.py"], cwd=wt, check=False)
+    # Use the compilers of the main checkout. In a new worktree ninja would
+    # download them again, and the ISP filter blocks files.decomp.dev.
+    compilers = os.path.join(ROOT, "build", "compilers")
+    res = run([sys.executable, "configure.py", "--compilers", compilers], cwd=wt, check=False)
     if res.returncode != 0:
         return "configure failed", None
-    res = run([NINJA], cwd=wt, check=False)
+    res = run([NINJA, *NINJA_ARGS], cwd=wt, check=False)
     ok = res.returncode == 0
     dtk = os.path.join(wt, "build", "tools", "dtk.exe")
     sha = os.path.join("config", VERSION, "build.sha1")
     hash_ok = ok and run([dtk, "shasum", "-c", sha], cwd=wt, check=False).returncode == 0
     if not ok:
+        print(f"{wt}: build failed\n{res.stdout[-1500:]}")
         # A failed build leaves an old report.json behind; don't trust it.
         return "build failed", None
     with open(os.path.join(wt, "build", VERSION, "report.json"), encoding="utf-8") as f:
@@ -240,7 +245,10 @@ def write_latest(rows, previous, merges):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--report", action="store_true", help="report only, merge nothing")
+    ap.add_argument("-j", "--jobs", type=int, help="limit the parallel build jobs (default: ninja decides)")
     args = ap.parse_args()
+    if args.jobs:
+        NINJA_ARGS[:] = ["-j", str(args.jobs)]
     sources = read_sources()
     fetch(sources)
     merges, merge_wt = (None, None) if args.report else merge_step(sources)

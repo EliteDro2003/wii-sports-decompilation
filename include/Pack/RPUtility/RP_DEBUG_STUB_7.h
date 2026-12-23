@@ -69,6 +69,25 @@ public:
         return sUnk1 * sFrameStep;
     }
 
+    static RP_DEBUG_STUB_7* GetInstance() {
+        return spInstance;
+    }
+
+    /**
+     * @brief Adds a model to draw in this frame, same as AddModel
+     * @details As a member it loads the instance only once (RPBoxSandbag).
+     */
+    void EntryModel(RPGrpModel* pModel) {
+        mpModels[mModelNum++] = pModel;
+    }
+
+    /**
+     * @brief Tests whether a whole frame passed in this update (guess)
+     */
+    static bool IsFrameTick() {
+        return sFrameTick;
+    }
+
     /**
      * @brief Adds a model to draw in this frame
      */

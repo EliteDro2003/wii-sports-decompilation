@@ -1,0 +1,185 @@
+#include <Pack/RPKernel.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxLayoutManager.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxLytGauge.h>
+
+// NOTE: The names of the static variables are guesses.
+
+extern "C" RPGrpScreen* fn_801CEFC4();
+
+//! Frame of the count animation for each digit
+static const u16 DIGIT_FRAMES[] = {0, 11, 21, 31, 41, 51, 61, 71, 81, 91};
+
+static const char* ANM_NAMES[] = {
+    "boxGauge_00_in_00.brlan",       "boxGauge_00_roundOn_00.brlan",
+    "boxGauge_00_roundOn_00.brlan",  "boxGauge_00_roundOn_00.brlan",
+    "boxGauge_00_roundOff_00.brlan", "boxGauge_00_roundOff_00.brlan",
+    "boxGauge_00_roundOff_00.brlan", "boxGauge_00_count_00.brlan",
+    "boxGauge_00_count_00.brlan",    "boxGauge_00_count_00.brlan",
+    "boxGauge_00_player2p_00.brlan", "boxGauge_00_playerCpu_00.brlan",
+    "boxGauge_00_out_00.brlan"};
+
+static const char* PANE_NAMES[] = {
+    "N_box_gauge_00", "P_count_02",    "P_count_01",    "P_count_00",
+    "P_round_00",     "P_round_01",    "P_round_02",    "N_player00_00",
+    "N_player01_00",  "N_frame00_01"};
+
+static const char* TEXT_BOX_NAMES[] = {"T_name_00", "T_name_01"};
+
+// Always inlined. Its place here gives the order of the constants.
+void RPBoxLytGauge::SetDigit(u16 anm, u16 pane, u16 digit) {
+    InitAnmFrame(anm, pane, DIGIT_FRAMES[digit]);
+}
+
+void RPBoxLytGauge::SetTime(int frame) {
+    if (frame != 0 && frame != 3600) {
+        frame += 20;
+    }
+
+    u16 time = 0.05f * frame;
+    u16 minute = static_cast<int>(time / 60.0f);
+    int rest = time - minute * 60;
+    u16 second10 = static_cast<int>(rest / 10.0f);
+    u16 second = rest - second10 * 10;
+
+    if (minute != mMinute) {
+        SetDigit(cAnm_Minute, cPane_Minute, minute);
+    }
+
+    if (second10 != mSecond10) {
+        SetDigit(cAnm_Second10, cPane_Second10, second10);
+    }
+
+    if (second != mSecond) {
+        SetDigit(cAnm_Second, cPane_Second, second);
+    }
+
+    mMinute = minute;
+    mSecond10 = second10;
+    mSecond = second;
+}
+
+void RPBoxLytGauge::SetNames(const RPBoxLayoutArg& rArg) {
+    mpIcon0 = rArg.icon0;
+    mpIcon1 = rArg.icon1;
+
+    if (rArg.unk44 == 2) {
+        StopAnmAt(cAnm_PlayerCpu, cPane_Frame, 0);
+    } else {
+        StopAnmAt(cAnm_Player2P, cPane_Frame, 0);
+    }
+
+    for (u8 i = 0; i < cTextBoxNum; i++) {
+        mppTextBoxes[i]->setText(rArg.names[i]);
+    }
+}
+
+inline void RPBoxLytGauge::ClearRounds() {
+    for (u8 i = 0; i < cRoundNum; i++) {
+        PlayAnmForce(cAnm_RoundOff0 + i, cPane_Round0 + i);
+    }
+}
+
+void RPBoxLytGauge::SetRound(int round) {
+    mRound = round;
+
+    ClearRounds();
+
+    if (round >= 0 && round < cRoundNum) {
+        PlayAnmForce(cAnm_RoundOn0 + round, cPane_Round0 + round);
+    }
+}
+
+void RPBoxLytGauge::SetVisible(BOOL visible) {
+    SetRound(mRound);
+
+    SetDigit(cAnm_Minute, cPane_Minute, mMinute);
+    SetDigit(cAnm_Second10, cPane_Second10, mSecond10);
+    SetDigit(cAnm_Second, cPane_Second, mSecond);
+
+    if (visible) {
+        mppPanes[cPane_Gauge]->SetVisible(true);
+        PlayAnm(cAnm_In, cPane_Gauge);
+        SetRound(mRound);
+        mIsVisible = true;
+    } else {
+        PlayAnm(cAnm_Out, cPane_Gauge);
+        mOutTimer = mLength;
+    }
+}
+
+void RPBoxLytGauge::Exit() {}
+
+void RPBoxLytGauge::Calc() {
+    if (!mIsVisible) {
+        return;
+    }
+
+    unk30 = RPBoxLayoutManager::GetInstance()->GetUnk6C();
+
+    if (mOutTimer > 0) {
+        mOutTimer--;
+
+        if (mOutTimer == 0) {
+            mIsVisible = false;
+        }
+    }
+
+    mpLayout->calc();
+}
+
+inline void RPBoxLytGauge::DrawIcon(RPSysKokeshiIcon* pIcon, int pane) {
+    if (pIcon != NULL && mIsVisible) {
+        RPSysLayout::drawKokeshiIcon(fn_801CEFC4(), mppPanes[pane], pIcon);
+    }
+}
+
+void RPBoxLytGauge::Draw() {
+    if (!mIsVisible) {
+        return;
+    }
+
+    mpLayout->draw();
+    DrawIcon(mpIcon0, cPane_Player0);
+    DrawIcon(mpIcon1, cPane_Player1);
+}
+
+void RPBoxLytGauge::Reset() {
+    mppPanes[cPane_Gauge]->SetVisible(false);
+    mpIcon0 = NULL;
+    mpIcon1 = NULL;
+    mOutTimer = 0;
+
+    SetRound(cRoundNum);
+
+    InitAnmFrame(cAnm_Minute, cPane_Minute, DIGIT_FRAMES[0]);
+    InitAnmFrame(cAnm_Second10, cPane_Second10, DIGIT_FRAMES[0]);
+    InitAnmFrame(cAnm_Second, cPane_Second, DIGIT_FRAMES[0]);
+
+    mIsVisible = false;
+    mMinute = mSecond10 = mSecond = cDigitNum;
+}
+
+void RPBoxLytGauge::LoadResource(const char* pName) {
+    mpLayout = RPSysLayout::create(
+        NULL, RPBoxLayoutManager::GetInstance()->GetAccessor(), pName);
+
+    for (u16 i = 0; i < cAnmNum; i++) {
+        mppAnms[i] = mpLayout->createAnmObj(
+            NULL, RPBoxLayoutManager::GetInstance()->GetAccessor(),
+            ANM_NAMES[i]);
+    }
+
+    for (u16 i = 0; i < cPaneNum; i++) {
+        mppPanes[i] = mpLayout->findPane(PANE_NAMES[i]);
+    }
+
+    for (u16 i = 0; i < cTextBoxNum; i++) {
+        mppTextBoxes[i] = mpLayout->findTextBox(TEXT_BOX_NAMES[i]);
+    }
+}
+
+void RPBoxLytGauge::Create() {
+    mppAnms = new RPSysLytAnmObj*[cAnmNum];
+    mppPanes = new nw4r::lyt::Pane*[cPaneNum];
+    mppTextBoxes = new RPSysLytTextBox*[cTextBoxNum];
+}
