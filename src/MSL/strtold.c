@@ -73,7 +73,8 @@ enum {
 //   register. Constants, typed constants, casts, inline functions and locals
 //   all give an immediate, also with the other 3.0 compilers.
 // - The loop that copies the mantissa uses other registers and an lbzu for the
-//   output. About 60 forms with pointers and indices were tried.
+//   output. About 60 forms with pointers and indices were tried, and inline
+//   functions for one byte and for the whole loop.
 long double __strtold(int max_width, __ReadProc read, void* arg,
                       int* chars_scanned, BOOL* overflow) {
     int state = STATE_START;

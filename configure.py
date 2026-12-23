@@ -911,7 +911,7 @@ config.libs = [
             # GC/3.0a3 to GC/3.0a5 do through float registers.
             Object(Matching, "MSL/printf.c", mw_version="GC/3.0a5.2"),
             Object(Matching, "MSL/rand.c"),
-            Object(NonMatching, "MSL/scanf.c"),
+            Object(Matching, "MSL/scanf.c"),
             Object(Matching, "MSL/string.c"),
             Object(NonMatching, "MSL/strtold.c"),
             Object(Matching, "MSL/strtoul.c"),
@@ -1581,7 +1581,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytTrainingResult.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalMenu.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytPhysicalExplain.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsScore.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsScore.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytReplay.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsMedalScoreData.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPhysicalMgr.cpp"),
