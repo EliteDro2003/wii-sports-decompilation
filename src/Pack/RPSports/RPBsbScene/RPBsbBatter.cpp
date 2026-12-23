@@ -60,9 +60,9 @@ static RPUtlVec3 sHandOffset(0.875f, 0.0f, 0.25f);
 static RPUtlVec3 sBuntSpin(-12.0f, 0.0f, 12.0f);
 //! Middle position of the bat
 static RPUtlVec3 sBatPos(3.0f, 2.0f, 1.0f);
-static EGG::Matrix34f sUnusedMtx0;
-static EGG::Matrix34f sUnusedMtx1;
-static EGG::Matrix34f sUnusedMtx2;
+static nw4r::math::MTX34 sDebugMtx0;
+static nw4r::math::MTX34 sDebugMtx1;
+static nw4r::math::MTX34 sDebugMtx2;
 //! Direction of the bat in the animation
 static RPUtlVec3 sBatAxis(-1.0f, 0.0f, 1.0f);
 static RPUtlVec3 sUnused0(0.0f, 0.0f, 0.0f);
@@ -133,8 +133,11 @@ static f32 sStandbyDelay = 10.0f;
 static f32 sStandbyLookTime = 70.0f;
 static f32 sShoulderLength = 4.2f;
 static f32 sChestSpeed = 0.25f;
+// The original keeps these zeros in .sdata
+#pragma explicit_zero_data on
 static f32 sAngleFrom = 0.0f;
 static f32 sAngleTo = 0.0f;
+#pragma explicit_zero_data reset
 static f32 sSwingFrame;
 static f32 sSlowRate;
 static f32 sReturnFrame;
@@ -188,7 +191,7 @@ static RPBsbSwingMtx sSwingMtx[] = {
 };
 
 static RPUtlVec3 sUnused5;
-static EGG::Matrix34f sUnusedMtx3;
+static nw4r::math::MTX34 sDebugMtx3;
 //! Position of the bat in the hand that holds it for a bunt
 static RPUtlVec3 sBuntHandOffset(3.0f, 0.5f, 3.0f);
 //! Acceleration while the remote is not used
@@ -447,22 +450,6 @@ void RPBsbBatter::Reset() {
     mHandRatio = 0.0f;
     RPUtlMath::Identity(&unk2DC);
     mStanceRatio = 0.0f;
-}
-
-inline void RPBsbBatter::CalcStance(f32 step) {
-    static f32 sSpeed = 0.1f;
-
-    if (unk285) {
-        mStanceRatio += sSpeed * step;
-        if (mStanceRatio > 1.0f) {
-            mStanceRatio = 1.0f;
-        }
-    } else {
-        mStanceRatio -= sSpeed * step;
-        if (mStanceRatio < 0.0f) {
-            mStanceRatio = 0.0f;
-        }
-    }
 }
 
 void RPBsbBatter::CalcSwing(bool unk, f32 step, f32 time) {
@@ -1498,6 +1485,22 @@ void RPBsbBatter::StartSlow(f32 ratio, f32 angle) {
     }
 }
 
+inline void RPBsbBatter::CalcStance(f32 step) {
+    static f32 sSpeed = 0.1f;
+
+    if (unk285) {
+        mStanceRatio += sSpeed * step;
+        if (mStanceRatio > 1.0f) {
+            mStanceRatio = 1.0f;
+        }
+    } else {
+        mStanceRatio -= sSpeed * step;
+        if (mStanceRatio < 0.0f) {
+            mStanceRatio = 0.0f;
+        }
+    }
+}
+
 void RPBsbBatter::CalcHeadMtx(EGG::Matrix34f* pOut) {
     EGG::Matrix34f head;
     mpKokeshi->GetHeadJointMtx(&head);
@@ -1746,4 +1749,27 @@ void RPBsbBatter::EditWorldMtx(RPGrpModel* pModel) {
     shoulder = pos + axis;
     SetColumn(pModel->ReferWorldMtx(sShoulderJoint1), 3, shoulder);
     SetColumn(pModel->ReferWorldMtx(sShoulderJoint0), 3, shoulder);
+}
+
+// Not in the final game (stripped by the linker), but needed to order the
+// float constants and to keep the matrices that nothing else uses. The name and
+// body are guesses.
+void RPBsbBatterStripped(const nw4r::math::MTX34& rMtx, f32 t) {
+    static nw4r::math::MTX34 sMtx0;
+    static nw4r::math::MTX34 sMtx1;
+    static nw4r::math::MTX34 sMtx2;
+    static nw4r::math::MTX34 sMtx3;
+    static nw4r::math::MTX34 sMtx4;
+
+    sDebugMtx0._03 = 0.0f;
+    sDebugMtx1._03 = t * 14.0f;
+    sDebugMtx2._03 = t * 5.0f;
+    sDebugMtx3._03 = t * 8.0f;
+    sMtx0._03 = t * 6.0f;
+    sMtx1._03 = t * 10.0f;
+    sMtx1._13 = t * -1.0f;
+    sMtx1._23 = t + 1.0f;
+    PSMTXConcat(rMtx, sMtx0, sMtx2);
+    PSMTXConcat(rMtx, sMtx1, sMtx3);
+    PSMTXConcat(sMtx2, sMtx3, sMtx4);
 }
