@@ -12,6 +12,8 @@
 
 // Forward declarations
 struct AccHistory;
+class RPBoxAccAnalyzer;
+class RPBoxAccTracker;
 
 // NOTE: Only the name of RPBoxAccAnalyzer is official (from the unit name).
 // The other classes and every member are guesses.
@@ -26,14 +28,7 @@ struct RPBoxAccSmooth {
     u16 mStableFrame;        // at 0x10, frames close to the target
     u16 mStableFrameMax;     // at 0x12
 
-    void Reset() {
-        mValue.x = mValue.y = 0.0f;
-        mStableRange = 0.3f;
-        mStep = 0.01f;
-        mStableFrame = 0;
-        mStableFrameMax = 10;
-    }
-
+    void Reset();
     void Calc(const nw4r::math::VEC2& rTarget) {
         nw4r::math::VEC2 diff = rTarget - mValue;
         f32 len = nw4r::math::VEC2Len(&diff);
@@ -79,19 +74,7 @@ struct RPBoxAccPeak {
     f32 mPeak;        // at 0x1C
     s8 mSign;         // at 0x20
 
-    void Reset() {
-        mValue = 0.0f;
-        mBase = 0.0f;
-        mState = EState_Wait;
-        mSwingRange = 1.05f;
-        mReturnRange = 0.4f;
-        mStartSpeed = 0.1f;
-        mFrame = 0;
-        mReturnFrame = 6;
-        mPeak = 0.0f;
-        mSign = 0;
-    }
-
+    void Reset();
     void Calc(f32 value);
 };
 
@@ -129,9 +112,9 @@ protected:
     static f32 sSamples[SAMPLE_MAX];
 
 public:
-    RPBoxAccSampler(RPUtlAccAnalyzer* pAnalyzer, u32 start, u32 num, int type,
+    RPBoxAccSampler(RPBoxAccAnalyzer* pAnalyzer, u32 start, u32 num, int type,
                     s8 sign);
-    virtual ~RPBoxAccSampler() {} // at 0x8
+    virtual ~RPBoxAccSampler(); // at 0x8
 };
 
 /**
@@ -144,7 +127,7 @@ public:
     f32 mMin; // at 0xC
 
 public:
-    RPBoxAccStat(RPUtlAccAnalyzer* pAnalyzer, u32 start, u32 num, int type,
+    RPBoxAccStat(RPBoxAccAnalyzer* pAnalyzer, u32 start, u32 num, int type,
                  s8 sign);
     virtual ~RPBoxAccStat() {} // at 0x8
 };
@@ -182,31 +165,27 @@ private:
         RPBoxAccSmooth yz; // at 0x28
     };
 
+    /**
+     * @brief Settings of the smooth points
+     */
+    struct SmoothParam {
+        u16 stableFrame; // at 0x0
+        f32 stableRange; // at 0x4
+        f32 step;        // at 0x8
+        f32 unkC;        // at 0xC
+    };
+
     struct PeakSet {
         RPBoxAccPeak x; // at 0x0
         RPBoxAccPeak y; // at 0x24
         RPBoxAccPeak z; // at 0x48
     };
 
-    /**
-     * @brief History that fills in saturated samples
-     */
-    class Tracker : public IRPSysHostIOSocket {
-    public:
-        u8 unk4[0xC];         // at 0x4
-        u8 unk10[0x20];       // at 0x10
-        int unk30;            // at 0x30
-        AccHistory* mpHistory; // at 0x34
-    };
-
 public:
     u8 mSide;               // at 0x44, 0 is the left hand
-    u16 mSmoothFrame;       // at 0x48
-    f32 mSmoothRange;       // at 0x4C
-    f32 mSmoothStep;        // at 0x50
-    f32 unk54;              // at 0x54
+    SmoothParam mSmoothParam; // at 0x48
     char unk58[0x74 - 0x58];
-    Tracker* mpTracker;     // at 0x74
+    RPBoxAccTracker* mpTracker; // at 0x74
     u32 mFlags;             // at 0x78
     u16 mHistory;           // at 0x7C
     u32 mFrame;             // at 0x80
@@ -231,6 +210,18 @@ public:
 
 private:
     void CalcAttitude();
+};
+
+/**
+ * @brief Keeps a history that fills in saturated samples
+ * @details RPUtl_801C72A0 has the functions of this class.
+ */
+class RPBoxAccTracker : public IRPSysHostIOSocket {
+public:
+    u8 unk4[0xC];          // at 0x4
+    u8 unk10[0x20];        // at 0x10
+    int unk30;             // at 0x30
+    AccHistory* mpHistory; // at 0x34
 };
 
 //! @}
