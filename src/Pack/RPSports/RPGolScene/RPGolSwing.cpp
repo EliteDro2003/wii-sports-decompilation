@@ -1004,19 +1004,27 @@ void RPGolSwing::CalcModel() {
     CalcModelMtx(sFrameModel, frameMtx);
 }
 
+static inline f32 StepUp(f32 x, f32 step, f32 max) {
+    f32 next = x + step;
+    return next > max ? max : next;
+}
+
+static inline f32 StepDown(f32 x, f32 step, f32 min) {
+    f32 next = x - step;
+    return next < min ? min : next;
+}
+
 static inline void MakeQuad(EGG::Screen* pScreen, nw4r::math::MTX34* pMtx,
                             f32 x0, f32 y0, f32 x1, f32 y1) {
     pScreen->CalcMatrixForDrawQuad(pMtx, x0, y0, nw4r::math::FAbs(x1 - x0),
                                    nw4r::math::FAbs(y1 - y0));
 }
 
-// NOTE: Does not match yet. One instruction is missing, and the registers
-// differ because of it.
 void RPGolSwing::MakeGauge(nw4r::math::MTX34* pBars, nw4r::math::MTX34* pFrame,
                            nw4r::math::MTX34* pOver,
                            nw4r::math::MTX34* pFill) {
     BOOL shot = RPGolCameraManager::IsShot();
-    BOOL wide = EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE;
+    bool wide = EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE;
     f32 x = wide ? (mIsLeft ? 60.3f : 51.3f) : 51.5f;
     f32 width = wide ? (mIsLeft ? 831.85f : 832.0f) : 608.0f;
     if (mIsLeft) {
@@ -1036,11 +1044,9 @@ void RPGolSwing::MakeGauge(nw4r::math::MTX34* pBars, nw4r::math::MTX34* pFrame,
         }
         mGaugeX = lowX + rate * (x - lowX);
     } else if (mIsLeft) {
-        f32 next = mGaugeX + 6.0f;
-        mGaugeX = next > x ? x : next;
+        mGaugeX = StepUp(mGaugeX, 6.0f, x);
     } else {
-        f32 next = mGaugeX - 6.0f;
-        mGaugeX = next < x ? x : next;
+        mGaugeX = StepDown(mGaugeX, 6.0f, x);
     }
 
     f32 left = mGaugeX - 8.3f;
@@ -1054,16 +1060,18 @@ void RPGolSwing::MakeGauge(nw4r::math::MTX34* pBars, nw4r::math::MTX34* pFrame,
     } else {
         curve = 0.0f;
     }
-    f32 step = mGauge * 0.125f;
+    f32 step = mGauge / 8.0f;
 
     EGG::Screen* pScreen = RPGolDrawManager::GetInstance()->GetBase2Screen();
     f32 limit = RPGolClubManager::GetPowerLimit();
     f32 center = mGaugeX;
-    f32 frameY = bottom - 16.0f;
+    f32 unit = 16.0f;
+    f32 frameY = bottom - unit;
     f32 frameX = 8.3f + right;
-    f32 overY = bottom - 16.0f * limit;
-    f32 fillY0 = overY - 7.0f * (16.0f * limit);
-    f32 fillY1 = frameY - 7.0f * (16.0f * limit);
+    f32 overY = bottom - unit * limit;
+    f32 height = 7.0f * (unit * limit);
+    f32 fillY0 = overY - height;
+    f32 fillY1 = frameY - height;
 
     MakeQuad(pScreen, pFrame, center, bottom, frameX, frameY);
     pFrame->_11 = -pFrame->_11;
