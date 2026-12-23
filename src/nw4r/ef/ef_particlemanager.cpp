@@ -756,13 +756,13 @@ void ParticleManager::Calc() {
                     math::VEC3Sub(&radius, &pos, &radius);
 
                     f32 lenSq = math::VEC3LenSq(&radius);
+                    f32 speed = 0.0f;
                     vortex.distance *= vortex.distance;
 
                     if (0.0f == lenSq) {
                         break;
                     }
 
-                    f32 speed;
                     if (lenSq >= vortex.distance) {
                         speed = vortex.outerSpeed;
                     } else {
