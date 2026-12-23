@@ -157,13 +157,31 @@ def diff_count(unit: str, fn: str, show: int = 0, obj: Optional[str] = None,
     return len(d)
 
 
+def only_names_differ(unit: str, fn: str) -> bool:
+    """True when the code is equal and only the referenced symbols have other names,
+    for example a static of ours that is still an unnamed label in the original."""
+    a = function_lines(disasm(f"build/{VERSION}/obj/{unit}.o"), fn)
+    b = function_lines(disasm(f"build/{VERSION}/src/{unit}.o"), fn)
+    if not a or not b:
+        return False
+
+    def nameless(lines: List[str]) -> List[str]:
+        # Skip the .fn and .endfn lines, which hold the scope and the name
+        return [re.sub(r"[^\s,()]+@(ha|h|l|sda21)\b", r"SYM@\1", l) for l in lines[1:-1]]
+
+    return nameless(a) == nameless(b)
+
+
 def cmd_diff(args):
     unit = resolve_unit(args.unit)
     if not build_unit(unit):
         sys.exit(1)
     for fn in args.functions:
         n = diff_count(unit, fn, args.show)
-        if n >= 0:
+        if n > 0 and only_names_differ(unit, fn):
+            print(f"{fn}: MATCH, only names of data symbols differ ({n} lines). "
+                  "Check the data with match.py unit")
+        elif n >= 0:
             print(f"{fn}: {'MATCH' if n == 0 else f'{n} lines differ'}")
 
 

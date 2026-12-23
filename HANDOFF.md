@@ -249,7 +249,7 @@ These match, but a person should look at them. None is urgent.
 
 - Guessed stand-ins for functions that the linker stripped: `RPGolWindStripped`, `RPGolMath2Stripped`, `RPUtlDirMathStripped`, `RPBsbBallStripped`, `RPBsbCtrlStripped`, `RPBsbBatterStripped`, `RPBsbCamera::CalcFocus`, four functions in `eggDrawHelper.cpp`, `Projection::getDistance` and `searchString`.
 - Guessed names: `RPGrpModel::GetWorldMtxPtr`, `EGG::IScnProcBase`, many names in the GX, VI and Bluetooth sources. The sources mark them.
-- `RPBoxCurve::Get` is now the only form of the curve formula. `RPBoxHead::VF_0x1C` matched with the old `GetValue` and is 6 lines off with it, so the formula may not be final.
+- `RPBoxStateMgr`: the members are public, because `IsAction` only matches when it reads `mState` directly.
 - `RPSportsPlayerSelectScene::StartHandSelect` has overwritten stores. `RPBoxObjManager` has `if (false)` and a warning pragma. `RPBoxBoxer` has two empty `if` statements. `MapRange` in `RPGolClubManager` has a redundant assignment.
 - `hidd_conn.c` uses `#pragma dont_inline` for one function.
 - `RPBoxBoxer`: `SetBlendRatio` must be inline for `RPBoxLeg`, but then it is in the wrong place in `RPBoxBoxer`.
