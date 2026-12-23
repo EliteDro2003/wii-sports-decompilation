@@ -25,6 +25,10 @@ public:
     RPBowResourceManager() : pGlobalFile(NULL) {}
     virtual ~RPBowResourceManager();
 
+    void* GetGlobalFile() {
+        return pGlobalFile;
+    }
+
     void* pGlobalFile;         // at 0x4
     EGG::Archive* pCommonArc;  // at 0x8
     EGG::Archive* pLocalArc;   // at 0xC
