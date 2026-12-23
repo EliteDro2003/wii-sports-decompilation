@@ -1543,15 +1543,11 @@ bool RPBoxBoxer::IsAction(int action) const {
     }
 
     case 32: {
-        bool result = false;
-        if ((mModeFlags & EFlag_2) && !IsAction(2) &&
-            RPBoxScene::GetInstance()->GetDirector()->GetEvent() !=
-            RPBoxDirector::EEvent_5 &&
-            (RPBoxScene::GetInstance()->GetDirector()->mStatus &
-            RPBoxDirector::EStatus_0)) {
-            result = true;
-        }
-        return result;
+        return (mModeFlags & EFlag_2) && !IsAction(2) &&
+               RPBoxScene::GetInstance()->GetDirector()->mStateMgr.mState !=
+                   RPBoxDirector::EEvent_5 &&
+               (RPBoxScene::GetInstance()->GetDirector()->mStatus &
+                RPBoxDirector::EStatus_0);
     }
 
     case 33: {
