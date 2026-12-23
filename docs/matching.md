@@ -171,6 +171,10 @@ Look up what the diff shows in this table, then read that section only.
 - **Check guessed signatures of the callees.** If a call loads a float and an integer argument in the wrong order, the parameter order of the callee is wrong. Floats and integers use separate registers, so a wrong order still links and other callers can still match. Look at every `extern "C"` function with a guessed signature first (`RPBowScene::OnUserDraw`).
 - **Move whole statement groups before you change expressions.** A group on the wrong side of a call looks like many small differences.
 - **Search a helper that you wrote by hand.** `permute --helper` on a new inline can solve what a search of the function alone does not (`RPBoxBoxer::VF_0x18`). If the result shows `perm_inline(x)`, write a real inline and try a local for its result.
+- **Look for the same algorithm in code that matches.** Compare with the shared `RPUtility` and `egg` code, the other games and near copies in the same library before you try register forms. `TestPrism` in the shared code gave `fn_803349E0` in minutes after 60 failed forms.
+- **Several open functions in one unit often share one wrong helper.** Judge each change on all of them at once. One corrected helper matched five report handlers in `WPADHIDParser`.
+- **Try two changes at a time.** Changes that do nothing or make the diff worse alone can match together: a type and a getter (`PlaceMiis`), two getters (`CollideBoxer`, `fn_80316C7C`). A search from a worse form can also find what the search from the best form does not.
+- **Remove odd casts first.** A cast that only reaches the right element can mean that the wrong array is indexed. A plain index into the whole array matched `WPADiRetrieveChannel` after 13,000 search variants.
 
 ### How to search
 
@@ -208,6 +212,8 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - Copying a changed variable into a new block-scoped local, instead of reusing it, fixed most saved registers in one function.
 - **Test a field, then load it into a block-scoped local** (`if (p->a[i] >= 0) { int s = p->a[i]; ... }`). This gave a different register for `s` than loading first and testing the local. A block-scoped `int h = p->head;` in an `else` fixed the address order there too.
 - Pointer locals declared at the top and assigned later get low volatile registers in declaration order. `bool x;` declared at the top and assigned later gives other saved registers than `BOOL x`, with the same instructions.
+- Locals shared by two loops, declared once at the top, can fix saved registers. One of them can have another width than its neighbours (`__parse_dpd_data`).
+- Declare float locals in reverse order of use, then assign them (`SetStance`).
 
 ### Pointer locals and `T* const`
 
@@ -245,6 +251,8 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - A getter that returns an enum instead of an int can change registers in the caller. A local that holds the result may need the enum type (`RPSportsLytTrainingResult::SetupTexts`).
 - A typed getter that returns a local, plus a `static_cast` where it is used, fixes index registers. The same getter without the cast changes the instructions (`fn_8031A0E0`). A getter that returns `void*`, cast at each use, fixes index and table registers in inlined helpers.
 - Reading a member directly instead of through its getter changes registers of unrelated saved locals, and the reverse.
+- Read two values through typed getters of the object that owns them, both together. One getter alone often does nothing.
+- An index local as `s32` or `u32` instead of `int`, plus one getter that takes this index, swaps the loop counter with the `index * size` offset. Use the getter for only one of the two accesses (`PlaceMiis`).
 
 ### Move the loop or block into an inline
 
@@ -294,6 +302,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - Copy a member to a local in a wrap loop (`int num = size; while (i >= num) i -= num;`). It fixed the register order across a whole function (547 to 287 lines).
 - **Change one loop's form.** Rewriting only one loop as `do`/`while` moves its pointer register (`RPBowLytScore::Calc`). `do { } while (--i >= 1)` and the equal `for` gave different registers for the other locals. Try loop forms one at a time.
 - In inlined recursion, one more integer conversion (`u32` against `s32`, or `reinterpret_cast<u32>(p) + offset` against `p + offset`) changes registers on all levels.
+- An enum local for an index moves the registers of the object it was read from. A flag may need `u32` instead of `int` (`CollideBoxer`). `u32` instead of `int` for a local of an inline can rotate three saved registers.
 
 ## Swapped volatile or argument registers
 
@@ -371,6 +380,7 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - `f32 s = r * x; r = s;` on the parameter of an inline gives other registers and another load order than `r = r * x`.
 - A subtraction in an inline `GetDiff(a, b)`, or inlines that take `const VEC3&`, can fix float and paired-single registers.
 - The original can mix a `Lerp` inline with blends that are written out. In `fn_8031A0E0` the distance and height use the inline, the pitch and field of view do not.
+- In a distance test, use an inline that writes through an out pointer (`Dot(&d[1], &rel, pEdge)`), then a separate `d[3] -= height` (`fn_803349E0`).
 
 ## A load or store too early or too late
 
@@ -503,6 +513,8 @@ First check `const`: see [const and references](#const-and-references).
 - `static_cast<u16>(bitfield) != 0` keeps `neg`, `or`, `srwi`.
 - `p[0] + (UINT16)(p[1] << 8)` gives `clrlslwi`. `STREAM_TO_UINT16` gives `slwi`.
 - **`s16` fields change a struct's default copy** from `lhz` to `lha`. To get `lha` in one function without breaking a copy elsewhere, keep the field `u16` and cast to `s16` at the use (`RPUtlMotionRecorder`).
+- Masks passed as parameters to an inline join, `(a & maskA) | (b & maskB)`, are dropped only after the instructions are ordered. Literal masks fold too early. This changes order and registers even when a mask has no effect (`WPADHIDParser`). `x = 0; x |= v;` is a quick test for it.
+- If float constants load a few instructions too early or too late, the number of dropped operations before them is wrong. An inline that returns `int` instead of `s16` removes one.
 
 ## Two instructions in the wrong order
 
@@ -551,6 +563,7 @@ First check `const`: see [const and references](#const-and-references).
 - **A float test as a plain condition flips the `fcmpu` operands.** `if (send != 0.0f)` and `0.0f == send` give `fcmpu cr0, f0, f1` (constant first). `if (send)` gives `fcmpu cr0, f1, f0`, which `fn_8032E71C` needed.
 - For two interleaved curve lookups, compute both frame values first and access the table directly, not through a pointer local.
 - Swapping two independent declarations can fix a single moved `addi`.
+- `mSide == side`, with `side` a local set before the `if`, gives the reverse `cmpw` operands of `GetSide() == side`.
 
 ## The function is too long or too short
 
@@ -848,6 +861,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - `cond ? enumA : enumB` keeps a branch. With ints it has none. `cond ? Enum_A : enumVar` as an argument only matched when the variable had the enum type. `cond ? 0 : 1` as a table index differs from `!=`.
 - `if (x) return 2; return 1;` gives `addi`. `?:` adds `clrlwi`.
 - `1 - f(x)` gives `subfic`. `f(x) ? 0 : 1` gives `cntlzw`/`srwi`.
+- `cond ? 2 : 1` becomes `cntlzw` math, also as an inline with two returns. `int d = 1; if (cond) d = 2;` keeps the branch.
 
 ### Building a bool
 
@@ -937,6 +951,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - Two-entry pointer tables in `.sdata2` may be split in `symbols.txt`.
 - A file-scope `static const GXColor` goes first in `.sdata2`. An initializer inside the function goes at the function's place.
 - Constants that come too early can belong to a stripped function: remove its `inline` and place it first. Without deferred inlining, the source order gives the order of functions and constants.
+- An unused `static` function leaves no constants in `.sdata2`, an unused global one does.
 
 ### Strings
 

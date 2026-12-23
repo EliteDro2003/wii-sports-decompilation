@@ -265,6 +265,7 @@ These match, but a person should look at them. None is urgent.
 Accepted by the owner, but guesses. Each has a line that does nothing and is needed for the match:
 
 - `RPSportsPhysicalGraph::MergeMonths` (a zero store), `RPBoxField::Rope::Calc` (a second clear of the last force), `RPBowScene::OnReset` (a store that is overwritten at once), `RPGolCameraPlace::Start` (two copies of a pointer in `IsEndDangerAttr`).
+- `WPADHIDParser`: some masks in `__joinMasked` and `__joinMaskedS16` have no effect on the value. Six functions need them.
 
 Added later on 2026-12-23:
 
@@ -275,6 +276,9 @@ Added later on 2026-12-23:
 - `RPBoxGlove`: `RPBoxGloveStripped` stands for a stripped function. `EHitStrength`, `EKind` and `GetKind` are guessed names.
 - `RPBoxMain::CalcMatch` has an unused `GetSound()` call. `RPBoxPosition::CalcMove` and `RPBoxCameraNormal::CalcFollow` have odd locals and do not match yet.
 - `scanf` reads the size once through an inline and once directly.
+- `WPAD.c`: `_wpadUnusedBss` (0x48 bytes) stands for data that nothing uses.
+- `ef_animcurve`: `GetFrame` and `GetFrameInt` stand for stripped functions. The order of the locals in the U8 and F32 functions comes from the search.
+- Guessed getter names: `GetKokeshi` (four Bowling classes), `GetMiiNum` (`RPSportsPlayerSelectMgr`), `IsFreePunch` (`RPBoxArm`).
 - `RPGrpDrawPathManager`: the members are public for `RPBoxGlove`. `804BF978` is a static member of `RPBoxSandbag`.
 
 ### Collected before 2026-12-23
