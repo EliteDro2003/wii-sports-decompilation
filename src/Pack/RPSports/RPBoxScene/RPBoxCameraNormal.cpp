@@ -283,11 +283,11 @@ void RPBoxCameraNormal::CalcEvent() {
 }
 
 // NOTE: Not matching. The length is right, but 97 instructions differ in order
-// or registers: the ratio of the first weave axis, the speed, the lean, the
+// or registers: the ratio of the first weave axis, the speed, the
 // block from the first curve to unk27C, and the head move. In the block and in
 // the head move the original loads the 0.9f or 0.8f of the blend later. About
-// 100 orders of the block were tried, and own locals, reused locals and other
-// helper forms for the other parts.
+// 135 orders and forms of the block were tried, and own locals, const and reused
+// locals and other helper forms for the other parts.
 void RPBoxCameraNormal::CalcFollow() {
     f32 step = RP_DEBUG_STUB_7::GetFrameStep();
     const ModeParam* pParam = mpParam;
@@ -322,8 +322,10 @@ void RPBoxCameraNormal::CalcFollow() {
     mWeaveZ.Calc(weave.z, mWeaveParam.threshold.z, rate.z * nearRate, rate.z);
 
     nw4r::math::VEC3 pos;
-    nw4r::math::VEC3 lean(mWeaveX.GetValue(), mWeaveY.GetValue(),
-                          mpBoxer->mpWeave->mLean.z);
+    nw4r::math::VEC3 lean;
+    lean.x = mWeaveX.GetValue();
+    lean.y = mWeaveY.GetValue();
+    lean.z = mpBoxer->mpWeave->mLean.z;
 
     f32 height = pParam->height.base;
     f32 distance = pParam->distance.base;
