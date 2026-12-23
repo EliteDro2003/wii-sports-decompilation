@@ -155,6 +155,7 @@ private:
      * @brief Gets the points for the position of the ball
      */
     f32 JudgeArea(const nw4r::math::VEC3& rPos, int area);
+    f32 GetAreaRate(f32 angle) const;
     /**
      * @brief Moves the arrow and the stick to the ball
      *

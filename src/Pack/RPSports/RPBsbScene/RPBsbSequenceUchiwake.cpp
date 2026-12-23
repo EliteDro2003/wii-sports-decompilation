@@ -776,3 +776,16 @@ inline void RPBsbSequenceUchiwake::SetMarksVisible(bool visible) {
 }
 
 void RPBsbSequenceUchiwake::DrawSubView() {}
+
+// NOTE: Nothing calls this function, so the linker removes it. The order of the
+// constants shows that something here used 0.0, 1.0, 0.5 and 45.0. The name and
+// the body are guesses.
+f32 RPBsbSequenceUchiwake::GetAreaRate(f32 angle) const {
+    f32 rate = 0.0f;
+
+    if (angle >= 0.0f) {
+        rate = 1.0f - 0.5f * angle / 45.0f;
+    }
+
+    return rate;
+}
