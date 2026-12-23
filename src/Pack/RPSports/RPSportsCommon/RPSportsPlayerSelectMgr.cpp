@@ -1124,7 +1124,7 @@ inline void RPSportsPlayerSelectMgr::PlaceWii(int direction) {
 // in the store and in the loop. An s32 group moves the offset to r26, not to r29.
 // Two match.py permute searches (about 11000 forms) only got from 20 to 16 lines,
 // with GetModelPane called through an extra inline.
-// No change: const pane pointers or group, the group without GetGroup, a local for
+// None better: const pane pointers or group, the group without GetGroup, a local for
 // the layout or mpKokeshiMgr, "first" set twice, and match.py flips.
 void RPSportsPlayerSelectMgr::PlaceMiis(int direction) {
     if (mTab == ETab_Wii) {

@@ -1452,6 +1452,12 @@ void RPSportsText3DScore::Reset() {
 // number and the digit, and mpDigit[TEAM_MAX][2][DIGIT_MAX].
 // An inline function that returns score / 10 puts the tens in r4 (30 to 18
 // lines differ), but the digit index then goes to r5.
+// On 2026-12-23, from both forms (about 90 more, none better than 18): clearing the
+// three digits first, the digit index declared elsewhere, of another type or in an
+// inline, inlines for the ones, for a number, for one store and for the whole block,
+// s32 for the score or the tens, and match.py flips. Two match.py permute searches
+// from the 18-line form tried all 901 single changes without a gain, then stopped
+// because memory was short, so combinations of changes are still open.
 void RPSportsText3DScore::Calc() {
     static const char* sScoreJointNames[RPSportsText3DScore::TEAM_MAX * 2 *
                                         RPSportsText3DScore::DIGIT_MAX] = {
