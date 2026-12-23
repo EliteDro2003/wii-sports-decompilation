@@ -68,10 +68,10 @@ enum {
 #define GET_CHAR() (*read)(arg, 0, __GetChar)
 #define UNGET_CHAR(c) (*read)(arg, c, __UngetChar)
 
-// Not matching: 46 lines differ, all from three places.
+// Not matching: 44 lines differ, all from two places.
 // - The original compares the count of hexadecimal digits with 14 through a
-//   register. Constants, typed constants and locals all give an immediate.
-// - The sum of the character count for "INFINITY" is added in another order.
+//   register. Constants, typed constants, casts, inline functions and locals
+//   all give an immediate, also with the other 3.0 compilers.
 // - The loop that copies the mantissa uses other registers and an lbzu for the
 //   output. About 60 forms with pointers and indices were tried.
 long double __strtold(int max_width, __ReadProc read, void* arg,
@@ -164,7 +164,7 @@ long double __strtold(int max_width, __ReadProc read, void* arg,
                     result = INFINITY;
                 }
 
-                *chars_scanned = i + (hasSign + spaces);
+                *chars_scanned = spaces + i + hasSign;
                 return result;
             }
 
