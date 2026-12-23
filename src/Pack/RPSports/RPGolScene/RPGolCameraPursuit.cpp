@@ -275,7 +275,8 @@ void RPGolCameraPursuit::Calc() {
 // NOTE: Not matching yet, only registers. The original has the ball in r29 and
 // the start position in r31, here they are swapped. Tried: with and without
 // getters for the ball, player and pin, other orders and types of the locals,
-// other forms of IsOnGreen and of the return.
+// other forms of IsOnGreen and of the return, inline helpers that take the
+// ball, the player or both positions.
 int RPGolCameraPursuit::CheckStart(const RPGolCameraBase* pCamera) {
     const RPGolPlayer* pPlayer =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();

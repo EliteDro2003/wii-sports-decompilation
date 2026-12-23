@@ -155,7 +155,8 @@ int RPGolWind::GetRandomHigh() {
 
 // NOTE: Nonmatching. The original loads the player manager into r6, this code
 // into r4. About 40 forms were tried (locals for the player, the flag and the
-// ID, setters of the sound class, a return value, a const function).
+// ID, setters of the sound class, a return value, a const function), and 12
+// more with inline helpers that take the sound, the player or the channel.
 void RPGolWind::PlaySound() {
     mpSound->mRemoteFlag =
         1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel;
