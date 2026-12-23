@@ -986,16 +986,13 @@ void RPBsbSequenceVs::EnterGameSet() {
     mpJudge->FinishGame();
 }
 
-// NOTE: 4 instructions differ. r28 and r29 (pGameText and pWipe) are swapped.
-// Tried: all orders of the four declarations and assignments, const.
 void RPBsbSequenceVs::CalcGameSet() {
-    RPBsbGameText2D* pGameText;
-    RPSportsWipeText3D* pWipe;
+    RPBsbGameText2D* pGameText = mpGameText;
+    RPSportsWipeText3D* const pWipe =
+        RPSportsBaseScene::GetInstance()->GetWipeText3D();
     u32 flags;
     RPSportsPlayer* pPlayer;
 
-    pGameText = mpGameText;
-    pWipe = RPSportsBaseScene::GetInstance()->GetWipeText3D();
     pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(-1);
     flags = mpJudge->mFlags;
 
@@ -1335,11 +1332,8 @@ void RPBsbSequenceVs::EndPlay() {
     }
 }
 
-// NOTE: 13 instructions differ, all registers: pScore should be in r31 and the
-// text pointer and the inning in r30. Tried: the order of all the locals, a
-// local for the text pointer, inline helpers for the totals.
 void RPBsbSequenceVs::VF_0x54() {
-    RPBsbScore* pScore = mpJudge->mpScore;
+    RPBsbScore* pScore = mpJudge->GetScore();
     int team = mScoreTeam;
 
     int oldScore[cTeamNum];
@@ -1357,7 +1351,7 @@ void RPBsbSequenceVs::VF_0x54() {
     RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartScore(
         4, newScore, oldScore, 0, 0.0f, GetReadyTime());
 
-    int inning = pScore->mInning;
+    int inning = pScore->GetInning();
     mpConfig->mpField->SetBoardScore(TRUE, team, inning,
                                      pScore->GetScore(team, inning));
     mpConfig->mpField->SetBoardScore(TRUE, team, 4, pScore->GetTotal(team));
@@ -1443,6 +1437,8 @@ void RPBsbSequenceVs::ChangeDemo::VF_0x14() {
 
 // NOTE: 5 instructions differ. The colors of both fades share a stack slot in
 // the original. Tried: literals, one or two locals, inline helpers.
+// Also tried: nested inline helpers, block locals, one shared local filled in
+// different ways (about 35 more forms).
 BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
     RPBsbSequenceVs* pSequence = mpSequence;
     RPBsbCamera* pCamera = pSequence->mpCameras[0];

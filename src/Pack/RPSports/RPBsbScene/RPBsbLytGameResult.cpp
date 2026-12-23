@@ -192,13 +192,10 @@ BOOL RPBsbLytGameResult::IsEnd() const {
     return mStep == 3;
 }
 
-// NOTE: 7 instructions differ, only by registers: flags and the offset of the
-// total in the name table swap r29 and r27. Tried: the order and the types of
-// the locals (30 forms), reads through pJudge, a loop for the totals.
 void RPBsbLytGameResult::SetScores(RPBsbJudge* pJudge) {
-    RPBsbScore* pScore = pJudge->mpScore;
-    int inning = pJudge->mpScore->mInning;
-    u32 flags = pJudge->mFlags;
+    RPBsbScore* pScore = pJudge->GetScore();
+    u32 flags = pJudge->GetFlags();
+    int inning = pScore->GetInning();
     int total = pScore->GetInningNum();
 
     SetNumber(0, 0, pScore->GetScore(0, 1), true);

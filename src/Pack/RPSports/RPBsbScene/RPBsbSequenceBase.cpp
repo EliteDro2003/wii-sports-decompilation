@@ -711,11 +711,8 @@ void RPBsbSequenceBase::CalcPitchBall(RPBsbBall* pBall, f32 step) {
     }
 }
 
-// TODO: Near match. The registers of pPhysics and stepNum are swapped (r27 and
-// r28). Other declaration orders, copies of the locals and loop forms were
-// tried.
 void RPBsbSequenceBase::CalcHitBall(RPBsbBall* pBall, f32 step) {
-    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    RPBsbBallPhysics* pPhysics = pBall->GetPhysics();
     RPBsbField* pField = mpConfig->mpField;
 
     static RPBsbKCol::Result sHit;
