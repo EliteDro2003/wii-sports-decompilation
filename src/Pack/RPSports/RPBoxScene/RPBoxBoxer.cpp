@@ -4320,7 +4320,7 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) const {
 // TODO: This contains RPBoxCurve::Get, whose float registers still differ
 // here. The original also reads the lean again for each
 // test, and picks the side of the lean with a branch.
-void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) {
+void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     nw4r::math::VEC3 pos(mShoulderPos.x, mGuardPos.y, mGuardPos.z);
 
