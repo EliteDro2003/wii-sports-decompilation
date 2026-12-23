@@ -846,6 +846,18 @@ static s16 __joinExtBits(s16 high, s16 low) {
     return (s16)(high & ~3) | (low & 3);
 }
 
+static s16 __scaleStick(s16 value) {
+    return value << 2;
+}
+
+static s16 __joinReducedStick(s16 high, s16 middle, s16 low) {
+    return (high & 0x18) | (middle & 0x06) | (low & 0x01);
+}
+
+static u8 __joinReducedTrigger(u8 high, u8 low) {
+    return (high & 0x18) | (low & 0x07);
+}
+
 static void __parseAcc(WPADCB* p, WPADStatus* pStatus, const u8* pReport) {
     pStatus->accX = __joinBits(pReport[3] << 2, pReport[RPT_BTN0] >> 5 & 3) -
                     p->devConfig.accX0g;
@@ -873,7 +885,7 @@ static inline void __parseFSData(WPADCB* p, const u8* pData) {
                       p->extConfig.u.fs.accY0g;
     pStatus->fsAccZ = __joinExtBits(pData[4] << 2, pData[5] >> 6) -
                       p->extConfig.u.fs.accZ0g;
-    pStatus->button |= (~pData[5]) << 13;
+    pStatus->button |= (~pData[5] & 3) << 13;
 
     if (!p->calibrated) {
         p->calibrated = TRUE;
@@ -921,13 +933,12 @@ static inline void __parseCLData(WPADCB* p, const u8* pData, u8 length) {
         pStatus->clLStickX = (s16)((pData[0] & 0x3F) << 4) - 512;
         pStatus->clLStickY = (s16)((pData[1] & 0x3F) << 4) - 512;
         pStatus->clRStickX =
-            (s16)((s16)((pData[0] >> 3 & 0x18) | (pData[1] >> 5 & 0x06) |
-                        (pData[2] >> 7 & 0x01))
+            (s16)(__joinReducedStick(pData[0] >> 3, pData[1] >> 5, pData[2] >> 7)
                   << 5) -
             512;
         pStatus->clRStickY = (s16)((pData[2] & 0x1F) << 5) - 512;
-        pStatus->clTriggerL = ((pData[2] >> 2 & 0x18) | (pData[3] >> 5 & 0x07))
-                              << 3;
+        pStatus->clTriggerL =
+            __joinReducedTrigger(pData[2] >> 2, pData[3] >> 5) << 3;
         pStatus->clTriggerR = (pData[3] & 0x1F) << 3;
         pStatus->clButton = (pData[4] << 8 | pData[5]) ^ 0xFFFF;
         break;
@@ -953,10 +964,10 @@ static inline void __parseCLData(WPADCB* p, const u8* pData, u8 length) {
 
     case WPAD_DEV_MODE_CLASSIC_STANDARD: {
         pStatus = (WPADCLStatus*)p->rxBufs[p->rxBufIndex];
-        pStatus->clLStickX = (s16)((s16)pData[0] << 2) - 512;
-        pStatus->clRStickX = (s16)((s16)pData[1] << 2) - 512;
-        pStatus->clLStickY = (s16)((s16)pData[2] << 2) - 512;
-        pStatus->clRStickY = (s16)((s16)pData[3] << 2) - 512;
+        pStatus->clLStickX = __scaleStick(pData[0]) - 512;
+        pStatus->clRStickX = __scaleStick(pData[1]) - 512;
+        pStatus->clLStickY = __scaleStick(pData[2]) - 512;
+        pStatus->clRStickY = __scaleStick(pData[3]) - 512;
         pStatus->clTriggerL = pData[4];
         pStatus->clTriggerR = pData[5];
 
