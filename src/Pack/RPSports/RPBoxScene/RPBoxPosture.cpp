@@ -15,50 +15,14 @@
 // reverse order. CalcRigid inlines CalcMtx, which comes after it in the
 // original. In address order that needs a second copy of CalcMtx.
 
-/**
- * @brief Movement up and down while the boxer stands
- */
-class RPBoxSway {
-public:
-    nw4r::math::VEC3 mPos; // at 0x0
-    f32 mPhase;            // at 0xC, in half turns
-    f32 unk10;             // at 0x10
-    f32 mSpeed;            // at 0x14
-    f32 mSpeedTired;       // at 0x18
-    f32 mSplit;            // at 0x1C, phase where the first half ends
-    f32 mSplitTired;       // at 0x20
-    f32 mUp;               // at 0x24
-    f32 mDown;             // at 0x28
-    f32 mUpTired;          // at 0x2C
-    f32 mDownTired;        // at 0x30
-    f32 mRandom;           // at 0x34
-    f32 unk38;             // at 0x38
-    f32 unk3C;             // at 0x3C
-    f32 unk40;             // at 0x40
-
-public:
-    RPBoxSway();
-    virtual ~RPBoxSway() {} // at 0x8
-
-    void Calc(const RPBoxBoxer* pBoxer);
-    void Reset();
-};
-
-/**
- * @brief Settings of the lean
- */
-struct LeanParam {
-    nw4r::math::_VEC3 lean;            // at 0x0
-    nw4r::math::_VEC3 stepMin;         // at 0xC
-    nw4r::math::_VEC3 stepMax;         // at 0x18
-    nw4r::math::_VEC3 shoulderMin;     // at 0x24
-    nw4r::math::_VEC3 shoulderMax;     // at 0x30
-};
-
-const LeanParam sLeanParam = {
-    {1.5f, -1.5f, 2.0f}, {0.0f, -1.0f, 1.0f},  {0.0f, -2.0f, 3.0f},
-    {0.0f, -1.0f, 1.0f}, {0.0f, -2.5f, 3.5f},
-};
+//! Scale of the lean of the upper body
+const nw4r::math::_VEC3 sLeanScale = {1.5f, -1.5f, 2.0f};
+//! Range of the move of a step
+const nw4r::math::_VEC3 sStepMin = {0.0f, -1.0f, 1.0f};
+const nw4r::math::_VEC3 sStepMax = {0.0f, -2.0f, 3.0f};
+//! Range of the move of the shoulders during a step
+const nw4r::math::_VEC3 sShoulderMin = {0.0f, -1.0f, 1.0f};
+const nw4r::math::_VEC3 sShoulderMax = {0.0f, -2.5f, 3.5f};
 const nw4r::math::_VEC3 sRigidSize = {2.0f, 2.0f, 2.0f};
 //! Speed that is left after a frame, linear and angular
 const f32 sRigidDamping[] = {0.99f, 0.95f};
@@ -277,11 +241,8 @@ void RPBoxPosture::CalcRigid() {
     mpRigid->mVel.x *= rate;
     mpRigid->mVel.z *= rate;
 
-    BOOL isStep = FALSE;
-    if (mpBoxer->mpLegs[1]->mHitFlags & 0x1000 &&
-        mpBoxer->mpLegs[0]->mHitFlags & 0x1000) {
-        isStep = TRUE;
-    }
+    BOOL isStep = mpBoxer->mpLegs[1]->mHitFlags & 0x1000 &&
+ mpBoxer->mpLegs[0]->mHitFlags & 0x1000;
 
     if (!IsHitEnd(EHit_Push)) {
         mHitFrames[EHit_Push] += rate * RP_DEBUG_STUB_7::GetFrameStep();
@@ -326,7 +287,8 @@ void RPBoxPosture::Hit(f32 power, f32 linRate, f32 angRate,
                        const nw4r::math::VEC3* pForce) {
     mHitLengths[EHit_Push] = 16.0f * power;
     mHitLengths[EHit_Stagger] = 20.0f * power;
-    f32 ratio = power * 0.05f;
+    f32 ratio = power;
+    ratio *= 0.05f;
     mHitFrames[EHit_Stagger] = 0.0f;
     mHitFrames[EHit_Push] = 0.0f;
 
@@ -371,6 +333,8 @@ f32 RPBoxPosture::GetRigidHeight() const {
     return 5.1f;
 }
 
+// NOTE: Only the inlined RPBoxCurve::Calc differs, and with it the float
+// registers of the rest. See the note in that class.
 void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
     if (mStepFrame >= 0.0f) {
         mStepFrame += RP_DEBUG_STUB_7::GetFrameStep();
@@ -397,16 +361,18 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
                       RPUtlDohMath::VEC3_ZERO);
 
         f32 amount = 0.0f;
-        f32 size = nw4r::math::FAbs(pMove->z);
+        f32 zero = 0.0f;
+        f32 move = pMove->z;
+        f32 size = nw4r::math::FAbs(move);
         if (size > amount) {
+            f32 x = RPBoxLerp(size, sStepMin.x, sStepMax.x);
+            f32 y = RPBoxLerp(size, sStepMin.y, sStepMax.y);
+            f32 z = RPBoxLerp(size, sStepMin.z, sStepMax.z);
             amount = size;
-            mStepEnd.x =
-                RPBoxLerp(size, sLeanParam.stepMin.x, sLeanParam.stepMax.x);
-            mStepEnd.y =
-                RPBoxLerp(size, sLeanParam.stepMin.y, sLeanParam.stepMax.y);
-            mStepEnd.z =
-                (pMove->z > 0.0f ? 1.0f : -1.0f) *
-                RPBoxLerp(size, sLeanParam.stepMin.z, sLeanParam.stepMax.z);
+            mStepEnd.x = x;
+            mStepEnd.y = y;
+            f32 stepSign = move > zero ? 1.0f : -1.0f;
+            mStepEnd.z = stepSign * z;
         }
 
         if (amount > 0.0f) {
@@ -414,24 +380,25 @@ void RPBoxPosture::CalcStep(const nw4r::math::VEC3* pMove) {
             mStepLength = RPBoxLerp(amount, 12.0f, 20.0f);
             mStepStart = mStepPos;
             f32 sign = pMove->z > 0.0f ? 1.0f : -1.0f;
+            f32 y = RPBoxLerp(amount, sShoulderMin.y, sShoulderMax.y);
+            f32 z = RPBoxLerp(amount, sShoulderMin.z, sShoulderMax.z);
             mShoulderStart = unk20C;
             mShoulderEnd.x = 0.0f;
-            mShoulderEnd.y = sign * RPBoxLerp(amount, sLeanParam.shoulderMin.y,
-                                              sLeanParam.shoulderMax.y);
-            mShoulderEnd.z = sign * RPBoxLerp(amount, sLeanParam.shoulderMin.z,
-                                              sLeanParam.shoulderMax.z);
+            mShoulderEnd.y = sign * y;
+            mShoulderEnd.z = sign * z;
         }
     }
 }
 
 void RPBoxPosture::CalcLean(const nw4r::math::VEC3* pLean) {
+    f32 speed = mpBoxer->unk118;
     RPBoxVec3Lerp(&mLean,
-                  mpBoxer->unk118 * 0.06f * RP_DEBUG_STUB_7::GetFrameStep(),
+                  0.06f * speed * RP_DEBUG_STUB_7::GetFrameStep(),
                   mLean, *pLean);
-    nw4r::math::VEC3 lean(4.0f * (mLean.x * sLeanParam.lean.x),
+    nw4r::math::VEC3 lean(4.0f * (mLean.x * sLeanScale.x),
                           mLean.y *
-                              (mLean.y < 0.0f ? 5.0f : sLeanParam.lean.y),
-                          2.0f * (mLean.z * sLeanParam.lean.z));
+                              (mLean.y < 0.0f ? 5.0f : sLeanScale.y),
+                          2.0f * (mLean.z * sLeanScale.z));
     PSMTXTrans(mLeanMtx, lean.x, lean.y, lean.z);
 
     mTurn = RPBoxLerp(0.0f, mTurn, mpBoxer->mpWeave->unk8C);
