@@ -2,9 +2,9 @@
 #define RP_SPORTS_BOX_BODY_PART_H
 #include <Pack/types_pack.h>
 
-#include <nw4r/math.h>
-
+#include <Pack/RPSports/RPBoxScene/RPBoxMtxComplementer.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
+#include <Pack/RPUtility/RPUtlRigidCollider.h>
 
 #include <nw4r/math.h>
 
@@ -13,79 +13,138 @@
 
 // Forward declarations
 class RPBoxBoxer;
+class RPBoxMtxBlendHit;
+class RPBoxSpring;
 
 // NOTE: No official symbols exist for these classes. They are in the unit of
 // RPBoxBoxer. Every name is a guess, and most members are unknown.
 
 /**
- * @brief Unknown object of a body part
+ * @brief Position and rotation
  */
-struct RPBoxBodyPartUnk140 {
-    char unk0[0x68];
-    nw4r::math::VEC3 pos; // at 0x68, position of the part
-
-    void GetPos(nw4r::math::VEC3* pPos) const {
-        pPos->x = pos.x;
-        pPos->y = pos.y;
-        pPos->z = pos.z;
-    }
+struct RPBoxPose {
+    nw4r::math::VEC3 pos;  // at 0x0
+    nw4r::math::MTX34 mtx; // at 0xC
 };
 
 /**
  * @brief Base of the parts of a boxer that can hit or be hit
  */
 class RPBoxBodyPart {
-protected:
-    RPBoxBoxer* mpBoxer;         // at 0x0
-    RPBoxStateMgr<int> unk4;     // at 0x4
-    RPBoxStateMgr<int> unk24;    // at 0x24
-    char unk44[0x108 - 0x44];
+public:
+    /**
+     * @brief Kind of part
+     */
+    enum EKind { EKind_Head, EKind_Body, EKind_Arm };
+
+    /**
+     * @brief State of the shake after a hit (guess)
+     */
+    enum EShake { EShake_None, EShake_Start, EShake_End };
+
+    /**
+     * @brief Direction of the blend with the motion (guess)
+     */
+    enum EBlend { EBlend_Out, EBlend_In };
+
+    enum {
+        EFlag_0 = 1 << 0,
+        EFlag_1 = 1 << 1,
+        EFlag_Hit = 1 << 2, //!< Hit again by the same arm (guess)
+        EFlag_3 = 1 << 3,
+        EFlag_Ball = 1 << 4,
+        EFlag_5 = 1 << 5,
+        EFlag_6 = 1 << 6,
+    };
 
 public:
-    nw4r::math::MTX34 mMtx; // at 0x108
-    char unk138[0x140 - 0x138];
-    RPBoxBodyPartUnk140* unk140; // at 0x140
+    RPBoxBoxer* mpBoxer;             // at 0x0
+    RPBoxStateMgr<EShake> mShakeMgr; // at 0x4
+    RPBoxStateMgr<EBlend> mBlendMgr; // at 0x24
+    u32 mFlags;                      // at 0x44
+    f32 unk48;                       // at 0x48
+    f32 unk4C;                       // at 0x4C
+    f32 unk50;                       // at 0x50
+    f32 unk54;                       // at 0x54
+    f32 mShake;                      // at 0x58
+    int unk5C;                       // at 0x5C
+    RPBoxMtxComplementer mComplementer; // at 0x60
+    nw4r::math::VEC3 unkFC;          // at 0xFC
+    nw4r::math::MTX34 mMtx;          // at 0x108
+    u32 mHitFlags;                   // at 0x138
+    u32 unk13C;                      // at 0x13C
+    RPUtlRigid* unk140;              // at 0x140, rigid body
 
 public:
     RPBoxBodyPart(RPBoxBoxer* pBoxer);
     virtual ~RPBoxBodyPart() {} // at 0x8
+
+    virtual void LoadResource();              // at 0xC
+    virtual void Reset();                     // at 0x10
+    virtual void VF_0x14();                   // at 0x14
+    virtual void Calc();                      // at 0x18
+    virtual void VF_0x1C();                   // at 0x1C
+    virtual void CalcMtx();                   // at 0x20
+    virtual void AddGravity(f32 /* accel */) {} // at 0x24
+    virtual void ClearHit();                  // at 0x28
+    virtual void CalcPose();                  // at 0x2C
+    virtual void CalcSpring() {}              // at 0x30
+    virtual void ApplyCollision() {}          // at 0x34
+    virtual void SetHitFlag(u32 flag);        // at 0x38
+    virtual BOOL IsCollide() { return TRUE; } // at 0x3C
+    virtual BOOL IsState(int state);          // at 0x40
+    virtual EKind GetKind() = 0;              // at 0x44
+    /**
+     * @brief Sets how much of the simulation the part keeps
+     */
+    virtual void SetBlendRatio(f32 ratio) { // at 0x48
+        mComplementer.mMode = RPBoxMtxComplementer::EMode_Lerp;
+        mComplementer.mRatio = ratio;
+    }
+    /**
+     * @brief Slows the rigid body down and advances it
+     */
+    virtual void Integrate(f32 linRate, f32 angRate); // at 0x4C
+
+    void CalcShakeBlend();
+    void Move(const nw4r::math::MTX34* pTarget, f32 linRate, f32 angRate);
+
+    f32 GetBlendRatio() const {
+        return mComplementer.mRatio;
+    }
 };
 
 /**
- * @brief Arm
+ * @brief Head
  */
-class RPBoxArm : public RPBoxBodyPart {
+class RPBoxHead : public RPBoxBodyPart {
 public:
-    //! Doing nothing in particular (guess)
-    static const int ACTION_9 = 9;
+    char unk148[0x274 - 0x148];
+};
 
-private:
-    int mSide; // at 0x148
-    char unk14C[0x3E4 - 0x14C];
-
-public:
-    int unk3E4; // at 0x3E4, RPBoxDirector stores it when the arm hits
-
-private:
-    char unk3E8[0x4D4 - 0x3E8];
-    int mAction; // at 0x4D4
-    char unk4D8[0x68C - 0x4D8];
-
+/**
+ * @brief Upper body
+ */
+class RPBoxBody : public RPBoxBodyPart {
 public:
     /**
-     * @brief Gets the side of this arm, see gRPBoxSideSigns
+     * @brief Which arms are ready (guess)
      */
-    int GetSide() const {
-        return mSide;
-    }
-    int GetAction() const {
-        return mAction;
-    }
+    enum EState {};
+
+public:
+    char unk148[0x1A8 - 0x148];
+    nw4r::math::MTX34 unk1A8;       // at 0x1A8
+    char unk1D8[0x414 - 0x1D8];
+    RPBoxStateMgr<EState> unk414;   // at 0x414
+    char unk434[0x500 - 0x434];
 };
 
 //! Direction of each side along the X axis
 extern const s8 gRPBoxSideSigns[];
 
 //! @}
+
+#include <Pack/RPSports/RPBoxScene/RPBoxArm.h>
 
 #endif
