@@ -82,6 +82,14 @@ public:
      */
     static void SetShadowAlpha(int idx, f32 alpha);
 
+    /**
+     * @brief Sets the wind that moves the flags
+     *
+     * @param speed Wind speed (0-15)
+     * @param angle Wind direction, in radians
+     */
+    void SetPinWind(int speed, f32 angle);
+
     void fn_80292678(RPGolCameraBase* pCamera);
 
     /**
