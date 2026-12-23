@@ -780,8 +780,9 @@ void RPBsbFielderSequence::CalcCatch() {
     pPhysics = pBall->mpPhysics;
 
     RPUtlVec3 vel = pPhysics->GetVel();
-    f32 speed = nw4r::math::VEC3Len(&vel);
-    speed = Clamp(speed * sReachRate, sReachSpeedMin, sReachSpeedMax);
+    f32 len = nw4r::math::VEC3Len(&vel);
+    f32 speed = len * sReachRate;
+    speed = Clamp(speed, sReachSpeedMin, sReachSpeedMax);
 
     switch (mStep) {
     case 0:
