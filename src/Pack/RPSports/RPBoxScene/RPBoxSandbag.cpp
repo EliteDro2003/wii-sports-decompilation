@@ -225,8 +225,8 @@ void RPBoxSandbagBag::GetTarget(nw4r::math::VEC3* pOffset,
     pOffset->z = best.z;
 }
 
-// TODO: 23 instructions differ, only float registers and their load order. The
-// original also has an unused 10.0f here, a third blend did not add it.
+// TODO: 23 instructions differ, only float registers and their load order. About
+// 30 forms tried.
 BOOL RPBoxSandbagBag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
                           f32 angRate) {
     if (mpParent->IsFinish()) {
@@ -235,6 +235,7 @@ BOOL RPBoxSandbagBag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
 
     f32 angScale = 1.0f;
     f32 linScale = 1.0f;
+    f32 unkScale = 1.0f; // Unused, but its 10.0f is in the original
 
     if (mLife > 0.0f) {
         f32 damage = mDamageRate * pPunch->GetDamage();
@@ -251,6 +252,7 @@ BOOL RPBoxSandbagBag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
                 mpParent->UpdateScore();
                 linScale *= RPBoxLerp(ratio, 6.0f, 12.0f);
                 angScale *= RPBoxLerp(ratio, 6.0f, 16.0f);
+                unkScale *= RPBoxLerp(ratio, 6.0f, 10.0f);
                 mStateMgr.ChangeState(EState_Break);
             } else {
                 mLife = 0.01f;
