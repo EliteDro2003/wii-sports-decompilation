@@ -703,7 +703,8 @@ void RPGolSequenceStroke::ShowResult() {
 
 // NOTE: Not matching yet. The start of the score row and the row itself have
 // swapped registers. The order of the declarations and inline helpers (for one
-// score, one hole and all holes) did not fix it.
+/// score, one hole and all holes) did not fix it. Nor did about 40 more forms: row
+// pointers, accessors of the argument, and splits of the other two loops.
 void RPGolSequenceStroke::SetupScorecard() {
     RPGolLayoutManager* pLayout = RPGolLayoutManager::GetInstance();
     pLayout->Show(RPGolLayoutManager::ELayout_BwgGlfScorecard, true);
