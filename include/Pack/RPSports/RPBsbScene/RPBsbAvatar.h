@@ -17,6 +17,7 @@
 // Forward declarations
 class RPBsbBall;
 class RPBsbCtrl;
+class RPBsbField;
 class RPBsbModelAnm;
 class RPBsbSound3DActor;
 class RPBsbSoundActor;
@@ -146,7 +147,7 @@ public:
     void* unk4C;                        // at 0x4C
     RPBsbCtrl* mpCtrl;                  // at 0x50
     RPBsbBall* mpBall;                  // at 0x54
-    void* unk58;                        // at 0x58
+    RPBsbField* unk58;                  // at 0x58
     RPBsbSound3DActor* mpSound3D;       // at 0x5C
     RPBsbSoundActor* mpSound;           // at 0x60
     RPBsbKCol::Result* mpGround;        // at 0x64, what the feet touch

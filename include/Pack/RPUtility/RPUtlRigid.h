@@ -97,6 +97,17 @@ public:
      */
     virtual void getSpinQuat(nw4r::math::QUAT* pSpin) const; // at 0x24
 
+    // NOTE: Name is a guess (RPBoxSandbag).
+    /**
+     * @brief Adds a force at a point in world space
+     */
+    void applyForceAt(const nw4r::math::VEC3& rPos, f32 linRate, f32 angRate,
+                      const nw4r::math::VEC3& rForce) {
+        nw4r::math::VEC3 offset(rPos.x - mPos.x, rPos.y - mPos.y,
+                                rPos.z - mPos.z);
+        applyForce(offset, linRate, angRate, rForce);
+    }
+
     void GetPos(nw4r::math::VEC3* pPos) const {
         pPos->x = mPos.x;
         pPos->y = mPos.y;

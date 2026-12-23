@@ -144,7 +144,14 @@ public:
  */
 class RPBoxHead : public RPBoxBodyPart {
 public:
-    char unk148[0x274 - 0x148];
+    char unk148[0x270 - 0x148];
+    RPUtlCollider* mpCollider; // at 0x270
+
+public:
+    /**
+     * @brief Sets the radius of the collider
+     */
+    void SetColliderKind(int kind);
 };
 
 /**
@@ -169,7 +176,9 @@ public:
     nw4r::math::VEC3 mTilt;         // at 0x404 (guess)
     char unk410[0x414 - 0x410];
     RPBoxStateMgr<EState> unk414;   // at 0x414
-    char unk434[0x500 - 0x434];
+    char unk434[0x4F4 - 0x434];
+    RPUtlRigidCollider* mpRigid;    // at 0x4F4
+    char unk4F8[0x500 - 0x4F8];
 };
 
 //! Direction of each side along the X axis

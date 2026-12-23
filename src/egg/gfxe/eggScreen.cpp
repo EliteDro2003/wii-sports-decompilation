@@ -15,7 +15,7 @@ u16 Screen::sTVModeHeights[TV_MODE_MAX] = {
 };
 
 Screen::TVMode Screen::sTVMode = TV_MODE_STD;
-Screen::TVModeRatio Screen::sTVModeRatios[Screen::TV_MODE_MAX];
+nw4r::math::VEC2 Screen::sTVModeRatios[Screen::TV_MODE_MAX];
 
 Screen* Screen::spRoot = NULL;
 
@@ -165,7 +165,7 @@ void Screen::CopyFromAnother(const Screen& rOther) {
 
 void Screen::GetPosSizeInEfb() const {
     TVMode tvMode = !(mFlags & FLAG_FORCE_STD_ASPECT) ? sTVMode : TV_MODE_STD;
-    const TVModeRatio& rRatio = sTVModeRatios[tvMode];
+    const nw4r::math::VEC2& rRatio = sTVModeRatios[tvMode];
 
     f32* pX = &mDataEfb.vp.x;
     f32* pY = &mDataEfb.vp.y;
@@ -175,8 +175,8 @@ void Screen::GetPosSizeInEfb() const {
     *pX = sCanvasScale.x * *pX;
     *pY = sCanvasScale.y * *pY;
 
-    *pX *= rRatio.widthRatio;
-    *pY *= rRatio.heightRatio;
+    *pX *= rRatio.x;
+    *pY *= rRatio.y;
 
     mDataEfb.oy = 0;
     mDataEfb.ox = 0;
@@ -209,8 +209,8 @@ void Screen::GetPosSizeInEfb() const {
     mDataEfb.vp.height = mSize.y;
 
     if (!(mFlags & FLAG_VPSIZE_ABSOLUTE)) {
-        mDataEfb.vp.width = mSize.x * rRatio.widthRatio;
-        mDataEfb.vp.height = mSize.y * rRatio.heightRatio;
+        mDataEfb.vp.width = mSize.x * rRatio.x;
+        mDataEfb.vp.height = mSize.y * rRatio.y;
     }
 
     if (mFlags & FLAG_ALIGN_EFB_SIZE) {
@@ -337,19 +337,19 @@ void Screen::CalcRatio() {
     EGG_ASSERT(GetSizeXMax() > 0);
     EGG_ASSERT(GetSizeYMax() > 0);
 
-    sTVModeRatios[TV_MODE_STD].widthRatio =
+    sTVModeRatios[TV_MODE_STD].x =
         static_cast<f32>(StateGX::getEfbWidth()) /
         static_cast<f32>(sTVModeWidths[TV_MODE_STD]);
 
-    sTVModeRatios[TV_MODE_STD].heightRatio =
+    sTVModeRatios[TV_MODE_STD].y =
         static_cast<f32>(StateGX::getEfbHeight()) /
         static_cast<f32>(sTVModeHeights[TV_MODE_STD]);
 
-    sTVModeRatios[TV_MODE_WIDE].widthRatio =
+    sTVModeRatios[TV_MODE_WIDE].x =
         static_cast<f32>(StateGX::getEfbWidth()) /
         static_cast<f32>(sTVModeWidths[TV_MODE_WIDE]);
 
-    sTVModeRatios[TV_MODE_WIDE].heightRatio =
+    sTVModeRatios[TV_MODE_WIDE].y =
         static_cast<f32>(StateGX::getEfbHeight()) /
         static_cast<f32>(sTVModeHeights[TV_MODE_WIDE]);
 }
