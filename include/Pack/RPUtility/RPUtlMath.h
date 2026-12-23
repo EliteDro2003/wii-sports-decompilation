@@ -64,8 +64,8 @@ public:
      * @param t Interpolation factor
      */
     static void LerpBasis(nw4r::math::MTX34* pOut,
-                          const nw4r::math::MTX34& rFrom,
-                          const nw4r::math::MTX34& rTo, int axis0, int axis1,
+                          nw4r::math::MTX34& rFrom,
+                          nw4r::math::MTX34& rTo, int axis0, int axis1,
                           int axis2, f32 t);
 
     /**
@@ -73,8 +73,8 @@ public:
      * translation
      */
     static void SlerpMtx(nw4r::math::MTX34* pOut,
-                         const nw4r::math::MTX34& rFrom,
-                         const nw4r::math::MTX34& rTo, f32 t);
+                         nw4r::math::MTX34& rFrom,
+                         nw4r::math::MTX34& rTo, f32 t);
 
     /**
      * @brief Builds the shortest rotation from one direction to another

@@ -176,7 +176,7 @@ public:
      * @param size Default particle size
      */
     virtual void
-    setDefaultParticleSize(const nw4r::math::VEC2& size); // at 0x5C
+    setDefaultParticleSize(nw4r::math::VEC2& size); // at 0x5C
 
     /**
      * @brief Sets the scale of all particles

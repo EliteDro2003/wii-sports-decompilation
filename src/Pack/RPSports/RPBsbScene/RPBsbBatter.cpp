@@ -575,8 +575,8 @@ inline void RPBsbBatter::CalcEffectOut(f32 time) {
     mpBat->SetEffectAlpha(alpha);
 }
 
-static inline void Slerp(EGG::Matrix34f* pOut, const EGG::Matrix34f& rFrom,
-                         const EGG::Matrix34f& rTo, f32 t) {
+static inline void Slerp(EGG::Matrix34f* pOut, EGG::Matrix34f& rFrom,
+                         EGG::Matrix34f& rTo, f32 t) {
     EGG::Matrix34f mtx;
     RPUtlMath::SlerpMtx(&mtx, rFrom, rTo, t);
     *pOut = mtx;

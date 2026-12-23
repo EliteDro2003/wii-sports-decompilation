@@ -12,6 +12,13 @@ static nw4r::math::VEC2 sDefaultVec2A(1000.0f, 1000.0f);
 static nw4r::math::VEC2 sDefaultVec2B(1.0f, 1.0f);
 static nw4r::math::VEC3 sDefaultVec3(100.0f, 100.0f, 0.0f);
 
+// Not in the final game (stripped by the linker), but needed to put 1.0f before
+// 1000.0f in .sdata2. The name and body are guesses.
+void RPUtlLytFrameCursorCircleStripped(nw4r::math::VEC2* pScale) {
+    pScale->x = 1.0f;
+    pScale->y = 1.0f;
+}
+
 void RPUtlLytFrameCursorCircle::Load(EGG::Archive* pArchive) {
     fn_801C4034(pArchive, "cCursorCircle.arc", mpAccessor);
 
@@ -116,7 +123,7 @@ void RPUtlLytFrameCursorCircle::SetEnable(bool enable) {
 }
 
 static inline bool IsSamePane(const RPUtlLytFrameCursor::Target& rCur,
-                               nw4r::lyt::Pane* pPane) {
+                               const nw4r::lyt::Pane* pPane) {
     RPUtlLytFrameCursor::Target next;
     next.mSize.width = 0.0f;
     next.mSize.height = 0.0f;
@@ -129,7 +136,7 @@ static inline bool IsTargetValid(const RPUtlLytFrameCursor::Target& rTarget) {
     return target.mIsValid;
 }
 
-void RPUtlLytFrameCursorCircle::SetTarget(nw4r::lyt::Pane* pPane) {
+void RPUtlLytFrameCursorCircle::SetTarget(const nw4r::lyt::Pane* pPane) {
     if (IsPaneMissing()) {
         return;
     }
@@ -210,8 +217,8 @@ void RPUtlLytFrameCursorCircle::UpdateFrame(int idx) {
     }
 
     // Unused here, but the original still converts both values to float.
-    f32 offset = 2.0f * (2.0f * (static_cast<f32>(count) / half)) + -2.0f;
-    (void)offset;
+    f32 rate = static_cast<f32>(count) / half;
+    (void)rate;
 
     if (unk14 == 1) {
         mpFramePanes[idx]->SetAlpha(CalcAlpha());
@@ -308,4 +315,18 @@ u8 RPUtlLytFrameCursorCircle::CalcAlpha() {
     }
 
     return 255;
+}
+
+// Not in the final game (stripped by the linker), but needed to order the
+// constants. The body is that of RPUtlLytFrameCursor::GetTargetScreenPos.
+EGG::Vector2f RPUtlLytFrameCursorCircle::GetTargetScreenPos() {
+    EGG::Vector2f pos(0.0f, 0.0f);
+
+    Target target = mTargets[1];
+    if (target.mIsValid) {
+        pos.x = mTargets[1].mTrans.x / (u16)(EGG::Screen::GetSizeXMax() / 2);
+        pos.y = mTargets[1].mTrans.y / (u16)(EGG::Screen::GetSizeYMax() / 2);
+    }
+
+    return pos;
 }

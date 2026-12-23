@@ -203,9 +203,6 @@ protected:
     ScreenEffect* mpScreenEffect; // at 0x18
 
 private:
-    //! Default framebuffer clear color
-    static GXColor DEFAULT_CLEAR_COLOR;
-
     //! View clipper instance
     static Clipper sClipper;
 

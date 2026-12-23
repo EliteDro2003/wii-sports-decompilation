@@ -131,7 +131,7 @@ private:
     }
 
     EGG::Vector3f CalcScale(const nw4r::lyt::Pane* pPane) DECOMP_DONT_INLINE;
-    EGG::Matrix34f CalcMtx(const nw4r::lyt::Pane* pPane) DECOMP_DONT_INLINE;
+    EGG::Matrix34f CalcMtx(nw4r::lyt::Pane* pPane) DECOMP_DONT_INLINE;
 
 private:
     Entry mEntries[ENTRY_MAX];                // at 0x8
