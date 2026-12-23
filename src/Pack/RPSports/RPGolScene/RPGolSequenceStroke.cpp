@@ -430,29 +430,12 @@ void RPGolSequenceStroke::CupIn::Calc() {
     RPGolSequenceManager::SetNext(&GetSequence()->mNextShot);
 }
 
-static inline void StartApproachSe() {
-    RPGolBall* pBall = GetBall();
-    int par = RPGolConfig::GetCurrentPar();
-    int score = GetPlayer()->mScore;
-    f32 dist = GetBall()->GetCupDistance();
-    if (!GetPlayer()->IsOnGreen() && score - par <= -1) {
-        if (dist < 30.0f) {
-            RPSndAudioMgr::GetInstance()->startSystemSe(
-                VOICE_TR_NiceApproach);
-        } else if (pBall->IsOnGreen()) {
-            RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_NiceOn);
-        }
-    }
-}
-
 static inline f32 GetPinDist(const RPGolBall* pBall) {
     const RPGolVec3& rPos = pBall->GetPos();
     const RPGolVec3& rPin = RPGolFieldManager::GetInstance()->GetPinPos();
     return nw4r::math::FSqrt(DistSqXZ(rPos, rPin));
 }
 
-// NOTE: Not matching yet. The ball and its position have swapped registers. The
-// order of the declarations and other inline helpers did not fix it.
 void RPGolSequenceStroke::ShotResult::Calc() {
     BeginStep();
 
@@ -471,7 +454,21 @@ void RPGolSequenceStroke::ShotResult::Calc() {
             RPSndAudioMgr::GetInstance()->startWaveSound(FANFARE_BallStop);
         }
 
-        StartApproachSe();
+        {
+            RPGolBall* pBall = GetBall();
+            int par = RPGolConfig::GetCurrentPar();
+            int score = GetPlayer()->mScore;
+            f32 dist = GetBall()->GetCupDistance();
+            if (!GetPlayer()->IsOnGreen() && score - par <= -1) {
+                if (dist < 30.0f) {
+                    RPSndAudioMgr::GetInstance()->startSystemSe(
+                        VOICE_TR_NiceApproach);
+                } else if (pBall->IsOnGreen()) {
+                    RPSndAudioMgr::GetInstance()->startSystemSe(
+                        VOICE_TR_NiceOn);
+                }
+            }
+        }
 
         GetPlayer()->StartLowSe();
     }
