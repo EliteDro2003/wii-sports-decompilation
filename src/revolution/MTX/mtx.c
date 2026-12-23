@@ -412,7 +412,7 @@ void PSMTXRotTrig(register Mtx mtx, register f32 sinA, register f32 cosA,
         psq_st     c_one, 0(mtx), 1, 0
         ps_merge00 work, s, c   // SIN,  COS
         psq_st     c_zero, 4(mtx), 0, 0
-        ps_merge00 c_one, c, ns  // COS, -SIN
+        ps_merge00 c_one, c, ns // COS, -SIN
         psq_st     c_zero, 12(mtx), 0, 0
         psq_st     c_zero, 28(mtx), 0, 0
         psq_st     c_zero, 44(mtx), 1, 0
@@ -421,11 +421,11 @@ void PSMTXRotTrig(register Mtx mtx, register f32 sinA, register f32 cosA,
         b          end
 
     axis_y:
-        ps_merge00 work, c, c_zero     //  COS, 0
+        ps_merge00 work, c, c_zero      //  COS, 0
         ps_merge00 c_one, c_zero, c_one //  0,   1
         psq_st     c_zero, 24(mtx), 0, 0
         psq_st     work, 0(mtx), 0, 0
-        ps_merge00 ns, ns, c_zero    // -SIN, 0
+        ps_merge00 ns, ns, c_zero       // -SIN, 0
         ps_merge00 c_zero, s, c_zero    //  SIN, 0
         psq_st     work, 40(mtx), 0, 0
         psq_st     c_one, 16(mtx), 0, 0
@@ -435,8 +435,8 @@ void PSMTXRotTrig(register Mtx mtx, register f32 sinA, register f32 cosA,
 
     axis_z:
         psq_st     c_zero, 8(mtx), 0, 0
-        ps_merge00 work, s, c          // SIN,  COS
-        ps_merge00 ns, c, ns         // COS, -SIN
+        ps_merge00 work, s, c           // SIN,  COS
+        ps_merge00 ns, c, ns            // COS, -SIN
         psq_st     c_zero, 24(mtx), 0, 0
         psq_st     c_zero, 32(mtx), 0, 0
         ps_merge00 c_one, c_one, c_zero // 1,    0
@@ -450,54 +450,65 @@ void PSMTXRotTrig(register Mtx mtx, register f32 sinA, register f32 cosA,
 
 void __PSMTXRotAxisRadInternal(register Mtx mtx, register const Vec* axis,
                                register f32 sinA, register f32 cosA) {
-    register f32 w0, w1, w2, w3, w4, w5, w6, w7;
-    register f32 w8, w9, w10, w11, w12;
+    register f32 work0;
+    register f32 c_zero;
+    register f32 z, xy;
+    register f32 work1, work2, work3, work4, work5;
+    register f32 c_three, c_half;
+    register f32 c, s;
 
-    w10 = 0.5f;
-    w9 = 3.0f;
+    c_half = 0.5f;
+    c_three = 3.0f;
 
     ASM (
-        psq_l      w3, 0(axis), 0, 0
-        frsp       w11, cosA
-        frsp       w12, sinA
-        ps_mul     w4, w3, w3
-        lfs        w2, 8(axis)
-        fadds      w8, w10, w10
-        fsubs      w1, w10, w10
-        ps_madd    w5, w2, w2, w4
-        fsubs      w0, w8, w11
-        ps_merge00 w11, w11, w11
-        ps_sum0    w6, w5, w2, w4
-        frsqrte    w7, w6
-        fmuls      w4, w7, w7
-        fmuls      w5, w7, w10
-        fnmsubs    w4, w4, w6, w9
-        fmuls      w7, w4, w5
-        ps_muls0   w3, w3, w7
-        ps_muls0   w2, w2, w7
-        ps_muls0   w6, w3, w0
-        ps_muls0   w7, w2, w0
-        ps_muls0   w10, w3, w12
-        ps_muls1   w5, w6, w3
-        ps_muls0   w4, w6, w3
-        ps_muls0   w6, w6, w2
-        fnmsubs    w0, w2, w12, w5
-        ps_neg     w3, w10
-        fmadds     w8, w2, w12, w5
-        ps_sum0    w4, w4, w0, w11
-        ps_sum0    w0, w3, w1, w6
-        ps_muls0   w7, w7, w2
-        ps_sum0    w9, w6, w1, w10
-        psq_st     w4, 0(mtx), 0, 0
-        ps_sum0    w3, w6, w6, w3
-        ps_sum1    w5, w11, w8, w5
-        psq_st     w0, 24(mtx), 0, 0
-        ps_sum0    w7, w7, w1, w11
-        ps_sum1    w6, w10, w3, w6
-        psq_st     w9, 8(mtx), 0, 0
-        psq_st     w5, 16(mtx), 0, 0
-        psq_st     w6, 32(mtx), 0, 0
-        psq_st     w7, 40(mtx), 0, 0
+        // Load the axis, prepare 1 - COS and the squared length
+        psq_l      xy, 0(axis), 0, 0
+        frsp       c, cosA
+        frsp       s, sinA
+        ps_mul     work1, xy, xy
+        lfs        z, 8(axis)
+        fadds      work5, c_half, c_half
+        fsubs      c_zero, c_half, c_half
+        ps_madd    work2, z, z, work1
+        fsubs      work0, work5, c
+        ps_merge00 c, c, c
+        ps_sum0    work3, work2, z, work1
+
+        // Reciprocal square root, refined once, and normalize the axis
+        frsqrte    work4, work3
+        fmuls      work1, work4, work4
+        fmuls      work2, work4, c_half
+        fnmsubs    work1, work1, work3, c_three
+        fmuls      work4, work1, work2
+        ps_muls0   xy, xy, work4
+        ps_muls0   z, z, work4
+
+        // Products of the axis with 1 - COS and SIN
+        ps_muls0   work3, xy, work0
+        ps_muls0   work4, z, work0
+        ps_muls0   c_half, xy, s
+        ps_muls1   work2, work3, xy
+        ps_muls0   work1, work3, xy
+        ps_muls0   work3, work3, z
+
+        // Put everything together and store the result
+        fnmsubs    work0, z, s, work2
+        ps_neg     xy, c_half
+        fmadds     work5, z, s, work2
+        ps_sum0    work1, work1, work0, c
+        ps_sum0    work0, xy, c_zero, work3
+        ps_muls0   work4, work4, z
+        ps_sum0    c_three, work3, c_zero, c_half
+        psq_st     work1, 0(mtx), 0, 0
+        ps_sum0    xy, work3, work3, xy
+        ps_sum1    work2, c, work5, work2
+        psq_st     work0, 24(mtx), 0, 0
+        ps_sum0    work4, work4, c_zero, c
+        ps_sum1    work3, c_half, xy, work3
+        psq_st     c_three, 8(mtx), 0, 0
+        psq_st     work2, 16(mtx), 0, 0
+        psq_st     work3, 32(mtx), 0, 0
+        psq_st     work4, 40(mtx), 0, 0
     )
 }
 
@@ -608,51 +619,59 @@ asm void PSMTXScaleApply(register const Mtx in, register Mtx out,
 }
 
 void PSMTXQuat(register Mtx mtx, register const Quaternion* quat) {
-    register f32 w0, w1, w2, w3, w4, w5, w6, w7;
-    register f32 w8, w9, w10, w11, w12, w13;
+    register f32 c_zero, c_one, c_two;
+    register f32 scale;
+    register f32 xy, zw;
+    register f32 work0, work1, work2, work3;
+    register f32 work4, work5, work6, work7;
 
-    w1 = 1.0f;
+    c_one = 1.0f;
 
     ASM (
-        psq_l      w4, 0(quat), 0, 0
-        psq_l      w5, 8(quat), 0, 0
-        ps_mul     w6, w4, w4
-        ps_merge10 w9, w4, w4
-        fsubs      w0, w1, w1
-        ps_madd    w8, w5, w5, w6
-        ps_muls1   w10, w5, w5
-        fadds      w2, w1, w1
-        psq_st     w0, 12(mtx), 1, 0
-        ps_sum0    w3, w8, w8, w8
-        ps_mul     w7, w5, w5
-        psq_st     w0, 44(mtx), 1, 0
-        ps_madd    w12, w4, w9, w10
-        fres       w13, w3
-        ps_nmsub   w3, w3, w13, w2
-        ps_muls1   w11, w9, w5
-        ps_msub    w10, w4, w9, w10
-        ps_mul     w3, w13, w3
-        ps_madds0  w9, w4, w5, w11
-        ps_sum1    w8, w7, w8, w6
-        fmuls      w3, w3, w2
-        ps_nmsub   w11, w11, w2, w9
-        ps_sum0    w6, w6, w6, w6
-        ps_mul     w9, w9, w3
-        ps_mul     w11, w11, w3
-        ps_nmsub   w8, w8, w3, w1
-        ps_mul     w12, w12, w3
-        psq_st     w9, 8(mtx), 1, 0
-        ps_mul     w10, w10, w3
-        ps_merge10 w7, w11, w0
-        ps_merge00 w5, w12, w8
-        ps_merge10 w4, w8, w10
-        ps_merge01 w13, w11, w9
-        psq_st     w7, 24(mtx), 0, 0
-        ps_nmsub   w6, w6, w3, w1
-        psq_st     w5, 16(mtx), 0, 0
-        psq_st     w6, 40(mtx), 1, 0
-        psq_st     w4, 0(mtx), 0, 0
-        psq_st     w13, 32(mtx), 0, 0
+        // Load the quaternion, compute its products and the squared length
+        psq_l      xy, 0(quat), 0, 0
+        psq_l      zw, 8(quat), 0, 0
+        ps_mul     work0, xy, xy
+        ps_merge10 work3, xy, xy
+        fsubs      c_zero, c_one, c_one
+        ps_madd    work2, zw, zw, work0
+        ps_muls1   work4, zw, zw
+        fadds      c_two, c_one, c_one
+        psq_st     c_zero, 12(mtx), 1, 0
+        ps_sum0    scale, work2, work2, work2
+        ps_mul     work1, zw, zw
+        psq_st     c_zero, 44(mtx), 1, 0
+        ps_madd    work6, xy, work3, work4
+
+        // Reciprocal of the squared length, refined once, times two
+        fres       work7, scale
+        ps_nmsub   scale, scale, work7, c_two
+        ps_muls1   work5, work3, zw
+        ps_msub    work4, xy, work3, work4
+        ps_mul     scale, work7, scale
+        ps_madds0  work3, xy, zw, work5
+        ps_sum1    work2, work1, work2, work0
+        fmuls      scale, scale, c_two
+        ps_nmsub   work5, work5, c_two, work3
+        ps_sum0    work0, work0, work0, work0
+
+        // Scale the products and store the result
+        ps_mul     work3, work3, scale
+        ps_mul     work5, work5, scale
+        ps_nmsub   work2, work2, scale, c_one
+        ps_mul     work6, work6, scale
+        psq_st     work3, 8(mtx), 1, 0
+        ps_mul     work4, work4, scale
+        ps_merge10 work1, work5, c_zero
+        ps_merge00 zw, work6, work2
+        ps_merge10 xy, work2, work4
+        ps_merge01 work7, work5, work3
+        psq_st     work1, 24(mtx), 0, 0
+        ps_nmsub   work0, work0, scale, c_one
+        psq_st     zw, 16(mtx), 0, 0
+        psq_st     work0, 40(mtx), 1, 0
+        psq_st     xy, 0(mtx), 0, 0
+        psq_st     work7, 32(mtx), 0, 0
     )
 }
 
