@@ -470,6 +470,12 @@ void Window::DrawContent(const math::VEC2& rBase,
 // "TexCoord" helpers leaves 42 lines instead of 226, but then DrawFrame4 and
 // DrawFrame8 no longer match, so the helpers are right as they are. Other types
 // for "useVtxColor" and a helper for the color pointer did not help.
+// Only GetLTTexCoord matters for this. Closest form: read the own corner into
+// "const u8 x0 = rInfo.coords[VERTEXCOLOR_LT][ix]" and "y0" before "texSize"
+// and use both below. That leaves 20 lines (r10 and r12 swapped), also if only
+// DrawFrame uses it, but DrawFrame4 needs the form without locals. Tried with
+// it: other types and orders for the locals, locals in only some places, getters
+// for the coordinate or the row, and the same locals in all four helpers.
 void Window::DrawFrame(const math::VEC2& rBase, const Frame& rFrame,
                        const WindowFrameSize& rFrameSize, u8 alpha) {
 
