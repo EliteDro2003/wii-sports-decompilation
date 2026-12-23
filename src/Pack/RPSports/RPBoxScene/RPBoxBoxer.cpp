@@ -1970,6 +1970,13 @@ void RPBoxBodyPart::Integrate(f32 linRate, f32 angRate) {
 }
 
 // NOTE: The rotation of the center uses one more saved register in the original.
+/**
+ * @brief Gets the position of the rigid body of a part
+ */
+inline const nw4r::math::VEC3& GetRigidPos(const RPBoxBodyPart* pPart) {
+    return pPart->unk140->mPos;
+}
+
 void RPBoxBodyPart::Follow(const nw4r::math::MTX34* pTarget) {
     PSMTXCopy(*pTarget, mComplementer.mFrom);
     mComplementer.Calc();
@@ -1993,7 +2000,7 @@ void RPBoxBodyPart::Follow(const nw4r::math::MTX34* pTarget) {
     } else {
         C_QUATSlerp(quat, unk140->mRot, quat, unk50);
         PSMTXQuat(mMtx, quat);
-        RPBoxVec3Lerp(&pos, unk50, pos, unk140->mPos);
+        RPBoxVec3Lerp(&pos, unk50, pos, GetRigidPos(this));
 
         nw4r::math::VEC3 center;
         RPUtlRigid* pRigid = unk140;
@@ -2847,13 +2854,6 @@ void RPBoxBody::CalcMtx() {
     mUpperMtx.Calc();
     CalcWaist();
     CalcFront();
-}
-
-/**
- * @brief Gets the position of the rigid body of a part
- */
-inline const nw4r::math::VEC3& GetRigidPos(const RPBoxBodyPart* pPart) {
-    return pPart->unk140->mPos;
 }
 
 void RPBoxBody::CalcWaist() {
