@@ -23,6 +23,41 @@ inline f32 RPBoxLerp(f32 ratio, f32 from, f32 to) {
 }
 
 /**
+ * @brief Gets how far a value is between two others
+ */
+inline f32 RPBoxGetRatio(f32 value, f32 start, f32 end) {
+    if (value <= start) {
+        return 0.0f;
+    }
+    if (value >= end) {
+        return 1.0f;
+    }
+    return (value - start) / (end - start);
+}
+
+/**
+ * @brief Blends two positions
+ *
+ * @param[out] pOut Blended position
+ * @param ratio Blend ratio
+ * @param rFrom Position at zero
+ * @param rTo Position at one
+ */
+inline void RPBoxVec3Lerp(nw4r::math::VEC3* pOut, f32 ratio,
+                          const nw4r::math::VEC3& rFrom,
+                          const nw4r::math::VEC3& rTo) {
+    if (ratio == 0.0f) {
+        *pOut = rFrom;
+    } else if (ratio == 1.0f) {
+        *pOut = rTo;
+    } else {
+        pOut->x = ratio * (rTo.x - rFrom.x) + rFrom.x;
+        pOut->y = ratio * (rTo.y - rFrom.y) + rFrom.y;
+        pOut->z = ratio * (rTo.z - rFrom.z) + rFrom.z;
+    }
+}
+
+/**
  * @brief Moves a value towards a target
  *
  * @param[in,out] pValue Value
