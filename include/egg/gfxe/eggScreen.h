@@ -134,10 +134,10 @@ public:
     }
 
     static f32 GetTVModeRatioX() {
-        return sTVModeRatios[sTVMode].widthRatio;
+        return sTVModeRatios[sTVMode].x;
     }
     static f32 GetTVModeRatioY() {
-        return sTVModeRatios[sTVMode].heightRatio;
+        return sTVModeRatios[sTVMode].y;
     }
 
 private:
@@ -147,13 +147,6 @@ private:
         FLAG_VPSIZE_ABSOLUTE = 1 << 3,
         FLAG_FORCE_STD_ASPECT = 1 << 5,
         FLAG_PROJ_ABSOLUTE = 1 << 7,
-    };
-
-    struct TVModeRatio {
-        TVModeRatio() {}
-
-        f32 widthRatio;  // at 0x0
-        f32 heightRatio; // at 0x4
     };
 
 private:
@@ -170,7 +163,7 @@ private:
     mutable DataEfb mDataEfb;   // at 0x48
 
     static TVMode sTVMode;
-    static TVModeRatio sTVModeRatios[Screen::TV_MODE_MAX];
+    static nw4r::math::VEC2 sTVModeRatios[TV_MODE_MAX];
     static u16 sTVModeWidths[TV_MODE_MAX];
     static u16 sTVModeHeights[TV_MODE_MAX];
 
