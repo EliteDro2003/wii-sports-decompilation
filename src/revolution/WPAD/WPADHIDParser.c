@@ -9,6 +9,8 @@
  * parameters and the locals are guesses.
  */
 
+#define PI 3.141592f
+
 #define DPD_MAX_X 1023
 #define DPD_MAX_Y 767
 
@@ -17,8 +19,6 @@
 #define EXT_INIT_RETRY_MAX 32
 
 typedef void (*WPADReportHandler)(u8 port, u8* pReport);
-
-const f32 PI = 3.141592f;
 
 u8 _devType[WPAD_MAX_CONTROLLERS];
 u8 _devMode[WPAD_MAX_CONTROLLERS];
@@ -138,8 +138,8 @@ static s16 __joinDpdBits(int low, int high) {
 }
 
 void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
-    static const s16 defaultX[] = {127, 127, 896, 896};
-    static const s16 defaultY[] = {93, 674, 674, 93};
+    s16 defaultX[] = {127, 127, 896, 896};
+    s16 defaultY[] = {93, 674, 674, 93};
 
     WPADCB* p = _wpdcb[chan];
     u8* pBuffer = p->wmReadDataPtr;
@@ -776,9 +776,9 @@ void __parse_dpd_data(WPADStatus** ppStatus, u8 command, const u8* pData,
     if (command == WPAD_DPD_STANDARD) {
         for (i = 0; i < WPAD_MAX_DPD_OBJECTS; i++) {
             if (i * 3 + 2 < length) {
-                u8 x = pData[i * 3 + 0];
-                u8 y = pData[i * 3 + 1];
-                u8 extra = pData[i * 3 + 2];
+                s16 x = pData[i * 3 + 0];
+                s16 y = pData[i * 3 + 1];
+                s16 extra = pData[i * 3 + 2];
 
                 (*ppStatus)->obj[i].x = __joinDpdBits(x, (extra & 0x30) << 4);
                 (*ppStatus)->obj[i].y =
@@ -806,9 +806,9 @@ void __parse_dpd_data(WPADStatus** ppStatus, u8 command, const u8* pData,
         }
     } else if (command == WPAD_DPD_BASIC) {
         for (i = 0; i < WPAD_MAX_DPD_OBJECTS; i++) {
-            u8 x = pData[i * 3 - i / 2 + 0];
-            u8 y = pData[i * 3 - i / 2 + 1];
-            u8 extra = pData[i / 2 * 5 + 2];
+            s16 x = *(pData + i * 3 - i / 2);
+            s16 y = *(pData + i * 3 - i / 2 + 1);
+            s16 extra = *(pData + i / 2 * 5 + 2);
 
             if (i % 2 == 0) {
                 (*ppStatus)->obj[i].x = __joinDpdBits(x, (extra & 0x30) << 4);
