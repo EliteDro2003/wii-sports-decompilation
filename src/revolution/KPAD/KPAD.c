@@ -888,21 +888,18 @@ void calc_dpd_variable(KPADWork* pWork, s8 valid) {
     }
 
     {
-        f32 nx, ny, cx, cy;
+        f32 nx, ny;
 
-        cx = 0.5f *
-             (pWork->selected[0].center.x + pWork->selected[1].center.x);
-        cy = 0.5f *
-             (pWork->selected[0].center.y + pWork->selected[1].center.y);
-
+        vec.x = 0.5f * (pWork->selected[0].center.x + pWork->selected[1].center.x);
+        vec.y = 0.5f * (pWork->selected[0].center.y + pWork->selected[1].center.y);
         nx = pWork->secNrm.x * pWork->secNrmHori.x +
              pWork->secNrm.y * pWork->secNrmHori.y;
         ny = -pWork->secNrm.y * pWork->secNrmHori.x +
              pWork->secNrm.x * pWork->secNrmHori.y;
-        vec.x = pWork->posScale *
-                (pWork->centerOrg.x - (nx * cx - ny * cy));
-        vec.y = pWork->posScale *
-                (pWork->centerOrg.y - (ny * cx + nx * cy));
+        pos.x = nx * vec.x - ny * vec.y;
+        pos.y = ny * vec.x + nx * vec.y;
+        vec.x = pWork->posScale * (pWork->centerOrg.x - pos.x);
+        vec.y = pWork->posScale * (pWork->centerOrg.y - pos.y);
 
         pos.x = -pWork->accNrmHori.y * vec.x + pWork->accNrmHori.x * vec.y;
         pos.y = -pWork->accNrmHori.x * vec.x - pWork->accNrmHori.y * vec.y;
