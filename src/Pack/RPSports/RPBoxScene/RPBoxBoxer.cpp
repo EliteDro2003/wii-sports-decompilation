@@ -1849,7 +1849,7 @@ void RPBoxBoxer::GetTarget(nw4r::math::VEC3* pOffset,
  *
  ******************************************************************************/
 
-RPBoxBodyPart::RPBoxBodyPart(RPBoxBoxer* pBoxer)
+RPBoxBoxer::BodyPart::BodyPart(RPBoxBoxer* pBoxer)
     : mpBoxer(pBoxer), unk140(NULL) {}
 
 void RPBoxBodyPart::LoadResource() {}
@@ -2094,7 +2094,7 @@ inline void RPBoxHead::Collider::SetKind(int kind) {
         static_cast<u8>(kind);
 }
 
-RPBoxHead::RPBoxHead(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
+RPBoxBoxer::Head::Head(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
 
 void RPBoxHead::LoadResource() {
     unk140 = new RPUtlRigid();
@@ -2499,7 +2499,7 @@ inline f32 GetStartTurn(const RPBoxBoxer* pBoxer) {
     return 0.0f;
 }
 
-inline RPBoxBody::RPBoxBody(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
+inline RPBoxBoxer::Body::Body(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
 
 void RPBoxBody::LoadResource() {
     nw4r::math::_VEC3 lean = {0.5f, 2.0f, 0.5f};
@@ -3068,7 +3068,7 @@ void RPBoxBody::Collider::OnHit(RPUtlCollider* /* pOther */,
  *
  ******************************************************************************/
 
-RPBoxArm::RPBoxArm(RPBoxBoxer* pBoxer, int side)
+RPBoxBoxer::Arm::Arm(RPBoxBoxer* pBoxer, int side)
     : RPBoxBodyPart(pBoxer), mSide(side), mPunch(side != 0), mpBlendLoop(NULL),
       mpBlendArm(NULL) {
     mpPosHistory = new RPUtlRingBuffer<nw4r::math::VEC3>(20);
@@ -4727,7 +4727,7 @@ inline void LowerBlendRatio(RPBoxBodyPart* pPart, f32 ratio) {
     }
 }
 
-RPBoxBlendMgr::RPBoxBlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
+RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 
 // TODO: 32 instructions differ: the original adds the offset of mpArms before
 // the index, and one more register is in use from the start. 7 forms tried.
