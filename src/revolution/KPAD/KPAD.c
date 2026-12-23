@@ -565,10 +565,12 @@ void read_kpad_acc(KPADWork* pWork, KPADSample* pSample) {
 s8 select_2obj_first(KPADWork* pWork) {
     KPADObject *pObjA, *pObjB;
     KPADObject *pBestA, *pBestB;
-    f32 y, x, best, dot, scale, dist;
+    f32 y, x, one, best, zero, dot, scale, dist;
     Vec2 nrm;
 
     best = kp_err_first_inpr;
+    zero = 0.0f;
+    one = 1.0f;
 
     pObjA = pWork->objs;
     do {
@@ -584,7 +586,7 @@ s8 select_2obj_first(KPADWork* pWork) {
 
             x = pObjB->center.x - pObjA->center.x;
             y = pObjB->center.y - pObjA->center.y;
-            scale = 1.0f / sqrtf(x * x + y * y);
+            scale = one / sqrtf(x * x + y * y);
             x *= scale;
             y *= scale;
 
@@ -597,7 +599,7 @@ s8 select_2obj_first(KPADWork* pWork) {
             }
 
             dot = pWork->accHorizon.x * nrm.x + pWork->accHorizon.y * nrm.y;
-            if (dot < 0.0f) {
+            if (dot < zero) {
                 dot = -dot;
                 if (dot > best) {
                     best = dot;
