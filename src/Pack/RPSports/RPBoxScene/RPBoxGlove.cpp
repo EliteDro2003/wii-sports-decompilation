@@ -567,7 +567,8 @@ void RPBoxGlove::GetHeadMtx(nw4r::math::MTX34* pMtx) const {
 }
 
 // NOTE: The original loads mpBoxer two instructions earlier. Tried: locals for
-// the boxer, the matrix and the size, in other orders, and an accessor.
+// the boxer, the matrix and the size, in other orders, an accessor, const,
+// inline helpers for the scale and for the whole matrix.
 void RPBoxGlove::DrawShadow() {
     RPBoxPosture* pPosture = mpBoxer->mpPosture;
 
