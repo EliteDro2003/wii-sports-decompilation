@@ -1773,6 +1773,12 @@ extern "C" bool fn_80324584(RPBowLane* pLane, const nw4r::math::VEC3* pStart,
 
 /**
  * @brief Sets the physics tuning to its defaults
+ *
+ * TODO: 14 lines differ, all in the order of the constant loads before
+ * field_246. The original loads 0.007f, 0.008f and 0.009f later, as if some of
+ * their stores to floats[] still waited for an earlier access. About 80 forms
+ * tried: place of the zero stores and of the flags, copies between the two
+ * rows, row pointers, a 2D view, loops and named constants.
  */
 void RPBowLane::fn_80323F30() {
     std::memset(&gBowlingPhysicsData, 0, sizeof(BowlingPhysicsData));
