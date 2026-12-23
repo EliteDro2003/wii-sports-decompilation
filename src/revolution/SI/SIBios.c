@@ -49,18 +49,22 @@ static u32 Type[SI_MAX_CHAN] = {SI_ERROR_NOREP, SI_ERROR_NOREP, SI_ERROR_NOREP,
 static SIPacket Packet[SI_MAX_CHAN];
 static s64 XferTime[SI_MAX_CHAN];
 static s64 TypeTime[SI_MAX_CHAN];
-static SITypeCallback TypeCallback[SI_MAX_CHAN][SI_MAX_TYPE];
-static BOOL InputBufferValid[SI_MAX_CHAN];
-static u32 InputBuffer[SI_MAX_CHAN][2];
-static OSInterruptHandler RDSTHandler[SI_MAX_CHAN];
-static u32 InputBufferVcount[SI_MAX_CHAN];
 static OSAlarm Alarm[SI_MAX_CHAN];
+static volatile u32 InputBufferVcount[SI_MAX_CHAN];
+static OSInterruptHandler RDSTHandler[SI_MAX_CHAN];
+static u32 InputBuffer[SI_MAX_CHAN][2];
+static BOOL InputBufferValid[SI_MAX_CHAN];
+static SITypeCallback TypeCallback[SI_MAX_CHAN][SI_MAX_TYPE];
 
 u32 __PADFixBits;
 
 static BOOL __SITransfer(s32 chan, void* outAddr, u32 outSize, void* inAddr,
                          u32 inSize, SICallback callback);
 static void GetTypeCallback(s32 chan, u32 status, OSContext* ctx);
+
+BOOL SIIsChanBusy(s32 chan) {
+    return Packet[chan].chan != SI_CHAN_NONE || Si.chan == chan;
+}
 
 static void SIClearTCInterrupt(void) {
     u32 csr = SI_HW_REGS[SI_SICOMSCR];
@@ -143,10 +147,6 @@ static void SITransferNext(s32 chan) {
             break;
         }
     }
-}
-
-static BOOL SIIsChanBusy(s32 chan) {
-    return Packet[chan].chan != SI_CHAN_NONE || Si.chan == chan;
 }
 
 static u32 SIGetStatus(s32 chan) {
@@ -394,7 +394,7 @@ BOOL SITransfer(s32 chan, void* outAddr, u32 outSize, void* inAddr, u32 inSize,
     packet = &Packet[chan];
     enabled = OSDisableInterrupts();
 
-    if (packet->chan != SI_CHAN_NONE || Si.chan == packet->chan) {
+    if (packet->chan != SI_CHAN_NONE || Si.chan == chan) {
         OSRestoreInterrupts(enabled);
         return FALSE;
     }
