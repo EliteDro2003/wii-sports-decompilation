@@ -349,12 +349,8 @@ void CpuTexture::setColor(u16 x, u16 y, GXColor color) {
     }
 
     case GX_TF_I8: {
-        int offset = (x & 0x7) + (y & 0x3) * 8;                    // pixel
-        offset += ((x >> 3) + ((y >> 2) * (getWidth() / 8))) * 32; // block
-
-        u8* pData = static_cast<u8*>(getBuffer()) + offset;
-
-        pData[0] = color.r;
+        u32 offset = ((x >> 3) + (y >> 2) * (getWidth() / 8)) * 32 + ((x & 7) + (y & 3) * 8);
+        static_cast<u8*>(getBuffer())[offset] = color.r;
         break;
     }
 
