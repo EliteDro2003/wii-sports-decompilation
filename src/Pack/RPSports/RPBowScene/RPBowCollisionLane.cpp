@@ -952,10 +952,10 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
     }
 
     for (int i = 0; i < num; i++) {
-        contacts[i] = *reinterpret_cast<ThrowPosState_A*>(&pThrow->field_0x60);
-        contacts[i].field_0C = hits[i].normal.x;
-        contacts[i].field_10 = hits[i].normal.y;
-        contacts[i].field_14 = hits[i].normal.z;
+        contacts[i] = pThrow->contact;
+        contacts[i].normal.x = hits[i].normal.x;
+        contacts[i].normal.y = hits[i].normal.y;
+        contacts[i].normal.z = hits[i].normal.z;
         contacts[i].field_18 = hits[i].depth;
         contacts[i].field_04 = staticFriction;
         contacts[i].field_08 = kineticFriction;
@@ -1028,7 +1028,7 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
         f32 depth = wall + BALL_VIEW->radius - z;
         if (depth > 0.0f) {
             contacts[num] =
-                *reinterpret_cast<ThrowPosState_A*>(&pThrow->field_0x60);
+                pThrow->contact;
             SetContactPlane(&contacts[num],
                             nw4r::math::VEC3(0.0f, 0.0f, -1.0f), depth);
             contacts[num].field_04 = 0.0f;

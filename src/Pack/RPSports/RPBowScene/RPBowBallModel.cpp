@@ -8,11 +8,6 @@ extern "C" GXColor fn_801C389C(RPGrpModel* pModel, int unk1, int unk2);
 extern "C" void fn_801C37EC(RPGrpModel* pModel, int unk1, int unk2, GXColor* pColor);
 
 /**
- * @brief Empty function (padding after the pin code)
- */
-void RPBowBallModel::Update() {}
-
-/**
  * @brief Destructor
  */
 RPBowBallModel::~RPBowBallModel() {}
@@ -127,3 +122,8 @@ void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
         pShadowTexture->AddModel(models[index].pRealModel, 1.0f);
     }
 }
+
+/**
+ * @brief Empty function (padding after the pin code)
+ */
+void RPBowBallModel::Update() {}

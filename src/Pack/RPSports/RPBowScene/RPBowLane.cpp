@@ -1,23 +1,19 @@
 #include <Pack/RPSports/RPBowScene/RPBowLane.h>
-
 #include <Pack/RPSports/RPBowScene/RPBowDebugRecord.h>
 #include <Pack/RPSports/RPBowScene/RPBowLaneNagitaoshi.h>
 #include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinsetter.h>
 #include <Pack/RPUtility/RPSportsUtlModelRigid.h>
-
 #include <Pack/RPAudio.h>
-
 #include <cstring>
-
-// This unit calls every inline function out of line, header functions included
-#pragma dont_inline on
 
 // NOTE: No official symbols exist for this unit. It holds the lane context
 // and many small accessors of the lane, pin and ball classes. Names are
-// guesses.
-// TODO: Only the small accessors are decompiled. Classes that are not
-// identified use local overlay structs.
+// guesses. Classes that are not identified use local overlay structs.
+//
+// The unit is built without inlining (see configure.py), so every inline
+// function it uses is in the object, right after its first caller. The other
+// functions are in reverse address order.
 
 struct RPBowCamParams {
     u8 _00[0x58];
@@ -73,9 +69,6 @@ struct RPBowRecord28 {
 extern "C" void fn_801C3AB8();
 extern "C" void fn_801C3ABC(f32 x, f32 y, f32 z);
 
-// Work buffer for the lane physics, and the pointer to it
-extern "C" u32 lbl_804AA218[0x12000 / 4];
-extern "C" u32* lbl_804BF9B8;
 extern "C" void fn_80326A64(f32* pDst, f32* pSrc);
 
 // A bit set that stores 30 flags per word
@@ -182,566 +175,38 @@ struct RPBowZone {
     f32 innerMaxZ; // at 0x58
 };
 
-/**
- * @brief Tells whether a point is outside the zone's inner box
- */
-extern "C" bool fn_80323734(void* /* pThis */, const nw4r::math::VEC3* pPos,
-                            const RPBowZone* pZone) {
-    if (pPos->z < pZone->minZ) {
-        return false;
-    }
-
-    if (pPos->x > pZone->minX && pPos->x < pZone->maxX &&
-        pPos->z > pZone->innerMinZ && pPos->z < pZone->innerMaxZ) {
-        return false;
-    }
-
-    return true;
-}
-
 extern "C" void fn_803256C4(RPBowLane* pLane, BowlingPhysicsData* pData);
-
-/**
- * @brief Runs the lane update once the pin setter allows it
- */
-void RPBowLane::fn_80327218() {
-    if (updatePinSetter()) {
-        ::fn_803256C4(this, &gBowlingPhysicsData);
-    }
-}
-
-int RPBowLane::fn_80324B10() {
-    return throwContext.field_0x58;
-}
-
-/**
- * @brief Looks up two values from the tables for a distance
- */
-void RPBowLane::fn_80323D0C(BowlingPhysicsData* bowlingPhysicsData,
-                              float* out1, float* out2, float val) {
-    f32 step = -192.0f;
-
-    if (val > 0.0f) {
-        *out1 = bowlingPhysicsData->floats[0];
-        *out2 = bowlingPhysicsData->floats[10];
-    }
-
-    if (val > 0.0f || val < step) {
-        *out1 = 0.0f;
-        *out2 = 0.0f;
-    } else {
-        f32 t = 9.0f * (val / step);
-        int idx = (int)t;
-        f32 frac = t - idx;
-        f32* p0 = &bowlingPhysicsData->floats[idx];
-        f32* p1 = &bowlingPhysicsData->floats[idx + 1];
-        *out1 = frac * (p1[0] - p0[0]) + p0[0];
-        *out2 = frac * (p1[10] - p0[10]) + p0[10];
-    }
-}
-
 extern "C" void fn_80323F28(RPBowCamParams* p, f32 value);
 extern "C" void fn_80323F20(RPBowCamParams* p, f32 value);
 extern "C" void fn_80323F18(RPBowCamParams* p, f32 value);
 extern "C" void fn_80323F10(RPBowCamParams* p, f32 value);
 extern "C" void fn_80323EC4(u8* p, const RPBowThrowRecord* pSrc);
-
-/**
- * @brief Copies the physics tuning into the throw state and every pin
- */
-void RPBowLane::VF_0x18() {
-    BowlingPhysicsData* pData = &gBowlingPhysicsData;
-
-    throwContext.field_0x84 = (*pData).field_108;
-    throwContext.field_0x88 = (*pData).field_10C;
-    throwContext.field_0x8C = (*pData).field_110;
-    throwContext.field_0x94 = (*pData).field_114;
-    throwContext.field_0x98 = (*pData).field_118;
-    throwContext.field_0x60 = (*pData).field_11C;
-    throwContext.field_0x7C = (*pData).field_128;
-
-    for (int i = 0; i < pinCount; i++) {
-        fn_80323F28(reinterpret_cast<RPBowCamParams**>(pPinManager)[i], (*pData).field_74);
-        fn_80323F20(reinterpret_cast<RPBowCamParams**>(pPinManager)[i], (*pData).field_78);
-        fn_80323F18(reinterpret_cast<RPBowCamParams**>(pPinManager)[i], (*pData).field_7C);
-        fn_80323F10(reinterpret_cast<RPBowCamParams**>(pPinManager)[i], (*pData).field_80);
-    }
-
-    if (unkPtr_0x18 != NULL) {
-        fn_80323EC4(reinterpret_cast<u8*>(unkPtr_0x18),
-                    reinterpret_cast<RPBowThrowRecord*>(&throwContext.field_0x80));
-    }
-}
 extern "C" void fn_8032781C(RPBowLane* pLane);
-
-/**
- * @brief Resets the lane's throw state and its pins
- */
-void RPBowLane::fn_803277B4() {
-    field_1EE0 = -1;
-    field_1EE4 = -1;
-    field_1EF4 = -1;
-    std::memset(&throwContext, 0, sizeof(ThrowContext));
-    field_1EC0 = 0;
-    field_1EC4 = 0;
-    resetPinSetterState(0);
-    ::fn_8032781C(this);
-}
-
-extern "C" {
-
-/**
- * @brief Takes a block from the physics work buffer
- * @details Sizes round up to the next multiple of 32 bytes.
- */
-u32* fn_80327E24(int size) {
-    u32* pBlock = lbl_804BF9B8;
-    lbl_804BF9B8 = pBlock + ((size / 32 + 1) * 32) / 4;
-    return pBlock;
-}
-
-void fn_80327E50() {
-    lbl_804BF9B8 = lbl_804AA218;
-}
-
-u8* fn_80327200(u8* p) {
-    return p + 0x60;
-}
-
-void fn_8032680C(u8* p, const nw4r::math::MTX34& rSrc) {
-    *reinterpret_cast<nw4r::math::MTX34*>(p + 0x138) = rSrc;
-}
-u8* fn_80326804(u8* p) {
-    return p + 0x4;
-}
-
-u8* fn_803256BC(u8* p) {
-    return p + 0xE0;
-}
-
-
-void fn_803250B4(u8* p, const EGG::Vector3f& rSrc) {
-    *reinterpret_cast<EGG::Vector3f*>(p + 0xE0) = rSrc;
-}
-void fn_80323ECC(RPBowThrowRecord* pDst, const RPBowThrowRecord* pSrc) {
-    pDst->id = pSrc->id;
-    pDst->values[0] = pSrc->values[0];
-    pDst->values[1] = pSrc->values[1];
-    pDst->values[2] = pSrc->values[2];
-    pDst->values[3] = pSrc->values[3];
-    pDst->values[4] = pSrc->values[4];
-    pDst->values[5] = pSrc->values[5];
-    pDst->values[6] = pSrc->values[6];
-}
-
-void fn_80323EC4(u8* p, const RPBowThrowRecord* pSrc) {
-    fn_80323ECC(reinterpret_cast<RPBowThrowRecord*>(p + 0x60), pSrc);
-}
-void* fn_80326A34(void* pDst, const void* pSrc);
-
-/**
- * @brief Saves a body's motion state
- */
-void fn_80327054(RPBowBodyMotion* pBody, RPBowBodySnapshot* pOut) {
-    fn_80323ECC(&pOut->record, &pBody->record);
-    fn_80326A34(pOut->mtxA, pBody->mtxA);
-    fn_80326A34(pOut->mtxB, pBody->mtxB);
-    pOut->vecE0 = pBody->vecE0;
-    pOut->valueEC = pBody->valueEC;
-    pOut->vecF0 = pBody->vecF0;
-    pOut->vecs[0] = pBody->vecs[0];
-    pOut->vecs[1] = pBody->vecs[1];
-    pOut->vecs[2] = pBody->vecs[2];
-    pOut->vecs[3] = pBody->vecs[3];
-    pOut->vecs[4] = pBody->vecs[4];
-    pOut->vecs[5] = pBody->vecs[5];
-    pOut->value58 = pBody->value58;
-}
-
-/**
- * @brief Restores a body's motion state
- */
-void fn_80326970(RPBowBodyMotion* pBody, const RPBowBodySnapshot* pIn) {
-    fn_80323ECC(&pBody->record, &pIn->record);
-    fn_80326A34(pBody->mtxA, pIn->mtxA);
-    fn_80326A34(pBody->mtxB, pIn->mtxB);
-    pBody->vecE0 = pIn->vecE0;
-    pBody->valueEC = pIn->valueEC;
-    pBody->vecF0 = pIn->vecF0;
-    pBody->vecs[0] = pIn->vecs[0];
-    pBody->vecs[1] = pIn->vecs[1];
-    pBody->vecs[2] = pIn->vecs[2];
-    pBody->vecs[3] = pIn->vecs[3];
-    pBody->vecs[4] = pIn->vecs[4];
-    pBody->vecs[5] = pIn->vecs[5];
-    pBody->value58 = pIn->value58;
-}
-/**
- * @brief Records into the next slot of the ring
- */
-void fn_8032725C(RPBowRecorderRing* pRing, void* pSource) {
-    pRing->slots[pRing->next]->Prepare();
-    pRing->slots[pRing->next]->Reset();
-    pRing->slots[pRing->next]->Record(pSource);
-    pRing->slots[pRing->next]->Finish();
-
-    if (++pRing->next >= 16) {
-        pRing->next = 0;
-    }
-}
-
-void fn_80323D08(f32 x, f32 y, f32 z) {
-    fn_801C3ABC(x, y, z);
-}
-
-void fn_80323D04() {
-    fn_801C3AB8();
-}
-
-void* fn_80327E10(RPBowMisc* p) {
-    return p->field_0x5A4;
-}
-
-RPBowRecord28* fn_80327E04(RPBowRecord28* pRecords, int idx) {
-    return &pRecords[idx];
-}
-
-void fn_80327798(RPBowRange6* p, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f) {
-    p->values[0] = a;
-    p->values[1] = b;
-    p->values[2] = c;
-    p->values[3] = d;
-    p->values[4] = e;
-    p->values[5] = f;
-}
-
-bool fn_80327504(const RPBowFlagSet* pSet, int idx) {
-    return pSet->words[idx / 30] & (1 << (idx % 30));
-}
-
-void fn_803274A4(RPBowIdQuad* pDst, const RPBowIdQuad* pSrc) {
-    pDst->ids[0] = pSrc->ids[0];
-    pDst->ids[1] = pSrc->ids[1];
-    pDst->ids[2] = pSrc->ids[2];
-    pDst->ids[3] = pSrc->ids[3];
-    pDst->extra = pSrc->extra;
-}
-
-void fn_80327210(RPBowMisc* p, int value) {
-    p->field_0x80 = value;
-}
-
-int fn_80327208(RPBowMisc* p) {
-    return p->field_0x2B0;
-}
-
-void* fn_80326A34(void* pDst, const void* pSrc) {
-    fn_80326A64(static_cast<f32*>(pDst), (f32*)pSrc);
-    return pDst;
-}
-Vec* fn_80323A58(Vec* p);
-Vec* fn_80323A5C(Vec* p);
-int* fn_80326AE4(int* pArray, int idx);
-f32 fn_80326AD8(f32* pArray, int idx);
-
-/**
- * @brief Writes the normalized source into the destination
- */
-Vec* fn_80323A00(Vec* pDst, Vec* pSrc) {
-    Vec* pOut = fn_80323A58(pDst);
-    PSVECNormalize(fn_80323A5C(pSrc), pOut);
-    return pDst;
-}
+extern "C" void* fn_80326A34(void* pDst, const void* pSrc);
+extern "C" Vec* fn_80323A58(Vec* p);
+extern "C" Vec* fn_80323A5C(Vec* p);
+extern "C" int* fn_80326AE4(int* pArray, int idx);
+extern "C" f32 fn_80326AD8(f32* pArray, int idx);
 
 // A pointer to a 3x4 matrix
 typedef f32 (*RPBowMtxPtr)[4];
 
-RPBowMtxPtr fn_8032685C(RPBowMtxPtr p);
+extern "C" RPBowMtxPtr fn_8032685C(RPBowMtxPtr p);
+
 // Multiplies a vector by a matrix (in RPUtility)
-EGG::Vector3f fn_801C3250(const nw4r::math::MTX34* pMtx,
+extern "C" EGG::Vector3f fn_801C3250(const nw4r::math::MTX34* pMtx,
                           const nw4r::math::VEC3* pVec);
 
-/**
- * @brief Resets a matrix to identity
- */
-RPBowMtxPtr fn_803274D0(RPBowMtxPtr p) {
-    PSMTXIdentity(fn_8032685C(p));
-    return p;
-}
-
-/**
- * @brief Transforms the body's offset vector by its matrix
- */
-EGG::Vector3f fn_803271D4(u8* pBody) {
-    return fn_801C3250(
-        reinterpret_cast<const nw4r::math::MTX34*>(pBody + 0x80),
-        reinterpret_cast<const nw4r::math::VEC3*>(pBody + 0xE0));
-}
-
-/**
- * @brief Gets the length of a vector
- */
-f32 fn_803255E4(Vec* p) {
-    return PSVECMag(fn_80323A5C(p));
-}
-
-/**
- * @brief Gets an absolute value
- */
-f32 fn_80327E20(f32 x) {
-    return fabsf(x);
-}
-
-/**
- * @brief Copies twelve floats one by one
- */
-void fn_80326A64(f32* pDst, f32* pSrc) {
-    for (int i = 0; i < 12; i++) {
-        *reinterpret_cast<f32*>(fn_80326AE4(reinterpret_cast<int*>(pDst), i)) =
-            fn_80326AD8(pSrc, i);
-    }
-}
-int* fn_80326AE4(int* pArray, int idx) {
-    return &pArray[idx];
-}
-
-f32 fn_80326AD8(f32* pArray, int idx) {
-    return pArray[idx];
-}
-
-void fn_80326958(RPBowResetPair* p) {
-    p->field_0x40 = 0;
-    p->field_0x3C = 0;
-    p->field_0x48 = 0.0f;
-}
-
-void fn_803268EC(PinPhysicsBody* pBody, bool value) {
-    pBody->unkFlag_0x250 = value;
-}
-
-nw4r::math::MTX34* fn_803268E4(PinPhysicsBody* pBody) {
-    return &pBody->restMtx;
-}
-
-RPBowMtxPtr fn_8032685C(RPBowMtxPtr p) {
-    return p;
-}
-
-void fn_803267FC(PinPhysicsBody* pBody, bool value) {
-    pBody->isActive = value;
-}
-
-int fn_803267F4(PinPhysicsBody* pBody) {
-    return pBody->flag_0x290;
-}
-
-int fn_803267EC(PinPhysicsBody* pBody) {
-    return pBody->flag_0x29C;
-}
-
-void fn_803267D8(PinPhysicsBody* pBody, f32 a, f32 b, f32 c, f32 d) {
-    pBody->field_0x27C = a;
-    pBody->field_0x280 = b;
-    pBody->field_0x284 = c;
-    pBody->field_0x288 = d;
-}
-
-int fn_803267D0(RPBowMisc* p) {
-    return p->field_0x2A8;
-}
-
-void* fn_803267C0(PinPhysicsBody* pBody) {
-    return pBody->unkPtr_0x2A0;
-}
-
-void fn_80324AF4(RPBowIdQuad* p, int extra);
-bool fn_803248F0(PinPhysicsBody* pBody);
-bool fn_8032498C(PinPhysicsBody* pBody);
-
-/**
- * @brief Counts the pins that are active and flagged
- */
-int fn_803248F8(RPBowPinList* pList) {
-    int num = 0;
-    for (int i = 0; i < pList->count; i++) {
-        if (fn_803248F0(pList->ppPins[i]) && fn_8032498C(pList->ppPins[i])) {
-            num++;
-        }
-    }
-
-    return num;
-}
-/**
- * @brief Sets one flag
- */
-void fn_80324A54(RPBowFlagSet* pSet, int idx) {
-    pSet->words[idx / 30] |= 1 << (idx % 30);
-}
-
-/**
- * @brief Tells whether a point passes left of a line
- */
-bool fn_80324548(void* /* pThis */, const nw4r::math::VEC3* pStart,
-                 const nw4r::math::VEC3* pDir, const nw4r::math::VEC3& rPoint,
-                 f32 margin) {
-    f32 x = (rPoint.z - pStart->z) * (pDir->x / pDir->z);
-    x += pStart->x;
-    return x < rPoint.x + margin;
-}
-
-RPBowIdQuad::RPBowIdQuad() {
-    fn_80324AF4(this, 10);
-}
-void fn_80324AF4(RPBowIdQuad* p, int extra) {
-    p->extra = extra;
-    p->ids[3] = -1;
-    p->ids[2] = -1;
-    p->ids[1] = -1;
-    p->ids[0] = -1;
-}
-
-void fn_80324AA8(RPBowIdQuad* p) {
-    p->ids[3] = 0;
-    p->ids[2] = 0;
-    p->ids[1] = 0;
-    p->ids[0] = 0;
-}
-
-void fn_80324AA0(RPBowIdQuad* p, int extra) {
-    p->extra = extra;
-}
-
-/**
- * @brief Resets the lane's pins to a full rack
- */
-void fn_8032781C(RPBowLane* pLane) {
-    RPBowIdQuad status;
-    pLane->fn_80327330(reinterpret_cast<PinStatus*>(&status));
-}
-bool fn_8032498C(PinPhysicsBody* pBody) {
-    return pBody->unkFlag_0x250;
-}
-
-bool fn_803248F0(PinPhysicsBody* pBody) {
-    return pBody->isActive;
-}
-
-nw4r::math::VEC3* fn_803248E8(PinPhysicsBody* pBody) {
-    return &pBody->field_0xFC;
-}
-
-void fn_80323F28(RPBowCamParams* p, f32 value) {
-    p->field_0x58 = value;
-}
-
-void fn_80323F20(RPBowCamParams* p, f32 value) {
-    p->field_0xEC = value;
-}
-
-void fn_80323F18(RPBowCamParams* p, f32 value) {
-    p->field_0xF4 = value;
-}
-
-void fn_80323F10(RPBowCamParams* p, f32 value) {
-    p->field_0xF0 = value;
-}
-
-Vec* fn_80323A5C(Vec* p) {
-    return p;
-}
-
-Vec* fn_80323A58(Vec* p) {
-    return p;
-}
-
-} // extern "C"
-
+extern "C" void fn_80324AF4(RPBowIdQuad* p, int extra);
+extern "C" bool fn_803248F0(PinPhysicsBody* pBody);
+extern "C" bool fn_8032498C(PinPhysicsBody* pBody);
 extern "C" void fn_80329350(LaneBvhData* pBvh);
+
 extern "C" void fn_80329658(PinPhysicsBody* pBody, bool flag0, bool flag1,
                             bool flag2);
+
 extern "C" void fn_801C3AD0(u32 color, int arg1, int arg2);
 
-/**
- * @brief Steps the pins, then draws the lane's debug outline when enabled
- */
-void RPBowLane::fn_80325154() {
-    BowlingPhysicsData* pData = &gBowlingPhysicsData;
-
-    fn_80329350(pLaneBvhData);
-
-    for (int i = 0; i < pinCount; i++) {
-        if (fn_803248F0(pPinManager->pPinBodies[i])) {
-            fn_80329658(pPinManager->pPinBodies[i],
-                        pData->flag_00 != 0,
-                        pData->flag_01 != 0,
-                        pData->flag_02 != 0);
-        }
-    }
-
-    fn_803345F0();
-    fn_80323A60(pData);
-
-    if (pData->flag_04) {
-        f32 halfWidth = 10.0f * pData->field_14;
-
-        fn_801C3AD0(0xFF50FF50, 4, 1);
-        fn_80323D08(-halfWidth, 10.0f, pData->field_2BC);
-        fn_80323D08(halfWidth, 10.0f, pData->field_2BC);
-        fn_80323D08(-halfWidth, pData->field_2C8,
-                    pData->field_2C0);
-        fn_80323D08(halfWidth, pData->field_2C8,
-                    pData->field_2C0);
-        fn_80323D04();
-
-        fn_801C3AD0(0xFF50C050, 4, 1);
-        fn_80323D08(-halfWidth, pData->field_2C8,
-                    pData->field_2C0);
-        fn_80323D08(halfWidth, pData->field_2C8,
-                    pData->field_2C0);
-        fn_80323D08(-halfWidth, pData->field_2CC,
-                    pData->field_2C4);
-        fn_80323D08(halfWidth, pData->field_2CC,
-                    pData->field_2C4);
-        fn_80323D04();
-    }
-}
-
-/**
- * @brief Sets the pins up from a pin status and clears the throw state
- */
-void RPBowLane::fn_80327330(PinStatus* pStatus) {
-    BowlingPhysicsData* pData = &gBowlingPhysicsData;
-    VF_0x1C();
-
-    for (int i = 0; i < pinCount; i++) {
-        if (fn_80327504(reinterpret_cast<RPBowFlagSet*>(pStatus), i)) {
-            fn_803267FC(pPinManager->pPinBodies[i], true);
-        } else {
-            fn_803267FC(pPinManager->pPinBodies[i], false);
-        }
-
-        pPinManager->pPinBodies[i]->Reset();
-        fn_803267D8(pPinManager->pPinBodies[i], pData->field_204,
-                    pData->field_208, pData->field_204, pData->field_208);
-    }
-
-    std::memset(&throwContext, 0, sizeof(ThrowContext));
-    fn_803274D0(throwContext.ballMtx.m);
-    fn_803274A4(reinterpret_cast<RPBowIdQuad*>(&pinStatus),
-                reinterpret_cast<RPBowIdQuad*>(pStatus));
-
-    if (flag_0x2070) {
-        for (int i = 0; i < pinCount; i++) {
-            static_cast<RPSysEffect*>(fn_803267C0(pPinManager->pPinBodies[i]))
-                ->forceKill();
-        }
-        flag_0x2070 = false;
-    }
-
-    for (int i = 0; i < 16; i++) {
-        effects[i]->forceKill();
-    }
-}
 // The lane fields read by the pin status refresh
 struct RPBowPinLane {
     u8 _00[0x4];
@@ -752,31 +217,6 @@ struct RPBowPinLane {
     int field_0x1FFC;        // at 0x1FFC
 };
 
-/**
- * @brief Gets a pin status with the pins that are still standing
- * @details Callers declare it as returning a PinStatus. RPBowIdQuad is this
- * unit's overlay for that struct: the original calls the PinStatus constructor
- * (0x80324AC0) out of line here.
- */
-RPBowIdQuad fn_80324994(RPBowLane* pLane) {
-    RPBowIdQuad status;
-    RPBowPinLane* pPins = reinterpret_cast<RPBowPinLane*>(pLane);
-
-    fn_80324AA8(&status);
-    fn_80324AA0(&status, pPins->pinCount);
-
-    switch (pPins->field_0x1FFC) {
-    case 0:
-        for (int i = 0; i < pPins->pinCount; i++) {
-            if (fn_803248F0(pPins->ppPins[i]) &&
-                !fn_8032498C(pPins->ppPins[i])) {
-                fn_80324A54(reinterpret_cast<RPBowFlagSet*>(&status), i);
-            }
-        }
-        break;
-    }
-    return status;
-}
 /******************************************************************************
  *
  * Sound object
@@ -796,6 +236,7 @@ public:
         : TRPSndObject<N, M>(rPlayer, rManager, remoteFlag) {}
     virtual ~TRPSndStopObject();
 };
+
 typedef TRPSndStopObject<4> RPSndStopObject;
 
 class RPBowSoundObject : public RPSndStopObject {
@@ -811,6 +252,7 @@ public:
 extern "C" void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
                             f32 a, f32 b, f32 c, const f32* p0, const f32* p1,
                             const f32* p2, const f32* p3);
+
 extern "C" void fn_80323790();
 extern "C" void fn_8032A81C(PhysicsBody* pBody);
 
@@ -820,6 +262,7 @@ extern "C" void
 addThrowPosStateB__16RPBowDebugRecordFUcPQ34nw4r4math4VEC3PQ34nw4r4math4VEC3(
     RPBowDebugRecord* pRecord, u8 flag, nw4r::math::VEC3* pPos,
     const nw4r::math::VEC3& rVel);
+
 extern "C" bool fn_80324584(RPBowLane* pLane, const nw4r::math::VEC3* pStart,
                             const nw4r::math::VEC3* pDir, f32 margin);
 
@@ -840,150 +283,7 @@ extern "C" bool fn_80324584(RPBowLane* pLane, const nw4r::math::VEC3* pStart,
 
 void UpdateControllerState(u32* pRecord);
 
-// The two triangles of each sloped side of the pin deck
-RPBowWallTriangle lbl_804AA0B8[4];
 
-extern "C" f32 lbl_804BF9C0;
-extern "C" f32 lbl_804BF9C4;
-extern "C" f32 lbl_804BF9C8;
-extern "C" f32 lbl_804BF9CC;
-
-RPBowSoundObject::RPBowSoundObject()
-    : RPSndStopObject(
-          *static_cast<nw4r::snd::SoundArchivePlayer*>(
-              fn_80327E10(reinterpret_cast<RPBowMisc*>(
-                  reinterpret_cast<u8*>(RPSndAudioMgr::GetInstance()) + 0xF8))),
-          *reinterpret_cast<nw4r::snd::Sound3DManager*>(
-              fn_80327E04(reinterpret_cast<RPBowRecord28*>(
-                              reinterpret_cast<u8*>(RPSndAudioMgr::GetInstance()) + 0x6B8),
-                          0)),
-          0xF) {
-    field_0x84 = 0;
-    field_0x88 = 0;
-    field_0x8C = 0;
-    lbl_804BF9A0 = 0.0f;
-    lbl_804BF9A4 = 0;
-}
-
-/**
- * @brief Builds the lane's pins, ball, effects and sound object
- */
-void RPBowLane::fn_80327858(int type, int num, f32 xOffset,
-                            RPBowPinsetter* pSetter) {
-    laneXOffset = xOffset;
-    field_0x2028 = type;
-    flag_0x2071 = false;
-    if (type == 0 && fn_80327E20(xOffset) < 0.01f) {
-        flag_0x2071 = true;
-    }
-    if (type == 2) {
-        flag_0x2071 = true;
-    }
-
-    ThrowContext* pThrow = &throwContext;
-    BowlingPhysicsData* pData = &gBowlingPhysicsData;
-    flag_0x2070 = false;
-    std::memset(pThrow, 0, sizeof(ThrowContext));
-    unkPtr_0x18 = NULL;
-    pLaneBvhData = NULL;
-    pinCount = 0;
-    fn_80323F30();
-
-    pinCount = num;
-    pPinManager = reinterpret_cast<PinManager*>(
-        fn_80327E24(num * sizeof(PinPhysicsBody*)));
-    for (int i = 0; i < pinCount; i++) {
-        pPinManager->pPinBodies[i] =
-            new (fn_80327E24(sizeof(PinPhysicsBody))) PinPhysicsBody;
-        fn_8032A81C(pPinManager->pPinBodies[i]);
-        pPinManager->pPinBodies[i]->fn_80329088(10.0f, 0.5f, 1.0f, 0.0f);
-    }
-
-    for (int i = 0; i < 16; i++) {
-        effects[i] = new RPSysEffect("Bow_pin_hit", 0, 0);
-    }
-
-    flag_0x2078 = !(fn_80327E20(xOffset) < 0.01f);
-    if (!flag_0x2078) {
-        for (int i = 0; i < pinCount; i++) {
-            array_0x1D30[i] = new PinPhysicsBody[15];
-        }
-    }
-
-    ballHistory = new RPBowDebugRecord;
-    ballHistory->allocate(0);
-    pLaneBvhData = new LaneBvhData;
-    VF_0x1C();
-
-    unkPtr_0x18 = reinterpret_cast<UnknownField18*>(new RPSportsUtlModelRigid(
-        *reinterpret_cast<RPSportsUtlModelRigidParam*>(
-            &pThrow->field_0x80)));
-    ::fn_8032781C(this);
-
-    unkPtr_0x1C = new RPBowSoundObject;
-    field_1EC0 = 0;
-    pPinSetter = pSetter;
-    pSetter->setOffsetXZ(xOffset, -pData->field_18);
-    ::fn_80323790();
-    unkPtr_0x202C = NULL;
-    field_0x2074 = -9999.0f;
-    laneStateTarget = 0;
-}
-
-/**
- * @brief Places the ten pins in their rack
- */
-void RPBowLane::VF_0x1C() {
-    BowlingPhysicsData* pData = &gBowlingPhysicsData;
-
-    for (int i = 0; i < pinCount; i++) {
-        f32 z = -pData->field_18;
-        nw4r::math::VEC3 pos;
-        f32 dx = pData->field_08;
-        f32 dz = -pData->field_0C;
-        f32 left = 0.5f * -dx;
-
-        if (i == 0) {
-            pos = nw4r::math::VEC3(laneXOffset, 0.0f, z);
-        } else if (i <= 2) {
-            pos = nw4r::math::VEC3(laneXOffset + (dx * (i - 1) + left), 0.0f,
-                                   z + dz);
-        } else if (i <= 5) {
-            pos = nw4r::math::VEC3(laneXOffset + (2.0f * left + dx * (i - 3)),
-                                   0.0f, 2.0f * dz + z);
-        } else if (i <= 9) {
-            pos = nw4r::math::VEC3(laneXOffset + (3.0f * left + dx * (i - 6)),
-                                   0.0f, 3.0f * dz + z);
-        }
-
-        fn_8032A7E4(pPinManager->pPinBodies[i], &pos, pData->field_8C,
-                    pData->field_90, pData->field_94, &pData->field_184,
-                    &pData->field_1C4, &pData->field_158, &pData->field_1A4);
-    }
-
-    fn_80327798(reinterpret_cast<RPBowRange6*>(pLaneBvhData), pData->field_10,
-                pData->field_20, pData->field_24, pData->field_28,
-                pData->field_2C, pData->field_34);
-}
-
-extern "C" {
-
-/**
- * @brief Sets the body's angular velocity from a world space vector
- */
-void fn_80327184(u8* pBody, const EGG::Vector3f& rVec) {
-    EGG::Vector3f local = fn_801C3250(
-        reinterpret_cast<const nw4r::math::MTX34*>(pBody + 0xB0), &rVec);
-    *reinterpret_cast<EGG::Vector3f*>(pBody + 0xE0) = local;
-}
-
-/**
- * @brief Records a throw position with no direction
- */
-void fn_8032711C(RPBowDebugRecord* pRecord, u8 flag, nw4r::math::VEC3* pPos) {
-    nw4r::math::VEC3 zero(0.0f, 0.0f, 0.0f);
-    pRecord->addThrowPosStateB(flag, pPos, &zero);
-}
 
 // ThrowContext with the member types that its copy assignment shows
 struct RPBowThrowCopy {
@@ -1071,26 +371,6 @@ struct RPBowPinCopy : public PhysicsBody {
     int field_0x2B0;              // at 0x2B0
 };
 
-/**
- * @brief Gets a body's pose as a matrix
- */
-nw4r::math::MTX34 fn_803268F4(const PhysicsBody* pBody) {
-    return nw4r::math::MTX34(
-        pBody->state.basisX.x, pBody->state.basisY.x, pBody->state.basisZ.x,
-        pBody->state.position.x, pBody->state.basisX.y, pBody->state.basisY.y,
-        pBody->state.basisZ.y, pBody->state.position.y, pBody->state.basisX.z,
-        pBody->state.basisY.z, pBody->state.basisZ.z, pBody->state.position.z);
-}
-
-/**
- * @brief Inverts a matrix
- */
-void fn_80326814(nw4r::math::MTX34* pOut, const nw4r::math::MTX34* pIn) {
-    PSMTXInverse(*pIn, fn_8032685C(pOut->m));
-}
-
-} // extern "C"
-
 // The sound object's virtual functions by slot. RPSndObject.h puts
 // set3DPosition one slot lower than the original call does.
 struct RPBowSoundBase {
@@ -1131,6 +411,589 @@ struct RPBowThrowInput {
     nw4r::math::VEC3 spin;   // at 0x20
     int spinFrame;           // at 0x2C
 };
+
+/******************************************************************************
+ *
+ * Inline functions
+ *
+ ******************************************************************************/
+
+extern "C" inline u8* fn_80327200(u8* p) {
+    return p + 0x60;
+}
+
+extern "C" inline void fn_8032680C(u8* p, const nw4r::math::MTX34& rSrc) {
+    *reinterpret_cast<nw4r::math::MTX34*>(p + 0x138) = rSrc;
+}
+
+extern "C" inline u8* fn_80326804(u8* p) {
+    return p + 0x4;
+}
+
+extern "C" inline u8* fn_803256BC(u8* p) {
+    return p + 0xE0;
+}
+
+extern "C" inline void fn_803250B4(u8* p, const EGG::Vector3f& rSrc) {
+    *reinterpret_cast<EGG::Vector3f*>(p + 0xE0) = rSrc;
+}
+
+extern "C" inline void fn_80323ECC(RPBowThrowRecord* pDst, const RPBowThrowRecord* pSrc) {
+    pDst->id = pSrc->id;
+    pDst->values[0] = pSrc->values[0];
+    pDst->values[1] = pSrc->values[1];
+    pDst->values[2] = pSrc->values[2];
+    pDst->values[3] = pSrc->values[3];
+    pDst->values[4] = pSrc->values[4];
+    pDst->values[5] = pSrc->values[5];
+    pDst->values[6] = pSrc->values[6];
+}
+
+extern "C" inline void fn_80323EC4(u8* p, const RPBowThrowRecord* pSrc) {
+    fn_80323ECC(reinterpret_cast<RPBowThrowRecord*>(p + 0x60), pSrc);
+}
+
+/**
+ * @brief Saves a body's motion state
+ */
+extern "C" inline void fn_80327054(RPBowBodyMotion* pBody, RPBowBodySnapshot* pOut) {
+    fn_80323ECC(&pOut->record, &pBody->record);
+    fn_80326A34(pOut->mtxA, pBody->mtxA);
+    fn_80326A34(pOut->mtxB, pBody->mtxB);
+    pOut->vecE0 = pBody->vecE0;
+    pOut->valueEC = pBody->valueEC;
+    pOut->vecF0 = pBody->vecF0;
+    pOut->vecs[0] = pBody->vecs[0];
+    pOut->vecs[1] = pBody->vecs[1];
+    pOut->vecs[2] = pBody->vecs[2];
+    pOut->vecs[3] = pBody->vecs[3];
+    pOut->vecs[4] = pBody->vecs[4];
+    pOut->vecs[5] = pBody->vecs[5];
+    pOut->value58 = pBody->value58;
+}
+
+/**
+ * @brief Restores a body's motion state
+ */
+extern "C" inline void fn_80326970(RPBowBodyMotion* pBody, const RPBowBodySnapshot* pIn) {
+    fn_80323ECC(&pBody->record, &pIn->record);
+    fn_80326A34(pBody->mtxA, pIn->mtxA);
+    fn_80326A34(pBody->mtxB, pIn->mtxB);
+    pBody->vecE0 = pIn->vecE0;
+    pBody->valueEC = pIn->valueEC;
+    pBody->vecF0 = pIn->vecF0;
+    pBody->vecs[0] = pIn->vecs[0];
+    pBody->vecs[1] = pIn->vecs[1];
+    pBody->vecs[2] = pIn->vecs[2];
+    pBody->vecs[3] = pIn->vecs[3];
+    pBody->vecs[4] = pIn->vecs[4];
+    pBody->vecs[5] = pIn->vecs[5];
+    pBody->value58 = pIn->value58;
+}
+
+extern "C" inline void fn_80323D08(f32 x, f32 y, f32 z) {
+    fn_801C3ABC(x, y, z);
+}
+
+extern "C" inline void fn_80323D04() {
+    fn_801C3AB8();
+}
+
+extern "C" inline void* fn_80327E10(RPBowMisc* p) {
+    return p->field_0x5A4;
+}
+
+extern "C" inline RPBowRecord28* fn_80327E04(RPBowRecord28* pRecords, int idx) {
+    return &pRecords[idx];
+}
+
+extern "C" inline void fn_80327798(RPBowRange6* p, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f) {
+    p->values[0] = a;
+    p->values[1] = b;
+    p->values[2] = c;
+    p->values[3] = d;
+    p->values[4] = e;
+    p->values[5] = f;
+}
+
+extern "C" inline bool fn_80327504(const RPBowFlagSet* pSet, int idx) {
+    return pSet->words[idx / 30] & (1 << (idx % 30));
+}
+
+extern "C" inline void fn_803274A4(RPBowIdQuad* pDst, const RPBowIdQuad* pSrc) {
+    pDst->ids[0] = pSrc->ids[0];
+    pDst->ids[1] = pSrc->ids[1];
+    pDst->ids[2] = pSrc->ids[2];
+    pDst->ids[3] = pSrc->ids[3];
+    pDst->extra = pSrc->extra;
+}
+
+extern "C" inline void fn_80327210(RPBowMisc* p, int value) {
+    p->field_0x80 = value;
+}
+
+extern "C" inline int fn_80327208(RPBowMisc* p) {
+    return p->field_0x2B0;
+}
+
+extern "C" inline void* fn_80326A34(void* pDst, const void* pSrc) {
+    fn_80326A64(static_cast<f32*>(pDst), (f32*)pSrc);
+    return pDst;
+}
+
+/**
+ * @brief Writes the normalized source into the destination
+ */
+extern "C" inline Vec* fn_80323A00(Vec* pDst, Vec* pSrc) {
+    PSVECNormalize(fn_80323A5C(pSrc), fn_80323A58(pDst));
+    return pDst;
+}
+
+/**
+ * @brief Resets a matrix to identity
+ */
+extern "C" inline RPBowMtxPtr fn_803274D0(RPBowMtxPtr p) {
+    PSMTXIdentity(fn_8032685C(p));
+    return p;
+}
+
+/**
+ * @brief Transforms the body's offset vector by its matrix
+ */
+extern "C" inline EGG::Vector3f fn_803271D4(u8* pBody) {
+    return fn_801C3250(
+        reinterpret_cast<const nw4r::math::MTX34*>(pBody + 0x80),
+        reinterpret_cast<const nw4r::math::VEC3*>(pBody + 0xE0));
+}
+
+/**
+ * @brief Gets the length of a vector
+ */
+extern "C" inline f32 fn_803255E4(Vec* p) {
+    return PSVECMag(fn_80323A5C(p));
+}
+
+/**
+ * @brief Gets an absolute value
+ */
+extern "C" inline f32 fn_80327E20(f32 x) {
+    return fabsf(x);
+}
+
+/**
+ * @brief Copies twelve floats one by one
+ */
+extern "C" inline void fn_80326A64(f32* pDst, f32* pSrc) {
+    for (int i = 0; i < 12; i++) {
+        *reinterpret_cast<f32*>(fn_80326AE4(reinterpret_cast<int*>(pDst), i)) =
+            fn_80326AD8(pSrc, i);
+    }
+}
+
+extern "C" inline int* fn_80326AE4(int* pArray, int idx) {
+    return &pArray[idx];
+}
+
+extern "C" inline f32 fn_80326AD8(f32* pArray, int idx) {
+    return pArray[idx];
+}
+
+extern "C" inline void fn_80326958(RPBowResetPair* p) {
+    p->field_0x40 = 0;
+    p->field_0x3C = 0;
+    p->field_0x48 = 0.0f;
+}
+
+extern "C" inline void fn_803268EC(PinPhysicsBody* pBody, bool value) {
+    pBody->unkFlag_0x250 = value;
+}
+
+extern "C" inline nw4r::math::MTX34* fn_803268E4(PinPhysicsBody* pBody) {
+    return &pBody->restMtx;
+}
+
+extern "C" inline RPBowMtxPtr fn_8032685C(RPBowMtxPtr p) {
+    return p;
+}
+
+extern "C" inline void fn_803267FC(PinPhysicsBody* pBody, bool value) {
+    pBody->isActive = value;
+}
+
+extern "C" inline int fn_803267F4(PinPhysicsBody* pBody) {
+    return pBody->flag_0x290;
+}
+
+extern "C" inline int fn_803267EC(PinPhysicsBody* pBody) {
+    return pBody->flag_0x29C;
+}
+
+extern "C" inline void fn_803267D8(PinPhysicsBody* pBody, f32 a, f32 b, f32 c, f32 d) {
+    pBody->field_0x27C = a;
+    pBody->field_0x280 = b;
+    pBody->field_0x284 = c;
+    pBody->field_0x288 = d;
+}
+
+extern "C" inline int fn_803267D0(RPBowMisc* p) {
+    return p->field_0x2A8;
+}
+
+extern "C" inline void* fn_803267C0(PinPhysicsBody* pBody) {
+    return pBody->unkPtr_0x2A0;
+}
+
+/**
+ * @brief Sets one flag
+ */
+extern "C" inline void fn_80324A54(RPBowFlagSet* pSet, int idx) {
+    pSet->words[idx / 30] |= 1 << (idx % 30);
+}
+
+inline RPBowIdQuad::RPBowIdQuad() {
+    fn_80324AF4(this, 10);
+}
+
+extern "C" inline void fn_80324AF4(RPBowIdQuad* p, int extra) {
+    p->extra = extra;
+    p->ids[3] = -1;
+    p->ids[2] = -1;
+    p->ids[1] = -1;
+    p->ids[0] = -1;
+}
+
+extern "C" inline void fn_80324AA8(RPBowIdQuad* p) {
+    p->ids[3] = 0;
+    p->ids[2] = 0;
+    p->ids[1] = 0;
+    p->ids[0] = 0;
+}
+
+extern "C" inline void fn_80324AA0(RPBowIdQuad* p, int extra) {
+    p->extra = extra;
+}
+
+/**
+ * @brief Resets the lane's pins to a full rack
+ */
+extern "C" inline void fn_8032781C(RPBowLane* pLane) {
+    RPBowIdQuad status;
+    pLane->fn_80327330(reinterpret_cast<PinStatus*>(&status));
+}
+
+extern "C" inline bool fn_8032498C(PinPhysicsBody* pBody) {
+    return pBody->unkFlag_0x250;
+}
+
+extern "C" inline bool fn_803248F0(PinPhysicsBody* pBody) {
+    return pBody->isActive;
+}
+
+extern "C" inline nw4r::math::VEC3* fn_803248E8(PinPhysicsBody* pBody) {
+    return &pBody->field_0xFC;
+}
+
+extern "C" inline void fn_80323F28(RPBowCamParams* p, f32 value) {
+    p->field_0x58 = value;
+}
+
+extern "C" inline void fn_80323F20(RPBowCamParams* p, f32 value) {
+    p->field_0xEC = value;
+}
+
+extern "C" inline void fn_80323F18(RPBowCamParams* p, f32 value) {
+    p->field_0xF4 = value;
+}
+
+extern "C" inline void fn_80323F10(RPBowCamParams* p, f32 value) {
+    p->field_0xF0 = value;
+}
+
+extern "C" inline Vec* fn_80323A5C(Vec* p) {
+    return p;
+}
+
+extern "C" inline Vec* fn_80323A58(Vec* p) {
+    return p;
+}
+
+inline RPBowSoundObject::RPBowSoundObject()
+    : RPSndStopObject(
+          *static_cast<nw4r::snd::SoundArchivePlayer*>(
+              fn_80327E10(reinterpret_cast<RPBowMisc*>(
+                  reinterpret_cast<u8*>(RPSndAudioMgr::GetInstance()) + 0xF8))),
+          *reinterpret_cast<nw4r::snd::Sound3DManager*>(
+              fn_80327E04(reinterpret_cast<RPBowRecord28*>(
+                              reinterpret_cast<u8*>(RPSndAudioMgr::GetInstance()) + 0x6B8),
+                          0)),
+          0xF) {
+    field_0x84 = 0;
+    field_0x88 = 0;
+    field_0x8C = 0;
+    lbl_804BF9A0 = 0.0f;
+    lbl_804BF9A4 = 0;
+}
+
+/**
+ * @brief Sets the body's angular velocity from a world space vector
+ */
+extern "C" inline void fn_80327184(u8* pBody, const EGG::Vector3f& rVec) {
+    EGG::Vector3f local = fn_801C3250(
+        reinterpret_cast<const nw4r::math::MTX34*>(pBody + 0xB0), &rVec);
+    *reinterpret_cast<EGG::Vector3f*>(pBody + 0xE0) = local;
+}
+
+/**
+ * @brief Records a throw position with no direction
+ */
+extern "C" inline void fn_8032711C(RPBowDebugRecord* pRecord, u8 flag, nw4r::math::VEC3* pPos) {
+    nw4r::math::VEC3 zero(0.0f, 0.0f, 0.0f);
+    pRecord->addThrowPosStateB(flag, pPos, &zero);
+}
+
+/**
+ * @brief Gets a body's pose as a matrix
+ */
+extern "C" inline nw4r::math::MTX34 fn_803268F4(const PhysicsBody* pBody) {
+    return nw4r::math::MTX34(
+        pBody->state.basisX.x, pBody->state.basisY.x, pBody->state.basisZ.x,
+        pBody->state.position.x, pBody->state.basisX.y, pBody->state.basisY.y,
+        pBody->state.basisZ.y, pBody->state.position.y, pBody->state.basisX.z,
+        pBody->state.basisY.z, pBody->state.basisZ.z, pBody->state.position.z);
+}
+
+/**
+ * @brief Inverts a matrix
+ */
+extern "C" inline void fn_80326814(nw4r::math::MTX34* pOut, const nw4r::math::MTX34* pIn) {
+    PSMTXInverse(*pIn, fn_8032685C(pOut->m));
+}
+
+/******************************************************************************
+ *
+ * Global data
+ *
+ ******************************************************************************/
+
+BowlingPhysicsData gBowlingPhysicsData;
+
+// The two triangles of each sloped side of the pin deck
+RPBowWallTriangle lbl_804AA0B8[4];
+
+// The state of the work buffer. The second member is a guess: nothing reads it,
+// but the object takes 8 bytes.
+struct RPBowPhysicsBuffer {
+    u32* pNext; // at 0x0
+    int unk4;   // at 0x4
+};
+
+// Work buffer for the lane physics, and its state
+u32 lbl_804AA218[0x12000 / 4];
+RPBowPhysicsBuffer lbl_804BF9B8;
+
+f32 lbl_804BF9C0;
+f32 lbl_804BF9C4;
+f32 lbl_804BF9C8;
+f32 lbl_804BF9CC;
+
+/******************************************************************************
+ *
+ * Lane
+ *
+ ******************************************************************************/
+
+f32 RPBowLane::VF_0x14() {
+    return gBowlingPhysicsData.field_90;
+}
+
+extern "C" void fn_80327E50() {
+    lbl_804BF9B8.pNext = lbl_804AA218;
+}
+
+/**
+ * @brief Takes a block from the physics work buffer
+ * @details Sizes round up to the next multiple of 32 bytes.
+ */
+extern "C" u32* fn_80327E24(int size) {
+    u32* pBlock = lbl_804BF9B8.pNext;
+    lbl_804BF9B8.pNext = pBlock + ((size / 32 + 1) * 32) / 4;
+    return pBlock;
+}
+
+/**
+ * @brief Builds the lane's pins, ball, effects and sound object
+ */
+void RPBowLane::fn_80327858(int type, int num, f32 xOffset,
+                            RPBowPinsetter* pSetter) {
+    laneXOffset = xOffset;
+    field_0x2028 = type;
+    flag_0x2071 = false;
+    if (type == 0 && fn_80327E20(xOffset) < 0.01f) {
+        flag_0x2071 = true;
+    }
+    if (type == 2) {
+        flag_0x2071 = true;
+    }
+
+    ThrowContext* pThrow = &throwContext;
+    BowlingPhysicsData* pData = &gBowlingPhysicsData;
+    flag_0x2070 = false;
+    std::memset(pThrow, 0, sizeof(ThrowContext));
+    unkPtr_0x18 = NULL;
+    pLaneBvhData = NULL;
+    pinCount = 0;
+    fn_80323F30();
+
+    pinCount = num;
+    pPinManager = reinterpret_cast<PinManager*>(
+        fn_80327E24(num * sizeof(PinPhysicsBody*)));
+    for (int i = 0; i < pinCount; i++) {
+        pPinManager->pPinBodies[i] =
+            new (fn_80327E24(sizeof(PinPhysicsBody))) PinPhysicsBody;
+        fn_8032A81C(pPinManager->pPinBodies[i]);
+        pPinManager->pPinBodies[i]->fn_80329088(10.0f, 0.5f, 1.0f, 0.0f);
+    }
+
+    for (int i = 0; i < 16; i++) {
+        effects[i] = new RPSysEffect("Bow_pin_hit", 0, 0);
+    }
+
+    flag_0x2078 = !(fn_80327E20(xOffset) < 0.01f);
+    if (!flag_0x2078) {
+        for (int i = 0; i < pinCount; i++) {
+            array_0x1D30[i] = new PinPhysicsBody[15];
+        }
+    }
+
+    ballHistory = new RPBowDebugRecord;
+    ballHistory->allocate(0);
+    pLaneBvhData = new LaneBvhData;
+    VF_0x1C();
+
+    unkPtr_0x18 = reinterpret_cast<UnknownField18*>(new RPSportsUtlModelRigid(
+        *reinterpret_cast<RPSportsUtlModelRigidParam*>(
+            &pThrow->field_0x80)));
+    ::fn_8032781C(this);
+
+    unkPtr_0x1C = new RPBowSoundObject;
+    field_1EC0 = 0;
+    pPinSetter = pSetter;
+    pSetter->setOffsetXZ(xOffset, -pData->field_18);
+    ::fn_80323790();
+    unkPtr_0x202C = NULL;
+    field_0x2074 = -9999.0f;
+    laneStateTarget = 0;
+}
+
+/**
+ * @brief Resets the lane's throw state and its pins
+ */
+void RPBowLane::fn_803277B4() {
+    field_1EE0 = -1;
+    field_1EE4 = -1;
+    field_1EF4 = -1;
+    std::memset(&throwContext, 0, sizeof(ThrowContext));
+    field_1EC0 = 0;
+    field_1EC4 = 0;
+    resetPinSetterState(0);
+    ::fn_8032781C(this);
+}
+
+/**
+ * @brief Places the ten pins in their rack
+ */
+void RPBowLane::VF_0x1C() {
+    BowlingPhysicsData* pData = &gBowlingPhysicsData;
+
+    for (int i = 0; i < pinCount; i++) {
+        f32 z = -pData->field_18;
+        nw4r::math::VEC3 pos;
+        f32 dx = pData->field_08;
+        f32 dz = -pData->field_0C;
+        f32 left = 0.5f * -dx;
+
+        if (i == 0) {
+            pos = nw4r::math::VEC3(laneXOffset, 0.0f, z);
+        } else if (i <= 2) {
+            pos = nw4r::math::VEC3(laneXOffset + (dx * (i - 1) + left), 0.0f,
+                                   z + dz);
+        } else if (i <= 5) {
+            pos = nw4r::math::VEC3(laneXOffset + (2.0f * left + dx * (i - 3)),
+                                   0.0f, 2.0f * dz + z);
+        } else if (i <= 9) {
+            pos = nw4r::math::VEC3(laneXOffset + (3.0f * left + dx * (i - 6)),
+                                   0.0f, 3.0f * dz + z);
+        }
+
+        fn_8032A7E4(pPinManager->pPinBodies[i], &pos, pData->field_8C,
+                    pData->field_90, pData->field_94, &pData->field_184,
+                    &pData->field_1C4, &pData->field_158, &pData->field_1A4);
+    }
+
+    fn_80327798(reinterpret_cast<RPBowRange6*>(pLaneBvhData), pData->field_10,
+                pData->field_20, pData->field_24, pData->field_28,
+                pData->field_2C, pData->field_34);
+}
+
+/**
+ * @brief Sets the pins up from a pin status and clears the throw state
+ */
+void RPBowLane::fn_80327330(PinStatus* pStatus) {
+    BowlingPhysicsData* pData = &gBowlingPhysicsData;
+    VF_0x1C();
+
+    for (int i = 0; i < pinCount; i++) {
+        if (fn_80327504(reinterpret_cast<RPBowFlagSet*>(pStatus), i)) {
+            fn_803267FC(pPinManager->pPinBodies[i], true);
+        } else {
+            fn_803267FC(pPinManager->pPinBodies[i], false);
+        }
+
+        pPinManager->pPinBodies[i]->Reset();
+        fn_803267D8(pPinManager->pPinBodies[i], pData->field_204,
+                    pData->field_208, pData->field_204, pData->field_208);
+    }
+
+    std::memset(&throwContext, 0, sizeof(ThrowContext));
+    fn_803274D0(throwContext.ballMtx.m);
+    fn_803274A4(reinterpret_cast<RPBowIdQuad*>(&pinStatus),
+                reinterpret_cast<RPBowIdQuad*>(pStatus));
+
+    if (flag_0x2070) {
+        for (int i = 0; i < pinCount; i++) {
+            static_cast<RPSysEffect*>(fn_803267C0(pPinManager->pPinBodies[i]))
+                ->forceKill();
+        }
+        flag_0x2070 = false;
+    }
+
+    for (int i = 0; i < 16; i++) {
+        effects[i]->forceKill();
+    }
+}
+
+/**
+ * @brief Records into the next slot of the ring
+ */
+extern "C" void fn_8032725C(RPBowRecorderRing* pRing, void* pSource) {
+    pRing->slots[pRing->next]->Prepare();
+    pRing->slots[pRing->next]->Reset();
+    pRing->slots[pRing->next]->Record(pSource);
+    pRing->slots[pRing->next]->Finish();
+
+    if (++pRing->next >= 16) {
+        pRing->next = 0;
+    }
+}
+
+/**
+ * @brief Runs the lane update once the pin setter allows it
+ */
+void RPBowLane::fn_80327218() {
+    if (updatePinSetter()) {
+        ::fn_803256C4(this, &gBowlingPhysicsData);
+    }
+}
 
 /**
  * @brief Runs one frame of the lane
@@ -1570,24 +1433,49 @@ void RPBowLane::fn_803252FC() {
     }
 }
 
-nw4r::math::VEC3 RPBowLane::fn_80325144() {
-    return nw4r::math::VEC3(throwContext.ballMtx._03, throwContext.ballMtx._13,
-                            throwContext.ballMtx._23);
-}
+/**
+ * @brief Steps the pins, then draws the lane's debug outline when enabled
+ */
+void RPBowLane::fn_80325154() {
+    BowlingPhysicsData* pData = &gBowlingPhysicsData;
 
-nw4r::math::VEC3 RPBowLane::fn_803250F8() {
-    return nw4r::math::VEC3(throwContext.ballMtx._00, throwContext.ballMtx._10,
-                            throwContext.ballMtx._20);
-}
+    fn_80329350(pLaneBvhData);
 
-nw4r::math::VEC3 RPBowLane::fn_803250E8() {
-    return nw4r::math::VEC3(throwContext.ballMtx._01, throwContext.ballMtx._11,
-                            throwContext.ballMtx._21);
-}
+    for (int i = 0; i < pinCount; i++) {
+        if (fn_803248F0(pPinManager->pPinBodies[i])) {
+            fn_80329658(pPinManager->pPinBodies[i],
+                        pData->flag_00 != 0,
+                        pData->flag_01 != 0,
+                        pData->flag_02 != 0);
+        }
+    }
 
-nw4r::math::VEC3 RPBowLane::fn_803250D8() {
-    return nw4r::math::VEC3(throwContext.ballMtx._02, throwContext.ballMtx._12,
-                            throwContext.ballMtx._22);
+    fn_803345F0();
+    fn_80323A60(pData);
+
+    if (pData->flag_04) {
+        f32 halfWidth = 10.0f * pData->field_14;
+
+        fn_801C3AD0(0xFF50FF50, 4, 1);
+        fn_80323D08(-halfWidth, 10.0f, pData->field_2BC);
+        fn_80323D08(halfWidth, 10.0f, pData->field_2BC);
+        fn_80323D08(-halfWidth, pData->field_2C8,
+                    pData->field_2C0);
+        fn_80323D08(halfWidth, pData->field_2C8,
+                    pData->field_2C0);
+        fn_80323D04();
+
+        fn_801C3AD0(0xFF50C050, 4, 1);
+        fn_80323D08(-halfWidth, pData->field_2C8,
+                    pData->field_2C0);
+        fn_80323D08(halfWidth, pData->field_2C8,
+                    pData->field_2C0);
+        fn_80323D08(-halfWidth, pData->field_2CC,
+                    pData->field_2C4);
+        fn_80323D08(halfWidth, pData->field_2CC,
+                    pData->field_2C4);
+        fn_80323D04();
+    }
 }
 
 /**
@@ -1709,6 +1597,54 @@ void RPBowLane::fn_80324B18(const nw4r::math::VEC3* v) {
     field_1EF4 = throwContext.field_0xCC;
 }
 
+int RPBowLane::fn_80324B10() {
+    return throwContext.field_0x58;
+}
+
+/**
+ * @brief Gets a pin status with the pins that are still standing
+ * @details Callers declare it as returning a PinStatus. RPBowIdQuad is this
+ * unit's overlay for that struct: the original calls the PinStatus constructor
+ * (0x80324AC0) out of line here.
+ */
+RPBowIdQuad fn_80324994(RPBowLane* pLane) {
+    RPBowIdQuad status;
+    RPBowPinLane* pPins = reinterpret_cast<RPBowPinLane*>(pLane);
+
+    fn_80324AA8(&status);
+    fn_80324AA0(&status, pPins->pinCount);
+
+    switch (pPins->field_0x1FFC) {
+    case 0:
+        for (int i = 0; i < pPins->pinCount; i++) {
+            if (fn_803248F0(pPins->ppPins[i]) &&
+                !fn_8032498C(pPins->ppPins[i])) {
+                fn_80324A54(reinterpret_cast<RPBowFlagSet*>(&status), i);
+            }
+        }
+        break;
+    }
+    return status;
+}
+
+/**
+ * @brief Counts the pins that are active and flagged
+ */
+extern "C" int fn_803248F8(RPBowPinList* pList) {
+    int num = 0;
+    for (int i = 0; i < pList->count; i++) {
+        if (fn_803248F0(pList->ppPins[i]) && fn_8032498C(pList->ppPins[i])) {
+            num++;
+        }
+    }
+
+    return num;
+}
+
+extern "C" bool fn_80324548(void* /* pThis */, const nw4r::math::VEC3* pStart,
+                            const nw4r::math::VEC3* pDir,
+                            const nw4r::math::VEC3& rPoint, f32 margin);
+
 /**
  * @brief Tells whether the front pins are on the left of the ball's path
  */
@@ -1770,6 +1706,17 @@ extern "C" bool fn_80324584(RPBowLane* pLane, const nw4r::math::VEC3* pStart,
     }
 
     return fn_80324548(pLane, pStart, pDir, target, margin);
+}
+
+/**
+ * @brief Tells whether a point passes left of a line
+ */
+extern "C" bool fn_80324548(void* /* pThis */, const nw4r::math::VEC3* pStart,
+                 const nw4r::math::VEC3* pDir, const nw4r::math::VEC3& rPoint,
+                 f32 margin) {
+    f32 x = (rPoint.z - pStart->z) * (pDir->x / pDir->z);
+    x += pStart->x;
+    return x < rPoint.x + margin;
 }
 
 /**
@@ -1982,6 +1929,59 @@ void RPBowLane::fn_80323F30() {
 }
 
 /**
+ * @brief Copies the physics tuning into the throw state and every pin
+ */
+void RPBowLane::VF_0x18() {
+    BowlingPhysicsData* pData = &gBowlingPhysicsData;
+
+    throwContext.field_0x84 = (*pData).field_108;
+    throwContext.field_0x88 = (*pData).field_10C;
+    throwContext.field_0x8C = (*pData).field_110;
+    throwContext.field_0x94 = (*pData).field_114;
+    throwContext.field_0x98 = (*pData).field_118;
+    reinterpret_cast<f32&>(throwContext.contact.field_00) = (*pData).field_11C;
+    throwContext.contact.field_1C = (*pData).field_128;
+
+    for (int i = 0; i < pinCount; i++) {
+        fn_80323F28(reinterpret_cast<RPBowCamParams**>(pPinManager)[i], (*pData).field_74);
+        fn_80323F20(reinterpret_cast<RPBowCamParams**>(pPinManager)[i], (*pData).field_78);
+        fn_80323F18(reinterpret_cast<RPBowCamParams**>(pPinManager)[i], (*pData).field_7C);
+        fn_80323F10(reinterpret_cast<RPBowCamParams**>(pPinManager)[i], (*pData).field_80);
+    }
+
+    if (unkPtr_0x18 != NULL) {
+        fn_80323EC4(reinterpret_cast<u8*>(unkPtr_0x18),
+                    reinterpret_cast<RPBowThrowRecord*>(&throwContext.field_0x80));
+    }
+}
+
+/**
+ * @brief Looks up two values from the tables for a distance
+ */
+void RPBowLane::fn_80323D0C(BowlingPhysicsData* bowlingPhysicsData,
+                              float* out1, float* out2, float val) {
+    f32 step = -192.0f;
+
+    if (val > 0.0f) {
+        *out1 = bowlingPhysicsData->floats[0];
+        *out2 = bowlingPhysicsData->floats[10];
+    }
+
+    if (val > 0.0f || val < step) {
+        *out1 = 0.0f;
+        *out2 = 0.0f;
+    } else {
+        f32 t = 9.0f * (val / step);
+        int idx = (int)t;
+        f32 frac = t - idx;
+        f32* p0 = &bowlingPhysicsData->floats[idx];
+        f32* p1 = &bowlingPhysicsData->floats[idx + 1];
+        *out1 = frac * (p1[0] - p0[0]) + p0[0];
+        *out2 = frac * (p1[10] - p0[10]) + p0[10];
+    }
+}
+
+/**
  * @brief Draws the lane's friction tables as colored strips
  */
 void RPBowLane::fn_80323A60(BowlingPhysicsData* pData) {
@@ -2079,14 +2079,19 @@ extern "C" void fn_80323790() {
     }
 }
 
-f32 RPBowLane::VF_0x14() {
-    return gBowlingPhysicsData.field_90;
-}
+/**
+ * @brief Tells whether a point is outside the zone's inner box
+ */
+extern "C" bool fn_80323734(void* /* pThis */, const nw4r::math::VEC3* pPos,
+                            const RPBowZone* pZone) {
+    if (pPos->z < pZone->minZ) {
+        return false;
+    }
 
-void RPBowLane::VF_0x44() {}
+    if (pPos->x > pZone->minX && pPos->x < pZone->maxX &&
+        pPos->z > pZone->innerMinZ && pPos->z < pZone->innerMaxZ) {
+        return false;
+    }
 
-void RPBowLane::VF_0x48() {}
-
-int RPBowLane::VF_0x4C() {
-    return 0;
+    return true;
 }

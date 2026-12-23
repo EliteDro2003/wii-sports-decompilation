@@ -134,9 +134,9 @@ static inline PinSubVecs* GetPinVecs(PinPhysicsBody* pPin) {
 static inline void SetContactPlane(ThrowPosState_A* pContact,
                                    const nw4r::math::VEC3& rNormal,
                                    f32 depth) {
-    pContact->field_0C = rNormal.x;
-    pContact->field_10 = rNormal.y;
-    pContact->field_14 = rNormal.z;
+    pContact->normal.x = rNormal.x;
+    pContact->normal.y = rNormal.y;
+    pContact->normal.z = rNormal.z;
     pContact->field_18 = depth;
 }
 

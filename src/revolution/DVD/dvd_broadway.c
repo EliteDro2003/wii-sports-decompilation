@@ -82,6 +82,10 @@ static DVDLowDiRegs diRegValCache ALIGN(32);
 static DVDLowRegBuffer registerBuf ALIGN(32);
 static IPCIOVector ioVec[5] ALIGN(32);
 static u8 lastTicketError[32] ALIGN(32);
+// Nothing refers to it, but it is in the original. The rest of .bss is reached
+// from one base address, so a buffer of a stripped function stays. The name and
+// the type are guesses.
+static u8 unusedBuf[64] ALIGN(32);
 
 DECOMP_FORCEACTIVE(dvd_broadway_c, dvdContexts);
 
@@ -475,7 +479,7 @@ BOOL DVDLowStopMotor(BOOL eject, BOOL kill, DVDLowCallback callback) {
 }
 
 DECOMP_FORCEACTIVE(dvd_broadway_c,
-                   "@@@ (DVDLowWaitForCoverClose) IOS_IoctlAsync returned error: %d\n");
+                   "@@@ (DVDLowWaitForCoverClose) IOS_IoctlAsync returned error: %d\n", unusedBuf);
 
 BOOL DVDLowInquiry(DVDDriveInfo* out, DVDLowCallback callback) {
     DVDLowContext* ctx;
@@ -530,7 +534,7 @@ BOOL DVDLowRequestError(DVDLowCallback callback) {
 
 DECOMP_FORCEACTIVE(dvd_broadway_c,
                    "(DVDLowSetSpinupFlag): Synch functions can't be called in callbacks\n",
-                   "@@@ (DVDLowNotifyReset) IOS_IoctlAsync returned error: %d\n");
+                   "@@@ (DVDLowNotifyReset) IOS_IoctlAsync returned error: %d\n", unusedBuf);
 
 BOOL DVDLowSetSpinupFlag(BOOL enable) {
     spinUpValue = enable;
@@ -606,7 +610,7 @@ DECOMP_FORCEACTIVE(dvd_broadway_c,
                    "@@@ (DVDLowReadDiskBca) IOS_IoctlAsync returned error: %d\n",
                    "@@@ (DVDLowSerMeasControl) IOS_IoctlAsync returned error: %d\n",
                    "@@@ (DVDLowRequestDiscStatus) IOS_IoctlAsync returned error: %d\n",
-                   "@@@ (DVDLowRequestRetryNumber) IOS_IoctlAsync returned error: %d\n");
+                   "@@@ (DVDLowRequestRetryNumber) IOS_IoctlAsync returned error: %d\n", unusedBuf);
 
 BOOL DVDLowSetMaximumRotation(u32 speed, DVDLowCallback callback) {
     DVDLowContext* ctx;
@@ -698,7 +702,7 @@ BOOL DVDLowSeek(u32 offset, DVDLowCallback callback) {
 
 DECOMP_FORCEACTIVE(dvd_broadway_c,
                    "(DVDLowGetCoverReg): Synch functions can't be called in callbacks\n",
-                   "@@@ (DVDLowGetCoverReg) IOS_Ioctl returned error: %d\n");
+                   "@@@ (DVDLowGetCoverReg) IOS_Ioctl returned error: %d\n", unusedBuf);
 
 u32 DVDLowGetCoverRegister(void) {
     return diRegValCache.dicvr;
@@ -776,4 +780,4 @@ BOOL __DVDLowTestAlarm(const OSAlarm* alarm) {
 }
 
 DECOMP_FORCEACTIVE(dvd_broadway_c,
-                   "@@@ (DVDLowEnableDvdVideo) IOS_IoctlAsync returned error: %d\n");
+                   "@@@ (DVDLowEnableDvdVideo) IOS_IoctlAsync returned error: %d\n", unusedBuf);

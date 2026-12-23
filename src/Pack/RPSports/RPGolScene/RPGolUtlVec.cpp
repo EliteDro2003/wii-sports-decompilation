@@ -12,6 +12,12 @@ const RPGolVec3 RPGolUtlVec::MINUS_X(-1.0f, 0.0f, 0.0f);
 const RPGolVec3 RPGolUtlVec::MINUS_Y(0.0f, -1.0f, 0.0f);
 const RPGolVec3 RPGolUtlVec::MINUS_Z(0.0f, 0.0f, -1.0f);
 
+// Nothing refers to it, but it is in the original between .bss of this file and
+// of RPGolBall. The initializer of this file reaches all of .bss from one base
+// address, which keeps unused data. The type is a guess.
+extern "C" u32 lbl_804A8A38[34];
+u32 lbl_804A8A38[34];
+
 f32 RPGolUtlVec::Normalize(const RPGolVec3& rVec, RPGolVec3* pOut) {
     f32 len = nw4r::math::VEC3Len(&rVec);
     if (len < NW4R_MATH_FLT_MIN) {

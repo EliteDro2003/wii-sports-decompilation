@@ -686,8 +686,6 @@ void RPBowLaneNagitaoshi::VF_0x28(PinPhysicsBody* pPin,
     }
 }
 
-ThrowPosState_A::ThrowPosState_A() {}
-
 /**
  * @brief Collides the ball with the lane and the walls, and tests whether it
  * hit the hidden switch behind the pins
@@ -780,10 +778,10 @@ void RPBowLaneNagitaoshi::VF_0x3C(BowlingPhysicsData* pData,
     }
 
     for (int i = 0; i < num; i++) {
-        contacts[i] = *reinterpret_cast<ThrowPosState_A*>(&pThrow->field_0x60);
-        contacts[i].field_0C = hits[i].normal.x;
-        contacts[i].field_10 = hits[i].normal.y;
-        contacts[i].field_14 = hits[i].normal.z;
+        contacts[i] = pThrow->contact;
+        contacts[i].normal.x = hits[i].normal.x;
+        contacts[i].normal.y = hits[i].normal.y;
+        contacts[i].normal.z = hits[i].normal.z;
         contacts[i].field_18 = hits[i].depth;
         contacts[i].field_04 = staticFriction;
         contacts[i].field_08 = kineticFriction;

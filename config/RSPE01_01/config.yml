@@ -11,6 +11,16 @@ block_relocations:
   - source: 0x800EC914
   - source: 0x800EC98C
 
+# fn_80316C7C keeps the upper half of the address on the stack, so the analysis
+# misses these two references to the vtable of RPBowBallModel
+add_relocations:
+  - source: 0x80316E08
+    type: ha
+    target: __vt__14RPBowBallModel
+  - source: 0x80316E34
+    type: l
+    target: __vt__14RPBowBallModel
+
 # Nothing refers to these, but they are in the original
 force_active:
   - TRKOpenFile
