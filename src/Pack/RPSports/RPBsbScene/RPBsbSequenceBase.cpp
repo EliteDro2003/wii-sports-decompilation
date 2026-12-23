@@ -11,11 +11,13 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbField.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbGameText2D.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbJudge.h>
+// Declared before the layouts, whose vtables come first
+#include <Pack/RPSports/RPBsbScene/RPBsbSoundActor.h>
+
 #include <Pack/RPSports/RPBsbScene/RPBsbLytGuide.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbLytPitchGuide.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbPitcher.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbRemote.h>
-#include <Pack/RPSports/RPBsbScene/RPBsbSoundActor.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbSpeed2D.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsCpuData.h>
@@ -62,82 +64,6 @@ static f32 sReadyTime = 0.0f;
 static f32 sResultTextY = 0.0f;
 
 static RPUtlVec3 sSpeedPos(80.0f, 0.0f, 80.0f);
-
-inline RPBsbGuide2D::RPBsbGuide2D()
-    : mpLyt(NULL),
-      mStep(cStep_Start),
-      mCurrentPage(-1),
-      mIsBgm(false),
-      mTimer(-1.0f) {
-    mpLyt = new RPBsbLytGuide();
-    mPage = -1;
-    mNextPage = -1;
-}
-
-inline void RPBsbGuide2D::Start(int page, int nextPage) {
-    Insert(0x4000, NULL);
-
-    mStep = cStep_Start;
-    mPage = page;
-    mNextPage = nextPage;
-    mIsBgm = false;
-    mTimer = 0.0f;
-    mLength = 60.0f * sGuidePageLength;
-
-    if (nextPage >= 0) {
-        mLength = 2.0f * mLength;
-    }
-}
-
-inline void RPBsbGuide2D::StopBgm() {
-    RPSndAudioMgr::GetInstance()->stopWaveSound(
-        static_cast<int>(sGuideBgmFade));
-    mIsBgm = false;
-}
-
-inline void RPBsbGuide2D::Skip() {
-    if (mStep != cStep_End) {
-        mStep = cStep_Skip;
-        mpLyt->End();
-
-        if (mIsBgm) {
-            StopBgm();
-        }
-    }
-}
-
-inline void RPBsbGuide2D::StartPage(int page) {
-    int frames = sGuidePageLength * 60;
-    mCurrentPage = page;
-
-    switch (page) {
-    case RPBsbLytGuide::EPage_BatRight: {
-        mpLyt->Start(RPBsbLytGuide::EPage_BatRight, frames);
-        break;
-    }
-
-    case RPBsbLytGuide::EPage_PitchRight: {
-        mpLyt->Start(RPBsbLytGuide::EPage_PitchRight, frames);
-        break;
-    }
-
-    case RPBsbLytGuide::EPage_BatLeft: {
-        mpLyt->Start(RPBsbLytGuide::EPage_BatLeft, frames);
-        break;
-    }
-
-    case RPBsbLytGuide::EPage_PitchLeft: {
-        mpLyt->Start(RPBsbLytGuide::EPage_PitchLeft, frames);
-        break;
-    }
-    }
-}
-
-inline RPBsbPitchGuide2D::RPBsbPitchGuide2D()
-    : mpLyt(NULL), mStep(cStep_None) {
-    mpLyt = new RPBsbLytPitchGuide();
-    unk1C = -1;
-}
 
 RPBsbConfig::RPBsbConfig()
     : mpField(NULL), mpRemotes(NULL), mGameType(0), mCpuTeam(0), mSkill(0.0f) {
@@ -297,6 +223,10 @@ void RPBsbSequenceBase::EnterIntro() {
     mTimer = 0.0f;
 }
 
+static inline GXColor GetWhite() {
+    return (GXColor){255, 255, 255, 255};
+}
+
 static inline void OpenIntro() {
     RPSportsLytPlayerIntro* pIntro =
         RPSportsBaseScene::GetInstance()->GetLytPlayerIntro();
@@ -342,8 +272,7 @@ void RPBsbSequenceBase::CalcIntro() {
 
     case 1: {
         if (IsIntroClosed()) {
-            GXColor white = {255, 255, 255, 255};
-            pWipe->StartFade(5, 1, white);
+            pWipe->StartFade(5, 1, GetWhite());
             mStep++;
         }
         break;
@@ -668,11 +597,12 @@ void RPBsbSequenceBase::ResetBallTime(RPBsbBall* pBall) {
 }
 
 void RPBsbSequenceBase::CalcTime(f32 step) {
-    f32 time = mBallTime + step;
-    bool isOver = time > sBallTimeMax;
+    f32 max = sBallTimeMax;
+    f32 old = mBallTime;
+    f32 time = old + step;
     mBallTime = time;
 
-    if (isOver) {
+    if (time > max) {
         mBallTime = 0.0f;
     }
 }
@@ -775,16 +705,16 @@ void RPBsbSequenceBase::CalcPitchBall(RPBsbBall* pBall, f32 step) {
     }
 }
 
+// TODO: Near match. The registers of pPhysics and stepNum are swapped (r27 and
+// r28). Other declaration orders, copies of the locals and loop forms were
+// tried.
 void RPBsbSequenceBase::CalcHitBall(RPBsbBall* pBall, f32 step) {
-    RPBsbBallPhysics* pPhysics;
-    int stepNum;
-    RPBsbField* pField;
-    pPhysics = pBall->mpPhysics;
-    pField = mpConfig->mpField;
+    RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
+    RPBsbField* pField = mpConfig->mpField;
 
     static RPBsbKCol::Result sHit;
 
-    stepNum = sHitBallStepNum;
+    int stepNum = sHitBallStepNum;
     f32 subStep = step / stepNum;
     bool isHit = false;
     f32 time = 0.0f;
@@ -1033,8 +963,7 @@ BOOL RPBsbSwingAdvice::VF_0x18() {
 
     case cStep_Early: {
         if (pPhysics->mIsFlying) {
-            if (timing > sAdviceEarlyTime &&
-                !mpField->IsInAngle(mpBall, 180.0f)) {
+            if (timing > sAdviceEarlyTime && !IsInField()) {
                 mTextId = 4;
                 mTimer = 20.0f;
                 mStep = cStep_Text;
@@ -1051,8 +980,7 @@ BOOL RPBsbSwingAdvice::VF_0x18() {
 
     case cStep_Late: {
         if (pPhysics->mIsFlying) {
-            if (timing < sAdviceLateTime &&
-                !mpField->IsInAngle(mpBall, 180.0f)) {
+            if (timing < sAdviceLateTime && !IsInField()) {
                 mTextId = 6;
                 mTimer = 20.0f;
                 mStep = cStep_Text;
@@ -1102,6 +1030,21 @@ void RPBsbSwingAdvice::Start(RPBsbBatter* pBatter, RPBsbBall* pBall,
 
 void RPBsbSwingAdvice::Stop() {
     mStep = cStep_None;
+}
+
+BOOL RPBsbSwingAdvice::IsInField() const {
+    return mpField->IsInAngle(mpBall, 180.0f);
+}
+
+RPBsbGuide2D::RPBsbGuide2D()
+    : mpLyt(NULL),
+      mStep(cStep_Start),
+      mCurrentPage(-1),
+      mIsBgm(false),
+      mTimer(-1.0f) {
+    mpLyt = new RPBsbLytGuide();
+    mPage = -1;
+    mNextPage = -1;
 }
 
 RPBsbGuide2D::~RPBsbGuide2D() {}
@@ -1203,6 +1146,71 @@ BOOL RPBsbGuide2D::VF_0x1C() {
 
 void RPBsbGuide2D::VF_0x24() {
     mpLyt->Exit();
+}
+
+void RPBsbGuide2D::Start(int page, int nextPage) {
+    Insert(0x4000, NULL);
+
+    mStep = cStep_Start;
+    mPage = page;
+    mNextPage = nextPage;
+    mIsBgm = false;
+    mTimer = 0.0f;
+    mLength = 60.0f * sGuidePageLength;
+
+    if (nextPage >= 0) {
+        mLength = 2.0f * mLength;
+    }
+}
+
+void RPBsbGuide2D::StopBgm() {
+    RPSndAudioMgr::GetInstance()->stopWaveSound(
+        static_cast<int>(sGuideBgmFade));
+    mIsBgm = false;
+}
+
+void RPBsbGuide2D::Skip() {
+    if (mStep != cStep_End) {
+        mStep = cStep_Skip;
+        mpLyt->End();
+
+        if (mIsBgm) {
+            StopBgm();
+        }
+    }
+}
+
+void RPBsbGuide2D::StartPage(int page) {
+    int frames = sGuidePageLength * 60;
+    mCurrentPage = page;
+
+    switch (page) {
+    case RPBsbLytGuide::EPage_BatRight: {
+        mpLyt->Start(RPBsbLytGuide::EPage_BatRight, frames);
+        break;
+    }
+
+    case RPBsbLytGuide::EPage_PitchRight: {
+        mpLyt->Start(RPBsbLytGuide::EPage_PitchRight, frames);
+        break;
+    }
+
+    case RPBsbLytGuide::EPage_BatLeft: {
+        mpLyt->Start(RPBsbLytGuide::EPage_BatLeft, frames);
+        break;
+    }
+
+    case RPBsbLytGuide::EPage_PitchLeft: {
+        mpLyt->Start(RPBsbLytGuide::EPage_PitchLeft, frames);
+        break;
+    }
+    }
+}
+
+RPBsbPitchGuide2D::RPBsbPitchGuide2D()
+    : mpLyt(NULL), mStep(cStep_None) {
+    mpLyt = new RPBsbLytPitchGuide();
+    unk1C = -1;
 }
 
 RPBsbPitchGuide2D::~RPBsbPitchGuide2D() {}
