@@ -936,7 +936,11 @@ void calc_dpd_variable(KPADWork* pWork, s8 valid) {
 
 void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
     DPDObject* pRaw;
-    KPADObject *pObjA, *pObjB;
+    KPADObject* p1;
+    KPADObject* p2;
+    KPADObject* pB;
+    KPADObject* p3;
+    KPADObject* p4;
     KPADObject* pLast;
     f32 y, x, scale;
     s8 valid;
@@ -944,70 +948,70 @@ void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
     if (pSample->format == WPAD_FMT_CORE_BTN_ACC_DPD ||
         pSample->format == WPAD_FMT_FS_BTN_ACC_DPD ||
         pSample->format == WPAD_FMT_CLASSIC_BTN_ACC_DPD) {
-        pObjA = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
+        p1 = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
         pRaw = &pSample->u.core.obj[WPAD_MAX_DPD_OBJECTS - 1];
         do {
             if (pRaw->size != 0) {
-                pObjA->center.x =
+                p1->center.x =
                     (1.0f / 512.0f) * pRaw->x - (1023.0f / 1024.0f);
-                pObjA->center.y =
+                p1->center.y =
                     (1.0f / 512.0f) * pRaw->y - (767.0f / 1024.0f);
-                pObjA->error = 0;
-                pObjA->state = 0;
+                p1->error = 0;
+                p1->state = 0;
             } else {
-                pObjA->error = -1;
+                p1->error = -1;
             }
 
             pRaw--;
-        } while (--pObjA >= pWork->objs);
+        } while (--p1 >= pWork->objs);
     } else {
-        pObjA = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
+        p1 = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
         do {
-            pObjA->error = -1;
-        } while (--pObjA >= pWork->objs);
+            p1->error = -1;
+        } while (--p1 >= pWork->objs);
     }
 
     pLast = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
-    pObjA = pLast;
+    p2 = pLast;
     do {
-        if (pObjA->error < 0) {
+        if (p2->error < 0) {
             continue;
         }
 
-        if (pObjA->center.x <= pWork->frameMin.x ||
-            pObjA->center.x >= pWork->frameMax.x ||
-            pObjA->center.y <= pWork->frameMin.y ||
-            pObjA->center.y >= pWork->frameMax.y) {
-            pObjA->error |= 1;
+        if (p2->center.x <= pWork->frameMin.x ||
+            p2->center.x >= pWork->frameMax.x ||
+            p2->center.y <= pWork->frameMin.y ||
+            p2->center.y >= pWork->frameMax.y) {
+            p2->error |= 1;
         }
-    } while (--pObjA >= pWork->objs);
+    } while (--p2 >= pWork->objs);
 
-    pObjA = pWork->objs;
+    p3 = pWork->objs;
     do {
-        if (pObjA->error != 0) {
+        if (p3->error != 0) {
             continue;
         }
 
-        pObjB = pObjA + 1;
+        pB = p3 + 1;
         do {
-            if (pObjB->error != 0) {
+            if (pB->error != 0) {
                 continue;
             }
 
-            if (pObjA->center.x == pObjB->center.x &&
-                pObjA->center.y == pObjB->center.y) {
-                pObjB->error |= 2;
+            if (p3->center.x == pB->center.x &&
+                p3->center.y == pB->center.y) {
+                pB->error |= 2;
             }
-        } while (++pObjB <= pLast);
-    } while (++pObjA < pLast);
+        } while (++pB <= pLast);
+    } while (++p3 < pLast);
 
     pWork->numValidObjs = 0;
-    pObjB = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
+    p4 = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
     do {
-        if (pObjB->error == 0) {
+        if (p4->error == 0) {
             pWork->numValidObjs++;
         }
-    } while (--pObjB >= pWork->objs);
+    } while (--p4 >= pWork->objs);
 
     if (pWork->status.acc_vertical.x <= kp_err_up_inpr) {
         goto invalid;
