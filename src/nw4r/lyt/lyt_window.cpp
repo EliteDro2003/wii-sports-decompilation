@@ -466,6 +466,10 @@ void Window::DrawContent(const math::VEC2& rBase,
 // addresses of the texture coordinates, ours takes r31. About 60 forms of the
 // table getter, the coordinate helpers and the draw macro kept r31. The getter
 // has to be inline, otherwise two stores swap.
+// A reference to the row of the own corner in the last statement of the four
+// "TexCoord" helpers leaves 42 lines instead of 226, but then DrawFrame4 and
+// DrawFrame8 no longer match, so the helpers are right as they are. Other types
+// for "useVtxColor" and a helper for the color pointer did not help.
 void Window::DrawFrame(const math::VEC2& rBase, const Frame& rFrame,
                        const WindowFrameSize& rFrameSize, u8 alpha) {
 

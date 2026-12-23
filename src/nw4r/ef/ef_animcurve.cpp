@@ -10,11 +10,18 @@ namespace ef {
 // Not matching yet: AnimCurveExecuteU8, AnimCurveExecuteF32 and
 // AnimCurveExecuteRotate. The size is right, registers and some instruction
 // order that follows from them are left. Rotate is the closest: its saved
-// registers all agree. Locals declared at the top and assigned later move the
-// registers towards the original. Tried: the order of the key locals (about 60
-// orders), outputs of FindKeySection and CalcLoopSection as return values,
-// forms of CalcRatioF32, f32 pointers for the key values, forms of the random
-// flags, and one variable per use for the random values.
+// registers all agree, and after the search for the keys also the registers of
+// both flags, both values, the interpolation types and both random flags. That
+// took the key locals declared in register order, with the pointers of the loops
+// after them, and a separate const pointer to the interpolation types. Left in
+// Rotate: the second key (r7), the ratio (f2, ours takes f1), the random range
+// against its mirror flag, and the order of the two seeds in the last branch.
+// The same layout in F32 takes the lines that differ without register names from
+// 348 to 48, but moves more registers (536 instead of 493 instructions).
+// Tried: outputs of FindKeySection and CalcLoopSection as return values, forms
+// of CalcRatioF32 and InterpolateF32, f32 pointers for the key values, forms of
+// the random flags, helpers for the first mask and the strides, and one variable
+// per use for the random values.
 //
 // The constants also come out in another order: the original has the ones of
 // CalcFrame and CalcFrameInt first, as if the helpers were compiled as plain
