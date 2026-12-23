@@ -1255,6 +1255,11 @@ public:
     };
 };
 
+inline void RPBoxBoxer::BodyPart::SetBlendRatio(f32 ratio) {
+    mComplementer.mMode = RPBoxMtxComplementer::EMode_Lerp;
+    mComplementer.mRatio = ratio;
+}
+
 inline RPBoxBoxer::Head::~Head() {}
 inline RPBoxBoxer::Head::Collider::~Collider() {}
 inline RPBoxBoxer::Body::~Body() {}
