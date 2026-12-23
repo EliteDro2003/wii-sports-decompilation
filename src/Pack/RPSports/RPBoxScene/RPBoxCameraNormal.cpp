@@ -132,8 +132,6 @@ inline void QuatRotVec(nw4r::math::VEC3* pVec, const nw4r::math::QUAT& rQuat) {
     pVec->z = p.x * -rQuat.y - p.y * -rQuat.x + p.z * rQuat.w + p.w * -rQuat.z;
 }
 
-// NOTE: Only f12, f13 and f31 differ: mAlpha gets f31 here and f12 in the
-// original. Other forms and argument orders of the blend were tried.
 void RPBoxCameraNormal::GetBoxerAlpha(u8* pAlpha) {
     const RPGrpCamera* pCamera = GetRenderCamera();
 
@@ -161,8 +159,6 @@ RPGrpCamera* RPBoxCameraNormal::GetRenderCamera() {
     return RPGrpRenderer::GetCurrentCamera();
 }
 
-// NOTE: The order of the float instructions around the two curves and the
-// subtraction after them differs. Other orders of the three were tried.
 void RPBoxCameraNormal::CalcEvent() {
     f32 frame = RPBoxScene::GetInstance()->GetDirector()->mStateMgr.GetFrame();
     mEventTo.up = static_cast<const RPGrpCamera*>(this)->GetUp();
@@ -353,10 +349,10 @@ void RPBoxCameraNormal::CalcFollow() {
     pos.y = axisY.y * mHeight + trans.y;
     pos.z = axisY.z * mHeight + trans.z;
 
-    nw4r::math::VEC3 move;
-    move.x = pParam->move.x * lean.x;
-    move.y = pParam->move.y * lean.y;
-    move.z = pParam->move.z * lean.z;
+    f32 moveX = pParam->move.x * lean.x;
+    f32 moveY = pParam->move.y * lean.y;
+    f32 moveZ = pParam->move.z * lean.z;
+    nw4r::math::VEC3 move(moveX, moveY, moveZ);
     pos.x = pos.x + axisX.x * move.x + axisY.x * move.y + axisZ.x * move.z;
     pos.y = pos.y + axisX.y * move.x + axisY.y * move.y + axisZ.y * move.z;
     pos.z = pos.z + axisX.z * move.x + axisY.z * move.y + axisZ.z * move.z;
@@ -409,12 +405,12 @@ bool isOther = !RPBoxScene::GetInstance()->GetDirector()->IsAction30(mpBoxer->un
     f32 zoom = mBaseDistance + unk27C - 10.0f * unk408 + 15.0f * unk410 +
                11.0f * (RPBoxScene::GetInstance()->GetMain()->GetMode() ==
                         RPBoxMain::EMode_Versus);
-    zoom = -RPBoxLerp(unk41C, zoom, 50.0f);
+    zoom = RPBoxLerp(unk41C, zoom, 50.0f);
 
     nw4r::math::VEC3Add(&target, &pos, &forward);
-    forward.x *= zoom;
-    forward.y *= zoom;
-    forward.z *= zoom;
+    forward.x *= -zoom;
+    forward.y *= -zoom;
+    forward.z *= -zoom;
     PSMTXRotAxisRad(rotMtx, axisX, NW4R_MATH_PI * (mPitch.x + unk420));
     nw4r::math::VEC3TransformCoord(&forward, &rotMtx, &forward);
     nw4r::math::VEC3Add(&cameraPos, &pos, &forward);
@@ -439,10 +435,9 @@ bool isOther = !RPBoxScene::GetInstance()->GetDirector()->IsAction30(mpBoxer->un
     angle = Clamp(angle, -NW4R_MATH_PI / 2.0f, NW4R_MATH_PI / 2.0f);
     angle = GetSignedRatio(angle, 0.0f, 1.5f);
 
-    curve = sCurveTilt.Get(nw4r::math::FAbs(angle));
+    curve = GetSign(angle) * sCurveTilt.Get(nw4r::math::FAbs(angle));
     nw4r::math::MTX34 tiltMtx;
-    PSMTXRotRad(tiltMtx, 'z',
-                NW4R_MATH_PI * (-0.1f * (GetSign(angle) * curve)));
+    PSMTXRotRad(tiltMtx, 'z', NW4R_MATH_PI * (-0.1f * curve));
 
     mHeadMove.x = RPBoxLerp(0.8f * step, mHeadMove.x, sTiltMove.x * angle);
     mHeadMove.y = RPBoxLerp(0.8f * step, mHeadMove.y,
