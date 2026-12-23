@@ -746,7 +746,8 @@ void RPBoxGlove::Calc() {
 
 // NOTE: Only registers differ, in the lookup of PUNCH_ANMS. Tried: locals for
 // the index parts in other orders, a pointer to the row, inline accessors, and
-// the whole lookup in an inline function.
+// the whole lookup in an inline function. About 45 more forms and two searches
+// with match.py permute did not help.
 void RPBoxGlove::CalcMotion() {
     mColor = 0;
     switch (mType) {

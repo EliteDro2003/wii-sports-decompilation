@@ -436,8 +436,8 @@ void RPBoxBoxer::Restart() {
     PSMTXIdentity(unk17C);
 }
 
-// TODO: Two loads are swapped in the lerp of unk3C4. 35 forms tried, with inlines
-// for the step and for the whole lerp.
+// TODO: Two loads are swapped in the lerp of unk3C4. 100 forms tried, with inlines
+// for the step and for the whole lerp, and a search with match.py permute.
 void RPBoxBoxer::VF_0x18() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -737,7 +737,7 @@ void RPBoxBoxer::ApplyCollision() {
 
 // TODO: Only registers differ: the flag and the collider come before the
 // pointer of the outer loop in the original. All orders of the declarations and
-// 70 other forms tried.
+// 85 other forms tried, and a search with match.py permute.
 void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
     RPUtlCollider* pCollider;
     u32 flag;
@@ -2641,8 +2641,6 @@ void RPBoxBody::Reset() {
     mpBlendHit->Reset();
 }
 
-// TODO: Only float registers differ, in the two signed curves of the angle. 45
-// forms tried (helpers for the sign and the curve, locals).
 void RPBoxBody::Calc() {
     RPBoxBodyPart::Calc();
 
@@ -3177,7 +3175,7 @@ inline void ClampUnit(f32* pValue) {
 // TODO: Only registers differ in the start of the punch: isFree, the flags, the
 // side of the combination and the two sides that are compared. The getters for
 // the side and the near ratio are needed. About 190 forms tried, also with parts
-// of it as inline members.
+// of it as inline members, and two searches with match.py permute.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -4025,8 +4023,9 @@ void RPBoxArm::SetHitFlag(u32 flag) {
     unk13C |= flag;
 }
 
-// TODO: The load of the vtable of pArm is one instruction too late. 20 forms
-// tried, 35 in total with inline helpers for the flag and the test.
+// TODO: The load of the vtable of pArm is one instruction too late. About 100
+// forms tried, with inline helpers for the flag and the test, a reference and a
+// const parameter, and a search with match.py permute.
 void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     u32 flag = 1 << 1;
     if (pArm->mSide == 0) {
@@ -4726,7 +4725,8 @@ inline void LowerBlendRatio(RPBoxBodyPart* pPart, f32 ratio) {
 RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 
 // TODO: Only the registers of the boxer and the arm index in case EMotion_8
-// differ. 60 forms tried.
+// differ. 100 forms tried, also with getters for the arm, its index and the kind
+// of punch, and a search with match.py permute.
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
