@@ -1996,12 +1996,13 @@ void RPBoxBodyPart::Follow(const nw4r::math::MTX34* pTarget) {
         RPBoxVec3Lerp(&pos, unk50, pos, unk140->mPos);
 
         nw4r::math::VEC3 center;
-        RotateVec(&center, quat, unk140->mCenterOffset);
+        RPUtlRigid* pRigid = unk140;
+        RotateVec(&center, quat, pRigid->mCenterOffset);
         mMtx._03 = pos.x + center.x;
         mMtx._13 = pos.y + center.y;
         mMtx._23 = pos.z + center.z;
 
-        unk140->mRot = quat;
+        pRigid->mRot = quat;
         unk140->mPos = pos;
     }
 }
