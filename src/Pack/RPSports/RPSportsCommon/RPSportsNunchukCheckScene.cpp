@@ -1,7 +1,7 @@
-#include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPGraphics/RPGrpModelResManager.h>
 #include <Pack/RPGraphics/RPGrpRenderer.h>
 #include <Pack/RPGraphics/RPGrpScreen.h>
+#include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysKokeshiGenInfo.h>
 #include <Pack/RPKernel/RPSysKokeshiIcon.h>
@@ -279,7 +279,9 @@ inline bool RPSysNunchukCheckScene::IsPlayerOK(u8 player) {
 
 // TODO: Saved registers differ (this in r25, the panel in r24, okNum in r26).
 // Tried: Start with and without each local, the types and order of the locals, a
-// local for CORE_FRAME, and other shapes for Start and the first loop.
+// local for CORE_FRAME, and other shapes for Start and the first loop. Also the
+// panel functions and IsPlayerOK without inline, a second counter, a player or
+// controller local, a const this and const locals.
 
 /**
  * @brief Skips the scene when every controller is ready, or starts the check
@@ -736,8 +738,10 @@ inline int RPSysLytNunchukCheck::PlayAnm(nw4r::lyt::Pane* pPane,
 
 /**
  * @brief Skips to the end of an animation
+ * @details Always inlined, but not marked inline: the constants show that the
+ * linker stripped a copy.
  */
-inline void RPSysLytNunchukCheck::PlayAnmEnd(nw4r::lyt::Pane* pPane,
+void RPSysLytNunchukCheck::PlayAnmEnd(nw4r::lyt::Pane* pPane,
                                              RPSysLytAnmObj* pAnm) {
     mpLayout->unbindAnmObj(pAnm);
     pAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);

@@ -336,7 +336,7 @@ public:
     /**
      * @brief Redirects two renderer views to the captured screens
      */
-    inline void AttachViews(u8 viewL, u8 viewR);
+    void AttachViews(u8 viewL, u8 viewR);
 
 private:
     void CalcModel();

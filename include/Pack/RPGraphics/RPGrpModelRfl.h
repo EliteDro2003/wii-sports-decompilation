@@ -60,11 +60,6 @@ public:
         nw4r::math::MTX34Copy(
             pMtx, GetScnObj()->GetMtxPtr(nw4r::g3d::ScnObj::MTX_LOCAL));
     }
-
-    virtual const nw4r::math::MTX34*
-    GetWorldMtxPtr(u16 /* nodeIdx */) const override { // at 0x40
-        return GetScnObj()->GetMtxPtr(nw4r::g3d::ScnObj::MTX_LOCAL);
-    }
 #endif
 
     virtual nw4r::math::MTX34*
@@ -73,6 +68,11 @@ public:
     }
 
 #if defined(VERSION_RSPE01_01)
+    virtual const nw4r::math::MTX34*
+    GetWorldMtxPtr(u16 /* nodeIdx */) const override { // at 0x40
+        return GetScnObj()->GetMtxPtr(nw4r::g3d::ScnObj::MTX_LOCAL);
+    }
+
     virtual void GetViewMtx(nw4r::math::MTX34* pMtx) const override { // at 0x4C
         GetScnObj()->GetMtx(nw4r::g3d::ScnObj::MTX_VIEW, pMtx);
     }

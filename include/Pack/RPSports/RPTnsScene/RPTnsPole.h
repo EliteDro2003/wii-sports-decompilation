@@ -109,8 +109,7 @@ private:
     /**
      * @brief Tests a ball against the goal (see EGoal)
      */
-    int CheckGoal(const nw4r::math::VEC3* pPos,
-                  f32 radius) const DECOMP_DONT_INLINE;
+    int CheckGoal(const nw4r::math::VEC3* pPos, f32 radius) DECOMP_DONT_INLINE;
     /**
      * @brief Tests a ball against one of the poles
      *

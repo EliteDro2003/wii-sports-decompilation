@@ -79,7 +79,9 @@ bool RPSportsScore::GetString(int idx, wchar_t* pBuffer, u32 maxLen,
 // has no vtable store. A nested struct for these three gives an exact match
 // here, but it breaks Sort and RPSportsMedalScoreData::GetScore. With its own
 // operator= it matches Sort, but the vtable store comes back. Also tried: no
-// reference, GetValue, a copy constructor and an inline destructor.
+// reference, GetValue, a copy constructor and an inline destructor. Also inline
+// setters for the three values, an interface base class, an enum for the sport
+// and structs for the values or the rank.
 bool RPSportsScore::Compare(const RPSportsScore& rOld,
                             const RPSportsScore& rNew, RPSportsScore* pBest) {
     bool update = false;

@@ -204,10 +204,6 @@ void RPSportsUtlModelRigid::UpdateMtx() {
     Transpose(&mInvMtx, &mMtx);
 }
 
-// TODO: The original enters the loop with a branch to the test at its end and
-// loads the constants before it. Ours tests num first (8 bytes more). Tried:
-// while, !=, u32, counting down, a break in the body, continue, indexing instead
-// of the two pointers, and the parameter as the pointer.
 void RPSportsUtlModelRigid::Collide(int num,
                                     const RPSportsUtlModelRigidContact* pContacts,
                                     EGG::Vector3f* pResponse,
@@ -223,7 +219,8 @@ void RPSportsUtlModelRigid::Collide(int num,
     for (int i = 0; i < num; i++) {
         mpPair0->Extend(pContact->normal * pContact->depth);
 
-        if (AsVec(mVec1C).dot(pContact->normal) < zero) {
+        // NOTE: Not AsVec, which makes MWCC test num before it enters the loop
+        if (static_cast<EGG::Vector3f&>(mVec1C).dot(pContact->normal) < zero) {
             EGG::Vector3f linVel(EGG::Vector3f::zero);
             EGG::Vector3f angVel(EGG::Vector3f::zero);
             EGG::Plane3f plane(pContact->normal, EGG::Vector3f::zero);
@@ -415,11 +412,8 @@ void RPSportsUtlModelRigid::CalcContact(EGG::Vector3f* pLinVel,
     *pAngVel = localArm.cross(localVel) / mInertia;
 }
 
-// TODO: The original schedules the first three loads before the prologue stores.
-// Tried: the other matrix helpers, zero without the reference, setBase, and the
-// cross product without a local. Also the matrix constructor and SetMtx12.
 EGG::Vector3f
-RPSportsUtlModelRigid::GetSpinVelocity(const EGG::Vector3f& rOffset) {
+RPSportsUtlModelRigid::GetSpinVelocity(const EGG::Vector3f& rOffset) const {
     nw4r::math::MTX34 mtx;
     const EGG::Vector3f& z0 = EGG::Vector3f::zero;
     SetMtx12R(&mtx, z0.z, z0.y, z0.x, mAxisZ.z, mAxisZ.y, mAxisZ.x, mAxisY.z, mAxisY.y, mAxisY.x, mAxisX.z, mAxisX.y, mAxisX.x);

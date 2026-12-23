@@ -424,10 +424,12 @@ class Check:
         for r in it.relocs:
             o, t = r.offset - it.start, self._address(r)
             name = self.elf.syms[r.sym].name
-            if unused and name in self.lost and r.type == R_ADDR32:
+            if unused and r.type == R_ADDR32:
                 # A weak copy that only keeps its space: the linker leaves its
-                # references to other dropped weak symbols at zero (seen in the
-                # vtable of RPUtlSequenceStateBase in RPBsbSequenceManager)
+                # references at zero (seen in the vtables of
+                # RPUtlSequenceStateBase in RPBsbSequenceManager and of
+                # RPGrpScreen in RPSportsNunchukCheckScene and
+                # RPSportsWipeText3D, which also refers to global functions)
                 struct.pack_into(">I", out, o, 0)
                 continue
             if t is None and it.addr is not None and LINKER_SYMBOL.search(name):

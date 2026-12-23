@@ -1,3 +1,5 @@
+#include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
+
 #include <Pack/RPAudio/RPSndAudioMgr.h>
 #include <Pack/RPGraphics/RPGrpCamera.h>
 #include <Pack/RPGraphics/RPGrpCaptureTexture.h>
@@ -12,7 +14,6 @@
 #include <Pack/RPGraphics/RPGrpView.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPKernel/RPSysHomeMenuMgr.h>
-#include <Pack/RPSports/RPSportsCommon/RPSportsWipeText3D.h>
 #include <Pack/RPSystem/RPSysResourceManager.h>
 #include <Pack/RPUtility/RPUtlDohMath.h>
 
@@ -54,8 +55,6 @@ static const RPGrpModelResManager::Type
         RPGrpModelResManager::Type_ResAnmShp};
 
 static const u16 sFadeDuration[] = {30, 30};
-static const GXColor sWhite = {255, 255, 255, 255};
-static const u16 sNumberNum[RPSportsText3DNumber::EType_Max] = {3, 10};
 
 /******************************************************************************
  *
@@ -475,21 +474,6 @@ bool RPSportsWipeText3D::IsSceneCovered() {
     return mpScene->IsCovered();
 }
 
-inline void RPSportsWipeSlide::AttachViews(u8 viewL, u8 viewR) {
-    mViewNo[0] = viewL;
-    mViewNo[1] = viewR;
-
-    for (int i = 0; i < VIEW_MAX; i++) {
-        mpOldScreen[i] = RPGrpRenderer::GetCurrent()
-                             ->GetView((u8)mViewNo[i])
-                             ->AttachScreen(mpScreen[i]);
-
-        mpScreen[i]->SetFovy(mpOldScreen[i]->GetFovy());
-        mpScreen[i]->SetNearZ(mpOldScreen[i]->GetNearZ());
-        mpScreen[i]->SetFarZ(mpOldScreen[i]->GetFarZ());
-    }
-}
-
 void RPSportsWipeText3D::StartSlide(u8 targetNo, u8 viewL, u8 viewR) {
     u8 idx = FindView(targetNo);
     mpSlide->Start(idx, 0);
@@ -899,7 +883,8 @@ RPSportsWipeSlide::RPSportsWipeSlide(RPSportsWipeText3D* pParent)
 
 // TODO: The loop counter and the array pointer are set up in the other order.
 // Tried: do-while, continue, u32, locals for the screen and the view, and inline
-// functions for the loop or its body.
+// functions for the loop or its body. Also a counter set before mIsHold, a while
+// loop, an inline getter for the view and a reference to the old screen.
 void RPSportsWipeSlide::Reset() {
     RPSportsWipeBase::Reset();
     mIsHold = false;
@@ -912,6 +897,22 @@ void RPSportsWipeSlide::Reset() {
             mpOldScreen[i] = NULL;
             mViewNo[i] = -1;
         }
+    }
+}
+
+// NOTE: Always inlined. The linker strips this copy, but its constants stay.
+void RPSportsWipeSlide::AttachViews(u8 viewL, u8 viewR) {
+    mViewNo[0] = viewL;
+    mViewNo[1] = viewR;
+
+    for (int i = 0; i < VIEW_MAX; i++) {
+        mpOldScreen[i] = RPGrpRenderer::GetCurrent()
+                             ->GetView((u8)mViewNo[i])
+                             ->AttachScreen(mpScreen[i]);
+
+        mpScreen[i]->SetFovy(mpOldScreen[i]->GetFovy());
+        mpScreen[i]->SetNearZ(mpOldScreen[i]->GetNearZ());
+        mpScreen[i]->SetFarZ(mpOldScreen[i]->GetFarZ());
     }
 }
 
@@ -991,7 +992,8 @@ void RPSportsWipeSlide::CalcIdle(int frame) {
 // TODO: The Y scale is loaded before the effect matrix is filled in. The original
 // loads it between the last two rows.
 // Tried: a chained assignment, a local, a constructor, pos instead of mtx, and
-// inline functions for the translation or the scale.
+// inline functions for the translation or the scale, in all combinations. Also
+// m[i][3], a loop over the rows and a VEC3 for the translation.
 void RPSportsWipeSlide::CalcModel() {
     nw4r::math::VEC3 scale(
         EGG::Screen::GetSizeXMax(EGG::Screen::TV_MODE_WIDE) / 42.0f,
@@ -1310,6 +1312,8 @@ void RPSportsText3D::CalcVisible() {
  * RPSportsText3DNumber
  *
  ******************************************************************************/
+static const u16 sNumberNum[RPSportsText3DNumber::EType_Max] = {3, 10};
+
 RPSportsText3DNumber::RPSportsText3DNumber(RPSportsWipeText3D* pParent,
                                            int type)
     : RPSportsText3DBase(pParent), mNumberType(type), mppModels(NULL) {
@@ -1449,8 +1453,10 @@ void RPSportsText3DScore::Reset() {
     mAnmFrame = 0.0f;
 }
 
-// TODO: Same instructions, but the digit index, the wait count and the counters
-// of the last loop get other registers.
+// TODO: Registers only (11 instructions): the original keeps the digit index in
+// r0 and the tens in r4. Tried: a ternary, else and other types for the index,
+// locals for the score and the pointers, inline functions for the index, the
+// number and the digit, and mpDigit[TEAM_MAX][2][DIGIT_MAX].
 void RPSportsText3DScore::Calc() {
     static const char* sScoreJointNames[RPSportsText3DScore::TEAM_MAX * 2 *
                                         RPSportsText3DScore::DIGIT_MAX] = {
@@ -1538,19 +1544,18 @@ void RPSportsText3DScore::Calc() {
             mpModel->GetModelAnm()->Start(RPGrpModelAnm::Anm_Clr, 0, 0.0f);
         }
 
-        int wait = mWait;
         bool update;
-        if (wait >= 0) {
+        if (mWait >= 0) {
             update = true;
             if (static_cast<u32>(mState.GetFrame()) >= 68 &&
-                wait + 68 > static_cast<u32>(mState.GetFrame())) {
+                mWait + 68 > static_cast<u32>(mState.GetFrame())) {
                 update = false;
             }
         } else {
             update = static_cast<u32>(mState.GetFrame()) <= 68;
         }
 
-        if (wait > 0) {
+        if (mWait > 0) {
             mWait--;
         }
 
@@ -1583,12 +1588,9 @@ void RPSportsText3DScore::Calc() {
         for (int i = 0; i < TEAM_MAX; i++) {
             for (int j = 0; j < 2; j++) {
                 for (int k = 0; k < DIGIT_MAX; k++) {
-                    RPGrpModel* pModel;
-                    const nw4r::math::MTX34* pMtx;
-                    int idx = k + (j * DIGIT_MAX + i * (2 * DIGIT_MAX));
-                    pModel = mpDigit[i][j * DIGIT_MAX + k];
-
-                    pMtx = mpModel->GetWorldMtxPtr(
+                    RPGrpModel* pModel = mpDigit[i][j * DIGIT_MAX + k];
+                    int idx = i * (2 * DIGIT_MAX) + j * DIGIT_MAX + k;
+                    const nw4r::math::MTX34* pMtx = mpModel->GetWorldMtxPtr(
                         mpModel->GetJointIndex(sScoreJointNames[idx]));
 
                     if (idx == effectIdx && 34.0f == mAnmFrame) {
