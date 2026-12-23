@@ -41,7 +41,8 @@ public:
         EPunch_8, //!< Guards (guess)
         EPunch_9,
         EPunch_10,
-        EPunch_12 = 12,
+        EPunch_11,
+        EPunch_12,
         EPunch_13,
         EPunch_14,
     };
@@ -55,7 +56,9 @@ public:
         EAction_Tired,
         EAction_4,
         EAction_5,
-        EAction_8 = 8,
+        EAction_6,
+        EAction_7,
+        EAction_8,
         EAction_9,
     };
 
@@ -78,9 +81,9 @@ public:
         EIs_CanGuardPunch,
         EIs_Tired,
         EIs_7,
+        EIs_12,
         EIs_9Start,
         EIs_14,
-        EIs_12,
     };
 
     enum {
@@ -100,6 +103,8 @@ public:
         EFlag2_14 = 1 << 14,
         EFlag2_15 = 1 << 15,
         EFlag2_16 = 1 << 16,
+        EFlag2_17 = 1 << 17,
+        EFlag2_18 = 1 << 18,
         EFlag2_19 = 1 << 19,
         EFlag2_20 = 1 << 20,
         EFlag2_21 = 1 << 21,
@@ -150,18 +155,32 @@ public:
      */
     f32 GetPunchFrame() const;
 
+    /**
+     * @brief Calculates where a punch would end
+     *
+     * @param[out] pTargets Miss, hit and block (guess)
+     */
     void CalcTargets(nw4r::math::VEC3* pTargets);
     void CalcGuardPose(RPBoxPose* pPose);
     void CalcGuardMtx(nw4r::math::MTX34* pMtx,
                       const nw4r::math::VEC3* pAngle);
     void CalcGuardPos(nw4r::math::VEC3* pPos, const nw4r::math::VEC3* pTilt);
     void CalcPunchHit();
+    inline void CalcTiredRatio();
+
+    /**
+     * @brief Gets the other arm of the same boxer
+     */
+    inline RPBoxArm* GetOther() const;
 
     /**
      * @brief Gets the side of this arm, see gRPBoxSideSigns
      */
     int GetSide() const {
         return mSide;
+    }
+    bool IsFlag2(u32 flag) const {
+        return mFlags2 & flag;
     }
     int GetAction() const {
         return mActionMgr.GetState();

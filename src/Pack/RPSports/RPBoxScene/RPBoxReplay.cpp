@@ -69,9 +69,6 @@ void RPBoxReplay::Apply() {
     mFlags &= ~(EFlag_Record | EFlag_Loop);
 }
 
-// NOTE: One load is missing here: the original reads mFlags again before it sets
-// EFlag_NewFrame, while ours reuses the value from the EFlag_Record test. Other
-// orders of the index, frame and flag statements were worse.
 void RPBoxReplay::Calc() {
     mFlags &= ~EFlag_NewFrame;
     mStateMgr.Calc();
@@ -83,7 +80,7 @@ void RPBoxReplay::Calc() {
         if (frame == 0) {
             mIndex = 0;
             mRecordFrame = 0.0f;
-        } else if (mFlags & EFlag_Record) {
+        } else if (IsFlag(EFlag_Record)) {
             int prev = mRecordFrame;
             mRecordFrame += RP_DEBUG_STUB_7::GetFrameStep();
             int now = mRecordFrame;
@@ -91,9 +88,9 @@ void RPBoxReplay::Calc() {
             if (now > prev) {
                 mIndex = now;
                 f32 rest = mRecordFrame - mIndex;
-                mIndex %= FRAME_MAX;
+                mIndex = mIndex % FRAME_MAX;
                 mRecordFrame = mIndex + rest;
-                mFlags |= EFlag_NewFrame;
+                SetFlag(EFlag_NewFrame);
             }
         }
         break;

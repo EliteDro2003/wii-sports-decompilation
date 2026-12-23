@@ -47,6 +47,8 @@ public:
      */
     enum EBlend { EBlend_Out, EBlend_In };
 
+    static const int LEVEL_NONE = 8;
+
     enum {
         EFlag_0 = 1 << 0,
         EFlag_1 = 1 << 1,
@@ -87,6 +89,9 @@ public:
     virtual void CalcMtx();                   // at 0x20
     virtual void AddGravity(f32 /* accel */) {} // at 0x24
     virtual void ClearHit();                  // at 0x28
+    /**
+     * @brief Moves unk4C and unk50 towards the current blend direction
+     */
     virtual void CalcPose();                  // at 0x2C
     virtual void CalcSpring() {}              // at 0x30
     virtual void ApplyCollision() {}          // at 0x34
@@ -106,8 +111,28 @@ public:
      */
     virtual void Integrate(f32 linRate, f32 angRate); // at 0x4C
 
-    void CalcShakeBlend();
+    /**
+     * @brief Advances the rigid body and pulls it to a target
+     */
     void Move(const nw4r::math::MTX34* pTarget, f32 linRate, f32 angRate);
+    void Follow(const nw4r::math::MTX34* pTarget);
+    /**
+     * @brief Changes the velocity of the rigid body after a contact
+     */
+    void Push(const nw4r::math::VEC3& rNormal, f32 restitution, f32 friction,
+              f32 depth);
+
+    /**
+     * @brief Starts to follow the motion
+     *
+     * @param level Priority, a lower one wins
+     * @param speed Change per frame
+     */
+    void BlendIn(int level, f32 speed);
+    /**
+     * @brief Ends BlendIn of the same level
+     */
+    void BlendOut(int level, BOOL force, f32 speed);
 
     f32 GetBlendRatio() const {
         return mComplementer.mRatio;

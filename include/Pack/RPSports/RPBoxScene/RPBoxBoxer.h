@@ -14,6 +14,7 @@
 class RPBoxArm;
 class RPBoxBlendMgr;
 class RPBoxBody;
+class RPBoxBodyPart;
 class RPBoxAvoid;
 class RPBoxBallManager;
 class RPBoxCameraNormal;
@@ -161,6 +162,9 @@ public:
      */
     void ResetLate();
 
+    RPBoxArm*& GetArm(int side) {
+        return mpArms[side];
+    }
     /**
      * @brief Gets the arm that hits (guess)
      */
@@ -360,7 +364,7 @@ public:
     char unk3E0[0x3E2 - 0x3E0];
     u8 unk3E2;                        // at 0x3E2
     u8 unk3E3;                        // at 0x3E3
-    RPBoxArm* mpHitBy;                // at 0x3E4, arm of the other boxer that hit first
+    RPBoxBodyPart* mpHitBy;           // at 0x3E4, part of this boxer that is hit first
     RPBoxGuardParam mGuardParam;      // at 0x3E8
 };
 

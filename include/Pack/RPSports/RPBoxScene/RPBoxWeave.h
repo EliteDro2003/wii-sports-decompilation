@@ -30,9 +30,9 @@ public:
 
 public:
     char unk0[0x38];
-    f32 unk38;              // at 0x38
+    f32 unk38;              // at 0x38, how far the boxer leans to the side (guess)
     f32 unk3C;              // at 0x3C
-    f32 unk40;              // at 0x40
+    f32 unk40;              // at 0x40, how far the boxer leans forwards (guess)
     nw4r::math::VEC3 unk44; // at 0x44
     char unk50[0x160 - 0x50];
 };
