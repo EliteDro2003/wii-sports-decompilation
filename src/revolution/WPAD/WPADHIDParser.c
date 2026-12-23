@@ -133,6 +133,9 @@ void abortInitExtension(s32 chan, s32 result) {
     }
 }
 
+// The two masked joins are guesses. Some masks have no effect on the value (0xFFFF
+// here, 0x00FF and 0xFF00 for two bytes), but the compiler drops them only after
+// it has ordered the instructions, and the handlers match only with them.
 static s16 __joinMaskedS16(s16 a, u16 maskA, s16 b, u16 maskB) {
     return (s16)(a & maskA) | (b & maskB);
 }
@@ -141,9 +144,11 @@ static s16 __joinDpdBits(int low, int high) {
     return __joinMaskedS16(low, 0xFFFF, high, 0x0300);
 }
 
-// NOTE: Not matching yet. Only registers and the order of two loads differ in
-// the default pointer data. match.py permute found nothing better in 2,300
-// forms.
+// NOTE: Not matching yet. The original loads the trace id 2 before 3, ours loads
+// 3 first, and four registers follow from that. The cause is in the code before
+// the check of result: the rest of the function does not change it. With one more
+// constant there (motor = 7) the order is right. Tried: other loops and types,
+// helpers for the defaults, masks, and dead stores.
 void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
     s16 defaultX[] = {127, 127, 896, 896};
     s16 defaultY[] = {93, 674, 674, 93};
@@ -539,8 +544,6 @@ s32 WPADiHIDParser(u8 port, u8* pReport) {
     return result;
 }
 
-// The masks change nothing for two bytes, but the compiler drops them only after
-// it has ordered the instructions, so all report handlers depend on them.
 static u16 __joinMasked(u16 a, u16 maskA, u16 b, u16 maskB) {
     return (a & maskA) | (b & maskB);
 }
