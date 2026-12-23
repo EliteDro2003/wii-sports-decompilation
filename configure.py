@@ -1766,7 +1766,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxStamina.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxDirector.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLayoutArg.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxCombination.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxCombination.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLayoutManager.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLytFTest.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLytJudge.cpp"),
