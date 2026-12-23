@@ -13,6 +13,7 @@
 //! @{
 
 // Forward declarations
+class RPBsbFielderManager;
 class RPBsbFielderSequence;
 class RPSysEffect;
 
@@ -90,6 +91,10 @@ public:
     virtual void CalcHeldBall(f32); // at 0x68
 
     /**
+     * @brief Creates the Mii
+     */
+    void CreateKokeshi(const RPSysKokeshiGenInfo& rInfo);
+    /**
      * @brief Loads the glove and the gear
      */
     void LoadGlove();
@@ -124,7 +129,7 @@ public:
     f32 unk228;                       // at 0x228
     f32 unk22C;                       // at 0x22C
     RPBsbFielderSequence* mpSequence; // at 0x230
-    void* unk234;                     // at 0x234
+    RPBsbFielderManager* mpManager;   // at 0x234
     RPSysEffect* unk238;              // at 0x238
     RPSysEffect* unk23C;              // at 0x23C
     RPSysEffect* mpShockEffect;       // at 0x240
