@@ -74,7 +74,7 @@ static inline BOOL IsInCupImpl(u16 attr, f32 y) {
     return FALSE;
 }
 
-static inline BOOL IsGreenAttr(u16 attr) {
+static inline bool IsGreenAttr(u16 attr) {
     return attr == 6 || attr == 10 || attr == 11;
 }
 
@@ -1276,7 +1276,7 @@ BOOL RPGolBall::IsEndInCup() const {
     return IsInCupImpl(mEndAttr, mEndPos.y);
 }
 
-BOOL RPGolBall::IsOnGreen() const {
+bool RPGolBall::IsOnGreen() const {
     return IsGreenAttr(mAttr);
 }
 
