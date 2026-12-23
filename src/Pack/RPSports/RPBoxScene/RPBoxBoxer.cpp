@@ -3177,13 +3177,12 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// TODO: Only registers differ in the start of the punch: isFree, the flags, the
-// side of the combination and the two sides that are compared. The getters for
-// the side and the near ratio are needed. About 220 forms tried, also with parts
-// of it as inline members, and four searches with match.py permute. The place
-// where isFree is declared, a copy of it through a u32 and a local pointer to the
-// combination change nothing. Only a second assignment to isFree puts it in r3,
-// but that adds two instructions.
+// TODO: Only the operands of one subf are swapped: the compare with GetMainSide().
+// The registers need three things together: isFree from an inline, the side of the
+// combination in a local, and mSide without its getter in the first compare. In the
+// second one mSide == GetMainSide() has the right operands, but the wrong registers
+// (14 lines). A local for the main side, casts, a flag, and inlines of the boxer and
+// of the arm give one of these two again. About 440 forms tried.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -3299,11 +3298,7 @@ void RPBoxArm::Calc() {
     if (input.flags & RPBoxArmInput::EFlag_Punch) {
         if (IsState(EIs_CanPunch)) {
             int kind;
-            BOOL isFree = TRUE;
-            if (mpBoxer->unk70 != 1 &&
-                mPunch.mStateMgr.GetState() == RPBoxPunch::EState_Wait) {
-                isFree = FALSE;
-            }
+            BOOL isFree = IsFreePunch();
 
             if (isFree) {
                 kind = 5;
@@ -3328,8 +3323,8 @@ void RPBoxArm::Calc() {
             f32 one = 1.0f;
             u16 combo = mpBoxer->mpCombination->GetCount();
             f32 ratio = mpBoxer->mpCombination->GetTimeRatio();
-            if (combo != 0 &&
-                mpBoxer->mpCombination->GetSide() == GetSide()) {
+            int side = mpBoxer->mpCombination->GetSide();
+            if (combo != 0 && mSide == side) {
                 combo = 0;
                 ratio = 0.0f;
             }
@@ -4731,7 +4726,8 @@ RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 // of punch, and a search with match.py permute. Closest lead: the index in an
 // ESide local and `RPBoxArm** p = mpBoxer->mpArms; p += side;` written here, not
 // in GetArmStep. Then the boxer and the index are right, but p and mLength swap
-// r7 and r8 (12 lines too). A second search from that form found nothing.
+// r7 and r8 (12 lines too). Two searches from that form found nothing. Getters for
+// mLength and unk3CC change nothing there, or load mLength twice (40 lines).
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
