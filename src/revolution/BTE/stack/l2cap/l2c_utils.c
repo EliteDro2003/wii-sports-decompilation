@@ -1050,6 +1050,7 @@ BOOLEAN l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
     BOOLEAN  mtu_ok      = TRUE;
     BOOLEAN  qos_type_ok = TRUE;
     BOOLEAN  flush_to_ok = TRUE;
+    BOOLEAN  fcr_ok      = TRUE;
     BOOLEAN  cfg_ok;
 
     /* Save the MTU that our peer can receive */
@@ -1097,7 +1098,7 @@ BOOLEAN l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
     }
 
     /* Return any unacceptable parameters */
-    cfg_ok = (mtu_ok && flush_to_ok && qos_type_ok) ? TRUE : FALSE;
+    cfg_ok = (mtu_ok && flush_to_ok && qos_type_ok && fcr_ok);
 
     if (!cfg_ok)
     {
@@ -1109,8 +1110,8 @@ BOOLEAN l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
             p_cfg->flush_to_present = FALSE;
         if (qos_type_ok)
             p_cfg->qos_present = FALSE;
-
-        p_cfg->fcr_present = FALSE;
+        if (fcr_ok)
+            p_cfg->fcr_present = FALSE;
     }
 
     return (cfg_ok);
