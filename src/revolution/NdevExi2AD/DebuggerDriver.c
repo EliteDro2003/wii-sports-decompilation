@@ -54,8 +54,9 @@ void DBInitComm(u8** flagOut, OSInterruptHandler handler) {
 
 // NOTE: Not matching yet. The original loads the interrupt number last. Tried:
 // volatile, locals, inline setters, other compiler versions, other parameter
-// types for __OSSetInterruptHandler. It matches with -opt level=1, but then the
-// other functions do not.
+// types for __OSSetInterruptHandler. It matches with -opt level=1 and with the
+// Wii 1.0 compilers, but then four other functions do not. match.py permute
+// found nothing: every form gives the same code.
 void DBInitInterrupts(void) {
     __OSMaskInterrupts(OS_INTR_MASK(OS_INTR_EXI_2_EXI) |
                        OS_INTR_MASK(OS_INTR_EXI_2_TC));
