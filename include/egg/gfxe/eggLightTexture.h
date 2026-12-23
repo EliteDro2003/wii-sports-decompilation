@@ -79,9 +79,6 @@ public:
         return sizeof(Bin) + (mLightNum - 1) * sizeof(BinData::Light);
     }
     virtual const char* GetBinaryType() const;
-    virtual u8 GetVersion() const {
-        return VERSION;
-    }
 
     void draw();
     void capture(bool clear);
@@ -123,12 +120,13 @@ public:
         return spPatternSet[pat];
     }
 
+    // @bug The upper half is lost because the value is not shifted
     void setLightMask(u32 mask) {
-        mLightMask[1] = mask >> 16;
-        mLightMask[0] = mask;
+        mLightMaskHigh = mask & 0xFFFF0000;
+        mLightMaskLow = mask;
     }
     u32 getLightMask() const {
-        return mLightMask[1] << 16 | mLightMask[0];
+        return mLightMaskHigh << 16 | mLightMaskLow;
     }
 
 private:
@@ -149,7 +147,6 @@ private:
     };
 
     static const int MAX_NAME_LEN = 32;
-    static const u8 VERSION = 0;
 
 private:
     // NOTE: The names are guesses.
@@ -157,6 +154,15 @@ private:
     static void setMaterialIndirect();
     static void setMaterialTexMtx();
 
+    u8 getDrawType() const {
+        return mDrawType;
+    }
+    void setDrawType(u8 type) {
+        mDrawType = static_cast<DrawType>(type);
+    }
+    bool isFull() const { return mSetting.mLightNum >= 2 && getDrawType() == cDrawType_TexMtx; }
+
+    void drawTexture() const;
     void beginDraw(const GXColor& rAmbColor);
     void addLight(const LightObject& rLight);
     void endDraw();
@@ -165,7 +171,8 @@ private:
     s8 mLod;                              // at 0x30
     u16 mLightNum;                        // at 0x32
     nw4r::math::VEC3 unk34;               // at 0x34
-    u16 mLightMask[2];                    // at 0x40
+    u16 mLightMaskLow;                    // at 0x40
+    u16 mLightMaskHigh;                   // at 0x42
     u16 mIndex;                           // at 0x44
     DrawType mDrawType;                   // at 0x48
     f32* mpEffectScale;                   // at 0x4C
