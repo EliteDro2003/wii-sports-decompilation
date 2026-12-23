@@ -178,12 +178,6 @@ public:
     //! Number of sandbags
     static const int BAG_MAX = 4;
 
-    //! Color of the shadows
-    static const u8 SHADOW_R = 145;
-    static const u8 SHADOW_G = 125;
-    static const u8 SHADOW_B = 115;
-    static const u8 SHADOW_A = 255;
-
     enum EState {
         EState_Wait,
         EState_Play,
@@ -258,7 +252,7 @@ public:
 public:
     RPBoxSandbagBag* mpBags[BAG_MAX]; // at 0x20
     RPBoxSandbagBag* mpCurrent;       // at 0x30
-    RPBoxSandbagColor mShadowColor;   // at 0x34
+    RPBoxSandbagColor mShadowColor;   // at 0x34, color of the shadows
     RPBoxStateMgr<EState> mStateMgr;  // at 0x38
     RPBoxStateMgr<EGuide> mGuideMgr;  // at 0x58
     int mLevel;                       // at 0x78

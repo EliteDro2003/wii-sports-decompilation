@@ -989,7 +989,7 @@ RPBoxSandbag::~RPBoxSandbag() {}
 // TODO: The original loads each part of the color right before its store. Plain
 // numbers do that, but then the constants land in .sdata.
 RPBoxSandbag::RPBoxSandbag()
-    : mShadowColor(SHADOW_R, SHADOW_G, SHADOW_B, SHADOW_A) {
+    : mShadowColor(145, 125, 115, 255) {
     for (int i = 0; i < BAG_MAX; i++) {
         mpBags[i] = new RPBoxSandbagBag(this, i);
     }
