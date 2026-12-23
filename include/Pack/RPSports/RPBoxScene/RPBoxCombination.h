@@ -46,6 +46,10 @@ public:
     f32 GetTimeRatio() const {
         return mTimeRatio;
     }
+    // NOTE: Name is a guess
+    BOOL IsSide(int side) const {
+        return mSide == side;
+    }
     int GetSide() const {
         return mSide;
     }

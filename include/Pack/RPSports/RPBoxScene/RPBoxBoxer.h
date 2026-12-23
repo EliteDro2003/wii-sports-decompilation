@@ -285,6 +285,9 @@ public:
      * @brief Gets the arm of the hand that is used more (guess)
      */
     int GetMainSide() const {
+        return ((mModeFlags >> 6) & 1) ^ 1;
+    }
+    BOOL IsRightHand() const {
         return !(mModeFlags & EFlag_LeftHand);
     }
 

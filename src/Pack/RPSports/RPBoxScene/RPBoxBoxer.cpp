@@ -3180,8 +3180,8 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// TODO: Registers and one swapped pair of loads differ in the start of the punch
-// (the combination and the main hand). 30 forms tried.
+// TODO: Registers and the order of two arguments differ in the start of the punch
+// (from isFree on). 90 forms tried, also with parts of it as inline members.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -3326,7 +3326,7 @@ void RPBoxArm::Calc() {
             f32 one = 1.0f;
             u16 combo = mpBoxer->mpCombination->GetCount();
             f32 ratio = mpBoxer->mpCombination->GetTimeRatio();
-            if (combo != 0 && mSide == mpBoxer->mpCombination->GetSide()) {
+            if (combo != 0 && mpBoxer->mpCombination->IsSide(mSide)) {
                 combo = 0;
                 ratio = 0.0f;
             }
@@ -3366,7 +3366,8 @@ void RPBoxArm::Calc() {
     tilt.z = RPBoxLerp(mFixedRatio, tilt.z, mFixedTilt.z);
 
     f32 rate = input.flags & RPBoxArmInput::EFlag_8 ? 1.0f : 0.0f;
-    if (mpBoxer->unk3CC) {
+    f32 punch = mpBoxer->unk3CC;
+    if (0.0f != punch) {
         rate = 0.0f;
     }
     mpBoxer->mpWeave->SetTilt(mSide, &tilt, &input.tilt, rate);

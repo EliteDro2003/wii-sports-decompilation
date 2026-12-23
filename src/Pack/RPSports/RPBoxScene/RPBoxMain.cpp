@@ -614,7 +614,7 @@ void RPBoxMain::CalcExplain() {
 
         if (frame == 0 ||
             !RPBoxLayoutManager::GetInstance()->IsExplainActive()) {
-            BOOL isRight = GetObjManager()->GetBoxer(0)->GetMainSide();
+            BOOL isRight = GetObjManager()->GetBoxer(0)->IsRightHand();
             int commands[6] = {isRight ? 5 : 17, isRight ? EPage_Right : EPage_Left, isRight ? 1 : 13, isRight ? 2 : 14, isRight ? 3 : 15, isRight ? 4 : 16};
 
             if (mPhase.GetStep() >= 6) {
@@ -628,7 +628,7 @@ void RPBoxMain::CalcExplain() {
                 mPhase.SetStep(mPhase.GetStep() + 1);
             }
         } else if (IsSkipAny()) {
-            BOOL isRight = GetObjManager()->GetBoxer(0)->GetMainSide();
+            BOOL isRight = GetObjManager()->GetBoxer(0)->IsRightHand();
             int commands[6] = {isRight ? 11 : 23, isRight ? 6 : 18, isRight ? 7 : 19, isRight ? 8 : 20, isRight ? 9 : 21, isRight ? 10 : 22};
 
             RPBoxLayoutArg arg;
