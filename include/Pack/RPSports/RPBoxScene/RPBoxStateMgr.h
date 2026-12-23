@@ -99,6 +99,12 @@ public:
     T GetState() const {
         return mState;
     }
+    /**
+     * @brief Tests for a state that no requested change will end
+     */
+    BOOL IsStay(T state) const {
+        return mState == state && mNextState == static_cast<T>(STATE_NONE);
+    }
     T GetNextState() const {
         return mNextState;
     }
@@ -107,6 +113,13 @@ public:
     }
     f32 GetFrame() const {
         return mFrame;
+    }
+
+    /**
+     * @brief Tests whether the timer has just passed a frame
+     */
+    BOOL IsPassFrame(f32 frame) const {
+        return mLastFrame < frame && frame <= mFrame;
     }
 
     int GetStep() const {

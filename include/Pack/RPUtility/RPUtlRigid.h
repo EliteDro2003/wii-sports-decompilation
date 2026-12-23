@@ -108,6 +108,12 @@ public:
         applyForce(offset, linRate, angRate, rForce);
     }
 
+    void GetPos(nw4r::math::VEC3* pPos) const {
+        pPos->x = mPos.x;
+        pPos->y = mPos.y;
+        pPos->z = mPos.z;
+    }
+
     void setMass(f32 mass) {
         mMass = mass;
         mInvMass = 1.0f / mass;

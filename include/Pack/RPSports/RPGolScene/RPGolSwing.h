@@ -15,6 +15,14 @@
  */
 class RPGolSwing : public RPGolDebugObject {
 public:
+    /**
+     * @brief Gets the power of the shot in the current phase
+     *
+     * @param assist Whether to always apply the assist of the club manager
+     */
+    f32 GetShotPower(BOOL assist) const;
+
+public:
     // TODO: not mapped yet
     char unk4[0x1A4 - 0x4]; // at 0x4
     int mPhase;             // at 0x1A4, 3 at the end of the swing

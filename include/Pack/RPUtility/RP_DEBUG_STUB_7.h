@@ -74,10 +74,18 @@ public:
     }
 
     /**
+     * @brief Adds a model to draw in this frame, same as AddModel
+     * @details As a member it loads the instance only once (RPBoxSandbag).
+     */
+    void EntryModel(RPGrpModel* pModel) {
+        mpModels[mModelNum++] = pModel;
+    }
+
+    /**
      * @brief Adds a model to draw in this frame
      */
-    void AddModel(RPGrpModel* pModel) {
-        mpModels[mModelNum++] = pModel;
+    static void AddModel(RPGrpModel* pModel) {
+        spInstance->mpModels[spInstance->mModelNum++] = pModel;
     }
 
 private:

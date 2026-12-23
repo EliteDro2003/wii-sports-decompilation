@@ -171,6 +171,21 @@ public:
     void SetTarget(const nw4r::math::VEC3& rTarget) {
         mTarget = rTarget;
     }
+    // NOTE: The names of these three are guesses (RPGolCameraResult,
+    // RPBoxCameraBase).
+    void SetTarget(f32 x, f32 y, f32 z) {
+        mTarget.x = x;
+        mTarget.y = y;
+        mTarget.z = z;
+    }
+    void SetRotation(f32 x, f32 y, f32 z) {
+        mRotation.x = x;
+        mRotation.y = y;
+        mRotation.z = z;
+    }
+    void SetDistance(f32 distance) {
+        mDistance = distance;
+    }
     void SetUp(const nw4r::math::VEC3& rUp) {
         mUp = rUp;
     }
@@ -184,13 +199,13 @@ public:
         mUp.y = y;
         mUp.z = z;
     }
-    void SetRotation(f32 x, f32 y, f32 z) {
-        mRotation.x = x;
-        mRotation.y = y;
-        mRotation.z = z;
+    void SetRotation(const nw4r::math::VEC3& rRotation) {
+        mRotation = rRotation;
     }
-    void SetDistance(f32 distance) {
-        mDistance = distance;
+    void SetPosition(f32 x, f32 y, f32 z) {
+        mPosition.x = x;
+        mPosition.y = y;
+        mPosition.z = z;
     }
 
     /**
@@ -229,6 +244,9 @@ public:
     }
     const nw4r::math::VEC3& GetUp() const {
         return mUp;
+    }
+    const nw4r::math::VEC3& GetRotation() const {
+        return mRotation;
     }
     const nw4r::math::VEC3& GetForward() const {
         return mForward;

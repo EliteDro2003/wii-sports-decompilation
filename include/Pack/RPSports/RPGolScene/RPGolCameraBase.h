@@ -9,7 +9,7 @@
 //! @{
 
 // Forward declarations
-class RPGolModel;
+class RPGolBall;
 class RPGrpCamera;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
@@ -24,10 +24,16 @@ public:
      * @brief Camera type
      */
     enum EType {
-        EType_None,        //!< Every other camera
-        EType_Shot = 1,    //!< RPGolCameraShot
-        EType_Zoom = 2,    //!< RPGolCameraZoom
-        EType_Pursuit = 5, //!< RPGolCameraPursuit
+        EType_None,
+        EType_Shot,    //!< RPGolCameraShot
+        EType_Zoom,    //!< RPGolCameraZoom
+        EType_Result,  //!< RPGolCameraResult
+        EType_Place,   //!< RPGolCameraPlace
+        EType_Pursuit, //!< RPGolCameraPursuit
+        EType_Map,     //!< RPGolCameraMap
+        EType_Static,  //!< RPGolCameraStatic
+        EType_Tilt,    //!< RPGolCameraTilt
+        EType_Demo,    //!< RPGolCameraDemo
     };
 
     /**
@@ -53,13 +59,26 @@ public:
             pos.z = 0.0f;
             fovy = 55.0f;
         }
+
+        /**
+         * @brief Copies the orientation and position of a matrix
+         */
+        void SetMtx(const nw4r::math::MTX34& rMtx) {
+            dir.x.Set(rMtx._00, rMtx._10, rMtx._20);
+            dir.y.Set(rMtx._01, rMtx._11, rMtx._21);
+            dir.z.Set(rMtx._02, rMtx._12, rMtx._22);
+            pos.Set(rMtx._03, rMtx._13, rMtx._23);
+        }
     };
 
 public:
     RPGolCameraBase();
-    virtual ~RPGolCameraBase(); // at 0x8
+    virtual ~RPGolCameraBase() {} // at 0x8
 
-    virtual f32 VF_0xC(const RPGolModel* pModel); // at 0xC, 200
+    /**
+     * @brief Gets the depth that the size of the ball depends on
+     */
+    virtual f32 VF_0xC(const RPGolBall* pBall); // at 0xC, 200
     virtual void Reset(); // at 0x10
     /**
      * @brief Starts the camera from its default view
@@ -116,11 +135,22 @@ public:
     int GetType() const {
         return mType;
     }
+    /**
+     * @brief Tests whether a camera of a type shows the ball from the place of
+     * the shot
+     */
+    static BOOL IsShotOrZoom(int type) {
+        return (type == EType_Shot || type == EType_Zoom) ? TRUE : FALSE;
+    }
     const RPGolDir& GetDir() const {
         return *mpDir;
     }
     const RPGolVec3& GetPos() const {
         return *mpPos;
+    }
+    // NOTE: Name is a guess
+    const View& GetView() const {
+        return mView;
     }
     f32 GetFovy() const {
         return mView.fovy;

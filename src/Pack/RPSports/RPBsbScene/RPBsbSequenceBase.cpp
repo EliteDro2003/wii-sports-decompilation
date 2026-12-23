@@ -168,12 +168,12 @@ void RPBsbSequenceBase::Configure(RPBsbConfig* pConfig) {
     mpCameras[1] = new RPBsbCamera(pCameraData1, homePos, 1);
     mpCameras[1]->VF_0xC();
 
-    mpAdvice = new RPBsbSwingAdvice();
+    mpAdvice = new SwingAdvice();
 
-    mpGuide = new RPBsbGuide2D();
+    mpGuide = new Guide2D();
     mpGuide->VF_0xC();
 
-    mpPitchGuide = new RPBsbPitchGuide2D();
+    mpPitchGuide = new PitchGuide2D();
     mpPitchGuide->VF_0xC();
 }
 
@@ -917,14 +917,14 @@ void RPBsbSequenceBase::DrawShadow() {
 
 void RPBsbSequenceBase::DrawSubView() {}
 
-RPBsbSwingAdvice::~RPBsbSwingAdvice() {}
+RPBsbSequenceBase::SwingAdvice::~SwingAdvice() {}
 
-void RPBsbSwingAdvice::VF_0x14() {
+void RPBsbSequenceBase::SwingAdvice::VF_0x14() {
     mStep = cStep_None;
     mTimer = 0.0f;
 }
 
-BOOL RPBsbSwingAdvice::VF_0x18() {
+BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
     u32 flags = mpJudge->mFlags;
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     RPUtlVec3 pos = pPhysics->GetPos();
@@ -1025,8 +1025,9 @@ BOOL RPBsbSwingAdvice::VF_0x18() {
     return FALSE;
 }
 
-void RPBsbSwingAdvice::Start(RPBsbBatter* pBatter, RPBsbBall* pBall,
-                             RPBsbCtrl* pCtrl) {
+void RPBsbSequenceBase::SwingAdvice::Start(RPBsbBatter* pBatter,
+                                           RPBsbBall* pBall,
+                                           RPBsbCtrl* pCtrl) {
     mpBatter = pBatter;
     mpBall = pBall;
     mStep = cStep_Pitch;
@@ -1034,15 +1035,15 @@ void RPBsbSwingAdvice::Start(RPBsbBatter* pBatter, RPBsbBall* pBall,
     Insert(0x4000, NULL);
 }
 
-void RPBsbSwingAdvice::Stop() {
+void RPBsbSequenceBase::SwingAdvice::Stop() {
     mStep = cStep_None;
 }
 
-BOOL RPBsbSwingAdvice::IsInField() const {
+BOOL RPBsbSequenceBase::SwingAdvice::IsInField() const {
     return mpField->IsInAngle(mpBall, 180.0f);
 }
 
-RPBsbGuide2D::RPBsbGuide2D()
+RPBsbSequenceBase::Guide2D::Guide2D()
     : mpLyt(NULL),
       mStep(cStep_Start),
       mCurrentPage(-1),
@@ -1053,22 +1054,22 @@ RPBsbGuide2D::RPBsbGuide2D()
     mNextPage = -1;
 }
 
-RPBsbGuide2D::~RPBsbGuide2D() {}
+RPBsbSequenceBase::Guide2D::~Guide2D() {}
 
-void RPBsbGuide2D::VF_0xC() {
+void RPBsbSequenceBase::Guide2D::VF_0xC() {
     mpLyt->Create();
 }
 
-void RPBsbGuide2D::VF_0x10() {
+void RPBsbSequenceBase::Guide2D::VF_0x10() {
     mpLyt->LoadResource();
 }
 
-void RPBsbGuide2D::VF_0x14() {
+void RPBsbSequenceBase::Guide2D::VF_0x14() {
     mpLyt->Reset();
     mStep = cStep_Start;
 }
 
-BOOL RPBsbGuide2D::VF_0x18() {
+BOOL RPBsbSequenceBase::Guide2D::VF_0x18() {
     mpLyt->Calc();
     mTimer += 1.0f;
 
@@ -1141,7 +1142,7 @@ BOOL RPBsbGuide2D::VF_0x18() {
     return FALSE;
 }
 
-BOOL RPBsbGuide2D::VF_0x1C() {
+BOOL RPBsbSequenceBase::Guide2D::VF_0x1C() {
     if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
         RPGrpRenderer::GetDrawPass() == 5 && mpLyt != NULL) {
         mpLyt->Draw();
@@ -1150,11 +1151,11 @@ BOOL RPBsbGuide2D::VF_0x1C() {
     return FALSE;
 }
 
-void RPBsbGuide2D::VF_0x24() {
+void RPBsbSequenceBase::Guide2D::VF_0x24() {
     mpLyt->Exit();
 }
 
-void RPBsbGuide2D::Start(int page, int nextPage) {
+void RPBsbSequenceBase::Guide2D::Start(int page, int nextPage) {
     Insert(0x4000, NULL);
 
     mStep = cStep_Start;
@@ -1169,13 +1170,13 @@ void RPBsbGuide2D::Start(int page, int nextPage) {
     }
 }
 
-void RPBsbGuide2D::StopBgm() {
+void RPBsbSequenceBase::Guide2D::StopBgm() {
     RPSndAudioMgr::GetInstance()->stopWaveSound(
         static_cast<int>(sGuideBgmFade));
     mIsBgm = false;
 }
 
-void RPBsbGuide2D::Skip() {
+void RPBsbSequenceBase::Guide2D::Skip() {
     if (mStep != cStep_End) {
         mStep = cStep_Skip;
         mpLyt->End();
@@ -1186,7 +1187,7 @@ void RPBsbGuide2D::Skip() {
     }
 }
 
-void RPBsbGuide2D::StartPage(int page) {
+void RPBsbSequenceBase::Guide2D::StartPage(int page) {
     int frames = sGuidePageLength * 60;
     mCurrentPage = page;
 
@@ -1213,28 +1214,28 @@ void RPBsbGuide2D::StartPage(int page) {
     }
 }
 
-RPBsbPitchGuide2D::RPBsbPitchGuide2D()
+RPBsbSequenceBase::PitchGuide2D::PitchGuide2D()
     : mpLyt(NULL), mStep(cStep_None) {
     mpLyt = new RPBsbLytPitchGuide();
     unk1C = -1;
 }
 
-RPBsbPitchGuide2D::~RPBsbPitchGuide2D() {}
+RPBsbSequenceBase::PitchGuide2D::~PitchGuide2D() {}
 
-void RPBsbPitchGuide2D::VF_0xC() {
+void RPBsbSequenceBase::PitchGuide2D::VF_0xC() {
     mpLyt->Create();
 }
 
-void RPBsbPitchGuide2D::VF_0x10() {
+void RPBsbSequenceBase::PitchGuide2D::VF_0x10() {
     mpLyt->LoadResource();
 }
 
-void RPBsbPitchGuide2D::VF_0x14() {
+void RPBsbSequenceBase::PitchGuide2D::VF_0x14() {
     mpLyt->Reset();
     mStep = cStep_None;
 }
 
-BOOL RPBsbPitchGuide2D::VF_0x18() {
+BOOL RPBsbSequenceBase::PitchGuide2D::VF_0x18() {
     mpLyt->Calc();
 
     switch (mStep) {
@@ -1270,7 +1271,7 @@ BOOL RPBsbPitchGuide2D::VF_0x18() {
     return FALSE;
 }
 
-BOOL RPBsbPitchGuide2D::VF_0x1C() {
+BOOL RPBsbSequenceBase::PitchGuide2D::VF_0x1C() {
     if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
         RPGrpRenderer::GetDrawPass() == 5 && mpLyt != NULL) {
         mpLyt->Draw();
@@ -1279,11 +1280,11 @@ BOOL RPBsbPitchGuide2D::VF_0x1C() {
     return FALSE;
 }
 
-void RPBsbPitchGuide2D::VF_0x24() {
+void RPBsbSequenceBase::PitchGuide2D::VF_0x24() {
     mpLyt->Exit();
 }
 
-void RPBsbPitchGuide2D::Show() {
+void RPBsbSequenceBase::PitchGuide2D::Show() {
     Insert(0x4000, NULL);
 
     if (mStep == cStep_None) {
@@ -1291,7 +1292,7 @@ void RPBsbPitchGuide2D::Show() {
     }
 }
 
-void RPBsbPitchGuide2D::Hide() {
+void RPBsbSequenceBase::PitchGuide2D::Hide() {
     if (mStep == cStep_Shown) {
         mStep = cStep_StartOut;
     }

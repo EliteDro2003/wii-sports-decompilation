@@ -38,6 +38,13 @@ public:
     virtual void VF_0x20();                            // at 0x20
     virtual bool IsClosed();                           // at 0x28
 
+    /**
+     * @brief Tests whether the layout is closed or about to close
+     */
+    bool IsClosing() const {
+        return mState == 3 || mState == 0;
+    }
+
 private:
     //! One player's row on the scorecard
     struct Row {

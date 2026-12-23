@@ -134,7 +134,8 @@ void RPBoxBallCollider::OnHit(RPUtlCollider* pOther, RPUtlColliderHit* pHit,
 
                 if (mpBall->mPunchRatio > 0.0f) {
                     mpBall->mHitFlags |= RPBoxBall::EHitFlag_Punch;
-                    static_cast<RPBoxArm*>(pInfo->pOwner)->unk44 |= 8;
+                    static_cast<RPBoxArm*>(pInfo->pOwner)->mFlags |=
+                        RPBoxBodyPart::EFlag_3;
                 }
             }
         }
@@ -287,13 +288,13 @@ void RPBoxBall::Entry() {
         shadowMtx._23 = mtx._23;
 
         mpModel->Calc();
-        RP_DEBUG_STUB_7::GetInstance()->AddModel(mpModel);
+        RP_DEBUG_STUB_7::GetInstance()->EntryModel(mpModel);
 
         f32 radius = BALL_PARAMS[mType].radius;
         mpShadow->SetBaseScale(radius, 1.0f, radius);
         SetModelMtx(mpShadow, shadowMtx);
         mpShadow->Calc();
-        RP_DEBUG_STUB_7::GetInstance()->AddModel(mpShadow);
+        RP_DEBUG_STUB_7::GetInstance()->EntryModel(mpShadow);
 
         if (mCanCollide) {
             RPSysEffect* pTail = mpTail;

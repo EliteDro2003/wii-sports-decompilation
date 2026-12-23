@@ -48,17 +48,6 @@ public:
     };
 
 public:
-    RPUtlCollider()
-        : mFlags(0),
-          unk1(1),
-          mType(EType_None),
-          mPos(0.0f, 0.0f, 0.0f),
-          mExtent(0.0f, 0.0f, 0.0f) {
-        mPush.x = mPush.y = mPush.z = mPushOther.x = mPushOther.y =
-            mPushOther.z = 0.0f;
-        mpUserData = NULL;
-    }
-
     /**
      * @brief Tests two colliders against each other
      *
@@ -111,8 +100,21 @@ public:
     // The vtable pointer follows the data members, at 0x5C
 
 public:
-    virtual ~RPUtlCollider() {} // at 0x8
-    virtual void VF_0xC() {}    // at 0xC
+    RPUtlCollider() : mFlags(0), unk1(1), mType(EType_None) {
+        mPos.x = 0.0f;
+        mPos.y = 0.0f;
+        mPos.z = 0.0f;
+        mExtent.x = 0.0f;
+        mExtent.y = 0.0f;
+        mExtent.z = 0.0f;
+        mPush.x = mPush.y = mPush.z = mPushOther.x = mPushOther.y =
+            mPushOther.z = 0.0f;
+        mpUserData = NULL;
+    }
+    virtual ~RPUtlCollider(); // at 0x8
+
+    virtual void VF_0xC() {} // at 0xC
+
     /**
      * @brief Clears the hit state from the last test
      */
@@ -133,6 +135,15 @@ public:
     // A plane collider keeps its normal where a sphere keeps its radius
     nw4r::math::VEC3* GetPlaneNormal() {
         return reinterpret_cast<nw4r::math::VEC3*>(&mRadius);
+    }
+
+    /**
+     * @brief Gets the sum of the pushes from both sides
+     */
+    void GetPush(nw4r::math::VEC3* pPush) const {
+        pPush->x = mPush.x + mPushOther.x;
+        pPush->y = mPush.y + mPushOther.y;
+        pPush->z = mPush.z + mPushOther.z;
     }
 
     void AddPush(const nw4r::math::VEC3* pNormal, f32 scale) {
@@ -160,6 +171,11 @@ public:
         }
     }
 };
+
+// Inline, but outside of the class: it has to stay the first virtual function
+// that is not inline in the class. Otherwise the unit of ClearHit gets the
+// vtable, which is weak in the original.
+inline RPUtlCollider::~RPUtlCollider() {}
 
 /**
  * @brief Rigid body that carries a set of collision spheres

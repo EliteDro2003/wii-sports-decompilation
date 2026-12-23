@@ -5,6 +5,7 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbKCol.h>
 #include <Pack/RPUtility/RPUtlModelDebug.h>
 #include <Pack/RPUtility/RPUtlVec.h>
+#include <egg/math.h>
 #include <nw4r/math.h>
 
 //! @addtogroup rp_bsb
@@ -31,8 +32,18 @@ public:
     f32 GetSpeedRatio() const;
     bool IsHeldBy(int owner) const;
 
+    void SetOwner(int owner) {
+        mIsHeld = true;
+        mOwner = owner;
+    }
+
+    void SetSlow(f32 timer, f32 rate) {
+        mSlowTimer = timer;
+        mSlowRate = rate;
+    }
+
 public:
-    nw4r::math::MTX34 mMtx;    // at 0x0
+    EGG::Matrix34f mMtx;       // at 0x0
     nw4r::math::MTX34 mMtx30;  // at 0x30
     nw4r::math::VEC3 mAccel;   // at 0x60
     nw4r::math::VEC3 mVel;     // at 0x6C
@@ -67,6 +78,10 @@ public:
     virtual void Calc(f32 step); // at 0x18
     virtual void CalcView();     // at 0x1C
 
+    /**
+     * @brief Copies the state of another ball
+     */
+    void Copy(const RPBsbBall& rOther);
     void DrawShadow();
     /**
      * @brief Turns the effects of a batted ball on or off
@@ -77,6 +92,11 @@ public:
      */
     void CalcSpeedSound();
     void Hide(bool fade);
+    /**
+     * @brief Bounces two balls off each other
+     */
+    void SetSide(int side);
+    void CollideBall(RPBsbBall* pOther);
 
     // TODO: The other members are not known yet.
 
@@ -88,7 +108,8 @@ public:
     char UNK_0xE[0x14 - 0xE];
     f32 mRadius;                 // at 0x14
     nw4r::math::VEC3 mScale;     // at 0x18
-    char UNK_0x24[0x7C - 0x24];
+    char UNK_0x24[0x78 - 0x24];
+    f32 unk78;                   // at 0x78, timer
     RPBsbKCol::Result* mpHit;    // at 0x7C, last contact
     char UNK_0x80[0x94 - 0x80];
 };

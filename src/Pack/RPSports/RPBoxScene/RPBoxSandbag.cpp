@@ -567,7 +567,7 @@ void RPBoxSandbagBag::Entry() {
         }
     }
 
-    RP_DEBUG_STUB_7::GetInstance()->AddModel(mpModels[mArg.type][mModel]);
+    RP_DEBUG_STUB_7::GetInstance()->EntryModel(mpModels[mArg.type][mModel]);
     mpShadow->ResetList();
     mpShadow->AddModel(mpModels[mArg.type][mModel], 1.0f);
 }
@@ -674,16 +674,16 @@ RPBoxSandbagBag::RPBoxSandbagBag(RPBoxSandbag* pParent, u8 no)
     mpShadow->SHORT_0x70 |= 0x2;
     mpShadow->setAdjust(1.2f);
 
-    EGG::ShadowTexture::Unk unkEC = mpShadow->UNK_0xEC;
-    EGG::ShadowTexture::Unk unkF4 = mpShadow->UNK_0xF4;
-    unkEC.FLOAT_0x0 = 0.5f;
-    EGG::ShadowTexture::Unk& rUnkEC = mpShadow->UNK_0xEC;
-    rUnkEC.FLOAT_0x0 = unkEC.FLOAT_0x0;
-    rUnkEC.BYTE_0x4 = unkEC.BYTE_0x4;
-    unkF4.FLOAT_0x0 = 2.0f;
-    EGG::ShadowTexture::Unk& rUnkF4 = mpShadow->UNK_0xF4;
-    rUnkF4.FLOAT_0x0 = unkF4.FLOAT_0x0;
-    rUnkF4.BYTE_0x4 = unkF4.BYTE_0x4;
+    EGG::ShadowTexture::Blur unkEC = mpShadow->mBlur0;
+    EGG::ShadowTexture::Blur unkF4 = mpShadow->mBlur1;
+    unkEC.radius = 0.5f;
+    EGG::ShadowTexture::Blur& rUnkEC = mpShadow->mBlur0;
+    rUnkEC.radius = unkEC.radius;
+    rUnkEC.UNK_0x4 = unkEC.UNK_0x4;
+    unkF4.radius = 2.0f;
+    EGG::ShadowTexture::Blur& rUnkF4 = mpShadow->mBlur1;
+    rUnkF4.radius = unkF4.radius;
+    rUnkF4.UNK_0x4 = unkF4.UNK_0x4;
 }
 
 BOOL RPBoxSandbag::IsFinish() {
