@@ -370,9 +370,9 @@ BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
             continue;
         }
 
-        f32 radiusSq = radius * radius;
-        f32 sq;
         f32 c;
+        f32 sq;
+        f32 radiusSq = radius * radius;
 
         if (dist0 > dist1) {
             if (!(dist0 > dist2)) {
