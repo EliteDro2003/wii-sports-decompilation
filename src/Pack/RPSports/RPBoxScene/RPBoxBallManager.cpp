@@ -204,6 +204,8 @@ void RPBoxBall::CalcCollision() {
     }
 }
 
+// TODO: The original steps through the arms from the start of the boxer, which
+// swaps two registers in every other form. 14 forms tried.
 void RPBoxBall::CollideBoxer(RPBoxBoxer* pBoxer) {
     if (mCanCollide && !mWasHit) {
         RPBoxArm* pArm;
