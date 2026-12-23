@@ -936,7 +936,7 @@ static inline bool CalcMirror(AnimCurveRotateRange* pRange,
     return mirror;
 }
 
-static inline f32 CalcRandomRotate(AnimCurveRotateRange::Value* pValue,
+static inline f32 CalcRandomRotate(const AnimCurveRotateRange::Value* pValue,
                                    u32 random) {
     f32 base = pValue->base;
     f32 range = pValue->range;
@@ -1023,7 +1023,7 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     u8 flag1;
     u8* pValue0;
     u8* pValue1;
-    u8* pInterp;
+    const u8* pInterp;
     bool isRandom1;
     bool isRandom0;
     u8* pKey0;
@@ -1032,7 +1032,7 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     f32* pFixed1;
     AnimCurveRotateRange::Value* pRandom0;
     AnimCurveRotateRange::Value* pRandom1;
-    u8* pCurve;
+    const u8* pCurve;
 
     CalcLoopSection(pHeader, pKeyTable, idx, &loop0, &loop1);
 
