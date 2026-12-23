@@ -1567,7 +1567,7 @@ MSL/scanf.c:
 	extabindex  start:0x80006E9C end:0x80006EC0
 	.text       start:0x800B76C8 end:0x800B8C34
 	.rodata     start:0x8037B910 end:0x8037B938
-	.data       start:0x80398E88 end:0x80399030
+	.data       start:0x80398E88 end:0x80398FA8
 
 MSL/string.c:
 	.text       start:0x800B8C34 end:0x800B8FA8
@@ -1586,6 +1586,7 @@ MSL/strtoul.c:
 	extab       start:0x800066E0 end:0x800066F0
 	extabindex  start:0x80006ED8 end:0x80006EF0
 	.text       start:0x800BA420 end:0x800BAD14
+	.data       start:0x80398FA8 end:0x80399030
 
 MSL/wmem.c:
 	.text       start:0x800BAD14 end:0x800BAD44
