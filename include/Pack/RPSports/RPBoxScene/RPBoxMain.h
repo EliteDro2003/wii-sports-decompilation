@@ -175,7 +175,7 @@ private:
      * @param boxer Boxer of the player
      * @param show Whether to show the hint
      */
-    void ShowHint(int kind, u8 boxer, BOOL show);
+    void ShowHint(int kind, u8 boxer, BOOL show) const;
     /**
      * @brief Tests whether a player skips the replay
      */
