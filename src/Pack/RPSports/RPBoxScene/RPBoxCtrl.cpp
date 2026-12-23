@@ -395,11 +395,11 @@ void RPBoxCtrl::Restart() {
 
     if (boxId != -1) {
         mpCtrlCpu->mBoxId = boxId;
-        mpCtrlCpu->unk8C =
+        mpCtrlCpu->mLevel =
             RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()->unk80;
     } else {
         mpCtrlCpu->mBoxId = 12;
-        mpCtrlCpu->unk8C =
+        mpCtrlCpu->mLevel =
             RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()->unk80;
     }
 
