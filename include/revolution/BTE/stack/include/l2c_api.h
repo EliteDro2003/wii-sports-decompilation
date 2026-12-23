@@ -6,6 +6,7 @@
  *      - Remove the transmit complete callback from tL2CAP_APPL_INFO
  *      - Restore old layout of tL2CAP_CFG_INFO
  *      - Restore the old result of L2CA_Register
+ *      - Declare the old compression and buffer count functions
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -664,6 +665,15 @@ L2C_API extern UINT16   L2CA_FlushChannel (UINT16 lcid, UINT16 num_to_flush);
 **
 *******************************************************************************/
 L2C_API extern BOOLEAN L2CA_SetAclPriority (BD_ADDR bd_addr, UINT8 priority);
+
+#ifdef REVOLUTION
+/* Old functions. L2CA_RegisterCompression is empty and the linker removed the
+** other two, so the parameters are a guess.
+*/
+L2C_API extern void L2CA_RegisterCompression (void);
+L2C_API extern BOOLEAN L2CA_SetCompression (UINT16 lcid, UINT8 direction, UINT8 pe_type, UINT8 mem_level, UINT8 wbits, BOOLEAN enable);
+L2C_API extern UINT16 L2CA_GetNumQueuedBufs (UINT16 lcid);
+#endif
 
 /*******************************************************************************
 **
