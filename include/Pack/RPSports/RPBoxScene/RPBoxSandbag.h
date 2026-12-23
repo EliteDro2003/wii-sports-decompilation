@@ -159,18 +159,6 @@ public:
 };
 
 /**
- * @brief Color that is copied one part at a time
- */
-struct RPBoxSandbagColor : public GXColor {
-    RPBoxSandbagColor(const u8& rR, const u8& rG, const u8& rB, const u8& rA) {
-        r = rR;
-        g = rG;
-        b = rB;
-        a = rA;
-    }
-};
-
-/**
  * @brief Runs the sandbag training
  */
 class RPBoxSandbag : public RP_DEBUG_STUB_6, public RPBoxTraining {
@@ -252,7 +240,7 @@ public:
 public:
     RPBoxSandbagBag* mpBags[BAG_MAX]; // at 0x20
     RPBoxSandbagBag* mpCurrent;       // at 0x30
-    RPBoxSandbagColor mShadowColor;   // at 0x34, color of the shadows
+    GXColor mShadowColor;             // at 0x34
     RPBoxStateMgr<EState> mStateMgr;  // at 0x38
     RPBoxStateMgr<EGuide> mGuideMgr;  // at 0x58
     int mLevel;                       // at 0x78
