@@ -478,7 +478,9 @@ void RPBoxSandbagBag::CalcCollision() {
                     f32 speed =
                         nw4r::math::VEC3Dot(&dir, &mChains[j + k].vel);
                     nw4r::math::VEC3 damp;
-                    Scale(&damp, &dir, speed);
+                    damp.x = speed * dir.x;
+                    damp.y = speed * dir.y;
+                    damp.z = speed * dir.z;
                     AddScaled(&acc[j + k], &damp, -0.01f);
                 }
             }
