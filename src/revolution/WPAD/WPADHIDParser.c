@@ -1331,14 +1331,14 @@ static s16 __joinAccZBits(s16 high, s16 low) {
 }
 
 static s16 __joinPixelBits(s16 high, s16 low) {
-    return (s16)((high & 0xFF) << 8) | (low & 0xFF);
+    return (s16)(high << 8 & 0xFF00) | (low & 0xFF);
 }
 
 static inline void __parseDpdEx(WPADStatusEx* pStatus, int index,
                                 const u8* pData) {
     DPDObject* pObj = &pStatus->obj[index];
     DPDObjEx* pExp = &pStatus->exp[index];
-    s16 x2, y2;
+    int x2, y2;
 
     pObj->x = __joinDpdBits(pData[0], (pData[2] & 0x30) << 4);
     pObj->y = DPD_MAX_Y - __joinDpdBits(pData[1], (pData[2] & 0xC0) << 2);
@@ -1353,8 +1353,8 @@ static inline void __parseDpdEx(WPADStatusEx* pStatus, int index,
     pExp->range_y2 = y2;
     pExp->range_x1 = pExp->range_x1 << 3;
     pExp->range_y1 = DPD_MAX_Y - (s16)(pExp->range_y1 << 3);
-    pExp->range_x2 = x2 << 3;
-    pExp->range_y2 = DPD_MAX_Y - (s16)(y2 << 3);
+    pExp->range_x2 = (s16)x2 << 3;
+    pExp->range_y2 = DPD_MAX_Y - (s16)((s16)y2 << 3);
 
     pObj->size = PI * ((f32)pExp->radius * (f32)pExp->radius);
 
