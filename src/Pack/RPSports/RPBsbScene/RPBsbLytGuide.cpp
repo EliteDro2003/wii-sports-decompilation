@@ -80,9 +80,6 @@ void RPBsbLytGuide::Draw() {
     }
 }
 
-// TODO: Near match. After the title animation of cStep_Hold1, r5 and r6 are
-// swapped (5 instructions). Temporaries for the length, other parameter types of
-// PlayAnm and writing the calls out by hand did not change it.
 void RPBsbLytGuide::Calc() {
     if (!mIsShown) {
         return;
