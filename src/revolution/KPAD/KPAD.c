@@ -457,8 +457,8 @@ static f32 clamp_acc(f32 acc, f32 max) {
 }
 
 static void calc_acc(KPADWork* pWork, f32* pAcc, f32 acc) {
-    f32 diff = acc - *pAcc;
     f32 weight;
+    f32 diff = acc - *pAcc;
 
     if (diff < 0.0f) {
         weight = -diff;
@@ -491,9 +491,6 @@ void read_kpad_acc(KPADWork* pWork, KPADSample* pSample) {
         break;
     }
 
-    case WPAD_FMT_CORE_BTN:
-    case WPAD_FMT_FS_BTN:
-    case WPAD_FMT_CLASSIC_BTN:
     default: {
         return;
     }
@@ -527,38 +524,37 @@ void read_kpad_acc(KPADWork* pWork, KPADSample* pSample) {
     calc_acc_vertical(pWork);
 
     if (pSample->u.core.err != WPAD_ERR_OK ||
-        pSample->u.core.dev != WPAD_DEV_FREESTYLE) {
+        pSample->u.core.dev != WPAD_DEV_FREESTYLE ||
+        (pSample->format != WPAD_FMT_FS_BTN_ACC &&
+         pSample->format != WPAD_FMT_FS_BTN_ACC_DPD)) {
         return;
     }
 
-    if (pSample->format == WPAD_FMT_FS_BTN_ACC ||
-        pSample->format == WPAD_FMT_FS_BTN_ACC_DPD) {
-        last = pWork->status.ex_status.fs.acc;
+    last = pWork->status.ex_status.fs.acc;
 
-        calc_acc(pWork, &pWork->status.ex_status.fs.acc.x,
-                 clamp_acc(-pSample->u.fs.fsAccX * pWork->fsAccScale.x,
-                           kp_fs_acc_max));
-        calc_acc(pWork, &pWork->status.ex_status.fs.acc.y,
-                 clamp_acc(-pSample->u.fs.fsAccZ * pWork->fsAccScale.z,
-                           kp_fs_acc_max));
-        calc_acc(pWork, &pWork->status.ex_status.fs.acc.z,
-                 clamp_acc(pSample->u.fs.fsAccY * pWork->fsAccScale.y,
-                           kp_fs_acc_max));
+    calc_acc(pWork, &pWork->status.ex_status.fs.acc.x,
+             clamp_acc(-pSample->u.fs.fsAccX * pWork->fsAccScale.x,
+                       kp_fs_acc_max));
+    calc_acc(pWork, &pWork->status.ex_status.fs.acc.y,
+             clamp_acc(-pSample->u.fs.fsAccZ * pWork->fsAccScale.z,
+                       kp_fs_acc_max));
+    calc_acc(pWork, &pWork->status.ex_status.fs.acc.z,
+             clamp_acc(pSample->u.fs.fsAccY * pWork->fsAccScale.y,
+                       kp_fs_acc_max));
 
-        pWork->status.ex_status.fs.acc_value =
-            sqrtf(pWork->status.ex_status.fs.acc.x *
-                      pWork->status.ex_status.fs.acc.x +
-                  pWork->status.ex_status.fs.acc.y *
-                      pWork->status.ex_status.fs.acc.y +
-                  pWork->status.ex_status.fs.acc.z *
-                      pWork->status.ex_status.fs.acc.z);
+    pWork->status.ex_status.fs.acc_value =
+        sqrtf(pWork->status.ex_status.fs.acc.x *
+                  pWork->status.ex_status.fs.acc.x +
+              pWork->status.ex_status.fs.acc.y *
+                  pWork->status.ex_status.fs.acc.y +
+              pWork->status.ex_status.fs.acc.z *
+                  pWork->status.ex_status.fs.acc.z);
 
-        last.x -= pWork->status.ex_status.fs.acc.x;
-        last.y -= pWork->status.ex_status.fs.acc.y;
-        last.z -= pWork->status.ex_status.fs.acc.z;
-        pWork->status.ex_status.fs.acc_speed =
-            sqrtf(last.x * last.x + last.y * last.y + last.z * last.z);
-    }
+    last.x -= pWork->status.ex_status.fs.acc.x;
+    last.y -= pWork->status.ex_status.fs.acc.y;
+    last.z -= pWork->status.ex_status.fs.acc.z;
+    pWork->status.ex_status.fs.acc_speed =
+        sqrtf(last.x * last.x + last.y * last.y + last.z * last.z);
 }
 
 s8 select_2obj_first(KPADWork* pWork) {
@@ -936,9 +932,10 @@ void calc_dpd_variable(KPADWork* pWork, s8 valid) {
 }
 
 void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
-    KPADObject *pObjA, *pObjB;
     DPDObject* pRaw;
-    f32 x, y, scale;
+    KPADObject *pObjA, *pObjB;
+    KPADObject* pLast;
+    f32 y, x, scale;
     s8 valid;
 
     if (pSample->format == WPAD_FMT_CORE_BTN_ACC_DPD ||
@@ -967,7 +964,8 @@ void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
         } while (--pObjA >= pWork->objs);
     }
 
-    pObjA = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
+    pLast = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
+    pObjA = pLast;
     do {
         if (pObjA->error < 0) {
             continue;
@@ -997,16 +995,16 @@ void read_kpad_dpd(KPADWork* pWork, KPADSample* pSample) {
                 pObjA->center.y == pObjB->center.y) {
                 pObjB->error |= 2;
             }
-        } while (++pObjB <= &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1]);
-    } while (++pObjA < &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1]);
+        } while (++pObjB <= pLast);
+    } while (++pObjA < pLast);
 
     pWork->numValidObjs = 0;
-    pObjA = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
+    pObjB = &pWork->objs[WPAD_MAX_DPD_OBJECTS - 1];
     do {
-        if (pObjA->error == 0) {
+        if (pObjB->error == 0) {
             pWork->numValidObjs++;
         }
-    } while (--pObjA >= pWork->objs);
+    } while (--pObjB >= pWork->objs);
 
     if (pWork->status.acc_vertical.x <= kp_err_up_inpr) {
         goto invalid;
@@ -1153,8 +1151,8 @@ void clamp_stick_cross(Vec2* pStick, s32 x, s32 y, s32 min, s32 max) {
 }
 
 void read_kpad_stick(KPADWork* pWork, KPADSample* pSample) {
-    KPADEXStatus* pEx = &pWork->status.ex_status;
     KPADClampFunc pClamp = clamp_stick_cross;
+    KPADEXStatus* pEx = &pWork->status.ex_status;
 
     if (kp_stick_clamp_cross) {
         pClamp = clamp_stick_circle;
@@ -1181,10 +1179,10 @@ void read_kpad_stick(KPADWork* pWork, KPADSample* pSample) {
                 pSample->format == WPAD_FMT_CLASSIC_BTN_ACC_DPD)) {
         if (pWork->needExReset) {
             pWork->needExReset = FALSE;
-            pEx->cl.hold = pEx->cl.trig = pEx->cl.release = 0;
             pEx->cl.lstick = Vec2_0;
             pEx->cl.rstick = Vec2_0;
             pEx->cl.ltrigger = pEx->cl.rtrigger = 0.0f;
+            pEx->cl.hold = pEx->cl.trig = pEx->cl.release = 0;
             pWork->exRepeatTime = 0;
             pWork->exRepeatNext = pWork->repeatDelay;
         }
