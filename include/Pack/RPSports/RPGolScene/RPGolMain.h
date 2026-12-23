@@ -39,9 +39,9 @@ public:
     /**
      * @brief Prepares every manager for the next shot
      *
-     * @param player Player that takes the shot
+     * @param retry Whether the last shot does not count
      */
-    void SetupShot(int player);
+    void SetupShot(BOOL retry);
     void Calc();
     /**
      * @brief Destroys the managers and stops the rumble

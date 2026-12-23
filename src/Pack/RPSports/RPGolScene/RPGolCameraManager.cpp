@@ -227,7 +227,7 @@ f32 RPGolCameraManager::GetShotLowRate() {
     return spInstance->mpShot->GetLowRate();
 }
 
-BOOL RPGolCameraManager::IsDemo() {
+bool RPGolCameraManager::IsDemo() {
     return mpCurrent == mpDemo && mpDemo->IsPlaying();
 }
 

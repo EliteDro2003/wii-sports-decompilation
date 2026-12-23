@@ -61,9 +61,9 @@ public:
     /**
      * @brief Moves the course objects to the start of a shot
      *
-     * @param player Player that takes the shot
+     * @param retry Whether the last shot does not count
      */
-    void SetupShot(int player);
+    void SetupShot(BOOL retry);
 
     /**
      * @brief Draws the flare of the sun
@@ -240,6 +240,14 @@ public:
      * @brief Tests whether the map is hidden
      */
     BOOL IsMapHidden();
+
+    // NOTE: The setters have no symbols. Names are guesses.
+    void SetWindVisible(bool visible) {
+        mIsWindVisible = visible;
+    }
+    void SetMapVisible(bool visible) {
+        mIsMapVisible = visible;
+    }
 
 private:
     virtual ~RPGolFieldManager(); // at 0x8
