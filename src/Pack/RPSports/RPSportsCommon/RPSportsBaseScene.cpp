@@ -145,7 +145,8 @@ void RPSportsBaseScene::ConfigureCommon() {
         }
     }
 
-    mSport = RP_GET_INSTANCE(RPSysSceneCreator)->getSportID();
+    mSport =
+        static_cast<ESport>(RP_GET_INSTANCE(RPSysSceneCreator)->getSportID());
 
     RPGrpModelResManager::GetCurrent()->CreateResourceList(1024);
 

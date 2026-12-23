@@ -151,6 +151,22 @@ void RPSportsLytSkillGraphPlayer::Load(RPSysLytResAccessor* pAccessor,
     pNameBg1->applyPlayerColor(mPlayer);
 }
 
+void RPSportsLytSkillGraphPlayer::Reset() {
+    mSkillDiff = 0;
+    mRank = mPlayer;
+    mProTimer = 0;
+    mIsProUp = FALSE;
+    mPointPos.x = mPointPos.y = mPointPos.z = 0.0f;
+
+    mpLayout->unbindAllAnmObj();
+    RPSysLayout::bindAnmObjToPane(mpEvenAnm, mpArrowPane);
+    mpEvenAnm->play();
+
+    mpDiffText->SetVisible(false);
+    mpBlankText->SetVisible(true);
+    mpArrowPane->SetVisible(false);
+}
+
 void RPSportsLytSkillGraph::Reset() {
     mPointNum = 30;
     mFlags = cFlag_Finished;
@@ -469,6 +485,8 @@ void RPSportsLytSkillGraph::Draw() {
 }
 
 // TODO: Saved registers only (r24-r29 are assigned in another order)
+// Tried: every order of the locals and loop forms, the loops and tests in static
+// inline helpers, and other shapes for the level locals of StartProChange.
 void RPSportsLytSkillGraph::Open() {
     mFlags |= cFlag_Open;
     SetEnable(FALSE);
@@ -588,9 +606,9 @@ static void DrawLine(const nw4r::math::VEC2& rP0, const nw4r::math::VEC2& rP1,
 
     nw4r::math::VEC3 center;
     nw4r::math::VEC2 dir;
+    center.z = 0.0f;
     center.x = 0.5f * (rP0.x + rP1.x);
     center.y = 0.5f * (rP0.y + rP1.y);
-    center.z = 0.0f;
     dir.x = rP1.x - rP0.x;
     dir.y = rP1.y - rP0.y;
 
@@ -653,22 +671,6 @@ void RPSportsLytSkillGraph::SortRank() {
 // The original has the members below inlined into their callers. The linker
 // drops the out-of-line copies, but the string pool shows that
 // CreateLightEffect is defined after every other function.
-
-void RPSportsLytSkillGraphPlayer::Reset() {
-    mSkillDiff = 0;
-    mRank = mPlayer;
-    mProTimer = 0;
-    mIsProUp = FALSE;
-    mPointPos.x = mPointPos.y = mPointPos.z = 0.0f;
-
-    mpLayout->unbindAllAnmObj();
-    RPSysLayout::bindAnmObjToPane(mpEvenAnm, mpArrowPane);
-    mpEvenAnm->play();
-
-    mpDiffText->SetVisible(false);
-    mpBlankText->SetVisible(true);
-    mpArrowPane->SetVisible(false);
-}
 
 void RPSportsLytSkillGraphPlayer::Draw(u8 alpha) {
     mpLayout->draw();

@@ -84,6 +84,14 @@ void RPSysHomeMenuMgr::BanIcon::calc() {
 }
 
 /**
+ * @brief Gets the ratio of the current screen width to the standard width
+ */
+static inline f32 GetWidthRatio() {
+    return static_cast<f32>(RPGrpScreen::GetSizeXMax()) /
+           RPGrpScreen::GetSizeXMax(RPGrpScreen::TV_MODE_STD);
+}
+
+/**
  * @brief Renders this icon's state
  */
 void RPSysHomeMenuMgr::BanIcon::draw() {
@@ -98,19 +106,13 @@ void RPSysHomeMenuMgr::BanIcon::draw() {
     screen.SetProjectionType(RPGrpScreen::PROJ_ORTHO);
     screen.SetProjectionGX();
 
-    // TODO: Only float register numbers differ from here on
-    f32 x = BANICON_X;
-    f32 y = BANICON_Y;
+    f32 ratio = GetWidthRatio();
 
-    f32 current = RPGrpScreen::GetSizeXMax();
-    f32 standard = RPGrpScreen::GetSizeXMax(RPGrpScreen::TV_MODE_STD);
-
-    nw4r::ut::Rect rect(                                //
-        x * (current / standard) * 0.5f - BANICON_SIZE, //
-        -y * 0.5f + BANICON_SIZE,                       //
-        x * (current / standard),                       //
-        y                                               //
-    );
+    nw4r::ut::Rect rect;
+    rect.right = BANICON_X * ratio;
+    rect.bottom = BANICON_Y;
+    rect.left = rect.right * 0.5f - BANICON_SIZE;
+    rect.top = -rect.bottom * 0.5f + BANICON_SIZE;
 
     screen.BeginDrawQuadTexture(false);
 
