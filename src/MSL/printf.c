@@ -565,7 +565,7 @@ static char* double2hex(long double num, char* buffer, PrintFormat f) {
     decform form;
     decimal d;
     char point = *__lconv.decimal_point;
-    char* p = buffer;
+    char* p;
     u8* bytes;
     int exponent;
     int bit;
@@ -639,8 +639,7 @@ static char* double2hex(long double num, char* buffer, PrintFormat f) {
     expFormat.width = 0;
     expFormat.precision = 1;
 
-    bytes = (u8*)&num;
-    exponent = (((u32)bytes[0] << 25) | ((u32)bytes[1] << 17)) >> 21;
+    exponent = (((u32)((u8*)&num)[0] << 25) | ((u32)((u8*)&num)[1] << 17)) >> 21;
     exponent -= 1023;
 
     p = long2str(exponent, buffer, expFormat);
@@ -650,6 +649,8 @@ static char* double2hex(long double num, char* buffer, PrintFormat f) {
     } else {
         *--p = 'P';
     }
+
+    bytes = (u8*)&num;
 
     // The last bit of the last digit
     bit = f.precision * 4 + 11;
