@@ -222,7 +222,7 @@ bool RPGolLayoutManager::IsFinished(int layout) {
     return !mEntries[mCurrent].isActive;
 }
 
-nw4r::math::VEC2 RPGolLayoutManager::GetMapPos() {
+nw4r::math::VEC2 RPGolLayoutManager::GetMapPos() const {
     if (mEntries[ELayout_ShotInfo].timer == 0) {
         // Off the screen
         return nw4r::math::VEC2(1000.0f, 0.0f);
@@ -234,7 +234,7 @@ nw4r::math::VEC2 RPGolLayoutManager::GetMapPos() {
     return nw4r::math::VEC2(mtx._03, mtx._13);
 }
 
-nw4r::math::VEC2 RPGolLayoutManager::GetSmallPos() {
+nw4r::math::VEC2 RPGolLayoutManager::GetSmallPos() const {
     if (mEntries[ELayout_ShotInfo].timer == 0) {
         // Off the screen
         return nw4r::math::VEC2(1000.0f, 0.0f);
@@ -246,11 +246,7 @@ nw4r::math::VEC2 RPGolLayoutManager::GetSmallPos() {
     return nw4r::math::VEC2(mtx._03, mtx._13);
 }
 
-// NOTE: Nearly matches. The original loads the layout before it saves r31, here
-// the two are swapped. Tried without effect: a pointer or reference local for
-// the layout, inline getters, the matrix by value, a clamp helper, and other
-// forms of the test.
-int RPGolLayoutManager::GetSmallWidth() {
+int RPGolLayoutManager::GetSmallWidth() const {
     nw4r::math::MTX34 mtx = nw4r::math::MTX34(
         static_cast<RPGolLytShotInfo*>(mEntries[ELayout_ShotInfo].pLayout)
             ->GetWindMtx());
@@ -263,7 +259,7 @@ int RPGolLayoutManager::GetSmallWidth() {
     return width;
 }
 
-int RPGolLayoutManager::GetSmallHeight() {
+int RPGolLayoutManager::GetSmallHeight() const {
     nw4r::math::MTX34 mtx = nw4r::math::MTX34(
         static_cast<RPGolLytShotInfo*>(mEntries[ELayout_ShotInfo].pLayout)
             ->GetWindMtx());
