@@ -36,6 +36,156 @@ class RPBsbSwingAdvice;
 // guesses.
 
 /**
+ * @brief Tells the player whether a swing was too early or too late
+ */
+class RPBsbSwingAdvice : public RPUtlObject {
+public:
+    RPBsbSwingAdvice()
+        : mStep(cStep_None),
+          mTimer(0.0f),
+          mpJudge(NULL),
+          mpBatter(NULL),
+          mpBall(NULL),
+          mpCtrl(NULL),
+          mpGameText(NULL),
+          mTextId(3) {}
+    virtual ~RPBsbSwingAdvice(); // at 0x8
+
+    virtual void VF_0x14(); // at 0x14
+    virtual BOOL VF_0x18(); // at 0x18
+
+    /**
+     * @brief Watches the next pitch
+     *
+     * @param pCtrl Controller of the pitcher
+     */
+    void Start(RPBsbBatter* pBatter, RPBsbBall* pBall, RPBsbCtrl* pCtrl);
+    void Stop();
+
+private:
+    /**
+     * @brief Tests whether the ball goes into the field
+     */
+    BOOL IsInField() const;
+
+private:
+    enum EStep {
+        cStep_None,
+        cStep_Pitch, // Waiting for the swing or the end of the pitch
+        cStep_Early, // Swing before the ball arrived
+        cStep_Late,  // Swing after the ball passed
+        cStep_Text,  // Showing the advice after a delay
+        cStep_Wait,  // Waiting for the text to close
+        cStep_End,
+    };
+
+private:
+    int mStep;      // at 0x14
+    f32 mTimer;     // at 0x18, frames until the text
+
+public:
+    RPBsbJudge* mpJudge; // at 0x1C
+
+private:
+    RPBsbBatter* mpBatter; // at 0x20
+    RPBsbBall* mpBall;     // at 0x24
+    RPBsbCtrl* mpCtrl;     // at 0x28
+
+public:
+    RPBsbField* mpField;         // at 0x2C
+    RPBsbGameText2D* mpGameText; // at 0x30
+
+private:
+    int mTextId; // at 0x34
+};
+
+/**
+ * @brief Shows the pictures that explain how to bat
+ */
+class RPBsbGuide2D : public RPUtlObject {
+public:
+    RPBsbGuide2D();
+    virtual ~RPBsbGuide2D(); // at 0x8
+
+    virtual void VF_0xC();  // at 0xC
+    virtual void VF_0x10(); // at 0x10
+    virtual void VF_0x14(); // at 0x14
+    virtual BOOL VF_0x18(); // at 0x18
+    virtual BOOL VF_0x1C(); // at 0x1C
+    virtual void VF_0x24(); // at 0x24
+
+    /**
+     * @brief Shows one or two pages
+     *
+     * @param page First page
+     * @param nextPage Second page, or -1
+     */
+    void Start(int page, int nextPage);
+    void Skip();
+
+    bool IsEnd() const {
+        return mStep == cStep_End;
+    }
+
+private:
+    enum EStep {
+        cStep_Start,
+        cStep_Play,
+        cStep_Wait,
+        cStep_StartNext,
+        cStep_WaitNext,
+        cStep_Skip,
+        cStep_End,
+    };
+
+    void StartPage(int page);
+    void StopBgm();
+
+private:
+    RPBsbLytGuide* mpLyt; // at 0x14
+    int mStep;            // at 0x18
+    int mPage;            // at 0x1C
+    int mNextPage;        // at 0x20
+    int mCurrentPage;     // at 0x24
+    bool mIsBgm;          // at 0x28
+    f32 mTimer;           // at 0x2C
+    f32 mLength;          // at 0x30, frames for all pages
+};
+
+/**
+ * @brief Shows how to choose a pitch
+ */
+class RPBsbPitchGuide2D : public RPUtlObject {
+public:
+    RPBsbPitchGuide2D();
+    virtual ~RPBsbPitchGuide2D(); // at 0x8
+
+    virtual void VF_0xC();  // at 0xC
+    virtual void VF_0x10(); // at 0x10
+    virtual void VF_0x14(); // at 0x14
+    virtual BOOL VF_0x18(); // at 0x18
+    virtual BOOL VF_0x1C(); // at 0x1C
+    virtual void VF_0x24(); // at 0x24
+
+    void Show();
+    void Hide();
+
+private:
+    enum EStep {
+        cStep_None,
+        cStep_StartIn,
+        cStep_Shown,
+        cStep_StartOut,
+        cStep_Out,
+    };
+
+private:
+    RPBsbLytPitchGuide* mpLyt; // at 0x14
+    int mStep;                 // at 0x18
+    int unk1C;                 // at 0x1C
+};
+
+/**
  * @brief Base class of the game sequences (match and training modes)
  * @details The states are pairs of an enter and a calc function. Derived
  * classes add their own from 0x144.
@@ -211,150 +361,6 @@ protected:
     RPBsbGuide2D* mpGuide;            // at 0x138
     RPBsbPitchGuide2D* mpPitchGuide;  // at 0x13C
     void* mpOwner;                    // at 0x140
-};
-
-/**
- * @brief Tells the player whether a swing was too early or too late
- */
-class RPBsbSwingAdvice : public RPUtlObject {
-public:
-    RPBsbSwingAdvice()
-        : mStep(cStep_None),
-          mTimer(0.0f),
-          mpJudge(NULL),
-          mpBatter(NULL),
-          mpBall(NULL),
-          mpCtrl(NULL),
-          mpGameText(NULL),
-          mTextId(3) {}
-    virtual ~RPBsbSwingAdvice(); // at 0x8
-
-    virtual void VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
-
-    /**
-     * @brief Watches the next pitch
-     *
-     * @param pCtrl Controller of the pitcher
-     */
-    void Start(RPBsbBatter* pBatter, RPBsbBall* pBall, RPBsbCtrl* pCtrl);
-    void Stop();
-
-private:
-    enum EStep {
-        cStep_None,
-        cStep_Pitch, // Waiting for the swing or the end of the pitch
-        cStep_Early, // Swing before the ball arrived
-        cStep_Late,  // Swing after the ball passed
-        cStep_Text,  // Showing the advice after a delay
-        cStep_Wait,  // Waiting for the text to close
-        cStep_End,
-    };
-
-private:
-    int mStep;      // at 0x14
-    f32 mTimer;     // at 0x18, frames until the text
-
-public:
-    RPBsbJudge* mpJudge; // at 0x1C
-
-private:
-    RPBsbBatter* mpBatter; // at 0x20
-    RPBsbBall* mpBall;     // at 0x24
-    RPBsbCtrl* mpCtrl;     // at 0x28
-
-public:
-    RPBsbField* mpField;         // at 0x2C
-    RPBsbGameText2D* mpGameText; // at 0x30
-
-private:
-    int mTextId; // at 0x34
-};
-
-/**
- * @brief Shows the pictures that explain how to bat
- */
-class RPBsbGuide2D : public RPUtlObject {
-public:
-    RPBsbGuide2D();
-    virtual ~RPBsbGuide2D(); // at 0x8
-
-    virtual void VF_0xC();  // at 0xC
-    virtual void VF_0x10(); // at 0x10
-    virtual void VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
-    virtual BOOL VF_0x1C(); // at 0x1C
-    virtual void VF_0x24(); // at 0x24
-
-    /**
-     * @brief Shows one or two pages
-     *
-     * @param page First page
-     * @param nextPage Second page, or -1
-     */
-    void Start(int page, int nextPage);
-    void Skip();
-
-    bool IsEnd() const {
-        return mStep == cStep_End;
-    }
-
-private:
-    enum EStep {
-        cStep_Start,
-        cStep_Play,
-        cStep_Wait,
-        cStep_StartNext,
-        cStep_WaitNext,
-        cStep_Skip,
-        cStep_End,
-    };
-
-    void StartPage(int page);
-    void StopBgm();
-
-private:
-    RPBsbLytGuide* mpLyt; // at 0x14
-    int mStep;            // at 0x18
-    int mPage;            // at 0x1C
-    int mNextPage;        // at 0x20
-    int mCurrentPage;     // at 0x24
-    bool mIsBgm;          // at 0x28
-    f32 mTimer;           // at 0x2C
-    f32 mLength;          // at 0x30, frames for all pages
-};
-
-/**
- * @brief Shows how to choose a pitch
- */
-class RPBsbPitchGuide2D : public RPUtlObject {
-public:
-    RPBsbPitchGuide2D();
-    virtual ~RPBsbPitchGuide2D(); // at 0x8
-
-    virtual void VF_0xC();  // at 0xC
-    virtual void VF_0x10(); // at 0x10
-    virtual void VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
-    virtual BOOL VF_0x1C(); // at 0x1C
-    virtual void VF_0x24(); // at 0x24
-
-    void Show();
-    void Hide();
-
-private:
-    enum EStep {
-        cStep_None,
-        cStep_StartIn,
-        cStep_Shown,
-        cStep_StartOut,
-        cStep_Out,
-    };
-
-private:
-    RPBsbLytPitchGuide* mpLyt; // at 0x14
-    int mStep;                 // at 0x18
-    int unk1C;                 // at 0x1C
 };
 
 //! @}
