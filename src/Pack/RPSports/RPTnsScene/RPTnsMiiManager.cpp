@@ -150,7 +150,12 @@ void RPTnsMiiManager::CreateVs() {
     // round (about 200 forms and a match.py permute search) showed: a counter in
     // the header gives walking pointers, and an index computed from i gives base
     // plus index. But MWCC always turns odd into even + 1 when both exist, and the
-    // original keeps them apart.
+    // original keeps them apart. A third round (about 480 forms): integer types,
+    // separate counters, other ways to write i * 2 + 1, inline helpers for the
+    // index, the partner and the icons, and pointers to the even entries. Best:
+    // int* copies for the odd entries, the even ones as pairs ([i][0]) and
+    // FindRandomCpu(indices, i * 2), 185 lines and 17 with registers masked. Only
+    // a 16-bit even counter keeps odd apart, but it adds an extsh.
     int even = 0;
     for (i = 0; i < cPlayerNum; i++, even += 2) {
         int odd = i * 2 + 1;
@@ -473,6 +478,11 @@ void RPTnsMiiManager::LoadResourceVs() {
 // reference the registers of the loop pointers differ: the original sets up the
 // icons first, then the avatars. Tried without effect: getters, helpers for the
 // avatar and the icon, const pointers, other loops and an inner loop of one step.
+// Without the reference it matches if the loop also mentions an array of icons or
+// data at [i] before the avatar, in a way that the compiler drops late:
+// "mpPlayerIcons[i] ? 1 : 0;" or "mpPlayerIcons[i] = mpPlayerIcons[i];". An unused
+// local, an empty if and other forms of the icon test do not work. The original
+// line is unknown, so it is not used here.
 void RPTnsMiiManager::LoadResourceTraining() {
     int i = cPlayerNum - 1;
     do {

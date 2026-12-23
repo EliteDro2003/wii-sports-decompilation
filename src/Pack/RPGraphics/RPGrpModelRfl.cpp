@@ -205,8 +205,9 @@ void RPGrpModelRfl::GetCharModelDrawProc(nw4r::g3d::ScnRfl* pScnRfl,
 // the setting. Also the table at file scope or in an inline getter, a setter
 // that takes the setting, and the store before or after the culling flag. Also
 // repeated or overwritten stores, the flags or the type read early or through
-// spDrawModel, and two match.py permute searches (about 9000 forms). Local names
-// are guesses.
+// spDrawModel, and two match.py permute searches (about 9000 forms). Also the
+// store between the read of the type and the read of the table, alone and with
+// lines that do nothing around it. Local names are guesses.
 void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                            u32 specMask, GXColor ambColor, bool opa,
                            bool arg5) {
