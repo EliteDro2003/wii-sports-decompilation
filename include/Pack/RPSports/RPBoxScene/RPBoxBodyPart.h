@@ -35,7 +35,7 @@ public:
     /**
      * @brief Kind of part
      */
-    enum EKind { EKind_Head, EKind_Body, EKind_Arm };
+    enum EKind { EKind_Head, EKind_Body, EKind_Arm, EKind_Leg };
 
     /**
      * @brief State of the shake after a hit (guess)
@@ -160,7 +160,14 @@ public:
 public:
     char unk148[0x1A8 - 0x148];
     nw4r::math::MTX34 unk1A8;       // at 0x1A8
-    char unk1D8[0x414 - 0x1D8];
+    char unk1D8[0x2D4 - 0x1D8];
+    RPBoxMtxComplementer mWaistMtx; // at 0x2D4, the legs hang on it (guess)
+    char unk370[0x374 - 0x370];
+    nw4r::math::MTX34 unk374;       // at 0x374, chest that faces the front
+    nw4r::math::MTX34 unk3A4;       // at 0x3A4
+    char unk3D4[0x404 - 0x3D4];
+    nw4r::math::VEC3 mTilt;         // at 0x404 (guess)
+    char unk410[0x414 - 0x410];
     RPBoxStateMgr<EState> unk414;   // at 0x414
     char unk434[0x500 - 0x434];
 };
