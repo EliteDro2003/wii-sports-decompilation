@@ -898,6 +898,8 @@ RPSportsWipeSlide::RPSportsWipeSlide(RPSportsWipeText3D* pParent)
 }
 
 // TODO: The loop counter and the array pointer are set up in the other order.
+// Tried: do-while, continue, u32, locals for the screen and the view, and inline
+// functions for the loop or its body.
 void RPSportsWipeSlide::Reset() {
     RPSportsWipeBase::Reset();
     mIsHold = false;
@@ -988,6 +990,8 @@ void RPSportsWipeSlide::CalcIdle(int frame) {
 
 // TODO: The Y scale is loaded before the effect matrix is filled in. The original
 // loads it between the last two rows.
+// Tried: a chained assignment, a local, a constructor, pos instead of mtx, and
+// inline functions for the translation or the scale.
 void RPSportsWipeSlide::CalcModel() {
     nw4r::math::VEC3 scale(
         EGG::Screen::GetSizeXMax(EGG::Screen::TV_MODE_WIDE) / 42.0f,
@@ -1375,8 +1379,6 @@ void RPSportsText3DNumber::Calc() {
  * RPSportsText3DScore
  *
  ******************************************************************************/
-// TODO: Two instructions differ. The original keeps the resource manager in r27
-// (the register of the handle), this code uses r28.
 RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
     : RPSportsText3DBase(pParent), mTeam(0) {
     static const char* sScoreFile = "G3D/bbl_score_model.brres";
@@ -1396,9 +1398,11 @@ RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
         "score_out",
     };
 
-    RPGrpHandle handle = CreateResFile(
-        RPSysResourceManager::GetInstance()->GetStaticLocalArchive(),
-        sScoreFile);
+    RPGrpHandle handle = RPGrpModelResManager::GetCurrent()->CreateData(
+        RPGrpModelResManager::Type_ResFile,
+        RPSysResourceManager::GetFileFromArchive(
+            RPSysResourceManager::GetInstance()->GetStaticLocalArchive(),
+            sScoreFile));
 
     mpModel = RPGrpModel::Construct(handle, "score_set", 3, 0, 0);
     mpModel->SetDrawScene(7);
