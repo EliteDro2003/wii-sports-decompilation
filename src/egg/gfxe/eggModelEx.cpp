@@ -193,8 +193,8 @@ void ModelEx::getShapeMinMax(u16 shapeIndex, nw4r::math::VEC3* pMin,
     }
 
     case cType_ScnRfl: {
-        static const f32 SCNRFL_MIN[] = {-22.61115f, -55.770135f, -45.93067f};
-        static const f32 SCNRFL_MAX[] = {81.17467f, 49.677597f, 45.93065f};
+        static const f32 SCNRFL_MIN[] = {-45.93067f, -22.61115f, -55.770135f};
+        static const f32 SCNRFL_MAX[] = {45.93065f, 81.17467f, 49.677597f};
 
         *pMin = SCNRFL_MIN;
         *pMax = SCNRFL_MAX;

@@ -201,9 +201,8 @@ void ShadowTexture::DrawShape() {
         int viewMtxNum = pModel->getNumViewMtx();
 
         if (viewMtxNum > 0) {
-            G3DUtility::alignTempMem(32);
             nw4r::math::MTX34* pViewMtx =
-                G3DUtility::allocArray<nw4r::math::MTX34>(viewMtxNum);
+                G3DUtility::allocArray<nw4r::math::MTX34>(viewMtxNum, 32);
 
             viewMtxSet[i] = pViewMtx;
             pModel->calcView(viewMtx, pViewMtx);
