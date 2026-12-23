@@ -11,6 +11,9 @@
  * 
  * 2025/05/02:
  *      - Add BTA_DmSendHciReset
+ *  2026/12/23:
+ *      - Restore the old service ids, visibility types, callback data and power modes
+ *      - BTA_DisableBluetooth returns nothing
  * 
  *  Compile with REVOLUTION defined to include these changes.
  * 
@@ -120,6 +123,11 @@ typedef UINT8 tBTA_STATUS;
 #define BTA_USER_SERVICE_ID     29          /* User requested UUID */
 #define BTA_MAX_SERVICE_ID      30
 #endif
+#ifdef REVOLUTION
+/* Services after BTA_PBAP_SERVICE_ID were added later */
+#undef BTA_MAX_SERVICE_ID
+#define BTA_MAX_SERVICE_ID      23
+#endif
 /* service IDs (BTM_SEC_SERVICE_FIRST_EMPTY + 1) to (BTM_SEC_MAX_SERVICES - 1)
  * are used by BTA JV */
 #define BTA_FIRST_JV_SERVICE_ID     (BTM_SEC_SERVICE_FIRST_EMPTY + 1)
@@ -204,7 +212,11 @@ typedef UINT8 tBTA_SEC;
 #define BTA_DM_LIMITED_DISC     BTM_LIMITED_DISCOVERABLE    /* Limited discoverable. */
 
 // btla-specific ++
+#ifdef REVOLUTION
+typedef UINT8 tBTA_DM_DISC;
+#else
 typedef UINT16 tBTA_DM_DISC;
+#endif
 // btla-specific --
 
 /* Connectable Modes */
@@ -212,7 +224,11 @@ typedef UINT16 tBTA_DM_DISC;
 #define BTA_DM_CONN             BTM_CONNECTABLE             /* Device is connectable. */
 
 // btla-specific ++
+#ifdef REVOLUTION
+typedef UINT8 tBTA_DM_CONN;
+#else
 typedef UINT16 tBTA_DM_CONN;
+#endif
 // btla-specific --
 
 /* Pairable Modes */
@@ -556,9 +572,13 @@ typedef struct
     BD_NAME         bd_name;            /* Name of peer device. */
     BOOLEAN         key_present;        /* Valid link key value in key element */
     LINK_KEY        key;                /* Link key associated with peer device. */
+#ifndef REVOLUTION
     UINT8           key_type;           /* The type of Link Key */
+#endif
     BOOLEAN         success;            /* TRUE of authentication succeeded, FALSE if failed. */
+#ifndef REVOLUTION
     UINT8           fail_reason;        /* The HCI reason/error code for when success=FALSE */
+#endif
 
 } tBTA_DM_AUTH_CMPL;
 
@@ -569,9 +589,11 @@ typedef struct
     BD_ADDR         bd_addr;            /* BD address peer device. */
     BD_NAME         bd_name;            /* Name of peer device. */
     tBTA_SERVICE_ID service;            /* Service ID to authorize. */
+#ifndef REVOLUTION
 // btla-specific ++
     DEV_CLASS      dev_class;
 // btla-specific --
+#endif
 } tBTA_DM_AUTHORIZE;
 
 /* Structure associated with BTA_DM_LINK_UP_EVT */
@@ -712,6 +734,7 @@ typedef union
     tBTA_DM_LINK_DOWN   link_down;       /* ACL connection down event */
     tBTA_DM_SIG_STRENGTH sig_strength;  /* rssi and link quality value */
     tBTA_DM_BUSY_LEVEL  busy_level;     /* System busy level */
+#ifndef REVOLUTION
     tBTA_DM_SP_CFM_REQ  cfm_req;        /* user confirm request */
     tBTA_DM_SP_KEY_NOTIF key_notif;     /* passkey notification */
     tBTA_DM_SP_RMT_OOB  rmt_oob;        /* remote oob */
@@ -722,6 +745,7 @@ typedef union
     tBTA_DM_BLE_KEY      ble_key;        /* BLE SMP keys used when pairing */
     tBTA_BLE_LOCAL_ID_KEYS  ble_id_keys;  /* IR event */
     BT_OCTET16              ble_er;       /* ER event data */
+#endif
 } tBTA_DM_SEC;
 
 /* Security callback */
@@ -762,7 +786,11 @@ typedef struct
     BOOLEAN         is_limited;             /* TRUE, if the limited inquiry bit is set in the CoD */
 #endif
     INT8            rssi;                   /* The rssi value */
+#ifdef REVOLUTION
+    BOOLEAN         remt_name_not_required; /* Application sets this flag if it already knows the name of the device */
+#else
     UINT8           *p_eir;                 /* received EIR */
+#endif
 #if (BLE_INCLUDED == TRUE)
     UINT8               inq_result_type;
     UINT8               ble_addr_type;
@@ -792,6 +820,7 @@ typedef struct
     BD_ADDR             bd_addr;        /* BD address peer device. */
     BD_NAME             bd_name;        /* Name of peer device. */
     tBTA_SERVICE_MASK   services;       /* Services found on peer device. */
+#ifndef REVOLUTION
 // btla-specific ++
     UINT8           *   p_raw_data;     /* Raw data for discovery DB */
     UINT32              raw_data_size;  /* size of raw data */
@@ -799,6 +828,7 @@ typedef struct
     UINT32              num_uuids;
     UINT8               *p_uuid_list;
 // btla-specific --
+#endif
     tBTA_STATUS         result;
 } tBTA_DM_DISC_RES;
 
@@ -817,9 +847,11 @@ typedef union
     tBTA_DM_INQ_RES     inq_res;        /* Inquiry result for a peer device. */
     tBTA_DM_INQ_CMPL    inq_cmpl;       /* Inquiry complete. */
     tBTA_DM_DISC_RES    disc_res;       /* Discovery result for a peer device. */
+#ifndef REVOLUTION
     tBTA_DM_DISC_BLE_RES    disc_ble_res;   /* discovery result for GATT based service */
     tBTA_DM_DI_DISC_CMPL    di_disc;        /* DI discovery result for a peer device */
 
+#endif
 } tBTA_DM_SEARCH;
 
 /* Search callback */
@@ -875,6 +907,9 @@ typedef UINT16 tBTA_DM_LP_MASK;
 // Were these values previously reversed?
 #define BTA_DM_PM_SNIFF_RVL 0x02
 #define BTA_DM_PM_RETRY_RVL 0x08
+#define BTA_DM_PM_PARK_RVL 0x01
+#define BTA_DM_PM_ACTIVE_RVL 0x04
+#define BTA_DM_PM_NO_PREF_RVL 0x10
 #endif
 
 typedef UINT8 tBTA_DM_PM_ACTTION;
@@ -889,6 +924,10 @@ typedef UINT8 tBTA_DM_PM_ACTTION;
 #define BTA_DM_PM_SSR6          6
 
 #define BTA_DM_PM_NUM_EVTS      9
+
+#ifdef REVOLUTION
+#define BTA_DM_PM_PARK_IDX      1
+#endif
 
 #ifndef BTA_DM_PM_PARK_IDX
 #define BTA_DM_PM_PARK_IDX      5 /* the actual index to bta_dm_pm_md[] for PARK mode */
@@ -971,7 +1010,11 @@ BTA_API extern tBTA_STATUS BTA_EnableBluetooth(tBTA_DM_SEC_CBACK *p_cback);
 ** Returns          void
 **
 *******************************************************************************/
+#ifdef REVOLUTION
+BTA_API extern void BTA_DisableBluetooth(void);
+#else
 BTA_API extern tBTA_STATUS BTA_DisableBluetooth(void);
+#endif
 
 /*******************************************************************************
 **
