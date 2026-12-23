@@ -2,6 +2,8 @@
 #define RP_SPORTS_BOX_BOXER_H
 #include <Pack/types_pack.h>
 
+#include <nw4r/math.h>
+
 #include <Pack/RPUtility/RP_DEBUG_STUB_6.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxStateMgr.h>
 
