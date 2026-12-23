@@ -138,6 +138,7 @@ class Unit:
     """The preprocessed text of a unit and the ways to compile variants of it."""
 
     def __init__(self, unit: str, tmp: str):
+        self.also: Set[str] = set()  # more functions to keep when the text is cut
         self.unit, self.tmp = unit, tmp
         command = match.compile_command(unit)
         while "mwcceppc" not in command[0]:
@@ -286,9 +287,9 @@ class Unit:
                 describe(code, c)
         ident = re.compile(r"[A-Za-z_]\w*")
         name = symbol.split("__")[0] if "__" in symbol[1:] and not self.is_c else symbol
-        target = [c for c in chunks if c.body and name in c.names]
+        target = [c for c in chunks if c.body and c.names & {name, *self.also}]
         # Names used by the function and by every body it can reach.
-        called: Set[str] = {name, "operator", *extra}
+        called: Set[str] = {name, "operator", *extra, *self.also}
         for m in re.finditer(r"\boperator\b[^;{}()]*(?:\(\s*\))?\s*\([^;{}]*\{", code):
             called.update(ident.findall(code[m.start():flip_check.closing(code, m.end() - 1)]))
         bodies: Dict[str, List[str]] = {}
@@ -297,7 +298,7 @@ class Unit:
         for fn, _, site in sites:
             bodies.setdefault(fn.strip("~"), []).append(code[site.close:site.body[1]])
         # Getters and setters of the members that it uses, to try them instead.
-        used = set(ident.findall(" ".join(bodies.get(name, ()))))
+        used = set(ident.findall(" ".join(t for n in (name, *self.also) for t in bodies.get(n, ()))))
         for fn, texts in bodies.items():
             for t in texts:
                 m = re.search(r"\{\s*(?:return\s+(\w+)|(\w+)\s*=\s*\w+)\s*;\s*\}$", t)
@@ -339,7 +340,7 @@ class Unit:
             end = site.body[1] if site.body else code.index(";", site.close) + 1
             texts[start:end] = codes[start:end] = re.sub(r"[^\n]", " ", self.text[start:end])
         text, code = "".join(texts), "".join(codes)
-        need: Set[str] = {name, "operator", *extra, *(c.owner for c in target)} - {""}
+        need: Set[str] = {name, "operator", *extra, *self.also, *(c.owner for c in target)} - {""}
         kept: Dict[int, str] = {}
         changed = True
         while changed:
@@ -1277,9 +1278,29 @@ class Result:
     code: Optional[tuple] = None
 
 
+NEXT = (0xFFFFFFFF, "next function")
+
+
+def join(codes: List[ppc_object.Code]) -> ppc_object.Code:
+    """Several functions as one, to score them together."""
+    if len(codes) == 1:
+        return codes[0]
+    return ppc_object.Code(codes[0].name, [t for c in codes for t in (*c.tokens, NEXT)], [t for c in codes for t in (*c.masked, NEXT)])
+
+
+def parts(tokens) -> List[list]:
+    out: List[list] = [[]]
+    for t in tokens:
+        if t == NEXT:
+            out.append([])
+        else:
+            out[-1].append(t)
+    return out
+
+
 class Search:
     def __init__(self, unit: str, function: str, helpers: List[str], jobs: int, seed: int, tmp: str,
-                 use_flips: bool = True, start: Optional[str] = None):
+                 use_flips: bool = True, start: Optional[str] = None, also: Tuple[str, ...] = ()):
         self.jobs, self.seed, self.tmp = jobs, seed, tmp
         self.u = Unit(unit, tmp)
         self.wrap = "" if self.u.is_c else WRAP
@@ -1292,30 +1313,30 @@ class Search:
         with open(os.path.join(match.BUILD, "obj", unit + ".o"), "rb") as f:
             data = f.read()
         self.orig = ppc_object.Object(data)
-        full = {self.orig.symbols[i][0]: k for k, i in self.orig.functions.items()}
-        keys = [full[function]] if function in full else \
-            [k for k in self.orig.functions if k[0] == function or k[0].startswith(function + "__")]
-        keys = keys or [k for k in self.orig.functions if function in k[0]]
-        if len(keys) != 1:
-            raise SystemExit(f"{function} matches {len(keys)} functions: "
-                             + ", ".join(self.orig.symbols[self.orig.functions[k]][0] for k in keys[:8]))
-        self.key = keys[0]
+        self.key = self.lookup(function)
+        self.keys = [self.key]  # and the functions that are scored together with it
         self.constants = self.orig.code(self.key).complete
         self.orig = ppc_object.Object(data, self.constants)
-        self.goal = self.orig.code(self.key)
 
         built, = self.u.compile([self.u.text], os.path.join(tmp, "full"))
         if built is None:
             raise SystemExit("the preprocessed unit does not compile")
         self.full = ppc_object.Object(built, self.constants)
-        self.base_code = self.full.code(self.key)
-        if self.base_code is None:
+        if self.full.code(self.key) is None:
             raise SystemExit(f"{function} is not in our object")
         with open(os.path.join(match.BUILD, "src", unit + ".o"), "rb") as f:
             real = ppc_object.Object(f.read(), self.constants)
-        if real.code(self.key).tokens != self.base_code.tokens:
+        if real.code(self.key).tokens != self.full.code(self.key).tokens:
             raise SystemExit("the preprocessed unit gives other code than the real one")
         self.others = self.other_scores(self.full)
+        for name in also:
+            found = self.callers(helpers) if name == "callers" else [self.lookup(name)]
+            self.keys += [k for k in found if k not in self.keys]
+        if None in [self.full.code(k) for k in self.keys]:
+            raise SystemExit("a function of --also is not in our object")
+        self.goal = join([self.orig.code(k) for k in self.keys])
+        self.base_code = join([self.full.code(k) for k in self.keys])
+        self.u.also = {k[0] if self.u.is_c else k[0].split("__")[0] for k in self.keys[1:]}
 
         def same(data: bytes) -> bool:
             return self.string_offsets(ppc_object.Object(data, self.constants)) is not None
@@ -1351,7 +1372,7 @@ class Search:
         """The shrunk text, from an earlier search if the unit is still the same."""
         folder = os.path.join(match.ROOT, "build", "permute")
         os.makedirs(folder, exist_ok=True)
-        h = hashlib.sha1((self.symbol() + text).encode()).hexdigest()[:16]
+        h = hashlib.sha1(("".join(map(self.symbol, self.keys)) + text).encode()).hexdigest()[:16]
         path = os.path.join(folder, h + ".cpp")
         if not os.path.exists(path):
             small = self.u.shrink(text, jobs, 45, same)
@@ -1361,17 +1382,40 @@ class Search:
         with open(path, encoding="utf-8") as f:
             return f.read()
 
-    def symbol(self) -> str:
-        return self.full.symbols[self.full.functions[self.key]][0]
+    def lookup(self, function: str) -> tuple:
+        full = {self.orig.symbols[i][0]: k for k, i in self.orig.functions.items()}
+        keys = [full[function]] if function in full else \
+            [k for k in self.orig.functions if k[0] == function or k[0].startswith(function + "__")]
+        keys = keys or [k for k in self.orig.functions if function in k[0]]
+        if len(keys) != 1:
+            raise SystemExit(f"{function} matches {len(keys)} functions: "
+                             + ", ".join(self.orig.symbols[self.orig.functions[k]][0] for k in keys[:8]))
+        return keys[0]
+
+    def callers(self, helpers: List[str]) -> List[tuple]:
+        """The open functions of the unit that name one of the helpers."""
+        code = flip_check.blank(self.u.text)
+        names = "|".join(re.escape(h.split("::")[-1]) for h in helpers)
+        nested = flip_check.nested_names(code)
+        users = [flip_check.Function(nested.get(cls, cls), fn) for cls, fn, _, site in flip_check.scan("", code, 0, len(code), "")
+                 if site.body and names and re.search(rf"\b(?:{names})\s*\(", code[slice(*site.body)])]
+        return [k for k, n in self.others.items() if n > 0 and
+                any(flip_check.Flips.is_function(f, k[0]) for f in users)]
+
+    def symbol(self, key: Optional[tuple] = None) -> str:
+        return self.full.symbols[self.full.functions[key or self.key]][0]
 
     def find(self, obj: ppc_object.Object) -> Optional[ppc_object.Code]:
-        """The function in an object of the cut unit, where overloads can be missing."""
-        if (key := obj.keys.get(self.symbol())) is None:
-            same = [k for k in obj.functions if k[0] == self.key[0]]
-            if not same:
-                return None
-            key = same[min(self.key[1], len(same) - 1)]
-        code = obj.code(key)
+        """The functions in an object of the cut unit, where overloads can be missing."""
+        codes = []
+        for wanted in self.keys:
+            if (key := obj.keys.get(self.symbol(wanted))) is None:
+                same = [k for k in obj.functions if k[0] == wanted[0]]
+                if not same:
+                    return None
+                key = same[min(wanted[1], len(same) - 1)]
+            codes.append(obj.code(key))
+        code = join(codes)
         if self.offsets and code:
             for tokens in (code.tokens, code.masked):
                 for i, (word, name) in enumerate(tokens):
@@ -1382,7 +1426,7 @@ class Search:
     def other_scores(self, obj: ppc_object.Object) -> Dict[tuple, int]:
         out = {}
         for k in self.orig.functions:
-            if k != self.key:
+            if k not in self.keys:
                 code = obj.code(k)
                 out[k] = -1 if code is None else ppc_object.distance(self.orig.code(k).tokens, code.tokens)
         return out
@@ -1559,7 +1603,8 @@ class Search:
         if obj is None:
             return ["(the whole unit does not compile)"]
         parsed = ppc_object.Object(obj, self.constants)
-        code = parsed.code(self.key)
+        codes = [parsed.code(k) for k in self.keys]
+        code = None if None in codes else join(codes)
         lost = [k[0] for k, n in self.other_scores(parsed).items() if n and not self.others[k]]
         if code is None or ppc_object.distance(self.goal.tokens, code.tokens) != raw:
             lost.append("(other result in the whole unit)")
@@ -1750,6 +1795,9 @@ class Search:
         top = self.top
         print(f"\nBest: {top.raw} lines differ, {top.masked} with registers masked"
               f"{'  MATCH' if top.raw == 0 else ''}. Changes: {' '.join(top.state.how) or 'none'}")
+        if len(self.keys) > 1:
+            for k, goal, now, best in zip(self.keys, *map(parts, (self.goal.tokens, self.base_code.tokens, top.code))):
+                print(f"   {k[0]}: {ppc_object.distance(goal, now)} -> {ppc_object.distance(goal, best)}")
         for i in top.state.flips:
             print(f"   declaration: {self.flips[i].label} (effect on other functions not checked)")
         self.show(top.state)
@@ -1764,12 +1812,14 @@ def write_result(path: str, values: Dict):
 
 
 def run(unit: str, function: str, helpers: List[str], jobs: int, seconds: float, seed: int, use_flips: bool,
-        start: Optional[str], save: Optional[str], result: Optional[str] = None):
+        start: Optional[str], save: Optional[str], result: Optional[str] = None, also: Tuple[str, ...] = ()):
     with tempfile.TemporaryDirectory(prefix="permute_", ignore_cleanup_errors=True) as tmp:
         t = time.time()
-        search = Search(unit, function, helpers, jobs, seed, tmp, use_flips, start)
+        search = Search(unit, function, helpers, jobs, seed, tmp, use_flips, start, also)
         print(f"{search.key[0]}: ready after {time.time() - t:.1f} s ({search.how}, {len(search.text) // 1024} KB, "
               f"{len(search.flips)} declaration changes)", flush=True)
+        if len(search.keys) > 1:
+            print("scored together with " + ", ".join(k[0] for k in search.keys[1:]), flush=True)
         if result and not start and search.base_code.tokens == search.goal.tokens:
             print("the function matches already")
             write_result(result, {"start": 0, "start_masked": 0, "best": 0, "best_masked": 0, "match": True})

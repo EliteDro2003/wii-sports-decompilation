@@ -43,10 +43,11 @@ When the instructions are right and only registers or the order of a few instruc
 
 `python tools/match.py permute <unit> <function> [--time 300] [-j 2] [--seed 1]`
 
-It changes the body at random in ways that should keep its meaning, and goes on from the best forms: the order of declarations and statements, new or removed locals, types and `const`, references against pointers, operand order, `if`/`else` against `?:`, early returns, loop forms, getters against members, and the changes of `match.py flips`. The score is the number of differing lines, plus a strong penalty for lines that differ without register names. The source is never changed. The best form is printed as a diff at the end.
+It changes the body at random in ways that should keep its meaning, and goes on from the best forms: the order of declarations and statements, new or removed locals, types and `const`, references against pointers, operand order, `if`/`else` against `?:`, early returns, loop forms, getters against members, getters by value or by `const` reference, reset calls before an init, `a = b = 0`, counters in the `for` header, and the changes of `match.py flips`. The score is the number of differing lines, plus a strong penalty for lines that differ without register names. The source is never changed. The best form is printed as a diff at the end.
 
 - Give the full symbol when a name has overloads.
 - `--helper [Class::]Name` also changes an inline function that the target calls. Its other callers are checked too.
+- `--also FUNCTION` scores another function of the unit together with the target, and `--also callers` takes all open functions that call a `--helper`. Use it when a shared inline is wrong for more than one function.
 - `--save FILE` writes the best body, and `--start FILE` goes on from it. The start must be preprocessed text as `--save` writes it: macros and `#define` constants are not known there. Another `--seed` gives another search.
 - The diff shows the preprocessed text: macros are expanded, and new locals have the type `__typeof__(...)`. Write the real type.
 - "it breaks" means that a form is better here but another function of the unit stops matching. The change is printed, but such forms are not kept.
