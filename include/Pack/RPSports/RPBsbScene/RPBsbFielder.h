@@ -256,7 +256,7 @@ public:
     /**
      * @brief Gets the position of the ball in the glove
      */
-    RPUtlVec3 GetBallOffset() const;
+    RPUtlVec3 GetBallOffset();
     /**
      * @brief Builds the rotation of the glove from a direction
      */

@@ -94,25 +94,6 @@ static f32 sLookHeight = 10.0f;
 static f32 sLookAheadTime = 30.0f;
 static f32 sLookDownTime = 15.0f;
 
-static GXColor sShadowColor = {255, 255, 255, 255};
-
-static f32 sCatchRadius = 5.0f;
-static f32 sErrorBallSpeed = 3.0f;
-//! Column of the glove matrix that points out of the glove
-static int sGloveNormal = 2;
-static f32 sBounceSide = 0.5f;
-static f32 sBounceSpeed = 0.8f;
-static f32 sMoveScale = 0.5f;
-static f32 sLookRatio = 1.0f;
-static f32 sGloveSpeed = 0.1f;
-
-static f32 sGloveSideMax = 0.8f;
-static f32 sGloveFrontMin = 0.3f;
-static f32 sGloveFrontMax = -0.2f;
-static f32 sGlovePushMin = 1.0f;
-static f32 sGlovePushMax = 4.0f;
-static f32 sGloveSize = 2.7f;
-static f32 sGloveFrontLimit = 2.0f;
 
 static RPUtlVec3 sUnused0(2.6f, 0.0f, 0.0f);
 static RPUtlVec3 sUnused1(0.0f, 10.0f, 0.0f);
@@ -450,6 +431,8 @@ void RPBsbFielder::StartBaseRun(int num) {
     mpSequence->StartBaseRun();
 }
 
+static inline f32 CalcMoveRatio(const RPUtlVec3& rMove);
+
 inline void RPBsbFielder::CalcPos(f32 step) {
     RPUtlVec3 pos = GetPos();
     unk164 += unk170 * step;
@@ -465,7 +448,7 @@ void RPBsbFielder::Move(f32 step) {
 
     RPUtlVec3 move = GetPos() - unk17C;
     // The original does not use the result
-    f32 rate = Clamp(sMoveScale * nw4r::math::VEC3Len(&move), 0.0f, 1.0f);
+    CalcMoveRatio(move);
 
     CalcTurn(step);
 
@@ -591,6 +574,8 @@ bool RPBsbFielder::IsRunning() {
 }
 
 void RPBsbFielder::VF_0x48() {
+    static GXColor sShadowColor = {255, 255, 255, 255};
+
     RPUtlShadowDrawer shadow;
     shadow.mLocalMtx = sShadowMtx;
     SetColumn(&shadow.mLocalMtx, 3, unk1C4);
@@ -706,6 +691,8 @@ f32 RPBsbFielder::GetJumpSpeed() const {
 }
 
 bool RPBsbFielder::CanCatch(bool isFly) {
+    static f32 sCatchRadius = 5.0f;
+
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
 
     if (!mpBall->mIsVisible) {
@@ -820,11 +807,12 @@ void RPBsbFielder::CalcHeldBall(f32 ratio) {
         pos = RPUtlMath::MultVec(mGloveMtx, GetBallOffset());
         EGG::Matrix34f mtx = pPhysics->mMtx;
         RPUtlVec3 cur;
-        // The original does not use this position
-        RPUtlVec3 next;
-
         CopyColumn(mtx, 3, &cur);
-        next = cur + (pos - cur) * ratio;
+        nw4r::math::VEC3 a, b, c;
+        const RPUtlVec3& v = cur + (pos - cur) * ratio;
+        a.x = v.x;
+        b.y = v.y;
+        c.z = v.z;
         SetColumn(&mtx, 3, pos);
         pPhysics->mMtx = mtx;
         mIsBallCaught = false;
@@ -841,6 +829,8 @@ bool RPBsbFielder::IsError(f32 scale) {
 }
 
 f32 RPBsbFielder::GetErrorRatio() {
+    static f32 sErrorBallSpeed = 3.0f;
+
     RPUtlVec3 vel = mpBall->mpPhysics->GetVel();
     f32 speed = Clamp(nw4r::math::VEC3Len(&vel) / sErrorBallSpeed, 0.0f, 1.0f);
     f32 dist = Clamp(mGloveDist / mGloveDistMax, 0.0f, 1.0f);
@@ -848,6 +838,11 @@ f32 RPBsbFielder::GetErrorRatio() {
 }
 
 void RPBsbFielder::BounceBall() {
+    //! Column of the glove matrix that points out of the glove
+    static int sGloveNormal = 2;
+    static f32 sBounceSide = 0.5f;
+    static f32 sBounceSpeed = 0.8f;
+
     RPUtlVec3 normal = RPUtlMath::GetColumn(mGloveMtx, sGloveNormal);
     if (mIsLeftHanded) {
         normal *= -1.0f;
@@ -891,6 +886,13 @@ void RPBsbFielder::BounceBall() {
 
     pPhysics->mVel = vel;
     pPhysics->SetSpin(normal, 1.0f);
+}
+
+static inline f32 CalcMoveRatio(const RPUtlVec3& rMove) {
+    static f32 sMoveScale = 0.5f;
+
+    f32 ratio = nw4r::math::VEC3Len(&rMove);
+    return Clamp(ratio * sMoveScale, 0.0f, 1.0f);
 }
 
 void RPBsbFielder::CalcTurn(f32 step) {
@@ -938,6 +940,8 @@ void RPBsbFielder::CalcTurn(f32 step) {
 }
 
 void RPBsbFielder::VF_0x3C() {
+    static f32 sLookRatio = 1.0f;
+
     RPUtlVec3 target(0.0f, 0.0f, 0.0f);
     RPUtlVec3 pos = GetPos();
     RPUtlVec3 front = unkDC - pos;
@@ -1045,6 +1049,8 @@ void RPBsbFielder::GetGloveBaseMtx(nw4r::math::MTX34* pOut) {
 }
 
 void RPBsbFielder::CalcGloveMtx(f32 step) {
+    static f32 sGloveSpeed = 0.1f;
+
     mGloveRatio += sGloveSpeed * step;
     if (mGloveRatio > 1.0f) {
         mGloveRatio = 1.0f;
@@ -1080,7 +1086,7 @@ void RPBsbFielder::CalcGloveMtx(f32 step) {
     mGloveMtx._23 += mGlovePush.z;
 }
 
-RPUtlVec3 RPBsbFielder::GetBallOffset() const {
+RPUtlVec3 RPBsbFielder::GetBallOffset() {
     RPUtlVec3 offset;
     offset = sBallOffset;
     if (mIsLeftHanded) {
@@ -1092,6 +1098,12 @@ RPUtlVec3 RPBsbFielder::GetBallOffset() const {
 
 void RPBsbFielder::CalcGloveDir(const RPUtlVec3& rDir,
                                 nw4r::math::MTX34* pOut) {
+    static f32 sGloveSideMax = 0.8f;
+    static f32 sGloveFrontMin = 0.3f;
+    static f32 sGloveFrontMax = -0.2f;
+    static f32 sGlovePushMin = 1.0f;
+    static f32 sGlovePushMax = 4.0f;
+
     RPUtlVec3 axisX;
     axisX = rDir;
     if (!IsZero(axisX)) {
@@ -1113,27 +1125,31 @@ void RPBsbFielder::CalcGloveDir(const RPUtlVec3& rDir,
         nw4r::math::VEC3Normalize(&side, &side);
         axisX = side * sGloveSideMax;
         f32 len = nw4r::math::FSqrt(1.0f - sGloveSideMax * sGloveSideMax);
-        axisX.z = len * (z > 0.0f ? 1.0f : -1.0f);
+        f32 sign = z > 0.0f ? 1.0f : -1.0f;
+        axisX.z = sign * len;
     }
 
     RPUtlVec3 axisZ(0.0f, 0.0f, 1.0f);
     RPUtlVec3 axisY;
     nw4r::math::VEC3Cross(&axisY, &axisZ, &axisX);
     nw4r::math::VEC3Cross(&axisZ, &axisX, &axisY);
-    f32 min = sGloveFrontMin;
-    f32 range = sGloveFrontMax - min;
     SetColumn(pOut, 0, axisX);
     SetColumn(pOut, 1, axisY);
     SetColumn(pOut, 2, axisZ);
 
-    f32 ratio = Clamp((axisX.z - min) / range, 0.0f, 1.0f);
-    RPUtlVec3 trans(0.0f, 0.0f,
-                    sGlovePushMin + ratio * (sGlovePushMax - sGlovePushMin));
+    f32 ratio = Clamp((axisX.z - sGloveFrontMin) / (sGloveFrontMax - sGloveFrontMin), 0.0f, 1.0f);
+    RPUtlVec3 trans;
+    trans.x = 0.0f;
+    trans.y = 0.0f;
+    trans.z = sGlovePushMin + ratio * (sGlovePushMax - sGlovePushMin);
     SetColumn(pOut, 3, trans);
 }
 
 void RPBsbFielder::CalcGloveToBall(const nw4r::math::MTX34& rBase,
                                    const RPUtlVec3& rOffset) {
+    static f32 sGloveSize = 2.7f;
+    static f32 sGloveFrontLimit = 2.0f;
+
     RPUtlVec3 ballPos = mpBall->mpPhysics->GetPos();
     nw4r::math::MTX34 inv;
     RPUtlMath::Inverse(&inv, rBase);
