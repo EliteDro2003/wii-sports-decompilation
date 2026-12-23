@@ -4,22 +4,38 @@
 
 // The functions are written in reverse address order (-inline deferred).
 
-RPSportsScore::RPSportsScore() : mSport(5), mMode(3), mGame(3), mRank(0), mUnk20(0) {
+RPSportsScore::RPSportsScore() {
+    mSport.value = 5;
+    mMode.value = 3;
+    mGame.value = 3;
+    mRank = 0;
+    mUnk20 = 0;
+
     for (int i = 0; i < VALUE_NUM; i++) {
         mValues[i] = 0;
     }
 }
 
-RPSportsScore::RPSportsScore(s32 value0)
-    : mSport(5), mMode(3), mGame(3), mRank(0), mUnk20(0) {
+RPSportsScore::RPSportsScore(s32 value0) {
+    mSport.value = 5;
+    mMode.value = 3;
+    mGame.value = 3;
+    mRank = 0;
+    mUnk20 = 0;
+
     for (int i = 0; i < VALUE_NUM; i++) {
         mValues[i] = 0;
     }
     mValues[0] = value0;
 }
 
-RPSportsScore::RPSportsScore(s32 value0, s32 value1)
-    : mSport(5), mMode(3), mGame(3), mRank(0), mUnk20(0) {
+RPSportsScore::RPSportsScore(s32 value0, s32 value1) {
+    mSport.value = 5;
+    mMode.value = 3;
+    mGame.value = 3;
+    mRank = 0;
+    mUnk20 = 0;
+
     for (int i = 0; i < VALUE_NUM; i++) {
         mValues[i] = 0;
     }
@@ -42,7 +58,7 @@ bool RPSportsScore::GetString(int idx, wchar_t* pBuffer, u32 maxLen,
     s32 value = mValues[idx];
     bool singular;
 
-    if (mSport == 2 && mMode == 0 && mGame == 1) {
+    if (mSport.value == 2 && mMode.value == 0 && mGame.value == 1) {
         f32 dist = value * 0.01f;
 
         RPSysProjectLocal* pLocal = RPSysProjectLocal::GetInstance();
@@ -74,25 +90,16 @@ bool RPSportsScore::GetString(int idx, wchar_t* pBuffer, u32 maxLen,
     return singular;
 }
 
-// NOTE: Only one extra store is left: ours also writes the vtable of the copy.
-// The original keeps the overwritten sport, mode and game of the new score but
-// has no vtable store. A nested struct for these three gives an exact match
-// here, but it breaks Sort and RPSportsMedalScoreData::GetScore. With its own
-// operator= it matches Sort, but the vtable store comes back. Also tried: no
-// reference, GetValue, a copy constructor and an inline destructor. Also inline
-// setters for the three values, an interface base class, an enum for the sport
-// and structs for the values or the rank.
 bool RPSportsScore::Compare(const RPSportsScore& rOld,
                             const RPSportsScore& rNew, RPSportsScore* pBest) {
     bool update = false;
 
-    RPSportsScore copy = rNew;
-    RPSportsScore& tmp = copy;
+    RPSportsScore tmp = rNew;
     tmp.mSport = rOld.mSport;
     tmp.mMode = rOld.mMode;
     tmp.mGame = rOld.mGame;
 
-    switch (tmp.mSport) {
+    switch (tmp.mSport.value) {
     case 1:
     case 3:
     case 4:
@@ -101,7 +108,7 @@ bool RPSportsScore::Compare(const RPSportsScore& rOld,
         }
         break;
     case 0:
-        if (tmp.mMode == 0 && tmp.mGame == 0) {
+        if (tmp.mMode.value == 0 && tmp.mGame.value == 0) {
             if (rOld.mValues[0] < tmp.mValues[0]) {
                 update = true;
             } else if (rOld.mValues[0] == tmp.mValues[0] &&
@@ -113,11 +120,11 @@ bool RPSportsScore::Compare(const RPSportsScore& rOld,
         }
         break;
     case 2:
-        if (tmp.mMode == 2 || (tmp.mMode == 0 && tmp.mGame == 1)) {
+        if (tmp.mMode.value == 2 || (tmp.mMode.value == 0 && tmp.mGame.value == 1)) {
             if (rOld.mValues[0] > tmp.mValues[0]) {
                 update = true;
             }
-        } else if (tmp.mMode == 0 && rOld.mGame == 0) {
+        } else if (tmp.mMode.value == 0 && rOld.mGame.value == 0) {
             if (rOld.mValues[0] < tmp.mValues[0]) {
                 update = true;
             } else if (rOld.mValues[0] == tmp.mValues[0] &&

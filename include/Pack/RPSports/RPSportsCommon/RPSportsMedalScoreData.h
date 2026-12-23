@@ -51,9 +51,9 @@ public:
         mScores[EMedal_Platinum] = rPlatinum;
 
         for (int i = EMedal_Bronze; i < EMedal_Max; i++) {
-            mScores[i].mSport = mSport;
-            mScores[i].mMode = 0;
-            mScores[i].mGame = mGame;
+            mScores[i].mSport.value = mSport;
+            mScores[i].mMode.value = 0;
+            mScores[i].mGame.value = mGame;
         }
     }
 

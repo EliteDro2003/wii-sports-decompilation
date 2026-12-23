@@ -402,9 +402,9 @@ RPSportsPlayer::GetBestScore(const RPSportsPlayerData* pData) {
     int game = GetGame();
 
     RPSportsScore score;
-    score.mSport = mSport;
-    score.mMode = 0;
-    score.mGame = game;
+    score.mSport.value = mSport;
+    score.mMode.value = 0;
+    score.mGame.value = game;
 
     switch (mSport) {
     case 0:
