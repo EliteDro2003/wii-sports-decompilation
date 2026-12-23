@@ -1852,7 +1852,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxPunch.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxMittPattern.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMtxBlendParts.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxLeg.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxLeg.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxPosture.cpp",
                    extra_cflags=["-inline deferred"]),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxWeave.cpp"),
