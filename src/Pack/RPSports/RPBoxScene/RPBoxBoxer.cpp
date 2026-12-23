@@ -3187,8 +3187,11 @@ inline void ClampUnit(f32* pValue) {
 
 // TODO: Only registers differ in the start of the punch: isFree, the flags, the
 // side of the combination and the two sides that are compared. The getters for
-// the side and the near ratio are needed. About 190 forms tried, also with parts
-// of it as inline members, and two searches with match.py permute.
+// the side and the near ratio are needed. About 220 forms tried, also with parts
+// of it as inline members, and four searches with match.py permute. The place
+// where isFree is declared, a copy of it through a u32 and a local pointer to the
+// combination change nothing. Only a second assignment to isFree puts it in r3,
+// but that adds two instructions.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
