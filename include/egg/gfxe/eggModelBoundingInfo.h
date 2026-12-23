@@ -16,9 +16,11 @@ class ModelBoundingInfo {
 public:
     enum BoundFlag {
         cBoundFlag_AABB = 1 << 0,
-        cBoundFlag_AABBSet = 1 << 1,
         cBoundFlag_Sphere = 1 << 2,
-        cBoundFlag_SphereSet = 1 << 3,
+
+        // The set flags include the flag of the shape itself
+        cBoundFlag_AABBSet = 1 << 1 | cBoundFlag_AABB,
+        cBoundFlag_SphereSet = 1 << 3 | cBoundFlag_Sphere,
     };
 
     struct SphereShape {
@@ -61,31 +63,8 @@ public:
     }
 
 private:
-    template <typename TShape>
-    TData<TShape>* createShape(bool shapeSet) DECOMP_DONT_INLINE {
-#line 150
-        TData<TShape>* pData = new TData<TShape>();
-        EGG_ASSERT(pData);
-
-        pData->m_pShapeSet = NULL;
-
-        if (shapeSet) {
-#line 157
-            pData->m_pShapeSet = new TShape[m_pMdl->getNumShape()];
-            EGG_ASSERT(pData->m_pShapeSet);
-        }
-
-        return pData;
-    }
-
-    template <typename TShape>
-    void deleteShape(TData<TShape>* pData) DECOMP_DONT_INLINE {
-        if (pData->m_pShapeSet != NULL) {
-            delete[] pData->m_pShapeSet;
-        }
-
-        delete pData;
-    }
+    template <typename TShape> TData<TShape>* createShape(bool shapeSet);
+    template <typename TShape> void deleteShape(TData<TShape>* pData);
 
     void setSphere(SphereShape* pSphere, const nw4r::math::VEC3& rMin,
                    const nw4r::math::VEC3& rMax) {
@@ -126,7 +105,37 @@ private:
             pAABB->m_shape.max.z = rMax.z;
         }
     }
+
+    static void rotateAABB(AABBShape* pOut, const AABBShape& rBox,
+                           nw4r::math::VEC3* const* ppBases);
 };
+
+template <typename TShape>
+ModelBoundingInfo::TData<TShape>*
+ModelBoundingInfo::createShape(bool shapeSet) {
+#line 150
+    TData<TShape>* pData = new TData<TShape>();
+    EGG_ASSERT(pData);
+
+    pData->m_pShapeSet = NULL;
+
+    if (shapeSet) {
+#line 157
+        pData->m_pShapeSet = new TShape[m_pMdl->getNumShape()];
+        EGG_ASSERT(pData->m_pShapeSet);
+    }
+
+    return pData;
+}
+
+template <typename TShape>
+void ModelBoundingInfo::deleteShape(TData<TShape>* pData) {
+    if (pData->m_pShapeSet != NULL) {
+        delete[] pData->m_pShapeSet;
+    }
+
+    delete pData;
+}
 
 } // namespace EGG
 
