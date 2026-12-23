@@ -133,6 +133,9 @@ public:
     RPGrpScreen* GetMainScreen() const {
         return mpMainScreen;
     }
+    RPGrpScreen* GetSmallScreen() const {
+        return mpSmallScreen;
+    }
 
 private:
     virtual ~RPGolDrawManager(); // at 0x8

@@ -111,9 +111,9 @@ void RPGolModel::UpdateMtx() {
     mpModel->SetBaseScale(mScale);
 }
 
-void RPGolModel::CalcBillboard() {
+void RPGolModel::CalcBillboard(const RPGolDir& rDir) {
     RPGolVec2 xz;
-    RPGolMath::GetXZ(&xz, mDir.y);
+    RPGolMath::GetXZ(&xz, rDir.z);
     RPGolMath::Normalize(&xz);
 
     struct {

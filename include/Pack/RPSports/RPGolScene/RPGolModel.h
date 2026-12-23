@@ -75,9 +75,9 @@ public:
     void Calc();
 
     /**
-     * @brief Makes the billboard matrix face the direction of this model
+     * @brief Makes the billboard matrix face against a direction
      */
-    void CalcBillboard();
+    static void CalcBillboard(const RPGolDir& rDir);
     /**
      * @brief Gives the billboard matrix, the position and the scale to the
      * model

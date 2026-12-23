@@ -62,6 +62,20 @@ public:
         sUnk2 = step > 1e-22f ? 1.0f / sFrameStep : 1e22f;
     }
 
+    /**
+     * @brief Gets the length of one simulation step, in frames
+     */
+    static f32 GetStep() {
+        return sUnk1 * sFrameStep;
+    }
+
+    /**
+     * @brief Adds a model to draw in this frame
+     */
+    static void AddModel(RPGrpModel* pModel) {
+        spInstance->mpModels[spInstance->mModelNum++] = pModel;
+    }
+
 private:
     static s32 sUnk0;
     static f32 sUnk1;

@@ -28,7 +28,7 @@ public:
      *
      * @param pName Joint name
      */
-    int GetJointIndex(const char* pName) const;
+    int GetJointIndex(const char* pName);
 
     /**
      * @brief Updates the frame
@@ -55,6 +55,10 @@ public:
     void StartAuto(u16 idx, f32 blend, f32 frame);
 
     bool IsFinished() const;
+
+    void SetRate(f32 rate) {
+        mRate = rate;
+    }
 
 public:
     RPGrpModel* mpModel;  // at 0x4

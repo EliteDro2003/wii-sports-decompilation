@@ -36,10 +36,9 @@ public:
      */
     static int RandI(int max);
 
-    static void GetColumn(nw4r::math::VEC3* pOut,
-                          const nw4r::math::MTX34& rMtx, int col);
-    static void MultVec(nw4r::math::VEC3* pOut, const nw4r::math::MTX34& rMtx,
-                        const nw4r::math::VEC3& rVec);
+    static RPUtlVec3 GetColumn(const nw4r::math::MTX34& rMtx, int col);
+    static RPUtlVec3 MultVec(const nw4r::math::MTX34& rMtx,
+                             const nw4r::math::VEC3& rVec);
 
     /**
      * @brief Limits one component of a unit vector, keeping it unit length

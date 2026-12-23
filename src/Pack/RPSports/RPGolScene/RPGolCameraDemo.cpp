@@ -1,0 +1,41 @@
+#include <Pack/RPSports/RPGolScene/RPGolCameraDemo.h>
+
+#include <Pack/RPGraphics/RPGrpCamera.h>
+#include <Pack/RPSports/RPGolScene/RPGolDrawManager.h>
+#include <Pack/RPSports/RPGolScene/RPGolFieldManager.h>
+
+RPGolCameraDemo::~RPGolCameraDemo() {}
+
+RPGolCameraDemo::RPGolCameraDemo() : mScn(NULL) {
+    mType = EType_Demo;
+    mEndFrame = 0;
+}
+
+void RPGolCameraDemo::Start() {
+    mFrame = 0;
+    Calc();
+
+    RPGolDrawManager::GetInstance()->ResetAlpha();
+    RPGolFieldManager::GetInstance()->fn_80292678(this);
+    RPGolFieldManager::GetInstance()->DisableShadow();
+}
+
+void RPGolCameraDemo::SetAnim(RPGrpHandle handle, const char* pName, int end) {
+    mEndFrame = end;
+
+    const nw4r::g3d::ResFile file =
+        RPGrpModelResManager::GetCurrent()
+            ->GetData<RPGrpModelResManager::Type_ResFile>(handle);
+    mScn = file.GetResAnmScn(pName);
+}
+
+void RPGolCameraDemo::StartFrom(const RPGolCameraBase* /* pCamera */) {
+    Start();
+}
+
+void RPGolCameraDemo::Calc() {
+    if (mFrame < mEndFrame) {
+        mpCamera->LoadScnCameraMatrix(mScn, 0, mFrame++);
+        mView.SetMtx(mpCamera->GetWorldMtx());
+    }
+}
