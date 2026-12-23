@@ -222,7 +222,7 @@ void DrawBillboardStrategy::DrawYBillboard(const DrawInfo& rInfo,
 
     f32 vz = 0.0f;
 
-    f32 rc, rs;
+    f32 rs, rc;
     f32 mag;
 
     mag =
@@ -285,11 +285,11 @@ inline void DrawBillboardStrategy::DispParticle_YBillboard(
 
     math::VEC3Transform(&pos, &rViewMtx, &pParticle->mParameter.mPosition);
 
-    f32 px = rPivot.x;
-    f32 py = rPivot.y;
-
     f32 vy_rs = vy * rs;
     f32 vy_rc = vy * rc;
+
+    f32 px = rPivot.x;
+    f32 py = rPivot.y;
 
     if (rot.z != 0.0f) {
         f32 sr, cr;
@@ -450,8 +450,8 @@ inline void DrawBillboardStrategy::DispParticle_Directional(
     f32 exp0 = px - sx * px;
     f32 exp1 = sy * (stretch + py - 1.0f) - py;
 
-    p0.x = pos.x + (vx_rc * exp0 + vy_rs * exp1);
     p0.y = pos.y + (vx_rs * exp0 - vy_rc * exp1);
+    p0.x = pos.x + (vx_rc * exp0 + vy_rs * exp1);
     p0.z = pos.z;
 
     f32 vx_rc_sx = vx_rc * sx;
