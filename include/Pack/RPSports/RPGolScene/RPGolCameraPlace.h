@@ -38,21 +38,27 @@ public:
 
 private:
     /**
-     * @brief Finds a place for the camera next to the landing position
+     * @brief Finds the place of the camera next to the end of the shot
      *
-     * @param[out] pOut Position of the camera
-     * @param rLandPos Position where the ball lands
-     * @param rEndPos Position where the ball stops
-     * @param danger Whether the ball ends in the water, in a bunker or outside
+     * @param rLandPos Point where the ball lands
+     * @param rEndPos Point where the ball stops
+     * @param danger Whether the ball ends in water, in a bunker or out of
+     * bounds
      */
-    static void FindPlace(RPGolVec3* pOut, const RPGolVec3& rLandPos,
-                          const RPGolVec3& rEndPos, BOOL danger);
+    static RPGolVec3 FindPlace(const RPGolVec3& rLandPos,
+                               const RPGolVec3& rEndPos, BOOL danger);
+    static RPGolVec3 GetMiddle(const RPGolVec3& rA, const RPGolVec3& rB);
 
+    // NOTE: These have no symbols, because they are inlined everywhere
+    void GetTarget(RPGolVec3* pOut, f32 rate);
     /**
-     * @brief Gets how close the ball is to the pin (0-1)
+     * @brief Gets how near the ball is to the pin (0-1)
      */
     f32 GetNearRate() const;
-    void GetTarget(RPGolVec3* pOut);
+    /**
+     * @brief Gets how fast the camera turns to the pin
+     */
+    static f32 GetPinRate(int frame);
 
     RPGolVec3 mStartBallPos;  // at 0x48
     RPGolVec3 mTarget;        // at 0x54
