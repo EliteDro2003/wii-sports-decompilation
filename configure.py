@@ -1543,7 +1543,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsRimoconEntryMgr.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytPlayerSelect.cpp"),
             Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsPlayerSelectMgr.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPSportsCommon/RPSportsNunchukCheckScene.cpp"),
+            Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsNunchukCheckScene.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPTMenuBgModel.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsLytHandSelect.cpp"),
             Object(Matching, "Pack/RPSports/RPSportsCommon/RPSportsPTUtility.cpp"),
