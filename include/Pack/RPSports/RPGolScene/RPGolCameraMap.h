@@ -42,6 +42,20 @@ public:
      */
     BOOL IsStarted() const;
 
+    // NOTE: Names are guesses (RPGolFieldManager)
+    bool IsZoom() const {
+        return mIsZoom;
+    }
+    f32 GetZoomRate() const {
+        return mZoomRate;
+    }
+    f32 GetHoleScale() const {
+        return mHoleScale;
+    }
+    f32 GetBallScale() const {
+        return mBallScale;
+    }
+
 private:
     //! Frames before the zoom
     enum { WAIT_FRAME = 40 };

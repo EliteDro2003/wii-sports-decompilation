@@ -80,7 +80,7 @@ void RPGolModel::SetPlacement(Placement* pPlacement) {
     SetPlacementImpl(pPlacement);
 }
 
-void RPGolModel::SetModel(RPGrpModel* pModel) {
+void RPGolModel::SetModel(RPGrpModel* pModel, const char* /* pName */) {
     mpModel = pModel;
 }
 

@@ -22,7 +22,7 @@ namespace EGG
     struct IDrawGX;
     struct IScnProc;
     struct IScnProcModel;
-    struct LightObj;
+    class LightObject;
     struct LightManager;
     struct LightTexture;
     struct LightTextureManager;

@@ -15,6 +15,18 @@
 class RPGolSystemSound : public TRPSndActor2D<5, 5> {
 public:
     RPGolSystemSound() : TRPSndActor2D<5, 5>(1) {}
+
+    /**
+     * @brief Holds the sound with ID 0x67
+     *
+     * @param var0 Value of the first sequence variable
+     * @param var1 Value of the second sequence variable
+     */
+    void HoldSeq(int var0, int var1);
+    /**
+     * @brief Starts a sound in a free handle
+     */
+    void Start(u32 id);
 };
 
 //! @}
