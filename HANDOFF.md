@@ -9,8 +9,8 @@ _Last updated: 2026-12-23_
 
 Written on 2026-12-23, while agents were still running. Start here.
 
-- **State.** `master` is built and checked: 97.18% matched, 89.64% linked, hash OK. The day started at 71.66% and 55.71%.
-- **Pushed.** Only up to `f6d9bc98` (95.70% and 82.99%). Everything later is local, on the main account. The owner decides about each push.
+- **State.** `master` is built and checked: 97.24% matched, 89.80% linked, hash OK. The day started at 71.66% and 55.71%.
+- **Pushed.** `origin/master` has everything that is described here. The owner decides about each push.
 - **What is left is small and hard.** About 50 functions, nearly all with the right instructions and other registers or another order. [ROADMAP.md](ROADMAP.md) lists them by what a match links. `.sync/notes.md` has the best score and the leads of each one: read them first, thousands of forms are already tried.
 - **Branches of running agents** are named `t2/<name>` and are only on this machine. Look at `git worktree list` and `git status` in each worktree before you remove anything.
 - **Unattended search:** `tools/permute_batch.py` runs in `.sync/bsbjdg`. Read the results with `--results`. A match from it must be turned into natural code before it is committed.
@@ -91,7 +91,7 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-23: 97.18% matched overall, 89.64% fully linked (1,145 of 1,181 units, 14,069 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-23: 97.24% matched overall, 89.80% fully linked (1,146 of 1,181 units, 14,071 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Progress | Size |
 | --- | --- | --- |
@@ -108,17 +108,17 @@ Local build on 2026-12-23: 97.18% matched overall, 89.64% fully linked (1,145 of
 | RP Sports Common | 98.34% matched, 85.53% linked (1,189/1,193 functions, 74/78 units) | 286 KB |
 | Tennis | 98.57% matched, 91.22% linked (1,042/1,045 functions, 72/75 units) | 231 KB |
 | Baseball | 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) | 255 KB |
-| Golf | 97.42% matched, 85.35% linked (990/994 functions, 69/72 units) | 230 KB |
-| Boxing | 93.92% matched, 67.00% linked (875/884 functions, 41/46 units) | 301 KB |
+| Golf | 97.97% matched, 87.60% linked (991/994 functions, 70/72 units) | 230 KB |
+| Boxing | 94.16% matched, 67.00% linked (876/884 functions, 41/46 units) | 301 KB |
 | Bowling | 92.56% matched, 87.70% linked (621/628 functions, 46/52 units) | 264 KB |
 
 ### What is left
 
-Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 50 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
+Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 48 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
 
 - **Tennis:** `RPTnsTarget` 28/28, `RPTnsPole` 23/24, `RPTnsMiiManager` 17/19
-- **Golf:** `RPGolCameraPlace` 9/10, `RPGolKCol` 36/37, `RPGolPlayer` 60/62
-- **Boxing:** `RPBoxCameraNormal` 9/10, `RPBoxLifeRing` 18/19, `RPBoxPosition` 15/16, `RPBoxCtrlCpu` 22/24, `RPBoxBoxer` 155/158
+- **Golf:** `RPGolKCol` 36/37, `RPGolPlayer` 60/62
+- **Boxing:** `RPBoxCameraNormal` 9/10, `RPBoxLifeRing` 18/19, `RPBoxPosition` 15/16, `RPBoxBoxer` 156/158, `RPBoxCtrlCpu` 22/24
 - **Bowling:** `RPBowBallModel` 5/6, `RPBowCtrl` 9/10, `RPBowField` 5/6, `RPBowKCol` 4/5, `RPBowLytCountNagitaoshi` 4/5, `RPBowObjManager` 15/17
 - **Sports Common:** `RPSportsLytBwgGlfScorecard` 9/10, `RPSportsPlayer` 49/50, `RPSportsPlayerSelectMgr` 25/26, `RPSportsWipeText3D` 73/74
 - **RP Utility:** `RPUtlRigid` 12/13
@@ -264,13 +264,13 @@ These match, but a person should look at them. None is urgent.
 
 Accepted by the owner, but guesses. Each has a line that does nothing and is needed for the match:
 
-- `RPSportsPhysicalGraph::MergeMonths` (a zero store), `RPBoxField::Rope::Calc` (a second clear of the last force), `RPBowScene::OnReset` (a store that is overwritten at once).
+- `RPSportsPhysicalGraph::MergeMonths` (a zero store), `RPBoxField::Rope::Calc` (a second clear of the last force), `RPBowScene::OnReset` (a store that is overwritten at once), `RPGolCameraPlace::Start` (two copies of a pointer in `IsEndDangerAttr`).
 
 Added later on 2026-12-23:
 
 - `RPSportsStrapArchive.cpp`: the file name is a guess. Its data comes from the owner's disc at build time.
 - `RPBowCamera`: `SWING(i)` casts the curves to const, one angle is used only for the cosine, and only two of four blends use the `Lerp` inline. The curve sizes are arrays with one element. The unit uses the Boxing compiler flags.
-- `RPBoxBoxer`: the helpers `ApproachValue` and `GetStepRate`. A similar line just above does not match through them. `GetSideFlag` is a guessed name.
+- `RPBoxBoxer`: the helpers `ApproachValue` and `GetStepRate`. A similar line just above does not match through them. `GetSideFlag` and `GetCollider` are guessed names.
 - `fn_801C38B8`: x comes before the text. The order of the other parameters is a guess.
 - `RPBoxGlove`: `RPBoxGloveStripped` stands for a stripped function. `EHitStrength`, `EKind` and `GetKind` are guessed names.
 - `RPBoxMain::CalcMatch` has an unused `GetSound()` call. `RPBoxPosition::CalcMove` and `RPBoxCameraNormal::CalcFollow` have odd locals and do not match yet.
@@ -349,7 +349,6 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 
 ## Open decisions
 
-- [ ] May `RPGolCameraPlace::Start` use two chained copies of the ball pointer? It matches only that way and links 5.3 KB.
 - [ ] Is there a general rule for lines that do nothing but are needed for a match? So far the owner decides each case.
 - [ ] May a unit be marked `Matching` with `#pragma inline_max_size(N)`? In six Tennis units the original calls the object pool helpers, and our build inlines them. The pragma fixes that, but no value fits every unit: 256 breaks `RPTnsBallManager`, `RPTnsTarget` needs 276 to 416, and `RPTnsWall` was only right at 256. So it copies the effect without explaining the cause. `RPTnsPole`, `RPTnsTarget` and `RPTnsWall` use it for now, are not linked, and have a note in the source.
 - [x] Which disc revision does the owner have? US Rev 1, confirmed by header and hash on 2026-12-16.
@@ -361,10 +360,10 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 Newest first. One entry per working session: what changed, what's next.
 
 - **2026-12-23 (after the push: the last functions)**
-  - Matched code went from 95.70% to 97.18%, linked code from 82.99% to 89.64%, functions from 14,030 to 14,069 of 14,120. Every merge passed the hash check and no function was lost.
+  - Matched code went from 95.70% to 97.24%, linked code from 82.99% to 89.80%, functions from 14,030 to 14,071 of 14,120. Every merge passed the hash check and no function was lost.
   - A review of the workflow at 96.60% led to short rounds of one or two functions with a lead, the scripts in `tools/workflow/`, a guide sorted by symptom, and new tools: `match.py triage`, `match.py permute`, `tools/permute_batch.py`, `tools/endgame.py` and `tools/compiler_sweep.py`.
   - No other compiler version or flag helps the library units that are left.
-  - The owner accepted three lines that do nothing (see To review).
+  - The owner accepted four forms that do nothing (see To review).
   - Nothing was run in the game. Next: see Where I left off.
 
 - **2026-12-23 (parallel agents: sports, engine and libraries)**

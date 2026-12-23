@@ -98,8 +98,8 @@ Bowling comes first because it was furthest along when this fork started.
   - [ ] Finish the remaining units (listed in HANDOFF.md)
   - Now: 98.57% matched, 91.22% linked (1,042/1,045 functions, 72/75 units) (2026-12-23)
 - [ ] Baseball: 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) (2026-12-23)
-- [ ] Golf: 97.42% matched, 85.35% linked (990/994 functions, 69/72 units) (2026-12-23)
-- [ ] Boxing: 93.92% matched, 67.00% linked (875/884 functions, 41/46 units) (2026-12-23)
+- [ ] Golf: 97.97% matched, 87.60% linked (991/994 functions, 70/72 units) (2026-12-23)
+- [ ] Boxing: 94.16% matched, 67.00% linked (876/884 functions, 41/46 units) (2026-12-23)
 - [ ] Training modes, menus, Mii channel data, saves
 - [ ] Keep the project bring-your-own-disc: never commit game code or assets
 
@@ -116,12 +116,12 @@ Not part of the original order, but needed for a complete match.
 <!-- endgame:start (written by tools/endgame.py) -->
 ## Endgame: what is left
 
-36 units do not link yet, and 50 of their functions do not match (2026-12-23). What differs in them: registers only 24, order only 20, other instructions 2, size differs 4. The units where one match links the most code come first. For the number of lines that differ in each function, run `python tools/match.py triage`.
+35 units do not link yet, and 48 of their functions do not match (2026-12-23). What differs in them: registers only 22, order only 20, other instructions 2, size differs 4. The units where one match links the most code come first. For the number of lines that differ in each function, run `python tools/match.py triage`.
 
 | Unit | Code | Open functions |
 | --- | ---: | --- |
+| `Pack/RPSports/RPBoxScene/RPBoxBoxer` | 60,672 | `Calc__Q210RPBoxBoxer3ArmFv` (registers only)<br>`Calc__Q210RPBoxBoxer8BlendMgrFv` (registers only) |
 | `revolution/WPAD/WPAD` | 30,284 | `WPADiRetrieveChannel` (registers only) |
-| `Pack/RPSports/RPBoxScene/RPBoxBoxer` | 60,672 | `Calc__Q210RPBoxBoxer3ArmFv` (registers only)<br>`Calc__Q210RPBoxBoxer8BlendMgrFv` (registers only)<br>`CollideBoxer__10RPBoxBoxerFP10RPBoxBoxeri` (registers only) |
 | `Pack/RPSports/RPSportsCommon/RPSportsWipeText3D` | 19,700 | `Calc__19RPSportsText3DScoreFv` (registers only) |
 | `Pack/RPSports/RPGolScene/RPGolKCol` | 13,920 | `VisitColumn__9RPGolKColFPUcUlUlUlUl` (registers only) |
 | `Pack/RPSports/RPSportsCommon/RPSportsPlayerSelectMgr` | 13,064 | `PlaceMiis__23RPSportsPlayerSelectMgrFi` (registers only) |
@@ -136,7 +136,6 @@ Not part of the original order, but needed for a complete match.
 | `nw4r/ef/ef_animcurve` | 18,308 | `AnimCurveExecuteU8__Q24nw4r2efFPUcPUcUlUsUl` (order only)<br>`AnimCurveExecuteRotate__Q24nw4r2efFPUcPfUlUsUl` (order only)<br>`AnimCurveExecuteF32__Q24nw4r2efFPUcPfUlUsUl` (order only) |
 | `Pack/RPSports/RPTnsScene/RPTnsPole` | 5,708 | `CollideBall__9RPTnsPoleFP9RPTnsBalli` (registers only) |
 | `Pack/RPSports/RPSportsCommon/RPSportsPlayer` | 5,624 | `SetTrainingMedal__14RPSportsPlayerFUcii` (registers only) |
-| `Pack/RPSports/RPGolScene/RPGolCameraPlace` | 5,304 | `Start__16RPGolCameraPlaceFv` (registers only) |
 | `MSL/strtold` | 5,240 | `__strtold` (size differs) |
 | `Pack/RPSports/RPBowScene/RPBowKCol` | 5,072 | `fn_803349E0` (registers only) |
 | `Pack/RPGraphics/RPGrpModelRfl` | 4,428 | `DrawGX__13RPGrpModelRflFPC12RFLCharModelUlUl8_GXColorbb` (order only) |
