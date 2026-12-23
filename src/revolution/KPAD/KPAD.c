@@ -1215,7 +1215,7 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
     u32 count;
     u32 devType;
     u32 hold, coreHold, clHold;
-    u32 last;
+    u32 last, changed;
 
     enabled = OSDisableInterrupts();
     if (pWork->readBusy) {
@@ -1352,15 +1352,19 @@ s32 KPADRead(s32 chan, KPADStatus* pSamples, s32 numSamples) {
 
     last = pWork->status.hold & KPAD_BUTTON_MASK;
     pWork->status.hold = (hold & (KPAD_BUTTON_MASK & ~KPAD_BUTTON_FS_MASK)) |
-                         (coreHold & KPAD_BUTTON_FS_MASK);
-    pWork->status.trig = (pWork->status.hold ^ last) & pWork->status.hold;
-    pWork->status.release = (pWork->status.hold ^ last) & last;
+           (coreHold & KPAD_BUTTON_FS_MASK);
+    pWork->status.trig = pWork->status.hold ^ last;
+    pWork->status.release = pWork->status.trig;
+    pWork->status.trig &= pWork->status.hold;
+    pWork->status.release &= last;
 
     if (devType == WPAD_DEV_CLASSIC) {
         last = pWork->status.ex_status.cl.hold & KPAD_BUTTON_MASK;
         pWork->status.ex_status.cl.hold = clHold & KPAD_BUTTON_MASK;
-        pWork->status.ex_status.cl.trig = (pWork->status.ex_status.cl.hold ^ last) & pWork->status.ex_status.cl.hold;
-        pWork->status.ex_status.cl.release = (pWork->status.ex_status.cl.hold ^ last) & last;
+        pWork->status.ex_status.cl.trig = pWork->status.ex_status.cl.hold ^ last;
+        pWork->status.ex_status.cl.release = pWork->status.ex_status.cl.trig;
+        pWork->status.ex_status.cl.trig &= pWork->status.ex_status.cl.hold;
+        pWork->status.ex_status.cl.release &= last;
     }
 
     calc_button_repeat(pWork, devType, ringCount);
