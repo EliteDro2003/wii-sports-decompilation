@@ -27,7 +27,6 @@ static f32 sLookSideMin = -0.2f;
 static f32 sLookSideMax = 0.4f;
 static f32 sLookFrontMin = 0.2f;
 static f32 sLookSpeed = 0.1f;
-static f32 sClipRadius = 20.0f;
 
 static inline void SetColumn(nw4r::math::MTX34* pMtx, int col,
                              const nw4r::math::VEC3& rVec) {
@@ -342,15 +341,12 @@ void RPBsbAvatar::CalcFace() {
     }
 }
 
-// TODO: One load is late: the original reads sClipRadius before it saves LR.
-// It matches when sClipRadius is const, but then the constant is in .sdata2.
-// Tried: locals, inline helpers with values and references, both orders of the
-// arguments, a named view, a struct, an array and a static member.
 void RPBsbAvatar::CalcView() {
-    f32 radius = sClipRadius;
+    static f32 sRadius = 20.0f;
+
     RPUtlVec3 pos(mMtx._03, mMtx._13, mMtx._23);
 
-    if (RPGrpRenderer::GetCurrentView()->Clip(pos, radius)) {
+    if (RPGrpRenderer::GetCurrentView()->Clip(pos, sRadius)) {
         mpKokeshi->GetHeadModel()->SetVisible(false);
         mpKokeshi->GetBodyModel()->SetVisible(false);
     } else {
