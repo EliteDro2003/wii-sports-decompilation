@@ -592,3 +592,17 @@ void RPBsbBall::CollideBall(RPBsbBall* pOther) {
         }
     }
 }
+
+// NOTE: The original has a function here that the linker stripped. Only its
+// constants and the size of its static variables are known. The name and the
+// body are guesses.
+void RPBsbBallStripped(RPUtlVec3* pVec) {
+    static nw4r::math::MTX34 sMtx[2];
+
+    pVec->x = 50.0f;
+    pVec->y = 1.0f;
+    pVec->z = 0.0f;
+    pVec[1].x = -1.0f;
+    pVec[1].y = 0.05f;
+    PSMTXConcat(sMtx[0], sMtx[1], sMtx[0]);
+}
