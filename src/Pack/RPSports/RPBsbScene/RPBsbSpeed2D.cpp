@@ -3,8 +3,6 @@
 
 #include <Pack/RPSystem.h>
 
-static f32 ALPHA_STEP = 0.1f;
-
 RPBsbSpeed2D::RPBsbSpeed2D()
     : mpLyt(NULL),
       mStep(0),
@@ -62,6 +60,8 @@ void RPBsbSpeed2D::Show(f32 speed, int type) {
 }
 
 BOOL RPBsbSpeed2D::VF_0x18() {
+    static f32 ALPHA_STEP = 0.1f;
+
     switch (mStep) {
     case 0: {
         mAlpha += ALPHA_STEP;
