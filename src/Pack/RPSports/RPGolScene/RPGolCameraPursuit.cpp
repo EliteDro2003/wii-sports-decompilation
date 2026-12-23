@@ -90,8 +90,7 @@ static inline void Lerp(RPGolVec3* pDst, const RPGolVec3& rFrom,
  * @brief Gets the longest distance of the camera to the ball
  */
 static inline f32 GetMaxDist(f32 near, f32 far, f32 rate) {
-    return RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(rate, 1.0f, 0.25f, near, far), near, far);
+    return RPGolUtlInline::MapClamp(near, far, 1.0f, 0.25f, rate);
 }
 
 RPGolCameraPursuit::~RPGolCameraPursuit() {}
@@ -135,9 +134,6 @@ void RPGolCameraPursuit::StartFrom(const RPGolCameraBase* pCamera) {
     mPinSpeed = 0.0f;
 }
 
-// NOTE: Not matching yet, 5 instructions. In GetMaxDist the original loads
-// 1.0f into f0 and 0.0f into f1, here they are the other way around. Tried:
-// all orders of the arguments, locals for the limits, the map written out.
 void RPGolCameraPursuit::Calc() {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
     const RPGolVec3& rPinPos = GetPinPos();
@@ -153,17 +149,16 @@ void RPGolCameraPursuit::Calc() {
     RPGolVec3 pinDir = rPinPos - mBallPos;
     f32 dist = GetViewDist(pinDir, *mpDir);
 
-    f32 max = RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(mStartPinDist, 0.0f, 80.0f, 0.0f, 1.0f), 0.0f,
-        1.0f);
+    f32 max =
+        RPGolUtlInline::MapClamp(0.0f, 1.0f, 0.0f, 80.0f, mStartPinDist);
 
     if (mIsApproach) {
         mMoveSpeed = -mMoveRate;
         mPinSpeed = -mPinRate;
-        f32 moveRate = RPGolUtlInline::MapBias(0.6f, dist, mStartPinDist, 10.0f,
-                                               0.0f, max);
-        f32 pinRate = RPGolUtlInline::MapBias(0.2f, dist, mStartPinDist, 10.0f,
-                                              0.0f, max);
+        f32 moveRate = RPGolUtlInline::MapBias(0.6f, 0.0f, max, mStartPinDist,
+                                               10.0f, dist);
+        f32 pinRate = RPGolUtlInline::MapBias(0.2f, 0.0f, max, mStartPinDist,
+                                              10.0f, dist);
         mMoveRate = RPGolUtlInline::Clamp(moveRate, 0.0f, max);
         mPinRate = RPGolUtlInline::Clamp(pinRate, 0.0f, max);
         mMoveSpeed += moveRate;
@@ -280,7 +275,8 @@ void RPGolCameraPursuit::Calc() {
 // NOTE: Not matching yet, only registers. The original has the ball in r29 and
 // the start position in r31, here they are swapped. Tried: with and without
 // getters for the ball, player and pin, other orders and types of the locals,
-// other forms of IsOnGreen and of the return.
+// other forms of IsOnGreen and of the return, inline helpers that take the
+// ball, the player or both positions.
 int RPGolCameraPursuit::CheckStart(const RPGolCameraBase* pCamera) {
     const RPGolPlayer* pPlayer =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
@@ -336,8 +332,8 @@ f32 RPGolCameraPursuit::GetEdgeRate() {
 
     if (z < 1.0f) {
         f32 rate = nw4r::math::FSqrt(x * x + y * y) / (-z * mView.fovy);
-        return fn_8029683C(
-            RPGolUtlInline::Map(rate, 0.0f, 0.005f, 0.0f, 1.0f), 0.0f, 1.0f);
+        return fn_8029683C(RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 0.005f, rate),
+                           0.0f, 1.0f);
     }
     return 0.0f;
 }

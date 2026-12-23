@@ -121,9 +121,10 @@ void RPGolCameraManager::PreCalc() {
     }
 }
 
-// NOTE: Only registers differ: the ball is in r31 and this in r29, instead of r28
-// and r31. Tried: const locals, references or pointers for each local, the order
-// of the declarations, the part for the shake as an inline function.
+// NOTE: Only registers differ: the ball is in r31 and this in r29, instead of
+// r28 and r31. Tried: const locals, references or pointers for each local, the
+// order of the declarations, the part for the shake as an inline function,
+// inline tests that take the ball.
 void RPGolCameraManager::Calc() {
     RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
     const RPGolVec3& rPos = pBall->GetPos();

@@ -1662,7 +1662,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolUtlMtx.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolUtlMtx2.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolUtlVec.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolTree.cpp"),
+            Object(Matching, "Pack/RPSports/RPGolScene/RPGolTree.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolTreeWater.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolTee.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolBall.cpp"),
@@ -1673,7 +1673,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolPlayer.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolPlayerManager.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolMath.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolMath2.cpp"),
+            Object(Matching, "Pack/RPSports/RPGolScene/RPGolMath2.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolMathTrig.cpp"),
             Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolKCol.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolCameraZoom.cpp"),
@@ -1692,7 +1692,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolClubPT.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolBalloon.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolAvatar.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPGolScene/RPGolSwing.cpp"),
+            Object(Matching, "Pack/RPSports/RPGolScene/RPGolSwing.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolCameraMap.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolTeeObj.cpp"),
             Object(Matching, "Pack/RPSports/RPGolScene/RPGolSky.cpp"),
@@ -1732,10 +1732,10 @@ config.libs = [
         "cflags": cflags_rp_box,
         "progress_category": "boxing",  # str | List[str]
         "objects": [
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxAccAnalyzer.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxObjManager.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxAccAnalyzer.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxObjManager.cpp", extra_cflags=["-inline deferred"]),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxScene.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMain.cpp"),
+            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxMain.cpp", extra_cflags=["-inline deferred"]),
             # Deferred inlining: the constructor and Reset of RPBoxBodyPart come
             # late in the object but are inlined into the ones of RPBoxArm, and
             # the weak destructors are in order only when the source is in

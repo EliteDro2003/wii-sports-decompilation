@@ -73,7 +73,8 @@ public:
         // NOTE: Nonmatching. The original computes the address of the player
         // only once for mScore and mIsHoleOut. About 30 forms were tried
         // (references, accessors, one test or several); a local pointer is the
-        // only one that keeps the address of the array for IsGiveUp.
+        // only one that keeps the address of the array for IsGiveUp. About 130
+        // more forms with inline helpers for each test did not help.
         const RPGolPlayer* pPlayers = mPlayers;
         if (i == mpCurrentPlayer - pPlayers && !unk33C) {
             return TRUE;

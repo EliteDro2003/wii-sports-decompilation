@@ -905,7 +905,7 @@ void RPBoxBoxer::CalcMode() {
                 unk70 = 1;
             }
         }
-        mpCondition->Calc(RPBoxScene::GetInstance()->GetMain()->unkD0);
+        mpCondition->Calc(RPBoxScene::GetInstance()->GetMain()->mDownFrame);
         break;
     }
 

@@ -409,7 +409,9 @@ inline BOOL RPGolPlayer::FindFoot(const RPGolVec3& rBallPos, RPGolVec3* pFoot,
 // NOTE: Does not match yet: 15 instructions differ. The first call of FindSlope
 // loads MASK_GROUND later in the original, and the clamped slope is in f4, not
 // f1. Tried: a wrapper of FindSlope, a local for the mask, the order and form
-// of the two locals at the end, and other forms of DegToRad and Clamp.
+// of the two locals at the end, and other forms of DegToRad and Clamp. The
+// slope moves to f4 when dist is (1.0f - unk74) * 3.0f, but that adds
+// instructions.
 void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
     RPGolKColManager* pCol = RPGolKColManager::GetInstance();
     BOOL valid = TRUE;
@@ -800,7 +802,7 @@ void RPGolPlayer::HoldAmbientSe() {
  */
 inline f32 RPGolPlayer::CalcStanceRate(f32 dist) const {
     return RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(dist, 0.0f, 25.0f, 0.0f, 1.0f), 0.0f, 1.0f);
+        RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 25.0f, dist), 0.0f, 1.0f);
 }
 
 f32 RPGolPlayer::GetPinDistance() const {

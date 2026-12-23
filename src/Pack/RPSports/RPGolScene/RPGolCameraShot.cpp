@@ -85,10 +85,10 @@ static inline void LookAtPin(RPGolVec2* pOut, const RPGolPlayer* pPlayer,
     f32 angle = RPGolMath::GetAngle(*pOut, rShotDir);
 
     if (angle > limit) {
-        angle = RPGolUtlInline::Map(angle, limit, NW4R_MATH_PI, -limit, 0.0f);
+        angle = RPGolUtlInline::Map(-limit, 0.0f, limit, NW4R_MATH_PI, angle);
         RPGolMath::Rotate(rShotDir, pOut, angle);
     } else if (angle < -limit) {
-        angle = RPGolUtlInline::Map(angle, -limit, -NW4R_MATH_PI, limit, 0.0f);
+        angle = RPGolUtlInline::Map(limit, 0.0f, -limit, -NW4R_MATH_PI, angle);
         RPGolMath::Rotate(rShotDir, pOut, angle);
     }
 }
