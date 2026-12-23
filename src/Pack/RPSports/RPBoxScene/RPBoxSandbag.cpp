@@ -440,7 +440,7 @@ void RPBoxSandbagBag::CalcCollision() {
             acc[j].y = RPUtlDohMath::VEC3_ZERO.y;
             acc[j].z = RPUtlDohMath::VEC3_ZERO.z;
             acc[j].y += -0.001f;
-            mChains[j].vel *= 0.99f;
+            nw4r::math::VEC3Scale(&mChains[j].vel, &mChains[j].vel, 0.99f);
 
             if (j == CHAIN_MAX - 1) {
                 mChains[j].pos = mpRigid->GetSpherePos(0);
@@ -449,6 +449,7 @@ void RPBoxSandbagBag::CalcCollision() {
         }
 
         for (int j = 0; j < CHAIN_MAX - 1; j++) {
+            const nw4r::math::VEC3& rPos = mChains[j].pos;
             nw4r::math::VEC3 next;
 
             if (j == CHAIN_MAX - 1) {
@@ -457,7 +458,8 @@ void RPBoxSandbagBag::CalcCollision() {
                 next = mChains[j + 1].pos;
             }
 
-            nw4r::math::VEC3 dir = mChains[j].pos - next;
+            nw4r::math::VEC3 dir;
+            nw4r::math::VEC3Sub(&dir, &rPos, &next);
             f32 length = nw4r::math::VEC3Len(&dir);
 
             if (length > 0.0f) {
