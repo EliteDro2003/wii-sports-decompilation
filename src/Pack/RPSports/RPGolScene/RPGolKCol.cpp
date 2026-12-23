@@ -871,6 +871,10 @@ void RPGolKCol::VisitColumn(const RPGolVec2& rPos) {
 // 65 other forms were worse or equal.
 // About 35 more: inline helpers for the read or the offset change how deep the
 // calls are inlined, other forms of the statements change nothing.
+// The types matter: `s32 next` or `pBlock + offset` gives 74 lines, a second
+// local for the child offset about 700, a loop over both children is not inlined
+// as deep. Signed parameters give 40 or 74. The permute tool tried about 800
+// forms before it ran out of memory, so a full search is still open.
 void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
     u32 next =
         *reinterpret_cast<s32*>(reinterpret_cast<u32>(pBlock) + offset);
