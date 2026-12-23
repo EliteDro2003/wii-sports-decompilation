@@ -133,21 +133,6 @@ public:
     ProjectionType GetProjectionType() const {
         return mProjType;
     }
-    void SetProjectionType(ProjectionType type) {
-#line 264
-        EGG_ASSERT(type < PROJ_MAX);
-        mProjType = type;
-    }
-
-    CanvasMode GetCanvasMode() const {
-        return mCanvasMode;
-    }
-    void SetCanvasMode(CanvasMode canvasMode) {
-        if (mCanvasMode != canvasMode) {
-            mFlags |= FLAG_DIRTY;
-            mCanvasMode = canvasMode;
-        }
-    }
 
     const nw4r::math::VEC2& GetSize() const {
         return mSize;
@@ -179,6 +164,26 @@ public:
         EGG_ASSERT(sizeY >= 0.f);
         mFlags |= FLAG_DIRTY;
         mSize.y = sizeY;
+    }
+
+    void SetProjectionType(ProjectionType type) {
+#line 264
+        EGG_ASSERT(type < PROJ_MAX);
+        mProjType = type;
+    }
+
+    CanvasMode GetCanvasMode() const {
+        return mCanvasMode;
+    }
+    // NOTE: The line of this assertion is a guess. Every known call passes a
+    // constant, so only the strings are left.
+    void SetCanvasMode(CanvasMode canvasMode) {
+#line 270
+        EGG_ASSERT(canvasMode < CANVAS_MAX);
+        if (mCanvasMode != canvasMode) {
+            mFlags |= FLAG_DIRTY;
+            mCanvasMode = canvasMode;
+        }
     }
 
     f32 GetAspect() const {
