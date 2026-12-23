@@ -135,8 +135,7 @@ static inline u32 CalcFieldSeed(u16 seed, u16 curveSeed, u16 tick) {
         u8 bytes[4];
     } mix;
 
-    mix.value = seed * 0x3F81F635 + curveSeed * 0x30A74193 +
-                (tick * 0x371097E7 + 0x4BF53);
+    mix.value = seed * 0x3F81F635 + curveSeed * 0x30A74193 + tick * 0x371097E7 + 0x4BF53;
 
     mix.bytes[2] ^= mix.bytes[3];
     mix.bytes[1] ^= mix.bytes[2];
