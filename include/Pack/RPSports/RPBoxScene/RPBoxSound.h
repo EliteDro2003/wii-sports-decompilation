@@ -54,6 +54,14 @@ public:
      */
     void PlayRingSe(int se);
 
+    /**
+     * @brief Plays one of a group of sounds
+     *
+     * @param group Sound group
+     * @param index Sound in the group, or -1 for a random one (guess)
+     */
+    void PlayGroupSe(int group, int index);
+
     void SetMode(int mode) {
         mMode = mode;
     }

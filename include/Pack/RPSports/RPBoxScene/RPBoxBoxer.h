@@ -24,6 +24,7 @@ class RPBoxField;
 class RPBoxGlove;
 class RPBoxLeg;
 class RPBoxPosture;
+struct RPBoxPunchHit;
 class RPBoxSandbag;
 class RPBoxStamina;
 class RPBoxWeave;
@@ -39,8 +40,26 @@ class RPBoxHitTarget {
 public:
     virtual ~RPBoxHitTarget() {} // at 0x8
 
-    virtual void VF_0xC() = 0;  // at 0xC
-    virtual void VF_0x10() = 0; // at 0x10
+    /**
+     * @brief Takes a punch
+     *
+     * @param pPunch Punch
+     * @param linRate Scale of the push
+     * @param angRate Scale of the turn
+     * @return Whether the punch was the last one
+     */
+    virtual BOOL Hit(const RPBoxPunchHit* pPunch, f32 linRate,
+                     f32 angRate) = 0; // at 0xC
+    /**
+     * @brief Gets the offset from a line to the nearest point that it can hit
+     *
+     * @param[out] pOffset Offset from the start of the line
+     * @param rPos Start of the line
+     * @param rDir Direction of the line
+     */
+    virtual void GetTarget(nw4r::math::VEC3* pOffset,
+                           const nw4r::math::VEC3& rPos,
+                           const nw4r::math::VEC3& rDir) = 0; // at 0x10
 };
 
 /**
@@ -92,6 +111,11 @@ public:
     virtual void VF_0x1C(); // at 0x1C
     virtual void VF_0x20(); // at 0x20
     virtual void VF_0x24(); // at 0x24
+
+    virtual BOOL Hit(const RPBoxPunchHit* pPunch, f32 linRate, f32 angRate);
+    virtual void GetTarget(nw4r::math::VEC3* pOffset,
+                           const nw4r::math::VEC3& rPos,
+                           const nw4r::math::VEC3& rDir);
 
     /**
      * @brief Resets the parts that depend on the other boxer
@@ -179,7 +203,9 @@ public:
     nw4r::math::MTX34 mMtx;           // at 0x11C
     char unk14C[0x3D4 - 0x14C];
     int unk3D4;                       // at 0x3D4, arm that hits (guess)
-    char unk3D8[0x43C - 0x3D8];
+    char unk3D8[0x3DC - 0x3D8];
+    f32 unk3DC;                       // at 0x3DC, frame count (guess)
+    char unk3E0[0x43C - 0x3E0];
 };
 
 //! @}
