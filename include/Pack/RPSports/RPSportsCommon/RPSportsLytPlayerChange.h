@@ -26,6 +26,13 @@ public:
     virtual void Draw();                              // at 0x18
     virtual bool IsClosed();                          // at 0x28
 
+    /**
+     * @brief Tests whether the layout is closed or about to close
+     */
+    bool IsClosing() const {
+        return mState == 3 || mState == 0;
+    }
+
 private:
     RPSysLayout* mpLayout;                 // at 0xC
     RPSysLytAnmObj* mpAnmIn;               // at 0x10

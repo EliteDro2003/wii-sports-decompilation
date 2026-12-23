@@ -37,6 +37,11 @@ public:
         return mUnkAC;
     }
 
+    // Guessed: the course select stores the course here
+    void SetUnkAC(u32 value) {
+        mUnkAC = value;
+    }
+
     s32 GetMode() const {
         return mMode;
     }
