@@ -237,6 +237,13 @@ public:
     Arm*& GetArm(int side) {
         return mpArms[side];
     }
+    // Steps a pointer instead of indexing: three places in the original add the
+    // offset of mpArms before the side (guessed name)
+    Arm* GetArmStep(int side) {
+        Arm** ppArm = mpArms;
+        ppArm += side;
+        return *ppArm;
+    }
     /**
      * @brief Gets the arm that hits (guess)
      */

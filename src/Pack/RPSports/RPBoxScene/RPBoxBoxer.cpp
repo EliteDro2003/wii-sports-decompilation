@@ -3599,10 +3599,6 @@ inline void RPBoxArm::CalcTiredRatio() {
     mRotRatio = mPunchRatio * mPunchRatio;
 }
 
-// NOTE: Only the way the other arm is read differs, in two places: the original
-// adds the offset of mpArms before the index.
-// TODO: 8 instructions differ: the original adds the offset of mpArms before the
-// index for both uses of pOther. 20 forms of the access tried.
 void RPBoxArm::CalcPose() {
     RPBoxBoxer* pBoxer = mpBoxer;
     mPunch.Calc();
@@ -3617,7 +3613,7 @@ void RPBoxArm::CalcPose() {
 
     EPunch punch = mPunchMgr.GetState();
     if (punch == EPunch_Hit || punch == EPunch_Back) {
-        RPBoxArm* pOther = mpBoxer->GetArm(mSide == 0);
+        RPBoxArm* pOther = mpBoxer->GetArmStep(mSide == 0);
         if (pOther->mPunchMgr.GetState() == EPunch_Go &&
             0.0f == pOther->mPunchMgr.GetFrame()) {
             mPunch.ClearHitStop();
@@ -3682,7 +3678,7 @@ void RPBoxArm::CalcPose() {
         }
 
         if (mPunchMgr.GetStep() == 1) {
-            RPBoxArm* pOther = mpBoxer->GetArm(mSide == 0);
+            RPBoxArm* pOther = mpBoxer->GetArmStep(mSide == 0);
             if (mPunchNo < pOther->mPunchNo ||
                 (mPunchNo > pOther->mPunchNo &&
                  pOther->mActionMgr.GetState() == EAction_Guard)) {
@@ -4702,8 +4698,8 @@ inline void LowerBlendRatio(RPBoxBodyPart* pPart, f32 ratio) {
 
 RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 
-// TODO: The original adds the offset of mpArms before the index in case EMotion_8.
-// 30 forms tried, see CalcPose of the arm.
+// TODO: Only the registers of the boxer and the arm index in case EMotion_8
+// differ. 60 forms tried.
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
@@ -4774,7 +4770,7 @@ void RPBoxBlendMgr::Calc() {
     case EMotion_8: {
         isFixed = TRUE;
         f32 ratio = mpBoxer->unk3CC;
-        int kind = mpBoxer->GetArm(mpBoxer->unk3D4)->mPunch.mKind;
+        int kind = mpBoxer->GetArmStep(mpBoxer->unk3D4)->mPunch.mKind;
         int hit = sHitFrames[kind];
         int rest = sHitFrames[kind] - hit;
         if (kind == 5) {
