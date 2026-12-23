@@ -214,7 +214,8 @@ private:
     inline void UpdateSideDir();
     inline void AimAt(const RPGolVec3& rDir);
     inline void AimAtPin(BOOL noError);
-    inline f32 CalcStanceRate(f32 dist) const;
+    // Not marked inline: its constants come at its own place in .sdata2
+    f32 CalcStanceRate(f32 dist) const;
 
 public:
     int mSeState[8];                 // at 0x4, 2 is requested, 3 is started

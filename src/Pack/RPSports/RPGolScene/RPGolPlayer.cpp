@@ -803,7 +803,7 @@ void RPGolPlayer::HoldAmbientSe() {
 /**
  * @brief Gets the width of the stance for a putt
  */
-inline f32 RPGolPlayer::CalcStanceRate(f32 dist) const {
+f32 RPGolPlayer::CalcStanceRate(f32 dist) const {
     return RPGolUtlInline::Clamp(
         RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 25.0f, dist), 0.0f, 1.0f);
 }
