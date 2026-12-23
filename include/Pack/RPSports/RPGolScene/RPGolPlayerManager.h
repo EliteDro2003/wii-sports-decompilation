@@ -93,8 +93,46 @@ public:
         return mPlayers[player].mScore;
     }
 
+    /**
+     * @brief Blocks the address for half a second
+     */
+    void StartWait();
+    /**
+     * @brief Stops the explanation of the controls
+     */
+    void EndExplain();
+    /**
+     * @brief Decides whether to explain the controls
+     */
+    void SetupExplain();
+    /**
+     * @brief Ends the hole for the current player
+     */
+    static void SetHoleOut();
+    /**
+     * @brief Tests whether every player has finished the hole
+     */
+    BOOL IsAllHoleOut() const;
+    /**
+     * @brief Shows the state of the shot in the layout
+     */
+    void UpdateLayout();
+    /**
+     * @brief Tests whether the gauge of the shot is hidden
+     */
+    static BOOL IsGaugeHidden();
+
 private:
     virtual ~RPGolPlayerManager(); // at 0x8
+
+    /**
+     * @brief Sorts the players by their scores on the holes before one
+     */
+    void SetupOrder(int hole);
+    /**
+     * @brief Selects the player that is farthest from the pin
+     */
+    void SelectPlayer();
 
     RPGolPlayerManager();
 
