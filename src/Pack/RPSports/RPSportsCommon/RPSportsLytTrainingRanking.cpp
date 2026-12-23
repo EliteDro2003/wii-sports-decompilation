@@ -23,21 +23,6 @@
 
 // The functions are written in reverse address order (-inline deferred).
 
-namespace {
-
-/**
- * @brief Sport IDs used by the scene
- */
-enum ESport {
-    ESport_Bsb,
-    ESport_Tns,
-    ESport_Gol,
-    ESport_Box,
-    ESport_Bow,
-};
-
-} // namespace
-
 // Always inlined, so the linker strips this copy. It is not marked inline because
 // that would put its string outside the unit's string pool.
 RPSportsLytTrainingRanking::Item::Item(
@@ -98,12 +83,11 @@ void RPSportsLytTrainingRanking::Load(EGG::Archive* pArchive,
     } while (--i >= 0);
 
     u32 title = 0x74A4;
-    // TODO: The original keeps the sport in r4 and the game in r0; this gives
-    // r0 and r3. Everything else matches.
-    s32 sport = RPSportsBaseScene::GetInstance()->GetSport();
+    RPSportsBaseScene::ESport sport =
+        RPSportsBaseScene::GetInstance()->GetSport();
     s32 game = RPSportsBaseScene::GetInstance()->GetLevel();
     switch (sport) {
-    case ESport_Tns:
+    case RPSportsBaseScene::ESport_Tns:
         switch (game) {
         case 0:
             title = 0x74A4;
@@ -116,7 +100,7 @@ void RPSportsLytTrainingRanking::Load(EGG::Archive* pArchive,
             break;
         }
         break;
-    case ESport_Bsb:
+    case RPSportsBaseScene::ESport_Bsb:
         switch (game) {
         case 0:
             title = 0x74A7;
@@ -129,7 +113,7 @@ void RPSportsLytTrainingRanking::Load(EGG::Archive* pArchive,
             break;
         }
         break;
-    case ESport_Bow:
+    case RPSportsBaseScene::ESport_Bow:
         switch (game) {
         case 0:
             title = 0x74AA;
@@ -142,7 +126,7 @@ void RPSportsLytTrainingRanking::Load(EGG::Archive* pArchive,
             break;
         }
         break;
-    case ESport_Gol:
+    case RPSportsBaseScene::ESport_Gol:
         switch (game) {
         case 0:
             title = 0x74AD;
@@ -155,7 +139,7 @@ void RPSportsLytTrainingRanking::Load(EGG::Archive* pArchive,
             break;
         }
         break;
-    case ESport_Box:
+    case RPSportsBaseScene::ESport_Box:
         switch (game) {
         case 0:
             title = 0x74B2;
@@ -295,19 +279,6 @@ static inline nw4r::math::VEC3 GetPanePos(const nw4r::lyt::Pane* pPane) {
     return nw4r::math::VEC3(rMtx._03, rMtx._13, rMtx._23);
 }
 
-inline void RPSportsLytTrainingRanking::Item::Calc(const nw4r::math::VEC3& rPos,
-                                                   u8 alpha) {
-    nw4r::math::VEC3 pos = rPos;
-    if (EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE) {
-        pos.x *= static_cast<f32>(
-                     EGG::Screen::GetSizeXMax(EGG::Screen::TV_MODE_STD)) /
-                 EGG::Screen::GetSizeXMax(EGG::Screen::TV_MODE_WIDE);
-    }
-    mpPanes[Pane_Player]->SetTranslate(pos);
-    mpPanes[Pane_Player]->SetAlpha(alpha);
-    mpLayout->calc();
-}
-
 void RPSportsLytTrainingRanking::Calc() {
     if (mFlags & EFlag_Open) {
         if (!(mFlags & EFlag_Started)) {
@@ -391,6 +362,21 @@ void RPSportsLytTrainingRanking::Calc() {
     } while (--i >= 0);
 }
 
+// Always inlined, so the linker strips this copy. It still places its int-to-float
+// constant in .sdata2, so it is not marked inline.
+void RPSportsLytTrainingRanking::Item::Calc(const nw4r::math::VEC3& rPos,
+                                            u8 alpha) {
+    nw4r::math::VEC3 pos = rPos;
+    if (EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE) {
+        pos.x *= static_cast<f32>(
+                     EGG::Screen::GetSizeXMax(EGG::Screen::TV_MODE_STD)) /
+                 EGG::Screen::GetSizeXMax(EGG::Screen::TV_MODE_WIDE);
+    }
+    mpPanes[Pane_Player]->SetTranslate(pos);
+    mpPanes[Pane_Player]->SetAlpha(alpha);
+    mpLayout->calc();
+}
+
 void RPSportsLytTrainingRanking::Item::SetScore(RPSportsScore score) {
     mScore = score;
 }
@@ -443,11 +429,11 @@ void RPSportsLytTrainingRanking::Item::Update() {
     int type = 0;
     int half = 0;
     u32 id = 0x7472;
-    // TODO: Same register difference as in Load (r6 and r0, not r0 and r3)
-    s32 sport = RPSportsBaseScene::GetInstance()->GetSport();
+    RPSportsBaseScene::ESport sport =
+        RPSportsBaseScene::GetInstance()->GetSport();
     s32 game = RPSportsBaseScene::GetInstance()->GetLevel();
     switch (sport) {
-    case ESport_Tns:
+    case RPSportsBaseScene::ESport_Tns:
         switch (game) {
         case 0:
             id = 0x7472;
@@ -460,7 +446,7 @@ void RPSportsLytTrainingRanking::Item::Update() {
             break;
         }
         break;
-    case ESport_Bsb:
+    case RPSportsBaseScene::ESport_Bsb:
         switch (game) {
         case 0:
             id = 0x747C;
@@ -474,7 +460,7 @@ void RPSportsLytTrainingRanking::Item::Update() {
             break;
         }
         break;
-    case ESport_Bow:
+    case RPSportsBaseScene::ESport_Bow:
         switch (game) {
         case 0:
             id = 0x749A;
@@ -487,7 +473,7 @@ void RPSportsLytTrainingRanking::Item::Update() {
             break;
         }
         break;
-    case ESport_Gol:
+    case RPSportsBaseScene::ESport_Gol:
         switch (game) {
         case 0:
             id = 0x7486;
@@ -501,7 +487,7 @@ void RPSportsLytTrainingRanking::Item::Update() {
             break;
         }
         break;
-    case ESport_Box:
+    case RPSportsBaseScene::ESport_Box:
         switch (game) {
         case 0:
             id = 0x7492;
