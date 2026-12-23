@@ -4043,8 +4043,8 @@ void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     SetHitFlag(flag);
 }
 
-// TODO: Case EIs_12 differs: the original clears the result before the test of the
-// inlined IsStay. 35 forms tried.
+// TODO: 6 instructions differ: case EIs_12 swaps the registers of the result and
+// of the inlined IsStay. 35 forms tried.
 BOOL RPBoxArm::IsState(int state) {
     switch (state) {
     case EIs_PunchStart: {
@@ -4090,8 +4090,11 @@ BOOL RPBoxArm::IsState(int state) {
     }
 
     case EIs_12: {
-        BOOL isStay = mPunchMgr.IsStay(EPunch_12);
-        return isStay && !(mFlags2 & EFlag2_24);
+        BOOL result = FALSE;
+        if (mPunchMgr.IsStay(EPunch_12) && !(mFlags2 & EFlag2_24)) {
+            result = TRUE;
+        }
+        return result;
     }
 
     default: {
