@@ -86,6 +86,7 @@ public:
     int mHoleNo;                       // at 0x5C
     int mPar;                          // at 0x60
     int mTargetPoint;                  // at 0x64
+    // Set when the ball is on the green (RPGolPlayerManager)
     bool mIsFeet;                      // at 0x68
     int mShotNo;                       // at 0x6C
     int mStartPoint;                   // at 0x70
