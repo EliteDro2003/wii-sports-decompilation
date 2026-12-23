@@ -1164,7 +1164,7 @@ config.libs = [
             Object(Matching, "revolution/BTE/stack/sdp/sdp_db.c", mw_version="GC/3.0a5"),
             Object(Matching, "revolution/BTE/stack/sdp/sdp_discovery.c", mw_version="GC/3.0a5"),
             Object(Matching, "revolution/BTE/stack/sdp/sdp_main.c", mw_version="GC/3.0a5"),
-            Object(NonMatching, "revolution/BTE/stack/sdp/sdp_server.c", mw_version="GC/3.0a5"),
+            Object(Matching, "revolution/BTE/stack/sdp/sdp_server.c", mw_version="GC/3.0a5"),
             Object(NonMatching, "revolution/BTE/stack/sdp/sdp_utils.c", mw_version="GC/3.0a5"),
             Object(Matching, "revolution/DB/db.c"),
             Object(Matching, "revolution/DSP/dsp.c"),
