@@ -75,6 +75,12 @@ public:
      * @param useMaterial Whether to draw it with its own material
      */
     static void AddShadowModel(int idx, RPGrpModel* pModel, BOOL useMaterial);
+    /**
+     * @brief Sets the opacity of a shadow texture
+     *
+     * @param idx Shadow texture (0-2)
+     */
+    static void SetShadowAlpha(int idx, f32 alpha);
 
     void fn_80292678(RPGolCameraBase* pCamera);
 
