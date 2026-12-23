@@ -51,6 +51,10 @@ public:
     // Implicit destructor, at 0x8
 
     /**
+     * @brief Destructor
+     */
+    virtual ~RPBoxMiiManager(); // at 0x8
+    /**
      * @brief Chooses the characters and creates their models and icons
      */
     virtual void VF_0xC(); // at 0xC
@@ -120,7 +124,7 @@ public:
     RPGrpModelRecord* mpRecords[2]; // at 0x74, guess
     u8 unk7C;                      // at 0x7C, next entry of mpRecords
     f32 unk80; // at 0x80, skill of the opponent, from 0 to 1
-    s16 unk84; // at 0x84, Boxing number of the opponent, 0 is the best
+    u16 unk84; // at 0x84, Boxing number of the opponent, 0 is the best
 };
 
 //! @}
