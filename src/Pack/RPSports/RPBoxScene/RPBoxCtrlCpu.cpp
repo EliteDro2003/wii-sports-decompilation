@@ -424,6 +424,12 @@ void RPBoxCtrlCpu::MoveX(int speed, f32 target, BOOL unused) {
 }
 
 /**
+ * @brief Gets the factor of a harder punch (guess)
+ */
+static f32 GetHardPower() {
+    return 1.8f;
+}
+/**
  * @brief Punches with mPunchHand
  */
 inline void RPBoxCtrlCpu::Punch() {
@@ -439,7 +445,7 @@ inline void RPBoxCtrlCpu::Punch() {
     }
 
     if (mBoxId == 0 && RPBoxScene::GetInstance()->GetMain()->Stub_802CB9C4()) {
-        mpInputs[mPunchHand].power *= 1.8f;
+        mpInputs[mPunchHand].power *= GetHardPower();
     }
 
     f32 scale = mPunchCount == 0 ? 0.5f : 1.0f;
@@ -558,6 +564,10 @@ void RPBoxCtrlCpu::StateDodge(int step, f32 /* frame */, f32 stepFrame) {
     }
 }
 
+// NOTE: Not matching. At the start of case 3 the original loads mLastHand before
+// mpCtrl, in its own register (16 instructions, only order and registers). Own
+// locals for the hand or the rate, other orders and an inline helper for the
+// arm did not change it.
 void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     if (0.0f == frame) {
         mPunchCount = 0;
@@ -695,6 +705,9 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     }
 }
 
+// NOTE: Not matching. Near the end the original keeps the boxer in r3 and the
+// opponent in r4 (6 instructions). Own locals for the boxers, the postures and
+// the leans, and other orders, were tried.
 void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     BOOL isMoveY = TRUE;
     BOOL isSway = TRUE;
@@ -825,6 +838,9 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     }
 }
 
+// NOTE: Not matching. Only float registers differ, in the reach test of the
+// dodge and in the test against mParam.attack (15 instructions). Own locals,
+// other orders and inline helpers for the distance were tried.
 void RPBoxCtrlCpu::Think() {
     RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
     f32 frame = pBoxer->mActionMgr.GetFrame();
