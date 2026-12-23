@@ -132,6 +132,10 @@ public:
         mIsXluSnap = enable;
     }
 
+    BOOL IsXluSnap() const {
+        return mIsXluSnap;
+    }
+
     RPBoxMain* GetMain() const {
         return mpMain;
     }

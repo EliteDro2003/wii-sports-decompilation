@@ -69,6 +69,9 @@ public:
     EState GetState() const {
         return mState;
     }
+    f32 GetDownRatio() const {
+        return mDownRatio;
+    }
     u8 GetDownNum() const {
         return mDownNum;
     }

@@ -125,6 +125,14 @@ public:
     virtual void Integrate(f32 linRate, f32 angRate); // at 0x4C
 
     /**
+     * @brief Stops the blend with the motion
+     */
+    void ClearBlend() {
+        mBlendMgr.ChangeState(EBlend_Out);
+        unk4C = 0.0f;
+    }
+
+    /**
      * @brief Advances the rigid body and pulls it to a target
      */
     void Move(const nw4r::math::MTX34* pTarget, f32 linRate, f32 angRate);
@@ -219,6 +227,18 @@ public:
      * @param kind What it is tested against, see RPBoxHeadCollider
      */
     void SetColliderKind(int kind);
+
+    /**
+     * @brief Sets what the head looks at, NULL to look forwards
+     */
+    void SetTarget(const nw4r::math::VEC3* pTarget) {
+        if (pTarget != NULL) {
+            mTarget = *pTarget;
+            mLookRate = 1.0f;
+        } else {
+            mLookRate = 0.0f;
+        }
+    }
 };
 
 /**

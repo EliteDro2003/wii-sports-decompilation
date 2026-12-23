@@ -63,6 +63,9 @@ public:
     virtual EKind GetKind() { return EKind_Leg; }     // at 0x44
     virtual void SetBlendRatio(f32 ratio);            // at 0x48
 
+    f32 GetRatio() const {
+        return unk190;
+    }
     /**
      * @brief Sets whether the leg holds the body
      */

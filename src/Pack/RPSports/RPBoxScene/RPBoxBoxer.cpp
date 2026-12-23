@@ -1,3 +1,4 @@
+#include <Pack/RPGraphics/RPGrpRenderer.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxArm.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxAvoid.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxBallManager.h>
@@ -20,6 +21,7 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxPosition.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxPosture.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxPunchHit.h>
+#include <Pack/RPSports/RPBoxScene/RPBoxReplay.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxSandbag.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxScene.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxSpring.h>
@@ -31,6 +33,10 @@
 #include <Pack/RPUtility/RPUtlRandom.h>
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
+
+#include <egg/core.h>
+
+#include <nw4r/ut.h>
 
 //! How much of the velocity an arm keeps each frame: linear, angular (guess)
 static const f32 sRates[] = {0.985f, 0.95f};
@@ -404,6 +410,249 @@ void RPBoxBoxer::Restart() {
     PSMTXIdentity(unk17C);
 }
 
+// NOTE: Not matching: registers of the inlined RPBoxArm::GetPunchFrame and the
+// order of two loads in a lerp.
+void RPBoxBoxer::VF_0x18() {
+    if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
+        return;
+    }
+
+    if (unk3E3 == 1) {
+        int channel = mpCtrl->GetChannel();
+        if (channel != -1) {
+            EGG::CoreController* pCtrl =
+                EGG::CoreControllerMgr::instance()->getNthController(channel);
+            if (pCtrl->getReadLength() > 0 &&
+                pCtrl->getCoreStatus(0)->getHold() & WPAD_BUTTON_1 &&
+                RPBoxScene::GetInstance()->GetMain()->IsDefeatChampion(
+                    static_cast<u8>(channel))) {
+                mModeFlags |= EFlag_Champion;
+            }
+        }
+    }
+    if (unk3E3 != 0) {
+        unk3E3--;
+    }
+
+    RPBoxPosition* pPosition =
+        RPBoxScene::GetInstance()->GetObjManager()->GetPosition();
+    if (pPosition->IsLastFlag(RPBoxPosition::EFlag_Set)) {
+        SetPosition(pPosition->GetMtx(unk18));
+    }
+
+    mpCtrl->Calc();
+    CalcMode();
+    CalcAction();
+    CalcGuardParam();
+
+    if (mpArms[0]->mPunchNo > mpArms[1]->mPunchNo) {
+        unk3D4 = 0;
+    } else {
+        unk3D4 = 1;
+    }
+    unk3CC = GetHitArm()->GetPunchFrame();
+    unk3D0 = GetHitArm()->mPunch.unk108;
+
+    if (0.0f == unk3CC) {
+        unk3DC += RP_DEBUG_STUB_7::GetFrameStep();
+    } else {
+        unk3DC = 0.0f;
+    }
+
+    if (unk3CC > 0.0f && GetHitArm()->mPunch.mKind != 5) {
+        unk118 = 0.0f;
+    } else {
+        unk118 =
+            RPBoxLerp(0.05f * RP_DEBUG_STUB_7::GetFrameStep(), unk118, 1.0f);
+    }
+
+    if (IsAction(17)) {
+        if (GetHitArm()->mPunch.GetResult() == RPBoxPunch::EResult_Head ||
+            GetHitArm()->mPunch.GetResult() == RPBoxPunch::EResult_Body) {
+            unk3C4 += 0.3f;
+        }
+    } else if (IsAction(18)) {
+        unk3C4 -= 0.6f;
+    } else if (IsAction(27)) {
+        unk3C4 -= 0.2f;
+    } else {
+        unk3C4 =
+            RPBoxLerp(0.01f * RP_DEBUG_STUB_7::GetFrameStep(), unk3C4, 0.0f);
+    }
+    if (unk3C4 < -1.0f) {
+        unk3C4 = -1.0f;
+    } else if (unk3C4 > 1.0f) {
+        unk3C4 = 1.0f;
+    }
+
+    unkC8->Calc(this);
+    CalcMatrix(
+        RPBoxScene::GetInstance()->GetObjManager()->GetPosition()->GetMtx(
+            unk18));
+    mpCombination->Calc();
+
+    if (unkE4->IsState(0)) {
+        unk1AC = unkE4->unkFC;
+    } else if (unkE0->IsState(0)) {
+        unk1AC = unkE0->unkFC;
+    }
+
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->Calc();
+    }
+
+    RPBoxWeave::EMode mode = RPBoxWeave::EMode_Normal;
+    switch (mActionMgr.GetState()) {
+    case EAction_1: {
+        if (0.0f == mActionMgr.GetFrame()) {
+        }
+        break;
+    }
+
+    case EAction_10: {
+        mode = RPBoxWeave::EMode_3;
+        break;
+    }
+
+    case EAction_Down: {
+        mode = RPBoxWeave::EMode_2;
+        break;
+    }
+
+    case EAction_6:
+    case EAction_7:
+    case EAction_8: {
+        mode = RPBoxWeave::EMode_4;
+        break;
+    }
+    }
+    mpWeave->Calc(mode, unk118);
+
+    for (int i = 0; i < 2; i++) {
+        mpPosture->RaiseHeight(mpLegs[i]->mToe);
+    }
+    mpPosture->Calc();
+
+    unkE4->Calc();
+    unkE0->Calc();
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->Calc();
+    }
+
+    mpHitBy = NULL;
+    mpEffect->Calc();
+}
+
+// Set by RPBoxObjManager
+extern f32 gRPBoxScale;
+
+void RPBoxBoxer::VF_0x1C() {
+    if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
+        return;
+    }
+
+    mpBlendMgr->Calc();
+    mpGlove->Calc();
+
+    unkE4->VF_0x1C();
+    for (int i = 0; i < 2; i++) {
+        if (mpArms[i]->mActionMgr.GetNextState() == RPBoxArm::EAction_Punch) {
+            mPunchNo++;
+            mpCombination->Clear(i);
+        }
+        mpArms[i]->VF_0x1C();
+    }
+    unkE0->VF_0x1C();
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->VF_0x1C();
+    }
+
+    f32 accel = -gRPBoxScale;
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->AddGravity(accel);
+    }
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->AddGravity(accel);
+    }
+    unkE4->AddGravity(accel);
+    unkE0->AddGravity(accel);
+
+    unk3E2 = false;
+}
+
+/**
+ * @brief Moves a point along a direction onto a plane
+ */
+inline void ProjectOnPlane(nw4r::math::VEC3* pVec,
+                           const nw4r::math::VEC3& rNormal, f32 dist) {
+    f32 dot = nw4r::math::VEC3Dot(&rNormal, pVec) - dist;
+    pVec->x -= dot * rNormal.x;
+    pVec->y -= dot * rNormal.y;
+    pVec->z -= dot * rNormal.z;
+}
+
+/**
+ * @brief Gets the closest point of a plane
+ */
+inline void ProjectOnPlane(nw4r::math::VEC3* pOut,
+                           const nw4r::math::VEC3& rNormal, f32 dist,
+                           const nw4r::math::VEC3& rVec) {
+    f32 dot = nw4r::math::VEC3Dot(&rNormal, &rVec) - dist;
+    pOut->x = rVec.x - dot * rNormal.x;
+    pOut->y = rVec.y - dot * rNormal.y;
+    pOut->z = rVec.z - dot * rNormal.z;
+}
+
+void RPBoxBoxer::VF_0x20() {
+    if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
+        return;
+    }
+
+    mpPosture->CalcMtx();
+    unkE4->CalcMtx();
+    for (int i = 0; i < 2; i++) {
+        mpArms[i]->CalcMtx();
+    }
+    unkE0->CalcMtx();
+    for (int i = 0; i < 2; i++) {
+        mpLegs[i]->CalcMtx();
+    }
+
+    nw4r::math::VEC3 diff;
+    nw4r::math::VEC3 axisZ;
+    nw4r::math::VEC3 axisY;
+    nw4r::math::VEC3Sub(&diff, &mpArms[0]->unk140->mPos,
+                        &mpArms[1]->unk140->mPos);
+    RPBoxMtxGetAxes(&mMtx, NULL, &axisY, &axisZ);
+    ProjectOnPlane(&diff, axisZ, 0.0f);
+
+    unk108 = 1.0f - RPBoxGetRatio(PSVECMag(diff), unk1DC, unk1E0);
+    f32 height = nw4r::math::FAbs(nw4r::math::VEC3Dot(&axisY, &diff));
+    unk10C = unk108 * (1.0f - RPBoxGetRatio(height, 0.5f, unk1DC));
+
+    mpStamina->Calc(IsAction(32),
+                    !(RPBoxScene::GetInstance()->GetDirector()->mStatus &
+                      RPBoxDirector::EStatus_0));
+    mpCamera->SetFollow(unkE4->unk410);
+    mpCamera->Calc();
+    mpGlove->CalcMtx();
+    mpEffect->CalcMtx();
+    mpCtrl->CalcRumble();
+
+    if (mpBallManager != NULL && mNo == 2) {
+        for (int i = 0; i < 2; i++) {
+            mpBallManager->SetHandMtx(i, mpArms[i]->mMtx);
+        }
+        mpBallManager->mPlayerX = mpOpponent->mpWeave->mLean.x;
+    }
+
+    CalcLook();
+}
+
+void RPBoxBoxer::VF_0x24() {
+    mpEffect->Entry();
+}
+
 void RPBoxBoxer::CalcCollision2() {
     for (int i = 0; i < 2; i++) {
         mpArms[i]->ClearHit();
@@ -459,6 +708,1128 @@ void RPBoxBoxer::ApplyCollision() {
     }
     unkE0->ApplyCollision();
     unkE4->ApplyCollision();
+}
+
+// NOTE: Only registers differ: the flag and the collider come before the
+// pointers of the loops in the original.
+void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
+    u32 flag;
+    RPUtlCollider* pCollider;
+    RPBoxHead* pHead = pBoxer->unkE0;
+
+    for (int i = 0; i < 2; i++) {
+        RPBoxArm* pArm = mpArms[i];
+        if (!pArm->IsCollide()) {
+            continue;
+        }
+
+        pArm->SetColliderKind(0);
+        flag = 2;
+        if (pArm->mSide == 0) {
+            flag = 1;
+        }
+        pCollider = pArm->mpCollider;
+
+        if (first) {
+            for (int j = 0; j < 2; j++) {
+                RPBoxArm* pOther = pBoxer->mpArms[j];
+                if (pOther->IsCollide()) {
+                    pOther->SetColliderKind(0);
+                    if (RPUtlCollider::Collide(pCollider, pOther->mpCollider,
+                                               0.5f) == 1) {
+                        pArm->TouchArm(pOther);
+                        pOther->TouchArm(pArm);
+                    }
+                }
+            }
+        }
+
+        if (pBoxer->mpAvoid->mStateMgr.GetState() == RPBoxAvoid::EState_3 &&
+            pArm->mPunch.mResult == 0) {
+            if (RPUtlCollider::Collide(pCollider, pBoxer->mpAvoid->mpCollider,
+                                       0.0f) == 1) {
+                mpArms[i]->SetHitFlag(8);
+            }
+        }
+
+        RPUtlCollider* pHeadCollider = pHead->mpCollider;
+        if (pArm->mPunch.mResult == 0) {
+            pHead->SetColliderKind(2);
+            if (RPUtlCollider::Collide(pCollider, pHeadCollider, 1.0f) == 1) {
+                mpArms[i]->SetHitFlag(4);
+                pHead->SetHitFlag(flag);
+            }
+        }
+        pHead->SetColliderKind(0);
+        RPUtlCollider::Collide(pHeadCollider, pCollider, 0.0f);
+
+        if (pArm->mPunch.mResult == 0) {
+            for (int j = 0; j < 2; j++) {
+                if (RPUtlCollider::Collide(pCollider,
+                                           pBoxer->unkE4->mpColliders[j],
+                                           1.0f) == 1) {
+                    mpArms[i]->SetHitFlag(0x10);
+                    pBoxer->unkE4->SetHitFlag(flag);
+                }
+            }
+        }
+        pBoxer->unkE4->mpRigid->Collide(pCollider, 0.0f);
+    }
+}
+
+void RPBoxBoxer::CollideField(RPBoxField* pField) {
+    mpArms[1]->SetColliderKind(1);
+    mpArms[0]->SetColliderKind(1);
+    unkE0->SetColliderKind(0);
+    pField->CollideBoxer(this);
+}
+
+void RPBoxBoxer::CollideSelf() {
+    unkE0->SetColliderKind(0);
+    RPUtlCollider* pHeadCollider = unkE0->mpCollider;
+    mpArms[1]->SetColliderKind(1);
+    mpArms[0]->SetColliderKind(1);
+
+    if (mpAvoid->mStateMgr.GetState() == RPBoxAvoid::EState_Avoid &&
+        RPUtlCollider::Collide(pHeadCollider, mpAvoid->mpCollider, 0.0f) !=
+            1) {
+        mpAvoid->mStateMgr.ChangeState(RPBoxAvoid::EState_3);
+    }
+
+    if (0.0f == unk3CC) {
+        RPUtlCollider::Collide(mpArms[1]->mpCollider, mpArms[0]->mpCollider,
+                               0.5f);
+    }
+    mpLegs[1]->mpRigid->Collide(mpLegs[0]->mpRigid, 0.5f);
+
+    for (int i = 0; i < 2; i++) {
+        RPUtlCollider* pCollider = mpArms[i]->mpCollider;
+        unkE4->mpRigid->Collide(pCollider, 0.0f);
+        RPUtlCollider::Collide(pHeadCollider, pCollider, 0.0f);
+        for (int j = 0; j < 2; j++) {
+            mpLegs[j]->mpRigid->Collide(pCollider, 0.0f);
+        }
+    }
+    for (int i = 0; i < 2; i++) {
+        unkE4->mpRigid->Collide(mpLegs[i]->mpRigid, 0.0f);
+        mpLegs[i]->mpRigid->Collide(pHeadCollider, 1.0f);
+    }
+
+    unkE0->SetColliderKind(1);
+    unkE4->mpRigid->Collide(unkE0->mpCollider, 0.0f);
+}
+
+f32 RPBoxBoxer::GetLegRatio() const {
+    return mpLegs[0]->GetRatio() * mpLegs[1]->GetRatio();
+}
+
+void RPBoxBoxer::CalcMode() {
+    mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+
+    f32 frame = mStateMgr.GetFrame();
+    switch (mStateMgr.GetState()) {
+    case EMode_1: {
+        if (0.0f == frame) {
+            mActionMgr.Reset(EAction_14);
+        } else if (mpBlendMgr->IsEnd()) {
+            mActionMgr.Reset(EAction_6);
+            unk70 = 3;
+        }
+        break;
+    }
+
+    case EMode_2: {
+        if (0.0f == frame) {
+            mActionMgr.Reset(EAction_6);
+            unk70 = 2;
+            Restart();
+        } else {
+            u32 flags = RPBoxScene::GetInstance()
+                            ->GetObjManager()
+                            ->GetPosition()
+                            ->GetLastFlags();
+            if (flags & RPBoxPosition::EFlag_IntroStart) {
+                mpBlendMgr->Start(RPBoxBlendMgr::EMotion_10);
+            } else if (flags & RPBoxPosition::EFlag_IntroLate) {
+                mpBlendMgr->Start(RPBoxBlendMgr::EMotion_12);
+            }
+        }
+        break;
+    }
+
+    case EMode_3: {
+        if (0.0f == frame) {
+            unk70 = 1;
+            mpBlendMgr->Start(RPBoxBlendMgr::EMotion_12);
+            mActionMgr.ChangeState(EAction_1);
+        }
+        break;
+    }
+
+    case EMode_4:
+    case EMode_5: {
+        if (0.0f == frame) {
+            if (mStateMgr.GetState() == EMode_4) {
+                mpBlendMgr->Start(RPBoxBlendMgr::EMotion_12);
+                mActionMgr.ChangeState(EAction_1);
+                unk70 = 0;
+            } else if (mActionMgr.GetState() == EAction_Down) {
+                unk70 = 2;
+            } else {
+                unk70 = 1;
+            }
+        }
+        mpCondition->Calc(RPBoxScene::GetInstance()->GetMain()->unkD0);
+        break;
+    }
+
+    case EMode_6: {
+        if (0.0f == frame) {
+            unk70 = 1;
+        }
+        break;
+    }
+
+    case EMode_7: {
+        if (0.0f == frame) {
+            unk70 = 2;
+            mActionMgr.Reset(EAction_9);
+            mpBlendMgr->Start(RPBoxBlendMgr::EMotion_12);
+        }
+        break;
+    }
+
+    case EMode_Win:
+    case EMode_Lose: {
+        if (0.0f == frame) {
+            if (mStateMgr.GetPrevState() == EMode_7) {
+                mpBlendMgr->Start(RPBoxBlendMgr::EMotion_13);
+            } else {
+                mActionMgr.Reset(EAction_14);
+            }
+            unk70 = 3;
+        } else if (mpBlendMgr->IsEnd()) {
+            mActionMgr.ChangeState(EAction_6);
+            mpBlendMgr->Start(RPBoxBlendMgr::EMotion_13);
+        }
+        break;
+    }
+
+    case EMode_Mitt: {
+        if (0.0f == frame) {
+            unk70 = 5;
+            mActionMgr.ChangeState(EAction_10);
+            mpBlendMgr->Start(RPBoxBlendMgr::EMotion_12);
+        }
+        break;
+    }
+
+    case EMode_Ball:
+    case EMode_Sandbag: {
+        if (0.0f == frame) {
+            unk70 = 2;
+            mActionMgr.Reset(mStateMgr.GetState() == EMode_Ball ? EAction_11
+                                                                : EAction_12);
+        }
+        break;
+    }
+
+    case EMode_TrainingEnd: {
+        if (0.0f == frame) {
+            unk70 = 1;
+        }
+        break;
+    }
+
+    case EMode_Hide: {
+        if (0.0f == frame) {
+            unk70 = 2;
+            mActionMgr.Reset(EAction_13);
+        }
+        break;
+    }
+    }
+}
+
+void RPBoxBoxer::CalcAction() {
+    BOOL isBlendEnd = TRUE;
+    mActionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+
+    f32 frame = mActionMgr.GetFrame();
+    if (0.0f == frame) {
+        unkE0->mFlags &= ~RPBoxBodyPart::EFlag_Floor;
+        unkE4->mFlags &= ~RPBoxBodyPart::EFlag_Floor;
+        mpArms[0]->mFlags &= ~RPBoxBodyPart::EFlag_Floor;
+        mpArms[1]->mFlags &= ~RPBoxBodyPart::EFlag_Floor;
+        unkE0->mFlags &= ~RPBoxBodyPart::EFlag_FloorStay;
+        unkE4->mFlags &= ~RPBoxBodyPart::EFlag_FloorStay;
+        mpArms[0]->mFlags &= ~RPBoxBodyPart::EFlag_FloorStay;
+        mpArms[1]->mFlags &= ~RPBoxBodyPart::EFlag_FloorStay;
+    }
+
+    if ((mActionMgr.GetState() == EAction_1 ||
+         mActionMgr.GetState() == EAction_6) &&
+        IsAction(16) && GetHitArm()->mPunch.mKind != 5) {
+        mpBlendMgr->Start(RPBoxBlendMgr::EMotion_8);
+    }
+
+    switch (mActionMgr.GetState()) {
+    case EAction_1:
+    case EAction_6: {
+        EAction prev = mActionMgr.GetPrevState();
+        if (prev == EAction_Hit || prev == EAction_Down ||
+            prev == EAction_GetUp) {
+            isBlendEnd = FALSE;
+        }
+
+        if (IsAction(28)) {
+            mpStamina->Consume(RPBoxStamina::EAction_7, -1.0f);
+        } else if (IsAction(29)) {
+            mpStamina->Consume(RPBoxStamina::EAction_Rest, -1.0f);
+        }
+        break;
+    }
+
+    case EAction_Hit: {
+        isBlendEnd = FALSE;
+        if (0.0f == frame) {
+            mpBlendMgr->Start(RPBoxBlendMgr::EMotion_12);
+            mpCombination->Reset();
+        }
+
+        if (mpCondition->GetState() == RPBoxCondition::EState_Down) {
+            mActionMgr.ChangeState(EAction_Down);
+            break;
+        }
+
+        f32 rate = RPBoxLerp(mpCondition->GetDownRatio(), unk1FC, unk200);
+        f32 armRate = unk204 * rate;
+        if (frame >= unk3E0 * rate && (unk94.GetState() == EBlend_Hit ||
+                                       unk94.GetState() == EBlend_6)) {
+            unk94.ChangeState(EBlend_5);
+        }
+        if (frame >= unk3E0 * armRate && unk94.GetState() == EBlend_Hit) {
+            unk94.ChangeState(EBlend_6);
+        }
+        if (frame >= unk3E0) {
+            if (mActionMgr.GetPrevState() == EAction_10) {
+                mActionMgr.ChangeState(EAction_10);
+            } else {
+                unk94.ChangeState(EBlend_5);
+                mActionMgr.ChangeState(EAction_1);
+            }
+        }
+        break;
+    }
+
+    case EAction_Down: {
+        if (0.0f == frame) {
+            mpBlendMgr->Start(RPBoxBlendMgr::EMotion_12);
+            mpPosture->Fall(mpCondition->mDizzy);
+            unk94.ChangeState(EBlend_2);
+            unk70 = 4;
+        }
+        if (mpCondition->GetState() == RPBoxCondition::EState_GetUp) {
+            mActionMgr.ChangeState(EAction_GetUp);
+        }
+        isBlendEnd = FALSE;
+        break;
+    }
+
+    case EAction_GetUp: {
+        if (0.0f == frame) {
+            unk94.ChangeState(EBlend_3);
+            mpPosture->GetUp(1.0f);
+        }
+        if (IsAction(12)) {
+            unk94.ChangeState(EBlend_5);
+            mpLegs[0]->SetSupport(TRUE);
+            mpLegs[1]->SetSupport(TRUE);
+            mActionMgr.ChangeState(EAction_1);
+            mpCondition->Restart();
+            mpPosture->Stand();
+        }
+        isBlendEnd = FALSE;
+        break;
+    }
+
+    case EAction_9: {
+        if (0.0f == frame) {
+            mpBlendMgr->Start(RPBoxBlendMgr::EMotion_5);
+        }
+        break;
+    }
+
+    case EAction_10: {
+        if (0.0f == frame) {
+        }
+        break;
+    }
+
+    case EAction_11: {
+        if (0.0f == frame || mpBallManager->mIsMotionChange) {
+            mpBlendMgr->Start(RPBoxBlendMgr::EMotion_6);
+        }
+        break;
+    }
+
+    case EAction_12: {
+        if (0.0f == frame || mpSandbag->IsGuideChange()) {
+            mpBlendMgr->Start(RPBoxBlendMgr::EMotion_7);
+        }
+        break;
+    }
+
+    case EAction_13: {
+        if (0.0f == frame) {
+            mpBlendMgr->Start(RPBoxBlendMgr::EMotion_9);
+        }
+        break;
+    }
+
+    case EAction_14: {
+        if (0.0f == frame) {
+            mpBlendMgr->Start(RPBoxBlendMgr::EMotion_11);
+        }
+        break;
+    }
+    }
+
+    if (0.0f == frame && isBlendEnd) {
+        unk94.ChangeState(EBlend_7);
+    }
+}
+
+//! Limits of the guard pose of the trainer with the mitts. Only the first one
+//! is used
+static const RPBoxGuardParam sMittGuardParams[] = {
+    {{2.0f, 3.5f, 3.0f},
+     {0.0f, 0.0f, 0.0f},
+     {0.0f, 1.5f, 0.0f},
+     {0.0f, 0.0f, 0.0f},
+     {-0.54f, 0.5f, -0.346f},
+     {-0.6f, 0.5f, 0.0f},
+     {-0.54f, 0.5f, 0.127f}},
+    {{2.0f, 3.0f, 3.0f},
+     {-5.4f, 0.0f, 0.0f},
+     {1.0f, 3.4f, 0.0f},
+     {3.5f, 3.0f, 0.0f},
+     {-1.0f, 0.079f, -0.407f},
+     {-0.61f, 0.03f, 0.127f},
+     {-0.103f, 0.066f, 0.261f}},
+};
+
+/**
+ * @brief Moves a vector towards another one
+ */
+inline void MoveTo(nw4r::math::_VEC3* pVec, f32 ratio,
+                   const nw4r::math::_VEC3& rTo) {
+    nw4r::math::VEC3* pFrom = static_cast<nw4r::math::VEC3*>(pVec);
+    RPBoxVec3Lerp(pFrom, ratio, *pFrom,
+                  static_cast<const nw4r::math::VEC3&>(rTo));
+}
+
+/**
+ * @brief Blends two angles in half turns over the shorter side
+ */
+inline f32 LerpTurn(f32 ratio, f32 from, f32 to) {
+    f32 diff = RPBoxWrapTurn(to - from);
+    return RPBoxWrapTurn(ratio * diff + from);
+}
+
+void RPBoxBoxer::CalcGuardParam() {
+    const RPBoxGuardParam* pParam = &sGuardParam;
+    if (mStateMgr.GetState() == EMode_Mitt && mNo == 2) {
+        pParam = &sMittGuardParams[0];
+    }
+
+    f32 ratio = 0.1f;
+    MoveTo(&mGuardParam.shoulder, ratio, pParam->shoulder);
+    MoveTo(&mGuardParam.cross, ratio, pParam->cross);
+    MoveTo(&mGuardParam.inside, ratio, pParam->inside);
+    MoveTo(&mGuardParam.outside, ratio, pParam->outside);
+    mGuardParam.maxAngle.x =
+        LerpTurn(ratio, mGuardParam.maxAngle.x, pParam->maxAngle.x);
+    mGuardParam.maxAngle.y =
+        LerpTurn(ratio, mGuardParam.maxAngle.y, pParam->maxAngle.y);
+    mGuardParam.maxAngle.z =
+        LerpTurn(ratio, mGuardParam.maxAngle.z, pParam->maxAngle.z);
+    mGuardParam.midAngle.x =
+        LerpTurn(ratio, mGuardParam.midAngle.x, pParam->midAngle.x);
+    mGuardParam.midAngle.y =
+        LerpTurn(ratio, mGuardParam.midAngle.y, pParam->midAngle.y);
+    mGuardParam.midAngle.z =
+        LerpTurn(ratio, mGuardParam.midAngle.z, pParam->midAngle.z);
+    mGuardParam.minAngle.x =
+        LerpTurn(ratio, mGuardParam.minAngle.x, pParam->minAngle.x);
+    mGuardParam.minAngle.y =
+        LerpTurn(ratio, mGuardParam.minAngle.y, pParam->minAngle.y);
+    mGuardParam.minAngle.z =
+        LerpTurn(ratio, mGuardParam.minAngle.z, pParam->minAngle.z);
+}
+
+void RPBoxBoxer::CalcBlend() {
+    unk94.Calc(RP_DEBUG_STUB_7::GetFrameStep());
+
+    f32 frame = unk94.GetFrame();
+    switch (unk94.GetState()) {
+    case EBlend_Hit: {
+        unkE0->BlendIn(3, 1.0f);
+        unkE4->BlendIn(3, 1.0f);
+        break;
+    }
+
+    case EBlend_2: {
+        if (mpPosture->mFlags & RPBoxPosture::EFlag_0) {
+            mpLegs[0]->SetSupport(FALSE);
+            mpLegs[1]->SetSupport(FALSE);
+        }
+        if (mpPosture->mFlags & RPBoxPosture::EFlag_1) {
+            unkE4->BlendIn(1, 1.0f);
+        }
+        if (mpPosture->mFlags & RPBoxPosture::EFlag_2) {
+            unkE0->BlendIn(1, 1.0f);
+        }
+        if (mpPosture->mFlags & RPBoxPosture::EFlag_3) {
+            mpArms[0]->BlendIn(1, 1.0f);
+            mpArms[1]->BlendIn(1, 1.0f);
+        } else {
+            mpArms[0]->BlendOut(1, FALSE, unk1F4);
+            mpArms[1]->BlendOut(1, FALSE, unk1F4);
+        }
+        break;
+    }
+
+    case EBlend_4: {
+        if (0.0f == frame) {
+            mpArms[0]->BlendOut(1, FALSE, unk1F4);
+            mpArms[1]->BlendOut(1, FALSE, unk1F4);
+        }
+        break;
+    }
+
+    case EBlend_3: {
+        if (!(mpPosture->mFlags & RPBoxPosture::EFlag_0)) {
+            mpLegs[0]->SetSupport(TRUE);
+            mpLegs[1]->SetSupport(TRUE);
+        }
+        if (!(mpPosture->mFlags & RPBoxPosture::EFlag_1)) {
+            unkE4->BlendOut(1, FALSE, unk1F4);
+        }
+        if (!(mpPosture->mFlags & RPBoxPosture::EFlag_2)) {
+            unkE0->BlendOut(1, FALSE, unk1F4);
+        }
+        if (!(mpPosture->mFlags & RPBoxPosture::EFlag_3)) {
+            mpArms[0]->BlendOut(1, FALSE, unk1F4);
+            mpArms[1]->BlendOut(1, FALSE, unk1F4);
+        }
+        break;
+    }
+
+    case EBlend_5: {
+        f32 speed = RPBoxLerp(mpCondition->GetDownRatio(), unk1EC, unk1F0);
+        unkE0->BlendOut(1, TRUE, speed);
+        unkE4->BlendOut(1, TRUE, speed);
+        mpArms[0]->BlendOut(1, TRUE, speed);
+        mpArms[1]->BlendOut(1, TRUE, speed);
+        mpLegs[0]->BlendOut(1, TRUE, speed);
+        mpLegs[1]->BlendOut(1, TRUE, speed);
+        mpLegs[0]->SetSupport(TRUE);
+        mpLegs[1]->SetSupport(TRUE);
+        unk94.ChangeState(EBlend_0);
+        break;
+    }
+
+    case EBlend_6: {
+        f32 speed = RPBoxLerp(mpCondition->GetDownRatio(), unk1EC, unk1F0);
+        mpArms[0]->BlendOut(1, TRUE, speed);
+        mpArms[1]->BlendOut(1, TRUE, speed);
+        break;
+    }
+
+    case EBlend_7: {
+        unkE0->ClearBlend();
+        unkE4->ClearBlend();
+        mpArms[0]->ClearBlend();
+        mpArms[1]->ClearBlend();
+        mpLegs[0]->ClearBlend();
+        mpLegs[1]->ClearBlend();
+        unk94.ChangeState(EBlend_0);
+        break;
+    }
+    }
+}
+
+void RPBoxBoxer::CalcLook() {
+    EMode mode = mStateMgr.GetState();
+    if (mode == EMode_1 || mode == EMode_Win || mode == EMode_Lose) {
+        unkE0->SetTarget(NULL);
+        return;
+    }
+
+    if (mpOpponent != NULL) {
+        nw4r::math::VEC3 pos;
+        if (0.0f != mpWeave->unk8C) {
+            if (mpWeave->unk8C > 0.0f) {
+                RPBoxVec3Lerp(&pos, mpCombination->GetTimeRatio(),
+                              mpArms[0]->mTargets[0], mpArms[0]->mTargets[1]);
+            } else {
+                RPBoxVec3Lerp(&pos, mpCombination->GetTimeRatio(),
+                              mpArms[1]->mTargets[0], mpArms[1]->mTargets[1]);
+            }
+        } else if (unk3CC > 0.0f && GetHitArm()->mPunch.mKind != 5) {
+            pos = GetHitArm()->mTargetPose.pos;
+        } else {
+            pos = mpOpponent->unkE0->unk140->mPos;
+        }
+        unkE0->SetTarget(&pos);
+    } else if (mpSandbag != NULL) {
+        nw4r::math::VEC3 pos;
+        if (mpSandbag->GetBagPos(&pos)) {
+            unkE0->SetTarget(&pos);
+        } else {
+            unkE0->SetTarget(NULL);
+        }
+    }
+}
+
+void RPBoxBoxer::ApplyReplay(f32 index) {
+    mpGlove->ApplyReplay(index);
+    mpGlove->CalcMtx();
+    mpEffect->CalcMtx();
+}
+
+void RPBoxBoxer::StoreReplay(u16 index) {
+    mpGlove->StoreReplay(index);
+}
+
+/**
+ * @brief Gets how many frames of the game a number of steps takes (guess)
+ */
+inline f32 ToFrames(u32 num) {
+    return num * RP_DEBUG_STUB_7::GetFrameStep();
+}
+
+// NOTE: Not matching: case 32 keeps its result in another register.
+bool RPBoxBoxer::IsAction(int action) {
+    switch (action) {
+    case 0: {
+        return mActionMgr.GetState() == EAction_1 ||
+               mActionMgr.GetState() == EAction_6;
+    }
+
+    case 1: {
+        return (mpArms[0]->mActionMgr.GetState() == RPBoxArm::EAction_Punch &&
+                mpArms[0]->mPunch.mResult == RPBoxPunch::EResult_Ball) ||
+               (mpArms[1]->mActionMgr.GetState() == RPBoxArm::EAction_Punch &&
+                mpArms[1]->mPunch.mResult == RPBoxPunch::EResult_Ball);
+    }
+
+    case 2: {
+        return mpOpponent != NULL && mpOpponent->IsAction(1);
+    }
+
+    case 3: {
+        return ((mpArms[0]->mFlags2 & RPBoxArm::EFlag2_5) &&
+                mpArms[0]->mPunch.mResult == RPBoxPunch::EResult_Ball) ||
+               ((mpArms[1]->mFlags2 & RPBoxArm::EFlag2_5) &&
+                mpArms[1]->mPunch.mResult == RPBoxPunch::EResult_Ball);
+    }
+
+    case 4: {
+        return mpOpponent != NULL && mpOpponent->IsAction(3);
+    }
+
+    case 5: {
+        return mActionMgr.GetState() == EAction_1 &&
+               ToFrames(mActionMgr.GetFrame()) > 80.0f &&
+               (mpArms[0]->mFlags2 & RPBoxArm::EFlag2_4) &&
+               (mpArms[1]->mFlags2 & RPBoxArm::EFlag2_4) &&
+               mpOpponent != NULL &&
+               RPBoxScene::GetInstance()->GetDirector()->GetEvent() ==
+                   RPBoxDirector::EEvent_None &&
+               (RPBoxScene::GetInstance()->GetDirector()->mStatus &
+                RPBoxDirector::EStatus_0) &&
+               RPBoxScene::GetInstance()->GetDirector()->mActions.action30 == 0 &&
+               (mModeFlags & EFlag_0);
+    }
+
+    case 6: {
+        return unk3E2;
+    }
+
+    case 7: {
+        return IsAction(8) && 0.0f == mActionMgr.GetFrame();
+    }
+
+    case 8: {
+        return mActionMgr.GetState() == EAction_Down;
+    }
+
+    case 9: {
+        return mpPosture->mStateMgr.GetState() == RPBoxPosture::EState_Down;
+    }
+
+    case 10: {
+        return IsAction(11) && 0.0f == mActionMgr.GetFrame();
+    }
+
+    case 11: {
+        return mActionMgr.GetState() == EAction_GetUp;
+    }
+
+    case 12: {
+        RPBoxPosture* pPosture = mpPosture;
+        return pPosture->mStateMgr.GetState() == RPBoxPosture::EState_Up &&
+               mpEffect->IsEnd();
+    }
+
+    case 13: {
+        bool result = false;
+        if ((unkE0->mFlags & RPBoxBodyPart::EFlag_Hit) ||
+            (unkE4->mFlags & RPBoxBodyPart::EFlag_Hit)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 14: {
+        bool result = false;
+        if (mpArms[0]->mActionMgr.GetState() == RPBoxArm::EAction_Punch ||
+               mpArms[1]->mActionMgr.GetState() == RPBoxArm::EAction_Punch) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 15: {
+        return mpArms[0]->IsState(RPBoxArm::EIs_Punch) ||
+            mpArms[1]->IsState(RPBoxArm::EIs_Punch);
+    }
+
+    case 16: {
+        return mpArms[0]->IsState(RPBoxArm::EIs_PunchStart) ||
+            mpArms[1]->IsState(RPBoxArm::EIs_PunchStart);
+    }
+
+    case 17: {
+        bool result = false;
+        if ((mpArms[0]->mFlags2 & RPBoxArm::EFlag2_5) ||
+            (mpArms[1]->mFlags2 & RPBoxArm::EFlag2_5)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 18: {
+        bool result = false;
+        if ((mpArms[0]->mFlags2 & RPBoxArm::EFlag2_1) ||
+            (mpArms[1]->mFlags2 & RPBoxArm::EFlag2_1)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 19: {
+        return IsAction(29) &&
+               (0.0f == mpArms[0]->mActionMgr.GetFrame() ||
+                0.0f == mpArms[1]->mActionMgr.GetFrame());
+    }
+
+    case 20: {
+        bool result = false;
+        if ((mpArms[0]->mFlags2 & RPBoxArm::EFlag2_7) ||
+            (mpArms[1]->mFlags2 & RPBoxArm::EFlag2_7)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 21: {
+        bool result = false;
+        if ((mpArms[0]->mFlags2 & RPBoxArm::EFlag2_8) ||
+            (mpArms[1]->mFlags2 & RPBoxArm::EFlag2_8)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 25: {
+        bool result = false;
+        if ((mpArms[0]->mFlags2 & RPBoxArm::EFlag2_10) ||
+            (mpArms[1]->mFlags2 & RPBoxArm::EFlag2_10)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 22: {
+        bool result = false;
+        if ((mpArms[0]->mFlags2 & RPBoxArm::EFlag2_9) ||
+            (mpArms[1]->mFlags2 & RPBoxArm::EFlag2_9)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 23: {
+        return (mpArms[0]->mFlags2 &
+                (RPBoxArm::EFlag2_9 | RPBoxArm::EFlag2_10)) ||
+               (mpArms[0]->mFlags2 &
+                (RPBoxArm::EFlag2_9 | RPBoxArm::EFlag2_7)) ||
+               (mpArms[1]->mFlags2 &
+                (RPBoxArm::EFlag2_9 | RPBoxArm::EFlag2_10)) ||
+               (mpArms[1]->mFlags2 &
+                (RPBoxArm::EFlag2_9 | RPBoxArm::EFlag2_7));
+    }
+
+    case 24: {
+        bool result = false;
+        if ((mpArms[0]->mFlags2 & RPBoxArm::EFlag2_11) ||
+            (mpArms[1]->mFlags2 & RPBoxArm::EFlag2_11)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 26: {
+        bool result = false;
+        if ((mpArms[0]->mFlags2 & RPBoxArm::EFlag2_13) ||
+            (mpArms[1]->mFlags2 & RPBoxArm::EFlag2_13)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 28: {
+        bool result = false;
+        if (mpArms[0]->mActionMgr.GetState() == RPBoxArm::EAction_Guard &&
+            mpArms[1]->mActionMgr.GetState() == RPBoxArm::EAction_Guard) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 29: {
+        bool result = false;
+        if (mpArms[0]->mActionMgr.GetState() == RPBoxArm::EAction_Tired &&
+            mpArms[1]->mActionMgr.GetState() == RPBoxArm::EAction_Tired) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 30: {
+        bool result = false;
+        if (mpArms[0]->mActionMgr.GetState() == RPBoxArm::EAction_Tired ||
+            mpArms[1]->mActionMgr.GetState() == RPBoxArm::EAction_Tired) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 32: {
+        bool result = false;
+        if ((mModeFlags & EFlag_2) && !IsAction(2) &&
+            RPBoxScene::GetInstance()->GetDirector()->GetEvent() !=
+            RPBoxDirector::EEvent_5 &&
+            (RPBoxScene::GetInstance()->GetDirector()->mStatus &
+            RPBoxDirector::EStatus_0)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 33: {
+        return (RPBoxScene::GetInstance()->GetDirector()->mStatus &
+                RPBoxDirector::EStatus_0) &&
+               (mModeFlags & EFlag_1);
+    }
+
+    case 31: {
+        return !(RPBoxScene::GetInstance()->GetDirector()->mStatus &
+                 RPBoxDirector::EStatus_Event1) &&
+               (mModeFlags & EFlag_3);
+    }
+
+    case 34: {
+        return unk108 < unk380;
+    }
+
+    case 35: {
+        bool result = false;
+        if ((unkE0->mFlags & RPBoxBodyPart::EFlag_HitBall) ||
+            (unkE4->mFlags & RPBoxBodyPart::EFlag_HitBall) ||
+            (mpArms[0]->mFlags & RPBoxBodyPart::EFlag_HitBall) ||
+            (mpArms[1]->mFlags & RPBoxBodyPart::EFlag_HitBall) ||
+            (mpLegs[0]->mFlags & RPBoxBodyPart::EFlag_HitBall) ||
+            (mpLegs[1]->mFlags & RPBoxBodyPart::EFlag_HitBall)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 27: {
+        bool result = false;
+        if ((mpArms[0]->mFlags2 & RPBoxArm::EFlag2_23) ||
+            (mpArms[1]->mFlags2 & RPBoxArm::EFlag2_23)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 36: {
+        bool result = false;
+        if ((unkE0->mFlags & RPBoxBodyPart::EFlag_FloorFirst) ||
+            (unkE4->mFlags & RPBoxBodyPart::EFlag_FloorFirst) ||
+            (mpArms[0]->mFlags & RPBoxBodyPart::EFlag_FloorFirst) ||
+            (mpArms[1]->mFlags & RPBoxBodyPart::EFlag_FloorFirst)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 37: {
+        bool result = false;
+        if ((mpArms[0]->mFlags2 & RPBoxArm::EFlag2_25) ||
+            (mpArms[1]->mFlags2 & RPBoxArm::EFlag2_25)) {
+            result = true;
+        }
+        return result;
+    }
+
+    case 38: {
+        return 0.5f <= unk3CC && unk3CC < 2.0f &&
+               mActionMgr.GetState() == EAction_1;
+    }
+
+    case 39: {
+        return IsAction(1) && mActionMgr.GetState() == EAction_1;
+    }
+
+    default: {
+        return false;
+    }
+    }
+}
+
+// NOTE: Not matching: the order of the first load and a second branch of the
+// switch. About 25 sets of empty cases were tried.
+void RPBoxBoxer::UserDraw() {
+    if (!IsActive()) {
+        return;
+    }
+
+    switch (RPGrpRenderer::GetDrawPass()) {
+    case RPGrpRenderer::RENDERPASS_SYSDRAW: {
+        mpGlove->UserDraw();
+        mpEffect->UserDraw(RPGrpRenderer::GetCurrentViewID());
+        break;
+    }
+
+    case RPGrpRenderer::RENDERPASS_SV: {
+        break;
+    }
+    }
+}
+
+void RPBoxBoxer::UserDraw2D() {}
+
+BOOL RPBoxBoxer::IsOwnView() {
+    return RPGrpRenderer::GetCurrentViewID() == mView3D;
+}
+
+BOOL RPBoxBoxer::IsXluSnap() {
+    return RPBoxScene::GetInstance()->IsXluSnap() == TRUE;
+}
+
+// NOTE: Not matching: the order of the first load and a store.
+BOOL RPBoxBoxer::IsBackView() {
+    return (mModeFlags & EFlag_4) || IsAction(29);
+}
+
+BOOL RPBoxBoxer::IsVisible() const {
+    return !(mModeFlags & EFlag_8);
+}
+
+f32 RPBoxBoxer::GetFloorHeight() const {
+    return mMtx._13;
+}
+
+f32 RPBoxBoxer::GetLegLinRate() const {
+    return RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), sSlowRates[0],
+                     sRates[0]);
+}
+
+f32 RPBoxBoxer::GetLegAngRate() const {
+    // The original uses the first value of sSlowRates here too
+    return RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), sSlowRates[0],
+                     sRates[1]);
+}
+
+BOOL RPBoxBoxer::Hit(const RPBoxPunchHit* pPunch, f32 linRate, f32 angRate) {
+    BOOL isDown = FALSE;
+    f32 pushRate;
+    f32 linScale = 1.0f;
+    f32 angScale = 1.0f;
+    f32 pushLinRate = 1.0f;
+    f32 pushAngRate = 1.0f;
+
+    // The original calculates this without using it
+    f32 comboRate = 1.0f;
+    for (int i = 0; i < pPunch->mCombo; i++) {
+        comboRate *= unk1D8;
+    }
+
+    switch (mActionMgr.GetState()) {
+    case EAction_10: {
+        linScale *= unk1C8;
+        angScale *= unk1CC;
+        break;
+    }
+
+    case EAction_Hit: {
+        linScale *= unk1D0;
+        angScale *= unk1D4;
+        break;
+    }
+    }
+
+    f32 dizzy = 0.0f;
+    switch (pPunch->mResult) {
+    case RPBoxPunch::EResult_Head:
+    case RPBoxPunch::EResult_Body:
+    case RPBoxPunch::EResult_8: {
+        f32 scale = pPunch->mResult == RPBoxPunch::EResult_Body ? 0.5f : 1.0f;
+        pushRate = 1.0f;
+        unk1B8 = pPunch->unk28 * pPunch->mPower;
+
+        if (pPunch->GetDamage() > 0.0f) {
+            mActionMgr.ChangeState(EAction_Hit);
+            unk94.ChangeState(EBlend_Hit);
+            unk3E0 = unk1F8;
+
+            if (IsAction(33) &&
+                (RPBoxScene::GetInstance()->GetDirector()->mStatus &
+                 RPBoxDirector::EStatus_0)) {
+                // The targets see the punch as an RPBoxPunchHit
+                const RPBoxPunch* pOwner =
+                    reinterpret_cast<const RPBoxPunch*>(pPunch);
+                f32 damage = pPunch->GetDamage();
+                isDown = mpCondition->Damage(
+                    scale * (damage * pOwner->GetStaminaRate()),
+                    damage * pOwner->GetStaminaRate());
+            }
+        }
+
+        if (isDown && !RPBoxScene::GetInstance()->GetMain()->Stub_802CB9C4()) {
+            dizzy = mpCondition->mDizzy;
+        }
+
+        f32 power = linRate * (4.0f * dizzy + linScale);
+        mpHitBy->unk140->applyForceAt(pPunch->mPos, 0.0f,
+                                      angRate * (angScale + dizzy),
+                                      pPunch->mForce);
+        f32 z = pPunch->mForce.z;
+        f32 y = pPunch->mForce.y;
+        f32 x = pPunch->mForce.x;
+        mpHitBy->unk140->mForce.x += power * x;
+        mpHitBy->unk140->mForce.y += power * y;
+        mpHitBy->unk140->mForce.z += power * z;
+        break;
+    }
+
+    case RPBoxPunch::EResult_Glove: {
+        pushRate = unk364;
+        pushLinRate = unk368;
+        pushAngRate = unk36C;
+        break;
+    }
+
+    case RPBoxPunch::EResult_Block: {
+        pushRate = unk3B8;
+        pushLinRate = unk3BC;
+        pushAngRate = unk3C0;
+        break;
+    }
+
+    case RPBoxPunch::EResult_7: {
+        pushRate = unk3A0;
+        pushLinRate = unk3A4;
+        pushAngRate = unk3A8;
+        break;
+    }
+
+    default: {
+        pushRate = 0.0f;
+        break;
+    }
+    }
+
+    f32 push = pushRate * pPunch->GetDamage();
+    if (push > 0.0f) {
+        nw4r::math::VEC3 dir;
+        nw4r::math::VEC3 pos;
+        nw4r::math::VEC3TransformNormal(&dir, &mInvMtx, &pPunch->mDir);
+        PSMTXMultVec(mInvMtx, pPunch->mPos, pos);
+        mpPosture->Hit(push, pushLinRate * (4.0f * dizzy + linScale),
+                       pushAngRate * angScale, &pos, &dir);
+    }
+
+    return isDown;
+}
+
+void RPBoxBoxer::GetTarget(nw4r::math::VEC3* pOffset,
+                           const nw4r::math::VEC3& rPos,
+                           const nw4r::math::VEC3& rDir) {
+    f32 min = 0.0f;
+    nw4r::math::VEC3 best;
+    nw4r::math::VEC3 positions[3];
+
+    positions[0] = unkE0->mpCollider->mPos;
+    positions[1] = unkE4->mpColliders[0]->mPos;
+    positions[2] = unkE4->mpColliders[1]->mPos;
+
+    for (int i = 0; i < 3; i++) {
+        nw4r::math::VEC3 diff = positions[i] - rPos;
+        nw4r::math::VEC3 side;
+        ProjectOnPlane(&side, rDir, 0.0f, diff);
+        f32 length = nw4r::math::VEC3Len(&side);
+
+        if (i == 0 || length < min) {
+            min = length;
+            best = diff;
+        }
+    }
+
+    switch (mNo) {
+    case 2: {
+        f32 min = 100000.0f;
+        for (int i = 0; i < 2; i++) {
+            if (!mpArms[i]->IsState(RPBoxArm::EIs_12)) {
+                continue;
+            }
+
+            nw4r::math::VEC3 diff = mpArms[i]->unk140->mPos - rPos;
+            nw4r::math::VEC3 side;
+            ProjectOnPlane(&side, rDir, 0.0f, diff);
+            f32 length = nw4r::math::VEC3Len(&side);
+
+            if (i == 0 || length < min) {
+                min = length;
+                best = diff;
+            }
+        }
+        break;
+    }
+
+    case 0:
+    case 1: {
+        break;
+    }
+    }
+
+    *pOffset = best;
 }
 
 /******************************************************************************
@@ -635,8 +2006,8 @@ void RPBoxBodyPart::BlendIn(int level, f32 speed) {
     if (level <= unk5C) {
         unk5C = level;
     }
-    unk48 = speed;
     mBlendMgr.ChangeState(EBlend_In);
+    unk48 = speed;
 }
 
 void RPBoxBodyPart::BlendOut(int level, BOOL force, f32 speed) {
@@ -3111,10 +4482,10 @@ f32 RPBoxArm::GetPunchFrame() const {
         return 2.0f + (1.0f - RPBoxLerp(mPunchRatio, 0.0f, mPunch.mHitRatio));
     }
 
-    if (mPunch.unk108 > 0.0f) {
-        f32 hitRatio = mPunch.mHitRatio;
-        return hitRatio + RPBoxLerp(mPunch.unk108,
-                                    mPunch.mHitRatioMax - hitRatio, 1.0f);
+    if (mPunch.GetStopRatio() > 0.0f) {
+        f32 hitRatio = mPunch.GetHitRatio();
+        return hitRatio + RPBoxLerp(mPunch.GetStopRatio(),
+                                    mPunch.GetHitRatioMax() - hitRatio, 1.0f);
     }
 
     return mPunchRatio;

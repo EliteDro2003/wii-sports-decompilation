@@ -209,7 +209,7 @@ public:
     /**
      * @brief Tests what the boxer is doing
      */
-    BOOL IsAction(int action);
+    bool IsAction(int action);
     /**
      * @brief Tests whether the current view is the one of this boxer
      */
@@ -445,7 +445,7 @@ public:
     u16 unk3D8;                       // at 0x3D8
     f32 unk3DC;                       // at 0x3DC, frame count (guess)
     u16 unk3E0;                       // at 0x3E0, frames after a hit (guess)
-    u8 unk3E2;                        // at 0x3E2
+    bool unk3E2;                       // at 0x3E2
     u8 unk3E3;                        // at 0x3E3
     RPBoxBodyPart* mpHitBy;           // at 0x3E4, part of this boxer that is hit first
     RPBoxGuardParam mGuardParam;      // at 0x3E8

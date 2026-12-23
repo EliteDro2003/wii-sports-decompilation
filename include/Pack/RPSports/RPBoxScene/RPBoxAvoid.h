@@ -10,7 +10,7 @@
 //! @{
 
 // Forward declarations
-class RPBoxAvoidCollider;
+class RPUtlCollider;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -54,7 +54,7 @@ public:
 
 public:
     RPBoxStateMgr<EState> mStateMgr; // at 0x0
-    RPBoxAvoidCollider* mpCollider;  // at 0x20
+    RPUtlCollider* mpCollider;       // at 0x20, an RPBoxAvoidCollider
     nw4r::math::VEC3 mPos;           // at 0x24, in the space of the boxer
     char unk30[0x4C - 0x30];
     bool mEnable; // at 0x4C
