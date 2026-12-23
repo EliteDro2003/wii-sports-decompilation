@@ -1635,7 +1635,7 @@ config.libs = [
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbLytGameResult.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbLytPlayerInfo.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbLytGuide.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBsbScene/RPBsbLytPitchGuide.cpp"),
+            Object(Matching, "Pack/RPSports/RPBsbScene/RPBsbLytPitchGuide.cpp"),
         ],
     },
     {
