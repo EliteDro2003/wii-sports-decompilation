@@ -918,7 +918,7 @@ config.libs = [
             Object(Matching, "MSL/wctype.c"),
             Object(Matching, "MSL/wmem.c"),
             # Like printf.c
-            Object(NonMatching, "MSL/wprintf.c", mw_version="GC/3.0a5.2"),
+            Object(Matching, "MSL/wprintf.c", mw_version="GC/3.0a5.2"),
             Object(Matching, "MSL/wstring.c"),
             Object(Matching, "MSL/wchar_io.c"),
             Object(Matching, "MSL/uart_console_io_gcn.c"),
