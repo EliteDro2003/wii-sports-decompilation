@@ -78,6 +78,10 @@ public:
      */
     s8 GetChannel();
 
+    EMode GetMode() const {
+        return mMode;
+    }
+
 private:
     /**
      * @brief Turns the tilt of both hands into the lean of the body
