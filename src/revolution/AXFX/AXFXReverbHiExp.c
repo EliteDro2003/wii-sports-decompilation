@@ -147,10 +147,8 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
     f32 mix[CHANNELS];
     f32 output[CHANNELS];
     s32* pBusIn[CHANNELS];
-    s32* pOutL;
-    s32* pOutR;
-    s32* pOutS;
-    f32 input, early, sum, line, value;
+    s32* pBusOut[CHANNELS];
+    f32 input, value, line, sum, early;
     f32 lpfCoef, allpassCoef, lpfGain, fusedGain, crosstalk;
     f32* pLine;
     u32 i, j, k;
@@ -171,9 +169,9 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
     }
 
     if (fx->busOut != NULL) {
-        pOutL = fx->busOut->left;
-        pOutR = fx->busOut->right;
-        pOutS = fx->busOut->surround;
+        pBusOut[0] = fx->busOut->left;
+        pBusOut[1] = fx->busOut->right;
+        pBusOut[2] = fx->busOut->surround;
     }
 
     lpfGain = 1.0f - fx->lpfCoef;
@@ -242,9 +240,9 @@ void AXFXReverbHiExpCallback(AXFX_BUFFERUPDATE* update, AXFX_REVERBHI_EXP* fx) {
         *pBuffer[2]++ = mix[2] * fx->outGain;
 
         if (fx->busOut != NULL) {
-            *pOutL++ = mix[0] * fx->sendGain;
-            *pOutR++ = mix[1] * fx->sendGain;
-            *pOutS++ = mix[2] * fx->sendGain;
+            *pBusOut[0]++ = mix[0] * fx->sendGain;
+            *pBusOut[1]++ = mix[1] * fx->sendGain;
+            *pBusOut[2]++ = mix[2] * fx->sendGain;
         }
 
         for (j = 0; j < EARLY_TAPS; j++) {
