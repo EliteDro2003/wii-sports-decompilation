@@ -842,7 +842,6 @@ void RPBsbSequenceVs::CalcLineUp() {
     RPUtlVec3 space(1.0f, 0.0f, 1.0f);
     space *= sLineUpSpace;
 
-
     for (int i = 0; i < cTeamNum; i++) {
         RPUtlVec3 pos;
         pos = static_cast<const nw4r::math::VEC3&>(sLineUpPos);
