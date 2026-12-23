@@ -13,6 +13,7 @@
 //! @{
 
 // Forward declarations
+class RPBsbFielderManager;
 class RPBsbFielderSequence;
 class RPSysEffect;
 
@@ -90,6 +91,12 @@ public:
     virtual void CalcHeldBall(f32); // at 0x68
 
     /**
+     * @brief Creates the Mii, the gear, the effects and the sequence
+     *
+     * @param rInfo Mii to use, the settings of the body are changed
+     */
+    void CreateKokeshi(const RPSysKokeshiGenInfo& rInfo);
+    /**
      * @brief Loads the glove and the gear
      */
     void LoadGlove();
@@ -98,68 +105,240 @@ public:
      */
     void CalcGlove();
 
-    // TODO: The other functions are not declared yet.
+    /**
+     * @brief Sets the running speed and matches the animation to it
+     */
+    void SetSpeed(f32 speed, f32 anmRate);
+    /**
+     * @brief Turns the gravity on
+     */
+    void SetGravity();
+    /**
+     * @brief Makes the current position the last one, too
+     */
+    void ResetLastPos();
+
+    /**
+     * @brief Runs to a position
+     *
+     * @param turn Whether to face the position
+     */
+    void StartReturn(const RPUtlVec3& rPos, bool turn);
+    /**
+     * @brief Ends the play, the fielder walks home
+     */
+    void ReturnHome();
+    /**
+     * @brief Puts the fielder on the home position
+     */
+    void ResetToHome();
+
+    /**
+     * @brief Move for a runner (batting team)
+     */
+    void MoveRunner(f32 step);
+    /**
+     * @brief CalcFace for a runner (batting team)
+     */
+    void CalcRunnerFace();
+    /**
+     * @brief Starts running around the bases
+     *
+     * @param num Number of bases to run
+     */
+    void StartBaseRun(int num);
+    /**
+     * @brief Tests whether the runner is between the bases
+     */
+    bool IsRunning();
+    /**
+     * @brief Tests whether the runner takes part in the play
+     */
+    bool IsRunner();
+
+    bool IsCatcherCatch();
+    bool IsInfielder() const;
+
+    /**
+     * @brief Tests whether the glove is close to the ground
+     */
+    bool IsGloveLow() const;
+    /**
+     * @brief Moves the glove toward the ball from now on
+     *
+     * @param isMitt Whether to use the glove position of the catcher
+     */
+    void StartGloveFollow(bool isMitt);
+
+    /**
+     * @brief Turns the body to a direction
+     *
+     * @param ratio Part of the way for each frame
+     */
+    void SetTargetFront(const RPUtlVec3& rDir, f32 ratio);
+    /**
+     * @brief Tilts the body to a direction
+     */
+    void SetTargetUp(const RPUtlVec3& rDir, f32 ratio);
+
+    void ResetWaitAnm();
+    void StartWaitAnm();
+    void StartRunAnm();
+    void StartRunAnmAuto();
+    void StartBaseRunAnm();
+    void StartHappyAnm();
+    void StartCatcherWaitAnm();
+
+    /**
+     * @brief Gets the first vertical speed of a jump
+     */
+    f32 GetJumpSpeed() const;
+    /**
+     * @brief Tests whether the ball is close enough to the glove
+     *
+     * @param isFly Whether to accept only a ball that has not bounced
+     */
+    bool CanCatch(bool isFly);
+    /**
+     * @brief Tests whether a jump reaches the ball
+     */
+    bool CanJump();
+    /**
+     * @brief Tests whether a dive reaches the ball
+     *
+     * @return 0 = no, 1 and 2 = side of the dive
+     */
+    int GetDiveSide();
+    /**
+     * @brief Tests whether the ball flew past the fielder
+     */
+    void CheckBallPassed();
+    /**
+     * @brief Chooses by chance whether the fielder drops the ball
+     *
+     * @param scale Scale of the chance
+     */
+    bool IsError(f32 scale);
+    /**
+     * @brief Gets the chance to drop the ball
+     */
+    f32 GetErrorRatio();
+    /**
+     * @brief Bounces the ball off the glove
+     */
+    void BounceBall();
+
+    /**
+     * @brief Turns the body toward the target directions
+     */
+    void CalcTurn(f32 step);
+
+    /**
+     * @brief Points the glove in a direction
+     *
+     * @param dist Distance from the shoulder to the glove
+     */
+    void SetGloveTarget(f32 dist, const RPUtlVec3& rDir, bool isMitt);
+    /**
+     * @brief Gets the matrix of the shoulder that carries the glove
+     */
+    void GetGloveBaseMtx(nw4r::math::MTX34* pOut);
+    /**
+     * @brief Gets the position of the ball in the glove
+     */
+    RPUtlVec3 GetBallOffset() const;
+    /**
+     * @brief Builds the rotation of the glove from a direction
+     */
+    void CalcGloveDir(const RPUtlVec3& rDir, nw4r::math::MTX34* pOut);
+    /**
+     * @brief Points the glove at the ball
+     */
+    void CalcGloveToBall(const nw4r::math::MTX34& rBase,
+                         const RPUtlVec3& rOffset);
+    /**
+     * @brief Updates mShoulderPos
+     */
+    void CalcShoulderPos();
+
+    /**
+     * @brief Starts the effects of the running feet
+     *
+     * @param isSmoke Whether to show smoke on any ground
+     */
+    void StartRunEffect(bool isSmoke);
+    void StopRunEffect();
+    /**
+     * @brief Shows the effect of an error after a few frames
+     */
+    void StartShock();
+    void PlayCatchSound();
+    /**
+     * @brief Gets the position of a base
+     */
+    RPUtlVec3 GetBasePos(int base);
 
 public:
     RPUtlVec3 unk164;                 // at 0x164, a velocity
     RPUtlVec3 unk170;                 // at 0x170, an acceleration
     RPUtlVec3 unk17C;                 // at 0x17C, the last position
     RPUtlVec3 unk188;                 // at 0x188
-    f32 unk194;                       // at 0x194
-    f32 unk198;                       // at 0x198
-    f32 unk19C;                       // at 0x19C
-    f32 unk1A0;                       // at 0x1A0
-    f32 unk1A4;                       // at 0x1A4
-    f32 unk1A8;                       // at 0x1A8
-    f32 unk1AC;                       // at 0x1AC
-    f32 unk1B0;                       // at 0x1B0
-    f32 unk1B4;                       // at 0x1B4
+    RPUtlVec3 mTargetFront;           // at 0x194
+    RPUtlVec3 mTargetUp;              // at 0x1A0
+    RPUtlVec3 unk1AC;                 // at 0x1AC
     RPUtlVec3 mHomePos;               // at 0x1B8
     RPUtlVec3 unk1C4;                 // at 0x1C4, the shadow position
     RPUtlVec3 unk1D0;                 // at 0x1D0
     EGG::Matrix34f mHeadMtx;          // at 0x1DC
-    char UNK_0x20C[0x218 - 0x20C];
+    RPUtlVec3 mShoulderPos;           // at 0x20C
     RPUtlVec3 unk218;                 // at 0x218
-    f32 unk224;                       // at 0x224
-    f32 unk228;                       // at 0x228
-    f32 unk22C;                       // at 0x22C
+    f32 mSpeed;                       // at 0x224
+    f32 mFrontRatio;                  // at 0x228
+    f32 mUpRatio;                     // at 0x22C
     RPBsbFielderSequence* mpSequence; // at 0x230
-    void* unk234;                     // at 0x234
-    RPSysEffect* unk238;              // at 0x238
-    RPSysEffect* unk23C;              // at 0x23C
+    RPBsbFielderManager* mpManager;   // at 0x234
+    RPSysEffect* mpSmokeEffect;       // at 0x238
+    RPSysEffect* mpGrassEffect;       // at 0x23C
     RPSysEffect* mpShockEffect;       // at 0x240
     void* unk244;                     // at 0x244
-    bool unk248;                      // at 0x248
-    int unk24C;                       // at 0x24C
+    bool mIsRunEffect;                // at 0x248
+    int mRunAttr;                     // at 0x24C, ground under the effects
     RPBsbDelayedEffect* mpDelayedShock; // at 0x250
     void* unk254;                     // at 0x254
     RPBsbGlove* mpGlove;              // at 0x258
     EGG::Matrix34f mGloveMtx;         // at 0x25C
     RPBsbGlove* mpMask;               // at 0x28C, only for the catcher
     RPBsbGlove* mpProtector;          // at 0x290, only for the catcher
-    EGG::Matrix34f unk294[6];         // at 0x294
-    RPUtlVec3 unk3B4;                 // at 0x3B4
-    RPUtlVec3 unk3C0;                 // at 0x3C0
-    RPUtlVec3 unk3CC;                 // at 0x3CC
-    char UNK_0x3D8[0x3E0 - 0x3D8];
-    bool unk3E0;                      // at 0x3E0
-    bool unk3E1;                      // at 0x3E1
-    f32 unk3E4;                       // at 0x3E4
-    f32 unk3E8;                       // at 0x3E8
-    char UNK_0x3EC[0x3F0 - 0x3EC];
-    int unk3F0;                       // at 0x3F0
-    int unk3F4;                       // at 0x3F4
-    f32 unk3F8;                       // at 0x3F8
+    // The glove moves from the first three matrices to the last three
+    EGG::Matrix34f mFromMtx0;         // at 0x294
+    EGG::Matrix34f mFromMtx1;         // at 0x2C4
+    EGG::Matrix34f mFromMtx2;         // at 0x2F4
+    EGG::Matrix34f mToMtx0;           // at 0x324
+    EGG::Matrix34f mToMtx1;           // at 0x354
+    EGG::Matrix34f mToMtx2;           // at 0x384
+    RPUtlVec3 mGloveOffset;           // at 0x3B4
+    RPUtlVec3 mGlovePush;             // at 0x3C0, the ball pushes the glove
+    RPUtlVec3 mGlovePushVel;          // at 0x3CC
+    f32 mGloveDistMax;                // at 0x3D8
+    f32 mGloveDist;                   // at 0x3DC
+    bool mIsGloveFollow;              // at 0x3E0
+    bool mIsBallCaught;               // at 0x3E1
+    f32 mGloveRatio;                  // at 0x3E4, 1 = at the last matrices
+    f32 mGloveBallRatio;              // at 0x3E8, 1 = reaches the ball
+    int mDiveSide;                    // at 0x3EC
+    int mLookMode;                    // at 0x3F0
+    int mNextLookMode;                // at 0x3F4
+    f32 mLookTimer;                   // at 0x3F8
     bool unk3FC;                      // at 0x3FC
-    bool unk3FD;                      // at 0x3FD
+    bool mIsBallPassed;               // at 0x3FD
     bool unk3FE;                      // at 0x3FE
     bool unk3FF;                      // at 0x3FF
-    int unk400;                       // at 0x400
-    int unk404;                       // at 0x404
+    int mRank;                        // at 0x400, 0 = nearest to the ball
+    int mGroupRank;                   // at 0x404, same for infield or outfield
     bool unk408;                      // at 0x408
     bool unk409;                      // at 0x409
-    int unk40C;                       // at 0x40C
-    int unk410;                       // at 0x410
+    int mBase;                        // at 0x40C, base of the runner
+    int mRunNum;                      // at 0x410, bases left to run
 };
 
 //! @}
