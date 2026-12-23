@@ -6,8 +6,6 @@
 #include <cstring>
 #include <egg/gfxe/eggFrustum.h>
 
-// TODO: fn_8031A0E0 is not matched yet. The rest matches.
-
 extern "C" {
 void fn_80319C98(RPBowCamera* pCamera, int preset);
 void fn_80319E94(RPBowCamera* pCamera);
@@ -187,22 +185,23 @@ extern const s32 lbl_804C5BF8[] = {300};
 extern const s32 lbl_804C5BFC[] = {300};
 extern const s32 lbl_804C5C00[] = {30};
 
+// The swing curves are read through a getter with a local and a const cast.
+// They need both to get the original registers. The other curves do not match
+// with the getter.
+static inline RPBowCameraCurves* GetCurves() {
+    RPBowCameraCurves* pCurves = CURVES;
+    return pCurves;
+}
+
+#define SWING(i) (static_cast<const RPBowCameraCurves*>(GetCurves())->swing[i])
+
+static inline f32 Lerp(f32 from, f32 to, f32 t) {
+    return t * (to - from) + from;
+}
+
 /**
  * @brief Runs the gameplay camera: aiming (0), throwing (1), the failed throw
  * (2), and the camera's drift after it stops following (3)
- *
- * TODO: With registers masked, one line of the blends at the top is out of
- * place (the fmadds of distance), and the two += steps before the swing curves
- * differ. There the original reads both scaled differences back from the stack
- * and has no ps_mr. The rest is register choice.
- * - Blends: every order that starts with distance, with every useful mix of
- *   locals for the base values, and all orders of the four declarations.
- *   Then every order with a dozen inline lerp helpers: none is better.
- * - The two += steps: 64 mixes of a CameraTransformSub* local, references,
- *   separate locals for the differences, and about 40 inline helpers. "a +=
- *   Scale(b - a, follow)" with an inline Scale fixes some of the registers.
- *   About 1900 mixes of these with other ways to write the step before them,
- *   and both differences computed before both additions, give nothing better.
  */
 extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     const RPBowCamera* pConst = pCamera;
@@ -216,7 +215,6 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
     f32 fov;
     f32 distance;
     f32 blend;
-    f32 follow;
     lastFov = pCamera->projection->fov;
 
     if (pCamera->counter == 0) {
@@ -267,12 +265,12 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
         blend = 0.0f;
     }
 
-    distance = blend * (pParams->unk_0x25C - pParams->unk_0x274) + pParams->unk_0x274;
-    f32 basePitch = pParams->unk_0x270;
-    pitch = blend * (pParams->unk_0x260 - basePitch) + basePitch;
-    height = blend * (pParams->unk_0x258 - pParams->unk_0x26C) + pParams->unk_0x26C;
-    f32 baseFov = pParams->unk_0x288;
-    fov = blend * (pParams->unk_0x264 - baseFov) + baseFov;
+    distance = Lerp(pParams->unk_0x274, pParams->unk_0x25C, blend);
+    height = Lerp(pParams->unk_0x26C, pParams->unk_0x258, blend);
+    pitch = blend * (pParams->unk_0x260 - pParams->unk_0x270) +
+            pParams->unk_0x270;
+    fov = blend * (pParams->unk_0x264 - pParams->unk_0x288) +
+          pParams->unk_0x288;
 
     switch (mode) {
     case 0:
@@ -431,17 +429,17 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
             pCamera->ctSub.unk_0x58.y = pCamera->ctSub.target.y;
             pCamera->ctSub.unk_0x58.z += step;
 
-            follow = pParams->unk_0x31C;
             pCamera->ctSub.unk_0x40 +=
                 (pCamera->ctSub.target - pCamera->ctSub.unk_0x40) *
-                follow;
+                pParams->unk_0x31C;
             pCamera->ctSub.unk_0x4C +=
                 (pCamera->ctSub.unk_0x58 - pCamera->ctSub.unk_0x4C) *
-                follow;
+                pParams->unk_0x31C;
 
+            f32 angle = pCamera->ctSub.unk_0x20;
             nw4r::math::VEC3 dir(
                 static_cast<f32>(std::sin(pCamera->ctSub.unk_0x20)), 0.0f,
-                -static_cast<f32>(std::cos(pCamera->ctSub.unk_0x20)));
+                -static_cast<f32>(std::cos(angle)));
             f32 depth = 30.0f;
             f32 slope = dir.x / dir.z;
             BOOL right = slope * depth + pCamera->ctSub.unk_0x1C > 0.0f;
@@ -472,23 +470,23 @@ extern "C" void fn_8031A0E0(RPBowCamera* pCamera, int mode) {
             nw4r::math::VEC3 nextEye;
             nw4r::math::VEC3 nextAt;
 
-            nextEye.x = fracA * (CURVES->swing[a + 1].unk_0x4 -
-                                 CURVES->swing[a].unk_0x4) +
-                        CURVES->swing[a].unk_0x4;
+            nextEye.x = fracA * (SWING(a + 1).unk_0x4 -
+                                 SWING(a).unk_0x4) +
+                        SWING(a).unk_0x4;
             if (right) {
                 nextEye.x *= -1.0f;
             }
             nextEye.x += pCamera->ctSub.unk_0x40.x;
-            nextEye.y = fracB * (CURVES->swing[b + 1].unk_0x8 -
-                                 CURVES->swing[b].unk_0x8) +
-                        CURVES->swing[b].unk_0x8;
-            nextEye.z = fracA * (CURVES->swing[a + 1].unk_0xC -
-                                 CURVES->swing[a].unk_0xC) +
-                        CURVES->swing[a].unk_0xC;
+            nextEye.y = fracB * (SWING(b + 1).unk_0x8 -
+                                 SWING(b).unk_0x8) +
+                        SWING(b).unk_0x8;
+            nextEye.z = fracA * (SWING(a + 1).unk_0xC -
+                                 SWING(a).unk_0xC) +
+                        SWING(a).unk_0xC;
             nextAt = pCamera->ctSub.unk_0x40;
-            nextAt.y = fracB * (CURVES->swing[b + 1].unk_0x0 -
-                                 CURVES->swing[b].unk_0x0) +
-                        CURVES->swing[b].unk_0x0;
+            nextAt.y = fracB * (SWING(b + 1).unk_0x0 -
+                                SWING(b).unk_0x0) +
+                       SWING(b).unk_0x0;
 
             eye = pCamera->ctSub.unk_0x70 +
                   (nextEye - pCamera->ctSub.unk_0x70) * rate;
