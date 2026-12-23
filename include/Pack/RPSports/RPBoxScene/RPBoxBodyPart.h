@@ -41,9 +41,10 @@ protected:
     RPBoxBoxer* mpBoxer;         // at 0x0
     RPBoxStateMgr<int> unk4;     // at 0x4
     RPBoxStateMgr<int> unk24;    // at 0x24
-    char unk44[0x108 - 0x44];
 
 public:
+    u32 unk44; // at 0x44, bits, set by the objects that the part hits
+    char unk48[0x108 - 0x48];
     nw4r::math::MTX34 mMtx; // at 0x108
     char unk138[0x140 - 0x138];
     RPBoxBodyPartUnk140* unk140; // at 0x140
