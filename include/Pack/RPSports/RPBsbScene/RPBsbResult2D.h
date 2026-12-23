@@ -9,6 +9,7 @@
 
 // Forward declarations
 class RPBsbLytResult;
+class RPUtlLayoutSimpleInOut;
 
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
@@ -28,15 +29,13 @@ public:
     virtual BOOL VF_0x1C(); // at 0x1C
     virtual void VF_0x24(); // at 0x24
 
-    // TODO: The other members are not known yet.
-
 public:
     RPBsbLytResult* mpLyt; // at 0x14
 
 private:
-    int unk18; // at 0x18
-    int unk1C; // at 0x1C
-    f32 unk20; // at 0x20
+    RPUtlLayoutSimpleInOut* mpLytSimple; // at 0x18
+    int mStep;                           // at 0x1C
+    f32 mTimer;                          // at 0x20
     int unk24; // at 0x24
     int unk28; // at 0x28
     int unk2C; // at 0x2C

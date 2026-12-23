@@ -15,6 +15,75 @@
  */
 class RPBsbBatting2D : public RPUtlLyt {
 public:
+    enum { ENum_Ball, ENum_Hit };
+
+    /**
+     * @brief Changes a number in the middle of its animation
+     */
+    class NumAnm : public RPUtlObject {
+    public:
+        NumAnm()
+            : mStep(0),
+              mTimer(0.0f),
+              mNum(0),
+              mType(0),
+              mpAnm(NULL),
+              mpPane(NULL),
+              mpLyt(NULL) {}
+        virtual ~NumAnm(); // at 0x8
+
+        virtual BOOL VF_0x18(); // at 0x18
+
+        void Start(int num) {
+            if (!IsRegistered()) {
+                mStep = 0;
+                mTimer = 0.0f;
+                mNum = num;
+                Insert(0x4000, NULL);
+            }
+        }
+
+    public:
+        int mStep;               // at 0x14
+        f32 mTimer;              // at 0x18
+        int mNum;                // at 0x1C
+        int mType;               // at 0x20
+        RPUtlLytAnm* mpAnm;      // at 0x24
+        nw4r::lyt::Pane* mpPane; // at 0x28
+        RPBsbBatting2D* mpLyt;   // at 0x2C
+    };
+
+    /**
+     * @brief Shows the hits in a row, then loops their animation
+     */
+    class ComboAnm : public RPUtlObject {
+    public:
+        ComboAnm()
+            : mStep(0),
+              mpAnmIn(NULL),
+              mpAnmLoop(NULL),
+              mpPaneMark(NULL),
+              mpPaneCount(NULL) {}
+        virtual ~ComboAnm(); // at 0x8
+
+        virtual BOOL VF_0x18(); // at 0x18
+
+        void Start() {
+            if (!IsRegistered()) {
+                mStep = 0;
+                Insert(0x4000, NULL);
+            }
+        }
+
+    public:
+        int mStep;                    // at 0x14
+        RPUtlLytAnm* mpAnmIn;         // at 0x18
+        RPUtlLytAnm* mpAnmLoop;       // at 0x1C
+        nw4r::lyt::Pane* mpPaneMark;  // at 0x20
+        nw4r::lyt::Pane* mpPaneCount; // at 0x24
+    };
+
+public:
     RPBsbBatting2D();
     virtual ~RPBsbBatting2D(); // at 0x8
 
@@ -48,11 +117,10 @@ public:
     void SetHitNum(int num);
 
 private:
-    // Animate a number (0x2C and 0x30) and the hits in a row (0x34)
-    RPUtlObject* unk2C; // at 0x2C
-    RPUtlObject* unk30; // at 0x30
-    RPUtlObject* unk34; // at 0x34
-    f32 unk38;          // at 0x38
+    NumAnm* mpBallNumAnm; // at 0x2C
+    NumAnm* mpHitNumAnm;  // at 0x30
+    ComboAnm* mpComboAnm; // at 0x34
+    f32 unk38;            // at 0x38
 };
 
 //! @}

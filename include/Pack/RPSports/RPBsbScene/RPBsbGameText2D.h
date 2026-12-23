@@ -4,6 +4,8 @@
 
 #include <Pack/RPUtility/RPUtlLyt.h>
 
+#include <cwchar>
+
 //! @addtogroup rp_bsb
 //! @{
 
@@ -39,7 +41,11 @@ public:
      */
     class Item : public RPUtlObject {
     public:
-        Item();
+        Item() : mStep(0), mTimer(0.0f), mIsHold(false), mpEntry(NULL),
+                 mpAnm(NULL), mpMessage(NULL) {
+            // Placeholder until the first message
+            std::swprintf(mText, LENGTHOF(mText), L"no message");
+        }
         virtual ~Item(); // at 0x8
 
         virtual void VF_0x14(); // at 0x14
@@ -72,6 +78,7 @@ public:
     virtual void VF_0x10(); // at 0x10
     virtual void VF_0x14(); // at 0x14
     virtual BOOL VF_0x18(); // at 0x18
+    virtual void VF_0x24(); // at 0x24
     virtual void VF_0x28(); // at 0x28
 
     RPSysMessage* GetMessage() const;
@@ -85,6 +92,10 @@ public:
     void Show(int id, bool hold);
     bool IsShown(int id);
     bool IsAnyShown();
+
+private:
+    void ShowEntry(const Entry* pEntry, bool hold);
+    void SetText(const Entry* pEntry);
 
 private:
     RPSysMessage* mpMessage; // at 0x2C
