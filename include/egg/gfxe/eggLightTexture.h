@@ -157,10 +157,6 @@ private:
     u8 getDrawType() const {
         return mDrawType;
     }
-    void setDrawType(u8 type) {
-        mDrawType = static_cast<DrawType>(type);
-    }
-    bool isFull() const { return mSetting.mLightNum >= 2 && getDrawType() == cDrawType_TexMtx; }
 
     void drawTexture() const;
     void beginDraw(const GXColor& rAmbColor);

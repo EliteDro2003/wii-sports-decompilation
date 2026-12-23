@@ -429,7 +429,10 @@ void LightTexture::beginDraw(const GXColor& rAmbColor) {
     GXLoadPosMtxImm(mtx, GX_PNMTX0);
 
     setMaterialAmbient(rAmbColor);
-    f32 s = 0.0f; f32 t = 0.0f; DrawTextureQuad(s, t);
+
+    f32 s = 0.0f;
+    f32 t = 0.0f;
+    DrawTextureQuad(s, t);
 
     switch (mDrawType) {
     case cDrawType_Indirect:
@@ -467,10 +470,9 @@ void LightTexture::addLight(const LightObject& rLight) {
 #line 665
     EGG_ASSERT(mSetting.mStatus == cDrawStatus_Drawing);
 
-    if (rLight.IsEnable() && rLight.IsEnableTexture() &&
-        (1 << rLight.GetIndex() & getLightMask())) {
-
-    if (mSetting.mLightNum >= 2 && getDrawType() == cDrawType_TexMtx) {
+    if (!rLight.IsEnable() || !rLight.IsEnableTexture() ||
+        !(1 << rLight.GetIndex() & getLightMask()) ||
+        (mSetting.mLightNum >= 2 && getDrawType() == cDrawType_TexMtx)) {
         return;
     }
 
@@ -520,7 +522,6 @@ void LightTexture::addLight(const LightObject& rLight) {
     }
 
     mSetting.mLightNum++;
-    }
 }
 
 void LightTexture::endDraw() {
