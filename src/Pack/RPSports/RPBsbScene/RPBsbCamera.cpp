@@ -1269,7 +1269,8 @@ void RPBsbCamera::SetShadowEnable(bool enable) {
     unk20E = enable;
 }
 
-// The place of this function puts its constant first in .sdata2
+// The name is a guess. The original has no copy of this function; its constant
+// comes first in .sdata2, so it was probably here, inlined and then stripped.
 void RPBsbCamera::CalcFocus() {
     RPGrpDrawPathDOF* pDOF = RPGrpModelManager::GetCurrent()
                                  ->GetDrawPathManager(0)
