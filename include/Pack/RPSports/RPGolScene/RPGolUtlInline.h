@@ -41,6 +41,13 @@ public:
     }
 
     /**
+     * @brief Maps a value from one range to another, and limits the result
+     */
+    static f32 MapClamp(f32 outMin, f32 outMax, f32 inMin, f32 inMax, f32 x) {
+        return Clamp(Map(outMin, outMax, inMin, inMax, x), outMin, outMax);
+    }
+
+    /**
      * @brief Maps a value from one range to another along a bias curve
      *
      * @param bias Shape of the curve
