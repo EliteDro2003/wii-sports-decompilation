@@ -1382,7 +1382,7 @@ config.libs = [
             Object(Matching, "Pack/RPUtility/RPUtlViewClipper.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlRandom.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlMtx.cpp"),
-            Object(NonMatching, "Pack/RPUtility/RPUtlVec.cpp"),
+            Object(Matching, "Pack/RPUtility/RPUtlVec.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlMapData.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlShadowVolume.cpp"),
             Object(Matching, "Pack/RPUtility/RPUtlObjBase.cpp"),
