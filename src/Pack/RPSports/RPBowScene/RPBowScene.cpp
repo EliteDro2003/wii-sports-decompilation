@@ -652,6 +652,8 @@ void RPBowScene::OnReset() {
             // fixes the register and adds two instructions. "= mode == 0" in the
             // else branch fixes it too, but is not folded to 0. About 65 forms
             // of the test, the getter and the two setters gave nothing else.
+            // A later round of 50: the mode in a local, tested with "== 0" and
+            // "else if != 0", fixes every register but leaves one extra beq.
             if (RPSportsStaticMem::instance()->GetMode() == 0) {
                 mIsTraining = true;
             } else {
@@ -955,7 +957,9 @@ void RPBowScene::OnUserDraw() {
                     // the stack store of the int to float conversion.
                     // About 55 forms of the array, the name and the arguments
                     // do not move it; even a load from an unrelated member is
-                    // placed first.
+                    // placed first. Another 26 forms (print helpers, getters, a
+                    // struct of names) and a function after this one change
+                    // nothing.
                     fn_801C38B8(names[i], 0xFFFFFFFF, 0, 100.0f, y, 1.0f);
                 }
 
