@@ -2048,7 +2048,7 @@ BOOL RPBoxBodyPart::IsState(int state) {
 class RPBoxHeadCollider : public RPUtlCollider {
 public:
     RPBoxHeadCollider(RPBoxHead* pHead) : mpHead(pHead) {}
-    // Implicit destructor, at 0x8
+    virtual ~RPBoxHeadCollider(); // at 0x8
 
     virtual void VF_0xC();
     virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
@@ -2064,6 +2064,8 @@ private:
     int mKind;         // at 0x60, what it is tested against
     RPBoxHead* mpHead; // at 0x64
 };
+
+inline RPBoxHeadCollider::~RPBoxHeadCollider() {}
 
 //! Guard position, from the tilt of the controller: up, down
 static RPBoxCurve sGuardUpCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.0f);
@@ -2496,7 +2498,7 @@ class RPBoxBodySphere : public RPBoxBodySphereBase {
 public:
     RPBoxBodySphere(RPUtlRigidCollider* pRigid, RPBoxBody* pBody, u8 no)
         : RPBoxBodySphereBase(pRigid, pBody, no) {}
-    // Implicit destructor, at 0x8
+    virtual ~RPBoxBodySphere(); // at 0x8
 
     virtual void VF_0xC();
     virtual void ClearHit();
@@ -2510,6 +2512,8 @@ public:
     virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step);
 };
+
+inline RPBoxBodySphere::~RPBoxBodySphere() {}
 
 /**
  * @brief Collider of the chest or the hips
@@ -2525,11 +2529,13 @@ public:
         pInfo->pOwner = pBody;
         mpUserData = pInfo;
     }
-    // Implicit destructor, at 0x8
+    virtual ~RPBoxBodyCollider(); // at 0x8
 
     virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
                        f32 step);
 };
+
+inline RPBoxBodyCollider::~RPBoxBodyCollider() {}
 
 //! Direction of the main hand along the X axis, right and left
 static const s8 sHandSigns[] = {1, -1};
@@ -3132,7 +3138,7 @@ void RPBoxBodyCollider::OnHit(RPUtlCollider* /* pOther */,
 class RPBoxArmCollider : public RPUtlCollider {
 public:
     RPBoxArmCollider(RPBoxArm* pArm) : mpArm(pArm) {}
-    // Implicit destructor, at 0x8
+    virtual ~RPBoxArmCollider(); // at 0x8
 
     virtual void VF_0xC();
     virtual void OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
@@ -3143,6 +3149,8 @@ private:
     f32 mSpeed;      // at 0x64
 };
 
+inline RPBoxArmCollider::~RPBoxArmCollider() {}
+
 RPBoxArm::RPBoxArm(RPBoxBoxer* pBoxer, int side)
     : RPBoxBodyPart(pBoxer), mSide(side), mPunch(side != 0), mpBlendLoop(NULL),
       mpBlendArm(NULL) {
@@ -3151,6 +3159,11 @@ RPBoxArm::RPBoxArm(RPBoxBoxer* pBoxer, int side)
 }
 
 void RPBoxArm::LoadResource() {
+    // NOTE: A guess. The original has these constants here and never uses them
+    nw4r::math::_VEC3 offset = {-0.5f, -1.0f, 3.0f};
+    f32 damping = 6.0f;
+    f32 spring = 4.0f;
+
     unk140 = new RPUtlRigid();
     unk140->init();
 
@@ -4781,10 +4794,6 @@ void RPBoxArmCollider::OnHit(RPUtlCollider* pOther,
  * RPBoxBlendMgr
  *
  ******************************************************************************/
-
-// NOTE: The original has this vector here and nothing uses it. It may be a
-// local of a function above.
-static const nw4r::math::_VEC3 sUnusedVector = {-0.5f, -1.0f, 3.0f};
 
 //! Frame of the motion that shows the hit, for each kind of punch
 static const u16 sHitFrames[] = {9, 19, 19, 19, 19, 9};

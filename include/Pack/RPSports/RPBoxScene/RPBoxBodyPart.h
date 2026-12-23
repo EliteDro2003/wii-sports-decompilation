@@ -204,7 +204,7 @@ public:
 
 public:
     RPBoxHead(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
-    // Implicit destructor, at 0x8
+    virtual ~RPBoxHead(); // at 0x8
 
     virtual void LoadResource();
     virtual void Reset();
@@ -240,6 +240,8 @@ public:
         }
     }
 };
+
+inline RPBoxHead::~RPBoxHead() {}
 
 /**
  * @brief Upper body
@@ -309,7 +311,7 @@ public:
 
 public:
     RPBoxBody(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
-    // Implicit destructor, at 0x8
+    virtual ~RPBoxBody(); // at 0x8
 
     virtual void LoadResource();
     virtual void Reset();
@@ -336,6 +338,8 @@ private:
     void CalcFront();
     inline void CalcUpper();
 };
+
+inline RPBoxBody::~RPBoxBody() {}
 
 //! Direction of each side along the X axis
 extern const s8 gRPBoxSideSigns[];

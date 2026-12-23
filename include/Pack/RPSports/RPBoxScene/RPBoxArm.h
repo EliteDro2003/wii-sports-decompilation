@@ -116,7 +116,7 @@ public:
 
 public:
     RPBoxArm(RPBoxBoxer* pBoxer, int side);
-    // Implicit destructor, at 0x8
+    virtual ~RPBoxArm(); // at 0x8
 
     virtual void LoadResource();
     virtual void Reset();
@@ -246,6 +246,8 @@ public:
     RPUtlRingBuffer<nw4r::math::VEC3>* mpPosHistory;  // at 0x684
     RPUtlRingBuffer<nw4r::math::VEC3>* mpTiltHistory; // at 0x688
 };
+
+inline RPBoxArm::~RPBoxArm() {}
 
 //! @}
 
