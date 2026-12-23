@@ -63,7 +63,7 @@ TRKRestoreFlags gTRKRestoreFlags = {FALSE, FALSE};
 static TRKExceptionStatus gTRKExceptionStatus = {0, 0, 0, 0, TRUE, FALSE};
 TRKStepStatus gTRKStepStatus = {FALSE, 0, 0, 0, 0};
 
-static u16 TRK_saved_exceptionID;
+static u16 TRK_saved_exceptionID = 0;
 TRKState gTRKState;
 TRKCPUState gTRKCPUState;
 TRKDefaultRegs gTRKSaveState;
@@ -515,6 +515,12 @@ DSError TRKTargetAccessDefault(u32 first, u32 last, TRKMessageBuffer* buf,
     return err;
 }
 
+static DSError TRKRunCode(u32* code, void* value) {
+    TRK_flush_cache((u32)code, sizeof(u32) * CODE_LENGTH);
+    ((TRKCodeFunc)code)(value, &TRKvalue128_temp);
+    return kNoError;
+}
+
 static DSError TRKAccessSpecialReg(void* value, u32 spr, BOOL read) {
     u32 code[CODE_LENGTH] = {INST_NOP, INST_NOP, INST_NOP, INST_NOP, INST_NOP,
                                INST_NOP, INST_NOP, INST_NOP, INST_NOP, INST_NOP};
@@ -529,9 +535,7 @@ static DSError TRKAccessSpecialReg(void* value, u32 spr, BOOL read) {
 
     code[CODE_LENGTH - 1] = INST_BLR;
 
-    TRK_flush_cache((u32)code, sizeof(code));
-    ((TRKCodeFunc)code)(value, &TRKvalue128_temp);
-    return kNoError;
+    return TRKRunCode(code, value);
 }
 
 static DSError TRKAccessPairedReg(void* value, u32 reg, BOOL read) {
@@ -541,9 +545,7 @@ static DSError TRKAccessPairedReg(void* value, u32 reg, BOOL read) {
     code[0] = read ? INST_PSQ_ST(reg, 3) : INST_PSQ_L(reg, 3);
     code[CODE_LENGTH - 1] = INST_BLR;
 
-    TRK_flush_cache((u32)code, sizeof(code));
-    ((TRKCodeFunc)code)(value, &TRKvalue128_temp);
-    return kNoError;
+    return TRKRunCode(code, value);
 }
 
 static DSError TRKAccessFloatReg(u64* value, u32 reg, BOOL read) {
@@ -555,8 +557,7 @@ static DSError TRKAccessFloatReg(u64* value, u32 reg, BOOL read) {
         code[0] = read ? INST_STFD(reg, 3) : INST_LFD(reg, 3);
         code[CODE_LENGTH - 1] = INST_BLR;
 
-        TRK_flush_cache((u32)code, sizeof(code));
-        ((TRKCodeFunc)code)(value, &TRKvalue128_temp);
+        err = TRKRunCode(code, value);
     } else if (reg == 32) {
         if (read) {
             ReadFPSCR(value);
