@@ -79,7 +79,7 @@ void l2c_link_hci_conn_req (BD_ADDR bd_addr)
         p_lcb = l2cu_allocate_lcb (bd_addr);
         if (!p_lcb)
         {
-            btsnd_hcic_reject_conn (p_buf, bd_addr, HCI_ERR_HOST_REJECT_RESOURCES);
+            btsnd_hcic_reject_conn (p_buf, bd_addr, HCI_ERR_PEER_LOW_RESOURCES);
             L2CAP_TRACE_ERROR0 ("L2CAP failed to allocate LCB");
             return;
         }
@@ -107,7 +107,7 @@ void l2c_link_hci_conn_req (BD_ADDR bd_addr)
     else if (p_lcb->link_state == LST_DISCONNECTING)
     {
         /* In disconnecting state, reject the connection. */
-        btsnd_hcic_reject_conn (p_buf, bd_addr, HCI_ERR_HOST_REJECT_DEVICE);
+        btsnd_hcic_reject_conn (p_buf, bd_addr, HCI_ERR_PEER_POWER_OFF);
     }
     else
     {
@@ -606,7 +606,7 @@ void l2c_link_adjust_allocation (void)
 {
     UINT16      qq, yy;
     tL2C_LCB    *p_lcb;
-    UINT16      num_hipri_links = 0;
+    int         num_hipri_links = 0;
 
     /* If no links active, nothing to do. */
     if (l2cb.num_links_active == 0)
@@ -787,11 +787,10 @@ BT_HDR *l2cap_link_chk_pkt_start (BT_HDR *p_cur_buf)
                 }
 
                 GKI_freebuf (p_cur_buf);
-                p_cur_buf = NULL;
 
                 /* Update HCI header of first segment (base buffer) with new length */
                 total_len += hci_len;
-                p_f        = (UINT8 *)(p_base_buf + 1) + p_base_buf->offset + 2;
+                p_f -= 2;
                 UINT16_TO_STREAM (p_f, total_len);
             }
             else
@@ -811,10 +810,7 @@ BT_HDR *l2cap_link_chk_pkt_start (BT_HDR *p_cur_buf)
     }
 
     if (p_return_buf == NULL)                   /* if error is indicated..  */
-    {
-        if (p_cur_buf != NULL)                  /* ..drop input buffer      */
-            GKI_freebuf(p_cur_buf);             /*     (if present)         */
-    }
+        GKI_freebuf(p_cur_buf);                 /* ..drop input buffer      */
 
     return (p_return_buf);
 }
