@@ -149,9 +149,9 @@ void RPBoxCameraNormal::GetBoxerAlpha(u8* pAlpha) {
     dir.x = mpBoxer->mMtx._02;
     dir.y = mpBoxer->mMtx._12;
     dir.z = mpBoxer->mMtx._22;
-    f32 dot = nw4r::math::VEC3Dot(&dir, &pCamera->GetForward());
 
     alpha = RPBoxLerp(unk408, alpha, 0.0f);
+    f32 dot = nw4r::math::VEC3Dot(&dir, &pCamera->GetForward());
     alpha = RPBoxLerp(RPBoxGetRatio(dot, -1.0f, -0.5f), alpha, 1.0f);
     alpha = RPBoxLerp(depth, alpha, 1.0f);
     *pAlpha = 255.0f * alpha;
@@ -231,9 +231,10 @@ void RPBoxCameraNormal::CalcEvent() {
             mEventTo.up = mView.up;
             unk448 = 0.0f;
         } else {
-            f32 ratio = RPBoxScene::GetInstance()->GetDirector()->unk24;
-            f32 turn = sCurveTurn.Get(ratio);
-            f32 back = sCurveBack.Get(ratio);
+            f32 turn =
+                sCurveTurn.Get(RPBoxScene::GetInstance()->GetDirector()->unk24);
+            f32 back =
+                sCurveBack.Get(RPBoxScene::GetInstance()->GetDirector()->unk24);
 
             nw4r::math::VEC3 diff =
                 mEventFrom.pos -
