@@ -108,6 +108,8 @@ tL2C_LCB *l2cu_allocate_lcb (BD_ADDR p_bd_addr)
 *******************************************************************************/
 void l2cu_release_lcb (tL2C_LCB *p_lcb)
 {
+    tL2C_CCB    *p_ccb;
+
     p_lcb->in_use = FALSE;
 
     /* Stop the timer */
@@ -124,8 +126,8 @@ void l2cu_release_lcb (tL2C_LCB *p_lcb)
     btm_remove_sco_links (p_lcb->remote_bd_addr);
 
     /* Ensure no CCBs left on this LCB */
-    while (p_lcb->ccb_queue.p_first_ccb)
-        l2cu_release_ccb (p_lcb->ccb_queue.p_first_ccb);
+    for (p_ccb = p_lcb->ccb_queue.p_first_ccb; p_ccb; p_ccb = p_lcb->ccb_queue.p_first_ccb)
+        l2cu_release_ccb (p_ccb);
 
     /* Tell BTM Acl management the link was removed */
     if ((p_lcb->link_state == LST_CONNECTED) || (p_lcb->link_state == LST_DISCONNECTING))
@@ -301,8 +303,7 @@ void l2cu_send_peer_connect_req (tL2C_CCB *p_ccb)
     UINT8   *p;
 
     /* Create an identifier for this packet */
-    p_ccb->p_lcb->id++;
-    p_ccb->local_id = p_ccb->p_lcb->id;
+    p_ccb->local_id = ++p_ccb->p_lcb->id;
 
     if ((p_buf = l2cu_build_header (p_ccb->p_lcb->handle, L2CAP_CONN_REQ_LEN, L2CAP_CMD_CONN_REQ, p_ccb->local_id)) == NULL)
     {
@@ -392,8 +393,7 @@ void l2cu_send_peer_config_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
     UINT8   *p;
 
     /* Create an identifier for this packet */
-    p_ccb->p_lcb->id++;
-    p_ccb->local_id = p_ccb->p_lcb->id;
+    p_ccb->local_id = ++p_ccb->p_lcb->id;
 
     if (p_cfg->mtu_present)
         cfg_len += L2CAP_CFG_MTU_OPTION_LEN + L2CAP_CFG_OPTION_OVERHEAD;
@@ -636,8 +636,7 @@ void l2cu_send_peer_disc_req (tL2C_CCB *p_ccb)
     UINT8   *p;
 
     /* Create an identifier for this packet */
-    p_ccb->p_lcb->id++;
-    p_ccb->local_id = p_ccb->p_lcb->id;
+    p_ccb->local_id = ++p_ccb->p_lcb->id;
 
     if ((p_buf = l2cu_build_header (p_ccb->p_lcb->handle, L2CAP_DISC_REQ_LEN, L2CAP_CMD_DISC_REQ, p_ccb->local_id)) == NULL)
     {
@@ -700,9 +699,7 @@ void l2cu_send_peer_echo_req (tL2C_LCB *p_lcb, UINT8 *p_data, UINT16 data_len)
     BT_HDR  *p_buf;
     UINT8   *p;
 
-    p_lcb->id++;
-
-    if ((p_buf = l2cu_build_header (p_lcb->handle, (UINT16) (L2CAP_ECHO_REQ_LEN + data_len), L2CAP_CMD_ECHO_REQ, p_lcb->id)) == NULL)
+    if ((p_buf = l2cu_build_header (p_lcb->handle, (UINT16) (L2CAP_ECHO_REQ_LEN + data_len), L2CAP_CMD_ECHO_REQ, ++p_lcb->id)) == NULL)
     {
         L2CAP_TRACE_WARNING0 ("L2CAP - no buffer for echo_req");
         return;
@@ -812,7 +809,7 @@ tL2C_CCB *l2cu_allocate_ccb (tL2C_LCB *p_lcb)
     if (!p_lcb->ccb_queue.p_first_ccb)
     {
         p_lcb->ccb_queue.p_first_ccb = p_lcb->ccb_queue.p_last_ccb = p_ccb;
-        p_ccb->p_next_ccb = p_ccb->p_prev_ccb = NULL;
+        p_ccb->p_prev_ccb = p_ccb->p_next_ccb = NULL;
     }
     else
     {
@@ -869,7 +866,7 @@ void l2cu_release_ccb (tL2C_CCB *p_ccb)
     /* Delink the CCB from the LCB */
     p_ccb->p_lcb = NULL;
 
-    if (p_ccb == p_lcb->ccb_queue.p_first_ccb)
+    if (p_lcb->ccb_queue.p_first_ccb == p_ccb)
     {
         /* We are removing the first in a queue */
         p_lcb->ccb_queue.p_first_ccb = p_ccb->p_next_ccb;
@@ -877,7 +874,7 @@ void l2cu_release_ccb (tL2C_CCB *p_ccb)
         if (p_lcb->ccb_queue.p_first_ccb)
             p_lcb->ccb_queue.p_first_ccb->p_prev_ccb = NULL;
     }
-    else if (p_ccb == p_lcb->ccb_queue.p_last_ccb)
+    else if (p_lcb->ccb_queue.p_last_ccb == p_ccb)
     {
         /* We are removing the last in a queue */
         p_lcb->ccb_queue.p_last_ccb = p_ccb->p_prev_ccb;
@@ -1053,6 +1050,7 @@ BOOLEAN l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
     BOOLEAN  mtu_ok      = TRUE;
     BOOLEAN  qos_type_ok = TRUE;
     BOOLEAN  flush_to_ok = TRUE;
+    BOOLEAN  cfg_ok;
 
     /* Save the MTU that our peer can receive */
     if (p_cfg->mtu_present)
@@ -1060,10 +1058,8 @@ BOOLEAN l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
         /* Make sure MTU is at least the minimum */
         if (p_cfg->mtu >= L2CAP_MIN_MTU)
         {
-            p_ccb->peer_mtu = p_cfg->mtu;
-
             /* Limit the MTU to our buffer size */
-            if (p_cfg->mtu > L2CAP_MTU_SIZE)
+            if ((p_ccb->peer_mtu = p_cfg->mtu) > L2CAP_MTU_SIZE)
                 p_ccb->peer_mtu = p_cfg->mtu = L2CAP_MTU_SIZE;
         }
         else    /* Illegal MTU value */
@@ -1101,21 +1097,23 @@ BOOLEAN l2cu_process_peer_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
     }
 
     /* Return any unacceptable parameters */
-    if (mtu_ok && flush_to_ok && qos_type_ok)
-        return (TRUE);
+    cfg_ok = (mtu_ok && flush_to_ok && qos_type_ok) ? TRUE : FALSE;
 
-    p_cfg->result = L2CAP_CFG_UNACCEPTABLE_PARAMS;
+    if (!cfg_ok)
+    {
+        p_cfg->result = L2CAP_CFG_UNACCEPTABLE_PARAMS;
 
-    if (mtu_ok)
-        p_cfg->mtu_present = FALSE;
-    if (flush_to_ok)
-        p_cfg->flush_to_present = FALSE;
-    if (qos_type_ok)
-        p_cfg->qos_present = FALSE;
+        if (mtu_ok)
+            p_cfg->mtu_present = FALSE;
+        if (flush_to_ok)
+            p_cfg->flush_to_present = FALSE;
+        if (qos_type_ok)
+            p_cfg->qos_present = FALSE;
 
-    p_cfg->fcr_present = FALSE;
+        p_cfg->fcr_present = FALSE;
+    }
 
-    return (FALSE);
+    return (cfg_ok);
 }
 
 /*******************************************************************************
@@ -1152,9 +1150,7 @@ void l2cu_process_our_cfg_req (tL2C_CCB *p_ccb, tL2CAP_CFG_INFO *p_cfg)
     /* Save the MTU that we want to use for receiving */
     if (p_cfg->mtu_present)
     {
-        p_ccb->our_mtu = p_cfg->mtu;
-
-        if (p_cfg->mtu > L2CAP_MTU_SIZE)
+        if ((p_ccb->our_mtu = p_cfg->mtu) > L2CAP_MTU_SIZE)
             p_ccb->our_mtu = p_cfg->mtu = L2CAP_MTU_SIZE;
     }
 
@@ -1237,14 +1233,14 @@ void l2cu_device_reset (void)
 BOOLEAN l2cu_create_conn (tL2C_LCB *p_lcb)
 {
     int             xx;
-    tL2C_LCB        *p_lcb_cur = &l2cb.lcb_pool[0];
+    tL2C_LCB        *p_lcb_cur;
     BOOLEAN         is_sco_active;
 
     p_lcb->link_state = LST_CONNECTING;
 
     /* If there is a connection where we perform as a slave, try to switch roles
        for this connection */
-    for (xx = 0; xx < MAX_L2CAP_LINKS; xx++, p_lcb_cur++)
+    for (xx = 0, p_lcb_cur = &l2cb.lcb_pool[0]; xx < MAX_L2CAP_LINKS; xx++, p_lcb_cur++)
     {
         if (p_lcb_cur == p_lcb)
             continue;
@@ -1292,14 +1288,13 @@ BOOLEAN l2cu_create_conn (tL2C_LCB *p_lcb)
 *******************************************************************************/
 BOOLEAN l2cu_create_conn_after_switch (tL2C_LCB *p_lcb)
 {
-    UINT8            allow_switch = HCI_CR_CONN_NOT_ALLOW_SWITCH;
+    UINT8            allow_switch;
     tBTM_INQ_INFO    *p_inq_info;
     UINT8            page_scan_rep_mode;
     UINT8            page_scan_mode;
     UINT16           clock_offset;
 
-    if (HCI_SWITCH_SUPPORTED(BTM_ReadLocalFeatures ()))
-        allow_switch = HCI_CR_CONN_ALLOW_SWITCH;
+    allow_switch = HCI_SWITCH_SUPPORTED(BTM_ReadLocalFeatures ()) ? HCI_CR_CONN_ALLOW_SWITCH : HCI_CR_CONN_NOT_ALLOW_SWITCH;
 
     p_lcb->link_state = LST_CONNECTING;
 
