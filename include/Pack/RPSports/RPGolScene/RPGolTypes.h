@@ -32,6 +32,12 @@ struct RPGolVec3 : public nw4r::math::VEC3 {
     RPGolVec3(const nw4r::math::VEC3& rVec) : nw4r::math::VEC3(rVec) {}
     ~RPGolVec3() {}
 
+    void Set(f32 fx, f32 fy, f32 fz) {
+        x = fx;
+        y = fy;
+        z = fz;
+    }
+
     RPGolVec3 operator-(const RPGolVec3& rRhs) const {
         RPGolVec3 out;
         nw4r::math::VEC3Sub(&out, this, &rRhs);
@@ -47,6 +53,10 @@ struct RPGolDir {
     RPGolDir() {}
     RPGolDir(const RPGolVec3& rX, const RPGolVec3& rY, const RPGolVec3& rZ)
         : x(rX), y(rY), z(rZ) {}
+    explicit RPGolDir(const RPGolVec3& rScale)
+        : x(rScale.x, 0.0f, 0.0f),
+          y(0.0f, rScale.y, 0.0f),
+          z(0.0f, 0.0f, rScale.z) {}
     ~RPGolDir() {}
 
     RPGolVec3 x; // at 0x0
