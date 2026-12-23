@@ -766,12 +766,12 @@ static char* float2str(long double num, char* buffer, PrintFormat f) {
     decimal d;
     decform form;
     char* p;
-    char* q;
-    int n;
     int exponent;
+    int n;
+    char* q;
     char sign;
-    int numFrac;
     int numInt;
+    int numFrac;
     char point = *__lconv.decimal_point;
 
     if (f.precision > MAX_LENGTH) {
@@ -942,7 +942,7 @@ static char* float2str(long double num, char* buffer, PrintFormat f) {
     case 'f':
     case 'F':
     f_format: {
-        numFrac = d.sig.length - d.exp - 1;
+        numFrac = -d.exp + d.sig.length - 1;
 
         if (numFrac < 0) {
             numFrac = 0;
@@ -950,7 +950,7 @@ static char* float2str(long double num, char* buffer, PrintFormat f) {
 
         if (numFrac > f.precision) {
             round_decimal(&d, d.sig.length - (numFrac - f.precision));
-            numFrac = d.sig.length - d.exp - 1;
+            numFrac = -d.exp + d.sig.length - 1;
 
             if (numFrac < 0) {
                 numFrac = 0;
@@ -1060,7 +1060,7 @@ int __pformatter(__WriteProc write, void* arg, const char* format,
             } else if (f.size == SIZE_SIZE_T) {
                 value = va_arg(args, size_t);
             } else if (f.size == SIZE_PTRDIFF) {
-                value = va_arg(args, int);
+                value = va_arg(args, long);
             } else {
                 value = va_arg(args, int);
             }
@@ -1076,7 +1076,9 @@ int __pformatter(__WriteProc write, void* arg, const char* format,
             if (f.size == SIZE_LONG_LONG || f.size == SIZE_INTMAX) {
                 p = longlong2str(llvalue, buffer + BUFFER_SIZE, f);
 
-                if (p == NULL) {
+                if (p != NULL) {
+                    ;
+                } else {
                     goto bad_conversion;
                 }
             } else {
@@ -1104,7 +1106,7 @@ int __pformatter(__WriteProc write, void* arg, const char* format,
             } else if (f.size == SIZE_SIZE_T) {
                 value = va_arg(args, size_t);
             } else if (f.size == SIZE_PTRDIFF) {
-                value = va_arg(args, int);
+                value = va_arg(args, long);
             } else {
                 value = va_arg(args, u32);
             }
@@ -1120,7 +1122,9 @@ int __pformatter(__WriteProc write, void* arg, const char* format,
             if (f.size == SIZE_LONG_LONG || f.size == SIZE_INTMAX) {
                 p = longlong2str(llvalue, buffer + BUFFER_SIZE, f);
 
-                if (p == NULL) {
+                if (p != NULL) {
+                    ;
+                } else {
                     goto bad_conversion;
                 }
             } else {
