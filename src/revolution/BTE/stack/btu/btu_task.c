@@ -171,8 +171,8 @@ tBTU_CB  btu_cb;
    compare with. Their names come from the symbol map, their meaning from the code. */
 UINT8    btu_count = 1;             /* Calls since the last completed run */
 int      execute_btu = 1;           /* Not 0 when the task can run */
-UINT32   _btu_g_count;              /* Calls in total */
-UINT32   _btu_last_timer_tick;      /* Value of _btu_g_count at the last timer event */
+UINT32   _btu_g_count = 0;          /* Calls in total */
+UINT32   _btu_last_timer_tick = 0;  /* Value of _btu_g_count at the last timer event */
 #endif
 
 
