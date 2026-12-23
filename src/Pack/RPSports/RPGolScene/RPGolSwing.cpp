@@ -459,7 +459,7 @@ void RPGolSwing::CalcReady(f32* pRate) {
     u16 attr = GetPlayer()->mGroundAttr;
 
     if (unk190) {
-        if (unkBC > -unk70) {
+        if (mFilter.out > -unk70) {
             unk190 = false;
             unk1A0 = 0.0f;
         } else {
@@ -475,16 +475,16 @@ void RPGolSwing::CalcReady(f32* pRate) {
             mAccelSum *= rate;
             mMaxAccelSum *= rate;
         }
-    } else if (unkBC < -unk70) {
+    } else if (mFilter.out < -unk70) {
         unk190 = true;
         unk19C = 1.0f;
         unk194 = 0.0f;
     }
 
     if (unk190) {
-        f32 diff = unkB8 - unk1A0;
+        f32 diff = mFilter.down - unk1A0;
         if (diff < 0.0f) {
-            unk1A0 = unkB8;
+            unk1A0 = mFilter.down;
             unk194 += unk74 *
                       (diff * RPGolUtlInline::MapBias(0.75f, 1.0f, 0.05f, 0.0f,
                                                       0.002f, Abs(unk194)));
@@ -821,14 +821,12 @@ static inline f32 Split(const RPGolVec3& rVec, const RPGolVec3& rDir,
     return dot;
 }
 
-// NOTE: Does not match yet. The original keeps the addresses of the four
-// filters in registers. References, pointers and an inline with pointer
-// arguments all fold them.
 void RPGolSwing::CalcAccel(const RPGolVec3& rAccel) {
-    f32& rPrevLen = unkB0;
-    f32& rUp = unkB4;
-    f32& rDown = unkB8;
-    f32& rOut = unkBC;
+    AccelFilter& rFilter = mFilter;
+    f32& rPrevLen = rFilter.prevAcross;
+    f32& rUp = rFilter.up;
+    f32& rDown = rFilter.down;
+    f32& rOut = rFilter.out;
 
     RPGolVec3 across;
     f32 value = -Split(RPGolVec3(rAccel.x, rAccel.y, 0.0f), mSwingDir, &across);
@@ -836,8 +834,8 @@ void RPGolSwing::CalcAccel(const RPGolVec3& rAccel) {
 
     value += 0.70710677f;
     f32 lenDiff = len - rPrevLen;
-    f32 zDiff = rAccel.z - unkAC;
-    unkAC = rAccel.z;
+    f32 zDiff = rAccel.z - rFilter.prevZ;
+    rFilter.prevZ = rAccel.z;
     rPrevLen = len;
     BOOL isUp = value > 0.0f;
 
@@ -869,8 +867,10 @@ void RPGolSwing::CalcAccel(const RPGolVec3& rAccel) {
     f32 rate = fn_8029683C(
         RPGolUtlInline::MapBias(0.3f, 0.0f, 1.0f, 0.0f, 1.0f, Abs(sum)), 0.0f,
         1.0f);
-    rate *= sum > 0.0f ? 1.0f : -1.0f;
-    rOut = rOut * 0.9f + 0.1f * rate;
+    f32 sign = sum > 0.0f ? 1.0f : -1.0f;
+    rate = sign * rate;
+    rOut *= 0.9f;
+    rOut += 0.1f * rate;
 }
 
 void RPGolSwing::OnChangeClub() {
@@ -881,7 +881,8 @@ inline void RPGolSwing::ResetAll() {
     InitParam();
     ResetSpeed();
     mPhase = EPhase_Ready;
-    unkAC = unkB0 = unkB4 = unkB8 = unkBC = 0.0f;
+    mFilter.prevZ = mFilter.prevAcross = mFilter.up = mFilter.down =
+        mFilter.out = 0.0f;
     mAngle = 0.0f;
     mRate = 0.0f;
     mGravity.Set(0.0f, 0.0f, 0.0f);

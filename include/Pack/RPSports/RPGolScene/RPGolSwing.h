@@ -38,6 +38,17 @@ public:
 
     enum { BAR_NUM = 8 };
 
+    /**
+     * @brief Smoothed acceleration along the swing
+     */
+    struct AccelFilter {
+        f32 prevZ;      // at 0x0
+        f32 prevAcross; // at 0x4, length of the part across the swing
+        f32 up;         // at 0x8
+        f32 down;       // at 0xC
+        f32 out;        // at 0x10, -1 (down) to 1 (up)
+    };
+
 public:
     RPGolSwing();
     virtual ~RPGolSwing() {} // at 0x8
@@ -169,11 +180,7 @@ public:
     f32 mSpeedDiff;       // at 0x98
     RPGolRing<nw4r::math::VEC2> mAccels; // at 0x9C
     u8 mIsLeft;           // at 0xA8, RPSportsPlayerData::EHand
-    f32 unkAC;            // at 0xAC
-    f32 unkB0;            // at 0xB0
-    f32 unkB4;            // at 0xB4
-    f32 unkB8;            // at 0xB8
-    f32 unkBC;            // at 0xBC
+    AccelFilter mFilter;  // at 0xAC
     f32 mAngle;           // at 0xC0
     f32 mRate;            // at 0xC4
     RPGolVec3 mGravity;   // at 0xC8
