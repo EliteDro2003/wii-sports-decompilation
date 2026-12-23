@@ -7,17 +7,18 @@ namespace ef {
 // All names in this file that the header does not declare are guesses, only
 // "createChild" is known.
 //
-// Not matching yet, except createChild. In AnimCurveExecuteTexture and
-// AnimCurveExecuteChild only register choice is left. In the U8, F32 and
-// Rotate functions the size is right and registers and some instruction order
-// are left. Tried: outputs of the helpers by pointer, reference and return
-// value, declaration order, const and plain pointers, the order of the key
-// locals, every grouping of the seed sum, and forms of GetRandomValue.
-// The third output of CalcFrameInt is never read, but without it the
-// instructions of AnimCurveExecuteChild do not agree.
+// Not matching yet: AnimCurveExecuteU8, AnimCurveExecuteF32 and
+// AnimCurveExecuteRotate. The size is right, registers and some instruction
+// order that follows from them are left. Rotate is the closest: its saved
+// registers all agree. Locals declared at the top and assigned later move the
+// registers towards the original. Tried: the order of the key locals (about 60
+// orders), outputs of FindKeySection and CalcLoopSection as return values,
+// forms of CalcRatioF32, f32 pointers for the key values, forms of the random
+// flags, and one variable per use for the random values.
+//
 // The constants also come out in another order: the original has the ones of
 // CalcFrame and CalcFrameInt first, as if the helpers were compiled as plain
-// static functions, but then MWCC does not inline them here.
+// functions, but then MWCC does not inline them here.
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
@@ -109,7 +110,7 @@ static inline f32 CalcFrame(AnimCurveHeader* pHeader, u32 tick, u32 life,
             if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_INFLOOP) &&
                 *pLoop >= pHeader->loopCount) {
 
-                *pFrame = (pHeader->frameLength - 1);
+                *pFrame = pHeader->frameLength - 1;
                 *pLoop = static_cast<u8>(pHeader->loopCount - 1);
             } else {
                 *pFrame = tick - *pLoop * (pHeader->frameLength - 1);
@@ -121,7 +122,7 @@ static inline f32 CalcFrame(AnimCurveHeader* pHeader, u32 tick, u32 life,
                 if (pHeader->loopCount % 2 == 0) {
                     *pFrame = 0;
                 } else {
-                    *pFrame = (pHeader->frameLength - 1);
+                    *pFrame = pHeader->frameLength - 1;
                 }
                 *pLoop = static_cast<u8>(pHeader->loopCount - 1);
             } else if (*pLoop % 2 == 0) {
@@ -145,9 +146,11 @@ static inline f32 CalcFrame(AnimCurveHeader* pHeader, u32 tick, u32 life,
             *pLoop = static_cast<u8>(pHeader->loopCount - 1);
         } else {
             f32 speed = static_cast<f32>(pHeader->loopCount) *
-                        (static_cast<f32>((pHeader->frameLength - 1)) / static_cast<f32>(life - 1));
+                        (static_cast<f32>(pHeader->frameLength - 1) /
+                         static_cast<f32>(life - 1));
 
-            *pLoop = static_cast<f32>(tick) * speed / (pHeader->frameLength - 1);
+            *pLoop =
+                static_cast<f32>(tick) * speed / (pHeader->frameLength - 1);
             frame = static_cast<f32>(tick) * speed -
                     static_cast<f32>(*pLoop * (pHeader->frameLength - 1));
 
@@ -166,10 +169,9 @@ static inline f32 CalcFrame(AnimCurveHeader* pHeader, u32 tick, u32 life,
     return frame;
 }
 
-static inline f32 CalcFrameInt(u8* pCmdList, u32 tick,
-                                u32 life, u16* pFrame, u32* pLoop, bool* pTurned) {
+static inline f32 CalcFrameInt(u8* pCmdList, u32 tick, u32 life, u16* pFrame,
+                               u32* pLoop, bool* pTurned) {
     AnimCurveHeader* pHeader = reinterpret_cast<AnimCurveHeader*>(pCmdList);
-
 
     if (!(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_INFLOOP) &&
         pHeader->loopCount <= 1) {
@@ -211,14 +213,15 @@ static inline f32 CalcFrameInt(u8* pCmdList, u32 tick,
 
                     *pFrame = 0;
                 } else {
-                    *pFrame = static_cast<u8>((pHeader->frameLength - 1));
+                    *pFrame = static_cast<u8>(pHeader->frameLength - 1);
                 }
 
                 *pLoop = static_cast<u8>(pHeader->loopCount - 1);
             } else if (*pLoop % 2 == 0) {
                 *pFrame = tick - *pLoop * (pHeader->frameLength - 1);
             } else {
-                *pFrame = (pHeader->frameLength - 1) - (tick - *pLoop * (pHeader->frameLength - 1));
+                *pFrame = (pHeader->frameLength - 1) -
+                          (tick - *pLoop * (pHeader->frameLength - 1));
             }
         }
     } else {
@@ -234,13 +237,16 @@ static inline f32 CalcFrameInt(u8* pCmdList, u32 tick,
         } else if (pHeader->frameLength <= 1 ||
                    !(pHeader->processFlag & AnimCurveHeader::PROC_FLAG_TURN)) {
 
-            f32 speed = static_cast<f32>(pHeader->loopCount) * (static_cast<f32>(pHeader->frameLength) / static_cast<f32>(life));
-            u32 loop = static_cast<f32>(tick) * speed / static_cast<f32>(pHeader->frameLength);
+            f32 speed = static_cast<f32>(pHeader->loopCount) *
+                        (static_cast<f32>(pHeader->frameLength) /
+                         static_cast<f32>(life));
+            u32 loop = static_cast<f32>(tick) * speed /
+                       static_cast<f32>(pHeader->frameLength);
             *pLoop = loop;
-            *pFrame = static_cast<f32>(tick) * speed - static_cast<f32>(loop * pHeader->frameLength);
+            *pFrame = static_cast<f32>(tick) * speed -
+                      static_cast<f32>(loop * pHeader->frameLength);
         } else {
-
-            f32 speed = (1.0f + static_cast<f32>((pHeader->frameLength - 1)) *
+            f32 speed = (1.0f + static_cast<f32>(pHeader->frameLength - 1) *
                                     static_cast<f32>(pHeader->loopCount)) /
                         static_cast<f32>(life);
 
@@ -256,7 +262,7 @@ static inline f32 CalcFrameInt(u8* pCmdList, u32 tick,
 
                     *pFrame = 0;
                 } else {
-                    *pFrame = static_cast<u8>((pHeader->frameLength - 1));
+                    *pFrame = static_cast<u8>(pHeader->frameLength - 1);
                 }
 
                 *pLoop = static_cast<u8>(pHeader->loopCount - 1);
@@ -285,8 +291,7 @@ static inline void FindKeySection(AnimCurveKey* pKeyTable, u8* pKeys,
 
     *pExact = static_cast<f32>(__fabs(static_cast<f32>(frame) - rawFrame)) <
               std::numeric_limits<f32>::epsilon();
-    *pFrame0 =
-        GetKeyFrame(pKeys, 0, stride);
+    *pFrame0 = GetKeyFrame(pKeys, 0, stride);
 
     if (frame < *pFrame0) {
         *pIdx = 0;
@@ -416,6 +421,15 @@ static inline u8* GetRandomValue(AnimCurveRandom* pRange,
     return pValue;
 }
 
+static inline u8* InitRandom(AnimCurveHeader* pHeader, u8* pValue,
+                             AnimCurveRandom* pRange,
+                             AnimCurveRandomTable* pRandom, int stride, u8 flag,
+                             u32 loop, u16 seed, u32* pSeed) {
+    u16 idx = *reinterpret_cast<u16*>(pValue);
+    *pSeed = CalcSeed(seed, pHeader->randomSeed, loop, idx);
+    return GetRandomValue(pRange, pRandom, stride, flag, idx, pSeed);
+}
+
 static inline void CalcLoopSection(AnimCurveHeader* pHeader,
                                    AnimCurveKey* pKeyTable, int idx,
                                    u32* pLoop0, u32* pLoop1) {
@@ -538,11 +552,27 @@ static inline f32 CalcRandomF32(f32* pValue, u32 random) {
 
 void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
                          u32 life) {
+    u8 enable;
+    int stride;
+    AnimCurveKey* pKeyTable;
+    AnimCurveRandom* pRange;
+    AnimCurveRandomTable* pRandom;
+    u16 iframe;
+    u32 loop0;
+    int idx;
+    int frame0;
+    int frame1;
+    BOOL exact;
+    int num;
+    u8 mask;
+    int rangeStride;
+    u8* pKeys;
+    u32 loop1;
     AnimCurveHeader* pHeader = reinterpret_cast<AnimCurveHeader*>(pCmdList);
 
-    u8 enable = pHeader->kindEnable;
-    int num = 8;
-    u8 mask = 0x80;
+    enable = pHeader->kindEnable;
+    num = 8;
+    mask = 0x80;
 
     for (; mask != 0; mask >>= 1, num--) {
         if (enable & mask) {
@@ -554,32 +584,25 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
         return;
     }
 
-    AnimCurveKey* pKeyTable = reinterpret_cast<AnimCurveKey*>(pHeader + 1);
+    pKeyTable = reinterpret_cast<AnimCurveKey*>(pHeader + 1);
 
-    AnimCurveRandom* pRange = reinterpret_cast<AnimCurveRandom*>(
+    pRange = reinterpret_cast<AnimCurveRandom*>(
         reinterpret_cast<u8*>(pKeyTable) + pHeader->keyTable);
 
-    AnimCurveRandomTable* pRandom =
+    pRandom =
         reinterpret_cast<AnimCurveRandomTable*>(
             reinterpret_cast<u8*>(pRange) + pHeader->rangeTable);
 
-    int stride = (sizeof(AnimCurveKeyHead) + num + 1) & ~1;
-    int rangeStride = num * 2;
+    stride = (sizeof(AnimCurveKeyHead) + num + 1) & ~1;
+    rangeStride = num * 2;
 
-    u8* pKeys;
-    u16 iframe;
     u8* pKey0;
     u8 flag0;
     u8* pValue0;
-    u32 loop0 = 0;
-    u32 loop1;
+    loop0 = 0;
     f32 frame = CalcFrame(pHeader, tick, life, &iframe, &loop0);
 
     pKeys = pKeyTable->datas;
-    int idx;
-    int frame0;
-    int frame1;
-    BOOL exact;
     FindKeySection(pKeyTable, pKeys, stride, iframe, frame, &idx, &frame0,
                    &frame1, &exact);
 
@@ -597,11 +620,10 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
             return;
         }
 
-        u16 idx0 = *reinterpret_cast<u16*>(pValue0);
-        u32 random0 = CalcSeed(seed, pHeader->randomSeed, loop0, idx0);
+        u32 random0;
         u8* pRandom0 = reinterpret_cast<u8*>(
-            GetRandomValue(pRange, pRandom, rangeStride, flag0, idx0,
-                           &random0));
+            InitRandom(pHeader, pValue0, pRange, pRandom, rangeStride, flag0,
+                       loop0, seed, &random0));
 
         for (; mask != 0; mask >>= 1, pTarget++) {
             if (enable & mask) {
@@ -646,11 +668,10 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
             }
         }
     } else if (isRandom0 && !isRandom1) {
-        u16 idx0 = *reinterpret_cast<u16*>(pValue0);
-        u32 random0 = CalcSeed(seed, pHeader->randomSeed, loop0, idx0);
+        u32 random0;
         u8* pRandom0 = reinterpret_cast<u8*>(
-            GetRandomValue(pRange, pRandom, rangeStride, flag0, idx0,
-                           &random0));
+            InitRandom(pHeader, pValue0, pRange, pRandom, rangeStride, flag0,
+                       loop0, seed, &random0));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
             if (enable & mask) {
@@ -666,11 +687,10 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
             }
         }
     } else if (!isRandom0 && isRandom1) {
-        u16 idx1 = *reinterpret_cast<u16*>(pValue1);
-        u32 random1 = CalcSeed(seed, pHeader->randomSeed, loop1, idx1);
+        u32 random1;
         u8* pRandom1 = reinterpret_cast<u8*>(
-            GetRandomValue(pRange, pRandom, rangeStride, flag1, idx1,
-                           &random1));
+            InitRandom(pHeader, pValue1, pRange, pRandom, rangeStride, flag1,
+                       loop1, seed, &random1));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
             if (enable & mask) {
@@ -686,17 +706,15 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
             }
         }
     } else {
-        u16 idx0 = *reinterpret_cast<u16*>(pValue0);
-        u32 random0 = CalcSeed(seed, pHeader->randomSeed, loop0, idx0);
+        u32 random0;
         u8* pRandom0 = reinterpret_cast<u8*>(
-            GetRandomValue(pRange, pRandom, rangeStride, flag0, idx0,
-                           &random0));
+            InitRandom(pHeader, pValue0, pRange, pRandom, rangeStride, flag0,
+                       loop0, seed, &random0));
 
-        u16 idx1 = *reinterpret_cast<u16*>(pValue1);
-        u32 random1 = CalcSeed(seed, pHeader->randomSeed, loop1, idx1);
+        u32 random1;
         u8* pRandom1 = reinterpret_cast<u8*>(
-            GetRandomValue(pRange, pRandom, rangeStride, flag1, idx1,
-                           &random1));
+            InitRandom(pHeader, pValue1, pRange, pRandom, rangeStride, flag1,
+                       loop1, seed, &random1));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
             if (enable & mask) {
@@ -782,11 +800,10 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
             return;
         }
 
-        u16 idx0 = *reinterpret_cast<u16*>(pValue0);
-        u32 random0 = CalcSeed(seed, pHeader->randomSeed, loop0, idx0);
+        u32 random0;
         f32* pRandom0 = reinterpret_cast<f32*>(
-            GetRandomValue(pRange, pRandom, rangeStride, flag0, idx0,
-                           &random0));
+            InitRandom(pHeader, pValue0, pRange, pRandom, rangeStride, flag0,
+                       loop0, seed, &random0));
 
         for (; mask != 0; mask >>= 1, pTarget++) {
             if (enable & mask) {
@@ -837,11 +854,10 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     } else if (isRandom0 && !isRandom1) {
         f32* pFixed1 = reinterpret_cast<f32*>(pValue1);
 
-        u16 idx0 = *reinterpret_cast<u16*>(pValue0);
-        u32 random0 = CalcSeed(seed, pHeader->randomSeed, loop0, idx0);
+        u32 random0;
         f32* pRandom0 = reinterpret_cast<f32*>(
-            GetRandomValue(pRange, pRandom, rangeStride, flag0, idx0,
-                           &random0));
+            InitRandom(pHeader, pValue0, pRange, pRandom, rangeStride, flag0,
+                       loop0, seed, &random0));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
             if (enable & mask) {
@@ -858,11 +874,10 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     } else if (!isRandom0 && isRandom1) {
         f32* pFixed0 = reinterpret_cast<f32*>(pValue0);
 
-        u16 idx1 = *reinterpret_cast<u16*>(pValue1);
-        u32 random1 = CalcSeed(seed, pHeader->randomSeed, loop1, idx1);
+        u32 random1;
         f32* pRandom1 = reinterpret_cast<f32*>(
-            GetRandomValue(pRange, pRandom, rangeStride, flag1, idx1,
-                           &random1));
+            InitRandom(pHeader, pValue1, pRange, pRandom, rangeStride, flag1,
+                       loop1, seed, &random1));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
             if (enable & mask) {
@@ -877,17 +892,15 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
             }
         }
     } else {
-        u16 idx0 = *reinterpret_cast<u16*>(pValue0);
-        u32 random0 = CalcSeed(seed, pHeader->randomSeed, loop0, idx0);
+        u32 random0;
         f32* pRandom0 = reinterpret_cast<f32*>(
-            GetRandomValue(pRange, pRandom, rangeStride, flag0, idx0,
-                           &random0));
+            InitRandom(pHeader, pValue0, pRange, pRandom, rangeStride, flag0,
+                       loop0, seed, &random0));
 
-        u16 idx1 = *reinterpret_cast<u16*>(pValue1);
-        u32 random1 = CalcSeed(seed, pHeader->randomSeed, loop1, idx1);
+        u32 random1;
         f32* pRandom1 = reinterpret_cast<f32*>(
-            GetRandomValue(pRange, pRandom, rangeStride, flag1, idx1,
-                           &random1));
+            InitRandom(pHeader, pValue1, pRange, pRandom, rangeStride, flag1,
+                       loop1, seed, &random1));
 
         for (; mask != 0; mask >>= 1, pInterp++, pTarget++) {
             if (enable & mask) {
@@ -951,7 +964,6 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     u32 loop0 = 0;
     u32 loop1;
     f32 frame = CalcFrame(pHeader, tick, life, &iframe, &loop0);
-
 
     pKeys = pKeyTable->datas;
     int idx;
@@ -1171,7 +1183,8 @@ void AnimCurveExecuteTexture(u8* pCmdList, Particle* pParticle, u32 tick,
     u32 loop = 0;
     u16 frame;
     bool turned;
-    CalcFrameInt(reinterpret_cast<u8*>(pHeader), tick, life, &frame, &loop, &turned);
+    CalcFrameInt(reinterpret_cast<u8*>(pHeader), tick, life, &frame, &loop,
+                 &turned);
 
     TextureData** ppTexture;
     int layer;
@@ -1359,12 +1372,14 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
     u16 frame;
     u32 loop = 0;
     bool turned = false;
-    CalcFrameInt(reinterpret_cast<u8*>(pHeader), tick, life, &frame, &loop, &turned);
+    CalcFrameInt(reinterpret_cast<u8*>(pHeader), tick, life, &frame, &loop,
+                 &turned);
 
     u16 nextFrame;
     u32 nextLoop = 0;
     bool nextTurned;
-    CalcFrameInt(reinterpret_cast<u8*>(pHeader), tick + 1, life, &nextFrame, &nextLoop, &nextTurned);
+    CalcFrameInt(reinterpret_cast<u8*>(pHeader), tick + 1, life, &nextFrame,
+                 &nextLoop, &nextTurned);
 
     u8* pKeys = pKeyTable->datas;
 
@@ -1382,11 +1397,13 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
                 FindKey(pKeyTable, pKeys,
                         sizeof(AnimCurveChildKey), frame, true);
 
-            for (pKey = pKeys + idx * sizeof(AnimCurveChildKey); idx < pKeyTable->count;
+            for (pKey = pKeys + idx * sizeof(AnimCurveChildKey);
+                 idx < pKeyTable->count;
                  pKey += sizeof(AnimCurveChildKey), idx++) {
 
                 if (reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame >= frame) {
-                    if (nextFrame <= reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame) {
+                    if (nextFrame <=
+                        reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame) {
                         return;
                     }
 
@@ -1403,7 +1420,8 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
                  pKey -= sizeof(AnimCurveChildKey), idx--) {
 
                 if (frame >= reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame) {
-                    if (reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame <= nextFrame) {
+                    if (reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame <=
+                        nextFrame) {
                         return;
                     }
 
@@ -1418,11 +1436,13 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
                 FindKey(pKeyTable, pKeys,
                         sizeof(AnimCurveChildKey), frame, true);
 
-            for (pKey = pKeys + idx * sizeof(AnimCurveChildKey); idx < pKeyTable->count;
+            for (pKey = pKeys + idx * sizeof(AnimCurveChildKey);
+                 idx < pKeyTable->count;
                  pKey += sizeof(AnimCurveChildKey), idx++) {
 
                 if (reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame >= frame) {
-                    if (reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame == pHeader->frameLength - 1) {
+                    if (reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame ==
+                        pHeader->frameLength - 1) {
                         break;
                     }
 
@@ -1453,8 +1473,10 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
             if (loop % 2 == 0) {
                 pKey = pKeys;
 
-                for (idx = 0; idx < pKeyTable->count; pKey += sizeof(AnimCurveChildKey), idx++) {
-                    if (reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame == pHeader->frameLength - 1) {
+                for (idx = 0; idx < pKeyTable->count;
+                     pKey += sizeof(AnimCurveChildKey), idx++) {
+                    if (reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame ==
+                        pHeader->frameLength - 1) {
                         break;
                     }
 
@@ -1480,8 +1502,10 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
         if (nextLoop % 2 == 0) {
             pKey = pKeys;
 
-            for (idx = 0; idx < pKeyTable->count; pKey += sizeof(AnimCurveChildKey), idx++) {
-                if (nextFrame <= reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame) {
+            for (idx = 0; idx < pKeyTable->count;
+                 pKey += sizeof(AnimCurveChildKey), idx++) {
+                if (nextFrame <=
+                    reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame) {
                     return;
                 }
 
@@ -1494,7 +1518,8 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
             for (pKey = pKeys + idx * sizeof(AnimCurveChildKey); idx >= 0;
                  pKey -= sizeof(AnimCurveChildKey), idx--) {
 
-                if (nextFrame >= reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame) {
+                if (nextFrame >=
+                    reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame) {
                     return;
                 }
 
@@ -1506,7 +1531,8 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
         idx = FindKey(pKeyTable, pKeys,
                         sizeof(AnimCurveChildKey), frame, true);
 
-        for (pKey = pKeys + idx * sizeof(AnimCurveChildKey); idx < pKeyTable->count;
+        for (pKey = pKeys + idx * sizeof(AnimCurveChildKey);
+             idx < pKeyTable->count;
              pKey += sizeof(AnimCurveChildKey), idx++) {
 
             if (reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame >= frame) {
@@ -1518,7 +1544,8 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
         for (u32 i = loop + 1; i < nextLoop; i++) {
             pKey = pKeys;
 
-            for (idx = 0; idx < pKeyTable->count; pKey += sizeof(AnimCurveChildKey), idx++) {
+            for (idx = 0; idx < pKeyTable->count;
+                 pKey += sizeof(AnimCurveChildKey), idx++) {
                 createChild(pKey, seed, pHeader,
                             pNameTable, pRandom, pParticle, loop);
             }
@@ -1526,7 +1553,8 @@ void AnimCurveExecuteChild(u8* pCmdList, Particle* pParticle, u32 tick,
 
         pKey = pKeys;
 
-        for (idx = 0; idx < pKeyTable->count; pKey += sizeof(AnimCurveChildKey), idx++) {
+        for (idx = 0; idx < pKeyTable->count;
+             pKey += sizeof(AnimCurveChildKey), idx++) {
             if (nextFrame <= reinterpret_cast<AnimCurveKeyHead*>(pKey)->frame) {
                 return;
             }
