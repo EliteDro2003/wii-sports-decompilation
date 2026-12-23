@@ -37,6 +37,9 @@ public:
     void UpdateFrame(int idx);
     u8 CalcAlpha();
 
+    // Stripped from the game. Known only from its constants.
+    EGG::Vector2f GetTargetScreenPos();
+
 private:
     bool IsPaneMissing() const {
         for (int i = 0; i < 1; i++) {
