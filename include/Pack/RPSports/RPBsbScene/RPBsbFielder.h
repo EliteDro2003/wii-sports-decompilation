@@ -278,6 +278,11 @@ public:
      */
     RPUtlVec3 GetBasePos(int base);
 
+    // NOTE: Name is a guess (RPBsbField).
+    RPUtlVec3 GetVel() const {
+        return unk164;
+    }
+
 public:
     RPUtlVec3 unk164;                 // at 0x164, a velocity
     RPUtlVec3 unk170;                 // at 0x170, an acceleration
