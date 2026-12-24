@@ -104,9 +104,6 @@ private:
         nw4r::math::VEC3 dir(rMax.x - rMin.x, rMax.y - rMin.y, rMax.z - rMin.z);
         pSphere->r = 0.5f * nw4r::math::VEC3Len(&dir);
     }
-
-    static void rotateAABB(AABBShape* pOut, const AABBShape& rBox,
-                           const nw4r::math::VEC3** ppBases);
 };
 
 template <typename TShape>

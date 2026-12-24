@@ -80,27 +80,36 @@ ModelBoundingInfo::~ModelBoundingInfo() {
 
 // NOTE: The name is a guess. It finds the box around the corners of a box whose
 // edges follow the base vectors.
-inline void ModelBoundingInfo::rotateAABB(AABBShape* pOut,
-                                          const AABBShape& rBox,
-                                          const nw4r::math::VEC3** ppBases) {
-    nw4r::math::VEC3 delta;
-    nw4r::math::VEC3Sub(&delta, &rBox.max, &rBox.min);
-    f32 size[3] = {
-        nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[0])),
-        nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[1])),
-        nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, ppBases[2]))};
-    *pOut = rBox;
-    for (int i = 0; i < 8; i++) {
-        nw4r::math::VEC3 p;
+// The form is the one of calcAABB in the Wii Play decompilation
+// (Nikman800/wiiplay, src/egg/gfxe/eggModelBoundingInfo.cpp): a file function
+// that takes the two corners by pointer and the bases as a reference to the
+// array, and copies the corners into a local box. With it, and the leaf pointer
+// declared before the base array in calc, the registers of calc are right.
+static inline void rotateAABB(ModelBoundingInfo::AABBShape* pOut,
+                              const nw4r::math::VEC3* pMin,
+                              const nw4r::math::VEC3* pMax,
+                              nw4r::math::VEC3* (&rpBases)[3]) {
+    ModelBoundingInfo::AABBShape box;
+    box.min = *pMin;
+    box.max = *pMax;
 
+    nw4r::math::VEC3 delta;
+    nw4r::math::VEC3Sub(&delta, &box.max, &box.min);
+    f32 size[3];
+    size[0] = nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, rpBases[0]));
+    size[1] = nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, rpBases[1]));
+    size[2] = nw4r::math::FAbs(nw4r::math::VEC3Dot(&delta, rpBases[2]));
+
+    *pOut = box;
+
+    nw4r::math::VEC3 p;
+    for (int i = 0; i < 8; i++) {
         if (i < 6) {
-            nw4r::math::VEC3Scale(&p, ppBases[i % 3],
+            nw4r::math::VEC3Scale(&p, rpBases[i % 3],
                                   size[i % 3] * (i < 3 ? 1.0f : -1.0f));
-            nw4r::math::VEC3Add(&p, i < 3 ? &rBox.min : &rBox.max, &p);
+            nw4r::math::VEC3Add(&p, i < 3 ? &box.min : &box.max, &p);
         } else {
-            p.x = (i == 6 ? rBox.min : rBox.max).x;
-            p.y = (i == 6 ? rBox.min : rBox.max).y;
-            p.z = (i == 6 ? rBox.min : rBox.max).z;
+            p = i == 6 ? box.min : box.max;
         }
 
         if (p.x < pOut->min.x) {
@@ -123,15 +132,6 @@ inline void ModelBoundingInfo::rotateAABB(AABBShape* pOut,
     }
 }
 
-// 10 instructions differ (20 lines), only in the registers of the base pointers
-// and of the leaf. The base array must point to const vectors, or the last loop
-// loads the three base pointers in another order. Tried:
-// other orders of the locals, a local for each pointer, the leaf through an
-// inline getter, every parameter order of rotateAABB, a scale getter like
-// ModelEx::getLocalMtx, and other ways to fill and pass the base array.
-// Inlines that fill the base vectors, the base array or the scale change
-// nothing. A loop over the three sizes, base pointers read in the order 1, 2, 0
-// into locals, and storing the base vectors field by field are all worse.
 void ModelBoundingInfo::calc() {
     nw4r::math::MTX34 mtx;
     m_pMdl->getLocalMtx(&mtx);
@@ -139,10 +139,10 @@ void ModelBoundingInfo::calc() {
     nw4r::math::VEC3 bx(mtx._00, mtx._10, mtx._20);
     nw4r::math::VEC3 by(mtx._01, mtx._11, mtx._21);
     nw4r::math::VEC3 bz(mtx._02, mtx._12, mtx._22);
-    const nw4r::math::VEC3* pBases[] = {&bx, &by, &bz};
+    nw4r::g3d::ScnLeaf* pScnLeaf = m_pMdl->getScnLeaf();
+    nw4r::math::VEC3* pBases[] = {&bx, &by, &bz};
 
     nw4r::math::VEC3 scale;
-    nw4r::g3d::ScnLeaf* pScnLeaf = m_pMdl->getScnLeaf();
 
     if (pScnLeaf != NULL) {
         scale = pScnLeaf->GetScale();
@@ -214,18 +214,12 @@ void ModelBoundingInfo::calc() {
     }
 
     if (m_pAABB != NULL) {
-        AABBShape* pShape = &m_pAABB->m_shape;
-        AABBShape box;
-        box.min = min;
-        box.max = max;
-        rotateAABB(pShape, box, pBases);
+        rotateAABB(&m_pAABB->m_shape, &min, &max, pBases);
 
         if (m_pAABB->m_pShapeSet != NULL) {
             for (u16 i = 0; i < m_pMdl->getNumShape(); i++) {
-                AABBShape setBox;
-                setBox.min = setMin[i];
-                setBox.max = setMax[i];
-                rotateAABB(&m_pAABB->m_pShapeSet[i], setBox, pBases);
+                rotateAABB(&m_pAABB->m_pShapeSet[i], &setMin[i], &setMax[i],
+                           pBases);
             }
         }
     }
