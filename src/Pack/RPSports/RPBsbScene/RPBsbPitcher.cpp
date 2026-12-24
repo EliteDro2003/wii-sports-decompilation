@@ -13,7 +13,7 @@
 // NOTE: The names of the static variables are guesses.
 
 enum {
-    ANM_PITCH,
+    ANM_PITCH, //!< Overhand
     ANM_PITCH_SIDE,
     ANM_WAIT,
 
@@ -23,19 +23,35 @@ enum {
 static const char* sAnmNames[ANM_MAX] = {"bbl_p_pitch1R", "bbl_p_pitch2R",
                                          "bbl_p_waitR"};
 
+/**
+ * @brief IDs for RPBsbSound3DActor (rp_Bsb_sound.h)
+ * @details The sounds are started in pairs.
+ */
+enum ESound {
+    ESound_WindUp0 = 2,  //!< SE_TR_Furikaburi
+    ESound_WindUp1 = 3,  //!< SE_TR_Furikaburi_TVSP
+    ESound_Release0 = 8, //!< SE_TR_Straight
+    ESound_Release1 = 9, //!< SE_TR_Straight_TVSP
+};
+
+//! Only for unk478, which is never read
 static f32 sPitchTime = 4.3f;
+//! Frames in which the wait animation changes into the pitch
 static f32 sPitchBlend = 5.0f;
 //! Animation frames of the release
 static f32 sReleaseFrame = 79.0f;
 static f32 sReleaseFrameSide = 83.0f;
+//! Default for mFollowTime
 static f32 sFollowTime = 80.0f;
 static f32 sSweatSize = 2.0f;
-//! Animation frame of the arm swing
+//! Animation frame of the first sounds
 static f32 sSwingFrame = 68.0f;
-//! Animation frame that shows the ball
+//! Animation frame from which on the ball is visible
 static f32 sShowBallFrame = 43.0f;
+//! Emission of the sweat when he starts to get tired, and at the most
 static f32 sSweatRatioMin = 0.06f;
 static f32 sSweatRatioMax = 0.35f;
+//! Default for mStartFrame
 static f32 sPitchStartFrame = 0.0f;
 
 // The first three are not used
@@ -77,6 +93,9 @@ RPBsbPitcher::RPBsbPitcher()
 
 RPBsbPitcher::~RPBsbPitcher() {}
 
+/**
+ * @brief Creates the Mii, the glove and the effects
+ */
 void RPBsbPitcher::LoadResource() {
     RPBsbAvatar::LoadResource();
 
@@ -95,6 +114,9 @@ void RPBsbPitcher::LoadResource() {
     mpSweatEffect = new RPSysEffect("Bsb_sweat01", 0, 0);
 }
 
+/**
+ * @brief Loads the models and the animations of the body
+ */
 void RPBsbPitcher::Create() {
     RPSysKokeshiOverloadInfo info;
     SetupOverloadInfo(&info);
@@ -115,6 +137,9 @@ void RPBsbPitcher::Create() {
     RegistAnm(ANM_WAIT, sAnmNames[ANM_WAIT], handle);
 }
 
+/**
+ * @brief Goes back to the start, without a pitch
+ */
 void RPBsbPitcher::Reset() {
     RPBsbFielder::Reset();
     RPUtlBaseSequence::Reset();
@@ -133,23 +158,39 @@ void RPBsbPitcher::StartWait() {
     SetNextState(&mWaitState);
 }
 
+/**
+ * @brief Moves the pitcher to mHomePos
+ * @details Not used. Only RPBsbFielderManager calls it, and that has only
+ * normal fielders.
+ */
 void RPBsbPitcher::StartReady() {
     SetPos(mHomePos);
     mIsCollidable = false;
 }
 
+/**
+ * @brief Removes the sweat at once
+ */
 void RPBsbPitcher::ResetSweat() {
     if (mIsCpuTeam) {
         mpSweatEffect->forceKill();
     }
 }
 
+/**
+ * @brief Starts to throw the ball
+ * @details The pitcher owns the ball until the release. Its model is hidden
+ * until sShowBallFrame.
+ *
+ * @param isSideThrow Whether to throw from the side
+ */
 void RPBsbPitcher::StartPitch(bool isSideThrow) {
     mIsSideThrow = isSideThrow;
 
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     pPhysics->SetOwner(mPlayerNo);
 
+    // CalcHeldBall moves it to the hand in the next Move
     RPUtlVec3 pos = GetPos();
     static RPUtlVec3 offset(6.7f, 9.2f, 4.1f);
     pPhysics->SetPos(pos + offset);
@@ -159,6 +200,13 @@ void RPBsbPitcher::StartPitch(bool isSideThrow) {
     unk478 = sPitchTime;
 }
 
+/**
+ * @brief Runs the current state, poses the body and moves the held ball
+ * @details mIsPitching is never false, so the pitcher does not move like a
+ * normal fielder.
+ *
+ * @param step Time in frames
+ */
 void RPBsbPitcher::Move(f32 step) {
     if (mIsPitching) {
         mTimeStep = step;
@@ -179,6 +227,10 @@ void RPBsbPitcher::Move(f32 step) {
     }
 }
 
+/**
+ * @brief Poses the head and the hand, and draws the models and the effects
+ * @details The pitcher of a CPU team sweats more, the more tired he is.
+ */
 void RPBsbPitcher::CalcFace() {
     RPBsbAvatar::CalcFace();
     CalcLookPos();
@@ -234,6 +286,10 @@ bool RPBsbPitcher::IsDropping2() {
     return false;
 }
 
+/**
+ * @brief Tests whether the pitcher waits for the next pitch
+ * @details Not used, for the same reason as StartReady
+ */
 bool RPBsbPitcher::IsWaiting() {
     return IsCurrentState(&mWaitState);
 }
@@ -267,6 +323,10 @@ void RPBsbPitcher::EnterPitch() {
     }
 }
 
+/**
+ * @brief Shows the ball, plays the sounds and releases the ball
+ * @details CalcHeldBall lets go of the ball in the same Move.
+ */
 void RPBsbPitcher::CalcPitch() {
     f32 frame = mpModelAnm->mFrame;
     f32 releaseFrame = mIsSideThrow ? sReleaseFrameSide : sReleaseFrame;
@@ -279,8 +339,8 @@ void RPBsbPitcher::CalcPitch() {
 
         if (frame >= sSwingFrame) {
             f32 volume = 1.0f;
-            mpSound3D->StartPlayer(2, volume, mRemoteFlag);
-            mpSound3D->StartPlayer(3, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(ESound_WindUp0, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(ESound_WindUp1, volume, mRemoteFlag);
             mStateStep++;
         }
         break;
@@ -289,8 +349,8 @@ void RPBsbPitcher::CalcPitch() {
             mIsReleased = true;
 
             f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-            mpSound3D->StartPlayer(8, volume, mRemoteFlag);
-            mpSound3D->StartPlayer(9, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(ESound_Release0, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(ESound_Release1, volume, mRemoteFlag);
             SetNextState(&mFollowState);
         }
         break;
@@ -314,6 +374,11 @@ void RPBsbPitcher::CalcFollow() {
     }
 }
 
+/**
+ * @brief Keeps the ball in the right hand until the release
+ *
+ * @param step Not used
+ */
 void RPBsbPitcher::CalcHeldBall(f32 /* step */) {
     if (mpBall == NULL) {
         return;
@@ -348,6 +413,9 @@ void RPBsbPitcher::CalcHeldBall(f32 /* step */) {
     }
 }
 
+/**
+ * @brief Looks at the ball while it is visible
+ */
 void RPBsbPitcher::CalcLookPos() {
     if (mpBall != NULL) {
         RPUtlVec3 pos = mpBall->mpPhysics->GetPos();
@@ -358,6 +426,11 @@ void RPBsbPitcher::CalcLookPos() {
     }
 }
 
+/**
+ * @brief Poses the head and the right hand
+ * @details The directions that limit the turn of the head come from joint 1 of
+ * the body.
+ */
 void RPBsbPitcher::CalcParts() {
     EGG::Matrix34f head;
     mpKokeshi->GetHeadJointMtx(&head);
@@ -387,6 +460,11 @@ void RPBsbPitcher::CalcParts() {
     CalcModel(mpKokeshi->GetRightHand(), hand);
 }
 
+/**
+ * @brief Puts the glove on the left wrist of the body animation
+ *
+ * @param step Not used
+ */
 void RPBsbPitcher::CalcGloveMtx(f32 /* step */) {
     mpKokeshi->GetBodyModel()->GetWorldMtx(mLeftWristJoint, &mGloveMtx);
     MirrorMtx(&mGloveMtx, 2);
