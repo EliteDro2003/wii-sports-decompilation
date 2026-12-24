@@ -48,6 +48,9 @@ RPTnsCtrlPlayer::RPTnsCtrlPlayer() {
     mpAnalyzerServe = new RPTnsAccAnalyzerServe();
 }
 
+/**
+ * @brief Forgets the last swing and the last toss
+ */
 void RPTnsCtrlPlayer::Reset() {
     mpBall = NULL;
     mTossTime = 0;
@@ -55,12 +58,17 @@ void RPTnsCtrlPlayer::Reset() {
     mSpin = 0.0f;
 }
 
+/**
+ * @brief Reads the remote: finds swings, tilts the racket and tosses the ball
+ */
 void RPTnsCtrlPlayer::PreCalc() {
     if (RPTnsMain::GetInstance()->GetReplay()->GetState() ==
         RPUtlMotionRecorder::STATE_PLAY) {
         return;
     }
 
+    // Side that a swing is expected from. A serve comes from the side of the
+    // racket hand
     int bias;
     if (mpPlayer->mState == RPTnsPlayer::EState_None) {
         bias = RPTnsAccAnalyzer::ESide_None;
@@ -84,7 +92,7 @@ void RPTnsCtrlPlayer::PreCalc() {
         mPower = 0.0f;
     }
 
-    // Not used
+    // The result is not used
     f32 power = nw4r::math::FSqrt(mpAnalyzer->GetPower());
 
     mpPlayer->mpSwing->mRemotePitch = std::asin(-mpAnalyzer->GetRatioZ());
@@ -97,6 +105,7 @@ void RPTnsCtrlPlayer::PreCalc() {
         return;
     }
 
+    // The A Button tosses the ball too
     BOOL isToss = FALSE;
     if (EGG::CoreControllerMgr::instance()
             ->getNthController(mpPlayer->mpData->mChannel)
@@ -107,7 +116,7 @@ void RPTnsCtrlPlayer::PreCalc() {
     if (mpAnalyzerServe->IsTossStart()) {
         isToss = TRUE;
 
-        // Not used
+        // The result is not used: every toss has the same power
         f32 tossPower = mpAnalyzerServe->GetPower();
         if (tossPower > 1.0f) {
             tossPower = 1.0f;
@@ -124,11 +133,25 @@ void RPTnsCtrlPlayer::PreCalc() {
 
 void RPTnsCtrlPlayer::Calc() {}
 
+/**
+ * @brief Forgets the ball and the spin of the last swing
+ */
 void RPTnsCtrlPlayer::OnSwingStart() {
     mpBall = NULL;
     mSpin = 0.0f;
 }
 
+/**
+ * @brief Starts the swing of the player
+ *
+ * @details A swing to the other side replaces one that is still running,
+ * except when that one is going to hit a ball (see OnSwing). For 20 frames
+ * after a toss no serve starts, so that the toss itself does not count as a
+ * swing.
+ *
+ * @param side RPTnsAccAnalyzer::ESide_Right or ESide_Left, which have the same
+ * values as the forehand and the backhand in RPTnsSwing::EState
+ */
 void RPTnsCtrlPlayer::OnSwingSide(int side) {
     if (mpPlayer->mState == RPTnsPlayer::EState_Serve) {
         if (mpPlayer->mpTossBall != NULL && mTossTime == 0 &&
@@ -142,8 +165,10 @@ void RPTnsCtrlPlayer::OnSwingSide(int side) {
         return;
     }
 
-    if (RPTnsConfig::GetInstance()->unk10) {
-        // Use the swing that hits the ball, whatever the remote did
+    if (RPTnsConfig::GetInstance()->mIsSwingAssist) {
+        // Nothing sets the swing assist. It would use the swing that hits the
+        // ball, whatever the remote did. When neither one hits, the side of the
+        // ball in 5 steps decides
         if (side == RPTnsSwing::EState_Forehand) {
             if (mpPlayer->mpSwing->Simulate(RPTnsSwing::EState_Forehand, NULL,
                                             NULL, NULL, 0)) {
@@ -196,6 +221,13 @@ void RPTnsCtrlPlayer::OnSwingSide(int side) {
     }
 }
 
+/**
+ * @brief Sets the spin of the ball from the whole swing
+ *
+ * @details The analyzer measures how far the acceleration turned around the
+ * length of the remote. A strong swing with little turn makes a backspin, and
+ * more than half a turn makes a topspin.
+ */
 void RPTnsCtrlPlayer::OnSwingEnd() {
     RPTnsBall* pBall = mpBall;
     if (pBall == NULL) {
@@ -203,13 +235,15 @@ void RPTnsCtrlPlayer::OnSwingEnd() {
     }
 
     const RPTnsPlayer* pPlayer = mpPlayer;
-    if (RPTnsConfig::GetInstance()->unk10) {
+    if (RPTnsConfig::GetInstance()->mIsSwingAssist) {
         SetSpin(pBall, 0.0f);
         return;
     }
 
     mpBall = NULL;
 
+    // In radians. The turn is an area: divided by the angle, it tells how
+    // strong the swing was
     f32 range = mpAnalyzer->GetAngleRange();
     if (range > 0.0f && range < 1.7f && mpAnalyzer->GetTurn() / range > 3.0f) {
         f32 t = (1.7f - range) / 0.5f;
@@ -233,6 +267,9 @@ void RPTnsCtrlPlayer::OnServe(RPTnsBall* pBall) {
     Rumble();
 }
 
+/**
+ * @brief Hits the ball the way the player swung the remote
+ */
 void RPTnsCtrlPlayer::OnHit(RPTnsBall* pBall) {
     f32 power = (mpAnalyzer->GetPower() - 0.4f) / (1.1f - 0.4f);
     if (power > 1.0f) {
@@ -246,6 +283,7 @@ void RPTnsCtrlPlayer::OnHit(RPTnsBall* pBall) {
     CalcShotDir(&dir, mpPlayer->mpSwing->mAngle, pitch,
                 mpPlayer->mpSwing->mState, &pBall->mPos);
 
+    // The more the remote pointed down before the swing, the higher the shot
     f32 height = (mpAnalyzer->GetTiltZ() - -0.3f) / (0.8f - -0.3f);
     if (height > 1.0f) {
         height = 1.0f;
@@ -258,9 +296,17 @@ void RPTnsCtrlPlayer::OnHit(RPTnsBall* pBall) {
     Rumble();
 }
 
+/**
+ * @brief Remembers the ball for the spin and ignores a later change of the
+ * side of the swing
+ *
+ * @param pBall Ball that the swing is going to hit
+ */
 void RPTnsCtrlPlayer::OnSwing(RPTnsBall* pBall) {
-    // NOTE: MWCC merges the two tests into one if both are written with ==
-    if (!mpPlayer->mpSwing->mState || mpPlayer->mpSwing->mState == RPTnsSwing::EState_Backhand) {
+    // Forehand or backhand. MATCH: MWCC merges the two tests into one if both
+    // are written with ==
+    if (!mpPlayer->mpSwing->mState ||
+        mpPlayer->mpSwing->mState == RPTnsSwing::EState_Backhand) {
         mpBall = pBall;
     } else {
         mpBall = NULL;

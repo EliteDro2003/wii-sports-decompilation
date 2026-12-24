@@ -57,7 +57,7 @@ static inline f32 AsinDeg(f32 x) {
 RPTnsAudienceItem::RPTnsAudienceItem() : mFlags(0), mpParent(NULL) {}
 
 /**
- * @brief Creates the Mii, a random one from the database of the audience, and
+ * @brief Creates the Mii, the next one from the database of the audience, and
  * its models
  */
 void RPTnsAudienceItem::CreateModel() {

@@ -153,7 +153,7 @@ RPTnsAvatar::~RPTnsAvatar() {}
 /**
  * @brief Constructor
  *
- * @param pInfo Mii of the avatar, or NULL if SetModel is used
+ * @param pInfo Mii of the avatar, or NULL for a shade
  * @param pData Data of the player
  */
 RPTnsAvatar::RPTnsAvatar(const RPSysKokeshiGenInfo* pInfo,
@@ -175,7 +175,10 @@ RPTnsAvatar::RPTnsAvatar(const RPSysKokeshiGenInfo* pInfo,
 }
 
 /**
- * @brief Sets the models, for an avatar that has no Mii of its own
+ * @brief Sets the models
+ *
+ * @details LoadResource does this for an avatar with a Mii. A shade gets its
+ * models from RPTnsMiiManager.
  *
  * @param pHead Head
  * @param pBody Body
@@ -708,7 +711,8 @@ void RPTnsAvatar::CalcMotion() {
     case EMotion_Forehand:
     case EMotion_Backhand:
     case EMotion_Serve:
-        // A walk can cut off the end of a swing
+        // After 30 frames the walk or wait motion replaces the swing, even if
+        // its animation has not ended
         if (mMotionTime < 30) {
             break;
         }

@@ -102,7 +102,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startSystemSe("SE_TR_Common_Sports_Training_GoodLong");
 
-        if (RPTnsConfig::GetInstance()->unk1C != 0) {
+        if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             mCombo++;
             if (mCombo > mMaxCombo) {
                 mMaxCombo = mCombo;
@@ -121,7 +121,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
         RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x26);
         RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x3D);
 
-        if (RPTnsConfig::GetInstance()->unk1C != 0) {
+        if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             mMissNum++;
             mCombo = 0;
 
@@ -140,7 +140,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_Serve: {
-        if (RPTnsConfig::GetInstance()->unk1C != 0) {
+        if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             mServeNum--;
 
             if (mServeNum <= 0) {

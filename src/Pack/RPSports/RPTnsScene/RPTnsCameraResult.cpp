@@ -5,6 +5,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPUtility/RPUtlRand.h>
 
+// Orientation of the views, by RPTnsConfig::EFieldType
 static const RPUtlDir sDirs[2][RPTnsCameraResult::cViewNum] = {
     {{nw4r::math::VEC3(-0.991132f, 0.0f, 0.132883f),
       nw4r::math::VEC3(-0.004954f, 0.999305f, -0.036947f),
@@ -37,6 +38,7 @@ static const RPUtlDir sDirs[2][RPTnsCameraResult::cViewNum] = {
       nw4r::math::VEC3(-0.011699f, 0.999816f, -0.015221f),
       nw4r::math::VEC3(0.609283f, 0.019198f, 0.792721f)}}};
 
+// Positions of the views, by RPTnsConfig::EFieldType
 static const nw4r::math::VEC3 sPositions[2][RPTnsCameraResult::cViewNum] = {
     {nw4r::math::VEC3(-109.69576f, 15.162841f, -155.32607f),
      nw4r::math::VEC3(62.9697f, 21.137291f, -494.11465f),
@@ -55,6 +57,9 @@ static inline GXColor GetWhite() {
 
 RPTnsCameraResult::RPTnsCameraResult() {}
 
+/**
+ * @brief Jumps to a view and starts its time
+ */
 inline void RPTnsCameraResult::SetView(int view) {
     mView = view;
     mPos = mpPositions[mView];
@@ -63,6 +68,9 @@ inline void RPTnsCameraResult::SetView(int view) {
     mTimer = VIEW_TIME;
 }
 
+/**
+ * @brief Picks the views for the court
+ */
 void RPTnsCameraResult::OnReset() {
     switch (RPTnsConfig::GetInstance()->mFieldType) {
     case RPTnsConfig::EFieldType_Stadium: {
@@ -88,7 +96,11 @@ void RPTnsCameraResult::OnEnter() {
 
 void RPTnsCameraResult::Calc() {}
 
+/**
+ * @brief Goes to the next view when the time is over
+ */
 void RPTnsCameraResult::OnCalcView() {
+    // A white fade hides the jump, which comes one frame later
     mTimer--;
     if (mTimer == 0) {
         RPSportsWipeText3D* pWipe =
