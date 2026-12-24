@@ -8,7 +8,7 @@
 
 Findings:
     comment      a function that needs a comment and has none (see needs_comment)
-    placeholder  a name made from an address or an offset (fn_80123456, lbl_..., unk1C)
+    placeholder  a name made from an address or an offset (fn_80123456, lbl_..., unk1C, field_0x24, VF_0x2C)
     long-body    60 or more lines of code without one comment inside
     long-line    more than 80 columns
     todo         a TODO, FIXME or REVIEW mark
@@ -21,6 +21,7 @@ import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from difflib import SequenceMatcher
 from typing import Dict, Iterator, List, NamedTuple, Tuple
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,10 +30,11 @@ KINDS = ("comment", "placeholder", "long-body", "long-line", "todo")
 # Third-party code in its original layout, and generated headers
 SKIP = ("revolution/BTE/", "Pack/sports_message.h", "Pack/common_message.h")
 SHORT_BODY = 8   # lines: a clear name is enough up to here
+MAX_CHANGES = 40  # printed per file by comments-only
 LONG_BODY = 60   # lines: needs a comment inside from here on
 
 TOKEN = re.compile(r'//(?:\\\r?\n|[^\n])*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
-PLACEHOLDER = re.compile(r"\b(?:fn_[0-9A-Fa-f]{8}\w*|lbl_[0-9A-Fa-f_]{6,}\w*|m?p?[uU]nk_?[0-9A-F]+\w*)\b")
+PLACEHOLDER = re.compile(r"\b(?:fn_[0-9A-Fa-f]{8}\w*|lbl_[0-9A-Fa-f_]{6,}\w*|m?p?[uU]nk_?[0-9A-F]+\w*|(?:field|VF)_0x[0-9A-F]+\w*)\b")
 # Names that say when a function runs, but not what it does
 VAGUE = re.compile(r"^(?:On|Do)?(?:Calc|Update|Init|Initialize|Exec|Execute|Proc|Process|Think|Run|Main|Start|Stop|"
                    r"Setup|SetUp|Configure|Reset|Load|LoadResource|Draw|UserDraw|DrawGX|State|Handle|Check|Set|Get|"
@@ -166,8 +168,11 @@ def comments_only(paths: List[str], base: str) -> int:
         b = code_only(read(os.path.join(ROOT, n)))
         checked += 1
         if a != b:
-            i = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
-            bad.append((n, f"code differs: {' '.join(a[i:i + 8])!r} -> {' '.join(b[i:i + 8])!r}"))
+            # Each kind of change once: a renamed local shows up as one line with a count
+            changes = Counter((" ".join(a[i:j])[:60], " ".join(b[k:l])[:60])
+                              for op, i, j, k, l in SequenceMatcher(None, a, b, False).get_opcodes() if op != "equal")
+            bad.append((n, "code differs" + "".join(f"\n    {c:4} x  {x!r} -> {y!r}"
+                                                    for (x, y), c in changes.most_common(MAX_CHANGES))))
     for n, why in bad:
         print(f"{n}: {why}")
     print(f"{checked} files compared, {len(bad)} with more than comments and layout changed")

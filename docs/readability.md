@@ -18,13 +18,14 @@ The build must stay byte-identical. `build/RSPE01_01/main.dol` keeps its hash, a
 | Class or struct | `@brief`: what it is and who owns or uses it. |
 | Formula, magic number, bit mask, state change | Why, not what. |
 
-Put the comment above the definition in the `.cpp` file. For an inline function, put it above the definition in the header.
+Put the comment above the definition in the `.cpp` file. For an inline function, put it above the definition in the header. A function has one comment, in one place: when the header already describes a function that is defined in a `.cpp` file, move the text to the definition. Exception: `egg` and `nw4r` keep the comments where they are.
 
 ## Comments must be true
 
 - Read the function and its callers before you write. Describe what the code does, not what the name suggests.
 - Say when something is not known: "The use of this value is unknown." Never fill a gap with a likely story.
 - Mark a guessed name or purpose with "guess" once, at the declaration.
+- Words like "always", "never" and "only" need a check of every value and every caller.
 - Do not repeat the code in words, and do not describe the history of the matching.
 
 ## Code that looks odd on purpose
@@ -43,6 +44,10 @@ Keep a list of failed attempts out of the source. The guide [matching.md](matchi
 
 - Replace a placeholder (`fn_80123456`, `lbl_...`, `unk1C`) when the code shows what it is: how it is set, where it is read, what it is compared with. Otherwise keep it. A placeholder is better than a wrong name.
 - A new function name changes the symbol. Change it in `config/RSPE01_01/symbols.txt` too, in its mangled form, and in every file that uses it. See [symbols.md](symbols.md).
+- Constants at file scope are `UPPER_CASE`. Give them a unit in the comment (frames, radians per ball step).
+- A function in an `extern "C"` block of a unit without known names is the unit name and a PascalCase verb: `RPBowRemoteIsHoldUp`.
+- The unit that defines a function renames it, also in all other units. When the definition is not in your files, report the name.
+- When a class is shared, look at how the classes of the other sports name the same thing.
 - Prefer an `enum` or a named constant to a repeated magic number, when the build stays the same.
 
 ## What may change
@@ -62,4 +67,4 @@ Keep a list of failed attempts out of the source. The guide [matching.md](matchi
 - `python tools/readability.py comments-only --base <rev>` fails when anything but comments and layout changed.
 - `python tools/match.py unit <unit>` checks one unit in seconds.
 
-The report finds what is missing. It cannot tell whether a comment is true or useful, so a second reader checks a sample of each batch against the code.
+The report finds what is missing. It cannot tell whether a comment is true or useful, so a second reader checks each batch against the code before it lands.
