@@ -1828,7 +1828,7 @@ config.libs = [
             # late in the object but are inlined into the ones of RPBoxArm, and
             # the weak destructors are in order only when the source is in
             # natural order (constructor first).
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxBoxer.cpp",
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxBoxer.cpp",
                    extra_cflags=["-inline deferred"]),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxField.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxSound3DActor.cpp"),
@@ -1882,7 +1882,7 @@ config.libs = [
         "objects": [
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowScene.cpp"),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowSound.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowObjManager.cpp"),
+            Object(Matching, "Pack/RPSports/RPBowScene/RPBowObjManager.cpp"),
             # Built without deferred inlining: functions and constants are in source order
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowCamera.cpp", cflags=cflags_rp_box),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowAccAnalyzer.cpp"),
