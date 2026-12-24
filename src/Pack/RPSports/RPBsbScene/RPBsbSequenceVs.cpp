@@ -1328,7 +1328,7 @@ void RPBsbSequenceVs::EndPlay() {
     }
 }
 
-void RPBsbSequenceVs::VF_0x54() {
+void RPBsbSequenceVs::OnRunScored() {
     RPBsbScore* pScore = mpJudge->GetScore();
     int team = mScoreTeam;
 
@@ -1345,7 +1345,7 @@ void RPBsbSequenceVs::VF_0x54() {
     mpScore2D->StartScore(team, pScore->GetTotal(team));
 
     RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartScore(
-        4, newScore, oldScore, 0, 0.0f, GetReadyTime());
+        4, newScore, oldScore, 0, 0.0f, GetScoreTextY());
 
     int inning = pScore->GetInning();
     mpConfig->mpField->SetBoardScore(TRUE, team, inning,

@@ -52,15 +52,14 @@ void DrawQuad(f32 t, f32 b, f32 l, f32 r, bool texture) {
 /**
  * @brief Lightmap texture file names
  */
-// clang-format off
-const char* RPSysKokeshiIcon::cLightTextureFileNames[RPSysKokeshiManager::cLightMap_Max] = {
-    "lm_0.bti",
-    "lm_1.bti",
+const char* RPSysKokeshiIcon::cLightTextureFileNames
+    [RPSysKokeshiManager::cLightMap_Max] = {
+        "lm_0.bti",
+        "lm_1.bti",
 };
-// clang-format on
 
 /**
- * @brief Constructor
+ * @brief Constructor. Makes the picture.
  *
  * @param pGenInfo Mii generation parameters
  */
@@ -77,7 +76,7 @@ RPSysKokeshiIcon::RPSysKokeshiIcon(const RPSysKokeshiGenInfo* pGenInfo)
 RPSysKokeshiIcon::~RPSysKokeshiIcon() {}
 
 /**
- * @brief Loads the assets necessary for this avatar
+ * @brief Adds nothing to the base class
  *
  * @param pOverloadInfo Overload parameters
  */
@@ -88,9 +87,10 @@ void RPSysKokeshiIcon::LoadResource(
 }
 
 /**
- * @brief Configures a model for use with icon rendering
+ * @brief Prepares a model for the picture: gives it its own lightmaps, a
+ * material without the lights of the scene, its original size and full alpha
  *
- * @param pModel Mii model
+ * @param pModel Mii face model
  */
 void RPSysKokeshiIcon::SetupModel(RPGrpModel* pModel) {
     RP_ASSERT(pModel != NULL);
@@ -122,7 +122,7 @@ void RPSysKokeshiIcon::SetupModel(RPGrpModel* pModel) {
     RPSysKokeshiManager* pKokeshiManager = RP_GET_INSTANCE(RPSysKokeshiManager);
     RP_ASSERT(pKokeshiManager != NULL);
 
-    // Convert to original model scale
+    // Undo the scale that the manager gives to face models
     f32 scale = 1.0f / pKokeshiManager->GetNigaoeScale();
     pModel->SetBaseScale(scale);
     pModel->Calc();
@@ -133,7 +133,7 @@ void RPSysKokeshiIcon::SetupModel(RPGrpModel* pModel) {
 }
 
 /**
- * @brief Creates a cap texture for icon rendering
+ * @brief Creates the texture for the picture
  *
  * @param width Texture width
  * @param height Texture height
@@ -154,7 +154,7 @@ void RPSysKokeshiIcon::InitCapTexture(u16 width, u16 height, GXTexFmt format) {
 }
 
 /**
- * @brief Gets the texture created for this icon
+ * @brief Gets the picture in the form that layouts use
  */
 EGG::ResTIMG* RPSysKokeshiIcon::GetResTIMG() {
     EGG::ResTIMG* pResTIMG = mpCapTexture->getResTIMG();
@@ -163,19 +163,19 @@ EGG::ResTIMG* RPSysKokeshiIcon::GetResTIMG() {
 }
 
 /**
- * @brief Applies all lightmap textures to this avatar
- *
- * @param scene Model scene index
+ * @brief Does nothing: the picture is already lit
  */
 void RPSysKokeshiIcon::ApplyLightTexture(u8 /* scene */) {}
 
 /**
- * @brief Configures a NW4R camera to capture view this icon's model
+ * @brief Points a camera at the face
  *
- * @param cam G3D camera
+ * The up axis of the model is +X, and the face looks towards +Y.
+ *
+ * @param cam Camera to set up
  * @param width Texture width
- * @param height Texture heigth
- * @param view Icon viewpoint
+ * @param height Texture height
+ * @param view Side and distance of the camera
  */
 void RPSysKokeshiIcon::SetupCamera(nw4r::g3d::Camera cam, u16 width, u16 height,
                                    RPSysKokeshiManager::IconView view) {
@@ -211,6 +211,8 @@ void RPSysKokeshiIcon::SetupCamera(nw4r::g3d::Camera cam, u16 width, u16 height,
 
     cam.SetPosture(posture);
 
+    // Field of view: 43.2 units from the center to the nearer edges of the
+    // picture, at a distance of 500 units
     f32 fovy;
     f32 aspect = static_cast<f32>(width) / static_cast<f32>(height);
 
@@ -240,7 +242,7 @@ void RPSysKokeshiIcon::SetupCamera(nw4r::g3d::Camera cam, u16 width, u16 height,
 }
 
 /**
- * @brief Prepares the GP rendering state
+ * @brief Sets the drawing state for the model
  */
 void RPSysKokeshiIcon::BeginMakeTexture() const {
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_OR, GX_NEVER, 0);
@@ -260,17 +262,19 @@ void RPSysKokeshiIcon::BeginMakeTexture() const {
 }
 
 /**
- * @brief Renders this icon and captures it to a texture
+ * @brief Draws the model and copies the result to the texture
  *
- * @param pModel Mii model
+ * The copy clears the framebuffer to transparent black, which MakeEdge needs.
+ *
+ * @param pModel Mii face model
  * @param location Mii storage location
- * @param pAllocator Memory allocator
+ * @param pAllocator Allocator for the G3D scene
  * @param width Texture width
  * @param height Texture height
  * @param format Texture format
  * @param bgType Background color type
  * @param bgColor Background color (for RFLIconBG_Direct)
- * @param view Icon viewpoint
+ * @param view Side and distance of the camera
  */
 void RPSysKokeshiIcon::MakeTexture(RPGrpModel* pModel,
                                    const RPSysKokeshiLocation& location,
@@ -284,6 +288,7 @@ void RPSysKokeshiIcon::MakeTexture(RPGrpModel* pModel,
     SetupModel(pModel);
     ModifyBgColor(location, width, height, format, bgType, bgColor);
 
+    // Create a G3D scene with only this model
     nw4r::g3d::ScnRoot* pScnRoot =
         nw4r::g3d::ScnRoot::Construct(pAllocator, NULL, 32, 256);
     RP_ASSERT(pScnRoot != NULL);
@@ -320,6 +325,7 @@ void RPSysKokeshiIcon::MakeTexture(RPGrpModel* pModel,
     }
     EndMakeTexture();
 
+    // Copy the picture and clear the framebuffer
     mpCapTexture->enableColorUpdate();
     mpCapTexture->enableAlphaUpdate();
 
@@ -342,16 +348,18 @@ void RPSysKokeshiIcon::MakeTexture(RPGrpModel* pModel,
 }
 
 /**
- * @brief Finalizes the GP rendering state
+ * @brief Waits until the model is drawn
  */
 void RPSysKokeshiIcon::EndMakeTexture() const {
     GXDrawDone();
 }
 
 /**
- * @brief Renders an outline in the icon around the Mii's face
+ * @brief Draws the picture again with an outline around the face, and copies
+ * the result to the texture
  */
 void RPSysKokeshiIcon::MakeEdge() {
+    // Draw in 2D, in pixels of the texture
     f32 width = mGenInfo.GetWidth();
     f32 height = mGenInfo.GetHeight();
 
@@ -409,34 +417,36 @@ void RPSysKokeshiIcon::MakeEdge() {
     GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
                     GX_TRUE, GX_TEVPREV);
 
+    // Opaque where the picture has any alpha, so that a quad draws the shape of
+    // the face in one color
     GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_TEXA, GX_CA_ZERO, GX_CA_KONST,
                     GX_CA_ZERO);
     GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_COMP_A8_GT, GX_TB_ZERO, GX_CS_SCALE_1,
                     GX_TRUE, GX_TEVPREV);
 
     //
-    // Draw edge outline
+    // Draw the outline: the shape in the edge color, moved around a circle
     //
 
     f32 step = 90.0f / static_cast<f32>(mGenInfo.GetEdgeWidth());
     f32 angle = 0.0f;
 
     while (angle < 360.0f) {
-        // clang-format off
         DrawQuad(
             nw4r::math::SinDeg(angle) * mGenInfo.GetEdgeWidth(),
-            mGenInfo.GetHeight() + nw4r::math::SinDeg(angle) * mGenInfo.GetEdgeWidth(),
+            mGenInfo.GetHeight() +
+                nw4r::math::SinDeg(angle) * mGenInfo.GetEdgeWidth(),
             nw4r::math::CosDeg(angle) * mGenInfo.GetEdgeWidth(),
-            mGenInfo.GetWidth() + nw4r::math::CosDeg(angle) * mGenInfo.GetEdgeWidth(),
+            mGenInfo.GetWidth() +
+                nw4r::math::CosDeg(angle) * mGenInfo.GetEdgeWidth(),
             true
         );
-        // clang-format on
 
         angle += step;
     }
 
     //
-    // Draw icon background
+    // Draw the shape in the background color
     //
 
     GXColor bgColor = mGenInfo.GetIconBGColor();
@@ -464,7 +474,7 @@ void RPSysKokeshiIcon::MakeEdge() {
     );
 
     //
-    // Draw icon face texture
+    // Draw the picture itself
     //
 
     GXColor white = {255, 255, 255, 255};
@@ -489,7 +499,8 @@ void RPSysKokeshiIcon::MakeEdge() {
     );
 
     //
-    // Draw edge color over the icon border
+    // Draw a line in the edge color along the four sides, to close the outline
+    // where the picture cuts off the face. The alpha stays as it is.
     //
 
     GXSetAlphaUpdate(GX_FALSE);
@@ -563,7 +574,10 @@ DECOMP_FORCELITERAL(RPSysKokeshiIcon_cpp,
                     1.0f);
 
 /**
- * @brief Applies the background color to the icon texture
+ * @brief Clears the framebuffer to the background color, with full
+ * transparency, before the model is drawn
+ *
+ * It does this with a copy to the texture. MakeTexture overwrites the copy.
  *
  * @param location Mii storage location
  * @param width Texture width
@@ -618,7 +632,7 @@ void RPSysKokeshiIcon::ModifyBgColor(const RPSysKokeshiLocation& location,
 }
 
 /**
- * @brief Performs post-constructor initialization
+ * @brief Finds the Mii and makes the picture
  */
 void RPSysKokeshiIcon::Construct() {
     RPSysAvatar::Construct();
@@ -629,14 +643,18 @@ void RPSysKokeshiIcon::Construct() {
     u16 fbWidth = pSystem->getFBWidth();
     u16 fbHeight = pSystem->getFBHeight();
 
-    RP_ASSERT((mGenInfo.IsOverSampling() && fbWidth / 2 >= mGenInfo.GetWidth())
+    RP_ASSERT((mGenInfo.IsOverSampling()
+            && fbWidth / 2 >= mGenInfo.GetWidth())
         || (!mGenInfo.IsOverSampling() && fbWidth >= mGenInfo.GetWidth()));
 
-    RP_ASSERT((mGenInfo.IsOverSampling() && fbHeight / 2 >= mGenInfo.GetHeight())
+    RP_ASSERT((mGenInfo.IsOverSampling()
+            && fbHeight / 2 >= mGenInfo.GetHeight())
         || (!mGenInfo.IsOverSampling() && fbHeight >= mGenInfo.GetHeight()));
 
+    // Create the texture, which stays
     InitCapTexture(mGenInfo.GetWidth(), mGenInfo.GetHeight(), GX_TF_RGB5A3);
 
+    // Create a temporary heap for everything else
     EGG::Heap* const pCurrentHeap = EGG::Heap::getCurrentHeap();
     RP_ASSERT(pCurrentHeap != NULL);
 
@@ -662,6 +680,7 @@ void RPSysKokeshiIcon::Construct() {
     RPSysKokeshiManager* pKokeshiManager = RP_GET_INSTANCE(RPSysKokeshiManager);
     RP_ASSERT(pKokeshiManager != NULL);
 
+    // Find the Mii
     RPSysKokeshiLocation location;
 
     switch (mGenInfo.GetGenType()) {
@@ -691,6 +710,7 @@ void RPSysKokeshiIcon::Construct() {
     }
     }
 
+    // Create its face model, for one view
     RFLResolution resolution = RFLResolution_64;
     if (mGenInfo.GetWidth() > 128 || mGenInfo.GetHeight() > 128) {
         resolution = RFLResolution_256;
@@ -698,18 +718,16 @@ void RPSysKokeshiIcon::Construct() {
         resolution = RFLResolution_128;
     }
 
-    // TODO(kiwi) View ID constants
-    // clang-format off
     RPGrpModel* pModel = pKokeshiManager->CreateNigaoeModel(
         location,
         resolution,
         (1 << mGenInfo.GetIconExpression()) | RFLExpFlag_Normal,
         1);
-    // clang-format on
     RP_ASSERT(pModel != NULL);
 
     pKokeshiManager->ChangeExpression(pModel, mGenInfo.GetIconExpression());
 
+    // Draw the picture
     MakeTexture(                   //
         pModel,                    //
         mGenInfo.GetLocation(),    //
@@ -734,7 +752,7 @@ void RPSysKokeshiIcon::Construct() {
 
     pModel->RemoveGenList();
 
-    // Restore original management
+    // Delete the model and go back to the heap of the caller
     pTmpHeap->destroy();
     RPGrpModel::SetAllocator(pCurrentAllocator);
     pCurrentHeap->becomeCurrentHeap();

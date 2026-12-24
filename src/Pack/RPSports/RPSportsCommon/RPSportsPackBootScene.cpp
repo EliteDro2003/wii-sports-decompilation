@@ -23,14 +23,43 @@
 
 #include <revolution/OS.h>
 
-// Unnamed functions and objects from other units
+//! Compressed archive that holds strap.arc (RPSportsStrapArchive.cpp)
 extern "C" u8 lbl_80355280[];
 
-//! Whether the boot scene still has to load the static resources
-bool lbl_804BDC60 = true;
+/**
+ * @brief States of the scene (RPSysBootScene::mState)
+ */
+enum {
+    STATE_FADE_IN, //!< Waiting until the fade in has finished
+    STATE_SHOW,    //!< Showing the warning, buttons do nothing
+    STATE_WAIT,    //!< Waiting for a button and for the resources
+    STATE_END,     //!< The change to the next scene has started
+};
+
+//! Shortest time that the warning is shown (frames)
+static const int SHOW_FRAME = 60;
+//! Time in STATE_WAIT until the scene changes without a button (frames)
+static const int WAIT_FRAME = 1200;
+
+//! Every button of the Wii Remote except HOME
+static const u32 NEXT_BUTTONS =
+    EGG::cCORE_BUTTON_A | EGG::cCORE_BUTTON_B | EGG::cCORE_BUTTON_1 |
+    EGG::cCORE_BUTTON_2 | EGG::cCORE_BUTTON_PLUS | EGG::cCORE_BUTTON_MINUS |
+    EGG::cCORE_BUTTON_UP | EGG::cCORE_BUTTON_DOWN | EGG::cCORE_BUTTON_LEFT |
+    EGG::cCORE_BUTTON_RIGHT;
+
+//! Whether the scene still has to load the resources that stay in memory. False
+//! once the scene has ended for the first time
+bool gIsBootLoadNeeded = true;
 
 RPSysBootScene::~RPSysBootScene() {}
 
+/**
+ * @brief Creates the view and the warning layout for the region and language of
+ * the console
+ * @details The layout is a part of the program, so the scene does not have to
+ * load it from the disc.
+ */
 void RPSysBootScene::Configure() {
     RPGrpRenderer* pRenderer = RPGrpRenderer::GetCurrent();
 
@@ -39,12 +68,13 @@ void RPSysBootScene::Configure() {
     pRenderer->CreateView2D(1, pScreen);
     pRenderer->Configure();
 
-    mState = 0;
+    mState = STATE_FADE_IN;
     mTimer = 0;
     mpProjectLocal = RP_GET_INSTANCE(RPSysProjectLocal);
     mpLayout = NULL;
     mpAnmObj = NULL;
 
+    // Decompress the archive
     u32 size = EGG::Decomp::getExpandSize(lbl_80355280);
     u8* pArcBin = new (32) u8[size];
     EGG::Decomp::decode(lbl_80355280, pArcBin);
@@ -59,6 +89,7 @@ void RPSysBootScene::Configure() {
     const char* pLytName = "strap_00_U.brlyt";
     const char* pAnmName = "strap_00_U.brlan";
 
+    // Choose the version of the layout
     switch (mpProjectLocal->getRegion()) {
     case RPSysProjectLocal::ERegion_NTSC_J: {
         pLytName = "strap_00_J.brlyt";
@@ -131,17 +162,22 @@ void RPSysBootScene::Configure() {
     }
     }
 
+    // The animation starts when the fade in has finished
     mpLayout = RPSysLayout::create(NULL, pAccessor, pLytName);
     mpAnmObj = mpLayout->createAnmObj(NULL, pAccessor, pAnmName);
     mpLayout->bindAnmObj(mpAnmObj);
     mpAnmObj->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
     mpAnmObj->stop();
 
-    if (lbl_804BDC60) {
+    if (gIsBootLoadNeeded) {
         setTaskAsync();
     }
 }
 
+/**
+ * @brief Opens the sound archive of the Health Pack
+ * @details The other packs load nothing here.
+ */
 void RPSysBootScene::LoadResource() {
     if (mpProjectLocal->getPack() == RPSysSceneCreator::EPackID_HealthPack) {
         RP_GET_INSTANCE(RPSndAudioMgr)
@@ -149,6 +185,9 @@ void RPSysBootScene::LoadResource() {
     }
 }
 
+/**
+ * @brief Prepares the colors of the fade in and starts the state machine
+ */
 void RPSysBootScene::Reset() {
     RPGrpRenderer::SetClearColor(255, 255, 255);
     setFadeFrame(30);
@@ -160,7 +199,7 @@ void RPSysBootScene::Reset() {
         setFadeColor(nw4r::ut::Color(0xFFFFFFFF));
     }
 
-    mState = 0;
+    mState = STATE_FADE_IN;
     mTimer = 0;
 
     if (mpLayout != NULL) {
@@ -168,10 +207,16 @@ void RPSysBootScene::Reset() {
     }
 }
 
+/**
+ * @brief Changes to the title scene after a button of any controller, or after
+ * WAIT_FRAME
+ * @details The resources must be loaded first. A button that is pressed before
+ * that does nothing, but the timer runs on.
+ */
 void RPSysBootScene::calcWait() {
-    bool finished = lbl_804BDC60 ? isTaskAsyncFinish() : true;
+    bool finished = gIsBootLoadNeeded ? isTaskAsyncFinish() : true;
 
-    if (mTimer < 1200) {
+    if (mTimer < WAIT_FRAME) {
         mTimer++;
     }
 
@@ -183,13 +228,13 @@ void RPSysBootScene::calcWait() {
     for (int i = 0; i < 4; i++) {
         if (EGG::CoreControllerMgr::instance()
                 ->getNthController(i)
-                ->downTrigger(0x1F1F)) {
+                ->downTrigger(NEXT_BUTTONS)) {
             next = true;
             break;
         }
     }
 
-    if (mTimer >= 1200) {
+    if (mTimer >= WAIT_FRAME) {
         next = true;
     }
 
@@ -199,22 +244,28 @@ void RPSysBootScene::calcWait() {
 
     s32 id = RP_GET_INSTANCE(RPSysSystem)->getBootScene();
     if (RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(id)) {
-        mState = 3;
+        mState = STATE_END;
         mTimer = 0;
     }
 }
 
+/**
+ * @brief Updates the layout and runs the state machine
+ */
 void RPSysBootScene::Calculate() {
     if (mpLayout != NULL) {
         mpLayout->calc();
     }
 
     switch (mState) {
-    case 0: {
+    case STATE_FADE_IN: {
         if (isSceneDisplay()) {
-            mState = 1;
+            mState = STATE_SHOW;
             mTimer = 0;
+            // For the fade out
             setFadeColor(nw4r::ut::Color(0xFFFFFFFF));
+
+            // Play the animation from its start
             RPSysLytAnmObj* pAnmObj = mpAnmObj;
             pAnmObj->setFrame(pAnmObj->getStartFrame());
             pAnmObj->setFlags(0);
@@ -223,63 +274,78 @@ void RPSysBootScene::Calculate() {
         break;
     }
 
-    case 1: {
-        if (++mTimer >= 60) {
-            mState = 2;
+    case STATE_SHOW: {
+        if (++mTimer >= SHOW_FRAME) {
+            mState = STATE_WAIT;
             mTimer = 0;
         }
         break;
     }
 
-    case 2: {
+    case STATE_WAIT: {
         calcWait();
         break;
     }
 
-    case 3: {
-        lbl_804BDC60 = false;
+    case STATE_END: {
+        gIsBootLoadNeeded = false;
         break;
     }
     }
 }
 
+/**
+ * @brief Draws the warning layout
+ * @details The packs without a layout get a text on a white screen.
+ */
 void RPSysBootScene::UserDraw() {
     if (RPGrpRenderer::GetCurrentViewID() == 1 &&
-        RPGrpRenderer::GetDrawPass() == 5) {
-    switch (RP_GET_INSTANCE(RPSysProjectLocal)->getPack()) {
-    case RPSysSceneCreator::EPackID_SportsPack:
-    case RPSysSceneCreator::EPackID_PartyPack: {
-        if (mpLayout != NULL) {
-            mpLayout->draw();
+        RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D) {
+        switch (RP_GET_INSTANCE(RPSysProjectLocal)->getPack()) {
+        case RPSysSceneCreator::EPackID_SportsPack:
+        case RPSysSceneCreator::EPackID_PartyPack: {
+            if (mpLayout != NULL) {
+                mpLayout->draw();
+            }
+            break;
         }
-        break;
-    }
 
-    default: {
-        RP_GET_INSTANCE(RPSysTextWriter)->Begin();
-        RP_GET_INSTANCE(RPSysTextWriter)->SetDrawFlag(0);
-        RP_GET_INSTANCE(RPSysTextWriter)->SetScale(1.5f, 1.5f);
-        RP_GET_INSTANCE(RPSysTextWriter)
-            ->SetTextColor(nw4r::ut::Color(0x000000FF));
-        RP_GET_INSTANCE(RPSysTextWriter)
-            ->PrintfZeroCenter(-0.4f, 0.0f,
-                               "\x83\x58\x83\x67\x83\x89\x83\x62\x83\x76"
-                               "\x8C\x78\x8D\x90\x89\xE6\x96\xCA");
-        RP_GET_INSTANCE(RPSysTextWriter)->End();
-        break;
-    }
-    }
+        default: {
+            RP_GET_INSTANCE(RPSysTextWriter)->Begin();
+            RP_GET_INSTANCE(RPSysTextWriter)->SetDrawFlag(0);
+            RP_GET_INSTANCE(RPSysTextWriter)->SetScale(1.5f, 1.5f);
+            RP_GET_INSTANCE(RPSysTextWriter)
+                ->SetTextColor(nw4r::ut::Color(0x000000FF));
+            // "Strap warning screen" in Japanese (Shift JIS)
+            RP_GET_INSTANCE(RPSysTextWriter)
+                ->PrintfZeroCenter(-0.4f, 0.0f,
+                                   "\x83\x58\x83\x67\x83\x89\x83\x62\x83\x76"
+                                   "\x8C\x78\x8D\x90\x89\xE6\x96\xCA");
+            RP_GET_INSTANCE(RPSysTextWriter)->End();
+            break;
+        }
+        }
     }
 }
 
+/**
+ * @brief Sets the clear color to black for the next scenes
+ * @details From here on, a Wii Remote that connects again gets its old player
+ * number back (not in the Health Pack).
+ */
 void RPSysBootScene::Exit() {
     RPGrpRenderer::SetClearColor(0, 0, 0);
 
     if (mpProjectLocal->getPack() != RPSysSceneCreator::EPackID_HealthPack) {
-        RP_GET_INSTANCE(RPSysCoreControllerMgr)->setSearchType(RPSysCoreControllerMgr::cSearchType_Address);
+        RP_GET_INSTANCE(RPSysCoreControllerMgr)
+            ->setSearchType(RPSysCoreControllerMgr::cSearchType_Address);
     }
 }
 
+/**
+ * @brief Loads the resources that stay in memory, while the warning is shown
+ * @details Runs on the DVD thread. calcWait waits until it has finished.
+ */
 void RPSysBootScene::taskAsync() {
     RPSysResourceManager* pResourceMgr = RP_GET_INSTANCE(RPSysResourceManager);
 

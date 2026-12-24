@@ -14,7 +14,17 @@ class RPGrpCamera;
 class RPGrpScreen;
 
 /**
- * @brief Base class for renderer views
+ * @brief Base class of a view: an area of the screen, with a camera and
+ * settings for what is drawn there
+ *
+ * RPGrpRenderer creates the views for a scene and draws them in the order of
+ * their IDs. Views may overlap: a later one draws over an earlier one. After
+ * the scene has calculated its objects, the renderer calls Calc. In each frame
+ * that it draws, it calls PrepareDraw and Draw, and PrepareDrawGX before each
+ * render pass that needs a projection.
+ *
+ * RPGrpViewRender3D draws a model scene. RPGrpViewRender2D is for layouts,
+ * which the renderer and its draw objects draw themselves.
  */
 class RPGrpView {
 public:
@@ -36,19 +46,23 @@ public:
     };
 
     /**
-     * @brief View clipper
+     * @brief Tests whether objects are outside of the view of a perspective
+     * camera
+     *
+     * All views share one instance. Its planes belong to the perspective view
+     * that ran Calc or PrepareDraw last. So a perspective view has its own
+     * planes from its PrepareDraw until the next view.
      */
     class Clipper {
     private:
-        //! Left clipping plane
-        nw4r::math::VEC3 l; // at 0x0
-        //! Top clipping plane
-        nw4r::math::VEC3 t; // at 0xC
-        //! Right clipping plane
-        nw4r::math::VEC3 r; // at 0x18
-        //! Bottom clipping plane
-        nw4r::math::VEC3 b; // at 0x24
+        // Side planes in view-space. All go through the camera, so a normal is
+        // enough. The normals point out of the view.
+        nw4r::math::VEC3 mLeft;   // at 0x0
+        nw4r::math::VEC3 mTop;    // at 0xC
+        nw4r::math::VEC3 mRight;  // at 0x18
+        nw4r::math::VEC3 mBottom; // at 0x24
 
+        //! Not used. As large as two more planes, maybe near and far (guess).
         char unk30[0x48 - 0x30];
 
     public:
@@ -57,46 +71,34 @@ public:
          */
         virtual ~Clipper() {} // at 0x8
 
-        /**
-         * @brief Re-calculates this clipper's clipping planes
-         *
-         * @param pScreen Screen rendering surface
-         */
         void Calc(const RPGrpScreen* pScreen) DECOMP_DONT_INLINE;
 
-        /**
-         * @brief Tests whether the specified bounding sphere falls within the
-         * view frustum
-         *
-         * @param pScreen Screen rendering surface
-         * @param rPos Bounding sphere position
-         * @param radius Bounding sphere radius
-         */
         bool Clip(const RPGrpScreen* pScreen, const nw4r::math::VEC3& rPos,
                   f32 radius);
     };
 
     /**
-     * @brief Screen post-effect
+     * @brief Blur and color effect over the area of a view
+     *
+     * ClearBuffer draws it, before the view's own contents. So it changes what
+     * the earlier views have drawn. The default settings change nothing.
      */
     class ScreenEffect {
     private:
-        //! Color to apply through multiply blending
+        //! Color that the screen is multiplied by (white: no change)
         GXColor mColorMultiply; // at 0x0
-        //! Color to apply through addition blending
+        //! Color that is added to the screen (black: no change)
         GXColor mColorAdd; // at 0x4
-        //! Color to apply through normal blending
+        //! Color that is blended over the screen (alpha 0: no change)
         GXColor mColorBlend; // at 0x8
 
-        //! Blur effect horizontal offset
+        //! How far the two copies of the screen are moved to the left and to
+        //! the right, in pixels of the half-size capture
         f32 mBlurOffset; // at 0xC
-        //! Blur effect transparency
+        //! Opacity of the blurred screen (0: no blur)
         u8 mBlurAlpha; // at 0x10
 
     public:
-        /**
-         * @brief Constructor
-         */
         ScreenEffect();
 
         /**
@@ -104,62 +106,51 @@ public:
          */
         virtual ~ScreenEffect() {} // at 0x8
 
-        /**
-         * @brief Draws this effect to the specified screen
-         *
-         * @param pScreen Screen rendering surface
-         */
         void Draw(const RPGrpScreen* pScreen);
 
         /**
-         * @brief Sets the color applied through multiply blending
-         *
-         * @param rColor Multiply color
+         * @brief Sets the color that the screen is multiplied by
          */
         void SetColorMultiply(const GXColor& rColor) {
             mColorMultiply = rColor;
         }
 
         /**
-         * @brief Sets the color applied through addition blending
-         *
-         * @param rColor Addition color
+         * @brief Sets the color that is added to the screen
          */
         void SetColorAdd(const GXColor& rColor) {
             mColorAdd = rColor;
         }
 
         /**
-         * @brief Sets the color applied through normal blending
-         *
-         * @param rColor Normal blend color
+         * @brief Sets the color that is blended over the screen
          */
         void SetColorBlend(const GXColor& rColor) {
             mColorBlend = rColor;
         }
 
         /**
-         * @brief Sets the horizontal offset of the blur effect's copies
+         * @brief Sets how far the blur moves its two copies of the screen
          *
-         * @param offset Horizontal offset
+         * @param offset Distance, in pixels of the half-size capture
          */
         void SetBlurOffset(f32 offset) {
             mBlurOffset = offset;
         }
 
         /**
-         * @brief Sets the transparency of the blur effect
-         *
-         * @param alpha Blur effect transparency
+         * @brief Sets the opacity of the blurred screen
          */
         void SetBlurAlpha(u8 alpha) {
             mBlurAlpha = alpha;
         }
 
-        // NOTE: Name is a guess (RPBoxMain).
         /**
          * @brief Tests whether the multiply or blend color changes the screen
-         * @note The original tests green twice and never blue.
+         *
+         * @note The name is a guess. The original tests green twice and never
+         * blue. That does no harm in Boxing, the only user: its multiply color
+         * is a grey.
          */
         BOOL IsColor() const {
             return mColorMultiply.r != 255 || mColorMultiply.g != 255 ||
@@ -172,30 +163,30 @@ protected:
      * @brief Renderer view flags
      */
     enum {
-        //! Update this view
+        //! The view is on. The renderer skips a view without this flag.
         EFlag_SysCalc = 1 << 0,
-        //! Update color when clearing the framebuffer
+        //! ClearBuffer clears the color
         EFlag_FillBufferColor = 1 << 1,
-        //! Update alpha when clearing the framebuffer
+        //! ClearBuffer clears the alpha
         EFlag_FillBufferAlpha = 1 << 2,
-        //! Update depth when clearing the framebuffer
-        EFlag_FillBufferTexture = 1 << 3,
-        //! Render this view
+        //! ClearBuffer clears the depth
+        EFlag_FillBufferDepth = 1 << 3,
+        //! Draw the model scene (3D view), or the layouts and effects (2D view)
         EFlag_SysDraw = 1 << 4,
 
-        //! Draw effects which sample the framebuffer
+        //! Draw the effects that sample the framebuffer
         EFlag_CaptureEfb = 1 << 5,
 
-        //! Draw effects in the 3D scene
+        //! Draw the effects in the model scene of a 3D view
         EFlag_DrawEffect = 1 << 9,
     };
 
 protected:
-    //! Renderer view ID
+    //! View ID, which is also its place in the drawing order
     u8 mViewNo; // at 0x0
-    //! Model scene ID
+    //! ID of the model scene (3D view) and of the effects that the view draws
     u8 mDrawScene; // at 0x1
-    char unk2[0x4 - 0x2];
+    char unk2[0x4 - 0x2]; // not used
 
     //! Renderer view flags
     u16 mFlags; // at 0x4
@@ -205,26 +196,21 @@ protected:
     //! Framebuffer clear color
     GXColor mClearColor; // at 0xC
 
-    //! Screen rendering surface
+    //! Area and projection of the view (NULL: the root screen)
     RPGrpScreen* mpScreen; // at 0x10
     //! Next view in the renderer's list
     RPGrpView* mpNext; // at 0x14
-    //! Screen post-effect
+    //! Effect over the earlier views (NULL: none)
     ScreenEffect* mpScreenEffect; // at 0x18
 
 private:
-    //! View clipper instance
+    //! Clipper of all views
     static Clipper sClipper;
 
-    //! Maximum model scene index
+    //! Number of model scene IDs. Set by the renderer, but not read.
     static u8 sDrawSceneMax;
 
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param no View ID
-     */
     explicit RPGrpView(u8 no);
 
     /**
@@ -254,97 +240,36 @@ public:
         return NULL;
     }
 
-    /**
-     * @brief Initializes this view's state
-     */
-    virtual void Configure(); // at 0x18
-
-    /**
-     * @brief Updates this view's state
-     */
-    virtual void Calc(); // at 0x1C
-
-    /**
-     * @brief Prepares this view for a new frame
-     */
+    virtual void Configure();   // at 0x18
+    virtual void Calc();        // at 0x1C
     virtual void PrepareDraw(); // at 0x20
 
     /**
-     * @brief Renders the contents of this view
+     * @brief Draws the contents of the view
      */
     virtual void Draw() = 0; // at 0x24
 
-    /**
-     * @brief Prepares this view for a new render pass
-     */
     virtual void PrepareDrawGX(); // at 0x28
 
-    /**
-     * @brief Attaches a screen effect to this view
-     */
     void CreateScreenEffect();
-
-    /**
-     * @brief Clears the framebuffer of the attached screen
-     */
     void ClearBuffer();
 
-    /**
-     * @brief Attaches a new screen to this view
-     *
-     * @param pScreen Screen rendering surface
-     * @return Previously attached screen
-     */
     RPGrpScreen* AttachScreen(RPGrpScreen* pScreen);
 
-    /**
-     * @brief Configures the GX projection matrix
-     */
     void SetProjectionGX() const;
 
-    /**
-     * @brief Converts a position from world-space to screen-space
-     *
-     * @param[out] pScreenPos Position in screen-space
-     * @param rWorldPos Position in world-space
-     */
     void GetWorldToScreen(nw4r::math::VEC3* pScreenPos,
                           const nw4r::math::VEC3& rWorldPos) const;
-
-    /**
-     * @brief Converts a position from screen-space to world-space
-     *
-     * @param[out] pWorldPos Position in world-space
-     * @param rScreenPos Position in screen-space
-     */
     void GetScreenToWorld(nw4r::math::VEC3* pWorldPos,
                           const nw4r::math::VEC2& rScreenPos) const;
 
-    /**
-     * @brief Gets the screen used by this view.
-     * @details If no screen is attached, this function returns the root screen.
-     */
     RPGrpScreen* GetEnableScreen() const;
-
-    /**
-     * @brief Gets the camera used by this view.
-     * @details If no camera is attached, this function returns the default
-     * camera.
-     */
     RPGrpCamera* GetEnableCamera() const;
 
-    /**
-     * @brief Tests whether the specified bounding sphere falls within the
-     * view frustum
-     *
-     * @param pScreen Screen rendering surface
-     * @param rPos Bounding sphere position
-     * @param radius Bounding sphere radius
-     */
     bool Clip(const nw4r::math::VEC3& rPos, f32 radius) const;
 
     /**
-     * @brief Sets this view's model scene
+     * @brief Sets the model scene and the effects that the view draws
      *
      * @param scene Model scene ID
      */
@@ -361,8 +286,8 @@ public:
     }
 
     // NOTE: Name is a guess (RPSportsLogoModel).
-    void EnableFillBufferTexture() {
-        mFlags |= EFlag_FillBufferTexture;
+    void EnableFillBufferDepth() {
+        mFlags |= EFlag_FillBufferDepth;
     }
 
     // NOTE: Names are guesses (RPBoxScene).
@@ -393,13 +318,13 @@ public:
     // NOTE: Names below are guesses (RPGrpRenderer).
 
     /**
-     * @brief Tests whether effects in this view sample the framebuffer
+     * @brief Tests whether the view draws effects that sample the framebuffer
      */
     bool IsCaptureEfb() const {
         return mFlags & EFlag_CaptureEfb;
     }
     /**
-     * @brief Tests whether effects should be drawn in the 3D scene
+     * @brief Tests whether the model scene of a 3D view draws effects
      */
     bool IsDrawEffect() const {
         return mFlags & EFlag_DrawEffect;
@@ -412,7 +337,7 @@ public:
         return mViewNo;
     }
     /**
-     * @brief Gets this view's model scene ID
+     * @brief Gets the ID of the model scene and the effects
      */
     u8 GetDrawScene() const {
         return mDrawScene;
@@ -426,14 +351,14 @@ public:
     }
 
     /**
-     * @brief Tests whether this view should be updated
+     * @brief Tests whether the view is on
      */
     bool IsSysCalc() const {
         return mFlags & EFlag_SysCalc;
     }
 
     /**
-     * @brief Tests whether this view should be rendered
+     * @brief Tests whether the view draws its model scene or its layouts
      */
     bool IsSysDraw() const {
         return mFlags & EFlag_SysDraw;
@@ -441,8 +366,6 @@ public:
 
     /**
      * @brief Gets this view's projection type
-     *
-     * @return EProjType
      */
     EProjType GetProjType() const {
         return mProjType;
@@ -450,38 +373,34 @@ public:
 
     /**
      * @brief Sets this view's projection type
-     *
-     * @param type Projection type
      */
     void SetProjType(EProjType type) {
         mProjType = type;
     }
 
     /**
-     * @brief Get this view's framebuffer clear color
+     * @brief Gets this view's framebuffer clear color
      */
     GXColor GetClearColor() const {
         return mClearColor;
     }
 
     /**
-     * @brief Gets the screen attached to this view
+     * @brief Gets the screen attached to this view (or NULL)
      */
     RPGrpScreen* GetScreen() const {
         return mpScreen;
     }
 
     /**
-     * @brief Gets this view's screen post-effect
+     * @brief Gets the effect over the earlier views (or NULL)
      */
     ScreenEffect* GetScreenEffect() const {
         return mpScreenEffect;
     }
 
     /**
-     * @brief Sets the maximum model scene index
-     *
-     * @param max Maximum model scene index
+     * @brief Sets the number of model scene IDs, which nothing reads
      */
     static void SetDrawSceneMax(u8 max) {
         sDrawSceneMax = max;
