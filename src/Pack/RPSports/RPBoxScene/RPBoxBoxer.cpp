@@ -4748,6 +4748,23 @@ RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 // the same codes come out. The two cases go together: mLength gets r8 only when hit
 // is converted before it in that RPBoxLerp, and then hit is r7. A local for mLength
 // in the case, at its start or next to the call, and a getter for it change nothing.
+// Round 7, with tools/mwcc_trace.py: the original needs two things in this case.
+// 1. The index must be a temporary of the arm inline, numbered above its pointer:
+//    `Arm* GetArmStepE(RPBoxSide side)` with the same body as GetArmStep, called with
+//    `static_cast<RPBoxSide>(mpBoxer->unk3D4)`. The conversion to the enumeration
+//    keeps the parameter alive (an int parameter is folded into the load).
+// 2. The first load of mpBoxer in the case must not be the shared temporary of the
+//    optimizer, but a load of its own that the back end merges later: then the boxer
+//    is numbered at the place of that statement, above the index.
+// Both together match the function and the unit (SAFE), but 2 was only reached with
+// a cast of `this` that does nothing:
+// `f32 ratio = static_cast<BlendMgr*>(this)->mpBoxer->unk3CC;` (also const_cast, a
+// C cast, or a local `BlendMgr& self = *this;`). Not committed for that reason.
+// Forms that do NOT separate the load: getters (const or not, by value, pointer or
+// reference), free and static inlines that take the manager or the boxer, a base
+// class that holds mpBoxer, a qualified name, a reference to the boxer or to the
+// member, an empty do-while or a label between the statements. A read through
+// `const BlendMgr*` separates it, but the back end then keeps two loads.
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
