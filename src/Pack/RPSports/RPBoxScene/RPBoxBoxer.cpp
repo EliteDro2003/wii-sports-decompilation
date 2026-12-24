@@ -3188,6 +3188,13 @@ inline void ClampUnit(f32* pValue) {
 // A local for the main side, casts, a flag, and inlines of the boxer and of the arm
 // give nothing better. About 440 forms tried, and eight searches with match.py
 // permute, one from here and one from IsSide(mSide) (best 8 lines).
+// Later, about 4600 more forms. The order of all instructions is right (only
+// registers and the operands of that subf differ) with an inline of the arm,
+// `BOOL IsMySide(int side) const { return GetSide() == side; }`, in the condition:
+// combo != 0 && IsMySide(mpBoxer->mpCombination->GetSide()). That gives 30 lines, or
+// 24 with one RPBoxBoxer* local, set before isFree, for the combination. Then the
+// boxer, the combination and its side share a register as in the original, but it is
+// r3 and isFree gets r5; the original has them the other way round.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -4733,6 +4740,11 @@ RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 // in GetArmStep. Then the boxer and the index are right, but p and mLength swap
 // r7 and r8 (12 lines too). Two searches from that form found nothing. Getters for
 // mLength and unk3CC change nothing there, or load mLength twice (40 lines).
+// Later, about 5400 more forms: getters by value and by reference, free and member
+// inlines for the arm, index types, and the locals declared at the top. None is below
+// 12 lines. Only `ppArm += side` kept the addi of mpArms apart from the lwzx; the
+// forms with [] or `mpArms + side` that ran folded it. With the pointer as a local of
+// this function, mLength always got r7.
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
