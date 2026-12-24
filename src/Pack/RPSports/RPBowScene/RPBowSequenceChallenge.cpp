@@ -274,7 +274,7 @@ void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
     bool special;
     s32 direction;
     s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-    direction = pControllers->directions[currentNo];
+    direction = pControllers->ballTypes[currentNo];
     pStatus = this->pStatus;
     special = this->special;
     pStatus->kind = 4;
@@ -325,7 +325,7 @@ void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
     pHolder->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     RPBowBallModel* pBall = pObjMgr->entities.balls[0];
     s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-    pBall->index = pControllers->directions[playerNo];
+    pBall->index = pControllers->ballTypes[playerNo];
     started = 1;
 }
 
@@ -466,9 +466,9 @@ BOOL RPBowSequenceChallenge::Update() {
     }
 
     pHolder->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
-    pModeOwner->ballSize = gBowlingPhysicsData.field_1C;
+    pModeOwner->startZ = gBowlingPhysicsData.field_1C;
     this->pLane->remoteFlag = RPBowRemoteGetChannelFlag(pControllers);
-    this->pUi->remote = RPBowRemoteGetChannelFlag(pControllers);
+    this->pUi->channelFlag = RPBowRemoteGetChannelFlag(pControllers);
 
     BOOL active = FALSE;
     if (pModeVal->GetWipeText3D()->IsSceneEnd() ||
@@ -489,14 +489,14 @@ BOOL RPBowSequenceChallenge::Update() {
             break;
         case 3:
             if (step == 0) {
-                this->pUi->SetFailHint(true);
+                this->pUi->SetShowTutorial(true);
                 skipCount = 0;
                 RPSndAudioMgr::GetInstance()->startSystemSe(0x87);
             }
 
             if (step > 65) {
                 if (RPBowRemoteIsTriggerSkip(pControllers)) {
-                    this->pUi->SetFailHint(false);
+                    this->pUi->SetShowTutorial(false);
                     if (skipCount == 0) {
                         RPSndAudioMgr::GetInstance()->startSystemSe(0x88);
                     }
@@ -506,7 +506,7 @@ BOOL RPBowSequenceChallenge::Update() {
                 RPBowSequenceUi* pUi = this->pUi;
                 if (pUi->done) {
                     ChangeMode(2);
-                    pUi->SetFailHint(false);
+                    pUi->SetShowTutorial(false);
                 }
             }
 
@@ -530,7 +530,7 @@ BOOL RPBowSequenceChallenge::Update() {
             break;
         case 8: {
             if (step == 0) {
-                this->pUi->SetTrainingEndHint(true);
+                this->pUi->SetChallengeEnd(true);
                 RPBowRemoteSetPlayer(pControllers, 0);
             }
 
@@ -540,17 +540,17 @@ BOOL RPBowSequenceChallenge::Update() {
             }
 
             if (end) {
-                this->pUi->SetTrainingEndHint(false);
+                this->pUi->SetChallengeEnd(false);
                 ChangeMode(9);
             }
             break;
         }
         case 5:
             if (step == 0) {
-                this->pUi->SetCompleteHint(true);
+                this->pUi->SetShowChallengeClear(true);
             }
             if (step == 150) {
-                this->pUi->SetCompleteHint(false);
+                this->pUi->SetShowChallengeClear(false);
             }
             if (step == 180) {
                 ChangeMode(6);
@@ -558,9 +558,9 @@ BOOL RPBowSequenceChallenge::Update() {
             break;
         case 6:
             if (step == 0) {
-                this->pUi->SetResultHint(true);
+                this->pUi->SetShowFinishCaption(true);
             } else if (this->pUi->done) {
-                this->pUi->SetResultHint(false);
+                this->pUi->SetShowFinishCaption(false);
                 ChangeMode(7);
             }
             break;
@@ -859,7 +859,7 @@ void fn_80344400(RPBowSequenceChallenge* pScene) {
         pScene->pHolder->reset(0, 1);
         pScene->pLane->throwContext.throwState = 0;
         RPBowSequenceUi* pStartUi = pScene->pUi;
-        pStartUi->visible = 1;
+        pStartUi->showChallengeIntro = 1;
         pStartUi->done = 0;
         RPBowRemoteSetPlayer(
             pScene->pControllers,
@@ -867,7 +867,7 @@ void fn_80344400(RPBowSequenceChallenge* pScene) {
         pScene->pHolder->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         RPBowBallModel* pBall = pScene->pObjMgr->entities.balls[0];
         s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        pBall->index = pScene->pControllers->directions[playerNo];
+        pBall->index = pScene->pControllers->ballTypes[playerNo];
         fn_80345D88(pScene, pScene->pPositions[RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer()]);
         pScene->started = 1;
         pScene->pObjMgr->entities.alleyModels->mSceneFlags = 8;
@@ -875,7 +875,7 @@ void fn_80344400(RPBowSequenceChallenge* pScene) {
 
     RPBowSequenceUi* pUi = pScene->pUi;
     if (pUi->done) {
-        pUi->visible = 0;
+        pUi->showChallengeIntro = 0;
         pUi->done = 0;
         pScene->mode = 1;
         pScene->step = -1;
@@ -905,7 +905,7 @@ void fn_80343F84(RPBowSequenceChallenge* pScene) {
         pStatus->current = pStatus->GetStatus();
 
         StartStageView(pScene->pCamTransform, pScene->pStatus->GetStatus());
-        pScene->pUi->SetNextLaneHint(true);
+        pScene->pUi->SetShowChallengeStage(true);
         s32 status = pScene->pStatus->GetStatus();
         s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         fn_80344650(pScene, status, pScene->pPositions[currentNo], 1);
@@ -918,7 +918,7 @@ void fn_80343F84(RPBowSequenceChallenge* pScene) {
         pScene->pHolder->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         RPBowBallModel* pBall = GetBall(pScene->pObjMgr, 0);
         s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        pBall->index = pScene->pControllers->directions[playerNo];
+        pBall->index = pScene->pControllers->ballTypes[playerNo];
 
         if (pScene->special) {
             RPSndAudioMgr::GetInstance()->startWaveSound("FANFARE_Training_Kabeyoke");
@@ -944,8 +944,8 @@ void fn_80343F84(RPBowSequenceChallenge* pScene) {
 
     if (done) {
         pScene->ChangeMode(2);
-        pScene->pUi->SetNextLaneHint(false);
-        pScene->pUi->SetScoreHint(false);
+        pScene->pUi->SetShowChallengeStage(false);
+        pScene->pUi->SetThrowResult(false);
     }
 
     pScene->pCamTransform->GetPlayerAlpha();
@@ -976,11 +976,11 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
         fn_80344650(pScene, status, pScene->pPositions[currentNo], 0);
 
         if (pScene->started) {
-            pScene->pUi->SetWaitHint(1);
+            pScene->pUi->SetShowStartCaption(1);
             pScene->pControllers->enabled = 0;
         } else {
-            pScene->pUi->SetTurnHint(1);
-            pScene->pUi->SetAimHint(1);
+            pScene->pUi->SetShowCount(1);
+            pScene->pUi->SetShowPins(1);
             if (pScene->special) {
                 RPSndAudioMgr::GetInstance()->startStreamOnce(0x41);
             } else {
@@ -994,9 +994,9 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
     } else if (pScene->started) {
         RPBowSequenceUi* pUi = pScene->pUi;
         if (pUi->done) {
-            pUi->SetWaitHint(0);
-            pScene->pUi->SetTurnHint(1);
-            pScene->pUi->SetAimHint(1);
+            pUi->SetShowStartCaption(0);
+            pScene->pUi->SetShowCount(1);
+            pScene->pUi->SetShowPins(1);
             pScene->pControllers->enabled = 1;
             pScene->started = 0;
             RPSndAudioMgr::GetInstance()->stopWaveSound(0x19);
@@ -1009,16 +1009,16 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
     pScene->value1C7F0 = pAim->position - pScene->angle;
     pScene->value1C7F4 = pAim->rotation;
     pScene->pHolder->mSubData.mRotY = pAim->rotation;
-    CamFields(pScene->pCamTransform)->rotation = pScene->pModeOwner->rotation;
+    CamFields(pScene->pCamTransform)->aimRotation = pScene->pModeOwner->rotation;
     pScene->pHolder->mSubData.mOffsetX = pScene->pModeOwner->position;
-    CamFields(pScene->pCamTransform)->position =
+    CamFields(pScene->pCamTransform)->aimPosition =
         pScene->pModeOwner->position - pScene->angle;
-    CamFields(pScene->pCamTransform)->fast = pScene->pModeOwner->fast;
-    pScene->pUi->fast = pScene->pModeOwner->fast;
+    CamFields(pScene->pCamTransform)->isZoomed = pScene->pModeOwner->isZoomed;
+    pScene->pUi->isAimZoomed = pScene->pModeOwner->isZoomed;
 
     if (!pScene->started) {
-        pScene->pUi->SetAimHint(pScene->pModeOwner->fast == 0);
-        pScene->pUi->SetTurnHint(pScene->pModeOwner->fast == 0);
+        pScene->pUi->SetShowPins(pScene->pModeOwner->isZoomed == 0);
+        pScene->pUi->SetShowCount(pScene->pModeOwner->isZoomed == 0);
     }
 
     if (pScene->pCamTransform->GetPlayerAlpha() > 0.02f || pScene->step < 10) {
@@ -1029,28 +1029,28 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
     RPBowCtrlUpdateSwing(pScene->pModeOwner);
 
     pAim = pScene->pModeOwner;
-    if (pAim->locked) {
+    if (pAim->isSwingStarted) {
         SetCamState(pScene->pCamTransform, 4);
-        pScene->pUi->SetModeHint(0, 0);
+        pScene->pUi->SetShowMoveExplain(0, 0);
         pScene->pModeVal->SetPauseEnable(FALSE);
     } else if (!pScene->started) {
-        pScene->pUi->SetModeHint(1, pAim->turnMode == 1);
+        pScene->pUi->SetShowMoveExplain(1, pAim->turnMode == 1);
     }
 
-    if (pScene->pModeOwner->thrown) {
-        pScene->pUi->SetAimHint(0);
-        pScene->pUi->SetTurnHint(0);
-        if (pScene->pModeOwner->released) {
+    if (pScene->pModeOwner->isThrown) {
+        pScene->pUi->SetShowPins(0);
+        pScene->pUi->SetShowCount(0);
+        if (pScene->pModeOwner->isMisthrown) {
             RPBowCamera* pCam = pScene->pCamTransform;
             SetCamState(pCam, 5);
-            CamFields(pCam)->follow = 0;
+            CamFields(pCam)->followBallBehind = 0;
             pScene->mode = 3;
             pScene->step = -1;
             pScene->pModeVal->SetPauseEnable(TRUE);
         } else {
             RPBowSequenceCamera* pCam = CamFields(pScene->pCamTransform);
-            pCam->blend = 1.0f;
-            pCam->target = -1;
+            pCam->thrown = 1.0f;
+            pCam->followFovStage = -1;
         }
     }
 
@@ -1067,36 +1067,36 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
 
     pAim = pScene->pModeOwner;
     SetGuideAim(pGuide, pAim->GetPosition(), pAim->GetRotation(),
-                pAim->turnMode == 1, pAim->IsFast(), pScene->angle, 6.8f);
-    pGuide->mIsVisible = !pScene->pModeOwner->locked && !pScene->started;
+                pAim->turnMode == 1, pAim->IsZoomed(), pScene->angle, 6.8f);
+    pGuide->mIsVisible = !pScene->pModeOwner->isSwingStarted && !pScene->started;
 
-    if (pScene->pModeOwner->thrown) {
-        pScene->pUi->SetIdleHint(0);
+    if (pScene->pModeOwner->isThrown) {
+        pScene->pUi->SetShowGuidance(0);
     } else {
         pScene->idleCount++;
-        pScene->pUi->ready = RPBowCtrlIsReady(pScene->pModeOwner);
+        pScene->pUi->isSwingReady = RPBowCtrlIsReady(pScene->pModeOwner);
 
         if ((int)RPBowRemoteGetSkillLevel(pScene->pControllers) == 0) {
-            if (pScene->pModeOwner->fast) {
+            if (pScene->pModeOwner->isZoomed) {
                 pScene->idleCount = 0;
             }
 
-            if (pScene->idleCount > 40 && !pScene->pModeOwner->locked &&
+            if (pScene->idleCount > 40 && !pScene->pModeOwner->isSwingStarted &&
                 !pScene->started) {
-                pScene->pUi->SetIdleHint(1);
+                pScene->pUi->SetShowGuidance(1);
             } else {
-                pScene->pUi->SetIdleHint(0);
+                pScene->pUi->SetShowGuidance(0);
             }
-        } else if (!pScene->pUi->idleHint) {
+        } else if (!pScene->pUi->showGuidance) {
             if (HasInput(pScene->pControllers)) {
                 pScene->idleCount = 0;
             }
             if (pScene->idleCount == 300) {
-                pScene->pUi->SetIdleHint(1);
+                pScene->pUi->SetShowGuidance(1);
             }
         } else if (pScene->idleCount > 390) {
             if (HasInput(pScene->pControllers)) {
-                pScene->pUi->SetIdleHint(0);
+                pScene->pUi->SetShowGuidance(0);
                 pScene->idleCount = 0;
             }
         }
@@ -1122,9 +1122,9 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
             pScene->keepPose = 0;
         }
 
-        pScene->pUi->SetWaitHint(0);
-        pScene->pUi->SetTurnHint(0);
-        pScene->pUi->SetAimHint(0);
+        pScene->pUi->SetShowStartCaption(0);
+        pScene->pUi->SetShowCount(0);
+        pScene->pUi->SetShowPins(0);
         pScene->mode = 4;
         pScene->step = -1;
 
@@ -1154,7 +1154,7 @@ void fn_80342E9C(RPBowSequenceChallenge* pScene) {
         if (!pScene->keepPose) {
             ResetThrow(pScene->pLane);
         }
-        pScene->pUi->SetScoreHint(true);
+        pScene->pUi->SetThrowResult(true);
         pScene->wasBlocked = 0;
     }
 
@@ -1163,7 +1163,7 @@ void fn_80342E9C(RPBowSequenceChallenge* pScene) {
     BOOL done = FALSE;
     if (pScene->keepPose) {
         if (pScene->step == 0) {
-            pScene->pUi->SetMissHint(true);
+            pScene->pUi->SetShowMiss(true);
         }
         if (pScene->step > 180) {
             done = TRUE;
@@ -1178,7 +1178,7 @@ void fn_80342E9C(RPBowSequenceChallenge* pScene) {
                 }
                 ResetThrow(pScene->pLane);
             } else if (pScene->pLane->throwContext.isPinHit) {
-                pScene->pUi->SetClearHint(true);
+                pScene->pUi->SetShowNiceThrow(true);
             }
         } else if (pScene->step == 0) {
             if (!pScene->special) {
@@ -1187,7 +1187,7 @@ void fn_80342E9C(RPBowSequenceChallenge* pScene) {
                 SetCamState(pScene->pCamTransform, 16);
             }
             ResetThrow(pScene->pLane);
-            pScene->pUi->SetMissHint(true);
+            pScene->pUi->SetShowMiss(true);
         }
 
         if (pScene->pLane->IsThrowOver() && pScene->step > 120) {
@@ -1203,7 +1203,7 @@ void fn_80342E9C(RPBowSequenceChallenge* pScene) {
             nw4r::math::VEC3 passPos = GetBallPos(pScene->pLane);
             if (pScene->pObstacleMgr->hasBallPassedObstacles(
                     pScene->pStatus->current, &passPos)) {
-                pScene->pUi->SetClearHint(true);
+                pScene->pUi->SetShowNiceThrow(true);
             }
         }
 
@@ -1240,10 +1240,10 @@ void fn_80342E9C(RPBowSequenceChallenge* pScene) {
             pScene->ChangeMode(2);
         }
 
-        pScene->pUi->SetScoreHint(false);
-        pScene->pUi->SetUnusedHint(false);
-        pScene->pUi->SetClearHint(false);
-        pScene->pUi->SetMissHint(false);
+        pScene->pUi->SetThrowResult(false);
+        pScene->pUi->SetShowPerfect(false);
+        pScene->pUi->SetShowNiceThrow(false);
+        pScene->pUi->SetShowMiss(false);
         pScene->flag1C7ED = 0;
     }
 }

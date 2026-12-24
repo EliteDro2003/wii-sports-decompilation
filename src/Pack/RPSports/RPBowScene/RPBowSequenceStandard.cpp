@@ -1195,7 +1195,7 @@ inline void RPBowGameScore::RecordThrow(PinStatus result) {
 
 static inline void SetCamFollow(RPBowCamera* pCam, bool follow) {
     SetCamState(pCam, 5);
-    CamFields(pCam)->follow = follow;
+    CamFields(pCam)->followBallBehind = follow;
 }
 
 // Tells whether the head pin is down and the standing pins have a gap
@@ -1253,22 +1253,22 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         RPBowLane* pLane = pSeq->pLanes->pLanes[0];
         pLane->replayCount = 0;
         pLane->replaySlot = 0;
-        pSeq->pUi->SetAimHint(true);
-        pSeq->pUi->field_0x23 = true;
-        pSeq->pUi->ready = 0;
+        pSeq->pUi->SetShowPins(true);
+        pSeq->pUi->skipAnm = true;
+        pSeq->pUi->isSwingReady = 0;
         RPBowRemoteSetPlayer(pSeq->pControllers, pSeq->pScore->VF_0xC());
         pSeq->idleCount = 0;
         pSeq->field_0x38 = 0;
         pSeq->field_0x55 = 0;
         pSeq->field_0x56 = 0;
         pSeq->field_0x57 = 0;
-        pSeq->pUi->SetField4(false);
-        pSeq->pUi->SetNextHint(false);
+        pSeq->pUi->SetShowPlayerChange(false);
+        pSeq->pUi->SetShowFullScore(false);
         pSeq->pUi->SetField5(false);
         fn_8032B558(reinterpret_cast<RPBowGameManagerC*>(pSeq), true);
         pSeq->field_0x70 = 0;
     } else {
-        pSeq->pUi->field_0x23 = false;
+        pSeq->pUi->skipAnm = false;
     }
 
     RPBowCtrlUpdateAim(pSeq->pAim, FALSE, -1.0f, -1.0f);
@@ -1277,13 +1277,13 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
     pSeq->aimPosition = pAim->position;
     pSeq->aimRotation = pAim->rotation;
     pSeq->pPlayer->mSubData.mRotY = pAim->rotation;
-    CamFields(pSeq->pCamera)->rotation = pSeq->pAim->rotation;
+    CamFields(pSeq->pCamera)->aimRotation = pSeq->pAim->rotation;
     pSeq->pPlayer->mSubData.mOffsetX = pSeq->pAim->position;
-    CamFields(pSeq->pCamera)->position = pSeq->pAim->position;
-    CamFields(pSeq->pCamera)->fast = pSeq->pAim->fast;
-    pSeq->pUi->SetTurnMark(pSeq->pAim->fast == 0);
-    pSeq->pUi->SetAimHint(pSeq->pAim->fast == 0);
-    pSeq->pUi->fast = pSeq->pAim->fast;
+    CamFields(pSeq->pCamera)->aimPosition = pSeq->pAim->position;
+    CamFields(pSeq->pCamera)->isZoomed = pSeq->pAim->isZoomed;
+    pSeq->pUi->SetShowShortScore(pSeq->pAim->isZoomed == 0);
+    pSeq->pUi->SetShowPins(pSeq->pAim->isZoomed == 0);
+    pSeq->pUi->isAimZoomed = pSeq->pAim->isZoomed;
 
     if (pSeq->pCamera->GetPlayerAlpha() > 0.02f || pSeq->timer < 10) {
         pSeq->pCamera->GetPlayerAlpha();
@@ -1293,18 +1293,18 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
     RPBowCtrlUpdateSwing(pSeq->pAim);
 
     pAim = pSeq->pAim;
-    if (pAim->locked) {
+    if (pAim->isSwingStarted) {
         SetCamState(pSeq->pCamera, 4);
-        pSeq->pUi->SetModeHint(0, 0);
+        pSeq->pUi->SetShowMoveExplain(0, 0);
         pSeq->pScene->SetPauseEnable(FALSE);
     } else {
-        pSeq->pUi->SetModeHint(1, pAim->turnMode == 1);
+        pSeq->pUi->SetShowMoveExplain(1, pAim->turnMode == 1);
     }
 
-    if (pSeq->pAim->thrown) {
-        pSeq->pUi->SetTurnMark(0);
-        pSeq->pUi->SetAimHint(0);
-        if (pSeq->pAim->released) {
+    if (pSeq->pAim->isThrown) {
+        pSeq->pUi->SetShowShortScore(0);
+        pSeq->pUi->SetShowPins(0);
+        if (pSeq->pAim->isMisthrown) {
             SetCamFollow(
                 pSeq->pCamera,
                 pSeq->pLanes->pLanes[0]->throwContext.throwVelocity.z > 1.7f);
@@ -1312,8 +1312,8 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
             pSeq->pScene->SetPauseEnable(TRUE);
         } else {
             RPBowSequenceCamera* pCam = CamFields(pSeq->pCamera);
-            pCam->blend = 1.0f;
-            pCam->target = -1;
+            pCam->thrown = 1.0f;
+            pCam->followFovStage = -1;
         }
     }
 
@@ -1330,36 +1330,36 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
 
     pAim = pSeq->pAim;
     SetGuideAim(pGuide, pAim->GetPosition(), pAim->GetRotation(),
-                pAim->turnMode == 1, pAim->IsFast(), 0.0f, 6.8f);
+                pAim->turnMode == 1, pAim->IsZoomed(), 0.0f, 6.8f);
     // The header declares this flag as u8, but it is a bool
-    *reinterpret_cast<bool*>(&pGuide->mIsVisible) = !pSeq->pAim->locked;
+    *reinterpret_cast<bool*>(&pGuide->mIsVisible) = !pSeq->pAim->isSwingStarted;
 
-    if (pSeq->pAim->thrown) {
-        pSeq->pUi->SetIdleHint(0);
+    if (pSeq->pAim->isThrown) {
+        pSeq->pUi->SetShowGuidance(0);
     } else {
         pSeq->idleCount++;
-        pSeq->pUi->ready = RPBowCtrlIsReady(pSeq->pAim);
+        pSeq->pUi->isSwingReady = RPBowCtrlIsReady(pSeq->pAim);
 
         if ((int)RPBowRemoteGetSkillLevel(pSeq->pControllers) == 0) {
-            if (pSeq->pAim->fast) {
+            if (pSeq->pAim->isZoomed) {
                 pSeq->idleCount = 0;
             }
 
-            if (pSeq->idleCount > 40 && !pSeq->pAim->locked) {
-                pSeq->pUi->SetIdleHint(1);
+            if (pSeq->idleCount > 40 && !pSeq->pAim->isSwingStarted) {
+                pSeq->pUi->SetShowGuidance(1);
             } else {
-                pSeq->pUi->SetIdleHint(0);
+                pSeq->pUi->SetShowGuidance(0);
             }
-        } else if (!pSeq->pUi->idleHint) {
+        } else if (!pSeq->pUi->showGuidance) {
             if (HasInput(pSeq->pControllers)) {
                 pSeq->idleCount = 0;
             }
             if (pSeq->idleCount == 300) {
-                pSeq->pUi->SetIdleHint(1);
+                pSeq->pUi->SetShowGuidance(1);
             }
         } else if (pSeq->idleCount > 390) {
             if (HasInput(pSeq->pControllers)) {
-                pSeq->pUi->SetIdleHint(0);
+                pSeq->pUi->SetShowGuidance(0);
                 pSeq->idleCount = 0;
             }
         }
@@ -1394,8 +1394,8 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
     if (pSeq->pLanes->pLanes[0]->IsThrowOver()) {
         pSeq->pScene->SetPauseEnable(TRUE);
         pSeq->isSplit = 0;
-        pSeq->pUi->SetAimHint(0);
-        pSeq->pUi->SetTurnMark(0);
+        pSeq->pUi->SetShowPins(0);
+        pSeq->pUi->SetShowShortScore(0);
 
         PinStatus prevPins = pSeq->pScore->lastPins;
         BOOL isSecond = fn_8032E2C4(reinterpret_cast<RPBowScoreState*>(pSeq->pScore));
@@ -1411,7 +1411,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
             } else {
                 pSeq->pScene->GetWipeText3D()->StartScene(1, 1);
             }
-            pSeq->pUi->SetStrikeWipe(true);
+            pSeq->pUi->SetShowStrike(true);
             pSeq->field_0x54 = 1;
         }
 
