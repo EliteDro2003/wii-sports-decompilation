@@ -277,8 +277,8 @@ void RPBsbBall::LoadResource() {
     Load(sFileName, sModelName, static_cast<RPUtlResourceManager::EArchive>(0),
          0, 0);
     RPGrpModel* pModel = mpModel;
-    pModel->SetUnk3(12);
-    pModel->SetUnk4(12);
+    pModel->SetPriorityOpa(12);
+    pModel->SetPriorityXlu(12);
     CreateBoundingInfo();
 
     if (mpShadowTexture != NULL) {

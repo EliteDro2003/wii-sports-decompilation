@@ -124,7 +124,7 @@ void RPTnsField::LoadResource() {
                              RPUtlGameResourceMgr::EArchive_GameStage));
 
     mpModel->Construct(handle, pModelName, 2, -1, 0, 0);
-    mpModel->GetModel()->SetUnk4(7);
+    mpModel->GetModel()->SetPriorityXlu(7);
 
     RPGrpModelAnm* pAnm = mpModel->GetModel()->GetModelAnm();
     pAnm->CreateBuffer(RPGrpModelAnm::Anm_TexSrt, 2);

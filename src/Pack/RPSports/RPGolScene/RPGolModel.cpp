@@ -46,8 +46,8 @@ inline void RPGolModel::SetupModel(int group, int scene) {
 
     mpModel->SetDrawGroup(drawGroup);
     mpModel->SetDrawScene(scene);
-    mpModel->SetUnk3(RPGolDrawManager::UNK3_DEFAULT);
-    mpModel->SetUnk4(RPGolDrawManager::UNK4_DEFAULT);
+    mpModel->SetPriorityOpa(RPGolDrawManager::UNK3_DEFAULT);
+    mpModel->SetPriorityXlu(RPGolDrawManager::UNK4_DEFAULT);
     UpdateMtx();
 }
 

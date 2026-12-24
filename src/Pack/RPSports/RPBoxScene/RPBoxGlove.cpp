@@ -1029,8 +1029,8 @@ void RPBoxGlove::Reset() {
 
     for (int i = 0; i < EModel_Max; i++) {
         if (mpModels[i] != NULL) {
-            mpModels[i]->SetUnk3(13);
-            mpModels[i]->SetUnk4(12);
+            mpModels[i]->SetPriorityOpa(13);
+            mpModels[i]->SetPriorityXlu(12);
         }
     }
 

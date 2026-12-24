@@ -128,8 +128,8 @@ void RPGolBalloon::fn_802B03B8(const RPGolBall* pBall) {
 }
 
 void RPGolBalloon::SetDrawOrder(int order) {
-    mpModel->SetUnk3(RPGolDrawManager::UNK3_BALLOON + order);
-    mpModel->SetUnk4(RPGolDrawManager::UNK4_PIN + order);
+    mpModel->SetPriorityOpa(RPGolDrawManager::UNK3_BALLOON + order);
+    mpModel->SetPriorityXlu(RPGolDrawManager::UNK4_PIN + order);
 }
 
 void RPGolBalloon::EditJointLocalMtx(RPGrpModel* pModel, u16 idx,

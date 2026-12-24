@@ -287,7 +287,7 @@ inline void RPTnsTargetModel::Break(RPTnsBall* pBall) {
     } while (--pPiece >= mpPieces);
 
     // Translucent draw priority (an intact target has 8)
-    mpModel->SetUnk4(9);
+    mpModel->SetPriorityXlu(9);
 }
 
 /**
@@ -346,7 +346,7 @@ inline void RPTnsTargetModel::SetTransform(const nw4r::math::VEC3& rPos,
     }
 
     // Translucent draw priority
-    mpModel->SetUnk4(8);
+    mpModel->SetPriorityXlu(8);
 }
 
 /**

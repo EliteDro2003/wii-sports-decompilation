@@ -195,8 +195,8 @@ void RPBsbGlove::LoadAnm(const char* pFileName, const char* pModelName,
 }
 
 void RPBsbGlove::Reset() {
-    mpModel->SetUnk3(12);
-    mpModel->SetUnk4(12);
+    mpModel->SetPriorityOpa(12);
+    mpModel->SetPriorityXlu(12);
 }
 
 void RPBsbGlove::Calc() {

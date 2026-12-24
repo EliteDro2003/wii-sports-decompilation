@@ -166,8 +166,8 @@ void RPBsbField::LoadResource() {
                               RPUtlResourceManager::EArchive_GameStage, 0, 0);
     RPGrpModel* pModel = GetModel();
     pModel->SetDrawGroup(2);
-    pModel->SetUnk3(4);
-    pModel->SetUnk4(4);
+    pModel->SetPriorityOpa(4);
+    pModel->SetPriorityXlu(4);
 
     RPBsbKCol::Load(sKCollisionName);
 
@@ -600,8 +600,8 @@ void RPBsbBoard::LoadAnm(const char* pFileName, const char* pModelName) {
                               RPUtlResourceManager::EArchive_GameStage, 0, 0);
     RPGrpModel* pModel = mpModel;
     pModel->SetDrawGroup(2);
-    pModel->SetUnk3(4);
-    pModel->SetUnk4(4);
+    pModel->SetPriorityOpa(4);
+    pModel->SetPriorityXlu(4);
 
     RPGrpModelAnm* pAnm = pModel->GetModelAnm();
     pAnm->CreateBuffer(RPGrpModelAnm::Anm_TexSrt, 8);
@@ -620,8 +620,8 @@ void RPBsbBoard::Load(const char* pFileName, const char* pModelName) {
                           RPUtlResourceManager::EArchive_GameStage, 0, 0);
     RPGrpModel* pModel = mpModel;
     pModel->SetDrawGroup(2);
-    pModel->SetUnk3(4);
-    pModel->SetUnk4(4);
+    pModel->SetPriorityOpa(4);
+    pModel->SetPriorityXlu(4);
 }
 
 void RPBsbBoard::Reset() {}

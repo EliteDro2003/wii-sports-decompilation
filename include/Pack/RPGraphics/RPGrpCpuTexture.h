@@ -20,8 +20,8 @@
 class RPGrpCpuTexture {
 
 public:
-    // The formulas are what makeGradationTable computes. The names of the powers
-    // above 2 do not fit them.
+    // The formulas are what makeGradationTable computes. The names of the
+    // powers above 2 do not fit them.
     /**
      * @brief Curves of a gradient, from 0 to 1
      */

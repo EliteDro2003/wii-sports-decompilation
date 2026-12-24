@@ -122,14 +122,14 @@ void RPBsbAvatar::Reset() {
 
     mpKokeshi->SetReverseCulling(mIsLeftHanded);
 
-    mpKokeshi->GetBodyModel()->SetUnk3(12);
-    mpKokeshi->GetBodyModel()->SetUnk4(12);
-    mpKokeshi->GetHeadModel()->SetUnk3(12);
-    mpKokeshi->GetHeadModel()->SetUnk4(12);
-    mpKokeshi->GetLeftHand()->SetUnk3(12);
-    mpKokeshi->GetLeftHand()->SetUnk4(12);
-    mpKokeshi->GetRightHand()->SetUnk3(12);
-    mpKokeshi->GetRightHand()->SetUnk4(12);
+    mpKokeshi->GetBodyModel()->SetPriorityOpa(12);
+    mpKokeshi->GetBodyModel()->SetPriorityXlu(12);
+    mpKokeshi->GetHeadModel()->SetPriorityOpa(12);
+    mpKokeshi->GetHeadModel()->SetPriorityXlu(12);
+    mpKokeshi->GetLeftHand()->SetPriorityOpa(12);
+    mpKokeshi->GetLeftHand()->SetPriorityXlu(12);
+    mpKokeshi->GetRightHand()->SetPriorityOpa(12);
+    mpKokeshi->GetRightHand()->SetPriorityXlu(12);
 }
 
 void RPBsbAvatar::Move(f32 /* step */) {

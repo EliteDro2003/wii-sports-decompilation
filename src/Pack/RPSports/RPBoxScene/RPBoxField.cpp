@@ -749,8 +749,8 @@ void RPBoxField::VF_0x10() {
         mpModels[i]->SetDrawGroup(0);
     }
 
-    mpModels[EModel_Hall]->SetUnk3(14);
-    mpModels[EModel_Hall]->SetUnk4(14);
+    mpModels[EModel_Hall]->SetPriorityOpa(14);
+    mpModels[EModel_Hall]->SetPriorityXlu(14);
     mpModels[EModel_Hall]->GetModelAnm()->CreateBuffer(
         RPGrpModelAnm::Anm_TexSrt, 2);
     mpModels[EModel_Hall]->GetModelAnm()->CreateBuffer(
@@ -762,8 +762,8 @@ void RPBoxField::VF_0x10() {
     mpModels[EModel_Hall]->GetModelAnm()->RegistFromResFile(
         RPGrpModelAnm::Anm_TexPat, 0, handle, "box_hall");
 
-    mpModels[EModel_Light]->SetUnk3(1);
-    mpModels[EModel_Light]->SetUnk4(1);
+    mpModels[EModel_Light]->SetPriorityOpa(1);
+    mpModels[EModel_Light]->SetPriorityXlu(1);
     mpModels[EModel_Light]->GetModelAnm()->CreateBuffer(
         RPGrpModelAnm::Anm_TexSrt, 1);
     mpModels[EModel_Light]->GetModelAnm()->RegistFromResFile(
@@ -781,8 +781,8 @@ void RPBoxField::VF_0x10() {
     for (int i = EModel_Gym; i < EModel_Max; i++) {
         mpModels[i] = RPGrpModel::Construct(
             mHandles[EType_Gym], sGymModelNames[i - EModel_Gym], 3, 0, 0);
-        mpModels[i]->SetUnk3(14);
-        mpModels[i]->SetUnk4(2);
+        mpModels[i]->SetPriorityOpa(14);
+        mpModels[i]->SetPriorityXlu(2);
     }
 }
 

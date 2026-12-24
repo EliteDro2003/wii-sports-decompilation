@@ -20,14 +20,23 @@ const nw4r::math::_VEC3 RPGrpModel::GEOMETRY_MAGNIFY[/* ??? */] = {
 };
 
 #ifdef VERSION_RSPE01_01
-RPGrpModel* RPGrpModel::Construct(RPGrpHandle handle, u8 viewNo, u32 typeOption,
-                                  u32 bufferOption) {
+/**
+ * @brief Creates a model from a model resource
+ *
+ * @param handle Handle of a Type_ResMdl resource. Other types crash here.
+ * @param viewNum Number of views (cameras) that the model is drawn in
+ * @param typeOption TypeOption flags
+ * @param bufferOption Parts of the resource that the model gets its own copy
+ * of (nw4r::g3d::ScnMdl::BUFFER_*)
+ */
+RPGrpModel* RPGrpModel::Construct(RPGrpHandle handle, u8 viewNum,
+                                  u32 typeOption, u32 bufferOption) {
     RPGrpModel* p = NULL;
 
     switch (RPGrpModelResManager::GetCurrent()->GetType(handle)) {
 
     case RPGrpModelResManager::Type_ResMdl: {
-        p = new RPGrpModelG3D(handle, viewNo, typeOption, bufferOption);
+        p = new RPGrpModelG3D(handle, viewNum, typeOption, bufferOption);
         break;
     }
 
@@ -42,20 +51,41 @@ RPGrpModel* RPGrpModel::Construct(RPGrpHandle handle, u8 viewNo, u32 typeOption,
     return p;
 }
 
-RPGrpModel* RPGrpModel::Construct(RPGrpHandle handle, int idx, u8 viewNo,
+/**
+ * @brief Creates a model from a resource file that holds several models
+ *
+ * @param handle Handle of a Type_ResFile resource
+ * @param idx Index of the model in the file
+ * @param viewNum Number of views (cameras) that the model is drawn in
+ * @param typeOption TypeOption flags
+ * @param bufferOption Parts of the resource that the model gets its own copy
+ * of (nw4r::g3d::ScnMdl::BUFFER_*)
+ */
+RPGrpModel* RPGrpModel::Construct(RPGrpHandle handle, int idx, u8 viewNum,
                                   u32 typeOption, u32 bufferOption) {
     RPGrpModel* p =
-        new RPGrpModelG3D(handle, idx, viewNo, typeOption, bufferOption);
+        new RPGrpModelG3D(handle, idx, viewNum, typeOption, bufferOption);
 
     p->Configure();
     p->CreateAnm();
     return p;
 }
 
+/**
+ * @brief Creates a model from a resource file that holds several models
+ *
+ * @param handle Handle of a Type_ResFile resource
+ * @param pName Name of the model in the file
+ * @param viewNum Number of views (cameras) that the model is drawn in
+ * @param typeOption TypeOption flags
+ * @param bufferOption Parts of the resource that the model gets its own copy
+ * of (nw4r::g3d::ScnMdl::BUFFER_*)
+ */
 RPGrpModel* RPGrpModel::Construct(RPGrpHandle handle, const char* pName,
-                                  u8 viewNo, u32 typeOption, u32 bufferOption) {
+                                  u8 viewNum, u32 typeOption,
+                                  u32 bufferOption) {
     RPGrpModel* p =
-        new RPGrpModelG3D(handle, pName, viewNo, typeOption, bufferOption);
+        new RPGrpModelG3D(handle, pName, viewNum, typeOption, bufferOption);
 
     p->Configure();
     p->CreateAnm();
@@ -63,13 +93,13 @@ RPGrpModel* RPGrpModel::Construct(RPGrpHandle handle, const char* pName,
 }
 #endif
 
-RPGrpModel::RPGrpModel(u8 viewNo)
+RPGrpModel::RPGrpModel(u8 viewNum)
 #if defined(VERSION_RSPE01_00)
     : unk0(0),
       unk1(0),
       mFlags(1),
       unk4(0),
-      unkFlag(0),
+      mOptionFlags(0),
       mpEntryNext(NULL),
       mpGenNext(NULL),
       mBaseScale(1.0f, 1.0f, 1.0f),
@@ -81,7 +111,7 @@ RPGrpModel::RPGrpModel(u8 viewNo)
       mpCallback(NULL),
       mDrawGroup(8),
       mDrawScene(8),
-      mViewNo(viewNo),
+      mViewNum(viewNum),
       unk6C(NULL) {
 
     mpGenNext = spGenList;
@@ -92,14 +122,14 @@ RPGrpModel::RPGrpModel(u8 viewNo)
 }
 
 #elif defined(VERSION_RSPE01_01)
-    : mViewNo(viewNo),
+    : mViewNum(viewNum),
       mDrawScene(0),
       mDrawGroup(0),
-      unk3(8),
-      unk4(8),
+      mPriorityOpa(8),
+      mPriorityXlu(8),
       mFlags(EFlag_Visible),
       unkA(0),
-      unkFlag(0),
+      mOptionFlags(0),
       unk10(0),
       mpEntryNext(NULL),
       mpGenNext(NULL),
@@ -119,6 +149,9 @@ RPGrpModel::RPGrpModel(u8 viewNo)
 
 RPGrpModel::~RPGrpModel() {}
 
+/**
+ * @brief Creates the settings of all materials
+ */
 void RPGrpModel::Configure() {
     if (GetMaterialNum() <= 0) {
         return;
@@ -132,6 +165,11 @@ void RPGrpModel::Configure() {
     }
 }
 
+/**
+ * @brief Sets the callback for the matrices of this model
+ *
+ * @return Previous callback
+ */
 IRPGrpModelCallback* RPGrpModel::SetCallback(IRPGrpModelCallback* pCallback) {
     IRPGrpModelCallback* pOldCallback = mpCallback;
     mpCallback = pCallback;
@@ -142,6 +180,11 @@ void RPGrpModel::CreateMaterial(u16 idx) {
     mppMaterials[idx] = new RPGrpModelMaterial(this, idx);
 }
 
+/**
+ * @brief Creates the bounds of this model
+ *
+ * @param flags BoundOption flags
+ */
 void RPGrpModel::CreateBoundingInfo(u32 flags) {
     u32 boundFlags = 0;
 
@@ -163,17 +206,26 @@ void RPGrpModel::CreateBoundingInfo(u32 flags) {
                       RPGrpModelBoundingInfo::cBoundFlag_AABBSet;
     }
 
+    // Take the callback off while the constructor measures the model
     IRPGrpModelCallback* pCallback = SetCallback(NULL);
     mpBoundingInfo = new RPGrpModelBoundingInfo(boundFlags, this);
     SetCallback(pCallback);
 }
 
+/**
+ * @brief Creates the recorder that plays back the movement of this model
+ *
+ * @param frames Number of frames to record
+ */
 void RPGrpModel::CreateRecord(u16 frames) {
     mpRecord = new RPGrpModelRecord(frames, this);
     mpRecord->Clear();
     mFlags |= EFlag_HasRecord;
 }
 
+/**
+ * @brief Advances the animations by one frame
+ */
 void RPGrpModel::UpdateFrame() {
     if (mpModelAnm != NULL) {
         mpModelAnm->UpdateFrame();
@@ -187,6 +239,9 @@ void RPGrpModel::UpdateFrame() {
 #endif
 }
 
+/**
+ * @brief Calculates the animations, the matrices and the bounds of this model
+ */
 void RPGrpModel::Calc() {
     spCalcModel = this;
 
@@ -203,6 +258,9 @@ void RPGrpModel::Calc() {
     spCalcModel = NULL;
 }
 
+/**
+ * @brief Adds this model to the list of models to draw in this frame
+ */
 void RPGrpModel::Entry() {
     if (spEntryTail != NULL) {
         spEntryTail->mpEntryNext = this;
@@ -214,6 +272,9 @@ void RPGrpModel::Entry() {
     mFlags |= EFlag_Entered;
 }
 
+/**
+ * @brief Writes modified material settings back to the resource
+ */
 //! TODO(texline) vtable is different in rev 0
 //! (offset should be 0x4c there, but is 0x5c)
 void RPGrpModel::CalcMaterial() {
@@ -228,6 +289,14 @@ u16 RPGrpModel::GetMaterialNum() const {
 }
 #endif
 
+/**
+ * @brief Mirrors the model along its X axis, or undoes that
+ *
+ * InternalCalc does the mirroring. It turns the polygons inside out, so the
+ * materials have to cull the other side.
+ *
+ * @param reverse Whether to mirror the model
+ */
 void RPGrpModel::SetReverseCulling(bool reverse) {
     if (reverse == mReverseCulling) {
         return;
@@ -250,6 +319,15 @@ void RPGrpModel::SetReverseCulling(bool reverse) {
 }
 
 #if defined(VERSION_RSPE01_01)
+/**
+ * @brief Replaces a texture in all materials that use it
+ *
+ * @param pName Name of the texture to replace
+ * @param rTexture New texture
+ * @param keepFilterWrap Whether to keep the old filter and wrap modes
+ * @return 0xFFFF for a model that has materials, also when no texture has the
+ * name. EGG limits its count to the length of a result list, which is 0 here.
+ */
 u16 RPGrpModel::ReplaceTexture(const char* pName, const RPGrpTexture& rTexture,
                                bool keepFilterWrap) {
 
@@ -259,6 +337,10 @@ u16 RPGrpModel::ReplaceTexture(const char* pName, const RPGrpTexture& rTexture,
 }
 #endif
 
+/**
+ * @brief Takes this model out of the list of active models. Needed before its
+ * memory is freed.
+ */
 void RPGrpModel::RemoveGenList() {
     RPGrpModel* pIt = spGenList;
     RPGrpModel* pPrev = NULL;

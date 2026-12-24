@@ -22,7 +22,12 @@ class RPGrpModelRecord;
 class RPGrpTexture;
 
 /**
- * @brief Base class for model implementations
+ * @brief 3D model with its materials, animations and bounds
+ *
+ * RPGrpModelG3D draws models from files, RPGrpModelRfl draws Mii heads. Each
+ * frame the owner moves the model, calls Calc, and calls Entry when the model
+ * is to be drawn. RPGrpModelManager then gives the entered models to the scene
+ * that each one asks for (mDrawScene).
  */
 class RPGrpModel {
 public:
@@ -46,10 +51,23 @@ public:
      * @brief Bound creation type flags
      */
     enum BoundOption {
-        BoundOption_Sphere = 1 << 0,
-        BoundOption_SphereSet = 1 << 1,
-        BoundOption_AABB = 1 << 2,
-        BoundOption_AABBSet = 1 << 3,
+        BoundOption_Sphere = 1 << 0,    //!< Sphere around the model
+        BoundOption_SphereSet = 1 << 1, //!< Also a sphere for each shape
+        BoundOption_AABB = 1 << 2,      //!< Box around the model
+        BoundOption_AABBSet = 1 << 3,   //!< Also a box for each shape
+    };
+
+    // NOTE: Names are guesses.
+    /**
+     * @brief Drawing options (SetOptionFlag)
+     */
+    enum OptionFlag {
+        //! Set for the golf pin and its shadow. Not read.
+        OptionFlag_10 = 1 << 4,
+        //! Mii heads: draw the translucent parts in the opaque pass
+        OptionFlag_HeadXluInOpa = 1 << 5,
+        //! Calculate the materials at callback timing C, not A. Never set.
+        OptionFlag_LateMaterial = 1 << 6,
     };
 
 protected:
@@ -58,7 +76,7 @@ protected:
     u8 unk1;
     u16 mFlags;
     u16 unk4;
-    u32 unkFlag;
+    u32 mOptionFlags;
     RPGrpModel* mpEntryNext; // at 0xC
     RPGrpModel* mpGenNext;   // at 0x10
     nw4r::math::MTX34 mtx14;
@@ -71,21 +89,26 @@ protected:
     IRPGrpModelCallback* mpCallback;        // at 0x64
     u8 mDrawScene;                          // at 0x68
     u8 mDrawGroup;                          // at 0x69
-    u8 mViewNo;                             // at 0x6A
+    u8 mViewNum;                            // at 0x6A
     u8 padding;
     u32 unk6C;
 
 #elif defined(VERSION_RSPE01_01)
-    u8 mViewNo;    // at 0x0
+    //! Number of views (cameras) that the model is drawn in
+    u8 mViewNum; // at 0x0
+    //! Index of the model scene in RPGrpModelManager
     u8 mDrawScene; // at 0x1
+    //! Part of the scene's draw order (RPGrpModelScene::EDrawGroup)
     u8 mDrawGroup; // at 0x2
-    u8 unk3;
-    char unk4;
-    char unk5[0x8 - 0x5];
-    u16 mFlags; // at 0x8
-    u16 unkA;
-    u32 unkFlag;
-    u32 unk10;
+    //! Draw order of the opaque parts in the draw group (lowest first)
+    u8 mPriorityOpa; // at 0x3
+    //! Draw order of the translucent parts in the draw group (lowest first)
+    u8 mPriorityXlu;                        // at 0x4
+    char unk5[0x8 - 0x5];                   // not used
+    u16 mFlags;                             // at 0x8
+    u16 unkA;                               // set to 0, not read
+    u32 mOptionFlags;                       // at 0xC
+    u32 unk10;                              // set to 0, not read
     RPGrpModel* mpEntryNext;                // at 0x14
     RPGrpModel* mpGenNext;                  // at 0x18
     IRPGrpModelCallback* mpCallback;        // at 0x1C
@@ -99,15 +122,17 @@ protected:
 #endif
 
 public:
-    static RPGrpModel* Construct(RPGrpHandle handle, u8 viewNo, u32 typeOption,
+    static RPGrpModel* Construct(RPGrpHandle handle, u8 viewNum, u32 typeOption,
                                  u32 bufferOption);
 
-    static RPGrpModel* Construct(RPGrpHandle handle, int idx, u8 viewNo,
+    static RPGrpModel* Construct(RPGrpHandle handle, int idx, u8 viewNum,
                                  u32 typeOption, u32 bufferOption);
 
     static RPGrpModel* Construct(RPGrpHandle handle, const char* pName,
-                                 u8 viewNo, u32 typeOption, u32 bufferOption);
+                                 u8 viewNum, u32 typeOption, u32 bufferOption);
 
+    // The purpose of these three is unknown: they are empty in both derived
+    // classes, and nothing calls them.
     virtual UNKTYPE VF_0x8(UNKTYPE) = 0;  // at 0x8
     virtual UNKTYPE VF_0xC(UNKTYPE) = 0;  // at 0xC
     virtual UNKTYPE VF_0x10(UNKTYPE) = 0; // at 0x10
@@ -124,6 +149,9 @@ public:
 
     virtual void SetCallbackJointIndex(u16 idx) = 0; // at 0x24
     virtual u16 GetCallbackJointIndex() const = 0;   // at 0x28
+
+    // By default joints and shapes have no visibility of their own: these four
+    // functions use the one of the whole model.
 
     virtual void SetJointVisible(u32 /* idx */, bool enable) { // at 0x2C
         if (enable) {
@@ -152,11 +180,26 @@ public:
     virtual void GetWorldMtx(u16 idx,
                              nw4r::math::MTX34* pMtx) const = 0; // at 0x3C
     virtual const nw4r::math::MTX34*
-    GetWorldMtxPtr(u16 nodeIdx) const = 0;                              // at 0x40
+    GetWorldMtxPtr(u16 nodeIdx) const = 0; // at 0x40
+
+    /**
+     * @brief Gets the world matrix of a joint while Calc works on it
+     *
+     * Only valid in IRPGrpModelCallback::EditWorldMtx and
+     * RPGrpModelRecord::Calc, which may change the matrix.
+     */
     virtual nw4r::math::MTX34* ReferWorldMtx(u16 nodeIdx) const = 0; // at 0x44
 
+    /**
+     * @brief Gets the view matrix of a joint
+     *
+     * In RPGrpModelG3D only valid in IRPGrpModelCallback::ReferViewMtx.
+     */
     virtual void GetViewMtx(u16 idx,
                             nw4r::math::MTX34* pMtx) const = 0; // at 0x48
+    /**
+     * @brief Gets the view matrix of the model
+     */
     virtual void GetViewMtx(nw4r::math::MTX34* pMtx) const = 0; // at 0x4C
 
 #if defined(VERSION_RSPE01_00)
@@ -209,10 +252,20 @@ public:
     virtual void CalcMaterial(); // at 0x7C
 
 #if defined(VERSION_RSPE01_01)
+    /**
+     * @brief Applies the visibility right before the scene is drawn
+     */
     virtual void CalcBeforeDraw() { // at 0x80
         mpModelEx->setVisible(mFlags & EFlag_Visible);
     }
 
+    /**
+     * @brief Calculates the view matrices for a camera
+     *
+     * @param rViewMtx Camera matrix
+     * @param[out] pViewMtxArray Where to put the matrices (or NULL to keep them
+     * in the scene object)
+     */
     virtual void CalcView(const nw4r::math::MTX34& rViewMtx,
                           nw4r::math::MTX34* pViewMtxArray) { // at 0x84
 
@@ -295,6 +348,9 @@ public:
         return mBaseScale;
     }
 
+    /**
+     * @brief Sets the scale that Calc gives to the model
+     */
     void SetBaseScale(const nw4r::math::VEC3& rBaseScale) {
         mBaseScale = rBaseScale;
     }
@@ -323,6 +379,9 @@ public:
         return (mFlags & EFlag_Visible) ? true : false;
     }
     // NOTE: Name is a guess (RPSportsWipeText3D).
+    /**
+     * @brief Tests whether the model is in a draw list
+     */
     bool IsEntered() const {
         return mFlags & EFlag_Entered;
     }
@@ -342,24 +401,13 @@ public:
         mDrawScene = scene;
     }
 
-    // NOTE: Name is a guess (RPGolModel).
-    void SetUnk3(u8 value) {
-        unk3 = value;
-    }
-    u8 GetUnk4() const {
-        return unk4;
-    }
-    void SetUnk4(u8 value) {
-        unk4 = value;
-    }
-
     u8 GetDrawGroup() const {
         return mDrawGroup;
     }
 
-    // NOTE: The flag names are not known.
-    void SetUnkFlag(u32 flag) {
-        unkFlag |= flag;
+    // NOTE: Name is a guess.
+    void SetOptionFlag(u32 flag) {
+        mOptionFlags |= flag;
     }
 
     /**
@@ -421,21 +469,24 @@ public:
      * @brief Gets this model's opaque priority within its draw group
      */
     u8 GetPriorityOpa() const {
-        return unk3;
+        return mPriorityOpa;
     }
     void SetPriorityOpa(u8 priority) {
-        unk3 = priority;
+        mPriorityOpa = priority;
     }
     /**
      * @brief Gets this model's translucent priority within its draw group
      */
     u8 GetPriorityXlu() const {
-        return unk4;
+        return mPriorityXlu;
+    }
+    void SetPriorityXlu(u8 priority) {
+        mPriorityXlu = priority;
     }
 #endif
 
 protected:
-    explicit RPGrpModel(u8 viewNo);
+    explicit RPGrpModel(u8 viewNum);
     virtual ~RPGrpModel(); // at 0x88
 
     virtual void Configure();        // at 0x8C
@@ -452,11 +503,13 @@ protected:
 protected:
     enum {
         EFlag_Visible = 1 << 0,
-        EFlag_Entered = 1 << 1,
-        EFlag_HasRecord = 1 << 2,
+        EFlag_Entered = 1 << 1,   //!< In the entry list or a scene's draw list
+        EFlag_HasRecord = 1 << 2, //!< Set by CreateRecord, not read
     };
 
 protected:
+    //! Factors for the base scale, by mReverseCulling - 1. Only the first one
+    //! is used: it mirrors the model along its X axis.
     static const nw4r::math::_VEC3 GEOMETRY_MAGNIFY[/* ??? */];
 
     //! Allocator used for model-related allocations
@@ -467,13 +520,15 @@ protected:
     //! Last model in the draw ("entry") list
     static RPGrpModel* spEntryTail;
 
-    //! List of all active models in generation order
+    //! List of all active models, newest first
     static RPGrpModel* spGenList;
 
-    //! Model currently running Calc
+    //! Model that is being calculated. Not read.
     static RPGrpModel* spCalcModel;
 
+    //! World matrices for ReferWorldMtx (NULL outside the callbacks)
     static nw4r::math::MTX34* spCalcWorldMtxArray;
+    //! View matrices for GetViewMtx (NULL outside the callback)
     static nw4r::math::MTX34* spCalcViewMtxArray;
 };
 
