@@ -18,13 +18,18 @@
 // Forward declarations
 class RPSysConKokeStoreManager;
 
+// NOTE: Only the class name is official (from upstream's unit name). The
+// other names are guesses.
+
 /**
  * @brief Manager for the Mii heads of the player select screen
- * @details The heads are drawn over layout panes. Remote Miis are created
- * through the IRPSysCoreconDBLoader callbacks.
+ * @details RPSysPlayerSelectScene owns it. It has the Miis of the console, the
+ * guest Miis and the Miis on the remotes. The heads are 3D models in a view of
+ * their own. Each visible head follows a pane of the layout.
  *
- * NOTE: Only the class name is official (from upstream's unit name). The
- * other names are guesses.
+ * RPSysConKokeStoreManager reads the Miis on a remote and calls createKokeshi
+ * and releaseKokeshi. The manager also remembers which Mii each player picked
+ * (see Entry).
  */
 class RPSportsKokeshiMgr : public IRPSysHostIOSocket,
                            public IRPSysCoreconDBLoader {
@@ -41,14 +46,14 @@ public:
         EGroup_Max
     };
 
-    //! Player select layouts
+    //! Steps of the player select screen, each with its own size of the heads
     enum ELayout {
-        ELayout_Icon, //!< Small icons
-        ELayout_1,
-        ELayout_2, //!< The offset depends on the page
+        ELayout_Icon,    //!< Grid with all Miis
+        ELayout_Hand,    //!< Choice of the hand
+        ELayout_Confirm, //!< Picked Miis of all players
     };
 
-    //! Maximum number of selected Miis
+    //! Maximum number of selected Miis, one for each player
     static const int ENTRY_MAX = 4;
     //! Body model used by all heads
     static const u16 BODY_TYPE = 9;
@@ -61,9 +66,9 @@ public:
     struct Entry {
         RPSportsKokeshiHead* pHead; // at 0x0
         int group;                  // at 0x4
-        u16 index;                  // at 0x8
-        s8 dataSource;              // at 0xA
-        u16 dbIndex;                // at 0xC
+        u16 index;                  // at 0x8, position in the group
+        s8 dataSource;              // at 0xA, see RFLDataSource
+        u16 dbIndex;                // at 0xC, position in the Mii database
     };
 
 public:
@@ -77,7 +82,7 @@ public:
     void Sort() DECOMP_DONT_INLINE;
     void Reset();
     void Calc();
-    void SetLayout(int layout, int page);
+    void SetLayout(int layout, int playerNum);
 
     void Show(nw4r::lyt::Pane* pPosPane, nw4r::lyt::Pane* pScalePane, int group,
               int index);
@@ -104,7 +109,6 @@ public:
     u8 GetAlpha();
     const wchar_t* GetName(int group, int index);
 
-    //! Gets the number of Miis in a group
     u8 GetHeadNum(int group) const {
         return mHeadNum[group];
     }
@@ -136,13 +140,13 @@ private:
 private:
     Entry mEntries[ENTRY_MAX];                // at 0x8
     bool mIsVisible;                          // at 0x48
-    int mAlpha;                               // at 0x4C
-    bool mIsErased;                           // at 0x50
+    int mAlpha;                               // at 0x4C, from 0 to 255
+    bool mIsErased;                           // at 0x50, see IsErased
     u8 mViewNo;                               // at 0x51
     u8 mScene;                                // at 0x52
     u8 mHeadNum[EGroup_Max];                  // at 0x53
     GXColor mHighlightColor;                  // at 0x59
-    f32 mOffsetY;                             // at 0x60
+    f32 mOffsetY;                             // at 0x60, from the pane
     f32 mScale;                               // at 0x64
     RPGrpCamera* mpCamera;                    // at 0x68
     PaneSet mPaneSets[EGroup_Max];            // at 0x6C
