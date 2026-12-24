@@ -848,7 +848,7 @@ See [inline functions and getters](#inline-functions-and-getters) for the limit 
 
 ### `fmadds`, `fmsubs` and `fnmsubs`
 
-- **A product or sum in its own local is not fused.** `x = a - 0.15f * b;` gives one `fnmsubs`. `f32 r = 0.15f * b; x = a - r;` gives the separate `fmuls` and `fsubs` that `fn_8031617C` needed. The same goes for `f32 square = x * x; square - 1.0f`, and for a product stored before it goes to an inline rounding helper, which also keeps the constant order. One expression instead of `+=` steps fixes `fmadds` registers.
+- **A product or sum in its own local is not fused.** `x = a - 0.15f * b;` gives one `fnmsubs`. `f32 r = 0.15f * b; x = a - r;` gives the separate `fmuls` and `fsubs` that `RPBowSoundStartPinPin` needed. The same goes for `f32 square = x * x; square - 1.0f`, and for a product stored before it goes to an inline rounding helper, which also keeps the constant order. One expression instead of `+=` steps fixes `fmadds` registers.
 - **An `fmadds` with the int-to-float value first:** read the other factor through a pointer local (`*pScale * n`). Swapping the operands changes nothing.
 - **Scalar dot products.** `VEC3Dot` compiles to paired singles. If the original has `fmuls` then two `fmadds`, write the dot product out or use a scalar helper.
 - **A dot product: written out or through a helper, depending on the function.** Writing `d.x * n->x + ...` matched `RPUtlCollisionChecker::NextSphere` and made `RPUtlCollisionModel::TestPrism` worse. A `const VEC3*` helper, a `const VEC3&` helper and a non-const pointer helper each compile differently.

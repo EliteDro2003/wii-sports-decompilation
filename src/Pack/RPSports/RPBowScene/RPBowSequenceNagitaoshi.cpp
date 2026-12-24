@@ -106,7 +106,7 @@ void RPBowPlayerCalc(RPBowPlayer* pPlayer, int arg);
 nw4r::math::MTX34 RPBowPlayerGetBallMtx(RPBowPlayer* pPlayer);
 nw4r::math::VEC3 RPBowPlayerGetWalkPos(const RPBowAimCircle* pCircle);
 void RPBowCameraUpdate(RPBowCamera* pCam);
-void fn_80315990(u8 paused);
+void RPBowSoundSetMute(u8 paused);
 void RPBowLaneNagitaoshiUpdate(void* pLane);
 void RPBowDirectorUpdate(RPBowSequenceUi* pUi);
 
@@ -375,9 +375,9 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     }
 
     if (mode == 6 || mode == 7) {
-        fn_80315990(1);
+        RPBowSoundSetMute(1);
     } else {
-        fn_80315990(0);
+        RPBowSoundSetMute(0);
     }
 
     RPBowLaneNagitaoshiUpdate(this->pLane);

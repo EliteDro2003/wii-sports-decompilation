@@ -10,25 +10,29 @@
 //! @addtogroup rp_bow
 //! @{
 
-extern "C" f32 lbl_804BF9A0;
-extern "C" u8 lbl_804BF9A4;
+// RPBowSound.cpp
+extern "C" f32 gBowSoundLastPinStrength;
+extern "C" u8 gBowSoundIsMuted;
 
 /**
- * @brief The Bowling sound object
+ * @brief Sound object of Bowling, for the sounds at a position in the scene
+ * @details The functions in RPBowSound.cpp play the sounds of a throw on it.
  */
 class RPBowSoundObject : public RPSndStopObject {
 public:
     RPBowSoundObject() {
-        field_0x84 = 0;
-        field_0x88 = 0;
-        field_0x8C = 0;
-        lbl_804BF9A0 = 0.0f;
-        lbl_804BF9A4 = 0;
+        stepCount = 0;
+        isOddStepAlt = FALSE;
+        isEvenStepAlt = FALSE;
+        gBowSoundLastPinStrength = 0.0f;
+        gBowSoundIsMuted = 0;
     }
 
-    int field_0x84; // at 0x84
-    int field_0x88; // at 0x88
-    int field_0x8C; // at 0x8C
+    int stepCount; // at 0x84, footsteps so far
+    //! Whether the last odd footstep had the alternative sound
+    BOOL isOddStepAlt; // at 0x88
+    //! Whether the last even footstep had the alternative sound
+    BOOL isEvenStepAlt; // at 0x8C
 };
 
 //! @}

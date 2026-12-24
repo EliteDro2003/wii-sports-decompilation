@@ -158,7 +158,7 @@ extern "C" int RPBowRemoteGetChannelFlag(RPBowSequenceControllers* pController);
 extern "C" nw4r::math::VEC3
 RPBowPlayerGetWalkPos(const RPBowAimCircle* pCircle);
 extern "C" void RPBowCameraUpdate(RPBowCamera* pCam);
-extern "C" void fn_80315990(u8 paused);
+extern "C" void RPBowSoundSetMute(u8 paused);
 extern "C" void RPBowLaneChallengeUpdate(void* pLane);
 extern "C" void RPBowDirectorUpdate(RPBowSequenceUi* pUi);
 extern "C" nw4r::math::MTX34 RPBowLaneChallengeStepPin(RPBowLane* pLane, PhysicsBody* pBody);
@@ -584,9 +584,9 @@ BOOL RPBowSequenceChallenge::Update() {
     }
 
     if (mode == 7 || mode == 8) {
-        fn_80315990(1);
+        RPBowSoundSetMute(1);
     } else {
-        fn_80315990(0);
+        RPBowSoundSetMute(0);
     }
 
     if (!flag1C7ED) {

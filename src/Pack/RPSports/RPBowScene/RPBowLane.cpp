@@ -163,8 +163,8 @@ struct RPBowPinLane {
  *
  ******************************************************************************/
 
-extern "C" f32 lbl_804BF9A0;
-extern "C" u8 lbl_804BF9A4;
+extern "C" f32 gBowSoundLastPinStrength;
+extern "C" u8 gBowSoundIsMuted;
 
 // The class between TRPSndObject<4> and RPBowSoundObject. Its vtable is in
 // another unit.
@@ -731,8 +731,8 @@ inline RPBowSoundObject::RPBowSoundObject()
     word84 = 0;
     word88 = 0;
     word8C = 0;
-    lbl_804BF9A0 = 0.0f;
-    lbl_804BF9A4 = 0;
+    gBowSoundLastPinStrength = 0.0f;
+    gBowSoundIsMuted = 0;
 }
 
 /**

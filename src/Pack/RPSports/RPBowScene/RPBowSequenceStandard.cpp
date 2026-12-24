@@ -581,7 +581,7 @@ extern "C" void fn_8032B3D8(RPBowMainSceneC* pScene);
 extern "C" void RPBowDirectorUpdate(RPBowMainFlags* pFlags);
 extern "C" BOOL IsSceneEnd__18RPSportsWipeText3DFv(void* p);
 extern "C" BOOL IsSceneCovered__18RPSportsWipeText3DFv(void* p);
-extern "C" void fn_80315990(u8 paused);
+extern "C" void RPBowSoundSetMute(u8 paused);
 extern "C" void RPBowCameraUpdate(RPBowCamera* pCam);
 struct RPBowAimCircle;
 extern "C" nw4r::math::VEC3
@@ -804,9 +804,9 @@ BOOL RPBowSequenceStandard::Update() {
     }
 
     if (pScene->mode == 5 || pScene->mode == 7) {
-        fn_80315990(1);
+        RPBowSoundSetMute(1);
     } else {
-        fn_80315990(0);
+        RPBowSoundSetMute(0);
     }
 
     pScene->pContext->updateNpcs();

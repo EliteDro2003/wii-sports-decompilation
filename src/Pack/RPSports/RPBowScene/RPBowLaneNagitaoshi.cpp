@@ -555,8 +555,8 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
                             if (volume > 1.0f) {
                                 volume = 1.0f;
                             }
-                            fn_80316070(PIN_HIT(pPin)->pSound, isSideLane,
-                                        volume);
+                            RPBowSoundStartPinFloor(PIN_HIT(pPin)->pSound,
+                                                    isSideLane, volume);
                             PIN_HIT(pPin)->hasLaneSound = true;
                         }
                     }
@@ -725,8 +725,9 @@ void RPBowLaneNagitaoshi::CollidePins(BowlingPhysicsData* pData,
                                 if (volume > 1.0f) {
                                     volume = 1.0f;
                                 }
-                                fn_8031617C(PIN_HIT(PIN(i))->pSound,
-                                            isSideLane, volume, volume);
+                                RPBowSoundStartPinPin(PIN_HIT(PIN(i))->pSound,
+                                                      isSideLane, volume,
+                                                      volume);
                                 PIN_HIT(PIN(i))->pinSoundFlags[j / 30] |=
                                     1 << j % 30;
                                 PIN_HIT(PIN(j))->pinSoundFlags[i / 30] |=
@@ -849,8 +850,8 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
                 if (volume > 1.0f) {
                     volume = 1.0f;
                 }
-                fn_80315A88(pSoundObject, SE_TR_Training_Nagitaoshi_HitWall, 0,
-                            volume);
+                RPBowSoundStart(pSoundObject, SE_TR_Training_Nagitaoshi_HitWall,
+                                0, volume);
             }
         }
     }
@@ -895,7 +896,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
                 if (volume > 1.0f) {
                     volume = 1.0f;
                 }
-                fn_80315F14(pSound, isSideLane, volume);
+                RPBowSoundStartBallWall(pSound, isSideLane, volume);
                 pThrow->isBackWallSoundPlayed = true;
             }
         }
@@ -948,14 +949,14 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
             volume = (-velY - pData->ballFallMinSpeed) /
                      (pData->ballFallMaxSpeed - pData->ballFallMinSpeed);
             if (volume > 0.0f) {
-                fn_80315998(pSoundObject, SE_TR_HitFloor, pThrow->stepCount / 4,
-                            volume);
-                fn_80315A88(pSoundObject, SE_TR_HitFloor_TVSP, isSideLane,
-                            volume);
+                RPBowSoundStartFalloff(pSoundObject, SE_TR_HitFloor,
+                                       pThrow->stepCount / 4, volume);
+                RPBowSoundStart(pSoundObject, SE_TR_HitFloor_TVSP, isSideLane,
+                                volume);
             } else {
-                fn_80315C58(pSoundObject, SE_LV_BowlRoll, isSideLane,
-                            nw4r::math::VEC3Len(&LANE_BALL->GetVec1C()) /
-                                pData->rollMaxSpeed);
+                RPBowSoundHoldRoll(pSoundObject, SE_LV_BowlRoll, isSideLane,
+                                   nw4r::math::VEC3Len(&LANE_BALL->GetVec1C()) /
+                                       pData->rollMaxSpeed);
             }
         }
     }

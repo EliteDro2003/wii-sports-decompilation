@@ -108,7 +108,7 @@ bool CheckBallLaneIntersection(f32* pPos, f32 radius);
 
 extern "C" {
 // RPBowSound.cpp: a pin hits another pin
-void fn_8031617C(void* pSound, int type, f32 strength, f32 pitch);
+void RPBowSoundStartPinPin(void* pSound, int type, f32 strength, f32 pitch);
 
 // RPBowRigid.cpp: pushes a body, and includes a delta in its inner or outer box
 void RPBowRigidPush(PhysicsBody* pBody, const nw4r::math::VEC3& rPoint,
@@ -129,11 +129,11 @@ bool RPBowLaneIsMinSpeedZone(void* pLane, const nw4r::math::VEC3* pPos,
 
 // RPBowSound.cpp: two that play any sound, the rolling ball, the back wall, and
 // a pin that hits the lane
-void fn_80315998(void* pSound, u32 id, int num, f32 strength);
-void fn_80315A88(void* pSound, u32 id, int type, f32 strength);
-void fn_80315C58(void* pSound, u32 id, int type, f32 strength);
-void fn_80315F14(void* pSound, int type, f32 strength);
-void fn_80316070(void* pSound, int type, f32 strength);
+void RPBowSoundStartFalloff(void* pSound, u32 id, int num, f32 strength);
+void RPBowSoundStart(void* pSound, u32 id, int type, f32 strength);
+void RPBowSoundHoldRoll(void* pSound, u32 id, int type, f32 strength);
+void RPBowSoundStartBallWall(void* pSound, int type, f32 strength);
+void RPBowSoundStartPinFloor(void* pSound, int type, f32 strength);
 
 // RPBowKColManager.cpp: the contacts of a sphere with the mesh of the Power
 // Throws lane, and with the mesh of the other lanes

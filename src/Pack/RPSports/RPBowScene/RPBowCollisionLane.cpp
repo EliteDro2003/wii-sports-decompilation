@@ -42,7 +42,7 @@ extern "C" {
 extern f32 gPinSplitMinSpeed;
 // How far a pin may be from its start position and still count as standing
 extern f32 gPinStandMoveLimit;
-void fn_8031630C(void* pSound, int type, f32 strength, f32 pitch);
+void RPBowSoundStartBallPin(void* pSound, int type, f32 strength, f32 pitch);
 void RPBowLaneStartImpact(RPBowLane* pLane);
 void RPBowLanePlayPinHitEffect(RPBowLane* pLane, const nw4r::math::VEC3* pPos);
 }
@@ -180,7 +180,8 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin,
                     if (!active) {
                         volume = 0.5f * RPUtlRandom::getF32() + 0.3f;
                     }
-                    fn_80316070(PIN_HIT(pPin)->pSound, isSideLane, volume);
+                    RPBowSoundStartPinFloor(PIN_HIT(pPin)->pSound, isSideLane,
+                                            volume);
                     PIN_HIT(pPin)->hasLaneSound = true;
                 }
             }
@@ -403,8 +404,8 @@ void RPBowLane::CollidePinWithFloor(PinPhysicsBody* pPin,
                             if (volume > 1.0f) {
                                 volume = 1.0f;
                             }
-                            fn_80316070(PIN_HIT(pPin)->pSound, isSideLane,
-                                        volume);
+                            RPBowSoundStartPinFloor(PIN_HIT(pPin)->pSound,
+                                                    isSideLane, volume);
                             PIN_HIT(pPin)->hasLaneSound = true;
                         }
                     }
@@ -723,8 +724,9 @@ void RPBowLane::CollidePins(BowlingPhysicsData* pData, ThrowContext*) {
                                 if (volume > 1.0f) {
                                     volume = 1.0f;
                                 }
-                                fn_8031617C(PIN_HIT(PIN(i))->pSound,
-                                            isSideLane, volume, volume);
+                                RPBowSoundStartPinPin(PIN_HIT(PIN(i))->pSound,
+                                                      isSideLane, volume,
+                                                      volume);
                                 PIN_HIT(PIN(i))->pinSoundFlags[j / 30] |=
                                     1 << j % 30;
                                 PIN_HIT(PIN(j))->pinSoundFlags[i / 30] |=
@@ -982,8 +984,8 @@ void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin,
                             if (volume > 1.0f) {
                                 volume = 1.0f;
                             }
-                            fn_8031630C(pSoundObject, isSideLane, volume,
-                                        volume);
+                            RPBowSoundStartBallPin(pSoundObject, isSideLane,
+                                                   volume, volume);
                             PIN_HIT(pPin)->hasBallSound = true;
                         }
                         if (speed > pData->hitEffectMinSpeed && showEffects &&
@@ -1087,7 +1089,8 @@ void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin,
                     if (volume > 1.0f) {
                         volume = 1.0f;
                     }
-                    fn_8031630C(pSoundObject, isSideLane, volume, volume);
+                    RPBowSoundStartBallPin(pSoundObject, isSideLane, volume,
+                                           volume);
                     PIN_HIT(pPin)->hasBallSound = true;
                 }
                 if (speed > pData->hitEffectMinSpeed && showEffects &&
@@ -1166,7 +1169,7 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
                 if (volume > 1.0f) {
                     volume = 1.0f;
                 }
-                fn_80315F14(pSound, isSideLane, volume);
+                RPBowSoundStartBallWall(pSound, isSideLane, volume);
                 pThrow->isBackWallSoundPlayed = true;
             }
         }
@@ -1274,8 +1277,8 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
                 // The ball fell on something
                 if (LANE_BALL->GetPos().y > 0.1f + GetBallRadius(BALL_VIEW)) {
                     if (!pThrow->isGapSoundPlayed) {
-                        fn_80315A88(pSoundObject, SE_TR_LaneGapHit, isSideLane,
-                                    volume);
+                        RPBowSoundStart(pSoundObject, SE_TR_LaneGapHit,
+                                        isSideLane, volume);
                         pThrow->isGapSoundPlayed = true;
                     }
                 } else {
@@ -1289,11 +1292,12 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
 
                     if (isPlaying) {
                         if (!isSideLane) {
-                            fn_80315998(pSoundObject, SE_TR_HitFloor,
-                                        pThrow->stepCount / 4, volume);
+                            RPBowSoundStartFalloff(pSoundObject, SE_TR_HitFloor,
+                                                   pThrow->stepCount / 4,
+                                                   volume);
                         }
-                        fn_80315A88(pSoundObject, SE_TR_HitFloor_TVSP,
-                                    isSideLane, volume);
+                        RPBowSoundStart(pSoundObject, SE_TR_HitFloor_TVSP,
+                                        isSideLane, volume);
                     }
 
                     if (showEffects && volume > 0.1f) {
@@ -1320,15 +1324,15 @@ void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
                          pData->rollMaxSpeed;
                 if (LANE_BALL->GetPos().y < 0.7f) {
                     if (!pThrow->isGutterBall) {
-                        fn_80315A88(pSoundObject, SE_TR_GutterFall, isSideLane,
-                                    volume);
+                        RPBowSoundStart(pSoundObject, SE_TR_GutterFall,
+                                        isSideLane, volume);
                         pThrow->isGutterBall = true;
                     }
-                    fn_80315C58(pSoundObject, SE_LV_BowlRollGutter, isSideLane,
-                                volume);
+                    RPBowSoundHoldRoll(pSoundObject, SE_LV_BowlRollGutter,
+                                       isSideLane, volume);
                 } else {
-                    fn_80315C58(pSoundObject, SE_LV_BowlRoll, isSideLane,
-                                volume);
+                    RPBowSoundHoldRoll(pSoundObject, SE_LV_BowlRoll, isSideLane,
+                                       volume);
                 }
             }
         }
