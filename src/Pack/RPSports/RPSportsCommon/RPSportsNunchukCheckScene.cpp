@@ -44,7 +44,8 @@ static const u8 CORE_FRAME = 20;
 const char* RPSysNunchukCheckScene::sArchiveName = "nunchukCheck.arc";
 const char* RPSysNunchukCheckScene::sLayoutName = "nunchukCheck_00.brlyt";
 
-//! Pictures: unplug the extension, connect the Nunchuk
+//! Instructions: unplug the extension (only a text), connect the Nunchuk (a
+//! picture and a text)
 const char* RPSysNunchukCheckScene::sPaneNames[] = {
     "N_nunchuk_01",
     "N_nunchuk_00",
@@ -359,8 +360,8 @@ void RPSysNunchukCheckScene::UpdateStart() {
 
 /**
  * @brief Checks the players' controllers
- * @details A sound plays when a player becomes ready, on the TV (TVSP) and on
- * the remote of the player (CTSP).
+ * @details A sound plays when a player becomes ready and others are not, on the
+ * TV (TVSP) and on the remote of the player (CTSP).
  */
 void RPSysNunchukCheckScene::UpdateCheck() {
     u8 okNum = 0;

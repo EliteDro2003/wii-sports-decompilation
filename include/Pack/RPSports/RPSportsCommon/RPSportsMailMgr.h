@@ -64,7 +64,7 @@ private:
     enum EMail {
         EMail_None = -1, //!< No headline
 
-        EMail_Debut = 0,         //!< First game of the player in any sport
+        EMail_Debut = 0,         //!< First game or fitness test of the player
         EMail_Pro = 10,          //!< Became a pro
         EMail_ProLost = 11,      //!< No longer a pro
         EMail_Best = 12,         //!< New record in Bowling or Golf

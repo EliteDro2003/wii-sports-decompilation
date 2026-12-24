@@ -11,9 +11,31 @@
 // guesses.
 
 /**
- * @brief Explanation of the controls (guess)
+ * @brief Explanation of the controls before the first round (boxEx_00.brlyt)
+ *
+ * It shows one page at a time: a window with a title and pictures of the pose,
+ * and a belt with the text at the bottom of the screen. RPBoxLayoutManager owns
+ * it and opens the pages for RPBoxMain, which asks IsActive when to go on.
+ *
+ * A page closes after its time with an animation. When the player skips it,
+ * Close fades it out.
  */
 class RPBoxLytExplain : public RPSportsLytBase {
+public:
+    /**
+     * @brief Pages, first for the right main hand
+     */
+    enum EPage {
+        cPage_GuardFace,
+        cPage_PunchFace,
+        cPage_GuardBody,
+        cPage_PunchBody,
+        cPage_Dodge,
+        cPage_Stance, //!< How to hold the controllers, shown first
+
+        cPage_Left //!< Added to a page for the left main hand
+    };
+
 public:
     virtual void Create();                        // at 0xC
     virtual void LoadResource(const char* pName); // at 0x14
@@ -22,20 +44,8 @@ public:
     virtual void Calc();                          // at 0x20
     virtual void Exit();                          // at 0x24
 
-    /**
-     * @brief Shows an explanation
-     *
-     * @param kind Explanation, 0 to 5 for the right hand and 6 to 11 for the
-     * left hand (guess)
-     * @param isOpen Whether to open the layout or to close it
-     * @param frame Length in frames, or -1
-     * @param unk44 See RPBoxLayoutArg
-     */
-    void Open(int kind, BOOL isOpen, int frame, int unk44);
-    /**
-     * @brief Fades the layout out
-     */
-    void Close(int kind, BOOL isOpen);
+    void Open(int page, BOOL isOpen, int frame, int playMode);
+    void Close(int page, BOOL isOpen);
 
     bool IsActive() const {
         return mIsActive;
@@ -46,46 +56,43 @@ private:
         cAnm_BeltIn,
         cAnm_BeltOut,
         cAnm_PoseIn,
-        cAnm_Pose0,
-        cAnm_Pose1,
-        cAnm_Pose2,
-        cAnm_Pose3,
+        cAnm_PoseFace,   //!< Guard and punch, at the height of the face
+        cAnm_PoseBody,   //!< Guard and punch, at the height of the body
+        cAnm_PoseDodge,
+        cAnm_PoseStance,
         cAnm_PoseOut,
         cAnmNum
     };
 
     enum {
         cPane_Belt,
-        cPane_Pose,
-        cPane_PoseR,
-        cPane_PoseL,
+        cPane_Pose,  //!< Window with the title and the pictures
+        cPane_PoseR, //!< Pictures for the right main hand
+        cPane_PoseL, //!< Pictures for the left main hand
         cPane_BeltBg0,
         cPane_BeltBg1,
-        cPane_Glove,
-        cPane_Text,
+        cPane_Glove, //!< Icon on the belt
+        cPane_Text,  //!< Child of the belt
         cPaneNum
     };
 
-    enum { cTextBoxNum = 2 };
+    enum { cText_Explain, cText_Title, cTextBoxNum };
 
-    enum EState { cState_Show, cState_Fade };
+    enum EState {
+        cState_Show, //!< Open, or closing with the animation
+        cState_Fade, //!< Fading out after Close
+    };
 
-    /**
-     * @brief Plays the animations that open or close the layout
-     */
     void PlayInOut(BOOL isIn);
-    /**
-     * @brief Sets the transparency from the timer
-     */
     void CalcFade();
     void Hide();
 
 private:
-    int mKind;       // at 0x1C
-    int mState;      // at 0x20
-    bool mIsActive;  // at 0x24
-    bool mIsClosing; // at 0x25
-    f32 mTimer;      // at 0x28, frames until the next step
+    int mPage;       // at 0x1C, see EPage
+    int mState;      // at 0x20, see EState
+    bool mIsActive;  // at 0x24, on the screen
+    bool mIsClosing; // at 0x25, playing the animation that closes the page
+    f32 mTimer;      // at 0x28, frames until the next step, or -1
 };
 
 //! @}

@@ -15,7 +15,14 @@ class RPGolBall;
 // guesses.
 
 /**
- * @brief Sequence of the normal game
+ * @brief Sequence of the normal game, for one to four players
+ * @details RPGolSequenceManager owns it, and runs one phase at a time. The
+ * scene is loaded again for each hole:
+ * - Start of a hole: HoleStart, HoleDemo
+ * - Each stroke: PlayerChange, Shot, then CupIn or ShotResult, NextShot. GiveUp
+ *   follows ShotResult when the player has no strokes left
+ * - All players are done: NextHole
+ * - After the last hole: Scorecard, FinalResult
  */
 class RPGolSequenceStroke : public RPGolDebugObject {
 public:
@@ -28,7 +35,7 @@ public:
     };
 
     /**
-     * @brief Shows the hole
+     * @brief Shows the hole before the first stroke
      */
     class HoleDemo : public RPGolPhaseBase {
     public:
@@ -107,44 +114,32 @@ public:
         virtual void Calc() override; // at 0xC
     };
 
+    //! Steps of the explanation (CalcExplain)
+    enum EExplain {
+        EExplain_None,
+        EExplain_Start,        //!< Opens the window: how to swing
+        EExplain_Swing,        //!< Waits for a swing
+        EExplain_Gauge,        //!< Shows the message about the power gauge
+        EExplain_GaugeWait,    //!< Waits 300 frames
+        EExplain_Power,        //!< Shows the message about too much power
+        EExplain_PowerWait,    //!< Waits 450 frames
+        EExplain_Practice,     //!< Shows the message about practice swings
+        EExplain_PracticeWait, //!< Waits 450 frames, and closes the window
+        EExplain_Shot,         //!< Opens the window again: how to hit the ball
+        EExplain_ShotWait,     //!< Waits for the A Button
+        EExplain_Close,        //!< Waits until the window is closed
+    };
+
 public:
-    /**
-     * @brief Gets the icon of the place where the ball lies
-     * (RPGolLayoutArg::mLie)
-     */
     static int GetLie(const RPGolBall* pBall);
 
-    /**
-     * @brief Shows the result of the hole and starts its fanfare
-     */
     void ShowResult();
-    /**
-     * @brief Fills the scorecard, and saves new best scores
-     */
     void SetupScorecard();
-    /**
-     * @brief Gets the skill points for a score, which halve every two strokes
-     */
     static f32 GetSkillGain(f32 diff);
-    /**
-     * @brief Changes the skill levels after the game
-     */
     void UpdateSkillLevel();
-    /**
-     * @brief Counts the holes in one of the game
-     */
     void UpdateAceCount();
-    /**
-     * @brief Requests the sounds about the end of the shot
-     */
     void RequestEndSe();
-    /**
-     * @brief Starts the sounds about the shot while the ball moves
-     */
     void CalcMoveSe();
-    /**
-     * @brief Updates the explanation of the controls
-     */
     void CalcExplain();
 
 public:
@@ -159,14 +154,14 @@ public:
     NextHole mNextHole;         // at 0xA4
     Scorecard mScorecard;       // at 0xB8
     FinalResult mFinalResult;   // at 0xCC
-    int mExplainState;   // at 0xE0, 0 if there is no explanation
-    int mExplainTimer;   // at 0xE4, frames since the window opened
-    int mMessageTimer;   // at 0xE8, frames since the message changed
-    int mCloseTimer;     // at 0xEC
-    bool mIsNearEnd;     // at 0xF0, the ball will stop close to the cup
-    bool mIsNearPass;    // at 0xF1, the ball will pass close to the cup
-    bool mIsCupSide;     // at 0xF2, the ball has touched the rim of the cup
-    int mPassTimer;      // at 0xF4, frames since the ball has left the rim
+    int mExplainState;          // at 0xE0, EExplain
+    int mExplainTimer;          // at 0xE4, frames in EExplain_Swing
+    int mMessageTimer;          // at 0xE8, frames since the message changed
+    int mCloseTimer;            // at 0xEC, frames left in EExplain_Close
+    bool mIsNearEnd;            // at 0xF0, the ball will stop near the cup
+    bool mIsNearPass;           // at 0xF1, the ball will pass near the cup
+    bool mHasTouchedRim;        // at 0xF2, the ball has touched the cup's rim
+    int mPassTimer;             // at 0xF4, frames away from the cup after that
 };
 
 //! @}

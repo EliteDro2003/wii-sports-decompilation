@@ -987,7 +987,7 @@ void RPGolBall::HitPole(BOOL last) {
                                 0);
             if (IsStrokeMode()) {
                 RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->StartSe(
-                    1);
+                    RPGolPlayer::ESe_Admire);
             }
         }
 
@@ -1031,7 +1031,7 @@ BOOL RPGolBall::HitFlag(BOOL last) {
             if (IsStrokeMode()) {
                 RPGolPlayerManager::GetInstance()
                     ->GetCurrentPlayer()
-                    ->RequestSe(1);
+                    ->RequestSe(RPGolPlayer::ESe_Admire);
             }
         }
 

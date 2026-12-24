@@ -191,7 +191,7 @@ void RPSportsWipeText3D::CreateView(u8 viewNo0, u8 viewNo1, u8 viewNo2) {
         mViews[i].pView =
             RPGrpRenderer::GetCurrent()->GetView(mViews[i].viewNo);
         mViews[i].pView->SetDrawScene(7);
-        mViews[i].pView->EnableFillBufferTexture();
+        mViews[i].pView->EnableFillBufferDepth();
         mViews[i].flags = 0;
     }
 }

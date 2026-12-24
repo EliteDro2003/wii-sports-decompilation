@@ -57,8 +57,8 @@ RPSysBootScene::~RPSysBootScene() {}
 /**
  * @brief Creates the view and the warning layout for the region and language of
  * the console
- * @details The layout is a part of the program, so the scene can show it before
- * anything is loaded from the disc.
+ * @details The layout is a part of the program, so the scene does not have to
+ * load it from the disc.
  */
 void RPSysBootScene::Configure() {
     RPGrpRenderer* pRenderer = RPGrpRenderer::GetCurrent();

@@ -675,7 +675,7 @@ void RPSportsMailMgr::GetString(u32 group, u32 idx, wchar_t* pBuffer, u32 size,
         return;
     }
 
-    // Number of games. The units have the singular first
+    // Number of games, or of holes in Golf. The units have the singular first
     if (group >= EMsgGroup_Info + EMail_Pro &&
         group <= EMsgGroup_Info + EMail_Champion && idx % 10 == 7) {
         if (sport == ESport_Tns) {
@@ -1022,7 +1022,7 @@ void RPSportsMailMgr::PostPhysical(const RPSportsPhysicalMgr::Result* pResult) {
     mMailList.Clear();
 
     int player = pResult->pAvatar->GetGenInfo().GetPlayerNo();
-    // IsFirstPlay tells whether the first game has been played
+    // IsFirstPlay is true after the first game or fitness test
     if (!mpNwc24Mgr->IsFirstPlay(player)) {
         mMailList.Add(0, 0, EMail_Debut, EMail_Debut, EMail_Debut);
         mpNwc24Mgr->SetFirstPlay(player);

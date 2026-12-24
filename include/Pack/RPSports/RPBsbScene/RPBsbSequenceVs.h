@@ -56,7 +56,7 @@ public:
     /**
      * @brief Counts the runs of the inning and shows the new score
      */
-    virtual void VF_0x54(); // at 0x54
+    virtual void OnRunScored(); // at 0x54
 
     virtual void EnterReady(); // at 0x6C
     virtual void CalcReady();  // at 0x70

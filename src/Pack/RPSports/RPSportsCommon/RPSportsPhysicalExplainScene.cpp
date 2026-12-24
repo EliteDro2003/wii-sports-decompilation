@@ -151,9 +151,8 @@ int RPSportsPhysicalPreviewScene::GetEventIndex() {
 /**
  * @brief Updates the explanation until the player presses the A button, then
  * changes to the Nunchuk check
- * @details The Nunchuk check goes on to the scene of the sport. Nothing sets
- * EState_2 to EState_ChangeScene, so the change to the sport from here is not
- * used.
+ * @details The Nunchuk check goes on to the scene of the sport. The state is
+ * always EState_Explain, so the change to the sport from here is not used.
  */
 void RPSportsPhysicalPreviewScene::Calculate() {
     mpBgModel->calcView();

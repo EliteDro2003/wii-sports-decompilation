@@ -22,6 +22,9 @@ RPBsbMain::RPBsbMain()
 
 RPBsbMain::~RPBsbMain() {}
 
+/**
+ * @brief Creates the settings and the other objects
+ */
 void RPBsbMain::VF_0xC() {
     mpConfig = new RPBsbConfig();
     mpConfig->InitSkill();
@@ -40,6 +43,9 @@ void RPBsbMain::VF_0xC() {
     mpSequenceManager->Setup(mpConfig);
 }
 
+/**
+ * @brief Loads the resources of the other objects
+ */
 void RPBsbMain::VF_0x10() {
     if (mpSequenceManager != NULL) {
         mpSequenceManager->VF_0x10();
@@ -54,8 +60,11 @@ void RPBsbMain::VF_0x10() {
     }
 }
 
+/**
+ * @brief Connects the camera data to the views, and resets the other objects
+ */
 void RPBsbMain::VF_0x14() {
-    mStep = 0;
+    mStep = EStep_Insert;
 
     const RPUtlObjectConfig& rConfig = GetConfig();
     mpCameraData[0]->SetView(
@@ -77,16 +86,19 @@ void RPBsbMain::VF_0x14() {
     }
 }
 
+/**
+ * @brief Puts the other objects into the list, in the first update
+ */
 BOOL RPBsbMain::VF_0x18() {
     switch (mStep) {
-    case 0: {
+    case EStep_Insert: {
         mpSequenceManager->Insert(0x4000, NULL);
         mpGameText->Insert(0x3FFE, NULL);
         mStep++;
         break;
     }
 
-    case 1: {
+    case EStep_Run: {
         break;
     }
     }
@@ -94,10 +106,16 @@ BOOL RPBsbMain::VF_0x18() {
     return FALSE;
 }
 
+/**
+ * @brief Has nothing to draw
+ */
 BOOL RPBsbMain::VF_0x20() {
     return FALSE;
 }
 
+/**
+ * @brief Ends the other objects and takes this one out of the list
+ */
 void RPBsbMain::VF_0x24() {
     if (mpGameText != NULL) {
         mpGameText->VF_0x24();
@@ -116,6 +134,11 @@ void RPBsbMain::VF_0x24() {
     Remove();
 }
 
+/**
+ * @brief Fills the settings from the choices in the menus
+ * @details It sets the hands of the two players, the type of the game, and
+ * which team belongs to the CPU.
+ */
 void RPBsbMain::InitConfig(RPBsbConfig* pConfig) {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
     RPSportsPlayerMgr* pPlayerMgr = RPSportsPlayerMgr::GetInstance();
@@ -135,9 +158,10 @@ void RPBsbMain::InitConfig(RPBsbConfig* pConfig) {
     pConfig->mTeams[1].handPrimary = pPlayerMgr->GetPlayer(1)->GetHandPrimary();
 
     switch (mode) {
-    case 2: {
+    case RPSportsBaseScene::EMode_Normal: {
         pConfig->mGameType = RPBsbConfig::EGameType_Vs;
 
+        // A single player plays against the CPU
         if (pPlayerMgr->GetPlayerNum() <= 1) {
             pConfig->mTeams[0].isCpu = false;
             pConfig->mCpuTeam = 1;
@@ -150,20 +174,20 @@ void RPBsbMain::InitConfig(RPBsbConfig* pConfig) {
         break;
     }
 
-    case 0:
-    case 1: {
+    case RPSportsBaseScene::EMode_Training:
+    case RPSportsBaseScene::EMode_Physical: {
         switch (level) {
-        case 0: {
+        case RPSportsBaseScene::ELevel_0: {
             pConfig->mGameType = RPBsbConfig::EGameType_Homerun;
             break;
         }
 
-        case 1: {
+        case RPSportsBaseScene::ELevel_1: {
             pConfig->mGameType = RPBsbConfig::EGameType_Uchiwake;
             break;
         }
 
-        case 2: {
+        case RPSportsBaseScene::ELevel_2: {
             pConfig->mGameType = RPBsbConfig::EGameType_Renzoku;
             break;
         }

@@ -40,7 +40,7 @@ void RPGolClub::CalcShot(f32 power, f32 minSpeed, f32 maxSpeed, f32 angle,
  * @brief Gets the model for the hand of the current player
  */
 RPGolModel* RPGolClub::GetModel() const {
-    if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->unk80) {
+    if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mHand) {
         return mpLeftModel;
     }
 

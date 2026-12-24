@@ -13,9 +13,10 @@ class RPBsbAccAnalyzer;
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
-
 /**
- * @brief Wii Remote of one side
+ * @brief Wii Remote of one team
+ * @details RPBsbSequenceManager creates one for each team and updates them.
+ * RPBsbPlayerCtrl reads the buttons and the motion from it.
  */
 class RPBsbRemote {
 public:
@@ -28,24 +29,14 @@ public:
     u32 GetHold();
     u32 GetTrigger();
 
-    /**
-     * @brief Gets the acceleration of a sample
-     *
-     * @param age How many samples ago (0 = newest)
-     */
     RPUtlVec3 GetAcc(int age);
 
-    /**
-     * @brief Rumbles at full power
-     *
-     * @param frame Length in frames
-     */
     void StartRumble(int frame);
 
 public:
-    int mChannel;                   // at 0x4
-    RPBsbAccAnalyzer* mpAccAnalyzer; // at 0x8
-    int mReadLength;                // at 0xC, samples read this frame
+    int mChannel;                    // at 0x4, controller of the player
+    RPBsbAccAnalyzer* mpAccAnalyzer; // at 0x8, records the motion
+    int mReadLength;                 // at 0xC, samples read in this frame
 };
 
 //! @}

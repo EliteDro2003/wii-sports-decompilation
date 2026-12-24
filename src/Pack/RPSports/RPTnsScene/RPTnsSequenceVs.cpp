@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceVs.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPAudio/archive/rp_Tns_sound.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytGameStart.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytReplay.h>
@@ -39,16 +40,6 @@ static const u8 VIEW_ALL = 7;
 //! Without a split screen only the first one is used
 static const u8 VIEW_HALF0 = 4;
 static const u8 VIEW_HALF1 = 5;
-
-//! Crowd during a replay
-static const u32 SE_REPLAY = 0x32;
-//! Music of the results
-static const unsigned int BGM_RESULT = 0x41;
-//! Music of the last replay of a match
-static const unsigned int BGM_LAST_REPLAY = 0x43;
-//! Voice for "Deuce", from the second one of a match on. The first one is
-//! called "Forty all, deuce"
-static const unsigned int VOICE_DEUCE = 0x57;
 
 // MATCH: The functions are in reverse address order (-inline deferred).
 
@@ -236,8 +227,8 @@ void RPTnsSequenceVs::Replay::Calc() {
     TNS_WAIT_WHILE(326,
                    !pMain->GetLayoutManager()->GetLytVsScore()->IsScoreEnd());
 
-    // Cover the screen: with the replay transition after a game, else with a
-    // white fade
+    // Change to the replay: with the replay transition after a game, else with
+    // a cross fade
     if (pRule->IsGameEnd()) {
         if (IsFirst(340)) {
             RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartScene(
@@ -249,7 +240,7 @@ void RPTnsSequenceVs::Replay::Calc() {
                                  ->IsSceneCovered());
     } else {
         if (IsFirst(354)) {
-            StartWhiteFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(),
+            StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(),
                            VIEW_ALL, 0);
         }
 
@@ -281,11 +272,11 @@ void RPTnsSequenceVs::Replay::Calc() {
         RPSportsBaseScene::GetInstance()->GetLytReplay()->Show();
 
         if (pRule->mResult == RPTnsRuleMatch::EResult_Match) {
-            RPSndAudioMgr::GetInstance()->startStreamOnce(BGM_LAST_REPLAY);
+            RPSndAudioMgr::GetInstance()->startStreamOnce(BGM_GameSetReplay);
         }
     }
 
-    pMain->GetSystemSound()->Play(SE_REPLAY);
+    pMain->GetSystemSound()->Play(SE_LV_Kansei_Replay);
 
     // After a game, show the new number of games before a player can skip
     if (pRule->IsGameEnd()) {
@@ -303,8 +294,9 @@ void RPTnsSequenceVs::Replay::Calc() {
             417, !pMain->GetLayoutManager()->GetBallScore()->IsFinished());
     }
 
-    // The player that got the point can skip the replay. If it is a CPU, then
-    // everyone can.
+    // The player that won the point can skip the replay. After a fault or a
+    // double fault, mPointPlayer is the server, who can skip it then. If this
+    // player is a CPU, then everyone can.
     RPTnsPlayer* pPlayer =
         pMain->GetPlayerManager()->GetPlayer(pRule->mPointPlayer);
     if (pPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
@@ -351,7 +343,7 @@ void RPTnsSequenceVs::Next::Calc() {
 
     if (pRule->mResult != RPTnsRuleMatch::EResult_Match) {
         if (IsFirst(498)) {
-            StartWhiteFade(pWipe, VIEW_ALL, 1);
+            StartCrossFade(pWipe, VIEW_ALL, 1);
         }
 
         if (Wait(499, 1)) {
@@ -429,7 +421,7 @@ void RPTnsSequenceVs::GameSet::Calc() {
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(601)) {
-        StartWhiteFade(pWipe, VIEW_ALL, 1);
+        StartCrossFade(pWipe, VIEW_ALL, 1);
     }
 
     if (Wait(602, 1)) {
@@ -479,6 +471,7 @@ void RPTnsSequenceVs::GameSet::Calc() {
     if (IsFirst(724)) {
         int i = RPTnsDrawManager::cViewNum - 1;
         do {
+            // EPose_Win for the winners, else EPose_Lose
             pMain->GetDrawManager()
                 ->GetCameraManager(i)
                 ->mpCameraGameSet->SetPose(i != winner);
@@ -556,7 +549,7 @@ void RPTnsSequenceVs::GameSet::Calc() {
         return;
     }
 
-    RPSndAudioMgr::GetInstance()->startStreamOnce(BGM_RESULT);
+    RPSndAudioMgr::GetInstance()->startStreamOnce(BGM_GameResultDisp);
 
     TNS_WAIT_WHILE(777, !pWipe->IsTextEnd(RPSportsText3D::EType_Win) |
                             !pWipe->IsTextEnd(RPSportsText3D::EType_Lose));
@@ -603,7 +596,7 @@ void RPTnsSequenceVs::Result::Calc() {
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
 
     if (IsFirst(809)) {
-        StartWhiteFade(pWipe, VIEW_ALL, 1);
+        StartCrossFade(pWipe, VIEW_ALL, 1);
     }
 
     if (Wait(811, 1)) {
@@ -709,19 +702,24 @@ void RPTnsSequenceVs::PlayScoreVoice() {
         return;
     }
 
-    // Score of the server, score of the other team: from VOICE_TR_Love_Fifteen
-    // to VOICE_TR_Forty_all_Deuce of rp_Tns_sound.h
-    const u32 scoreIds[4][4] = {{0, 0x48, 0x49, 0x4A},
-                                {0x4B, 0x4C, 0x4D, 0x4E},
-                                {0x4F, 0x50, 0x51, 0x52},
-                                {0x53, 0x54, 0x55, 0x56}};
+    // Score of the server, score of the other team. The first entry is never
+    // used, because this runs after a point
+    const u32 scoreIds[4][4] = {
+        {0, VOICE_TR_Love_Fifteen, VOICE_TR_Love_Thirty, VOICE_TR_Love_Forty},
+        {VOICE_TR_Fifteen_Love, VOICE_TR_Fifteen_all, VOICE_TR_Fifteen_Thirty,
+         VOICE_TR_Fifteen_Forty},
+        {VOICE_TR_Thirty_Love, VOICE_TR_Thirty_Fifteen, VOICE_TR_Thirty_all,
+         VOICE_TR_Thirty_Forty},
+        {VOICE_TR_Forty_Love, VOICE_TR_Forty_Fifteen, VOICE_TR_Forty_Thirty,
+         VOICE_TR_Forty_all_Deuce}};
 
     int score0 = pRule->mScores[0];
     int score1 = pRule->mScores[1];
 
     if (score0 <= 3 && score1 <= 3) {
+        // Only the first deuce of a match is called "Forty all, deuce"
         if (IsScore(score0, score1, 3, 3) && pRule->mDeuceNum > 1) {
-            pAudioMgr->startSystemSe(VOICE_DEUCE);
+            pAudioMgr->startSystemSe(VOICE_TR_Deuce);
         } else {
             int server = pRule->mServerPosition;
             pAudioMgr->playSystemSe(
@@ -735,19 +733,20 @@ void RPTnsSequenceVs::PlayScoreVoice() {
     if (pMain->GetDrawManager()->mIsSplit) {
         if (pRule->mResult != RPTnsRuleMatch::EResult_Point) {
             if (pRule->mWinner == 0) {
-                id = 0x5E; // Game won by left team
+                id = VOICE_TR_Game_won_by_Left_Team;
             } else {
-                id = 0x5F; // Game won by right team
+                id = VOICE_TR_Game_won_by_Right_Team;
             }
         } else if (IsScore(score0, score1, 4, 3)) {
-            id = 0x5A; // Advantage left team
+            id = VOICE_TR_Advantage_Left_Team;
         } else if (IsScore(score0, score1, 3, 4)) {
-            id = 0x5B; // Advantage right team
+            id = VOICE_TR_Advantage_Right_Team;
         }
     } else {
-        // Front team, rear team
-        u32 gameIds[2] = {0x5C, 0x5D};
-        u32 advantageIds[2] = {0x58, 0x59};
+        u32 gameIds[2] = {VOICE_TR_Game_won_by_Front_Team,
+                          VOICE_TR_Game_won_by_Rear_Team};
+        u32 advantageIds[2] = {VOICE_TR_Advantage_Front_Team,
+                               VOICE_TR_Advantage_Rear_Team};
 
         RPTnsPlayer* pPlayer0 = pPlayerMgr->GetPlayer(pRule->GetPlayerAt(1));
         RPTnsPlayer* pPlayer1 = pPlayerMgr->GetPlayer(pRule->GetPlayerAt(3));

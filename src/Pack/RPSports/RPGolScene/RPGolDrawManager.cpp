@@ -192,7 +192,7 @@ void RPGolDrawManager::CreateView() {
 
     pRenderer->CreateView3D(EView_Gauge, NULL, mpGaugeScreen);
     pRenderer->GetView(EView_Gauge)->SetProjType(RPGrpView::EProjType_Ortho);
-    pRenderer->GetView(EView_Gauge)->EnableFillBufferTexture();
+    pRenderer->GetView(EView_Gauge)->EnableFillBufferDepth();
     pRenderer->GetView(EView_Gauge)->SetDrawScene(EScene_Gauge);
 
     pRenderer->CreateView3D(EView_Small, NULL, mpSmallScreen);

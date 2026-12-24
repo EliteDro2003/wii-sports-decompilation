@@ -25,7 +25,7 @@ private:
     s32 mControllerNo; // at 0x0
     //! Buttons to press, one after the other. A zero ends the sequence
     const u16* mpSequence; // at 0x4
-    //! Index of the next button. It points to the zero after the last one
+    //! Index of the next button, or of the zero once the sequence is complete
     s32 mStep; // at 0x8
 };
 

@@ -13,7 +13,15 @@
 // guesses.
 
 /**
- * @brief Pitcher. He is a normal fielder after the ball is hit.
+ * @brief Pitcher who throws the ball to the batter
+ * @details The sequence owns one, or one for each team in a match. A pitch goes
+ * through these states:
+ * 1. Wait: he stands until RPBsbCtrl calls StartPitch.
+ * 2. Pitch: he throws. The ball leaves the hand at a fixed animation frame.
+ * 3. Follow: he looks at the ball for mFollowTime, then he waits again.
+ *
+ * He does not catch or run. In a match a normal fielder has the same position,
+ * and RPBsbSequenceVs::ShowPitcher chooses which of the two is visible.
  */
 class RPBsbPitcher : public RPBsbFielder {
 public:
@@ -30,20 +38,18 @@ public:
     virtual void CalcLookPos();  // at 0x3C
     virtual void CalcParts();    // at 0x40
 
-    /**
-     * @brief Moves the pitcher back to the mound
-     */
-    virtual void StartReady();      // at 0x44
-    virtual void DrawShadow();      // at 0x48
-    /**
-     * @brief Tests whether the pitcher waits for the next pitch
-     */
-    virtual bool IsWaiting();       // at 0x4C
+    virtual void StartReady(); // at 0x44
+    //! Empty, RPBsbField draws the shadow
+    virtual void DrawShadow(); // at 0x48
+    virtual bool IsWaiting();  // at 0x4C
+
+    // The pitcher has none of these states, so they return false
     virtual bool HasCaught();       // at 0x50
     virtual bool IsJumping();       // at 0x54
     virtual bool IsDiving();        // at 0x58
     virtual bool IsDropping();      // at 0x5C
     virtual bool IsDropping2();     // at 0x60
+
     virtual void CalcGloveMtx(f32); // at 0x64
     virtual void CalcHeldBall(f32); // at 0x68
 
@@ -54,19 +60,8 @@ public:
     virtual void EnterFollow(); // at 0x7C
     virtual void CalcFollow();  // at 0x80
 
-    /**
-     * @brief Returns to the wait animation
-     */
     void StartWait();
-    /**
-     * @brief Hides the drops of sweat
-     */
     void ResetSweat();
-    /**
-     * @brief Starts to throw the ball
-     *
-     * @param isSideThrow Whether to throw from the side
-     */
     void StartPitch(bool isSideThrow);
 
     void SetSweatVisible(bool visible) {
@@ -83,16 +78,16 @@ public:
     RPUtlSequenceState<RPBsbPitcher> mWaitState;   // at 0x414
     RPUtlSequenceState<RPBsbPitcher> mPitchState;  // at 0x434
     RPUtlSequenceState<RPBsbPitcher> mFollowState; // at 0x454
-    bool mIsPitching;          // at 0x474, false while he is a fielder
-    bool mIsSideThrow;         // at 0x475
-    f32 unk478;                // at 0x478
+    bool mIsPitching;  // at 0x474, always true, see Move
+    bool mIsSideThrow; // at 0x475, throws from the side, not overhand
+    f32 unk478;        // at 0x478, set to sPitchTime and never read
     char UNK_0x47C[0x484 - 0x47C];
-    bool mIsPitchStarted;      // at 0x484
-    bool mIsReleased;          // at 0x485, whether the ball left the hand
-    f32 mStartFrame;           // at 0x488, of the pitch animation
-    f32 mFollowTime;           // at 0x48C
-    RPSysEffect* mpSweatEffect; // at 0x490
-    f32 unk494;                // at 0x494
+    bool mIsPitchStarted; // at 0x484, true for one frame, at the start of Pitch
+    bool mIsReleased;     // at 0x485, true for one frame, when he lets go
+    f32 mStartFrame;      // at 0x488, first frame of the pitch animation
+    f32 mFollowTime;      // at 0x48C, length of the Follow state in frames
+    RPSysEffect* mpSweatEffect; // at 0x490, only used for a CPU team
+    f32 unk494;                 // at 0x494, set to -1 and never read
 };
 
 //! @}
