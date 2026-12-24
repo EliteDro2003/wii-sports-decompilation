@@ -35,14 +35,15 @@ void RPGolPhaseBase::BeginStep() {
 }
 
 /**
- * @brief Tests whether the next step is active, without moving on in the list
+ * @brief Tests whether the next step is active, but stays at its place in the
+ * list
  */
 BOOL RPGolPhaseBase::IsStep() const {
     return mStepIndex == mStep;
 }
 
 /**
- * @brief Tests whether the next step is active
+ * @brief Tests whether the next step is active, and moves on in the list
  */
 BOOL RPGolPhaseBase::Step() {
     return mStepIndex++ == mStep;
@@ -64,8 +65,8 @@ BOOL RPGolPhaseBase::NextStep() {
  *
  * @param frame Length of the step. With 0 it ends at once
  * @param end Whether to end the step early, in the next frame
- * @return Whether the step is active. FALSE also in the frame in which it ends, so
- * that the next step can start
+ * @return Whether the step is active. FALSE also in the frame in which it ends,
+ * so that the next step can start
  */
 BOOL RPGolPhaseBase::StepFrame(int frame, bool end) {
     BOOL active;
@@ -98,8 +99,8 @@ BOOL RPGolPhaseBase::StepFrame(int frame, bool end) {
  *
  * @param condition Whether the step goes on. FALSE ends it at once
  * @param end Whether to end the step in the next frame anyway
- * @return Whether the step is active. FALSE also in the frame in which it ends, so
- * that the next step can start
+ * @return Whether the step is active. FALSE also in the frame in which it ends,
+ * so that the next step can start
  */
 BOOL RPGolPhaseBase::StepWhile(bool condition, bool end) {
     BOOL active;
@@ -191,12 +192,13 @@ bool RPGolPhaseBase::IsPressA() {
 }
 
 /**
- * @brief Stops the game and shows the result of a training game or a fitness test
+ * @brief Stops the game and shows the result of a training game or a fitness
+ * test
  *
  * @param physicalScore Score of the fitness test. The training does not use it
  * @param score0 Result of the training: points, distance or cleared holes
- * @param score1 Second value of the training score. Only Onepat sets it: 1 for a
- * perfect game without a platinum medal so far
+ * @param score1 Second value of the training score. Only Onepat sets it: 1 for
+ * a perfect game of a player without a platinum medal, otherwise 0
  */
 void RPGolPhaseBase::EndTraining(int physicalScore, int score0, int score1) {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
