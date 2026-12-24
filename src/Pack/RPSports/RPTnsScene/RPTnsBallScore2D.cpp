@@ -5,7 +5,7 @@
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
 /**
- * @brief Shows the new balls, with a sound for each team
+ * @brief Shows the new balls. Each team has its own sound
  */
 inline void RPTnsBallScore2DItem::UpdateCount() {
     while (mCount > mShownCount) {

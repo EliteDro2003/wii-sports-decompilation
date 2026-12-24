@@ -18,8 +18,9 @@ class RPTnsBall;
  * @brief Predicted path of a ball
  *
  * @details Every RPTnsBall has one, and RPTnsPlayer calculates it after a hit.
- * The players of the other side use the part between mpStart and mpEnd, where
- * the ball is in reach, to find out where to go.
+ * The receivers use the part between mpStart and mpEnd, where the ball is in
+ * reach, to find out where to go. With the training wall, the receiver is the
+ * player who hit the ball.
  */
 class RPTnsBallPredict : public RP_DEBUG_STUB_2 {
 public:

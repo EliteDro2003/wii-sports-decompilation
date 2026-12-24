@@ -125,7 +125,8 @@ void RPTnsCameraDemo::CalcPos() {
 void RPTnsCameraDemo::OnCalcView() {
     CalcPos();
 
-    // Pick the target. A new target starts with a slow turn.
+    // Pick the target. The turn starts slowly again when the ball changes its
+    // direction in play, and when the play ends.
     nw4r::math::VEC3 target;
     RPTnsBall* pBall =
         RPTnsMain::GetInstance()->GetBallManager()->GetFirstBall();

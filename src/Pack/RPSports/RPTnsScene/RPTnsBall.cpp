@@ -104,7 +104,7 @@ void RPTnsBall::LoadResource() {
 }
 
 /**
- * @brief Clears everything but the position
+ * @brief Clears the state of the ball. The position stays
  */
 void RPTnsBall::Reset() {
     mVelocity.x = RPUtlDirMath::VEC3_ZERO.x;
