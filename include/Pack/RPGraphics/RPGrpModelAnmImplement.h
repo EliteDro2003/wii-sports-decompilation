@@ -31,13 +31,25 @@ template <RPGrpModel::Kind K> class RPGrpModelAnmImplement;
 typedef RPGrpModelAnmImplement<RPGrpModel::Kind_G3D> RPGrpModelAnmG3D;
 
 /**
- * @brief Model animation implementation for nw4r::g3d
+ * @brief Animations of an RPGrpModelG3D, played by nw4r::g3d
+ *
+ * The model creates it in CreateAnm. Each registered animation is an NW4R
+ * animation object, but an NW4R model takes only one object per type. This is
+ * how several animations of a type play at once:
+ * - Joints and shapes: a blender mixes up to eight of them by weight.
+ * - Material colors and textures: an "override" object. When two animations
+ *   change the same material, the one with the higher index wins.
+ * - Visibility: an "OR" object. A joint is visible when no animation hides it.
+ *
+ * With a single material, texture or visibility animation, the model gets its
+ * object directly. Shape animations only work on an nw4r::g3d::ScnMdl.
  */
 template <RPGrpModel::Kind K>
 class RPGrpModelAnmImplement : public RPGrpModelAnm {
 public:
-    // NOTE: This has to be a member of the primary template, defined outside the
-    // class. MWCC then keeps the call in RPGrpModelG3D::CreateAnm out of line.
+    // MATCH: This has to be a member of the primary template, defined outside
+    // the class. MWCC then keeps the call in RPGrpModelG3D::CreateAnm out of
+    // line.
     static RPGrpModelAnm* Construct(RPGrpModel* pModel);
 
     virtual void Configure() override; // at 0x8
@@ -50,15 +62,20 @@ public:
     virtual void RegistFromResFile(Anm anm, AnmIdx idx, RPGrpHandle handle,
                                    u32 id) override; // at 0x14
 
-    virtual s16 SetBlendAnm(Anm anm, u8, AnmIdx idx) override; // at 0x18
-    virtual s16 RemoveBlendAnm(Anm anm, u8, u8) override;      // at 0x1C
+    virtual s16 SetBlendAnm(Anm anm, u8 slot, AnmIdx idx) override; // at 0x18
+    virtual s16 RemoveBlendAnm(Anm anm, u8 slot,
+                               u8 blender) override; // at 0x1C
 
-    virtual void SetBlendWeight(Anm anm, u8, f32, u8) override; // at 0x20
-    virtual s16 GetBlendAnm(Anm, u8, u8) override;              // at 0x24
-    virtual f32 GetBlendWeight(Anm, u8, u8) override;           // at 0x28
+    virtual void SetBlendWeight(Anm anm, u8 slot, f32 weight,
+                                u8 blender) override; // at 0x20
+    virtual s16 GetBlendAnm(Anm anm, u8 slot, u8 blender) override; // at 0x24
+    virtual f32 GetBlendWeight(Anm anm, u8 slot,
+                               u8 blender) override; // at 0x28
 
-    virtual void ReBindChrAnmNode(u16, u16, BindType type);           // at 0x2C
-    virtual void ReleaseChrAnmNode(u16, u16, BindType type) override; // at 0x30
+    virtual void ReBindChrAnmNode(u16 idx, u16 nodeIdx,
+                                  BindType type); // at 0x2C
+    virtual void ReleaseChrAnmNode(u16 idx, u16 nodeIdx,
+                                   BindType type) override; // at 0x30
 
     // StartNoBlend (0x34) and StartBlend (0x38) are not overridden.
 
@@ -66,8 +83,9 @@ public:
     virtual bool Start(Anm anm, AnmIdx idx,
                        f32 frame = 0.0f) override; // at 0x40
 
-    virtual f32 VF_0x44(UNKTYPE) override;
-    virtual f32 VF_0x48(UNKTYPE) override;
+    // Stubs, see RPGrpModelAnm
+    virtual f32 VF_0x44(UNKTYPE) override; // at 0x44
+    virtual f32 VF_0x48(UNKTYPE) override; // at 0x48
 
     virtual int GetNumFrame(Anm anm, AnmIdx idx) const override; // at 0x4C
 
@@ -87,6 +105,7 @@ public:
     virtual void SetEnableChrAnm(bool enable) override; // at 0x68
     virtual void UpdateFrame() override;                // at 0x6C
 
+    // Stubs, see RPGrpModelAnm
     virtual void VF_0x70(UNKTYPE) override; // at 0x70
     virtual void VF_0x74(UNKTYPE) override; // at 0x74
 
@@ -98,19 +117,33 @@ public:
     nw4r::g3d::AnmObj* InternalGetAnmObj(Anm anm, AnmIdx idx) const;
     void InternalSetAnmObj(Anm anm);
 
+    /**
+     * @brief Tests whether an animation is attached to the NW4R model
+     */
     bool IsPlayingG3D(Anm anm, u16 idx) const {
         return mpAnmFlags[anm][idx] & AnmFlag_PlayingG3D;
     }
 
 private:
+    //! Animations that a blender can mix
+    static const int BLEND_SLOT_NUM = 8;
+
+    /**
+     * @brief Blender for joint animations
+     */
     struct ChrBlendInfo {
         nw4r::g3d::AnmObjChrBlend* pAnmObj; // at 0x0
-        s16 toAnmIdx[8];                    // at 0x4
+        //! Animation in each slot (-1 if none)
+        s16 toAnmIdx[BLEND_SLOT_NUM]; // at 0x4
     };
 
+    /**
+     * @brief Blender for shape animations
+     */
     struct ShpBlendInfo {
         nw4r::g3d::AnmObjShpBlend* pAnmObj; // at 0x0
-        s16 toAnmIdx[8];                    // at 0x4
+        //! Animation in each slot (-1 if none)
+        s16 toAnmIdx[BLEND_SLOT_NUM]; // at 0x4
     };
 
 private:
@@ -120,6 +153,9 @@ private:
     virtual void SetAnmObj(Anm anm,
                            nw4r::g3d::AnmObj** ppAnmObjs) override; // at 0x80
     virtual void InternalCalc() override;                           // at 0x84
+
+    // Each of these creates the animation object for a resource and binds it to
+    // the joints or materials of the model.
 
     void RegistAnmChr(AnmIdx idx, const nw4r::g3d::ResAnmChr chr);
 
@@ -134,13 +170,16 @@ private:
     void RegistAnmShp(AnmIdx idx, const nw4r::g3d::ResAnmShp shp);
 
 private:
-    //! Animation object type conversion table
+    //! NW4R type of each animation type (Anm_6 and Anm_7 are missing)
     static const nw4r::g3d::ScnMdlSimple::AnmObjType TO_G3D_TYPE[];
-    //! Animation play policy conversion table
+    //! Play policy of each NW4R policy
     static const AnmPlayPolicy FROM_G3D_POLICY[];
 
     //! Scene model that this animation controls
     nw4r::g3d::ScnMdlSimple* mpScnMdlSimple; // at 0x6C
+
+    // Animation objects by index, one list per type. CreateBuffer makes the
+    // list, and the Regist functions fill it.
 
     nw4r::g3d::AnmObjChrRes** mppAnmObjChrRes;       // at 0x70
     nw4r::g3d::AnmObjMatClrRes** mppAnmObjMatClrRes; // at 0x74
@@ -149,12 +188,16 @@ private:
     nw4r::g3d::AnmObjVisRes** mppAnmObjVisRes;       // at 0x80
     nw4r::g3d::AnmObjShpRes** mppAnmObjShpRes;       // at 0x84
 
-    nw4r::g3d::AnmObjVisRes** unk88;
-    nw4r::g3d::AnmObjVisRes** unk8C;
-    u32 unk90[Anm_Max];
+    nw4r::g3d::AnmObjVisRes** unk88; // list for Anm_6, never filled
+    nw4r::g3d::AnmObjVisRes** unk8C; // list for Anm_7, never filled
+    u32 unk90[Anm_Max];              // set to 0, not read
 
-    //! Map from RP animation index to G3D index
+    //! Slot of each animation in the objects below (-1 if none), per type.
+    //! Start can store a wrong slot.
     s8* mpToIndexG3D[Anm_Max]; // at 0xB0
+
+    // Combine the animations of a type. CreateBuffer creates each of them, but
+    // only for two or more animations.
 
     nw4r::g3d::AnmObjMatClrOverride* mpAnmObjMatClrOverride; // at 0xD0
     nw4r::g3d::AnmObjTexPatOverride* mpAnmObjTexPatOverride; // at 0xD4

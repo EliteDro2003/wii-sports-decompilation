@@ -52,7 +52,7 @@ void RPGolPin::Create(Placement* pPlacement, int unused) {
     Construct(pPlacement, unused, handle, sModelName, 0, 0, 1, 0x7000, 0);
     RegistAnim(handle, RPGrpModelAnm::Anm_Clr, sModelName, true);
     RegistAnim(handle, RPGrpModelAnm::Anm_Shp, sModelName, true);
-    mpModel->SetUnkFlag(0x10);
+    mpModel->SetOptionFlag(0x10);
 
     {
         RPGrpModel* pModel = mpModel;
@@ -79,7 +79,7 @@ void RPGolPin::Create(Placement* pPlacement, int unused) {
 
     mShadow.Construct(pPlacement, unused, handle, sShadowName, 0, 0, 1, 0, 0);
     mShadow.RegistAnim(handle, RPGrpModelAnm::Anm_Clr, sShadowName, true);
-    mShadow.GetModel()->SetUnkFlag(0x10);
+    mShadow.GetModel()->SetOptionFlag(0x10);
 
     mMaxFrame =
         mpModel->GetModelAnm()->GetNumFrame(RPGrpModelAnm::Anm_Clr, 0) - 1.0f;

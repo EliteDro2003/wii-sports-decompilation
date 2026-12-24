@@ -156,7 +156,7 @@ void RPGolCameraManager::Calc() {
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->GetBallPos();
 
     // The ball nearly stops close to the cup
-    if (IsFollowing() && IsFarXZ(rPos, rPinPos, RPGolCup::fn_802B7448()) &&
+    if (IsFollowing() && IsFarXZ(rPos, rPinPos, RPGolCup::GetRadius()) &&
         IsNearXZ(rPos, rPinPos, 5.0f) &&
         IsFarXZ(rShotPos, rPinPos, SHAKE_SHOT_DIST) && pBall->mSpeed < 0.05f) {
         RPGolCameraBase::EnableShake();
@@ -164,7 +164,7 @@ void RPGolCameraManager::Calc() {
 
     // The ball falls into the cup, or moves along its rim
     if (pBall->IsPredicted() && pBall->IsEndInCup() && rPos.y < rPinPos.y &&
-        IsNearXZ(rPos, rPinPos, RPGolCup::fn_802B7448()) && IsFollowing()) {
+        IsNearXZ(rPos, rPinPos, RPGolCup::GetRadius()) && IsFollowing()) {
         RPGolCameraBase::StartShake(0.18f, 0.2f, 0.4f, 1.5f * NW4R_MATH_PI);
     } else if (pBall->mAttr == RPGolKColManager::EAttribute_CupSide) {
         mShakeTimer++;
@@ -203,7 +203,7 @@ void RPGolCameraManager::Reset() {
     mpPursuit->Reset();
     mpDemo->Reset();
     RPGolDrawManager::GetInstance()->SetMapCamera(mpMap);
-    RPGolDrawManager::GetInstance()->SetBaseCamera(mpStatic);
+    RPGolDrawManager::GetInstance()->SetGaugeCamera(mpStatic);
     mpTilt->Reset();
     RPGolDrawManager::GetInstance()->SetSmallCamera(mpTilt);
 

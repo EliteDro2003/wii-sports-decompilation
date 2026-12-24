@@ -15,7 +15,10 @@
 // other names are guesses.
 
 /**
- * @brief Text that points at a position on the court, in one view
+ * @brief Text with an arrow that points at a position on the court, in one view
+ *
+ * @details RPTnsMiss2D owns it in a pool. A hidden text goes back to the pool
+ * at its next update.
  */
 class RPTnsMiss2DItem : public RPTnsLytBase {
 public:
@@ -26,15 +29,6 @@ public:
     virtual void OnUpdate() override;       // at 0x18
     virtual void OnDraw() override;         // at 0x1C
 
-    /**
-     * @brief Resets the text and sets its position
-     *
-     * @param viewNo View number
-     * @param rPos Position to point at
-     * @param pTarget Position to follow, or NULL to stay at the first one
-     * @param message Index of the text
-     * @param time Frames to show the text for, or a negative number to keep it
-     */
     inline void Setup(int viewNo, const nw4r::math::VEC3& rPos,
                       const nw4r::math::VEC3* pTarget, int message, int time);
 
@@ -57,19 +51,29 @@ private:
 
     RPSysLayout* mpLayout;                 // at 0x8
     nw4r::lyt::Pane* mpPaneRoot;           // at 0xC
-    RPSysLytTextBox* mpTexts[2];           // at 0x10
+    RPSysLytTextBox* mpTexts[2];           // at 0x10, text and shadow
     nw4r::math::VEC3 mPos;                 // at 0x18
     int mViewNo;                           // at 0x24
     u32 mFlags;                            // at 0x28
     RPTnsObjPool<RPTnsMiss2DItem>* mpPool; // at 0x2C
-    int mTime;                             // at 0x30
-    const nw4r::math::VEC3* mpTarget;      // at 0x34
+    int mTime; // at 0x30, updates left, or 0 or less to stay until Hide
+    const nw4r::math::VEC3* mpTarget; // at 0x34, position to follow, or NULL
 };
 
 /**
- * @brief Text that tells why a point ended, such as a ball that was out
+ * @brief Text on the court that tells why a ball was lost, such as "Out"
+ *
+ * @details RPTnsLayoutManager owns it. The rules of every game mode use it. It
+ * shows one text at a time, once in each view.
  */
 class RPTnsMiss2D : public RPTnsLytBase {
+public:
+    enum EMessage {
+        EMessage_Out,
+        EMessage_Miss,
+        EMessage_TwoBounce, //!< "2nd Bounce"
+    };
+
 public:
     RPTnsMiss2D();
 
@@ -78,18 +82,13 @@ public:
     virtual void OnUpdate() override;       // at 0x18
     virtual void OnDraw() override;         // at 0x1C
 
-    /**
-     * @brief Shows a text at a fixed position in every view
-     */
     void Show(const nw4r::math::VEC3& rPos, int message, int time);
-    /**
-     * @brief Shows a text that follows a position in every view
-     */
     void Show(const nw4r::math::VEC3* pTarget, int message, int time);
 
 private:
     inline void Hide();
 
+    //! Two views, each with a new text and an old one that is not freed yet
     static const int ITEM_MAX = 4;
 
     RPTnsObjPool<RPTnsMiss2DItem>* mpPool; // at 0x8

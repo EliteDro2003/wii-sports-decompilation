@@ -17,7 +17,7 @@
 
 //! Sport of the shared layouts: 0 for Bowling, 1 for Golf. The layout managers
 //! set it (RPSportsLytPlayerChange.cpp).
-extern "C" s32 lbl_804BF6E8;
+extern "C" s32 gLayoutSport;
 
 extern "C" RPGrpScreen*
 RPSportsLytBwgGlfScorecardGetScreen() DECOMP_DONT_INLINE;
@@ -156,7 +156,7 @@ static inline s32 GetPlayerNum(const RPSportsLayoutArg* pArg) {
  */
 void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
     // Bowling skips the start of the in and out animations
-    u16 frame = lbl_804BF6E8 == 0 ? 8 : 0;
+    u16 frame = gLayoutSport == 0 ? 8 : 0;
     bool opened = false;
 
     // Open the scorecard and the A button prompt
@@ -214,7 +214,7 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
     // Bowling does not wait for the end of the out animation
     if (mState == EState_Out &&
         RPSportsBaseScene::GetInstance()->GetSkipAButton()->IsClosed()) {
-        if (lbl_804BF6E8 == 0 || mpOutAnm[0]->isFinished()) {
+        if (gLayoutSport == 0 || mpOutAnm[0]->isFinished()) {
             mState = EState_Closed;
         }
     }
@@ -248,9 +248,9 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
         bool swapped = false;
 
         for (int j = 0; j < num - 1; j++) {
-            if ((lbl_804BF6E8 == 1 &&
+            if ((gLayoutSport == 1 &&
                  pArg->totals[order[j]] > pArg->totals[order[j + 1]]) ||
-                (lbl_804BF6E8 == 0 &&
+                (gLayoutSport == 0 &&
                  pArg->totals[order[j]] < pArg->totals[order[j + 1]])) {
                 int tmp = order[j];
                 order[j] = order[j + 1];
@@ -274,7 +274,7 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
         Row& row = mRows[i];
 
         RPSysStringUtility::GetStringHalfSizeNumber(
-            pArg->totals[player], buf, 32, lbl_804BF6E8 == 1);
+            pArg->totals[player], buf, 32, gLayoutSport == 1);
         row.pScore->setText(buf, 0);
         row.pScoreSD->setText(buf, 0);
 
@@ -300,11 +300,11 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
             RPSportsPlayer* pPlayer =
                 RPSportsPlayerMgr::GetInstance()->GetPlayer(player);
 
-            if (lbl_804BF6E8 == 0 && pPlayer->GetStandardPlayCount() == 0) {
+            if (gLayoutSport == 0 && pPlayer->GetStandardPlayCount() == 0) {
                 showRecord[i] = false;
             }
 
-            if (lbl_804BF6E8 == 1 &&
+            if (gLayoutSport == 1 &&
                 pPlayer->GetInitGolStandardBest(
                     static_cast<RPSportsPlayerData::ECourse>(
                         RPSportsStaticMem::instance()->GetUnkAC())) ==

@@ -7,6 +7,9 @@
 #include <Pack/RPUtility/RPUtlDirMath.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
+//! Message group with the texts
+static const u32 MESSAGE_GROUP = 0x5280;
+
 RPTnsMiss2DItem::RPTnsMiss2DItem() : mFlags(0) {}
 
 /**
@@ -26,6 +29,9 @@ void RPTnsMiss2DItem::OnLoadResource() {
     mpTexts[1] = mpLayout->findTextBox("T_miss_01");
 }
 
+/**
+ * @brief Hides the text at once
+ */
 void RPTnsMiss2DItem::OnReset() {
     mPos = RPUtlDirMath::VEC3_ZERO;
     mTime = -1;
@@ -37,6 +43,7 @@ void RPTnsMiss2DItem::OnReset() {
  * @brief Counts down the time and moves the text to its position
  */
 void RPTnsMiss2DItem::OnUpdate() {
+    // A text that ends here is moved one last time, but not drawn anymore
     if (mTime > 0 && --mTime == 0) {
         Hide();
     }
@@ -55,7 +62,8 @@ void RPTnsMiss2DItem::OnUpdate() {
         mViewNo, &mPos, &screen);
     mpPaneRoot->SetVisible(visible);
 
-    // Keep the text above the bottom of the screen
+    // Keep the arrow above the bottom of the screen, on the line from the
+    // position to the center
     f32 bottom = 0.5f * -RPGrpScreen::GetSizeYMax() + 20.0f;
     if (screen.y <= bottom) {
         screen.x *= bottom / screen.y;
@@ -72,6 +80,16 @@ void RPTnsMiss2DItem::OnDraw() {
     mpLayout->draw();
 }
 
+/**
+ * @brief Resets the text and sets what it shows
+ *
+ * @param viewNo View number
+ * @param rPos Position to point at
+ * @param pTarget Position to follow, or NULL to stay at rPos
+ * @param message Text, see RPTnsMiss2D::EMessage
+ * @param time Updates until the text goes away (the one of this frame counts),
+ * or a negative number to keep it
+ */
 inline void RPTnsMiss2DItem::Setup(int viewNo, const nw4r::math::VEC3& rPos,
                                    const nw4r::math::VEC3* pTarget, int message,
                                    int time) {
@@ -81,7 +99,8 @@ inline void RPTnsMiss2DItem::Setup(int viewNo, const nw4r::math::VEC3& rPos,
     mTime = time;
     mpTarget = pTarget;
 
-    const u32 groups[] = {0x5280, 0x5280, 0x5280};
+    // Index: RPTnsMiss2D::EMessage
+    const u32 groups[] = {MESSAGE_GROUP, MESSAGE_GROUP, MESSAGE_GROUP};
     const u32 indices[] = {1, 2, 3};
     RPSysMessage* pMessage = RPTnsMain::GetInstance()->GetMessage();
     mpTexts[0]->setMessage(pMessage, groups[message], indices[message]);
@@ -97,6 +116,9 @@ RPTnsMiss2D::RPTnsMiss2D() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Loads the resources of every text in the pool
+ */
 void RPTnsMiss2D::OnLoadResource() {
     int i = ITEM_MAX - 1;
     do {
@@ -104,6 +126,9 @@ void RPTnsMiss2D::OnLoadResource() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Removes every text
+ */
 void RPTnsMiss2D::OnReset() {
     mpPool->FreeAll();
 
@@ -113,6 +138,9 @@ void RPTnsMiss2D::OnReset() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Updates the texts in use
+ */
 void RPTnsMiss2D::OnUpdate() {
     RPTnsMiss2DItem* pItem;
 
@@ -122,6 +150,9 @@ void RPTnsMiss2D::OnUpdate() {
     }
 }
 
+/**
+ * @brief Draws the texts in use
+ */
 void RPTnsMiss2D::OnDraw() {
     RPTnsMiss2DItem* pItem;
 
@@ -140,6 +171,14 @@ inline void RPTnsMiss2D::Hide() {
     }
 }
 
+/**
+ * @brief Shows a text at a fixed position in every view, instead of the old one
+ *
+ * @param rPos Position to point at
+ * @param message Text, see EMessage
+ * @param time Updates until the text goes away (the one of this frame counts),
+ * or a negative number to keep it
+ */
 void RPTnsMiss2D::Show(const nw4r::math::VEC3& rPos, int message, int time) {
     Hide();
 
@@ -155,6 +194,15 @@ void RPTnsMiss2D::Show(const nw4r::math::VEC3& rPos, int message, int time) {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Shows a text that follows a position in every view, instead of the old
+ * one
+ *
+ * @param pTarget Position to follow. The text points a little above it
+ * @param message Text, see EMessage
+ * @param time Updates until the text goes away (the one of this frame counts),
+ * or a negative number to keep it
+ */
 void RPTnsMiss2D::Show(const nw4r::math::VEC3* pTarget, int message, int time) {
     Hide();
 

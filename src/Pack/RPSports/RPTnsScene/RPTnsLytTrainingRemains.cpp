@@ -5,12 +5,17 @@
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
+//! Message group with the label "Balls left"
+static const u32 MESSAGE_GROUP_BALL = 0x5410;
+//! Message group with the label "Targets left"
+static const u32 MESSAGE_GROUP_TARGET = 0x5406;
+
 RPTnsLytTrainingRemains::~RPTnsLytTrainingRemains() {}
 
 RPTnsLytTrainingRemains::RPTnsLytTrainingRemains() : mFlags(0) {}
 
 /**
- * @brief Creates the layout and finds its animations and panes
+ * @brief Creates the layout, finds its animations and panes, and sets the label
  */
 void RPTnsLytTrainingRemains::OnLoadResource() {
     RPSysLytResAccessor* pAccessor = RPSysLytResAccessor::create(NULL);
@@ -46,14 +51,15 @@ void RPTnsLytTrainingRemains::OnLoadResource() {
     switch (RPTnsConfig::GetInstance()->GetGameMode()) {
     case RPTnsConfig::EGameMode_Renzoku:
     case RPTnsConfig::EGameMode_Neraiuchi: {
-        mpTexts[EText_Label0]->setMessage(pMessage, 0x5410, 0);
-        mpTexts[EText_Label1]->setMessage(pMessage, 0x5410, 0);
+        mpTexts[EText_LabelShadow]->setMessage(pMessage, MESSAGE_GROUP_BALL, 0);
+        mpTexts[EText_Label]->setMessage(pMessage, MESSAGE_GROUP_BALL, 0);
         break;
     }
 
     case RPTnsConfig::EGameMode_Kabeuchi: {
-        mpTexts[EText_Label0]->setMessage(pMessage, 0x5406, 0);
-        mpTexts[EText_Label1]->setMessage(pMessage, 0x5406, 0);
+        mpTexts[EText_LabelShadow]->setMessage(pMessage, MESSAGE_GROUP_TARGET,
+                                               0);
+        mpTexts[EText_Label]->setMessage(pMessage, MESSAGE_GROUP_TARGET, 0);
         break;
     }
     }
@@ -102,29 +108,41 @@ void RPTnsLytTrainingRemains::OnUpdate() {
 
     RPSysStringUtility::GetStringHalfSizeNumber(mRemains, mRemainsStr,
                                                 REMAINS_STR_MAX, false);
-    mpTexts[EText_Number0]->setText(mRemainsStr);
-    mpTexts[EText_Number1]->setText(mRemainsStr);
+    mpTexts[EText_Number]->setText(mRemainsStr);
+    mpTexts[EText_NumberShadow]->setText(mRemainsStr);
 
     mpLayout->calc();
 }
 
+/**
+ * @brief Draws the layout, unless it is fully hidden
+ */
 void RPTnsLytTrainingRemains::OnDraw() {
     if (!IsClosed()) {
         mpLayout->draw();
     }
 }
 
+/**
+ * @brief Makes the next update start the in animation
+ */
 void RPTnsLytTrainingRemains::Show() {
     mFlags |= EFlag_Show;
 }
 
+/**
+ * @brief Makes the next update start the out animation
+ */
 void RPTnsLytTrainingRemains::Hide() {
     mFlags &= ~EFlag_Show;
 }
 
+/**
+ * @brief Sets the number left, and animates the counter if it changed
+ */
 void RPTnsLytTrainingRemains::SetRemains(s32 remains) {
     if (mRemains != remains) {
-        StartAnm(EAnm_In0, EPane_Remains);
+        StartAnm(EAnm_Change, EPane_Remains);
     }
 
     mRemains = remains;

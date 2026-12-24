@@ -15,7 +15,11 @@ class RPUtlModel;
 // guesses.
 
 /**
- * @brief Tennis court
+ * @brief Tennis court: the model, and the collision of the ground and the walls
+ *
+ * @details RPTnsObjManager has one in each game. There are two courts, the
+ * stadium and the training court (see RPTnsConfig). The net is a separate
+ * object, and so are the wall and the poles of the training games.
  */
 class RPTnsField : public RPTnsObjBase {
 public:
@@ -36,10 +40,6 @@ public:
         return mType;
     }
 
-    /**
-     * @brief Tests whether a point is in the strip along a side wall of the
-     * stadium
-     */
     BOOL IsNearSideWall(const nw4r::math::VEC3* pPos) const;
 
     RPUtlCollisionChecker* GetCollision() const {

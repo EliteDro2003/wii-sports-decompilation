@@ -13,12 +13,13 @@
 /**
  * @brief Base class for the Tennis layouts
  * @details The layout manager calls the non-virtual functions, which run the
- * matching On* event of the layout. Nothing but the resource load runs before
- * the first reset.
+ * matching On* event of the layout. After Disable, only the load, the reset and
+ * OnPause still run, until the next Reset.
  *
- * Both Calculate and Update run from the scene's OnCalculate. Calculate runs
- * first, as part of the game logic step, which the scene skips while it is
- * stopped. Update always runs, and is where layouts call RPSysLayout::calc.
+ * Both Calculate and Update run once per frame. Calculate comes first. It is
+ * part of the game logic, which RPTnsMain and RPTnsScene can stop.
+ * Update always runs, and is where layouts call RPSysLayout::calc. Neither of
+ * them runs while the pause menu or the HOME Menu is open.
  */
 class RPTnsLytBase : public RP_DEBUG_STUB_2 {
 public:
@@ -31,12 +32,12 @@ public:
     virtual void OnUpdate();           // at 0x18
     virtual void OnDraw();             // at 0x1C
     /**
-     * @brief Runs when the game is paused or continued
+     * @brief Runs when a menu (pause or HOME) stops the game, and when that
+     * menu closes
      *
-     * @param arg Whether the pause starts
+     * @param enter Whether the game stops
      */
-    // at 0x20
-    virtual void OnDebugDraw(u32 /* arg */) {}
+    virtual void OnPause(u32 /* enter */) {} // at 0x20
 
     void LoadResource();
     void Reset();
@@ -48,12 +49,12 @@ public:
      * @brief Stops the layout until the next reset
      */
     void Disable() {
-        mIsReset = FALSE;
+        mIsEnable = FALSE;
     }
 
 private:
-    //! Whether the layout has been reset at least once
-    BOOL mIsReset; // at 0x4
+    //! Whether the events run. Reset sets it, and Disable clears it
+    BOOL mIsEnable; // at 0x4
 };
 
 //! @}

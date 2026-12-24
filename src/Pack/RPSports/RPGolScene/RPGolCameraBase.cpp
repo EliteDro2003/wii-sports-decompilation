@@ -40,7 +40,7 @@ void RPGolCameraBase::Start() {
     mpCamera->ClearFlag3();
 
     RPGolDrawManager::GetInstance()->ResetAlpha();
-    RPGolFieldManager::GetInstance()->fn_80292678(this);
+    RPGolFieldManager::GetInstance()->SelectTreeModels(this);
 }
 
 /**

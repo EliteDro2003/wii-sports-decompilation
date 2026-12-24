@@ -1,4 +1,4 @@
-// The order of these headers sets the order of the vtables.
+// MATCH: The order of these headers sets the order of the vtables.
 // clang-format off
 #include <Pack/RPGraphics/RPGrpDrawPathManager.h>
 #include <Pack/RPGraphics/RPGrpDrawPathSV.h>
@@ -12,12 +12,26 @@
 #include <Pack/RPGraphics/RPGrpDrawPathShadowTexture.h>
 #include <Pack/RPGraphics/RPGrpModelScene.h>
 
+/**
+ * @brief Creates a draw path manager
+ *
+ * @param pathFlags Draw paths to create (EFlag_DrawPath)
+ * @param pModelScene Model scene that the draw paths belong to
+ */
 RPGrpDrawPathManager*
 RPGrpDrawPathManager::Construct(u32 pathFlags, RPGrpModelScene* pModelScene) {
 
     return new RPGrpDrawPathManager(pathFlags, pModelScene);
 }
 
+/**
+ * @brief Constructor
+ *
+ * The scene has to create the matching EGG draw paths first.
+ *
+ * @param pathFlags Draw paths to create (EFlag_DrawPath)
+ * @param pModelScene Model scene that the draw paths belong to
+ */
 RPGrpDrawPathManager::RPGrpDrawPathManager(u32 pathFlags,
                                            RPGrpModelScene* pModelScene)
     : unkC(1),
@@ -50,6 +64,8 @@ RPGrpDrawPathManager::RPGrpDrawPathManager(u32 pathFlags,
         mpDrawPathBloom =
             RPGrpDrawPath::Construct<RPGrpDrawPathBloom>(pRenderer);
 
+        // The shadow volumes write to the alpha of the framebuffer. With bloom
+        // they have to save and restore it.
         if (pRenderer->getDrawPathBase(EGG::ScnRenderer::cDrawPath_SV) !=
             NULL) {
             static_cast<EGG::DrawPathShadowVolume*>(
@@ -73,6 +89,8 @@ RPGrpDrawPathManager::RPGrpDrawPathManager(u32 pathFlags,
             RPGrpDrawPath::Construct<RPGrpDrawPathShadowTexture>(pRenderer);
     }
 
+    // Call scnProcDraw at the end of each of these timings: the priority is the
+    // highest one that the timing has
     createScnProc(ETiming_Max, NULL);
 
     static const u32 timings[ETiming_Max] = {
@@ -87,13 +105,17 @@ RPGrpDrawPathManager::RPGrpDrawPathManager(u32 pathFlags,
     }
 }
 
+/**
+ * @brief Lets the callback draw at a timing
+ *
+ * @param idx Timing index
+ */
 void RPGrpDrawPathManager::scnProcDraw(u16 idx) {
     if (mpCallback == NULL) {
         return;
     }
 
-    // The timing after the shadow volumes is only used when they are on
-    if (idx == ETiming_AfterSV &&
+    if (idx == ETiming_SV &&
         (mpDrawPathSV == NULL || !mpDrawPathSV->IsEnable())) {
         return;
     }

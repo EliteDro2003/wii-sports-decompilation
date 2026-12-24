@@ -12,7 +12,7 @@
 // other names are guesses.
 
 //! Sport of the layouts that Golf and Bowling share: 0 is Bowling, 1 is Golf
-extern "C" s32 lbl_804BF6E8;
+extern "C" s32 gLayoutSport;
 
 //! Message groups in sports_message.bmg
 static const int MSG_NAME = 23111;  //!< Name of the player
@@ -133,7 +133,7 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
 
     // Choose between the ranking and the table of the best scores
     bool ranked;
-    if (lbl_804BF6E8 == 0 || pArg->noRanking) {
+    if (gLayoutSport == 0 || pArg->noRanking) {
         ranked = false;
     } else {
         ranked = true;
@@ -148,7 +148,7 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
             bool swapped = false;
 
             for (int j = 0; j < pArg->playerNum - 1; j++) {
-                if (lbl_804BF6E8 == 1 &&
+                if (gLayoutSport == 1 &&
                     pArg->scores[order[j]] > pArg->scores[order[j + 1]]) {
                     s32 tmp = order[j];
                     order[j] = order[j + 1];
@@ -174,7 +174,7 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
         wchar_t best[TEXT_LEN];
         wchar_t skill[TEXT_LEN];
 
-        if (lbl_804BF6E8 == 0) {
+        if (gLayoutSport == 0) {
             RPSysStringUtility::GetStringHalfSizeNumber(
                 pPlayer->GetBowStandardBest(), best, TEXT_LEN, false);
             RPSysStringUtility::GetStringHalfSizeNumber(
@@ -196,10 +196,10 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
         }
 
         bool noRecord = false;
-        if (lbl_804BF6E8 == 0 && pPlayer->GetStandardPlayCount() == 0) {
+        if (gLayoutSport == 0 && pPlayer->GetStandardPlayCount() == 0) {
             noRecord = true;
         }
-        if (lbl_804BF6E8 == 1 &&
+        if (gLayoutSport == 1 &&
             pPlayer->GetGolStandardBest(
                 static_cast<RPSportsPlayerData::ECourse>(
                     RPSportsStaticMem::instance()->GetUnkAC())) ==
