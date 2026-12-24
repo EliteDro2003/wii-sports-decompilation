@@ -1064,7 +1064,7 @@ void RPGolSwing::MakeGauge(nw4r::math::MTX34* pBars, nw4r::math::MTX34* pFrame,
     }
     f32 step = mGauge / 8.0f;
 
-    EGG::Screen* pScreen = RPGolDrawManager::GetInstance()->GetBase2Screen();
+    EGG::Screen* pScreen = RPGolDrawManager::GetInstance()->GetGaugeScreen();
     f32 limit = RPGolClubManager::GetPowerLimit();
     f32 center = mGaugeX;
     f32 unit = 16.0f;
