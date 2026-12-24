@@ -2,7 +2,9 @@
 
 #include <egg/core/eggController.h>
 
+//! Size of mpAccYs
 static int sAccYNum = 40;
+//! Number of the newest samples that GetAverageY leaves out
 static int sAccYSkip = 10;
 
 RPBsbAccAnalyzer::RPBsbAccAnalyzer()
@@ -14,6 +16,9 @@ RPBsbAccAnalyzer::RPBsbAccAnalyzer()
 
 RPBsbAccAnalyzer::~RPBsbAccAnalyzer() {}
 
+/**
+ * @brief Clears both buffers and ends the recording
+ */
 void RPBsbAccAnalyzer::Reset() {
     mHead = 0;
     mStart = 0;
@@ -31,15 +36,22 @@ void RPBsbAccAnalyzer::Reset() {
     }
 }
 
+/**
+ * @brief Records until the length of the acceleration is below a limit
+ */
 void RPBsbAccAnalyzer::StartUntilStop(f32 limit) {
     mStopLimit = limit;
     mStart = mHead;
     mStopFunc = &RPBsbAccAnalyzer::IsStop;
 }
 
+/**
+ * @brief Gets the average of the Y acceleration, without the newest samples
+ */
 f32 RPBsbAccAnalyzer::GetAverageY() {
     f32 sum = 0.0f;
     int num = sAccYNum - sAccYSkip;
+    // The next index to write holds the oldest sample
     int head = mAccYHead;
     for (int i = 0; i < num; i++) {
         int idx = head + i;
@@ -49,6 +61,11 @@ f32 RPBsbAccAnalyzer::GetAverageY() {
     return sum / num;
 }
 
+/**
+ * @brief Records until the Z acceleration falls below a limit
+ *
+ * @param rLimit Only Z is used
+ */
 void RPBsbAccAnalyzer::StartUntilBack(const RPUtlVec3& rLimit) {
     mStart = mHead;
     mBackLimit.x = rLimit.x;
@@ -58,6 +75,11 @@ void RPBsbAccAnalyzer::StartUntilBack(const RPUtlVec3& rLimit) {
     mSum.x = mSum.y = mSum.z = 0.0f;
 }
 
+/**
+ * @brief Gets the power of the recorded motion
+ * @details It is the largest change of the acceleration from one frame to the
+ * next, in the X and Y directions, times a scale.
+ */
 f32 RPBsbAccAnalyzer::GetPower() {
     int num = GetNum();
     int idx = mStart;
@@ -82,6 +104,19 @@ f32 RPBsbAccAnalyzer::GetPower() {
     return max;
 }
 
+/**
+ * @brief Adds the samples that the controller has read in this frame
+ *
+ * @bug The loop takes the newest sample first and then goes from old to new,
+ * but it leaves out the oldest sample. It also copies each one over the newest
+ * sample of the controller. With three or more samples, getCoreStatus() then
+ * returns the second newest one until the controller is read again.
+ * @bug mEnd is only set for the first sample of the frame. When a later sample
+ * ends the recording, GetPower uses the end of an earlier recording.
+ *
+ * @param pController Controller
+ * @param num Number of samples, 0 uses the last status again
+ */
 void RPBsbAccAnalyzer::Calc(EGG::CoreController* pController, int num) {
     if (num == 0) {
         num = 1;
@@ -102,6 +137,7 @@ void RPBsbAccAnalyzer::Calc(EGG::CoreController* pController, int num) {
             mStopFunc = NULL;
         }
 
+        // Only the newest sample goes into the long history
         if (i == 0) {
             mpAccs[mHead] = acc;
             if (isStop) {
