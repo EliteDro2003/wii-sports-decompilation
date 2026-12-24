@@ -7,62 +7,79 @@
 #include <Pack/RPSports/RPBowScene/RPBowPhysics.h>
 #include <Pack/RPSports/RPBowScene/RPBowPinStatus.h>
 
+class RPBowBallModel;
 class RPBowNPCBall;
 class RPBowNPCPlayer;
+class RPBowSoundObject;
 
 //! @addtogroup rp_bow
 //! @{
 
-class RPBowNPC: public IRPSysHostIOSocket {
+/**
+ * @brief The turns on one of the lanes beside the player's lane
+ * @details RPBowNPCManager owns six and starts the turns. Three players share
+ * the lane. In a turn, one of them walks to the ball return and to the
+ * approach area and throws, goes back for a second ball if pins are left, and
+ * returns to the seat.
+ */
+class RPBowNPC : public IRPSysHostIOSocket {
 public:
-    // Total Size 0x58. See fn_80332B34
-    // vtable                           // offset 0x0, size 0x4
+    // total size: 0x58
+
+    enum EState {
+        EState_Idle,            //!< No turn, the ball is out of sight
+        EState_WaitPrepareLine, //!< Walking to the approach area
+        EState_Prepare,         //!< Standing there for a random time
+        EState_Run,             //!< Throwing the ball
+        EState_See,             //!< Watching the ball and the pins
+        EState_Back,            //!< Getting the second ball, or going back
+    };
+
+    //! Players that take turns on the lane
+    static const int PLAYER_NUM = 3;
+
     u32 pad_0x04;                       // offset 0x4, size 0x4
-    int mStateId;                       // offset 0x8, size 0x4, 0 = Idle, 1 = Walk to approach area, 2 = Idle at approach area, 3 = Bowl, 4 = Watch ball, 5 = Walk to ball return or seat.
+    int mState;                         // offset 0x8, size 0x4 (EState)
+    //! Frames since the state started. -1 is just before the first one.
     int mStateTimer;                    // offset 0xC, size 0x4
-    bool mHasReleasedBall;              // offset 0x10, size 0x1, Set to 1 the moment the first ball is thrown during a turn.
-    bool mIsSecondThrow;                // offset 0x11, size 0x1, Set to 1 the moment the NPC walks up to the approach area on the second turn.
-    bool mShouldReturnToSeat;           // offset 0x12, size 0x1, Set to 1 after the pins are knocked down and the NPC turns to walk back to their seat.
-    u8 field_0x13;                      // offset 0x13, size 0x1
-    RPBowLane* mpLaneContext;         // offset 0x14, size 0x4
-    RPBowNPCPlayer* mpNpcs[3];         // offset 0x18, size 0xC
-    RPBowNPCPlayer* mpCurrentNpc;      // offset 0x24, size 0x4
-    int mLaneIdx;                       // offset 0x28, size 0x4
-    int mCurrentNpcIdx;                 // offset 0x2C, size 0x4
+    //! Set when the ball leaves the hand (not read)
+    bool mHasReleasedBall;              // offset 0x10, size 0x1
+    bool mIsSecondThrow;                // offset 0x11, size 0x1
+    //! In EState_Back: no pin is left, or this was the second throw
+    bool mShouldReturnToSeat;           // offset 0x12, size 0x1
+    u8 field_0x13;                      // offset 0x13, size 0x1 (not used)
+    RPBowLane* mpLane;                  // offset 0x14, size 0x4
+    RPBowNPCPlayer* mpNpcs[PLAYER_NUM]; // offset 0x18, size 0xC
+    //! Player of the turn. After the turn it stays the same until the next one
+    RPBowNPCPlayer* mpCurrentNpc;       // offset 0x24, size 0x4
+    int mLaneIdx;                       // offset 0x28, size 0x4 (from 0)
+    //! Player of the next turn
+    int mNextNpcIdx;                    // offset 0x2C, size 0x4
+    //! Pins left standing by the last throw
     PinStatus mPinStatus;               // offset 0x30, size 0x14
-    void* mpSoundAudioMgr;              // offset 0x44, size 0x4
+    RPBowSoundObject* mpSound;          // offset 0x44, size 0x4
     bool mHasPlayedGutterSfx;           // offset 0x48, size 0x1
+    //! Whether the lane is silent
     u8 mDisableResultSfx;               // offset 0x49, size 0x1
-    u8 field_0x4A;                      // offset 0x4A, size 0x1
-    u8 field_0x4B;                      // offset 0x4B, size 0x1
-    RPBowNPCBall* mpReturnRack;  // offset 0x4C, size 0x4
-    s32 mActiveSubObjIdx;               // offset 0x50, size 0x4
-    void* mpSomeAudioStruct;            // offset 0x54, size 0x4
+    u8 field_0x4A;                      // offset 0x4A, size 0x1 (not used)
+    u8 field_0x4B;                      // offset 0x4B, size 0x1 (not used)
+    RPBowNPCBall* mpBallReturn;         // offset 0x4C, size 0x4
+    //! Ball of mpBallReturn that the player has claimed, or -1
+    s32 mBallIdx;                       // offset 0x50, size 0x4
+    //! Draws the ball in the hand and on the lane
+    RPBowBallModel* mpBallModel;        // offset 0x54, size 0x4
 
     void initAudioActors(int laneIdx);
-    void setup(RPBowLane* pLaneContext, RPBowNPCPlayer* pNpc0, RPBowNPCPlayer* pNpc1, RPBowNPCPlayer* pNpc2, int laneIdx, RPBowNPCBall* pReturnRack, void* pAudioStruct);
+    void setup(RPBowLane* pLane, RPBowNPCPlayer* pNpc0, RPBowNPCPlayer* pNpc1,
+               RPBowNPCPlayer* pNpc2, int laneIdx, RPBowNPCBall* pBallReturn,
+               RPBowBallModel* pBallModel);
     int isLaneIdle();
-    void setStateFlag(u8 flag);
+    void setResultSfxDisabled(u8 disabled);
     void activateNpcTurn();
     void update();
     void debugPrintNpcState();
 
     inline RPBowNPC() {}
-
-    nw4r::math::MTX34 getPinWorldMatrix(int pinIndex) const {
-        if (pinIndex >= mpLaneContext->pinCount) {
-            nw4r::math::MTX34 matrix;
-            nw4r::math::MTX34Identity(&matrix);
-            return matrix;
-        } else {
-            PinPhysicsBody* pinData = mpLaneContext->pPinManager->pPinBodies[pinIndex];
-            return nw4r::math::MTX34(
-                pinData->state.basisX.x, pinData->state.basisY.x, pinData->state.basisZ.x, pinData->state.position.x,
-                pinData->state.basisX.y, pinData->state.basisY.y, pinData->state.basisZ.y, pinData->state.position.y,
-                pinData->state.basisX.z, pinData->state.basisY.z, pinData->state.basisZ.z, pinData->state.position.z
-            );
-        }
-    }
 };
 
 //! @}

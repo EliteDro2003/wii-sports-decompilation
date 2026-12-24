@@ -796,9 +796,9 @@ BOOL RPBowSequenceStandard::Update() {
             pScene->pActor->StartSound(0x3D);
         }
 
-        pScene->pContext->setNpcStateFlags(0);
+        pScene->pContext->setResultSfxDisabled(0);
     } else {
-        pScene->pContext->setNpcStateFlags(1);
+        pScene->pContext->setResultSfxDisabled(1);
     }
 
     if (pScene->mode == 5 || pScene->mode == 7) {

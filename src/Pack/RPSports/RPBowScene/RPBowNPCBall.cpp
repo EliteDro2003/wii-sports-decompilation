@@ -1,83 +1,95 @@
 #include <Pack/RPSports/RPBowScene/RPBowNPCBall.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
 
-// Extern Functions
-// fn_801C389C returns a 4-byte struct in r3, which the caller splits into bytes.
-extern "C" int fn_801C3490(nw4r::math::MTX34* pViewMtx, float radius, void* pPos);
-extern "C" GXColor fn_801C389C(RPGrpModel* pModel, int arg1, int arg2);
-extern "C" void fn_801C37EC(RPGrpModel* pModel, int arg1, int arg2, GXColor* pColor);
+// Functions of RPUtility
+extern "C" {
+// Tests whether a sphere is in view
+int fn_801C3490(nw4r::math::MTX34* pViewMtx, float radius, void* pPos);
+// Gets and sets a color of a material
+GXColor fn_801C389C(RPGrpModel* pModel, int arg1, int arg2);
+void fn_801C37EC(RPGrpModel* pModel, int arg1, int arg2, GXColor* pColor);
+}
 
 BallReturnRackConstants gBallReturnRackConstants;
 
-/**
- * @brief Destructor
- */
 RPBowNPCBall::~RPBowNPCBall() {}
 
 /**
- * @brief Initializes physics constants
+ * @brief Sets the index of the ball return, and the constants of all four
  *
- * @param index Rack index
+ * @param index Index of the ball return
  */
 void RPBowNPCBall::initBallReturnRack(s32 index) {
     mRackIndex = index;
 
-    gBallReturnRackConstants.mPositionOffsets[0] = nw4r::math::VEC3( -25.0f, 3.5f, 33.3f );
-    gBallReturnRackConstants.mPositionOffsets[1] = nw4r::math::VEC3( 8.8f,   3.5f, 33.3f );
-    gBallReturnRackConstants.mPositionOffsets[2] = nw4r::math::VEC3( -58.5f, 3.5f, 33.3f );
-    gBallReturnRackConstants.mPositionOffsets[3] = nw4r::math::VEC3( 42.4f,  3.5f, 33.3f );
+    gBallReturnRackConstants.mPositionOffsets[0] =
+        nw4r::math::VEC3(-25.0f, 3.5f, 33.3f);
+    gBallReturnRackConstants.mPositionOffsets[1] =
+        nw4r::math::VEC3(8.8f, 3.5f, 33.3f);
+    gBallReturnRackConstants.mPositionOffsets[2] =
+        nw4r::math::VEC3(-58.5f, 3.5f, 33.3f);
+    gBallReturnRackConstants.mPositionOffsets[3] =
+        nw4r::math::VEC3(42.4f, 3.5f, 33.3f);
 
-    gBallReturnRackConstants.mHeightLimit = 11.700001f;
-    gBallReturnRackConstants.mRepulsionThreshold = 1.075f;
-    gBallReturnRackConstants.mGravity = 0.0012f;
+    gBallReturnRackConstants.mEndZ = 11.700001f;
+    gBallReturnRackConstants.mBallRadius = 1.075f;
+    gBallReturnRackConstants.mAcceleration = 0.0012f;
 }
 
 /**
- * @brief Initializes the resources associated with a ball slot
+ * @brief Sets the models of a ball
  *
- * @param index Rack index
- * @param pRealModel Graphical model of the ball
- * @param pReflectionModel Reflection model of the ball
- * @param slotIndex Ball slot index mapping
+ * @param index Ball index
+ * @param pRealModel Model of the ball
+ * @param pReflectionModel Model of its reflection in the floor
+ * @param color Kind of ball, 0 to 3
  */
-void RPBowNPCBall::initBallSlotResources(s32 index, RPGrpModel* pRealModel, RPGrpModel* pReflectionModel, s32 slotIndex) {
+void RPBowNPCBall::initBall(s32 index, RPGrpModel* pRealModel,
+                            RPGrpModel* pReflectionModel, s32 color) {
     mModels[index].pRealModel = pRealModel;
     mModels[index].pReflectionModel = pReflectionModel;
 
-    mSlotIndices[index] = slotIndex;
+    mColors[index] = color;
 }
 
 /**
- * @brief Sets up the graphical models for all of the NPC balls
+ * @brief Puts all balls on the return, in a row that ends one ball before the
+ * end
  */
 void RPBowNPCBall::Reset() {
     BallReturnBall* pBall;
     BallReturnRackConstants* pConstants = &gBallReturnRackConstants;
 
     pBall = mBalls;
-    for (int i = 0; i < 4; i++, pBall++) {
+    for (int i = 0; i < BALL_NUM; i++, pBall++) {
         memset(pBall, 0, sizeof(BallReturnBall));
 
         pBall->mIsOnRack = true;
 
-        pBall->mPos.z = pConstants->mHeightLimit - (2.0f * ((float)(i + 1) * pConstants->mRepulsionThreshold));
+        pBall->mPos.z =
+            pConstants->mEndZ -
+            (2.0f * ((float)(i + 1) * pConstants->mBallRadius));
     }
 }
 
 /**
- * @brief Selects an available ball from the rack for an NPC to use on their turn
+ * @brief Chooses a ball for a player and claims it
  *
- * @return The index of the selected ball, or -1 if no balls are available
+ * It is one of the three balls nearest to the end, at random. If that one is
+ * not free, it is the free ball nearest to the end.
+ *
+ * @return Ball index, or -1 if no ball is free
  */
 int RPBowNPCBall::selectBallForNPC() {
-    int indices[4];
+    int indices[BALL_NUM];
     indices[0] = 0;
     indices[1] = 1;
     indices[2] = 2;
     indices[3] = 3;
 
-    for (int i = 0; i < 3; i++) {
-        for (int j = i + 1; j < 4; j++) {
+    // Sort the balls by Z, the nearest to the end first
+    for (int i = 0; i < BALL_NUM - 1; i++) {
+        for (int j = i + 1; j < BALL_NUM; j++) {
             if (mBalls[indices[i]].mPos.z < mBalls[indices[j]].mPos.z) {
                 int temp = indices[i];
                 indices[i] = indices[j];
@@ -96,8 +108,9 @@ int RPBowNPCBall::selectBallForNPC() {
     int* pIndex = indices;
     int i = 0;
 
-    while (i < 4 && result == -1) {
-        if (mBalls[*pIndex].mClaimedByNPC == 0 && mBalls[*pIndex].mIsOnRack != 0) {
+    while (i < BALL_NUM && result == -1) {
+        if (mBalls[*pIndex].mClaimedByNPC == 0 &&
+            mBalls[*pIndex].mIsOnRack != 0) {
             result = indices[i];
             break;
         }
@@ -113,7 +126,7 @@ int RPBowNPCBall::selectBallForNPC() {
 }
 
 /**
- * @brief Removes the ball from rack physics calculations and rendering
+ * @brief Takes a ball off the return, because a player picks it up
  *
  * @param index Ball index
  */
@@ -122,17 +135,16 @@ void RPBowNPCBall::removeBallFromRack(s32 index) {
 }
 
 /**
- * @brief Tests whether a specific ball slot currently has a ball resting on the rack
+ * @brief Tests whether a ball is on the return
  *
  * @param index Ball index
- * @return Non-zero if the ball is resting on the rack, 0 otherwise
  */
 bool RPBowNPCBall::isBallOnRack(s32 index) {
     return mBalls[index].mIsOnRack;
 }
 
 /**
- * @brief Spawns or resets a ball at the beginning of the return rack track
+ * @brief Puts a ball back at the start of the return, free for all players
  *
  * @param index Ball index
  */
@@ -144,7 +156,7 @@ void RPBowNPCBall::spawnBallOnRack(s32 index) {
 }
 
 /**
- * @brief Removes an NPC's reservation of a ball
+ * @brief Frees a ball that a player has claimed
  *
  * @param index Ball index
  */
@@ -153,17 +165,16 @@ void RPBowNPCBall::releaseBallFromNPC(s32 index) {
 }
 
 /**
- * @brief Retrieves the default slot index mapping for the rack
+ * @brief Gets the kind of a ball
  *
  * @param index Ball index
- * @return Default slot index mapping
+ * @return Kind as in RPBowBallModel::models, 0 to 3
  */
-s32 RPBowNPCBall::getBallSlotIndex(s32 index) {
-    return mSlotIndices[index];
+s32 RPBowNPCBall::getBallColor(s32 index) {
+    return mColors[index];
 }
 
-// __fabs returns a double. Wrapping it keeps the distance a float, as the
-// original rounds it with frsp once.
+// MATCH: __fabs returns a double, and this rounds it to a float once
 static inline f32 AbsF(f32 x) {
     return __fabs(x);
 }
@@ -176,58 +187,63 @@ static inline f32 AbsF(f32 x) {
 void RPBowNPCBall::Draw(nw4r::math::MTX34* pViewMtx) {
     BallReturnRackConstants* pConstants = &gBallReturnRackConstants;
 
-    // Part 1: Calculate repulsive forces between entities
-    for (int i = 0; i < 4; i++) {
-        mBalls[i].mRepulsionForce = 0.0f;
+    // Push balls that overlap apart: the one behind goes back by the overlap
+    // and stops
+    for (int i = 0; i < BALL_NUM; i++) {
+        mBalls[i].mPushZ = 0.0f;
     }
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < BALL_NUM - 1; i++) {
         if (!mBalls[i].mIsOnRack) continue;
 
-        for (int j = i + 1; j < 4; j++) {
+        for (int j = i + 1; j < BALL_NUM; j++) {
             if (!mBalls[j].mIsOnRack) continue;
 
             f32 distDiff = AbsF(mBalls[i].mPos.z - mBalls[j].mPos.z);
-            if (distDiff < pConstants->mRepulsionThreshold * 2.0f) {
-                f32 force = (pConstants->mRepulsionThreshold * 2.0f) - distDiff;
+            if (distDiff < pConstants->mBallRadius * 2.0f) {
+                f32 overlap = (pConstants->mBallRadius * 2.0f) - distDiff;
                 if (mBalls[i].mPos.z < mBalls[j].mPos.z) {
-                    mBalls[i].mRepulsionForce += -force;
+                    mBalls[i].mPushZ += -overlap;
                     mBalls[i].mSpeed = 0.0f;
                 } else {
-                    mBalls[j].mRepulsionForce += -force;
+                    mBalls[j].mPushZ += -overlap;
                     mBalls[j].mSpeed = 0.0f;
                 }
             }
         }
     }
 
-    // Part 2: Update physics and models for each entity
-    for (int i = 0; i < 4; i++) {
+    // Move and draw the balls
+    for (int i = 0; i < BALL_NUM; i++) {
         BallReturnBall* pBall = &mBalls[i];
         if (!pBall->mIsOnRack) continue;
 
         f32 oldZ = pBall->mPos.z;
-        pBall->mSpeed += pConstants->mGravity;
-        pBall->mPos.z += pBall->mSpeed + pBall->mRepulsionForce;
+        pBall->mSpeed += pConstants->mAcceleration;
+        pBall->mPos.z += pBall->mSpeed + pBall->mPushZ;
 
-        if (pBall->mPos.z > pConstants->mHeightLimit) {
-            pBall->mPos.z = pConstants->mHeightLimit;
+        if (pBall->mPos.z > pConstants->mEndZ) {
+            pBall->mPos.z = pConstants->mEndZ;
             pBall->mSpeed = 0.0f;
         }
 
-        f32 limit = 6.28318f * pConstants->mRepulsionThreshold;
+        // Roll: a whole turn for each circumference
+        f32 circumference = 6.28318f * pConstants->mBallRadius;
         f32 diff = pBall->mPos.z - oldZ;
-        f32 delta = diff / limit;
+        f32 turns = diff / circumference;
 
-        pBall->mAngle += 6.28318f * delta;
+        pBall->mAngle += 6.28318f * turns;
 
-        nw4r::math::VEC3 worldPos = pBall->mPos + pConstants->mPositionOffsets[mRackIndex];
+        nw4r::math::VEC3 worldPos =
+            pBall->mPos + pConstants->mPositionOffsets[mRackIndex];
 
         nw4r::math::MTX34 ballMtx, rotMtx;
         MTX34Identity(&ballMtx);
         MTX34Trans(&ballMtx, &worldPos, &ballMtx);
 
-        nw4r::math::MTX34RotXYZFIdx(&rotMtx, 40.743664f * pBall->mAngle, 0.0f, 0.0f);
+        // 256 / 6.28318, from radians to the angle unit of the function
+        nw4r::math::MTX34RotXYZFIdx(&rotMtx, 40.743664f * pBall->mAngle, 0.0f,
+                                    0.0f);
         PSMTXConcat(ballMtx, rotMtx, ballMtx);
 
         nw4r::g3d::ScnObj* pRealScnObj = mModels[i].pRealModel->GetScnObj();
@@ -238,7 +254,8 @@ void RPBowNPCBall::Draw(nw4r::math::MTX34* pViewMtx) {
         mModels[i].pRealModel->UpdateFrame();
         mModels[i].pRealModel->Calc();
 
-        if (fn_801C3490(pViewMtx, pConstants->mRepulsionThreshold, &worldPos) != 0) {
+        // Draw the ball opaque
+        if (fn_801C3490(pViewMtx, pConstants->mBallRadius, &worldPos) != 0) {
             GXColor temp = fn_801C389C(mModels[i].pRealModel, 0, 0);
             temp.a = 255;
             GXColor color = temp;
@@ -247,13 +264,15 @@ void RPBowNPCBall::Draw(nw4r::math::MTX34* pViewMtx) {
             mModels[i].pRealModel->Entry();
         }
 
+        // Draw the reflection, mirrored at the floor
         nw4r::math::MTX34 reflectionMtx = ballMtx;
         reflectionMtx.m[1][0] *= -1.0f;
         reflectionMtx.m[1][1] *= -1.0f;
         reflectionMtx.m[1][2] *= -1.0f;
         reflectionMtx.m[1][3] *= -1.0f;
 
-        nw4r::g3d::ScnObj* pReflScnObj = mModels[i].pReflectionModel->GetScnObj();
+        nw4r::g3d::ScnObj* pReflScnObj =
+            mModels[i].pReflectionModel->GetScnObj();
         if (pReflScnObj != NULL) {
             pReflScnObj->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &reflectionMtx);
         }
@@ -261,16 +280,19 @@ void RPBowNPCBall::Draw(nw4r::math::MTX34* pViewMtx) {
         mModels[i].pReflectionModel->UpdateFrame();
         mModels[i].pReflectionModel->Calc();
 
-        nw4r::math::VEC3 reflPosFinal(reflectionMtx.m[0][3], reflectionMtx.m[1][3], reflectionMtx.m[2][3]);
+        nw4r::math::VEC3 reflPosFinal(reflectionMtx.m[0][3],
+                                      reflectionMtx.m[1][3],
+                                      reflectionMtx.m[2][3]);
 
-        if (fn_801C3490(pViewMtx, pConstants->mRepulsionThreshold, &reflPosFinal) != 0) {
+        if (fn_801C3490(pViewMtx, pConstants->mBallRadius, &reflPosFinal) !=
+            0) {
             mModels[i].pReflectionModel->Entry();
         }
     }
 }
 
 /**
- * @brief Unknown stub (vtable slot 0x14)
+ * @brief Does nothing. Draw moves the balls.
  */
 void RPBowNPCBall::Update() {
     ;

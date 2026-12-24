@@ -858,7 +858,7 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
             RPGrpModel* pReflection = RPGrpModel::Construct(
                 hBall, ballMirrorNames[color], 1, 0, 0x118);
             SetupReflection(pReflection);
-            pRack->initBallSlotResources(j, pReal, pReflection, color);
+            pRack->initBall(j, pReal, pReflection, color);
         }
     }
 

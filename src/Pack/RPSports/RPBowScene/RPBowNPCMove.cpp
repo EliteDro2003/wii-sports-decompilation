@@ -1,10 +1,7 @@
 #include <Pack/RPSports/RPBowScene/RPBowNPCMove.h>
 
-// TODO: The two seat tables below live in .bss outside this unit's split, so
-// they keep their lbl_ names.
-
-// Three seat positions for each of the six lanes
-nw4r::math::VEC3 lbl_804BD150[6][3] = {
+//! Seats of the three players of each lane
+nw4r::math::VEC3 gBowNpcSeatPos[6][3] = {
     {
         nw4r::math::VEC3(-11.8f, 0.0f, 53.0f),
         nw4r::math::VEC3(-15.0f, -1.0f, 63.0f),
@@ -37,8 +34,8 @@ nw4r::math::VEC3 lbl_804BD150[6][3] = {
     },
 };
 
-// One more position for each of the six lanes
-nw4r::math::VEC3 lbl_804BD228[6] = {
+//! Place at the ball return where the players of each lane take a ball
+nw4r::math::VEC3 gBowNpcBallReturnPos[6] = {
     nw4r::math::VEC3(-21.0f, 0.0f, 40.0f),
     nw4r::math::VEC3(12.0f, 0.0f, 40.0f),
     nw4r::math::VEC3(-29.0f, 0.0f, 40.0f),
@@ -47,39 +44,40 @@ nw4r::math::VEC3 lbl_804BD228[6] = {
     nw4r::math::VEC3(47.0f, 0.0f, 40.0f),
 };
 
-// Sideways offset from each lane to its ball return
-static const f32 sBallReturnOffsetX[6] = {-16.0f, 17.23f, -33.6f,
-                                          33.7f,  -49.89f, 51.29f};
+//! X of each lane (about the same as in RPBowLaneManager)
+static const f32 LANE_X[6] = {-16.0f, 17.23f,  -33.6f,
+                              33.7f,  -49.89f, 51.29f};
 
-// Frame at which each lane's NPC is ready to bowl
-f32 lbl_803CA898[6] = {125.0f, 124.0f, 130.0f, 131.0f, 131.0f, 131.0f};
+//! Frame of CalcWalkOutPos from which the player holds the ball, for each lane.
+//! The player stands at the ball return from frame 120 to 140.
+f32 gBowNpcTakeBallFrame[6] = {125.0f, 124.0f, 130.0f, 131.0f, 131.0f, 131.0f};
 
 /**
- * @brief Gets the NPC's seat, relative to its lane's ball return
+ * @brief Gets the player's seat, relative to the lane
  */
 inline nw4r::math::VEC3 RPBowNPCMove::getSeatPos() const {
-    return lbl_804BD150[laneIdx][npcIdx] -
-           nw4r::math::VEC3(sBallReturnOffsetX[laneIdx], 0.0f, 0.0f);
+    return gBowNpcSeatPos[laneIdx][npcIdx] -
+           nw4r::math::VEC3(LANE_X[laneIdx], 0.0f, 0.0f);
 }
 
 /**
- * @brief Gets the spot where the NPC waits, relative to its lane's ball return
+ * @brief Gets the place at the ball return, relative to the lane
  */
-inline nw4r::math::VEC3 RPBowNPCMove::getWaitPos() const {
-    return lbl_804BD228[laneIdx] -
-           nw4r::math::VEC3(sBallReturnOffsetX[laneIdx], 0.0f, 0.0f);
+inline nw4r::math::VEC3 RPBowNPCMove::getBallReturnPos() const {
+    return gBowNpcBallReturnPos[laneIdx] -
+           nw4r::math::VEC3(LANE_X[laneIdx], 0.0f, 0.0f);
 }
 
 /**
- * @brief Gets the center of the lane's three seats
+ * @brief Gets the center of the three seats of the lane, in the scene
  */
 nw4r::math::VEC3 RPBowNPCMove::calculateLaneSeatCenter() const {
-    return (lbl_804BD150[laneIdx][0] + lbl_804BD150[laneIdx][1] +
-            lbl_804BD150[laneIdx][2]) / 3.0f;
+    return (gBowNpcSeatPos[laneIdx][0] + gBowNpcSeatPos[laneIdx][1] +
+            gBowNpcSeatPos[laneIdx][2]) / 3.0f;
 }
 
 /**
- * @brief Stores which lane and NPC this state belongs to
+ * @brief Sets the lane and the player
  */
 void RPBowNPCMove::initNpcMovementState(int laneIdx, int npcIdx) {
     this->laneIdx = laneIdx;
@@ -87,22 +85,30 @@ void RPBowNPCMove::initNpcMovementState(int laneIdx, int npcIdx) {
 }
 
 /**
- * @brief Walks the NPC from its seat to its spot, waits, then walks it to the
- * front of the lane. pReady is set once the lane's start frame has passed, and
- * pRatio, if given, gets the progress of a 30-frame fade after the first walk.
+ * @brief Gets the position on the way to the first throw: from the seat to the
+ * ball return (frames 0 to 120), and after a stop to the approach area (frames
+ * 140 to 270)
+ *
+ * @param frame Frames since the player got up
+ * @param ballZ Z of the ball to take. If it is not positive, the player goes to
+ * the usual place.
+ * @param[out] pIsHoldingBall Whether the player has taken the ball
+ * @param[out] pRatio Goes from 0 to 1 in the 30 frames after the player has
+ * reached the ball return (may be NULL)
+ * @return Position in the scene
  */
-nw4r::math::VEC3 RPBowNPCMove::CalcWalkOutPos(f32 frame, f32 spotZ,
-                                                       bool* pReady,
-                                                       f32* pRatio) {
+nw4r::math::VEC3 RPBowNPCMove::CalcWalkOutPos(f32 frame, f32 ballZ,
+                                              bool* pIsHoldingBall,
+                                              f32* pRatio) {
     nw4r::math::VEC3 seat = getSeatPos();
-    nw4r::math::VEC3 spot = getWaitPos();
+    nw4r::math::VEC3 spot = getBallReturnPos();
     nw4r::math::VEC3 target(0.0f, 0.0f, 24.0f);
     nw4r::math::VEC3 pos;
 
     isMovementComplete = false;
 
-    if (spotZ > 0.0f) {
-        spot.z = spotZ;
+    if (ballZ > 0.0f) {
+        spot.z = ballZ;
     }
 
     if (frame < 120.0f) {
@@ -118,10 +124,10 @@ nw4r::math::VEC3 RPBowNPCMove::CalcWalkOutPos(f32 frame, f32 spotZ,
         isMovementComplete = true;
     }
 
-    if (frame < lbl_803CA898[laneIdx]) {
-        *pReady = false;
+    if (frame < gBowNpcTakeBallFrame[laneIdx]) {
+        *pIsHoldingBall = false;
     } else {
-        *pReady = true;
+        *pIsHoldingBall = true;
     }
 
     if (pRatio != NULL) {
@@ -134,64 +140,77 @@ nw4r::math::VEC3 RPBowNPCMove::CalcWalkOutPos(f32 frame, f32 spotZ,
         }
     }
 
-    pos.x += sBallReturnOffsetX[laneIdx];
+    pos.x += LANE_X[laneIdx];
     return pos;
 }
 
 /**
- * @brief Walks the NPC from where it started to its spot, waits, then walks
- * it to the front of the lane. Sets pSeated once the wait has ended.
+ * @brief Gets the position on the way to the second throw: from returnStartPos
+ * to the ball return (frames 0 to 120), and after a stop to the approach area
+ * (frames 130 to 250)
+ *
+ * @param frame Frames since the player started to walk
+ * @param ballZ Z of the ball to take. If it is not positive, the player goes to
+ * the usual place.
+ * @param[out] pIsHoldingBall Whether the player has taken the ball, from frame
+ * 130 on
+ * @return Position in the scene
  */
-nw4r::math::VEC3 RPBowNPCMove::CalcWalkPos(f32 frame, f32 seatZ,
-                                                    bool* pSeated) {
+nw4r::math::VEC3 RPBowNPCMove::CalcWalkPos(f32 frame, f32 ballZ,
+                                           bool* pIsHoldingBall) {
     nw4r::math::VEC3 start = returnStartPos;
-    nw4r::math::VEC3 seat = getWaitPos();
+    nw4r::math::VEC3 spot = getBallReturnPos();
     nw4r::math::VEC3 target(0.0f, 0.0f, 24.0f);
     nw4r::math::VEC3 pos;
 
     isMovementComplete = false;
 
-    if (seatZ > 0.0f) {
-        seat.z = seatZ;
+    if (ballZ > 0.0f) {
+        spot.z = ballZ;
     }
 
     if (frame < 120.0f) {
         f32 t = frame / 120.0f;
-        pos = start + (seat - start) * t;
+        pos = start + (spot - start) * t;
     } else if (frame < 130.0f) {
-        pos = seat;
+        pos = spot;
     } else if (frame < 250.0f) {
         f32 t = (frame - 130.0f) / 120.0f;
-        pos = (target - seat) * t + seat;
+        pos = (target - spot) * t + spot;
     } else {
         pos = target;
         isMovementComplete = true;
     }
 
     if (frame < 130.0f) {
-        *pSeated = false;
+        *pIsHoldingBall = false;
     } else {
-        *pSeated = true;
+        *pIsHoldingBall = true;
     }
 
-    pos.x += sBallReturnOffsetX[laneIdx];
+    pos.x += LANE_X[laneIdx];
     return pos;
 }
 
 /**
- * @brief Stores where the NPC starts walking back from the ball return
+ * @brief Sets the start of CalcReturnPos and CalcWalkPos
+ *
+ * @param pos Position in the scene
  */
 void RPBowNPCMove::setNpcReturnStartPos(nw4r::math::VEC3 pos) {
     returnStartPos = pos;
-    returnStartPos.x -= sBallReturnOffsetX[laneIdx];
+    returnStartPos.x -= LANE_X[laneIdx];
 }
 
 /**
- * @brief Moves the NPC from where it started back to its seat over three
- * seconds, and flags the move as complete when the time is up
+ * @brief Gets the position on the way from returnStartPos back to the seat, in
+ * 180 frames
+ *
+ * @param frame Frames since the player started to walk
+ * @return Position in the scene
  */
 nw4r::math::VEC3 RPBowNPCMove::CalcReturnPos(f32 frame) {
-    nw4r::math::VEC3 target(0.0f, 0.0f, 20.0f); // not used
+    nw4r::math::VEC3 target(0.0f, 0.0f, 20.0f); // Not used
     nw4r::math::VEC3 pos;
 
     f32 t = frame / 3.0f / 60.0f;
@@ -206,8 +225,11 @@ nw4r::math::VEC3 RPBowNPCMove::CalcReturnPos(f32 frame) {
     }
 
     pos = (pos - returnStartPos) * t + returnStartPos;
-    pos.x += sBallReturnOffsetX[laneIdx];
+    pos.x += LANE_X[laneIdx];
     return pos;
 }
 
+/**
+ * @brief Does nothing. RPBowNPCPlayer::Update calls it. The purpose is unknown.
+ */
 void RPBowNPCMove::fn_80346568() {}

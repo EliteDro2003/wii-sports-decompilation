@@ -4,6 +4,10 @@
 #include <Pack/RPSports/RPBowScene/RPBowObjManager.h>
 #include <Pack/RPUtility/RPUtlRandom.h>
 
+/**
+ * @brief Lanes for a random choice. A lane that is in the list more often is
+ * more likely.
+ */
 struct WeightedLanes {
     u8 data[15];
 };
@@ -11,66 +15,68 @@ struct WeightedLanes {
 extern const WeightedLanes sTargetLaneWeights;
 
 /**
- * @brief Initializes the manager context and its sub-managers
+ * @brief Creates the six lanes
  */
 void RPBowNPCManager::initialize() {
-    for (int i = 0; i < 6; i++) {
-        mpManagers[i] = new RPBowNPC();
-        mpManagers[i]->initAudioActors(i);
+    for (int i = 0; i < LANE_NUM; i++) {
+        mpLanes[i] = new RPBowNPC();
+        mpLanes[i]->initAudioActors(i);
     }
-    mIsEnabled = 0;
-}
-
-// Gets the ball return that NPC lane i shares
-static inline RPBowNPCBall* GetBallReturn(RPBowObjManager* pSceneObjectManager, int i) {
-    const int sBallReturnMapping[] = { 0, 1, 0, 3, 2, 3 };
-    return pSceneObjectManager->entities.ballReturns[sBallReturnMapping[i]];
+    mIsDebugPrint = 0;
 }
 
 /**
- * @brief Links NPC lanes to ball returns and balls
- *
- * @param pLaneManager Global lane manager instance
- * @param pSceneObjectManager Scene object manager instance
+ * @brief Gets the ball return of a lane. Lanes 0 and 2 share one, and lanes 3
+ * and 5.
  */
-void RPBowNPCManager::linkNpcLanes(RPBowLaneManager* pLaneManager, RPBowObjManager* pSceneObjectManager) {
-    for (int i = 0; i < 6; i++) {
-        mpManagers[i]->setup(
-            pLaneManager->pLanes[i + 1],
-            pSceneObjectManager->entities.npcs[i * 3 + 0],
-            pSceneObjectManager->entities.npcs[i * 3 + 1],
-            pSceneObjectManager->entities.npcs[i * 3 + 2],
-            i,
-            GetBallReturn(pSceneObjectManager, i),
-            pSceneObjectManager->entities.balls[i + 1]
-        );
-    }
+static inline RPBowNPCBall* GetBallReturn(RPBowObjManager* pObjManager, int i) {
+    const int BALL_RETURN[] = {0, 1, 0, 3, 2, 3};
+    return pObjManager->entities.ballReturns[BALL_RETURN[i]];
 }
 
 /**
- * @brief Sets the state flag for all NPC managers
+ * @brief Gives each lane its players, its ball return and its ball
  *
- * @param flag Status value applied to each NPC manager
+ * @param pLaneManager Lanes
+ * @param pObjManager Objects of the scene
  */
-void RPBowNPCManager::setNpcStateFlags(u8 flag) {
-    for (int i = 0; i < 6; i++) {
-        mpManagers[i]->setStateFlag(flag);
+void RPBowNPCManager::linkNpcLanes(RPBowLaneManager* pLaneManager,
+                                   RPBowObjManager* pObjManager) {
+    for (int i = 0; i < LANE_NUM; i++) {
+        mpLanes[i]->setup(pLaneManager->pLanes[i + 1],
+                          pObjManager->entities.npcs[i * 3 + 0],
+                          pObjManager->entities.npcs[i * 3 + 1],
+                          pObjManager->entities.npcs[i * 3 + 2], i,
+                          GetBallReturn(pObjManager, i),
+                          pObjManager->entities.balls[i + 1]);
     }
 }
 
 /**
- * @brief Updates the six NPC bowling lanes and starts a new NPC turn if permitted
+ * @brief Turns the sounds for the result of a throw off or on, on all six lanes
  *
- * @details Lanes closer to the player are heavily preferred when a new NPC is activated.
- * A maximum of 2 NPCs are allowed to be active at once. New NPCs have a 1-in-180 chance to start per frame.
+ * @param disabled Whether the lanes are silent
+ */
+void RPBowNPCManager::setResultSfxDisabled(u8 disabled) {
+    for (int i = 0; i < LANE_NUM; i++) {
+        mpLanes[i]->setResultSfxDisabled(disabled);
+    }
+}
+
+/**
+ * @brief Updates the six lanes, and sometimes starts a turn on one of them
+ *
+ * While less than two lanes are busy, there is a 1 in 180 chance in each frame
+ * to choose a lane, and the near lanes are more likely. Nothing starts if the
+ * chosen lane is busy.
  */
 void RPBowNPCManager::updateNpcs() {
     int activeCount = 0;
 
-    for (int i = 0; i < 6; i++) {
-        mpManagers[i]->update();
+    for (int i = 0; i < LANE_NUM; i++) {
+        mpLanes[i]->update();
 
-        if (mpManagers[i]->isLaneIdle() == 0) {
+        if (mpLanes[i]->isLaneIdle() == 0) {
             activeCount++;
         }
     }
@@ -88,24 +94,24 @@ void RPBowNPCManager::updateNpcs() {
     }
 
     if (targetLane != -1) {
-        if (mpManagers[targetLane]->isLaneIdle() != 0) {
-            mpManagers[targetLane]->activateNpcTurn();
+        if (mpLanes[targetLane]->isLaneIdle() != 0) {
+            mpLanes[targetLane]->activateNpcTurn();
         }
     }
 }
 
 /**
- * @brief Prints debug information for all NPC managers
+ * @brief Prints the state of every lane on the screen
  */
 void RPBowNPCManager::debugPrintStates() {
-    if (mIsEnabled != 0) {
-        for (int i = 0; i < 6; i++) {
-            mpManagers[i]->debugPrintNpcState();
+    if (mIsDebugPrint != 0) {
+        for (int i = 0; i < LANE_NUM; i++) {
+            mpLanes[i]->debugPrintNpcState();
         }
     }
 }
 
-// Lane choices for a new NPC turn, weighted toward the player
+//! Lanes for a new turn. The first ones are the nearest.
 extern const WeightedLanes sTargetLaneWeights = {{
     0x00, 0x00, 0x00, 0x00, 0x00,
     0x01, 0x01, 0x01, 0x01, 0x02,
