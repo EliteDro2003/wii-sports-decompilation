@@ -5,24 +5,13 @@
 namespace nw4r {
 namespace ef {
 
-// Not matching: the original keeps the random seed of "dist" in a register
-// across the square root and uses it again for "angle", ours loads it again.
-// Tried: all spellings of the square root, a conditional expression, a helper
-// function, a reference to the random generator, and the order of the terms.
-// Also a random call in each branch, a pointer to the generator and sqrt with
-// throw(), and switch, goto and loop forms. ef_point does load the seed again
-// after its sqrt. Without the call our seed stays in a register too.
-// Also tried: 1152 combinations of the first draw, the square root, the branch
-// and the second draw, 32 forms of RandFloat and MixRandomSeed in ef_random.h,
-// and the other compilers that accept our source. None of them matches.
-// Every instruction matches, here and in EmissionSub of ef_cylinder.cpp, when
-// the seed is copied to a local after "dist" and put back before the draw for
-// "angle":
-//     Random random = pEmitter->mRandom;
-//     ...
-//     pEmitter->mRandom = random;
-// Those lines do nothing, so they are not used. The original seems to have some
-// local copy of the seed here.
+static inline f32 SeedToFloat(u32 seed) {
+    return static_cast<f32>(seed >> 16) / 0x10000;
+}
+
+// The original keeps the random seed of "dist" in a register across the square
+// root and uses it again for "angle". A second RandFloat call loads it again,
+// so the second draw is written out with a local seed, as in doldecomp/forecast.
 void EmitterFormDisc::Emission(Emitter* pEmitter, ParticleManager* pManager,
                                int count, u32 flags, f32* pParams, u16 life,
                                f32 lifeRnd, const math::MTX34* pSpace) {
@@ -73,6 +62,7 @@ void EmitterFormDisc::Emission(Emitter* pEmitter, ParticleManager* pManager,
         math::VEC3 vel;
 
         f32 dist = pEmitter->mRandom.RandFloat();
+        u32 seed = pEmitter->mRandom.GetSeed();
         f32 inner = pParams[1] / 100.0f;
 
         if (flags & EmitterDesc::EMIT_FLAG_24) {
@@ -83,7 +73,9 @@ void EmitterFormDisc::Emission(Emitter* pEmitter, ParticleManager* pManager,
         }
 
         if (!(flags & EmitterDesc::EMIT_FLAG_17)) {
-            angle = (pParams[3] - pParams[2]) * pEmitter->mRandom.RandFloat();
+            seed = seed * 0x343FD + 0x269EC3;
+            pEmitter->mRandom.Srand(seed);
+            angle = (pParams[3] - pParams[2]) * SeedToFloat(seed);
         }
 
         f32 sa = std::sinf(angleOffset + angle);

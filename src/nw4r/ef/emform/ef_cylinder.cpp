@@ -5,13 +5,13 @@
 namespace nw4r {
 namespace ef {
 
-// Not matching: the original keeps the random seed of "dist" in a register
-// across the square root and uses it again for "angle", ours loads it again.
-// Tried: all spellings of the square root, a conditional expression, a helper
-// function, a reference to the random generator, and the order of the terms.
-// Also a random call in each branch, a pointer to the generator and sqrt with
-// throw(). ef_point does load the seed again after its sqrt. See ef_disc.cpp for
-// more tries and for a form that matches both functions.
+static inline f32 SeedToFloat(u32 seed) {
+    return static_cast<f32>(seed >> 16) / 0x10000;
+}
+
+// The original keeps the random seed of "dist" in a register across the square
+// root and uses it again for "angle". A second RandFloat call loads it again,
+// so the second draw is written out with a local seed, as in doldecomp/forecast.
 void EmitterFormCylinder::EmissionSub(
     Emitter* pEmitter, ParticleManager* pManager, int count, u32 flags,
     f32* pParams, u16 life, f32 lifeRnd, const math::MTX34* pSpace, f32 sizeX,
@@ -22,6 +22,7 @@ void EmitterFormCylinder::EmissionSub(
         math::VEC3 vel;
 
         f32 dist = pEmitter->mRandom.RandFloat();
+        u32 seed = pEmitter->mRandom.GetSeed();
         f32 inner = pParams[1] / 100.0f;
 
         if (flags & EmitterDesc::EMIT_FLAG_24) {
@@ -31,7 +32,9 @@ void EmitterFormCylinder::EmissionSub(
         }
 
         if (!(flags & EmitterDesc::EMIT_FLAG_17)) {
-            angle = (pParams[3] - pParams[2]) * pEmitter->mRandom.RandFloat();
+            seed = seed * 0x343FD + 0x269EC3;
+            pEmitter->mRandom.Srand(seed);
+            angle = (pParams[3] - pParams[2]) * SeedToFloat(seed);
         }
 
         f32 sa = std::sinf(angleOffset + angle);
