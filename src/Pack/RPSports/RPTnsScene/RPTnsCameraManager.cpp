@@ -15,20 +15,25 @@
 
 RPTnsCameraManager::~RPTnsCameraManager() {}
 
+/**
+ * @brief Creates the cameras
+ *
+ * @param id View (0-1)
+ */
 RPTnsCameraManager::RPTnsCameraManager(int id) : mId(id), mpView(NULL) {
     mpCamera = new RPGrpCamera();
     mpCamera->SetCameraType(RPGrpCamera::ECameraType_Direct);
 
-    mpCameras[0] = mpCameraNormal = new RPTnsCameraNormal();
-    mpCameras[1] = mpCameraSelect = new RPTnsCameraSelect();
-    mpCameras[2] = mpCameraPlace = new RPTnsCameraPlace();
-    mpCameras[3] = mpCameraReplay = new RPTnsCameraReplay();
-    mpCameras[4] = mpCameraIntro = new RPTnsCameraIntro();
-    mpCameras[5] = mpCameraResult = new RPTnsCameraResult();
-    mpCameras[6] = mpCameraDemo = new RPTnsCameraDemo();
-    mpCameras[7] = mpCameraGameSet = new RPTnsCameraGameSet();
+    mpCameras[ECamera_Normal] = mpCameraNormal = new RPTnsCameraNormal();
+    mpCameras[ECamera_Select] = mpCameraSelect = new RPTnsCameraSelect();
+    mpCameras[ECamera_Place] = mpCameraPlace = new RPTnsCameraPlace();
+    mpCameras[ECamera_Replay] = mpCameraReplay = new RPTnsCameraReplay();
+    mpCameras[ECamera_Intro] = mpCameraIntro = new RPTnsCameraIntro();
+    mpCameras[ECamera_Result] = mpCameraResult = new RPTnsCameraResult();
+    mpCameras[ECamera_Demo] = mpCameraDemo = new RPTnsCameraDemo();
+    mpCameras[ECamera_GameSet] = mpCameraGameSet = new RPTnsCameraGameSet();
 
-    mCurrentId = 0;
+    mCurrentId = ECamera_Normal;
     mpCurrent = mpCameras[mCurrentId];
 
     RPTnsCameraBase** ppCamera = &mpCameras[cCameraNum - 1];
@@ -39,20 +44,26 @@ RPTnsCameraManager::RPTnsCameraManager(int id) : mId(id), mpView(NULL) {
     mpViewClipper = new RPUtlViewClipper();
 }
 
+/**
+ * @brief Resets every camera and goes back to ECamera_Normal
+ */
 void RPTnsCameraManager::Reset() {
     RPTnsCameraBase** ppCamera = &mpCameras[cCameraNum - 1];
     do {
         (*ppCamera)->Reset();
     } while (--ppCamera >= mpCameras);
 
-    mCurrentId = 0;
+    mCurrentId = ECamera_Normal;
     mpCurrent = mpCameras[mCurrentId];
-    mNextId = 0;
-    unk40 = 0.0f;
-    unk48 = 0.0f;
-    unk44 = 0.0f;
+    mNextId = ECamera_Normal;
+    mSlideOffset = 0.0f;
+    mSlideSpeed = 0.0f;
+    mSlideTarget = 0.0f;
 }
 
+/**
+ * @brief Changes the camera if ChangeCamera asked for it, and updates it
+ */
 void RPTnsCameraManager::Calc() {
     if (mNextId >= 0) {
         mCurrentId = mNextId;
@@ -66,6 +77,9 @@ void RPTnsCameraManager::Calc() {
     mpCurrent->Calc();
 }
 
+/**
+ * @brief Updates the view, after the players and the ball have moved
+ */
 void RPTnsCameraManager::CalcView() {
     RPUtlDir dir;
     nw4r::math::MTX34 mtx;
@@ -74,6 +88,7 @@ void RPTnsCameraManager::CalcView() {
     f32 yaw;
     f32 fovy;
 
+    // The result of GetAngles is never used
     mpCurrent->CalcView();
     mpCurrent->GetAngles(&pitch, &yaw);
     mpCurrent->GetView(&pos, &dir, &fovy);
@@ -85,28 +100,32 @@ void RPTnsCameraManager::CalcView() {
     mpView->GetScreen()->SetFovy(fovy);
     mpView->GetScreen()->SetNearZ(mpCurrent->mNear);
 
-    // Slide in from the side of the screen
-    if (0.0f != unk44) {
-        unk48 -= 0.5f;
-        unk44 += unk48;
-        if (unk44 < 0.0f) {
-            unk44 = 0.0f;
+    // Continue the slide
+    if (0.0f != mSlideTarget) {
+        mSlideSpeed -= 0.5f;
+        mSlideTarget += mSlideSpeed;
+        if (mSlideTarget < 0.0f) {
+            mSlideTarget = 0.0f;
         }
     }
-    unk40 += 0.1f * (unk44 - unk40);
+    mSlideOffset += 0.1f * (mSlideTarget - mSlideOffset);
 
+    // The speed keeps its value at the end of a slide. From then on, the offset
+    // of the camera is not used until the next Reset.
     RPGrpScreen* pScreen = mpView->GetScreen();
-    if (0.0f != unk48) {
+    if (0.0f != mSlideSpeed) {
         if (mId == 0) {
-            pScreen->SetOffsetX(-unk40);
+            pScreen->SetOffsetX(-mSlideOffset);
         } else {
-            pScreen->SetOffsetX(unk40);
+            pScreen->SetOffsetX(mSlideOffset);
         }
     } else {
-        pScreen->SetOffsetX(-mpCurrent->unk5C);
+        pScreen->SetOffsetX(-mpCurrent->mScreenOffsetX);
     }
 
-    f32 rate = unk40 / (0.25f * EGG::Screen::GetSizeXMax());
+    // Edges of the view for IsVisible. At the start of a slide, the picture of
+    // the camera is twice as wide as the view, which shows its outer half.
+    f32 rate = mSlideOffset / (0.25f * EGG::Screen::GetSizeXMax());
     f32 left;
     f32 right;
     if (mId == 0) {
@@ -122,6 +141,14 @@ void RPTnsCameraManager::CalcView() {
                               pScreen->GetFarZ(), left, right, 1.0f, 1.0f);
 }
 
+/**
+ * @brief Picks another camera for the next Calc
+ *
+ * @param id Camera, see ECamera
+ * @param checkSame Whether to do nothing if the camera is current already.
+ * Otherwise the camera starts again
+ * @return Whether the camera changes
+ */
 bool RPTnsCameraManager::ChangeCamera(int id, BOOL checkSame) {
     if (checkSame && id == mCurrentId) {
         return false;
@@ -131,13 +158,24 @@ bool RPTnsCameraManager::ChangeCamera(int id, BOOL checkSame) {
     return true;
 }
 
+/**
+ * @brief Starts to slide the picture to its place in a split screen
+ * @details The picture starts a quarter of the screen off center. This way both
+ * views together show the same picture as before the split.
+ */
 void RPTnsCameraManager::StartSlide() {
     f32 offset = 0.25f * EGG::Screen::GetSizeXMax();
-    unk48 = 0.0f;
-    unk44 = offset;
-    unk40 = offset;
+    mSlideSpeed = 0.0f;
+    mSlideTarget = offset;
+    mSlideOffset = offset;
 }
 
+/**
+ * @brief Tests whether a sphere is completely or partly in the view
+ *
+ * @param pPos Center of the sphere, in world space
+ * @param radius Radius of the sphere
+ */
 bool RPTnsCameraManager::IsVisible(const nw4r::math::VEC3* pPos,
                                    f32 radius) {
     nw4r::math::MTX34 mtx;

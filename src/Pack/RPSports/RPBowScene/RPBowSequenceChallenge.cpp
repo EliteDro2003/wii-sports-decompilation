@@ -27,7 +27,7 @@
 // NOTE: No official symbols exist for this unit. Names are guesses.
 // The functions are written in reverse address order (-inline deferred).
 
-extern "C" void fn_803415A4(void* pLane);
+extern "C" void RPBowLaneChallengeDebugDraw(void* pLane);
 extern "C" void fn_80320EF8(void* pLaneData);
 extern "C" void RPBowDirectorDrawDebug(void* pGameMode);
 extern "C" void fn_80320EFC(void* pLaneData);
@@ -158,9 +158,9 @@ extern "C" int RPBowRemoteGetChannelFlag(RPBowSequenceControllers* pController);
 extern "C" nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle);
 extern "C" void RPBowCameraUpdate(RPBowCamera* pCam);
 extern "C" void fn_80315990(u8 paused);
-extern "C" void fn_80342D00(void* pLane);
+extern "C" void RPBowLaneChallengeUpdate(void* pLane);
 extern "C" void RPBowDirectorUpdate(RPBowSequenceUi* pUi);
-extern "C" nw4r::math::MTX34 fn_803415D8(RPBowLane* pLane, PhysicsBody* pBody);
+extern "C" nw4r::math::MTX34 RPBowLaneChallengeStepPin(RPBowLane* pLane, PhysicsBody* pBody);
 extern "C" void fn_80342E9C(RPBowSequenceChallenge* pScene);
 extern "C" void fn_803433E4(RPBowSequenceChallenge* pScene);
 extern "C" void fn_80343F84(RPBowSequenceChallenge* pScene);
@@ -177,7 +177,7 @@ extern "C" void RPBowDirectorSetChallengeScore(void* pGameMode, void* pModeVal,
 extern "C" void fn_803231A4(void* pOwner, void* pController, void* pHolder,
                             void* pLane, void* pData, u8 flag, f32 value);
 
-PinStatus fn_80324994(RPBowLane* pLaneContext);
+PinStatus RPBowLaneGetStandingPins(RPBowLane* pLaneContext);
 extern "C" void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg);
 extern "C" void fn_8034588C(RPBowSequenceChallenge* pScene);
 
@@ -314,7 +314,7 @@ void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
     flag1C7ED = 0;
     pObjMgr->setAlternateMode(0);
     pObjMgr->bDrawPropsActive = 1;
-    pLane->field_0x2074 = this->special ? -5.0f : -9999.0f;
+    pLane->replaySaveZ = this->special ? -5.0f : -9999.0f;
     value1C7F4 = 0.0f;
     value1C7F0 = 0.0f;
     value1C7F8 = -1;
@@ -341,7 +341,7 @@ void fn_80345D88(RPBowSequenceChallenge* pScene, u8 pos) {
         pScene->pObstacleMgr->updateObstacleCollisionBounds();
 
         PinStatus pins = UpdatePinHitState(pScene->pObstacleMgr, lane, pos);
-        pScene->pLane->fn_80327330(&pins);
+        pScene->pLane->SetPins(&pins);
 
         pScene->snapshots[lane].pinCount = 0;
         for (int i = 0; i < 10; i++) {
@@ -467,7 +467,7 @@ BOOL RPBowSequenceChallenge::Update() {
 
     pHolder->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
     pModeOwner->ballSize = gBowlingPhysicsData.field_1C;
-    this->pLane->laneStateTarget = RPBowRemoteGetChannelFlag(pControllers);
+    this->pLane->remoteFlag = RPBowRemoteGetChannelFlag(pControllers);
     this->pUi->remote = RPBowRemoteGetChannelFlag(pControllers);
 
     BOOL active = FALSE;
@@ -587,12 +587,12 @@ BOOL RPBowSequenceChallenge::Update() {
     }
 
     if (!flag1C7ED) {
-        fn_80342D00(this->pLane);
+        RPBowLaneChallengeUpdate(this->pLane);
     }
 
     if (value1C7F8 >= 0) {
         for (int i = 0; i < snapshots[value1C7F8].pinCount; i++) {
-            nw4r::math::MTX34 mtx = fn_803415D8(
+            nw4r::math::MTX34 mtx = RPBowLaneChallengeStepPin(
                 this->pLane,
                 &snapshots[value1C7F8].pinBodies[i]);
             snapshots[value1C7F8].pinMtx[i] = mtx;
@@ -642,7 +642,7 @@ BOOL RPBowSequenceChallenge::Update() {
                     GetPinMtx(pLane, i, count, &mtx);
                 u32 near = IsThrowView(pCamTransform);
                 pModel->calculatePinTransforms(
-                    pinNo, this->pLane->VF_0x14(), pView, pMtx,
+                    pinNo, this->pLane->GetPinCenterHeight(), pView, pMtx,
                     reinterpret_cast<nw4r::math::MTX34*>(near));
                 if (++pinNo == 10) {
                     pinNo = 0;
@@ -698,7 +698,7 @@ BOOL RPBowSequenceChallenge::Update() {
                         savedPinMtx = snapshots[lane].pinMtx[i];
                         savedPinMtx._03 += offsets[lane + 16];
                         pModel->calculatePinTransforms(
-                            pinNo, this->pLane->VF_0x14(), pView, &savedPinMtx, NULL);
+                            pinNo, this->pLane->GetPinCenterHeight(), pView, &savedPinMtx, NULL);
                         if (++pinNo == 10) {
                             pinNo = 0;
                             modelNo++;
@@ -750,7 +750,7 @@ void RPBowSequenceChallenge::DebugAction(u32 state, int action) {
 
     if (state == 1 && action == 6) {
         pObjMgr->updateAllEntities();
-        fn_803415A4(pLane);
+        RPBowLaneChallengeDebugDraw(pLane);
         if (mode == 2) {
             fn_80320EF8(pModeOwner);
         }
@@ -823,11 +823,11 @@ void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg) {
     pScene->pLane->mStage = status;
 
     PinStatus pins = UpdatePinHitState(pScene->pObstacleMgr, status, pos);
-    pScene->pLane->fn_80327330(&pins);
+    pScene->pLane->SetPins(&pins);
     pScene->pLane->resetPinSetterState(0);
     RPBowLane* pLane = pScene->pLane;
-    pLane->field_1EC4 = 0;
-    pLane->field_1EC0 = 0;
+    pLane->replayCount = 0;
+    pLane->replaySlot = 0;
 
     pScene->pStatus->SetPins(UpdatePinHitState(pScene->pObstacleMgr, status, pos));
 
@@ -1053,7 +1053,7 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
         }
     }
 
-    if (pScene->pLane->throwContext.pad_0xE0[0x18]) {
+    if (pScene->pLane->throwContext.isBallReturned) {
         pScene->pModeVal->SetPauseEnable(TRUE);
         pScene->mode = 3;
         pScene->step = -1;
@@ -1102,13 +1102,13 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
     }
 
     if (!pScene->streamStopped &&
-        (pScene->pLane->throwContext.pad_0xE0[0x19] ||
-         pScene->pLane->throwContext.flag_0xA9)) {
+        (pScene->pLane->throwContext.isPinHit ||
+         pScene->pLane->throwContext.isBackWallSoundPlayed)) {
         RPSndAudioMgr::GetInstance()->stopStream(5);
         pScene->streamStopped = 1;
     }
 
-    if (pScene->pLane->fn_80324B10()) {
+    if (pScene->pLane->IsThrowOver()) {
         pScene->pModeVal->SetPauseEnable(TRUE);
         if (!pScene->streamStopped) {
             RPSndAudioMgr::GetInstance()->stopStream(5);
@@ -1127,7 +1127,7 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
         pScene->mode = 4;
         pScene->step = -1;
 
-        pScene->pStatus->RecordThrow(fn_80324994(pScene->pLane));
+        pScene->pStatus->RecordThrow(RPBowLaneGetStandingPins(pScene->pLane));
         if (!pScene->keepPose) {
             fn_8034588C(pScene);
         }
@@ -1135,9 +1135,9 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
 }
 
 static inline void ResetThrow(RPBowLane* pLane) {
-    pLane->throwContext.pad_0xAC[0] = 1;
-    pLane->throwContext.field_0x58 = 0;
-    pLane->throwContext.field_0x104 = 0;
+    pLane->throwContext.isReplayRequested = 1;
+    pLane->throwContext.isOver = 0;
+    pLane->throwContext.switchSteps = 0;
 }
 
 static inline nw4r::math::VEC3 GetBallPos(const RPBowLane* pLane) {
@@ -1176,7 +1176,7 @@ void fn_80342E9C(RPBowSequenceChallenge* pScene) {
                     SetCamState(pScene->pCamTransform, 16);
                 }
                 ResetThrow(pScene->pLane);
-            } else if (pScene->pLane->throwContext.pad_0xE0[0x19]) {
+            } else if (pScene->pLane->throwContext.isPinHit) {
                 pScene->pUi->SetClearHint(true);
             }
         } else if (pScene->step == 0) {
@@ -1189,14 +1189,14 @@ void fn_80342E9C(RPBowSequenceChallenge* pScene) {
             pScene->pUi->SetMissHint(true);
         }
 
-        if (pScene->pLane->fn_80324B10() && pScene->step > 120) {
+        if (pScene->pLane->IsThrowOver() && pScene->step > 120) {
             done = TRUE;
         }
 
         nw4r::math::VEC3 ballPos = GetBallPos(pScene->pLane);
         int blocked = pScene->pObstacleMgr->checkObstacleCollision(
             pScene->pStatus->current, &ballPos);
-        pScene->pLane->throwContext.pad_0xD0[0] = blocked;
+        pScene->pLane->throwContext.isSlowMotion = blocked;
 
         if (pScene->wasBlocked && !blocked && pScene->pStatus->flagAF) {
             nw4r::math::VEC3 passPos = GetBallPos(pScene->pLane);
@@ -1207,7 +1207,7 @@ void fn_80342E9C(RPBowSequenceChallenge* pScene) {
         }
 
         if (!pScene->wasBlocked && blocked) {
-            static_cast<RPBowLaneSound*>(pScene->pLane->unkPtr_0x1C)->VF_0x60(0, 0);
+            static_cast<RPBowLaneSound*>(pScene->pLane->pSoundObject)->VF_0x60(0, 0);
         }
         pScene->wasBlocked = blocked;
     }

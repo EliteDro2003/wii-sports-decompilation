@@ -4,6 +4,10 @@ static const nw4r::math::VEC3 sPos(8.0f, 380.0f, 0.0f);
 
 RPTnsCameraSelect::RPTnsCameraSelect() {}
 
+/**
+ * @brief Sets the view. The court lies on its side: the left of the screen is
+ * positive Z
+ */
 void RPTnsCameraSelect::OnReset() {
     mPos = sPos;
 

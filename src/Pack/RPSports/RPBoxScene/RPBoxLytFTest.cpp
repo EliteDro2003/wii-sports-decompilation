@@ -8,7 +8,7 @@
 
 // NOTE: The names of the static variables are guesses.
 
-extern "C" RPGrpScreen* fn_801CEFC4();
+extern "C" RPGrpScreen* RPSportsLytBwgGlfScorecardGetScreen();
 
 //! Colour of the shadow behind the trainer
 static const GXColor SHADOW_COLOR = {0, 0, 0, 100};
@@ -256,10 +256,11 @@ void RPBoxLytFTest::Draw() {
     mpLayout->draw();
 
     if (mpIcon != NULL) {
-        RPSysLayout::drawKokeshiIcon(fn_801CEFC4(), mppPanes[cPane_Trainer1],
-                                     mpIcon, SHADOW_COLOR);
-        RPSysLayout::drawKokeshiIcon(fn_801CEFC4(), mppPanes[cPane_Trainer0],
-                                     mpIcon);
+        RPSysLayout::drawKokeshiIcon(RPSportsLytBwgGlfScorecardGetScreen(),
+                                     mppPanes[cPane_Trainer1], mpIcon,
+                                     SHADOW_COLOR);
+        RPSysLayout::drawKokeshiIcon(RPSportsLytBwgGlfScorecardGetScreen(),
+                                     mppPanes[cPane_Trainer0], mpIcon);
     }
 }
 

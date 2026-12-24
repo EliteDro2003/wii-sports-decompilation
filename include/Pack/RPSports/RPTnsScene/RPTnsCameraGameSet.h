@@ -11,11 +11,22 @@
 // guesses.
 
 /**
- * @brief Fixed camera for the end of a game
+ * @brief Fixed camera that shows a team at the end of a match
+ *
+ * @details RPTnsSequenceVs::GameSet picks the pose for the winners or the
+ * losers, and the end of the court. OnEnter applies both.
  */
 class RPTnsCameraGameSet : public RPTnsCameraBase {
 public:
-    enum { cPoseNum = 2 };
+    /**
+     * @brief Fixed poses
+     */
+    enum EPose {
+        EPose_Win,  //!< Looks up at the winners
+        EPose_Lose, //!< Looks down at the losers
+
+        cPoseNum
+    };
 
 public:
     RPTnsCameraGameSet();
@@ -24,14 +35,11 @@ public:
     virtual void OnEnter();    // at 0x14
     virtual void OnCalcView(); // at 0x1C
 
-    /**
-     * @brief Picks one of the fixed poses
-     */
     void SetPose(int pose);
 
 public:
-    int mPose;        // at 0x60
-    BOOL mIsMirrored; // at 0x64, shows the other end of the court
+    int mPose;        // at 0x60, see EPose
+    BOOL mIsMirrored; // at 0x64, shows the far end of the court
 };
 
 //! @}

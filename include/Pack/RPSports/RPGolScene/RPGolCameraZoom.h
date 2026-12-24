@@ -14,7 +14,10 @@ class RPGolViewClipper;
 // guesses.
 
 /**
- * @brief Camera that turns towards the flying ball and zooms in
+ * @brief Camera that watches the ball from the place of the shot
+ * @details It takes over from RPGolCameraShot when the ball is far away. It
+ * sinks a little, turns to the ball and zooms in. RPGolCameraManager can then
+ * change to RPGolCameraPlace, before or after the ball lands.
  */
 class RPGolCameraZoom : public RPGolCameraBase {
 public:
@@ -26,11 +29,11 @@ public:
     virtual void Calc();                                    // at 0x1C
 
 private:
-    f32 mTurnRate;                   // at 0x48
-    f32 mHeight;                     // at 0x4C
-    f32 mEndHeight;                  // at 0x50
-    f32 mHeightSpeed;                // at 0x54
-    RPGolVec3 mTarget;               // at 0x58
+    f32 mTurnRate;                   // at 0x48, how fast it turns, grows
+    f32 mHeight;                     // at 0x4C, Y position to move to
+    f32 mEndHeight;                  // at 0x50, last value of mHeight
+    f32 mHeightSpeed;                // at 0x54, units per frame
+    RPGolVec3 mTarget;               // at 0x58, point to look at
     RPGolViewClipper* mpViewClipper; // at 0x64
 };
 

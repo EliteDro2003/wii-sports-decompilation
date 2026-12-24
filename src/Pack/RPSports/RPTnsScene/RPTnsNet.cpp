@@ -86,7 +86,7 @@ void RPTnsNet::CollideBall(RPTnsBall* pBall, int isReal) {
     nw4r::math::VEC3 pos = pBall->mPos;
     pos.x -= mPosX;
 
-    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mRadius;
+    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mSize.radius;
     nw4r::math::VEC3 normal;
     f32 depth;
 

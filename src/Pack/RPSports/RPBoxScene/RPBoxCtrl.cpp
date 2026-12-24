@@ -90,8 +90,8 @@ void RPBoxCtrl::Start() {
 
 int RPBoxCtrl::GetPlayer() {
     if (mMode == EMode_Player) {
-        if (!(mpBoxer->mModeFlags & RPBoxBoxer::EFlag_5)) {
-            return mpBoxer->unk18;
+        if (!(mpBoxer->mModeFlags & RPBoxBoxer::EFlag_Training)) {
+            return mpBoxer->mSlot;
         }
         return RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     }
@@ -115,7 +115,7 @@ void RPBoxCtrl::CalcLean() {
     nw4r::math::VEC3Len(&diff);
 
     if (nw4r::math::FAbs(mAccLens[0] - mAccLens[1]) <= 0.7f) {
-        f32 rate = mpBoxer->unk3CC;
+        f32 rate = mpBoxer->mPunchProgress;
         if (rate == 0.0f) {
             mWaitFrame = 2;
         }
@@ -246,7 +246,7 @@ void RPBoxCtrl::CalcPlayer() {
             mInputs[i].tilt = up;
         } else {
             mInputs[i].tilt = mLastInputs[i].tilt;
-            mInputs[i].flags |= RPBoxArmInput::EFlag_8;
+            mInputs[i].flags |= RPBoxArmInput::EFlag_OldTilt;
         }
 
         mAccs[i] = accs[i];
@@ -264,7 +264,7 @@ void RPBoxCtrl::CalcPlayer() {
         for (int i = 0; i < HAND_MAX; i++) {
             if (mpAccAnalyzers[i]->mPunch != RPBoxAccAnalyzer::EPunch_None) {
                 mInputs[i].power = mpAccAnalyzers[i]->mPower;
-                mInputs[i].unk10 = mpAccAnalyzers[i]->mPunch;
+                mInputs[i].punchKind = mpAccAnalyzers[i]->mPunch;
                 mInputs[i].flags |= RPBoxArmInput::EFlag_Punch;
 
                 if (mpAccAnalyzers[i]->mPunch == RPBoxAccAnalyzer::EPunch_1) {
@@ -320,7 +320,7 @@ void RPBoxCtrl::CalcRumble() {
 
         for (int i = 0; i < HAND_MAX; i++) {
             RPBoxArm* pArm = mpBoxer->GetSideArm(i);
-            if (pArm->mFlags2 & RPBoxArm::EFlag2_6) {
+            if (pArm->mFlags2 & RPBoxArm::EFlag2_Contact) {
                 int result = pArm->mPunch.mResult;
                 if (result == RPBoxPunch::EResult_Glove ||
                     result == RPBoxPunch::EResult_8) {
@@ -372,7 +372,7 @@ void RPBoxCtrl::Calc() {
         mInputs[i].tilt.z = 0.0f;
         mInputs[i].flags = 0;
         mInputs[i].power = 0.0f;
-        mInputs[i].unk10 = 0;
+        mInputs[i].punchKind = 0;
     }
 
     switch (mMode) {
@@ -429,7 +429,7 @@ void RPBoxCtrl::Reset() {
         mInputs[i].tilt.z = 0.0f;
         mInputs[i].flags = 0;
         mInputs[i].power = 0.0f;
-        mInputs[i].unk10 = 0;
+        mInputs[i].punchKind = 0;
         mLastInputs[i] = mInputs[i];
 
         mAccs[i].x = 0.0f;

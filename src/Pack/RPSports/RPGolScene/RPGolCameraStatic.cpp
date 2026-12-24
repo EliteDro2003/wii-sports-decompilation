@@ -2,6 +2,10 @@
 
 RPGolCameraStatic::~RPGolCameraStatic() {}
 
+/**
+ * @brief Sets the view once
+ * @details RPGolCameraManager does not call Calc or Apply for this camera.
+ */
 RPGolCameraStatic::RPGolCameraStatic() {
     mType = EType_Static;
 

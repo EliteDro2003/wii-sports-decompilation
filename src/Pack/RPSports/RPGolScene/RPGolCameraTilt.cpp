@@ -20,6 +20,11 @@ RPGolCameraTilt::RPGolCameraTilt() {
     mType = EType_Tilt;
 }
 
+/**
+ * @brief Sets the view, and moves the picture inside its window
+ * @details The camera looks down at 28 degrees, at a point that is 120 units
+ * away and 30 units above the origin.
+ */
 void RPGolCameraTilt::Reset() {
     RPGolDrawManager::GetInstance()->GetSmallScreen()->SetOffsetY(-40.0f);
 
