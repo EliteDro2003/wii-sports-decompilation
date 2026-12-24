@@ -3,7 +3,29 @@
 
 Usage:
   python tools/mwcc_trace.py <unit> --list
-  python tools/mwcc_trace.py <unit> <function> [--nth N] [--src FILE]
+  python tools/mwcc_trace.py <unit> <function> [--nth N] [--src FILE] [--class gpr|fpr|all]
+                             [--pcode] [--json FILE]
+
+<function> is the plain name (Calc), the qualified name (RPBoxBoxer::BlendMgr::Calc)
+or the mangled name (Calc__Q210RPBoxBoxer8BlendMgrFv; only its name and classes
+are used, so overloads still need --nth). --list prints what the unit holds.
+
+For each colouring pass of each register class it prints one line per virtual
+register, in the order the allocator coloured them:
+  #      position in the colouring order (1 is coloured first)
+  lvl    the simplify sweep that removed the node (the last sweep is coloured first)
+  vreg   the virtual register number
+  ->     the physical register it got
+  cost   the spill cost
+  deg    the number of registers it interferes with
+  flags  "pick": removed by lowest cost/degree because no node had a degree
+         below the number of registers; "SPILL": got no register in this pass
+  value  the variable's name, or for a temporary the instruction that first sets it
+  then the neighbours: physical registers it may not take, and virtual registers
+  ("~" marks one that was merged into another by a register copy).
+A class is allocated again after spill code was added, so a function may show
+several passes of one class; the last one is what reaches the object.
+--pcode also prints the instructions before colouring, with virtual registers.
 
 The unit is compiled once with its own build command, without the compile
 cache and without sjiswrap, and with the output in a temporary folder. The
@@ -22,6 +44,7 @@ Windows only. Needs no extra packages.
 
 import argparse
 import ctypes
+import json
 import msvcrt
 import os
 import re
@@ -40,9 +63,59 @@ TIMEOUT = 120.0
 
 # mwcceppc.exe, GC/3.0a5.2 (build 60831). See the note on their origin above.
 COLORINSTRUCTIONS = 0x596DF0  # void colorinstructions(Object *proc): the function is at [esp+4]
+COLORGRAPH_RET = 0x59728D     # the ret of colorgraph(IGNode *stack_top): eax 1 coloured, 0 spilled
+SIMPLIFY_COST_PICK = 0x597551  # in simplifygraph: edi is the node picked by lowest cost/degree
+# To check that the program is this compiler build before it is touched.
+ENTRY_BYTES = {COLORINSTRUCTIONS: bytes.fromhex("5383ec08"), COLORGRAPH_RET: b"\xC3",
+               SIMPLIFY_COST_PICK: bytes.fromhex("66834f1402")}
+
+COLORING_CLASS = 0x726060          # s8: the class being coloured
+N_REAL_REGISTERS = 0x710274        # s32[5]: the first virtual register number of each class
+USED_VIRTUAL_REGISTERS = 0x716EA0  # s32[5]: one past the last virtual register of each class
+IG_NODES = 0x711AFC                # IGNode *: array indexed by register number
+COALESCE_TABLE = 0x6EBF00          # u16 *: the register each register was merged into
+CLASS_NAMES = {0: "SPR", 1: "CRF", 2: "VR", 3: "FPR", 4: "GPR"}
+CLASS_PREFIX = {0: "spr", 1: "cr", 2: "v", 3: "f", 4: "r"}
+
+IG_SIZE = 0x1E     # IGNode
+IG_NEXT = 0x00     # IGNode *: the next node on the simplify stack
+IG_OBJ = 0x04      # Object *: the variable, NULL for a compiler temporary
+IG_COST = 0x0C     # s32
+IG_REG = 0x12      # s16: the physical register, -1 for none
+IG_FLAGS = 0x14    # u16
+IG_EDGES = 0x1A    # the first interference edge
+FLAG_SPILLED = 0x01
+FLAG_COALESCED = 0x04       # merged into another register
+FLAG_COALESCED_INTO = 0x08  # another register was merged into this one
+FLAG_NOSPILL = 0x80
+FLAG_PAIR = 0x200           # a register pair: counts twice against its neighbours
+EDGE_NEXT_LO = 0x04  # the next edge of the end with the lower number
+EDGE_NEXT_HI = 0x08  # the next edge of the end with the higher number
+EDGE_LO = 0x0C       # u16
+EDGE_HI = 0x0E       # u16
+
+OBJ_NSPACE = 0x08             # Object: NameSpace *
 OBJ_NAME = 0x0C               # Object: HashNameNode *name
+NSPACE_PARENT = 0x00          # NameSpace: NameSpace *parent
+NSPACE_NAME = 0x04            # NameSpace: HashNameNode *name
 HASHNAME_TEXT = 0x0A          # HashNameNode: char text[]
-ENTRY_BYTES = {COLORINSTRUCTIONS: bytes.fromhex("5383ec08")}  # to check the compiler build
+
+PCBASICBLOCKS = 0x7108C8   # PCodeBlock *: the first block of the function
+BLOCK_NEXT = 0x00
+BLOCK_FIRST = 0x14         # PCode *: the first instruction
+PC_NEXT = 0x00
+PC_OP = 0x28               # u16: index into the opcode table
+PC_ARGC = 0x2A             # s16
+PC_ARGS = 0x2C             # PCodeArg[argc]
+ARG_SIZE = 0x0E
+ARG_KIND = 0x00            # 0 register, 2 immediate, 3 and 4 memory or symbol
+ARG_CLASS = 0x01
+ARG_EFFECT = 0x02          # u16: 1 use, 2 definition
+ARG_REG = 0x04             # s16
+ARG_IMM = 0x02             # s32
+ARG_OBJ = 0x06             # Object *
+OPCODEINFO = 0x6B52EC      # {char *name; ...}
+OPCODEINFO_SIZE = 0x16
 
 # Win32
 DEBUG_ONLY_THIS_PROCESS = 0x2
@@ -277,7 +350,8 @@ class Debugger:
         if self.process:
             if self.exit_code is None:
                 self.k.TerminateProcess(self.process, 1)
-                self.k.WaitForSingleObject(self.process, 5000)
+            # Until it is gone it holds its files open.
+            self.k.WaitForSingleObject(self.process, 5000)
             for h in set(self.threads.values()):
                 self.k.CloseHandle(h)
             self.k.CloseHandle(self.process)
@@ -370,27 +444,191 @@ def traced_command(unit: str, src: Optional[str], outdir: str) -> List[str]:
     return [*args, "-i", local, "-c", source, "-o", outdir]
 
 
+def split_mangled(name: str):
+    """A mangled name -> (plain name, [classes]); None when it is not one."""
+    at = name.find("__", 1)
+    while at > 0:
+        rest = name[at + 2:]
+        if re.match(r"Q\d|\d|F", rest):
+            break
+        at = name.find("__", at + 1)
+    if at <= 0:
+        return None
+    plain, classes = name[:at], []
+    count = 1
+    if rest.startswith("Q"):
+        count, rest = int(rest[1]), rest[2:]
+    elif rest.startswith("F"):
+        count = 0
+    for _ in range(count):
+        m = re.match(r"\d+", rest)
+        if not m:
+            return None
+        size = int(m.group())
+        classes.append(rest[m.end():m.end() + size])
+        rest = rest[m.end() + size:]
+    return plain, classes
+
+
+def name_matches(want: str, plain: str, qualified: str) -> bool:
+    if want in (plain, qualified) or qualified.endswith("::" + want):
+        return True
+    parts = split_mangled(want)
+    if not parts or parts[0] != plain:
+        return False
+    have = [c.split("<")[0] for c in qualified.split("::")[:-1]]
+    return have == [c.split("<")[0] for c in parts[1]]
+
+
 class Tracer:
+    """Collects the allocator's state for one function of the unit."""
+
     def __init__(self, dbg: Debugger, want: Optional[str], nth: int):
         self.dbg, self.want, self.nth = dbg, want, nth
         self.functions: List[str] = []
         self.hits = 0
         self.active = False
+        self.traced: Optional[str] = None
+        self.passes: List[dict] = []
+        self.pcode: List[object] = []
+        self.cost_picks: List[int] = []
+        self.names: Dict[int, Optional[str]] = {}
+        self.opnames: Dict[int, str] = {}
 
     def object_name(self, obj: int) -> Optional[str]:
-        if not obj:
-            return None
+        if obj not in self.names:
+            name = None
+            if obj:
+                try:
+                    node = self.dbg.u32(obj + OBJ_NAME)
+                    name = self.dbg.cstr(node + HASHNAME_TEXT) if node else None
+                except TraceError:
+                    pass
+            self.names[obj] = name
+        return self.names[obj]
+
+    def qualified_name(self, obj: int) -> str:
+        """Class::function, from the name spaces around the function."""
+        dbg = self.dbg
+        parts = [self.object_name(obj) or "?"]
         try:
-            node = self.dbg.u32(obj + OBJ_NAME)
-            return self.dbg.cstr(node + HASHNAME_TEXT) if node else None
+            space = dbg.u32(obj + OBJ_NSPACE)
+            while space and len(parts) < 16:
+                node = dbg.u32(space + NSPACE_NAME)
+                text = dbg.cstr(node + HASHNAME_TEXT) if node else None
+                if text:
+                    parts.append(text)
+                space = dbg.u32(space + NSPACE_PARENT)
         except TraceError:
-            return None
+            pass
+        return "::".join(reversed(parts))
 
     def on_break(self, addr: int) -> None:
         dbg = self.dbg
         if addr == COLORINSTRUCTIONS:
-            name = self.object_name(dbg.u32(dbg.context().Esp + 4))
-            self.functions.append(name or "?")
+            if self.active:  # the next function: the traced one is complete
+                dbg.stop()
+                return
+            obj = dbg.u32(dbg.context().Esp + 4)
+            plain, qualified = self.object_name(obj) or "?", self.qualified_name(obj)
+            self.functions.append(qualified)
+            if self.want and name_matches(self.want, plain, qualified):
+                self.hits += 1
+                if self.hits == self.nth:
+                    self.active, self.traced = True, qualified
+                    self.pcode = self.read_pcode()
+        elif not self.active:
+            return
+        elif addr == SIMPLIFY_COST_PICK:
+            self.cost_picks.append((dbg.context().Edi - dbg.u32(IG_NODES)) // IG_SIZE)
+        elif addr == COLORGRAPH_RET:
+            ctx = dbg.context()
+            p = self.read_pass(dbg.u32(ctx.Esp + 4), ctx.Eax)
+            # Spill code adds instructions and registers, so each pass reads its own.
+            first_def, seen = pcode_registers(self.read_pcode(), p["class"])
+            for v, node in p["nodes"].items():
+                node["def"] = first_def.get(v)
+                node["unused"] = v not in seen
+            self.passes.append(p)
+            self.cost_picks = []
+
+    def read_pcode(self) -> List[object]:
+        """The function's instructions before colouring: block labels and [name, args]."""
+        dbg = self.dbg
+        lines: List[object] = []
+        block, count = dbg.u32(PCBASICBLOCKS), 0
+        while block and count < 100000:
+            lines.append(f"B{count}:")
+            pc = dbg.u32(block + BLOCK_FIRST)
+            while pc:
+                raw = dbg.read(pc, PC_ARGS)
+                op, argc = struct.unpack_from("<Hh", raw, PC_OP)
+                if op not in self.opnames:
+                    text = dbg.cstr(dbg.u32(OPCODEINFO + OPCODEINFO_SIZE * op), 16)
+                    self.opnames[op] = (text or f"op{op}").lower()
+                args = []
+                data = dbg.read(pc + PC_ARGS, ARG_SIZE * argc) if argc > 0 else b""
+                for i in range(max(argc, 0)):
+                    a = data[i * ARG_SIZE:(i + 1) * ARG_SIZE]
+                    kind = a[ARG_KIND]
+                    if kind == 0:
+                        effect, reg = struct.unpack_from("<Hh", a, ARG_EFFECT)
+                        args.append([0, a[ARG_CLASS], reg, effect])
+                    elif kind == 2:
+                        args.append([2, struct.unpack_from("<i", a, ARG_IMM)[0]])
+                    elif kind in (3, 4):
+                        imm, obj = struct.unpack_from("<iI", a, ARG_IMM)
+                        args.append([kind, imm, self.object_name(obj)])
+                    else:
+                        args.append([kind])
+                lines.append([self.opnames[op], args])
+                pc = struct.unpack_from("<I", raw, PC_NEXT)[0]
+            block = dbg.u32(block + BLOCK_NEXT)
+            count += 1
+        return lines
+
+    def read_pass(self, stack_top: int, result: int) -> dict:
+        """The interference graph and the colouring, read as colorgraph returns."""
+        dbg = self.dbg
+        rclass = dbg.u8(COLORING_CLASS)
+        n_real = dbg.u32(N_REAL_REGISTERS + 4 * rclass)
+        used = dbg.u32(USED_VIRTUAL_REGISTERS + 4 * rclass)
+        base = dbg.u32(IG_NODES)
+        raw = dbg.read(base, used * IG_SIZE)
+        table = dbg.u32(COALESCE_TABLE)
+        parents = struct.unpack(f"<{used}H", dbg.read(table, 2 * used)) if table else ()
+        nodes = {}
+        for v in range(used):
+            at = v * IG_SIZE
+            obj, = struct.unpack_from("<I", raw, at + IG_OBJ)
+            cost, = struct.unpack_from("<i", raw, at + IG_COST)
+            reg, flags = struct.unpack_from("<hH", raw, at + IG_REG)
+            # Each edge is on the lists of both of its ends.
+            neighbours, edge = [], struct.unpack_from("<I", raw, at + IG_EDGES)[0]
+            while edge and len(neighbours) < 100000:
+                next_lo, next_hi, lo, hi = struct.unpack("<IIHH", dbg.read(edge + EDGE_NEXT_LO, 12))
+                if v < hi:
+                    neighbours.append(hi)
+                    edge = next_lo
+                else:
+                    neighbours.append(lo)
+                    edge = next_hi
+            if v < n_real and not neighbours:
+                continue
+            node = {"cost": cost, "reg": reg, "flags": flags, "var": self.object_name(obj),
+                    "neighbours": sorted(set(neighbours))}
+            if flags & FLAG_COALESCED and parents:
+                root, steps = v, 0
+                while parents[root] != root and parents[root] < used and steps < 1000:
+                    root, steps = parents[root], steps + 1
+                node["coalesced_into"] = root
+            nodes[v] = node
+        order, node = [], stack_top
+        while node and len(order) <= used:
+            order.append((node - base) // IG_SIZE)
+            node = dbg.u32(node + IG_NEXT)
+        return {"class": rclass, "n_real": n_real, "used": used, "order": order,
+                "cost_picks": sorted(self.cost_picks), "result": result & 0xFF, "nodes": nodes}
 
 
 def run_trace(unit: str, function: Optional[str], nth: int, src: Optional[str]) -> Tracer:
@@ -399,6 +637,9 @@ def run_trace(unit: str, function: Optional[str], nth: int, src: Optional[str]) 
         dbg = Debugger(traced_command(unit, src, tmp), match.ROOT, log)
         tracer = Tracer(dbg, function, nth)
         dbg.add_break(COLORINSTRUCTIONS)
+        if function:
+            dbg.add_break(COLORGRAPH_RET)
+            dbg.add_break(SIMPLIFY_COST_PICK)
         try:
             dbg.run(tracer.on_break)
         except TraceError as e:
@@ -409,6 +650,99 @@ def run_trace(unit: str, function: Optional[str], nth: int, src: Optional[str]) 
         return tracer
 
 
+def arg_text(a: list) -> Optional[str]:
+    if a[0] == 0:
+        return f"{CLASS_PREFIX.get(a[1], '?')}{a[2]}"
+    if a[0] == 2:
+        return str(a[1])
+    if a[0] in (3, 4):
+        return (a[2] or "?") + (f"+{a[1]}" if a[1] else "")
+    return None
+
+
+def instruction_text(line: list) -> str:
+    op, args = line
+    return f"{op:<8}" + ", ".join(t for t in map(arg_text, args) if t)
+
+
+def pcode_registers(pcode: List[object], rclass: int):
+    """For one class: the instruction that first sets each register, and the registers in use."""
+    first_def: Dict[int, str] = {}
+    seen = set()
+    for line in pcode:
+        if isinstance(line, str):
+            continue
+        for a in line[1]:
+            if a[0] == 0 and a[1] == rclass:
+                seen.add(a[2])
+                if a[3] & 2 and a[2] not in first_def:
+                    first_def[a[2]] = re.sub(r"\s+", " ", instruction_text(line))
+    return first_def, seen
+
+
+def sweep_levels(p: dict) -> Dict[int, int]:
+    """The simplify sweep of each node: sweeps go through the registers in rising order."""
+    picks, level, levels, prev = set(p["cost_picks"]), 1, {}, -1
+    for v in reversed(p["order"]):
+        if v in picks or v < prev:
+            level += 1
+        levels[v] = level
+        prev = -1 if v in picks else v
+    return levels
+
+
+def neighbour_text(p: dict, neighbours: List[int]) -> str:
+    prefix, nodes = CLASS_PREFIX.get(p["class"], "?"), p["nodes"]
+    runs: List[List[int]] = []
+    for v in (v for v in neighbours if v < p["n_real"]):
+        if runs and v == runs[-1][1] + 1:
+            runs[-1][1] = v
+        else:
+            runs.append([v, v])
+    out = [f"{prefix}{a}" if a == b else f"{prefix}{a}-{b}" for a, b in runs]
+    for v in (v for v in neighbours if v >= p["n_real"]):
+        merged = nodes.get(v, {}).get("flags", 0) & FLAG_COALESCED
+        out.append(f"{prefix}{v}{'~' if merged else ''}")
+    return " ".join(out)
+
+
+def print_pass(number: int, p: dict) -> None:
+    rclass, nodes = p["class"], p["nodes"]
+    prefix = CLASS_PREFIX.get(rclass, "?")
+    how = "coloured" if p["result"] else "SPILLED: spill code is added and the class is coloured again"
+    print(f"== pass {number}, {CLASS_NAMES.get(rclass, rclass)}: virtual registers "
+          f"{prefix}{p['n_real']}..{prefix}{p['used'] - 1}, {how}")
+    print(f"{'#':>3} {'lvl':>3} {'vreg':<6} {'->':<4} {'cost':>6} {'deg':>3}  {'flags':<10} "
+          f"{'value':<32} neighbours")
+    levels, picks = sweep_levels(p), set(p["cost_picks"])
+
+    def value(v: int, node: dict) -> str:
+        name, made = node.get("var") or "", node.get("def")
+        if node.get("unused"):
+            return f"{name} (in no instruction)".strip()
+        return f"{name} = {made}".strip() if made and (not name or name.startswith("@")) else name
+
+    for k, v in enumerate(p["order"], 1):
+        node = nodes.get(v, {})
+        flags = [text for bit, text in ((FLAG_SPILLED, "SPILL"), (FLAG_PAIR, "pair"),
+                                        (FLAG_NOSPILL, "nospill"), (FLAG_COALESCED_INTO, "join"))
+                 if node.get("flags", 0) & bit]
+        if v in picks:
+            flags.insert(0, "pick")
+        reg = node.get("reg", -1)
+        print(f"{k:>3} {levels.get(v, 0):>3} {prefix + str(v):<6} "
+              f"{(prefix + str(reg)) if reg >= 0 else '-':<4} {node.get('cost', 0):>6} "
+              f"{len(node.get('neighbours', [])):>3}  {','.join(flags):<10} "
+              f"{value(v, node):<32} {neighbour_text(p, node.get('neighbours', []))}")
+    merged = [(v, n) for v, n in sorted(nodes.items()) if n["flags"] & FLAG_COALESCED]
+    if merged:
+        print("merged by a register copy (they still count as neighbours):")
+        for v, node in merged:
+            print(f"    {prefix + str(v):<6} into {prefix + str(node.get('coalesced_into', -1)):<6} "
+                  f"deg {len(node['neighbours']):>3}  {value(v, node)}")
+    print()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("unit")
@@ -416,15 +750,41 @@ def main():
     ap.add_argument("--list", action="store_true", help="print the functions in compile order")
     ap.add_argument("--nth", type=int, default=1, help="which function of that name (from 1)")
     ap.add_argument("--src", help="compile this file with the unit's flags instead of the unit")
+    ap.add_argument("--class", dest="rclass", default="all", choices=["gpr", "fpr", "all"],
+                    help="print only the integer or only the float registers")
+    ap.add_argument("--pcode", action="store_true", help="print the instructions before colouring")
+    ap.add_argument("--json", help="also write the raw trace to this file")
     args = ap.parse_args()
     if os.name != "nt":
         sys.exit("this tool uses the Win32 debug API and runs on Windows only")
     if not args.function and not args.list:
         ap.error("give a function, or --list")
     unit = match.resolve_unit(args.unit)
-    tracer = run_trace(unit, args.function, args.nth, args.src)
-    for i, name in enumerate(tracer.functions, 1):
-        print(f"{i:4} {name}")
+    tracer = run_trace(unit, None if args.list else args.function, args.nth, args.src)
+    if args.list:
+        for i, name in enumerate(tracer.functions, 1):
+            print(f"{i:4} {name}")
+        return
+    if not tracer.traced:
+        print(f"{args.function}: found {tracer.hits} time(s) in this unit, --nth is {args.nth}. "
+              "The unit holds:")
+        print("  " + "\n  ".join(dict.fromkeys(tracer.functions)))
+        sys.exit(1)
+    print(f"{tracer.traced} (function {len(tracer.functions)} of the unit in compile order)")
+    if args.json:
+        with open(args.json, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"function": tracer.traced, "passes": tracer.passes, "pcode": tracer.pcode},
+                      f, indent=1)
+    if args.pcode:
+        print("instructions before colouring:")
+        for line in tracer.pcode:
+            print(line if isinstance(line, str) else "    " + instruction_text(line))
+        print()
+    if not tracer.passes:
+        print("no colouring pass: the function needs no virtual register")
+    for number, p in enumerate(tracer.passes, 1):
+        if args.rclass in ("all", CLASS_NAMES.get(p["class"], "").lower()):
+            print_pass(number, p)
 
 
 if __name__ == "__main__":
