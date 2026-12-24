@@ -20,9 +20,11 @@
 #include <nw4r/lyt.h>
 
 // NOTE: Only the class name is official (from upstream's unit name). The
-// other names are guesses. MWCC emits this file's functions in reverse source
-// order, so the definitions run from the highest address down.
+// other names are guesses.
 
+// MATCH: The functions are written in reverse address order (-inline deferred).
+
+//! Gets the flag that sends a sound to a remote (RPSportsLytAButton.cpp)
 extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 player);
 
 namespace {
@@ -41,7 +43,7 @@ struct MsgId {
 struct ButtonPanes {
     const char* pPane;     // at 0x0
     const char* pBounding; // at 0x4
-    const char* pUnknown;  // at 0x8
+    const char* pUnknown;  // at 0x8, never used
 };
 
 } // namespace
@@ -54,6 +56,7 @@ static const MsgId sMessages[RPSportsLytTopMenu::EButton_Max + 1] = {
     {0x74D0, 0}, {0x74D6, 0}, {0x74D7, 0}, {0x199, 0},
 };
 
+//! Scenes that the buttons start
 static const s32 sSceneIds[RPSportsLytTopMenu::EButton_Max] = {
     RPSysSceneCreator::ESceneID_RPTnsScene,
     RPSysSceneCreator::ESceneID_RPBsbScene,
@@ -74,7 +77,7 @@ static ButtonPanes sButtonPanes[RPSportsLytTopMenu::EButton_Max] = {
     {"P_buttonS_01", "B_buttonS_01", "???????"},
 };
 
-// Each table holds the unfocus, focus and push animations
+// Unfocus, focus and push animations of each kind of button
 static const char* sSportsAnmNames[3] = {
     "sportsTop_00_activeButton_00.brlan",
     "sportsTop_00_activeButton_00.brlan",
@@ -112,24 +115,15 @@ static const char* sTextBoxNames[RPSportsLytTopMenu::EButton_Max + 1] = {
     "T_bName_04", "T_title_00", "T_title_01", "??????",
 };
 
-/**
- * @brief Creates the instance
- */
 void RPSportsLytTopMenu::CreateInstance() {
     spInstance = new RPSportsLytTopMenu();
 }
 
-/**
- * @brief Destroys the instance
- */
 void RPSportsLytTopMenu::DestroyInstance() {
     delete spInstance;
     spInstance = NULL;
 }
 
-/**
- * @brief Destructor
- */
 RPSportsLytTopMenu::~RPSportsLytTopMenu() {}
 
 /**
@@ -182,9 +176,9 @@ inline void RPSportsLytTopMenu::InitTextBoxes() {
 }
 
 /**
- * @brief Starts the menu
+ * @brief Starts the menu, with the button of the scene that was open before
  *
- * @param pFrame Menu frame that shows the caption
+ * @param pFrame Menu frame that shows the caption "Main Menu"
  */
 void RPSportsLytTopMenu::Reset(RPSportsLytMenuFrame* pFrame) {
     mTimer = mpInAnm->getEndFrame() - mpInAnm->getStartFrame();
@@ -215,6 +209,7 @@ void RPSportsLytTopMenu::Reset(RPSportsLytMenuFrame* pFrame) {
     mPointerRatio.x = 0.0f;
     mPointerRatio.y = 0.0f;
 
+    // 10 frames, because UpdateButtons calls mAlphaCtrl.Calc 4 times per frame
     mAlphaCtrl.SetFadeInFrame(40);
     mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_FadeIn);
 
@@ -222,11 +217,12 @@ void RPSportsLytTopMenu::Reset(RPSportsLytMenuFrame* pFrame) {
 }
 
 /**
- * @brief Updates the menu
+ * @brief Updates the menu and its frame
  */
 void RPSportsLytTopMenu::Calc() {
     UpdateState();
 
+    // Open the bars with the caption 20 frames after the start
     if (mFrameDelay == 0) {
         mpMenuFrame->OpenFrame();
         mpMenuFrame->SetCaption(0, mpCommonMessage,
@@ -248,7 +244,7 @@ void RPSportsLytTopMenu::Calc() {
 }
 
 /**
- * @brief Draws the menu
+ * @brief Draws the menu, its frame and the cursor
  */
 void RPSportsLytTopMenu::Draw() {
     mpLayout->draw();
@@ -259,7 +255,7 @@ void RPSportsLytTopMenu::Draw() {
 void RPSportsLytTopMenu::Exit() {}
 
 /**
- * @brief Updates the state
+ * @brief Waits until the menu has appeared, then lets the player select
  */
 void RPSportsLytTopMenu::UpdateState() {
     mIsPointerValid = UpdatePointer();
@@ -268,6 +264,8 @@ void RPSportsLytTopMenu::UpdateState() {
     case EState_In: {
         if (mTimer < 0) {
             mState = EState_Active;
+            // Start in key mode on the initial button, or on the button under
+            // the pointer
             mIsPointerValid = false;
             mIsKeyMode = true;
             mSelect = -1;
@@ -278,6 +276,7 @@ void RPSportsLytTopMenu::UpdateState() {
             UpdatePointer();
 
             int select = GetButtonAt(mPointerPos);
+            // This does nothing, because mSelect is -1 too
             if (select == -1) {
                 ChangeSelect(select);
             }
@@ -316,11 +315,11 @@ inline void RPSportsLytTopMenu::ChangeSelect(int next) {
     }
 
     if (mSelect != -1) {
-        mpButtonMgr->StartAnm(mSelect, 2, mpLayout);
+        mpButtonMgr->StartAnm(mSelect, EAnm_Unfocus, mpLayout);
     }
 
     if (next != -1) {
-        mpButtonMgr->StartAnm(next, 1, mpLayout);
+        mpButtonMgr->StartAnm(next, EAnm_Focus, mpLayout);
 
         mpTargetPane = mpButtonMgr->GetBoundingPane(next);
         if (mpTargetPane != NULL) {
@@ -332,7 +331,8 @@ inline void RPSportsLytTopMenu::ChangeSelect(int next) {
 }
 
 /**
- * @brief Plays a sound effect at the pointer or the selected button
+ * @brief Plays a sound effect at the pointer, or in key mode at the selected
+ * button
  *
  * @param pName Sound name
  */
@@ -359,16 +359,16 @@ inline void RPSportsLytTopMenu::PlayDecideSe(const char* pName) {
  * @param select Button index
  */
 inline void RPSportsLytTopMenu::PushButton(int select) {
-    mButtonState = 4;
-    mpButtonMgr->StartAnm(select, 3, mpLayout);
+    mButtonState = EButtonState_Push;
+    mpButtonMgr->StartAnm(select, EAnm_Push, mpLayout);
     mTimer = mpButtonMgr->GetAnmFrameNum(select);
 }
 
 /**
- * @brief Updates the selection
+ * @brief Handles the A button, the pointer and the D-pad
  */
 void RPSportsLytTopMenu::UpdateButtons() {
-    if (mButtonState == 4) {
+    if (mButtonState == EButtonState_Push) {
         if (--mTimer < 0) {
             mState = EState_End;
         }
@@ -385,6 +385,7 @@ void RPSportsLytTopMenu::UpdateButtons() {
 
         PushButton(mSelect);
 
+        // The music goes on when a sport was chosen
         if (mSelect == EButton_Physical) {
             RP_GET_INSTANCE(RPSndAudioMgr)->stopStream(30);
         } else if (mSelect == EButton_Training) {
@@ -393,6 +394,8 @@ void RPSportsLytTopMenu::UpdateButtons() {
         return;
     }
 
+    // The button under the pointer comes first. The D-pad works while the
+    // pointer is on no button
     int select = GetButtonAt(mPointerPos);
 
     if (select != -1) {
@@ -430,7 +433,7 @@ void RPSportsLytTopMenu::UpdateButtons() {
 }
 
 /**
- * @brief Shows the image and title of a button
+ * @brief Shows the picture and title of a button on the TV
  *
  * @param next Next button, or -1 if there is none
  */
@@ -439,6 +442,7 @@ void RPSportsLytTopMenu::UpdateImage(int next) {
     int nextPane = -1;
     int frame = 0;
 
+    // Find the pane that shows the old button
     if (mSelect != -1) {
         if (mSelect < EButton_SportsMax) {
             if (RPSportsTrainingMenuScene::GetTVMode() ==
@@ -452,6 +456,8 @@ void RPSportsLytTopMenu::UpdateImage(int next) {
         }
     }
 
+    // Find the pane for the new button. The background animation has a picture
+    // at every 10 frames: Training and Wii Fitness for 4:3, then for 16:9
     if (next != -1) {
         if (next < EButton_SportsMax) {
             if (RPSportsTrainingMenuScene::GetTVMode() ==
@@ -479,6 +485,7 @@ void RPSportsLytTopMenu::UpdateImage(int next) {
         mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_FadeIn);
     }
 
+    // Show it. The animations of the sports have a picture at every 10 frames
     if (nextPane != -1) {
         RPSysLytAnmObj* pAnm = mpFrameAnms[nextPane];
         mpFramePanes[nextPane]->SetVisible(true);
@@ -497,7 +504,7 @@ void RPSportsLytTopMenu::UpdateImage(int next) {
 }
 
 /**
- * @brief Creates the buttons and their animations
+ * @brief Creates the buttons and loads their animations and those of the TV
  *
  * @param pLayout Layout
  */
@@ -507,46 +514,53 @@ void RPSportsLytTopMenu::LoadButtons(RPSysLayout* pLayout) {
     for (int i = 0; i < EButton_Max; i++) {
         mpButtons[i] = new RPUtlLytButton();
 
+        // Focus: grow in 2 frames, then glow in a loop
         if (i < EButton_SportsMax) {
             mpButtons[i]->SetAnmObj(
-                2, pLayout->createAnmObj(NULL, mpAccessor,
-                                         sSportsAnmNames[0]));
+                EAnm_Unfocus,
+                pLayout->createAnmObj(NULL, mpAccessor, sSportsAnmNames[0]));
             mpButtons[i]->SetAnmObj(
-                1, pLayout->createAnmObj(NULL, mpAccessor,
-                                         sSportsAnmNames[1]));
+                EAnm_Focus,
+                pLayout->createAnmObj(NULL, mpAccessor, sSportsAnmNames[1]));
             mpButtons[i]->SetAnmObj(
-                3, pLayout->createAnmObj(NULL, mpAccessor,
-                                         sSportsAnmNames[2]));
-            mpButtons[i]->SetLoopFrame(1, 2);
-            mpButtons[i]->SetStartFrame(2, 2);
+                EAnm_Push,
+                pLayout->createAnmObj(NULL, mpAccessor, sSportsAnmNames[2]));
+            mpButtons[i]->SetLoopFrame(EAnm_Focus, 2);
+            mpButtons[i]->SetStartFrame(EAnm_Unfocus, 2);
             mpButtons[i]->SetKeepFrame(true);
         } else if (i < EButton_Max) {
             if (i == EButton_Training) {
                 mpButtons[i]->SetAnmObj(
-                    2, pLayout->createAnmObj(NULL, mpAccessor,
-                                             sTrainingAnmNames[0]));
+                    EAnm_Unfocus,
+                    pLayout->createAnmObj(NULL, mpAccessor,
+                                          sTrainingAnmNames[0]));
                 mpButtons[i]->SetAnmObj(
-                    1, pLayout->createAnmObj(NULL, mpAccessor,
-                                             sTrainingAnmNames[1]));
+                    EAnm_Focus,
+                    pLayout->createAnmObj(NULL, mpAccessor,
+                                          sTrainingAnmNames[1]));
                 mpButtons[i]->SetAnmObj(
-                    3, pLayout->createAnmObj(NULL, mpAccessor,
-                                             sTrainingAnmNames[2]));
-                mpButtons[i]->SetLoopFrame(1, 2);
-                mpButtons[i]->SetStartFrame(2, 2);
+                    EAnm_Push,
+                    pLayout->createAnmObj(NULL, mpAccessor,
+                                          sTrainingAnmNames[2]));
+                mpButtons[i]->SetLoopFrame(EAnm_Focus, 2);
+                mpButtons[i]->SetStartFrame(EAnm_Unfocus, 2);
                 mpButtons[i]->SetForceBind(false);
                 mpButtons[i]->SetKeepFrame(true);
             } else {
                 mpButtons[i]->SetAnmObj(
-                    2, pLayout->createAnmObj(NULL, mpAccessor,
-                                             sPhysicalAnmNames[0]));
+                    EAnm_Unfocus,
+                    pLayout->createAnmObj(NULL, mpAccessor,
+                                          sPhysicalAnmNames[0]));
                 mpButtons[i]->SetAnmObj(
-                    1, pLayout->createAnmObj(NULL, mpAccessor,
-                                             sPhysicalAnmNames[1]));
+                    EAnm_Focus,
+                    pLayout->createAnmObj(NULL, mpAccessor,
+                                          sPhysicalAnmNames[1]));
                 mpButtons[i]->SetAnmObj(
-                    3, pLayout->createAnmObj(NULL, mpAccessor,
-                                             sPhysicalAnmNames[2]));
-                mpButtons[i]->SetLoopFrame(1, 2);
-                mpButtons[i]->SetStartFrame(2, 2);
+                    EAnm_Push,
+                    pLayout->createAnmObj(NULL, mpAccessor,
+                                          sPhysicalAnmNames[2]));
+                mpButtons[i]->SetLoopFrame(EAnm_Focus, 2);
+                mpButtons[i]->SetStartFrame(EAnm_Unfocus, 2);
                 mpButtons[i]->SetForceBind(false);
             }
         }
@@ -559,12 +573,13 @@ void RPSportsLytTopMenu::LoadButtons(RPSysLayout* pLayout) {
 }
 
 /**
- * @brief Connects the buttons to their panes
+ * @brief Connects the buttons and the TV to their panes, and sets up the
+ * columns for the D-pad
  *
  * @param pLayout Layout
  */
 void RPSportsLytTopMenu::InitButtons(RPSysLayout* pLayout) {
-    mButtonState = 0;
+    mButtonState = EButtonState_Wait;
 
     for (int i = 0; i < EButton_Max; i++) {
         mpButtons[i]->SetPane(pLayout->findPane(sButtonPanes[i].pPane));
@@ -584,7 +599,7 @@ void RPSportsLytTopMenu::InitButtons(RPSysLayout* pLayout) {
     mpFrameAnms[EFramePane_TvLine]->setPlayMode(
         RPSysFrameCtrl::cPlayMode_Loop);
 
-    for (int i = 0; i < cColumnMax; i++) {
+    for (int i = 0; i < COLUMN_MAX; i++) {
         if (i == 0 && mInitialSelect < EButton_SportsMax) {
             mColumnPos[i] = mInitialSelect;
         } else {
@@ -600,6 +615,7 @@ void RPSportsLytTopMenu::InitButtons(RPSysLayout* pLayout) {
 /**
  * @brief Gets the button at a screen position
  *
+ * @param pos Position on the screen
  * @return Button index, or -1 if there is none
  */
 int RPSportsLytTopMenu::GetButtonAt(EGG::Vector2f pos) {
@@ -608,10 +624,13 @@ int RPSportsLytTopMenu::GetButtonAt(EGG::Vector2f pos) {
 }
 
 /**
- * @brief Moves the selection with the +Control Pad or the control stick
+ * @brief Moves the selection with the D-pad or the stick of the Nunchuk
+ * @details The first press only starts the key mode and goes back to the last
+ * button. In key mode, left and right change the column, up and down the row.
+ * Both wrap around. The column of the sports remembers its row.
  *
- * @param select Current button
- * @return Next button
+ * @param select Button under the pointer. The caller passes -1 (none)
+ * @return Next button, or select if the key mode is off
  */
 int RPSportsLytTopMenu::SelectByKey(int select) {
     int column;
@@ -619,6 +638,7 @@ int RPSportsLytTopMenu::SelectByKey(int select) {
     int y = 0;
 
     if (mIsKeyMode == true) {
+        // x is the column, y the step in it
         if (mKeySelect < EButton_SportsMax) {
             x = 0;
             y = 0;
@@ -641,14 +661,14 @@ int RPSportsLytTopMenu::SelectByKey(int select) {
             y++;
         }
 
-        column = (x + cColumnMax) % cColumnMax;
+        column = (x + COLUMN_MAX) % COLUMN_MAX;
         int pos = (mColumnPos[column] + (y + mColumnNum[column])) %
                   mColumnNum[column];
 
         if (column == 0) {
             mKeySelect = pos;
             mColumnPos[0] = pos;
-        } else if (column < cColumnMax) {
+        } else if (column < COLUMN_MAX) {
             mKeySelect = column + EButton_SportsMax - 1;
             mColumnPos[1] = 0;
             mColumnPos[2] = 0;
@@ -680,9 +700,11 @@ int RPSportsLytTopMenu::SelectByKey(int select) {
 }
 
 /**
- * @brief Updates the pointer position
+ * @brief Gets the position of the pointer
+ * @details Without a pointer, mPointerPos is far off the screen and
+ * mPointerRatio keeps its last value.
  *
- * @return Whether the pointer is on the screen
+ * @return Whether the remote points at the screen
  */
 bool RPSportsLytTopMenu::UpdatePointer() {
     EGG::CoreStatus status =
@@ -701,7 +723,7 @@ bool RPSportsLytTopMenu::UpdatePointer() {
 }
 
 /**
- * @brief Converts a position to the range from -1 to 1
+ * @brief Converts a position on the screen to the range from -1 to 1
  */
 EGG::Vector2f RPSportsLytTopMenu::ToScreenRatio(EGG::Vector2f pos) {
     EGG::Vector2f ret;
@@ -714,14 +736,19 @@ bool RPSportsLytTopMenu::IsEnd() const {
     return mState == EState_End;
 }
 
+/**
+ * @brief Stores the scene of the selected button for the player select scene
+ *
+ * @return ID of the player select scene, which comes first
+ */
 s32 RPSportsLytTopMenu::SetNextScene() {
-    // The original also checks an impossible range here
+    // This is never true. It looks like a mistake for ||
     if (mSelect < 0 && mSelect >= EButton_Max) {
         mSelect = 0;
     }
 
     RP_GET_INSTANCE(RPSysGameOption)->setNextSceneID(sSceneIds[mSelect]);
-    return 1;
+    return RPSysSceneCreator::ESceneID_RPSysPlayerSelectScene;
 }
 
 void RPSportsLytTopMenu::SetScreen(RPGrpScreen* pScreen) {
@@ -730,8 +757,11 @@ void RPSportsLytTopMenu::SetScreen(RPGrpScreen* pScreen) {
 
 /**
  * @brief Plays the sound effect for a change of the selection
+ * @details The first call after Reset is silent. A move to or from Training and
+ * Wii Fitness has another sound than a move between the sports.
  *
  * @param select Next button
+ * @param pos Position on the screen. Not used
  */
 void RPSportsLytTopMenu::PlayCursorSe(int select, EGG::Vector2f pos) {
     EGG::Vector2f sePos = pos;
@@ -752,7 +782,9 @@ void RPSportsLytTopMenu::PlayCursorSe(int select, EGG::Vector2f pos) {
 }
 
 /**
- * @brief Gets the button of the last scene
+ * @brief Gets the button that starts the scene which was chosen last
+ *
+ * @return Button. Tennis if no scene was chosen since the title screen
  */
 int RPSportsLytTopMenu::GetInitialButton() {
     switch (RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID()) {
@@ -778,9 +810,9 @@ int RPSportsLytTopMenu::GetInitialButton() {
     }
 }
 
-// Not in the final game (stripped by the linker), but needed to place -5000.0f
-// and the signed conversion constant first in .sdata2. The name and body are
-// guesses.
+// MATCH: Not in the final game (stripped by the linker), but needed to place
+// -5000.0f and the signed conversion constant first in .sdata2. The name and
+// body are guesses.
 void RPSportsLytTopMenuStripped(EGG::Vector2f* pPos, RPSysLytAnmObj* pAnm,
                                 int frame) {
     pPos->x = -5000.0f;

@@ -72,8 +72,8 @@ private:
  * @details RPSportsLytTitle owns it. The prompt is the text and a picture of a
  * remote with its two buttons. The picture shows which buttons are held.
  *
- * It does not read the controllers: RPSportsPackTitleScene sets the buttons in
- * each frame, and leaves the screen after EState_End.
+ * It does not read the controllers. RPSportsPackTitleScene sets the buttons
+ * while it waits for them, and leaves the screen after EState_End.
  */
 class RPSportsLytTitlePush {
 public:

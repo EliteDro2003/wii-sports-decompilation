@@ -29,8 +29,17 @@ class RPUtlLytButton;
 // other names are guesses.
 
 /**
- * @brief Sports Pack main menu (sportsTop_00.brlyt)
- * @details Size 0x5CC. The main menu scene owns the only instance.
+ * @brief Main menu of Wii Sports (sportsTop_00.brlyt)
+ * @details RPSportsMainScene creates the only instance. The five sports are in
+ * a column on the left. Training and Wii Fitness are next to each other on the
+ * right, below a TV that shows a picture of the selected button.
+ *
+ * The player selects with the pointer or with the D-pad (or the stick of the
+ * Nunchuk). After a press of the D-pad the menu is in key mode: a frame marks
+ * the button, until the pointer touches a button again.
+ *
+ * SetNextScene stores the chosen scene in RPSysGameOption. The player select
+ * scene comes first and reads it from there. Size 0x5CC.
  */
 class RPSportsLytTopMenu {
 public:
@@ -48,17 +57,17 @@ public:
     };
 
     enum EState {
-        EState_In,     //!< The layout is sliding in
+        EState_In,     //!< The menu appears
         EState_Active, //!< The player can select a button
         EState_End,    //!< A button was pressed and its animation has ended
     };
 
-    //! Panes that react to the selection
+    //! Panes of the TV
     enum EFramePane {
-        EFramePane_TvLine,
-        EFramePane_Image43,
-        EFramePane_Image169,
-        EFramePane_TextBg,
+        EFramePane_TvLine,   //!< Moving lines over the picture, always on
+        EFramePane_Image43,  //!< Picture of a sport, 4:3
+        EFramePane_Image169, //!< Picture of a sport, 16:9
+        EFramePane_TextBg,   //!< Picture and title of Training or Wii Fitness
 
         EFramePane_Max
     };
@@ -70,9 +79,6 @@ public:
         return spInstance;
     }
 
-    /**
-     * @brief Constructor
-     */
     RPSportsLytTopMenu() {}
 
     virtual ~RPSportsLytTopMenu();                         // at 0x8
@@ -84,21 +90,25 @@ public:
     virtual void Draw();                                   // at 0x1C
     virtual void Exit();                                   // at 0x20
 
-    /**
-     * @brief Tests whether a button was pressed and its animation has ended
-     */
     bool IsEnd() const;
-
-    /**
-     * @brief Sets the next scene from the selected button
-     * @return Always 1
-     */
     s32 SetNextScene();
-
     void SetScreen(RPGrpScreen* pScreen);
 
 private:
-    static const int cColumnMax = 3;
+    //! Animations of a button (IDs of RPUtlLytButton)
+    enum EAnm {
+        EAnm_Focus = 1,
+        EAnm_Unfocus = 2, //!< The focus animation, backwards
+        EAnm_Push = 3,
+    };
+
+    enum EButtonState {
+        EButtonState_Wait = 0, //!< The player can select and press a button
+        EButtonState_Push = 4, //!< Playing the animation of the pressed button
+    };
+
+    //! Columns of buttons for the D-pad: the sports, Training and Wii Fitness
+    static const int COLUMN_MAX = 3;
 
     void UpdateState();
     void UpdateButtons();
@@ -121,39 +131,39 @@ private:
     static RPSportsLytTopMenu* spInstance;
 
 private:
-    int mState;                                   // at 0x4
-    u8 _08[0x40 - 0x8];                           // at 0x8
+    int mState;                                    // at 0x4, see EState
+    u8 _08[0x40 - 0x8];                            // at 0x8
     nw4r::lyt::Pane* mpFramePanes[EFramePane_Max]; // at 0x40
-    RPSysLytTextBox* mpTextBoxes[EButton_Max];    // at 0x50
-    RPSysLytAnmObj* mpFrameAnms[EFramePane_Max];  // at 0x6C
-    int mButtonState;                             // at 0x7C
-    int mColumnPos[cColumnMax];                   // at 0x80
-    int mColumnNum[cColumnMax];                   // at 0x8C
-    RPSportsLayoutButtonMgr* mpButtonMgr;         // at 0x98
-    RPUtlLytButton* mpButtons[EButton_Max];       // at 0x9C
-    u8 _B8[0xC0 - 0xB8];                         // at 0xB8
-    int mTimer;                                   // at 0xC0
-    int mLastSelect;                              // at 0xC4
-    int mInitialSelect;                           // at 0xC8
-    int mKeySelect;                               // at 0xCC
-    int mSelect;                                  // at 0xD0
-    bool mIsPointerValid;                         // at 0xD4
-    bool mIsKeyMode;                              // at 0xD5
-    bool mIsCursorSe;                             // at 0xD6
-    int mFrameDelay;                              // at 0xD8
-    nw4r::lyt::Pane* mpTargetPane;                // at 0xDC
-    EGG::Vector2f mPointerPos;                    // at 0xE0
-    EGG::Vector2f mPointerRatio;                  // at 0xE8
-    RPSysLayout* mpLayout;                        // at 0xF0
-    RPSysLytAnmObj* mpInAnm;                      // at 0xF4
-    RPUtlLytFrameCursor mFrameCursor;             // at 0xF8
-    RPUtlLytFrameCursorCircle mCircleCursor;      // at 0x350
-    RPGrpScreen* mpScreen;                        // at 0x5A0
-    RPSysMessage* mpCommonMessage;                // at 0x5A4
-    RPSysMessage* mpSportsMessage;                // at 0x5A8
-    RPSysLytResAccessor* mpAccessor;              // at 0x5AC
-    RPSportsLytMenuFrame* mpMenuFrame;            // at 0x5B0
-    RPSportsAlphaCtrl mAlphaCtrl;                 // at 0x5B4
+    RPSysLytTextBox* mpTextBoxes[EButton_Max];     // at 0x50
+    RPSysLytAnmObj* mpFrameAnms[EFramePane_Max];   // at 0x6C
+    int mButtonState;                              // at 0x7C, see EButtonState
+    int mColumnPos[COLUMN_MAX];           // at 0x80, row in each column
+    int mColumnNum[COLUMN_MAX];           // at 0x8C, number of rows
+    RPSportsLayoutButtonMgr* mpButtonMgr; // at 0x98
+    RPUtlLytButton* mpButtons[EButton_Max]; // at 0x9C
+    u8 _B8[0xC0 - 0xB8];                  // at 0xB8
+    int mTimer;                           // at 0xC0, frames of the animation
+    int mLastSelect;                      // at 0xC4, like mSelect, but never -1
+    int mInitialSelect;                   // at 0xC8
+    int mKeySelect;                       // at 0xCC, button in key mode
+    int mSelect;                          // at 0xD0, selected button, or -1
+    bool mIsPointerValid;                 // at 0xD4, never read
+    bool mIsKeyMode;                      // at 0xD5, D-pad in use
+    bool mIsCursorSe;                     // at 0xD6, off for the first button
+    int mFrameDelay;                      // at 0xD8, until the frame opens
+    nw4r::lyt::Pane* mpTargetPane;        // at 0xDC, for mFrameCursor
+    EGG::Vector2f mPointerPos;            // at 0xE0
+    EGG::Vector2f mPointerRatio;          // at 0xE8, from -1 to 1 on the screen
+    RPSysLayout* mpLayout;                // at 0xF0
+    RPSysLytAnmObj* mpInAnm;              // at 0xF4
+    RPUtlLytFrameCursor mFrameCursor;     // at 0xF8, marks the button
+    RPUtlLytFrameCursorCircle mCircleCursor; // at 0x350, never used
+    RPGrpScreen* mpScreen;                // at 0x5A0, never read
+    RPSysMessage* mpCommonMessage;        // at 0x5A4
+    RPSysMessage* mpSportsMessage;        // at 0x5A8
+    RPSysLytResAccessor* mpAccessor;      // at 0x5AC
+    RPSportsLytMenuFrame* mpMenuFrame;    // at 0x5B0
+    RPSportsAlphaCtrl mAlphaCtrl;         // at 0x5B4, fade-in of a picture
 };
 
 //! @}

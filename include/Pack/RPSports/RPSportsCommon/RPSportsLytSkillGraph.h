@@ -209,7 +209,7 @@ private:
     nw4r::lyt::Pane* mpScenePane;                // at 0x44, window with graph
     nw4r::lyt::Pane* mpButtonPanes[EButtonPane_Max]; // at 0x48
     // Corners of the area for the lines
-    nw4r::lyt::Pane* mpLeftTopPane;              // at 0x54, PRO_LEVEL
+    nw4r::lyt::Pane* mpLeftTopPane;              // at 0x54, level 1000
     nw4r::lyt::Pane* mpRightBottomPane;          // at 0x58
     nw4r::lyt::Pane* mpLeftBottomPane;           // at 0x5C
     nw4r::lyt::Pane* mpPlayerPane;               // at 0x60, parent of the next
