@@ -20,47 +20,72 @@ struct RPBoxArmInput;
 
 /**
  * @brief Behavior that depends on the skill of a CPU boxer
- * @details Most values are chances, where 255 is always.
+ * @details From 0 to 255. As a chance, 255 is always.
  */
 struct RPBoxCpuParam {
-    u8 attack;     // at 0x0, how often it attacks
-    u8 move;       // at 0x1, how much it moves around
-    u8 guardWidth; // at 0x2, distance between the gloves
-    u8 reaction;   // at 0x3
+    u8 attack;     // at 0x0, how eager and fast it is in an attack
+    u8 move;       // at 0x1, size of the sway, and speed of a dodge
+    u8 guardClose; // at 0x2, how close together it holds the gloves
+    u8 reaction;   // at 0x3, shorter waits, and chance to use a dodged punch
     u8 power;      // at 0x4, strength of the punches
 
-    u8 startNear; // at 0x5, starts an attack inside its reach
-    u8 startFar;  // at 0x6, starts an attack outside its reach
-    u8 mainHand;  // at 0x7, attacks with the better hand first
-    u8 again;     // at 0x8, attacks again after a hit
-    u8 combo;     // at 0x9, keeps punching after a hit
+    u8 startInLine;  // at 0x5, chance to attack in line with the opponent
+    u8 startOffLine; // at 0x6, chance to attack out of line
+    u8 mainHand;     // at 0x7, chance to begin with the better hand
+    u8 again;        // at 0x8, chance to attack again after a failed punch
+    u8 combo;        // at 0x9, chance of another punch after a hit
 
-    u8 attackSpeed; // at 0xA
-    u8 closeA;      // at 0xB, sets RPBoxArmInput::EFlag_CloseA
-    u8 counter;     // at 0xC, attacks when the opponent does action 2
-    u8 speed;       // at 0xD
-    u8 speedY;      // at 0xE
-    u8 shift;       // at 0xF, how far the guard moves at random
+    u8 attackSpeed; // at 0xA, speed of the body in an attack
+    u8 closeA;      // at 0xB, chance of RPBoxArmInput::EFlag_CloseA
+    u8 counter;     // at 0xC, chance to attack while it dodges a punch
+    u8 speed;       // at 0xD, speed to the side, and of the sway
+    u8 speedY;      // at 0xE, speed forwards and backwards while it watches
+    u8 shift;       // at 0xF, size of random moves of the body
 
-    u8 dodge;      // at 0x10, moves when it is in action 13
-    u8 unk11;      // at 0x11
-    u8 motionTime; // at 0x12, length of the arm motions
+    u8 dodge;      // at 0x10, chance to react to a hit
+    u8 unk11;      // at 0x11, never read
+    u8 motionTime; // at 0x12, length of the glove motions, 255 is 45 frames
 };
 
 /**
- * @brief Behavior of one CPU character
+ * @brief Behavior of one CPU character, from 0 to 255
  */
 struct RPBoxCpuStyle {
-    u8 rhythm;    // at 0x0, how the opponent changes the speed of the guard
-    u8 swayWidth; // at 0x1
-    u8 step;      // at 0x2, steps in after a dodge
+    u8 rhythm;    // at 0x0, chance to punch even if it cannot get in line
+    u8 swayWidth; // at 0x1, how far it sways
+    u8 step;      // at 0x2, a lower guard, and it dodges less
 };
 
 /**
  * @brief Decides what a CPU boxer or the trainer does
+ * @details Each RPBoxCtrl owns one. The output is mpInputs: the tilt of both
+ * hands, the punch flag and the power, as the controllers of a player give
+ * them. CalcMitt also counts the points.
+ *
+ * In a match, Calc runs these steps each frame:
+ * 1. Think reacts to hits, dodges and an open guard, and may change the state.
+ * 2. The function of the state (EState) runs its current step. It asks for a
+ *    lean, a sway or a punch.
+ * 3. The function of the motion (EMotion) moves the gloves a little.
+ * 4. All of it is mixed into the tilt of each glove.
+ *
+ * Two values decide when the boxer attacks:
+ * - Line: how far the boxers are apart to the side, from the lean of both. In
+ *   line (GetAlignRange) is a good time to punch.
+ * - Rhythm: mRhythmPhase goes around all the time. From EState_Watch an attack
+ *   can only start in one half of it.
+ *
+ * How often and how fast it acts comes from two tables: RPBoxCpuParam for the
+ * skill and RPBoxCpuStyle for the character. Nearly every choice is a random
+ * draw against one of these values.
+ *
+ * The trainer uses CalcMitt instead, which holds the mitts and counts points.
  */
 class RPBoxCtrlCpu {
 public:
+    /**
+     * @brief Hand, an index for the arrays below
+     */
     enum EHand { EHand_Left, EHand_Right };
 
     static const int HAND_MAX = 2;
@@ -74,12 +99,45 @@ public:
      * @brief What the CPU does
      */
     enum EState {
-        EState_Watch,  //!< Sways and waits for a chance
-        EState_Attack, //!< Moves close and punches
-        EState_Dodge,  //!< Moves away
+        EState_Watch,  //!< Moves around and waits for a chance
+        EState_Attack, //!< Gets in line and punches
+        EState_Dodge,  //!< Gets away from the opponent
         EState_Idle,   //!< Nothing to fight
 
         EState_Max
+    };
+
+    /**
+     * @brief Steps of EState_Watch
+     */
+    enum EWatchStep {
+        EWatchStep_Sway,
+        EWatchStep_Away,   //!< Moves out of line, never used
+        EWatchStep_Follow, //!< Gets in line with the opponent
+        EWatchStep_Side,   //!< Steps to a random place
+        EWatchStep_Return, //!< Back to where EWatchStep_Side began
+    };
+
+    /**
+     * @brief Steps of EState_Attack
+     */
+    enum EAttackStep {
+        EAttackStep_Aim,    //!< Gets in line with the opponent
+        EAttackStep_WindUp, //!< Picks a hand, moves the gloves
+        EAttackStep_Punch,
+        EAttackStep_Judge, //!< Decides what follows the punch
+        EAttackStep_End = 5, //!< Step 4 does not exist
+    };
+
+    /**
+     * @brief Steps of EState_Dodge
+     */
+    enum EDodgeStep {
+        EDodgeStep_Select, //!< Picks one of the next three
+        EDodgeStep_Away,   //!< Moves out of line
+        EDodgeStep_Follow, //!< Stays in line with the opponent
+        EDodgeStep_Sway,   //!< Sways around another middle
+        EDodgeStep_End,
     };
 
     /**
@@ -104,43 +162,40 @@ public:
     RP_DEBUG_STUB_3 mStepMgr;         // at 0x50, steps of mStateMgr
     RPBoxCpuParam mParam;             // at 0x64
     RPBoxCpuStyle mStyle;             // at 0x77
-    f32 mGuardPhase;                  // at 0x7C, -1 to 1
-    f32 mGuardSpeed;                  // at 0x80
-    f32 unk84;                        // at 0x84
+    f32 mRhythmPhase;                 // at 0x7C, -1 to 1, decides attacks
+    f32 mRhythmSpeed;                 // at 0x80, per frame
+    f32 unk84;                        // at 0x84, set to 0, never read
     u16 mBoxId;                       // at 0x88, number of the CPU character
     f32 mLevel;                       // at 0x8C, skill from 0 to 1
     f32 mActiveRatio;                 // at 0x90, 0 before the fight, then 1
-    f32 mSwayRatio;                   // at 0x94
+    f32 mSwayRatio;                   // at 0x94, 1 in a frame with a sway
     u8 mPunchCount;                   // at 0x98, punches of this attack
-    s8 mLastHand;                     // at 0x99
-    f32 mSwaySpeed;                   // at 0x9C
+    s8 mLastHand;                     // at 0x99, hand of the last punch, or -1
+    f32 mSwaySpeed;                   // at 0x9C, sign is the direction
     f32 mSwayWidth;                   // at 0xA0
     f32 mSwayPhase;                   // at 0xA4, -1 to 1
-    int mPunchHand;                   // at 0xA8
-    int mMotionHand;                  // at 0xAC
-    nw4r::math::VEC2 mStepStart;      // at 0xB0
-    nw4r::math::VEC2 mStepEnd;        // at 0xB8
-    nw4r::math::VEC2 unkC0;           // at 0xC0, lean before an attack
-    nw4r::math::VEC2 mDodgeLean;      // at 0xC8, lean of the opponent
+    int mPunchHand;                   // at 0xA8, hand of the next punch
+    int mMotionHand;                  // at 0xAC, hand of the motion
+    nw4r::math::VEC2 mStepStart;      // at 0xB0, lean before a side step
+    nw4r::math::VEC2 mStepEnd;        // at 0xB8, lean after a side step
+    nw4r::math::VEC2 mAttackLean;     // at 0xC0, before an attack, never read
+    nw4r::math::VEC2 mDodgeLean;      // at 0xC8, foe lean at the start
     nw4r::math::VEC2 mAwayLean;       // at 0xD0, where to get away
-    nw4r::math::VEC2 mBaseLean;       // at 0xD8
-    nw4r::math::VEC2 mSway;           // at 0xE0
+    nw4r::math::VEC2 mBaseLean;       // at 0xD8, middle of the sway
+    nw4r::math::VEC2 mSway;           // at 0xE0, Y is always 0
     nw4r::math::VEC2 mLean;           // at 0xE8, wanted lean of the body
-    nw4r::math::VEC2 mMove;           // at 0xF0
-    nw4r::math::VEC2 mMotionRatio[HAND_MAX]; // at 0xF8
+    nw4r::math::VEC2 mMove;           // at 0xF0, change of mLean, see MoveY
+    nw4r::math::VEC2 mMotionSign[HAND_MAX];  // at 0xF8, of mMotionTilt
     nw4r::math::VEC2 mMotionTilt[HAND_MAX];  // at 0x108
     nw4r::math::VEC2 mShakePhase[HAND_MAX];  // at 0x118
-    nw4r::math::VEC2 mGuardTilt[HAND_MAX];   // at 0x128
-    nw4r::math::VEC2 unk138[HAND_MAX];       // at 0x138
+    nw4r::math::VEC2 mGuardTilt[HAND_MAX];   // at 0x128, pose of the gloves
+    nw4r::math::VEC2 unk138[HAND_MAX];       // at 0x138, set to 0, never read
 
 public:
     RPBoxCtrlCpu(RPBoxCtrl* pCtrl);
     virtual ~RPBoxCtrlCpu() {} // at 0x8
 
     void Reset();
-    /**
-     * @brief Resets what changes between rounds (guess)
-     */
     void Restart();
     void Calc();
 
@@ -163,23 +218,10 @@ private:
     void MotionCircle(f32 frame, f32 ratio);
     void MotionOne(f32 frame, f32 ratio);
 
-    /**
-     * @brief Leans towards a target, or away from it
-     *
-     * @param speed Speed up to 255, negative to get away
-     * @param target Target
-     * @param unused Not used, always false
-     */
     void MoveX(int speed, f32 target, BOOL unused);
     void MoveY(int speed, f32 target, BOOL unused);
 
-    /**
-     * @brief Picks the next state
-     */
     void Think();
-    /**
-     * @brief Sets up the behavior for the skill and the character
-     */
     void SetupParam();
 
     inline void CalcSway();
@@ -187,9 +229,9 @@ private:
     inline void ShiftBase();
     inline void Punch();
     inline f32 GetSpeedScale() const;
-    inline f32 GetReach() const;
-    f32 GetGuardRatio() const;
-    inline f32 GetGuardRatioNeg() const;
+    inline f32 GetAlignRange() const;
+    f32 GetAttackRhythm() const;
+    inline f32 GetRestRhythm() const;
 };
 
 //! @}
