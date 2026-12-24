@@ -41,7 +41,8 @@ public:
      * @details The names follow the files. R and L are the sides of a
      * right-handed player. GetHandAnm swaps them for a left-handed one, because
      * the mirrored body turns every animation to the other side. The T versions
-     * are the ones of a tired player.
+     * are the ones of a tired player, but WaitT2R and WaitT2L use the files of
+     * Wait2R and Wait2L.
      */
     enum EAnm {
         EAnm_WaitR,
@@ -149,7 +150,7 @@ private:
     }
 
 public:
-    RPSysKokeshi* mpKokeshi;            // at 0x48, NULL if SetModel is used
+    RPSysKokeshi* mpKokeshi;            // at 0x48, NULL for a shade
     RPUtlModel* mpHead;                 // at 0x4C
     RPUtlModel* mpBody;                 // at 0x50
     RPUtlModel* mpHand;                 // at 0x54, the one with the racket
