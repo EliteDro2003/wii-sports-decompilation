@@ -707,8 +707,8 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
             }
         }
 
-        // Lean to the ball. A ball further away needs more, and can need a longer
-        // pause before the player walks again
+        // Lean to the ball. A ball further away needs more, and can need a
+        // longer pause before the player walks again
         f32 lean = LenXZ(diff);
         if (0.0f < lean) {
             f32 t = (lean - 7.5f) / 32.5f;
