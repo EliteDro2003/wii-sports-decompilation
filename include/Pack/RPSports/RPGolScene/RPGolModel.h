@@ -16,110 +16,61 @@
 
 /**
  * @brief Golf model with its own orientation, position and scale
+ * @details It wraps an RPGrpModel. In each frame the owner calls UpdateFrame
+ * for the animations, UpdateMtx after a change of the place, and Calc to draw
+ * it. Most golf objects derive from this class or hold one.
  */
 class RPGolModel : public RPGolDebugObject {
 public:
     /**
      * @brief Placement of a model in the course data
+     * @details This is the start of an RPUtlMapData::Object, which has a
+     * different view on the same bytes.
      */
     struct Placement {
-        int unk0;                // at 0x0
-        int unk4;                // at 0x4
-        nw4r::math::VEC3 pos;    // at 0x8
-        nw4r::math::VEC3 scale;  // at 0x14
-        nw4r::math::VEC3 dirZ;   // at 0x20
-        nw4r::math::VEC3 dirY;   // at 0x2C
-        nw4r::math::VEC3 dirX;   // at 0x38
+        int type;               // at 0x0, RPGolFieldManager::EObject
+        int unk4;               // at 0x4, the first byte is the object group
+        nw4r::math::VEC3 pos;   // at 0x8
+        nw4r::math::VEC3 scale; // at 0x14
+        nw4r::math::VEC3 dirZ;  // at 0x20
+        nw4r::math::VEC3 dirY;  // at 0x2C
+        nw4r::math::VEC3 dirX;  // at 0x38
     };
 
 public:
     RPGolModel();
     virtual ~RPGolModel() {} // at 0x8
 
-    /**
-     * @brief Creates the model at a placement
-     *
-     * @param pPlacement Placement in the course data
-     * @param handle Model resource
-     * @param pName Model name
-     * @param group Draw group (0-2)
-     * @param scene Draw scene
-     * @param view View number
-     * @param bufferOption Buffer option of RPGrpModel::Construct
-     * @param typeOption Type option of RPGrpModel::Construct
-     */
     void Construct(Placement* pPlacement, int unused, RPGrpHandle handle,
-                   const char* pName, int group, int scene, int view,
+                   const char* pName, int group, int scene, int viewNum,
                    u32 bufferOption, u32 typeOption);
-    /**
-     * @brief Creates the model without a placement
-     */
     void Construct(RPGrpHandle handle, const char* pName, int group, int scene,
-                   int view, u32 bufferOption, u32 typeOption, int unused);
+                   int viewNum, u32 bufferOption, u32 typeOption, int unused);
 
     void SetPlacement(Placement* pPlacement);
 
-    /**
-     * @brief Binds an animation
-     */
     void RegistAnim(RPGrpHandle handle, RPGrpModelAnm::Anm anm,
                     const char* pName, bool play);
     void UpdateFrame();
-    /**
-     * @brief Gives the orientation, position and scale to the model
-     */
     void UpdateMtx();
-    /**
-     * @brief Calculates the model and adds it to the draw list
-     */
     void Calc();
 
-    /**
-     * @brief Makes the billboard matrix face against a direction
-     */
     static void CalcBillboard(const RPGolDir& rDir);
-    /**
-     * @brief Gives the billboard matrix, the position and the scale to the
-     * model
-     */
     void UpdateBillboardMtx();
 
-    /**
-     * @brief Sets one TEV constant color of every material
-     */
     void SetTevKColor(int idx, const GXColor& rColor);
-    /**
-     * @brief Sets one TEV color of every material
-     */
     void SetTevColor(int idx, const GXColorS10& rColor);
-    /**
-     * @brief Sets one TEV color of one material
-     */
     void SetTevColor(const char* pMaterialName, int idx,
                      const GXColorS10& rColor);
 
-    /**
-     * @brief Copies the orientation, position and scale of another model
-     */
     void CopyTransform(const RPGolModel& rModel);
     void ReplaceTexture(const char* pName, const EGG::ResTIMG* pTexture);
-    /**
-     * @brief Sets whether every material writes to the depth buffer
-     */
     void SetZUpdate(bool update);
     void SetReverseCulling(BOOL reverse);
 
     RPGrpModel* GetModel() const {
         return mpModel;
     }
-    /**
-     * @brief Sets the model
-     *
-     * @note The original passes the name, but the function ignores it.
-     *
-     * @param pModel Model
-     * @param pName Model name (not used)
-     */
     void SetModel(RPGrpModel* pModel, const char* pName);
 
     RPGolDir& GetDir() const {
@@ -154,17 +105,17 @@ private:
     void SetPlacementImpl(Placement* pPlacement);
     void SetupModel(int group, int scene);
 
-    //! Matrix that all billboards share
+    //! Matrix that all billboards share, see CalcBillboard
     static nw4r::math::MTX34 sBillboardMtx;
 
 protected:
-    RPGrpModel* mpModel;           // at 0x4
-    Placement* mpPlacement;        // at 0x8
-    RPGolDir mDir;                 // at 0xC
-    RPGolVec3 mPos;                // at 0x30
-    RPGolVec3 mScale;              // at 0x3C
-    RPGolDir* mpDir;               // at 0x48, points to mDir
-    RPGolVec3* mpPos;              // at 0x4C, points to mPos
+    RPGrpModel* mpModel;    // at 0x4
+    Placement* mpPlacement; // at 0x8, NULL for a model without one
+    RPGolDir mDir;          // at 0xC
+    RPGolVec3 mPos;         // at 0x30
+    RPGolVec3 mScale;       // at 0x3C
+    RPGolDir* mpDir;        // at 0x48, points to mDir
+    RPGolVec3* mpPos;       // at 0x4C, points to mPos
 };
 
 //! @}

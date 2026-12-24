@@ -29,12 +29,19 @@ void RPGolLytHoleDemo::Init(RPSysLytResAccessor* pAccessor,
     mState = EState_Closed;
 }
 
+/**
+ * @brief Closes the layout at once
+ */
 void RPGolLytHoleDemo::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mState = EState_Closed;
 }
 
+/**
+ * @brief Opens and closes the layout, and writes the number and the par of the
+ * hole
+ */
 void RPGolLytHoleDemo::Calc(const RPSportsLayoutArg* pBaseArg) {
     const RPGolLayoutArg* pArg = GOL_ARG(pBaseArg);
 
@@ -116,6 +123,9 @@ void RPGolLytHoleOutText::Init(RPSysLytResAccessor* pAccessor,
     mState = EState_Closed;
 }
 
+/**
+ * @brief Closes the layout at once
+ */
 void RPGolLytHoleOutText::Reset() {
     for (int i = 0; i < ITEM_MAX; i++) {
         Item* pItem = &mItems[i];
@@ -127,16 +137,22 @@ void RPGolLytHoleOutText::Reset() {
     mItem = 0;
 }
 
+/**
+ * @brief Shows the result once, with an effect for a birdie or better
+ * @details The layout closes by itself after the animation. It would open again
+ * in the next frame, but RPGolLayoutManager::IsFinished drops it first.
+ */
 void RPGolLytHoleOutText::Calc(const RPSportsLayoutArg* pBaseArg) {
     const RPGolLayoutArg* pArg = GOL_ARG(pBaseArg);
 
     // Design for each named result
-    const int items[8] = {0, 0, 0, 0, 1, 2, 2, 2};
+    const int items[EName_Max] = {0, 0, 0, 0, 1, 2, 2, 2};
 
     int item;
     if (pArg->mResult >= RPGolLayoutArg::RESULT_NAME) {
         item = items[pArg->mResult - RPGolLayoutArg::RESULT_NAME];
     } else {
+        // A number
         item = 3;
     }
     mItem = item;
@@ -166,12 +182,13 @@ void RPGolLytHoleOutText::Calc(const RPSportsLayoutArg* pBaseArg) {
         }
     }
 
+    // EName_Max stands for a number
     int message = pArg->mResult >= RPGolLayoutArg::RESULT_NAME
                       ? pArg->mResult - RPGolLayoutArg::RESULT_NAME
-                      : 8;
+                      : EName_Max;
 
     for (int i = 0; i < 3; i++) {
-        if (message == 8) {
+        if (message == EName_Max) {
             wchar_t score[32];
             RPSysStringUtility::GetStringHalfSizeNumber(pArg->mResult, score,
                                                         32, true);
@@ -183,15 +200,16 @@ void RPGolLytHoleOutText::Calc(const RPSportsLayoutArg* pBaseArg) {
 
     pItem->pLayout->calc();
 
+    // Particles at the place of the text
     if (isStart) {
         const char* pEffectName = NULL;
-        if (pArg->mResult == RPGolLayoutArg::RESULT_NAME + 1) {
+        if (pArg->mResult == RPGolLayoutArg::RESULT_NAME + EName_Albatross) {
             pEffectName = "Gol_2d_albat";
         }
-        if (pArg->mResult == RPGolLayoutArg::RESULT_NAME + 2) {
+        if (pArg->mResult == RPGolLayoutArg::RESULT_NAME + EName_Eagle) {
             pEffectName = "Gol_2d_eagle";
         }
-        if (pArg->mResult == RPGolLayoutArg::RESULT_NAME + 3) {
+        if (pArg->mResult == RPGolLayoutArg::RESULT_NAME + EName_Birdie) {
             pEffectName = "Gol_2d_birdie";
         }
 
@@ -236,12 +254,20 @@ void RPGolLytTargetPoint::Init(RPSysLytResAccessor* pAccessor,
     mState = EState_Closed;
 }
 
+/**
+ * @brief Closes the layout at once
+ */
 void RPGolLytTargetPoint::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mState = EState_Closed;
 }
 
+/**
+ * @brief Shows the points of the shot once
+ * @details The layout closes by itself after the animation. It would open again
+ * in the next frame, but RPGolLayoutManager::IsFinished drops it first.
+ */
 void RPGolLytTargetPoint::Calc(const RPSportsLayoutArg* pBaseArg) {
     const RPGolLayoutArg* pArg = GOL_ARG(pBaseArg);
 
@@ -266,6 +292,8 @@ void RPGolLytTargetPoint::Calc(const RPSportsLayoutArg* pBaseArg) {
         }
     }
 
+    // The messages are not in the order of the points. RPGolTarget gives no
+    // other points than these.
     int message = -1;
     if (pArg->mTargetPoint == 0) {
         message = 0;
@@ -286,6 +314,7 @@ void RPGolLytTargetPoint::Calc(const RPSportsLayoutArg* pBaseArg) {
         message = 5;
     }
 
+    // Color for each message: one for a miss, one for most points, one for 100
     const u32 colors[6] = {0, 1, 1, 1, 2, 1};
 
     mpShadow->setMessage(mpMessage, 0x5B69, message);
@@ -326,12 +355,18 @@ void RPGolLytShotNumber::Init(RPSysLytResAccessor* pAccessor,
     mState = EState_Closed;
 }
 
+/**
+ * @brief Closes the layout at once
+ */
 void RPGolLytShotNumber::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mState = EState_Closed;
 }
 
+/**
+ * @brief Opens and closes the layout, and writes the number of the stroke
+ */
 void RPGolLytShotNumber::Calc(const RPSportsLayoutArg* pBaseArg) {
     const RPGolLayoutArg* pArg = GOL_ARG(pBaseArg);
 
@@ -404,12 +439,20 @@ void RPGolLytStartPoint::Init(RPSysLytResAccessor* pAccessor,
     mState = EState_Closed;
 }
 
+/**
+ * @brief Closes the layout at once
+ */
 void RPGolLytStartPoint::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mState = EState_Closed;
 }
 
+/**
+ * @brief Shows the number of the round once
+ * @details The layout closes by itself after the animation. It would open again
+ * in the next frame, but RPGolLayoutManager::IsFinished drops it first.
+ */
 void RPGolLytStartPoint::Calc(const RPSportsLayoutArg* pBaseArg) {
     const RPGolLayoutArg* pArg = GOL_ARG(pBaseArg);
 
@@ -477,12 +520,20 @@ void RPGolLytGiveUp::Init(RPSysLytResAccessor* pAccessor,
     mState = EState_Closed;
 }
 
+/**
+ * @brief Closes the layout at once
+ */
 void RPGolLytGiveUp::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mState = EState_Closed;
 }
 
+/**
+ * @brief Shows "Give up" and the score, relative to par, once
+ * @details The layout closes by itself after the animation. It would open again
+ * in the next frame, but RPGolLayoutManager::IsFinished drops it first.
+ */
 void RPGolLytGiveUp::Calc(const RPSportsLayoutArg* pBaseArg) {
     const RPGolLayoutArg* pArg = GOL_ARG(pBaseArg);
 
@@ -562,16 +613,23 @@ void RPGolLytLiePinTA::Init(RPSysLytResAccessor* pAccessor,
     mState = EState_Closed;
 }
 
+/**
+ * @brief Closes the layout at once
+ */
 void RPGolLytLiePinTA::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mState = EState_Closed;
 }
 
+/**
+ * @brief Opens and closes the layout, and writes the lie and the distance to
+ * the pin
+ */
 void RPGolLytLiePinTA::Calc(const RPSportsLayoutArg* pBaseArg) {
     int anm = EAnm_In;
 
-    // The unit is changed for a moment, see below
+    // Not const, because mIsFeet changes for a moment, see below
     RPGolLayoutArg* pArg = const_cast<RPGolLayoutArg*>(GOL_ARG(pBaseArg));
 
     if (pArg->mIsTryAgain) {
@@ -617,29 +675,33 @@ void RPGolLytLiePinTA::Calc(const RPSportsLayoutArg* pBaseArg) {
     mpLieTexts[0]->setMessage(mpMessage, 0x5A64, pArg->mLie);
     mpLieTexts[1]->setMessage(mpMessage, 0x5A64, pArg->mLie);
 
+    // mIsFeet selects the short unit with a decimal: feet in the US version,
+    // and meters in the others. The training games use it for every distance.
     u32 group;
-    // Everything but the hole information uses feet here
     bool isFeet = pArg->mIsFeet;
-    if (pArg->GetMode() == RPGolLayoutArg::EMode_Hole ||
-        pArg->GetMode() == RPGolLayoutArg::EMode_Green ||
-        pArg->GetMode() == RPGolLayoutArg::EMode_Target) {
+    if (pArg->GetMode() == RPGolLayoutArg::EMode_Target ||
+        pArg->GetMode() == RPGolLayoutArg::EMode_Nearpin ||
+        pArg->GetMode() == RPGolLayoutArg::EMode_Onepat) {
         pArg->mIsFeet = true;
     }
 
-    f32 distance = pArg->GetShotDistance();
+    f32 distance = pArg->GetPinDistance();
 
     wchar_t text[64];
     RPSysStringUtility::GetStringHalfSizeNumber(
-        distance, 2, 1, text, 64, false, RPSysStringUtility::cFillType_HalfWidth);
+        distance, 2, 1, text, 64, false,
+        RPSysStringUtility::cFillType_HalfWidth);
     u32 message = !RPSysStringUtility::IsSingular(
         RPSysStringUtility::GetFloat(text));
 
     if (pArg->mIsOutOfRange) {
+        // Off the green in Nearpin: the distance is a fixed penalty
         group = 0x5B0F;
         message = 1;
     } else if (pArg->mIsFeet) {
         group = 0x5A66;
     } else {
+        // Yards, as a whole number
         group = 0x5A65;
         RPSysStringUtility::GetStringHalfSizeNumber(static_cast<s32>(distance),
                                                     text, 64);
@@ -650,7 +712,9 @@ void RPGolLytLiePinTA::Calc(const RPSportsLayoutArg* pBaseArg) {
 
     pArg->mIsFeet = isFeet;
 
-    if (pArg->GetLie() == 5 || pArg->GetLie() == 6) {
+    // The ball goes back from there, so its distance does not matter
+    if (pArg->GetLie() == RPGolLayoutArg::ELie_OB ||
+        pArg->GetLie() == RPGolLayoutArg::ELie_Water) {
         mpPinTexts[0]->SetVisible(false);
         mpPinTexts[1]->SetVisible(false);
     } else {

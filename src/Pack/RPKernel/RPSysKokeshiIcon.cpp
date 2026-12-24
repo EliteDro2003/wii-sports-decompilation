@@ -116,7 +116,7 @@ void RPSysKokeshiIcon::SetupModel(RPGrpModel* pModel) {
 
     if (pModel->GetKind() == RPGrpModel::Kind_RFL) {
         static_cast<RPGrpModelRfl*>(pModel)-> //
-            SetMaterialType(RPGrpModelRfl::MaterialType_1);
+            SetMaterialType(RPGrpModelRfl::MaterialType_NoSceneLight);
     }
 
     RPSysKokeshiManager* pKokeshiManager = RP_GET_INSTANCE(RPSysKokeshiManager);

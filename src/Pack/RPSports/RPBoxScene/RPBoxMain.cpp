@@ -53,7 +53,7 @@ static const u8 sResultTexts[2][4] = {
      RPSportsText3D::EType_Win, RPSportsText3D::EType_Tie}};
 
 /**
- * @brief Kind of the layouts, see RPBoxLayoutArg::unk44 (guess)
+ * @brief Kind of the layouts, see RPBoxLayoutArg::playMode (guess)
  */
 enum EGauge {
     EGauge_Versus = 1,
@@ -319,7 +319,7 @@ void RPBoxMain::Calc() {
 void RPBoxMain::VF_0x1C() {}
 
 void RPBoxMain::CalcLayout() {
-    RPBoxLayoutManager::GetInstance()->SetUnk6C(
+    RPBoxLayoutManager::GetInstance()->SetFrameStep(
         RP_DEBUG_STUB_7::GetFrameStep());
     RPBoxLayoutManager::GetInstance()->Calc();
 }
@@ -395,8 +395,8 @@ void RPBoxMain::CalcMatch() {
             RPBoxScene::GetInstance()->GetSlowManager()->Reset();
             GetSound()->SetMode(RPBoxSound::EMode_2);
 
-            const u8 mii0 = GetObjManager()->GetBoxer(0)->mpGlove->unk28;
-            const u8 mii1 = GetObjManager()->GetBoxer(1)->mpGlove->unk28;
+            const u8 mii0 = GetObjManager()->GetBoxer(0)->mpGlove->mMiiNo;
+            const u8 mii1 = GetObjManager()->GetBoxer(1)->mpGlove->mMiiNo;
 
             {
                 RPBoxLayoutArg arg;
@@ -405,7 +405,7 @@ void RPBoxMain::CalcMatch() {
                          GetObjManager()->GetMiiManager()->GetIcon(mii1));
                 SetNames(&arg, GetObjManager()->GetMiiManager()->GetName(mii0),
                          GetObjManager()->GetMiiManager()->GetName(mii1));
-                arg.unk44 = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
+                arg.playMode = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
                 RPBoxLayoutManager::GetInstance()->Send(arg);
             }
 
@@ -414,7 +414,7 @@ void RPBoxMain::CalcMatch() {
             } else {
                 if (mRound == 0) {
                     RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                        RPBoxCameraChanger::EState_1);
+                        RPBoxCameraChanger::EState_Intro);
                 }
                 GetWipe()->StartSlide(2, RPBoxScene::EView_Left,
                                       RPBoxScene::EView_Right);
@@ -444,7 +444,7 @@ void RPBoxMain::CalcMatch() {
             mTime = GetTimeMax();
             RPBoxScene::GetInstance()->GetSlowManager()->Reset();
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_2);
+                RPBoxCameraChanger::EState_RoundStart);
             GetSound()->SetMode(RPBoxSound::EMode_1);
             // The original reads the scene once more here and does nothing with
             // it, probably for a member function that is empty in this build
@@ -480,7 +480,7 @@ void RPBoxMain::CalcMatch() {
             mDownFrame = -1.0f;
             RPBoxScene::GetInstance()->GetSlowManager()->Reset();
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_4);
+                RPBoxCameraChanger::EState_Ready);
             GetSound()->SetMode(RPBoxSound::EMode_Normal);
         }
 
@@ -547,7 +547,7 @@ void RPBoxMain::CalcMatch() {
         if (frame == 0) {
             for (int i = 0; i < RPBoxObjManager::BOXER_MAX; i++) {
                 mDamages[i][mRound] =
-                    GetObjManager()->GetBoxer(i)->mpCondition->mTotalDamage;
+                    GetObjManager()->GetBoxer(i)->mpCondition->mRoundDamage;
             }
         }
         if (frame == 10) {
@@ -627,7 +627,7 @@ void RPBoxMain::CalcExplain() {
                 RPBoxLayoutArg arg;
                 SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain, commands[mPhase.GetStep()]);
                 arg.frame = 600;
-                arg.unk44 = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
+                arg.playMode = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
                 RPBoxLayoutManager::GetInstance()->Send(arg);
                 mPhase.SetStep(mPhase.GetStep() + 1);
             }
@@ -637,7 +637,7 @@ void RPBoxMain::CalcExplain() {
 
             RPBoxLayoutArg arg;
             SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain, commands[mPhase.GetStep() - 1]);
-            arg.unk44 = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
+            arg.playMode = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
             RPBoxLayoutManager::GetInstance()->Send(arg);
             mPhase.ChangeState(1);
             GetSound()->StopWaveBgm(60);
@@ -1008,7 +1008,7 @@ void RPBoxMain::CalcJudge() {
     case 0: {
         if (frame == 0) {
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_7);
+                RPBoxCameraChanger::EState_Judge);
             GetSound()->SetMode(RPBoxSound::EMode_2);
             Judge();
         } else if (RPBoxScene::GetInstance()->GetCameraChanger()->IsNormal()) {
@@ -1186,7 +1186,7 @@ void RPBoxMain::CalcResult() {
     case 2: {
         if (frame == 0) {
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_9);
+                RPBoxCameraChanger::EState_Winner);
         } else if (RPBoxScene::GetInstance()->GetCameraChanger()->IsNormal()) {
             mPhase.ChangeState(3);
         }
@@ -1205,7 +1205,7 @@ void RPBoxMain::CalcResult() {
         if (frame == 0) {
             CalcSkillLevel();
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_10);
+                RPBoxCameraChanger::EState_ResultScreen);
         }
         if (frame == 0) {
             RPBoxScene::GetInstance()->StartNormalResult();
@@ -1237,11 +1237,11 @@ void RPBoxMain::CalcTrainingReady() {
             if (RPBoxScene::GetInstance()->GetMode() ==
                 RPSportsBaseScene::EMode_Physical) {
                 RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                    RPBoxCameraChanger::EState_13);
+                    RPBoxCameraChanger::EState_Training);
                 mPhase.ChangeState(2);
             } else {
                 RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                    RPBoxCameraChanger::EState_12);
+                    RPBoxCameraChanger::EState_TrainingIntro);
             }
         }
 
@@ -1261,7 +1261,7 @@ void RPBoxMain::CalcTrainingReady() {
         if (RPBoxScene::GetInstance()->GetLytPlayerIntro()->IsClosed() &&
             frame >= 30) {
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_13);
+                RPBoxCameraChanger::EState_Training);
             mPhase.ChangeState(2);
         }
         break;
@@ -1413,7 +1413,7 @@ void RPBoxMain::CalcTrainingEnd() {
                 score.SetValue(2, -pTraining->unk6);
                 score.SetValue(0, pTraining->mScore);
                 RPSportsPlayerMgr::GetInstance()->SetScore(
-                    score, GetObjManager()->GetBoxer(0)->mpGlove->unk28);
+                    score, GetObjManager()->GetBoxer(0)->mpGlove->mMiiNo);
                 RPBoxScene::GetInstance()->StartTrainingResult();
                 break;
             }
@@ -1513,9 +1513,9 @@ void RPBoxMain::CalcSkillLevel() {
     f32 roundMax = static_cast<u16>(RPBoxCondition::GetRoundMax());
 
     f32 damage0 =
-        GetObjManager()->GetBoxer(0)->mpCondition->mScoreDamage;
+        GetObjManager()->GetBoxer(0)->mpCondition->mMatchDamage;
     f32 damage1 =
-        GetObjManager()->GetBoxer(1)->mpCondition->mScoreDamage;
+        GetObjManager()->GetBoxer(1)->mpCondition->mMatchDamage;
     damage0 -= 1.0f;
     damage1 -= 1.0f;
     if (damage0 < 0.0f) {
@@ -1569,7 +1569,7 @@ void RPBoxMain::CalcSkillLevel() {
     pPlayer->AddStandardPlayCount(1);
 
     if (GetObjManager()->GetMiiManager()->IsChampion(
-            GetObjManager()->GetBoxer(1)->mpGlove->unk28) &&
+            GetObjManager()->GetBoxer(1)->mpGlove->mMiiNo) &&
         mResult == EResult_Win0) {
         pPlayer->SetDefeatChampion();
     }
@@ -1628,8 +1628,8 @@ bool RPBoxMain::IsSkipReplay() const {
  * @brief Sets the position of a layout on the screen
  */
 static inline void SetPos(RPBoxLayoutArg* pArg, nw4r::math::VEC2 pos) {
-    pArg->unkC[0] = pos.x;
-    pArg->unkC[1] = pos.y;
+    pArg->pos[0] = pos.x;
+    pArg->pos[1] = pos.y;
 }
 
 void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) const {
@@ -1699,7 +1699,7 @@ void RPBoxMain::CalcFTest(int score, int miss) {
     {
         RPBoxLayoutArg arg;
         arg.score = score;
-        arg.unk2C = 0;
+        arg.scoreKind = 0;
         SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest, 7);
         RPBoxLayoutManager::GetInstance()->Send(arg);
     }
@@ -1707,7 +1707,7 @@ void RPBoxMain::CalcFTest(int score, int miss) {
     if (miss != -1) {
         RPBoxLayoutArg arg;
         arg.score = -miss;
-        arg.unk2C = 1;
+        arg.scoreKind = 1;
         SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest, 7);
         RPBoxLayoutManager::GetInstance()->Send(arg);
     }

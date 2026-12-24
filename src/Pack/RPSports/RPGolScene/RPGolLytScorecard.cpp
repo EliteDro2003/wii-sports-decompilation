@@ -6,6 +6,9 @@
 
 #include <cstdio>
 
+/**
+ * @brief Creates the header and a row for each possible player
+ */
 void RPGolLytScorecard::Init(RPSysLytResAccessor* pAccessor,
                              RPSysMessage* pMessage) {
     char name[64];
@@ -72,12 +75,20 @@ void RPGolLytScorecard::Init(RPSysLytResAccessor* pAccessor,
     mHeaderPos = mpHeaderPane->GetTranslate().y;
 }
 
+/**
+ * @brief Closes the layout at once
+ */
 void RPGolLytScorecard::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
     mState = EState_Closed;
 }
 
+/**
+ * @brief Opens and closes the layout, and writes the pars and the scores
+ * @details It also stores the result of each player, relative to par, in the
+ * argument. The scorecard that Bowling and Golf share takes it from there.
+ */
 void RPGolLytScorecard::Calc(const RPSportsLayoutArg* pBaseArg) {
     // The layout stores the results in its argument
     RPGolLayoutArg* pArg = const_cast<RPGolLayoutArg*>(
@@ -91,6 +102,7 @@ void RPGolLytScorecard::Calc(const RPSportsLayoutArg* pBaseArg) {
             mpInAnm->play();
             mState = EState_In;
 
+            // Bind the animations of the texts again below
             for (int i = 0; i < HOLE_MAX; i++) {
                 mHoleStates[i] = -1;
 
@@ -126,6 +138,7 @@ void RPGolLytScorecard::Calc(const RPSportsLayoutArg* pBaseArg) {
         }
     }
 
+    // Stack the rows, with the header on top
     f32 y = 0.0f;
     for (int i = 0; i < ROW_MAX; i++) {
         Row* pRow = &mRows[i];
@@ -145,6 +158,7 @@ void RPGolLytScorecard::Calc(const RPSportsLayoutArg* pBaseArg) {
         nw4r::math::VEC2(mpHeaderPane->GetTranslate().x,
                          mHeaderPos + mRowHeight * (playerNum - 1)));
 
+    // Numbers and pars of the holes
     wchar_t text[64];
     int parTotal = 0;
 
@@ -181,6 +195,7 @@ void RPGolLytScorecard::Calc(const RPSportsLayoutArg* pBaseArg) {
     RPSysStringUtility::GetStringHalfSizeNumber(parTotal, text, 64);
     mpParTotalText->setText(text);
 
+    // Scores of the players
     for (int i = 0; i < playerNum; i++) {
         // The first player has the top row
         Row* pRow = &mRows[playerNum - i - 1];

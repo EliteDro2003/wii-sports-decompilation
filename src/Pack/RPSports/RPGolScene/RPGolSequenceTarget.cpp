@@ -316,9 +316,9 @@ void RPGolSequenceTarget::End::Calc() {
     }
 
     if (Step() && NextStep()) {
-        EndGameStart();
+        StartFinish();
     }
-    if (StepWhile(!IsGameStartEnd2(), false)) {
+    if (StepWhile(!IsFinishEnd(), false)) {
         return;
     }
 
@@ -395,9 +395,9 @@ void RPGolSequenceTarget::ShowShotInfo() {
         RPGolLayoutManager::ELayout_ShotInfo, true);
 
     RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
-    pArg->mMode = RPGolLayoutArg::EMode_Hole;
-    pArg->mIsHideMap = false;
-    pArg->mPinDistance = GetTotal();
+    pArg->mMode = RPGolLayoutArg::EMode_Target;
+    pArg->mIsHideInfo = false;
+    pArg->mTrainingTotal = GetTotal();
 
     for (int i = 0; i < SHOT_NUM; i++) {
         pArg->mBalls[i] = GetBallIcon(mScores[i]);

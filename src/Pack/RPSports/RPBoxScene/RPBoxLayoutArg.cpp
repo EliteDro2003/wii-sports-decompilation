@@ -1,16 +1,21 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxLayoutArg.h>
 
+/**
+ * @brief Creates an empty command
+ *
+ * The results, the kind of the score and the names stay unset.
+ */
 RPBoxLayoutArg::RPBoxLayoutArg() {
     layout = ELayout_None;
     command = 0;
     frame = -1;
-    unkC[0] = 0.0f;
-    unkC[1] = 0.0f;
+    pos[0] = 0.0f;
+    pos[1] = 0.0f;
     round = 0;
     scale = 0.0f;
     score = 0;
     icon0 = NULL;
     icon1 = NULL;
     unk40 = 0;
-    unk44 = 2;
+    playMode = EPlay_Single;
 }

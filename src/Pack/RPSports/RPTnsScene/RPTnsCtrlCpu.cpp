@@ -139,7 +139,7 @@ void RPTnsCtrlCpu::StateRally() {
         // points, not to the target
         if (mSwing >= 0) {
             if (nw4r::math::VEC3Len(&mpPlayer->GetBall()->mVelocity) > 1.1f) {
-                mDelay = static_cast<int>(10.0f * mpPlayer->mAbility.timing *
+                mDelay = static_cast<int>(10.0f * mpPlayer->mAbility.delayMax *
                                           RPUtlRand::RandF());
                 mShotDir.z = 0.0f;
             } else {
@@ -327,7 +327,7 @@ void RPTnsCtrlCpu::SelectChase() {
     // The chance grows with the way of the partner to the last point where the
     // ball can be hit
     nw4r::math::VEC3 diff;
-    RPTnsPlayer* pPartner = mpPlayer->GetPlayerXor2();
+    RPTnsPlayer* pPartner = mpPlayer->GetPartner();
     diff.x = hitPos.x - pPartner->mPos.x;
     diff.z = hitPos.z - pPartner->mPos.z;
     f32 partnerRate =
@@ -339,7 +339,7 @@ void RPTnsCtrlCpu::SelectChase() {
     }
 
     f32 chance = 0.425f * partnerRate + 0.075f;
-    chance *= mpPlayer->mAbility.reach;
+    chance *= mpPlayer->mAbility.chaseRate;
 
     // It also grows with the distance of the ball, from 40 to 120 units
     diff.z = pBall->mPos.z - mpPlayer->mPos.z;
@@ -370,9 +370,9 @@ void RPTnsCtrlCpu::SelectTarget() {
 
     // The opponent at the baseline. Its position is in its own half, so its X
     // has the other sign there
-    RPTnsPlayer* pEnemy = mpPlayer->GetPlayerXor1();
+    RPTnsPlayer* pEnemy = mpPlayer->GetOpponent0();
     if (pEnemy->GetFormation() != 0) {
-        pEnemy = mpPlayer->GetPlayerXor3();
+        pEnemy = mpPlayer->GetOpponent1();
     }
 
     if (RPUtlRand::RandF() >= 0.5f) {
@@ -413,13 +413,13 @@ void RPTnsCtrlCpu::SimulateShot() {
     if (mpPlayer->mpSwing->Simulate(RPTnsSwing::EState_Forehand, &angle,
                                     &mHitPos, &pitch, 4) != NULL) {
         CalcShotDir(&mDir, angle * RPUtlDirMath::DEG_TO_RAD, pitch,
-                    RPTnsPlayer::ESide_0, &mHitPos);
-        side = RPTnsPlayer::ESide_0;
+                    RPTnsPlayer::ESide_Right, &mHitPos);
+        side = RPTnsPlayer::ESide_Right;
     } else if (mpPlayer->mpSwing->Simulate(RPTnsSwing::EState_Backhand, &angle,
                                            &mHitPos, &pitch, 4) != NULL) {
         CalcShotDir(&mDir, angle * RPUtlDirMath::DEG_TO_RAD, pitch,
-                    RPTnsPlayer::ESide_1, &mHitPos);
-        side = RPTnsPlayer::ESide_1;
+                    RPTnsPlayer::ESide_Left, &mHitPos);
+        side = RPTnsPlayer::ESide_Left;
     } else {
         mDir = RPUtlDirMath::VEC3_ZERO;
         mHitPos = RPUtlDirMath::VEC3_ZERO;

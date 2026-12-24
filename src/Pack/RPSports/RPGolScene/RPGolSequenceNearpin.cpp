@@ -256,8 +256,8 @@ static inline void ShowShotInfo() {
 
     RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
     pArg->mMode = 1;
-    pArg->mIsHideMap = false;
-    pArg->mPinDistance = pSequence->GetTotal(FALSE);
+    pArg->mIsHideInfo = false;
+    pArg->mTrainingTotal = pSequence->GetTotal(FALSE);
 
     for (int i = 0; i < RPGolSequenceNearpin::SHOT_NUM; i++) {
         pArg->mBalls[i] = GetBallIcon(pSequence->mDistances[i]);
@@ -407,9 +407,9 @@ void RPGolSequenceNearpin::End::Calc() {
     }
 
     if (Step() && NextStep()) {
-        EndGameStart();
+        StartFinish();
     }
-    if (StepWhile(!IsGameStartEnd2(), false)) {
+    if (StepWhile(!IsFinishEnd(), false)) {
         return;
     }
 
@@ -500,7 +500,7 @@ void RPGolSequenceNearpin::ShowResult() {
 
     bool isOnGreen = GetBall()->IsOnGreen();
     RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
-    mTotal += pArg->SetShotDistance(GetDistance(mDistances[mShotIndex]));
+    mTotal += pArg->SetPinDistance(GetDistance(mDistances[mShotIndex]));
     pArg->mIsFeet = isOnGreen;
     pArg->mIsOutOfRange = !isOnGreen;
     pArg->mIsTryAgain = false;
