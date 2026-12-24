@@ -157,8 +157,9 @@ void RPBoxAudience::VF_0x24() {}
 
 /**
  * @brief Updates the excitement, the animation and the sound
- * @bug The arguments of StartBlend are the wrong way around. A blend takes as
- * many frames as the animation has already run, and not 8.
+ * @bug The arguments of StartBlend are the wrong way around. The length of a
+ * blend is the current frame of the animation (mFrame), and not 8. At frame 0
+ * there is no blend.
  * @note The audience never boos, see RPBoxDirector::CalcActions.
  */
 void RPBoxAudience::VF_0x20() {
@@ -449,7 +450,8 @@ void RPBoxAudience::VF_0xC() {
     info.SetGenType(RPSysKokeshiManager::cGenType_Friend);
     info.SetLocation(location);
 
-    // A random Mii for each icon, and the same Mii again from the back
+    // The next Mii of the database for each icon (players are skipped), and the
+    // same Mii again from the back
     for (int i = 0; i < EGroup_Max; i++) {
         Icon* pIcons = i == EGroup_Large ? mLargeIcons : mSmallIcons;
 

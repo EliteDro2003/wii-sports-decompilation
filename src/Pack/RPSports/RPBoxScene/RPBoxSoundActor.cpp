@@ -100,8 +100,8 @@ void RPBoxSoundActor::PlayStep(int side, int type, f32 rate) {
     u16 rnd = CalcRandom() >> 14;
     int odd = mStepNum & 1;
 
-    // Each foot has a pair of sounds. One step in four uses the first one of
-    // the pair, but not one of the two steps after such a step
+    // Odd and even steps have a pair of sounds each. One step in four uses the
+    // first one of the pair, but not one of the two steps after such a step
     if (odd == 1) {
         if (rnd == 3 && !mIsAltStepOdd && !mIsAltStepEven) {
             mIsAltStepOdd = TRUE;

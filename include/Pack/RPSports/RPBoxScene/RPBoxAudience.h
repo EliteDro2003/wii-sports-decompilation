@@ -79,7 +79,7 @@ private:
     static const int LARGE_ICON_MAX = 16;
     //! Number of icons in EGroup_Small
     static const int SMALL_ICON_MAX = 64;
-    //! Number of Miis that the icons choose from
+    //! Number of Miis in the database, the icons take them in order
     static const int MII_MAX = 84;
 
     /**

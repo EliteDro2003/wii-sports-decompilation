@@ -14,7 +14,7 @@ inline void MultVec(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rA,
 }
 
 /**
- * @brief Moves a value from one range to another
+ * @brief Moves a value from one range to another and limits it to that
  */
 inline f32 MapRange(f32 value, f32 start, f32 end, f32 outStart, f32 outEnd) {
     return RPBoxLerp(RPBoxGetRatio(value, start, end), outStart, outEnd);

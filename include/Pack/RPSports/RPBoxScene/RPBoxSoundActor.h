@@ -14,9 +14,9 @@
  * @brief Plays the sounds that have no position
  * @details RPBoxSound owns one for the scene and one for each boxer. The ones
  * of the boxers replace RPBoxSound3DActor on a split screen, where each player
- * has one side. In slow motion the sounds are low and louder.
+ * has one side. In slow motion most sounds are low and louder.
  *
- * Sounds with a rate below 0.002 do not play.
+ * Sounds with a rate below 0.002 do not play, except for HoldCheer.
  */
 class RPBoxSoundActor : public TRPSndActor2D<8, 8> {
 public:
@@ -49,7 +49,7 @@ public:
     void Start(u32 id);
 
 private:
-    //! Whether the slow motion runs, for the actors of all boxers
+    //! Whether the slow motion runs, shared by all actors
     static BOOL sIsSlow;
 
     int mStepNum;        // at 0x8C, footsteps so far
