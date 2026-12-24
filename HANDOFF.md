@@ -265,6 +265,11 @@ Accepted by the owner, but guesses. Each has a line that does nothing and is nee
 - `RPSportsPhysicalGraph::MergeMonths` (a zero store), `RPBoxField::Rope::Calc` (a second clear of the last force), `RPBowScene::OnReset` (a store that is overwritten at once), `RPGolCameraPlace::Start` (two copies of a pointer in `IsEndDangerAttr`).
 - `WPADHIDParser`: some masks in `__joinMasked` and `__joinMaskedS16` have no effect on the value. Six functions need them.
 
+Waiting for the owner. These match only with a line that does nothing, so they are not in the source:
+
+- `ef_disc` and `ef_cylinder` (3.3 KB): a local copy of the random generator that is stored back unchanged.
+- `RPTnsMiiManager::LoadResourceTraining`: the owner decided to leave it out. It links nothing until `CreateVs` matches.
+
 Added later on 2026-12-23:
 
 - `RPSportsStrapArchive.cpp`: the file name is a guess. Its data comes from the owner's disc at build time.
@@ -272,12 +277,15 @@ Added later on 2026-12-23:
 - `RPBoxBoxer`: the helpers `ApproachValue` and `GetStepRate`. A similar line just above does not match through them. `GetSideFlag` and `GetCollider` are guessed names.
 - `fn_801C38B8`: x comes before the text. The order of the other parameters is a guess.
 - `RPBoxGlove`: `RPBoxGloveStripped` stands for a stripped function. `EHitStrength`, `EKind` and `GetKind` are guessed names.
-- `RPBoxMain::CalcMatch` has an unused `GetSound()` call. `RPBoxPosition::CalcMove` and `RPBoxCameraNormal::CalcFollow` have odd locals and do not match yet.
+- `RPBoxMain::CalcMatch` has an unused `GetSound()` call. `RPBoxPosition::CalcMove` does not match yet.
 - `scanf` reads the size once through an inline and once directly.
 - `RPUtlRigid`: the helper name `AddScaled` is a guess.
 - `WPAD.c`: `_wpadUnusedBss` (0x48 bytes) stands for data that nothing uses.
 - `ef_animcurve`: `GetFrame` and `GetFrameInt` stand for stripped functions. The order of the locals in the U8 and F32 functions comes from the search.
 - Guessed getter names: `GetKokeshi` (four Bowling classes), `GetMiiNum` (`RPSportsPlayerSelectMgr`), `IsFreePunch` (`RPBoxArm`).
+- Guessed names from the evening: `GetCondition`, `ScaleSpeed` and `GetPush` (`RPBoxBoxer`), `GetLean` (`RPBoxWeave`), `CalcFade` (`RPBoxLifeRing`), `GetSpeedScale` and `GetReach` without an argument (`RPBoxCtrlCpu`), `calcQuadScale` (`eggDrawPathDOF`), the pointer locals in both reverb callbacks.
+- `RPBoxCameraNormal::CalcFollow` multiplies an unused curve by a zero local. The original does the multiplication too.
+- `ef_animcurve`: `const f32& ratio` is valid, but the original wording is unknown.
 - `RPGrpDrawPathManager`: the members are public for `RPBoxGlove`. `804BF978` is a static member of `RPBoxSandbag`.
 
 ### Collected before 2026-12-23

@@ -186,6 +186,7 @@ Look up what the diff shows in this table, then read that section only.
 - **Compare with r14 to r31 masked as well.** A register shift can hide the best shape in the raw line count.
 - **To find what sets the saved registers,** delete blocks one at a time and watch the order change.
 - **Diagnostics, not fixes.** `#pragma scheduling off` makes the tail of `SlerpMtx` match but breaks its prologue. `#pragma optimization_level 3` made `RPUtlMath::RandI` and `RandF` match except one `mullw` operand order, which showed that the difference came from the -O4 optimizer. Both match at -O4 since `calcRand` stores the seed and then returns it: `(std::rand() * RandU16()) % max`. They do not need level 3.
+- A line that does nothing is a good test, not good source. If `x[i] ? 1 : 0;` or a self-assignment fixes the registers, the original mentions that value there in some natural way.
 
 ## Swapped saved registers
 
@@ -237,6 +238,8 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - **Locals found together and used together can be a two-element array.** A text box and its drop shadow matched as `RPSysLytTextBox* pRecordText[2];` (`RPSportsKokeshiLyt::Init`).
 - Sharing one index and one key pointer between branches fixed a whole function.
 - **A `pAnm` local that only lives in r3 can still shift other registers.** In `RPBowLytCountNagitaoshi::Calc`, using `pAnm->play()` instead of the hand-written calls moved almost every saved register. In `RPBowLytCount::Calc` it changed nothing.
+- In an unrolled loop each pass gives its pointer local its own register, and the last pass gets the register of unnamed temporaries. If the last pass of the original has a middle register, the same variable is used again after the loop (`AXFXReverbHiExpCallback`).
+- For a rotated register, list the register of each use next to ours for several forms. The pattern shows which uses share a variable.
 
 ### Getters
 
@@ -282,6 +285,8 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - Where an inline `!x() && y == 1` test sits can change registers. Moving it from the callee's class to a manager method fixed `RPSportsWipeText3D::Calc`.
 - Nested call arguments (`f(GetB(p), GetA(p))`) allocate differently from named locals.
 - Nest calls as arguments, without a pointer local.
+- Move a whole `case` body, both branches included, into an inline member next to its siblings, and use the plain setter inside. An inline for only the loop did not work (`RPBoxLifeRing::Calc`).
+- The same math twice in one call: a helper that is called twice can match where shared locals do not (`internalDrawLite`).
 
 ### Types and value forms
 
@@ -369,6 +374,8 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - **Non-const locals with equal values share a register.** In `fn_80320EFC`, `y0 = 200.0f` and `w = 200.0f` both used `f21`. Making the locals `const` folded the sums into new constants instead.
 - `(b - a) * p->rate` written twice gives other registers than one local for the rate, with the same single load.
 - A new local instead of a reused variable changes several float registers at once.
+- A constant loads too early: two uses may share one variable that should be two. Also put a calculation where its result is used (`CalcFollow`).
+- A float local and a hoisted constant have swapped registers: bind the local as `const f32&` (`ef_animcurve`).
 
 ### Helpers and types
 
@@ -389,6 +396,8 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - In a distance test, use an inline that writes through an out pointer (`Dot(&d[1], &rel, pEdge)`), then a separate `d[3] -= height` (`fn_803349E0`).
 - Float registers of two `VEC3Dot` calls swapped: put the first call in an inline that also does the projection.
 - A helper takes a vector by `const&` and the caller then reads the members directly: they are loaded again. Pass the later use through a `const&` helper too (`collideVelocity`).
+- An inline that reads its own input from `this` gives another load order than one that takes it as an argument (`RPBoxCtrlCpu::StateWatch`).
+- Several `AddScaled` calls instead of one long sum for each component can fix the order of a whole block (`RPBoxCameraNormal::CalcFollow`).
 
 ## A load or store too early or too late
 
@@ -505,6 +514,7 @@ First check `const`: see [const and references](#const-and-references).
 - **Declare a table's last index inside the branch.** `if (idx >= n - 1) { int last = n - 1; return t[last]; }` keeps `n` (a `const` global) in a saved register across calls and recomputes `last` each time. Declaring `last` before the test made MWCC keep `last` instead, and writing `t[n - 1]` folded the `- 1` into the offset.
 - An index computed twice came from two separate locals in separate scopes.
 - `f32 m = c; m = cond ? m : -m;` loads the constant once. `cond ? c : -c` loads it twice.
+- A call to `sqrt` in one branch makes the compiler load a member again after the branches join. If the original keeps it in a register, the source has a local copy.
 
 ### Masks and conversions
 
@@ -549,6 +559,9 @@ First check `const`: see [const and references](#const-and-references).
 - **Load order for a few reads into an out pointer.** `GetColumn` loads row 0, then row 2, then row 1. Locals read in z, y, x order (`f32 z = ...; f32 y = ...; f32 x = ...;`) then stored x, y, z matched.
 - Bind `const MTX34&` first to group the loads of a matrix column. References to fields of a nested struct keep their addresses in registers.
 - Brace-initialise an aggregate such as `RPUtlDir` so that its members are evaluated in order.
+- **An argument loads too early or too late before a call that takes floats and integers: test the parameter order of the callee.** Floats and integers use separate registers, so a wrong mix still passes the right values and the callee still matches, but the caller evaluates the arguments in another order. The order within the floats and within the integers is fixed; try every way to interleave them. This solved `SetStance` and `FindStance` (`FindSlope`), `OnUserDraw`, and `internalDrawStandard` (`GXSetFog` takes the color last). The mangled name in `symbols.txt` changes too.
+- Locals for float arguments can be leftovers. Write the expressions in the call (`FindStance`).
+- Swapped `f1` and `f2` in the arguments of a constructor: let the getter return `const f32&` (`RPUtlStableValue::GetValue`).
 
 ### Operands of add, subf, and and compares
 
@@ -572,6 +585,7 @@ First check `const`: see [const and references](#const-and-references).
 - For two interleaved curve lookups, compute both frame values first and access the table directly, not through a pointer local.
 - Swapping two independent declarations can fix a single moved `addi`.
 - `mSide == side`, with `side` a local set before the `if`, gives the reverse `cmpw` operands of `GetSide() == side`.
+- An inline with the body `GetSide() == side` loads the argument first, the body `mSide == side` loads the member first.
 
 ## The function is too long or too short
 
