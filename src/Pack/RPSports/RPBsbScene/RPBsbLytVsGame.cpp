@@ -223,7 +223,7 @@ void RPBsbLytVsGame::VF_0x14() {
     SetScore(1, 0);
     SetInning(1);
 
-    // Letters for strike, ball and out
+    // Letters for ball, strike and out
     RPSysMessage* pMessage = RPBsbGameText2D::GetInstance()->GetMessage();
     static_cast<RPSysLytTextBox*>(mpLayout->findTextBox("T_sbo_00"))
         ->setMessage(pMessage, 0x56B0, 0);
@@ -301,8 +301,8 @@ void RPBsbLytVsGame::StartOut() {
 
 /**
  * @brief Starts the animation of a score that changes
- * @details The icon of the team jumps and the score blinks. The number stays
- * the same until SetScore.
+ * @details The icon of the team grows twice and the score blinks. The number
+ * stays the same until SetScore.
  */
 void RPBsbLytVsGame::PlayScore(int team) {
     GetAnm(team + EAnm_ScoreL)->Play();

@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbPitcher.h>
 
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
 #include <Pack/RPGraphics/RPGrpModel.h>
 #include <Pack/RPGraphics/RPGrpModelAnm.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
@@ -22,17 +23,6 @@ enum {
 
 static const char* sAnmNames[ANM_MAX] = {"bbl_p_pitch1R", "bbl_p_pitch2R",
                                          "bbl_p_waitR"};
-
-/**
- * @brief IDs for RPBsbSound3DActor (rp_Bsb_sound.h)
- * @details The sounds are started in pairs.
- */
-enum ESound {
-    ESound_WindUp0 = 2,  //!< SE_TR_Furikaburi
-    ESound_WindUp1 = 3,  //!< SE_TR_Furikaburi_TVSP
-    ESound_Release0 = 8, //!< SE_TR_Straight
-    ESound_Release1 = 9, //!< SE_TR_Straight_TVSP
-};
 
 //! Only for unk478, which is never read
 static f32 sPitchTime = 4.3f;
@@ -339,8 +329,8 @@ void RPBsbPitcher::CalcPitch() {
 
         if (frame >= sSwingFrame) {
             f32 volume = 1.0f;
-            mpSound3D->StartPlayer(ESound_WindUp0, volume, mRemoteFlag);
-            mpSound3D->StartPlayer(ESound_WindUp1, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(SE_TR_Furikaburi, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(SE_TR_Furikaburi_TVSP, volume, mRemoteFlag);
             mStateStep++;
         }
         break;
@@ -349,8 +339,8 @@ void RPBsbPitcher::CalcPitch() {
             mIsReleased = true;
 
             f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-            mpSound3D->StartPlayer(ESound_Release0, volume, mRemoteFlag);
-            mpSound3D->StartPlayer(ESound_Release1, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(SE_TR_Straight, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(SE_TR_Straight_TVSP, volume, mRemoteFlag);
             SetNextState(&mFollowState);
         }
         break;
