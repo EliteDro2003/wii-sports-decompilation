@@ -1228,9 +1228,9 @@ void RPBoxMain::CalcTrainingReady() {
             RPBoxTraining* pTraining = GetObjManager()->GetTraining(mMode);
             TrainingScore score = {0.0f, 0, 0, 0};
             pTraining->mScore = score.score;
-            pTraining->unk4 = score.unk4;
-            pTraining->unk6 = score.unk6;
-            pTraining->unk8 = score.unk8;
+            pTraining->mPoints = score.unk4;
+            pTraining->mPenalty = score.unk6;
+            pTraining->mCount = score.unk8;
 
             GetSound()->SetMode(RPBoxSound::EMode_2);
 
@@ -1321,21 +1321,21 @@ void RPBoxMain::CalcTrainingPlay() {
     switch (mMode) {
     case EMode_Mitt: {
         pPosition->Stub_802E7B90();
-        score = pTraining->unk4;
-        miss = pTraining->unk6;
+        score = pTraining->mPoints;
+        miss = pTraining->mPenalty;
         break;
     }
 
     case EMode_Ball: {
         pPosition->Stub_802E7B8C();
-        score = pTraining->unk4;
-        miss = pTraining->unk6;
+        score = pTraining->mPoints;
+        miss = pTraining->mPenalty;
         break;
     }
 
     case EMode_Sandbag: {
         pPosition->Stub_802E7B88();
-        score = pTraining->unk4;
+        score = pTraining->mPoints;
         break;
     }
     }
@@ -1409,8 +1409,8 @@ void RPBoxMain::CalcTrainingEnd() {
             switch (RPBoxScene::GetInstance()->GetMode()) {
             case RPSportsBaseScene::EMode_Training: {
                 RPSportsScore score;
-                score.SetValue(1, pTraining->unk4);
-                score.SetValue(2, -pTraining->unk6);
+                score.SetValue(1, pTraining->mPoints);
+                score.SetValue(2, -pTraining->mPenalty);
                 score.SetValue(0, pTraining->mScore);
                 RPSportsPlayerMgr::GetInstance()->SetScore(
                     score, GetObjManager()->GetBoxer(0)->mpGlove->mMiiNo);

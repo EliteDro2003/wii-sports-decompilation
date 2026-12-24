@@ -218,8 +218,8 @@ void RPBowAudience::updateMovement(nw4r::math::VEC3* pOutPosition,
     case EBehavior_Idle: {
         // Begin with a turn, and do not react to an earlier action
         if (mMovement.stateTimer == 0) {
-            mIdleState.sub.field_0x2C = true;
-            mIdleState.sub.unk_0x8 = gRPBowIdleAnmActionCount;
+            mIdleState.sub.isLookRequested = true;
+            mIdleState.sub.lastActionCount = gRPBowIdleAnmActionCount;
         }
 
         setAnimation(0);

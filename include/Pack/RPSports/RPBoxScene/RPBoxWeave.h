@@ -13,7 +13,11 @@
 // guesses.
 
 /**
- * @brief Moves of the upper body away from the punches
+ * @brief Lean and turn of the upper body, from the tilt of both hands
+ * @details Owned by RPBoxBoxer. The boxer leans when both hands tilt the same
+ * way and turns when they tilt differently. The strengths depend on the mode
+ * and change slowly. In X, + is the left side of the boxer. In Z, + is towards
+ * the other boxer.
  */
 class RPBoxWeave {
 public:
@@ -22,10 +26,10 @@ public:
      */
     enum EMode {
         EMode_Normal,
-        EMode_1,
-        EMode_2, //!< No movement
-        EMode_3,
-        EMode_4,
+        EMode_NoLean, //!< Only turns, never used
+        EMode_Still,  //!< No movement
+        EMode_Mitt,   //!< Trainer with the mitts, mostly turns
+        EMode_Half,   //!< Half of the lean and of the tilts
 
         EMode_Max
     };
@@ -34,8 +38,8 @@ public:
      * @brief Strengths of the movement in one mode
      */
     struct Param {
-        nw4r::math::_VEC3 lean;  // at 0x0
-        nw4r::math::_VEC3 angle; // at 0xC
+        nw4r::math::_VEC3 lean;  // at 0x0, for mLean
+        nw4r::math::_VEC3 angle; // at 0xC, for mAngle
     };
 
 private:
@@ -43,17 +47,21 @@ private:
 
 public:
     nw4r::math::VEC3 mTilts[SIDE_MAX];    // at 0x0, tilt of each hand
-    nw4r::math::VEC3 mRawTilts[SIDE_MAX]; // at 0x18
-    f32 mRates[SIDE_MAX];                 // at 0x30
-    nw4r::math::VEC3 mLean;       // at 0x38, how far the boxer leans
-    nw4r::math::VEC3 unk44;      // at 0x44, turn of the upper body (RPBoxBoxer)
+    nw4r::math::VEC3 mRawTilts[SIDE_MAX]; // at 0x18, never read
+    //! 1 for a hand whose tilt is old, 0 for a current one
+    f32 mOldTiltRates[SIDE_MAX];  // at 0x30
+    //! How far the boxer leans in X and Z, and how far that moves it down in Y
+    nw4r::math::VEC3 mLean;       // at 0x38
+    //! Tilt backwards (X), turn (Y) and tilt to the side (Z)
+    nw4r::math::VEC3 mAngle;      // at 0x44
     nw4r::math::VEC3 mLeanBase;   // at 0x50, before mLeanRate
     nw4r::math::VEC3 mAngleBase;  // at 0x5C, before mAngleRate
     nw4r::math::VEC3 mLeanRate;   // at 0x68, moves to Param::lean
     nw4r::math::VEC3 mAngleRate;  // at 0x74, moves to Param::angle
     nw4r::math::VEC3 mMove;       // at 0x80, recent change of mLean, -1 to 1
-    f32 unk8C;                    // at 0x8C
-    f32 unk90;                    // at 0x90
+    //! Hand whose tilt is old: 1 left, -1 right or both, 0 none
+    f32 mOldTiltSide;             // at 0x8C
+    f32 unk90;                    // at 0x90, always 0
     f32 mMoveLength;              // at 0x94, from 0 to 1
     RPUtlRingBuffer<nw4r::math::VEC3>* mpHistory; // at 0x98, of mLean
     f32 mDownX;                 // at 0x9C, moves down when it leans in X
@@ -64,9 +72,9 @@ public:
     f32 mParamRate;             // at 0xC0, speed of a change of mode
     Param mParams[EMode_Max];   // at 0xC4
     u16 mMoveFrame;             // at 0x13C, how old the lean in mMove is
-    nw4r::math::VEC3 mMoveMin;  // at 0x140
-    nw4r::math::VEC3 mMoveMax;  // at 0x14C
-    char unk158[0x15C - 0x158];
+    nw4r::math::VEC3 mMoveMin;  // at 0x140, change of mLean for mMove = 0
+    nw4r::math::VEC3 mMoveMax;  // at 0x14C, change of mLean for mMove = 1
+    char unk158[0x15C - 0x158]; // at 0x158, unused
 
     // The vtable pointer follows the data members, at 0x15C
 
@@ -75,24 +83,8 @@ public:
     virtual ~RPBoxWeave() {} // at 0x8
 
     void Reset();
-
-    /**
-     * @brief Sets how one hand is tilted
-     *
-     * @param side Hand
-     * @param pTilt Tilt after the correction
-     * @param pRawTilt Tilt from the controller
-     * @param rate Strength (guess)
-     */
     void SetTilt(u8 side, const nw4r::math::VEC3* pTilt,
                  const nw4r::math::VEC3* pRawTilt, f32 rate);
-
-    /**
-     * @brief Calculates the lean from the tilt of the hands
-     *
-     * @param mode Strengths to use
-     * @param rate Speed of the lean, from 0 to 1
-     */
     void Calc(EMode mode, f32 rate);
 
     /**

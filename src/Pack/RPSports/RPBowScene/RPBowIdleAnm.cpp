@@ -96,8 +96,8 @@ extern "C" void RPBowIdleAnmInit() {
  * @param index Stored, but nothing reads it. Number inside the group
  */
 void RPBowIdleAnmReset(NpcIdleState* pIdleState, int group, int index) {
-    pIdleState->unk_0x04 = group;
-    pIdleState->unk_0x08 = index;
+    pIdleState->group = group;
+    pIdleState->index = index;
     std::memset(&pIdleState->sub, 0, sizeof(NpcIdleStateSub));
 
     pIdleState->sub.targetRotation =
@@ -123,9 +123,9 @@ NpcIdleStateSub* RPBowIdleAnmUpdate(NpcIdleState* pIdleState) {
 
     // See each new action once. A character that is bouncing or already in a
     // spin jump ignores it, and it is not kept for later
-    if (pIdleState->sub.unk_0x8 != gRPBowIdleAnmActionCount) {
+    if (pIdleState->sub.lastActionCount != gRPBowIdleAnmActionCount) {
         action = gRPBowIdleAnmAction;
-        pIdleState->sub.unk_0x8 = gRPBowIdleAnmActionCount;
+        pIdleState->sub.lastActionCount = gRPBowIdleAnmActionCount;
     }
 
     // The states set the counter to -1 when they change the state, so it is 0
@@ -151,10 +151,9 @@ NpcIdleStateSub* RPBowIdleAnmUpdate(NpcIdleState* pIdleState) {
             pIdleState->sub.frameCounter = -1;
         }
 
-        // field_0x2C is a request from outside to look around
         if (RPUtlRandom::getU32(rParams.lookChance) == 0 ||
-            pIdleState->sub.field_0x2C) {
-            pIdleState->sub.field_0x2C = false;
+            pIdleState->sub.isLookRequested) {
+            pIdleState->sub.isLookRequested = false;
             pIdleState->sub.idleState = IDLE_STATE_LOOK_AROUND;
             pIdleState->sub.frameCounter = -1;
         }
@@ -194,7 +193,7 @@ NpcIdleStateSub* RPBowIdleAnmUpdate(NpcIdleState* pIdleState) {
     // Quick turns for a random time of up to 300 frames
     case IDLE_STATE_LOOK_AROUND: {
         if (pIdleState->sub.frameCounter == 0) {
-            pIdleState->sub.unk_countdown_0x28 =
+            pIdleState->sub.lookFramesLeft =
                 RPUtlRandom::getU32(rParams.lookDuration);
         }
 
@@ -206,7 +205,7 @@ NpcIdleStateSub* RPBowIdleAnmUpdate(NpcIdleState* pIdleState) {
 
         pIdleState->sub.rotationSpeed = rParams.lookTurnSpeed;
 
-        if (--pIdleState->sub.unk_countdown_0x28 < 0) {
+        if (--pIdleState->sub.lookFramesLeft < 0) {
             pIdleState->sub.idleState = IDLE_STATE_CALM;
             pIdleState->sub.frameCounter = -1;
         }
@@ -220,43 +219,41 @@ NpcIdleStateSub* RPBowIdleAnmUpdate(NpcIdleState* pIdleState) {
 
     // A high jump with two full turns, to a random side
     case IDLE_STATE_SPIN_JUMP: {
-        // field_0x30 is the velocity, field_0x34 the progress of the spin
-        // (0 to 1) and field_0x38 the other direction
         if (pIdleState->sub.frameCounter == 0) {
-            pIdleState->sub.field_0x30 =
+            pIdleState->sub.jumpVelocity =
                 rParams.jumpVelocity +
                 0.2f * (rParams.jumpVelocity * RPUtlRandom::getF32());
-            pIdleState->sub.field_0x34 = 0.0f;
+            pIdleState->sub.spinProgress = 0.0f;
 
             if (RPUtlRandom::getU32(2) == 0) {
-                pIdleState->sub.field_0x38 = true;
+                pIdleState->sub.isSpinReversed = true;
             } else {
-                pIdleState->sub.field_0x38 = false;
+                pIdleState->sub.isSpinReversed = false;
             }
         }
 
-        pIdleState->sub.field_0x34 += rParams.spinRate;
-        if (pIdleState->sub.field_0x34 > 1.0f) {
-            pIdleState->sub.field_0x34 = 1.0f;
+        pIdleState->sub.spinProgress += rParams.spinRate;
+        if (pIdleState->sub.spinProgress > 1.0f) {
+            pIdleState->sub.spinProgress = 1.0f;
         }
 
         // The spin starts fast and slows down at the end
-        f32 spin = std::sin(0.5f * (3.14159f * pIdleState->sub.field_0x34));
+        f32 spin = std::sin(0.5f * (3.14159f * pIdleState->sub.spinProgress));
         pIdleState->sub.targetRotation = 180.0f + 2.0f * (360.0f * spin);
 
-        if (pIdleState->sub.field_0x34 > 0.99f) {
+        if (pIdleState->sub.spinProgress > 0.99f) {
             pIdleState->sub.targetRotation = 180.0f;
         }
 
-        if (pIdleState->sub.field_0x38) {
+        if (pIdleState->sub.isSpinReversed) {
             pIdleState->sub.targetRotation =
                 360.0f - pIdleState->sub.targetRotation;
         }
 
         pIdleState->sub.rotationSpeed = rParams.spinTurnSpeed;
 
-        pIdleState->sub.field_0x30 += rParams.jumpGravity;
-        pIdleState->sub.pos.y += pIdleState->sub.field_0x30;
+        pIdleState->sub.jumpVelocity += rParams.jumpGravity;
+        pIdleState->sub.pos.y += pIdleState->sub.jumpVelocity;
 
         if (pIdleState->sub.pos.y < 0.0f) {
             pIdleState->sub.pos.y = 0.0f;

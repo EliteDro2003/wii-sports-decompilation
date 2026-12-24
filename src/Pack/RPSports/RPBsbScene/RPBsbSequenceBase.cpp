@@ -751,7 +751,7 @@ void RPBsbSequenceBase::SetJudgeInput(RPBsbJudge::Input* pInput) {
     pInput->pPitcher = mpPitcher;
     pInput->pBatter = mpBatter;
     pInput->pBall = mpBall;
-    pInput->unk20 = -1;
+    pInput->catcher = -1;
 }
 
 BOOL RPBsbSequenceBase::IsFoul(RPBsbBall* pBall, BOOL landing) {
@@ -952,7 +952,7 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
             } else if (pPhysics->mIsJustHit) {
                 mStep = cStep_Late;
             }
-        } else if (flags & RPBsbJudge::cFlag_Catcher) {
+        } else if (flags & RPBsbJudge::cFlag_PitchEnd) {
             if (mpBatter->mIsSwing) {
                 mTextId = 5;
                 mTimer = 0.0f;
@@ -973,7 +973,7 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
             } else {
                 mStep = cStep_Wait;
             }
-        } else if (flags & RPBsbJudge::cFlag_Catcher) {
+        } else if (flags & RPBsbJudge::cFlag_PitchEnd) {
             mTextId = 3;
             mTimer = 0.0f;
             mStep = cStep_Text;
@@ -990,7 +990,7 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
             } else {
                 mStep = cStep_Wait;
             }
-        } else if (flags & RPBsbJudge::cFlag_Catcher) {
+        } else if (flags & RPBsbJudge::cFlag_PitchEnd) {
             mTextId = 5;
             mTimer = 0.0f;
             mStep = cStep_Text;
