@@ -49,26 +49,6 @@ void RPBowLytCountNagitaoshi::Reset() {
     }
 }
 
-static inline void UpdatePanes(PowerThrowsRoundPane* pPane, const SceneContext* pContext) {
-    for (int i = 0; i < 10; i++, pPane++) {
-        s32 anmVal = pContext->unkC60 % 4;
-        if (pPane->activeIdx != anmVal) {
-            if (pPane->activeIdx >= 0) {
-                RPSysLayout::unbindAnmObjToPane(pPane->anmObjs[pPane->activeIdx], pPane->pane1, true);
-            }
-
-            RPSysLayout::bindAnmObjToPane(pPane->anmObjs[anmVal], pPane->pane1, true);
-
-            RPSysLytAnmObj* pAnm = pPane->anmObjs[anmVal];
-            pAnm->setFrame(pAnm->getStartFrame());
-            pAnm->setFlags(0);
-            pAnm->setEnabled(1);
-
-            pPane->activeIdx = anmVal;
-        }
-    }
-}
-
 inline void RPBowLytCountNagitaoshi::CalcState(const SceneContext* pContext) {
     int playerIdx = -pContext->mUnkC34;
 
@@ -110,28 +90,6 @@ inline void RPBowLytCountNagitaoshi::CalcState(const SceneContext* pContext) {
     }
 }
 
-inline void RPBowLytCountNagitaoshi::CalcPanes(const SceneContext* pContext) {
-    UpdatePanes(mAnmPanes, pContext);
-
-    for (int j = 0; j < 10; j++) {
-        PowerThrowsRoundPane* pPaneRev = &mAnmPanes[9 - j];
-        if (j < pContext->field_0xC40) {
-            pPaneRev->pane1->SetVisible(false);
-        } else {
-            pPaneRev->pane1->SetVisible(true);
-        }
-    }
-
-    for (int j = 0; j < 10; j++) {
-        PowerThrowsRoundPane* pPaneRev = &mAnmPanes[9 - j];
-        if (j < pContext->field_0xC40 && pContext->unkC45[j] != 0) {
-            pPaneRev->pane2->SetVisible(true);
-        } else {
-            pPaneRev->pane2->SetVisible(false);
-        }
-    }
-}
-
 inline void RPBowLytCountNagitaoshi::CalcText(const SceneContext* pContext) {
     s32 score = pContext->unkC50;
     u32 msgIdx = !RPSysStringUtility::IsSingular(score);
@@ -156,10 +114,48 @@ inline void RPBowLytCountNagitaoshi::CalcText(const SceneContext* pContext) {
  */
 void RPBowLytCountNagitaoshi::Calc(const RPSportsLayoutArg* pArg) {
     const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
+    // Declared here, not in the loop: as a local of the loop body, or with the
+    // loop in an inline function, it takes a saved register too early.
+    s32 anmVal;
 
     CalcState(pContext);
 
-    CalcPanes(pContext);
+    for (int i = 0; i < 10; i++) {
+        PowerThrowsRoundPane* pPane = &mAnmPanes[i];
+        anmVal = pContext->unkC60 % 4;
+        if (pPane->activeIdx != anmVal) {
+            if (pPane->activeIdx >= 0) {
+                RPSysLayout::unbindAnmObjToPane(pPane->anmObjs[pPane->activeIdx], pPane->pane1, true);
+            }
+
+            RPSysLayout::bindAnmObjToPane(pPane->anmObjs[anmVal], pPane->pane1, true);
+
+            RPSysLytAnmObj* pAnm = pPane->anmObjs[anmVal];
+            pAnm->setFrame(pAnm->getStartFrame());
+            pAnm->setFlags(0);
+            pAnm->setEnabled(1);
+
+            pPane->activeIdx = anmVal;
+        }
+    }
+
+    for (int j = 0; j < 10; j++) {
+        PowerThrowsRoundPane* pPaneRev = &mAnmPanes[9 - j];
+        if (j < pContext->field_0xC40) {
+            pPaneRev->pane1->SetVisible(false);
+        } else {
+            pPaneRev->pane1->SetVisible(true);
+        }
+    }
+
+    for (int j = 0; j < 10; j++) {
+        PowerThrowsRoundPane* pPaneRev = &mAnmPanes[9 - j];
+        if (j < pContext->field_0xC40 && pContext->unkC45[j] != 0) {
+            pPaneRev->pane2->SetVisible(true);
+        } else {
+            pPaneRev->pane2->SetVisible(false);
+        }
+    }
 
     CalcText(pContext);
 
