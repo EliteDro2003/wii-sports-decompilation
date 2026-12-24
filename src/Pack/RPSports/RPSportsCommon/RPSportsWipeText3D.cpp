@@ -24,14 +24,17 @@
 
 // NOTE: All names are guesses.
 
-
 /******************************************************************************
  *
  * Resource tables
  *
  ******************************************************************************/
 
-//! First and last text to load for each sport, besides the common ones
+//! Model scene and effect scene of the wipes and texts
+#define DRAW_SCENE 7
+
+//! First and last text to load for each sport, besides the common ones (up to
+//! RPSportsText3D::EType_Vs)
 static const s16 sTextFirst[RPSportsWipeText3D::ESport_Max] = {
     RPSportsText3D::EType_PlayBall, 0, RPSportsText3D::EType_HoleInOne,
     RPSportsText3D::EType_Fight, RPSportsText3D::EType_Spare};
@@ -45,6 +48,7 @@ static const s16 sNumberFirst[RPSportsWipeText3D::ESport_Max] = {0, 0, 0, 0,
 static const s16 sNumberLast[RPSportsWipeText3D::ESport_Max] = {
     -1, -1, -1, RPSportsText3DNumber::EType_Count10, -1};
 
+//! Resource type of each animation type (RPGrpModelAnm::Anm)
 static const RPGrpModelResManager::Type
     sAnmResTypes[RPGrpModelAnm::Anm_Shp + 1] = {
         RPGrpModelResManager::Type_ResAnmChr,
@@ -54,6 +58,7 @@ static const RPGrpModelResManager::Type
         RPGrpModelResManager::Type_ResAnmVis,
         RPGrpModelResManager::Type_ResAnmShp};
 
+//! Length of a fade in frames, by the speed that the caller gives
 static const u16 sFadeDuration[] = {30, 30};
 
 /******************************************************************************
@@ -61,20 +66,37 @@ static const u16 sFadeDuration[] = {30, 30};
  * Inline helpers
  *
  ******************************************************************************/
+/**
+ * @brief Gets the view that draws the object, or NULL
+ */
 inline RPGrpView* RPSportsWipeObject::GetView() const {
     return mViewIdx != -1 ? mpParent->GetView(mViewIdx) : NULL;
 }
 
+/**
+ * @brief Tests whether the view of the object is being drawn
+ */
 inline bool RPSportsWipeObject::IsCurrentViewID() const {
     return mViewIdx >= 0 ? mpParent->GetViewInfo(mViewIdx).viewNo ==
                                RPGrpRenderer::GetCurrentViewID()
                          : false;
 }
 
+/**
+ * @brief Tests whether the view of the object is being drawn
+ */
 inline bool RPSportsText3DBase::IsCurrentView() const {
     return GetView() != NULL && RPGrpRenderer::GetCurrentView() == GetView();
 }
 
+/**
+ * @brief Finds the view of a target
+ * @details A new target gets the next view in turn, which may still belong to
+ * an older one.
+ *
+ * @param targetNo ID of the target view
+ * @return Index in mViews
+ */
 inline u8 RPSportsWipeText3D::FindView(u8 targetNo) {
     for (int i = 0; i < VIEW_MAX; i++) {
         if (targetNo == mViews[i].targetNo) {
@@ -88,6 +110,9 @@ inline u8 RPSportsWipeText3D::FindView(u8 targetNo) {
     return idx;
 }
 
+/**
+ * @brief Sets a screen to the size of the TV picture
+ */
 static inline void InitScreen(EGG::Screen* pScreen) {
     pScreen->SetPosSize(0.0f, 0.0f, EGG::Screen::GetSizeXMax(),
                         EGG::Screen::GetSizeYMax());
@@ -98,6 +123,9 @@ static inline f32 Lerp(f32 t, f32 a, f32 b) {
     return a * (1.0f - t) + b * t;
 }
 
+/**
+ * @brief Registers a resource file of an archive
+ */
 static inline RPGrpHandle CreateResFile(EGG::Archive* pArchive,
                                         const char* pName) {
     return RPGrpModelResManager::GetCurrent()->CreateData(
@@ -105,6 +133,12 @@ static inline RPGrpHandle CreateResFile(EGG::Archive* pArchive,
         RPSysResourceManager::GetFileFromArchive(pArchive, pName));
 }
 
+/**
+ * @brief Sets one axis of a matrix
+ *
+ * @param axis Column of the matrix (RPUtlDohMath::AxisType)
+ * @param pBase New axis, or NULL for no change
+ */
 static inline void SetMtxBase(nw4r::math::MTX34* pMtx, int axis,
                               const nw4r::math::VEC3* pBase) {
     if (pBase != NULL) {
@@ -114,6 +148,9 @@ static inline void SetMtxBase(nw4r::math::MTX34* pMtx, int axis,
     }
 }
 
+/**
+ * @brief Places a model
+ */
 static inline void SetModelMtx(RPGrpModel* pModel,
                                const nw4r::math::MTX34* pMtx) {
     if (pModel->GetScnObj() != NULL) {
@@ -121,6 +158,9 @@ static inline void SetModelMtx(RPGrpModel* pModel,
     }
 }
 
+/**
+ * @brief Gets the position of a model
+ */
 static inline void GetModelPos(nw4r::math::VEC3* pPos,
                                const RPGrpModel* pModel) {
     const nw4r::math::MTX34* pMtx =
@@ -135,6 +175,11 @@ static inline void GetModelPos(nw4r::math::VEC3* pPos,
  * RPSportsWipeText3D
  *
  ******************************************************************************/
+/**
+ * @brief Constructor
+ *
+ * @param sport Sport of the scene (ESport)
+ */
 RPSportsWipeText3D::RPSportsWipeText3D(u8 sport)
     : mSport(sport),
       mFirstViewNo(0),
@@ -163,8 +208,15 @@ RPSportsWipeText3D::RPSportsWipeText3D(u8 sport)
     }
 }
 
+/**
+ * @brief Does nothing
+ */
 void RPSportsWipeText3D::Configure() {}
 
+/**
+ * @brief Creates the model scene and the three views
+ * @details The parameters are the IDs of the views. A higher ID is drawn later.
+ */
 void RPSportsWipeText3D::CreateView(u8 viewNo0, u8 viewNo1, u8 viewNo2) {
     mViews[0].viewNo = viewNo0;
     mViews[1].viewNo = viewNo1;
@@ -178,7 +230,7 @@ void RPSportsWipeText3D::CreateView(u8 viewNo0, u8 viewNo1, u8 viewNo2) {
         mFirstViewNo = viewNo2;
     }
 
-    RPGrpModelManager::GetCurrent()->CreateModelScene(7, 0, 3);
+    RPGrpModelManager::GetCurrent()->CreateModelScene(DRAW_SCENE, 0, 3);
 
     for (int i = 0; i < VIEW_MAX; i++) {
         mViews[i].targetNo = 0;
@@ -190,24 +242,30 @@ void RPSportsWipeText3D::CreateView(u8 viewNo0, u8 viewNo1, u8 viewNo2) {
 
         mViews[i].pView =
             RPGrpRenderer::GetCurrent()->GetView(mViews[i].viewNo);
-        mViews[i].pView->SetDrawScene(7);
+        mViews[i].pView->SetDrawScene(DRAW_SCENE);
         mViews[i].pView->EnableFillBufferDepth();
         mViews[i].flags = 0;
     }
 }
 
+/**
+ * @brief Creates the buffer for the picture
+ */
 inline RPSportsWipeFade::RPSportsWipeFade(RPSportsWipeText3D* pParent)
     : RPSportsWipeBase(pParent) {
     mpScreen = new RPGrpScreen(RPGrpScreen::GetRootScreen());
     mpCapture = new RPGrpCaptureTexture(mpScreen, GX_TF_RGB565);
 }
 
+/**
+ * @brief Loads the models and creates the objects that the sport uses
+ */
 void RPSportsWipeText3D::LoadResource() {
     RPGrpHandle handle = CreateResFile(
         RPSysResourceManager::GetInstance()->GetStaticCommonArchive(),
         "G3D/wipe_scene.brres");
 
-    RPGrpModelManager::GetCurrent()->GetLightManager(7)->LoadScnLight(
+    RPGrpModelManager::GetCurrent()->GetLightManager(DRAW_SCENE)->LoadScnLight(
         handle, "3Dfont_wipe_Scene", 0.0f, -1);
 
     mpFade = new RPSportsWipeFade(this);
@@ -232,6 +290,9 @@ void RPSportsWipeText3D::LoadResource() {
     }
 }
 
+/**
+ * @brief Stops everything and frees the views from their targets
+ */
 void RPSportsWipeText3D::Reset() {
     for (int i = 0; i < VIEW_MAX; i++) {
         mViews[i].targetNo = 0;
@@ -269,10 +330,14 @@ void RPSportsWipeText3D::Reset() {
     mIsCaptured = false;
 }
 
+/**
+ * @brief Updates the views and all objects
+ */
 void RPSportsWipeText3D::Calc() {
     for (int i = 0; i < VIEW_MAX; i++) {
         View& rView = mViews[i];
 
+        // A view is on while something plays in it. It covers its target
         if (rView.flags != 0) {
             rView.pScreen->CopyFromAnother(*RPGrpRenderer::GetCurrent()
                                                 ->GetView(rView.targetNo)
@@ -281,6 +346,7 @@ void RPSportsWipeText3D::Calc() {
             rView.pScreen->SetFovy(45.0f);
             rView.pScreen->SetCanvasMode(EGG::Frustum::CANVAS_CC);
 
+            // Clear the flags of the objects that have ended
             if (rView.flags & View::EFlag_Fade) {
                 rView.pScreen->SetFovy(45.0f);
 
@@ -329,6 +395,7 @@ void RPSportsWipeText3D::Calc() {
         }
     }
 
+    // Update the objects
     mpFade->Calc();
     mpScene->Calc();
 
@@ -351,6 +418,14 @@ void RPSportsWipeText3D::Calc() {
     }
 }
 
+/**
+ * @brief Draws the objects, and the picture of the screen under the HOME Menu
+ * @details The renderer calls it in each render pass.
+ *
+ * While the HOME Menu is open, the scene does not draw its views. The first
+ * frame captures the screen after all of them. The next frames draw that
+ * picture in the last view of the renderer.
+ */
 void RPSportsWipeText3D::UserDraw() {
     mpFade->UserDraw();
     mpScene->UserDraw();
@@ -360,6 +435,7 @@ void RPSportsWipeText3D::UserDraw() {
     }
 
     if (RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_SYSDRAW) {
+        // Show each text only in its own view
         for (int i = sTextFirst[mSport]; i <= sTextLast[mSport]; i++) {
             mpText[i]->CalcVisible();
         }
@@ -375,8 +451,10 @@ void RPSportsWipeText3D::UserDraw() {
         }
     } else if (RPGrpRenderer::GetDrawPass() ==
                RPGrpRenderer::RENDERPASS_SYSCALC) {
+        // Before the views: turn them off if there is a picture
         if (RPSysHomeMenuMgr::GetInstance()->isActive()) {
             if (!mIsCaptured) {
+                // Remember which views are on
                 mActiveViews = 0;
 
                 for (int i = 0; i < RPGrpRenderer::MAX_VIEW - 1; i++) {
@@ -396,12 +474,14 @@ void RPSportsWipeText3D::UserDraw() {
                 }
             }
         } else if (mIsCaptured) {
+            // The HOME Menu was closed
             mIsCaptured = false;
             mpCaptureBuffer->free();
             mpCaptureBuffer = NULL;
         }
     } else if (RPGrpRenderer::GetCurrentViewID() ==
                RPGrpRenderer::MAX_VIEW - 1) {
+        // The last view, after all views of the scene
         if (RPGrpRenderer::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
             if (RPSysHomeMenuMgr::GetInstance()->isActive()) {
@@ -415,6 +495,7 @@ void RPSportsWipeText3D::UserDraw() {
                         rEfb.vp.width, rEfb.vp.height, GX_TF_RGBA8);
                     mpCaptureBuffer->capture(rEfb.vp.x, rEfb.vp.y);
                 } else {
+                    // Draw the picture over the whole screen
                     EGG::Screen screen(*pScreen);
                     screen.SetNearZ(0.0f);
                     screen.SetFarZ(1.0f);
@@ -434,6 +515,7 @@ void RPSportsWipeText3D::UserDraw() {
             }
         } else if (RPGrpRenderer::GetDrawPass() ==
                    RPGrpRenderer::RENDERPASS_DRAW) {
+            // Turn the views on again
             if (mIsCaptured) {
                 for (int i = 0; i < RPGrpRenderer::MAX_VIEW - 1; i++) {
                     RPGrpView* pView =
@@ -447,6 +529,13 @@ void RPSportsWipeText3D::UserDraw() {
     }
 }
 
+/**
+ * @brief Starts a cross fade from the current picture of a view
+ *
+ * @param targetNo View to cover
+ * @param speed Index of the length. Both lengths (0 and 1) are 30 frames
+ * @param rColor Color that the old picture turns to
+ */
 void RPSportsWipeText3D::StartFade(u8 targetNo, int speed,
                                    const GXColor& rColor) {
     u8 idx = FindView(targetNo);
@@ -455,10 +544,19 @@ void RPSportsWipeText3D::StartFade(u8 targetNo, int speed,
     mViews[idx].pView->EnableSysCalc();
 }
 
+/**
+ * @brief Tests whether no cross fade plays
+ */
 bool RPSportsWipeText3D::IsFadeEnd() {
     return mpFade->IsEnd();
 }
 
+/**
+ * @brief Starts a transition with a model
+ *
+ * @param targetNo View to cover
+ * @param type Transition (RPSportsWipeScene::EType)
+ */
 void RPSportsWipeText3D::StartScene(u8 targetNo, int type) {
     u8 idx = FindView(targetNo);
     mpScene->Start(idx, type);
@@ -466,35 +564,67 @@ void RPSportsWipeText3D::StartScene(u8 targetNo, int type) {
     mViews[idx].pView->EnableSysCalc();
 }
 
+/**
+ * @brief Tests whether no transition with a model plays
+ */
 bool RPSportsWipeText3D::IsSceneEnd() {
     return mpScene->IsEnd();
 }
 
+/**
+ * @brief Tests whether the model covers the screen now. True for one frame only
+ */
 bool RPSportsWipeText3D::IsSceneCovered() {
     return mpScene->IsCovered();
 }
 
+/**
+ * @brief Slides the versus screen in, where it stays until EndSlide
+ *
+ * @param targetNo View to cover
+ * @param viewL View to show in the left half
+ * @param viewR View to show in the right half
+ */
 void RPSportsWipeText3D::StartSlide(u8 targetNo, u8 viewL, u8 viewR) {
     u8 idx = FindView(targetNo);
-    mpSlide->Start(idx, 0);
+    mpSlide->Start(idx, RPSportsWipeSlide::EType_In);
     mpSlide->AttachViews(viewL, viewR);
     mViews[idx].flags |= View::EFlag_Slide;
     mViews[idx].pView->EnableSysCalc();
 }
 
+/**
+ * @brief Slides the versus screen out
+ * @note The condition sets the flag, where it should test it. So this always
+ * uses the first view. It does no harm: the versus screen is the first wipe of
+ * a match, so it is in the first view.
+ */
 void RPSportsWipeText3D::EndSlide() {
     for (int i = 0; i < VIEW_MAX; i++) {
         if (mViews[i].flags |= View::EFlag_Slide) {
-            mpSlide->Start(i, 1);
+            mpSlide->Start(i, RPSportsWipeSlide::EType_Out);
             break;
         }
     }
 }
 
+/**
+ * @brief Tests whether the versus screen stays on the screen
+ */
 bool RPSportsWipeSlide::IsHold() {
     return mIsHold;
 }
 
+/**
+ * @brief Starts a 3D text
+ *
+ * @param targetNo View to draw over
+ * @param type Text (RPSportsText3D::EType). It must belong to the sport
+ * @param sound Whether to play the fanfare of a result, in Tennis, Baseball and
+ * Boxing
+ * @param x Position on the screen, 0 for the center
+ * @param y Position on the screen, 0 for the center
+ */
 void RPSportsWipeText3D::StartText(u8 targetNo, int type, bool sound, f32 x,
                                    f32 y) {
     u8 idx = FindView(targetNo);
@@ -504,7 +634,8 @@ void RPSportsWipeText3D::StartText(u8 targetNo, int type, bool sound, f32 x,
     mViews[idx].pView->EnableSysCalc();
 
     if (sound &&
-        (mSport == ESport_Tns || mSport == ESport_Bsb || mSport == ESport_Box)) {
+        (mSport == ESport_Tns || mSport == ESport_Bsb ||
+         mSport == ESport_Box)) {
         switch (type) {
         case RPSportsText3D::EType_Win:
             RPSndAudioMgr::GetInstance()->startSystemSe(
@@ -522,18 +653,36 @@ void RPSportsWipeText3D::StartText(u8 targetNo, int type, bool sound, f32 x,
     }
 }
 
+/**
+ * @brief Keeps a text on the screen. Call it in every frame
+ */
 void RPSportsWipeText3D::HoldText(int type) {
     mpText[type]->Hold();
 }
 
+/**
+ * @brief Ends a text early
+ */
 void RPSportsWipeText3D::StopText(int type) {
     mpText[type]->Stop();
 }
 
+/**
+ * @brief Tests whether a text does not play
+ */
 bool RPSportsWipeText3D::IsTextEnd(int type) {
     return mpText[type]->IsEnd();
 }
 
+/**
+ * @brief Starts a numbered 3D text. Only Boxing has them
+ *
+ * @param targetNo View to draw over
+ * @param type Kind of text (RPSportsText3DNumber::EType)
+ * @param number Number from 0
+ * @param x Position on the screen, 0 for the center
+ * @param y Position on the screen, 0 for the center
+ */
 void RPSportsWipeText3D::StartNumber(u8 targetNo, int type, u16 number, f32 x,
                                      f32 y) {
     u8 idx = FindView(targetNo);
@@ -543,10 +692,16 @@ void RPSportsWipeText3D::StartNumber(u8 targetNo, int type, u16 number, f32 x,
     mViews[idx].pView->EnableSysCalc();
 }
 
+/**
+ * @brief Tests whether a numbered text does not play
+ */
 bool RPSportsWipeText3D::IsNumberEnd(int type) {
     return mpNumber[type]->IsEnd();
 }
 
+/**
+ * @brief Starts the score (see RPSportsWipeText3D::StartScore)
+ */
 inline void RPSportsText3DScore::Start(u8 viewIdx, int* pNewScore,
                                        int* pOldScore, int wait, f32 x,
                                        f32 y) {
@@ -557,6 +712,7 @@ inline void RPSportsText3DScore::Start(u8 viewIdx, int* pNewScore,
         mScore[i][1] = pNewScore[i];
         mScore[i][0] = pOldScore[i];
 
+        // This team has scored
         if (pOldScore[i] != pNewScore[i]) {
             mTeam = i;
         }
@@ -565,6 +721,16 @@ inline void RPSportsText3DScore::Start(u8 viewIdx, int* pNewScore,
     mWait = wait;
 }
 
+/**
+ * @brief Starts the score of a Baseball match
+ *
+ * @param targetNo View to draw over
+ * @param pNewScore New number of runs of both teams
+ * @param pOldScore Old number of runs of both teams
+ * @param wait 0 to go away on its own, below 0 to stay until EndScoreWait
+ * @param x Position on the screen, 0 for the center
+ * @param y Position on the screen, 0 for the center
+ */
 void RPSportsWipeText3D::StartScore(u8 targetNo, int* pNewScore,
                                     int* pOldScore, int wait, f32 x,
                                     f32 y) {
@@ -574,6 +740,9 @@ void RPSportsWipeText3D::StartScore(u8 targetNo, int* pNewScore,
     mViews[idx].pView->EnableSysCalc();
 }
 
+/**
+ * @brief Lets the score go away
+ */
 void RPSportsWipeText3D::EndScoreWait() {
     mpScore->SetWait(0);
 }
@@ -583,6 +752,9 @@ void RPSportsWipeText3D::EndScoreWait() {
  * RPSportsWipeObject
  *
  ******************************************************************************/
+/**
+ * @brief Makes the object idle, without a view
+ */
 void RPSportsWipeObject::Reset() {
     mState.Clear();
     mState.Init(RPSportsWipeState::EState_Idle);
@@ -590,6 +762,9 @@ void RPSportsWipeObject::Reset() {
     mType = -1;
 }
 
+/**
+ * @brief Updates the state
+ */
 void RPSportsWipeObject::Calc() {
     mState.Calc();
 }
@@ -599,6 +774,9 @@ void RPSportsWipeObject::Calc() {
  * RPSportsWipeBase
  *
  ******************************************************************************/
+/**
+ * @brief Makes the transition idle
+ */
 void RPSportsWipeBase::Reset() {
     RPSportsWipeObject::Reset();
     mDuration = 0;
@@ -608,6 +786,10 @@ void RPSportsWipeBase::Reset() {
     mRatio = 0.0f;
 }
 
+/**
+ * @brief Updates the transition and ends it when its time is over or CalcPlay
+ * is done
+ */
 void RPSportsWipeBase::Calc() {
     RPSportsWipeObject::Calc();
 
@@ -634,6 +816,13 @@ void RPSportsWipeBase::Calc() {
     }
 }
 
+/**
+ * @brief Starts a transition with a fixed length
+ *
+ * @param viewIdx Index of the view to draw in
+ * @param duration Length in frames
+ * @param rColor Color to fade to
+ */
 void RPSportsWipeBase::Start(u8 viewIdx, u16 duration, const GXColor& rColor) {
     mState.Clear();
     mViewIdx = viewIdx;
@@ -643,6 +832,12 @@ void RPSportsWipeBase::Start(u8 viewIdx, u16 duration, const GXColor& rColor) {
     mState.Init(RPSportsWipeState::EState_Play);
 }
 
+/**
+ * @brief Starts a transition that ends when CalcPlay is done
+ *
+ * @param viewIdx Index of the view to draw in
+ * @param type Transition (EType of the class)
+ */
 void RPSportsWipeBase::Start(u8 viewIdx, u8 type) {
     mViewIdx = viewIdx;
     mType = type;
@@ -655,15 +850,24 @@ void RPSportsWipeBase::Start(u8 viewIdx, u8 type) {
  * RPSportsWipeFade
  *
  ******************************************************************************/
+/**
+ * @brief Makes the fade idle
+ */
 void RPSportsWipeFade::Reset() {
     RPSportsWipeBase::Reset();
 }
 
+/**
+ * @brief Copies the area of the view. The fixed length ends the fade
+ */
 bool RPSportsWipeFade::CalcPlay(int /* frame */) {
     mpScreen->CopyFromAnother(*mpParent->GetViewInfo(mViewIdx).pScreen);
     return false;
 }
 
+/**
+ * @brief Captures the picture in the first frame, then draws it over the view
+ */
 void RPSportsWipeFade::UserDraw() {
     if (mState.GetState() == RPSportsWipeState::EState_Idle) {
         return;
@@ -695,6 +899,7 @@ void RPSportsWipeFade::UserDraw() {
 
     EGG::DrawGX::BeginDrawScreen(false, true, true);
 
+    // From the picture as it is to a transparent one in the color
     GXColor color;
     f32 t = mRatio;
     color.r = Lerp(t, 255.0f, mColor.r);
@@ -709,6 +914,9 @@ void RPSportsWipeFade::UserDraw() {
  * RPSportsWipeScene
  *
  ******************************************************************************/
+/**
+ * @brief Loads the models of all types
+ */
 RPSportsWipeScene::RPSportsWipeScene(RPSportsWipeText3D* pParent)
     : RPSportsWipeBase(pParent), mIsCovered(false) {
     static const char* sSceneFiles[RPSportsWipeScene::EType_Max] = {
@@ -741,7 +949,7 @@ RPSportsWipeScene::RPSportsWipeScene(RPSportsWipeText3D* pParent)
 
         mpModels[i] =
             RPGrpModel::Construct(handle, sSceneModelNames[i], 3, 0, 0);
-        mpModels[i]->SetDrawScene(7);
+        mpModels[i]->SetDrawScene(DRAW_SCENE);
 
         RPGrpModelAnm* pAnm = mpModels[i]->GetModelAnm();
         pAnm->CreateBuffer(RPGrpModelAnm::Anm_Chr, 1);
@@ -756,11 +964,22 @@ RPSportsWipeScene::RPSportsWipeScene(RPSportsWipeText3D* pParent)
     }
 }
 
+/**
+ * @brief Makes the transition idle
+ */
 void RPSportsWipeScene::Reset() {
     RPSportsWipeBase::Reset();
     mIsCovered = false;
 }
 
+/**
+ * @brief Plays the animation of the model
+ * @details The replay transition covers the screen in frame 75 of 80. The two
+ * strikes do so in their last frame.
+ *
+ * @param frame Frames since the start
+ * @return Whether the animation is over
+ */
 bool RPSportsWipeScene::CalcPlay(int frame) {
     static const char* sSceneEffectNames[RPSportsWipeScene::EType_Max] = {
         "Scm_wipe",
@@ -795,7 +1014,7 @@ bool RPSportsWipeScene::CalcPlay(int frame) {
     mpModels[mType]->Entry();
 
     if (frame == 0 && sSceneEffectNames[mType] != NULL) {
-        RPSysEffect effect("Scm_wipe", 7, 0);
+        RPSysEffect effect("Scm_wipe", DRAW_SCENE, 0);
         effect.create();
         effect.setMtx(mtx);
         effect.update();
@@ -805,6 +1024,9 @@ bool RPSportsWipeScene::CalcPlay(int frame) {
     return pAnm->GetFrame(RPGrpModelAnm::Anm_Chr, 0) >= numFrame;
 }
 
+/**
+ * @brief Shows the model only in its own view
+ */
 void RPSportsWipeScene::UserDraw() {
     if (mState.GetState() != RPSportsWipeState::EState_Play) {
         return;
@@ -824,6 +1046,9 @@ void RPSportsWipeScene::UserDraw() {
  * RPSportsWipeSlide
  *
  ******************************************************************************/
+/**
+ * @brief Loads the model and gives its halves the pictures of the two views
+ */
 RPSportsWipeSlide::RPSportsWipeSlide(RPSportsWipeText3D* pParent)
     : RPSportsWipeBase(pParent), mpModel(NULL), mNumFrame(0) {
     static const char* sSlideFiles[] = {
@@ -851,7 +1076,7 @@ RPSportsWipeSlide::RPSportsWipeSlide(RPSportsWipeText3D* pParent)
         sSlideFiles[idx]);
 
     mpModel = RPGrpModel::Construct(handle, "wipe_slide", 3, 0, 0);
-    mpModel->SetDrawScene(7);
+    mpModel->SetDrawScene(DRAW_SCENE);
 
     RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
     pAnm->CreateBuffer(RPGrpModelAnm::Anm_Chr, 1);
@@ -866,6 +1091,7 @@ RPSportsWipeSlide::RPSportsWipeSlide(RPSportsWipeText3D* pParent)
         mpScreen[i]->SetProjectionAbsolute();
 
         mpCapture[i] = new RPGrpCaptureTexture(mpScreen[i], GX_TF_RGB565);
+        // Clear the color, the alpha and the depth after the capture
         mpCapture[i]->SetEfbFlags(7);
 
         mpModel->ReplaceTexture(sSlideTextureNames[i],
@@ -878,10 +1104,14 @@ RPSportsWipeSlide::RPSportsWipeSlide(RPSportsWipeText3D* pParent)
     }
 
     for (int i = 0; i < EFFECT_MAX; i++) {
-        mpEffect[i] = new RPSysEffect(sSlideEffectNames[i], 7, 0);
+        mpEffect[i] = new RPSysEffect(sSlideEffectNames[i], DRAW_SCENE, 0);
     }
 }
 
+/**
+ * @brief Makes the versus screen idle and gives the two views their screens
+ * back
+ */
 void RPSportsWipeSlide::Reset() {
     RPSportsWipeBase::Reset();
     mIsHold = false;
@@ -897,6 +1127,12 @@ void RPSportsWipeSlide::Reset() {
     }
 }
 
+/**
+ * @brief Makes two views draw into the pictures of the halves
+ *
+ * @param viewL View for the left half
+ * @param viewR View for the right half
+ */
 // NOTE: Always inlined. The linker strips this copy, but its constants stay.
 void RPSportsWipeSlide::AttachViews(u8 viewL, u8 viewR) {
     mViewNo[0] = viewL;
@@ -913,11 +1149,19 @@ void RPSportsWipeSlide::AttachViews(u8 viewL, u8 viewR) {
     }
 }
 
+/**
+ * @brief Slides the halves in or out
+ * @details The way out plays the same animation backwards. The two views get
+ * their screens back at its start, so the halves then keep their last pictures.
+ *
+ * @param frame Frames since the start
+ * @return Whether the slide is over
+ */
 bool RPSportsWipeSlide::CalcPlay(int frame) {
     RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
 
     int anmFrame;
-    if (mType == 0) {
+    if (mType == EType_In) {
         anmFrame = frame;
     } else {
         anmFrame = mNumFrame - frame;
@@ -927,7 +1171,7 @@ bool RPSportsWipeSlide::CalcPlay(int frame) {
         pAnm->Start(RPGrpModelAnm::Anm_Chr, 0, 0.0f);
 
         switch (mType) {
-        case 1:
+        case EType_Out:
             for (int i = 0; i < VIEW_MAX; i++) {
                 RPGrpRenderer::GetCurrent()
                     ->GetView((u8)mViewNo[i])
@@ -940,7 +1184,7 @@ bool RPSportsWipeSlide::CalcPlay(int frame) {
             }
             break;
 
-        case 0:
+        case EType_In:
             RPGrpRenderer::GetCurrent()
                 ->GetView((u8)mViewNo[0])
                 ->EnableSysCalc();
@@ -951,7 +1195,8 @@ bool RPSportsWipeSlide::CalcPlay(int frame) {
         }
     }
 
-    if (mType == 0 && anmFrame == 19) {
+    // Sparks between the halves
+    if (mType == EType_In && anmFrame == 19) {
         for (int i = EFFECT_MAX - 1; i >= 0; i--) {
             mpEffect[i]->create();
         }
@@ -964,9 +1209,9 @@ bool RPSportsWipeSlide::CalcPlay(int frame) {
         done = true;
 
         switch (mType) {
-        case 1:
+        case EType_Out:
             break;
-        case 0:
+        case EType_In:
             mIsHold = true;
             break;
         }
@@ -976,8 +1221,13 @@ bool RPSportsWipeSlide::CalcPlay(int frame) {
     return done;
 }
 
+/**
+ * @brief Keeps the versus screen on the screen until it slides out
+ *
+ * @param frame Frames since the slide ended
+ */
 void RPSportsWipeSlide::CalcIdle(int frame) {
-    if (frame == 0 && mType == 1) {
+    if (frame == 0 && mType == EType_Out) {
         mIsHold = false;
     }
 
@@ -986,6 +1236,11 @@ void RPSportsWipeSlide::CalcIdle(int frame) {
     }
 }
 
+/**
+ * @brief Places the model and its effects
+ * @details The model fills the wide screen. The effects follow the line between
+ * the halves, from the joint "eff_under" to "eff_top".
+ */
 void RPSportsWipeSlide::CalcModel() {
     nw4r::math::VEC3 scale(
         EGG::Screen::GetSizeXMax(EGG::Screen::TV_MODE_WIDE) / 42.0f,
@@ -1004,6 +1259,7 @@ void RPSportsWipeSlide::CalcModel() {
     mpModel->Calc();
     mpModel->Entry();
 
+    // Direction of the line between the halves
     const nw4r::math::MTX34* pTop =
         mpModel->GetWorldMtxPtr(mpModel->GetJointIndex("eff_top"));
     const nw4r::math::MTX34* pUnder =
@@ -1034,6 +1290,9 @@ void RPSportsWipeSlide::CalcModel() {
     }
 }
 
+/**
+ * @brief Shows the model only in its own view and captures the two views
+ */
 void RPSportsWipeSlide::UserDraw() {
     if (mState.GetState() != RPSportsWipeState::EState_Idle || mIsHold) {
         if (RPGrpRenderer::GetDrawPass() ==
@@ -1055,6 +1314,9 @@ void RPSportsWipeSlide::UserDraw() {
  * RPSportsText3DBase
  *
  ******************************************************************************/
+/**
+ * @brief Makes the text idle
+ */
 void RPSportsText3DBase::Reset() {
     RPSportsWipeObject::Reset();
     mPos.y = 0.0f;
@@ -1062,10 +1324,16 @@ void RPSportsText3DBase::Reset() {
     mFlags = 0;
 }
 
+/**
+ * @brief Tests whether the text repeats until it is stopped
+ */
 bool RPSportsText3DBase::IsLoop() {
     return false;
 }
 
+/**
+ * @brief Plays the animations and places the model
+ */
 void RPSportsText3DBase::Calc() {
     RPSportsWipeObject::Calc();
 
@@ -1082,6 +1350,7 @@ void RPSportsText3DBase::Calc() {
             }
         }
 
+        // End
         if (mFrame >= mNumFrame || (mFlags & EFlag_Stop)) {
             mState.Change(RPSportsWipeState::EState_Idle);
             break;
@@ -1098,6 +1367,7 @@ void RPSportsText3DBase::Calc() {
             }
         }
 
+        // Next frame. A held text stops at frame 30 or its last one
         if (IsLoop()) {
             mFrame = (mFrame + 1) % mNumFrame;
         } else if (!(mFlags & EFlag_Hold) ||
@@ -1131,12 +1401,19 @@ void RPSportsText3DBase::Calc() {
     mFlags &= ~EFlag_Stop;
 }
 
+/**
+ * @brief Shows the model only in its own view
+ */
 void RPSportsText3DBase::CalcVisible() {
     if (mpModel != NULL && mpModel->IsEntered()) {
         mpModel->SetVisible(IsCurrentView());
     }
 }
 
+/**
+ * @brief Gets the size of the model for the width of its view
+ * @details A narrow view, for example half of the screen, gets a smaller text.
+ */
 inline f32 RPSportsText3DBase::CalcScale() {
     f32 scale = 22.0f;
     f32 min =
@@ -1148,6 +1425,9 @@ inline f32 RPSportsText3DBase::CalcScale() {
     return scale * Lerp(t, min, 1.0f);
 }
 
+/**
+ * @brief Gets the size of the model
+ */
 f32 RPSportsText3DBase::GetScale() {
     return CalcScale();
 }
@@ -1157,6 +1437,11 @@ f32 RPSportsText3DBase::GetScale() {
  * RPSportsText3D
  *
  ******************************************************************************/
+/**
+ * @brief Loads the model and its animations
+ *
+ * @param type Text to load (EType)
+ */
 RPSportsText3D::RPSportsText3D(RPSportsWipeText3D* pParent, int type)
     : RPSportsText3DBase(pParent), mTextType(type), mpEffect(NULL) {
     static const char* sTextFiles[RPSportsText3D::EType_Max] = {
@@ -1194,7 +1479,7 @@ RPSportsText3D::RPSportsText3D(RPSportsWipeText3D* pParent, int type)
             RPSysResourceManager::GetInstance()->GetStaticLocalArchive(), path);
 
         mpModel = RPGrpModel::Construct(handle, sTextNames[type], 3, 0, 0);
-        mpModel->SetDrawScene(7);
+        mpModel->SetDrawScene(DRAW_SCENE);
 
         RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
 
@@ -1213,14 +1498,20 @@ RPSportsText3D::RPSportsText3D(RPSportsWipeText3D* pParent, int type)
     }
 
     if (mTextType == EType_Win) {
-        mpEffect = new RPSysEffect("Scm_win", 7, 0);
+        mpEffect = new RPSysEffect("Scm_win", DRAW_SCENE, 0);
     }
 }
 
+/**
+ * @brief Makes the text idle
+ */
 void RPSportsText3D::Reset() {
     RPSportsText3DBase::Reset();
 }
 
+/**
+ * @brief Moves an effect to the model
+ */
 inline void RPSportsText3D::SetEffectPos(RPSysEffect* pEffect) {
     nw4r::math::VEC3 pos;
     GetModelPos(&pos, mpModel);
@@ -1228,6 +1519,9 @@ inline void RPSportsText3D::SetEffectPos(RPSysEffect* pEffect) {
     pEffect->setScale(mpModel->GetBaseScale());
 }
 
+/**
+ * @brief Updates the text and starts its effect
+ */
 void RPSportsText3D::Calc() {
     RPSportsText3DBase::Calc();
 
@@ -1244,7 +1538,7 @@ void RPSportsText3D::Calc() {
 
         case EType_HomeRun0:
             if (static_cast<u32>(mState.GetFrame()) == 0) {
-                RPSysEffect effect("Scm_bsb_homerun00", 7, 0);
+                RPSysEffect effect("Scm_bsb_homerun00", DRAW_SCENE, 0);
                 effect.create();
                 SetEffectPos(&effect);
                 effect.update();
@@ -1253,7 +1547,7 @@ void RPSportsText3D::Calc() {
 
         case EType_HomeRun1:
             if (static_cast<u32>(mState.GetFrame()) == 0) {
-                RPSysEffect effect("Scm_bsb_homerun01", 7, 0);
+                RPSysEffect effect("Scm_bsb_homerun01", DRAW_SCENE, 0);
                 effect.create();
                 SetEffectPos(&effect);
                 effect.update();
@@ -1262,7 +1556,7 @@ void RPSportsText3D::Calc() {
 
         case EType_Ko:
             if (static_cast<u32>(mState.GetFrame()) == 31) {
-                RPSysEffect effect("Scm_box_ko_spark", 7, 0);
+                RPSysEffect effect("Scm_box_ko_spark", DRAW_SCENE, 0);
                 effect.create();
                 SetEffectPos(&effect);
                 effect.update();
@@ -1271,7 +1565,7 @@ void RPSportsText3D::Calc() {
 
         case EType_SplitGet:
             if (static_cast<u32>(mState.GetFrame()) == 0) {
-                RPSysEffect effect("Scm_bow_splitget", 7, 0);
+                RPSysEffect effect("Scm_bow_splitget", DRAW_SCENE, 0);
                 effect.create();
                 SetEffectPos(&effect);
                 effect.update();
@@ -1282,15 +1576,24 @@ void RPSportsText3D::Calc() {
     }
 }
 
+/**
+ * @brief Gets the size of the model
+ */
 f32 RPSportsText3D::GetScale() {
     f32 scale = 1.0f;
     return scale * RPSportsText3DBase::GetScale();
 }
 
+/**
+ * @brief Tests whether the text repeats until it is stopped
+ */
 bool RPSportsText3D::IsLoop() {
     return mTextType == EType_Vs;
 }
 
+/**
+ * @brief Shows the model and the effect of a win only in their own view
+ */
 void RPSportsText3D::CalcVisible() {
     RPSportsText3DBase::CalcVisible();
 
@@ -1305,8 +1608,14 @@ void RPSportsText3D::CalcVisible() {
  * RPSportsText3DNumber
  *
  ******************************************************************************/
+//! Number of models of each type
 static const u16 sNumberNum[RPSportsText3DNumber::EType_Max] = {3, 10};
 
+/**
+ * @brief Loads the models and their animations
+ *
+ * @param type Kind of text (EType)
+ */
 RPSportsText3DNumber::RPSportsText3DNumber(RPSportsWipeText3D* pParent,
                                            int type)
     : RPSportsText3DBase(pParent), mNumberType(type), mppModels(NULL) {
@@ -1342,7 +1651,7 @@ RPSportsText3DNumber::RPSportsText3DNumber(RPSportsWipeText3D* pParent,
         for (int i = 0; i < sNumberNum[mNumberType]; i++) {
             mppModels[i] = RPGrpModel::Construct(
                 handle, sNumberModelNames[type][i], 3, 0, 0);
-            mppModels[i]->SetDrawScene(7);
+            mppModels[i]->SetDrawScene(DRAW_SCENE);
 
             RPGrpModelAnm* pAnm = mppModels[i]->GetModelAnm();
 
@@ -1363,10 +1672,16 @@ RPSportsText3DNumber::RPSportsText3DNumber(RPSportsWipeText3D* pParent,
     }
 }
 
+/**
+ * @brief Makes the text idle
+ */
 void RPSportsText3DNumber::Reset() {
     RPSportsText3DBase::Reset();
 }
 
+/**
+ * @brief Updates the text
+ */
 void RPSportsText3DNumber::Calc() {
     RPSportsText3DBase::Calc();
 }
@@ -1376,9 +1691,15 @@ void RPSportsText3DNumber::Calc() {
  * RPSportsText3DScore
  *
  ******************************************************************************/
+/**
+ * @brief Loads the models of the score
+ * @details There are several copies of each digit, because it can be on the
+ * screen more than once.
+ */
 RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
     : RPSportsText3DBase(pParent), mTeam(0) {
     static const char* sScoreFile = "G3D/bbl_score_model.brres";
+    // For a number with one digit, then for one with two digits
     static const char* sScoreModelNames[2][10] = {
         {"score_0a", "score_1a", "score_2a", "score_3a", "score_4a", "score_5a",
          "score_6a", "score_7a", "score_8a", "score_9a"},
@@ -1390,9 +1711,9 @@ RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
         "score_set_anim_2P",
     };
     static const char* sScoreClrNames[] = {
-        "score_keep",
-        "score_in",
-        "score_out",
+        "score_keep", // team that has not scored
+        "score_in",   // new number
+        "score_out",  // old number
     };
 
     RPGrpHandle handle = RPGrpModelResManager::GetCurrent()->CreateData(
@@ -1402,7 +1723,7 @@ RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
             sScoreFile));
 
     mpModel = RPGrpModel::Construct(handle, "score_set", 3, 0, 0);
-    mpModel->SetDrawScene(7);
+    mpModel->SetDrawScene(DRAW_SCENE);
 
     mpModel->GetModelAnm()->CreateBuffer(RPGrpModelAnm::Anm_Chr, TEAM_MAX);
     for (int i = 0; i < TEAM_MAX; i++) {
@@ -1420,7 +1741,7 @@ RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
                 RPGrpModel* pModel = RPGrpModel::Construct(
                     handle, sScoreModelNames[i][j], 3, 0, 0x108);
                 mpNumber[i][j][k] = pModel;
-                pModel->SetDrawScene(7);
+                pModel->SetDrawScene(DRAW_SCENE);
 
                 RPGrpModelAnm* pAnm = pModel->GetModelAnm();
                 pAnm->CreateBuffer(RPGrpModelAnm::Anm_Clr, 3);
@@ -1440,30 +1761,21 @@ RPSportsText3DScore::RPSportsText3DScore(RPSportsWipeText3D* pParent)
     mNumFrame = 80;
 }
 
+/**
+ * @brief Makes the score idle
+ */
 void RPSportsText3DScore::Reset() {
     RPSportsText3DBase::Reset();
     mWait = 0;
     mAnmFrame = 0.0f;
 }
 
-// Guessed helper. With it the tens are in r4 as in the original.
-// REVIEW: the store of NULL right before the store of pTens does nothing and
-// leaves no code. The owner accepted it on 2026-12-24 as the only form found
-// that matches. Writing the store of pTens twice works as well.
-// Why it is needed: MWCC colours values made while it writes the code before
-// named locals, and named locals from the last declared to the first. A local that
-// is set once and used once in the same block, with no store between, counts as a
-// made value. The model of the tens must be a real local, declared before digit,
-// so that the index of the digit gets r0 and the model r3. The model of the ones
-// must stay in place (as a real local it takes r5).
-// No effect (about 70 forms): a local alone, const, void*, register, an own scope,
-// one variable for both models or reused for the hidden model, a second unused
-// local, an empty inline or an empty if on the local, a getter that returns a named
-// local, a setter by value, by const reference or with a constant test, digit
-// declared first or set between the load and the store. With the digit block
-// between the load and the store the registers are right, but the store moves
-// behind the branch. The original most likely mentioned the model of the tens
-// once more in this block, for example in an assertion.
+/**
+ * @brief Picks the models for the digits of a number
+ *
+ * @param i Team
+ * @param j 0 for the old number, 1 for the new one
+ */
 inline void RPSportsText3DScore::SetNumbers(int i, int j) {
     int tens = mScore[i][j] / 10;
     int ones = mScore[i][j] - tens * 10;
@@ -1472,9 +1784,12 @@ inline void RPSportsText3DScore::SetNumbers(int i, int j) {
         mpDigit[i][j * DIGIT_MAX + 0] = NULL;
         mpDigit[i][j * DIGIT_MAX + 1] = mpNumber[1][ones][i * 4 + j * 2];
         RPGrpModel* pTens = mpNumber[1][tens][i * 4 + j * 2 + 1];
+        // MATCH: the first store does nothing, but the registers need it
         mpDigit[i][j * DIGIT_MAX + 2] = NULL;
         mpDigit[i][j * DIGIT_MAX + 2] = pTens;
 
+        // Draw order: the tens of the first team and the ones of the second
+        // team come before the other digit
         int digit = 1;
         if (i == 0) {
             digit = 2;
@@ -1487,32 +1802,11 @@ inline void RPSportsText3DScore::SetNumbers(int i, int j) {
     }
 }
 
-// TODO: Registers only (11 instructions): the original keeps the digit index in
-// r0 and the tens in r4. Tried: a ternary, else and other types for the index,
-// locals for the score and the pointers, inline functions for the index, the
-// number and the digit, and mpDigit[TEAM_MAX][2][DIGIT_MAX].
-// An inline function that returns score / 10 puts the tens in r4 (30 to 18
-// lines differ), but the digit index then goes to r5.
-// On 2026-12-23, from both forms (about 90 more, none better than 18): clearing the
-// three digits first, the digit index declared elsewhere, of another type or in an
-// inline, inlines for the ones, for a number, for one store and for the whole block,
-// s32 for the score or the tens, and match.py flips. Two match.py permute searches
-// from the 18-line form tried all 901 single changes without a gain, then stopped
-// because memory was short, so combinations of changes are still open.
-// The 18 lines include 8 that only name sScoreJointNames, so 10 really differ. That
-// is also the best score of match.py permute, which does not count those 8.
-// Later on 2026-12-23, from the 18-line form (about 130 more forms, and a search with
-// both inlines as helpers): the digit index from an inline with every mix of return
-// and local type, added to in place, reused from another local, picked by a switch,
-// and the block, the number and the model as inlines. A switch that returns 2 or 1
-// puts the index in r0, but its branches differ (22). Every other form with the right
-// branches leaves it in r5, because the load of the second number takes r0 first.
-// The 18-line form also comes from an inline member SetNumbers(i, j) that holds the
-// whole "tens" block, with no helper for the division. About 8,500 combinations of plain
-// forms, none better: members for this and the frame 0 block, both branches, the colors, the
-// cleared digits and the digit to hide, mpDigit with two or three dimensions or through
-// a pointer, getters for the score and the numbers, and score % 10 for the ones.
+/**
+ * @brief Updates the score
+ */
 void RPSportsText3DScore::Calc() {
+    // Joints of the digits: team, old (A) or new (B) number, place of the digit
     static const char* sScoreJointNames[RPSportsText3DScore::TEAM_MAX * 2 *
                                         RPSportsText3DScore::DIGIT_MAX] = {
         "set_1P_A_a",  "set_1P_A_b0", "set_1P_A_b1", "set_1P_B_a",
@@ -1524,6 +1818,7 @@ void RPSportsText3DScore::Calc() {
 
     switch (mState.GetState()) {
     case RPSportsWipeState::EState_Play: {
+        // End
         if (mAnmFrame >= mNumFrame) {
             mState.Change(RPSportsWipeState::EState_Idle);
             break;
@@ -1532,6 +1827,8 @@ void RPSportsText3DScore::Calc() {
         if (static_cast<u32>(mState.GetFrame()) == 0) {
             mAnmFrame = 0.0f;
 
+            // Start: pick the digits and their colors. Only the team that has
+            // scored has a new number
             for (int i = 0; i < TEAM_MAX; i++) {
                 for (int j = 0; j < 2; j++) {
                     if (j == 0 || (j == 1 && mTeam == i)) {
@@ -1569,6 +1866,7 @@ void RPSportsText3DScore::Calc() {
                 }
             }
 
+            // The board moves the digits of the team that has scored
             if (mTeam == 0) {
                 mpModel->GetModelAnm()->Start(RPGrpModelAnm::Anm_Chr, 0, 0.0f);
             } else if (mTeam == 1) {
@@ -1581,6 +1879,7 @@ void RPSportsText3DScore::Calc() {
             mpModel->GetModelAnm()->Start(RPGrpModelAnm::Anm_Clr, 0, 0.0f);
         }
 
+        // Stop the animation at frame 68 while the score has to stay
         bool update;
         if (mWait >= 0) {
             update = true;
@@ -1614,6 +1913,8 @@ void RPSportsText3DScore::Calc() {
         mpModel->Calc();
         mpModel->Entry();
 
+        // Place the digits on the joints. In frame 34 the effect starts at the
+        // new number
         int effectIdx = -1;
         if (mTeam == 0) {
             effectIdx = 3;
@@ -1631,7 +1932,7 @@ void RPSportsText3DScore::Calc() {
                         mpModel->GetJointIndex(sScoreJointNames[idx]));
 
                     if (idx == effectIdx && 34.0f == mAnmFrame) {
-                        RPSysEffect effect("Scm_bsb_scoreup", 7, 0);
+                        RPSysEffect effect("Scm_bsb_scoreup", DRAW_SCENE, 0);
                         effect.create();
                         effect.setMtx(*pMtx);
                         effect.update();
