@@ -14,7 +14,10 @@ class Archive;
 // NOTE: No official symbols exist for this class. Names are guesses.
 
 /**
- * @brief Base for simple layout objects (RPUtlLayoutSimpleBase.cpp)
+ * @brief Base for simple layout objects, such as cursors and player tags
+ * @details Load creates the layout from the archive. The owner calls Reset,
+ * then Calc and Draw once per frame. RPUtlLayoutSimpleBase.cpp has the empty
+ * default functions.
  */
 class RPUtlLytFrameBase {
 public:
@@ -24,7 +27,7 @@ public:
     virtual void Reset();                         // at 0xC
     virtual void Calc();                          // at 0x10
     virtual void Draw();                          // at 0x14
-    virtual void VF_0x18();                       // at 0x18
+    virtual void VF_0x18();                       // at 0x18, empty
     // The last vtable word (0x1C) is alignment padding, not a slot.
 
 protected:
