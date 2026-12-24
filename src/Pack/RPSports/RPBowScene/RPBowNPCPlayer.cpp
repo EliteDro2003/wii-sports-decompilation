@@ -72,9 +72,9 @@ void RPBowNPCPlayer::Reset() {
 u8 lbl_804BF9D8;
 u8 lbl_804BF9D9;
 
-void fn_8034CFC4(NpcIdleState* pIdleState, int param_2, int param_3);
-NpcIdleStateSub* fn_8034C95C(NpcIdleState* pIdleState);
-extern s32 lbl_804BF9F4;
+void RPBowIdleAnmReset(NpcIdleState* pIdleState, int param_2, int param_3);
+NpcIdleStateSub* RPBowIdleAnmUpdate(NpcIdleState* pIdleState);
+extern s32 gRPBowIdleAnmActionCount;
 
 extern "C" {
 BOOL fn_801C3490(nw4r::math::MTX34* pViewMtx, const nw4r::math::VEC3* pPos,
@@ -93,7 +93,7 @@ void RPBowNPCPlayer::fn_80334270() {
     field_0x44 = 1;
     field_0x4C = -1;
     lbl_804BF9D8 = 0;
-    fn_8034CFC4(&subStruct, laneIdx + 1, npcIdx);
+    RPBowIdleAnmReset(&subStruct, laneIdx + 1, npcIdx);
     lbl_804BF9D9 = 1;
 }
 
@@ -153,10 +153,10 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
         if (actionState.stateFrameCounter == 0) {
             StartAnm(6, 60.0f, true);
             subStruct.sub.field_0x2C = true;
-            subStruct.sub.unk_0x8 = lbl_804BF9F4;
+            subStruct.sub.unk_0x8 = gRPBowIdleAnmActionCount;
         }
 
-        NpcIdleStateSub* pSub = fn_8034C95C(&subStruct);
+        NpcIdleStateSub* pSub = RPBowIdleAnmUpdate(&subStruct);
         pos_0x10 = movementState->CalcWalkOutPos(0.0f, actionState.targetZPos,
                                                  &isHoldingBall, NULL) +
                    pSub->pos;

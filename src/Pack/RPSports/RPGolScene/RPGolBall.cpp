@@ -237,7 +237,7 @@ void RPGolBall::LoadResource(int player) {
  * @brief Puts the ball on the tee of the hole
  */
 void RPGolBall::Reset() {
-    const RPGolVec3& rTee = RPGolFieldManager::GetInstance()->fn_802922EC();
+    const RPGolVec3& rTee = RPGolFieldManager::GetInstance()->GetTeePos();
     *mpPos = rTee;
 
     mpDir->SetIdentity();

@@ -19,7 +19,7 @@ extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
 
 // Sport for the layouts that Golf and Bowling share: 0 is Bowling, 1 is Golf.
 // It is defined in RPSportsLytPlayerChange.cpp.
-extern "C" s32 lbl_804BF6E8;
+extern "C" s32 gLayoutSport;
 
 //! Size of the pane of the small view at a scale of 1
 static const f32 SMALL_WIDTH = 80.0f;
@@ -46,7 +46,7 @@ void RPGolLayoutManager::DestroyInstance() {
 
 RPGolLayoutManager::RPGolLayoutManager() {
     mpArg = new RPGolLayoutArg();
-    lbl_804BF6E8 = 1;
+    gLayoutSport = 1;
 }
 
 RPGolLayoutManager::~RPGolLayoutManager() {}

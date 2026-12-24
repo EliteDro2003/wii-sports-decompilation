@@ -67,7 +67,7 @@ static inline void SetupHole(BOOL keepPos) {
     RPGolConfig::GetInstance()->SelectPinTee(
         pSequence->mPins[pSequence->mClearNum],
         pSequence->mTees[pSequence->mClearNum]);
-    RPGolFieldManager::GetInstance()->SetupTraining();
+    RPGolFieldManager::GetInstance()->SetupPin();
     GetPlayer()->SetupTee(keepPos, TRUE);
     RPGolMain::GetInstance()->SetupShot(FALSE);
 }

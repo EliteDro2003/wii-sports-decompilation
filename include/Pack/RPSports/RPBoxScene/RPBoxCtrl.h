@@ -18,7 +18,17 @@ class RPBoxCtrlCpu;
 // guesses.
 
 /**
- * @brief Turns the controllers or the CPU into moves for a boxer
+ * @brief Input of a boxer, from the controllers of a player or from the CPU
+ * @details Each RPBoxBoxer owns one. Calc fills mInputs each frame and copies
+ * them to the boxer. mMode decides where they come from:
+ * - For a player, the left hand holds the Nunchuk and the right hand the Wii
+ *   Remote, or the other way around for a left-handed Mii. The direction of the
+ *   acceleration gives the tilt of each glove, and RPBoxAccAnalyzer finds the
+ *   punches.
+ * - For the CPU and for the trainer with the mitts, RPBoxCtrlCpu makes them up.
+ *
+ * It is also the RPBoxTraining of the mitt training. RPBoxCtrlCpu counts the
+ * points there.
  */
 class RPBoxCtrl : public RPBoxTraining {
 public:
@@ -42,7 +52,7 @@ public:
         EFlag_Hold = 1 << 0,
         EFlag_Trig = 1 << 1,
         EFlag_Release = 1 << 2,
-        EFlag_Punch1 = 1 << 5, //!< Punch is RPBoxAccAnalyzer::EPunch_1
+        EFlag_Straight = 1 << 5, //!< RPBoxAccAnalyzer::EPunch_1, not a swing
     };
 
 public:
@@ -56,26 +66,11 @@ public:
     }
 
     void Reset();
-    /**
-     * @brief Resets what changes between rounds (guess)
-     */
     void Restart();
     void Calc();
-
-    /**
-     * @brief Shakes the controller when the boxer hits or is hit
-     */
     void CalcRumble();
 
-    /**
-     * @brief Gets the player that controls the boxer
-     * @return Player, or -1 for the CPU
-     */
     int GetPlayer();
-    /**
-     * @brief Gets the controller of the player
-     * @return Channel, or -1 for the CPU
-     */
     s8 GetChannel();
 
     EMode GetMode() const {
@@ -83,27 +78,23 @@ public:
     }
 
 private:
-    /**
-     * @brief Turns the tilt of both hands into the lean of the body
-     */
     void CalcLean();
-    /**
-     * @brief Reads the controllers
-     */
     void CalcPlayer();
 
 public:
     RPBoxBoxer* mpBoxer;                        // at 0x10
     EMode mMode;                                // at 0x14
+    //! One for the Nunchuk and one for the Wii Remote
     RPBoxAccAnalyzer* mpAccAnalyzers[HAND_MAX]; // at 0x18
     u16 mWaitFrame;                      // at 0x20, no punch before it ends
-    RPBoxArmInput mInputs[HAND_MAX];     // at 0x24
-    RPBoxArmInput mLastInputs[HAND_MAX]; // at 0x54
+    RPBoxArmInput mInputs[HAND_MAX];     // at 0x24, by arm
+    RPBoxArmInput mLastInputs[HAND_MAX]; // at 0x54, of the last frame
+    //! Acceleration of the Nunchuk and of the Wii Remote, in g
     nw4r::math::VEC3 mAccs[HAND_MAX];    // at 0x84
-    f32 mAccLens[HAND_MAX];              // at 0x9C, smoothed
-    nw4r::math::VEC3 mLean;              // at 0xA4
+    f32 mAccLens[HAND_MAX];              // at 0x9C, smoothed length of mAccs
+    nw4r::math::VEC3 mLean;              // at 0xA4, never read, see CalcLean
     RPBoxCtrlCpu* mpCtrlCpu;             // at 0xB0
-    int unkB4[HAND_MAX];                 // at 0xB4
+    int unkB4[HAND_MAX];                 // at 0xB4, set to 0, never read
 };
 
 //! @}

@@ -176,8 +176,8 @@ void RPGolPlayer::Reset(int player) {
     mpBall = RPGolBallManager::GetInstance()->GetBall(player);
     mpSwing->InitController();
 
-    mBallPos = RPGolFieldManager::GetInstance()->fn_802922EC();
-    if (RPGolFieldManager::GetInstance()->IsFirstLevel()) {
+    mBallPos = RPGolFieldManager::GetInstance()->GetTeePos();
+    if (RPGolFieldManager::GetInstance()->IsCommonTee()) {
         mGroundAttr = RPGolKColManager::EAttribute_Tee;
         mBallPos.y += 0.45f;
     } else {
@@ -210,7 +210,7 @@ void RPGolPlayer::Reset(int player) {
 
 void RPGolPlayer::SetupTee(BOOL keepPos, BOOL noError) {
     if (!keepPos) {
-        mBallPos = RPGolFieldManager::GetInstance()->fn_802922EC();
+        mBallPos = RPGolFieldManager::GetInstance()->GetTeePos();
         AimAtPin(noError);
     }
 
@@ -606,7 +606,7 @@ void RPGolPlayer::SetResult(BOOL giveUp, BOOL retry) {
 
     BOOL findGround = TRUE;
     if (RPGolConfig::IsTraining()) {
-        mNextPos = RPGolFieldManager::GetInstance()->fn_802922EC();
+        mNextPos = RPGolFieldManager::GetInstance()->GetTeePos();
         if (RPGolConfig::GetInstance()->IsTarget()) {
             mNextAttr = RPGolKColManager::EAttribute_Tee;
             mNextPos.y += 0.45f;

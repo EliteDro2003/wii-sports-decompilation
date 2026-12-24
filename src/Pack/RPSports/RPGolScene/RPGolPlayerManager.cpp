@@ -210,7 +210,7 @@ void RPGolPlayerManager::CalcModel() {
     if (0.0f == mpSquareModel->GetModel()->GetModelAnm()->GetFrame(
                     RPGrpModelAnm::Anm_Clr, 0)) {
         RPGolSwing::RestartEffect();
-        RPGolFieldManager::GetInstance()->KillTargetEffect();
+        RPGolFieldManager::GetInstance()->RestartTargetEffect();
     }
 }
 

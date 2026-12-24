@@ -5,6 +5,9 @@
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
+//! Message group with the captions
+static const u32 MESSAGE_GROUP = 0x5295;
+
 RPTnsLytText::~RPTnsLytText() {}
 
 RPTnsLytText::RPTnsLytText() : mFlags(0) {}
@@ -55,6 +58,7 @@ void RPTnsLytText::OnReset() {
 
 /**
  * @brief Updates the in/out animation, and hides the caption after a while
+ * @details The timer runs only after the in animation has finished.
  */
 void RPTnsLytText::OnUpdate() {
     if (mFlags & EFlag_Show) {
@@ -90,39 +94,47 @@ void RPTnsLytText::OnUpdate() {
     mpLayout->calc();
 }
 
+/**
+ * @brief Draws the caption, unless it is fully hidden
+ */
 void RPTnsLytText::OnDraw() {
     if (!IsClosed()) {
         mpLayout->draw();
     }
 }
 
+/**
+ * @brief Shows a caption, and announces it with a voice
+ * @details A deuce has no voice here. If a caption is still open, only its text
+ * changes and its timer goes on.
+ */
 void RPTnsLytText::Show(EText text) {
     u32 group;
     u32 index;
 
     switch (text) {
-    case EText_0: {
-        group = 0x5295;
+    case EText_Deuce: {
+        group = MESSAGE_GROUP;
         index = 0;
         break;
     }
 
-    case EText_1: {
-        group = 0x5295;
+    case EText_GamePoint: {
+        group = MESSAGE_GROUP;
         index = 1;
         RPSndAudioMgr::GetInstance()->startSystemSe(0x61);
         break;
     }
 
-    case EText_2: {
-        group = 0x5295;
+    case EText_BreakPoint: {
+        group = MESSAGE_GROUP;
         index = 2;
         RPSndAudioMgr::GetInstance()->startSystemSe(0x60);
         break;
     }
 
-    case EText_3: {
-        group = 0x5295;
+    case EText_MatchPoint: {
+        group = MESSAGE_GROUP;
         index = 3;
         RPSndAudioMgr::GetInstance()->startSystemSe(0x62);
         break;
@@ -139,10 +151,16 @@ void RPTnsLytText::Show(EText text) {
     mFlags |= EFlag_Show;
 }
 
+/**
+ * @brief Makes the next update start the out animation
+ */
 void RPTnsLytText::Hide() {
     mFlags &= ~EFlag_Show;
 }
 
+/**
+ * @brief Tests whether the caption is fully hidden
+ */
 bool RPTnsLytText::IsClosed() {
     return !(mFlags & EFlag_Open) && (mFlags & EFlag_Finished);
 }

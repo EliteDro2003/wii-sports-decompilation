@@ -156,7 +156,7 @@ void RPGolSequenceStroke::HoleStart::Calc() {
         RPGolConfig::GetInstance()->GetWind(&dir, &speed);
         RPGolFieldManager::GetInstance()->SetWind(dir, speed);
         RPGolConfig::GetInstance()->SelectRandomPin();
-        RPGolFieldManager::GetInstance()->SetupTraining();
+        RPGolFieldManager::GetInstance()->SetupPin();
     }
 
     if (Step() && NextStep()) {

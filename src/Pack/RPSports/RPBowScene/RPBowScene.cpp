@@ -76,7 +76,7 @@ public:
 };
 
 // The aim of the current player (scene offset 0xA0, 0x538 bytes; set up by
-// fn_80323228). The name is a guess.
+// RPBowCtrlInit). The name is a guess.
 class RPBowSoundManager : public IRPSysHostIOSocket {
 public:
     u8 _004[0x495];
@@ -254,7 +254,7 @@ void RPBowAccAnalyzerReset(RPBowAccAnalyzer* pAnalyzer);
 void RPBowAccAnalyzerInit(RPBowAccAnalyzer* pAnalyzer, RPBowSwingOwner* pOwner);
 void* fn_80320D9C(RPBowResourceManager* pMgr, const char* pName);
 void fn_80320E00(RPBowResourceManager* pMgr);
-void fn_80323228(RPBowSoundManager* pMgr);
+void RPBowCtrlInit(RPBowSoundManager* pMgr);
 void RPBowLaneResetBuffer();
 void fn_8032B3AC(RPBowGameScore* pScore);
 void fn_8032F2B8(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
@@ -274,8 +274,8 @@ void fn_803380DC(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowStageScore* pScore, RPBowSoundManager* pAim,
                  RPBowLaneNagitaoshi* pLane, RPBowAccAnalyzer* pSwing);
 void fn_8033AC68(RPBowLaneNagitaoshi* pLane, RPBowPinsetter* pPinSetter);
-int fn_80340C34(RPBowObstacleMgr* pMgr);
-void fn_80341390(RPBowObstacleMgr* pMgr, void* pFile);
+int RPBowChallengeDataManagerGetFileSize(RPBowObstacleMgr* pMgr);
+void RPBowChallengeDataManagerSetFile(RPBowObstacleMgr* pMgr, void* pFile);
 void RPBowLaneChallengeInit(RPBowLaneChallenge* pLane, RPBowPinsetter* pPinSetter);
 void fn_80346440(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowSequenceControllers* pControllers,
@@ -286,7 +286,7 @@ void fn_80346440(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowObstacleMgr* pObstacleMgr, bool special);
 void RPBowRemoteUpdateChannel(RPBowSequenceControllers* pControllers);
 void RPBowRemoteInit(RPBowSequenceControllers* pControllers);
-void fn_8034D094();
+void RPBowIdleAnmInit();
 void fn_8034F710(RPBowLayoutManager* pMgr, u32 scene, int pass);
 void fn_8034F984(RPBowLayoutManager* pMgr);
 void fn_8034FA68(RPBowLayoutManager* pMgr);
@@ -425,7 +425,7 @@ void RPBowScene::OnConfigure() {
     fn_8033082C();
 
     mpSoundManager = new RPBowSoundManager();
-    fn_80323228(mpSoundManager);
+    RPBowCtrlInit(mpSoundManager);
 
     mpGameScore = new RPBowGameScore();
     mpStageScore = new RPBowStageScore();
@@ -511,20 +511,22 @@ void RPBowScene::OnLoadResource() {
         pModelMgr->GetDrawPathManager(0)->GetDrawPathLightMap())
         ->pTextureMgr->SetBinary(pLightMap);
 
-    fn_80341390(mpObstacleMgrs[0],
-                fn_80320D9C(RPBowResourceManager::sInstance, "GateChallengeData.bin"));
-    fn_80341390(mpObstacleMgrs[1],
-                fn_80320D9C(RPBowResourceManager::sInstance, "TrialData.bin"));
+    RPBowChallengeDataManagerSetFile(
+        mpObstacleMgrs[0], fn_80320D9C(RPBowResourceManager::sInstance,
+                                       "GateChallengeData.bin"));
+    RPBowChallengeDataManagerSetFile(
+        mpObstacleMgrs[1],
+        fn_80320D9C(RPBowResourceManager::sInstance, "TrialData.bin"));
 
     mpHostIO = new RPUtlLytAnmSocket(3, 0x1090, 0x4000);
     mpHostIO->Register(0, "BowExcelGlobal.bin",
                        RPBowResourceManager::sInstance->pGlobalFile, 0x2BE4);
-    void* pGate = mpObstacleMgrs[0]->unkPointers[1];
+    void* pGate = mpObstacleMgrs[0]->pFile;
     mpHostIO->Register(1, "GateChallengeData.bin", pGate,
-                       fn_80340C34(mpObstacleMgrs[0]));
-    void* pTrial = mpObstacleMgrs[1]->unkPointers[1];
+                       RPBowChallengeDataManagerGetFileSize(mpObstacleMgrs[0]));
+    void* pTrial = mpObstacleMgrs[1]->pFile;
     mpHostIO->Register(2, "TrialData.bin", pTrial,
-                       fn_80340C34(mpObstacleMgrs[1]));
+                       RPBowChallengeDataManagerGetFileSize(mpObstacleMgrs[1]));
     void* pEffect =
         fn_80320D9C(RPBowResourceManager::sInstance,
                     "effect/sports_bowling.breff");
@@ -576,7 +578,7 @@ void RPBowScene::OnLoadResource() {
                       mpCamera->projection, mpObjManager->entities.laneData,
                       mpLaneNagitaoshi);
 
-    fn_8034D094();
+    RPBowIdleAnmInit();
 
     void* pMessage =
         RPSysResourceManager::GetMessageResource("sports_message.bmg");

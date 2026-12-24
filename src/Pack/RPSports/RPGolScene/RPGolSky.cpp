@@ -21,5 +21,5 @@ void RPGolSky::Create(Placement* pPlacement, int unused) {
 
     Construct(pPlacement, unused, handle, pName, 0, 0, 1, 0, 0);
     RegistAnim(handle, RPGrpModelAnm::Anm_Chr, pName, true);
-    mpModel->SetUnk4(RPGolDrawManager::UNK4_SKY);
+    mpModel->SetPriorityXlu(RPGolDrawManager::XLU_SKY);
 }

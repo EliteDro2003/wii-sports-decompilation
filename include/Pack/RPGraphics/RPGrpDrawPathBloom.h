@@ -9,6 +9,11 @@
 //! @addtogroup rp_graphics
 //! @{
 
+/**
+ * @brief Bloom draw path: makes the bright parts of a scene glow
+ *
+ * RPGrpDrawPathManager creates it. EGG::DrawPathBloom does the work.
+ */
 class RPGrpDrawPathBloom : public RPGrpDrawPath {
 public:
     RPGrpDrawPathBloom(EGG::ScnRenderer* pRenderer)
@@ -35,9 +40,9 @@ public:
     }
 
 private:
-    char unkC[0x10 - 0xC];
+    char unkC[0x10 - 0xC];       // not used
     EGG::DrawPathBloom* mpBloom; // at 0x10
-    char unk14[0x34 - 0x14];
+    char unk14[0x34 - 0x14];     // not used
 };
 
 //! @}

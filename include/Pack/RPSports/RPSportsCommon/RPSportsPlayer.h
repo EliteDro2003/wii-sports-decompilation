@@ -23,8 +23,7 @@ class RPSysKokeshiIcon;
  * Most getters and setters forward to the RPSportsPlayerData from GetData():
  * the RPSysPlayer's data if there is one, otherwise the guest data.
  *
- * The sport at 0x4 is not RPSportsPlayerData::ESport: here Boxing is 3 and
- * Bowling is 4 (Baseball 0, Tennis 1, Golf 2). The game is
+ * The sport at 0x4 is an RPSportsPlayerData::ESport. The game is
  * RPSportsStaticMem::mUnkC.
  *
  * Functions are listed in address order; the source defines them in reverse.

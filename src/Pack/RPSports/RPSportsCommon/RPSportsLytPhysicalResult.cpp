@@ -33,13 +33,33 @@
 
 extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 player);
 
+//! Start value of mTimer in each step (frames)
+static const int MEASURE_FRAME = 310;
+static const int AGE_FRAME = 240;
+static const int AGE_CRASH_FRAME = 180; //!< Wrong age, before the crash
+static const int TILT_FRAME = 165;
+static const int CRASH_FRAME = 160;
+static const int OUT_FRAME = 40;
+static const int WAIT_FRAME = 60; //!< Before the A button works
+
+//! Frames left in the measurement at the first count, and from count to count
+static const int COUNT_START = 250;
+static const int COUNT_INTERVAL = 50;
+
+//! Delay of the effect on the large age (frames)
+static const int APPEAR_DELAY = 10;
+
+//! Frames left in the step when the music of the results starts
+static const int AGE_MUSIC_TIMER = 145;
+static const int CRASH_MUSIC_TIMER = 65;
+
 /**
- * @brief Names of a button's panes
+ * @brief Names of the panes of a button or text
  */
 struct ButtonPanes {
     const char* pPane;     // at 0x0
     const char* pBounding; // at 0x4
-    const char* pUnknown;  // at 0x8
+    const char* pUnknown;  // at 0x8, never read
 };
 
 // Unused, but their strings are in the final game
@@ -110,7 +130,7 @@ static const char* sPointTextureName = "msy_point08_00.bti";
 static const char* sEffectPaneName = "N_effect_00";
 
 /**
- * @brief Creates the objects that the layout uses
+ * @brief Creates the objects that the screen uses
  */
 void RPSportsLytPhysicalResult::Init() {
     mpAccessor = RPSysLytResAccessor::create(NULL);
@@ -152,7 +172,7 @@ void RPSportsLytPhysicalResult::LoadResource(EGG::Archive* pCommon,
         RPSysResourceManager::GetFileFromArchive(pLocal, "spFTest.arc", NULL),
         NULL);
     mpLayout = RPSysLayout::create(NULL, mpAccessor, "spFTest_00.brlyt");
-    mpAgeLayout = RPSysLayout::create(NULL, mpAccessor, "spFTest_01.brlyt");
+    mpFrontLayout = RPSysLayout::create(NULL, mpAccessor, "spFTest_01.brlyt");
 
     mpInAnm =
         mpLayout->createAnmObj(NULL, mpAccessor, "spFTest_00_in_00.brlan");
@@ -160,10 +180,10 @@ void RPSportsLytPhysicalResult::LoadResource(EGG::Archive* pCommon,
     mpLayout->bindAnmObjToPane(mpInAnm, "N_scene_00", true);
     mTimer = mpInAnm->getEndFrame() - mpInAnm->getStartFrame();
 
-    mpAgeInAnm =
-        mpAgeLayout->createAnmObj(NULL, mpAccessor, "spFTest_01_in_01.brlan");
-    mpAgeInAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
-    mpAgeLayout->bindAnmObjToPane(mpAgeInAnm, "N_scene_00", true);
+    mpFrontInAnm =
+        mpFrontLayout->createAnmObj(NULL, mpAccessor, "spFTest_01_in_01.brlan");
+    mpFrontInAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
+    mpFrontLayout->bindAnmObjToPane(mpFrontInAnm, "N_scene_00", true);
 
     LoadButtons(mpLayout);
     mFrameCursor.Load(pStaticLocal);
@@ -195,7 +215,7 @@ void RPSportsLytPhysicalResult::LoadResource(EGG::Archive* pCommon,
 }
 
 /**
- * @brief Resets the results
+ * @brief Prepares the screen and loads the results
  *
  * @param pScreen Screen that the graph is drawn to
  */
@@ -218,7 +238,7 @@ void RPSportsLytPhysicalResult::Reset(RPGrpScreen* pScreen) {
     mpGraph->SetResource(pScreen, mpPointTexture, mpText);
     mpScreen = pScreen;
 
-    mpText->SetLayout(mpLayout, mpAgeLayout);
+    mpText->SetLayout(mpLayout, mpFrontLayout);
     mpText->Init();
     mpText->SetButtonText();
     mpText->SetName(mpIcon->GetName());
@@ -242,6 +262,7 @@ bool RPSportsLytPhysicalResult::UpdatePointer() {
     EGG::CoreStatus status =
         *RPSysCoreController::getActiveController()->getCoreStatus();
 
+    // Without a pointer the position is far away from every button
     mPointerPos.x = -5000.0f;
     mPointerPos.y = -5000.0f;
 
@@ -266,8 +287,10 @@ int RPSportsLytPhysicalResult::GetButtonAt(EGG::Vector2f pos) {
 
 /**
  * @brief Moves the selection with the +Control Pad or the control stick
+ * @details The graph is above the end button. The first press only turns the
+ * key mode on and selects the last button again.
  *
- * @param select Current button
+ * @param select Button under the pointer. The caller passes -1 (none)
  * @return Next button
  */
 int RPSportsLytPhysicalResult::SelectByKey(int select) {
@@ -307,7 +330,7 @@ int RPSportsLytPhysicalResult::SelectByKey(int select) {
 }
 
 /**
- * @brief Starts the opening animation
+ * @brief Starts the in animation
  */
 void RPSportsLytPhysicalResult::Start() {
     mMenuState = EMenuState_In;
@@ -315,7 +338,7 @@ void RPSportsLytPhysicalResult::Start() {
     mTimer = mpInAnm->getFrameCtrl()->getEndFrame() -
              mpInAnm->getFrameCtrl()->getStartFrame();
     mpInAnm->play();
-    mpAgeInAnm->play();
+    mpFrontInAnm->play();
 
     mpPanes[EPane_Button]->SetVisible(false);
 
@@ -323,15 +346,13 @@ void RPSportsLytPhysicalResult::Start() {
     mpAlphaCtrl->SetState(RPSportsAlphaCtrl::EState_FadeIn);
 }
 
-/**
- * @brief Tests whether the player has left the results
- */
 bool RPSportsLytPhysicalResult::IsEnd() const {
     return mState == EState_End;
 }
 
 /**
- * @brief Changes the selected button's animations and the cursor
+ * @brief Highlights the next button and moves the cursor to it
+ * @details The caller sets mSelect.
  *
  * @param next Next button, or -1 if there is none
  */
@@ -341,11 +362,11 @@ inline void RPSportsLytPhysicalResult::ChangeSelect(int next) {
     }
 
     if (mSelect != -1) {
-        mpButtonMgr->StartAnm(mSelect, 2, mpLayout);
+        mpButtonMgr->StartAnm(mSelect, EAnm_ActiveOff, mpLayout);
     }
 
     if (next != -1) {
-        mpButtonMgr->StartAnm(next, 1, mpLayout);
+        mpButtonMgr->StartAnm(next, EAnm_ActiveOn, mpLayout);
 
         mpTargetPane = mpButtonMgr->GetBoundingPane(next);
         if (mpTargetPane != NULL) {
@@ -376,11 +397,8 @@ inline void RPSportsLytPhysicalResult::PlayDecideSe(const char* pName) {
     }
 }
 
-/**
- * @brief Starts the push animation of a button
- */
 inline void RPSportsLytPhysicalResult::PushButton(int select) {
-    mpButtonMgr->StartAnm(select, 3, mpLayout);
+    mpButtonMgr->StartAnm(select, EAnm_Push, mpLayout);
     mTimer = mpButtonMgr->GetAnmFrameNum(select);
 }
 
@@ -388,8 +406,10 @@ inline void RPSportsLytPhysicalResult::PushButton(int select) {
  * @brief Starts the push animation of the graph
  */
 inline void RPSportsLytPhysicalResult::PushGraph(int select) {
-    mpButtonMgr->StartAnm(select, 1, mpLayout);
-    mpButtonMgr->StartAnm(select, 3, mpLayout);
+    // StartAnm ignores the current animation. Change to another one first, so
+    // that a second push starts the animation again
+    mpButtonMgr->StartAnm(select, EAnm_ActiveOn, mpLayout);
+    mpButtonMgr->StartAnm(select, EAnm_Push, mpLayout);
     mTimer = mpButtonMgr->GetAnmFrameNum(select);
 }
 
@@ -402,7 +422,8 @@ static inline nw4r::math::VEC3 GetEffectPos(nw4r::lyt::Pane* pPane) {
 }
 
 /**
- * @brief Updates the sequence and handles the input
+ * @brief Runs the current step: the sequence of the results, then the input of
+ * the player
  */
 void RPSportsLytPhysicalResult::UpdateState() {
     mIsPointerValid = UpdatePointer();
@@ -420,12 +441,13 @@ void RPSportsLytPhysicalResult::UpdateState() {
             mMenuState = EMenuState_GraphIn;
         }
     } else if (mMenuState == EMenuState_GraphIn) {
+        // Start the measurement when the test is saved and the graph is ready
         if (mpGraph->LoadGraph()) {
             mpPanes[EPane_Measure]->SetVisible(true);
             mpPanes[EPane_Result]->SetVisible(false);
-            mTimer = 310;
+            mTimer = MEASURE_FRAME;
 
-            mpTextMgr->StartAnm(EText_Banner, 1, mpLayout);
+            mpTextMgr->StartAnm(EText_Banner, ETextAnm_In, mpLayout);
             mpTexts[EText_Banner]->SetVisible(true);
             mpGraph->StartAnm();
             RP_GET_INSTANCE(RPSndAudioMgr)
@@ -433,26 +455,28 @@ void RPSportsLytPhysicalResult::UpdateState() {
             mMenuState = EMenuState_Measure;
         }
     } else if (mMenuState == EMenuState_Measure) {
+        // Blink and count, then show the large age
         if (mTimer < 0) {
             mMenuState = EMenuState_Age;
             mpTexts[EText_ResultSpAge]->SetVisible(true);
             mpTexts[EText_ResultAge]->SetVisible(true);
-            mpTextMgr->StartAnm(EText_ResultSpAge, 1, mpLayout);
-            mpTextMgr->StartAnm(EText_ResultAge, 1, mpLayout);
-            mpTextMgr->StartAnm(EText_Back, 1, mpLayout);
+            mpTextMgr->StartAnm(EText_ResultSpAge, ETextAnm_In, mpLayout);
+            mpTextMgr->StartAnm(EText_ResultAge, ETextAnm_In, mpLayout);
+            mpTextMgr->StartAnm(EText_Back, ETextAnm_In, mpLayout);
             mpTexts[EText_Measure]->ResetAnm(mpLayout);
             RP_GET_INSTANCE(RPSndAudioMgr)
                 ->startSystemSe("RP_COMMON_SE_TR_AgeDisp");
 
             if (mpGraph->IsCrash()) {
-                mTimer = 180;
+                mTimer = AGE_CRASH_FRAME;
             } else {
-                mTimer = 240;
+                mTimer = AGE_FRAME;
             }
         } else {
-            if ((mTimer == 250 || (mTimer < 250 && mTimer % 50 == 0)) &&
+            if ((mTimer == COUNT_START ||
+                 (mTimer < COUNT_START && mTimer % COUNT_INTERVAL == 0)) &&
                 mTimer > 0) {
-                mpTextMgr->StartAnm(EText_Measure, 1, mpLayout);
+                mpTextMgr->StartAnm(EText_Measure, ETextAnm_In, mpLayout);
                 RP_GET_INSTANCE(RPSndAudioMgr)
                     ->startSystemSe("RP_COMMON_SE_TR_MeasureAgeCount");
             }
@@ -460,30 +484,32 @@ void RPSportsLytPhysicalResult::UpdateState() {
             mTimer--;
         }
     } else if (mMenuState == EMenuState_Age) {
+        // Hide the age after a while, or let it tilt when there is a crash
         if (mTimer < 0) {
             if (mpGraph->IsCrash()) {
-                mpTextMgr->StartAnm(EText_ResultAge, 5, mpLayout);
+                mpTextMgr->StartAnm(EText_ResultAge, ETextAnm_Crash, mpLayout);
                 mMenuState = EMenuState_Tilt;
-                mTimer = 165;
+                mTimer = TILT_FRAME;
                 RP_GET_INSTANCE(RPSndAudioMgr)
                     ->startSystemSe("RP_COMMON_SE_TR_AgeKatamuku");
             } else {
-                mpTextMgr->StartAnm(EText_ResultSpAge, 0, mpLayout);
-                mpTextMgr->StartAnm(EText_ResultAge, 0, mpLayout);
-                mpTextMgr->StartAnm(EText_Back, 0, mpLayout);
+                mpTextMgr->StartAnm(EText_ResultSpAge, ETextAnm_Out, mpLayout);
+                mpTextMgr->StartAnm(EText_ResultAge, ETextAnm_Out, mpLayout);
+                mpTextMgr->StartAnm(EText_Back, ETextAnm_Out, mpLayout);
                 mMenuState = EMenuState_AgeOut;
-                mTimer = 40;
+                mTimer = OUT_FRAME;
             }
         } else {
-            if ((mpGraph->IsCrash() && mTimer == 170) ||
-                (!mpGraph->IsCrash() && mTimer == 230)) {
+            if ((mpGraph->IsCrash() &&
+                 mTimer == AGE_CRASH_FRAME - APPEAR_DELAY) ||
+                (!mpGraph->IsCrash() && mTimer == AGE_FRAME - APPEAR_DELAY)) {
                 mpAppearEffect->create();
                 mpAppearEffect->setDisableCalcDraw(false);
 
                 nw4r::math::VEC3 pos =
-                    GetEffectPos(mpAgeLayout->findPane("N_effect_00"));
+                    GetEffectPos(mpFrontLayout->findPane("N_effect_00"));
                 mpAppearEffect->setPos(pos);
-            } else if (!mpGraph->IsCrash() && mTimer == 145) {
+            } else if (!mpGraph->IsCrash() && mTimer == AGE_MUSIC_TIMER) {
                 RP_GET_INSTANCE(RPSndAudioMgr)
                     ->startStreamOnce("STRM_Measurement_Result");
             }
@@ -493,12 +519,13 @@ void RPSportsLytPhysicalResult::UpdateState() {
 
         mAgeFrame++;
     } else if (mMenuState == EMenuState_Tilt) {
+        // The real age hits the wrong one at the end of this step
         if (--mTimer < 0) {
             mpSmokeEffect->create();
             mpSmokeEffect->setDisableCalcDraw(false);
 
             nw4r::math::VEC3 pos =
-                GetEffectPos(mpAgeLayout->findPane("N_effect_00"));
+                GetEffectPos(mpFrontLayout->findPane("N_effect_00"));
             mpSmokeEffect->setPos(pos);
 
             RP_GET_INSTANCE(RPSndAudioMgr)
@@ -506,32 +533,33 @@ void RPSportsLytPhysicalResult::UpdateState() {
             RP_GET_INSTANCE(RPSndAudioMgr)
                 ->startSystemSe("RP_COMMON_SE_TR_AgePush");
             mMenuState = EMenuState_Crash;
-            mTimer = 160;
+            mTimer = CRASH_FRAME;
         }
     } else if (mMenuState == EMenuState_Crash) {
         if (--mTimer < 0) {
-            mpTextMgr->StartAnm(EText_ResultSpAge, 0, mpLayout);
-            mpTextMgr->StartAnm(EText_ResultAge, 4, mpLayout);
-            mpTextMgr->StartAnm(EText_Back, 0, mpLayout);
+            mpTextMgr->StartAnm(EText_ResultSpAge, ETextAnm_Out, mpLayout);
+            mpTextMgr->StartAnm(EText_ResultAge, ETextAnm_CrashOut, mpLayout);
+            mpTextMgr->StartAnm(EText_Back, ETextAnm_Out, mpLayout);
             mMenuState = EMenuState_CrashOut;
-            mTimer = 40;
-        } else if (mTimer == 65) {
+            mTimer = OUT_FRAME;
+        } else if (mTimer == CRASH_MUSIC_TIMER) {
             RP_GET_INSTANCE(RPSndAudioMgr)
                 ->startStreamOnce("STRM_Measurement_Result");
         }
     } else if (mMenuState == EMenuState_CrashOut) {
+        // Show the age next to the graph and the text of the results
         if (--mTimer < 0) {
             mMenuState = EMenuState_Wait;
             mpPanes[EPane_Measure]->SetVisible(false);
             mpPanes[EPane_Result]->SetVisible(true);
             mpTexts[EText_ResultAge]->SetVisible(false);
             mpTexts[EText_ResultSpAge]->SetVisible(false);
-            mTimer = 60;
+            mTimer = WAIT_FRAME;
 
             mpTexts[EText_SpAgeResult]->SetVisible(true);
-            mpTextMgr->StartAnm(EText_SpAgeResult, 1, mpLayout);
-            mpTextMgr->StartAnm(EText_Result, 1, mpLayout);
-            mpTextMgr->StartAnm(EText_SpAge, 1, mpLayout);
+            mpTextMgr->StartAnm(EText_SpAgeResult, ETextAnm_In, mpLayout);
+            mpTextMgr->StartAnm(EText_Result, ETextAnm_In, mpLayout);
+            mpTextMgr->StartAnm(EText_SpAge, ETextAnm_In, mpLayout);
             mpAButton->Open(mpLayout->findPane("N_ABuPosition_00"), 0.0f, 0.0f);
 
             mpGraph->UpdateSpAge();
@@ -540,18 +568,19 @@ void RPSportsLytPhysicalResult::UpdateState() {
                 ->startSystemSe("RP_COMMON_SE_TR_AgeStop");
         }
     } else if (mMenuState == EMenuState_AgeOut) {
+        // The same as EMenuState_CrashOut
         if (--mTimer < 0) {
             mMenuState = EMenuState_Wait;
             mpPanes[EPane_Measure]->SetVisible(false);
             mpPanes[EPane_Result]->SetVisible(true);
             mpTexts[EText_ResultAge]->SetVisible(false);
             mpTexts[EText_ResultSpAge]->SetVisible(false);
-            mTimer = 60;
+            mTimer = WAIT_FRAME;
 
             mpTexts[EText_SpAgeResult]->SetVisible(true);
-            mpTextMgr->StartAnm(EText_SpAgeResult, 1, mpLayout);
-            mpTextMgr->StartAnm(EText_Result, 1, mpLayout);
-            mpTextMgr->StartAnm(EText_SpAge, 1, mpLayout);
+            mpTextMgr->StartAnm(EText_SpAgeResult, ETextAnm_In, mpLayout);
+            mpTextMgr->StartAnm(EText_Result, ETextAnm_In, mpLayout);
+            mpTextMgr->StartAnm(EText_SpAge, ETextAnm_In, mpLayout);
             mpAButton->Open(mpLayout->findPane("N_ABuPosition_00"), 0.0f, 0.0f);
 
             mpGraph->UpdateSpAge();
@@ -560,6 +589,7 @@ void RPSportsLytPhysicalResult::UpdateState() {
                 ->startSystemSe("RP_COMMON_SE_TR_AgeStop");
         }
     } else if (mMenuState == EMenuState_Wait) {
+        // Replace the text of the results by the buttons after the A button
         if (mTimer == 0) {
             mTimer--;
         } else if (mTimer < 0) {
@@ -568,10 +598,10 @@ void RPSportsLytPhysicalResult::UpdateState() {
                 mpAButton->IsWait()) {
                 mMenuState = EMenuState_ButtonIn;
                 mpPanes[EPane_Button]->SetVisible(true);
-                mpButtonMgr->StartAnm(EButton_End, 0, mpLayout);
-                mpButtonMgr->StartAnm(EButton_Graph, 0, mpLayout);
+                mpButtonMgr->StartAnm(EButton_End, EAnm_In, mpLayout);
+                mpButtonMgr->StartAnm(EButton_Graph, EAnm_In, mpLayout);
                 mpTexts[EText_SpAgeResult]->ResetAnm(mpLayout);
-                mpTextMgr->StartAnm(EText_Result, 2, mpLayout);
+                mpTextMgr->StartAnm(EText_Result, ETextAnm_InBack, mpLayout);
                 mpTexts[EText_SpAgeResult]->SetVisible(false);
                 mTimer = mpTexts[EText_Result]->GetAnmFrameNum();
                 mpAButton->Close();
@@ -595,6 +625,7 @@ void RPSportsLytPhysicalResult::UpdateState() {
     } else if (mMenuState == EMenuState_ButtonIn) {
         if (mTimer < 0) {
             mpPanes[EPane_Result]->SetVisible(false);
+            // Select the button under the pointer, or the end button
             mMenuState = EMenuState_Select;
             mIsPointerValid = false;
             mIsKeyMode = true;
@@ -610,6 +641,11 @@ void RPSportsLytPhysicalResult::UpdateState() {
                 ChangeSelect(mKeySelect);
                 select = mKeySelect;
             } else if (select != EButton_Graph) {
+                //! @bug The test should be against -1, as in
+                //! RPSportsLytPhysicalMenu. When the pointer is already on the
+                //! graph, mSelect changes without ChangeSelect. The graph then
+                //! has no highlight until the player selects it again or pushes
+                //! it.
                 ChangeSelect(select);
                 mFrameCursor.SetEnable(false);
             }
@@ -624,14 +660,17 @@ void RPSportsLytPhysicalResult::UpdateState() {
             mTimer--;
         }
     } else if (mMenuState == EMenuState_Save) {
+        // Not used: no code sets this state
         if (RPSportsPhysicalMgr::IsSaveFinish()) {
             RP_GET_INSTANCE(RPSysSceneCreator)
                 ->changeSceneAfterFade(
                     RPSysSceneCreator::ESceneID_RPSportsPhysicalPreviewScene);
         }
     } else {
+        // Waiting for a button
         mFrameCursor.SetEnable(false);
 
+        // A: push the selected button
         if (RPSysCoreController::getActiveController()->downTrigger(
                 EGG::cCORE_BUTTON_A) &&
             mSelect != -1) {
@@ -650,6 +689,7 @@ void RPSportsLytPhysicalResult::UpdateState() {
             mpGraph->ChangeMonthNum();
         }
 
+        // Change the selection. The pointer comes before the +Control Pad
         int select = GetButtonAt(mPointerPos);
 
         if (select != -1) {
@@ -686,68 +726,80 @@ void RPSportsLytPhysicalResult::UpdateState() {
 }
 
 /**
- * @brief Gets the length of the measurement
+ * @brief Gets the time from the start of the measurement until the large age is
+ * gone
+ * @details The sum of the timers. The steps really take a few frames more.
  *
- * @param type Kind of measurement (0, 1 or other)
+ * @param isCrash Whether a wrong age comes first
+ * @return Time (frames)
  */
-int RPSportsLytPhysicalResult::GetMeasureFrame(int type) {
-    int frame = 310;
+int RPSportsLytPhysicalResult::GetMeasureFrame(int isCrash) {
+    int frame = MEASURE_FRAME;
 
-    switch (type) {
-    case 0: {
-        frame = 550;
+    switch (isCrash) {
+    case FALSE: {
+        frame = MEASURE_FRAME + AGE_FRAME;
         break;
     }
 
-    case 1: {
-        frame = 815;
+    case TRUE: {
+        frame = MEASURE_FRAME + AGE_CRASH_FRAME + TILT_FRAME + CRASH_FRAME;
         break;
     }
     }
 
-    return frame + 40;
+    return frame + OUT_FRAME;
 }
 
 /**
- * @brief Creates the buttons and their animations
- *
- * @param pLayout Layout
+ * @brief Creates the buttons and the texts, and their animations
  */
 void RPSportsLytPhysicalResult::LoadButtons(RPSysLayout* pLayout) {
     mpButtonMgr = new RPSportsLayoutButtonMgr();
 
+    // The buttons
     mpButtons[EButton_End] = new RPUtlLytButton();
     mpButtons[EButton_End]->SetAnmObj(
-        2, pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[0]));
+        EAnm_ActiveOff,
+        pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[0]));
     mpButtons[EButton_End]->SetAnmObj(
-        1, pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[0]));
+        EAnm_ActiveOn,
+        pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[0]));
     mpButtons[EButton_End]->SetAnmObj(
-        3, pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[2]));
+        EAnm_Push,
+        pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[2]));
     mpButtons[EButton_End]->SetAnmObj(
-        0, pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[3]));
+        EAnm_In,
+        pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[3]));
     mpButtons[EButton_End]->SetKeepFrame(true);
     mpButtons[EButton_End]->SetForceBind(false);
     mpButtons[EButton_End]->SetBringToFront(false);
 
     mpButtons[EButton_Graph] = new RPUtlLytButton();
     mpButtons[EButton_Graph]->SetAnmObj(
-        2, pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[0]));
+        EAnm_ActiveOff,
+        pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[0]));
     mpButtons[EButton_Graph]->SetAnmObj(
-        1, pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[0]));
+        EAnm_ActiveOn,
+        pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[0]));
     mpButtons[EButton_Graph]->SetAnmObj(
-        3, pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[1]));
+        EAnm_Push,
+        pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[1]));
     mpButtons[EButton_Graph]->SetAnmObj(
-        0, pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[2]));
+        EAnm_In,
+        pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[2]));
     mpButtons[EButton_Graph]->SetForceBind(false);
     mpButtons[EButton_Graph]->SetBringToFront(false);
     mpButtons[EButton_Graph]->SetKeepFrame(true);
 
     mpTextMgr = new RPSportsLayoutButtonMgr();
 
+    // The texts of spFTest_00.brlyt
     for (int i = 0; i < EText_Banner; i++) {
         mpTexts[i] = new RPUtlLytButton();
 
         if (i == EText_Measure) {
+            // One blink from count to count (COUNT_INTERVAL)
             RPSysLytAnmObj* pAnmObj =
                 pLayout->createAnmObj(NULL, mpAccessor, sTextAnmNames[i]);
             pAnmObj->setRate((pAnmObj->getEndFrame() -
@@ -755,17 +807,20 @@ void RPSportsLytPhysicalResult::LoadButtons(RPSysLayout* pLayout) {
                              50.0f);
 
             mpTexts[i]->SetAnmObj(
-                2, pLayout->createAnmObj(NULL, mpAccessor, sTextAnmNames[i]));
-            mpTexts[i]->SetAnmObj(1, pAnmObj);
+                ETextAnm_InBack,
+                pLayout->createAnmObj(NULL, mpAccessor, sTextAnmNames[i]));
+            mpTexts[i]->SetAnmObj(ETextAnm_In, pAnmObj);
         } else {
             mpTexts[i]->SetAnmObj(
-                2, pLayout->createAnmObj(NULL, mpAccessor, sTextAnmNames[i]));
+                ETextAnm_InBack,
+                pLayout->createAnmObj(NULL, mpAccessor, sTextAnmNames[i]));
             mpTexts[i]->SetAnmObj(
-                1, pLayout->createAnmObj(NULL, mpAccessor, sTextAnmNames[i]));
+                ETextAnm_In,
+                pLayout->createAnmObj(NULL, mpAccessor, sTextAnmNames[i]));
         }
 
         if (i == EText_Measure || i == EText_SpAgeResult) {
-            mpTexts[i]->SetLoopFrame(1, 0);
+            mpTexts[i]->SetLoopFrame(ETextAnm_In, 0);
         }
 
         mpTexts[i]->SetForceBind(false);
@@ -778,47 +833,57 @@ void RPSportsLytPhysicalResult::LoadButtons(RPSysLayout* pLayout) {
         }
     }
 
+    // The texts of spFTest_01.brlyt
     mpTexts[EText_Banner] = new RPUtlLytButton();
     mpTexts[EText_Banner]->SetAnmObj(
-        2, mpAgeLayout->createAnmObj(NULL, mpAccessor, sTextAnmNames[4]));
+        ETextAnm_InBack,
+        mpFrontLayout->createAnmObj(NULL, mpAccessor, sTextAnmNames[4]));
     mpTexts[EText_Banner]->SetAnmObj(
-        1, mpAgeLayout->createAnmObj(NULL, mpAccessor, sTextAnmNames[4]));
+        ETextAnm_In,
+        mpFrontLayout->createAnmObj(NULL, mpAccessor, sTextAnmNames[4]));
     mpTexts[EText_Banner]->SetForceBind(false);
     mpTexts[EText_Banner]->SetBringToFront(false);
 
     mpTexts[EText_ResultAge] = new RPUtlLytButton();
     mpTexts[EText_ResultAge]->SetAnmObj(
-        0, mpAgeLayout->createAnmObj(NULL, mpAccessor, sAgeAnmNames[1]));
+        ETextAnm_Out,
+        mpFrontLayout->createAnmObj(NULL, mpAccessor, sAgeAnmNames[1]));
     mpTexts[EText_ResultAge]->SetAnmObj(
-        1, mpAgeLayout->createAnmObj(NULL, mpAccessor, sAgeAnmNames[0]));
+        ETextAnm_In,
+        mpFrontLayout->createAnmObj(NULL, mpAccessor, sAgeAnmNames[0]));
     mpTexts[EText_ResultAge]->SetAnmObj(
-        4, mpAgeLayout->createAnmObj(NULL, mpAccessor, sAgeAnmNames[3]));
+        ETextAnm_CrashOut,
+        mpFrontLayout->createAnmObj(NULL, mpAccessor, sAgeAnmNames[3]));
     mpTexts[EText_ResultAge]->SetAnmObj(
-        5, mpAgeLayout->createAnmObj(NULL, mpAccessor, sAgeAnmNames[2]));
+        ETextAnm_Crash,
+        mpFrontLayout->createAnmObj(NULL, mpAccessor, sAgeAnmNames[2]));
     mpTexts[EText_ResultAge]->SetForceBind(false);
     mpTexts[EText_ResultAge]->SetBringToFront(false);
 
     mpTexts[EText_ResultSpAge] = new RPUtlLytButton();
     mpTexts[EText_ResultSpAge]->SetAnmObj(
-        0, mpAgeLayout->createAnmObj(NULL, mpAccessor, sSpAgeAnmNames[1]));
+        ETextAnm_Out,
+        mpFrontLayout->createAnmObj(NULL, mpAccessor, sSpAgeAnmNames[1]));
     mpTexts[EText_ResultSpAge]->SetAnmObj(
-        1, mpAgeLayout->createAnmObj(NULL, mpAccessor, sSpAgeAnmNames[0]));
+        ETextAnm_In,
+        mpFrontLayout->createAnmObj(NULL, mpAccessor, sSpAgeAnmNames[0]));
     mpTexts[EText_ResultSpAge]->SetForceBind(false);
     mpTexts[EText_ResultSpAge]->SetBringToFront(false);
 
     mpTexts[EText_Back] = new RPUtlLytButton();
     mpTexts[EText_Back]->SetAnmObj(
-        0, mpAgeLayout->createAnmObj(NULL, mpAccessor, sBackAnmNames[1]));
+        ETextAnm_Out,
+        mpFrontLayout->createAnmObj(NULL, mpAccessor, sBackAnmNames[1]));
     mpTexts[EText_Back]->SetAnmObj(
-        1, mpAgeLayout->createAnmObj(NULL, mpAccessor, sBackAnmNames[0]));
+        ETextAnm_In,
+        mpFrontLayout->createAnmObj(NULL, mpAccessor, sBackAnmNames[0]));
     mpTexts[EText_Back]->SetForceBind(false);
     mpTexts[EText_Back]->SetBringToFront(false);
 }
 
 /**
- * @brief Connects the buttons to their panes
- *
- * @param pLayout Layout
+ * @brief Connects the buttons and texts to their panes and sets which panes the
+ * screen shows
  */
 void RPSportsLytPhysicalResult::InitButtons(RPSysLayout* pLayout) {
     mMenuState = EMenuState_Reset;
@@ -836,7 +901,7 @@ void RPSportsLytPhysicalResult::InitButtons(RPSysLayout* pLayout) {
         if (i < EText_Banner) {
             mpTexts[i]->SetPane(pLayout->findPane(sTextPanes[i].pPane));
         } else {
-            mpTexts[i]->SetPane(mpAgeLayout->findPane(sTextPanes[i].pPane));
+            mpTexts[i]->SetPane(mpFrontLayout->findPane(sTextPanes[i].pPane));
         }
 
         mpTextMgr->Add(i, mpTexts[i]);
@@ -850,7 +915,7 @@ void RPSportsLytPhysicalResult::InitButtons(RPSysLayout* pLayout) {
     mpPanes[EPane_Graph3] = pLayout->findPane(sPaneNames[EPane_Graph3]);
     mpPanes[EPane_Graph3]->SetVisible(false);
     mpGraph->SetMonthPanes(mpPanes[EPane_Graph1], mpPanes[EPane_Graph2],
-                mpPanes[EPane_Graph3]);
+                          mpPanes[EPane_Graph3]);
 
     mpPanes[EPane_Measure] = pLayout->findPane(sPaneNames[EPane_Measure]);
     mpPanes[EPane_Measure]->SetVisible(false);
@@ -860,9 +925,12 @@ void RPSportsLytPhysicalResult::InitButtons(RPSysLayout* pLayout) {
     mpPanes[EPane_Button]->SetVisible(true);
 }
 
+/**
+ * @brief Updates the layouts, the graph, the cursor and the effects
+ */
 void RPSportsLytPhysicalResult::Calc() {
     mpLayout->calc();
-    mpAgeLayout->calc();
+    mpFrontLayout->calc();
 
     mpGraph->UpdateCorners(mpLayout);
     mpGraph->Calc();
@@ -880,6 +948,9 @@ void RPSportsLytPhysicalResult::Calc() {
     RPSportsMailMgr::GetInstance()->Calc();
 }
 
+/**
+ * @brief Draws the main layout, the A button and the Mii of the player
+ */
 void RPSportsLytPhysicalResult::Draw() {
     mpLayout->draw();
     mFrameCursor.Draw();
@@ -895,21 +966,21 @@ void RPSportsLytPhysicalResult::Draw() {
 }
 
 /**
- * @brief Draws the age layout (spFTest_01.brlyt)
+ * @brief Draws the layout that is over the graph (spFTest_01.brlyt)
  */
-void RPSportsLytPhysicalResult::DrawAge() {
-    mpAgeLayout->draw();
+void RPSportsLytPhysicalResult::DrawFront() {
+    mpFrontLayout->draw();
 }
 
 /**
- * @brief Draws the lines of the graph
+ * @brief Draws the lines of the graph and the triangle of the statistics
  */
 void RPSportsLytPhysicalResult::DrawGraph3D() {
     mpGraph->Draw3D(mAlpha);
 }
 
 /**
- * @brief Draws the points of the graph
+ * @brief Draws the points of the graph, and the moving point of the new result
  */
 void RPSportsLytPhysicalResult::DrawGraph() {
     mpGraph->DrawPoints(mAlpha);
@@ -921,9 +992,9 @@ void RPSportsLytPhysicalResult::Exit() {
     RPSportsMailMgr::DestroyInstance();
 }
 
-// Not in the final game (stripped by the linker), but needed to place -5000.0f,
-// 50.0f and -120.0f first in .sdata2 and "N_ABuPosition_00" early in the string
-// pool. The name and body are guesses.
+// MATCH: Puts -5000.0f, 50.0f and -120.0f first in .sdata2, and
+// "N_ABuPosition_00" early in the string pool. The linker strips the function.
+// Its name and body are guesses.
 void RPSportsLytPhysicalResultStripped(EGG::Vector2f* pPos,
                                        RPSysLytAnmObj* pAnmObj,
                                        RPSysEffect* pEffect,
@@ -936,9 +1007,6 @@ void RPSportsLytPhysicalResultStripped(EGG::Vector2f* pPos,
     pEffect->setPos(pos);
 }
 
-/**
- * @brief Plays the sound effect for a change of the selection
- */
 void RPSportsLytPhysicalResult::PlayCursorSe(EGG::Vector2f pos) {
     EGG::Vector2f sePos = pos;
     RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe("RP_COMMON_SE_KEY_CURSOR_02");

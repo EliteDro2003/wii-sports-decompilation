@@ -31,126 +31,124 @@ class RPUtlLytButton;
 // other names are guesses.
 
 /**
- * @brief Fitness test menu (spFTest_00.brlyt, spFTest_01.brlyt)
- * @details Shows the graph of past results, a button that starts a new test
- * and a back button. RPSportsPhysicalMenuScene owns it. The vtable has no
- * destructor and the constructor is inline (it only constructs the frame
- * cursor). Size 0x340.
+ * @brief Start screen of the Wii Fitness test (spFTest_00.brlyt,
+ * spFTest_01.brlyt)
+ * @details RPSportsPhysicalMenuScene owns it. The screen has the graph of the
+ * past results, a button that starts a test, and a back button. The scene calls
+ * Reset and Start, then UpdateState and Calc every frame.
+ *
+ * Windows can open over the screen: an explanation before the first test, a
+ * message when today's test is already taken (a test that was only started
+ * counts too), and a question about the Nunchuk when Boxing is one of the
+ * events.
  */
 class RPSportsLytPhysicalMenu {
 public:
+    /**
+     * @brief Result of the screen
+     */
     enum EState {
         EState_Back = 1,   //!< Going back to the sports menu
-        EState_Active = 2, //!< Menu is shown
-        EState_End = 3,    //!< Going on to the first event
+        EState_Active = 2, //!< Screen is in use
+        EState_End = 3,    //!< Not reached (see EMenuState_Push)
     };
 
+    /**
+     * @brief Step of the screen while it is in use
+     */
     enum EMenuState {
-        EMenuState_0,
-        EMenuState_Select,         //!< Waiting for a button
-        EMenuState_Back,           //!< Waiting for the back button
-        EMenuState_In,             //!< Opening animation
-        EMenuState_FirstIn,        //!< Opening animation (first test)
-        EMenuState_FirstWindow,    //!< Explaining the first test
-        EMenuState_BowlingPush,    //!< Button animation before the question
-        EMenuState_BowlingWindow,  //!< Asking whether bowling can be used
-        EMenuState_NoBowlingWindow, //!< Player answered "No"
-        EMenuState_DoneWindow,     //!< Today's test has already been taken
-        EMenuState_Save,           //!< Waiting for the save
-        EMenuState_Push,           //!< Button animation
+        EMenuState_Reset,        //!< Not started
+        EMenuState_Select,       //!< Waiting for a button
+        EMenuState_Back,         //!< Push animation of the back button
+        EMenuState_In,           //!< In animation
+        EMenuState_FirstIn,      //!< In animation (first test)
+        EMenuState_FirstWindow,  //!< Explaining the test (first test)
+        EMenuState_BoxingPush,   //!< Push animation before the question
+        EMenuState_BoxingWindow, //!< Asking whether the Nunchuk can be used
+        EMenuState_NoBoxingWindow, //!< Saying that Boxing is left out
+        EMenuState_DoneWindow,   //!< Saying that today's test is taken
+        EMenuState_Save,         //!< Waiting for the save, then the test starts
+        EMenuState_Push,         //!< Push animation (no code sets this state)
     };
 
+    /**
+     * @brief Button that the player can select
+     */
     enum EButton {
         EButton_Test,  //!< Starts a test
-        EButton_Graph, //!< Changes the graph
+        EButton_Graph, //!< The graph. Changes the number of months in it
 
         EButton_Max
     };
 
+    /**
+     * @brief Text with an animation. The screen hides both
+     */
+    enum EText {
+        EText_Measure,     //!< "Testing..."
+        EText_SpAgeResult, //!< Highlight behind the fitness age
+
+        EText_Max
+    };
+
+    /**
+     * @brief Pane that the screen shows or hides
+     */
     enum EPane {
-        EPane_Graph1,
-        EPane_Graph2,
-        EPane_Graph3,
-        EPane_Measure,
-        EPane_Result,
-        EPane_Button,
-        EPane_SpAge0,
-        EPane_SpAge1,
-        EPane_SpAge2,
-        EPane_SpAgeResult,
-        EPane_ResultAge,
+        EPane_Graph1,      //!< Background of the graph for one month
+        EPane_Graph2,      //!< Background of the graph for two months
+        EPane_Graph3,      //!< Background of the graph for three months
+        EPane_Measure,     //!< "Testing..."
+        EPane_Result,      //!< Bar with the text of the results
+        EPane_Button,      //!< Button that starts a test
+        EPane_SpAge0,      //!< Label of the fitness age
+        EPane_SpAge1,      //!< Fitness age
+        EPane_SpAge2,      //!< Text after the fitness age (empty in English)
+        EPane_SpAgeResult, //!< Highlight behind the fitness age
+        EPane_ResultAge,   //!< Large age of the results
 
         EPane_Max
     };
 
 public:
-    /**
-     * @brief Creates the objects that the layout uses
-     */
     virtual void Init(); // at 0x8
-
-    /**
-     * @brief Loads the layouts, animations and messages
-     *
-     * @param pCommon Archive that holds the graph's point texture
-     * @param pLocal Archive that holds spFTest.arc
-     * @param pStaticLocal Archive that holds the cursor layout
-     */
     virtual void LoadResource(EGG::Archive* pCommon, EGG::Archive* pLocal,
                               EGG::Archive* pStaticLocal); // at 0xC
+    virtual void Reset(RPGrpScreen* pScreen);              // at 0x10
+    virtual void Calc();                                   // at 0x14
+    virtual void Draw();                                   // at 0x18
+    virtual void Exit();                                   // at 0x1C
 
-    /**
-     * @brief Resets the menu
-     *
-     * @param pScreen Screen that the graph is drawn to
-     */
-    virtual void Reset(RPGrpScreen* pScreen); // at 0x10
-
-    virtual void Calc(); // at 0x14
-    virtual void Draw(); // at 0x18
-    virtual void Exit(); // at 0x1C
-
-    /**
-     * @brief Starts the opening animation
-     */
     void Start();
-
-    /**
-     * @brief Tests whether the player went back
-     */
     bool IsBack() const;
-
-    /**
-     * @brief Tests whether a test is about to start
-     */
     bool IsEnd() const;
-
-    /**
-     * @brief Handles the input
-     */
     void UpdateState();
-
-    /**
-     * @brief Draws the button layout (spFTest_01.brlyt)
-     */
-    void DrawButton();
-
-    /**
-     * @brief Draws the lines of the graph
-     */
+    void DrawFront();
     void DrawGraph3D();
-
-    /**
-     * @brief Draws the points of the graph
-     */
     void DrawGraph();
 
-    /**
-     * @brief Sets the menu frame
-     */
     void SetMenuFrame(RPSportsLytMenuFrame* pFrame) {
         mpMenuFrame = pFrame;
     }
+
+private:
+    /**
+     * @brief Animation slot of a button (see RPUtlLytButton)
+     */
+    enum EAnm {
+        EAnm_NotAvailable, //!< Gray button, when today's test is taken
+        EAnm_ActiveOn,     //!< Selected
+        EAnm_ActiveOff,    //!< No longer selected (EAnm_ActiveOn backwards)
+        EAnm_Push,         //!< Pushed
+    };
+
+    /**
+     * @brief Whether the pointer is on the back button
+     */
+    enum EBackState {
+        EBackState_On = 0,
+        EBackState_Off = 2,
+    };
 
 private:
     bool UpdatePointer() DECOMP_DONT_INLINE;
@@ -167,44 +165,44 @@ private:
     void OpenWindow(u32 group);
 
 private:
-    s32 mState;                              // at 0x4
-    s32 mBackState;                          // at 0x8 (2: off the back button)
-    s32 mMenuState;                          // at 0xC
+    s32 mState;                              // at 0x4, see EState
+    s32 mBackState;                          // at 0x8, see EBackState
+    s32 mMenuState;                          // at 0xC, see EMenuState
     RPSportsLayoutButtonMgr* mpButtonMgr;    // at 0x10
     RPUtlLytButton* mpButtons[EButton_Max];  // at 0x14
     u8 _1C[0x24 - 0x1C];                     // at 0x1C
     RPSportsLayoutButtonMgr* mpTextMgr;      // at 0x24
-    RPUtlLytButton* mpTexts[2];              // at 0x28
-    nw4r::lyt::Pane* mpPlayerPane;           // at 0x30
+    RPUtlLytButton* mpTexts[EText_Max];      // at 0x28
+    nw4r::lyt::Pane* mpPlayerPane;           // at 0x30, place of mpIcon
     nw4r::lyt::Pane* mpPanes[EPane_Max];     // at 0x34
-    s32 mTimer;                              // at 0x60
-    s32 mLastSelect;                         // at 0x64
+    s32 mTimer;                              // at 0x60, for the animations
+    s32 mLastSelect;                         // at 0x64, last button (never -1)
     u8 _68[0x6C - 0x68];                     // at 0x68
-    s32 mKeySelect;                          // at 0x6C
-    s32 mSelect;                             // at 0x70
-    bool mIsPointerValid;                    // at 0x74
-    bool mIsKeyMode;                         // at 0x75
-    bool mUnk76;                             // at 0x76
-    s32 mAlpha;                              // at 0x78
-    nw4r::lyt::Pane* mpTargetPane;           // at 0x7C
-    EGG::Vector2f mPointerPos;               // at 0x80
-    EGG::Vector2f mPointerRatio;             // at 0x88
+    s32 mKeySelect;                          // at 0x6C, button in key mode
+    s32 mSelect;                             // at 0x70, button or -1
+    bool mIsPointerValid;                    // at 0x74 (never read)
+    bool mIsKeyMode;                         // at 0x75, +Control Pad selects
+    bool mUnk76;                             // at 0x76 (never read)
+    s32 mAlpha;                              // at 0x78, of the graph and mpIcon
+    nw4r::lyt::Pane* mpTargetPane;           // at 0x7C, for mFrameCursor
+    EGG::Vector2f mPointerPos;               // at 0x80, in layout units
+    EGG::Vector2f mPointerRatio;             // at 0x88, -1 to 1 on the screen
     RPGrpScreen* mpScreen;                   // at 0x90
     RPSysLayout* mpLayout;                   // at 0x94
-    RPSysLayout* mpButtonLayout;             // at 0x98
-    RPSportsLytMenuFrame* mpMenuFrame;       // at 0x9C
+    RPSysLayout* mpFrontLayout;              // at 0x98, over the graph
+    RPSportsLytMenuFrame* mpMenuFrame;       // at 0x9C (never read)
     RPSysLytAnmObj* mpInAnm;                 // at 0xA0
-    RPSysLytAnmObj* mpButtonInAnm;           // at 0xA4
+    RPSysLytAnmObj* mpFrontInAnm;            // at 0xA4
     RPUtlLytFrameCursor mFrameCursor;        // at 0xA8
     RPSysLytResAccessor* mpAccessor;         // at 0x300
     u8 _304[0x308 - 0x304];                  // at 0x304
     RPSysMessage* mpMessage;                 // at 0x308
     RPSysSystemWinMgr* mpWinMgr;             // at 0x30C
-    RPSysKokeshiIcon* mpIcon;                // at 0x310
+    RPSysKokeshiIcon* mpIcon;                // at 0x310, Mii of the player
     RPSportsPhysicalText* mpText;            // at 0x314
     RPSportsPhysicalGraph* mpGraph;          // at 0x318
-    s32 mSports[3];                          // at 0x31C
-    s32 mGames[3];                           // at 0x328
+    s32 mSports[3];                          // at 0x31C, events of the test
+    s32 mGames[3];                           // at 0x328, training of each event
     void* mpPointTexture;                    // at 0x334
     RPSportsLytBackButton* mpBackButton;     // at 0x338
     RPSportsAlphaCtrl* mpAlphaCtrl;          // at 0x33C

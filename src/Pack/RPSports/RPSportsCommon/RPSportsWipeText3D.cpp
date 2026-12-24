@@ -1479,7 +1479,7 @@ inline void RPSportsText3DScore::SetNumbers(int i, int j) {
         if (i == 0) {
             digit = 2;
         }
-        mpDigit[i][j * DIGIT_MAX + digit]->SetUnk4(0);
+        mpDigit[i][j * DIGIT_MAX + digit]->SetPriorityXlu(0);
     } else {
         mpDigit[i][j * DIGIT_MAX + 0] = mpNumber[0][ones][i * 4 + j * 2];
         mpDigit[i][j * DIGIT_MAX + 1] = NULL;
