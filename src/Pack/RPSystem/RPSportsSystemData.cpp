@@ -21,8 +21,8 @@ void RPSportsSystemData::reset() {
         }
     }
 
-    mPhysicalCount = 0;
-    mPhysicalEndLastDate = 0;
+    mMailCount = 0;
+    mMailDate = 0;
 
     unk4A = 0;
     unk4C = 0;
@@ -34,7 +34,7 @@ void RPSportsSystemData::reset() {
 /**
  * @brief Gets the old data for the specified player count and player index
  *
- * @param[out] pIndex Official database index
+ * @param[out] pIndex Index in the Mii list of the console, or -1
  * @param[out] pAddr Remote Bluetooth address
  * @param playerNum Player count
  * @param playerNo Player index
@@ -60,8 +60,8 @@ void RPSportsSystemData::getOldData(s8* pIndex, u8 pAddr[WPAD_ADDR_LEN],
 /**
  * @brief Sets the old data for the specified player count and player index
  *
- * @param[out] pIndex Official database index
- * @param[out] pAddr Remote Bluetooth address
+ * @param index Index in the Mii list of the console, or -1
+ * @param pAddr Remote Bluetooth address
  * @param playerNum Player count
  * @param playerNo Player index
  */
@@ -84,51 +84,49 @@ void RPSportsSystemData::setOldData(s8 index, const u8 pAddr[WPAD_ADDR_LEN],
 }
 
 /**
- * @brief Sets the total number of fitness tests completed
- *
- * @param count Number of fitness tests completed
+ * @brief Sets the number of mails that went to the message board today
+ * @details The name says "number of finished fitness tests", but only
+ * RPSportsNwc24Manager uses it, to limit the mails of a day.
  */
 void RPSportsSystemData::setPhysicalEndCount(u8 count) {
-    mPhysicalCount = count;
+    mMailCount = count;
 }
 
 /**
- * @brief Gets the total number of fitness tests completed
+ * @brief Gets the number of mails that went to the message board on the date of
+ * getPhysicalEndLastDate
  */
 u8 RPSportsSystemData::getPhysicalEndCount() const {
-    return mPhysicalCount;
+    return mMailCount;
 }
 
 /**
- * @brief Sets the last date on which a fitness test was completed
- *
- * @param date Last completion date
+ * @brief Sets the date of the last mail to the message board
  */
 void RPSportsSystemData::setPhysicalEndLastDate(RPTime16 date) {
-    mPhysicalEndLastDate = date;
+    mMailDate = date;
 }
 
 /**
- * @brief Gets the last date on which a fitness test was completed
+ * @brief Gets the date of the last mail to the message board
  */
 RPTime16 RPSportsSystemData::getPhysicalEndLastDate() const {
-    return mPhysicalEndLastDate;
+    return mMailDate;
 }
 
 /**
- * @brief Sets whether the specified training game's unlock cutscene has
- * played
+ * @brief Sets whether the specified training game can be played
+ * @details RPSportsLytTrainingMenu sets this when it shows a new game.
  *
  * @param idx Training game index
- * @param open Whether the unlock cutscene has played
+ * @param open Whether the game can be played
  */
 void RPSportsSystemData::setGameOpenDemo(u8 idx, bool open) {
     return mFlags.changeBit(idx, open);
 }
 
 /**
- * @brief Tests whether the specified training game's unlock cutscene has
- * played
+ * @brief Tests whether the specified training game can be played
  *
  * @param idx Training game index
  */
@@ -137,10 +135,13 @@ bool RPSportsSystemData::isGameOpenDemo(u8 idx) const {
 }
 
 /**
- * @brief Sets whether the specified training game is available
+ * @brief Sets whether the specified training game has just been unlocked
+ * @details After a training game, the training menu sets this for the next
+ * game. When it has shown that game, it clears the flag and sets the "demo"
+ * flag instead.
  *
  * @param idx Training game index
- * @param open Whether the game is available
+ * @param open Whether the menu has yet to show the game as new
  */
 void RPSportsSystemData::setGameOpen(u8 idx, bool open) {
     // First set of EGame bits is for demo
@@ -148,7 +149,7 @@ void RPSportsSystemData::setGameOpen(u8 idx, bool open) {
 }
 
 /**
- * @brief Tests whether the specified training game is available
+ * @brief Tests whether the specified training game has just been unlocked
  *
  * @param idx Training game index
  */
@@ -171,8 +172,8 @@ void RPSportsSystemData::read(EGG::RamStream& rStrm) {
         }
     }
 
-    mPhysicalCount = rStrm.read_u8();
-    mPhysicalEndLastDate = rStrm.read_u16();
+    mMailCount = rStrm.read_u8();
+    mMailDate = rStrm.read_u16();
     unk4A = rStrm.read_u16();
     unk4C = rStrm.read_u8();
     mFlags = rStrm.read_u32();
@@ -193,8 +194,8 @@ void RPSportsSystemData::write(EGG::RamStream& rStrm) {
         }
     }
 
-    rStrm.write_u8(mPhysicalCount);
-    rStrm.write_u16(mPhysicalEndLastDate);
+    rStrm.write_u8(mMailCount);
+    rStrm.write_u16(mMailDate);
     rStrm.write_u16(unk4A);
     rStrm.write_u8(unk4C);
     rStrm.write_u32(mFlags);
