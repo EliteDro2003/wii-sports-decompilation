@@ -1149,14 +1149,13 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     t = (time - prevFrame) / (nextFrame - prevFrame);
 
     pKey0 = pKeys + idx * ROTATE_KEY_SIZE;
-    pKey1 = pKeys + (idx + 1) * ROTATE_KEY_SIZE;
-
     pValue0 = reinterpret_cast<f32*>(pKey0 + 12);
     pInterp = pKey0 + 4;
-    pValue1 = reinterpret_cast<f32*>(pKey1 + 12);
     random0 = pKey0[2];
-    random1 = pKey1[2];
     isRandom0 = random0 != 0;
+    pKey1 = pKeys + (idx + 1) * ROTATE_KEY_SIZE;
+    pValue1 = reinterpret_cast<f32*>(pKey1 + 12);
+    random1 = pKey1[2];
     isRandom1 = random1 != 0;
 
     if (!isRandom0 && !isRandom1) {
