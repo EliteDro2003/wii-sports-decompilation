@@ -25,7 +25,7 @@ static const int ENLARGE_STEPS = 40;
 
 // The Power Throws copy of the physics tuning (defined in
 // RPBowSequenceNagitaoshi)
-extern "C" BowlingPhysicsData lbl_804BCE80;
+extern "C" BowlingPhysicsData gBowlingPhysicsDataNagitaoshi;
 
 extern "C" {
 // Draws a triangle strip: end, vertex, and begin (in RPUtility)
@@ -251,8 +251,8 @@ extern "C" void RPBowLaneNagitaoshiInit(RPBowLaneNagitaoshi* pLane,
     pLane->wallEffectEndZ = -260.0f;
 
     // Copy the shared tuning, then change what is different here
-    BowlingPhysicsData* pData = &lbl_804BCE80;
-    reinterpret_cast<RPBowPhysicsArrays&>(lbl_804BCE80) =
+    BowlingPhysicsData* pData = &gBowlingPhysicsDataNagitaoshi;
+    reinterpret_cast<RPBowPhysicsArrays&>(gBowlingPhysicsDataNagitaoshi) =
         reinterpret_cast<const RPBowPhysicsArrays&>(gBowlingPhysicsData);
     // For how many frames the pins are wider after the impact, at normal speed
     *reinterpret_cast<int*>(&pData->widePinFrames) = 30;
@@ -311,7 +311,7 @@ static inline void SetLaneBvhRange(LaneBvhData* pBvh, f32 a, f32 b, f32 c,
  */
 void RPBowLaneNagitaoshi::SetupPinRack() {
     // Get the number of rows
-    BowlingPhysicsData* pData = &lbl_804BCE80;
+    BowlingPhysicsData* pData = &gBowlingPhysicsDataNagitaoshi;
     int num = 0;
     int rows = lastRow + 1;
     if (fixedRowNum >= 1) {
@@ -319,10 +319,10 @@ void RPBowLaneNagitaoshi::SetupPinRack() {
     }
 
     // Fit the width of the lane to the last row
-    lbl_804BCE80.laneWidth =
+    gBowlingPhysicsDataNagitaoshi.laneWidth =
         2.0f * (0.5f * ((rows - 1) * pinSpacingX) + rackMargin);
-    if (lbl_804BCE80.laneWidth < minLaneWidth) {
-        lbl_804BCE80.laneWidth = minLaneWidth;
+    if (gBowlingPhysicsDataNagitaoshi.laneWidth < minLaneWidth) {
+        gBowlingPhysicsDataNagitaoshi.laneWidth = minLaneWidth;
     }
 
     // The ball hits harder when there are more rows: 1.9 with 4 rows, up to 2.5
@@ -370,9 +370,10 @@ void RPBowLaneNagitaoshi::SetupPinRack() {
             f32 width = wallWidth;
             f32 height = wallHeight;
             if (side == 0) {
-                offset = -(0.5f * lbl_804BCE80.laneWidth + width);
+                offset =
+                    -(0.5f * gBowlingPhysicsDataNagitaoshi.laneWidth + width);
             } else {
-                offset = 0.5f * lbl_804BCE80.laneWidth + width;
+                offset = 0.5f * gBowlingPhysicsDataNagitaoshi.laneWidth + width;
             }
 
             pTri->vertex[0] = nw4r::math::VEC3(width * shape.values[i][0][0],
@@ -437,7 +438,7 @@ void RPBowLaneNagitaoshi::SetupPinRack() {
  * @brief Runs one frame of the lane with its own physics tuning
  */
 extern "C" void RPBowLaneNagitaoshiUpdate(void* pLane) {
-    RPBowLaneCalcFrame(pLane, &lbl_804BCE80);
+    RPBowLaneCalcFrame(pLane, &gBowlingPhysicsDataNagitaoshi);
 }
 
 /**
@@ -974,7 +975,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
     }
 
     // The throw is over when the ball leaves the lane over a wall
-    f32 edge = 0.5f * lbl_804BCE80.laneWidth + 2.0f;
+    f32 edge = 0.5f * gBowlingPhysicsDataNagitaoshi.laneWidth + 2.0f;
     if (LANE_BALL->GetPos().x < -edge || LANE_BALL->GetPos().x > edge) {
         if (pThrow->switchSteps == 0) {
             pThrow->isOver = true;
@@ -1057,7 +1058,7 @@ static inline void DrawVertex(f32 x, f32 y, f32 z) {
  * The spheres are there in all stages, but the switch works only in the last.
  */
 extern "C" void RPBowLaneNagitaoshiDraw(RPBowLaneNagitaoshi* pLane) {
-    BowlingPhysicsData* pData = &lbl_804BCE80;
+    BowlingPhysicsData* pData = &gBowlingPhysicsDataNagitaoshi;
 
     fn_80329350(pLane->pLaneBvhData);
 

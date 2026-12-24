@@ -12,12 +12,18 @@
 // guesses.
 
 /**
- * @brief Sequence of the putting training
+ * @brief Sequence of the training game and the fitness test "Putting"
+ * @details RPGolSequenceManager owns it, and runs one phase at a time. The
+ * player has five balls for ten holes, and must hole each putt with one stroke.
+ * A miss costs a ball, and the player tries the same hole again:
+ * - Start: Intro, or FitnessStart in the fitness test, then GameStart
+ * - Each putt: Shot, Result, then NextHole or Retry
+ * - After the last hole or ball: Cleared or Failed, then End
  */
 class RPGolSequenceOnepat : public RPGolDebugObject {
 public:
     /**
-     * @brief Sets up the event
+     * @brief Sets up the game
      */
     class Start : public RPGolPhaseBase {
     public:
@@ -25,7 +31,7 @@ public:
     };
 
     /**
-     * @brief Shows the player
+     * @brief Introduces the player
      */
     class Intro : public RPGolPhaseBase {
     public:
@@ -33,7 +39,7 @@ public:
     };
 
     /**
-     * @brief Skips the player in the fitness test
+     * @brief Takes the place of Intro in the fitness test, and shows nothing
      */
     class FitnessStart : public RPGolPhaseBase {
     public:
@@ -41,7 +47,7 @@ public:
     };
 
     /**
-     * @brief Shows the title of the event
+     * @brief Shows the "Start" caption
      */
     class GameStart : public RPGolPhaseBase {
     public:
@@ -72,9 +78,6 @@ public:
         virtual void Calc() override; // at 0xC
     };
 
-    /**
-     * @brief Gets the score of the training, up to 1000
-     */
     int GetScore() const;
     /**
      * @brief Shows the result of the shot
@@ -85,7 +88,7 @@ public:
     };
 
     /**
-     * @brief Ends the event after the last ball
+     * @brief Follows the loss of the last ball
      */
     class Failed : public RPGolPhaseBase {
     public:
@@ -93,7 +96,7 @@ public:
     };
 
     /**
-     * @brief Ends the event after the last hole
+     * @brief Follows the last hole
      */
     class Cleared : public RPGolPhaseBase {
     public:
@@ -101,17 +104,13 @@ public:
     };
 
     /**
-     * @brief Shows the result of the event
+     * @brief Ends the game
      */
     class End : public RPGolPhaseBase {
     public:
         virtual void Calc() override; // at 0xC
 
     private:
-        /**
-         * @brief Saves the score of the training
-         * @note The original shows this function only through its registers
-         */
         void Finish(RPGolSequenceOnepat* pSequence);
     };
 
@@ -119,13 +118,7 @@ public:
     enum { HOLE_NUM = 10, BALL_NUM = 5 };
 
 public:
-    /**
-     * @brief Shows the result of the shot
-     */
     void ShowResult();
-    /**
-     * @brief Shows the shot layout with the balls that are left
-     */
     void ShowShotInfo();
 
 public:
@@ -140,12 +133,12 @@ public:
     Failed mFailed;             // at 0xA4
     Cleared mCleared;           // at 0xB8
     End mEnd;                   // at 0xCC
-    f32 mDistance;        // at 0xE0
-    int mClearNum;        // at 0xE4
-    int unkE8;            // at 0xE8
-    int mBallNum;         // at 0xEC, balls that are left
-    int mPins[HOLE_NUM];  // at 0xF0
-    int mTees[HOLE_NUM];  // at 0x118
+    f32 mDistance;              // at 0xE0, to the pin, 0 if it is in the cup
+    int mClearNum;              // at 0xE4, holes, also the current index
+    int unkE8;                  // at 0xE8, set to 0, never read
+    int mBallNum;               // at 0xEC, balls that are left
+    int mPins[HOLE_NUM];        // at 0xF0, numbers in the course data
+    int mTees[HOLE_NUM];        // at 0x118, numbers in the course data
 };
 
 //! @}

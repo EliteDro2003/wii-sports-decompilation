@@ -8,16 +8,16 @@
 #include <cstring>
 
 /**
- * @brief Dummy effect handle
+ * @brief Handle that refers to no effect
  */
 const nw4r::ef::Handle<nw4r::ef::Effect> RPSysEffect::cInvalidHandle;
 
 /**
  * @brief Constructor
  *
- * @param pName Effect name
- * @param drawSceneID Effect draw scene ID
- * @param creatorType Effect creator type
+ * @param pName Effect name, at most 31 characters
+ * @param drawSceneID Draw scene ID
+ * @param creatorType Effect creator to use (RPSysEffectMgr::ECreatorType)
  */
 RPSysEffect::RPSysEffect(const char* pName, u32 drawSceneID, u32 creatorType) {
     RP_ASSERT(pName != NULL);
@@ -25,10 +25,12 @@ RPSysEffect::RPSysEffect(const char* pName, u32 drawSceneID, u32 creatorType) {
     RP_ASSERT(drawSceneID < RPSysEffectMgr::cDrawSceneID_Max);
     RP_ASSERT(creatorType < RPSysEffectMgr::cCreatorType_Max);
 
-    // @bug Unsafe string operations
+    // @bug The retail game does not check the length, because the assertion is
+    // compiled out. A longer name runs into the members after mName. Those
+    // are set below, so its end is lost. No name in the game is that long.
 #if defined(BUG_FIX)
     std::strncpy(mName, pName, cNameMax - 1);
-    pName[cNameMax - 1] = '\0';
+    mName[cNameMax - 1] = '\0';
 #else
     std::strcpy(mName, pName);
 #endif
@@ -41,13 +43,17 @@ RPSysEffect::RPSysEffect(const char* pName, u32 drawSceneID, u32 creatorType) {
 
 /**
  * @brief Destructor
+ *
+ * Does not stop the effect.
  */
 RPSysEffect::~RPSysEffect() {}
 
 /**
- * @brief Creates this effect if it does not yet exist
+ * @brief Starts the effect, unless it is still playing
  *
- * @return Success
+ * Also calls reset, so set the position, scale and matrix after this.
+ *
+ * @return Whether a new effect was started
  */
 bool RPSysEffect::create() {
     if (isValid() && !isAlive()) {
@@ -67,7 +73,8 @@ bool RPSysEffect::create() {
 }
 
 /**
- * @brief Fades away and destroys this effect
+ * @brief Stops the emitters and lets go of the effect. The particles that
+ * exist live on, unless the effect file ties them to the life of the emitter.
  */
 void RPSysEffect::fade() {
     if (isValid()) {
@@ -77,7 +84,8 @@ void RPSysEffect::fade() {
 }
 
 /**
- * @brief Fades away this effect without destroying the handle
+ * @brief Stops the emitters, but keeps the effect, so that update still moves
+ * its particles
  */
 void RPSysEffect::followFade() {
     if (isValid()) {
@@ -86,7 +94,7 @@ void RPSysEffect::followFade() {
 }
 
 /**
- * @brief Destroys this effect and all of its particles
+ * @brief Removes the effect and its particles at once
  */
 void RPSysEffect::forceKill() {
     if (isValid()) {
@@ -97,9 +105,9 @@ void RPSysEffect::forceKill() {
 }
 
 /**
- * @brief Toggles whether this effect will update
+ * @brief Stops or continues the calculation of the effect
  *
- * @param disable Whether to disable updating
+ * @param disable Whether to stop it
  */
 void RPSysEffect::setDisableCalc(bool disable) {
     if (isValid()) {
@@ -108,9 +116,9 @@ void RPSysEffect::setDisableCalc(bool disable) {
 }
 
 /**
- * @brief Toggles whether this effect will draw
+ * @brief Hides or shows the effect
  *
- * @param disable Whether to disable drawing
+ * @param disable Whether to hide it
  */
 void RPSysEffect::setDisableDraw(bool disable) {
     if (isValid()) {
@@ -119,9 +127,9 @@ void RPSysEffect::setDisableDraw(bool disable) {
 }
 
 /**
- * @brief Toggles whether this effect will update and draw
+ * @brief Stops and hides the effect, or continues and shows it
  *
- * @param disable Whether to disable both updating and drawing
+ * @param disable Whether to stop and hide it
  */
 void RPSysEffect::setDisableCalcDraw(bool disable) {
     if (isValid()) {
@@ -131,7 +139,7 @@ void RPSysEffect::setDisableCalcDraw(bool disable) {
 }
 
 /**
- * @brief Sets the lifetime of all particles
+ * @brief Sets the lifetime of new particles
  *
  * @param life Lifetime, in ticks
  */
@@ -149,10 +157,9 @@ void RPSysEffect::setLife(u16 life) {
             int numParticleManager = pEmitter->GetNumParticleManager();
 
             for (int j = 0; j < numParticleManager; j++) {
-                // clang-format off
                 RPSysParticleManager* pParticleManager =
-                    static_cast<RPSysParticleManager*>(pEmitter->GetParticleManager(j));
-                // clang-format on
+                    static_cast<RPSysParticleManager*>(
+                        pEmitter->GetParticleManager(j));
 
                 if (pParticleManager == NULL) {
                     continue;
@@ -165,9 +172,12 @@ void RPSysEffect::setLife(u16 life) {
 }
 
 /**
- * @brief Sets the emission ratio of all emitters
+ * @brief Sets how many particles all emitters make in each emission
  *
- * @param ratio Emission ratio
+ * An emitter that animates this value overwrites it. Emitters that space their
+ * particles evenly ignore it (see setEmitEmitDiv).
+ *
+ * @param ratio Number of particles. Fractions add up over the emissions.
  */
 void RPSysEffect::setEmitRatio(f32 ratio) {
     if (isValid()) {
@@ -185,9 +195,9 @@ void RPSysEffect::setEmitRatio(f32 ratio) {
 }
 
 /**
- * @brief Sets the emission interval of all emitters
+ * @brief Sets the pause between two emissions of all emitters
  *
- * @param ratio Emission interval
+ * @param interval Ticks without an emission (0 to emit in every tick)
  */
 void RPSysEffect::setEmitInterval(u16 interval) {
     if (isValid()) {
@@ -205,9 +215,11 @@ void RPSysEffect::setEmitInterval(u16 interval) {
 }
 
 /**
- * @brief Sets the number of circular divisions of all emitters
+ * @brief Sets how finely an emitter divides its shape, if it spaces its
+ * particles evenly. Emitters that place them at random ignore it.
  *
- * @param emitDiv Number of emitter divisions
+ * @param emitDiv Number of divisions. For a line, disc or torus, this is the
+ * number of particles in each emission.
  */
 void RPSysEffect::setEmitEmitDiv(u16 emitDiv) {
     if (isValid()) {
@@ -225,9 +237,12 @@ void RPSysEffect::setEmitEmitDiv(u16 emitDiv) {
 }
 
 /**
- * @brief Sets the emission power in the radiation direction
+ * @brief Sets the speed that new particles get in the emitters' radiation
+ * direction
  *
- * @param power Emission power
+ * An emitter that animates this value overwrites it.
+ *
+ * @param power Speed
  */
 void RPSysEffect::setPowerRadiationDir(f32 power) {
     if (isValid()) {
@@ -245,9 +260,12 @@ void RPSysEffect::setPowerRadiationDir(f32 power) {
 }
 
 /**
- * @brief Sets the emission power in the specified direction
+ * @brief Sets the speed that new particles get in the emitters' specified
+ * direction (see setSpecDir)
  *
- * @param power Emission power
+ * An emitter that animates this value overwrites it.
+ *
+ * @param power Speed
  */
 void RPSysEffect::setPowerSpecDir(f32 power) {
     if (isValid()) {
@@ -265,9 +283,12 @@ void RPSysEffect::setPowerSpecDir(f32 power) {
 }
 
 /**
- * @brief Adds emission power in the specified direction
+ * @brief Sets the speed in the specified direction to the value from the effect
+ * file plus an offset
  *
- * @param add Emission power addend
+ * Calls do not add up.
+ *
+ * @param add Offset
  */
 void RPSysEffect::setPowerSpecDirAdd(f32 add) {
     if (isValid()) {
@@ -296,9 +317,13 @@ void RPSysEffect::setPowerSpecDirAdd(f32 add) {
 }
 
 /**
- * @brief Sets the specified direction of emission
+ * @brief Sets the specified direction, one of the directions in which emitters
+ * can shoot their particles
  *
- * @param dir Specified direction
+ * An emitter keeps it as a rotation from its own +Y axis. The calculation is
+ * right only if the emitter is not scaled.
+ *
+ * @param dir Direction in world-space, of length 1
  */
 void RPSysEffect::setSpecDir(const nw4r::math::VEC3& dir) {
     if (isValid()) {
@@ -337,9 +362,13 @@ void RPSysEffect::setSpecDir(const nw4r::math::VEC3& dir) {
 }
 
 /**
- * @brief Adds to the specified direction of emission
+ * @brief Sets the specified direction to the one from the effect file plus an
+ * offset
  *
- * @param add Specified direction addend
+ * Calls do not add up. Like setSpecDir, right only for an emitter without a
+ * scale.
+ *
+ * @param add Offset in world-space, for a direction of length 1
  */
 void RPSysEffect::setSpecDirAdd(const nw4r::math::VEC3& add) {
     if (isValid()) {
@@ -361,6 +390,7 @@ void RPSysEffect::setSpecDirAdd(const nw4r::math::VEC3& add) {
                 continue;
             }
 
+            // Direction from the effect file, in world-space
             nw4r::math::MTX34 rot;
             nw4r::math::VEC3 dir(0.0f, 1.0f, 0.0f);
             nw4r::math::MTX34 localMtx;
@@ -378,6 +408,7 @@ void RPSysEffect::setSpecDirAdd(const nw4r::math::VEC3& add) {
             nw4r::math::VEC3Transform(&dir, &rot, &dir);
             nw4r::math::VEC3Transform(&dir, &globalMtx, &dir);
 
+            // Add the offset and go back to the emitter's space
             dir += add;
             nw4r::math::VEC3Normalize(&dir, &dir);
 
@@ -400,9 +431,9 @@ void RPSysEffect::setSpecDirAdd(const nw4r::math::VEC3& add) {
 }
 
 /**
- * @brief Sets this effect's velocity
+ * @brief Sets a velocity that is added to that of new particles
  *
- * @param velocity Velocity
+ * @param velocity Velocity in world-space
  */
 void RPSysEffect::setVelocity(const nw4r::math::VEC3& velocity) {
     if (isValid()) {
@@ -411,12 +442,7 @@ void RPSysEffect::setVelocity(const nw4r::math::VEC3& velocity) {
 }
 
 /**
- * @brief Sets the color of all particles
- *
- * @param r Color red component
- * @param g Color green component
- * @param b Color blue component
- * @param a Color alpha component
+ * @brief Sets a color that the colors of all particles are multiplied by
  */
 void RPSysEffect::setColor(u8 r, u8 g, u8 b, u8 a) {
     if (isValid()) {
@@ -430,31 +456,23 @@ void RPSysEffect::setColor(u8 r, u8 g, u8 b, u8 a) {
 }
 
 /**
- * @brief Sets the color of all particles
- * @details This function assumes full alpha
- *
- * @param r Color red component
- * @param g Color green component
- * @param b Color blue component
+ * @brief Sets the color of the particles, with full alpha
  */
 void RPSysEffect::setColor(u8 r, u8 g, u8 b) {
     setColor(r, g, b, 255);
 }
 
 /**
- * @brief Sets the color alpha component of all particles
- * @details This function assumes a white color
- *
- * @param a Color alpha component
+ * @brief Sets the alpha of the particles, with a white color
  */
 void RPSysEffect::setColor(u8 a) {
     setColor(255, 255, 255, a);
 }
 
 /**
- * @brief Sets the default size of all particles
+ * @brief Sets the size of new particles
  *
- * @param size Default particle size
+ * @param size Particle size
  */
 void RPSysEffect::setDefaultParticleSize(nw4r::math::VEC2& size) {
     if (isValid()) {
@@ -469,10 +487,9 @@ void RPSysEffect::setDefaultParticleSize(nw4r::math::VEC2& size) {
             int numParticleManager = pEmitter->GetNumParticleManager();
 
             for (int j = 0; j < numParticleManager; j++) {
-                // clang-format off
                 RPSysParticleManager* pParticleManager =
-                    static_cast<RPSysParticleManager*>(pEmitter->GetParticleManager(j));
-                // clang-format on
+                    static_cast<RPSysParticleManager*>(
+                        pEmitter->GetParticleManager(j));
 
                 if (pParticleManager == NULL) {
                     continue;
@@ -485,7 +502,7 @@ void RPSysEffect::setDefaultParticleSize(nw4r::math::VEC2& size) {
 }
 
 /**
- * @brief Sets the scale of all particles
+ * @brief Sets a scale that the size of all particles is multiplied by
  *
  * @param scale Particle scale
  */
@@ -498,9 +515,9 @@ void RPSysEffect::setParticleScale(nw4r::math::VEC2& scale) {
 }
 
 /**
- * @brief Sets the default rotation of all particles
+ * @brief Sets the rotation of new particles
  *
- * @param rotate Default particle rotation
+ * @param rotate Particle rotation
  */
 void RPSysEffect::setDefaultParticleRotate(const nw4r::math::VEC3& rotate) {
     if (isValid()) {
@@ -515,10 +532,9 @@ void RPSysEffect::setDefaultParticleRotate(const nw4r::math::VEC3& rotate) {
             int numParticleManager = pEmitter->GetNumParticleManager();
 
             for (int j = 0; j < numParticleManager; j++) {
-                // clang-format off
                 RPSysParticleManager* pParticleManager =
-                    static_cast<RPSysParticleManager*>(pEmitter->GetParticleManager(j));
-                // clang-format on
+                    static_cast<RPSysParticleManager*>(
+                        pEmitter->GetParticleManager(j));
 
                 if (pParticleManager == NULL) {
                     continue;
@@ -531,7 +547,7 @@ void RPSysEffect::setDefaultParticleRotate(const nw4r::math::VEC3& rotate) {
 }
 
 /**
- * @brief Sets the rotation of all particles
+ * @brief Sets a rotation that is added to that of all particles
  *
  * @param rotate Particle rotation
  */
@@ -543,6 +559,8 @@ void RPSysEffect::setParticleRotate(const nw4r::math::VEC3& rotate) {
 
 /**
  * @brief Sets the scale of all emitters
+ *
+ * An emitter that animates its scale overwrites it.
  *
  * @param scale Emitter scale
  */
@@ -563,10 +581,11 @@ void RPSysEffect::setLocalScale(const nw4r::math::VEC3& scale) {
 }
 
 /**
- * @brief Sets this effect's scale without also indirectly scaling particles
+ * @brief Scales the movement of the effect, but not the size of its particles
  *
- * @param scale New effect scale
- * @param pParticleScale Current particle scale (optional)
+ * @param scale Effect scale
+ * @param pParticleScale Particle scale (NULL for the inverse of the effect
+ * scale, so that the particles keep their size)
  */
 void RPSysEffect::setDynamicsScale(const nw4r::math::VEC3& scale,
                                    const nw4r::math::VEC2* pParticleScale) {
@@ -595,52 +614,56 @@ void RPSysEffect::setDynamicsScale(const nw4r::math::VEC3& scale,
 }
 
 /**
- * @brief Sets this effect's scale
+ * @brief Sets the scale for the next update, the same on all axes
  *
- * @param scale Effect scale (uniform)
+ * @param scale Effect scale
  */
 void RPSysEffect::setScale(f32 scale) {
-    mFlags.setBit(cFlag_ScaleDirty);
+    mFlags.setBit(cFlag_HasScale);
     mScale.x = scale;
     mScale.y = scale;
     mScale.z = scale;
 }
 
 /**
- * @brief Sets this effect's scale
+ * @brief Sets the scale for the next update
  *
  * @param scale Effect scale
  */
 void RPSysEffect::setScale(const nw4r::math::VEC3& scale) {
-    mFlags.setBit(cFlag_ScaleDirty);
+    mFlags.setBit(cFlag_HasScale);
     mScale = scale;
 }
 
 /**
- * @brief Sets this effect's position
+ * @brief Sets the position for the next update. It replaces the translation of
+ * the matrix.
  *
  * @param position Effect position
  */
 void RPSysEffect::setPos(const nw4r::math::VEC3& position) {
-    mFlags.setBit(cFlag_PositionDirty);
+    mFlags.setBit(cFlag_HasPosition);
     mPosition = position;
 }
 
 /**
- * @brief Sets this effect's transformation matrix
+ * @brief Sets the transformation matrix for the next update
  *
  * @param transform Effect transformation matrix
  */
 void RPSysEffect::setMtx(const nw4r::math::MTX34& transform) {
-    mFlags.setBit(cFlag_TransformDirty);
+    mFlags.setBit(cFlag_HasTransform);
     mTransform = transform;
 }
 
 /**
- * @brief Toggles whether a particle animation is enabled
+ * @brief Switches particle animations of the effect's first emitter on or off
  *
- * @param track Particle track index
- * @param enable Whether to enable the animation
+ * This changes the loaded effect file, so it applies to every effect that uses
+ * the same emitter.
+ *
+ * @param track Index of the animation (negative for all of them)
+ * @param enable Whether to switch it on
  */
 void RPSysEffect::setPtclAnim(int track, bool enable) {
     bool stop = !enable;
@@ -652,17 +675,19 @@ void RPSysEffect::setPtclAnim(int track, bool enable) {
             if (pEmitter != NULL && pEmitter->mResource != NULL) {
                 RP_ASSERT(track < pEmitter->mResource->NumPtclTrack());
 
-                // clang-format off
                 if (track < 0) {
-                    for (int i = 0; i < pEmitter->mResource->NumPtclTrack(); i++) {
-                        nw4r::ef::ResAnimCurve res(pEmitter->mResource->GetPtclTrack(i));
+                    for (int i = 0; i < pEmitter->mResource->NumPtclTrack();
+                         i++) {
+
+                        nw4r::ef::ResAnimCurve res(
+                            pEmitter->mResource->GetPtclTrack(i));
                         res.SetStop(stop);
                     }
                 } else {
-                    nw4r::ef::ResAnimCurve res(pEmitter->mResource->GetPtclTrack(track));
+                    nw4r::ef::ResAnimCurve res(
+                        pEmitter->mResource->GetPtclTrack(track));
                     res.SetStop(stop);
                 }
-                // clang-format on
 
                 return;
             }
@@ -686,20 +711,21 @@ void RPSysEffect::setPtclAnim(int track, bool enable) {
 }
 
 /**
- * @brief Flushes this effect's configuration
+ * @brief Moves the effect to the matrix, scale and position that were set, or
+ * lets go of it if it has finished
  */
 void RPSysEffect::update() {
     if (isValid()) {
         nw4r::math::MTX34 mtx;
 
         if (isAlive()) {
-            if (mFlags.onBit(cFlag_TransformDirty)) {
+            if (mFlags.onBit(cFlag_HasTransform)) {
                 nw4r::math::MTX34Copy(&mtx, &mTransform);
             } else {
                 nw4r::math::MTX34Identity(&mtx);
             }
 
-            if (mFlags.onBit(cFlag_ScaleDirty)) {
+            if (mFlags.onBit(cFlag_HasScale)) {
                 mtx._00 *= mScale.x;
                 mtx._10 *= mScale.x;
                 mtx._20 *= mScale.x;
@@ -713,7 +739,7 @@ void RPSysEffect::update() {
                 mtx._22 *= mScale.z;
             }
 
-            if (mFlags.onBit(cFlag_PositionDirty)) {
+            if (mFlags.onBit(cFlag_HasPosition)) {
                 mtx._03 = mPosition.x;
                 mtx._13 = mPosition.y;
                 mtx._23 = mPosition.z;
@@ -727,9 +753,9 @@ void RPSysEffect::update() {
 }
 
 /**
- * @brief Tests whether the specified flag in emitter userdata is set
+ * @brief Tests a flag in the user data of the effect's first emitter
  *
- * @param idx Userdata bitflag index
+ * @param idx Bit index of the flag (see RPSysEffectDefine::EUserDataFlag)
  */
 bool RPSysEffect::getUserFlag(int idx) const {
     if (isValid()) {
@@ -737,10 +763,9 @@ bool RPSysEffect::getUserFlag(int idx) const {
             nw4r::ef::Emitter* pEmitter = mHandle.GetPtr()->GetEmitter(0);
 
             if (pEmitter != NULL && pEmitter->mResource != NULL) {
-                // clang-format off
-                u16 flags = pEmitter->mResource->GetEmitterDesc()->userdata[2] << 8 |
-                            pEmitter->mResource->GetEmitterDesc()->userdata[3];
-                // clang-format on
+                u16 flags =
+                    pEmitter->mResource->GetEmitterDesc()->userdata[2] << 8 |
+                    pEmitter->mResource->GetEmitterDesc()->userdata[3];
 
                 return 1 << idx & flags;
             }
@@ -757,10 +782,10 @@ bool RPSysEffect::getUserFlag(int idx) const {
 }
 
 /**
- * @brief Gets the value of the specified userdata slider
+ * @brief Gets a value from the user data of the effect's first emitter
  *
- * @param idx Slider index
- * @return Slider strength value (0-255)
+ * @param idx Index of the value. The two bytes of each pair are swapped.
+ * @return Value (0-255)
  */
 u8 RPSysEffect::getSlider(int idx) const {
     if (isValid()) {
@@ -780,7 +805,8 @@ u8 RPSysEffect::getSlider(int idx) const {
 }
 
 /**
- * @brief Clears this effect's configuration
+ * @brief Lets go of the effect without stopping it, and clears the position,
+ * scale and matrix
  */
 void RPSysEffect::reset() {
     mFlags.makeAllZero();

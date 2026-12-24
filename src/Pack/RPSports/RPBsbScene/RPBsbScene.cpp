@@ -16,7 +16,7 @@ static const char* EFFECT_TEXTURE_NAME = "effect/sports_baseball.breft";
 RPBsbScene::~RPBsbScene() {}
 
 /**
- * @brief Sets the reverb that fits the output mode
+ * @brief Sets the reverb that fits the output mode (Dolby Pro Logic II or not)
  */
 static inline void
 SetReverb(RPSndAudioMgr* pMgr, nw4r::snd::AuxBus bus,
@@ -32,6 +32,12 @@ SetReverb(RPSndAudioMgr* pMgr, nw4r::snd::AuxBus bus,
     }
 }
 
+/**
+ * @brief Sets the range of the 3D sounds, a reverb and a chorus
+ * @details The effects have their default values.
+ *
+ * @param type Number of the setting, only 0 does something
+ */
 void RPBsbFxSetter::Apply(int type) {
     switch (type) {
     case 0: {
@@ -53,6 +59,9 @@ void RPBsbFxSetter::Apply(int type) {
     }
 }
 
+/**
+ * @brief Creates the managers and all objects of the game
+ */
 void RPBsbScene::OnConfigure() {
     RPBsbDrawManager::CreateInstance();
     RPBsbDrawManager::GetInstance()->VF_0xC();
@@ -70,6 +79,9 @@ void RPBsbScene::OnConfigure() {
     mpFxSetter->Apply(0);
 }
 
+/**
+ * @brief Loads the archives, the sounds and the effects
+ */
 void RPBsbScene::OnLoadResource() {
     RPUtlResourceManager* pResMgr = RPUtlResourceManager::instance();
     pResMgr->LoadGameCommonArchive();
@@ -89,6 +101,11 @@ void RPBsbScene::OnLoadResource() {
                          RPUtlResourceManager::EArchive_GameCommon));
 }
 
+/**
+ * @brief Starts a new list of objects with the game and the draw manager
+ * @details RPBsbMain adds the sequence manager and the messages in its first
+ * update.
+ */
 void RPBsbScene::OnReset() {
     RPUtlObject::Init(this, mpRootObject);
 
@@ -105,12 +122,17 @@ void RPBsbScene::OnReset() {
 
 /**
  * @brief Moves the listener of a view to its camera
+ * @details Has no effect for the second view, because OnConfigure sets the
+ * number of listeners to one.
  */
 static inline void SetListener(s32 view, const nw4r::math::MTX34& rMtx) {
     RPSndAudioMgr* pAudioMgr = RPSndAudioMgr::GetInstance();
     pAudioMgr->updateListenerMatrix(view, rMtx);
 }
 
+/**
+ * @brief Updates all objects, then the listeners for the 3D sounds
+ */
 void RPBsbScene::OnCalculate() {
     RPUtlObject::UpdateAll();
 
@@ -119,16 +141,26 @@ void RPBsbScene::OnCalculate() {
     SetListener(1, pDrawManager->GetCamera(1)->GetViewMtx());
 }
 
+/**
+ * @brief Draws all objects
+ * @details CalcAll calls the draw function (VF_0x1C) in spite of its name.
+ */
 void RPBsbScene::OnUserDraw() {
     RPUtlShadowDrawer::SetCameraMtx(RPGrpRenderer::sViewMtx);
     RPUtlObject::CalcAll();
 }
 
+/**
+ * @brief Calls VF_0x20 of all objects, the debug draw
+ */
 void RPBsbScene::OnDebugDraw() {
     RPUtlShadowDrawer::SetCameraMtx(RPGrpRenderer::sViewMtx);
     RPUtlObject::DrawAll();
 }
 
+/**
+ * @brief Stops the sounds and destroys the managers
+ */
 void RPBsbScene::OnExit() {
     RPSndAudioMgr::GetInstance()->changeScene();
 

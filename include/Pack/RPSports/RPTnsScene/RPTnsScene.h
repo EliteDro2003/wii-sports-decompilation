@@ -12,12 +12,13 @@ class RPTnsMain;
 
 /**
  * @brief Sports Pack Tennis scene
+ *
+ * @details It runs the matches, the training games and the fitness tests of
+ * Tennis. RPTnsMain does the work: the scene creates it, calls it for each
+ * event and deletes it at the end.
  */
 class RPTnsScene : public RPSportsBaseScene {
 public:
-    /**
-     * @brief Destructor
-     */
     virtual ~RPTnsScene(); // at 0x8
 
     virtual void pauseCallBack(bool enter) override; // at 0x40
@@ -31,7 +32,7 @@ public:
     virtual void OnExit() override;         // at 0x74
 
 private:
-    RPTnsMain* mpMain; // at 0x9C
+    RPTnsMain* mpMain; // at 0x9C, the same as RPTnsMain::GetInstance()
 };
 
 //! @}

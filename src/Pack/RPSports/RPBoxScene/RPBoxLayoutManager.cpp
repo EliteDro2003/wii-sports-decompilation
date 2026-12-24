@@ -185,7 +185,7 @@ void RPBoxLayoutManager::SendFTest(const RPBoxLayoutArg& rArg) {
 
     case RPBoxLayoutArg::EFTestCommand_SetScale: {
         f32 scale = rArg.scale;
-        mpFTest->SetScale(scale);
+        mpFTest->SetTimeRatio(scale);
         break;
     }
 
@@ -218,32 +218,32 @@ void RPBoxLayoutManager::SendJudge(const RPBoxLayoutArg& rArg) {
     }
 
     case RPBoxLayoutArg::EJudgeCommand_Lamp00: {
-        mpJudge->StopLamp(3, 3);
+        mpJudge->SetLamp(3, 3);
         break;
     }
 
     case RPBoxLayoutArg::EJudgeCommand_Lamp01: {
-        mpJudge->StopLamp(4, 4);
+        mpJudge->SetLamp(4, 4);
         break;
     }
 
     case RPBoxLayoutArg::EJudgeCommand_Lamp02: {
-        mpJudge->StopLamp(5, 5);
+        mpJudge->SetLamp(5, 5);
         break;
     }
 
     case RPBoxLayoutArg::EJudgeCommand_Lamp10: {
-        mpJudge->StopLamp(6, 6);
+        mpJudge->SetLamp(6, 6);
         break;
     }
 
     case RPBoxLayoutArg::EJudgeCommand_Lamp11: {
-        mpJudge->StopLamp(7, 7);
+        mpJudge->SetLamp(7, 7);
         break;
     }
 
     case RPBoxLayoutArg::EJudgeCommand_Lamp12: {
-        mpJudge->StopLamp(8, 8);
+        mpJudge->SetLamp(8, 8);
         break;
     }
 
@@ -268,7 +268,7 @@ bool RPBoxLayoutManager::IsExplainActive() const {
 }
 
 void RPBoxLayoutManager::SetFTestScale(f32 scale) {
-    mpFTest->SetScale(scale);
+    mpFTest->SetTimeRatio(scale);
 }
 
 void RPBoxLayoutManager::SetGaugeTime(int frame) {

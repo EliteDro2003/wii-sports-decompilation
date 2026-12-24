@@ -42,7 +42,8 @@ extern "C" {
 extern f32 gPinSplitMinSpeed;
 // How far a pin may be from its start position and still count as standing
 extern f32 gPinStandMoveLimit;
-void RPBowSoundStartBallPin(void* pSound, int type, f32 strength, f32 pitch);
+void RPBowSoundStartBallPin(void* pSound, int isSideLane, f32 strength,
+                            f32 pitch);
 void RPBowLaneStartImpact(RPBowLane* pLane);
 void RPBowLanePlayPinHitEffect(RPBowLane* pLane, const nw4r::math::VEC3* pPos);
 }
@@ -112,8 +113,7 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin,
 
         // Find the contacts of this sphere
         RPBowLaneHit hits[HIT_MAX];
-        MESH_THICKNESS(pLaneBvhData->pLaneMesh) =
-            pData->pinMeshThickness;
+        MESH_THICKNESS(pLaneBvhData->pLaneMesh) = pData->pinMeshThickness;
         int num = RPBowKColManagerCheckLane(pLaneBvhData, hits, HIT_MAX, &pos,
                                             active, FALSE, radius);
 
@@ -291,8 +291,9 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin,
                     pPin, nw4r::math::VEC3(-limit + radius - x, 0.0f, 0.0f));
             }
             if (x > limit - radius) {
-                RPBowRigidAddMove(pPin, nw4r::math::VEC3(-(x - (limit - radius)),
-                                                         0.0f, 0.0f));
+                RPBowRigidAddMove(
+                    pPin,
+                    nw4r::math::VEC3(-(x - (limit - radius)), 0.0f, 0.0f));
             }
         }
     }
@@ -1111,8 +1112,7 @@ void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin,
  */
 void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
                             bool active) {
-    MESH_THICKNESS(pLaneBvhData->pLaneMesh) =
-        pData->ballMeshThickness;
+    MESH_THICKNESS(pLaneBvhData->pLaneMesh) = pData->ballMeshThickness;
 
     RPBowLaneHit hits[HIT_MAX];
     int num = RPBowKColManagerCheckLane(

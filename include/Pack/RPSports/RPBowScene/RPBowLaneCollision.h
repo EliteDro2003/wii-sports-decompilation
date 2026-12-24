@@ -88,7 +88,8 @@ struct RPBowPinHitState {
 
 // The thickness of the lane's collision mesh: how deep below a triangle a
 // sphere still touches it. The tests of the pins and of the ball set their own
-#define MESH_THICKNESS(pMesh) *reinterpret_cast<f32*>((pMesh)->pEntry + 0x10)
+#define MESH_THICKNESS(pMesh)                                                  \
+    (*reinterpret_cast<f32*>((pMesh)->pEntry + 0x10))
 
 // These macros work in the member functions of a lane
 #define LANE_BALL pBall
@@ -112,7 +113,8 @@ bool CheckBallLaneIntersection(f32* pPos, f32 radius);
 
 extern "C" {
 // RPBowSound.cpp: a pin hits another pin
-void RPBowSoundStartPinPin(void* pSound, int type, f32 strength, f32 pitch);
+void RPBowSoundStartPinPin(void* pSound, int isSideLane, f32 strength,
+                           f32 pitch);
 
 // RPBowRigid.cpp: pushes a body, moves it, and changes its velocity
 void RPBowRigidPush(PhysicsBody* pBody, const nw4r::math::VEC3& rPoint,
@@ -134,10 +136,10 @@ bool RPBowLaneIsMinSpeedZone(void* pLane, const nw4r::math::VEC3* pPos,
 // RPBowSound.cpp: two that play any sound, the rolling ball, the back wall, and
 // a pin that hits the lane
 void RPBowSoundStartFalloff(void* pSound, u32 id, int num, f32 strength);
-void RPBowSoundStart(void* pSound, u32 id, int type, f32 strength);
-void RPBowSoundHoldRoll(void* pSound, u32 id, int type, f32 strength);
-void RPBowSoundStartBallWall(void* pSound, int type, f32 strength);
-void RPBowSoundStartPinFloor(void* pSound, int type, f32 strength);
+void RPBowSoundStart(void* pSound, u32 id, int isSideLane, f32 strength);
+void RPBowSoundHoldRoll(void* pSound, u32 id, int isSideLane, f32 strength);
+void RPBowSoundStartBallWall(void* pSound, int isSideLane, f32 strength);
+void RPBowSoundStartPinFloor(void* pSound, int isSideLane, f32 strength);
 
 // RPBowKColManager.cpp: the contacts of a sphere with the mesh of the Power
 // Throws lane, and with the mesh of the other lanes

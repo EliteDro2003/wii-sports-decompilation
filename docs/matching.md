@@ -717,7 +717,7 @@ First check `const`: see [const and references](#const-and-references).
 ### Operands of add, subf, and and compares
 
 - **`add` operand order.** `add r5, r6, r30` (entry pointer first) needed a pointer local, `GXColor* pColors = pEntry->colors; pColors[idx] = c;`. Indexing `pEntry->colors[idx]` directly reversed the operands.
-- **An inline getter can flip the index `add` operands.** In `RPBowSequenceStandardUpdateNextPlayer`, `p->directions[GetPlayer()]` gave `add r5, r0, r5`. Moving the lookup into `static inline int GetDirection(void* p, int player)` gave the original `add r5, r5, r0`. Try this before treating index order as blocked.
+- **An inline getter can flip the index `add` operands.** In `RPBowSequenceStandardUpdateNextPlayer`, `p->ballTypes[GetPlayer()]` gave `add r5, r0, r5`. Moving the lookup into `static inline int GetBallType(void* p, int player)` gave the original `add r5, r5, r0`. Try this before treating index order as blocked.
 - `s32 index = num - 1; arr[index]` gives `add rX, num, this`. `arr[num - 1]` gives `add rX, this, num`.
 - `for (i = 0; i < 1; i++)` gives the `add rD, index, base` operand order.
 - `add r0, r0, r4` for offset plus base needs integer addition, `offset + (u32)base`. A `u32 offset` changes the `add` order in index math.

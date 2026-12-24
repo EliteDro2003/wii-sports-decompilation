@@ -72,9 +72,9 @@ public:
         EHit_Court = 1 << 2,       //!< ESurface_Court of RPTnsField
         EHit_OtherGround = 1 << 3, //!< ESurface_Ground of RPTnsField
         EHit_Target = 1 << 4,      //!< Target on the training wall
-        EHit_Pole = 1 << 5,        //!< A pole of RPTnsPole (HIT_POLE there)
+        EHit_Pole = 1 << 5,        //!< A pole of RPTnsPole
         EHit_Other = 1 << 6,       //!< ESurface_Wall of RPTnsField, or net post
-        EHit_Goal = 1 << 7,        //!< Between the poles (HIT_GOAL there)
+        EHit_Goal = 1 << 7,        //!< Between the poles
 
         EHit_Ground = EHit_Court | EHit_OtherGround,
         //! These take away the rotation of the ball

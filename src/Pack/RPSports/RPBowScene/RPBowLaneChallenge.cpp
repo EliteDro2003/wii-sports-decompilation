@@ -131,8 +131,7 @@ static inline nw4r::math::VEC3 ScaleVec(const nw4r::math::VEC3* pVec,
 void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
                                      ThrowContext* pThrow, bool active) {
     // Find the contacts with the lane
-    MESH_THICKNESS(pLaneBvhData->pLaneMesh) =
-        pData->ballMeshThickness;
+    MESH_THICKNESS(pLaneBvhData->pLaneMesh) = pData->ballMeshThickness;
 
     RPBowLaneHit hits[HIT_MAX];
     int num = RPBowKColManagerCheckLane(pLaneBvhData, hits, HIT_MAX,

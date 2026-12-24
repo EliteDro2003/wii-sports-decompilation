@@ -11,9 +11,9 @@
 /**
  * @brief The arrow and the dotted line on the lane that show where the player
  * aims
- * @details RPBowObjManager owns it and draws it. The game modes set the aim
- * every frame with SetGuideAim from RPBowSequenceCommon.h. The arrow lies at
- * the start of the line, and its model shows whether the D-pad moves or turns
+ * @details RPBowObjManager owns it and draws it. In a throw, the game modes set
+ * the aim every frame with SetGuideAim from RPBowSequenceCommon.h. The arrow lies
+ * at the start of the line, and its model shows whether the D-pad moves or turns
  * the player.
  */
 class RPBowThrowLine : public RPBowSceneObject {

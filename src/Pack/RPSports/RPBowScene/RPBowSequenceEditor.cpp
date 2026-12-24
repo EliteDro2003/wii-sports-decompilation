@@ -12,20 +12,12 @@
 
 #include <egg/gfxe/eggFrustum.h>
 
-// Tuning data whose float at 0x14 sets the alley bumper position
-extern "C" BowlingPhysicsData lbl_804BCE80;
+// Power Throws tuning data
+extern "C" BowlingPhysicsData gBowlingPhysicsDataNagitaoshi;
 
 extern "C" void RPBowLaneNagitaoshiUpdate(RPBowLane* pLane);
 
 namespace {
-
-// The lane data holder's virtual at 0x10
-class RPBowLaneDataView {
-public:
-    virtual ~RPBowLaneDataView();  // at 0x8
-    virtual void VF_0x0C();        // at 0xC
-    virtual void VF_0x10(int arg); // at 0x10
-};
 
 // Fills a matrix from twelve values (arguments are evaluated last to first)
 inline void SetPinMtx(nw4r::math::MTX34& m, f32 _00, f32 _01, f32 _02, f32 _03,
@@ -50,45 +42,46 @@ inline void SetPinMtx(nw4r::math::MTX34& m, f32 _00, f32 _01, f32 _02, f32 _03,
 RPBowSequenceEditor::~RPBowSequenceEditor() {}
 
 /**
- * @brief Stores the scene's subsystems
+ * @brief Gives the editor the parts of the scene
  */
-void RPBowSequenceEditor::fn_8034C8D4(RPBowObjManager* objectManager,
-                                     RPBowCameraData* camController,
-                                     RPBowCamera* cameraTransform,
-                                     CameraProjection* cameraProjection,
-                                     RPBowPlayer* laneData,
-                                     RPBowLane* laneContext) {
-    this->objectManager = objectManager;
-    this->cameraController = camController;
-    this->cameraTransform = cameraTransform;
-    this->cameraProjection = cameraProjection;
-    this->laneData = laneData;
-    this->laneContext = laneContext;
-    this->frame = 1;
+void RPBowSequenceEditor::Init(RPBowObjManager* pObjMgr,
+                               RPBowCameraData* pCameraData,
+                               RPBowCamera* pCamera,
+                               CameraProjection* pProjection,
+                               RPBowPlayer* pPlayer, RPBowLane* pLane) {
+    this->pObjMgr = pObjMgr;
+    this->pCameraData = pCameraData;
+    this->pCamera = pCamera;
+    this->pProjection = pProjection;
+    this->pPlayer = pPlayer;
+    this->pLane = pLane;
+    this->rackSize = 1;
 }
 
 /**
- * @brief Sets up a new rack of pins
+ * @brief Sets up the player and the pins of a Power Throws stage
+ * @details The lane gets one row more than the pin status counts, and all of
+ * its pins stand. Update draws only the pins that rackSize asks for.
  *
- * @param frame Rack size index: the rack has frame + 3 rows
+ * @param stage Stage from 0 to 9. Other values mean the last one
  */
-void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
-                                    bool) {
-    if (frame < 0) {
-        frame = 9;
+void RPBowSequenceEditor::StartGame(int, u8, u8* pIsRightHanded, u8, int stage,
+                                    int, bool) {
+    if (stage < 0) {
+        stage = 9;
     }
-    if (frame >= 10) {
-        frame = 9;
+    if (stage >= 10) {
+        stage = 9;
     }
 
-    laneData->ResetThrow(0, 1);
-    objectManager->setPlayerHand(0, *param3);
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(laneData) + 0x8) = 0;
+    pPlayer->ResetThrow(0, 1);
+    pObjMgr->setPlayerHand(0, *pIsRightHanded);
+    pPlayer->mCurrentPlayer = 0;
 
     PinStatus status;
 
     int pinCount = 0;
-    for (int row = 1; row <= frame + 3; row++) {
+    for (int row = 1; row <= stage + 3; row++) {
         pinCount += row;
     }
 
@@ -98,15 +91,15 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
     status.pinBits[1] = -1;
     status.pinBits[0] = -1;
 
-    static_cast<RPBowLaneNagitaoshi*>(laneContext)->lastRow = frame + 3;
-    laneContext->SetPins(&status);
-    laneContext->ResetPinSetter(0);
-    objectManager->setPowerThrows(1);
+    static_cast<RPBowLaneNagitaoshi*>(pLane)->lastRow = stage + 3;
+    pLane->SetPins(&status);
+    pLane->ResetPinSetter(0);
+    pObjMgr->setPowerThrows(1);
 }
 
 void RPBowSequenceEditor::EndGame() {}
 
-// Whether pin i is standing; pins past the lane's count never are
+// Tests whether pin i is in use. Pins past the count of the lane never are
 static inline bool IsPinActive(RPBowLane* pLane, int i) {
     if (i >= pLane->pinCount) {
         return false;
@@ -114,7 +107,7 @@ static inline bool IsPinActive(RPBowLane* pLane, int i) {
     return pLane->pPinManager->pPinBodies[i]->isActive;
 }
 
-// Fills pOut with pin i's pose, or the identity if the pin does not exist
+// Gets a pin's pose in pOut, or the identity if the pin does not exist
 static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int i,
                                           nw4r::math::MTX34* pOut) {
     if (i >= pLane->pinCount) {
@@ -132,74 +125,81 @@ static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int i,
 }
 
 /**
- * @brief Per-frame update: moves the camera along its animation, sets the
- * alley mode from the rack size, and places the Power Throws pins
+ * @brief Moves the camera along its animation, and draws the alley or the pins
+ *
+ * @return Whether the editor has ended, which it never does
  */
 BOOL RPBowSequenceEditor::Update() {
     nw4r::math::MTX34 mtx;
 
-    laneData->mThrow.mStartZ = gBowlingPhysicsData.playerZ;
+    pPlayer->mThrow.mStartZ = gBowlingPhysicsData.playerZ;
 
-    cameraController->updateCameraAnimation();
+    pCameraData->updateCameraAnimation();
 
-    CameraState& rState = cameraController->state;
-    cameraTransform->SetCameraType(static_cast<RPGrpCamera::ECameraType>(rState.projType));
-    cameraTransform->SetPosition(rState.pos);
-    cameraTransform->SetTarget(rState.target);
-    cameraTransform->SetUp(rState.up);
-    reinterpret_cast<EGG::Frustum*>(cameraProjection)->SetFovy(rState.fov);
-    cameraTransform->CalcMatrix();
+    CameraState& rState = pCameraData->state;
+    pCamera->SetCameraType(
+        static_cast<RPGrpCamera::ECameraType>(rState.projType));
+    pCamera->SetPosition(rState.pos);
+    pCamera->SetTarget(rState.target);
+    pCamera->SetUp(rState.up);
+    reinterpret_cast<EGG::Frustum*>(pProjection)->SetFovy(rState.fov);
+    pCamera->CalcMatrix();
 
-    objectManager->renderEntities(cameraProjection, cameraTransform);
+    pObjMgr->renderEntities(pProjection, pCamera);
 
     int pinTotal = 0;
-    if (frame != 0) {
-        for (int row = 1; row <= frame + 3; row++) {
+    if (rackSize != 0) {
+        for (int row = 1; row <= rackSize + 3; row++) {
             pinTotal += row;
         }
     }
 
     if (pinTotal == 0) {
-        objectManager->entities.pField->mSceneFlags = 5;
+        pObjMgr->entities.pField->mSceneFlags =
+            RPBowField::ESceneFlag_Lanes | RPBowField::ESceneFlag_StaticPins;
     } else {
-        RPBowField* pAlley = objectManager->entities.pField;
-        pAlley->mSceneFlags = 2;
-        pAlley->mBumperPosition = 0.5f * lbl_804BCE80.laneWidth;
+        RPBowField* pAlley = pObjMgr->entities.pField;
+        pAlley->mSceneFlags = RPBowField::ESceneFlag_PowerThrows;
+        pAlley->mBumperPosition =
+            0.5f * gBowlingPhysicsDataNagitaoshi.laneWidth;
     }
 
-    RPBowLaneNagitaoshiUpdate(laneContext);
+    RPBowLaneNagitaoshiUpdate(pLane);
 
     RPBowPinModelNagitaoshi* pPins =
-        static_cast<RPBowPinModelNagitaoshi*>(
-            objectManager->entities.pPins91);
+        static_cast<RPBowPinModelNagitaoshi*>(pObjMgr->entities.pPins91);
 
     int count = 0;
     for (int i = 0; i < 91; i++) {
-        if (IsPinActive(laneContext, i) && i < pinTotal) {
-            const nw4r::math::MTX34* pMtx = GetPinMtx(laneContext, i, &mtx);
-            pPins->transformMatrix(count, pMtx, laneContext->GetPinCenterHeight());
+        if (IsPinActive(pLane, i) && i < pinTotal) {
+            const nw4r::math::MTX34* pMtx = GetPinMtx(pLane, i, &mtx);
+            pPins->transformMatrix(count, pMtx, pLane->GetPinCenterHeight());
             count++;
         }
     }
 
     pPins->clearMatrices(count);
-    reinterpret_cast<RPBowLaneDataView*>(laneData)->VF_0x10(0);
+    pPlayer->Draw(NULL);
     return 0;
 }
 
 /**
- * @brief Runs debug actions for the scene
+ * @brief Does the work of one drawing pass (see IRPBowSequence::UserDraw)
+ *
+ * @param state View that is drawn: 1 for the scene, 3 for the values of the
+ * camera
+ * @param action Drawing pass, an RPGrpRenderer::RenderPassState
  */
-void RPBowSequenceEditor::DebugAction(u32 state, int p3) {
-    if (p3 == 2) {
-        objectManager->updateVisibility(state, 1.0f);
+void RPBowSequenceEditor::UserDraw(u32 view, int pass) {
+    if (pass == RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
+        pObjMgr->updateVisibility(view, 1.0f);
     }
 
-    if (state == 1 && p3 == 3) {
-        objectManager->updateAllEntities();
+    if (view == 1 && pass == RPGrpRenderer::RENDERPASS_DRAW) {
+        pObjMgr->updateAllEntities();
     }
 
-    if (state == 3 && p3 == 3) {
-        cameraController->debugPrintCameraInfo();
+    if (view == 3 && pass == RPGrpRenderer::RENDERPASS_DRAW) {
+        pCameraData->debugPrintCameraInfo();
     }
 }

@@ -15,53 +15,34 @@ class RPBowPlayer;
 //! @addtogroup rp_bow
 //! @{
 
-struct UnkBowlingObj1 {
-    // total size: 0x29DC
-    u8 pad_0x0[0x4];                // offset 0x0, size 0x4
-    u32* unk_0x4;                   // offset 0x4, size 0x4
-    nw4r::math::VEC3* vecArray1;    // offset 0x8, size 0x4
-    u8 pad_0xC[0x8];                // offset 0xC, size 0x8
-    u32 someIndex;                  // offset 0x14, size 0x4
-    u8 pad_0x18[0x1FFC];            // offset 0x18, size 0x1FFC
-    u32 i_2014;                     // offset 0x2014, size 0x4
-    u8 pad_0x2018[0x68];            // offset 0x2018, size 0x68
-    f32 f_2080;                     // offset 0x2080, size 0x4
-    f32 f_2084;                     // offset 0x2084, size 0x4
-    s32 i_2088;                     // offset 0x2088, size 0x4
-    f32 f_208C;                     // offset 0x208C, size 0x4
-    f32 f_2090;                     // offset 0x2090, size 0x4
-    u8 pad_0x2094[0xC];             // offset 0x2094, size 0xC
-    f32 f_20A0;                     // offset 0x20A0, size 0x4
-    f32 f_20A4;                     // offset 0x20A4, size 0x4
-    u8 pad_0x20A8[0x34];            // offset 0x20A8, size 0x34
-    int field_0x20DC;               // offset 0x20DC, size 0x4
-    int field_0x20E0;               // offset 0x20E0, size 0x4
-    u8 pad_0x20E4[0x868];           // offset 0x20E4, size 0x868
-    s32 i_294C;                     // offset 0x294C, size 0x4
-    u8 pad_0x2950[0x4];             // offset 0x2950, size 0x4
-    nw4r::math::VEC3 vec_2954[11];  // offset 0x2954, size 0x84
-    u8 flag_0x29D8;                 // offset 0x29D8, size 0x1
-    u8 pad29DC[0x3];                // offset 0x29D9, size 0x3
-};
-
+/**
+ * @brief Plays the camera animations of the bowling scene, to check them
+ * @details RPBowScene owns it. Only the debug menu starts it. It moves the
+ * camera along the animation that RPBowCameraData plays, over the pins of Power
+ * Throws, or over the alley if rackSize is 0. It never ends.
+ */
 class RPBowSequenceEditor : public IRPBowSequence, public IRPSysHostIOSocket {
 public:
     virtual ~RPBowSequenceEditor();
 
-    RPBowObjManager* objectManager;     // offset 0x8, size 0x4
-    RPBowCameraData* cameraController;  // offset 0xC, size 0x4
-    CameraProjection* cameraProjection; // offset 0x10, size 0x4
-    RPBowCamera* cameraTransform;       // offset 0x14, size 0x4
-    RPBowPlayer* laneData;              // offset 0x18, size 0x4
-    RPBowLane* laneContext;             // offset 0x1C, size 0x4
-    int frame;                          // offset 0x20, size 0x4
+    RPBowObjManager* pObjMgr;      // offset 0x8, size 0x4
+    RPBowCameraData* pCameraData;  // offset 0xC, size 0x4
+    CameraProjection* pProjection; // offset 0x10, size 0x4
+    RPBowCamera* pCamera;          // offset 0x14, size 0x4
+    RPBowPlayer* pPlayer;          // offset 0x18, size 0x4
+    RPBowLane* pLane;              // offset 0x1C, the lane of Power Throws
+    //! Rows of pins to draw, less 3. With 0 the alley shows instead. Only Init
+    //! sets it, to 1
+    int rackSize; // offset 0x20, size 0x4
 
-    void fn_8034C8D4(RPBowObjManager* objectManager, RPBowCameraData* camController, RPBowCamera* cameraTransform, CameraProjection* cameraProjection, RPBowPlayer* laneData, RPBowLane* laneContext);
-    virtual void StartGame(int playerNum, u8 debugStop, u8* pPositions,
+    void Init(RPBowObjManager* pObjMgr, RPBowCameraData* pCameraData,
+              RPBowCamera* pCamera, CameraProjection* pProjection,
+              RPBowPlayer* pPlayer, RPBowLane* pLane);
+    virtual void StartGame(int playerNum, u8 debugStop, u8* pIsRightHanded,
                            u8 allStrike, int stage, int limit,
                            bool training);
     virtual BOOL Update();
-    virtual void DebugAction(u32 state, int action);
+    virtual void UserDraw(u32 view, int pass);
     virtual void EndGame();
 };
 

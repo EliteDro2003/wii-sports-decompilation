@@ -5,16 +5,24 @@
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
 
+//! Frames in EState_Wait before the next dodge, see RPBoxAvoid::Calc
+static const f32 WAIT_FRAME = 30.0f;
+//! Radius of the collider that the head has to leave
+static const f32 WATCH_RADIUS = 2.0f;
+//! Radius of the collider that dodged punches touch
+static const f32 DODGED_RADIUS = 4.0f;
+
 /**
  * @brief Collider where the head was
+ * @details RPBoxBoxer tests it, it does nothing on a hit.
  */
 class RPBoxAvoidCollider : public RPUtlCollider {
 public:
     RPBoxAvoidCollider(RPBoxAvoid* pAvoid) : mpAvoid(pAvoid) {
         RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-        pInfo->kind = 0;
+        pInfo->kind = RPBoxColliderInfo::EKind_Arm;
         pInfo->no = 255;
-        pInfo->side = 7;
+        pInfo->side = 7; // ESidePart_Avoid of RPBoxBoxer
         pInfo->part = 0;
         pInfo->pOwner = mpAvoid;
         mpUserData = pInfo;
@@ -29,23 +37,36 @@ private:
 };
 
 void RPBoxAvoidCollider::OnHit(RPUtlCollider* /* pOther */,
-                               const RPUtlColliderHit* /* pHit */, f32 /* step */) {}
+                               const RPUtlColliderHit* /* pHit */,
+                               f32 /* step */) {}
 
+/**
+ * @brief Follows a punch of the other boxer and moves the collider
+ * @details Runs in every simulation step, but adds a whole frame each time. So
+ * WAIT_FRAME is over after about 4 frames of the game.
+ *
+ * @param pHeadPos Position of the head, in world space
+ * @param pMtx Matrix of the boxer
+ * @param pInvMtx Inverse of that matrix
+ * @param avoid Whether the other boxer punches
+ */
 void RPBoxAvoid::Calc(const nw4r::math::VEC3* pHeadPos,
                       const nw4r::math::MTX34* pMtx,
                       const nw4r::math::MTX34* pInvMtx, BOOL avoid) {
     if (!mEnable || !RPBoxScene::GetInstance()->GetDirector()->IsFlag(
                         RPBoxDirector::EFlag_Dodge)) {
-        mStateMgr.Reset(EState_Follow);
+        mStateMgr.Reset(EState_Off);
         return;
     }
 
+    // Without a punch, EState_Wait also replaces the change to EState_Mark.
+    // EState_Watch goes on until the head has moved
     if (avoid) {
-        if (mStateMgr.GetState() == EState_Stay) {
-            mStateMgr.ChangeState(EState_Avoid);
+        if (mStateMgr.GetState() == EState_Mark) {
+            mStateMgr.ChangeState(EState_Watch);
         }
     } else {
-        if (mStateMgr.GetState() != EState_Avoid) {
+        if (mStateMgr.GetState() != EState_Watch) {
             mStateMgr.ChangeState(EState_Wait);
         }
     }
@@ -54,29 +75,29 @@ void RPBoxAvoid::Calc(const nw4r::math::VEC3* pHeadPos,
 
     f32 frame = mStateMgr.GetFrame();
     switch (mStateMgr.GetState()) {
-    case EState_Follow: {
+    case EState_Off: {
         break;
     }
 
     case EState_Wait: {
-        if (frame >= 30.0f) {
-            mStateMgr.ChangeState(EState_Stay);
+        if (frame >= WAIT_FRAME) {
+            mStateMgr.ChangeState(EState_Mark);
         }
         break;
     }
 
-    case EState_Stay: {
+    case EState_Mark: {
         PSMTXMultVec(*pInvMtx, *pHeadPos, mPos);
         break;
     }
 
-    case EState_Avoid: {
-        mpCollider->SetRadius(2.0f);
+    case EState_Watch: {
+        mpCollider->SetRadius(WATCH_RADIUS);
         break;
     }
 
-    case EState_3: {
-        mpCollider->SetRadius(4.0f);
+    case EState_Dodged: {
+        mpCollider->SetRadius(DODGED_RADIUS);
         break;
     }
     }
@@ -87,7 +108,7 @@ void RPBoxAvoid::Calc(const nw4r::math::VEC3* pHeadPos,
 }
 
 void RPBoxAvoid::Reset() {
-    mStateMgr.Reset(EState_Follow);
+    mStateMgr.Reset(EState_Off);
     mEnable = false;
 }
 

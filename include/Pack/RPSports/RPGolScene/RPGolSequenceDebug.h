@@ -12,12 +12,16 @@
 // guesses.
 
 /**
- * @brief Sequence of the test mode, which repeats one shot
+ * @brief Sequence of the test mode, which has no end
+ *
+ * RPGolSequenceManager uses it when the menu selection is unknown. The current
+ * player plays one shot after the other. Between them, the phases write the
+ * distances into a text buffer of RPGolString, but nothing shows it.
  */
 class RPGolSequenceDebug : public RPGolDebugObject {
 public:
     /**
-     * @brief Shows the name of the course
+     * @brief Sets up the first shot and writes the name of the course
      */
     class Start : public RPGolPhaseBase {
     public:
@@ -33,7 +37,7 @@ public:
     };
 
     /**
-     * @brief Shows the length of a shot into the cup
+     * @brief Writes the length of a shot into the cup
      */
     class CupIn : public RPGolPhaseBase {
     public:
@@ -41,7 +45,7 @@ public:
     };
 
     /**
-     * @brief Shows the length of the shot, then the rest to the cup
+     * @brief Writes the length of the shot, then the distance to the pin
      */
     class Distance : public RPGolPhaseBase {
     public:
@@ -49,14 +53,13 @@ public:
     };
 
     /**
-     * @brief Stops the ball and repeats the shot
+     * @brief Stops a ball that left the course and sets up the next shot
      */
     class Retry : public RPGolPhaseBase {
     public:
         virtual void Calc() override; // at 0xC
     };
 
-public:
 public:
     Start mStart;       // at 0x4
     Shot mShot;         // at 0x18

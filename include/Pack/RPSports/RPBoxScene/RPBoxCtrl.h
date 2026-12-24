@@ -52,7 +52,8 @@ public:
         EFlag_Hold = 1 << 0,
         EFlag_Trig = 1 << 1,
         EFlag_Release = 1 << 2,
-        EFlag_Straight = 1 << 5, //!< RPBoxAccAnalyzer::EPunch_1, not a swing
+        //! RPBoxAccAnalyzer::EPunch_Straight, not a swing
+        EFlag_Straight = 1 << 5,
     };
 
 public:

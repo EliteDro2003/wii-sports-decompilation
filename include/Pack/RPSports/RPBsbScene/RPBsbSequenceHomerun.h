@@ -18,15 +18,21 @@ class RPBsbSpeed2D;
 // guesses.
 
 /**
- * @brief Hitting home runs (training)
+ * @brief Hitting Home Runs (training)
+ * @details RPBsbSequenceManager creates it, also for the fitness test. The
+ * player gets ten balls from a random CPU pitcher. Each home run counts, and
+ * the more there are, the faster the next pitches are.
+ *
+ * A ball goes through the states PitchWait, Pitch, Hit, Judge and NextBall. A
+ * missed ball skips Hit.
  */
 class RPBsbSequenceHomerun : public RPBsbSequenceBase {
 public:
     typedef RPUtlSequenceState<RPBsbSequenceHomerun> HomerunState;
 
     enum EMode {
-        EMode_Short, // Three balls, not used
-        EMode_Normal // Ten balls that get harder
+        EMode_Short, // Three slow balls, not used
+        EMode_Normal // Ten balls that get faster
     };
 
 public:
@@ -66,36 +72,30 @@ private:
     int GetBallNum() const;
     int GetBallsLeft() const;
 
-    /**
-     * @brief Records how far a ball went
-     *
-     * @param rPos Landing position
-     * @param homerun Whether the distance counts for the total
-     */
     void AddDistance(const nw4r::math::VEC3& rPos, BOOL homerun);
 
 private:
     HomerunState mSetupState;     // at 0x144
     HomerunState mPitchWaitState; // at 0x164, until the pitcher lets go
-    HomerunState mPitchState;     // at 0x184, until the ball is hit or caught
-    HomerunState mHitState;       // at 0x1A4, until the ball lands
-    HomerunState mJudgeState;     // at 0x1C4
-    HomerunState mNextBallState;  // at 0x1E4
+    HomerunState mPitchState;     // at 0x184, until the ball is hit or missed
+    HomerunState mHitState;       // at 0x1A4, until the result is known
+    HomerunState mJudgeState;     // at 0x1C4, shows the result
+    HomerunState mNextBallState;  // at 0x1E4, short delay
 
-    RPBsbFeet2D* mpFeet;          // at 0x204
-    RPBsbSpeed2D* mpSpeed;        // at 0x208
-    RPBsbHomerun2D* mpHomerun2D;  // at 0x20C
-    RPBsbLytCommon* mpLytCommon;  // at 0x210
+    RPBsbFeet2D* mpFeet;           // at 0x204
+    RPBsbSpeed2D* mpSpeed;         // at 0x208
+    RPBsbHomerun2D* mpHomerun2D;   // at 0x20C, marks for the balls
+    RPBsbLytCommon* mpLytCommon;   // at 0x210
     RPBsbLytHomerun* mpLytHomerun; // at 0x214
 
-    int unk218;        // at 0x218
-    int mMode;         // at 0x21C
-    int mBallCount;    // at 0x220
-    int mHomerunCount; // at 0x224
-    int mBestFeet;     // at 0x228
-    int mTotalFeet;    // at 0x22C
-    f32 mScore;        // at 0x230, from 0 to 1000
-    f32 unk234;        // at 0x234
+    int unk218;         // at 0x218, set to 0, never read
+    int mMode;          // at 0x21C, EMode
+    int mBallCount;     // at 0x220, balls thrown so far
+    int mHomerunCount;  // at 0x224
+    int mBestDistance;  // at 0x228, in meters, without fouls, never used
+    int mTotalDistance; // at 0x22C, of the home runs, in the unit of the region
+    f32 mScore;         // at 0x230, from 0 to 1000, for the fitness test
+    f32 unk234;         // at 0x234, set to 0, never read
 };
 
 //! @}

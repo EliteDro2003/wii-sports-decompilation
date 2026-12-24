@@ -14,6 +14,10 @@ class RPUtlObject;
 
 /**
  * @brief Sports Pack Baseball scene
+ * @details RPSportsBaseScene calls the On functions. This class only connects
+ * the parts: RPBsbDrawManager has the cameras and the views, RPBsbMain has the
+ * game. These two, the RPBsbSequenceManager, the cameras and the layouts are in
+ * one list of RPUtlObject. The scene updates and draws the list.
  */
 class RPBsbScene : public RPSportsBaseScene {
 public:
@@ -32,7 +36,7 @@ public:
 
 private:
     // NOTE: The member names are guesses
-    RPUtlObject* mpRootObject; // at 0x9C
+    RPUtlObject* mpRootObject; // at 0x9C, head of the list
     RPBsbMain* mpMain;         // at 0xA0
     RPBsbFxSetter* mpFxSetter; // at 0xA4
 };

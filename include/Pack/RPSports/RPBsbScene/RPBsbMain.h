@@ -16,9 +16,12 @@ class RPBsbSequenceManager;
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
-
 /**
- * @brief Root object of the scene
+ * @brief Root of the game objects of Baseball
+ * @details RPBsbScene owns it. It creates the settings (RPBsbConfig), the
+ * camera data of the two views, the texts and the sequence manager. In its
+ * first update it puts the last two into the list of objects, and they do the
+ * rest.
  */
 class RPBsbMain : public RPUtlObject {
 public:
@@ -33,21 +36,26 @@ public:
     virtual void VF_0x24(); // at 0x24
 
 private:
-    /**
-     * @brief Fills the settings from the menu choices
-     */
     void InitConfig(RPBsbConfig* pConfig);
 
 private:
     enum { cViewNum = 2 };
 
-    int mStep;                                // at 0x14
-    RPBsbConfig* mpConfig;                    // at 0x18
-    void* unk1C;                              // at 0x1C
-    RPBsbCameraData* mpCameraData[cViewNum];  // at 0x20
-    RPBsbGameText2D* mpGameText;              // at 0x28
-    RPBsbSequenceManager* mpSequenceManager;  // at 0x2C
-    RPUtlObject* unk30;                       // at 0x30
+    /**
+     * @brief Values of mStep
+     */
+    enum EStep {
+        EStep_Insert, //!< Puts the other objects into the list
+        EStep_Run,
+    };
+
+    int mStep;                               // at 0x14, EStep
+    RPBsbConfig* mpConfig;                   // at 0x18
+    void* unk1C;                             // at 0x1C, NULL and never read
+    RPBsbCameraData* mpCameraData[cViewNum]; // at 0x20
+    RPBsbGameText2D* mpGameText;             // at 0x28
+    RPBsbSequenceManager* mpSequenceManager; // at 0x2C
+    RPUtlObject* unk30;                      // at 0x30, NULL, never created
 };
 
 //! @}

@@ -189,9 +189,9 @@ public:
     RPBowSoundObject();
     virtual ~RPBowSoundObject();
 
-    int word84; // at 0x84
-    int word88; // at 0x88
-    int word8C; // at 0x8C
+    int stepCount;      // at 0x84
+    BOOL isOddStepAlt;  // at 0x88
+    BOOL isEvenStepAlt; // at 0x8C
 };
 
 // Sets up a pin at its start position (in RPBowPin.cpp)
@@ -728,9 +728,9 @@ inline RPBowSoundObject::RPBowSoundObject()
                       0x6B8),
                   0)),
           0xF) {
-    word84 = 0;
-    word88 = 0;
-    word8C = 0;
+    stepCount = 0;
+    isOddStepAlt = FALSE;
+    isEvenStepAlt = FALSE;
     gBowSoundLastPinStrength = 0.0f;
     gBowSoundIsMuted = 0;
 }
