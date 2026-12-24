@@ -703,7 +703,7 @@ BOOL RPBowSequenceStandard::Update() {
     RPBowMainSceneC* pScene = reinterpret_cast<RPBowMainSceneC*>(this);
     pScene->pHolder->field_0x44 = gBowlingPhysicsData.field_1C;
     pScene->pOwner->field_0x4E8 = gBowlingPhysicsData.field_1C;
-    pScene->pLanes->setLaneUnknownState(
+    pScene->pLanes->setRemoteFlag(
         RPBowRemoteGetChannelFlag(pScene->pController));
     pScene->pFlags->field_0x7C = RPBowRemoteGetChannelFlag(pScene->pController);
     BOOL active = FALSE;
@@ -808,7 +808,7 @@ BOOL RPBowSequenceStandard::Update() {
     }
 
     pScene->pContext->updateNpcs();
-    pScene->pLanes->updateBallsPhysics();
+    pScene->pLanes->updateLanes();
     pScene->pLanes->updateBallsMdl(pScene->pObjMgr);
     pScene->pCamTransform->ctSub.playerPos =
         fn_8031FCB4((const RPBowAimCircle*)pScene->pHolder);
@@ -842,7 +842,7 @@ BOOL RPBowSequenceStandard::Update() {
 
     RPBowBallModel* pBall = pScene->pObjMgr->entities.balls[0];
     pBall->alpha = pScene->pCamTransform->GetBallAlpha();
-    pScene->pLanes->updateLaneItems(pScene->pCamTransform,
+    pScene->pLanes->updatePinModels(pScene->pCamTransform,
                                     pScene->pCamTransform->projection,
                                     pScene->pObjMgr,
                                     IsPlayerCamera(pScene->pCamTransform));
@@ -864,7 +864,7 @@ void RPBowSequenceStandard::DebugAction(u32 state, int action) {
 
     if (state == 1 && action == 6) {
         pScene->pObjMgr->updateAllEntities();
-        pScene->pLanes->tickNpcLanes();
+        pScene->pLanes->debugDrawLanes();
         if (pScene->mode == 2) {
             fn_80320EF8(pScene->pLaneData);
         }
@@ -1620,7 +1620,7 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
         pInput = pScene->pInput;
         pInput->field_0x27 = false;
         pInput->pressed = false;
-        pScene->pLanes->field_0x21 = 0;
+        pScene->pLanes->isPlayerLaneStopped = 0;
     }
 }
 

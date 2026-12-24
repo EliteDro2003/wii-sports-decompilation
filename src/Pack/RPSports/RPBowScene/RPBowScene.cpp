@@ -444,7 +444,7 @@ void RPBowScene::OnConfigure() {
 
     if (!isTraining) {
         mpLaneManager = new RPBowLaneManager();
-        mpLaneManager->initializeLaneContexts(mpObjManager);
+        mpLaneManager->createLanes(mpObjManager);
     } else {
         mpLaneNagitaoshi = new RPBowLaneNagitaoshi();
         fn_8033AC68(mpLaneNagitaoshi, mpObjManager->entities.setters[0]);
@@ -547,7 +547,7 @@ void RPBowScene::OnLoadResource() {
     void* pField91Col =
         fn_80320D9C(RPBowResourceManager::sInstance, "bwg_field_91_col.kcl");
     if (mpLaneManager != NULL) {
-        mpLaneManager->setupBallManagerLaneObjects(pFieldCol, pField91Col);
+        mpLaneManager->loadCollision(pFieldCol, pField91Col);
     }
     if (mpLaneNagitaoshi != NULL) {
         fn_803295D0(mpLaneNagitaoshi->pLaneBvhData, pFieldCol, pField91Col);
@@ -682,7 +682,7 @@ void RPBowScene::ResetParts() {
 
     if (mpLaneManager != NULL) {
         mpLaneManager->resetLanePinsAndAnimations();
-        mpLaneManager->initializeBallManagerLanes();
+        mpLaneManager->resetLanes();
     }
 
     mpCameraData->resetCameraController();
