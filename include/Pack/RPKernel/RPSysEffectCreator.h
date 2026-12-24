@@ -12,94 +12,47 @@
 //! @{
 
 /**
- * @brief Effect creator
+ * @brief Owns a pair of effect files and creates, calculates and draws the
+ * effects of its type
+ *
+ * RPSysEffectMgr has one for each creator type (ECreatorType). An effect
+ * belongs to a group, whose ID holds the draw scene ID (bits 0-3), the draw
+ * group (bits 4-6) and the creator type (from bit 7).
+ *
+ * A creator can also have a second effect system for slow motion, which only
+ * Boxing uses. Effects with cUserDataFlag_Slow run in it. It calculates a step
+ * only every few frames. In each frame, its effects are drawn between their
+ * last two steps, so their movement stays smooth.
  */
 class RPSysEffectCreator : public EGG::Disposer {
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param type Effect creator type
-     */
     explicit RPSysEffectCreator(u32 type);
-
-    /**
-     * @brief Destructor
-     */
     virtual ~RPSysEffectCreator(); // at 0x8
 
-    /**
-     * @brief Attaches new effect resource files
-     *
-     * @param pEffectProject Binary effect data project (.BREFF)
-     * @param pTextureProject Binary effect texture project (.BREFT)
-     */
     void setEffectResource(void* pEffectProject, void* pTextureProject);
-
-    /**
-     * @brief Releases the attached effect resource files
-     */
     void resetEffectResource();
 
-    /**
-     * @brief Creates the effect system for slow-motion effects
-     */
     void createSlowSystem();
-
-    /**
-     * @brief Sets the frame rate of the slow-motion system
-     *
-     * @param rate Frame rate (0, 1)
-     */
     void setFrameRate(f32 rate);
-
-    /**
-     * @brief Tests whether the slow-motion effect system exists
-     */
     bool isSlowSystem() const;
-
-    /**
-     * @brief Tests whether effects are currently updating in slow motion
-     */
     bool isSlowEffect() const;
 
-    /**
-     * @brief Kills all effects owned by this creator
-     */
     void stopAllEffect();
-
-    /**
-     * @brief Creates an instance of the specified effect
-     *
-     * @param pName Effect name
-     * @param drawSceneID Effect draw scene ID
-     */
     nw4r::ef::Effect* createEffect(const char* pName, u32 drawSceneID);
 
-    /**
-     * @brief Updates all effects owned by this creator
-     */
     void update();
-
-    /**
-     * @brief Draws the specified set of effects
-     *
-     * @param drawInfo Graphics configuration
-     * @param drawSceneID Effect draw scene ID
-     * @param drawGroup Effect draw group
-     */
     void draw(const nw4r::ef::DrawInfo& drawInfo, u32 drawSceneID,
               u32 drawGroup);
 
     /**
-     * @brief Tests whether this creator has resource files attached
+     * @brief Tests whether the creator has its effect files
      */
     bool isActive() const {
         return mpEffectProject != NULL && mpTextureProject != NULL;
     }
 
     /**
-     * @brief Accesses the attached effect texture project
+     * @brief Gets the file with the effect textures (or NULL)
      */
     nw4r::ef::TextureProject* getTextureProject() const {
         return mpTextureProject;
@@ -107,7 +60,7 @@ public:
 
 private:
     /**
-     * @brief Slow-motion parameter buffer index
+     * @brief Buffers for the last two steps of the slow-motion system
      */
     enum ESlowBuffer {
         cSlowBuffer_1, //!< First of the two alternating buffers
@@ -126,7 +79,7 @@ private:
     static const u16 cSlowParticleMax = 500;
 
 private:
-    //! Group ID prefix inherited by child effects
+    //! Creator type part of the group IDs
     u32 mCreatorGroupID; // at 0x10
 
     //! Effect data project (.BREFF)
@@ -134,24 +87,25 @@ private:
     //! Effect texture project (.BREFT)
     nw4r::ef::TextureProject* mpTextureProject; // at 0x18
 
-    //! Parameter save buffer where slow system data will be saved
+    //! Buffer of the newer step (ESlowBuffer). The other has the older one.
     u32 mSlowBuffer; // at 0x1C
-    //! Whether slow-motion effects are about to be processed
+    //! Whether the slow-motion system calculates a step in the next update
     BOOL mIsSlowEffect; // at 0x20
 
-    //! Current frame processing position
+    //! Position between the older step (0) and the newer one (1)
     f32 mFrame; // at 0x24
-    //! Frame processing rate
+    //! Steps of the slow-motion system per update, between 0 and 1
     f32 mFrameRate; // at 0x28
 
-    //! Effect system for slow-motion effects
+    //! Effect system for slow-motion effects (NULL: none)
     nw4r::ef::EffectSystem* mpSlowEffectSystem; // at 0x2C
-    //! Effect memory manager
+    //! Memory of the slow-motion system
     RPSysEffectMemoryManager* mpSlowMemoryManager; // at 0x30
 
-    //! Emitter parameters for slow-motion effects
+    //! Emitter parameters of the last two steps, by the emitter's object index
     nw4r::ef::EmitterParameter* mpSlowEmitter[cSlowBuffer_Max]; // at 0x34
-    //! Particle parameter for slow-motion effects
+    //! Particle parameters of the last two steps, by the particle's object
+    //! index
     nw4r::ef::ParticleParameter* mpSlowParticle[cSlowBuffer_Max]; // at 0x3C
 };
 

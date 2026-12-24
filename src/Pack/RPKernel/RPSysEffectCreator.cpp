@@ -8,12 +8,13 @@
 
 #include <cstring>
 
+//! Distance of the frame rate from 0 and 1, which it must not reach
 #define MY_EPSILON 0.0001f
 
 /**
  * @brief Constructor
  *
- * @param type Effect creator type
+ * @param type Creator type (RPSysEffectMgr::ECreatorType)
  */
 RPSysEffectCreator::RPSysEffectCreator(u32 type) {
     RP_ASSERT(type < RPSysEffectMgr::cCreatorType_Max);
@@ -47,10 +48,10 @@ RPSysEffectCreator::~RPSysEffectCreator() {
 }
 
 /**
- * @brief Attaches new effect resource files
+ * @brief Registers the effect files, unless the creator already has some
  *
- * @param pEffectProject Binary effect data project (.BREFF)
- * @param pTextureProject Binary effect texture project (.BREFT)
+ * @param pEffectProject File with the effects (.breff)
+ * @param pTextureProject File with their textures (.breft)
  */
 void RPSysEffectCreator::setEffectResource(void* pEffectProject,
                                            void* pTextureProject) {
@@ -73,7 +74,7 @@ void RPSysEffectCreator::setEffectResource(void* pEffectProject,
 }
 
 /**
- * @brief Releases the attached effect resource files
+ * @brief Stops all effects and removes the effect files
  */
 void RPSysEffectCreator::resetEffectResource() {
     stopAllEffect();
@@ -101,7 +102,8 @@ void RPSysEffectCreator::resetEffectResource() {
 }
 
 /**
- * @brief Creates the effect system for slow-motion effects
+ * @brief Creates the effect system for slow motion, with its memory and
+ * buffers
  */
 void RPSysEffectCreator::createSlowSystem() {
     u32 workSize = RPSysEffectMemoryManager::CalcMemorySize( //
@@ -142,9 +144,9 @@ void RPSysEffectCreator::createSlowSystem() {
 }
 
 /**
- * @brief Sets the frame rate of the slow-motion system
+ * @brief Sets the speed of the slow-motion system
  *
- * @param rate Frame rate (0, 1)
+ * @param rate Steps per update, from 0 to 1. The ends are moved in a little.
  */
 void RPSysEffectCreator::setFrameRate(f32 rate) {
     RP_ASSERT(rate >= 0.0f);
@@ -160,21 +162,22 @@ void RPSysEffectCreator::setFrameRate(f32 rate) {
 }
 
 /**
- * @brief Tests whether the slow-motion effect system exists
+ * @brief Tests whether the creator has a slow-motion system
  */
 bool RPSysEffectCreator::isSlowSystem() const {
     return mpSlowEffectSystem != NULL;
 }
 
 /**
- * @brief Tests whether effects are currently updating in slow motion
+ * @brief Tests whether the slow-motion system calculates a step in the next
+ * update
  */
 bool RPSysEffectCreator::isSlowEffect() const {
     return mIsSlowEffect;
 }
 
 /**
- * @brief Kills all effects owned by this creator
+ * @brief Removes all effects of this creator and their particles
  */
 void RPSysEffectCreator::stopAllEffect() {
     nw4r::ef::EffectSystem* pSystem = nw4r::ef::EffectSystem::GetInstance();
@@ -196,10 +199,13 @@ void RPSysEffectCreator::stopAllEffect() {
 }
 
 /**
- * @brief Creates an instance of the specified effect
+ * @brief Creates an effect
+ *
+ * The user data of the effect decides its draw group, and whether it runs in
+ * the slow-motion system.
  *
  * @param pName Effect name
- * @param drawSceneID Effect draw scene ID
+ * @param drawSceneID Draw scene ID
  */
 nw4r::ef::Effect* RPSysEffectCreator::createEffect(const char* pName,
                                                    u32 drawSceneID) {
@@ -214,7 +220,7 @@ nw4r::ef::Effect* RPSysEffectCreator::createEffect(const char* pName,
     u16 flags = res.ptr()->GetEmitterDesc()->userdata[2] << 8 |
                 res.ptr()->GetEmitterDesc()->userdata[3];
 
-    // Default groupID is zero (cDrawGroup_3DCapture)
+    // cDrawGroup_3DCapture is 0, so it needs no bits
     if (flags & RPSysEffectDefine::cUserDataFlag_2D) {
         if (flags & RPSysEffectDefine::cUserDataFlag_Capture) {
             groupID |= RPSysEffectMgr::cDrawGroup_2DCapture;
@@ -238,7 +244,10 @@ nw4r::ef::Effect* RPSysEffectCreator::createEffect(const char* pName,
 }
 
 /**
- * @brief Updates all effects owned by this creator
+ * @brief Calculates all effects of this creator
+ *
+ * The values placed between two steps go into the emitters and particles
+ * themselves, so the next step starts from them.
  */
 void RPSysEffectCreator::update() {
     nw4r::ef::EffectSystem* pSystem = nw4r::ef::EffectSystem::GetInstance();
@@ -249,6 +258,8 @@ void RPSysEffectCreator::update() {
     }
 
     if (mpSlowEffectSystem != NULL) {
+        // Effects are drawn between two steps: the older one in the load
+        // buffers and the newer one in the save buffers
         const nw4r::ut::List *pListEmitter, *pListParticle;
 
         const nw4r::ef::EmitterParameter* pLoadEmitter =
@@ -267,6 +278,7 @@ void RPSysEffectCreator::update() {
         pListEmitter = &mpSlowMemoryManager->mEmitterOM->mLeasedList;
         pListParticle = &mpSlowMemoryManager->mParticleOM->mLeasedList;
 
+        // Calculate a step and save its parameters
         if (mIsSlowEffect) {
             for (int i = 0; i < RPSysEffectMgr::cDrawGroup_Max; i++) {
                 mpSlowEffectSystem->Calc(mCreatorGroupID | i, false);
@@ -283,6 +295,7 @@ void RPSysEffectCreator::update() {
             }
         }
 
+        // Place the emitters between the two steps
         RP_NW4R_LIST_FOREACH (nw4r::ef::Emitter, it, *pListEmitter) {
             const nw4r::ef::EmitterParameter* pT0 =
                 &pLoadEmitter[it->GetObjectIdx()];
@@ -290,6 +303,7 @@ void RPSysEffectCreator::update() {
             const nw4r::ef::EmitterParameter* pT1 =
                 &pSaveEmitter[it->GetObjectIdx()];
 
+            // Hide a new emitter until both buffers have a step of it
             if (it->mTick <= cSlowBuffer_Max - 1) {
                 it->mParameter.mComFlags |=
                     nw4r::ef::EmitterDesc::CMN_FLAG_DISABLE_DRAW;
@@ -302,23 +316,34 @@ void RPSysEffectCreator::update() {
                     ~nw4r::ef::EmitterDesc::CMN_FLAG_DISABLE_DRAW;
             }
 
-            // clang-format off
-            it->mParameter.mRotate.x = pT0->mRotate.x + (pT1->mRotate.x - pT0->mRotate.x) * mFrame;
-            it->mParameter.mRotate.y = pT0->mRotate.y + (pT1->mRotate.y - pT0->mRotate.y) * mFrame;
-            it->mParameter.mRotate.z = pT0->mRotate.z + (pT1->mRotate.z - pT0->mRotate.z) * mFrame;
+            it->mParameter.mRotate.x =
+                pT0->mRotate.x + (pT1->mRotate.x - pT0->mRotate.x) * mFrame;
+            it->mParameter.mRotate.y =
+                pT0->mRotate.y + (pT1->mRotate.y - pT0->mRotate.y) * mFrame;
+            it->mParameter.mRotate.z =
+                pT0->mRotate.z + (pT1->mRotate.z - pT0->mRotate.z) * mFrame;
 
-            it->mParameter.mTranslate.x = pT0->mTranslate.x + (pT1->mTranslate.x - pT0->mTranslate.x) * mFrame;
-            it->mParameter.mTranslate.y = pT0->mTranslate.y + (pT1->mTranslate.y - pT0->mTranslate.y) * mFrame;
-            it->mParameter.mTranslate.z = pT0->mTranslate.z + (pT1->mTranslate.z - pT0->mTranslate.z) * mFrame;
+            it->mParameter.mTranslate.x =
+                pT0->mTranslate.x +
+                (pT1->mTranslate.x - pT0->mTranslate.x) * mFrame;
+            it->mParameter.mTranslate.y =
+                pT0->mTranslate.y +
+                (pT1->mTranslate.y - pT0->mTranslate.y) * mFrame;
+            it->mParameter.mTranslate.z =
+                pT0->mTranslate.z +
+                (pT1->mTranslate.z - pT0->mTranslate.z) * mFrame;
 
-            it->mParameter.mScale.x = pT0->mScale.x + (pT1->mScale.x - pT0->mScale.x) * mFrame;
-            it->mParameter.mScale.y = pT0->mScale.y + (pT1->mScale.y - pT0->mScale.y) * mFrame;
-            it->mParameter.mScale.z = pT0->mScale.z + (pT1->mScale.z - pT0->mScale.z) * mFrame;
-            // clang-format on
+            it->mParameter.mScale.x =
+                pT0->mScale.x + (pT1->mScale.x - pT0->mScale.x) * mFrame;
+            it->mParameter.mScale.y =
+                pT0->mScale.y + (pT1->mScale.y - pT0->mScale.y) * mFrame;
+            it->mParameter.mScale.z =
+                pT0->mScale.z + (pT1->mScale.z - pT0->mScale.z) * mFrame;
 
             it->SetMtxDirty();
         }
 
+        // Place the particles between the two steps
         RP_NW4R_LIST_FOREACH (nw4r::ef::Particle, it, *pListParticle) {
             const nw4r::ef::ParticleParameter* pT0 =
                 &pLoadParticle[it->GetObjectIdx()];
@@ -326,49 +351,92 @@ void RPSysEffectCreator::update() {
             const nw4r::ef::ParticleParameter* pT1 =
                 &pSaveParticle[it->GetObjectIdx()];
 
+            // The older buffer has no step of a new particle
             if (it->mTick <= 1) {
                 continue;
             }
 
-            // clang-format off
-            it->mParameter.mScale.x = pT0->mScale.x + (pT1->mScale.x - pT0->mScale.x) * mFrame;
-            it->mParameter.mScale.y = pT0->mScale.y + (pT1->mScale.y - pT0->mScale.y) * mFrame;
+            it->mParameter.mScale.x =
+                pT0->mScale.x + (pT1->mScale.x - pT0->mScale.x) * mFrame;
+            it->mParameter.mScale.y =
+                pT0->mScale.y + (pT1->mScale.y - pT0->mScale.y) * mFrame;
 
-            it->mParameter.mRotate.x = pT0->mRotate.x + (pT1->mRotate.x - pT0->mRotate.x) * mFrame;
-            it->mParameter.mRotate.y = pT0->mRotate.y + (pT1->mRotate.y - pT0->mRotate.y) * mFrame;
-            it->mParameter.mRotate.z = pT0->mRotate.z + (pT1->mRotate.z - pT0->mRotate.z) * mFrame;
+            it->mParameter.mRotate.x =
+                pT0->mRotate.x + (pT1->mRotate.x - pT0->mRotate.x) * mFrame;
+            it->mParameter.mRotate.y =
+                pT0->mRotate.y + (pT1->mRotate.y - pT0->mRotate.y) * mFrame;
+            it->mParameter.mRotate.z =
+                pT0->mRotate.z + (pT1->mRotate.z - pT0->mRotate.z) * mFrame;
 
             for (int i = 0; i < nw4r::ef::TEX_LAYER_MAX; i++) {
-                it->mParameter.mTextureScale[i].x = pT0->mTextureScale[i].x + (pT1->mTextureScale[i].x - pT0->mTextureScale[i].x) * mFrame;
-                it->mParameter.mTextureScale[i].y = pT0->mTextureScale[i].y + (pT1->mTextureScale[i].y - pT0->mTextureScale[i].y) * mFrame;
-            
-                it->mParameter.mTextureRotate[i] = pT0->mTextureRotate[i] + (pT1->mTextureRotate[i] - pT0->mTextureRotate[i]) * mFrame;
+                it->mParameter.mTextureScale[i].x =
+                    pT0->mTextureScale[i].x +
+                    (pT1->mTextureScale[i].x - pT0->mTextureScale[i].x) *
+                        mFrame;
+                it->mParameter.mTextureScale[i].y =
+                    pT0->mTextureScale[i].y +
+                    (pT1->mTextureScale[i].y - pT0->mTextureScale[i].y) *
+                        mFrame;
 
-                it->mParameter.mTextureTranslate[i].x = pT0->mTextureTranslate[i].x + (pT1->mTextureTranslate[i].x - pT0->mTextureTranslate[i].x) * mFrame;
-                it->mParameter.mTextureTranslate[i].y = pT0->mTextureTranslate[i].y + (pT1->mTextureTranslate[i].y - pT0->mTextureTranslate[i].y) * mFrame;
+                it->mParameter.mTextureRotate[i] =
+                    pT0->mTextureRotate[i] +
+                    (pT1->mTextureRotate[i] - pT0->mTextureRotate[i]) * mFrame;
+
+                it->mParameter.mTextureTranslate[i].x =
+                    pT0->mTextureTranslate[i].x +
+                    (pT1->mTextureTranslate[i].x -
+                     pT0->mTextureTranslate[i].x) *
+                        mFrame;
+                it->mParameter.mTextureTranslate[i].y =
+                    pT0->mTextureTranslate[i].y +
+                    (pT1->mTextureTranslate[i].y -
+                     pT0->mTextureTranslate[i].y) *
+                        mFrame;
             }
 
-            it->mParameter.mVelocity.x = pT0->mVelocity.x + (pT1->mVelocity.x - pT0->mVelocity.x) * mFrame;
-            it->mParameter.mVelocity.y = pT0->mVelocity.y + (pT1->mVelocity.y - pT0->mVelocity.y) * mFrame;
-            it->mParameter.mVelocity.z = pT0->mVelocity.z + (pT1->mVelocity.z - pT0->mVelocity.z) * mFrame;
+            it->mParameter.mVelocity.x =
+                pT0->mVelocity.x +
+                (pT1->mVelocity.x - pT0->mVelocity.x) * mFrame;
+            it->mParameter.mVelocity.y =
+                pT0->mVelocity.y +
+                (pT1->mVelocity.y - pT0->mVelocity.y) * mFrame;
+            it->mParameter.mVelocity.z =
+                pT0->mVelocity.z +
+                (pT1->mVelocity.z - pT0->mVelocity.z) * mFrame;
 
-            it->mParameter.mPosition.x = pT0->mPosition.x + (pT1->mPosition.x - pT0->mPosition.x) * mFrame;
-            it->mParameter.mPosition.y = pT0->mPosition.y + (pT1->mPosition.y - pT0->mPosition.y) * mFrame;
-            it->mParameter.mPosition.z = pT0->mPosition.z + (pT1->mPosition.z - pT0->mPosition.z) * mFrame;
+            it->mParameter.mPosition.x =
+                pT0->mPosition.x +
+                (pT1->mPosition.x - pT0->mPosition.x) * mFrame;
+            it->mParameter.mPosition.y =
+                pT0->mPosition.y +
+                (pT1->mPosition.y - pT0->mPosition.y) * mFrame;
+            it->mParameter.mPosition.z =
+                pT0->mPosition.z +
+                (pT1->mPosition.z - pT0->mPosition.z) * mFrame;
 
             for (int i = 0; i < nw4r::ef::COLOR_LAYER_MAX; i++) {
                 for (int j = 0; j < nw4r::ef::COLOR_IDX_MAX; j++) {
-                    it->mParameter.mColor[i][j].r = pT0->mColor[i][j].r + (pT1->mColor[i][j].r - pT0->mColor[i][j].r) * mFrame;
-                    it->mParameter.mColor[i][j].g = pT0->mColor[i][j].g + (pT1->mColor[i][j].g - pT0->mColor[i][j].g) * mFrame;
-                    it->mParameter.mColor[i][j].b = pT0->mColor[i][j].b + (pT1->mColor[i][j].b - pT0->mColor[i][j].b) * mFrame;
-                    it->mParameter.mColor[i][j].a = pT0->mColor[i][j].a + (pT1->mColor[i][j].a - pT0->mColor[i][j].a) * mFrame;
+                    it->mParameter.mColor[i][j].r =
+                        pT0->mColor[i][j].r +
+                        (pT1->mColor[i][j].r - pT0->mColor[i][j].r) * mFrame;
+                    it->mParameter.mColor[i][j].g =
+                        pT0->mColor[i][j].g +
+                        (pT1->mColor[i][j].g - pT0->mColor[i][j].g) * mFrame;
+                    it->mParameter.mColor[i][j].b =
+                        pT0->mColor[i][j].b +
+                        (pT1->mColor[i][j].b - pT0->mColor[i][j].b) * mFrame;
+                    it->mParameter.mColor[i][j].a =
+                        pT0->mColor[i][j].a +
+                        (pT1->mColor[i][j].a - pT0->mColor[i][j].a) * mFrame;
                 }
             }
 
-            it->mParameter.mMomentum = pT0->mMomentum + (pT1->mMomentum - pT0->mMomentum) * mFrame;
-            // clang-format on
+            it->mParameter.mMomentum =
+                pT0->mMomentum + (pT1->mMomentum - pT0->mMomentum) * mFrame;
         }
 
+        // Go on. At the newer step, the next update has to calculate another one,
+        // which replaces the older step.
         mFrame += mFrameRate;
 
         if (mFrame >= 1.0f) {
@@ -382,11 +450,11 @@ void RPSysEffectCreator::update() {
 }
 
 /**
- * @brief Draws the specified set of effects
+ * @brief Draws the effects of a draw scene and draw group
  *
- * @param drawInfo Graphics configuration
- * @param drawSceneID Effect draw scene ID
- * @param drawGroup Effect draw group
+ * @param drawInfo Camera matrix and settings for drawing
+ * @param drawSceneID Draw scene ID
+ * @param drawGroup Draw group (RPSysEffectMgr::EDrawGroup)
  */
 void RPSysEffectCreator::draw(const nw4r::ef::DrawInfo& drawInfo,
                               u32 drawSceneID, u32 drawGroup) {
