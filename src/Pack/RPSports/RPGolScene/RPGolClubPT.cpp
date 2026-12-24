@@ -79,9 +79,9 @@ f32 RPGolClubPT::CalcOverPower(f32 /* limit */, f32 /* power */,
 
 /**
  * @brief Converts the swing power to the shot power
- * @details The ground scales the swing power first. Then there are two curves,
- * which meet at LOW_SWING_POWER. In the rough and the bunker the result is at
- * most a full shot.
+ * @details The scale of the ground is 1 everywhere. There are two curves, which
+ * meet at LOW_SWING_POWER. In the rough and the bunker the result is at most a
+ * full shot.
  */
 f32 RPGolClubPT::ToShotPower(f32 power, u16 attr) {
     power *= sPowerRates[attr];

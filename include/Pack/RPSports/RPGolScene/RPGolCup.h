@@ -38,7 +38,7 @@ private:
     void UpdateGround();
 
     RPGolModel mSide; // at 0x50, inside of the cup
-    bool mIsOnGreen;  // at 0xA0, whether there is green below
+    bool mIsOnGreen;  // at 0xA0, whether the green has the hole
 };
 
 //! @}

@@ -426,6 +426,9 @@ BOOL RPGolConfig::IsSky2Field() {
     return sHoles[spInstance->mHole].fieldType == EFieldType_Sky2;
 }
 
+/**
+ * @brief Tests whether the mode is a training or a fitness test
+ */
 BOOL RPGolConfig::IsTraining() {
     return spInstance->IsOnepat() || spInstance->IsNearpin() ||
            spInstance->IsTarget();
@@ -596,7 +599,7 @@ int RPGolConfig::GetHoleNum() {
 
 /**
  * @brief Gets the first hole of the mode
- * @details The result has no value in the training.
+ * @details The result has no value in the other modes.
  */
 inline int RPGolConfig::GetFirstHole() {
     int hole;
@@ -680,8 +683,9 @@ int RPGolConfig::GetHoleIndex() {
 /**
  * @brief Tests whether the game hides its displays
  * @details These are the map, the shot information, the power gauge and the
- * controls. The grid is only there on the green. Holding button 2 while the
- * first hole of a game loads turns this on.
+ * explanation of the controls. The grid still works, but it only has a sound on
+ * the green. Holding button 2 while the first hole of a game loads turns this
+ * on.
  */
 bool RPGolConfig::IsHideInfo() {
     return sIsHideInfo;

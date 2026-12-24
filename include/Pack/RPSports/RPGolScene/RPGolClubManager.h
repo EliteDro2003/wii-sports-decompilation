@@ -24,7 +24,7 @@ class RPGolSound;
  * first club of each shot, and starts the sounds, the rumble and the effects of
  * a swing.
  *
- * It also helps the player. While the player can aim, CalcSearch simulates a
+ * It also helps the player. Until the swing starts, CalcSearch simulates a
  * shot with each of POWER_NUM powers, and finds the one that ends closest to
  * the cup. AssistPower then moves the power of a swing toward it.
  */

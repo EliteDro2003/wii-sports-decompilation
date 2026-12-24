@@ -656,13 +656,14 @@ static inline f32 GetMaxDistance() {
 /**
  * @brief Moves the simulated ball by one step
  * @details When the ball stops, its distance to the cup becomes the error of
- * the power. The error gets larger in the rough, in a bunker, after the ball is
- * lost and when it hit the flag. In the cup it is zero, unless the ball hit the
- * flag.
+ * the power. For a lost ball, the place of the next shot counts. The error gets
+ * larger in the rough, in a bunker, after the ball is lost and when it hit the
+ * flag. In the cup it is zero, unless the ball hit the flag.
  *
  * @bug When the ball falls into water and there is a place to drop it, attr
- * gets no value. The factors of the rough and the bunker then depend on a value
- * that an earlier function left in the register.
+ * gets no value. Its register still holds the loop counter of CalcSearch. So
+ * the error gets the factor of the rough in the third step of a call, that of
+ * the bunker in the fourth, and none in all others.
  *
  * @return Whether the ball stopped
  */
