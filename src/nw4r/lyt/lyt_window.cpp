@@ -476,6 +476,8 @@ void Window::DrawContent(const math::VEC2& rBase,
 // DrawFrame uses it, but DrawFrame4 needs the form without locals. Tried with
 // it: other types and orders for the locals, locals in only some places, getters
 // for the coordinate or the row, and the same locals in all four helpers.
+// No parameter order of the four "TexCoord" helpers changes anything, in this form
+// or in the 20-line one.
 void Window::DrawFrame(const math::VEC2& rBase, const Frame& rFrame,
                        const WindowFrameSize& rFrameSize, u8 alpha) {
 
