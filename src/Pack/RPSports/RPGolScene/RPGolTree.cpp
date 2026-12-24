@@ -24,7 +24,7 @@
 // NOTE: The linker keeps one copy of this function for all of golf, next to its
 // first user here. That looks like a template of a shared header. It is a plain
 // function for now, because the other units declare it by this name.
-extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max) DECOMP_DONT_INLINE;
+extern "C" f32 RPGolTreeClamp(f32 x, f32 min, f32 max) DECOMP_DONT_INLINE;
 
 RPGolTree::RPGolTree()
     : mpModel(NULL),
@@ -171,7 +171,7 @@ void RPGolTree::Create(RPGolModel::Placement* pPlacement, int unused,
     }
 }
 
-f32 fn_8029683C(f32 x, f32 min, f32 max) {
+f32 RPGolTreeClamp(f32 x, f32 min, f32 max) {
     if (x < min) {
         return min;
     }
@@ -206,8 +206,9 @@ void RPGolTree::Calc(const RPGolCameraBase* pCamera) {
     if (unk50 < 4900.0f) {
         f32 dist = nw4r::math::FSqrt(unk50);
         f32 alpha =
-            fn_8029683C(RPGolUtlInline::Map(64.0f, 255.0f, 30.0f, 70.0f, dist),
-                        64.0f, 255.0f);
+            RPGolTreeClamp(
+                RPGolUtlInline::Map(64.0f, 255.0f, 30.0f, 70.0f, dist),
+                           64.0f, 255.0f);
 
         RPGolDrawManager::GetInstance()->LimitAlpha(alpha);
         mpModel->GetModel()->SetDrawGroup(1);

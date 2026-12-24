@@ -19,7 +19,7 @@
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
 // Limits a value to a range. Defined in RPGolTree.cpp.
-extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
+extern "C" f32 RPGolTreeClamp(f32 x, f32 min, f32 max);
 
 static const char* sResourceName = "G3D/glf_pin1.brres";
 static const char* sModelName = "glf_pin1";
@@ -170,7 +170,7 @@ void RPGolPin::Calc() {
 
     UpdateFrame();
 
-    f32 depth = fn_8029683C(
+    f32 depth = RPGolTreeClamp(
         RPGolCameraManager::GetInstance()->GetCurrent()->GetDepth(*mpPos),
         GROW_DEPTH_MIN, GROW_DEPTH_MAX);
     f32 size =

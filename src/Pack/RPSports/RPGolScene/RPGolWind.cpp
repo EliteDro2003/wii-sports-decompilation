@@ -18,8 +18,8 @@
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
-// NOTE: See RPGolTree.cpp about this function
-extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
+// Limits a value to a range. Defined in RPGolTree.cpp.
+extern "C" f32 RPGolTreeClamp(f32 x, f32 min, f32 max);
 
 static const char* sResourceName = "G3D/glf_wind.brres";
 static const char* sGroundName = "glf_windGround";
@@ -105,7 +105,8 @@ void RPGolWind::Calc() {
         int pan = 8.5f * angle / (2.0f * NW4R_MATH_PI);
 
         mpSound->mRemoteFlag =
-            1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel;
+            1
+            << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel;
         mpSound->HoldWind(static_cast<s8>(mSpeed), pan & 7);
     }
 }
@@ -127,8 +128,8 @@ void RPGolWind::GetVelocity(RPGolVec3* pOut, f32 height) {
     f32 speed = RPGolUtlInline::MapBias(0.6f, 0.0f, 15.0f, 0.0f, 15.0f, mSpeed);
 
     height -= RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mBallPos.y;
-    speed *= fn_8029683C(RPGolUtlInline::Map(0.1f, 1.0f, 0.0f, 300.0f, height),
-                         0.1f, 1.0f);
+    speed *= RPGolTreeClamp(
+        RPGolUtlInline::Map(0.1f, 1.0f, 0.0f, 300.0f, height), 0.1f, 1.0f);
 
     if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsOnGreen()) {
         speed = 0.0f;

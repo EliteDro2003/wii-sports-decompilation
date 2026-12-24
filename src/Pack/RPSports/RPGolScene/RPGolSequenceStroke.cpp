@@ -916,7 +916,7 @@ void RPGolSequenceStroke::RequestEndSe() {
             RPGolClubManager::GetInstance()->GetClubType() ==
                 RPGolClubManager::EClub_WD) {
             f32 power = pPlayer->GetShotPower();
-            if (RPGolSwing::UNK_0_9 < power && power < 1.0f) {
+            if (RPGolSwing::NICE_SHOT_POWER < power && power < 1.0f) {
                 GetPlayer()->RequestLowSe(RPGolPlayer::ESe_Cheer);
             }
         }

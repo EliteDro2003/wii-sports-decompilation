@@ -27,8 +27,8 @@
 #include <nw4r/ut.h>
 #include <revolution/GX.h>
 
-// NOTE: See RPGolTree.cpp about this function
-extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
+// Limits a value to a range. Defined in RPGolTree.cpp.
+extern "C" f32 RPGolTreeClamp(f32 x, f32 min, f32 max);
 
 static const char* sBallResource = "G3D/glf_ball1.brres";
 static const char* sBallModel = "glf_ball1";
@@ -604,8 +604,8 @@ void RPGolBall::CalcSwing() {
     Predict(mFrame + 1, TRUE);
 
     if (mpSwing->mPhase == RPGolSwing::EPhase_Follow) {
-        f32 over = mpSwing->unk1A8;
-        if (mpSwing->unk1BC != 1) {
+        f32 over = mpSwing->mOverPower;
+        if (mpSwing->mOverSide != RPGolSwing::ESide_Left) {
             over *= -1.0f;
         }
         RPGolClubManager::GetInstance()->GetClub()->CalcSideSpin(over,
@@ -1510,11 +1510,11 @@ void RPGolBall::PlayBound(u16 attr, BOOL last, f32 speed) {
             mpSound->StartBound(RPGolKColManager::EAttribute_Cup, 1.0f);
         }
     } else if (attr == RPGolKColManager::EAttribute_CupSide) {
-        f32 volume = fn_8029683C(
+        f32 volume = RPGolTreeClamp(
             RPGolUtlInline::Map(0.0f, 1.0f, 0.01f, 0.1f, speed), 0.0f, 1.0f);
         mpSound->StartBound(attr, volume);
     } else if (speed > 0.05f && mFrame >= 15) {
-        f32 volume = fn_8029683C(
+        f32 volume = RPGolTreeClamp(
             RPGolUtlInline::Map(0.0f, 1.0f, 0.05f, 0.5f, speed), 0.0f, 1.0f);
         if (mState == EState_Water) {
             mStateCount++;

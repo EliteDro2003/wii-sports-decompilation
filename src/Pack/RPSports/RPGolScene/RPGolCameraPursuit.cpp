@@ -11,7 +11,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolUtlVec.h>
 
 // Clamps a value
-extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
+extern "C" f32 RPGolTreeClamp(f32 x, f32 min, f32 max);
 
 //! Narrowest camera angle (degrees)
 static const f32 FOVY_MIN = 18.0f;
@@ -375,8 +375,9 @@ f32 RPGolCameraPursuit::GetEdgeRate() {
 
     if (z < 1.0f) {
         f32 rate = nw4r::math::FSqrt(x * x + y * y) / (-z * mView.fovy);
-        return fn_8029683C(RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 0.005f, rate),
-                           0.0f, 1.0f);
+        return RPGolTreeClamp(
+            RPGolUtlInline::Map(0.0f, 1.0f, 0.0f, 0.005f, rate),
+                              0.0f, 1.0f);
     }
     return 0.0f;
 }
