@@ -27,10 +27,6 @@
 // other names are guesses. MWCC emits this file's functions in reverse source
 // order, so the definitions run from the highest address down.
 
-// The symbol is named after RPSportsAlphaCtrl::Reset, but it is used as the
-// constructor here (the result is kept).
-extern "C" RPSportsAlphaCtrl* Reset__17RPSportsAlphaCtrlFv(void* pMem);
-
 extern "C" u32 fn_801D0120(s32 player);
 
 /**
@@ -84,11 +80,7 @@ void RPSportsLytPhysicalMenu::Init() {
 
     mpBackButton = new RPSportsLytBackButton(1);
 
-    void* pAlphaCtrl = operator new(sizeof(RPSportsAlphaCtrl));
-    if (pAlphaCtrl != NULL) {
-        pAlphaCtrl = Reset__17RPSportsAlphaCtrlFv(pAlphaCtrl);
-    }
-    mpAlphaCtrl = static_cast<RPSportsAlphaCtrl*>(pAlphaCtrl);
+    mpAlphaCtrl = new RPSportsAlphaCtrl();
 
     RPSysKokeshiGenInfo genInfo;
     genInfo.SetGenType(RPSysKokeshiManager::cGenType_Player);
@@ -291,8 +283,8 @@ void RPSportsLytPhysicalMenu::Start() {
     mpBackButton->Calc();
     mpBackButton->Calc();
 
-    mpAlphaCtrl->SetOutFrame(mTimer + 2);
-    mpAlphaCtrl->SetState(RPSportsAlphaCtrl::EState_Out);
+    mpAlphaCtrl->SetFadeInFrame(mTimer + 2);
+    mpAlphaCtrl->SetState(RPSportsAlphaCtrl::EState_FadeIn);
 }
 
 /**
