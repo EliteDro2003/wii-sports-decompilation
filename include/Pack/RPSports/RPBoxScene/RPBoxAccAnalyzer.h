@@ -252,7 +252,7 @@ class RPBoxAccTracker : public IRPSysHostIOSocket {
 public:
     u8 unk4[0xC];          // at 0x4
     u8 unk10[0x20];        // at 0x10
-    int unk30;             // at 0x30, second argument of fn_801C72E8
+    int unk30;             // at 0x30, second argument of RPBoxAccTrackerInit
     AccHistory* mpHistory; // at 0x34
 };
 

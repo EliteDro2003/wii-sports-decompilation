@@ -6,6 +6,15 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
+/**
+ * @brief Whether a segment comes within a distance of a point
+ *
+ * @param rStart Start of the segment
+ * @param rEnd End of the segment
+ * @param rPoint Point
+ * @param[out] pDist Distance from the point to the segment
+ * @param radius Limit of the distance
+ */
 bool RPUtlMath::IsSegmentNear(const RPUtlVec3& rStart,
                               const RPUtlVec3& rEnd,
                               const RPUtlVec3& rPoint, f32* pDist,
@@ -39,12 +48,21 @@ bool RPUtlMath::IsSegmentNear(const RPUtlVec3& rStart,
     }
 }
 
+/**
+ * @brief Gets the part of a vector along an axis of any length
+ */
 RPUtlVec3 RPUtlMath::Project(const RPUtlVec3& rVec,
                                     const RPUtlVec3& rAxis) {
     return rAxis * (nw4r::math::VEC3Dot(&rVec, &rAxis) /
                     nw4r::math::VEC3LenSq(&rAxis));
 }
 
+/**
+ * @brief Gets the part of a vector along an axis of any length
+ *
+ * @param[out] pOut Part along the axis
+ * @return Length of the part, with the length of the axis as the unit
+ */
 f32 RPUtlMath::Project(const RPUtlVec3& rVec,
                        const RPUtlVec3& rAxis,
                        nw4r::math::VEC3* pOut) {
@@ -63,6 +81,16 @@ RPUtlVec3 RPUtlVec3::operator+(const nw4r::math::VEC3& rRhs) const {
     return out;
 }
 
+/**
+ * @brief Finds the point where a segment meets a plane
+ *
+ * @param[out] pOut That point, not set if there is none
+ * @param rPoint Any point of the plane
+ * @param rNormal Normal of the plane, of any length
+ * @param rStart Start of the segment
+ * @param rEnd End of the segment
+ * @return Whether they meet. A segment parallel to the plane never does.
+ */
 bool RPUtlMath::IntersectSegmentPlane(nw4r::math::VEC3* pOut,
                                       const RPUtlVec3& rPoint,
                                       const RPUtlVec3& rNormal,
@@ -93,6 +121,11 @@ RPUtlVec3 RPUtlVec3::operator-(const nw4r::math::VEC3& rRhs) const {
     return out;
 }
 
+/**
+ * @brief Gets the shortest rotation from one direction to another
+ * @details The vectors can have any length. Opposite directions give no
+ * rotation at all.
+ */
 void RPUtlMath::MakeVectorRotation(nw4r::math::QUAT* pOut,
                                    const nw4r::math::VEC3& rFrom,
                                    const nw4r::math::VEC3& rTo) {
@@ -125,6 +158,15 @@ void RPUtlMath::MakeVectorRotation(nw4r::math::QUAT* pOut,
     pOut->z = axis.z * inv;
 }
 
+/**
+ * @brief Blends two places: slerp for the rotation, linear for the position
+ *
+ * @param[out] pOut Result, without the scale of the inputs. It must not be one
+ * of them.
+ * @param rFrom Place at t = 0
+ * @param rTo Place at t = 1
+ * @param t Ratio
+ */
 void RPUtlMath::SlerpMtx(nw4r::math::MTX34* pOut,
                          nw4r::math::MTX34& rFrom,
                          nw4r::math::MTX34& rTo, f32 t) {
@@ -142,6 +184,9 @@ void RPUtlMath::SlerpMtx(nw4r::math::MTX34* pOut,
     }
 }
 
+/**
+ * @brief Blends one column of two matrices
+ */
 static inline void LerpColumn(nw4r::math::VEC3* pOut,
                               nw4r::math::MTX34& rFrom,
                               nw4r::math::MTX34& rTo, int col, f32 t) {
@@ -151,6 +196,20 @@ static inline void LerpColumn(nw4r::math::VEC3* pOut,
     }
 }
 
+/**
+ * @brief Blends two matrices linearly and makes the axes orthonormal again
+ * @details axis1 keeps its blended direction. axis2 comes from the cross
+ * product of axis0 and axis1, and then axis0 from that of axis1 and axis2. The
+ * indices should be in cyclic order, such as 0, 1, 2.
+ *
+ * @param[out] pOut Result
+ * @param rFrom Matrix at t = 0
+ * @param rTo Matrix at t = 1
+ * @param axis0 Column that becomes perpendicular to axis1
+ * @param axis1 Column that keeps its direction
+ * @param axis2 Column to replace
+ * @param t Ratio
+ */
 void RPUtlMath::LerpBasis(nw4r::math::MTX34* pOut,
                           nw4r::math::MTX34& rFrom,
                           nw4r::math::MTX34& rTo, int axis0, int axis1,
@@ -186,6 +245,17 @@ void RPUtlMath::LerpBasis(nw4r::math::MTX34* pOut,
     pOut->_23 = cols[3].z;
 }
 
+/**
+ * @brief Limits one component of a unit vector
+ * @details The other two are scaled so that the length stays 1. Not possible if
+ * both are 0.
+ *
+ * @param pVec Unit vector
+ * @param axis Index of the component
+ * @param sign Positive for an upper limit, otherwise a lower limit
+ * @param limit Limit, from -1 to 1
+ * @return Whether the vector changed
+ */
 bool RPUtlMath::ClampComponent(nw4r::math::VEC3* pVec, int axis, int sign,
                                f32 limit) {
     f32 vec[3];
@@ -231,6 +301,9 @@ bool RPUtlMath::ClampComponent(nw4r::math::VEC3* pVec, int axis, int sign,
     return clamped;
 }
 
+/**
+ * @brief Transforms a point
+ */
 RPUtlVec3 RPUtlMath::MultVec(const nw4r::math::MTX34& rMtx,
                              const nw4r::math::VEC3& rVec) {
     RPUtlVec3 out;
@@ -238,6 +311,9 @@ RPUtlVec3 RPUtlMath::MultVec(const nw4r::math::MTX34& rMtx,
     return out;
 }
 
+/**
+ * @brief Gets an axis (0 to 2) or the position (3) of a matrix
+ */
 RPUtlVec3 RPUtlMath::GetColumn(const nw4r::math::MTX34& rMtx, int col) {
     f32 z = rMtx.m[2][col];
     f32 y = rMtx.m[1][col];
@@ -245,10 +321,16 @@ RPUtlVec3 RPUtlMath::GetColumn(const nw4r::math::MTX34& rMtx, int col) {
     return RPUtlVec3(x, y, z);
 }
 
+/**
+ * @brief Gets a random integer from 0 to max - 1
+ */
 int RPUtlMath::RandI(int max) {
     return (std::rand() * RandU16()) % max;
 }
 
+/**
+ * @brief Gets a random number from 0 to max, both included
+ */
 f32 RPUtlMath::RandF(f32 max) {
     return max * (static_cast<f32>((std::rand() * RandU16()) % 32768) /
                   32767.0f);

@@ -10,70 +10,49 @@
 // NOTE: No official symbols exist for this class. Names are guesses.
 
 /**
- * @brief Tests a sphere against a view frustum, one plane pair per call
- * @details The Baseball scene uses it.
+ * @brief Tests a sphere against the view of a camera
+ * @details The cameras of Tennis use it. SetFrustum sets the view, then
+ * SetSphere starts a test. Each call of Test goes on with the remaining planes,
+ * so a loop gets every side at which the sphere is outside.
  */
 class RPUtlViewClipper {
 public:
     /**
-     * @brief Result of a clip test
+     * @brief Side at which the sphere is completely outside
      */
     enum EResult {
         RESULT_INSIDE,
         RESULT_NEAR,
         RESULT_FAR,
-        RESULT_PLANE_1,
-        RESULT_PLANE_3,
-        RESULT_PLANE_2,
-        RESULT_PLANE_0,
+        RESULT_TOP,
+        RESULT_BOTTOM,
+        RESULT_RIGHT,
+        RESULT_LEFT,
     };
 
     RPUtlViewClipper();
 
-    /**
-     * @brief Builds the frustum planes
-     *
-     * @param width Viewport width
-     * @param height Viewport height
-     * @param fovy Vertical field of view, in degrees
-     * @param near Near plane distance
-     * @param far Far plane distance
-     * @param left Left edge scale
-     * @param right Right edge scale
-     * @param top Top edge scale
-     * @param bottom Bottom edge scale
-     */
     void SetFrustum(f32 width, f32 height, f32 fovy, f32 near, f32 far,
                     f32 left, f32 right, f32 top, f32 bottom);
 
-    /**
-     * @brief Sets the sphere to test and restarts the test
-     *
-     * @param rViewMtx View matrix
-     * @param rPos Sphere center, in world space
-     * @param radius Sphere radius
-     */
     void SetSphere(const nw4r::math::MTX34& rViewMtx,
                    const nw4r::math::VEC3& rPos, f32 radius);
 
-    /**
-     * @brief Runs the next step of the clip test
-     *
-     * @param[out] pNormal Normal of the last plane tested (optional)
-     * @param[out] pDist Distance outside of that plane (optional)
-     * @return Which plane the sphere is outside of, or RESULT_INSIDE
-     */
     int Test(nw4r::math::VEC3* pNormal, f32* pDist);
 
 private:
     static const int PLANE_NUM = 4;
 
-    f32 mNear;                               // at 0x0
-    f32 mFar;                                // at 0x4
-    nw4r::math::VEC3 mPlanes[PLANE_NUM];     // at 0x8
-    nw4r::math::VEC3 mPos;                   // at 0x38
-    f32 mRadius;                             // at 0x44
-    s32 mStep;                               // at 0x48
+    f32 mNear; // at 0x0
+    f32 mFar;  // at 0x4
+    //! Normals of the sides: left, top, right, bottom. They point outward.
+    nw4r::math::VEC3 mPlanes[PLANE_NUM]; // at 0x8
+    //! Center of the sphere in view space
+    nw4r::math::VEC3 mPos; // at 0x38
+    f32 mRadius;           // at 0x44
+    //! Next planes to test: 0 near and far, 1 left and right, 2 top and
+    //! bottom, 3 none
+    s32 mStep; // at 0x48
 };
 
 //! @}

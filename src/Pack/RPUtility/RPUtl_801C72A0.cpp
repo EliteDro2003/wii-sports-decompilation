@@ -3,8 +3,8 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
-// Boxing creates an accelerometer history (see RPUtlAccComplementer.cpp) with its
-// own slope tuning.
+// These are the functions of RPBoxAccTracker (RPBoxAccAnalyzer.h). The structs
+// repeat the members that they use.
 
 struct AccHistory {
     u8 _00[0x1A4];
@@ -28,11 +28,15 @@ extern "C" AccHistory* fn_801C71F4(void* pMem, int size);
 
 struct BoxAccTracker {
     u8 _00[0x30];
-    int arg;               // at 0x30
-    AccHistory* pHistory;  // at 0x34
+    int arg;              // at 0x30, unknown, always 0
+    AccHistory* pHistory; // at 0x34
 };
 
-extern "C" void fn_801C72E8(BoxAccTracker* pTracker, int arg) {
+/**
+ * @brief Creates the acceleration history (RPUtlAccComplementer.cpp)
+ * @details It holds 256 samples and has its own values for the slopes.
+ */
+extern "C" void RPBoxAccTrackerInit(BoxAccTracker* pTracker, int arg) {
     pTracker->arg = arg;
 
     AccHistory* pHistory = static_cast<AccHistory*>(operator new(0x1B8));
@@ -51,13 +55,17 @@ extern "C" void BoxAccTracker_ResetSlopeBase(BoxAccTracker* pTracker) {
     pTracker->pHistory->SetSlopeBase(1.0f);
 }
 
+// The same object as BoxAccTracker
 struct BoxPadState {
     u8 _00[0x4];
     u8 data0[0xC];  // at 0x4
     u8 data1[0x20]; // at 0x10
 };
 
-extern "C" void fn_801C72A0(BoxPadState* pState) {
+/**
+ * @brief Clears the data before the history, whose meaning is unknown
+ */
+extern "C" void RPBoxAccTrackerClear(BoxPadState* pState) {
     std::memset(pState->data1, 0, sizeof(pState->data1));
     std::memset(pState->data0, 0, sizeof(pState->data0));
 }

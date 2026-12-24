@@ -336,7 +336,7 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
     }
 
     if (lbl_804A4848.hit == TRUE) {
-        lbl_804A4848.pPush = &lbl_804A4868[0];
+        lbl_804A4848.pContactPos = &lbl_804A4868[0];
         pA->OnHit(pB, &lbl_804A4848, step);
         if (step != 0.0f) {
             pA->AddPush(&lbl_804A4848.normal, step);
@@ -345,7 +345,7 @@ int RPUtlCollider::Collide(RPUtlCollider* pA, RPUtlCollider* pB, f32 step) {
         lbl_804A4848.diff.x *= -1.0f;
         lbl_804A4848.diff.y *= -1.0f;
         lbl_804A4848.diff.z *= -1.0f;
-        lbl_804A4848.pPush = &lbl_804A4868[1];
+        lbl_804A4848.pContactPos = &lbl_804A4868[1];
         pB->OnHit(pA, &lbl_804A4848, step - 1.0f);
         if (step - 1.0f != 0.0f) {
             pB->AddPush(&lbl_804A4848.normal, step - 1.0f);
