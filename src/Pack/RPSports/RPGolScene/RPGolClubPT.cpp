@@ -151,8 +151,8 @@ f32 RPGolClubPT::GetImpactPower(f32 power, u16 attr) {
 
 /**
  * @brief Gets the shot power at which the gauge warns the player
- * @details The putter has no side spin, so more power has no other effect. The
- * rough and the bunker allow almost nothing.
+ * @details The putter has no side spin, so the limit only changes the gauge and
+ * starts its sound and rumble. The rough and the bunker allow almost nothing.
  */
 f32 RPGolClubPT::GetPowerLimit() const {
     u16 attr =

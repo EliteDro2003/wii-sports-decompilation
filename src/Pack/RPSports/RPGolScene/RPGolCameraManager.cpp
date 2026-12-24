@@ -131,14 +131,14 @@ void RPGolCameraManager::Calc() {
     const RPGolVec3& rShotPos =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->GetBallPos();
 
-    if (IsFollowing() && IsFarXZ(rPos, rPinPos, RPGolCup::fn_802B7448()) &&
+    if (IsFollowing() && IsFarXZ(rPos, rPinPos, RPGolCup::GetRadius()) &&
         IsNearXZ(rPos, rPinPos, 5.0f) &&
         IsFarXZ(rShotPos, rPinPos, 10.0f) && pBall->mSpeed < 0.05f) {
         RPGolCameraBase::EnableShake();
     }
 
     if (pBall->IsPredicted() && pBall->IsEndInCup() && rPos.y < rPinPos.y &&
-        IsNearXZ(rPos, rPinPos, RPGolCup::fn_802B7448()) && IsFollowing()) {
+        IsNearXZ(rPos, rPinPos, RPGolCup::GetRadius()) && IsFollowing()) {
         RPGolCameraBase::StartShake(0.18f, 0.2f, 0.4f, 1.5f * NW4R_MATH_PI);
     } else if (pBall->mAttr == RPGolKColManager::EAttribute_CupSide) {
         mShakeTimer++;

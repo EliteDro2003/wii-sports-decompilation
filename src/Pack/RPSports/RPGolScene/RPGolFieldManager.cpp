@@ -882,7 +882,7 @@ void RPGolFieldManager::SetupCupGrid() {
         RPGrpModelMaterial* pMaterial = GetGreenMaterial(mpCourse);
 
         nw4r::math::MTX34 projMtx;
-        f32 size = 32.5f * RPGolCup::fn_802B7450() / 1.5f;
+        f32 size = 32.5f * RPGolCup::GetDrawRadius() / 1.5f;
         C_MTXLightOrtho(projMtx, size, -size, size, -size, 1.0f, 1.0f, 0.05f,
                         0.95f);
 
