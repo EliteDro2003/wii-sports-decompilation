@@ -49,56 +49,22 @@ void RPBoxPosition::SetTraining() {
     }
 }
 
-/**
- * @brief Gets the side of the center where a boxer stands
- */
-static inline f32 GetSide(int i) {
-    return sSides[i];
-}
-
-/**
- * @brief Adds a product to a sum
- */
-static inline void AddScaled(f32* pSum, f32 scale, const f32& rValue) {
-    *pSum += scale * rValue;
-}
-
-// NOTE: Not matching. The length is right. Float registers differ (the original
-// keeps the condition in f8, here it gets f1), and a few loads and stores of the
-// two loop passes are one or two places off. A local for unk118 in the loop puts
-// two of those back, but then more registers differ. Tried in combination: the
-// order of the sums and of the locals, getters by value and by reference, inline
-// functions for the product, the sum, the blend and the whole loop body, and own
-// locals for the factors and for the goals of the blends.
-//
-// Round 6: every form compiles to one of two register layouts. With the
-// condition read directly and last (this form), each converted side shares the
-// register of its integer double (f6 and f2) and the condition gets f1. With
-// GetCondition(), a local for unk118, or the condition first, the condition goes
-// high (f9) and unk118 gets f1 as in the original, but the first double gets f0
-// and the lean side f8. The original keeps both sides in f4, apart from their
-// doubles (f6 and f2): no form does that. All four conversions are always
-// there. What plain sums (`lean += ...`) lose is the second store of 0x4330 to
-// each of the two scratch slots. Also tried without gain: three loops, casts of
-// the side to other types, const locals for all five values, the side set
-// through a reference or a pointer, pointers to the sums set before the loop.
 void RPBoxPosition::CalcMove() {
+    f32 step = RP_DEBUG_STUB_7::GetFrameStep();
     f32 lean = 0.0f;
     f32 push = 0.0f;
     f32 condition = 1.0f;
 
     for (int i = 0; i < BOXER_MAX; i++) {
-        RPBoxBoxer* pBoxer = mBoxers[i].pBoxer;
-
-        AddScaled(&lean, GetSide(i), pBoxer->mpWeave->GetLean().x);
-        AddScaled(&push, GetSide(i), pBoxer->GetPush());
-        condition *= pBoxer->unk118;
+        lean += sSides[i] * mBoxers[i].pBoxer->mpWeave->GetLean().x;
+        push += sSides[i] * mBoxers[i].pBoxer->GetPush();
+        condition *= mBoxers[i].pBoxer->GetCondition();
     }
 
-    f32 step = RP_DEBUG_STUB_7::GetFrameStep();
-    f32 rate = 0.1f * step;
-
+    // The second read leaves no load, but it decides the order and the registers
+    f32 rate = 0.1f * RP_DEBUG_STUB_7::GetFrameStep();
     mCondition = RPBoxLerp(rate, mCondition, condition);
+
     f32 angleRate = mAngleRatio * mAngleRate;
     mState.angle = RPBoxLerp(angleRate * mCondition,
                              mState.angle, lean * mAngleSpeed);
@@ -109,8 +75,9 @@ void RPBoxPosition::CalcMove() {
     }
 
     f32 distRate = RPBoxLerp(dist, 0.5f, 1.0f);
-    mSpeed = RPBoxLerp(mCondition * mMoveRate, mSpeed,
-                       mMoveSpeed * (distRate * push));
+    f32 speed = mMoveSpeed * (distRate * push);
+    f32 moveRate = mCondition * mMoveRate;
+    mSpeed = RPBoxLerp(moveRate, mSpeed, speed);
 
     f32 move = mMoveRatio * (step * mSpeed);
     mState.pos.x += mDir.x * move;
