@@ -108,12 +108,30 @@ namespace ef {
 //   that return the offset or the key, `idx++`, a helper that adds the offset
 //   to its parameter, `pKey1 = pKeys; pKey1 += ...`, an offset built in two
 //   steps: the front end gives the same pcode each time.
-// - Not tried: a model of the machine (units, the six instructions in
-//   flight) to search over what the block could hold before colouring.
-// - U8 also differs in the exact path: the original has pKey and pValue in
-//   one register (r4), ours r3 and r4. They do not interfere, and pKey takes
-//   the lowest free register, so in the original they are one node. One
-//   variable with `+= 12` does not give that (the front end splits it).
+//
+// Round 8 (lines that differ with registers masked / in all: U8 6 / 10,
+// Rotate 8 / 20, F32 12 / 14):
+// - Kept in U8: no key pointers. Each value is read from the whole expression
+//   `pKeys + idx * keySize`, the value pointer before the random byte. The
+//   exact path matches with it. In F32 (at best 10 / 20) and Rotate (at best
+//   12 / 16) the same text is no clear gain, so they keep the pointers.
+// - False lead: `isRandom0 = random0` with an integer flag gives U8 4 lines,
+//   but only because neg, or and srwi. of the first flag are gone (1325 lines
+//   of code, the original has 1327). The original makes both flags with
+//   `!= 0`. The random byte itself as the flag of both keys is 5 lines short
+//   in all three functions.
+// - A model of the scheduler and of the colouring, searched over the source
+//   orders of the block and over copies (`mr`) that are gone in the final
+//   code. It gives the original's block for U8 with one copy, of random0
+//   right after its load; for Rotate with two (the address of the first key
+//   and pValue1); for F32 only with four (pValue0, pValue1, isRandom0 and the
+//   second multiply). In all of these the first key is complete before the
+//   second. No set of copies that was searched fits all three.
+// - No form found that leaves the copy of random0. An inline that returns a
+//   value pointer does leave one for pValue0 and pValue1. None for the byte:
+//   getters, output parameters, one variable for both keys or shared with the
+//   exact path, s8, bool or a reference for the flag, local arrays of keys,
+//   indices or bytes, a loop over the two keys.
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
