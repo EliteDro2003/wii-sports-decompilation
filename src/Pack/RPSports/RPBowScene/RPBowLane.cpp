@@ -292,7 +292,7 @@ struct RPBowPinCopy : public PhysicsBody {
     int pSphereRadii;          // at 0x258
     int pWideSphereRadii;      // at 0x25C
     int pSphereSpacings;       // at 0x260
-    int isHit;                 // at 0x264
+    int hasLeftBoards;         // at 0x264
     u8 byte268;                // at 0x268
     u8 hasBallSound;           // at 0x269
     u8 hasLaneSound;           // at 0x26A
@@ -309,7 +309,7 @@ struct RPBowPinCopy : public PhysicsBody {
     int pEffect;               // at 0x2A0
     int settleFrames;          // at 0x2A4
     u8 isSettled;              // at 0x2A8
-    int hitSteps;              // at 0x2AC
+    int offBoardsSteps;        // at 0x2AC
     int enlargeSteps;          // at 0x2B0
 };
 
@@ -2147,8 +2147,8 @@ void RPBowLane::ApplyTuning() {
     throwContext.ballRadius = (*pData).ballRadius;
     throwContext.ballRestSpeed = (*pData).ballRestSpeed;
     throwContext.ballDrag = (*pData).ballDrag;
-    reinterpret_cast<f32&>(throwContext.contact.field_00) = (*pData).ballBounce;
-    throwContext.contact.field_1C = (*pData).ballSpinFriction;
+    throwContext.contact.restitution = (*pData).ballBounce;
+    throwContext.contact.spinFriction = (*pData).ballSpinFriction;
 
     for (int i = 0; i < pinCount; i++) {
         RPBowLaneSetPinLinearDamping(

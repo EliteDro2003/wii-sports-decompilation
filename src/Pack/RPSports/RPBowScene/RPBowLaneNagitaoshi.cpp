@@ -531,7 +531,7 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
                     nw4r::math::VEC3Transform(&prev, pRestMtx, &local);
                     nw4r::math::VEC3 vel = point - prev;
                     f32 speed = -nw4r::math::VEC3Dot(&vel, &up);
-                    RPBowRigidAddMove(PIN_BOUNDS(pPin),
+                    RPBowRigidAddMove(pPin,
                                       up * depth * pData->overlapFixRate);
 
                     if (speed < 0.0f) {
@@ -856,10 +856,8 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
         }
     }
 
-    // Set up the ball's contacts: field_00 is the bounce, field_04 and field_08
-    // are the static and the kinetic friction, field_18 is the depth, and
-    // field_1C is the spin around the normal that a step takes away
-    ThrowPosState_A contacts[HIT_MAX];
+    // Set up the ball's contacts
+    RPBowBallContact contacts[HIT_MAX];
     f32 staticFriction;
     f32 kineticFriction;
     if (pThrow->isDropped) {
@@ -874,16 +872,16 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
         contacts[i].normal.x = hits[i].normal.x;
         contacts[i].normal.y = hits[i].normal.y;
         contacts[i].normal.z = hits[i].normal.z;
-        contacts[i].field_18 = hits[i].depth;
-        contacts[i].field_04 = staticFriction;
-        contacts[i].field_08 = kineticFriction;
+        contacts[i].depth = hits[i].depth;
+        contacts[i].staticFriction = staticFriction;
+        contacts[i].kineticFriction = kineticFriction;
 
         // Behind the lane
         if (LANE_BALL->GetPos().z < pData->laneEndZ) {
-            contacts[i].field_04 = 0.05f;
-            contacts[i].field_08 = 0.05f;
-            reinterpret_cast<f32&>(contacts[i].field_00) = pitBounce;
-            contacts[i].field_1C = 2.0f;
+            contacts[i].staticFriction = 0.05f;
+            contacts[i].kineticFriction = 0.05f;
+            contacts[i].restitution = pitBounce;
+            contacts[i].spinFriction = 2.0f;
             hasTouchedPit = true;
         }
 
@@ -1034,7 +1032,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
 void RPBowLaneNagitaoshi::MovePin(PinPhysicsBody* pPin,
                                   BowlingPhysicsData* pData) {
     nw4r::math::VEC3 point(0.0f, pData->pinGravity, 0.0f);
-    RPBowRigidAddVelocity(reinterpret_cast<RPBowBoundsPair*>(pPin), point);
+    RPBowRigidAddVelocity(pPin, point);
 }
 
 void RPBowLaneNagitaoshi::CollidePinWithSweeper(PinPhysicsBody*,

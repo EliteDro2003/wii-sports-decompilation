@@ -13,8 +13,6 @@
 //! @addtogroup rp_bow
 //! @{
 
-struct RPBowBoundsPair;
-
 /**
  * @brief One contact of a sphere with the lane, a wall or an obstacle
  */
@@ -54,7 +52,8 @@ struct RPBowWallContact {
  */
 struct RPBowPinHitState {
     u8 _000[0x264];
-    int isHit; // at 0x264
+    // Went over an edge of the boards or touched something else than the boards
+    int hasLeftBoards;    // at 0x264
     u8 _268;
     u8 hasBallSound;      // at 0x269 (the sound of the ball was played)
     u8 hasLaneSound;      // at 0x26A (the sound of the lane was played)
@@ -68,23 +67,28 @@ struct RPBowPinHitState {
     void* pSound;         // at 0x298
     u8 hasHitSlope;       // at 0x29C (the slope behind the lane)
     u8 _29D[0xF];
-    int hitSteps;         // at 0x2AC (steps since the hit, 0 before it)
+    int offBoardsSteps;   // at 0x2AC (steps since it went over an edge of the
+                          // boards, 0 before that)
     int enlargeSteps;     // at 0x2B0 (counts down in each step while the
                           // pin is enlarged)
 
     /**
-     * @brief Tests whether the pin was hit less than 20 steps ago
+     * @brief Tests whether the pin went over an edge of the boards less than 20
+     * steps ago
      */
-    bool IsJustHit() const {
-        if (hitSteps == 0) {
+    bool HasJustLeftBoards() const {
+        if (offBoardsSteps == 0) {
             return false;
         }
-        return hitSteps < 20;
+        return offBoardsSteps < 20;
     }
 };
 
 #define PIN_HIT(pPin) reinterpret_cast<RPBowPinHitState*>(pPin)
-#define PIN_BOUNDS(pPin) reinterpret_cast<RPBowBoundsPair*>(pPin)
+
+// The thickness of the lane's collision mesh: how deep below a triangle a
+// sphere still touches it. The tests of the pins and of the ball set their own
+#define MESH_THICKNESS(pMesh) *reinterpret_cast<f32*>((pMesh)->pEntry + 0x10)
 
 // These macros work in the member functions of a lane
 #define LANE_BALL pBall
@@ -110,13 +114,13 @@ extern "C" {
 // RPBowSound.cpp: a pin hits another pin
 void RPBowSoundStartPinPin(void* pSound, int type, f32 strength, f32 pitch);
 
-// RPBowRigid.cpp: pushes a body, and includes a delta in its inner or outer box
+// RPBowRigid.cpp: pushes a body, moves it, and changes its velocity
 void RPBowRigidPush(PhysicsBody* pBody, const nw4r::math::VEC3& rPoint,
                     const nw4r::math::VEC3& rForce, f32 scale, int linear,
                     int angular);
-void RPBowRigidAddMove(RPBowBoundsPair* pBounds,
+void RPBowRigidAddMove(PhysicsBody* pBody,
                        const nw4r::math::VEC3& rPoint);
-void RPBowRigidAddVelocity(RPBowBoundsPair* pBounds,
+void RPBowRigidAddVelocity(PhysicsBody* pBody,
                            const nw4r::math::VEC3& rPoint);
 
 // RPBowPin.cpp: gets one of the pin's eight collision spheres
@@ -179,13 +183,13 @@ static inline PinSphere* GetPinVecs(PinPhysicsBody* pPin) {
     return pPin->spheres;
 }
 
-static inline void SetContactPlane(ThrowPosState_A* pContact,
+static inline void SetContactPlane(RPBowBallContact* pContact,
                                    const nw4r::math::VEC3& rNormal,
                                    f32 depth) {
     pContact->normal.x = rNormal.x;
     pContact->normal.y = rNormal.y;
     pContact->normal.z = rNormal.z;
-    pContact->field_18 = depth;
+    pContact->depth = depth;
 }
 
 /**
