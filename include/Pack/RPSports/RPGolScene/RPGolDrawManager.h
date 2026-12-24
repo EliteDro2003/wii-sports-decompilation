@@ -19,8 +19,8 @@ class RPGrpShadowTexture;
  * @brief Drawing setup of golf: the screens, the views and the model scenes
  *
  * RPGolMain creates and owns it. The main view shows the course. The gauge,
- * the wind and the map have a view and a model scene each, and the layouts have
- * three 2D views. The map and the wind follow their panes in the layout.
+ * the wind and the map have a view and a model scene each. The layouts use two
+ * of the three 2D views. The map and the wind follow their panes in the layout.
  *
  * Models that can block the view (the player and the near trees) are in a layer
  * that is drawn with one common alpha. They lower it with LimitAlpha(), and
@@ -36,7 +36,8 @@ public:
 
     /**
      * @name Draw priorities of the opaque materials of a model
-     * @details Values of RPGrpModel::SetUnk3. Lower values are drawn first.
+     * @details Values of RPGrpModel::SetUnk3. In a draw group, lower values are
+     * drawn first.
      */
     /**@{*/
     static const u8 OPA_FIELD;
@@ -119,7 +120,7 @@ private:
     void CreateScreen();
     void CreateView();
 
-    RPGrpScreen* mpBaseScreen;  // at 0x4, screen of the first layout view
+    RPGrpScreen* mpBaseScreen;  // at 0x4, screen of EView_Layout0
     RPGrpScreen* mpMainScreen;  // at 0x8
     RPGrpScreen* mpMapScreen;   // at 0xC
     RPGrpScreen* mpGaugeScreen; // at 0x10

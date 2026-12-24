@@ -405,7 +405,8 @@ void RPGolFieldManager::PreCalc() {
 /**
  * @brief Updates the sun
  *
- * It is hidden while the camera follows the ball, and in the Nearpin modes.
+ * It is hidden in the views of the shot, zoom and pursuit cameras, and in the
+ * Nearpin modes.
  */
 void RPGolFieldManager::Calc() {
     if (RPGolCameraManager::IsFollowing() ||
@@ -530,7 +531,8 @@ void RPGolFieldManager::CalcMapEffects() {
         mpHoleGreenEffect->update();
     }
 
-    // Bar in the direction of the shot. It is as long as the club can shoot
+    // Bar in the direction of the shot. It gets longer with the distance
+    // of the club
     f32 length = RPGolClubManager::GetClubDistance() / 2000.0f;
     mtx._02 *= length;
     mtx._12 *= length;
@@ -1212,7 +1214,8 @@ BOOL RPGolFieldManager::TestHitFlag(const RPGolVec3& rPos, RPGolVec3* pNormal,
  * @brief Tests a sphere against the targets, until the first hit
  *
  * @param[out] pTarget Target that was hit
- * @param[out] pLocalPos Position of the hit on the target
+ * @param[out] pLocalPos Position of the sphere relative to the target. Not set
+ * for type A, which does not move
  */
 BOOL RPGolFieldManager::TestHitTarget(const RPGolVec3& rPos, RPGolVec3* pNormal,
                                       f32* pDepth, int* pScore, int* pTarget,
@@ -1324,7 +1327,7 @@ void RPGolFieldManager::UpdateLight() {
         dist = 2500.0f;
         height = 1050.0f;
     }
-    if (RPGolConfig::GetInstance()->GetHole() == 9) { // Training course
+    if (RPGolConfig::GetInstance()->GetHole() == 9) { // Putting, targets
         dist = 1000.0f;
         height = 2000.0f;
     }
