@@ -1008,7 +1008,7 @@ config.libs = [
         "cflags": cflags_rvl,
         "progress_category": "sdk",  # str | List[str]
         "objects": [
-            Object(NonMatching, "revolution/NdevExi2AD/DebuggerDriver.c"),
+            Object(Matching, "revolution/NdevExi2AD/DebuggerDriver.c"),
             Object(Matching, "revolution/NdevExi2AD/exi2.c"),
             Object(Matching, "revolution/KPAD/KPAD.c"),
             Object(Matching, "revolution/PAD/Pad.c"),
@@ -1673,7 +1673,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsDemoCameraCtrl.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsAccAnalyzer.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsLytCamera.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPTnsScene/RPTnsMiiManager.cpp"),
+            Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsMiiManager.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsCameraGameSet.cpp"),
             Object(Matching, "Pack/RPSports/RPTnsScene/RPTnsPlayerMoveGameSet.cpp"),
         ],
