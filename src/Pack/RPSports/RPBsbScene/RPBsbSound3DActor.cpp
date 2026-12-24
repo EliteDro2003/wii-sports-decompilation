@@ -1,5 +1,8 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbSound3DActor.h>
 
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
+#include <Pack/RPSports/RPBsbScene/RPBsbField.h>
+
 /**
  * @brief Limits a volume to the range from 0 to 1
  */
@@ -15,32 +18,42 @@ static inline f32 ClampVolume(f32 volume) {
     return volume;
 }
 
+/**
+ * @brief Plays the sound of the ball hitting the stadium
+ *
+ * @param attribute RPBsbField::EAttribute of what the ball hits
+ * @param volume Volume from 0 to 1
+ */
 void RPBsbSound3DActor::StartBound(int attribute, f32 volume) {
     nw4r::snd::SoundHandle* pHandle = NULL;
 
     switch (attribute) {
     case 0:
-        pHandle = startSound(20U, 0);
+        pHandle =
+            startSound(static_cast<unsigned int>(SE_TR_BallBoundDirt), 0);
         break;
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-        pHandle = startSound(20U, 0);
+    case RPBsbField::EAttribute_HomeBase:
+    case RPBsbField::EAttribute_Base:
+    case RPBsbField::EAttribute_Dirt:
+    case RPBsbField::EAttribute_FoulDirt:
+        pHandle =
+            startSound(static_cast<unsigned int>(SE_TR_BallBoundDirt), 0);
         break;
-    case 5:
-    case 8:
-    case 9:
-        pHandle = startSound(18U, 0);
+    case RPBsbField::EAttribute_Wall:
+    case RPBsbField::EAttribute_FoulPole:
+    case RPBsbField::EAttribute_Stand:
+        pHandle = startSound(static_cast<unsigned int>(SE_TR_BallHitFence), 0);
         break;
-    case 6:
-    case 7:
-        pHandle = startSound(19U, 0);
+    case RPBsbField::EAttribute_Grass:
+    case RPBsbField::EAttribute_FoulGrass:
+        pHandle =
+            startSound(static_cast<unsigned int>(SE_TR_BallBoundGrass), 0);
         break;
-    case 10:
-    case 11:
-    case 12:
-        pHandle = startSound(21U, 0);
+    case RPBsbField::EAttribute_OuterWall:
+    case RPBsbField::EAttribute_FairEdge:
+    case RPBsbField::EAttribute_FoulEdge:
+        pHandle =
+            startSound(static_cast<unsigned int>(SE_TR_BallBound_Dummy), 0);
         break;
     }
 
@@ -49,6 +62,12 @@ void RPBsbSound3DActor::StartBound(int attribute, f32 volume) {
     }
 }
 
+/**
+ * @brief Plays the sound of a rolling ball for one more frame
+ *
+ * @param id SE_LV_BallRollGrass or SE_LV_BallRollDirt
+ * @param volume Volume from 0 to 1, silent below 0.25
+ */
 void RPBsbSound3DActor::HoldRoll(u32 id, f32 volume) {
     if (volume < 0.25f) {
         return;
@@ -60,16 +79,24 @@ void RPBsbSound3DActor::HoldRoll(u32 id, f32 volume) {
     }
 }
 
+/**
+ * @brief Plays a sound of the ball
+ *
+ * @param id Sound
+ * @param volume Volume from 0 to 1
+ * @param remoteFlag Remote speakers to use
+ */
 void RPBsbSound3DActor::StartBall(u32 id, f32 volume, u32 remoteFlag) {
     setRemoteFlag(remoteFlag);
 
     nw4r::snd::SoundHandle* pHandle = startSound(id, 0);
     if (pHandle != NULL) {
         f32 v = 0.0f;
-        if (id == 17) {
+        // This has no effect, the next test overwrites it
+        if (id == SE_TR_FieldPlayerCatch) {
             v = volume;
         }
-        if (id == 16) {
+        if (id == SE_TR_CatcherCatch) {
             v = volume;
         } else {
             v = 0.4f + 0.6f * volume;
@@ -80,6 +107,13 @@ void RPBsbSound3DActor::StartBall(u32 id, f32 volume, u32 remoteFlag) {
     }
 }
 
+/**
+ * @brief Plays a sound of a player
+ *
+ * @param id Sound
+ * @param volume Volume from 0 to 1
+ * @param remoteFlag Remote speakers to use
+ */
 void RPBsbSound3DActor::StartPlayer(u32 id, f32 volume, u32 remoteFlag) {
     setRemoteFlag(remoteFlag);
 

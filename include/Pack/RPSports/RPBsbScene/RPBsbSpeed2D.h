@@ -14,9 +14,23 @@ class RPBsbLytCommon;
 // guesses.
 
 /**
- * @brief Shows the speed of a pitch
+ * @brief Shows the speed and the name of a pitch for two seconds
+ * @details The match and the home run training own one. It only runs the
+ * times, RPBsbLytCommon has the texts. Show puts it into the list of objects,
+ * and it takes itself out at the end.
  */
 class RPBsbSpeed2D : public RPUtlObject {
+private:
+    /**
+     * @brief Values of mStep
+     */
+    enum EStep {
+        EStep_In,   //!< Short delay, then starts to show the layout
+        EStep_Show, //!< Waits for the timer, then starts to hide the layout
+        EStep_Out,  //!< Waits until mAlpha has run down
+        EStep_End,
+    };
+
 public:
     RPBsbSpeed2D();
     virtual ~RPBsbSpeed2D(); // at 0x8
@@ -28,24 +42,18 @@ public:
     virtual BOOL VF_0x1C(); // at 0x1C
     virtual void VF_0x24(); // at 0x24
 
-    /**
-     * @brief Shows the speed and the name of a pitch
-     *
-     * @param speed Ball speed (meters per frame)
-     * @param type Pitch type
-     */
     void Show(f32 speed, int type);
 
 public:
-    RPBsbLytCommon* mpLyt; // at 0x14
+    RPBsbLytCommon* mpLyt; // at 0x14, set by the sequence
 
 private:
-    int mStep;     // at 0x18
-    int mTimer;    // at 0x1C
-    f32 mAlpha;    // at 0x20
-    int mSpeed;    // at 0x24
-    int mType;     // at 0x28
-    bool mIsFast;  // at 0x2C
+    int mStep;    // at 0x18, EStep
+    int mTimer;   // at 0x1C, frames left in EStep_Show
+    f32 mAlpha;   // at 0x20, never drawn, only times EStep_In and EStep_Out
+    int mSpeed;   // at 0x24, in km/h or mph
+    int mType;    // at 0x28, RPBsbPitchParam::EType
+    bool mIsFast; // at 0x2C, always false
 };
 
 //! @}
