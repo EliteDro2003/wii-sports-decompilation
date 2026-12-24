@@ -739,9 +739,9 @@ void RPGolSequenceStroke::SetupScorecard() {
         if (score < best) {
             pPlayer->SetGolStandardBest(
                 score, static_cast<RPSportsPlayerData::ECourse>(course));
-            pArg->flags[i] = true;
+            pArg->isNewBest[i] = true;
         } else {
-            pArg->flags[i] = false;
+            pArg->isNewBest[i] = false;
         }
     }
 }

@@ -31,12 +31,12 @@ public:
     // total size: 0xBD0
     virtual ~RPBowLytScore();
 
-    virtual void VF_0x08(); // at 0x8: creates the player icons
+    virtual void Configure(); // at 0x8: creates the player icons
     virtual void Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessage); // at 0xC
     virtual void Reset();                              // at 0x10
     virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
     virtual void Draw();                               // at 0x18
-    virtual void VF_0x1C();                            // at 0x1C: draws the frames
+    virtual void DrawOver();                            // at 0x1C: draws the frames
     virtual bool IsClosed();                           // at 0x28
 
     RPSysLayout* mpLayout;               // offset 0x10, size 0x4

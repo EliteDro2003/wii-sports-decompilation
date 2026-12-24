@@ -29,13 +29,13 @@ public:
 public:
     virtual ~RPSportsLytBwgGlfScorecard();
 
-    virtual void VF_0x08(); // at 0x8
+    virtual void Configure(); // at 0x8
     virtual void Init(RPSysLytResAccessor* pAccessor,
                       RPSysMessage* pMessage);         // at 0xC
     virtual void Reset();                              // at 0x10
     virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
     virtual void Draw();                               // at 0x18
-    virtual void VF_0x20();                            // at 0x20
+    virtual void DrawFrontView();                            // at 0x20
     virtual bool IsClosed();                           // at 0x28
 
     /**
