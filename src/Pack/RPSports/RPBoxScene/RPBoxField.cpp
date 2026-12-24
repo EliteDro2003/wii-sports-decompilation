@@ -232,8 +232,8 @@ void RPBoxField::Rope::Collide(RPUtlCollider* pCollider) {
 
 /**
  * @brief Moves the nodes by the springs between them
- * @details The springs do not act along the rope. Also clears the pushes, except
- * the one of the last node, which is not used.
+ * @details The springs do not act along the rope. Also clears the pushes,
+ * except the one of the last node, which is not used.
  */
 void RPBoxField::Rope::Calc() {
     nw4r::math::VEC3 forces[NODE_MAX];
@@ -395,7 +395,7 @@ inline void RPBoxField::CollideRope(RPUtlCollider* pCollider) {
 /**
  * @brief Updates the big screen of the hall
  * @details After a reset it starts with a movie. Then the live picture and the
- * next movie take turns. With the split screen, the next movie follows directly.
+ * next movie take turns. With the split screen, the next movie follows at once.
  */
 void RPBoxField::CalcScreen() {
     mScreenMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
@@ -537,8 +537,8 @@ void RPBoxField::HideNear() {
 
 /**
  * @brief Shows or hides the models for the view that is drawn now
- * @details EView_1 is the picture of the big screen, without the hall. The field
- * captures it for the texture of the screen.
+ * @details EView_1 is the picture of the big screen, without the hall. The
+ * field captures it for the texture of the screen.
  */
 void RPBoxField::UserDraw() {
     if (!IsActive()) {
