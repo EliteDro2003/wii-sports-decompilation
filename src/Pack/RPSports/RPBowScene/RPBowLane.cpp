@@ -1776,9 +1776,9 @@ extern "C" bool RPBowLaneIsPathLeftOfPoint(void* /* pThis */,
  * @brief Tests whether the ball's path goes left of the front pins
  *
  * Only the row with the pins closest to the player counts. It is searched from
- * left to right for the target. A pin is the target if the path goes left of the
- * middle of the gap to the next pin. If none is, the target is the last pin, or
- * the middle between the last two pins if they are neighbors.
+ * left to right for the target. A pin is the target if the path goes left of
+ * the middle of the gap to the next pin. If none is, the target is the last
+ * pin, or the middle between the last two pins if they are neighbors.
  *
  * @param pStart A point on the path
  * @param pDir Direction of the path
