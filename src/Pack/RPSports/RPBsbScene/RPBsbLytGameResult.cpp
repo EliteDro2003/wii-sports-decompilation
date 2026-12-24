@@ -156,7 +156,7 @@ BOOL RPBsbLytGameResult::VF_0x18() {
 }
 
 /**
- * @brief Draws the faces of both players, which fade together with the table
+ * @brief Draws the faces of both teams, which fade together with the table
  */
 inline void RPBsbLytGameResult::DrawIcons() {
     u8 alpha = GetPane(EPane_Scene)->GetGlbAlpha();

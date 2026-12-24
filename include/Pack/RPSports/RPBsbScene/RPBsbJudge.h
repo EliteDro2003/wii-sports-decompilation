@@ -41,7 +41,8 @@ class RPBsbVsScore2D;
  * stay set until the next Start.
  *
  * It also has the runs and the counts of the game (mpScore). The training has
- * no fielders, no runners and no catcher, so only the ball decides there.
+ * no fielders, no runners and no catcher. There, only the path of the ball
+ * decides what a hit counts for.
  */
 class RPBsbJudge : public RPUtlBaseSequence {
 public:
@@ -86,7 +87,7 @@ public:
         cFlag_Hit1 = 1 << 7,
         cFlag_Hit2 = 1 << 8,
         cFlag_Hit3 = 1 << 9,
-        // The ball left the field after it had touched a fair part of it
+        // The ball left the field after it had touched the ground or the wall
         cFlag_GroundRuleDouble = 1 << 10,
         cFlag_Homerun = 1 << 11,
         cFlag_BigHomerun = 1 << 12, // It hit the wall behind the seats
@@ -124,18 +125,18 @@ public:
 
     virtual void CalcInit(); // at 0x14
 
-    virtual void EnterIdle();  // at 0x18
-    virtual void CalcIdle();   // at 0x1C
-    virtual void EnterWait();  // at 0x20
-    virtual void CalcWait();   // at 0x24
-    virtual void EnterPitch(); // at 0x28
-    virtual void CalcPitch();  // at 0x2C
-    virtual void EnterHit();   // at 0x30
-    virtual void CalcHit();    // at 0x34
+    virtual void EnterIdle();      // at 0x18
+    virtual void CalcIdle();       // at 0x1C
+    virtual void EnterWait();      // at 0x20
+    virtual void CalcWait();       // at 0x24
+    virtual void EnterPitch();     // at 0x28
+    virtual void CalcPitch();      // at 0x2C
+    virtual void EnterHit();       // at 0x30
+    virtual void CalcHit();        // at 0x34
     virtual void EnterOverFence(); // at 0x38
     virtual void CalcOverFence();  // at 0x3C
-    virtual void EnterEnd();   // at 0x40
-    virtual void CalcEnd();    // at 0x44
+    virtual void EnterEnd();       // at 0x40
+    virtual void CalcEnd();        // at 0x44
 
     void Init();
     void Start();

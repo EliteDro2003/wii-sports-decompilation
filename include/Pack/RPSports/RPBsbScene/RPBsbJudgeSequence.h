@@ -95,11 +95,11 @@ private:
     class Sound : public RPUtlObject {
     public:
         enum EType {
-            cType_Fly,      // The ball flies to the middle
+            cType_Fly,      // The ball does not go to the side or back
             cType_Outfield, // The ball reaches the outfield
             cType_Landing,  // The ball lands on the grass of the outfield
             cType_Drop,     // A fielder drops the ball
-            cType_Catch,    // A fielder catches the ball after a jump
+            cType_Catch,    // A fielder gets the ball with a jump or a dive
             cTypeNum
         };
 

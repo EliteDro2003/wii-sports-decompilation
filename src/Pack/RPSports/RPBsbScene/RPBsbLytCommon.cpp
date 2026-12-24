@@ -75,8 +75,8 @@ void RPBsbLytCommon::VF_0x24() {
  * @brief Shows the speed of a pitch
  *
  * @param speed Speed in the unit of SetSpeedUnit
- * @param fast Whether the number is red. It has no effect, because SetSpeed
- * does not use the color.
+ * @param fast Whether the number should be red. It has no effect, because
+ * SetSpeed does not use the color.
  */
 void RPBsbLytCommon::ShowSpeed(int speed, bool fast) {
     if (fast) {

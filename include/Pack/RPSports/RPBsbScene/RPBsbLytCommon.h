@@ -16,8 +16,8 @@
  * shows the kind and the speed of a pitch with it, and RPBsbFeet2D the distance
  * of a hit in the home run training. The match has no distance.
  *
- * Every text has two text boxes, which always get the same text. What the
- * second one is for is unknown.
+ * Every text has two text boxes, which always get the same text. The first one
+ * is the shadow: dark, half transparent and a little lower to the right.
  */
 class RPBsbLytCommon : public RPUtlLyt {
 public:

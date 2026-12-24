@@ -22,11 +22,12 @@
 
 // NOTE: The names of the static variables are guesses. All are in frames.
 
-//! From the last out to the text "Change"
+//! From the start of the change of sides to the text "Change"
 static f32 sChangeTextDelay = 70.0f;
 //! From this text to the fade
 static f32 sChangeFadeDelay = 50.0f;
-//! Shortest wait after a foul or a hit before the next pitch
+//! Shortest wait after a foul or a hit before the view returns to the pitcher.
+//! EnterNext can replace it.
 static f32 sResultLength = 120.0f;
 //! Same after a strike or a ball
 static f32 sCountLength = 80.0f;
@@ -871,6 +872,8 @@ void RPBsbJudgeSequence::CalcEndPlay() {
 
 /**
  * @brief Ends the wait for the crowd sounds
+ * @details When the player bats against the CPU, sCpuPitchDelay replaces what
+ * is left of the wait for the next pitch.
  */
 void RPBsbJudgeSequence::EnterNext() {
     RPBsbSequenceVs* pSequence = mpSequence;
@@ -958,7 +961,9 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
     }
 
     switch (mType) {
-    // A ball that moves to the middle some frames after the hit
+    // Some frames after the hit, the ball moves away from the home base in fair
+    // territory. The 100 degrees are a little more than the angle between the
+    // foul lines.
     case cType_Fly: {
         if (mTimer > 8.0f) {
             if (mpField->IsInAngle(mpBall, 100.0f)) {

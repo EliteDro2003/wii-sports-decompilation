@@ -12,12 +12,12 @@
 
 #include <math.h>
 
-// The strike zone, a box in front of the pitcher's side of the home base
+// The strike zone, a box above the home base
 static f32 sZoneBottom = 6.0f;
 static f32 sZoneTop = 9.0f;
 static f32 sZoneWidth = 6.0f;
 static f32 sZoneDepth = 6.0f;
-//! Distance of its center from the home base, along X and along Z
+//! How far its center is moved to the pitcher, along X and along Z
 static f32 sZoneOffset = 1.0f;
 
 static int sOutMax = 3;
@@ -93,9 +93,10 @@ inline BOOL RPBsbScore::IsCalled() const {
 
 /**
  * @brief Tests whether the game is over
- * @details It ends after the last inning. When the second team already leads
- * after the first half of this inning, it does not bat again. A run that wins
- * the game in the second half is not tested here, see RPBsbJudge::AddRun.
+ * @details It ends after the last inning, or early (IsCalled). When the second
+ * team already leads after the first half of the last inning, it does not bat
+ * again. A run that wins the game in the last half inning is not tested here,
+ * see RPBsbJudge::AddRun.
  */
 inline BOOL RPBsbScore::IsFinished() const {
     int diff = GetTotal(1) - GetTotal(0);
@@ -357,8 +358,8 @@ void RPBsbJudge::FinishGame() {
 /**
  * @brief Adds points for a hit or a walk
  * @details RPBsbJudgeSequence gives one point per base, and 5 for a home run
- * against the wall behind the seats. The points of both teams change the skill
- * level after a match.
+ * against the wall behind the seats. A walk counts as one base. The difference
+ * between the teams changes the skill level after a match against the CPU.
  */
 void RPBsbJudge::AddHitPoints(int team, int num) {
     mHitPoints[team] += num;
@@ -591,7 +592,7 @@ void RPBsbJudge::CheckHit() {
         mFlags |= cFlag_OverFence;
         break;
     case RPBsbField::EAttribute_FoulPole:
-        // The upper part of the pole makes a home run
+        // The pole is 288 high. Only its lowest part does not make a home run.
         if (pos.y > 36.0f) {
             mFlags |= cFlag_Homerun;
         } else if (!(mFlags & cFlag_Landed)) {
@@ -626,7 +627,7 @@ void RPBsbJudge::CheckHit() {
  *   bases.
  * - A fielder has it in foul territory after it landed there. A foul ball that
  *   is caught in the air is an out, see CheckCatch.
- * - It went back to the catcher.
+ * - It went back to the catcher, or in the training behind the home base.
  *
  * @param kind Where a fielder first reached the ball (ECatch). A ball that was
  * reached in fair territory does not become foul by rolling out of it.
