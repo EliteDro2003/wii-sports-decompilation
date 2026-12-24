@@ -312,14 +312,14 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
 
     for (int i = 0; i < num; i++) {
         if (showRecord[i]) {
+            Row& row = pRows[i];
             int player = order[i];
 
             if (opened) {
                 mRows[player].pEffect->forceKill();
                 mRows[player].pEffect->create();
 
-                nw4r::math::MTX34 mtx =
-                    pRows[i].pPlayerColor->GetGlobalMtx();
+                nw4r::math::MTX34 mtx = row.pPlayerColor->GetGlobalMtx();
                 nw4r::math::VEC3 effPos(mtx._03, mtx._13, mtx._23);
                 mRows[player].pEffect->setPos(effPos);
             }
