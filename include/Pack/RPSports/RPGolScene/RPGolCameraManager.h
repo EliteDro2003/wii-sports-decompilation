@@ -27,6 +27,19 @@ class RPGolCameraZoom;
 
 /**
  * @brief Owner of every golf camera
+ * @details One camera at a time shows the course. The sequences start the shot,
+ * demo and result cameras. During a shot, PreCalc changes the camera on its
+ * own:
+ * - RPGolCameraShot stands behind the player.
+ * - RPGolCameraPursuit takes over on the green, if the shot goes to the pin.
+ * - RPGolCameraZoom takes over from the shot camera when the ball is far away.
+ * - RPGolCameraPlace shows the end of the shot from a place next to it.
+ *
+ * Three more cameras belong to other views: the map, the power gauge (static)
+ * and the wind (tilt).
+ *
+ * The manager also shakes the screen when a ball that nearly missed falls into
+ * the cup, see Calc.
  */
 class RPGolCameraManager : public RPGolDebugObject {
 public:
@@ -38,32 +51,15 @@ public:
 
     void LoadResource();
     void Reset();
-    /**
-     * @brief Updates the camera changer
-     */
     void PreCalc();
     void Calc();
-    /**
-     * @brief Moves the cameras to the start of a shot
-     *
-     * @param player Player that takes the shot
-     */
     void SetupShot(BOOL retry);
 
-    /**
-     * @brief Tests whether the course demo is active
-     */
     bool IsDemo();
-    /**
-     * @brief Selects the camera animation of the course demo
-     */
     void SetDemoAnim(RPGrpHandle handle, const char* pName, int end);
     void StartDemo();
     void StartResult();
 
-    /**
-     * @brief Makes the landing camera turn to a point
-     */
     void SetPlaceTarget(const RPGolVec3* pTarget);
 
     /**
@@ -71,39 +67,25 @@ public:
      */
     /**@{*/
     static void StartShot();
-    /**
-     * @brief Starts the shot camera with the close view of the player
-     */
     static void StartPlayerView();
     static bool IsPlayerView();
     static void ToggleShotView();
     static void ResetShotView();
     static BOOL IsShot();
-    /**
-     * @brief Gets how low the shot camera is (0-1)
-     */
     static f32 GetShotLowRate();
     /**@}*/
 
-    /**
-     * @brief Tests whether the camera follows the ball from the place of the
-     * shot
-     */
     static BOOL IsFollowing();
     static RPGolCameraMap* GetMap();
 
     RPGolCameraBase* GetCurrent() const {
         return mpCurrent;
     }
-    // NOTE: Name is a guess
     RPGolCameraShot* GetShot() const {
         return mpShot;
     }
 
 private:
-    /**
-     * @brief Changes the camera
-     */
     void SetCamera(RPGolCameraBase* pCamera);
 
     virtual ~RPGolCameraManager(); // at 0x8
@@ -112,10 +94,10 @@ private:
     RPGolCameraManager() DECOMP_DONT_INLINE;
 
     RPGolCameraChanger* mpChanger; // at 0x4
-    RPGolCameraBase* mpNext;       // at 0x8
-    RPGolCameraBase* mpCurrent;    // at 0xC
-    int unk10;                     // at 0x10
-    int mShakeTimer;               // at 0x14, frames of the ball next to the cup
+    RPGolCameraBase* mpNext;       // at 0x8, see SetCamera
+    RPGolCameraBase* mpCurrent;    // at 0xC, see SetCamera
+    int unk10;                     // at 0x10, not used
+    int mShakeTimer;               // at 0x14, see SHAKE_RIM_FRAME
     RPGolCameraShot* mpShot;       // at 0x18
     RPGolCameraZoom* mpZoom;       // at 0x1C
     RPGolCameraResult* mpResult;   // at 0x20
