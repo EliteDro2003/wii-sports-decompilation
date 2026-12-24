@@ -29,22 +29,33 @@ static const nw4r::math::_VEC2 sMotionBoth = {0.2f, 0.8f};
 static const nw4r::math::_VEC2 sMotionOne = {0.1f, 0.8f};
 static const nw4r::math::_VEC2 sMotionCircle = {0.6f, 0.5f};
 
-//! Behavior for each skill
+/**
+ * @brief Behavior at six skills, SetupParam blends between two of them
+ * @details Columns: attack, move, guardClose, reaction, power, startInLine,
+ * startOffLine, mainHand, again, combo, attackSpeed, closeA, counter, speed,
+ * speedY, shift, dodge, unk11, motionTime.
+ */
 static const RPBoxCpuParam PARAMS[RPBoxCtrlCpu::LEVEL_MAX] = {
+    // Skill 0
     {20, 10, 1, 20, 0, 100, 200, 240, 80, 40, 20, 0, 20, 0, 0, 0, 20, 255, 255},
+    // Skill 0.1
     {60, 15, 1, 50, 60, 120, 160, 180, 100, 80, 50, 0, 60, 20, 0, 0, 20, 255,
      200},
+    // Skill 1/3
     {100, 80, 10, 100, 120, 140, 120, 160, 100, 100, 60, 10, 110, 60, 10, 20,
      40, 255, 180},
+    // Skill 2/3
     {180, 140, 120, 80, 170, 160, 80, 140, 120, 120, 100, 80, 160, 100, 80, 20,
      80, 255, 160},
+    // Just below skill 1
     {220, 200, 220, 160, 220, 180, 60, 150, 120, 120, 120, 90, 200, 200, 160,
      60, 120, 255, 120},
+    // Skill 1, not blended with the row above
     {255, 255, 255, 255, 255, 255, 40, 128, 240, 240, 255, 100, 250, 255, 255,
      255, 255, 255, 0},
 };
 
-//! Behavior of each character
+//! Behavior of each character: rhythm, swayWidth, step. The last two are zero.
 static const RPBoxCpuStyle STYLES[RPBoxCtrlCpu::STYLE_MAX] = {
     {255, 160, 100},
     {64, 180, 255},
@@ -91,28 +102,43 @@ static const RPBoxCpuStyle STYLES[RPBoxCtrlCpu::STYLE_MAX] = {
 static RPBoxCurve sCurveSway(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
 
 /**
- * @brief Gets the lean of a boxer to the front, from -1 to 1 (guess)
+ * @brief Arguments of RPBoxBoxer::IsAction that this file uses
+ * @details The names are guesses.
+ */
+enum {
+    EBoxerIs_Hit = 13,        //!< A punch hit its head or body
+    EBoxerIs_PunchStart = 16, //!< It has just started a punch
+    EBoxerIs_Block = 27,      //!< A punch has just hit a glove of its guard
+};
+
+/**
+ * @brief Gets how far a boxer leans, from -1 (forwards) to 1 (backwards)
  */
 static f32 GetLeanY(const RPBoxBoxer* pBoxer) {
     return 2.0f * -pBoxer->mpPosture->mLean.z;
 }
+/**
+ * @brief Gets how far a boxer leans to its left (positive) or right
+ */
 static inline f32 GetLeanX(const RPBoxBoxer* pBoxer) {
     return pBoxer->mpPosture->mLean.x;
 }
 
 /**
- * @brief Gets the lean of the opponent as seen by a boxer
+ * @brief Gets the sideways lean that puts a boxer in line with its opponent
+ * @details The boxers face each other, so the sign of the opponent's lean
+ * changes.
  */
 static inline f32 GetFoeLeanX(const RPBoxBoxer* pBoxer) {
     return -GetLeanX(pBoxer->mpOpponent);
 }
 
-
 static inline f32 GetDiff(f32 a, f32 b) {
     return a - b;
 }
+
 /**
- * @brief Converts a parameter to a ratio
+ * @brief Converts a parameter to a ratio, 255 is one
  */
 static f32 GetRate(u8 value) {
     return value / 255.0f;
@@ -120,17 +146,22 @@ static f32 GetRate(u8 value) {
 
 /**
  * @brief Blends two sets of parameters
+ *
+ * @param[out] pOut Blended set
+ * @param pFrom Set at zero
+ * @param pTo Set at one
+ * @param ratio Blend ratio
  */
 void BlendParam(RPBoxCpuParam* pOut, const RPBoxCpuParam* pFrom,
                 const RPBoxCpuParam* pTo, f32 ratio) {
 #define BLEND(x) RPBoxLerp(ratio, pFrom->x, pTo->x)
     pOut->attack = BLEND(attack);
     pOut->move = BLEND(move);
-    pOut->guardWidth = BLEND(guardWidth);
+    pOut->guardClose = BLEND(guardClose);
     pOut->reaction = BLEND(reaction);
     pOut->power = BLEND(power);
-    pOut->startNear = BLEND(startNear);
-    pOut->startFar = BLEND(startFar);
+    pOut->startInLine = BLEND(startInLine);
+    pOut->startOffLine = BLEND(startOffLine);
     pOut->mainHand = BLEND(mainHand);
     pOut->again = BLEND(again);
     pOut->combo = BLEND(combo);
@@ -146,6 +177,9 @@ void BlendParam(RPBoxCpuParam* pOut, const RPBoxCpuParam* pFrom,
 #undef BLEND
 }
 
+/**
+ * @brief Converts a parameter to a ratio, at most one
+ */
 static inline f32 GetRateMax1(u8 value) {
     f32 rate = value / 255.0f;
     if (rate > 1.0f) {
@@ -154,51 +188,75 @@ static inline f32 GetRateMax1(u8 value) {
     return rate;
 }
 
+/**
+ * @brief Gets a random value from zero up to a maximum
+ */
 static inline f32 RandF(f32 max) {
     return max * RPUtlRandom::getF32();
 }
 
-//! Tests a random value against a parameter
+//! Draws a random number: true in value / 255 of all cases
 #define IS_CHANCE(value) (GetRate(value) > RPUtlRandom::getF32())
 
+/**
+ * @brief Gets how far the boxer sways to each side
+ *
+ * @param width RPBoxCpuStyle::swayWidth
+ * @param move RPBoxCpuParam::move
+ * @param scale Scale of the result
+ */
 static f32 GetSwayWidth(u8 width, u8 move, f32 scale = 1.0f) {
     f32 moveRate = GetRate(move);
     f32 widthRate = GetRate(width);
     return scale * RPBoxLerp(widthRate, 0.6f, 1.0f) *
            RPBoxLerp(moveRate, 0.1f, 0.8f);
 }
+
+/**
+ * @brief Gets how much mSwayPhase changes per frame
+ *
+ * @param speed RPBoxCpuParam::speed
+ * @param scale Scale of the result
+ */
 static f32 GetSwaySpeed(u8 speed, f32 scale = 1.0f) {
     return scale * RPBoxLerp(GetRate(speed), 0.02f, 0.08f);
 }
 
 /**
- * @brief Gets a random scale around one
+ * @brief Gets a random scale from 0.9 to 1.1
  */
 static f32 GetRandomScale() {
     return 1.0f + RandF(0.2f) - 0.1f;
 }
 
 /**
- * @brief Gets how far the gloves are up, from 0 to 2 (guess)
+ * @brief Gets how much the boxer wants to attack, from 0 to 2
+ * @details Zero in the half of the rhythm where GetRestRhythm is not.
  */
-f32 RPBoxCtrlCpu::GetGuardRatio() const {
-    f32 rad = NW4R_MATH_PI * (2.0f * mGuardPhase);
+f32 RPBoxCtrlCpu::GetAttackRhythm() const {
+    f32 rad = NW4R_MATH_PI * (2.0f * mRhythmPhase);
     return 2.0f * RPBoxGetRatio(nw4r::math::SinRad(rad), 0.0f, 1.0f);
 }
+
 /**
- * @brief Gets how far the gloves are down, from 0 to 2 (guess)
+ * @brief Gets how much the boxer wants to rest, from 0 to 2
  */
-inline f32 RPBoxCtrlCpu::GetGuardRatioNeg() const {
-    return 2.0f * RPBoxGetRatio(-nw4r::math::SinRad(NW4R_MATH_PI * (2.0f * mGuardPhase)), 0.0f, 1.0f);
+inline f32 RPBoxCtrlCpu::GetRestRhythm() const {
+    return 2.0f *
+           RPBoxGetRatio(
+               -nw4r::math::SinRad(NW4R_MATH_PI * (2.0f * mRhythmPhase)), 0.0f,
+               1.0f);
 }
 
 static inline bool IsLeftHand(const RPBoxBoxer* pBoxer) {
     return pBoxer->mModeFlags & RPBoxBoxer::EFlag_LeftHand;
 }
+
 /**
  * @brief Tests whether the right hand of a boxer is used more
- * @details Not RPBoxBoxer::GetMainSide, which gives other instructions.
+ * @details The result is also the index of that hand, see EHand.
  */
+// MATCH: RPBoxBoxer::GetMainSide gives other instructions here.
 static inline bool IsRightHand(const RPBoxBoxer* pBoxer) {
     return IsLeftHand(pBoxer) ^ 1;
 }
@@ -212,7 +270,7 @@ static inline f32 GetRandomSign() {
 }
 
 /**
- * @brief Gets a random speed close to a value, in a random direction
+ * @brief Gets a random speed within a tenth of a value, in a random direction
  */
 static inline f32 GetRandomSpeed(f32 speed) {
     f32 change = RandF(0.2f);
@@ -220,10 +278,16 @@ static inline f32 GetRandomSpeed(f32 speed) {
     return sign * (speed * (1.0f + change - 0.1f));
 }
 
+/**
+ * @brief Gets the sign of a value, -1 for zero
+ */
 static inline f32 GetSign(f32 value) {
     return value > 0.0f ? 1.0f : -1.0f;
 }
 
+/**
+ * @brief Keeps a phase between -1 and 1 by going around
+ */
 static inline f32 Wrap(f32 value) {
     while (value > 1.0f) {
         value -= 2.0f;
@@ -246,18 +310,18 @@ static inline f32 GetRandomBoth(f32 from, f32 to) {
 
 /**
  * @brief Tests whether the boxers fight right now
+ * @details RPBoxMain sets EStatus_0 while a round runs, and EStatus_5 while it
+ * explains the controls.
  */
 static inline bool IsFight(const RPBoxDirector* pDirector) {
     return (pDirector->mStatus & RPBoxDirector::EStatus_0) &&
            !(pDirector->mStatus & RPBoxDirector::EStatus_5);
 }
 
-static inline bool IsNear(f32 a, f32 b) {
-    return nw4r::math::FAbs(a - b) <= 0.1f;
-}
-
 /**
- * @brief Moves the sway on
+ * @brief Moves the sway to the side on by one frame
+ * @details mSwayPhase runs around in units of half a turn. The cosine, the sine
+ * and the curve together make the boxer slow at both ends.
  */
 inline void RPBoxCtrlCpu::CalcSway() {
     f32 value = nw4r::math::SinRad(
@@ -278,10 +342,11 @@ inline void RPBoxCtrlCpu::CalcSway() {
 }
 
 /**
- * @brief Picks the size and speed of the sway
+ * @brief Picks a random size, speed and direction for the sway
  */
 inline void RPBoxCtrlCpu::StartSway() {
-    mSwayWidth = GetSwayWidth(mStyle.swayWidth, mParam.move) * (1.0f + RandF(0.2f) - 0.1f);
+    mSwayWidth = GetSwayWidth(mStyle.swayWidth, mParam.move) *
+                 (1.0f + RandF(0.2f) - 0.1f);
     f32 change = RandF(0.2f);
     f32 speed = GetSwaySpeed(mParam.speed);
     f32 sign = GetRandomSign();
@@ -290,6 +355,7 @@ inline void RPBoxCtrlCpu::StartSway() {
 
 /**
  * @brief Moves the middle of the sway at random
+ * @details Only the X of mBaseLean is used.
  */
 inline void RPBoxCtrlCpu::ShiftBase() {
     nw4r::math::VEC2 move(GetRandomBoth(0.2f, 0.8f), GetRandomBoth(0.2f, 0.8f));
@@ -300,20 +366,29 @@ inline void RPBoxCtrlCpu::ShiftBase() {
 }
 
 /**
- * @brief Gets the part of the reach that depends on the speed, from 2 to 1
+ * @brief Gets the scale of GetAlignRange, from 2 for a slow boxer to 1
  */
 inline f32 RPBoxCtrlCpu::GetSpeedScale() const {
     return RPBoxLerp(GetRate(mParam.speed), 2.0f, 1.0f);
 }
 
 /**
- * @brief Gets how close the opponent has to be for a punch
+ * @brief Gets how far the boxer may be out of line for a good punch
+ * @details Compared with the difference between GetLeanX and GetFoeLeanX. The
+ * range is wider when the opponent leans further.
  */
-inline f32 RPBoxCtrlCpu::GetReach() const {
+inline f32 RPBoxCtrlCpu::GetAlignRange() const {
     f32 target = GetFoeLeanX(mpCtrl->mpBoxer);
     return RPBoxLerp(nw4r::math::FAbs(target), 0.1f, 0.2f) * GetSpeedScale();
 }
 
+/**
+ * @brief Moves one glove up and back once
+ * @details The two sines make it fast on the way up, which ends after a third
+ * of the time.
+ *
+ * @param ratio Progress of the motion, from 0 to 1
+ */
 void RPBoxCtrlCpu::MotionOne(f32 /* frame */, f32 ratio) {
     f32 value = nw4r::math::SinRad(
         NW4R_MATH_PI *
@@ -322,9 +397,16 @@ void RPBoxCtrlCpu::MotionOne(f32 /* frame */, f32 ratio) {
     mMotionTilt[mMotionHand].x =
         gRPBoxSideSigns[mMotionHand] * (value * sMotionOne.x);
     mMotionTilt[mMotionHand].y = value * sMotionOne.y;
-    mMotionRatio[mMotionHand].y = 1.0f;
+    mMotionSign[mMotionHand].y = 1.0f;
 }
 
+/**
+ * @brief Moves one glove around a circle once
+ * @details The direction depends on the signs that the motion before has left,
+ * which are random after MotionNone.
+ *
+ * @param ratio Progress of the motion, from 0 to 1
+ */
 void RPBoxCtrlCpu::MotionCircle(f32 /* frame */, f32 ratio) {
     mMotionTilt[mMotionHand].x =
         gRPBoxSideSigns[mMotionHand] *
@@ -334,6 +416,11 @@ void RPBoxCtrlCpu::MotionCircle(f32 /* frame */, f32 ratio) {
         sMotionCircle.y * nw4r::math::SinRad(2.0f * (NW4R_MATH_PI * ratio));
 }
 
+/**
+ * @brief Moves both gloves up and back once, with the timing of MotionOne
+ *
+ * @param ratio Progress of the motion, from 0 to 1
+ */
 void RPBoxCtrlCpu::MotionBoth(f32 /* frame */, f32 ratio) {
     f32 value = nw4r::math::SinRad(
         NW4R_MATH_PI *
@@ -342,23 +429,42 @@ void RPBoxCtrlCpu::MotionBoth(f32 /* frame */, f32 ratio) {
     for (int i = 0; i < HAND_MAX; i++) {
         mMotionTilt[i].x = gRPBoxSideSigns[i] * (value * sMotionBoth.x);
         mMotionTilt[i].y = value * sMotionBoth.y;
-        mMotionRatio[i].x = 1.0f;
-        mMotionRatio[i].y = 1.0f;
+        mMotionSign[i].x = 1.0f;
+        mMotionSign[i].y = 1.0f;
     }
 }
 
+/**
+ * @brief Keeps the gloves still and draws the signs for the next motion
+ */
 void RPBoxCtrlCpu::MotionNone(f32 /* frame */, f32 /* ratio */) {
     for (int i = 0; i < HAND_MAX; i++) {
         mMotionTilt[i].x = 0.0f;
         mMotionTilt[i].y = 0.0f;
-        mMotionRatio[i].x = GetRandomSign();
-        mMotionRatio[i].y = GetRandomSign();
+        mMotionSign[i].x = GetRandomSign();
+        mMotionSign[i].y = GetRandomSign();
     }
 }
 
+/**
+ * @brief Blends two values with a speed, 0 to 255
+ */
 static inline f32 LerpSpeed(int speed, f32 from, f32 to) {
     return from * (1.0f - speed / 255.0f) + to * (speed / 255.0f);
 }
+
+/**
+ * @brief Leans forwards or backwards, to a target or away from it
+ * @details A negative speed moves to mAwayLean.y instead. That point jumps to
+ * the other side of zero when it is too close to the target.
+ *
+ * Unlike in MoveX the step is subtracted here, and mMove.y gets the speed
+ * instead of the step. Whether the original wanted that is unknown.
+ *
+ * @param speed Speed up to 255, negative to get away
+ * @param target Target, in the units of GetLeanY
+ * @param unused Not used, always false
+ */
 void RPBoxCtrlCpu::MoveY(int speed, f32 target, BOOL unused) {
     if (nw4r::math::FAbs(speed) > 255.0f) {
         speed = 255.0f * GetSign(speed);
@@ -389,6 +495,7 @@ void RPBoxCtrlCpu::MoveY(int speed, f32 target, BOOL unused) {
     } else {
         f32 rate = RPBoxLerp(nw4r::math::FAbs(speed) / 255.0f, 0.3f, 0.5f);
 
+        // Too close to the target, so pick the other side
         if (nw4r::math::FAbs(mAwayLean.y - target) < 2.0f * rate) {
             mAwayLean.y = rate * -GetSign(target);
         }
@@ -396,6 +503,15 @@ void RPBoxCtrlCpu::MoveY(int speed, f32 target, BOOL unused) {
     }
 }
 
+/**
+ * @brief Leans to the side, to a target or away from it
+ * @details A negative speed moves to mAwayLean.x instead. That point jumps away
+ * when it is too close to the target.
+ *
+ * @param speed Speed up to 255, negative to get away
+ * @param target Target, in the units of GetLeanX
+ * @param unused Not used, always false
+ */
 void RPBoxCtrlCpu::MoveX(int speed, f32 target, BOOL unused) {
     if (nw4r::math::FAbs(speed) > 255.0f) {
         speed = 255.0f * GetSign(speed);
@@ -404,7 +520,9 @@ void RPBoxCtrlCpu::MoveX(int speed, f32 target, BOOL unused) {
     f32 lean = GetLeanX(mpCtrl->mpBoxer);
 
     if (speed >= 0) {
-        f32 ratio = LerpSpeed(speed, RPBoxLerp(nw4r::math::FAbs(target), 0.2f, 1.2f), 1.2f);
+        // A target far to the side is reached faster
+        f32 ratio = LerpSpeed(
+            speed, RPBoxLerp(nw4r::math::FAbs(target), 0.2f, 1.2f), 1.2f);
         if (ratio > 1.0f) {
             ratio = 1.0f;
         }
@@ -429,13 +547,16 @@ void RPBoxCtrlCpu::MoveX(int speed, f32 target, BOOL unused) {
 }
 
 /**
- * @brief Gets the factor of a harder punch (guess)
+ * @brief Gets the scale of the power for a harder opponent (guess)
+ * @details Never applied, because Stub_802CB9C4 is always false.
  */
 static f32 GetHardPower() {
     return 1.8f;
 }
+
 /**
  * @brief Punches with mPunchHand
+ * @details The power is random, within a tenth of the parameter.
  */
 inline void RPBoxCtrlCpu::Punch() {
     mLastHand = mPunchHand;
@@ -453,12 +574,20 @@ inline void RPBoxCtrlCpu::Punch() {
         mpInputs[mPunchHand].power *= GetHardPower();
     }
 
+    // Only half the chance for the first punch of an attack
     f32 scale = mPunchCount == 0 ? 0.5f : 1.0f;
     if (mParam.closeA / 255.0f * scale > RPUtlRandom::getF32()) {
         mpInputs[mPunchHand].flags |= RPBoxArmInput::EFlag_CloseA;
     }
 }
 
+/**
+ * @brief Warms up while there is nothing to fight
+ * @details Sways a little and sometimes punches the air or moves a glove. Goes
+ * to EState_Watch when the fight runs.
+ *
+ * @param stepFrame Frames since the step began
+ */
 void RPBoxCtrlCpu::StateIdle(int /* step */, f32 /* frame */, f32 stepFrame) {
     if (0.0f == stepFrame) {
         mSwayWidth = 0.1f;
@@ -468,6 +597,7 @@ void RPBoxCtrlCpu::StateIdle(int /* step */, f32 /* frame */, f32 stepFrame) {
 
     CalcSway();
 
+    // No punches while the game explains the controls
     if (!(RPBoxScene::GetInstance()->GetDirector()->mStatus &
           RPBoxDirector::EStatus_5) &&
         mMotionMgr.GetState() == EMotion_None &&
@@ -493,38 +623,48 @@ void RPBoxCtrlCpu::StateIdle(int /* step */, f32 /* frame */, f32 stepFrame) {
     }
 }
 
+/**
+ * @brief Gets away from the opponent, then goes back to EState_Watch
+ * @details After a hit the boxer may sway around a new middle. Otherwise the
+ * character decides: it moves away, or it stays in line with the opponent. The
+ * dodge can end early once the opponent has moved to the side.
+ *
+ * @param step EDodgeStep
+ * @param stepFrame Frames since the step began
+ */
 void RPBoxCtrlCpu::StateDodge(int step, f32 /* frame */, f32 stepFrame) {
     int speed = mParam.move + mParam.speed;
+    // Length of a step: from two seconds down to one
     f32 time = RPBoxLerp(GetRate(mParam.move), 120.0f, 60.0f);
 
     MoveY(speed, GetLeanY(mpCtrl->mpBoxer->mpOpponent), FALSE);
     CalcSway();
 
     switch (step) {
-    case 0: {
+    case EDodgeStep_Select: {
         if (0.0f == stepFrame) {
             mDodgeLean.x = GetFoeLeanX(mpCtrl->mpBoxer);
         }
 
-        if (mpCtrl->mpBoxer->mActionMgr.GetState() == 2) {
+        if (mpCtrl->mpBoxer->mActionMgr.GetState() == RPBoxBoxer::EAction_Hit) {
             if (IS_CHANCE(mParam.move)) {
                 f32 sign = GetRandomSign();
                 mBaseLean.x =
                     0.5f * (mParam.counter / 255.0f * sign) +
                     GetLeanX(mpCtrl->mpBoxer);
-                mStepMgr.ChangeState(3);
+                mStepMgr.ChangeState(EDodgeStep_Sway);
             } else {
-                mStepMgr.ChangeState(1);
+                mStepMgr.ChangeState(EDodgeStep_Away);
             }
         } else if (!IS_CHANCE(mStyle.step)) {
-            mStepMgr.ChangeState(1);
+            mStepMgr.ChangeState(EDodgeStep_Away);
         } else {
-            mStepMgr.ChangeState(2);
+            mStepMgr.ChangeState(EDodgeStep_Follow);
         }
         break;
     }
 
-    case 1: {
+    case EDodgeStep_Away: {
         if (0.0f == stepFrame) {
             mAwayLean.x = GetLeanX(mpCtrl->mpBoxer);
             mAwayLean.y = GetLeanY(mpCtrl->mpBoxer);
@@ -532,59 +672,72 @@ void RPBoxCtrlCpu::StateDodge(int step, f32 /* frame */, f32 stepFrame) {
 
         MoveX(-speed, GetFoeLeanX(mpCtrl->mpBoxer), FALSE);
         if (stepFrame >= time * GetRandomScale()) {
-            mStepMgr.ChangeState(4);
+            mStepMgr.ChangeState(EDodgeStep_End);
         }
         break;
     }
 
-    case 2: {
+    case EDodgeStep_Follow: {
         MoveX(speed, GetFoeLeanX(mpCtrl->mpBoxer), FALSE);
-        if (!mpCtrl->mpBoxer->IsAction(27) &&
+        if (!mpCtrl->mpBoxer->IsAction(EBoxerIs_Block) &&
             stepFrame >= time * GetRandomScale()) {
-            mStepMgr.ChangeState(4);
+            mStepMgr.ChangeState(EDodgeStep_End);
         }
         break;
     }
 
-    case 3: {
+    case EDodgeStep_Sway: {
         if (0.0f == stepFrame) {
             StartSway();
         }
         if (stepFrame >= time * GetRandomScale()) {
-            mStepMgr.ChangeState(4);
+            mStepMgr.ChangeState(EDodgeStep_End);
         }
         break;
     }
 
-    case 4: {
+    case EDodgeStep_End: {
         ShiftBase();
         mStateMgr.ChangeState(EState_Watch);
         break;
     }
     }
 
+    // The opponent has moved to the side since the dodge began
     f32 diff = mDodgeLean.x - GetFoeLeanX(mpCtrl->mpBoxer);
     if (nw4r::math::FAbs(diff) >= 0.3f && IS_CHANCE(mParam.move)) {
-        mStepMgr.ChangeState(4);
+        mStepMgr.ChangeState(EDodgeStep_End);
     }
 }
 
+/**
+ * @brief Gets in line with the opponent and punches, maybe several times
+ * @details Aim, wind up, punch, judge the result. A hit can lead to the next
+ * punch with the other hand, a failed punch to a new attack. All else ends in
+ * EState_Watch or EState_Dodge.
+ *
+ * @param step EAttackStep
+ * @param frame Frames since the attack began
+ * @param stepFrame Frames since the step began
+ */
 void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     if (0.0f == frame) {
         mPunchCount = 0;
         mLastHand = -1;
-        unkC0.x = GetLeanX(mpCtrl->mpBoxer);
-        unkC0.y = GetLeanY(mpCtrl->mpBoxer);
+        mAttackLean.x = GetLeanX(mpCtrl->mpBoxer);
+        mAttackLean.y = GetLeanY(mpCtrl->mpBoxer);
         mAwayLean.x = GetLeanX(mpCtrl->mpBoxer);
         mAwayLean.y = GetLeanY(mpCtrl->mpBoxer);
     }
 
     int speed = mParam.attackSpeed + mParam.attack;
-    f32 lean = mpCtrl->mpBoxer->mpOpponent->unk10C;
-    f32 rate = 1.0f + mParam.attack / 255.0f * (1.0f - lean);
+    // Move up to twice as fast when the opponent's gloves are apart. unk10C is
+    // one when they are together
+    f32 foeGuard = mpCtrl->mpBoxer->mpOpponent->unk10C;
+    f32 rate = 1.0f + mParam.attack / 255.0f * (1.0f - foeGuard);
 
     if (mPunchCount != 0) {
-        // The result is not used
+        // MATCH: The result is not used, but the random number is drawn
         BOOL unused = IS_CHANCE(mParam.combo);
     }
 
@@ -593,28 +746,30 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
           GetLeanY(mpCtrl->mpBoxer->mpOpponent), FALSE);
 
     switch (step) {
-    case 0: {
+    case EAttackStep_Aim: {
         const RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
 
+        // While the boxer dodges a punch, it waits a moment and punches back
         if (RPBoxScene::GetInstance()->GetDirector()->IsAction2(
                 pBoxer->unk18)) {
             if (IS_CHANCE(mParam.reaction) && stepFrame >= 13.0f) {
-                mStepMgr.ChangeState(2);
+                mStepMgr.ChangeState(EAttackStep_Punch);
             }
         } else {
             f32 target = GetFoeLeanX(pBoxer);
             f32 dist = nw4r::math::FAbs(GetLeanX(pBoxer) - target);
 
-            if (dist <= GetReach()) {
-                mStepMgr.ChangeState(1);
+            if (dist <= GetAlignRange()) {
+                mStepMgr.ChangeState(EAttackStep_WindUp);
             } else {
+                // Out of line for too long: give up, or punch anyway
                 f32 time = RPBoxLerp(GetRate(mParam.attack), 90.0f, 30.0f);
 
                 if (stepFrame >= time * GetRandomScale()) {
                     if (!IS_CHANCE(mStyle.rhythm)) {
-                        mStepMgr.ChangeState(5);
+                        mStepMgr.ChangeState(EAttackStep_End);
                     } else {
-                        mStepMgr.ChangeState(1);
+                        mStepMgr.ChangeState(EAttackStep_WindUp);
                     }
                 }
             }
@@ -622,9 +777,10 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
         break;
     }
 
-    case 1: {
+    case EAttackStep_WindUp: {
         if (0.0f == stepFrame) {
             if (mPunchCount == 0) {
+                // First punch: move the gloves, and punch when they stop
                 int hand = IsRightHand(mpCtrl->mpBoxer);
                 if (!IS_CHANCE(mParam.mainHand)) {
                     hand = !hand ? EHand_Right : EHand_Left;
@@ -633,44 +789,54 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
                 mMotionMgr.ChangeState(static_cast<EMotion>(
                     static_cast<int>(EMotion_Max * RPUtlRandom::getF32())));
             } else {
+                // Next punch: the other hand, at once
                 if (IS_CHANCE(mParam.attack)) {
                     ShiftBase();
                 }
                 s8 last = mLastHand;
-                mStepMgr.ChangeState(2);
+                mStepMgr.ChangeState(EAttackStep_Punch);
                 mPunchHand = !last;
             }
         } else if (mMotionMgr.GetState() == EMotion_None &&
                    mMotionMgr.GetNextState() ==
                        RPBoxStateMgr<EMotion>::STATE_NONE) {
-            mStepMgr.ChangeState(2);
+            mStepMgr.ChangeState(EAttackStep_Punch);
         }
         break;
     }
 
-    case 2: {
+    case EAttackStep_Punch: {
         Punch();
-        mStepMgr.ChangeState(3);
+        mStepMgr.ChangeState(EAttackStep_Judge);
         mPunchCount++;
         break;
     }
 
-    case 3: {
+    case EAttackStep_Judge: {
         BOOL isMiss = FALSE;
         BOOL isHit = FALSE;
         EHand hand = static_cast<EHand>(mLastHand);
         RPBoxArm* pArm = mpCtrl->mpBoxer->GetArm(hand);
+        // GetPunchFrame runs from 0 to 3: the arm starts to return at 2. A slow
+        // reaction waits longer
         f32 wait = 1.0f + 2.0f * RPBoxLerp(1.0f - GetRate(mParam.reaction),
                                            0.01f, 0.99f);
         f32 punchFrame = pArm->GetPunchFrame();
 
-        f32 frame2 = mpCtrl->mpBoxer->unk3CC;
-        if (0.0f == frame2 || punchFrame > wait ||
+        // The boxer reads its progress before the arm starts to punch, so it is
+        // still 0 in the first frame of this step, unless an earlier punch is
+        // still under way. The result is then judged before the punch can land
+        f32 progress = mpCtrl->mpBoxer->unk3CC;
+        if (0.0f == progress || punchFrame > wait ||
             pArm->GetAction() == RPBoxArm::EAction_Guard) {
-            if (static_cast<RPBoxPunch::EResult>(pArm->mPunch.mResult) == RPBoxPunch::EResult_Body ||
-                static_cast<RPBoxPunch::EResult>(pArm->mPunch.mResult) == RPBoxPunch::EResult_Head) {
+            if (static_cast<RPBoxPunch::EResult>(pArm->mPunch.mResult) ==
+                    RPBoxPunch::EResult_Body ||
+                static_cast<RPBoxPunch::EResult>(pArm->mPunch.mResult) ==
+                    RPBoxPunch::EResult_Head) {
                 isHit = TRUE;
-            } else if (static_cast<RPBoxPunch::EResult>(pArm->mPunch.mResult) == RPBoxPunch::EResult_Glove) {
+            } else if (static_cast<RPBoxPunch::EResult>(
+                           pArm->mPunch.mResult) ==
+                       RPBoxPunch::EResult_Glove) {
                 mPunchCount = 0;
                 isMiss = TRUE;
             } else if (!IS_CHANCE(mParam.attack)) {
@@ -683,39 +849,51 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
 
         if (isHit) {
             if (IS_CHANCE(mParam.combo)) {
-                mStepMgr.ChangeState(1);
+                mStepMgr.ChangeState(EAttackStep_WindUp);
             } else {
-                mStepMgr.ChangeState(5);
+                mStepMgr.ChangeState(EAttackStep_End);
             }
         } else if (isMiss) {
-            if (GetGuardRatioNeg() > RPUtlRandom::getF32()) {
-                mStepMgr.ChangeState(5);
+            // Rest, or start over if the rhythm allows an attack
+            if (GetRestRhythm() > RPUtlRandom::getF32()) {
+                mStepMgr.ChangeState(EAttackStep_End);
             } else if (IS_CHANCE(mParam.again) &&
-                       GetGuardRatio()) {
-                mStepMgr.ChangeState(0);
+                       GetAttackRhythm()) {
+                mStepMgr.ChangeState(EAttackStep_Aim);
             } else {
-                mStepMgr.ChangeState(5);
+                mStepMgr.ChangeState(EAttackStep_End);
             }
         }
         break;
     }
 
-    case 5: {
+    case EAttackStep_End: {
         mStateMgr.ChangeState(EState_Watch);
         break;
     }
     }
 }
 
+/**
+ * @brief Moves in front of the opponent and waits for a chance to attack
+ * @details Takes turns between swaying and getting in line with the opponent,
+ * and now and then steps to the side and back. Each frame it may start an
+ * attack, if the rhythm allows one. The chance depends on how well the boxers
+ * are in line.
+ *
+ * @param step EWatchStep
+ * @param stepFrame Frames since the step began
+ */
 void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     BOOL isMoveY = TRUE;
     BOOL isSway = TRUE;
     BOOL isStart = FALSE;
+    // Length of a step: from two seconds down to one
     f32 time = RPBoxLerp(GetRate(mParam.reaction), 120.0f, 60.0f);
     bool isTime = stepFrame >= time * GetRandomScale();
 
     switch (step) {
-    case 0: {
+    case EWatchStep_Sway: {
         if (0.0f == stepFrame) {
             StartSway();
             ShiftBase();
@@ -723,36 +901,38 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
         }
 
         if (isTime) {
-            if (GetGuardRatio() >= 0.0f) {
-                mStepMgr.ChangeState(2);
+            // @bug Always true, since the value is never negative. So
+            // EWatchStep_Away is never used
+            if (GetAttackRhythm() >= 0.0f) {
+                mStepMgr.ChangeState(EWatchStep_Follow);
             } else {
-                mStepMgr.ChangeState(1);
+                mStepMgr.ChangeState(EWatchStep_Away);
             }
         }
         break;
     }
 
-    case 1: {
+    case EWatchStep_Away: {
         if (0.0f == stepFrame) {
             mAwayLean.x = GetLeanX(mpCtrl->mpBoxer);
             mAwayLean.y = GetLeanY(mpCtrl->mpBoxer);
         } else if (isTime) {
-            mStepMgr.ChangeState(0);
+            mStepMgr.ChangeState(EWatchStep_Sway);
         }
         MoveX(-mParam.speed, GetFoeLeanX(mpCtrl->mpBoxer), FALSE);
         break;
     }
 
-    case 2: {
+    case EWatchStep_Follow: {
         MoveX(mParam.speed, GetFoeLeanX(mpCtrl->mpBoxer), FALSE);
         if (isTime) {
-            mStepMgr.ChangeState(0);
+            mStepMgr.ChangeState(EWatchStep_Sway);
         }
         isSway = FALSE;
         break;
     }
 
-    case 3: {
+    case EWatchStep_Side: {
         if (0.0f == stepFrame) {
             f32 shift = GetRateMax1(mParam.shift);
 
@@ -766,6 +946,7 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
             mStepEnd.y = GetRandomBoth(
                 sStepMin.y, RPBoxLerp(shift, sStepMin.y, sStepMax.y));
 
+            // Keep the end between -0.5 and 0.5
             f32 endX = mStepEnd.x + GetLeanX(mpCtrl->mpBoxer);
             endX = Wrap(endX * 2.0f);
             endX *= 0.5f;
@@ -779,21 +960,27 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
         MoveX(mParam.speed, mStepEnd.x, FALSE);
         MoveY(mParam.speed, mStepEnd.y, FALSE);
 
-        if (isTime && (nw4r::math::FAbs(GetLeanX(mpCtrl->mpBoxer) - mStepEnd.x) <= 0.1f ||
-                       nw4r::math::FAbs(GetLeanY(mpCtrl->mpBoxer) - mStepEnd.y) <= 0.1f)) {
-            mStepMgr.ChangeState(4);
+        if (isTime &&
+            (nw4r::math::FAbs(GetLeanX(mpCtrl->mpBoxer) - mStepEnd.x) <=
+                 0.1f ||
+             nw4r::math::FAbs(GetLeanY(mpCtrl->mpBoxer) - mStepEnd.y) <=
+                 0.1f)) {
+            mStepMgr.ChangeState(EWatchStep_Return);
         }
         isMoveY = FALSE;
         break;
     }
 
-    case 4: {
+    case EWatchStep_Return: {
         MoveX(mParam.speed, mStepStart.x, FALSE);
         MoveY(mParam.speed, mStepStart.y, FALSE);
 
-        if (nw4r::math::FAbs(GetLeanX(mpCtrl->mpBoxer) - mStepStart.x) <= 0.1f ||
-            nw4r::math::FAbs(GetLeanY(mpCtrl->mpBoxer) - mStepStart.y) <= 0.1f || isTime) {
-            mStepMgr.ChangeState(0);
+        if (nw4r::math::FAbs(GetLeanX(mpCtrl->mpBoxer) - mStepStart.x) <=
+                0.1f ||
+            nw4r::math::FAbs(GetLeanY(mpCtrl->mpBoxer) - mStepStart.y) <=
+                0.1f ||
+            isTime) {
+            mStepMgr.ChangeState(EWatchStep_Sway);
             isStart = TRUE;
         }
         isMoveY = FALSE;
@@ -801,10 +988,11 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     }
     }
 
+    // At most 3% of the starts turn into a step to the side
     if (isStart) {
         f32 chance = 0.03f * GetRateMax1(mParam.shift);
         if (chance >= RPUtlRandom::getF32()) {
-            mStepMgr.ChangeState(3);
+            mStepMgr.ChangeState(EWatchStep_Side);
         }
     }
 
@@ -815,75 +1003,91 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
         CalcSway();
     }
 
+    // Look for a chance to attack: one draw per frame. In line, the chance
+    // grows the better the boxers are lined up
     BOOL isAttack = FALSE;
     RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
     f32 diff = GetDiff(GetLeanX(pBoxer), GetFoeLeanX(pBoxer));
-    f32 reach = 1.0f - nw4r::math::FAbs(diff) / GetReach();
-    if (reach > 0.0f) {
-        f32 chance = 0.99f * mParam.startNear / 255.0f;
-        if (chance * reach > RPUtlRandom::getF32()) {
+    f32 align = 1.0f - nw4r::math::FAbs(diff) / GetAlignRange();
+    if (align > 0.0f) {
+        f32 chance = 0.99f * mParam.startInLine / 255.0f;
+        if (chance * align > RPUtlRandom::getF32()) {
             isAttack = TRUE;
         }
     } else {
-        f32 chance = 0.99f * mParam.startFar / 255.0f;
+        f32 chance = 0.99f * mParam.startOffLine / 255.0f;
         if (chance > RPUtlRandom::getF32()) {
             isAttack = TRUE;
         }
     }
 
-    if (isAttack && GetGuardRatio() > 0.0f) {
+    if (isAttack && GetAttackRhythm() > 0.0f) {
         mStateMgr.ChangeState(EState_Attack);
     }
 }
 
+/**
+ * @brief Reacts to what the boxers do and may change the state
+ * @details Runs before the state function. Several rules can match in one
+ * frame, and the last one wins.
+ */
 void RPBoxCtrlCpu::Think() {
     RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
     f32 frame = pBoxer->mActionMgr.GetFrame();
 
     switch (pBoxer->mActionMgr.GetState()) {
-    case 1: {
+    case RPBoxBoxer::EAction_1: {
         if (IsFight(RPBoxScene::GetInstance()->GetDirector())) {
-            if (0.0f == frame && pBoxer->mActionMgr.GetPrevState() != 2) {
+            // Start with watching, but keep the state after a hit
+            if (0.0f == frame && pBoxer->mActionMgr.GetPrevState() !=
+                                     RPBoxBoxer::EAction_Hit) {
                 mStateMgr.ChangeState(EState_Watch);
             }
 
+            // Counter while this boxer dodges a punch
             if (RPBoxScene::GetInstance()->GetDirector()->IsAction2(
                     mpCtrl->mpBoxer->unk18) &&
                 IS_CHANCE(mParam.counter)) {
                 mStateMgr.ChangeState(EState_Attack);
             }
 
-            if (mpCtrl->mpBoxer->IsAction(13)) {
+            if (mpCtrl->mpBoxer->IsAction(EBoxerIs_Hit)) {
+                // Hit: get away, or strike back if the boxers are out of line
                 if (IS_CHANCE(mParam.dodge)) {
-                    // The leans are read in place, not through GetLeanX and
-                    // GetFoeLeanX: only then are the two locals coloured last
-                    // (target f8, own lean f9). Both pointers must be const, or
-                    // the negation is not shared with the one in GetReach.
+                    // MATCH: Read the leans in place and keep both pointers
+                    // const. GetLeanX and GetFoeLeanX change the registers.
                     const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
                     const RPBoxBoxer* pFoe = pSelf->mpOpponent;
                     f32 target = -pFoe->mpPosture->mLean.x;
                     f32 lean = pSelf->mpPosture->mLean.x;
-                    if (nw4r::math::FAbs(lean - target) > GetReach()) {
+                    if (nw4r::math::FAbs(lean - target) > GetAlignRange()) {
                         mStateMgr.ChangeState(EState_Attack);
                     } else {
                         mStateMgr.ChangeState(EState_Dodge);
                     }
                 }
-            } else if (mpCtrl->mpBoxer->mpOpponent->IsAction(16)) {
+            } else if (mpCtrl->mpBoxer->mpOpponent->IsAction(
+                           EBoxerIs_PunchStart)) {
+                // The opponent starts a punch: meant to speed the rhythm up.
+                // @bug The integer division always gives zero, so neither
+                // branch below ever runs
                 f32 rhythm = (mStyle.rhythm - 128) / 255;
-                f32 ratio = GetGuardRatioNeg();
+                f32 ratio = GetRestRhythm();
 
                 if (ratio > 0.0f && rhythm > 0.0f) {
-                    mGuardSpeed += 2.0f * (0.005f * rhythm);
+                    mRhythmSpeed += 2.0f * (0.005f * rhythm);
                 } else {
-                    ratio = GetGuardRatio();
+                    ratio = GetAttackRhythm();
                     if ((rhythm < 0.0f) & (ratio > 0.0f)) {
-                        mGuardSpeed -= 2.0f * (0.005f * rhythm);
+                        mRhythmSpeed -= 2.0f * (0.005f * rhythm);
                     }
                 }
             } else {
                 RPBoxBoxer* pOpponent = mpCtrl->mpBoxer->mpOpponent;
 
+                // Attack when a punch of the opponent has hit nothing.
+                // @bug The last condition is always true: it is not compared
+                // with a random number
                 if (pOpponent->unk3CC > 1.0f &&
                     pOpponent->GetHitArm()->mPunch.mResult ==
                         RPBoxPunch::EResult_None &&
@@ -893,14 +1097,16 @@ void RPBoxCtrlCpu::Think() {
                 }
             }
 
+            // Attack when the opponent's gloves are apart, see StateAttack
             f32 chance = RandF(GetRate(mParam.attack));
-            f32 lean = mpCtrl->mpBoxer->mpOpponent->unk10C;
-            if (lean <= chance &&
-                IS_CHANCE(mParam.startNear)) {
+            f32 foeGuard = mpCtrl->mpBoxer->mpOpponent->unk10C;
+            if (foeGuard <= chance && IS_CHANCE(mParam.startInLine)) {
                 const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
                 f32 target = GetFoeLeanX(pSelf);
                 f32 diff = GetDiff(GetLeanX(pSelf), target);
-                if (diff <= GetReach()) {
+                // The sign stays here, unlike in the other tests: every
+                // negative difference passes
+                if (diff <= GetAlignRange()) {
                     mStateMgr.ChangeState(EState_Attack);
                 }
             }
@@ -910,17 +1116,17 @@ void RPBoxCtrlCpu::Think() {
         break;
     }
 
-    case 4:
-    case 5:
-    case 6:
-    case 8: {
+    case RPBoxBoxer::EAction_Down:
+    case RPBoxBoxer::EAction_GetUp:
+    case RPBoxBoxer::EAction_6:
+    case RPBoxBoxer::EAction_8: {
         if (0.0f == frame) {
             mStateMgr.ChangeState(EState_Idle);
         }
         break;
     }
 
-    case 7: {
+    case RPBoxBoxer::EAction_7: {
         if (0.0f == frame) {
             mStateMgr.ChangeState(EState_Watch);
         }
@@ -929,6 +1135,9 @@ void RPBoxCtrlCpu::Think() {
     }
 }
 
+/**
+ * @brief Sets up the behavior for the skill (mLevel) and the character (mBoxId)
+ */
 void RPBoxCtrlCpu::SetupParam() {
     mStyle = STYLES[mBoxId];
 
@@ -962,25 +1171,34 @@ void RPBoxCtrlCpu::StartMitt() {
 }
 
 /**
- * @brief Points a glove at a mitt
+ * @brief Points a glove of the trainer at the place of its mitt
  */
-static inline void SetTilt(RPBoxArmInput* pInput, const nw4r::math::VEC3& rPos) {
+static inline void SetTilt(RPBoxArmInput* pInput,
+                           const nw4r::math::VEC3& rPos) {
     pInput->tilt.x = rPos.x;
     pInput->tilt.y = rPos.y;
     pInput->tilt.z = rPos.y;
 }
+
+/**
+ * @brief Updates the trainer in the mitt training
+ * @details Counts the points of the player, lets the pattern move the mitts and
+ * holds the gloves there.
+ */
 void RPBoxCtrlCpu::CalcMitt() {
     for (int i = 0; i < HAND_MAX; i++) {
         RPBoxArm* pArm = mpCtrl->mpBoxer->GetArm(i);
 
-        if (pArm->IsFlag2(1 << 24)) {
+        if (pArm->IsFlag2(RPBoxArm::EFlag2_24)) {
+            // The player hit the mitt while it was held out
             if (mpMittPattern->IsReady(i) &&
                 !mpMittPattern->IsStop()) {
                 mpCtrl->unk4 += RPBoxMittPattern::sHitScore;
             }
             mpMittPattern->GetMitt(i).mFlags |=
                 RPBoxMitt::EFlag_Close | RPBoxMitt::EFlag_Hit;
-        } else if (pArm->IsFlag2(1 << 25)) {
+        } else if (pArm->IsFlag2(RPBoxArm::EFlag2_25)) {
+            // The player hit it at any other time
             if (!mpMittPattern->IsStop()) {
                 mpCtrl->unk6 += RPBoxMittPattern::sBadScore;
             }
@@ -988,13 +1206,15 @@ void RPBoxCtrlCpu::CalcMitt() {
         }
     }
 
-    if (mpCtrl->mpBoxer->IsAction(13)) {
+    // The player hit the trainer
+    if (mpCtrl->mpBoxer->IsAction(EBoxerIs_Hit)) {
         if (!mpMittPattern->IsStop()) {
             mpCtrl->unk6 += RPBoxMittPattern::sMissScore;
         }
         mpMittPattern->unkF2 |= 1;
     }
 
+    // Points won less points lost
     mpCtrl->mScore = mpCtrl->unk4 - mpCtrl->unk6;
     if (mpCtrl->mScore < 0.0f) {
         mpCtrl->mScore = 0.0f;
@@ -1010,6 +1230,11 @@ void RPBoxCtrlCpu::CalcMitt() {
     }
 }
 
+/**
+ * @brief Updates a CPU boxer in a match and writes the input of both arms
+ * @details Picks a state, runs its function and the one of the glove motion,
+ * then mixes guard, sway, lean, motion and shake into the tilt of each glove.
+ */
 void RPBoxCtrlCpu::Calc() {
     static const StateFunc STATE_FUNCS[EState_Max] = {
         &RPBoxCtrlCpu::StateWatch,
@@ -1029,22 +1254,26 @@ void RPBoxCtrlCpu::Calc() {
     mSwayRatio = 0.0f;
     mLean = RPUtlDohMath::VEC2_ZERO;
 
+    // Guard: skill holds the gloves together, a high mStyle.step holds them low
     f32 height = (mStyle.step - 128) / 128.0f;
     for (int i = 0; i < HAND_MAX; i++) {
         mGuardTilt[i].x =
             -gRPBoxSideSigns[i] *
-            RPBoxLerp(GetRate(mParam.guardWidth), -0.12f, 0.35f);
+            RPBoxLerp(GetRate(mParam.guardClose), -0.12f, 0.35f);
         mGuardTilt[i].y = -height * (height >= 0.0f ? 0.3f : 0.6f);
     }
 
-    f32 guard = GetGuardRatio();
+    // The better hand drops a little when the boxer wants to attack
+    f32 guard = GetAttackRhythm();
     mGuardTilt[IsRightHand(mpCtrl->mpBoxer)].y += -0.05f * guard;
 
-    mGuardSpeed = RPBoxLerp(0.01f, mGuardSpeed, 0.005f);
-    mGuardPhase = Wrap(mGuardPhase + mGuardSpeed);
+    // One turn of the rhythm takes 200 frames, half of them allow an attack
+    mRhythmSpeed = RPBoxLerp(0.01f, mRhythmSpeed, 0.005f);
+    mRhythmPhase = Wrap(mRhythmPhase + mRhythmSpeed);
 
     Think();
 
+    // A new state begins with its first step
     mStateMgr.Calc();
     if (0.0f == mStateMgr.GetFrame()) {
         mStepMgr.Reset(0);
@@ -1052,6 +1281,7 @@ void RPBoxCtrlCpu::Calc() {
 
     mMotionMgr.Calc();
 
+    // Glove motion: up to 45 frames, and always 45 outside the fight
     f32 length = 45.0f * (GetRate(mParam.motionTime));
     if (!IsFight(RPBoxScene::GetInstance()->GetDirector())) {
         length = 45.0f;
@@ -1069,10 +1299,12 @@ void RPBoxCtrlCpu::Calc() {
     (this->*STATE_FUNCS[mStateMgr.GetState()])(
         mStepMgr.GetState(), mStateMgr.GetFrame(), mStepMgr.GetFrame());
 
+    // Slow down when the lean changes sides
     if (mLean.x * last.x < 0.0f) {
         mLean.x = RPBoxLerp(0.2f, last.x, mLean.x);
     }
 
+    // Shake of the gloves, at a random speed
     for (int i = 0; i < HAND_MAX; i++) {
         mShakePhase[i].x =
             Wrap(mShakePhase[i].x +
@@ -1084,12 +1316,14 @@ void RPBoxCtrlCpu::Calc() {
                                   RPUtlRandom::getF32()));
     }
 
+    // Blends from the idle pose to the fight
     f32 active = 1.0f;
     if (!IsFight(RPBoxScene::GetInstance()->GetDirector())) {
         active = 0.0f;
     }
     mActiveRatio = RPBoxLerp(0.1f, mActiveRatio, active);
 
+    // MATCH: The lean is not used below, but the original calculates it
     nw4r::math::VEC2 lean(GetLeanX(mpCtrl->mpBoxer),
                           GetLeanY(mpCtrl->mpBoxer));
     lean.x = nw4r::math::FAbs(lean.x) *
@@ -1097,6 +1331,8 @@ void RPBoxCtrlCpu::Calc() {
     lean.y = nw4r::math::FAbs(lean.y) *
              (GetSign(lean.y) * (2.0f - nw4r::math::FAbs(lean.y)));
 
+    // The less the state moves the body, the more the sway counts. The fourth
+    // power makes even a small move take over
     nw4r::math::VEC2 sway(mSwayRatio * mSway.x, mSwayRatio * mSway.y);
     nw4r::math::VEC2 still(1.0f - nw4r::math::FAbs(mMove.x),
                            1.0f - nw4r::math::FAbs(mMove.y));
@@ -1105,6 +1341,7 @@ void RPBoxCtrlCpu::Calc() {
     still.x = still.x * still.x;
     still.y = still.y * still.y;
 
+    // Mix the tilt of each glove
     for (int i = 0; i < HAND_MAX; i++) {
         nw4r::math::VEC2 guardTilt(
             mGuardTilt[i].x * RPBoxLerp(nw4r::math::FAbs(mMove.x), 1.0f, 0.0f),
@@ -1113,8 +1350,8 @@ void RPBoxCtrlCpu::Calc() {
             guardTilt.y = -0.2f;
         }
 
-        nw4r::math::VEC2 motion(mMotionRatio[i].x * mMotionTilt[i].x,
-                                mMotionRatio[i].y * mMotionTilt[i].y);
+        nw4r::math::VEC2 motion(mMotionSign[i].x * mMotionTilt[i].x,
+                                mMotionSign[i].y * mMotionTilt[i].y);
 
         nw4r::math::VEC3 tilt(
             RPBoxLerp(1.0f - still.x, sway.x + (mBaseLean.x + motion.x),
@@ -1131,6 +1368,7 @@ void RPBoxCtrlCpu::Calc() {
                  sShakeSize.y *
                      nw4r::math::CosRad(NW4R_MATH_PI * mShakePhase[i].y);
 
+        // A real controller gives a vector of length one, so Y takes the rest
         f32 length = PSVECMag(tilt);
         if (length > 1.0f) {
             tilt /= length;
@@ -1138,6 +1376,7 @@ void RPBoxCtrlCpu::Calc() {
         }
         tilt.y = nw4r::math::FSqrt(1.0f - length * length);
 
+        // Follow the new tilt with a small delay
         f32 rate = 0.95f * RP_DEBUG_STUB_7::GetFrameStep();
         mpInputs[i].tilt.x =
             RPBoxLerp(rate, mpLastInputs[i].tilt.x, tilt.x);
@@ -1148,6 +1387,10 @@ void RPBoxCtrlCpu::Calc() {
     }
 }
 
+/**
+ * @brief Clears the movement and sets the behavior up again
+ * @details RPBoxCtrl::Restart sets mBoxId and mLevel before.
+ */
 void RPBoxCtrlCpu::Restart() {
     mPunchCount = 0;
     mSwayPhase = 0.0f;
@@ -1156,7 +1399,7 @@ void RPBoxCtrlCpu::Restart() {
     mLastHand = 0;
 
     mMove = mDodgeLean = mAwayLean = mBaseLean = mStepStart = mStepEnd =
-        unkC0 = RPUtlDohMath::VEC2_ZERO;
+        mAttackLean = RPUtlDohMath::VEC2_ZERO;
     mSway = RPUtlDohMath::VEC2_ZERO;
     mLean = RPUtlDohMath::VEC2_ZERO;
 
@@ -1164,19 +1407,23 @@ void RPBoxCtrlCpu::Restart() {
         mGuardTilt[i] = RPUtlDohMath::VEC2_ZERO;
         mShakePhase[i] = RPUtlDohMath::VEC2_ZERO;
         mMotionTilt[i] = RPUtlDohMath::VEC2_ZERO;
-        mMotionRatio[i] = RPUtlDohMath::VEC2_ZERO;
+        mMotionSign[i] = RPUtlDohMath::VEC2_ZERO;
         unk138[i] = RPUtlDohMath::VEC2_ZERO;
     }
 
     mPunchHand = mMotionHand = IsRightHand(mpCtrl->mpBoxer);
-    mGuardSpeed = 0.005f;
-    mGuardPhase = 0.0f;
+    mRhythmSpeed = 0.005f;
+    mRhythmPhase = 0.0f;
     mActiveRatio = 0.0f;
     mSwayRatio = 0.0f;
 
     SetupParam();
 }
 
+/**
+ * @brief Resets everything, as the first character with no skill
+ * @details RPBoxCtrl::Restart sets the real ones afterwards.
+ */
 void RPBoxCtrlCpu::Reset() {
     mStateMgr.Reset(EState_Watch);
     mMotionMgr.Reset(EMotion_None);
@@ -1192,6 +1439,7 @@ void RPBoxCtrlCpu::Reset() {
 
 RPBoxCtrlCpu::RPBoxCtrlCpu(RPBoxCtrl* pCtrl)
     : mpCtrl(pCtrl), mpInputs(NULL), mpMittPattern(NULL), unk84(0.0f) {
+    // Boxer 2 is the trainer
     if (pCtrl->mpBoxer->GetNo() == 2) {
         mpMittPattern = new RPBoxMittPattern();
     }
