@@ -12,8 +12,18 @@
 
 /**
  * @brief Rule of the aim training ("Timing Your Swing")
+ *
+ * @details RPTnsSequenceManager owns it. The trainer serves one ball after
+ * another, and the player hits them through the moving goal of RPTnsPole. In
+ * the training, the score is the number of balls that went through the goal
+ * until the first miss. The fitness test has cBallNum balls. Every ball adds to
+ * its score, and the misses lower the sum at the end.
  */
 class RPTnsRuleNeraiuchi : public RPTnsRuleBase {
+public:
+    //! Balls in the fitness test
+    enum { cBallNum = 30 };
+
 public:
     RPTnsRuleNeraiuchi();
     virtual ~RPTnsRuleNeraiuchi(); // at 0x8
@@ -26,27 +36,25 @@ public:
     virtual void OnBallEvent(RPTnsBall* pBall,
                              int event) override; // at 0x1C
 
-    /**
-     * @brief Starts the timer
-     */
     void StartTimer();
 
 private:
-    /**
-     * @brief Ends the fitness test and calculates its result
-     */
     void EndTest();
+
+    /**
+     * @brief Tests whether every ball of the fitness test is finished
+     */
     bool IsLastBall() {
-        return mMissNum + mHitNum >= 30;
+        return mMissNum + mHitNum >= cBallNum;
     }
 
 public:
     int mHitNum;    // at 0x38, balls that went between the poles
-    int mMissNum;   // at 0x3C
+    int mMissNum;   // at 0x3C, lost balls, only counted in the fitness test
     int mServeNum;  // at 0x40, balls left to serve in the fitness test
-    int mRemainNum; // at 0x44, balls left to finish
-    f32 mScore;     // at 0x48, result of the fitness test
-    int mTimer;     // at 0x4C, frames until a sound starts
+    int mRemainNum; // at 0x44, balls left to hit, shown in the fitness test
+    f32 mScore;     // at 0x48, result of the fitness test, 0-1
+    int mTimer;     // at 0x4C, frames until SE_POLE_MISS starts, see StartTimer
 };
 
 //! @}

@@ -4,6 +4,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsCtrlCpuTrainer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsMiss2D.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveTraining.h>
@@ -12,16 +13,23 @@
 
 #include <nw4r/math.h>
 
-// NOTE: The functions are written in reverse address order (-inline deferred).
+//! Largest number of balls that the training counts
+static const int HIT_NUM_MAX = 999;
+//! Frames to show the text for a lost ball
+static const int MISS_TEXT_TIME = 160;
+//! Balls until the player changes the place
+static const int BASELINE_BALL_NUM = 10;
+static const int NET_BALL_NUM = 5;
 
-/**
- * @brief Destructor
- */
+//! Sounds for a lost ball, see rp_Tns_sound.h: SE_TR_RenzokuReturn_CourtOut and
+//! the audience, SE_TR_KANSEI_RenzokuReturn_CourtOut
+static const unsigned int SE_BALL_LOST = 0x26;
+static const unsigned int SE_BALL_LOST_AUDIENCE = 0x3D;
+
+// MATCH: The functions are in reverse address order (-inline deferred).
+
 RPTnsRuleRenzoku::~RPTnsRuleRenzoku() {}
 
-/**
- * @brief Constructor
- */
 RPTnsRuleRenzoku::RPTnsRuleRenzoku() {}
 
 /**
@@ -29,30 +37,37 @@ RPTnsRuleRenzoku::RPTnsRuleRenzoku() {}
  */
 void RPTnsRuleRenzoku::OnReset() {
     mHitNum = 0;
-    mServeNum = 50;
-    mRemainNum = 50;
+    mServeNum = cBallNum;
+    mRemainNum = cBallNum;
     mMissNum = 0;
     mCombo = 0;
     mMaxCombo = 0;
     mScore = 0.0f;
-    mSideCount = 0;
+    mPlaceCount = 0;
 }
 
 void RPTnsRuleRenzoku::Calc() {}
 
 /**
- * @brief Starts the point
+ * @brief Starts the game. The trainer serves until the end
  */
 void RPTnsRuleRenzoku::OnStartPoint() {
     mServerPosition = 1;
     mState = EState_Play;
+    // It is always the player's turn
     unk10 = 0;
 }
 
 void RPTnsRuleRenzoku::OnShot(RPTnsPlayer* /* pPlayer */, BOOL /* isAfter */) {}
 
 /**
- * @brief Counts the returned balls
+ * @brief Counts the returned and the lost balls, and ends the game
+ *
+ * @details A lost ball sends EEvent_End, which makes it dead. In the training
+ * it also ends the game.
+ *
+ * @param pBall Ball
+ * @param event Event, see EEvent
  */
 void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
     if (mState == EState_End) {
@@ -65,15 +80,18 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
 
     switch (event) {
     case EEvent_Out: {
+        // The player hit the ball, so it still gives a part of the points. For
+        // the last ball EndTest runs before that
         if (pBall->mpPlayer->IsTurn()) {
             NotifyBallEvent(pBall, EEvent_End);
             mScore += 0.008f;
-            ShowMiss(pBall, 0, 160);
+            ShowMiss(pBall, RPTnsMiss2D::EMessage_Out, MISS_TEXT_TIME);
         }
         break;
     }
 
     case EEvent_Net: {
+        // The same, for a ball into the own half
         if (pBall->mpPlayer->IsTurn()) {
             NotifyBallEvent(pBall, EEvent_End);
             mScore += 0.008f;
@@ -82,11 +100,14 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_TwoBounce: {
+        // The player did not get the ball of the trainer
         if (!pBall->mpPlayer->IsTurn() && mState == EState_Play) {
-            ShowMiss(pBall, 2, 160);
+            ShowMiss(pBall, RPTnsMiss2D::EMessage_TwoBounce, MISS_TEXT_TIME);
             FinishBall();
-            RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(0)->RemoveBall(
-                pBall, TRUE);
+            RPTnsMain::GetInstance()
+                ->GetPlayerManager()
+                ->GetPlayer(0)
+                ->RemoveBall(pBall, TRUE);
             NotifyBallEvent(pBall, EEvent_End);
         }
         break;
@@ -94,8 +115,8 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
 
     case EEvent_In: {
         mHitNum++;
-        if (mHitNum > 999) {
-            mHitNum = 999;
+        if (mHitNum > HIT_NUM_MAX) {
+            mHitNum = HIT_NUM_MAX;
         }
 
         pBall->mState = RPTnsBall::EState_Dead;
@@ -108,6 +129,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
                 mMaxCombo = mCombo;
             }
 
+            // 50 good balls give 1
             mScore += 0.02f;
             if (mState != EState_End && IsLastBall()) {
                 EndTest();
@@ -118,13 +140,14 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
 
     case EEvent_End: {
         pBall->mState = RPTnsBall::EState_Dead;
-        RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x26);
-        RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x3D);
+        RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_BALL_LOST);
+        RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_BALL_LOST_AUDIENCE);
 
         if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             mMissNum++;
             mCombo = 0;
 
+            // The test goes on, and the trainer gets easier
             if (mState != EState_End && IsLastBall()) {
                 EndTest();
             } else {
@@ -140,6 +163,7 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_Serve: {
+        // After the last serve of the fitness test the trainer stops
         if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             mServeNum--;
 
@@ -161,22 +185,27 @@ void RPTnsRuleRenzoku::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 }
 
+/**
+ * @brief Counts a ball that the player hit or missed, and moves the player
+ * between the baseline and the net
+ */
 void RPTnsRuleRenzoku::FinishBall() {
     mRemainNum--;
-    mSideCount++;
+    mPlaceCount++;
 
     if (!(mPositions[0] & 2)) {
-        if (mSideCount < 10) {
+        if (mPlaceCount < BASELINE_BALL_NUM) {
             return;
         }
     } else {
-        if (mSideCount < 5) {
+        if (mPlaceCount < NET_BALL_NUM) {
             return;
         }
     }
 
-    mSideCount = 0;
+    mPlaceCount = 0;
 
+    // Change places with player 2, who is not active
     int temp = mPositions[0];
     mPositions[0] = mPositions[2];
     mPositions[2] = temp;
@@ -188,10 +217,16 @@ void RPTnsRuleRenzoku::FinishBall() {
         ->Return();
 }
 
+/**
+ * @brief Ends the fitness test and calculates its result
+ *
+ * @details The sum of all balls gets lower with the number of misses, and when
+ * the longest row of good balls is short.
+ */
 void RPTnsRuleRenzoku::EndTest() {
     f32 combo = nw4r::math::FSqrt(mMaxCombo / 50.0f);
 
-    f32 rate = (50 - mMissNum) / 50.0f;
+    f32 rate = (cBallNum - mMissNum) / 50.0f;
     if (rate < 0.0f) {
         rate = 0.0f;
     }
