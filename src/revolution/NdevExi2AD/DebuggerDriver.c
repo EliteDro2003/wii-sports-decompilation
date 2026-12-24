@@ -60,6 +60,18 @@ void DBInitComm(u8** flagOut, OSInterruptHandler handler) {
 // labels around the store or the call, the store inside the call's arguments, an
 // unprototyped call, and a callback that is volatile or not static. The function
 // sits between others that use the same statics, so it is not another file.
+// Round 6: the cause is the scheduling run before register colouring, which the
+// compiler does from optimization level 2 on. There `li r3, 0x19` depends on
+// nothing, so it goes ahead of the store, and the address of __DBMtrHandler can
+// no longer share r3. Levels 0 and 1 schedule only after colouring and match.
+// `#pragma scheduling once` and `scheduling 603` around the function leave 2
+// lines (the store, then li, then addi r4). No file-wide flag matches this
+// function and keeps the others (77 tried: levels, -opt switches, -inline, -ipa,
+// -proc, -schedule). Without effect in the source (31 forms): return at the end,
+// do-while (0), if (1), for with break, switch, goto to the next line, a
+// ternary, an inline helper for each part of the function, the old handler in
+// an unused local, a void cast. A local of type OSInterruptType keeps the
+// number in r31 and shifts the mask at run time.
 void DBInitInterrupts(void) {
     __OSMaskInterrupts(OS_INTR_MASK(OS_INTR_EXI_2_EXI) |
                        OS_INTR_MASK(OS_INTR_EXI_2_TC));
