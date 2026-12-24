@@ -579,7 +579,7 @@ void RPGolSequenceStroke::GiveUp::Calc() {
 }
 
 /**
- * @brief Fades to the next shot, from the player who is farthest from the pin
+ * @brief Fades to the shot of the next player, see RPGolPlayerManager
  */
 void RPGolSequenceStroke::NextShot::Calc() {
     BeginStep();
