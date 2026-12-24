@@ -24,7 +24,7 @@
 #include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
 class RPBowLayoutSet;
-extern "C" RPBowLayoutSet* lbl_804BFA00;
+extern "C" RPBowLayoutSet* gBowLayoutManager;
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
 
@@ -575,7 +575,7 @@ extern "C" int fn_8032E43C(const PinStatus* pPins);
 PinStatus RPBowLaneGetStandingPins(RPBowLane* pLaneContext);
 extern "C" void StartFade__18RPSportsWipeText3DFUciRC8_GXColor(void* p, int arg1, int arg2, GXColor* pColor);
 extern "C" void RPBowRemoteSetPlayer(void* pControllers, int player);
-extern "C" BOOL fn_8034F570(RPBowLayoutSet* pSet, int arg);
+extern "C" BOOL RPBowLayoutManagerIsFinished(RPBowLayoutSet* pSet, int arg);
 extern "C" void fn_8032B3D8(RPBowMainSceneC* pScene);
 extern "C" void RPBowDirectorUpdate(RPBowMainFlags* pFlags);
 extern "C" BOOL IsSceneEnd__18RPSportsWipeText3DFv(void* p);
@@ -961,7 +961,8 @@ void fn_8032E528(RPBowMainSceneC* pScene) {
     }
 
     BOOL next = FALSE;
-    if (pScene->timer != 0 && fn_8034F570(lbl_804BFA00, 2)) {
+    if (pScene->timer != 0 &&
+        RPBowLayoutManagerIsFinished(gBowLayoutManager, 2)) {
         next = TRUE;
     }
 
