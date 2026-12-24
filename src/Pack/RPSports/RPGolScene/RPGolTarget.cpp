@@ -68,14 +68,14 @@ void RPGolTarget::Create(RPGolModel::Placement* pPlacement, int unused,
     if (type != EType_A) {
         mpModel->RegistAnim(mHandle, RPGrpModelAnm::Anm_Chr, pName, true);
     }
-    mpModel->GetModel()->SetUnk4(RPGolDrawManager::UNK4_TARGET1);
+    mpModel->GetModel()->SetUnk4(RPGolDrawManager::XLU_TARGET);
 
     if (type != EType_A) {
         mpWave = new RPGolModel();
         mpWave->Construct(pPlacement, unused, mHandle, pWaveName, 1, 0, 1, 0,
                           0);
         mpWave->RegistAnim(mHandle, RPGrpModelAnm::Anm_TexSrt, pWaveName, true);
-        mpWave->GetModel()->SetUnk4(RPGolDrawManager::UNK4_TARGET4);
+        mpWave->GetModel()->SetUnk4(RPGolDrawManager::XLU_TARGET_WAVE);
     }
 
     if (type != EType_A) {
@@ -84,7 +84,7 @@ void RPGolTarget::Create(RPGolModel::Placement* pPlacement, int unused,
                            0);
         mpWater->RegistAnim(mHandle, RPGrpModelAnm::Anm_TexSrt, pWaterName,
                             true);
-        mpWater->GetModel()->SetUnk4(RPGolDrawManager::UNK4_TARGET0);
+        mpWater->GetModel()->SetUnk4(RPGolDrawManager::XLU_TARGET_WATER);
     }
 
     mpSubModel->Construct(pPlacement, unused, mHandle, pName, 0, 1, 1, 0, 0);

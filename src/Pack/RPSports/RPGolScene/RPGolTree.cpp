@@ -93,7 +93,7 @@ static inline RPGolModel* CreateModel(RPGolModel::Placement* pPlacement,
 
     pModel->Construct(pPlacement, unused, handle, pName, 0, 0, 1, bufferOption,
                       0);
-    pModel->GetModel()->SetUnk3(RPGolDrawManager::UNK3_TREE);
+    pModel->GetModel()->SetUnk3(RPGolDrawManager::OPA_TREE);
 
     if (anim) {
         if (RPGrpModelResManager::GetCurrent()

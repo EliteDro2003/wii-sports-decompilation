@@ -153,7 +153,7 @@ void RPGolCameraMap::Calc() {
     const RPGolVec3& rBallPos = pBall->GetPos();
     RPGolVec3 pinPos = GetPinPos();
     const RPGolVec3& rTarget = RPGolConfig::GetMapTarget();
-    RPGolVec3 teePos = RPGolFieldManager::GetInstance()->fn_802922EC();
+    RPGolVec3 teePos = RPGolFieldManager::GetInstance()->GetTeePos();
     if (!isPinEvent) {
         RPGolConfig::OffsetMapPos(&teePos);
     }

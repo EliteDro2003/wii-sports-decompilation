@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolFieldManager.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPAudio/archive/rp_Gol_sound.h>
 #include <Pack/RPGraphics.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPSingleton.h>
@@ -31,7 +32,7 @@
 #include <Pack/RPUtility/RPUtlDohGraphSun.h>
 #include <Pack/RPUtility/RPUtlMapData.h>
 
-// The order of these headers sets the order of the vtables
+// MATCH: The order of these headers sets the order of the vtables
 // clang-format off
 #include <Pack/RPSports/RPGolScene/RPGolTreeWater.h>
 #include <Pack/RPSports/RPGolScene/RPGolTeeObj.h>
@@ -49,8 +50,11 @@
 // NOTE: The functions are written in reverse address order (-inline deferred).
 // All names in this file are guesses.
 
-//! Texture coordinate matrices of the green
+//! Pictures on the material of the green, by texture coordinate matrix
 enum { EFFECT_MTX_GRID = 0, EFFECT_MTX_CUP = 2 };
+
+//! Frames for which the shadow of the trees is drawn again
+enum { SHADOW_UPDATE_FRAME = 2 };
 
 //! Material of the green
 static const char* sGreenName = "M_Green";
@@ -65,12 +69,17 @@ static const GXColor sShadowColor = {0, 0, 0, 80};
 //! Color of the grid on the green
 static const GXColor sGridColor = {30, 60, 90, 255};
 
+//! Change of the color of the grid per frame
+static const f32 GRID_FADE_RATE = 0.08f;
+
 //! Textures of the course model that the shadows replace
 static const char* sShadowNames[] = {"projection_1", "projection_2",
                                      "projection_3"};
+//! Width and height of the shadow textures, in pixels
 static const u16 sShadowSizes[] = {128, 400, 400};
-static const bool sShadowFlags[] = {true, false, false};
-//! Height of the light above the ground, in degrees
+static const bool sShadowBlurs[] = {true, false, false};
+//! Height of the light of each shadow above the horizon, in degrees. 0 keeps
+//! the direction of the light
 static const f32 sShadowAngles[] = {45.0f, 45.0f, 45.0f};
 
 // The definitions are at the end of the file
@@ -120,9 +129,12 @@ static inline RPGrpModelMaterial* GetGreenMaterial(const RPGolModel* pModel) {
 
 RP_SINGLETON_IMPL(RPGolFieldManager);
 
-//! Half of the size of a square of the grid
+//! Length on the ground that one copy of the picture of the grid covers
 static f32 sGridSize = RPGolUtlUnit::FromYard(2.0f);
 
+/**
+ * @brief Creates the parts that every course has
+ */
 RPGolFieldManager::RPGolFieldManager() {
     mpCourse = new RPGolModel();
     mpMap = new RPGolModel();
@@ -139,7 +151,7 @@ RPGolFieldManager::RPGolFieldManager() {
     mpBarEffect = new RPSysEffect("Gol_mapobj_bar", 1, 0);
     mpBarPointEffect = new RPSysEffect("Gol_mapobj_barpoint", 1, 0);
     mpTargetEffect = new RPSysEffect("Gol_mapobj_target", 1, 0);
-    mIsKillTarget = false;
+    mIsRestartTarget = false;
 
     mpTargetPins = NULL;
 
@@ -158,6 +170,9 @@ void RPGolFieldManager::LoadTargetPins() {
     }
 }
 
+/**
+ * @brief Creates the current course from its files
+ */
 void RPGolFieldManager::LoadResource() {
     mpMapData = RPUtlMapData::Create(
         RPGolResourceManager::hasFile(GetMapDataFile(),
@@ -179,9 +194,12 @@ void RPGolFieldManager::LoadResource() {
     LoadTargetPins();
 
     mpSun->CreateModel();
-    mpSun->GetEntry(0).viewID = 0;
+    mpSun->GetEntry(0).viewID = 0; // Main view
 }
 
+/**
+ * @brief Resets the course: the tee and the pin, the grid and the target pins
+ */
 void RPGolFieldManager::Reset() {
     for (int i = 0; i < mTeeNum; i++) {
         mpTees[i].Calc();
@@ -199,12 +217,17 @@ void RPGolFieldManager::Reset() {
     mpSun->Reset();
 }
 
-void RPGolFieldManager::SetupTraining() {
+/**
+ * @brief Takes a newly chosen tee and pin, before a shot or a hole
+ */
+void RPGolFieldManager::SetupPin() {
     SelectPin();
 }
 
 /**
- * @brief Moves the cup to the pin and the tee of the hole
+ * @brief Takes the tee and the pin that RPGolConfig has chosen
+ *
+ * The cup and its picture on the green move to the pin.
  */
 void RPGolFieldManager::SelectPin() {
     mpCurrentTee = &mpTees[RPGolConfig::GetInstance()->GetCurrentTee()];
@@ -214,14 +237,23 @@ void RPGolFieldManager::SelectPin() {
     SetupCupGrid();
 }
 
+/**
+ * @brief Resets every pin, when the scene starts
+ */
 void RPGolFieldManager::SetupFirst() {
     for (int i = 0; i < mPinNum; i++) {
         mpPins[i].SetupShot();
     }
 }
 
-void RPGolFieldManager::SetupShot(int player) {
-    if (player == 0) {
+/**
+ * @brief Resets the course for the next shot
+ *
+ * @param retry Whether the last shot does not count. Then the grid, the map and
+ * the wind stay as they are
+ */
+void RPGolFieldManager::SetupShot(BOOL retry) {
+    if (retry == 0) {
         mIsGrid = false;
         mGridRate = 0.0f;
     }
@@ -231,12 +263,12 @@ void RPGolFieldManager::SetupShot(int player) {
         mpTrees[i].SetupShot();
     }
 
-    if (player == 0) {
+    if (retry == 0) {
         mIsMapVisible = false;
         mIsMapWait = false;
         RPGolDrawManager::GetInstance()->PlaceMap();
     }
-    if (player == 0) {
+    if (retry == 0) {
         mIsWindVisible = false;
         RPGolDrawManager::GetInstance()->PlaceSmall();
     }
@@ -257,19 +289,27 @@ static inline int GetSceneAnimFrame(const RPGrpModelResManager* pResManager,
     return GetSceneAnim(pResManager, handle, pName).GetNumFrame();
 }
 
+/**
+ * @brief Loads the models of the course and of the map, and the lighting
+ *
+ * A course can have its own files for the light maps, the bloom and the lights.
+ * Otherwise the game uses the common ones.
+ */
 void RPGolFieldManager::LoadModels() {
     RPGrpModelResManager* pResManager = RPGrpModelResManager::GetCurrent();
 
+    // Model of the course, with a texture animation if it has one
     RPGrpHandle handle = RPGolResourceManager::createModel(
         GetCourseFile(), RPGolResourceManager::EArchive_GameStage);
     const char* pName = GetCourseModel();
     mpCourse->Construct(handle, pName, 0, 0, 1, 0, 0, 1);
-    mpCourse->GetModel()->SetUnk3(RPGolDrawManager::UNK3_FIELD);
+    mpCourse->GetModel()->SetUnk3(RPGolDrawManager::OPA_FIELD);
     if (pResManager->HasFile<RPGrpModelResManager::Type_ResAnmTexSrt>(handle,
                                                                       pName)) {
         mpCourse->RegistAnim(handle, RPGrpModelAnm::Anm_TexSrt, pName, true);
     }
 
+    // Camera flight of the demo
     pName = GetCameraAnimName();
     if (pResManager->HasFile<RPGrpModelResManager::Type_ResAnmScn>(handle,
                                                                    pName)) {
@@ -277,11 +317,13 @@ void RPGolFieldManager::LoadModels() {
             handle, pName, GetSceneAnimFrame(pResManager, handle, pName));
     }
 
+    // UpdateGrid() and SetupCupGrid() place these pictures on the green
     if (RPGolConfig::fn_8029D970()) {
         GetGreenMaterial(mpCourse)->SetManualMapMode(EFFECT_MTX_GRID);
         GetGreenMaterial(mpCourse)->SetManualMapMode(EFFECT_MTX_CUP);
     }
 
+    // Lights and fog
     pName = GetSceneAnimName();
     RPGrpLightManager* pLightManager =
         RPGrpModelManager::GetCurrent()->GetModelScene(0)->GetLightManager();
@@ -291,6 +333,7 @@ void RPGolFieldManager::LoadModels() {
         ->GetFogManager()
         ->LoadScnFog(handle, pName);
 
+    // Settings of the light maps, the bloom and the lights
     RPGrpDrawPathLightMap* pLightMap = RPGrpModelManager::GetCurrent()
                                            ->GetDrawPathManager(0)
                                            ->GetDrawPathLightMap();
@@ -324,6 +367,7 @@ void RPGolFieldManager::LoadModels() {
             : RPGolResourceManager::hasFile(
                   sLightFile, RPGolResourceManager::EArchive_GameCommon));
 
+    // Model of the map, and of its trees if there are any
     handle = RPGolResourceManager::createModel(
         GetMapFile(), RPGolResourceManager::EArchive_GameStage);
     pName = GetMapModel();
@@ -347,6 +391,9 @@ void RPGolFieldManager::LoadModels() {
     }
 }
 
+/**
+ * @brief Empties the shadows. The models add themselves again in CalcModel()
+ */
 void RPGolFieldManager::PreCalc() {
     if (RPGolConfig::fn_8029D970()) {
         for (int i = 0; i < SHADOW_NUM; i++) {
@@ -355,6 +402,11 @@ void RPGolFieldManager::PreCalc() {
     }
 }
 
+/**
+ * @brief Updates the sun
+ *
+ * It is hidden while the camera follows the ball, and in the Nearpin modes.
+ */
 void RPGolFieldManager::Calc() {
     if (RPGolCameraManager::IsFollowing() ||
         RPGolConfig::GetInstance()->IsNearpin()) {
@@ -385,6 +437,10 @@ void RPGolFieldManager::CalcTargetPins() {
     }
 }
 
+/**
+ * @brief Updates the animations, the grid, the course objects, the map and the
+ * wind
+ */
 void RPGolFieldManager::PostCalc() {
     mpCourse->UpdateFrame();
     if (mpSky != NULL) {
@@ -425,6 +481,11 @@ static inline void SetMtx(nw4r::math::MTX34* pMtx, const RPGolPose& rPose) {
     pMtx->_23 = rPose.pos.z;
 }
 
+/**
+ * @brief Places the map and updates the marks on it
+ *
+ * The marks are the hole, the direction of the shot, the target and the player.
+ */
 void RPGolFieldManager::CalcMapEffects() {
     RPGolDrawManager::GetInstance()->PlaceMap();
     f32 zoom = RPGolCameraManager::GetMap()->GetZoomScale();
@@ -441,12 +502,14 @@ void RPGolFieldManager::CalcMapEffects() {
         return;
     }
 
+    // After the zoom, the marks have the same size on the screen for every hole
     f32 screen = RPGolDrawManager::GetInstance()->GetMapScreen()->GetScale().x;
     f32 size = 0.04f * screen / zoom;
     f32 pointSize = 0.05f * screen / zoom;
     nw4r::math::VEC2 scale(size, size);
     nw4r::math::VEC2 pointScale(pointSize, pointSize);
 
+    // Position of the ball, turned to the direction of the shot
     RPGolDir dir;
     RPGolUtlMtx::FromDirXZ(
         &dir,
@@ -457,6 +520,7 @@ void RPGolFieldManager::CalcMapEffects() {
     nw4r::math::MTX34 mtx;
     SetMtx(&mtx, pose);
 
+    // Hole, for a player on the green
     if (!RPGolConfig::GetInstance()->IsTarget() &&
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsOnGreen()) {
         nw4r::math::VEC2 holeScale(2.1f, 2.1f);
@@ -466,7 +530,7 @@ void RPGolFieldManager::CalcMapEffects() {
         mpHoleGreenEffect->update();
     }
 
-    // The bar is as long as the club can shoot
+    // Bar in the direction of the shot. It is as long as the club can shoot
     f32 length = RPGolClubManager::GetClubDistance() / 2000.0f;
     mtx._02 *= length;
     mtx._12 *= length;
@@ -478,6 +542,7 @@ void RPGolFieldManager::CalcMapEffects() {
     mpBarEffect->setParticleScale(barScale);
     mpBarEffect->update();
 
+    // Hole, for a player off the green
     if (!RPGolConfig::GetInstance()->IsTarget() &&
         !RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsOnGreen()) {
         mpHoleEffect->create();
@@ -486,8 +551,9 @@ void RPGolFieldManager::CalcMapEffects() {
         mpHoleEffect->update();
     }
 
-    if (mIsKillTarget) {
-        mIsKillTarget = false;
+    // End of the bar, target and player. They share the matrix of the bar
+    if (mIsRestartTarget) {
+        mIsRestartTarget = false;
         mpTargetEffect->forceKill();
     }
 
@@ -505,12 +571,18 @@ void RPGolFieldManager::CalcMapEffects() {
     mpPlayerEffect->update();
 }
 
-void RPGolFieldManager::fn_80292678(RPGolCameraBase* pCamera) {
+void RPGolFieldManager::SelectTreeModels(RPGolCameraBase* pCamera) {
     for (int i = 0; i < mTreeNum; i++) {
         mpTrees[i].SelectModel(pCamera);
     }
 }
 
+/**
+ * @brief Tests whether the map is hidden
+ *
+ * After the explanation of the controls, the map stays hidden until the player
+ * releases A. This function updates that state.
+ */
 BOOL RPGolFieldManager::IsMapHidden() {
     if (RPGolPlayerManager::GetInstance()->IsExplain()) {
         mIsMapWait = true;
@@ -543,7 +615,7 @@ BOOL RPGolFieldManager::IsMapHidden() {
 }
 
 /**
- * @brief Tests whether the small window with the wind is hidden
+ * @brief Tests whether the arrow of the wind is hidden
  */
 BOOL RPGolFieldManager::IsWindHidden() const {
     if (RPGolDrawManager::GetInstance()->IsHideMap()) {
@@ -561,7 +633,14 @@ BOOL RPGolFieldManager::IsWindHidden() const {
     return !mIsWindVisible;
 }
 
+/**
+ * @brief Updates the models and adds them to the draw lists
+ *
+ * This also runs while the game is stopped.
+ */
 void RPGolFieldManager::CalcModel() {
+    // The type is always 0. Type 4 would leave out the trees, and type 6 also
+    // the sky
     int type = RPGolConfig::GetInstance()->GetUnkAC(2);
 
     mpCourse->Calc();
@@ -605,17 +684,24 @@ void RPGolFieldManager::CalcModel() {
         mpWind->CalcModel();
     }
 
+    // Keep the last picture of the shadow of the trees
     if (mShadowTimer > 0) {
         mShadowTimer--;
     } else {
-        mpShadows[1]->SHORT_0x70 &= ~0x10;
+        mpShadows[EShadow_Tree]->SHORT_0x70 &=
+            ~EGG::ShadowTexture::cFlag_Enable;
     }
 }
 
-const RPGolVec3& RPGolFieldManager::fn_802922EC() const {
+const RPGolVec3& RPGolFieldManager::GetTeePos() const {
     return mpCurrentTee->GetPos();
 }
 
+/**
+ * @brief Gets the direction of the current tee
+ *
+ * @return NULL if this is a tee of a training level
+ */
 const RPGolVec3* RPGolFieldManager::GetTeeDir() const {
     if (mpCurrentTee->GetLevel() == 0) {
         return &mpCurrentTee->GetDir().z;
@@ -623,10 +709,18 @@ const RPGolVec3* RPGolFieldManager::GetTeeDir() const {
     return NULL;
 }
 
-BOOL RPGolFieldManager::IsFirstLevel() const {
+/**
+ * @brief Tests whether this is the tee that all pins share
+ *
+ * The tees of the training levels have a level above 0.
+ */
+BOOL RPGolFieldManager::IsCommonTee() const {
     return mpCurrentTee->GetLevel() == 0;
 }
 
+/**
+ * @brief Gets the position of the pin, or of the first target if there is one
+ */
 const RPGolVec3& RPGolFieldManager::GetPinPos() const {
     if (mTargetNum > 0) {
         return mpTargets[0].GetPos();
@@ -645,6 +739,11 @@ static inline void SetupShadow(RPGrpShadowTexture*& rpShadow) {
     rpShadow->SetBlur1(blur1);
 }
 
+/**
+ * @brief Creates the shadow textures of the player, the trees and the pin
+ *
+ * Each one takes the place of a texture of the course model.
+ */
 void RPGolFieldManager::CreateShadowTextures() {
     if (!RPGolConfig::fn_8029D970()) {
         return;
@@ -654,10 +753,10 @@ void RPGolFieldManager::CreateShadowTextures() {
         RPGrpShadowTexture*& rpShadow = mpShadows[i];
         rpShadow = new RPGrpShadowTexture(sShadowSizes[i], 1, 128);
         rpShadow->InitList();
-        if (sShadowFlags[i]) {
-            rpShadow->SHORT_0x70 |= 0x2;
+        if (sShadowBlurs[i]) {
+            rpShadow->SHORT_0x70 |= EGG::ShadowTexture::cFlag_Blur;
         } else {
-            rpShadow->SHORT_0x70 &= ~0x2;
+            rpShadow->SHORT_0x70 &= ~EGG::ShadowTexture::cFlag_Blur;
         }
         RPGolDrawManager::GetInstance()->SetShadowTexture(i, rpShadow);
         rpShadow->Replace(mpCourse->GetModel(), sShadowNames[i]);
@@ -674,6 +773,11 @@ void RPGolFieldManager::CreateShadowTextures() {
     UpdateLight();
 }
 
+/**
+ * @brief Counts the objects of each kind in the map data
+ *
+ * This also tells RPGolConfig the number of each pin.
+ */
 void RPGolFieldManager::CountObjects() {
     u16 num = mpMapData->GetObjectNum();
 
@@ -725,6 +829,11 @@ void RPGolFieldManager::CountObjects() {
     }
 }
 
+/**
+ * @brief Creates the objects of the map data, and the target pins
+ *
+ * This also tells RPGolConfig the pin and the level of each tee.
+ */
 void RPGolFieldManager::CreateObjects() {
     u16 num = mpMapData->GetObjectNum();
 
@@ -856,6 +965,13 @@ void RPGolFieldManager::DrawOpa() {
     }
 }
 
+/**
+ * @brief Adds a model to a shadow texture for this frame
+ *
+ * @param idx Shadow texture (EShadow)
+ * @param pModel Model that casts the shadow
+ * @param useMaterial Whether to draw it with its own material
+ */
 void RPGolFieldManager::AddShadowModel(int idx, RPGrpModel* pModel,
                                        BOOL useMaterial) {
     if (RPGolConfig::fn_8029D970()) {
@@ -868,6 +984,12 @@ void RPGolFieldManager::AddShadowModel(int idx, RPGrpModel* pModel,
     }
 }
 
+/**
+ * @brief Sets the opacity of a shadow texture
+ *
+ * @param idx Shadow texture (EShadow)
+ * @param alpha Factor for the normal opacity
+ */
 void RPGolFieldManager::SetShadowAlpha(int idx, f32 alpha) {
     if (RPGolConfig::fn_8029D970()) {
         GetInstance()->mpShadows[idx]->SetAlpha(sShadowColor.a * alpha);
@@ -876,6 +998,8 @@ void RPGolFieldManager::SetShadowAlpha(int idx, f32 alpha) {
 
 /**
  * @brief Moves the picture of the hole on the green to the cup
+ *
+ * The size of the picture follows the radius of the cup.
  */
 void RPGolFieldManager::SetupCupGrid() {
     if (RPGolConfig::fn_8029D970()) {
@@ -896,10 +1020,19 @@ void RPGolFieldManager::SetupCupGrid() {
     }
 }
 
+/**
+ * @brief Places the grid for the position of the ball
+ */
 void RPGolFieldManager::CalcGrid() {
     UpdateGrid();
 }
 
+/**
+ * @brief Places the grid on the green, on the course and on the map
+ *
+ * Its origin is the pin, and it is turned to the direction from the ball to the
+ * pin. It does not change while the ball is exactly at the pin.
+ */
 void RPGolFieldManager::UpdateGrid() {
     if (RPGolConfig::fn_8029D970()) {
         RPGrpModelMaterial* pMaterial = GetGreenMaterial(mpCourse);
@@ -933,12 +1066,12 @@ void RPGolFieldManager::UpdateGrid() {
     }
 }
 
-static inline f32 AddMin(f32 x, f32 add, f32 max) {
+static inline f32 AddClamp(f32 x, f32 add, f32 max) {
     f32 sum = x + add;
     return sum > max ? max : sum;
 }
 
-static inline f32 SubMax(f32 x, f32 sub, f32 min) {
+static inline f32 SubClamp(f32 x, f32 sub, f32 min) {
     f32 diff = x - sub;
     return diff < min ? min : diff;
 }
@@ -961,13 +1094,15 @@ static inline void SetGreenColor(const RPGolModel* pModel,
 
 /**
  * @brief Fades the grid on the green in and out
+ *
+ * White hides the grid.
  */
 void RPGolFieldManager::UpdateGridColor() {
     if (RPGolConfig::fn_8029D970()) {
         if (mIsGrid) {
-            mGridRate = AddMin(mGridRate, 0.08f, 1.0f);
+            mGridRate = AddClamp(mGridRate, GRID_FADE_RATE, 1.0f);
         } else {
-            mGridRate = SubMax(mGridRate, 0.08f, 0.0f);
+            mGridRate = SubClamp(mGridRate, GRID_FADE_RATE, 0.0f);
         }
 
         GXColor color;
@@ -989,21 +1124,31 @@ static inline BOOL IsPar3() {
     return RPGolConfig::GetCurrentPar() == 3;
 }
 
+/**
+ * @brief Shows or hides the grid that shows the slope of the green
+ *
+ * This needs a map that zooms in for this shot, or a hole of par 3. On the
+ * green, the layout shows the state too. In debug mode, there is no sound off
+ * the green.
+ */
 void RPGolFieldManager::ToggleGrid() {
     if (RPGolCameraManager::GetMap()->IsZoom() || IsPar3()) {
-        if (!RPGolConfig::IsDebugMode() ||
-            RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsOnGreen()) {
+        if (!RPGolConfig::IsDebugMode() || RPGolPlayerManager::GetInstance()
+                                               ->GetCurrentPlayer()
+                                               ->IsOnGreen()) {
             if (mIsGrid) {
-                StartPlayerSe(0x25);
-                StartPlayerSe(0x26);
+                StartPlayerSe(SE_TR_ToukousenClose);
+                StartPlayerSe(SE_TR_ToukousenClose_TVSP);
             } else {
-                StartPlayerSe(0x23);
-                StartPlayerSe(0x24);
+                StartPlayerSe(SE_TR_ToukousenDisp);
+                StartPlayerSe(SE_TR_ToukousenDisp_TVSP);
             }
         }
 
         mIsGrid = !mIsGrid;
-        if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsOnGreen()) {
+        if (RPGolPlayerManager::GetInstance()
+                ->GetCurrentPlayer()
+                ->IsOnGreen()) {
             RPGolLayoutManager::GetInstance()->GetArg()->mIsContour = mIsGrid;
         }
     }
@@ -1019,7 +1164,7 @@ void RPGolFieldManager::GetWindVelocity(RPGolVec3* pOut, f32 height) {
 }
 
 void RPGolFieldManager::DrawMap() {
-    // NOTE: Most likely debug code follows in the original source
+    // MATCH: The game makes this call and draws nothing
     if (IsMapHidden()) {
         return;
     }
@@ -1027,6 +1172,14 @@ void RPGolFieldManager::DrawMap() {
 
 void RPGolFieldManager::DrawSmall() {}
 
+/**
+ * @brief Tests a sphere against all trees
+ *
+ * A hit on a trunk ends the search. Without one, the last tree that was hit
+ * counts.
+ *
+ * @return RPGolTree::EHit
+ */
 int RPGolFieldManager::TestHitTree(const RPGolVec3& rPos, RPGolVec3* pNormal,
                                    f32* pDepth, f32 radius) {
     int hit = RPGolTree::EHit_None;
@@ -1049,11 +1202,18 @@ BOOL RPGolFieldManager::TestHitPole(const RPGolVec3& rPos, RPGolVec3* pNormal,
     return mpCurrentPin->TestHitPole(rPos, pNormal, pDepth, radius);
 }
 
+//! The flag ignores the radius
 BOOL RPGolFieldManager::TestHitFlag(const RPGolVec3& rPos, RPGolVec3* pNormal,
                                     f32* pDepth, f32 /* radius */) {
     return mpCurrentPin->TestHitFlag(rPos, pNormal, pDepth);
 }
 
+/**
+ * @brief Tests a sphere against the targets, until the first hit
+ *
+ * @param[out] pTarget Target that was hit
+ * @param[out] pLocalPos Position of the hit on the target
+ */
 BOOL RPGolFieldManager::TestHitTarget(const RPGolVec3& rPos, RPGolVec3* pNormal,
                                       f32* pDepth, int* pScore, int* pTarget,
                                       RPGolVec3* pLocalPos, f32 radius) {
@@ -1067,6 +1227,9 @@ BOOL RPGolFieldManager::TestHitTarget(const RPGolVec3& rPos, RPGolVec3* pNormal,
     return FALSE;
 }
 
+/**
+ * @brief Gets the position of the target that is closest to a point
+ */
 const RPGolVec3& RPGolFieldManager::GetNearestTargetPos(const RPGolVec3& rPos) {
     f32 minDist = NW4R_MATH_FLT_MAX;
     int nearest = 0;
@@ -1087,6 +1250,9 @@ void RPGolFieldManager::GetTargetWorldPos(int target,
     mpTargets[target].GetWorldPos(rLocalPos, pPos);
 }
 
+/**
+ * @brief Counts the trees around a point
+ */
 int RPGolFieldManager::CountNearTrees(const RPGolVec3& rPos, f32 radius) {
     int num = 0;
     f32 radiusSq = radius * radius;
@@ -1105,6 +1271,12 @@ int RPGolFieldManager::GetWindSpeed() {
     return mpWind->GetSpeed();
 }
 
+/**
+ * @brief Sets the wind of the course
+ *
+ * @param dir Wind direction, in eighths of a turn
+ * @param speed Wind speed (0-15)
+ */
 void RPGolFieldManager::SetWind(int dir, int speed) {
     mpWind->Set(dir, speed);
 }
@@ -1115,6 +1287,12 @@ const RPGolVec3& RPGolFieldManager::GetCommonTeePos() {
         .GetPos();
 }
 
+/**
+ * @brief Sets the direction of the shadows and the position of the sun
+ *
+ * Both follow the first light of the course. The sun is on the side from which
+ * the light comes, and its distance grows with the size of the sky.
+ */
 void RPGolFieldManager::UpdateLight() {
     const RPGolVec3& lightDir = RPGrpModelManager::GetCurrent()
                                     ->GetModelScene(0)
@@ -1142,11 +1320,11 @@ void RPGolFieldManager::UpdateLight() {
 
     f32 dist = 3000.0f;
     f32 height = 1500.0f;
-    if (RPGolConfig::GetInstance()->GetHole() == 8) {
+    if (RPGolConfig::GetInstance()->GetHole() == 8) { // Hole 9
         dist = 2500.0f;
         height = 1050.0f;
     }
-    if (RPGolConfig::GetInstance()->GetHole() == 9) {
+    if (RPGolConfig::GetInstance()->GetHole() == 9) { // Training course
         dist = 1000.0f;
         height = 2000.0f;
     }
@@ -1157,28 +1335,46 @@ void RPGolFieldManager::UpdateLight() {
     mSunPos.y += height * pSky->GetScale().y;
 }
 
-void RPGolFieldManager::KillTargetEffect() {
-    mIsKillTarget = true;
+/**
+ * @brief Starts the mark of the target on the map again
+ */
+void RPGolFieldManager::RestartTargetEffect() {
+    mIsRestartTarget = true;
 }
 
+/**
+ * @brief Turns off the shadows of the balls, and draws the tree shadow again
+ */
 void RPGolFieldManager::DisableShadow() {
-    mShadowTimer = 2;
-    mpShadows[1]->SHORT_0x70 |= 0x10;
+    mShadowTimer = SHADOW_UPDATE_FRAME;
+    mpShadows[EShadow_Tree]->SHORT_0x70 |= EGG::ShadowTexture::cFlag_Enable;
     RPGrpModelManager::GetCurrent()
         ->GetDrawPathManager(0)
         ->GetDrawPathSV()
         ->Off();
 }
 
+/**
+ * @brief Turns on the shadows of the balls, and draws the tree shadow again
+ */
 void RPGolFieldManager::EnableShadow() {
-    mShadowTimer = 2;
-    mpShadows[1]->SHORT_0x70 |= 0x10;
+    mShadowTimer = SHADOW_UPDATE_FRAME;
+    mpShadows[EShadow_Tree]->SHORT_0x70 |= EGG::ShadowTexture::cFlag_Enable;
     RPGrpModelManager::GetCurrent()
         ->GetDrawPathManager(0)
         ->GetDrawPathSV()
         ->On();
 }
 
+/**
+ * @brief Puts a target pin where the ball hit a target
+ *
+ * The pin moves with a target of type C. On the others it stays in place.
+ *
+ * @param idx Target pin (0-9)
+ * @param rPos Position of the hit
+ * @param target Target that was hit
+ */
 void RPGolFieldManager::StartTargetPin(int idx, const RPGolVec3& rPos,
                                        int target) {
     const RPGolTarget& rTarget = mpTargets[target];
@@ -1203,6 +1399,12 @@ void RPGolFieldManager::PlayWindSound() {
     mpWind->PlaySound();
 }
 
+/**
+ * @brief Sets the wind that moves the flags
+ *
+ * @param speed Wind speed (0-15)
+ * @param angle Wind direction, in radians
+ */
 void RPGolFieldManager::SetPinWind(int speed, f32 angle) {
     for (int i = 0; i < mPinNum; i++) {
         mpPins[i].SetWind(speed, angle);
@@ -1213,7 +1415,12 @@ void RPGolFieldManager::DrawSun() {
     mpSun->Draw();
 }
 
-void RPGolFieldManager::fn_80290B4C(const RPGolVec3& rOffset) {
+/**
+ * @brief Moves the sun away from its normal position
+ *
+ * The result camera uses this on some holes.
+ */
+void RPGolFieldManager::OffsetSun(const RPGolVec3& rOffset) {
     UpdateLight();
     mSunPos += rOffset;
 }
