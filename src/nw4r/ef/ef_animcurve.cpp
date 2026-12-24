@@ -15,8 +15,14 @@ namespace ef {
 // docs/NONMATCHING.md there, row nw4r/ef/ef_animcurve.cpp. Texture, createChild
 // and Child are ours.
 //
-// Not matching yet: the same three functions. In each only the block that
-// sets up the two keys differs (pKey0, pKey1, the value and interp pointers
+// AnimCurveExecuteF32 and AnimCurveExecuteRotate match since round 10: the
+// random byte is read back through the value pointer (GetKeyHead), not from
+// the key, and an inline returns the value pointer. The notes on these two
+// below are older. revvmp/pokemon-rumble-decomp (MIT) and doldecomp/forecast
+// (CC0) also read the head of a key through the value pointer.
+//
+// Not matching yet: AnimCurveExecuteU8. Only the block that sets up the two
+// keys differs (pKey0, pKey1, the value and interp pointers
 // and the two random flags): registers and the order that follows from them.
 //
 // Tried on that block here, none kept:
@@ -1048,11 +1054,15 @@ static inline bool FindKeySectionF32(AnimCurveKey* pKeyTbl, u8* pKeys, int keySi
     return false;
 }
 
-// The values of a key of floats.
-// REVIEW: a guess. With it AnimCurveExecuteF32 gets the registers of the
-// original for pKey0 and pInterp. AnimCurveExecuteRotate is closer without it.
-static inline f32* GetKeyValues(u8* pKey) {
-    return reinterpret_cast<f32*>(pKey + 12);
+// The values of a key of floats
+static inline f32* GetKeyValues(u8* pKeys, int idx, int keySize) {
+    return reinterpret_cast<f32*>(pKeys + idx * keySize +
+                                  sizeof(AnimCurveKeyHead));
+}
+
+// The head of the key that the values belong to
+static inline AnimCurveKeyHead* GetKeyHead(f32* pValue) {
+    return reinterpret_cast<AnimCurveKeyHead*>(pValue) - 1;
 }
 
 void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
@@ -1063,13 +1073,11 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     int num;
     AnimCurveRandom* pRangeTbl;
     bool exact;
-    u8* pKey1;
     AnimCurveRandomTable* pRandomTbl;
     u32 loop;
     u8 random0;
     u16 frame;
     AnimCurveHeader* pHeader;
-    u8* pKey0;
     u16 nextFrame;
     u8 random1;
     u32 loop1;
@@ -1163,14 +1171,11 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
     t = (time - prevFrame) / (nextFrame - prevFrame);
 
-    pKey0 = pKeys + idx * keySize;
-    pKey1 = pKeys + (idx + 1) * keySize;
-
-    pValue0 = GetKeyValues(pKey0);
-    pInterp = pKey0 + 4;
-    pValue1 = GetKeyValues(pKey1);
-    random0 = pKey0[2];
-    random1 = pKey1[2];
+    pValue0 = GetKeyValues(pKeys, idx, keySize);
+    pValue1 = GetKeyValues(pKeys, idx + 1, keySize);
+    pInterp = pKeys + idx * keySize + 4;
+    random0 = GetKeyHead(pValue0)->random;
+    random1 = GetKeyHead(pValue1)->random;
     isRandom0 = random0 != 0;
     isRandom1 = random1 != 0;
 
@@ -1294,8 +1299,6 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     f32 v0;
     f32 v1;
     f32 t;
-    u8* pKey0;
-    u8* pKey1;
     f32* pValue1;
     u8* pInterp;
     u16 nextFrame;
@@ -1353,14 +1356,12 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
     t = (time - prevFrame) / (nextFrame - prevFrame);
 
-    pKey0 = pKeys + idx * ROTATE_KEY_SIZE;
-    pValue0 = reinterpret_cast<f32*>(pKey0 + 12);
-    pInterp = pKey0 + 4;
-    random0 = pKey0[2];
+    pValue0 = GetKeyValues(pKeys, idx, ROTATE_KEY_SIZE);
+    pValue1 = GetKeyValues(pKeys, idx + 1, ROTATE_KEY_SIZE);
+    pInterp = pKeys + idx * ROTATE_KEY_SIZE + 4;
+    random0 = GetKeyHead(pValue0)->random;
+    random1 = GetKeyHead(pValue1)->random;
     isRandom0 = random0 != 0;
-    pKey1 = pKeys + (idx + 1) * ROTATE_KEY_SIZE;
-    pValue1 = reinterpret_cast<f32*>(pKey1 + 12);
-    random1 = pKey1[2];
     isRandom1 = random1 != 0;
 
     if (!isRandom0 && !isRandom1) {
