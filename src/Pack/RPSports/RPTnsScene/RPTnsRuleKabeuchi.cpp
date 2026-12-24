@@ -68,7 +68,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         return;
     }
 
-    if (pBall->mState == RPTnsBall::EState_Practice) {
+    if (pBall->mState == RPTnsBall::EState_Dead) {
         return;
     }
 
@@ -103,7 +103,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         mShotNum++;
         mMissNum++;
 
-        if (RPTnsConfig::GetInstance()->unk1C == 0) {
+        if (RPTnsConfig::GetInstance()->mIsPhysical == 0) {
             RP_GET_INSTANCE(RPSndAudioMgr)
                 ->startSystemSe("SE_TR_Common_Sports_Training_NotGood");
         }
@@ -111,7 +111,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_Target: {
-        if (RPTnsConfig::GetInstance()->unk1C != 0) {
+        if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             if (mState == EState_End) {
                 break;
             }

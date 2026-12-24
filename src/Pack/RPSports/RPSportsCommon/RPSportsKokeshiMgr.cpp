@@ -75,6 +75,7 @@ RPSportsKokeshiMgr::RPSportsKokeshiMgr(u8 viewNo, u8 scene)
         mHeadNum[i] = 0;
     }
 
+    // Maximum number of Miis in each group
     const int nums[EGroup_Max] = {100, 6, 10, 10, 10, 10};
 
     for (int i = 0; i < EGroup_Max; i++) {
@@ -99,6 +100,8 @@ RPSportsKokeshiMgr::RPSportsKokeshiMgr(u8 viewNo, u8 scene)
         }
     }
 
+    // Create the heads of the console and guest Miis. The heads of the remotes
+    // follow in createKokeshi
     RFLDataSource sources[] = {RFLDataSource_Official, RFLDataSource_Default};
 
     for (int i = 0; i <= EGroup_Default; i++) {
@@ -219,16 +222,20 @@ void RPSportsKokeshiMgr::LoadResource(EGG::Archive* pArchive) {
 
 /**
  * @brief Sorts the console's Miis
- * @details Miis with save data come first, oldest first. Favorite Miis come
- * first among the others.
+ * @details Miis with a debut time in the save data come first, the latest time
+ * first. Favorite Miis come first among the others.
+ *
+ * If all Miis have a debut time, the favorites come first in the whole list.
  */
 void RPSportsKokeshiMgr::Sort() {
+    // First Mii without a debut time
     int start = 0;
 
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
         RPSysSceneCreator::EPackID_SportsPack) {
         EraseSportsData();
 
+        // Latest debut time first. Miis without one have 0 and go to the end
         for (int i = 0; i < mHeadNum[EGroup_Official] - 1; i++) {
             for (int j = i + 1; j < mHeadNum[EGroup_Official]; j++) {
                 u16 lhs = GetHeadIndex(i);
@@ -258,6 +265,7 @@ void RPSportsKokeshiMgr::Sort() {
     } else {
         ErasePartyData();
 
+        // The same with the save data of the Party Pack
         for (int i = 0; i < mHeadNum[EGroup_Official] - 1; i++) {
             for (int j = i + 1; j < mHeadNum[EGroup_Official]; j++) {
                 u16 lhs = GetHeadIndex(i);
@@ -286,6 +294,7 @@ void RPSportsKokeshiMgr::Sort() {
         }
     }
 
+    // Favorites first in the rest of the list
     for (int i = start; i < mHeadNum[EGroup_Official] - 1; i++) {
         if (!mppHeads[EGroup_Official][i]->GetAdditionalInfo().favorite) {
             for (int j = i + 1; j < mHeadNum[EGroup_Official]; j++) {
@@ -321,7 +330,7 @@ void RPSportsKokeshiMgr::Reset() {
 }
 
 /**
- * @brief Updates the fade and the head positions
+ * @brief Updates the fade and moves the heads to their panes
  */
 void RPSportsKokeshiMgr::Calc() {
     if (mIsVisible) {
@@ -367,14 +376,16 @@ void RPSportsKokeshiMgr::Calc() {
  * @brief Sets up the screen for a player select layout
  *
  * @param layout Layout (see ELayout)
- * @param page Page of the layout
+ * @param playerNum Number of players (only for ELayout_Confirm)
  */
-void RPSportsKokeshiMgr::SetLayout(int layout, int page) {
+void RPSportsKokeshiMgr::SetLayout(int layout, int playerNum) {
+    // Offset and scale of the heads. The first pair is for the other layouts,
+    // the rest are for one to four players
     nw4r::math::_VEC2 params[] = {
         {-2.0f, 14.0f}, {6.0f, 18.0f}, {6.0f, 18.0f},
         {5.0f, 17.0f},  {2.0f, 16.0f}};
 
-    int index = layout == ELayout_2 ? page : 0;
+    int index = layout == ELayout_Confirm ? playerNum : 0;
     mOffsetY = params[index].x;
     mScale = params[index].y;
 

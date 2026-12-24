@@ -53,8 +53,8 @@ void RPBoxCameraBase::GetPartPos(u8 boxer, EPart part,
 
     switch (part) {
     case EPart_Head: {
-        pBoxer->unkE0->unk140->GetPos(pPos);
-        const nw4r::math::MTX34& rMtx = pBoxer->unkE0->mMtx;
+        pBoxer->mpHead->mpRigidBody->GetPos(pPos);
+        const nw4r::math::MTX34& rMtx = pBoxer->mpHead->mMtx;
         pPos->x = rMtx._03;
         pPos->y = rMtx._13;
         pPos->z = rMtx._23;
@@ -91,17 +91,17 @@ void RPBoxCameraBase::GetPartPos(u8 boxer, EPart part,
     }
 
     case EPart_Arm0: {
-        pBoxer->mpArms[0]->unk140->GetPos(pPos);
+        pBoxer->mpArms[0]->mpRigidBody->GetPos(pPos);
         break;
     }
 
     case EPart_Arm1: {
-        pBoxer->mpArms[1]->unk140->GetPos(pPos);
+        pBoxer->mpArms[1]->mpRigidBody->GetPos(pPos);
         break;
     }
 
     case EPart_Body: {
-        pBoxer->unkE4->unk140->GetPos(pPos);
+        pBoxer->mpBody->mpRigidBody->GetPos(pPos);
         break;
     }
 

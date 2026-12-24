@@ -151,8 +151,8 @@ void RPBsbLytPlayerInfo::Show(RPBsbBatter* pBatter, f32 time) {
 void RPBsbLytPlayerInfo::SetBatter(RPBsbBatter* pBatter) {
     RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
 
-    RPSysStringUtility::GetStringHalfSizeNumber(pBatter->unk4DC, sTextBuffer,
-                                                ARRAY_SIZE(sTextBuffer));
+    RPSysStringUtility::GetStringHalfSizeNumber(
+        pBatter->mBattingNo, sTextBuffer, ARRAY_SIZE(sTextBuffer));
     static_cast<RPSysLytTextBox*>(GetPane(EPane_BattingNo0))
         ->setText(sTextBuffer);
     static_cast<RPSysLytTextBox*>(GetPane(EPane_BattingNo1))
@@ -179,7 +179,7 @@ void RPBsbLytPlayerInfo::SetBatter(RPBsbBatter* pBatter) {
 
     mPlayer = pBatter->mTeam;
 
-    if (pBatter->unkF6) {
+    if (pBatter->mIsCpuTeam) {
         mIsCpu = true;
         mpLayout->findPicture("P_playerColor_00")->applyCpuColor();
     } else {

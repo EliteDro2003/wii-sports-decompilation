@@ -533,7 +533,7 @@ void RPBsbSequenceBase::CreatePitcher() {
     mpPitcher->mCpuID = id;
     mpPitcher->mIsCpu = TRUE;
     mpPitcher->SetTeam(1, -1);
-    mpPitcher->unk114 = 1;
+    mpPitcher->mPosition = 1;
     mpPitcher->InitCpuHand();
     mpPitcher->LoadResource();
     mpPitcher->SetCtrl(mpCtrls[1]);
@@ -695,8 +695,8 @@ void RPBsbSequenceBase::CalcPitchBall(RPBsbBall* pBall, f32 step) {
         pBall->Calc(subStep);
         pBatter->CalcSwing(false, subStep, time);
 
-        if (pPhysics->unkAC) {
-            pPhysics->unkAB = false;
+        if (pPhysics->mIsJustHit) {
+            pPhysics->mIsLanded = false;
             ResetBallTime(pBall);
             pBall->SetHitEffect(true);
             break;
@@ -706,7 +706,7 @@ void RPBsbSequenceBase::CalcPitchBall(RPBsbBall* pBall, f32 step) {
     }
 
     if (pField->CheckBall(&sHit, pBall)) {
-        pPhysics->unkAA = true;
+        pPhysics->mIsTouching = true;
         pBall->mpHit->attribute = sHit.attribute;
     }
 }
@@ -734,7 +734,7 @@ void RPBsbSequenceBase::CalcHitBall(RPBsbBall* pBall, f32 step) {
     }
 
     if (isHit) {
-        pPhysics->unkAA = true;
+        pPhysics->mIsTouching = true;
     }
 }
 
@@ -760,7 +760,7 @@ BOOL RPBsbSequenceBase::IsFoul(RPBsbBall* pBall, BOOL landing) {
     RPBsbField* pField = mpConfig->mpField;
 
     if (pField != NULL) {
-        if (pPhysics->unkAB || landing) {
+        if (pPhysics->mIsLanded || landing) {
             return pField->IsFoulGround(pos);
         }
 
@@ -926,7 +926,7 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
     RPUtlVec3 pos = pPhysics->GetPos();
     BOOL isSlow = mpCtrl->mPitch.type == RPBsbPitchParam::EType_Splitter;
-    f32 timing = mpBatter->mSwingTiming;
+    f32 timing = mpBatter->mSwingTime;
 
     switch (mStep) {
     case cStep_None: {
@@ -949,7 +949,7 @@ BOOL RPBsbSequenceBase::SwingAdvice::VF_0x18() {
                 } else {
                     mStep = cStep_Late;
                 }
-            } else if (pPhysics->unkAC) {
+            } else if (pPhysics->mIsJustHit) {
                 mStep = cStep_Late;
             }
         } else if (flags & RPBsbJudge::cFlag_Catcher) {

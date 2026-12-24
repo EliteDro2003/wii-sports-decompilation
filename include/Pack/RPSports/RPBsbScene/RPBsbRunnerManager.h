@@ -62,7 +62,7 @@ private:
         for (int i = 0; i < cRunnerNum; i++) {
             pRunner = mpRunners[i];
 
-            if (batter == pRunner->unk10C) {
+            if (batter == pRunner->mPlayerNo) {
                 break;
             }
         }

@@ -550,7 +550,7 @@ void RPBsbCamera::CalcState2() {
     }
 
     case 1: {
-        if (mpBall->mpPhysics->unkAA) {
+        if (mpBall->mpPhysics->mIsTouching) {
             int attribute = mpBall->mpHit->attribute;
             if (attribute == 9 || attribute == 12 || attribute == 10) {
                 mIsBallFollowed = false;
@@ -986,7 +986,7 @@ void RPBsbCamera::CalcState8() {
 
     switch (mStep) {
     case 0:
-        if (!unk20D && mpBall->mpPhysics->unkA9) {
+        if (!unk20D && mpBall->mpPhysics->mIsCaught) {
             mTimer = 0.0f;
             mCatchCurve.Set(0.0f, NW4R_MATH_PI / 2.0f);
             mStep++;

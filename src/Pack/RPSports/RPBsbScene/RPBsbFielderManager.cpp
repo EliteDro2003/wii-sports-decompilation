@@ -118,7 +118,7 @@ void RPBsbFielderManager::ResetPosition() {
 void RPBsbFielderManager::SetHomePos() {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
-        pFielder->mHomePos = mpField->GetPitchPos(pFielder->unk114);
+        pFielder->mHomePos = mpField->GetPitchPos(pFielder->mPosition);
     }
 }
 
@@ -150,7 +150,7 @@ void RPBsbFielderManager::StartReady() {
 void RPBsbFielderManager::ReturnOthers(int position) {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
-        if (position != pFielder->unk114) {
+        if (position != pFielder->mPosition) {
             pFielder->ReturnHome();
         }
     }
@@ -161,7 +161,7 @@ bool RPBsbFielderManager::IsAnyVF_0x50(int* pPosition) {
         RPBsbFielder* pFielder = mpFielders[i];
         if (pFielder->VF_0x50()) {
             if (pPosition != NULL) {
-                *pPosition = pFielder->unk114;
+                *pPosition = pFielder->mPosition;
             }
             return true;
         }
@@ -185,7 +185,7 @@ bool RPBsbFielderManager::IsAnyVF_0x54(int* pPosition) {
         RPBsbFielder* pFielder = mpFielders[i];
         if (pFielder->VF_0x54() || pFielder->VF_0x58()) {
             if (pPosition != NULL) {
-                *pPosition = pFielder->unk114;
+                *pPosition = pFielder->mPosition;
             }
             return true;
         }
@@ -209,7 +209,7 @@ RPUtlVec3 RPBsbFielderManager::GetPredictedPos() const {
 }
 
 bool RPBsbFielderManager::IsPredictedLanded() const {
-    return unk18->mpPhysics->unkAB;
+    return unk18->mpPhysics->mIsLanded;
 }
 
 RPUtlVec3 RPBsbFielderManager::GetLandingPos() {
@@ -294,7 +294,7 @@ void RPBsbFielderManager::CalcView() {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
         if (pFielder != NULL) {
-            pFielder->unkE8 = mCameraPos;
+            pFielder->mCameraPos = mCameraPos;
             pFielder->CalcFace();
         }
     }
@@ -334,7 +334,7 @@ void RPBsbFielderManager::PredictLanding(f32 step) {
     static f32 sStep = 1.0f;
     static RPBsbKCol::Result sHit;
 
-    if (!pPhysics->unkAB) {
+    if (!pPhysics->mIsLanded) {
         for (int i = 0; i < sFrameNum; i++) {
             RPUtlVec3 last = pPhysics->GetPos();
             pBall->Calc(sStep * step);
@@ -349,7 +349,7 @@ void RPBsbFielderManager::PredictLanding(f32 step) {
             if (pos.y < 0.0f) {
                 mLandingPos = (last + pos) * 0.5f;
                 mLandingPos.y = 0.0f;
-                pPhysics->unkAB = true;
+                pPhysics->mIsLanded = true;
                 break;
             }
         }
@@ -362,7 +362,7 @@ void RPBsbFielderManager::ChooseCatcher() {
     RPBsbBallPhysics* pPhysics = unk1C->mpPhysics;
     RPUtlVec3 landing = mLandingPos;
 
-    if (unkC < 0 && pPhysics->unkAB && !IsZero(landing)) {
+    if (unkC < 0 && pPhysics->mIsLanded && !IsZero(landing)) {
         f32 dists[cFielderNum];
         for (int i = 0; i < cFielderNum; i++) {
             RPUtlVec3 diff = landing - mpFielders[i]->GetPos();
@@ -375,7 +375,7 @@ void RPBsbFielderManager::ChooseCatcher() {
         for (int i = 0; i < cFielderNum; i++) {
             pFielder = mpFielders[i];
             if (dists[i] < min) {
-                owner = pFielder->unk10C;
+                owner = pFielder->mPlayerNo;
                 min = dists[i];
             }
         }
@@ -409,7 +409,7 @@ void RPBsbFielderManager::CalcRanks(const RPUtlVec3& rPos) {
         // The next ones are for fielders with the same distance
         for (int j = 0; j < cFielderNum; j++) {
             if (mRanks[rank] == 0) {
-                mRanks[rank] = pFielder->unk114;
+                mRanks[rank] = pFielder->mPosition;
                 break;
             }
             rank++;
@@ -447,7 +447,7 @@ void RPBsbFielderManager::CalcInfieldRanks(const nw4r::math::VEC3& rPos) {
         int no = cInfieldBegin + rank;
         for (int j = 0; j < cInfieldNum; j++) {
             if (mInfieldRanks[no] == 0) {
-                mInfieldRanks[no] = pFielder->unk114;
+                mInfieldRanks[no] = pFielder->mPosition;
                 break;
             }
             no++;
@@ -485,7 +485,7 @@ void RPBsbFielderManager::CalcOutfieldRanks(const nw4r::math::VEC3& rPos) {
         int no = cOutfieldBegin + rank;
         for (int j = 0; j < cOutfieldNum; j++) {
             if (mOutfieldRanks[no] == 0) {
-                mOutfieldRanks[no] = pFielder->unk114;
+                mOutfieldRanks[no] = pFielder->mPosition;
                 break;
             }
             no++;
@@ -496,7 +496,7 @@ void RPBsbFielderManager::CalcOutfieldRanks(const nw4r::math::VEC3& rPos) {
 RPBsbFielder* RPBsbFielderManager::FindFielder(int position) const {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
-        if (position == pFielder->unk114) {
+        if (position == pFielder->mPosition) {
             return pFielder;
         }
     }

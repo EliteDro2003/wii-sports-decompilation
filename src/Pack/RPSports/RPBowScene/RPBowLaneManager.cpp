@@ -71,7 +71,7 @@ void RPBowLaneManager::initializeLaneContexts(RPBowObjManager* objectManager) {
     for (int i = 0; i < 7; i++) {
         RPBowLane* ctx = new RPBowLane();
         pLanes[i] = ctx;
-        ctx->fn_80327858(0, 10, gLaneXOffsets[i], objectManager->entities.setters[i]);
+        ctx->Init(0, 10, gLaneXOffsets[i], objectManager->entities.setters[i]);
     }
 }
 
@@ -96,7 +96,7 @@ bool CheckBallLaneIntersection(float* pBallXPos, float radius) {
  */
 void RPBowLaneManager::initializeBallManagerLanes() {
     for (int i = 0; i < 7; i++) {
-        pLanes[i]->fn_803277B4();
+        pLanes[i]->Reset();
     }
 }
 
@@ -121,7 +121,7 @@ void RPBowLaneManager::resetLanePinsAndAnimations() {
         RPBowLane* pLane = pLanes[i];
         PinStatus status;
 
-        pLane->fn_80327330(&status);
+        pLane->SetPins(&status);
         pLanes[i]->resetPinSetterState(0);
     }
     field_0x21 = 0;
@@ -134,7 +134,7 @@ void RPBowLaneManager::resetLanePinsAndAnimations() {
  */
 void RPBowLaneManager::setLaneUnknownState(int value) {
     for (int i = 0; i < 7; i++) {
-        pLanes[i]->laneStateTarget = value;
+        pLanes[i]->remoteFlag = value;
     }
 }
 
@@ -146,7 +146,7 @@ void RPBowLaneManager::updateBallsPhysics() {
     for (int i = 0; i < 7; i++) {
         pLanes[i]->laneXOffset = gLaneXOffsets[i];
         if (i != 0 || field_0x21 == 0) {
-            pLanes[i]->fn_80327218();
+            pLanes[i]->Update();
         }
     }
 }
@@ -156,7 +156,7 @@ void RPBowLaneManager::updateBallsPhysics() {
  */
 void RPBowLaneManager::tickNpcLanes() {
     for (int i = 0; i < 7; i++) {
-        pLanes[i]->fn_80325154();
+        pLanes[i]->DebugDraw();
     }
 }
 
@@ -200,7 +200,7 @@ void RPBowLaneManager::updateLaneItems(RPBowCamera* transform, CameraProjection*
                     flag = 1;
                 }
 
-                pinManager->calculatePinTransforms(validCount, pLanes[i]->VF_0x14(), pResultMtx, pMtx, (nw4r::math::MTX34*)flag);
+                pinManager->calculatePinTransforms(validCount, pLanes[i]->GetPinCenterHeight(), pResultMtx, pMtx, (nw4r::math::MTX34*)flag);
                 validCount++;
             }
         }
@@ -226,6 +226,6 @@ void RPBowLaneManager::updateBallsMdl(RPBowObjManager* pObjectManager) {
 
         float field_110 = gBowlingPhysicsData.field_110;
         pBall->mtx = mtx;
-        pBall->field_0x74 = field_110;
+        pBall->radius = field_110;
     }
 }

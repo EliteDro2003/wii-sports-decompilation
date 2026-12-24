@@ -50,7 +50,7 @@ void RPTnsSequenceNeraiuchi::Start::Calc() {
         pPlayerMgr->SetFlag(4);
     }
 
-    if (pConfig->unk1C) {
+    if (pConfig->mIsPhysical) {
         SetNextPhase(RPTnsSequenceSelect::EPhase_Retry);
     } else {
         SetNextPhase(RPTnsSequenceSelect::EPhase_Intro);
@@ -78,7 +78,7 @@ void RPTnsSequenceNeraiuchi::GameStart::Calc() {
         RPSportsBaseScene::GetInstance()->GetLytGameStart()->IsPlaying());
 
     if (IsFirst(166)) {
-        if (pConfig->unk1C) {
+        if (pConfig->mIsPhysical) {
             pMain->GetLayoutManager()->mpLytTrainingRemains->Show();
             pMain->GetLayoutManager()->mpLytTrainingRemains->SetRemains(
                 pRule->mRemainNum);
@@ -110,7 +110,7 @@ void RPTnsSequenceNeraiuchi::Play::Calc() {
     }
 
     if (pRule->mState == RPTnsRuleBase::EState_End) {
-        if (RPTnsConfig::GetInstance()->unk1C) {
+        if (RPTnsConfig::GetInstance()->mIsPhysical) {
             SetNextPhase(EPhase_PhysicalResult);
         } else {
             int player =

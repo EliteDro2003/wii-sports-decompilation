@@ -19,85 +19,55 @@ class RPSysMessage;
 
 /**
  * @brief Back button bar at the bottom of a menu (backCommon_00.brlyt)
- * @details Size 0x30. The fitness menu, the nunchuk check and the Golf course
- * select create one.
+ * @details The fitness test menu, the nunchuk check and the Golf course select
+ * own one. The owner compares the pointer with the button (IsInside) and reads
+ * the remotes. Open, Focus, Unfocus and Push ask for a state, and the next Calc
+ * enters it.
  */
 class RPSportsLytBackButton : public RPUtlLytFrameBase {
 public:
+    /**
+     * @brief Button state
+     */
     enum EState {
         EState_Hidden,  //!< Off screen
         EState_In,      //!< Sliding in
         EState_Wait,    //!< Shown, not pointed at
         EState_Focus,   //!< Pointed at
-        EState_Unfocus, //!< No longer pointed at, animation still playing
-        EState_Push,    //!< Pressed
-        EState_Out,     //!< Sliding out
+        EState_Unfocus, //!< No longer pointed at, highlight going back
+        EState_Push,    //!< Playing the pressed animation
+        EState_Out,     //!< Sliding out. Nothing asks for it
     };
 
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param message Caption message index (0 or 1)
-     */
     RPSportsLytBackButton(int message);
 
     virtual void Load(EGG::Archive* pArchive); // at 0x8
     virtual void Reset();                      // at 0xC
     virtual void Calc();                       // at 0x10
     virtual void Draw();                       // at 0x14
-    virtual void VF_0x18();                    // at 0x18
+    virtual void VF_0x18();                    // at 0x18, does nothing
 
-    /**
-     * @brief Destructor
-     */
     virtual ~RPSportsLytBackButton(); // at 0x1C
 
-    /**
-     * @brief Tests whether the button is shown and idle
-     */
     bool IsWait() const;
-
-    /**
-     * @brief Tests whether a position is on the button
-     *
-     * @param rPos Screen position
-     */
     bool IsInside(const EGG::Vector2f& rPos);
-
-    /**
-     * @brief Tests whether the button accepts input
-     */
     bool IsActive() const;
 
-    /**
-     * @brief Slides the button in
-     */
     void Open();
-
-    /**
-     * @brief Highlights the button
-     *
-     * @param controller Index of the controller to rumble
-     */
     void Focus(int controller);
-
-    /**
-     * @brief Removes the highlight
-     */
     void Unfocus();
-
-    /**
-     * @brief Plays the pressed animation
-     */
     void Push();
 
 private:
+    /**
+     * @brief Animation, see sAnmNames
+     */
     enum EAnm {
-        EAnm_Out,
-        EAnm_In,
-        EAnm_Active,
-        EAnm_Push,
+        EAnm_Out,    //!< The bar slides out
+        EAnm_In,     //!< The bar slides in
+        EAnm_Active, //!< Highlight, played backward to remove it
+        EAnm_Push,   //!< Pressed
 
         EAnm_Max
     };
@@ -112,13 +82,13 @@ private:
     void EnterOut();
 
 private:
-    int mMessageIdx;                 // at 0x8
-    int mState;                      // at 0xC
-    int mNextState;                  // at 0x10
-    RPSysLayout* mpLayout;           // at 0x14
+    int mMessageIdx;                  // at 0x8, see sCaptionMsgs
+    int mState;                       // at 0xC, see EState
+    int mNextState;                   // at 0x10, entered in the next Calc
+    RPSysLayout* mpLayout;            // at 0x14
     RPSysLytAnmObj* mpAnms[EAnm_Max]; // at 0x18
-    int mController;                 // at 0x28
-    RPSysMessage* mpMessage;         // at 0x2C
+    int mController;                  // at 0x28, remote that rumbles
+    RPSysMessage* mpMessage;          // at 0x2C, common_message.bmg
 };
 
 //! @}

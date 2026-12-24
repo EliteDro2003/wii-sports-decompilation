@@ -45,7 +45,7 @@ enum BowlingGameStates {
 };
 
 struct SwingHistoryBuffer {
-    // total size: 0x1B8. Confirmed by fn_8031EBC8 in tu5
+    // total size: 0x1B8. Confirmed by RPBowAccAnalyzerInit in tu5
     float unkFloats_0x0[96];    // offset 0x0, size 0x180
     int field_0x180;            // offset 0x180, size 0x4
     int field_0x184;            // offset 0x184, size 0x4
@@ -239,7 +239,7 @@ public:
                            bool training);           // at 0x8
     virtual BOOL Update();                           // at 0xC
     virtual void DebugAction(u32 state, int action); // at 0x10
-    virtual void VF_0x14();                          // at 0x14
+    virtual void EndGame();                          // at 0x14
 
     RPBowSequenceUi* pUi;                   // at 0x4
     RPBowObjManager* pObjMgr;               // at 0x8
