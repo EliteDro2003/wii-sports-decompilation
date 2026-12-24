@@ -115,7 +115,7 @@ void RPTnsRuleKabeuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         mState = EState_End;
         RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(SE_BALL_LOST);
         RPTnsMain::GetInstance()->GetObjManager()->mpTarget->ReduceRange();
-        RPTnsMain::GetInstance()->GetObjManager()->mpWall->unk18 = 1;
+        RPTnsMain::GetInstance()->GetObjManager()->mpWall->mIsMovePlayer = TRUE;
         mShotNum++;
         mMissNum++;
 

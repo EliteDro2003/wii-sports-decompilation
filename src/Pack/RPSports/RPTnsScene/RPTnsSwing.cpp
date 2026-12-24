@@ -458,8 +458,8 @@ void RPTnsSwing::RestoreState() {
  * simulated a swing in one frame and does not in the next, Calc plays the sound
  * of a swing in that next frame. The game reaches this when a point ends or the
  * partner hits the ball while a CPU waits for the right moment. It also does
- * when a CPU reacts to a fast ball two or more frames late: the sound then plays
- * twice.
+ * when a CPU reacts to a fast ball two or more frames late: the sound then
+ * plays twice.
  *
  * @param type Swing to test, EState
  * @param[out] pAngle Angle of the racket at the hit, in degrees (optional)
