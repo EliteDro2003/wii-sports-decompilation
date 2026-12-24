@@ -54,7 +54,7 @@ static f32 sAdviceEarlyTime = 8.75f;
 //! A hit before this swing time can be late
 static f32 sAdviceLateTime = 7.4f;
 
-//! From one pitch to the next one in the guide
+//! From the start of a pitch until the next one can start in the guide
 static f32 sGuidePitchInterval = 200.0f;
 static f32 sGuideEndDelay = 40.0f;
 static int sGuidePageLength = 20; // In seconds
@@ -1054,7 +1054,7 @@ void RPBsbSequenceBase::StartTextGameSet() {
 /**
  * @brief Shows the win, lose or tie text
  *
- * @param view View of the player
+ * @param view Renderer view, always EView_Text
  * @param result 1 = win, 0 = tie, -1 = lose
  * @param sound Whether to play the fanfare for the result
  */

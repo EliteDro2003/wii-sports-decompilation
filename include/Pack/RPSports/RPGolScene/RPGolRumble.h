@@ -13,32 +13,28 @@
 // guesses.
 
 /**
- * @brief Rumble pattern
+ * @brief Rumble pattern of 32 frames
+ *
+ * RPGolBall owns the one for the ball in the cup, and RPGolClubManager those of
+ * the clubs.
  */
 class RPGolRumble : public RPGolDebugObject {
 public:
     RPGolRumble() {}
     virtual ~RPGolRumble() {} // at 0x8
 
-    /**
-     * @brief Starts the pattern on a controller
-     */
     void Start(EGG::CoreController* pController);
-    /**
-     * @brief Sets the pattern
-     *
-     * @param pPattern 32 characters, '*' for on and '-' for off
-     * @param num Number of characters
-     * @param pParent Parent in the debug menu
-     * @param pName Name in the debug menu
-     */
-    void Setup(const char* pPattern, int num, RP_DEBUG_STUB_1* pParent,
+    void Setup(const char* pPattern, int frame, RP_DEBUG_STUB_1* pParent,
                const char* pName, int unused);
 
 private:
-    u16 mBits[2];             // at 0x4
-    char mPattern[0x28 - 8];  // at 0x8
-    int mPatternLen;          // at 0x28
+    //! Characters of a pattern
+    static const int PATTERN_LEN = 32;
+
+    u16 mBits[2]; // at 0x4, pattern, first character in the lowest bit
+    //! Pattern from mBits. The first byte of mFrameNum, a zero, ends the string
+    char mPattern[PATTERN_LEN]; // at 0x8
+    int mFrameNum;              // at 0x28
 };
 
 //! @}

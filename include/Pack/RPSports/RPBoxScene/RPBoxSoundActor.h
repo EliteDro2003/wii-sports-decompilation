@@ -12,6 +12,11 @@
 
 /**
  * @brief Plays the sounds that have no position
+ * @details RPBoxSound owns one for the scene and one for each boxer. The ones
+ * of the boxers replace RPBoxSound3DActor on a split screen, where each player
+ * has one side. In slow motion most sounds are low and louder.
+ *
+ * Sounds with a rate below 0.002 do not play, except for HoldCheer.
  */
 class RPBoxSoundActor : public TRPSndActor2D<8, 8> {
 public:
@@ -24,90 +29,32 @@ public:
     RPBoxSoundActor() : TRPSndActor2D<8, 8>(1) {
         sIsSlow = FALSE;
         mStepNum = 0;
-        mIsAltStepLeft = FALSE;
-        mIsAltStepRight = FALSE;
+        mIsAltStepOdd = FALSE;
+        mIsAltStepEven = FALSE;
     }
     virtual ~RPBoxSoundActor() {} // at 0x8
 
-    /**
-     * @brief Plays new sounds at their normal pitch
-     */
     static void SetSlowOff();
-    /**
-     * @brief Plays new sounds at a low pitch, for the slow motion
-     */
     static void SetSlowOn();
 
-    /**
-     * @brief Holds a sound on one side
-     *
-     * @param id Sound ID
-     * @param side Side of the screen
-     * @param rate Strength (0 to 1), only tested against silence
-     */
     void Hold(u32 id, f32 rate, int side);
-    /**
-     * @brief Starts a sound on one side (not used)
-     *
-     * @param id Sound ID
-     * @param side Side of the screen
-     * @param rate Strength (0 to 1), only tested against silence
-     */
     void StartSide(u32 id, f32 rate, int side);
-    /**
-     * @brief Plays one of the footstep sounds
-     *
-     * @param side Side of the screen
-     * @param type Which of the two sets of footsteps to use
-     * @param rate Strength (0 to 1)
-     */
     void PlayStep(int side, int type, f32 rate);
-    /**
-     * @brief Starts a sound whose pitch and volume depend on a rate
-     *
-     * @param id Sound ID
-     * @param side Side of the screen
-     * @param rate Strength (0 to 1)
-     */
     void StartPitch(u32 id, f32 rate, int side);
-    /**
-     * @brief Holds a sound whose pitch and volume depend on a rate
-     *
-     * @param id Sound ID
-     * @param side Side of the screen
-     * @param rate Strength (0 to 1)
-     */
     void HoldPitch(u32 id, f32 rate, int side);
-    /**
-     * @brief Starts a sound on one side
-     */
     void Start(u32 id, int side);
-    /**
-     * @brief Holds a sound
-     */
     void Hold(u32 id);
-    /**
-     * @brief Holds a sound of the audience
-     *
-     * @param id Sound ID
-     * @param rate Excitement (0 to 1)
-     */
     void HoldCheer(u32 id, f32 rate);
-    /**
-     * @brief Fades out a sound in every actor of the game
-     */
     void StopAll(u32 id);
-    /**
-     * @brief Starts a sound
-     */
     void Start(u32 id);
 
 private:
+    //! Whether the slow motion runs, shared by all actors
     static BOOL sIsSlow;
 
-    int mStepNum;         // at 0x8C
-    BOOL mIsAltStepLeft;  // at 0x90
-    BOOL mIsAltStepRight; // at 0x94
+    int mStepNum;        // at 0x8C, footsteps so far
+    BOOL mIsAltStepOdd;  // at 0x90, last odd step used the rare sound
+    BOOL mIsAltStepEven; // at 0x94, last even step used the rare sound
 };
 
 //! @}

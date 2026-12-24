@@ -25,15 +25,17 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceCommon.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSequenceSelect.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsServerIcon2D.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsTarget.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsWall.h>
 
-// NOTE: The functions are written in reverse address order (-inline deferred).
+//! Music of the game, BGM_Training_Kabeuchi of rp_Tns_sound.h
+static const u32 BGM_TRAINING = 0x44;
 
-// TODO: use RPTnsWall.h and RPTnsTarget.h
-class RPTnsWall : public RPTnsObjBase {};
-class RPTnsTarget : public RPTnsObjBase {};
+// MATCH: The functions are in reverse address order (-inline deferred).
 
 /**
- * @brief Sets up the players
+ * @brief Sets up the player, then goes on with the introduction or, in the
+ * fitness test, without one
  */
 void RPTnsSequenceKabeuchi::Start::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -46,24 +48,25 @@ void RPTnsSequenceKabeuchi::Start::Calc() {
         RPTnsCtrl::spServeParam =
             &RPTnsCtrl::sServeParams[RPTnsCtrl::EServe_Straight];
 
-        pPlayerMgr->Setup(0, player + 1, RPTnsPlayerManager::ECtrl_Player,
+        pPlayerMgr->Setup(0, RPTnsPlayerManager::EData_Player + player,
+                          RPTnsPlayerManager::ECtrl_Player,
                           RPTnsPlayerManager::EMove_Kabeuchi);
         int i = RPTnsPlayerManager::cPlayerNum - 1;
         do {
             pPlayerMgr->SetActive(i, FALSE);
         } while (--i >= 1);
-        pPlayerMgr->SetFlag(4);
+        pPlayerMgr->SetFlag(RPTnsPlayer::EFlag_FixHead);
     }
 
     if (pConfig->mIsPhysical) {
-        SetNextPhase(RPTnsSequenceSelect::EPhase_Retry);
+        SetNextPhase(RPTnsSequenceSelect::EPhase_PhysicalStart);
     } else {
         SetNextPhase(RPTnsSequenceSelect::EPhase_Intro);
     }
 }
 
 /**
- * @brief Shows the "Start" caption and starts the training
+ * @brief Shows the "Start" caption with the music, then starts the game
  */
 void RPTnsSequenceKabeuchi::GameStart::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -72,7 +75,8 @@ void RPTnsSequenceKabeuchi::GameStart::Calc() {
     RPTnsPlayerManager* pPlayerMgr = pMain->GetPlayerManager();
 
     if (IsFirst(136)) {
-        RPSportsBaseScene::GetInstance()->GetLytGameStart()->Start(0x44);
+        RPSportsBaseScene::GetInstance()->GetLytGameStart()->Start(
+            BGM_TRAINING);
     }
 
     TNS_WAIT_WHILE(
@@ -91,13 +95,16 @@ void RPTnsSequenceKabeuchi::GameStart::Calc() {
 
     if (IsFirst(172)) {
         pRule->StartPoint();
-        pPlayerMgr->ClearFlag(4);
+        pPlayerMgr->ClearFlag(RPTnsPlayer::EFlag_FixHead);
         SetNextPhase(EPhase_Play);
     }
 }
 
 /**
- * @brief Updates the score layouts until the training ends
+ * @brief Updates the score layouts until the game ends
+ *
+ * @details A training shows the number of hits, the fitness test the number of
+ * targets left. Only one of the two layouts exists.
  */
 void RPTnsSequenceKabeuchi::Play::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -112,9 +119,10 @@ void RPTnsSequenceKabeuchi::Play::Calc() {
             pRule->mRemainNum);
     }
 
+    // The icon asks the player to serve, until the ball is in the air
     if (pRule->mState == RPTnsRuleBase::EState_Ready) {
         RPTnsBall* pBall = pMain->GetBallManager()->GetFirstBall();
-        if (pBall != NULL && pBall->mState == 1) {
+        if (pBall != NULL && pBall->mState == RPTnsBall::EState_Toss) {
             pServerIcon->Hide();
         } else {
             pServerIcon->Show(
@@ -165,7 +173,8 @@ void RPTnsSequenceKabeuchi::Result::Calc() {
 }
 
 /**
- * @brief Starts the next ball, or ends this event of the fitness test
+ * @brief Starts the next ball when targets are left, or ends this event of the
+ * fitness test
  */
 void RPTnsSequenceKabeuchi::PhysicalResult::Calc() {
     RPTnsMain* pMain = RPTnsMain::GetInstance();
@@ -177,7 +186,7 @@ void RPTnsSequenceKabeuchi::PhysicalResult::Calc() {
         }
 
         if (IsFirst(303)) {
-            StartWhiteFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7,
+            StartCrossFade(RPSportsBaseScene::GetInstance()->GetWipeText3D(), 7,
                            0);
         }
 
@@ -190,9 +199,11 @@ void RPTnsSequenceKabeuchi::PhysicalResult::Calc() {
         pMain->GetObjManager()->mpTarget->Reset();
         pMain->GetLayoutManager()->mpServerIcon->Reset();
         pMain->GetLayoutManager()->mpMiss->Reset();
-        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(0, FALSE);
-        pMain->GetDrawManager()->GetCameraManager(0)->mpCameraNormal->mBlendType =
-            RPTnsCameraNormal::EBlend_None;
+        pMain->GetDrawManager()->GetCameraManager(0)->ChangeCamera(
+            RPTnsCameraManager::ECamera_Normal, FALSE);
+        pMain->GetDrawManager()
+            ->GetCameraManager(0)
+            ->mpCameraNormal->mBlendType = RPTnsCameraNormal::EBlend_None;
         SetNextPhase(EPhase_Play);
         return;
     }

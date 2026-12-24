@@ -35,7 +35,7 @@ RPSportsLogoModel::RPSportsLogoModel(u8 viewNo, u8 drawScene)
     pScreen->SetFovy(10.0f);
 
     RPGrpRenderer::GetCurrent()->CreateView3D(viewNo, mpCamera, pScreen);
-    RPGrpRenderer::GetCurrent()->GetView(mViewNo)->EnableFillBufferTexture();
+    RPGrpRenderer::GetCurrent()->GetView(mViewNo)->EnableFillBufferDepth();
     RPGrpRenderer::GetCurrent()->GetView(viewNo)->SetDrawScene(drawScene);
 }
 

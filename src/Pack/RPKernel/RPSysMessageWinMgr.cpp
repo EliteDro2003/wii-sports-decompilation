@@ -13,7 +13,9 @@
 RP_SINGLETON_IMPL_EX(RPSysMessageWinMgr);
 
 /**
- * @brief Sets the appearance of the window
+ * @brief Sets the look and the place of the window
+ *
+ * An open window disappears at once, so that open can be called.
  *
  * @param type Window type
  * @param position Window position
@@ -25,13 +27,16 @@ void RPSysMessageWinMgr::setWindow(EWindowType type, EPosition position) {
 }
 
 /**
- * @brief Sets the window's message
- * @details If the window is already open, the text fades to the new message
+ * @brief Sets the message. In an open window, the old text fades out and the
+ * new one fades in.
  *
- * @param pMessage Message holder
+ * After such a change, the window no longer closes by itself.
+ *
+ * @param pMessage Message file
  * @param group Message group ID
  * @param idx Message index
- * @return Success
+ * @return Whether the message was accepted (not while the window moves or
+ * changes)
  */
 bool RPSysMessageWinMgr::setMessage(RPSysMessage* pMessage, u32 group,
                                     u32 idx) {
@@ -66,12 +71,12 @@ bool RPSysMessageWinMgr::setMessage(RPSysMessage* pMessage, u32 group,
 }
 
 /**
- * @brief Opens the window
+ * @brief Starts to open the window
  *
  * @param useAButton Whether to show the A button prompt
- * @param displayFrame How long the window stays open, in frames (zero keeps
- * it open until it is closed)
- * @return Success
+ * @param displayFrame How long the window stays open, in frames (0 until close
+ * is called). Has no effect with the A button prompt.
+ * @return Whether the window was closed before
  */
 bool RPSysMessageWinMgr::open(bool useAButton, u16 displayFrame) {
     if (mFlags == 0) {
@@ -102,9 +107,12 @@ bool RPSysMessageWinMgr::open(bool useAButton, u16 displayFrame) {
 }
 
 /**
- * @brief Closes the window
+ * @brief Starts to close the window
  *
- * @return Success
+ * While the window moves or changes, it closes soon after it is at rest. With
+ * the A button prompt, it refuses instead.
+ *
+ * @return Whether the request was accepted
  */
 bool RPSysMessageWinMgr::close() {
     if (mFlags.onBit(cFlag_Active)) {
@@ -115,7 +123,7 @@ bool RPSysMessageWinMgr::close() {
         }
 
         if (!mIsUseAButton) {
-            // Close as soon as the window has finished opening
+            // Let update call this again, once the window is at rest
             mDisplayFrame = 1;
             return true;
         }
@@ -125,7 +133,7 @@ bool RPSysMessageWinMgr::close() {
 }
 
 /**
- * @brief Loads the message window's resources
+ * @brief Creates the layouts of the window, unless they exist
  */
 void RPSysMessageWinMgr::createMessageWindow() {
     if (mpResAccessor != NULL) {
@@ -165,11 +173,11 @@ void RPSysMessageWinMgr::createMessageWindow() {
     for (int i = 0; i < EWindowType_Max; i++) {
         mpWindowPane[i] = mpLayout[i]->findPane("N_texWind_00");
 
-        mpPositionPane[i][EPosition_0] =
+        mpPositionPane[i][EPosition_Top] =
             mpLayout[i]->findPane("N_twPosition_00");
-        mpPositionPane[i][EPosition_1] =
+        mpPositionPane[i][EPosition_Middle] =
             mpLayout[i]->findPane("N_twPosition_01");
-        mpPositionPane[i][EPosition_2] =
+        mpPositionPane[i][EPosition_Bottom] =
             mpLayout[i]->findPane("N_twPosition_02");
 
         mpTextBox[i] = mpLayout[i]->findTextBox("T_message_00");
@@ -180,12 +188,12 @@ void RPSysMessageWinMgr::createMessageWindow() {
 }
 
 /**
- * @brief Resets the window's state
+ * @brief Hides the window at once and forgets its message
  */
 void RPSysMessageWinMgr::reset() {
     mFlags.makeAllZero();
     mWindowType = EWindowType_B;
-    mPosition = EPosition_1;
+    mPosition = EPosition_Middle;
 
     mDisplayFrame = 0;
     mDisplayTimer = 0;
@@ -219,7 +227,7 @@ void RPSysMessageWinMgr::reset() {
 }
 
 /**
- * @brief Updates the window's state
+ * @brief Runs the state of the window and calculates its layout
  */
 void RPSysMessageWinMgr::update() {
     if (!mFlags.onBit(cFlag_Active)) {
@@ -231,6 +239,7 @@ void RPSysMessageWinMgr::update() {
     }
 
     if (mFlags.onBit(cFlag_In)) {
+        // Opening: wait for the animation and the A button prompt
         if (mpAnmObj[mWindowType][EWindowAnm_In]->isFinished()) {
             if (mIsUseAButton) {
                 if (mpAButton->IsWait()) {
@@ -243,6 +252,7 @@ void RPSysMessageWinMgr::update() {
             }
         }
     } else if (mFlags.onBit(cFlag_Out)) {
+        // Closing: wait for the animation and the A button prompt
         if (mpAnmObj[mWindowType][EWindowAnm_Out]->isFinished()) {
             if (mIsUseAButton) {
                 if (mpAButton->IsClosed()) {
@@ -253,6 +263,7 @@ void RPSysMessageWinMgr::update() {
             }
         }
     } else if (mFlags.onBit(cFlag_TextFadeIn)) {
+        // The new message appears
         mpTextBox[mWindowType]->setTextAlpha(
             mTextFadeTimer / static_cast<f32>(cTextFadeFrame) *
             mTextAlpha[mWindowType]);
@@ -275,6 +286,7 @@ void RPSysMessageWinMgr::update() {
             }
         }
     } else if (mFlags.onBit(cFlag_TextFadeOut)) {
+        // The old message disappears, then the new one takes over
         mpTextBox[mWindowType]->setTextAlpha(
             (cTextFadeFrame - mTextFadeTimer) /
             static_cast<f32>(cTextFadeFrame) * mTextAlpha[mWindowType]);
@@ -297,6 +309,7 @@ void RPSysMessageWinMgr::update() {
             }
         }
     } else if (mFlags.onBit(cFlag_ChangeWait)) {
+        // Delay before the message changes
         mRequestTimer += RP_GET_INSTANCE(RPSysSystem)->getFrameRate();
 
         if (mRequestTimer > cRequestWaitFrame) {
@@ -309,6 +322,7 @@ void RPSysMessageWinMgr::update() {
             }
         }
     } else if (mFlags.onBit(cFlag_CloseWait)) {
+        // Delay before the window closes
         mRequestTimer += RP_GET_INSTANCE(RPSysSystem)->getFrameRate();
 
         if (mRequestTimer > cRequestWaitFrame) {
@@ -326,6 +340,7 @@ void RPSysMessageWinMgr::update() {
             }
         }
     } else if (!mIsUseAButton && mDisplayFrame != 0) {
+        // At rest: close when the display time is over
         mDisplayTimer += RP_GET_INSTANCE(RPSysSystem)->getFrameRate();
 
         if (mDisplayTimer > mDisplayFrame) {
@@ -335,6 +350,7 @@ void RPSysMessageWinMgr::update() {
         }
     }
 
+    // Set the text. A message replaces mText.
     if (mText[0] != L'\0') {
         mpTextBox[mWindowType]->setText(mText);
     }
@@ -364,7 +380,8 @@ void RPSysMessageWinMgr::draw() {
  * @param pHeap Parent heap
  */
 RPSysMessageWinMgr::RPSysMessageWinMgr(EGG::Heap* pHeap) : mpParentHeap(pHeap) {
-    // @bug The resource accessor has not been initialized yet
+    // @bug reset reads mpResAccessor, which is not set yet. If the memory is
+    // not zero there, it uses layouts that do not exist.
     reset();
 
     mpResAccessor = NULL;

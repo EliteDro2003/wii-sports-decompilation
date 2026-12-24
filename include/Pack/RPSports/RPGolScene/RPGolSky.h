@@ -12,10 +12,13 @@
 
 /**
  * @brief Sky model
+ * @details RPGolFieldManager creates it for a sky object in the map data. The
+ * file has two skies, and a few holes use the second one
+ * (RPGolConfig::IsSky2Field).
  */
 class RPGolSky : public RPGolModel {
 public:
-    // NOTE: An implicit destructor changes the order in RPGolFieldManager
+    // MATCH: An implicit destructor changes the order in RPGolFieldManager
     virtual ~RPGolSky() {} // at 0x8
 
     void Create(Placement* pPlacement, int unused);

@@ -92,7 +92,7 @@ private:
     int mMode;          // at 0x21C, EMode
     int mBallCount;     // at 0x220, balls thrown so far
     int mHomerunCount;  // at 0x224
-    int mBestDistance;  // at 0x228, in meters, any ball, never used
+    int mBestDistance;  // at 0x228, in meters, without fouls, never used
     int mTotalDistance; // at 0x22C, of the home runs, in the unit of the region
     f32 mScore;         // at 0x230, from 0 to 1000, for the fitness test
     f32 unk234;         // at 0x234, set to 0, never read

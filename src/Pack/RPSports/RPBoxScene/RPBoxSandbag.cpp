@@ -215,7 +215,7 @@ BOOL RPBoxSandbag::Bag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
                     1.0f - RPBoxGetRatio(mStateMgr.GetFrame(), 60.0f, 300.0f);
                 mLife = 0.0f;
                 mStateMgr.ChangeState(EState_Break);
-                mpParent->unk8++;
+                mpParent->mCount++;
                 mpParent->mBreakNum++;
                 linScale *= RPBoxLerp(ratio, 6.0f, 12.0f);
                 angScale *= RPBoxLerp(ratio, 6.0f, 16.0f);
@@ -863,21 +863,21 @@ void RPBoxSandbag::VF_0x18() {
         } else {
             switch (mLevel) {
             case 0: {
-                if (unk8 > 4) {
+                if (mCount > 4) {
                     mLevel = 1;
                 }
                 break;
             }
 
             case 1: {
-                if (unk8 > 9) {
+                if (mCount > 9) {
                     mLevel = 2;
                 }
                 break;
             }
 
             case 2: {
-                if (unk8 > 14) {
+                if (mCount > 14) {
                     mLevel = 3;
                 }
                 break;

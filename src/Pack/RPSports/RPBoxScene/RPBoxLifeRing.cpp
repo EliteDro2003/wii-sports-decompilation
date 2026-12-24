@@ -9,6 +9,40 @@
 // NOTE: The names of the inline functions and the static variables are
 // guesses.
 
+//! Size of the ring at a scale of 1, on the screen
+static const f32 RING_SIZE = 110.0f;
+//! Scale of a ring on the right of its point
+static const f32 RIGHT_SCALE = 0.85f;
+
+/**
+ * @brief Frame counts
+ */
+enum {
+    UP_START_FRAMES = 12, //!< Pause before the first sound
+    UP_LIGHT_FRAMES = 10, //!< Time before each light
+    UP_END_FRAMES = 30,   //!< Pause after the last light
+    DOWN_END_FRAMES = 16, //!< Pause after a loss of life
+    FADE_FRAMES = 25,     //!< Time to fade out
+};
+
+/**
+ * @brief Numbers for RPBoxSound::PlayRingSe
+ *
+ * L, R and C are left, right and center. "Own" is the ring of a boxer in its
+ * own view, on the left of its point.
+ */
+enum ERingSe {
+    ERingSe_DownL,
+    ERingSe_DownR,
+    ERingSe_DownC,
+    ERingSe_DownOwnL,
+    ERingSe_DownOwnR,
+    ERingSe_DownOwnC,
+    ERingSe_UpL,
+    ERingSe_UpR,
+    ERingSe_UpC,
+};
+
 /**
  * @brief Names of the two effects of a light
  */
@@ -29,6 +63,12 @@ inline f32 DegToRad(f32 deg) {
     return deg * 0.017453292f;
 }
 
+/**
+ * @brief Changes the state
+ *
+ * @param state New state
+ * @param isSwitch Whether to play the effect of the change
+ */
 inline void RPBoxLifeRingLight::ChangeState(EState state, BOOL isSwitch) {
     if (mState == state) {
         return;
@@ -68,6 +108,9 @@ inline void RPBoxLifeRingLight::SetDraw(BOOL enable) {
     }
 }
 
+/**
+ * @brief Updates the effect of the current state
+ */
 inline void RPBoxLifeRingLight::CalcState() {
     u8 i = mState;
 
@@ -75,7 +118,7 @@ inline void RPBoxLifeRingLight::CalcState() {
         return;
     }
 
-    f32 scale = 110.0f * mScale;
+    f32 scale = RING_SIZE * mScale;
 
     mppEffects[i]->setScale(nw4r::math::VEC3(scale, scale, scale));
     mppEffects[i]->setParticleRotate(mRotate);
@@ -102,7 +145,12 @@ inline void RPBoxLifeRing::SetVisible(bool visible) {
     }
 }
 
-inline void RPBoxLifeRing::SetLightNum(s8 last) {
+/**
+ * @brief Sets all lights at once
+ *
+ * @param last Last light that is on, or -1 for none
+ */
+inline void RPBoxLifeRing::SetLastLight(s8 last) {
     if (last >= LIGHT_MAX) {
         last = LIGHT_MAX - 1;
     }
@@ -116,30 +164,40 @@ inline void RPBoxLifeRing::SetLightNum(s8 last) {
     }
 }
 
+/**
+ * @brief Plays the sound for a loss of life
+ */
 inline void RPBoxLifeRing::PlayDownSound() {
     switch (mSound) {
-    case ESound_0: {
+    case ESound_Split: {
+        // The view of boxer 0 is on the left. A ring on the right of its point
+        // is in the view of the opponent.
         if (mSide == 0) {
             if (mIsRight) {
-                RPBoxScene::GetInstance()->GetSound()->PlayRingSe(1);
+                RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+                    ERingSe_DownR);
             } else {
-                RPBoxScene::GetInstance()->GetSound()->PlayRingSe(3);
+                RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+                    ERingSe_DownOwnL);
             }
         } else {
             if (mIsRight) {
-                RPBoxScene::GetInstance()->GetSound()->PlayRingSe(0);
+                RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+                    ERingSe_DownL);
             } else {
-                RPBoxScene::GetInstance()->GetSound()->PlayRingSe(4);
+                RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+                    ERingSe_DownOwnR);
             }
         }
         break;
     }
 
-    case ESound_1: {
+    case ESound_Center: {
         if (mIsRight) {
-            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(2);
+            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_DownC);
         } else {
-            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(5);
+            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(
+                ERingSe_DownOwnC);
         }
         break;
     }
@@ -148,22 +206,30 @@ inline void RPBoxLifeRing::PlayDownSound() {
         break;
     }
 
-    case ESound_3: {
-        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(0);
+    case ESound_Left: {
+        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_DownL);
         break;
     }
 
-    case ESound_4: {
-        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(1);
+    case ESound_Right: {
+        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_DownR);
         break;
     }
     }
 }
 
+/**
+ * @brief Gets the last light that is on
+ *
+ * @param life Life, from 0 to 1
+ * @return Index of the light. A started tenth counts as a light, and a life of
+ * 0 also gives light 0.
+ */
 inline s8 RPBoxLifeRing::GetLightIndex(f32 life) {
     f32 light = 10.0f * life;
     s8 index = static_cast<int>(light);
 
+    // Exactly n tenths are n lights, so the last one is n - 1
     if (light == static_cast<int>(light) && index > 0) {
         index = index - 1;
     }
@@ -177,7 +243,7 @@ inline s8 RPBoxLifeRing::GetLightIndex(f32 life) {
 
 inline void RPBoxLifeRing::CalcFade() {
     if (mTimer > 0) {
-        SetAlpha(mTimer * 255 / 25);
+        SetAlpha(mTimer * 255 / FADE_FRAMES);
     } else {
         SetAlpha(255);
         SetVisible(false);
@@ -185,6 +251,11 @@ inline void RPBoxLifeRing::CalcFade() {
     }
 }
 
+/**
+ * @brief Updates the change of the life, and places the effects
+ *
+ * @param sound Side that the sounds come from, see ESound
+ */
 void RPBoxLifeRing::Calc(int sound) {
     mSound = sound;
 
@@ -220,6 +291,7 @@ void RPBoxLifeRing::Calc(int sound) {
     }
     }
 
+    // Place the base, turned to the camera
     nw4r::math::MTX34 mtx;
     f32 scale = 1.0f;
 
@@ -234,21 +306,25 @@ void RPBoxLifeRing::Calc(int sound) {
         mpEffect->setMtx(mtx);
 
         if (mIsRight) {
-            scale = 0.85f * mScale;
-            f32 size = 110.0f * scale;
+            scale = RIGHT_SCALE * mScale;
+            f32 size = RING_SIZE * scale;
             mpEffect->setScale(nw4r::math::VEC3(size, size, size));
         } else {
             scale = mScale;
-            f32 size = 110.0f * scale;
+            f32 size = RING_SIZE * scale;
             mpEffect->setScale(nw4r::math::VEC3(size, size, size));
         }
 
         mpEffect->update();
     }
 
+    // Place the lights. While the ring is hidden, only the position of mtx is
+    // set.
     for (int i = 0; i < LIGHT_MAX; i++) {
         mpLights[i]->SetScale(scale);
 
+        // Each light has 36 degrees. The first is just left of the top, and the
+        // others follow counterclockwise.
         nw4r::math::VEC3 rotate(0.0f, 0.0f, 360.0f - 36.0f * i - 18.0f);
         rotate.z *= 0.017453292f;
 
@@ -257,12 +333,14 @@ void RPBoxLifeRing::Calc(int sound) {
         mtx._23 = mPos.z;
         mpLights[i]->SetRotate(rotate);
 
+        // The effects of a change need the position of the light itself
         nw4r::math::VEC3 offPos(
-            110.0f * (scale * (0.185f * nw4r::math::SinRad(rotate.z))),
-            110.0f * (scale * (0.185f * nw4r::math::CosRad(rotate.z))), 0.0f);
+            RING_SIZE * (scale * (0.185f * nw4r::math::SinRad(rotate.z))),
+            RING_SIZE * (scale * (0.185f * nw4r::math::CosRad(rotate.z))),
+            0.0f);
         nw4r::math::VEC3 onPos(
-            110.0f * (scale * (0.25f * nw4r::math::SinRad(rotate.z))),
-            110.0f * (scale * (0.25f * nw4r::math::CosRad(rotate.z))), 0.0f);
+            RING_SIZE * (scale * (0.25f * nw4r::math::SinRad(rotate.z))),
+            RING_SIZE * (scale * (0.25f * nw4r::math::CosRad(rotate.z))), 0.0f);
 
         mpLights[i]->SetMtx(mtx);
 
@@ -272,6 +350,7 @@ void RPBoxLifeRing::Calc(int sound) {
         mpLights[i]->SetSwitchPos(mPos + onPos, mPos + offPos);
     }
 
+    // Update the effects
     for (int i = 0; i < LIGHT_MAX; i++) {
         mpLights[i]->CalcState();
     }
@@ -281,6 +360,12 @@ void RPBoxLifeRing::Calc(int sound) {
     }
 }
 
+/**
+ * @brief Turns the next light on, with a sound
+ *
+ * The first call only plays the sound: the light before the first new one is
+ * already on.
+ */
 void RPBoxLifeRing::CalcUp() {
     if (mTimer != 0) {
         return;
@@ -293,17 +378,20 @@ void RPBoxLifeRing::CalcUp() {
     mLight++;
 
     switch (mSound) {
-    case ESound_0: {
+    case ESound_Split: {
+        // Unlike PlayDownSound, this does not look at mSide. The rings of boxer
+        // 0 have their sides swapped. The two rings of a boxer fill at the same
+        // time, so both sounds play in any case.
         if (mIsRight) {
-            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(6);
+            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_UpL);
         } else {
-            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(7);
+            RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_UpR);
         }
         break;
     }
 
-    case ESound_1: {
-        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(8);
+    case ESound_Center: {
+        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_UpC);
         break;
     }
 
@@ -311,25 +399,31 @@ void RPBoxLifeRing::CalcUp() {
         break;
     }
 
-    case ESound_3: {
-        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(6);
+    case ESound_Left: {
+        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_UpL);
         break;
     }
 
-    case ESound_4: {
-        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(7);
+    case ESound_Right: {
+        RPBoxScene::GetInstance()->GetSound()->PlayRingSe(ERingSe_UpR);
         break;
     }
     }
 
     if (mLight > mLightEnd) {
         mState = EState_Wait;
-        mTimer = 30;
+        mTimer = UP_END_FRAMES;
     } else {
-        mTimer = 10;
+        mTimer = UP_LIGHT_FRAMES;
     }
 }
 
+/**
+ * @brief Turns the last light off
+ *
+ * Not reached, because nothing sets EState_Down. SetLife turns the lost lights
+ * off at once.
+ */
 void RPBoxLifeRing::CalcDown() {
     if (mTimer != 0) {
         return;
@@ -344,7 +438,7 @@ void RPBoxLifeRing::CalcDown() {
 
     if (mLight <= mLightEnd) {
         mState = EState_Wait;
-        mTimer = 16;
+        mTimer = DOWN_END_FRAMES;
     } else {
         mTimer = 0;
     }
@@ -358,29 +452,40 @@ void RPBoxLifeRing::SetScale(f32 scale) {
     }
 }
 
+/**
+ * @brief Starts a change of the life
+ *
+ * A gain turns the lights on one by one. After a loss the lights go off at
+ * once, and the last one that stays on blinks.
+ *
+ * @param from Old life, from 0 to 1
+ * @param to New life, from 0 to 1
+ */
 void RPBoxLifeRing::SetLife(f32 from, f32 to) {
     s8 fromLight = GetLightIndex(from);
     s8 toLight = GetLightIndex(to);
 
     if (from < to) {
+        // A ring that already fills goes on
         if (mState != EState_Up) {
+            // The last light goes off too, so that it comes on again
             fromLight--;
-            SetLightNum(fromLight);
+            SetLastLight(fromLight);
 
             mState = EState_Up;
-            mTimer = 12;
+            mTimer = UP_START_FRAMES;
             mLight = fromLight;
             mLightEnd = toLight;
         }
     } else {
         if (to == from && 0.0f == to) {
-            SetLightNum(-1);
+            SetLastLight(-1);
         } else {
-            SetLightNum(fromLight);
+            SetLastLight(fromLight);
         }
 
         mState = EState_Wait;
-        mTimer = 16;
+        mTimer = DOWN_END_FRAMES;
 
         if (to > 0.0f) {
             mLightEnd = toLight;
@@ -391,6 +496,7 @@ void RPBoxLifeRing::SetLife(f32 from, f32 to) {
         }
 
         if (to != from || 0.0f != to) {
+            // Sound only when less than half of the lights stay on
             if (mLightEnd + 1 < LIGHT_MAX * 0.5f && mLightEnd != fromLight) {
                 PlayDownSound();
             }
@@ -402,8 +508,17 @@ void RPBoxLifeRing::SetLife(f32 from, f32 to) {
     }
 }
 
+/**
+ * @brief Keeps the ring on the screen
+ *
+ * @param[in,out] pPos Position on the screen, from the center
+ * @param rSize Size of the ring
+ * @param rHalf Half of the screen size
+ * @return Whether the position changed
+ */
 bool RPBoxLifeRing::Clip(nw4r::math::VEC2* pPos, const nw4r::math::VEC2& rSize,
                          const nw4r::math::VEC2& rHalf) {
+    // The bottom has the widest margin
     f32 left = 10.0f + -rHalf.x + 0.5f * rSize.x;
     f32 top = rHalf.y - 3.0f - 0.5f * rSize.y;
     f32 bottom = 60.0f + -rHalf.y + 0.5f * rSize.y;
@@ -430,6 +545,14 @@ bool RPBoxLifeRing::Clip(nw4r::math::VEC2* pPos, const nw4r::math::VEC2& rSize,
     return isClip;
 }
 
+/**
+ * @brief Moves the ring next to a point on the screen
+ *
+ * @param pView View that the ring belongs to
+ * @param rPos Position on the screen, from the center
+ * @param offset Distance from the point to the edge of the ring. The ring is on
+ * the right of the point when it is above 0, otherwise on the left.
+ */
 void RPBoxLifeRing::SetPos(const RPGrpView* pView, const nw4r::math::VEC2& rPos,
                            f32 offset) {
     nw4r::math::VEC2 pos = rPos;
@@ -440,13 +563,13 @@ void RPBoxLifeRing::SetPos(const RPGrpView* pView, const nw4r::math::VEC2& rPos,
 
     if (offset > 0.0f) {
         mIsRight = true;
-        size.x = 0.85f * (110.0f * (1.1f * mScale));
-        size.y = 0.85f * (110.0f * (1.1f * mScale));
+        size.x = RIGHT_SCALE * (RING_SIZE * (1.1f * mScale));
+        size.y = RIGHT_SCALE * (RING_SIZE * (1.1f * mScale));
         pos.x += offset + 0.5f * size.x;
     } else {
         mIsRight = false;
-        size.x = 110.0f * 1.1f * mScale;
-        size.y = 110.0f * 1.1f * mScale;
+        size.x = RING_SIZE * 1.1f * mScale;
+        size.y = RING_SIZE * 1.1f * mScale;
         pos.x += offset - 0.5f * size.x;
     }
 
@@ -459,19 +582,30 @@ void RPBoxLifeRing::SetPos(const RPGrpView* pView, const nw4r::math::VEC2& rPos,
     pView->GetScreenToWorld(&mPos, pos);
 }
 
+/**
+ * @brief Hides the ring and stops a change of the life
+ *
+ * @param isFade Whether to fade out. If not, the ring is gone at once.
+ */
 void RPBoxLifeRing::Hide(BOOL isFade) {
     mState = EState_None;
 
     if (isFade == TRUE) {
         if (mIsVisible) {
             mState = EState_Fade;
-            mTimer = 25;
+            mTimer = FADE_FRAMES;
         }
     } else if (mIsVisible) {
         SetVisible(false);
     }
 }
 
+/**
+ * @brief Shows the ring and starts a change of the life
+ *
+ * @param from Old life, from 0 to 1
+ * @param to New life, from 0 to 1
+ */
 void RPBoxLifeRing::Show(f32 from, f32 to) {
     SetAlpha(255);
     SetLife(from, to);
@@ -482,6 +616,9 @@ void RPBoxLifeRing::Show(f32 from, f32 to) {
     }
 }
 
+/**
+ * @brief Turns the drawing of the lights on or off, but not of the base
+ */
 void RPBoxLifeRing::SetDraw(BOOL enable) {
     for (int i = 0; i < LIGHT_MAX; i++) {
         mpLights[i]->SetDraw(enable);
@@ -490,6 +627,9 @@ void RPBoxLifeRing::SetDraw(BOOL enable) {
 
 void RPBoxLifeRing::Exit() {}
 
+/**
+ * @brief Hides the ring and turns all lights off
+ */
 void RPBoxLifeRing::Reset() {
     nw4r::math::MTX34Identity(&mCameraMtx);
     mTimer = -1;
@@ -508,6 +648,12 @@ void RPBoxLifeRing::Reset() {
     }
 }
 
+/**
+ * @brief Creates the effect of the base and the lights
+ *
+ * @param drawSceneID Scene that the effects are drawn in
+ * @param side 1 for red, others are blue
+ */
 void RPBoxLifeRing::LoadResource(u32 drawSceneID, int side) {
     mSide = side;
     mpEffect = new RPSysEffect("Box_life_base02", drawSceneID, 0);
@@ -518,6 +664,9 @@ void RPBoxLifeRing::LoadResource(u32 drawSceneID, int side) {
     }
 }
 
+/**
+ * @brief Updates the effects of a change
+ */
 void RPBoxLifeRingLight::CalcSwitch() {
     for (u8 i = 0; i < ESwitch_Max; i++) {
         if (i == ESwitch_On) {
@@ -541,6 +690,9 @@ void RPBoxLifeRingLight::CalcSwitch() {
     }
 }
 
+/**
+ * @brief Turns the light off
+ */
 void RPBoxLifeRingLight::Reset() {
     mOnPos.x = 0.0f;
     mOnPos.y = 0.0f;
@@ -559,6 +711,12 @@ void RPBoxLifeRingLight::Reset() {
     }
 }
 
+/**
+ * @brief Creates the effects
+ *
+ * @param drawSceneID Scene that the effects are drawn in
+ * @param side 1 for red, others are blue
+ */
 void RPBoxLifeRingLight::LoadResource(u32 drawSceneID, int side) {
     mppEffects = new RPSysEffect*[EState_EffectMax];
     mppSwitchEffects = new RPSysEffect*[ESwitch_Max];
