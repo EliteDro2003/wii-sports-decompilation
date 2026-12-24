@@ -238,8 +238,10 @@ public:
         return mpArms[side];
     }
     // Steps a pointer instead of indexing: three places in the original add the
-    // offset of mpArms before the side (guessed name)
-    Arm* GetArmStep(int side) {
+    // offset of mpArms before the side (guessed name). The side is an RPBoxSide,
+    // not an int: RPBoxBlendMgr::Calc only matches when the conversion keeps the
+    // parameter as a value of its own
+    Arm* GetArmStep(RPBoxSide side) {
         Arm** ppArm = mpArms;
         ppArm += side;
         return *ppArm;

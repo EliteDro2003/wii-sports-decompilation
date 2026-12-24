@@ -64,6 +64,56 @@ namespace ef {
 //   temporary used for both keys: the same code, or one more instruction.
 //   The two flags are in two keys and the original loads each with lbz, so
 //   one u16 load for both does not fit.
+//
+// Round 7, with tools/mwcc_trace.py (U8 12 / 24, Rotate 8 / 20, F32 12 / 14):
+// - No renumbering gives the original's registers. In the traced graph of F32
+//   pKey1 interferes with the neg temporary of isRandom0, and the original
+//   keeps both in r9. So the instructions are in another order BEFORE
+//   colouring: the original has neg, or, add (pKey1), srwi., lbz (random1),
+//   ours has neg, add, or, lbz, srwi. in the pcode.
+// - The code generator's order (`#pragma scheduling off`) is the source
+//   order: both keys, the three pointers, the two loads, the two tests. The
+//   scheduling pass before colouring makes the order above from it, so the
+//   difference is made there, from the same instructions. What it needs is
+//   timing: in F32 the chain of the second key (mullw, add, lbz) one step
+//   later against the chain of the first flag, in U8 one step EARLIER (ours
+//   has neg, or, add, srwi., lbz there and the original neg, add, lbz, or,
+//   srwi.). One source change for all three is therefore unlikely.
+// - The pass counts instructions that are gone in the final code: the copy
+//   that GetKeyValues leaves (`mr pValue0, temp`) takes a place in F32. An
+//   identity inline around the keys, the flags or pInterp leaves no copy
+//   (the front end removes it), and int, u32, u16 or casts for random0 leave
+//   no extension: the pcode is the same instruction for instruction.
+// - The scheduler trace (`mwcc_trace.py --sched --run before`) shows the pick
+//   that decides. It is timing in all three, never the incoming order:
+//   F32, cycle 16: the add of pKey1 and the `or` of isRandom0 are both ready.
+//   The add is first in program order and two instructions wait for it alone
+//   (the load of random1, pValue1), so the `or` cannot beat it in any source
+//   order. The `or` was ready in cycle 14, but held: the second multiply
+//   keeps one integer unit for cycles 10 to 14, and then an instruction that
+//   depends on the one of the cycle before has to wait. Cycle 15 is empty (six
+//   instructions in flight behind the multiply). The original needs the add
+//   not ready before cycle 17.
+//   U8, cycle 29: neg beats the addi of pInterp, and `or` goes in cycle 31,
+//   two cycles before the add of pKey1 (the multiply ends in 32). The
+//   original has the addi first and the `or` after the add and the load.
+//   Rotate, cycles 8 to 15: the addi of pValue0 loses every pick to the flag
+//   chains. The original takes it right after the load of random0.
+// - One extra instruction as a probe at each place of the chains (not a
+//   form to keep): F32 gets the original's order with it between the second
+//   multiply and its add (5 masked), U8 with it between the load of random0
+//   and neg (7 masked), Rotate with none (best 9). So no single hidden
+//   instruction explains all three.
+// - No natural form leaves a copy between the multiply and the add: inlines
+//   that return the offset or the key, `idx++`, a helper that adds the offset
+//   to its parameter, `pKey1 = pKeys; pKey1 += ...`, an offset built in two
+//   steps: the front end gives the same pcode each time.
+// - Not tried: a model of the machine (units, the six instructions in
+//   flight) to search over what the block could hold before colouring.
+// - U8 also differs in the exact path: the original has pKey and pValue in
+//   one register (r4), ours r3 and r4. They do not interfere, and pKey takes
+//   the lowest free register, so in the original they are one node. One
+//   variable with `+= 12` does not give that (the front end splits it).
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
