@@ -12,7 +12,8 @@ RPGrpViewRender3D::RPGrpViewRender3D(u8 no)
 }
 
 /**
- * @brief Updates this view's state
+ * @brief Calculates the view after the scene has calculated its objects:
+ * updates the clipper and saves the camera matrix that the frame is drawn with
  */
 void RPGrpViewRender3D::Calc() {
     RPGrpView::Calc();
@@ -29,7 +30,7 @@ void RPGrpViewRender3D::Calc() {
 }
 
 /**
- * @brief Prepares this view for a new frame
+ * @brief Clears the view's area and prepares the model scene for the camera
  */
 void RPGrpViewRender3D::PrepareDraw() {
     RPGrpView::PrepareDraw();
@@ -57,7 +58,7 @@ void RPGrpViewRender3D::PrepareDraw() {
 }
 
 /**
- * @brief Renders the contents of this view
+ * @brief Draws the model scene
  */
 void RPGrpViewRender3D::Draw() {
     if (!IsSysCalc()) {
@@ -75,7 +76,8 @@ void RPGrpViewRender3D::Draw() {
 }
 
 /**
- * @brief Prepares this view for a new render pass
+ * @brief Sets up the drawing environment for a render pass: the model scene's
+ * own, or only the projection if the view does not draw its model scene
  */
 void RPGrpViewRender3D::PrepareDrawGX() {
     if (IsSysDraw()) {
@@ -91,7 +93,7 @@ void RPGrpViewRender3D::PrepareDrawGX() {
 /**
  * @brief Attaches a new camera to this view
  *
- * @param pCamera New camera
+ * @param pCamera New camera (NULL for the default camera)
  * @return Previously attached camera
  */
 RPGrpCamera* RPGrpViewRender3D::AttachCamera(RPGrpCamera* pCamera) {

@@ -69,7 +69,7 @@ RPSportsKokeshiMgr::RPSportsKokeshiMgr(u8 viewNo, u8 scene)
 
     RPGrpRenderer::GetCurrent()->CreateView3D(mViewNo, mpCamera, pScreen);
     RPGrpRenderer::GetCurrent()->GetView(mViewNo)->SetDrawScene(mScene);
-    RPGrpRenderer::GetCurrent()->GetView(mViewNo)->EnableFillBufferTexture();
+    RPGrpRenderer::GetCurrent()->GetView(mViewNo)->EnableFillBufferDepth();
 
     for (int i = 0; i < EGroup_Max; i++) {
         mHeadNum[i] = 0;
