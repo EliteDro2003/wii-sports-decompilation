@@ -241,7 +241,7 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
     pField->SetBoardCpuIndex(1, mpBatters1->mCpuIndex);
     pField->SetBoardCpu(0, mpBatters0->mIsCpu);
     pField->SetBoardCpu(1, mpBatters1->mIsCpu);
-    pField->CreateBoard();
+    pField->CreateIcons();
 
     mpChangeDemo = new ChangeDemo();
     mpChangeDemo->mpSequence = this;
@@ -675,7 +675,7 @@ inline void RPBsbSequenceVs::CalcPlayers(f32 step) {
 
     mpFielderManager->mpBall = pBall;
     mpFielderManager->Calc(step);
-    mpConfig->mpField->SetFielderShadows(mpFielderManager);
+    mpConfig->mpField->CollideFielders(mpFielderManager);
 
     mpRunnerManager->Calc(step);
     mpBatterManager->Calc(step);
@@ -1104,7 +1104,7 @@ void RPBsbSequenceVs::CalcGameSet() {
             mpLytGameResult->mpIcons[0] = mpLytVsGame->mpIcons[0];
             mpLytGameResult->mpIcons[1] = mpLytVsGame->mpIcons[1];
             mpLytGameResult->Open(mpJudge);
-            mpConfig->mpField->unk5C = false;
+            mpConfig->mpField->mIsCheerOn = false;
 
             mTimer = 0.0f;
             mStep++;
@@ -1321,7 +1321,7 @@ void RPBsbSequenceVs::StartRunCamera() {
 
 void RPBsbSequenceVs::EndPlay() {
     mpBall->Hide(true);
-    mpFielderManager->HideFielders();
+    mpFielderManager->ResetToHome();
 
     if (!(mpJudge->mFlags & RPBsbJudge::cFlag_NoChangeDemo)) {
         mpChangeDemo->Start(false);
@@ -1415,7 +1415,7 @@ void RPBsbSequenceVs::DrawShadow() {
         RPBsbFielder* pFielder = mpFielderManager->GetFielder(i);
 
         if (pFielder != NULL) {
-            pFielder->VF_0x48();
+            pFielder->DrawShadow();
         }
     }
 }

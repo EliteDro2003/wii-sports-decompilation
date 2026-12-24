@@ -1,7 +1,9 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbHomerun2D.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbLytHomerun.h>
 
+//! Number of balls that the layout is made for
 static int BALL_NUM = 10;
+//! Change of mAlpha per frame
 static f32 ALPHA_STEP = 0.1f;
 
 RPBsbHomerun2D::RPBsbHomerun2D()
@@ -9,16 +11,30 @@ RPBsbHomerun2D::RPBsbHomerun2D()
 
 RPBsbHomerun2D::~RPBsbHomerun2D() {}
 
+/**
+ * @brief Has nothing to create
+ */
 void RPBsbHomerun2D::VF_0xC() {}
 
+/**
+ * @brief Has nothing to load
+ */
 void RPBsbHomerun2D::VF_0x10() {}
 
+/**
+ * @brief Goes back to the start
+ */
 void RPBsbHomerun2D::VF_0x14() {
     mStep = 0;
     mBallNum = 0;
     mAlpha = 0.0f;
 }
 
+/**
+ * @brief Shows the marks
+ *
+ * @param ballNum Number of balls of the game
+ */
 void RPBsbHomerun2D::Show(int ballNum) {
     VF_0x14();
 
@@ -28,6 +44,11 @@ void RPBsbHomerun2D::Show(int ballNum) {
     }
 }
 
+/**
+ * @brief Plays the animation that turns a ball off when it is pitched
+ *
+ * @param idx Balls that are left after this one
+ */
 void RPBsbHomerun2D::PlayOff(int idx) {
     if (mBallNum != BALL_NUM) {
         return;
@@ -36,6 +57,12 @@ void RPBsbHomerun2D::PlayOff(int idx) {
     mpLyt->PlayOff(idx);
 }
 
+/**
+ * @brief Marks a ball as a home run
+ *
+ * @param big Whether the ball reached the high wall around the seats
+ * @param idx Balls that are left after this one
+ */
 void RPBsbHomerun2D::PlayHit(bool big, int idx) {
     if (mBallNum != BALL_NUM) {
         return;
@@ -48,13 +75,19 @@ void RPBsbHomerun2D::PlayHit(bool big, int idx) {
     }
 }
 
+/**
+ * @brief Starts to hide the marks
+ */
 void RPBsbHomerun2D::Hide() {
-    mStep = 2;
+    mStep = EStep_OutStart;
 }
 
+/**
+ * @brief Shows and hides the layout
+ */
 BOOL RPBsbHomerun2D::VF_0x18() {
     switch (mStep) {
-    case 0: {
+    case EStep_In: {
         if (mBallNum == BALL_NUM) {
             mpLyt->StartIn();
         }
@@ -63,7 +96,7 @@ BOOL RPBsbHomerun2D::VF_0x18() {
         break;
     }
 
-    case 2: {
+    case EStep_OutStart: {
         if (mBallNum == BALL_NUM) {
             mpLyt->StartOut();
         }
@@ -73,7 +106,7 @@ BOOL RPBsbHomerun2D::VF_0x18() {
         break;
     }
 
-    case 3: {
+    case EStep_Out: {
         mAlpha -= ALPHA_STEP;
 
         if (mAlpha < 0.0f) {
@@ -88,10 +121,16 @@ BOOL RPBsbHomerun2D::VF_0x18() {
     return FALSE;
 }
 
+/**
+ * @brief Has nothing to draw, the layout does it
+ */
 BOOL RPBsbHomerun2D::VF_0x1C() {
     return FALSE;
 }
 
+/**
+ * @brief Takes the object out of the list
+ */
 void RPBsbHomerun2D::VF_0x24() {
     Remove();
 }
