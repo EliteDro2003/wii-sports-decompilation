@@ -10,10 +10,10 @@
 
 /**
  * @brief Health, dizziness and knockdowns of a boxer
- * @details Each RPBoxBoxer owns one. The health goes from 1 to 0. At 0 the boxer
- * goes down. The dizziness and the number of knockdowns then decide at which
- * count it gets up. RPBoxEffect shows the health as the life ring, and RPBoxMain
- * compares the damage to judge the rounds.
+ * @details Each RPBoxBoxer owns one. The health goes from 1 to 0. At 0 the
+ * boxer goes down. The dizziness and the number of knockdowns then decide at
+ * which count it gets up. RPBoxEffect shows the health as the life ring, and
+ * RPBoxMain compares the damage to judge the rounds.
  */
 class RPBoxCondition {
 public:

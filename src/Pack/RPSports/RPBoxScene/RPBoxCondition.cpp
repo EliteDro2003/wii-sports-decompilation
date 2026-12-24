@@ -17,9 +17,9 @@ int RPBoxCondition::GetRoundMax() {
 
 /**
  * @brief Takes the damage of a punch
- * @details Also adds to the dizziness. At a health of 0 the boxer goes down. It
- * gets up when the count passes mGetUpCount minus one, but not from 9 on. So a
- * dizzy boxer, or one with many knockdowns, stays on the floor.
+ * @details Also adds to the dizziness. At a health of 0 the boxer goes down.
+ * It gets up when the count passes mGetUpCount minus one, but not from 9 on. So
+ * a very dizzy boxer, or one with many knockdowns, stays on the floor.
  *
  * @param damage Health to take
  * @param shock Strength of the punch, for the dizziness
@@ -30,7 +30,7 @@ BOOL RPBoxCondition::Damage(f32 damage, f32 shock) {
         return FALSE;
     }
 
-    // A weak punch takes only a trace of the last health. It can knock the boxer
+    // A weak punch takes only a trace of the last health. It knocks the boxer
     // down only when no more than that is left
     if (mHealth - damage <= 0.0f) {
         if (damage >= 0.06f) {

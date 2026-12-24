@@ -15,9 +15,27 @@
 // guesses.
 
 /**
- * @brief Camera of the introduction, the knockdowns and the result
+ * @brief Camera of the scenes before and after the fight
+ * @details RPBoxCameraChanger starts its scenes.
  */
 class RPBoxCameraEvent : public RPBoxCameraDemo {
+public:
+    /**
+     * @brief Scenes, there is no scene 6
+     */
+    enum EScene {
+        EScene_RoundStart = 1, //!< Flies over the ring as the boxers walk in
+        EScene_Judge,          //!< From above the ring down to the boxers
+        EScene_Win,            //!< A boxer after a win
+        EScene_Lose,           //!< The first boxer after a defeat
+        EScene_Winner,         //!< The winner, or both boxers after a draw
+        EScene_Draw = 7,       //!< Stays at the end of EScene_Judge
+        EScene_Turn,           //!< Turns around the ring behind the results
+        EScene_Training,       //!< The player before a training
+        EScene_10,             //!< Empty
+        EScene_11,             //!< Empty
+    };
+
 public:
     RPBoxCameraEvent();
     virtual ~RPBoxCameraEvent() {} // at 0x8
@@ -32,8 +50,15 @@ public:
 
 /**
  * @brief Camera of the replays
+ * @details Follows both boxers from the side, with random angles.
  */
 class RPBoxCameraReplay : public RPBoxCameraDemo {
+public:
+    enum EScene {
+        EScene_First = 1, //!< First replay
+        EScene_Second,    //!< Second replay, from the other side
+    };
+
 public:
     RPBoxCameraReplay();
     virtual ~RPBoxCameraReplay() {} // at 0x8
@@ -46,22 +71,28 @@ public:
     }
 
 private:
-    f32 mDist;        // at 0x240
-    f32 mSide;        // at 0x244, -1 or 1
-    f32 mDistRate;    // at 0x248
-    f32 mFocusStart;  // at 0x24C, 0 is the first boxer, 1 the second one
-    f32 mFocusEnd;    // at 0x250
-    f32 mPitchStart;  // at 0x254, angles in half turns
-    f32 mYawStart;    // at 0x258
-    f32 mPitchEnd;    // at 0x25C
-    f32 mYawEnd;      // at 0x260
-    nw4r::math::VEC3 mLastTarget; // at 0x264
+    f32 mDist;       // at 0x240, follows how far apart the heads look
+    f32 mSide;       // at 0x244, side of the boxers, -1 or 1
+    f32 mDistRate;   // at 0x248, random distance on top of mDist
+    f32 mFocusStart; // at 0x24C, 0 is nearer to boxer 0, 1 nearer to boxer 1
+    f32 mFocusEnd;   // at 0x250
+    f32 mPitchStart; // at 0x254, angles in half turns
+    f32 mYawStart;   // at 0x258
+    f32 mPitchEnd;   // at 0x25C
+    f32 mYawEnd;     // at 0x260
+    nw4r::math::VEC3 mSceneTarget; // at 0x264, target at the start of the scene
 };
 
 /**
- * @brief Camera of one half in the introduction of the boxers
+ * @brief Camera of one half of the screen before a match
+ * @details The two halves show the boxers against each other.
  */
 class RPBoxCameraSplit : public RPBoxCameraDemo {
+public:
+    enum EScene {
+        EScene_Intro = 1, //!< The boxer from the front
+    };
+
 public:
     RPBoxCameraSplit(u8 boxer);
     virtual ~RPBoxCameraSplit() {} // at 0x8
@@ -75,23 +106,30 @@ public:
 };
 
 /**
- * @brief Camera of the title view, wanders around the boxers
+ * @brief Camera for the big screen of the hall
+ * @details Changes between random shots of the boxers. RPBoxField shows its
+ * picture in the hall, and starts the scenes.
  */
-class RPBoxCameraIdle : public RPBoxCameraDemo {
+class RPBoxCameraHallScreen : public RPBoxCameraDemo {
 public:
+    enum EScene {
+        EScene_Film = 1, //!< Films the boxers
+        EScene_Stop,     //!< Does nothing, the screen shows a movie
+    };
+
     /**
      * @brief What the camera shows
      */
     enum EShot {
         EShot_Both,     //!< Both boxers, from high above
-        EShot_BothNear, //!< Both boxers
+        EShot_BothNear, //!< Both boxers, lower and nearer
         EShot_Head0,    //!< Head of the first boxer
         EShot_Head1,    //!< Head of the second boxer
     };
 
 public:
-    RPBoxCameraIdle();
-    virtual ~RPBoxCameraIdle() {} // at 0x8
+    RPBoxCameraHallScreen();
+    virtual ~RPBoxCameraHallScreen() {} // at 0x8
 
     virtual void Reset();                       // at 0x10
     virtual void VF_0x18();                     // at 0x18
@@ -101,11 +139,13 @@ public:
     }
 
 private:
-    RPBoxStateMgr<EShot> mShotMgr; // at 0x240, the step is a random direction
+    RPBoxStateMgr<EShot> mShotMgr; // at 0x240, its step is the turn direction
 };
 
 /**
- * @brief Owns the cameras of the scene
+ * @brief Owns the cameras of the scene that no boxer owns
+ * @details RPBoxObjManager owns it. The cameras behind the boxers are
+ * RPBoxCameraNormal.
  */
 class RPBoxCameraManager : public RP_DEBUG_STUB_6 {
 public:
@@ -121,9 +161,9 @@ public:
     virtual void VF_0x24() {} // at 0x24
 
 public:
-    RPBoxCameraDemo* mpDemo;       // at 0x10, intro, down and result scenes
+    RPBoxCameraDemo* mpEvent;      // at 0x10, before and after the fight
     RPBoxCameraDemo* mpReplay;     // at 0x14
-    RPBoxCameraDemo* unk18;        // at 0x18, camera of the first view
+    RPBoxCameraDemo* mpHallScreen; // at 0x18
     RPBoxCameraDemo* mpSplits[2];  // at 0x1C, cameras of the halves
 };
 

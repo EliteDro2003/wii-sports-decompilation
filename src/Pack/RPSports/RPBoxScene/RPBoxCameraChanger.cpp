@@ -116,7 +116,7 @@ void RPBoxCameraChanger::SetSplit(ESplit split) {
 
 void RPBoxCameraChanger::CalcResult() {
     RPBoxCameraDemo* pDemo =
-        RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpDemo;
+        RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpEvent;
 
     if (mTime == 0.0f) {
         SetSplit(ESplit_Whole);
@@ -224,7 +224,7 @@ void RPBoxCameraChanger::Calc() {
     case EState_2:
     case EState_3: {
         RPBoxCameraDemo* pDemo =
-            RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpDemo;
+            RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpEvent;
 
         if (mTime == 0.0f) {
             mViews[0].pTo = pDemo;
@@ -257,7 +257,7 @@ void RPBoxCameraChanger::Calc() {
 
     case EState_7: {
         RPBoxCameraDemo* pDemo =
-            RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpDemo;
+            RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpEvent;
 
         if (mTime == 0.0f) {
             SetSplit(ESplit_Whole);
@@ -280,7 +280,7 @@ void RPBoxCameraChanger::Calc() {
 
     case EState_9: {
         RPBoxCameraDemo* pDemo =
-            RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpDemo;
+            RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpEvent;
 
         if (mTime == 0.0f) {
             SetSplit(ESplit_Whole);
@@ -313,7 +313,7 @@ void RPBoxCameraChanger::Calc() {
 
     case EState_12: {
         RPBoxCameraDemo* pDemo =
-            RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpDemo;
+            RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpEvent;
 
         if (mTime == 0.0f) {
             SetSplit(ESplit_5);
@@ -340,7 +340,7 @@ void RPBoxCameraChanger::Calc() {
 
     case EState_10: {
         RPBoxCameraDemo* pDemo =
-            RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpDemo;
+            RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpEvent;
 
         if (mTime == 0.0f) {
             SetSplit(ESplit_Whole);
@@ -414,7 +414,7 @@ void RPBoxCameraChanger::Reset() {
     }
 
     RPGrpRenderer::GetCurrent()->GetView(RPBoxScene::EView_1)->AttachCamera(
-        RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->unk18);
+        RPBoxScene::GetInstance()->GetObjManager()->GetCameraManager()->mpHallScreen);
 
     mStateMgr.Reset(EState_Normal);
     mPhase.Reset(0);
