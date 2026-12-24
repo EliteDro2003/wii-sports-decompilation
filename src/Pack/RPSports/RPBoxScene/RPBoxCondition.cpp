@@ -6,8 +6,8 @@ namespace {
 
 //! Health that stays lost after getting up, for each knockdown
 const f32 sDownDamages[] = {0.0f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f};
-//! Meaning unknown, for each knockdown
-const f32 sDownRates[] = {0.0f, 0.2f, 0.4f, 0.6f, 0.8f, 0.8f};
+//! Part of the life ring that stays empty after getting up
+const f32 sDownRingLosses[] = {0.0f, 0.2f, 0.4f, 0.6f, 0.8f, 0.8f};
 
 } // namespace
 
@@ -15,12 +15,23 @@ int RPBoxCondition::GetRoundMax() {
     return 3;
 }
 
+/**
+ * @brief Takes the damage of a punch
+ * @details Also adds to the dizziness. At a health of 0 the boxer goes down. It
+ * gets up when the count passes mGetUpCount minus one, but not from 9 on. So a
+ * dizzy boxer, or one with many knockdowns, stays on the floor.
+ *
+ * @param damage Health to take
+ * @param shock Strength of the punch, for the dizziness
+ * @return Whether the boxer goes down
+ */
 BOOL RPBoxCondition::Damage(f32 damage, f32 shock) {
     if (mState != EState_Normal) {
         return FALSE;
     }
 
-    // A weak punch never knocks a boxer down
+    // A weak punch takes only a trace of the last health. It can knock the boxer
+    // down only when no more than that is left
     if (mHealth - damage <= 0.0f) {
         if (damage >= 0.06f) {
             damage = mHealth;
@@ -36,9 +47,10 @@ BOOL RPBoxCondition::Damage(f32 damage, f32 shock) {
         mHealth = 0.0f;
     }
 
-    mScoreDamage += damage;
-    mTotalDamage += damage;
+    mMatchDamage += damage;
+    mRoundDamage += damage;
 
+    // Dizziness, one punch adds at most 0.3
     f32 dizzy = 3.0f * shock;
     if (dizzy > 0.0f) {
         mDizzyRecover = 0.0f;
@@ -63,6 +75,12 @@ BOOL RPBoxCondition::Damage(f32 damage, f32 shock) {
     return FALSE;
 }
 
+/**
+ * @brief Gives the health back after a knockdown
+ * @details The part that stays lost counts as damage too.
+ *
+ * @param num Number of knockdowns
+ */
 inline void RPBoxCondition::SetGetUpHealth(int num) {
     if (num >= 5) {
         num = 4;
@@ -71,14 +89,21 @@ inline void RPBoxCondition::SetGetUpHealth(int num) {
     f32 damage = sDownDamages[num];
     mPrevHealth = 0.0f;
     mHealth = 1.0f - damage;
-    mTotalDamage += damage;
-    mScoreDamage += damage;
+    mRoundDamage += damage;
+    mMatchDamage += damage;
     mDizzy = 0.0f;
     mDizzyRecover = 0.0f;
-    unk2C = (1.0f - sDownRates[num]) / mHealth;
+    // The ring now fills up to one minus its loss
+    mRingScale = (1.0f - sDownRingLosses[num]) / mHealth;
     mState = EState_GetUp;
 }
 
+/**
+ * @brief Lowers the dizziness, or gets a boxer up at the right count
+ *
+ * @param count Count of the referee with its fraction, see
+ * RPBoxMain::mDownFrame
+ */
 void RPBoxCondition::Calc(f32 count) {
     switch (mState) {
     case EState_Normal: {
@@ -109,11 +134,17 @@ void RPBoxCondition::Calc(f32 count) {
     }
 }
 
+/**
+ * @brief Goes back to the fight after getting up
+ */
 void RPBoxCondition::Restart() {
     mState = EState_Normal;
     mPrevHealth = mHealth;
 }
 
+/**
+ * @brief Prepares for a round and gives a tenth of the health back
+ */
 void RPBoxCondition::Recover() {
     mHealth += 0.1f;
     if (mHealth > 1.0f) {
@@ -123,18 +154,21 @@ void RPBoxCondition::Recover() {
     mDizzy = 0.0f;
     mGetUpCount = 0.0f;
     mState = EState_Normal;
-    mTotalDamage = 0.0f;
+    mRoundDamage = 0.0f;
     mPrevHealth = mHealth;
 }
 
+/**
+ * @brief Prepares for a match with full health
+ */
 void RPBoxCondition::Reset() {
     mDownNum = 0;
     unk6 = 0;
     mHealth = 1.0f;
     mLastDamage = 0.0f;
     mDownRatio = 1.0f;
-    mScoreDamage = 0.0f;
-    unk2C = 1.0f;
+    mMatchDamage = 0.0f;
+    mRingScale = 1.0f;
     SetGetUpHealth(mDownNum);
     Recover();
 }

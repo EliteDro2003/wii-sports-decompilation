@@ -1,6 +1,11 @@
 #include <Pack/RPSports/RPBoxScene/RPBoxCombination.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
 
+/**
+ * @brief Counts a punch and restarts the time limit
+ *
+ * @param side Arm that punched, see RPBoxSide
+ */
 void RPBoxCombination::Add(int side) {
     mTotal++;
     mCount++;
@@ -10,11 +15,17 @@ void RPBoxCombination::Add(int side) {
         mCount = COUNT_MAX;
     }
 
+    // Game frames for the next punch, for each count
     const u16 timeLimits[COUNT_MAX] = {40, 20, 8, 8, 4, 2};
     mTimeLimit = timeLimits[mCount - 1];
     mTimer = mTimeLimit;
 }
 
+/**
+ * @brief Ends the combination when the same arm punches again
+ *
+ * @param side Arm that starts to punch, see RPBoxSide
+ */
 void RPBoxCombination::Clear(int side) {
     if (side != mSide) {
         return;
@@ -28,6 +39,9 @@ void RPBoxCombination::Clear(int side) {
     mSide = SIDE_NONE;
 }
 
+/**
+ * @brief Runs the time limit down and ends the combination after it
+ */
 void RPBoxCombination::Calc() {
     mTimer -= RP_DEBUG_STUB_7::GetFrameStep();
     if (mTimer < 0.0f) {
@@ -42,6 +56,9 @@ void RPBoxCombination::Calc() {
     }
 }
 
+/**
+ * @brief Ends the combination
+ */
 void RPBoxCombination::Reset() {
     mCount = 0;
     mTimer = 0.0f;

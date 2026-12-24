@@ -547,7 +547,7 @@ void RPBoxMain::CalcMatch() {
         if (frame == 0) {
             for (int i = 0; i < RPBoxObjManager::BOXER_MAX; i++) {
                 mDamages[i][mRound] =
-                    GetObjManager()->GetBoxer(i)->mpCondition->mTotalDamage;
+                    GetObjManager()->GetBoxer(i)->mpCondition->mRoundDamage;
             }
         }
         if (frame == 10) {
@@ -1513,9 +1513,9 @@ void RPBoxMain::CalcSkillLevel() {
     f32 roundMax = static_cast<u16>(RPBoxCondition::GetRoundMax());
 
     f32 damage0 =
-        GetObjManager()->GetBoxer(0)->mpCondition->mScoreDamage;
+        GetObjManager()->GetBoxer(0)->mpCondition->mMatchDamage;
     f32 damage1 =
-        GetObjManager()->GetBoxer(1)->mpCondition->mScoreDamage;
+        GetObjManager()->GetBoxer(1)->mpCondition->mMatchDamage;
     damage0 -= 1.0f;
     damage1 -= 1.0f;
     if (damage0 < 0.0f) {

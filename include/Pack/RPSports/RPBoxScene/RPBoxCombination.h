@@ -11,22 +11,29 @@
 // guesses.
 
 /**
- * @brief Counts punches that land in a row
+ * @brief Counts the punches of a boxer that land in a row
+ * @details Each RPBoxBoxer owns one. A punch counts when it hits the head, the
+ * body, a sandbag or a mitt that is held out. The next one has to follow with
+ * the other arm within a time limit, which gets shorter with each punch. A miss,
+ * a blocked punch or a hit by the opponent ends the combination.
+ *
+ * RPBoxArm uses it to aim: the more time is left, the more the next punch aims
+ * by itself.
  */
 class RPBoxCombination {
 public:
-    //! Highest count that shortens the time limit
+    //! Highest count, the time limit gets no shorter after it
     static const int COUNT_MAX = 6;
     //! No punch counted yet
     static const RPBoxSide SIDE_NONE = RPBoxSide_Max;
 
 private:
-    u16 mCount;     // at 0x0
-    f32 mTimer;     // at 0x4
-    u16 mTimeLimit; // at 0x8
-    f32 mTimeRatio; // at 0xC
-    u16 mTotal;     // at 0x10
-    RPBoxSide mSide; // at 0x14, arm of the last punch (guess)
+    u16 mCount;      // at 0x0
+    f32 mTimer;      // at 0x4, game frames that are left
+    u16 mTimeLimit;  // at 0x8, where mTimer started
+    f32 mTimeRatio;  // at 0xC, mTimer over mTimeLimit
+    u16 mTotal;      // at 0x10, count without a limit, never read
+    RPBoxSide mSide; // at 0x14, arm of the last punch that counted
 
 public:
     RPBoxCombination();
@@ -36,19 +43,15 @@ public:
     void Reset();
     void Calc();
 
-    /**
-     * @brief Ends the combination if it belongs to a side
-     */
     void Clear(int side);
-    /**
-     * @brief Counts a punch and restarts the time limit
-     */
     void Add(int side);
 
+    /**
+     * @brief Gets how much of the time limit is left, 0 without a combination
+     */
     f32 GetTimeRatio() const {
         return mTimeRatio;
     }
-    // NOTE: Name is a guess
     BOOL IsSide(int side) const {
         return mSide == side;
     }
