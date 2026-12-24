@@ -24,7 +24,7 @@ To pick up again:
 How the rounds are run:
 
 - Each agent has its own worktree in `.sync/` (git-ignored), owns a set of units and checks them with `python tools/match.py unit <unit>`. The main session merges several branches into `t2/integrate`, runs one full build, compares the report with the last one, and only then moves `master` forward. No function may be lost.
-- The scripts are in `tools/workflow/` and explained in [docs/agents_workflow.md](docs/agents_workflow.md). `.sync/` (git-ignored, on the main account) holds the notes of all agents (`notes.md`), their brief (`brief.md`), the queues and the compile cache.
+- The scripts are in `tools/workflow/` and explained in [docs/agents_workflow.md](docs/agents_workflow.md). `.sync/` (git-ignored, on the main machine) holds the notes of all agents (`notes.md`), their brief (`brief.md`), the queues and the compile cache.
 - `.sync/ocache.exe` is a compile cache for all worktrees. It skips every compile whose inputs did not change. `configure.py` uses it when `MWCC_WRAPPER` is set, which `tools/workflow/env.sh` does. `OCACHE_OFF=1` turns it off.
 - **Power loss.** The PC lost power on 2026-12-23 at 09:48. Commits were intact, uncommitted files were filled with zeros. Commit after every function. If `.ninja_log` is damaged, ninja downloads its tools again; pass `--dtk`, `--objdiff`, `--sjiswrap` and `--compilers` to `configure.py` to prevent that.
 
@@ -56,7 +56,7 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 | Tool | Version | Location / note |
 | --- | --- | --- |
-| Python | 3.12.10 (winget, user scope) | `C:\Users\<user>\AppData\Local\Programs\Python\Python312\python.exe` |
+| Python | 3.12.10 (winget, user scope) | `%LOCALAPPDATA%\Programs\Python\Python312\python.exe` of the account that installed it |
 | ninja | 1.13.2 (winget) | `...\AppData\Local\Microsoft\WinGet\Packages\Ninja-build.Ninja_Microsoft.Winget.Source_8wekyb3d8bbwe\ninja.exe` |
 | decomp-toolkit | v1.7.1 | Downloaded by the build into `build\tools\dtk.exe` |
 | git, gh | gh 2.106.1 | gh logged in as EliteDro2003 |
@@ -65,9 +65,9 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 - Bare `python` may still resolve to the Microsoft Store placeholder. Prefer the full path or `py`.
 - winget's `msstore` source fails here with a certificate error (`0x8a15005e`). Pass `--source winget`.
 - Another Claude session may also be installing or using Python on this machine. Check before installing anything.
-- **main account.** Python and ninja are not on PATH here; use the `Development` paths above. For parallel work in a git worktree, run `powershell -ExecutionPolicy Bypass -File tools\setup_worktree.ps1` inside it. It links the disc, copies `build/`, marks the copied outputs current with `ninja -t restat` and builds in about a minute. `orig/RSPE01_01/sys` in a worktree is a junction to the main checkout: to remove a worktree, delete the junction first with `cmd /c rmdir`. This checkout has only `sys/main.dol`, no ISO.
+- **Main machine.** Python and ninja are not on PATH. `tools/setup_worktree.ps1` and `tools/daily_sync.py` look for them in the folders of all Windows accounts. For parallel work in a git worktree, run `powershell -ExecutionPolicy Bypass -File tools\setup_worktree.ps1` inside it. It links the disc, copies `build/`, marks the copied outputs current with `ninja -t restat` and builds in about a minute. `orig/RSPE01_01/sys` in a worktree is a junction to the main checkout: to remove a worktree, delete the junction first with `cmd /c rmdir`. This checkout has only `sys/main.dol`, no ISO.
 - **Daily sync.** [docs/daily_sync.md](docs/daily_sync.md) and `tools/daily_sync.py` merge upstream and chosen forks into a `sync/daily` branch and write [progress/latest.md](progress/latest.md). Its worktrees live in `.sync/` (git-ignored). CLAUDE.md starts it at the first session of each day; there is also a manual task, "Wii Sports decomp: daily sync", under Scheduled in the Claude app (this machine only).
-- **Second machine (second account, checkout in `C:\Users\<user>\Desktop\personal-projects\wii-sports-decomp`).** It has no winget. `tools/setup_worktree.ps1` finds its Python and ninja paths too. Python 3.12.10 is installed per-user from python.org at `C:\Users\<user>\AppData\Local\Programs\Python\Python312\python.exe`, and ninja 1.13.2 is at `C:\Tools\ninja.exe`. The disc is in `orig/RSPE01_01/`. The ISP filter did not block `files.decomp.dev` here on 2026-12-18. A clean build takes only a few minutes on this machine.
+- **Second machine.** It has no winget. `tools/setup_worktree.ps1` finds its Python and ninja paths too. Python 3.12.10 is installed per-user from python.org, and ninja 1.13.2 is at `C:\Tools\ninja.exe`. The disc is in `orig/RSPE01_01/`. The ISP filter did not block `files.decomp.dev` here on 2026-12-18. A clean build takes only a few minutes on this machine.
   - The per-user Python installer fails with `0x80070003` when Claude Code runs it, because the app sandboxes AppData. Run it from a real terminal instead.
 
 ## Build status
@@ -75,7 +75,6 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 - The owner's own dump is in place: `orig/RSPE01_01/RSPE01.iso`, 4.7 GB, ignored by git.
   - The disc header says `RSPE01`, disc version `01`, which is **US Rev 1**.
   - Its `sys/main.dol` SHA-1 is `8bb422971b88b5551a37de98db69557df7b46637`, matching `config/RSPE01_01/config.yml`.
-  - The original is still at its old place, outside the repository.
 - The disc splits cleanly: dtk found 14,122 functions and wrote 845 objects, with one alignment warning in `RPSports_801E7EB4.cpp` `.rodata`.
 - **The full matching build works** (first run on 2026-12-16).
   - `ninja` runs all 633 steps.
@@ -668,7 +667,7 @@ Newest first. One entry per working session: what changed, what's next.
   - Nothing committed yet.
 
 - **2026-12-18**
-  - Set up the build in this Windows account. The working build and disc live in the other account's checkout, `C:\Users\<user>\Desktop\projects\wii-sports-decomp`. Copied its `build/`, `.ninja_log`, `.ninja_deps` and `orig/RSPE01_01/sys/main.dol` here (all git-ignored). Python and ninja run from the `Development` paths in the table above.
+  - Set up the build in another Windows account. The working build and disc live in the checkout of the first account. Copied its `build/`, `.ninja_log`, `.ninja_deps` and `orig/RSPE01_01/sys/main.dol` here (all git-ignored). Python and ninja run from the folders of the first account.
   - After copying, run `touch build/tools/* build/compilers` and `ninja -t restat` on them. Otherwise ninja tries to re-download the tools and hits the ISP filter.
   - Matched `RP_DEBUG_STUB_2`, `RPUtlDebugStub3`, `RPUtlGameResourceMgr` and `RPUtlResourceManager` (16 functions), all linked. The full build still hashes to `8bb42297…`. Overall: 35.59% matched, 29.04% linked.
   - Tried more source shapes for `RPUtlRigid`'s three register-allocation holdouts. None matched. A local `f32 half = 0.5f` gets `getSpinQuat` closest.

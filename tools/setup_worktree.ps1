@@ -14,15 +14,11 @@
 
 $ErrorActionPreference = "Stop"
 
-# Tool folders for both dev machines; the first one that exists wins.
-$Python = @(
-    "C:\Users\<user>\AppData\Local\Programs\Python\Python312",
-    "C:\Users\<user>\AppData\Local\Programs\Python\Python312"
-) | Where-Object { Test-Path "$_\python.exe" } | Select-Object -First 1
-$Ninja = @(
-    "C:\Users\<user>\AppData\Local\Microsoft\WinGet\Packages\Ninja-build.Ninja_Microsoft.Winget.Source_8wekyb3d8bbwe",
-    "C:\Tools"
-) | Where-Object { Test-Path "$_\ninja.exe" } | Select-Object -First 1
+# Tool folders of all Windows accounts on this machine; the first one that exists wins.
+$Python = Get-Item "C:\Users\*\AppData\Local\Programs\Python\Python312\python.exe" -ErrorAction SilentlyContinue |
+    Select-Object -First 1 -ExpandProperty DirectoryName
+$Ninja = Get-Item "C:\Users\*\AppData\Local\Microsoft\WinGet\Packages\Ninja-build.Ninja_*\ninja.exe", "C:\Tools\ninja.exe" -ErrorAction SilentlyContinue |
+    Select-Object -First 1 -ExpandProperty DirectoryName
 if (-not $Python -or -not $Ninja) { throw "Python or ninja not found; add this machine's paths." }
 $env:PATH = "$Python;$Ninja;$env:PATH"
 
