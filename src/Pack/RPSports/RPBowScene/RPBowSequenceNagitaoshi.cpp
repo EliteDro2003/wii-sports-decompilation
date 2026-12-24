@@ -29,8 +29,8 @@
 struct RPBowAimCircle;
 
 // Power Throws tuning data
-extern "C" BowlingPhysicsData lbl_804BCE80;
-BowlingPhysicsData lbl_804BCE80;
+extern "C" BowlingPhysicsData gBowlingPhysicsDataNagitaoshi;
+BowlingPhysicsData gBowlingPhysicsDataNagitaoshi;
 
 // The throws of one player. The pins grow by one row per throw.
 struct RPBowStageFrame {
@@ -110,16 +110,16 @@ void fn_80315990(u8 paused);
 void RPBowLaneNagitaoshiUpdate(void* pLane);
 void RPBowDirectorUpdate(RPBowSequenceUi* pUi);
 
-void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq);
-void fn_803363D0(RPBowSequenceNagitaoshi* pSeq);
-void fn_80337204(RPBowSequenceNagitaoshi* pSeq);
+void RPBowSequenceNagitaoshiUpdateResult(RPBowSequenceNagitaoshi* pSeq);
+void RPBowSequenceNagitaoshiUpdateThrow(RPBowSequenceNagitaoshi* pSeq);
+void RPBowSequenceNagitaoshiUpdateStageView(RPBowSequenceNagitaoshi* pSeq);
 }
 PinStatus RPBowLaneGetStandingPins(RPBowLane* pLaneContext);
 
 /**
  * @brief Sets up the game flow and creates its sound actor
  */
-extern "C" void fn_803380DC(RPBowSequenceNagitaoshi* pSeq, RPSportsBaseScene* pScene,
+extern "C" void RPBowSequenceNagitaoshiInit(RPBowSequenceNagitaoshi* pSeq, RPSportsBaseScene* pScene,
                             RPBowSequenceControllers* pControllers,
                             RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
                             RPBowPlayer* pPlayer, RPBowCamera* pCamera,
@@ -229,7 +229,7 @@ void RPBowSequenceNagitaoshi::EndGame() {}
  * @brief Gets the height of a pin's center above the lane
  */
 f32 RPBowLaneNagitaoshi::GetPinCenterHeight() {
-    return lbl_804BCE80.field_90;
+    return gBowlingPhysicsDataNagitaoshi.field_90;
 }
 
 // Gives the score to the current player and shows the results
@@ -264,7 +264,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     if (active) {
         switch (mode) {
         case 1:
-            fn_80337204(this);
+            RPBowSequenceNagitaoshiUpdateStageView(this);
             break;
         case 0:
             if (timer == 0) {
@@ -292,7 +292,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
             this->pLane->throwContext.ballMtx = fn_8031EFE4(pPlayer);
             break;
         case 2:
-            fn_803363D0(this);
+            RPBowSequenceNagitaoshiUpdateThrow(this);
             break;
         case 3:
             if (timer == 0) {
@@ -321,7 +321,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
             fn_8031F28C(pPlayer, 0);
             break;
         case 4:
-            fn_80335DB0(this);
+            RPBowSequenceNagitaoshiUpdateResult(this);
             break;
         case 6:
             if (timer == 0) {
@@ -412,7 +412,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     RPBowCameraUpdate(pCamera);
 
     pObjMgr->entities.alleyModels->mBumperPosition =
-        0.5f * lbl_804BCE80.field_14;
+        0.5f * gBowlingPhysicsDataNagitaoshi.field_14;
     pObjMgr->renderEntities(pCamera->projection, pCamera);
     RPBowDirectorUpdate(this->pUi);
     return mode == 8;
@@ -449,7 +449,7 @@ static inline void StartStageView(RPBowCamera* pCam, int stage) {
 /**
  * @brief Shows how many pins the next throw has to hit
  */
-extern "C" void fn_80337204(RPBowSequenceNagitaoshi* pSeq) {
+extern "C" void RPBowSequenceNagitaoshiUpdateStageView(RPBowSequenceNagitaoshi* pSeq) {
     if (pSeq->timer == 0) {
         StartStageView(pSeq->pCamera, pSeq->pScore->GetStage());
         pSeq->pUi->SetShowNagitaoshiStage(true);
@@ -546,7 +546,7 @@ inline void RPBowStageScore::RecordThrow(PinStatus result) {
 /**
  * @brief Runs the aim step of a throw turn
  */
-extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
+extern "C" void RPBowSequenceNagitaoshiUpdateThrow(RPBowSequenceNagitaoshi* pSeq) {
     if (pSeq->timer == 0) {
         SetCamState(pSeq->pCamera, 3);
         s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
@@ -598,7 +598,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         }
     }
 
-    RPBowCtrlUpdateAim(pSeq->pAim, TRUE, 0.5f * lbl_804BCE80.field_14, 0.6f);
+    RPBowCtrlUpdateAim(pSeq->pAim, TRUE, 0.5f * gBowlingPhysicsDataNagitaoshi.field_14, 0.6f);
 
     RPBowSequenceAim* pAim = pSeq->pAim;
     pSeq->aimPosition = pAim->position;
@@ -655,7 +655,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
 
     pAim = pSeq->pAim;
     SetGuideAim(pGuide, pAim->GetPosition(), pAim->GetRotation(), pAim->turnMode == 1,
-                pAim->IsZoomed(), 0.0f, 0.5f * lbl_804BCE80.field_14);
+                pAim->IsZoomed(), 0.0f, 0.5f * gBowlingPhysicsDataNagitaoshi.field_14);
     pGuide->mIsVisible = !pSeq->pAim->isSwingStarted && !pSeq->started;
 
     if (pSeq->pAim->isThrown) {
@@ -749,7 +749,7 @@ static inline void ResetTrLane(RPBowLaneNagitaoshi* pLane) {
 /**
  * @brief Steps the training demo and lets the player skip it
  */
-extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
+extern "C" void RPBowSequenceNagitaoshiUpdateResult(RPBowSequenceNagitaoshi* pSeq) {
     if (pSeq->timer == 0) {
         pSeq->pLane->isLiveThrow = 0;
         if (!pSeq->field_0x61) {

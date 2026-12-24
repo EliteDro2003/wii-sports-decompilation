@@ -145,7 +145,7 @@ public:
 
 /**
  * @brief Base of the score state of Spin Control and Picking Up Spares
- * @details RPBowSequenceChallenge.cpp reads it as RPBowLaneStatusView. The
+ * @details RPBowSequenceChallenge.cpp reads it as RPBowChallengeScoreView. The
  * scene sets the vtable after the pins, which suggests this base class.
  */
 class RPBowChallengeScoreBase : public IRPBowScore {
@@ -239,7 +239,7 @@ struct RPBowObstacleMgr : public RPBowChallengeDataManager {
 extern u8 lbl_804BF998;
 u8 lbl_804BF998;
 
-struct RPBowLaneStatusView;
+struct RPBowChallengeScoreView;
 class RPSysMessage;
 
 void RPBowKColManagerInit(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
@@ -267,24 +267,29 @@ void fn_8032F2B8(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
 void RPBowDirectorReset(RPBowSequenceUi* pUi);
 void RPBowDirectorSetMessage(RPBowSequenceUi* pUi, RPSysMessage* pMessage);
 void fn_8033082C();
-void fn_803380DC(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
-                 RPBowSequenceControllers* pControllers,
-                 RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
-                 RPBowPlayer* pPlayer, RPBowCamera* pCamera,
-                 RPBowStageScore* pScore, RPBowSoundManager* pAim,
-                 RPBowLaneNagitaoshi* pLane, RPBowAccAnalyzer* pSwing);
+void RPBowSequenceNagitaoshiInit(IRPBowSequence* pSeq,
+                                 RPSportsBaseScene* pScene,
+                                 RPBowSequenceControllers* pControllers,
+                                 RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
+                                 RPBowPlayer* pPlayer, RPBowCamera* pCamera,
+                                 RPBowStageScore* pScore,
+                                 RPBowSoundManager* pAim,
+                                 RPBowLaneNagitaoshi* pLane,
+                                 RPBowAccAnalyzer* pSwing);
 void RPBowLaneNagitaoshiInit(RPBowLaneNagitaoshi* pLane,
                              RPBowPinsetter* pPinSetter);
 int RPBowChallengeDataManagerGetFileSize(RPBowObstacleMgr* pMgr);
 void RPBowChallengeDataManagerSetFile(RPBowObstacleMgr* pMgr, void* pFile);
 void RPBowLaneChallengeInit(RPBowLaneChallenge* pLane, RPBowPinsetter* pPinSetter);
-void fn_80346440(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
-                 RPBowSequenceControllers* pControllers,
-                 RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
-                 RPBowPlayer* pPlayer, RPBowCamera* pCamera,
-                 RPBowChallengeScore* pScore, RPBowSoundManager* pAim,
-                 RPBowLaneChallenge* pLane, RPBowAccAnalyzer* pSwing,
-                 RPBowObstacleMgr* pObstacleMgr, bool special);
+void RPBowSequenceChallengeInit(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
+                                RPBowSequenceControllers* pControllers,
+                                RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
+                                RPBowPlayer* pPlayer, RPBowCamera* pCamera,
+                                RPBowChallengeScore* pScore,
+                                RPBowSoundManager* pAim,
+                                RPBowLaneChallenge* pLane,
+                                RPBowAccAnalyzer* pSwing,
+                                RPBowObstacleMgr* pObstacleMgr, bool special);
 void RPBowRemoteUpdateChannel(RPBowSequenceControllers* pControllers);
 void RPBowRemoteInit(RPBowSequenceControllers* pControllers);
 void RPBowIdleAnmInit();
@@ -567,21 +572,23 @@ void RPBowScene::OnLoadResource() {
                 mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
                 mpGameScore, mpSoundManager, mpLaneManager, mpAccAnalyzer,
                 mpNpcManager);
-    fn_803380DC(mpSequences[ESequence_Nagitaoshi], this, mpControllers,
-                mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
-                mpStageScore, mpSoundManager, mpLaneNagitaoshi, mpAccAnalyzer);
-    fn_80346440(mpSequences[ESequence_Challenge], this, mpControllers,
-                mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
-                mpChallengeScore, mpSoundManager, mpLaneChallenge,
-                mpAccAnalyzer, mpObstacleMgrs[0], true);
-    fn_80346440(mpSequences[ESequence_Trial], this, mpControllers,
-                mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
-                mpTrialScore, mpSoundManager, mpLaneChallenge, mpAccAnalyzer,
-                mpObstacleMgrs[1], false);
+    RPBowSequenceNagitaoshiInit(
+        mpSequences[ESequence_Nagitaoshi], this, mpControllers, mpObjManager,
+        mpUi, mpObjManager->entities.laneData, mpCamera, mpStageScore,
+        mpSoundManager, mpLaneNagitaoshi, mpAccAnalyzer);
+    RPBowSequenceChallengeInit(
+        mpSequences[ESequence_Challenge], this, mpControllers, mpObjManager,
+        mpUi, mpObjManager->entities.laneData, mpCamera, mpChallengeScore,
+        mpSoundManager, mpLaneChallenge, mpAccAnalyzer, mpObstacleMgrs[0],
+        true);
+    RPBowSequenceChallengeInit(
+        mpSequences[ESequence_Trial], this, mpControllers, mpObjManager, mpUi,
+        mpObjManager->entities.laneData, mpCamera, mpTrialScore,
+        mpSoundManager, mpLaneChallenge, mpAccAnalyzer, mpObstacleMgrs[1],
+        false);
     static_cast<RPBowSequenceEditor*>(mpSequences[ESequence_Editor])
-        ->fn_8034C8D4(mpObjManager, mpCameraData, mpCamera,
-                      mpCamera->projection, mpObjManager->entities.laneData,
-                      mpLaneNagitaoshi);
+        ->Init(mpObjManager, mpCameraData, mpCamera, mpCamera->projection,
+               mpObjManager->entities.laneData, mpLaneNagitaoshi);
 
     RPBowIdleAnmInit();
 

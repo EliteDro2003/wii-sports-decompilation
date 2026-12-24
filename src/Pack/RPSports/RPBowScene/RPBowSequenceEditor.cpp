@@ -13,7 +13,7 @@
 #include <egg/gfxe/eggFrustum.h>
 
 // Tuning data whose float at 0x14 sets the alley bumper position
-extern "C" BowlingPhysicsData lbl_804BCE80;
+extern "C" BowlingPhysicsData gBowlingPhysicsDataNagitaoshi;
 
 extern "C" void RPBowLaneNagitaoshiUpdate(RPBowLane* pLane);
 
@@ -52,7 +52,7 @@ RPBowSequenceEditor::~RPBowSequenceEditor() {}
 /**
  * @brief Stores the scene's subsystems
  */
-void RPBowSequenceEditor::fn_8034C8D4(RPBowObjManager* objectManager,
+void RPBowSequenceEditor::Init(RPBowObjManager* objectManager,
                                      RPBowCameraData* camController,
                                      RPBowCamera* cameraTransform,
                                      CameraProjection* cameraProjection,
@@ -164,7 +164,7 @@ BOOL RPBowSequenceEditor::Update() {
     } else {
         RPBowField* pAlley = objectManager->entities.alleyModels;
         pAlley->mSceneFlags = 2;
-        pAlley->mBumperPosition = 0.5f * lbl_804BCE80.field_14;
+        pAlley->mBumperPosition = 0.5f * gBowlingPhysicsDataNagitaoshi.field_14;
     }
 
     RPBowLaneNagitaoshiUpdate(laneContext);

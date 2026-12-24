@@ -56,7 +56,7 @@ public:
     RPBowLane* laneContext;             // offset 0x1C, size 0x4
     int frame;                          // offset 0x20, size 0x4
 
-    void fn_8034C8D4(RPBowObjManager* objectManager, RPBowCameraData* camController, RPBowCamera* cameraTransform, CameraProjection* cameraProjection, RPBowPlayer* laneData, RPBowLane* laneContext);
+    void Init(RPBowObjManager* objectManager, RPBowCameraData* camController, RPBowCamera* cameraTransform, CameraProjection* cameraProjection, RPBowPlayer* laneData, RPBowLane* laneContext);
     virtual void StartGame(int playerNum, u8 debugStop, u8* pPositions,
                            u8 allStrike, int stage, int limit,
                            bool training);
