@@ -7,6 +7,11 @@ static inline f32 Scale(f32 x, f32 s) {
     return s * x;
 }
 
+/**
+ * @brief Gets the wind speed to show
+ * @details The US version shows twice the value. That fits miles per hour for a
+ * speed in meters per second.
+ */
 f32 RPGolLayoutArg::GetWindSpeed() const {
     switch (RP_GET_INSTANCE(RPSysProjectLocal)->getRegion()) {
     case RPSysProjectLocal::ERegion_NTSC_J:
@@ -20,42 +25,58 @@ f32 RPGolLayoutArg::GetWindSpeed() const {
     }
 }
 
-f32 RPGolLayoutArg::GetShotDistance() const {
-    if (!mIsFeet) {
-        return Scale(mShotDistance, 0.1093613f);
-    }
-
-    switch (RP_GET_INSTANCE(RPSysProjectLocal)->getRegion()) {
-    case RPSysProjectLocal::ERegion_NTSC_J:
-        return Scale(mShotDistance, 0.1f);
-    case RPSysProjectLocal::ERegion_NTSC_U:
-        return RPSportsScore::ConvertDistance(Scale(mShotDistance, 0.1f));
-    case RPSysProjectLocal::ERegion_PAL:
-        return Scale(mShotDistance, 0.1f);
-    default:
-        return 0.0f;
-    }
-}
-
+/**
+ * @brief Gets the distance from the ball to the pin, in the unit to show
+ *
+ * @return Yards, or with mIsFeet set: feet in the US version, meters elsewhere
+ */
 f32 RPGolLayoutArg::GetPinDistance() const {
+    if (!mIsFeet) {
+        return Scale(mPinDistance, 0.1093613f);
+    }
+
     switch (RP_GET_INSTANCE(RPSysProjectLocal)->getRegion()) {
     case RPSysProjectLocal::ERegion_NTSC_J:
-        return mPinDistance;
+        return Scale(mPinDistance, 0.1f);
     case RPSysProjectLocal::ERegion_NTSC_U:
-        return RPSportsScore::ConvertDistance(mPinDistance);
+        return RPSportsScore::ConvertDistance(Scale(mPinDistance, 0.1f));
     case RPSysProjectLocal::ERegion_PAL:
-        return mPinDistance;
+        return Scale(mPinDistance, 0.1f);
     default:
         return 0.0f;
     }
 }
 
-int RPGolLayoutArg::SetShotDistance(f32 dist) {
-    mShotDistance = dist;
+/**
+ * @brief Gets the total distance of all shots in Nearpin, in the unit to show
+ *
+ * @return Feet in the US version, meters elsewhere
+ */
+f32 RPGolLayoutArg::GetTrainingTotal() const {
+    switch (RP_GET_INSTANCE(RPSysProjectLocal)->getRegion()) {
+    case RPSysProjectLocal::ERegion_NTSC_J:
+        return mTrainingTotal;
+    case RPSysProjectLocal::ERegion_NTSC_U:
+        return RPSportsScore::ConvertDistance(mTrainingTotal);
+    case RPSysProjectLocal::ERegion_PAL:
+        return mTrainingTotal;
+    default:
+        return 0.0f;
+    }
+}
+
+/**
+ * @brief Sets the distance from the ball to the pin
+ *
+ * @param dist Distance in units of the course (ten per meter)
+ * @return Tenths of a foot, rounded, in the US version. -9999 elsewhere
+ */
+int RPGolLayoutArg::SetPinDistance(f32 dist) {
+    mPinDistance = dist;
 
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getRegion() ==
         RPSysProjectLocal::ERegion_NTSC_U) {
-        f32 feet = RPSportsScore::ConvertDistance(Scale(mShotDistance, 0.1f));
+        f32 feet = RPSportsScore::ConvertDistance(Scale(mPinDistance, 0.1f));
         return 10.0f * (0.05f + feet);
     }
 

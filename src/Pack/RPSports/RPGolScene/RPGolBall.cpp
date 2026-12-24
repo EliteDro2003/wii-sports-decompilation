@@ -746,7 +746,7 @@ void RPGolBall::UpdateContact() {
             mNormal = RPGolUtlVec::Y;
         }
     } else {
-        if (!(1 << mAttr & RPGolKColManager::MASK_BALL)) {
+        if (!(1 << mAttr & RPGolKColManager::MASK_BALL_REST)) {
             mAttr = RPGolKColManager::EAttribute_OB;
         }
         if (!mIsSimulated) {
@@ -860,7 +860,7 @@ void RPGolBall::Move(BOOL last) {
     }
 
     if (mRestCount > 20) {
-        if (1 << mAttr & RPGolKColManager::MASK_BALL) {
+        if (1 << mAttr & RPGolKColManager::MASK_BALL_REST) {
             StopImpl(last);
         } else {
             mRestCount = 0;
@@ -1114,7 +1114,7 @@ void RPGolBall::HitGround(BOOL target, BOOL last) {
         }
 
         // The ball passes through water, valleys and a few other attributes
-        if (!(1 << attr & RPGolKColManager::MASK_BALL_MOVE)) {
+        if (!(1 << attr & RPGolKColManager::MASK_BALL_HIT)) {
             switch (attr) {
             case RPGolKColManager::EAttribute_Water: {
                 if (mState != EState_Normal) {

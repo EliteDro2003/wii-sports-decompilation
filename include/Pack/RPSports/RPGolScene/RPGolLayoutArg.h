@@ -12,8 +12,9 @@
 
 /**
  * @brief Values that the golf layouts show
- * @details The first part is the same structure that Bowling and the layouts
- * in RPSportsCommon use.
+ * @details RPGolLayoutManager owns the only one and passes it to each layout.
+ * The sequences, the player and the club manager write into it. The first part
+ * is the same structure that Bowling and the layouts in RPSportsCommon use.
  */
 class RPGolLayoutArg : public RPSportsLayoutArg {
 public:
@@ -21,13 +22,10 @@ public:
     static const int HOLE_MAX = 9;
     static const int SHOT_MAX = 10;
 
-    /**
-     * @brief What the ball counter and the distance line show
-     */
     //! Icons of the ball counter (mBalls)
     enum EBall {
         EBall_None,   //!< Not played yet
-        EBall_Used,   //!< Played (Onepat)
+        EBall_Used,   //!< Lost (Onepat)
         EBall_Miss,   //!< No points, or off the green
         EBall_Hit,    //!< Points, or on the green
         EBall_Best,   //!< Full points, or in the cup
@@ -46,14 +44,16 @@ public:
         ELie_None //!< Off the green in the training games
     };
 
+    //! What the shot information shows, named after the sequences
     enum EMode {
-        EMode_Hole,    //!< Distance to the hole, in whole units
-        EMode_Green,   //!< Distance to the hole, with a decimal
-        EMode_Target,  //!< Five balls, no distance
-        EMode_HoleInfo //!< Number and par of the hole, no balls
+        EMode_Target,  //!< Ten balls and the points
+        EMode_Nearpin, //!< Ten balls and the total distance
+        EMode_Onepat,  //!< Five balls
+        EMode_Stroke   //!< Number and par of the hole, no balls
     };
 
-    //! Results from here on are names (albatross, eagle...), not numbers
+    //! Results from here on are names: 1001 is an albatross, 1002 an eagle, and
+    //! so on up to 1007 for a triple bogey. Lower ones are numbers
     static const int RESULT_NAME = 1000;
 
 public:
@@ -65,25 +65,10 @@ public:
           mExplainAnm(0),
           mIsMapVisible(true) {}
 
-    /**
-     * @brief Gets the wind speed, in the unit of the region
-     */
     f32 GetWindSpeed() const;
-    /**
-     * @brief Gets the distance to the pin, in the unit of the region
-     */
+    f32 GetTrainingTotal() const;
     f32 GetPinDistance() const;
-    /**
-     * @brief Gets the length of the shot, in the unit of the region
-     */
-    f32 GetShotDistance() const;
-    /**
-     * @brief Sets the length of the shot
-     *
-     * @return Ten times the length in feet, rounded, or -9999 if the region
-     * does not use feet
-     */
-    int SetShotDistance(f32 dist);
+    int SetPinDistance(f32 dist);
 
     int GetPlayerNum() const {
         return playerNum;
@@ -96,37 +81,36 @@ public:
     }
 
 public:
-    int mMode;                         // at 0x34, see EMode
-    bool mIsHideMap;                   // at 0x38
-    int mClub;                         // at 0x3C
-    bool mSide;                        // at 0x40, 0 or 1 by the player's hand
-    u8 mBalls[SHOT_MAX];               // at 0x41
-    f32 mWindSpeed;                    // at 0x4C
-    f32 mPinDistance;                  // at 0x50
-    f32 mShotDistance;                 // at 0x54
-    int mResult;                       // at 0x58
-    int mHoleNo;                       // at 0x5C
-    int mPar;                          // at 0x60
-    int mTargetPoint;                  // at 0x64
-    // Set when the ball is on the green (RPGolPlayerManager)
-    bool mIsFeet;                      // at 0x68
-    int mShotNo;                       // at 0x6C
-    int mStartPoint;                   // at 0x70
-    int mGiveUpScore;                  // at 0x74
-    bool mIsTryAgain;                  // at 0x78
-    int mLie;                          // at 0x7C
-    bool mIsOutOfRange;                // at 0x80
-    u8 mPars[HOLE_MAX];                // at 0x81
-    int mHoleNum;                      // at 0x8C
-    u8 mScores[PLAYER_MAX][HOLE_MAX];  // at 0x90
-    bool mIsAButton;                   // at 0xB4
-    int mStartHole;                    // at 0xB8
-    bool mIsWindChanged;               // at 0xBC
-    int mPadFrame;                     // at 0xC0
-    bool mIsWindVisible;               // at 0xC4
-    bool mIsContour;                   // at 0xC5
-    int mExplainAnm;                   // at 0xC8
-    bool mIsMapVisible;                // at 0xCC
+    int mMode;                        // at 0x34, EMode
+    bool mIsHideInfo;                 // at 0x38, hides all shot information
+    int mClub;                        // at 0x3C, RPGolClubManager::EClub
+    bool mSide;                       // at 0x40, 1 for a right-handed player
+    u8 mBalls[SHOT_MAX];              // at 0x41, EBall by shot
+    f32 mWindSpeed;                   // at 0x4C, 0 to 15
+    f32 mTrainingTotal;               // at 0x50, points, or meters in Nearpin
+    f32 mPinDistance;                 // at 0x54, ball to pin, ten per meter
+    int mResult;                      // at 0x58, to par, or see RESULT_NAME
+    int mHoleNo;                      // at 0x5C
+    int mPar;                         // at 0x60
+    int mTargetPoint;                 // at 0x64, points of the last shot
+    bool mIsFeet;                     // at 0x68, feet or meters, not yards
+    int mShotNo;                      // at 0x6C
+    int mStartPoint;                  // at 0x70, training: shot or hole number
+    int mGiveUpScore;                 // at 0x74, to par
+    bool mIsTryAgain;                 // at 0x78
+    int mLie;                         // at 0x7C, ELie
+    bool mIsOutOfRange;               // at 0x80, text instead of the distance
+    u8 mPars[HOLE_MAX];               // at 0x81
+    int mHoleNum;                     // at 0x8C, holes of this game
+    u8 mScores[PLAYER_MAX][HOLE_MAX]; // at 0x90, strokes
+    bool mIsAButton;                  // at 0xB4, shows the A button icon
+    int mStartHole;                   // at 0xB8, index of the first hole
+    bool mIsWindChanged;              // at 0xBC, plays the wind animation
+    int mPadFrame;                    // at 0xC0, see UpdateLayout of the clubs
+    bool mIsWindVisible;              // at 0xC4
+    bool mIsContour;                  // at 0xC5, legend of the green grid
+    int mExplainAnm;                  // at 0xC8, 0 practice swing, 1 shot
+    bool mIsMapVisible;               // at 0xCC
 };
 
 //! @}

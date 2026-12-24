@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolKCol.h>
 
 #include <Pack/RPSports/RPGolScene/RPGolGlobal.h>
+#include <Pack/RPSports/RPGolScene/RPGolKColManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolMath.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlInline.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlVec.h>
@@ -12,15 +13,21 @@
 
 extern "C" {
 
-f32 fn_8029683C(f32 x, f32 min, f32 max); // clamp
+// Limits a value to a range (RPGolTree.cpp)
+f32 fn_8029683C(f32 x, f32 min, f32 max);
 }
 
-//! Most steps that FindSlope takes
+//! Most steps that FindSlope takes, both passes together
 static const int SLOPE_STEP_MAX = 64;
 
-//! Color of the prisms in the debug display, which is not in the retail game
+//! Color of the prisms in a debug display (guess), nothing uses it
 static EGG::Color sPrismColor(0xFF, 0xFF, 0xFF, 0xEE);
 
+/**
+ * @brief Uses a new collision file, and makes the outlines of its prisms
+ *
+ * @param pFile File in memory. The prisms stay there, only the header is copied
+ */
 void RPGolKCol::Init(RPGolKclHeader* pFile) {
     mKcl = *pFile;
 
@@ -38,6 +45,7 @@ void RPGolKCol::Init(RPGolKclHeader* pFile) {
     mpList = NULL;
     mpBufferList = mBuffer - 1;
 
+    // The blocks come right after the prisms, which gives the number of prisms
     mPrismNum = (reinterpret_cast<u32>(mKcl.pBlocks) -
                  reinterpret_cast<u32>(mKcl.pPrisms)) /
                     sizeof(RPGolKclPrism) -
@@ -50,6 +58,10 @@ void RPGolKCol::Init(RPGolKclHeader* pFile) {
     mpCupPrism = NULL;
 }
 
+/**
+ * @brief Makes the outline of a prism, seen from above
+ * @details The new edge normals point outwards when the prism faces up.
+ */
 void RPGolKCol::MakeOutline(RPGolKclPrism* pPrism,
                             RPGolKclOutline* pOutline) {
     const RPGolVec3& rFace = mKcl.pNormals[pPrism->faceIndex];
@@ -58,13 +70,14 @@ void RPGolKCol::MakeOutline(RPGolKclPrism* pPrism,
     const RPGolVec3& rEdge2 = mKcl.pNormals[pPrism->edge2];
     const RPGolVec3& rVertex = mKcl.pPositions[pPrism->posIndex];
 
-    RPGolVec3 a = GetCorner(rVertex, rFace, rEdge2, rEdge0, pPrism->height);
-    RPGolVec3 b = GetCorner(rVertex, rFace, rEdge2, rEdge1, pPrism->height);
-    b.y = a.y = rVertex.y;
+    RPGolVec3 end0 = GetCorner(rVertex, rFace, rEdge2, rEdge0, pPrism->height);
+    RPGolVec3 end1 = GetCorner(rVertex, rFace, rEdge2, rEdge1, pPrism->height);
+    end1.y = end0.y = rVertex.y;
 
-    pOutline->edge0.Set(a.x - rVertex.x, a.z - rVertex.z);
-    pOutline->edge1.Set(b.x - rVertex.x, b.z - rVertex.z);
-    pOutline->edge2.Set(b.x - a.x, b.z - a.z);
+    // Directions of the three edges, turned by 90 degrees to get their normals
+    pOutline->edge0.Set(end0.x - rVertex.x, end0.z - rVertex.z);
+    pOutline->edge1.Set(end1.x - rVertex.x, end1.z - rVertex.z);
+    pOutline->edge2.Set(end1.x - end0.x, end1.z - end0.z);
     f32 tmp;
     tmp = pOutline->edge0.x;
     pOutline->edge0.x = pOutline->edge0.y;
@@ -80,10 +93,15 @@ void RPGolKCol::MakeOutline(RPGolKclPrism* pPrism,
     RPGolMath::Normalize(&pOutline->edge1);
     RPGolMath::Normalize(&pOutline->edge2);
 
-    pOutline->height = pOutline->edge2.x * (a.x - rVertex.x) +
-                       pOutline->edge2.y * (a.z - rVertex.z);
+    pOutline->height = pOutline->edge2.x * (end0.x - rVertex.x) +
+                       pOutline->edge2.y * (end0.z - rVertex.z);
 }
 
+/**
+ * @brief Finds the prism list of the octree block that holds a point
+ *
+ * @return Prism list, or NULL if the point is outside the collision area
+ */
 u16* RPGolKCol::FindBlock(const RPGolVec3& rPos) {
     u32 x = static_cast<s32>(rPos.x - mKcl.areaMin.x);
     if (x & mKcl.maskX) {
@@ -106,6 +124,8 @@ u16* RPGolKCol::FindBlock(const RPGolVec3& rPos) {
                   x >> shift) *
                  4;
 
+    // Go down the octree. At each level the next lower bit of the position
+    // picks one of the eight blocks
     s32 next;
     for (;;) {
         next = *reinterpret_cast<s32*>(pBlock + offset);
@@ -123,6 +143,12 @@ u16* RPGolKCol::FindBlock(const RPGolVec3& rPos) {
     return reinterpret_cast<u16*>(pBlock + (next & 0x7FFFFFFF));
 }
 
+/**
+ * @brief Calls a function for each prism list near a sphere
+ * @details It visits the blocks that touch the cube around the sphere.
+ *
+ * @param pFunc Function that receives the lists
+ */
 void RPGolKCol::VisitSphere(const RPGolVec3& rPos, ListFunc pFunc,
                             f32 radius) {
     int minX = static_cast<int>(rPos.x - radius - mKcl.areaMin.x);
@@ -165,7 +191,8 @@ void RPGolKCol::VisitSphere(const RPGolVec3& rPos, ListFunc pFunc,
     u32 firstZ = static_cast<u32>(minZ) >> shift;
     u32 lastZ = static_cast<u32>(maxZ) >> shift;
 
-    // Position inside the block, in the top bits
+    // Move the position inside the root block to the top, below bit 31.
+    // VisitBox reads one bit of it per level
     u32 fracShift = 31 - shift;
     minX <<= fracShift;
     minY <<= fracShift;
@@ -187,14 +214,31 @@ void RPGolKCol::VisitSphere(const RPGolVec3& rPos, ListFunc pFunc,
     }
 }
 
+/**
+ * @brief Calls a function for the prism lists of a block that touch a box
+ * @details The box is relative to the block, on each axis from the minimum to
+ * the maximum. Bit 30 of a limit tells which half of the block it lies in, and
+ * the lower bits give the place in that half. Bit 31 is left over from the
+ * level above.
+ *
+ * @param pBlock Node of the octree
+ * @param offset Offset of the entry in the node
+ * @param pFunc Function that receives the lists
+ * @param minX Start of the box: 0 for the start of the block, 0xFFFFFFFF if the
+ * box starts behind the block
+ * @param maxX End of the box: 0xFFFFFFFF for the end of the block, 0 if the box
+ * ends before the block
+ */
 void RPGolKCol::VisitBox(u8* pBlock, u32 offset, ListFunc pFunc,
                          u32 minX, u32 minY, u32 minZ, u32 maxX, u32 maxY,
                          u32 maxZ) {
+    // The box covers the whole block
     if ((minX | minY | minZ) == 0 && (maxX & maxY & maxZ) == 0xFFFFFFFF) {
         VisitAll(pBlock, offset, pFunc);
         return;
     }
 
+    // The box misses the block
     if (minX == 0xFFFFFFFF || minY == 0xFFFFFFFF || minZ == 0xFFFFFFFF ||
         maxX == 0 || maxY == 0 || maxZ == 0) {
         return;
@@ -215,7 +259,7 @@ void RPGolKCol::VisitBox(u8* pBlock, u32 offset, ListFunc pFunc,
     maxY <<= 1;
     maxZ <<= 1;
 
-    // Limits of the low and the high half of the block
+    // Limits of the box in the low and in the high half of the block
     u32 lowMinX = minX & 0x80000000 ? 0xFFFFFFFF : minX;
     u32 highMinX = minX & 0x80000000 ? minX : 0;
     u32 lowMinY = minY & 0x80000000 ? 0xFFFFFFFF : minY;
@@ -229,6 +273,7 @@ void RPGolKCol::VisitBox(u8* pBlock, u32 offset, ListFunc pFunc,
     u32 highMaxZ = maxZ & 0x80000000 ? maxZ : 0;
     u32 lowMaxZ = maxZ & 0x80000000 ? 0xFFFFFFFF : maxZ;
 
+    // X is bit 0 of the entry number, Y is bit 1 and Z is bit 2
     VisitBox(pBlock, 0 * 4, pFunc, lowMinX, lowMinY, lowMinZ, lowMaxX, lowMaxY,
              lowMaxZ);
     VisitBox(pBlock, 1 * 4, pFunc, highMinX, lowMinY, lowMinZ, highMaxX,
@@ -247,6 +292,13 @@ void RPGolKCol::VisitBox(u8* pBlock, u32 offset, ListFunc pFunc,
              highMaxY, highMaxZ);
 }
 
+/**
+ * @brief Calls a function for each prism list of a block
+ *
+ * @param pBlock Node of the octree
+ * @param offset Offset of the entry in the node
+ * @param pFunc Function that receives the lists
+ */
 void RPGolKCol::VisitAll(u8* pBlock, u32 offset, ListFunc pFunc) {
     s32 next = *reinterpret_cast<s32*>(pBlock + offset);
     if (next & 0x80000000) {
@@ -261,6 +313,13 @@ void RPGolKCol::VisitAll(u8* pBlock, u32 offset, ListFunc pFunc) {
     }
 }
 
+/**
+ * @brief Goes to the next prism of the walk and gets its attribute
+ * @details It does not test whether the sphere touches the prism.
+ *
+ * @return Attribute, or zero at the end of the list. A prism without an
+ * attribute gives zero too
+ */
 u16 RPGolKCol::NextAttribute() {
     if (mpList == NULL) {
         return 0;
@@ -278,7 +337,9 @@ static inline f32 Sq(f32 x) {
     return x * x;
 }
 
-// Squared length of a sum of two scaled vectors
+/**
+ * @brief Gets the squared length of a sum of two scaled vectors
+ */
 static inline f32 SumLenSq(const RPGolVec3& rA, f32 a, const RPGolVec3& rB,
                            f32 b) {
     RPGolVec3 sum = rA * a + rB * b;
@@ -291,20 +352,49 @@ static inline f32 SumLenSq(const RPGolVec2& rA, f32 a, const RPGolVec2& rB,
     return sum.LenSq();
 }
 
-// Squared distance to the corner between two edges, from the distances to them
-// and the dot product of their normals
-static inline f32 CornerLenSq(const RPGolVec3& rA, const RPGolVec3& rB, f32 c,
-                              f32 distB, f32 distA) {
-    f32 t = (c * distB - distA) / (c * c - 1.0f);
-    return SumLenSq(rA, t, rB, distB - t * c);
+/**
+ * @brief Gets the squared distance of a point to the corner between two edges
+ * @details Measured in the plane of the two normals.
+ *
+ * @param rA Normal of the first edge
+ * @param rB Normal of the second edge
+ * @param dot Dot product of the normals
+ * @param distB Distance to the second edge
+ * @param distA Distance to the first edge
+ */
+static inline f32 CornerLenSq(const RPGolVec3& rA, const RPGolVec3& rB,
+                              f32 dot, f32 distB, f32 distA) {
+    f32 t = (dot * distB - distA) / (dot * dot - 1.0f);
+    return SumLenSq(rA, t, rB, distB - t * dot);
 }
 
-static inline f32 CornerLenSq(const RPGolVec2& rA, const RPGolVec2& rB, f32 c,
-                              f32 distB, f32 distA) {
-    f32 t = (c * distB - distA) / (c * c - 1.0f);
-    return SumLenSq(rA, t, rB, distB - t * c);
+static inline f32 CornerLenSq(const RPGolVec2& rA, const RPGolVec2& rB,
+                              f32 dot, f32 distB, f32 distA) {
+    f32 t = (dot * distB - distA) / (dot * dot - 1.0f);
+    return SumLenSq(rA, t, rB, distB - t * dot);
 }
 
+/**
+ * @brief Goes to the next prism of the list that a sphere touches
+ * @details Where the center of the sphere is beside the triangle, the nearest
+ * edge or corner counts. The normal is still the one of the triangle.
+ *
+ * With collect set, the test is less strict: it accepts a sphere that is deeper
+ * below the triangle, and it does not leave a contact at the side to the prism
+ * next to it. It also skips the prisms that are in the buffer already, and has
+ * no output other than the current prism.
+ *
+ * @param rPos Center of the sphere
+ * @param radius Radius of the sphere
+ * @param collect Whether the test only collects prisms for the buffer
+ * @param attrMask Attributes to test, one bit each
+ * @param[out] pDepth How far the sphere is in the prism, along the normal, or
+ * NULL
+ * @param[out] pNormal Normal of the contact, or NULL
+ * @param[out] pAttr Attribute of the contact, or NULL
+ * @param testCup Whether to test the hole in the green
+ * @return Whether there is such a prism. If not, the walk is over
+ */
 BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
                            u32 attrMask, f32* pDepth, RPGolVec3* pNormal,
                            u16* pAttr, BOOL testCup) {
@@ -333,28 +423,31 @@ BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
         }
 
         RPGolKclPrism* pPrism = &mKcl.pPrisms[*mpList];
-        RPGolVec3 d = rPos - mKcl.pPositions[pPrism->posIndex];
+        RPGolVec3 diff = rPos - mKcl.pPositions[pPrism->posIndex];
 
+        // Distances of the center to the edges, positive outside the triangle
         const RPGolVec3& rEdge0 = pNormals[pPrism->edge0];
-        f32 dist0 = RPGolUtlVec::Dot(d, rEdge0);
+        f32 dist0 = RPGolUtlVec::Dot(diff, rEdge0);
         if (dist0 >= radius) {
             continue;
         }
 
         const RPGolVec3& rEdge1 = pNormals[pPrism->edge1];
-        f32 dist1 = RPGolUtlVec::Dot(d, rEdge1);
+        f32 dist1 = RPGolUtlVec::Dot(diff, rEdge1);
         if (dist1 >= radius) {
             continue;
         }
 
         const RPGolVec3& rEdge2 = pNormals[pPrism->edge2];
-        f32 dist2 = RPGolUtlVec::Dot(d, rEdge2) - pPrism->height;
+        f32 dist2 = RPGolUtlVec::Dot(diff, rEdge2) - pPrism->height;
         if (dist2 >= radius) {
             continue;
         }
 
+        // Height of the center above the plane of the triangle. The sphere must
+        // reach the plane, but not be below the prism
         RPGolVec3 normal = pNormals[pPrism->faceIndex];
-        f32 dist = RPGolUtlVec::Dot(d, normal);
+        f32 dist = RPGolUtlVec::Dot(diff, normal);
         f32 depth = radius - dist;
         if (depth <= 0.0f) {
             continue;
@@ -370,8 +463,10 @@ BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
             continue;
         }
 
-        f32 c;
-        f32 sq;
+        // Look at the edge that the center is the farthest outside of. If the
+        // nearest point of that edge is past its end, the corner counts instead
+        f32 dot;
+        f32 reachSq;
         f32 radiusSq = radius * radius;
 
         if (dist0 > dist1) {
@@ -391,14 +486,14 @@ BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
             goto inside;
         }
         if (dist1 > dist2) {
-            c = RPGolUtlVec::Dot(rEdge0, rEdge1);
-            if (!(c * dist0 > dist1)) {
+            dot = RPGolUtlVec::Dot(rEdge0, rEdge1);
+            if (!(dot * dist0 > dist1)) {
                 goto corner01;
             }
             goto edge0;
         } else {
-            c = RPGolUtlVec::Dot(rEdge0, rEdge2);
-            if (!(c * dist0 > dist2)) {
+            dot = RPGolUtlVec::Dot(rEdge0, rEdge2);
+            if (!(dot * dist0 > dist2)) {
                 goto corner20;
             }
             goto edge0;
@@ -409,14 +504,14 @@ BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
             goto inside;
         }
         if (dist2 > dist0) {
-            c = RPGolUtlVec::Dot(rEdge1, rEdge2);
-            if (!(c * dist1 > dist2)) {
+            dot = RPGolUtlVec::Dot(rEdge1, rEdge2);
+            if (!(dot * dist1 > dist2)) {
                 goto corner12;
             }
             goto edge1;
         } else {
-            c = RPGolUtlVec::Dot(rEdge1, rEdge0);
-            if (!(c * dist1 > dist0)) {
+            dot = RPGolUtlVec::Dot(rEdge1, rEdge0);
+            if (!(dot * dist1 > dist0)) {
                 goto corner01;
             }
             goto edge1;
@@ -427,53 +522,56 @@ BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
             goto inside;
         }
         if (dist0 > dist1) {
-            c = RPGolUtlVec::Dot(rEdge2, rEdge0);
-            if (!(c * dist2 > dist0)) {
+            dot = RPGolUtlVec::Dot(rEdge2, rEdge0);
+            if (!(dot * dist2 > dist0)) {
                 goto corner20;
             }
             goto edge2;
         } else {
-            c = RPGolUtlVec::Dot(rEdge2, rEdge1);
-            if (!(c * dist2 > dist1)) {
+            dot = RPGolUtlVec::Dot(rEdge2, rEdge1);
+            if (!(dot * dist2 > dist1)) {
                 goto corner12;
             }
             goto edge2;
         }
 
+        // An edge: skip it if the center is farther beside the triangle than
+        // above it, unless the test only collects
     edge0:
         if (dist0 > dist && exact) {
             continue;
         }
-        sq = radiusSq - dist0 * dist0;
+        reachSq = radiusSq - dist0 * dist0;
         goto calc;
 
     edge1:
         if (dist1 > dist && exact) {
             continue;
         }
-        sq = radiusSq - dist1 * dist1;
+        reachSq = radiusSq - dist1 * dist1;
         goto calc;
 
     edge2:
         if (dist2 > dist && exact) {
             continue;
         }
-        sq = radiusSq - dist2 * dist2;
+        reachSq = radiusSq - dist2 * dist2;
         goto calc;
 
     {
         f32 lenSq;
 
     corner01:
-        lenSq = CornerLenSq(rEdge0, rEdge1, c, dist1, dist0);
+        // A corner: the same with the distance to the corner
+        lenSq = CornerLenSq(rEdge0, rEdge1, dot, dist1, dist0);
         goto corner;
 
     corner12:
-        lenSq = CornerLenSq(rEdge1, rEdge2, c, dist2, dist1);
+        lenSq = CornerLenSq(rEdge1, rEdge2, dot, dist2, dist1);
         goto corner;
 
     corner20:
-        lenSq = CornerLenSq(rEdge2, rEdge0, c, dist0, dist2);
+        lenSq = CornerLenSq(rEdge2, rEdge0, dot, dist0, dist2);
 
     corner:
         if (lenSq < 0.0f) {
@@ -482,19 +580,22 @@ BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
         if (lenSq > dist * dist && exact) {
             continue;
         }
-        sq = radiusSq - lenSq;
-        if (sq <= 0.0f) {
+        reachSq = radiusSq - lenSq;
+        if (reachSq <= 0.0f) {
             continue;
         }
     }
 
+        // The root of reachSq is how far the sphere reaches down at the edge or
+        // the corner
     calc:
-        if (sq < dist * dist) {
+        if (reachSq < dist * dist) {
             continue;
         }
-        depth = nw4r::math::FSqrt(sq) - dist;
+        depth = nw4r::math::FSqrt(reachSq) - dist;
         goto hit;
 
+        // The center is above or below the triangle
     inside:
         if (testCup && mpCupPrism == pPrism) {
             if (!TestCup(rPos, &depth, &normal, &attr, radius)) {
@@ -522,6 +623,13 @@ BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
     return FALSE;
 }
 
+/**
+ * @brief Makes a hole in the current prism
+ *
+ * @param rPos Center of the opening
+ * @param radius Radius of the hole
+ * @param depth Distance from the opening to the bottom
+ */
 void RPGolKCol::SetCup(const RPGolVec3& rPos, f32 radius, f32 depth) {
     mpCupPrism = &mKcl.pPrisms[*mpList];
     mCupPos = rPos;
@@ -533,6 +641,9 @@ void RPGolKCol::ClearCup() {
     mpCupPrism = NULL;
 }
 
+/**
+ * @brief Moves a point along a vector
+ */
 static inline void Offset(RPGolVec3* pOut, const RPGolVec3& rPos,
                           const RPGolVec3& rVec, f32 scale) {
     *pOut = rPos;
@@ -545,44 +656,66 @@ static inline BOOL IsLonger(const RPGolVec3& rVec, f32 len) {
     return rVec.LenSq() > len * len;
 }
 
+/**
+ * @brief Tests a sphere against the hole in the green
+ * @details The sphere touches the prism with the hole. The result depends on
+ * the point of the rim that is nearest to the center of the sphere:
+ * - On the green: the contact stays, but close to the rim its normal leans
+ *   towards the hole, so that the ball rolls in.
+ * - On the rim: the sphere is pushed away from the point of the rim.
+ * - In the hole: the wall and the bottom push the sphere. The wall is vertical.
+ * - Over the hole, without touching the rim, the wall or the bottom: no
+ *   contact.
+ *
+ * @param rPos Center of the sphere
+ * @param[in,out] pDepth Depth of the contact
+ * @param[in,out] pNormal Normal of the contact, at first the one of the green
+ * @param[in,out] pAttr Attribute of the contact
+ * @param radius Radius of the sphere
+ * @return Whether the sphere touches anything
+ */
 BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
                         u16* pAttr, f32 radius) {
-    RPGolVec3 dir(rPos.x - mCupPos.x, 0.0f, rPos.z - mCupPos.z);
+    // Horizontal direction from the center of the hole to the sphere. It is
+    // turned around below, so that it points away from the wall
+    RPGolVec3 wallNormal(rPos.x - mCupPos.x, 0.0f, rPos.z - mCupPos.z);
 
     RPGolVec3 edge;
-    RPGolVec3 d;
+    RPGolVec3 diff;
     RPGolVec2 edgeXZ;
     f32 distFace;
     f32 distSide;
-    f32 c;
+    f32 dot;
     f32 bottom;
 
-    if (RPGolUtlVec::Normalize(dir, &dir) != 0.0f) {
-        // Edge of the hole
-        Offset(&edge, mCupPos, dir, mCupRadius);
+    if (RPGolUtlVec::Normalize(wallNormal, &wallNormal) != 0.0f) {
+        // Nearest point of the rim, on the plane of the green
+        Offset(&edge, mCupPos, wallNormal, mCupRadius);
 
         RPGolMath::GetXZ(&edgeXZ, edge);
         edge = GetPlanePos(edgeXZ, mCupPos, *pNormal);
 
-        dir.x = -dir.x;
-        dir.y = -dir.y;
-        dir.z = -dir.z;
-        d = rPos;
-        d -= edge;
+        wallNormal.x = -wallNormal.x;
+        wallNormal.y = -wallNormal.y;
+        wallNormal.z = -wallNormal.z;
+        diff = rPos;
+        diff -= edge;
 
-        distFace = RPGolUtlVec::Dot(d, *pNormal);
+        // Distances to the green and to the wall. The second is positive when
+        // the center of the sphere is in or over the hole
+        distFace = RPGolUtlVec::Dot(diff, *pNormal);
         if (distFace >= radius) {
             return FALSE;
         }
 
-        distSide = RPGolUtlVec::Dot(d, dir);
+        distSide = RPGolUtlVec::Dot(diff, wallNormal);
         if (!(distSide >= radius)) {
             if (distFace > distSide) {
                 if (distFace <= 0.0f) {
                     goto inside;
                 }
-                c = RPGolUtlVec::Dot(*pNormal, dir);
-                if (!(c * distFace > distSide)) {
+                dot = RPGolUtlVec::Dot(*pNormal, wallNormal);
+                if (!(dot * distFace > distSide)) {
                     goto corner;
                 }
                 goto inside;
@@ -590,19 +723,20 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
                 if (distSide <= 0.0f) {
                     goto inside;
                 }
-                c = RPGolUtlVec::Dot(dir, *pNormal);
-                if (c * distSide > distFace) {
+                dot = RPGolUtlVec::Dot(wallNormal, *pNormal);
+                if (dot * distSide > distFace) {
                     goto side;
                 }
             }
 
         corner:
-            if (IsLonger(d, radius)) {
+            if (IsLonger(diff, radius)) {
                 return FALSE;
             }
 
-            *pAttr = 10;
-            *pDepth = radius - RPGolUtlVec::Normalize(d, pNormal);
+            *pAttr = RPGolKColManager::EAttribute_CupSide;
+            *pDepth = radius - RPGolUtlVec::Normalize(diff, pNormal);
+            // The center is right on the rim, so there is no direction
             if (*pDepth == radius) {
                 pNormal->x = 0.0f;
                 pNormal->y = 1.0f;
@@ -612,11 +746,12 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
             return TRUE;
 
         side:
+            // How far the sphere is in the bottom
             bottom = radius + (mCupPos.y - rPos.y - mCupDepth);
             if (bottom >= 0.0f) {
-                RPGolVec3 push = dir * (radius - distSide);
+                RPGolVec3 push = wallNormal * (radius - distSide);
                 push.y += bottom;
-                *pAttr = 11;
+                *pAttr = RPGolKColManager::EAttribute_Cup;
                 *pDepth = RPGolUtlVec::Normalize(push, pNormal);
                 if (0.0f == *pDepth) {
                     pNormal->x = 0.0f;
@@ -624,8 +759,8 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
                     pNormal->z = 0.0f;
                 }
             } else {
-                *pNormal = dir;
-                *pAttr = 10;
+                *pNormal = wallNormal;
+                *pAttr = RPGolKColManager::EAttribute_CupSide;
                 *pDepth = radius - distSide;
             }
 
@@ -638,7 +773,7 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
         pNormal->x = 0.0f;
         pNormal->y = 1.0f;
         pNormal->z = 0.0f;
-        *pAttr = 11;
+        *pAttr = RPGolKColManager::EAttribute_Cup;
         *pDepth = bottom;
         return TRUE;
     }
@@ -646,26 +781,42 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
     return FALSE;
 
 inside:
+    // Lean the normal towards the hole. The curve is steep: only a sphere very
+    // close to the rim gets a rate above 0.1
     f32 rate = fn_8029683C(
         RPGolUtlInline::MapBias(0.01f, 0.0f, 0.5f, -radius, 0.0f, distSide),
         0.0f, 0.5f);
     if (rate > 0.1f) {
-        *pAttr = 10;
+        *pAttr = RPGolKColManager::EAttribute_CupSide;
     }
 
-    pNormal->x += dir.x * rate;
-    pNormal->y += dir.y * rate;
-    pNormal->z += dir.z * rate;
+    pNormal->x += wallNormal.x * rate;
+    pNormal->y += wallNormal.y * rate;
+    pNormal->z += wallNormal.z * rate;
     RPGolUtlVec::Normalize(*pNormal, pNormal);
     return TRUE;
 }
 
+/**
+ * @brief Starts a walk over the prisms of the block that holds a point
+ *
+ * @param rPos Center of the sphere for Next
+ * @param radius Radius of the sphere for Next
+ */
 void RPGolKCol::StartBlock(const RPGolVec3& rPos, f32 radius) {
     mpList = FindBlock(rPos);
     mPos = rPos;
     mRadius = radius;
 }
 
+/**
+ * @brief Collects the prisms that touch a sphere
+ * @details Start has to follow, to walk over them.
+ *
+ * @param rPos Center of the sphere
+ * @param attrMask Attributes to collect, one bit each
+ * @param radius Radius of the sphere
+ */
 void RPGolKCol::CollectSphere(const RPGolVec3& rPos, u32 attrMask,
                               BOOL /* unused */, f32 radius) {
     mListType = EListType_Sphere;
@@ -674,6 +825,7 @@ void RPGolKCol::CollectSphere(const RPGolVec3& rPos, u32 attrMask,
     mSearchRadius = radius;
     mSearchMask = attrMask;
 
+    // The list of one block is enough for a small sphere
     if (radius > mKcl.sphereRadius) {
         VisitSphere(rPos, &RPGolKCol::CollectList, radius);
     } else {
@@ -683,18 +835,39 @@ void RPGolKCol::CollectSphere(const RPGolVec3& rPos, u32 attrMask,
     *mpBufferEnd = 0;
 }
 
+/**
+ * @brief Starts a walk over the collected prisms
+ *
+ * @param rPos Center of the sphere for Next
+ * @param radius Radius of the sphere for Next
+ */
 void RPGolKCol::Start(const RPGolVec3& rPos, f32 radius) {
     mPos = rPos;
     mRadius = radius;
     mpList = mpBufferList;
 }
 
+/**
+ * @brief Goes to the next prism of the walk that the sphere touches
+ *
+ * @param[out] pDepth How far the sphere is in the prism, or NULL
+ * @param[out] pNormal Normal of the contact, or NULL
+ * @param[out] pAttr Attribute of the contact, or NULL
+ * @param testCup Whether to test the hole in the green
+ * @return Whether there is such a prism. If not, the walk is over
+ */
 BOOL RPGolKCol::Next(f32* pDepth, RPGolVec3* pNormal, u16* pAttr,
                      BOOL testCup) {
     return TestSphere(mPos, mRadius, FALSE, 0xFFFFFFFF, pDepth, pNormal, pAttr,
                       testCup);
 }
 
+/**
+ * @brief Puts the prisms of a list that touch the search sphere in the buffer
+ * @details When the buffer is full, further prisms are lost.
+ *
+ * @param pList Prism list, or NULL
+ */
 void RPGolKCol::CollectList(u16* pList) {
     mpList = pList;
 
@@ -708,6 +881,15 @@ void RPGolKCol::CollectList(u16* pList) {
     }
 }
 
+/**
+ * @brief Finds the prism of the walk that the sphere touches the deepest
+ * @details It ignores the hole in the green, and ends the walk.
+ *
+ * @param[out] pDepth How far the sphere is in the prism, or NULL
+ * @param[out] pNormal Normal of the prism, or NULL
+ * @param[out] pAttr Attribute of the prism, or NULL
+ * @return Whether the sphere touches a prism
+ */
 BOOL RPGolKCol::FindDeepest(f32* pDepth, RPGolVec3* pNormal, u16* pAttr) {
     f32 depth;
     RPGolVec3 normal;
@@ -740,6 +922,28 @@ BOOL RPGolKCol::FindDeepest(f32* pDepth, RPGolVec3* pNormal, u16* pAttr) {
     return FALSE;
 }
 
+/**
+ * @brief Finds the place on the ground at a distance from a point
+ * @details It turns a sphere around the point, in a vertical plane and from the
+ * top down, until the sphere touches the ground. The first pass uses a larger
+ * sphere and larger steps, the second pass starts where the first one found
+ * something. If the deepest contact is an exactly vertical wall, the sphere
+ * does not count as on the ground.
+ *
+ * @param rPos Center of the turn
+ * @param rDir Direction from the center to the place, seen from above
+ * @param dist Distance from the center, at least 0.01
+ * @param maxAngle First angle (radians, positive is up)
+ * @param minAngle Last angle
+ * @param radius Radius of the sphere
+ * @param attrMask Attributes that count as ground, one bit each
+ * @param[out] pPos Center of the sphere at the end, or NULL. Without ground it
+ * is the place at the last angle
+ * @param[out] pNormal Normal of the ground, or NULL
+ * @param[out] pAttr Attribute of the ground, or NULL
+ * @param[out] pAngle Angle of the place, or NULL
+ * @return Whether there is ground. If not, only pPos is set
+ */
 BOOL RPGolKCol::FindSlope(const RPGolVec3& rPos, const RPGolVec2& rDir,
                           f32 dist, f32 maxAngle, f32 minAngle, f32 radius,
                           u32 attrMask, RPGolVec3* pPos, RPGolVec3* pNormal,
@@ -756,7 +960,7 @@ BOOL RPGolKCol::FindSlope(const RPGolVec3& rPos, const RPGolVec2& rDir,
 
     dist = dist < minDist ? minDist : dist;
 
-    // Turn in large steps first
+    // First pass, with a larger sphere of at most 2 units
     f32 bigRadius = dist + radius;
     bigRadius = 2.0f > bigRadius ? bigRadius : 2.0f;
     f32 step = 2.0f * (bigRadius - radius) / dist;
@@ -774,6 +978,7 @@ BOOL RPGolKCol::FindSlope(const RPGolVec3& rPos, const RPGolVec2& rDir,
         }
 
         if (FindDeepest(&depth, &normal, &attr) && normal.y != 0.0f) {
+            // Turn back by the depth, but at most one step
             f32 back = depth / dist;
             step = back > step ? step : back;
             maxAngle += step;
@@ -783,6 +988,7 @@ BOOL RPGolKCol::FindSlope(const RPGolVec3& rPos, const RPGolVec2& rDir,
         maxAngle -= step;
     }
 
+    // Second pass, with the real sphere
     if (maxAngle >= minAngle) {
         step = radius / dist;
         step = step > maxStep ? maxStep : step;
@@ -829,6 +1035,13 @@ BOOL RPGolKCol::FindSlope(const RPGolVec3& rPos, const RPGolVec2& rDir,
     return FALSE;
 }
 
+/**
+ * @brief Collects the prisms above and below a point, and starts a walk
+ * @details This is for prisms that face up, see MakeOutline.
+ *
+ * @param rPos Point, seen from above
+ * @param radius Largest distance of the point from the outline of a prism
+ */
 void RPGolKCol::StartColumn(const RPGolVec2& rPos, f32 radius) {
     mListType = EListType_Column;
     mpBufferEnd = mBuffer;
@@ -842,6 +1055,9 @@ void RPGolKCol::StartColumn(const RPGolVec2& rPos, f32 radius) {
     mpList = mpBufferList;
 }
 
+/**
+ * @brief Collects the prisms of the root blocks above and below a point
+ */
 void RPGolKCol::VisitColumn(const RPGolVec2& rPos) {
     u32 x = static_cast<s32>(rPos.x - mKcl.areaMin.x);
     if (x & mKcl.maskX) {
@@ -866,13 +1082,19 @@ void RPGolKCol::VisitColumn(const RPGolVec2& rPos) {
     }
 }
 
-// The function inlines itself four levels deep, so every local here exists 31
-// times. The copy of `shift` must be a local declared before `next`: MWCC then
-// numbers it below `next` in every inlined copy, and that decides the saved
-// registers of one copy at the fourth level (found with tools/mwcc_trace.py).
-// Decrementing the parameter itself, or declaring the copy after `next`, gives
-// 40 lines that differ.
+/**
+ * @brief Collects the prisms of a block above and below a point
+ *
+ * @param pBlock Node of the octree
+ * @param offset Offset of the entry in the node
+ * @param shift Log2 of the size of the block
+ * @param x X position in the collision area
+ * @param z Z position in the collision area
+ */
 void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
+    // MATCH: The copy of `shift` has to be a local that is declared before
+    // `next`. Otherwise the saved registers change in one of the inlined copies
+    // of this function.
     u32 childShift = shift;
     u32 next =
         *reinterpret_cast<s32*>(reinterpret_cast<u32>(pBlock) + offset);
@@ -884,11 +1106,17 @@ void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
 
     pBlock += next;
     childShift--;
+    // The lower and the upper block at this place
     next = (((z >> childShift) & 1) << 2 | ((x >> childShift) & 1)) * 4;
     VisitColumn(pBlock, next, childShift, x, z);
     VisitColumn(pBlock, next + 2 * 4, childShift, x, z);
 }
 
+/**
+ * @brief Puts the prisms of a list above and below a point in the buffer
+ * @details The same test as in TestSphere, but on the XZ plane. When the buffer
+ * is full, further prisms are lost.
+ */
 void RPGolKCol::CollectColumnList(u16* pList) {
     f32 radius = mSearchRadius;
     f32 radiusSq = Sq(radius);
@@ -904,23 +1132,26 @@ void RPGolKCol::CollectColumnList(u16* pList) {
         edge1 = pOutline->edge1;
         edge2 = pOutline->edge2;
 
-        RPGolVec2 d;
-        RPGolMath::SubXZ(&d, mKcl.pPositions[pPrism->posIndex], rPos);
+        RPGolVec2 diff;
+        RPGolMath::SubXZ(&diff, mKcl.pPositions[pPrism->posIndex], rPos);
 
-        f32 dist0 = d.Dot(edge0);
+        // Distances of the point to the edges, positive outside the outline
+        f32 dist0 = diff.Dot(edge0);
         if (dist0 >= radius) {
             continue;
         }
-        f32 dist1 = d.Dot(edge1);
+        f32 dist1 = diff.Dot(edge1);
         if (dist1 >= radius) {
             continue;
         }
-        f32 dist2 = d.Dot(edge2) - pOutline->height;
+        f32 dist2 = diff.Dot(edge2) - pOutline->height;
         if (dist2 >= radius) {
             continue;
         }
 
-        f32 c;
+        // Look at the edge that the point is the farthest outside of. The
+        // distance to it is short enough, only a corner needs one more test
+        f32 dot;
 
         if (dist0 > dist1) {
             if (!(dist0 > dist2)) {
@@ -939,14 +1170,14 @@ void RPGolKCol::CollectColumnList(u16* pList) {
             goto add;
         }
         if (dist1 > dist2) {
-            c = edge0.Dot(edge1);
-            if (!(c * dist0 > dist1)) {
+            dot = edge0.Dot(edge1);
+            if (!(dot * dist0 > dist1)) {
                 goto corner01;
             }
             goto add;
         } else {
-            c = edge0.Dot(edge2);
-            if (!(c * dist0 > dist2)) {
+            dot = edge0.Dot(edge2);
+            if (!(dot * dist0 > dist2)) {
                 goto corner20;
             }
             goto add;
@@ -957,14 +1188,14 @@ void RPGolKCol::CollectColumnList(u16* pList) {
             goto add;
         }
         if (dist2 > dist0) {
-            c = edge1.Dot(edge2);
-            if (!(c * dist1 > dist2)) {
+            dot = edge1.Dot(edge2);
+            if (!(dot * dist1 > dist2)) {
                 goto corner12;
             }
             goto add;
         } else {
-            c = edge1.Dot(edge0);
-            if (!(c * dist1 > dist0)) {
+            dot = edge1.Dot(edge0);
+            if (!(dot * dist1 > dist0)) {
                 goto corner01;
             }
             goto add;
@@ -975,14 +1206,14 @@ void RPGolKCol::CollectColumnList(u16* pList) {
             goto add;
         }
         if (dist0 > dist1) {
-            c = edge2.Dot(edge0);
-            if (!(c * dist2 > dist0)) {
+            dot = edge2.Dot(edge0);
+            if (!(dot * dist2 > dist0)) {
                 goto corner20;
             }
             goto add;
         } else {
-            c = edge2.Dot(edge1);
-            if (!(c * dist2 > dist1)) {
+            dot = edge2.Dot(edge1);
+            if (!(dot * dist2 > dist1)) {
                 goto corner12;
             }
             goto add;
@@ -992,25 +1223,26 @@ void RPGolKCol::CollectColumnList(u16* pList) {
         f32 lenSq;
 
     corner01:
-        if (radiusSq <= d.LenSq()) {
+        if (radiusSq <= diff.LenSq()) {
             continue;
         }
         goto add;
 
     corner12:
-        lenSq = CornerLenSq(edge1, edge2, c, dist2, dist1);
+        lenSq = CornerLenSq(edge1, edge2, dot, dist2, dist1);
         if (radiusSq <= lenSq) {
             continue;
         }
         goto add;
 
     corner20:
-        lenSq = CornerLenSq(edge2, edge0, c, dist0, dist2);
+        lenSq = CornerLenSq(edge2, edge0, dot, dist0, dist2);
         if (radiusSq <= lenSq) {
             continue;
         }
     }
 
+        // The prism can be in the lists of several blocks. Add it only once
     add:
         u16* pIt = mpBufferEnd;
         while (--pIt >= mBuffer) {
@@ -1030,10 +1262,24 @@ void RPGolKCol::CollectColumnList(u16* pList) {
     }
 }
 
+/**
+ * @brief Goes to the next prism of the walk
+ *
+ * @return Whether there is one
+ */
 BOOL RPGolKCol::NextColumn() {
     return *++mpList != 0;
 }
 
+/**
+ * @brief Gets the end of an edge that starts at the corner of a prism
+ *
+ * @param rVertex Corner of the prism
+ * @param rFace Normal of the prism
+ * @param rEdge2 Normal of edge 2
+ * @param rEdge Normal of the edge (0 or 1)
+ * @param height Distance from the corner to edge 2
+ */
 RPGolVec3 RPGolKCol::GetCorner(const RPGolVec3& rVertex, const RPGolVec3& rFace,
                                const RPGolVec3& rEdge2, const RPGolVec3& rEdge,
                                f32 height) {
@@ -1044,8 +1290,11 @@ RPGolVec3 RPGolKCol::GetCorner(const RPGolVec3& rVertex, const RPGolVec3& rFace,
     return corner;
 }
 
-// NOTE: This most likely drew the current prism in the debug build
-void RPGolKCol::fn_802A4194() {
+/**
+ * @brief Calculates the corners of the current prism, but does not use them
+ * @details It most likely drew the prism in a debug build.
+ */
+void RPGolKCol::CalcCorners() {
     RPGolKclPrism* pPrism = &mKcl.pPrisms[*mpList];
     const RPGolVec3& rFace = mKcl.pNormals[pPrism->faceIndex];
     const RPGolVec3& rEdge0 = mKcl.pNormals[pPrism->edge0];
@@ -1053,10 +1302,15 @@ void RPGolKCol::fn_802A4194() {
     const RPGolVec3& rEdge2 = mKcl.pNormals[pPrism->edge2];
     const RPGolVec3& rVertex = mKcl.pPositions[pPrism->posIndex];
 
-    RPGolVec3 a = GetCorner(rVertex, rFace, rEdge2, rEdge0, pPrism->height);
-    RPGolVec3 b = GetCorner(rVertex, rFace, rEdge2, rEdge1, pPrism->height);
+    RPGolVec3 end0 = GetCorner(rVertex, rFace, rEdge2, rEdge0, pPrism->height);
+    RPGolVec3 end1 = GetCorner(rVertex, rFace, rEdge2, rEdge1, pPrism->height);
 }
 
+/**
+ * @brief Tests whether the point of the column is inside the current prism
+ *
+ * @param margin Distance that the point must have from each edge
+ */
 BOOL RPGolKCol::IsInside(f32 margin) {
     RPGolKclPrism* pPrism = &mKcl.pPrisms[*mpList];
     const RPGolKclOutline* pOutline = &mpOutlines[*mpList];
@@ -1067,28 +1321,39 @@ BOOL RPGolKCol::IsInside(f32 margin) {
     edge1 = pOutline->edge1;
     edge2 = pOutline->edge2;
 
-    RPGolVec2 d;
-    RPGolMath::SubXZ(&d, mKcl.pPositions[pPrism->posIndex], mColumnPos);
+    RPGolVec2 diff;
+    RPGolMath::SubXZ(&diff, mKcl.pPositions[pPrism->posIndex], mColumnPos);
 
-    if (d.Dot(edge0) >= -margin) {
+    if (diff.Dot(edge0) >= -margin) {
         return FALSE;
     }
-    if (d.Dot(edge1) >= -margin) {
+    if (diff.Dot(edge1) >= -margin) {
         return FALSE;
     }
-    if (d.Dot(edge2) - pOutline->height >= -margin) {
+    if (diff.Dot(edge2) - pOutline->height >= -margin) {
         return FALSE;
     }
 
     return TRUE;
 }
 
+/**
+ * @brief Gets the point of the column on the plane of the current prism
+ */
 RPGolVec3 RPGolKCol::GetGroundPos() {
     RPGolKclPrism* pPrism = &mKcl.pPrisms[*mpList];
     return GetPlanePos(mColumnPos, mKcl.pPositions[pPrism->posIndex],
                        mKcl.pNormals[pPrism->faceIndex]);
 }
 
+/**
+ * @brief Gets the point of a plane above or below a point
+ *
+ * @param rPos Point, seen from above
+ * @param rVertex Any point of the plane. Its height is the result when the
+ * plane is vertical
+ * @param rNormal Normal of the plane
+ */
 RPGolVec3 RPGolKCol::GetPlanePos(const RPGolVec2& rPos,
                                  const RPGolVec3& rVertex,
                                  const RPGolVec3& rNormal) {
@@ -1096,7 +1361,8 @@ RPGolVec3 RPGolKCol::GetPlanePos(const RPGolVec2& rPos,
         return RPGolVec3(rPos.x, rVertex.y, rPos.y);
     }
 
-    f32 dx = rPos.x - rVertex.x; f32 dz = rPos.y - rVertex.z;
+    f32 dx = rPos.x - rVertex.x;
+    f32 dz = rPos.y - rVertex.z;
     return RPGolVec3(rPos.x,
                      rVertex.y + -(rNormal.x * dx + rNormal.z * dz) / rNormal.y,
                      rPos.y);
@@ -1110,6 +1376,11 @@ u16 RPGolKCol::GetAttribute() {
     return mKcl.pPrisms[*mpList].attribute;
 }
 
+/**
+ * @brief Raises a maximum
+ *
+ * @return Whether the new value is higher
+ */
 static inline BOOL UpdateMax(f32* pMax, f32 x) {
     if (x > *pMax) {
         *pMax = x;
@@ -1119,6 +1390,17 @@ static inline BOOL UpdateMax(f32* pMax, f32 x) {
     return FALSE;
 }
 
+/**
+ * @brief Finds the highest ground at a point
+ *
+ * @param rPos Point, seen from above
+ * @param[out] pPos Point on the ground, or NULL
+ * @param[out] pNormal Normal of the ground, or NULL
+ * @param[out] pAttr Attribute of the ground, or NULL
+ * @param[out] pAttrMask Attributes of all prisms above and below the point, one
+ * bit each, or NULL
+ * @return Whether there is ground. If not, only pAttrMask is set
+ */
 BOOL RPGolKCol::FindGround(const RPGolVec2& rPos, RPGolVec3* pPos,
                            RPGolVec3* pNormal, u16* pAttr, u32* pAttrMask) {
     StartColumn(rPos, RPGolGlobal::KCOL_DISTANCE);
