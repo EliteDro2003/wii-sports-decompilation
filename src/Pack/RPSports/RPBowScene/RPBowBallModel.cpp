@@ -48,6 +48,16 @@ void RPBowBallModel::Reset() {
  * Updates the main model's transform and color, renders a mirrored version used
  * for reflections, and optionally submits the model to the shadow texture renderer.
  */
+// NOTE: 4 lines differ: the original sets up r4 (&src) before r3 (the matrix)
+// ahead of PSMTXMultVec, ours r3 first. With `#pragma scheduling off` every form
+// below gives addi r3, r4, r5 next to the call, so the order of the source does
+// not reach it. Tried (2026-12-23, about 40 forms): PSMTXMultVec called directly
+// with each mix of conversion operators, casts and `.m`; inline wrappers with
+// pointer, reference, by-value and returned vectors, also with a temporary
+// VEC3(0, 0, 0); src as const, static, assigned, filled through a pointer, a
+// reference or an inline setter; a pointer or reference local for each argument;
+// declaration orders. `compiler_sweep.py --flags` shows no lead (the other
+// compilers do not read our precompiled header, so they are untested).
 void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     if (mtx._23 > 49.0f) {
         return;
