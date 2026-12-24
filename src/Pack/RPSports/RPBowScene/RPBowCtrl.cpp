@@ -173,8 +173,8 @@ struct RPBowAimWork {
 
 /**
  * @brief The aim and the throw of the current player
- * @details RPBowScene owns the only one, as RPBowSoundManager. The sequences
- * see it as RPBowSequenceAim and update it while a player aims and throws.
+ * @details RPBowScene owns the only one, as RPBowAim. The sequences see it as
+ * RPBowSequenceAim and update it while a player aims and throws.
  */
 struct RPBowAimState {
     u8 _00[0x4];

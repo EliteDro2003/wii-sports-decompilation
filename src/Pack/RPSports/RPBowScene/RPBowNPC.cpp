@@ -14,7 +14,7 @@
 extern "C" int rand();
 
 // Extern symbols
-extern u8 lbl_804BF998;
+extern u8 gBowIsAllSplit;
 
 // Extern functions:
 void fn_80334270(RPBowNPCPlayer* pContext);
@@ -177,7 +177,7 @@ static inline void SetNpcState(RPBowNPCPlayer* pNpc, NpcStates state) {
 
 // Tells whether the head pin is down and the standing pins have a gap
 static inline BOOL IsSplit(const PinStatus& rPins) {
-    if (lbl_804BF998) {
+    if (gBowIsAllSplit) {
         return TRUE;
     }
 

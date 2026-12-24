@@ -3,18 +3,23 @@
 
 /**
  * @brief Interface of the score states
+ * @details RPBowScene owns one state for each kind of game. The game flows fill
+ * them in. RPBowGameModeState.h declares the same interface as IRPBowModeScore.
  */
 class IRPBowScore {
 public:
-    virtual int VF_0x8() = 0;  // at 0x8
-    virtual int VF_0xC() = 0;  // at 0xC
-    virtual BOOL VF_0x10() {   // at 0x10
+    virtual int GetPlayerNum() = 0;     // at 0x8
+    virtual int GetCurrentPlayer() = 0; // at 0xC
+    //! @brief Tells whether the last throw was a strike
+    virtual BOOL IsStrike() { // at 0x10
         return 0;
     }
-    virtual BOOL VF_0x14() {   // at 0x14
+    //! @brief Tells whether the last throw was a spare
+    virtual BOOL IsSpare() { // at 0x14
         return 0;
     }
-    virtual int VF_0x18() {    // at 0x18
+    //! @brief Gets how many pins the last throw knocked down
+    virtual int GetDownNum() { // at 0x18
         return 0;
     }
 };
@@ -38,70 +43,73 @@ struct RPBowScoreFrame {
  */
 class RPBowGameScore : public IRPBowScore, public IRPSysHostIOSocket {
 public:
-    virtual int VF_0x8() { // at 0x8
+    virtual int GetPlayerNum() { // at 0x8
         return playerNum;
     }
-    virtual int VF_0xC() { // at 0xC
+    virtual int GetCurrentPlayer() { // at 0xC
         return player;
     }
-    virtual BOOL VF_0x10() { // at 0x10
+    virtual BOOL IsStrike() { // at 0x10
         return isStrike;
     }
-    virtual BOOL VF_0x14() { // at 0x14
+    virtual BOOL IsSpare() { // at 0x14
         return isSpare;
     }
-    virtual int VF_0x18() { // at 0x18
+    virtual int GetDownNum() { // at 0x18
         return downNum;
     }
 
     int frame;                     // at 0x8
     int throwNum;                  // at 0xC
     int player;                    // at 0x10
-    int field_0x14;                // at 0x14
+    int field_0x14;                // at 0x14, unknown
     int lastFrame;                 // at 0x18
     u8 isStrike;                   // at 0x1C
     u8 isSpare;                    // at 0x1D
     int downNum;                   // at 0x20
-    u8 isAllStrike;                // at 0x24
+    u8 isAllStrike;                // at 0x24, debug setting
     u8 isPerfect;                  // at 0x25
-    int field_0x28;                // at 0x28
-    int field_0x2C;                // at 0x2C
-    int strikeNum;                 // at 0x30
+    const u8* pIsRightHand;        // at 0x28, one per player
+    bool isNewBest[4];             // at 0x2C
+    int strikeNum;                 // at 0x30, strikes in a row
     int playerNum;                 // at 0x34
     PinStatus pins;                // at 0x38
     PinStatus lastPins;            // at 0x4C
-    f32 skillParams[5];            // at 0x60
+    f32 skillParams[5];            // at 0x60, see RPBowScoreCalc.cpp
     RPBowScoreFrame frames[4][11]; // at 0x74
     // total size: 0xD84
 };
 
-// The aim of the current player (scene offset 0xA0, 0x538 bytes; set up by
-// RPBowCtrlInit). The name is a guess.
-class RPBowSoundManager : public IRPSysHostIOSocket {
+/**
+ * @brief The aim and the throw of the current player
+ * @details RPBowCtrl.cpp has the real layout, as RPBowAimState. The size counts
+ * here, because the scene creates the object.
+ */
+class RPBowAim : public IRPSysHostIOSocket {
 public:
     u8 _004[0x495];
-    bool isCurveByPad; // at 0x499
+    bool isCurveByPad; // at 0x499, debug setting
     u8 _49A[0x9E];
 };
 
 #include <Pack/RPSports/RPBowScene/RPBowSequenceChallenge.h>
 
 /**
- * @brief The Spin Control game flow, with the gates (its own vtable has the
- * same functions as RPBowSequenceChallenge)
+ * @brief The Spin Control game flow
+ * @details The same as RPBowSequenceChallenge, but with its own vtable
  */
 class RPBowSequenceGateChallenge : public RPBowSequenceChallenge {};
 
 #include <Pack/RPSports/RPBowScene/RPBowLaneManager.h>
 #include <Pack/RPSports/RPBowScene/RPBowNPCManager.h>
 
-// The throws of one player. The pins grow by one row per throw.
+// The throws of one game. The pins grow by one row per throw.
 struct RPBowStageFrame {
     int throwNum;         // at 0x0
     PinStatus throws[10]; // at 0x4
-    int total;            // at 0xCC
+    int total;            // at 0xCC, pins, doubled for a strike
     int stage;            // at 0xD0
-    u8 strikes[0xC];      // at 0xD4
+    u8 strikes[0xC];      // at 0xD4, whether each throw was a strike
 };
 
 /**
@@ -109,56 +117,56 @@ struct RPBowStageFrame {
  */
 class RPBowStageScore : public IRPBowScore {
 public:
-    virtual int VF_0x8() { // at 0x8
-        return field_0x4;
+    virtual int GetPlayerNum() { // at 0x8
+        return playerNum;
     }
-    virtual int VF_0xC() { // at 0xC
+    virtual int GetCurrentPlayer() { // at 0xC
         return player;
     }
-    virtual BOOL VF_0x10() { // at 0x10
+    virtual BOOL IsStrike() { // at 0x10
         return isStrike;
     }
-    virtual BOOL VF_0x14() { // at 0x14
-        return field_0x3D1;
+    virtual BOOL IsSpare() { // at 0x14
+        return isSpare;
     }
-    virtual int VF_0x18() { // at 0x18
+    virtual int GetDownNum() { // at 0x18
         return downNum;
     }
 
-    int field_0x4;             // at 0x4
-    int frame;                 // at 0x8
+    int playerNum;             // at 0x4, always set to 4
+    int frame;                 // at 0x8, index in frames
     RPBowStageFrame frames[4]; // at 0xC
     PinStatus pins;            // at 0x38C
     PinStatus lastPins;        // at 0x3A0
     PinStatus prevPins;        // at 0x3B4
     bool isGameOver;           // at 0x3C8
     bool isNextStage;          // at 0x3C9
-    u8 isAllStrike;            // at 0x3CA
-    int fixedStage;            // at 0x3CC
+    u8 isAllStrike;            // at 0x3CA, debug setting
+    int fixedStage;            // at 0x3CC, debug setting, or -1
     u8 isStrike;               // at 0x3D0
-    u8 field_0x3D1;            // at 0x3D1
+    u8 isSpare;                // at 0x3D1, always cleared
     int downNum;               // at 0x3D4
     int player;                // at 0x3D8
-    int direction;             // at 0x3DC
-    f32 field_0x3E0;           // at 0x3E0
+    int direction;             // at 0x3DC, kind of ball
+    f32 fitness;               // at 0x3E0, score of the fitness test
 };
 
 /**
  * @brief Base of the score state of Spin Control and Picking Up Spares
- * @details RPBowSequenceChallenge.cpp reads it as RPBowLaneStatusView. The
- * scene sets the vtable after the pins, which suggests this base class.
+ * @details RPBowSequenceChallenge.cpp has the whole layout, as
+ * RPBowLaneStatusView. MATCH: the pins must be in a base class.
  */
 class RPBowChallengeScoreBase : public IRPBowScore {
 public:
-    int kind;       // at 0x4
-    int index;      // at 0x8
-    u8 _0C[0xB0];   // at 0xC
-    PinStatus pins; // at 0xBC
-    int current;    // at 0xD0
-    bool flagD4;    // at 0xD4
-    int playerNo;   // at 0xD8
-    f32 field_0xDC; // at 0xDC
-    int direction;  // at 0xE0
+    int playerNum;      // at 0x4, always set to 4
+    int index;          // at 0x8, of the record of the current game
+    u8 _0C[0xB0];       // at 0xC
+    PinStatus pins;     // at 0xBC
+    int stage;          // at 0xD0
+    bool isSpinControl; // at 0xD4
+    int playerNo;       // at 0xD8
+    f32 fitness;        // at 0xDC, score of the fitness test
+    int direction;      // at 0xE0, kind of ball
 };
 
 /**
@@ -166,12 +174,13 @@ public:
  */
 class RPBowChallengeScore : public RPBowChallengeScoreBase {
 public:
-    virtual int VF_0x8() { // at 0x8
-        return kind;
+    virtual int GetPlayerNum() { // at 0x8
+        return playerNum;
     }
-    virtual int VF_0xC() { // at 0xC
+    virtual int GetCurrentPlayer() { // at 0xC
         return playerNo;
     }
+    //! @brief Returns its argument. The purpose is unknown
     virtual int VF_0x1C(int arg) { // at 0x1C
         return arg;
     }
@@ -201,22 +210,21 @@ public:
 #include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 #include <cstdio>
 
-// The bowling scene's sound effect setter
+/**
+ * @brief The 3D sound range and the audio effects of the bowling alley
+ */
 class RPBowFxSetter : public RPSportsFxSetter {
 public:
     virtual ~RPBowFxSetter() {}
-    virtual void Apply(int arg);
+    virtual void Apply(int type);
 };
 
-// NOTE: No official symbols exist for this unit. It holds the bowling
-// scene and many small virtual getters of its helper classes. Names are
-// guesses.
+// NOTE: No official symbols exist for this unit. Names are guesses.
 
 /**
  * @brief Host I/O of the Excel data (unit RPUtlExcelDataHostIO)
- * @details TODO: RPUtlLytAnmSocket.h merges this 4-byte class with the layout
- * animation of RPUtlLayoutSimpleAnm. The scene allocates 4 bytes, so this unit
- * has its own declaration until the two are split.
+ * @details TODO: split RPUtlLytAnmSocket.h. It merges this class of 4 bytes
+ * with the layout animation of RPUtlLayoutSimpleAnm.
  */
 class RPUtlLytAnmSocket : public IRPSysHostIOSocket {
 public:
@@ -235,12 +243,21 @@ struct RPBowObstacleMgr : public RPBowChallengeDataManager {
     bool needsReset; // at 0x14
 };
 
-// Set while the all-split debug setting is on
-extern u8 lbl_804BF998;
-u8 lbl_804BF998;
+// Debug setting: any pins count as a split
+extern u8 gBowIsAllSplit;
+u8 gBowIsAllSplit;
 
-struct RPBowLaneStatusView;
 class RPSysMessage;
+
+// Views of the renderer
+enum EView {
+    EView_Capture = 0, // Score frames, for a texture
+    EView_3D = 1,
+    EView_Layout = 2,
+    EView_Front = 3, // Layout parts in front of the rest
+    EView_Debug = 4,
+    EView_Strike = 27 // Strike layout
+};
 
 void fn_803295D0(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
 
@@ -255,14 +272,14 @@ void RPBowAccAnalyzerInit(RPBowAccAnalyzer* pAnalyzer, RPBowSwingOwner* pOwner);
 void* RPBowResourceManagerGetFile(RPBowResourceManager* pMgr,
                                   const char* pName);
 void RPBowResourceManagerLoad(RPBowResourceManager* pMgr);
-void RPBowCtrlInit(RPBowSoundManager* pMgr);
+void RPBowCtrlInit(RPBowAim* pMgr);
 void RPBowLaneResetBuffer();
 void RPBowScoreCalcInit(RPBowGameScore* pScore);
 void fn_8032F2B8(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowSequenceControllers* pControllers,
                  RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
                  RPBowPlayer* pPlayer, RPBowCamera* pCamera,
-                 RPBowGameScore* pScore, RPBowSoundManager* pAim,
+                 RPBowGameScore* pScore, RPBowAim* pAim,
                  RPBowLaneManager* pLanes, RPBowAccAnalyzer* pSwing,
                  RPBowNPCManager* pNpcs);
 void RPBowDirectorReset(RPBowSequenceUi* pUi);
@@ -272,37 +289,37 @@ void fn_803380DC(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowSequenceControllers* pControllers,
                  RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
                  RPBowPlayer* pPlayer, RPBowCamera* pCamera,
-                 RPBowStageScore* pScore, RPBowSoundManager* pAim,
+                 RPBowStageScore* pScore, RPBowAim* pAim,
                  RPBowLaneNagitaoshi* pLane, RPBowAccAnalyzer* pSwing);
 void RPBowLaneNagitaoshiInit(RPBowLaneNagitaoshi* pLane,
                              RPBowPinsetter* pPinSetter);
 int RPBowChallengeDataManagerGetFileSize(RPBowObstacleMgr* pMgr);
 void RPBowChallengeDataManagerSetFile(RPBowObstacleMgr* pMgr, void* pFile);
-void RPBowLaneChallengeInit(RPBowLaneChallenge* pLane, RPBowPinsetter* pPinSetter);
+void RPBowLaneChallengeInit(RPBowLaneChallenge* pLane,
+                            RPBowPinsetter* pPinSetter);
 void fn_80346440(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowSequenceControllers* pControllers,
                  RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
                  RPBowPlayer* pPlayer, RPBowCamera* pCamera,
-                 RPBowChallengeScore* pScore, RPBowSoundManager* pAim,
+                 RPBowChallengeScore* pScore, RPBowAim* pAim,
                  RPBowLaneChallenge* pLane, RPBowAccAnalyzer* pSwing,
                  RPBowObstacleMgr* pObstacleMgr, bool special);
 void RPBowRemoteUpdateChannel(RPBowSequenceControllers* pControllers);
 void RPBowRemoteInit(RPBowSequenceControllers* pControllers);
 void RPBowIdleAnmInit();
-void RPBowLayoutManagerUserDraw(RPBowLayoutManager* pMgr, u32 scene, int pass);
-void RPBowLayoutManagerCalc(RPBowLayoutManager* pMgr);
-void RPBowLayoutManagerReset(RPBowLayoutManager* pMgr);
-void RPBowLayoutManagerLoadResource(RPBowLayoutManager* pMgr, void* pLoaderA,
-                                    void* pLoaderB, void* pArg);
-void RPBowLayoutManagerCreate(RPBowLayoutManager* pMgr, u8 scene0, u8 scene1,
-                              RPGrpScreen* pScreen, u8 scene2, u8 scene3,
-                              u8 scene4);
+void RPBowLayoutManagerUserDraw(RPBowLayoutManager* pSet, u32 view, int pass);
+void RPBowLayoutManagerCalc(RPBowLayoutManager* pSet);
+void RPBowLayoutManagerReset(RPBowLayoutManager* pSet);
+void RPBowLayoutManagerLoadResource(RPBowLayoutManager* pSet,
+                                    void* pLocalArchive, void* pStaticArchive,
+                                    void* pMessage);
+void RPBowLayoutManagerCreate(RPBowLayoutManager* pSet, u8 mainView,
+                              u8 debugView, RPGrpScreen* pScreen,
+                              u8 captureView, u8 strikeView, u8 frontView);
 }
 
-/**
- * @brief Sets the two epsilon limits and clears the two values after them
- */
 RPBowBallSnapshot::RPBowBallSnapshot() {
+    // FLT_EPSILON
     values[4] = 1.1920929e-7f;
     values[5] = 1.1920929e-7f;
     values[6] = 0.0f;
@@ -333,10 +350,12 @@ SetReverb(RPSndAudioMgr* pMgr, nw4r::snd::AuxBus bus,
 }
 
 /**
- * @brief Sets the 3D sound range and the reverb and chorus of the alley
+ * @brief Sets the 3D sound range, the reverb and the chorus
+ *
+ * @param type Number of the setting. Only 0 exists
  */
-void RPBowFxSetter::Apply(int arg) {
-    switch (arg) {
+void RPBowFxSetter::Apply(int type) {
+    switch (type) {
     case 0: {
         RPSndAudioMgr::TAudioSound3DMgrArg param;
         param.maxPrioReduction = 32;
@@ -360,6 +379,7 @@ void RPBowFxSetter::Apply(int arg) {
  * @brief Creates the screens, the views and every part of the scene
  */
 void RPBowScene::OnConfigure() {
+    // Training or the fitness test
     bool isTraining = false;
     if (RPSportsStaticMem::instance() != NULL &&
         (RPSportsStaticMem::instance()->GetMode() == 0 ||
@@ -369,6 +389,7 @@ void RPBowScene::OnConfigure() {
 
     RPBowResourceManager::CreateInstance();
 
+    // Screens and camera
     RPGrpScreen* pScreen3D = new RPGrpScreen();
     RPGrpScreen* pScreenDebug = new RPGrpScreen();
     RPGrpScreen* pScreenCC = new RPGrpScreen();
@@ -385,11 +406,14 @@ void RPBowScene::OnConfigure() {
     mpCamera->initCameraTransformConstants(
         reinterpret_cast<CameraProjection*>(pScreen3D), mpCameraData);
 
+    // Layouts, model scenes and views
     RPGrpModelResManager::GetCurrent()->CreateResourceList(0x400);
 
     RPGrpModelManager* pModelMgr = RPGrpModelManager::GetCurrent();
     RPBowLayoutManager::CreateInstance();
-    RPBowLayoutManagerCreate(gBowLayoutManager, 2, 4, pScreenHalf, 0, 27, 3);
+    RPBowLayoutManagerCreate(gBowLayoutManager, EView_Layout, EView_Debug,
+                             pScreenHalf, EView_Capture, EView_Strike,
+                             EView_Front);
 
     pModelMgr->CreateModelScene(
         0, RPGrpDrawPathManager::EFlag_DrawPathLightMap |
@@ -397,18 +421,19 @@ void RPBowScene::OnConfigure() {
                RPGrpDrawPathManager::EFlag_DrawPathXluSnap, 1);
     pModelMgr->CreateModelScene(1, 0, 1);
 
-    getRenderer()->CreateView2D(0, pScreenHalf);
-    getRenderer()->CreateView3D(1, mpCamera, pScreen3D);
-    getRenderer()->CreateView2D(2, pScreenCC);
-    getRenderer()->CreateView2D(3, pScreenCC);
-    getRenderer()->CreateView2D(4, pScreenDebug);
-    getRenderer()->CreateView2D(27, pScreenCC);
+    getRenderer()->CreateView2D(EView_Capture, pScreenHalf);
+    getRenderer()->CreateView3D(EView_3D, mpCamera, pScreen3D);
+    getRenderer()->CreateView2D(EView_Layout, pScreenCC);
+    getRenderer()->CreateView2D(EView_Front, pScreenCC);
+    getRenderer()->CreateView2D(EView_Debug, pScreenDebug);
+    getRenderer()->CreateView2D(EView_Strike, pScreenCC);
     getRenderer()->Configure();
 
-    getRenderer()->GetView(1)->SetDrawScene(0);
-    getRenderer()->GetView(2)->SetDrawScene(1);
+    getRenderer()->GetView(EView_3D)->SetDrawScene(0);
+    getRenderer()->GetView(EView_Layout)->SetDrawScene(1);
     mUnkD8 = false;
 
+    // Swing, objects, requests to the layouts, aim and scores
     mpSwingOwner = new RPBowSwingOwner();
     mpAccAnalyzer = new RPBowAccAnalyzer();
     RPBowAccAnalyzerInit(mpAccAnalyzer, mpSwingOwner);
@@ -427,8 +452,8 @@ void RPBowScene::OnConfigure() {
     mpUi = static_cast<RPBowSequenceUi*>(operator new(0x84));
     fn_8033082C();
 
-    mpSoundManager = new RPBowSoundManager();
-    RPBowCtrlInit(mpSoundManager);
+    mpAim = new RPBowAim();
+    RPBowCtrlInit(mpAim);
 
     mpGameScore = new RPBowGameScore();
     mpStageScore = new RPBowStageScore();
@@ -440,6 +465,8 @@ void RPBowScene::OnConfigure() {
     RP_DEBUG_STUB_4::CreateInstance();
     RP_DEBUG_STUB_4::GetInstance()->Init(pScreenDebug);
 
+    // Lanes: seven for the normal game. In a training scene, one for Power
+    // Throws and one for the other two games
     mpLaneManager = NULL;
     mpLaneNagitaoshi = NULL;
     mpLaneChallenge = NULL;
@@ -454,12 +481,14 @@ void RPBowScene::OnConfigure() {
                                 mpObjManager->entities.setters[0]);
 
         mpLaneChallenge = new RPBowLaneChallenge();
-        RPBowLaneChallengeInit(mpLaneChallenge, mpObjManager->entities.setters[0]);
+        RPBowLaneChallengeInit(mpLaneChallenge,
+                               mpObjManager->entities.setters[0]);
     }
 
     mpNpcManager = new RPBowNPCManager();
     mpNpcManager->initialize();
 
+    // Game flows and their stages
     for (int i = 0; i < 2; i++) {
         mpObstacleMgrs[i] = new RPBowObstacleMgr();
     }
@@ -470,6 +499,7 @@ void RPBowScene::OnConfigure() {
     mpSequences[ESequence_Trial] = new RPBowSequenceChallenge();
     mpSequences[ESequence_Editor] = new RPBowSequenceEditor();
 
+    // Settings of the debug menu
     mIsRightHand[0] = true;
     mIsRightHand[1] = false;
     mIsRightHand[2] = true;
@@ -484,6 +514,7 @@ void RPBowScene::OnConfigure() {
     mUpdateNum = 1;
     mIsAllSplit = false;
 
+    // Controllers and sound
     mpControllers = new RPBowSequenceControllers();
     RPBowRemoteInit(mpControllers);
 
@@ -508,12 +539,14 @@ void RPBowScene::OnLoadResource() {
     RPGrpModelManager* pModelMgr = RPGrpModelManager::GetCurrent();
     RPSysKokeshiManager::CreateLightTexture(0);
 
+    // Light maps
     void* pLightMap = RPBowResourceManagerGetFile(
         RPBowResourceManager::sInstance, "Environment/scene_Lm.plmap");
     reinterpret_cast<RPBowLightMapView*>(
         pModelMgr->GetDrawPathManager(0)->GetDrawPathLightMap())
         ->pTextureMgr->SetBinary(pLightMap);
 
+    // Stages of Spin Control and Picking Up Spares
     RPBowChallengeDataManagerSetFile(
         mpObstacleMgrs[0],
         RPBowResourceManagerGetFile(RPBowResourceManager::sInstance,
@@ -523,6 +556,7 @@ void RPBowScene::OnLoadResource() {
         RPBowResourceManagerGetFile(RPBowResourceManager::sInstance,
                                     "TrialData.bin"));
 
+    // Host I/O of the tuning values and the stages
     mpHostIO = new RPUtlLytAnmSocket(3, 0x1090, 0x4000);
     mpHostIO->Register(0, "BowExcelGlobal.bin",
                        RPBowResourceManager::sInstance->pGlobalFile, 0x2BE4);
@@ -532,6 +566,7 @@ void RPBowScene::OnLoadResource() {
     void* pTrial = mpObstacleMgrs[1]->pFile;
     mpHostIO->Register(2, "TrialData.bin", pTrial,
                        RPBowChallengeDataManagerGetFileSize(mpObstacleMgrs[1]));
+    // Effects, models, lights and sounds
     void* pEffect = RPBowResourceManagerGetFile(RPBowResourceManager::sInstance,
                                                 "effect/sports_bowling.breff");
     void* pTexture = RPBowResourceManagerGetFile(
@@ -546,6 +581,7 @@ void RPBowScene::OnLoadResource() {
     RPSndAudioMgr::GetInstance()->attachArchive("rp_Bow_sound.brsar", false);
     RPSndAudioMgr::GetInstance()->loadGroup(0u);
 
+    // Collision of the lanes
     void* pFieldCol = RPBowResourceManagerGetFile(
         RPBowResourceManager::sInstance, "bwg_field_col.kcl");
     void* pField91Col = RPBowResourceManagerGetFile(
@@ -560,21 +596,21 @@ void RPBowScene::OnLoadResource() {
         fn_803295D0(mpLaneChallenge->pLaneBvhData, pFieldCol, pField91Col);
     }
 
+    // Give each game flow the parts that it uses
     fn_8032F2B8(mpSequences[ESequence_Standard], this, mpControllers,
                 mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
-                mpGameScore, mpSoundManager, mpLaneManager, mpAccAnalyzer,
-                mpNpcManager);
+                mpGameScore, mpAim, mpLaneManager, mpAccAnalyzer, mpNpcManager);
     fn_803380DC(mpSequences[ESequence_Nagitaoshi], this, mpControllers,
                 mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
-                mpStageScore, mpSoundManager, mpLaneNagitaoshi, mpAccAnalyzer);
+                mpStageScore, mpAim, mpLaneNagitaoshi, mpAccAnalyzer);
     fn_80346440(mpSequences[ESequence_Challenge], this, mpControllers,
                 mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
-                mpChallengeScore, mpSoundManager, mpLaneChallenge,
-                mpAccAnalyzer, mpObstacleMgrs[0], true);
-    fn_80346440(mpSequences[ESequence_Trial], this, mpControllers,
-                mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
-                mpTrialScore, mpSoundManager, mpLaneChallenge, mpAccAnalyzer,
-                mpObstacleMgrs[1], false);
+                mpChallengeScore, mpAim, mpLaneChallenge, mpAccAnalyzer,
+                mpObstacleMgrs[0], true);
+    fn_80346440(mpSequences[ESequence_Trial], this, mpControllers, mpObjManager,
+                mpUi, mpObjManager->entities.laneData, mpCamera, mpTrialScore,
+                mpAim, mpLaneChallenge, mpAccAnalyzer, mpObstacleMgrs[1],
+                false);
     static_cast<RPBowSequenceEditor*>(mpSequences[ESequence_Editor])
         ->fn_8034C8D4(mpObjManager, mpCameraData, mpCamera,
                       mpCamera->projection, mpObjManager->entities.laneData,
@@ -582,6 +618,7 @@ void RPBowScene::OnLoadResource() {
 
     RPBowIdleAnmInit();
 
+    // Messages and layouts
     void* pMessage =
         RPSysResourceManager::GetMessageResource("sports_message.bmg");
     mpBowMessage = new RPSysMessage(pMessage);
@@ -593,7 +630,7 @@ void RPBowScene::OnLoadResource() {
 }
 
 /**
- * @brief Destroys the scene's singletons when the scene exits
+ * @brief Destroys the host I/O object and the singletons of the scene
  */
 void RPBowScene::OnExit() {
     delete mpHostIO;
@@ -604,7 +641,7 @@ void RPBowScene::OnExit() {
 }
 
 /**
- * @brief Resets the scene and applies the game setup
+ * @brief Resets the scene and starts the game that the menus have chosen
  */
 void RPBowScene::OnReset() {
     ResetParts();
@@ -620,7 +657,8 @@ void RPBowScene::OnReset() {
     }
 
     for (int i = 0; i < 4; i++) {
-        RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(i);
+        RPSportsPlayer* pPlayer =
+            RPSportsPlayerMgr::GetInstance()->GetPlayer(i);
         if (pPlayer != NULL) {
             mIsRightHand[i] = !pPlayer->GetHandPrimary();
         }
@@ -630,9 +668,7 @@ void RPBowScene::OnReset() {
         if (RPSportsStaticMem::instance()->GetMode() == 0 ||
             RPSportsStaticMem::instance()->GetMode() == 1) {
             mPlayerNum = 1;
-            // The first store does nothing, but the original keeps the mode in the
-            // register that it needs. A guess: no form without such a store
-            // matches (about 190 tried by hand, and a search).
+            // MATCH: the first store of mIsTraining does nothing
             s32 mode = RPSportsStaticMem::instance()->GetMode();
             if (mode == 0) {
                 mIsTraining = mode;
@@ -641,6 +677,7 @@ void RPBowScene::OnReset() {
                 mIsTraining = false;
             }
 
+            // Event of the training
             switch (RPSportsStaticMem::instance()->mUnkC) {
             case 0:
                 ChangeSequence(ESequence_Trial);
@@ -695,7 +732,10 @@ void RPBowScene::ResetParts() {
 }
 
 /**
- * @brief Ends the current game flow and starts another
+ * @brief Ends the current game flow and starts another with the settings of the
+ * scene
+ *
+ * @param sequence New game flow (ESequence)
  */
 void RPBowScene::ChangeSequence(s32 sequence) {
     mSequence = sequence;
@@ -741,7 +781,7 @@ void RPBowScene::ChangeSequence(s32 sequence) {
                               mStage, mLastStage, mIsTraining);
     }
 
-    lbl_804BF998 = mIsAllSplit;
+    gBowIsAllSplit = mIsAllSplit;
 }
 
 static inline bool* GetHand(bool* pHands, int menuIndex) {
@@ -754,7 +794,7 @@ static inline bool IsTrigger(u32 button) {
 }
 
 /**
- * @brief Runs the debug menu or the current game flow
+ * @brief Runs the debug menu and the current game flow
  */
 void RPBowScene::OnCalculate() {
     RPBowRemoteUpdateChannel(mpControllers);
@@ -849,7 +889,9 @@ void RPBowScene::OnCalculate() {
             }
             if (IsTrigger(EGG::cCORE_BUTTON_LEFT)) {
                 mLastStage--;
-                // The original tests the other setting here
+                //! @bug This tests mStage, which is never below -1 here. So
+                //! mLastStage does not go back to 19, but keeps falling. No
+                //! known code opens the debug menu.
                 if (mStage < -1) {
                     mLastStage = 19;
                 }
@@ -879,15 +921,16 @@ void RPBowScene::OnCalculate() {
         }
     }
 
-    mpSoundManager->isCurveByPad = mIsCurveByPad;
+    mpAim->isCurveByPad = mIsCurveByPad;
     EGG::CoreControllerMgr::instance()->getNthController(3);
     RPSndAudioMgr::GetInstance()->updateListenerMatrix(
         0, mpCamera->GetViewMtx());
     RPBowLayoutManagerCalc(gBowLayoutManager);
 }
 
-static inline void DrawLayouts(RPBowLayoutManager* pMgr, u8 view, s32 pass) {
-    RPBowLayoutManagerUserDraw(pMgr, view, pass);
+// MATCH: the view goes through a u8
+static inline void DrawLayouts(RPBowLayoutManager* pSet, u8 view, s32 pass) {
+    RPBowLayoutManagerUserDraw(pSet, view, pass);
 }
 
 /**
@@ -898,36 +941,39 @@ void RPBowScene::OnUserDraw() {
     DrawLayouts(pLayoutMgr, RPSportsRenderUtility::GetCurrentViewID(),
                 RPSportsRenderUtility::GetDrawPass());
 
-    if (RPSportsRenderUtility::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAWBEFORE &&
-        RPSportsRenderUtility::GetCurrentViewID() == 4) {
+    if (RPSportsRenderUtility::GetDrawPass() ==
+            RPGrpRenderer::RENDERPASS_DRAWBEFORE &&
+        RPSportsRenderUtility::GetCurrentViewID() == EView_Debug) {
     }
 
     if (mSequence == ESequence_None) {
+        // Debug menu, in the order of ESequence and EMenu
         const char* names[EMenu_Max] = {
-            "試合",
-            "ナギタオシ",
-            "ゲートチャレンジ",
-            "トライアル",
-            "デモカメラエディター",
-            "ステージ",
-            "モード",
-            "プレーヤー数",
-            "デバッグモード",
-            "強制ステージクリア",
-            "チャレンジの最終面",
-            "パッドによるカーブ方向判定",
-            "利き手１Ｐ",
-            "利き手２Ｐ",
-            "利き手３Ｐ",
-            "利き手４Ｐ",
-            "絶対スプリット",
+            "試合",                       // Game
+            "ナギタオシ",                 // Mowing down (Power Throws)
+            "ゲートチャレンジ",           // Gate challenge (Spin Control)
+            "トライアル",                 // Trial (Picking Up Spares)
+            "デモカメラエディター",       // Demo camera editor
+            "ステージ",                   // Stage
+            "モード",                     // Mode
+            "プレーヤー数",               // Number of players
+            "デバッグモード",             // Debug mode
+            "強制ステージクリア",         // Forced stage clear
+            "チャレンジの最終面",         // Last stage of the challenge
+            "パッドによるカーブ方向判定", // Curve direction by the pad
+            "利き手１Ｐ",                 // Main hand of player 1
+            "利き手２Ｐ",                 // Main hand of player 2
+            "利き手３Ｐ",                 // Main hand of player 3
+            "利き手４Ｐ",                 // Main hand of player 4
+            "絶対スプリット",             // Always a split
         };
 
-        if (RPSportsRenderUtility::GetCurrentViewID() == 4 &&
+        if (RPSportsRenderUtility::GetCurrentViewID() == EView_Debug &&
             RPSportsRenderUtility::GetDrawPass() ==
                 RPGrpRenderer::RENDERPASS_DRAW) {
             int y = 100;
             for (int i = 0; i < EMenu_Max; i++) {
+                // Name, crossed out if the scene has no lane for the game
                 if ((i == 0 && mpLaneManager == NULL) ||
                     (i == 1 && mpLaneNagitaoshi == NULL) ||
                     (i == 2 && mpLaneChallenge == NULL) ||
@@ -941,6 +987,7 @@ void RPBowScene::OnUserDraw() {
                     fn_801C38B8(75.0f, y, "*", 0xFFFFFFFF, 0, 1.0f);
                 }
 
+                // Value: right or left hand
                 if (i >= EMenu_Hand0 && i <= EMenu_Hand3) {
                     if (mIsRightHand[i - EMenu_Hand0]) {
                         fn_801C38B8(300.0f, y, "右", 0xFFFFFFFF, 0, 1.0f);
@@ -949,6 +996,7 @@ void RPBowScene::OnUserDraw() {
                     }
                 }
 
+                // From stage 1 in order, or one stage
                 if (i == EMenu_Stage) {
                     if (mStage == -1) {
                         fn_801C38B8(300.0f, y, "１面から順に", 0xFFFFFFFF, 0,
@@ -960,6 +1008,7 @@ void RPBowScene::OnUserDraw() {
                     }
                 }
 
+                // Default, or one stage (to debug the end of the game)
                 if (i == EMenu_LastStage) {
                     if (mLastStage == -1) {
                         fn_801C38B8(300.0f, y,
@@ -974,6 +1023,7 @@ void RPBowScene::OnUserDraw() {
                     }
                 }
 
+                // On or off
                 if (i == EMenu_DebugStop) {
                     if (mIsDebugStop) {
                         fn_801C38B8(300.0f, y, "有効", 0xFFFFFFFF, 0, 1.0f);
@@ -999,6 +1049,7 @@ void RPBowScene::OnUserDraw() {
                     }
                 }
 
+                // Number of players
                 if (i == EMenu_PlayerNum) {
                     if (mPlayerNum == 1) {
                         fn_801C38B8(300.0f, y, "１人", 0xFFFFFFFF, 0, 1.0f);
@@ -1014,6 +1065,7 @@ void RPBowScene::OnUserDraw() {
                     }
                 }
 
+                // Training or fitness test
                 if (i == EMenu_Training) {
                     if (mIsTraining) {
                         fn_801C38B8(300.0f, y, "トレーニング", 0xFFFFFFFF, 0,
@@ -1023,6 +1075,7 @@ void RPBowScene::OnUserDraw() {
                     }
                 }
 
+                // On or off
                 if (i == EMenu_AllSplit) {
                     if (mIsAllSplit) {
                         fn_801C38B8(300.0f, y, "有効", 0xFFFFFFFF, 0, 1.0f);
@@ -1031,6 +1084,7 @@ void RPBowScene::OnUserDraw() {
                     }
                 }
 
+                // Leave a gap between the game flows and the settings
                 y += 20;
                 if (i == ESequence_Editor) {
                     y += 10;
@@ -1039,18 +1093,21 @@ void RPBowScene::OnUserDraw() {
         }
     }
 
+    // The drawing work of the game flow
     if (mpSequence != NULL) {
         s32 pass = RPSportsRenderUtility::GetDrawPass();
         u8 view = RPSportsRenderUtility::GetCurrentViewID();
         mpSequence->DebugAction(view, pass);
     }
 
-    if (RPSportsRenderUtility::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW &&
-        RPSportsRenderUtility::GetCurrentViewID() == 4) {
+    if (RPSportsRenderUtility::GetDrawPass() ==
+            RPGrpRenderer::RENDERPASS_DRAW &&
+        RPSportsRenderUtility::GetCurrentViewID() == EView_Debug) {
     }
 
-    if (RPSportsRenderUtility::GetCurrentViewID() == 4 &&
-        RPSportsRenderUtility::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW) {
+    if (RPSportsRenderUtility::GetCurrentViewID() == EView_Debug &&
+        RPSportsRenderUtility::GetDrawPass() ==
+            RPGrpRenderer::RENDERPASS_DRAW) {
         if (mUnkD9) {
             RP_DEBUG_STUB_4::GetInstance()->Set(120, 30);
         }

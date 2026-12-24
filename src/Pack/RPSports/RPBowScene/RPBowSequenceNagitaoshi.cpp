@@ -44,11 +44,11 @@ struct RPBowStageFrame {
 // The score state of the current game
 class RPBowStageScore {
 public:
-    virtual int VF_0x8();   // at 0x8
-    virtual int VF_0xC();   // at 0xC
-    virtual BOOL VF_0x10(); // at 0x10
-    virtual BOOL VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
+    virtual int GetPlayerNum();     // at 0x8
+    virtual int GetCurrentPlayer(); // at 0xC
+    virtual BOOL IsStrike();        // at 0x10
+    virtual BOOL IsSpare();         // at 0x14
+    virtual BOOL GetDownNum();      // at 0x18
 
     int field_0x4;             // at 0x4
     int frame;                 // at 0x8
@@ -718,11 +718,11 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->pLane->replayStandingPins = RPBowLaneGetStandingPins(pSeq->pLane);
 
         pSeq->field_0x61 =
-            (pSeq->pLane->hasLeftLane && !pSeq->pScore->VF_0x18()) || lost;
+            (pSeq->pLane->hasLeftLane && !pSeq->pScore->GetDownNum()) || lost;
 
         pSeq->ChangeMode(4);
         pSeq->field_0x51 = false;
-        if (pSeq->pScore->VF_0x10()) {
+        if (pSeq->pScore->IsStrike()) {
             pSeq->field_0x61 = false;
             pSeq->field_0x51 = true;
         }
@@ -764,7 +764,7 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
         pFlags->done = false;
         pSeq->field_0x60 = false;
 
-        if (!pSeq->pScore->VF_0x18()) {
+        if (!pSeq->pScore->GetDownNum()) {
             RPBowSequenceUi* pFlags = pSeq->pUi;
             pFlags->replayHint = true;
             pFlags->done = false;

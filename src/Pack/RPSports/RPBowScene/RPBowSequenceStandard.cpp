@@ -48,7 +48,7 @@ struct RPBowScoreState {
     RPBowFrame frames[][11];     // at 0x5C
 };
 
-extern u8 lbl_804BF998;
+extern u8 gBowIsAllSplit;
 
 // One frame of a player's score card
 struct RPBowScoreFrame {
@@ -62,11 +62,11 @@ struct RPBowScoreFrame {
 // The score state of the whole game
 class RPBowGameScore {
 public:
-    virtual int VF_0x8();   // at 0x8
-    virtual int VF_0xC();   // at 0xC
-    virtual BOOL VF_0x10(); // at 0x10
-    virtual BOOL VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
+    virtual int GetPlayerNum();     // at 0x8
+    virtual int GetCurrentPlayer(); // at 0xC
+    virtual BOOL IsStrike();        // at 0x10
+    virtual BOOL IsSpare();         // at 0x14
+    virtual BOOL GetDownNum();      // at 0x18
 
     int field_0x4;                 // at 0x4
     int frame;                     // at 0x8
@@ -382,11 +382,11 @@ struct RPBowRollInput {
 // The score manager as the roll step sees it
 class RPBowScoreRollC {
 public:
-    virtual int VF_0x8();   // at 0x8
-    virtual int VF_0xC();   // at 0xC
-    virtual BOOL VF_0x10(); // at 0x10
-    virtual BOOL VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
+    virtual int GetPlayerNum();     // at 0x8
+    virtual int GetCurrentPlayer(); // at 0xC
+    virtual BOOL IsStrike();        // at 0x10
+    virtual BOOL IsSpare();         // at 0x14
+    virtual BOOL GetDownNum();      // at 0x18
 
     u8 _04[0x4];
     int frame;          // at 0x8
@@ -767,7 +767,7 @@ BOOL RPBowSequenceStandard::Update() {
             if (pScene->timer == 0) {
                 int i;
                 RPSportsPlayerMgr* pSaveMgr = RPSportsPlayerMgr::GetInstance();
-                for (i = 0; i < pScene->pScore->VF_0x8(); i++) {
+                for (i = 0; i < pScene->pScore->GetPlayerNum(); i++) {
                     pSaveMgr->GetPlayer(i)->AddStandardPlayCount(1);
                 }
 
@@ -955,10 +955,12 @@ void fn_8032E528(RPBowMainSceneC* pScene) {
         pFlags->field_0x5 = true;
         pFlags->pressed = false;
 
-        RPBowRemoteSetPlayer(pScene->pController, pScene->pScore->VF_0xC());
-        pScene->pHolder->player = pScene->pScore->VF_0xC();
+        RPBowRemoteSetPlayer(pScene->pController,
+                             pScene->pScore->GetCurrentPlayer());
+        pScene->pHolder->player = pScene->pScore->GetCurrentPlayer();
         RPBowBallModel* pBall = pScene->pObjMgr->entities.balls[0];
-        pBall->index = GetDirection(pScene->pController, pScene->pScore->VF_0xC());
+        pBall->index = GetDirection(pScene->pController,
+                                    pScene->pScore->GetCurrentPlayer());
         fn_8032B558((RPBowGameManagerC*)pScene, false);
     }
 
@@ -1202,7 +1204,7 @@ static inline void SetCamFollow(RPBowCamera* pCam, bool follow) {
 
 // Tells whether the head pin is down and the standing pins have a gap
 static inline BOOL IsSplit(const PinStatus& rPins) {
-    if (lbl_804BF998) {
+    if (gBowIsAllSplit) {
         return TRUE;
     }
 
@@ -1241,7 +1243,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         gBowShowRestingPinsetter = false;
         SetCamState(pSeq->pCamera, 3);
         RPBowLane* pAimLane = pSeq->pLanes->pLanes[0];
-        int player = pSeq->pScore->VF_0xC();
+        int player = pSeq->pScore->GetCurrentPlayer();
         RPBowCtrlReset(reinterpret_cast<RPBowModeOwner*>(pSeq->pAim),
                        pSeq->pControllers,
                        reinterpret_cast<RPBowModeHolder*>(pSeq->pSwing),
@@ -1258,7 +1260,8 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         pSeq->pUi->SetAimHint(true);
         pSeq->pUi->field_0x23 = true;
         pSeq->pUi->ready = 0;
-        RPBowRemoteSetPlayer(pSeq->pControllers, pSeq->pScore->VF_0xC());
+        RPBowRemoteSetPlayer(pSeq->pControllers,
+                             pSeq->pScore->GetCurrentPlayer());
         pSeq->idleCount = 0;
         pSeq->field_0x38 = 0;
         pSeq->field_0x55 = 0;
@@ -1503,12 +1506,12 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
         ResetRollLane((RPBowRollLane*)pScene->pLanes->pLanes[0]);
         pScene->field_0x64 = 0;
 
-        if (pScene->pScore->VF_0x10()) {
+        if (pScene->pScore->IsStrike()) {
             RPBowRollInput* pInput = pScene->pInput;
             pInput->field_0x1E = true;
             pInput->pressed = false;
             pScene->field_0x64 = 1;
-        } else if (!pScene->pScore->VF_0x18()) {
+        } else if (!pScene->pScore->GetDownNum()) {
             RPBowRollInput* pInput = pScene->pInput;
             pInput->field_0x20 = true;
             pInput->pressed = false;
@@ -1527,7 +1530,7 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
     BOOL done = FALSE;
     if (((RPBowRollLane*)pScene->pLanes->pLanes[0])->field_0x1FF1 &&
         pScene->timer != 0 && !pScene->field_0x64) {
-        if (pScene->pScore->VF_0x14()) {
+        if (pScene->pScore->IsSpare()) {
             pScene->pInput->SetSpareHint(true, pScene->field_0x71);
         } else {
             RPBowRollInput* pInput = pScene->pInput;

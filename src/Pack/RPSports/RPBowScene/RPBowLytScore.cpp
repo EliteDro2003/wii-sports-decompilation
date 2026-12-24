@@ -6,7 +6,7 @@
 #include <cwchar>
 
 // Set when every throw counts as a split (read from the scene)
-extern u8 lbl_804BF998;
+extern u8 gBowIsAllSplit;
 
 // Score card position: [TV mode][all frames][player count - 1][type][x, y]
 f32 lbl_803CAA30[2][2][4][4] = {
@@ -190,7 +190,7 @@ static inline const BowlingRoundData* GetRound(const SceneContext* pContext, int
  * has an empty column right of it and another standing column further on.
  */
 static inline bool IsSplit(const PinStatus* pPins) {
-    if (lbl_804BF998) {
+    if (gBowIsAllSplit) {
         return true;
     }
 
