@@ -6,6 +6,9 @@
 
 // NOTE: The names of the static variables are guesses.
 
+// Both lists have the pages for the right main hand, then the same messages
+// again for the left one. See EPage for the order.
+
 //! Messages of the explanations in sports_message.bmg
 static const u16 TEXT_IDS[] = {0x6339, 0x6343, 0x634D, 0x6357, 0x6361, 0x63CF,
                                0x6339, 0x6343, 0x634D, 0x6357, 0x6361, 0x63CF};
@@ -26,8 +29,12 @@ static const char* PANE_NAMES[] = {"N_exBelt_00", "N_exPose_00", "P_pose_00",
 
 static const char* TEXT_BOX_NAMES[] = {"T_explain_00", "T_exTitle_00"};
 
+/**
+ * @brief Plays the animations that open or close the page
+ */
 void RPBoxLytExplain::PlayInOut(BOOL isIn) {
     if (isIn) {
+        // Undo what CalcFade and Hide did
         for (u8 i = 0; i < cPaneNum; i++) {
             mppPanes[i]->SetAlpha(255);
         }
@@ -44,14 +51,23 @@ void RPBoxLytExplain::PlayInOut(BOOL isIn) {
     }
 }
 
-// Always inlined. Its place here gives the order of the constants.
+/**
+ * @brief Sets the transparency from the timer
+ */
+// MATCH: Its place here gives the order of the constants.
 void RPBoxLytExplain::CalcFade() {
     for (u8 i = 0; i < cPaneNum; i++) {
         mppPanes[i]->SetAlpha(255.0f * mTimer / 20.0f);
     }
 }
 
-void RPBoxLytExplain::Close(int /* kind */, BOOL /* isOpen */) {
+/**
+ * @brief Fades the page out in 20 frames
+ *
+ * Does nothing when the page already closes with its animation. The parameters
+ * are not used.
+ */
+void RPBoxLytExplain::Close(int /* page */, BOOL /* isOpen */) {
     if (mIsClosing) {
         return;
     }
@@ -64,8 +80,18 @@ void RPBoxLytExplain::Close(int /* kind */, BOOL /* isOpen */) {
     }
 }
 
-void RPBoxLytExplain::Open(int kind, BOOL isOpen, int frame, int unk44) {
-    mKind = kind;
+/**
+ * @brief Opens a page, or closes it with an animation
+ *
+ * @param page Page, see EPage
+ * @param isOpen Whether to open the page. Only Calc passes FALSE.
+ * @param frame To open: frames that the page stays, with the animation that
+ * closes it. A negative number keeps it open until Close. To close: frames
+ * until the animation starts, or a negative number to start it now.
+ * @param playMode See RPBoxLayoutArg::EPlay, not used to close
+ */
+void RPBoxLytExplain::Open(int page, BOOL isOpen, int frame, int playMode) {
+    mPage = page;
     mState = cState_Show;
 
     if (isOpen) {
@@ -74,70 +100,72 @@ void RPBoxLytExplain::Open(int kind, BOOL isOpen, int frame, int unk44) {
 
         BOOL isLeft = FALSE;
 
-        switch (kind) {
-        case 0: {
-            StopAnmAt(cAnm_Pose0, cPane_PoseR, 0);
+        // Choose the pictures. The pages to punch and to dodge are loops, the
+        // others show one picture.
+        switch (page) {
+        case cPage_GuardFace: {
+            StopAnmAt(cAnm_PoseFace, cPane_PoseR, 0);
             break;
         }
 
-        case 1: {
-            PlayAnmLoopFrom(cAnm_Pose0, cPane_PoseR, 0);
+        case cPage_PunchFace: {
+            PlayAnmLoopFrom(cAnm_PoseFace, cPane_PoseR, 0);
             break;
         }
 
-        case 2: {
-            StopAnmAt(cAnm_Pose1, cPane_PoseR, 0);
+        case cPage_GuardBody: {
+            StopAnmAt(cAnm_PoseBody, cPane_PoseR, 0);
             break;
         }
 
-        case 3: {
-            PlayAnmLoopFrom(cAnm_Pose1, cPane_PoseR, 0);
+        case cPage_PunchBody: {
+            PlayAnmLoopFrom(cAnm_PoseBody, cPane_PoseR, 0);
             break;
         }
 
-        case 4: {
-            PlayAnmLoopFrom(cAnm_Pose2, cPane_PoseR, 0);
+        case cPage_Dodge: {
+            PlayAnmLoopFrom(cAnm_PoseDodge, cPane_PoseR, 0);
             break;
         }
 
-        case 5: {
-            PlayAnm(cAnm_Pose3, cPane_PoseR);
+        case cPage_Stance: {
+            PlayAnm(cAnm_PoseStance, cPane_PoseR);
             break;
         }
 
-        case 6: {
+        case cPage_Left + cPage_GuardFace: {
             isLeft = TRUE;
-            StopAnmAt(cAnm_Pose0, cPane_PoseL, 0);
+            StopAnmAt(cAnm_PoseFace, cPane_PoseL, 0);
             break;
         }
 
-        case 7: {
+        case cPage_Left + cPage_PunchFace: {
             isLeft = TRUE;
-            PlayAnmLoopFrom(cAnm_Pose0, cPane_PoseL, 0);
+            PlayAnmLoopFrom(cAnm_PoseFace, cPane_PoseL, 0);
             break;
         }
 
-        case 8: {
+        case cPage_Left + cPage_GuardBody: {
             isLeft = TRUE;
-            StopAnmAt(cAnm_Pose1, cPane_PoseL, 0);
+            StopAnmAt(cAnm_PoseBody, cPane_PoseL, 0);
             break;
         }
 
-        case 9: {
+        case cPage_Left + cPage_PunchBody: {
             isLeft = TRUE;
-            PlayAnmLoopFrom(cAnm_Pose1, cPane_PoseL, 0);
+            PlayAnmLoopFrom(cAnm_PoseBody, cPane_PoseL, 0);
             break;
         }
 
-        case 10: {
+        case cPage_Left + cPage_Dodge: {
             isLeft = TRUE;
-            PlayAnmLoopFrom(cAnm_Pose2, cPane_PoseL, 0);
+            PlayAnmLoopFrom(cAnm_PoseDodge, cPane_PoseL, 0);
             break;
         }
 
-        case 11: {
+        case cPage_Left + cPage_Stance: {
             isLeft = TRUE;
-            PlayAnm(cAnm_Pose3, cPane_PoseL);
+            PlayAnm(cAnm_PoseStance, cPane_PoseL);
             break;
         }
         }
@@ -150,7 +178,9 @@ void RPBoxLytExplain::Open(int kind, BOOL isOpen, int frame, int unk44) {
             mppPanes[cPane_PoseL]->SetVisible(false);
         }
 
-        if (unk44 == 2) {
+        // One player: put the window at the left edge of the screen. Two
+        // players: put it in the center, between their views.
+        if (playMode == RPBoxLayoutArg::EPlay_Single) {
             nw4r::math::VEC3 pos = mppPanes[cPane_Pose]->GetTranslate();
             f32 half = static_cast<u16>(EGG::Screen::GetSizeXMax() / 2);
             nw4r::math::VEC3 trans(0.9f * -half + 123.0f, pos.y, 0.0f);
@@ -161,12 +191,13 @@ void RPBoxLytExplain::Open(int kind, BOOL isOpen, int frame, int unk44) {
             mppPanes[cPane_Pose]->SetTranslate(trans);
         }
 
-        mppTextBoxes[0]->setMessage(
-            RPBoxLayoutManager::GetInstance()->GetMessage(), TEXT_IDS[kind], 0);
-        mppTextBoxes[1]->setMessage(
-            RPBoxLayoutManager::GetInstance()->GetMessage(), TITLE_IDS[kind],
+        mppTextBoxes[cText_Explain]->setMessage(
+            RPBoxLayoutManager::GetInstance()->GetMessage(), TEXT_IDS[page], 0);
+        mppTextBoxes[cText_Title]->setMessage(
+            RPBoxLayoutManager::GetInstance()->GetMessage(), TITLE_IDS[page],
             0);
 
+        // Start to close early enough for the animation
         if (frame >= 0) {
             u16 length = GetAnmLength(cAnm_BeltOut);
 
@@ -185,34 +216,35 @@ void RPBoxLytExplain::Open(int kind, BOOL isOpen, int frame, int unk44) {
             return;
         }
 
+        // The animation of the pictures goes on from its current frame
         int anm;
 
-        switch (kind) {
-        case 0:
-        case 1:
-        case 6:
-        case 7: {
-            anm = cAnm_Pose0;
+        switch (page) {
+        case cPage_GuardFace:
+        case cPage_PunchFace:
+        case cPage_Left + cPage_GuardFace:
+        case cPage_Left + cPage_PunchFace: {
+            anm = cAnm_PoseFace;
             break;
         }
 
-        case 2:
-        case 3:
-        case 8:
-        case 9: {
-            anm = cAnm_Pose1;
+        case cPage_GuardBody:
+        case cPage_PunchBody:
+        case cPage_Left + cPage_GuardBody:
+        case cPage_Left + cPage_PunchBody: {
+            anm = cAnm_PoseBody;
             break;
         }
 
-        case 4:
-        case 10: {
-            anm = cAnm_Pose2;
+        case cPage_Dodge:
+        case cPage_Left + cPage_Dodge: {
+            anm = cAnm_PoseDodge;
             break;
         }
 
-        case 5:
-        case 11: {
-            anm = cAnm_Pose3;
+        case cPage_Stance:
+        case cPage_Left + cPage_Stance: {
+            anm = cAnm_PoseStance;
             break;
         }
         }
@@ -222,64 +254,64 @@ void RPBoxLytExplain::Open(int kind, BOOL isOpen, int frame, int unk44) {
         PlayInOut(FALSE);
         mTimer = mLength;
 
-        switch (kind) {
-        case 0: {
-            StopAnmAt(cAnm_Pose0, cPane_PoseR, 0);
+        switch (page) {
+        case cPage_GuardFace: {
+            StopAnmAt(cAnm_PoseFace, cPane_PoseR, 0);
             break;
         }
 
-        case 1: {
-            PlayAnmLoopFrom(cAnm_Pose0, cPane_PoseR, start);
+        case cPage_PunchFace: {
+            PlayAnmLoopFrom(cAnm_PoseFace, cPane_PoseR, start);
             break;
         }
 
-        case 2: {
-            StopAnmAt(cAnm_Pose1, cPane_PoseR, 0);
+        case cPage_GuardBody: {
+            StopAnmAt(cAnm_PoseBody, cPane_PoseR, 0);
             break;
         }
 
-        case 3: {
-            PlayAnmLoopFrom(cAnm_Pose1, cPane_PoseR, start);
+        case cPage_PunchBody: {
+            PlayAnmLoopFrom(cAnm_PoseBody, cPane_PoseR, start);
             break;
         }
 
-        case 4: {
-            PlayAnmLoopFrom(cAnm_Pose2, cPane_PoseR, start);
+        case cPage_Dodge: {
+            PlayAnmLoopFrom(cAnm_PoseDodge, cPane_PoseR, start);
             break;
         }
 
-        case 5: {
-            PlayAnm(cAnm_Pose3, cPane_PoseR);
+        case cPage_Stance: {
+            PlayAnm(cAnm_PoseStance, cPane_PoseR);
             break;
         }
 
-        case 6: {
-            StopAnmAt(cAnm_Pose0, cPane_PoseL, 0);
+        case cPage_Left + cPage_GuardFace: {
+            StopAnmAt(cAnm_PoseFace, cPane_PoseL, 0);
             break;
         }
 
-        case 7: {
-            PlayAnmLoopFrom(cAnm_Pose0, cPane_PoseL, start);
+        case cPage_Left + cPage_PunchFace: {
+            PlayAnmLoopFrom(cAnm_PoseFace, cPane_PoseL, start);
             break;
         }
 
-        case 8: {
-            StopAnmAt(cAnm_Pose1, cPane_PoseL, 0);
+        case cPage_Left + cPage_GuardBody: {
+            StopAnmAt(cAnm_PoseBody, cPane_PoseL, 0);
             break;
         }
 
-        case 9: {
-            PlayAnmLoopFrom(cAnm_Pose1, cPane_PoseL, start);
+        case cPage_Left + cPage_PunchBody: {
+            PlayAnmLoopFrom(cAnm_PoseBody, cPane_PoseL, start);
             break;
         }
 
-        case 10: {
-            PlayAnmLoopFrom(cAnm_Pose2, cPane_PoseL, start);
+        case cPage_Left + cPage_Dodge: {
+            PlayAnmLoopFrom(cAnm_PoseDodge, cPane_PoseL, start);
             break;
         }
 
-        case 11: {
-            PlayAnm(cAnm_Pose3, cPane_PoseL);
+        case cPage_Left + cPage_Stance: {
+            PlayAnm(cAnm_PoseStance, cPane_PoseL);
             break;
         }
         }
@@ -296,6 +328,9 @@ inline void RPBoxLytExplain::Hide() {
     }
 }
 
+/**
+ * @brief Closes the page when its time is over, and updates the layout
+ */
 void RPBoxLytExplain::Calc() {
     if (mTimer > 0.0f) {
         mTimer -= 1.0f;
@@ -308,13 +343,15 @@ void RPBoxLytExplain::Calc() {
     if (mTimer == 0.0f) {
         if (mState == cState_Show) {
             if (mIsClosing) {
+                // The closing animation is over
                 mIsClosing = false;
                 mIsActive = false;
                 mTimer = -1.0f;
                 Hide();
             } else {
+                // The time of the page is over
                 mIsClosing = true;
-                Open(mKind, FALSE, -1, 0);
+                Open(mPage, FALSE, -1, 0);
             }
         }
 
@@ -333,6 +370,9 @@ void RPBoxLytExplain::Draw() {
     mpLayout->draw();
 }
 
+/**
+ * @brief Hides the layout
+ */
 void RPBoxLytExplain::Reset() {
     mIsActive = false;
     mTimer = -1.0f;
@@ -340,6 +380,11 @@ void RPBoxLytExplain::Reset() {
     mState = cState_Show;
 }
 
+/**
+ * @brief Loads the layout and its animations, and finds the panes
+ *
+ * @param pName Name of the layout file
+ */
 void RPBoxLytExplain::LoadResource(const char* pName) {
     mpLayout = RPSysLayout::create(
         NULL, RPBoxLayoutManager::GetInstance()->GetAccessor(), pName);
@@ -362,6 +407,9 @@ void RPBoxLytExplain::LoadResource(const char* pName) {
     }
 }
 
+/**
+ * @brief Creates the tables that LoadResource fills
+ */
 void RPBoxLytExplain::Create() {
     mppAnms = new RPSysLytAnmObj*[cAnmNum];
     mppPanes = new nw4r::lyt::Pane*[cPaneNum];
