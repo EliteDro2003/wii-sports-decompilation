@@ -169,6 +169,20 @@ void RPTnsMiiManager::CreateVs() {
     // like the u32 cast. Nothing that leaves no code keeps the counter alive:
     // unused locals, empty inline calls, expressions without effect, reuse of
     // the variable in other loops, num++ twice, other ways to set the start.
+    // A fifth round (2026-12-24, about 90 small test functions and 16 forms
+    // here) measured the rule. Of two counters with the same step, MWCC
+    // removes the one with the larger start and reads it as the other plus the
+    // difference. It keeps both only if the larger one is the variable of the
+    // loop test, is read after the loop, or has a start that is not a known
+    // constant (a value kept across an outer loop, a call result); or if the
+    // steps differ. Types, declaration order, the order and place of the
+    // increments, references, const pointers and inline helpers that take the
+    // counter by reference change nothing. So the original read the odd
+    // counter in a way none of these explain yet. As a test only: with
+    // "i = odd - 2" after the loop, pIds[(u32)odd] and pIndices[(u32)odd] for
+    // the stores and pIndices[(u32)(i * 2 + 1)] for the reads, every
+    // instruction in the loop body is the original's; what is left is a
+    // second offset counter and the order of the increments.
     int even = 0;
     for (i = 0; i < cPlayerNum; i++, even += 2) {
         int odd = i * 2 + 1;
