@@ -1086,7 +1086,7 @@ void RPBsbCpuCtrl::ChooseType(RPBsbPitchParam* pParam) {
 void RPBsbCpuCtrl::ChooseCourse(RPBsbPitchParam* pParam) {
     RPBsbScore* pScore = mpJudge->mpScore;
     f32 skill = GetSkill();
-    int balls = pScore->unk8;
+    int balls = pScore->mBallNum;
     f32 random = RPUtlMath::RandF(1.0f);
 
     f32 chance;

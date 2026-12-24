@@ -44,11 +44,11 @@ struct RPBowStageFrame {
 // The score state of the current game
 class RPBowStageScore {
 public:
-    virtual int VF_0x8();   // at 0x8
-    virtual int VF_0xC();   // at 0xC
-    virtual BOOL VF_0x10(); // at 0x10
-    virtual BOOL VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
+    virtual int GetPlayerNum();     // at 0x8
+    virtual int GetCurrentPlayer(); // at 0xC
+    virtual BOOL IsStrike();        // at 0x10
+    virtual BOOL IsSpare();         // at 0x14
+    virtual int GetDownNum();       // at 0x18
 
     int field_0x4;             // at 0x4
     int frame;                 // at 0x8
@@ -102,9 +102,9 @@ void RPBowCtrlReset(void* pLaneData, void* pPlayers, void* pArg20, void* pLane,
 bool RPBowRemoteIsTriggerSkip(RPBowSequenceControllers* pController);
 int RPBowRemoteGetChannelFlag(RPBowSequenceControllers* pController);
 void RPBowRemoteSetPlayer(RPBowSequenceControllers* pCtrl, s32 playerNo);
-void fn_8031F28C(RPBowPlayer* pPlayer, int arg);
-nw4r::math::MTX34 fn_8031EFE4(RPBowPlayer* pPlayer);
-nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle);
+void RPBowPlayerCalc(RPBowPlayer* pPlayer, int arg);
+nw4r::math::MTX34 RPBowPlayerGetBallMtx(RPBowPlayer* pPlayer);
+nw4r::math::VEC3 RPBowPlayerGetWalkPos(const RPBowAimCircle* pCircle);
 void RPBowCameraUpdate(RPBowCamera* pCam);
 void fn_80315990(u8 paused);
 void RPBowLaneNagitaoshiUpdate(void* pLane);
@@ -195,7 +195,7 @@ void RPBowSequenceNagitaoshi::StartGame(int, u8 debugStop, u8* pPositions,
     pScore->player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     pLane->lastRow = 3;
     pLane->SetPins(&pScore->pins);
-    pLane->resetPinSetterState(0);
+    pLane->ResetPinSetter(0);
     RPBowDirectorReset(pUi);
     RPBowDirectorSetNagitaoshiScore(pUi, pScene, pScore);
     RPBowCtrlReset(pAim, pControllers, pSwing, pLane,
@@ -204,16 +204,16 @@ void RPBowSequenceNagitaoshi::StartGame(int, u8 debugStop, u8* pPositions,
     field_0x3C = debugStop;
 
     for (int i = 0; i < 4; i++) {
-        pObjMgr->setLaneGroupVisibility(i, pPositions[i]);
+        pObjMgr->setPlayerHand(i, pPositions[i]);
     }
 
     this->pPositions = pPositions;
     field_0x44 = 3;
     field_0x48 = 0;
     field_0x4C = 0;
-    pObjMgr->setAlternateMode(1);
-    pObjMgr->bDrawGroupB = 0;
-    pObjMgr->entities.alleyModels->mSceneFlags = 2;
+    pObjMgr->setPowerThrows(1);
+    pObjMgr->bShowPinSetters = 0;
+    pObjMgr->entities.pField->mSceneFlags = 2;
     field_0x51 = 0;
     isNormalGame = training;
     aimRotation = 0.0f;
@@ -229,7 +229,7 @@ void RPBowSequenceNagitaoshi::EndGame() {}
  * @brief Gets the height of a pin's center above the lane
  */
 f32 RPBowLaneNagitaoshi::GetPinCenterHeight() {
-    return lbl_804BCE80.field_90;
+    return lbl_804BCE80.pinCenterHeight;
 }
 
 // Gives the score to the current player and shows the results
@@ -249,8 +249,8 @@ static inline void FinishTraining(RPBowSequenceNagitaoshi* pSeq) {
 BOOL RPBowSequenceNagitaoshi::Update() {
     nw4r::math::MTX34 pinMtx;
 
-    pPlayer->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
-    pAim->ballSize = gBowlingPhysicsData.field_1C;
+    pPlayer->mThrow.mStartZ = gBowlingPhysicsData.playerZ;
+    pAim->ballSize = gBowlingPhysicsData.playerZ;
     this->pLane->remoteFlag = RPBowRemoteGetChannelFlag(pControllers);
     this->pUi->remote = RPBowRemoteGetChannelFlag(pControllers);
 
@@ -269,13 +269,14 @@ BOOL RPBowSequenceNagitaoshi::Update() {
         case 0:
             if (timer == 0) {
                 SetCamState(pCamera, 2);
-                pPlayer->reset(0, 1);
+                pPlayer->ResetThrow(0, 1);
                 this->pLane->throwContext.throwState = 0;
                 this->pUi->SetStartHint(true);
                 RPBowRemoteSetPlayer(
                     pControllers,
                     RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-                pPlayer->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+                pPlayer->mCurrentPlayer =
+                    RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
                 RPBowBallModel* pBall = pObjMgr->entities.balls[0];
                 s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
                 pBall->index = pControllers->directions[playerNo];
@@ -288,8 +289,8 @@ BOOL RPBowSequenceNagitaoshi::Update() {
             }
 
             pCamera->GetPlayerAlpha();
-            fn_8031F28C(pPlayer, 0);
-            this->pLane->throwContext.ballMtx = fn_8031EFE4(pPlayer);
+            RPBowPlayerCalc(pPlayer, 0);
+            this->pLane->throwContext.ballMtx = RPBowPlayerGetBallMtx(pPlayer);
             break;
         case 2:
             fn_803363D0(this);
@@ -318,14 +319,15 @@ BOOL RPBowSequenceNagitaoshi::Update() {
             }
 
             pCamera->GetPlayerAlpha();
-            fn_8031F28C(pPlayer, 0);
+            RPBowPlayerCalc(pPlayer, 0);
             break;
         case 4:
             fn_80335DB0(this);
             break;
         case 6:
             if (timer == 0) {
-                fn_8032AE54(reinterpret_cast<RPBowSkillRecord*>(pScore));
+                RPBowScoreCalcSetNagitaoshiFitness(
+                    reinterpret_cast<RPBowSkillRecord*>(pScore));
                 if (isNormalGame) {
                     FinishTraining(this);
                 } else if (RPSportsStaticMem::instance() != NULL) {
@@ -365,7 +367,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
         timer++;
     } else {
         pCamera->GetPlayerAlpha();
-        fn_8031F28C(pPlayer, 0);
+        RPBowPlayerCalc(pPlayer, 0);
     }
 
     if (mode <= 5) {
@@ -381,7 +383,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     RPBowLaneNagitaoshiUpdate(this->pLane);
 
     RPBowPinModelNagitaoshi* pPins =
-        static_cast<RPBowPinModelNagitaoshi*>(pObjMgr->entities.primaryProp);
+        static_cast<RPBowPinModelNagitaoshi*>(pObjMgr->entities.pPins91);
     int count = 0;
     for (int i = 0; i < 100; i++) {
         const RPBowLane* pLane = this->pLane;
@@ -395,14 +397,14 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     pPins->clearMatrices(count);
 
     RPBowBallModel* pBall = pObjMgr->entities.balls[0];
-    f32 size = gBowlingPhysicsData.field_110;
+    f32 size = gBowlingPhysicsData.ballRadius;
     nw4r::math::MTX34 ballMtx = this->pLane->throwContext.ballMtx;
     pBall->mtx = ballMtx;
     pBall->radius = size;
     pBall->alpha = pCamera->GetBallAlpha();
 
     pCamera->ctSub.playerPos =
-        fn_8031FCB4(reinterpret_cast<const RPBowAimCircle*>(pPlayer));
+        RPBowPlayerGetWalkPos(reinterpret_cast<const RPBowAimCircle*>(pPlayer));
 
     RPBowLane* pLane = this->pLane;
     RPBowCamera* pCam = pCamera;
@@ -411,8 +413,8 @@ BOOL RPBowSequenceNagitaoshi::Update() {
         pLane->throwContext.ballMtx._23);
     RPBowCameraUpdate(pCamera);
 
-    pObjMgr->entities.alleyModels->mBumperPosition =
-        0.5f * lbl_804BCE80.field_14;
+    pObjMgr->entities.pField->mBumperPosition =
+        0.5f * lbl_804BCE80.laneWidth;
     pObjMgr->renderEntities(pCamera->projection, pCamera);
     RPBowDirectorUpdate(this->pUi);
     return mode == 8;
@@ -423,7 +425,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
  */
 void RPBowSequenceNagitaoshi::DebugAction(u32 state, int action) {
     if (action == 2) {
-        pObjMgr->updateRenderModeAlpha(state, pCamera->GetPlayerAlpha());
+        pObjMgr->updateVisibility(state, pCamera->GetPlayerAlpha());
     }
 
     if (state == 1 && action == 6) {
@@ -453,14 +455,15 @@ extern "C" void fn_80337204(RPBowSequenceNagitaoshi* pSeq) {
     if (pSeq->timer == 0) {
         StartStageView(pSeq->pCamera, pSeq->pScore->GetStage());
         pSeq->pUi->SetStageHint(true);
-        pSeq->pPlayer->reset(1, 0);
+        pSeq->pPlayer->ResetThrow(1, 0);
         pSeq->pLane->lastRow = pSeq->pScore->GetStage() + 3;
         pSeq->pLane->SetPins(&pSeq->pScore->pins);
-        pSeq->pLane->resetPinSetterState(0);
+        pSeq->pLane->ResetPinSetter(0);
         RPBowRemoteSetPlayer(
             pSeq->pControllers,
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-        pSeq->pPlayer->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+        pSeq->pPlayer->mCurrentPlayer =
+            RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         RPBowBallModel* pBall = GetBall(pSeq->pObjMgr, 0);
         s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         pBall->index = pSeq->pControllers->directions[playerNo];
@@ -489,8 +492,8 @@ extern "C" void fn_80337204(RPBowSequenceNagitaoshi* pSeq) {
     }
 
     pSeq->pCamera->GetPlayerAlpha();
-    fn_8031F28C(pSeq->pPlayer, 0);
-    pSeq->pLane->throwContext.ballMtx = fn_8031EFE4(pSeq->pPlayer);
+    RPBowPlayerCalc(pSeq->pPlayer, 0);
+    pSeq->pLane->throwContext.ballMtx = RPBowPlayerGetBallMtx(pSeq->pPlayer);
 }
 
 // Records a throw and sets up the pins for the next one
@@ -554,10 +557,10 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
                        pSeq->pLane, pSeq->pPlayer, pSeq->pPositions[currentNo],
                        0.0f);
         pSeq->pAim->SetPose(pSeq->aimPosition, pSeq->aimRotation);
-        pSeq->pPlayer->reset(1, 0);
+        pSeq->pPlayer->ResetThrow(1, 0);
         pSeq->pLane->lastRow = pSeq->pScore->GetStage() + 3;
         pSeq->pLane->SetPins(&pSeq->pScore->pins);
-        pSeq->pLane->resetPinSetterState(0);
+        pSeq->pLane->ResetPinSetter(0);
         RPBowLane* pLane = pSeq->pLane;
         pLane->replayCount = 0;
         pLane->replaySlot = 0;
@@ -598,14 +601,14 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         }
     }
 
-    RPBowCtrlUpdateAim(pSeq->pAim, TRUE, 0.5f * lbl_804BCE80.field_14, 0.6f);
+    RPBowCtrlUpdateAim(pSeq->pAim, TRUE, 0.5f * lbl_804BCE80.laneWidth, 0.6f);
 
     RPBowSequenceAim* pAim = pSeq->pAim;
     pSeq->aimPosition = pAim->position;
     pSeq->aimRotation = pAim->rotation;
-    pSeq->pPlayer->mSubData.mRotY = pAim->rotation;
+    pSeq->pPlayer->mThrow.mWalkAngle = pAim->rotation;
     CamFields(pSeq->pCamera)->rotation = pSeq->pAim->rotation;
-    pSeq->pPlayer->mSubData.mOffsetX = pSeq->pAim->position;
+    pSeq->pPlayer->mThrow.mStartX = pSeq->pAim->position;
     CamFields(pSeq->pCamera)->position = pSeq->pAim->position;
     CamFields(pSeq->pCamera)->fast = pSeq->pAim->fast;
     pSeq->pUi->fast = pSeq->pAim->fast;
@@ -616,7 +619,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
 
     if (pSeq->pCamera->GetPlayerAlpha() > 0.02f || pSeq->timer < 10) {
         pSeq->pCamera->GetPlayerAlpha();
-        fn_8031F28C(pSeq->pPlayer, 0);
+        RPBowPlayerCalc(pSeq->pPlayer, 0);
     }
 
     RPBowCtrlUpdateSwing(pSeq->pAim);
@@ -648,14 +651,14 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->pUi->SetThrowHint(0);
     }
 
-    RPBowThrowLine* pGuide = pSeq->pObjMgr->entities.trajectoryGuide;
+    RPBowThrowLine* pGuide = pSeq->pObjMgr->entities.pThrowLine;
     if (pSeq->timer == 0) {
         pGuide->reset();
     }
 
     pAim = pSeq->pAim;
     SetGuideAim(pGuide, pAim->GetPosition(), pAim->GetRotation(), pAim->turnMode == 1,
-                pAim->IsFast(), 0.0f, 0.5f * lbl_804BCE80.field_14);
+                pAim->IsFast(), 0.0f, 0.5f * lbl_804BCE80.laneWidth);
     pGuide->mIsVisible = !pSeq->pAim->locked && !pSeq->started;
 
     if (pSeq->pAim->thrown) {
@@ -715,11 +718,11 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->pLane->replayStandingPins = RPBowLaneGetStandingPins(pSeq->pLane);
 
         pSeq->field_0x61 =
-            (pSeq->pLane->hasLeftLane && !pSeq->pScore->VF_0x18()) || lost;
+            (pSeq->pLane->hasLeftLane && !pSeq->pScore->GetDownNum()) || lost;
 
         pSeq->ChangeMode(4);
         pSeq->field_0x51 = false;
-        if (pSeq->pScore->VF_0x10()) {
+        if (pSeq->pScore->IsStrike()) {
             pSeq->field_0x61 = false;
             pSeq->field_0x51 = true;
         }
@@ -761,7 +764,7 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
         pFlags->done = false;
         pSeq->field_0x60 = false;
 
-        if (!pSeq->pScore->VF_0x18()) {
+        if (!pSeq->pScore->GetDownNum()) {
             RPBowSequenceUi* pFlags = pSeq->pUi;
             pFlags->replayHint = true;
             pFlags->done = false;
@@ -788,7 +791,7 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
         }
     }
 
-    pSeq->pLane->resetPinSetterState(0);
+    pSeq->pLane->ResetPinSetter(0);
 
     BOOL done = FALSE;
     if (pSeq->field_0x61) {

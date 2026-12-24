@@ -111,15 +111,17 @@ extern "C" {
 void fn_8031617C(void* pSound, int type, f32 strength, f32 pitch);
 
 // RPBowRigid.cpp: pushes a body, and includes a delta in its inner or outer box
-void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3& rPoint,
-                 const nw4r::math::VEC3& rForce, f32 scale, int linear,
-                 int angular);
-void fn_80328918(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
-void fn_8032889C(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
+void RPBowRigidPush(PhysicsBody* pBody, const nw4r::math::VEC3& rPoint,
+                    const nw4r::math::VEC3& rForce, f32 scale, int linear,
+                    int angular);
+void RPBowRigidAddMove(RPBowBoundsPair* pBounds,
+                       const nw4r::math::VEC3& rPoint);
+void RPBowRigidAddVelocity(RPBowBoundsPair* pBounds,
+                           const nw4r::math::VEC3& rPoint);
 
 // RPBowPin.cpp: gets one of the pin's eight collision spheres
-void fn_8032A3C0(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
-                 f32* pValue, nw4r::math::VEC3* pVec2);
+void RPBowPinGetSphere(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
+                       f32* pValue, nw4r::math::VEC3* pVec2);
 
 // RPBowLane.cpp
 bool RPBowLaneIsMinSpeedZone(void* pLane, const nw4r::math::VEC3* pPos,
@@ -173,8 +175,8 @@ struct RPBowPoint : public nw4r::math::VEC3 {
     }
 };
 
-static inline PinSubVecs* GetPinVecs(PinPhysicsBody* pPin) {
-    return pPin->pinVecs;
+static inline PinSphere* GetPinVecs(PinPhysicsBody* pPin) {
+    return pPin->spheres;
 }
 
 static inline void SetContactPlane(ThrowPosState_A* pContact,
