@@ -64,6 +64,34 @@ namespace ef {
 //   temporary used for both keys: the same code, or one more instruction.
 //   The two flags are in two keys and the original loads each with lbz, so
 //   one u16 load for both does not fit.
+//
+// Round 7, with tools/mwcc_trace.py (U8 12 / 24, Rotate 8 / 20, F32 12 / 14):
+// - No renumbering gives the original's registers. In the traced graph of F32
+//   pKey1 interferes with the neg temporary of isRandom0, and the original
+//   keeps both in r9. So the instructions are in another order BEFORE
+//   colouring: the original has neg, or, add (pKey1), srwi., lbz (random1),
+//   ours has neg, add, or, lbz, srwi. in the pcode.
+// - The code generator's order (`#pragma scheduling off`) is the source
+//   order: both keys, the three pointers, the two loads, the two tests. The
+//   scheduling pass before colouring makes the order above from it, so the
+//   difference is made there, from the same instructions. What it needs is
+//   timing: in F32 the chain of the second key (mullw, add, lbz) one step
+//   later against the chain of the first flag, in U8 one step EARLIER (ours
+//   has neg, or, add, srwi., lbz there and the original neg, add, lbz, or,
+//   srwi.). One source change for all three is therefore unlikely.
+// - The pass counts instructions that are gone in the final code: the copy
+//   that GetKeyValues leaves (`mr pValue0, temp`) takes a place in F32. An
+//   identity inline around the keys, the flags or pInterp leaves no copy
+//   (the front end removes it), and int, u32, u16 or casts for random0 leave
+//   no extension: the pcode is the same instruction for instruction.
+// - Next step: a trace of the scheduler (ready time and unit of each
+//   instruction in this block), then look for the form that moves the second
+//   multiply by one cycle. The divide before the block (fdivs, in U8 divwu)
+//   is part of the timing.
+// - U8 also differs in the exact path: the original has pKey and pValue in
+//   one register (r4), ours r3 and r4. They do not interfere, and pKey takes
+//   the lowest free register, so in the original they are one node. One
+//   variable with `+= 12` does not give that (the front end splits it).
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
