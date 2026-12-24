@@ -18,6 +18,18 @@ namespace ef {
 // Not matching yet: the same three functions. In each only the block that
 // sets up the two keys differs (pKey0, pKey1, the value and interp pointers
 // and the two random flags): registers and the order that follows from them.
+//
+// Tried on that block here, none kept:
+// - The value pointer first and the key from it (pValue1 = pKeys + (idx + 1) *
+//   size + 12; pKey1 = pValue1 - 12), the same for the first key through the
+//   interp or the value pointer, in about 700 statement orders. Best: U8 8
+//   masked and 22 in all, Rotate 14 and 16, F32 unchanged. In Rotate all named
+//   registers are right then, but the temporaries of isRandom0 take r6
+//   (original r3 and r9), so pValue0 comes late.
+// - idx + 1 in a local, pInterp from pValue0, the second flag read through
+//   pValue1, const on the parameters of the helpers (match.py flips).
+// The key table of CalcLoopSection has to be a pointer to const: the plain
+// pointer changes 200 lines in each of the three functions.
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
