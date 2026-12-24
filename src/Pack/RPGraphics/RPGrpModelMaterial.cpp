@@ -199,7 +199,10 @@ RPGrpModelMaterial::GetEffectMtxs(nw4r::math::MTX34** ppEffectMtxs) {
 }
 
 /**
- * @brief Writes the texture effect matrices to the material resource
+ * @brief Marks the texture effect matrices in the material resource as changed
+ *
+ * The matrices already lie in the resource, so the copy itself does nothing.
+ * But SetEffectMtx also clears the flag that marks a matrix as the identity.
  */
 inline void RPGrpModelMaterial::SetEffectMtxs() {
     nw4r::g3d::ResTexSrt srt = GetResTexSrt();
@@ -212,9 +215,9 @@ inline void RPGrpModelMaterial::SetEffectMtxs() {
 }
 
 /**
- * @brief Constructor
+ * @brief Copies the settings out of the material resource
  *
- * @param pModel Parent model
+ * @param pModel Model that the material belongs to
  * @param idx Material index
  */
 RPGrpModelMaterial::RPGrpModelMaterial(RPGrpModel* pModel, u16 idx)
@@ -233,7 +236,7 @@ RPGrpModelMaterial::RPGrpModelMaterial(RPGrpModel* pModel, u16 idx)
         mpEffectMtxs[i] = NULL;
     }
 
-    for (int i = 0; i < GX_ALPHA1 - GX_COLOR0 + 1; i++) {
+    for (int i = 0; i < CHAN_CTRL_NUM; i++) {
         mpChanCtrls[i] = NULL;
     }
 
@@ -250,7 +253,7 @@ RPGrpModelMaterial::RPGrpModelMaterial(RPGrpModel* pModel, u16 idx)
 
     GetGenMode(&mGenMode);
 
-    for (int i = 0; i < GX_ALPHA1 - GX_COLOR0 + 1; i++) {
+    for (int i = 0; i < CHAN_CTRL_NUM; i++) {
         ChanCtrl chanCtrl;
 
         if (GetChanCtrl(i, &chanCtrl)) {
@@ -286,7 +289,8 @@ RPGrpModelMaterial::RPGrpModelMaterial(RPGrpModel* pModel, u16 idx)
         int camRef;
         int lightRef;
 
-        // Remove the camera reference
+        // Replace a reference to camera 0 by none (-1). NW4R then maps the
+        // texture from the current camera, or from its light.
         if (srt.GetMapMode(static_cast<u8>(i), &mode, &camRef, &lightRef) &&
             camRef == 0) {
 
@@ -297,7 +301,7 @@ RPGrpModelMaterial::RPGrpModelMaterial(RPGrpModel* pModel, u16 idx)
 }
 
 /**
- * @brief Writes modified settings back to the material resource
+ * @brief Writes the flagged settings back to the material resource
  */
 void RPGrpModelMaterial::Calc() {
     bool same = TestVisible() == TestPrevVisible();
@@ -307,7 +311,7 @@ void RPGrpModelMaterial::Calc() {
     }
 
     if (mSyncFlags & ESyncFlag_ResMatChan) {
-        for (int i = 0; i < GX_ALPHA1 - GX_COLOR0 + 1; i++) {
+        for (int i = 0; i < CHAN_CTRL_NUM; i++) {
             if (mpChanCtrls[i] != NULL) {
                 SetChanCtrl(i, *mpChanCtrls[i]);
             }
@@ -504,6 +508,7 @@ void RPGrpModelMaterial::SetGenMode(const GenMode& rGenMode) {
     genMode.GXSetNumTexGens(rGenMode.numTexGens);
     genMode.GXSetNumTevStages(rGenMode.numTevStages);
     genMode.GXSetNumIndStages(rGenMode.numIndStages);
+    // An invisible material culls all polygons
     genMode.GXSetCullMode(TestVisible()
                               ? static_cast<GXCullMode>(rGenMode.cullMode)
                               : GX_CULL_ALL);
@@ -516,7 +521,10 @@ void RPGrpModelMaterial::SetGenMode(const GenMode& rGenMode) {
 }
 
 /**
- * @brief Makes a texture's mapping mode manual
+ * @brief Lets the game project a texture onto the model
+ *
+ * The effect matrix of the texture then maps world positions to texture
+ * coordinates.
  *
  * @param id Texture index
  */
