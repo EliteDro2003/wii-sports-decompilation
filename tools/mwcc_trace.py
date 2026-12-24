@@ -54,7 +54,10 @@ later one wins by, in this order: late <= cycle (it is due now) against one
 that is not; more instructions that wait for it alone ("unblocks"); a greater
 height; and, only in the run before colouring, a lower opcode class. "held"
 lists instructions that wait for nothing but that the machine model did not
-let start in that cycle (two picks per cycle, and its units were taken).
+let start in that cycle: its unit is taken, one integer unit is taken and it
+uses the result of that or the last cycle's integer instruction, a store is
+right behind a store, or six instructions are in flight. mwcc_sched_sim.py has
+the full rules, and replays a block with changes.
 --run keeps one of the two runs, --grep the blocks with an instruction that
 matches the regular expression.
 

@@ -76,7 +76,7 @@ It compiles the unit with every GameCube and Wii compiler under `build/compilers
 
 ## Tracing the compiler
 
-When only registers or the instruction order differ, stop guessing and look inside the compiler. Two tools do that: `tools/mwcc_trace.py` and `tools/mwcc_sim.py`.
+When only registers or the instruction order differ, stop guessing and look inside the compiler. Three tools do that: `tools/mwcc_trace.py` shows what the compiler did, `tools/mwcc_sim.py` answers what-ifs about registers, and `tools/mwcc_sched_sim.py` answers what-ifs about the instruction order.
 
 `mwcc_trace.py` compiles the unit once, as a child process under the Windows debug API, and reads the compiler's memory at fixed places. It needs no install. It never changes the source or the build folder. One trace takes a few seconds. It works for GC/3.0a5.2 only, for C and C++ units.
 
@@ -121,11 +121,37 @@ Then it prints one line per pick with the ready list and the rule that decided. 
 
 - The machine model takes two instructions per cycle. An instruction is ready when nothing it waits for is left and its inputs are computed.
 - Of the ready ones the first in program order wins, unless a later one beats it. In this order: it is due now (`late` <= cycle) and the other is not; more instructions wait for it alone; its `hgt` is greater. Before colouring only, a lower opcode class also wins.
-- `held:` lists instructions that are ready but that the machine model did not let start in that cycle.
+- `held:` lists instructions that wait for nothing and whose inputs are computed, but that the machine model did not let start in that cycle. The reason is one of these:
+  - Its unit is taken. There is one load/store, one float, one system and one branch unit, and two integer units. Multiplies and divides go to the first integer unit only and keep it for their whole latency.
+  - It is an integer instruction, exactly one integer unit is free, and it uses the result of the instruction in the other unit or of an integer instruction that left its unit when this cycle began. With both units free it may start. The result of a load does not hold it.
+  - It is a store and the store before it is still in the second load/store stage.
+  - Six instructions are in flight. They leave in the order they started, at most two per cycle, one cycle after they are done. So a multiply or divide also holds back what comes long after it.
+- A cycle in which nothing starts prints no line.
 
 How to read it: find the two instructions that are swapped. If one of them `waits for` something the other does not, the cause is that dependence. A `war` or `waw` on a register is a colouring question: the instruction cannot move above the last use of the register's old value. So "two `li` swapped" can be a register problem. In `getDevConfig` the trace shows that the two `li` are swapped because two earlier temporaries have r7 and r8 the other way round. If nothing holds either back, the incoming order decided, and that comes from the source order.
 
 Blocks with one or two instructions are not scheduled and are not shown. Use `--grep` to keep the blocks you need: big functions print a lot.
+
+### Order what-ifs (`mwcc_sched_sim.py`)
+
+This runs the compiler's own scheduler again on one block, with a change of your choice. Save the trace first. Blocks and instructions have the numbers of the trace.
+
+```
+python tools/mwcc_trace.py <unit> <function> --sched --json f.json
+python tools/mwcc_sched_sim.py f.json 95 --swap 3,4
+python tools/mwcc_sched_sim.py f.json 95 --insert "17=mr,17,>18"
+python tools/mwcc_sched_sim.py f.json 95 --want "26<27<18"
+python tools/mwcc_sched_sim.py f.json 95 --want "26<27<18" --all --object <mangled name>
+python tools/mwcc_sched_sim.py --check <unit>
+```
+
+- What-ifs: `--order`, `--swap`, `--move`, `--drop-dep I,J`, `--latency I=N`, `--replace I=OPCODE`, `--insert AFTER=OPCODE[,I][,>J]`. The inserted instruction reads the result of `#I`, and `#J` reads its result. Without `>J` it is dead. The number after the last instruction is its own.
+- `--want "5<3"` asks for the smallest change that emits #5 before #3. It tries another incoming order, then one instruction replaced, then one copy (`mr` or `fmr`) added at every place, then one other instruction added. It stops at the first kind that works. `--all` tries all kinds.
+- "another incoming order: 0" is final when no `--time` note follows. Then moving statements cannot help as long as the instructions stay the same.
+- A dead `mr` is a real possibility, not only a probe. It takes a slot in the run before colouring and is gone from the object. `getDevConfig` had one.
+- `--object` lets the compiler finish the unit with the change and compares the function with the original. Use it: the order before colouring also changes the registers, and the second run moves instructions again. 0 lines mean that the change explains the whole difference.
+- `--check` replays every block of a unit and compares it with the first run and with the tool's model of the scheduler. It gave no fault on 7,659 blocks (61,232 picks) of 6 units.
+- It says what must change in the compiler's instructions. It does not say which source gives that. It changes one instruction at a time, and an inserted load or store touches no memory that another instruction uses.
 
 ### The optimizer (`--frontend`)
 
