@@ -20,9 +20,9 @@ void RPUtlLoadSaveDataScene::fn_801CCB44() {}
 
 /**
  * @brief Updates the current state
- * @details States of the derived class do nothing here.
  */
 void RPUtlLoadSaveDataScene::UpdateState() {
+    // The states of the derived class have no case here
     switch (mState) {
     case ELoadState_CheckKokeshi: {
         CalcCheckKokeshi();
