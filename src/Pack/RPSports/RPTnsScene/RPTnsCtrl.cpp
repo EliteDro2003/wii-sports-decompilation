@@ -12,8 +12,8 @@ RPTnsCtrl::ServeParam RPTnsCtrl::sServeParams[] = {{15.0f, 2.0f, TRUE},
                                                    {0.0f, 0.0f, FALSE}};
 RPTnsCtrl::ServeParam* RPTnsCtrl::spServeParam = &sServeParams[EServe_Normal];
 
-// By the distance from the net, the height of the shot, the power and the
-// height of the ball
+// By the distance of the ball from the net, the height of the shot, the power
+// and the height of the ball. The three entries of each are for 0, 0.5 and 1
 static RPTnsCtrl::ShotSpeed sShotSpeeds[3][3][3][3] = {
     {
         {
@@ -73,6 +73,12 @@ static RPTnsCtrl::ShotSpeed sShotSpeeds[3][3][3][3] = {
  */
 RPTnsCtrl::RPTnsCtrl() : mpPlayer(NULL), mPower(0.0f) {}
 
+/**
+ * @brief Serves the tossed ball
+ *
+ * @details A ball that is hit higher flies faster and flatter. A hit at the top
+ * of the highest toss makes a fast serve, which leaves a smoke trail.
+ */
 void RPTnsCtrl::OnServe(RPTnsBall* pBall) {
     f32 height = pBall->mPos.y / 30.0f;
     if (height > 1.0f) {
@@ -85,6 +91,8 @@ void RPTnsCtrl::OnServe(RPTnsBall* pBall) {
     f32 deg = spServeParam->angleRange * rnd + spServeParam->angle;
     f32 angle = deg * RPUtlDirMath::DEG_TO_RAD;
 
+    // The rule tells the half that the server stands in: 0 for the right one.
+    // The serve goes to the other side
     nw4r::math::VEC3 velocity;
     if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->unkC == 0) {
         velocity.x = -nw4r::math::SinRad(angle);
@@ -112,14 +120,28 @@ void RPTnsCtrl::OnServe(RPTnsBall* pBall) {
     pBall->Serve(&velocity, mpPlayer);
 }
 
+/**
+ * @brief Gets the direction of a shot
+ *
+ * @details The ball leaves at a right angle to the racket, so an early hit goes
+ * to one side and a late one to the other. The direction is then pulled to the
+ * front.
+ *
+ * @param[out] pOut Direction, without height
+ * @param swingAngle Angle of the racket at the hit, in radians
+ * @param pitch Pitch of the racket at the hit, in radians. It is over 90
+ * degrees when the ball is on the other side of the body
+ * @param side Side of the swing, RPTnsPlayer::ESide
+ * @param pBallPos Position of the ball
+ */
 void RPTnsCtrl::CalcShotDir(nw4r::math::VEC3* pOut, f32 swingAngle,
-                            f32 aimAngle, int side,
+                            f32 pitch, int side,
                             const nw4r::math::VEC3* pBallPos) {
-    BOOL isBehind = FALSE;
+    BOOL isOtherSide = FALSE;
     pOut->y = 0.0f;
 
-    if (aimAngle < -NW4R_MATH_PI / 2 || NW4R_MATH_PI / 2 < aimAngle) {
-        isBehind = TRUE;
+    if (pitch < -NW4R_MATH_PI / 2 || NW4R_MATH_PI / 2 < pitch) {
+        isOtherSide = TRUE;
     }
 
     if (side == RPTnsPlayer::ESide_0) {
@@ -128,16 +150,17 @@ void RPTnsCtrl::CalcShotDir(nw4r::math::VEC3* pOut, f32 swingAngle,
     } else {
         pOut->x = nw4r::math::CosRad(swingAngle);
         pOut->z = nw4r::math::SinRad(swingAngle);
-        aimAngle = -aimAngle;
+        pitch = -pitch;
     }
 
-    if (isBehind) {
+    if (isOtherSide) {
         pOut->x = -pOut->x;
     }
 
+    // Balls far from the net and balls above the player go straighter
     f32 t = nw4r::math::FAbs(pBallPos->z) / 60.0f;
-    if (aimAngle > 0.0f) {
-        t += 0.1f * (1.0f - nw4r::math::CosRad(aimAngle));
+    if (pitch > 0.0f) {
+        t += 0.1f * (1.0f - nw4r::math::CosRad(pitch));
     }
 
     if (t > 1.0f) {
@@ -154,14 +177,24 @@ void RPTnsCtrl::CalcShotDir(nw4r::math::VEC3* pOut, f32 swingAngle,
     }
 }
 
+/**
+ * @brief Shoots a ball at a speed that suits its position
+ *
+ * @param pBall Ball
+ * @param pDir Direction in the player's own half
+ * @param power Power (0-1)
+ * @param height Height of the shot (0-1), where 1 is a lob
+ */
 void RPTnsCtrl::Shot(RPTnsBall* pBall, const nw4r::math::VEC3* pDir,
                      f32 power, f32 height) {
     const RPTnsPlayer::Ability& rAbility = mpPlayer->mAbility;
 
+    // Fit both into the range that the player is able to do
     power = power * (rAbility.powerMax - rAbility.powerMin) + rAbility.powerMin;
     height =
         height * (rAbility.angleMax - rAbility.angleMin) + rAbility.angleMin;
 
+    // From 0 at 10 units from the net to 1 a little behind the baseline
     f32 ballZ = (nw4r::math::FAbs(pBall->mPos.z) - 10.0f) / 115.0f;
     if (ballZ < 0.0f) {
         ballZ = 0.0f;
@@ -187,6 +220,16 @@ void RPTnsCtrl::Shot(RPTnsBall* pBall, const nw4r::math::VEC3* pDir,
     pBall->Shoot(&velocity, mpPlayer);
 }
 
+/**
+ * @brief Interpolates the table of shot speeds
+ *
+ * @param ballZ Distance of the ball from the net (0-1.15). Above 1, the table
+ * is extrapolated
+ * @param height Height of the shot (0-1)
+ * @param power Power (0-1)
+ * @param ballY Height of the ball (0-1)
+ * @return Horizontal and vertical speed
+ */
 RPTnsCtrl::ShotSpeed RPTnsCtrl::CalcShotSpeed(f32 ballZ, f32 height, f32 power,
                                               f32 ballY) {
     f32 values[4];
@@ -199,6 +242,7 @@ RPTnsCtrl::ShotSpeed RPTnsCtrl::CalcShotSpeed(f32 ballZ, f32 height, f32 power,
     values[2] = power;
     values[3] = ballY;
 
+    // Find the two table entries around each value
     int i = 3;
     do {
         if (values[i] > 0.5f) {
@@ -214,6 +258,7 @@ RPTnsCtrl::ShotSpeed RPTnsCtrl::CalcShotSpeed(f32 ballZ, f32 height, f32 power,
 
     int j, k, l;
 
+    // Copy the 16 corners
     l = 1;
     do {
         k = 1;
@@ -233,6 +278,7 @@ RPTnsCtrl::ShotSpeed RPTnsCtrl::CalcShotSpeed(f32 ballZ, f32 height, f32 power,
         } while (--k >= 0);
     } while (--l >= 0);
 
+    // Interpolate one value at a time. First the height of the ball
     k = 1;
     do {
         j = 1;
@@ -249,6 +295,7 @@ RPTnsCtrl::ShotSpeed RPTnsCtrl::CalcShotSpeed(f32 ballZ, f32 height, f32 power,
         } while (--j >= 0);
     } while (--k >= 0);
 
+    // The power
     j = 1;
     do {
         i = 1;
@@ -261,6 +308,7 @@ RPTnsCtrl::ShotSpeed RPTnsCtrl::CalcShotSpeed(f32 ballZ, f32 height, f32 power,
         } while (--i >= 0);
     } while (--j >= 0);
 
+    // The height of the shot
     i = 1;
     do {
         ShotSpeed& r0 = speeds[i][0][0][0];
@@ -270,6 +318,7 @@ RPTnsCtrl::ShotSpeed RPTnsCtrl::CalcShotSpeed(f32 ballZ, f32 height, f32 power,
         r0.vertical = ratios[1] * (r1.vertical - r0.vertical) + r0.vertical;
     } while (--i >= 0);
 
+    // The distance of the ball from the net
     ShotSpeed& r0 = speeds[0][0][0][0];
     ShotSpeed& r1 = speeds[1][0][0][0];
     r0.horizontal = ratios[0] * (r1.horizontal - r0.horizontal) + r0.horizontal;

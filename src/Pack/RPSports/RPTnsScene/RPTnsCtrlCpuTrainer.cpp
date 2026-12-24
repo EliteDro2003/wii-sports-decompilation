@@ -19,6 +19,9 @@ RPTnsCtrlCpuTrainer::Param RPTnsCtrlCpuTrainer::sParams[] = {
 RPTnsCtrlCpuTrainer::Param* RPTnsCtrlCpuTrainer::spParam =
     &sParams[EParam_Renzoku];
 
+/**
+ * @brief Updates the settings that depend on the level
+ */
 inline void RPTnsCtrlCpuTrainer::UpdateLevel() {
     mSpeed.Update(mLevel);
     mTossRange.Update(mLevel);
@@ -27,7 +30,10 @@ inline void RPTnsCtrlCpuTrainer::UpdateLevel() {
 }
 
 /**
- * @brief Picks whether to make a pause before the next serve
+ * @brief Picks whether to make a longer pause before the next serve
+ *
+ * @details A long pause comes after 10 serves and a short one after 5 more.
+ * Then the count starts again.
  */
 inline int RPTnsCtrlCpuTrainer::SelectPause() {
     if (!spParam->isConstant) {
@@ -53,6 +59,10 @@ RPTnsCtrlCpuTrainer::~RPTnsCtrlCpuTrainer() {}
 
 /**
  * @brief Constructor
+ *
+ * @details The arguments of a setting are the levels where its change starts
+ * and ends, and the values there. The angle range stays at 0.5, because the
+ * level is never above 1.
  */
 RPTnsCtrlCpuTrainer::RPTnsCtrlCpuTrainer()
     : mSpeed(0.0f, 1.0f, 0.0f, 1.0f),
@@ -60,6 +70,9 @@ RPTnsCtrlCpuTrainer::RPTnsCtrlCpuTrainer()
       mAngleRange(1.0f, 1.0f, 0.5f, 1.0f),
       mSpin(0.3f, 1.0f, 0.0f, 0.5f) {}
 
+/**
+ * @brief Goes back to the first level. The first toss comes without a wait
+ */
 void RPTnsCtrlCpuTrainer::Reset() {
     mHitHeight = 19.0f;
     mAngle = 0.0f;
@@ -76,6 +89,9 @@ void RPTnsCtrlCpuTrainer::OnStartPoint() {
     Reset();
 }
 
+/**
+ * @brief Halves the level, after a miss of the player in the fitness test
+ */
 void RPTnsCtrlCpuTrainer::LowerLevel() {
     mLevel *= 0.5f;
     UpdateLevel();
@@ -87,6 +103,9 @@ void RPTnsCtrlCpuTrainer::PreCalc() {
     (this->*sStateFuncs[mState])();
 }
 
+/**
+ * @brief Serves the tossed ball in a direction that is close to the last one
+ */
 void RPTnsCtrlCpuTrainer::OnServe(RPTnsBall* pBall) {
     mPower = RPUtlRand::RandF();
 
@@ -97,6 +116,8 @@ void RPTnsCtrlCpuTrainer::OnServe(RPTnsBall* pBall) {
         height = 0.0f;
     }
 
+    // 30% of the serves have a topspin or backspin, but change their direction
+    // less
     f32 range = mAngleRange.value * (spParam->angleMax - spParam->angleMin) +
                 spParam->angleMin;
     f32 spin;
@@ -111,7 +132,8 @@ void RPTnsCtrlCpuTrainer::OnServe(RPTnsBall* pBall) {
         spin = 0.0f;
     }
 
-    // Change the direction less when it is close to the limit already
+    // Change the direction less when it is close to the limit of 12 degrees
+    // already
     f32 rate = (12.0f - mAngle) / 12.0f;
     if (rate < 0.0f) {
         rate = 0.0f;
@@ -137,6 +159,8 @@ void RPTnsCtrlCpuTrainer::OnServe(RPTnsBall* pBall) {
     mAngle = (max - min) * RPUtlRand::RandF() + min;
     f32 angle = mAngle * RPUtlDirMath::DEG_TO_RAD;
 
+    // The same as in RPTnsCtrl::OnServe, with other speeds: a ball that is hit
+    // higher flies faster and flatter
     nw4r::math::VEC3 velocity;
     if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->unkC == 0) {
         velocity.x = -nw4r::math::SinRad(angle);
@@ -162,12 +186,18 @@ void RPTnsCtrlCpuTrainer::OnServe(RPTnsBall* pBall) {
     pBall->mFlags |= RPTnsBall::EFlag_Trainer;
 }
 
+/**
+ * @brief Waits for the next toss
+ */
 void RPTnsCtrlCpuTrainer::StateWait() {
     if (mpPlayer->mState == RPTnsPlayer::EState_Serve && --mTimer == 0) {
         SetState(EState_Toss);
     }
 }
 
+/**
+ * @brief Tosses the ball to a random height that is close to the last one
+ */
 void RPTnsCtrlCpuTrainer::StateToss() {
     f32 toss;
     f32 low;
@@ -192,6 +222,9 @@ void RPTnsCtrlCpuTrainer::StateToss() {
     }
 }
 
+/**
+ * @brief Swings when the ball falls below the hit height
+ */
 void RPTnsCtrlCpuTrainer::StateServe() {
     RPTnsBall* pBall;
     RPTnsPlayer* pPlayer = mpPlayer;
@@ -208,9 +241,16 @@ void RPTnsCtrlCpuTrainer::StateServe() {
     }
 }
 
+/**
+ * @brief Changes the state
+ *
+ * @param state New state, see EState
+ */
 void RPTnsCtrlCpuTrainer::SetState(int state) {
     switch (state) {
     case EState_Wait:
+        // From 150 frames between two tosses at level 0 to 70 at level 1. The
+        // time since the last toss counts
         mTimer = static_cast<int>(80.0f * (1.0f - mSpeed.value)) + 70;
 
         switch (SelectPause()) {
