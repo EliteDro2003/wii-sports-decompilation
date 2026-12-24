@@ -531,8 +531,8 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
                     nw4r::math::VEC3Transform(&prev, pRestMtx, &local);
                     nw4r::math::VEC3 vel = point - prev;
                     f32 speed = -nw4r::math::VEC3Dot(&vel, &up);
-                    fn_80328918(PIN_BOUNDS(pPin),
-                                up * depth * pData->overlapFixRate);
+                    RPBowRigidAddMove(PIN_BOUNDS(pPin),
+                                      up * depth * pData->overlapFixRate);
 
                     if (speed < 0.0f) {
                         continue;
@@ -541,9 +541,9 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
                         speed = depth;
                     }
 
-                    fn_803281C4(pPin, point,
-                                up * (speed * rates[i] + pData->floorPush),
-                                pData->floorTurn, 1, 1);
+                    RPBowRigidPush(pPin, point,
+                                   up * (speed * rates[i] + pData->floorPush),
+                                   pData->floorTurn, 1, 1);
 
                     // The foot of a pin makes no sound
                     if (!PIN_HIT(pPin)->hasLaneSound &&
@@ -571,11 +571,11 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
                             friction *= pData->floorFriction * speed;
                             if (nw4r::math::VEC3Dot(&friction, &friction) >
                                 nw4r::math::VEC3Dot(&slide, &slide)) {
-                                fn_803281C4(pPin, point, -slide,
-                                            pData->floorFrictionTurn, 1, 1);
+                                RPBowRigidPush(pPin, point, -slide,
+                                               pData->floorFrictionTurn, 1, 1);
                             } else {
-                                fn_803281C4(pPin, point, friction,
-                                            pData->floorFrictionTurn, 1, 1);
+                                RPBowRigidPush(pPin, point, friction,
+                                               pData->floorFrictionTurn, 1, 1);
                             }
                         }
                     }
@@ -705,14 +705,14 @@ void RPBowLaneNagitaoshi::CollidePins(BowlingPhysicsData* pData,
                             forceB += -normal * pData->pinBounce * speed;
                         }
 
-                        fn_803281C4(PIN(i),
-                                    pVecsA[k].pos -
-                                        normal * pVecsA[k].radius,
-                                    forceA, pData->pinHitTurn, 1, 1);
-                        fn_803281C4(PIN(j),
-                                    pVecsB[l].pos +
-                                        normal * pVecsB[l].radius,
-                                    forceB, pData->pinHitTurn, 1, 1);
+                        RPBowRigidPush(PIN(i),
+                                       pVecsA[k].pos -
+                                           normal * pVecsA[k].radius,
+                                       forceA, pData->pinHitTurn, 1, 1);
+                        RPBowRigidPush(PIN(j),
+                                       pVecsB[l].pos +
+                                           normal * pVecsB[l].radius,
+                                       forceB, pData->pinHitTurn, 1, 1);
 
                         // Play one sound for each pair of pins
                         if (!(PIN_HIT(PIN(i))->pinSoundFlags[j / 30] &
@@ -1033,7 +1033,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
 void RPBowLaneNagitaoshi::MovePin(PinPhysicsBody* pPin,
                                   BowlingPhysicsData* pData) {
     nw4r::math::VEC3 point(0.0f, pData->pinGravity, 0.0f);
-    fn_8032889C(reinterpret_cast<RPBowBoundsPair*>(pPin), point);
+    RPBowRigidAddVelocity(reinterpret_cast<RPBowBoundsPair*>(pPin), point);
 }
 
 void RPBowLaneNagitaoshi::CollidePinWithSweeper(PinPhysicsBody*,

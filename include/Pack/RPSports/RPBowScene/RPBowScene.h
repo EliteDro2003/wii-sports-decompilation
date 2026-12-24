@@ -17,7 +17,7 @@ class RPBowLaneManager;
 class RPBowLaneNagitaoshi;
 class RPBowNPCManager;
 class RPBowObjManager;
-class RPBowSoundManager;
+class RPBowAim;
 class RPBowStageScore;
 class RPSportsFxSetter;
 class RPSysMessage;
@@ -31,7 +31,12 @@ struct RPBowSwingOwner;
 //! @{
 
 /**
- * @brief Sports Pack Bowling scene
+ * @brief Sports Pack Bowling scene: the normal game, the three training games
+ * and their fitness test
+ * @details RPSysSceneCreator creates it. It owns every part of Bowling: the
+ * lanes, the objects, the camera, the scores and one game flow for each kind of
+ * game. OnReset starts the game flow that fits RPSportsStaticMem. After that
+ * the game flow runs the game, and the scene only calls it each frame.
  */
 class RPBowScene : public RPSportsBaseScene, public IRPSysHostIOSocket {
 public:
@@ -48,7 +53,7 @@ public:
         ESequence_Editor,      //!< Demo camera editor
         ESequence_Max,
 
-        ESequence_None = -1    //!< Debug menu
+        ESequence_None = -1    //!< Debug menu (no known code sets it)
     };
 
     /**
@@ -83,43 +88,52 @@ private:
     void ChangeSequence(s32 sequence);
 
 private:
-    RPBowSoundManager* mpSoundManager;         // at 0xA0
-    RPBowLaneManager* mpLaneManager;           // at 0xA4 (normal game only)
-    RPBowLaneNagitaoshi* mpLaneNagitaoshi;     // at 0xA8 (training only)
-    RPBowLaneChallenge* mpLaneChallenge;       // at 0xAC (training only)
-    RPBowNPCManager* mpNpcManager;             // at 0xB0
+    RPBowAim* mpAim;                            // at 0xA0
+    RPBowLaneManager* mpLaneManager;            // at 0xA4 (normal game only)
+    RPBowLaneNagitaoshi* mpLaneNagitaoshi;      // at 0xA8 (training only)
+    RPBowLaneChallenge* mpLaneChallenge;        // at 0xAC (training only)
+    RPBowNPCManager* mpNpcManager;              // at 0xB0
     IRPBowSequence* mpSequences[ESequence_Max]; // at 0xB4
-    RPBowObstacleMgr* mpObstacleMgrs[2];       // at 0xC8
-    RPSportsFxSetter* mpFxSetter;              // at 0xD0
-    RPBowSwingOwner* mpSwingOwner;             // at 0xD4
-    bool mUnkD8;                               // at 0xD8
-    bool mUnkD9;                               // at 0xD9
-    RPUtlLytAnmSocket* mpHostIO;               // at 0xDC
-    RPSysMessage* mpBowMessage;                // at 0xE0
-    RPBowAccAnalyzer* mpAccAnalyzer;           // at 0xE4
-    f32 mUnkE8;                                // at 0xE8
-    RPBowCamera* mpCamera;                     // at 0xEC
-    RPBowCameraData* mpCameraData;             // at 0xF0
-    RPBowObjManager* mpObjManager;             // at 0xF4
-    RPBowSequenceUi* mpUi;                     // at 0xF8
-    RPBowGameScore* mpGameScore;               // at 0xFC
-    RPBowStageScore* mpStageScore;             // at 0x100
-    RPBowChallengeScore* mpChallengeScore;     // at 0x104
-    RPBowChallengeScore* mpTrialScore;         // at 0x108
-    bool mIsRightHand[4];                      // at 0x10C
-    bool mIsAllStrike;                         // at 0x110
-    bool mIsCurveByPad;                        // at 0x111
-    bool mIsAllSplit;                          // at 0x112
-    RPBowSequenceControllers* mpControllers;   // at 0x114
-    s32 mSequence;                             // at 0x118
-    s32 mMenuIndex;                            // at 0x11C
-    IRPBowSequence* mpSequence;                // at 0x120
-    s32 mPlayerNum;                            // at 0x124
-    bool mIsDebugStop;                         // at 0x128
-    s32 mStage;                                // at 0x12C
-    s32 mLastStage;                            // at 0x130
-    s32 mUpdateNum;                            // at 0x134
-    bool mIsTraining;                          // at 0x138
+    RPBowObstacleMgr* mpObstacleMgrs[2];        // at 0xC8 (stages of Spin
+                                                // Control, Picking Up Spares)
+    RPSportsFxSetter* mpFxSetter;               // at 0xD0
+    RPBowSwingOwner* mpSwingOwner;              // at 0xD4
+    bool mUnkD8;                                // at 0xD8 (false, not read)
+    bool mUnkD9;                                // at 0xD9 (false. If set, calls
+                                                // RP_DEBUG_STUB_4::Set, which
+                                                // does nothing)
+    RPUtlLytAnmSocket* mpHostIO;                // at 0xDC
+    RPSysMessage* mpBowMessage;                 // at 0xE0
+    RPBowAccAnalyzer* mpAccAnalyzer;            // at 0xE4 (the swing)
+    f32 mUnkE8;                                 // at 0xE8 (3.4, not read)
+    RPBowCamera* mpCamera;                      // at 0xEC
+    RPBowCameraData* mpCameraData;              // at 0xF0
+    RPBowObjManager* mpObjManager;              // at 0xF4
+    RPBowSequenceUi* mpUi;                      // at 0xF8 (requests to the
+                                                // layouts)
+    RPBowGameScore* mpGameScore;                // at 0xFC
+    RPBowStageScore* mpStageScore;              // at 0x100 (Power Throws)
+    RPBowChallengeScore* mpChallengeScore;      // at 0x104 (Spin Control)
+    RPBowChallengeScore* mpTrialScore;          // at 0x108 (Picking Up Spares)
+    bool mIsRightHand[4];                       // at 0x10C (of each player)
+    bool mIsAllStrike;                          // at 0x110 (debug)
+    bool mIsCurveByPad;                         // at 0x111 (debug)
+    bool mIsAllSplit;                           // at 0x112 (debug)
+    RPBowSequenceControllers* mpControllers;    // at 0x114
+    s32 mSequence;                              // at 0x118 (ESequence)
+    s32 mMenuIndex;                             // at 0x11C (line of the debug
+                                                // menu)
+    IRPBowSequence* mpSequence;                 // at 0x120 (runs now, or NULL)
+    s32 mPlayerNum;                             // at 0x124
+    bool mIsDebugStop;                          // at 0x128 (debug)
+    s32 mStage;                                 // at 0x12C (debug: the only
+                                                // stage, or -1 for all)
+    s32 mLastStage;                             // at 0x130 (debug, or -1 for
+                                                // the default)
+    s32 mUpdateNum;                             // at 0x134 (updates per frame,
+                                                // always 1)
+    bool mIsTraining;                           // at 0x138 (false in the
+                                                // fitness test)
     // total size: 0x13C
 };
 

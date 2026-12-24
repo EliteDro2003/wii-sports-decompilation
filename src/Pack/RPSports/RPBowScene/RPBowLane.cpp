@@ -343,7 +343,7 @@ extern "C" {
 // These are in RPBowRigid.cpp and RPBowPin.cpp
 
 // Applies the changes of the step
-void fn_80328C00(PinPhysicsBody* pBody);
+void RPBowRigidApplyDeltas(PinPhysicsBody* pBody);
 // Tests whether the pin has settled
 void RPBowPinCheckSettled(PinPhysicsBody* pBody);
 // Moves the sound of the pin
@@ -571,9 +571,9 @@ extern "C" inline f32 RPBowLaneGetElement(f32* pArray, int idx) {
  * @brief Puts the pin setter back into its first state
  */
 extern "C" inline void RPBowLaneResetPinsetter(RPBowPinsetter* p) {
-    p->mSequencePhase = 0;
-    p->mPrimaryState = 0;
-    p->mFrameTimer = 0.0f;
+    p->mNextStage = 0;
+    p->mStage = 0;
+    p->mFrame = 0.0f;
 }
 
 extern "C" inline void RPBowLaneSetPinFallen(PinPhysicsBody* pBody,
@@ -866,7 +866,7 @@ void RPBowLane::Init(int type, int num, f32 xOffset,
         pPinManager->pPinBodies[i] =
             new (RPBowLaneAllocBuffer(sizeof(PinPhysicsBody))) PinPhysicsBody;
         RPBowPinCreate(pPinManager->pPinBodies[i]);
-        pPinManager->pPinBodies[i]->fn_80329088(10.0f, 0.5f, 1.0f, 0.0f);
+        pPinManager->pPinBodies[i]->Init(10.0f, 0.5f, 1.0f, 0.0f);
     }
 
     for (int i = 0; i < EFFECT_NUM; i++) {
@@ -892,7 +892,7 @@ void RPBowLane::Init(int type, int num, f32 xOffset,
     pSoundObject = new RPBowSoundObject;
     replaySlot = 0;
     pPinSetter = pSetter;
-    pSetter->setOffsetXZ(xOffset, -pData->headPinDistance);
+    pSetter->SetPos(xOffset, -pData->headPinDistance);
     RPBowLaneBuildBackSlope();
     pUnused = NULL;
     replaySaveZ = -9999.0f;
@@ -909,7 +909,7 @@ void RPBowLane::Reset() {
     std::memset(&throwContext, 0, sizeof(ThrowContext));
     replaySlot = 0;
     replayCount = 0;
-    resetPinSetterState(0);
+    ResetPinSetter(0);
     RPBowLaneSetFullRack(this);
 }
 
@@ -1012,7 +1012,7 @@ extern "C" void RPBowLanePlayPinHitEffect(RPBowLane* pLane,
  * @brief Updates the pin setter, then runs one frame of the lane
  */
 void RPBowLane::Update() {
-    if (updatePinSetter()) {
+    if (UpdatePinSetter()) {
         RPBowLaneCalcFrame(this, &gBowlingPhysicsData);
     }
 }
@@ -1282,7 +1282,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
 
         // Apply what the collisions did to the pins
         for (int i = 0; i < pLane->pinCount; i++) {
-            fn_80328C00(pLane->pPinManager->pPinBodies[i]);
+            RPBowRigidApplyDeltas(pLane->pPinManager->pPinBodies[i]);
         }
 
         // The wider pins last only for the first steps after the impact
@@ -1356,7 +1356,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
 
             if (movingNum == 0 || standingNum == 0 || isTimeUp) {
                 pThrow->isOver = true;
-                pLane->triggerPinSetter(standingNum == 0);
+                pLane->StartPinSetter(standingNum == 0);
             }
         }
     }
@@ -1378,7 +1378,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
     } else {
         if (pThrow->impactFrames > 480 && !pThrow->isOver) {
             pThrow->isOver = true;
-            pLane->triggerPinSetter(false);
+            pLane->StartPinSetter(false);
         }
         if (pThrow->throwState == ThrowContext::EState_Rolling ||
             pThrow->throwState == ThrowContext::EState_Impact) {

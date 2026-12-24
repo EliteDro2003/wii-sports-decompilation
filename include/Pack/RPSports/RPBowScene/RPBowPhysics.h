@@ -102,7 +102,7 @@ struct PhysicsBody {
     u8 flags;                // offset 0xF8, size 0x1, only cleared, use unknown
     // 3 bytes of padding (not a member: the copy assignment skips them)
 
-    void fn_80329088(float, float, float, float);
+    void Init(float, float, float, float);
 };
 
 /**

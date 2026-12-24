@@ -81,7 +81,7 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
         frame = 9;
     }
 
-    laneData->reset(0, 1);
+    laneData->ResetThrow(0, 1);
     objectManager->setPlayerHand(0, *param3);
     *reinterpret_cast<u32*>(reinterpret_cast<u8*>(laneData) + 0x8) = 0;
 
@@ -100,7 +100,7 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
 
     static_cast<RPBowLaneNagitaoshi*>(laneContext)->lastRow = frame + 3;
     laneContext->SetPins(&status);
-    laneContext->resetPinSetterState(0);
+    laneContext->ResetPinSetter(0);
     objectManager->setPowerThrows(1);
 }
 
@@ -138,7 +138,7 @@ static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int i,
 BOOL RPBowSequenceEditor::Update() {
     nw4r::math::MTX34 mtx;
 
-    laneData->mSubData.mOffsetZ = gBowlingPhysicsData.playerZ;
+    laneData->mThrow.mStartZ = gBowlingPhysicsData.playerZ;
 
     cameraController->updateCameraAnimation();
 

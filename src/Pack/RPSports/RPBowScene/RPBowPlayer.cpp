@@ -10,59 +10,54 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
-// The unit is built without deferred code generation (see configure.py), so the
-// functions are in address order. That puts THROW_FRAMES between the constants
-// of the functions around it.
+// MATCH: the functions are in address order, and the unit is built without
+// deferred code generation (see configure.py). THROW_FRAMES depends on both.
 
-// Animations that reset picks from. Names are guesses.
+// Animations of the Mii. Each is registered under its number.
 enum EAnim {
-    EAnim_Alternate = 4,
-    EAnim_Default,
+    EAnim_Walk,     // bwg_walkR, legs
+    EAnim_Throw1,   // bwg_throw1R, arms: backswing
+    EAnim_Throw2,   // bwg_throw2R, arms: forward swing
+    EAnim_WaitLeg,  // bwg_wait_legR
+    EAnim_ThrowTmp, // bwg_throwR_tmp, arms: practice swings while aiming
+    EAnim_WaitArm   // bwg_wait_armR
 };
 
-/**
- * @brief Aim settings that place a point on a circle around the lane
- * @note Only the fields this unit reads are known.
- */
-struct RPBowAimCircle {
-    u8 pad_0x0[0x40];  // offset 0x0, size 0x40
-    f32 radius;        // offset 0x40, size 0x4
-    f32 depth;         // offset 0x44, size 0x4
-    f32 angle;         // offset 0x48, size 0x4
-    f32 offsetX;       // offset 0x4C, size 0x4
-};
+// Size of the Miis
+#define MODEL_SCALE 0.7f
+// Height of the movement node of the leg animations when the Mii stands
+#define MOVE_NODE_HEIGHT 5.4f
+#define DEG_180 180.0f
+#define PI 3.14159f
 
-/**
- * @brief The body animations of the lane NPC and their frames
- * @note The player's header has the same fields one by one.
- */
+// The body animations of the player and their frames, legs first
 struct RPBowPlayerAnm {
     u16 ids[2];    // offset 0x0, size 0x4
     f32 frames[2]; // offset 0x4, size 0x8
 };
 
-// Overlay on RPBowPlayer
+// RPBowPlayer with its animation members as arrays
 struct RPBowPlayerAnmState {
     u8 pad_0x0[0xAC];
-    RPBowPlayerAnm anms[2]; // offset 0xAC, size 0x18
-    f32 weights[2];         // offset 0xC4, size 0x8
+    RPBowPlayerAnm anms[2]; // offset 0xAC, size 0x18 (current, previous)
+    f32 weights[2];         // offset 0xC4, size 0x8 (legs, arms)
 };
 
 static inline RPBowPlayerAnmState& GetAnmState(RPBowPlayer* pPlayer) {
     return *reinterpret_cast<RPBowPlayerAnmState*>(pPlayer);
 }
 
-/**
- * @brief Pairs of animation frames, one per angle step
- */
+// The animation frames that show an arm angle. The table has one entry for
+// every 6 degrees, from -90 (straight up) on.
 struct RPBowAimFrame {
-    f32 side; // offset 0x0, size 0x4
-    f32 full; // offset 0x4, size 0x4
+    f32 side; // offset 0x0, size 0x4 (EAnim_Throw1 and EAnim_ThrowTmp)
+    f32 full; // offset 0x4, size 0x4 (EAnim_Throw2)
 };
 
+// BowExcelGlobal.bin
 struct RPBowGlobalFile {
     u8 pad_0x0[0xD4];
-    RPBowAimFrame aimFrames[1]; // offset 0xD4
+    RPBowAimFrame aimFrames[1]; // offset 0xD4 (the real length is unknown)
 };
 
 #define AIM_FRAMES                                                             \
@@ -70,8 +65,8 @@ struct RPBowGlobalFile {
          RPBowResourceManager::sInstance->pGlobalFile)                         \
          ->aimFrames)
 
-// The sound object's virtual functions by slot. TRPSndObject puts
-// set3DPosition one slot too low, so the position call goes through this.
+// The virtual functions of the sound object by slot. TRPSndObject has
+// set3DPosition one slot too low, so the call goes through this.
 struct RPBowSoundBase {
     u8 _00[0x78];
 };
@@ -96,30 +91,28 @@ struct RPBowSoundView : public RPBowSoundBase {
     virtual void Set3DPosition(const nw4r::math::VEC3& rPos); // at 0x48
 };
 
+// RPBowSound.cpp: plays the sound of a footstep
 extern "C" void fn_80315DB0(void* pSound, f32 strength);
+// RPUtlDraw.cpp: sets a color of a material
 extern "C" void fn_801C37EC(RPGrpModel* pModel, int arg1, int arg2,
                             GXColor* pColor);
 
-extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer);
+extern "C" void RPBowPlayerCalcAnm(RPBowPlayer* pPlayer);
 
-#define KOKESHI (&pPlayer->mGroups[pPlayer->mCurrentGroup].realKokeshi)[i]
-
-// The player's position and rotation matrix. The header has them as single
-// floats.
-#define PLAYER_POS (*reinterpret_cast<nw4r::math::VEC3*>(&pPlayer->field_0x0C))
-#define PLAYER_ROT_MTX                                                         \
-    (*reinterpret_cast<nw4r::math::MTX34*>(&pPlayer->mSubData.field_0x20))
+// The Mii (0) or the reflection (1) of the current player
+#define KOKESHI (&pPlayer->mKokeshis[pPlayer->mCurrentPlayer].realKokeshi)[i]
 
 void RPBowPlayer::Update() {}
 
 /**
- * @brief Gets the matrix of the ball in the current NPC's right hand. The ball
- * is mirrored in Z unless the NPC's flag is set.
+ * @brief Gets the matrix of the ball in the hand of the current player
+ * @details The Miis of left-handed players are mirrored: the right hand of the
+ * model is on the left side. The ball is mirrored too.
  */
-extern "C" nw4r::math::MTX34 fn_8031EFE4(const RPBowPlayer* pHolder) {
+extern "C" nw4r::math::MTX34 RPBowPlayerGetBallMtx(const RPBowPlayer* pPlayer) {
     EGG::Matrix34f handMtx;
-    pHolder->mGroups[pHolder->mCurrentGroup].realKokeshi->GetRightHandJointMtx(
-        &handMtx);
+    pPlayer->mKokeshis[pPlayer->mCurrentPlayer]
+        .realKokeshi->GetRightHandJointMtx(&handMtx);
 
     nw4r::math::VEC3 trans(0.6f, 0.0f, -1.2f);
     nw4r::math::VEC3 rot(-90.0f, 0.0f, 180.0f);
@@ -127,7 +120,7 @@ extern "C" nw4r::math::MTX34 fn_8031EFE4(const RPBowPlayer* pHolder) {
     nw4r::math::MTX34 rotMtx;
     nw4r::math::MTX34RotXYZDeg(&rotMtx, rot.x, rot.y, rot.z);
 
-    if (pHolder->mFlags[pHolder->mCurrentGroup] == 0) {
+    if (pPlayer->mIsRightHand[pPlayer->mCurrentPlayer] == 0) {
         nw4r::math::MTX34 flip(1.0f, 0.0f, 0.0f, 0.0f,
                                0.0f, 1.0f, 0.0f, 0.0f,
                                0.0f, 0.0f, -1.0f, 0.0f);
@@ -143,118 +136,131 @@ extern "C" nw4r::math::MTX34 fn_8031EFE4(const RPBowPlayer* pHolder) {
 }
 
 /**
- * @brief Sets the draw group of the current NPC and the extra model. Only the
- * real Mii is changed, not its reflection.
+ * @brief Sets the draw group of the current player and the shadow, but not of
+ * the reflection
  */
 void RPBowPlayer::SetDrawGroup(u8 drawGroup) {
     for (int i = 0; i < 1; i++) {
-        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetBodyModel()->SetDrawGroup(
-            drawGroup);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetHeadModel()->SetDrawGroup(
-            drawGroup);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
+        (&mKokeshis[mCurrentPlayer].realKokeshi)[i]
+            ->GetBodyModel()
+            ->SetDrawGroup(drawGroup);
+        (&mKokeshis[mCurrentPlayer].realKokeshi)[i]
+            ->GetHeadModel()
+            ->SetDrawGroup(drawGroup);
+        (&mKokeshis[mCurrentPlayer].realKokeshi)[i]
             ->GetLeftHandModel()
             ->SetDrawGroup(drawGroup);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
+        (&mKokeshis[mCurrentPlayer].realKokeshi)[i]
             ->GetRightHandModel()
             ->SetDrawGroup(drawGroup);
     }
 
-    mpExtraModel->SetDrawGroup(drawGroup);
+    mpShadowModel->SetDrawGroup(drawGroup);
 }
 
 /**
- * @brief Shows or hides the current NPC and the extra model. Only the real Mii
- * is changed, not its reflection.
+ * @brief Shows or hides the current player and the shadow, but not the
+ * reflection
  */
 void RPBowPlayer::SetVisible(bool enable) {
     for (int i = 0; i < 1; i++) {
-        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetBodyModel()->SetVisible(
+        (&mKokeshis[mCurrentPlayer].realKokeshi)[i]->GetBodyModel()->SetVisible(
             enable);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]->GetHeadModel()->SetVisible(
+        (&mKokeshis[mCurrentPlayer].realKokeshi)[i]->GetHeadModel()->SetVisible(
             enable);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
+        (&mKokeshis[mCurrentPlayer].realKokeshi)[i]
             ->GetLeftHandModel()
             ->SetVisible(enable);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
+        (&mKokeshis[mCurrentPlayer].realKokeshi)[i]
             ->GetRightHandModel()
             ->SetVisible(enable);
     }
 
-    mpExtraModel->SetVisible(enable);
+    mpShadowModel->SetVisible(enable);
 }
 
+// Only used for a result that nothing reads, see RPBowPlayerCalc
 static const s32 THROW_FRAMES[1] = {30};
 
 /**
- * @brief Moves the current NPC, advances its animations and submits its models
- * and their reflections for drawing
+ * @brief Runs one frame of the current player: moves the Mii, steps its
+ * animations, and submits the Mii, its reflection and its shadow for drawing
+ *
+ * @param alpha RPBowCamera::GetPlayerAlpha, for the shadow
  */
-extern "C" void fn_8031F28C(RPBowPlayer* pPlayer, f32 time) {
-    switch (pPlayer->mSubData.mState) {
-    case 1:
-        pPlayer->mSubData.mScale += 1.0f / 180.0f;
-        if (pPlayer->mSubData.mScale > 1.0f) {
-            pPlayer->mSubData.mState = 2;
-            pPlayer->mSubData.mTimer = -1;
+extern "C" void RPBowPlayerCalc(RPBowPlayer* pPlayer, f32 alpha,
+                                int /* unused */) {
+    switch (pPlayer->mThrow.mState) {
+    case RPBowPlayerThrow::EState_Walk:
+        pPlayer->mThrow.mProgress += 1.0f / 180.0f;
+        if (pPlayer->mThrow.mProgress > 1.0f) {
+            pPlayer->mThrow.mState = RPBowPlayerThrow::EState_Arrived;
+            pPlayer->mThrow.mTimer = -1;
         }
         break;
     }
 
-    pPlayer->mSubData.mTimer++;
+    pPlayer->mThrow.mTimer++;
 
-    nw4r::math::VEC3 front(std::sinf(pPlayer->mSubData.mRotY), 0.0f,
-                           -std::cosf(pPlayer->mSubData.mRotY));
-    nw4r::math::VEC3 right(front.z, 0.0f, -front.x);
+    // Position for the sound
+    nw4r::math::VEC3 front(std::sinf(pPlayer->mThrow.mWalkAngle), 0.0f,
+                           -std::cosf(pPlayer->mThrow.mWalkAngle));
+    nw4r::math::VEC3 left(front.z, 0.0f, -front.x);
 
-    PLAYER_POS = nw4r::math::VEC3(0.0f, 0.0f, pPlayer->mSubData.mOffsetZ) +
-           front * pPlayer->mSubData.mScale * pPlayer->mSubData.mOffsetZ;
-    PLAYER_POS += nw4r::math::VEC3(pPlayer->mSubData.mOffsetX, 0.0f, 0.0f);
-    PLAYER_POS += pPlayer->mSpawnPos;
+    pPlayer->mPos = nw4r::math::VEC3(0.0f, 0.0f, pPlayer->mThrow.mStartZ) +
+                    front * pPlayer->mThrow.mProgress * pPlayer->mThrow.mStartZ;
+    pPlayer->mPos += nw4r::math::VEC3(pPlayer->mThrow.mStartX, 0.0f, 0.0f);
+    pPlayer->mPos += pPlayer->mAnmMove;
 
-    nw4r::math::MTX34RotXYZRad(&PLAYER_ROT_MTX, 0.0f, -pPlayer->mSubData.mRotY, 0.0f);
+    nw4r::math::MTX34RotXYZRad(&pPlayer->mThrow.mRotMtx, 0.0f,
+                               -pPlayer->mThrow.mWalkAngle, 0.0f);
 
-    fn_8031FEB8(pPlayer);
+    RPBowPlayerCalcAnm(pPlayer);
 
-    if (pPlayer->mAnimIdA == 0 && pPlayer->mSubData.field_0x58 < 4) {
+    // Footsteps
+    if (pPlayer->mAnimIdA == EAnim_Walk &&
+        pPlayer->mThrow.mNextStep < RPBowPlayer::STEP_NUM) {
         if (pPlayer->mAnimFrameA >
-            (&pPlayer->field_0xF8)[pPlayer->mSubData.field_0x58]) {
-            fn_80315DB0(pPlayer->unkPtr_0xF4,
-                        (&pPlayer->field_0x108)[pPlayer->mSubData.field_0x58]);
-            pPlayer->mSubData.field_0x58++;
+            pPlayer->mStepFrames[pPlayer->mThrow.mNextStep]) {
+            fn_80315DB0(pPlayer->mpSound,
+                        pPlayer->mStepStrengths[pPlayer->mThrow.mNextStep]);
+            pPlayer->mThrow.mNextStep++;
         }
     }
 
-    static_cast<RPBowSoundView*>(pPlayer->unkPtr_0xF4)->Set3DPosition(PLAYER_POS);
+    reinterpret_cast<RPBowSoundView*>(pPlayer->mpSound)
+        ->Set3DPosition(pPlayer->mPos);
 
+    // Matrix of the body. The Mii walks as far as its animation moves it, and
+    // the model faces +Z
     nw4r::math::MTX34 mtx;
     nw4r::math::MTX34 turnMtx;
-    nw4r::math::MTX34RotXYZRad(&turnMtx, 0.0f, 3.14159f, 0.0f);
+    nw4r::math::MTX34RotXYZRad(&turnMtx, 0.0f, PI, 0.0f);
 
     PSMTXIdentity(mtx);
     PSMTXConcat(turnMtx, mtx, mtx);
-    PSMTXConcat(PLAYER_ROT_MTX, mtx, mtx);
+    PSMTXConcat(pPlayer->mThrow.mRotMtx, mtx, mtx);
 
-    f32 side = pPlayer->mFlags[pPlayer->mCurrentGroup] != 0
-                   ? pPlayer->field_0x24
-                   : -pPlayer->field_0x24;
-    if (pPlayer->mSubData.flag_0x55 != 0) {
+    f32 side = pPlayer->mIsRightHand[pPlayer->mCurrentPlayer] != 0
+                   ? pPlayer->mSideOffset
+                   : -pPlayer->mSideOffset;
+    if (pPlayer->mThrow.mIsCentered != 0) {
         side = 0.0f;
     }
 
     nw4r::math::VEC3 trans =
-        nw4r::math::VEC3(
-            pPlayer->mSubData.mOffsetX -
-                nw4r::math::VEC3Dot(&pPlayer->mSpawnPos, &right),
-            pPlayer->mSpawnPos.y,
-            pPlayer->mSubData.mOffsetZ +
-                nw4r::math::VEC3Dot(&pPlayer->mSpawnPos, &front)) +
-        right * side;
+        nw4r::math::VEC3(pPlayer->mThrow.mStartX -
+                             nw4r::math::VEC3Dot(&pPlayer->mAnmMove, &left),
+                         pPlayer->mAnmMove.y,
+                         pPlayer->mThrow.mStartZ +
+                             nw4r::math::VEC3Dot(&pPlayer->mAnmMove, &front)) +
+        left * side;
     PSMTXTransApply(mtx, mtx, trans.x, trans.y, trans.z);
 
-    nw4r::math::VEC3 scale(pPlayer->field_0x18, pPlayer->field_0x18,
-                           pPlayer->field_0x18);
+    nw4r::math::VEC3 scale(pPlayer->mModelScale, pPlayer->mModelScale,
+                           pPlayer->mModelScale);
 
+    // The reflection is upside down below the floor
     nw4r::math::MTX34 reflectionMtx = mtx;
     reflectionMtx._10 *= -1.0f;
     reflectionMtx._11 *= -1.0f;
@@ -262,6 +268,7 @@ extern "C" void fn_8031F28C(RPBowPlayer* pPlayer, f32 time) {
     reflectionMtx._13 *= -1.0f;
 
     for (int i = 0; i < 2; i++) {
+        // Body, which gives the matrices of the head and the hands
         if (KOKESHI->GetBodyModel()->GetScnObj() != NULL) {
             KOKESHI->GetBodyModel()->GetScnObj()->SetMtx(
                 nw4r::g3d::ScnObj::MTX_LOCAL, i == 0 ? &mtx : &reflectionMtx);
@@ -277,37 +284,40 @@ extern "C" void fn_8031F28C(RPBowPlayer* pPlayer, f32 time) {
         KOKESHI->GetLeftHandJointMtx(&leftMtx);
         KOKESHI->GetRightHandJointMtx(&rightMtx);
 
+        // Shadow on the floor, below the head
         if (i == 0) {
-            f32 ratio = pPlayer->mSpawnPos.z / pPlayer->mSubData.mOffsetZ;
+            // Not used
+            f32 ratio = pPlayer->mAnmMove.z / pPlayer->mThrow.mStartZ;
             f32 step = ratio * (THROW_FRAMES[0] - 2);
             int idx = static_cast<int>(step);
             f32 rest = step - idx;
 
-            nw4r::math::MTX34 extraMtx = mtx;
-            extraMtx._03 = headMtx._03;
-            extraMtx._13 = pPlayer->field_0x11C;
-            extraMtx._23 = headMtx._23;
+            nw4r::math::MTX34 shadowMtx = mtx;
+            shadowMtx._03 = headMtx._03;
+            shadowMtx._13 = pPlayer->mShadowHeight;
+            shadowMtx._23 = headMtx._23;
 
-            if (pPlayer->mpExtraModel->GetScnObj() != NULL) {
-                pPlayer->mpExtraModel->GetScnObj()->SetMtx(
-                    nw4r::g3d::ScnObj::MTX_LOCAL, &extraMtx);
+            if (pPlayer->mpShadowModel->GetScnObj() != NULL) {
+                pPlayer->mpShadowModel->GetScnObj()->SetMtx(
+                    nw4r::g3d::ScnObj::MTX_LOCAL, &shadowMtx);
             }
-            pPlayer->mpExtraModel->SetBaseScale(scale * 1.0f);
-            pPlayer->mpExtraModel->UpdateFrame();
-            pPlayer->mpExtraModel->Calc();
-            pPlayer->mpExtraModel->Entry();
+            pPlayer->mpShadowModel->SetBaseScale(scale * 1.0f);
+            pPlayer->mpShadowModel->UpdateFrame();
+            pPlayer->mpShadowModel->Calc();
+            pPlayer->mpShadowModel->Entry();
 
             GXColor color;
             color.r = color.g = color.b = 0;
-            f32 alpha = time * pPlayer->mWaitTime;
-            if (alpha > 1.0f) {
-                alpha = 1.0f;
+            f32 shadowAlpha = alpha * pPlayer->mShadowAlphaScale;
+            if (shadowAlpha > 1.0f) {
+                shadowAlpha = 1.0f;
             }
-            color.a = static_cast<u8>(60.0f * alpha);
+            color.a = static_cast<u8>(60.0f * shadowAlpha);
             GXColor arg = color;
-            fn_801C37EC(pPlayer->mpExtraModel, 0, 0, &arg);
+            fn_801C37EC(pPlayer->mpShadowModel, 0, 0, &arg);
         }
 
+        // Turn the hands, and mirror the parts of a left-handed player
         nw4r::math::VEC3 rightRot(90.0f, 0.0f, 0.0f);
         nw4r::math::MTX34 rightRotMtx;
         nw4r::math::MTX34RotXYZDeg(&rightRotMtx, rightRot.x, rightRot.y,
@@ -320,7 +330,7 @@ extern "C" void fn_8031F28C(RPBowPlayer* pPlayer, f32 time) {
                                    leftRot.z);
         PSMTXConcat(leftMtx, leftRotMtx, leftMtx);
 
-        if (pPlayer->mFlags[pPlayer->mCurrentGroup] == 0) {
+        if (pPlayer->mIsRightHand[pPlayer->mCurrentPlayer] == 0) {
             nw4r::math::MTX34 flip(1.0f, 0.0f, 0.0f, 0.0f,
                                    0.0f, 1.0f, 0.0f, 0.0f,
                                    0.0f, 0.0f, -1.0f, 0.0f);
@@ -329,6 +339,7 @@ extern "C" void fn_8031F28C(RPBowPlayer* pPlayer, f32 time) {
             PSMTXConcat(rightMtx, flip, rightMtx);
         }
 
+        // Mirror the head of the reflection
         if (i != 0) {
             nw4r::math::MTX34 flip(-1.0f, 0.0f, 0.0f, 0.0f,
                                    0.0f, 1.0f, 0.0f, 0.0f,
@@ -336,6 +347,7 @@ extern "C" void fn_8031F28C(RPBowPlayer* pPlayer, f32 time) {
             PSMTXConcat(headMtx, flip, headMtx);
         }
 
+        // Head and hands
         if (KOKESHI->GetHeadModel()->GetScnObj() != NULL) {
             KOKESHI->GetHeadModel()->GetScnObj()->SetMtx(
                 nw4r::g3d::ScnObj::MTX_LOCAL, &headMtx);
@@ -368,38 +380,42 @@ extern "C" void fn_8031F28C(RPBowPlayer* pPlayer, f32 time) {
 }
 
 /**
- * @brief Gets the point at the circle's angle, pushed out to its depth and
- * shifted by its X offset
+ * @brief Gets the point that the walk has reached, on a straight line from the
+ * start and without the movement of the animation
  */
-extern "C" nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle) {
-    nw4r::math::VEC3 dir(std::sinf(pCircle->angle), 0.0f,
-                         -std::cosf(pCircle->angle));
-    nw4r::math::VEC3 pos = nw4r::math::VEC3(0.0f, 0.0f, pCircle->depth) +
-                           dir * pCircle->radius * pCircle->depth;
-    pos += nw4r::math::VEC3(pCircle->offsetX, 0.0f, 0.0f);
+extern "C" nw4r::math::VEC3 RPBowPlayerGetWalkPos(const RPBowPlayer* pPlayer) {
+    const RPBowPlayerThrow& rThrow = pPlayer->mThrow;
+    nw4r::math::VEC3 dir(std::sinf(rThrow.mWalkAngle), 0.0f,
+                         -std::cosf(rThrow.mWalkAngle));
+    nw4r::math::VEC3 pos = nw4r::math::VEC3(0.0f, 0.0f, rThrow.mStartZ) +
+                           dir * rThrow.mProgress * rThrow.mStartZ;
+    pos += nw4r::math::VEC3(rThrow.mStartX, 0.0f, 0.0f);
     return pos;
 }
 
 /**
- * @brief Restarts the lane NPC state
+ * @brief Starts the walk and the backswing
  */
-void RPBowPlayer::startThrow() {
-    mSubData.mState = 1;
-    mSubData.mTimer = -1;
-    setAnimation(0, 1);
+void RPBowPlayer::StartThrow() {
+    mThrow.mState = RPBowPlayerThrow::EState_Walk;
+    mThrow.mTimer = -1;
+    SetAnimation(EAnim_Walk, EAnim_Throw1);
 }
 
 /**
- * @brief Resets the lane NPC state and its animations
+ * @brief Puts the player back to the start position, before the next throw
+ *
+ * @param isAiming Whether the arm follows the remote. If not, it is at rest
+ * @param isCentered Whether the player stands on the aim line and not next to
+ * it
  */
-void RPBowPlayer::reset(int alternate, u8 flag) {
-    std::memset(&mSubData, 0, sizeof(SubNpcLaneData));
+void RPBowPlayer::ResetThrow(int isAiming, u8 isCentered) {
+    std::memset(&mThrow, 0, sizeof(RPBowPlayerThrow));
 
-    *reinterpret_cast<nw4r::math::VEC3*>(&field_0x0C) =
-        nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    mSubData.mOffsetZ = 20.0f;
-    mSubData.mState = 0;
-    mSubData.mTimer = -1;
+    mPos = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    mThrow.mStartZ = 20.0f;
+    mThrow.mState = RPBowPlayerThrow::EState_Wait;
+    mThrow.mTimer = -1;
 
     mAnimIdA = 0;
     mAnimIdB = 0;
@@ -412,89 +428,96 @@ void RPBowPlayer::reset(int alternate, u8 flag) {
     mAnimWeightB = 0.0f;
     mAnimWeightA = 0.0f;
 
-    // The values must come from an enum: MWCC turns the same choice between two
-    // plain integers into branch-free code.
-    setAnimation(3, alternate ? EAnim_Alternate : EAnim_Default);
+    // MATCH: the two values must come from an enum
+    SetAnimation(EAnim_WaitLeg, isAiming ? EAnim_ThrowTmp : EAnim_WaitArm);
 
+    // Do not blend over from the last throw
     mAnimWeightB = 1.0f;
     mAnimWeightA = 1.0f;
-    mSpawnPos = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    mSubData.flag_0x55 = flag;
+    mAnmMove = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    mThrow.mIsCentered = isCentered;
 }
 
 /**
- * @brief Advances the animations of the current NPC and blends them
+ * @brief Steps and blends the animations of the current player, and gets how
+ * far the leg animations have moved the body
  */
-extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer) {
+extern "C" void RPBowPlayerCalcAnm(RPBowPlayer* pPlayer) {
     nw4r::math::VEC3 pos[2] = {nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
                                nw4r::math::VEC3(0.0f, 0.0f, 0.0f)};
 
-    if (pPlayer->mAnimIdB == 1 && pPlayer->mSubData.pad_0xC[0] == 0) {
-        pPlayer->mAnimIdB = 2;
-        pPlayer->mPrevAnimIdB = 1;
+    // The arm starts to swing forward
+    if (pPlayer->mAnimIdB == EAnim_Throw1 &&
+        pPlayer->mThrow.mIsBackswing == 0) {
+        pPlayer->mAnimIdB = EAnim_Throw2;
+        pPlayer->mPrevAnimIdB = EAnim_Throw1;
 
         for (int i = 0; i < 2; i++) {
-            (&pPlayer->mGroups[pPlayer->mCurrentGroup].realKokeshi)[i]
+            (&pPlayer->mKokeshis[pPlayer->mCurrentPlayer].realKokeshi)[i]
                 ->GetBodyModel()
                 ->GetModelAnm()
-                ->Start(RPGrpModelAnm::Anm_Chr, 2, 0.0f);
+                ->Start(RPGrpModelAnm::Anm_Chr, EAnim_Throw2, 0.0f);
         }
 
         pPlayer->mAnimWeightB = 0.0f;
     }
 
+    // Step the current (i = 0) and the previous animations (i = 1) of the legs
+    // (j = 0) and the arms (j = 1)
     for (int i = 0; i < 2; i++) {
         for (int j = 0; j < 2; j++) {
-            if (GetAnmState(pPlayer).anms[i].ids[j] == 5) {
+            if (GetAnmState(pPlayer).anms[i].ids[j] == EAnim_WaitArm) {
                 GetAnmState(pPlayer).anms[i].frames[j] += 1.0f;
                 if (GetAnmState(pPlayer).anms[i].frames[j] >=
-                    pPlayer->mGroups[pPlayer->mCurrentGroup]
+                    pPlayer->mKokeshis[pPlayer->mCurrentPlayer]
                         .realKokeshi->GetBodyModel()
                         ->GetModelAnm()
-                        ->GetNumFrame(RPGrpModelAnm::Anm_Chr, 5)) {
+                        ->GetNumFrame(RPGrpModelAnm::Anm_Chr, EAnim_WaitArm)) {
                     GetAnmState(pPlayer).anms[i].frames[j] -=
-                        pPlayer->mGroups[pPlayer->mCurrentGroup]
-                        .realKokeshi->GetBodyModel()
-                        ->GetModelAnm()
-                        ->GetNumFrame(RPGrpModelAnm::Anm_Chr, 5);
+                        pPlayer->mKokeshis[pPlayer->mCurrentPlayer]
+                            .realKokeshi->GetBodyModel()
+                            ->GetModelAnm()
+                            ->GetNumFrame(RPGrpModelAnm::Anm_Chr,
+                                          EAnim_WaitArm);
                 }
             }
 
-            if (GetAnmState(pPlayer).anms[i].ids[j] == 3) {
+            if (GetAnmState(pPlayer).anms[i].ids[j] == EAnim_WaitLeg) {
                 GetAnmState(pPlayer).anms[i].frames[j] += 1.0f;
                 if (GetAnmState(pPlayer).anms[i].frames[j] >=
-                    pPlayer->mGroups[pPlayer->mCurrentGroup]
+                    pPlayer->mKokeshis[pPlayer->mCurrentPlayer]
                         .realKokeshi->GetBodyModel()
                         ->GetModelAnm()
-                        ->GetNumFrame(RPGrpModelAnm::Anm_Chr, 3)) {
+                        ->GetNumFrame(RPGrpModelAnm::Anm_Chr, EAnim_WaitLeg)) {
                     GetAnmState(pPlayer).anms[i].frames[j] -=
-                        pPlayer->mGroups[pPlayer->mCurrentGroup]
-                        .realKokeshi->GetBodyModel()
-                        ->GetModelAnm()
-                        ->GetNumFrame(RPGrpModelAnm::Anm_Chr, 3);
+                        pPlayer->mKokeshis[pPlayer->mCurrentPlayer]
+                            .realKokeshi->GetBodyModel()
+                            ->GetModelAnm()
+                            ->GetNumFrame(RPGrpModelAnm::Anm_Chr,
+                                          EAnim_WaitLeg);
                 }
 
                 RPGrpModelResManager::GetCurrent()->GetResultTransform(
-                    pPlayer->field_0xD6, pPlayer->field_0xD8,
+                    pPlayer->mWaitMoveHandle, pPlayer->mMoveNode,
                     GetAnmState(pPlayer).anms[i].frames[j], NULL,
                     static_cast<EGG::Vector3f*>(&pos[i]), NULL, NULL);
-                pos[i].y -= 5.4f;
-                pos[i] *= 0.7f;
+                pos[i].y -= MOVE_NODE_HEIGHT;
+                pos[i] *= MODEL_SCALE;
             }
 
-            if (GetAnmState(pPlayer).anms[i].ids[j] == 0) {
-                GetAnmState(pPlayer).anms[i].frames[j] += pPlayer->field_0xEC;
+            if (GetAnmState(pPlayer).anms[i].ids[j] == EAnim_Walk) {
+                GetAnmState(pPlayer).anms[i].frames[j] += pPlayer->mWalkAnmRate;
                 RPGrpModelResManager::GetCurrent()->GetResultTransform(
-                    pPlayer->field_0xD4, pPlayer->field_0xD8,
+                    pPlayer->mWalkMoveHandle, pPlayer->mMoveNode,
                     GetAnmState(pPlayer).anms[i].frames[j], NULL,
                     static_cast<EGG::Vector3f*>(&pos[i]), NULL, NULL);
-                pos[i].y -= 5.4f;
-                pos[i] *= 0.7f;
+                pos[i].y -= MOVE_NODE_HEIGHT;
+                pos[i] *= MODEL_SCALE;
             }
 
-            if (GetAnmState(pPlayer).anms[i].ids[j] == 1 ||
-                GetAnmState(pPlayer).anms[i].ids[j] == 4) {
-                f32 angle = 180.0f * pPlayer->mSubData.field_0x8 / 3.14159f;
+            if (GetAnmState(pPlayer).anms[i].ids[j] == EAnim_Throw1 ||
+                GetAnmState(pPlayer).anms[i].ids[j] == EAnim_ThrowTmp) {
+                f32 angle = DEG_180 * pPlayer->mThrow.mArmAngle / PI;
                 while (angle > 180.0f) {
                     angle -= 360.0f;
                 }
@@ -502,7 +525,11 @@ extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer) {
                     angle += 360.0f;
                 }
 
-                if (GetAnmState(pPlayer).anms[i].ids[j] == 4) {
+                // The practice swing goes from straight up to straight down, so
+                // mirror the angles behind the player. The backswing goes on
+                // behind, up to a full turn. Mirror there only until the arm
+                // has been low.
+                if (GetAnmState(pPlayer).anms[i].ids[j] == EAnim_ThrowTmp) {
                     if (angle < -90.0f) {
                         angle = -90.0f + (-angle - 90.0f);
                     } else if (angle > 90.0f) {
@@ -510,10 +537,10 @@ extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer) {
                     }
                 } else {
                     if (angle > 0.0f) {
-                        pPlayer->mSubData.flag_0x54 = 1;
+                        pPlayer->mThrow.mWasArmLow = true;
                     }
                     if (angle < -90.0f) {
-                        if (pPlayer->mSubData.flag_0x54 != 0) {
+                        if (pPlayer->mThrow.mWasArmLow) {
                             f32 half = 180.0f;
                             angle += half + half;
                         } else {
@@ -529,12 +556,12 @@ extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer) {
                          AIM_FRAMES[static_cast<int>(step)].side) +
                     AIM_FRAMES[static_cast<int>(step)].side;
                 GetAnmState(pPlayer).anms[i].frames[j] +=
-                    pPlayer->field_0x28 *
+                    pPlayer->mArmFollowRate *
                     (frame - GetAnmState(pPlayer).anms[i].frames[j]);
             }
 
-            if (GetAnmState(pPlayer).anms[i].ids[j] == 2) {
-                f32 angle = 180.0f * pPlayer->mSubData.field_0x8 / 3.14159f;
+            if (GetAnmState(pPlayer).anms[i].ids[j] == EAnim_Throw2) {
+                f32 angle = DEG_180 * pPlayer->mThrow.mArmAngle / PI;
                 while (angle > 180.0f) {
                     angle -= 360.0f;
                 }
@@ -554,17 +581,18 @@ extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer) {
                          AIM_FRAMES[static_cast<int>(step)].full) +
                     AIM_FRAMES[static_cast<int>(step)].full;
                 GetAnmState(pPlayer).anms[i].frames[j] +=
-                    pPlayer->field_0x28 *
+                    pPlayer->mArmFollowRate *
                     (frame - GetAnmState(pPlayer).anms[i].frames[j]);
             }
         }
     }
 
+    // Blend over, first the legs, then the arms. Then stop the old animation
     for (int i = 0; i < 2; i++) {
         GetAnmState(pPlayer).weights[i] += 1.0f / 30.0f;
         if (GetAnmState(pPlayer).weights[i] > 1.0f) {
             for (int j = 0; j < 2; j++) {
-                (&pPlayer->mGroups[pPlayer->mCurrentGroup].realKokeshi)[j]
+                (&pPlayer->mKokeshis[pPlayer->mCurrentPlayer].realKokeshi)[j]
                     ->GetBodyModel()
                     ->GetModelAnm()
                     ->Cancel(RPGrpModelAnm::Anm_Chr,
@@ -574,12 +602,13 @@ extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer) {
         }
     }
 
-    pPlayer->mSpawnPos = pos[0] * pPlayer->mAnimWeightA +
-                         pos[1] * (1.0f - pPlayer->mAnimWeightA);
+    pPlayer->mAnmMove = pos[0] * pPlayer->mAnimWeightA +
+                        pos[1] * (1.0f - pPlayer->mAnimWeightA);
 
+    // Hand the result to the models
     for (int i = 0; i < 2; i++) {
         RPGrpModelAnm* pAnm =
-            (&pPlayer->mGroups[pPlayer->mCurrentGroup].realKokeshi)[i]
+            (&pPlayer->mKokeshis[pPlayer->mCurrentPlayer].realKokeshi)[i]
                 ->GetBodyModel()
                 ->GetModelAnm();
 
@@ -606,6 +635,8 @@ extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer) {
         pAnm->SetFrame(RPGrpModelAnm::Anm_Chr, pPlayer->mPrevAnimIdB,
                        pPlayer->mPrevAnimFrameB);
 
+        // The original sets the rates of these two twice, but not those of
+        // mAnimIdB and mPrevAnimIdA
         pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, pPlayer->mAnimIdA, 0.0f);
         pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, pPlayer->mPrevAnimIdB,
                             0.0f);
@@ -614,16 +645,17 @@ extern "C" void fn_8031FEB8(RPBowPlayer* pPlayer) {
                             0.0f);
     }
 
-    static_cast<RPSportsFaceChanger*>(
-        pPlayer->mpModelDataArray[pPlayer->mCurrentGroup])
-        ->Calc();
+    pPlayer->mpFaceChangers[pPlayer->mCurrentPlayer]->Calc();
 }
 
 /**
- * @brief Starts two body animations on the current NPC and remembers the
- * previous ones
+ * @brief Starts new animations of the current player, blended over from the
+ * present ones
+ *
+ * @param animA Animation of the legs (EAnim)
+ * @param animB Animation of the arms (EAnim)
  */
-void RPBowPlayer::setAnimation(u16 animA, u16 animB) {
+void RPBowPlayer::SetAnimation(u16 animA, u16 animB) {
     mPrevAnimIdA = mAnimIdA;
     mPrevAnimIdB = mAnimIdB;
     mPrevAnimFrameA = mAnimFrameA;
@@ -634,11 +666,11 @@ void RPBowPlayer::setAnimation(u16 animA, u16 animB) {
     mAnimFrameB = 0.0f;
 
     for (int i = 0; i < 2; i++) {
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
+        (&mKokeshis[mCurrentPlayer].realKokeshi)[i]
             ->GetBodyModel()
             ->GetModelAnm()
             ->Start(RPGrpModelAnm::Anm_Chr, animA, 0.0f);
-        (&mGroups[mCurrentGroup].realKokeshi)[i]
+        (&mKokeshis[mCurrentPlayer].realKokeshi)[i]
             ->GetBodyModel()
             ->GetModelAnm()
             ->Start(RPGrpModelAnm::Anm_Chr, animB, 0.0f);
@@ -649,64 +681,63 @@ void RPBowPlayer::setAnimation(u16 animA, u16 animB) {
 }
 
 /**
- * @brief Stores three IDs and an extra model
+ * @brief Sets the movement animations of the legs and the model of the shadow
  */
-void RPBowPlayer::setModelData(u16 idD4, u16 idD6, u16 idD8,
-                               RPGrpModel* pModel) {
-    field_0xD4 = idD4;
-    field_0xD8 = idD8;
-    field_0xD6 = idD6;
-    mpExtraModel = pModel;
+void RPBowPlayer::SetResources(u16 hWalkMove, u16 hWaitMove, u16 moveNode,
+                               RPGrpModel* pShadowModel) {
+    mWalkMoveHandle = hWalkMove;
+    mMoveNode = moveNode;
+    mWaitMoveHandle = hWaitMove;
+    mpShadowModel = pShadowModel;
 }
 
 /**
- * @brief Stores an NPC's two Mii models and binds the face model
+ * @brief Sets the Mii of a player and its reflection
  */
-void RPBowPlayer::registerGroups(int idx, RPSysKokeshi* pRealKokeshi,
-                                 RPSysKokeshi* pReflectionKokeshi) {
-    mGroups[idx].realKokeshi = pRealKokeshi;
-    mGroups[idx].reflectionKokeshi = pReflectionKokeshi;
-    static_cast<RPSportsFaceChanger*>(mpModelDataArray[idx])
-        ->SetModel(pRealKokeshi->GetHeadModel());
+void RPBowPlayer::SetKokeshi(int idx, RPSysKokeshi* pRealKokeshi,
+                             RPSysKokeshi* pReflectionKokeshi) {
+    mKokeshis[idx].realKokeshi = pRealKokeshi;
+    mKokeshis[idx].reflectionKokeshi = pReflectionKokeshi;
+    mpFaceChangers[idx]->SetModel(pRealKokeshi->GetHeadModel());
 }
 
 /**
- * @brief Creates the sound object and one face changer per NPC
+ * @brief Creates the sound object and the face changer of each player
  */
-extern "C" void fn_80320968(RPBowPlayer* pPlayer) {
-    pPlayer->unkPtr_0xF4 = new RPBowSoundObject();
+extern "C" void RPBowPlayerInit(RPBowPlayer* pPlayer) {
+    pPlayer->mpSound = new RPBowSoundObject();
 
-    for (int i = 0; i < 4; i++) {
-        pPlayer->mpModelDataArray[i] = new RPSportsFaceChanger();
+    for (int i = 0; i < RPBowPlayer::PLAYER_MAX; i++) {
+        pPlayer->mpFaceChangers[i] = new RPSportsFaceChanger();
     }
 }
 
 /**
- * @brief Sets the lane NPC tuning and resets its state
+ * @brief Sets the parameters and goes back to the first player
  */
 void RPBowPlayer::Reset() {
-    field_0x18 = 0.7f;
+    mModelScale = MODEL_SCALE;
     field_0x1C = 5.0f;
     field_0x20 = 1.8f;
-    field_0x24 = 2.0f;
+    mSideOffset = 2.0f;
     field_0xCC = 1.0f;
     field_0xD0 = 0.08f;
     field_0xE8 = -0.2f;
-    field_0xEC = 1.0f;
-    mCurrentGroup = 0;
-    field_0x28 = 1.0f;
-    field_0xF8 = 52.0f;
-    field_0xFC = 72.0f;
-    field_0x100 = 89.0f;
-    field_0x104 = 105.0f;
-    field_0x108 = 0.5f;
-    field_0x10C = 0.4f;
-    field_0x110 = 0.4f;
-    field_0x114 = 1.0f;
-    field_0x11C = 0.01f;
-    mSpawnPos = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    mWaitTime = 2.7f;
-    reset(1, 0);
+    mWalkAnmRate = 1.0f;
+    mCurrentPlayer = 0;
+    mArmFollowRate = 1.0f;
+    mStepFrames[0] = 52.0f;
+    mStepFrames[1] = 72.0f;
+    mStepFrames[2] = 89.0f;
+    mStepFrames[3] = 105.0f;
+    mStepStrengths[0] = 0.5f;
+    mStepStrengths[1] = 0.4f;
+    mStepStrengths[2] = 0.4f;
+    mStepStrengths[3] = 1.0f;
+    mShadowHeight = 0.01f;
+    mAnmMove = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+    mShadowAlphaScale = 2.7f;
+    ResetThrow(1, 0);
 }
 
 RPBowPlayer::~RPBowPlayer() {}

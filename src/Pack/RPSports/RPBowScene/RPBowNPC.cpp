@@ -17,7 +17,7 @@
 extern "C" int rand();
 
 // If set, IsSplit is always true (owned by RPBowScene.cpp)
-extern u8 lbl_804BF998;
+extern u8 gBowIsAllSplit;
 
 // Functions of the lane and of RPBowNPCPlayer.cpp
 PinStatus RPBowLaneGetStandingPins(RPBowLane* pLane);
@@ -168,7 +168,7 @@ static inline void SetNpcState(RPBowNPCPlayer* pNpc, NpcStates state) {
 // Tests whether the pins left standing are a split: the first pin is down, and
 // there is an empty column between two columns with standing pins
 static inline BOOL IsSplit(const PinStatus& rPins) {
-    if (lbl_804BF998) {
+    if (gBowIsAllSplit) {
         return TRUE;
     }
 
@@ -260,7 +260,7 @@ void RPBowNPC::update() {
             // After 80 frames, a 1 in 100 chance in each frame
             if ((rand() % 100) != 0) break;
             if (mStateTimer <= 80) break;
-            if (mpLane->isPinSetterActive()) break;
+            if (mpLane->IsPinSetterActive()) break;
 
             mState = EState_Run;
             mStateTimer = -1;
@@ -273,7 +273,7 @@ void RPBowNPC::update() {
             if (mStateTimer == 0) {
                 SetNpcState(mpCurrentNpc, NPC_STATE_BOWL);
 
-                mpLane->resetPinSetterState(mIsSecondThrow);
+                mpLane->ResetPinSetter(mIsSecondThrow);
                 mHasPlayedGutterSfx = false;
 
                 if (mIsSecondThrow) {

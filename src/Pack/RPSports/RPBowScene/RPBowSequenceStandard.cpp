@@ -48,7 +48,7 @@ struct RPBowScoreState {
     RPBowFrame frames[][11];     // at 0x5C
 };
 
-extern u8 lbl_804BF998;
+extern u8 gBowIsAllSplit;
 
 // One frame of a player's score card
 struct RPBowScoreFrame {
@@ -62,11 +62,11 @@ struct RPBowScoreFrame {
 // The score state of the whole game
 class RPBowGameScore {
 public:
-    virtual int VF_0x8();   // at 0x8
-    virtual int VF_0xC();   // at 0xC
-    virtual BOOL VF_0x10(); // at 0x10
-    virtual BOOL VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
+    virtual int GetPlayerNum();     // at 0x8
+    virtual int GetCurrentPlayer(); // at 0xC
+    virtual BOOL IsStrike();        // at 0x10
+    virtual BOOL IsSpare();         // at 0x14
+    virtual BOOL GetDownNum();      // at 0x18
 
     int field_0x4;                 // at 0x4
     int frame;                     // at 0x8
@@ -127,10 +127,10 @@ struct RPBowSoundView : public RPBowSoundBase {
 };
 
 extern "C" int RPBowLaneCountFallenPins(RPBowLane* pLane);
-// RPBowLane::resetPinSetterState. The header declares its flag as u8, but the
+// RPBowLane::ResetPinSetter. The header declares its flag as u8, but the
 // code here only matches with bool.
-extern "C" void resetPinSetterState__9RPBowLaneFb(RPBowLane* pLane,
-                                                   bool isSecondThrow);
+extern "C" void ResetPinSetter__9RPBowLaneFb(RPBowLane* pLane,
+                                             bool isSecondThrow);
 
 // RPBowLaneCountFallenPins is defined as a C function in RPBowLane.cpp
 inline int RPBowSequenceStandard::CountMovingPins() {
@@ -226,9 +226,10 @@ extern int gRPBowIdleAnmAction;
 extern int gRPBowIdleAnmActionCount;
 
 extern "C" bool RPBowRemoteIsTriggerSkip(void* pController);
-extern "C" void fn_8031F28C(void* pResult, int arg);
+extern "C" void RPBowPlayerCalc(void* pResult, int arg);
 extern "C" bool RPBowRemoteIsTriggerSkipActive(void* pController);
-extern "C" void fn_8031EFE4(nw4r::math::MTX34* pOutMtx, void* pHolder);
+extern "C" void RPBowPlayerGetBallMtx(nw4r::math::MTX34* pOutMtx,
+                                      void* pHolder);
 extern "C" void fn_8032B558(RPBowGameManagerC* pMgr, bool hide);
 
 // One frame of the score card as the new-game reset sees it
@@ -296,8 +297,8 @@ struct RPBowGameManagerResetC {
     u8 field_0x72;                       // at 0x72
 };
 
-extern bool gGameStateFlag1_804BF9E8;
-extern bool gGameStateFlag2_804BF9E9;
+extern bool gBowShowRestingPinsetter;
+extern bool gBowHideMainPinsetter;
 
 extern "C" void RPBowRemoteSelectBalls(RPBowControllerSet* pSet);
 extern "C" void RPBowDirectorReset(RPBowGameModeState* pState);
@@ -381,11 +382,11 @@ struct RPBowRollInput {
 // The score manager as the roll step sees it
 class RPBowScoreRollC {
 public:
-    virtual int VF_0x8();   // at 0x8
-    virtual int VF_0xC();   // at 0xC
-    virtual BOOL VF_0x10(); // at 0x10
-    virtual BOOL VF_0x14(); // at 0x14
-    virtual BOOL VF_0x18(); // at 0x18
+    virtual int GetPlayerNum();     // at 0x8
+    virtual int GetCurrentPlayer(); // at 0xC
+    virtual BOOL IsStrike();        // at 0x10
+    virtual BOOL IsSpare();         // at 0x14
+    virtual BOOL GetDownNum();      // at 0x18
 
     u8 _04[0x4];
     int frame;          // at 0x8
@@ -583,7 +584,8 @@ extern "C" BOOL IsSceneCovered__18RPSportsWipeText3DFv(void* p);
 extern "C" void fn_80315990(u8 paused);
 extern "C" void RPBowCameraUpdate(RPBowCamera* pCam);
 struct RPBowAimCircle;
-extern "C" nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle);
+extern "C" nw4r::math::VEC3
+RPBowPlayerGetWalkPos(const RPBowAimCircle* pCircle);
 
 extern u8 gBowNpcIdleVisible;
 
@@ -688,8 +690,8 @@ void RPBowSequenceStandard::StartGame(int playerNum, u8 debugStop,
     pMgr->field_0x58 = 0.0f;
     pMgr->pObjMgr->entities.balls[0]->index =
         reinterpret_cast<const int*>(pMgr->pControllers)[3];
-    gGameStateFlag2_804BF9E9 = false;
-    gGameStateFlag1_804BF9E8 = false;
+    gBowHideMainPinsetter = false;
+    gBowShowRestingPinsetter = false;
 }
 
 void RPBowSequenceStandard::EndGame() {}
@@ -765,7 +767,7 @@ BOOL RPBowSequenceStandard::Update() {
             if (pScene->timer == 0) {
                 int i;
                 RPSportsPlayerMgr* pSaveMgr = RPSportsPlayerMgr::GetInstance();
-                for (i = 0; i < pScene->pScore->VF_0x8(); i++) {
+                for (i = 0; i < pScene->pScore->GetPlayerNum(); i++) {
                     pSaveMgr->GetPlayer(i)->AddStandardPlayCount(1);
                 }
 
@@ -786,7 +788,7 @@ BOOL RPBowSequenceStandard::Update() {
         pScene->timer++;
     } else {
         pScene->pCamTransform->GetPlayerAlpha();
-        fn_8031F28C(pScene->pHolder, 0);
+        RPBowPlayerCalc(pScene->pHolder, 0);
     }
 
     if (pScene->mode < 4) {
@@ -811,7 +813,7 @@ BOOL RPBowSequenceStandard::Update() {
     pScene->pLanes->updateLanes();
     pScene->pLanes->updateBallsMdl(pScene->pObjMgr);
     pScene->pCamTransform->ctSub.playerPos =
-        fn_8031FCB4((const RPBowAimCircle*)pScene->pHolder);
+        RPBowPlayerGetWalkPos((const RPBowAimCircle*)pScene->pHolder);
 
     RPBowLane* pLane = pScene->pLanes->pLanes[0];
     RPBowCamera* pCam = pScene->pCamTransform;
@@ -896,7 +898,7 @@ void fn_8032E71C(RPBowIntroSceneC* pScene) {
         }
         pCam->initialDemoType = type;
 
-        reinterpret_cast<RPBowPlayer*>(pScene->pResult)->reset(0, 1);
+        reinterpret_cast<RPBowPlayer*>(pScene->pResult)->ResetThrow(0, 1);
         RPSndAudioMgr::GetInstance()->startWaveSound(0x4A);
     }
 
@@ -927,9 +929,9 @@ void fn_8032E71C(RPBowIntroSceneC* pScene) {
     }
 
     pScene->pCamTransform->GetPlayerAlpha();
-    fn_8031F28C(pScene->pResult, 0);
+    RPBowPlayerCalc(pScene->pResult, 0);
     nw4r::math::MTX34 mtx;
-    fn_8031EFE4(&mtx, pScene->pResult);
+    RPBowPlayerGetBallMtx(&mtx, pScene->pResult);
     pScene->pLanes->pState->ballMtx = mtx;
 }
 
@@ -939,7 +941,7 @@ void fn_8032E71C(RPBowIntroSceneC* pScene) {
 void fn_8032E528(RPBowMainSceneC* pScene) {
     if (pScene->timer == 0) {
         SetCameraState(pScene->pCamTransform, 1);
-        reinterpret_cast<RPBowPlayer*>(pScene->pHolder)->reset(0, 1);
+        reinterpret_cast<RPBowPlayer*>(pScene->pHolder)->ResetThrow(0, 1);
         pScene->pLanes->pLanes[0]->throwContext.throwState = 0;
         pScene->pFlags->field_0x23 = true;
 
@@ -953,10 +955,12 @@ void fn_8032E528(RPBowMainSceneC* pScene) {
         pFlags->field_0x5 = true;
         pFlags->pressed = false;
 
-        RPBowRemoteSetPlayer(pScene->pController, pScene->pScore->VF_0xC());
-        pScene->pHolder->player = pScene->pScore->VF_0xC();
+        RPBowRemoteSetPlayer(pScene->pController,
+                             pScene->pScore->GetCurrentPlayer());
+        pScene->pHolder->player = pScene->pScore->GetCurrentPlayer();
         RPBowBallModel* pBall = pScene->pObjMgr->entities.balls[0];
-        pBall->index = GetDirection(pScene->pController, pScene->pScore->VF_0xC());
+        pBall->index = GetDirection(pScene->pController,
+                                    pScene->pScore->GetCurrentPlayer());
         fn_8032B558((RPBowGameManagerC*)pScene, false);
     }
 
@@ -972,9 +976,9 @@ void fn_8032E528(RPBowMainSceneC* pScene) {
     }
 
     pScene->pCamTransform->GetPlayerAlpha();
-    fn_8031F28C(pScene->pHolder, 0);
+    RPBowPlayerCalc(pScene->pHolder, 0);
     nw4r::math::MTX34 mtx;
-    fn_8031EFE4(&mtx, pScene->pHolder);
+    RPBowPlayerGetBallMtx(&mtx, pScene->pHolder);
     pScene->pLanes->pLanes[0]->throwContext.ballMtx = mtx;
 }
 
@@ -1200,7 +1204,7 @@ static inline void SetCamFollow(RPBowCamera* pCam, bool follow) {
 
 // Tells whether the head pin is down and the standing pins have a gap
 static inline BOOL IsSplit(const PinStatus& rPins) {
-    if (lbl_804BF998) {
+    if (gBowIsAllSplit) {
         return TRUE;
     }
 
@@ -1235,28 +1239,29 @@ static inline BOOL IsSplit(const PinStatus& rPins) {
  */
 void fn_8032C39C(RPBowSequenceStandard* pSeq) {
     if (pSeq->timer == 0) {
-        gGameStateFlag2_804BF9E9 = false;
-        gGameStateFlag1_804BF9E8 = false;
+        gBowHideMainPinsetter = false;
+        gBowShowRestingPinsetter = false;
         SetCamState(pSeq->pCamera, 3);
         RPBowLane* pAimLane = pSeq->pLanes->pLanes[0];
-        int player = pSeq->pScore->VF_0xC();
+        int player = pSeq->pScore->GetCurrentPlayer();
         RPBowCtrlReset(reinterpret_cast<RPBowModeOwner*>(pSeq->pAim),
                        pSeq->pControllers,
                        reinterpret_cast<RPBowModeHolder*>(pSeq->pSwing),
                        pAimLane, pSeq->pPlayer, pSeq->pPositions[player], 0.0f);
         pSeq->pAim->SetPose(pSeq->aimPosition, pSeq->aimRotation);
-        pSeq->pPlayer->reset(1, 0);
+        pSeq->pPlayer->ResetThrow(1, 0);
         pSeq->pLanes->pLanes[0]->SetPins(&pSeq->pScore->pins);
-        resetPinSetterState__9RPBowLaneFb(
-            pSeq->pLanes->pLanes[0], fn_8032E2C4(
-            reinterpret_cast<RPBowScoreState*>(pSeq->pScore)));
+        ResetPinSetter__9RPBowLaneFb(
+            pSeq->pLanes->pLanes[0],
+            fn_8032E2C4(reinterpret_cast<RPBowScoreState*>(pSeq->pScore)));
         RPBowLane* pLane = pSeq->pLanes->pLanes[0];
         pLane->replayCount = 0;
         pLane->replaySlot = 0;
         pSeq->pUi->SetAimHint(true);
         pSeq->pUi->field_0x23 = true;
         pSeq->pUi->ready = 0;
-        RPBowRemoteSetPlayer(pSeq->pControllers, pSeq->pScore->VF_0xC());
+        RPBowRemoteSetPlayer(pSeq->pControllers,
+                             pSeq->pScore->GetCurrentPlayer());
         pSeq->idleCount = 0;
         pSeq->field_0x38 = 0;
         pSeq->field_0x55 = 0;
@@ -1276,9 +1281,9 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
     RPBowSequenceAim* pAim = pSeq->pAim;
     pSeq->aimPosition = pAim->position;
     pSeq->aimRotation = pAim->rotation;
-    pSeq->pPlayer->mSubData.mRotY = pAim->rotation;
+    pSeq->pPlayer->mThrow.mWalkAngle = pAim->rotation;
     CamFields(pSeq->pCamera)->rotation = pSeq->pAim->rotation;
-    pSeq->pPlayer->mSubData.mOffsetX = pSeq->pAim->position;
+    pSeq->pPlayer->mThrow.mStartX = pSeq->pAim->position;
     CamFields(pSeq->pCamera)->position = pSeq->pAim->position;
     CamFields(pSeq->pCamera)->fast = pSeq->pAim->fast;
     pSeq->pUi->SetTurnMark(pSeq->pAim->fast == 0);
@@ -1287,7 +1292,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
 
     if (pSeq->pCamera->GetPlayerAlpha() > 0.02f || pSeq->timer < 10) {
         pSeq->pCamera->GetPlayerAlpha();
-        fn_8031F28C(pSeq->pPlayer, 0);
+        RPBowPlayerCalc(pSeq->pPlayer, 0);
     }
 
     RPBowCtrlUpdateSwing(pSeq->pAim);
@@ -1488,7 +1493,7 @@ void fn_8032C144(RPBowIntroSceneC* pScene) {
     }
 
     pScene->pCamTransform->GetPlayerAlpha();
-    fn_8031F28C(pScene->pResult, 0);
+    RPBowPlayerCalc(pScene->pResult, 0);
 }
 
 /**
@@ -1501,12 +1506,12 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
         ResetRollLane((RPBowRollLane*)pScene->pLanes->pLanes[0]);
         pScene->field_0x64 = 0;
 
-        if (pScene->pScore->VF_0x10()) {
+        if (pScene->pScore->IsStrike()) {
             RPBowRollInput* pInput = pScene->pInput;
             pInput->field_0x1E = true;
             pInput->pressed = false;
             pScene->field_0x64 = 1;
-        } else if (!pScene->pScore->VF_0x18()) {
+        } else if (!pScene->pScore->GetDownNum()) {
             RPBowRollInput* pInput = pScene->pInput;
             pInput->field_0x20 = true;
             pInput->pressed = false;
@@ -1518,14 +1523,14 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
         RPBowRollInput* pInput = pScene->pInput;
         pInput->field_0x27 = true;
         pInput->pressed = false;
-        gGameStateFlag1_804BF9E8 = true;
-        gGameStateFlag2_804BF9E9 = true;
+        gBowShowRestingPinsetter = true;
+        gBowHideMainPinsetter = true;
     }
 
     BOOL done = FALSE;
     if (((RPBowRollLane*)pScene->pLanes->pLanes[0])->field_0x1FF1 &&
         pScene->timer != 0 && !pScene->field_0x64) {
-        if (pScene->pScore->VF_0x14()) {
+        if (pScene->pScore->IsSpare()) {
             pScene->pInput->SetSpareHint(true, pScene->field_0x71);
         } else {
             RPBowRollInput* pInput = pScene->pInput;
@@ -1539,14 +1544,14 @@ void fn_8032BA7C(RPBowRollSceneC* pScene) {
         PinStatus* pPins = &pScene->pScore->pins;
         if (pPins->getStandingPinCount() == 0) {
             if (pScene->rollCount == 1) {
-                gGameStateFlag2_804BF9E9 = false;
+                gBowHideMainPinsetter = false;
                 ResetRollLane((RPBowRollLane*)pScene->pLanes->pLanes[0]);
                 SetCameraState(pScene->pCamTransform, 11);
                 pScene->rollTimer = 0;
             }
 
             if (pScene->rollCount == 2) {
-                gGameStateFlag2_804BF9E9 = true;
+                gBowHideMainPinsetter = true;
                 ResetRollLane((RPBowRollLane*)pScene->pLanes->pLanes[0]);
                 SetCameraState(pScene->pCamTransform, 12);
                 pScene->rollTimer = 0;
@@ -1632,13 +1637,13 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
     if (pScene->timer == 0) {
         reinterpret_cast<RPSportsBaseScene*>(pScene->pSkill)
             ->SetPauseEnable(FALSE);
-        gGameStateFlag2_804BF9E9 = false;
+        gBowHideMainPinsetter = false;
 
         for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {
             pScene->pSkill->pSkills->SetSkillLevel(
-                i,
-                fn_8032AFE4(reinterpret_cast<RPBowScoreManager*>(pScene->pScore), i,
-                            pScene->pSkill->pSkills->GetSkillLevel(i)));
+                i, RPBowScoreCalcGetSkill(
+                       reinterpret_cast<RPBowScoreManager*>(pScene->pScore), i,
+                       pScene->pSkill->pSkills->GetSkillLevel(i)));
         }
 
         for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {
@@ -1665,13 +1670,13 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
             }
         }
 
-        reinterpret_cast<RPBowPlayer*>(pScene->pResult)->reset(0, 1);
+        reinterpret_cast<RPBowPlayer*>(pScene->pResult)->ResetThrow(0, 1);
 
         RPBowLane* pLane = pScene->pLanes->pLanes[0];
         PinStatus status;
         pLane->SetPins(&status);
         pScene->pLanes->pLanes[0]->throwContext.throwState = 0;
-        pScene->pLanes->pLanes[0]->resetPinSetterState(0);
+        pScene->pLanes->pLanes[0]->ResetPinSetter(0);
 
         RPBowIntroInput* pInput = pScene->pInput;
         pInput->field_0x9 = true;
@@ -1710,9 +1715,9 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
 
     if (pScene->timer == 0) {
         pScene->pCamTransform->GetPlayerAlpha();
-        fn_8031F28C(pScene->pResult, 0);
+        RPBowPlayerCalc(pScene->pResult, 0);
         nw4r::math::MTX34 mtx;
-        fn_8031EFE4(&mtx, pScene->pResult);
+        RPBowPlayerGetBallMtx(&mtx, pScene->pResult);
         pScene->pLanes->pLanes[0]->throwContext.ballMtx = mtx;
     }
 

@@ -32,7 +32,7 @@ extern "C" void RPBowPinSetup(PinPhysicsBody* pBody,
                               f32 param16C, void* p258, void* p260, void* p254,
                               f32 param294, void* p25C);
 extern "C" void RPBowPinStep(PinPhysicsBody* pBody, f32 step);
-extern "C" void fn_80328C00(PhysicsBody* pBody);
+extern "C" void RPBowRigidApplyDeltas(PhysicsBody* pBody);
 extern "C" void
 RPBowChallengeDataManagerRestoreObstacles(RPBowChallengeDataManager* pMgr);
 extern "C" void
@@ -211,8 +211,8 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
                         -pObstacle->triangles[j].cross[0] * speed * rate;
                     point.y = 0.0f;
                     force.y = 0.0f;
-                    fn_803281C4(&mpObstacleMgr->obstacles[i].body, point, force,
-                                -1.0f, 1, 1);
+                    RPBowRigidPush(&mpObstacleMgr->obstacles[i].body, point,
+                                   force, -1.0f, 1, 1);
                 }
 
                 f32 bounceRate = (pObstacle->baseScale - bounceWidthMin) /
@@ -269,7 +269,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
     // Apply the pushes to the obstacles
     for (int i = 0; i < OBSTACLE_MAX; i++) {
         if (mpObstacleMgr->obstacles[i].active) {
-            fn_80328C00(&mpObstacleMgr->obstacles[i].body);
+            RPBowRigidApplyDeltas(&mpObstacleMgr->obstacles[i].body);
         }
     }
 
@@ -527,7 +527,7 @@ extern "C" nw4r::math::MTX34 RPBowLaneChallengeStepPin(RPBowLane* pLane,
             pLane->MovePin(&pin, pData);
             pLane->CollidePinWithLane(&pin, pData, NULL, &mtx, &restMtx,
                                       &invMtx, false);
-            fn_80328C00(&pin);
+            RPBowRigidApplyDeltas(&pin);
         }
     }
 
