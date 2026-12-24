@@ -45,21 +45,42 @@
 
 #include <revolution/OS.h>
 
-// NOTE: The caller below passes an archive, so the real function most likely
-// takes an (unused) EGG::Archive* parameter that its class does not declare.
+// MATCH: The call below passes an archive, but the known name of the function
+// has no parameters. The function does not use the archive.
 extern "C" void
 LoadResource__21RPSportsPTMenuBgModelFv(RPSportsPTMenuBgModel* pModel,
                                         EGG::Archive* pArchive);
 
+/**
+ * @brief Views of the scene. The renderer draws them in this order
+ */
+enum {
+    VIEW_BG_MODEL, //!< Background model
+    VIEW_LAYOUT,   //!< Layouts behind the Miis
+    VIEW_MII,      //!< Models of the Miis
+    VIEW_LOGO,     //!< Logo model
+    VIEW_FRONT,    //!< Layouts in front of the Miis
+};
 
-//! Seconds that the play advice stays hidden after it was shown
+// Scenes of the Party Pack. Its own build numbers them like this. In the Sports
+// Pack build the values of RPSysSceneCreator::ESceneID are higher by one,
+// because ESceneID_Max comes before them.
+static const s32 PARTY_TITLE_SCENE = 25;
+static const s32 PARTY_ROOT_SCENE = 26;
+
+//! Seconds until the players are told to take a break
 static const u32 ADVICE_INTERVAL = 15 * 60;
 
-//! Time of the last confirmation, in seconds
+//! Frames from the loss of a remote to the window about it
+static const u32 DISCONNECT_WAIT = 30;
+
+//! Time from which ADVICE_INTERVAL counts, in seconds. It is the time of the
+//! first confirmation, or of the last advice to take a break. 0 before the
+//! first confirmation
 static u32 sLastConfirmTime;
 
 /**
- * @brief Tests whether the players are selected for the physical test
+ * @brief Tests whether a player is selected for the fitness test
  */
 inline bool RPSysPlayerSelectScene::IsPhysical() const {
     if (mPack == RPSysSceneCreator::EPackID_SportsPack &&
@@ -73,6 +94,7 @@ inline bool RPSysPlayerSelectScene::IsPhysical() const {
 
 /**
  * @brief Tests whether the next scene needs the A and B Button check
+ * @details These are Tennis, Baseball, Boxing and the menu of the fitness test.
  */
 inline bool RPSysPlayerSelectScene::IsABPressScene() const {
     if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
@@ -89,13 +111,10 @@ inline bool RPSysPlayerSelectScene::IsABPressScene() const {
     return false;
 }
 
-/**
- * @brief Destructor
- */
 RPSysPlayerSelectScene::~RPSysPlayerSelectScene() {}
 
 /**
- * @brief Initializes the scene's state for the first time
+ * @brief Creates the views and the objects of the scene
  */
 void RPSysPlayerSelectScene::Configure() {
     RPGrpModelResManager::GetCurrent()->CreateResourceList(256);
@@ -127,6 +146,7 @@ void RPSysPlayerSelectScene::Configure() {
     mpLogoModel = NULL;
 
     if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
+        // Background color: main menu, fitness test or training
         u16 color = 0;
 
         if (RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID() ==
@@ -137,10 +157,10 @@ void RPSysPlayerSelectScene::Configure() {
             color = 2;
         }
 
-        mpBgModel = new RPSportsMenuBgModel(0, 0, color);
-        mpLogoModel = new RPSportsLogoModel(3, 2);
+        mpBgModel = new RPSportsMenuBgModel(VIEW_BG_MODEL, 0, color);
+        mpLogoModel = new RPSportsLogoModel(VIEW_LOGO, 2);
     } else {
-        RPSportsPTMenuBgModel::CreateInstance(0, 0, false);
+        RPSportsPTMenuBgModel::CreateInstance(VIEW_BG_MODEL, 0, false);
     }
 
     mpBgLayout = NULL;
@@ -151,7 +171,7 @@ void RPSysPlayerSelectScene::Configure() {
     mpCursorCircle = new RPUtlLytFrameCursorCircle();
 
     mpEntryMgr = new RPSportsRimoconEntryMgr(mpMenuFrame, mpCursor);
-    mpKokeshiMgr = new RPSportsKokeshiMgr(2, 1);
+    mpKokeshiMgr = new RPSportsKokeshiMgr(VIEW_MII, 1);
 
     mpSelectMgr = new RPSportsPlayerSelectMgr(mpMenuFrame, mpCursor,
                                               mpCursorCircle, mpKokeshiMgr);
@@ -162,18 +182,18 @@ void RPSysPlayerSelectScene::Configure() {
 
     RPGrpScreen* pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    RPGrpRenderer::GetCurrent()->CreateView2D(1, pScreen);
+    RPGrpRenderer::GetCurrent()->CreateView2D(VIEW_LAYOUT, pScreen);
 
     pScreen = new RPGrpScreen();
     pScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    RPGrpRenderer::GetCurrent()->CreateView2D(4, pScreen);
-    RPGrpRenderer::GetCurrent()->GetView(4)->SetDrawScene(3);
+    RPGrpRenderer::GetCurrent()->CreateView2D(VIEW_FRONT, pScreen);
+    RPGrpRenderer::GetCurrent()->GetView(VIEW_FRONT)->SetDrawScene(3);
 
     RPGrpRenderer::GetCurrent()->Configure();
 }
 
 /**
- * @brief Loads the scene's required assets
+ * @brief Loads the messages, models, layouts and effects
  */
 void RPSysPlayerSelectScene::LoadResource() {
     EGG::Archive* pLocal = RPSysResourceManager::LoadGameLocalArchive();
@@ -212,7 +232,9 @@ void RPSysPlayerSelectScene::LoadResource() {
 }
 
 /**
- * @brief Re-initializes the scene's state
+ * @brief Starts the selection from the beginning
+ * @details The fitness test has one player, so it skips the entry of the
+ * remotes.
  */
 void RPSysPlayerSelectScene::Reset() {
     RPSysCoreController::sceneReset();
@@ -241,16 +263,17 @@ void RPSysPlayerSelectScene::Reset() {
         mpBgModel->initCamera();
         mpLogoModel->initCamera();
     } else if (RPSportsPTMenuBgModel::GetInstance() != NULL) {
-        RPSportsPTMenuBgModel::GetInstance()->Reset(9);
+        RPSportsPTMenuBgModel::GetInstance()->Reset(
+            RPSportsPTMenuBgModel::GAME_NUM);
     }
 
     mpMenuFrame->Reset();
     mpMenuFrame->OpenBack();
 
     if (mState == EState_EntryStart) {
-        SetFrameText(0x191);
+        SetFrameText(0x191); // "Select Players"
     } else {
-        SetFrameText(0x190);
+        SetFrameText(0x190); // "Select Mii"
     }
 
     mpCursor->Reset();
@@ -283,7 +306,7 @@ void RPSysPlayerSelectScene::Reset() {
 }
 
 /**
- * @brief Updates the scene's state
+ * @brief Updates the current step of the selection
  */
 void RPSysPlayerSelectScene::Calculate() {
     if (!mIsDisplayed && isSceneDisplay()) {
@@ -293,6 +316,7 @@ void RPSysPlayerSelectScene::Calculate() {
 
     mpMenuFrame->Calc();
 
+    // Background. The logo follows its place in the menu frame
     if (mpBgModel != NULL) {
         mpBgModel->calcView();
         EGG::Vector2f pos = mpMenuFrame->GetLogoPos();
@@ -302,6 +326,7 @@ void RPSysPlayerSelectScene::Calculate() {
         RPSportsPTMenuBgModel::GetInstance()->Update();
     }
 
+    // Current step. The selection stops when a remote is lost
     if (RPSysCoreController::isDisconnectOccurred()) {
         CalcDisconnect();
     } else if (mState == EState_EntryStart) {
@@ -312,6 +337,7 @@ void RPSysPlayerSelectScene::Calculate() {
     } else if (mState == EState_Entry) {
         CalcEntry();
     } else if (mState == EState_SingleStart) {
+        // One player with one remote
         mpEntryMgr->Reset();
         RP_GET_INSTANCE(RPSysPlayerMgr)->reset();
         RP_GET_INSTANCE(RPSysPlayerMgr)->setPlayerNum(1);
@@ -325,7 +351,7 @@ void RPSysPlayerSelectScene::Calculate() {
             mState = EState_MiiStart;
         }
 
-        SetFrameText(0x190);
+        SetFrameText(0x190); // "Select Mii"
 
         bool isErased = mpKokeshiMgr->IsErased();
         mpKokeshiMgr->ClearErased();
@@ -350,14 +376,15 @@ void RPSysPlayerSelectScene::Calculate() {
     } else if (mState == EState_ChangeScene) {
         CalcChangeScene();
     } else if (mState == EState_BackScene) {
+        // Go back to the main menu, or to the title of the Party Pack
         if (isSceneChangeEnable()) {
             if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
                 s32 id = RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID();
 
-                if (id ==
-                        RPSysSceneCreator::ESceneID_RPSportsTrainingMenuScene ||
-                    id ==
-                        RPSysSceneCreator::ESceneID_RPSportsPhysicalMenuScene) {
+                if (id == RPSysSceneCreator::
+                              ESceneID_RPSportsTrainingMenuScene ||
+                    id == RPSysSceneCreator::
+                              ESceneID_RPSportsPhysicalMenuScene) {
                     RP_GET_INSTANCE(RPSndAudioMgr)->stopStream(30);
                 }
 
@@ -366,7 +393,8 @@ void RPSysPlayerSelectScene::Calculate() {
                         RPSysSceneCreator::ESceneID_RPSportsMainScene);
             } else {
                 RP_GET_INSTANCE(RPSndAudioMgr)->stopBgm(35);
-                RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(25);
+                RP_GET_INSTANCE(RPSysSceneCreator)
+                    ->changeSceneAfterFade(PARTY_TITLE_SCENE);
             }
         }
     } else if (mState == EState_Restart) {
@@ -374,6 +402,7 @@ void RPSysPlayerSelectScene::Calculate() {
         mState = EState_MiiStart;
         StartChangeSe(mPlayer, true, false);
     } else if (mState == EState_Window) {
+        // Go on when the player closes the window
         if (RP_GET_INSTANCE(RPSysSystemWinMgr)->getResult() ==
             RPSysSystemWinMgr::RESULT_CONTINUE) {
             if (mNextState == EState_ConfirmStart) {
@@ -395,10 +424,10 @@ void RPSysPlayerSelectScene::Calculate() {
 }
 
 /**
- * @brief User-level draw pass
+ * @brief Draws the layouts and cursors into their views
  */
 void RPSysPlayerSelectScene::UserDraw() {
-    if (RPSportsRenderUtility::GetCurrentViewID() == 1) {
+    if (RPSportsRenderUtility::GetCurrentViewID() == VIEW_LAYOUT) {
         if (RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAW2D) {
             if (mpBgLayout != NULL) {
@@ -420,7 +449,7 @@ void RPSysPlayerSelectScene::UserDraw() {
             }
             RPSportsPlayerNumSelectMgr::GetInstance()->DrawCursor();
         }
-    } else if (RPSportsRenderUtility::GetCurrentViewID() == 4) {
+    } else if (RPSportsRenderUtility::GetCurrentViewID() == VIEW_FRONT) {
         if (RPSportsRenderUtility::GetDrawPass() ==
             RPGrpRenderer::RENDERPASS_DRAW2D) {
             mpSelectMgr->DrawFront();
@@ -430,7 +459,7 @@ void RPSysPlayerSelectScene::UserDraw() {
 }
 
 /**
- * @brief Exits the scene
+ * @brief Destroys the singletons that the scene created
  */
 void RPSysPlayerSelectScene::Exit() {
     RPSportsLytHandSelect::GetInstance()->Exit();
@@ -445,14 +474,18 @@ void RPSysPlayerSelectScene::Exit() {
 }
 
 /**
- * @brief Updates the remote entry
+ * @brief Updates the entry of the remotes
+ * @details After it the players of the last game are restored if possible,
+ * otherwise the first player selects a Mii.
  */
 void RPSysPlayerSelectScene::CalcEntry() {
     mpEntryMgr->Calc(isSceneDisplay());
 
     if (mpEntryMgr->GetState() == RPSportsRimoconEntryMgr::EState_End) {
-        RP_GET_INSTANCE(RPSysPlayerMgr)->setPlayerNum(mpEntryMgr->GetPlayerNum());
-        RP_GET_INSTANCE(RPSysPlayerMgr)->setRemoteNum(mpEntryMgr->GetRemoteNum());
+        RP_GET_INSTANCE(RPSysPlayerMgr)
+            ->setPlayerNum(mpEntryMgr->GetPlayerNum());
+        RP_GET_INSTANCE(RPSysPlayerMgr)
+            ->setRemoteNum(mpEntryMgr->GetRemoteNum());
         mPlayer = 0;
 
         mIsOldData = RestoreOldData();
@@ -471,13 +504,14 @@ void RPSysPlayerSelectScene::CalcEntry() {
         if (mState == EState_MiiStart) {
             StartChangeSe(mPlayer, true, false);
         }
-    } else if (mpEntryMgr->GetState() == RPSportsRimoconEntryMgr::EState_BackEnd) {
+    } else if (mpEntryMgr->GetState() ==
+               RPSportsRimoconEntryMgr::EState_BackEnd) {
         mState = EState_BackScene;
     }
 }
 
 /**
- * @brief Sets up the Mii selection of the next player
+ * @brief Sets up the Mii selection of the current, next or previous player
  */
 void RPSysPlayerSelectScene::StartMiiSelect() {
     if (mState == EState_MiiStart) {
@@ -507,6 +541,8 @@ void RPSysPlayerSelectScene::StartMiiSelect() {
 
 /**
  * @brief Updates the Mii selection
+ * @details After it the Sports Pack asks for the hands of the player. The other
+ * packs go on to the next player or to the confirmation.
  */
 void RPSysPlayerSelectScene::CalcMiiSelect() {
     mpSelectMgr->Calc(isSceneDisplay());
@@ -547,7 +583,7 @@ void RPSysPlayerSelectScene::CalcMiiSelect() {
 }
 
 /**
- * @brief Waits for the Miis of the last game, then registers the players
+ * @brief Waits for the Miis of the last game, then opens the confirmation
  */
 void RPSysPlayerSelectScene::CalcOldData() {
     bool isLoaded = true;
@@ -556,7 +592,8 @@ void RPSysPlayerSelectScene::CalcOldData() {
         if (RP_GET_INSTANCE(RPSysPlayerMgr)->isCtrlOldData(i)) {
             s32 channel = RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(i);
 
-            if (!mpKokeshiMgr->IsFinish(RP_GET_CORE_CTRL(channel)->getChannelID())) {
+            if (!mpKokeshiMgr->IsFinish(
+                    RP_GET_CORE_CTRL(channel)->getChannelID())) {
                 isLoaded = false;
             }
         }
@@ -583,7 +620,7 @@ void RPSysPlayerSelectScene::CalcOldData() {
 }
 
 /**
- * @brief Sets up the hand selection of the current player
+ * @brief Sets up the hand selection of the current or previous player
  */
 void RPSysPlayerSelectScene::StartHandSelect() {
     if (mState == EState_HandStart) {
@@ -603,20 +640,26 @@ void RPSysPlayerSelectScene::StartHandSelect() {
                                     ->getPlayer(mPlayer)
                                     ->getSportsPlayerData();
     RPSportsLytHandSelect* pLyt = RPSportsLytHandSelect::GetInstance();
-    pLyt->SetHand(0, pData->getHandPrimary(RPSportsPlayerData::ESport_Tns));
-    pLyt->SetHand(1, pData->getHandPrimary(RPSportsPlayerData::ESport_Bsb));
-    pLyt->SetHand(2, pData->getHandSecondary(RPSportsPlayerData::ESport_Bsb));
-    pLyt->SetHand(3, pData->getHandPrimary(RPSportsPlayerData::ESport_Bow));
-    pLyt->SetHand(4, pData->getHandPrimary(RPSportsPlayerData::ESport_Gol));
-    pLyt->SetHand(5, pData->getHandPrimary(RPSportsPlayerData::ESport_Box));
+    pLyt->SetHand(RPSportsLytHandSelect::ERow_Tennis,
+                  pData->getHandPrimary(RPSportsPlayerData::ESport_Tns));
+    pLyt->SetHand(RPSportsLytHandSelect::ERow_BaseThrow,
+                  pData->getHandPrimary(RPSportsPlayerData::ESport_Bsb));
+    pLyt->SetHand(RPSportsLytHandSelect::ERow_BaseHit,
+                  pData->getHandSecondary(RPSportsPlayerData::ESport_Bsb));
+    pLyt->SetHand(RPSportsLytHandSelect::ERow_Bowling,
+                  pData->getHandPrimary(RPSportsPlayerData::ESport_Bow));
+    pLyt->SetHand(RPSportsLytHandSelect::ERow_Golf,
+                  pData->getHandPrimary(RPSportsPlayerData::ESport_Gol));
+    pLyt->SetHand(RPSportsLytHandSelect::ERow_Boxing,
+                  pData->getHandPrimary(RPSportsPlayerData::ESport_Box));
 
     s32 player = mPlayer;
     pLyt->SetPlayer(RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(player),
                     player);
 
-    // NOTE: The original keeps four branches that all store ESport_All. An
-    // overwritten store per branch gives that. Its values are a guess: the
-    // compiler removes them.
+    // MATCH: The game has four branches that all store ESport_All. The first
+    // store of a branch keeps it, but the compiler removes the store itself. So
+    // the values of the first stores are guesses.
     s32 id = RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID();
     if (id == RPSysSceneCreator::ESceneID_RPTnsScene) {
         pLyt->SetSport(RPSportsLytHandSelect::ESport_Tennis);
@@ -648,7 +691,7 @@ void RPSysPlayerSelectScene::StartHandSelect() {
 }
 
 /**
- * @brief Updates the hand selection
+ * @brief Updates the hand selection, and stores the hands at its end
  */
 void RPSysPlayerSelectScene::CalcHandSelect() {
     RPSportsLytHandSelect* pLyt = RPSportsLytHandSelect::GetInstance();
@@ -663,22 +706,28 @@ void RPSysPlayerSelectScene::CalcHandSelect() {
                                         ->getSportsPlayerData();
 
         pData->setHandPrimary(
-            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(0)),
+            static_cast<RPSportsPlayerData::EHand>(
+                pLyt->GetHand(RPSportsLytHandSelect::ERow_Tennis)),
             RPSportsPlayerData::ESport_Tns);
         pData->setHandPrimary(
-            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(1)),
+            static_cast<RPSportsPlayerData::EHand>(
+                pLyt->GetHand(RPSportsLytHandSelect::ERow_BaseThrow)),
             RPSportsPlayerData::ESport_Bsb);
         pData->setHandSecondary(
-            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(2)),
+            static_cast<RPSportsPlayerData::EHand>(
+                pLyt->GetHand(RPSportsLytHandSelect::ERow_BaseHit)),
             RPSportsPlayerData::ESport_Bsb);
         pData->setHandPrimary(
-            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(3)),
+            static_cast<RPSportsPlayerData::EHand>(
+                pLyt->GetHand(RPSportsLytHandSelect::ERow_Bowling)),
             RPSportsPlayerData::ESport_Bow);
         pData->setHandPrimary(
-            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(4)),
+            static_cast<RPSportsPlayerData::EHand>(
+                pLyt->GetHand(RPSportsLytHandSelect::ERow_Golf)),
             RPSportsPlayerData::ESport_Gol);
         pData->setHandPrimary(
-            static_cast<RPSportsPlayerData::EHand>(pLyt->GetHand(5)),
+            static_cast<RPSportsPlayerData::EHand>(
+                pLyt->GetHand(RPSportsLytHandSelect::ERow_Boxing)),
             RPSportsPlayerData::ESport_Box);
 
         if (mPlayer + 1 >= mpEntryMgr->GetPlayerNum()) {
@@ -693,6 +742,9 @@ void RPSysPlayerSelectScene::CalcHandSelect() {
 
 /**
  * @brief Sets up the final confirmation
+ * @details Only the Sports Pack gives advice. The players are told to take a
+ * break when ADVICE_INTERVAL is over, but never before the fitness test.
+ * Otherwise the advice is to use the remote jacket and to keep enough room.
  */
 inline void RPSysPlayerSelectScene::StartConfirm() {
     mIsSaved = false;
@@ -707,6 +759,7 @@ inline void RPSysPlayerSelectScene::StartConfirm() {
     }
 
     if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
+        // mSkipAdvice is an RPSportsLytPlayAdvice::EAdvice: 0 Break, 1 Range
         if (sLastConfirmTime == 0) {
             mSkipAdvice = 1;
         } else if (RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID() ==
@@ -747,6 +800,10 @@ inline void RPSysPlayerSelectScene::StartConfirm() {
 
 /**
  * @brief Updates the final confirmation
+ * @details "OK" saves the players and starts the game. "Change" starts over
+ * with the first player. The back button goes back one step. If the players of
+ * the last game were restored, that is the entry of the remotes, or the main
+ * menu for the fitness test.
  */
 void RPSysPlayerSelectScene::CalcConfirm() {
     RPSportsPlayerNumSelectMgr* pMgr =
@@ -805,7 +862,8 @@ void RPSysPlayerSelectScene::CalcConfirm() {
 }
 
 /**
- * @brief Changes to the selected game
+ * @brief Changes to the selected game or menu
+ * @details The sports come after the scene with the Nunchuk check.
  */
 void RPSysPlayerSelectScene::CalcChangeScene() {
     mpKokeshiMgr->Calc();
@@ -821,21 +879,26 @@ void RPSysPlayerSelectScene::CalcChangeScene() {
                        RPSysSceneCreator::ESceneID_RPSportsPhysicalMenuScene) {
                 RP_GET_INSTANCE(RPSysSceneCreator)
                     ->changeSceneAfterFade(id);
-            } else if (id == 26) {
-                RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(26);
+            } else if (id == PARTY_ROOT_SCENE) {
+                RP_GET_INSTANCE(RPSysSceneCreator)
+                    ->changeSceneAfterFade(PARTY_ROOT_SCENE);
             } else {
                 RP_GET_INSTANCE(RPSysSceneCreator)
                     ->changeSceneAfterFade(
                         RPSysSceneCreator::ESceneID_RPSysNunchukCheckScene);
             }
         } else {
-            RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(26);
+            RP_GET_INSTANCE(RPSysSceneCreator)
+                ->changeSceneAfterFade(PARTY_ROOT_SCENE);
         }
     }
 }
 
 /**
  * @brief Changes the state, after a system window if one is needed
+ * @details EWindow_Erased always opens a window. EWindow_NewPlayer registers
+ * the current player, and opens a window only for a new player with a Mii of
+ * the console. The debut time is set each time, also for a known player.
  *
  * @param state Next state
  * @param window Kind of window
@@ -880,7 +943,8 @@ void RPSysPlayerSelectScene::SetState(s32 state, s32 window) {
             pPartyData->setCreateID(&createID);
         }
 
-        if (!isRegistered && entry.group == 0) {
+        if (!isRegistered &&
+            entry.group == RPSportsKokeshiMgr::EGroup_Official) {
             if (mPack == RPSysSceneCreator::EPackID_SportsPack) {
                 pWinMgr->setSystemWindow(
                     RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, 0x118, NULL, 1,
@@ -906,11 +970,11 @@ void RPSysPlayerSelectScene::SetState(s32 state, s32 window) {
 }
 
 /**
- * @brief Handles a disconnected controller
+ * @brief Opens a window about a lost remote, and restarts the scene after it
  */
 void RPSysPlayerSelectScene::CalcDisconnect() {
     if (!RP_GET_INSTANCE(RPSysSceneMgr)->isShutDownReserved() &&
-        mDisconnectTimer > 30) {
+        mDisconnectTimer > DISCONNECT_WAIT) {
         RPSysSystemWinMgr* pWinMgr = RP_GET_INSTANCE(RPSysSystemWinMgr);
 
         if (!mIsDisconnect) {
@@ -936,6 +1000,8 @@ void RPSysPlayerSelectScene::CalcDisconnect() {
 
 /**
  * @brief Tries to use the players of the last game
+ * @details This succeeds only once for each number of players, so that the
+ * players can go back and select other Miis.
  *
  * @return Whether the players can be used
  */
@@ -955,7 +1021,8 @@ bool RPSysPlayerSelectScene::RestoreOldData() {
                         RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(i);
 
                     if (RP_GET_CORE_CTRL(channel)->isCoreBaseDevice()) {
-                        mpKokeshiMgr->RequestCreate(RP_GET_CORE_CTRL(channel)->getChannelID());
+                        mpKokeshiMgr->RequestCreate(
+                            RP_GET_CORE_CTRL(channel)->getChannelID());
                     } else {
                         success = false;
                     }
@@ -988,6 +1055,7 @@ void RPSysPlayerSelectScene::LoadBgLayout(EGG::Archive* pArchive) {
 
 /**
  * @brief Sets the text of the menu frame
+ * @details The Sports Pack shows the name of the next sport or menu instead.
  *
  * @param id Message ID, for packs other than the Sports Pack
  */
@@ -1019,11 +1087,12 @@ void RPSysPlayerSelectScene::SetFrameText(u32 id) {
 }
 
 /**
- * @brief Plays the controller change sound on a player's controller
+ * @brief Tells with a sound and rumble that another remote has control now
+ * @details Does nothing if there is only one remote.
  *
  * @param player Player index
- * @param checkChannel Whether to skip the active controller
- * @param toActive Whether to use the active controller instead of the player's
+ * @param checkChannel Whether to do nothing if the player has the active remote
+ * @param toActive Whether to use the active remote instead of the player's
  */
 void RPSysPlayerSelectScene::StartChangeSe(s32 player, bool checkChannel,
                                            bool toActive) {
