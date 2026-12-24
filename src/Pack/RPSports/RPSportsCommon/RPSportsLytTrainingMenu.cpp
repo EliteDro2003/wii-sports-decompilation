@@ -41,7 +41,8 @@ struct ButtonPane {
 };
 
 /**
- * @brief Sport IDs used by the scenes
+ * @brief Sport IDs of RPSportsStaticMem (see RPSportsBaseScene::ESport)
+ * @details The order on the screen is another one.
  */
 enum ESport {
     ESport_Bsb,
@@ -53,6 +54,7 @@ enum ESport {
 
 } // namespace
 
+//! The first game of a sport is always open, so it has no cover
 static ButtonPane sButtonPanes[RPSportsLytTrainingMenu::BUTTON_NUM] = {
     {"P_gameButton_00", "B_gameButton_00", "?????"},
     {"P_gameButton_01", "B_gameButton_01", "P_cover_01"},
@@ -80,12 +82,14 @@ static const char* sSportTexts[RPSportsLytTrainingMenu::SPORT_NUM] = {
     "T_sportsName_03", "T_sportsName_04",
 };
 
+//! Only the second one is used
 static const char* sSportAnms[3] = {
     "training_00_sportsTitle_00.brlan",
     "training_00_upSportsTitle_00.brlan",
     "training_00_downSportsTitle_00.brlan",
 };
 
+//! Any animation of a closed game, then focus and push of an open game
 static const char* sButtonAnms[3] = {
     "training_00_Button_00.brlan",
     "training_00_activeButton_00.brlan",
@@ -97,38 +101,45 @@ static const char* sOpenAnm = "training_00_open_00.brlan";
 static const char* sScenePane = "N_scene_00";
 
 static const MsgId sSportMsgs[RPSportsLytTrainingMenu::SPORT_NUM] = {
-    {0x721A, 0}, {0x721B, 0}, {0x721C, 0}, {0x721D, 0}, {0x721E, 0},
+    {0x721A, 0}, // Tennis
+    {0x721B, 0}, // Baseball
+    {0x721C, 0}, // Bowling
+    {0x721D, 0}, // Golf
+    {0x721E, 0}, // Boxing
 };
 
-//! Screen title, then the two captions of the back button
+//! Screen title, then the text of the back button. The last one is not used
 static const MsgId sFrameMsgs[3] = {
-    {0x7210, 0},
-    {0x1C2, 1},
-    {0x1C2, 0},
+    {0x7210, 0}, // Training
+    {0x1C2, 1},  // Main Menu (common_message.bmg)
+    {0x1C2, 0},  // Back
 };
 
 //! Game names, then the text for a game that is not open yet
 static const MsgId sGameMsgs[RPSportsLytTrainingMenu::BUTTON_NUM + 1] = {
-    {0x722E, 0},
-    {0x722F, 0},
-    {0x7230, 0},
-    {0x7231, 0},
-    {0x7233, 0},
-    {0x7232, 0},
-    {0x7234, 0},
-    {0x7236, 0},
-    {0x7235, 0},
-    {0x7237, 0},
-    {0x7238, 0},
-    {0x7239, 0},
-    {0x723C, 0},
-    {0x723B, 0},
-    {0x723A, 0},
-    {0x727E, 0},
+    {0x722E, 0}, // Returning Balls
+    {0x722F, 0}, // Timing Your Swing
+    {0x7230, 0}, // Target Practice
+    {0x7231, 0}, // Hitting Home Runs
+    {0x7233, 0}, // Swing Control
+    {0x7232, 0}, // Batting Practice
+    {0x7234, 0}, // Picking Up Spares
+    {0x7236, 0}, // Power Throws
+    {0x7235, 0}, // Spin Control
+    {0x7237, 0}, // Putting
+    {0x7238, 0}, // Hitting the Green
+    {0x7239, 0}, // Target Practice
+    {0x723C, 0}, // Working the Bag
+    {0x723B, 0}, // Dodging
+    {0x723A, 0}, // Throwing Punches
+    {0x727E, 0}, // ???
 };
 
 void RPSportsLytTrainingMenu::VF_0xC() {}
 
+/**
+ * @brief Prepares what the screen needs before Load
+ */
 void RPSportsLytTrainingMenu::Create() {
     mpResAccessor = RPSysLytResAccessor::create();
     mKeyFocus = 0;
@@ -136,6 +147,13 @@ void RPSportsLytTrainingMenu::Create() {
     mSelect = 0;
 }
 
+/**
+ * @brief Loads the layout, animations, messages and effects
+ *
+ * @param pLocal Archive that holds training.arc
+ * @param pStaticLocal Archive for the cursor
+ * @param pCommon Archive that holds the effects
+ */
 void RPSportsLytTrainingMenu::Load(EGG::Archive* pLocal,
                                    EGG::Archive* pStaticLocal,
                                    EGG::Archive* pCommon) {
@@ -175,6 +193,9 @@ void RPSportsLytTrainingMenu::Load(EGG::Archive* pLocal,
     }
 }
 
+/**
+ * @brief Writes the names of the sports
+ */
 inline void RPSportsLytTrainingMenu::SetupTexts() {
     for (int i = 0; i < SPORT_NUM; i++) {
         mpSportText[i] = mpLayout->findTextBox(sSportTexts[i]);
@@ -183,6 +204,9 @@ inline void RPSportsLytTrainingMenu::SetupTexts() {
     }
 }
 
+/**
+ * @brief Prepares the screen and keeps it hidden until Start
+ */
 void RPSportsLytTrainingMenu::Reset() {
     InitSelect();
     UpdateGameOpen();
@@ -211,8 +235,11 @@ void RPSportsLytTrainingMenu::Reset() {
 
 /**
  * @brief Selects the game that was played last
+ * @details After a normal game or a visit to the main menu it selects the first
+ * game instead.
  */
 void RPSportsLytTrainingMenu::InitSelect() {
+    // The scene sets the training mode (0) only after this
     int mode = RPSportsStaticMem::instance()->mMode;
     int game = RPSportsStaticMem::instance()->mUnkC;
     int sport = RPSportsStaticMem::instance()->mUnk4;
@@ -222,6 +249,7 @@ void RPSportsLytTrainingMenu::InitSelect() {
         mIsOpen[i] = true;
     }
 
+    // Change the sport ID into the column
     switch (sport) {
     case ESport_Bsb:
         sport = 1;
@@ -240,6 +268,7 @@ void RPSportsLytTrainingMenu::InitSelect() {
         break;
     }
 
+    // RPSportsBaseScene::EMode_Normal
     if (mode == 2) {
         mSelect = 0;
     } else {
@@ -249,6 +278,10 @@ void RPSportsLytTrainingMenu::InitSelect() {
 
 /**
  * @brief Reads which games are open and finds the one that has just opened
+ * @details The save data has two flags for each game. After a training game,
+ * UnlockNextGame of the scene sets the "open" flag of the next game. This
+ * function turns it into the "demo" flag, which stays set and means that the
+ * game can be played.
  *
  * @return Whether saving has started
  */
@@ -258,6 +291,7 @@ bool RPSportsLytTrainingMenu::UpdateGameOpen() {
 
     RPSportsSystemData data = mpSaveDataMgr->getSportsSystemData();
 
+    // The first game of a sport does not count
     int last = 0;
     for (int i = 0; i < BUTTON_NUM; i++) {
         if (data.isGameOpen(i) && i % GAME_NUM != 0) {
@@ -265,6 +299,7 @@ bool RPSportsLytTrainingMenu::UpdateGameOpen() {
         }
     }
 
+    // A game is new only the first time
     if (data.isGameOpenDemo(last) != true) {
         if (last % GAME_NUM != 0) {
             data.setGameOpenDemo(last, true);
@@ -274,6 +309,7 @@ bool RPSportsLytTrainingMenu::UpdateGameOpen() {
         mNewGame = -1;
     }
 
+    // The first game of each sport is always open
     for (int i = 0; i < SPORT_NUM; i++) {
         for (int j = 0; j < GAME_NUM; j++) {
             int idx = j + i * GAME_NUM;
@@ -299,7 +335,7 @@ bool RPSportsLytTrainingMenu::UpdateGameOpen() {
 /**
  * @brief Reads the pointer position
  *
- * @return Whether the pointer is valid
+ * @return Whether the remote points at the screen
  */
 bool RPSportsLytTrainingMenu::UpdatePointer() {
     EGG::CoreStatus status =
@@ -320,7 +356,7 @@ bool RPSportsLytTrainingMenu::UpdatePointer() {
 }
 
 /**
- * @brief Divides a position by the screen size
+ * @brief Converts a screen position to the range from -1 to 1
  */
 EGG::Vector2f RPSportsLytTrainingMenu::ToScreenRatio(nw4r::math::VEC2 pos) {
     EGG::Vector2f ratio;
@@ -338,10 +374,13 @@ int RPSportsLytTrainingMenu::GetButtonAt(nw4r::math::VEC2 pos) {
 }
 
 /**
- * @brief Moves the key focus with the D-pad
+ * @brief Moves the selection with the D-pad (or the stick)
+ * @details The first press only starts the use of the D-pad, on the last
+ * selected game. After that, left and right change the sport, and up and down
+ * change the game. Both wrap around.
  *
  * @param idx Returned if the D-pad is not in use
- * @return Focused game, or idx
+ * @return Selected game, or idx
  */
 int RPSportsLytTrainingMenu::CalcKey(int idx) {
     if (mIsKeyMode == true) {
@@ -387,6 +426,9 @@ int RPSportsLytTrainingMenu::CalcKey(int idx) {
     return idx;
 }
 
+/**
+ * @brief Shows the screen for the first time and fades it in
+ */
 void RPSportsLytTrainingMenu::Start() {
     SetupCovers();
 
@@ -407,6 +449,9 @@ void RPSportsLytTrainingMenu::Start() {
                 sFrameMsgs[1].idx, 0);
 }
 
+/**
+ * @brief Hides the screen while the explanation is shown
+ */
 void RPSportsLytTrainingMenu::Hide() {
     mpRootPane->SetVisible(false);
     mpButtonMgr->ResetAnm(mpLayout);
@@ -414,6 +459,11 @@ void RPSportsLytTrainingMenu::Hide() {
     mCursor.SetEnable(false);
 }
 
+/**
+ * @brief Shows the screen again when returning from the explanation
+ * @details mTimer has run out by then, so the screen accepts input again as
+ * soon as the scene calls CalcInput.
+ */
 void RPSportsLytTrainingMenu::Show() {
     mButtonState = EButtonState_WaitSelect;
     mState = EState_Select;
@@ -424,6 +474,9 @@ void RPSportsLytTrainingMenu::Show() {
                 sFrameMsgs[1].idx, 0);
 }
 
+/**
+ * @brief Tests whether the player has left the screen with the back button
+ */
 bool RPSportsLytTrainingMenu::IsBack() const {
     return mState == EState_Back;
 }
@@ -432,10 +485,20 @@ bool RPSportsLytTrainingMenu::IsDecided() const {
     return mState == EState_Decided;
 }
 
+/**
+ * @brief Moves the whole screen
+ *
+ * @param pos Position of the root pane
+ */
 void RPSportsLytTrainingMenu::SetPos(nw4r::math::VEC2 pos) {
     mpRootPane->SetTranslate(pos);
 }
 
+/**
+ * @brief Plays a sound at the selected game or at the pointer
+ *
+ * @param pName Sound name
+ */
 inline void RPSportsLytTrainingMenu::PlayCursorSe(const char* pName) {
     if (mIsKeyMode == true) {
         RP_GET_INSTANCE(RPSndAudioMgr)
@@ -452,12 +515,16 @@ inline void RPSportsLytTrainingMenu::PlayCursorSe(const char* pName) {
     }
 }
 
+/**
+ * @brief Starts the push animation of a game
+ * @details CalcInput calls it only for open games.
+ */
 inline void RPSportsLytTrainingMenu::StartDecide(int idx) {
     mButtonState = EButtonState_Decide;
     if (mIsOpen[idx] == true) {
-        mpButtonMgr->StartAnm(idx, 3, mpLayout);
+        mpButtonMgr->StartAnm(idx, EButtonAnm_Push, mpLayout);
     } else {
-        mpButtonMgr->StartAnm(idx, 7, mpLayout);
+        mpButtonMgr->StartAnm(idx, EButtonAnm_PushClosed, mpLayout);
     }
     mTimer = mpButtonMgr->GetAnmFrameNum(idx);
 }
@@ -472,7 +539,7 @@ static inline nw4r::math::VEC3 GetPaneCenter(nw4r::lyt::Pane* pPane,
 }
 
 /**
- * @brief Updates the game select state from the pointer and buttons
+ * @brief Runs the current step, and reads the pointer and the buttons
  */
 void RPSportsLytTrainingMenu::CalcInput() {
     if (mState != EState_Select) {
@@ -482,6 +549,7 @@ void RPSportsLytTrainingMenu::CalcInput() {
     mIsPointerValid = UpdatePointer();
 
     if (mButtonState == EButtonState_Decide) {
+        // A game was chosen: wait for the push animation
         if (mTimer < 0) {
             mState = EState_Decided;
             RP_GET_INSTANCE(RPSndAudioMgr)
@@ -493,14 +561,17 @@ void RPSportsLytTrainingMenu::CalcInput() {
             mTimer--;
         }
     } else if (mButtonState == EButtonState_Back) {
+        // Wait for the push animation of the back button
         if (mpMenuFrame->IsBackNotPushed()) {
             mState = EState_Back;
         }
     } else if (mButtonState == EButtonState_WaitOpen) {
+        // A game has just opened: wait for the fade-in and the save, then
+        // start the animation of its cover
         if (mTimer < 0) {
             mpSaveDataMgr->isAsyncFinish();
             if (mpSaveDataMgr == NULL || mpSaveDataMgr->isAsyncFinish()) {
-                mpOpenButtonMgr->StartAnm(0, 1, mpLayout);
+                mpOpenButtonMgr->StartAnm(0, EButtonAnm_Open, mpLayout);
                 mTimer = mpOpenButton->GetAnmFrameNum();
                 mButtonState = EButtonState_Open;
 
@@ -516,6 +587,7 @@ void RPSportsLytTrainingMenu::CalcInput() {
             mTimer--;
         }
     } else if (mButtonState == EButtonState_Open) {
+        // Wait for the end of the animation, then hide the cover
         if (mTimer < 0) {
             if (mNewGame != -1) {
                 mpOpenButton->SetVisible(false);
@@ -527,6 +599,8 @@ void RPSportsLytTrainingMenu::CalcInput() {
             mTimer--;
         }
     } else if (mButtonState == EButtonState_WaitSelect) {
+        // Wait, then select the game under the pointer, or the last selected
+        // one if the pointer is on nothing. On the back button: no game
         if (mTimer < 0) {
             if (mpSaveDataMgr == NULL || mpSaveDataMgr->isAsyncFinish()) {
                 mButtonState = EButtonState_Select;
@@ -575,8 +649,10 @@ void RPSportsLytTrainingMenu::CalcInput() {
             mTimer--;
         }
     } else {
+        // The player chooses
         mCursor.SetEnable(false);
 
+        // Go back with the B or minus button
         if (RPSysCoreController::getActiveController()->downTrigger(
                 WPAD_BUTTON_B | WPAD_BUTTON_MINUS) &&
             mpMenuFrame->IsBackWait()) {
@@ -591,6 +667,7 @@ void RPSportsLytTrainingMenu::CalcInput() {
             return;
         }
 
+        // Choose the game that was selected in the last frame
         if (RPSysCoreController::getActiveController()->downTrigger(
                 WPAD_BUTTON_A) &&
             mFocus != -1) {
@@ -610,6 +687,7 @@ void RPSportsLytTrainingMenu::CalcInput() {
         int idx = GetButtonAt(mPointerPos);
 
         if (idx != -1) {
+            // The pointer is on a game
             mpMenuFrame->FocusBack(false, -1);
 
             if (idx != mFocus || mIsKeyMode == true) {
@@ -619,10 +697,11 @@ void RPSportsLytTrainingMenu::CalcInput() {
             }
 
             mIsKeyMode = false;
-            mPointed = 2;
+            mPointed = EPointed_Other;
             SetFocus(idx);
         } else if (idx == -1) {
             if (mpMenuFrame->IsInsideBack(mPointerPos)) {
+                // The pointer is on the back button
                 mIsKeyMode = false;
                 SetFocus(idx);
 
@@ -634,17 +713,19 @@ void RPSportsLytTrainingMenu::CalcInput() {
                         RPSysCoreController::getActiveController()
                             ->getPlayerNo()));
                     RP_GET_INSTANCE(RPSndAudioMgr)->stopStream(30);
-                } else if (mPointed == 2) {
-                    mPointed = 0;
+                } else if (mPointed == EPointed_Other) {
+                    mPointed = EPointed_Back;
                     RPSysCoreController::getActiveController()->rumble(
                         RPSysCoreController::cRumblePattern_Cursor);
                     mpMenuFrame->FocusBack(true, -1);
                     PlayFocusSe(0, mPointerRatio);
                 }
 
+                // Message 1 is empty
                 mpMenuFrame->SetTraining(0, mpSportsMessage, 1, 0, 0);
             } else {
-                mPointed = 2;
+                // The pointer is on nothing: use the D-pad
+                mPointed = EPointed_Other;
                 mpMenuFrame->FocusBack(false, -1);
 
                 idx = CalcKey(idx);
@@ -694,17 +775,17 @@ void RPSportsLytTrainingMenu::SetFocus(int idx) {
 
     if (mFocus != -1) {
         if (mIsOpen[mFocus] == true) {
-            mpButtonMgr->StartAnm(mFocus, 2, mpLayout);
+            mpButtonMgr->StartAnm(mFocus, EButtonAnm_Unfocus, mpLayout);
         } else {
-            mpButtonMgr->StartAnm(mFocus, 6, mpLayout);
+            mpButtonMgr->StartAnm(mFocus, EButtonAnm_UnfocusClosed, mpLayout);
         }
     }
 
     if (idx != -1) {
         if (mIsOpen[idx] == true) {
-            mpButtonMgr->StartAnm(idx, 1, mpLayout);
+            mpButtonMgr->StartAnm(idx, EButtonAnm_Focus, mpLayout);
         } else {
-            mpButtonMgr->StartAnm(idx, 5, mpLayout);
+            mpButtonMgr->StartAnm(idx, EButtonAnm_FocusClosed, mpLayout);
         }
 
         mpFocusPane = mpButtonMgr->GetBoundingPane(idx);
@@ -724,14 +805,22 @@ void RPSportsLytTrainingMenu::SetFocus(int idx) {
 
     if (!IsSameSport(mFocus, idx)) {
         if (mFocus != -1) {
-            mpSportButtonMgr->StartAnm(mFocus / GAME_NUM, 2, mpLayout);
+            mpSportButtonMgr->StartAnm(mFocus / GAME_NUM, EButtonAnm_Unfocus,
+                                       mpLayout);
         }
         if (idx != -1) {
-            mpSportButtonMgr->StartAnm(idx / GAME_NUM, 1, mpLayout);
+            mpSportButtonMgr->StartAnm(idx / GAME_NUM, EButtonAnm_Focus,
+                                       mpLayout);
         }
     }
 }
 
+/**
+ * @brief Creates the buttons and their animations
+ * @details Load calls it before Reset has set mIsOpen. The scene heap clears
+ * its memory, so every game still counts as closed here and gets that default
+ * animation.
+ */
 void RPSportsLytTrainingMenu::CreateButtons(RPSysLayout* pLayout) {
     mpButtonMgr = new RPSportsLayoutButtonMgr();
 
@@ -739,22 +828,28 @@ void RPSportsLytTrainingMenu::CreateButtons(RPSysLayout* pLayout) {
         mpButtons[i] = new RPUtlLytButton();
 
         mpButtons[i]->SetAnmObj(
-            2, pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[1]));
+            EButtonAnm_Unfocus,
+            pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[1]));
         mpButtons[i]->SetAnmObj(
-            1, pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[1]));
+            EButtonAnm_Focus,
+            pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[1]));
         mpButtons[i]->SetAnmObj(
-            3, pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[2]));
+            EButtonAnm_Push,
+            pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[2]));
         mpButtons[i]->SetAnmObj(
-            6, pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[0]));
+            EButtonAnm_UnfocusClosed,
+            pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[0]));
         mpButtons[i]->SetAnmObj(
-            5, pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[0]));
+            EButtonAnm_FocusClosed,
+            pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[0]));
         mpButtons[i]->SetAnmObj(
-            7, pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[0]));
+            EButtonAnm_PushClosed,
+            pLayout->createAnmObj(NULL, mpResAccessor, sButtonAnms[0]));
 
         if (mIsOpen[i] == true) {
-            mpButtons[i]->SetDefaultAnm(2);
+            mpButtons[i]->SetDefaultAnm(EButtonAnm_Unfocus);
         } else {
-            mpButtons[i]->SetDefaultAnm(6);
+            mpButtons[i]->SetDefaultAnm(EButtonAnm_UnfocusClosed);
         }
     }
 
@@ -765,19 +860,25 @@ void RPSportsLytTrainingMenu::CreateButtons(RPSysLayout* pLayout) {
         mpSportButtons[i]->SetBringToFront(false);
 
         mpSportButtons[i]->SetAnmObj(
-            2, pLayout->createAnmObj(NULL, mpResAccessor, sSportAnms[1]));
+            EButtonAnm_Unfocus,
+            pLayout->createAnmObj(NULL, mpResAccessor, sSportAnms[1]));
         mpSportButtons[i]->SetAnmObj(
-            1, pLayout->createAnmObj(NULL, mpResAccessor, sSportAnms[1]));
+            EButtonAnm_Focus,
+            pLayout->createAnmObj(NULL, mpResAccessor, sSportAnms[1]));
     }
 
     mpOpenButtonMgr = new RPSportsLayoutButtonMgr();
     mpOpenButton = new RPUtlLytButton();
     mpOpenButton->SetAnmObj(
-        1, pLayout->createAnmObj(NULL, mpResAccessor, sOpenAnm));
+        EButtonAnm_Open,
+        pLayout->createAnmObj(NULL, mpResAccessor, sOpenAnm));
 }
 
+/**
+ * @brief Connects the buttons to their panes
+ */
 void RPSportsLytTrainingMenu::SetupButtons(RPSysLayout* pLayout) {
-    mButtonState = 0;
+    mButtonState = EButtonState_None;
 
     for (int i = 0; i < SPORT_NUM; i++) {
         for (int j = 0; j < GAME_NUM; j++) {
@@ -798,6 +899,8 @@ void RPSportsLytTrainingMenu::SetupButtons(RPSysLayout* pLayout) {
 
 /**
  * @brief Shows the covers of the games that are not open
+ * @details The game that has just opened still has its cover. CalcInput hides
+ * it after its animation.
  */
 void RPSportsLytTrainingMenu::SetupCovers() {
     RPSysLayout* pLayout = mpLayout;
@@ -805,7 +908,8 @@ void RPSportsLytTrainingMenu::SetupCovers() {
     for (int i = 0; i < SPORT_NUM; i++) {
         for (int j = 1; j < GAME_NUM; j++) {
             int idx = j + i * GAME_NUM;
-            nw4r::lyt::Pane* pPane = pLayout->findPane(sButtonPanes[idx].pCover);
+            nw4r::lyt::Pane* pPane =
+                pLayout->findPane(sButtonPanes[idx].pCover);
             if (mIsOpen[idx] == true && idx != mNewGame) {
                 pPane->SetVisible(false);
             } else {
@@ -820,6 +924,10 @@ void RPSportsLytTrainingMenu::SetupCovers() {
     }
 }
 
+/**
+ * @brief Updates the layout, the cursor and the effect
+ * @details It also slides the menu frame in, shortly after the scene started.
+ */
 void RPSportsLytTrainingMenu::Calc() {
     mIsPointerValid = UpdatePointer();
 
@@ -851,7 +959,7 @@ void RPSportsLytTrainingMenu::VF_0x1C() {}
 /**
  * @brief Plays the cursor sound, which differs when the sport changes
  *
- * @param idx New game
+ * @param idx New game. The back button passes 0, so it counts as tennis
  * @param pos Sound position (unused)
  */
 void RPSportsLytTrainingMenu::PlayFocusSe(int idx, nw4r::math::VEC2 pos) {

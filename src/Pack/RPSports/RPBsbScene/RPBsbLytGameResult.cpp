@@ -13,7 +13,9 @@ static const char* LYT_NAME = "bblGameResult_00.brlyt";
 static const char* ANM_INOUT = "bblGameResult_00_inoutScene_00.brlan";
 static const char* ANM_COLD_GAME = "bblGameResult_00_coldGame_00.brlan";
 
+//! Frames until the button works
 static f32 SKIP_DELAY = 30.0f;
+//! Position of the 3D score
 static f32 SCORE_POS_Y = 100.0f;
 
 enum { EAnm_InOut, EAnm_ColdGame, EAnm_Max };
@@ -22,23 +24,25 @@ enum {
     EPane_Scene,
     EPane_Icon0,
     EPane_Icon1,
-    EPane_Cold0,
-    EPane_Cold1,
+    EPane_Cold0, // Mark when the second team does not need its last turn
+    EPane_Cold1, // Mark when the second team wins in its last turn
     EPane_Max
 };
-
-// NOTE: Guesses from the panes that they show
-static const u32 FLAG_NO_LAST_HALF = 1 << 20;
-static const u32 FLAG_WALK_OFF = 1 << 19;
 
 RPBsbLytGameResult::RPBsbLytGameResult() : mTimer(0.0f), mStep(0) {}
 
 RPBsbLytGameResult::~RPBsbLytGameResult() {}
 
+/**
+ * @brief Creates the tables of the animations and the panes
+ */
 void RPBsbLytGameResult::VF_0xC() {
     InitTables(EAnm_Max, EPane_Max);
 }
 
+/**
+ * @brief Loads the layout and creates its animations
+ */
 void RPBsbLytGameResult::VF_0x10() {
     Load(ARC_NAME, LYT_NAME);
 
@@ -48,6 +52,14 @@ void RPBsbLytGameResult::VF_0x10() {
     VF_0x28();
 }
 
+/**
+ * @brief Sets one number of the table
+ *
+ * @param team Row
+ * @param idx Column, 0 to 2 for the innings and 3 for the total
+ * @param num Runs
+ * @param visible Whether the number shows
+ */
 inline void RPBsbLytGameResult::SetNumber(int team, int idx, int num,
                                           bool visible) {
     wchar_t text[32];
@@ -63,8 +75,11 @@ inline void RPBsbLytGameResult::SetNumber(int team, int idx, int num,
     pTextBox->setText(text);
 }
 
+/**
+ * @brief Clears the table
+ */
 void RPBsbLytGameResult::VF_0x14() {
-    mStep = 0;
+    mStep = EStep_OpenButton;
 
     mpLayout->unbindAllAnmObj();
     GetAnm(EAnm_InOut)->Bind("N_scene_00");
@@ -85,6 +100,9 @@ void RPBsbLytGameResult::VF_0x14() {
     RPUtlLyt::VF_0x18();
 }
 
+/**
+ * @brief Shows the A Button for the current player
+ */
 void RPBsbLytGameResult::OpenButton() {
     RPSportsSkipAButton* pButton =
         RPSportsBaseScene::GetInstance()->GetSkipAButton();
@@ -97,9 +115,12 @@ void RPBsbLytGameResult::OpenButton() {
                   RPSportsSkipAButton::EMode_All, 0.0f, 0.0f);
 }
 
+/**
+ * @brief Waits for the button, then closes the table
+ */
 BOOL RPBsbLytGameResult::VF_0x18() {
     switch (mStep) {
-    case 0: {
+    case EStep_OpenButton: {
         OpenButton();
 
         mTimer = 0.0f;
@@ -107,7 +128,7 @@ BOOL RPBsbLytGameResult::VF_0x18() {
         break;
     }
 
-    case 1: {
+    case EStep_WaitButton: {
         if (mTimer > SKIP_DELAY &&
             RPSportsBaseScene::GetInstance()->GetSkipAButton()->IsPressed()) {
             GetAnm(EAnm_InOut)->PlayReverse();
@@ -117,7 +138,7 @@ BOOL RPBsbLytGameResult::VF_0x18() {
         break;
     }
 
-    case 2: {
+    case EStep_Close: {
         if (GetAnm(EAnm_InOut)->mpAnmObj->isFinished()) {
             Remove();
             mStep++;
@@ -125,7 +146,7 @@ BOOL RPBsbLytGameResult::VF_0x18() {
         break;
     }
 
-    case 3: {
+    case EStep_End: {
         break;
     }
     }
@@ -134,6 +155,9 @@ BOOL RPBsbLytGameResult::VF_0x18() {
     return RPUtlLyt::VF_0x18();
 }
 
+/**
+ * @brief Draws the faces of both teams, which fade together with the table
+ */
 inline void RPBsbLytGameResult::DrawIcons() {
     u8 alpha = GetPane(EPane_Scene)->GetGlbAlpha();
     GXColor color = {255, 255, 255, alpha};
@@ -143,6 +167,9 @@ inline void RPBsbLytGameResult::DrawIcons() {
                                  GetPane(EPane_Icon1), mpIcons[1], color);
 }
 
+/**
+ * @brief Draws the table and the faces
+ */
 BOOL RPBsbLytGameResult::VF_0x1C() {
     if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
         RPGrpRenderer::GetDrawPass() == 5 && mpLayout != NULL) {
@@ -160,15 +187,23 @@ BOOL RPBsbLytGameResult::VF_0x1C() {
     return FALSE;
 }
 
+/**
+ * @brief Stops the updates and the drawing
+ */
 void RPBsbLytGameResult::VF_0x24() {
     Remove();
 }
 
+/**
+ * @brief Opens the table. mpIcons must be set before.
+ *
+ * @param pJudge Judge of the match
+ */
 void RPBsbLytGameResult::Open(RPBsbJudge* pJudge) {
     VF_0x14();
 
     if (!IsRegistered()) {
-        mStep = 0;
+        mStep = EStep_OpenButton;
         mTimer = 0.0f;
 
         RPBsbScore* pScore = pJudge->mpScore;
@@ -189,14 +224,20 @@ void RPBsbLytGameResult::Open(RPBsbJudge* pJudge) {
 }
 
 BOOL RPBsbLytGameResult::IsEnd() const {
-    return mStep == 3;
+    return mStep == EStep_End;
 }
 
+/**
+ * @brief Fills in the table
+ * @details Innings without a turn stay empty.
+ *
+ * @param pJudge Judge of the match
+ */
 void RPBsbLytGameResult::SetScores(RPBsbJudge* pJudge) {
     RPBsbScore* pScore = pJudge->GetScore();
     u32 flags = pJudge->GetFlags();
     int inning = pScore->GetInning();
-    int total = pScore->GetInningNum();
+    int inningNum = pScore->GetInningNum();
 
     SetNumber(0, 0, pScore->GetScore(0, 1), true);
     SetNumber(1, 0, pScore->GetScore(1, 1), true);
@@ -209,22 +250,22 @@ void RPBsbLytGameResult::SetScores(RPBsbJudge* pJudge) {
     if (inning >= 3) {
         SetNumber(0, 2, pScore->GetScore(0, 3), true);
 
-        if (!(flags & FLAG_NO_LAST_HALF)) {
+        if (!(flags & RPBsbJudge::cFlag_NoLastHalf)) {
             SetNumber(1, 2, pScore->GetScore(1, 3), true);
         }
     }
 
-    SetNumber(0, total, pScore->GetTotal(0), true);
-    SetNumber(1, total, pScore->GetTotal(1), true);
+    SetNumber(0, inningNum, pScore->GetTotal(0), true);
+    SetNumber(1, inningNum, pScore->GetTotal(1), true);
 
     if (inning >= 3) {
-        if (flags & FLAG_NO_LAST_HALF) {
+        if (flags & RPBsbJudge::cFlag_NoLastHalf) {
             GetPane(EPane_Cold0)->SetVisible(true);
-        } else if (flags & FLAG_WALK_OFF) {
+        } else if (flags & RPBsbJudge::cFlag_WalkOff) {
             GetPane(EPane_Cold1)->SetVisible(true);
 
-            // Moves the mark behind a number with two digits
-            if (pScore->GetScore(1, total) > 9) {
+            // The mark moves when the runs of this inning have two digits
+            if (pScore->GetScore(1, inningNum) > 9) {
                 GetAnm(EAnm_ColdGame)->JumpToEnd();
             } else {
                 GetAnm(EAnm_ColdGame)->Reset();
@@ -233,6 +274,9 @@ void RPBsbLytGameResult::SetScores(RPBsbJudge* pJudge) {
     }
 }
 
+/**
+ * @brief Finds the panes
+ */
 void RPBsbLytGameResult::VF_0x28() {
     SetPane(EPane_Scene, mpLayout->findPane("N_scene_00"));
     SetPane(EPane_Icon0, mpLayout->findPane("N_face_00"));
