@@ -82,7 +82,7 @@ ModelBoundingInfo::~ModelBoundingInfo() {
 // edges follow the base vectors.
 inline void ModelBoundingInfo::rotateAABB(AABBShape* pOut,
                                           const AABBShape& rBox,
-                                          nw4r::math::VEC3* const* ppBases) {
+                                          const nw4r::math::VEC3** ppBases) {
     nw4r::math::VEC3 delta;
     nw4r::math::VEC3Sub(&delta, &rBox.max, &rBox.min);
     f32 size[3] = {
@@ -123,8 +123,9 @@ inline void ModelBoundingInfo::rotateAABB(AABBShape* pOut,
     }
 }
 
-// 13 instructions differ: the registers of the base pointers and of the leaf,
-// and the order in which the last loop loads the three base pointers. Tried:
+// 10 instructions differ (20 lines), only in the registers of the base pointers
+// and of the leaf. The base array must point to const vectors, or the last loop
+// loads the three base pointers in another order. Tried:
 // other orders of the locals, a local for each pointer, the leaf through an
 // inline getter, every parameter order of rotateAABB, a scale getter like
 // ModelEx::getLocalMtx, and other ways to fill and pass the base array.
@@ -138,7 +139,7 @@ void ModelBoundingInfo::calc() {
     nw4r::math::VEC3 bx(mtx._00, mtx._10, mtx._20);
     nw4r::math::VEC3 by(mtx._01, mtx._11, mtx._21);
     nw4r::math::VEC3 bz(mtx._02, mtx._12, mtx._22);
-    nw4r::math::VEC3* pBases[] = {&bx, &by, &bz};
+    const nw4r::math::VEC3* pBases[] = {&bx, &by, &bz};
 
     nw4r::math::VEC3 scale;
     nw4r::g3d::ScnLeaf* pScnLeaf = m_pMdl->getScnLeaf();

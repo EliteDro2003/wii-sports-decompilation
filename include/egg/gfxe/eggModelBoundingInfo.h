@@ -106,7 +106,7 @@ private:
     }
 
     static void rotateAABB(AABBShape* pOut, const AABBShape& rBox,
-                           nw4r::math::VEC3* const* ppBases);
+                           const nw4r::math::VEC3** ppBases);
 };
 
 template <typename TShape>
