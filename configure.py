@@ -1837,7 +1837,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxEffect.cpp"),
             Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxPosition.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxCameraBase.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBoxScene/RPBoxCameraNormal.cpp"),
+            Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxCameraNormal.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxCameraChanger.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxSound.cpp"),
             Object(Matching, "Pack/RPSports/RPBoxScene/RPBoxCameraManager.cpp"),
