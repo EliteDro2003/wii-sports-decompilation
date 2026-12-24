@@ -144,24 +144,11 @@ static s16 __joinDpdBits(int low, int high) {
     return __joinMaskedS16(low, 0xFFFF, high, 0x0300);
 }
 
-// NOTE: Not matching yet. The original loads the trace id 2 before 3, ours loads
-// 3 first, and four registers follow from that. The cause is in the code before
-// the check of result: the rest of the function does not change it. With one more
-// constant there (motor = 7) the order is right. Tried: other loops and types,
-// helpers for the defaults, masks, and dead stores.
-// The Forecast Channel decompilation (doldecomp/forecast) matches a later
-// version of this function, which takes two parameters and sorts the objects.
-// Its forms that fit here change nothing: a second counter (u8 k) for any of the
-// three loops, its order of the locals, separate sum, offset and j per loop,
-// local copies of the parameters, const or sized default arrays, the object
-// through a pointer, and chained stores of the defaults (about 970 forms, at
-// best the same 18 lines).
 void getDevConfig(s32 chan, s32 result, WPADStatus* pStatus, u8* pReport) {
-    s16 defaultX[] = {127, 127, 896, 896};
-    s16 defaultY[] = {93, 674, 674, 93};
-
     WPADCB* p = _wpdcb[chan];
     u8* pBuffer = p->wmReadDataPtr;
+    const s16 defaultX[] = {127, 127, 896, 896};
+    const s16 defaultY[] = {93, 674, 674, 93};
     u8 i;
     int offset;
     int sum;
