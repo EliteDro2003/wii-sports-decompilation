@@ -9,6 +9,18 @@
 //! @addtogroup rp_box
 //! @{
 
+/**
+ * @brief Side of a boxer: an arm, a hand or a leg
+ * @details NOTE: Names are a guess, see RPBoxCtrlCpu::EHand. The type is not:
+ * RPBoxArm::Calc matches only when the sides it compares are enums.
+ */
+enum RPBoxSide {
+    RPBoxSide_Left,
+    RPBoxSide_Right,
+
+    RPBoxSide_Max
+};
+
 // NOTE: No official symbols exist for these functions. Every use was inlined.
 
 /**

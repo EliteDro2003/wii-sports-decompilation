@@ -805,8 +805,7 @@ void RPBoxGlove::CalcMotion() {
                 int hit = mpBoxer->unk3D4;
                 RPBoxPunch::EKind kind =
                     mpBoxer->mpArms[hit]->mPunch.GetKind();
-                RPBoxBoxer::Arm::ESide main =
-                    static_cast<RPBoxBoxer::Arm::ESide>(mpBoxer->GetMainSide());
+                RPBoxBoxer::Arm::ESide main = mpBoxer->GetMainSide();
                 anm = PUNCH_ANMS[kind][main][hit];
                 break;
             case RPBoxBlendMgr::EMotion_9:

@@ -4,7 +4,7 @@
 void RPBoxCombination::Add(int side) {
     mTotal++;
     mCount++;
-    mSide = side;
+    mSide = static_cast<RPBoxSide>(side);
 
     if (mCount > COUNT_MAX) {
         mCount = COUNT_MAX;

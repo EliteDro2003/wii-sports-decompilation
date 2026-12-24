@@ -3067,7 +3067,7 @@ void RPBoxBody::Collider::OnHit(RPUtlCollider* /* pOther */,
  ******************************************************************************/
 
 RPBoxBoxer::Arm::Arm(RPBoxBoxer* pBoxer, int side)
-    : RPBoxBodyPart(pBoxer), mSide(side), mPunch(side != 0), mpBlendLoop(NULL),
+    : RPBoxBodyPart(pBoxer), mSide(static_cast<ESide>(side)), mPunch(side != 0), mpBlendLoop(NULL),
       mpBlendArm(NULL) {
     mpPosHistory = new RPUtlRingBuffer<nw4r::math::VEC3>(20);
     mpTiltHistory = new RPUtlRingBuffer<nw4r::math::VEC3>(20);
@@ -3177,11 +3177,10 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// The two compares of sides need the other side as an ESide local: with an int the
-// side of the combination is loaded before the branch on combo, and the operands of
-// the compare with the main side come out swapped. RPBoxGlove::CalcMotion casts the
-// main side in the same way. isFree has to come from an inline, and mSide is read
-// without its getter in both compares.
+// The sides that are compared here have to be enums (RPBoxSide): with int getters
+// the side of the combination is loaded before the branch on combo, and the operands
+// of the compare with the main side come out swapped. isFree has to come from an
+// inline.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -3322,13 +3321,9 @@ void RPBoxArm::Calc() {
             f32 one = 1.0f;
             u16 combo = mpBoxer->mpCombination->GetCount();
             f32 ratio = mpBoxer->mpCombination->GetTimeRatio();
-            if (combo != 0) {
-                ESide side =
-                    static_cast<ESide>(mpBoxer->mpCombination->GetSide());
-                if (mSide == side) {
-                    combo = 0;
-                    ratio = 0.0f;
-                }
+            if (combo != 0 && mSide == mpBoxer->mpCombination->GetSide()) {
+                combo = 0;
+                ratio = 0.0f;
             }
 
             if (!isFree) {
@@ -3338,9 +3333,8 @@ void RPBoxArm::Calc() {
                 mTargetPose.pos = mTargets[2];
             }
 
-            ESide mainSide = static_cast<ESide>(mpBoxer->GetMainSide());
             mPunch.Start(kind, &mSmoothTilt, &mGuardPos, &mTargetPose,
-                         &mpBoxer->mMtx, mSide == mainSide,
+                         &mpBoxer->mMtx, mSide == mpBoxer->GetMainSide(),
                          combo, input.power, one, mpBoxer->GetNearRatio());
             mActionMgr.ChangeState(EAction_Punch);
             mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_0,
@@ -4357,7 +4351,7 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
 
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
     ESide leanSide =
-        pWeave->mLean.x >= 0.0f ? ESide_Right : ESide_Left;
+        pWeave->mLean.x >= 0.0f ? RPBoxSide_Right : RPBoxSide_Left;
     f32 leanX = GetSign(pWeave->mLean.x) *
                 sPunchLeanCurve.Get(nw4r::math::FAbs(pWeave->mLean.x));
 

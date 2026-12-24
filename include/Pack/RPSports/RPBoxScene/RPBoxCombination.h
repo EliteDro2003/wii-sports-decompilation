@@ -2,6 +2,8 @@
 #define RP_SPORTS_BOX_COMBINATION_H
 #include <Pack/types_pack.h>
 
+#include <Pack/RPSports/RPBoxScene/RPBoxUtl.h>
+
 //! @addtogroup rp_box
 //! @{
 
@@ -16,7 +18,7 @@ public:
     //! Highest count that shortens the time limit
     static const int COUNT_MAX = 6;
     //! No punch counted yet
-    static const int SIDE_NONE = 2;
+    static const RPBoxSide SIDE_NONE = RPBoxSide_Max;
 
 private:
     u16 mCount;     // at 0x0
@@ -24,7 +26,7 @@ private:
     u16 mTimeLimit; // at 0x8
     f32 mTimeRatio; // at 0xC
     u16 mTotal;     // at 0x10
-    int mSide;      // at 0x14, which boxer is hit (guess)
+    RPBoxSide mSide; // at 0x14, arm of the last punch (guess)
 
 public:
     RPBoxCombination();
@@ -50,7 +52,7 @@ public:
     BOOL IsSide(int side) const {
         return mSide == side;
     }
-    int GetSide() const {
+    RPBoxSide GetSide() const {
         return mSide;
     }
 
