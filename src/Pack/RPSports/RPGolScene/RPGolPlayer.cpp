@@ -436,9 +436,8 @@ void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
             -85.0f, 85.0f);
     }
 
-    f32 minAngle = DegToRad(slope);
-    f32 dist = 3.0f + unk74 * -3.0f;
-    pCol->FindSlope(mBallPos, dir, dist, DegToRad(85.0f), minAngle,
+    pCol->FindSlope(mBallPos, dir, Approach(3.0f, 0.0f, unk74),
+                    DegToRad(85.0f), DegToRad(slope),
                     RPGolBall::fn_8029792C(), RPGolKColManager::MASK_GROUND,
                     pBallPos, NULL, NULL, NULL);
 }
