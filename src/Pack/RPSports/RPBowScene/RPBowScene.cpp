@@ -273,7 +273,8 @@ void fn_803380DC(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowPlayer* pPlayer, RPBowCamera* pCamera,
                  RPBowStageScore* pScore, RPBowSoundManager* pAim,
                  RPBowLaneNagitaoshi* pLane, RPBowAccAnalyzer* pSwing);
-void fn_8033AC68(RPBowLaneNagitaoshi* pLane, RPBowPinsetter* pPinSetter);
+void RPBowLaneNagitaoshiInit(RPBowLaneNagitaoshi* pLane,
+                             RPBowPinsetter* pPinSetter);
 int RPBowChallengeDataManagerGetFileSize(RPBowObstacleMgr* pMgr);
 void RPBowChallengeDataManagerSetFile(RPBowObstacleMgr* pMgr, void* pFile);
 void RPBowLaneChallengeInit(RPBowLaneChallenge* pLane, RPBowPinsetter* pPinSetter);
@@ -287,13 +288,14 @@ void fn_80346440(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
 void RPBowRemoteUpdateChannel(RPBowSequenceControllers* pControllers);
 void RPBowRemoteInit(RPBowSequenceControllers* pControllers);
 void RPBowIdleAnmInit();
-void fn_8034F710(RPBowLayoutManager* pMgr, u32 scene, int pass);
-void fn_8034F984(RPBowLayoutManager* pMgr);
-void fn_8034FA68(RPBowLayoutManager* pMgr);
-void fn_8034FAF4(RPBowLayoutManager* pMgr, void* pLoaderA, void* pLoaderB,
-                 void* pArg);
-void fn_8034FBE8(RPBowLayoutManager* pMgr, u8 scene0, u8 scene1,
-                 RPGrpScreen* pScreen, u8 scene2, u8 scene3, u8 scene4);
+void RPBowLayoutManagerUserDraw(RPBowLayoutManager* pMgr, u32 scene, int pass);
+void RPBowLayoutManagerCalc(RPBowLayoutManager* pMgr);
+void RPBowLayoutManagerReset(RPBowLayoutManager* pMgr);
+void RPBowLayoutManagerLoadResource(RPBowLayoutManager* pMgr, void* pLoaderA,
+                                    void* pLoaderB, void* pArg);
+void RPBowLayoutManagerCreate(RPBowLayoutManager* pMgr, u8 scene0, u8 scene1,
+                              RPGrpScreen* pScreen, u8 scene2, u8 scene3,
+                              u8 scene4);
 }
 
 /**
@@ -386,7 +388,7 @@ void RPBowScene::OnConfigure() {
 
     RPGrpModelManager* pModelMgr = RPGrpModelManager::GetCurrent();
     RPBowLayoutManager::CreateInstance();
-    fn_8034FBE8(lbl_804BFA00, 2, 4, pScreenHalf, 0, 27, 3);
+    RPBowLayoutManagerCreate(gBowLayoutManager, 2, 4, pScreenHalf, 0, 27, 3);
 
     pModelMgr->CreateModelScene(
         0, RPGrpDrawPathManager::EFlag_DrawPathLightMap |
@@ -444,10 +446,11 @@ void RPBowScene::OnConfigure() {
 
     if (!isTraining) {
         mpLaneManager = new RPBowLaneManager();
-        mpLaneManager->initializeLaneContexts(mpObjManager);
+        mpLaneManager->createLanes(mpObjManager);
     } else {
         mpLaneNagitaoshi = new RPBowLaneNagitaoshi();
-        fn_8033AC68(mpLaneNagitaoshi, mpObjManager->entities.setters[0]);
+        RPBowLaneNagitaoshiInit(mpLaneNagitaoshi,
+                                mpObjManager->entities.setters[0]);
 
         mpLaneChallenge = new RPBowLaneChallenge();
         RPBowLaneChallengeInit(mpLaneChallenge, mpObjManager->entities.setters[0]);
@@ -549,7 +552,7 @@ void RPBowScene::OnLoadResource() {
     void* pField91Col =
         fn_80320D9C(RPBowResourceManager::sInstance, "bwg_field_91_col.kcl");
     if (mpLaneManager != NULL) {
-        mpLaneManager->setupBallManagerLaneObjects(pFieldCol, pField91Col);
+        mpLaneManager->loadCollision(pFieldCol, pField91Col);
     }
     if (mpLaneNagitaoshi != NULL) {
         fn_803295D0(mpLaneNagitaoshi->pLaneBvhData, pFieldCol, pField91Col);
@@ -583,9 +586,10 @@ void RPBowScene::OnLoadResource() {
     void* pMessage =
         RPSysResourceManager::GetMessageResource("sports_message.bmg");
     mpBowMessage = new RPSysMessage(pMessage);
-    fn_8034FAF4(lbl_804BFA00, RPBowResourceManager::sInstance->pLocalArc,
-                RPSysResourceManager::GetInstance()->GetStaticLocalArchive(),
-                mpBowMessage);
+    RPBowLayoutManagerLoadResource(
+        gBowLayoutManager, RPBowResourceManager::sInstance->pLocalArc,
+        RPSysResourceManager::GetInstance()->GetStaticLocalArchive(),
+        mpBowMessage);
     RPBowDirectorSetMessage(mpUi, mpBowMessage);
 }
 
@@ -684,11 +688,11 @@ void RPBowScene::ResetParts() {
 
     if (mpLaneManager != NULL) {
         mpLaneManager->resetLanePinsAndAnimations();
-        mpLaneManager->initializeBallManagerLanes();
+        mpLaneManager->resetLanes();
     }
 
     mpCameraData->resetCameraController();
-    fn_8034FA68(lbl_804BFA00);
+    RPBowLayoutManagerReset(gBowLayoutManager);
 }
 
 /**
@@ -880,18 +884,18 @@ void RPBowScene::OnCalculate() {
     EGG::CoreControllerMgr::instance()->getNthController(3);
     RPSndAudioMgr::GetInstance()->updateListenerMatrix(
         0, mpCamera->GetViewMtx());
-    fn_8034F984(lbl_804BFA00);
+    RPBowLayoutManagerCalc(gBowLayoutManager);
 }
 
 static inline void DrawLayouts(RPBowLayoutManager* pMgr, u8 view, s32 pass) {
-    fn_8034F710(pMgr, view, pass);
+    RPBowLayoutManagerUserDraw(pMgr, view, pass);
 }
 
 /**
  * @brief Draws the layouts, the debug menu and the debug output
  */
 void RPBowScene::OnUserDraw() {
-    RPBowLayoutManager* pLayoutMgr = lbl_804BFA00;
+    RPBowLayoutManager* pLayoutMgr = gBowLayoutManager;
     DrawLayouts(pLayoutMgr, RPSportsRenderUtility::GetCurrentViewID(),
                 RPSportsRenderUtility::GetDrawPass());
 
