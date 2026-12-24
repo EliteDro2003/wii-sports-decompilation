@@ -350,7 +350,7 @@ void RPBowLaneChallenge::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow
             BALL_VIEW->spin = BALL_VIEW->spin * 0.95f;
         }
 
-        ballHistory->addThrowPosStateA(contacts, num);
+        ballHistory->addContacts(contacts, num);
 
         EGG::Vector3f response[3];
         LANE_BALL->Collide(

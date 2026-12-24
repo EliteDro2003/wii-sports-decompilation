@@ -923,7 +923,7 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
     LANE_BALL->SetVec1C(BALL_VEL + RPBowVector(velMin) + RPBowVector(velMax));
     BALL_VIEW->spin = BALL_VIEW->spin + RPBowVector(spinMin) + RPBowVector(spinMax);
 
-    ballHistory->setVectors(GetPtr(posMin + posMax), GetPtr(velMin + velMax),
+    ballHistory->setPinContact(GetPtr(posMin + posMax), GetPtr(velMin + velMax),
                             GetPtr(spinMin + spinMax));
 }
 
@@ -1043,7 +1043,7 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
             BALL_VIEW->spin = BALL_VIEW->spin * 0.95f;
         }
 
-        ballHistory->addThrowPosStateA(contacts, num);
+        ballHistory->addContacts(contacts, num);
 
         EGG::Vector3f response[3];
         LANE_BALL->Collide(
