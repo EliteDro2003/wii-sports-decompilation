@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shows what the register allocator of CodeWarrior GC/3.0a5.2 did with one function.
+"""Shows what CodeWarrior GC/3.0a5.2 did with one function: registers, order, optimizer.
 
 Usage:
   python tools/mwcc_trace.py <unit> --list
