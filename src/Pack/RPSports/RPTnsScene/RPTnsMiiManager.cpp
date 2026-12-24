@@ -147,6 +147,12 @@ void RPTnsMiiManager::CreateVs() {
     // bases of the odd entries (pIndices, pIds). Ours sets the bases first and
     // copies them into the walking pointers: the optimizer moves the two
     // assignments out of the loop before it creates the walking pointers.
+    // It does not when the block with the loop's exit test is not the last one
+    // of the loop (tested with a dead statement after an "if (i >= cPlayerNum)
+    // break;"). Then the start is the original's, registers included, but the
+    // three ids / indices arguments become copies of pIds and pIndices.
+    // Without the pointers there is one base per store in each branch and one
+    // for the reads: five copies. No index type or operand order joins them.
     // What the rest depends on, each measured on 2026-12-24:
     // - do-while: in a for or while loop the back end merges the odd counter
     //   into the even one (see "Merged loop counters" in docs/matching.md).
