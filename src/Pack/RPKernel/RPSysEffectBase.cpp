@@ -26,7 +26,8 @@ RPSysEffect::RPSysEffect(const char* pName, u32 drawSceneID, u32 creatorType) {
     RP_ASSERT(creatorType < RPSysEffectMgr::cCreatorType_Max);
 
     // @bug The retail game does not check the length, because the assertion is
-    // compiled out. A longer name would overwrite the members after mName.
+    // compiled out. A longer name runs into the members after mName. Those
+    // are set below, so its end is lost. No name in the game is that long.
 #if defined(BUG_FIX)
     std::strncpy(mName, pName, cNameMax - 1);
     mName[cNameMax - 1] = '\0';
@@ -73,7 +74,7 @@ bool RPSysEffect::create() {
 
 /**
  * @brief Stops the emitters and lets go of the effect. The particles that
- * exist live on.
+ * exist live on, unless the effect file ties them to the life of the emitter.
  */
 void RPSysEffect::fade() {
     if (isValid()) {
@@ -173,7 +174,8 @@ void RPSysEffect::setLife(u16 life) {
 /**
  * @brief Sets how many particles all emitters make in each emission
  *
- * An emitter that animates this value overwrites it.
+ * An emitter that animates this value overwrites it. Emitters that space their
+ * particles evenly ignore it (see setEmitEmitDiv).
  *
  * @param ratio Number of particles. Fractions add up over the emissions.
  */
@@ -213,10 +215,11 @@ void RPSysEffect::setEmitInterval(u16 interval) {
 }
 
 /**
- * @brief Sets the number of equal steps on the circle where round emitters
- * (disc, cylinder and torus) place their particles
+ * @brief Sets how finely an emitter divides its shape, if it spaces its
+ * particles evenly. Emitters that place them at random ignore it.
  *
- * @param emitDiv Number of steps
+ * @param emitDiv Number of divisions. For a line, disc or torus, this is the
+ * number of particles in each emission.
  */
 void RPSysEffect::setEmitEmitDiv(u16 emitDiv) {
     if (isValid()) {

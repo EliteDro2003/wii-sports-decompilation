@@ -29,9 +29,9 @@ class RPSysMessage;
  * idle player, and for its explanations. RPSysCommonObject resets it for a new
  * scene, updates it after the scene, and draws it.
  *
- * To show a message, call setWindow, setMessage and open. A new message or a
- * request to close is only accepted while the window is open and at rest
- * (isWait), and takes effect after a short delay. The window can have an A
+ * To show a message, call setWindow, setMessage and open. An open window only
+ * accepts a new message while it is at rest (isWait). A new message and a
+ * request to close take effect after a short delay. The window can have an A
  * button prompt, but does not read the button itself.
  */
 class RPSysMessageWinMgr {
@@ -82,7 +82,7 @@ public:
     }
     /**
      * @brief Tests whether the window is open and at rest, so that it accepts
-     * a new message or a request to close
+     * a new message
      */
     bool isWait() const {
         return mFlags.onBit(cFlag_Wait);
