@@ -123,7 +123,7 @@ public:
     RPBsbSoundActor* mpSound;           // at 0x60
     RPBsbKCol::Result* mpGround;        // at 0x64, what the feet touch
     void* unk68;                        // at 0x68, set to NULL, never read
-    int mSide;                          // at 0x6C, 1 or 2, never read
+    int mSide;                          // at 0x6C, set by SetSide, never read
     nw4r::math::VEC3 mOffset;           // at 0x70, from GetPos to mMtx
     EGG::Matrix34f mMtx;                // at 0x7C
     EGG::Matrix34f unkAC;               // at 0xAC, set by Reset, never read
@@ -145,7 +145,7 @@ public:
     int mPosition;    // at 0x114, 0 for a batter, 1 pitcher, 2 catcher...
     f32 mTimeStep;    // at 0x118, frames that the last Move took
     int mStateStep;   // at 0x11C, step inside the current state
-    f32 mStateTimer;  // at 0x120, time in the current state or step
+    f32 mStateTimer;  // at 0x120, time in the state or step, or time left
     bool mIsLooking;  // at 0x124, whether the head turns to mLookPos
     f32 mLookRatio;   // at 0x128, 1 = head faces mLookPos
     f32 unk12C;       // at 0x12C, the members up to 0x144 are never read

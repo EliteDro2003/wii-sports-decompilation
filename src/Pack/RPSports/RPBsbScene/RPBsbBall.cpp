@@ -563,7 +563,7 @@ void RPBsbBall::CalcEffectMtx() {
 }
 
 /**
- * @brief Plays the sound of a pitch that the batter did not hit
+ * @brief Plays the sound of the ball in the mitt of the catcher
  */
 void RPBsbBall::PlayMittSound() {
     mpSound3D->StartBall(ESound_Mitt, mpPhysics->GetSpeedRatio(), 0);
