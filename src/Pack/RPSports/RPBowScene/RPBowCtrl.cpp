@@ -837,7 +837,7 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * @brief Draws the debug view of the throw: the swing dial, the curve table
  * and the speed table
  *
- * TODO: 15 of 1028 instructions differ, only in integer register numbers.
+ * TODO: 10 of 1028 instructions differ, only in integer register numbers.
  * The float registers match since the launch angle of the first loop is no
  * named local: both angles are computed inside the call, the sine through
  * sinf, and CalcLaunchAngle keeps its steps in named locals. A named local
@@ -1028,7 +1028,8 @@ void fn_80320EFC(RPBowAimState* pState) {
         if (pState->pSwing->track.isReleased) {
             f32 x = sx * pState->pSwing->track.speed + x0;
             fn_801C3B94(0xFFFF00FF, 8, x, 30.0f + y0, x, y0 - h);
-            std::sprintf(buf1, "%3.2f", pState->pSwing->track.speed);
+            f32 speed = pState->pSwing->track.speed;
+            std::sprintf(buf1, "%3.2f", speed);
             fn_801C38B8(sx * pState->pSwing->track.speed + x0, 36.0f + y0, buf1,
                         0xFFFF00FF, 1, 1.0f);
 
