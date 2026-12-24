@@ -138,7 +138,7 @@ static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int i,
 BOOL RPBowSequenceEditor::Update() {
     nw4r::math::MTX34 mtx;
 
-    laneData->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
+    laneData->mSubData.mOffsetZ = gBowlingPhysicsData.playerZ;
 
     cameraController->updateCameraAnimation();
 
@@ -164,7 +164,7 @@ BOOL RPBowSequenceEditor::Update() {
     } else {
         RPBowField* pAlley = objectManager->entities.alleyModels;
         pAlley->mSceneFlags = 2;
-        pAlley->mBumperPosition = 0.5f * lbl_804BCE80.field_14;
+        pAlley->mBumperPosition = 0.5f * lbl_804BCE80.laneWidth;
     }
 
     fn_8033A558(laneContext);

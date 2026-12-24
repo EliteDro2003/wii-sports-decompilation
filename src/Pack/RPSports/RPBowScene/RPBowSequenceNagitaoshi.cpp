@@ -229,7 +229,7 @@ void RPBowSequenceNagitaoshi::EndGame() {}
  * @brief Gets the height of a pin's center above the lane
  */
 f32 RPBowLaneNagitaoshi::GetPinCenterHeight() {
-    return lbl_804BCE80.field_90;
+    return lbl_804BCE80.pinCenterHeight;
 }
 
 // Gives the score to the current player and shows the results
@@ -249,8 +249,8 @@ static inline void FinishTraining(RPBowSequenceNagitaoshi* pSeq) {
 BOOL RPBowSequenceNagitaoshi::Update() {
     nw4r::math::MTX34 pinMtx;
 
-    pPlayer->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
-    pAim->ballSize = gBowlingPhysicsData.field_1C;
+    pPlayer->mSubData.mOffsetZ = gBowlingPhysicsData.playerZ;
+    pAim->ballSize = gBowlingPhysicsData.playerZ;
     this->pLane->remoteFlag = RPBowRemoteGetChannelFlag(pControllers);
     this->pUi->remote = RPBowRemoteGetChannelFlag(pControllers);
 
@@ -395,7 +395,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     pPins->clearMatrices(count);
 
     RPBowBallModel* pBall = pObjMgr->entities.balls[0];
-    f32 size = gBowlingPhysicsData.field_110;
+    f32 size = gBowlingPhysicsData.ballRadius;
     nw4r::math::MTX34 ballMtx = this->pLane->throwContext.ballMtx;
     pBall->mtx = ballMtx;
     pBall->radius = size;
@@ -412,7 +412,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     RPBowCameraUpdate(pCamera);
 
     pObjMgr->entities.alleyModels->mBumperPosition =
-        0.5f * lbl_804BCE80.field_14;
+        0.5f * lbl_804BCE80.laneWidth;
     pObjMgr->renderEntities(pCamera->projection, pCamera);
     RPBowDirectorUpdate(this->pUi);
     return mode == 8;
@@ -598,7 +598,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         }
     }
 
-    RPBowCtrlUpdateAim(pSeq->pAim, TRUE, 0.5f * lbl_804BCE80.field_14, 0.6f);
+    RPBowCtrlUpdateAim(pSeq->pAim, TRUE, 0.5f * lbl_804BCE80.laneWidth, 0.6f);
 
     RPBowSequenceAim* pAim = pSeq->pAim;
     pSeq->aimPosition = pAim->position;
@@ -655,7 +655,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
 
     pAim = pSeq->pAim;
     SetGuideAim(pGuide, pAim->GetPosition(), pAim->GetRotation(), pAim->turnMode == 1,
-                pAim->IsFast(), 0.0f, 0.5f * lbl_804BCE80.field_14);
+                pAim->IsFast(), 0.0f, 0.5f * lbl_804BCE80.laneWidth);
     pGuide->mIsVisible = !pSeq->pAim->locked && !pSeq->started;
 
     if (pSeq->pAim->thrown) {

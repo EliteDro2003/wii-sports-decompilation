@@ -117,8 +117,8 @@ void fn_80328918(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
 void fn_8032889C(RPBowBoundsPair* pBounds, const nw4r::math::VEC3& rPoint);
 
 // RPBowPin.cpp: gets one of the pin's eight collision spheres
-void fn_8032A3C0(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
-                 f32* pValue, nw4r::math::VEC3* pVec2);
+void RPBowPinGetSphere(PinPhysicsBody* pBody, int idx, nw4r::math::VEC3* pVec1,
+                       f32* pValue, nw4r::math::VEC3* pVec2);
 
 // RPBowLane.cpp
 bool RPBowLaneIsMinSpeedZone(void* pLane, const nw4r::math::VEC3* pPos,
@@ -169,8 +169,8 @@ struct RPBowPoint : public nw4r::math::VEC3 {
     }
 };
 
-static inline PinSubVecs* GetPinVecs(PinPhysicsBody* pPin) {
-    return pPin->pinVecs;
+static inline PinSphere* GetPinVecs(PinPhysicsBody* pPin) {
+    return pPin->spheres;
 }
 
 static inline void SetContactPlane(ThrowPosState_A* pContact,

@@ -701,8 +701,8 @@ void RPBowSequenceStandard::EndGame() {}
  */
 BOOL RPBowSequenceStandard::Update() {
     RPBowMainSceneC* pScene = reinterpret_cast<RPBowMainSceneC*>(this);
-    pScene->pHolder->field_0x44 = gBowlingPhysicsData.field_1C;
-    pScene->pOwner->field_0x4E8 = gBowlingPhysicsData.field_1C;
+    pScene->pHolder->field_0x44 = gBowlingPhysicsData.playerZ;
+    pScene->pOwner->field_0x4E8 = gBowlingPhysicsData.playerZ;
     pScene->pLanes->setLaneUnknownState(
         RPBowRemoteGetChannelFlag(pScene->pController));
     pScene->pFlags->field_0x7C = RPBowRemoteGetChannelFlag(pScene->pController);

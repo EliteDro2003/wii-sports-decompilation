@@ -27,10 +27,11 @@ static inline nw4r::math::MTX34 GetBodyMtx(const PhysicsBody& rBody) {
         st.basisX.z, st.basisY.z, st.basisZ.z, st.position.z);
 }
 
-extern "C" void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
-                            f32 param168, f32 param16C, void* p258, void* p260,
-                            void* p254, f32 param294, void* p25C);
-extern "C" void fn_8032A0BC(PinPhysicsBody* pBody, f32 step);
+extern "C" void RPBowPinSetup(PinPhysicsBody* pBody,
+                              const nw4r::math::VEC3* pPos, f32 param168,
+                              f32 param16C, void* p258, void* p260, void* p254,
+                              f32 param294, void* p25C);
+extern "C" void RPBowPinStep(PinPhysicsBody* pBody, f32 step);
 extern "C" void fn_80328C00(PhysicsBody* pBody);
 extern "C" void
 RPBowChallengeDataManagerRestoreObstacles(RPBowChallengeDataManager* pMgr);
@@ -40,9 +41,10 @@ RPBowChallengeDataManagerSaveObstacles(RPBowChallengeDataManager* pMgr);
 static inline void ConstructPin(PinPhysicsBody* pPin,
                                 BowlingPhysicsData* pData) {
     nw4r::math::VEC3 zero(0.0f, 0.0f, 0.0f);
-    fn_8032A7E4(pPin, &zero, pData->field_8C, pData->field_90,
-                &pData->field_184, &pData->field_1C4, &pData->field_158,
-                pData->field_94, &pData->field_1A4);
+    RPBowPinSetup(pPin, &zero, pData->pinHeight, pData->pinCenterHeight,
+                  &pData->sphereRadius0, &pData->sphereSpacing0,
+                  &pData->outlineRadius0, pData->pinSpinLimit,
+                  &pData->wideSphereRadius0);
 }
 
 /**
@@ -130,7 +132,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
                                      ThrowContext* pThrow, bool active) {
     // Find the contacts with the lane
     *reinterpret_cast<f32*>(pLaneBvhData->pLaneMesh->pEntry + 0x10) =
-        pData->field_3C;
+        pData->ballMeshThickness;
 
     RPBowLaneHit hits[HIT_MAX];
     int num = fn_80329354(pLaneBvhData, hits, HIT_MAX, &pBall->GetPos(), active,
@@ -182,7 +184,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
                 f32 absSpeed = static_cast<f32>(std::fabs(speed));
                 if (maxSpeed < absSpeed) {
                     maxSpeed = absSpeed;
-                    f32 radius = gBowlingPhysicsData.field_110;
+                    f32 radius = gBowlingPhysicsData.ballRadius;
                     effectPos = GetThrowPos(&throwContext) +
                                 -pObstacle->triangles[j].cross[0] *
                                     (radius - contact.depth);
@@ -239,7 +241,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
 
             // The first hit of an obstacle has a sound and an effect
             if (!mIsObstacleHit[i] && maxSpeed > 0.0f) {
-                f32 volume = maxSpeed / pData->field_23C;
+                f32 volume = maxSpeed / pData->rollMaxSpeed;
                 fn_80315A88(pSoundObject, SE_TR_CrushGate, isSideLane, volume);
 
                 f32 rate = (volume - effectVolumeMin) /
@@ -308,8 +310,8 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
 
         if (!pThrow->isBackWallSoundPlayed &&
             hits[i].type == RPBowLaneHit::EType_BackWall) {
-            f32 volume = (-pBall->GetVec1C().z - pData->field_234) /
-                         (pData->field_238 - pData->field_234);
+            f32 volume = (-pBall->GetVec1C().z - pData->backWallMinSpeed) /
+                         (pData->backWallMaxSpeed - pData->backWallMinSpeed);
             if (volume > 0.0f) {
                 void* pSound = pSoundObject;
                 if (volume > 1.0f) {
@@ -335,12 +337,12 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
         }
 
         // Behind the pins
-        if (pBall->GetPos().z < pData->field_10) {
+        if (pBall->GetPos().z < pData->laneEndZ) {
             contacts[i].field_04 = 0.05f;
             contacts[i].field_08 = 0.05f;
             if (hits[i].type == RPBowLaneHit::EType_BackWall) {
                 reinterpret_cast<f32&>(contacts[i].field_00) =
-                    pData->field_120;
+                    pData->ballBackWallBounce;
                 pThrow->isBackWallHit = true;
             } else {
                 reinterpret_cast<f32&>(contacts[i].field_00) = 0.0f;
@@ -367,7 +369,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
     // After the back wall, one more contact keeps the ball behind the lane
     if (pThrow->isBackWallHit) {
         f32 z = -pBall->GetPos().z;
-        f32 wall = -pData->field_5C;
+        f32 wall = -pData->returnWallZ;
         f32 depth = wall + BALL_VIEW->radius - z;
         if (depth > 0.0f) {
             contacts[num] = pThrow->contact;
@@ -381,7 +383,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
     }
 
     if (num != 0) {
-        if (pBall->GetPos().z < pData->field_10) {
+        if (pBall->GetPos().z < pData->laneEndZ) {
             BALL_VIEW->spin = BALL_VIEW->spin * 0.95f;
         }
 
@@ -404,16 +406,16 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
             !pThrow->isDropped && pBall->GetVec1C().z < 0.0f &&
             pThrow->stopTimer == 0) {
             f32 speed = nw4r::math::VEC3Len(&pBall->GetVec1C());
-            if (0.0f != speed && speed < pData->field_124) {
+            if (0.0f != speed && speed < pData->ballMinSpeed) {
                 nw4r::math::VEC3 dir;
                 nw4r::math::VEC3Normalize(&dir, &pBall->GetVec1C());
-                pBall->SetVec1C(RPBowVector(dir * pData->field_124));
+                pBall->SetVec1C(RPBowVector(dir * pData->ballMinSpeed));
             }
         }
 
-        if (pBall->GetPos().z > pData->field_10) {
-            volume = (-velY - pData->field_214) /
-                     (pData->field_218 - pData->field_214);
+        if (pBall->GetPos().z > pData->laneEndZ) {
+            volume = (-velY - pData->ballFallMinSpeed) /
+                     (pData->ballFallMaxSpeed - pData->ballFallMinSpeed);
             if (volume > 0.0f) {
                 // The ball fell onto something
                 if (pBall->GetPos().y > 0.1f + GetBallRadius(BALL_VIEW)) {
@@ -443,7 +445,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
                     if (showEffects && volume > 0.1f) {
                         if ((CheckBallLaneIntersection(
                                  &pBall->GetPos().x,
-                                 0.5f * pData->field_14 +
+                                 0.5f * pData->laneWidth +
                                      0.8f * GetBallRadius(BALL_VIEW)) ||
                              pBall->GetPos().z > 0.0f) &&
                             isOnBoards) {
@@ -460,7 +462,7 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
             } else {
                 // The ball rolls. Below this height it is in the gutter.
                 volume = nw4r::math::VEC3Len(&pBall->GetVec1C()) /
-                         pData->field_23C;
+                         pData->rollMaxSpeed;
                 if (pBall->GetPos().y < 0.7f) {
                     if (!pThrow->isGutterBall) {
                         fn_80315A88(pSoundObject, SE_TR_GutterFall, isSideLane,
@@ -503,11 +505,11 @@ extern "C" nw4r::math::MTX34 RPBowLaneChallengeStepPin(RPBowLane* pLane,
     ConstructPin(&pin, pData);
     pin.PinPhysicsBody::Reset();
     pin.restMtx = GetBodyMtx(*pBody);
-    *reinterpret_cast<s32*>(&pin.field_0x264) = 1; // RPBowPinHitState::isHit
-    pin.state.linearDamping = pData->field_74;
-    f32 angular = pData->field_78;
-    f32 radius = pData->field_7C;
-    f32 response = pData->field_80;
+    *reinterpret_cast<s32*>(&pin.hasLeftBoards) = 1; // RPBowPinHitState::isHit
+    pin.state.linearDamping = pData->pinLinearDamping;
+    f32 angular = pData->pinAngularDamping;
+    f32 radius = pData->pinInteractionRadius;
+    f32 response = pData->pinAngularResponse;
     pin.state.angularDamping = angular;
     pin.state.interactionRadius = radius;
     pin.state.angularResponseScale = response;
@@ -516,7 +518,7 @@ extern "C" nw4r::math::MTX34 RPBowLaneChallengeStepPin(RPBowLane* pLane,
     if (pBody->state.position.z > -210.0f &&
         pBody->state.position.y > -10.0f) {
         for (int i = 0; i < 4; i++) {
-            fn_8032A0BC(&pin, 1.0f);
+            RPBowPinStep(&pin, 1.0f);
             nw4r::math::MTX34 mtx = GetBodyMtx(pin);
             nw4r::math::MTX34 restMtx = pin.restMtx;
             nw4r::math::MTX34 invMtx;

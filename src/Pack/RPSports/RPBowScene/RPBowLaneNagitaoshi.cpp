@@ -24,11 +24,12 @@ void fn_801C3AD0(u32 color, int arg1, int arg2);
 void RPBowLaneCalcFrame(void* pLane, BowlingPhysicsData* pData);
 void fn_80329350(LaneBvhData* pBvh);
 extern f32 gPinSplitMinSpeed;
-void fn_80329E04(PinPhysicsBody* pBody);
-void fn_80329658(PinPhysicsBody* pBody, bool flag0, bool flag1, bool flag2);
-void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
-                 f32 param168, f32 param16C, void* p258, void* p260,
-                 void* p254, f32 param294, void* p25C);
+void RPBowPinStandUp(PinPhysicsBody* pBody);
+void RPBowPinDebugDraw(PinPhysicsBody* pBody, bool flag0, bool flag1,
+                       bool flag2);
+void RPBowPinSetup(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
+                   f32 param168, f32 param16C, void* p258, void* p260,
+                   void* p254, f32 param294, void* p25C);
 }
 
 // BowlingPhysicsData with its arrays grouped. The assignment below only gives
@@ -230,17 +231,17 @@ extern "C" void fn_8033AC68(RPBowLaneNagitaoshi* pLane,
     BowlingPhysicsData* pData = &lbl_804BCE80;
     reinterpret_cast<RPBowPhysicsArrays&>(lbl_804BCE80) =
         reinterpret_cast<const RPBowPhysicsArrays&>(gBowlingPhysicsData);
-    *reinterpret_cast<int*>(&pData->field_138) = 30;
-    pData->field_158 = 0.0f;
-    pData->field_10 = -330.0f;
-    pData->field_40 = -400.0f;
-    pData->field_BC = 0.6f;
-    pData->field_20C = 0.0f;
-    pData->field_210 = 0.0f;
-    pData->field_204 *= 0.5f;
-    pData->field_208 *= 0.5f;
-    pData->field_B8 = 0.00005f;
-    pData->field_70 = -0.004f;
+    *reinterpret_cast<int*>(&pData->widePinFrames) = 30;
+    pData->outlineRadius0 = 0.0f;
+    pData->laneEndZ = -330.0f;
+    pData->pinRemoveZ = -400.0f;
+    pData->ballHitTurn = 0.6f;
+    pData->restMoveGrowth = 0.0f;
+    pData->restSpinGrowth = 0.0f;
+    pData->restMaxMove *= 0.5f;
+    pData->restMaxSpin *= 0.5f;
+    pData->spinPushRate = 0.00005f;
+    pData->pinGravity = -0.004f;
     pLane->field_0x294C = 0;
 }
 
@@ -280,10 +281,10 @@ void RPBowLaneNagitaoshi::SetupPinRack() {
         rows = field_0x2088;
     }
 
-    lbl_804BCE80.field_14 =
+    lbl_804BCE80.laneWidth =
         2.0f * (0.5f * ((rows - 1) * field_0x2080) + field_0x208C);
-    if (lbl_804BCE80.field_14 < field_0x2090) {
-        lbl_804BCE80.field_14 = field_0x2090;
+    if (lbl_804BCE80.laneWidth < field_0x2090) {
+        lbl_804BCE80.laneWidth = field_0x2090;
     }
 
     f32 t = (field_0x294C - 3) / 7.0f;
@@ -293,24 +294,26 @@ void RPBowLaneNagitaoshi::SetupPinRack() {
     if (t > 1.0f) {
         t = 1.0f;
     }
-    pData->field_A8 = 0.6f * t + 1.9f;
+    pData->pinHitRate = 0.6f * t + 1.9f;
 
     for (int i = 0; i < rows; i++) {
-        f32 z = -static_cast<f32>(i) * field_0x2084 + -pData->field_18;
+        f32 z = -static_cast<f32>(i) * field_0x2084 + -pData->headPinDistance;
         f32 x = 0.5f * (-static_cast<f32>(i) * field_0x2080);
 
         for (int j = 0; j <= i; j++) {
             nw4r::math::VEC3 pos(x, 0.0f, z);
-            fn_8032A7E4(pPinManager->pPinBodies[num++], &pos, pData->field_8C,
-                        pData->field_90, &pData->field_184, &pData->field_1C4,
-                        &pData->field_158, pData->field_94, &pData->field_1A4);
+            RPBowPinSetup(pPinManager->pPinBodies[num++], &pos,
+                          pData->pinHeight, pData->pinCenterHeight,
+                          &pData->sphereRadius0, &pData->sphereSpacing0,
+                          &pData->outlineRadius0, pData->pinSpinLimit,
+                          &pData->wideSphereRadius0);
             x += field_0x2080;
         }
     }
 
-    SetLaneBvhRange(pLaneBvhData, pData->field_10, pData->field_20,
+    SetLaneBvhRange(pLaneBvhData, pData->laneEndZ, pData->field_20,
                     pData->field_24, pData->field_28, pData->field_2C,
-                    pData->field_34);
+                    pData->backWallMinHeight);
     pinCount = num;
 
     for (int side = 0; side < 2; side++) {
@@ -325,9 +328,9 @@ void RPBowLaneNagitaoshi::SetupPinRack() {
             f32 width = field_0x20A4;
             f32 height = field_0x20A0;
             if (side == 0) {
-                offset = -(0.5f * lbl_804BCE80.field_14 + width);
+                offset = -(0.5f * lbl_804BCE80.laneWidth + width);
             } else {
-                offset = 0.5f * lbl_804BCE80.field_14 + width;
+                offset = 0.5f * lbl_804BCE80.laneWidth + width;
             }
 
             pTri->vertex[0] = nw4r::math::VEC3(width * shape.values[i][0][0],
@@ -380,7 +383,7 @@ void RPBowLaneNagitaoshi::SetupPinRack() {
     for (int i = 0; i < MAX_ROWS; i++) {
         PinPhysicsBody* pPin = pPinManager->pPinBodies[0];
         field_0x2954[i] = nw4r::math::VEC3(
-            0.0f, pPin->field_0x168 / 10.0f * i - pPin->field_0x16C, 0.0f);
+            0.0f, pPin->height / 10.0f * i - pPin->centerHeight, 0.0f);
     }
 }
 
@@ -404,23 +407,26 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
                                    nw4r::math::VEC3(-1.0f, 0.0f, 0.0f)};
     nw4r::math::VEC3 points[3] = {
         nw4r::math::VEC3(0.0f, 0.0f, 0.0f),
-        nw4r::math::VEC3(0.5f * -pData->field_14, 0.0f, 0.0f),
-        nw4r::math::VEC3(0.5f * pData->field_14, 0.0f, 0.0f)};
-    f32 rates[3] = {pData->field_9C, field_0x2094, field_0x2094};
+        nw4r::math::VEC3(0.5f * -pData->laneWidth, 0.0f, 0.0f),
+        nw4r::math::VEC3(0.5f * pData->laneWidth, 0.0f, 0.0f)};
+    f32 rates[3] = {pData->floorPushBySpeed, field_0x2094, field_0x2094};
     bool isNear[3] = {true, false, false};
 
     if (pPin->state.position.x <
-        0.5f * -pData->field_14 + (pData->field_8C - pData->field_90)) {
+        0.5f * -pData->laneWidth +
+            (pData->pinHeight - pData->pinCenterHeight)) {
         isNear[1] = true;
     }
     if (pPin->state.position.x >
-        0.5f * pData->field_14 - (pData->field_8C - pData->field_90)) {
+        0.5f * pData->laneWidth -
+            (pData->pinHeight - pData->pinCenterHeight)) {
         isNear[2] = true;
     }
 
     nw4r::math::VEC3 toBall = BALL_POS - RPBowVector(pPin->state.position);
     if (nw4r::math::VEC3Len(&toBall) <
-        1.5f + (pData->field_110 + (pData->field_8C - pData->field_90))) {
+        1.5f + (pData->ballRadius +
+                (pData->pinHeight - pData->pinCenterHeight))) {
         rates[1] = rates[2] = 1.0f;
     }
 
@@ -452,12 +458,12 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
                 RPBowPoint local;
                 if (k != 0) {
                     const nw4r::math::VEC3& rCenter = field_0x2954[j];
-                    f32 radius = static_cast<f32*>(pPin->unkPtr_0x254)[j];
+                    f32 radius = static_cast<f32*>(pPin->pOutlineRadii)[j];
                     local = rCenter +
                             -out * radius;
                 } else {
                     const nw4r::math::VEC3& rCenter = field_0x2954[j];
-                    f32 radius = static_cast<f32*>(pPin->unkPtr_0x254)[j];
+                    f32 radius = static_cast<f32*>(pPin->pOutlineRadii)[j];
                     local = rCenter +
                             out * radius;
                 }
@@ -471,7 +477,8 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
                     nw4r::math::VEC3Transform(&prev, pRestMtx, &local);
                     nw4r::math::VEC3 vel = point - prev;
                     f32 speed = -nw4r::math::VEC3Dot(&vel, &up);
-                    fn_80328918(PIN_BOUNDS(pPin), up * depth * pData->field_154);
+                    fn_80328918(PIN_BOUNDS(pPin),
+                                up * depth * pData->overlapFixRate);
 
                     if (speed < 0.0f) {
                         continue;
@@ -481,13 +488,14 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
                     }
 
                     fn_803281C4(pPin, point,
-                                up * (speed * rates[i] + pData->field_98),
-                                pData->field_F8, 1, 1);
+                                up * (speed * rates[i] + pData->floorPush),
+                                pData->floorTurn, 1, 1);
 
-                    if (!PIN_HIT(pPin)->hasLaneSound && pData->field_246 &&
-                        j != 0) {
-                        f32 volume = (speed - pData->field_22C) /
-                                     (pData->field_230 - pData->field_22C);
+                    if (!PIN_HIT(pPin)->hasLaneSound &&
+                        pData->playPinLaneSound && j != 0) {
+                        f32 volume =
+                            (speed - pData->pinLaneMinSpeed) /
+                            (pData->pinLaneMaxSpeed - pData->pinLaneMinSpeed);
                         if (volume > 0.0f) {
                             if (volume > 1.0f) {
                                 volume = 1.0f;
@@ -504,14 +512,14 @@ void RPBowLaneNagitaoshi::CollidePinWithFloor(PinPhysicsBody* pPin,
                         if (0.0f != slide.x * slide.x + slide.z * slide.z) {
                             nw4r::math::VEC3 friction = -slide;
                             nw4r::math::VEC3Normalize(&friction, &friction);
-                            friction *= pData->field_A0 * speed;
+                            friction *= pData->floorFriction * speed;
                             if (nw4r::math::VEC3Dot(&friction, &friction) >
                                 nw4r::math::VEC3Dot(&slide, &slide)) {
                                 fn_803281C4(pPin, point, -slide,
-                                            pData->field_A4, 1, 1);
+                                            pData->floorFrictionTurn, 1, 1);
                             } else {
                                 fn_803281C4(pPin, point, friction,
-                                            pData->field_A4, 1, 1);
+                                            pData->floorFrictionTurn, 1, 1);
                             }
                         }
                     }
@@ -530,14 +538,14 @@ void RPBowLaneNagitaoshi::CollidePins(BowlingPhysicsData* pData,
     if (pThrow->isEnding || pThrow->isOver) {
         for (int i = 0; i < pinCount; i++) {
             if (field_0x2938.pinBits[i / 30] & 1 << i % 30) {
-                fn_80329E04(PIN(i));
+                RPBowPinStandUp(PIN(i));
             }
         }
     }
 
     f32 reachSq[16];
     for (int i = 0; i < 8; i++) {
-        f32 reach = 2.4f + PIN(0)->pinVecs[i].field_0x18;
+        f32 reach = 2.4f + PIN(0)->spheres[i].radius;
         reachSq[i] = reach * reach;
     }
 
@@ -555,20 +563,20 @@ void RPBowLaneNagitaoshi::CollidePins(BowlingPhysicsData* pData,
                 continue;
             }
 
-            PinSubVecs* pVecsA = GetPinVecs(PIN(i));
-            PinSubVecs* pVecsB = GetPinVecs(PIN(j));
+            PinSphere* pVecsA = GetPinVecs(PIN(i));
+            PinSphere* pVecsB = GetPinVecs(PIN(j));
             bool isNearA[16];
             bool isNearB[16];
             RPBowPoint diff;
             for (int k = 0; k < 8; k++) {
                 const f32& rReach = reachSq[k];
-                diff = pVecsA[k].vec1 - PIN(j)->state.position;
+                diff = pVecsA[k].pos - PIN(j)->state.position;
                 if (nw4r::math::VEC3Dot(&diff, &diff) < rReach) {
                     isNearA[k] = true;
                 } else {
                     isNearA[k] = false;
                 }
-                diff = pVecsB[k].vec1 - PIN(i)->state.position;
+                diff = pVecsB[k].pos - PIN(i)->state.position;
                 if (nw4r::math::VEC3Dot(&diff, &diff) < rReach) {
                     isNearB[k] = true;
                 } else {
@@ -586,17 +594,17 @@ void RPBowLaneNagitaoshi::CollidePins(BowlingPhysicsData* pData,
                         continue;
                     }
 
-                    f32 reach = pVecsA[k].field_0x18 + pVecsB[l].field_0x18;
+                    f32 reach = pVecsA[k].radius + pVecsB[l].radius;
                     nw4r::math::VEC3 delta;
-                    delta.x = pVecsA[k].vec1.x - pVecsB[l].vec1.x;
+                    delta.x = pVecsA[k].pos.x - pVecsB[l].pos.x;
                     if (delta.x < -reach || delta.x > reach) {
                         continue;
                     }
-                    delta.y = pVecsA[k].vec1.y - pVecsB[l].vec1.y;
+                    delta.y = pVecsA[k].pos.y - pVecsB[l].pos.y;
                     if (delta.y < -reach || delta.y > reach) {
                         continue;
                     }
-                    delta.z = pVecsA[k].vec1.z - pVecsB[l].vec1.z;
+                    delta.z = pVecsA[k].pos.z - pVecsB[l].pos.z;
                     if (delta.z < -reach || delta.z > reach) {
                         continue;
                     }
@@ -607,15 +615,15 @@ void RPBowLaneNagitaoshi::CollidePins(BowlingPhysicsData* pData,
                         nw4r::math::VEC3 normal;
                         nw4r::math::VEC3Scale(&normal, &delta, 1.0f / dist);
                         nw4r::math::VEC3 relVel =
-                            pVecsB[l].vec2 - pVecsA[k].vec2;
+                            pVecsB[l].move - pVecsA[k].move;
                         f32 speed =
                             0.5f * nw4r::math::VEC3Dot(&normal, &relVel);
                         f32 speedA = static_cast<f32>(std::fabs(
-                            nw4r::math::VEC3Dot(&normal, &pVecsA[k].vec2)));
+                            nw4r::math::VEC3Dot(&normal, &pVecsA[k].move)));
                         f32 speedB = static_cast<f32>(std::fabs(
-                            nw4r::math::VEC3Dot(&normal, &pVecsB[l].vec2)));
-                        f32 depth = 0.5f * (pVecsA[k].field_0x18 +
-                                            pVecsB[l].field_0x18 - dist);
+                            nw4r::math::VEC3Dot(&normal, &pVecsB[l].move)));
+                        f32 depth = 0.5f * (pVecsA[k].radius +
+                                            pVecsB[l].radius - dist);
                         if (speedA < gPinSplitMinSpeed) {
                             speedA = gPinSplitMinSpeed;
                         }
@@ -624,28 +632,30 @@ void RPBowLaneNagitaoshi::CollidePins(BowlingPhysicsData* pData,
                         }
 
                                                 f32 power =
-                            depth * pData->field_68 + speed * pData->field_6C;
+                            depth * pData->pinPushByDepth +
+                            speed * pData->pinPushBySpeed;
                         nw4r::math::VEC3 forceA = normal * power * (speedB / (speedA + speedB));
                         nw4r::math::VEC3 forceB = -normal * power * (speedA / (speedA + speedB));
                         if (speed > 0.0f) {
-                            forceA += normal * pData->field_C0 * speed;
-                            forceB += -normal * pData->field_C0 * speed;
+                            forceA += normal * pData->pinBounce * speed;
+                            forceB += -normal * pData->pinBounce * speed;
                         }
 
                         fn_803281C4(PIN(i),
-                                    pVecsA[k].vec1 -
-                                        normal * pVecsA[k].field_0x18,
-                                    forceA, pData->field_C4, 1, 1);
+                                    pVecsA[k].pos -
+                                        normal * pVecsA[k].radius,
+                                    forceA, pData->pinHitTurn, 1, 1);
                         fn_803281C4(PIN(j),
-                                    pVecsB[l].vec1 +
-                                        normal * pVecsB[l].field_0x18,
-                                    forceB, pData->field_C4, 1, 1);
+                                    pVecsB[l].pos +
+                                        normal * pVecsB[l].radius,
+                                    forceB, pData->pinHitTurn, 1, 1);
 
                         if (!(PIN_HIT(PIN(i))->pinSoundFlags[j / 30] &
                               1 << j % 30) &&
-                            pData->field_245) {
-                            f32 volume = (speed - pData->field_224) /
-                                         (pData->field_228 - pData->field_224);
+                            pData->playPinPinSound) {
+                            f32 volume = (speed - pData->pinPinMinSpeed) /
+                                         (pData->pinPinMaxSpeed -
+                                          pData->pinPinMinSpeed);
                             if (volume > 0.0f) {
                                 if (volume > 1.0f) {
                                     volume = 1.0f;
@@ -675,8 +685,9 @@ void RPBowLaneNagitaoshi::CollidePinWithBall(PinPhysicsBody* pPin,
                                   ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
                                   nw4r::math::MTX34* pRestMtx,
                                   nw4r::math::MTX34* pInvMtx, f32 power) {
-    f32 limit = 0.5f * pData->field_14 - (pData->field_8C - pData->field_90) -
-                1.8f - pData->field_110;
+    f32 limit = 0.5f * pData->laneWidth -
+                (pData->pinHeight - pData->pinCenterHeight) - 1.8f -
+                pData->ballRadius;
 
     if (pBall->GetPos().x < -limit ||
         pBall->GetPos().x > limit) {
@@ -743,7 +754,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
                     }
                     f32 scale =
                         rate * (field_0x20C4 - field_0x20BC) + field_0x20BC;
-                    f32 radius = gBowlingPhysicsData.field_110;
+                    f32 radius = gBowlingPhysicsData.ballRadius;
                     nw4r::math::VEC3 pos =
                         GetThrowPos(&throwContext) +
                         -contact.normal *
@@ -786,7 +797,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
         contacts[i].field_04 = staticFriction;
         contacts[i].field_08 = kineticFriction;
 
-        if (LANE_BALL->GetPos().z < pData->field_10) {
+        if (LANE_BALL->GetPos().z < pData->laneEndZ) {
             contacts[i].field_04 = 0.05f;
             contacts[i].field_08 = 0.05f;
             reinterpret_cast<f32&>(contacts[i].field_00) = field_0x2098;
@@ -795,8 +806,8 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
         }
 
         if (!pThrow->isBackWallSoundPlayed && hits[i].type == 3) {
-            f32 volume = (-LANE_BALL->GetVec1C().z - pData->field_234) /
-                         (pData->field_238 - pData->field_234);
+            f32 volume = (-LANE_BALL->GetVec1C().z - pData->backWallMinSpeed) /
+                         (pData->backWallMaxSpeed - pData->backWallMinSpeed);
             if (volume > 0.0f) {
                 void* pSound = pSoundObject;
                 if (volume > 1.0f) {
@@ -809,7 +820,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
     }
 
     if (pThrow->isDropped || pThrow->isEnding ||
-        LANE_BALL->GetPos().z < pData->field_10) {
+        LANE_BALL->GetPos().z < pData->laneEndZ) {
         nw4r::math::VEC3 vel = LANE_BALL->GetVec1C();
         vel.x *= 0.98f;
         vel.z *= 0.98f;
@@ -817,7 +828,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
     }
 
     if (num != 0) {
-        if (LANE_BALL->GetPos().z < pData->field_10) {
+        if (LANE_BALL->GetPos().z < pData->laneEndZ) {
             BALL_VIEW->spin = BALL_VIEW->spin * 0.95f;
         }
 
@@ -832,29 +843,30 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
         LANE_BALL->SetVec1C(BALL_VEL + response[1]);
         BALL_VIEW->spin = BALL_VIEW->spin + response[2];
 
-        if (LANE_BALL->GetPos().z > pData->field_10 && !pThrow->isDropped &&
+        if (LANE_BALL->GetPos().z > pData->laneEndZ && !pThrow->isDropped &&
             !field_0x2951 && !pThrow->isEnding &&
             LANE_BALL->GetVec1C().z < 0.0f) {
             f32 speed = nw4r::math::VEC3Len(&LANE_BALL->GetVec1C());
             if (0.0f == speed) {
-                LANE_BALL->SetVec1C(RPBowVector(nw4r::math::VEC3(0.0f, 0.0f, -pData->field_124)));
-            } else if (speed < pData->field_124) {
+                LANE_BALL->SetVec1C(RPBowVector(
+                    nw4r::math::VEC3(0.0f, 0.0f, -pData->ballMinSpeed)));
+            } else if (speed < pData->ballMinSpeed) {
                 nw4r::math::VEC3 dir;
                 nw4r::math::VEC3Normalize(&dir, &LANE_BALL->GetVec1C());
-                LANE_BALL->SetVec1C(RPBowVector(dir * pData->field_124));
+                LANE_BALL->SetVec1C(RPBowVector(dir * pData->ballMinSpeed));
             }
         }
 
-        if (LANE_BALL->GetPos().z > pData->field_10) {
-            volume = (-velY - pData->field_214) /
-                     (pData->field_218 - pData->field_214);
+        if (LANE_BALL->GetPos().z > pData->laneEndZ) {
+            volume = (-velY - pData->ballFallMinSpeed) /
+                     (pData->ballFallMaxSpeed - pData->ballFallMinSpeed);
             if (volume > 0.0f) {
                 fn_80315998(pSoundObject, 1, pThrow->stepCount / 4, volume);
                 fn_80315A88(pSoundObject, 2, isSideLane, volume);
             } else {
                 fn_80315C58(pSoundObject, 0x11, isSideLane,
                             nw4r::math::VEC3Len(&LANE_BALL->GetVec1C()) /
-                                pData->field_23C);
+                                pData->rollMaxSpeed);
             }
         }
     }
@@ -869,7 +881,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
         pThrow->impactVelocity = LANE_BALL->GetVec1C();
     }
 
-    f32 edge = 0.5f * lbl_804BCE80.field_14 + 2.0f;
+    f32 edge = 0.5f * lbl_804BCE80.laneWidth + 2.0f;
     if (LANE_BALL->GetPos().x < -edge || LANE_BALL->GetPos().x > edge) {
         if (pThrow->switchSteps == 0) {
             pThrow->isOver = true;
@@ -879,7 +891,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
 
     if (isOnWall) {
         f32 x = LANE_BALL->GetPos().x;
-        f32 half = 0.5f * pData->field_14;
+        f32 half = 0.5f * pData->laneWidth;
         nw4r::math::VEC3 push(0.0f, 0.0f, 0.0f);
         if (x > 0.0f) {
             if (x < half + field_0x20AC) {
@@ -921,7 +933,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
  */
 void RPBowLaneNagitaoshi::MovePin(PinPhysicsBody* pPin,
                                   BowlingPhysicsData* pData) {
-    nw4r::math::VEC3 point(0.0f, pData->field_70, 0.0f);
+    nw4r::math::VEC3 point(0.0f, pData->pinGravity, 0.0f);
     fn_8032889C(reinterpret_cast<RPBowBoundsPair*>(pPin), point);
 }
 
@@ -946,8 +958,10 @@ extern "C" void fn_803381DC(RPBowLaneNagitaoshi* pLane) {
 
     for (int i = 0; i < pLane->pinCount; i++) {
         if (pLane->pPinManager->pPinBodies[i]->isActive) {
-            fn_80329658(pLane->pPinManager->pPinBodies[i], pData->flag_00 != 0,
-                        pData->flag_01 != 0, pData->flag_02 != 0);
+            RPBowPinDebugDraw(pLane->pPinManager->pPinBodies[i],
+                              pData->drawPinSpheres != 0,
+                              pData->drawPinOutlines != 0,
+                              pData->drawPinMarkers != 0);
         }
     }
 
@@ -972,17 +986,17 @@ extern "C" void fn_803381DC(RPBowLaneNagitaoshi* pLane) {
 
         width = 50.0f;
         fn_801C3AD0(0x8080FF80, 4, 1);
-        DrawVertex(-width, 0.0f, pData->field_40);
-        DrawVertex(-width, 5.0f, pData->field_40);
-        DrawVertex(width, 0.0f, pData->field_40);
-        DrawVertex(width, 5.0f, pData->field_40);
+        DrawVertex(-width, 0.0f, pData->pinRemoveZ);
+        DrawVertex(-width, 5.0f, pData->pinRemoveZ);
+        DrawVertex(width, 0.0f, pData->pinRemoveZ);
+        DrawVertex(width, 5.0f, pData->pinRemoveZ);
         fn_801C3AB8();
 
         fn_801C3AD0(0x80FF8080, 4, 1);
-        DrawVertex(-width, 0.0f, pData->field_10);
-        DrawVertex(-width, 5.0f, pData->field_10);
-        DrawVertex(width, 0.0f, pData->field_10);
-        DrawVertex(width, 5.0f, pData->field_10);
+        DrawVertex(-width, 0.0f, pData->laneEndZ);
+        DrawVertex(-width, 5.0f, pData->laneEndZ);
+        DrawVertex(width, 0.0f, pData->laneEndZ);
+        DrawVertex(width, 5.0f, pData->laneEndZ);
         fn_801C3AB8();
 
         fn_801C3AD0(0x80FFFF80, 4, 1);
@@ -1016,7 +1030,7 @@ extern "C" void fn_803381DC(RPBowLaneNagitaoshi* pLane) {
             }
         }
 
-        f32 line = 0.5f * pData->field_14 + pLane->field_0x20AC;
+        f32 line = 0.5f * pData->laneWidth + pLane->field_0x20AC;
         fn_801C3AD0(0x80FFFF80, 4, 1);
         fn_801C3ABC(line, 0.0f, 0.0f);
         fn_801C3ABC(line, 0.0f, -300.0f);
@@ -1024,7 +1038,7 @@ extern "C" void fn_803381DC(RPBowLaneNagitaoshi* pLane) {
         fn_801C3ABC(line, 10.0f, -300.0f);
         fn_801C3AB8();
 
-        line = 0.5f * pData->field_14 + pLane->field_0x20B0;
+        line = 0.5f * pData->laneWidth + pLane->field_0x20B0;
         fn_801C3AD0(0x80FFFF80, 4, 1);
         fn_801C3ABC(line, 0.0f, 0.0f);
         fn_801C3ABC(line, 0.0f, -300.0f);

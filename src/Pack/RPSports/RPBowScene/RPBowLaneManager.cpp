@@ -224,7 +224,7 @@ void RPBowLaneManager::updateBallsMdl(RPBowObjManager* pObjectManager) {
             mtx._23 = 9999.0f;
         }
 
-        float field_110 = gBowlingPhysicsData.field_110;
+        float field_110 = gBowlingPhysicsData.ballRadius;
         pBall->mtx = mtx;
         pBall->radius = field_110;
     }

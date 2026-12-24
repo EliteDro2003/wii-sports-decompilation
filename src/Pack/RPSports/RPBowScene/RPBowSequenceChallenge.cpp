@@ -465,8 +465,8 @@ BOOL RPBowSequenceChallenge::Update() {
         fn_80344650(this, status, pPositions[currentNo], 0);
     }
 
-    pHolder->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
-    pModeOwner->ballSize = gBowlingPhysicsData.field_1C;
+    pHolder->mSubData.mOffsetZ = gBowlingPhysicsData.playerZ;
+    pModeOwner->ballSize = gBowlingPhysicsData.playerZ;
     this->pLane->remoteFlag = RPBowRemoteGetChannelFlag(pControllers);
     this->pUi->remote = RPBowRemoteGetChannelFlag(pControllers);
 
@@ -600,7 +600,7 @@ BOOL RPBowSequenceChallenge::Update() {
     }
 
     RPBowBallModel* pBall = pObjMgr->entities.balls[0];
-    f32 size = gBowlingPhysicsData.field_110;
+    f32 size = gBowlingPhysicsData.ballRadius;
     nw4r::math::MTX34 ballMtx = this->pLane->throwContext.ballMtx;
     pBall->mtx = ballMtx;
     pBall->radius = size;
