@@ -962,7 +962,7 @@ void RPGolSequenceStroke::CalcExplain() {
     case 1: {
         RPSysMessageWinMgr* pWindow = RP_GET_INSTANCE(RPSysMessageWinMgr);
         pWindow->setWindow(RPSysMessageWinMgr::EWindowType_B,
-                           RPSysMessageWinMgr::EPosition_0);
+                           RPSysMessageWinMgr::EPosition_Top);
         pWindow->setMessage(RPGolMain::GetInstance()->GetMessage(), 0x5C30, 0);
         pWindow->open(false, 0);
         RPSndAudioMgr::GetInstance()->startSystemSe(SE_TR_COMMON_win_OPEN);
@@ -1027,7 +1027,7 @@ void RPGolSequenceStroke::CalcExplain() {
         RPGolLayoutManager::GetInstance()->GetArg()->mExplainAnm = 1;
         RPSysMessageWinMgr* pWindow = RP_GET_INSTANCE(RPSysMessageWinMgr);
         pWindow->setWindow(RPSysMessageWinMgr::EWindowType_B,
-                           RPSysMessageWinMgr::EPosition_0);
+                           RPSysMessageWinMgr::EPosition_Top);
         pWindow->setMessage(RPGolMain::GetInstance()->GetMessage(), 0x5C34, 0);
         pWindow->open(false, 0);
         RPSndAudioMgr::GetInstance()->startSystemSe(SE_TR_COMMON_win_OPEN);
