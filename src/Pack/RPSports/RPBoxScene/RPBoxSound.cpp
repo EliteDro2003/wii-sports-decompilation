@@ -218,7 +218,9 @@ void RPBoxSound::StopWaveBgm(int frames) {
 }
 
 /**
- * @brief Stops the music that PlayBgm plays as a stream, up to EBgm_Mitt
+ * @brief Stops the music that plays as a stream
+ * @details This is the music of PlayBgm up to EBgm_Mitt and the one of the
+ * trainings.
  *
  * @param frames Fade out length
  */

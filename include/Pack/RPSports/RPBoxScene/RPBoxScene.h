@@ -34,7 +34,7 @@ public:
      * and off, and OnCalculate does it for EView_HallScreen.
      */
     enum EView {
-        EView_Audience,   //!< Draws the textures of the spectators
+        EView_Audience,   //!< Draws the texture of the spectators
         EView_HallScreen, //!< Draws the texture of the big screen in the hall
         EView_Main,       //!< Whole screen
         EView_Left,       //!< Left half, for the first player
