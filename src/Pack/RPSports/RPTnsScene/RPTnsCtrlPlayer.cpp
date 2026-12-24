@@ -297,7 +297,8 @@ void RPTnsCtrlPlayer::OnHit(RPTnsBall* pBall) {
 }
 
 /**
- * @brief Remembers the ball for the spin and ignores the rest of the swing
+ * @brief Remembers the ball for the spin and ignores a later change of the
+ * side of the swing
  *
  * @param pBall Ball that the swing is going to hit
  */

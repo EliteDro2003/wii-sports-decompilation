@@ -39,7 +39,7 @@ public:
      * @brief How the trainer serves
      */
     struct Param {
-        BOOL isConstant; // at 0x0, no longer pauses between serves
+        BOOL isConstant; // at 0x0, leaves out the long and short pauses
         f32 levelStep;   // at 0x4, added to the level by each serve
         // Range for the largest change of the direction between two serves
         f32 angleMin; // at 0x8, in degrees
@@ -114,7 +114,8 @@ private:
 
 private:
     int mState;             // at 0xC, see EState
-    int mTimer;             // at 0x10, frames left. 0 after the swing
+    // Frames left to wait. In EState_Serve it stays above 0 until the swing
+    int mTimer;             // at 0x10
     int mServeTime;         // at 0x14, frames since the last toss
     f32 mHitHeight;         // at 0x18, the swing starts when the ball is lower
     f32 mAngle;             // at 0x1C, angle of the last serve, in degrees

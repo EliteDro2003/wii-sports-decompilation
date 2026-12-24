@@ -116,8 +116,8 @@ void RPTnsCtrlCpuTrainer::OnServe(RPTnsBall* pBall) {
         height = 0.0f;
     }
 
-    // 30% of the serves have a topspin or backspin, but change their direction
-    // less
+    // 30% of the serves have a topspin or backspin and change their direction
+    // less. The spin is 0 up to level 0.3
     f32 range = mAngleRange.value * (spParam->angleMax - spParam->angleMin) +
                 spParam->angleMin;
     f32 spin;

@@ -129,8 +129,8 @@ void RPTnsCtrl::OnServe(RPTnsBall* pBall) {
  *
  * @param[out] pOut Direction, without height
  * @param swingAngle Angle of the racket at the hit, in radians
- * @param pitch Pitch of the racket at the hit, in radians. It is over 90
- * degrees when the ball is on the other side of the body
+ * @param pitch Pitch of the racket at the hit, in radians. It is beyond
+ * 90 or -90 degrees when the ball is on the other side of the body
  * @param side Side of the swing, RPTnsPlayer::ESide
  * @param pBallPos Position of the ball
  */
