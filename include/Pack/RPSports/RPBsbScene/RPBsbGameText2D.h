@@ -17,7 +17,7 @@ class RPSysMessage;
 // guesses.
 
 /**
- * @brief Messages in the middle of the screen, such as "Strike" or "Out"
+ * @brief Messages in the middle of the screen, such as the result of a pitch
  * @details RPBsbMain creates it. Show starts an Item, which plays the animation
  * of the message and ends on its own.
  *
