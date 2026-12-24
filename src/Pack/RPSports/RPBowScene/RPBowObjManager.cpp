@@ -285,6 +285,24 @@ static inline RPSysMiddleDB* CreateOfficialDB(int num) {
  * that return a named local for each of the three values, the inline depth of
  * either database (0 to 4 levels), void*, const and u32 holders, a copy of the
  * pointer after the loop, the loop in an inline (it only moves the counter).
+ * Round 6 (250 more forms, rigs w1.py to w8.py in build/scratch):
+ * - The value to place is the seed of the first random number, not the first
+ *   index. The index only follows the seed into its register. With the second
+ *   index from another call, the first index comes after the hoisted constants.
+ * - The CPU database and the order keep r19 and r21 in every form. The other
+ *   values fill the free registers around them.
+ * - The official database has three places only: before everything (a
+ *   variable of an inline, set in both branches or set to NULL first), after
+ *   the random database (the return value of an inline, also with a ternary,
+ *   an early return or a void* result), after the count (a variable of this
+ *   function, also when it is shared with the random database, a parameter,
+ *   or set to NULL first). None is between the seed and the constants.
+ * - Without effect: the order in which the inlines are defined, `T* const`
+ *   and `const T&` locals for either database, a `const T&` parameter at the
+ *   store into the location (in this function or in a helper), the random
+ *   database from an inline, `opt_lifetimes off`, a `const int&` count,
+ *   a parameter or a u32 of the inline as the holder, six inline levels
+ *   around the official database (nine reach the inline limit).
  */
 extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                             int playerNum) {
