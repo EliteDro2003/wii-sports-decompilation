@@ -424,7 +424,7 @@ void RPBoxEffect::CalcEffect(const Frame& rFrame) {
     // Effect at the head of a boxer on the floor
     if (rFrame.flags & EFlag_Indistinct) {
         nw4r::math::MTX34 mtx;
-        pGlove->GetMtx(&mtx);
+        pGlove->GetHeadModelMtx(&mtx);
         mpIndistinct->create();
         mpIndistinct->setMtx(mtx);
         nw4r::math::VEC2 scale(1.4f, 1.4f);
@@ -587,7 +587,7 @@ void RPBoxEffect::Calc() {
             static_cast<u16>(RPBoxScene::GetInstance()
                                  ->GetObjManager()
                                  ->GetMiiManager()
-                                 ->GetKokeshi(mpBoxer->mpGlove->unk28)
+                                 ->GetKokeshi(mpBoxer->mpGlove->mMiiNo)
                                  ->GetAdditionalInfo()
                                  .sex) != 0,
             mpBoxer->mSlot);
@@ -777,10 +777,10 @@ void RPBoxEffect::Calc() {
     }
 
     for (int i = 0; i < 2; i++) {
-        if (mpBoxer->mpLegs[i]->mPush > 0.0f) {
+        if (mpBoxer->mpLegs[i]->mLandPower > 0.0f) {
             RPBoxScene::GetInstance()->GetSound()->PlayStep(
                 mpBoxer->mSlot, mpBoxer->IsTraining(),
-                mpBoxer->mpLegs[i]->mPush);
+                mpBoxer->mpLegs[i]->mLandPower);
         }
     }
 
