@@ -1086,8 +1086,8 @@ void RPBoxCtrlCpu::Think() {
                 RPBoxBoxer* pOpponent = mpCtrl->mpBoxer->mpOpponent;
 
                 // Attack when a punch of the opponent has hit nothing.
-                // @bug The last condition is always true: it is not compared
-                // with a random number
+                // @bug The last value is not compared with a random number, so it
+                // is no chance: only rhythm 255 with reaction 0 prevents this
                 if (pOpponent->unk3CC > 1.0f &&
                     pOpponent->GetHitArm()->mPunch.mResult ==
                         RPBoxPunch::EResult_None &&
