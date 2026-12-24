@@ -449,8 +449,8 @@ void RPBoxCameraReplay::CalcScene(u16 no, f32 frame) {
 
 /**
  * @brief Sets the angle of view
- * @details The first Calc replaces the place of the camera, and the first replay
- * picks its own values.
+ * @details The first Calc replaces the place of the camera, and the first
+ * replay picks its own values.
  */
 void RPBoxCameraReplay::Reset() {
     ResetDemo();

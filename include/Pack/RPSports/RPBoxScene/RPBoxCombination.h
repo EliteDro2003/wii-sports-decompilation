@@ -15,8 +15,8 @@
  * @details Each RPBoxBoxer owns one. A punch counts when it hits the head, the
  * body, a sandbag or a mitt that is held out. The next one has to follow with
  * the other arm within a time limit, which gets shorter as the count goes up. A
- * miss, a blocked punch, or a punch of the opponent that hits or is blocked ends
- * the combination.
+ * miss, a blocked punch, or a punch of the opponent that hits or is blocked
+ * ends the combination.
  *
  * RPBoxArm uses it to aim: the more time is left, the more the next punch aims
  * by itself.
