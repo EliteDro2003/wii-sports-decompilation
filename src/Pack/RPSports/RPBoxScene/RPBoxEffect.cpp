@@ -30,7 +30,7 @@
 
 // NOTE: The names of the tables are guesses.
 
-//! Scales of the effects of a hit
+//! Scales of the effects of a hit, by EHit
 static const f32 HIT_SCALES[] = {2.0f, 2.0f, 1.8f, 2.0f,
                                  1.0f, 2.0f, 2.0f, 1.0f};
 
@@ -39,23 +39,68 @@ const u32 RPBoxEffect::TAIL_START_FLAGS[SIDE_MAX][TAIL_MAX] = {
 const u32 RPBoxEffect::TAIL_FLAGS[SIDE_MAX][TAIL_MAX] = {{1 << 6, 1 << 7},
                                                          {1 << 8, 1 << 9}};
 
-//! Sounds of the kinds of punches. The last entry is never used, and its value
-//! could also be alignment.
+//! Sounds of a moving arm for RPBoxSound::HoldSwing, by RPBoxPunch::EKind
 static const int SWING_SES[] = {0, 1, 0, 3, 2, 0};
-//! Effects of the strengths of a hit
+//! Effect (EHit) by strength of the hit, see RPBoxArm::GetHitStrength
 static const int HIT_EFFECTS[] = {0, 0, 1, 2, 2};
 
-//! Distance from the boxer to the life ring
+//! Distance from the body to the life ring in the own view, X is not used
 static const nw4r::math::_VEC2 RING_OFFSET = {0.0f, 60.0f};
 
+/**
+ * @brief Times of the life rings (in frames)
+ */
+enum {
+    RING_FRAMES = 160,    //!< Time until the rings go away after damage
+    RING_FADE_START = 80, //!< Time that the filled rings stay before they fade
+};
+//! The rings stay in the fight when this health or less is left
+static const f32 RING_STAY_HEALTH = 0.3f;
+
+/**
+ * @brief Sounds of RPBoxSound::PlayGroupSe
+ */
+enum {
+    SE_DODGE = 4,
+    SE_FALL = 5,
+    SE_TRAINER_HIT = 6,    //!< The trainer was hit
+    SE_TRAINER_FOUL = 7,   //!< A mitt was hit that was not held out
+    SE_TRAINER_PRAISE = 8, //!< A mitt was hit that was held out
+};
+//! Time from the hit to the voice of the trainer (in frames)
+static const int SE_DELAY = 2;
+
+//! Sound of RPBoxSound::HoldSwing for a counter after a dodge
+static const int SE_SWING_COUNTER = 4;
+
+/**
+ * @brief Sounds of RPBoxSound::PlayHit
+ */
+enum {
+    SE_HIT_GUARD,
+    SE_HIT_SMALL,
+    SE_HIT_MIDDLE,
+    SE_HIT_BIG,
+    SE_HIT_COUNTER,
+    SE_HIT_BODY,
+    SE_HIT_MITT,
+    SE_HIT_MITT_FOUL, //!< Mitt that was not held out
+    SE_HIT_TRAINER,
+    SE_HIT_SANDBAG,
+    SE_HIT_SANDBAG_CRASH,
+};
+
+//! Trails by color of the glove
 static const char* sTailNames[][2] = {
     {"Box_glovetail01_blue", "Box_glovetail02_blue"},
     {"Box_glovetail01_red", "Box_glovetail02_red"},
     {"Box_glovetail01_green", "Box_glovetail02_green"},
     {"Box_glovetail01_yellow", "Box_glovetail02_yellow"},
     {"Box_glovetail01_white", "Box_glovetail02_white"}};
+//! By number of the boxer
 static const char* sAfterImageNames[] = {
     "Box_afterimage01_blue", "Box_afterimage01_red", "Box_afterimage01_red"};
+//! By color and EHit, see GetHitColor
 static const char* sHitNames[][8] = {
     {"Box_hit01_blue", "Box_hit02_blue", "Box_hit03_blue", "Box_guard01_blue",
      "Box_mitt_hit", "Box_paling01", "Box_sandbag_hit01", "Box_sandbag_crash"},
@@ -64,8 +109,10 @@ static const char* sHitNames[][8] = {
     {"Box_hit01_yellow", "Box_hit02_yellow", "Box_hit03_yellow",
      "Box_guard01_blue", "Box_mitt_hit", "Box_paling01", "Box_sandbag_hit01",
      "Box_sandbag_crash"}};
+//! Second effect of a strong hit, by color
 static const char* sStrongHitNames[] = {"Box_hit04_blue", "Box_hit04_red",
                                         "Box_hit04_yellow"};
+//! One view or split screen, then 4:3 or 16:9
 static const char* sDamageLineNames[][2] = {
     {"Box_damageline_1p_s", "Box_damageline_1p_w"},
     {"Box_damageline_vs_s", "Box_damageline_vs_w"}};
@@ -93,33 +140,51 @@ static inline void AddScaled(nw4r::math::VEC3* pOut,
     pOut->z = pVec->z * scale + pBase->z;
 }
 
+/**
+ * @brief Tests whether the life rings are out of use
+ */
 BOOL RPBoxEffect::IsRingWait() const {
     return mRingMgr.GetState() == ERing_Wait;
 }
 
+/**
+ * @brief Ends the life rings
+ */
 void RPBoxEffect::Exit() {
-    if (mpBoxer->mNo != 2) {
+    if (mpBoxer->mNo != RPBoxObjManager::BOXER_TRAINER) {
         for (int i = 0; i < RING_MAX; i++) {
             mpRings[i]->Exit();
         }
     }
 }
 
+/**
+ * @brief Draws the lights of each life ring only in the view of that ring
+ *
+ * @param view View that is drawn now
+ */
 void RPBoxEffect::UserDraw(int view) {
-    if (mpBoxer->mNo != 2 && mIsRingBusy) {
+    if (mpBoxer->mNo != RPBoxObjManager::BOXER_TRAINER && mIsRingBusy) {
         for (int i = 0; i < RING_MAX; i++) {
             mpRings[i]->SetDraw(mRingViews[i] == view);
         }
     }
 }
 
+/**
+ * @brief Shows, moves and hides the life rings
+ * @details Damage in the fight shows the rings. They go away about RING_FRAMES
+ * later, but stay while little health is left and while the boxer is down.
+ * When it gets up, they fill again and then fade out.
+ */
 void RPBoxEffect::CalcRing() {
-    if (mpBoxer->mNo == 2) {
+    if (mpBoxer->mNo == RPBoxObjManager::BOXER_TRAINER) {
         return;
     }
 
     bool isBusy = false;
     RPBoxCondition* pCondition = mpBoxer->mpCondition;
+    // Health before and after the change, as the rings show it
     f32 rate = pCondition->unk2C;
     f32 prev = pCondition->mPrevHealth;
     f32 health = pCondition->mHealth;
@@ -131,10 +196,11 @@ void RPBoxEffect::CalcRing() {
     }
     mIsRingBusy = isBusy;
 
-    BOOL isDamage = mpBoxer->IsAction(13) &&
+    // Decide what the rings do in this frame
+    BOOL isDamage = mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_Hit) &&
                     (RPBoxScene::GetInstance()->GetDirector()->mStatus &
                      RPBoxDirector::EStatus_Fight);
-    BOOL isAction7 = mpBoxer->IsAction(7);
+    BOOL isDownStart = mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_DownStart);
 
     BOOL isShow = FALSE;
     BOOL isHide = FALSE;
@@ -145,7 +211,7 @@ void RPBoxEffect::CalcRing() {
     switch (mRingMgr.GetState()) {
     case ERing_Wait:
         if (isDamage) {
-            mRingTimer = 160;
+            mRingTimer = RING_FRAMES;
             unk313E = 0;
             mRingMgr.ChangeState(ERing_Show);
             isShow = TRUE;
@@ -153,20 +219,24 @@ void RPBoxEffect::CalcRing() {
         break;
 
     case ERing_Show:
-        if (isDamage || isAction7) {
-            mRingTimer = 160;
+        if (isDamage || isDownStart) {
+            mRingTimer = RING_FRAMES;
             isShow = TRUE;
-        } else if (mpBoxer->IsAction(10)) {
+        } else if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_GetUpStart)) {
+            // The rings fill again, and the audience cheers
             isShow = TRUE;
             RPBoxScene::GetInstance()->GetSound()->PlayCheer(8);
         } else {
-            if (mpBoxer->mActionMgr.GetState() == 5) {
+            if (mpBoxer->mActionMgr.GetState() == RPBoxBoxer::EAction_GetUp) {
                 if (!mIsRingBusy) {
                     mRingMgr.ChangeState(ERing_Fade);
                 }
-            } else if (mpBoxer->mActionMgr.GetState() == 1 ||
-                       mpBoxer->mActionMgr.GetState() == 2) {
-                if (to > 0.3f) {
+            } else if (mpBoxer->mActionMgr.GetState() ==
+                           RPBoxBoxer::EAction_Fight ||
+                       mpBoxer->mActionMgr.GetState() ==
+                           RPBoxBoxer::EAction_Hit) {
+                // With less health the rings stay
+                if (to > RING_STAY_HEALTH) {
                     if (mRingTimer != 0) {
                         mRingTimer--;
                     }
@@ -174,7 +244,8 @@ void RPBoxEffect::CalcRing() {
                         isHide = TRUE;
                     }
                 }
-            } else if (mpBoxer->mActionMgr.GetState() != 4) {
+            } else if (mpBoxer->mActionMgr.GetState() !=
+                       RPBoxBoxer::EAction_Down) {
                 isHide = TRUE;
             }
         }
@@ -182,16 +253,17 @@ void RPBoxEffect::CalcRing() {
 
     case ERing_Fade:
         if (static_cast<u32>(mRingMgr.GetFrame()) != 0) {
-            if (static_cast<u32>(mRingMgr.GetFrame()) == 80) {
+            if (static_cast<u32>(mRingMgr.GetFrame()) == RING_FADE_START) {
                 isFade = TRUE;
-            } else if (static_cast<u32>(mRingMgr.GetFrame()) > 80 &&
+            } else if (static_cast<u32>(mRingMgr.GetFrame()) >
+                           RING_FADE_START &&
                        !mIsRingBusy) {
                 mRingMgr.ChangeState(ERing_Wait);
             }
         }
 
-        if (mpBoxer->mActionMgr.GetState() != 1 &&
-            mpBoxer->mActionMgr.GetState() != 5) {
+        if (mpBoxer->mActionMgr.GetState() != RPBoxBoxer::EAction_Fight &&
+            mpBoxer->mActionMgr.GetState() != RPBoxBoxer::EAction_GetUp) {
             isHide = TRUE;
         }
         break;
@@ -201,6 +273,8 @@ void RPBoxEffect::CalcRing() {
         mRingMgr.ChangeState(ERing_Wait);
     }
 
+    // Ring 0 is on the left of the body in the view of this boxer. Ring 1 is on
+    // the right of the head in the view of the opponent
     for (int i = 0; i < RING_MAX; i++) {
         int view = -1;
         if (i == 0) {
@@ -223,6 +297,7 @@ void RPBoxEffect::CalcRing() {
             pos.x = screen.x;
             pos.y = screen.y + (i == 0 ? RING_OFFSET.y : 0.0f);
 
+            // A ring that is shown follows its target slowly
             if (mRingMgr.GetState() == ERing_Wait) {
                 mRingPos[i].x = pos.x;
                 mRingPos[i].y = pos.y;
@@ -243,6 +318,7 @@ void RPBoxEffect::CalcRing() {
             mpRings[i]->SetPos(pView, ringPos, offset);
             mpRings[i]->SetScale(1.0f);
 
+            // The replay hides the rings
             if (!RPBoxScene::GetInstance()->GetMain()->Stub_802CB9C4() &&
                 RPBoxScene::GetInstance()->GetMain()->IsReplay()) {
                 mpRings[i]->Hide(FALSE);
@@ -256,6 +332,7 @@ void RPBoxEffect::CalcRing() {
             }
         }
 
+        // With two players, the sounds come from the sides
         int sound = RPBoxLifeRing::ESound_1;
         if (RPBoxScene::GetInstance()->GetMain()->GetMode() ==
             RPBoxMain::EMode_Versus) {
@@ -265,12 +342,18 @@ void RPBoxEffect::CalcRing() {
     }
 }
 
+/**
+ * @brief Gets the color of the hits
+ *
+ * @return Index of the opponent, whose color the hits have. 2 (yellow) when one
+ * of the two is the trainer, 0 (blue) without an opponent.
+ */
 inline int RPBoxEffect::GetHitColor() const {
-    if (mpBoxer->mNo == 2) {
+    if (mpBoxer->mNo == RPBoxObjManager::BOXER_TRAINER) {
         return 2;
     }
     if (mpBoxer->mpOpponent != NULL) {
-        if (mpBoxer->mpOpponent->mNo != 2) {
+        if (mpBoxer->mpOpponent->mNo != RPBoxObjManager::BOXER_TRAINER) {
             return mpBoxer->mpOpponent->mSlot;
         }
         return 2;
@@ -278,12 +361,20 @@ inline int RPBoxEffect::GetHitColor() const {
     return 0;
 }
 
+/**
+ * @brief Creates the effects of a frame, and updates the lasting ones
+ * @bug The second effect of a strong hit is always the yellow one, because its
+ * table is read with the hit instead of the color.
+ *
+ * @param rFrame Effects of the frame
+ */
 void RPBoxEffect::CalcEffect(const Frame& rFrame) {
     RPBoxGlove* pGlove = mpBoxer->mpGlove;
 
     nw4r::math::MTX34 head;
     pGlove->GetHeadMtx(&head);
 
+    // Sweat from the head, more of it with less health
     if (rFrame.flags & EFlag_SweatLoop) {
         mpSweat->create();
         mpSweat->setMtx(head);
@@ -299,6 +390,7 @@ void RPBoxEffect::CalcEffect(const Frame& rFrame) {
         mpSweat->update();
     }
 
+    // Burst of sweat from a hit
     if (rFrame.flags & EFlag_Sweat) {
         f32 ratio = RPBoxLerp(rFrame.sweatPower, 25.0f, 60.0f);
         f32 power = RPBoxLerp(rFrame.sweatPower, 0.7f, 1.2f);
@@ -313,6 +405,7 @@ void RPBoxEffect::CalcEffect(const Frame& rFrame) {
         effect.update();
     }
 
+    // After images of a dodge
     if (rFrame.flags & EFlag_AfterImage) {
         mpAfterImage->create();
     }
@@ -327,6 +420,7 @@ void RPBoxEffect::CalcEffect(const Frame& rFrame) {
     mpAfterImage->update();
     mpAfterImage2->update();
 
+    // Effect at the head of a boxer on the floor
     if (rFrame.flags & EFlag_Indistinct) {
         nw4r::math::MTX34 mtx;
         pGlove->GetMtx(&mtx);
@@ -341,6 +435,7 @@ void RPBoxEffect::CalcEffect(const Frame& rFrame) {
         mpIndistinct->fade();
     }
 
+    // Trails and hits of the hands
     for (int i = 0; i < SIDE_MAX; i++) {
         for (int j = 0; j < TAIL_MAX; j++) {
             int tail = i + pGlove->mColor * SIDE_MAX;
@@ -368,7 +463,6 @@ void RPBoxEffect::CalcEffect(const Frame& rFrame) {
             effect.update();
 
             if (rFrame.hits[i] == EHit_Strong) {
-                // The original really uses the hit instead of the color
                 RPSysEffect strong(sStrongHitNames[rFrame.hits[i]], 0, 0);
                 strong.create();
                 strong.setMtx(rFrame.mtxs[i]);
@@ -377,6 +471,7 @@ void RPBoxEffect::CalcEffect(const Frame& rFrame) {
         }
     }
 
+    // Lines in the 2D view of the boxer
     if ((rFrame.flags & EFlag_DamageLine) && mpBoxer->mView2D != -1) {
         RPSysEffect effect(
             sDamageLineNames[RPBoxScene::GetInstance()
@@ -394,6 +489,15 @@ void RPBoxEffect::CalcEffect(const Frame& rFrame) {
     }
 }
 
+/**
+ * @brief Stores the effects of the collected frames for the replay
+ * @details Only the sweat, the trails and the hits are stored.
+ * @bug Each frame clears the entry again, so only the effects of the last frame
+ * remain. In slow motion, when several frames collect, the replay misses a hit
+ * that is not in the last of them.
+ *
+ * @param index Index of the replay entry
+ */
 void RPBoxEffect::StoreReplay(int index) {
     for (int i = 0; i < mFrameNum + 1; i++) {
         const Frame* pSrc = &mFrames[i];
@@ -432,13 +536,20 @@ void RPBoxEffect::StoreReplay(int index) {
 
     mReplayIndex = index;
 
+    // Clear the next entries, in case nothing gets stored in them (guess)
     for (u32 i = 1; i < 16; i++) {
         int next = index + i;
         mpReplay[next % RPBoxReplay::FRAME_MAX].Reset();
     }
 }
 
+/**
+ * @brief Plays the sounds of the boxer, and creates or collects the effects
+ * @details Also called while the replay plays. Then the effects come from the
+ * replay buffer.
+ */
 void RPBoxEffect::Calc() {
+    // Voice of the trainer, a little after the hit
     if (mSeTimer != 0) {
         mSeTimer--;
         if (mSeTimer == 0) {
@@ -446,26 +557,29 @@ void RPBoxEffect::Calc() {
         }
     }
 
+    // The speed of the sweat is half the movement of the head
     Frame frame;
     frame.Reset();
     nw4r::math::VEC3Scale(&frame.dir, &mpBoxer->mpHead->mMove, 0.5f);
 
-    if (mpBoxer->IsAction(13)) {
-        if (mpBoxer->mNo == 2) {
-            mSe = 6;
-            mSeTimer = 2;
+    if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_Hit)) {
+        if (mpBoxer->mNo == RPBoxObjManager::BOXER_TRAINER) {
+            mSe = SE_TRAINER_HIT;
+            mSeTimer = SE_DELAY;
         } else {
             frame.flags |= EFlag_Sweat;
         }
     }
-    if (mpBoxer->mNo != 2 && !mpBoxer->IsTraining()) {
+    if (mpBoxer->mNo != RPBoxObjManager::BOXER_TRAINER &&
+        !mpBoxer->IsTraining()) {
         frame.flags |= EFlag_SweatLoop;
     }
 
     RPBoxScene::GetInstance()->GetSound()->SetPos(
         mpBoxer->mSlot, &mpBoxer->mpHead->mpRigidBody->mPos);
 
-    if (mpBoxer->IsAction(19)) {
+    // Voice of a tired boxer, by sex. Never happens
+    if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_TiredStart)) {
         RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
             static_cast<u16>(RPBoxScene::GetInstance()
                                  ->GetObjManager()
@@ -475,18 +589,21 @@ void RPBoxEffect::Calc() {
                                  .sex) != 0,
             mpBoxer->mSlot);
     }
-    if (mpBoxer->IsAction(4)) {
-        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(4, mpBoxer->mSlot);
+
+    // Moves of the body
+    if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_DodgeStart)) {
+        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(SE_DODGE,
+                                                           mpBoxer->mSlot);
     }
     if (mpBoxer->mpWeave->mMoveLength > 0.0f) {
         RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
             0, mpBoxer->mSlot, mpBoxer->mpWeave->mMoveLength);
     }
     if (!RPBoxScene::GetInstance()->GetMain()->Stub_802CB9C4() &&
-        mpBoxer->IsAction(9)) {
+        mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_OnFloor)) {
         frame.flags |= EFlag_Indistinct;
     }
-    if (mpBoxer->IsAction(6)) {
+    if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_LeavePunch)) {
         if (mpBoxer->mIsPlayer && mpBoxer->mpOpponent != NULL &&
             mpBoxer->mpOpponent->mIsPlayer) {
             frame.flags |= EFlag_AfterImage2;
@@ -494,12 +611,15 @@ void RPBoxEffect::Calc() {
             frame.flags |= EFlag_AfterImage;
         }
     }
-    if (mpBoxer->IsAction(36)) {
-        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(5, mpBoxer->mSlot);
+    if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_FloorFirst)) {
+        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(SE_FALL,
+                                                           mpBoxer->mSlot);
     }
 
-    BOOL isFight = mpBoxer->mActionMgr.GetState() == 1 ||
-                   mpBoxer->mActionMgr.GetState() == 6;
+    // Trails, swings and hits of the arms
+    BOOL isFight =
+        mpBoxer->mActionMgr.GetState() == RPBoxBoxer::EAction_Fight ||
+        mpBoxer->mActionMgr.GetState() == RPBoxBoxer::EAction_Stand;
 
     for (int i = 0; i < SIDE_MAX; i++) {
         RPBoxScene::GetInstance()->GetSound()->SetArmPos(
@@ -508,37 +628,39 @@ void RPBoxEffect::Calc() {
         RPBoxArm* pArm = mpBoxer->GetSideArm(i);
 
         if (pArm->IsState(RPBoxArm::EIs_PunchStart) && isFight) {
-            if (pArm->GetPunchKind() == 0) {
+            if (pArm->GetPunchKind() == RPBoxPunch::EKind_0) {
                 frame.flags |= TAIL_START_FLAGS[i][0];
-            } else if (pArm->GetPunchKind() == 4 ||
-                       pArm->GetPunchKind() == 3 ||
-                       pArm->GetPunchKind() == 1 ||
-                       pArm->GetPunchKind() == 2) {
+            } else if (pArm->GetPunchKind() == RPBoxPunch::EKind_4 ||
+                       pArm->GetPunchKind() == RPBoxPunch::EKind_3 ||
+                       pArm->GetPunchKind() == RPBoxPunch::EKind_1 ||
+                       pArm->GetPunchKind() == RPBoxPunch::EKind_2) {
                 frame.flags |= TAIL_START_FLAGS[i][1];
             }
         }
 
         if (pArm->IsState(RPBoxArm::EIs_Punch)) {
             int se = SWING_SES[pArm->GetPunchKind()];
+            // Counter after a dodge
             if (pArm->mPunch.mFlags & RPBoxPunch::EFlag_7) {
-                se = 4;
+                se = SE_SWING_COUNTER;
             }
             RPBoxScene::GetInstance()->GetSound()->HoldSwing(
                 mpBoxer->mSlot, i, se, mpBoxer->IsTraining(),
                 Clamp(pArm->mPunch.mPower));
 
             if (isFight) {
-                if (pArm->GetPunchKind() == 0) {
+                if (pArm->GetPunchKind() == RPBoxPunch::EKind_0) {
                     frame.flags |= TAIL_FLAGS[i][0];
-                } else if (pArm->GetPunchKind() == 4 ||
-                           pArm->GetPunchKind() == 3 ||
-                           pArm->GetPunchKind() == 1 ||
-                           pArm->GetPunchKind() == 2) {
+                } else if (pArm->GetPunchKind() == RPBoxPunch::EKind_4 ||
+                           pArm->GetPunchKind() == RPBoxPunch::EKind_3 ||
+                           pArm->GetPunchKind() == RPBoxPunch::EKind_1 ||
+                           pArm->GetPunchKind() == RPBoxPunch::EKind_2) {
                     frame.flags |= TAIL_FLAGS[i][1];
                 }
             }
         }
 
+        // What the punch met in this frame
         int hit = EHit_None;
         if (pArm->IsFlag2(RPBoxArm::EFlag2_Result)) {
             int strength = pArm->mPunch.unk114;
@@ -548,20 +670,21 @@ void RPBoxEffect::Calc() {
             case RPBoxPunch::EResult_Head:
             case RPBoxPunch::EResult_Body:
                 if (mpBoxer->mpOpponent != NULL &&
-                    mpBoxer->mpOpponent->mNo == 2) {
+                    mpBoxer->mpOpponent->mNo ==
+                        RPBoxObjManager::BOXER_TRAINER) {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->mSlot, i, 8, power);
+                        mpBoxer->mSlot, i, SE_HIT_TRAINER, power);
                 } else {
-                    int se = 1;
+                    int se = SE_HIT_SMALL;
                     if (strength == 4) {
-                        se = 4;
+                        se = SE_HIT_COUNTER;
                     } else if (pArm->mPunch.mResult ==
                                RPBoxPunch::EResult_Body) {
-                        se = 5;
+                        se = SE_HIT_BODY;
                     } else if (strength == 2) {
-                        se = 2;
+                        se = SE_HIT_MIDDLE;
                     } else if (strength == 3) {
-                        se = 3;
+                        se = SE_HIT_BIG;
                     }
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
                         mpBoxer->mSlot, i, se, power);
@@ -572,11 +695,11 @@ void RPBoxEffect::Calc() {
             case RPBoxPunch::EResult_Block:
                 if (pArm->IsFlag2(RPBoxArm::EFlag2_Exhausted)) {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->mSlot, i, 0, power);
+                        mpBoxer->mSlot, i, SE_HIT_GUARD, power);
                     hit = EHit_Paling;
                 } else {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->mSlot, i, 0, power);
+                        mpBoxer->mSlot, i, SE_HIT_GUARD, power);
                     hit = EHit_Guard;
                 }
                 break;
@@ -585,26 +708,28 @@ void RPBoxEffect::Calc() {
                 BOOL isCrash = pArm->IsCrash();
                 hit = EHit_Sandbag + isCrash;
                 RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                    mpBoxer->mSlot, i, 9, power);
+                    mpBoxer->mSlot, i, SE_HIT_SANDBAG, power);
                 if (isCrash) {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->mSlot, i, 10, power);
+                        mpBoxer->mSlot, i, SE_HIT_SANDBAG_CRASH, power);
                 }
                 break;
             }
 
+            // Mitt that is held out
             case RPBoxPunch::EResult_7:
-                mSe = 8;
-                mSeTimer = 2;
+                mSe = SE_TRAINER_PRAISE;
+                mSeTimer = SE_DELAY;
                 RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                    mpBoxer->mSlot, i, 6, power);
+                    mpBoxer->mSlot, i, SE_HIT_MITT, power);
                 break;
 
+            // Mitt that is not held out
             case RPBoxPunch::EResult_8:
-                mSe = 7;
-                mSeTimer = 2;
+                mSe = SE_TRAINER_FOUL;
+                mSeTimer = SE_DELAY;
                 RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                    mpBoxer->mSlot, i, 7, power);
+                    mpBoxer->mSlot, i, SE_HIT_MITT_FOUL, power);
                 break;
             }
 
@@ -619,6 +744,7 @@ void RPBoxEffect::Calc() {
             hit = EHit_Mitt;
         }
 
+        // Place the effect at the contact, or at the hand with the mitt
         if (hit != EHit_None) {
             if (hit != EHit_Mitt) {
                 nw4r::math::MTX34Copy(&frame.mtxs[i], &pArm->mMtx);
@@ -655,7 +781,8 @@ void RPBoxEffect::Calc() {
         }
     }
 
-    if ((mpBoxer->IsAction(13) || mpBoxer->IsAction(35)) &&
+    if ((mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_Hit) ||
+         mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_HitBall)) &&
         mpBoxer->mView2D != -1) {
         frame.flags |= EFlag_DamageLine;
     }
@@ -664,6 +791,7 @@ void RPBoxEffect::Calc() {
     f32 down = mpBoxer->mpCondition->mDownRatio;
     frame.sweatPower = RPBoxLerp(0.6f, 1.0f - down, mpBoxer->mHitPower);
 
+    // Collect the frames until the effect system runs, then create all effects
     if (!RPBoxScene::GetInstance()->GetMain()->IsReplay()) {
         mFrames[mFrameNum] = frame;
 
@@ -697,12 +825,15 @@ void RPBoxEffect::Calc() {
     }
 }
 
+/**
+ * @brief Resets the life rings, ends the sweat loop and clears the replay buffer
+ */
 void RPBoxEffect::Reset() {
     mSeTimer = 0;
     mSe = 0;
     mpSweat->forceKill();
 
-    if (mpBoxer->mNo != 2) {
+    if (mpBoxer->mNo != RPBoxObjManager::BOXER_TRAINER) {
         for (int i = 0; i < RING_MAX; i++) {
             mpRings[i]->Reset();
             mRingViews[i] = 0;
@@ -728,6 +859,9 @@ void RPBoxEffect::Reset() {
     mReplayIndex = RPBoxReplay::FRAME_MAX;
 }
 
+/**
+ * @brief Creates the lasting effects, the life rings and the replay buffer
+ */
 void RPBoxEffect::LoadResource() {
     for (int i = 0; i < COLOR_MAX; i++) {
         for (int j = 0; j < TAIL_MAX; j++) {
@@ -742,7 +876,7 @@ void RPBoxEffect::LoadResource() {
     mpSweat = new RPSysEffect("Box_sweat_loop01", 0, 0);
     mpIndistinct = new RPSysEffect("Box_indistinct01", 0, 0);
 
-    if (mpBoxer->mNo != 2) {
+    if (mpBoxer->mNo != RPBoxObjManager::BOXER_TRAINER) {
         for (int i = 0; i < RING_MAX; i++) {
             mpRings[i] = new RPBoxLifeRing();
             mpRings[i]->LoadResource(0, mpBoxer->mSlot != 0);
@@ -754,6 +888,12 @@ void RPBoxEffect::LoadResource() {
 
 RPBoxEffect::~RPBoxEffect() {}
 
+/**
+ * @brief Constructor
+ * @details Clears only the first half of mpTails. LoadResource sets them all.
+ *
+ * @param pBoxer Owner
+ */
 RPBoxEffect::RPBoxEffect(RPBoxBoxer* pBoxer)
     : mpBoxer(pBoxer), mpReplay(NULL) {
     for (int i = 0; i < COLOR_MAX; i++) {
