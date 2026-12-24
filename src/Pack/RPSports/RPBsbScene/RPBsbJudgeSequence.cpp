@@ -163,8 +163,8 @@ void RPBsbJudgeSequence::EnterPitchWait() {
     RPBsbCtrl* pPitchCtrl = pSequence->mpCtrls[pSequence->mBatTeam ^ 1];
     RPBsbCtrl* pBatCtrl = pSequence->mpCtrls[pSequence->mBatTeam];
 
-    pPitchCtrl->VF_0x20();
-    pBatCtrl->VF_0x20();
+    pPitchCtrl->PreparePitch();
+    pBatCtrl->PreparePitch();
 
     mStep = 0;
     mTimer = 0.0f;
@@ -188,7 +188,7 @@ void RPBsbJudgeSequence::CalcPitchWait() {
             pSequence->ShowPitchGuide();
         }
 
-        if (pPitchCtrl->mIsReleased) {
+        if (pPitchCtrl->mIsPitchStarted) {
             pSequence->ResetBallTime(pBall);
             mStep++;
         }

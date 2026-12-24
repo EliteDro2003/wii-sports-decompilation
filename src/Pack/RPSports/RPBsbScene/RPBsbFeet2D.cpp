@@ -4,12 +4,13 @@
 
 #include <Pack/RPSports/RPSportsCommon/RPSportsScore.h>
 
+//! Change of mAlpha per frame
 static f32 ALPHA_STEP = 0.1f;
 
 RPBsbFeet2D::RPBsbFeet2D(f32 scale, RPBsbBall* pBall,
                          const nw4r::math::VEC3& rBasePos)
     : mpLyt(NULL),
-      mStep(0),
+      mStep(EStep_Measure),
       mAlpha(0.0f),
       mScale(scale),
       mFeet(0),
@@ -21,16 +22,28 @@ RPBsbFeet2D::RPBsbFeet2D(f32 scale, RPBsbBall* pBall,
 
 RPBsbFeet2D::~RPBsbFeet2D() {}
 
+/**
+ * @brief Has nothing to create
+ */
 void RPBsbFeet2D::VF_0xC() {}
 
+/**
+ * @brief Has nothing to load
+ */
 void RPBsbFeet2D::VF_0x10() {}
 
+/**
+ * @brief Goes back to 0 and measures again
+ */
 void RPBsbFeet2D::VF_0x14() {
-    mStep = 0;
+    mStep = EStep_Measure;
     mAlpha = 0.0f;
     mFeet = 0;
 }
 
+/**
+ * @brief Starts to measure from 0 and shows the number
+ */
 void RPBsbFeet2D::Show() {
     VF_0x14();
 
@@ -40,26 +53,39 @@ void RPBsbFeet2D::Show() {
     }
 }
 
+/**
+ * @brief Stops measuring and shows a fixed distance
+ *
+ * @param feet Distance in the unit that is shown
+ */
 void RPBsbFeet2D::SetFeet(int feet) {
     mFeet = feet;
-    mStep = 1;
+    mStep = EStep_Fixed;
 }
 
+/**
+ * @brief Starts to hide the number
+ * @details The object leaves the list when mAlpha has run down.
+ */
 void RPBsbFeet2D::Hide() {
     if (IsRegistered()) {
-        if (mStep != 2) {
+        if (mStep != EStep_Out) {
             mpLyt->HideFeet();
         }
 
-        mStep = 2;
+        mStep = EStep_Out;
     }
 }
 
+/**
+ * @brief Measures the distance and gives it to the layout
+ */
 BOOL RPBsbFeet2D::VF_0x18() {
     RPUtlVec3 pos = mpBall->mpPhysics->GetPos();
 
     switch (mStep) {
-    case 0: {
+    case EStep_Measure: {
+        // Only the distance along the ground counts
         pos.y = 0.0f;
 
         RPUtlVec3 diff;
@@ -75,11 +101,11 @@ BOOL RPBsbFeet2D::VF_0x18() {
         break;
     }
 
-    case 1: {
+    case EStep_Fixed: {
         break;
     }
 
-    case 2: {
+    case EStep_Out: {
         mAlpha -= ALPHA_STEP;
 
         if (mAlpha < 0.0f) {
@@ -94,10 +120,16 @@ BOOL RPBsbFeet2D::VF_0x18() {
     return FALSE;
 }
 
+/**
+ * @brief Has nothing to draw, the layout does it
+ */
 BOOL RPBsbFeet2D::VF_0x1C() {
     return FALSE;
 }
 
+/**
+ * @brief Takes the object out of the list
+ */
 void RPBsbFeet2D::VF_0x24() {
     Remove();
 }

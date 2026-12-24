@@ -8,17 +8,20 @@
 //! @{
 
 /**
- * @brief Model material miscellaneous settings
+ * @brief Miscellaneous settings for model materials, from a pmmisc file
+ *
+ * RPGrpModelManager owns it. Baseball and Golf load a file into it, but that
+ * has no effect, because SetBinaryInner is empty.
  */
 class RPGrpModelMisc : public EGG::IBinary<RPGrpModelMisc> {
 public:
     /**
-     * @brief Material target
+     * @brief Material that the settings are for
      */
     struct MatTarget {
         char name[32]; // at 0x0
-        bool unk20;    // at 0x20
-        f32 unk24;     // at 0x24
+        bool unk20;    // at 0x20, unknown
+        f32 unk24;     // at 0x24, unknown
     };
 
     /**
@@ -31,21 +34,15 @@ public:
 
     // NOTE: The declaration order decides the order of the weak functions.
 
-    /**
-     * @brief Gets the binary signature of this object
-     */
-    virtual const char* GetBinaryType() const override;
+    virtual const char* GetBinaryType() const override; // at 0x10
 
     /**
      * @brief Gets the binary version of this object
      */
-    virtual u8 GetVersion() const override {
+    virtual u8 GetVersion() const override { // at 0x18
         return VERSION;
     }
 
-    /**
-     * @brief Destructor
-     */
     virtual ~RPGrpModelMisc() {} // at 0x1C
 
     /**

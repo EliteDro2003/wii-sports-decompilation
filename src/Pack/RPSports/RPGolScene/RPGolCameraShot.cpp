@@ -126,7 +126,7 @@ void RPGolCameraShot::Start() {
     Update(TRUE);
 
     RPGolDrawManager::GetInstance()->ResetAlpha();
-    RPGolFieldManager::GetInstance()->fn_80292678(this);
+    RPGolFieldManager::GetInstance()->SelectTreeModels(this);
     RPGolFieldManager::GetInstance()->EnableShadow();
 }
 

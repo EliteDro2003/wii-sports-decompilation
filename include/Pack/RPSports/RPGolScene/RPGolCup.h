@@ -12,35 +12,33 @@
 
 /**
  * @brief Cup in the green
+ * @details RPGolFieldManager owns the only one, and moves it to the current
+ * pin. The collision (RPGolKColManager) makes the hole for the ball there.
  */
 class RPGolCup : public RPGolModel {
 public:
-    // NOTE: An implicit destructor changes the order in RPGolFieldManager
+    // MATCH: An implicit destructor changes the order in RPGolFieldManager.
     virtual ~RPGolCup() {} // at 0x8
 
     void LoadResource();
-    /**
-     * @brief Draws the models
-     */
     void CalcModel();
 
-    /**
-     * @brief Moves the cup, and makes its hole in the green
-     */
     void SetPos(const RPGolVec3& rPos);
 
-    // NOTE: These two only return the radius of the cup.
-    static f32 fn_802B7450();
-    static f32 fn_802B7448();
+    /**
+     * @brief Gets the radius for the picture of the hole on the green
+     */
+    static f32 GetDrawRadius();
+    /**
+     * @brief Gets the radius for the tests whether the ball is at the cup
+     */
+    static f32 GetRadius();
 
 private:
-    /**
-     * @brief Puts the cup on the green
-     */
     void UpdateGround();
 
     RPGolModel mSide; // at 0x50, inside of the cup
-    bool mIsOnGreen;  // at 0xA0
+    bool mIsOnGreen;  // at 0xA0, whether the green has the hole
 };
 
 //! @}

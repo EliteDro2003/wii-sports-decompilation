@@ -156,7 +156,7 @@ void RPGolSequenceStroke::HoleStart::Calc() {
         RPGolConfig::GetInstance()->GetWind(&dir, &speed);
         RPGolFieldManager::GetInstance()->SetWind(dir, speed);
         RPGolConfig::GetInstance()->SelectRandomPin();
-        RPGolFieldManager::GetInstance()->SetupTraining();
+        RPGolFieldManager::GetInstance()->SetupPin();
     }
 
     if (Step() && NextStep()) {
@@ -904,7 +904,7 @@ void RPGolSequenceStroke::CalcMoveSe() {
         }
     }
 
-    f32 radius = RPGolCup::fn_802B7448() + 2.0f * RPGolBall::GetRadius();
+    f32 radius = RPGolCup::GetRadius() + 2.0f * RPGolBall::GetRadius();
 
     if (mIsNearEnd && !pBall->IsMoving() && !pBall->IsInCup()) {
         GetPlayer()->StartSe(5);
@@ -919,7 +919,7 @@ void RPGolSequenceStroke::CalcMoveSe() {
 
     if ((mIsNearEnd || mIsNearPass) && pBall->IsPredicted() &&
         pBall->IsEndInCup() && rPos.y < rPin.y &&
-        IsNearXZ(rPos, rPin, RPGolCup::fn_802B7448())) {
+        IsNearXZ(rPos, rPin, RPGolCup::GetRadius())) {
         GetPlayer()->StartSe(3);
     }
 

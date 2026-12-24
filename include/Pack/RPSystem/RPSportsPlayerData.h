@@ -21,8 +21,8 @@ public:
         ESport_Bsb, //!< Baseball
         ESport_Tns, //!< Tennis
         ESport_Gol, //!< Golf
-        ESport_Bow, //!< Bowling
         ESport_Box, //!< Boxing
+        ESport_Bow, //!< Bowling
 
         ESport_Max
     };

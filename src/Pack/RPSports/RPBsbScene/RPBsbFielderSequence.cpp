@@ -588,7 +588,7 @@ void RPBsbFielderSequence::CalcChase() {
         rank = 1;
     }
 
-    f32 speed = pFielder->mpCtrl->VF_0x48();
+    f32 speed = pFielder->mpCtrl->GetFielderSpeed();
     if (isInfielder) {
         if (pFielder->mPosition == POSITION_PITCHER) {
             pFielder->SetSpeed(speed * sPitcherSpeeds[rank], 1.0f);
@@ -692,7 +692,7 @@ void RPBsbFielderSequence::EnterDive() {
 void RPBsbFielderSequence::CalcDive() {
     RPBsbFielder* pFielder = mpFielder;
 
-    f32 time = 180.0f - 100.0f * pFielder->mpCtrl->VF_0x48();
+    f32 time = 180.0f - 100.0f * pFielder->mpCtrl->GetFielderSpeed();
     f32 step = pFielder->mTimeStep;
     pFielder->CheckBallPassed();
 

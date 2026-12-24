@@ -448,7 +448,7 @@ static inline void SetCull(RPGrpModelMaterial* pMaterial, u8 cullMode) {
  */
 static inline void SetPriority(RPGrpModel* pModel, u8 priority) {
     pModel->SetPriorityOpa(priority);
-    pModel->SetUnk4(priority);
+    pModel->SetPriorityXlu(priority);
 }
 
 /**
@@ -506,8 +506,8 @@ static inline void SetupMiiPair(RPSysKokeshi* pReal, RPSysKokeshi* pReflection,
     }
 
     pReflection->GetHeadModel()->SetPriorityOpa(1);
-    pReflection->GetHeadModel()->SetUnk4(1);
-    pReflection->GetHeadModel()->SetUnkFlag(0x20);
+    pReflection->GetHeadModel()->SetPriorityXlu(1);
+    pReflection->GetHeadModel()->SetOptionFlag(0x20);
 }
 
 #define REGIST_ANM(pKokeshi, idx, pName)                                       \
@@ -575,7 +575,7 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
                 reinterpret_cast<RPGrpShadowTexture*>(pMgr->cameraData);
             pBall->disableShadow = i;
             pReal->SetPriorityOpa(15);
-            pReal->SetUnk4(15);
+            pReal->SetPriorityXlu(15);
         }
     }
 
@@ -625,7 +625,7 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
     SetPriority(pFront, 2);
     SetPriority(pLounge, 2);
     SetPriority(pRoom91, 2);
-    pStaticPins->SetUnk4(3);
+    pStaticPins->SetPriorityXlu(3);
 
     SHADOW_A->Replace(pFront, "projection_1");
     SHADOW_A->Replace(pLounge, "projection_1");
@@ -881,8 +881,8 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
             RPGrpModel::Construct(hGate, "bwg_gate", 1, 0, 0x10);
         RPGrpModel* pReflectionR =
             RPGrpModel::Construct(hGate, "bwg_gate_frame_R", 1, 0, 0x10);
-        pGate->setBlurModels(pRealL, pRealGate, pRealR, pReflectionL,
-                             pReflectionGate, pReflectionR);
+        pGate->SetModels(pRealL, pRealGate, pRealR, pReflectionL,
+                         pReflectionGate, pReflectionR);
         SetupReflection(pReflectionL);
         SetupReflection(pReflectionGate);
         SetupReflection(pReflectionR);

@@ -34,7 +34,7 @@ void RPTnsLytCamera::OnLoadResource() {
 }
 
 /**
- * @brief Hides the icon and starts its animation
+ * @brief Hides the icon and starts its up and down animation
  */
 void RPTnsLytCamera::OnReset() {
     mFlags = 0;
@@ -68,16 +68,25 @@ void RPTnsLytCamera::OnUpdate() {
     mpLayout->calc();
 }
 
+/**
+ * @brief Draws the icon while it is visible
+ */
 void RPTnsLytCamera::OnDraw() {
     if (mFlags & EFlag_Open) {
         mpLayout->draw();
     }
 }
 
+/**
+ * @brief Shows the icon from the next update on
+ */
 void RPTnsLytCamera::Show() {
     mFlags |= EFlag_Show;
 }
 
+/**
+ * @brief Hides the icon from the next update on
+ */
 void RPTnsLytCamera::Hide() {
     mFlags &= ~EFlag_Show;
 }

@@ -12,24 +12,30 @@
 #include <Pack/RPUtility/RPUtlMath.h>
 
 // NOTE: The names of the static variables are guesses.
+//
+// Pairs of values belong to RPBsbPitchParam::speed 0 and 1. The ball flies from
+// the pitcher to the home base, towards -X and -Z. A positive angle turns it to
+// the left of the pitcher.
 
-//! Speed of the slowest and the fastest pitch, per type
+//! Speed of a pitch per frame, per type
 static f32 sSpeeds[RPBsbPitchParam::EType_Max][2] = {
     {3.0f, 4.3428f}, {3.0f, 4.0f}, {2.8f, 4.0f}, {2.8f, 4.0f}};
-//! Horizontal angle in radians, per type and course
+//! Horizontal angle in radians, per type and course. A curveball or a
+//! screwball starts too far to one side, and the spin brings it back.
 static f32
     sAngles[RPBsbPitchParam::EType_Max][RPBsbPitchParam::ECourse_Max] = {
         {-0.028f, 0.0f, 0.028f},
         {-0.026f, 0.0f, 0.026f},
         {-0.095f, -0.07f, -0.045f},
         {0.04f, 0.065f, 0.09f}};
-//! Vertical direction of the slowest and the fastest pitch
+//! Y of the direction of a pitch, per type
 static f32 sDirY[RPBsbPitchParam::EType_Max][2] = {
     {0.01f, -0.04f}, {0.01f, 0.005f}, {0.055f, -0.02f}, {0.02f, -0.02f}};
-//! When the pitch changes, or -1 for never
+//! Time from the release to the change of the pitch (frames), or -1 for none
 static f32 sChangeTimes[RPBsbPitchParam::EType_Max][2] = {
     {-1.0f, -1.0f}, {40.0f, 27.0f}, {-1.0f, -1.0f}, {-1.0f, -1.0f}};
 
+// The same for the batting practice (RPBsbConfig::EGameType_Renzoku)
 static f32 sRenzokuSpeeds[RPBsbPitchParam::EType_Max][2] = {
     {3.0f, 4.4f}, {3.0f, 3.3f}, {2.8f, 4.0f}, {2.8f, 4.0f}};
 static f32
@@ -41,77 +47,104 @@ static f32
 static f32 sRenzokuDirY[RPBsbPitchParam::EType_Max][2] = {
     {0.01f, -0.04f}, {0.02f, 0.01f}, {0.02f, -0.01f}, {0.02f, -0.01f}};
 
-//! Timing errors of the CPU
-static f32 sAimMin = -0.7f;
-static f32 sAimMax = 1.0f;
-static f32 sAimScaleEarly = -0.7f;
-static f32 sAimScaleLate = 1.0f;
+// Height errors: how far the bat passes above (positive) or below the ball
+//! Range of the random error of a player
+static f32 sHeightErrorMin = -0.7f;
+static f32 sHeightErrorMax = 1.0f;
+//! Largest error of the CPU for a ball over the middle
+static f32 sCpuErrorBelow = -0.7f;
+static f32 sCpuErrorAbove = 1.0f;
+//! Added when a player swings at a splitter in a match
 static f32 sSplitterError = 2.2f;
-static f32 sAimRandom = 0.1f;
-static f32 sMissScale = 1.0f;
+//! Random part of the error of the CPU, before the scale
+static f32 sCpuErrorRandom = 0.1f;
+//! Timing error of the worst CPU, on top of 1 frame (frames)
+static f32 sMissTime = 1.0f;
+//! In the home run training the bat always passes below the ball
 static f32 sHomerunErrorMin = -0.6f;
 static f32 sHomerunErrorMax = -0.3f;
-//! Speed of the pitches of the training
-static f32 sGuideSpeed = 2.3f;
-static f32 sGuideSpeedStep = 0.1f;
-static f32 sGuideDrop = 0.001f;
-static f32 sGuideAngle = 0.008f;
-static f32 sTypeSpeed = 1.4f;
+//! Scale of the direction of a home run pitch at level 0, and more for each
+//! level. The direction is about 1.4 long, so the ball flies at 3.2 to 3.9 per
+//! frame.
+static f32 sHomerunSpeed = 2.3f;
+static f32 sHomerunSpeedStep = 0.1f;
+//! Y of the direction goes down by this for each level
+static f32 sHomerunDrop = 0.001f;
+//! Angle away from the batter (radians)
+static f32 sHomerunAngle = 0.008f;
+//! Highest RPBsbPitchParam::speed of the best CPU
+static f32 sCpuSpeedMax = 1.4f;
+//! Change of the spin per frame, for a spin of 1 and a curve of 1 percent
 static f32 sCurveScale = 0.005f;
-//! Random part of the direction
+//! Size of the random part of the direction
 static f32 sRandomX = 0.02f;
 static f32 sRandomY = 0.01f;
 static f32 sRandomZ = 0.02f;
-//! Number of pitches until the CPU gets tired
-static f32 sTiredSkill = 20.0f;
+//! Pitches until the CPU gets tired: added for skill 1, and for skill 0
+static f32 sTiredStartSkill = 20.0f;
 static f32 sTiredStart = 15.0f;
+//! Way of the ball from the pitcher to the bat
 static f32 sBallDistance = 140.0f;
+//! The CPU swings this long before the ball arrives (frames)
 static f32 sSwingTime = 10.0f;
+//! Random change of that time: up to this in both directions, minus 1 (frames)
 static f32 sSwingRandom = 1.5f;
-//! Distances of the ball from the bat that give a timing error
+//! A ball that passes this far to the side (Z minus X) is harder to hit. The
+//! height error grows from sOffsetMin to sOffsetMax.
 static f32 sOffsetMax = 7.0f;
 static f32 sOffsetMin = 4.5f;
-static f32 sPlayerErrorMin = 0.2f;
-static f32 sPlayerErrorMax = 0.8f;
-static f32 sCpuErrorMin = 0.6f;
-static f32 sCpuErrorMax = 1.5f;
+//! Height errors at these two distances
+static f32 sPlayerSideErrorMin = 0.2f;
+static f32 sPlayerSideErrorMax = 0.8f;
+static f32 sCpuSideErrorMin = 0.6f;
+static f32 sCpuSideErrorMax = 1.5f;
+//! Scale of the power when the CPU swings weakly
 static f32 sWeakSwing = 0.5f;
-//! Acceleration that starts the pitch
+//! Length of the acceleration that starts the pitch
 static f32 sPitchAcc = 2.5f;
+//! Time to measure the throw of the player (frames)
 static f32 sPitchTime = 15.0f;
+//! Measured power of a swing that counts as 0 and as 1
 static f32 sPowerMin = 0.4f;
 static f32 sPowerMax = 0.9f;
-//! Power of the swing for each speed
+//! Measured power of a throw that gives each higher speed
 static f32 sPitchPower1 = 0.7f;
 static f32 sPitchPower2 = 0.9f;
 static f32 sPitchPower3 = 1.1f;
 static f32 sPitchPower4 = 1.2f;
+//! Longest prediction of a pitch, in steps
 static int sPredictStepNum = 80;
+//! Length of a step (frames)
 static f32 sPredictStep = 1.0f;
+//! X and Z of the point behind the home base where the prediction ends
 static f32 sPredictEnd = -5.0f;
+//! Size of the random part of the direction in the batting practice
 static f32 sRenzokuRandomX = 0.01f;
 static f32 sRenzokuRandomY = 0.01f;
 static f32 sRenzokuRandomZ = 0.01f;
 
-//! Offset of the last swing, only for debugging
+//! Timing error of the last swing of the CPU (frames), never read
 static f32 sSwingOffset;
 
+// The vectors with the name "Unused" are not used
 static RPUtlVec3 sUnused0(-1.0f, -0.025f, -0.945f);
 static RPUtlVec3 sUnused1(-1.0f, 0.042f, -0.89f);
 static RPUtlVec3 sUnused2(2.0f, 0.0f, -2.0f);
 static RPUtlVec3 sUnused3(0.0f, 0.0f, 0.0f);
 static RPUtlVec3 sUnused4(0.0f, 0.0f, 0.0f);
 static RPUtlVec3 sUnused5(0.0f, 0.0f, 0.0f);
-//! Direction of an overhand throw
+//! Direction of an overhand throw, before it is aimed
 static RPUtlVec3 sDir(-1.0f, -0.025f, -0.947f);
 //! Direction of a side throw
 static RPUtlVec3 sSideDir(-1.0f, 0.042f, -0.887f);
 static RPUtlVec3 sUnused6(3.2f, 11.3f, 4.0f);
-static RPUtlVec3 sGuideSpin(2.7f, 0.0f, -2.7f);
+//! Spin of a home run pitch
+static RPUtlVec3 sHomerunSpin(2.7f, 0.0f, -2.7f);
 static RPUtlVec3 sUnused7(1.0f, -0.2f, 1.0f);
-//! Velocity change of a splitter
+//! Added to the velocity of a splitter when it changes, slows it down
 static RPUtlVec3 sSplitterVel[2] = {RPUtlVec3(1.0f, 0.0f, 1.0f),
                                     RPUtlVec3(1.0f, -0.2f, 1.0f)};
+//! Spin of a pitch, per type. Y bends it to the side, X and Z bend it up.
 static RPUtlVec3 sSpins[RPBsbPitchParam::EType_Max][2] = {
     {RPUtlVec3(1.0f, 0.0f, -1.0f), RPUtlVec3(2.0f, 0.0f, -2.0f)},
     {RPUtlVec3(0.1f, 0.0f, -0.1f), RPUtlVec3(0.1f, 0.0f, -0.1f)},
@@ -131,24 +164,42 @@ static inline f32 Lerp(const f32* pRange, f32 t) {
     return pRange[0] + t * (pRange[1] - pRange[0]);
 }
 
+/**
+ * @brief Gets a random number between -range / 2 and range / 2
+ */
 static inline f32 RandCentered(const f32& range) {
     return RPUtlMath::RandF(range) - 0.5f * range;
 }
 
+/**
+ * @brief Gets the skill of the CPU, from 0 to 1
+ */
 inline f32 RPBsbCpuCtrl::GetSkill() const {
     return Clamp(mpConfig->mSkill, 0.0f, 1.0f);
 }
 
+/**
+ * @brief Gets how well the CPU still bats, from 1 down to 0
+ * @details It drops with every swing: to 0 after 20 swings, or 60 for skill 1.
+ */
 inline f32 RPBsbCpuCtrl::GetConcentration() const {
     return Clamp(1.0f - mSwingNum / (20.0f + 40.0f * GetSkill()), 0.0f, 1.0f);
 }
 
+/**
+ * @brief Gets how tired the pitcher is, from 0 to 1
+ * @details It gets tired after 15 pitches, or 35 for skill 1. After twice as
+ * many it is 1.
+ */
 inline f32 RPBsbCpuCtrl::GetTiredness() const {
     f32 skill = GetSkill();
-    int start = static_cast<int>(skill * sTiredSkill + sTiredStart);
+    int start = static_cast<int>(skill * sTiredStartSkill + sTiredStart);
     return Clamp(static_cast<f32>(mPitchNum - start) / start, 0.0f, 1.0f);
 }
 
+/**
+ * @brief Gets how many runs the team is ahead, from 0 to 4
+ */
 inline int RPBsbCpuCtrl::GetLead() const {
     RPBsbScore* pScore = mpJudge->mpScore;
     int own = pScore->GetTotal(mTeam);
@@ -162,7 +213,7 @@ inline int RPBsbCpuCtrl::GetLead() const {
 }
 
 /**
- * @brief Turns a pitch direction and spin around for a left-handed pitcher
+ * @brief Mirrors a direction and a spin for a left-handed pitcher
  */
 static inline void MirrorPitch(RPUtlVec3* pDir, RPUtlVec3* pSpin) {
     pSpin->y *= -1.0f;
@@ -171,7 +222,15 @@ static inline void MirrorPitch(RPUtlVec3* pDir, RPUtlVec3* pSpin) {
     pDir->z = x;
 }
 
-static inline f32 CalcOffsetError(f32 offset, f32 aim, f32 min, f32 max) {
+/**
+ * @brief Gets the part of the height error for a ball that passes to the side
+ *
+ * @param offset Z minus X of the ball at the bat
+ * @param aim Other part of the error, only for the sign
+ * @param min Error at sOffsetMin. A ball nearer than this has no error.
+ * @param max Error at sOffsetMax and beyond
+ */
+static inline f32 CalcSideError(f32 offset, f32 aim, f32 min, f32 max) {
     f32 error = 0.0f;
     f32 distance = __fabsf(offset);
     if (distance > sOffsetMin) {
@@ -187,28 +246,39 @@ static inline f32 CalcOffsetError(f32 offset, f32 aim, f32 min, f32 max) {
 
 RPBsbCtrl::~RPBsbCtrl() {}
 
+/**
+ * @brief Clears the state and the last pitch for a new game
+ */
 void RPBsbCtrl::Reset() {
     mPitch.type = RPBsbPitchParam::EType_Fastball;
     mPitch.speed = 0.0f;
     mPitch.course = RPBsbPitchParam::ECourse_Center;
     mTimer = 0.0f;
-    mState = 0;
+    mState = EState_Idle;
     unk30 = 0;
     mIsPitch = 0;
-    mIsReleased = false;
+    mIsPitchStarted = false;
     mIsMistake = false;
 }
 
-void RPBsbCtrl::VF_0x20() {
+/**
+ * @brief Gets ready for the next pitch
+ * @details Both controllers get this call, also the one that bats.
+ */
+void RPBsbCtrl::PreparePitch() {
     mPitch.type = RPBsbPitchParam::EType_Fastball;
     mPitch.speed = 0.0f;
     mPitch.course = RPBsbPitchParam::ECourse_Center;
     mTimer = 0.0f;
-    mState = 1;
-    mIsReleased = false;
+    mState = EState_Ready;
+    mIsPitchStarted = false;
     mIsMistake = false;
 }
 
+/**
+ * @brief Sets the pitcher of this team, and the hand and the kind of its throw
+ * @details A player pitches overhand until a button changes it.
+ */
 void RPBsbCtrl::SetPitcher(RPBsbPitcher* pPitcher) {
     mpPitcher = pPitcher;
     mPitch.isLeftHanded = pPitcher->mIsLeftHanded;
@@ -227,9 +297,19 @@ void RPBsbCtrl::SetPitcher(RPBsbPitcher* pPitcher) {
 
 void RPBsbCtrl::SetRole(int isPitch) {
     mIsPitch = isPitch;
-    mState = 0;
+    mState = EState_Idle;
 }
 
+/**
+ * @brief Calculates the velocity and the spin of a pitch
+ * @details Everything is calculated for a right-handed pitcher and then
+ * mirrored for a left-handed one. A small random change makes each pitch
+ * different.
+ *
+ * @bug The extra curve of a curveball or a screwball has no effect. It goes
+ * into nextSpinAcc, which the ball only uses after changeTime. For these two
+ * types, changeTime is -1, which means never.
+ */
 RPBsbPitch RPBsbCtrl::CreatePitch(const RPBsbPitchParam& rParam) {
     f32 t = rParam.speed;
     int type = rParam.type;
@@ -238,6 +318,7 @@ RPBsbPitch RPBsbCtrl::CreatePitch(const RPBsbPitchParam& rParam) {
 
     f32 speed = Lerp(sSpeeds[type], t);
 
+    // The arm gives the basic direction
     RPUtlVec3 dir;
     dir = sDir;
     RPUtlVec3 side(0.0f, 0.0f, 0.0f);
@@ -248,6 +329,7 @@ RPBsbPitch RPBsbCtrl::CreatePitch(const RPBsbPitchParam& rParam) {
     dir += side;
     PSVECNormalize(dir, dir);
 
+    // The mirror below also swaps right and left, so swap them here
     if (isLeftHanded) {
         if (course == RPBsbPitchParam::ECourse_Right) {
             course = RPBsbPitchParam::ECourse_Left;
@@ -256,6 +338,7 @@ RPBsbPitch RPBsbCtrl::CreatePitch(const RPBsbPitchParam& rParam) {
         }
     }
 
+    // Aim at the course
     f32 angle = sAngles[type][course];
     nw4r::math::MTX34 mtx;
     RPUtlMath::Identity(&mtx);
@@ -281,6 +364,7 @@ RPBsbPitch RPBsbCtrl::CreatePitch(const RPBsbPitchParam& rParam) {
     pitch.spin = spin;
     pitch.changeTime = changeTime;
 
+    // What happens during the flight
     f32 curve = rParam.curve;
     RPUtlVec3 spinAcc(0.0f, 0.0f, 0.0f);
 
@@ -310,23 +394,30 @@ RPBsbPlayerCtrl::RPBsbPlayerCtrl(RPBsbRemote* pRemote)
 
 RPBsbPlayerCtrl::~RPBsbPlayerCtrl() {}
 
+/**
+ * @brief Lets the player pitch
+ * @details A fast motion of the remote starts the pitcher. For sPitchTime
+ * frames the motion is measured, then the ball gets its velocity. The pitcher
+ * lets go of it later (RPBsbPitcher::CalcPitch). There is nothing to do for the
+ * batting.
+ */
 void RPBsbPlayerCtrl::Calc(f32 step) {
     RPBsbBall* pBall = mpBall;
     RPBsbPitch pitch;
 
     if (mIsPitch == 1 && pBall != NULL) {
         switch (mState) {
-        case 0: {
+        case EState_Idle: {
             break;
         }
 
-        case 1: {
+        case EState_Ready: {
             SelectPitch();
 
             RPUtlVec3 acc;
             acc = mpRemote->GetAcc(0);
-            if (PSVECMag(acc) > sPitchAcc && VF_0x54()) {
-                mIsReleased = true;
+            if (PSVECMag(acc) > sPitchAcc && IsAccEnabled()) {
+                mIsPitchStarted = true;
                 pBall->Reset();
                 pBall->Show();
                 pBall->SetRandomRotation();
@@ -340,14 +431,14 @@ void RPBsbPlayerCtrl::Calc(f32 step) {
             break;
         }
 
-        case 2: {
+        case EState_Throw: {
             if (mTimer > sPitchTime) {
                 CalcPitchSpeed(&mPitch);
                 TryMistake(&mPitch);
                 pitch = CreatePitch(mPitch);
                 pBall->SetPitch(pitch);
                 mpBall = NULL;
-                mState = 0;
+                mState = EState_Idle;
             }
             mTimer += step;
             break;
@@ -363,16 +454,16 @@ void RPBsbPlayerCtrl::StartGuidePitch() {
     mPitch.speed = 0.0f;
     mPitch.course = RPBsbPitchParam::ECourse_Center;
     mTimer = 0.0f;
-    mState = 1;
-    mIsReleased = false;
+    mState = EState_Ready;
+    mIsPitchStarted = false;
     mIsMistake = false;
 }
 
-RPUtlVec3 RPBsbPlayerCtrl::VF_0x2C(int idx) {
-    return mpRemote->GetAcc(idx);
+RPUtlVec3 RPBsbPlayerCtrl::GetAcc(int age) {
+    return mpRemote->GetAcc(age);
 }
 
-RPUtlVec3 RPBsbPlayerCtrl::VF_0x30(f32 time) {
+RPUtlVec3 RPBsbPlayerCtrl::GetAccAt(f32 time) {
     int num = mpRemote->mReadLength;
     int idx = num - static_cast<int>(num * time) - 1;
     if (idx < 0) {
@@ -380,17 +471,22 @@ RPUtlVec3 RPBsbPlayerCtrl::VF_0x30(f32 time) {
     } else if (idx > num - 1) {
         idx = num - 1;
     }
-    return VF_0x2C(idx);
+    return GetAcc(idx);
 }
 
-f32 RPBsbPlayerCtrl::VF_0x34(f32 limit) {
+/**
+ * @brief Finds the first sample of this frame above the limit
+ * @details Goes from the oldest sample to the newest. The exact time lies
+ * between two samples.
+ */
+f32 RPBsbPlayerCtrl::GetSwingStart(f32 limit) {
     f32 last = 0.0f;
     f32 result = 99.9f;
     int num = mpRemote->mReadLength;
 
     for (int i = 0; i < num; i++) {
-        f32 z = VF_0x2C(num - 1 - i).z;
-        if (z > limit && VF_0x54()) {
+        f32 z = GetAcc(num - 1 - i).z;
+        if (z > limit && IsAccEnabled()) {
             if (i == 0) {
                 result = 0.0f;
             } else {
@@ -413,8 +509,8 @@ f32 RPBsbPlayerCtrl::VF_0x34(f32 limit) {
     return result;
 }
 
-void RPBsbPlayerCtrl::VF_0x28(const RPUtlVec3& rAcc) {
-    mpRemote->mpAccAnalyzer->StartUntilBack(rAcc);
+void RPBsbPlayerCtrl::StartSwing(const RPUtlVec3& rLimit) {
+    mpRemote->mpAccAnalyzer->StartUntilBack(rLimit);
 }
 
 f32 RPBsbPlayerCtrl::GetPower() {
@@ -422,16 +518,25 @@ f32 RPBsbPlayerCtrl::GetPower() {
     return Clamp((power - sPowerMin) / (sPowerMax - sPowerMin), 0.0f, 1.0f);
 }
 
-f32 RPBsbPlayerCtrl::VF_0x3C() {
+f32 RPBsbPlayerCtrl::GetAverageAccY() {
     return mpRemote->mpAccAnalyzer->GetAverageY();
 }
 
+/**
+ * @brief Reads the buttons that choose the next pitch
+ * @details The arrows choose the course, A and B the type, 1 and 2 the kind of
+ * throw. The type is the one of the buttons that are held when the throw
+ * starts.
+ *
+ * @return Chosen course, or -1 without a press of an arrow
+ */
 int RPBsbPlayerCtrl::SelectPitch() {
     RPBsbRemote* pRemote = mpRemote;
     int course = -1;
     u32 trigger = pRemote->GetTrigger();
     u32 hold = pRemote->GetHold();
-    BOOL isVs = mpConfig->mCpuTeam == 0;
+    // Two players share the view of the batter, so right and left are swapped
+    BOOL isTwoPlayers = mpConfig->mCpuTeam == 0;
     BOOL isChanged = FALSE;
 
     if (trigger & EGG::cCORE_BUTTON_UP) {
@@ -440,7 +545,7 @@ int RPBsbPlayerCtrl::SelectPitch() {
     }
     if (trigger & EGG::cCORE_BUTTON_RIGHT) {
         course = RPBsbPitchParam::ECourse_Right;
-        if (isVs) {
+        if (isTwoPlayers) {
             course = RPBsbPitchParam::ECourse_Left;
         }
         isChanged = TRUE;
@@ -451,7 +556,7 @@ int RPBsbPlayerCtrl::SelectPitch() {
     }
     if (trigger & EGG::cCORE_BUTTON_LEFT) {
         course = RPBsbPitchParam::ECourse_Left;
-        if (isVs) {
+        if (isTwoPlayers) {
             course = RPBsbPitchParam::ECourse_Right;
         }
         isChanged = TRUE;
@@ -490,6 +595,9 @@ int RPBsbPlayerCtrl::SelectPitch() {
     return course;
 }
 
+/**
+ * @brief Sets the speed of the pitch to one of five steps, from the motion
+ */
 void RPBsbPlayerCtrl::CalcPitchSpeed(RPBsbPitchParam* pParam) {
     f32 power = mpRemote->mpAccAnalyzer->GetPower();
 
@@ -509,10 +617,12 @@ void RPBsbPlayerCtrl::CalcPitchSpeed(RPBsbPitchParam* pParam) {
 }
 
 /**
- * @brief Gets a random timing error of the player. The values in the middle
- * are rarer.
+ * @brief Gets a random height error for the swing of a player
+ * @details It is between sHeightErrorMin and sHeightErrorMax. Each value in the
+ * middle (-0.1 to 0.3) is twice as likely as the others.
  */
-static inline f32 RandPlayerAim() {
+static inline f32 RandHeightError() {
+    // Four of the 17 steps get two of the 21 numbers
     int idx = RPUtlMath::RandI(21);
     if (idx >= 6 && idx < 14) {
         if (idx >= 10) {
@@ -521,18 +631,22 @@ static inline f32 RandPlayerAim() {
     } else if (idx >= 14) {
         idx -= 4;
     }
-    f32 aim = 0.1f * idx + sAimMin + RPUtlMath::RandF(0.1f);
-    return Clamp(aim, sAimMin, sAimMax);
+    f32 error = 0.1f * idx + sHeightErrorMin + RPUtlMath::RandF(0.1f);
+    return Clamp(error, sHeightErrorMin, sHeightErrorMax);
 }
 
-f32 RPBsbPlayerCtrl::VF_0x40(f32 offset) {
+/**
+ * @details The player has no influence on it, only on the time and the power of
+ * the swing. In a match, a splitter makes the bat pass far above the ball.
+ */
+f32 RPBsbPlayerCtrl::GetHeightError(f32 offset) {
     f32 result = 0.0f;
 
     switch (mpConfig->mGameType) {
     case RPBsbConfig::EGameType_Vs: {
-        f32 aim = RandPlayerAim();
-        result = aim + CalcOffsetError(offset, aim, sPlayerErrorMin,
-                                       sPlayerErrorMax);
+        f32 error = RandHeightError();
+        result = error + CalcSideError(offset, error, sPlayerSideErrorMin,
+                                       sPlayerSideErrorMax);
         if (mpRival->mpCtrl->mPitch.type == RPBsbPitchParam::EType_Splitter) {
             if (result < 0.0f) {
                 result *= -1.0f;
@@ -543,7 +657,7 @@ f32 RPBsbPlayerCtrl::VF_0x40(f32 offset) {
     }
 
     case RPBsbConfig::EGameType_Renzoku: {
-        result = RandPlayerAim();
+        result = RandHeightError();
         if (mpRival->mpCtrl->mPitch.type == RPBsbPitchParam::EType_Splitter) {
             if (result < 0.0f) {
                 result *= -1.0f;
@@ -567,18 +681,26 @@ f32 RPBsbPlayerCtrl::VF_0x40(f32 offset) {
     return result;
 }
 
-f32 RPBsbPlayerCtrl::VF_0x44(f32 a, f32 b) {
-    f32 x = a * b;
+f32 RPBsbPlayerCtrl::GetErrorChance(f32 speed, f32 dist) {
+    f32 x = speed * dist;
     if (x < 0.5f) {
         return 0.0f;
     }
     return 0.8f * (x - 0.5f) / 0.5f;
 }
 
-f32 RPBsbPlayerCtrl::VF_0x48() {
+f32 RPBsbPlayerCtrl::GetFielderSpeed() {
     return 1.0f;
 }
 
+/**
+ * @details One splitter out of five becomes a slow straight ball in the middle.
+ * Other pitches fail less often against another player (0.1) than against the
+ * CPU (0.2). Then a curveball or a screwball that is aimed at the side where it
+ * starts goes to the middle.
+ *
+ * @return Whether the pitch fails. It is also TRUE when nothing had to change.
+ */
 BOOL RPBsbPlayerCtrl::TryMistake(RPBsbPitchParam* pParam) {
     f32 random = RPUtlMath::RandF(1.0f);
 
@@ -601,6 +723,7 @@ BOOL RPBsbPlayerCtrl::TryMistake(RPBsbPitchParam* pParam) {
 
         if (random <= limit) {
             if (isLeftHanded) {
+                // A left-handed curveball starts on the left
                 if (pParam->type == RPBsbPitchParam::EType_Curveball &&
                     pParam->course == RPBsbPitchParam::ECourse_Left) {
                     pParam->course = RPBsbPitchParam::ECourse_Center;
@@ -630,7 +753,7 @@ void RPBsbPlayerCtrl::StartRumble(int time) {
     mpRemote->StartRumble(time);
 }
 
-bool RPBsbPlayerCtrl::VF_0x54() {
+bool RPBsbPlayerCtrl::IsAccEnabled() {
     return true;
 }
 
@@ -641,6 +764,9 @@ RPBsbCpuCtrl::RPBsbCpuCtrl()
 
 RPBsbCpuCtrl::~RPBsbCpuCtrl() {}
 
+/**
+ * @brief Bats or pitches, depending on the role
+ */
 void RPBsbCpuCtrl::Calc(f32 step) {
     if (mIsPitch == 0) {
         CalcBatting(step);
@@ -651,24 +777,30 @@ void RPBsbCpuCtrl::Calc(f32 step) {
 
 void RPBsbCpuCtrl::CalcPitch(f32 /* step */) {}
 
+/**
+ * @brief Forgets the pitches and swings of the last game
+ */
 void RPBsbCpuCtrl::Reset() {
     RPBsbCtrl::Reset();
     mPitchNum = 0;
     mSwingNum = 0;
-    mAim = 0.0f;
+    mHeightError = 0.0f;
 
     for (int i = 0; i < ECount_Max; i++) {
         mCounts[i] = 0;
     }
 }
 
-void RPBsbCpuCtrl::VF_0x20() {
+/**
+ * @brief Gets ready for the next pitch, without a swing
+ */
+void RPBsbCpuCtrl::PreparePitch() {
     mPitch.speed = 0.0f;
     mPitch.type = RPBsbPitchParam::EType_Fastball;
     mPitch.course = RPBsbPitchParam::ECourse_Center;
     mTimer = 0.0f;
-    mState = 1;
-    mIsReleased = false;
+    mState = EState_Ready;
+    mIsPitchStarted = false;
     mIsMistake = false;
     mSwingStart = 99.9f;
     unk80 = 0.0f;
@@ -677,34 +809,41 @@ void RPBsbCpuCtrl::VF_0x20() {
 void RPBsbCpuCtrl::StartGuidePitch() {
     mTimer = 0.0f;
     unk30 = 1;
-    mIsReleased = false;
+    mIsPitchStarted = false;
     mIsMistake = false;
 }
 
-RPUtlVec3 RPBsbCpuCtrl::VF_0x2C(int /* idx */) {
+RPUtlVec3 RPBsbCpuCtrl::GetAcc(int /* age */) {
     RPUtlVec3 acc;
     acc.x = acc.y = acc.z = 0.0f;
     return acc;
 }
 
-RPUtlVec3 RPBsbCpuCtrl::VF_0x30(f32 /* time */) {
+RPUtlVec3 RPBsbCpuCtrl::GetAccAt(f32 /* time */) {
     RPUtlVec3 acc;
     acc.x = acc.y = acc.z = 0.0f;
     return acc;
 }
 
-f32 RPBsbCpuCtrl::VF_0x34(f32 /* limit */) {
+f32 RPBsbCpuCtrl::GetSwingStart(f32 /* limit */) {
     return mSwingStart;
 }
 
-void RPBsbCpuCtrl::VF_0x28(const RPUtlVec3& /* rAcc */) {}
+void RPBsbCpuCtrl::StartSwing(const RPUtlVec3& /* rLimit */) {}
 
+/**
+ * @brief Gets the power of the swing
+ * @details From 0.8 to 1.2, by skill and concentration. When the team is ahead
+ * by two runs or more, some swings are half as strong.
+ */
 f32 RPBsbCpuCtrl::GetPower() {
     f32 skill = GetSkill();
     f32 concentration = GetConcentration();
     f32 power =
         Clamp(0.01f * (120.0f * (concentration * skill)), 0.8f, 1.2f);
 
+    // MATCH: This is GetLead. With a call of it, the order of the instructions
+    // changes.
     RPBsbScore* pScore = mpJudge->mpScore;
     int own = pScore->GetTotal(mTeam);
     int lead = own - pScore->GetTotal(mTeam ^ 1);
@@ -720,13 +859,18 @@ f32 RPBsbCpuCtrl::GetPower() {
     return power;
 }
 
-f32 RPBsbCpuCtrl::VF_0x3C() {
+f32 RPBsbCpuCtrl::GetAverageAccY() {
     return 0.0f;
 }
 
-f32 RPBsbCpuCtrl::VF_0x40(f32 offset) {
-    f32 result =
-        mAim + CalcOffsetError(offset, mAim, sCpuErrorMin, sCpuErrorMax);
+/**
+ * @details CalcHeightError has chosen the random part when the CPU decided to
+ * swing. The bat never passes below a splitter.
+ */
+f32 RPBsbCpuCtrl::GetHeightError(f32 offset) {
+    f32 result = mHeightError + CalcSideError(offset, mHeightError,
+                                              sCpuSideErrorMin,
+                                              sCpuSideErrorMax);
     if (mpRival->mpCtrl->mPitch.type == RPBsbPitchParam::EType_Splitter &&
         result < 0.0f) {
         result *= -1.0f;
@@ -734,11 +878,11 @@ f32 RPBsbCpuCtrl::VF_0x40(f32 offset) {
     return result;
 }
 
-f32 RPBsbCpuCtrl::VF_0x44(f32, f32) {
+f32 RPBsbCpuCtrl::GetErrorChance(f32 /* speed */, f32 /* dist */) {
     return 0.01f * (1.0f + 9.0f * (1.0f - GetSkill()));
 }
 
-f32 RPBsbCpuCtrl::VF_0x48() {
+f32 RPBsbCpuCtrl::GetFielderSpeed() {
     return 0.9f + 0.2f * GetSkill();
 }
 
@@ -750,6 +894,7 @@ void RPBsbCpuCtrl::StartRumble(int /* time */) {}
 
 /**
  * @brief Throws the ball
+ * @details Never called. The functions below repeat its code.
  */
 static inline void ThrowBall(RPBsbBall* pBall, RPBsbPitcher* pPitcher,
                              const RPBsbPitch& rPitch, bool isSideThrow) {
@@ -760,11 +905,17 @@ static inline void ThrowBall(RPBsbBall* pBall, RPBsbPitcher* pPitcher,
     pPitcher->StartPitch(isSideThrow);
 }
 
-void RPBsbCpuCtrl::SelectPitch(u8 isLeftHanded, int level) {
+/**
+ * @brief Throws a pitch of the home run training
+ *
+ * @param isLeftHanded Whether the batter is left-handed
+ * @param level From 0 to 5, higher is faster
+ */
+void RPBsbCpuCtrl::SelectPitchHomerun(u8 isLeftHanded, int level) {
     RPBsbPitch pitch;
     mPitch.isBatterLeftHanded = isLeftHanded;
     mPitch.speed = level;
-    pitch = CreateGuidePitch(mPitch);
+    pitch = CreateHomerunPitch(mPitch);
 
     RPBsbBall* pBall = mpBall;
     pBall->Show();
@@ -775,6 +926,13 @@ void RPBsbCpuCtrl::SelectPitch(u8 isLeftHanded, int level) {
     pPitcher->StartPitch(mPitch.isSideThrow);
 }
 
+/**
+ * @brief Chooses and throws a pitch of the batting practice
+ * @details It gets harder in three steps: slow straight balls in the middle,
+ * then every type but a splitter, then every type and higher speeds.
+ *
+ * @param progress Balls that the player has hit, from 0 to 1 (all)
+ */
 void RPBsbCpuCtrl::SelectPitchRenzoku(f32 progress) {
     RPBsbPitch pitch;
 
@@ -786,6 +944,7 @@ void RPBsbCpuCtrl::SelectPitchRenzoku(f32 progress) {
         mPitch.speed = RPUtlMath::RandF(0.2f);
         mPitch.type = RPUtlMath::RandI(RPBsbPitchParam::EType_Max);
         mPitch.course = RPUtlMath::RandI(RPBsbPitchParam::ECourse_Max);
+        // Too early for a splitter
         if (mPitch.type == RPBsbPitchParam::EType_Splitter) {
             mPitch.type = RPBsbPitchParam::EType_Fastball;
         }
@@ -806,6 +965,10 @@ void RPBsbCpuCtrl::SelectPitchRenzoku(f32 progress) {
     pPitcher->StartPitch(mPitch.isSideThrow);
 }
 
+/**
+ * @brief Throws a pitch of the swing control training
+ * @details All pitches are the same.
+ */
 void RPBsbCpuCtrl::SelectPitchUchiwake() {
     RPBsbPitch pitch;
     pitch = CreateUchiwakePitch(mPitch);
@@ -819,14 +982,28 @@ void RPBsbCpuCtrl::SelectPitchUchiwake() {
     pPitcher->StartPitch(mPitch.isSideThrow);
 }
 
-bool RPBsbCpuCtrl::VF_0x54() {
+bool RPBsbCpuCtrl::IsAccEnabled() {
     return true;
 }
 
 /**
+ * @brief Rows of the table in GetPitchValue
+ */
+enum EPitchValue {
+    // Largest RPBsbPitchParam::curve
+    EPitchValue_CurveballCurve,
+    EPitchValue_ScrewballCurve,
+    EPitchValue_SplitterCurve,
+
+    EPitchValue_SplitterSpeed, //!< Extra speed in percent, 0 for every skill
+    EPitchValue_TypeChance,    //!< In percent, one row per type
+};
+
+/**
  * @brief Gets a value of the CPU's pitching that depends on its skill
  *
- * @param row 0-3: curve of a pitch type in percent, 4-7: chance of a type
+ * @param row Row of the table, see EPitchValue
+ * @param skill From 0 to 1. The values lie between two columns.
  */
 static inline f32 GetPitchValue(int row, f32 skill) {
     const f32 table[8][5] = {{0.0f, 0.0f, 10.0f, 20.0f, 50.0f},
@@ -850,16 +1027,21 @@ static inline f32 GetPitchValue(int row, f32 skill) {
     return table[row][idx] + t * (table[row][next] - table[row][idx]);
 }
 
+/**
+ * @brief Chooses the extra curve of a breaking ball
+ * @details Only the one of a splitter has an effect, see the bug in
+ * CreatePitch.
+ */
 void RPBsbCpuCtrl::ChooseCurve(RPBsbPitchParam* pParam) {
     f32 skill = GetSkill();
 
     int row;
     if (pParam->type == RPBsbPitchParam::EType_Curveball) {
-        row = 0;
+        row = EPitchValue_CurveballCurve;
     } else if (pParam->type == RPBsbPitchParam::EType_Screwball) {
-        row = 1;
+        row = EPitchValue_ScrewballCurve;
     } else if (pParam->type == RPBsbPitchParam::EType_Splitter) {
-        row = 2;
+        row = EPitchValue_SplitterCurve;
     } else {
         pParam->curve = 0.0f;
         return;
@@ -868,12 +1050,17 @@ void RPBsbCpuCtrl::ChooseCurve(RPBsbPitchParam* pParam) {
     pParam->curve = RPUtlMath::RandF(GetPitchValue(row, skill));
 }
 
+/**
+ * @brief Chooses the type of the pitch
+ * @details A bad CPU throws nearly only fastballs. A good one throws all types
+ * equally often.
+ */
 void RPBsbCpuCtrl::ChooseType(RPBsbPitchParam* pParam) {
     f32 skill = GetSkill();
 
     f32 chances[RPBsbPitchParam::EType_Max];
     for (int i = 0; i < RPBsbPitchParam::EType_Max; i++) {
-        chances[i] = GetPitchValue(4 + i, skill);
+        chances[i] = GetPitchValue(EPitchValue_TypeChance + i, skill);
     }
 
     f32 random = RPUtlMath::RandF(100.0f);
@@ -891,6 +1078,11 @@ void RPBsbCpuCtrl::ChooseType(RPBsbPitchParam* pParam) {
     pParam->type = type;
 }
 
+/**
+ * @brief Chooses the course of the pitch
+ * @details The chance of the middle is 0.5 for a good CPU and 0.9 for a bad
+ * one. With two balls it is 0.5, and with three balls 0.75 to avoid a walk.
+ */
 void RPBsbCpuCtrl::ChooseCourse(RPBsbPitchParam* pParam) {
     RPBsbScore* pScore = mpJudge->mpScore;
     f32 skill = GetSkill();
@@ -913,6 +1105,12 @@ void RPBsbCpuCtrl::ChooseCourse(RPBsbPitchParam* pParam) {
     }
 }
 
+/**
+ * @details A tired pitcher throws an easy ball: slow, straight and in the
+ * middle. The chance goes up to 0.9.
+ *
+ * @return Whether the pitch is such a ball
+ */
 BOOL RPBsbCpuCtrl::TryMistake(RPBsbPitchParam* pParam) {
     f32 chance = GetTiredness();
     chance *= 0.9f;
@@ -926,6 +1124,15 @@ BOOL RPBsbCpuCtrl::TryMistake(RPBsbPitchParam* pParam) {
     return FALSE;
 }
 
+/**
+ * @brief Decides whether to let the pitch pass
+ * @details The better the CPU and the higher its concentration, the more often
+ * it swings at strikes and lets balls pass. It lets a splitter pass more often
+ * when the player has thrown to the middle a lot.
+ *
+ * @param isStrike Whether the pitch will be a strike
+ * @param rParam Pitch of the other team
+ */
 BOOL RPBsbCpuCtrl::IsTake(BOOL isStrike, const RPBsbPitchParam& rParam) {
     BOOL isSplitter = rParam.type == RPBsbPitchParam::EType_Splitter;
     f32 concentration = GetConcentration();
@@ -936,6 +1143,7 @@ BOOL RPBsbCpuCtrl::IsTake(BOOL isStrike, const RPBsbPitchParam& rParam) {
         int center = mCounts[ECount_CourseCenter];
         int num = mCounts[ECount_CourseRight] +
                   (mCounts[ECount_CourseLeft] + center);
+        // Part of the pitches that went to the middle
         f32 ratio = 1.0f;
         if (num != 0) {
             ratio = static_cast<f32>(center) / num;
@@ -957,6 +1165,11 @@ BOOL RPBsbCpuCtrl::IsTake(BOOL isStrike, const RPBsbPitchParam& rParam) {
     return isTake;
 }
 
+/**
+ * @brief Tests whether the pitch will be a strike
+ * @details Moves mpPredictBall ahead. The caller has made it a copy of the
+ * ball.
+ */
 BOOL RPBsbCpuCtrl::PredictStrike() {
     RPBsbBallPhysics* pPhysics;
     RPBsbBall* pBall = mpPredictBall;
@@ -979,35 +1192,47 @@ BOOL RPBsbCpuCtrl::PredictStrike() {
     return FALSE;
 }
 
-void RPBsbCpuCtrl::CalcAim(BOOL isMiss) {
+/**
+ * @brief Chooses the random part of the height error for the next swing
+ * @details It is larger when the team is ahead by two runs or more.
+ *
+ * @param isMiss Whether it is a bad swing. Then the skill and the concentration
+ * count too.
+ */
+void RPBsbCpuCtrl::CalcHeightError(BOOL isMiss) {
     f32 skill = GetSkill();
     f32 concentration = GetConcentration();
 
     int lead = GetLead();
     const f32 errors[] = {0.0f, 0.0f, 0.1f, 0.25f, 0.5f};
-    f32 aim = errors[lead];
-    aim += RPUtlMath::RandF(sAimRandom);
-    aim = Clamp(aim, 0.0f, 1.0f);
+    f32 ratio = errors[lead];
+    ratio += RPUtlMath::RandF(sCpuErrorRandom);
+    ratio = Clamp(ratio, 0.0f, 1.0f);
 
     if (isMiss) {
-        aim += 1.0f - skill * concentration;
-        aim = Clamp(aim, 0.0f, 1.0f);
+        ratio += 1.0f - skill * concentration;
+        ratio = Clamp(ratio, 0.0f, 1.0f);
     }
 
     f32 result;
     if (RPUtlMath::RandI(2) == 0) {
-        result = sAimScaleLate * aim;
+        result = sCpuErrorAbove * ratio;
     } else {
-        result = sAimScaleEarly * aim;
+        result = sCpuErrorBelow * ratio;
     }
 
-    if (IsOutsidePitch()) {
+    if (IsInsideBreakingPitch()) {
         result *= 0.5f;
     }
-    mAim = result;
+    mHeightError = result;
 }
 
-BOOL RPBsbCpuCtrl::IsOutsidePitch() {
+/**
+ * @brief Tests for a breaking ball on the side of the batter
+ * @details It starts towards the batter and curves back to the near side of the
+ * home plate. The CPU hits these better: its errors are only half as large.
+ */
+BOOL RPBsbCpuCtrl::IsInsideBreakingPitch() {
     RPBsbPitcher* pRival = mpRival;
     u8 isBatterLeft = mpBatter->mIsLeftHanded;
     u8 isPitcherLeft = pRival->mIsLeftHanded;
@@ -1043,18 +1268,21 @@ BOOL RPBsbCpuCtrl::IsOutsidePitch() {
 }
 
 /**
- * @brief Gets the counter of a pitch speed
+ * @brief Gets the counter of a pitch speed, see RPBsbCpuCtrl::ECount
  */
 static inline int GetSpeedCount(f32 speed) {
     if (speed < 0.3f) {
-        return 3;
+        return RPBsbCpuCtrl::ECount_SpeedSlow;
     } else if (speed < 0.7f) {
-        return 4;
+        return RPBsbCpuCtrl::ECount_SpeedNormal;
     } else {
-        return 5;
+        return RPBsbCpuCtrl::ECount_SpeedFast;
     }
 }
 
+/**
+ * @brief Remembers the course, the speed and the type of a pitch
+ */
 void RPBsbCpuCtrl::CountPitch(const RPBsbPitchParam& rParam) {
     switch (rParam.course) {
     case RPBsbPitchParam::ECourse_Left: {
@@ -1098,10 +1326,13 @@ void RPBsbCpuCtrl::CountPitch(const RPBsbPitchParam& rParam) {
     }
 }
 
+/**
+ * @brief Guesses the next pitch from the pitches so far
+ */
 RPBsbPitchParam RPBsbCpuCtrl::PredictPitch() {
     RPBsbPitchParam param;
 
-    switch (ChooseCount(ECount_CourseLeft, 3)) {
+    switch (ChooseCount(ECount_CourseLeft, RPBsbPitchParam::ECourse_Max)) {
     case ECount_CourseLeft: {
         param.course = RPBsbPitchParam::ECourse_Left;
         break;
@@ -1135,7 +1366,7 @@ RPBsbPitchParam RPBsbCpuCtrl::PredictPitch() {
     }
     }
 
-    switch (ChooseCount(ECount_Fastball, 4)) {
+    switch (ChooseCount(ECount_Fastball, RPBsbPitchParam::EType_Max)) {
     case ECount_Fastball: {
         param.type = RPBsbPitchParam::EType_Fastball;
         break;
@@ -1160,6 +1391,20 @@ RPBsbPitchParam RPBsbCpuCtrl::PredictPitch() {
     return param;
 }
 
+/**
+ * @brief Chooses one of several counters at random
+ * @details The chance of a counter should be its part of the sum. Without any
+ * pitch, all have the same chance.
+ *
+ * @bug The chances come from the first counters of mCounts, not from the ones
+ * after first. Only the guess of the course is right. The speed and the type
+ * are guessed by how often the player used each course, and a screwball is
+ * nearly never guessed.
+ *
+ * @param first First counter to choose from
+ * @param num Number of counters
+ * @return Counter (ECount)
+ */
 int RPBsbCpuCtrl::ChooseCount(int first, int num) {
     int sum = 0;
     for (int i = first; i < first + num; i++) {
@@ -1172,7 +1417,6 @@ int RPBsbCpuCtrl::ChooseCount(int first, int num) {
             chances[i] = 1.0f / num;
         }
     } else {
-        // The original reads the counters from the start, not from first
         for (int i = 0; i < num; i++) {
             chances[i] = static_cast<f32>(mCounts[i]) / sum;
         }
@@ -1190,17 +1434,23 @@ int RPBsbCpuCtrl::ChooseCount(int first, int num) {
     return first;
 }
 
+/**
+ * @brief Decides whether and when to swing
+ * @details When the ball leaves the pitcher's hand, the CPU decides on the
+ * whole swing. Then it waits until the ball is near. The batter gets the
+ * time by GetSwingStart.
+ */
 void RPBsbCpuCtrl::CalcBatting(f32 step) {
     RPBsbPitcher* pRival = mpRival;
     RPBsbBall* pBall = mpBall;
 
     switch (mState) {
-    case 0: {
+    case EState_Idle: {
         mSwingStart = 99.9f;
         break;
     }
 
-    case 1: {
+    case EState_Ready: {
         mSwingStart = 99.9f;
         if (!pRival->mIsReleased) {
             break;
@@ -1210,53 +1460,58 @@ void RPBsbCpuCtrl::CalcBatting(f32 step) {
         mpPredictBall->Copy(*pBall);
 
         if (IsTake(PredictStrike(), rParam)) {
-            mState = 0;
+            mState = EState_Idle;
         } else {
+            // Time until the swing, with a random change of -2.5 to 0.5 frames
             f32 speed = PSVECMag(pBall->mpPhysics->GetVel());
             mTimer = sBallDistance / speed - sSwingTime;
             f32 random =
                 RPUtlMath::RandF(2.0f * sSwingRandom) - sSwingRandom - 1.0f;
             mTimer += random;
 
+            // How much of the pitch did the CPU guess?
             RPBsbPitchParam predicted;
             predicted = PredictPitch();
 
-            int hits = 0;
+            int rightNum = 0;
             if (rParam.course == predicted.course) {
-                hits = 1;
+                rightNum = 1;
             }
             if (rParam.type == predicted.type) {
-                hits++;
+                rightNum++;
             }
             if (GetSpeedCount(rParam.speed) == GetSpeedCount(predicted.speed)) {
-                hits++;
+                rightNum++;
             }
 
+            // Chance of a good swing in percent
             f32 skill = GetSkill();
             f32 concentration = GetConcentration();
-            f32 ratio = hits / 3.0f;
+            f32 ratio = rightNum / 3.0f;
             f32 chance = (0.5f + 0.5f * ratio) *
                          (40.0f + 60.0f * (concentration * skill));
             chance = Clamp(chance, 0.0f, 100.0f);
 
             if (!(RPUtlMath::RandF(100.0f) <= chance)) {
+                // Bad swing: 1 to 2 frames too early or too late
                 f32 skill = GetSkill();
                 f32 concentration = GetConcentration();
                 f32 offset =
-                    1.0f + sMissScale * (1.0f - concentration * skill);
+                    1.0f + sMissTime * (1.0f - concentration * skill);
+                // MATCH: Without the first branch, the code changes
                 if (RPUtlMath::RandF(1.0f) < 0.5f) {
                     offset = offset;
                 } else {
                     offset = -1.0f * offset;
                 }
-                if (IsOutsidePitch()) {
+                if (IsInsideBreakingPitch()) {
                     offset *= 0.5f;
                 }
                 mTimer += offset;
                 sSwingOffset = offset;
-                CalcAim(TRUE);
+                CalcHeightError(TRUE);
             } else {
-                CalcAim(FALSE);
+                CalcHeightError(FALSE);
                 sSwingOffset = 0.0f;
             }
             mState++;
@@ -1266,15 +1521,16 @@ void RPBsbCpuCtrl::CalcBatting(f32 step) {
         break;
     }
 
-    case 2: {
+    case EState_Decided: {
         mState++;
         break;
     }
 
-    case 3: {
+    case EState_SwingWait: {
         mSwingStart = 99.9f;
         mTimer -= step;
         if (mTimer < 0.0f) {
+            // The time below 0 is used as the time within the frame
             mSwingStart = Clamp(-1.0f * mTimer, 0.0f, 0.9f);
             mSwingNum++;
             mState++;
@@ -1282,8 +1538,8 @@ void RPBsbCpuCtrl::CalcBatting(f32 step) {
         break;
     }
 
-    case 4: {
-        mState = 0;
+    case EState_SwingEnd: {
+        mState = EState_Idle;
         break;
     }
     }
@@ -1291,12 +1547,13 @@ void RPBsbCpuCtrl::CalcBatting(f32 step) {
 
 /**
  * @brief Gets the factor for the speed of a pitch type
+ * @details It is always 1, because the row of the splitter is 0.
  */
 static inline f32 GetTypeSpeed(int type, f32 skill) {
     f32 scale = 1.0f;
     switch (type) {
     case RPBsbPitchParam::EType_Splitter: {
-        scale = 1.0f + 0.01f * GetPitchValue(3, skill);
+        scale = 1.0f + 0.01f * GetPitchValue(EPitchValue_SplitterSpeed, skill);
         break;
     }
 
@@ -1307,15 +1564,23 @@ static inline f32 GetTypeSpeed(int type, f32 skill) {
     return scale;
 }
 
+/**
+ * @brief Chooses the speed, from 0 to a limit that grows with the skill
+ */
 inline void RPBsbCpuCtrl::ChooseSpeed(RPBsbPitchParam* pParam) {
     f32 skill = GetSkill();
-    f32 max = skill * sTypeSpeed;
+    f32 max = skill * sCpuSpeedMax;
     f32 min = 0.0f;
     f32 speed = min + RPUtlMath::RandF(max - min);
     speed *= GetTypeSpeed(pParam->type, skill);
     pParam->speed = speed;
 }
 
+/**
+ * @brief Chooses a pitch and throws it
+ * @details It does not wait: the pitcher starts in the first frame that has a
+ * ball.
+ */
 void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
     RPBsbBall* pBall = mpBall;
     RPBsbPitch pitch;
@@ -1325,7 +1590,7 @@ void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
     }
 
     switch (mState) {
-    case 1: {
+    case EState_Ready: {
         if (!TryMistake(&mPitch)) {
             ChooseType(&mPitch);
             ChooseSpeed(&mPitch);
@@ -1334,7 +1599,7 @@ void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
         }
 
         pitch = CreatePitch(mPitch);
-        mIsReleased = true;
+        mIsPitchStarted = true;
         pBall->Reset();
         pBall->Show();
         pBall->SetRandomRotation();
@@ -1345,19 +1610,24 @@ void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
         mpBall = NULL;
         mTimer = 0.0f;
         mPitchNum++;
-        mState = 0;
+        mState = EState_Idle;
         break;
     }
 
-    case 0:
+    case EState_Idle:
     default: {
         break;
     }
     }
 }
 
-RPBsbPitch RPBsbCpuCtrl::CreateGuidePitch(const RPBsbPitchParam& rParam) {
-    f32 speed = sGuideSpeed + sGuideSpeedStep * rParam.speed;
+/**
+ * @brief Calculates a pitch of the home run training
+ * @details It goes a little away from the batter. The type, the course and the
+ * curve have no effect.
+ */
+RPBsbPitch RPBsbCpuCtrl::CreateHomerunPitch(const RPBsbPitchParam& rParam) {
+    f32 speed = sHomerunSpeed + sHomerunSpeedStep * rParam.speed;
     u8 isBatterLeftHanded = rParam.isBatterLeftHanded;
     u8 isLeftHanded = rParam.isLeftHanded;
     bool isSideThrow = rParam.isSideThrow;
@@ -1366,10 +1636,10 @@ RPBsbPitch RPBsbCpuCtrl::CreateGuidePitch(const RPBsbPitchParam& rParam) {
     dir.x = (isSideThrow ? sSideDir : sDir).x;
     dir.y = (isSideThrow ? sSideDir : sDir).y;
     dir.z = (isSideThrow ? sSideDir : sDir).z;
-    dir.y -= sGuideDrop * rParam.speed;
+    dir.y -= sHomerunDrop * rParam.speed;
 
     RPUtlVec3 spin;
-    spin = sGuideSpin;
+    spin = sHomerunSpin;
     if (isLeftHanded) {
         MirrorPitch(&dir, &spin);
     }
@@ -1377,9 +1647,9 @@ RPBsbPitch RPBsbCpuCtrl::CreateGuidePitch(const RPBsbPitchParam& rParam) {
     nw4r::math::MTX34 mtx;
     RPUtlMath::Identity(&mtx);
     if (isBatterLeftHanded) {
-        RPUtlMath::RotXYZRad(&mtx, 0.0f, -sGuideAngle, 0.0f);
+        RPUtlMath::RotXYZRad(&mtx, 0.0f, -sHomerunAngle, 0.0f);
     } else {
-        RPUtlMath::RotXYZRad(&mtx, 0.0f, sGuideAngle, 0.0f);
+        RPUtlMath::RotXYZRad(&mtx, 0.0f, sHomerunAngle, 0.0f);
     }
     dir = RPUtlMath::MultVec(mtx, dir);
 
@@ -1406,6 +1676,11 @@ RPUtlVec3 RPBsbCtrlStripped(int idx) {
     return vectors[idx];
 }
 
+/**
+ * @brief Calculates a pitch of the batting practice
+ * @details Like CreatePitch with its own tables. A splitter does not change on
+ * the way.
+ */
 RPBsbPitch RPBsbCpuCtrl::CreateRenzokuPitch(const RPBsbPitchParam& rParam) {
     f32 t = rParam.speed;
     int type = rParam.type;
@@ -1431,6 +1706,7 @@ RPBsbPitch RPBsbCpuCtrl::CreateRenzokuPitch(const RPBsbPitchParam& rParam) {
     dir += side;
     PSVECNormalize(dir, dir);
 
+    // The mirror below also swaps right and left, so swap them here
     if (isLeftHanded) {
         if (course == RPBsbPitchParam::ECourse_Right) {
             course = RPBsbPitchParam::ECourse_Left;
@@ -1463,6 +1739,10 @@ RPBsbPitch RPBsbCpuCtrl::CreateRenzokuPitch(const RPBsbPitchParam& rParam) {
     return pitch;
 }
 
+/**
+ * @brief Calculates a pitch of the swing control training
+ * @details A straight ball to the middle, without a random part.
+ */
 RPBsbPitch RPBsbCpuCtrl::CreateUchiwakePitch(const RPBsbPitchParam& rParam) {
     f32 speed = 3.28f;
     u8 isLeftHanded = rParam.isLeftHanded;
