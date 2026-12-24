@@ -27,8 +27,8 @@ extern "C" void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
                             void* p254, f32 param294, void* p25C);
 extern "C" void fn_8032A0BC(PinPhysicsBody* pBody, f32 step);
 extern "C" void fn_80328C00(PhysicsBody* pBody);
-extern "C" void fn_80340C48(RPBowChallengeDataManager* pMgr);
-extern "C" void fn_80340FEC(RPBowChallengeDataManager* pMgr);
+extern "C" void RPBowChallengeDataManagerRestoreObstacles(RPBowChallengeDataManager* pMgr);
+extern "C" void RPBowChallengeDataManagerSaveObstacles(RPBowChallengeDataManager* pMgr);
 
 static inline void SetupPreviewPin(PinPhysicsBody* pBody, BowlingPhysicsData* pData) {
     nw4r::math::VEC3 zero(0.0f, 0.0f, 0.0f);
@@ -66,14 +66,14 @@ extern "C" void fn_80342D60(RPBowLaneChallenge* pLane, RPBowPinsetter* pPinSette
  * @brief Saves the obstacles with a replay frame
  */
 void RPBowLaneChallenge::VF_0x44() {
-    fn_80340FEC(mpObstacleMgr);
+    RPBowChallengeDataManagerSaveObstacles(mpObstacleMgr);
 }
 
 /**
  * @brief Restores the obstacles of a replay frame
  */
 void RPBowLaneChallenge::VF_0x48() {
-    fn_80340C48(mpObstacleMgr);
+    RPBowChallengeDataManagerRestoreObstacles(mpObstacleMgr);
 }
 
 /**
