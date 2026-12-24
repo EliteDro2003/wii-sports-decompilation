@@ -557,7 +557,7 @@ void RPTnsWall::SubCalc() {
 
                     edge = 11;
                     do {
-                        const RPUtlBoxShape::Edge& rEdge = lbl_80383990[edge];
+                        const RPUtlBoxShape::Edge& rEdge = BOX_EDGES[edge];
                         const nw4r::math::VEC3& rCorner =
                             box.corners[rEdge.corner];
                         const nw4r::math::VEC3& rNormal =

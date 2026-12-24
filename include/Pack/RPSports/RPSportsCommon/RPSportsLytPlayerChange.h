@@ -11,12 +11,32 @@
 // other names are guesses.
 
 /**
- * @brief "playerIntroduction_01" layout: announces whose turn it is
- * (RPSportsLytPlayerChange.cpp)
+ * @brief Announces whose turn it is in Golf and Bowling
+ * (playerIntroduction_01.brlyt)
+ * @details RPGolLayoutManager and RPBowLayoutManager own one each. The bar has
+ * the name and the color of the player, "Pro" when they are one, and the lights
+ * of their remote.
+ *
+ * It opens when the manager asks for it (SetOpen), and closes when the player
+ * presses the A button. A player who has not yet pressed the A and B buttons
+ * together must do that first (RPSportsLytABPress). For a single player in Golf
+ * there is no A button, and the layout closes after a moment.
  */
 class RPSportsLytPlayerChange : public RPSportsLayoutBase {
 public:
+    //! Number of lights on the remote
     static const int LED_MAX = 4;
+
+private:
+    /**
+     * @brief Layout state
+     */
+    enum EState {
+        EState_Closed, //!< Not in use
+        EState_In,     //!< Playing the in animation
+        EState_Wait,   //!< Waiting for the player
+        EState_Out,    //!< Playing the out animation
+    };
 
 public:
     virtual void Init(RPSysLytResAccessor* pAccessor,
@@ -30,23 +50,23 @@ public:
      * @brief Tests whether the layout is closed or about to close
      */
     bool IsClosing() const {
-        return mState == 3 || mState == 0;
+        return mState == EState_Out || mState == EState_Closed;
     }
 
 private:
     RPSysLayout* mpLayout;                 // at 0xC
     RPSysLytAnmObj* mpAnmIn;               // at 0x10
     RPSysLytAnmObj* mpAnmOut;              // at 0x14
-    s32 mState;                            // at 0x18
+    s32 mState;                            // at 0x18, see EState
     nw4r::lyt::Pane* mpLedPanes[LED_MAX];  // at 0x1C
-    nw4r::lyt::Pane* mpStrapPane;          // at 0x2C
-    RPSysLytAnmObj* mpLedAnms[LED_MAX][2]; // at 0x30
-    s32 mLedStates[LED_MAX];               // at 0x50
+    nw4r::lyt::Pane* mpStrapPane;          // at 0x2C, for a shared remote
+    RPSysLytAnmObj* mpLedAnms[LED_MAX][2]; // at 0x30, by light: off, on
+    s32 mLedStates[LED_MAX];               // at 0x50, 1 is on, -1 not set yet
     RPSysLytTextBox* mpNameText;           // at 0x60
     RPSysMessage* mpMessage;               // at 0x64
-    RPSysLytPicture* mpBasePicture;        // at 0x68
-    bool mIsAuto;                          // at 0x6C
-    s32 mWaitTimer;                        // at 0x70
+    RPSysLytPicture* mpBasePicture;        // at 0x68, has the player color
+    bool mIsAuto;                          // at 0x6C, closes without a button
+    s32 mWaitTimer;                        // at 0x70, frames in EState_Wait
     bool mIsSePlayed;                      // at 0x74
 };
 
