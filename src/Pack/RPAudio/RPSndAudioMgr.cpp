@@ -162,8 +162,9 @@ RPSndAudioMgr::openArchiveRP(const char* pPath, nw4r::snd::SoundHeap* pHeap,
         return &getPlayer();
     }
 
-    // The length is not checked. attachArchive, the only caller, uses buffers
-    // of the same size.
+    // @bug The length is not checked. A longer path would run into the handles
+    // after mArchivePath. The game does not reach this: attachArchive, the only
+    // caller, uses buffers of the same size, and its paths are much shorter.
 #if defined(BUG_FIX)
     std::strncpy(mArchivePath, pPath, ARRAY_SIZE(mArchivePath));
 #else
@@ -1160,9 +1161,14 @@ bool RPSndAudioMgr::startFanfare(const char* pName) {
         } else if (pack == RPSysSceneCreator::EPackID_SportsPack) {
             u32 param = getUserParam(getSoundArchive(), mHandleFanfare.GetId());
 
-            // The volume in the user parameter is not used: the stream fades
-            // out for the fanfare. It is unknown whether that is intended.
-#if !defined(BUG_FIX)
+            // @bug The user parameter is read, but then replaced by zero. The
+            // stream goes silent for the fanfare, like the background sound
+            // of Bowling at a strike. Bits 8-14 seem to be the volume that was
+            // meant for it (guess): 40 of 127 for the fanfares of Bowling, 80
+            // for the hits in Baseball. The change can also be on purpose.
+#if defined(BUG_FIX)
+            param = param >> 8 & 0x7F;
+#else
             param = 0;
 #endif
 

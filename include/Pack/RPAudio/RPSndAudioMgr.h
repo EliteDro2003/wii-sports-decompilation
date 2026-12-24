@@ -526,7 +526,7 @@ private:
      * @brief Kind of scene that the audio system is configured for
      */
     enum EState {
-        EState_Exited,   //!< Not configured for a scene yet
+        EState_Exited,   //!< Not configured for a scene
         EState_Title,    //!< Configured for a scene with the common archive
         EState_MiniGame, //!< Configured for a sport
         EState_NoBgm,    //!< Configured for a scene without BGM

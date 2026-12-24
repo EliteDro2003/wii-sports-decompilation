@@ -202,9 +202,14 @@ public:
      * @brief Finds the handle whose sound has the lowest priority, for a new
      * sound. All handles must be in use.
      *
+     * A higher number is more important.
+     *
      * @bug The last comparison is the wrong way around. A sound does not start
      * when it is as important as the least important one that plays, or more.
-     * One that is less important than all of them replaces that sound.
+     * One that is less important than all of them replaces that sound. The
+     * player does not hear this: the objects that could fill all their handles
+     * play only sounds of the same priority (64). There a new sound does not
+     * start, whichever way the comparison goes.
      *
      * @param id Sound that needs a handle
      * @return Handle, or NULL if the new sound is as important as the one that
