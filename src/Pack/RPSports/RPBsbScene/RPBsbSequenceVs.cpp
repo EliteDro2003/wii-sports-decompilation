@@ -203,7 +203,7 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
     mpJudgeSequence->Configure(this);
 
     if (IsNoCpu()) {
-        RPBsbDrawManager::GetInstance()->SetSplitView();
+        RPBsbDrawManager::GetInstance()->SetupSubView();
         pField->SetBoardType(0);
     } else {
         pField->SetBoardType(1);
@@ -694,7 +694,7 @@ void RPBsbSequenceVs::EnterVsIntro() {
     mpCameras[1]->SetMode(1);
     mpCameras[1]->mIsNoCpu = isNoCpu;
 
-    RPBsbDrawManager::GetInstance()->SetUnkAC(false);
+    RPBsbDrawManager::GetInstance()->SetEffectEnable(false);
 
     mStep = 0;
     mTimer = 0.0f;
@@ -761,7 +761,7 @@ void RPBsbSequenceVs::CalcVsIntro() {
             RPSportsBaseScene::GetInstance()->GetWipeText3D()->EndSlide();
             RPSportsBaseScene::GetInstance()->GetWipeText3D()->StopText(
                 RPSportsText3D::EType_Vs);
-            RPBsbDrawManager::GetInstance()->SetUnkAC(true);
+            RPBsbDrawManager::GetInstance()->SetEffectEnable(true);
 
             mTimer = 0.0f;
             mStep++;
@@ -822,7 +822,7 @@ void RPBsbSequenceVs::EnterLineUp() {
     mpCameras[0]->SetMode(21);
     mpCameras[0]->SetFocusEnable(true);
 
-    RPBsbDrawManager::GetInstance()->SetUnkAC(false);
+    RPBsbDrawManager::GetInstance()->SetEffectEnable(false);
     RPBsbDrawManager::GetInstance()->SetScreenEnable(true, false);
     mpConfig->mpField->SetBoardType(1);
 
@@ -913,7 +913,7 @@ void RPBsbSequenceVs::EnterPlayBall() {
     }
 
     mpCameras[0]->SetFocusEnable(false);
-    RPBsbDrawManager::GetInstance()->SetUnkAC(true);
+    RPBsbDrawManager::GetInstance()->SetEffectEnable(true);
 
     SetupCameras();
     mpCameras[0]->SetMode(14);
@@ -1138,7 +1138,7 @@ void RPBsbSequenceVs::EnterResult() {
 
     int scoreDiff;
     int hitDiff;
-    if (mpCtrls[0]->VF_0x1C()) {
+    if (mpCtrls[0]->IsCpu()) {
         scoreDiff = score1 - score0;
         hitDiff = hit1 - hit0;
     } else {
