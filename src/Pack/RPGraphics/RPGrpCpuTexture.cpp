@@ -7,6 +7,14 @@ RPGrpCpuTexture::RPGrpCpuTexture()
       mMagFilter(GX_LINEAR),
       mMinFilter(GX_LINEAR) {}
 
+/**
+ * @brief Mixes two colors
+ *
+ * @param[out] pColor Result
+ * @param c1 Color at scale 0 or below
+ * @param c2 Color at scale 1 or above
+ * @param scale Weight of the second color
+ */
 void blendColor(GXColor* pColor, const GXColor& c1, const GXColor& c2,
                 f32 scale) {
 
@@ -22,6 +30,18 @@ void blendColor(GXColor* pColor, const GXColor& c1, const GXColor& c2,
     }
 }
 
+/**
+ * @brief Fills a table with a gradient between two colors
+ *
+ * @param kind Curve of the gradient
+ * @param[out] pTable Color table
+ * @param tableSize Number of colors in the table
+ * @param tableStart Last entry that is purely the first color
+ * @param tableGoal End of the gradient. The second color starts one entry
+ * before it.
+ * @param c1 First color
+ * @param c2 Second color
+ */
 void makeGradationTable(RPGrpCpuTexture::EGradationKind kind, GXColor* pTable,
                         u16 tableSize, u16 tableStart, u16 tableGoal,
                         const GXColor& c1, const GXColor& c2) {
@@ -118,6 +138,9 @@ u32 RPGrpCpuTexture::getTexBufferSize() const {
                               1);
 }
 
+/**
+ * @brief Fills the header before the image with the settings of this texture
+ */
 void RPGrpCpuTexture::initResTIMG() const {
     RPGrpResTIMG* pHeader = getHeader();
 
@@ -144,6 +167,24 @@ void RPGrpCpuTexture::initResTIMG() const {
     pHeader->imageOffset = sizeof(RPGrpResTIMG);
 }
 
+/**
+ * @brief Draws a gradient between two colors on the texture
+ *
+ * The gradient always runs down the texture, also for 's': that direction only
+ * takes the width as the table size. EGG::CpuTexture handles both directions.
+ * This may be an error of the decompilation: the file does not match RSPE01_00
+ * yet, and RSPE01_01 does not contain it.
+ *
+ * @param kind Curve of the gradient
+ * @param dir Direction: 's' or 'S' for the width, all others for the height
+ * @param tableStart Start of the gradient (in pixels)
+ * @param tableGoal End of the gradient (in pixels)
+ * @param c1 Color at the start
+ * @param c2 Color at the end
+ * @param wrap Whether to swap the two halves of the gradient
+ * @param setAll Whether to draw the whole texture, not only the pixels from
+ * tableStart to tableGoal
+ */
 void RPGrpCpuTexture::fillGradationTable(EGradationKind kind, int dir,
                                          u16 tableStart, u16 tableGoal,
                                          const GXColor& c1, const GXColor& c2,
@@ -196,6 +237,17 @@ void RPGrpCpuTexture::allocWithHeaderDebug() {
     initResTIMG();
 }
 
+/**
+ * @brief Sets the color of one pixel
+ *
+ * GX stores textures in blocks of 32 bytes: 4x4 pixels for RGBA8, which takes
+ * two of them (first alpha and red, then green and blue), and 8x4 for I8, which
+ * takes the red channel. Other formats are ignored.
+ *
+ * @param x Column
+ * @param y Row
+ * @param color Pixel color
+ */
 void RPGrpCpuTexture::setColor(u16 x, u16 y, GXColor color) {
     switch (getFormat()) {
     case GX_TF_RGBA8: {

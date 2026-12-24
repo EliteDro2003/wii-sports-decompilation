@@ -10,17 +10,27 @@
 //! TODO(texline) Confirm this
 
 /**
+ * @brief Texture whose pixels the CPU writes
+ *
+ * The caller sets the size and the format, then allocates the image. setColor
+ * only knows GX_TF_RGBA8 and GX_TF_I8.
+ *
  * @note Superseded by EGG::CpuTexture in rev 1.
  */
 class RPGrpCpuTexture {
 
 public:
+    // The formulas are what makeGradationTable computes. The names of the
+    // powers above 2 do not fit them.
+    /**
+     * @brief Curves of a gradient, from 0 to 1
+     */
     enum EGradationKind {
         GRADATION_LINEAR,            // y=x
         GRADATION_QUADRATIC,         // y=x^2
-        GRADATION_CUBIC,             // y=x^3
-        GRADATION_QUARTIC,           // y=x^4
-        GRADATION_QUINTIC,           // y=x^5
+        GRADATION_CUBIC,             // y=x^4
+        GRADATION_QUARTIC,           // y=x^8
+        GRADATION_QUINTIC,           // y=x^16
         GRADATION_QUADRATIC_EASEOUT, // y=1-(1-x)^2
         GRADATION_QUARTIC_EASEOUT,   // y=1-(1-x)^4
     };
@@ -128,12 +138,15 @@ public:
 private:
     enum {
         cFlag_Configured = 1 << 0,
-        cFlag_HasHeader = 1 << 1,
+        cFlag_HasHeader = 1 << 1, //!< A RPGrpResTIMG lies before the image
     };
 
 private:
     void initResTIMG() const;
 
+    /**
+     * @brief Gets the header before the image (only with cFlag_HasHeader)
+     */
     RPGrpResTIMG* getHeader() const {
         // clang-format off
         return reinterpret_cast<RPGrpResTIMG*>(

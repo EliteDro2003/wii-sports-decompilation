@@ -264,7 +264,7 @@ void RPGolFieldManager::LoadModels() {
         GetCourseFile(), RPGolResourceManager::EArchive_GameStage);
     const char* pName = GetCourseModel();
     mpCourse->Construct(handle, pName, 0, 0, 1, 0, 0, 1);
-    mpCourse->GetModel()->SetUnk3(RPGolDrawManager::UNK3_FIELD);
+    mpCourse->GetModel()->SetPriorityOpa(RPGolDrawManager::UNK3_FIELD);
     if (pResManager->HasFile<RPGrpModelResManager::Type_ResAnmTexSrt>(handle,
                                                                       pName)) {
         mpCourse->RegistAnim(handle, RPGrpModelAnm::Anm_TexSrt, pName, true);
