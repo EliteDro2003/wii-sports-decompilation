@@ -5026,7 +5026,8 @@ void RPBoxArm::SetColliderKind(int kind) {
 }
 
 /**
- * @brief Gets how far the mitt is held out. Only for the trainer
+ * @brief Gets how far the mitt rests, 0 while it is held out
+ * @details Only for the trainer, the others have no mpBlendArm.
  */
 f32 RPBoxArm::GetBlendArmRatio() const {
     return mpBlendArm->GetRatio();
