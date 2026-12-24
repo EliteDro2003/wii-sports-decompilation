@@ -741,9 +741,9 @@ BOOL RPGolKCol::FindDeepest(f32* pDepth, RPGolVec3* pNormal, u16* pAttr) {
 }
 
 BOOL RPGolKCol::FindSlope(const RPGolVec3& rPos, const RPGolVec2& rDir,
+                          f32 dist, f32 maxAngle, f32 minAngle, f32 radius,
                           u32 attrMask, RPGolVec3* pPos, RPGolVec3* pNormal,
-                          u16* pAttr, f32* pAngle, f32 dist, f32 maxAngle,
-                          f32 minAngle, f32 radius) {
+                          u16* pAttr, f32* pAngle) {
     f32 minDist;
     f32 maxStep;
     maxStep = NW4R_MATH_PI / 6.0f;

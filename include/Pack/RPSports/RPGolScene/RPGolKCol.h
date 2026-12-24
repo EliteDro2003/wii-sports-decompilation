@@ -141,10 +141,10 @@ BOOL TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect, u32 attrMask, f
     /**
      * @brief Turns a point around another until it touches the ground
      */
-    BOOL FindSlope(const RPGolVec3& rPos, const RPGolVec2& rDir, u32 attrMask,
+    BOOL FindSlope(const RPGolVec3& rPos, const RPGolVec2& rDir, f32 dist,
+                   f32 maxAngle, f32 minAngle, f32 radius, u32 attrMask,
                    RPGolVec3* pPos, RPGolVec3* pNormal, u16* pAttr,
-                   f32* pAngle, f32 dist, f32 maxAngle, f32 minAngle,
-                   f32 radius);
+                   f32* pAngle);
 
     /**
      * @brief Collects the prisms above and below a point, and starts a walk

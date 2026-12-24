@@ -395,8 +395,8 @@ inline BOOL RPGolPlayer::FindFoot(const RPGolVec3& rBallPos, RPGolVec3* pFoot,
     RPGolVec2 dir = unk80 ? mSideDir : -mSideDir;
 
     if (RPGolKColManager::GetInstance()->FindSlope(
-            rBallPos, dir, RPGolKColManager::MASK_GROUND, pFoot, pNormal, NULL,
-            pAngle, length, DegToRad(85.0f), DegToRad(-85.0f), 1.0f)) {
+            rBallPos, dir, length, DegToRad(85.0f), DegToRad(-85.0f), 1.0f,
+            RPGolKColManager::MASK_GROUND, pFoot, pNormal, NULL, pAngle)) {
         return TRUE;
     }
 
@@ -406,19 +406,6 @@ inline BOOL RPGolPlayer::FindFoot(const RPGolVec3& rBallPos, RPGolVec3* pFoot,
     return FALSE;
 }
 
-// NOTE: Does not match yet: 15 instructions differ. The first call of FindSlope
-// loads MASK_GROUND later in the original, and the clamped slope is in f4, not
-// f1. Tried: a wrapper of FindSlope, a local for the mask, the order and form
-// of the two locals at the end, and other forms of DegToRad and Clamp. The
-// slope moves to f4 when dist is (1.0f - unk74) * 3.0f, but that adds
-// instructions. A getter, a default argument or a reference for the mask did not
-// move its load.
-// About 30 more: other types of the mask and of the parameter, inline members of
-// RPGolKColManager that add the mask, and a lerp for dist.
-// The slope is in f4 when dist comes from a lerp with const f32& parameters
-// (a + t * (b - a)), but then b - a is not folded (one instruction too many).
-// With "const u32 mask = MASK_GROUND;" at the top of FindFoot the first call
-// here takes the mask from r31, at the right place, but SetStance gets longer.
 void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
     RPGolKColManager* pCol = RPGolKColManager::GetInstance();
     BOOL valid = TRUE;
@@ -428,16 +415,16 @@ void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
     RPGolVec3 near;
     RPGolVec3 far;
 
-    pCol->FindSlope(mBallPos, dir, RPGolKColManager::MASK_GROUND, &pos, NULL, NULL, NULL, 0.0f,
-                    DegToRad(85.0f), DegToRad(-85.0f),
-                    RPGolBall::fn_8029792C());
+    pCol->FindSlope(mBallPos, dir, 0.0f, DegToRad(85.0f), DegToRad(-85.0f),
+                    RPGolBall::fn_8029792C(), RPGolKColManager::MASK_GROUND,
+                    &pos, NULL, NULL, NULL);
     if (!FindFoot(pos, &near, NULL, NULL)) {
         valid = FALSE;
     }
 
-    pCol->FindSlope(mBallPos, dir, RPGolKColManager::MASK_GROUND, &pos, NULL, NULL, NULL, 3.0f,
-                    DegToRad(85.0f), DegToRad(-85.0f),
-                    RPGolBall::fn_8029792C());
+    pCol->FindSlope(mBallPos, dir, 3.0f, DegToRad(85.0f), DegToRad(-85.0f),
+                    RPGolBall::fn_8029792C(), RPGolKColManager::MASK_GROUND,
+                    &pos, NULL, NULL, NULL);
     if (!FindFoot(pos, &far, NULL, NULL)) {
         valid = FALSE;
     }
@@ -451,17 +438,11 @@ void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
 
     f32 minAngle = DegToRad(slope);
     f32 dist = 3.0f + unk74 * -3.0f;
-    pCol->FindSlope(mBallPos, dir, RPGolKColManager::MASK_GROUND, pBallPos,
-                    NULL, NULL, NULL, dist, DegToRad(85.0f), minAngle,
-                    RPGolBall::fn_8029792C());
+    pCol->FindSlope(mBallPos, dir, dist, DegToRad(85.0f), minAngle,
+                    RPGolBall::fn_8029792C(), RPGolKColManager::MASK_GROUND,
+                    pBallPos, NULL, NULL, NULL);
 }
 
-// NOTE: Does not match yet: only the load of MASK_GROUND in FindFoot is too early
-// (see FindStance), which also swaps r6 and r7 there. The mask is loaded last as
-// in the original when FindFoot has locals for the radius, the largest and the
-// smallest angle, in this order. But then 1.0f and the instance move, and
-// FindStance gets worse. Tried: all orders of these locals, wrappers of FindSlope
-// with the mask at other places, and other types of the mask.
 void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
     RPGolClub* pClub = RPGolClubManager::GetInstance()->GetClub();
     f32 length = pClub->VF_0x30();
