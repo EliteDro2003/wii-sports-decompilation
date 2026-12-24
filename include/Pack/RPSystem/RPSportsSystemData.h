@@ -80,7 +80,8 @@ private:
     /**
      * @name Players of the last game with each player count
      * @details First the player of a one-player game, then the two players of a
-     * two-player game, and so on.
+     * two-player game, and so on. A game is only stored if each player had a
+     * Mii of the console and a remote of their own.
      */
     /**@{*/
     //! Index in the Mii list of the console, or -1

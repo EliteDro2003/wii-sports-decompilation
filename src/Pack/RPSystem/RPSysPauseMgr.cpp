@@ -169,8 +169,9 @@ inline bool RPSysPauseMgr::isPauseEnable(s32 chan) const {
 
 /**
  * @brief Opens the pause menu if a player has requested it
- * @details Only the first player who presses the Plus button counts. The scene
- * must be a game (EExitType_Standard).
+ * @details If several players press the Plus button in the same frame, only the
+ * first one in player order counts. The scene must be a game or the course
+ * select of Golf (EExitType_Standard).
  */
 void RPSysPauseMgr::checkPauseStart() {
     if (!RP_GET_INSTANCE(RPSysSceneMgr)

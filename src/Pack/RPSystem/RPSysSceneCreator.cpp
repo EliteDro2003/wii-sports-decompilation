@@ -96,8 +96,8 @@ s32 RPSysSceneCreator::getEntryIndex(ESceneID id) {
 
 /**
  * @brief Requests a scene change after fading out
- * @details The request fails while an async task runs. If the two scenes use
- * different sound archives, all sound fades out too.
+ * @details The request fails while an async task runs. If only one of the two
+ * scenes uses the common sound archive, all sound fades out too.
  *
  * @param id New scene ID. Not used with reconfigure
  * @param reconfigure Whether to create the current scene again instead

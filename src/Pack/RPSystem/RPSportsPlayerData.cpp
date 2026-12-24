@@ -66,7 +66,8 @@ void RPSportsPlayerData::reset() {
     mGolAceCount = 0;
     mGolTrainingBests[EGame_1st] = 0;
     mGolTrainingBests[EGame_3rd] = 0;
-    // Hitting the Green: 300 meters from the pin, the worst result
+    // Hitting the Green: 300 meters. That is the total of ten shots that all
+    // miss the green (1000 feet in the US version, slightly more)
     mGolTrainingBests[EGame_2nd] = 30000;
 
     for (int i = 0; i < EGame_Max; i++) {
@@ -737,7 +738,8 @@ void RPSportsPlayerData::setPhysicalDateHistory(RPTime16 date, u32 idx) {
 }
 
 /**
- * @brief Gets the start date of the fitness test in progress
+ * @brief Gets the start date of the fitness test in progress, or of one that
+ * the player gave up
  *
  * @return Date, or 0 after a finished test
  */
@@ -803,7 +805,8 @@ RPTime32 RPSportsPlayerData::getDebutTime() const {
 
 /**
  * @brief Sets the last time that a player chose this Mii
- * @details "Debut" is misleading: the player select sets it again each time.
+ * @details "Debut" is misleading: the player select sets it again each time,
+ * except when the players keep the Miis of the last game.
  *
  * @param time Current time
  */

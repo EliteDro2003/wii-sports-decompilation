@@ -284,7 +284,8 @@ private:
     EGG::TBitFlag<u32> mPlayerFlags; // at 0x0
     //! Mii create/unique ID
     RFLCreateID mCreateID; // at 0x4
-    //! Last time that a player chose this Mii. 0 when nobody did
+    //! Last time that a player chose this Mii. 0 when nobody did. Keeping the
+    //! Miis of the last game does not count
     RPTime32 mDebutTime; // at 0xC
 
     //! Left-handed flags, one per sport: first the primary, then the secondary.
@@ -410,7 +411,8 @@ private:
     //! Dates of the same tests. 0 for no test
     RPTime16 mPhysicalDateHistory[PHYSICAL_HISTORY_LENGTH]; // at 0x386
 
-    //! Start date of the fitness test in progress. 0 after a finished test
+    //! Start date of the last fitness test, if it was not finished. 0 after a
+    //! finished test
     RPTime16 mPhysicalBeginLastDate; // at 0x43C
 
     //! Saved, but never used

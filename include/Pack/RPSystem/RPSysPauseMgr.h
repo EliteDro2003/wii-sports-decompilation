@@ -17,9 +17,10 @@ class RPSysPauseMenu;
  * @brief Opens the pause menu and carries out the player's choice
  *
  * RPSysSystem creates it, and RPSysCommonObject updates and draws it. A player
- * opens the menu with the Plus button, but only in a game, and only while the
- * remote is still, so a swing cannot open it. For that, the manager keeps the
- * acceleration changes of the last half second.
+ * opens the menu with the Plus button, but only in a game (not in the fitness
+ * test) or the course select of Golf, and only while the remote is still, so a
+ * swing cannot open it. For that, the manager keeps the acceleration changes of
+ * the last half second.
  */
 class RPSysPauseMgr {
     RP_SINGLETON_DECL_EX(RPSysPauseMgr);

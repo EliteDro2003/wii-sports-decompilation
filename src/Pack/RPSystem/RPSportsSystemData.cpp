@@ -116,7 +116,8 @@ RPTime16 RPSportsSystemData::getPhysicalEndLastDate() const {
 
 /**
  * @brief Sets whether the specified training game can be played
- * @details RPSportsLytTrainingMenu sets this when it shows a new game.
+ * @details RPSportsLytTrainingMenu sets this when it shows a new game, and
+ * always for the first game of each sport.
  *
  * @param idx Training game index
  * @param open Whether the game can be played
@@ -135,13 +136,14 @@ bool RPSportsSystemData::isGameOpenDemo(u8 idx) const {
 }
 
 /**
- * @brief Sets whether the specified training game has just been unlocked
- * @details After a training game, the training menu sets this for the next
- * game. When it has shown that game, it clears the flag and sets the "demo"
- * flag instead.
+ * @brief Sets whether the specified training game is to be unlocked
+ * @details After a training game, UnlockNextGame sets this for the next game of
+ * the sport, also when that one is open already. After the last game, it sets
+ * it for the same game. The training menu then clears the flag and sets the
+ * "demo" flag instead.
  *
  * @param idx Training game index
- * @param open Whether the menu has yet to show the game as new
+ * @param open Whether the menu has yet to open the game
  */
 void RPSportsSystemData::setGameOpen(u8 idx, bool open) {
     // First set of EGame bits is for demo
@@ -149,7 +151,7 @@ void RPSportsSystemData::setGameOpen(u8 idx, bool open) {
 }
 
 /**
- * @brief Tests whether the specified training game has just been unlocked
+ * @brief Tests whether the specified training game is to be unlocked
  *
  * @param idx Training game index
  */
