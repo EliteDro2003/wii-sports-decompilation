@@ -850,6 +850,13 @@ static inline f32 InterpolateF32(u8 interp, f32 t, f32 v0, f32 v1) {
     }
 }
 
+// The values of a key of floats.
+// REVIEW: a guess. With it AnimCurveExecuteF32 gets the registers of the
+// original for pKey0 and pInterp. AnimCurveExecuteRotate is closer without it.
+static inline f32* GetKeyValues(u8* pKey) {
+    return reinterpret_cast<f32*>(pKey + 12);
+}
+
 void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
                          u32 life) {
     u8 enable;
@@ -961,9 +968,9 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     pKey0 = pKeys + idx * keySize;
     pKey1 = pKeys + (idx + 1) * keySize;
 
-    pValue0 = reinterpret_cast<f32*>(pKey0 + 12);
+    pValue0 = GetKeyValues(pKey0);
     pInterp = pKey0 + 4;
-    pValue1 = reinterpret_cast<f32*>(pKey1 + 12);
+    pValue1 = GetKeyValues(pKey1);
     random0 = pKey0[2];
     random1 = pKey1[2];
     isRandom0 = random0 != 0;
