@@ -57,9 +57,9 @@ void RPTnsCameraNormal::OnEnter() {
     if (slope > 0.0f) {
         dist = mPos.y / slope;
     }
-    unk50.x = mPos.x - mDir.z.x * dist;
-    unk50.y = mPos.y - mDir.z.y * dist;
-    unk50.z = mPos.z - mDir.z.z * dist;
+    mLookPos.x = mPos.x - mDir.z.x * dist;
+    mLookPos.y = mPos.y - mDir.z.y * dist;
+    mLookPos.z = mPos.z - mDir.z.z * dist;
 }
 
 void RPTnsCameraNormal::Calc() {}
@@ -602,9 +602,12 @@ void RPTnsCameraNormal::GetViewTarget(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     RPUtlDirMath::Hermite(pPos, rPrevPos, rPos, prevTangent, tangent, mBlend);
 
     nw4r::math::VEC3 target;
-    target.x = pPrevious->unk50.x + mBlend * (unk50.x - pPrevious->unk50.x);
-    target.y = pPrevious->unk50.y + mBlend * (unk50.y - pPrevious->unk50.y);
-    target.z = pPrevious->unk50.z + mBlend * (unk50.z - pPrevious->unk50.z);
+    target.x = pPrevious->mLookPos.x +
+               mBlend * (mLookPos.x - pPrevious->mLookPos.x);
+    target.y = pPrevious->mLookPos.y +
+               mBlend * (mLookPos.y - pPrevious->mLookPos.y);
+    target.z = pPrevious->mLookPos.z +
+               mBlend * (mLookPos.z - pPrevious->mLookPos.z);
     pDir->z.x = pPos->x - target.x;
     pDir->z.y = pPos->y - target.y;
     pDir->z.z = pPos->z - target.z;

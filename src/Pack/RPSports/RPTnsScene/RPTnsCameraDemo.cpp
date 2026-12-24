@@ -10,14 +10,21 @@
 
 #include <cmath>
 
+// MATCH: Nothing uses this, but the original has it too
 static const nw4r::math::VEC3 sPosition(0.0f, 0.0f, 200.0f);
+
+//! Field of view, in degrees
+static const f32 FOVY = 45.0f;
 
 RPTnsCameraDemo::RPTnsCameraDemo() {}
 
+/**
+ * @brief Goes back to the near end of the court
+ */
 void RPTnsCameraDemo::OnReset() {
     mPos = RPUtlDirMath::VEC3_ZERO;
     mBaseDir = mDir = RPUtlDirMath::DIR_IDENTITY;
-    mFovy = 45.0f;
+    mFovy = FOVY;
     unk9C = TRUE;
     mArcYaw = 0.0f;
     mArcPitch = 0.0f;
@@ -29,12 +36,18 @@ void RPTnsCameraDemo::OnReset() {
     mBallVelocityZ = 0.0f;
 }
 
+/**
+ * @brief Starts with the ball in the center of the picture
+ */
 void RPTnsCameraDemo::OnEnter() {
     LookAtBall();
     mFollowRate = 0.0f;
     mBallVelocityZ = 0.0f;
 }
 
+/**
+ * @brief Turns to the ball at once, or to the server if there is none
+ */
 void RPTnsCameraDemo::LookAtBall() {
     CalcPos();
 
@@ -71,13 +84,18 @@ void RPTnsCameraDemo::LookAtBall() {
     CalcAngles(mDir.z, mBaseDir, &mPitch, &mYaw);
 }
 
+/**
+ * @brief Updates the position and mBaseDir from the angles of the arc
+ */
 void RPTnsCameraDemo::CalcPos() {
+    // Ellipse around the court. It gets smaller with the height.
     nw4r::math::VEC3 pos;
     f32 cosPitch = nw4r::math::CosDeg(mArcPitch);
     pos.x = 118.0f * (cosPitch * nw4r::math::SinDeg(mArcYaw));
     pos.y = 17.0f + 130.0f * nw4r::math::SinDeg(mArcPitch);
     pos.z = 200.0f * (cosPitch * nw4r::math::CosDeg(mArcYaw));
 
+    // Keep more distance higher up
     if (mArcPitch >= 23.0f) {
         f32 rate = 0.025f * (mArcPitch - 23.0f);
         pos.x *= 1.0f + rate * rate;
@@ -101,9 +119,13 @@ void RPTnsCameraDemo::CalcPos() {
     mPos = pos;
 }
 
+/**
+ * @brief Follows the ball or a player, and sets the depth of field
+ */
 void RPTnsCameraDemo::OnCalcView() {
     CalcPos();
 
+    // Pick the target. A new target starts with a slow turn.
     nw4r::math::VEC3 target;
     RPTnsBall* pBall =
         RPTnsMain::GetInstance()->GetBallManager()->GetFirstBall();
@@ -120,8 +142,8 @@ void RPTnsCameraDemo::OnCalcView() {
     } else if (RPTnsMain::GetInstance()
                    ->GetSequenceManager()
                    ->GetRule()
-                   ->mState == 2) {
-        // Look at the player that the ball flies to
+                   ->mState == RPTnsRuleBase::EState_Play) {
+        // Look at the player that the ball flies to, at the height of the ball
         if (pBall->mVelocity.z > 0.0f) {
             if (mBallVelocityZ <= 0.0f) {
                 mFollowRate = 0.0f;
@@ -158,6 +180,7 @@ void RPTnsCameraDemo::OnCalcView() {
         target = pBall->mPos;
     }
 
+    // Direction and distance
     nw4r::math::VEC3 diff;
     diff.x = mPos.x - target.x;
     diff.y = mPos.y - target.y;
@@ -174,27 +197,29 @@ void RPTnsCameraDemo::OnCalcView() {
         dir.z = diff.z * inv;
     }
 
+    // Zoom by distance, as in RPTnsCameraReplay. It does nothing here, because
+    // both limits are the same.
     if (0.0f == dist) {
-        mFovy = 45.0f;
+        mFovy = FOVY;
     } else {
         f32 distSq = std::pow(dist, 2.0);
-        mFovy = 45.0f * static_cast<f32>(std::pow(150.0, 2.0)) / distSq;
+        mFovy = FOVY * static_cast<f32>(std::pow(150.0, 2.0)) / distSq;
     }
-    if (mFovy < 45.0f) {
-        mFovy = 45.0f;
-    } else if (mFovy > 45.0f) {
-        mFovy = 45.0f;
+    if (mFovy < FOVY) {
+        mFovy = FOVY;
+    } else if (mFovy > FOVY) {
+        mFovy = FOVY;
     }
 
     f32 targetPitch;
     f32 targetYaw;
     CalcAngles(dir, mBaseDir, &targetPitch, &targetYaw);
 
-    // Keep the target close to the center
+    // Smallest turn that brings the target close to the center
     BOOL isFollow = FALSE;
     f32 pitch = mPitch;
     f32 yaw = mYaw;
-    f32 range = 15.0f * mFovy / 45.0f;
+    f32 range = 15.0f * mFovy / FOVY;
     if (pitch > targetPitch + range) {
         pitch = targetPitch + range;
         isFollow = TRUE;
@@ -204,7 +229,7 @@ void RPTnsCameraDemo::OnCalcView() {
     }
     range = EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_WIDE ? 28.0f
                                                                  : 18.0f;
-    range = range * mFovy / 45.0f;
+    range = range * mFovy / FOVY;
     if (yaw > targetYaw + range) {
         yaw = targetYaw + range;
         isFollow = TRUE;
@@ -235,6 +260,7 @@ void RPTnsCameraDemo::OnCalcView() {
     mPitch = centerPitch + 0.995f * (mPitch - centerPitch);
     mYaw = centerYaw + 0.995f * (mYaw - centerYaw);
 
+    // Turn to the target, faster and faster
     if (isFollow) {
         mFollowRate += 0.0007f;
         if (mFollowRate > 0.075f) {
@@ -246,7 +272,7 @@ void RPTnsCameraDemo::OnCalcView() {
     mPitch += mFollowRate * (pitch - mPitch);
     mYaw += mFollowRate * (yaw - mYaw);
 
-    // Don't look above the court from a high position
+    // The higher the camera, the more it has to look down
     f32 arc = 0.8f * mArcPitch;
     f32 pitchMax = 5.0f - arc;
     if (mPitch >= pitchMax) {
@@ -257,6 +283,7 @@ void RPTnsCameraDemo::OnCalcView() {
     nw4r::math::MTX34RotXYZDeg(&mtx, mPitch, mYaw, 0.0f);
     RPUtlDirMath::MultLocal(&mDir, mBaseDir, mtx);
 
+    // Focus on the center of the court
     RPGrpDrawPathDOF* pDOF = RPGrpModelManager::GetCurrent()
                                  ->GetDrawPathManager(0)
                                  ->GetDrawPathDOF();
