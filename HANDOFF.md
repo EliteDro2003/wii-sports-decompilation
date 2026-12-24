@@ -7,7 +7,7 @@ _Last updated: 2026-12-24_
 
 ## Where I left off
 
-Written on 2026-12-24, during round 7. Start here.
+Written on 2026-12-24, after round 7. Start here.
 
 - **State.** `master` is built and checked: 99.51% matched, 99.01% linked, hash OK. 2026-12-23 started at 71.66% and 55.71%.
 - **Not all pushed.** `origin/master` has round 5. The commits of rounds 6 and 7 (2026-12-24) are only on the local `master`. The owner decides about each push.
@@ -15,7 +15,7 @@ Written on 2026-12-24, during round 7. Start here.
 - **What is left:** 6 functions in 3 units. The three curves in `ef_animcurve` (differing lines: U8 10, F32 14, Rotate 20), `RPTnsMiiManager::CreateVs` (8) and `LoadResourceTraining` (4), and `DBInitInterrupts` (8). `.sync/notes.md` has the leads of each one: read them first, tens of thousands of forms are already tried.
 - **What solved functions in round 7: our own tracer.** `tools/mwcc_trace.py` shows which register the compiler gave to each value and in what order. `tools/mwcc_sim.py` replays that with another numbering, so the change that gives the original's registers is known before the source is touched. Five functions that had resisted thousands of forms matched on the first day: `RPGolKCol::VisitColumn`, `fn_80320EFC`, `RPBoxCtrlCpu::Think`, `fn_80318EB0` and `BlendMgr::Calc`. Always trace first. See "Tracing the compiler" in [docs/matching.md](docs/matching.md).
 - **What solved functions in round 6:** a written model of how the compiler numbers and colours registers and schedules instructions, from the notes of the Wii Play decompilation (`tools/LEVERS.md` and `tools/MATCHING.md` in `Nikman800/wiiplay`). With it an agent first derives which value is coloured too early or too late, and then picks the form that moves exactly that value. It matched `RPSportsLytBwgGlfScorecard::Calc`, `RPBowLytCountNagitaoshi::Calc`, `RPBowBallModel::Draw` and `RPBoxArm::Calc` within an hour each, and took `fn_80320EFC` from 282 differing lines to 10. The habits are in [docs/matching.md](docs/matching.md) under "The colouring model".
-- **What the rest needs:** the three curves differ only in the block that sets up the two keys. A model of the scheduler gives the original's block when hidden register copies exist before the first scheduling run (U8 one, Rotate two, F32 four). The source form that leaves them is not known. `CreateVs` has four instructions left before its main loop: the compiler moves two pointer assignments out of the loop too early.
+- **What the rest needs:** the three curves differ only in the block that sets up the two keys. A model of the scheduler gives the original's block when hidden register copies exist before the first scheduling run (U8 one, Rotate two, F32 four). The source form that leaves them is not known. About 400 more forms per function moved nothing, so all three are parked. The next step for U8 is known: the first key's address must be numbered above the `neg` of its flag. `CreateVs` is parked too. It has four instructions left before its main loop: the compiler moves two pointer assignments out of the loop too early.
 - **Decided by the owner on 2026-12-24:** `DBInitInterrupts` stays open with plain source, and `DebuggerDriver` stays unlinked. Two forms match, both with code that does nothing: a loop of one pass, and the old masks saved into an unused array.
 - **What solved functions in round 5:** other public matching decompilations. `doldecomp/forecast` (Forecast Channel) and `Nikman800/wiiplay` (Wii Play) are CC0 and use the same compiler, GC/3.0a5.2. They gave `strtold`, `ef_disc`, `ef_cylinder`, `lyt_window`, `eggModelBoundingInfo` and most of `ef_animcurve`. Wii Play has the same RP engine and the same versions of NW4R and EGG as this game. Forecast has later library versions, so only some files fit. See "Look at other matching decompilations" in [docs/matching.md](docs/matching.md). The other new habits: a getter that returns a named local (`RPTnsPole::CollideBall`), a static of the function instead of the class (`RPGrpModelRfl::DrawGX`), and a named `int` local for a row index (`RPBowField::Draw`).
 - **Waiting for the owner:** two functions match only with a form that the owner must accept, and the rule about other projects changed. See "To review (2026-12-23)" below.
@@ -408,14 +408,17 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 
 Newest first. One entry per working session: what changed, what's next.
 
-- **2026-12-24 (round 7: the tracer, still running when this was written)**
+- **2026-12-24 (round 7: the tracer)**
   - Matched code went from 99.03% to 99.51%, linked code from 94.87% to 99.01%, open functions from 13 to 6. Every landing passed the hash check and the report gate with no function lost. Not pushed.
   - New tools, own code: `tools/mwcc_trace.py` (registers, instruction order with `--sched`, the optimizer's log with `--frontend`) and `tools/mwcc_sim.py` (replay of the colouring with another numbering). They run the compiler under the Windows debug API and need no install. Checked on 844 colouring passes and 44,581 scheduler picks, none unexplained.
   - Matched and linked: `RPGolKCol`, `RPBowCtrl`, `RPBoxCtrlCpu`, `RPBowObjManager`, `RPBoxBoxer`, `WPADHIDParser` and `RPBoxPosition`. The decisions to check are under "Added in round 7" in the review section. Closer: `CreateVs` (195 lines to 8) and the U8 curve (24 to 10).
   - The three curves: the scheduler trace shows that timing decides, not statement order. A batch search reported 8 and then 4 lines for U8. Both were false: they dropped instructions. `tools/permute.py` now charges for a wrong instruction count.
   - The usage limit stopped four agents. Their tasks went on with new agents on Opus, as the owner asked. The what-if tool for the scheduler is finished: `tools/mwcc_sched_sim.py`.
   - The owner set the CPU limit to 85% and chose to keep the cast in `BlendMgr::Calc` and to leave `DBInitInterrupts` open.
+  - `CreateVs` and the curves are parked. `.sync/filler.py` (git-ignored) searches them when the PC is idle: it starts searches below 68% CPU load and ends them above 85%. Its best bodies are in `.sync/keep`. Check the instruction count before you trust one.
+  - The daily sync was not run on 2026-12-24.
   - Nothing was run in the game.
+  - Next: the owner decides about the push and about `RPTnsTarget` (all 28 functions match, it links only with the inline pragma).
 
 - **2026-12-24 (round 6: the colouring model)**
   - Matched code went from 98.79% to 99.03%, linked code from 94.12% to 94.87%, open functions from 18 to 13. Every landing passed the hash check and the report gate with no function lost. Not pushed.
