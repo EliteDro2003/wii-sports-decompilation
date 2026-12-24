@@ -433,8 +433,9 @@ void RPBoxCameraReplay::CalcScene(u16 no, f32 frame) {
     SetPosition(pos);
 
     // Depth of field: focus on the target, with a range for both heads
-    RPGrpDrawPathDOF* pDOF =
-        RPGrpModelManager::GetCurrent()->GetDrawPathManager(0)->GetDrawPathDOF();
+    RPGrpDrawPathDOF* pDOF = RPGrpModelManager::GetCurrent()
+                                 ->GetDrawPathManager(0)
+                                 ->GetDrawPathDOF();
     nw4r::math::VEC3 look = rCamera.GetTarget() - rCamera.GetPosition();
     pDOF->SetFocusDist(nw4r::math::VEC3Len(&look));
 

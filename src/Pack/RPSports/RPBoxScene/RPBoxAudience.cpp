@@ -219,7 +219,7 @@ void RPBoxAudience::VF_0x20() {
         mVolume = mExcitement = 1.0f;
     }
     if (RPBoxScene::GetInstance()->GetCameraChanger()->GetState() ==
-        RPBoxCameraChanger::EState_10) {
+        RPBoxCameraChanger::EState_ResultScreen) {
         mExcitement = mVolume = 1.0f;
     }
 

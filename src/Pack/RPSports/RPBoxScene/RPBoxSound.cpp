@@ -150,7 +150,7 @@ void RPBoxSound::PlayCheer(int se) {
 
 void RPBoxSound::HoldCheer(u8 se, f32 rate) {
     if (RPBoxScene::GetInstance()->GetCameraChanger()->GetState() !=
-        RPBoxCameraChanger::EState_10) {
+        RPBoxCameraChanger::EState_ResultScreen) {
         mpActor->HoldCheer(CHEER_HOLD_SE[se], rate);
     } else {
         mpActor->HoldCheer(CHEER_HOLD_SE_10[se], rate);
