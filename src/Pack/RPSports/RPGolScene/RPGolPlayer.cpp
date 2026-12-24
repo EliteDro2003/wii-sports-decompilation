@@ -571,7 +571,8 @@ void RPGolPlayer::FindStance(RPGolVec3* pAimPos) const {
  * The posture animations make up for ground that is higher or lower than the
  * ball. The body takes over what they cannot reach. Without ground the player
  * stands upright, along mSideDir. This is the direction to the ball for a
- * right-handed player.
+ * right-handed player. A left-handed one turns away from the ball, but the
+ * holes of the game have ground around the places where a ball is played.
  *
  * @param rAimPos Point that the player addresses
  * @param force Whether to jump there. If not, the body moves smoothly.
@@ -704,7 +705,7 @@ void RPGolPlayer::Calc() {
     if (mIsWaitPose) {
         mStanceRate += 0.03f * (rate - mStanceRate);
     } else if (mIsQuickEnd) {
-        // The club hit the ball
+        // The club hit the ball, or its place in a practice swing
         mStanceRate *= IsPutter() ? 0.9f : 0.64f;
     } else {
         mStanceRate *= 0.9f;

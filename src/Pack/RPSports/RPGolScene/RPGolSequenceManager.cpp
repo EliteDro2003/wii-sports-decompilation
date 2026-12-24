@@ -166,7 +166,7 @@ static inline EGG::CoreController* GetController() {
  * @brief Updates the guide while the player prepares the shot
  *
  * While the message is open, the player can not address the ball. A button
- * closes it, or the shot does.
+ * closes it.
  */
 void RPGolSequenceManager::CalcGuide() {
     RPGolSequenceManager* pManager = spInstance;

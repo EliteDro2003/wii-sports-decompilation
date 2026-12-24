@@ -23,8 +23,8 @@ class RPGolModel;
  * draws the line of the shot on the ground.
  *
  * The sequence of the game decides when a player may hit the ball
- * (EnableShot). A practice swing is one that starts without the address, or
- * too early in it.
+ * (EnableShot). A swing is only for practice if the club gets to the ball
+ * without the address, or too early in it.
  */
 class RPGolPlayerManager : public RPGolDebugObject {
 public:

@@ -268,7 +268,8 @@ void RPGolPin::EditJointLocalMtx(RPGrpModel* pModel, u16,
 }
 
 /**
- * @brief Sets the wind that moves the flag, and turns the pin into it
+ * @brief Sets the wind that moves the flag, and turns the flag to the side
+ * where the wind blows
  *
  * @param speed Wind speed (0-15)
  * @param angle Wind direction, in radians

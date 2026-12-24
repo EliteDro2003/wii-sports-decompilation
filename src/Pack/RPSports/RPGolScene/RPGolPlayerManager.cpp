@@ -39,7 +39,7 @@ static const f32 sBallScales[] = {1.6f, 1.9f, 2.2f, 2.2f};
 //! Scale of the square at the end of the line
 static const f32 SQUARE_SCALE = 3.5f;
 
-//! Frame of the address up to which each frame resets the swing
+//! First frame of the address that no longer resets the swing
 static const int ADDRESS_RESET_TIME = 8;
 //! Frames of address after which a swing hits the ball
 static const int ADDRESS_MIN_TIME = 20;
@@ -256,8 +256,9 @@ void RPGolPlayerManager::CalcModel() {
  *
  * Before the shot, left and right turn the player, and up and down change the
  * club. Button 1 toggles the grid. On the green, button 2 toggles the view of
- * the shot. The player addresses the ball while A is held. While shots are
- * disabled, only the turn and the club work, and only during the explanation.
+ * the shot. Target practice has neither of the two. The player addresses the
+ * ball while A is held. While shots are disabled, only the turn and the club
+ * work, and only during the explanation.
  *
  * A swing hits the ball after more than ADDRESS_MIN_TIME frames of address.
  * Otherwise it is a practice swing.

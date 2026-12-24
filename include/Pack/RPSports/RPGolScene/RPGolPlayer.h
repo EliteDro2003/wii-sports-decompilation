@@ -180,8 +180,8 @@ public:
     const EGG::ResTIMG* mpFaceImage; // at 0x2C, face of the player
     f32 mStanceRate;                 // at 0x30, share of the wait animations
     bool mIsWaitPose;                // at 0x34, false: mStanceRate goes to 0
-    bool mIsQuickEnd;                // at 0x35, mStanceRate goes to 0 faster
-    bool mIsMapZoomed;               // at 0x36, map shows only the green
+    bool mIsQuickEnd;                // at 0x35, same, but faster (not a putter)
+    bool mIsMapZoomed;               // at 0x36, map has zoomed in on the green
     bool mIsHoleOut;                 // at 0x37
     bool mIsLowSkill;                // at 0x38, skill level of 80 or less
     f32 mShotAngle;                  // at 0x3C, angle of mShotDir
