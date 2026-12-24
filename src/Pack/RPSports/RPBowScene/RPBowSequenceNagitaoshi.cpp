@@ -817,7 +817,7 @@ RPBowSequenceNagitaoshiUpdateThrow(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->aimPosition = 0.0f;
     }
 
-    // Shake the camera from the moment the hidden switch is hit
+    // Start the camera shake, which has a delay, once the hidden switch is hit
     if (pSeq->pLane->throwContext.switchSteps) {
         RPBowSequenceCamera* pCam = CamFields(pSeq->pCamera);
         if (pCam->shakeFrame == 0) {
@@ -1004,7 +1004,7 @@ RPBowSequenceNagitaoshiUpdateResult(RPBowSequenceNagitaoshi* pSeq) {
         pUi->done = false;
     }
 
-    // Shake the camera from the moment the replay hits the hidden switch
+    // Start the camera shake once the replay hits the hidden switch
     if (pSeq->pLane->throwContext.switchSteps != 0) {
         RPBowSequenceCamera* pCamera = CamFields(pSeq->pCamera);
         if (pCamera->shakeFrame == 0) {
