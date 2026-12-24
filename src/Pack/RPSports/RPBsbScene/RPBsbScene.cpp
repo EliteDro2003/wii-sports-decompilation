@@ -103,7 +103,8 @@ void RPBsbScene::OnLoadResource() {
 
 /**
  * @brief Starts a new list of objects with the game and the draw manager
- * @details RPBsbMain adds the rest of the game in its first update.
+ * @details RPBsbMain adds the sequence manager and the messages in its first
+ * update.
  */
 void RPBsbScene::OnReset() {
     RPUtlObject::Init(this, mpRootObject);

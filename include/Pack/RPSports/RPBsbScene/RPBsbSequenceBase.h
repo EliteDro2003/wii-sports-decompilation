@@ -299,7 +299,7 @@ public:
     };
 
     /**
-     * @brief Shows how to choose a pitch
+     * @brief Shows the picture "Swing to pitch."
      * @details For new players while the CPU bats (RPBsbSequenceVs).
      */
     class PitchGuide2D : public RPUtlObject {
