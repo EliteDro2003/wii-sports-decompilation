@@ -269,6 +269,22 @@ static inline RPSysMiddleDB* CreateOfficialDB(int num) {
  * together. CreateOfficialDB with an inline that makes the database and returns
  * it, or with a return in each branch, gives 27 lines, but copies the pointer
  * before the constructor call.
+ * Later table of the registers of all values of the first part (270 more forms):
+ * the random database, the official database and the first index take the
+ * lowest free of r15 to r17 in the order in which they are coloured, and the
+ * hoisted constants of the random number, the count and the counter of the
+ * 100 loop follow. Only two things change that order:
+ * - how the official database is made: a named local of an inline is coloured
+ *   first of all (this form); a return in each branch comes after the random
+ *   database (r15, r16, r17, but with the extra copy); a local of this
+ *   function comes after the hoisted constants, in declaration order (r24)
+ * - the type of the first index: int comes after both forms above, u32 comes
+ *   before everything
+ * The original needs the official database after an int index and before the
+ * hoisted constants. No form found puts it there. Without effect: getters
+ * that return a named local for each of the three values, the inline depth of
+ * either database (0 to 4 levels), void*, const and u32 holders, a copy of the
+ * pointer after the loop, the loop in an inline (it only moves the counter).
  */
 extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                             int playerNum) {
