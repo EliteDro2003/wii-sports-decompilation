@@ -39,7 +39,7 @@ public:
 
     /**
      * @brief Button
-     * @details The two player version has no buttons for three and four players.
+     * @details The two player version has no button for three or four players.
      */
     enum EButton {
         EButton_Player1,  //!< One player
