@@ -80,13 +80,13 @@ void RPBowLytMoveExplain::Reset() {
 void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
     const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
 
-    if (pContext->mUnkC54 != 0) {
+    if (pContext->isMoveMode != 0) {
         mUnk38 = 0;
     } else {
         mUnk38 = 1;
     }
 
-    int animSpeed = pContext->mUnkC34 ? -1 : 0;
+    int animSpeed = pContext->skipAnm ? -1 : 0;
 
     if (mState == 0 || mState == 3) {
         if (mIsOpen != 0) {
@@ -153,7 +153,7 @@ void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
-    s32 cond = (pContext->mUnkC5D == 0) ? 1 : 0;
+    s32 cond = (pContext->isCameraNear == 0) ? 1 : 0;
     if (mUnk70 != cond) {
         RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[0][0], mpOnOffPanes[0], true);
         RPSysLayout::unbindAnmObjToPane(mpOnOffAnm[0][1], mpOnOffPanes[1], true);
@@ -171,13 +171,13 @@ void RPBowLytMoveExplain::Calc(const RPSportsLayoutArg* pArg) {
         mUnk70 = cond;
     }
 
-    int typeIdx = pContext->mUnkC1C;
+    int typeIdx = pContext->isRightHand;
     bool tvIdx = EGG::Screen::GetTVMode();
     const f32* pFloats = (const f32*)lbl_803CAE40[tvIdx];
 
     f32 x = pFloats[typeIdx * 2];
     const f32* pScale = &lbl_804BFA08[tvIdx];
-    f32 y = *pScale * (s32)(pContext->mUnk4 - 1) + pFloats[typeIdx * 2 + 1];
+    f32 y = *pScale * (s32)(pContext->playerNum - 1) + pFloats[typeIdx * 2 + 1];
     nw4r::math::VEC2 pos(x, y);
 
     mpRootPane->SetTranslate(nw4r::math::VEC3(pos.x, pos.y, 0.0f));

@@ -91,23 +91,24 @@ static inline void ClearThrow(RPBowLaneNagitaoshi* pLane) {
 extern "C" {
 void fn_803381DC(void* pLane);
 void fn_80320EF8(void* pLaneData);
-void fn_8032F514(void* pGameMode);
+void RPBowDirectorDrawDebug(void* pGameMode);
 void fn_80320EFC(void* pLaneData);
-void fn_80347BA8(RPBowSequenceControllers* pControllers);
-void fn_803305D8(void* pGameMode);
-void fn_8032F6DC(void* pGameMode, void* pArg, RPBowStageScore* pScore);
+void RPBowRemoteSelectBalls(RPBowSequenceControllers* pControllers);
+void RPBowDirectorReset(void* pGameMode);
+void RPBowDirectorSetNagitaoshiScore(void* pGameMode, void* pArg,
+                                     RPBowStageScore* pScore);
 void fn_803231A4(void* pLaneData, void* pPlayers, void* pArg20, void* pLane,
                  void* pArgC, u8 flag, f32 value);
-bool fn_80347AC4(RPBowSequenceControllers* pController);
-int fn_80347B0C(RPBowSequenceControllers* pController);
-void fn_80347C9C(RPBowSequenceControllers* pCtrl, s32 playerNo);
+bool RPBowRemoteIsTriggerSkip(RPBowSequenceControllers* pController);
+int RPBowRemoteGetChannelFlag(RPBowSequenceControllers* pController);
+void RPBowRemoteSetPlayer(RPBowSequenceControllers* pCtrl, s32 playerNo);
 void fn_8031F28C(RPBowPlayer* pPlayer, int arg);
 nw4r::math::MTX34 fn_8031EFE4(RPBowPlayer* pPlayer);
 nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle);
 void fn_8031B3F4(RPBowCamera* pCam);
 void fn_80315990(u8 paused);
 void fn_8033A558(void* pLane);
-void fn_8032F6F8(RPBowSequenceUi* pUi);
+void RPBowDirectorUpdate(RPBowSequenceUi* pUi);
 
 void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq);
 void fn_803363D0(RPBowSequenceNagitaoshi* pSeq);
@@ -174,7 +175,7 @@ inline void RPBowStageScore::Reset(u8 allStrike, int stage, int dir) {
 void RPBowSequenceNagitaoshi::StartGame(int, u8 debugStop, u8* pPositions,
                                         u8 allStrike, int stage, int, bool training) {
     if (RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer() == 0) {
-        fn_80347BA8(pControllers);
+        RPBowRemoteSelectBalls(pControllers);
     }
 
     if (stage >= 10) {
@@ -195,8 +196,8 @@ void RPBowSequenceNagitaoshi::StartGame(int, u8 debugStop, u8* pPositions,
     pLane->field_0x294C = 3;
     pLane->fn_80327330(&pScore->pins);
     pLane->resetPinSetterState(0);
-    fn_803305D8(pUi);
-    fn_8032F6DC(pUi, pScene, pScore);
+    RPBowDirectorReset(pUi);
+    RPBowDirectorSetNagitaoshiScore(pUi, pScene, pScore);
     fn_803231A4(pAim, pControllers, pSwing, pLane,
                 pPlayer, *pPositions, 0.0f);
     pCamera->resetCameraTransform();
@@ -250,8 +251,8 @@ BOOL RPBowSequenceNagitaoshi::Update() {
 
     pPlayer->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
     pAim->ballSize = gBowlingPhysicsData.field_1C;
-    this->pLane->laneStateTarget = fn_80347B0C(pControllers);
-    this->pUi->remote = fn_80347B0C(pControllers);
+    this->pLane->laneStateTarget = RPBowRemoteGetChannelFlag(pControllers);
+    this->pUi->remote = RPBowRemoteGetChannelFlag(pControllers);
 
     BOOL active = FALSE;
     if (pScene->GetWipeText3D()->IsSceneEnd() ||
@@ -271,7 +272,9 @@ BOOL RPBowSequenceNagitaoshi::Update() {
                 pPlayer->reset(0, 1);
                 this->pLane->throwContext.throwState = 0;
                 this->pUi->SetStartHint(true);
-                fn_80347C9C(pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
+                RPBowRemoteSetPlayer(
+                    pControllers,
+                    RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
                 pPlayer->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
                 RPBowBallModel* pBall = pObjMgr->entities.balls[0];
                 s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
@@ -299,7 +302,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
             }
 
             if (timer > 65) {
-                if (fn_80347AC4(pControllers)) {
+                if (RPBowRemoteIsTriggerSkip(pControllers)) {
                     this->pUi->SetFailHint(false);
                     if (skipCount == 0) {
                         RPSndAudioMgr::GetInstance()->startSystemSe(0x88);
@@ -335,11 +338,11 @@ BOOL RPBowSequenceNagitaoshi::Update() {
         case 7: {
             if (timer == 0) {
                 this->pUi->SetEndHint(true);
-                fn_80347C9C(pControllers, 0);
+                RPBowRemoteSetPlayer(pControllers, 0);
             }
 
             BOOL end = FALSE;
-            if (fn_80347AC4(pControllers) && timer > 120) {
+            if (RPBowRemoteIsTriggerSkip(pControllers) && timer > 120) {
                 end = TRUE;
             }
 
@@ -411,7 +414,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     pObjMgr->entities.alleyModels->mBumperPosition =
         0.5f * lbl_804BCE80.field_14;
     pObjMgr->renderEntities(pCamera->projection, pCamera);
-    fn_8032F6F8(this->pUi);
+    RPBowDirectorUpdate(this->pUi);
     return mode == 8;
 }
 
@@ -432,7 +435,7 @@ void RPBowSequenceNagitaoshi::DebugAction(u32 state, int action) {
     }
 
     if (state == 4 && action == 3) {
-        fn_8032F514(pUi);
+        RPBowDirectorDrawDebug(pUi);
         fn_80320EFC(pAim);
     }
 }
@@ -454,7 +457,9 @@ extern "C" void fn_80337204(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->pLane->field_0x294C = pSeq->pScore->GetStage() + 3;
         pSeq->pLane->fn_80327330(&pSeq->pScore->pins);
         pSeq->pLane->resetPinSetterState(0);
-        fn_80347C9C(pSeq->pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
+        RPBowRemoteSetPlayer(
+            pSeq->pControllers,
+            RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
         pSeq->pPlayer->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         RPBowBallModel* pBall = GetBall(pSeq->pObjMgr, 0);
         s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
@@ -463,13 +468,13 @@ extern "C" void fn_80337204(RPBowSequenceNagitaoshi* pSeq) {
     }
 
     BOOL done = FALSE;
-    if (fn_80347AC4(pSeq->pControllers) && pSeq->timer > 10) {
+    if (RPBowRemoteIsTriggerSkip(pSeq->pControllers) && pSeq->timer > 10) {
         RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton",
-            fn_80347B0C(pSeq->pControllers));
+            RPBowRemoteGetChannelFlag(pSeq->pControllers));
         RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton_TVSP",
-            fn_80347B0C(pSeq->pControllers));
+            RPBowRemoteGetChannelFlag(pSeq->pControllers));
         done = TRUE;
     }
 
@@ -556,7 +561,9 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         pLane->field_1EC4 = 0;
         pLane->field_1EC0 = 0;
         pSeq->pLane->field_0x29D8 = 1;
-        fn_80347C9C(pSeq->pControllers, RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
+        RPBowRemoteSetPlayer(
+            pSeq->pControllers,
+            RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
         pSeq->idleCount = 0;
 
         if (pSeq->started) {
@@ -656,7 +663,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->idleCount++;
         pSeq->pUi->ready = fn_80322114(pSeq->pAim);
 
-        if ((int)fn_80347A80(pSeq->pControllers) == 0) {
+        if ((int)RPBowRemoteGetSkillLevel(pSeq->pControllers) == 0) {
             if (pSeq->pAim->fast) {
                 pSeq->idleCount = 0;
             }
@@ -852,13 +859,13 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
         done = FALSE;
     }
 
-    if (pSeq->timer > 5 && fn_80347AC4(pSeq->pControllers)) {
+    if (pSeq->timer > 5 && RPBowRemoteIsTriggerSkip(pSeq->pControllers)) {
         RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton",
-            fn_80347B0C(pSeq->pControllers));
+            RPBowRemoteGetChannelFlag(pSeq->pControllers));
         RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton_TVSP",
-            fn_80347B0C(pSeq->pControllers));
+            RPBowRemoteGetChannelFlag(pSeq->pControllers));
         done = TRUE;
     }
 

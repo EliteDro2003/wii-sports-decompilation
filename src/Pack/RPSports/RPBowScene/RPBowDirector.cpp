@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBowScene/RPBowGameModeState.h>
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPAudio/archive/rp_Bow_sound.h>
 #include <Pack/RPSports/RPBowScene/RPBowLayoutManager.h>
 #include <Pack/RPSports/RPBowScene/RPBowSceneContext.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
@@ -12,282 +13,317 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
+// The unit turns the requests of the Bowling game modes into layouts, sounds
+// and texts.
 
 // Only their strings are left in the original
 static const char* const sPlayerNames[] = {"１Ｐさん", "２Ｐさま", "３Ｐくん", "４Ｐちゃん"};
 
 extern "C" {
 
+// Draws a debug text (in RPUtility)
 void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
                  f32 scale);
+// Shows or hides a layout
 void fn_8034F6A0(RPBowLayoutManager* pSet, int idx, bool show);
+// Hides a finished layout and tells whether the layout is over (-1: current)
 bool fn_8034F570(RPBowLayoutManager* pSet, int idx);
+// Gets VF_0x2C of the current layout
 bool fn_8034F53C(RPBowLayoutManager* pSet);
 
+/**
+ * @brief Does nothing. RPBowScene calls it after it allocates the state. The
+ * purpose is unknown.
+ */
 void fn_8033082C() {}
 
 /**
- * @brief Stores the startup mode
+ * @brief Stores the messages of the scene. This unit never reads them.
  */
-void fn_80330824(RPBowGameModeState* pState, void* pStartupMode) {
-    pState->startupModePtr = pStartupMode;
+void RPBowDirectorSetMessage(RPBowGameModeState* pState,
+                             RPSysMessage* pMessage) {
+    pState->pMessage = pMessage;
 }
 
 /**
- * @brief Clears all requests
+ * @brief Clears all requests for a new game
  */
-void fn_803305D8(RPBowGameModeState* pState) {
+void RPBowDirectorReset(RPBowGameModeState* pState) {
     std::memset(&pState->current, 0, sizeof(RPBowDirectorFlags));
     pState->previous = pState->current;
-    pState->field_0x7C = 0;
+    pState->channelFlag = 0;
     pState->current.counter = 9999;
 }
 
 /**
- * @brief Fills the layout context and starts the layouts, sounds and texts
- * that the current game mode asked for
+ * @brief Fills the layout context, then shows the layouts and starts the
+ * sounds and texts that the game mode asked for. The game modes call it at the
+ * end of every frame.
  */
-void fn_8032F6F8(RPBowGameModeState* pState) {
+void RPBowDirectorUpdate(RPBowGameModeState* pState) {
     static SceneContext sContext;
 
+    // State that all game modes share
     pState->current.counter++;
     sContext.mCounter = pState->current.counter;
-    sContext.mUnk4 = pState->pScore->GetPlayerNum();
+    sContext.playerNum = pState->pScore->GetPlayerNum();
 
-    if (pState->current.showScore) {
-        sContext.mUnk34 = true;
+    if (pState->current.showFullScore) {
+        sContext.showAllFrames = true;
     } else {
-        sContext.mUnk34 = false;
+        sContext.showAllFrames = false;
     }
 
-    sContext.mUnk0 = pState->pScore->GetCurrentPlayer();
-    sContext.field_0xC3C =
-        pState->current.field_0x1A ? -1 : pState->pScore->GetStatus();
-    sContext.mUnkC54 = !pState->current.field_0x25;
-    sContext.mUnkC64 = pState->current.field_0x2F;
+    sContext.currentPlayer = pState->pScore->GetCurrentPlayer();
+    sContext.downNum =
+        pState->current.showMiss ? -1 : pState->pScore->GetDownNum();
+    sContext.isMoveMode = !pState->current.isTurnMode;
+    sContext.isSwingReady = pState->current.isSwingReady;
 
+    // Score of the current game mode
     if (pState->pStandard != NULL) {
         sContext.mCurrentRound = pState->pStandard->currentRound;
 
         for (int i = 0; i < 4; i++) {
             for (int j = 0; j < 10; j++) {
-                std::memcpy(&sContext.mRounds[i][j], &pState->pStandard->frames[i][j], sizeof(BowlingRoundData));
+                std::memcpy(&sContext.mRounds[i][j],
+                            &pState->pStandard->frames[i][j],
+                            sizeof(BowlingRoundData));
             }
             sContext.mTotals[i] = pState->pStandard->GetTotal(i);
             sContext.mIsNewBest[i] = pState->pStandard->isNewBest[i];
         }
         RPBowStandardScore* pScore = pState->pStandard;
-        sContext.mUnkC1C = pScore->pPlayerIds[pScore->GetCurrentPlayer()];
+        sContext.isRightHand =
+            pScore->pIsRightHand[pScore->GetCurrentPlayer()];
         sContext.pinStatus = pState->pStandard->pins;
-        sContext.mUnkC55 = false;
-        sContext.field_0xC58 = pState->pStandard->consecutiveStrikes;
+        sContext.isDoubleScore = false;
+        sContext.consecutiveStrikes = pState->pStandard->consecutiveStrikes;
     }
 
     if (pState->pChallenge != NULL) {
         PinStatus pins = pState->pChallenge->pins;
         sContext.pinStatus = pins;
-        sContext.field_0xC38 = pState->pChallenge->GetTotal();
-        sContext.field_0xC40 =
-            pState->pChallenge->stages[pState->pChallenge->current].throwNum;
-        sContext.mUnkC44 = true;
-        sContext.mUnkC55 = false;
-        sContext.unkC60 = pState->pChallenge->field_0xE0;
+        sContext.stage = pState->pChallenge->GetStage();
+        sContext.usedBallNum =
+            pState->pChallenge->stages[pState->pChallenge->current].missNum;
+        sContext.isChallenge = true;
+        sContext.isDoubleScore = false;
+        sContext.ballType = pState->pChallenge->ballType;
     } else {
-        sContext.mUnkC44 = false;
+        sContext.isChallenge = false;
     }
 
     if (pState->pNagitaoshi != NULL) {
         sContext.pinStatus = pState->pNagitaoshi->pins;
-        sContext.field_0xC38 = pState->pNagitaoshi->GetTotal();
-        sContext.field_0xC40 =
+        sContext.stage = pState->pNagitaoshi->GetStage();
+        sContext.usedBallNum =
             pState->pNagitaoshi->stages[pState->pNagitaoshi->current].throwNum;
 
-        for (int i = 0; i < pState->pNagitaoshi->stages[pState->pNagitaoshi->current].throwNum; i++) {
-            u8 result = pState->pNagitaoshi->GetResult(i);
+        for (int i = 0;
+             i < pState->pNagitaoshi->stages[pState->pNagitaoshi->current]
+                     .throwNum;
+             i++) {
+            u8 isStrike = pState->pNagitaoshi->IsStrikeAt(i);
             if (i < 10) {
-                sContext.unkC45[i] = result;
+                sContext.strikes[i] = isStrike;
             }
         }
 
-        sContext.unkC50 =
-            pState->pNagitaoshi->stages[pState->pNagitaoshi->current].field_0xCC;
-        sContext.mUnkC55 = pState->pNagitaoshi->VF_0x10();
-        sContext.unkC60 = pState->pNagitaoshi->field_0x3DC;
+        sContext.score =
+            pState->pNagitaoshi->stages[pState->pNagitaoshi->current].score;
+        sContext.isDoubleScore = pState->pNagitaoshi->IsStrike();
+        sContext.ballType = pState->pNagitaoshi->ballType;
     }
 
-    sContext.mUnkC34 = pState->current.field_0x23;
-    sContext.mUnkC5D = pState->current.field_0x2C;
+    sContext.skipAnm = pState->current.skipAnm;
+    sContext.isCameraNear = pState->current.isCameraNear;
     lbl_804BFA00->pContext = &sContext;
 
-    if (pState->current.showScore) {
-        sContext.mUnk34 = true;
+    // Show the layouts. The numbers are the order in which RPBowLayoutManager
+    // creates them.
+    if (pState->current.showFullScore) {
+        sContext.showAllFrames = true;
         fn_8034F6A0(lbl_804BFA00, 0, true);
-    } else if (pState->current.field_0x2) {
-        sContext.mUnk34 = false;
+    } else if (pState->current.showShortScore) {
+        sContext.showAllFrames = false;
         fn_8034F6A0(lbl_804BFA00, 0, true);
     } else {
         fn_8034F6A0(lbl_804BFA00, 0, false);
     }
 
-    fn_8034F6A0(lbl_804BFA00, 1, pState->current.field_0x3);
-    fn_8034F6A0(lbl_804BFA00, 2, pState->current.field_0x4);
-    fn_8034F6A0(lbl_804BFA00, 3, pState->current.field_0x0);
-    fn_8034F6A0(lbl_804BFA00, 4, pState->current.field_0xD);
-    fn_8034F6A0(lbl_804BFA00, 5, pState->current.field_0x6);
-    fn_8034F6A0(lbl_804BFA00, 6, pState->current.field_0x20 || pState->current.field_0x1A);
-    fn_8034F6A0(lbl_804BFA00, 7, pState->current.showDebugB);
-    fn_8034F6A0(lbl_804BFA00, 8, pState->current.field_0xD);
-    fn_8034F6A0(lbl_804BFA00, 9, pState->current.field_0x21);
-    fn_8034F6A0(lbl_804BFA00, 10, pState->current.field_0x14);
-    fn_8034F6A0(lbl_804BFA00, 11, pState->current.field_0x11);
-    fn_8034F6A0(lbl_804BFA00, 12, pState->current.field_0x1B);
-    fn_8034F6A0(lbl_804BFA00, 13, pState->current.field_0x9);
-    fn_8034F6A0(lbl_804BFA00, 14, pState->current.field_0xB);
-    fn_8034F6A0(lbl_804BFA00, 15, pState->current.field_0x26);
-    fn_8034F6A0(lbl_804BFA00, 16, pState->current.field_0x19);
-    fn_8034F6A0(lbl_804BFA00, 17, pState->current.field_0x8);
-    sContext.mUnkC5C = pState->current.field_0x9;
+    fn_8034F6A0(lbl_804BFA00, 1, pState->current.showPins);
+    fn_8034F6A0(lbl_804BFA00, 2, pState->current.showPlayerChange);
+    fn_8034F6A0(lbl_804BFA00, 3, pState->current.showPlayerRecord);
+    fn_8034F6A0(lbl_804BFA00, 4, pState->current.showNagitaoshi);
+    fn_8034F6A0(lbl_804BFA00, 5, pState->current.showGuidance);
+    fn_8034F6A0(lbl_804BFA00, 6,
+                pState->current.showDownNum || pState->current.showMiss);
+    fn_8034F6A0(lbl_804BFA00, 7, pState->current.showCount);
+    fn_8034F6A0(lbl_804BFA00, 8, pState->current.showNagitaoshi);
+    fn_8034F6A0(lbl_804BFA00, 9, pState->current.showMoveExplain);
+    fn_8034F6A0(lbl_804BFA00, 10, pState->current.showChallengeStage);
+    fn_8034F6A0(lbl_804BFA00, 11, pState->current.showNagitaoshiStage);
+    fn_8034F6A0(lbl_804BFA00, 12, pState->current.showChallengeClear);
+    fn_8034F6A0(lbl_804BFA00, 13, pState->current.showScorecard);
+    fn_8034F6A0(lbl_804BFA00, 14, pState->current.showGameOver);
+    fn_8034F6A0(lbl_804BFA00, 15, pState->current.showStrike);
+    fn_8034F6A0(lbl_804BFA00, 16, pState->current.showPerfect);
+    fn_8034F6A0(lbl_804BFA00, 17, pState->current.showTutorial);
+    sContext.showScorecard = pState->current.showScorecard;
 
-    if (pState->current.field_0x27) {
+    if (pState->current.showReplay) {
         pState->pScene->GetLytReplay()->Show();
     } else {
         pState->pScene->GetLytReplay()->Hide();
     }
 
+    // Tell the game mode when the current layout is over
     pState->current.field_0x24 = fn_8034F53C(lbl_804BFA00);
-    pState->current.pressed = false;
+    pState->current.done = false;
     if (fn_8034F570(lbl_804BFA00, -1)) {
-        pState->current.pressed = true;
+        pState->current.done = true;
     }
 
-    if (pState->current.field_0x26 && pState->current.pressed) {
-        pState->current.field_0x26 = false;
+    if (pState->current.showStrike && pState->current.done) {
+        pState->current.showStrike = false;
     }
 
-    if (pState->current.field_0x1E && !pState->previous.field_0x1E) {
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x4Bu);
-        RPSndAudioMgr::GetInstance()->startFanfare(0x44u);
+    // Start the sounds of new requests
+    if (pState->current.playStrike && !pState->previous.playStrike) {
+        RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_NiceThrow);
+        RPSndAudioMgr::GetInstance()->startFanfare(FANFARE_Strike);
     }
 
-    if (pState->current.field_0x1F && !pState->previous.field_0x1F) {
-        if (pState->current.field_0x2D) {
-            RPSndAudioMgr::GetInstance()->startSystemSe(0x4Du);
+    if (pState->current.showSpare && !pState->previous.showSpare) {
+        if (pState->current.isSplit) {
+            RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_GreatShot);
         } else {
-            RPSndAudioMgr::GetInstance()->startSystemSe(0x4Cu);
+            RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_NiceCover);
         }
-        RPSndAudioMgr::GetInstance()->startFanfare(0x45u);
+        RPSndAudioMgr::GetInstance()->startFanfare(FANFARE_SpareGet);
     }
 
-    if (pState->current.field_0x17 && !pState->previous.field_0x17) {
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x4Bu);
+    if (pState->current.showNiceThrow && !pState->previous.showNiceThrow) {
+        RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_NiceThrow);
     }
 
-    if (pState->current.field_0x19 && !pState->previous.field_0x19) {
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x4Eu);
+    if (pState->current.showPerfect && !pState->previous.showPerfect) {
+        RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_Perfect);
     }
 
-    if (pState->current.field_0x1B && !pState->previous.field_0x1B) {
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x4Fu);
+    if (pState->current.showChallengeClear &&
+        !pState->previous.showChallengeClear) {
+        RPSndAudioMgr::GetInstance()->startSystemSe(VOICE_TR_ChallengeCleard);
     }
 
-    if (pState->current.field_0x1A && !pState->previous.field_0x1A) {
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x2Bu);
+    if (pState->current.showMiss && !pState->previous.showMiss) {
+        RPSndAudioMgr::GetInstance()->startSystemSe(SE_TR_Training_Miss);
     }
 
-    if (pState->current.field_0x20 && !pState->previous.field_0x20) {
-        RPSndAudioMgr::GetInstance()->startSystemSe(0x2Eu);
+    if (pState->current.showDownNum && !pState->previous.showDownNum) {
+        RPSndAudioMgr::GetInstance()->startSystemSe(SE_TR_PinScoreDisp);
     }
 
-    if (pState->current.field_0xA && !pState->previous.field_0xA) {
+    if (pState->current.startResult && !pState->previous.startResult) {
         pState->pScene->StartNormalResult();
     }
 
-    if (pState->current.field_0x1C) {
-        if (!pState->previous.field_0x1C) {
+    // Start caption, 60 frames after the request. It also starts the music.
+    if (pState->current.showStartCaption) {
+        if (!pState->previous.showStartCaption) {
             pState->current.timer = 0;
         }
 
-        pState->current.pressed = false;
+        pState->current.done = false;
         if (++pState->current.timer == 60) {
             if (pState->pChallenge != NULL) {
-                if (pState->pChallenge->field_0xD4) {
-                    pState->pScene->GetLytGameStart()->Start(0x41);
+                if (pState->pChallenge->isSpinControl) {
+                    pState->pScene->GetLytGameStart()->Start(
+                        BGM_Training_Gatetoshi);
                 } else {
-                    pState->pScene->GetLytGameStart()->Start(0x43);
+                    pState->pScene->GetLytGameStart()->Start(
+                        BGM_Training_Spareget);
                 }
             } else {
-                pState->pScene->GetLytGameStart()->Start(0x42);
+                pState->pScene->GetLytGameStart()->Start(
+                    BGM_Training_Nagitaoshi);
             }
         }
 
         if (pState->current.timer > 60 &&
             !pState->pScene->GetLytGameStart()->IsPlaying()) {
-            pState->current.pressed = true;
+            pState->current.done = true;
         }
     } else {
         pState->current.timer = 0;
     }
 
-    if (pState->current.field_0x1D) {
-        if (!pState->previous.field_0x1D) {
+    // Finish caption
+    if (pState->current.showFinishCaption) {
+        if (!pState->previous.showFinishCaption) {
             pState->pScene->GetLytGameStart()->End();
         }
-        pState->current.pressed =
+        pState->current.done =
             !pState->pScene->GetLytGameStart()->IsPlaying();
     }
 
-    if (pState->current.field_0xC) {
-        if (!pState->previous.field_0xC) {
+    // Player introduction
+    if (pState->current.showNagitaoshiIntro) {
+        if (!pState->previous.showNagitaoshiIntro) {
             pState->pScene->GetLytPlayerIntro()->Open();
         }
-        pState->current.pressed =
+        pState->current.done =
             pState->pScene->GetLytPlayerIntro()->IsClosed();
     }
 
-    if (pState->current.field_0x12) {
-        if (!pState->previous.field_0x12) {
+    if (pState->current.showChallengeIntro) {
+        if (!pState->previous.showChallengeIntro) {
             pState->pScene->GetLytPlayerIntro()->Open();
         }
-        pState->current.pressed =
+        pState->current.done =
             pState->pScene->GetLytPlayerIntro()->IsClosed();
     }
 
-    int text = 15;
-    if (pState->current.field_0x2D) {
-        text = 16;
+    // Texts that stay on the screen as long as the request is set
+    int text = RPSportsText3D::EType_Spare;
+    if (pState->current.isSplit) {
+        text = RPSportsText3D::EType_SplitGet;
     }
 
     RPSportsWipeText3D* const pWipeText =
         RPSportsBaseScene::GetInstance()->GetWipeText3D();
 
-    if (pState->current.field_0x1F && !pState->previous.field_0x1F) {
+    if (pState->current.showSpare && !pState->previous.showSpare) {
         pWipeText->StartText(1, text, false, 0.0f, 150.0f);
     }
 
-    if (pState->current.field_0x1F) {
+    if (pState->current.showSpare) {
         pWipeText->HoldText(text);
     } else if (!pWipeText->IsTextEnd(text)) {
         pWipeText->StopText(text);
     }
 
-    if (pState->current.field_0x17 && !pState->previous.field_0x17) {
-        pWipeText->StartText(1, 17, false, 0.0f, 150.0f);
+    if (pState->current.showNiceThrow && !pState->previous.showNiceThrow) {
+        pWipeText->StartText(1, RPSportsText3D::EType_NiceThrow, false, 0.0f,
+                             150.0f);
     }
 
-    if (pState->current.field_0x17) {
-        pWipeText->HoldText(17);
-    } else if (!pWipeText->IsTextEnd(17)) {
-        pWipeText->StopText(17);
+    if (pState->current.showNiceThrow) {
+        pWipeText->HoldText(RPSportsText3D::EType_NiceThrow);
+    } else if (!pWipeText->IsTextEnd(RPSportsText3D::EType_NiceThrow)) {
+        pWipeText->StopText(RPSportsText3D::EType_NiceThrow);
     }
 
     pState->previous = pState->current;
 }
 
 /**
- * @brief Selects the 100-pin score
+ * @brief Makes the 100-pin game the current game mode
  */
-void fn_8032F6DC(RPBowGameModeState* pState, RPSportsBaseScene* pScene,
-                 RPBowNagitaoshiScore* pScore) {
+void RPBowDirectorSetNagitaoshiScore(RPBowGameModeState* pState,
+                                     RPSportsBaseScene* pScene,
+                                     RPBowNagitaoshiScore* pScore) {
     pState->pNagitaoshi = pScore;
     pState->pStandard = NULL;
     pState->pChallenge = NULL;
@@ -296,10 +332,11 @@ void fn_8032F6DC(RPBowGameModeState* pState, RPSportsBaseScene* pScene,
 }
 
 /**
- * @brief Selects the standard score
+ * @brief Makes the standard game the current game mode
  */
-void fn_8032F6C0(RPBowGameModeState* pState, RPSportsBaseScene* pScene,
-                 RPBowStandardScore* pScore) {
+void RPBowDirectorSetStandardScore(RPBowGameModeState* pState,
+                                   RPSportsBaseScene* pScene,
+                                   RPBowStandardScore* pScore) {
     pState->pStandard = pScore;
     pState->pNagitaoshi = NULL;
     pState->pChallenge = NULL;
@@ -308,10 +345,11 @@ void fn_8032F6C0(RPBowGameModeState* pState, RPSportsBaseScene* pScene,
 }
 
 /**
- * @brief Selects the challenge score
+ * @brief Makes a challenge game the current game mode
  */
-void fn_8032F6A4(RPBowGameModeState* pState, RPSportsBaseScene* pScene,
-                 RPBowChallengeScore* pScore) {
+void RPBowDirectorSetChallengeScore(RPBowGameModeState* pState,
+                                    RPSportsBaseScene* pScene,
+                                    RPBowChallengeScore* pScore) {
     pState->pChallenge = pScore;
     pState->pStandard = NULL;
     pState->pNagitaoshi = NULL;
@@ -320,32 +358,33 @@ void fn_8032F6A4(RPBowGameModeState* pState, RPSportsBaseScene* pScene,
 }
 
 /**
- * @brief Draws the debug overlay
+ * @brief Draws the debug texts that the game mode asked for
  */
-void fn_8032F514(RPBowGameModeState* pState) {
+void RPBowDirectorDrawDebug(RPBowGameModeState* pState) {
     char buffer[256];
 
-    if (pState->current.showDebugD) {
+    if (pState->current.showDebugTryAgain) {
         fn_801C38B8(400.0f, 100.0f, "トライアゲイン", -128, 1, 2.0f);
     }
 
-    if (pState->current.showDebugA) {
-        std::sprintf(buffer, "%dピン", pState->pNagitaoshi->stages[0].field_0xCC);
+    if (pState->current.showDebugNagitaoshi) {
+        std::sprintf(buffer, "%dピン", pState->pNagitaoshi->stages[0].score);
         fn_801C38B8(300.0f, 260.0f, buffer, -1, 1, 2.0f);
 
-        std::sprintf(buffer, "体力測定用得点 : %f ", pState->pNagitaoshi->field_0x3E0);
+        std::sprintf(buffer, "体力測定用得点 : %f ",
+                     pState->pNagitaoshi->fitnessScore);
         fn_801C38B8(300.0f, 300.0f, buffer, -1, 1, 1.8f);
     }
 
-    if (pState->current.showDebugB) {
+    if (pState->current.showCount) {
         // The original keeps this test; its text was probably removed
         f32 y = 150.0f;
         y += 100.0f;
     }
 
-    if (pState->current.showDebugC) {
+    if (pState->current.showDebugChallenge) {
         int count = 0;
-        for (int i = 0; i < pState->pChallenge->stages[0].resultNum; i++) {
+        for (int i = 0; i < pState->pChallenge->stages[0].throwNum; i++) {
             if (pState->pChallenge->stages[0].results[i]) {
                 count++;
             }
@@ -354,7 +393,7 @@ void fn_8032F514(RPBowGameModeState* pState) {
         std::sprintf(buffer, "%d 回成功", count);
         fn_801C38B8(300.0f, 260.0f, buffer, -1, 1, 2.0f);
 
-        std::sprintf(buffer, "体力測定用得点 : %f ", pState->pChallenge->field_0xDC);
+        std::sprintf(buffer, "体力測定用得点 : %f ", pState->pChallenge->fitnessScore);
         fn_801C38B8(300.0f, 300.0f, buffer, -1, 1, 1.8f);
     }
 }

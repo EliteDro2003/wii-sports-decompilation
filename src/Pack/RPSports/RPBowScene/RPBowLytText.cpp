@@ -173,7 +173,7 @@ void RPBowEventTextLayout::Calc(const RPSportsLayoutArg* pArg) {
             mpAnm1->play();
             mpAnm2->play();
 
-            if (pContext->mUnkC55) {
+            if (pContext->isDoubleScore) {
                 mpLayout->bindAnmObjToPane(mpAnm3, mpPane3, true);
                 mpAnm3->play();
                 mpPane3->SetVisible(true);
@@ -198,19 +198,19 @@ void RPBowEventTextLayout::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
-    s32 fieldC3C = pContext->field_0xC3C;
+    s32 downNum = pContext->downNum;
     int active;
 
-    if (fieldC3C == -1) {
+    if (downNum == -1) {
         active = 1;
         mpTextBoxes[1][0]->setMessage(mpMessage, 0x659C, 0, 0);
         mpTextBoxes[1][1]->setMessage(mpMessage, 0x659C, 0, 0);
     } else {
         active = 1;
-        u32 isPlural = !RPSysStringUtility::IsSingular(fieldC3C);
+        u32 isPlural = !RPSysStringUtility::IsSingular(downNum);
 
         wchar_t buffer[32];
-        RPSysStringUtility::GetStringHalfSizeNumber(fieldC3C, buffer, 32, false);
+        RPSysStringUtility::GetStringHalfSizeNumber(downNum, buffer, 32, false);
 
         mpTextBoxes[1][0]->setMessage(mpMessage, 0x659A, isPlural + 2, 1, buffer);
         mpTextBoxes[1][1]->setMessage(mpMessage, 0x659A, isPlural + 2, 1, buffer);
@@ -303,7 +303,8 @@ void RPBowTrainingStageLayout::Calc(const RPSportsLayoutArg* pArg) {
     }
 
     wchar_t buffer[32];
-    RPSysStringUtility::GetStringHalfSizeNumber(pContext->field_0xC38 + 1, buffer, 32, false);
+    RPSysStringUtility::GetStringHalfSizeNumber(pContext->stage + 1, buffer, 32,
+                                                false);
 
     mpTextBox1->setMessage(mpMessage, 0x65F4, 0, 1, buffer);
     mpTextBox2->setMessage(mpMessage, 0x65F4, 0, 1, buffer);
@@ -391,12 +392,13 @@ void RPBowPowerThrowsStageLayout::Calc(const RPSportsLayoutArg* pArg) {
     }
 
     wchar_t buffer1[32];
-    RPSysStringUtility::GetStringHalfSizeNumber(pContext->field_0xC38 + 1, buffer1, 32, false);
+    RPSysStringUtility::GetStringHalfSizeNumber(pContext->stage + 1, buffer1,
+                                                32, false);
     mpTextBox1->setMessage(mpMessage, 0x65F6, 0, 1, buffer1);
     mpTextBox2->setMessage(mpMessage, 0x65F6, 0, 1, buffer1);
 
     s32 sum = 0;
-    for (s32 i = 0; i <= pContext->field_0xC38 + 4; i++) {
+    for (s32 i = 0; i <= pContext->stage + 4; i++) {
         sum += i;
     }
 
@@ -536,7 +538,7 @@ void RPBowStrikeLayout::Reset() {
 void RPBowStrikeLayout::Calc(const RPSportsLayoutArg* pArg) {
     const SceneContext* pContext = reinterpret_cast<const SceneContext*>(pArg);
 
-    if (pContext->field_0xC58 >= 2) {
+    if (pContext->consecutiveStrikes >= 2) {
         if (mAnimationState == 0) {
             if (mIsOpen) {
                 mpLayout->unbindAllAnmObj();
@@ -558,7 +560,7 @@ void RPBowStrikeLayout::Calc(const RPSportsLayoutArg* pArg) {
             }
         }
 
-        s32 msgArg = pContext->field_0xC58 - 2;
+        s32 msgArg = pContext->consecutiveStrikes - 2;
 
         mpTextBox1->setMessage(mpMessage, 0x659B, msgArg, 0);
         mpTextBox2->setMessage(mpMessage, 0x659B, msgArg, 0);

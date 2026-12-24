@@ -5,62 +5,112 @@
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPBowScene/RPBowScoreManager.h>
 
+// Forward declarations
 class RPSportsBaseScene;
+class RPSysMessage;
 
 //! @addtogroup rp_bow
 //! @{
 
 /**
- * @brief Layout, sound and text requests that the game modes set each frame
+ * @brief Requests of the game mode for one frame, and the answers to it
+ * @details The game modes see the same memory as RPBowSequenceUi. They clear
+ * done whenever they set or clear a request.
  */
 struct RPBowDirectorFlags {
     // total size: 0x34
-    bool field_0x0;    // offset 0x0, size 0x1
-    bool showScore;    // offset 0x1, size 0x1
-    bool field_0x2;    // offset 0x2, size 0x1
-    bool field_0x3;    // offset 0x3, size 0x1
-    bool field_0x4;    // offset 0x4, size 0x1
-    bool field_0x5;    // offset 0x5, size 0x1
-    bool field_0x6;    // offset 0x6, size 0x1
-    bool field_0x7;    // offset 0x7, size 0x1
-    bool field_0x8;    // offset 0x8, size 0x1
-    bool field_0x9;    // offset 0x9, size 0x1
-    bool field_0xA;    // offset 0xA, size 0x1
-    bool field_0xB;    // offset 0xB, size 0x1
-    bool field_0xC;    // offset 0xC, size 0x1
-    bool field_0xD;    // offset 0xD, size 0x1
-    bool showDebugA;   // offset 0xE, size 0x1
-    bool field_0xF;    // offset 0xF, size 0x1
-    bool field_0x10;   // offset 0x10, size 0x1
-    bool field_0x11;   // offset 0x11, size 0x1
-    bool field_0x12;   // offset 0x12, size 0x1
-    bool showDebugB;   // offset 0x13, size 0x1
-    bool field_0x14;   // offset 0x14, size 0x1
-    bool showDebugC;   // offset 0x15, size 0x1
-    bool field_0x16;   // offset 0x16, size 0x1
-    bool field_0x17;   // offset 0x17, size 0x1
-    bool showDebugD;   // offset 0x18, size 0x1
-    bool field_0x19;   // offset 0x19, size 0x1
-    bool field_0x1A;   // offset 0x1A, size 0x1
-    bool field_0x1B;   // offset 0x1B, size 0x1
-    bool field_0x1C;   // offset 0x1C, size 0x1
-    bool field_0x1D;   // offset 0x1D, size 0x1
-    bool field_0x1E;   // offset 0x1E, size 0x1
-    bool field_0x1F;   // offset 0x1F, size 0x1
-    bool field_0x20;   // offset 0x20, size 0x1
-    bool field_0x21;   // offset 0x21, size 0x1
-    bool pressed;      // offset 0x22, size 0x1
-    bool field_0x23;   // offset 0x23, size 0x1
-    bool field_0x24;   // offset 0x24, size 0x1
-    bool field_0x25;   // offset 0x25, size 0x1
-    bool field_0x26;   // offset 0x26, size 0x1
-    bool field_0x27;   // offset 0x27, size 0x1
-    int timer;         // offset 0x28, size 0x4
-    bool field_0x2C;   // offset 0x2C, size 0x1
-    bool field_0x2D;   // offset 0x2D, size 0x1
-    bool field_0x2E;   // offset 0x2E, size 0x1
-    bool field_0x2F;   // offset 0x2F, size 0x1
-    int counter;       // offset 0x30, size 0x4
+    //! Shows the record board
+    bool showPlayerRecord;      // at 0x0
+    //! Shows the score card with all ten frames
+    bool showFullScore;         // at 0x1
+    //! Shows the score card with three frames
+    bool showShortScore;        // at 0x2
+    //! Shows the pin layout
+    bool showPins;              // at 0x3
+    //! Announces whose turn it is
+    bool showPlayerChange;      // at 0x4
+    //! Set and cleared with showPlayerChange, not read here
+    bool field_0x5;             // at 0x5
+    //! Shows the guidance after a time without input
+    bool showGuidance;          // at 0x6
+    //! Set by the training modes during the result, not read here
+    bool field_0x7;             // at 0x7
+    //! Shows how to swing and release the ball
+    bool showTutorial;          // at 0x8
+    //! Shows the scorecard at the end of the game
+    bool showScorecard;         // at 0x9
+    //! Starts the result of the normal game
+    bool startResult;           // at 0xA
+    //! Shows the game over text
+    bool showGameOver;          // at 0xB
+    //! Opens the player introduction (100-pin game)
+    bool showNagitaoshiIntro;   // at 0xC
+    //! Shows the pins and balls of the 100-pin game
+    bool showNagitaoshi;        // at 0xD
+    //! Prints the 100-pin score
+    bool showDebugNagitaoshi;   // at 0xE
+    //! Set in the last mode of the 100-pin game, not read here
+    bool field_0xF;             // at 0xF
+    //! Unknown, not read here
+    bool field_0x10;            // at 0x10
+    //! Shows the stage of the 100-pin game
+    bool showNagitaoshiStage;   // at 0x11
+    //! Opens the player introduction (challenge games)
+    bool showChallengeIntro;    // at 0x12
+    //! Shows the balls left in the challenge games
+    bool showCount;             // at 0x13
+    //! Shows the stage of the challenge games
+    bool showChallengeStage;    // at 0x14
+    //! Prints the challenge score
+    bool showDebugChallenge;    // at 0x15
+    //! Set in the last mode of the challenge games, not read here
+    bool field_0x16;            // at 0x16
+    //! Shows the "nice throw" text
+    bool showNiceThrow;         // at 0x17
+    //! Prints "try again"
+    bool showDebugTryAgain;     // at 0x18
+    //! Shows the perfect game banner
+    bool showPerfect;           // at 0x19
+    //! Shows the miss text
+    bool showMiss;              // at 0x1A
+    //! Shows that all stages are cleared
+    bool showChallengeClear;    // at 0x1B
+    //! Plays the start caption after a second
+    bool showStartCaption;      // at 0x1C
+    //! Plays the finish caption
+    bool showFinishCaption;     // at 0x1D
+    //! Plays the strike voice and fanfare
+    bool playStrike;            // at 0x1E
+    //! Shows the spare text, or the split text
+    bool showSpare;             // at 0x1F
+    //! Shows how many pins fell
+    bool showDownNum;           // at 0x20
+    //! Shows the controls for moving and turning
+    bool showMoveExplain;       // at 0x21
+    //! The current layout or caption is over
+    bool done;                  // at 0x22
+    //! Layouts open and close without animation
+    bool skipAnm;               // at 0x23
+    //! VF_0x2C of the current layout. The use is unknown
+    bool field_0x24;            // at 0x24
+    //! The D-pad turns the player and does not move them
+    bool isTurnMode;            // at 0x25
+    //! Shows the text for strikes in a row
+    bool showStrike;            // at 0x26
+    //! Shows the replay caption
+    bool showReplay;            // at 0x27
+    //! Frames since showStartCaption was set
+    int timer;                  // at 0x28
+    //! The aim camera is close to the lane (guess)
+    bool isCameraNear;          // at 0x2C
+    //! The spare picked up a split
+    bool isSplit;               // at 0x2D
+    //! Unknown, not read here
+    bool field_0x2E;            // at 0x2E
+    //! The swing speed is ready to be judged
+    bool isSwingReady;          // at 0x2F
+    //! Counts up every frame. The use is unknown
+    int counter;                // at 0x30
 };
 
 /**
@@ -70,9 +120,9 @@ class IRPBowModeScore {
 public:
     virtual u32 GetPlayerNum() = 0;      // at 0x8
     virtual int GetCurrentPlayer() = 0;  // at 0xC
-    virtual bool VF_0x10() = 0;          // at 0x10
-    virtual int VF_0x14() = 0;           // at 0x14
-    virtual int GetStatus() = 0;         // at 0x18
+    virtual bool IsStrike() = 0;         // at 0x10
+    virtual int IsSpare() = 0;           // at 0x14
+    virtual int GetDownNum() = 0;        // at 0x18, pins the last throw hit
 };
 
 /**
@@ -85,7 +135,7 @@ public:
     u8 pad_0xC[0xC];                    // at 0xC
     int lastRound;                      // at 0x18
     u8 pad_0x1C[0xC];                   // at 0x1C
-    const u8* pPlayerIds;               // at 0x28
+    const u8* pIsRightHand;             // at 0x28, one per player
     bool isNewBest[4];                  // at 0x2C
     int consecutiveStrikes;             // at 0x30
     u8 pad_0x34[0x4];                   // at 0x34
@@ -105,16 +155,16 @@ public:
 };
 
 /**
- * @brief Score of the 100-pin game
+ * @brief Score of the 100-pin game (Power Throws)
  */
 class RPBowNagitaoshiScore : public IRPBowModeScore {
 public:
     struct Stage {
         int throwNum;     // at 0x0
         u8 pad_0x4[0xC8]; // at 0x4
-        int field_0xCC;   // at 0xCC
-        int field_0xD0;   // at 0xD0
-        u8 results[0xC];  // at 0xD4
+        int score;        // at 0xCC, pins hit, doubled for a strike
+        int stage;        // at 0xD0
+        u8 strikes[0xC];  // at 0xD4, one per throw
     };
 
     u8 pad_0x4[0x4];      // at 0x4
@@ -122,59 +172,64 @@ public:
     Stage stages[4];      // at 0xC
     PinStatus pins;       // at 0x38C
     u8 pad_0x3A0[0x2C];   // at 0x3A0
-    int fixedTotal;         // at 0x3CC
+    int fixedStage;       // at 0x3CC, debug stage or -1
     u8 pad_0x3D0[0xC];    // at 0x3D0
-    int field_0x3DC;      // at 0x3DC
-    f32 field_0x3E0;      // at 0x3E0
+    int ballType;         // at 0x3DC, ball of the current player
+    f32 fitnessScore;     // at 0x3E0, points for the fitness test
 
     int GetThrowNum() const {
         return stages[current].throwNum;
     }
-    u8 GetResult(int i) const {
-        return stages[current].results[i];
+    u8 IsStrikeAt(int i) const {
+        return stages[current].strikes[i];
     }
 
-    int GetTotal() const {
-        if (fixedTotal >= 0) {
-            return fixedTotal;
+    int GetStage() const {
+        if (fixedStage >= 0) {
+            return fixedStage;
         }
-        return stages[current].field_0xD0;
+        return stages[current].stage;
     }
 };
 
 /**
- * @brief Score of the challenge game
+ * @brief Score of the two challenge games (Picking Up Spares, Spin Control)
  */
 class RPBowChallengeScore : public IRPBowModeScore {
 public:
     struct Stage {
-        int throwNum;       // at 0x0
-        int resultNum;      // at 0x4
-        u8 results[0x1C];   // at 0x8
-        int field_0x24;     // at 0x24
+        int missNum;        // at 0x0
+        int throwNum;       // at 0x4
+        u8 results[0x1C];   // at 0x8, whether each throw cleared its stage
+        int clearNum;       // at 0x24
     };
 
     u8 pad_0x4[0x4];      // at 0x4
     int current;          // at 0x8
     Stage stages[4];      // at 0xC
     u8 pad_0xAC[0x8];     // at 0xAC
-    int fixedTotal;         // at 0xB4
+    int fixedStage;       // at 0xB4, debug stage or -1
     u8 pad_0xB8[0x4];     // at 0xB8
     PinStatus pins;       // at 0xBC
     u8 pad_0xD0[0x4];     // at 0xD0
-    bool field_0xD4;      // at 0xD4
+    bool isSpinControl;   // at 0xD4
     u8 pad_0xD5[0x7];     // at 0xD5
-    f32 field_0xDC;       // at 0xDC
-    int field_0xE0;       // at 0xE0
+    f32 fitnessScore;     // at 0xDC, points for the fitness test
+    int ballType;         // at 0xE0, ball of the current player
 
-    int GetTotal() const {
-        if (fixedTotal >= 0) {
-            return fixedTotal;
+    int GetStage() const {
+        if (fixedStage >= 0) {
+            return fixedStage;
         }
-        return stages[current].field_0x24;
+        return stages[current].clearNum;
     }
 };
 
+/**
+ * @brief State of the director, which turns the requests of the game mode into
+ * layouts, sounds and texts
+ * @details RPBowScene owns it. The game modes see it as RPBowSequenceUi.
+ */
 struct RPBowGameModeState {
     // total size: 0x84
     RPBowDirectorFlags current;     // offset 0x0, size 0x34
@@ -187,8 +242,10 @@ struct RPBowGameModeState {
     IRPBowModeScore* pScore;           // offset 0x74, size 0x4
 
     RPSportsBaseScene* pScene;      // offset 0x78, size 0x4
-    int field_0x7C;                 // offset 0x7C, size 0x4
-    void* startupModePtr;           // offset 0x80, size 0x4
+    // From RPBowRemoteGetChannelFlag, not read here
+    int channelFlag;                // offset 0x7C, size 0x4
+    // Messages of the scene, not read here
+    RPSysMessage* pMessage;         // offset 0x80, size 0x4
 };
 
 //! @}

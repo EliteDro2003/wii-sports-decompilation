@@ -4,217 +4,274 @@
 #include <RPSports/RPSportsCommon/RPSportsPlayer.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
-// NOTE: No official symbols exist for this unit. It wraps a player's Wii
-// Remote. Names are guesses.
+// NOTE: No official symbols exist for this unit. It reads the buttons and the
+// acceleration for the aim, and A to skip a demo. Names are guesses.
+// "Hold" is true as long as a button is down, "Trigger" only in the frame in
+// which it goes down.
 
-struct RPBowController {
-    s32 playerNo; // at 0x0
-    s32 chan;     // at 0x4
-    u8 enabled;   // at 0x8
-    u8 latched;   // at 0x9
+/**
+ * @brief The Wii Remote of the player whose turn it is
+ * @details RPBowScene owns it. The game modes see it as
+ * RPBowSequenceControllers.
+ */
+struct RPBowRemote {
+    s32 playerNo;     // at 0x0
+    s32 chan;         // at 0x4
+    u8 enabled;       // at 0x8, off: no button counts
+    u8 releasedB;     // at 0x9, B was up since RPBowRemoteResetHoldB
+    s32 ballTypes[4]; // at 0xC, ball model of each player
 };
 
-struct RPBowControllerSet {
-    u8 _00[0xC];
-    s32 directions[4]; // at 0xC
-};
-
-struct RPBowUnk_80347CF8 {
-    u32 field_0x0; // at 0x0
-    u32 field_0x4; // at 0x4
-};
-
-
-static inline EGG::CoreController* GetController(const RPBowController* pCtrl) {
-    return EGG::CoreControllerMgr::instance()->getNthController(pCtrl->chan);
+static inline EGG::CoreController* GetController(const RPBowRemote* pRemote) {
+    return EGG::CoreControllerMgr::instance()->getNthController(pRemote->chan);
 }
 
 extern "C" {
 
-
-void fn_80347CF8(RPBowUnk_80347CF8* pObj) {
-    pObj->field_0x0 = 0;
-    pObj->field_0x4 = 0;
+/**
+ * @brief Clears the player and the channel. RPBowScene calls it after it
+ * allocates the object.
+ */
+void RPBowRemoteInit(RPBowRemote* pRemote) {
+    pRemote->playerNo = 0;
+    pRemote->chan = 0;
 }
 
-void fn_80347C9C(RPBowController* pCtrl, s32 playerNo) {
-    pCtrl->playerNo = playerNo;
-    pCtrl->enabled = true;
-    pCtrl->latched = false;
+/**
+ * @brief Reads the Wii Remote of another player from now on
+ */
+void RPBowRemoteSetPlayer(RPBowRemote* pRemote, s32 playerNo) {
+    pRemote->playerNo = playerNo;
+    pRemote->enabled = true;
+    pRemote->releasedB = false;
 
     if (RPSportsPlayerMgr::GetInstance() != NULL) {
-        pCtrl->chan = RPSportsPlayerMgr::GetInstance()->GetChannel(playerNo);
+        pRemote->chan = RPSportsPlayerMgr::GetInstance()->GetChannel(playerNo);
     } else {
-        pCtrl->chan = playerNo;
+        pRemote->chan = playerNo;
     }
 }
 
-void fn_80347BA8(RPBowControllerSet* pSet) {
+/**
+ * @brief Picks the ball of each player at the start of a game
+ * @details The ball depends on the player number. Holding a direction of the
+ * D-pad picks another color. Pros get the second set of four balls.
+ */
+void RPBowRemoteSelectBalls(RPBowRemote* pRemote) {
     for (int i = 0; i < 4; i++) {
         s32 chan = RPSportsPlayerMgr::GetInstance()->GetChannel(i);
-        pSet->directions[i] = i;
+        pRemote->ballTypes[i] = i;
 
         if (EGG::CoreControllerMgr::instance()->getNthController(chan)->down(
-                0x8)) {
-            pSet->directions[i] = 0;
+                EGG::cCORE_BUTTON_UP)) {
+            pRemote->ballTypes[i] = 0;
         }
         if (EGG::CoreControllerMgr::instance()->getNthController(chan)->down(
-                0x1)) {
-            pSet->directions[i] = 1;
+                EGG::cCORE_BUTTON_LEFT)) {
+            pRemote->ballTypes[i] = 1;
         }
         if (EGG::CoreControllerMgr::instance()->getNthController(chan)->down(
-                0x4)) {
-            pSet->directions[i] = 2;
+                EGG::cCORE_BUTTON_DOWN)) {
+            pRemote->ballTypes[i] = 2;
         }
         if (EGG::CoreControllerMgr::instance()->getNthController(chan)->down(
-                0x2)) {
-            pSet->directions[i] = 3;
+                EGG::cCORE_BUTTON_RIGHT)) {
+            pRemote->ballTypes[i] = 3;
         }
 
         if (RPSportsPlayerMgr::GetInstance()->GetPlayer(i)->IsPro()) {
-            pSet->directions[i] += 4;
+            pRemote->ballTypes[i] += 4;
         }
     }
 }
 
-void fn_80347B58(RPBowController* pCtrl) {
+/**
+ * @brief Gets the channel of the current player again. Runs every frame.
+ */
+void RPBowRemoteUpdateChannel(RPBowRemote* pRemote) {
     if (RPSportsPlayerMgr::GetInstance() != NULL) {
-        pCtrl->chan = RPSportsPlayerMgr::GetInstance()->GetChannel(pCtrl->playerNo);
+        pRemote->chan =
+            RPSportsPlayerMgr::GetInstance()->GetChannel(pRemote->playerNo);
     } else {
-        pCtrl->chan = pCtrl->playerNo;
+        pRemote->chan = pRemote->playerNo;
     }
 }
 
-s32 fn_80347B0C(RPBowController* pCtrl) {
-    if (pCtrl->chan == 0) {
+/**
+ * @brief Gets the bit of the channel, as the sound functions take it to
+ * choose the speaker of a Wii Remote
+ */
+s32 RPBowRemoteGetChannelFlag(RPBowRemote* pRemote) {
+    if (pRemote->chan == 0) {
         return 1;
     }
-    if (pCtrl->chan == 1) {
+    if (pRemote->chan == 1) {
         return 2;
     }
-    if (pCtrl->chan == 2) {
+    if (pRemote->chan == 2) {
         return 4;
     }
-    return pCtrl->chan == 3 ? 8 : 0;
+    return pRemote->chan == 3 ? 8 : 0;
 }
 
-bool fn_80347AC4(RPBowController* pCtrl) {
-    if (!pCtrl->enabled) {
+/**
+ * @brief Tests A, which skips a demo or closes a message
+ */
+bool RPBowRemoteIsTriggerSkip(RPBowRemote* pRemote) {
+    if (!pRemote->enabled) {
         return false;
     }
 
-    return GetController(pCtrl)->downTrigger(0x800);
+    return GetController(pRemote)->downTrigger(EGG::cCORE_BUTTON_A);
 }
 
-bool fn_80347AB4() {
-    return RPSysCoreController::getActiveController()->downTrigger(0x800);
+/**
+ * @brief Tests A on the active Wii Remote, whoever's turn it is. It skips
+ * the opening demo.
+ */
+bool RPBowRemoteIsTriggerSkipActive() {
+    return RPSysCoreController::getActiveController()->downTrigger(
+        EGG::cCORE_BUTTON_A);
 }
 
-void fn_80347A80(RPBowController* pCtrl) {
-    RPSportsPlayerMgr::GetInstance()->GetPlayer(pCtrl->playerNo)->GetSkillLevel(0);
+/**
+ * @brief Gets the skill level of the current player
+ */
+f32 RPBowRemoteGetSkillLevel(RPBowRemote* pRemote) {
+    return RPSportsPlayerMgr::GetInstance()
+        ->GetPlayer(pRemote->playerNo)
+        ->GetSkillLevel(0);
 }
 
-bool fn_80347A38(RPBowController* pCtrl) {
-    if (!pCtrl->enabled) {
+/**
+ * @brief Tests A, which switches the aim between moving and turning
+ */
+bool RPBowRemoteIsTriggerAimMode(RPBowRemote* pRemote) {
+    if (!pRemote->enabled) {
         return false;
     }
 
-    return GetController(pCtrl)->downTrigger(0x800);
+    return GetController(pRemote)->downTrigger(EGG::cCORE_BUTTON_A);
 }
 
-void fn_80347A2C(RPBowController* pCtrl) {
-    pCtrl->latched = false;
+/**
+ * @brief Ignores B until the player lets go of it
+ */
+void RPBowRemoteResetHoldB(RPBowRemote* pRemote) {
+    pRemote->releasedB = false;
 }
 
-bool fn_803479A8(RPBowController* pCtrl) {
-    if (!pCtrl->enabled) {
+/**
+ * @brief Tests B, which starts the swing. A press from before the last
+ * RPBowRemoteResetHoldB does not count.
+ */
+bool RPBowRemoteIsHoldB(RPBowRemote* pRemote) {
+    if (!pRemote->enabled) {
         return false;
     }
 
-    if (!pCtrl->latched) {
-        if (!GetController(pCtrl)->down(0x400)) {
-            pCtrl->latched = true;
+    if (!pRemote->releasedB) {
+        if (!GetController(pRemote)->down(EGG::cCORE_BUTTON_B)) {
+            pRemote->releasedB = true;
         }
 
         return false;
     }
 
-    return GetController(pCtrl)->down(0x400);
+    return GetController(pRemote)->down(EGG::cCORE_BUTTON_B);
 }
 
-bool fn_80347960(RPBowController* pCtrl) {
-    if (!pCtrl->enabled) {
+bool RPBowRemoteIsTriggerB(RPBowRemote* pRemote) {
+    if (!pRemote->enabled) {
         return false;
     }
 
-    return GetController(pCtrl)->downTrigger(0x400);
+    return GetController(pRemote)->downTrigger(EGG::cCORE_BUTTON_B);
 }
 
-bool fn_803478E0(const RPBowController* pCtrl) {
-    if (!pCtrl->enabled) {
+bool RPBowRemoteIsTrigger1Or2(const RPBowRemote* pRemote) {
+    if (!pRemote->enabled) {
         return false;
     }
 
-    return GetController(pCtrl)->downTrigger(0x200) ||
-           GetController(pCtrl)->downTrigger(0x100);
+    return GetController(pRemote)->downTrigger(EGG::cCORE_BUTTON_1) ||
+           GetController(pRemote)->downTrigger(EGG::cCORE_BUTTON_2);
 }
 
-bool fn_80347898(RPBowController* pCtrl) {
-    if (!pCtrl->enabled) {
+bool RPBowRemoteIsHoldUp(RPBowRemote* pRemote) {
+    if (!pRemote->enabled) {
         return false;
     }
 
-    return GetController(pCtrl)->down(0x8);
+    return GetController(pRemote)->down(EGG::cCORE_BUTTON_UP);
 }
 
-bool fn_80347850(RPBowController* pCtrl) {
-    if (!pCtrl->enabled) {
+bool RPBowRemoteIsTriggerUp(RPBowRemote* pRemote) {
+    if (!pRemote->enabled) {
         return false;
     }
 
-    return GetController(pCtrl)->downTrigger(0x8);
+    return GetController(pRemote)->downTrigger(EGG::cCORE_BUTTON_UP);
 }
 
-bool fn_80347808(RPBowController* pCtrl) {
-    if (!pCtrl->enabled) {
+bool RPBowRemoteIsHoldDown(RPBowRemote* pRemote) {
+    if (!pRemote->enabled) {
         return false;
     }
 
-    return GetController(pCtrl)->down(0x4);
+    return GetController(pRemote)->down(EGG::cCORE_BUTTON_DOWN);
 }
 
-bool fn_803477C0(RPBowController* pCtrl) {
-    if (!pCtrl->enabled) {
+bool RPBowRemoteIsHoldLeft(RPBowRemote* pRemote) {
+    if (!pRemote->enabled) {
         return false;
     }
 
-    return GetController(pCtrl)->down(0x1);
+    return GetController(pRemote)->down(EGG::cCORE_BUTTON_LEFT);
 }
 
-bool fn_80347778(RPBowController* pCtrl) {
-    if (!pCtrl->enabled) {
+bool RPBowRemoteIsHoldRight(RPBowRemote* pRemote) {
+    if (!pRemote->enabled) {
         return false;
     }
 
-    return GetController(pCtrl)->down(0x2);
+    return GetController(pRemote)->down(EGG::cCORE_BUTTON_RIGHT);
 }
 
-void fn_8034771C(RPBowController* pCtrl, f32 playRadius, f32 sensitivity) {
-    GetController(pCtrl)->setAccParam(playRadius, sensitivity);
+/**
+ * @brief Sets how KPAD filters the acceleration
+ */
+void RPBowRemoteSetAccParam(RPBowRemote* pRemote, f32 playRadius,
+                            f32 sensitivity) {
+    GetController(pRemote)->setAccParam(playRadius, sensitivity);
 }
 
-s32 fn_803476EC(const RPBowController* pCtrl) {
-    return GetController(pCtrl)->getReadLength();
+/**
+ * @brief Gets the number of samples read this frame
+ */
+s32 RPBowRemoteGetReadLength(const RPBowRemote* pRemote) {
+    return GetController(pRemote)->getReadLength();
 }
 
-nw4r::math::VEC3 fn_80347638(const RPBowController* pCtrl, int index) {
-    return nw4r::math::VEC3(GetController(pCtrl)->getCoreStatus(index)->acc.x,
-                            GetController(pCtrl)->getCoreStatus(index)->acc.y,
-                            GetController(pCtrl)->getCoreStatus(index)->acc.z);
+/**
+ * @brief Gets the acceleration of a sample
+ *
+ * @param index How many samples ago (0 = newest)
+ */
+nw4r::math::VEC3 RPBowRemoteGetAcc(const RPBowRemote* pRemote, int index) {
+    return nw4r::math::VEC3(GetController(pRemote)->getCoreStatus(index)->acc.x,
+                            GetController(pRemote)->getCoreStatus(index)->acc.y,
+                            GetController(
+                                pRemote)->getCoreStatus(index)->acc.z);
 }
 
-void fn_803475E4(RPBowController* pCtrl, f32 power, int frame) {
-    GetController(pCtrl)->startPowerFrameRumble(power, frame);
+/**
+ * @brief Rumbles for a number of frames
+ *
+ * @param power Strength of the rumble
+ */
+void RPBowRemoteStartRumble(RPBowRemote* pRemote, f32 power, int frame) {
+    GetController(pRemote)->startPowerFrameRumble(power, frame);
 }
 
 } // extern "C"
