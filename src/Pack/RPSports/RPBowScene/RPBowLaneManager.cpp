@@ -57,7 +57,8 @@ static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int j, int limit,
         *pOut = mtxTemp;
         return pOut;
     } else {
-        const PhysicsBodyState& rState = pLane->pPinManager->pPinBodies[j]->state;
+        const PhysicsBodyState& rState =
+            pLane->pPinManager->pPinBodies[j]->state;
         SetPinMtx(*pOut, rState.basisX.x, rState.basisY.x, rState.basisZ.x,
                   rState.position.x, rState.basisX.y, rState.basisY.y,
                   rState.basisZ.y, rState.position.y, rState.basisX.z,
