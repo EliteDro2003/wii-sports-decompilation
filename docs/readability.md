@@ -38,7 +38,7 @@ Some lines look wrong and are needed for the match. Mark them with `MATCH:` and 
 random0 = GetKeyHead(pValue0)->random;
 ```
 
-Keep a list of failed attempts out of the source. The guide [matching.md](matching.md) is the place for a habit of the compiler. Keep the marks `REVIEW` (a guess that a person should check) and `@bug` (a bug of the original game).
+Keep a list of failed attempts out of the source. The guide [matching.md](matching.md) is the place for a habit of the compiler. Keep the marks `REVIEW` (a guess that a person should check) and `@bug` (a bug of the original game). A `@bug` text says what goes wrong, when the game reaches it, and what the player notices. Keep the mark when the game never reaches the case, and say so.
 
 ## Names
 
