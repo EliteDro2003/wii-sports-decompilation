@@ -13,8 +13,8 @@
 /**
  * @brief Plays the sounds of a boxer that have a position
  * @details RPBoxSound owns three for each boxer: one for the boxer and one for
- * each arm. In slow motion the sounds are low and louder. Sounds with a rate
- * below 0.002 do not play.
+ * each arm. In the slow motion of a dodge the sounds are low and louder, see
+ * RPBoxDirector::EStatus_SlowSound. Sounds with a rate below 0.002 do not play.
  */
 class RPBoxSound3DActor : public TRPSndStopObject<4, 8> {
 public:

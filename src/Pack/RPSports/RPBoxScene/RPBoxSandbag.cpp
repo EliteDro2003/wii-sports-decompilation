@@ -197,7 +197,7 @@ void RPBoxSandbag::Bag::GetTopPos(nw4r::math::VEC3* pPos) const {
 }
 
 /**
- * @brief Gets the offset from a line to the nearest sphere
+ * @brief Gets the offset from a point to the sphere nearest to a line
  * @details Never called: RPBoxArm only asks the other boxer. It would not work,
  * because the distance starts at zero. No sphere is nearer, so the output would
  * be garbage.

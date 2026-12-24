@@ -23,6 +23,8 @@ enum RPBoxSide {
 
 /**
  * @brief Strength of a hit, see RPBoxArm::GetHitStrength
+ * @details RPBoxPunch::Hit sets it. Light to hard go by the damage. Blocked
+ * hits and hits on a mitt or a ball have none.
  */
 // MATCH: RPBoxCtrl::CalcRumble needs an enum
 enum RPBoxHitStrength {

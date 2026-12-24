@@ -33,9 +33,13 @@ const SlowPreset sPresets[] = {
 
 /**
  * @brief Changes the game speed for a while
- * @bug Start(1.0f, n, 0, 0), which RPBoxDirector and RPBoxMain use to end a
- * slow motion early, reaches the normal speed. Then the fade out goes back to
- * the slow speed for one frame: the game stutters once.
+ * @bug Start(1.0f, n, 0, 0) should end a slow motion early. The speed is normal
+ * for two frames, but then the fade out sets mStartRate for one frame. When the
+ * game was slow at the call, that is the old slow speed again. This happens
+ * after a dodge, when the punch of the boxer ends the slow motion
+ * (RPBoxDirector::EventDodge), and when a boxer reaches the floor before the
+ * slow motion of the hit is over (RPBoxMain::CalcDown). The game nearly stands
+ * still for a 60th of a second, which is hard to see.
  *
  * @param rate Game speed to go to
  * @param fadeIn Frames until the speed is reached

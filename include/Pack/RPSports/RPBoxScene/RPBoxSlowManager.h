@@ -10,9 +10,10 @@
 
 /**
  * @brief Slows the game down and brings it back to normal speed
- * @details RPBoxScene owns it. RPBoxDirector starts the slow motions and
- * RPBoxMain ends the one of a knockdown. The speed is the frame step of
- * RP_DEBUG_STUB_7: the frames that the game advances per real frame.
+ * @details RPBoxScene owns it. RPBoxDirector starts the slow motions. RPBoxMain
+ * ends one that still runs when a boxer lies on the floor. The speed is the
+ * frame step of RP_DEBUG_STUB_7: the frames that the game advances per real
+ * frame.
  *
  * A slow motion fades to its speed, holds it and fades back to the speed that
  * the game had before. All times are real frames.

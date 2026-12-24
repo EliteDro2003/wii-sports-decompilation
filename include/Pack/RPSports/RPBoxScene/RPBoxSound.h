@@ -18,9 +18,9 @@ class RPBoxSoundActor;
 /**
  * @brief Plays the sounds of the scene
  * @details RPBoxScene owns it. Each boxer has actors that play its sounds from
- * its place in the ring. On a split screen a 2D actor plays most of them on the
- * side of the player instead. The audience and the gym share another 2D actor.
- * The other sounds are system sounds, or come from the first boxer.
+ * its place. On a split screen a 2D actor plays most of them on one side
+ * instead. The audience and the gym share another 2D actor. The other sounds
+ * are system sounds, or come from the first boxer.
  *
  * Many sounds play twice: from the speaker of the controller and from the TV.
  */
@@ -40,7 +40,8 @@ public:
 
     /**
      * @brief Music of PlayBgm
-     * @details The ones without a comment are not used.
+     * @details The ones without a comment are not used. RPSportsLytGameStart
+     * starts the music of the trainings.
      */
     enum EBgm {
         EBgm_Result,  //!< Result of a match
@@ -84,7 +85,7 @@ public:
         ESe_BallDodged,
         ESe_BallHit,   //!< A ball hit the player, "not good"
         ESe_Judge,     //!< The judge layout shows a result
-        ESe_CountDown, //!< Last seconds of a training
+        ESe_CountDown, //!< 30, 20, 15 and 10 to 1 steps left in a training
     };
 
     /**
