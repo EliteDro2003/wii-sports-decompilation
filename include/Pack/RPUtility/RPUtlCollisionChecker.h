@@ -13,17 +13,21 @@
 
 /**
  * @brief Walks the KCL prisms near a shape, one hit at a time
+ * @details Tennis uses it for the ball, the rackets and the blocks of the
+ * training wall. A Set function finds the octree block that holds the center of
+ * the shape. Each Next call then tests the remaining prisms of that block and
+ * stops at the first one that the shape touches. Prisms that lie only in the
+ * neighbor blocks are not found.
  *
- * @details A Set function finds the octree block that holds the shape. Each
- * Next call then tests the remaining prisms of that block and stops at the
- * first one the shape touches.
+ * A prism is a triangle that reaches below its face by the thickness of the
+ * file.
  */
 class RPUtlCollisionChecker {
 public:
     enum EType {
         EType_Sphere,
-        EType_Point,
-        EType_Segment,
+        EType_Point,   // never set
+        EType_Segment, // never set
         EType_Box,
     };
 
@@ -31,10 +35,10 @@ public:
      * @brief One prism the shape touches
      */
     struct Hit {
-        nw4r::math::VEC3 normal;  // at 0x0
-        f32 depth;                // at 0xC
-        u16 attribute;            // at 0x10
-        nw4r::math::VEC3 pos;     // at 0x14
+        nw4r::math::VEC3 normal; // at 0x0, normal of the face
+        f32 depth;               // at 0xC, how far the shape is below the face
+        u16 attribute;           // at 0x10
+        nw4r::math::VEC3 pos;    // at 0x14, contact point (not for a sphere)
     };
 
     /**
@@ -48,39 +52,11 @@ public:
 public:
     RPUtlCollisionChecker();
 
-    /**
-     * @brief Turns the offsets in a KCL header into pointers, in place
-     *
-     * @param pFile KCL file
-     */
     void Init(RPUtlKclHeader* pFile);
-
-    /**
-     * @brief Starts a search for the prisms near a sphere
-     *
-     * @param pPos Sphere center
-     * @param radius Sphere radius
-     * @return Whether the center is inside the collision area
-     */
     BOOL SetSphere(const nw4r::math::VEC3* pPos, f32 radius);
 
-    /**
-     * @brief Starts a search for the prisms under the corners of a box
-     *
-     * @param pPos Box center
-     * @param pAxes Box axes (three vectors)
-     * @param pSize Box size along each axis
-     * @return Whether the center is inside the collision area
-     */
     BOOL SetBox(const nw4r::math::VEC3* pPos, const nw4r::math::VEC3* pAxes,
                 const nw4r::math::VEC3* pSize);
-
-    /**
-     * @brief Finds the next prism the shape touches
-     *
-     * @param[out] pHit Hit information
-     * @return Whether a prism was found
-     */
     BOOL Next(Hit* pHit);
 
 private:
@@ -91,17 +67,17 @@ private:
     BOOL TestSegment(Segment* pSegment, Hit* pHit);
 
 private:
-    RPUtlKclHeader* mpKcl;            // at 0x0
-    char unk4[0x1C - 0x4];            // at 0x4
-    u16* mpPrismList;                 // at 0x1C
-    s32 mType;                        // at 0x20
-    nw4r::math::_VEC3 mSpherePos;     // at 0x24
-    f32 mRadius;                      // at 0x30
-    f32 mRadiusSq;                    // at 0x34
-    nw4r::math::_VEC3 mPoint;         // at 0x38
-    Segment mSegment;                 // at 0x44
-    Segment mBoxCorners[12];          // at 0x5C (only start is used)
-    s32 mCornerIdx;                   // at 0x17C
+    RPUtlKclHeader* mpKcl;        // at 0x0
+    char unk4[0x1C - 0x4];        // at 0x4, never used
+    u16* mpPrismList;             // at 0x1C, current prism index (0 ends it)
+    s32 mType;                    // at 0x20, see EType
+    nw4r::math::_VEC3 mSpherePos; // at 0x24
+    f32 mRadius;                  // at 0x30
+    f32 mRadiusSq;                // at 0x34
+    nw4r::math::_VEC3 mPoint;     // at 0x38, point or box corner under test
+    Segment mSegment;             // at 0x44
+    Segment mBoxCorners[12];      // at 0x5C (only start of the first 8 is used)
+    s32 mCornerIdx;               // at 0x17C, next box corner to test
 };
 
 //! @}
