@@ -559,6 +559,8 @@ First check `const`: see [const and references](#const-and-references).
 - An overwritten store is removed only after the instructions are ordered. So a whole-struct copy or a reset before single member stores changes the order and leaves no other trace.
 - The same is true for a store that does nothing. It can be the only form that matches (`MergeMonths`, `Rope::Calc`, `RPBowScene::OnReset`). Do not commit such a form without the owner's yes, and mark it as a guess.
 
+- **A global read twice can leave one load and still change the block.** One read before a loop and one after it are not merged by the optimizer. The back end turns the second load into a dead `fmr`, which takes a slot in the first scheduler run and is gone in the object. In `RPBoxPosition::CalcMove` a second `GetFrameStep()` after the loop put everything in the right order. `--sched --run before` shows such copies.
+
 ### Loads around branches and calls
 
 - Reading a member into a local before an `if` moves the load above the first branch.
@@ -781,6 +783,7 @@ See [inline functions and getters](#inline-functions-and-getters) for the limit 
 ### Unrolled or not
 
 - **`do { ... } while (--i >= 0);` stays a loop.** The matching `for` over a small array gets unrolled, or flattened when N is 1. It also avoids `mtctr`/`bdnz`; `while (--i >= 0)` gives `subic.` and `bge`. `do {} while (--p >= begin)` does it for pointer fills. A bubble sort needs nested `do`/`while (--i >= 1)`. An empty `do { } while (++i <= N - 1);` survives, an empty `for` is removed. Name tables go well with it: a local `const char* const names[]` and one shared `int i`, which also fixed a counter register.
+- **Two unrollers, and the size of the body picks one.** The optimizer unrolls a small constant loop itself: each pass gets its own registers, and both conversions of one statement use one stack slot. Above a size limit (`--frontend` says `IsLoopUnrollable:No because loop size greater than threshold`) the back end unrolls it: both passes use the same registers. The size counts the expressions that are left after propagation, so wrapper inlines around a field do not add to it. `mBoxers[i].pBoxer->` written in each statement instead of a pointer local does (`RPBoxPosition::CalcMove`).
 - **Small loops unroll on their own.** A 4-iteration loop over panes unrolls, so write a plain `for`. A `for (n < 256)` bubble sort with a `break` comes out unrolled by 2 with `mtctr 0x80` (`RPSportsRecordLyt`).
 - A loop that contains a call is not unrolled. Four straight copies mean four written statements (often an inline helper).
 - **Repeated `if (mode == N)` blocks are not a loop.** MWCC will not unroll `for (i...) if (mode == i)` into five compares. Write them out. A loop can also make the function small enough to be inlined into its caller.
