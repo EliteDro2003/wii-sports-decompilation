@@ -17,12 +17,20 @@ class RPGrpScreen;
 // guesses.
 
 /**
- * @brief Cameras, screens and lights of the scene
+ * @brief Cameras, screens and lights of the baseball scene
+ * @details RPBsbScene creates it. There are two views of the field:
+ * - The main view fills the screen.
+ * - The sub view is only on in a two-player match. It is small and drawn first,
+ *   and RPBsbField copies its picture to the big screen of the stadium.
+ *
+ * The states can slide a screen up and back again, but nothing starts them, so
+ * the manager stays in the idle state.
  */
 class RPBsbDrawManager : public RPUtlBaseSequence, public RPUtlObject {
     RP_SINGLETON_DECL(RPBsbDrawManager);
 
 public:
+    //! Index 0 is the main view, 1 is the sub view
     enum { cViewNum = 2 };
 
     /**
@@ -54,40 +62,30 @@ public:
     virtual BOOL VF_0x1C(); // at 0x50
     virtual void VF_0x24(); // at 0x54
 
-    /**
-     * @brief Nothing moves
-     */
-    virtual void EnterState0(); // at 0x58
-    virtual void CalcState0();  // at 0x5C
-    /**
-     * @brief Moves the screen of the sub view up
-     */
-    virtual void EnterState1(); // at 0x60
-    virtual void CalcState1();  // at 0x64
-    /**
-     * @brief Moves the screen of the sub view back
-     */
-    virtual void EnterState2(); // at 0x68
-    virtual void CalcState2();  // at 0x6C
+    virtual void EnterIdle();     // at 0x58
+    virtual void CalcIdle();      // at 0x5C
+    virtual void EnterSlideOut(); // at 0x60
+    virtual void CalcSlideOut();  // at 0x64
+    virtual void EnterSlideIn();  // at 0x68
+    virtual void CalcSlideIn();   // at 0x6C
 
-    void ResetScreens();
     RPUtlObjectConfig GetObjectConfig();
-    void SetViewEnable(bool view0, bool view1);
-    /**
-     * @brief Turns four screens of the renderer on or off
-     */
-    void SetScreenEnable(bool screens01, bool screens23);
-    void SetSplitView();
+    void SetScreenEnable(bool main, bool sub);
+    void SetupSubView();
 
-    void SetUnkAC(bool enable) {
-        unkAC = enable;
+    /**
+     * @brief Turns the bloom, the shadows and the screen effects of the main
+     * view on or off
+     */
+    void SetEffectEnable(bool enable) {
+        mIsEffectEnabled = enable;
     }
 
     RPGrpCamera* GetCamera(int view) const {
         return mpCameras[view];
     }
 
-    // Reading the member through this decides registers in the callers
+    // MATCH: Some callers need this function, others need mpScreens itself
     RPGrpScreen* GetScreen(int view) const {
         return mpScreens[view];
     }
@@ -101,18 +99,18 @@ private:
 private:
     typedef RPUtlSequenceState<RPBsbDrawManager> State;
 
-    State mState0;                       // at 0x40
-    State mState1;                       // at 0x60
-    State mState2;                       // at 0x80
-    int unkA0;                           // at 0xA0
-    f32 mTimer;                          // at 0xA4
-    int mSubView;                        // at 0xA8
-    bool unkAC;                          // at 0xAC
-    RPGrpCamera* mpCameras[cViewNum];    // at 0xB0
-    RPGrpScreen* mpScreens[cViewNum];    // at 0xB8
-    RPGrpScreen* mpScreen2D;             // at 0xC0
-    Rect mStartRect;                     // at 0xC4
-    Rect mEndRect;                       // at 0xCC
+    State mIdleState;                 // at 0x40
+    State mSlideOutState;             // at 0x60, never started
+    State mSlideInState;              // at 0x80, never started
+    int unkA0;                        // at 0xA0, set to 0, never read
+    f32 mTimer;                       // at 0xA4, frames since a slide began
+    int mSlideScreen;                 // at 0xA8, index in mpScreens, always 0
+    bool mIsEffectEnabled;            // at 0xAC
+    RPGrpCamera* mpCameras[cViewNum]; // at 0xB0
+    RPGrpScreen* mpScreens[cViewNum]; // at 0xB8
+    RPGrpScreen* mpScreen2D;          // at 0xC0, for EView_Layout2
+    Rect mStartRect;                  // at 0xC4, where a slide starts
+    Rect mEndRect;                    // at 0xCC, where a slide ends
 };
 
 //! @}

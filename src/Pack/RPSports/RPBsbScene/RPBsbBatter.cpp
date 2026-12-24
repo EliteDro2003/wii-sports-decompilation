@@ -296,7 +296,8 @@ static RPUtlVec3 sUnused5;
 static nw4r::math::MTX34 sDebugMtx3;
 //! Offset from the wrist of the animation to the hand in a bunt
 static RPUtlVec3 sBuntHandOffset(3.0f, 0.5f, 3.0f);
-//! Acceleration when the controller has none. Not used, because VF_0x54 is TRUE
+//! Acceleration when the controller has none. Not used, because
+//! IsAccEnabled is TRUE
 //! for every controller.
 static RPUtlVec3 sDefaultAcc(0.3f, 0.84f, 0.1f);
 
@@ -919,13 +920,13 @@ void RPBsbBatter::CalcWait() {
 
     // Once per frame: find the time in the frame when the swing starts
     if (0.0f == time) {
-        mSwingStart = pCtrl->VF_0x34(sSwingAcc);
+        mSwingStart = pCtrl->GetSwingStart(sSwingAcc);
     }
 
     if (time >= mSwingStart) {
         RPUtlVec3 swing(0.0f, 0.0f, sSwingAcc);
-        pCtrl->VF_0x28(swing);
-        f32 error = pCtrl->VF_0x40(mPredictPos.z - mPredictPos.x);
+        pCtrl->StartSwing(swing);
+        f32 error = pCtrl->GetHeightError(mPredictPos.z - mPredictPos.x);
         f32 zero = 0.0f;
         f32 speed = sAngleSpeed;
         mBatAngle.mTime = zero;
@@ -1255,7 +1256,7 @@ void RPBsbBatter::CalcReturn() {
     static f32 sLimitY = -0.6f;
     static f32 sLimitZ = -0.2f;
 
-    RPUtlVec3 acc = mpCtrl->VF_0x2C(0);
+    RPUtlVec3 acc = mpCtrl->GetAcc(0);
     f32 step = mTimeStep;
     RPUtlVec3 sway;
     sway = GetSway(acc, step);
@@ -1413,14 +1414,14 @@ inline bool RPBsbBatter::IsBuntEnd() {
  */
 RPUtlVec3 RPBsbBatter::GetAcc(f32 time) {
     RPBsbCtrl* pCtrl = mpCtrl;
-    RPUtlVec3 acc = pCtrl->VF_0x30(time);
+    RPUtlVec3 acc = pCtrl->GetAccAt(time);
     RPUtlVec3 out;
 
     if (sIsTestAcc) {
         out.y = -1.0f * acc.x;
         out.x = acc.y;
         out.z = acc.z;
-    } else if (pCtrl->VF_0x54()) {
+    } else if (pCtrl->IsAccEnabled()) {
         out = acc;
     } else {
         out = sDefaultAcc;
