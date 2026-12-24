@@ -78,6 +78,9 @@ void RPBoxMtxBlendLoop::LoadResource() {
 
 RPBoxMtxBlendLoop::RPBoxMtxBlendLoop() : RPBoxMtxBlend(EMode_Loop) {}
 
+/**
+ * @brief Clears the values, which nothing reads
+ */
 void RPBoxMtxBlendHit::Reset() {
     RPBoxMtxBlend::Reset();
 

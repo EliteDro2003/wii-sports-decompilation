@@ -18,10 +18,10 @@ struct RPBoxPose;
 
 /**
  * @brief Punch of one arm: its path, its progress and what it hits
- * @details RPBoxArm owns it, starts it and blends the pose of the
- * arm with its progress. The collider of the arm calls Hit, then ApplyHit gives
- * the punch to the target as an RPBoxPunchHit. That struct has to keep the
- * layout of this class.
+ * @details RPBoxArm owns it, starts it and blends the pose of the arm with its
+ * progress. The collider of the arm calls Hit, then ApplyHit gives the punch to
+ * the target as an RPBoxPunchHit. That struct has to keep the layout of this
+ * class.
  *
  * The glove goes along a straight line, plus an offset to the side that makes
  * the curve of a hook or an uppercut.
@@ -76,7 +76,7 @@ public:
      * @brief Result of the punch
      */
     enum EResult {
-        EResult_None,      //!< Nothing yet, or a miss
+        EResult_None,      //!< Nothing yet, a miss, or a punch that was stopped
         EResult_Glove,     //!< Blocked by a guard
         EResult_MeetPunch, //!< Met another punch, never happens
         EResult_Head,
@@ -193,7 +193,8 @@ public:
     }
 
     /**
-     * @brief Gets the damage of a perfect hit, also for the stamina it costs
+     * @brief Gets the damage of a perfect hit, without the power of a counter
+     * @details RPBoxStamina::Consume takes it as the size of the punch.
      */
     f32 GetPower() const {
         return mPower * mDamageRate;
