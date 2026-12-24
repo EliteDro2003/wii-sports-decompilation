@@ -16,9 +16,17 @@ class RPBsbSequenceVs;
 
 /**
  * @brief Runners of the team at bat
+ * @details RPBsbSequenceVs owns it, the training has none. The runners are the
+ * RPBsbFielder objects of the team at bat. They wait at the bench until it is
+ * their turn to run. Each change of sides gives the manager the other team.
+ *
+ * After a hit or a walk StartRun sends the runners off. When the last one has
+ * stopped, the manager waits a moment and ends the play. mIsRunning is set
+ * during this time.
  */
 class RPBsbRunnerManager {
 public:
+    //! Players of a team
     enum { cRunnerNum = 9 };
 
 public:
@@ -32,30 +40,25 @@ public:
     void SetRunner(int team, int no, RPBsbFielder* pRunner);
     void Reset();
     void ResetRunners();
-    /**
-     * @brief Puts all runners at the batter's box
-     */
     void ResetPosition();
-    /**
-     * @brief Sends the batter and the runners to the next bases
-     *
-     * @param batter Number of the batter
-     * @param num Number of bases to run
-     * @param forced Whether only the runners in front of the batter run
-     */
     void StartRun(int batter, int num, BOOL forced);
-    /**
-     * @brief Tests whether a marked runner is still running
-     */
-    bool IsMarkedRunning();
+    bool IsRunScored();
 
 private:
+    /**
+     * @brief Values of mStep
+     */
     enum EStep {
         cStep_Wait, // Nobody is running
         cStep_Run,
         cStep_End, // Short delay after the last runner stops
     };
 
+    /**
+     * @brief Finds the runner who is the same player as a batter
+     *
+     * @param batter RPBsbAvatar::mPlayerNo, it must be in the team
+     */
     RPBsbFielder* FindRunner(int batter) {
         RPBsbFielder* pRunner;
 
@@ -71,11 +74,11 @@ private:
     }
 
 public:
-    int mStep;                           // at 0x4
-    int mTeam;                           // at 0x8
-    f32 mTimer;                          // at 0xC
-    bool mIsRunning;                     // at 0x10
-    RPBsbFielder* mpRunners[cRunnerNum]; // at 0x14
+    int mStep;                           // at 0x4, EStep
+    int mTeam;                           // at 0x8, only for the bench
+    f32 mTimer;                          // at 0xC, frames, for cStep_End
+    bool mIsRunning;                     // at 0x10, StartRun until EndPlay
+    RPBsbFielder* mpRunners[cRunnerNum]; // at 0x14, in the batting order
     RPBsbField* mpField;                 // at 0x38
     RPBsbSequenceVs* mpSequence;         // at 0x3C
 };
