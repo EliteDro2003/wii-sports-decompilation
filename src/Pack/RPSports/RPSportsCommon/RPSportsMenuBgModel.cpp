@@ -74,8 +74,8 @@ void RPSportsMenuBgModel::createData(EGG::Archive* pArchive) {
         CreateSubData(pResMgr, RPGrpModelResManager::Type_ResAnmChr, fileHandle,
                       "menu_BG_model");
     RPGrpHandle srtHandle =
-        CreateSubData(pResMgr, RPGrpModelResManager::Type_ResAnmTexSrt, fileHandle,
-                      "menu_BG_model");
+        CreateSubData(pResMgr, RPGrpModelResManager::Type_ResAnmTexSrt,
+                      fileHandle, "menu_BG_model");
     RPGrpHandle clrHandle =
         CreateSubData(pResMgr, RPGrpModelResManager::Type_ResAnmClr, fileHandle,
                       "menu_BG_model");

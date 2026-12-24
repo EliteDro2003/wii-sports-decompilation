@@ -164,7 +164,7 @@ private:
 
     bool IsNeedNunchuk() const;
     int GetSportID(s32 scene) const;
-    bool IsTraining() const;
+    bool IsNormalGame() const;
     bool IsPlayerOK(u8 player);
 
 private:

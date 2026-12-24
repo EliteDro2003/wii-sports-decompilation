@@ -1,27 +1,29 @@
 #include <Pack/types_pack.h>
 
-// NOTE: The original names of these functions are unknown. Callers
-// (RPSportsPTMenuBgModel, RPPartyMenuBgModel) declare them extern "C".
+// Order of the party games (Wii Play) in their menu. RPSportsPTMenuBgModel uses
+// it. In Wii Sports the slot of a game is its index.
+//
+// NOTE: The names of these functions are guesses.
 
-//! Number of party games
+//! Number of party games, also stands for "no game"
 #define PT_GAME_NUM 9
 
-extern "C" s32 fn_801E7118(s32 game);
-extern "C" s32 fn_801E718C(s32 slot);
+extern "C" s32 RPSportsPTUtilityGetSlot(s32 game);
+extern "C" s32 RPSportsPTUtilityGetGame(s32 slot);
 
 /**
  * @brief Gets the party game in a menu slot
  *
- * @param slot Menu slot
+ * @param slot Menu slot (-1 for none)
  * @return Party game index, or PT_GAME_NUM for none
  */
-s32 fn_801E718C(s32 slot) {
+s32 RPSportsPTUtilityGetGame(s32 slot) {
     if (slot == -1) {
         return PT_GAME_NUM;
     }
 
     for (s32 i = 0; i < PT_GAME_NUM; i++) {
-        if (fn_801E7118(i) == slot) {
+        if (RPSportsPTUtilityGetSlot(i) == slot) {
             return i;
         }
     }
@@ -32,10 +34,10 @@ s32 fn_801E718C(s32 slot) {
 /**
  * @brief Gets the menu slot of a party game
  *
- * @param game Party game index
+ * @param game Party game index (PT_GAME_NUM for none)
  * @return Menu slot, or -1 for none
  */
-s32 fn_801E7118(s32 game) {
+s32 RPSportsPTUtilityGetSlot(s32 game) {
     if (game == PT_GAME_NUM) {
         return -1;
     }

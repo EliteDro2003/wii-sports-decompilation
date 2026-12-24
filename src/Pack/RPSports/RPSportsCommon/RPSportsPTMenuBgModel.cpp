@@ -10,10 +10,14 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
-// Defined in RPSportsPTUtility.cpp. They map a party game to its menu slot and
-// back.
-extern "C" s32 fn_801E7118(s32 game);
-extern "C" s32 fn_801E718C(s32 slot);
+// Defined in RPSportsPTUtility.cpp
+extern "C" s32 RPSportsPTUtilityGetSlot(s32 game);
+extern "C" s32 RPSportsPTUtilityGetGame(s32 slot);
+
+//! Frames of the TV animation from one menu slot to the next
+#define TV_SLOT_FRAME 40.0f
+//! Frames of the TV animation for all nine slots
+#define TV_LOOP_FRAME 360.0f
 
 //! TV animation rate while no game is selected
 static f32 sTvRateIdle = 0.3f;
@@ -22,10 +26,18 @@ static f32 sTvRateTurn = 0.3f;
 
 RPSportsPTMenuBgModel* RPSportsPTMenuBgModel::spInstance = NULL;
 
-// The original inlines the base destructor here.
+// MATCH: The original inlines the base destructor here.
 inline RPSportsUtlModel::~RPSportsUtlModel() {}
 
-void RPSportsPTMenuBgModel::CreateInstance(u8 viewNo, u8 drawScene, bool hasTv) {
+/**
+ * @brief Creates the singleton instance
+ *
+ * @param viewNo Renderer view to create
+ * @param drawScene Model scene to draw into
+ * @param hasTv Whether to also draw the TV model
+ */
+void RPSportsPTMenuBgModel::CreateInstance(u8 viewNo, u8 drawScene,
+                                           bool hasTv) {
     spInstance = new RPSportsPTMenuBgModel(viewNo, drawScene, hasTv);
 }
 
@@ -36,7 +48,15 @@ void RPSportsPTMenuBgModel::DestroyInstance() {
     spInstance = NULL;
 }
 
-RPSportsPTMenuBgModel::RPSportsPTMenuBgModel(u8 viewNo, u8 drawScene, bool hasTv)
+/**
+ * @brief Constructor
+ *
+ * @param viewNo Renderer view to create
+ * @param drawScene Model scene to draw into
+ * @param hasTv Whether to also draw the TV model
+ */
+RPSportsPTMenuBgModel::RPSportsPTMenuBgModel(u8 viewNo, u8 drawScene,
+                                             bool hasTv)
     : mViewNo(viewNo), mDrawScene(drawScene), mHasTv(hasTv) {
     mpModel = NULL;
 
@@ -51,6 +71,10 @@ RPSportsPTMenuBgModel::RPSportsPTMenuBgModel(u8 viewNo, u8 drawScene, bool hasTv
     RPGrpRenderer::GetCurrent()->GetView(mViewNo)->SetDrawScene(mDrawScene);
 }
 
+/**
+ * @brief Loads the models and their animations
+ * @details The player select scene also passes an archive, which is ignored.
+ */
 void RPSportsPTMenuBgModel::LoadResource() {
     EGG::Archive* pArchive =
         RP_GET_INSTANCE(RPSysResourceManager)->GetStaticCommonArchive();
@@ -68,6 +92,7 @@ void RPSportsPTMenuBgModel::LoadResource() {
     mpBgModel->GetModelAnm()->CreateBuffer(RPGrpModelAnm::Anm_Clr, 1);
     mpBgModel->GetModelAnm()->CreateBuffer(RPGrpModelAnm::Anm_TexSrt, 1);
 
+    // The animation depends on the screen format
     if (EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_STD) {
         mpBgModel->GetModelAnm()->RegistFromResFile(
             RPGrpModelAnm::Anm_Chr, 0, bgHandle, "PT_menu_BG_4_3");
@@ -101,6 +126,11 @@ void RPSportsPTMenuBgModel::LoadResource() {
     }
 }
 
+/**
+ * @brief Resets the camera and the transform, and starts the animations
+ *
+ * @param game Game whose slot the TV animation starts at (GAME_NUM for none)
+ */
 void RPSportsPTMenuBgModel::Reset(s32 game) {
     nw4r::math::VEC3 pos(0.0f, 0.0f, 65.0f);
     nw4r::math::VEC3 target(0.0f, 0.0f, 0.0f);
@@ -122,9 +152,11 @@ void RPSportsPTMenuBgModel::Reset(s32 game) {
         RPPartySystemData data =
             RP_GET_INSTANCE(RPSysSaveDataMgr)->getPartySystemData();
 
+        // The colors of the TV depend on how many games are open. The frame is
+        // the slot before the first closed one
         f32 clrFrame = 8.0f;
-        for (int i = 0; i < 9; i++) {
-            if (!data.isGameOpen(fn_801E718C(i))) {
+        for (int i = 0; i < GAME_NUM; i++) {
+            if (!data.isGameOpen(RPSportsPTUtilityGetGame(i))) {
                 clrFrame = i - 1.0f;
                 break;
             }
@@ -135,8 +167,8 @@ void RPSportsPTMenuBgModel::Reset(s32 game) {
                                                 0.0f);
 
         mTvFrame = 0.0f;
-        if (mGame != 9) {
-            mTvFrame = 40.0f * fn_801E7118(mGame);
+        if (mGame != GAME_NUM) {
+            mTvFrame = TV_SLOT_FRAME * RPSportsPTUtilityGetSlot(mGame);
         }
 
         mpTvModel->GetModelAnm()->Start(RPGrpModelAnm::Anm_Chr, 0, mTvFrame);
@@ -147,6 +179,9 @@ void RPSportsPTMenuBgModel::Reset(s32 game) {
     }
 }
 
+/**
+ * @brief Updates the camera and the models, and enters the models to be drawn
+ */
 void RPSportsPTMenuBgModel::Update() {
     mpCamera->CalcMatrix();
 
@@ -170,16 +205,23 @@ void RPSportsPTMenuBgModel::Update() {
     }
 }
 
+/**
+ * @brief Updates the TV model and enters it to be drawn
+ * @details The TV animation stops at the slot of the selected game. Without a
+ * game nothing stops it.
+ */
 void RPSportsPTMenuBgModel::UpdateTv() {
     f32 frame =
         mpTvModel->GetModelAnm()->GetFrame(RPGrpModelAnm::Anm_Chr, 0);
 
-    if (mGame != 9) {
-        f32 target = 40.0f * fn_801E7118(mGame);
+    if (mGame != GAME_NUM) {
+        f32 target = TV_SLOT_FRAME * RPSportsPTUtilityGetSlot(mGame);
 
+        // Stop on the target when it is at most one step ahead. The margin of
+        // 1% covers rounding
         if ((frame <= target && frame >= target - 1.01f * mTvRate) ||
-            (frame <= target + 360.0f &&
-             frame >= target + 360.0f - 1.01f * mTvRate)) {
+            (frame <= target + TV_LOOP_FRAME &&
+             frame >= target + TV_LOOP_FRAME - 1.01f * mTvRate)) {
             mTvRate = 0.0f;
             mpTvModel->GetModelAnm()->SetFrame(RPGrpModelAnm::Anm_Chr, 0,
                                                target);

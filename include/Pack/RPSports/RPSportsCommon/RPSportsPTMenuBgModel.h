@@ -16,23 +16,20 @@ class RPGrpModel;
 
 /**
  * @brief Background model of the Wii Play (party pack) menus
- * @details Draws "PT_menu_BG_model" through its own view, camera and screen.
- * Optionally adds a TV model whose animation turns to the selected game.
+ * @details The model is "PT_menu_BG_model", with its own 3D view, camera and
+ * screen. An optional TV model has an animation that stops at the selected
+ * game.
+ *
+ * Wii Sports does not use the class: the player select scene creates it,
+ * without the TV, only when the pack is not the Sports Pack.
  */
 class RPSportsPTMenuBgModel : public RPSportsUtlModel {
 public:
-    /**
-     * @brief Creates the singleton instance
-     *
-     * @param viewNo Renderer view to create
-     * @param drawScene Model scene to draw into
-     * @param hasTv Whether to also draw the TV model
-     */
-    static void CreateInstance(u8 viewNo, u8 drawScene, bool hasTv);
+    //! Number of party games, also stands for "no game"
+    enum { GAME_NUM = 9 };
 
-    /**
-     * @brief Destroys the singleton instance
-     */
+public:
+    static void CreateInstance(u8 viewNo, u8 drawScene, bool hasTv);
     static void DestroyInstance();
 
     static RPSportsPTMenuBgModel* GetInstance() {
@@ -42,21 +39,8 @@ public:
     RPSportsPTMenuBgModel(u8 viewNo, u8 drawScene, bool hasTv);
     virtual ~RPSportsPTMenuBgModel();
 
-    /**
-     * @brief Loads the models and their animations
-     */
     void LoadResource();
-
-    /**
-     * @brief Resets the camera, the transform and the animations
-     *
-     * @param game Game that the TV model turns to (9 for none)
-     */
     void Reset(s32 game);
-
-    /**
-     * @brief Updates the camera and the models
-     */
     void Update();
 
 private:
@@ -65,15 +49,15 @@ private:
 private:
     static RPSportsPTMenuBgModel* spInstance;
 
-    u8 mViewNo;              // at 0x60
-    u8 mDrawScene;           // at 0x61
-    bool mHasTv;             // at 0x62
-    s32 mGame;               // at 0x64
-    f32 mTvFrame;            // at 0x68
-    f32 mTvRate;             // at 0x6C
-    RPGrpModel* mpBgModel;   // at 0x70
-    RPGrpModel* mpTvModel;   // at 0x74
-    RPGrpCamera* mpCamera;   // at 0x78
+    u8 mViewNo;            // at 0x60, renderer view
+    u8 mDrawScene;         // at 0x61, model scene
+    bool mHasTv;           // at 0x62
+    s32 mGame;             // at 0x64, selected game (GAME_NUM for none)
+    f32 mTvFrame;          // at 0x68, start frame of the TV animation
+    f32 mTvRate;           // at 0x6C, rate of the TV animation
+    RPGrpModel* mpBgModel; // at 0x70
+    RPGrpModel* mpTvModel; // at 0x74
+    RPGrpCamera* mpCamera; // at 0x78
 };
 
 //! @}
