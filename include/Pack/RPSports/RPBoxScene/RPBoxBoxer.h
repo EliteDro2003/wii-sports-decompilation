@@ -173,7 +173,7 @@ public:
     enum {
         EFlag_CanDodge = 1 << 0,
         EFlag_CanDamage = 1 << 1, //!< Hits take health
-        EFlag_UseStamina = 1 << 2,
+        EFlag_UseStamina = 1 << 2, //!< See EBoxerIs_UseStamina
         EFlag_CanPunch = 1 << 3,
         EFlag_ShowHands = 1 << 4, //!< See IsHandVisible
         EFlag_Training = 1 << 5,
@@ -235,6 +235,10 @@ public:
      * @brief Questions for IsAction
      * @details "Start" means that it became true in this frame. "Its" is about
      * this boxer.
+     *
+     * RPBoxDirector never turns the stamina on, and never lets two punches meet
+     * (see its mFlags). The stamina stays full, so no boxer gets tired. The
+     * code for all of that is still there.
      */
     enum {
         EBoxerIs_Free,             //!< Does EAction_Fight or EAction_Stand
@@ -256,20 +260,20 @@ public:
         EBoxerIs_PunchStart,
         EBoxerIs_PunchResult,      //!< Its punch met something in this frame
         EBoxerIs_PunchMiss,        //!< Its punch met nothing
-        EBoxerIs_TiredStart,
+        EBoxerIs_TiredStart,       //!< Never true
         EBoxerIs_Counter,          //!< It landed a counter
         EBoxerIs_DodgeCounter,     //!< It landed a counter after a dodge
         EBoxerIs_KnockDown,        //!< It knocked the other boxer down
         EBoxerIs_StrongHit,        //!< Counter, hard hit or knockdown
-        EBoxerIs_MeetPunch,        //!< Its punch met a punch
+        EBoxerIs_MeetPunch,        //!< Its punch met a punch, never true
         EBoxerIs_HardHit,          //!< It landed a punch of high damage
-        EBoxerIs_Exhausted,        //!< Hit a glove without stamina
+        EBoxerIs_Exhausted,        //!< Hit a glove tired, never true
         EBoxerIs_Block,            //!< A punch touched its guard
         EBoxerIs_Guard,            //!< Both arms guard
-        EBoxerIs_Tired,            //!< Both arms are tired
-        EBoxerIs_ArmTired,         //!< One arm or both are tired
+        EBoxerIs_Tired,            //!< Both arms are tired, never true
+        EBoxerIs_ArmTired,         //!< An arm is tired, never true
         EBoxerIs_CanPunch,
-        EBoxerIs_UseStamina,       //!< Its actions cost stamina
+        EBoxerIs_UseStamina,       //!< The mode lets actions cost stamina
         EBoxerIs_CanDamage,        //!< Hits take health
         EBoxerIs_GlovesApart,
         EBoxerIs_HitBall,          //!< A ball hit it
@@ -606,7 +610,7 @@ public:
     //! Scales of the guard rates in EPunch_MittHit
     f32 mMittHitRotRate;              // at 0x3B0
     f32 mMittHitPosRate;              // at 0x3B4
-    //! Same as mGloveHitRate, for two punches that meet
+    //! Same as mGloveHitRate, for two punches that meet, which never happens
     f32 mMeetRate;                    // at 0x3B8
     f32 mMeetLinRate;                 // at 0x3BC
     f32 mMeetAngRate;                 // at 0x3C0
@@ -1050,6 +1054,14 @@ public:
 
         static const int SIDE_MAX = 2;
 
+        /**
+         * @brief Sizes of the collider, see SetColliderKind
+         */
+        enum {
+            EColliderKind_Boxer, //!< Against the other boxer and the sandbags
+            EColliderKind_Other, //!< Against the balls, the ring and itself
+        };
+
         //! EAction_MittRest, for RPBoxMtxBlendParts
         static const int ACTION_MITT_REST = 9;
 
@@ -1066,7 +1078,7 @@ public:
             EPunch_CrossOut,
             EPunch_Block,     //!< A punch touched the glove
             EPunch_BlockTurn, //!< Same, with the gloves apart: it also turns
-            EPunch_Hang,      //!< Tired, only the rigid body moves the arm
+            EPunch_Hang,      //!< Tired, hangs down (never reached)
             EPunch_HangEnd,
             EPunch_11,      //!< Never set
             EPunch_MittOut, //!< The mitt is held out for a punch
@@ -1080,7 +1092,7 @@ public:
         enum EAction {
             EAction_Guard = 1,
             EAction_Punch,
-            EAction_Tired,
+            EAction_Tired,    //!< Never reached, see EBoxerIs
             EAction_Cross,    //!< Both arms block (guess), never reached
             EAction_CrossOne, //!< One arm waits for the other, never reached
             EAction_6,        //!< Never set
@@ -1133,9 +1145,9 @@ public:
             EFlag2_DodgeCounter = 1 << 8, //!< Counter after a dodge
             EFlag2_TargetDown = 1 << 9, //!< Knockdown, or the sandbag broke
             EFlag2_HardHit = 1 << 10,
-            EFlag2_MeetPunch = 1 << 11, //!< It met a punch of the other boxer
+            EFlag2_MeetPunch = 1 << 11, //!< It met another punch, never set
             EFlag2_NearGuard = 1 << 12, //!< The hand is near its guard
-            EFlag2_Exhausted = 1 << 13, //!< It hit a glove without stamina
+            EFlag2_Exhausted = 1 << 13, //!< It hit a glove tired, never set
             EFlag2_14 = 1 << 14,        //!< Never read
             EFlag2_15 = 1 << 15,        //!< Never read
             EFlag2_16 = 1 << 16,        //!< Never read

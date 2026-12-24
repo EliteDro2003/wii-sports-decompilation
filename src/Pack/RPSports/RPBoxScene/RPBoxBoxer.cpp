@@ -39,44 +39,58 @@
 
 #include <nw4r/ut.h>
 
-//! How much of the velocity an arm keeps each frame: linear, angular (guess)
-static const f32 sRates[] = {0.985f, 0.95f};
-//! Same, for slow motion (guess)
-static const f32 sSlowRates[] = {0.988f, 0.96f};
-//! How an arm reacts to the push of a collision: restitution, friction
-static const f32 sPushParam[] = {0.01f, 0.8f};
+//! Part of its velocity that a body part keeps in each step: linear, angular
+static const f32 VEL_RATES[] = {0.985f, 0.95f};
+//! Same, for slow motion. The second value is never used
+static const f32 SLOW_VEL_RATES[] = {0.988f, 0.96f};
+//! How a part reacts to the push of a collision: restitution, friction
+static const f32 PUSH_PARAM[] = {0.01f, 0.8f};
 
 // NOTE: The order of these is the one of the original .rodata
-//! End of the spring on the body, for the right side (guess)
-static const nw4r::math::_VEC3 sSpringOffset = {0.0f, 2.75f, 0.0f};
-//! Reaction to an arm: restitution, linear and angular friction, spin
-static const f32 sArmHitParam[] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+//! End of the spring of an arm on the chest. Only Y is used
+static const nw4r::math::_VEC3 SHOULDER_OFFSET = {0.0f, 2.75f, 0.0f};
+//! Reaction to a part of a boxer: restitution, linear and angular friction,
+//! linear and angular rate of the spin
+static const f32 BOXER_HIT_PARAM[] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 //! Same, for the floor
-static const f32 sFloorHitParam[] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
-//! Center of the collider of the head
-static const Vec sHeadPos = {0.0f, 0.0f, -2.0f};
+static const f32 FLOOR_HIT_PARAM[] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+//! Center of RPBoxAvoid, from the head
+static const Vec HEAD_CENTER = {0.0f, 0.0f, -2.0f};
 //! Limits of the guard pose of a player
-static const RPBoxGuardParam sGuardParam = {
+static const RPBoxGuardParam GUARD_PARAM = {
     {3.0f, 3.0f, 3.5f},       {-5.4f, 0.0f, 0.0f},
     {1.5f, 3.0f, 0.0f},       {4.5f, 3.0f, 0.0f},
     {-0.95f, 0.21f, -0.407f}, {-0.5f, -0.03f, 0.12f},
     {-0.164f, -0.33f, 0.419f}};
 //! Limits of the guard pose of the trainer with the mitts
-static const RPBoxGuardParam sMittGuardParam = {
+static const RPBoxGuardParam MITT_GUARD_PARAM = {
     {2.0f, 3.5f, 3.0f},      {0.0f, 0.0f, 0.0f},  {0.0f, 1.5f, 0.0f},
     {0.0f, 0.0f, 0.0f},      {-0.54f, 0.5f, -0.346f}, {-0.6f, 0.5f, 0.0f},
     {-0.54f, 0.5f, 0.127f}};
 //! Another guard pose. The original has it too, and never uses it
-static const RPBoxGuardParam sUnusedGuardParam = {
+static const RPBoxGuardParam UNUSED_GUARD_PARAM = {
     {2.0f, 3.0f, 3.0f},       {-5.4f, 0.0f, 0.0f},
     {1.0f, 3.4f, 0.0f},       {3.5f, 3.0f, 0.0f},
     {-1.0f, 0.079f, -0.407f}, {-0.61f, 0.03f, 0.127f},
     {-0.103f, 0.066f, 0.261f}};
-//! Distance to the side at the end of a punch that leans: of the arm on the
-//! side that the boxer leans to, and of the other arm
+//! Distance to the side at the end of a punch that leans: of the arm away from
+//! the side that the boxer leans to, and of the arm on that side
 // NOTE: The third value is not used, but the original has it.
-static const f32 sLeanReach[] = {4.0f, 7.0f, 0.0f};
+static const f32 LEAN_REACH[] = {4.0f, 7.0f, 0.0f};
 const s8 gRPBoxSideSigns[] = {1, -1};
+
+/**
+ * @brief Part of a boxer that a collider belongs to
+ * @details Values of RPBoxColliderInfo::side.
+ */
+enum {
+    ESidePart_Arm,
+    ESidePart_Leg, //!< Set by RPBoxLeg
+    ESidePart_Head,
+    ESidePart_BodySphere,   //!< RPBoxBody::Sphere
+    ESidePart_BodyCollider, //!< RPBoxBody::Collider
+    ESidePart_Avoid = 7,    //!< Set by RPBoxAvoid
+};
 
 inline RPBoxArm* RPBoxArm::GetOther() const {
     return mpBoxer->mpArms[mSide == 0];
@@ -130,15 +144,6 @@ inline f32 Pow4(f32 x) {
     return x * (x * (x * x));
 }
 
-/**
- * @brief Blends two poses
- *
- * @param[out] pOut Blended pose
- * @param pFrom Pose at zero
- * @param pTo Pose at one
- * @param posRatio Blend ratio of the position
- * @param rotRatio Blend ratio of the rotation
- */
 void RPBoxLerpPose(RPBoxPose* pOut, const RPBoxPose* pFrom,
                    const RPBoxPose* pTo, f32 posRatio, f32 rotRatio);
 
@@ -147,18 +152,6 @@ void RPBoxLerpPose(RPBoxPose* pOut, const RPBoxPose* pFrom,
  * RPBoxBoxer
  *
  ******************************************************************************/
-
-/**
- * @brief Settings of the rigid body of an arm
- */
-struct RPBoxArmParam {
-    f32 mass;
-    nw4r::math::_VEC3 size;
-    f32 spring;
-    f32 damping;
-    f32 angRate;
-    f32 gravity;
-};
 
 RPBoxBoxer::RPBoxBoxer(int no)
     : mNo(no),
@@ -190,7 +183,11 @@ inline void SetVec(nw4r::math::VEC3* pVec, const nw4r::math::_VEC3& rValue) {
 
 RPBoxBoxer::~RPBoxBoxer() {}
 
+/**
+ * @brief Sets the settings and creates the parts of the boxer
+ */
 void RPBoxBoxer::VF_0xC() {
+    // Hits, recovery and guard
     unk1BC = 10;
     unk1BE = 10;
     unk1C0 = 2.0f;
@@ -219,6 +216,7 @@ void RPBoxBoxer::VF_0xC() {
         2.0f, {2.0f, 2.0f, 2.0f}, 4.0f, 6.0f, 0.1f, 0.3f};
     mArmParam = armParam;
 
+    // Place of the gloves
     nw4r::math::_VEC3 v264 = {0.0f, 0.0f, 1.0f};
     SetVec(&mShoulderTurn, v264);
     nw4r::math::_VEC3 v220 = {0.3f, 0.0f, 1.5f};
@@ -230,6 +228,7 @@ void RPBoxBoxer::VF_0xC() {
     mGuardCloseMin = 0.7f;
     mGuardCloseShift = 0.8f;
 
+    // Punches
     nw4r::math::_VEC3 v27C = {-0.6f, -0.27f, 0.2f};
     SetVec(&mOtherPunchAngle, v27C);
     nw4r::math::_VEC3 v288 = {0.0f, 1.0f, 0.0f};
@@ -261,6 +260,7 @@ void RPBoxBoxer::VF_0xC() {
     mCrossInSpeed = 0.2f;
     mCrossOutSpeed = 0.2f;
 
+    // Shape of the arm
     nw4r::math::_VEC3 v318 = {-0.325f, 0.288f, 0.13f};
     SetVec(&unk318, v318);
     nw4r::math::_VEC3 v324 = {-0.2646f, -0.1f, 0.1914f};
@@ -279,6 +279,7 @@ void RPBoxBoxer::VF_0xC() {
     mUpperArmLength = 2.5f;
     mLowerArmLength = 3.0f;
 
+    // Hits on the gloves and the mitts
     nw4r::math::_VEC3 v384 = {-1.4f, 0.6f, -0.6f};
     SetVec(&mBlockTurnIn, v384);
     nw4r::math::_VEC3 v390 = {0.08f, 0.21f, -0.4f};
@@ -302,6 +303,7 @@ void RPBoxBoxer::VF_0xC() {
     mMittHitRotRate = 2.0f;
     mMittHitPosRate = 8.0f;
 
+    // Parts. The body has to be first, the springs of the others need it
     mpCtrl = new RPBoxCtrl(this);
     mpPosture = new RPBoxPosture(this);
     mpWeave = new RPBoxWeave();
@@ -332,17 +334,30 @@ void RPBoxBoxer::VF_0xC() {
     mpCamera = new RPBoxCameraNormal(this);
 }
 
+/**
+ * @brief Loads the models and the effects
+ */
 void RPBoxBoxer::VF_0x10() {
     mpGlove->LoadResource();
     mpEffect->LoadResource();
 }
 
+/**
+ * @brief Calculates the matrix of the boxer
+ *
+ * @param pMtx Place in the ring, from RPBoxPosition
+ */
 inline void RPBoxBoxer::CalcMatrix(const nw4r::math::MTX34* pMtx) {
     mpPosture->CalcFeet();
     PSMTXConcat(*pMtx, mpPosture->unk4, mMtx);
     PSMTXInverse(mMtx, mInvMtx);
 }
 
+/**
+ * @brief Puts the boxer somewhere and restarts the pose of every part
+ *
+ * @param pMtx Place in the ring, from RPBoxPosition
+ */
 inline void RPBoxBoxer::SetPosition(const nw4r::math::MTX34* pMtx) {
     CalcMatrix(pMtx);
     mpPosture->Restart();
@@ -357,6 +372,10 @@ inline void RPBoxBoxer::SetPosition(const nw4r::math::MTX34* pMtx) {
     }
 }
 
+/**
+ * @brief Resets the boxer at the start of a game
+ * @details The opponent, the view and the flags are set after this.
+ */
 void RPBoxBoxer::VF_0x14() {
     mView3D = mView2D = -1;
     mIsPlayer = false;
@@ -380,7 +399,7 @@ void RPBoxBoxer::VF_0x14() {
     mActionMgr.Reset(EAction_Fight);
     mStateMgr.Reset(static_cast<EMode>(0));
     mPhysicsMgr.Reset(EBlend_None);
-    mControl = 1;
+    mControl = EControl_Show;
 
     mpBody->Reset();
     for (int i = 0; i < 2; i++) {
@@ -400,17 +419,23 @@ void RPBoxBoxer::VF_0x14() {
     Restart();
 
     mPunchNo = 0;
-    mGuardParam = sGuardParam;
+    mGuardParam = GUARD_PARAM;
     mIsDodge = 0;
     mStartTimer = 10;
     mPush = 0.0f;
 }
 
+/**
+ * @brief Resets the parts that need the settings of SetView
+ */
 void RPBoxBoxer::ResetLate() {
     mpCtrl->Reset();
     mpGlove->Reset();
 }
 
+/**
+ * @brief Gets the boxer ready for a round
+ */
 void RPBoxBoxer::Restart() {
     mpCtrl->Restart();
     mpCondition->Recover();
@@ -437,7 +462,7 @@ void RPBoxBoxer::Restart() {
 }
 
 /**
- * @brief Changes a rate per frame into the rate for this frame (guess)
+ * @brief Scales a rate per frame by the speed of the game
  */
 inline f32 GetStepRate(f32 rate) {
     f32 stepRate = rate * RP_DEBUG_STUB_7::GetFrameStep();
@@ -445,18 +470,26 @@ inline f32 GetStepRate(f32 rate) {
 }
 
 /**
- * @brief Moves a value towards a target (guess)
+ * @brief Moves a value towards a target
+ *
+ * @param rate Part of the way, per frame
  */
 inline void ApproachValue(f32* pValue, f32 target, f32 rate) {
     rate = GetStepRate(rate);
     *pValue = RPBoxLerp(rate, *pValue, target);
 }
 
+/**
+ * @brief Reads the input and decides what the boxer does in this frame
+ * @details The final poses are made later, see the class. Nothing runs while
+ * the replay plays.
+ */
 void RPBoxBoxer::VF_0x18() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
     }
 
+    // A champion who holds button 1 at the start gets the special gloves
     if (mStartTimer == 1) {
         int channel = mpCtrl->GetChannel();
         if (channel != -1) {
@@ -474,17 +507,20 @@ void RPBoxBoxer::VF_0x18() {
         mStartTimer--;
     }
 
+    // Follow a jump to another place
     RPBoxPosition* pPosition =
         RPBoxScene::GetInstance()->GetObjManager()->GetPosition();
     if (pPosition->IsLastFlag(RPBoxPosition::EFlag_Set)) {
         SetPosition(pPosition->GetMtx(mSlot));
     }
 
+    // Input, and what the boxer does with it
     mpCtrl->Calc();
     CalcMode();
     CalcAction();
     CalcGuardParam();
 
+    // Progress of the latest punch
     if (mpArms[0]->mPunchNo > mpArms[1]->mPunchNo) {
         mPunchSide = 0;
     } else {
@@ -499,13 +535,16 @@ void RPBoxBoxer::VF_0x18() {
         mNoPunchFrame = 0.0f;
     }
 
-    if (mPunchProgress > 0.0f && GetPunchArm()->mPunch.mKind != 5) {
+    // A real punch stops the movement, which then comes back slowly
+    if (mPunchProgress > 0.0f &&
+        GetPunchArm()->mPunch.mKind != RPBoxPunch::EKind_5) {
         mMoveRate = 0.0f;
     } else {
         mMoveRate =
             RPBoxLerp(0.05f * RP_DEBUG_STUB_7::GetFrameStep(), mMoveRate, 1.0f);
     }
 
+    // Who drives the other one back
     if (IsAction(EBoxerIs_PunchResult)) {
         if (GetPunchArm()->mPunch.GetResult() == RPBoxPunch::EResult_Head ||
             GetPunchArm()->mPunch.GetResult() == RPBoxPunch::EResult_Body) {
@@ -524,6 +563,7 @@ void RPBoxBoxer::VF_0x18() {
         mPush = 1.0f;
     }
 
+    // Place, arms, weave, posture, and the rest of the body
     unkC8->Calc(this);
     CalcMatrix(
         RPBoxScene::GetInstance()->GetObjManager()->GetPosition()->GetMtx(
@@ -543,8 +583,7 @@ void RPBoxBoxer::VF_0x18() {
     RPBoxWeave::EMode mode = RPBoxWeave::EMode_Normal;
     switch (mActionMgr.GetState()) {
     case EAction_Fight: {
-        // NOTE: A guess. The original tests for this and does nothing, so the
-        // body is empty to give the same branch.
+        // MATCH: The original tests for this and does nothing
         if (0.0f == mActionMgr.GetFrame()) {
         }
         break;
@@ -587,6 +626,10 @@ void RPBoxBoxer::VF_0x18() {
 // Set by RPBoxObjManager
 extern f32 gRPBoxScale;
 
+/**
+ * @brief Starts the poses of the frame
+ * @details Runs before the simulation steps.
+ */
 void RPBoxBoxer::VF_0x1C() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -595,6 +638,7 @@ void RPBoxBoxer::VF_0x1C() {
     mpBlendMgr->Calc();
     mpGlove->CalcMotion();
 
+    // An arm that starts to punch takes the next number of mPunchNo
     mpBody->PrepareFrame();
     for (int i = 0; i < 2; i++) {
         if (mpArms[i]->mActionMgr.GetNextState() == RPBoxArm::EAction_Punch) {
@@ -644,6 +688,11 @@ inline void ProjectOnPlane(nw4r::math::VEC3* pOut,
     pOut->z = rVec.z - dot * rNormal.z;
 }
 
+/**
+ * @brief Finishes the frame after the simulation steps
+ * @details Makes the final matrices, then updates what depends on them: gloves,
+ * stamina, camera, model, effects and the direction of the head.
+ */
 void RPBoxBoxer::VF_0x20() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -659,6 +708,7 @@ void RPBoxBoxer::VF_0x20() {
         mpLegs[i]->CalcMtx();
     }
 
+    // How close together the gloves are, seen from the front
     nw4r::math::VEC3 diff;
     nw4r::math::VEC3 axisZ;
     nw4r::math::VEC3 axisY;
@@ -667,9 +717,11 @@ void RPBoxBoxer::VF_0x20() {
     RPBoxMtxGetAxes(&mMtx, NULL, &axisY, &axisZ);
     ProjectOnPlane(&diff, axisZ, 0.0f);
 
-    mGloveNearRatio = 1.0f - RPBoxGetRatio(PSVECMag(diff), mGloveNearDist, mGloveFarDist);
+    mGloveNearRatio =
+        1.0f - RPBoxGetRatio(PSVECMag(diff), mGloveNearDist, mGloveFarDist);
     f32 height = nw4r::math::FAbs(nw4r::math::VEC3Dot(&axisY, &diff));
-    mGuardRatio = mGloveNearRatio * (1.0f - RPBoxGetRatio(height, 0.5f, mGloveNearDist));
+    mGuardRatio = mGloveNearRatio *
+                  (1.0f - RPBoxGetRatio(height, 0.5f, mGloveNearDist));
 
     mpStamina->Calc(IsAction(EBoxerIs_UseStamina),
                     !(RPBoxScene::GetInstance()->GetDirector()->mStatus &
@@ -680,7 +732,8 @@ void RPBoxBoxer::VF_0x20() {
     mpEffect->Calc();
     mpCtrl->CalcRumble();
 
-    if (mpBallManager != NULL && mNo == 2) {
+    // The trainer holds the balls
+    if (mpBallManager != NULL && mNo == RPBoxObjManager::BOXER_TRAINER) {
         for (int i = 0; i < 2; i++) {
             mpBallManager->SetHandMtx(i, mpArms[i]->mMtx);
         }
@@ -690,10 +743,16 @@ void RPBoxBoxer::VF_0x20() {
     CalcLook();
 }
 
+/**
+ * @brief Ends the frame
+ */
 void RPBoxBoxer::VF_0x24() {
     mpEffect->Exit();
 }
 
+/**
+ * @brief Forgets the contacts of the last simulation step
+ */
 void RPBoxBoxer::ClearHits() {
     for (int i = 0; i < 2; i++) {
         mpArms[i]->ClearHit();
@@ -705,13 +764,18 @@ void RPBoxBoxer::ClearHits() {
     mpHead->ClearHit();
 }
 
+/**
+ * @brief Moves the parts by one simulation step
+ * @details Runs before the collision tests of the step.
+ */
 void RPBoxBoxer::CalcCollision() {
     mpAvoid->mEnable = IsAction(EBoxerIs_CanDodge);
 
     if (mpOpponent != NULL) {
         nw4r::math::VEC3 pos;
-        PSMTXMultVec(mpHead->mMtx, &sHeadPos, pos);
-        mpAvoid->Calc(&pos, &mMtx, &mInvMtx, mpOpponent->IsAction(EBoxerIs_Punch));
+        PSMTXMultVec(mpHead->mMtx, &HEAD_CENTER, pos);
+        mpAvoid->Calc(&pos, &mMtx, &mInvMtx,
+                      mpOpponent->IsAction(EBoxerIs_Punch));
         mIsDodge |= mpAvoid->IsStart();
     }
 
@@ -737,6 +801,9 @@ void RPBoxBoxer::CalcCollision() {
     }
 }
 
+/**
+ * @brief Pushes the parts out of what they touched in this step
+ */
 void RPBoxBoxer::ApplyCollision() {
     for (int i = 0; i < 2; i++) {
         mpArms[i]->ApplyCollision();
@@ -748,6 +815,14 @@ void RPBoxBoxer::ApplyCollision() {
     mpBody->ApplyCollision();
 }
 
+/**
+ * @brief Tests the arms of this boxer against the other boxer
+ * @details RPBoxArm::Collider::OnHit decides what a contact means.
+ *
+ * @param pBoxer Other boxer
+ * @param first Whether to test the arms against each other. The call for the
+ * other boxer leaves that out.
+ */
 void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
     RPUtlCollider* pHeadCollider;
     RPBoxHead* pHead = pBoxer->mpHead;
@@ -758,15 +833,16 @@ void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
             continue;
         }
 
-        pArm->SetColliderKind(0);
+        pArm->SetColliderKind(RPBoxArm::EColliderKind_Boxer);
         u32 flag = pArm->GetSideFlag();
         RPUtlCollider* pCollider = pArm->GetCollider();
 
+        // Arms
         if (first) {
             for (int j = 0; j < 2; j++) {
                 RPBoxArm* pOther = pBoxer->mpArms[j];
                 if (pOther->IsCollide()) {
-                    pOther->SetColliderKind(0);
+                    pOther->SetColliderKind(RPBoxArm::EColliderKind_Boxer);
                     if (RPUtlCollider::Collide(pCollider, pOther->mpCollider,
                                                0.5f) == 1) {
                         pArm->TouchArm(pOther);
@@ -776,31 +852,34 @@ void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
             }
         }
 
+        // The place that the head has just left
         if (pBoxer->mpAvoid->mStateMgr.GetState() == RPBoxAvoid::EState_3 &&
-            pArm->mPunch.mResult == 0) {
+            pArm->mPunch.mResult == RPBoxPunch::EResult_None) {
             if (RPUtlCollider::Collide(pCollider, pBoxer->mpAvoid->mpCollider,
                                        0.0f) == 1) {
-                mpArms[i]->SetHitFlag(8);
+                mpArms[i]->SetHitFlag(RPBoxBodyPart::EHitFlag_Dodge);
             }
         }
 
+        // Head: a punch has to touch the small collider first
         pHeadCollider = pHead->mpCollider;
-        if (pArm->mPunch.mResult == 0) {
-            pHead->SetColliderKind(2);
+        if (pArm->mPunch.mResult == RPBoxPunch::EResult_None) {
+            pHead->SetColliderKind(RPBoxHead::EColliderKind_Punch);
             if (RPUtlCollider::Collide(pCollider, pHeadCollider, 1.0f) == 1) {
-                mpArms[i]->SetHitFlag(4);
+                mpArms[i]->SetHitFlag(RPBoxBodyPart::EHitFlag_Head);
                 pHead->SetHitFlag(flag);
             }
         }
-        pHead->SetColliderKind(0);
+        pHead->SetColliderKind(RPBoxHead::EColliderKind_Full);
         RPUtlCollider::Collide(pHeadCollider, pCollider, 0.0f);
 
-        if (pArm->mPunch.mResult == 0) {
+        // Upper body: a punch has to touch one of the colliders first
+        if (pArm->mPunch.mResult == RPBoxPunch::EResult_None) {
             for (int j = 0; j < 2; j++) {
                 if (RPUtlCollider::Collide(pCollider,
                                            pBoxer->mpBody->mpColliders[j],
                                            1.0f) == 1) {
-                    mpArms[i]->SetHitFlag(0x10);
+                    mpArms[i]->SetHitFlag(RPBoxBodyPart::EHitFlag_Body);
                     pBoxer->mpBody->SetHitFlag(flag);
                 }
             }
@@ -809,18 +888,25 @@ void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
     }
 }
 
+/**
+ * @brief Tests the boxer against the ring
+ */
 void RPBoxBoxer::CollideField(RPBoxField* pField) {
-    mpArms[1]->SetColliderKind(1);
-    mpArms[0]->SetColliderKind(1);
-    mpHead->SetColliderKind(0);
+    mpArms[1]->SetColliderKind(RPBoxArm::EColliderKind_Other);
+    mpArms[0]->SetColliderKind(RPBoxArm::EColliderKind_Other);
+    mpHead->SetColliderKind(RPBoxHead::EColliderKind_Full);
     pField->CollideBoxer(this);
 }
 
+/**
+ * @brief Tests the parts of this boxer against each other
+ * @details Also ends the test of RPBoxAvoid: the head has left its old place.
+ */
 void RPBoxBoxer::CollideSelf() {
-    mpHead->SetColliderKind(0);
+    mpHead->SetColliderKind(RPBoxHead::EColliderKind_Full);
     RPUtlCollider* pHeadCollider = mpHead->mpCollider;
-    mpArms[1]->SetColliderKind(1);
-    mpArms[0]->SetColliderKind(1);
+    mpArms[1]->SetColliderKind(RPBoxArm::EColliderKind_Other);
+    mpArms[0]->SetColliderKind(RPBoxArm::EColliderKind_Other);
 
     if (mpAvoid->mStateMgr.GetState() == RPBoxAvoid::EState_Avoid &&
         RPUtlCollider::Collide(pHeadCollider, mpAvoid->mpCollider, 0.0f) !=
@@ -847,33 +933,42 @@ void RPBoxBoxer::CollideSelf() {
         mpLegs[i]->mpRigid->Collide(pHeadCollider, 1.0f);
     }
 
-    mpHead->SetColliderKind(1);
+    mpHead->SetColliderKind(RPBoxHead::EColliderKind_Self);
     mpBody->mpRigid->Collide(mpHead->mpCollider, 0.0f);
 }
 
+/**
+ * @brief Gets the product of RPBoxLeg::GetRatio of both legs
+ */
 f32 RPBoxBoxer::GetLegRatio() const {
     return mpLegs[0]->GetRatio() * mpLegs[1]->GetRatio();
 }
 
+/**
+ * @brief Starts what belongs to the part of the match that begins
+ * @details Sets the action, the motion and what the boxer may do (mControl).
+ */
 void RPBoxBoxer::CalcMode() {
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
     f32 frame = mStateMgr.GetFrame();
     switch (mStateMgr.GetState()) {
+    // The motion of the pose ends before the boxer can move
     case EMode_Intro: {
         if (0.0f == frame) {
             mActionMgr.Reset(EAction_Pose);
         } else if (mpBlendMgr->IsEnd()) {
             mActionMgr.Reset(EAction_Stand);
-            mControl = 3;
+            mControl = EControl_Free;
         }
         break;
     }
 
+    // The boxer walks when RPBoxPosition says so
     case EMode_RoundStart: {
         if (0.0f == frame) {
             mActionMgr.Reset(EAction_Stand);
-            mControl = 2;
+            mControl = EControl_NoPunch;
             Restart();
         } else {
             u32 flags = RPBoxScene::GetInstance()
@@ -891,24 +986,25 @@ void RPBoxBoxer::CalcMode() {
 
     case EMode_Ready: {
         if (0.0f == frame) {
-            mControl = 1;
+            mControl = EControl_Show;
             mpBlendMgr->Start(RPBoxBlendMgr::EMotion_FadeOut);
             mActionMgr.ChangeState(EAction_Fight);
         }
         break;
     }
 
+    // A boxer that is down does not punch, the other one only for show
     case EMode_Fight:
     case EMode_Down: {
         if (0.0f == frame) {
             if (mStateMgr.GetState() == EMode_Fight) {
                 mpBlendMgr->Start(RPBoxBlendMgr::EMotion_FadeOut);
                 mActionMgr.ChangeState(EAction_Fight);
-                mControl = 0;
+                mControl = EControl_Fight;
             } else if (mActionMgr.GetState() == EAction_Down) {
-                mControl = 2;
+                mControl = EControl_NoPunch;
             } else {
-                mControl = 1;
+                mControl = EControl_Show;
             }
         }
         mpCondition->Calc(RPBoxScene::GetInstance()->GetMain()->mDownFrame);
@@ -917,20 +1013,21 @@ void RPBoxBoxer::CalcMode() {
 
     case EMode_RoundEnd: {
         if (0.0f == frame) {
-            mControl = 1;
+            mControl = EControl_Show;
         }
         break;
     }
 
     case EMode_Judge: {
         if (0.0f == frame) {
-            mControl = 2;
+            mControl = EControl_NoPunch;
             mActionMgr.Reset(EAction_Idle);
             mpBlendMgr->Start(RPBoxBlendMgr::EMotion_FadeOut);
         }
         break;
     }
 
+    // After the judges the idle motion only fades out, else the boxer poses
     case EMode_Win:
     case EMode_Lose: {
         if (0.0f == frame) {
@@ -939,7 +1036,7 @@ void RPBoxBoxer::CalcMode() {
             } else {
                 mActionMgr.Reset(EAction_Pose);
             }
-            mControl = 3;
+            mControl = EControl_Free;
         } else if (mpBlendMgr->IsEnd()) {
             mActionMgr.ChangeState(EAction_Stand);
             mpBlendMgr->Start(RPBoxBlendMgr::EMotion_FadeOutSlow);
@@ -949,7 +1046,7 @@ void RPBoxBoxer::CalcMode() {
 
     case EMode_Mitt: {
         if (0.0f == frame) {
-            mControl = 5;
+            mControl = EControl_Mitt;
             mActionMgr.ChangeState(EAction_Mitt);
             mpBlendMgr->Start(RPBoxBlendMgr::EMotion_FadeOut);
         }
@@ -959,23 +1056,24 @@ void RPBoxBoxer::CalcMode() {
     case EMode_Ball:
     case EMode_Sandbag: {
         if (0.0f == frame) {
-            mControl = 2;
-            mActionMgr.Reset(mStateMgr.GetState() == EMode_Ball ? EAction_Ball
-                                                                : EAction_Sandbag);
+            mControl = EControl_NoPunch;
+            mActionMgr.Reset(mStateMgr.GetState() == EMode_Ball
+                                 ? EAction_Ball
+                                 : EAction_Sandbag);
         }
         break;
     }
 
     case EMode_TrainingEnd: {
         if (0.0f == frame) {
-            mControl = 1;
+            mControl = EControl_Show;
         }
         break;
     }
 
     case EMode_TrainerWait: {
         if (0.0f == frame) {
-            mControl = 2;
+            mControl = EControl_NoPunch;
             mActionMgr.Reset(EAction_TrainerWait);
         }
         break;
@@ -983,10 +1081,16 @@ void RPBoxBoxer::CalcMode() {
     }
 }
 
+/**
+ * @brief Runs the action of the boxer
+ * @details A hit goes through EAction_Hit back to the fight. A knockdown goes
+ * through EAction_Down and EAction_GetUp.
+ */
 void RPBoxBoxer::CalcAction() {
     BOOL isBlendEnd = TRUE;
     mActionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
+    // A new action forgets that the parts touched the floor
     f32 frame = mActionMgr.GetFrame();
     if (0.0f == frame) {
         mpHead->mFlags &= ~RPBoxBodyPart::EFlag_Floor;
@@ -999,15 +1103,18 @@ void RPBoxBoxer::CalcAction() {
         mpArms[1]->mFlags &= ~RPBoxBodyPart::EFlag_FloorStay;
     }
 
+    // Motion of a real punch
     if ((mActionMgr.GetState() == EAction_Fight ||
          mActionMgr.GetState() == EAction_Stand) &&
-        IsAction(EBoxerIs_PunchStart) && GetPunchArm()->mPunch.mKind != 5) {
+        IsAction(EBoxerIs_PunchStart) &&
+        GetPunchArm()->mPunch.mKind != RPBoxPunch::EKind_5) {
         mpBlendMgr->Start(RPBoxBlendMgr::EMotion_Punch);
     }
 
     switch (mActionMgr.GetState()) {
     case EAction_Fight:
     case EAction_Stand: {
+        // The rigid bodies still fade out after these
         EAction prev = mActionMgr.GetPrevState();
         if (prev == EAction_Hit || prev == EAction_Down ||
             prev == EAction_GetUp) {
@@ -1034,13 +1141,19 @@ void RPBoxBoxer::CalcAction() {
             break;
         }
 
-        f32 rate = RPBoxLerp(mpCondition->GetDownRatio(), mRecoverTimeMax, mRecoverTimeMin);
+        // The head and the body recover before the boxer moves again. More
+        // knockdowns make that later
+        f32 rate = RPBoxLerp(mpCondition->GetDownRatio(), mRecoverTimeMax,
+                             mRecoverTimeMin);
+        // The arms alone come later than all parts, so that seems useless
         f32 armRate = mArmRecoverScale * rate;
-        if (frame >= mHitFrames * rate && (mPhysicsMgr.GetState() == EBlend_Hit ||
-                                       mPhysicsMgr.GetState() == EBlend_RecoverArms)) {
+        if (frame >= mHitFrames * rate &&
+            (mPhysicsMgr.GetState() == EBlend_Hit ||
+             mPhysicsMgr.GetState() == EBlend_RecoverArms)) {
             mPhysicsMgr.ChangeState(EBlend_Recover);
         }
-        if (frame >= mHitFrames * armRate && mPhysicsMgr.GetState() == EBlend_Hit) {
+        if (frame >= mHitFrames * armRate &&
+            mPhysicsMgr.GetState() == EBlend_Hit) {
             mPhysicsMgr.ChangeState(EBlend_RecoverArms);
         }
         if (frame >= mHitFrames) {
@@ -1059,7 +1172,7 @@ void RPBoxBoxer::CalcAction() {
             mpBlendMgr->Start(RPBoxBlendMgr::EMotion_FadeOut);
             mpPosture->Fall(mpCondition->mDizzy);
             mPhysicsMgr.ChangeState(EBlend_Fall);
-            mControl = 4;
+            mControl = EControl_None;
         }
         if (mpCondition->GetState() == RPBoxCondition::EState_GetUp) {
             mActionMgr.ChangeState(EAction_GetUp);
@@ -1093,8 +1206,7 @@ void RPBoxBoxer::CalcAction() {
     }
 
     case EAction_Mitt: {
-        // NOTE: A guess. The original tests for this and does nothing, so the
-        // body is empty to give the same branch.
+        // MATCH: The original tests for this and does nothing
         if (0.0f == frame) {
         }
         break;
@@ -1129,6 +1241,7 @@ void RPBoxBoxer::CalcAction() {
     }
     }
 
+    // Take the parts back from the rigid bodies, unless a hit or a fall runs
     if (0.0f == frame && isBlendEnd) {
         mPhysicsMgr.ChangeState(EBlend_Clear);
     }
@@ -1152,10 +1265,14 @@ inline f32 LerpTurn(f32 ratio, f32 from, f32 to) {
     return RPBoxWrapTurn(ratio * diff + from);
 }
 
+/**
+ * @brief Moves the limits of the guard to the ones of the mode
+ */
 void RPBoxBoxer::CalcGuardParam() {
-    const RPBoxGuardParam* pParam = &sGuardParam;
-    if (mStateMgr.GetState() == EMode_Mitt && mNo == 2) {
-        pParam = &sMittGuardParam;
+    const RPBoxGuardParam* pParam = &GUARD_PARAM;
+    if (mStateMgr.GetState() == EMode_Mitt &&
+        mNo == RPBoxObjManager::BOXER_TRAINER) {
+        pParam = &MITT_GUARD_PARAM;
     }
 
     f32 ratio = 0.1f;
@@ -1183,6 +1300,11 @@ void RPBoxBoxer::CalcGuardParam() {
         LerpTurn(ratio, mGuardParam.minAngle.z, pParam->minAngle.z);
 }
 
+/**
+ * @brief Hands the parts over to their rigid bodies and takes them back
+ * @details Falling and getting up follow the flags of RPBoxPosture: each one
+ * says that some parts do not hold themselves up any more.
+ */
 void RPBoxBoxer::CalcBlend() {
     mPhysicsMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
@@ -1194,6 +1316,7 @@ void RPBoxBoxer::CalcBlend() {
         break;
     }
 
+    // One part after another gives way
     case EBlend_Fall: {
         if (mpPosture->mFlags & RPBoxPosture::EFlag_0) {
             mpLegs[0]->SetSupport(FALSE);
@@ -1223,6 +1346,7 @@ void RPBoxBoxer::CalcBlend() {
         break;
     }
 
+    // One part after another holds itself up again
     case EBlend_GetUp: {
         if (!(mpPosture->mFlags & RPBoxPosture::EFlag_0)) {
             mpLegs[0]->SetSupport(TRUE);
@@ -1241,8 +1365,10 @@ void RPBoxBoxer::CalcBlend() {
         break;
     }
 
+    // All parts come back. More knockdowns make it slower
     case EBlend_Recover: {
-        f32 speed = RPBoxLerp(mpCondition->GetDownRatio(), mRecoverSpeedMin, mRecoverSpeedMax);
+        f32 speed = RPBoxLerp(mpCondition->GetDownRatio(), mRecoverSpeedMin,
+                              mRecoverSpeedMax);
         mpHead->BlendOut(1, TRUE, speed);
         mpBody->BlendOut(1, TRUE, speed);
         mpArms[0]->BlendOut(1, TRUE, speed);
@@ -1256,7 +1382,8 @@ void RPBoxBoxer::CalcBlend() {
     }
 
     case EBlend_RecoverArms: {
-        f32 speed = RPBoxLerp(mpCondition->GetDownRatio(), mRecoverSpeedMin, mRecoverSpeedMax);
+        f32 speed = RPBoxLerp(mpCondition->GetDownRatio(), mRecoverSpeedMin,
+                              mRecoverSpeedMax);
         mpArms[0]->BlendOut(1, TRUE, speed);
         mpArms[1]->BlendOut(1, TRUE, speed);
         break;
@@ -1275,6 +1402,11 @@ void RPBoxBoxer::CalcBlend() {
     }
 }
 
+/**
+ * @brief Tells the head what to look at
+ * @details It looks forwards in a pose. In the fight it looks at the end of the
+ * punch, or at the head of the other boxer. With a sandbag it looks at that.
+ */
 void RPBoxBoxer::CalcLook() {
     EMode mode = mStateMgr.GetState();
     if (mode == EMode_Intro || mode == EMode_Win || mode == EMode_Lose) {
@@ -1284,6 +1416,7 @@ void RPBoxBoxer::CalcLook() {
 
     if (mpOpponent != NULL) {
         nw4r::math::VEC3 pos;
+        // A hand has an old tilt (EFlag_OldTilt). Positive is the left one
         if (0.0f != mpWeave->unk8C) {
             if (mpWeave->unk8C > 0.0f) {
                 RPBoxVec3Lerp(&pos, mpCombination->GetTimeRatio(),
@@ -1292,7 +1425,8 @@ void RPBoxBoxer::CalcLook() {
                 RPBoxVec3Lerp(&pos, mpCombination->GetTimeRatio(),
                               mpArms[1]->mTargets[0], mpArms[1]->mTargets[1]);
             }
-        } else if (mPunchProgress > 0.0f && GetPunchArm()->mPunch.mKind != 5) {
+        } else if (mPunchProgress > 0.0f &&
+                   GetPunchArm()->mPunch.mKind != RPBoxPunch::EKind_5) {
             pos = GetPunchArm()->mTargetPose.pos;
         } else {
             pos = mpOpponent->mpHead->mpRigidBody->mPos;
@@ -1308,6 +1442,11 @@ void RPBoxBoxer::CalcLook() {
     }
 }
 
+/**
+ * @brief Shows a frame of the replay
+ *
+ * @param index Frame, with a fraction
+ */
 void RPBoxBoxer::ApplyReplay(f32 index) {
     mpGlove->ApplyReplay(index);
     mpGlove->Calc();
@@ -1319,14 +1458,22 @@ void RPBoxBoxer::StoreReplay(u16 index) {
 }
 
 /**
- * @brief Gets how many frames of the game a number of steps takes (guess)
+ * @brief Scales a number of frames by the speed of the game
  */
 inline f32 ToFrames(u32 num) {
     return num * RP_DEBUG_STUB_7::GetFrameStep();
 }
 
+/**
+ * @brief Called when the boxer was put somewhere else
+ */
 void RPBoxBodyPart::OnSetPosition() {}
 
+/**
+ * @brief Answers a question about the state of the boxer
+ *
+ * @param action EBoxerIs, which says what each case means
+ */
 bool RPBoxBoxer::IsAction(int action) const {
     switch (action) {
     case EBoxerIs_Free: {
@@ -1334,6 +1481,7 @@ bool RPBoxBoxer::IsAction(int action) const {
                mActionMgr.GetState() == EAction_Stand;
     }
 
+    // Dodging, see RPBoxAvoid. EResult_Ball also means that a punch was dodged
     case EBoxerIs_PunchDodged: {
         return (mpArms[0]->mActionMgr.GetState() == RPBoxArm::EAction_Punch &&
                 mpArms[0]->mPunch.mResult == RPBoxPunch::EResult_Ball) ||
@@ -1353,7 +1501,8 @@ bool RPBoxBoxer::IsAction(int action) const {
     }
 
     case EBoxerIs_DodgeStart: {
-        return mpOpponent != NULL && mpOpponent->IsAction(EBoxerIs_PunchDodgedStart);
+        return mpOpponent != NULL &&
+               mpOpponent->IsAction(EBoxerIs_PunchDodgedStart);
     }
 
     case EBoxerIs_CanDodge: {
@@ -1366,7 +1515,8 @@ bool RPBoxBoxer::IsAction(int action) const {
                    RPBoxDirector::EEvent_None &&
                (RPBoxScene::GetInstance()->GetDirector()->mStatus &
                 RPBoxDirector::EStatus_0) &&
-               RPBoxScene::GetInstance()->GetDirector()->mActions.action30 == 0 &&
+               RPBoxScene::GetInstance()->GetDirector()->mActions.action30 ==
+                   0 &&
                (mModeFlags & EFlag_CanDodge);
     }
 
@@ -1374,6 +1524,7 @@ bool RPBoxBoxer::IsAction(int action) const {
         return mIsDodge;
     }
 
+    // Knockdown
     case EBoxerIs_DownStart: {
         return IsAction(EBoxerIs_Down) && 0.0f == mActionMgr.GetFrame();
     }
@@ -1400,6 +1551,7 @@ bool RPBoxBoxer::IsAction(int action) const {
                mpEffect->IsRingWait();
     }
 
+    // Hits, and the punch of this boxer
     case EBoxerIs_Hit: {
         bool result = false;
         if ((mpHead->mFlags & RPBoxBodyPart::EFlag_Hit) ||
@@ -1412,7 +1564,7 @@ bool RPBoxBoxer::IsAction(int action) const {
     case EBoxerIs_Punch: {
         bool result = false;
         if (mpArms[0]->mActionMgr.GetState() == RPBoxArm::EAction_Punch ||
-               mpArms[1]->mActionMgr.GetState() == RPBoxArm::EAction_Punch) {
+            mpArms[1]->mActionMgr.GetState() == RPBoxArm::EAction_Punch) {
             result = true;
         }
         return result;
@@ -1517,6 +1669,7 @@ bool RPBoxBoxer::IsAction(int action) const {
         return result;
     }
 
+    // Guard and stamina
     case EBoxerIs_Guard: {
         bool result = false;
         if (mpArms[0]->mActionMgr.GetState() == RPBoxArm::EAction_Guard &&
@@ -1552,6 +1705,7 @@ bool RPBoxBoxer::IsAction(int action) const {
                 RPBoxDirector::EStatus_0);
     }
 
+    // What the mode and the director allow
     case EBoxerIs_CanDamage: {
         return (RPBoxScene::GetInstance()->GetDirector()->mStatus &
                 RPBoxDirector::EStatus_0) &&
@@ -1564,6 +1718,7 @@ bool RPBoxBoxer::IsAction(int action) const {
                (mModeFlags & EFlag_CanPunch);
     }
 
+    // The rest
     case EBoxerIs_GlovesApart: {
         return mGloveNearRatio < mGlovesApartMax;
     }
@@ -1616,7 +1771,8 @@ bool RPBoxBoxer::IsAction(int action) const {
     }
 
     case EBoxerIs_DodgeCounterOpen: {
-        return IsAction(EBoxerIs_PunchDodged) && mActionMgr.GetState() == EAction_Fight;
+        return IsAction(EBoxerIs_PunchDodged) &&
+               mActionMgr.GetState() == EAction_Fight;
     }
 
     default: {
@@ -1625,8 +1781,11 @@ bool RPBoxBoxer::IsAction(int action) const {
     }
 }
 
-// NOTE: Which passes the empty cases name is a guess. The original needs some
-// after RENDERPASS_SYSDRAW, a gap before RENDERPASS_SV, and some after it.
+/**
+ * @brief Draws the model and the effects
+ */
+// MATCH: Which passes the empty cases name is a guess. The jump table needs
+// some after RENDERPASS_SYSDRAW, a gap before RENDERPASS_SV, and some after it.
 void RPBoxBoxer::UserDraw() const {
     if (!IsActive()) {
         return;
@@ -1658,37 +1817,64 @@ void RPBoxBoxer::UserDraw() const {
 
 void RPBoxBoxer::UserDraw2D() {}
 
+/**
+ * @brief Tests whether the view that draws is the one of this boxer
+ */
 BOOL RPBoxBoxer::IsOwnView() {
     return RPGrpRenderer::GetCurrentViewID() == mView3D;
 }
 
+/**
+ * @brief Tests RPBoxScene::IsXluSnap
+ */
 BOOL RPBoxBoxer::IsXluSnap() {
     return RPBoxScene::GetInstance()->IsXluSnap() == TRUE;
 }
 
+/**
+ * @brief Tests whether the player sees the hands of its boxer
+ * @details Both hands give the same answer.
+ */
 BOOL RPBoxBoxer::IsHandVisible(int /* side */) const {
     return (mModeFlags & EFlag_ShowHands) || IsAction(EBoxerIs_Tired);
 }
 
+/**
+ * @brief Tests whether the player sees the body of its boxer
+ */
 BOOL RPBoxBoxer::IsBodyVisible() {
     return !(mModeFlags & EFlag_HideBody);
 }
 
+/**
+ * @brief Gets the height at which the boxer stands
+ */
 f32 RPBoxBoxer::GetFloorHeight() const {
     return mMtx._13;
 }
 
+/**
+ * @brief Gets the part of its velocity that a leg keeps in a step
+ */
 f32 RPBoxBoxer::GetLegLinRate() const {
-    return RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), sSlowRates[0],
-                     sRates[0]);
+    return RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+                     VEL_RATES[0]);
 }
 
+/**
+ * @brief Same as GetLegLinRate, for the rotation
+ * @bug Slow motion uses the linear rate. SLOW_VEL_RATES[1] seems meant.
+ */
 f32 RPBoxBoxer::GetLegAngRate() const {
-    // The original uses the first value of sSlowRates here too
-    return RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), sSlowRates[0],
-                     sRates[1]);
+    return RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+                     VEL_RATES[1]);
 }
 
+/**
+ * @brief Takes a punch, see RPBoxHitTarget::Hit
+ * @details A hit with damage makes the boxer stagger and pushes the part that
+ * was touched (mpHitPart). RPBoxPosture sways the whole body.
+ */
 BOOL RPBoxBoxer::Hit(const RPBoxPunchHit* pPunch, f32 linRate, f32 angRate) {
     BOOL isDown = FALSE;
     f32 pushRate;
@@ -1697,12 +1883,13 @@ BOOL RPBoxBoxer::Hit(const RPBoxPunchHit* pPunch, f32 linRate, f32 angRate) {
     f32 pushLinRate = 1.0f;
     f32 pushAngRate = 1.0f;
 
-    // The original calculates this without using it
+    // MATCH: The result is not used
     f32 comboRate = 1.0f;
     for (int i = 0; i < pPunch->mCombo; i++) {
         comboRate *= mComboRate;
     }
 
+    // The trainer and a boxer that still staggers move less
     switch (mActionMgr.GetState()) {
     case EAction_Mitt: {
         linScale *= mMittLinScale;
@@ -1717,6 +1904,7 @@ BOOL RPBoxBoxer::Hit(const RPBoxPunchHit* pPunch, f32 linRate, f32 angRate) {
     }
     }
 
+    // What the punch hit
     f32 dizzy = 0.0f;
     switch (pPunch->mResult) {
     case RPBoxPunch::EResult_Head:
@@ -1726,6 +1914,7 @@ BOOL RPBoxBoxer::Hit(const RPBoxPunchHit* pPunch, f32 linRate, f32 angRate) {
         pushRate = 1.0f;
         mHitPower = pPunch->unk28 * pPunch->mPower;
 
+        // Stagger, and take the damage. The body costs half the health
         if (pPunch->GetDamage() > 0.0f) {
             mActionMgr.ChangeState(EAction_Hit);
             mPhysicsMgr.ChangeState(EBlend_Hit);
@@ -1748,10 +1937,10 @@ BOOL RPBoxBoxer::Hit(const RPBoxPunchHit* pPunch, f32 linRate, f32 angRate) {
             dizzy = mpCondition->mDizzy;
         }
 
+        // Push the part. A knockdown pushes harder
         f32 power = linRate * (4.0f * dizzy + linScale);
-        mpHitPart->mpRigidBody->applyForceAt(pPunch->mPos, 0.0f,
-                                      angRate * (angScale + dizzy),
-                                      pPunch->mForce);
+        mpHitPart->mpRigidBody->applyForceAt(
+            pPunch->mPos, 0.0f, angRate * (angScale + dizzy), pPunch->mForce);
         f32 z = pPunch->mForce.z;
         f32 y = pPunch->mForce.y;
         f32 x = pPunch->mForce.x;
@@ -1788,6 +1977,7 @@ BOOL RPBoxBoxer::Hit(const RPBoxPunchHit* pPunch, f32 linRate, f32 angRate) {
     }
     }
 
+    // Sway of the whole body
     f32 push = pushRate * pPunch->GetDamage();
     if (push > 0.0f) {
         nw4r::math::VEC3 dir;
@@ -1801,6 +1991,15 @@ BOOL RPBoxBoxer::Hit(const RPBoxPunchHit* pPunch, f32 linRate, f32 angRate) {
     return isDown;
 }
 
+/**
+ * @brief Finds what a punch at this boxer should aim at
+ * @details Takes the head, the chest or the hips, whichever is closest to the
+ * line of the punch. For the trainer an open mitt goes first.
+ *
+ * @param[out] pOffset From the start of the punch to the target
+ * @param rPos Start of the punch
+ * @param rDir Direction of the punch
+ */
 void RPBoxBoxer::GetTarget(nw4r::math::VEC3* pOffset,
                            const nw4r::math::VEC3& rPos,
                            const nw4r::math::VEC3& rDir) {
@@ -1824,8 +2023,9 @@ void RPBoxBoxer::GetTarget(nw4r::math::VEC3* pOffset,
         }
     }
 
+    // The mitts
     switch (mNo) {
-    case 2: {
+    case RPBoxObjManager::BOXER_TRAINER: {
         f32 min = 100000.0f;
         for (int i = 0; i < 2; i++) {
             if (!mpArms[i]->IsState(RPBoxArm::EIs_MittOpen)) {
@@ -1863,8 +2063,14 @@ void RPBoxBoxer::GetTarget(nw4r::math::VEC3* pOffset,
 RPBoxBoxer::BodyPart::BodyPart(RPBoxBoxer* pBoxer)
     : mpBoxer(pBoxer), mpRigidBody(NULL) {}
 
+/**
+ * @brief Creates the rigid body and the colliders
+ */
 void RPBoxBodyPart::LoadResource() {}
 
+/**
+ * @brief Resets the pose and the blend
+ */
 void RPBoxBodyPart::Reset() {
     mComplementer.Reset();
     PSMTXIdentity(mMtx);
@@ -1878,9 +2084,13 @@ void RPBoxBodyPart::Reset() {
     mBlendSpeed = mPhysicsRatio = mShake = 0.0f;
     unk54 = 1.0f;
     unkFC = RPUtlDohMath::VEC3_ZERO;
-    mBlendLevel = 8;
+    mBlendLevel = LEVEL_NONE;
 }
 
+/**
+ * @brief Runs what does not depend on the pose
+ * @details Here that is mShake, which nothing starts and nothing reads.
+ */
 void RPBoxBodyPart::Calc() {
     mShakeMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
@@ -1892,7 +2102,7 @@ void RPBoxBodyPart::Calc() {
     }
 
     case EShake_Start: {
-        // The original rounds the ratio, so it seems to be a double
+        // MATCH: The ratio is rounded, which needs a double
         f64 ratio = RPBoxGetRatio(frame, 0.0f, 10.0f);
         f32 t = ratio;
         f32 square = t * t;
@@ -1911,12 +2121,20 @@ void RPBoxBodyPart::Calc() {
     }
 }
 
+/**
+ * @brief Starts the pose of a frame, and forgets the hits of the last one
+ */
 void RPBoxBodyPart::PrepareFrame() {
     mFrameHitFlags = 0;
     mFlags &= ~(EFlag_Hit | EFlag_HitBall);
     mFlags &= ~EFlag_FloorFirst;
 }
 
+/**
+ * @brief Runs one simulation step
+ * @details Here that is only the blend with the rigid body. Classes that
+ * override it move the part too.
+ */
 void RPBoxBodyPart::CalcPose() {
     mFlags &= ~(EFlag_0 | EFlag_1);
     mFlags |= EFlag_1;
@@ -1944,15 +2162,27 @@ void RPBoxBodyPart::CalcPose() {
     }
 }
 
+/**
+ * @brief Moves the rigid body by one step and blends the pose with it
+ *
+ * @param pTarget Pose without the animation and the rigid body
+ * @param linRate Part of the velocity to keep
+ * @param angRate Same, for the rotation
+ */
 void RPBoxBodyPart::Move(const nw4r::math::MTX34* pTarget, f32 linRate,
                          f32 angRate) {
     Integrate(linRate, angRate);
     Follow(pTarget);
 }
 
+/**
+ * @brief Makes the final matrix of the frame
+ * @details Here that is only the position, after the last push.
+ */
 void RPBoxBodyPart::CalcMtx() {
     nw4r::math::VEC3 offset;
-    nw4r::math::VEC3TransformNormal(&offset, &mMtx, &mpRigidBody->mCenterOffset);
+    nw4r::math::VEC3TransformNormal(&offset, &mMtx,
+                                    &mpRigidBody->mCenterOffset);
 
     mMtx._03 = offset.x + mpRigidBody->mPos.x;
     mMtx._13 = offset.y + mpRigidBody->mPos.y;
@@ -1963,11 +2193,22 @@ void RPBoxBodyPart::ClearHit() {
     mHitFlags = 0;
 }
 
+/**
+ * @brief Records that something touched the part
+ *
+ * @param flag EHitFlag, or the flags of the ring and the sandbags
+ */
 void RPBoxBodyPart::SetHitFlag(u32 flag) {
     mHitFlags |= flag;
     mFrameHitFlags |= flag;
 }
 
+/**
+ * @brief Moves the rigid body by one step
+ *
+ * @param linRate Part of the velocity to keep
+ * @param angRate Same, for the rotation
+ */
 void RPBoxBodyPart::Integrate(f32 linRate, f32 angRate) {
     f32 rate = 1.0f;
 
@@ -1980,7 +2221,6 @@ void RPBoxBodyPart::Integrate(f32 linRate, f32 angRate) {
     mpRigidBody->integrateImpulse(rate * RP_DEBUG_STUB_7::GetStep());
 }
 
-// NOTE: The rotation of the center uses one more saved register in the original.
 /**
  * @brief Gets the position of the rigid body of a part
  */
@@ -1988,14 +2228,22 @@ inline const nw4r::math::VEC3& GetRigidPos(const RPBoxBodyPart* pPart) {
     return pPart->mpRigidBody->mPos;
 }
 
+/**
+ * @brief Blends the pose with the animation and with the rigid body
+ * @details The result goes to mMtx and back to the rigid body.
+ *
+ * @param pTarget Pose without the animation and the rigid body
+ */
 void RPBoxBodyPart::Follow(const nw4r::math::MTX34* pTarget) {
+    // Animation
     PSMTXCopy(*pTarget, mComplementer.mFrom);
     mComplementer.Calc();
 
     const nw4r::math::MTX34& rMtx = mComplementer.mMtx;
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3 offset;
-    nw4r::math::VEC3TransformNormal(&offset, &rMtx, &mpRigidBody->mCenterOffset);
+    nw4r::math::VEC3TransformNormal(&offset, &rMtx,
+                                    &mpRigidBody->mCenterOffset);
 
     pos.x = rMtx._03 - offset.x;
     pos.y = rMtx._13 - offset.y;
@@ -2003,6 +2251,7 @@ void RPBoxBodyPart::Follow(const nw4r::math::MTX34* pTarget) {
     nw4r::math::QUAT quat;
     C_QUATMtx(quat, rMtx);
 
+    // Rigid body, which stands still while the pose alone moves the part
     if (0.0f == mPhysicsRatio) {
         mpRigidBody->mPos = pos;
         mpRigidBody->mVel = mpRigidBody->mAngMomentum = RPUtlDohMath::VEC3_ZERO;
@@ -2025,11 +2274,21 @@ void RPBoxBodyPart::Follow(const nw4r::math::MTX34* pTarget) {
     }
 }
 
+/**
+ * @brief Pushes the part away from what it touches, see
+ * RPUtlRigid::collideVelocity
+ */
 void RPBoxBodyPart::Push(const nw4r::math::VEC3& rNormal, f32 restitution,
                          f32 friction, f32 depth) {
     mpRigidBody->collideVelocity(rNormal, restitution, friction, depth);
 }
 
+/**
+ * @brief Hands the part over to its rigid body
+ *
+ * @param level Priority. BlendOut needs the same one, or force
+ * @param speed Change per frame
+ */
 void RPBoxBodyPart::BlendIn(int level, f32 speed) {
     if (level <= mBlendLevel) {
         mBlendLevel = level;
@@ -2038,6 +2297,13 @@ void RPBoxBodyPart::BlendIn(int level, f32 speed) {
     mBlendSpeed = speed;
 }
 
+/**
+ * @brief Takes the part back from its rigid body
+ *
+ * @param level Priority that BlendIn got
+ * @param force Whether to ignore the priority
+ * @param speed Change per frame
+ */
 void RPBoxBodyPart::BlendOut(int level, BOOL force, f32 speed) {
     if (mBlendLevel == level || force) {
         mBlendMgr.ChangeState(EBlend_Out);
@@ -2046,6 +2312,11 @@ void RPBoxBodyPart::BlendOut(int level, BOOL force, f32 speed) {
     }
 }
 
+/**
+ * @brief Answers a question about the state of the part
+ *
+ * @param state 0 asks whether a punch hit the part in this frame
+ */
 BOOL RPBoxBodyPart::IsState(int state) {
     switch (state) {
     case 0: {
@@ -2077,7 +2348,7 @@ static RPBoxCurve sPunchLeanCurve(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
 static RPBoxCurve sNodCurve(0.0f, 0.0f, 3.0f, 1.0f, 1.0f, 0.5f);
 
 /**
- * @brief Rotates one direction towards another one
+ * @brief Gets the rotation from one direction towards another one
  *
  * @param[out] pQuat Rotation
  * @param rFrom Direction at zero
@@ -2095,7 +2366,8 @@ inline void MakeTurnQuat(nw4r::math::QUAT* pQuat,
         pQuat->x = pQuat->y = pQuat->z = 0.0f;
         pQuat->w = 1.0f;
     } else {
-        f32 angle = nw4r::math::Atan2Rad(length, nw4r::math::VEC3Dot(&rFrom, &rTo));
+        f32 angle =
+            nw4r::math::Atan2Rad(length, nw4r::math::VEC3Dot(&rFrom, &rTo));
         f32 sin;
         f32 cos;
         nw4r::math::SinCosRad(&sin, &cos, 0.5f * (rate * angle));
@@ -2107,6 +2379,11 @@ inline void MakeTurnQuat(nw4r::math::QUAT* pQuat,
     }
 }
 
+/**
+ * @brief Stores the size, so that an arm knows which one it touched
+ *
+ * @param kind EColliderKind
+ */
 inline void RPBoxHead::Collider::SetKind(int kind) {
     mKind = kind;
     static_cast<RPBoxColliderInfo*>(mpUserData)->part =
@@ -2115,6 +2392,9 @@ inline void RPBoxHead::Collider::SetKind(int kind) {
 
 RPBoxBoxer::Head::Head(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
 
+/**
+ * @brief Creates the rigid body and the collider, sets the settings
+ */
 void RPBoxHead::LoadResource() {
     mpRigidBody = new RPUtlRigid();
     mpRigidBody->init();
@@ -2146,12 +2426,16 @@ void RPBoxHead::LoadResource() {
     mNodFrameMax = 25;
 }
 
+/**
+ * @brief Resets the head, it looks forwards
+ */
 void RPBoxHead::Reset() {
     RPBoxBodyPart::Reset();
 
     mpRigidBody->init();
     mpRigidBody->setMass(mParam.mass);
-    mpRigidBody->setBoxInertia(mParam.size.x, mParam.size.y, mParam.size.z, 1.0f);
+    mpRigidBody->setBoxInertia(mParam.size.x, mParam.size.y, mParam.size.z,
+                               1.0f);
     mpRigidBody->mCenterOffset.y = -mRadius;
     mpSpring->Reset();
 
@@ -2172,6 +2456,9 @@ void RPBoxHead::Reset() {
     mFront = RPUtlDohMath::AXIS_ZP;
 }
 
+/**
+ * @brief Looks forwards from the new place
+ */
 void RPBoxHead::OnSetPosition() {
     PSMTXCopy(mpBoxer->mMtx, mPoseMtx);
     const nw4r::math::MTX34& rMtx = mPoseMtx;
@@ -2191,10 +2478,15 @@ inline f32 GetSign(f32 value) {
     return value > 0.0f ? 1.0f : -1.0f;
 }
 
+/**
+ * @brief Calculates where the head looks, and the nod
+ * @details A quick lean to the front or back starts a nod, a punch stops it.
+ */
 void RPBoxHead::PrepareFrame() {
     RPBoxBodyPart::PrepareFrame();
     PSMTXIdentity(mPoseMtx);
 
+    // Nod
     if (mpBoxer->IsAction(EBoxerIs_Punch)) {
         mNodFrame = -1.0f;
     }
@@ -2233,10 +2525,11 @@ void RPBoxHead::PrepareFrame() {
         }
     }
 
+    // The head follows most of the lean of the body to the side
     nw4r::math::VEC3 up;
     const nw4r::math::MTX34& rMtx = mpBoxer->mpBody->mMtx;
     up.x = rMtx._01;
-    // Overwritten below, but the original only matches when all three are read
+    // MATCH: All three are read, though two are replaced below
     up.y = rMtx._11;
     up.z = rMtx._21;
     up.x *= 0.8f;
@@ -2247,6 +2540,7 @@ void RPBoxHead::PrepareFrame() {
     mPoseMtx._11 = up.y;
     mPoseMtx._21 = up.z;
 
+    // Turn the front towards the target
     nw4r::math::VEC3 dir;
     nw4r::math::VEC3Sub(&dir, &mTarget, &mpRigidBody->mPos);
     f32 length = PSVECMag(dir);
@@ -2268,10 +2562,12 @@ void RPBoxHead::PrepareFrame() {
 
         nw4r::math::QUAT turn;
         MakeTurnQuat(&turn, mFront, dir,
-                     mTurnScale * (mTurnRate * RP_DEBUG_STUB_7::GetFrameStep()));
+                     mTurnScale *
+                         (mTurnRate * RP_DEBUG_STUB_7::GetFrameStep()));
         RotateVec(&mFront, turn, mFront);
     }
 
+    // Matrix, with the nod
     const nw4r::math::VEC3& rFront = mFront;
     mPoseMtx._02 = rFront.x;
     mPoseMtx._12 = rFront.y;
@@ -2283,15 +2579,20 @@ void RPBoxHead::PrepareFrame() {
     PSMTXRotRad(nodMtx, 'x', NW4R_MATH_PI * mNod.x);
     PSMTXConcat(mPoseMtx, nodMtx, mPoseMtx);
 
+    // MATCH: This does nothing
     nw4r::math::MTX34 mtx;
     PSMTXIdentity(mtx);
     PSMTXConcat(mPoseMtx, mtx, mPoseMtx);
 
+    // The spring holds the head at the neck
     nw4r::math::VEC3 neck(0.0f, mNeckHeight, 0.0f);
     PSMTXMultVec(mpBoxer->mpBody->mChestLocalMtx, neck, neck);
     mpSpring->SetOffset(1, neck);
 }
 
+/**
+ * @brief Adds the gravity, all of it when the boxer is down
+ */
 void RPBoxHead::AddGravity(f32 accel) {
     f32 rate = mpBoxer->IsAction(EBoxerIs_Down) ? 1.0f : mParam.gravity;
     mpRigidBody->mForce.y += rate * (accel * mpRigidBody->mMass);
@@ -2302,14 +2603,23 @@ void RPBoxHead::ClearHit() {
     mpCollider->ClearHit();
 }
 
+/**
+ * @brief Pulls the head to the neck
+ */
 void RPBoxHead::CalcSpring() {
     mpSpring->Calc(mParam.spring, mParam.damping, mParam.spring,
                    mParam.damping, 1.0f, mParam.angRate);
 }
 
+/**
+ * @brief Moves the head by one simulation step
+ * @bug Slow motion uses the linear rate for the rotation too. SLOW_VEL_RATES[1]
+ * seems meant.
+ */
 void RPBoxHead::CalcPose() {
     RPBoxBodyPart::CalcPose();
 
+    // Put the pose on the neck
     nw4r::math::MTX34 mtx;
     PSMTXCopy(mPoseMtx, mtx);
     nw4r::math::VEC3 neck(0.0f, mNeckHeight, 0.0f);
@@ -2318,22 +2628,27 @@ void RPBoxHead::CalcPose() {
     mtx._13 = neck.y;
     mtx._23 = neck.z;
 
-    // @bug Both rates start from the linear one of the normal speed
     Move(&mtx,
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), sSlowRates[0], sRates[0]),
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), sSlowRates[0],
-                   sRates[1]));
+         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+                   VEL_RATES[0]),
+         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+                   VEL_RATES[1]));
+    // The neck does not bend or turn further than this
     RPBoxMtxLimit(&mMtx, &mpBoxer->mpBody->mUpperMtx.mMtx, 0.8f, 0.4f);
     C_QUATMtx(mpRigidBody->mRot, mMtx);
 
     nw4r::math::VEC3 offset;
-    nw4r::math::VEC3TransformNormal(&offset, &mMtx, &mpRigidBody->mCenterOffset);
+    nw4r::math::VEC3TransformNormal(&offset, &mMtx,
+                                    &mpRigidBody->mCenterOffset);
     mpRigidBody->mPos.x = mMtx._03 - offset.x;
     mpRigidBody->mPos.y = mMtx._13 - offset.y;
     mpRigidBody->mPos.z = mMtx._23 - offset.z;
     mpCollider->SetPos(mpRigidBody->mPos);
 }
 
+/**
+ * @brief Pushes the head out of what it touched
+ */
 void RPBoxHead::ApplyCollision() {
     if (mpCollider->mState != RPUtlCollider::EState_Hit) {
         return;
@@ -2341,9 +2656,14 @@ void RPBoxHead::ApplyCollision() {
 
     nw4r::math::VEC3 push;
     mpCollider->GetPush(&push);
-    Push(push, sPushParam[0], sPushParam[1], 1.0f);
+    Push(push, PUSH_PARAM[0], PUSH_PARAM[1], 1.0f);
 }
 
+/**
+ * @brief Makes the final matrix, and smooths the movement of the head
+ * @details mMove blends its direction and its length separately. RPBoxEffect
+ * reads it.
+ */
 void RPBoxHead::CalcMtx() {
     RPBoxBodyPart::CalcMtx();
 
@@ -2375,19 +2695,24 @@ void RPBoxHead::SetHitFlag(u32 flag) {
     mFrameHitFlags |= flag;
 }
 
+/**
+ * @brief Sets the size of the collider
+ *
+ * @param kind EColliderKind
+ */
 void RPBoxHead::SetColliderKind(int kind) {
     switch (kind) {
-    case 0: {
+    case EColliderKind_Full: {
         mpCollider->SetRadius(mRadius);
         break;
     }
 
-    case 2: {
+    case EColliderKind_Punch: {
         mpCollider->SetRadius(mPunchRadius);
         break;
     }
 
-    case 1: {
+    case EColliderKind_Self: {
         mpCollider->SetRadius(0.6f * mRadius);
         break;
     }
@@ -2400,19 +2725,22 @@ BOOL RPBoxHead::IsState(int state) {
     return RPBoxBodyPart::IsState(state);
 }
 
+/**
+ * @brief Creates the description of the collider that others read
+ */
 void RPBoxHead::Collider::VF_0xC() {
-    mKind = 0;
+    mKind = EColliderKind_Full;
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-    pInfo->kind = 0;
+    pInfo->kind = RPBoxColliderInfo::EKind_Arm;
     pInfo->no = mpHead->mpBoxer->mSlot;
-    pInfo->side = 2;
+    pInfo->side = ESidePart_Head;
     pInfo->part = static_cast<u8>(mKind);
     pInfo->pOwner = mpHead;
     mpUserData = pInfo;
 }
 
 /**
- * @brief Pushes a part away from a contact
+ * @brief Bounces the rigid body of a part off a contact
  */
 inline void CollidePart(RPBoxBodyPart* pPart, const RPUtlColliderHit* pHit,
                         const nw4r::math::VEC3& rPos, f32 step,
@@ -2424,13 +2752,15 @@ inline void CollidePart(RPBoxBodyPart* pPart, const RPUtlColliderHit* pHit,
 }
 
 /**
- * @brief Called when a part touches the floor
+ * @brief Called when a part touches the ring
+ * @details In a fall, the first contact of the head or the body counts as the
+ * impact. The body stops sliding when the fall is over.
  */
 inline void TouchFloor(RPBoxBodyPart* pPart, const RPUtlColliderHit* pHit,
                        const nw4r::math::VEC3& rPos, f32 step) {
-    CollidePart(pPart, pHit, rPos, step, sFloorHitParam);
+    CollidePart(pPart, pHit, rPos, step, FLOOR_HIT_PARAM);
 
-    if (pPart->mpBoxer->mActionMgr.GetState() != 4) {
+    if (pPart->mpBoxer->mActionMgr.GetState() != RPBoxBoxer::EAction_Down) {
         return;
     }
 
@@ -2453,6 +2783,10 @@ inline void TouchFloor(RPBoxBodyPart* pPart, const RPUtlColliderHit* pHit,
     }
 }
 
+/**
+ * @brief Bounces the head off a boxer or the ring
+ * @details EKind_Body is the ring. The balls do not move the head.
+ */
 void RPBoxHead::Collider::OnHit(RPUtlCollider* pOther,
                               const RPUtlColliderHit* pHit, f32 step) {
     const RPBoxColliderInfo* pInfo =
@@ -2466,8 +2800,8 @@ void RPBoxHead::Collider::OnHit(RPUtlCollider* pOther,
     }
 
     case RPBoxColliderInfo::EKind_Arm: {
-        if (pInfo->side <= 3) {
-            CollidePart(mpHead, pHit, pos, step, sArmHitParam);
+        if (pInfo->side <= ESidePart_BodySphere) {
+            CollidePart(mpHead, pHit, pos, step, BOXER_HIT_PARAM);
         }
         break;
     }
@@ -2476,7 +2810,6 @@ void RPBoxHead::Collider::OnHit(RPUtlCollider* pOther,
         TouchFloor(mpHead, pHit, pos, step);
         break;
     }
-
     }
 }
 
@@ -2488,18 +2821,18 @@ void RPBoxHead::Collider::OnHit(RPUtlCollider* pOther,
 
 inline RPBoxBody::Collider::Collider(RPBoxBody* pBody, u8 no) {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-    pInfo->kind = 0;
+    pInfo->kind = RPBoxColliderInfo::EKind_Arm;
     pInfo->no = pBody->mpBoxer->mSlot;
-    pInfo->side = 4;
+    pInfo->side = ESidePart_BodyCollider;
     pInfo->part = no;
     pInfo->pOwner = pBody;
     mpUserData = pInfo;
 }
 
-//! Direction of the main hand along the X axis, right and left
-static const s8 sHandSigns[] = {1, -1};
+//! Direction of the main hand along the X axis, for the left and the right one
+static const s8 HAND_SIGNS[] = {1, -1};
 
-//! Tilt of the hips, from the angle of the boxer: forwards, backwards
+//! Tilt of the hips from RPBoxWeave::unk44: forwards, backwards, turn, side
 static RPBoxCurve sHipFrontCurve(0.0f, 0.0f, 4.0f, 1.0f, 1.0f, -4.0f);
 static RPBoxCurve sHipBackCurve(0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f);
 static RPBoxCurve sHipTurnCurve(0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f);
@@ -2513,20 +2846,26 @@ inline bool IsLeftHand(const RPBoxBoxer* pBoxer) {
 }
 
 /**
- * @brief Gets how far the boxer turned at the start, in half turns
+ * @brief Gets the turn of the fighting stance, in half turns
+ * @details In a fight the boxer turns by 45 degrees to the side of its main
+ * hand. That takes the first 30 frames of each action.
  */
 inline f32 GetStartTurn(const RPBoxBoxer* pBoxer) {
-    if (pBoxer->mControl == 0) {
+    if (pBoxer->mControl == RPBoxBoxer::EControl_Fight) {
         return 0.25f *
                RPBoxGetRatio(pBoxer->mActionMgr.GetFrame(), 0.0f, 30.0f) *
-               sHandSigns[IsLeftHand(pBoxer) ^ 1];
+               HAND_SIGNS[IsLeftHand(pBoxer) ^ 1];
     }
     return 0.0f;
 }
 
 RPBoxBoxer::Body::Body(RPBoxBoxer* pBoxer) : RPBoxBodyPart(pBoxer) {}
 
+/**
+ * @brief Sets the settings, creates the rigid body and the colliders
+ */
 void RPBoxBody::LoadResource() {
+    // Hips, chest and base of the feet
     nw4r::math::_VEC3 lean = {0.5f, 2.0f, 0.5f};
     mFootBaseShift.x = lean.x;
     mFootBaseShift.y = lean.y;
@@ -2548,6 +2887,7 @@ void RPBoxBody::LoadResource() {
     unk488 = 0.9f;
     unk48C = 0.93f;
     unk490 = 0.01f;
+    // Spheres and colliders
     mUpperRadius = 1.6f;
     mLowerRadius = 1.6f;
     unk49C = 1.2f;
@@ -2560,6 +2900,7 @@ void RPBoxBody::LoadResource() {
     mChestY = 0.88f;
     mHipY = 0.64f;
     unk4C0 = 0.7f;
+    // Camera
     mFollowWait = 10;
     mFollowRise = 0.08f;
     mFollowFall = 0.12f;
@@ -2580,6 +2921,9 @@ void RPBoxBody::LoadResource() {
     mpBlendHit->LoadResource();
 }
 
+/**
+ * @brief Resets the pose, places the spheres and sets up the rigid body
+ */
 void RPBoxBody::Reset() {
     RPBoxBodyPart::Reset();
 
@@ -2598,6 +2942,7 @@ void RPBoxBody::Reset() {
     unk434 = 1.0f;
     mFollowMgr.Reset(EState_Guard);
 
+    // Two spheres at the chest and two at the hips, left and right
     for (int i = 0; i < SPHERE_MAX; i++) {
         nw4r::math::VEC3 pos(0.0f, 0.0f, 0.0f);
         f32 radius = 0.0f;
@@ -2635,9 +2980,10 @@ void RPBoxBody::Reset() {
 
     mpRigid->init();
     mpRigidBody->setMass(mParam.mass);
-    mpRigidBody->setBoxInertia(mParam.size.x, mParam.size.y, mParam.size.z, 1.0f);
+    mpRigidBody->setBoxInertia(mParam.size.x, mParam.size.y, mParam.size.z,
+                               1.0f);
 
-    // The original has these constants too, and never uses them
+    // MATCH: These constants are never used
     nw4r::math::VEC3 center(0.0f, 3.2f, 0.0f);
     nw4r::math::VEC3 size(2.5f, 1.0f, 1.0f);
     unk438 = 0.0f;
@@ -2646,9 +2992,13 @@ void RPBoxBody::Reset() {
     mpBlendHit->Reset();
 }
 
+/**
+ * @brief Calculates the turn of the hips and the chest from the weave
+ */
 void RPBoxBody::Calc() {
     RPBoxBodyPart::Calc();
 
+    // The camera follows less during a punch
     mFollowMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     f32 frame = mFollowMgr.GetFrame();
 
@@ -2672,12 +3022,18 @@ void RPBoxBody::Calc() {
     }
     }
 
+    // Turn of the weave, with a curve for each direction
     nw4r::math::MTX34 hipMtx;
     nw4r::math::MTX34 turnMtx;
     nw4r::math::MTX34 invMtx;
     nw4r::math::MTX34 chestMtx;
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
-    nw4r::math::VEC3 angle(pWeave->unk44.x, GetSign(pWeave->unk44.y) * sHipTurnCurve.Get(nw4r::math::FAbs(pWeave->unk44.y)), GetSign(pWeave->unk44.z) * sHipSideCurve.Get(nw4r::math::FAbs(pWeave->unk44.z)));
+    nw4r::math::VEC3 angle(
+        pWeave->unk44.x,
+        GetSign(pWeave->unk44.y) *
+            sHipTurnCurve.Get(nw4r::math::FAbs(pWeave->unk44.y)),
+        GetSign(pWeave->unk44.z) *
+            sHipSideCurve.Get(nw4r::math::FAbs(pWeave->unk44.z)));
     nw4r::math::VEC3 up;
     nw4r::math::VEC3 front;
     nw4r::math::VEC3 axisX;
@@ -2690,6 +3046,7 @@ void RPBoxBody::Calc() {
         angle.x = -sHipBackCurve.Get(-angle.x);
     }
 
+    // Hips
     up.x = mHipSideScale * angle.z;
     up.y = 1.0f;
     up.z = -mHipFrontScale * angle.x;
@@ -2706,6 +3063,7 @@ void RPBoxBody::Calc() {
     SetAxis(&hipMtx, 2, &front);
     RPUtlDohMath::MTX34Normalize(&hipMtx, &hipMtx, RPUtlDohMath::AxisOrder_YZ);
 
+    // Turn of the stance
     PSMTXRotRad(turnMtx, 'y', NW4R_MATH_PI * GetStartTurn(mpBoxer));
     turnMtx._03 = 0.0f;
     turnMtx._13 = 0.0f;
@@ -2715,6 +3073,7 @@ void RPBoxBody::Calc() {
                     &mHipMtx, &hipMtx);
     PSMTXConcat(mHipMtx, turnMtx, mPoseMtx);
 
+    // Chest. RPBoxPosture::mMoveMtx only moves, so these are the plain axes
     PSMTXInverse(mpBoxer->mpPosture->mMoveMtx, invMtx);
     GetAxis(&axisX, invMtx, 0);
     GetAxis(&axisY, invMtx, 1);
@@ -2746,6 +3105,7 @@ void RPBoxBody::Calc() {
                     &mChestMtx, &chestMtx);
     PSMTXCopy(mChestMtx, mChestLocalMtx);
 
+    // The upper spheres move with the chest
     for (int i = 0; i <= 1; i++) {
         nw4r::math::VEC3 pos(0.0f, 0.0f, 0.0f);
         switch (i) {
@@ -2784,6 +3144,9 @@ void RPBoxBody::ClearHit() {
 
 void RPBoxBody::CalcSpring() {}
 
+/**
+ * @brief Moves the colliders of the chest (0) and the hips (1)
+ */
 inline void RPBoxBody::CalcColliders() {
     for (int i = 0; i < COLLIDER_MAX; i++) {
         nw4r::math::VEC3 center(0.0f, i == 0 ? mChestY : mHipY, 0.0f);
@@ -2796,27 +3159,35 @@ inline void RPBoxBody::CalcColliders() {
     }
 }
 
+/**
+ * @brief Moves the upper body by one simulation step
+ * @bug Slow motion uses the linear rate for the rotation too. SLOW_VEL_RATES[1]
+ * seems meant.
+ */
 void RPBoxBody::CalcPose() {
     RPBoxBodyPart::CalcPose();
 
     nw4r::math::MTX34 mtx;
     PSMTXConcat(mpBoxer->mpPosture->unk34, mPoseMtx, mtx);
 
+    // While it stands, the posture alone places the body
     RPBoxPosture* pPosture = mpBoxer->mpPosture;
     nw4r::math::VEC3 pos;
     pos.x = pPosture->unk34._03;
     pos.y = pPosture->unk34._13;
     pos.z = pPosture->unk34._23;
-    RPBoxVec3Lerp(&mpRigidBody->mPos, pPosture->mStandRatio, mpRigidBody->mPos, pos);
+    RPBoxVec3Lerp(&mpRigidBody->mPos, pPosture->mStandRatio, mpRigidBody->mPos,
+                  pos);
 
-    // @bug Both rates start from the linear one of the normal speed
     Move(&mtx,
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), sSlowRates[0], sRates[0]),
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), sSlowRates[0],
-                   sRates[1]));
+         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+                   VEL_RATES[0]),
+         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+                   VEL_RATES[1]));
     RPBoxMtxLimit(&mMtx, &mpBoxer->mpPosture->unk34, 0.9f, -1.0f);
     C_QUATMtx(mpRigidBody->mRot, mMtx);
 
+    // It does not slide on the floor
     if (mFlags & EFlag_FloorStay) {
         nw4r::math::VEC3 last;
         last.x = mLastMtx._03;
@@ -2826,6 +3197,7 @@ void RPBoxBody::CalcPose() {
         mpRigidBody->mPos.z = last.z;
     }
 
+    // Chest, and what the legs need
     PSMTXConcat(mMtx, mChestLocalMtx, mUpperMtx.mFrom);
     mUpperMtx.mRatio = GetMotionRatio();
     mUpperMtx.Calc();
@@ -2836,13 +3208,19 @@ void RPBoxBody::CalcPose() {
     CalcColliders();
 }
 
+/**
+ * @brief Pushes the upper body out of what it touched
+ */
 void RPBoxBody::ApplyCollision() {
     nw4r::math::VEC3 push;
     if (mpRigid->CalcPush(&push)) {
-        Push(push, sPushParam[0], sPushParam[1], 1.0f);
+        Push(push, PUSH_PARAM[0], PUSH_PARAM[1], 1.0f);
     }
 }
 
+/**
+ * @brief Makes the final matrices of the frame
+ */
 void RPBoxBody::CalcMtx() {
     RPBoxBodyPart::CalcMtx();
 
@@ -2857,6 +3235,11 @@ void RPBoxBody::CalcMtx() {
     CalcFront();
 }
 
+/**
+ * @brief Calculates mWaistMtx, where the legs join
+ * @details Its X axis is halfway between the body and the line from foot to
+ * foot, its Y axis halfway between the body and the line from the feet to it.
+ */
 void RPBoxBody::CalcWaist() {
     const nw4r::math::VEC3& rPos0 = GetRigidPos(mpBoxer->mpLegs[0]);
     const nw4r::math::VEC3& rPos1 = GetRigidPos(mpBoxer->mpLegs[1]);
@@ -2900,7 +3283,7 @@ void RPBoxBody::CalcWaist() {
 }
 
 /**
- * @brief Moves a point onto a plane
+ * @brief Moves a point onto a plane, same as ProjectOnPlane
  *
  * @param[in,out] pPos Point
  * @param rNormal Normal of the plane
@@ -2914,6 +3297,9 @@ inline void ProjectPlane(nw4r::math::VEC3* pPos,
     pPos->z -= depth * rNormal.z;
 }
 
+/**
+ * @brief Calculates the matrices that the feet and the knees use, and mTilt
+ */
 void RPBoxBody::CalcFront() {
     nw4r::math::MTX34 mtx;
     nw4r::math::MTX34 invMtx;
@@ -2935,14 +3321,17 @@ void RPBoxBody::CalcFront() {
     GetAxis(&boxerY, pBoxer->mMtx, 1);
     GetAxis(&boxerZ, pBoxer->mMtx, 2);
 
+    // The feet take a part of the turn of the stance
     PSMTXRotAxisRad(turnMtx, boxerY,
                     mFootTurnScale * (NW4R_MATH_PI * GetStartTurn(mpBoxer)));
 
+    // MATCH: The tilt in the space of the boxer is not used
     nw4r::math::VEC3 local;
     nw4r::math::VEC3TransformNormal(&local, &mpBoxer->mInvMtx, &axisY);
     mTilt.x = axisY.x;
     mTilt.z = axisY.z;
 
+    // Level the axes. X is halfway to the one of the boxer
     ProjectPlane(&axisX, boxerY, 0.0f);
     PSVECMag(axisX);
     PSVECNormalize(axisX, axisX);
@@ -2958,6 +3347,7 @@ void RPBoxBody::CalcFront() {
             SetAxis(&mtx, 1, &boxerY);
             SetAxis(&mtx, 2, &axisZ);
 
+            // The knees follow mostly the tilt of the waist
             nw4r::math::VEC3 up;
             up.x = mMtx._01;
             up.y = mMtx._11;
@@ -2982,6 +3372,7 @@ void RPBoxBody::CalcFront() {
 
     PSMTXConcat(mtx, turnMtx, mtx);
 
+    // The feet stand below a point above the body, moved by the lean
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
     const nw4r::math::VEC3& rPos = GetRigidPos(this);
     f32 height = mFootBaseShift.y;
@@ -3016,11 +3407,14 @@ BOOL RPBoxBody::IsState(int state) {
     return RPBoxBodyPart::IsState(state);
 }
 
+/**
+ * @brief Creates the description of the sphere that others read
+ */
 void RPBoxBody::Sphere::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-    pInfo->kind = 0;
+    pInfo->kind = RPBoxColliderInfo::EKind_Arm;
     pInfo->no = mpBody->mpBoxer->mSlot;
-    pInfo->side = 3;
+    pInfo->side = ESidePart_BodySphere;
     pInfo->part = mNo;
     pInfo->pOwner = mpBody;
     mpUserData = pInfo;
@@ -3032,8 +3426,11 @@ void RPBoxBody::Sphere::ClearHit() {
         0.0f;
 }
 
-void RPBoxBody::Sphere::OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHit,
-                            f32 step) {
+/**
+ * @brief Bounces the upper body off a boxer or the ring
+ */
+void RPBoxBody::Sphere::OnHit(RPUtlCollider* pOther,
+                              const RPUtlColliderHit* pHit, f32 step) {
     const RPBoxColliderInfo* pInfo =
         static_cast<const RPBoxColliderInfo*>(pOther->mpUserData);
     nw4r::math::VEC3 pos;
@@ -3041,8 +3438,8 @@ void RPBoxBody::Sphere::OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHi
 
     switch (pInfo->kind) {
     case RPBoxColliderInfo::EKind_Arm: {
-        if (pInfo->side <= 3) {
-            CollidePart(mpBody, pHit, pos, step, sArmHitParam);
+        if (pInfo->side <= ESidePart_BodySphere) {
+            CollidePart(mpBody, pHit, pos, step, BOXER_HIT_PARAM);
         }
         break;
     }
@@ -3054,8 +3451,12 @@ void RPBoxBody::Sphere::OnHit(RPUtlCollider* pOther, const RPUtlColliderHit* pHi
     }
 }
 
+/**
+ * @brief Does nothing. RPBoxArm::Collider::OnHit handles a punch
+ */
 void RPBoxBody::Collider::OnHit(RPUtlCollider* /* pOther */,
                               const RPUtlColliderHit* pHit, f32 /* step */) {
+    // MATCH: The result is not used
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
 }
@@ -3067,14 +3468,20 @@ void RPBoxBody::Collider::OnHit(RPUtlCollider* /* pOther */,
  ******************************************************************************/
 
 RPBoxBoxer::Arm::Arm(RPBoxBoxer* pBoxer, int side)
-    : RPBoxBodyPart(pBoxer), mSide(static_cast<ESide>(side)), mPunch(side != 0), mpBlendLoop(NULL),
+    : RPBoxBodyPart(pBoxer),
+      mSide(static_cast<ESide>(side)),
+      mPunch(side != 0),
+      mpBlendLoop(NULL),
       mpBlendArm(NULL) {
     mpPosHistory = new RPUtlRingBuffer<nw4r::math::VEC3>(20);
     mpTiltHistory = new RPUtlRingBuffer<nw4r::math::VEC3>(20);
 }
 
+/**
+ * @brief Creates the rigid body, the collider and the spring
+ */
 void RPBoxArm::LoadResource() {
-    // NOTE: A guess. The original has these constants here and never uses them
+    // MATCH: These constants are never used
     nw4r::math::_VEC3 offset = {-0.5f, -1.0f, 3.0f};
     f32 damping = 6.0f;
     f32 spring = 4.0f;
@@ -3088,7 +3495,7 @@ void RPBoxArm::LoadResource() {
     mpBlendLoop = new RPBoxMtxBlendLoop();
     mpBlendLoop->LoadResource();
 
-    if (mpBoxer->GetNo() == 2) {
+    if (mpBoxer->GetNo() == RPBoxObjManager::BOXER_TRAINER) {
         mpBlendArm = new RPBoxMtxBlendArm();
         mpBlendArm->LoadResource();
     }
@@ -3096,10 +3503,16 @@ void RPBoxArm::LoadResource() {
     mpSpring = new RPBoxSpring(mpRigidBody, mpBoxer->mpBody->mpRigidBody);
 }
 
+/**
+ * @brief Resets the arm, same as OnSetPosition
+ */
 void RPBoxArm::Reset() {
     OnSetPosition();
 }
 
+/**
+ * @brief Resets the arm to its guard
+ */
 void RPBoxArm::OnSetPosition() {
     RPBoxBoxer* pBoxer = mpBoxer;
 
@@ -3107,8 +3520,9 @@ void RPBoxArm::OnSetPosition() {
 
     mpRigidBody->init();
     mpRigidBody->setMass(pBoxer->mArmParam.mass);
-    mpRigidBody->setBoxInertia(pBoxer->mArmParam.size.x, pBoxer->mArmParam.size.y,
-                          pBoxer->mArmParam.size.z, 1.0f);
+    mpRigidBody->setBoxInertia(pBoxer->mArmParam.size.x,
+                               pBoxer->mArmParam.size.y,
+                               pBoxer->mArmParam.size.z, 1.0f);
 
     mTilt = mSmoothTilt = mAngle = unk45C = RPUtlDohMath::VEC3_ZERO;
     mShoulderPos = RPUtlDohMath::VEC3_ZERO;
@@ -3177,10 +3591,14 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// The sides that are compared here have to be enums (RPBoxSide): with int getters
-// the side of the combination is loaded before the branch on combo, and the operands
-// of the compare with the main side come out swapped. isFree has to come from an
-// inline.
+/**
+ * @brief Reads the input: starts a punch, moves the guard
+ * @details Kinds of punch (RPBoxPunch::EKind): 0 jab, 1 straight, 2 body blow,
+ * 3 uppercut, 4 hook, 5 only for show. RPBoxPunch::Start turns the first
+ * straight of a combination into a jab, unless the main hand does it.
+ */
+// MATCH: The sides that are compared have to be enums (RPBoxSide). With int
+// getters the order of the loads changes. isFree has to come from an inline.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -3188,21 +3606,22 @@ void RPBoxArm::Calc() {
 
     RPBoxBodyPart::Calc();
 
+    // What the boxer may do
     switch (mpBoxer->mControl) {
-    case 2: {
+    case RPBoxBoxer::EControl_NoPunch: {
         input.flags = 0;
         break;
     }
 
-    case 4: {
+    case RPBoxBoxer::EControl_None: {
         input.flags = 0;
         input.tilt.x = input.tilt.y = input.tilt.z = 0.0f;
         break;
     }
 
-    case 0:
-    case 1:
-    case 3: {
+    case RPBoxBoxer::EControl_Fight:
+    case RPBoxBoxer::EControl_Show:
+    case RPBoxBoxer::EControl_Free: {
         break;
     }
     }
@@ -3210,8 +3629,10 @@ void RPBoxArm::Calc() {
     mFlags2 &= ~(EFlag2_18 | EFlag2_Low | EFlag2_NotLow | EFlag2_LowBody);
 
     pWeave = mpBoxer->mpWeave;
+    // MATCH: The result is not used
     mpTiltHistory->get(8);
 
+    // A low glove punches from below
     mFlags2 |= EFlag2_NotLow;
     if (mSmoothTilt.y <= pBoxer->mLowGloveTilt.y &&
         -gRPBoxSideSigns[mSide] * mSmoothTilt.x >= pBoxer->mLowGloveTilt.x) {
@@ -3219,8 +3640,9 @@ void RPBoxArm::Calc() {
         mFlags2 &= ~EFlag2_NotLow;
     }
 
+    // Follow the action of the boxer
     switch (mpBoxer->mActionMgr.GetState()) {
-    case 4: {
+    case RPBoxBoxer::EAction_Down: {
         if (0.0f == mpBoxer->mActionMgr.GetFrame()) {
             mPunchMgr.Reset(EPunch_Guard);
             mPunch.Cancel();
@@ -3228,7 +3650,7 @@ void RPBoxArm::Calc() {
         break;
     }
 
-    case 10: {
+    case RPBoxBoxer::EAction_Mitt: {
         if (mActionMgr.GetState() != EAction_MittOut &&
             mActionMgr.GetState() != EAction_MittRest) {
             mActionMgr.ChangeState(EAction_MittRest);
@@ -3237,11 +3659,12 @@ void RPBoxArm::Calc() {
         break;
     }
 
-    case 2: {
+    case RPBoxBoxer::EAction_Hit: {
         break;
     }
     }
 
+    // Where the tilt comes from
     mTiltMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     f32 frame = mTiltMgr.GetFrame();
 
@@ -3273,13 +3696,14 @@ void RPBoxArm::Calc() {
             mFixedTilt.z = 0.0f;
         }
         mPosRate = mRotRate = 1.0f;
-        if (mpBoxer->mActionMgr.GetState() != 2) {
+        if (mpBoxer->mActionMgr.GetState() != RPBoxBoxer::EAction_Hit) {
             mTiltMgr.ChangeState(ETilt_Free);
         }
         break;
     }
     }
 
+    // Speed of the guard
     if (mPunchMgr.GetState() == EPunch_BlockTurn) {
         mRotRate = pBoxer->mTurnBlockRotRate;
         mPosRate = pBoxer->mTurnBlockPosRate;
@@ -3293,31 +3717,33 @@ void RPBoxArm::Calc() {
 
     CalcTargets(mTargets);
 
+    // Start a punch
     if (input.flags & RPBoxArmInput::EFlag_Punch) {
         if (IsState(EIs_CanPunch)) {
             int kind;
             BOOL isFree = IsFreePunch();
 
             if (isFree) {
-                kind = 5;
+                kind = RPBoxPunch::EKind_5;
             } else if (input.flags & RPBoxArmInput::EFlag_CloseA) {
-                kind = 4;
+                kind = RPBoxPunch::EKind_4;
                 if (mFlags2 & EFlag2_Low) {
-                    kind = 3;
+                    kind = RPBoxPunch::EKind_3;
                 }
             } else if (input.flags & RPBoxArmInput::EFlag_CloseB) {
                 if (mFlags2 & EFlag2_NotLow) {
-                    kind = 4;
+                    kind = RPBoxPunch::EKind_4;
                 } else {
-                    kind = 3;
+                    kind = RPBoxPunch::EKind_3;
                 }
             } else {
-                kind = 1;
+                kind = RPBoxPunch::EKind_1;
                 if (mFlags2 & EFlag2_LowBody) {
-                    kind = 2;
+                    kind = RPBoxPunch::EKind_2;
                 }
             }
 
+            // A punch counts for the combination when the other arm hit last
             f32 one = 1.0f;
             u16 combo = mpBoxer->mpCombination->GetCount();
             f32 ratio = mpBoxer->mpCombination->GetTimeRatio();
@@ -3326,6 +3752,7 @@ void RPBoxArm::Calc() {
                 ratio = 0.0f;
             }
 
+            // The sooner it follows, the more it aims by itself
             if (!isFree) {
                 RPBoxVec3Lerp(&mTargetPose.pos, ratio, mTargets[0],
                               mTargets[1]);
@@ -3345,6 +3772,7 @@ void RPBoxArm::Calc() {
         }
     }
 
+    // Hold a mitt out
     if (input.flags & RPBoxArmInput::EFlag_MittOut) {
         if (mActionMgr.GetState() == EAction_MittRest) {
             mActionMgr.ChangeState(EAction_MittOut);
@@ -3355,6 +3783,7 @@ void RPBoxArm::Calc() {
         mActionMgr.ChangeState(EAction_CrossOne);
     }
 
+    // Tilt. The Z axis moves the guard up and down as well as forwards
     nw4r::math::VEC3 tilt(input.tilt.x, input.tilt.z, input.tilt.z);
     tilt.x = RPBoxLerp(mFixedRatio, tilt.x, mFixedTilt.x);
     tilt.y = RPBoxLerp(mFixedRatio, tilt.y, mFixedTilt.y);
@@ -3376,12 +3805,14 @@ void RPBoxArm::Calc() {
     ClampUnit(&mAngle.y);
     ClampUnit(&mAngle.z);
 
+    // Never happens
     if (IsFlag2(EFlag2_2)) {
         mFlags2 &= ~EFlag2_2;
         mActionMgr.ChangeState(EAction_7);
     }
     mFlags2 &= ~EFlag2_Guard;
 
+    // Shoulder
     nw4r::math::VEC3 shoulder = mpBoxer->mGuardParam.shoulder;
     mShoulderPos = shoulder;
     mShoulderPos.x = gRPBoxSideSigns[mSide] * shoulder.x +
@@ -3393,22 +3824,27 @@ void RPBoxArm::Calc() {
     nw4r::math::VEC3Add(&mShoulderPos, &mShoulderPos, &pPosture->unk20C);
     PSMTXMultVec(pPosture->unk34, mShoulderPos, mShoulderPos);
 
+    // Guard, smoothed
     RPBoxPose pose;
     CalcGuardPose(&pose);
-    RPBoxLerpPose(&mLocalPose, &mLocalPose, &pose,
-                  mPosRate * (pBoxer->mGuardPosRate * RP_DEBUG_STUB_7::GetFrameStep()),
-                  mRotRate *
-                      (pBoxer->mGuardRotRate * RP_DEBUG_STUB_7::GetFrameStep()));
+    RPBoxLerpPose(
+        &mLocalPose, &mLocalPose, &pose,
+        mPosRate * (pBoxer->mGuardPosRate * RP_DEBUG_STUB_7::GetFrameStep()),
+        mRotRate * (pBoxer->mGuardRotRate * RP_DEBUG_STUB_7::GetFrameStep()));
 
     nw4r::math::MTX34Mult(&mGuardPose.mtx, &mpBoxer->mpPosture->unk34,
                           &mLocalPose.mtx);
     nw4r::math::VEC3Add(&mGuardPose.pos, &mShoulderPos, &mLocalPose.pos);
 
+    // Start of a punch, from the smoothed tilt
     RPBoxVec3Lerp(&mSmoothTilt, pBoxer->mTiltRate, mSmoothTilt, mTilt);
     CalcGuardPos(&mGuardPos, &mSmoothTilt);
     nw4r::math::VEC3Add(&mGuardPos, &mShoulderPos, &mGuardPos);
 }
 
+/**
+ * @brief Runs the action of the arm and calculates the start of its pose
+ */
 void RPBoxArm::PrepareFrame() {
     RPBoxBoxer* pBoxer = mpBoxer;
     f32 ratio = 0.0f;
@@ -3428,7 +3864,7 @@ void RPBoxArm::PrepareFrame() {
     case EAction_Guard: {
         if (0.0f == frame) {
             mpBoxer->mpBody->mFollowMgr.ChangeState(
-                static_cast<RPBoxBody::EState>(0));
+                RPBoxBody::EState_Guard);
         }
 
         mFlags2 |= EFlag2_14 | EFlag2_Guard;
@@ -3443,10 +3879,12 @@ void RPBoxArm::PrepareFrame() {
     case EAction_Punch: {
         if (0.0f == frame) {
             mpBoxer->mpBody->mFollowMgr.ChangeState(
-                static_cast<RPBoxBody::EState>(1));
+                RPBoxBody::EState_Punch);
             unk164 = 0.0f;
             mPunchNo = mpBoxer->mPunchNo;
 
+            // The boxer has dodged a punch that still runs: this one is a
+            // counter and adds the power of that one
             RPBoxBoxer* pOwner = mpBoxer;
             const RPBoxDirector::Actions& rActions =
                 RPBoxScene::GetInstance()->GetDirector()->GetActions();
@@ -3461,6 +3899,7 @@ void RPBoxArm::PrepareFrame() {
             }
         }
 
+        // Such a counter also follows the target
         if (mPunchMgr.GetState() == EPunch_Go) {
             if (mPunch.mFlags & RPBoxPunch::EFlag_7) {
                 mTargetPose.pos = mTargets[1];
@@ -3480,6 +3919,7 @@ void RPBoxArm::PrepareFrame() {
         break;
     }
 
+    // Both arms have to ask for it. EIs_Cross is always false
     case EAction_CrossOne: {
         if (!IsState(EIs_Cross)) {
             mActionMgr.ChangeState(EAction_Guard);
@@ -3530,6 +3970,7 @@ void RPBoxArm::PrepareFrame() {
     }
     }
 
+    // Start of the pose: the guard, with the turn of a mitt
     mStartPose = mGuardPose;
 
     mpPosHistory->push(&mStartPose.pos);
@@ -3545,9 +3986,11 @@ void RPBoxArm::PrepareFrame() {
                               &mpBlendArm->GetMtx());
     }
 
+    // Flags that last one frame
     mFlags2 &= ~EFlag2_3;
     mFlags2 &= ~EFlag2_Miss;
-    mFlags2 &= ~(EFlag2_Result | EFlag2_Contact | EFlag2_Counter | EFlag2_DodgeCounter);
+    mFlags2 &= ~(EFlag2_Result | EFlag2_Contact | EFlag2_Counter |
+                 EFlag2_DodgeCounter);
     mFlags2 &= ~EFlag2_MeetPunch;
     mFlags2 &= ~EFlag2_17;
     mFlags2 &= ~EFlag2_Exhausted;
@@ -3556,6 +3999,9 @@ void RPBoxArm::PrepareFrame() {
     unk2AC = RPBoxLerp(ratio, 1.0f, pBoxer->unk330);
 }
 
+/**
+ * @brief Adds the gravity, all of it when the boxer is down or tired
+ */
 void RPBoxArm::AddGravity(f32 accel) {
     BOOL isTired = FALSE;
     if (mpBoxer->IsAction(EBoxerIs_Down) || IsState(EIs_Tired)) {
@@ -3571,8 +4017,13 @@ void RPBoxArm::ClearHit() {
     mpCollider->ClearHit();
 }
 
+/**
+ * @brief Pulls the hand to the shoulder
+ * @details The rest length is the last length of the arm, so the spring mostly
+ * damps. While the rigid body moves the arm, it moves to mFreeArmLength.
+ */
 void RPBoxArm::CalcSpring() {
-    nw4r::math::VEC3 offset(2.0f * gRPBoxSideSigns[mSide], sSpringOffset.y,
+    nw4r::math::VEC3 offset(2.0f * gRPBoxSideSigns[mSide], SHOULDER_OFFSET.y,
                             0.0f);
     PSMTXMultVec(mpBoxer->mpBody->mChestLocalMtx, offset, offset);
     mpSpring->SetOffset(1, offset);
@@ -3589,7 +4040,7 @@ void RPBoxArm::CalcSpring() {
 }
 
 /**
- * @brief Moves the arm down or up when the boxer is tired
+ * @brief Moves the arm into EPunch_Cross or out of it
  */
 inline void RPBoxArm::CalcCrossRatio() {
     f32 step = RP_DEBUG_STUB_7::GetStep();
@@ -3611,10 +4062,16 @@ inline void RPBoxArm::CalcCrossRatio() {
     mRotRatio = mPunchRatio * mPunchRatio;
 }
 
+/**
+ * @brief Runs the punch and moves the arm by one simulation step
+ * @bug Slow motion uses the linear rate for the rotation too. SLOW_VEL_RATES[1]
+ * seems meant.
+ */
 void RPBoxArm::CalcPose() {
     RPBoxBoxer* pBoxer = mpBoxer;
     mPunch.Calc();
 
+    // Follow the state of the punch
     if (mPunch.mStateMgr.GetState() == RPBoxPunch::EState_Go &&
         mPunchMgr.GetState() == EPunch_Guard) {
         mPunchMgr.ChangeState(EPunch_Go);
@@ -3623,6 +4080,7 @@ void RPBoxArm::CalcPose() {
         mPunchMgr.ChangeState(EPunch_Hit);
     }
 
+    // A punch of the other arm ends the stop
     EPunch punch = mPunchMgr.GetState();
     if (punch == EPunch_Hit || punch == EPunch_Back) {
         RPBoxArm* pOther =
@@ -3649,6 +4107,8 @@ void RPBoxArm::CalcPose() {
     case EPunch_Go: {
         mPunch.CalcRatio(&mPunchRatio, &mPosRatio, &mRotRatio, -1.0f);
 
+        // It ends as a miss, or stops for the other arm, for a hit (the flag is
+        // never set) or for an order to stop
         f32 ratio = mPunchRatio;
         f32 max = mPunch.mHitRatioMax;
         if (ratio >= max) {
@@ -3658,8 +4118,9 @@ void RPBoxArm::CalcPose() {
             mFlags2 |= EFlag2_Miss;
         } else if (GetOther()->IsState(EIs_PunchStart) ||
                    (!RPBoxScene::GetInstance()->GetDirector()->IsFlag(1 << 1) &&
-                    mpBoxer->mActionMgr.GetState() == 2) ||
-                   mpBoxer->mControl == 2) {
+                    mpBoxer->mActionMgr.GetState() ==
+                        RPBoxBoxer::EAction_Hit) ||
+                   mpBoxer->mControl == RPBoxBoxer::EControl_NoPunch) {
             mPunch.mResult = RPBoxPunch::EResult_None;
             mPunch.mStateMgr.ChangeState(RPBoxPunch::EState_Hit);
             mFlags2 |= EFlag2_Interrupt;
@@ -3690,6 +4151,7 @@ void RPBoxArm::CalcPose() {
             }
         }
 
+        // The arm that punched last waits until the other one is back
         if (mPunchMgr.GetStep() == 1) {
             RPBoxArm* pOther =
                 mpBoxer->GetArmStep(static_cast<RPBoxSide>(mSide == 0));
@@ -3764,6 +4226,7 @@ void RPBoxArm::CalcPose() {
     }
     }
 
+    // Pose between the guard and the end of the punch
     nw4r::math::VEC3 last = mPose.pos;
     RPBoxLerpPose(&mPose, &mStartPose, &mTargetPose, mPosRatio, mRotRatio);
     nw4r::math::VEC3Add(&mPose.pos, &mPunch.mOffset, &mPose.pos);
@@ -3771,6 +4234,7 @@ void RPBoxArm::CalcPose() {
     mPose.mtx._13 = mPose.pos.y;
     mPose.mtx._23 = mPose.pos.z;
 
+    // Direction of the punch, from the movement
     if (mPunchMgr.GetState() == EPunch_Go ||
         mPunchMgr.GetState() == EPunch_Back) {
         nw4r::math::VEC3 dir;
@@ -3786,14 +4250,14 @@ void RPBoxArm::CalcPose() {
 
     RPBoxBodyPart::CalcPose();
 
-    // @bug Both rates start from the linear one of the normal speed
     Move(&mPose.mtx,
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), sSlowRates[0],
-                   sRates[0]),
-         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), sSlowRates[0],
-                   sRates[1]));
-    SetColliderKind(0);
+         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+                   VEL_RATES[0]),
+         RPBoxLerp(RP_DEBUG_STUB_7::GetFrameStep(), SLOW_VEL_RATES[0],
+                   VEL_RATES[1]));
+    SetColliderKind(EColliderKind_Boxer);
 
+    // Collider, in front of the hand
     RPBoxBoxer* pOwner = mpBoxer;
     nw4r::math::VEC3 z;
     nw4r::math::VEC3 x;
@@ -3813,6 +4277,10 @@ void RPBoxArm::CalcPose() {
     mpCollider->SetPos(pos);
 }
 
+/**
+ * @brief Runs the stop of a punch after a hit or a miss
+ * @details The first frame takes the stamina and counts the combination.
+ */
 void RPBoxArm::CalcPunchHit() {
     f32 frame = mPunchMgr.GetFrame();
 
@@ -3876,6 +4344,10 @@ void RPBoxArm::CalcPunchHit() {
     mPunch.CalcRatio(&mPunchRatio, &mPosRatio, &mRotRatio, -1.0f);
 }
 
+/**
+ * @brief Pushes the hand out of what it touched
+ * @details After a hit the end of the punch moves too, so the glove stays.
+ */
 void RPBoxArm::ApplyCollision() {
     if (mpCollider->mState != RPUtlCollider::EState_Hit) {
         return;
@@ -3883,7 +4355,7 @@ void RPBoxArm::ApplyCollision() {
 
     nw4r::math::VEC3 push;
     mpCollider->GetPush(&push);
-    Push(push, sPushParam[0], sPushParam[1], 1.0f);
+    Push(push, PUSH_PARAM[0], PUSH_PARAM[1], 1.0f);
 
     if (mPunchMgr.GetState() == EPunch_Hit &&
         mPunch.mResult != RPBoxPunch::EResult_None &&
@@ -3892,11 +4364,18 @@ void RPBoxArm::ApplyCollision() {
     }
 }
 
+/**
+ * @brief Gives the hit to the target, and calculates the elbow
+ * @details The elbow bends downwards, between the end of the spring at the
+ * shoulder and the hand.
+ */
 void RPBoxArm::CalcMtx() {
     RPBoxBoxer* pBoxer = mpBoxer;
     RPBoxBodyPart::CalcMtx();
 
-    mFlags2 &= ~(EFlag2_Counter | EFlag2_DodgeCounter | EFlag2_TargetDown | EFlag2_HardHit);
+    // Result of the punch
+    mFlags2 &= ~(EFlag2_Counter | EFlag2_DodgeCounter | EFlag2_TargetDown |
+                 EFlag2_HardHit);
     mPunch.ApplyHit();
 
     if (mPunch.mFlags & RPBoxPunch::EFlag_HitEnd) {
@@ -3916,6 +4395,7 @@ void RPBoxArm::CalcMtx() {
         }
     }
 
+    // How far the hand is from its guard
     nw4r::math::VEC3 diff;
     nw4r::math::VEC3Sub(&diff, &mStartPose.pos, &mpRigidBody->mPos);
     if (PSVECMag(diff) <= pBoxer->mNearGuardDist) {
@@ -3926,6 +4406,7 @@ void RPBoxArm::CalcMtx() {
 
     mUpperMtx.mRatio = mLowerMtx.mRatio = GetMotionRatio();
 
+    // Elbow
     const nw4r::math::MTX34& rBodyMtx = mpBoxer->mpBody->mMtx;
     nw4r::math::VEC3 elbow;
     nw4r::math::VEC3 bend;
@@ -3937,7 +4418,8 @@ void RPBoxArm::CalcMtx() {
     bend.z *= -1.0f;
 
     RPUtlDohMath::GetMidPoint(&elbow, NULL, bend, mpSpring->GetPosition(1),
-                              mpRigidBody->mPos, pBoxer->mUpperArmLength, pBoxer->mLowerArmLength);
+                              mpRigidBody->mPos, pBoxer->mUpperArmLength,
+                              pBoxer->mLowerArmLength);
 
     nw4r::math::VEC3 lowerDir;
     nw4r::math::VEC3 upperDir;
@@ -3951,6 +4433,7 @@ void RPBoxArm::CalcMtx() {
     side.y = mMtx._10;
     side.z = mMtx._20;
 
+    // Upper arm and lower arm, X along the arm
     SetAxis(&mUpperMtx.mFrom, 0, &upperDir);
     SetAxis(&mUpperMtx.mFrom, 1, &side);
     SetAxis(&mUpperMtx.mFrom, 2, &RPUtlDohMath::AXIS_ZP);
@@ -3971,6 +4454,7 @@ void RPBoxArm::CalcMtx() {
     mLowerMtx.mFrom._23 = elbow.z;
     mLowerMtx.Calc();
 
+    // Direction for the wrist: between straight back and to the elbow
     nw4r::math::VEC3 back;
     back.x = mMtx._02;
     back.y = mMtx._12;
@@ -3994,6 +4478,16 @@ void RPBoxArm::CalcMtx() {
     }
 }
 
+/**
+ * @brief Blends two poses
+ * @details The rotation is blended through the Y and Z axes.
+ *
+ * @param[out] pOut Blended pose
+ * @param pFrom Pose at zero
+ * @param pTo Pose at one
+ * @param posRatio Blend ratio of the position
+ * @param rotRatio Blend ratio of the rotation
+ */
 void RPBoxLerpPose(RPBoxPose* pOut, const RPBoxPose* pFrom,
                    const RPBoxPose* pTo, f32 posRatio, f32 rotRatio) {
     RPBoxVec3Lerp(&pOut->pos, posRatio, pFrom->pos, pTo->pos);
@@ -4025,6 +4519,10 @@ void RPBoxArm::SetHitFlag(u32 flag) {
     mFrameHitFlags |= flag;
 }
 
+/**
+ * @brief Called when this arm touches one of the other boxer
+ * @details A guard starts to block the punch. A mitt that is held out was hit.
+ */
 void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     u32 flag = pArm->GetSideFlag();
 
@@ -4046,6 +4544,11 @@ void RPBoxArm::TouchArm(RPBoxArm* pArm) {
     SetHitFlag(flag);
 }
 
+/**
+ * @brief Answers a question about the state of the arm
+ *
+ * @param state EIs, which says what each case means
+ */
 BOOL RPBoxArm::IsState(int state) {
     switch (state) {
     case EIs_PunchStart: {
@@ -4064,7 +4567,8 @@ BOOL RPBoxArm::IsState(int state) {
     case EIs_CanPunch: {
         return mpBoxer->IsAction(EBoxerIs_CanPunch) &&
                mActionMgr.GetState() == EAction_Guard &&
-               mPunchMgr.GetState() == EPunch_Guard && !mpBoxer->IsAction(EBoxerIs_PunchDodged);
+               mPunchMgr.GetState() == EPunch_Guard &&
+               !mpBoxer->IsAction(EBoxerIs_PunchDodged);
     }
 
     case EIs_CanGuardPunch: {
@@ -4111,6 +4615,9 @@ BOOL RPBoxArm::IsState(int state) {
     }
 }
 
+/**
+ * @brief Tests whether the arm can touch things, not on its way back
+ */
 BOOL RPBoxArm::IsCollide() {
     return mPunchMgr.GetState() != EPunch_Back;
 }
@@ -4144,11 +4651,18 @@ inline void GetPlanePoint(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rPos,
     pOut->z = rPos.z - depth * rNormal.z;
 }
 
+/**
+ * @brief Calculates where the hand guards
+ *
+ * @param[out] pPos Position, from the shoulder
+ * @param pTilt Tilt of the arm, from -1 to 1
+ */
 void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
                             const nw4r::math::VEC3* pTilt) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     nw4r::math::VEC3 tilt = *pTilt;
 
+    // Up and down
     if (tilt.y > 0.0f) {
         tilt.y = sGuardUpCurve.Get(tilt.y);
     } else {
@@ -4160,17 +4674,19 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
         tilt.y = 1.0f;
     }
 
-    f32 lean = pBoxer->mGuardRatio - pBoxer->mGuardCloseMin;
-    if (lean < 0.0f) {
-        lean = 0.0f;
+    // A closed guard pulls the gloves inwards
+    f32 close = pBoxer->mGuardRatio - pBoxer->mGuardCloseMin;
+    if (close < 0.0f) {
+        close = 0.0f;
     }
-    tilt.x += gRPBoxSideSigns[mSide] * (-lean * pBoxer->mGuardCloseShift);
+    tilt.x += gRPBoxSideSigns[mSide] * (-close * pBoxer->mGuardCloseShift);
     if (tilt.x < -1.0f) {
         tilt.x = -1.0f;
     } else if (tilt.x > 1.0f) {
         tilt.x = 1.0f;
     }
 
+    // Forwards, from the depth of the head or of the body
     nw4r::math::VEC3 axisZ;
     nw4r::math::VEC3 axisX;
     nw4r::math::VEC3 axisY;
@@ -4181,18 +4697,21 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
     if (tilt.z > 0.0f) {
         depth = tilt.z *
                 (2.5f +
-                 (nw4r::math::VEC3Dot(&mpBoxer->mpHead->mpRigidBody->mPos, &axisZ) -
+                 (nw4r::math::VEC3Dot(&mpBoxer->mpHead->mpRigidBody->mPos,
+                                      &axisZ) -
                   shoulder));
     } else {
         depth = tilt.z *
                 (3.5f +
-                 (nw4r::math::VEC3Dot(&mpBoxer->mpBody->mpRigidBody->mPos, &axisZ) -
+                 (nw4r::math::VEC3Dot(&mpBoxer->mpBody->mpRigidBody->mPos,
+                                      &axisZ) -
                   shoulder));
         if (depth < 0.0f) {
             depth = 0.0f;
         }
     }
 
+    // Limits. The arm on the side of the lean crosses over
     const RPBoxGuardParam& rParam = pBoxer->mGuardParam;
     f32 tiltY = tilt.y;
     f32 bodyLean = mpBoxer->mpWeave->unk44.z;
@@ -4200,15 +4719,17 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
     f32 limitX = gRPBoxSideSigns[mSide] * tilt.x > 0.0f ? rParam.outside.x
                                                         : rParam.inside.x;
     nw4r::math::VEC3 limit(limitX, limitY, 0.0f);
-    f32 cross = gRPBoxSideSigns[mSide] * bodyLean >= 0.0f ? rParam.cross.x : 0.0f;
+    f32 cross =
+        gRPBoxSideSigns[mSide] * bodyLean >= 0.0f ? rParam.cross.x : 0.0f;
     int punch = mPunchMgr.GetState();
 
     nw4r::math::VEC3Scale(pPos, &axisX, limit.x * tilt.x + bodyLean * cross);
     AddScaled(pPos, axisY, tiltY * limit.y);
     AddScaled(pPos, axisZ, depth);
 
-    if (punch == EPunch_BlockTurn || punch == EPunch_Block || punch == EPunch_MittHit) {
-        // Follow the arm that touches this one, in the plane of the boxer
+    if (punch == EPunch_BlockTurn || punch == EPunch_Block ||
+        punch == EPunch_MittHit) {
+        // Follow the arm that touched this one, seen from the front
         nw4r::math::VEC3 diff;
         nw4r::math::VEC3 target;
         nw4r::math::VEC3 move;
@@ -4237,6 +4758,13 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
     }
 }
 
+/**
+ * @brief Calculates the turn of the glove
+ *
+ * @param[out] pMtx Rotation
+ * @param pAngle X and Z tilt the glove, then Y turns it around its own Z axis.
+ * In half turns. The right arm mirrors Y and Z
+ */
 void RPBoxArm::CalcGuardMtx(nw4r::math::MTX34* pMtx,
                             const nw4r::math::VEC3* pAngle) const {
     nw4r::math::VEC3 axisY;
@@ -4261,25 +4789,31 @@ void RPBoxArm::CalcGuardMtx(nw4r::math::MTX34* pMtx,
 }
 
 /**
- * @brief Interpolates between two turns, the short way round
+ * @brief Blends two turns the short way round, in half turns
  */
 inline void LerpTurn(f32* pOut, f32 ratio, f32 from, f32 to) {
     *pOut = RPBoxWrapTurn(ratio * RPBoxWrapTurn(to - from) + from);
 }
 
 /**
- * @brief Adds two turns
+ * @brief Adds two turns, in half turns
  */
 inline void AddTurn(f32* pTurn, const f32& add) {
     *pTurn = RPBoxWrapTurn(*pTurn + add);
 }
 
+/**
+ * @brief Calculates the guard from the tilt
+ *
+ * @param[out] pPose Pose, from the shoulder
+ */
 void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     const RPBoxGuardParam& rParam = pBoxer->mGuardParam;
     nw4r::math::VEC3 ratio = mAngle;
     nw4r::math::VEC3 angle;
 
+    // Angle for the tilt
     if (ratio.y >= 0.0f) {
         LerpTurn(&angle.x, ratio.y, rParam.midAngle.x, rParam.maxAngle.x);
     } else {
@@ -4300,6 +4834,7 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) const {
         LerpTurn(&angle.y, -ratio.z, rParam.midAngle.y, rParam.minAngle.y);
     }
 
+    // Block, or keep a guard while the other arm punches
     if (mPunchMgr.GetState() == EPunch_BlockTurn) {
         const nw4r::math::VEC3& rTurn =
             mTouchX * gRPBoxSideSigns[mSide] < 0.0f ? pBoxer->mBlockTurnIn
@@ -4311,12 +4846,15 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) const {
         angle = static_cast<const nw4r::math::_VEC3&>(pBoxer->mOtherPunchAngle);
     }
 
+    // The glove on the side of the lean turns less, then the other way
     f32 lean = mpBoxer->mpWeave->unk44.z;
     if ((lean < 0.0f && mSide == 1) || (lean > 0.0f && mSide == 0)) {
-        angle.z *= RPBoxLerp(nw4r::math::FAbs(lean), 1.0f, pBoxer->mLeanTwistScale);
+        angle.z *= RPBoxLerp(nw4r::math::FAbs(lean), 1.0f,
+                             pBoxer->mLeanTwistScale);
     }
     CalcGuardMtx(&pPose->mtx, &angle);
 
+    // A tired boxer cannot raise the guard to the top
     f32 height;
     if (mTilt.y <= -1.0f) {
         height = 0.0f;
@@ -4328,12 +4866,18 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) const {
     nw4r::math::VEC3 tilt(
         mTilt.x,
         RPBoxLerp(height, -1.0f,
-                  RPBoxLerp(mpBoxer->mpStamina->GetSmoothSq(), pBoxer->mTiredGuardTilt,
-                            1.0f)),
+                  RPBoxLerp(mpBoxer->mpStamina->GetSmoothSq(),
+                            pBoxer->mTiredGuardTilt, 1.0f)),
         mTilt.z);
     CalcGuardPos(&pPose->pos, &tilt);
 }
 
+/**
+ * @brief Calculates where a punch would end
+ *
+ * @param[out] pTargets In world space: 0 where the tilt points, 1 at the
+ * target, 2 for a punch that is only for show
+ */
 void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     RPBoxBoxer* pBoxer = mpBoxer;
     nw4r::math::VEC3 pos(mShoulderPos.x, mGuardPos.y, mGuardPos.z);
@@ -4343,14 +4887,16 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     nw4r::math::VEC3 axisZ;
     RPBoxMtxGetAxes(&pBoxer->mMtx, &axisX, &axisY, &axisZ);
 
-    // The sign is not used. The local is needed again below for the front
+    // MATCH: The sign is not used, but the local is needed here
     f32 value = gRPBoxSideSigns[mSide];
     nw4r::math::VEC3 dir;
     nw4r::math::VEC3 tilt(
         gRPBoxSideSigns[mSide] *
-            RPBoxLerp(sPunchNearCurve.Get(1.0f - mpBoxer->mGloveNearRatio), -1.0f, 1.0f),
+            RPBoxLerp(sPunchNearCurve.Get(1.0f - mpBoxer->mGloveNearRatio),
+                      -1.0f, 1.0f),
         mSmoothTilt.y, mSmoothTilt.z);
 
+    // Direction from the tilt and the lean
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
     ESide leanSide =
         pWeave->mLean.x >= 0.0f ? RPBoxSide_Right : RPBoxSide_Left;
@@ -4362,15 +4908,16 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
                                : -sPunchDownCurve.Get(-mTilt.y);
     nw4r::math::VEC3 offset(
         tilt.x * pBoxer->mPunchRange.x +
-            leanX * (mSide == leanSide ? sLeanReach[0] : sLeanReach[1]),
+            leanX * (mSide == leanSide ? LEAN_REACH[0] : LEAN_REACH[1]),
         pBoxer->mPunchRange.y * height + pBoxer->mPunchHeight, value);
 
     dir.x = axisX.x * offset.x + axisY.x * offset.y + axisZ.x * offset.z;
     dir.y = axisX.y * offset.x + axisY.y * offset.y + axisZ.y * offset.z;
     dir.z = axisX.z * offset.x + axisY.z * offset.y + axisZ.z * offset.z;
 
+    // Direction to the other boxer
     nw4r::math::VEC3 hitDir = dir;
-    if (mpBoxer->mControl != 3) {
+    if (mpBoxer->mControl != RPBoxBoxer::EControl_Free) {
         RPBoxHitTarget* pTarget = NULL;
         if (mpBoxer->mpOpponent != NULL) {
             pTarget = mpBoxer->mpOpponent;
@@ -4380,8 +4927,9 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
         }
     }
 
+    // Stop at the depth of the target, or when the arm is stretched
     f32 reach = pBoxer->mExtraReach + mPunch.GetReach(0);
-    if (mpBoxer->mControl == 3) {
+    if (mpBoxer->mControl == RPBoxBoxer::EControl_Free) {
         reach *= 0.5f;
     }
     f32 depth = nw4r::math::VEC3Dot(&axisZ, &hitDir);
@@ -4403,7 +4951,8 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
         }
 
         case 2: {
-            GetPlanePoint(&end, dir, axisZ, pBoxer->mExtraReach + mPunch.GetReach(1));
+            GetPlanePoint(&end, dir, axisZ,
+                          pBoxer->mExtraReach + mPunch.GetReach(1));
             break;
         }
         }
@@ -4411,6 +4960,11 @@ void RPBoxArm::CalcTargets(nw4r::math::VEC3* pTargets) const {
     }
 }
 
+/**
+ * @brief Gets the progress of the punch
+ * @details 0 without a punch, up to 1 on the way, up to 2 during the stop after
+ * a hit, and from 2 to 3 on the way back.
+ */
 f32 RPBoxArm::GetPunchProgress() const {
     if (mPunchMgr.GetState() == EPunch_Back) {
         return 2.0f + (1.0f - RPBoxLerp(mPunchRatio, 0.0f, mPunch.mHitRatio));
@@ -4437,9 +4991,15 @@ void RPBoxArm::Integrate(f32 linRate, f32 angRate) {
     mpRigidBody->integrateImpulse(rate * RP_DEBUG_STUB_7::GetStep());
 }
 
+/**
+ * @brief Sets the size of the collider for the test that follows
+ * @details A closed guard makes the gloves bigger against the other boxer.
+ *
+ * @param kind EColliderKind
+ */
 void RPBoxArm::SetColliderKind(int kind) {
     switch (kind) {
-    case 0: {
+    case EColliderKind_Boxer: {
         f32 radius = 1.0f;
         int action = mActionMgr.GetState();
         if (action == EAction_MittOut) {
@@ -4451,9 +5011,10 @@ void RPBoxArm::SetColliderKind(int kind) {
         break;
     }
 
-    case 1: {
+    case EColliderKind_Other: {
         f32 radius =
-            !(mpBoxer->mModeFlags & RPBoxBoxer::EFlag_SmallGloves) ? 1.4f : 0.5f;
+            !(mpBoxer->mModeFlags & RPBoxBoxer::EFlag_SmallGloves) ? 1.4f
+                                                                   : 0.5f;
         int action = mActionMgr.GetState();
         if (action == EAction_MittOut) {
             radius = 2.1f;
@@ -4464,15 +5025,21 @@ void RPBoxArm::SetColliderKind(int kind) {
     }
 }
 
+/**
+ * @brief Gets how far the mitt is held out. Only for the trainer
+ */
 f32 RPBoxArm::GetBlendArmRatio() const {
     return mpBlendArm->GetRatio();
 }
 
+/**
+ * @brief Creates the description of the collider that others read
+ */
 void RPBoxArm::Collider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-    pInfo->kind = 0;
+    pInfo->kind = RPBoxColliderInfo::EKind_Arm;
     pInfo->no = mpArm->mpBoxer->mSlot;
-    pInfo->side = 0;
+    pInfo->side = ESidePart_Arm;
     pInfo->part = mpArm->GetSide();
     pInfo->pOwner = mpArm;
     mpUserData = pInfo;
@@ -4487,11 +5054,17 @@ inline void AddCounterPower(RPBoxPunch* pPunch, f32 power) {
     pPunch->unkE0 = power;
 }
 
-// The partial results of the test for a punch come from the inline in it.
+/**
+ * @brief Decides what a punch hit, or bounces the arm off a contact
+ * @details A hit needs two touches of the same part in one frame. The first one
+ * stores the part (mpHitPart): a glove, the small collider of the head, or a
+ * collider of the body. The second one gives the hit. A mitt, a sandbag and a
+ * dodge need only one.
+ */
 void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
                                const RPUtlColliderHit* pHit, f32 step) {
     RPBoxArm* pOwnArm = mpArm;
-    // NOTE: The pointer has to be const, which picks its register
+    // MATCH: The pointer has to be const, which picks its register
     const RPBoxColliderInfo* const pOwn =
         static_cast<RPBoxColliderInfo*>(GetUserData());
     const RPBoxColliderInfo* pInfo =
@@ -4499,11 +5072,13 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
     nw4r::math::VEC3 pos;
     nw4r::math::VEC3Add(&pos, &mPos, pHit->pPush);
 
+    // Is this the punch of the arm, on something else than this boxer
     bool isOther = (pInfo->kind == RPBoxColliderInfo::EKind_Arm &&
                     pInfo->no != pOwn->no) ||
                    pInfo->kind != RPBoxColliderInfo::EKind_Arm;
-    bool isPunch = pOwnArm->IsPunch() && mpArm->mPunch.mResult == 0 &&
-                   isOther && mpArm->mPunch.mKind != 5;
+    bool isPunch = pOwnArm->IsPunch() &&
+                   mpArm->mPunch.mResult == RPBoxPunch::EResult_None &&
+                   isOther && mpArm->mPunch.mKind != RPBoxPunch::EKind_5;
 
     nw4r::math::VEC3 normal;
     f32 speed = 0.0f;
@@ -4513,8 +5088,8 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
         nw4r::math::VEC3Scale(&normal, &normal, 1.0f / length);
     }
 
-    if (isPunch && pInfo->side != 7) {
-        // Only the front of the glove can hit
+    if (isPunch && pInfo->side != ESidePart_Avoid) {
+        // How straight the punch meets the surface. A glancing one does not hit
         nw4r::math::VEC3 dir;
         nw4r::math::VEC3 up;
         up.x = mpArm->mpBoxer->mMtx._01;
@@ -4540,7 +5115,8 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
         bool isStop = false;
 
         switch (pInfo->side) {
-        case 0: {
+        // A glove, which has to guard, punch or hold a mitt
+        case ESidePart_Arm: {
             if (!isPunch) {
                 break;
             }
@@ -4562,8 +5138,8 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
             }
 
             case RPBoxArm::EAction_Punch: {
-                if (RPBoxScene::GetInstance()->GetDirector()->IsFlag(
-                        RPBoxDirector::EStatus_2) &&
+                // The director never sets this flag, so punches do not meet
+                if (RPBoxScene::GetInstance()->GetDirector()->IsFlag(1 << 2) &&
                     pArm->mPunchMgr.GetState() == RPBoxArm::EPunch_Go) {
                     result = RPBoxPunch::EResult_Block;
                 }
@@ -4577,8 +5153,8 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
 
             case RPBoxArm::EAction_MittOut:
             case RPBoxArm::EAction_MittRest: {
-                if (mpArm->mPunch.mResult == 0) {
-                    if (pArm->IsState(8)) {
+                if (mpArm->mPunch.mResult == RPBoxPunch::EResult_None) {
+                    if (pArm->IsState(RPBoxArm::EIs_MittOpen)) {
                         pArm->mFlags2 |= RPBoxArm::EFlag2_MittHit;
                         result = RPBoxPunch::EResult_7;
                     } else {
@@ -4597,10 +5173,10 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
             break;
         }
 
-        case 2: {
+        case ESidePart_Head: {
             if (isPunch) {
                 pPart = static_cast<RPBoxBodyPart*>(pInfo->pOwner);
-                if (pInfo->part == 2) {
+                if (pInfo->part == RPBoxHead::EColliderKind_Punch) {
                     isStop = true;
                 } else {
                     result = RPBoxPunch::EResult_Head;
@@ -4609,7 +5185,7 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
             break;
         }
 
-        case 3: {
+        case ESidePart_BodySphere: {
             if (isPunch) {
                 pPart = static_cast<RPBoxBodyPart*>(pInfo->pOwner);
                 result = RPBoxPunch::EResult_Body;
@@ -4617,7 +5193,7 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
             break;
         }
 
-        case 4: {
+        case ESidePart_BodyCollider: {
             if (isPunch) {
                 pPart = static_cast<RPBoxBodyPart*>(pInfo->pOwner);
                 isStop = true;
@@ -4625,7 +5201,8 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
             break;
         }
 
-        case 7: {
+        // The place that the head has left: the punch was dodged
+        case ESidePart_Avoid: {
             if (isPunch) {
                 pTarget = mpArm->mpBoxer->mpOpponent;
                 result = RPBoxPunch::EResult_Ball;
@@ -4638,10 +5215,12 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
         if (pPart != NULL) {
             RPBoxBoxer* pBoxer = pPart->mpBoxer;
 
+            // First touch, or the hit on the part that was touched first
             if (isStop && pBoxer->mpHitPart == NULL) {
                 pBoxer->mpHitPart = pPart;
                 mSpeed = speed;
 
+                // A counter adds the power of the punch it answers
                 if (!(mpArm->mPunch.mFlags & RPBoxPunch::EFlag_7)) {
                     f32 power = pBoxer->GetPunchArm()->mPunch.GetPower();
                     if (pBoxer->IsAction(EBoxerIs_CounterOpen)) {
@@ -4653,14 +5232,16 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
                     result == RPBoxPunch::EResult_8) {
                     pTarget = pBoxer;
                 }
-            } else if (pBoxer->mpHitPart != NULL && pBoxer->mpHitPart == pPart) {
+            } else if (pBoxer->mpHitPart != NULL &&
+                       pBoxer->mpHitPart == pPart) {
                 pTarget = pBoxer;
                 pPart->mFlags |= RPBoxBodyPart::EFlag_Hit;
             }
         }
 
-        if (result == RPBoxPunch::EResult_None && pInfo->side <= 3) {
-            CollidePart(mpArm, pHit, pos, step, sArmHitParam);
+        if (result == RPBoxPunch::EResult_None &&
+            pInfo->side <= ESidePart_BodySphere) {
+            CollidePart(mpArm, pHit, pos, step, BOXER_HIT_PARAM);
         }
         break;
     }
@@ -4685,6 +5266,7 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
     }
     }
 
+    // Tell the punch, which gives the hit to the target in CalcMtx
     if (pTarget != NULL && result != RPBoxPunch::EResult_None) {
         mpArm->mPunch.Hit(pTarget, result, &mPos, &pOther->mPos, mSpeed);
         mpArm->mFlags2 |= RPBoxArm::EFlag2_Result;
@@ -4703,14 +5285,13 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
  *
  ******************************************************************************/
 
-//! Frame of the motion that shows the hit, for each kind of punch
-static const u16 sHitFrames[] = {9, 19, 19, 19, 19, 9};
-//! Another frame for each kind. The original has it too, and never uses it: it
-//! takes the length from sHitFrames as well (maybe a bug)
-static const u16 sEndFrames[] = {11, 21, 21, 21, 20, 11};
+//! Frame of the motion that shows the hit, for each RPBoxPunch::EKind
+static const u16 HIT_FRAMES[] = {9, 19, 19, 19, 19, 9};
+//! End of the stop after the hit (guess). Never used, see RPBoxBlendMgr::Calc
+static const u16 END_FRAMES[] = {11, 21, 21, 21, 20, 11};
 
 /**
- * @brief Moves a part to the motion, but never back to the simulation
+ * @brief Lowers the weight of the animation, but never raises it
  */
 inline void LowerBlendRatio(RPBoxBodyPart* pPart, f32 ratio) {
     if (pPart->GetBlendRatio() > ratio) {
@@ -4720,18 +5301,15 @@ inline void LowerBlendRatio(RPBoxBodyPart* pPart, f32 ratio) {
 
 RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 
-// The registers of case EMotion_Punch depend on two things (found with
-// tools/mwcc_trace.py, after about 12,000 forms by hand and by search):
-// - The arm index must stay a temporary of GetArmStep, numbered above its stepped
-//   pointer. The RPBoxSide parameter does that: an int parameter is folded into
-//   the load of unk3D4. A getter that indexes (`mpArms[side]`) folds the addi of
-//   mpArms away (20 lines).
-// - The first load of mpBoxer in the case must be a load of its own, see REVIEW
-//   below. Getters (const or not), inlines that take the manager or the boxer, a
-//   base class that holds mpBoxer, `this->`, `(*this).`, references, a const f32&
-//   and a ternary all leave the load shared (12 lines or more). A read through
-//   `const BlendMgr*` separates it, but then two loads remain.
+/**
+ * @brief Runs the motion and gives its weight to the parts
+ * @bug The motion of a punch stands still during the stop after a hit: the
+ * length of that part is HIT_FRAMES minus HIT_FRAMES. END_FRAMES seems meant.
+ */
+// MATCH: GetArmStep has to take an RPBoxSide. An int or an index changes the
+// registers of case EMotion_Punch.
 void RPBoxBlendMgr::Calc() {
+    // A new motion starts from its first frame
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
         if (mMotionMgr.GetState() == EMotion_None) {
@@ -4747,6 +5325,7 @@ void RPBoxBlendMgr::Calc() {
     }
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
 
+    // Fades, length and speed of each motion
     BOOL isFixed = FALSE;
     int length = mLength;
     f32 frame = mStateMgr.GetFrame();
@@ -4800,26 +5379,25 @@ void RPBoxBlendMgr::Calc() {
 
     case EMotion_Punch: {
         isFixed = TRUE;
-        // REVIEW: The cast of `this` does nothing in C++. It is here because only a
-        // first read of mpBoxer that the optimizer does not share with the later
-        // reads gives the original's registers. The owner accepted it on
-        // 2026-12-24. No natural form is known: about 200 were traced, see the
-        // note above the function.
+        // MATCH: The cast of `this` does nothing, but gives this first read of
+        // mpBoxer a load of its own. The owner accepted it on 2026-12-24
         f32 ratio = static_cast<BlendMgr*>(this)->mpBoxer->mPunchProgress;
-        int kind = mpBoxer->GetArmStep(static_cast<RPBoxSide>(mpBoxer->mPunchSide))
-                       ->mPunch.mKind;
-        int hit = sHitFrames[kind];
-        int rest = sHitFrames[kind] - hit;
-        if (kind == 5) {
+        int kind =
+            mpBoxer->GetArmStep(static_cast<RPBoxSide>(mpBoxer->mPunchSide))
+                ->mPunch.mKind;
+        int hit = HIT_FRAMES[kind];
+        int rest = HIT_FRAMES[kind] - hit;
+        if (kind == RPBoxPunch::EKind_5) {
             ratio = 0.0f;
         }
 
         if (0.0f == ratio) {
             length = 0;
         } else {
+            // The animation follows the progress of the punch
             length = -1;
             if (ratio <= 1.0f) {
-                // Not used, but the original calculates it too
+                // MATCH: The result is not used
                 f32 start = RPBoxGetRatio(ratio, 0.0f, 1.0f);
                 mFrame = ratio * hit;
             } else if (ratio < 2.0f) {
@@ -4828,6 +5406,7 @@ void RPBoxBlendMgr::Calc() {
                 mFrame = RPBoxLerp(ratio - 2.0f, hit, mLength);
             }
 
+            // It fades in, unless the last motion was a punch too
             if (ratio < 0.5f) {
                 if (mPrevMotion == EMotion_Punch) {
                     mRatio = 1.0f;
@@ -4880,6 +5459,7 @@ void RPBoxBlendMgr::Calc() {
     }
     }
 
+    // Advance the animation, and fade it
     switch (mStateMgr.GetState()) {
     case EState_None: {
         break;
@@ -4914,6 +5494,7 @@ void RPBoxBlendMgr::Calc() {
     }
     }
 
+    // Give the weight to the parts that the motion moves
     switch (mMotionMgr.GetState()) {
     case EMotion_1:
     case EMotion_3: {
@@ -4985,6 +5566,11 @@ void RPBoxBlendMgr::Calc() {
     }
 }
 
+/**
+ * @brief Sets the weight of the animation
+ *
+ * @param ratio 0 is only the calculated pose, 1 only the animation
+ */
 void RPBoxBodyPart::SetBlendRatio(f32 ratio) {
     mComplementer.SetLerp(ratio);
 }
