@@ -9,7 +9,9 @@
 #include <cmath>
 #include <cstring>
 
-// The first four are start positions, the last two are waiting positions
+// In the player's own half: X is positive on the right, and the net is at
+// Z = 0. The first four are start positions, for the baseline and for the net.
+// The last two are the waiting positions there.
 static nw4r::math::VEC3 sPositions[6] = {
     nw4r::math::VEC3(25.0f, 0.0f, 125.0f),
     nw4r::math::VEC3(-25.0f, 0.0f, 125.0f),
@@ -42,7 +44,7 @@ void RPTnsPlayerMoveNormal::OnStartPoint() {
     RPTnsRuleBase* pRule =
         RPTnsMain::GetInstance()->GetSequenceManager()->GetRule();
     int server = pRule->mServerPosition;
-    int side = pRule->unkC;
+    int side = pRule->mServeSide;
 
     int position = 0;
     if (server != mpPlayer->GetTeam()) {
@@ -50,23 +52,25 @@ void RPTnsPlayerMoveNormal::OnStartPoint() {
     }
     position += side;
 
+    // Only the side counts here, so the teams stand the same way. The player at
+    // the net stands on the other side than the partner at the baseline
     position = mpPlayer->GetFormation() ? 3 - (position & 1) : position & 1;
 
     mPos = sPositions[position];
     mWalkPos = mPos;
-    SetTargets(mPos, 0.0f, 3);
+    SetTargets(mPos, 0.0f, cNoSide);
     mpTarget = &mTargets[0];
 }
 
 /**
- * @brief Saves the state of this object
+ * @brief Copies this whole object to a buffer, before a simulated swing
  */
 void RPTnsPlayerMoveNormal::SaveState() {
     std::memcpy(mpState, this, sizeof(RPTnsPlayerMoveNormal));
 }
 
 /**
- * @brief Loads the state of this object
+ * @brief Copies this object back from the buffer, after a simulated swing
  */
 void RPTnsPlayerMoveNormal::LoadState() {
     std::memcpy(this, mpState, sizeof(RPTnsPlayerMoveNormal));
@@ -82,8 +86,12 @@ void RPTnsPlayerMoveNormal::OnEnemyShot(RPTnsBall* pBall) {
 
 /**
  * @brief Updates the walking speed
+ *
+ * @details The player stands still in a swing. In a rally, the player at the
+ * net also goes back to the waiting position all the time, unless there is a
+ * ball to hit that did not pass yet.
  */
-void RPTnsPlayerMoveNormal::VF_0x48() {
+void RPTnsPlayerMoveNormal::CalcWalkSpeed() {
     RPTnsBall* pBall = mpPlayer->GetBall();
 
     if (pBall != NULL) {
@@ -91,11 +99,11 @@ void RPTnsPlayerMoveNormal::VF_0x48() {
         mpPlayer->Mirror(&pos, &pBall->GetPos());
 
         if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState ==
-            2) {
+            RPTnsRuleBase::EState_Play) {
             if (!mpPlayer->IsTurn() ||
                 pos.z - mpPlayer->GetPos()->z >= 12.5f) {
                 if (mpPlayer->GetFormation()) {
-                    VF_0x4C();
+                    StartReturn();
                 }
             }
         }
@@ -111,32 +119,41 @@ void RPTnsPlayerMoveNormal::VF_0x48() {
         mWalkSpeed = 0.0f;
     }
 
-    mWalkSpeed *= (0.5f + 0.5f * unk48) * mpPlayer->mAbility.walkSpeed;
+    mWalkSpeed *= (0.5f + 0.5f * mStamina) * mpPlayer->mAbility.walkSpeed;
 }
 
 /**
  * @brief Walks back to the waiting position
+ *
+ * @details The ability returnSpeed is not a speed: it is the part of the way
+ * from the current target to the waiting position that the player walks. For
+ * the player at the net this runs in many ball steps, so the parts add up.
  */
-void RPTnsPlayerMoveNormal::VF_0x4C() {
+void RPTnsPlayerMoveNormal::StartReturn() {
     mIsReturn = TRUE;
 
+    // Middle of the baseline
     nw4r::math::VEC3 from = mpTarget->pos;
     nw4r::math::VEC3 to;
     nw4r::math::VEC3Sub(&to, &sPositions[4], &from);
-    nw4r::math::VEC3Scale(&to, &to, mpPlayer->mAbility.returnSpeed);
+    nw4r::math::VEC3Scale(&to, &to, mpPlayer->mAbility.returnRate);
     nw4r::math::VEC3Add(&to, &to, &from);
 
-    SetTargets(to, 0.0f, 3);
+    // SelectTarget takes the last target for the player at the net
+    SetTargets(to, 0.0f, cNoSide);
     mTargets[cTargetNum - 1].pos = sPositions[5];
     mpTarget = &mTargets[0];
 
     if (mpPlayer->GetFormation()) {
-        const nw4r::math::VEC3* pPos = mpPlayer->GetPlayerXor2()->GetPos();
+        const nw4r::math::VEC3* pPos = mpPlayer->GetPartner()->GetPos();
         to = sPositions[5];
 
+        // Stand between the partner and the side line that is further away from
+        // the partner, 70% of the way to the line
         to.x = pPos->x >= 0.0f ? pPos->x + 0.7f * (-54.625f - pPos->x)
                                : pPos->x + 0.7f * (54.625f - pPos->x);
 
+        // Step back up to 60 units when the partner is far to the side
         f32 x = pPos->x;
         x = __fabsf(x);
         if (x >= 40.0f) {
@@ -148,13 +165,16 @@ void RPTnsPlayerMoveNormal::VF_0x4C() {
         }
 
         nw4r::math::VEC3Sub(&to, &to, &from);
-        nw4r::math::VEC3Scale(&to, &to, mpPlayer->mAbility.returnSpeed);
+        nw4r::math::VEC3Scale(&to, &to, mpPlayer->mAbility.returnRate);
         nw4r::math::VEC3Add(&mTargets[cTargetNum - 1].pos, &to, &from);
     }
 }
 
 /**
  * @brief Called when the player swings
+ *
+ * @details The player at the net does not step to a serve, because only the
+ * partner may return it (see RPTnsSwing::FindHit).
  */
 void RPTnsPlayerMoveNormal::OnSwing() {
     if (mpPlayer->GetFormation()) {

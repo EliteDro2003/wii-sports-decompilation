@@ -63,7 +63,7 @@ void RPTnsRuleNeraiuchi::Calc() {
             nw4r::math::VEC3 vel;
             pBall->Predict(480, &pos, &vel);
 
-            if (!pPole->IsBehindWall(&pos)) {
+            if (!pPole->IsBehindGoal(&pos)) {
                 if (vel.z >= 0.0f || nw4r::math::VEC3Len(&vel) <= 0.01f) {
                     NotifyBallEvent(pBall, EEvent_MissTarget);
                 }
