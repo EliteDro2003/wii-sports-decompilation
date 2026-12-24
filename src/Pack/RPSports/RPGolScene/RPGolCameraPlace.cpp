@@ -215,7 +215,7 @@ void RPGolCameraPlace::Calc() {
     f32 targetAngle = GetAngleDeg(targetDir, pinDir);
 
     // Turn to the pin when the ball has stopped, if both fit on the screen and
-    // the pin is not on it yet
+    // the pin is not near the middle of it yet
     if (!pBall->mIsMoving && pBall->mState == RPGolBall::EState_Normal &&
         mPinFrame == 0 && Dist(rBallPos, rPinPos) < 450.0f &&
         ballAngle < 67.5f && targetAngle > 0.5f * (0.9f * mView.fovy) &&
@@ -338,7 +338,7 @@ bool RPGolCameraPlace::IsBallInRange(const RPGolCameraBase* /* pCamera */) {
 
     // A wood that hits the flag can start sooner after the shot, but not as
     // close to the landing
-    int min = 45;    // First frame of the shot
+    int min = 45;    // Frames after the shot
     int before = 20; // Frames before the landing
     if (pBall->mIsSimHitPin && RPGolClubManager::GetInstance()->GetClubType() ==
                                    RPGolClubManager::EClub_WD) {

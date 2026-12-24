@@ -102,7 +102,7 @@ inline void RPGolCameraManager::SetCamera(RPGolCameraBase* pCamera) {
 }
 
 /**
- * @brief Changes the camera during a shot, when the ball gets far away or lands
+ * @brief Changes the camera during a shot, see the class
  */
 void RPGolCameraManager::PreCalc() {
     int type = mpNext->GetType();

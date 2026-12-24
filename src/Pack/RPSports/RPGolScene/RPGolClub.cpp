@@ -16,7 +16,8 @@ RPGolClub::~RPGolClub() {}
 /**
  * @brief Makes the launch velocity and the spin of a shot
  *
- * @param power Shot power after the curve of the club (0-1)
+ * @param power Shot power after the curve of the club, 0 to 1. Only the putter
+ * can pass more than 1
  * @param minSpeed Speed at no power, in units per step
  * @param maxSpeed Speed at full power, in units per step
  * @param angle Launch angle, in degrees

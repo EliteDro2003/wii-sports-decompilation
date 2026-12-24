@@ -16,8 +16,8 @@ class RPGolViewClipper;
 /**
  * @brief Camera that watches the ball from the place of the shot
  * @details It takes over from RPGolCameraShot when the ball is far away. It
- * only moves up and down, turns to the ball and zooms in. RPGolCameraManager
- * can then change to RPGolCameraPlace, before or after the ball lands.
+ * sinks a little, turns to the ball and zooms in. RPGolCameraManager can then
+ * change to RPGolCameraPlace, before or after the ball lands.
  */
 class RPGolCameraZoom : public RPGolCameraBase {
 public:

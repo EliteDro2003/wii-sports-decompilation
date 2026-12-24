@@ -230,8 +230,8 @@ void RPGolCameraPursuit::Calc() {
         mIsCupSide = true;
     }
 
-    // Zoom out when a ball that missed is no longer near the middle of the
-    // screen
+    // Zoom out when the ball is no longer near the middle of the screen, if it
+    // was at the rim of the cup or is farther from its start than the pin
     if (!mIsApproach && pBall->IsPredicted()) {
         mEdgeRate = GetEdgeRate();
         if (mEdgeRate > 0.98f) {

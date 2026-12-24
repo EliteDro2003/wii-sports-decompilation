@@ -20,9 +20,9 @@ class RPGolModel;
  * numbers of its club: speed, launch angle, distance and power curves.
  *
  * There are two kinds of power. RPGolSwing measures the swing power from the
- * controller. ToShotPower turns it into the shot power: 1 is a full shot, and
- * GetPowerLimit is the most that the ground allows. More power than that makes
- * the ball curve to a side (CalcOverPower, CalcSideSpin).
+ * controller. ToShotPower turns it into the shot power: 1 is a full shot. Power
+ * above GetPowerLimit, which is lower on bad ground, makes the ball curve to a
+ * side (CalcOverPower, CalcSideSpin). The putter has no side spin.
  */
 class RPGolClub : public RPGolDebugObject {
 public:
@@ -43,7 +43,7 @@ public:
     /**
      * @brief Turns the excess power of a shot into side spin
      *
-     * @param over Result of CalcOverPower, negative for the other side
+     * @param over Result of CalcOverPower, negative to curve to the right
      * @param[out] pSideSpin Side spin of the ball
      */
     virtual void CalcSideSpin(f32 over, f32* pSideSpin) = 0; // at 0x10
@@ -53,7 +53,8 @@ public:
      * @param limit Result of GetPowerLimit
      * @param power Shot power
      * @param attr Ground attribute under the ball (not used by any club)
-     * @return 0 without excess, at most RPGolSwing::sOverMax
+     * @return 0 without excess, and always 0 for the putter. RPGolSwing limits
+     * the result to sOverMax
      */
     virtual f32 CalcOverPower(f32 limit, f32 power, u16 attr) = 0; // at 0x14
     /**
