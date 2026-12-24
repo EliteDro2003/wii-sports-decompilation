@@ -891,6 +891,16 @@ void RPGolKCol::VisitColumn(const RPGolVec2& rPos) {
 // match it either. Helpers that return a named local (for the read, the child
 // offset, the list or the child block; 72 mixes) change the inline depth; a
 // const member function gives the same code, a const block pointer 44 lines.
+// Round 6: the size of the function (745 instructions, four inlined levels)
+// stays the same for most forms, so compare with the registers masked. That one
+// copy needs its shift coloured before its block. A named local for the child
+// block (`u8* pChild = pBlock + next;`) does that and gives the original's
+// registers there, but then the block of the outer level is coloured before the
+// shift, x and z parameters (r19 against r16) and the shift comes first in two
+// other copies as well: 172 lines. Every form with a local, a const local or a
+// local assigned inside the first call is in one of these two classes. A helper
+// for the two children, with any mix of by-value and const reference
+// parameters, is inlined only two levels deep (about 280 instructions).
 void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
     u32 next =
         *reinterpret_cast<s32*>(reinterpret_cast<u32>(pBlock) + offset);
