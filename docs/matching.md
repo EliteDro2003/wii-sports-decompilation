@@ -397,7 +397,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - Pass the object to an inline test, not its members, to fix swapped saved registers.
 - A redundant `static_cast` on an inline getter's result can free the first register.
 - A getter that returns an enum instead of an int can change registers in the caller. A local that holds the result may need the enum type (`RPSportsLytTrainingResult::SetupTexts`).
-- A typed getter that returns a local, plus a `static_cast` where it is used, fixes index registers. The same getter without the cast changes the instructions (`fn_8031A0E0`). A getter that returns `void*`, cast at each use, fixes index and table registers in inlined helpers.
+- A typed getter that returns a local, plus a `static_cast` where it is used, fixes index registers. The same getter without the cast changes the instructions (`RPBowCameraCalcPlay`). A getter that returns `void*`, cast at each use, fixes index and table registers in inlined helpers.
 - Reading a member directly instead of through its getter changes registers of unrelated saved locals, and the reverse.
 - Read two values through typed getters of the object that owns them, both together. One getter alone often does nothing.
 - An index local as `s32` or `u32` instead of `int`, plus one getter that takes this index, swaps the loop counter with the `index * size` offset. Use the getter for only one of the two accesses (`PlaceMiis`).
@@ -535,7 +535,7 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - **A local `f32 v[3]` array, not a `VEC3` indexed through an `f32*`,** fixed a swapped float register pair (`RPUtlMath::ClampComponent`).
 - `f32 s = r * x; r = s;` on the parameter of an inline gives other registers and another load order than `r = r * x`.
 - A subtraction in an inline `GetDiff(a, b)`, or inlines that take `const VEC3&`, can fix float and paired-single registers.
-- The original can mix a `Lerp` inline with blends that are written out. In `fn_8031A0E0` the distance and height use the inline, the pitch and field of view do not.
+- The original can mix a `Lerp` inline with blends that are written out. In `RPBowCameraCalcPlay` the distance and height use the inline, the pitch and field of view do not.
 - In a distance test, use an inline that writes through an out pointer (`Dot(&d[1], &rel, pEdge)`), then a separate `d[3] -= height` (`fn_803349E0`).
 - Float registers of two `VEC3Dot` calls swapped: put the first call in an inline that also does the projection.
 - A helper takes a vector by `const&` and the caller then reads the members directly: they are loaded again. Pass the later use through a `const&` helper too (`collideVelocity`).

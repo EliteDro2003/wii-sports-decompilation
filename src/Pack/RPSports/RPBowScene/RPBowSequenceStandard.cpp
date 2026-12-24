@@ -581,7 +581,7 @@ extern "C" void RPBowDirectorUpdate(RPBowMainFlags* pFlags);
 extern "C" BOOL IsSceneEnd__18RPSportsWipeText3DFv(void* p);
 extern "C" BOOL IsSceneCovered__18RPSportsWipeText3DFv(void* p);
 extern "C" void fn_80315990(u8 paused);
-extern "C" void fn_8031B3F4(RPBowCamera* pCam);
+extern "C" void RPBowCameraUpdate(RPBowCamera* pCam);
 struct RPBowAimCircle;
 extern "C" nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle);
 
@@ -785,7 +785,7 @@ BOOL RPBowSequenceStandard::Update() {
 
         pScene->timer++;
     } else {
-        pScene->pCamTransform->fn_8031B3C0();
+        pScene->pCamTransform->GetPlayerAlpha();
         fn_8031F28C(pScene->pHolder, 0);
     }
 
@@ -810,38 +810,38 @@ BOOL RPBowSequenceStandard::Update() {
     pScene->pContext->updateNpcs();
     pScene->pLanes->updateBallsPhysics();
     pScene->pLanes->updateBallsMdl(pScene->pObjMgr);
-    pScene->pCamTransform->ctSub.vec0 =
+    pScene->pCamTransform->ctSub.playerPos =
         fn_8031FCB4((const RPBowAimCircle*)pScene->pHolder);
 
     RPBowLane* pLane = pScene->pLanes->pLanes[0];
     RPBowCamera* pCam = pScene->pCamTransform;
-    pCam->ctSub.target = nw4r::math::VEC3(
+    pCam->ctSub.ballPos = nw4r::math::VEC3(
         pLane->throwContext.ballMtx._03, pLane->throwContext.ballMtx._13,
         pLane->throwContext.ballMtx._23);
-    fn_8031B3F4(pScene->pCamTransform);
+    RPBowCameraUpdate(pScene->pCamTransform);
 
     pScene->pObjMgr->entities.alleyModels->mCurrentSlotIndex =
         IsPlayerCamera(pScene->pCamTransform) ? 0 : -1;
 
     if (pScene->mode == 5) {
         fn_8032B558((RPBowGameManagerC*)pScene,
-                    pScene->pCamTransform->ctSub.unk_0xD8 ||
+                    pScene->pCamTransform->ctSub.isFacingPins ||
                         pScene->timer < 30);
     }
 
     if (pScene->mode == 7) {
         fn_8032B558((RPBowGameManagerC*)pScene,
-                    pScene->pCamTransform->ctSub.unk_0xD8);
+                    pScene->pCamTransform->ctSub.isFacingPins);
     }
 
     if (pScene->mode == 3) {
         fn_8032B558((RPBowGameManagerC*)pScene,
-                    pScene->pCamTransform->ctSub.unk_0xD8 ||
+                    pScene->pCamTransform->ctSub.isFacingPins ||
                         pScene->field_0x70);
     }
 
     RPBowBallModel* pBall = pScene->pObjMgr->entities.balls[0];
-    pBall->alpha = pScene->pCamTransform->fn_8031B388();
+    pBall->alpha = pScene->pCamTransform->GetBallAlpha();
     pScene->pLanes->updateLaneItems(pScene->pCamTransform,
                                     pScene->pCamTransform->projection,
                                     pScene->pObjMgr,
@@ -859,7 +859,7 @@ void RPBowSequenceStandard::DebugAction(u32 state, int action) {
     RPBowDebugSceneC* pScene = reinterpret_cast<RPBowDebugSceneC*>(this);
     if (action == 2) {
         pScene->pObjMgr->updateRenderModeAlpha(
-            state, pScene->pCamTransform->fn_8031B3C0());
+            state, pScene->pCamTransform->GetPlayerAlpha());
     }
 
     if (state == 1 && action == 6) {
@@ -926,7 +926,7 @@ void fn_8032E71C(RPBowIntroSceneC* pScene) {
         RPSndAudioMgr::GetInstance()->restartStream(0x3E);
     }
 
-    pScene->pCamTransform->fn_8031B3C0();
+    pScene->pCamTransform->GetPlayerAlpha();
     fn_8031F28C(pScene->pResult, 0);
     nw4r::math::MTX34 mtx;
     fn_8031EFE4(&mtx, pScene->pResult);
@@ -970,7 +970,7 @@ void fn_8032E528(RPBowMainSceneC* pScene) {
         pScene->timer = -1;
     }
 
-    pScene->pCamTransform->fn_8031B3C0();
+    pScene->pCamTransform->GetPlayerAlpha();
     fn_8031F28C(pScene->pHolder, 0);
     nw4r::math::MTX34 mtx;
     fn_8031EFE4(&mtx, pScene->pHolder);
@@ -1284,8 +1284,8 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
     pSeq->pUi->SetAimHint(pSeq->pAim->fast == 0);
     pSeq->pUi->fast = pSeq->pAim->fast;
 
-    if (pSeq->pCamera->fn_8031B3C0() > 0.02f || pSeq->timer < 10) {
-        pSeq->pCamera->fn_8031B3C0();
+    if (pSeq->pCamera->GetPlayerAlpha() > 0.02f || pSeq->timer < 10) {
+        pSeq->pCamera->GetPlayerAlpha();
         fn_8031F28C(pSeq->pPlayer, 0);
     }
 
@@ -1486,7 +1486,7 @@ void fn_8032C144(RPBowIntroSceneC* pScene) {
         }
     }
 
-    pScene->pCamTransform->fn_8031B3C0();
+    pScene->pCamTransform->GetPlayerAlpha();
     fn_8031F28C(pScene->pResult, 0);
 }
 
@@ -1708,7 +1708,7 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
     }
 
     if (pScene->timer == 0) {
-        pScene->pCamTransform->fn_8031B3C0();
+        pScene->pCamTransform->GetPlayerAlpha();
         fn_8031F28C(pScene->pResult, 0);
         nw4r::math::MTX34 mtx;
         fn_8031EFE4(&mtx, pScene->pResult);

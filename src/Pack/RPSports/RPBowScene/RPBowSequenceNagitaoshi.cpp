@@ -105,7 +105,7 @@ void RPBowRemoteSetPlayer(RPBowSequenceControllers* pCtrl, s32 playerNo);
 void fn_8031F28C(RPBowPlayer* pPlayer, int arg);
 nw4r::math::MTX34 fn_8031EFE4(RPBowPlayer* pPlayer);
 nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle);
-void fn_8031B3F4(RPBowCamera* pCam);
+void RPBowCameraUpdate(RPBowCamera* pCam);
 void fn_80315990(u8 paused);
 void fn_8033A558(void* pLane);
 void RPBowDirectorUpdate(RPBowSequenceUi* pUi);
@@ -287,7 +287,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
                 ChangeMode(1);
             }
 
-            pCamera->fn_8031B3C0();
+            pCamera->GetPlayerAlpha();
             fn_8031F28C(pPlayer, 0);
             this->pLane->throwContext.ballMtx = fn_8031EFE4(pPlayer);
             break;
@@ -317,7 +317,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
                 }
             }
 
-            pCamera->fn_8031B3C0();
+            pCamera->GetPlayerAlpha();
             fn_8031F28C(pPlayer, 0);
             break;
         case 4:
@@ -364,7 +364,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
 
         timer++;
     } else {
-        pCamera->fn_8031B3C0();
+        pCamera->GetPlayerAlpha();
         fn_8031F28C(pPlayer, 0);
     }
 
@@ -399,17 +399,17 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     nw4r::math::MTX34 ballMtx = this->pLane->throwContext.ballMtx;
     pBall->mtx = ballMtx;
     pBall->field_0x74 = size;
-    pBall->alpha = pCamera->fn_8031B388();
+    pBall->alpha = pCamera->GetBallAlpha();
 
-    pCamera->ctSub.vec0 =
+    pCamera->ctSub.playerPos =
         fn_8031FCB4(reinterpret_cast<const RPBowAimCircle*>(pPlayer));
 
     RPBowLane* pLane = this->pLane;
     RPBowCamera* pCam = pCamera;
-    pCam->ctSub.target = nw4r::math::VEC3(
+    pCam->ctSub.ballPos = nw4r::math::VEC3(
         pLane->throwContext.ballMtx._03, pLane->throwContext.ballMtx._13,
         pLane->throwContext.ballMtx._23);
-    fn_8031B3F4(pCamera);
+    RPBowCameraUpdate(pCamera);
 
     pObjMgr->entities.alleyModels->mBumperPosition =
         0.5f * lbl_804BCE80.field_14;
@@ -423,7 +423,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
  */
 void RPBowSequenceNagitaoshi::DebugAction(u32 state, int action) {
     if (action == 2) {
-        pObjMgr->updateRenderModeAlpha(state, pCamera->fn_8031B3C0());
+        pObjMgr->updateRenderModeAlpha(state, pCamera->GetPlayerAlpha());
     }
 
     if (state == 1 && action == 6) {
@@ -488,7 +488,7 @@ extern "C" void fn_80337204(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->pUi->SetScoreHint(false);
     }
 
-    pSeq->pCamera->fn_8031B3C0();
+    pSeq->pCamera->GetPlayerAlpha();
     fn_8031F28C(pSeq->pPlayer, 0);
     pSeq->pLane->throwContext.ballMtx = fn_8031EFE4(pSeq->pPlayer);
 }
@@ -613,8 +613,8 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->pUi->SetThrowHint(pSeq->pAim->fast == 0);
     }
 
-    if (pSeq->pCamera->fn_8031B3C0() > 0.02f || pSeq->timer < 10) {
-        pSeq->pCamera->fn_8031B3C0();
+    if (pSeq->pCamera->GetPlayerAlpha() > 0.02f || pSeq->timer < 10) {
+        pSeq->pCamera->GetPlayerAlpha();
         fn_8031F28C(pSeq->pPlayer, 0);
     }
 
