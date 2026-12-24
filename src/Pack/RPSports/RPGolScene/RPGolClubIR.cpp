@@ -75,8 +75,8 @@ f32 RPGolClubIR::GetPostureAngle() const {
 
 /**
  * @brief Gets the excess power of a shot
- * @details It is at least 0.2. It is 1 when the power is a quarter of a full
- * shot above the limit, and largest a full shot above it.
+ * @details Any excess gives at least 0.2. A quarter of a full shot above the
+ * limit gives 1, and a full shot above it gives RPGolSwing::sOverMax.
  */
 f32 RPGolClubIR::CalcOverPower(f32 limit, f32 power, u16 /* attr */) {
     f32 excess = nw4r::ut::Min(power, RPGolGlobal::MAX_POWER) - limit;

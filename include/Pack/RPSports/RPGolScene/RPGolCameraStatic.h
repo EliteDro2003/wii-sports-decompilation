@@ -11,7 +11,9 @@
 // guesses.
 
 /**
- * @brief Camera that never moves
+ * @brief Camera that never moves, for the view with the power gauge
+ * @details RPGolCameraManager owns it. It looks along the negative Z axis. The
+ * view has no perspective, so the distance to the gauge has no effect.
  */
 class RPGolCameraStatic : public RPGolCameraBase {
 public:
