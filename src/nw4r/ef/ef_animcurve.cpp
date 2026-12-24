@@ -152,12 +152,12 @@ namespace ef {
 //   the first key would have to be numbered after the neg of its own flag.
 //   Replayed with tools/mwcc_sim.py: that number alone gives the registers of
 //   the original (the second multiply and the second address have to be plain
-//   temporaries after it). 37 traced forms (locals and changed parameters in
+//   temporaries after it). 39 traced forms (locals and changed parameters in
 //   inlines, key classes, output parameters, flag inlines, references, local
 //   arrays, u32 operands): the address always gets its number before the neg,
 //   because the flag is read through it.
-// - Rotate: 28 forms of t (helpers with a local, with a changed parameter, with
-//   const references, output parameters, time changed in place, f64) never leave
+// - Rotate: 25 traced forms of t (helpers with a local, with a changed parameter, with
+//   const references, output parameters, time changed in place) never leave
 //   a copy of `time - prevFrame`, also with pInterp made from the first key's
 //   address in place.
 
