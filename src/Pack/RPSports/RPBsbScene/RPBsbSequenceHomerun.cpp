@@ -377,7 +377,7 @@ void RPBsbSequenceHomerun::EnterJudge() {
         }
 
         pField->unk58 = 1.0f;
-        mpCameras[0]->unk20D = true;
+        mpCameras[0]->mIsBallOutside = true;
         mHomerunCount++;
         AddDistance(mpJudge->GetLandingPos(), TRUE);
         mTimer = 80.0f;

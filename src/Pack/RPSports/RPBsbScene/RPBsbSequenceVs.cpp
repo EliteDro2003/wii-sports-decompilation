@@ -820,7 +820,7 @@ void RPBsbSequenceVs::EnterLineUp() {
     mpCtrls[mBatTeam ^ 1]->SetRole(TRUE);
 
     mpCameras[0]->SetMode(21);
-    mpCameras[0]->SetShadowEnable(true);
+    mpCameras[0]->SetFocusEnable(true);
 
     RPBsbDrawManager::GetInstance()->SetUnkAC(false);
     RPBsbDrawManager::GetInstance()->SetScreenEnable(true, false);
@@ -912,7 +912,7 @@ void RPBsbSequenceVs::EnterPlayBall() {
         mpConfig->mpField->SetBoardType(0);
     }
 
-    mpCameras[0]->SetShadowEnable(false);
+    mpCameras[0]->SetFocusEnable(false);
     RPBsbDrawManager::GetInstance()->SetUnkAC(true);
 
     SetupCameras();
@@ -1293,17 +1293,17 @@ void RPBsbSequenceVs::PlaceFielders() {
 
 void RPBsbSequenceVs::SetupCameras() {
     if (IsNoCpu()) {
-        mpCameras[0]->SetPath0(1, TRUE);
-        mpCameras[1]->SetPath1(2, TRUE);
+        mpCameras[0]->SetBatterView(1, TRUE);
+        mpCameras[1]->SetPitcherView(2, TRUE);
         mpCameras[1]->SetMode(3);
     } else {
         if (mpConfig->mTeams[mBatTeam].isCpu) {
-            mpCameras[0]->SetPath1(3, TRUE);
+            mpCameras[0]->SetPitcherView(3, TRUE);
         } else {
-            mpCameras[0]->SetPath0(0, TRUE);
+            mpCameras[0]->SetBatterView(0, TRUE);
         }
 
-        mpCameras[1]->SetPath1(2, TRUE);
+        mpCameras[1]->SetPitcherView(2, TRUE);
     }
 }
 
