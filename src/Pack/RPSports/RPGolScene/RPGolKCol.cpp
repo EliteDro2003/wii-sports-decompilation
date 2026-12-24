@@ -227,7 +227,7 @@ void RPGolKCol::VisitSphere(const RPGolVec3& rPos, ListFunc pFunc,
  * @param minX Start of the box: 0 for the start of the block, 0xFFFFFFFF if the
  * box starts behind the block
  * @param maxX End of the box: 0xFFFFFFFF for the end of the block, 0 if the box
- * ends before the block
+ * ends before the block or right at its start
  */
 void RPGolKCol::VisitBox(u8* pBlock, u32 offset, ListFunc pFunc,
                          u32 minX, u32 minY, u32 minZ, u32 maxX, u32 maxY,
