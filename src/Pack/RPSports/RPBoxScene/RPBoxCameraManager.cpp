@@ -17,7 +17,7 @@
 // Speeds the turn of a replay up and slows it down
 static RPBoxCurve sCurveReplay(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
 
-//! Place of the split cameras, seen from the boxer
+//! Place of the split cameras, relative to the boxer
 static const RPBoxCameraBase::Orbit sSplitOrbit = {
     {0.0f, 0.0f, 0.0f}, {10.0f, 20.2f, 0.0f}, -26.0f};
 
@@ -42,7 +42,7 @@ static const RPBoxCameraBase::LookAt sJudgeLookAt0 = {
 static const RPBoxCameraBase::LookAt sJudgeLookAt1 = {
     {0.0f, 5.89f, 16.0f}, {0.0f, 5.69f, 17.981f}, {0.0f, 0.0f, 0.0f}};
 
-//! Places of the result scenes, seen from the boxer
+//! Places of the result scenes, relative to the boxer
 static const RPBoxCameraBase::Orbit sWinOrbit = {
     {0.0f, -0.5f, 0.0f}, {3.0f, -38.0f, 0.0f}, -26.0f};
 static const RPBoxCameraBase::Orbit sLoseOrbit = {
@@ -54,7 +54,7 @@ static const RPBoxCameraBase::Orbit sWinnerOrbit = {
 static const RPBoxCameraBase::Orbit sTurnOrbit = {
     {0.0f, 27.0f, 0.0f}, {-15.0f, 44.0f, 0.0f}, -218.75f};
 
-//! Start and end of the training scene, seen from the boxer
+//! Start and end of the training scene, relative to the boxer
 static const RPBoxCameraBase::Orbit sTrainingFrom = {
     {-1.0f, -1.5f, 0.0f}, {-0.52f, -24.0f, 0.0f}, -30.0f};
 static const RPBoxCameraBase::Orbit sTrainingTo = {
@@ -285,7 +285,7 @@ inline void SetMtxAxes(nw4r::math::MTX34* pMtx, const nw4r::math::VEC3* pX,
 }
 
 /**
- * @brief Follows the boxers in a replay
+ * @brief Shows the boxers in a replay
  * @details The camera turns from one random angle to another as the replay
  * plays. The angles are relative to the line between the boxers. Its target
  * stays where it was in the first frame of the scene.
@@ -318,7 +318,7 @@ void RPBoxCameraReplay::CalcScene(u16 no, f32 frame) {
         }
 
         case EScene_Second: {
-            // The other side, with the yaw angles of the first replay
+            // The yaw angles of the first replay, mirrored to the other boxer
             mDistRate = 0.0f;
             mFocusStart = mFocusEnd = 0.5f;
             mSide *= -1.0f;
@@ -448,7 +448,9 @@ void RPBoxCameraReplay::CalcScene(u16 no, f32 frame) {
 }
 
 /**
- * @brief Sets the values that the first replay starts from
+ * @brief Sets the angle of view
+ * @details The first Calc replaces the place of the camera, and the first replay
+ * picks its own values.
  */
 void RPBoxCameraReplay::Reset() {
     ResetDemo();
@@ -506,7 +508,7 @@ void RPBoxCameraEvent::CalcScene(u16 no, f32 frame) {
 
     case EScene_Judge: {
         if (frame == 0.0f) {
-            // Wait above the ring
+            // Wait high up, beside the ring
             SetFrom(sJudgeLookAt0);
             SetTo(sJudgeLookAt0);
             StartMove(100, ECurve_Linear);
@@ -657,7 +659,7 @@ void RPBoxCameraEvent::CalcScene(u16 no, f32 frame) {
 }
 
 /**
- * @brief Sets the view for the time before the first scene
+ * @brief Sets a place that the first Calc replaces, see RPBoxCameraBase::Reset
  */
 void RPBoxCameraEvent::Reset() {
     ResetDemo();

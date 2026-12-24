@@ -82,7 +82,7 @@ public:
     void GetBoxerAlpha(u8* pAlpha);
 
     /**
-     * @brief Sets how much the camera follows the weaving to the side
+     * @brief Sets how fast the camera follows the weaving to the side
      */
     void SetFollow(f32 follow) {
         mFollowGoal = follow;

@@ -378,7 +378,7 @@ void RPBoxCameraNormal::CalcFollow() {
     mAlpha = RPBoxLerp(pParam->alpha.rate, mAlpha, alpha);
     Saturate(&mAlpha);
 
-    // Position to look from, without the move of the body
+    // Point to look at, without the move of the body
     MulAdd(&pos, axisY, mHeight, trans);
     nw4r::math::VEC3 move(pParam->move.x * lean.x, pParam->move.y * lean.y,
                           pParam->move.z * lean.z);

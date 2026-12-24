@@ -24,12 +24,12 @@ public:
      * @brief Scenes, there is no scene 6
      */
     enum EScene {
-        EScene_RoundStart = 1, //!< Flies over the ring as the boxers walk in
-        EScene_Judge,          //!< From above the ring down to the boxers
+        EScene_RoundStart = 1, //!< Flies to the ring as the boxers walk in
+        EScene_Judge,          //!< From high beside the ring to the boxers
         EScene_Win,            //!< A boxer after a win
         EScene_Lose,           //!< The first boxer after a defeat
         EScene_Winner,         //!< The winner, or both boxers after a draw
-        EScene_Draw = 7,       //!< Stays at the end of EScene_Judge
+        EScene_Draw = 7,       //!< Last view of EScene_Judge, for a double KO
         EScene_Turn,           //!< Turns around the ring behind the results
         EScene_Training,       //!< The player before a training
         EScene_10,             //!< Empty
@@ -50,13 +50,13 @@ public:
 
 /**
  * @brief Camera of the replays
- * @details Follows both boxers from the side, with random angles.
+ * @details Shows both boxers from random angles, nearer to one of them.
  */
 class RPBoxCameraReplay : public RPBoxCameraDemo {
 public:
     enum EScene {
         EScene_First = 1, //!< First replay
-        EScene_Second,    //!< Second replay, from the other side
+        EScene_Second,    //!< Second replay, nearer to the other boxer
     };
 
 public:
@@ -72,7 +72,7 @@ public:
 
 private:
     f32 mDist;       // at 0x240, follows how far apart the heads look
-    f32 mSide;       // at 0x244, side of the boxers, -1 or 1
+    f32 mSide;       // at 0x244, 1 is nearer to boxer 0, -1 to boxer 1
     f32 mDistRate;   // at 0x248, random distance on top of mDist
     f32 mFocusStart; // at 0x24C, 0 is nearer to boxer 0, 1 nearer to boxer 1
     f32 mFocusEnd;   // at 0x250

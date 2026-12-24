@@ -54,7 +54,7 @@ public:
         EState_Result,        //!< A win, a defeat or a draw
         EState_Winner,        //!< After the text of the result
         EState_ResultScreen,  //!< Behind the result screens, does not end
-        EState_Replay,        //!< Replay of a knockdown
+        EState_Replay,        //!< Each replay after a knockout
         EState_TrainingIntro, //!< The player before a training
         EState_Training,      //!< Camera behind the player
     };
