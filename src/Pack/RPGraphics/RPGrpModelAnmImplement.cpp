@@ -549,17 +549,17 @@ void RPGrpModelAnmG3D::UpdateFrame() {
             s16 idx = GetBlendAnm(Anm_Chr, 0, 0);
             f32 rate = GetUpdateRate(Anm_Chr, idx);
 
-            rate = unk60 - nw4r::math::FAbs(rate);
-            unk60 = rate;
+            rate = mBlendFrameRemain - nw4r::math::FAbs(rate);
+            mBlendFrameRemain = rate;
 
             if (rate <= 0.0f) {
-                unk64 = 0.0f;
-                unk60 = 0.0f;
+                mBlendFrameMax = 0.0f;
+                mBlendFrameRemain = 0.0f;
 
                 SetBlendWeight(Anm_Chr, 0, 1.0f, 0);
                 RemoveBlendAnm(Anm_Chr, 1, 0);
             } else {
-                f32 weight = rate / unk64;
+                f32 weight = rate / mBlendFrameMax;
                 SetBlendWeight(Anm_Chr, 0, 1.0f - weight, 0);
                 SetBlendWeight(Anm_Chr, 1, weight, 0);
             }
