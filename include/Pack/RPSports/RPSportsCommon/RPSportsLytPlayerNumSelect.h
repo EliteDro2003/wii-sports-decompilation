@@ -24,25 +24,28 @@ class Pane;
 // other names are guesses.
 
 /**
- * @brief Player list with a "start over" and an "OK" button
+ * @brief List of the chosen players with the buttons "Change" and "OK"
  * (playerSelect_02.brlyt)
+ * @details RPSportsPlayerNumSelectMgr owns it and handles the input. The layout
+ * only shows what the manager asks for. One state machine runs the whole
+ * layout, and one more runs the look of each button.
  */
 class RPSportsLytPlayerNumSelect : public RPUtlLytFrameBase {
 public:
     static const int PLAYER_MAX = 4;
 
+    /**
+     * @brief Button
+     */
     enum EButton {
         EButton_None = -1,
-        EButton_Cancel,
-        EButton_Ok,
+        EButton_Cancel, //!< "Change": choose the players again
+        EButton_Ok,     //!< "OK": play with these players
 
         EButton_Max
     };
 
 public:
-    /**
-     * @brief Constructor
-     */
     RPSportsLytPlayerNumSelect();
 
     virtual void Load(EGG::Archive* pArchive); // at 0x8
@@ -50,58 +53,13 @@ public:
     virtual void Calc();                        // at 0x10
     virtual void Draw();                        // at 0x14
 
-    /**
-     * @brief Shows the layout for the current number of players
-     */
     void Show();
-
-    /**
-     * @brief Finds the button under the pointer
-     *
-     * @param rPos Pointer position
-     * @return Button index, or -1 if there is none
-     */
     int GetPointedButton(const EGG::Vector2f& rPos);
-
-    /**
-     * @brief Highlights one button and no other
-     *
-     * @param button Button index
-     * @return Success
-     */
     bool Select(int button);
-
-    /**
-     * @brief Removes the highlight from every button
-     */
     void DeselectAll();
-
-    /**
-     * @brief Pushes a button
-     *
-     * @param button Button index
-     * @param playerFlag Remotes that play the sound effect
-     * @return Success
-     */
     bool Decide(int button, u32 playerFlag);
-
-    /**
-     * @brief Hides the layout
-     */
     void Hide();
-
-    /**
-     * @brief Gets the pane that marks where a player's Mii is drawn
-     *
-     * @param player Player index
-     */
     nw4r::lyt::Pane* Get3DPane(int player);
-
-    /**
-     * @brief Plays the cursor sound effect at a button's position
-     *
-     * @param button Button index
-     */
     void PlayCursorSe(int button);
 
     /**
@@ -119,7 +77,7 @@ public:
     }
 
     /**
-     * @brief Tests whether a pushed button has finished its animation
+     * @brief Tests whether a button was pushed and its animation has finished
      */
     bool IsDecided() const {
         return mDecidedButton != EButton_None &&
@@ -127,7 +85,7 @@ public:
     }
 
     /**
-     * @brief Gets the bounding pane of a button
+     * @brief Gets the pane with the touch area of a button
      */
     nw4r::lyt::Pane* GetBoundingPane(int button) const {
         return mpBoundingPanes[button];
@@ -136,28 +94,37 @@ public:
 private:
     typedef RPSportsStateMachine<RPSportsLytPlayerNumSelect> StateMachine;
 
+    /**
+     * @brief Layout state
+     */
     enum EState {
-        EState_Hidden,
+        EState_Hidden, //!< Hidden since the last Reset
         EState_In,     //!< Appearing
         EState_Wait,   //!< Accepting input
-        EState_Decide, //!< Button is pushed
+        EState_Decide, //!< Playing the push animation of a button
         EState_Out,    //!< Disappearing
-        EState_End,
+        EState_End,    //!< Hidden again
 
         EState_Max
     };
 
+    /**
+     * @brief State of one button
+     */
     enum EButtonState {
         EButtonState_On,      //!< Highlighted
         EButtonState_TurnOn,  //!< Highlight is appearing
         EButtonState_Off,     //!< Not highlighted
         EButtonState_TurnOff, //!< Highlight is disappearing
-        EButtonState_Push,    //!< Pushed
+        EButtonState_Push,    //!< Playing the push animation
         EButtonState_PushEnd, //!< Push animation has finished
 
         EButtonState_Max
     };
 
+    /**
+     * @brief Layout animation
+     */
     enum EAnm {
         EAnm_In,
         EAnm_Out,
@@ -165,14 +132,18 @@ private:
         EAnm_Max
     };
 
+    /**
+     * @brief Button animation
+     */
     enum EButtonAnm {
-        EButtonAnm_Active,
+        EButtonAnm_Active, //!< Highlight, runs backwards to remove it
         EButtonAnm_Push,
 
         EButtonAnm_Max
     };
 
 private:
+    // Functions of the layout states
     void EnterIn();
     void CalcIn();
     void EnterWait();
@@ -182,6 +153,7 @@ private:
     void EnterOut();
     void CalcOut();
 
+    // Functions of the button states, for mCurrentButton
     void EnterButtonOn();
     void CalcButtonOn();
     void EnterButtonTurnOn();
@@ -217,19 +189,23 @@ private:
     }
 
 private:
-    StateMachine* mpStateMachine;                             // at 0x8
-    StateMachine* mpButtonStateMachines[EButton_Max];         // at 0xC
-    int mPlayerNum;                                           // at 0x14
-    int mCurrentButton;                                       // at 0x18
-    int mDecidedButton;                                       // at 0x1C
-    RPSysLayout* mpLayout;                                    // at 0x20
-    RPSysLytAnmObj* mpAnms[EAnm_Max];                         // at 0x24
+    StateMachine* mpStateMachine;                     // at 0x8
+    StateMachine* mpButtonStateMachines[EButton_Max]; // at 0xC
+    int mPlayerNum;                                   // at 0x14
+    //! Button whose state machine Calc updates
+    int mCurrentButton; // at 0x18
+    //! Button that was pushed last, or EButton_None
+    int mDecidedButton;                                        // at 0x1C
+    RPSysLayout* mpLayout;                                     // at 0x20
+    RPSysLytAnmObj* mpAnms[EAnm_Max];                          // at 0x24
     RPSysLytAnmObj* mpButtonAnms[EButtonAnm_Max][EButton_Max]; // at 0x2C
-    nw4r::lyt::Pane* mpButtonPanes[EButton_Max];              // at 0x3C
-    nw4r::lyt::Pane* mpBoundingPanes[EButton_Max];            // at 0x44
-    nw4r::lyt::Pane* mpTagPanes[PLAYER_MAX];                  // at 0x4C
-    RPSportsLytPlayerTag* mpTags[PLAYER_MAX];                 // at 0x5C
-    u32 mPlayerFlag;                                          // at 0x6C
+    nw4r::lyt::Pane* mpButtonPanes[EButton_Max];               // at 0x3C
+    nw4r::lyt::Pane* mpBoundingPanes[EButton_Max];             // at 0x44
+    //! Places of the tags for the current number of players
+    nw4r::lyt::Pane* mpTagPanes[PLAYER_MAX];  // at 0x4C
+    RPSportsLytPlayerTag* mpTags[PLAYER_MAX]; // at 0x5C
+    //! Remotes that play the push sound
+    u32 mPlayerFlag; // at 0x6C
 };
 
 //! @}

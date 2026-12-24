@@ -43,6 +43,7 @@ RPSportsLytRimoconEntry::RPSportsLytRimoconEntry(bool isFourPlayer)
  * @param pArchive Layout archive
  */
 void RPSportsLytRimoconEntry::Load(EGG::Archive* pArchive) {
+    // Wii Play has its own archive
     RPSysLytResAccessor* pAccessor = RPSysLytResAccessor::create(NULL);
 
     void* pBinary;
@@ -58,6 +59,7 @@ void RPSportsLytRimoconEntry::Load(EGG::Archive* pArchive) {
     pAccessor->mountArchive(pBinary);
     mpLayout = RPSysLayout::create(NULL, pAccessor, "rimoconEntry_00.brlyt");
 
+    // File of each animation, in the order of EAnm
     const char* anmNames[EAnm_Max] = {
         "rimoconEntry_00_inScene_00.brlan",
         "rimoconEntry_00_outScene_00.brlan",
@@ -116,7 +118,7 @@ void RPSportsLytRimoconEntry::Load(EGG::Archive* pArchive) {
 }
 
 /**
- * @brief Resets the buttons, the players and the animations
+ * @brief Goes back to the start and fades in the screen
  */
 void RPSportsLytRimoconEntry::Reset() {
     for (int i = 0; i < BUTTON_MAX; i++) {
@@ -130,6 +132,7 @@ void RPSportsLytRimoconEntry::Reset() {
 
     mpLayout->unbindAllAnmObj();
 
+    // Show the panes of this version
     mpLayout->findPane("N_play4_00")->SetVisible(mIsFourPlayer);
     mpLayout->findPane("N_rimo4_00")->SetVisible(mIsFourPlayer);
     mpLayout->findPane("N_rimocon4")->SetVisible(mIsFourPlayer);
@@ -151,20 +154,21 @@ void RPSportsLytRimoconEntry::Reset() {
 }
 
 /**
- * @brief Updates the players whose registration state changed
+ * @brief Shows the remotes that were connected or lost
  */
 inline void RPSportsLytRimoconEntry::UpdateEntries() {
     for (int i = 0; i < PLAYER_MAX; i++) {
         if (mEntries[i] != mNextEntries[i]) {
             mEntries[i] = mNextEntries[i];
-            UpdatePlayerRimocon(i, mNextEntries[i]);
+            UpdateMiniRimocon(i, mNextEntries[i]);
             UpdateEntryRimocon(i, mNextEntries[i]);
         }
     }
 }
 
 /**
- * @brief Updates the players that changed and the layout
+ * @brief Updates the remotes that changed and the layout
+ * @details The remotes do not change while the registration panel slides.
  */
 void RPSportsLytRimoconEntry::Calc() {
     if (!mpAnms[EAnm_InOutScene2]->isPlaying()) {
@@ -187,24 +191,28 @@ void RPSportsLytRimoconEntry::Draw() {
  * @param pMessage Common messages
  */
 void RPSportsLytRimoconEntry::SetMessage(RPSysMessage* pMessage) {
+    // "Select the number of players."
     mpLayout->findTextBox("T_playMenber_00")->setMessage(pMessage, 500, 0);
+    // Numbers on the player buttons, for two and for four players
     mpLayout->findTextBox("T_text_04")->setMessage(pMessage, 510, 0);
     mpLayout->findTextBox("T_text_05")->setMessage(pMessage, 511, 0);
     mpLayout->findTextBox("T_text_00")->setMessage(pMessage, 520, 0);
     mpLayout->findTextBox("T_text_01")->setMessage(pMessage, 521, 0);
     mpLayout->findTextBox("T_text_02")->setMessage(pMessage, 522, 0);
     mpLayout->findTextBox("T_text_03")->setMessage(pMessage, 523, 0);
+    // "More" and "OK"
     mpLayout->findTextBox("T_text_06")->setMessage(pMessage, 530, 0);
     mpLayout->findTextBox("T_text_07")->setMessage(pMessage, 531, 0);
+    // "Wii Remotes", and how to add one (title of the registration panel)
     mpLayout->findTextBox("T_rimocon_00")->setMessage(pMessage, 540, 0);
     mpLayout->findTextBox("T_rimocon_01")->setMessage(pMessage, 541, 0);
 }
 
 /**
- * @brief Sets the registration state of a player on the next update
+ * @brief Sets whether a player's remote is connected, for the next update
  *
  * @param player Player index
- * @param entry Whether the player's Wii Remote is registered
+ * @param entry 1 when the remote is connected, 0 when it is missing
  */
 void RPSportsLytRimoconEntry::SetEntry(int player, int entry) {
     mNextEntries[player] = entry;
@@ -234,10 +242,11 @@ bool RPSportsLytRimoconEntry::IsPlayingScene() const {
 }
 
 /**
- * @brief Changes the state of a button
+ * @brief Changes the state of a button and starts its animation
+ * @details Does nothing when the button already has the state.
  *
  * @param button Button index
- * @param state New state
+ * @param state New state (not EButtonState_None)
  */
 void RPSportsLytRimoconEntry::SetButtonState(int button, int state) {
     if (button >= 0 && button < BUTTON_MAX && state != mButtonStates[button]) {
@@ -259,6 +268,7 @@ void RPSportsLytRimoconEntry::SetButtonState(int button, int state) {
         }
 
         if (pPane != NULL) {
+            // The highlight runs forwards for "on" and backwards for "off"
             int anms[3];
             anms[0] = EAnm_ActiveButton + button;
             anms[1] = EAnm_ActiveButton + button;
@@ -286,6 +296,7 @@ void RPSportsLytRimoconEntry::SetButtonState(int button, int state) {
 
 /**
  * @brief Tests whether a point is inside a button
+ * @details A button that this version does not have contains no point.
  *
  * @param button Button index
  * @param rPos Point to test
@@ -320,9 +331,10 @@ bool RPSportsLytRimoconEntry::IsInsideButton(int button,
 }
 
 /**
- * @brief Gets the pane of a button
+ * @brief Gets the pane with the touch area of a button
  *
  * @param button Button index
+ * @return Pane, or NULL when this version does not have the button
  */
 nw4r::lyt::Pane* RPSportsLytRimoconEntry::GetButtonPane(int button) {
     nw4r::lyt::Pane* pPane = NULL;
@@ -349,7 +361,7 @@ nw4r::lyt::Pane* RPSportsLytRimoconEntry::GetButtonPane(int button) {
 }
 
 /**
- * @brief Tests whether every button's press animation has finished
+ * @brief Tests whether no press animation is playing
  */
 bool RPSportsLytRimoconEntry::IsFinishedPush() const {
     for (int i = EAnm_PushButton; i < EAnm_PushButton + BUTTON_MAX; i++) {
@@ -362,7 +374,9 @@ bool RPSportsLytRimoconEntry::IsFinishedPush() const {
 }
 
 /**
- * @brief Changes the registration button to its disabled look
+ * @brief Darkens the registration button
+ * @details The manager calls it in each frame while no more remotes can be
+ * added. The first call starts the animation, the later ones continue it.
  */
 void RPSportsLytRimoconEntry::DisableEntryButton() {
     mButtonStates[EButton_Entry] = EButtonState_Off;
@@ -384,6 +398,8 @@ void RPSportsLytRimoconEntry::DisableEntryButton() {
 
 /**
  * @brief Slides the registration panel in or out
+ * @details The panel comes from the right and takes the place of the player
+ * buttons, which leave to the left.
  *
  * @param in Whether to slide the panel in
  */
@@ -417,7 +433,7 @@ bool RPSportsLytRimoconEntry::IsPlayingEntryPanel() const {
 }
 
 /**
- * @brief Puts the registration panel back to its first frame
+ * @brief Binds the animations of the registration panel and closes it
  */
 void RPSportsLytRimoconEntry::ResetEntryPanel() {
     nw4r::lyt::Pane* pPane = mpLayout->findPane("N_playerBg_00");
@@ -439,9 +455,13 @@ void RPSportsLytRimoconEntry::ResetEntryPanel() {
 }
 
 /**
- * @brief Shows whether a player is registered on the player buttons
+ * @brief Shows whether a remote is connected on the small remotes above the
+ * registration button
+ *
+ * @param player Player index
+ * @param entry 1 when the remote is connected, 0 when it is missing
  */
-void RPSportsLytRimoconEntry::UpdatePlayerRimocon(int player, int entry) {
+void RPSportsLytRimoconEntry::UpdateMiniRimocon(int player, int entry) {
     nw4r::lyt::Pane* pPane = NULL;
 
     if (mIsFourPlayer) {
@@ -468,9 +488,13 @@ void RPSportsLytRimoconEntry::UpdatePlayerRimocon(int player, int entry) {
 }
 
 /**
- * @brief Shows whether a player is registered on the registration panel
+ * @brief Shows whether a remote is connected on the registration panel
+ *
+ * @param player Player index
+ * @param entry 1 when the remote is connected, 0 when it is missing
  */
 void RPSportsLytRimoconEntry::UpdateEntryRimocon(int player, int entry) {
+    // Get the lamp that is lit on the remote
     int channel = EGG_GET_INSTANCE(EGG::CoreControllerMgr)
                       ->getNthController(player)
                       ->getChannelID();
@@ -481,6 +505,7 @@ void RPSportsLytRimoconEntry::UpdateEntryRimocon(int player, int entry) {
     nw4r::lyt::Pane* pPane = NULL;
     nw4r::lyt::Pane* pLamps[LAMP_MAX] = {NULL, NULL, NULL, NULL};
 
+    // Find the remote and its lamps
     if (mIsFourPlayer) {
         const char* names[PLAYER_MAX] = {"P_rimocon_00", "P_rimocon_01",
                                          "P_rimocon_02", "P_rimocon_03"};
@@ -516,6 +541,7 @@ void RPSportsLytRimoconEntry::UpdateEntryRimocon(int player, int entry) {
     }
 
     if (pPane != NULL) {
+        // Light up the remote, or blink its buttons 1 and 2
         int anms[2];
         anms[0] = EAnm_LoopRimoOff + player;
         anms[1] = EAnm_OffOnRimo + player;
@@ -526,6 +552,7 @@ void RPSportsLytRimoconEntry::UpdateEntryRimocon(int player, int entry) {
         mpAnms[anms[entry]]->play();
     }
 
+    // Turn on the lamp of a connected remote. A missing one has no lamp on.
     if (pLamps[0] != NULL) {
         const int lampAnm = EAnm_OffOnLamp + player * LAMP_MAX;
 

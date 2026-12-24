@@ -23,9 +23,13 @@ class Pane;
 // other names are guesses.
 
 /**
- * @brief Wii Remote registration screen (rimoconEntry_00.brlyt)
- * @details RPSportsRimoconEntryMgr owns it. It has a four player and a two
- * player version, which use different panes.
+ * @brief Screen for the number of players and the remotes
+ * (rimoconEntry_00.brlyt)
+ * @details RPSportsRimoconEntryMgr owns it and handles the input. The left side
+ * has a button for each number of players. The right side shows the connected
+ * remotes and the button "More". That button opens the registration panel,
+ * where players can add remotes. There is a version for four players and one
+ * for two, which use different panes.
  */
 class RPSportsLytRimoconEntry : public RPUtlLytFrameBase {
 public:
@@ -33,44 +37,67 @@ public:
     static const int BUTTON_MAX = 6;
     static const int LAMP_MAX = 4;
 
+    /**
+     * @brief Button
+     * @details The two player version has no buttons for three and four players.
+     */
     enum EButton {
         EButton_Player1,  //!< One player
         EButton_Player2,  //!< Two players
         EButton_Player3,  //!< Three players
         EButton_Player4,  //!< Four players
-        EButton_Entry,    //!< Opens the registration panel
-        EButton_EntryEnd, //!< Closes the registration panel
+        EButton_Entry,    //!< "More": opens the registration panel
+        EButton_EntryEnd, //!< "OK": closes the registration panel
     };
 
+    /**
+     * @brief State of a button
+     */
     enum EButtonState {
         EButtonState_Off,  //!< Not selected
         EButtonState_On,   //!< Selected
         EButtonState_Push, //!< Pressed
-        EButtonState_None, //!< No animation yet
+        EButtonState_None, //!< No state yet, so that any new state counts
     };
 
+    /**
+     * @brief Animation
+     * @details Some have a copy for each button, player or lamp. The value is
+     * the first copy then.
+     */
     enum EAnm {
-        EAnm_InScene,
-        EAnm_OutScene,
+        EAnm_InScene,  //!< Fades in the screen
+        EAnm_OutScene, //!< Fades out the screen
+
+        //! By button: highlight, runs backwards to remove it
         EAnm_ActiveButton,
+        //! By button: press
         EAnm_PushButton = EAnm_ActiveButton + BUTTON_MAX,
+
+        //! By player: darkens the small remote
         EAnm_OffRimocon = EAnm_PushButton + BUTTON_MAX,
+        //! By player: look of the small remote when it is connected
         EAnm_OnRimocon = EAnm_OffRimocon + PLAYER_MAX,
+
+        //! Slides the registration panel in and the player buttons out
         EAnm_InOutScene2 = EAnm_OnRimocon + PLAYER_MAX,
+        //! Fades in the contents of the registration panel
         EAnm_InOutRimoOn,
+
+        //! By player: blinks the 1 and 2 buttons of a missing remote
         EAnm_LoopRimoOff,
+        //! By player: lights up the remote on the panel
         EAnm_OffOnRimo = EAnm_LoopRimoOff + PLAYER_MAX,
+
+        //! Darkens the registration button
         EAnm_OnOffButton = EAnm_OffOnRimo + PLAYER_MAX,
+
+        //! By player and lamp: blinks a lamp, then leaves it on
         EAnm_OffOnLamp,
         EAnm_Max = EAnm_OffOnLamp + PLAYER_MAX * LAMP_MAX,
     };
 
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param isFourPlayer Whether to use the four player version
-     */
     RPSportsLytRimoconEntry(bool isFourPlayer);
 
     virtual void Load(EGG::Archive* pArchive); // at 0x8
@@ -78,104 +105,35 @@ public:
     virtual void Calc();                       // at 0x10
     virtual void Draw();                       // at 0x14
 
-    /**
-     * @brief Sets the screen's text
-     *
-     * @param pMessage Common messages
-     */
     void SetMessage(RPSysMessage* pMessage);
-
-    /**
-     * @brief Sets the registration state of a player on the next update
-     *
-     * @param player Player index
-     * @param entry Whether the player's Wii Remote is registered
-     */
     void SetEntry(int player, int entry);
-
-    /**
-     * @brief Starts the closing animation
-     */
     void StartOut();
-
-    /**
-     * @brief Tests whether the opening or the closing animation is playing
-     */
     bool IsPlayingScene() const;
 
-    /**
-     * @brief Changes the state of a button
-     *
-     * @param button Button index
-     * @param state New state
-     */
     void SetButtonState(int button, int state);
-
-    /**
-     * @brief Tests whether a point is inside a button
-     *
-     * @param button Button index
-     * @param rPos Point to test
-     */
     bool IsInsideButton(int button, const EGG::Vector2f& rPos);
-
-    /**
-     * @brief Gets the pane of a button
-     *
-     * @param button Button index
-     */
     nw4r::lyt::Pane* GetButtonPane(int button);
-
-    /**
-     * @brief Tests whether every button's press animation has finished
-     */
     bool IsFinishedPush() const;
-
-    /**
-     * @brief Changes the registration button to its disabled look
-     */
     void DisableEntryButton();
 
-    /**
-     * @brief Slides the registration panel in or out
-     *
-     * @param in Whether to slide the panel in
-     */
     void StartEntryPanel(bool in);
-
-    /**
-     * @brief Tests whether the registration panel is sliding
-     */
     bool IsPlayingEntryPanel() const;
 
 private:
-    /**
-     * @brief Updates the players whose registration state changed
-     */
     void UpdateEntries();
-
-    /**
-     * @brief Puts the registration panel back to its first frame
-     */
     void ResetEntryPanel() DECOMP_DONT_INLINE;
-
-    /**
-     * @brief Shows whether a player is registered on the player buttons
-     */
-    void UpdatePlayerRimocon(int player, int entry);
-
-    /**
-     * @brief Shows whether a player is registered on the registration panel
-     */
+    void UpdateMiniRimocon(int player, int entry);
     void UpdateEntryRimocon(int player, int entry);
 
 private:
-    bool mIsFourPlayer;              // at 0x8
-    int mButtonStates[BUTTON_MAX];   // at 0xC
-    int mEntries[PLAYER_MAX];        // at 0x24
-    int mNextEntries[PLAYER_MAX];    // at 0x34
-    RPSysLayout* mpLayout;           // at 0x44
-    RPSysLytAnmObj* mpAnms[EAnm_Max]; // at 0x48
+    bool mIsFourPlayer;            // at 0x8
+    int mButtonStates[BUTTON_MAX]; // at 0xC, see EButtonState
+    //! Shown state of each remote: 1 connected, 0 missing, -1 not shown yet
+    int mEntries[PLAYER_MAX]; // at 0x24
+    //! State that UpdateEntries shows next
+    int mNextEntries[PLAYER_MAX];     // at 0x34
+    RPSysLayout* mpLayout;            // at 0x44
+    RPSysLytAnmObj* mpAnms[EAnm_Max]; // at 0x48, see EAnm
 };
 
 //! @}
