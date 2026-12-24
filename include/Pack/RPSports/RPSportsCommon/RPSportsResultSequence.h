@@ -5,45 +5,29 @@
 //! @addtogroup rp_sports
 //! @{
 
-// NOTE: Only the class name is official (from the unit name). The rest are
-// guesses based on behavior.
+// NOTE: Only the class name is official (from the unit name). The other names
+// are guesses.
 
 /**
  * @brief Runs the steps that follow the end of a game
- * (RPSportsResultSequence.cpp)
+ * @details RPSportsBaseScene owns it. The scene of the sport starts the result
+ * with StartNormal or StartTraining. The fitness test has no sequence here for
+ * its result.
  *
- * @details The current sequence is a member function that runs every frame.
- * Each step in it has an ID (the original IDs look like source line numbers).
- * A step is entered in the step list when it is first reached, which lets the
- * function pass over finished steps and stop at a waiting one.
+ * The current sequence is a member function that runs every frame. Each step in
+ * it has an ID (the original IDs look like source line numbers). A step is
+ * entered in the step list when it is first reached. So the function passes
+ * over the finished steps and stops at a waiting one.
  */
 class RPSportsResultSequence {
 public:
-    /**
-     * @brief Constructor
-     */
     RPSportsResultSequence();
 
-    /**
-     * @brief Resets the sequence for the scene's game mode
-     */
     void Reset();
-    /**
-     * @brief Updates the current sequence
-     */
     void Calc();
-    /**
-     * @brief Draws the sequence (does nothing)
-     */
     void Draw();
 
-    /**
-     * @brief Starts the result sequence of a normal game
-     */
     void StartNormal();
-    /**
-     * @brief Starts the result sequence of a training game
-     */
     void StartTraining();
 
 private:
@@ -68,7 +52,7 @@ private:
      */
     struct Step {
         s32 id;        // at 0x0
-        s32 isWaiting; // at 0x4
+        s32 isWaiting; // at 0x4, not set for a one-time step
     };
 
 private:
@@ -78,7 +62,7 @@ private:
     void SequenceRanking();
 
     /**
-     * @brief Changes the current sequence
+     * @brief Changes the sequence. The new one starts in the next Calc
      */
     void SetSequence(SequenceFunc pFunc, EType type) {
         mType = type;
@@ -88,6 +72,7 @@ private:
 
     /**
      * @brief Tests whether a one-time step has to run now
+     * @details This is true only once for each ID in a sequence.
      */
     bool IsFirst(s32 id) {
         for (Step* it = mpStepTop; --it >= mSteps;) {
@@ -104,6 +89,7 @@ private:
 
     /**
      * @brief Tests whether a waiting step has not ended yet
+     * @details The first call for an ID starts the step. SetWait ends it.
      */
     bool IsWait(s32 id) {
         for (Step* it = mpStepTop; --it >= mSteps;) {
