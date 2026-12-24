@@ -33,8 +33,19 @@ RPGolPlayerManager* RPGolPlayerManager::spInstance;
 //! Color of the line of the shot
 static const GXColor sLineColor = {0x20, 0x40, 0xFF, 0x6E};
 
-//! Scales of the balls on the line of the shot
+//! Scales of the balls on the line of the shot. The last one is not used.
 static const f32 sBallScales[] = {1.6f, 1.9f, 2.2f, 2.2f};
+
+//! Scale of the square at the end of the line
+static const f32 SQUARE_SCALE = 3.5f;
+
+//! Frame of the address up to which each frame resets the swing
+static const int ADDRESS_RESET_TIME = 8;
+//! Frames of address after which a swing hits the ball
+static const int ADDRESS_MIN_TIME = 20;
+
+//! Larger than any score of a hole
+static const int SCORE_NONE = 999;
 
 static inline BOOL IsStrokeMode() {
     int mode = RPGolConfig::GetInstance()->GetMode();
@@ -51,7 +62,7 @@ static inline BOOL IsGreenAttr(u16 attr) {
 }
 
 /**
- * @brief Changes the club with the buttons
+ * @brief Changes the club with up and down, unless the player turns
  */
 static inline void SelectClub(const EGG::CoreController* pController) {
     if (!pController->down(EGG::cCORE_BUTTON_LEFT |
@@ -75,7 +86,7 @@ void RPGolPlayerManager::DestroyInstance() {
 }
 
 RPGolPlayerManager::RPGolPlayerManager() {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < PLAYER_MAX; i++) {
         mPlayers[i].Create(i);
     }
 
@@ -88,8 +99,12 @@ RPGolPlayerManager::RPGolPlayerManager() {
 
 RPGolPlayerManager::~RPGolPlayerManager() {}
 
+/**
+ * @brief Loads the models of the players, of the line of the shot and of the
+ * gauge
+ */
 void RPGolPlayerManager::LoadResource() {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < PLAYER_MAX; i++) {
         mPlayers[i].LoadResource();
     }
 
@@ -114,6 +129,9 @@ void RPGolPlayerManager::LoadResource() {
     RPGolSwing::LoadResource();
 }
 
+/**
+ * @brief Selects the player who starts and moves all players to the tee
+ */
 void RPGolPlayerManager::Reset() {
     mpCurrentPlayer = mPlayers;
 
@@ -124,17 +142,24 @@ void RPGolPlayerManager::Reset() {
         mpCurrentPlayer = &mPlayers[mOrder[0]];
     }
 
-    unk33C = false;
-    unk33D = false;
+    mIsReady = false;
+    mIsShotEnabled = false;
     mPracticeNum = 0;
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < PLAYER_MAX; i++) {
         mPlayers[i].Reset(i);
     }
 
-    unk4F0 = false;
+    mIsExplain = false;
 }
 
+/**
+ * @brief Moves the current player to the start of his shot
+ *
+ * In the games with a score per hole, this selects the player first.
+ *
+ * @param retry Whether the last shot does not count. No caller sets it.
+ */
 void RPGolPlayerManager::SetupShot(BOOL retry) {
     if (IsStrokeMode() && !retry) {
         SelectPlayer();
@@ -142,18 +167,22 @@ void RPGolPlayerManager::SetupShot(BOOL retry) {
 
     mpCurrentPlayer->SetupShot(retry);
 
-    unk33C = true;
+    mIsReady = true;
     mAddressTimer = 0;
-    unk4F4 = 0;
+    mWaitTimer = 0;
     if (!retry) {
-        unk344 = false;
+        mIsGaugeVisible = false;
     }
 }
 
+/**
+ * @brief Updates the current player and lays the line of the shot on the ground
+ */
 void RPGolPlayerManager::Calc() {
     mpCurrentPlayer->Calc();
 
-    if (unk33C && IsLineVisible()) {
+    if (mIsReady && IsLineVisible()) {
+        // The line is as long as the distance of the club, which is 32 steps
         RPGolVec2 step;
         step = GetCurrentPlayer()->GetShotDir();
         f32 dist = RPGolGlobal::STEP_TIME * RPGolClubManager::GetClubDistance();
@@ -164,7 +193,7 @@ void RPGolPlayerManager::Calc() {
         mLine[0] = mpCurrentPlayer->GetBallPos();
 
         RPGolKColManager* pCol = RPGolKColManager::GetInstance();
-        for (int i = 1; i < 33; i++) {
+        for (int i = 1; i < LINE_NUM; i++) {
             mLine[i].x = step.x + mLine[i - 1].x;
             mLine[i].z = step.y + mLine[i - 1].z;
 
@@ -180,6 +209,13 @@ void RPGolPlayerManager::Calc() {
     }
 }
 
+/**
+ * @brief Updates the models (also while the game is stopped)
+ *
+ * Three balls mark the quarters of the line of the shot, and a square its end.
+ * When the animation of the square starts again, it restarts the effects of the
+ * gauge and of the target on the map, so that all blink together.
+ */
 void RPGolPlayerManager::CalcModel() {
     mpCurrentPlayer->CalcModel();
     mpSquareModel->UpdateFrame();
@@ -192,16 +228,17 @@ void RPGolPlayerManager::CalcModel() {
         f32 scale = sBallScales[i];
         mpLineModels[i].SetScale(RPGolVec3(scale, scale, scale));
 
-        RPGolVec3 pos = mLine[(i + 1) * 8];
+        RPGolVec3 pos = mLine[(i + 1) * LINE_STEP];
         pos.y += (sBallScales[i] - 1.0f) * RPGolBall::GetRadius();
         mpLineModels[i].GetPos() = pos;
         mpLineModels[i].UpdateMtx();
         mpLineModels[i].Calc();
     }
 
-    mpSquareModel->SetScale(RPGolVec3(3.5f, 3.5f, 3.5f));
+    mpSquareModel->SetScale(
+        RPGolVec3(SQUARE_SCALE, SQUARE_SCALE, SQUARE_SCALE));
 
-    RPGolVec3 pos = mLine[32];
+    RPGolVec3 pos = mLine[LINE_NUM - 1];
     pos.y += 6.0f * RPGolBall::GetRadius();
     mpSquareModel->GetPos() = pos;
     mpSquareModel->UpdateMtx();
@@ -214,15 +251,26 @@ void RPGolPlayerManager::CalcModel() {
     }
 }
 
+/**
+ * @brief Reads the buttons and the swing of the current player
+ *
+ * Before the shot, left and right turn the player, and up and down change the
+ * club. Button 1 toggles the grid. On the green, button 2 toggles the view of
+ * the shot. The player addresses the ball while A is held. While shots are
+ * disabled, only the turn and the club work, and only during the explanation.
+ *
+ * A swing hits the ball after more than ADDRESS_MIN_TIME frames of address.
+ * Otherwise it is a practice swing.
+ */
 void RPGolPlayerManager::PreCalc() {
     EGG::CoreController* pController = mpCurrentPlayer->GetController();
     RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
 
-    if (unk33C) {
+    if (mIsReady) {
         BOOL left = pController->down(EGG::cCORE_BUTTON_LEFT);
         BOOL right = pController->down(EGG::cCORE_BUTTON_RIGHT);
 
-        if (unk33D) {
+        if (mIsShotEnabled) {
             if (mpCurrentPlayer->IsSwingReady()) {
                 if (!mpCurrentPlayer->IsAddress()) {
                     mpCurrentPlayer->Turn(left, right);
@@ -242,11 +290,12 @@ void RPGolPlayerManager::PreCalc() {
                 RPGolClubManager::GetInstance()->CalcSearch();
             }
 
-            if (unk4F4 > 0) {
-                unk4F4--;
+            // Hold A to address the ball
+            if (mWaitTimer > 0) {
+                mWaitTimer--;
             }
 
-            if (unk4F4 == 0 && pController->down(EGG::cCORE_BUTTON_A) &&
+            if (mWaitTimer == 0 && pController->down(EGG::cCORE_BUTTON_A) &&
                 mpCurrentPlayer->CalcAddress(TRUE)) {
                 RPGolMain::GetInstance()->DisablePause();
                 RPGolFieldManager::GetInstance()->HideGrid();
@@ -257,7 +306,7 @@ void RPGolPlayerManager::PreCalc() {
                 mpCurrentPlayer->CalcAddress(FALSE);
                 mAddressTimer = 0;
             }
-        } else if (unk4F0) {
+        } else if (mIsExplain) {
             if (mpCurrentPlayer->IsSwingReady()) {
                 mpCurrentPlayer->Turn(left, right);
                 SelectClub(pController);
@@ -265,27 +314,30 @@ void RPGolPlayerManager::PreCalc() {
         }
     }
 
-    if (unk33C && !unk33D) {
+    // Step back from the ball while shots are disabled
+    if (mIsReady && !mIsShotEnabled) {
         mpCurrentPlayer->CalcAddress(FALSE);
         mAddressTimer = 0;
     }
 
-    if (mAddressTimer > 0 && mAddressTimer < 8) {
+    // The move into the address must not count as a swing
+    if (mAddressTimer > 0 && mAddressTimer < ADDRESS_RESET_TIME) {
         mpCurrentPlayer->FinishSwing();
     }
 
-    if (mpCurrentPlayer->CalcSwing() && unk33D) {
-        if (mAddressTimer > 20) {
+    if (mpCurrentPlayer->CalcSwing() && mIsShotEnabled) {
+        if (mAddressTimer > ADDRESS_MIN_TIME) {
             RPGolPlayer* pPlayer = mpCurrentPlayer;
             pBall->ShootSwing(pPlayer->GetShotPower(), pPlayer->mpSwing);
 
-            unk33C = false;
-            unk33D = false;
+            mIsReady = false;
+            mIsShotEnabled = false;
             RPGolClubManager::GetInstance()->StartShotEffect(
                 mpCurrentPlayer->mpSwing->mPower, mpCurrentPlayer->mGroundAttr,
                 FALSE, FALSE);
             mpCurrentPlayer->ResetSwing();
         } else {
+            // Practice swing. The putter makes the sound of the ground.
             if (mpCurrentPlayer->IsPutt() &&
                 RPGolClubManager::GetInstance()->GetClubType() ==
                     RPGolClubManager::EClub_PT) {
@@ -300,21 +352,30 @@ void RPGolPlayerManager::PreCalc() {
     mpCurrentPlayer->CalcSwingPose();
 }
 
+/**
+ * @brief Draws the line of the shot, in the opaque pass of the main view
+ */
 void RPGolPlayerManager::DrawOpa() {
-    if (unk33C && IsLineVisible()) {
+    if (mIsReady && IsLineVisible()) {
         EGG::DrawGX::BeginDrawLine(EGG::DrawGX::COLORCHAN_COLOR,
                                    EGG::DrawGX::ZMODE_XLU);
-        EGG::DrawGX::DrawLineStrip(mLine, 33, sLineColor, 18);
+        EGG::DrawGX::DrawLineStrip(mLine, LINE_NUM, sLineColor, 18);
     }
 }
 
+/**
+ * @brief Updates the pose and the swing after a change of the club
+ */
 void RPGolPlayerManager::OnChangeClub() {
-    if (unk33D) {
+    if (mIsShotEnabled) {
         mpCurrentPlayer->EndStance(false);
     }
     mpCurrentPlayer->OnChangeClub();
 }
 
+/**
+ * @brief Tests whether the gauge of the shot is hidden
+ */
 BOOL RPGolPlayerManager::IsGaugeHidden() {
     if (RPGolCameraManager::GetInstance()->IsDemo()) {
         return TRUE;
@@ -328,9 +389,12 @@ BOOL RPGolPlayerManager::IsGaugeHidden() {
     if (RPGolDrawManager::GetInstance()->IsHideMap()) {
         return TRUE;
     }
-    return !spInstance->unk344;
+    return !spInstance->mIsGaugeVisible;
 }
 
+/**
+ * @brief Gives the state of the shot to the layout
+ */
 void RPGolPlayerManager::UpdateLayout() {
     RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
 
@@ -346,6 +410,9 @@ void RPGolPlayerManager::UpdateLayout() {
     }
 }
 
+/**
+ * @brief Tests whether every player has finished the hole
+ */
 BOOL RPGolPlayerManager::IsAllHoleOut() const {
     BOOL result = TRUE;
     for (int i = 0; i < mPlayerNum; i++) {
@@ -356,6 +423,13 @@ BOOL RPGolPlayerManager::IsAllHoleOut() const {
     return result;
 }
 
+/**
+ * @brief Selects the player who plays next
+ *
+ * First everyone plays from the tee, in the tee order. Then it is the player
+ * farthest from the pin, but anyone on the green waits for the players off it.
+ * If all have finished the hole, mpCurrentPlayer points behind the last one.
+ */
 void RPGolPlayerManager::SelectPlayer() {
     f32 max = NW4R_MATH_FLT_MIN;
     BOOL allGreen = TRUE;
@@ -377,7 +451,7 @@ void RPGolPlayerManager::SelectPlayer() {
         f32 dist = nw4r::math::FSqrt(
             nw4r::math::VEC3DistSq(&pPlayer->mNextPos, &rPin));
 
-        // A player on the green waits until everyone is there
+        // The first player off the green replaces any player on it
         BOOL isGreen = IsGreenAttr(pPlayer->mNextAttr);
         bool isWait = !allGreen && isGreen;
         bool isFirst = allGreen && !isGreen;
@@ -391,6 +465,15 @@ void RPGolPlayerManager::SelectPlayer() {
     }
 }
 
+/**
+ * @brief Finds the order of the players at the tee
+ *
+ * The best score of the last hole starts. Players with the same score keep
+ * their order. This works through all holes before, since the first hole has
+ * the order of the players.
+ *
+ * @param hole Hole in the order of play, from 0
+ */
 void RPGolPlayerManager::SetupOrder(int hole) {
     if (hole == 0) {
         for (int i = 0; i < mPlayerNum; i++) {
@@ -409,7 +492,7 @@ void RPGolPlayerManager::SetupOrder(int hole) {
 
     int order[4];
     for (int i = 0; i < mPlayerNum; i++) {
-        int min = 999;
+        int min = SCORE_NONE;
         int best = mPlayerNum;
         for (int j = 0; j < mPlayerNum; j++) {
             int idx = mOrder[j];
@@ -419,7 +502,7 @@ void RPGolPlayerManager::SetupOrder(int hole) {
             }
         }
         order[i] = best;
-        scores[best] = 999;
+        scores[best] = SCORE_NONE;
     }
 
     for (int i = 0; i < mPlayerNum; i++) {
@@ -427,41 +510,56 @@ void RPGolPlayerManager::SetupOrder(int hole) {
     }
 }
 
+//! Ends the hole for the current player
 void RPGolPlayerManager::SetHoleOut() {
     spInstance->mpCurrentPlayer->SetHoleOut();
 }
 
+/**
+ * @brief Decides whether to explain the controls
+ *
+ * This is for the first stroke of the first player on the first hole, when the
+ * skill level of all players is low and the displays are not hidden.
+ */
 void RPGolPlayerManager::SetupExplain() {
     if (!RPGolConfig::IsFirstHole()) {
-        unk4F0 = false;
+        mIsExplain = false;
         return;
     }
 
     if (mpCurrentPlayer != &mPlayers[0] || mpCurrentPlayer->mScore != 1) {
-        unk4F0 = false;
+        mIsExplain = false;
         return;
     }
 
     for (int i = 0; i < mPlayerNum; i++) {
         if (!mPlayers[i].mIsLowSkill) {
-            unk4F0 = false;
+            mIsExplain = false;
             return;
         }
     }
 
     if (RPGolConfig::IsHideInfo()) {
-        unk4F0 = false;
+        mIsExplain = false;
         return;
     }
 
-    unk4F0 = true;
+    mIsExplain = true;
 }
 
+/**
+ * @brief Ends the explanation of the controls and fades out its music
+ */
 void RPGolPlayerManager::EndExplain() {
-    unk4F0 = false;
+    mIsExplain = false;
     RPSndAudioMgr::GetInstance()->stopWaveSound(60);
 }
 
+/**
+ * @brief Keeps the A button from starting the address for half a second
+ *
+ * The time only passes while shots are enabled.
+ */
 void RPGolPlayerManager::StartWait() {
-    unk4F4 = 30;
+    mWaitTimer = 30;
 }
