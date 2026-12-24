@@ -9,8 +9,7 @@
 
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
-// MWCC emits this file's functions in reverse source order, so the
-// definitions run from the highest address down.
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
 RPSportsLytTitle::~RPSportsLytTitle() {}
 
@@ -19,6 +18,9 @@ RPSportsLytTitle::RPSportsLytTitle() {
     mpPush = new RPSportsLytTitlePush;
 }
 
+/**
+ * @brief Loads both layouts from SpTitle.arc
+ */
 void RPSportsLytTitle::LoadResource() {
     RPSysLytResAccessor* pAccessor = RPSysLytResAccessor::create(NULL);
     pAccessor->mountArchive(RPUtlGameResourceMgr::instance()->GetFile(
@@ -51,6 +53,11 @@ void RPSportsLytTitle::StartPush() {
     mpPush->Start();
 }
 
+/**
+ * @brief Loads the layout and chooses the logo for the region of the console
+ *
+ * @param pAccessor Layout resource accessor
+ */
 void RPSportsLytTitleLogo::LoadResource(RPSysLytResAccessor* pAccessor) {
     int i;
 
@@ -81,6 +88,11 @@ void RPSportsLytTitleLogo::LoadResource(RPSysLytResAccessor* pAccessor) {
     }
 }
 
+/**
+ * @brief Loads the layout and sets the text of the prompt
+ *
+ * @param pAccessor Layout resource accessor
+ */
 void RPSportsLytTitlePush::LoadResource(RPSysLytResAccessor* pAccessor) {
     int i;
 
@@ -110,15 +122,20 @@ void RPSportsLytTitlePush::LoadResource(RPSysLytResAccessor* pAccessor) {
         mpTextBox[i] = mpLayout->findTextBox(textBoxNames[i]);
     } while (--i >= 0);
 
+    // "Please press (A) and (B)."
     mpTextBox[ETextBox_PushAB]->setMessage(
         RPSportsPackTitleScene::instance()->GetSportsMessage(), 0x74EA, 0, 0);
 }
 
+/**
+ * @brief Shows the buttons that are held and waits until both are
+ */
 void RPSportsLytTitlePush::Calc() {
     switch (mState) {
     case EState_Hide: {
+        // The prompt is transparent on the first frame of the animation
         mpLayout->unbindAllAnmObj();
-        RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_In], mpPane[EPane_Text]);
+        RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_In], mpPane[EPane_Root]);
         mpAnm[EAnm_In]->setFrame(0.0f);
         mpAnm[EAnm_In]->setRate(0.0f);
         break;
@@ -128,21 +145,22 @@ void RPSportsLytTitlePush::Calc() {
         if (mpAnm[EAnm_In]->isFinished()) {
             mState = EState_Wait;
 
+            // Let the text and the two buttons move up and down
             mpLayout->unbindAllAnmObj();
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_RootUp],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_TextIdle],
                                           mpPane[EPane_PushAB]);
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_AUp],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_AIdle],
                                           mpPane[EPane_AButton]);
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_AUp],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_AIdle],
                                           mpPane[EPane_LineA]);
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_BUp],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_BIdle],
                                           mpPane[EPane_BButton]);
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_BUp],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_BIdle],
                                           mpPane[EPane_LineB]);
 
-            mpAnm[EAnm_RootUp]->play();
-            mpAnm[EAnm_AUp]->play();
-            mpAnm[EAnm_BUp]->play();
+            mpAnm[EAnm_TextIdle]->play();
+            mpAnm[EAnm_AIdle]->play();
+            mpAnm[EAnm_BIdle]->play();
 
             mPrevHoldA = mHoldA;
             mPrevHoldB = mHoldB;
@@ -155,10 +173,12 @@ void RPSportsLytTitlePush::Calc() {
         BOOL releaseA = !mHoldA && mPrevHoldA;
         BOOL trigB = mHoldB && !mPrevHoldB;
         BOOL releaseB = !mHoldB && mPrevHoldB;
+
+        // A button: change its animation, and the one of the text on a press
         if (trigA) {
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_AUp],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_AIdle],
                                             mpPane[EPane_AButton]);
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_AUp],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_AIdle],
                                             mpPane[EPane_LineA]);
             RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_APush],
                                             mpPane[EPane_AButton]);
@@ -170,34 +190,35 @@ void RPSportsLytTitlePush::Calc() {
                                           mpPane[EPane_LineA]);
             mpAnm[EAnm_APush]->play();
 
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_RootPush],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_TextPush],
                                             mpPane[EPane_PushAB]);
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_RootUp],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_TextIdle],
                                             mpPane[EPane_PushAB]);
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_RootPush],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_TextPush],
                                           mpPane[EPane_PushAB]);
-            mpAnm[EAnm_RootPush]->play();
-            mpAnm[EAnm_RootPush]->setRate(1.0f);
+            mpAnm[EAnm_TextPush]->play();
+            mpAnm[EAnm_TextPush]->setRate(1.0f);
         } else if (releaseA) {
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_AUp],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_AIdle],
                                             mpPane[EPane_AButton]);
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_AUp],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_AIdle],
                                             mpPane[EPane_LineA]);
             RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_APush],
                                             mpPane[EPane_AButton]);
             RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_APush],
                                             mpPane[EPane_LineA]);
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_AUp],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_AIdle],
                                           mpPane[EPane_AButton]);
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_AUp],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_AIdle],
                                           mpPane[EPane_LineA]);
-            mpAnm[EAnm_AUp]->play();
+            mpAnm[EAnm_AIdle]->play();
         }
 
+        // B button: the same
         if (trigB) {
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_BUp],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_BIdle],
                                             mpPane[EPane_BButton]);
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_BUp],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_BIdle],
                                             mpPane[EPane_LineB]);
             RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_BPush],
                                             mpPane[EPane_BButton]);
@@ -209,43 +230,46 @@ void RPSportsLytTitlePush::Calc() {
                                           mpPane[EPane_LineB]);
             mpAnm[EAnm_BPush]->play();
 
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_RootPush],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_TextPush],
                                             mpPane[EPane_PushAB]);
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_RootUp],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_TextIdle],
                                             mpPane[EPane_PushAB]);
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_RootPush],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_TextPush],
                                           mpPane[EPane_PushAB]);
-            mpAnm[EAnm_RootPush]->play();
-            mpAnm[EAnm_RootPush]->setRate(1.0f);
+            mpAnm[EAnm_TextPush]->play();
+            mpAnm[EAnm_TextPush]->setRate(1.0f);
         } else if (releaseB) {
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_BUp],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_BIdle],
                                             mpPane[EPane_BButton]);
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_BUp],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_BIdle],
                                             mpPane[EPane_LineB]);
             RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_BPush],
                                             mpPane[EPane_BButton]);
             RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_BPush],
                                             mpPane[EPane_LineB]);
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_BUp],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_BIdle],
                                           mpPane[EPane_BButton]);
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_BUp],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_BIdle],
                                           mpPane[EPane_LineB]);
-            mpAnm[EAnm_BUp]->play();
+            mpAnm[EAnm_BIdle]->play();
         }
 
-        if (mpAnm[EAnm_RootPush]->isFinished()) {
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_RootPush],
+        // Let the text move up and down again. Frame 0 with rate 0 ends the
+        // finished state of the push animation
+        if (mpAnm[EAnm_TextPush]->isFinished()) {
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_TextPush],
                                             mpPane[EPane_PushAB]);
-            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_RootUp],
+            RPSysLayout::unbindAnmObjToPane(mpAnm[EAnm_TextIdle],
                                             mpPane[EPane_PushAB]);
-            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_RootUp],
+            RPSysLayout::bindAnmObjToPane(mpAnm[EAnm_TextIdle],
                                           mpPane[EPane_PushAB]);
-            mpAnm[EAnm_RootUp]->play();
+            mpAnm[EAnm_TextIdle]->play();
 
-            mpAnm[EAnm_RootPush]->setFrame(0.0f);
-            mpAnm[EAnm_RootPush]->setRate(0.0f);
+            mpAnm[EAnm_TextPush]->setFrame(0.0f);
+            mpAnm[EAnm_TextPush]->setRate(0.0f);
         }
 
+        // Finish when both buttons are held, or play the sound of a single one
         if ((mHoldA && trigB) || (trigA && mHoldB)) {
             mState = EState_End;
             RP_GET_INSTANCE(RPSndAudioMgr)
@@ -269,8 +293,8 @@ void RPSportsLytTitlePush::Calc() {
     mpLayout->calc();
 }
 
-// Not in the final game (stripped by the linker), but needed to place 0.0f
-// after the other constants in .sdata2. The name and body are guesses.
+// MATCH: Not in the final game (stripped by the linker), but needed to place
+// 0.0f after the other constants in .sdata2. The name and body are guesses.
 void RPSportsLytTitleStripped(RPSysLytAnmObj* pAnm) {
     pAnm->play();
     pAnm->setRate(1.0f);

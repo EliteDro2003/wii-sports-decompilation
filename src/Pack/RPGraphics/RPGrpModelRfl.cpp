@@ -15,7 +15,7 @@ const u8 RPGrpModelRfl::DEFAULT_OUTPUT_ALPHA = 128;
 f32 RPGrpModelRfl::sBaseScale = 1.0f;
 
 // clang-format off
-nw4r::math::MTX34 RPGrpModelRfl::lbl_804A4608(
+nw4r::math::MTX34 RPGrpModelRfl::sMtx(
     1.0f, 0.0f, 0.0f, 0.0f,
     0.0f, 1.0f, 0.0f, 0.0f,
     0.0f, 0.0f, 1.0f, 0.0f
@@ -25,12 +25,24 @@ nw4r::math::MTX34 RPGrpModelRfl::lbl_804A4608(
 RFLDrawCoreSetting RPGrpModelRfl::sDrawCoreSetting;
 
 #if defined(VERSION_RSPE01_01)
+/**
+ * @brief Creates the head of a Mii
+ *
+ * When the Mii cannot be loaded, the head shows the first of the default Miis.
+ *
+ * @param src Database that holds the Mii
+ * @param index Index of the Mii in the database
+ * @param pMiddleDB Middle database (for RFLDataSource_Middle)
+ * @param resolution Resolution of the texture with the expression
+ * @param exprFlags Expressions that the head can show (RFLExpFlag bits)
+ * @param viewNum Number of views (cameras) that the head is drawn in
+ */
 RPGrpModelRfl* RPGrpModelRfl::Construct(RFLDataSource src, u16 index,
                                         RFLMiddleDB* pMiddleDB,
                                         RFLResolution resolution, u32 exprFlags,
-                                        u8 viewNo, u32 /* arg6 */) {
+                                        u8 viewNum, u32 /* arg6 */) {
 
-    RPGrpModelRfl* p = new RPGrpModelRfl(resolution, exprFlags, viewNo);
+    RPGrpModelRfl* p = new RPGrpModelRfl(resolution, exprFlags, viewNum);
 
     p->Configure();
 
@@ -56,11 +68,12 @@ RPGrpModelRfl* RPGrpModelRfl::Construct(RFLDataSource src, u16 index,
 }
 #endif
 
-RPGrpModelRfl::RPGrpModelRfl(RFLResolution resolution, u32 exprFlags, u8 viewNo)
-    : RPGrpModel(viewNo),
-      mFlagsRfl(EFlag_5 | EFlag_6 | EFlag_7),
+RPGrpModelRfl::RPGrpModelRfl(RFLResolution resolution, u32 exprFlags,
+                             u8 viewNum)
+    : RPGrpModel(viewNum),
+      mFlagsRfl(EFlag_Lighting | EFlag_DrawOpa | EFlag_DrawXlu),
       mOutputAlpha(128),
-      mMaterialType(MaterialType_0),
+      mMaterialType(MaterialType_Normal),
       mpRflParent(NULL),
       mpCharModel(NULL),
       mExprFlags(exprFlags) {
@@ -69,6 +82,7 @@ RPGrpModelRfl::RPGrpModelRfl(RFLResolution resolution, u32 exprFlags, u8 viewNo)
     nw4r::g3d::ScnRfl* pScnRfl = nw4r::g3d::ScnRfl::Construct(
         spAllocator, &size, resolution, exprFlags, sizeof(RPGrpModelRfl*));
 
+    // The draw callbacks only get the ScnRfl. This leads them back to the head.
     *static_cast<RPGrpModelRfl**>(pScnRfl->GetUserData()) = this;
 
 #if defined(VERSION_RSPE01_01)
@@ -76,9 +90,13 @@ RPGrpModelRfl::RPGrpModelRfl(RFLResolution resolution, u32 exprFlags, u8 viewNo)
 #endif
 }
 
+/**
+ * @brief Sets the GX resources for the face library and the default colors
+ */
 void RPGrpModelRfl::Configure() {
     RPGrpModel::Configure();
 
+    // The face library gets TEV stage 0. DrawGX uses the stages after it.
     sDrawCoreSetting.txcGenNum = 3;
     sDrawCoreSetting.txcID = GX_TEXCOORD0;
     sDrawCoreSetting.texMapID = GX_TEXMAP0;
@@ -101,15 +119,22 @@ void RPGrpModelRfl::Configure() {
 
 void RPGrpModelRfl::CreateAnm() {}
 
+/**
+ * @brief Sets one of the two light maps
+ *
+ * @param pName Name of the light map ("lm_0" or "lm_1")
+ * @param rTexture New texture
+ * @return Number of textures that were replaced: 0 for any other name
+ */
 u16 RPGrpModelRfl::ReplaceTexture(const char* pName,
                                   const RPGrpTexture& rTexture,
                                   bool /* keepFilterWrap */) {
     if (std::strcmp(pName, "lm_0") == 0) {
         mLightTexObj0 = rTexture.GetTexObj();
-        mFlagsRfl |= 1;
+        mFlagsRfl |= EFlag_HasLightTex0;
     } else if (std::strcmp(pName, "lm_1") == 0) {
         mLightTexObj1 = rTexture.GetTexObj();
-        mFlagsRfl |= 2;
+        mFlagsRfl |= EFlag_HasLightTex1;
     } else {
         return 0;
     }
@@ -118,6 +143,9 @@ u16 RPGrpModelRfl::ReplaceTexture(const char* pName,
 }
 
 #if defined(VERSION_RSPE01_01)
+/**
+ * @brief Calculates the world matrix from the matrix of the owner and the scale
+ */
 void RPGrpModelRfl::InternalCalc() {
     if (!mReverseCulling) {
         nw4r::math::VEC3 scale(mBaseScale.x * sBaseScale,
@@ -130,6 +158,7 @@ void RPGrpModelRfl::InternalCalc() {
 
         mFlagsRfl &= ~EFlag_ReverseCulling;
     } else {
+        // Mirror the head along its X axis
         const nw4r::math::_VEC3& rMag = GEOMETRY_MAGNIFY[mReverseCulling - 1];
 
         nw4r::math::VEC3 scale(mBaseScale.x * rMag.x * sBaseScale,
@@ -147,6 +176,7 @@ void RPGrpModelRfl::InternalCalc() {
         GetScnObj()->G3dProc(nw4r::g3d::G3dObj::G3DPROC_CALC_WORLD, 0, NULL);
     }
 
+    // Let the recorder save the world matrix, or replace it in a replay
     if (mpRecord != NULL) {
         nw4r::math::MTX34 worldMtx;
         spCalcWorldMtxArray = &worldMtx;
@@ -167,18 +197,31 @@ inline void ResetBit(u16& rFlags, u16 mask) { rFlags &= ~mask; }
 } // namespace
 
 #if defined(VERSION_RSPE01_01)
+/**
+ * @brief Applies the visibility right before the scene is drawn
+ */
 void RPGrpModelRfl::CalcBeforeDraw() {
     RPGrpModel::CalcBeforeDraw();
 
-    if (OnBit(mFlagsRfl, 0x100)) {
+    if (OnBit(mFlagsRfl, EFlag_DrawByChild)) {
         mpModelEx->setVisible(false);
-        SetBit(mFlagsRfl, 0x200);
+        SetBit(mFlagsRfl, EFlag_Hidden);
     } else {
-        ResetBit(mFlagsRfl, 0x200);
+        ResetBit(mFlagsRfl, EFlag_Hidden);
     }
 }
 #endif
 
+/**
+ * @brief Draws a head for its ScnRfl
+ *
+ * @param pScnRfl Scene object of the head
+ * @param pModel Model of the face library
+ * @param diffMask Lights of the light set (GXLightID bits)
+ * @param specMask Lights of the light set for highlights (not used)
+ * @param ambColor Ambient light
+ * @param opa Whether this is the opaque pass (or the translucent one)
+ */
 void RPGrpModelRfl::DrawProc(nw4r::g3d::ScnRfl* pScnRfl,
                              const RFLCharModel* pModel, u32 diffMask,
                              u32 specMask, GXColor ambColor, bool opa) {
@@ -187,6 +230,12 @@ void RPGrpModelRfl::DrawProc(nw4r::g3d::ScnRfl* pScnRfl,
     p->DrawGX(pModel, diffMask, specMask, ambColor, opa, false);
 }
 
+/**
+ * @brief Stores the model of the face library and draws nothing
+ *
+ * Construct uses it as the draw callback once, because ScnRfl has no getter for
+ * the model.
+ */
 void RPGrpModelRfl::GetCharModelDrawProc(nw4r::g3d::ScnRfl* pScnRfl,
                                          const RFLCharModel* pModel,
                                          u32 /* diffMask */, u32 /* specMask */,
@@ -196,29 +245,57 @@ void RPGrpModelRfl::GetCharModelDrawProc(nw4r::g3d::ScnRfl* pScnRfl,
     p->mpCharModel = pModel;
 }
 
-// NOTE: The model that is being drawn is a static of this function, not of the
-// class. MWCC knows that a function-local static cannot be the same memory as a
-// member of the object, so the read of mMaterialType may pass its store. With a
-// class static the store came two instructions late. The idea is from the note
-// on this function in Nikman800/wiiplay (the original has no memory dependency
-// between the load and the store). Local names are guesses.
+/**
+ * @brief Draws the head for one pass of the scene
+ *
+ * The face library draws the parts and sets up TEV stage 0, which puts the
+ * color of the part into TEVREG2. The stages after it light that color with the
+ * two light maps. The normals serve as texture coordinates for the light maps.
+ *
+ * Opaque parts: face, nose, beard, forehead, hair and cap. Translucent parts:
+ * the mask with the expression, the line of the nose and the glasses.
+ *
+ * @param pModel Model of the face library. Only passed on: the function draws
+ * mpCharModel.
+ * @param diffMask Lights of the light set (GXLightID bits)
+ * @param specMask Lights for highlights. Only passed on.
+ * @param ambColor Ambient light
+ * @param opa Whether this is the opaque pass (or the translucent one)
+ * @param isParent Whether another head draws this one as its mpRflParent.
+ * Always false, because mpRflParent is never set.
+ */
 void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                            u32 specMask, GXColor ambColor, bool opa,
-                           bool arg5) {
+                           bool isParent) {
+    // Head whose material is loaded.
+    // MATCH: It has to be a static of the function. The compiler then knows
+    // that it is not part of this object, and may move the read of
+    // mMaterialType across the store. With a static of the class the order
+    // differs.
     static RPGrpModel* spDrawModel = NULL;
 
-    bool isLoad = !(mFlagsRfl & EFlag_8) || (arg5 && spDrawModel == NULL);
+    // Find out what to draw in this pass. A parent may use the material that
+    // its child has loaded.
+    bool isLoad = !(mFlagsRfl & EFlag_DrawByChild) ||
+                  (isParent && spDrawModel == NULL);
     bool visible =
-        !arg5 || (arg5 && (IsEntered() ? true : false) && IsVisible());
+        !isParent || (isParent && (IsEntered() ? true : false) && IsVisible());
     bool useMat =
         !(EGG::ModelEx::getDrawFlag() & EGG::ModelEx::cDrawFlag_IgnoreMaterial);
-    bool isOpa = ((mOptionFlags & 0x20) || ((mFlagsRfl & 0x8) ? true : false)) ||
-                 mDrawGroup == 1;
-    bool isCut = (mFlagsRfl & 0x400) || mDrawGroup == 1;
-    bool drawXlu = ((opa && isOpa) || (!opa && !isOpa)) ? true : false;
-    opa &= (mFlagsRfl & EFlag_6) ? true : false;
-    drawXlu &= (mFlagsRfl & EFlag_7) ? true : false;
 
+    // Heads in draw group 1, the first one that is drawn, are complete after
+    // the opaque pass. Their translucent parts leave out pixels up to half
+    // alpha.
+    bool isXluInOpa = ((mOptionFlags & OptionFlag_HeadXluInOpa) ||
+                       ((mFlagsRfl & EFlag_XluInOpa) ? true : false)) ||
+                      mDrawGroup == 1;
+    bool isCutout = (mFlagsRfl & EFlag_XluCutout) || mDrawGroup == 1;
+    bool drawXlu =
+        ((opa && isXluInOpa) || (!opa && !isXluInOpa)) ? true : false;
+    opa &= (mFlagsRfl & EFlag_DrawOpa) ? true : false;
+    drawXlu &= (mFlagsRfl & EFlag_DrawXlu) ? true : false;
+
+    // A shadow texture can ask for the shape without the material
     if (!useMat) {
         if (opa) {
             RFLDrawShape(mpCharModel);
@@ -226,10 +303,11 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
         return;
     }
 
-    u32 diffMaskSub = diffMask;
+    u32 lightMask = diffMask;
 
     if (visible & (opa || drawXlu)) {
         if (isLoad) {
+            // Settings of the face library
             static const u8 TEV_STAGE_NUM[MaterialType_Max] = {4, 4, 3};
             spDrawModel = this;
             sDrawCoreSetting.tevStageNum = TEV_STAGE_NUM[mMaterialType];
@@ -239,14 +317,17 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
             RFLLoadMaterialSetting(&sDrawCoreSetting);
             RFLLoadVertexSetting(&sDrawCoreSetting);
 
-            if (mMaterialType == MaterialType_1) {
+            // Lights: channel color 0 only gives the ambient color. Channel
+            // alpha 0 adds up the lights, as the strength of the light maps.
+            // An ambient alpha of 255 gives the full strength at once.
+            if (mMaterialType == MaterialType_NoSceneLight) {
                 ambColor = (GXColor){0, 0, 0, 255};
             }
 
-            diffMaskSub = diffMask;
+            lightMask = diffMask;
 
-            if (!(mFlagsRfl & EFlag_5)) {
-                diffMaskSub = 0;
+            if (!(mFlagsRfl & EFlag_Lighting)) {
+                lightMask = 0;
                 ambColor.a = 255;
             }
 
@@ -256,9 +337,10 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
 
             GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_REG,
                           GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_SPOT);
-            GXSetChanCtrl(GX_ALPHA0, (mFlagsRfl & EFlag_5) ? GX_TRUE : GX_FALSE,
+            GXSetChanCtrl(GX_ALPHA0,
+                          (mFlagsRfl & EFlag_Lighting) ? GX_TRUE : GX_FALSE,
                           GX_SRC_REG, GX_SRC_REG,
-                          static_cast<GXLightID>(diffMaskSub), GX_DF_CLAMP,
+                          static_cast<GXLightID>(lightMask), GX_DF_CLAMP,
                           GX_AF_SPOT);
             GXSetChanCtrl(GX_COLOR1A1, GX_FALSE, GX_SRC_REG, GX_SRC_REG,
                           GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
@@ -268,6 +350,7 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
 
             GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
 
+            // Light maps, looked up by the normal
             GXLoadTexObj(&mLightTexObj0, GX_TEXMAP1);
             GXLoadTexObj(&mLightTexObj1, GX_TEXMAP2);
 
@@ -275,6 +358,7 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                               GX_TRUE, GX_PTTEXMTX0);
         }
 
+        // Turn the normals into view space, without the translation
         nw4r::math::MTX34 viewMtx;
 #if defined(VERSION_RSPE01_01)
         GetScnRfl()->GetMtx(nw4r::g3d::ScnObj::MTX_VIEW, &viewMtx);
@@ -283,6 +367,7 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
 
         GXLoadTexMtxImm(viewMtx, GX_TEXMTX0, GX_MTX_3x4);
 
+        // Map X and Y of the normal from -1..1 to 0..1, with Y upside down
         nw4r::math::MTX34 trans, scale;
         PSMTXScale(scale, 0.5f, -0.5f, 0.0f);
         PSMTXTrans(trans, 0.5f, 0.5f, 1.0f);
@@ -291,6 +376,8 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
         nw4r::math::MTX34Mult(&postMtx, &trans, &scale);
         GXLoadTexMtxImm(postMtx, GX_PTTEXMTX0, GX_MTX_3x4);
 
+        // TEV stages for the lighting. "stage" is the last one, which gives the
+        // alpha.
         GXTevStageID stage = GX_TEVSTAGE1;
 
         if (isLoad) {
@@ -303,8 +390,9 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
             GXSetTevDirect(GX_TEVSTAGE0);
 
             switch (mMaterialType) {
-            case MaterialType_0: {
-            case MaterialType_1:
+            case MaterialType_Normal: {
+            case MaterialType_NoSceneLight:
+                // Light = ambient color + light map 0 * strength of the lights
                 GXSetTevDirect(GX_TEVSTAGE1);
                 GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP2, GX_TEV_SWAP2);
                 GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD1, GX_TEXMAP1,
@@ -318,6 +406,7 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                 GXSetTevAlphaOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO,
                                 GX_CS_SCALE_1, 1, GX_TEVPREV);
 
+                // Color of the part * light
                 GXSetTevDirect(GX_TEVSTAGE2);
                 GXSetTevSwapMode(GX_TEVSTAGE2, GX_TEV_SWAP2, GX_TEV_SWAP2);
                 GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
@@ -331,6 +420,7 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                 GXSetTevAlphaOp(GX_TEVSTAGE2, GX_TEV_ADD, GX_TB_ZERO,
                                 GX_CS_SCALE_1, 1, GX_TEVPREV);
 
+                // Add light map 1 * strength of the lights
                 GXSetTevDirect(GX_TEVSTAGE3);
                 GXSetTevSwapMode(GX_TEVSTAGE3, GX_TEV_SWAP2, GX_TEV_SWAP2);
                 GXSetTevOrder(GX_TEVSTAGE3, GX_TEXCOORD1, GX_TEXMAP2,
@@ -348,7 +438,8 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                 break;
             }
 
-            case MaterialType_2: {
+            case MaterialType_FlatColor: {
+                // The brightness color replaces the color of the part
                 GXSetTevKColorSel(GX_TEVSTAGE1, GX_TEV_KCSEL_K2);
                 GXSetTevKColor(GX_KCOLOR2, mBrightnessColor);
 
@@ -365,6 +456,7 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
                 GXSetTevAlphaOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO,
                                 GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
 
+                // Pass the color on unchanged
                 GXSetTevDirect(GX_TEVSTAGE2);
                 GXSetTevSwapMode(GX_TEVSTAGE2, GX_TEV_SWAP2, GX_TEV_SWAP2);
                 GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
@@ -388,6 +480,7 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
             }
         }
 
+        // Opaque parts: no blending, the alpha of every pixel is mOutputAlpha
         if (opa) {
             if (isLoad) {
                 GXSetZCompLoc(GX_TRUE);
@@ -403,11 +496,13 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
             RFLDrawOpaCore(mpCharModel, &sDrawCoreSetting);
         }
 
+        // Translucent parts: blended. The depth test comes after the alpha
+        // test, so that clear pixels do not write depth.
         if (drawXlu) {
             if (isLoad) {
                 GXSetZCompLoc(GX_FALSE);
 
-                if (!isCut) {
+                if (!isCutout) {
                     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_OR, GX_NEVER, 0);
                 } else {
                     GXSetAlphaCompare(GX_GREATER, 128, GX_AOP_OR, GX_NEVER, 0);

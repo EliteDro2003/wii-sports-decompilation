@@ -421,7 +421,7 @@ void RPGolSequenceOnepat::ShowShotInfo() {
 
     RPGolLayoutArg* pArg = RPGolLayoutManager::GetInstance()->GetArg();
     pArg->mMode = 2;
-    pArg->mIsHideMap = false;
+    pArg->mIsHideInfo = false;
 
     for (int i = 0; i < BALL_NUM; i++) {
         int idx = BALL_NUM - 1 - i;
@@ -457,7 +457,7 @@ void RPGolSequenceOnepat::ShowResult() {
     }
 
     bool isOnGreen = GetBall()->IsOnGreen();
-    pArg->SetShotDistance(mDistance);
+    pArg->SetPinDistance(mDistance);
     pArg->mIsFeet = isOnGreen;
     pArg->mIsOutOfRange = false;
     pArg->mLie =

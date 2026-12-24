@@ -15,7 +15,7 @@
 // Tuning data whose float at 0x14 sets the alley bumper position
 extern "C" BowlingPhysicsData lbl_804BCE80;
 
-extern "C" void fn_8033A558(RPBowLane* pLane);
+extern "C" void RPBowLaneNagitaoshiUpdate(RPBowLane* pLane);
 
 namespace {
 
@@ -98,7 +98,7 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
     status.pinBits[1] = -1;
     status.pinBits[0] = -1;
 
-    static_cast<RPBowLaneNagitaoshi*>(laneContext)->field_0x294C = frame + 3;
+    static_cast<RPBowLaneNagitaoshi*>(laneContext)->lastRow = frame + 3;
     laneContext->SetPins(&status);
     laneContext->resetPinSetterState(0);
     objectManager->setAlternateMode(1);
@@ -167,7 +167,7 @@ BOOL RPBowSequenceEditor::Update() {
         pAlley->mBumperPosition = 0.5f * lbl_804BCE80.field_14;
     }
 
-    fn_8033A558(laneContext);
+    RPBowLaneNagitaoshiUpdate(laneContext);
 
     RPBowPinModelNagitaoshi* pPins =
         static_cast<RPBowPinModelNagitaoshi*>(

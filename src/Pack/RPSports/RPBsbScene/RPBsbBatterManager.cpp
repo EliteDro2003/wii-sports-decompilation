@@ -70,7 +70,7 @@ RPBsbBatter* RPBsbBatterManager::GetFirst() const {
  * @details The sequence then moves the current batter to the home base.
  */
 void RPBsbBatterManager::ResetPosition() {
-    RPUtlVec3 pos = mpField->GetBatterPos(mTeam);
+    RPUtlVec3 pos = mpField->GetBenchPos(mTeam);
 
     EGG::Matrix34f mtx;
     RPUtlMath::Identity(&mtx);
