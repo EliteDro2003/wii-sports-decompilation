@@ -51,10 +51,10 @@ static f32 sRenzokuDirY[RPBsbPitchParam::EType_Max][2] = {
 //! Range of the random error of a player
 static f32 sHeightErrorMin = -0.7f;
 static f32 sHeightErrorMax = 1.0f;
-//! Largest error of the CPU
+//! Largest error of the CPU for a ball over the middle
 static f32 sCpuErrorBelow = -0.7f;
 static f32 sCpuErrorAbove = 1.0f;
-//! Added for a splitter in a match
+//! Added when a player swings at a splitter in a match
 static f32 sSplitterError = 2.2f;
 //! Random part of the error of the CPU, before the scale
 static f32 sCpuErrorRandom = 0.1f;
@@ -63,7 +63,9 @@ static f32 sMissTime = 1.0f;
 //! In the home run training the bat always passes below the ball
 static f32 sHomerunErrorMin = -0.6f;
 static f32 sHomerunErrorMax = -0.3f;
-//! Speed of a home run pitch per frame at level 0, and more for each level
+//! Scale of the direction of a home run pitch at level 0, and more for each
+//! level. The direction is about 1.4 long, so the ball flies at 3.2 to 3.9 per
+//! frame.
 static f32 sHomerunSpeed = 2.3f;
 static f32 sHomerunSpeedStep = 0.1f;
 //! Y of the direction goes down by this for each level
@@ -87,8 +89,8 @@ static f32 sBallDistance = 140.0f;
 static f32 sSwingTime = 10.0f;
 //! Random change of that time: up to this in both directions, minus 1 (frames)
 static f32 sSwingRandom = 1.5f;
-//! A ball that passes this far to the side is harder to hit. The height error
-//! grows from the first distance to the second.
+//! A ball that passes this far to the side (Z minus X) is harder to hit. The
+//! height error grows from sOffsetMin to sOffsetMax.
 static f32 sOffsetMax = 7.0f;
 static f32 sOffsetMin = 4.5f;
 //! Height errors at these two distances
@@ -223,7 +225,7 @@ static inline void MirrorPitch(RPUtlVec3* pDir, RPUtlVec3* pSpin) {
 /**
  * @brief Gets the part of the height error for a ball that passes to the side
  *
- * @param offset How far to the side of the home plate the ball passes
+ * @param offset Z minus X of the ball at the bat
  * @param aim Other part of the error, only for the sign
  * @param min Error at sOffsetMin. A ball nearer than this has no error.
  * @param max Error at sOffsetMax and beyond
@@ -245,7 +247,7 @@ static inline f32 CalcSideError(f32 offset, f32 aim, f32 min, f32 max) {
 RPBsbCtrl::~RPBsbCtrl() {}
 
 /**
- * @brief Clears everything for a new game
+ * @brief Clears the state and the last pitch for a new game
  */
 void RPBsbCtrl::Reset() {
     mPitch.type = RPBsbPitchParam::EType_Fastball;
@@ -526,7 +528,7 @@ f32 RPBsbPlayerCtrl::GetAverageAccY() {
  * throw. The type is the one of the buttons that are held when the throw
  * starts.
  *
- * @return New course, or -1 when it stays the same
+ * @return Chosen course, or -1 without a press of an arrow
  */
 int RPBsbPlayerCtrl::SelectPitch() {
     RPBsbRemote* pRemote = mpRemote;
@@ -830,8 +832,9 @@ f32 RPBsbCpuCtrl::GetSwingStart(f32 /* limit */) {
 void RPBsbCpuCtrl::StartSwing(const RPUtlVec3& /* rLimit */) {}
 
 /**
- * @brief Gets the power of the swing, from 0.8 to 1.2 by skill
- * @details When the team is ahead by two runs or more, some swings are weak.
+ * @brief Gets the power of the swing
+ * @details From 0.8 to 1.2, by skill and concentration. When the team is ahead
+ * by two runs or more, some swings are half as strong.
  */
 f32 RPBsbCpuCtrl::GetPower() {
     f32 skill = GetSkill();
@@ -1527,7 +1530,7 @@ void RPBsbCpuCtrl::CalcBatting(f32 step) {
         mSwingStart = 99.9f;
         mTimer -= step;
         if (mTimer < 0.0f) {
-            // The time below 0 is the time within the frame
+            // The time below 0 is used as the time within the frame
             mSwingStart = Clamp(-1.0f * mTimer, 0.0f, 0.9f);
             mSwingNum++;
             mState++;
@@ -1620,8 +1623,8 @@ void RPBsbCpuCtrl::CalcPitching(f32 /* step */) {
 
 /**
  * @brief Calculates a pitch of the home run training
- * @details It is slower than the other pitches and goes a little away from the
- * batter.
+ * @details It goes a little away from the batter. The type, the course and the
+ * curve have no effect.
  */
 RPBsbPitch RPBsbCpuCtrl::CreateHomerunPitch(const RPBsbPitchParam& rParam) {
     f32 speed = sHomerunSpeed + sHomerunSpeedStep * rParam.speed;

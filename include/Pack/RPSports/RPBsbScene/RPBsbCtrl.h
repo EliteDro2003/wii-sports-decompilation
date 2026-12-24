@@ -25,7 +25,7 @@ struct RPBsbPitchParam {
     //! Kinds of pitches. The player holds A, B or both to choose one.
     enum EType {
         EType_Fastball,
-        EType_Splitter,  //!< Slows down on the way, only in a match
+        EType_Splitter,  //!< In a match it slows down on the way
         EType_Curveball, //!< Breaks to the left of a right-handed pitcher
         EType_Screwball, //!< Breaks to the other side
 
@@ -82,7 +82,7 @@ public:
      */
     enum EState {
         EState_Idle,
-        EState_Ready, //!< Set by PreparePitch: a pitch can start
+        EState_Ready, //!< A pitch can start
 
         EState_Max
     };
@@ -157,7 +157,8 @@ public:
     /**
      * @brief Gets how far the bat passes above (positive) or below the ball
      *
-     * @param offset How far to the side of the home plate the ball passes
+     * @param offset Z minus X of the ball at the bat. It is 0 for a ball over
+     * the middle of the home plate.
      */
     virtual f32 GetHeightError(f32 offset) = 0; // at 0x40
     /**
@@ -199,7 +200,7 @@ public:
     RPBsbPitcher* mpPitcher; // at 0x8, pitcher of this team
     RPBsbBatter* mpBatter;   // at 0xC, only set in a match
     RPBsbPitcher* mpRival;   // at 0x10, pitcher that the batter faces
-    RPBsbBall* mpBall;       // at 0x14, set to NULL after a pitch in a match
+    RPBsbBall* mpBall;       // at 0x14, set before each pitch
     RPBsbPitchParam mPitch;  // at 0x18, last pitch, or the one to throw next
     int mState;              // at 0x2C, EState or a value of the derived class
     int unk30;               // at 0x30, set by StartGuidePitch, never read

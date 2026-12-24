@@ -296,9 +296,8 @@ static RPUtlVec3 sUnused5;
 static nw4r::math::MTX34 sDebugMtx3;
 //! Offset from the wrist of the animation to the hand in a bunt
 static RPUtlVec3 sBuntHandOffset(3.0f, 0.5f, 3.0f);
-//! Acceleration when the controller has none. Not used, because
-//! IsAccEnabled is TRUE
-//! for every controller.
+//! Acceleration when the controller has none. Not used, because IsAccEnabled is
+//! TRUE for every controller.
 static RPUtlVec3 sDefaultAcc(0.3f, 0.84f, 0.1f);
 
 static inline f32 Clamp(f32 x, f32 min, f32 max) {
