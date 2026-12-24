@@ -6,6 +6,7 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsObjManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayer.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerData.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsPlayerManager.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPlayerMoveBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSound.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsSwing.h>
@@ -13,6 +14,21 @@
 #include <nw4r/math.h>
 
 #include <cmath>
+
+//! Height of the center of the swing above the feet
+static const f32 CENTER_HEIGHT = 5.0f;
+//! Distance from the center to the end of the racket, outside of a swing
+static const f32 REST_REACH = 12.5f;
+//! Turn of the racket in a swing, in radians per ball step
+static const f32 SWING_SPEED = 0.07f;
+//! Turn of the racket between two swings, in radians per ball step
+static const f32 REST_SPEED = 0.02f;
+
+//! Racket sounds of rp_Tns_sound.h: from the remote and the TV for a human, from
+//! the TV for a CPU
+static const u32 SOUND_SWING_REMOTE = 11;
+static const u32 SOUND_SWING_TV = 12;
+static const u32 SOUND_SWING_CPU = 13;
 
 /**
  * @brief Destructor
@@ -24,12 +40,15 @@ RPTnsSwing::~RPTnsSwing() {}
  */
 RPTnsSwing::RPTnsSwing() {}
 
+/**
+ * @brief Points the racket at the net, without a swing
+ */
 void RPTnsSwing::Reset() {
     mState = EState_None;
     mAngle = 0.0f;
     mHitAngle = 0.0f;
     mHitPitch = 0.0f;
-    mHitReach = 12.5f;
+    mHitReach = REST_REACH;
     mRacketPos = RPUtlDirMath::VEC3_ZERO;
     mRacketDir = RPUtlDirMath::DIR_IDENTITY;
     mPitch = 0.0f;
@@ -41,6 +60,11 @@ void RPTnsSwing::Reset() {
     mIsHitEnable = TRUE;
 }
 
+/**
+ * @brief Updates the pitch of the racket once per frame, before the ball steps
+ *
+ * @details Outside of a swing the pitch follows the remote.
+ */
 void RPTnsSwing::PreCalc() {
     f32 startAngle = 140.0f * RPUtlDirMath::DEG_TO_RAD;
     f32 endAngle = 10.0f * RPUtlDirMath::DEG_TO_RAD;
@@ -67,9 +91,16 @@ void RPTnsSwing::PreCalc() {
         }
     }
 
+    // The player at the net cannot reach as high and as low
     mHeightRate = mpPlayer->GetFormation() ? 0.7f : 1.0f;
 }
 
+/**
+ * @brief Moves the racket by one ball step and hits the ball
+ *
+ * @details It only hits a ball that FindHit found, and not one that the own
+ * team hit last.
+ */
 void RPTnsSwing::SubCalc() {
     Step();
 
@@ -91,6 +122,10 @@ void RPTnsSwing::SubCalc() {
     }
 }
 
+/**
+ * @brief Updates the racket once per frame, after the ball steps, and plays the
+ * sound of the swing in the frame after its start
+ */
 void RPTnsSwing::Calc() {
     CalcRacket();
 
@@ -99,19 +134,32 @@ void RPTnsSwing::Calc() {
     }
 
     RPTnsSound* pSound = mpPlayer->mpSoundObject;
-    if (mpPlayer->mCtrlKind == 1) {
+    if (mpPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
         pSound->setRemoteFlag(mpPlayer->mpData->GetChannelMask());
-        pSound->PlayRacket(11, mpPlayer->mIndex, mpPlayer->mpCtrl->mPower);
-        pSound->PlayRacket(12, mpPlayer->mIndex, mpPlayer->mpCtrl->mPower);
+        pSound->PlayRacket(SOUND_SWING_REMOTE, mpPlayer->mIndex,
+                           mpPlayer->mpCtrl->mPower);
+        pSound->PlayRacket(SOUND_SWING_TV, mpPlayer->mIndex,
+                           mpPlayer->mpCtrl->mPower);
     } else {
-        pSound->PlayRacket(13, mpPlayer->mIndex, mpPlayer->mpCtrl->mPower);
+        pSound->PlayRacket(SOUND_SWING_CPU, mpPlayer->mIndex,
+                           mpPlayer->mpCtrl->mPower);
     }
 }
 
+/**
+ * @brief Moves the racket by one ball step
+ *
+ * @details A swing goes from mStartAngle to mEndAngle, or mirrored for a
+ * backhand and for the serve of a left-handed player. Between two swings the
+ * racket goes back for the next one when it is the turn of the team, else to
+ * the middle.
+ *
+ * @return Whether the swing ended. mState is then already EState_None
+ */
 BOOL RPTnsSwing::Step() {
     switch (mState) {
     case EState_Forehand:
-        mAngle -= 0.07f;
+        mAngle -= SWING_SPEED;
         if (mAngle < mEndAngle) {
             mAngle = mEndAngle;
             mState = EState_None;
@@ -120,7 +168,7 @@ BOOL RPTnsSwing::Step() {
         break;
 
     case EState_Backhand:
-        mAngle += 0.07f;
+        mAngle += SWING_SPEED;
         if (mAngle > -mEndAngle) {
             mAngle = -mEndAngle;
             mState = EState_None;
@@ -130,14 +178,14 @@ BOOL RPTnsSwing::Step() {
 
     case EState_Serve:
         if (mpPlayer->mpData->mHand != 0) {
-            mAngle += 0.07f;
+            mAngle += SWING_SPEED;
             if (mAngle > -mEndAngle) {
                 mAngle = -mEndAngle;
                 mState = EState_None;
                 return TRUE;
             }
         } else {
-            mAngle -= 0.07f;
+            mAngle -= SWING_SPEED;
             if (mAngle < mEndAngle) {
                 mAngle = mEndAngle;
                 mState = EState_None;
@@ -151,23 +199,23 @@ BOOL RPTnsSwing::Step() {
             mpPlayer->IsTurn()) {
             // Move the racket back for the next swing
             if (mpPlayer->GetMoveSide() == RPTnsPlayer::ESide_Right) {
-                mAngle += 0.02f;
+                mAngle += REST_SPEED;
                 if (mAngle > mStartAngle) {
                     mAngle = mStartAngle;
                 }
             } else {
-                mAngle -= 0.02f;
+                mAngle -= REST_SPEED;
                 if (mAngle < -mStartAngle) {
                     mAngle = -mStartAngle;
                 }
             }
         } else if (mAngle > 0.0f) {
-            mAngle -= 0.02f;
+            mAngle -= REST_SPEED;
             if (mAngle < 0.0f) {
                 mAngle = 0.0f;
             }
         } else {
-            mAngle += 0.02f;
+            mAngle += REST_SPEED;
             if (mAngle > 0.0f) {
                 mAngle = 0.0f;
             }
@@ -180,6 +228,13 @@ BOOL RPTnsSwing::Step() {
     return FALSE;
 }
 
+/**
+ * @brief Puts the racket at the start of a swing
+ *
+ * @details The swing misses until FindHit finds a ball for it.
+ *
+ * @param type EState. EState_None does nothing
+ */
 void RPTnsSwing::Start(int type) {
     switch (type) {
     case EState_Forehand:
@@ -208,6 +263,22 @@ void RPTnsSwing::Start(int type) {
     mIsHitEnable = TRUE;
 }
 
+/**
+ * @brief Tests whether a ball is in the area that a swing covers now
+ *
+ * @details The area is a part of a ball around the center, a little in front of
+ * and behind the racket. For the player at the net it is flatter (mHeightRate).
+ *
+ * @param pBallPos Position of the ball, in the player's own half
+ * @param pCenter Center of the swing
+ * @param angle Angle of the racket, see mAngle
+ * @param min Smallest distance
+ * @param max Largest distance
+ * @param pitchRange Largest angle of the ball from the side of the racket, seen
+ * from behind the player. With more than 90 degrees the area goes over to the
+ * other side, above and below the center
+ * @param angleRange Largest difference from the angle of the racket
+ */
 BOOL RPTnsSwing::IsInArea(const nw4r::math::VEC3* pBallPos,
                           const nw4r::math::VEC3* pCenter, f32 angle, f32 min,
                           f32 max, f32 pitchRange, f32 angleRange) const {
@@ -224,6 +295,7 @@ BOOL RPTnsSwing::IsInArea(const nw4r::math::VEC3* pBallPos,
         return FALSE;
     }
 
+    // Mirror a swing on the left side to the right
     f32 absAngle;
     if (angle < 0.0f) {
         diff.x = -diff.x;
@@ -232,6 +304,7 @@ BOOL RPTnsSwing::IsInArea(const nw4r::math::VEC3* pBallPos,
         absAngle = angle;
     }
 
+    // The part that is left out lies between two planes on the other side
     nw4r::math::VEC3 upper;
     upper.x = -nw4r::math::SinRad(pitchRange);
     upper.y = nw4r::math::CosRad(pitchRange);
@@ -244,6 +317,7 @@ BOOL RPTnsSwing::IsInArea(const nw4r::math::VEC3* pBallPos,
         return FALSE;
     }
 
+    // Compare the angle from the direction of the net with that of the racket
     f32 cos = diff.z / nw4r::math::FSqrt(lenSq);
 
     f32 angleMin = absAngle - angleRange;
@@ -267,6 +341,9 @@ BOOL RPTnsSwing::IsInArea(const nw4r::math::VEC3* pBallPos,
 
 /**
  * @brief Tests whether the net is between the ball and the player
+ *
+ * @details This is only so for a ball below 10 units that is close to the net:
+ * within 40 units on the ground, and less the higher the ball is.
  */
 static inline BOOL IsBehindNet(const RPTnsPlayer* pPlayer,
                                const nw4r::math::VEC3* pBallPos) {
@@ -290,7 +367,15 @@ static inline BOOL IsBehindNet(const RPTnsPlayer* pPlayer,
     return !(pos.z <= z);
 }
 
-// Not const: with const, mAngle is loaded too early for the call.
+/**
+ * @brief Tests whether the racket can hit a ball in this ball step
+ *
+ * @details It hits a ball 5 to 25 units from the center and up to 4 degrees
+ * from the racket, while the racket is up to 70 degrees from the side of the
+ * player.
+ *
+ * MATCH: Not const. With const, mAngle is loaded before the call.
+ */
 BOOL RPTnsSwing::IsHit(const nw4r::math::VEC3* pBallPos) {
     if (IsBehindNet(mpPlayer, pBallPos)) {
         return FALSE;
@@ -303,6 +388,7 @@ BOOL RPTnsSwing::IsHit(const nw4r::math::VEC3* pBallPos) {
 
     const nw4r::math::VEC3* pPlayerPos = mpPlayer->GetPos();
 
+    // Angle of the racket from the side of the player
     f32 angle;
     switch (mState) {
     case EState_Forehand:
@@ -338,7 +424,7 @@ BOOL RPTnsSwing::IsHit(const nw4r::math::VEC3* pBallPos) {
 
     nw4r::math::VEC3 center;
     center.x = pPlayerPos->x;
-    center.y = 5.0f + pPlayerPos->y;
+    center.y = CENTER_HEIGHT + pPlayerPos->y;
     center.z = pPlayerPos->z;
 
     f32 angleRange = 4.0f * RPUtlDirMath::DEG_TO_RAD;
@@ -347,6 +433,10 @@ BOOL RPTnsSwing::IsHit(const nw4r::math::VEC3* pBallPos) {
                     angleRange);
 }
 
+/**
+ * @brief Saves the state and the angle before a simulation. RestoreState goes
+ * back to them
+ */
 void RPTnsSwing::SaveState() {
     mSavedAngle = mAngle;
     mSavedState = mState;
@@ -357,6 +447,28 @@ void RPTnsSwing::RestoreState() {
     mState = mSavedState;
 }
 
+/**
+ * @brief Tests whether a swing would hit the ball
+ *
+ * @details The CPUs use this to choose the moment for a swing. The player and
+ * the ball are back in their old state at the end.
+ *
+ * @bug Start also sets mSoundTime, and that is not put back. When a CPU
+ * simulated a swing in one frame and does not in the next, Calc plays the sound
+ * of a swing in that next frame. The game reaches this when a point ends or the
+ * partner hits the ball while a CPU waits for the right moment, and when a CPU
+ * reacts late to a fast ball. In the second case the sound plays twice.
+ *
+ * @param type Swing to test, EState
+ * @param[out] pAngle Angle of the racket at the hit, in degrees (optional)
+ * @param[out] pHitPos Position of the ball at the hit, in the player's own half
+ * (optional)
+ * @param[out] pPitch Pitch of the racket at the hit (optional). It needs
+ * pHitPos
+ * @param delay Ball steps before the swing starts
+ * @return Ball that the swing would hit, or NULL. The out parameters are only
+ * set for a hit
+ */
 RPTnsBall* RPTnsSwing::Simulate(int type, f32* pAngle,
                                 nw4r::math::VEC3* pHitPos, f32* pPitch,
                                 int delay) {
@@ -369,6 +481,7 @@ RPTnsBall* RPTnsSwing::Simulate(int type, f32* pAngle,
     mpPlayer->SaveState();
     pBall->Save(NULL);
 
+    // Move the ball and the player up to the start of the swing
     while (--delay >= 0) {
         pBall->Step(FALSE);
         mpPlayer->MoveStep(0);
@@ -407,6 +520,15 @@ RPTnsBall* RPTnsSwing::Simulate(int type, f32* pAngle,
     return pHit;
 }
 
+/**
+ * @brief Finds the hit of the swing that just started
+ *
+ * @details It simulates the whole swing and keeps the angle, the pitch and the
+ * reach at the hit, so that the racket meets the ball there. In a match, the
+ * player at the net does not return a serve.
+ *
+ * @return Ball that the swing will hit, or NULL
+ */
 RPTnsBall* RPTnsSwing::FindHit() {
     RPTnsBall* pHit;
     RPTnsBall* pBall = mpPlayer->GetBall();
@@ -430,6 +552,9 @@ RPTnsBall* RPTnsSwing::FindHit() {
         pBall->Step(FALSE);
         mpPlayer->MoveStep(0);
 
+        // A miss: reach out in the middle of the swing. Step has already set
+        // EState_None, so the angle of a backhand keeps the wrong sign. This
+        // cannot be seen, as the avatar ignores mRacketPos during a miss
         if (Step()) {
             mHitAngle = 0.5f * (mStartAngle + mEndAngle);
             if (mState == EState_Backhand) {
@@ -463,13 +588,21 @@ RPTnsBall* RPTnsSwing::FindHit() {
     return pHit;
 }
 
+/**
+ * @brief Gets the pitch and the reach that put the racket on a position
+ *
+ * @param pPos Position, in the player's own half
+ * @param[out] pPitch Pitch of the racket. The sign is turned for a swing on the
+ * left side
+ * @param[out] pReach Distance from the center of the swing
+ */
 void RPTnsSwing::CalcReach(const nw4r::math::VEC3* pPos, f32* pPitch,
                            f32* pReach) const {
     const nw4r::math::VEC3* pPlayerPos = mpPlayer->GetPos();
 
     nw4r::math::VEC3 center;
     center.x = pPlayerPos->x;
-    center.y = 5.0f + pPlayerPos->y;
+    center.y = CENTER_HEIGHT + pPlayerPos->y;
     center.z = pPlayerPos->z;
 
     nw4r::math::VEC3 diff;
@@ -505,6 +638,12 @@ void RPTnsSwing::CalcReach(const nw4r::math::VEC3* pPos, f32* pPitch,
                                 diff.z * diff.z);
 }
 
+/**
+ * @brief Updates the position and the orientation of the racket
+ *
+ * @details In a swing, the pitch and the reach go to the values of the hit and
+ * back again.
+ */
 void RPTnsSwing::CalcRacket() {
     f32 pitch;
     f32 reach;
@@ -514,7 +653,7 @@ void RPTnsSwing::CalcRacket() {
 
     if (mState == EState_None) {
         pitch = mPitch;
-        reach = 12.5f;
+        reach = REST_REACH;
     } else {
         f32 end;
         if (mState == EState_Backhand ||
@@ -539,10 +678,11 @@ void RPTnsSwing::CalcRacket() {
         } else {
             f32 t = (mAngle - mHitAngle) / range;
             pitch = t * (mPitch - mHitPitch) + mHitPitch;
-            reach = t * (12.5f - mHitReach) + mHitReach;
+            reach = t * (REST_REACH - mHitReach) + mHitReach;
         }
     }
 
+    // Orientation: Y goes from the center to the end of the racket
     nw4r::math::VEC3 dir;
     dir.x = nw4r::math::SinRad(mAngle);
     dir.z = -nw4r::math::CosRad(mAngle);
@@ -562,18 +702,23 @@ void RPTnsSwing::CalcRacket() {
     }
     nw4r::math::VEC3Cross(&rDir.z, &rDir.x, &rDir.y);
 
+    // Position of the hand
     reach += -7.5f;
     const nw4r::math::VEC3* pPlayerPos = mpPlayer->GetPos();
     rPos.x = rDir.y.x * reach + pPlayerPos->x;
-    rPos.y = rDir.y.y * reach + (5.0f + pPlayerPos->y);
+    rPos.y = rDir.y.y * reach + (CENTER_HEIGHT + pPlayerPos->y);
     rPos.z = rDir.y.z * reach + pPlayerPos->z;
 
+    // From the player's own half to the court
     mpPlayer->Mirror(&rPos, &rPos);
     mpPlayer->Mirror(&rDir.x, &rDir.x);
     mpPlayer->Mirror(&rDir.y, &rDir.y);
     mpPlayer->Mirror(&rDir.z, &rDir.z);
 }
 
+/**
+ * @brief Stops the racket from hitting a ball until the next swing starts
+ */
 void RPTnsSwing::DisableHit() {
     mIsHitEnable = FALSE;
 }
