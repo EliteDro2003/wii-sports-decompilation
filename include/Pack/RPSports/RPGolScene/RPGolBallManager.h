@@ -13,7 +13,10 @@
 // guesses.
 
 /**
- * @brief Owner of the golf balls
+ * @brief Owner of the golf balls and their balloons
+ * @details Every player has a ball. Only the ball of the current player moves.
+ * The other balls lie where they stopped, with a balloon above that shows whose
+ * ball it is. On the green a marker replaces them.
  */
 class RPGolBallManager : public RPGolDebugObject {
 public:
@@ -25,16 +28,8 @@ public:
 
     void LoadResource();
     void Reset();
-    /**
-     * @brief Moves the balls by one step (four per frame)
-     *
-     * @param last Whether this is the last step of the frame
-     */
     void SubCalc(BOOL last);
     void Calc();
-    /**
-     * @brief Updates the models (also while the game is stopped)
-     */
     void CalcModel();
     void SetupShot();
 
@@ -55,9 +50,9 @@ private:
 
     RPGolBallManager();
 
-    RPGolBall mBalls[4];      // at 0x4
-    RPGolBall* mpCurrentBall; // at 0x6B4
-    RPGolBalloon* mpBalloons; // at 0x6B8, array
+    RPGolBall mBalls[4];      // at 0x4, by player
+    RPGolBall* mpCurrentBall; // at 0x6B4, ball of the current player
+    RPGolBalloon* mpBalloons; // at 0x6B8, array of 4, by player
 
     static RPGolBallManager* spInstance;
 };

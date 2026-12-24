@@ -7,6 +7,11 @@
 
 RPGolBallManager* RPGolBallManager::spInstance;
 
+/**
+ * @brief Raises a maximum to a value
+ *
+ * @return Whether the value is a new maximum
+ */
 static inline BOOL UpdateMax(f32* pMax, f32 value) {
     if (value > *pMax) {
         *pMax = value;
@@ -32,6 +37,9 @@ RPGolBallManager::RPGolBallManager() {
 
 RPGolBallManager::~RPGolBallManager() {}
 
+/**
+ * @brief Loads all four balls, and the balloons of the players that take part
+ */
 void RPGolBallManager::LoadResource() {
     for (int i = 0; i < 4; i++) {
         mBalls[i].LoadResource(i);
@@ -42,6 +50,9 @@ void RPGolBallManager::LoadResource() {
     }
 }
 
+/**
+ * @brief Puts all balls on the tee
+ */
 void RPGolBallManager::Reset() {
     for (int i = 0; i < 4; i++) {
         mBalls[i].Reset();
@@ -49,6 +60,10 @@ void RPGolBallManager::Reset() {
     mpCurrentBall = mBalls;
 }
 
+/**
+ * @brief Prepares the ball of the current player, and shows the balloons for
+ * three seconds
+ */
 void RPGolBallManager::SetupShot() {
     for (int i = 0; i < 4; i++) {
         mBalls[i].HideTee();
@@ -64,6 +79,11 @@ void RPGolBallManager::SetupShot() {
     }
 }
 
+/**
+ * @brief Updates the models of the balls and the balloons
+ * @details This also runs while the game is stopped. The current player gets no
+ * balloon.
+ */
 void RPGolBallManager::CalcModel() {
     int num = RPGolPlayerManager::GetInstance()->GetPlayerNum();
     const RPGolVec3& rCamera =
@@ -104,12 +124,19 @@ void RPGolBallManager::CalcModel() {
     }
 }
 
-void RPGolBallManager::SubCalc(BOOL) {
+/**
+ * @brief Moves the current ball by one of the four steps of a frame
+ * @details While the swing still changes the shot, Calc moves the ball instead.
+ */
+void RPGolBallManager::SubCalc(BOOL /* last */) {
     if (mpCurrentBall->mIsMoving && mpCurrentBall->mpSwing == NULL) {
         mpCurrentBall->Step(FALSE);
     }
 }
 
+/**
+ * @brief Updates the shot, the sound and the effects once in each frame
+ */
 void RPGolBallManager::Calc() {
     if (mpCurrentBall->mIsMoving) {
         if (mpCurrentBall->mpSwing != NULL) {
@@ -124,6 +151,9 @@ void RPGolBallManager::Calc() {
     mpCurrentBall->CalcSound();
     mpCurrentBall->CalcEffect();
 
+    // A camera that does not follow the ball keeps the balloons visible. Only
+    // those of balls on the green fade out once the ball is within 100 units of
+    // the pin
     if (!RPGolCameraManager::IsFollowing()) {
         BOOL near =
             nw4r::math::VEC3DistSq(
@@ -135,6 +165,9 @@ void RPGolBallManager::Calc() {
     }
 }
 
+/**
+ * @brief Draws the shadows of the balls that no marker replaces
+ */
 void RPGolBallManager::DrawShadow() {
     int num = RPGolPlayerManager::GetInstance()->GetPlayerNum();
     for (int i = 0; i < num; i++) {
@@ -149,12 +182,19 @@ void RPGolBallManager::DrawShadow() {
     }
 }
 
+/**
+ * @brief Shows the balloons for three more seconds
+ * @see RPGolBalloon::FadeOut
+ */
 void RPGolBallManager::KeepBalloons() {
     for (int i = 0; i < 4; i++) {
         mpBalloons[i].FadeOut(FALSE);
     }
 }
 
+/**
+ * @brief Updates which balloons are turned around, after a camera change
+ */
 void RPGolBallManager::UpdateBalloonSides() {
     for (int i = 0; i < 4; i++) {
         mpBalloons[i].UpdateSide();
