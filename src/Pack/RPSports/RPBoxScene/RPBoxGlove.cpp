@@ -99,6 +99,63 @@ static const GXColor SHADOW_COLOR = {125, 135, 135, 255};
 //! Color of the shadow in the gym
 static const GXColor GYM_SHADOW_COLOR = {145, 125, 115, 255};
 
+/**
+ * @brief Animations of the body, in the order of RPBoxMiiManager
+ */
+enum EAnm {
+    EAnm_Wait,
+    EAnm_Down1,
+    EAnm_Down2,
+    EAnm_PoseWait,
+    EAnm_PoseWalk,
+
+    // Trainer
+    EAnm_TrainerNob,
+    EAnm_TrainerWait,
+    EAnm_TrainerWeave,
+    EAnm_TrainerShadow,
+    EAnm_Throw1C,
+    EAnm_Throw1R1,
+    EAnm_Throw1R2,
+    EAnm_Throw1L1,
+    EAnm_Throw1L2,
+    EAnm_Throw2L,
+    EAnm_Throw2R,
+
+    // Punches of a boxer whose main hand is the right one. L and R at the end
+    // is the arm that hits.
+    EAnm_RightJab,
+    EAnm_RightStraightL,
+    EAnm_RightStraightR,
+    EAnm_RightUpperL,
+    EAnm_RightUpperR,
+    EAnm_RightHookL,
+    EAnm_RightHookR,
+
+    // Same, for the left main hand
+    EAnm_LeftJab,
+    EAnm_LeftStraightL,
+    EAnm_LeftStraightR,
+    EAnm_LeftUpperL,
+    EAnm_LeftUpperR,
+    EAnm_LeftHookL,
+    EAnm_LeftHookR,
+
+    EAnm_Max
+};
+
+/**
+ * @brief Color animations of the gloves
+ */
+enum EGloveAnm {
+    EGloveAnm_Blue,
+    EGloveAnm_Red,
+    EGloveAnm_White, //!< Champion
+    EGloveAnm_Gym,   //!< One frame per player
+
+    EGloveAnm_Max
+};
+
 //! Axes of each joint
 static const int AXES[] = {
     EAxis_Root,  EAxis_Chest, EAxis_Chest, EAxis_ArmL, EAxis_ArmL, EAxis_ArmL,
@@ -106,17 +163,27 @@ static const int AXES[] = {
     EAxis_Leg,   EAxis_Ankle, EAxis_Leg,   EAxis_Leg,  EAxis_Ankle, EAxis_Root};
 
 //! Animation of the thrower for each motion of RPBoxBallManager
-static const int BALL_ANMS[] = {6, 13, 12, 9, 10, 11, 14, 15};
+static const int BALL_ANMS[] = {
+    EAnm_TrainerWait, EAnm_Throw1L2, EAnm_Throw1L1, EAnm_Throw1C,
+    EAnm_Throw1R1,    EAnm_Throw1R2, EAnm_Throw2L,  EAnm_Throw2R};
 //! Animation of the trainer for each state of RPBoxSandbag
-static const int SANDBAG_ANMS[] = {6, 5, 7, 8};
-//! Animation of each kind of punch, for the main hand and the arm that hits
+static const int SANDBAG_ANMS[] = {EAnm_TrainerWait, EAnm_TrainerNob,
+                                   EAnm_TrainerWeave, EAnm_TrainerShadow};
+//! Animation of each kind of punch, for the main hand and the arm that hits.
+//! The main hand has no jab (-1).
 static const s16 PUNCH_ANMS[][2][2] = {
-    {{-1, 23}, {16, -1}},  {{24, 25}, {17, 18}}, {{24, 25}, {17, 18}},
-    {{26, 27}, {19, 20}},  {{28, 29}, {21, 22}}, {{16, 16}, {16, 16}}};
+    {{-1, EAnm_LeftJab}, {EAnm_RightJab, -1}},
+    {{EAnm_LeftStraightL, EAnm_LeftStraightR},
+     {EAnm_RightStraightL, EAnm_RightStraightR}},
+    {{EAnm_LeftStraightL, EAnm_LeftStraightR},
+     {EAnm_RightStraightL, EAnm_RightStraightR}},
+    {{EAnm_LeftUpperL, EAnm_LeftUpperR}, {EAnm_RightUpperL, EAnm_RightUpperR}},
+    {{EAnm_LeftHookL, EAnm_LeftHookR}, {EAnm_RightHookL, EAnm_RightHookR}},
+    {{EAnm_RightJab, EAnm_RightJab}, {EAnm_RightJab, EAnm_RightJab}}};
 
 static const char* sGloveNames[] = {"box_glove_L", "box_glove_R"};
-static const char* sGloveAnmNames[] = {"box_glove_blue", "box_glove_red",
-                                       "box_glove_white", "box_glove_gym"};
+static const char* sGloveAnmNames[EGloveAnm_Max] = {
+    "box_glove_blue", "box_glove_red", "box_glove_white", "box_glove_gym"};
 static const char* sMittNames[] = {"box_mitt_L", "box_mitt_R"};
 
 static const char* sJointNames[EJoint_Max] = {
@@ -126,7 +193,7 @@ static const char* sJointNames[EJoint_Max] = {
     "leg_r2",   "ankle_r",  "L_fist",  "L_wrist", "R_fist",
     "R_wrist",  "L_fist",   "L_finger", "R_fist", "R_finger"};
 
-//! Index of each joint in its model
+//! Index of each joint in its model, shared by all boxers
 static u16 sJointIds[EJoint_Max];
 //! What the callback does at the moment
 static EState sState;
@@ -221,6 +288,8 @@ static inline void SetModelMtx(RPGrpModel* pModel,
 /**
  * @brief Converts between the axes of a joint and those of a part
  *
+ * Swaps the columns, and turns some of them around. The position is copied.
+ *
  * @param axis Kind of joint
  * @param[out] pOut Result
  * @param pIn Matrix to convert
@@ -233,6 +302,7 @@ static void ConvertAxis(int axis, nw4r::math::MTX34* pOut,
     nw4r::math::VEC3 z;
     GetMtxAxes(pIn, &x, &y, &z);
 
+    // Reorder the axes
     switch (axis) {
     case EAxis_Root:
         if (toPart) {
@@ -306,6 +376,7 @@ static void ConvertAxis(int axis, nw4r::math::MTX34* pOut,
         break;
     }
 
+    // Copy the position
     f32 tz, ty, tx;
     tx = pIn->_03;
     ty = pIn->_13;
@@ -320,17 +391,23 @@ static void ConvertAxis(int axis, nw4r::math::MTX34* pOut,
  */
 inline void RPBoxGlove::GetJointMtx(int joint, nw4r::math::MTX34* pMtx) const {
     if (joint == EJoint_Root) {
-        if (mFlags & EFlag_SaveMtx) {
+        if (mFlags & EFlag_OnPosture) {
             PSMTXCopy(mRootMtx, *pMtx);
         } else {
             ConvertAxis(EAxis_Root, pMtx, &mRootMtx, TRUE);
         }
     } else {
         ConvertAxis(AXES[joint], pMtx,
-                    mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[joint]), TRUE);
+                    mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[joint]),
+                    TRUE);
     }
 }
 
+/**
+ * @brief Copies the pose of the animation to the parts of the boxer
+ *
+ * RPBoxBlendMgr decides how much of it the parts use.
+ */
 void RPBoxGlove::StorePose() {
     nw4r::math::MTX34 mtx;
 
@@ -382,6 +459,11 @@ inline void RPBoxGlove::SetJointMtx(int joint,
     PSMTXCopy(mtx, *mpModels[EModel_Body]->ReferWorldMtx(sJointIds[joint]));
 }
 
+/**
+ * @brief Copies the final pose of the parts to the body model
+ *
+ * EditJointWorldMtx has already set the head joint.
+ */
 void RPBoxGlove::ApplyPose() {
     RPBoxBoxer* pBoxer = mpBoxer;
 
@@ -411,13 +493,19 @@ void RPBoxGlove::ApplyPose() {
     }
 }
 
-// NOTE: The original has a function here that the linker stripped. Only the
-// place of the constant for unsigned conversions in .sdata2 is known. The name
-// and the code are guesses.
+// MATCH: The original has a function here that the linker stripped. Its name
+// and its code are guesses. It keeps the place of a constant in .sdata2.
 f32 RPBoxGloveStripped(u16 length) {
     return length;
 }
 
+/**
+ * @brief Poses a model for drawing, after its joints are calculated
+ *
+ * The body gets the pose of the parts, the wrist of a glove points away from
+ * the elbow, and the fingers of a mitt turn while the mitt rests. In a replay
+ * the recorded matrices replace the result.
+ */
 void RPBoxGlove::EditWorldMtx(RPGrpModel* pModel) {
     if (sState == EState_Motion) {
         return;
@@ -462,6 +550,13 @@ void RPBoxGlove::EditWorldMtx(RPGrpModel* pModel) {
     }
 }
 
+/**
+ * @brief Moves the root joint and the head joint of the body
+ *
+ * Runs for one joint at a time. The joints below it follow the new matrix. The
+ * root chooses the next joint: the chest for EditJointLocalMtx in a motion, and
+ * the head for drawing.
+ */
 void RPBoxGlove::EditJointWorldMtx(RPGrpModel* pModel, u16 joint,
                                    nw4r::math::MTX34* pMtx) {
     if (pModel != mpModels[EModel_Body]) {
@@ -471,7 +566,7 @@ void RPBoxGlove::EditJointWorldMtx(RPGrpModel* pModel, u16 joint,
     switch (sState) {
     case EState_Motion:
         if (joint == sJointIds[EJoint_Root]) {
-            if (mFlags & EFlag_SaveMtx) {
+            if (mFlags & EFlag_OnPosture) {
                 PSMTXCopy(mpBoxer->mpPosture->unk34, *pMtx);
             }
             pModel->SetCallbackJointIndex(sJointIds[EJoint_Chest1]);
@@ -480,7 +575,7 @@ void RPBoxGlove::EditJointWorldMtx(RPGrpModel* pModel, u16 joint,
 
     case EState_Draw:
         if (joint == sJointIds[EJoint_Root]) {
-            if (mFlags & EFlag_PostureMtx) {
+            if (mFlags & EFlag_PostureRoot) {
                 ConvertAxis(EAxis_Root, pMtx, &mpBoxer->mpPosture->unk34,
                             FALSE);
             }
@@ -493,6 +588,10 @@ void RPBoxGlove::EditJointWorldMtx(RPGrpModel* pModel, u16 joint,
     }
 }
 
+/**
+ * @brief Keeps the root matrix of the animation, and puts the chest on the hips
+ * of the boxer for EFlag_OnPosture
+ */
 void RPBoxGlove::EditJointLocalMtx(RPGrpModel* pModel, u16 joint,
                                    nw4r::math::MTX34* pMtx,
                                    nw4r::math::VEC3* /* pScale */) {
@@ -503,13 +602,13 @@ void RPBoxGlove::EditJointLocalMtx(RPGrpModel* pModel, u16 joint,
     switch (sState) {
     case EState_Motion:
         if (joint == sJointIds[EJoint_Root]) {
-            if (mFlags & EFlag_PostureMtx) {
+            if (mFlags & EFlag_PostureRoot) {
                 PSMTXConcat(mpBoxer->mpPosture->unk94, *pMtx, *pMtx);
             }
             PSMTXCopy(*pMtx, mRootMtx);
             mRootMtx._13 -= mpBoxer->mpPosture->GetRigidHeight();
         } else if (joint == sJointIds[EJoint_Chest1]) {
-            if (mFlags & EFlag_SaveMtx) {
+            if (mFlags & EFlag_OnPosture) {
                 nw4r::math::MTX34 mtx = mpBoxer->mpBody->mHipMtx;
                 mtx._02 = RPUtlDohMath::AXIS_ZP.x;
                 mtx._12 = RPUtlDohMath::AXIS_ZP.y;
@@ -517,6 +616,7 @@ void RPBoxGlove::EditJointLocalMtx(RPGrpModel* pModel, u16 joint,
                 RPUtlDohMath::MTX34Normalize(&mtx, &mtx,
                                              RPUtlDohMath::AxisOrder_YZ);
                 ConvertAxis(AXES[EJoint_Chest1], &mtx, &mtx, FALSE);
+                // Has no effect, the next line replaces the result
                 PSMTXConcat(mtx, *pMtx, *pMtx);
                 *pMtx = mtx;
             }
@@ -525,19 +625,33 @@ void RPBoxGlove::EditJointLocalMtx(RPGrpModel* pModel, u16 joint,
     }
 }
 
+/**
+ * @brief Gets the matrix of the chest, but turned like the root joint
+ *
+ * X points up along the chest, Y to the right side of the boxer and Z to its
+ * front.
+ */
 void RPBoxGlove::GetChestMtx(nw4r::math::MTX34* pMtx) const {
     PSMTXCopy(*mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[EJoint_Chest2]),
               *pMtx);
 
     nw4r::math::VEC3 x;
     nw4r::math::VEC3 z;
-    GetMtxAxes(mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[EJoint_Root]), &x,
-               NULL, &z);
+    GetMtxAxes(mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[EJoint_Root]),
+               &x, NULL, &z);
     nw4r::math::VEC3Scale(&z, &z, -1.0f);
     SetMtxAxes(pMtx, NULL, &z, &x);
     RPUtlDohMath::MTX34Normalize(pMtx, pMtx, RPUtlDohMath::AxisOrder_XY);
 }
 
+/**
+ * @brief Gets the matrix of a glove or a mitt
+ *
+ * A glove has the axes of the parts, a mitt those of its fist joint.
+ *
+ * @param side Side, 0 for left
+ * @param[out] pMtx Matrix, not set for bare hands
+ */
 void RPBoxGlove::GetHandMtx(int side, nw4r::math::MTX34* pMtx) const {
     if (mType == EType_Glove) {
         int axis = side == 0 ? EAxis_GloveL : EAxis_GloveR;
@@ -560,15 +674,26 @@ void RPBoxGlove::GetHandMtx(int side, nw4r::math::MTX34* pMtx) const {
     }
 }
 
-void RPBoxGlove::GetMtx(nw4r::math::MTX34* pMtx) const {
-    PSMTXCopy(*mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[EJoint_Head] + 1),
-              *pMtx);
+/**
+ * @brief Gets the matrix of the joint that carries the head model
+ *
+ * Its Y axis points to the front.
+ */
+void RPBoxGlove::GetHeadModelMtx(nw4r::math::MTX34* pMtx) const {
+    PSMTXCopy(
+        *mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[EJoint_Head] + 1),
+        *pMtx);
 }
 
+/**
+ * @brief Gets the matrix of the head with the axes of the parts, moved up from
+ * the joint that carries the head model
+ */
 void RPBoxGlove::GetHeadMtx(nw4r::math::MTX34* pMtx) const {
-    ConvertAxis(EAxis_Chest, pMtx,
-                mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[EJoint_Head] + 1),
-                TRUE);
+    ConvertAxis(
+        EAxis_Chest, pMtx,
+        mpModels[EModel_Body]->GetWorldMtxPtr(sJointIds[EJoint_Head] + 1),
+        TRUE);
 
     f32 height = 2.5f;
     nw4r::math::VEC3 y;
@@ -578,6 +703,9 @@ void RPBoxGlove::GetHeadMtx(nw4r::math::MTX34* pMtx) const {
     pMtx->_23 += y.z * height;
 }
 
+/**
+ * @brief Draws the shadow texture on the floor below the boxer
+ */
 void RPBoxGlove::DrawShadow() const {
     RPBoxPosture* pPosture = mpBoxer->mpPosture;
 
@@ -588,8 +716,12 @@ void RPBoxGlove::DrawShadow() const {
     mpShadowTexture->DrawQuad(mtx, mShadowColor);
 }
 
-// NOTE: The draw path has to be read without its getter, which sets the registers
-// of the first three locals.
+/**
+ * @brief Shows, hides or fades the models for the view that draws
+ *
+ * Only the view of the boxer itself fades them. The gloves fade only when
+ * IsHandVisible is true.
+ */
 void RPBoxGlove::UserDraw() {
     BOOL isOwnView = mpBoxer->IsOwnView();
     BOOL isXluSnap = mpBoxer->IsXluSnap();
@@ -597,6 +729,7 @@ void RPBoxGlove::UserDraw() {
 
     u8 alpha;
     mpBoxer->mpCamera->GetBoxerAlpha(&alpha);
+    // MATCH: mpDrawPathXluSnap is read without its getter
     RPGrpModelManager::GetCurrent()
         ->GetDrawPathManager(0)
         ->mpDrawPathXluSnap->SetAlpha(alpha);
@@ -631,6 +764,13 @@ void RPBoxGlove::UserDraw() {
     }
 }
 
+/**
+ * @brief Records the models and the face for the replay
+ *
+ * The models are recorded the next time that they are calculated.
+ *
+ * @param index Frame of the replay
+ */
 void RPBoxGlove::StoreReplay(u16 index) {
     mpModels[EModel_Body]->GetRecord()->SetRecord(index);
 
@@ -648,6 +788,13 @@ void RPBoxGlove::StoreReplay(u16 index) {
         RPSysKokeshiManager::GetExpression(mpModels[EModel_Head]);
 }
 
+/**
+ * @brief Prepares the models for a frame of the replay
+ *
+ * The models change the next time that they are calculated.
+ *
+ * @param index Frame of the replay, with a fraction
+ */
 void RPBoxGlove::ApplyReplay(f32 index) {
     mpModels[EModel_Body]->GetRecord()->SetPlay(index);
 
@@ -666,7 +813,14 @@ void RPBoxGlove::ApplyReplay(f32 index) {
         static_cast<RFLExpression>(mpExpressions[static_cast<int>(index)]));
 }
 
+/**
+ * @brief Poses the models with the parts of the boxer, and gives them to the
+ * scene
+ *
+ * Runs once per frame after the simulation, and also in a replay.
+ */
 void RPBoxGlove::Calc() {
+    // Close the eyes when the boxer is hit or down
     if (!RPBoxScene::GetInstance()->GetMain()->IsReplay()) {
         if (mFaceTimer > 0.0f) {
             mFaceTimer -= RP_DEBUG_STUB_7::GetFrameStep();
@@ -678,10 +832,12 @@ void RPBoxGlove::Calc() {
 
         RFLExpression expression = RFLExp_Normal;
         u16 frames = 0;
-        if (mpBoxer->IsAction(8) || mpBoxer->IsAction(29)) {
+        if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_Down) ||
+            mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_Tired)) {
             expression = RFLExp_Blink;
             frames = 1;
-        } else if (mpBoxer->IsAction(13) || mpBoxer->IsAction(37)) {
+        } else if (mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_Hit) ||
+                   mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_MittFoul)) {
             expression = RFLExp_Blink;
             f32 r = 8.0f * RPUtlRandom::getF32();
             frames = 20.0f + r;
@@ -700,17 +856,20 @@ void RPBoxGlove::Calc() {
         mpShadowTexture->AddModel(mpModels[i], 1.0f);
     }
 
+    // Body, see the callbacks
     mpModels[EModel_Body]->SetCallback(this);
     SetModelMtx(mpModels[EModel_Body], &mpBoxer->mMtx);
     mpModels[EModel_Body]->SetCallbackJointIndex(sJointIds[EJoint_Root]);
     mpModels[EModel_Body]->Calc();
     RP_DEBUG_STUB_7::AddModel(mpModels[EModel_Body]);
 
+    // Head, on a joint of the body
     SetModelMtx(mpModels[EModel_Head], mpModels[EModel_Body]->GetWorldMtxPtr(
                                            sJointIds[EJoint_Head] + 1));
     mpModels[EModel_Head]->Calc();
     RP_DEBUG_STUB_7::AddModel(mpModels[EModel_Head]);
 
+    // Hands, on the wrists of the body
     switch (mType) {
     case EType_Glove:
     case EType_Mitt:
@@ -737,16 +896,22 @@ void RPBoxGlove::Calc() {
         break;
     }
 
+    // Update the shadow only in every second frame
     if (RPBoxScene::GetInstance()->IsEvenFrame(mpBoxer->mSlot)) {
-        mpShadowTexture->SHORT_0x70 |= 0x10;
+        mpShadowTexture->SHORT_0x70 |= EGG::ShadowTexture::cFlag_Enable;
     } else {
-        mpShadowTexture->SHORT_0x70 &= ~0x10;
+        mpShadowTexture->SHORT_0x70 &= ~EGG::ShadowTexture::cFlag_Enable;
     }
 }
 
-// NOTE: The kind of punch and the main side have to be enumerations, declared in
-// this order. Integers give other registers in the lookup of PUNCH_ANMS.
+/**
+ * @brief Plays the animation for the motion of RPBoxBlendMgr, copies its pose
+ * to the parts of the boxer, and colors the gloves
+ *
+ * Runs once per frame before the simulation.
+ */
 void RPBoxGlove::CalcMotion() {
+    // Choose the color, see mColor
     mColor = 0;
     switch (mType) {
     case EType_Glove:
@@ -756,9 +921,9 @@ void RPBoxGlove::CalcMotion() {
         } else if (RPBoxScene::GetInstance()
                        ->GetObjManager()
                        ->GetMiiManager()
-                       ->IsChampion(unk28) ||
-                   mpBoxer->mModeFlags & (1 << 10)) {
-            mColor = 4;
+                       ->IsChampion(mMiiNo) ||
+                   mpBoxer->mModeFlags & RPBoxBoxer::EFlag_Champion) {
+            mColor = COLOR_CHAMPION;
         }
         break;
     case EType_Mitt:
@@ -771,25 +936,26 @@ void RPBoxGlove::CalcMotion() {
     if (pModel != NULL) {
         RPBoxBlendMgr* pBlendMgr = mpBoxer->mpBlendMgr;
 
+        // Choose the animation when a motion starts
         if (mpBoxer->mpBlendMgr->IsStart()) {
             u16 flags = 0;
-            u16 length = 12;
+            u16 length = 12; // of the blend from the last animation
             int anm = -1;
 
             switch (pBlendMgr->GetMotion()) {
             case RPBoxBlendMgr::EMotion_1:
             case RPBoxBlendMgr::EMotion_2:
-                flags |= EFlag_PostureMtx;
-                anm = 2;
+                flags |= EFlag_PostureRoot;
+                anm = EAnm_Down2;
                 break;
             case RPBoxBlendMgr::EMotion_3:
-                anm = 1;
+                anm = EAnm_Down1;
                 break;
             case RPBoxBlendMgr::EMotion_Pose:
-                anm = 3;
+                anm = EAnm_PoseWait;
                 break;
             case RPBoxBlendMgr::EMotion_Idle:
-                anm = 0;
+                anm = EAnm_Wait;
                 break;
             case RPBoxBlendMgr::EMotion_Ball:
                 length = 20;
@@ -800,23 +966,24 @@ void RPBoxGlove::CalcMotion() {
                 anm = SANDBAG_ANMS[mpBoxer->mpSandbag->mGuideMgr.GetState()];
                 break;
             case RPBoxBlendMgr::EMotion_Punch:
-                flags |= EFlag_SaveMtx;
+                flags |= EFlag_OnPosture;
                 length = 8;
                 int hit = mpBoxer->mPunchSide;
+                // MATCH: kind and main have to be enumerations, in this order
                 RPBoxPunch::EKind kind =
                     mpBoxer->mpArms[hit]->mPunch.GetKind();
                 RPBoxBoxer::Arm::ESide main = mpBoxer->GetMainSide();
                 anm = PUNCH_ANMS[kind][main][hit];
                 break;
             case RPBoxBlendMgr::EMotion_TrainerWait:
-                anm = 3;
-                if (mpBoxer->mNo == 2) {
-                    anm = 6;
+                anm = EAnm_PoseWait;
+                if (mpBoxer->mNo == RPBoxObjManager::BOXER_TRAINER) {
+                    anm = EAnm_TrainerWait;
                 }
                 length = 20;
                 break;
             case RPBoxBlendMgr::EMotion_Walk:
-                anm = 4;
+                anm = EAnm_PoseWalk;
                 break;
             case RPBoxBlendMgr::EMotion_FadeOut:
             case RPBoxBlendMgr::EMotion_FadeOutSlow:
@@ -824,6 +991,7 @@ void RPBoxGlove::CalcMotion() {
                 break;
             }
 
+            // Start it, and blend from the last one in slot 1
             if (anm != -1) {
                 mFlags = flags;
                 mPrevAnm = mAnm;
@@ -854,6 +1022,7 @@ void RPBoxGlove::CalcMotion() {
             mAnm = mPrevAnm = -1;
         }
 
+        // Advance the blend
         f32 ratio = 1.0f;
         if (-1.0f != mBlendFrame) {
             mBlendFrame += 1.0f;
@@ -865,6 +1034,7 @@ void RPBoxGlove::CalcMotion() {
             }
         }
 
+        // Set the frames and the weights
         if (mAnm != -1) {
             pModel->GetModelAnm()->SetFrame(RPGrpModelAnm::Anm_Chr, mAnm,
                                             mpBoxer->mpBlendMgr->GetFrame());
@@ -878,6 +1048,7 @@ void RPBoxGlove::CalcMotion() {
         pModel->GetModelAnm()->SetBlendWeight(RPGrpModelAnm::Anm_Chr, 1,
                                               1.0f - ratio, 0);
 
+        // Pose the body and copy the pose, see the callbacks
         pModel->SetCallbackJointIndex(sJointIds[EJoint_Root]);
         pModel->SetCallback(this);
         SetModelMtx(pModel, &mpBoxer->mMtx);
@@ -885,13 +1056,14 @@ void RPBoxGlove::CalcMotion() {
         StorePose();
     }
 
+    // Color the gloves: by the stamina, or by the player in a training
     switch (mType) {
     case EType_Glove: {
         f32 stamina = mpBoxer->mpStamina->GetSmoothSq();
         f32 t = -stamina * (stamina - 2.0f);
         f32 frame = RPBoxLerp(t, 0.0f, 1.0f);
         u32 isGym = (mpBoxer->mModeFlags >> 5) & 1;
-        u8 anm = isGym ? 3 : (mpBoxer->mSlot != 0);
+        u8 anm = isGym ? EGloveAnm_Gym : (mpBoxer->mSlot != 0);
 
         switch (mColor) {
         case 0:
@@ -902,14 +1074,14 @@ void RPBoxGlove::CalcMotion() {
                 frame = mpBoxer->mpCtrl->GetPlayer();
             }
             break;
-        case 4:
-            anm = 2;
+        case COLOR_CHAMPION:
+            anm = EGloveAnm_White;
             break;
         }
 
         for (int i = EModel_GloveL; i <= EModel_GloveR; i++) {
             if (mpModels[i] != NULL) {
-                for (int j = 0; j < 4; j++) {
+                for (int j = 0; j < EGloveAnm_Max; j++) {
                     mpModels[i]->GetModelAnm()->Cancel(
                         RPGrpModelAnm::Anm_Clr, static_cast<u8>(j));
                 }
@@ -925,6 +1097,9 @@ void RPBoxGlove::CalcMotion() {
     }
 }
 
+/**
+ * @brief Takes the models of the Mii, finds their joints, and starts over
+ */
 void RPBoxGlove::Reset() {
     RPGrpModelManager::GetCurrent()
         ->GetDrawPathManager(0)
@@ -937,23 +1112,24 @@ void RPBoxGlove::Reset() {
     mPrevFrame = 0.0f;
     mFlags = 0;
 
-    BOOL isBoxer = mpBoxer->mNo != 2;
+    // Get the Mii
+    BOOL isBoxer = mpBoxer->mNo != RPBoxObjManager::BOXER_TRAINER;
     if (isBoxer) {
         if (mpBoxer->mIsPlayer) {
-            unk28 = mpBoxer->mpCtrl->GetPlayer();
+            mMiiNo = mpBoxer->mpCtrl->GetPlayer();
         } else {
-            unk28 = 4;
+            mMiiNo = RPBoxMiiManager::ENTRY_OPPONENT;
         }
     } else {
-        unk28 = RPBoxMiiManager::ENTRY_TRAINER;
+        mMiiNo = RPBoxMiiManager::ENTRY_TRAINER;
     }
 
     RPBoxScene::GetInstance()->GetObjManager()->GetMiiManager()->GetModels(
-        unk28, mpModels);
+        mMiiNo, mpModels);
     if (RPBoxScene::GetInstance()
             ->GetObjManager()
             ->GetMiiManager()
-            ->IsLeftHanded(unk28)) {
+            ->IsLeftHanded(mMiiNo)) {
         RPBoxBoxer::View view = mpBoxer->GetView();
         view.flags |= RPBoxBoxer::EFlag_LeftHand;
         mpBoxer->SetView(view);
@@ -961,6 +1137,7 @@ void RPBoxGlove::Reset() {
 
     mpFaceChanger->SetModel(mpModels[EModel_Head]);
 
+    // Find the joints
     for (int i = 0; i < EJoint_Max; i++) {
         switch (i) {
         case EJoint_Root:
@@ -1014,6 +1191,7 @@ void RPBoxGlove::Reset() {
         }
     }
 
+    // Set up the models
     for (int i = 0; i < EModel_Max; i++) {
         mpModels[i]->SetDrawScene(0);
     }
@@ -1034,7 +1212,8 @@ void RPBoxGlove::Reset() {
         }
     }
 
-    for (int i = 0; i < 30; i++) {
+    // Stop the animations and clear the replay
+    for (int i = 0; i < EAnm_Max; i++) {
         mpModels[EModel_Body]->GetModelAnm()->Cancel(RPGrpModelAnm::Anm_Chr, i);
     }
 
@@ -1060,20 +1239,26 @@ void RPBoxGlove::Reset() {
     }
 }
 
+/**
+ * @brief Loads the gloves, or the mitts for the trainer
+ */
 void RPBoxGlove::LoadResource() {
     RPGrpModelResManager* pResManager = RPGrpModelResManager::GetCurrent();
 
-    if (mpBoxer->mNo != 2) {
+    if (mpBoxer->mNo != RPBoxObjManager::BOXER_TRAINER) {
         RPGrpHandle handle = pResManager->CreateData(
             RPGrpModelResManager::Type_ResFile,
             RPBoxScene::GetCommonFile("G3D/box_glove.brres"), 0);
 
         for (int i = EModel_GloveL; i <= EModel_GloveR; i++) {
             RPGrpModel* pModel = RPGrpModel::Construct(
-                handle, sGloveNames[i - EModel_GloveL], 3, 0, 0x108);
+                handle, sGloveNames[i - EModel_GloveL], 3, 0,
+                nw4r::g3d::ScnMdl::BUFFER_RESCHAN |
+                    nw4r::g3d::ScnMdl::BUFFER_RESTEVCOLOR);
             mpModels[i] = pModel;
-            pModel->GetModelAnm()->CreateBuffer(RPGrpModelAnm::Anm_Clr, 4);
-            for (int j = 0; j < 4; j++) {
+            pModel->GetModelAnm()->CreateBuffer(RPGrpModelAnm::Anm_Clr,
+                                                EGloveAnm_Max);
+            for (int j = 0; j < EGloveAnm_Max; j++) {
                 pModel->GetModelAnm()->RegistFromResFile(
                     RPGrpModelAnm::Anm_Clr, static_cast<u8>(j), handle,
                     sGloveAnmNames[j]);
@@ -1102,7 +1287,7 @@ void RPBoxGlove::Stub_802E58DC() {}
 RPBoxGlove::~RPBoxGlove() {}
 
 RPBoxGlove::RPBoxGlove(RPBoxBoxer* pBoxer)
-    : mpBoxer(pBoxer), mpFaceChanger(NULL), unk28(0), mpExpressions(NULL),
+    : mpBoxer(pBoxer), mpFaceChanger(NULL), mMiiNo(0), mpExpressions(NULL),
       mShadowColor((GXColor){128, 128, 128, 255}) {
 
     for (int i = 0; i < EModel_Max; i++) {
@@ -1112,7 +1297,7 @@ RPBoxGlove::RPBoxGlove(RPBoxBoxer* pBoxer)
     mpShadowTexture = new RPGrpShadowTexture(200, 1, 6);
     mpShadowTexture->InitList();
     mpShadowTexture->SetDir(nw4r::math::VEC3(0.0f, -1.0f, 0.0f));
-    mpShadowTexture->SHORT_0x70 |= 0x2;
+    mpShadowTexture->SHORT_0x70 |= EGG::ShadowTexture::cFlag_Blur;
     mpShadowTexture->setAdjust(1.5f);
 
     EGG::ShadowTexture::Blur blur0 = mpShadowTexture->mBlur0;

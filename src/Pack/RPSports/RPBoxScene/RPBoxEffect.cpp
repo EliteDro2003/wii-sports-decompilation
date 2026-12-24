@@ -329,7 +329,7 @@ void RPBoxEffect::CalcEffect(const Frame& rFrame) {
 
     if (rFrame.flags & EFlag_Indistinct) {
         nw4r::math::MTX34 mtx;
-        pGlove->GetMtx(&mtx);
+        pGlove->GetHeadModelMtx(&mtx);
         mpIndistinct->create();
         mpIndistinct->setMtx(mtx);
         nw4r::math::VEC2 scale(1.4f, 1.4f);
@@ -470,7 +470,7 @@ void RPBoxEffect::Calc() {
             static_cast<u16>(RPBoxScene::GetInstance()
                                  ->GetObjManager()
                                  ->GetMiiManager()
-                                 ->GetKokeshi(mpBoxer->mpGlove->unk28)
+                                 ->GetKokeshi(mpBoxer->mpGlove->mMiiNo)
                                  ->GetAdditionalInfo()
                                  .sex) != 0,
             mpBoxer->mSlot);

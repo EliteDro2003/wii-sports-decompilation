@@ -395,8 +395,8 @@ void RPBoxMain::CalcMatch() {
             RPBoxScene::GetInstance()->GetSlowManager()->Reset();
             GetSound()->SetMode(RPBoxSound::EMode_2);
 
-            const u8 mii0 = GetObjManager()->GetBoxer(0)->mpGlove->unk28;
-            const u8 mii1 = GetObjManager()->GetBoxer(1)->mpGlove->unk28;
+            const u8 mii0 = GetObjManager()->GetBoxer(0)->mpGlove->mMiiNo;
+            const u8 mii1 = GetObjManager()->GetBoxer(1)->mpGlove->mMiiNo;
 
             {
                 RPBoxLayoutArg arg;
@@ -1413,7 +1413,7 @@ void RPBoxMain::CalcTrainingEnd() {
                 score.SetValue(2, -pTraining->unk6);
                 score.SetValue(0, pTraining->mScore);
                 RPSportsPlayerMgr::GetInstance()->SetScore(
-                    score, GetObjManager()->GetBoxer(0)->mpGlove->unk28);
+                    score, GetObjManager()->GetBoxer(0)->mpGlove->mMiiNo);
                 RPBoxScene::GetInstance()->StartTrainingResult();
                 break;
             }
@@ -1569,7 +1569,7 @@ void RPBoxMain::CalcSkillLevel() {
     pPlayer->AddStandardPlayCount(1);
 
     if (GetObjManager()->GetMiiManager()->IsChampion(
-            GetObjManager()->GetBoxer(1)->mpGlove->unk28) &&
+            GetObjManager()->GetBoxer(1)->mpGlove->mMiiNo) &&
         mResult == EResult_Win0) {
         pPlayer->SetDefeatChampion();
     }

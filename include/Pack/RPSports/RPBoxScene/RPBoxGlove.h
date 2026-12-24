@@ -21,9 +21,11 @@ class RPSportsFaceChanger;
 
 /**
  * @brief Models of a boxer: the Mii and what it wears on the hands
- * @details Moves the pose between the models and the simulated parts of the
- * boxer. The motion goes from the models to the parts first (CalcMotion), the
- * result comes back when the models are drawn (Calc).
+ * @details Each RPBoxBoxer owns one. It moves the pose between the models and
+ * the simulated parts of the boxer. Before the simulation, CalcMotion poses the
+ * body model with an animation and copies that pose to the parts. After it,
+ * Calc poses the models with the result and gives them to the scene. Both use
+ * the callbacks for the joints of the models.
  */
 class RPBoxGlove : public IRPGrpModelCallback {
 public:
@@ -35,7 +37,7 @@ public:
         EModel_Body,
         EModel_GloveL, //!< Glove or mitt
         EModel_GloveR,
-        EModel_HandL, //!< Bare hand
+        EModel_HandL, //!< Bare hand of the Mii
         EModel_HandR,
 
         EModel_Max
@@ -44,12 +46,24 @@ public:
     /**
      * @brief What the boxer wears on the hands
      */
-    enum EType { EType_Glove, EType_Mitt, EType_Hand };
-
-    enum {
-        EFlag_SaveMtx = 1 << 0,    //!< The motion moves the whole body (guess)
-        EFlag_PostureMtx = 1 << 1, //!< The posture moves the root (guess)
+    enum EType {
+        EType_Glove, //!< The two boxers in the ring
+        EType_Mitt,  //!< The trainer in the mitt training
+        EType_Hand,  //!< The trainer in the other modes
     };
+
+    /**
+     * @brief Flags of the animation that plays
+     */
+    enum {
+        //! The posture and the hips of the boxer are the base of the animation
+        EFlag_OnPosture = 1 << 0,
+        //! The posture moves the root joint, only for motions that never start
+        EFlag_PostureRoot = 1 << 1,
+    };
+
+    //! Color of the gloves of a champion
+    static const int COLOR_CHAMPION = 4;
 
 public:
     RPBoxGlove(RPBoxBoxer* pBoxer);
@@ -63,51 +77,21 @@ public:
     virtual void EditWorldMtx(RPGrpModel* pModel);           // at 0x14
     virtual void ReferViewMtx(RPGrpModel* pModel);           // at 0x18
 
-    /**
-     * @brief Copies the pose of the motion to the parts of the boxer
-     */
     void StorePose();
-    /**
-     * @brief Copies the parts of the boxer to the body model
-     */
     void ApplyPose();
 
-    /**
-     * @brief Gets the matrix of the chest, turned to the front (guess)
-     */
     void GetChestMtx(nw4r::math::MTX34* pMtx) const;
-    /**
-     * @brief Gets the matrix of a glove or a mitt
-     */
     void GetHandMtx(int side, nw4r::math::MTX34* pMtx) const;
-    /**
-     * @brief Gets the matrix of a joint near the head (guess)
-     */
-    void GetMtx(nw4r::math::MTX34* pMtx) const;
-    /**
-     * @brief Gets the matrix of the middle of the head (guess)
-     */
+    void GetHeadModelMtx(nw4r::math::MTX34* pMtx) const;
     void GetHeadMtx(nw4r::math::MTX34* pMtx) const;
 
-    /**
-     * @brief Draws the shadow on the floor
-     */
     void DrawShadow() const;
-    /**
-     * @brief Shows or hides the models in the current view
-     */
     void UserDraw();
 
     void StoreReplay(u16 index);
     void ApplyReplay(f32 index);
 
-    /**
-     * @brief Poses the models and enters them
-     */
     void Calc();
-    /**
-     * @brief Advances the motion
-     */
     void CalcMotion();
     void Reset();
     void LoadResource();
@@ -125,19 +109,21 @@ public:
     RPGrpModel* mpModels[EModel_Max];    // at 0x8
     RPGrpShadowTexture* mpShadowTexture; // at 0x20
     RPSportsFaceChanger* mpFaceChanger;  // at 0x24
-    u8 unk28;                  // at 0x28, index for RPBoxMiiManager::GetBoxId
-    u8* mpExpressions;         // at 0x2C, for the replay
-    s16 mAnm;                  // at 0x30, -1 for none
+    u8 mMiiNo;                 // at 0x28, entry in RPBoxMiiManager
+    u8* mpExpressions;         // at 0x2C, RFLExpression per replay frame
+    s16 mAnm;                  // at 0x30, of the body, -1 for none
     s16 mPrevAnm;              // at 0x32, blends out
-    f32 mPrevFrame;            // at 0x34
+    f32 mPrevFrame;            // at 0x34, of mPrevAnm when the blend began
     u16 mFlags;                // at 0x38
     f32 mBlendFrame;           // at 0x3C, -1 without a blend
-    u16 mBlendLength;          // at 0x40
+    u16 mBlendLength;          // at 0x40, in frames
     EType mType;               // at 0x44
-    int mColor;                // at 0x48, 4 is the champion
+    //! Slot of the boxer in a match, number of the player in a training, or
+    //! COLOR_CHAMPION
+    int mColor;                // at 0x48
     GXColor mShadowColor;      // at 0x4C
     nw4r::math::MTX34 mRootMtx; // at 0x50, root joint in the boxer's space
-    f32 mFaceTimer;            // at 0x80
+    f32 mFaceTimer;            // at 0x80, frames until the normal face
 };
 
 //! @}
