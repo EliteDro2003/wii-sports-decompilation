@@ -55,11 +55,11 @@ inline void RPTnsPlayerMoveWalkBase::FillTargets(RPTnsBall* pBall) {
 
             f32 reach;
             if (VF_0x50(&local)) {
-                p->side = RPTnsPlayer::ESide_1;
+                p->side = RPTnsPlayer::ESide_Left;
                 reach = 10.0f;
             } else {
                 reach = -10.0f;
-                p->side = RPTnsPlayer::ESide_0;
+                p->side = RPTnsPlayer::ESide_Right;
             }
             p->pos.x = local.x + reach;
             p->pos.y = local.y;
@@ -121,9 +121,9 @@ void RPTnsPlayerMoveWalkBase::OnStartPoint() {
     mpTarget = &mTargets[0];
 
     if (mpPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Cpu) {
-        unk48 += 0.05f;
-        if (unk48 > 1.0f) {
-            unk48 = 1.0f;
+        mStamina += 0.05f;
+        if (mStamina > 1.0f) {
+            mStamina = 1.0f;
         }
     }
 }
@@ -148,11 +148,11 @@ void RPTnsPlayerMoveWalkBase::UpdateTargets(RPTnsBall* pBall) {
 
             f32 reach;
             if (VF_0x50(&local)) {
-                p->side = RPTnsPlayer::ESide_1;
+                p->side = RPTnsPlayer::ESide_Left;
                 reach = 10.0f;
             } else {
                 reach = -10.0f;
-                p->side = RPTnsPlayer::ESide_0;
+                p->side = RPTnsPlayer::ESide_Right;
             }
             p->pos.x = local.x + reach;
             p->pos.y = local.y;
@@ -200,17 +200,17 @@ void RPTnsPlayerMoveWalkBase::SubCalc() {
         }
     }
 
-    VF_0x24(1);
+    MoveStep(1);
 }
 
 /**
  * @brief Updates the side and the direction, once per frame
  */
 void RPTnsPlayerMoveWalkBase::Calc() {
-    if (mpTarget->side == RPTnsPlayer::ESide_0) {
-        mpPlayer->mSide = RPTnsPlayer::ESide_0;
-    } else if (mpTarget->side == RPTnsPlayer::ESide_1) {
-        mpPlayer->mSide = RPTnsPlayer::ESide_1;
+    if (mpTarget->side == RPTnsPlayer::ESide_Right) {
+        mpPlayer->mSide = RPTnsPlayer::ESide_Right;
+    } else if (mpTarget->side == RPTnsPlayer::ESide_Left) {
+        mpPlayer->mSide = RPTnsPlayer::ESide_Left;
     } else {
         mpPlayer->mSide = RPTnsPlayer::ESide_None;
     }
@@ -225,7 +225,7 @@ void RPTnsPlayerMoveWalkBase::Calc() {
 /**
  * @brief Moves the player
  */
-void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
+void RPTnsPlayerMoveWalkBase::MoveStep(int arg0) {
     VF_0x48();
 
     mSwingTime--;
@@ -292,7 +292,7 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int arg0) {
 
     if (mpPlayer->GetFormation() && RPTnsConfig::GetInstance()->GetGameMode() ==
                                         RPTnsConfig::EGameMode_Vs) {
-        nw4r::math::VEC3 partner = *mpPlayer->GetPlayerXor2()->GetPos();
+        nw4r::math::VEC3 partner = *mpPlayer->GetPartner()->GetPos();
         f32 limit = 0.5f * partner.z;
         if (mWalkPos.z > limit) {
             mWalkPos.z = limit;
@@ -540,7 +540,7 @@ void RPTnsPlayerMoveWalkBase::SelectTarget() {
  * @brief Starts the step or the jump of a swing
  */
 void RPTnsPlayerMoveWalkBase::StartSwing() {
-    unk44 = 0.0f;
+    mSwingDistRate = 0.0f;
 
     if (!mpPlayer->IsTurn()) {
         return;
@@ -622,7 +622,7 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
             mStepVelocity.y = 0.2f * rate;
             mStepVelocity.z = diff.z * speed;
         }
-        unk44 = rate;
+        mSwingDistRate = rate;
 
         f32 height = (diff.y - 10.0f) / 20.0f;
         if (height > 0.0f) {
@@ -662,7 +662,7 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
     }
     }
 
-    f32 speed = (0.5f + 0.5f * unk48) * mpPlayer->mAbility.dashSpeed;
+    f32 speed = (0.5f + 0.5f * mStamina) * mpPlayer->mAbility.dashSpeed;
     mStepVelocity.x *= speed;
     mStepVelocity.z *= speed;
 }
@@ -751,9 +751,9 @@ void RPTnsPlayerMoveWalkBase::CalcDir() {
 void RPTnsPlayerMoveWalkBase::CalcTired() {
     if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState ==
         2) {
-        unk48 -= 0.001f * LenXZ(mVelocity);
-        if (unk48 < 0.0f) {
-            unk48 = 0.0f;
+        mStamina -= 0.001f * LenXZ(mVelocity);
+        if (mStamina < 0.0f) {
+            mStamina = 0.0f;
         }
     }
 }
@@ -761,12 +761,12 @@ void RPTnsPlayerMoveWalkBase::CalcTired() {
 /**
  * @brief Changes how the player moves
  *
- * @param arg0 0 to restore unk48, 1 to walk a part of the way to the target
+ * @param arg0 0 to restore mStamina, 1 to walk a part of the way to the target
  */
-void RPTnsPlayerMoveWalkBase::VF_0x44(int arg0) {
+void RPTnsPlayerMoveWalkBase::OnEvent(int arg0) {
     switch (arg0) {
     case 0:
-        unk48 = 1.0f;
+        mStamina = 1.0f;
         break;
 
     case 1:

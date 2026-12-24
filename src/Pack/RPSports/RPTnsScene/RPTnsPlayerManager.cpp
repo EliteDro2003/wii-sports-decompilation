@@ -357,11 +357,11 @@ void RPTnsPlayerManager::SetActive(int player, BOOL active) {
     mpPlayers[player]->mIsActive = active;
 }
 
-void RPTnsPlayerManager::fn_80220B38(int mode) {
+void RPTnsPlayerManager::NotifyMoveEvent(int event) {
     RPTnsPlayer** ppPlayer = &mpPlayers[cPlayerNum - 1];
     do {
         if ((*ppPlayer)->mIsActive) {
-            (*ppPlayer)->SetMoveMode(mode);
+            (*ppPlayer)->NotifyMoveEvent(event);
         }
     } while (--ppPlayer >= mpPlayers);
 }

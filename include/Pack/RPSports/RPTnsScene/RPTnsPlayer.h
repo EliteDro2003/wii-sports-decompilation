@@ -176,15 +176,15 @@ public:
 
     enum EFlag {
         EFlag_CanToss = 1 << 0,
-        EFlag_2 = 1 << 2,
+        EFlag_FixHead = 1 << 2,
         EFlag_Hide = 1 << 3, //!< The model and the shadow are not drawn
-        EFlag_4 = 1 << 4,
+        EFlag_HangHead = 1 << 4,
     };
 
     /**
      * @brief Side of the body that the ball comes to
      */
-    enum ESide { ESide_0, ESide_1, ESide_None };
+    enum ESide { ESide_Right, ESide_Left, ESide_None };
 
     /**
      * @brief Abilities for a skill level
@@ -195,16 +195,16 @@ public:
         f32 dashSpeed; // at 0x8, for the step at the start of a swing
         f32 powerMax;  // at 0xC
         f32 powerMin;  // at 0x10
-        f32 angleMax;  // at 0x14
-        f32 angleMin;  // at 0x18
+        f32 heightMax;  // at 0x14
+        f32 heightMin;  // at 0x18
         f32 spinMax;   // at 0x1C
         f32 spinMin;   // at 0x20, magnitude of the negative spin
-        f32 reach;     // at 0x24, chance that a CPU goes for a ball
-        // Used as angleMax and angleMin by the CPU player with formation bit 1
-        f32 formationAngleMax; // at 0x28
-        f32 formationAngleMin; // at 0x2C
-        f32 returnSpeed;       // at 0x30, for the walk back to the center
-        f32 timing;            // at 0x34, for the swings of a CPU
+        f32 chaseRate;     // at 0x24, chance that a CPU goes for a ball
+        // Used as heightMax and heightMin by the CPU player with formation bit 1
+        f32 netHeightMax; // at 0x28
+        f32 netHeightMin; // at 0x2C
+        f32 returnRate;       // at 0x30, for the walk back to the center
+        f32 delayMax;            // at 0x34, for the swings of a CPU
     };
 
     /**
@@ -265,9 +265,9 @@ public:
      *
      * @details XOR 2 is the partner, the others are the opponents.
      */
-    RPTnsPlayer* GetPlayerXor3() const;
-    RPTnsPlayer* GetPlayerXor1() const;
-    RPTnsPlayer* GetPlayerXor2() const;
+    RPTnsPlayer* GetOpponent1() const;
+    RPTnsPlayer* GetOpponent0() const;
+    RPTnsPlayer* GetPartner() const;
 
     /**
      * @brief Tests whether the player's team has to hit the next ball
@@ -328,7 +328,7 @@ public:
     // These call the movement
     int GetMoveSide() const;
     void MoveStep(int arg0);
-    void SetMoveMode(int mode);
+    void NotifyMoveEvent(int mode);
 
     // These save the state of the movement and the swing, and go back to it
     void SaveState();
@@ -362,8 +362,8 @@ public:
     RPGrpShadowTexture* mpShadow;        // at 0x18
     RPTnsRacket* mpRacket;               // at 0x1C
     RPSportsFaceChanger* mpFaceChanger;  // at 0x20
-    RPGrpModelRecord* mpRecord0;         // at 0x24
-    RPGrpModelRecord* mpRecord1;         // at 0x28
+    RPGrpModelRecord* mpBodyRecord;         // at 0x24
+    RPGrpModelRecord* mpHeadRecord;         // at 0x28
     int mDataIndex;                      // at 0x2C
     int mCtrlKind;                       // at 0x30
     int mMoveKind;                       // at 0x34

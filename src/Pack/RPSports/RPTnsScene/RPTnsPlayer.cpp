@@ -122,8 +122,8 @@ RPTnsPlayer::RPTnsPlayer(int index)
     mDataIndex = 0;
     mCtrlKind = 0;
     mMoveKind = 0;
-    mpRecord0 = NULL;
-    mpRecord1 = NULL;
+    mpBodyRecord = NULL;
+    mpHeadRecord = NULL;
     mpRacket = new RPTnsRacket();
     mpFaceChanger = new RPSportsFaceChanger();
 
@@ -143,10 +143,10 @@ void RPTnsPlayer::LoadResource() {
 
 void RPTnsPlayer::CreateRecord(u16 frames, RPGrpModel* pModel0,
                                RPGrpModel* pModel1) {
-    mpRecord0 = new RPGrpModelRecord(frames, pModel0);
-    mpRecord0->Clear();
-    mpRecord1 = new RPGrpModelRecord(frames, pModel1);
-    mpRecord1->Clear();
+    mpBodyRecord = new RPGrpModelRecord(frames, pModel0);
+    mpBodyRecord->Clear();
+    mpHeadRecord = new RPGrpModelRecord(frames, pModel1);
+    mpHeadRecord->Clear();
     mpRacket->mpModel->CreateRecord(frames);
     mpRacket->mpModel->GetRecord()->Clear();
 }
@@ -352,15 +352,15 @@ int RPTnsPlayer::GetFormation() const {
     return GetRule()->GetPosition(mIndex) & 2;
 }
 
-RPTnsPlayer* RPTnsPlayer::GetPlayerXor2() const {
+RPTnsPlayer* RPTnsPlayer::GetPartner() const {
     return RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(mIndex ^ 2);
 }
 
-RPTnsPlayer* RPTnsPlayer::GetPlayerXor1() const {
+RPTnsPlayer* RPTnsPlayer::GetOpponent0() const {
     return RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(mIndex ^ 1);
 }
 
-RPTnsPlayer* RPTnsPlayer::GetPlayerXor3() const {
+RPTnsPlayer* RPTnsPlayer::GetOpponent1() const {
     return RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(mIndex ^ 3);
 }
 
@@ -467,7 +467,7 @@ void RPTnsPlayer::Shot(RPTnsBall* pBall) {
     pEnemy0->mpCtrl->OnEnemyShot();
     pEnemy1->mpMove->OnEnemyShot(pBall);
     pEnemy1->mpCtrl->OnEnemyShot();
-    GetPlayerXor2()->mpMove->OnTeamShot(pBall);
+    GetPartner()->mpMove->OnTeamShot(pBall);
     mpMove->OnTeamShot(pBall);
 
     GetRule()->NotifyShot(this, TRUE);
@@ -476,12 +476,12 @@ void RPTnsPlayer::Shot(RPTnsBall* pBall) {
 void RPTnsPlayer::UpdateBallPath(RPTnsBall* pBall) {
     pBall->mpPredict->Calc(pBall, !GetCourtEnd());
     mpMove->OnTeamBallPath(pBall);
-    GetPlayerXor1()->mpMove->OnEnemyBallPath(pBall);
-    GetPlayerXor3()->mpMove->OnEnemyBallPath(pBall);
+    GetOpponent0()->mpMove->OnEnemyBallPath(pBall);
+    GetOpponent1()->mpMove->OnEnemyBallPath(pBall);
 }
 
-void RPTnsPlayer::SetMoveMode(int mode) {
-    mpMove->VF_0x44(mode);
+void RPTnsPlayer::NotifyMoveEvent(int mode) {
+    mpMove->OnEvent(mode);
 }
 
 void RPTnsPlayer::AddBall(RPTnsBall* pBall) {
@@ -516,11 +516,11 @@ void RPTnsPlayer::RestoreState() {
 }
 
 void RPTnsPlayer::MoveStep(int arg0) {
-    mpMove->VF_0x24(arg0);
+    mpMove->MoveStep(arg0);
 }
 
 int RPTnsPlayer::GetMoveSide() const {
-    return mpMove->VF_0x40();
+    return mpMove->GetSide();
 }
 
 RPTnsBall* RPTnsPlayer::GetBall() const {
@@ -591,19 +591,19 @@ void RPTnsPlayer::SetLevel(f32 level) {
     mAbility.powerMin = pLow->powerMin * s + pHigh->powerMin * t;
 
     if (mCtrlKind == RPTnsPlayerManager::ECtrl_Cpu && GetFormation()) {
-        mAbility.angleMax = pLow->formationAngleMax * s + pHigh->formationAngleMax * t;
-        mAbility.angleMin = pLow->formationAngleMin * s + pHigh->formationAngleMin * t;
+        mAbility.heightMax = pLow->netHeightMax * s + pHigh->netHeightMax * t;
+        mAbility.heightMin = pLow->netHeightMin * s + pHigh->netHeightMin * t;
     } else {
-        mAbility.angleMax = pLow->angleMax * s + pHigh->angleMax * t;
-        mAbility.angleMin = pLow->angleMin * s + pHigh->angleMin * t;
+        mAbility.heightMax = pLow->heightMax * s + pHigh->heightMax * t;
+        mAbility.heightMin = pLow->heightMin * s + pHigh->heightMin * t;
     }
 
     mAbility.spinMax = pLow->spinMax * s + pHigh->spinMax * t;
     mAbility.spinMin = pLow->spinMin * s + pHigh->spinMin * t;
-    mAbility.reach = pLow->reach * s + pHigh->reach * t;
-    mAbility.returnSpeed =
-        pLow->returnSpeed * s + pHigh->returnSpeed * t;
-    mAbility.timing = pLow->timing * s + pHigh->timing * t;
+    mAbility.chaseRate = pLow->chaseRate * s + pHigh->chaseRate * t;
+    mAbility.returnRate =
+        pLow->returnRate * s + pHigh->returnRate * t;
+    mAbility.delayMax = pLow->delayMax * s + pHigh->delayMax * t;
 }
 
 void RPTnsPlayer::StartEffect(BOOL isGood) {

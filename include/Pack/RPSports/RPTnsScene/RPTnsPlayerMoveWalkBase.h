@@ -36,14 +36,14 @@ public:
     virtual void SubCalc();                               // at 0x14
     virtual void Calc();                                  // at 0x18
     virtual void OnStartPoint();                          // at 0x1C
-    virtual void VF_0x24(int arg0);                       // at 0x24
+    virtual void MoveStep(int arg0);                      // at 0x24
     virtual void OnTeamShot(RPTnsBall* pBall);            // at 0x28
     virtual void OnSwing();                               // at 0x34
     virtual void OnEnemyBallPath(RPTnsBall* pBall);       // at 0x38
-    virtual int VF_0x40() {
+    virtual int GetSide() {
         return mpTarget->side;
     } // at 0x40
-    virtual void VF_0x44(int arg0);                       // at 0x44
+    virtual void OnEvent(int arg0);                       // at 0x44
     virtual void VF_0x48() {}                             // at 0x48
     virtual void VF_0x4C() {}                             // at 0x4C
     /**

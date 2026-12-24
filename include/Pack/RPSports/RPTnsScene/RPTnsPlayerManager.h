@@ -81,7 +81,7 @@ public:
     void SetActive(int player, BOOL active);
 
     // These work on every active player
-    void fn_80220B38(int arg0);
+    void NotifyMoveEvent(int event);
     void AddBall(RPTnsBall* pBall);
     void RemoveBall(RPTnsBall* pBall, BOOL isKeep);
     void SetFlag(u32 flag);
