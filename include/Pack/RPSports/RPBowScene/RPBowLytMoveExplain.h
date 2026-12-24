@@ -14,7 +14,7 @@ struct SceneContext;
  * @brief Help for the aim: the A button and the D-pad (bwgMoveExp_00.brlyt)
  * @details The D-pad moves or turns the player, and the A button switches
  * between the two. The text at the D-pad shows the current one. One more hint,
- * "Back", is lit while the camera is close to the lane.
+ * "Back", is lit while the player looks at the pins up close.
  */
 class RPBowLytMoveExplain : public RPSportsLayoutBase,
                             public IRPSysHostIOSocket {
@@ -66,7 +66,7 @@ public:
 
     //! Current mode (EMode)
     u32 mMode;                          // offset 0x38, size 0x4
-    //! Mode in the text, or -1 after the layout opened
+    //! Mode in the text. Calc sets it to -1 to write the text again at once
     s32 mTextMode;                      // offset 0x3C, size 0x4
     //! Mode for which the change animation was started
     u32 mAnmMode;                       // offset 0x40, size 0x4

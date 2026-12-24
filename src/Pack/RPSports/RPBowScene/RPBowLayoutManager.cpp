@@ -35,7 +35,7 @@ void RPBowLayoutManager::DestroyInstance() {
 
 RPBowLayoutManager::~RPBowLayoutManager() {}
 
-// Whether the scorecard shows Golf (1) or Bowling (0)
+// Sport of the layouts that Bowling and Golf share: 0 is Bowling, 1 is Golf
 extern "C" s32 lbl_804BF6E8;
 
 extern "C" {
@@ -111,7 +111,7 @@ void RPBowLayoutManagerCreate(RPBowLayoutManager* pSet, u8 mainView,
 
     pSet->pScreen = pScreen;
     pSet->pCapture = new RPGrpCaptureTexture(pSet->pScreen, GX_TF_RGBA8);
-    // Update the color, alpha and Z buffers
+    // Clear the color, alpha and Z buffers after the copy
     pSet->pCapture->SetEfbFlags(7);
 }
 
@@ -309,8 +309,9 @@ void RPBowLayoutManagerShow(RPBowLayoutManager* pSet, int idx, bool show) {
 /**
  * @brief Tests whether a layout is over
  *
- * It also drops the first pop-up that has closed. If there is one, and it does
- * not come after the layout in the list of pop-ups, the answer is true.
+ * It looks through the pop-ups first, and stops at the layout if that is one of
+ * them. If a pop-up has closed, it drops that one, and the answer is true. So
+ * for a pop-up, the answer is true only in the call that drops it.
  *
  * @param pSet Manager
  * @param idx Layout, or -1 for the last one shown

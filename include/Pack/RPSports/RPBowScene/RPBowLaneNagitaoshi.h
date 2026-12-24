@@ -47,8 +47,9 @@ struct RPBowWall {
  * tests are replaced.
  *
  * The ball can also roll on top of a wall. In the last stage, a ball that gets
- * to the end of the lane up there hits a hidden switch. After a while, all pins
- * get larger for a moment, which knocks them over.
+ * to the end of the lane up there hits a hidden switch. After a while, the
+ * collision sphere at the top of every pin gets large for a moment, which
+ * knocks the pins over.
  */
 class RPBowLaneNagitaoshi : public RPBowLane {
 public:
@@ -143,7 +144,8 @@ public:
     //! Steps from the switch to the large pins, in the real throw
     int liveSwitchSteps; // at 0x20E0
 
-    // The two spheres that show the hidden switch, one above each wall
+    // The two spheres that show the hidden switch, one above each wall of the
+    // last stage
 
     //! X of the right sphere. The left one is on the other side of 0
     f32 switchDrawX; // at 0x20E4

@@ -174,9 +174,9 @@ void RPBowLaneManager::debugDrawLanes() {
  * @param pCamera Camera
  * @param pProjection Projection of the camera
  * @param pObjectManager Owner of the models
- * @param isPlayerCamera The camera shows the player. The reflections of the
- * pins on lane 0 then follow the pins exactly. In all other cases, the model
- * keeps a reflection from coming up through the floor
+ * @param isPlayerCamera The player bowls, or the camera shows a replay. The
+ * reflections of the pins on lane 0 then follow the pins exactly. In all other
+ * cases, the model keeps a reflection from coming up through the floor
  */
 void RPBowLaneManager::updatePinModels(RPBowCamera* pCamera,
                                        CameraProjection* pProjection,

@@ -20,7 +20,7 @@ static const int HIT_MAX = 64;
 static const int SPHERE_NUM = 8;
 //! Index of the last row in the last stage, the only one with the switch
 static const int LAST_STAGE_ROW = 12;
-//! Physics steps that the pins stay large
+//! Physics steps that the top spheres of the pins stay large
 static const int ENLARGE_STEPS = 40;
 
 // The Power Throws copy of the physics tuning (defined in
@@ -257,7 +257,7 @@ extern "C" void RPBowLaneNagitaoshiInit(RPBowLaneNagitaoshi* pLane,
     *reinterpret_cast<int*>(&pData->field_138) = 30;
     // The radius of the outline at the foot of a pin
     pData->field_158 = 0.0f;
-    // The end of the lane, and where the pins are dropped
+    // The end of the lane, and the Z behind which a pin is removed
     pData->field_10 = -330.0f;
     pData->field_40 = -400.0f;
     // Not used: RPBowLaneStartImpact reads the shared tuning
@@ -290,7 +290,7 @@ static const f32 sWallVertices[RPBowWall::TRIANGLE_NUM][3][3] = {
     {{-1.0f, -1.0f, -1.0f}, {-1.0f, 1.0f, 0.0f}, {-1.0f, 1.0f, -1.0f}}};
 
 /**
- * @brief Copies the tuning that the collision mesh of the lane needs
+ * @brief Copies some of the tuning into the collision data of the lane
  */
 static inline void SetLaneBvhRange(LaneBvhData* pBvh, f32 a, f32 b, f32 c,
                                    f32 d, f32 e, f32 f) {
@@ -1078,7 +1078,7 @@ extern "C" void RPBowLaneNagitaoshiDraw(RPBowLaneNagitaoshi* pLane) {
         fn_801C3ABC(width, 10.0f, -300.0f);
         fn_801C3AB8();
 
-        // Across the lane: where the pins are dropped, the end of the lane, and
+        // Across the lane: where the pins are removed, the end of the lane, and
         // where the wall effect ends
         width = 50.0f;
         fn_801C3AD0(0x8080FF80, 4, 1);

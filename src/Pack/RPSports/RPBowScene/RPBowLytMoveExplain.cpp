@@ -6,7 +6,7 @@ static const int MSG_MODE = 0x65B8;
 static const int MSG_SWITCH = 0x65B9;
 static const int MSG_BACK = 0x65BA;
 
-//! Frames from a change of the mode to the change of the text
+//! The text changes in this frame of a new mode, counted from 1
 static const int TEXT_DELAY = 4;
 
 //! Position by TV mode, then by hand: x, y pairs
