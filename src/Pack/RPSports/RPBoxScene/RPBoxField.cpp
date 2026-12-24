@@ -39,8 +39,8 @@ static const nw4r::math::_VEC3 ROPE_SPRING = {1.0f, 1.0f, 1.0f};
 //! Part of the speed that the ropes keep in each step
 static const nw4r::math::_VEC3 ROPE_DAMP = {0.98f, 0.98f, 0.98f};
 
-//! Height of the floor of the ring
-static const f32 RING_HEIGHT = 8.5f;
+//! Height of the joints of the ropes at rest. The floor of the ring is at 0
+static const f32 ROPE_HEIGHT = 8.5f;
 //! Distance of the corners from the center along the X and Z axes
 static const f32 CORNER_DISTANCE = 35.0f;
 
@@ -138,8 +138,9 @@ static inline BOOL IsTraining(RPBoxMain::EMode mode) {
 
 /**
  * @brief Puts the joints of a model at the nodes of the rope
- * @details The shadow has the same joints, turned flat and at the height of the
- * floor. Its two end joints keep their rotation.
+ * @details The shadow has the same joints, turned flat. They stay at the height
+ * of the rope at rest, and its mesh hangs below them on the floor. The two end
+ * joints of the shadow keep their rotation.
  *
  * @param pModel One of the two models of the rope
  */
@@ -181,7 +182,7 @@ void RPBoxField::Rope::EditWorldMtx(RPGrpModel* pModel) {
                 pMtx->_23 = pRopeMtx->_23;
             }
 
-            pMtx->_13 = RING_HEIGHT;
+            pMtx->_13 = ROPE_HEIGHT;
         }
     }
 }
@@ -714,7 +715,7 @@ void RPBoxField::CollideBoxer(RPBoxBoxer* pBoxer) {
     }
 
     // One sphere at the body and one at the head for the ropes. The boxer gets
-    // the push of both
+    // the larger push in each direction, not the sum
     if (mType == EType_Ring) {
         RPUtlCollider collider;
         collider.ResetHit();
@@ -859,7 +860,7 @@ void RPBoxField::VF_0x10() {
             int corner = i - EModel_CornerB;
             mCornerPos[corner].x = CORNER_DISTANCE * CORNER_SIGNS[corner][0];
             mCornerPos[corner].z = CORNER_DISTANCE * CORNER_SIGNS[corner][1];
-            mCornerPos[corner].y = RING_HEIGHT;
+            mCornerPos[corner].y = ROPE_HEIGHT;
         }
 
         mpModels[i]->SetDrawGroup(0);

@@ -31,7 +31,7 @@ class RPSysEffect;
  */
 class RPBoxEffect {
 public:
-    //! Trails of a glove: one for jabs, one for the other punches
+    //! Trails of a glove: one for jabs (EKind_0), one for EKind_1 to EKind_4
     static const int TAIL_MAX = 2;
     //! Colors of the gloves
     static const int COLOR_MAX = 5;

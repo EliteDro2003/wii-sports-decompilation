@@ -364,7 +364,8 @@ inline int RPBoxEffect::GetHitColor() const {
 /**
  * @brief Creates the effects of a frame, and updates the lasting ones
  * @bug The second effect of a strong hit is always the yellow one, because its
- * table is read with the hit instead of the color.
+ * table is read with the hit (EHit_Strong) instead of the color. In a match it
+ * should be blue or red. Only on the trainer yellow is right.
  *
  * @param rFrame Effects of the frame
  */
@@ -492,9 +493,10 @@ void RPBoxEffect::CalcEffect(const Frame& rFrame) {
 /**
  * @brief Stores the effects of the collected frames for the replay
  * @details Only the sweat, the trails and the hits are stored.
- * @bug Each frame clears the entry again, so only the effects of the last frame
- * remain. In slow motion, when several frames collect, the replay misses a hit
- * that is not in the last of them.
+ * @bug Slow motion loses effects of the replay in two ways. When several frames
+ * have collected, each one clears the entry again, so only the last remains.
+ * And Calc drops all of them when the effect system runs in a frame without a
+ * new replay entry, since the two do not count in step.
  *
  * @param index Index of the replay entry
  */
@@ -536,7 +538,8 @@ void RPBoxEffect::StoreReplay(int index) {
 
     mReplayIndex = index;
 
-    // Clear the next entries, in case nothing gets stored in them (guess)
+    // Clear old effects from the next entries. In slow motion some of them get
+    // skipped, see the bug
     for (u32 i = 1; i < 16; i++) {
         int next = index + i;
         mpReplay[next % RPBoxReplay::FRAME_MAX].Reset();
