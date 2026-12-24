@@ -129,7 +129,7 @@ struct CameraParams {
     float replayShakeScale; // at 0xC0, on top of shakeScale
     float smoothRate;       // at 0xC4, part of the way per frame
     float pinViewMaxZ;      // at 0xC8, see CameraTransformSub::isFacingPins
-    float pivotRate;        // at 0xCC, 0: the start of the lane, 1: the bowler
+    float pivotRate;        // at 0xCC, 0: 20 behind the foul line, 1: bowler
 };
 
 /**

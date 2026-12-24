@@ -282,7 +282,7 @@ void RPBowAccAnalyzerResetThrow(RPBowAccAnalyzer* pThis) {
  * @param held Whether the ball is held (button down)
  * @param scale Largest acceleration that counts, on each axis
  * @param leftHanded Whether the player is left-handed
- * @return The active flag. The only caller ignores it.
+ * @return Pointer to the active flag. The only caller ignores it.
  */
 void* RPBowAccAnalyzerUpdate(RPBowAccAnalyzer* pThis,
                              nw4r::math::VEC3* pPoints, int count, bool held,
@@ -713,7 +713,8 @@ void* RPBowAccAnalyzerUpdate(RPBowAccAnalyzer* pThis,
     // The result is unused
     pThis->pHistory->Roll(0);
 
-    // Eight frames after the release, get the twist
+    // Get the twist in the eighth frame of the release, or later if an axis is
+    // still off the scale
     if (pTrack->releaseFrame != 0) {
         if (pTrack->releaseFrame >= pThis->twistFramesAfter &&
             !pTrack->isPowerReady && !pThis->pHistory->IsSpiking()) {
