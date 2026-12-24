@@ -120,7 +120,7 @@ void RPGolSequenceDebug::Shot::Calc() {
             pBall->mStateCount / RPGolBall::STEP_NUM > 120) {
             moving = false;
         }
-        if (pBall->mState == RPGolBall::EState_3 &&
+        if (pBall->mState == RPGolBall::EState_Valley &&
             pBall->mStateCount / RPGolBall::STEP_NUM > 120) {
             moving = false;
         }

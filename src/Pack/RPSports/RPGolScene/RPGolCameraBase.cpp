@@ -32,6 +32,9 @@ void RPGolCameraBase::Reset() {
     mpCamera->ClearFlag3();
 }
 
+/**
+ * @brief Starts the camera from the default view
+ */
 void RPGolCameraBase::Start() {
     mView.Reset();
     mpCamera->ClearFlag3();
@@ -40,10 +43,16 @@ void RPGolCameraBase::Start() {
     RPGolFieldManager::GetInstance()->fn_80292678(this);
 }
 
+/**
+ * @brief Starts the camera from the view of another camera
+ */
 void RPGolCameraBase::StartFrom(const RPGolCameraBase* pCamera) {
     mView = pCamera->mView;
 }
 
+/**
+ * @brief Moves the drawing camera to this view, and shakes the screen
+ */
 void RPGolCameraBase::Apply() {
     nw4r::math::MTX34 mtx;
     mtx._00 = mView.dir.x.x;
@@ -68,6 +77,12 @@ void RPGolCameraBase::Apply() {
     mpCamera->CalcMatrix();
 }
 
+/**
+ * @brief Gets the squared distance on the ground to a point, as it appears in
+ * this view
+ * @details A narrower angle brings the point closer. At an angle of 55 degrees
+ * this is the real distance.
+ */
 f32 RPGolCameraBase::GetViewDistSqXZ(const RPGolVec3& rPos) const {
     RPGolVec2 diff(mpPos->x - rPos.x, mpPos->z - rPos.z);
     f32 fovy = mView.fovy;
@@ -80,6 +95,11 @@ bool RPGolCameraBase::IsNearXZ(const RPGolVec3& rPos, f32 dist) const {
     return diff.LenSq() < dist * dist;
 }
 
+/**
+ * @brief Gets the distance of a point in front of the camera, as it appears in
+ * this view
+ * @details Negative behind the camera. See GetViewDistSqXZ about the angle.
+ */
 f32 RPGolCameraBase::GetDepth(const RPGolVec3& rPos) const {
     RPGolVec3 diff = *mpPos - rPos;
     f32 fovy = mView.fovy;
@@ -87,14 +107,25 @@ f32 RPGolCameraBase::GetDepth(const RPGolVec3& rPos) const {
     return (1.0f / 55.0f) * (depth * fovy);
 }
 
+/**
+ * @brief Gets the direction on the ground in which the camera looks
+ */
 void RPGolCameraBase::GetDirXZ(RPGolVec2* pDir) const {
+    // The forward vector of the drawing camera points backwards
     RPGolMath::NormalizeXZ(pDir, mpCamera->GetForward());
     pDir->x = -pDir->x;
     pDir->y = -pDir->y;
 }
 
-f32 RPGolCameraBase::VF_0xC(const RPGolBall* /* pBall */) {
-    return RPGolBall::fn_80297924();
+/**
+ * @brief Gets the depth at which the ball looks as large as a ball of normal
+ * size at RPGolBall::GetScaleDepth
+ * @details A greater depth makes the ball larger. This one keeps its real size.
+ *
+ * @see RPGolBall::CalcModel
+ */
+f32 RPGolCameraBase::GetBallScaleDepth(const RPGolBall* /* pBall */) {
+    return RPGolBall::GetScaleDepth();
 }
 
 void RPGolCameraBase::ResetShake() {
@@ -107,6 +138,14 @@ void RPGolCameraBase::ResetShake() {
     sShakeEnd = 0.0f;
 }
 
+/**
+ * @brief Starts the shake, unless one is active or EnableShake was not called
+ *
+ * @param power Largest offset of the wave
+ * @param speedUp Phase step in each frame in the first half of the wave
+ * @param speedDown Phase step in each frame in the second half of the wave
+ * @param end Phase at which the wave ends, in radians
+ */
 void RPGolCameraBase::StartShake(f32 power, f32 speedUp, f32 speedDown,
                                  f32 end) {
     if (sShakeEnable && 0.0f == sShakePower) {
@@ -119,6 +158,12 @@ void RPGolCameraBase::StartShake(f32 power, f32 speedUp, f32 speedDown,
     }
 }
 
+/**
+ * @brief Updates the screen offset of the shake
+ * @details The offset swings away from 0 and starts to come back. Once the
+ * phase reaches the end, the offset slowly moves on to the other side, until
+ * ResetShake.
+ */
 void RPGolCameraBase::CalcShake() {
     if (0.0f == sShakePower) {
         return;
@@ -146,6 +191,11 @@ void RPGolCameraBase::EnableShake() {
     sShakeEnable = true;
 }
 
+/**
+ * @brief Tests whether the shake is on its way back
+ * @details This stays true until ResetShake. The active camera does not move
+ * meanwhile.
+ */
 bool RPGolCameraBase::IsShakeSecondHalf() {
     return 0.0f != sShakePower && sShakePhase > NW4R_MATH_PI;
 }
