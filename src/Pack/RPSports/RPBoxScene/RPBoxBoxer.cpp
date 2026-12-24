@@ -625,7 +625,7 @@ void RPBoxBoxer::VF_0x18() {
 }
 
 // Set by RPBoxObjManager
-extern f32 gRPBoxScale;
+extern f32 gRPBoxGravity;
 
 /**
  * @brief Starts the poses of the frame
@@ -653,7 +653,7 @@ void RPBoxBoxer::VF_0x1C() {
         mpLegs[i]->PrepareFrame();
     }
 
-    f32 accel = -gRPBoxScale;
+    f32 accel = -gRPBoxGravity;
     for (int i = 0; i < 2; i++) {
         mpArms[i]->AddGravity(accel);
     }

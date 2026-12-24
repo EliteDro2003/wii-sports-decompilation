@@ -20,7 +20,7 @@
 // are guesses.
 
 //! Scale of the models, see RPBoxObjManager
-extern f32 gRPBoxScale;
+extern f32 gRPBoxGravity;
 
 /**
  * @brief Settings of RPUtlRigid::collide
@@ -374,7 +374,7 @@ static inline void AddScaled(nw4r::math::VEC3* pOut,
 }
 
 void RPBoxSandbag::Bag::CalcCollision() {
-    mpRigid->mForce.y += 0.1f * (-gRPBoxScale * mpRigid->mMass);
+    mpRigid->mForce.y += 0.1f * (-gRPBoxGravity * mpRigid->mMass);
 
     if (IsHang()) {
         mpAnchor->mPos.y = 45.0f * mHeight + 28.5f;

@@ -637,7 +637,7 @@ void RPBoxMain::CalcMatch() {
 
     case EMatchState_Judge: {
         CalcJudge();
-        pPosition->SetRoundEnd();
+        pPosition->SetJudge();
         break;
     }
 

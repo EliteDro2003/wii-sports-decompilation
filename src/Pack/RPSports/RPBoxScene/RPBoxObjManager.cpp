@@ -16,7 +16,7 @@
 
 #include <egg/gfxe/eggShadowTexture.h>
 
-// NOTE: configure.py builds this unit with -inline deferred. Without it, the
+// MATCH: configure.py builds this unit with -inline deferred. Without it, the
 // initial values of modes in CalcTraining and CalcMatch are pooled in the wrong
 // order.
 
@@ -25,10 +25,12 @@
 // file, so it cannot be turned on again. It does not change the code.
 #pragma warning off(10185)
 
-// NOTE: The name is a guess. Creating the objects sets it, and other units
-// read it.
-f32 gRPBoxScale = 1.0f;
+//! Gravity of the arms and the sandbags (guess)
+f32 gRPBoxGravity = 1.0f;
 
+/**
+ * @brief Creates all objects, before the mode is known
+ */
 void RPBoxObjManager::VF_0x2C() {
     mpPosition = new RPBoxPosition();
     mpMiiManager = new RPBoxMiiManager();
@@ -43,9 +45,12 @@ void RPBoxObjManager::VF_0x2C() {
     mpBallManager = new RPBoxBallManager();
     mpSandbag = new RPBoxSandbag();
 
-    gRPBoxScale = 1.0f;
+    gRPBoxGravity = 1.0f;
 }
 
+/**
+ * @brief Activates the objects that the mode needs
+ */
 void RPBoxObjManager::VF_0x30() {
     mpBoxers[0] = mpAllBoxers[0];
     mpBoxers[1] = mpAllBoxers[1];
@@ -99,7 +104,12 @@ void RPBoxObjManager::VF_0x30() {
     mpMiiManager->Activate();
 }
 
-// @bug Mode 6 passes the flags to the boxer without setting them.
+/**
+ * @brief Resets the active objects, and gives the boxers their views, abilities
+ * and opponents
+ * @bug EMode_6 passes the flags to the boxer without setting them. The game
+ * never uses this mode.
+ */
 void RPBoxObjManager::Reset() {
     RP_DEBUG_STUB_7::Reset();
     mpPosition->Reset();
@@ -114,6 +124,7 @@ void RPBoxObjManager::Reset() {
         s8 view3D;
         s8 view2D;
 
+        // The CPU has no view. Two players get one half of the screen each
         for (int i = 0; i < BOXER_MAX; i++) {
             if (RPBoxScene::GetInstance()->GetMain()->GetMode() ==
                     RPBoxMain::EMode_Single ||
@@ -149,6 +160,7 @@ void RPBoxObjManager::Reset() {
     case RPBoxMain::EMode_Mitt:
     case RPBoxMain::EMode_Ball:
     case RPBoxMain::EMode_Sandbag: {
+        // The player
         switch (RPBoxScene::GetInstance()->GetMain()->GetMode()) {
         case RPBoxMain::EMode_Mitt: {
             flags = RPBoxBoxer::EFlag_CanPunch | RPBoxBoxer::EFlag_Training;
@@ -177,6 +189,7 @@ void RPBoxObjManager::Reset() {
             mpBoxers[0]->mpOpponent = mpBoxers[1];
         }
 
+        // The trainer
         mpBoxers[1]->SetView(-1, -1, false, RPBoxBoxer::EFlag_Training);
         mpBoxers[1]->mpOpponent = mpBoxers[0];
 
@@ -201,6 +214,7 @@ void RPBoxObjManager::Reset() {
     }
     }
 
+    // What depends on the views and the opponents
     for (int i = 0; i < BOXER_MAX; i++) {
         if (mpBoxers[i]->IsActive()) {
             mpBoxers[i]->ResetLate();
@@ -208,6 +222,11 @@ void RPBoxObjManager::Reset() {
     }
 }
 
+/**
+ * @brief Moves the boxers to their places, sets what they do and updates the
+ * objects
+ * @details Everything stands still during a replay, see RPBoxReplay::Apply.
+ */
 void RPBoxObjManager::Calc() {
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
@@ -238,6 +257,9 @@ void RPBoxObjManager::Calc() {
     RP_DEBUG_STUB_7::Calc();
 }
 
+/**
+ * @brief Runs the simulation steps of the frame: motion and collision
+ */
 void RPBoxObjManager::VF_0x20() {
     RP_DEBUG_STUB_7::VF_0x20();
 
@@ -246,6 +268,7 @@ void RPBoxObjManager::VF_0x20() {
     }
 
     for (int step = 0; step < GetStepNum(); step++) {
+        // Move everything
         for (int i = 0; i < BOXER_MAX; i++) {
             if (mpBoxers[i]->IsActive()) {
                 mpBoxers[i]->CalcCollision();
@@ -263,11 +286,14 @@ void RPBoxObjManager::VF_0x20() {
             mpField->CalcCollision();
         }
 
+        // The boxers against each other
         if (mpBoxers[0]->IsActive() && mpBoxers[1]->IsActive()) {
             mpBoxers[0]->CollideBoxer(mpBoxers[1], TRUE);
             mpBoxers[1]->CollideBoxer(mpBoxers[0], FALSE);
         }
 
+        // The boxers against the rest. Sandbags and balls do not touch the
+        // trainer
         for (int i = 0; i < BOXER_MAX; i++) {
             if (mpBoxers[i]->IsActive()) {
                 if (mpBoxers[i]->GetNo() == 0) {
@@ -286,6 +312,7 @@ void RPBoxObjManager::VF_0x20() {
             }
         }
 
+        // The sandbags and the balls
         if (mpSandbag->IsActive()) {
             mpSandbag->CollideBags();
         }
@@ -302,6 +329,7 @@ void RPBoxObjManager::VF_0x20() {
             }
         }
 
+        // Push everything out of what it touched
         for (int i = 0; i < BOXER_MAX; i++) {
             if (mpBoxers[i]->IsActive()) {
                 mpBoxers[i]->ApplyCollision();
@@ -323,8 +351,8 @@ void RPBoxObjManager::VF_0x20() {
 void RPBoxObjManager::Entry() {
     RP_DEBUG_STUB_7::Entry();
 
-    // NOTE: The original has code after the call that compiles to nothing. What
-    // it tested is a guess.
+    // MATCH: The original has code after the call that compiles to nothing.
+    // What it tested is a guess.
     if (RPBoxScene::GetInstance()->GetReplay()->IsPlay()) {
         return;
     }
@@ -334,7 +362,12 @@ void RPBoxObjManager::Exit() {
     RP_DEBUG_STUB_7::Exit();
 }
 
+/**
+ * @brief Tells the boxers what to do in the first frame of each state of a
+ * match
+ */
 void RPBoxObjManager::CalcMatch() {
+    // -1 to go on
     RPBoxBoxer::EMode modes[BOXER_MAX] = {
         static_cast<RPBoxBoxer::EMode>(-1), static_cast<RPBoxBoxer::EMode>(-1)};
 
@@ -342,51 +375,53 @@ void RPBoxObjManager::CalcMatch() {
     int frame = pMain->mState.GetFrame();
 
     switch (pMain->mState.GetState()) {
-    case 0: {
+    case RPBoxMain::EMatchState_Intro: {
         modes[1] = RPBoxBoxer::EMode_Intro;
         modes[0] = RPBoxBoxer::EMode_Intro;
         break;
     }
 
-    case 1: {
+    case RPBoxMain::EMatchState_RoundStart: {
         modes[1] = RPBoxBoxer::EMode_RoundStart;
         modes[0] = RPBoxBoxer::EMode_RoundStart;
         break;
     }
 
-    case 2: {
+    case RPBoxMain::EMatchState_Ready: {
         modes[1] = RPBoxBoxer::EMode_Ready;
         modes[0] = RPBoxBoxer::EMode_Ready;
         break;
     }
 
-    case 3:
-    case 4: {
+    case RPBoxMain::EMatchState_Explain:
+    case RPBoxMain::EMatchState_Fight: {
         modes[1] = RPBoxBoxer::EMode_Fight;
         modes[0] = RPBoxBoxer::EMode_Fight;
         break;
     }
 
-    case 6: {
+    case RPBoxMain::EMatchState_Down: {
         modes[0] = RPBoxBoxer::EMode_Down;
         modes[1] = RPBoxBoxer::EMode_Down;
         break;
     }
 
-    case 5: {
+    case RPBoxMain::EMatchState_RoundEnd: {
         modes[1] = RPBoxBoxer::EMode_RoundEnd;
         modes[0] = RPBoxBoxer::EMode_RoundEnd;
         break;
     }
 
-    case 8: {
+    case RPBoxMain::EMatchState_Judge: {
         modes[1] = RPBoxBoxer::EMode_Judge;
         modes[0] = RPBoxBoxer::EMode_Judge;
         break;
     }
 
-    case 9: {
-        if (pMain->mState.GetPrevState() == 8 &&
+    case RPBoxMain::EMatchState_Result: {
+        // After a draw by the judges the boxers go on
+        if (pMain->mState.GetPrevState() ==
+                RPBoxMain::EMatchState_Judge &&
             pMain->mResult == RPBoxMain::EResult_Draw) {
             break;
         }
@@ -423,7 +458,12 @@ void RPBoxObjManager::CalcMatch() {
     }
 }
 
+/**
+ * @brief Tells the player and the trainer what to do in the first frame of each
+ * state of a training, and starts the training
+ */
 void RPBoxObjManager::CalcTraining() {
+    // -1 to go on
     RPBoxBoxer::EMode modes[BOXER_MAX] = {
         static_cast<RPBoxBoxer::EMode>(-1), static_cast<RPBoxBoxer::EMode>(-1)};
 
@@ -484,6 +524,9 @@ void RPBoxObjManager::CalcTraining() {
     }
 }
 
+/**
+ * @brief Draws the objects for the current view and pass
+ */
 void RPBoxObjManager::VF_0x34() {
     mpAudience->UserDraw();
 
@@ -508,6 +551,9 @@ void RPBoxObjManager::VF_0x34() {
     mpField->UserDraw();
 }
 
+/**
+ * @brief Draws the boxers, their shadows and the shadows of the sandbags
+ */
 void RPBoxObjManager::UserDraw() {
     switch (RPGrpRenderer::GetCurrentViewID()) {
     case RPBoxScene::EView_Main:
@@ -538,6 +584,7 @@ void RPBoxObjManager::UserDraw() {
         }
         }
 
+        // Draw the boxer of the view last
         if (RPGrpRenderer::GetCurrentViewID() == RPBoxScene::EView_Right) {
             mpBoxers[0]->UserDraw();
             mpBoxers[1]->UserDraw();
@@ -559,6 +606,12 @@ void RPBoxObjManager::UserDraw() {
     }
 }
 
+/**
+ * @brief Gets the object that runs a training
+ *
+ * @param mode See RPBoxMain::EMode
+ * @return Object, or NULL when the mode is no training
+ */
 RPBoxTraining* RPBoxObjManager::GetTraining(u8 mode) {
     switch (mode) {
     case RPBoxMain::EMode_Mitt: {
