@@ -13,14 +13,16 @@
  */
 class RPGolMathTrig {
 public:
-    /**
-     * @brief Gets the arc cosine, in radians
-     */
     static f32 Acos(f32 x);
 
-    // NOTE: These two are bias curves. Each undoes the other.
-    static f32 fn_802A3BF4(f32 a, f32 b);
-    static f32 fn_802A3CF4(f32 a, f32 b);
+    /**
+     * @name Bias curves
+     * @details Each undoes the other, apart from the special cases at the ends.
+     */
+    /**@{*/
+    static f32 InvBias(f32 bias, f32 x);
+    static f32 Bias(f32 bias, f32 x);
+    /**@}*/
 };
 
 //! @}
