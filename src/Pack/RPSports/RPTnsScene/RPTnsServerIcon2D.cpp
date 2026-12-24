@@ -8,6 +8,9 @@
 
 #include <nw4r/math.h>
 
+//! Height of the icon above the feet of the player
+static const f32 ICON_HEIGHT = 14.0f;
+
 RPTnsServerIcon2DItem::RPTnsServerIcon2DItem() : mFlags(0) {}
 
 /**
@@ -36,6 +39,9 @@ void RPTnsServerIcon2DItem::OnLoadResource() {
     mpText = mpLayout->findTextBox("T_server_00");
 }
 
+/**
+ * @brief Forgets the player and hides the icon
+ */
 void RPTnsServerIcon2DItem::OnReset() {
     mpPlayer = NULL;
     mFlags = EFlag_Finished;
@@ -43,8 +49,11 @@ void RPTnsServerIcon2DItem::OnReset() {
 
 /**
  * @brief Updates the in/out animation and moves the icon above the player
+ *
+ * @details After the out animation, the icon goes back to its pool.
  */
 void RPTnsServerIcon2DItem::OnUpdate() {
+    // Start the in or the out animation when EFlag_Show changes
     if (mFlags & EFlag_Show) {
         if (!(mFlags & EFlag_Open)) {
             mFlags |= EFlag_Open;
@@ -80,8 +89,9 @@ void RPTnsServerIcon2DItem::OnUpdate() {
         }
     }
 
+    // Follow the player on the screen
     nw4r::math::VEC3 pos = mpPlayer->mPos;
-    pos.y += 14.0f;
+    pos.y += ICON_HEIGHT;
 
     nw4r::math::VEC3 screen;
     BOOL visible = RPTnsMain::GetInstance()->GetDrawManager()->WorldToScreen(
@@ -93,16 +103,27 @@ void RPTnsServerIcon2DItem::OnUpdate() {
     mpLayout->calc();
 }
 
+/**
+ * @brief Draws the icon
+ */
 void RPTnsServerIcon2DItem::OnDraw() {
     mpLayout->draw();
 }
 
+/**
+ * @brief Resets the icon and attaches it to a player
+ *
+ * @param pPlayer Player to follow
+ * @param viewNo View number
+ * @param mark Text in the icon: 0 for "Server", 1 for "Miss"
+ */
 inline void RPTnsServerIcon2DItem::Setup(RPTnsPlayer* pPlayer, int viewNo,
                                          int mark) {
     Reset();
     mViewNo = viewNo;
     mpPlayer = pPlayer;
 
+    // SP_MSG_21100_000 and SP_MSG_21110_000 of sports_message.h
     const u32 groups[] = {0x526C, 0x5276};
     const u32 indices[] = {0, 0};
     mpText->setMessage(RPTnsMain::GetInstance()->GetMessage(), groups[mark],
@@ -118,6 +139,9 @@ RPTnsServerIcon2D::RPTnsServerIcon2D() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Loads the layout of every icon
+ */
 void RPTnsServerIcon2D::OnLoadResource() {
     int i = ITEM_MAX - 1;
     do {
@@ -125,6 +149,9 @@ void RPTnsServerIcon2D::OnLoadResource() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Removes every icon at once
+ */
 void RPTnsServerIcon2D::OnReset() {
     mpPool->FreeAll();
 
@@ -134,6 +161,9 @@ void RPTnsServerIcon2D::OnReset() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Updates the icons in use
+ */
 void RPTnsServerIcon2D::OnUpdate() {
     RPTnsServerIcon2DItem* pItem;
 
@@ -143,6 +173,9 @@ void RPTnsServerIcon2D::OnUpdate() {
     }
 }
 
+/**
+ * @brief Draws the icons in use
+ */
 void RPTnsServerIcon2D::OnDraw() {
     RPTnsServerIcon2DItem* pItem;
 
@@ -152,6 +185,17 @@ void RPTnsServerIcon2D::OnDraw() {
     }
 }
 
+/**
+ * @brief Shows an icon above a player in every view
+ *
+ * @details The sequences call this in each frame of the wait for the serve, and
+ * each call takes new icons from the pool. So all four are soon in use, on top
+ * of each other: four in one view, or two in each half of a split screen.
+ *
+ * @param pPlayer Player to follow
+ * @param mark Text in the icon, see RPTnsServerIcon2DItem::Setup. The game
+ * always passes 0
+ */
 void RPTnsServerIcon2D::Show(RPTnsPlayer* pPlayer, int mark) {
     int i = RPTnsMain::GetInstance()->GetDrawManager()->mIsSplit ? 1 : 0;
     do {
@@ -165,6 +209,9 @@ void RPTnsServerIcon2D::Show(RPTnsPlayer* pPlayer, int mark) {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Starts the out animation of every icon
+ */
 void RPTnsServerIcon2D::Hide() {
     RPTnsServerIcon2DItem* pItem;
 

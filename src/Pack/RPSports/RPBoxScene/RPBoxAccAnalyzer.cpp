@@ -397,14 +397,14 @@ void RPBoxAccAnalyzer::CalcAttitude() {
 }
 
 /**
- * @brief Looks for a punch in the samples since the last frame
+ * @brief Looks for a punch in the newest samples
  * @details The newest 6 samples are compared with the 80 samples before them.
  * More length is a movement. The Y axis tells a straight (Y rises) from a
  * swing (Y falls), and a swing has to be faster.
  *
  * mOpenFrame and mCloseFrame are only ever set to 0, so the counting opens the
- * search in every second frame, and keep it closed in the first frame after a
- * reset or a punch. The purpose is unknown.
+ * search in every second frame. After a reset or a punch, the first frame that
+ * counts is closed. The purpose is unknown.
  */
 void RPBoxAccAnalyzer::calc() {
     RPUtlAccAnalyzer::calc();

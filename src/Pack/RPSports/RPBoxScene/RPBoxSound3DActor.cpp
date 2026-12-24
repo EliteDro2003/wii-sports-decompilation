@@ -1,3 +1,4 @@
+#include <Pack/RPAudio/archive/rp_Box_sound.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxSound3DActor.h>
 
 #include <nw4r/snd.h>
@@ -10,14 +11,26 @@ static inline u16 CalcRandom() {
     return u >> 16;
 }
 
+/**
+ * @brief Plays new sounds at their normal pitch
+ */
 void RPBoxSound3DActor::SetSlowOff() {
     sIsSlow = FALSE;
 }
 
+/**
+ * @brief Plays new sounds at a low pitch, for the slow motion
+ */
 void RPBoxSound3DActor::SetSlowOn() {
     sIsSlow = TRUE;
 }
 
+/**
+ * @brief Holds a sound whose volume depends on a rate
+ *
+ * @param id Sound ID
+ * @param rate Strength (0 to 1)
+ */
 void RPBoxSound3DActor::Hold(u32 id, f32 rate) {
     if (rate < 0.002f) {
         return;
@@ -40,6 +53,12 @@ void RPBoxSound3DActor::Hold(u32 id, f32 rate) {
         1, static_cast<s16>(10.0f * rate));
 }
 
+/**
+ * @brief Starts a sound whose volume depends on a rate
+ *
+ * @param id Sound ID
+ * @param rate Strength (0 to 1)
+ */
 void RPBoxSound3DActor::StartVolume(u32 id, f32 rate) {
     if (rate < 0.002f) {
         return;
@@ -53,7 +72,7 @@ void RPBoxSound3DActor::StartVolume(u32 id, f32 rate) {
     if (!sIsSlow) {
         pHandle->SetPitch(1.0f);
         // The second call overwrites this volume
-        if (id == 0x4C) {
+        if (id == SE_TR_Training_Tamayoke_trainer_throw) {
             pHandle->SetVolume(0.85f * (0.5f + 0.5f * rate), 0);
         }
         pHandle->SetVolume(0.85f * (0.25f + 0.75f * rate), 0);
@@ -66,6 +85,12 @@ void RPBoxSound3DActor::StartVolume(u32 id, f32 rate) {
         1, static_cast<s16>(10.0f * rate));
 }
 
+/**
+ * @brief Plays one of the footstep sounds
+ *
+ * @param type 0 for the ring, 1 for the gym
+ * @param rate Strength (0 to 1)
+ */
 void RPBoxSound3DActor::PlayStep(int type, f32 rate) {
     nw4r::snd::SoundHandle* pHandle = NULL;
     if (rate < 0.002f) {
@@ -76,21 +101,22 @@ void RPBoxSound3DActor::PlayStep(int type, f32 rate) {
     u16 rnd = CalcRandom() >> 14;
     int odd = mStepNum & 1;
 
-    // Rarely use the other sound of the pair, but never twice in a row
+    // Odd and even steps have a pair of sounds each. One step in four uses the
+    // first one of the pair, but not one of the two steps after such a step
     if (odd == 1) {
-        if (rnd == 3 && !mIsAltStepLeft && !mIsAltStepRight) {
-            mIsAltStepLeft = TRUE;
+        if (rnd == 3 && !mIsAltStepOdd && !mIsAltStepEven) {
+            mIsAltStepOdd = TRUE;
             id = 0;
         } else {
-            mIsAltStepLeft = FALSE;
+            mIsAltStepOdd = FALSE;
             id = 1;
         }
     } else {
-        if (rnd == 3 && !mIsAltStepLeft && !mIsAltStepRight) {
-            mIsAltStepRight = TRUE;
+        if (rnd == 3 && !mIsAltStepOdd && !mIsAltStepEven) {
+            mIsAltStepEven = TRUE;
             id = 2;
         } else {
-            mIsAltStepRight = FALSE;
+            mIsAltStepEven = FALSE;
             id = 3;
         }
     }
@@ -98,10 +124,10 @@ void RPBoxSound3DActor::PlayStep(int type, f32 rate) {
 
     switch (type) {
     case 0:
-        pHandle = startSound(id + 0x44, 0);
+        pHandle = startSound(id + SE_TR_WalkMat1, 0);
         break;
     case 1:
-        pHandle = startSound(id + 0x48, 0);
+        pHandle = startSound(id + SE_TR_WalkRoom1, 0);
         break;
     }
     if (pHandle == NULL) {
@@ -117,6 +143,12 @@ void RPBoxSound3DActor::PlayStep(int type, f32 rate) {
     }
 }
 
+/**
+ * @brief Starts a sound whose pitch and volume depend on a rate
+ *
+ * @param id Sound ID
+ * @param rate Strength (0 to 1)
+ */
 void RPBoxSound3DActor::StartPitch(u32 id, f32 rate) {
     if (rate < 0.002f) {
         return;
@@ -136,6 +168,12 @@ void RPBoxSound3DActor::StartPitch(u32 id, f32 rate) {
     }
 }
 
+/**
+ * @brief Holds a sound whose pitch and volume depend on a rate
+ *
+ * @param id Sound ID
+ * @param rate Strength (0 to 1)
+ */
 void RPBoxSound3DActor::HoldPitch(u32 id, f32 rate) {
     if (rate < 0.002f) {
         return;
@@ -158,6 +196,9 @@ void RPBoxSound3DActor::HoldPitch(u32 id, f32 rate) {
         1, static_cast<s16>(10.0f * rate));
 }
 
+/**
+ * @brief Starts a sound at full strength
+ */
 void RPBoxSound3DActor::Start(u32 id) {
     nw4r::snd::SoundHandle* pHandle = startSound(id, 0);
     if (pHandle == NULL) {

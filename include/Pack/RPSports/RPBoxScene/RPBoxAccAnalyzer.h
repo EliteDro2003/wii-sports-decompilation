@@ -148,8 +148,9 @@ public:
  * @brief Finds punches in the acceleration of a controller
  * @details RPBoxCtrl owns one for the Nunchuk and one for the Wii Remote. It
  * adds the samples of the controller, calls calc() once per frame and reads
- * mPunch and mPower. A punch is a sudden change: the average of the newest
- * samples is compared with the average of the samples before them.
+ * mPunch, mPower and the average acceleration. A punch is a sudden change: the
+ * average of the newest samples is compared with the average of the samples
+ * before them.
  *
  * The optional parts are calculated, but nothing reads them.
  */

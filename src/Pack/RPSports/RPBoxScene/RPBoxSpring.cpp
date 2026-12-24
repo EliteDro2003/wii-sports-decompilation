@@ -7,6 +7,13 @@
  * @brief Limits the turn of a matrix against another one
  * @details Splits the turn into the tilt of the Y axis and the twist around it,
  * and limits each of them. The position does not change.
+ *
+ * @param[in,out] pMtx Matrix
+ * @param pBase Matrix to stay close to
+ * @param maxTilt Most that the Y axis can tilt, as a sine (negative for no
+ * limit)
+ * @param maxTwist Most turn around the Y axis, in units of half a circle
+ * (negative for no limit)
  */
 void RPBoxMtxLimit(nw4r::math::MTX34* pMtx, const nw4r::math::MTX34* pBase,
                    f32 maxTilt, f32 maxTwist) {
@@ -95,8 +102,8 @@ void RPBoxMtxLimit(nw4r::math::MTX34* pMtx, const nw4r::math::MTX34* pBase,
  * @param pullDamp Damping when longer than the rest length
  * @param push Strength when shorter than the rest length
  * @param pushDamp Damping when shorter than the rest length
- * @param linRate Scale of the push
- * @param angRate Scale of the turn
+ * @param linRate Scale of the force that moves the bodies
+ * @param angRate Scale of the force that turns the bodies
  */
 void RPBoxSpring::Calc(f32 pull, f32 pullDamp, f32 push, f32 pushDamp,
                        f32 linRate, f32 angRate) {

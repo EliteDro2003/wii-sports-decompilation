@@ -11,8 +11,14 @@
 //! @{
 
 /**
- * @brief Layout "dynamic" in/out animation
- * @details Layout designers can configure the animation via userdata
+ * @brief Slides a pane of a layout in or out over a screen edge, and fades it
+ *
+ * RPSysLayout creates one for each pane whose user data asks for it: a letter
+ * for the direction (u, d, l or r) and the number of frames. It also resets
+ * and calculates them, and its startDynAnmIn and startDynAnmOut start them.
+ *
+ * The pane starts outside of the screen and invisible. Its inner position and
+ * its alpha are those from the layout file.
  */
 class RPSysLytDynamicAnm {
 public:
@@ -28,56 +34,30 @@ public:
     };
 
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param pPane Pane to animate
-     * @param direction Animation direction
-     * @param frameNum Number of frames in the animation
-     */
     RPSysLytDynamicAnm(nw4r::lyt::Pane* pPane, EDirection direction,
                        s16 frameNum);
 
-    /**
-     * @brief Resets this animation's state
-     */
     void reset();
-
-    /**
-     * @brief Flips the horizontal direction of this animation
-     *
-     * @param reverse Whether to reverse the direction
-     */
     void reverseDynAnmHDirection(bool reverse);
 
-    /**
-     * @brief Starts playing this animation inwards towards
-     *
-     * @param frame Starting frame (-1 to play from the ending frame)
-     */
     void startAnmIn(s16 frame = -1);
-
-    /**
-     * @brief Starts playing this animation outwards
-     *
-     * @param frame Starting frame (-1 to play from the ending frame)
-     */
     void startAnmOut(s16 frame = -1);
 
-    /**
-     * @brief Updates this animation's state
-     */
     void calc();
 
     /**
-     * @brief Tests whether this animation has finished moving inward
+     * @brief Tests whether the pane is inside and at rest
+     *
+     * This becomes true one calc after the pane has arrived.
      */
     bool isFinishedAnmIn() const {
         return mState == cState_FinishIn;
     }
 
     /**
-     * @brief Tests whether this animation has finished moving outward
+     * @brief Tests whether the pane is outside and at rest
+     *
+     * This becomes true one calc after the pane has arrived.
      */
     bool isFinishedAnmOut() const {
         return mState == cState_FinishOut;
@@ -88,36 +68,36 @@ private:
      * @brief Animation state
      */
     enum EState {
-        cState_FinishOut, //!< This animation has finished moving outward
-        cState_StartIn,   //!< This animation is preparing to move inward
-        cState_FinishIn,  //!< This animation has finished moving inward
-        cState_StartOut,  //!< This animation is preparing to move outward
-        cState_None,      //!< The pane is not animating
+        cState_FinishOut, //!< The pane is outside
+        cState_StartIn,   //!< The pane moves in
+        cState_FinishIn,  //!< The pane is inside
+        cState_StartOut,  //!< The pane moves out
+        cState_None,      //!< No request (only for mNextState)
     };
 
 private:
     //! Current animation state
     s16 mState; // at 0x0
-    //! Requested animation state
+    //! State that the next calc changes to
     s16 mNextState; // at 0x2
 
     //! Current frame of the animation
     s16 mFrame; // at 0x4
     //! Number of frames in the animation
     s16 mFrameNum; // at 0x6
-    //! Requested animation frame
+    //! Frame that the requested movement starts from
     s16 mNextFrame; // at 0x8
-    //! Animation direction
+    //! Direction from the layout file, which a reversal does not change
     EDirection mDirection; // at 0xC
 
     //! Pane to animate
     nw4r::lyt::Pane* mpPane; // at 0x10
-    //! Initial transparency
+    //! Alpha of the pane when it is inside
     u8 mBaseAlpha; // at 0x14
 
-    //! Stopping point of inward animation
+    //! Position of the pane when it is inside
     EGG::Vector3f mInPosition; // at 0x18
-    //! Stopping point of outward animation
+    //! Position of the pane when it is outside
     EGG::Vector3f mOutPosition; // at 0x24
 
 public:
@@ -125,8 +105,9 @@ public:
     NW4R_UT_LIST_LINK_DECL(); // at 0x30
 
 private:
-    static const u32* lbl_804BF588;
-    static const u32 lbl_804C1750[];
+    // The names are guesses, after the text in the data
+    static const u32* spFeelMie;
+    static const u32 cFeelMie[];
 };
 
 //! @}

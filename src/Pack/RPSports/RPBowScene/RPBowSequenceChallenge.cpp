@@ -24,72 +24,117 @@
 #include <RPSports/RPSportsCommon/RPSportsPlayer.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
+#include <Pack/RPAudio/archive/rp_Bow_sound.h>
+
 // NOTE: No official symbols exist for this unit. Names are guesses.
 // The functions are written in reverse address order (-inline deferred).
 
-extern "C" void RPBowLaneChallengeDebugDraw(void* pLane);
-extern "C" void fn_80320EF8(void* pLaneData);
-extern "C" void RPBowDirectorDrawDebug(void* pGameMode);
-extern "C" void RPBowCtrlDrawDebug(void* pLaneData);
+//! X of the lane for the stages with an odd index. The others use X 0
+#define ODD_STAGE_LANE_X 17.5f
 
-// The lane status the start step reads
-struct RPBowAimCircle;
+//! A ball that stops closer to the player than this Z has not hit the pins
+#define SHORT_THROW_Z -180.0f
 
-// One frame's throw record in the lane status
-struct RPBowFrameRecord {
-    s32 misses;     // at 0x0
-    s32 throwCount; // at 0x4
-    u8 results[0x1C]; // at 0x8
-    s32 clears;     // at 0x24
+//! Half the width of a lane with its gutters. The throw line ends there
+#define THROW_LINE_WIDTH 6.8f
+
+enum {
+    //! Stages of a game
+    STAGE_NUM = 20,
+    //! Throws without a cleared stage that end the game
+    MISS_MAX = 5,
+
+    // Frames
+
+    //! A closes the tutorial only after this time
+    TUTORIAL_MIN_FRAMES = 65,
+    //! Longest time of the stage view
+    STAGE_VIEW_FRAMES = 600,
+    //! Time of the miss text when there is no replay
+    MISS_FRAMES = 180,
+    //! Shortest time of a replay
+    REPLAY_MIN_FRAMES = 120,
+    //! Fade of the music at the end of a throw
+    BGM_FADE_FRAMES = 5,
+    //! Fade of the fanfare of the stage view
+    FANFARE_FADE_FRAMES = 25
 };
 
-struct RPBowLaneStatusView {
+extern "C" void RPBowLaneChallengeDebugDraw(void* pLane);
+extern "C" void fn_80320EF8(void* pAim); // Empty, purpose unknown
+extern "C" void RPBowDirectorDrawDebug(void* pUi);
+extern "C" void RPBowCtrlDrawDebug(void* pAim);
+
+/**
+ * @brief The throws of one player
+ */
+struct RPBowChallengeRecord {
+    s32 missNum;      // at 0x0
+    s32 throwNum;     // at 0x4
+    u8 results[0x1C]; // at 0x8, whether each throw cleared its stage
+    s32 clearNum;     // at 0x24, also the index of the stage
+};
+
+/**
+ * @brief The score of the game, as this unit uses it
+ * @details The same memory as RPBowChallengeScore in RPBowScene.cpp. RPBowScene
+ * owns one for each of the two games.
+ */
+struct RPBowChallengeScoreView {
     u8 _00[0x4];
-    s32 kind;     // at 0x4
-    s32 index;    // at 0x8
+    s32 playerNum;                       // at 0x4, always 4
+    s32 recordNo;                        // at 0x8, goes up when the game ends
     union {
-        u8 work[0xA0];              // at 0xC
-        RPBowFrameRecord frames[4]; // at 0xC
+        u8 work[0xA0];                   // at 0xC
+        RPBowChallengeRecord records[4]; // at 0xC, only the first is used
     };
-    u8 flagAC;    // at 0xAC
-    u8 flagAD;    // at 0xAD
+    // Results of the last throw
+    u8 isGameOver;                       // at 0xAC
+    u8 isNextStage;                      // at 0xAD
     u8 _AE;
-    u8 flagAF;    // at 0xAF
-    u8 flagB0;    // at 0xB0
-    u8 option;    // at 0xB1
+    u8 isCleared;                        // at 0xAF, the throw cleared the stage
+    u8 isAllCleared;                     // at 0xB0, no stage is left
+
+    u8 isAllStrike;                      // at 0xB1, debug: every throw clears
     u8 _B2[0x2];
-    s32 forced;   // at 0xB4
-    s32 limit;    // at 0xB8
-    PinStatus pins; // at 0xBC
+    s32 fixedStage;                      // at 0xB4, debug: stage to play, or -1
+    s32 stageNum;                        // at 0xB8, stages of the game
+    PinStatus pins;                      // at 0xBC, pins of the stage
 
     void SetPins(PinStatus p) { pins = p; }
     inline void RecordThrow(PinStatus result);
-    s32 current;  // at 0xD0
-    bool flagD4;  // at 0xD4
+    s32 stage;                           // at 0xD0, stage in use
+    bool isSpinControl;                  // at 0xD4, else Picking Up Spares
     u8 _D5[0x3];
-    s32 playerNo; // at 0xD8
-    f32 field_0xDC; // at 0xDC
-    s32 direction; // at 0xE0
+    s32 playerNo;                        // at 0xD8
+    f32 fitnessScore;                    // at 0xDC, points for the fitness test
+    s32 ballType;                        // at 0xE0, ball model of the player
 
-    s32 GetCurrent() const {
-        return current;
+    s32 GetCurrentStage() const {
+        return stage;
     }
 
-    s32 GetStatus() const {
-        if (forced >= 0) {
-            return forced;
+    /**
+     * @brief Gets the index of the stage to play next
+     * @details RecordThrow moves it on before the result of the throw is shown.
+     * GetCurrentStage follows when the next stage view starts.
+     */
+    s32 GetStage() const {
+        if (fixedStage >= 0) {
+            return fixedStage;
         }
         return *reinterpret_cast<const s32*>(
-            reinterpret_cast<const u8*>(this) + index * 0x28 + 0x30);
+            reinterpret_cast<const u8*>(this) + recordNo * 0x28 + 0x30);
     }
 };
 
-// The obstacle manager with the flag that asks for a rebuild of the lane
+// The obstacle manager with the flag that asks for a rebuild of the stage
 struct RPBowObstacleMgr : public RPBowChallengeDataManager {
-    bool needsReset; // at 0x14
+    bool needsReset; // at 0x14, no code that sets it is known
 };
 
-// The lane's sound object, as this unit uses it
+// The sound object of the lane (an RPSndStopObject), as this unit uses it.
+// Only the last function is called here.
 struct RPBowLaneSoundBase {
     u8 _00[0x78];
 };
@@ -117,19 +162,21 @@ struct RPBowLaneSound : public RPBowLaneSoundBase {
     virtual void VF_0x54();
     virtual void VF_0x58();
     virtual void VF_0x5C();
-    virtual void VF_0x60(int arg0, int arg1); // at 0x60
+    virtual void StartSound(int id, int actor); // at 0x60
 };
 
 // Builds a body's pose as a matrix
 static inline nw4r::math::MTX34 GetBodyMtx(const PhysicsBody& rBody) {
     const PhysicsBodyState& st = rBody.state;
-    return nw4r::math::MTX34(st.basisX.x, st.basisY.x, st.basisZ.x, st.position.x,
-                             st.basisX.y, st.basisY.y, st.basisZ.y, st.position.y,
-                             st.basisX.z, st.basisY.z, st.basisZ.z, st.position.z);
+    return nw4r::math::MTX34(
+        st.basisX.x, st.basisY.x, st.basisZ.x, st.position.x, st.basisX.y,
+        st.basisY.y, st.basisZ.y, st.position.y, st.basisX.z, st.basisY.z,
+        st.basisZ.z, st.position.z);
 }
 
 // Gets a pin's pose, or the identity if the pin does not exist
-static inline nw4r::math::MTX34 GetPinMtx(const RPBowLane* pLane, int i, int count) {
+static inline nw4r::math::MTX34 GetPinMtx(const RPBowLane* pLane, int i,
+                                          int count) {
     if (i >= count) {
         nw4r::math::MTX34 mtx;
         PSMTXIdentity(mtx);
@@ -138,85 +185,105 @@ static inline nw4r::math::MTX34 GetPinMtx(const RPBowLane* pLane, int i, int cou
     return GetBodyMtx(*pLane->pPinManager->pPinBodies[i]);
 }
 
-// The lane that is dist lanes to one side of the current one
-static inline int GetSideLane(const RPBowSequenceChallenge* pScene, int side, int dist) {
+// The stage whose lane is dist lanes to the right (side 0) or to the left of
+// the current one. It can be out of range.
+static inline int GetSideLane(const RPBowSequenceChallenge* pSeq, int side,
+                              int dist) {
     if (side == 0) {
-        return dist + pScene->pStatus->current;
+        return dist + pSeq->pScore->stage;
     }
-    return pScene->pStatus->current - dist;
+    return pSeq->pScore->stage - dist;
 }
 
-// The poses of the current lane
-static inline RPBowLaneSnapshot& CurrentSnapshot(RPBowSequenceChallenge* pScene) {
-return pScene->snapshots[pScene->pStatus->GetCurrent()];
+// The saved poses of the current stage
+static inline RPBowLaneSnapshot& CurrentSnapshot(RPBowSequenceChallenge* pSeq) {
+    return pSeq->snapshots[pSeq->pScore->GetCurrentStage()];
 }
 
-extern "C" void RPBowPlayerCalc(RPBowPlayer* pHolder, int arg);
-extern "C" nw4r::math::MTX34 RPBowPlayerGetBallMtx(RPBowPlayer* pHolder);
-extern "C" bool RPBowRemoteIsTriggerSkip(RPBowSequenceControllers* pController);
-extern "C" int RPBowRemoteGetChannelFlag(RPBowSequenceControllers* pController);
-extern "C" nw4r::math::VEC3
-RPBowPlayerGetWalkPos(const RPBowAimCircle* pCircle);
+// Moves, animates and draws the player. The last argument is not used
+extern "C" void RPBowPlayerCalc(RPBowPlayer* pPlayer, f32 alpha, int arg);
+// Gets the pose of the ball in the hand of the player
+extern "C" nw4r::math::MTX34 RPBowPlayerGetBallMtx(RPBowPlayer* pPlayer);
+extern "C" bool
+RPBowRemoteIsTriggerSkip(RPBowSequenceControllers* pControllers);
+extern "C" int
+RPBowRemoteGetChannelFlag(RPBowSequenceControllers* pControllers);
+// Gets the point that the walk of the player has reached
+extern "C" nw4r::math::VEC3 RPBowPlayerGetWalkPos(const RPBowPlayer* pPlayer);
 extern "C" void RPBowCameraUpdate(RPBowCamera* pCam);
+// Turns the sounds of the balls, the pins and the steps off (1) or on (0)
 extern "C" void fn_80315990(u8 paused);
 extern "C" void RPBowLaneChallengeUpdate(void* pLane);
 extern "C" void RPBowDirectorUpdate(RPBowSequenceUi* pUi);
-extern "C" nw4r::math::MTX34 RPBowLaneChallengeStepPin(RPBowLane* pLane, PhysicsBody* pBody);
-extern "C" void fn_80342E9C(RPBowSequenceChallenge* pScene);
-extern "C" void fn_803433E4(RPBowSequenceChallenge* pScene);
-extern "C" void fn_80343F84(RPBowSequenceChallenge* pScene);
-extern "C" void fn_80344400(RPBowSequenceChallenge* pScene);
+extern "C" nw4r::math::MTX34 RPBowLaneChallengeStepPin(RPBowLane* pLane,
+                                                       PhysicsBody* pBody);
+extern "C" void
+RPBowSequenceChallengeUpdateResult(RPBowSequenceChallenge* pSeq);
+extern "C" void RPBowSequenceChallengeUpdateThrow(RPBowSequenceChallenge* pSeq);
+extern "C" void
+RPBowSequenceChallengeUpdateStageView(RPBowSequenceChallenge* pSeq);
+extern "C" void RPBowSequenceChallengeUpdateIntro(RPBowSequenceChallenge* pSeq);
 
 extern "C" void RPBowRemoteSetPlayer(RPBowSequenceControllers* pCtrl,
                                      s32 playerNo);
-extern "C" void fn_80345D88(RPBowSequenceChallenge* pScene, u8 pos);
-PinStatus GetStagePins(RPBowChallengeDataManager* pMgr, u32 status, u32 pos);
+extern "C" void
+RPBowSequenceChallengeSaveAllStages(RPBowSequenceChallenge* pSeq,
+                                    u8 isRightHanded);
+PinStatus GetStagePins(RPBowChallengeDataManager* pMgr, u32 stage,
+                       u32 isRightHanded);
 extern "C" void RPBowRemoteSelectBalls(RPBowSequenceControllers* pCtrl);
-extern "C" void RPBowDirectorReset(void* pGameMode);
-extern "C" void RPBowDirectorSetChallengeScore(void* pGameMode, void* pModeVal,
-                                               void* pMode);
-extern "C" void RPBowCtrlReset(void* pOwner, void* pController, void* pHolder,
-                               void* pLane, void* pData, u8 flag, f32 value);
+extern "C" void RPBowDirectorReset(void* pUi);
+extern "C" void RPBowDirectorSetChallengeScore(void* pUi, void* pScene,
+                                               void* pScore);
+extern "C" void RPBowCtrlReset(void* pAim, void* pControllers, void* pSwing,
+                               void* pLane, void* pPlayer, u8 isRightHanded,
+                               f32 center);
 
-PinStatus RPBowLaneGetStandingPins(RPBowLane* pLaneContext);
-extern "C" void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg);
-extern "C" void fn_8034588C(RPBowSequenceChallenge* pScene);
+PinStatus RPBowLaneGetStandingPins(RPBowLane* pLane);
+extern "C" void
+RPBowSequenceChallengeSetupStage(RPBowSequenceChallenge* pSeq, s32 stage,
+                                 u32 isRightHanded, int isWaiting);
+extern "C" void RPBowSequenceChallengeSaveStage(RPBowSequenceChallenge* pSeq);
 
-// Records whether a throw cleared the lane, and moves to the next frame
-inline void RPBowLaneStatusView::RecordThrow(PinStatus result) {
-    RPBowFrameRecord* pFrame = &frames[index];
+/**
+ * @brief Records whether a throw cleared the stage, and what comes next
+ *
+ * @param result Pins that still stand
+ */
+inline void RPBowChallengeScoreView::RecordThrow(PinStatus result) {
+    RPBowChallengeRecord* pRecord = &records[recordNo];
     u8 cleared = 0;
     if (result.getStandingPinCount() == 0) {
         cleared = 1;
     }
-    if (option) {
+    if (isAllStrike) {
         cleared = 1;
     }
 
-    pFrame->results[pFrame->throwCount] = cleared;
-    pFrame->throwCount++;
-    flagB0 = 0;
-    flagAD = 0;
-    flagAC = 0;
+    pRecord->results[pRecord->throwNum] = cleared;
+    pRecord->throwNum++;
+    isAllCleared = 0;
+    isNextStage = 0;
+    isGameOver = 0;
 
     if (cleared) {
-        if (++pFrame->clears == limit) {
-            flagAD = 0;
-            flagAF = 0;
-            flagB0 = 1;
-            flagAC = 1;
-            index++;
+        if (++pRecord->clearNum == stageNum) {
+            isNextStage = 0;
+            isCleared = 0;
+            isAllCleared = 1;
+            isGameOver = 1;
+            recordNo++;
         } else {
-            flagAD = 1;
+            isNextStage = 1;
         }
-    } else if (++pFrame->misses == 5) {
-        flagAD = 0;
-        flagAF = 0;
-        flagAC = 1;
-        index++;
+    } else if (++pRecord->missNum == MISS_MAX) {
+        isNextStage = 0;
+        isCleared = 0;
+        isGameOver = 1;
+        recordNo++;
     }
 
-    flagAF = cleared;
+    isCleared = cleared;
 }
 
 // Counts the standing pins of a copy of the status
@@ -225,208 +292,237 @@ static inline int CountPins(PinStatus pins) {
 }
 
 /**
- * @brief Sets up the game flow and creates its sound actor
+ * @brief Gives the game flow the parts of the scene and creates its sound actor
  */
-extern "C" void fn_80346440(RPBowSequenceChallenge* pScene, RPSportsBaseScene* pBaseScene,
-                 RPBowSequenceControllers* pControllers,
-                 RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
-                 RPBowPlayer* pPlayer, RPBowCamera* pCamera,
-                 RPBowLaneStatusView* pStatus, RPBowSequenceAim* pAim,
-                 RPBowLaneChallenge* pLane, void* pModeHolder,
-                 RPBowObstacleMgr* pObstacleMgr, bool special) {
-    pScene->pObjMgr = pObjMgr;
-    pScene->pUi = pUi;
-    pScene->pHolder = pPlayer;
-    pScene->pCamTransform = pCamera;
-    pScene->pStatus = pStatus;
-    pScene->pModeOwner = pAim;
-    pScene->pLane = pLane;
-    pScene->pModeHolder = pModeHolder;
-    pScene->pObstacleMgr = pObstacleMgr;
-    pScene->pControllers = pControllers;
-    pScene->pModeVal = pBaseScene;
-    pScene->special = special;
-    pScene->pActor = new RPBowSequenceActor();
+extern "C" void RPBowSequenceChallengeInit(
+    RPBowSequenceChallenge* pSeq, RPSportsBaseScene* pBaseScene,
+    RPBowSequenceControllers* pControllers, RPBowObjManager* pObjMgr,
+    RPBowSequenceUi* pUi, RPBowPlayer* pPlayer, RPBowCamera* pCamera,
+    RPBowChallengeScoreView* pScore, RPBowSequenceAim* pAim,
+    RPBowLaneChallenge* pLane, void* pSwing, RPBowObstacleMgr* pObstacleMgr,
+    bool isSpinControl) {
+    pSeq->pObjMgr = pObjMgr;
+    pSeq->pUi = pUi;
+    pSeq->pPlayer = pPlayer;
+    pSeq->pCamera = pCamera;
+    pSeq->pScore = pScore;
+    pSeq->pAim = pAim;
+    pSeq->pLane = pLane;
+    pSeq->pSwing = pSwing;
+    pSeq->pObstacleMgr = pObstacleMgr;
+    pSeq->pControllers = pControllers;
+    pSeq->pScene = pBaseScene;
+    pSeq->isSpinControl = isSpinControl;
+    pSeq->pActor = new RPBowSequenceActor();
 }
 
 /**
- * @brief Sets up a new game on the lane
+ * @brief Starts a game of the current player
+ * @details The fitness test has no intro. It starts with the stage view.
  */
-void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
+void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pIsRightHanded,
                                        u8 allStrike, int stage, int limit,
                                        bool training) {
+    // Choose the balls of all players before the first one plays
     if (RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer() == 0) {
         RPBowRemoteSelectBalls(pControllers);
     }
 
+    // Save the stages, for the hand of the first player. The intro does it
+    // again for the current player.
     pLane->mpObstacleMgr = pObstacleMgr;
-    fn_80345D88(this, *pPositions);
+    RPBowSequenceChallengeSaveAllStages(this, *pIsRightHanded);
 
     if (training) {
-        mode = 0;
-        step = -1;
+        mode = EMode_Intro;
+        timer = -1;
     } else {
-        mode = 1;
-        step = -1;
+        mode = EMode_StageView;
+        timer = -1;
     }
-    step = 0;
+    timer = 0;
 
-    RPBowLaneStatusView* pStatus;
-    bool special;
-    s32 direction;
+    // Clear the score
+    RPBowChallengeScoreView* pScore;
+    bool isSpinControl;
+    s32 ballType;
     s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-    direction = pControllers->directions[currentNo];
-    pStatus = this->pStatus;
-    special = this->special;
-    pStatus->kind = 4;
-    pStatus->index = 0;
-    std::memset(pStatus->work, 0, sizeof(pStatus->work));
-    pStatus->flagAC = 0;
-    pStatus->flagAD = 0;
-    pStatus->flagAF = 0;
-    pStatus->current = pStatus->GetStatus();
-    pStatus->option = allStrike;
-    pStatus->forced = stage;
-    pStatus->limit = limit >= 0 ? limit + 1 : 20;
-    pStatus->current = pStatus->GetStatus();
-    pStatus->flagD4 = special;
-    pStatus->playerNo = 0;
-    pStatus->direction = direction;
+    ballType = pControllers->ballTypes[currentNo];
+    pScore = this->pScore;
+    isSpinControl = this->isSpinControl;
+    pScore->playerNum = 4;
+    pScore->recordNo = 0;
+    std::memset(pScore->work, 0, sizeof(pScore->work));
+    pScore->isGameOver = 0;
+    pScore->isNextStage = 0;
+    pScore->isCleared = 0;
+    pScore->stage = pScore->GetStage();
+    pScore->isAllStrike = allStrike;
+    pScore->fixedStage = stage;
+    pScore->stageNum = limit >= 0 ? limit + 1 : STAGE_NUM;
+    pScore->stage = pScore->GetStage();
+    pScore->isSpinControl = isSpinControl;
+    pScore->playerNo = 0;
+    pScore->ballType = ballType;
 
-    this->pStatus->playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-    angle = (this->pStatus->GetStatus() & 1) ? 17.5f : 0.0f;
-    fn_80344650(this, this->pStatus->GetStatus(), *pPositions, 1);
+    this->pScore->playerNo =
+        RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+
+    // Set up the first stage and the parts of the scene
+    laneX = (this->pScore->GetStage() & 1) ? ODD_STAGE_LANE_X : 0.0f;
+    RPBowSequenceChallengeSetupStage(this, this->pScore->GetStage(),
+                                     *pIsRightHanded, 1);
 
     RPBowDirectorReset(pUi);
-    RPBowDirectorSetChallengeScore(pUi, pModeVal, this->pStatus);
-    RPBowCtrlReset(pModeOwner, pControllers, pModeHolder,
-                   pLane, pHolder, *pPositions, angle);
+    RPBowDirectorSetChallengeScore(pUi, pScene, this->pScore);
+    RPBowCtrlReset(pAim, pControllers, pSwing, pLane, pPlayer, *pIsRightHanded,
+                   laneX);
 
-    pCamTransform->resetCameraTransform();
-    pCamTransform->isSpinControl = this->special;
-    option = debugStop;
-    pCamTransform->ctSub.offsetX = angle;
+    pCamera->resetCameraTransform();
+    pCamera->isSpinControl = this->isSpinControl;
+    isDebugStop = debugStop;
+    pCamera->ctSub.offsetX = laneX;
 
     for (int i = 0; i < 4; i++) {
-        pObjMgr->setPlayerHand(i, pPositions[i]);
+        pObjMgr->setPlayerHand(i, pIsRightHanded[i]);
     }
 
-    this->pPositions = pPositions;
-    flag1C7ED = 0;
+    this->pIsRightHanded = pIsRightHanded;
+    isLaneStopped = 0;
     pObjMgr->setPowerThrows(0);
     pObjMgr->bShowLanePins = 1;
-    pLane->replaySaveZ = this->special ? -5.0f : -9999.0f;
-    value1C7F4 = 0.0f;
-    value1C7F0 = 0.0f;
-    value1C7F8 = -1;
-    restart = training;
 
+    // In Spin Control the replay starts at the foul line, else shortly before
+    // the ball gets to the pins (see RPBowLane::replaySaveZ)
+    pLane->replaySaveZ = this->isSpinControl ? -5.0f : -9999.0f;
+    aimRotation = 0.0f;
+    aimPosition = 0.0f;
+    movingPinStage = -1;
+    isTraining = training;
+
+    // Give the remote, the player and the ball to the current player
     RPBowRemoteSetPlayer(pControllers,
                          RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-    pHolder->mCurrentPlayer =
+    pPlayer->mCurrentPlayer =
         RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     RPBowBallModel* pBall = pObjMgr->entities.balls[0];
     s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-    pBall->index = pControllers->directions[playerNo];
-    started = 1;
+    pBall->index = pControllers->ballTypes[playerNo];
+    isWaitingStart = 1;
 }
 
 void RPBowSequenceChallenge::EndGame() {}
 
 /**
- * @brief Saves the pin and obstacle poses of every lane
+ * @brief Saves the pins and the obstacles of every stage in the snapshots
+ * @details It sets up each stage for a moment on the lane in use. The caller
+ * has to set up the real stage again.
+ *
+ * @param isRightHanded The stages are mirrored for a left-handed player
  */
-void fn_80345D88(RPBowSequenceChallenge* pScene, u8 pos) {
-    for (int lane = 0; lane < 20; lane++) {
-        pScene->pLane->laneXOffset = 0.0f;
-        pScene->pObstacleMgr->resetLaneObstacles(lane, pos, 0.0f);
-        pScene->pObstacleMgr->updateObstacleCollisionBounds();
+void RPBowSequenceChallengeSaveAllStages(RPBowSequenceChallenge* pSeq,
+                                         u8 isRightHanded) {
+    for (int stage = 0; stage < STAGE_NUM; stage++) {
+        pSeq->pLane->laneXOffset = 0.0f;
+        pSeq->pObstacleMgr->resetLaneObstacles(stage, isRightHanded, 0.0f);
+        pSeq->pObstacleMgr->updateObstacleCollisionBounds();
 
-        PinStatus pins = GetStagePins(pScene->pObstacleMgr, lane, pos);
-        pScene->pLane->SetPins(&pins);
+        PinStatus pins =
+            GetStagePins(pSeq->pObstacleMgr, stage, isRightHanded);
+        pSeq->pLane->SetPins(&pins);
 
-        pScene->snapshots[lane].pinCount = 0;
-        for (int i = 0; i < 10; i++) {
-            RPBowLane* pLane = pScene->pLane;
+        pSeq->snapshots[stage].pinCount = 0;
+        for (int i = 0; i < ObstacleSet::PIN_NUM; i++) {
+            RPBowLane* pLane = pSeq->pLane;
             int count = pLane->pinCount;
-            if (i >= count ? false : pLane->pPinManager->pPinBodies[i]->isActive) {
-                pScene->snapshots[lane].pinMtx[pScene->snapshots[lane].pinCount] =
+            if (i >= count ? false
+                           : pLane->pPinManager->pPinBodies[i]->isActive) {
+                pSeq->snapshots[stage].pinMtx[pSeq->snapshots[stage].pinCount] =
                     GetPinMtx(pLane, i, count);
-                pScene->snapshots[lane].pinCount++;
+                pSeq->snapshots[stage].pinCount++;
             }
         }
 
-        pScene->snapshots[lane].obstacleCount = 0;
-        for (int i = 0; i < 16; i++) {
-            ObstacleInstance* pInst = &pScene->pObstacleMgr->obstacles[i];
+        pSeq->snapshots[stage].obstacleCount = 0;
+        for (int i = 0; i < ObstacleSet::OBSTACLE_NUM; i++) {
+            ObstacleInstance* pInst = &pSeq->pObstacleMgr->obstacles[i];
             if (pInst->active) {
                 nw4r::math::MTX34 mtx = GetBodyMtx(pInst->body);
-                pScene->snapshots[lane].obstacleScale[pScene->snapshots[lane].obstacleCount] =
+                pSeq->snapshots[stage]
+                    .obstacleScale[pSeq->snapshots[stage].obstacleCount] =
                     pInst->baseScale;
-                pScene->snapshots[lane].obstacleMtx[pScene->snapshots[lane].obstacleCount] = mtx;
-                pScene->snapshots[lane].obstacleCount++;
+                pSeq->snapshots[stage]
+                    .obstacleMtx[pSeq->snapshots[stage].obstacleCount] = mtx;
+                pSeq->snapshots[stage].obstacleCount++;
             }
         }
     }
 }
 
 /**
- * @brief Saves the current lane's standing pins and obstacles
+ * @brief Saves the pins and the obstacles of the current stage as the throw
+ * left them
+ * @details The pins are saved with their motion, so Update can let them fall on
+ * after the lane has gone back for the replay.
  */
-void fn_8034588C(RPBowSequenceChallenge* pScene) {
+void RPBowSequenceChallengeSaveStage(RPBowSequenceChallenge* pSeq) {
     int n = 0;
-    for (int i = 0; i < 10; i++) {
-        RPBowLane* pLane = pScene->pLane;
+    for (int i = 0; i < ObstacleSet::PIN_NUM; i++) {
+        RPBowLane* pLane = pSeq->pLane;
         int count = pLane->pinCount;
         if (i >= count ? false : pLane->pPinManager->pPinBodies[i]->isActive) {
-            CurrentSnapshot(pScene).pinMtx[n] = GetPinMtx(pLane, i, count);
-            CurrentSnapshot(pScene).pinMtx[n]._03 -= pScene->angle;
+            // From the scene to the lane
+            CurrentSnapshot(pSeq).pinMtx[n] = GetPinMtx(pLane, i, count);
+            CurrentSnapshot(pSeq).pinMtx[n]._03 -= pSeq->laneX;
 
-            nw4r::math::MTX34 mtx = CurrentSnapshot(pScene).pinMtx[n];
-            CurrentSnapshot(pScene).pinBodies[n] =
-                *pScene->pLane->pPinManager->pPinBodies[i];
-            CurrentSnapshot(pScene).pinBodies[n].state.position =
+            nw4r::math::MTX34 mtx = CurrentSnapshot(pSeq).pinMtx[n];
+            CurrentSnapshot(pSeq).pinBodies[n] =
+                *pSeq->pLane->pPinManager->pPinBodies[i];
+            CurrentSnapshot(pSeq).pinBodies[n].state.position =
                 nw4r::math::VEC3(mtx._03, mtx._13, mtx._23);
-            CurrentSnapshot(pScene).pinBodies[n].state.basisX =
+            CurrentSnapshot(pSeq).pinBodies[n].state.basisX =
                 nw4r::math::VEC3(mtx._00, mtx._10, mtx._20);
-            CurrentSnapshot(pScene).pinBodies[n].state.basisY =
+            CurrentSnapshot(pSeq).pinBodies[n].state.basisY =
                 nw4r::math::VEC3(mtx._01, mtx._11, mtx._21);
-            CurrentSnapshot(pScene).pinBodies[n].state.basisZ =
+            CurrentSnapshot(pSeq).pinBodies[n].state.basisZ =
                 nw4r::math::VEC3(mtx._02, mtx._12, mtx._22);
             n++;
-            pScene->value1C7F8 = pScene->pStatus->current;
+            pSeq->movingPinStage = pSeq->pScore->stage;
         }
     }
 
     int m = 0;
-    for (int i = 0; i < 16; i++) {
-        ObstacleInstance* pInst = &pScene->pObstacleMgr->obstacles[i];
+    for (int i = 0; i < ObstacleSet::OBSTACLE_NUM; i++) {
+        ObstacleInstance* pInst = &pSeq->pObstacleMgr->obstacles[i];
         if (pInst->active) {
             nw4r::math::MTX34 mtx = GetBodyMtx(pInst->body);
-            CurrentSnapshot(pScene).obstacleScale[m] = pInst->baseScale;
-            CurrentSnapshot(pScene).obstacleMtx[m] = mtx;
-            CurrentSnapshot(pScene).obstacleMtx[m]._03 -= pScene->angle;
+            CurrentSnapshot(pSeq).obstacleScale[m] = pInst->baseScale;
+            CurrentSnapshot(pSeq).obstacleMtx[m] = mtx;
+            CurrentSnapshot(pSeq).obstacleMtx[m]._03 -= pSeq->laneX;
             m++;
         }
     }
 }
 
-// Gives the score to the current player and shows the results
-static inline void FinishTraining(RPBowSequenceChallenge* pScene) {
+// Gives the number of cleared stages to the current player as the score, and
+// shows the results
+static inline void FinishTraining(RPBowSequenceChallenge* pSeq) {
     RPSportsScore score;
-    score.SetValue(0, static_cast<u16>(pScene->pStatus->frames[0].clears));
+    score.SetValue(0, static_cast<u16>(pSeq->pScore->records[0].clearNum));
     int playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     RPSportsPlayerMgr::GetInstance()->SetScore(score, playerNo);
-    pScene->pModeVal->StartTrainingResult();
+    pSeq->pScene->StartTrainingResult();
 }
 
-// Tells whether the camera follows a throw
+// Tests whether the camera shows the aim, a throw or a replay
 static inline BOOL IsThrowView(const RPBowCamera* pCam) {
     int state = pCam->state;
-    if (state >= 3 && state <= 6) {
+    if (state >= BOWLING_CAMERA_STATE_ADJUSTING_SHOT &&
+        state <= BOWLING_CAMERA_STATE_COASTING) {
         return TRUE;
     }
-    if (state >= 10 && state <= 17) {
+    if (state >= BOWLING_CAMERA_STATE_NORMAL_REPLAY &&
+        state <= BOWLING_CAMERA_STATE_PICKING_UP_SPARES_REPLAY) {
         return TRUE;
     }
     return FALSE;
@@ -436,11 +532,15 @@ static inline BOOL IsThrowView(const RPBowCamera* pCam) {
 enum {
     ENTITY_PIN_MODEL = 4,
     ENTITY_GATE = 47,
-    ENTITY_GATE_END = 111
+    ENTITY_GATE_END = 111,
+
+    //! Pin models. Each one draws up to PIN_MODEL_PINS pins
+    PIN_MODEL_NUM = 7,
+    PIN_MODEL_PINS = 10
 };
 
-// The object manager's entities as one list. This is a macro because an inline
-// function changes the register allocation.
+// The object manager's entities as one list.
+// MATCH: a macro, because an inline function changes the registers.
 #define ENTITIES(p) (reinterpret_cast<void**>(&(p)->pObjMgr->entities))
 
 static inline RPBowGate* GetGate(RPBowObjManager* pObjMgr, int idx) {
@@ -449,6 +549,24 @@ static inline RPBowGate* GetGate(RPBowObjManager* pObjMgr, int idx) {
 
 /**
  * @brief Runs one frame of the game flow
+ * @details The mode stands still while a wipe closes or opens. The lane, the
+ * camera and the models go on.
+ *
+ * It also draws the pins and the obstacles of the other lanes from the
+ * snapshots, up to ten lanes to each side, until the pin models and the gates
+ * run out.
+ *
+ * @bug While the current stage has an odd index, the lanes with an even index
+ * are drawn 0.76 too far to the right: their offsets take the two spaces
+ * between the lanes in the wrong order. The obstacles of the two lanes next to
+ * the current one do not use these offsets, so the pins there do not match
+ * their obstacles.
+ *
+ * @bug The loop that fills offsets also covers lanes that do not exist, up to
+ * ten after the current one. From the seventh stage on it writes past the
+ * array, and from the eleventh on over the registers r16 to r25 that the
+ * function saved for its callers. None of them uses these registers, so it has
+ * no effect.
  *
  * @return Whether the game has ended
  */
@@ -459,222 +577,236 @@ BOOL RPBowSequenceChallenge::Update() {
     nw4r::math::MTX34 savedGateMtx;
     nw4r::math::MTX34 hiddenMtx;
 
+    // Set up the stage again on request
     bool needsReset = pObstacleMgr->needsReset;
     pObstacleMgr->needsReset = false;
     if (needsReset) {
-        s32 status = pStatus->GetStatus();
+        s32 stage = pScore->GetStage();
         s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        fn_80344650(this, status, pPositions[currentNo], 0);
+        RPBowSequenceChallengeSetupStage(this, stage, pIsRightHanded[currentNo],
+                                         0);
     }
 
-    pHolder->mThrow.mStartZ = gBowlingPhysicsData.playerZ;
-    pModeOwner->ballSize = gBowlingPhysicsData.playerZ;
+    pPlayer->mThrow.mStartZ = gBowlingPhysicsData.playerZ;
+    pAim->startZ = gBowlingPhysicsData.playerZ;
     this->pLane->remoteFlag = RPBowRemoteGetChannelFlag(pControllers);
-    this->pUi->remote = RPBowRemoteGetChannelFlag(pControllers);
+    this->pUi->channelFlag = RPBowRemoteGetChannelFlag(pControllers);
 
+    // Run the mode, unless a wipe is closing or opening
     BOOL active = FALSE;
-    if (pModeVal->GetWipeText3D()->IsSceneEnd() ||
-        pModeVal->GetWipeText3D()->IsSceneCovered()) {
+    if (pScene->GetWipeText3D()->IsSceneEnd() ||
+        pScene->GetWipeText3D()->IsSceneCovered()) {
         active = TRUE;
     }
 
     if (active) {
         switch (mode) {
-        case 0:
-            fn_80344400(this);
+        case EMode_Intro:
+            RPBowSequenceChallengeUpdateIntro(this);
             break;
-        case 1:
-            fn_80343F84(this);
+        case EMode_StageView:
+            RPBowSequenceChallengeUpdateStageView(this);
             break;
-        case 2:
-            fn_803433E4(this);
+        case EMode_Throw:
+            RPBowSequenceChallengeUpdateThrow(this);
             break;
-        case 3:
-            if (step == 0) {
-                this->pUi->SetFailHint(true);
+        case EMode_FailedThrow:
+            if (timer == 0) {
+                this->pUi->SetShowTutorial(true);
                 skipCount = 0;
-                RPSndAudioMgr::GetInstance()->startSystemSe(0x87);
+                RPSndAudioMgr::GetInstance()->startSystemSe(
+                    SE_TR_COMMON_win_OPEN);
             }
 
-            if (step > 65) {
+            if (timer > TUTORIAL_MIN_FRAMES) {
                 if (RPBowRemoteIsTriggerSkip(pControllers)) {
-                    this->pUi->SetFailHint(false);
+                    this->pUi->SetShowTutorial(false);
                     if (skipCount == 0) {
-                        RPSndAudioMgr::GetInstance()->startSystemSe(0x88);
+                        RPSndAudioMgr::GetInstance()->startSystemSe(
+                            SE_TR_COMMON_win_CLOSE);
                     }
                     skipCount++;
                 }
 
                 RPBowSequenceUi* pUi = this->pUi;
                 if (pUi->done) {
-                    ChangeMode(2);
-                    pUi->SetFailHint(false);
+                    ChangeMode(EMode_Throw);
+                    pUi->SetShowTutorial(false);
                 }
             }
 
-            pCamTransform->GetPlayerAlpha();
-            RPBowPlayerCalc(pHolder, 0);
+            RPBowPlayerCalc(pPlayer, pCamera->GetPlayerAlpha(), 0);
             break;
-        case 4:
-            fn_80342E9C(this);
+        case EMode_ThrowResult:
+            RPBowSequenceChallengeUpdateResult(this);
             break;
-        case 7:
-            if (step == 0) {
+        case EMode_GameResult:
+            if (timer == 0) {
                 RPBowScoreCalcSetChallengeFitness(
-                    reinterpret_cast<RPBowSkillRecord*>(pStatus));
-                if (restart) {
+                    reinterpret_cast<RPBowSkillRecord*>(pScore));
+                if (isTraining) {
                     FinishTraining(this);
                 } else if (RPSportsStaticMem::instance() != NULL) {
                     RPSportsStaticMem::instance()->SetCurrentPhysicalScore(
-                        static_cast<u16>(pStatus->field_0xDC));
+                        static_cast<u16>(pScore->fitnessScore));
                     RPSportsStaticMem::instance()->ChangePhysicalScene();
                 }
             }
             break;
-        case 8: {
-            if (step == 0) {
-                this->pUi->SetTrainingEndHint(true);
+        case EMode_WaitEnd: {
+            if (timer == 0) {
+                this->pUi->SetChallengeEnd(true);
                 RPBowRemoteSetPlayer(pControllers, 0);
             }
 
             BOOL end = FALSE;
-            if (RPBowRemoteIsTriggerSkip(pControllers) && step > 120) {
+            if (RPBowRemoteIsTriggerSkip(pControllers) && timer > 120) {
                 end = TRUE;
             }
 
             if (end) {
-                this->pUi->SetTrainingEndHint(false);
-                ChangeMode(9);
+                this->pUi->SetChallengeEnd(false);
+                ChangeMode(EMode_End);
             }
             break;
         }
-        case 5:
-            if (step == 0) {
-                this->pUi->SetCompleteHint(true);
+        case EMode_AllCleared:
+            if (timer == 0) {
+                this->pUi->SetShowChallengeClear(true);
             }
-            if (step == 150) {
-                this->pUi->SetCompleteHint(false);
+            // The text closes half a second before the finish caption
+            if (timer == 150) {
+                this->pUi->SetShowChallengeClear(false);
             }
-            if (step == 180) {
-                ChangeMode(6);
+            if (timer == 180) {
+                ChangeMode(EMode_Finish);
             }
             break;
-        case 6:
-            if (step == 0) {
-                this->pUi->SetResultHint(true);
+        case EMode_Finish:
+            if (timer == 0) {
+                this->pUi->SetShowFinishCaption(true);
             } else if (this->pUi->done) {
-                this->pUi->SetResultHint(false);
-                ChangeMode(7);
+                this->pUi->SetShowFinishCaption(false);
+                ChangeMode(EMode_GameResult);
             }
             break;
         }
 
-        step++;
+        timer++;
     } else {
-        pCamTransform->GetPlayerAlpha();
-        RPBowPlayerCalc(pHolder, 0);
+        RPBowPlayerCalc(pPlayer, pCamera->GetPlayerAlpha(), 0);
     }
 
-    if (mode <= 6) {
-        if (special) {
-            pActor->holdSound(0x3CUL);
+    // Sounds of the alley, until the result
+    if (mode <= EMode_Finish) {
+        if (isSpinControl) {
+            pActor->holdSound(static_cast<u32>(SE_LV_GateChallengeEnvSE));
         } else {
-            pActor->holdSound(0x3AUL);
+            pActor->holdSound(static_cast<u32>(SE_LV_TrialEnvSE));
         }
     }
 
-    if (mode == 7 || mode == 8) {
+    if (mode == EMode_GameResult || mode == EMode_WaitEnd) {
         fn_80315990(1);
     } else {
         fn_80315990(0);
     }
 
-    if (!flag1C7ED) {
+    if (!isLaneStopped) {
         RPBowLaneChallengeUpdate(this->pLane);
     }
 
-    if (value1C7F8 >= 0) {
-        for (int i = 0; i < snapshots[value1C7F8].pinCount; i++) {
+    // Let the pins of an earlier throw fall on
+    if (movingPinStage >= 0) {
+        for (int i = 0; i < snapshots[movingPinStage].pinCount; i++) {
             nw4r::math::MTX34 mtx = RPBowLaneChallengeStepPin(
-                this->pLane,
-                &snapshots[value1C7F8].pinBodies[i]);
-            snapshots[value1C7F8].pinMtx[i] = mtx;
+                this->pLane, &snapshots[movingPinStage].pinBodies[i]);
+            snapshots[movingPinStage].pinMtx[i] = mtx;
         }
     }
 
+    // Give the poses of the ball and of the player to the models and the camera
     RPBowBallModel* pBall = pObjMgr->entities.balls[0];
     f32 size = gBowlingPhysicsData.ballRadius;
     nw4r::math::MTX34 ballMtx = this->pLane->throwContext.ballMtx;
     pBall->mtx = ballMtx;
     pBall->radius = size;
-    pBall->alpha = pCamTransform->GetBallAlpha();
+    pBall->alpha = pCamera->GetBallAlpha();
 
-    pCamTransform->ctSub.playerPos =
-        RPBowPlayerGetWalkPos(
-            reinterpret_cast<const RPBowAimCircle*>(pHolder)) -
-        nw4r::math::VEC3(angle, 0.0f, 0.0f);
+    pCamera->ctSub.playerPos =
+        RPBowPlayerGetWalkPos(pPlayer) - nw4r::math::VEC3(laneX, 0.0f, 0.0f);
 
     RPBowLane* pLane = this->pLane;
-    RPBowCamera* pCam = pCamTransform;
+    RPBowCamera* pCam = pCamera;
     pCam->ctSub.ballPos = nw4r::math::VEC3(
         pLane->throwContext.ballMtx._03, pLane->throwContext.ballMtx._13,
         pLane->throwContext.ballMtx._23);
-    RPBowCameraUpdate(pCamTransform);
+    RPBowCameraUpdate(pCamera);
 
+    // Mark the lane in use in the alley. Lane slot 2 is at X 17.6.
     int slot;
-    if (IsThrowView(pCamTransform)) {
-        slot = angle < 0.1f ? 0 : 2;
+    if (IsThrowView(pCamera)) {
+        slot = laneX < 0.1f ? 0 : 2;
     } else {
         slot = -1;
     }
     pObjMgr->entities.pField->mCurrentSlotIndex = slot;
 
+    // Draw the pins of the current lane
     int modelNo = 0;
     int pinNo = 0;
     nw4r::math::MTX34* pView = pObjMgr->updateClipper(
-        pCamTransform->projection, pCamTransform);
+        pCamera->projection, pCamera);
 
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < ObstacleSet::PIN_NUM; i++) {
         const RPBowLane* pLane = this->pLane;
         int count = pLane->pinCount;
         if (i >= count ? false : pLane->pPinManager->pPinBodies[i]->isActive) {
-            RPBowPinModel* pModel = static_cast<RPBowPinModel*>(ENTITIES(this)[modelNo + ENTITY_PIN_MODEL]);
-            if ((i >= count ? false : pLane->pPinManager->pPinBodies[i]->isActive) &&
-                modelNo < 7) {
+            RPBowPinModel* pModel = static_cast<RPBowPinModel*>(
+                ENTITIES(this)[modelNo + ENTITY_PIN_MODEL]);
+            if ((i >= count ? false
+                            : pLane->pPinManager->pPinBodies[i]->isActive) &&
+                modelNo < PIN_MODEL_NUM) {
                 nw4r::math::MTX34 mtx;
-                nw4r::math::MTX34* pMtx =
-                    GetPinMtx(pLane, i, count, &mtx);
-                u32 near = IsThrowView(pCamTransform);
+                nw4r::math::MTX34* pMtx = GetPinMtx(pLane, i, count, &mtx);
+                // Not a matrix: any value but 0 leaves a reflection that sticks
+                // out of the floor where it is
+                u32 isThrowView = IsThrowView(pCamera);
                 pModel->calculatePinTransforms(
                     pinNo, this->pLane->GetPinCenterHeight(), pView, pMtx,
-                    reinterpret_cast<nw4r::math::MTX34*>(near));
-                if (++pinNo == 10) {
+                    reinterpret_cast<nw4r::math::MTX34*>(isThrowView));
+                if (++pinNo == PIN_MODEL_PINS) {
                     pinNo = 0;
                     modelNo++;
                 }
             }
         }
     }
-    static_cast<RPBowPinModel*>(ENTITIES(this)[modelNo + ENTITY_PIN_MODEL])->hideExcessPins(pinNo);
+    static_cast<RPBowPinModel*>(ENTITIES(this)[modelNo + ENTITY_PIN_MODEL])
+        ->hideExcessPins(pinNo);
     pinNo = 0;
     modelNo++;
 
+    // Draw the obstacles of the current lane and of the lanes next to it
     int gateNo = ENTITY_GATE;
-    for (int i = 0; i < 48; i++) {
+    for (int i = 0; i < RPBowChallengeDataManager::OBSTACLE_MAX; i++) {
         ObstacleInstance* pInst = &pObstacleMgr->obstacles[i];
         if (pInst->active) {
             const PhysicsBodyState& st = pInst->body.state;
-            SetPinMtx(gateMtx, st.basisX.x, st.basisY.x, st.basisZ.x, st.position.x,
-                      st.basisX.y, st.basisY.y, st.basisZ.y, st.position.y,
-                      st.basisX.z, st.basisY.z, st.basisZ.z, st.position.z);
+            SetPinMtx(gateMtx, st.basisX.x, st.basisY.x, st.basisZ.x,
+                      st.position.x, st.basisX.y, st.basisY.y, st.basisZ.y,
+                      st.position.y, st.basisX.z, st.basisY.z, st.basisZ.z,
+                      st.position.z);
             GetGate(pObjMgr, gateNo)->SetTransform(&gateMtx, pInst->baseScale);
             gateNo++;
         }
     }
 
+    // Compute the X of the lanes around the current one. The spaces between the
+    // lanes take turns: an even stage has the wide one to its right.
     f32 rightShift = 17.23f;
     f32 leftShift = 16.47f;
-    int current = pStatus->current;
+    int current = pScore->stage;
     int first = current - 11;
     int last = current + 11;
     f32 offset = 6.0f * -(rightShift + leftShift);
@@ -690,28 +822,31 @@ BOOL RPBowSequenceChallenge::Update() {
         offsets[i + 16] = offset;
     }
 
+    // Draw the other lanes, the near ones first
     for (int dist = 1; dist < 11; dist++) {
         for (int side = 0; side < 2; side++) {
             int lane = GetSideLane(this, side, dist);
 
-            if (lane >= 0 && lane < 20) {
+            if (lane >= 0 && lane < STAGE_NUM) {
                 for (int i = 0; i < snapshots[lane].pinCount; i++) {
-                    RPBowPinModel* pModel =
-                        static_cast<RPBowPinModel*>(ENTITIES(this)[modelNo + ENTITY_PIN_MODEL]);
-                    if (modelNo < 7) {
+                    RPBowPinModel* pModel = static_cast<RPBowPinModel*>(
+                        ENTITIES(this)[modelNo + ENTITY_PIN_MODEL]);
+                    if (modelNo < PIN_MODEL_NUM) {
                         savedPinMtx = snapshots[lane].pinMtx[i];
                         savedPinMtx._03 += offsets[lane + 16];
                         pModel->calculatePinTransforms(
-                            pinNo, this->pLane->GetPinCenterHeight(), pView, &savedPinMtx, NULL);
-                        if (++pinNo == 10) {
+                            pinNo, this->pLane->GetPinCenterHeight(), pView,
+                            &savedPinMtx, NULL);
+                        if (++pinNo == PIN_MODEL_PINS) {
                             pinNo = 0;
                             modelNo++;
                         }
                     }
                 }
 
-                if (lane != pStatus->current - 1 &&
-                    lane != pStatus->current + 1) {
+                // The lanes next to the current one have real obstacles
+                if (lane != pScore->stage - 1 &&
+                    lane != pScore->stage + 1) {
                     for (int i = 0; i < snapshots[lane].obstacleCount; i++) {
                         if (gateNo < ENTITY_GATE_END) {
                             RPBowGate* pGate = GetGate(pObjMgr, gateNo);
@@ -719,7 +854,8 @@ BOOL RPBowSequenceChallenge::Update() {
                             savedGateMtx = snapshots[lane].obstacleMtx[i];
                             savedGateMtx._03 += offsets[lane + 16];
                             pGate->SetTransform(
-                                &savedGateMtx, snapshots[lane].obstacleScale[i]);
+                                &savedGateMtx,
+                                snapshots[lane].obstacleScale[i]);
                         }
                     }
                 }
@@ -727,8 +863,10 @@ BOOL RPBowSequenceChallenge::Update() {
         }
     }
 
-    for (; modelNo < 7; modelNo++) {
-        static_cast<RPBowPinModel*>(ENTITIES(this)[modelNo + ENTITY_PIN_MODEL])->hideExcessPins(pinNo);
+    // Hide the models that are left
+    for (; modelNo < PIN_MODEL_NUM; modelNo++) {
+        static_cast<RPBowPinModel*>(ENTITIES(this)[modelNo + ENTITY_PIN_MODEL])
+            ->hideExcessPins(pinNo);
         pinNo = 0;
     }
 
@@ -737,68 +875,80 @@ BOOL RPBowSequenceChallenge::Update() {
         GetGate(pObjMgr, gateNo)->SetTransform(&hiddenMtx, 0.0f);
     }
 
-    pObjMgr->renderEntities(pCamTransform->projection,
-                                    pCamTransform);
+    pObjMgr->renderEntities(pCamera->projection, pCamera);
     RPBowDirectorUpdate(this->pUi);
-    return mode == 9;
+    return mode == EMode_End;
 }
 
 /**
- * @brief Runs debug actions for the scene
+ * @brief Does the work of one drawing pass (see IRPBowSequence::DebugAction)
+ *
+ * @param state View that is drawn
+ * @param action Drawing pass, an RPGrpRenderer::RenderPassState
  */
 void RPBowSequenceChallenge::DebugAction(u32 state, int action) {
-    if (action == 2) {
-        pObjMgr->updateVisibility(
-            state, pCamTransform->GetPlayerAlpha());
+    if (action == RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
+        pObjMgr->updateVisibility(state, pCamera->GetPlayerAlpha());
     }
 
-    if (state == 1 && action == 6) {
+    if (state == VIEW_SCENE && action == RPGrpRenderer::RENDERPASS_3DOPA) {
         pObjMgr->updateAllEntities();
         RPBowLaneChallengeDebugDraw(pLane);
-        if (mode == 2) {
-            fn_80320EF8(pModeOwner);
+        if (mode == EMode_Throw) {
+            fn_80320EF8(pAim);
         }
     }
 
-    if (state == 4 && action == 3) {
+    if (state == VIEW_DEBUG && action == RPGrpRenderer::RENDERPASS_DRAW) {
         RPBowDirectorDrawDebug(pUi);
-        RPBowCtrlDrawDebug(pModeOwner);
+        RPBowCtrlDrawDebug(pAim);
     }
 }
 
-// The obstacles of a neighbouring lane follow those of the current one
-static inline ObstacleInstance* GetSide(RPBowChallengeDataManager* pMgr, int side) {
-    return &pMgr->obstacles[(side + 1) * 16];
+// Gets the obstacles of the lane to the left (side 0) or to the right (side 1).
+// They follow those of the current lane.
+static inline ObstacleInstance* GetSide(RPBowChallengeDataManager* pMgr,
+                                        int side) {
+    return &pMgr->obstacles[(side + 1) * ObstacleSet::OBSTACLE_NUM];
 }
 
 /**
- * @brief Places the neighbouring lanes' obstacles and resets the pins
+ * @brief Sets up the lane for a stage: the obstacles, the pins and the player
+ * @details It also places the obstacles of the lanes next to it, because the
+ * ball can get there.
+ *
+ * @param isRightHanded The stage is mirrored for a left-handed player
+ * @param isWaiting Whether the player waits. Otherwise they get ready to throw
  */
-void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg) {
-    pScene->pLane->laneXOffset = pScene->angle;
-    pScene->pObstacleMgr->resetLaneObstacles(status, pos, pScene->angle);
+void RPBowSequenceChallengeSetupStage(RPBowSequenceChallenge* pSeq, s32 stage,
+                                      u32 isRightHanded, int isWaiting) {
+    pSeq->pLane->laneXOffset = pSeq->laneX;
+    pSeq->pObstacleMgr->resetLaneObstacles(stage, isRightHanded, pSeq->laneX);
 
+    // Place the obstacles of the stages before and after this one. An even
+    // stage has the wide space between the lanes to its right, an odd one to
+    // its left.
     f32 rightShift = 17.23f;
     f32 leftShift = 16.47f;
     ObstacleInstance* pInst;
     for (int side = 0; side < 2; side++) {
-        pInst = GetSide(pScene->pObstacleMgr, side);
+        pInst = GetSide(pSeq->pObstacleMgr, side);
         int lane;
         if (side == 0) {
-            lane = status - 1;
+            lane = stage - 1;
         } else {
-            lane = status + 1;
+            lane = stage + 1;
         }
 
-        if (lane >= 0 && lane < 20) {
-            for (int j = 0; j < 16; j++) {
+        if (lane >= 0 && lane < STAGE_NUM) {
+            for (int j = 0; j < ObstacleSet::OBSTACLE_NUM; j++) {
                 pInst[j].active = 0;
             }
 
-            for (int i = 0; i < pScene->snapshots[lane].obstacleCount; i++) {
-                nw4r::math::MTX34 mtx = pScene->snapshots[lane].obstacleMtx[i];
+            for (int i = 0; i < pSeq->snapshots[lane].obstacleCount; i++) {
+                nw4r::math::MTX34 mtx = pSeq->snapshots[lane].obstacleMtx[i];
                 f32 offset;
-                if ((status & 1) == 0) {
+                if ((stage & 1) == 0) {
                     if (side == 0) {
                         offset = -leftShift;
                     } else {
@@ -813,337 +963,366 @@ void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg) {
                 mtx._03 = x;
 
                 pInst[i].body.Init(10.0f, 0.5f, 1.0f, 0.0f);
-                pInst[i].body.state.position = nw4r::math::VEC3(mtx._03, mtx._13, mtx._23);
-                pInst[i].body.state.basisX = nw4r::math::VEC3(mtx._00, mtx._10, mtx._20);
-                pInst[i].body.state.basisY = nw4r::math::VEC3(mtx._01, mtx._11, mtx._21);
-                pInst[i].body.state.basisZ = nw4r::math::VEC3(mtx._02, mtx._12, mtx._22);
-                pInst[i].baseScale = pScene->snapshots[lane].obstacleScale[i];
+                pInst[i].body.state.position =
+                    nw4r::math::VEC3(mtx._03, mtx._13, mtx._23);
+                pInst[i].body.state.basisX =
+                    nw4r::math::VEC3(mtx._00, mtx._10, mtx._20);
+                pInst[i].body.state.basisY =
+                    nw4r::math::VEC3(mtx._01, mtx._11, mtx._21);
+                pInst[i].body.state.basisZ =
+                    nw4r::math::VEC3(mtx._02, mtx._12, mtx._22);
+                pInst[i].baseScale = pSeq->snapshots[lane].obstacleScale[i];
                 pInst[i].active = 1;
             }
         }
     }
 
-    pScene->pObstacleMgr->updateObstacleCollisionBounds();
-    pScene->pLane->mStage = status;
+    pSeq->pObstacleMgr->updateObstacleCollisionBounds();
+    pSeq->pLane->mStage = stage;
 
-    PinStatus pins = GetStagePins(pScene->pObstacleMgr, status, pos);
-    pScene->pLane->SetPins(&pins);
-    pScene->pLane->ResetPinSetter(0);
-    RPBowLane* pLane = pScene->pLane;
+    // Stand the pins up and forget the replay
+    PinStatus pins = GetStagePins(pSeq->pObstacleMgr, stage, isRightHanded);
+    pSeq->pLane->SetPins(&pins);
+    pSeq->pLane->ResetPinSetter(0);
+    RPBowLane* pLane = pSeq->pLane;
     pLane->replayCount = 0;
     pLane->replaySlot = 0;
 
-    pScene->pStatus->SetPins(GetStagePins(pScene->pObstacleMgr, status, pos));
+    pSeq->pScore->SetPins(
+        GetStagePins(pSeq->pObstacleMgr, stage, isRightHanded));
 
-    if (arg) {
-        pScene->pHolder->ResetThrow(0, 1);
+    if (isWaiting) {
+        pSeq->pPlayer->ResetThrow(0, 1);
     } else {
-        pScene->pHolder->ResetThrow(1, 0);
+        pSeq->pPlayer->ResetThrow(1, 0);
     }
 }
 
 /**
- * @brief Starts a throw turn and keeps the ball matrix in step
+ * @brief Runs the intro, which shows the player's name and record
+ * @details The director ends it by setting done.
  */
-void fn_80344400(RPBowSequenceChallenge* pScene) {
-    if (pScene->step == 0) {
-        pScene->angle = (pScene->pStatus->GetStatus() & 1) ? 17.5f : 0.0f;
-        pScene->pCamTransform->ctSub.offsetX = pScene->angle;
+void RPBowSequenceChallengeUpdateIntro(RPBowSequenceChallenge* pSeq) {
+    if (pSeq->timer == 0) {
+        pSeq->laneX =
+            (pSeq->pScore->GetStage() & 1) ? ODD_STAGE_LANE_X : 0.0f;
+        pSeq->pCamera->ctSub.offsetX = pSeq->laneX;
 
-        RPBowLaneStatusView* pStatus = pScene->pStatus;
-        pStatus->current = pStatus->GetStatus();
+        RPBowChallengeScoreView* pScore = pSeq->pScore;
+        pScore->stage = pScore->GetStage();
 
-        RPBowCamera* pCam = pScene->pCamTransform;
-        if (pCam->state != 2) {
-            pCam->state = (BowlingCameraStates)2;
+        RPBowCamera* pCam = pSeq->pCamera;
+        if (pCam->state != BOWLING_CAMERA_STATE_TRAINING_RECORD) {
+            pCam->state = BOWLING_CAMERA_STATE_TRAINING_RECORD;
             pCam->counter = -1;
             pCam->animFinished = false;
         }
 
-        pScene->pHolder->ResetThrow(0, 1);
-        pScene->pLane->throwContext.throwState = 0;
-        RPBowSequenceUi* pStartUi = pScene->pUi;
-        pStartUi->visible = 1;
+        // Show the player, who waits, and their record
+        pSeq->pPlayer->ResetThrow(0, 1);
+        pSeq->pLane->throwContext.throwState = 0;
+        RPBowSequenceUi* pStartUi = pSeq->pUi;
+        pStartUi->showChallengeIntro = 1;
         pStartUi->done = 0;
+
+        // Give the remote, the player and the ball to the current player
         RPBowRemoteSetPlayer(
-            pScene->pControllers,
+            pSeq->pControllers,
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-        pScene->pHolder->mCurrentPlayer =
+        pSeq->pPlayer->mCurrentPlayer =
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        RPBowBallModel* pBall = pScene->pObjMgr->entities.balls[0];
+        RPBowBallModel* pBall = pSeq->pObjMgr->entities.balls[0];
         s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        pBall->index = pScene->pControllers->directions[playerNo];
-        fn_80345D88(pScene, pScene->pPositions[RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer()]);
-        pScene->started = 1;
-        pScene->pObjMgr->entities.pField->mSceneFlags = 8;
+        pBall->index = pSeq->pControllers->ballTypes[playerNo];
+        RPBowSequenceChallengeSaveAllStages(
+            pSeq, pSeq->pIsRightHanded[RPSportsPlayerMgr::GetInstance()
+                                           ->GetCurrentPlayer()]);
+        pSeq->isWaitingStart = 1;
+        pSeq->pObjMgr->entities.pField->mSceneFlags =
+            RPBowField::ESceneFlag_Lounge;
     }
 
-    RPBowSequenceUi* pUi = pScene->pUi;
+    RPBowSequenceUi* pUi = pSeq->pUi;
     if (pUi->done) {
-        pUi->visible = 0;
+        pUi->showChallengeIntro = 0;
         pUi->done = 0;
-        pScene->mode = 1;
-        pScene->step = -1;
-        pScene->pObjMgr->entities.pField->mSceneFlags = 1;
+        pSeq->mode = RPBowSequenceChallenge::EMode_StageView;
+        pSeq->timer = -1;
+        pSeq->pObjMgr->entities.pField->mSceneFlags =
+            RPBowField::ESceneFlag_Lanes;
     }
 
-    pScene->pCamTransform->GetPlayerAlpha();
-    RPBowPlayerCalc(pScene->pHolder, 0);
-    pScene->pLane->throwContext.ballMtx =
-        RPBowPlayerGetBallMtx(pScene->pHolder);
+    RPBowPlayerCalc(pSeq->pPlayer, pSeq->pCamera->GetPlayerAlpha(), 0);
+    pSeq->pLane->throwContext.ballMtx = RPBowPlayerGetBallMtx(pSeq->pPlayer);
 }
 
-// Shows a lane
+// Starts the camera animation that shows the pins of a stage
 static inline void StartStageView(RPBowCamera* pCam, int stage) {
-    SetCamState(pCam, 7);
+    SetCamState(pCam, BOWLING_CAMERA_STATE_LANE_TRANSITION);
     pCam->trainingLaneIndex = stage;
 }
 
 /**
- * @brief Shows the lane of the next throw
+ * @brief Moves to the next stage and shows its pins, until the time is up or
+ * the player skips it with A
  */
-void fn_80343F84(RPBowSequenceChallenge* pScene) {
-    if (pScene->step == 0) {
-        pScene->angle = (pScene->pStatus->GetStatus() & 1) ? 17.5f : 0.0f;
-        pScene->pCamTransform->ctSub.offsetX = pScene->angle;
+void RPBowSequenceChallengeUpdateStageView(RPBowSequenceChallenge* pSeq) {
+    if (pSeq->timer == 0) {
+        pSeq->laneX =
+            (pSeq->pScore->GetStage() & 1) ? ODD_STAGE_LANE_X : 0.0f;
+        pSeq->pCamera->ctSub.offsetX = pSeq->laneX;
 
-        RPBowLaneStatusView* pStatus = pScene->pStatus;
-        pStatus->current = pStatus->GetStatus();
+        RPBowChallengeScoreView* pScore = pSeq->pScore;
+        pScore->stage = pScore->GetStage();
 
-        StartStageView(pScene->pCamTransform, pScene->pStatus->GetStatus());
-        pScene->pUi->SetNextLaneHint(true);
-        s32 status = pScene->pStatus->GetStatus();
+        StartStageView(pSeq->pCamera, pSeq->pScore->GetStage());
+        pSeq->pUi->SetShowChallengeStage(true);
+        s32 stage = pSeq->pScore->GetStage();
         s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        fn_80344650(pScene, status, pScene->pPositions[currentNo], 1);
-        pScene->value1C7F4 = 0.0f;
-        pScene->value1C7F0 = 0.0f;
+        RPBowSequenceChallengeSetupStage(
+            pSeq, stage, pSeq->pIsRightHanded[currentNo], 1);
+        pSeq->aimRotation = 0.0f;
+        pSeq->aimPosition = 0.0f;
 
         RPBowRemoteSetPlayer(
-            pScene->pControllers,
+            pSeq->pControllers,
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-        pScene->pHolder->mCurrentPlayer =
+        pSeq->pPlayer->mCurrentPlayer =
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        RPBowBallModel* pBall = GetBall(pScene->pObjMgr, 0);
+        RPBowBallModel* pBall = GetBall(pSeq->pObjMgr, 0);
         s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        pBall->index = pScene->pControllers->directions[playerNo];
+        pBall->index = pSeq->pControllers->ballTypes[playerNo];
 
-        if (pScene->special) {
-            RPSndAudioMgr::GetInstance()->startWaveSound("FANFARE_Training_Kabeyoke");
+        if (pSeq->isSpinControl) {
+            RPSndAudioMgr::GetInstance()->startWaveSound(
+                "FANFARE_Training_Kabeyoke");
         } else {
-            RPSndAudioMgr::GetInstance()->startWaveSound("FANFARE_Training_SpareGet");
+            RPSndAudioMgr::GetInstance()->startWaveSound(
+                "FANFARE_Training_SpareGet");
         }
     }
 
     BOOL done = FALSE;
-    if (RPBowRemoteIsTriggerSkip(pScene->pControllers) && pScene->step > 10) {
+    if (RPBowRemoteIsTriggerSkip(pSeq->pControllers) && pSeq->timer > 10) {
         RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton",
-            RPBowRemoteGetChannelFlag(pScene->pControllers));
+            RPBowRemoteGetChannelFlag(pSeq->pControllers));
         RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton_TVSP",
-            RPBowRemoteGetChannelFlag(pScene->pControllers));
+            RPBowRemoteGetChannelFlag(pSeq->pControllers));
         done = TRUE;
     }
 
-    if (pScene->step == 600) {
+    if (pSeq->timer == STAGE_VIEW_FRAMES) {
         done = TRUE;
     }
 
     if (done) {
-        pScene->ChangeMode(2);
-        pScene->pUi->SetNextLaneHint(false);
-        pScene->pUi->SetScoreHint(false);
+        pSeq->ChangeMode(RPBowSequenceChallenge::EMode_Throw);
+        pSeq->pUi->SetShowChallengeStage(false);
+        pSeq->pUi->SetThrowResult(false);
     }
 
-    pScene->pCamTransform->GetPlayerAlpha();
-    RPBowPlayerCalc(pScene->pHolder, 0);
-    pScene->pLane->throwContext.ballMtx =
-        RPBowPlayerGetBallMtx(pScene->pHolder);
+    RPBowPlayerCalc(pSeq->pPlayer, pSeq->pCamera->GetPlayerAlpha(), 0);
+    pSeq->pLane->throwContext.ballMtx = RPBowPlayerGetBallMtx(pSeq->pPlayer);
 }
 
 /**
- * @brief Runs the aim step of a throw turn
+ * @brief Runs a throw, from the aim until the ball and the pins stop
  */
-void fn_803433E4(RPBowSequenceChallenge* pScene) {
-    if (pScene->step == 0) {
-        SetCamState(pScene->pCamTransform, 3);
+void RPBowSequenceChallengeUpdateThrow(RPBowSequenceChallenge* pSeq) {
+    if (pSeq->timer == 0) {
+        // Set up the stage and the aim. The aim starts where the last throw at
+        // this stage left it.
+        SetCamState(pSeq->pCamera, BOWLING_CAMERA_STATE_ADJUSTING_SHOT);
         RPBowRemoteSetPlayer(
-            pScene->pControllers,
+            pSeq->pControllers,
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-        RPBowCtrlReset(pScene->pModeOwner, pScene->pControllers,
-                       pScene->pModeHolder, pScene->pLane, pScene->pHolder,
-                       pScene->pPositions[RPSportsPlayerMgr::GetInstance()
-                                              ->GetCurrentPlayer()],
-                       pScene->angle);
+        RPBowCtrlReset(pSeq->pAim, pSeq->pControllers, pSeq->pSwing,
+                       pSeq->pLane, pSeq->pPlayer,
+                       pSeq->pIsRightHanded[RPSportsPlayerMgr::GetInstance()
+                                                ->GetCurrentPlayer()],
+                       pSeq->laneX);
 
-        pScene->pModeOwner->SetPose(pScene->value1C7F0 + pScene->angle,
-                                    pScene->value1C7F4);
+        pSeq->pAim->SetPose(pSeq->aimPosition + pSeq->laneX, pSeq->aimRotation);
 
-        s32 status = pScene->pStatus->GetStatus();
+        s32 stage = pSeq->pScore->GetStage();
         s32 currentNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
-        fn_80344650(pScene, status, pScene->pPositions[currentNo], 0);
+        RPBowSequenceChallengeSetupStage(
+            pSeq, stage, pSeq->pIsRightHanded[currentNo], 0);
 
-        if (pScene->started) {
-            pScene->pUi->SetWaitHint(1);
-            pScene->pControllers->enabled = 0;
+        // The first throw waits for the start caption
+        if (pSeq->isWaitingStart) {
+            pSeq->pUi->SetShowStartCaption(1);
+            pSeq->pControllers->enabled = 0;
         } else {
-            pScene->pUi->SetTurnHint(1);
-            pScene->pUi->SetAimHint(1);
-            if (pScene->special) {
-                RPSndAudioMgr::GetInstance()->startStreamOnce(0x41);
+            pSeq->pUi->SetShowCount(1);
+            pSeq->pUi->SetShowPins(1);
+            if (pSeq->isSpinControl) {
+                RPSndAudioMgr::GetInstance()->startStreamOnce(
+                    BGM_Training_Gatetoshi);
             } else {
-                RPSndAudioMgr::GetInstance()->startStreamOnce(0x43);
+                RPSndAudioMgr::GetInstance()->startStreamOnce(
+                    BGM_Training_Spareget);
             }
-            RPSndAudioMgr::GetInstance()->stopWaveSound(0x19);
+            RPSndAudioMgr::GetInstance()->stopWaveSound(FANFARE_FADE_FRAMES);
         }
 
-        pScene->idleCount = 0;
-        pScene->streamStopped = 0;
-    } else if (pScene->started) {
-        RPBowSequenceUi* pUi = pScene->pUi;
+        pSeq->idleCount = 0;
+        pSeq->streamStopped = 0;
+    } else if (pSeq->isWaitingStart) {
+        // Let the player start when the caption is over
+        RPBowSequenceUi* pUi = pSeq->pUi;
         if (pUi->done) {
-            pUi->SetWaitHint(0);
-            pScene->pUi->SetTurnHint(1);
-            pScene->pUi->SetAimHint(1);
-            pScene->pControllers->enabled = 1;
-            pScene->started = 0;
-            RPSndAudioMgr::GetInstance()->stopWaveSound(0x19);
+            pUi->SetShowStartCaption(0);
+            pSeq->pUi->SetShowCount(1);
+            pSeq->pUi->SetShowPins(1);
+            pSeq->pControllers->enabled = 1;
+            pSeq->isWaitingStart = 0;
+            RPSndAudioMgr::GetInstance()->stopWaveSound(FANFARE_FADE_FRAMES);
         }
     }
 
-    RPBowCtrlUpdateAim(pScene->pModeOwner, FALSE, -1.0f, -1.0f);
+    // Move the aim, and give it to the player, the camera and the texts
+    RPBowCtrlUpdateAim(pSeq->pAim, FALSE, -1.0f, -1.0f);
 
-    RPBowSequenceAim* pAim = pScene->pModeOwner;
-    pScene->value1C7F0 = pAim->position - pScene->angle;
-    pScene->value1C7F4 = pAim->rotation;
-    pScene->pHolder->mThrow.mWalkAngle = pAim->rotation;
-    CamFields(pScene->pCamTransform)->rotation = pScene->pModeOwner->rotation;
-    pScene->pHolder->mThrow.mStartX = pScene->pModeOwner->position;
-    CamFields(pScene->pCamTransform)->position =
-        pScene->pModeOwner->position - pScene->angle;
-    CamFields(pScene->pCamTransform)->fast = pScene->pModeOwner->fast;
-    pScene->pUi->fast = pScene->pModeOwner->fast;
+    RPBowSequenceAim* pAim = pSeq->pAim;
+    pSeq->aimPosition = pAim->position - pSeq->laneX;
+    pSeq->aimRotation = pAim->rotation;
+    pSeq->pPlayer->mThrow.mWalkAngle = pAim->rotation;
+    CamFields(pSeq->pCamera)->aimRotation = pSeq->pAim->rotation;
+    pSeq->pPlayer->mThrow.mStartX = pSeq->pAim->position;
+    CamFields(pSeq->pCamera)->aimPosition = pSeq->pAim->position - pSeq->laneX;
+    CamFields(pSeq->pCamera)->isZoomed = pSeq->pAim->isZoomed;
+    pSeq->pUi->isAimZoomed = pSeq->pAim->isZoomed;
 
-    if (!pScene->started) {
-        pScene->pUi->SetAimHint(pScene->pModeOwner->fast == 0);
-        pScene->pUi->SetTurnHint(pScene->pModeOwner->fast == 0);
+    if (!pSeq->isWaitingStart) {
+        pSeq->pUi->SetShowPins(pSeq->pAim->isZoomed == 0);
+        pSeq->pUi->SetShowCount(pSeq->pAim->isZoomed == 0);
     }
 
-    if (pScene->pCamTransform->GetPlayerAlpha() > 0.02f || pScene->step < 10) {
-        pScene->pCamTransform->GetPlayerAlpha();
-        RPBowPlayerCalc(pScene->pHolder, 0);
+    if (pSeq->pCamera->GetPlayerAlpha() > 0.02f || pSeq->timer < 10) {
+        RPBowPlayerCalc(pSeq->pPlayer, pSeq->pCamera->GetPlayerAlpha(), 0);
     }
 
-    RPBowCtrlUpdateSwing(pScene->pModeOwner);
+    // Read the swing, which can throw the ball
+    RPBowCtrlUpdateSwing(pSeq->pAim);
 
-    pAim = pScene->pModeOwner;
-    if (pAim->locked) {
-        SetCamState(pScene->pCamTransform, 4);
-        pScene->pUi->SetModeHint(0, 0);
-        pScene->pModeVal->SetPauseEnable(FALSE);
-    } else if (!pScene->started) {
-        pScene->pUi->SetModeHint(1, pAim->turnMode == 1);
+    pAim = pSeq->pAim;
+    if (pAim->isSwingStarted) {
+        SetCamState(pSeq->pCamera, BOWLING_CAMERA_STATE_THROWING);
+        pSeq->pUi->SetShowMoveExplain(0, 0);
+        pSeq->pScene->SetPauseEnable(FALSE);
+    } else if (!pSeq->isWaitingStart) {
+        pSeq->pUi->SetShowMoveExplain(1, pAim->turnMode == 1);
     }
 
-    if (pScene->pModeOwner->thrown) {
-        pScene->pUi->SetAimHint(0);
-        pScene->pUi->SetTurnHint(0);
-        if (pScene->pModeOwner->released) {
-            RPBowCamera* pCam = pScene->pCamTransform;
-            SetCamState(pCam, 5);
-            CamFields(pCam)->follow = 0;
-            pScene->mode = 3;
-            pScene->step = -1;
-            pScene->pModeVal->SetPauseEnable(TRUE);
+    if (pSeq->pAim->isThrown) {
+        pSeq->pUi->SetShowPins(0);
+        pSeq->pUi->SetShowCount(0);
+        if (pSeq->pAim->isMisthrown) {
+            RPBowCamera* pCam = pSeq->pCamera;
+            SetCamState(pCam, BOWLING_CAMERA_STATE_FAILED_TO_BOWL_ERROR);
+            CamFields(pCam)->followBallBehind = 0;
+            pSeq->mode = RPBowSequenceChallenge::EMode_FailedThrow;
+            pSeq->timer = -1;
+            pSeq->pScene->SetPauseEnable(TRUE);
         } else {
-            RPBowSequenceCamera* pCam = CamFields(pScene->pCamTransform);
-            pCam->blend = 1.0f;
-            pCam->target = -1;
+            RPBowSequenceCamera* pCam = CamFields(pSeq->pCamera);
+            pCam->thrown = 1.0f;
+            pCam->followFovStage = -1;
         }
     }
 
-    if (pScene->pLane->throwContext.isBallReturned) {
-        pScene->pModeVal->SetPauseEnable(TRUE);
-        pScene->mode = 3;
-        pScene->step = -1;
+    // The ball rolled back to the player, or did not get far
+    if (pSeq->pLane->throwContext.isBallReturned) {
+        pSeq->pScene->SetPauseEnable(TRUE);
+        pSeq->mode = RPBowSequenceChallenge::EMode_FailedThrow;
+        pSeq->timer = -1;
     }
 
-    RPBowThrowLine* pGuide = pScene->pObjMgr->entities.pThrowLine;
-    if (pScene->step == 0) {
+    // Show the line of the throw until the swing starts
+    RPBowThrowLine* pGuide = pSeq->pObjMgr->entities.pThrowLine;
+    if (pSeq->timer == 0) {
         pGuide->reset();
     }
 
-    pAim = pScene->pModeOwner;
+    pAim = pSeq->pAim;
     SetGuideAim(pGuide, pAim->GetPosition(), pAim->GetRotation(),
-                pAim->turnMode == 1, pAim->IsFast(), pScene->angle, 6.8f);
-    pGuide->mIsVisible = !pScene->pModeOwner->locked && !pScene->started;
+                pAim->turnMode == 1, pAim->IsZoomed(), pSeq->laneX,
+                THROW_LINE_WIDTH);
+    pGuide->mIsVisible = !pSeq->pAim->isSwingStarted && !pSeq->isWaitingStart;
 
-    if (pScene->pModeOwner->thrown) {
-        pScene->pUi->SetIdleHint(0);
+    // Show how to throw to a player who waits too long
+    if (pSeq->pAim->isThrown) {
+        pSeq->pUi->SetShowGuidance(0);
     } else {
-        pScene->idleCount++;
-        pScene->pUi->ready = RPBowCtrlIsReady(pScene->pModeOwner);
+        pSeq->idleCount++;
+        pSeq->pUi->isSwingReady = RPBowCtrlIsReady(pSeq->pAim);
 
-        if ((int)RPBowRemoteGetSkillLevel(pScene->pControllers) == 0) {
-            if (pScene->pModeOwner->fast) {
-                pScene->idleCount = 0;
+        if ((int)RPBowRemoteGetSkillLevel(pSeq->pControllers) == 0) {
+            if (pSeq->pAim->isZoomed) {
+                pSeq->idleCount = 0;
             }
 
-            if (pScene->idleCount > 40 && !pScene->pModeOwner->locked &&
-                !pScene->started) {
-                pScene->pUi->SetIdleHint(1);
+            if (pSeq->idleCount > GUIDANCE_DELAY_BEGINNER &&
+                !pSeq->pAim->isSwingStarted && !pSeq->isWaitingStart) {
+                pSeq->pUi->SetShowGuidance(1);
             } else {
-                pScene->pUi->SetIdleHint(0);
+                pSeq->pUi->SetShowGuidance(0);
             }
-        } else if (!pScene->pUi->idleHint) {
-            if (HasInput(pScene->pControllers)) {
-                pScene->idleCount = 0;
+        } else if (!pSeq->pUi->showGuidance) {
+            if (HasInput(pSeq->pControllers)) {
+                pSeq->idleCount = 0;
             }
-            if (pScene->idleCount == 300) {
-                pScene->pUi->SetIdleHint(1);
+            if (pSeq->idleCount == GUIDANCE_DELAY) {
+                pSeq->pUi->SetShowGuidance(1);
             }
-        } else if (pScene->idleCount > 390) {
-            if (HasInput(pScene->pControllers)) {
-                pScene->pUi->SetIdleHint(0);
-                pScene->idleCount = 0;
+        } else if (pSeq->idleCount > GUIDANCE_MIN_COUNT) {
+            if (HasInput(pSeq->pControllers)) {
+                pSeq->pUi->SetShowGuidance(0);
+                pSeq->idleCount = 0;
             }
         }
     }
 
-    if (!pScene->streamStopped &&
-        (pScene->pLane->throwContext.isPinHit ||
-         pScene->pLane->throwContext.isBackWallSoundPlayed)) {
-        RPSndAudioMgr::GetInstance()->stopStream(5);
-        pScene->streamStopped = 1;
+    // End the music when the ball gets to the pins or to the back wall
+    if (!pSeq->streamStopped &&
+        (pSeq->pLane->throwContext.isPinHit ||
+         pSeq->pLane->throwContext.isBackWallSoundPlayed)) {
+        RPSndAudioMgr::GetInstance()->stopStream(BGM_FADE_FRAMES);
+        pSeq->streamStopped = 1;
     }
 
-    if (pScene->pLane->IsThrowOver()) {
-        pScene->pModeVal->SetPauseEnable(TRUE);
-        if (!pScene->streamStopped) {
-            RPSndAudioMgr::GetInstance()->stopStream(5);
+    // Record the throw
+    if (pSeq->pLane->IsThrowOver()) {
+        pSeq->pScene->SetPauseEnable(TRUE);
+        if (!pSeq->streamStopped) {
+            RPSndAudioMgr::GetInstance()->stopStream(BGM_FADE_FRAMES);
         }
 
-        nw4r::math::MTX34& rBall = pScene->pLane->throwContext.ballMtx;
+        nw4r::math::MTX34& rBall = pSeq->pLane->throwContext.ballMtx;
         nw4r::math::VEC3 ballPos(rBall._03, rBall._13, rBall._23);
-        pScene->keepPose = ballPos.z > -180.0f;
-        if (pScene->pStatus->option) {
-            pScene->keepPose = 0;
+        pSeq->isReplayOff = ballPos.z > SHORT_THROW_Z;
+        if (pSeq->pScore->isAllStrike) {
+            pSeq->isReplayOff = 0;
         }
 
-        pScene->pUi->SetWaitHint(0);
-        pScene->pUi->SetTurnHint(0);
-        pScene->pUi->SetAimHint(0);
-        pScene->mode = 4;
-        pScene->step = -1;
+        pSeq->pUi->SetShowStartCaption(0);
+        pSeq->pUi->SetShowCount(0);
+        pSeq->pUi->SetShowPins(0);
+        pSeq->mode = RPBowSequenceChallenge::EMode_ThrowResult;
+        pSeq->timer = -1;
 
-        pScene->pStatus->RecordThrow(RPBowLaneGetStandingPins(pScene->pLane));
-        if (!pScene->keepPose) {
-            fn_8034588C(pScene);
+        pSeq->pScore->RecordThrow(RPBowLaneGetStandingPins(pSeq->pLane));
+        if (!pSeq->isReplayOff) {
+            RPBowSequenceChallengeSaveStage(pSeq);
         }
     }
 }
 
-static inline void ResetThrow(RPBowLane* pLane) {
+// Starts the replay of the last throw from its beginning
+static inline void RestartReplay(RPBowLane* pLane) {
     pLane->throwContext.isReplayRequested = 1;
     pLane->throwContext.isOver = 0;
     pLane->throwContext.switchSteps = 0;
@@ -1155,104 +1334,117 @@ static inline nw4r::math::VEC3 GetBallPos(const RPBowLane* pLane) {
 }
 
 /**
- * @brief Shows the result of a throw and lets the player skip it
+ * @brief Shows the result of a throw, then starts what comes next
+ * @details The result is a replay, in slow motion near an obstacle. A ball that
+ * did not get to the pins gets only the miss text. A skips both.
  */
-void fn_80342E9C(RPBowSequenceChallenge* pScene) {
-    if (pScene->step == 0) {
-        if (!pScene->keepPose) {
-            ResetThrow(pScene->pLane);
+void RPBowSequenceChallengeUpdateResult(RPBowSequenceChallenge* pSeq) {
+    if (pSeq->timer == 0) {
+        if (!pSeq->isReplayOff) {
+            RestartReplay(pSeq->pLane);
         }
-        pScene->pUi->SetScoreHint(true);
-        pScene->wasBlocked = 0;
+        pSeq->pUi->SetThrowResult(true);
+        pSeq->wasNearObstacle = 0;
     }
 
-    pScene->pLane->ResetPinSetter(0);
+    pSeq->pLane->ResetPinSetter(0);
 
+    // Show the miss text, or the replay with the text of the result
     BOOL done = FALSE;
-    if (pScene->keepPose) {
-        if (pScene->step == 0) {
-            pScene->pUi->SetMissHint(true);
+    if (pSeq->isReplayOff) {
+        if (pSeq->timer == 0) {
+            pSeq->pUi->SetShowMiss(true);
         }
-        if (pScene->step > 180) {
+        if (pSeq->timer > MISS_FRAMES) {
             done = TRUE;
         }
     } else {
-        if (pScene->pStatus->flagAF) {
-            if (pScene->step == 0) {
-                if (!pScene->special) {
-                    SetCamState(pScene->pCamTransform, 17);
+        if (pSeq->pScore->isCleared) {
+            if (pSeq->timer == 0) {
+                if (!pSeq->isSpinControl) {
+                    SetCamState(pSeq->pCamera,
+                                BOWLING_CAMERA_STATE_PICKING_UP_SPARES_REPLAY);
                 } else {
-                    SetCamState(pScene->pCamTransform, 16);
+                    SetCamState(pSeq->pCamera,
+                                BOWLING_CAMERA_STATE_SPIN_CONTROL_REPLAY);
                 }
-                ResetThrow(pScene->pLane);
-            } else if (pScene->pLane->throwContext.isPinHit) {
-                pScene->pUi->SetClearHint(true);
+                RestartReplay(pSeq->pLane);
+            } else if (pSeq->pLane->throwContext.isPinHit) {
+                pSeq->pUi->SetShowNiceThrow(true);
             }
-        } else if (pScene->step == 0) {
-            if (!pScene->special) {
-                SetCamState(pScene->pCamTransform, 17);
+        } else if (pSeq->timer == 0) {
+            if (!pSeq->isSpinControl) {
+                SetCamState(pSeq->pCamera,
+                            BOWLING_CAMERA_STATE_PICKING_UP_SPARES_REPLAY);
             } else {
-                SetCamState(pScene->pCamTransform, 16);
+                SetCamState(pSeq->pCamera,
+                            BOWLING_CAMERA_STATE_SPIN_CONTROL_REPLAY);
             }
-            ResetThrow(pScene->pLane);
-            pScene->pUi->SetMissHint(true);
+            RestartReplay(pSeq->pLane);
+            pSeq->pUi->SetShowMiss(true);
         }
 
-        if (pScene->pLane->IsThrowOver() && pScene->step > 120) {
+        if (pSeq->pLane->IsThrowOver() && pSeq->timer > REPLAY_MIN_FRAMES) {
             done = TRUE;
         }
 
-        nw4r::math::VEC3 ballPos = GetBallPos(pScene->pLane);
-        int blocked = pScene->pObstacleMgr->isBallNearObstacle(
-            pScene->pStatus->current, &ballPos);
-        pScene->pLane->throwContext.isSlowMotion = blocked;
+        // Slow down near an obstacle, and praise a good throw once the ball has
+        // passed the last one
+        nw4r::math::VEC3 ballPos = GetBallPos(pSeq->pLane);
+        int isNearObstacle = pSeq->pObstacleMgr->isBallNearObstacle(
+            pSeq->pScore->stage, &ballPos);
+        pSeq->pLane->throwContext.isSlowMotion = isNearObstacle;
 
-        if (pScene->wasBlocked && !blocked && pScene->pStatus->flagAF) {
-            nw4r::math::VEC3 passPos = GetBallPos(pScene->pLane);
-            if (pScene->pObstacleMgr->hasBallPassedObstacles(
-                    pScene->pStatus->current, &passPos)) {
-                pScene->pUi->SetClearHint(true);
+        if (pSeq->wasNearObstacle && !isNearObstacle &&
+            pSeq->pScore->isCleared) {
+            nw4r::math::VEC3 passPos = GetBallPos(pSeq->pLane);
+            if (pSeq->pObstacleMgr->hasBallPassedObstacles(
+                    pSeq->pScore->stage, &passPos)) {
+                pSeq->pUi->SetShowNiceThrow(true);
             }
         }
 
-        if (!pScene->wasBlocked && blocked) {
-            static_cast<RPBowLaneSound*>(pScene->pLane->pSoundObject)->VF_0x60(0, 0);
+        if (!pSeq->wasNearObstacle && isNearObstacle) {
+            static_cast<RPBowLaneSound*>(pSeq->pLane->pSoundObject)
+                ->StartSound(SE_TR_Training_Kabeyoke_Replay_WallEffect, 0);
         }
-        pScene->wasBlocked = blocked;
+        pSeq->wasNearObstacle = isNearObstacle;
     }
 
-    if (pScene->option) {
+    if (pSeq->isDebugStop) {
         done = FALSE;
     }
 
-    if (pScene->step > 5 && RPBowRemoteIsTriggerSkip(pScene->pControllers)) {
+    // A skips the result
+    if (pSeq->timer > 5 && RPBowRemoteIsTriggerSkip(pSeq->pControllers)) {
         RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton",
-            RPBowRemoteGetChannelFlag(pScene->pControllers));
+            RPBowRemoteGetChannelFlag(pSeq->pControllers));
         RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
             "SE_TR_Common_Sports_DemoSkipButton_TVSP",
-            RPBowRemoteGetChannelFlag(pScene->pControllers));
+            RPBowRemoteGetChannelFlag(pSeq->pControllers));
         done = TRUE;
     }
 
+    // Go on with the end of the game, the next stage or the next throw
     if (done) {
-        if (pScene->pStatus->flagAC) {
-            if (pScene->pStatus->flagB0) {
-                pScene->ChangeMode(5);
+        if (pSeq->pScore->isGameOver) {
+            if (pSeq->pScore->isAllCleared) {
+                pSeq->ChangeMode(RPBowSequenceChallenge::EMode_AllCleared);
             } else {
-                pScene->ChangeMode(6);
+                pSeq->ChangeMode(RPBowSequenceChallenge::EMode_Finish);
             }
-        } else if (pScene->pStatus->flagAD) {
-            pScene->ChangeMode(1);
+        } else if (pSeq->pScore->isNextStage) {
+            pSeq->ChangeMode(RPBowSequenceChallenge::EMode_StageView);
         } else {
-            pScene->ChangeMode(2);
+            pSeq->ChangeMode(RPBowSequenceChallenge::EMode_Throw);
         }
 
-        pScene->pUi->SetScoreHint(false);
-        pScene->pUi->SetUnusedHint(false);
-        pScene->pUi->SetClearHint(false);
-        pScene->pUi->SetMissHint(false);
-        pScene->flag1C7ED = 0;
+        pSeq->pUi->SetThrowResult(false);
+        pSeq->pUi->SetShowPerfect(false);
+        pSeq->pUi->SetShowNiceThrow(false);
+        pSeq->pUi->SetShowMiss(false);
+        pSeq->isLaneStopped = 0;
     }
 }
 

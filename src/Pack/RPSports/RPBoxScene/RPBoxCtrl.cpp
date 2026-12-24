@@ -350,18 +350,6 @@ void RPBoxCtrl::CalcPlayer() {
 }
 
 /**
- * @brief Strength of a hit, see RPBoxArm::GetHitStrength
- */
-// MATCH: CalcRumble needs an enum here.
-enum EHitStrength {
-    EHitStrength_None,
-    EHitStrength_Light,
-    EHitStrength_Middle,
-    EHitStrength_Hard,
-    EHitStrength_Counter,
-};
-
-/**
  * @brief Shakes the controller when a punch of the player touches something, or
  * when a ball hits the player
  * @details In a pattern each character is one frame, and '*' shakes. EGG skips
@@ -389,7 +377,7 @@ void RPBoxCtrl::CalcRumble() {
                     // A mitt that was held out
                     pCtrl->startPatternRumble("******--**-**", 0);
                 } else {
-                    // One pattern for each EHitStrength
+                    // One pattern for each RPBoxHitStrength
                     const char* patterns[] = {
                         "**",
                         "*****--***--**",
@@ -397,8 +385,8 @@ void RPBoxCtrl::CalcRumble() {
                         "*********--****--*****",
                         "*********-******-***-**-*****",
                     };
-                    EHitStrength strength =
-                        static_cast<EHitStrength>(pArm->GetHitStrength());
+                    RPBoxHitStrength strength =
+                        static_cast<RPBoxHitStrength>(pArm->GetHitStrength());
                     pCtrl->startPatternRumble(patterns[strength], 0);
                 }
             }

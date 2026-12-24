@@ -13,29 +13,38 @@
 
 /**
  * @brief Rule of a match
+ *
+ * @details RPTnsSequenceManager owns it. It counts the points and the games,
+ * and gives the four players their places for each serve. When a ball is lost,
+ * it decides which team gets the point. RPTnsSequenceVs then shows the replay
+ * and starts the next point.
+ *
+ * A match has one set (RPTnsConfig::mSetNum), and the team that first wins
+ * mGameNum games wins it. The points of a game count like in RPTnsLytVsScore:
+ * 3 is 40, and 4 after a deuce is the advantage.
  */
 class RPTnsRuleMatch : public RPTnsRuleBase {
 public:
     enum { cTeamNum = 2, cSetNum = 5 };
 
     /**
-     * @brief How the last ball ended
+     * @brief How the last ball ended. Nothing reads it
      */
     enum EBallResult {
-        EBallResult_None,
+        EBallResult_None, //!< In play, in the net or after two bounces
         EBallResult_Out,
         EBallResult_Fault,
         EBallResult_DoubleFault,
-        EBallResult_Let,
+        EBallResult_Let, //!< Never happens, see RPTnsRuleBase::EEvent
     };
 
     /**
-     * @brief What the last point ended
+     * @brief What the last ball ended
      */
     enum EResult {
-        EResult_Point,
+        EResult_Point, //!< Only a point, or nothing yet
         EResult_Game,
-        EResult_Set,
+        EResult_Set, //!< Never happens, because a match has only one set
         EResult_Match,
     };
 
@@ -44,7 +53,7 @@ public:
      */
     enum EText {
         EText_None,
-        EText_Match = 2,
+        EText_Match = 2, //!< One of the teams can win the match
         EText_Game,  //!< The server can win the game
         EText_Break, //!< The other team can win the game
     };
@@ -61,13 +70,7 @@ public:
     virtual void OnBallEvent(RPTnsBall* pBall,
                              int event) override; // at 0x1C
 
-    /**
-     * @brief Starts the first point of the match
-     */
     void StartMatch();
-    /**
-     * @brief Starts the first point of a game
-     */
     void StartGame();
 
     /**
@@ -99,21 +102,23 @@ public:
     int mGames[cTeamNum][cSetNum]; // at 0x38, games won in each set
     int mSets[cTeamNum];           // at 0x60, sets won
     int mScores[cTeamNum];         // at 0x68, points in this game
-    int mText; // at 0x70, EText
-    int unk74;                     // at 0x74
-    int mSet;                      // at 0x78, current set
+    int mText;                     // at 0x70, EText
+    int unk74;                     // at 0x74, set to 0 and never read
+    int mSet;                      // at 0x78, current set, always 0
     int mGameCount;                // at 0x7C, games played
-    int mBallResult; // at 0x80, EBallResult
-    int mFaultNum;                 // at 0x84, -1 before the first serve
+    int mBallResult;               // at 0x80, EBallResult
+    int mFaultNum;                 // at 0x84, in this point, -1 before a fault
     int mResult;                   // at 0x88, EResult
-    int unk8C;                     // at 0x8C
-    int mDeuceNum;                 // at 0x90
-    int mWinner; // at 0x94, team that won the last point
-    int mPointPlayer; // at 0x98, player that won the last point
-    int mLastPlayer;               // at 0x9C, last player that hit the ball
-    nw4r::math::VEC3 mBallPos;     // at 0xA0, where the last point ended
-    int mGameNum;                  // at 0xAC, games to win a set
-    int mServeTimer;               // at 0xB0, frames until the server is called
+    int unk8C;                     // at 0x8C, never used
+    int mDeuceNum;                 // at 0x90, in the whole match
+    int mWinner;                   // at 0x94, team that won the last point
+    // Player that made the last point, see OnShot. After a fault or a double
+    // fault it is the server
+    int mPointPlayer;          // at 0x98
+    int mLastPlayer;           // at 0x9C, last player that hit the ball
+    nw4r::math::VEC3 mBallPos; // at 0xA0, where the last point ended
+    int mGameNum;              // at 0xAC, games to win the set
+    int mServeTimer;           // at 0xB0, frames until the audience murmurs
 };
 
 //! @}

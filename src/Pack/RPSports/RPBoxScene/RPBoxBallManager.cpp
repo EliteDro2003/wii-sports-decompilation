@@ -51,7 +51,7 @@ struct LevelParam {
 static const f32 BACK_Z = -14.0f;
 //! Frames of a motion until the next throw
 static const int THROW_CYCLE = 56;
-//! The same, when the next throw has the same motion
+//! The same, when the last throw had the same motion
 static const int THROW_CYCLE_SAME = 66;
 
 static const BallParam BALL_PARAMS[RPBoxBall::EType_Max] = {
@@ -61,7 +61,7 @@ static const BallParam BALL_PARAMS[RPBoxBall::EType_Max] = {
     {1.0f, 2.0f, 0.999f, 0.995f, 0.0f, 1.0f, 0.0f, 0.01f, 2.5f, 0.0f, 0.0f},
     {1.0f, 0.25f, 0.999f, 0.995f, 0.5f, 1.0f, 0.0f, 0.5f, 0.01f, 0.0f, 0.0f},
     {1.0f, 0.75f, 0.999f, 0.995f, 0.0f, 1.0f, 0.0f, 0.03f, 1.0f, 0.0f, 0.0f}};
-//! Middle of the lowest row of the grid, in the space of the trainer
+//! Middle of the grid (5 columns, 1 row), in the space of the trainer
 static const Vec THROW_POS = {0.0f, 9.0f, 0.0f};
 static const Vec THROW_FORCE = {0.0f, 2.0f, 32.0f};
 //! Largest random spin
@@ -77,7 +77,7 @@ static const u16 THROW_FRAMES[] = {0, 36, 36, 36, 36, 36, 36, 36};
 //! Frame of each motion that shows the ball
 static const u16 SHOW_FRAMES[] = {0, 1, 1, 1, 1, 1, 1, 1};
 
-//! Column of a hand that has not thrown yet
+//! Column of a hand that had no ball in the last throw
 static const int NO_COLUMNS[RPBoxBallManager::HAND_MAX] = {-1, -1};
 //! Pair to throw at each column, see SelectThrow
 static const u8 PAIRS[] = {1, 1, 0, 0, 0};
@@ -231,7 +231,7 @@ void RPBoxBallManager::Ball::CalcCollision() {
 
 /**
  * @brief Checks the ball against the arms, the head and the body
- * @details Stops after the first touch of anything.
+ * @details Stops after the frame in which the ball touched something.
  */
 void RPBoxBallManager::Ball::CollideBoxer(RPBoxBoxer* pBoxer) {
     if (mCanCollide && !mWasHit) {
@@ -277,10 +277,14 @@ void RPBoxBallManager::Ball::Entry() {
     // The ball hit the player, or bounces for the first time after a result
     if (mResult == EResult_None) {
         if (mHitFlags & EHitFlag_Boxer) {
-            const int groups[EType_Max] = {3, 4, 5, 6, 2, 6};
-            RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
+            const int groups[EType_Max] = {
+                RPBoxSound::ERateSe_Tennis,   RPBoxSound::ERateSe_Baseball,
+                RPBoxSound::ERateSe_Golf,     RPBoxSound::ERateSe_Bowling,
+                RPBoxSound::ERateSe_PingPong, RPBoxSound::ERateSe_Bowling};
+            RPBoxScene::GetInstance()->GetSound()->PlayRateSe(
                 groups[mType], -1, RPBoxLerp(mArg.power, 0.1f, 1.0f));
-            RPBoxScene::GetInstance()->GetSound()->PlaySe(1);
+            RPBoxScene::GetInstance()->GetSound()->PlaySe(
+                RPBoxSound::ESe_BallHit);
 
             RPSysEffect effect(HIT_NAMES[mType], 0, 0);
             effect.create();
@@ -343,7 +347,8 @@ inline void RPBoxBallManager::OnPass() {
     if (mStateMgr.GetState() != EState_Finish &&
         mStateMgr.GetNextState() != EState_Finish) {
         if (mPassSeTimer == 0) {
-            RPBoxScene::GetInstance()->GetSound()->PlaySe(0);
+            RPBoxScene::GetInstance()->GetSound()->PlaySe(
+                RPBoxSound::ESe_BallDodged);
         }
         mPoints++;
         mPassSeTimer = 2;
@@ -648,7 +653,8 @@ BOOL RPBoxBallManager::SelectThrow() {
         }
     }
 
-    // The pause still uses the speed of the last throw
+    // The pause still uses the speed of the last throw, or 1 for the first
+    // throw of a pattern
     int frame = mMotion != lastMotion ? THROW_CYCLE : THROW_CYCLE_SAME;
     mRestFrame = static_cast<int>((frame - THROW_FRAMES[mMotion]) / mSpeed);
     mSpeed = speed * mThrows[mThrowNo].speedRate;
@@ -867,8 +873,8 @@ void RPBoxBallManager::VF_0x18() {
                 }
             }
 
-            RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
-                1, -1,
+            RPBoxScene::GetInstance()->GetSound()->PlayRateSe(
+                RPBoxSound::ERateSe_BallThrow, -1,
                 RPBoxLerp(RPBoxGetRatio(mSpeed, 1.0f, 2.0f), 0.1f, 1.0f));
             mStateMgr.ChangeState(EState_Rest);
         } else {
@@ -887,7 +893,8 @@ void RPBoxBallManager::VF_0x18() {
 
         if (!(mFlags & EFlag_Voice) && frame >= 34.0f / mSpeed) {
             mFlags |= EFlag_Voice;
-            RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(9, -1);
+            RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
+                RPBoxSound::EGroupSe_TrainerThrow, -1);
         }
         break;
     }

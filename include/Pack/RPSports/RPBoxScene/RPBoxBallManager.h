@@ -60,7 +60,7 @@ public:
         EThrow_Near,       //!< Column of the player, or one beside it
         EThrow_Again,      //!< Fast, near the last ball
         EThrow_Player,     //!< Column of the player
-        EThrow_Pair,       //!< Two balls, random columns
+        EThrow_Pair,       //!< Two balls, random pair of columns
         EThrow_PairPlayer, //!< Two balls, on the side of the player
     };
 
@@ -285,7 +285,8 @@ public:
     nw4r::math::VEC3 mHandDir[HAND_MAX];  // at 0x310
     u8 mThrowNo;                          // at 0x328, next one of mThrows
     u16 mSelectFrame;                     // at 0x32A, 0 whenever it is read
-    u16 mRestFrame;                       // at 0x32C, see LevelParam::restFrame
+    //! Pause after the throw, without LevelParam::restFrame
+    u16 mRestFrame;                       // at 0x32C
     u16 mNextBall;                        // at 0x32E, first one to try
     f32 mPlayerX;                         // at 0x330, player's lean, -1 to 1
     char unk334[0x336 - 0x334];           // at 0x334, unused

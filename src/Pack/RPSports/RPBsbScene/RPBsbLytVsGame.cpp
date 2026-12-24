@@ -11,7 +11,7 @@
 
 #include <egg/gfxe.h>
 
-// Not used. The game has no such files.
+// Not used. Files of the older layout in vsBaseball.arc.
 static const char* ANM_VS_MC = "vsBaseball_00.brlmc";
 static const char* ANM_VS_PA = "vsBaseball_00.brlpa";
 
@@ -24,7 +24,8 @@ static const char* ANM_OFF_ON_LAMP = "bblVsGame_00_offOnLamp_00.brlan";
 static const char* ANM_POS_SBO = "bblVsGame_00_posSBO_00.brlan";
 static const char* ANM_ON_LAMP = "bblVsGame_00_onLamp_00.brlan";
 
-// Every pane of the layout
+// Nothing uses this list. A part of the panes is only in the older layout
+// vsBaseball_00.
 static const char* const sPaneNames[] = {
     "N_score_00",
     "N_bso_00",
@@ -58,6 +59,9 @@ static const char* const sPaneNames[] = {
     "T_sbo_02",
 };
 
+/**
+ * @brief Index of an animation, or of the first one of a group
+ */
 enum {
     EAnm_Runner = 0,
     EAnm_Ball = 3,
@@ -67,10 +71,14 @@ enum {
     EAnm_TeamR = 11,
     EAnm_ScoreL = 12,
     EAnm_ScoreR = 13,
-    EAnm_PosSBO = 15,
+    EAnm_PosSBO = 15, //!< Order of the balls and strikes
     EAnm_Max = 16
 };
 
+/**
+ * @brief Index of a pane, or of the first one of a group. The lamps have the
+ * same order as their animations.
+ */
 enum {
     EPane_Ball = 0,
     EPane_Strike = 3,
@@ -80,15 +88,15 @@ enum {
     EPane_IconR = 11,
     EPane_TextScoreL = 12,
     EPane_TextScoreR = 13,
-    EPane_ScoreL = 14,
-    EPane_ScoreR = 15,
+    EPane_ScoreL = 14, //!< Same pane as EPane_IconL
+    EPane_ScoreR = 15, //!< Same pane as EPane_IconR
     EPane_ArrowL = 16,
     EPane_ArrowR = 17,
     EPane_Inning = 18,
     EPane_Max = 21
 };
 
-static const int LAMP_NUM = 7;
+static const int LAMP_NUM = 7; // 3 balls, 2 strikes and 2 outs
 static const int MESSAGE_INNING = 0x5690;
 
 // Not used. Possibly the positions of the icons.
@@ -115,11 +123,17 @@ RPBsbLytVsGame::RPBsbLytVsGame() : unk2C(0.0f) {
 
 RPBsbLytVsGame::~RPBsbLytVsGame() {}
 
+/**
+ * @brief Creates the tables and the icons. The CPU teams must be set before.
+ */
 void RPBsbLytVsGame::VF_0xC() {
     InitTables(EAnm_Max, EPane_Max);
     CreateIcons();
 }
 
+/**
+ * @brief Loads the layout, the animations and the icons
+ */
 void RPBsbLytVsGame::VF_0x10() {
     Load(ARC_NAME, LYT_NAME);
 
@@ -144,6 +158,9 @@ void RPBsbLytVsGame::VF_0x10() {
     }
 }
 
+/**
+ * @brief Goes back to the start of a match
+ */
 void RPBsbLytVsGame::VF_0x14() {
     mStrikeNum = 0;
     mBallNum = 0;
@@ -158,6 +175,7 @@ void RPBsbLytVsGame::VF_0x14() {
     GetAnm(EAnm_PosSBO)->ForceBind("N_b_00");
     GetAnm(EAnm_PosSBO)->ForceBind("N_S_00");
 
+    // The Japanese version has the strikes above the balls
     if (sIsForceSBO) {
         if (sIsForceStart) {
             GetAnm(EAnm_PosSBO)->Reset();
@@ -185,6 +203,7 @@ void RPBsbLytVsGame::VF_0x14() {
         pAnm->mpAnmObj->setFrame(20.0f);
     }
 
+    // Lamps, arrows and scores
     for (int i = 0; i < LAMP_NUM; i++) {
         GetAnm(i + EAnm_Ball)->ForceBind(GetPane(i));
     }
@@ -204,6 +223,7 @@ void RPBsbLytVsGame::VF_0x14() {
     SetScore(1, 0);
     SetInning(1);
 
+    // Letters for ball, strike and out
     RPSysMessage* pMessage = RPBsbGameText2D::GetInstance()->GetMessage();
     static_cast<RPSysLytTextBox*>(mpLayout->findTextBox("T_sbo_00"))
         ->setMessage(pMessage, 0x56B0, 0);
@@ -219,6 +239,9 @@ void RPBsbLytVsGame::VF_0x14() {
     RPUtlLyt::VF_0x18();
 }
 
+/**
+ * @brief Updates the layout
+ */
 BOOL RPBsbLytVsGame::VF_0x18() {
     RPUtlLyt::VF_0x18();
     return FALSE;
@@ -232,9 +255,13 @@ inline void RPBsbLytVsGame::DrawIcons() {
                                  GetPane(EPane_IconR), mpIcons[1], color);
 }
 
+/**
+ * @brief Draws the layout, and the icons on top of it
+ */
 BOOL RPBsbLytVsGame::VF_0x1C() {
     if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
-        RPGrpRenderer::GetDrawPass() == 5 && mpLayout != NULL) {
+        RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D &&
+        mpLayout != NULL) {
         mpLayout->draw();
 
         // The results are not used
@@ -249,6 +276,9 @@ BOOL RPBsbLytVsGame::VF_0x1C() {
     return FALSE;
 }
 
+/**
+ * @brief Takes the layout out of the list
+ */
 void RPBsbLytVsGame::VF_0x24() {
     Remove();
 }
@@ -269,6 +299,11 @@ void RPBsbLytVsGame::StartOut() {
     mpLayout->startDynAnmOut(0);
 }
 
+/**
+ * @brief Starts the animation of a score that changes
+ * @details The icon of the team grows twice and the score blinks. The number
+ * stays the same until SetScore.
+ */
 void RPBsbLytVsGame::PlayScore(int team) {
     GetAnm(team + EAnm_ScoreL)->Play();
 }
@@ -277,6 +312,11 @@ bool RPBsbLytVsGame::IsScoreFinished(int team) {
     return IsAnmFinished(team + EAnm_ScoreL);
 }
 
+/**
+ * @brief Shows which inning is played
+ *
+ * @param inning Inning, from 1. The text for 3 is also used for higher numbers.
+ */
 void RPBsbLytVsGame::SetInning(int inning) {
     RPSysMessage* pMessage = RPBsbGameText2D::GetInstance()->GetMessage();
     RPSysLytTextBox* pTextBox =
@@ -305,6 +345,9 @@ void RPBsbLytVsGame::SetInning(int inning) {
     }
 }
 
+/**
+ * @brief Sets the number of a score
+ */
 void RPBsbLytVsGame::SetScore(int team, int score) {
     wchar_t text[32];
 
@@ -322,6 +365,9 @@ void RPBsbLytVsGame::SetScore(int team, int score) {
     pTextBox->setText(text);
 }
 
+/**
+ * @brief Marks the team at bat with an arrow
+ */
 void RPBsbLytVsGame::SetTeam(int team) {
     if (team == 0) {
         GetAnm(EAnm_TeamL)->JumpToEnd();
@@ -332,6 +378,9 @@ void RPBsbLytVsGame::SetTeam(int team) {
     }
 }
 
+/**
+ * @brief Shows the number of strikes. The lamp of a new one plays an animation.
+ */
 void RPBsbLytVsGame::SetStrikeNum(int num) {
     if (num > 0 && num < 3 && mStrikeNum < num) {
         GetAnm(num - 1 + EAnm_Strike)->Play();
@@ -348,6 +397,9 @@ void RPBsbLytVsGame::SetStrikeNum(int num) {
     mStrikeNum = num;
 }
 
+/**
+ * @brief Shows the number of balls. The lamp of a new one plays an animation.
+ */
 void RPBsbLytVsGame::SetBallNum(int num) {
     if (num > 0 && num < 4 && mBallNum < num) {
         GetAnm(num - 1 + EAnm_Ball)->Play();
@@ -364,6 +416,9 @@ void RPBsbLytVsGame::SetBallNum(int num) {
     mBallNum = num;
 }
 
+/**
+ * @brief Shows the number of outs. The lamp of a new one plays an animation.
+ */
 void RPBsbLytVsGame::SetOutNum(int num) {
     if (num > 0 && num < 3 && mOutNum < num) {
         GetAnm(num - 1 + EAnm_Out)->Play();
@@ -380,6 +435,11 @@ void RPBsbLytVsGame::SetOutNum(int num) {
     mOutNum = num;
 }
 
+/**
+ * @brief Shows a runner on a base
+ *
+ * @param base Base, 0 for first base
+ */
 void RPBsbLytVsGame::SetRunnerOn(int base) {
     if (!mIsRunnerOn[base]) {
         GetAnm(base)->Play();
@@ -387,14 +447,26 @@ void RPBsbLytVsGame::SetRunnerOn(int base) {
     }
 }
 
+/**
+ * @brief Hides the runner on a base
+ * @details The mark is invisible on the first frame of the animation.
+ *
+ * @param base Base, 0 for first base
+ */
 void RPBsbLytVsGame::SetRunnerOff(int base) {
     GetAnm(base)->mpAnmObj->play();
     GetAnm(base)->mpAnmObj->stop();
     mIsRunnerOn[base] = false;
 }
 
+/**
+ * @brief Does nothing. The purpose is unknown.
+ */
 void RPBsbLytVsGame::VF_0x2C() {}
 
+/**
+ * @brief Creates the Mii icons of the two teams
+ */
 void RPBsbLytVsGame::CreateIcons() {
     RPSysMiddleDB* pMiddleDB =
         RPSportsBaseScene::GetInstance()->GetCpuData()->GetMiddleDB();
@@ -431,6 +503,9 @@ void RPBsbLytVsGame::CreateIcons() {
     }
 }
 
+/**
+ * @brief Finds the panes and the text boxes
+ */
 void RPBsbLytVsGame::VF_0x28() {
     SetPane(EPane_Runner + 0, mpLayout->findPane("P_runnerOn_01"));
     SetPane(EPane_Runner + 1, mpLayout->findPane("P_runnerOn_02"));

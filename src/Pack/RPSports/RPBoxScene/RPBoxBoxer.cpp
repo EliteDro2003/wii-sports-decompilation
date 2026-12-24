@@ -745,7 +745,7 @@ void RPBoxBoxer::VF_0x20() {
 }
 
 /**
- * @brief Ends the frame
+ * @brief Ends the life rings when the scene ends
  */
 void RPBoxBoxer::VF_0x24() {
     mpEffect->Exit();
@@ -1222,7 +1222,7 @@ void RPBoxBoxer::CalcAction() {
     }
 
     case EAction_Sandbag: {
-        if (0.0f == frame || mpSandbag->IsGuideChange()) {
+        if (0.0f == frame || mpSandbag->IsTrainerChange()) {
             mpBlendMgr->Start(RPBoxBlendMgr::EMotion_Sandbag);
         }
         break;
@@ -4115,7 +4115,8 @@ void RPBoxArm::CalcPose() {
             mPunch.mStateMgr.ChangeState(RPBoxPunch::EState_Hit);
             mFlags2 |= EFlag2_Miss;
         } else if (GetOther()->IsState(EIs_PunchStart) ||
-                   (!RPBoxScene::GetInstance()->GetDirector()->IsFlag(1 << 1) &&
+                   (!RPBoxScene::GetInstance()->GetDirector()->IsFlag(
+                        RPBoxDirector::EFlag_KeepPunch) &&
                     mpBoxer->mActionMgr.GetState() ==
                         RPBoxBoxer::EAction_Hit) ||
                    mpBoxer->mControl == RPBoxBoxer::EControl_NoPunch) {
@@ -4381,10 +4382,10 @@ void RPBoxArm::CalcMtx() {
     }
 
     if (IsFlag2(EFlag2_Result)) {
-        if (mPunch.mStrength == 3) {
+        if (mPunch.mStrength == RPBoxHitStrength_Hard) {
             mFlags2 |= EFlag2_HardHit;
         }
-        if (mPunch.mStrength == 4) {
+        if (mPunch.mStrength == RPBoxHitStrength_Counter) {
             if (mPunch.mFlags & RPBoxPunch::EFlag_DodgeCounter) {
                 mFlags2 |= EFlag2_DodgeCounter;
             } else {
@@ -5138,7 +5139,8 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
 
             case RPBoxArm::EAction_Punch: {
                 // The director never sets this flag, so punches do not meet
-                if (RPBoxScene::GetInstance()->GetDirector()->IsFlag(1 << 2) &&
+                if (RPBoxScene::GetInstance()->GetDirector()->IsFlag(
+                        RPBoxDirector::EFlag_MeetPunch) &&
                     pArm->mPunchMgr.GetState() == RPBoxArm::EPunch_Go) {
                     result = RPBoxPunch::EResult_MeetPunch;
                 }
@@ -5254,7 +5256,7 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
         if (isPunch) {
             RPBoxSandbagBag* pBag =
                 static_cast<RPBoxSandbagBag*>(pInfo->pOwner);
-            RPBoxSandbagBag::sHitNo = pInfo->partNo;
+            RPBoxSandbagBag::sHitSphere = pInfo->partNo;
             mSpeed = speed;
             if (pBag->IsAlive()) {
                 pTarget = pBag;

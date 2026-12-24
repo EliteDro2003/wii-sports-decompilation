@@ -26,7 +26,7 @@ public:
      */
     enum EMode {
         EMode_Normal,
-        EMode_NoLean, //!< Only turns, never used
+        EMode_NoLean, //!< Only tilts and turns, never used
         EMode_Still,  //!< No movement
         EMode_Mitt,   //!< Trainer with the mitts, mostly turns
         EMode_Half,   //!< Half of the lean and of the tilts
@@ -50,7 +50,9 @@ public:
     nw4r::math::VEC3 mRawTilts[SIDE_MAX]; // at 0x18, never read
     //! 1 for a hand whose tilt is old, 0 for a current one
     f32 mOldTiltRates[SIDE_MAX];  // at 0x30
-    //! How far the boxer leans in X and Z, and how far that moves it down in Y
+    //! How far the boxer leans in X and Z, and how far that moves it down in Y.
+    //! Y can be negative when it leans back, which also moves it down (see
+    //! RPBoxPosture::CalcLean)
     nw4r::math::VEC3 mLean;       // at 0x38
     //! Tilt backwards (X), turn (Y) and tilt to the side (Z)
     nw4r::math::VEC3 mAngle;      // at 0x44
@@ -62,12 +64,12 @@ public:
     //! Hand whose tilt is old: 1 left, -1 right or both, 0 none
     f32 mOldTiltSide;             // at 0x8C
     f32 unk90;                    // at 0x90, always 0
-    f32 mMoveLength;              // at 0x94, from 0 to 1
+    f32 mMoveLength;              // at 0x94, from 0, stays below 1
     RPUtlRingBuffer<nw4r::math::VEC3>* mpHistory; // at 0x98, of mLean
     f32 mDownX;                 // at 0x9C, moves down when it leans in X
     f32 mDownFront;             // at 0xA0, moves down when it leans in +Z
     f32 mDownBack;              // at 0xA4, moves down when it leans in -Z
-    nw4r::math::VEC3 mAngleMax; // at 0xA8, difference of the hands for no turn
+    nw4r::math::VEC3 mAngleMax; // at 0xA8, difference of the hands for no tilt
     nw4r::math::VEC3 mLeanMax;  // at 0xB4, difference of the hands for no lean
     f32 mParamRate;             // at 0xC0, speed of a change of mode
     Param mParams[EMode_Max];   // at 0xC4

@@ -19,6 +19,10 @@ class RPSysLytResAccessor;
 
 /**
  * @brief Sports Pack Wii Fitness menu scene
+ * @details Shows the past results and the button that starts a fitness test.
+ * RPSportsLytPhysicalMenu handles the input, chooses the events and changes to
+ * the preview of the first event. The scene draws it and changes to the main
+ * menu when the player goes back.
  */
 class RPSportsPhysicalMenuScene : public RPSysScene {
 public:
@@ -35,11 +39,11 @@ public:
 private:
     //! Fitness menu layout
     RPSportsLytPhysicalMenu* mpMenuLyt; // at 0x44
-    //! Menu frame layout
+    //! Menu frame layout. It is never loaded or drawn
     RPSportsLytMenuFrame* mpMenuFrame; // at 0x48
-    //! Screen of the background and the menu
+    //! Screen of the background layout, the menu and the graphs
     RPGrpScreen* mpScreen; // at 0x4C
-    //! Layout resource accessor
+    //! Layout resource accessor (not used)
     RPSysLytResAccessor* mpResAccessor; // at 0x50
     //! Menu background model
     RPSportsMenuBgModel* mpBgModel; // at 0x54

@@ -89,17 +89,6 @@ public:
         EResult_10, //!< Never set
     };
 
-    /**
-     * @brief Strength of a hit
-     */
-    enum EStrength {
-        EStrength_None,
-        EStrength_Light,
-        EStrength_Middle,
-        EStrength_Hard,
-        EStrength_Counter,
-    };
-
     enum {
         EFlag_First = 1 << 2,        //!< Straight that starts a combination
         EFlag_Counter = 1 << 3,      //!< Also set for a counter after a dodge
@@ -150,7 +139,7 @@ public:
     u16 mFlags;                       // at 0x10C
     u16 mHitStop;                     // at 0x10E, length of the stop in frames
     int mResult;                      // at 0x110
-    int mStrength;                    // at 0x114, see EStrength
+    int mStrength;                    // at 0x114, see RPBoxHitStrength
     nw4r::math::VEC3 mHitPos;         // at 0x118
     nw4r::math::VEC3 mForce;          // at 0x124, push for the target
     nw4r::math::VEC3 mHitOtherPos;    // at 0x130, never read

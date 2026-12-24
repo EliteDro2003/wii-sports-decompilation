@@ -173,13 +173,13 @@ BOOL RPBoxPunch::Hit(RPBoxHitTarget* pTarget, int result,
         const u16& flags = mFlags;
         mBackSpeed = 1.0f;
         if (flags & EFlag_Counter || flags & EFlag_DodgeCounter) {
-            mStrength = EStrength_Counter;
+            mStrength = RPBoxHitStrength_Counter;
         } else if (mFlags & EFlag_First || damage <= 3.0f) {
-            mStrength = EStrength_Light;
+            mStrength = RPBoxHitStrength_Light;
         } else if (damage <= 7.0f) {
-            mStrength = EStrength_Middle;
+            mStrength = RPBoxHitStrength_Middle;
         } else {
-            mStrength = EStrength_Hard;
+            mStrength = RPBoxHitStrength_Hard;
         }
         break;
     }
@@ -426,7 +426,7 @@ void RPBoxPunch::Start(int kind, const nw4r::math::VEC3* pTilt,
     mDamageRate = scale * sParams[kind].damage;
     mForceRate = 1.0f;
     mResult = EResult_None;
-    mStrength = EStrength_None;
+    mStrength = RPBoxHitStrength_None;
     mStartFrame = 0;
     mDamageBase = 0.0f;
     mStopRatio = 0.0f;
@@ -527,7 +527,7 @@ void RPBoxPunch::Reset() {
     mCombo = 0;
     mHitStop = 0;
     mResult = EResult_None;
-    mStrength = EStrength_None;
+    mStrength = RPBoxHitStrength_None;
     mHitPos = mHitOtherPos = RPUtlDohMath::VEC3_ZERO;
     mForce = RPUtlDohMath::VEC3_ZERO;
     mTilt = RPUtlDohMath::VEC3_ZERO;

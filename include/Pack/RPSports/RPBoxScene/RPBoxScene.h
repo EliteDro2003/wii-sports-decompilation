@@ -20,8 +20,8 @@ class RPGrpView;
 
 /**
  * @brief Sports Pack Boxing scene
- * @details Owns every manager of the scene. The other classes reach each other
- * through GetInstance.
+ * @details Owns every manager of the scene and calls them in order, once per
+ * frame. The other classes reach each other through GetInstance.
  *
  * NOTE: Only the class name and the overridden functions are official. The
  * rest are guesses.
@@ -30,17 +30,18 @@ class RPBoxScene : public RPSportsBaseScene {
 public:
     /**
      * @brief Views of the scene
-     * @details Each one has its own screen.
+     * @details Each one has its own screen. RPBoxCameraChanger turns them on
+     * and off, and OnCalculate does it for EView_HallScreen.
      */
     enum EView {
-        EView_0,      //!< Draws one capture (guess)
-        EView_1,      //!< Draws another capture, every second frame (guess)
-        EView_Main,   //!< Whole screen
-        EView_Left,   //!< Left half, for the first player
-        EView_Right,  //!< Right half, for the second player
-        EView_2DLeft, //!< Layouts of the first player
-        EView_2DRight, //!< Layouts of the second player
-        EView_2D,     //!< Layouts over the whole screen
+        EView_Audience,   //!< Draws the textures of the spectators
+        EView_HallScreen, //!< Draws the texture of the big screen in the hall
+        EView_Main,       //!< Whole screen
+        EView_Left,       //!< Left half, for the first player
+        EView_Right,      //!< Right half, for the second player
+        EView_2DLeft,     //!< Layouts of the first player
+        EView_2DRight,    //!< Layouts of the second player
+        EView_2D,         //!< Layouts over the whole screen
 
         EView_Max
     };
@@ -49,19 +50,19 @@ public:
      * @brief Draw path presets, see SetDrawPath
      */
     enum EDrawPath {
-        EDrawPath_Normal,
-        EDrawPath_Training,
-        EDrawPath_Off,
-        EDrawPath_Title, //!< Before the match starts (guess)
+        EDrawPath_Normal,   //!< Depth of field in a replay
+        EDrawPath_Training, //!< No depth of field
+        EDrawPath_Off,      //!< For the views that draw a texture
+        EDrawPath_Title,    //!< Same as training, without mIsXluSnap
     };
 
     /**
      * @brief Flags
      */
     enum {
-        EFlag_0 = 1 << 0,        //!< Set at creation
+        EFlag_0 = 1 << 0,        //!< Set at creation, never read
         EFlag_Training = 1 << 3, //!< One of the training modes runs
-        EFlag_Title = 1 << 5,    //!< The main class is in its first state
+        EFlag_Title = 1 << 5,    //!< RPBoxMain is in its first state
     };
 
 public:
@@ -81,36 +82,15 @@ public:
     virtual void OnUserDraw() override;     // at 0x6C
     virtual void OnExit() override;         // at 0x74
 
-    /**
-     * @brief Tests whether this is an even frame, the argument is not used
-     */
     BOOL IsEvenFrame(u8 no) const;
-    /**
-     * @brief Gets the game speed, also during a replay
-     */
     f32 GetFrameStep() const;
 
-    /**
-     * @brief Turns draw paths on or off for the current view
-     */
     void SetDrawPath(EDrawPath path);
 
-    /**
-     * @brief Gets a file from the Sports common archive
-     */
     static void* GetCommonFile(const char* pName);
-    /**
-     * @brief Gets a file from the Boxing stage archive
-     */
     static void* GetStageFile(const char* pName);
-    /**
-     * @brief Gets a file from the Boxing stage archive, same as GetStageFile
-     */
     static void* GetStageFile2(const char* pName);
 
-    /**
-     * @brief Does nothing, RPBoxMain calls it
-     */
     void Stub_802CAD10();
 
     RPBoxObjManager* GetObjManager() const {
@@ -166,11 +146,11 @@ public:
     RPBoxDirector* mpDirector;           // at 0xB4
     RPGrpView* mpViews[EView_Max];       // at 0xB8
     RPGrpScreen* mpScreens[EView_Max];   // at 0xD8
-    int unkF8;                           // at 0xF8
+    int unkF8;                           // at 0xF8, set to 0, never read
     BOOL mIsXluSnap;                     // at 0xFC, see SetDrawPath
     u16 mFlags;                          // at 0x100
-    u32 mFrame;                          // at 0x104
-    u32 unk108;                          // at 0x108, also counts frames
+    u32 mFrame;                          // at 0x104, frames since the reset
+    u32 unk108;                          // at 0x108, same as mFrame, never read
 
 private:
     static RPBoxScene* spInstance;

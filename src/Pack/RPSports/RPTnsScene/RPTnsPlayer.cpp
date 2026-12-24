@@ -511,7 +511,7 @@ BOOL RPTnsPlayer::Toss(f32 power) {
  * @brief Tests whether the player's team has to hit the next ball
  */
 BOOL RPTnsPlayer::IsTurn() const {
-    return GetRule()->unk10 == GetTeam();
+    return GetRule()->mTurnTeam == GetTeam();
 }
 
 /**

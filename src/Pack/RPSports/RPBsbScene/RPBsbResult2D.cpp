@@ -4,7 +4,9 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbLytResult.h>
 #include <Pack/RPUtility/RPUtlLayoutSimpleInOut.h>
 
+//! Frames before the result appears
 static f32 START_DELAY = 50.0f;
+//! Change of mTimer per frame
 static f32 TIMER_STEP = 1.0f;
 
 RPBsbResult2D::RPBsbResult2D()
@@ -18,22 +20,36 @@ RPBsbResult2D::RPBsbResult2D()
 
 RPBsbResult2D::~RPBsbResult2D() {}
 
+/**
+ * @brief Has nothing to create
+ */
 void RPBsbResult2D::VF_0xC() {}
 
+/**
+ * @brief Has nothing to load
+ */
 void RPBsbResult2D::VF_0x10() {}
 
+/**
+ * @brief Goes back to the start
+ */
 void RPBsbResult2D::VF_0x14() {
-    mStep = 0;
+    mStep = EStep_Delay;
     mTimer = 0.0f;
     unk24 = 0;
     unk28 = 0;
     unk2C = 0;
 }
 
+/**
+ * @brief Goes through the steps and updates the layout
+ * @details Both kinds of layout go through the same steps. No code leaves
+ * EStep_Show, so the result would stay.
+ */
 BOOL RPBsbResult2D::VF_0x18() {
     if (mpLyt != NULL) {
         switch (mStep) {
-        case 0: {
+        case EStep_Delay: {
             mTimer += TIMER_STEP;
 
             if (mTimer > START_DELAY) {
@@ -43,13 +59,13 @@ BOOL RPBsbResult2D::VF_0x18() {
             break;
         }
 
-        case 2: {
+        case EStep_Stop: {
             mpLyt->Stop();
             mStep++;
             break;
         }
 
-        case 3: {
+        case EStep_End: {
             if (mpLyt->IsFinished()) {
                 Remove();
             }
@@ -60,7 +76,7 @@ BOOL RPBsbResult2D::VF_0x18() {
         mpLyt->Calc();
     } else if (mpLytSimple != NULL) {
         switch (mStep) {
-        case 0: {
+        case EStep_Delay: {
             mTimer += TIMER_STEP;
 
             if (mTimer > START_DELAY) {
@@ -70,13 +86,13 @@ BOOL RPBsbResult2D::VF_0x18() {
             break;
         }
 
-        case 2: {
+        case EStep_Stop: {
             mpLytSimple->StartOut();
             mStep++;
             break;
         }
 
-        case 3: {
+        case EStep_End: {
             if (mpLytSimple->mIsOutDone) {
                 Remove();
             }
@@ -90,9 +106,12 @@ BOOL RPBsbResult2D::VF_0x18() {
     return FALSE;
 }
 
+/**
+ * @brief Draws the layout
+ */
 BOOL RPBsbResult2D::VF_0x1C() {
     if (GetConfig().unk14 == RPGrpRenderer::GetCurrentViewID() &&
-        RPGrpRenderer::GetDrawPass() == 5) {
+        RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW2D) {
         if (mpLyt != NULL) {
             mpLyt->Draw();
         } else if (mpLytSimple != NULL) {
@@ -103,6 +122,9 @@ BOOL RPBsbResult2D::VF_0x1C() {
     return FALSE;
 }
 
+/**
+ * @brief Takes the object out of the list
+ */
 void RPBsbResult2D::VF_0x24() {
     Remove();
 }

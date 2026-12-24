@@ -5,7 +5,7 @@
 #include <Pack/RPUtility/RPUtlRigidCollider.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
 
-//! Frames without a punch before the next dodge, see RPBoxAvoid::Calc
+//! Frames in EState_Wait before the next dodge, see RPBoxAvoid::Calc
 static const f32 WAIT_FRAME = 30.0f;
 //! Radius of the collider that the head has to leave
 static const f32 WATCH_RADIUS = 2.0f;
