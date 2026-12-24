@@ -1137,7 +1137,7 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
 static inline void ResetThrow(RPBowLane* pLane) {
     pLane->throwContext.isReplayRequested = 1;
     pLane->throwContext.isOver = 0;
-    pLane->throwContext.switchFrames = 0;
+    pLane->throwContext.switchSteps = 0;
 }
 
 static inline nw4r::math::VEC3 GetBallPos(const RPBowLane* pLane) {

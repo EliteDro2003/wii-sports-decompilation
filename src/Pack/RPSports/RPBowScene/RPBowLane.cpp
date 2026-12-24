@@ -42,7 +42,7 @@ struct RPBowMisc {
     u8 _84[0x224];
     u8 isPinSettled; // at 0x2A8 (of PinPhysicsBody)
     u8 _2A9[0x7];
-    int pinEnlargeFrames; // at 0x2B0 (of PinPhysicsBody)
+    int pinEnlargeSteps;  // at 0x2B0 (of PinPhysicsBody)
     u8 _2B4[0x2F0];
     void* pSoundPlayer; // at 0x5A4 (of a member of RPSndAudioMgr)
 };
@@ -154,7 +154,7 @@ struct RPBowPinLane {
     u8 _08[0xC];
     int pinCount; // at 0x14
     u8 _18[0x1FE4];
-    int switchFrames; // at 0x1FFC (of the throw context)
+    int switchSteps; // at 0x1FFC (of the throw context)
 };
 
 /******************************************************************************
@@ -274,7 +274,7 @@ struct RPBowThrowCopy {
     u8 isEnding;                     // at 0xFB
     int nextEffect;                  // at 0xFC
     u8 isBackWallHit;                // at 0x100
-    int switchFrames;                // at 0x104
+    int switchSteps;                 // at 0x104
 };
 
 // PinPhysicsBody with the member types that its copy assignment shows
@@ -301,15 +301,15 @@ struct RPBowPinCopy : public PhysicsBody {
     f32 standingMaxMove;       // at 0x284
     f32 standingMaxSpin;       // at 0x288
     int mode;                  // at 0x28C
-    u8 isSliding;              // at 0x290
+    u8 hasHitPitFloor;         // at 0x290
     f32 spinLimit;             // at 0x294
     int pSound;                // at 0x298
-    u8 isOnSlope;              // at 0x29C
+    u8 hasHitSlope;            // at 0x29C
     int pEffect;               // at 0x2A0
     int settleFrames;          // at 0x2A4
     u8 isSettled;              // at 0x2A8
-    int hitFrame;              // at 0x2AC
-    int enlargeFrames;         // at 0x2B0
+    int hitSteps;              // at 0x2AC
+    int enlargeSteps;          // at 0x2B0
 };
 
 // The sound object's virtual functions by slot. RPSndObject.h puts
@@ -473,10 +473,10 @@ RPBowLaneGetSound3DManager(RPBowSound3DManager* pManagers, int idx) {
 /**
  * @brief Copies values from the tuning into the collision mesh data
  */
-extern "C" inline void RPBowLaneSetMeshRange(LaneBvhData* pBvh, f32 tuning10,
-                                             f32 tuning20, f32 tuning24,
-                                             f32 tuning28, f32 tuning2C,
-                                             f32 backWallMinHeight) {
+extern "C" inline void RPBowLaneSetMeshTuning(LaneBvhData* pBvh, f32 tuning10,
+                                              f32 tuning20, f32 tuning24,
+                                              f32 tuning28, f32 tuning2C,
+                                              f32 backWallMinHeight) {
     pBvh->tuning10 = tuning10;
     pBvh->tuning20 = tuning20;
     pBvh->tuning24 = tuning24;
@@ -504,8 +504,8 @@ extern "C" inline void RPBowLaneSetSoundRemoteFlag(RPBowMisc* pSound,
     pSound->soundRemoteFlag = value;
 }
 
-extern "C" inline int RPBowLaneGetPinEnlargeFrames(RPBowMisc* pBody) {
-    return pBody->pinEnlargeFrames;
+extern "C" inline int RPBowLaneGetPinEnlargeSteps(RPBowMisc* pBody) {
+    return pBody->pinEnlargeSteps;
 }
 
 extern "C" inline void* RPBowLaneCopyMtx(void* pDst, const void* pSrc) {
@@ -594,16 +594,16 @@ extern "C" inline void RPBowLaneSetPinActive(PinPhysicsBody* pBody,
 }
 
 /**
- * @brief Tests whether the pin has slid on the floor behind the lane
+ * @brief Tests whether the pin has hit the floor behind the lane
  */
-extern "C" inline int RPBowLaneIsPinSliding(PinPhysicsBody* pBody) {
+extern "C" inline int RPBowLaneHasPinHitPitFloor(PinPhysicsBody* pBody) {
     return pBody->flag_0x290;
 }
 
 /**
  * @brief Tests whether the pin has hit the slope behind the pins
  */
-extern "C" inline int RPBowLaneIsPinOnSlope(PinPhysicsBody* pBody) {
+extern "C" inline int RPBowLaneHasPinHitSlope(PinPhysicsBody* pBody) {
     return pBody->flag_0x29C;
 }
 
@@ -941,9 +941,9 @@ void RPBowLane::SetupPinRack() {
                     &pData->field_1C4, &pData->field_158, &pData->field_1A4);
     }
 
-    RPBowLaneSetMeshRange(pLaneBvhData, pData->field_10, pData->field_20,
-                          pData->field_24, pData->field_28, pData->field_2C,
-                          pData->field_34);
+    RPBowLaneSetMeshTuning(pLaneBvhData, pData->field_10, pData->field_20,
+                           pData->field_24, pData->field_28, pData->field_2C,
+                           pData->field_34);
 }
 
 /**
@@ -985,7 +985,7 @@ void RPBowLane::SetPins(PinStatus* pStatus) {
 }
 
 /**
- * @brief Plays the effect of a hard hit between the ball and a pin
+ * @brief Plays the effect of a hit between the ball and a pin
  *
  * It takes the next one of the lane's effects, so a new hit can cut off an old
  * one.
@@ -1020,7 +1020,7 @@ void RPBowLane::Update() {
  */
 extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
                                    BowlingPhysicsData* pData) {
-    bool isSetterUp;
+    bool isBackWallActive;
     RPBowThrowCopy* pThrow =
         reinterpret_cast<RPBowThrowCopy*>(&pLane->throwContext);
 
@@ -1040,7 +1040,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
     } else {
         isMain = true;
     }
-    if (RPBowLaneGetPinEnlargeFrames(reinterpret_cast<RPBowMisc*>(
+    if (RPBowLaneGetPinEnlargeSteps(reinterpret_cast<RPBowMisc*>(
             pLane->pPinManager->pPinBodies[0]))) {
         stepNum = 2;
     }
@@ -1182,7 +1182,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
             }
         }
 
-        isSetterUp =
+        isBackWallActive =
             pLane->setterAnimation.sweeperDistance > 0.0f ? false : true;
 
         // Move the pins and find out which ones have fallen
@@ -1226,7 +1226,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
                     pLane->CollidePinWithLane(
                         pLane->pPinManager->pPinBodies[i], pData,
                         reinterpret_cast<ThrowContext*>(pThrow), &pose, &rest,
-                        &inv, isSetterUp);
+                        &inv, isBackWallActive);
                 }
                 pLane->CollidePinWithFloor(
                     pLane->pPinManager->pPinBodies[i], pData,
@@ -1235,16 +1235,16 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
 
                 if (pThrow->throwState == ThrowContext::EState_Rolling ||
                     pThrow->throwState == ThrowContext::EState_Impact) {
-                    if (!RPBowLaneIsPinSliding(
+                    if (!RPBowLaneHasPinHitPitFloor(
                             pLane->pPinManager->pPinBodies[i]) &&
-                        !RPBowLaneIsPinOnSlope(
+                        !RPBowLaneHasPinHitSlope(
                             pLane->pPinManager->pPinBodies[i])) {
                         pLane->CollidePinWithBall(
                             pLane->pPinManager->pPinBodies[i], pData,
                             reinterpret_cast<ThrowContext*>(pThrow), &pose,
                             &rest, &inv, pData->field_B8);
                     } else {
-                        pLane->CollideSlidingPinWithBall(
+                        pLane->CollidePitPinWithBall(
                             pLane->pPinManager->pPinBodies[i], pData,
                             reinterpret_cast<ThrowContext*>(pThrow), &pose,
                             &rest, &inv);
@@ -1261,7 +1261,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
         if (pThrow->throwState == ThrowContext::EState_Rolling ||
             pThrow->throwState == ThrowContext::EState_Impact) {
             pLane->CollideBall(pData, reinterpret_cast<ThrowContext*>(pThrow),
-                               isSetterUp);
+                               isBackWallActive);
             pLane->UpdateBallState();
             if (pThrow->throwState == ThrowContext::EState_Rolling) {
                 pThrow->isBesideLane = false;
@@ -1338,8 +1338,8 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
 
             // After the hidden switch of Power Throws, only the time counts
             bool isTimeUp = false;
-            if (pThrow->switchFrames != 0) {
-                if (pThrow->switchFrames < pLane->GetSwitchWaitFrames()) {
+            if (pThrow->switchSteps != 0) {
+                if (pThrow->switchSteps < pLane->GetSwitchWaitSteps()) {
                     isTimeUp = false;
                     movingNum = 9999;
                     standingNum = 9999;
@@ -1738,7 +1738,7 @@ RPBowPinBits RPBowLaneGetStandingPins(RPBowLane* pLane) {
     RPBowLaneClearPinBits(&status);
     RPBowLaneSetPinBitCount(&status, pPins->pinCount);
 
-    switch (pPins->switchFrames) {
+    switch (pPins->switchSteps) {
     case 0:
         for (int i = 0; i < pPins->pinCount; i++) {
             if (RPBowLaneIsPinActive(pPins->ppPins[i]) &&
@@ -1775,10 +1775,10 @@ extern "C" bool RPBowLaneIsPathLeftOfPoint(void* /* pThis */,
 /**
  * @brief Tests whether the ball's path goes left of the front pins
  *
- * Only the row with the pins closest to the player counts. The path is
- * compared with a pin that stands alone, or with the middle between two
- * neighbors. If the row has another pin farther right, the path is first
- * compared with the middle of the gap to it, to pick the pin that it aims at.
+ * Only the row with the pins closest to the player counts. It is searched from
+ * left to right for the target. A pin is the target if the path goes left of the
+ * middle of the gap to the next pin. If none is, the target is the last pin, or
+ * the middle between the last two pins if they are neighbors.
  *
  * @param pStart A point on the path
  * @param pDir Direction of the path
@@ -1888,7 +1888,6 @@ extern "C" bool RPBowLaneIsPathLeftOfPoint(void* /* pThis */,
  */
 void RPBowLane::SetDefaultTuning() {
     std::memset(&gBowlingPhysicsData, 0, sizeof(BowlingPhysicsData));
-
 
     // The ball
     gBowlingPhysicsData.field_108 = 4.0f;
@@ -2280,16 +2279,16 @@ extern "C" void RPBowLaneBuildBackSlope() {
 
         nw4r::math::VEC3Cross(&pTri->normal, &edge01, &edge02);
         RPBowLaneNormalize(reinterpret_cast<Vec*>(&pTri->normal),
-                    reinterpret_cast<Vec*>(&pTri->normal));
+                           reinterpret_cast<Vec*>(&pTri->normal));
         nw4r::math::VEC3Cross(&pTri->edge[0], &edge01, &pTri->normal);
         nw4r::math::VEC3Cross(&pTri->edge[1], &edge12, &pTri->normal);
         nw4r::math::VEC3Cross(&pTri->edge[2], &edge20, &pTri->normal);
         RPBowLaneNormalize(reinterpret_cast<Vec*>(&pTri->edge[0]),
-                    reinterpret_cast<Vec*>(&pTri->edge[0]));
+                           reinterpret_cast<Vec*>(&pTri->edge[0]));
         RPBowLaneNormalize(reinterpret_cast<Vec*>(&pTri->edge[1]),
-                    reinterpret_cast<Vec*>(&pTri->edge[1]));
+                           reinterpret_cast<Vec*>(&pTri->edge[1]));
         RPBowLaneNormalize(reinterpret_cast<Vec*>(&pTri->edge[2]),
-                    reinterpret_cast<Vec*>(&pTri->edge[2]));
+                           reinterpret_cast<Vec*>(&pTri->edge[2]));
 
         nw4r::math::VEC3 edge10 = pTri->vertex[0] - pTri->vertex[1];
         pTri->edgeBias = -nw4r::math::VEC3Dot(&edge10, &pTri->edge[1]);

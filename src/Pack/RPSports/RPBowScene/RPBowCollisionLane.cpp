@@ -55,13 +55,13 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
                 f32 margin = i == 0 ? 1.0f : 1.3f;
                 if (pos.z < pData->field_10 + radius - margin) {
                     PIN_HIT(pPin)->isHit = 1;
-                    PIN_HIT(pPin)->hitFrame = 1;
+                    PIN_HIT(pPin)->hitSteps = 1;
                 }
 
                 if (static_cast<f32>(std::fabs(pos.x - laneXOffset)) >
                     0.5f * pData->field_14) {
                     PIN_HIT(pPin)->isHit = 1;
-                    PIN_HIT(pPin)->hitFrame = 1;
+                    PIN_HIT(pPin)->hitSteps = 1;
                 }
             }
         }
@@ -156,7 +156,7 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
                         force += normal * speed * pData->field_140;
                     }
                 }
-                PIN_HIT(pPin)->isOnSlope = true;
+                PIN_HIT(pPin)->hasHitSlope = true;
             } else if (pHit->type == 0 || pHit->type == 1) {
                 if (speed > 0.0f) {
                     force += normal * speed * pData->field_DC;
@@ -196,7 +196,7 @@ void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pDa
                         fn_803281C4(pPin, point, friction, -1.0f, 1, 1);
                     }
                 }
-                PIN_HIT(pPin)->isSliding = true;
+                PIN_HIT(pPin)->hasHitPitFloor = true;
             }
 
             if (pHit->type != 5 && speed > 0.0f) {
@@ -1149,7 +1149,7 @@ bool RPBowLane::IsPinFallen(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
 /**
  * @brief Collides the pin's spheres with the ball
  */
-void RPBowLane::CollideSlidingPinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+void RPBowLane::CollidePitPinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         ThrowContext*, nw4r::math::MTX34*,
                         nw4r::math::MTX34*, nw4r::math::MTX34*) {
     for (int i = 0; i < 8; i++) {

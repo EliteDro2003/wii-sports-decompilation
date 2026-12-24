@@ -171,7 +171,7 @@ struct RPBowPhysicsArrays {
 /**
  * @brief Gets the number of frames to wait before the next ball
  */
-int RPBowLaneNagitaoshi::GetSwitchWaitFrames() {
+int RPBowLaneNagitaoshi::GetSwitchWaitSteps() {
     if (field_0x29D8) {
         return field_0x20E0 + 200;
     }
@@ -179,7 +179,7 @@ int RPBowLaneNagitaoshi::GetSwitchWaitFrames() {
     return field_0x20DC + 200;
 }
 
-void RPBowLaneNagitaoshi::CollideSlidingPinWithBall(PinPhysicsBody*, BowlingPhysicsData*,
+void RPBowLaneNagitaoshi::CollidePitPinWithBall(PinPhysicsBody*, BowlingPhysicsData*,
                                   ThrowContext*, nw4r::math::MTX34*,
                                   nw4r::math::MTX34*, nw4r::math::MTX34*) {}
 
@@ -871,7 +871,7 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
 
     f32 edge = 0.5f * lbl_804BCE80.field_14 + 2.0f;
     if (LANE_BALL->GetPos().x < -edge || LANE_BALL->GetPos().x > edge) {
-        if (pThrow->switchFrames == 0) {
+        if (pThrow->switchSteps == 0) {
             pThrow->isOver = true;
             field_0x2950 = true;
         }
@@ -899,18 +899,18 @@ void RPBowLaneNagitaoshi::CollideBall(BowlingPhysicsData* pData,
         LANE_BALL->SetVec1C(BALL_VEL + RPBowVector(push));
     }
 
-    if (pThrow->switchFrames == 0) {
+    if (pThrow->switchSteps == 0) {
         if (LANE_BALL->GetPos().z < field_0x20D0 &&
             LANE_BALL->GetPos().y > field_0x20CC && field_0x294C == 12) {
-            pThrow->switchFrames = 1;
+            pThrow->switchSteps = 1;
             RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x2D);
         }
     } else {
-        pThrow->switchFrames++;
-        if (pThrow->switchFrames ==
+        pThrow->switchSteps++;
+        if (pThrow->switchSteps ==
             (field_0x29D8 ? field_0x20E0 : field_0x20DC)) {
             for (int i = 0; i < pinCount; i++) {
-                PIN_HIT(pPinManager->pPinBodies[i])->enlargeFrames = 40;
+                PIN_HIT(pPinManager->pPinBodies[i])->enlargeSteps = 40;
             }
         }
     }

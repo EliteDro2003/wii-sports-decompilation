@@ -355,7 +355,8 @@ void RPBowLaneChallenge::CollideBall(BowlingPhysicsData* pData,
         pBall->SetVec1C(RPBowVector(vel));
     }
 
-    // Move the ball away from the player while the sweeper is out
+    // Move the ball away from the player while the sweeper is out. This never
+    // happens here, because the pin setter does not update on this lane.
     if (setterAnimation.sweeperDistance > 0.0f) {
         pBall->SetPos(BALL_POS +
                       RPBowVector(nw4r::math::VEC3(0.0f, 0.0f, -0.03f)));
@@ -484,9 +485,9 @@ void RPBowLaneChallenge::CollidePinWithSweeper(PinPhysicsBody*,
 /**
  * @brief Runs one frame for a pin that is not on the lane's list
  *
- * RPBowSequenceChallenge saves the pins of a finished stage and lets them move
- * on with this. The pin collides with the lane, but not with other pins. It
- * stops far behind or far below the lane.
+ * RPBowSequenceChallenge saves the pins at the end of a throw and lets them
+ * move on with this. The pin collides with the lane, but not with other pins.
+ * It stops far behind or far below the lane.
  *
  * @param pLane Lane to collide with
  * @param pBody The saved pin. Only its state changes

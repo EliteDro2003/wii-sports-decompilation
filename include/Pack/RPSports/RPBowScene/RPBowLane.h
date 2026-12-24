@@ -25,7 +25,8 @@ class RPSportsUtlModelRigid;
  */
 struct BvhEntryHeader {
     // total size: 0x40
-    u32 pEntry;           // offset 0x0, size 0x4 (address of the file's header)
+    u32 pEntry;           // offset 0x0, size 0x4 (address of child[0]:
+                          // the header below, a copy of the file's)
     u32 child[4];         // offset 0x4, size 0x10 (positions, normals, prisms,
                           // blocks)
     f32 prismThickness;   // offset 0x14, size 0x4
@@ -115,7 +116,7 @@ struct ThrowContext {
     u8 isReplaySaveOff;                 // offset 0xA0, size 0x1
     u8 pad_0xA1[0x3];                   // offset 0xA1, size 0x3
     float speedKmh;                     // offset 0xA4, size 0x4 (ball speed
-                                        // near the pins)
+                                        // when it passed Z -120)
     u8 isSpeedMeasured;                 // offset 0xA8, size 0x1
     u8 isBackWallSoundPlayed;           // offset 0xA9, size 0x1
     u8 isGutterBall;                    // offset 0xAA, size 0x1
@@ -165,9 +166,9 @@ struct ThrowContext {
                                         // RPBowLane::effects)
     u8 isBackWallHit;                   // offset 0x100, size 0x1
     u8 pad_0x101[0x3];                  // offset 0x101, size 0x3
-    int switchFrames;                   // offset 0x104, size 0x4 (Power Throws:
-                                        // since the hidden switch was hit, 0 if
-                                        // it was not)
+    int switchSteps;                    // offset 0x104, size 0x4 (Power Throws:
+                                        // physics steps since the hidden switch
+                                        // was hit, 0 if it was not)
 };
 
 /**
@@ -178,8 +179,10 @@ struct ThrowContext {
 struct PinSetterAnimation {
     // total size: 0x10
     int sequenceFrameCount;  // offset 0x0, size 0x4
-    float sweeperDistance;   // offset 0x4, size 0x4 (moved toward negative Z)
-    float sweeperStartZ;     // offset 0x8, size 0x4
+    float sweeperDistance;   // offset 0x4, size 0x4 (moved toward negative Z,
+                             // 0 before the sweep starts)
+    float sweeperStartZ;     // offset 0x8, size 0x4 (pins closer to the
+                             // player are pushed back, also without a sweep)
     u8 isNewRack;            // offset 0xC, size 0x1
     u8 pad_2025;             // offset 0xD, size 0x1
     u8 pad_2026;             // offset 0xE, size 0x1
@@ -267,8 +270,8 @@ public:
         nw4r::math::MTX34* pMtx, nw4r::math::MTX34* pRestMtx,
         nw4r::math::MTX34* pInvMtx, f32 power); // at 0x28
 
-    //! For the pins that slide behind the lane or hit the slope there
-    virtual void CollideSlidingPinWithBall(
+    //! For the pins that have hit the floor or the slope behind the lane
+    virtual void CollidePitPinWithBall(
         PinPhysicsBody* pPin, BowlingPhysicsData* pData, ThrowContext* pThrow,
         nw4r::math::MTX34* pMtx, nw4r::math::MTX34* pRestMtx,
         nw4r::math::MTX34* pInvMtx); // at 0x2C
@@ -299,9 +302,9 @@ public:
     /**
      * @brief Gets how long the throw goes on after the hidden switch was hit
      *
-     * @return Number of frames
+     * @return Number of physics steps
      */
-    virtual int GetSwitchWaitFrames() {
+    virtual int GetSwitchWaitSteps() {
         return 0;
     } // at 0x4C
 

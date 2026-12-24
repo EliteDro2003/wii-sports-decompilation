@@ -58,7 +58,7 @@ public:
                          ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
                          nw4r::math::MTX34* pRestMtx,
                          nw4r::math::MTX34* pInvMtx, f32 power); // at 0x28
-    virtual void CollideSlidingPinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+    virtual void CollidePitPinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                          ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
                          nw4r::math::MTX34* pRestMtx,
                          nw4r::math::MTX34* pInvMtx); // at 0x2C
@@ -70,7 +70,7 @@ public:
                          ThrowContext* pThrow); // at 0x38
     virtual void CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
                          bool active); // at 0x3C
-    virtual int GetSwitchWaitFrames();             // at 0x4C
+    virtual int GetSwitchWaitSteps();              // at 0x4C
 
     f32 field_0x2080; // at 0x2080 (pin spacing in X)
     f32 field_0x2084; // at 0x2084 (pin spacing in Z)

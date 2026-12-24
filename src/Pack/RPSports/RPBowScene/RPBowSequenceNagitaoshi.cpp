@@ -696,7 +696,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
 
     if (!pSeq->streamStopped) {
         ThrowContext& rThrow = pSeq->pLane->throwContext;
-        if (rThrow.isPinHit || rThrow.isBackWallSoundPlayed || rThrow.switchFrames) {
+        if (rThrow.isPinHit || rThrow.isBackWallSoundPlayed || rThrow.switchSteps) {
             RPSndAudioMgr::GetInstance()->stopStream(5);
             pSeq->streamStopped = 1;
         }
@@ -731,7 +731,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->aimPosition = 0.0f;
     }
 
-    if (pSeq->pLane->throwContext.switchFrames) {
+    if (pSeq->pLane->throwContext.switchSteps) {
         RPBowSequenceCamera* pCam = CamFields(pSeq->pCamera);
         if (pCam->field_0x234 == 0) {
             pCam->field_0x234 = 1;
@@ -742,7 +742,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
 static inline void ResetTrLane(RPBowLaneNagitaoshi* pLane) {
     pLane->throwContext.isReplayRequested = 1;
     pLane->throwContext.isOver = 0;
-    pLane->throwContext.switchFrames = 0;
+    pLane->throwContext.switchSteps = 0;
 }
 
 /**
@@ -775,7 +775,7 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
 
     RPBowLaneNagitaoshi* pLane = pSeq->pLane;
     if ((pLane->throwContext.isPinHit && pSeq->timer != 0 && !pSeq->field_0x60) ||
-        pLane->throwContext.switchFrames > 90) {
+        pLane->throwContext.switchSteps > 90) {
         RPBowSequenceUi* pFlags = pSeq->pUi;
         pFlags->replayHint = true;
         pFlags->done = false;
@@ -900,7 +900,7 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
         pFlags->done = false;
     }
 
-    if (pSeq->pLane->throwContext.switchFrames != 0) {
+    if (pSeq->pLane->throwContext.switchSteps != 0) {
         RPBowSequenceCamera* pCamera = CamFields(pSeq->pCamera);
         if (pCamera->field_0x234 == 0) {
             pCamera->field_0x234 = 1;

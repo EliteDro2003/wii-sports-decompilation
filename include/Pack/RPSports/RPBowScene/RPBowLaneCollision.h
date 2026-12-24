@@ -62,22 +62,23 @@ struct RPBowPinHitState {
                           // sound, 30 in a word)
     f32 settleLimits[4];  // at 0x27C (see RPBowLaneSetPinSettleLimits)
     int mode;             // at 0x28C (see RPBowLane::MovePin)
-    u8 isSliding;         // at 0x290 (touched the floor behind the lane)
+    u8 hasHitPitFloor;    // at 0x290 (the floor behind the lane)
     u8 _291[0x7];
     void* pSound;         // at 0x298
-    u8 isOnSlope;         // at 0x29C (touched the slope behind the lane)
+    u8 hasHitSlope;       // at 0x29C (the slope behind the lane)
     u8 _29D[0xF];
-    int hitFrame;         // at 0x2AC (counts up from the hit, 0 before it)
-    int enlargeFrames;    // at 0x2B0 (counts down while the pin is enlarged)
+    int hitSteps;         // at 0x2AC (steps since the hit, 0 before it)
+    int enlargeSteps;     // at 0x2B0 (counts down in each step while the
+                          // pin is enlarged)
 
     /**
      * @brief Tests whether the pin was hit less than 20 steps ago
      */
     bool IsJustHit() const {
-        if (hitFrame == 0) {
+        if (hitSteps == 0) {
             return false;
         }
-        return hitFrame < 20;
+        return hitSteps < 20;
     }
 };
 
@@ -131,8 +132,8 @@ void fn_80315C58(void* pSound, u32 id, int type, f32 strength);
 void fn_80315F14(void* pSound, int type, f32 strength);
 void fn_80316070(void* pSound, int type, f32 strength);
 
-// RPBowKColManager.cpp: the contacts of a sphere with the walls of Power
-// Throws, and with the lane
+// RPBowKColManager.cpp: the contacts of a sphere with the mesh of the Power
+// Throws lane, and with the mesh of the other lanes
 int fn_80329480(LaneBvhData* pBvhData, RPBowLaneHit* pOut, int maxHits,
                 const nw4r::math::VEC3* pPos, f32 radius, f32 width);
 int fn_80329354(LaneBvhData* pBvhData, RPBowLaneHit* pOut, int maxHits,
