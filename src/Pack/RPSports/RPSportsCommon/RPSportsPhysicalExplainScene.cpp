@@ -58,7 +58,7 @@ void RPSportsPhysicalPreviewScene::Reset() {
     mpBgModel->initCamera();
 
     int event = GetEventIndex();
-    mpExplainLyt->SetLevel(mEventNo - 1);
+    mpExplainLyt->SetEventNo(mEventNo - 1);
     mpExplainLyt->SetEvent(event);
 
     mState = EState_Explain;

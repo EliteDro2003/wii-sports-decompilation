@@ -536,7 +536,7 @@ void RPSportsLytPhysicalMenu::UpdateState() {
                 PushButton(mSelect);
 
                 RPSportsPhysicalMgr::SelectEvents(mSports, mGames, TRUE);
-                if (RPSportsPhysicalMgr::HasBowling(mSports)) {
+                if (RPSportsPhysicalMgr::HasBoxing(mSports)) {
                     mMenuState = EMenuState_BoxingPush;
                 } else {
                     mMenuState = EMenuState_Save;
