@@ -212,11 +212,13 @@ extern "C" {
 
 // These three are in RPUtlAccComplementer.
 // Constructor
-AccHistory* fn_801C71F4(void* pMem, int size);
+AccHistory* RPUtlAccComplementerInit(void* pMem, int size);
 // Adds a sample
-void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc);
+void RPUtlAccComplementerAddSample(AccHistory* pHistory,
+                                   const nw4r::math::VEC3* pAcc);
 // Fills the unfinished spikes, as if they ended after some extra samples
-void fn_801C67B8(AccHistory* pHistory, f32 scale0, f32 scale1, int extra);
+void RPUtlAccComplementerFillSpikes(AccHistory* pHistory, f32 scale0,
+                                    f32 scale1, int extra);
 
 /**
  * @brief Creates the swing history and sets the swing tuning. RPBowScene calls
@@ -227,7 +229,7 @@ void RPBowAccAnalyzerInit(RPBowAccAnalyzer* pThis, void* pOwner) {
 
     AccHistory* pHistory = static_cast<AccHistory*>(operator new(0x1B8));
     if (pHistory != NULL) {
-        pHistory = fn_801C71F4(pHistory, 0x200);
+        pHistory = RPUtlAccComplementerInit(pHistory, 0x200);
     }
     pThis->pHistory = pHistory;
 
@@ -327,7 +329,7 @@ void* RPBowAccAnalyzerUpdate(RPBowAccAnalyzer* pThis,
     pThis->pHistory->SetSlopeBase(GetParam()->slopeBase[0],
                                   GetParam()->slopeBase[1]);
     pThis->pHistory->threshold = scale;
-    fn_801C6B64(pThis->pHistory, &acc);
+    RPUtlAccComplementerAddSample(pThis->pHistory, &acc);
 
     // The step of quickAcc uses slowAcc, not quickAcc itself. So quickAcc is
     // 4.5 times slowAcc, which has the same direction and is no quicker.
@@ -613,8 +615,9 @@ void* RPBowAccAnalyzerUpdate(RPBowAccAnalyzer* pThis,
 
         if (pTrack->field_0x34 == 0 && pTrack->isReleased) {
             pThis->pHistory->Save();
-            fn_801C67B8(pThis->pHistory, pThis->releaseSlope0,
-                        pThis->releaseSlope1, pThis->releaseExtra);
+            RPUtlAccComplementerFillSpikes(
+                pThis->pHistory, pThis->releaseSlope0, pThis->releaseSlope1,
+                pThis->releaseExtra);
             pThis->SetPhase(RPBowSwingTrack::EPhase_Released);
 
             // The speed is the highest force of the last frames. The sum is

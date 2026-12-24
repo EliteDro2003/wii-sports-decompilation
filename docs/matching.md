@@ -352,7 +352,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - **Counters.** Declare an index before the loop flag. `int i;` at the top of the block, before the other locals, swaps the counter with a pointer local. One counter declared at the top and shared by all loops can fix callee-saved registers.
 - One shared `u16 i` declared at the top fixed the registers in one `LoadResource`.
 - `T data;` declared before the node pointer swaps their registers when the result is unused.
-- **Declare a loop-body local outside the loop.** `int start;` above the `for` changed register allocation a lot (`fn_801C67B8`, 47 to 19 differing lines). `&a[n]; n++;` and `&a[n++]` also give different register orders (`AddKey`).
+- **Declare a loop-body local outside the loop.** `int start;` above the `for` changed register allocation a lot (`RPUtlAccComplementerFillSpikes`, 47 to 19 differing lines). `&a[n]; n++;` and `&a[n++]` also give different register orders (`AddKey`).
 - **An inline copy of a lookup can need another declaration order** than the out-of-line function with the same body (`RPUtlMapData::Relocate` needed `u16 i;` first).
 - `const char*` locals declared once outside a loop, then assigned inside it and again after it, fix string registers.
 - Copying a changed variable into a new block-scoped local, instead of reusing it, fixed most saved registers in one function.
@@ -605,7 +605,7 @@ First check `const`: see [const and references](#const-and-references).
 
 ### Stores in the wrong order
 
-- **Chained assignments store from right to left.** `a = b = 0` stores `b` first, and `color.r = color.g = color.b = 0` stores b, g, r. Write `a = 1.0f; b = 1.0f;` for source order (`RPSysKokeshiHead::Reset`, `fn_801C71F4`). `a = b = -1.0f` also put -1.0f before the 0.0f of the condition around it; two statements fixed the order.
+- **Chained assignments store from right to left.** `a = b = 0` stores `b` first, and `color.r = color.g = color.b = 0` stores b, g, r. Write `a = 1.0f; b = 1.0f;` for source order (`RPSysKokeshiHead::Reset`, `RPUtlAccComplementerInit`). `a = b = -1.0f` also put -1.0f before the 0.0f of the condition around it; two statements fixed the order.
 - A small inline setter that stores y then x gives the "0x4 before 0x0" store order for a returned `Vector2f`.
 - **Constructors.** The initializer list always follows member order. A member stored last, or in any other order, is assigned in the body (`x = NULL;`).
 - A template base's constructor is not auto-inlined. `const u16` on its parameter fixed a store order.
