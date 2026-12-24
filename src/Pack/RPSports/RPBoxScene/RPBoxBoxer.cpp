@@ -4744,6 +4744,10 @@ RPBoxBoxer::BlendMgr::BlendMgr(RPBoxBoxer* pBoxer) : mpBoxer(pBoxer) {}
 // mLength, in the last RPBoxLerp, together with the ESide local and the pointer
 // local. Then all four registers are right, but the two conversions of that
 // RPBoxLerp swap their stack slots and hit moves from r5 to r7 (34 lines).
+// With the sides typed as RPBoxSide (also unk3D4, an RPBoxSide local without a cast)
+// the same codes come out. The two cases go together: mLength gets r8 only when hit
+// is converted before it in that RPBoxLerp, and then hit is r7. A local for mLength
+// in the case, at its start or next to the call, and a getter for it change nothing.
 void RPBoxBlendMgr::Calc() {
     mMotionMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     if (0.0f == mMotionMgr.GetFrame()) {
