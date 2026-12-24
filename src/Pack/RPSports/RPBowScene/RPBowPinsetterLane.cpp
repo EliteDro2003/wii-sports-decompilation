@@ -18,7 +18,7 @@
 // SetPins clears it
 enum {
     ANIMATION_LIVE,
-    ANIMATION_REPLAY,       // The sweeper still comes after the ball
+    ANIMATION_REPLAY,       // Only EStage_BallPassed plays, no sweep
     ANIMATION_REPLAY_STILL, // End of the replay, or its third view
 };
 

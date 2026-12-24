@@ -8,8 +8,8 @@
 
 // The rigid bodies of the pins and of the Spin Control obstacles. In each step,
 // the contacts add their pushes to the deltas of the body.
-// RPBowRigidApplyDeltas then adds the deltas to the velocities, and
-// PhysicsBody::Calc moves the body and clears the deltas.
+// RPBowRigidApplyDeltas then adds the deltas to the position and the
+// velocities, and PhysicsBody::Calc moves the body and clears the deltas.
 //
 // A delta is a range that starts at 0, with a lowest and a highest value for
 // each axis. The body gets the sum of both. So on each axis only the strongest
@@ -268,8 +268,8 @@ static inline void RotateDelta(nw4r::math::VEC3& rOut,
  * @brief Adds a rotation to the angular deltas of the body
  *
  * @param pDir Direction from the center of the body to the push (length 1)
- * @param pForce Push, perpendicular to pDir. The rotation turns pDir to
- * pDir + pForce
+ * @param pForce Push, perpendicular to pDir. The rotation turns pDir to the
+ * direction of pDir + pForce
  */
 extern "C" void RPBowRigidAddSpin(PhysicsBody* pBody,
                                   const nw4r::math::VEC3* pDir,
@@ -394,8 +394,8 @@ extern "C" void RPBowRigidPush(PhysicsBody* pBody, const nw4r::math::VEC3* pPos,
  *
  * @param[out] pAxisX, pAxisY, pAxisZ Images of the three axes
  * @param pDir Direction to turn (length 1)
- * @param pForce Push, perpendicular to pDir. The rotation turns pDir to
- * pDir + pForce
+ * @param pForce Push, perpendicular to pDir. The rotation turns pDir to the
+ * direction of pDir + pForce
  */
 extern "C" void RPBowRigidMakeRotation(PhysicsBody* /* pBody */,
                                        nw4r::math::VEC3* pAxisX,

@@ -1,8 +1,8 @@
 #include <Pack/RPSports/RPBowScene/RPBowPinsetter.h>
 
 // Both are set when a replay of the normal game starts, and cleared when the
-// next player aims. gBowHideMainPinsetter is also cleared for the results and
-// for the second view of the replay after a strike or a spare.
+// aim for the next throw starts. gBowHideMainPinsetter is also cleared for the
+// results and for the second view of the replay after a strike or a spare.
 
 // Draws the pinsetters also in the first and the last frame of the animation
 bool gBowShowRestingPinsetter;

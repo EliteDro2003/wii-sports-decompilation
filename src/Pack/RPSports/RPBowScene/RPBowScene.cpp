@@ -975,7 +975,7 @@ void RPBowScene::OnUserDraw() {
                 RPGrpRenderer::RENDERPASS_DRAW) {
             int y = 100;
             for (int i = 0; i < EMenu_Max; i++) {
-                // Name, crossed out if the scene has no lane for the game
+                // Name, or dashes if the scene has no lane for the game
                 if ((i == 0 && mpLaneManager == NULL) ||
                     (i == 1 && mpLaneNagitaoshi == NULL) ||
                     (i == 2 && mpLaneChallenge == NULL) ||
