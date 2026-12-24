@@ -397,7 +397,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - Pass the object to an inline test, not its members, to fix swapped saved registers.
 - A redundant `static_cast` on an inline getter's result can free the first register.
 - A getter that returns an enum instead of an int can change registers in the caller. A local that holds the result may need the enum type (`RPSportsLytTrainingResult::SetupTexts`).
-- A typed getter that returns a local, plus a `static_cast` where it is used, fixes index registers. The same getter without the cast changes the instructions (`fn_8031A0E0`). A getter that returns `void*`, cast at each use, fixes index and table registers in inlined helpers.
+- A typed getter that returns a local, plus a `static_cast` where it is used, fixes index registers. The same getter without the cast changes the instructions (`RPBowCameraCalcPlay`). A getter that returns `void*`, cast at each use, fixes index and table registers in inlined helpers.
 - Reading a member directly instead of through its getter changes registers of unrelated saved locals, and the reverse.
 - Read two values through typed getters of the object that owns them, both together. One getter alone often does nothing.
 - An index local as `s32` or `u32` instead of `int`, plus one getter that takes this index, swaps the loop counter with the `index * size` offset. Use the getter for only one of the two accesses (`PlaceMiis`).
@@ -535,7 +535,7 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - **A local `f32 v[3]` array, not a `VEC3` indexed through an `f32*`,** fixed a swapped float register pair (`RPUtlMath::ClampComponent`).
 - `f32 s = r * x; r = s;` on the parameter of an inline gives other registers and another load order than `r = r * x`.
 - A subtraction in an inline `GetDiff(a, b)`, or inlines that take `const VEC3&`, can fix float and paired-single registers.
-- The original can mix a `Lerp` inline with blends that are written out. In `fn_8031A0E0` the distance and height use the inline, the pitch and field of view do not.
+- The original can mix a `Lerp` inline with blends that are written out. In `RPBowCameraCalcPlay` the distance and height use the inline, the pitch and field of view do not.
 - In a distance test, use an inline that writes through an out pointer (`Dot(&d[1], &rel, pEdge)`), then a separate `d[3] -= height` (`fn_803349E0`).
 - Float registers of two `VEC3Dot` calls swapped: put the first call in an inline that also does the projection.
 - A helper takes a vector by `const&` and the caller then reads the members directly: they are loaded again. Pass the later use through a `const&` helper too (`collideVelocity`).
@@ -773,7 +773,7 @@ See [inline functions and getters](#inline-functions-and-getters) for the limit 
 
 ### Constants folded, or not
 
-- **Inline setters fold a constant parameter.** If the original multiplies at run time, compute from the member just stored (`mFovY / 2.0f` in `EGG::Frustum::SetFovy`, which also fixed Bowling's `fn_80319C98`).
+- **Inline setters fold a constant parameter.** If the original multiplies at run time, compute from the member just stored (`mFovY / 2.0f` in `EGG::Frustum::SetFovy`, which also fixed Bowling's `RPBowCameraSetReplayView`).
 - **An inline helper parameter blocks int-to-float folding only through a local.** In `RPUtlLytFrameCursor::CalcAlpha` the original converts the constant 60 at run time (`li`, `xoris`, `lfd`). `CalcFade(mTimer, 60)` folded it into a float constant until the helper copied the parameter into a local first (`int d = den;`). A `0` passed the same way needs a local at the call site too, or MWCC reports a division by zero.
 - `if ((inMax -= inMin) == 0.0f)` in an inline keeps a constant subtraction from being folded.
 - An `f32` local that holds 0.0f, cast to int, keeps the `fctiwz`. A literal folds.
@@ -933,8 +933,8 @@ When the constants of a whole function sit in the wrong place, see [data and sec
   - The original stores before it loads: the parameter is probably not const (`RPUtlMath::SlerpMtx`, `RPUtlMath::LerpBasis`, `RPSportsKokeshiMgr::CalcMtx`).
   - Loads sit above stores: it probably is const (`RPUtlLytFrameCursor::SetTarget`).
 - `const` on a pointer parameter (or a const method) moves loads above stores and changes saved registers. It fixed `RPBowRemote`, both KCol searches and `fn_8031EFE4`.
-- **Try dropping `const` when only scheduling differs.** It took `fn_8031C3F8` from 92 to 4 lines and finished `CalculateNpcThrowVelocity`. A `const_cast` in the body did not help there.
-- **MWCC does not merge a load through a const pointer with the same load through a non-const one.** If the original reloads a field for no clear reason, make one access const (three places in `fn_8031C3F8`). Reading it the same way both times shares the load.
+- **Try dropping `const` when only scheduling differs.** It took `RPBowAccAnalyzerUpdate` from 92 to 4 lines and finished `CalculateNpcThrowVelocity`. A `const_cast` in the body did not help there.
+- **MWCC does not merge a load through a const pointer with the same load through a non-const one.** If the original reloads a field for no clear reason, make one access const (three places in `RPBowAccAnalyzerUpdate`). Reading it the same way both times shares the load.
 - `const` on a method also lets MWCC skip reloading a member after stores through the hidden return pointer. A by-value return that reloads `this->m` after writing the result needs a non-const method. Dropping `const` fixed 6 functions in `RPSportsPlayer` and `RPSportsScore`.
 - A const local pointer lets MWCC reuse a loaded field across a store to a local array (`pFace` in `fn_80334EFC`).
 - A non-const matrix reference parameter makes copies go one component at a time.

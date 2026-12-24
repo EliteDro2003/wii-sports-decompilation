@@ -27,8 +27,8 @@ class RPSysConKokeStoreManager;
  * guest Miis and the Miis on the remotes. The heads are 3D models in a view of
  * their own. Each visible head follows a pane of the layout.
  *
- * RPSysConKokeStoreManager reads the Miis on a remote and calls createKokeshi
- * and releaseKokeshi. The manager also remembers which Mii each player picked
+ * RPSysConKokeStore reads the Miis on a remote and calls createKokeshi and
+ * releaseKokeshi. The manager also remembers which Mii each player picked
  * (see Entry).
  */
 class RPSportsKokeshiMgr : public IRPSysHostIOSocket,
@@ -46,7 +46,7 @@ public:
         EGroup_Max
     };
 
-    //! Steps of the player select screen, each with its own size of the heads
+    //! Steps of the player select screen, see SetLayout
     enum ELayout {
         ELayout_Icon,    //!< Grid with all Miis
         ELayout_Hand,    //!< Choice of the hand

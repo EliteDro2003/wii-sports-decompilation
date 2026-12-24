@@ -88,11 +88,11 @@ public:
     /**
      * @brief Chooses what the batter looks at
      */
-    virtual void VF_0x3C(); // at 0x3C
+    virtual void CalcLookPos(); // at 0x3C
     /**
      * @brief Poses the head and the hand
      */
-    virtual void VF_0x40(); // at 0x40
+    virtual void CalcParts(); // at 0x40
 
     virtual void EnterWait();       // at 0x60
     virtual void CalcWait();        // at 0x64

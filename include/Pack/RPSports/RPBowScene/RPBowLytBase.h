@@ -9,8 +9,8 @@
 //! @{
 
 // The Bowling layouts derive from RPSportsLayoutBase: their vtables use its
-// weak Configure, DrawOver, DrawFrontView, SetOpen and VF_0x2C. Layouts with a host
-// I/O socket add IRPSysHostIOSocket as a second base at 0xC.
+// weak Configure, DrawOver, DrawFrontView, SetOpen and VF_0x2C. Layouts with a
+// host I/O socket add IRPSysHostIOSocket as a second base at 0xC.
 
 //! @}
 

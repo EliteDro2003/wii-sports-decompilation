@@ -17,6 +17,12 @@ class RPGrpCamera;
 
 /**
  * @brief Base class of every golf camera
+ * @details RPGolCameraManager owns the cameras, and calls Calc of the active
+ * one in each frame. A camera computes its view (mView). Apply then passes the
+ * view to the camera that draws the scene (mpCamera).
+ *
+ * The screen shake is common to all cameras. RPGolCameraManager starts it when
+ * the ball falls into the cup.
  */
 class RPGolCameraBase : public RPGolDebugObject {
 public:
@@ -42,7 +48,7 @@ public:
     struct View {
         RPGolDir dir;  // at 0x0
         RPGolVec3 pos; // at 0x24
-        f32 fovy;      // at 0x30
+        f32 fovy;      // at 0x30, vertical angle in degrees
 
         void Reset() {
             dir.x.x = 1.0f;
@@ -60,9 +66,6 @@ public:
             fovy = 55.0f;
         }
 
-        /**
-         * @brief Copies the orientation and position of a matrix
-         */
         void SetMtx(const nw4r::math::MTX34& rMtx) {
             dir.x.Set(rMtx._00, rMtx._10, rMtx._20);
             dir.y.Set(rMtx._01, rMtx._11, rMtx._21);
@@ -75,42 +78,17 @@ public:
     RPGolCameraBase();
     virtual ~RPGolCameraBase() {} // at 0x8
 
-    /**
-     * @brief Gets the depth that the size of the ball depends on
-     */
-    virtual f32 VF_0xC(const RPGolBall* pBall); // at 0xC, 200
-    virtual void Reset(); // at 0x10
-    /**
-     * @brief Starts the camera from its default view
-     */
-    virtual void Start(); // at 0x14
-    /**
-     * @brief Starts the camera from the view of another camera
-     */
+    virtual f32 GetBallScaleDepth(const RPGolBall* pBall);  // at 0xC
+    virtual void Reset();                                   // at 0x10
+    virtual void Start();                                   // at 0x14
     virtual void StartFrom(const RPGolCameraBase* pCamera); // at 0x18
     virtual void Calc() {}                                  // at 0x1C
 
-    /**
-     * @brief Moves the drawing camera to the view of this camera
-     */
     void Apply();
 
-    /**
-     * @brief Gets the size on the ground of a point, squared and scaled by the
-     * camera angle
-     */
     f32 GetViewDistSqXZ(const RPGolVec3& rPos) const;
-    /**
-     * @brief Tests whether a point is within a distance on the ground
-     */
     bool IsNearXZ(const RPGolVec3& rPos, f32 dist) const;
-    /**
-     * @brief Gets the depth of a point, scaled by the camera angle
-     */
     f32 GetDepth(const RPGolVec3& rPos) const;
-    /**
-     * @brief Gets the direction of the camera on the ground
-     */
     void GetDirXZ(RPGolVec2* pDir) const;
 
     /**
@@ -118,14 +96,6 @@ public:
      */
     /**@{*/
     static void ResetShake();
-    /**
-     * @brief Starts the shake, unless one is already active
-     *
-     * @param power Strength
-     * @param speedUp Phase step during the first half of a wave
-     * @param speedDown Phase step during the second half of a wave
-     * @param end Phase at which the shake ends
-     */
     static void StartShake(f32 power, f32 speedUp, f32 speedDown, f32 end);
     static void CalcShake();
     static void EnableShake();
@@ -159,7 +129,7 @@ public:
         return mpCamera;
     }
 
-    static const f32 DEFAULT_FOVY;
+    static const f32 DEFAULT_FOVY; // Degrees
 
 protected:
     int mType;        // at 0x4
@@ -172,12 +142,12 @@ public:
 
 private:
     static f32 sShakePower;     // 0 when no shake is active
-    static f32 sShakeSpeedUp;
-    static f32 sShakeSpeedDown;
-    static f32 sShakeOffset;
-    static f32 sShakePhase;
-    static f32 sShakeEnd;
-    static bool sShakeEnable;
+    static f32 sShakeSpeedUp;   // Radians per frame, see StartShake
+    static f32 sShakeSpeedDown; // Radians per frame, see StartShake
+    static f32 sShakeOffset;    // Vertical, Apply multiplies it by 55
+    static f32 sShakePhase;     // Radians
+    static f32 sShakeEnd;       // Radians
+    static bool sShakeEnable;   // Whether StartShake has an effect
 };
 
 //! @}

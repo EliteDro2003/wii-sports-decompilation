@@ -263,7 +263,7 @@ void RPTnsBall::CalcModel() {
         const nw4r::math::VEC3& rPos = RPTnsMain::GetInstance()
                                            ->GetPlayerManager()
                                            ->GetPlayer(server)
-                                           ->mpAvatar->unk3C;
+                                           ->mpAvatar->mViewPos;
         mViewPos.x = rPos.x;
         mViewPos.y = rPos.y;
         mViewPos.z = rPos.z;

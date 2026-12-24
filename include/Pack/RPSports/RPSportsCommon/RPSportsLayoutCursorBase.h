@@ -19,7 +19,8 @@ class RPUtlLytFrameCursor;
  * @brief Selects one of several buttons with the pointer or the D-pad
  * @details The skill graph and the training ranking and result use it. The
  * buttons form a linked list, and each one knows its neighbors for the D-pad. A
- * frame marks the current button, but only while the D-pad is in use.
+ * frame marks the current button. It is hidden after the pointer selected a
+ * button, until the next press of the D-pad.
  */
 class RPSportsLayoutCursorBase {
 public:
@@ -44,9 +45,9 @@ public:
     }
 
     /**
-     * @brief Gets the button whose decide animation finished in this frame
+     * @brief Gets the pressed button, once its decide animation has finished
      *
-     * @return Button ID, or -1 if there is none
+     * @return Button ID, or -1 if there is none. It stays set until Reset
      */
     s32 GetDecidedID() const {
         return mDecidedID;

@@ -36,7 +36,7 @@ public:
     virtual void Reset();                              // at 0x10
     virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
     virtual void Draw();                               // at 0x18
-    virtual void DrawOver();                            // at 0x1C: draws the frames
+    virtual void DrawOver();                           // at 0x1C: draws the frames
     virtual bool IsClosed();                           // at 0x28
 
     RPSysLayout* mpLayout;               // offset 0x10, size 0x4

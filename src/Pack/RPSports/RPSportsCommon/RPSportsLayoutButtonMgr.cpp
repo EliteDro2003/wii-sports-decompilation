@@ -35,8 +35,9 @@ void RPSportsLayoutButtonMgr::VF_0x8() {}
 
 /**
  * @brief Puts a button into the first free entry
- * @bug Nothing checks for a full table. One button too many would overwrite the
- * memory before the table.
+ * @bug Nothing checks for a full table. One button too many would replace the
+ * vtable pointer of this object, and its ID the word before the object. No known
+ * caller adds that many.
  *
  * @param id ID for the button
  * @param pButton Button
@@ -57,8 +58,8 @@ void RPSportsLayoutButtonMgr::Add(s32 id, RPUtlLytButton* pButton) {
 
 /**
  * @brief Starts an animation of a button
- * @bug Nothing checks for an unknown ID. It would use the memory before the
- * table as a button.
+ * @bug Nothing checks for an unknown ID. It would use the vtable pointer of this
+ * object as the button. No known caller passes such an ID.
  *
  * @param id Button ID
  * @param anm Animation of the button

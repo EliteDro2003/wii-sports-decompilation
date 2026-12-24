@@ -22,6 +22,9 @@ class RPUtlModel;
 
 /**
  * @brief Mii in the audience
+ *
+ * @details It stands beside the court and turns its head to the ball. While the
+ * audience cheers, it jumps and looks at a target position instead.
  */
 class RPTnsAudienceItem : public RP_DEBUG_STUB_2 {
 public:
@@ -38,17 +41,8 @@ public:
     RPTnsAudienceItem();
     virtual ~RPTnsAudienceItem() {} // at 0x8
 
-    /**
-     * @brief Creates the Mii and its models
-     */
     void CreateModel();
-    /**
-     * @brief Loads the Mii and its animations
-     */
     void LoadResource();
-    /**
-     * @brief Updates the visibility and the models
-     */
     void Calc();
 
     inline void Reset();
@@ -89,14 +83,18 @@ private:
     RPUtlModel* mpBodyModel;  // at 0xC
     f32 mPitch;               // at 0x10, of the head, in degrees
     f32 mYaw;                 // at 0x14, of the head, in degrees
-    BOOL mIsVisible;          // at 0x18
+    BOOL mIsVisible;          // at 0x18, in at least one player view
     u32 mFlags;               // at 0x1C
-    nw4r::math::VEC3 mTarget; // at 0x20
+    nw4r::math::VEC3 mTarget; // at 0x20, for EFlag_LookAtTarget
     RPTnsAudience* mpParent;  // at 0x2C
 };
 
 /**
  * @brief Miis that watch the match from both sides of the court
+ *
+ * @details RPTnsObjManager owns it. It exists only in EGameMode_Vs.
+ * All ITEM_MAX Miis are created at the start, but only the ones that SetRatio
+ * took out of the pool are updated and drawn.
  */
 class RPTnsAudience : public RPTnsObjBase {
 public:
@@ -107,24 +105,9 @@ public:
     virtual void Calc() override;         // at 0x1C
     virtual void CalcModel() override;    // at 0x24
 
-    /**
-     * @brief Adds Miis to the audience
-     *
-     * @param ratio Size of the audience, from 0 to 1
-     */
     void SetRatio(f32 ratio);
-
-    /**
-     * @brief Makes the audience jump and look at the target
-     */
     void Cheer();
-    /**
-     * @brief Makes the audience stand still and look at the ball
-     */
     void Settle();
-    /**
-     * @brief Sets the position to look at while jumping
-     */
     void Watch(const nw4r::math::VEC3* pTarget);
 
     RPSysMiddleDB* GetMiddleDB() const {
@@ -135,7 +118,7 @@ private:
     static const int ITEM_MAX = 48;
 
     RPTnsObjPool<RPTnsAudienceItem>* mpPool; // at 0x8
-    RPSysMiddleDB* mpMiddleDB;               // at 0xC
+    RPSysMiddleDB* mpMiddleDB;               // at 0xC, gives the Miis
 };
 
 //! @}
