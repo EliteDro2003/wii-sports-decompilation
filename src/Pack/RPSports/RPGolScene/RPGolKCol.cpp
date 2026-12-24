@@ -445,7 +445,7 @@ BOOL RPGolKCol::TestSphere(const RPGolVec3& rPos, f32 radius, BOOL collect,
         }
 
         // Height of the center above the plane of the triangle. The sphere must
-        // reach the plane, but not be below the prism
+        // reach the plane, but its lowest point must not be below the prism
         RPGolVec3 normal = pNormals[pPrism->faceIndex];
         f32 dist = RPGolUtlVec::Dot(diff, normal);
         f32 depth = radius - dist;
@@ -781,8 +781,8 @@ BOOL RPGolKCol::TestCup(const RPGolVec3& rPos, f32* pDepth, RPGolVec3* pNormal,
     return FALSE;
 
 inside:
-    // Lean the normal towards the hole. The curve is steep: only a sphere very
-    // close to the rim gets a rate above 0.1
+    // Lean the normal towards the hole. The curve is steep: the rate is above
+    // 0.1 only when the center is within about a fifth of the radius of the rim
     f32 rate = fn_8029683C(
         RPGolUtlInline::MapBias(0.01f, 0.0f, 0.5f, -radius, 0.0f, distSide),
         0.0f, 0.5f);
@@ -926,9 +926,9 @@ BOOL RPGolKCol::FindDeepest(f32* pDepth, RPGolVec3* pNormal, u16* pAttr) {
  * @brief Finds the place on the ground at a distance from a point
  * @details It turns a sphere around the point, in a vertical plane and from the
  * top down, until the sphere touches the ground. The first pass uses a larger
- * sphere and larger steps, the second pass starts where the first one found
- * something. If the deepest contact is an exactly vertical wall, the sphere
- * does not count as on the ground.
+ * sphere and mostly larger steps, the second pass starts where the first one
+ * found something. A step is at most 30 degrees. If the deepest contact is an
+ * exactly vertical wall, the sphere does not count as on the ground.
  *
  * @param rPos Center of the turn
  * @param rDir Direction from the center to the place, seen from above
@@ -1291,7 +1291,7 @@ RPGolVec3 RPGolKCol::GetCorner(const RPGolVec3& rVertex, const RPGolVec3& rFace,
 }
 
 /**
- * @brief Calculates the corners of the current prism, but does not use them
+ * @brief Calculates two corners of the current prism, but does not use them
  * @details It most likely drew the prism in a debug build.
  */
 void RPGolKCol::CalcCorners() {

@@ -13,8 +13,9 @@
 /**
  * @brief Values that the golf layouts show
  * @details RPGolLayoutManager owns the only one and passes it to each layout.
- * The sequences, the player and the club manager write into it. The first part
- * is the same structure that Bowling and the layouts in RPSportsCommon use.
+ * The sequences, the player and its manager, the club manager and the field
+ * manager write into it. The first part is the same structure that Bowling and
+ * the layouts in RPSportsCommon use.
  */
 class RPGolLayoutArg : public RPSportsLayoutArg {
 public:
@@ -85,7 +86,7 @@ public:
     bool mIsHideInfo;                 // at 0x38, hides all shot information
     int mClub;                        // at 0x3C, RPGolClubManager::EClub
     bool mSide;                       // at 0x40, 1 for a right-handed player
-    u8 mBalls[SHOT_MAX];              // at 0x41, EBall by shot
+    u8 mBalls[SHOT_MAX];              // at 0x41, EBall, in Onepat from the end
     f32 mWindSpeed;                   // at 0x4C, 0 to 15
     f32 mTrainingTotal;               // at 0x50, points, or meters in Nearpin
     f32 mPinDistance;                 // at 0x54, ball to pin, ten per meter
