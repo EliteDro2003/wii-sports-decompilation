@@ -210,7 +210,7 @@ void fn_8034F710(RPBowLayoutManager* pSet, u32 scene, int pass) {
         PSMTXIdentity(mtx);
         mtx._00 = static_cast<u16>(pScreen->GetSize().x);
         mtx._11 = static_cast<u16>(pScreen->GetSize().y) / 2;
-        mtx._13 = static_cast<RPBowLytScore*>(pSet->entries[0].pLayout)->mDepth;
+        mtx._13 = static_cast<RPBowLytScore*>(pSet->entries[0].pLayout)->mCaptureY;
 
         EGG::DrawGX::BeginDrawQuad(EGG::DrawGX::COLORCHAN_COLOR,
                                    EGG::DrawGX::ZMODE_ALWAYS,
