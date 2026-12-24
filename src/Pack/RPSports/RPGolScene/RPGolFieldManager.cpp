@@ -610,7 +610,7 @@ BOOL RPGolFieldManager::IsMapHidden() {
     if (RPGolCameraManager::IsPlayerView()) {
         return TRUE;
     }
-    if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsUnk74()) {
+    if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsAddress()) {
         return TRUE;
     }
     return !mIsMapVisible;
@@ -629,7 +629,7 @@ BOOL RPGolFieldManager::IsWindHidden() const {
     if (RPGolCameraManager::IsPlayerView()) {
         return TRUE;
     }
-    if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsUnk74()) {
+    if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsAddress()) {
         return TRUE;
     }
     return !mIsWindVisible;

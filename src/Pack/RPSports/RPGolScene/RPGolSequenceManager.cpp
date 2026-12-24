@@ -9,7 +9,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolLayoutManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolMain.h>
 #include <Pack/RPSports/RPGolScene/RPGolPlayerManager.h>
-// NOTE: The order of these five sets the order of the vtables
+// MATCH: The order of these five sets the order of the vtables
 #include <Pack/RPSports/RPGolScene/RPGolSequenceDebug.h>
 #include <Pack/RPSports/RPGolScene/RPGolSequenceStroke.h>
 #include <Pack/RPSports/RPGolScene/RPGolSequenceOnepat.h>
@@ -24,11 +24,19 @@
 
 RPGolSequenceManager* RPGolSequenceManager::spInstance;
 
-//! Every button but the Home Button
+//! Buttons that restart the time of the guide: all but A, plus, minus and Home
 static const u32 BUTTON_ANY =
     EGG::cCORE_BUTTON_LEFT | EGG::cCORE_BUTTON_RIGHT | EGG::cCORE_BUTTON_DOWN |
     EGG::cCORE_BUTTON_UP | EGG::cCORE_BUTTON_2 | EGG::cCORE_BUTTON_1 |
     EGG::cCORE_BUTTON_B;
+
+//! Frames without a button until the A button icon appears
+static const int GUIDE_WAIT_FRAME = 900;
+
+//! Message group of the guide: aim, change clubs
+static const u32 MESSAGE_GUIDE = 0x5A5E;
+//! Message group of the guide on the green: aim, read green, change camera
+static const u32 MESSAGE_GUIDE_GREEN = 0x5A5F;
 
 static inline BOOL IsStrokeMode() {
     int mode = RPGolConfig::GetInstance()->GetMode();
@@ -57,6 +65,9 @@ RPGolSequenceManager::RPGolSequenceManager() {
 
 RPGolSequenceManager::~RPGolSequenceManager() {}
 
+/**
+ * @brief Selects the first phase for the mode
+ */
 void RPGolSequenceManager::Reset() {
     if (IsStrokeMode()) {
         mpCurrent = &mpStroke->mHoleStart;
@@ -80,10 +91,14 @@ void RPGolSequenceManager::Reset() {
 
 void RPGolSequenceManager::LoadResource() {}
 
+//! The phase starts on the next Calc
 void RPGolSequenceManager::SetNext(RPGolPhaseBase* pPhase) {
     spInstance->mpNext = pPhase;
 }
 
+/**
+ * @brief Runs the current phase, after a change to the next one
+ */
 void RPGolSequenceManager::Calc() {
     if (mpNext != NULL) {
         mpCurrent = mpNext;
@@ -95,6 +110,15 @@ void RPGolSequenceManager::Calc() {
     mFrame++;
 }
 
+/**
+ * @brief Sets the points of a shot in the target practice
+ *
+ * Only the first target of a shot counts.
+ *
+ * @param rPos Position of the ball
+ * @param score Points
+ * @param target Index of the target
+ */
 void RPGolSequenceManager::HitTarget(const RPGolVec3& rPos, int score,
                                      int target) {
     RPGolSequenceTarget* pTarget = spInstance->mpTarget;
@@ -103,6 +127,12 @@ void RPGolSequenceManager::HitTarget(const RPGolVec3& rPos, int score,
     }
 }
 
+/**
+ * @brief Starts the guide for a shot
+ *
+ * @param open Whether to open the message at once. This is only for a player
+ * with a low skill level, and for the first play of a training event.
+ */
 void RPGolSequenceManager::StartGuide(bool open) {
     RPGolSequenceManager* pManager = spInstance;
 
@@ -117,7 +147,7 @@ void RPGolSequenceManager::StartGuide(bool open) {
                 ->GetTrainingPlayCount() == 0;
 
     if (open &&
-        (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->unk38 ||
+        (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mIsLowSkill ||
          first)) {
         pManager->mGuideState = EGuide_Open;
     } else {
@@ -132,14 +162,22 @@ static inline EGG::CoreController* GetController() {
         ->GetController();
 }
 
+/**
+ * @brief Updates the guide while the player prepares the shot
+ *
+ * While the message is open, the player can not address the ball. A button
+ * closes it.
+ */
 void RPGolSequenceManager::CalcGuide() {
     RPGolSequenceManager* pManager = spInstance;
 
+    // Close the message
     if (pManager->mGuideState == EGuide_End) {
         RPSysMessageWinMgr* pWindow = RP_GET_INSTANCE(RPSysMessageWinMgr);
         if (pWindow->isActive()) {
             if (pWindow->isWait()) {
-                RPSndAudioMgr::GetInstance()->startSystemSe(SE_TR_COMMON_win_CLOSE);
+                RPSndAudioMgr::GetInstance()->startSystemSe(
+                    SE_TR_COMMON_win_CLOSE);
             }
             pWindow->close();
         } else {
@@ -149,6 +187,7 @@ void RPGolSequenceManager::CalcGuide() {
         return;
     }
 
+    // The player has hit the ball
     if (!RPGolPlayerManager::GetInstance()->IsReady()) {
         if (RP_GET_INSTANCE(RPSysMessageWinMgr)->isActive()) {
             pManager->mGuideState = EGuide_End;
@@ -158,10 +197,13 @@ void RPGolSequenceManager::CalcGuide() {
 
     switch (pManager->mGuideState) {
     case EGuide_Idle:
-        if (!RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->unk38) {
+        // Wait until the player does not know what to do
+        if (!RPGolPlayerManager::GetInstance()
+                 ->GetCurrentPlayer()
+                 ->mIsLowSkill) {
             break;
         }
-        if (++pManager->mGuideTimer > 900) {
+        if (++pManager->mGuideTimer > GUIDE_WAIT_FRAME) {
             RPGolLayoutManager::GetInstance()->GetArg()->mIsAButton = true;
             pManager->mGuideState = EGuide_AButton;
         }
@@ -187,7 +229,7 @@ void RPGolSequenceManager::CalcGuide() {
         BOOL green = RPGolPlayerManager::GetInstance()
                          ->GetCurrentPlayer()
                          ->IsOnGreen();
-        u32 group = green ? 0x5A5F : 0x5A5E;
+        u32 group = green ? MESSAGE_GUIDE_GREEN : MESSAGE_GUIDE;
         RPGolLayoutManager::GetInstance()->GetArg()->mIsAButton = true;
 
         RP_GET_INSTANCE(RPSysMessageWinMgr)

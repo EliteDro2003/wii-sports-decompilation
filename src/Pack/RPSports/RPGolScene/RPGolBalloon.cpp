@@ -70,7 +70,7 @@ void RPGolBalloon::LoadResource(int player) {
  */
 void RPGolBalloon::CalcModel(const RPGolBall* pBall) {
     if (RPGolCameraManager::IsFollowing() &&
-        RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsUnk74()) {
+        RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->IsAddress()) {
         return;
     }
 
