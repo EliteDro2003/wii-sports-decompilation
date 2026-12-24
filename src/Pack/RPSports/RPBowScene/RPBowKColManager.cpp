@@ -47,11 +47,11 @@ void fn_80335CE4(BvhEntryHeader* pTree, void* pData);
  * @param pArg2 Source data for the second tree
  */
 void fn_803295D0(LaneBvhData* pBvhData, void* pArg1, void* pArg2) {
-    pBvhData->pObj1 = new BvhEntryHeader();
-    fn_80335CE4(pBvhData->pObj1, pArg1);
+    pBvhData->pLaneMesh = new BvhEntryHeader();
+    fn_80335CE4(pBvhData->pLaneMesh, pArg1);
 
-    pBvhData->pObj2 = new BvhEntryHeader();
-    fn_80335CE4(pBvhData->pObj2, pArg2);
+    pBvhData->pPowerThrowsMesh = new BvhEntryHeader();
+    fn_80335CE4(pBvhData->pPowerThrowsMesh, pArg2);
 }
 
 extern "C" {
@@ -67,7 +67,7 @@ extern "C" {
 int fn_80329480(LaneBvhData* pBvhData, LaneHit* pOut, int maxHits) {
     BvhHit hits[64];
 
-    int num = fn_8033554C(pBvhData->pObj2, hits, 64);
+    int num = fn_8033554C(pBvhData->pPowerThrowsMesh, hits, 64);
     if (num > maxHits) {
         num = maxHits;
     }
@@ -107,9 +107,9 @@ int fn_80329354(LaneBvhData* pBvhData, LaneHit* pOut, int maxHits,
     int num;
 
     if (useAltQuery) {
-        num = fn_803358B4(pBvhData->pObj1, hits, 64);
+        num = fn_803358B4(pBvhData->pLaneMesh, hits, 64);
     } else {
-        num = fn_8033554C(pBvhData->pObj1, hits, 64);
+        num = fn_8033554C(pBvhData->pLaneMesh, hits, 64);
     }
 
     if (num > maxHits) {
@@ -123,7 +123,7 @@ int fn_80329354(LaneBvhData* pBvhData, LaneHit* pOut, int maxHits,
         pOut->type = type;
 
         if (type == 3 &&
-            (pPos->y + offsetY < pBvhData->field_0x14 || !allowType3)) {
+            (pPos->y + offsetY < pBvhData->backWallMinHeight || !allowType3)) {
             skipped++;
         } else if (type == 6) {
             skipped++;

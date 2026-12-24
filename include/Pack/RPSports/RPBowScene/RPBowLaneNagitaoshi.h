@@ -43,34 +43,34 @@ public:
 
     // First, so that the vtable comes out in RPBowSequenceNagitaoshi.cpp, which
     // defines it
-    virtual float VF_0x14(); // at 0x14
+    virtual float GetPinCenterHeight(); // at 0x14
     virtual ~RPBowLaneNagitaoshi(); // at 0x8
-    virtual void VF_0x1C();  // at 0x1C
-    virtual void VF_0x20(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+    virtual void SetupPinRack();  // at 0x1C
+    virtual void CollidePinWithFloor(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                          ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
                          nw4r::math::MTX34* pRestMtx,
                          nw4r::math::MTX34* pInvMtx); // at 0x20
-    virtual void VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+    virtual void CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                          ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
                          nw4r::math::MTX34* pRestMtx,
                          nw4r::math::MTX34* pInvMtx, bool active); // at 0x24
-    virtual void VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+    virtual void CollidePinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                          ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
                          nw4r::math::MTX34* pRestMtx,
                          nw4r::math::MTX34* pInvMtx, f32 power); // at 0x28
-    virtual void VF_0x2C(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+    virtual void CollidePitPinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                          ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
                          nw4r::math::MTX34* pRestMtx,
                          nw4r::math::MTX34* pInvMtx); // at 0x2C
-    virtual void VF_0x30(PinPhysicsBody* pPin,
+    virtual void CollidePinWithSweeper(PinPhysicsBody* pPin,
                          nw4r::math::MTX34* pMtx); // at 0x30
-    virtual void VF_0x34(PinPhysicsBody* pPin,
+    virtual void MovePin(PinPhysicsBody* pPin,
                          BowlingPhysicsData* pData); // at 0x34
-    virtual void VF_0x38(BowlingPhysicsData* pData,
+    virtual void CollidePins(BowlingPhysicsData* pData,
                          ThrowContext* pThrow); // at 0x38
-    virtual void VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
+    virtual void CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
                          bool active); // at 0x3C
-    virtual int VF_0x4C();             // at 0x4C
+    virtual int GetSwitchWaitSteps();              // at 0x4C
 
     f32 field_0x2080; // at 0x2080 (pin spacing in X)
     f32 field_0x2084; // at 0x2084 (pin spacing in Z)

@@ -99,7 +99,7 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
     status.pinBits[0] = -1;
 
     static_cast<RPBowLaneNagitaoshi*>(laneContext)->field_0x294C = frame + 3;
-    laneContext->fn_80327330(&status);
+    laneContext->SetPins(&status);
     laneContext->resetPinSetterState(0);
     objectManager->setAlternateMode(1);
 }
@@ -177,7 +177,7 @@ BOOL RPBowSequenceEditor::Update() {
     for (int i = 0; i < 91; i++) {
         if (IsPinActive(laneContext, i) && i < pinTotal) {
             const nw4r::math::MTX34* pMtx = GetPinMtx(laneContext, i, &mtx);
-            pPins->transformMatrix(count, pMtx, laneContext->VF_0x14());
+            pPins->transformMatrix(count, pMtx, laneContext->GetPinCenterHeight());
             count++;
         }
     }
