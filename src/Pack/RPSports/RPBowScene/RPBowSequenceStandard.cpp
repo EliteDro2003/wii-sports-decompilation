@@ -207,7 +207,7 @@ static inline void SetCamDemo(RPBowCamera* pCam, int type) {
     pCam->initialDemoType = type;
 }
 
-// Tells whether the camera is near the player's lane while someone throws there
+// Tells whether the camera shows a throw on the player's lane or its replay
 static inline bool IsPlayerCamera(RPBowCamera* pCam) {
     if (pCam->state >= BOWLING_CAMERA_STATE_ADJUSTING_SHOT &&
         pCam->state <= BOWLING_CAMERA_STATE_COASTING) {
@@ -854,7 +854,8 @@ inline void RPBowGameScore::RecordThrow(PinStatus result) {
 /**
  * @brief Shows a failed throw
  *
- * @param follow Whether to turn around and follow the ball
+ * @param follow Whether the camera turns around, for a ball that went to the
+ * players behind
  */
 static inline void SetCamFollow(RPBowCamera* pCam, bool follow) {
     SetCamState(pCam, BOWLING_CAMERA_STATE_FAILED_TO_BOWL_ERROR);
