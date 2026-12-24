@@ -14,24 +14,6 @@
 // NOTE: The names of the static variables are guesses. Times are in frames,
 // speeds in units per frame.
 
-/**
- * @brief Values of RPBsbFielder::mPosition
- */
-enum {
-    POSITION_PITCHER = 1,
-    POSITION_CATCHER = 2,
-    POSITION_FIRST = 3 //!< First baseman
-};
-
-/**
- * @brief Values of RPBsbFielder::mLookMode
- */
-enum {
-    LOOK_BALL = 0,
-    LOOK_CAMERA = 20,
-    LOOK_BASE = 40 //!< First base
-};
-
 // Sound IDs (rp_Bsb_sound.h)
 static const unsigned int SOUND_JUMP = 22; //!< SE_TR_FieldPlayerDiving
 static const unsigned int SOUND_DIVE = 23; //!< SE_TR_FieldPlayerKokeru
@@ -262,7 +244,7 @@ bool RPBsbFielderSequence::IsWaiting() const {
 void RPBsbFielderSequence::StartReady() {
     RPBsbFielder* pFielder = mpFielder;
 
-    if (pFielder->mPosition == POSITION_CATCHER) {
+    if (pFielder->mPosition == RPBsbFielder::EPosition_Catcher) {
         SetNextState(&mCatcherWaitState);
     } else {
         SetNextState(&mReadyState);
@@ -399,7 +381,7 @@ void RPBsbFielderSequence::EnterWait() {
     pFielder->StartWaitAnm();
     pFielder->StopRunEffect();
 
-    if (pFielder->mPosition == POSITION_CATCHER) {
+    if (pFielder->mPosition == RPBsbFielder::EPosition_Catcher) {
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirCatcher, true);
     } else {
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirWait, false);
@@ -433,7 +415,7 @@ void RPBsbFielderSequence::EnterReturn() {
     pFielder->StartRunEffect(false);
     pFielder->StartRunAnmAuto();
 
-    if (pFielder->mPosition == POSITION_CATCHER) {
+    if (pFielder->mPosition == RPBsbFielder::EPosition_Catcher) {
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirCatcher, true);
     } else {
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirWait, false);
@@ -553,15 +535,15 @@ void RPBsbFielderSequence::CalcReady() {
 
     if (pPhysics->mIsFlying) {
         pFielder->mIsLooking = true;
-        pFielder->mLookMode = LOOK_BALL;
+        pFielder->mLookMode = RPBsbFielder::ELookMode_Ball;
         mTimer += step;
 
         f32 time;
         switch (pFielder->mPosition) {
-        case POSITION_PITCHER:
+        case RPBsbFielder::EPosition_Pitcher:
             time = sTimePitcher;
             break;
-        case POSITION_CATCHER:
+        case RPBsbFielder::EPosition_Catcher:
             time = sTimeCatcher;
             break;
         default:
@@ -579,12 +561,12 @@ void RPBsbFielderSequence::CalcReady() {
 
             if (isInfielder) {
                 switch (pFielder->mPosition) {
-                case POSITION_PITCHER:
+                case RPBsbFielder::EPosition_Pitcher:
                     if (rank >= 0 && rank < 2) {
                         isChase = true;
                     }
                     break;
-                case POSITION_CATCHER:
+                case RPBsbFielder::EPosition_Catcher:
                     if (rank == 0) {
                         isChase = true;
                     }
@@ -677,14 +659,14 @@ void RPBsbFielderSequence::CalcChase() {
     bool isGiveUp = false;
 
     // Choose where to run
-    if (pFielder->mPosition == POSITION_CATCHER) {
+    if (pFielder->mPosition == RPBsbFielder::EPosition_Catcher) {
         target = ballPos;
     } else if (isInfielder) {
         if (pFielder->mIsBallPassed) {
             mTimer += step;
 
             // Too far from the home plate for an infielder
-            if (pFielder->mPosition == POSITION_PITCHER) {
+            if (pFielder->mPosition == RPBsbFielder::EPosition_Pitcher) {
                 if (ballDist > 180.0f) {
                     isGiveUp = true;
                 }
@@ -736,7 +718,7 @@ void RPBsbFielderSequence::CalcChase() {
 
     f32 speed = pFielder->mpCtrl->GetFielderSpeed();
     if (isInfielder) {
-        if (pFielder->mPosition == POSITION_PITCHER) {
+        if (pFielder->mPosition == RPBsbFielder::EPosition_Pitcher) {
             pFielder->SetSpeed(speed * sPitcherSpeeds[rank], 1.0f);
         } else {
             pFielder->SetSpeed(speed * sInfielderSpeeds[rank], 1.8f);
@@ -1181,8 +1163,8 @@ void RPBsbFielderSequence::CalcHold() {
     switch (mStep) {
     case 0:
         if (pFielder->mIsThrowToFirst &&
-            pFielder->mPosition != POSITION_FIRST) {
-            pFielder->mLookMode = LOOK_BASE;
+            pFielder->mPosition != RPBsbFielder::EPosition_First) {
+            pFielder->mLookMode = RPBsbFielder::ELookMode_First;
             pFielder->SetGloveTarget(sGloveDistNear, sGloveDirThrow, false);
             SetNextState(&mThrowState);
         } else {
@@ -1343,9 +1325,9 @@ void RPBsbFielderSequence::CalcThrow() {
             // The pitcher and the catcher keep looking at the base when the
             // camera is on the side of third base. The reason is unknown.
             if (!(pFielder->mCameraPos.x > pFielder->mCameraPos.z) ||
-                (pFielder->mPosition != POSITION_PITCHER &&
-                 pFielder->mPosition != POSITION_CATCHER)) {
-                pFielder->mLookMode = LOOK_CAMERA;
+                (pFielder->mPosition != RPBsbFielder::EPosition_Pitcher &&
+                 pFielder->mPosition != RPBsbFielder::EPosition_Catcher)) {
+                pFielder->mLookMode = RPBsbFielder::ELookMode_Camera;
             }
         }
         break;
@@ -1531,7 +1513,7 @@ void RPBsbFielderSequence::EnterCatcherWait() {
     pFielder->SetSpeed(1.0f, 1.0f);
     pFielder->StartCatcherWaitAnm();
     pFielder->mIsLooking = false;
-    pFielder->mLookMode = LOOK_BALL;
+    pFielder->mLookMode = RPBsbFielder::ELookMode_Ball;
     mTimer = 0.0f;
     mStep = 0;
     mIsGloveSet = false;

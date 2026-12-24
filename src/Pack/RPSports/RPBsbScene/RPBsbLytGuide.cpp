@@ -21,17 +21,42 @@ static const char* sTextBoxNames[] = {
     "T_Guide_01", "T_Guide_00", "T_title_00", "T_title_01", "T_explain_00",
 };
 
+/**
+ * @brief Index in sMessageIDs. A part has a title and a text after it.
+ */
+enum {
+    EMessage_Bat,     //!< "Batting"
+    EMessage_BatHold, //!< "How to Hold"
+    EMessage_BatHoldText,
+    EMessage_BatSwing, //!< "Batting"
+    EMessage_BatSwingText,
+    EMessage_Pitch,      //!< "Pitching"
+    EMessage_PitchThrow, //!< "Pitching"
+    EMessage_PitchThrowText,
+    EMessage_PitchBreaking, //!< "Breaking Balls"
+    EMessage_PitchBreakingText,
+};
+
 static const u16 sMessageIDs[] = {0x5910, 0x591A, 0x591B, 0x5924, 0x5925,
                                   0x592E, 0x5938, 0x5939, 0x5942, 0x5943};
 
+//! Length of cStep_Fade in frames
+enum { FADE_LENGTH = 20 };
+
 RPBsbLytGuide::~RPBsbLytGuide() {}
 
+/**
+ * @brief Creates the tables
+ */
 void RPBsbLytGuide::Create() {
     mppAnms = new RPSysLytAnmObj*[cAnmNum];
     mppPanes = new nw4r::lyt::Pane*[cPaneNum];
     mppTextBoxes = new RPSysLytTextBox*[cTextBoxNum];
 }
 
+/**
+ * @brief Loads the messages, the layout and the animations
+ */
 void RPBsbLytGuide::LoadResource() {
     u16 i;
     EGG::Archive* pArchive =
@@ -62,6 +87,9 @@ void RPBsbLytGuide::LoadResource() {
     }
 }
 
+/**
+ * @brief Hides the guide at once
+ */
 void RPBsbLytGuide::Reset() {
     mTimer = -1.0f;
     mIsShown = false;
@@ -74,12 +102,19 @@ void RPBsbLytGuide::Reset() {
     }
 }
 
+/**
+ * @brief Draws the guide while it is shown
+ */
 void RPBsbLytGuide::Draw() {
     if (mIsShown) {
         mpLayout->draw();
     }
 }
 
+/**
+ * @brief Goes through the steps of the page and updates the layout
+ * @details mTimer counts down once per frame. A step ends when it reaches 0.
+ */
 void RPBsbLytGuide::Calc() {
     if (!mIsShown) {
         return;
@@ -113,6 +148,7 @@ void RPBsbLytGuide::Calc() {
         }
 
         case cStep_Out0: {
+            // End was called during this step
             if (mIsEnd) {
                 for (int i = 0; i < cPaneNum; i++) {
                     SetPaneVisible(i, false);
@@ -168,6 +204,14 @@ void RPBsbLytGuide::Calc() {
 
 void RPBsbLytGuide::Exit() {}
 
+/**
+ * @brief Shows a page
+ *
+ * @param page Page (EPage)
+ * @param frames Length of the page in frames, with both parts and their
+ * animations. With a negative length the two parts keep the hold time of the
+ * page before, or 0 after Reset. The game does not do that.
+ */
 void RPBsbLytGuide::Start(int page, int frames) {
     mPage = page;
     mIsShown = true;
@@ -193,21 +237,22 @@ void RPBsbLytGuide::Start(int page, int frames) {
     switch (page) {
     case EPage_BatRight:
     case EPage_BatLeft: {
-        title = 0;
+        title = EMessage_Bat;
         break;
     }
 
     case EPage_PitchRight:
     case EPage_PitchLeft: {
-        title = 5;
+        title = EMessage_Pitch;
         break;
     }
     }
 
     u16 id = sMessageIDs[title];
-    mppTextBoxes[0]->setMessage(mpMessage, id, 0);
-    mppTextBoxes[1]->setMessage(mpMessage, id, 0);
+    mppTextBoxes[cText_Title]->setMessage(mpMessage, id, 0);
+    mppTextBoxes[cText_TitleShadow]->setMessage(mpMessage, id, 0);
 
+    // Each part takes half of the time
     if (frames >= 0) {
         mHold = 0.5f * frames - mTimer -
                 (mppAnms[cAnm_BgOut]->getEndFrame() -
@@ -219,6 +264,9 @@ void RPBsbLytGuide::Start(int page, int frames) {
     }
 }
 
+/**
+ * @brief Sets the picture and the texts of the part that mStep belongs to
+ */
 void RPBsbLytGuide::SetPicture() {
     u16 anm = cAnm_PictureR;
     u16 pane;
@@ -242,6 +290,7 @@ void RPBsbLytGuide::SetPicture() {
     }
 
     switch (mStep) {
+    // First part
     case cStep_TitleIn:
     case cStep_Hold0:
     case cStep_Out0: {
@@ -249,22 +298,23 @@ void RPBsbLytGuide::SetPicture() {
         case EPage_BatRight:
         case EPage_BatLeft: {
             frame = 3;
-            title = 1;
-            text = 2;
+            title = EMessage_BatHold;
+            text = EMessage_BatHoldText;
             break;
         }
 
         case EPage_PitchRight:
         case EPage_PitchLeft: {
             frame = 2;
-            title = 6;
-            text = 7;
+            title = EMessage_PitchThrow;
+            text = EMessage_PitchThrowText;
             break;
         }
         }
         break;
     }
 
+    // Second part
     case cStep_In1:
     case cStep_Hold1:
     case cStep_Out1: {
@@ -272,16 +322,16 @@ void RPBsbLytGuide::SetPicture() {
         case EPage_BatRight:
         case EPage_BatLeft: {
             frame = 1;
-            title = 3;
-            text = 4;
+            title = EMessage_BatSwing;
+            text = EMessage_BatSwingText;
             break;
         }
 
         case EPage_PitchRight:
         case EPage_PitchLeft: {
             frame = 0;
-            title = 8;
-            text = 9;
+            title = EMessage_PitchBreaking;
+            text = EMessage_PitchBreakingText;
             break;
         }
         }
@@ -291,11 +341,19 @@ void RPBsbLytGuide::SetPicture() {
 
     SetAnmFrame(anm, pane, frame);
 
-    mppTextBoxes[2]->setMessage(mpMessage, sMessageIDs[title], 0);
-    mppTextBoxes[3]->setMessage(mpMessage, sMessageIDs[title], 0);
-    mppTextBoxes[4]->setMessage(mpMessage, sMessageIDs[text], 0);
+    mppTextBoxes[cText_PictureTitleR]->setMessage(mpMessage, sMessageIDs[title],
+                                                  0);
+    mppTextBoxes[cText_PictureTitleL]->setMessage(mpMessage, sMessageIDs[title],
+                                                  0);
+    mppTextBoxes[cText_Explain]->setMessage(mpMessage, sMessageIDs[text], 0);
 }
 
+/**
+ * @brief Hides the page early
+ * @details When the first part is going out, only the second part is left out.
+ * When the second part is going out, nothing changes. In every other step the
+ * animations stop and everything fades out.
+ */
 void RPBsbLytGuide::End() {
     if (mStep == cStep_Out0) {
         mIsEnd = true;
@@ -304,7 +362,7 @@ void RPBsbLytGuide::End() {
         mIsEnd = true;
     } else {
         mStep = cStep_Fade;
-        mTimer = 20.0f;
+        mTimer = FADE_LENGTH;
 
         for (u8 i = 0; i < cAnmNum; i++) {
             mpLayout->unbindAnmObj(mppAnms[i]);
@@ -312,9 +370,12 @@ void RPBsbLytGuide::End() {
     }
 }
 
-// The functions below are inlined everywhere, so the linker strips them. The order
-// of the constants shows that CalcFade comes last.
+// MATCH: The functions below are inlined everywhere, so the linker strips them.
+// The order of the constants shows that CalcFade comes last.
 
+/**
+ * @brief Starts the animations that bring a part in
+ */
 void RPBsbLytGuide::StartIn() {
     PlayAnm(cAnm_BgIn, cPane_Bg);
     SetPaneVisible(cPane_Bg, true);
@@ -339,6 +400,9 @@ void RPBsbLytGuide::StartIn() {
     }
 }
 
+/**
+ * @brief Starts the animations that take a part out
+ */
 void RPBsbLytGuide::StartOut() {
     PlayAnm(cAnm_BgOut, cPane_Bg);
     mTimer = mLength;
@@ -363,8 +427,11 @@ void RPBsbLytGuide::StartTitleOut() {
     mTimer = mLength;
 }
 
+/**
+ * @brief Makes the panes more transparent during cStep_Fade
+ */
 void RPBsbLytGuide::CalcFade() {
     for (int i = 0; i < cPaneNum; i++) {
-        mppPanes[i]->SetAlpha(255.0f * mTimer / 20.0f);
+        mppPanes[i]->SetAlpha(255.0f * mTimer / FADE_LENGTH);
     }
 }

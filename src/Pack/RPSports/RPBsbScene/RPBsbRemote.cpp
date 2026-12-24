@@ -14,6 +14,9 @@ void RPBsbRemote::Reset() {
     mReadLength = 0;
 }
 
+/**
+ * @brief Gives the samples of this frame to the analyzer
+ */
 void RPBsbRemote::Calc() {
     EGG::CoreController* pController =
         EGG::CoreControllerMgr::instance()->getNthController(mChannel);
@@ -38,6 +41,12 @@ u32 RPBsbRemote::GetTrigger() {
         ->getTrigger();
 }
 
+/**
+ * @brief Gets the acceleration of a sample of this frame
+ *
+ * @param age How many samples ago, 0 for the newest. Any other value must be
+ * less than mReadLength.
+ */
 RPUtlVec3 RPBsbRemote::GetAcc(int age) {
     if (age == 0) {
         EGG::CoreStatus* pStatus = EGG::CoreControllerMgr::instance()
@@ -52,6 +61,11 @@ RPUtlVec3 RPBsbRemote::GetAcc(int age) {
     return RPUtlVec3(pStatus->acc.x, pStatus->acc.y, pStatus->acc.z);
 }
 
+/**
+ * @brief Rumbles at full power
+ *
+ * @param frame Length in frames
+ */
 void RPBsbRemote::StartRumble(int frame) {
     EGG::CoreControllerMgr::instance()
         ->getNthController(mChannel)
