@@ -18,16 +18,15 @@ void RPBowNPCPlayer::initNpcInstance(RPSysKokeshi* realKokeshi,
                                       RPSysKokeshi* reflectionKokeshi) {
     mpKokeshi[0] = realKokeshi;
     mpKokeshi[1] = reflectionKokeshi;
-    movementState = new RPBowNPCMove();
+    pMove = new RPBowNPCMove();
     field_0x28 = 0.0f;
 }
 
 /**
- * @brief Stores the NPC's lane and seat
- * @details The first NPC on lane 1 starts with flag_51 set.
+ * @brief Sets the NPC's lane and seat
  */
 void RPBowNPCPlayer::initNpcContext(int laneIdx, int npcIdx) {
-    movementState->initNpcMovementState(laneIdx, npcIdx);
+    pMove->initNpcMovementState(laneIdx, npcIdx);
 
     flag_51 = false;
     if (laneIdx == 1 && npcIdx == 0) {
@@ -39,14 +38,16 @@ void RPBowNPCPlayer::initNpcContext(int laneIdx, int npcIdx) {
 }
 
 /**
- * @brief Gets the position of the NPC's seat
+ * @brief Gets the center of the three seats of the NPC's lane
+ *
+ * RPBowNPC plays the sounds of the lane from there.
  */
-nw4r::math::VEC3 updateNpcLane(const RPBowNPCPlayer* pContext) {
-    return pContext->movementState->calculateLaneSeatCenter();
+nw4r::math::VEC3 GetNpcSeatCenter(const RPBowNPCPlayer* pContext) {
+    return pContext->pMove->calculateLaneSeatCenter();
 }
 
 /**
- * @brief Creates bounding info for both NPC models
+ * @brief Creates the bounding spheres that Draw tests, and sets the shadow
  */
 void RPBowNPCPlayer::initNpcBoundingBoxes(void* pShadowModel) {
     for (int i = 0; i < 2; i++) {
@@ -60,46 +61,68 @@ void RPBowNPCPlayer::initNpcBoundingBoxes(void* pShadowModel) {
 }
 
 /**
- * @brief Clears the NPC's action state
+ * @brief Turns the NPC off and puts it out of view
  */
 void RPBowNPCPlayer::Reset() {
     std::memset(&actionState, 0, sizeof(NpcActionState));
-    field_0x44 = 0;
-    pos_0x10.z = 9999.0f;
+    isActive = 0;
+    pos.z = 9999.0f;
 }
 
-// Cleared and set when an NPC state is reset
-u8 lbl_804BF9D8;
-u8 lbl_804BF9D9;
+// Draw the NPCs at the seats. RPBowSequenceStandard turns it on for the views
+// that show them.
+u8 gBowNpcIdleVisible;
 
-void RPBowIdleAnmReset(NpcIdleState* pIdleState, int param_2, int param_3);
+// Draw the reflections of the NPCs far behind the lanes. RPBowSequenceStandard
+// turns it off on the result screens.
+u8 gBowNpcBackReflection;
+
+// These are in RPBowIdleAnm
+void RPBowIdleAnmReset(NpcIdleState* pIdleState, int group, int index);
 NpcIdleStateSub* RPBowIdleAnmUpdate(NpcIdleState* pIdleState);
 extern s32 gRPBowIdleAnmActionCount;
 
+// These two are in RPUtlDraw, which declares them with other types.
 extern "C" {
+// Tests whether a sphere is in view
 BOOL fn_801C3490(nw4r::math::MTX34* pViewMtx, const nw4r::math::VEC3* pPos,
                  f32 radius);
-void fn_801C37EC(RPGrpModel* pModel, int unk1, int unk2, GXColor* pColor);
+
+// Sets a color of a material
+void fn_801C37EC(RPGrpModel* pModel, int material, int color, GXColor* pColor);
 }
 
+// Z where a throw starts and ends. The animation covers the way between them,
+// so the position jumps when it is over.
+#define NPC_THROW_START_Z 24.0f
+#define NPC_THROW_END_Z 4.049999f
+
+// Frames of the states in which the NPC turns around and walks away
+enum {
+    NPC_TURN_END_FRAME = 55,    // The turn is over
+    NPC_TURN_WALK_FRAME = 65,   // The walk starts
+    NPC_HAPPY_WALK_FRAME = 131, // The same, when the NPC celebrates first
+};
+
 /**
- * @brief Resets the NPC's action state and turns it to a random heading
+ * @brief Turns the NPC on: idle, with a random heading of 160 to 200 degrees
  */
-void RPBowNPCPlayer::fn_80334270() {
+void RPBowNPCPlayer::Activate() {
     std::memset(&actionState, 0, sizeof(NpcActionState));
-    rot_0x1C.x = 0.0f;
-    rot_0x1C.y = 40.0f * RPUtlRandom::getF32() + 180.0f - 20.0f;
-    rot_0x1C.z = 0.0f;
-    field_0x44 = 1;
-    field_0x4C = -1;
-    lbl_804BF9D8 = 0;
-    RPBowIdleAnmReset(&subStruct, laneIdx + 1, npcIdx);
-    lbl_804BF9D9 = 1;
+    rot.x = 0.0f;
+    rot.y = 40.0f * RPUtlRandom::getF32() + 180.0f - 20.0f;
+    rot.z = 0.0f;
+    isActive = 1;
+    currentAnm = NPC_ANM_NONE;
+    gBowNpcIdleVisible = 0;
+    RPBowIdleAnmReset(&idleState, laneIdx + 1, npcIdx);
+    gBowNpcBackReflection = 1;
 }
 
 /**
- * @brief Gets the matrix of the ball in the NPC's right hand. While the NPC is
- * idle, the ball is parked far away.
+ * @brief Gets the pose of the ball in the NPC's right hand
+ *
+ * While the NPC is idle, the ball is far out of view.
  */
 void CalculateNpcBallTransform(nw4r::math::MTX34* pOutMtx,
                                const RPBowNPCPlayer* pContext) {
@@ -129,11 +152,16 @@ void CalculateNpcBallTransform(nw4r::math::MTX34* pOutMtx,
 }
 
 /**
- * @brief Runs the NPC's state, then poses and draws its real and mirrored
- * models
+ * @brief Runs one frame of the NPC's state and draws the NPC
+ *
+ * Draws the Mii, its reflection in the floor, and a shadow in front of the
+ * seats.
+ *
+ * @param pViewMtx Really the clipper of the camera (see RPUtlDraw), which skips
+ * the parts that are not in view
  */
 void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
-    if (!field_0x44) {
+    if (!isActive) {
         return;
     }
 
@@ -142,24 +170,28 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
         actionState.stateFrameCounter = 0;
     }
 
-    nw4r::math::VEC3 oldPos = pos_0x10;
-    f32 target = rot_0x1C.y;
-    f32 sway = 0.0f;
+    nw4r::math::VEC3 oldPos = pos;
+    f32 target = rot.y;
+    f32 extraTurn = 0.0f;
     f32 speed = 0.1f;
-    int isHappy = 0;
+    int isSmiling = 0;
 
+    // Run the state: it sets the position, the heading (target) and how fast
+    // the NPC turns to it (speed, the part of the way per frame)
     switch (actionState.npcState) {
     case NPC_STATE_IDLE: {
         if (actionState.stateFrameCounter == 0) {
-            StartAnm(6, 60.0f, true);
-            subStruct.sub.field_0x2C = true;
-            subStruct.sub.unk_0x8 = gRPBowIdleAnmActionCount;
+            StartAnm(NPC_ANM_IDLE, 60.0f, true);
+
+            // Look around first, and do not react to an earlier action
+            idleState.sub.isLookRequested = true;
+            idleState.sub.lastActionCount = gRPBowIdleAnmActionCount;
         }
 
-        NpcIdleStateSub* pSub = RPBowIdleAnmUpdate(&subStruct);
-        pos_0x10 = movementState->CalcWalkOutPos(0.0f, actionState.targetZPos,
-                                                 &isHoldingBall, NULL) +
-                   pSub->pos;
+        NpcIdleStateSub* pSub = RPBowIdleAnmUpdate(&idleState);
+        pos = pMove->CalcWalkOutPos(0.0f, actionState.targetZPos,
+                                    &isHoldingBall, NULL) +
+              pSub->pos;
         target = pSub->targetRotation;
         speed = pSub->rotationSpeed;
         break;
@@ -167,29 +199,30 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
 
     case NPC_STATE_WALK_TO_APPROACH_AREA: {
         if (actionState.stateFrameCounter == 0) {
-            StartAnm(7, 30.0f);
+            StartAnm(NPC_ANM_WALK_NO_BALL, 30.0f);
         }
 
         f32 ratio;
-        pos_0x10 = movementState->CalcWalkOutPos(actionState.stateFrameCounter,
-                                                 actionState.targetZPos,
-                                                 &isHoldingBall, &ratio);
-        if (movementState->isMovementComplete) {
+        pos = pMove->CalcWalkOutPos(actionState.stateFrameCounter,
+                                    actionState.targetZPos, &isHoldingBall,
+                                    &ratio);
+        if (pMove->isMovementComplete) {
             actionState.triggerTransition = true;
-            StartAnm(1, 30.0f);
+            StartAnm(NPC_ANM_WAIT, 30.0f);
         } else if (isHoldingBall) {
-            StartAnm(0, 30.0f);
+            StartAnm(NPC_ANM_WALK, 30.0f);
         }
 
-        sway = 360.0f * std::sinf(3.14159f * (0.5f * ratio));
+        // Turn all the way around once while taking the ball
+        extraTurn = 360.0f * std::sinf(3.14159f * (0.5f * ratio));
         if (!isRightHanded) {
-            sway *= -1.0f;
+            extraTurn *= -1.0f;
         }
 
         if (actionState.triggerTransition) {
             target = 180.0f;
         } else {
-            nw4r::math::VEC3 move = pos_0x10 - oldPos;
+            nw4r::math::VEC3 move = pos - oldPos;
             if ((f32)std::fabs(move.x) > 0.0f ||
                 (f32)std::fabs(move.z) > 0.0f) {
                 target = 180.0f * std::atan2f(move.x, move.z) / 3.14159f;
@@ -200,19 +233,19 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
 
     case NPC_STATE_BOWL: {
         if (actionState.stateFrameCounter == 0) {
-            StartAnm(2, 10.0f);
-            pos_0x10.z = 24.0f;
-            actionState.field_0x3A =
+            StartAnm(NPC_ANM_THROW, 10.0f);
+            pos.z = NPC_THROW_START_Z;
+            actionState.throwFrame =
                 static_cast<u32>(8.0f * RPUtlRandom::getF32()) + 110;
         }
         if (actionState.stateFrameCounter == 210) {
-            StartAnm(3, 0.0f);
-            pos_0x10.z = 4.049999f;
+            StartAnm(NPC_ANM_WATCH, 0.0f);
+            pos.z = NPC_THROW_END_Z;
         }
         if (actionState.stateFrameCounter > 210) {
             actionState.triggerTransition = true;
         }
-        if (actionState.stateFrameCounter == actionState.field_0x3A) {
+        if (actionState.stateFrameCounter == actionState.throwFrame) {
             actionState.triggerThrow = true;
             isHoldingBall = false;
         }
@@ -222,39 +255,41 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
 
     case NPC_STATE_WALK_TO_BALL_RETURN: {
         if (actionState.stateFrameCounter == 0) {
-            StartAnm(4, 30.0f);
-            movementState->setNpcReturnStartPos(pos_0x10);
+            StartAnm(NPC_ANM_TURN, 30.0f);
+            pMove->setNpcReturnStartPos(pos);
         }
-        if (actionState.stateFrameCounter == 55) {
-            StartAnm(5, 10.0f);
+        if (actionState.stateFrameCounter == NPC_TURN_END_FRAME) {
+            StartAnm(NPC_ANM_RETURN, 10.0f);
         }
 
-        if (actionState.stateFrameCounter >= 65) {
-            if (actionState.stateFrameCounter == 65) {
+        if (actionState.stateFrameCounter >= NPC_TURN_WALK_FRAME) {
+            // Go on with the normal walk at the same frame. The turn was in the
+            // animation until now, so turn the model instead.
+            if (actionState.stateFrameCounter == NPC_TURN_WALK_FRAME) {
                 for (int i = 0; i < 2; i++) {
                     f32 frame =
                         mpKokeshi[i]->GetBodyModel()->GetModelAnm()->GetFrame(
-                            RPGrpModelAnm::Anm_Chr, 5);
+                            RPGrpModelAnm::Anm_Chr, NPC_ANM_RETURN);
                     mpKokeshi[i]->GetBodyModel()->GetModelAnm()->Start(
-                        RPGrpModelAnm::Anm_Chr, 7, frame);
+                        RPGrpModelAnm::Anm_Chr, NPC_ANM_WALK_NO_BALL, frame);
                 }
-                rot_0x1C.y += 180.0f;
+                rot.y += 180.0f;
             }
 
-            pos_0x10 = movementState->CalcWalkPos(
-                actionState.stateFrameCounter - 65, actionState.targetZPos,
-                &isHoldingBall);
-            if (movementState->isMovementComplete) {
+            pos = pMove->CalcWalkPos(
+                actionState.stateFrameCounter - NPC_TURN_WALK_FRAME,
+                actionState.targetZPos, &isHoldingBall);
+            if (pMove->isMovementComplete) {
                 actionState.triggerTransition = true;
-                StartAnm(1, 30.0f);
+                StartAnm(NPC_ANM_WAIT, 30.0f);
             } else if (actionState.stateFrameCounter > 185) {
-                StartAnm(0, 30.0f);
+                StartAnm(NPC_ANM_WALK, 30.0f);
             }
 
             if (actionState.triggerTransition) {
                 target = 180.0f;
             } else {
-                nw4r::math::VEC3 move = pos_0x10 - oldPos;
+                nw4r::math::VEC3 move = pos - oldPos;
                 if ((f32)std::fabs(move.x) > 0.0f ||
                     (f32)std::fabs(move.z) > 0.0f) {
                     target = 180.0f * std::atan2f(move.x, move.z) / 3.14159f;
@@ -268,23 +303,24 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
     }
 
     case NPC_STATE_WALK_BACK_TO_SEAT: {
-        int walkFrame = 65;
-        if (flag_A5) {
-            walkFrame = 131;
+        // A happy NPC celebrates between the turn and the walk
+        int walkFrame = NPC_TURN_WALK_FRAME;
+        if (isHappy) {
+            walkFrame = NPC_HAPPY_WALK_FRAME;
         }
 
         if (actionState.stateFrameCounter == 0) {
-            StartAnm(4, 30.0f);
-            movementState->setNpcReturnStartPos(pos_0x10);
+            StartAnm(NPC_ANM_TURN, 30.0f);
+            pMove->setNpcReturnStartPos(pos);
         }
-        if (actionState.stateFrameCounter == 55 && flag_A5) {
-            StartAnm(8, 30.0f);
+        if (actionState.stateFrameCounter == NPC_TURN_END_FRAME && isHappy) {
+            StartAnm(NPC_ANM_HAPPY, 30.0f);
         }
-        if (flag_A5 && actionState.stateFrameCounter > 55) {
-            isHappy = 1;
+        if (isHappy && actionState.stateFrameCounter > NPC_TURN_END_FRAME) {
+            isSmiling = 1;
         }
         if (actionState.stateFrameCounter == walkFrame - 10) {
-            StartAnm(5, 10.0f);
+            StartAnm(NPC_ANM_RETURN, 10.0f);
         }
 
         if (actionState.stateFrameCounter >= walkFrame) {
@@ -292,21 +328,21 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
                 for (int i = 0; i < 2; i++) {
                     f32 frame =
                         mpKokeshi[i]->GetBodyModel()->GetModelAnm()->GetFrame(
-                            RPGrpModelAnm::Anm_Chr, 5);
+                            RPGrpModelAnm::Anm_Chr, NPC_ANM_RETURN);
                     mpKokeshi[i]->GetBodyModel()->GetModelAnm()->Start(
-                        RPGrpModelAnm::Anm_Chr, 7, frame);
+                        RPGrpModelAnm::Anm_Chr, NPC_ANM_WALK_NO_BALL, frame);
                 }
-                rot_0x1C.y -= 180.0f;
+                rot.y -= 180.0f;
             }
 
-            pos_0x10 = movementState->CalcReturnPos(
-                actionState.stateFrameCounter - walkFrame);
-            if (movementState->isMovementComplete) {
+            pos = pMove->CalcReturnPos(actionState.stateFrameCounter -
+                                       walkFrame);
+            if (pMove->isMovementComplete) {
                 actionState.triggerTransition = true;
                 actionState.npcState = NPC_STATE_IDLE;
                 actionState.stateFrameCounter = -1;
             }
-            nw4r::math::VEC3 move = pos_0x10 - oldPos;
+            nw4r::math::VEC3 move = pos - oldPos;
             if ((f32)std::fabs(move.x) > 0.0f ||
                 (f32)std::fabs(move.z) > 0.0f) {
                 target = 180.0f * std::atan2f(move.x, move.z) / 3.14159f;
@@ -321,23 +357,24 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
 
     actionState.stateFrameCounter++;
 
-    if ((f32)std::fabs(target - rot_0x1C.y) >
-        (f32)std::fabs(360.0f + target - rot_0x1C.y)) {
+    // Turn the short way to the new heading
+    if ((f32)std::fabs(target - rot.y) >
+        (f32)std::fabs(360.0f + target - rot.y)) {
         target += 360.0f;
     }
-    if ((f32)std::fabs(target - rot_0x1C.y) >
-        (f32)std::fabs(target - 360.0f - rot_0x1C.y)) {
+    if ((f32)std::fabs(target - rot.y) >
+        (f32)std::fabs(target - 360.0f - rot.y)) {
         target -= 360.0f;
     }
-    rot_0x1C.y = speed * (target - rot_0x1C.y) + rot_0x1C.y;
+    rot.y = speed * (target - rot.y) + rot.y;
 
+    // Pose of the body, and the same upside down for the reflection
     nw4r::math::MTX34 mtx;
     nw4r::math::MTX34Identity(&mtx);
-    nw4r::math::MTX34Trans(&mtx, &pos_0x10, &mtx);
+    nw4r::math::MTX34Trans(&mtx, &pos, &mtx);
 
     nw4r::math::MTX34 rotMtx;
-    nw4r::math::MTX34RotXYZDeg(&rotMtx, rot_0x1C.x, rot_0x1C.y + sway,
-                               rot_0x1C.z);
+    nw4r::math::MTX34RotXYZDeg(&rotMtx, rot.x, rot.y + extraTurn, rot.z);
     nw4r::math::MTX34Mult(&mtx, &mtx, &rotMtx);
 
     nw4r::math::VEC3 scale(0.7f, 0.7f, 0.7f);
@@ -349,7 +386,7 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
 
     RPSysKokeshiManager::ChangeExpression(
         mpKokeshi[0]->GetHeadModel(),
-        static_cast<RFLExpression>(isHappy ? 1 : 0));
+        static_cast<RFLExpression>(isSmiling ? RFLExp_Smile : RFLExp_Normal));
 
     for (int i = 0; i < 2; i++) {
         nw4r::math::MTX34 leftHandMtx;
@@ -363,7 +400,7 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
         mpKokeshi[i]->GetBodyModel()->SetBaseScale(scale);
         mpKokeshi[i]->GetBodyModel()->UpdateFrame();
 
-        if (actionState.npcState == NPC_STATE_IDLE && !lbl_804BF9D8) {
+        if (actionState.npcState == NPC_STATE_IDLE && !gBowNpcIdleVisible) {
             continue;
         }
 
@@ -376,7 +413,9 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
         mpKokeshi[i]->GetRightHandJointMtx(
             reinterpret_cast<EGG::Matrix34f*>(&rightHandMtx));
 
-        if (i == 0 && pos_0x10.z < 47.0f) {
+        // The shadow lies between the head and the hands, and fades out toward
+        // the seats
+        if (i == 0 && pos.z < 47.0f) {
             nw4r::math::MTX34 shadowMtx = mtx;
             shadowMtx._03 = 0.5f * headMtx._03 + 0.25f * leftHandMtx._03 +
                             0.25f * rightHandMtx._03;
@@ -395,7 +434,7 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
 
             GXColor color;
             color.r = color.g = color.b = 0;
-            f32 fade = 0.6667f * (pos_0x10.z - 45.5f);
+            f32 fade = 0.6667f * (pos.z - 45.5f);
             if (fade > 1.0f) {
                 fade = 1.0f;
             }
@@ -408,6 +447,7 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
             fn_801C37EC(mpShadowModel, 0, 0, &modelColor);
         }
 
+        // The body of a left-handed Mii is mirrored, so mirror its other parts
         if (!isRightHanded) {
             nw4r::math::MTX34 flipMtx(1.0f, 0.0f, 0.0f, 0.0f,
                                       0.0f, 1.0f, 0.0f, 0.0f,
@@ -417,6 +457,7 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
             nw4r::math::MTX34Mult(&rightHandMtx, &rightHandMtx, &flipMtx);
         }
 
+        // Mirror the head of the reflection
         if (i != 0) {
             nw4r::math::MTX34 flipMtx(-1.0f, 0.0f, 0.0f, 0.0f,
                                       0.0f, 1.0f, 0.0f, 0.0f,
@@ -448,7 +489,8 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
         mpKokeshi[i]->GetRightHandModel()->UpdateFrame();
         mpKokeshi[i]->GetRightHandModel()->Calc();
 
-        if (i == 1 && !lbl_804BF9D9 && pos_0x10.z > 55.0f) {
+        // Draw the parts that are in view
+        if (i == 1 && !gBowNpcBackReflection && pos.z > 55.0f) {
             continue;
         }
 
@@ -470,7 +512,7 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
                 pModel->GetBoundingInfo()->getShapeSphere();
             // The throw moves the body far out of its sphere
             bool isThrowing = false;
-            if (field_0x4C == 2 && j == 0) {
+            if (currentAnm == NPC_ANM_THROW && j == 0) {
                 isThrowing = true;
             }
             if (fn_801C3490(pViewMtx, &rSphere.center,
@@ -482,7 +524,7 @@ void RPBowNPCPlayer::Draw(nw4r::math::MTX34* pViewMtx) {
 }
 
 /**
- * @brief Shows or hides the NPC's models
+ * @brief Shows or hides the Mii, but not its reflection
  */
 void RPBowNPCPlayer::SetVisible(bool visible) {
     mpKokeshi[0]->GetBodyModel()->SetVisible(visible);
@@ -492,7 +534,7 @@ void RPBowNPCPlayer::SetVisible(bool visible) {
 }
 
 /**
- * @brief Sets the draw group of the NPC's models
+ * @brief Sets the draw group of the Mii, but not of its reflection
  */
 void RPBowNPCPlayer::SetDrawGroup(u8 group) {
     mpKokeshi[0]->GetBodyModel()->SetDrawGroup(group);
@@ -502,5 +544,5 @@ void RPBowNPCPlayer::SetDrawGroup(u8 group) {
 }
 
 void RPBowNPCPlayer::Update() {
-    movementState->fn_80346568();
+    pMove->fn_80346568();
 }

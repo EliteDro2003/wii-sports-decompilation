@@ -353,7 +353,7 @@ struct RPBowResultSceneC {
 };
 
 extern bool lbl_804BF9E0;
-extern u8 lbl_804BF9D9;
+extern u8 gBowNpcBackReflection;
 extern u8 gBowAudienceAtResult;
 
 // The input flags the roll step sets
@@ -585,7 +585,7 @@ extern "C" void RPBowCameraUpdate(RPBowCamera* pCam);
 struct RPBowAimCircle;
 extern "C" nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle);
 
-extern u8 lbl_804BF9D8;
+extern u8 gBowNpcIdleVisible;
 
 extern "C" void fn_80320EF8(void* pLaneData);
 extern "C" void RPBowDirectorDrawDebug(void* pGameMode);
@@ -708,7 +708,7 @@ BOOL RPBowSequenceStandard::Update() {
     pScene->pFlags->field_0x7C = RPBowRemoteGetChannelFlag(pScene->pController);
     BOOL active = FALSE;
     lbl_804BF9E0 = true;
-    lbl_804BF9D9 = 1;
+    gBowNpcBackReflection = 1;
     gBowAudienceAtResult = 0;
 
     if (IsSceneEnd__18RPSportsWipeText3DFv(((void**)pScene->pSkill)[0x6C / 4]) ||
@@ -775,7 +775,7 @@ BOOL RPBowSequenceStandard::Update() {
             }
 
             lbl_804BF9E0 = false;
-            lbl_804BF9D9 = 0;
+            gBowNpcBackReflection = 0;
             gBowAudienceAtResult = 1;
             break;
         case 9:
@@ -1716,7 +1716,7 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
     }
 
     lbl_804BF9E0 = false;
-    lbl_804BF9D9 = 0;
+    gBowNpcBackReflection = 0;
     gBowAudienceAtResult = 1;
 }
 
@@ -1725,7 +1725,7 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
  */
 void fn_8032B558(RPBowGameManagerC* pMgr, bool hide) {
     if (hide) {
-        lbl_804BF9D8 = 0;
+        gBowNpcIdleVisible = 0;
         pMgr->pObjMgr->entities.playerLaneNpcs[0]->isVisible = 0;
         pMgr->pObjMgr->entities.playerLaneNpcs[1]->isVisible = 0;
         pMgr->pObjMgr->entities.playerLaneNpcs[2]->isVisible = 0;
@@ -1737,7 +1737,7 @@ void fn_8032B558(RPBowGameManagerC* pMgr, bool hide) {
         pMgr->pObjMgr->bDrawGroupC = 1;
         pMgr->pObjMgr->entities.alleyModels->mSceneFlags = 5;
     } else {
-        lbl_804BF9D8 = 1;
+        gBowNpcIdleVisible = 1;
         for (int i = 0; i < 4; i++) {
             RPBowWaitPlayer* pNpc = pMgr->pObjMgr->entities.playerLaneNpcs[i];
             if (i != pMgr->pTurn->GetPlayer()) {
