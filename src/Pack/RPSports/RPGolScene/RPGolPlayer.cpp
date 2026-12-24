@@ -390,7 +390,8 @@ void RPGolPlayer::StartLowSe() {
  */
 inline BOOL RPGolPlayer::FindFoot(const RPGolVec3& rBallPos, RPGolVec3* pFoot,
                                   RPGolVec3* pNormal, f32* pAngle) const {
-    f32 length = RPGolClubManager::GetInstance()->GetClub()->VF_0x30();
+    f32 length =
+        RPGolClubManager::GetInstance()->GetClub()->GetStanceDistance();
     // Direction from the ball to the player
     RPGolVec2 dir = unk80 ? mSideDir : -mSideDir;
 
@@ -444,8 +445,8 @@ void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
 
 void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
     RPGolClub* pClub = RPGolClubManager::GetInstance()->GetClub();
-    f32 length = pClub->VF_0x30();
-    f32 lean = DegToRad(pClub->VF_0x34());
+    f32 length = pClub->GetStanceDistance();
+    f32 lean = DegToRad(pClub->GetPostureAngle());
 
     RPGolDir body;
     RPGolDir foot;
@@ -782,10 +783,10 @@ void RPGolPlayer::HoldAmbientSe() {
         break;
     }
 
-    if (RPGolConfig::IsFieldType1()) {
+    if (RPGolConfig::IsRiverField()) {
         mpSound->holdSound(static_cast<u32>(0x65));
     }
-    if (RPGolConfig::IsFieldType2()) {
+    if (RPGolConfig::IsSeaField()) {
         mpSound->holdSound(static_cast<u32>(0x66));
     }
 }

@@ -86,8 +86,8 @@ void RPBsbSequenceHomerun::Configure(RPBsbConfig* pConfig) {
         pBatter->SetCtrl(mpCtrls[0]);
         pBatter->mHomePlatePos = homePos;
         pBatter->mIsLeftHanded = pPlayerMgr->GetPlayer(i)->GetHandSecondary();
-        pBatter->unk286 = true;
-        pBatter->unk284 = false;
+        pBatter->mIsBuntHitEnabled = true;
+        pBatter->mIsBuntEnabled = false;
     }
 
     CreatePitcher();
@@ -212,7 +212,7 @@ void RPBsbSequenceHomerun::CalcSetup() {
 
     SetPitcherPos(mpPitcher);
     SetBatterPos(mpBatter);
-    mpBatter->mpBat->SetVisible(true);
+    mpBatter->mpBat->SetTrail(true);
 
     RPBsbField* pField = mpConfig->mpField;
     pField->SetBatterShadow(mpBatter);
@@ -238,7 +238,7 @@ void RPBsbSequenceHomerun::EnterMain() {
     mTotalFeet = 0;
 
     mpHomerun2D->Show(GetBallsLeft());
-    mpBatter->unk282 = true;
+    mpBatter->mIsWatchEnabled = true;
     mpBall->Reset();
 }
 
@@ -377,7 +377,7 @@ void RPBsbSequenceHomerun::EnterJudge() {
         }
 
         pField->unk58 = 1.0f;
-        mpCameras[0]->unk20D = true;
+        mpCameras[0]->mIsBallOutside = true;
         mHomerunCount++;
         AddDistance(mpJudge->GetLandingPos(), TRUE);
         mTimer = 80.0f;

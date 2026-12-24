@@ -1656,7 +1656,7 @@ void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) const {
     if (kind == 1 && pBoxer->mView3D != -1) {
         nw4r::math::VEC3 pos;
         RPBoxScene::GetInstance()->GetView(static_cast<u8>(pBoxer->mView3D))->GetWorldToScreen(
-            &pos, pBoxer->unkE0->unk140->mPos);
+            &pos, pBoxer->mpHead->mpRigidBody->mPos);
         nw4r::math::VEC2 pos2D;
         pos2D.x = pos.x;
         pos2D.y = pos.y;

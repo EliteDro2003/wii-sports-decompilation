@@ -11,7 +11,7 @@
 // guesses.
 
 /**
- * @brief Camera for the results, which jumps between fixed views
+ * @brief Camera for the results of a match, which jumps between fixed views
  */
 class RPTnsCameraResult : public RPTnsCameraBase {
 public:
@@ -33,7 +33,7 @@ private:
 
 private:
     int mTimer;                         // at 0x60, frames left for this view
-    int mView;                          // at 0x64
+    int mView;                          // at 0x64, 0 to cViewNum - 1
     const nw4r::math::VEC3* mpPositions; // at 0x68, by view
     const RPUtlDir* mpDirs;             // at 0x6C, by view
 };

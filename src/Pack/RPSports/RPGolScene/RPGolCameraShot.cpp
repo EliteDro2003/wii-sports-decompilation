@@ -10,6 +10,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolUtlInline.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlMtx.h>
 
+//! Angle of the low and the high view (degrees)
 static f32 sLowFovy = RPGolCameraBase::DEFAULT_FOVY;
 static f32 sHighFovy = RPGolCameraBase::DEFAULT_FOVY;
 
@@ -38,7 +39,7 @@ static inline f32 Lerp(f32 from, f32 to, f32 t) {
 }
 
 /**
- * @brief Changes the side of an angle for the other hand of the player
+ * @brief Changes the side of an angle for a left-handed player
  */
 static inline f32 MirrorAngle(f32 rad) {
     if (RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->unk80) {
@@ -75,7 +76,13 @@ static inline void MoveXZ(RPGolVec2* pOut, const RPGolVec2& rPos,
 }
 
 /**
- * @brief Turns to the pin, as long as the shot stays on the screen
+ * @brief Turns to the pin, but at most 10 degrees away from the shot
+ * @details When the shot and the pin are further apart, the camera turns back
+ * to the shot: the more, the further they are apart.
+ *
+ * @param[out] pOut Direction of the camera on the ground
+ * @param pPlayer Player that takes the shot
+ * @param rShotDir Direction of the shot on the ground
  */
 static inline void LookAtPin(RPGolVec2* pOut, const RPGolPlayer* pPlayer,
                              const RPGolVec2& rShotDir) {
@@ -99,13 +106,19 @@ RPGolCameraShot::RPGolCameraShot() {
     mType = EType_Shot;
 }
 
+/**
+ * @brief Starts with the high view
+ * @details Update sets the direction again, so the one from here has no effect.
+ */
 void RPGolCameraShot::Start() {
     mIsLow = false;
     mHighRate = 1.0f;
     mIsPlayerView = false;
 
     if (RPGolConfig::GetInstance()->IsOnepat()) {
-        GetPinDir(&mDir, RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->GetBallPos());
+        GetPinDir(&mDir, RPGolPlayerManager::GetInstance()
+                             ->GetCurrentPlayer()
+                             ->GetBallPos());
     } else {
         mDir = RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mShotDir;
     }
@@ -125,6 +138,11 @@ void RPGolCameraShot::Calc() {
     Update(FALSE);
 }
 
+/**
+ * @brief Makes the view
+ *
+ * @param start Whether to keep the camera angle
+ */
 void RPGolCameraShot::Update(BOOL start) {
     const RPGolPlayer* pPlayer =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
@@ -149,6 +167,7 @@ void RPGolCameraShot::Update(BOOL start) {
         mDir = pPlayer->mShotDir;
     }
 
+    // From the ball back to the camera
     RPGolVec2 dir;
     dir.x = mDir.x;
     dir.y = mDir.y;
@@ -169,17 +188,27 @@ void RPGolCameraShot::Update(BOOL start) {
     }
 }
 
-// NOTE: The original shows these two only through the registers of mpDir and
-// mpPos. The direction has to be the first of the two parameters.
+// MATCH: The direction has to be the first parameter of these two. Otherwise
+// the registers of mpDir and mpPos change.
+/**
+ * @brief Moves the X of a point along the X and Z axes of an orientation
+ */
 static inline void MoveX(const RPGolDir* pDir, RPGolVec3* pPos, f32 side,
                          f32 back) {
     pPos->x = pDir->x.x * side + pDir->z.x * back + pPos->x;
 }
+/**
+ * @brief Moves the Z of a point along the X and Z axes of an orientation
+ */
 static inline void MoveZ(const RPGolDir* pDir, RPGolVec3* pPos, f32 side,
                          f32 back) {
     pPos->z = pDir->x.z * side + pDir->z.z * back + pPos->z;
 }
 
+/**
+ * @brief Makes the view of the player from the front
+ * @details The camera stands in the direction of the shot and looks back.
+ */
 void RPGolCameraShot::UpdatePlayerView() {
     const RPGolPlayer* pPlayer =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
@@ -191,6 +220,7 @@ void RPGolCameraShot::UpdatePlayerView() {
     dir.x = -dir.x;
     dir.y = -dir.y;
 
+    // Angles in degrees, and the place of the camera relative to the ball
     f32 pitch, yaw, side, height, back;
     if (RPGolConfig::IsTraining()) {
         pitch = 0.5f;
@@ -226,7 +256,7 @@ void RPGolCameraShot::UpdatePlayerView() {
     mpPos->y += height;
     MoveZ(mpDir, mpPos, side, back);
 
-    // Keep the camera above the ground
+    // Keep the camera above the ground, up to 10 units to both sides
     RPGolVec2 dirXZ;
     RPGolVec2 posXZ;
     RPGolMath::GetXZ(&dirXZ, mpDir->x);
@@ -255,6 +285,9 @@ void RPGolCameraShot::UpdatePlayerView() {
     }
 }
 
+/**
+ * @brief Changes between the high and the low view, with a sound
+ */
 void RPGolCameraShot::ToggleView() {
     if (mIsLow) {
         PlaySound(0x1F);

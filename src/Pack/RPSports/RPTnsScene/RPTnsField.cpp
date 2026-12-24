@@ -124,7 +124,7 @@ void RPTnsField::LoadResource() {
                              RPUtlGameResourceMgr::EArchive_GameStage));
 
     mpModel->Construct(handle, pModelName, 2, -1, 0, 0);
-    mpModel->GetModel()->SetUnk4(7);
+    mpModel->GetModel()->SetPriorityXlu(7);
 
     RPGrpModelAnm* pAnm = mpModel->GetModel()->GetModelAnm();
     pAnm->CreateBuffer(RPGrpModelAnm::Anm_TexSrt, 2);
@@ -149,7 +149,7 @@ void RPTnsField::CalcModel() {
 }
 
 void RPTnsField::CollideBall(RPTnsBall* pBall, int isReal) {
-    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mRadius;
+    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mSize.radius;
     const nw4r::math::VEC3& rBallPos = pBall->GetPos();
 
     if (!mpCollision->SetSphere(&rBallPos, radius)) {
@@ -195,10 +195,10 @@ void RPTnsField::CollideBall(RPTnsBall* pBall, int isReal) {
 
     switch (hit.attribute) {
     case ESurface_Court:
-        pBall->AddHit(RPTnsBall::EHit_Ground0);
+        pBall->AddHit(RPTnsBall::EHit_Court);
         break;
     case ESurface_Ground:
-        pBall->AddHit(RPTnsBall::EHit_Ground1);
+        pBall->AddHit(RPTnsBall::EHit_OtherGround);
         break;
     case ESurface_Wall:
         pBall->AddHit(RPTnsBall::EHit_Other);

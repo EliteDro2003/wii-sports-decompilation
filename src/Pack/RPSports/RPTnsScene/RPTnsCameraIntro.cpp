@@ -4,6 +4,9 @@
 
 RPTnsCameraIntro::RPTnsCameraIntro() {}
 
+/**
+ * @brief Sets the angle and the start of the zoom, without a player
+ */
 void RPTnsCameraIntro::OnReset() {
     mDistance = 40.7f;
     mPitch = 0.0f;
@@ -14,7 +17,11 @@ void RPTnsCameraIntro::OnReset() {
 
 void RPTnsCameraIntro::OnEnter() {}
 
+/**
+ * @brief Points the camera at the player and zooms in
+ */
 void RPTnsCameraIntro::OnCalcView() {
+    // Look at the body, not at the feet
     nw4r::math::VEC3 target = mpPlayer->mPos;
     target.y += 5.3f;
 
@@ -35,21 +42,23 @@ void RPTnsCameraIntro::OnCalcView() {
     nw4r::math::VEC3Scale(&mPos, &dir, mDistance);
     nw4r::math::VEC3Add(&mPos, &mPos, &target);
 
-    // The zoom slows down as the field of view gets close to 30 degrees
+    // The zoom slows down as the field of view gets close to 30 degrees. It
+    // starts at 40, so the first case never runs.
     if (mFovy > 40.0f) {
         mFovy += -0.03f;
     } else {
         mFovy += -0.03f * (mFovy - 30.0f) / 10.0f;
     }
 
+    // Distance to the player along the line of sight
     dir.x = mPos.x - target.x;
     dir.y = mPos.y - target.y;
     dir.z = mPos.z - target.z;
     f32 dist = dir.x * mDir.z.x + dir.y * mDir.z.y + dir.z * mDir.z.z;
 
-    unk50.x = mPos.x - mDir.z.x * dist;
-    unk50.y = mPos.y - mDir.z.y * dist;
-    unk50.z = mPos.z - mDir.z.z * dist;
+    mLookPos.x = mPos.x - mDir.z.x * dist;
+    mLookPos.y = mPos.y - mDir.z.y * dist;
+    mLookPos.z = mPos.z - mDir.z.z * dist;
 
     RPGrpDrawPathDOF* pDOF = RPGrpModelManager::GetCurrent()
                                  ->GetDrawPathManager(0)

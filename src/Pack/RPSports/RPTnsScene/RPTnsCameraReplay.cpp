@@ -8,6 +8,7 @@
 
 #include <cmath>
 
+// Beside the net, at two corners of the court and behind its two ends
 static const nw4r::math::VEC3 sPositions[RPTnsCameraReplay::cPlaceNum] = {
     nw4r::math::VEC3(100.0f, 40.0f, 0.0f),
     nw4r::math::VEC3(100.0f, 20.0f, 180.0f),
@@ -15,6 +16,9 @@ static const nw4r::math::VEC3 sPositions[RPTnsCameraReplay::cPlaceNum] = {
     nw4r::math::VEC3(0.0f, 15.0f, 180.0f),
     nw4r::math::VEC3(0.0f, 15.0f, -180.0f)};
 
+/**
+ * @brief Brings an angle back into the range from -180 to 180 degrees
+ */
 static inline void ClampAngle(f32& rAngle) {
     if (rAngle > 180.0f) {
         rAngle -= 360.0f;
@@ -25,6 +29,9 @@ static inline void ClampAngle(f32& rAngle) {
 
 RPTnsCameraReplay::RPTnsCameraReplay() {}
 
+/**
+ * @brief Goes back to the start settings and forgets the ball
+ */
 void RPTnsCameraReplay::OnReset() {
     mPos = RPUtlDirMath::VEC3_ZERO;
     mBaseDir = mDir = RPUtlDirMath::DIR_IDENTITY;
@@ -37,6 +44,9 @@ void RPTnsCameraReplay::OnReset() {
     mIsPlaceChange = FALSE;
 }
 
+/**
+ * @brief Prepares the camera for a new replay. OnCalcView picks the place
+ */
 void RPTnsCameraReplay::OnEnter() {
     mFovy = 30.0f;
     mAngleSpeed = RPUtlDirMath::VEC2_ZERO;
@@ -47,11 +57,15 @@ void RPTnsCameraReplay::OnEnter() {
     mIsPlaceChange = TRUE;
 }
 
+/**
+ * @brief Picks a random place and looks at the ball
+ */
 void RPTnsCameraReplay::SetPlace() {
     int place = RPUtlRand::Next() % cPlaceNum;
     mPos = sPositions[place];
 
-    // Stay on the side of the court where the point ended
+    // When the point ended in the other half, a place at a corner goes up and a
+    // place behind the court changes to the other end
     const RPTnsRuleMatch* pRule =
         RPTnsMain::GetInstance()->GetSequenceManager()->mpRuleMatch;
     if (mPos.z * pRule->mBallPos.z < 0.0f) {
@@ -75,6 +89,7 @@ void RPTnsCameraReplay::SetPlace() {
     }
     nw4r::math::VEC3Cross(&mDir.y, &mDir.z, &mDir.x);
 
+    // The same direction without the pitch
     mBaseDir.y = RPUtlDirMath::VEC3_Y;
     nw4r::math::VEC3Cross(&mBaseDir.x, &mBaseDir.y, &mDir.z);
     if (!RPUtlDirMath::Normalize(&mBaseDir.x, mBaseDir.x)) {
@@ -89,6 +104,9 @@ void RPTnsCameraReplay::OnLeave() {
     mpBall = NULL;
 }
 
+/**
+ * @brief Turns to the ball, zooms, shakes and sets the focus on the ball
+ */
 void RPTnsCameraReplay::OnCalcView() {
     if (mIsPlaceChange) {
         SetPlace();
@@ -112,7 +130,7 @@ void RPTnsCameraReplay::OnCalcView() {
         dir.z = diff.z * inv;
     }
 
-    // Zoom in on a ball that is far away
+    // Zoom in on a ball that is more than 150 units away
     if (0.0f == dist) {
         mFovy = 30.0f;
     } else {
@@ -129,6 +147,7 @@ void RPTnsCameraReplay::OnCalcView() {
     f32 ballYaw;
     CalcAngles(dir, mBaseDir, &ballPitch, &ballYaw);
 
+    // Take the short way around
     f32 dPitch = ballPitch - mPitch;
     f32 dYaw = ballYaw - mYaw;
     ClampAngle(dPitch);
@@ -136,7 +155,7 @@ void RPTnsCameraReplay::OnCalcView() {
     ballPitch = mPitch + dPitch;
     ballYaw = mYaw + dYaw;
 
-    // Keep the ball close to the center
+    // Keep the ball close to the center, closer with more zoom
     f32 pitch = mPitch;
     f32 yaw = mYaw;
     f32 range = 3.0f * mFovy / 30.0f;
@@ -167,7 +186,9 @@ void RPTnsCameraReplay::OnCalcView() {
     nw4r::math::MTX34RotXYZDeg(&mtx, mPitch, mYaw, 0.0f);
     RPUtlDirMath::MultLocal(&mDir, mBaseDir, mtx);
 
-    // Shake like a camera held by hand
+    // Shake like a camera held by hand: a random push every few frames, and a
+    // spring that pulls back. The push is stronger with more zoom and when the
+    // camera starts or stops turning
     mShakeTimer -= 1.0f;
     if (mShakeTimer <= 0.0f) {
         mShakeTimer = 10.0f * RPUtlRand::RandF();

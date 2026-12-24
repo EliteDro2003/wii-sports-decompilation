@@ -30,7 +30,7 @@ public:
     // from the units that use each value.
 
     /**
-     * @name Values of RPGrpModel::SetUnk3
+     * @name Values of RPGrpModel::SetPriorityOpa
      */
     /**@{*/
     static const u8 UNK3_FIELD;
@@ -40,7 +40,7 @@ public:
     /**@}*/
 
     /**
-     * @name Values of RPGrpModel::SetUnk4
+     * @name Values of RPGrpModel::SetPriorityXlu
      */
     /**@{*/
     static const u8 UNK4_TARGET0;

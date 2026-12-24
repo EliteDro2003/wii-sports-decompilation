@@ -14,7 +14,10 @@ class RPTnsPlayer;
 // guesses.
 
 /**
- * @brief Camera that shows a player before the match
+ * @brief Camera that shows the player before a training game
+ *
+ * @details RPTnsSequenceSelect::Intro sets mpPlayer. The camera stays at a
+ * fixed distance and angle, and zooms in slowly. The player is in focus.
  */
 class RPTnsCameraIntro : public RPTnsCameraBase {
 public:
