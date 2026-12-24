@@ -116,7 +116,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         return;
     }
 
-    if (pBall->mState == RPTnsBall::EState_Practice) {
+    if (pBall->mState == RPTnsBall::EState_Dead) {
         return;
     }
 
@@ -142,7 +142,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_Target: {
-        pBall->mState = RPTnsBall::EState_Practice;
+        pBall->mState = RPTnsBall::EState_Dead;
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startSystemSe("SE_TR_Common_Sports_Training_GoodLong");
 
@@ -156,7 +156,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
             mHitNum = 999;
         }
 
-        if (RPTnsConfig::GetInstance()->unk1C != 0) {
+        if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             if (pBall->mHitHistory & (1 << 5)) {
                 mScore += 0.8f / 30.0f;
             } else {
@@ -174,7 +174,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
         RPTnsMain::GetInstance()->GetLayoutManager()->mpMiss->Show(
             &pBall->GetPos(), 1, 160);
 
-        if (RPTnsConfig::GetInstance()->unk1C != 0) {
+        if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             if (mState == EState_End) {
                 break;
             }
@@ -193,10 +193,10 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_End: {
-        pBall->mState = RPTnsBall::EState_Practice;
+        pBall->mState = RPTnsBall::EState_Dead;
         RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x3E);
 
-        if (RPTnsConfig::GetInstance()->unk1C != 0) {
+        if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             mMissNum++;
 
             if (mState != EState_End && IsLastBall()) {
@@ -213,7 +213,7 @@ void RPTnsRuleNeraiuchi::OnBallEvent(RPTnsBall* pBall, int event) {
     }
 
     case EEvent_Serve: {
-        if (RPTnsConfig::GetInstance()->unk1C != 0) {
+        if (RPTnsConfig::GetInstance()->mIsPhysical != 0) {
             mServeNum--;
 
             if (mServeNum <= 0) {

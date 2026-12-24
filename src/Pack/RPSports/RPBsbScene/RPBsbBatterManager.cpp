@@ -24,10 +24,18 @@ void RPBsbBatterManager::SetField(RPBsbField* pField) {
     mpField = pField;
 }
 
+/**
+ * @brief Sets a batter of the team at bat
+ *
+ * @param no Place in the batting order, from 0
+ */
 void RPBsbBatterManager::SetBatter(int, int no, RPBsbBatter* pBatter) {
     mpBatters[no] = pBatter;
 }
 
+/**
+ * @brief Starts the batting order of both teams again
+ */
 void RPBsbBatterManager::Reset() {
     unk4 = 0;
     mOrder[1] = -1;
@@ -38,6 +46,9 @@ void RPBsbBatterManager::Calc(f32 /* step */) {}
 
 void RPBsbBatterManager::CalcView() {}
 
+/**
+ * @brief Moves on to the next batter of the team at bat
+ */
 void RPBsbBatterManager::Next() {
     mOrder[mTeam]++;
 
@@ -54,6 +65,10 @@ RPBsbBatter* RPBsbBatterManager::GetFirst() const {
     return mpBatters[0];
 }
 
+/**
+ * @brief Puts all batters at the place where the team waits
+ * @details The sequence then moves the current batter to the home base.
+ */
 void RPBsbBatterManager::ResetPosition() {
     RPUtlVec3 pos = mpField->GetBatterPos(mTeam);
 

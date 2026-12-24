@@ -4,6 +4,9 @@
 #include <Pack/RPSystem.h>
 #include <Pack/RPUtility/RPUtlGameResourceMgr.h>
 
+/**
+ * @brief Shows the new balls. Each team has its own sound
+ */
 inline void RPTnsBallScore2DItem::UpdateCount() {
     while (mCount > mShownCount) {
         mpAnms[EAnm_BallIn + mCount - 1]->play();
@@ -57,6 +60,9 @@ void RPTnsBallScore2DItem::OnLoadResource() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Starts hiding the layout and removes the balls
+ */
 void RPTnsBallScore2DItem::OnReset() {
     mFlags = EFlag_Finished;
     mCount = 0;
@@ -65,7 +71,7 @@ void RPTnsBallScore2DItem::OnReset() {
 }
 
 /**
- * @brief Updates the in/out animation and the balls
+ * @brief Updates the in/out animation, the places and the balls
  */
 void RPTnsBallScore2DItem::OnUpdate() {
     if (mFlags & EFlag_Show) {
@@ -91,12 +97,14 @@ void RPTnsBallScore2DItem::OnUpdate() {
 
     mpLayout->unbindAllAnmObj();
 
+    // Window size and empty places
     int num = mpParent->GetBallNum();
     mpLayout->bindAnmObjToPane(*(mpAnms + EAnm_Window + num - 1),
                                mpPanes[EPane_Window]);
     mpPanes[EPane_BallOff + 2]->SetVisible(num >= 3);
     mpPanes[EPane_BallOff + 1]->SetVisible(num >= 2);
 
+    // Balls
     int i = BALL_MAX - 1;
     do {
         if (mShownCount > i) {
@@ -108,6 +116,8 @@ void RPTnsBallScore2DItem::OnUpdate() {
         }
     } while (--i >= 0);
 
+    // Without a game won this tests a window animation. That does no harm,
+    // because the flag is not set.
     if ((*(mpAnms + EAnm_BallIn + mCount - 1))->isFinished()) {
         mFlags &= ~EFlag_BallIn;
     }
@@ -126,6 +136,9 @@ RPTnsBallScore2D::RPTnsBallScore2D() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Loads the row of each team
+ */
 void RPTnsBallScore2D::OnLoadResource() {
     int i = SIDE_MAX - 1;
     do {
@@ -133,6 +146,9 @@ void RPTnsBallScore2D::OnLoadResource() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Resets the row of each team, with one place
+ */
 void RPTnsBallScore2D::OnReset() {
     mBallNum = 1;
 
@@ -142,6 +158,9 @@ void RPTnsBallScore2D::OnReset() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Updates the row of each team
+ */
 void RPTnsBallScore2D::OnUpdate() {
     int i = SIDE_MAX - 1;
     do {
@@ -149,6 +168,9 @@ void RPTnsBallScore2D::OnUpdate() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Draws the row of each team
+ */
 void RPTnsBallScore2D::OnDraw() {
     int i = SIDE_MAX - 1;
     do {
@@ -170,10 +192,17 @@ void RPTnsBallScore2D::Hide() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Sets the number of games that a team has won
+ * @details The new balls appear at the next UpdateCount.
+ */
 void RPTnsBallScore2D::SetCount(int side, int count) {
     mpItems[side]->SetCount(count);
 }
 
+/**
+ * @brief Shows the new balls of each team
+ */
 void RPTnsBallScore2D::UpdateCount() {
     int i = SIDE_MAX - 1;
     do {
@@ -181,6 +210,9 @@ void RPTnsBallScore2D::UpdateCount() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Tests whether every new ball has finished appearing
+ */
 BOOL RPTnsBallScore2D::IsFinished() {
     int i = SIDE_MAX - 1;
     do {

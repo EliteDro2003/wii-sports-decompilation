@@ -6,7 +6,7 @@ RPGolTee::RPGolTee() : mLevel(0) {}
 
 void RPGolTee::SetPlacement(Placement* pPlacement) {
     RPGolModel::SetPlacement(pPlacement);
-    mpPos->y += RPGolBall::fn_8029792C();
+    mpPos->y += RPGolBall::GetRadius();
 }
 
 void RPGolTee::Calc() {}

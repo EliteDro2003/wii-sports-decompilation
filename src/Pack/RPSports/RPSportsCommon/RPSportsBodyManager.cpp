@@ -7,7 +7,15 @@
 //! Clothes archive
 static const char* sClothesFileName = "G3D/clothes.brres";
 
-//! Clothes texture names, by clothes type and sex
+/**
+ * @brief Clothes texture names, by clothes type and sex
+ * @details 0 to 3: players 1 to 4. 4: clothes in the favorite color. 5: golf.
+ * 6 and 7: baseball teams. 8: boxers. 9: boxing trainer. No use of 10 and 11 is
+ * known. 12 and up: picked at random for friends.
+ *
+ * Female boxers use the body model of the trainer (bodyC1), and so they use the
+ * textures of type 9 too.
+ */
 static const char* sClothesNames[24][RFLSex_All][2] = {
     {{"body_tex00_a", "body_tex00_b"}, {"body_tex00_a", "body_tex00_b"}},
     {{"body_tex01_a", "body_tex01_b"}, {"body_tex01_a", "body_tex01_b"}},
@@ -35,7 +43,13 @@ static const char* sClothesNames[24][RFLSex_All][2] = {
     {{"body_tex61_a", "body_tex61_b"}, {"body_tex61_a", "body_tex61_b"}},
 };
 
-//! Body model archives, by body type and sex
+/**
+ * @brief Body model archives, by body type and sex
+ * @details 0: the default, also for audiences. 1: baseball fielders. 2: players
+ * in tennis, golf and bowling. 3: baseball batter and pitcher. 7: boxers.
+ * 8: boxing trainer. 9: heads of the player select screen. No use of 4 to 6 is
+ * known.
+ */
 static const char* sBodyFileNames[10][RFLSex_All] = {
     {"G3D/ava_bodyA0.brres", "G3D/ava_bodyB0.brres"},
     {"G3D/ava_bodyA0.brres", "G3D/ava_bodyA0.brres"},
@@ -48,8 +62,6 @@ static const char* sBodyFileNames[10][RFLSex_All] = {
     {"G3D/ava_bodyC1.brres", "G3D/ava_bodyC1.brres"},
     {"G3D/ava_bodyE0.brres", "G3D/ava_bodyE0.brres"},
 };
-
-
 
 const char* RPSportsBodyManager::GetClothesFileName() {
     return sClothesFileName;
@@ -77,6 +89,14 @@ const char* RPSportsBodyManager::GetBodyFileName(u16 bodyType, RFLSex sex) {
     return sBodyFileNames[bodyType][sex];
 }
 
+/**
+ * @brief Gets the names of the two textures of the clothes
+ *
+ * @param clothesType Clothes type
+ * @param sex Sex of the Mii
+ * @param[out] ppNameA First texture name
+ * @param[out] ppNameB Second texture name
+ */
 void RPSportsBodyManager::GetClothesName(u16 clothesType, RFLSex sex,
                                          const char** ppNameA,
                                          const char** ppNameB) {
@@ -84,6 +104,12 @@ void RPSportsBodyManager::GetClothesName(u16 clothesType, RFLSex sex,
     *ppNameB = sClothesNames[clothesType][sex][1];
 }
 
+/**
+ * @brief Gets the world matrix of the joint that holds the head
+ *
+ * @param pBodyModel Body model
+ * @param[out] pMtx World matrix, without the scale of the model
+ */
 void RPSportsBodyManager::GetHeadJointMtx(u16 /* bodyType */,
                                           RPGrpModel* pBodyModel,
                                           EGG::Matrix34f* pMtx) {
@@ -94,6 +120,14 @@ void RPSportsBodyManager::GetHeadJointMtx(u16 /* bodyType */,
     pManager->GetModelBaseScaleInvalidatedMtx(pMtx, pBodyModel, pMtx);
 }
 
+/**
+ * @brief Gets the world matrix of the joint that holds the left hand
+ * @details The joint has another name in the models of body types 0 and 1.
+ *
+ * @param bodyType Body type
+ * @param pBodyModel Body model
+ * @param[out] pMtx World matrix, without the scale of the model
+ */
 void RPSportsBodyManager::GetLeftHandJointMtx(u16 bodyType,
                                               RPGrpModel* pBodyModel,
                                               EGG::Matrix34f* pMtx) {
@@ -116,6 +150,14 @@ void RPSportsBodyManager::GetLeftHandJointMtx(u16 bodyType,
     pManager->GetModelBaseScaleInvalidatedMtx(pMtx, pBodyModel, pMtx);
 }
 
+/**
+ * @brief Gets the world matrix of the joint that holds the right hand
+ * @details The joint has another name in the models of body types 0 and 1.
+ *
+ * @param bodyType Body type
+ * @param pBodyModel Body model
+ * @param[out] pMtx World matrix, without the scale of the model
+ */
 void RPSportsBodyManager::GetRightHandJointMtx(u16 bodyType,
                                               RPGrpModel* pBodyModel,
                                               EGG::Matrix34f* pMtx) {

@@ -23,7 +23,8 @@
 extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
                             RPSysLytResAccessor* pAccessor);
 extern "C" f32 fn_801C32BC(int type, f32 t);
-extern "C" EGG::Vector2f fn_801D0D10(nw4r::lyt::Pane* pPane);
+extern "C" EGG::Vector2f
+RPSportsLytBackButtonGetPanePos(nw4r::lyt::Pane* pPane);
 
 static const char* sFramePaneNames[2] = {"N_frameUp_00", "N_frameDown_00"};
 //! Distance that the frame's bars move
@@ -456,7 +457,7 @@ void RPSportsLytMenuFrame::EnterBackFocus() {
     mIsBackFocus = true;
 
     if (mBackController >= 0 && mBackController < 4) {
-        EGG::Vector2f pos = fn_801D0D10(mpBackBounding[0]);
+        EGG::Vector2f pos = RPSportsLytBackButtonGetPanePos(mpBackBounding[0]);
         pos.x = pos.x / (u16)(EGG::Screen::GetSizeXMax() / 2);
         pos.y = pos.y / (u16)(EGG::Screen::GetSizeYMax() / 2);
         RP_GET_INSTANCE(RPSndAudioMgr)

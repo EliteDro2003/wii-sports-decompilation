@@ -20,7 +20,7 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
-extern "C" u32 fn_801D0120(s32 player);
+extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 player);
 
 namespace {
 
@@ -198,7 +198,7 @@ static inline void PlaySe(const char* pName, RPUtlLytButton* pButton) {
     RP_GET_INSTANCE(RPSndAudioMgr)
         ->startPointCursorSe(
             pName, pos, 0.5f,
-            fn_801D0120(
+            RPSportsLytAButtonGetSpeakerFlag(
                 RPSysCoreController::getActiveController()->getPlayerNo()));
 }
 
@@ -225,7 +225,7 @@ void RPSportsLytTrainingExplain::UpdateButton() {
                mpMenuFrame->IsBackWait()) {
         mButtonState = EButtonState_Back;
         mpMenuFrame->PushBack(
-            fn_801D0120(
+            RPSportsLytAButtonGetSpeakerFlag(
                 RPSysCoreController::getActiveController()->getPlayerNo()));
     } else if (mButtonState == EButtonState_Delay) {
         mButtonState = EButtonState_Ready;
@@ -237,7 +237,7 @@ void RPSportsLytTrainingExplain::UpdateButton() {
             mpMenuFrame->IsBackWait()) {
             mButtonState = EButtonState_Back;
             mpMenuFrame->PushBack(
-                fn_801D0120(
+                RPSportsLytAButtonGetSpeakerFlag(
                     RPSysCoreController::getActiveController()->getPlayerNo()));
         } else if (mCursorState == 2) {
             mCursorState = 0;
