@@ -402,7 +402,7 @@ void RPBoxPosture::CalcLean(const nw4r::math::VEC3* pLean) {
                           2.0f * (mLean.z * sLeanScale.z));
     PSMTXTrans(mLeanMtx, lean.x, lean.y, lean.z);
 
-    mTurn = RPBoxLerp(0.0f, mTurn, mpBoxer->mpWeave->unk8C);
+    mTurn = RPBoxLerp(0.0f, mTurn, mpBoxer->mpWeave->mOldTiltSide);
     nw4r::math::MTX34 rot;
     PSMTXRotRad(rot, 'y', NW4R_MATH_PI * mTurn);
     PSMTXConcat(mLeanMtx, rot, mLeanMtx);

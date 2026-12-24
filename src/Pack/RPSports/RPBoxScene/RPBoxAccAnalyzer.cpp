@@ -11,6 +11,22 @@ void fn_801C72A0(void* pTracker);
 void fn_801C72E8(void* pTracker, int arg);
 }
 
+//! Rise of the acceleration that counts as a movement or a straight, in g
+static const f32 STRAIGHT_ACC = 0.4f;
+//! Rise of the acceleration that counts as a hook or an uppercut, in g
+static const f32 SWING_ACC = 1.6f;
+//! Frames from one punch to the next search
+static const u16 PUNCH_WAIT = 20;
+
+/**
+ * @brief Values of RPBoxAccAnalyzer::mpFlagBuffer, nothing reads them
+ */
+enum {
+    EMove_None,
+    EMove_Punch,
+    EMove_Other, //!< Fast movement, also stored for every punch
+};
+
 f32 RPBoxAccSampler::sSamples[SAMPLE_MAX];
 
 /**
@@ -20,6 +36,9 @@ static inline bool IsLessEqual(const f32& a, const f32& b) {
     return a <= b;
 }
 
+/**
+ * @brief Gets the index of the smallest value
+ */
 static inline int FindMin(const f32* pValues, int num) {
     int idx = 0;
     for (int i = 1; i < num; i++) {
@@ -30,6 +49,9 @@ static inline int FindMin(const f32* pValues, int num) {
     return idx;
 }
 
+/**
+ * @brief Gets the index of the largest value
+ */
 static inline int FindMax(const f32* pValues, int num) {
     int idx = 0;
     for (int i = 1; i < num; i++) {
@@ -75,6 +97,9 @@ static inline void MakeRotation(nw4r::math::QUAT* pQuat,
     pQuat->w = c;
 }
 
+/**
+ * @brief Gets the axes of a matrix, each output can be NULL
+ */
 static inline void GetAxes(const nw4r::math::MTX34& rMtx,
                            nw4r::math::VEC3* pX, nw4r::math::VEC3* pY,
                            nw4r::math::VEC3* pZ) {
@@ -119,6 +144,11 @@ static inline f32 GetAngle(const nw4r::math::VEC3* pFrom,
     return nw4r::math::Atan2Rad(nw4r::math::VEC3Dot(&cross, pAxis), c);
 }
 
+/**
+ * @brief Follows one axis through the states of a swing
+ *
+ * @param value Newest acceleration on the axis
+ */
 void RPBoxAccPeak::Calc(f32 value) {
     f32 move = value - mBase;
     f32 speed = value - mValue;
@@ -128,6 +158,7 @@ void RPBoxAccPeak::Calc(f32 value) {
     f32 sign = move > 0.0f ? 1.0f : -1.0f;
 
     switch (mState) {
+    // A fast change starts the search from the new value
     case EState_Wait: {
         if (0.0f != mBase) {
             mBase = 0.0f;
@@ -143,6 +174,7 @@ void RPBoxAccPeak::Calc(f32 value) {
         break;
     }
 
+    // Has to go on in the same direction, without a stop
     case EState_Start: {
         if (mSign * sign > 0.0f) {
             if (diff >= mSwingRange) {
@@ -157,6 +189,7 @@ void RPBoxAccPeak::Calc(f32 value) {
         break;
     }
 
+    // A swing that stays outside for too long is not one
     case EState_Swing: {
         if (diff >= mSwingRange) {
             if (diff >= mPeak) {
@@ -172,6 +205,7 @@ void RPBoxAccPeak::Calc(f32 value) {
         break;
     }
 
+    // Has to reach the other side of the base in time
     case EState_Return: {
         if (sign * mSign < 0.0f && diff >= mReturnRange) {
             mState = EState_Found;
@@ -196,6 +230,9 @@ void RPBoxAccPeak::Calc(f32 value) {
     }
 }
 
+/**
+ * @brief Goes back to the wait and sets the default ranges
+ */
 void RPBoxAccPeak::Reset() {
     mValue = 0.0f;
     mBase = 0.0f;
@@ -209,6 +246,9 @@ void RPBoxAccPeak::Reset() {
     mSign = 0;
 }
 
+/**
+ * @brief Goes back to the center and sets the default step
+ */
 void RPBoxAccSmooth::Reset() {
     mValue.x = mValue.y = 0.0f;
     mStableRange = 0.3f;
@@ -219,6 +259,15 @@ void RPBoxAccSmooth::Reset() {
 
 RPBoxAccSampler::~RPBoxAccSampler() {}
 
+/**
+ * @brief Copies the samples to the shared buffer, oldest first
+ *
+ * @param pAnalyzer Owner of the samples
+ * @param start Age of the newest sample to take, 0 is the last one
+ * @param num Number of samples (up to SAMPLE_MAX)
+ * @param type Value to take (see EType)
+ * @param sign Factor for an axis, EType_Len ignores it
+ */
 RPBoxAccSampler::RPBoxAccSampler(RPBoxAccAnalyzer* pAnalyzer, u32 start,
                                  u32 num, int type, s8 sign) {
     for (u32 i = 0; i < num; i++) {
@@ -263,6 +312,12 @@ inline RPBoxAccStat::RPBoxAccStat(RPBoxAccAnalyzer* pAnalyzer, u32 start,
     mMax = sSamples[FindMax(sSamples, n)];
 }
 
+/**
+ * @brief Turns the direction of the acceleration into an attitude
+ * @details A direction alone does not give the turn around it. Upright, the
+ * smallest rotation is used. Upside down, a half turn around X or Z is added,
+ * picked by the last direction that was not upside down.
+ */
 void RPBoxAccAnalyzer::CalcAttitude() {
     nw4r::math::MTX34Identity(&mpAttitude->mMtx);
 
@@ -278,6 +333,7 @@ void RPBoxAccAnalyzer::CalcAttitude() {
         f32 len = mAverageAccLen;
         nw4r::math::VEC3Scale(&dir, &mAverageAcc, 1.0f / len);
 
+        // Rotate the rest direction to the measured one
         if (nw4r::math::VEC3Dot(&sRestAcc, &dir) > 0.0f) {
             nw4r::math::QUAT quat;
             MakeRotation(&quat, &down, &dir, 1.0f);
@@ -292,6 +348,7 @@ void RPBoxAccAnalyzer::CalcAttitude() {
 
             GetAxes(mpAttitude->mMtx, &x, &y, &z);
 
+            // Add the half turn, on the axis across the last direction
             if (mpAttitude->mTwistRate * nw4r::math::FAbs(mpAttitude->mDir.z) -
                     (1.0f - mpAttitude->mTwistRate) *
                         nw4r::math::FAbs(mpAttitude->mDir.x) >
@@ -317,28 +374,42 @@ void RPBoxAccAnalyzer::CalcAttitude() {
         }
 
         GetAxes(mpAttitude->mMtx, &x, &y, &z);
-        nw4r::math::VEC3Scale(&mpAttitude->mUp, &y, -1.0f);
+        nw4r::math::VEC3Scale(&mpAttitude->mDown, &y, -1.0f);
 
-        mpAttitude->mAngle.x = mpAttitude->mUp.x;
-        mpAttitude->mAngle.z = mpAttitude->mUp.z;
+        // The two values are the sines of the tilts. The angles are not exact,
+        // because 1 - sin^2 is the square of the cosine. The sign makes the
+        // angle larger than a quarter turn for the axis that is upside down
+        mpAttitude->mAngle.x = mpAttitude->mDown.x;
+        mpAttitude->mAngle.z = mpAttitude->mDown.z;
         mpAttitude->mAngle.x =
-            nw4r::math::Atan2Rad(
-                mpAttitude->mAngle.x,
-                signs.x * (1.0f - mpAttitude->mAngle.x * mpAttitude->mAngle.x)) /
+            nw4r::math::Atan2Rad(mpAttitude->mAngle.x,
+                                 signs.x * (1.0f - mpAttitude->mAngle.x *
+                                                       mpAttitude->mAngle.x)) /
             NW4R_MATH_PI;
         mpAttitude->mAngle.z =
-            nw4r::math::Atan2Rad(
-                mpAttitude->mAngle.z,
-                signs.z * (1.0f - mpAttitude->mAngle.z * mpAttitude->mAngle.z)) /
+            nw4r::math::Atan2Rad(mpAttitude->mAngle.z,
+                                 signs.z * (1.0f - mpAttitude->mAngle.z *
+                                                       mpAttitude->mAngle.z)) /
             NW4R_MATH_PI;
     } else {
-        mpAttitude->mUp = RPUtlDohMath::VEC3_ZERO;
+        mpAttitude->mDown = RPUtlDohMath::VEC3_ZERO;
     }
 }
 
+/**
+ * @brief Looks for a punch in the newest samples
+ * @details The newest 6 samples are compared with the 80 samples before them.
+ * More length is a movement. The Y axis tells a straight (Y rises) from a
+ * swing (Y falls), and a swing has to be faster.
+ *
+ * mOpenFrame and mCloseFrame are only ever set to 0, so the counting opens the
+ * search in every second frame. After a reset or a punch, the first frame that
+ * counts is closed. The purpose is unknown.
+ */
 void RPBoxAccAnalyzer::calc() {
     RPUtlAccAnalyzer::calc();
 
+    // The X axis of the Nunchuk is flipped
     int sign = 1;
     if (mSide == 0) {
         sign = -1;
@@ -348,6 +419,7 @@ void RPBoxAccAnalyzer::calc() {
     nw4r::math::VEC2 xz(mAverageAcc.x, mAverageAcc.z);
     nw4r::math::VEC2 yz(mAverageAcc.y, mAverageAcc.z);
 
+    // Optional parts
     if (mpSmooths != NULL) {
         mpSmooths->xy.mStableFrameMax = mpSmooths->xz.mStableFrameMax =
             mpSmooths->yz.mStableFrameMax = mSmoothParam.stableFrame;
@@ -372,9 +444,10 @@ void RPBoxAccAnalyzer::calc() {
     }
 
     mPunch = EPunch_None;
-    u8 result = 0;
+    u8 result = EMove_None;
 
     if (mWaitFrame == 0) {
+        // Averages of the samples before the newest ones: X, Y, Z, length
         u32 longNum = 80;
         u32 shortNum = 6;
 
@@ -393,6 +466,7 @@ void RPBoxAccAnalyzer::calc() {
         averages[2] = longZ.mSum / longNum;
         averages[3] = longLen.mSum / longNum;
 
+        // Change from them to the newest samples
         RPBoxAccStat shortX(this, 0, shortNum, RPBoxAccSampler::EType_X, sign);
         RPBoxAccStat shortY(this, 0, shortNum, RPBoxAccSampler::EType_Y, 1);
         RPBoxAccStat shortZ(this, 0, shortNum, RPBoxAccSampler::EType_Z, 1);
@@ -404,45 +478,49 @@ void RPBoxAccAnalyzer::calc() {
         diffs[2] = shortZ.mSum / shortNum - averages[2];
         diffs[3] = shortLen.mSum / shortNum - averages[3];
 
-        if (unk92 >= 0) {
-            unk92--;
-        } else if (unk94 > 0) {
-            unk94--;
+        // Open or close the search
+        if (mOpenFrame >= 0) {
+            mOpenFrame--;
+        } else if (mCloseFrame > 0) {
+            mCloseFrame--;
         } else {
-            unk94 = 0;
-            unk92 = 0;
+            mCloseFrame = 0;
+            mOpenFrame = 0;
         }
 
+        // A drop of 10 g on Y is not a punch
         if (diffs[1] < -10.0f) {
-            mWaitFrame = 20;
-            result = 2;
+            mWaitFrame = PUNCH_WAIT;
+            result = EMove_Other;
         } else {
-            if (diffs[3] > 1.6f && unk92 >= 0 && diffs[1] <= 0.0f &&
+            // The part about X and Z is always true
+            if (diffs[3] > SWING_ACC && mOpenFrame >= 0 && diffs[1] <= 0.0f &&
                 (diffs[0] <= 0.0f || nw4r::math::FAbs(diffs[2]) >= 0.0f)) {
-                mPunch = EPunch_2;
-                result = 1;
+                mPunch = EPunch_Swing;
+                result = EMove_Punch;
             }
 
-            if (result == 0 && diffs[3] > 0.4f && unk92 >= 0 &&
-                diffs[1] >= 0.0f) {
-                mPunch = EPunch_1;
-                result = 1;
+            if (result == EMove_None && diffs[3] > STRAIGHT_ACC &&
+                mOpenFrame >= 0 && diffs[1] >= 0.0f) {
+                mPunch = EPunch_Straight;
+                result = EMove_Punch;
             }
 
-            if (result == 1) {
-                unk94 = 0;
-                unk92 = 0;
-                mWaitFrame = 20;
+            if (result == EMove_Punch) {
+                mCloseFrame = 0;
+                mOpenFrame = 0;
+                mWaitFrame = PUNCH_WAIT;
 
                 f32 power = nw4r::math::FAbs(shortLen.mMax - averages[3]);
-                mPower = RPBoxGetRatio(power, 0.4f, 1.6f);
+                mPower = RPBoxGetRatio(power, STRAIGHT_ACC, SWING_ACC);
             }
         }
 
-        if (diffs[3] > 0.4f && unk92 == 0 && unk94 == 0) {
-            result = 2;
-            unk92 = 0;
-            unk94 = 0;
+        // Also true after every punch, because the counters are 0 then
+        if (diffs[3] > STRAIGHT_ACC && mOpenFrame == 0 && mCloseFrame == 0) {
+            result = EMove_Other;
+            mOpenFrame = 0;
+            mCloseFrame = 0;
         }
     }
 
@@ -455,11 +533,15 @@ void RPBoxAccAnalyzer::calc() {
     mFrame++;
 }
 
+/**
+ * @brief Resets the optional parts and waits before the first search
+ */
 void RPBoxAccAnalyzer::onReset() {
     mpSmooths->xy.Reset();
     mpSmooths->xz.Reset();
     mpSmooths->yz.Reset();
 
+    // Only Z is reset, X and Y start with the values that the memory had
     mpPeaks->z.Reset();
     mpPeaks->z.mSwingRange = 0.6f;
     mpPeaks->z.mReturnRange = 0.6f;
@@ -467,7 +549,7 @@ void RPBoxAccAnalyzer::onReset() {
     mpPeaks->z.mReturnFrame = 10;
 
     nw4r::math::MTX34Identity(&mpAttitude->mMtx);
-    mpAttitude->mUp = RPUtlDohMath::VEC3_ZERO;
+    mpAttitude->mDown = RPUtlDohMath::VEC3_ZERO;
     mpAttitude->mAngle = RPUtlDohMath::VEC3_ZERO;
     mpAttitude->mDir.y = 0.0f;
     mpAttitude->mDir.x = 0.0f;
@@ -483,8 +565,8 @@ void RPBoxAccAnalyzer::onReset() {
     fn_801C72A0(mpTracker);
 
     unk96 = 0;
-    unk94 = 0;
-    unk92 = 0;
+    mCloseFrame = 0;
+    mOpenFrame = 0;
 }
 
 void RPBoxAccAnalyzer::reset() {
@@ -494,6 +576,13 @@ void RPBoxAccAnalyzer::reset() {
     mPunch = EPunch_None;
 }
 
+/**
+ * @brief Creates the optional parts
+ *
+ * @param flags Parts to create
+ * @param history Number of samples to keep
+ * @param side Controller, 0 for the Nunchuk, 1 for the Wii Remote
+ */
 RPBoxAccAnalyzer::RPBoxAccAnalyzer(u32 flags, u16 history, u8 side)
     : RPUtlAccAnalyzer(history), mSide(side), mFlags(flags), mHistory(history),
       mpSmooths(NULL), mpAttitude(NULL), mpPeaks(NULL) {

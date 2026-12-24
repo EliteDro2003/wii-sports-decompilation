@@ -8,6 +8,13 @@ bool RPBoxStamina::IsEmpty() const {
     return mValue <= 0.01f;
 }
 
+/**
+ * @brief Adds the cost of an action to the change of this frame
+ *
+ * @param action Action
+ * @param rate Strength of the punch, 10 or more is the full cost. 0 or less is
+ * the full cost too
+ */
 void RPBoxStamina::Consume(EAction action, f32 rate) {
     f32 cost;
     f32 strength;
@@ -24,32 +31,33 @@ void RPBoxStamina::Consume(EAction action, f32 rate) {
     cost = 0.0f;
 
     switch (action) {
-    case EAction_0: {
+    case EAction_PunchStart: {
         cost = -0.0f;
         break;
     }
 
-    case EAction_1: {
+    case EAction_PunchBusy: {
         cost = -0.0f;
         break;
     }
 
-    case EAction_2: {
+    case EAction_PunchMiss: {
         cost = -0.3f;
         break;
     }
 
-    case EAction_3: {
+    case EAction_PunchDodged: {
         cost = -0.0f;
         break;
     }
 
-    case EAction_4: {
+    case EAction_PunchHit: {
         cost = -0.0f;
         break;
     }
 
-    case EAction_Punch: {
+    case EAction_PunchBlocked: {
+        // Only this action can tire the boxer out
         if (IsEmpty()) {
             mFlags |= EFlag_Empty;
             mDelta = -mValue;
@@ -64,12 +72,12 @@ void RPBoxStamina::Consume(EAction action, f32 rate) {
         break;
     }
 
-    case EAction_7: {
+    case EAction_Guard: {
         cost = 0.01f;
         break;
     }
 
-    case EAction_Rest: {
+    case EAction_Tired: {
         cost = 0.005f;
         break;
     }
@@ -78,6 +86,12 @@ void RPBoxStamina::Consume(EAction action, f32 rate) {
     mDelta += cost * strength;
 }
 
+/**
+ * @brief Applies the change of this frame and updates the state
+ *
+ * @param enable Whether the value can change, also needs EFlag_Stamina
+ * @param refill Whether to make it full and end the tiredness
+ */
 void RPBoxStamina::Calc(bool enable, bool refill) {
     enable &= RPBoxScene::GetInstance()->GetDirector()->IsFlag(
         RPBoxDirector::EFlag_Stamina);
@@ -122,6 +136,9 @@ void RPBoxStamina::Calc(bool enable, bool refill) {
     mFlags = 0;
 }
 
+/**
+ * @brief Makes the stamina full
+ */
 void RPBoxStamina::Reset() {
     mState = EState_Normal;
     mValue = 1.0f;

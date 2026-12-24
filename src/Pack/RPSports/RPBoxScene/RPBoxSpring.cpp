@@ -3,6 +3,11 @@
 #include <Pack/RPUtility/RPUtlDohMath.h>
 #include <Pack/RPUtility/RPUtlRigid.h>
 
+/**
+ * @brief Limits the turn of a matrix against another one
+ * @details Splits the turn into the tilt of the Y axis and the twist around it,
+ * and limits each of them. The position does not change.
+ */
 void RPBoxMtxLimit(nw4r::math::MTX34* pMtx, const nw4r::math::MTX34* pBase,
                    f32 maxTilt, f32 maxTwist) {
     nw4r::math::MTX34 invBase;
@@ -21,11 +26,13 @@ void RPBoxMtxLimit(nw4r::math::MTX34* pMtx, const nw4r::math::MTX34* pBase,
     nw4r::math::VEC3 axisZ;
     RPBoxMtxGetAxes(&local, &axisX, &axisY, &axisZ);
 
+    // Never read
     nw4r::math::VEC3 baseX;
     nw4r::math::VEC3 baseY;
     nw4r::math::VEC3 baseZ;
     RPBoxMtxGetAxes(pBase, &baseX, &baseY, &baseZ);
 
+    // The part of the Y axis across the base is the sine of the tilt
     if (maxTilt >= 0.0f) {
         f32 tilt = nw4r::math::FSqrt(axisY.x * axisY.x + axisY.z * axisY.z);
 
@@ -37,6 +44,7 @@ void RPBoxMtxLimit(nw4r::math::MTX34* pMtx, const nw4r::math::MTX34* pBase,
         }
     }
 
+    // The twist is the angle from the Z axis that a tilt alone would give
     nw4r::math::MTX34 noTwist;
     RPBoxMtxSetAxes(&noTwist, NULL, &axisY, &RPUtlDohMath::AXIS_ZP);
     RPUtlDohMath::MTX34Normalize(&noTwist, &noTwist,
@@ -60,6 +68,7 @@ void RPBoxMtxLimit(nw4r::math::MTX34* pMtx, const nw4r::math::MTX34* pBase,
 
     f32 twist = RPBoxWrapTurn(nw4r::math::Atan2Rad(sin, cos) / NW4R_MATH_PI);
 
+    // Both twists are in half turns
     if (maxTwist >= 0.0f && nw4r::math::FAbs(twist) > maxTwist) {
         nw4r::math::MTX34 rot;
         PSMTXRotAxisRad(rot, axisY,
@@ -77,6 +86,18 @@ void RPBoxMtxLimit(nw4r::math::MTX34* pMtx, const nw4r::math::MTX34* pBase,
     pMtx->_23 = trans.z;
 }
 
+/**
+ * @brief Pulls or pushes the two bodies
+ * @details The damping works against the movement of each end since the last
+ * call, along the spring.
+ *
+ * @param pull Strength when longer than the rest length
+ * @param pullDamp Damping when longer than the rest length
+ * @param push Strength when shorter than the rest length
+ * @param pushDamp Damping when shorter than the rest length
+ * @param linRate Scale of the force that moves the bodies
+ * @param angRate Scale of the force that turns the bodies
+ */
 void RPBoxSpring::Calc(f32 pull, f32 pullDamp, f32 push, f32 pushDamp,
                        f32 linRate, f32 angRate) {
     nw4r::math::VEC3 moves[2];
@@ -93,6 +114,7 @@ void RPBoxSpring::Calc(f32 pull, f32 pullDamp, f32 push, f32 pushDamp,
         mLastPositions[i].z = mPositions[i].z;
     }
 
+    // From end 1 to end 0
     nw4r::math::VEC3 dir(mPositions[0].x - mPositions[1].x,
                          mPositions[0].y - mPositions[1].y,
                          mPositions[0].z - mPositions[1].z);
@@ -138,6 +160,11 @@ void RPBoxSpring::Calc(f32 pull, f32 pullDamp, f32 push, f32 pushDamp,
     }
 }
 
+/**
+ * @brief Clears the length and the positions, both bodies can move
+ * @details The first Calc sees the whole way from the origin as a movement, so
+ * its damping is too strong. RPBoxSandbag runs it once with only zeros first.
+ */
 void RPBoxSpring::Reset() {
     for (int i = 0; i < 2; i++) {
         mPositions[i] = mLastPositions[i] = RPUtlDohMath::VEC3_ZERO;
