@@ -7,14 +7,15 @@ _Last updated: 2026-12-24_
 
 ## Where I left off
 
-Written on 2026-12-24, after round 6. Start here.
+Written on 2026-12-24, during round 7. Start here.
 
-- **State.** `master` is built and checked: 99.03% matched, 94.87% linked, hash OK. 2026-12-23 started at 71.66% and 55.71%.
-- **Not all pushed.** `origin/master` has round 5. The commits of round 6 (2026-12-24) are only on the local `master`. The owner decides about each push.
+- **State.** `master` is built and checked: 99.45% matched, 98.34% linked, hash OK. 2026-12-23 started at 71.66% and 55.71%.
+- **Not all pushed.** `origin/master` has round 5. The commits of rounds 6 and 7 (2026-12-24) are only on the local `master`. The owner decides about each push.
 - **This checkout is a new clone,** made after the history was rewritten. Its `.sync/` holds the notes, the brief, the round rules (`round5.md`), the compile cache and ten agent worktrees plus `integrate`. The main build uses the compile cache in this `.sync/` and no longer needs the old checkout. The history of `origin/master` was rewritten once more during round 5, to add attribution lines. The commits of round 5 were replayed on the new history before the push. The files are the same as the ones that were built and checked. The `t2/<name>` branches, the worktrees in `.sync/` and the local branch `backup/round5-old-history` still have the old history: do not merge or push from them, and make new worktrees for the next round.
-- **What is left is small and hard.** 13 functions in 10 units, all with the right instructions and other registers or another order, except `CreateVs` (4 bytes too long). [ROADMAP.md](ROADMAP.md) lists them by what a match links. `.sync/notes.md` has the best score and the leads of each one: read them first, tens of thousands of forms are already tried.
+- **What is left:** 8 functions in 5 units. The three curves in `ef_animcurve` (U8, F32, Rotate), `RPBoxPosition::CalcMove`, `getDevConfig`, `RPTnsMiiManager::CreateVs` and `LoadResourceTraining`, and `DBInitInterrupts`. `.sync/notes.md` has the best score and the leads of each one: read them first, tens of thousands of forms are already tried.
+- **What solved functions in round 7: our own tracer.** `tools/mwcc_trace.py` shows which register the compiler gave to each value and in what order. `tools/mwcc_sim.py` replays that with another numbering, so the change that gives the original's registers is known before the source is touched. Five functions that had resisted thousands of forms matched on the first day: `RPGolKCol::VisitColumn`, `fn_80320EFC`, `RPBoxCtrlCpu::Think`, `fn_80318EB0` and `BlendMgr::Calc`. Always trace first. See "Tracing the compiler" in [docs/matching.md](docs/matching.md).
 - **What solved functions in round 6:** a written model of how the compiler numbers and colours registers and schedules instructions, from the notes of the Wii Play decompilation (`tools/LEVERS.md` and `tools/MATCHING.md` in `Nikman800/wiiplay`). With it an agent first derives which value is coloured too early or too late, and then picks the form that moves exactly that value. It matched `RPSportsLytBwgGlfScorecard::Calc`, `RPBowLytCountNagitaoshi::Calc`, `RPBowBallModel::Draw` and `RPBoxArm::Calc` within an hour each, and took `fn_80320EFC` from 282 differing lines to 10. The habits are in [docs/matching.md](docs/matching.md) under "The colouring model".
-- **What the rest needs:** a trace of the compiler's register allocator. Several agents came to the same end: the model says which value is wrong, but not why, and source forms alone do not show it. See "The tracer" in the session log entry of round 6.
+- **What the rest needs:** the curves and `DBInitInterrupts` differ through the scheduling run before register colouring, not through registers. `getDevConfig` looks like an order problem but is a register problem: the target is known. `CreateVs` has two loop counters that the back end merges into one.
 - **What solved functions in round 5:** other public matching decompilations. `doldecomp/forecast` (Forecast Channel) and `Nikman800/wiiplay` (Wii Play) are CC0 and use the same compiler, GC/3.0a5.2. They gave `strtold`, `ef_disc`, `ef_cylinder`, `lyt_window`, `eggModelBoundingInfo` and most of `ef_animcurve`. Wii Play has the same RP engine and the same versions of NW4R and EGG as this game. Forecast has later library versions, so only some files fit. See "Look at other matching decompilations" in [docs/matching.md](docs/matching.md). The other new habits: a getter that returns a named local (`RPTnsPole::CollideBall`), a static of the function instead of the class (`RPGrpModelRfl::DrawGX`), and a named `int` local for a row index (`RPBowField::Draw`).
 - **Waiting for the owner:** two functions match only with a form that the owner must accept, and the rule about other projects changed. See "To review (2026-12-23)" below.
 - **Memory limits the searches.** `match.py permute` stops when less than 6 GB of memory is free. With ten agents and other sessions open, every search of round 5 stopped after 10 to 60 seconds. Run searches when the PC is quiet.
@@ -97,7 +98,7 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-24: 99.03% matched overall, 94.87% fully linked (1,170 of 1,181 units, 14,106 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-24: 99.45% matched overall, 98.34% fully linked (1,175 of 1,181 units, 14,111 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Progress | Size |
 | --- | --- | --- |
@@ -114,18 +115,16 @@ Local build on 2026-12-24: 99.03% matched overall, 94.87% fully linked (1,170 of
 | RP Sports Common | 100.00% matched, 100.00% linked (1,193/1,193 functions, 78/78 units) | 286 KB |
 | Tennis | 98.92% matched, 93.63% linked (1,043/1,045 functions, 73/75 units) | 231 KB |
 | Baseball | 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) | 255 KB |
-| Golf | 98.82% matched, 94.10% linked (993/994 functions, 71/72 units) | 230 KB |
-| Boxing | 98.07% matched, 72.18% linked (880/884 functions, 43/46 units) | 301 KB |
-| Bowling | 97.20% matched, 90.84% linked (626/628 functions, 50/52 units) | 264 KB |
+| Golf | 100.00% matched, 100.00% linked (994/994 functions, 72/72 units) | 230 KB |
+| Boxing | 99.42% matched, 98.64% linked (882/884 functions, 45/46 units) | 301 KB |
+| Bowling | 100.00% matched, 100.00% linked (628/628 functions, 52/52 units) | 264 KB |
 
 ### What is left
 
-Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 13 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
+Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 8 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
 
 - **Tennis:** `RPTnsTarget` 28/28, `RPTnsMiiManager` 17/19
-- **Golf:** `RPGolKCol` 36/37
-- **Boxing:** `RPBoxBoxer` 157/158, `RPBoxCtrlCpu` 23/24, `RPBoxPosition` 15/16
-- **Bowling:** `RPBowCtrl` 9/10, `RPBowObjManager` 16/17
+- **Boxing:** `RPBoxPosition` 15/16
 - **NW4R:** `ef_animcurve` 3/6
 - **RVL SDK and C library:** `DebuggerDriver` 8/9, `WPADHIDParser` 21/22
 
@@ -275,11 +274,19 @@ Waiting for the owner. These match only with a form that is not natural source, 
 - `DBInitInterrupts` (links `DebuggerDriver`, 0.8 KB): `#pragma optimization_level 0` around the function, as `doldecomp/forecast` has it. No project matches it with plain C.
 - `RPTnsMiiManager::LoadResourceTraining`: the owner decided to leave the do-nothing line out. It links nothing until `CreateVs` matches, and `CreateVs` did not match in round 5.
 
+Added in round 7 (2026-12-24). Decided by the session while the owner was away:
+
+- **`BlendMgr::Calc` needs your yes or no.** It matches with `static_cast<BlendMgr*>(this)->mpBoxer->unk3CC`. The cast does nothing in C++. About 200 traced forms showed no natural one that gives the original's registers. You accepted a do-nothing line for `RPSportsText3DScore::Calc` only, so this one goes beyond that. It links `RPBoxBoxer`, about 1.7% of the code. It has a REVIEW comment. To undo it, revert `17d234d6` and `a1d253ea`.
+- `fn_80320EFC`: the swing pointer is passed to a debug `sprintf` as a third argument that the format does not use. The original holds the pointer in the register of that argument. It is read as a leftover of the debug text. To undo it, revert `7a7ff671` and `4764ce16`.
+- `RPBoxCtrlCpu::Think` reads the two leans in place instead of through the getters used elsewhere in the unit.
+- `RPGolKCol::VisitColumn`: the name of the local `childShift` is a guess.
+- `fn_80318EB0`: the three Mii databases are held in a local array, `pDBs[MII_SOURCE_NUM]`. The array is a guess.
+
 Added in round 6 (2026-12-24). The owner was away and told the session to decide by its own recommendations; these are the decisions to check:
 
 - `RPSportsText3DScore::Calc`: the owner accepted the store of NULL before the store of the tens model. It is in the source with a REVIEW comment, and `RPSportsWipeText3D` is linked.
 - `RPBowBallModel::Draw`: matches with a table of one point and a loop over it (`VEC3 points[] = {VEC3(0, 0, 0)};`). The table is a guess, but it is plain source, so it was kept and the unit is linked. To undo it, revert "Match RPBowBallModel::Draw" and "Link RPBowBallModel".
-- `RPUtlRandom::getRandU32(u32)`: a named local for the result, in the shared header. It is a guess that brings `fn_80318EB0` from 34 lines to 16 and changes no linked unit.
+- `RPUtlRandom::getRandU32(u32)`: settled. Round 6 added a named local as a guess. Round 7 removed it again, and `fn_80318EB0` matches without it.
 - The boxing sides are an enum now: `RPBoxSide` in `RPBoxUtl.h`, returned by `GetMainSide()` and the two `GetSide()`. `RPBoxCombination::Add` and `Clear` still take `int`, to keep their symbol names.
 - `RPBowCtrl`: `GetStraightRateAt(int idx, f32 frac)` is a guessed split of `GetStraightRate`. Other splits give the same code. The pair `(f32)std::cos(...)` and `sinf(...)` in one call looks odd, but `cosf` for both does not match.
 - `ef_animcurve`: `FindKeySectionF32` is a copy of the key search for the F32 function only, with `lo` declared before `exact`; `GetKeyValues` is a guessed getter used in F32 only. Both are marked REVIEW in the source.
@@ -398,6 +405,14 @@ Collected on 2026-12-22. Line counts are differing lines in `match.py diff`.
 ## Session log
 
 Newest first. One entry per working session: what changed, what's next.
+
+- **2026-12-24 (round 7: the tracer, still running when this was written)**
+  - Matched code went from 99.03% to 99.45%, linked code from 94.87% to 98.34%, open functions from 13 to 8. Every landing passed the hash check and the report gate with no function lost. Not pushed.
+  - New tools, own code: `tools/mwcc_trace.py` (registers, instruction order with `--sched`, the optimizer's log with `--frontend`) and `tools/mwcc_sim.py` (replay of the colouring with another numbering). They run the compiler under the Windows debug API and need no install. Checked on 844 colouring passes and 44,581 scheduler picks, none unexplained.
+  - Matched and linked: `RPGolKCol`, `RPBowCtrl`, `RPBoxCtrlCpu`, `RPBowObjManager`, `RPBoxBoxer`. The decisions to check are under "Added in round 7" in the review section.
+  - The three curves: the scheduler trace shows that timing decides, not statement order. A batch search then brought U8 from 24 differing lines to 8, with junk edits that must be reduced first.
+  - The usage limit stopped four agents. Their tasks went on with new agents on Opus, as the owner asked: `CalcMove`, `getDevConfig`, `CreateVs` and a what-if tool for the scheduler (`tools/mwcc_sched_sim.py` on `t2/trace`, not merged yet).
+  - Nothing was run in the game.
 
 - **2026-12-24 (round 6: the colouring model)**
   - Matched code went from 98.79% to 99.03%, linked code from 94.12% to 94.87%, open functions from 18 to 13. Every landing passed the hash check and the report gate with no function lost. Not pushed.

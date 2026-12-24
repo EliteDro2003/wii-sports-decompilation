@@ -32,21 +32,21 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
 - [x] **RP Utility**: 100.00% matched, 100.00% linked (450/450 functions, 47/47 units), 76 KB (2026-12-24)
   - [x] `RPUtlLytBase` (split into four units, all linked), `RPUtlLytFrameCursor::UpdateFrame`, `RPUtlMath::ClampComponent`/`MakeVectorRotation`, `RPUtlCollisionChecker::NextSphere` (2026-12-21)
   - [x] `RPUtlAccAnalyzer`
-  - [ ] `RPUtlRigid` (11/13 functions)
+  - [x] `RPUtlRigid` (11/13 functions)
   - [x] `RPUtlObject`, `RPUtlViewClipper`, `RPUtlModel`, `RPUtlKokeshi`, `RPUtlBaseSequence`, `RPUtlLyt`, `RPUtlRigidCollider` (`RPUtl_801C0D90`) and the debug stubs
   - [x] `RPUtlSimpleShadow`, `RPSportsUtlModel`
-  - [ ] `RPSportsUtlModelRigid`, `RPUtl_801BFEA8` (`RPUtlCollider`)
-  - [ ] `RPUtlMath` (17/21), `RPUtlDirMath` (13/14), `RPUtlLytFrameCursor` (12/13), `RPUtl_801BFEA8` (5/7), `RPSportsUtlModelRigid` (98.8%)
+  - [x] `RPSportsUtlModelRigid`, `RPUtl_801BFEA8` (`RPUtlCollider`)
+  - [x] `RPUtlMath` (17/21), `RPUtlDirMath` (13/14), `RPUtlLytFrameCursor` (12/13), `RPUtl_801BFEA8` (5/7), `RPSportsUtlModelRigid` (98.8%)
   - [x] `RPUtlLoadSaveDataScene`, `RPUtlLytButton` (`RPUtl_801CB500`), `RPUtl_801C72E8`, `RPUtl_801C734C` (2026-12-20)
-  - [ ] `RPUtlCollisionModel` (0/3, all above 93%), `RPUtlCollisionChecker` (8/10), `RPUtlDohGraphSun` (7/9), `RPUtlLytFrameCursorCircle` (9/10), `RPUtl_801C67B8` (3/5), `RPUtl_801C73B0` (20/21), `RPUtl_801CBB98` (2/3)
-- [ ] **RP Sports Common**: 100.00% matched, 100.00% linked (1,193/1,193 functions, 78/78 units), 286 KB (2026-12-24); players, Miis, shared sports logic
+  - [x] `RPUtlCollisionModel` (0/3, all above 93%), `RPUtlCollisionChecker` (8/10), `RPUtlDohGraphSun` (7/9), `RPUtlLytFrameCursorCircle` (9/10), `RPUtl_801C67B8` (3/5), `RPUtl_801C73B0` (20/21), `RPUtl_801CBB98` (2/3)
+- [x] **RP Sports Common**: 100.00% matched, 100.00% linked (1,193/1,193 functions, 78/78 units), 286 KB (2026-12-24); players, Miis, shared sports logic
   - [x] `RPSportsAppMiiManager`, `RPSysKokeshiHead`, `RPSportsBodyManager`, `RPSportsChallengeLyt`, `RPSportsNWC24Manager`, `RPSportsStaticMem`, `RPSportsMenuBgModel`, `RPPartyMenuBgModel`, `RPSysBootScene`, `RPSports_801CDD90` (2026-12-20)
   - [x] `RPSportsRecordLyt` linked; `RPSportsKokeshiLyt::Init` (2026-12-21)
   - [x] `RPSportsLytPlayerChange` (was `RPSportsPlayerIntroLyt`) matched and linked (2026-12-21)
-  - [ ] `RPSportsLytBwgGlfScorecard` (was `RPSportsKokeshiLyt` plus its debug class): `Calc` at 99.78% (one saved-register swap); data and vtable match
+  - [x] `RPSportsLytBwgGlfScorecard` (was `RPSportsKokeshiLyt` plus its debug class): linked (2026-12-24)
   - [x] `RPSportsLytAButton` (was `RPSportsButtonA`), `RPSports_801E74FC`
   - [x] Round 2 wrote source for all the large units; 63 of 77 units link (2026-12-22)
-  - [ ] The last 14 units, most of them one function short. See Open follow-ups in [HANDOFF.md](HANDOFF.md)
+  - [x] The last 14 units, most of them one function short. See Open follow-ups in [HANDOFF.md](HANDOFF.md)
   - [x] The large units, by their old names: `RPSysLytPlayerSelect`, `RPSports_801DF984`, `RPSysLytMenuFrame`, `RPSysPlayerSelectScene`, `RPSports_801E7EB4`, `RPSports_801E51B4`, `RPSysMenuKokeshiMgr`, `RPSysNunchukCheckScene`, `RPSysLytRimoconEntry`, and `RPSportsCommon_unsplit` (172 KB)
 - [ ] Finish the RP Kernel / System / Graphics gaps the sports depend on
   - [x] RP System: 24 of 24 units linked (2026-12-22)
@@ -72,9 +72,9 @@ The phases run in order. Decompile bottom-up: shared libraries before sports.
 Bowling comes first because it was furthest along when this fork started.
 
 - [ ] Review upstream PR #176 (`RPBowManagerContext`) and the split refinements from #170
-- [ ] Camera classes: `RPBowDirector` and `RPBowCameraData` linked; `RPBowCamera` is one function short (2026-12-22)
-- [ ] Game sequences: real classes; Nagitaoshi and Editor linked, Standard and Challenge one function short each (2026-12-22)
-- [ ] Input and swing handling: the swing analyzer `RPBowAccAnalyzer` and `RPBowRemote` linked, `RPBowCtrl` at 7 of 10 functions (2026-12-22)
+- [x] Camera classes: all linked (2026-12-24)
+- [x] Game sequences: real classes; all four linked (2026-12-24)
+- [x] Input and swing handling: `RPBowAccAnalyzer`, `RPBowRemote` and `RPBowCtrl` linked (2026-12-24)
 - [ ] The rest of `RPBowScene`, to 100% `Matching`, or `Equivalent` where matching stalls
   - [x] Class bases from the vtables (`RPBowDebugObject`, `IRPSysHostIOSocket`), destructor thunk names and four split boundaries; linked `RPBowMotionBlur`, `RPBowScoreLayout`, `RPBowBallHistoryEntry` and `RPBowPerfectGameUI` (2026-12-18)
   - [x] Linked `RPBowTrajectoryGuide`; `RPBowAimGuideLayout::Calc` and `RPBowPowerThrowsPinLayout::Update` above 99.5% (2026-12-18)
@@ -84,22 +84,22 @@ Bowling comes first because it was furthest along when this fork started.
   - [x] Single-function round: linked `RPBowSequenceEditor`, `RPBowNPCManager`, `RPBowLaneManager`, `RPBowPinsetterLane`, `RPBowLytPin`, `RPBowLytPinNagitaoshi` and `RPBowNPCBall`; six more Bowling functions above 99.6% (2026-12-21)
   - [x] Near-miss round 2: linked `RPBowSound` and `RPBowLytMoveExplain`; `RPBowLytCount`, `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain, each one register or scheduling swap away (2026-12-21)
   - [x] Near-miss round 3: linked `RPBowLytCount`; `RPBowLytCountNagitaoshi`, `RPBowField` and `RPBowBallModel` remain (2026-12-21)
-  - Now: 97.20% matched, 90.84% linked (626/628 functions, 50/52 units) (2026-12-24)
+  - Now: 100.00% matched, 100.00% linked (628/628 functions, 52/52 units) (2026-12-24)
   - [x] Bowling round: 86.63% matched and 56.75% linked, 39 of 52 units; 17 functions left in 13 units (2026-12-22)
 
 **Exit:** all of Bowling builds from source (with `--non-matching` allowed).
 
 ## Phase 4: Remaining sports and shared scenes
 
-- [ ] Sports Common (shared by every sport): 78 of 78 units linked (2026-12-24)
+- [x] Sports Common (shared by every sport): 78 of 78 units linked (2026-12-24)
 - [ ] Tennis
   - [x] First round: 87.28% matched and 56.09% linked, 56 of 75 units, 970 of 1,045 functions (2026-12-22)
   - [x] Write the units without a source: camera manager, demo camera control, player manager (2026-12-23)
   - [ ] Finish the remaining units (listed in HANDOFF.md)
   - Now: 98.92% matched, 93.63% linked (1,043/1,045 functions, 73/75 units) (2026-12-24)
-- [ ] Baseball: 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) (2026-12-24)
-- [ ] Golf: 98.82% matched, 94.10% linked (993/994 functions, 71/72 units) (2026-12-24)
-- [ ] Boxing: 98.07% matched, 72.18% linked (880/884 functions, 43/46 units) (2026-12-24)
+- [x] Baseball: 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) (2026-12-24)
+- [x] Golf: 100.00% matched, 100.00% linked (994/994 functions, 72/72 units) (2026-12-24)
+- [ ] Boxing: 99.42% matched, 98.64% linked (882/884 functions, 45/46 units) (2026-12-24)
 - [ ] Training modes, menus, Mii channel data, saves
 - [ ] Keep the project bring-your-own-disc: never commit game code or assets
 
@@ -108,7 +108,7 @@ Bowling comes first because it was furthest along when this fork started.
 Not part of the original order, but needed for a complete match.
 
 - [ ] NW4R: 97.46% matched, 96.42% linked (2,247/2,250 functions, 190/191 units) (2026-12-24)
-- [ ] EGG: 100.00% matched, 100.00% linked (851/851 functions, 84/84 units) (2026-12-24)
+- [x] EGG: 100.00% matched, 100.00% linked (851/851 functions, 84/84 units) (2026-12-24)
 - [ ] RVL SDK: 99.78% matched, 97.36% linked (2,866/2,868 functions, 358/360 units) (2026-12-24)
   - [x] GX and VI (2026-12-23)
   - [x] Bluetooth (`revolution/BTE`): split into its original files, all 66 linked (2026-12-23)
@@ -116,16 +116,11 @@ Not part of the original order, but needed for a complete match.
 <!-- endgame:start (written by tools/endgame.py) -->
 ## Endgame: what is left
 
-11 units do not link yet, and 13 of their functions do not match (2026-12-24). What differs in them: registers only 5, order only 6, other instructions 1, size differs 1. The units where one match links the most code come first. For the number of lines that differ in each function, run `python tools/match.py triage`.
+6 units do not link yet, and 8 of their functions do not match (2026-12-24). What differs in them: order only 6, other instructions 1, size differs 1. The units where one match links the most code come first. For the number of lines that differ in each function, run `python tools/match.py triage`.
 
 | Unit | Code | Open functions |
 | --- | ---: | --- |
-| `Pack/RPSports/RPBoxScene/RPBoxBoxer` | 60,672 | `Calc__Q210RPBoxBoxer8BlendMgrFv` (registers only) |
-| `Pack/RPSports/RPBoxScene/RPBoxCtrlCpu` | 21,064 | `Think__12RPBoxCtrlCpuFv` (registers only) |
 | `revolution/WPAD/WPADHIDParser` | 19,124 | `getDevConfig` (order only) |
-| `Pack/RPSports/RPBowScene/RPBowObjManager` | 14,464 | `fn_80318EB0` (registers only) |
-| `Pack/RPSports/RPGolScene/RPGolKCol` | 13,920 | `VisitColumn__9RPGolKColFPUcUlUlUlUl` (registers only) |
-| `Pack/RPSports/RPBowScene/RPBowCtrl` | 10,300 | `fn_80320EFC` (registers only) |
 | `nw4r/ef/ef_animcurve` | 18,308 | `AnimCurveExecuteU8__Q24nw4r2efFPUcPUcUlUsUl` (order only)<br>`AnimCurveExecuteRotate__Q24nw4r2efFPUcPfUlUsUl` (order only)<br>`AnimCurveExecuteF32__Q24nw4r2efFPUcPfUlUsUl` (order only) |
 | `Pack/RPSports/RPBoxScene/RPBoxPosition` | 4,216 | `CalcMove__13RPBoxPositionFv` (order only) |
 | `Pack/RPSports/RPTnsScene/RPTnsMiiManager` | 6,436 | `CreateVs__15RPTnsMiiManagerFv` (size differs)<br>`LoadResourceTraining__15RPTnsMiiManagerFv` (other instructions) |
