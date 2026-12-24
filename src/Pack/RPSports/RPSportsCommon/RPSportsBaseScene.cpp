@@ -35,17 +35,22 @@ static const u8 VIEW_WIPE_2 = 24;
 
 //! Time limit of a stream sound, in seconds
 static const u32 STREAM_TIME_MAX = 10 * 60;
+//! Fade-out of a stream that reached the limit, in frames
+static const int STREAM_FADE_FRAME = 10 * 60;
 
-// Unused debug names; only the strings are left in the DOL.
+// Debug names without a use. Only the strings are left in the game
 static const char* const MODE_NAMES[] = {"Normal", "Training", "Physical"};
 static const char* const SPORT_NAMES[] = {"TNS", "BSB", "BOW", "GOL", "BOX"};
 
 RPSportsBaseScene* RPSportsBaseScene::spInstance;
 
-// The functions are written in reverse address order (-inline deferred).
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
 void RPSportsBaseScene::OnConfigure() {}
 
+/**
+ * @brief Creates the shared parts, then the parts of the sport
+ */
 void RPSportsBaseScene::Configure() {
     spInstance = this;
     ConfigureCommon();
@@ -68,6 +73,9 @@ void RPSportsBaseScene::Reset() {
 
 void RPSportsBaseScene::OnCalculate() {}
 
+/**
+ * @brief Updates the sport, then the shared parts
+ */
 void RPSportsBaseScene::Calculate() {
     OnCalculate();
     CalculateCommon();
@@ -75,6 +83,9 @@ void RPSportsBaseScene::Calculate() {
 
 void RPSportsBaseScene::OnUserDraw() {}
 
+/**
+ * @brief Draws the sport, then the shared parts
+ */
 void RPSportsBaseScene::UserDraw() {
     OnUserDraw();
     UserDrawCommon();
@@ -88,6 +99,9 @@ void RPSportsBaseScene::DebugDraw() {
 
 void RPSportsBaseScene::OnExit() {}
 
+/**
+ * @brief Ends the sport and destroys the player and mail managers
+ */
 void RPSportsBaseScene::Exit() {
     OnExit();
 
@@ -97,6 +111,12 @@ void RPSportsBaseScene::Exit() {
     spInstance = NULL;
 }
 
+/**
+ * @brief Gets the mode and event from RPSportsStaticMem and creates the shared
+ * parts
+ * @details Some layouts exist only in one mode. Their pointers stay NULL in the
+ * other modes.
+ */
 void RPSportsBaseScene::ConfigureCommon() {
     mIsPauseEnable = FALSE;
     mpLytSkillGraph = NULL;
@@ -109,18 +129,19 @@ void RPSportsBaseScene::ConfigureCommon() {
     mpLytTrainingRanking = NULL;
     mpLytReplay = NULL;
 
+    // What the player chose in the menus
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
 
     switch (pStaticMem->mMode) {
-    case 2: {
+    case EMode_Normal: {
         mMode = EMode_Normal;
         break;
     }
-    case 0: {
+    case EMode_Training: {
         mMode = EMode_Training;
         break;
     }
-    case 1: {
+    case EMode_Physical: {
         mMode = EMode_Physical;
         break;
     }
@@ -130,15 +151,15 @@ void RPSportsBaseScene::ConfigureCommon() {
         mLevel = ELevel_None;
     } else {
         switch (pStaticMem->mUnkC) {
-        case 0: {
+        case ELevel_0: {
             mLevel = ELevel_0;
             break;
         }
-        case 1: {
+        case ELevel_1: {
             mLevel = ELevel_1;
             break;
         }
-        case 2: {
+        case ELevel_2: {
             mLevel = ELevel_2;
             break;
         }
@@ -150,6 +171,7 @@ void RPSportsBaseScene::ConfigureCommon() {
 
     RPGrpModelResManager::GetCurrent()->CreateResourceList(1024);
 
+    // Players, messages and CPU players
     RPSportsPlayerMgr::CreateInstance();
     RPSportsPlayerMgr::GetInstance()->SetSport(mSport);
     RPSportsPlayerMgr::GetInstance()->CreateIcons();
@@ -167,6 +189,7 @@ void RPSportsBaseScene::ConfigureCommon() {
     mpCpuData->LoadResource(
         RP_GET_INSTANCE(RPSysResourceManager)->GetStaticCommonArchive());
 
+    // Views of the wipes and layouts
     mpWipeText3D = new RPSportsWipeText3D(mSport);
     mpWipeText3D->Configure();
 
@@ -182,6 +205,7 @@ void RPSportsBaseScene::ConfigureCommon() {
 
     mpWipeText3D->CreateView(VIEW_WIPE_0, VIEW_WIPE_1, VIEW_WIPE_2);
 
+    // Layouts
     mpLytGameStart = new RPSportsLytGameStart();
     mpSkipAButton = new RPSportsSkipAButton();
     mpLytReplay = new RPSportsLytReplay();
@@ -215,6 +239,9 @@ void RPSportsBaseScene::ConfigureCommon() {
     mpLytABPress->Configure(true);
 }
 
+/**
+ * @brief Loads the player icons and builds the layouts
+ */
 void RPSportsBaseScene::LoadResourceCommon() {
     EGG::Archive* pArchive =
         RP_GET_INSTANCE(RPSysResourceManager)->GetStaticLocalArchive();
@@ -248,6 +275,10 @@ void RPSportsBaseScene::LoadResourceCommon() {
     mpLytABPress->Init(pArchive, mpCommonMessage, true);
 }
 
+/**
+ * @brief Resets the shared parts
+ * @details The pause menu is off in the fitness test only.
+ */
 void RPSportsBaseScene::ResetCommon() {
     switch (mMode) {
     case EMode_Training:
@@ -297,6 +328,10 @@ void RPSportsBaseScene::ResetCommon() {
     mIsFirstFrame = TRUE;
 }
 
+/**
+ * @brief Updates the result sequence, the layouts, the screen blur and the
+ * mail
+ */
 void RPSportsBaseScene::CalculateCommon() {
     mpResultSequence->Calc();
     mpWipeText3D->Calc();
@@ -341,6 +376,9 @@ void RPSportsBaseScene::CalculateCommon() {
     mIsFirstFrame = FALSE;
 }
 
+/**
+ * @brief Draws the wipes, and the layouts in their own view
+ */
 void RPSportsBaseScene::UserDrawCommon() {
     mpWipeText3D->UserDraw();
 
@@ -377,7 +415,7 @@ void RPSportsBaseScene::UserDrawCommon() {
         }
 
         case RPGrpRenderer::RENDERPASS_DRAW: {
-            // The common layouts have not been calculated yet
+            // The layouts have not been calculated yet, so hide the screen
             if (mIsFirstFrame) {
                 RPGrpRenderer::GetCurrentScreen()->FillBufferGX(
                     RPGrpScreen::FILLBUFFER_COLOR, getFadeColor());
@@ -390,16 +428,24 @@ void RPSportsBaseScene::UserDrawCommon() {
     }
 }
 
+/**
+ * @brief Starts the result sequence of a normal game
+ */
 void RPSportsBaseScene::StartNormalResult() {
     mpResultSequence->StartNormal();
 }
 
+/**
+ * @brief Starts the result sequence of a training game
+ */
 void RPSportsBaseScene::StartTrainingResult() {
     mpResultSequence->StartTraining();
 }
 
 /**
- * @brief Tests whether the specified remote pressed the skip button this frame
+ * @brief Tests whether the specified remote pressed the Minus button this
+ * frame
+ * @details The press does not count while the remote is moved.
  *
  * @param chan Controller channel
  */
@@ -413,6 +459,10 @@ static inline bool IsSkipTrigger(s32 chan) {
         ->downTrigger(EGG::cCORE_BUTTON_MINUS);
 }
 
+/**
+ * @brief Tests whether any player skips the current demo, and plays the skip
+ * sound if so
+ */
 bool RPSportsBaseScene::IsSkipDemoAny() {
     int i = RPSportsPlayerMgr::GetInstance()->GetPlayerNum();
 
@@ -426,6 +476,12 @@ bool RPSportsBaseScene::IsSkipDemoAny() {
     return false;
 }
 
+/**
+ * @brief Tests whether the specified remote skips the current demo, and plays
+ * the skip sound if so
+ *
+ * @param chan Controller channel
+ */
 bool RPSportsBaseScene::IsSkipDemo(s32 chan) {
     if (IsSkipTrigger(chan)) {
         RP_GET_INSTANCE(RPSndAudioMgr)
@@ -440,12 +496,21 @@ bool RPSportsBaseScene::IsSkipDemo(s32 chan) {
     return false;
 }
 
+/**
+ * @brief Sets whether the game can be paused
+ * @details The fitness test can never be paused.
+ *
+ * @param enable Whether to enable the pause menu
+ */
 void RPSportsBaseScene::SetPauseEnable(BOOL enable) {
     if (mMode != EMode_Physical) {
         mIsPauseEnable = enable;
     }
 }
 
+/**
+ * @brief Plays the sound for the start of the current player's turn
+ */
 void RPSportsBaseScene::StartTurnSe() {
     s32 player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     s32 chan = RPSportsPlayerMgr::GetInstance()->GetChannel(player);
@@ -456,6 +521,11 @@ void RPSportsBaseScene::StartTurnSe() {
         ->startSystemSeWithRemote("SE_TR_Common_Jyunban_TVSP", 0xF);
 }
 
+/**
+ * @brief Fades out the current stream once it has played for ten minutes
+ *
+ * @return Whether the stream has reached the time limit
+ */
 bool RPSportsBaseScene::StopLongStream() {
     if (!RP_GET_INSTANCE(RPSndAudioMgr)->isStreamPlaying()) {
         return false;
@@ -463,7 +533,7 @@ bool RPSportsBaseScene::StopLongStream() {
 
     if (RP_GET_INSTANCE(RPSndAudioMgr)->getStreamPlaySecond() >=
         STREAM_TIME_MAX) {
-        RP_GET_INSTANCE(RPSndAudioMgr)->stopStream(STREAM_TIME_MAX);
+        RP_GET_INSTANCE(RPSndAudioMgr)->stopStream(STREAM_FADE_FRAME);
         return true;
     }
 

@@ -16,97 +16,54 @@ class RPUtlLytFrameCursor;
 // other names are guesses.
 
 /**
- * @brief Moves a frame cursor between buttons with the pointer or the D-pad
+ * @brief Selects one of several buttons with the pointer or the D-pad
+ * @details The skill graph and the training ranking and result use it. The
+ * buttons form a linked list, and each one knows its neighbors for the D-pad. A
+ * frame marks the current button. It is hidden after the pointer selected a
+ * button, until the next press of the D-pad.
  */
 class RPSportsLayoutCursorBase {
 public:
-    /**
-     * @brief Constructor
-     */
     RPSportsLayoutCursorBase();
 
-    /**
-     * @brief Called when a button's decide animation has finished
-     *
-     * @param pButton Pressed button
-     */
     virtual void OnDecide(RPSportsLytButton* pButton); // at 0x8
 
-    /**
-     * @brief Loads the frame cursor
-     *
-     * @param pArchive Archive holding the cursor layout
-     */
     void Load(EGG::Archive* pArchive);
-
-    /**
-     * @brief Adds a button to the front of the list
-     *
-     * @param pButton Button
-     */
     void AddButton(RPSportsLytButton* pButton);
-
-    /**
-     * @brief Resets the cursor and its buttons
-     */
     void Reset();
-
-    /**
-     * @brief Updates the cursor and its buttons
-     *
-     * @param pos Unused (the callers pass the pointer position)
-     * @param forceBind Whether buttons bind animations by name prefix
-     */
     void Calc(EGG::Vector2f pos, int forceBind);
-
-    /**
-     * @brief Draws the frame cursor
-     */
     void Draw();
 
-    /**
-     * @brief Tests whether the cursor is enabled
-     */
     int IsEnable() const {
         return mIsEnable;
     }
-
-    /**
-     * @brief Tests whether the cursor accepts input
-     */
     int IsAcceptInput() const {
         return mIsAcceptInput;
     }
-
-    /**
-     * @brief Sets whether the cursor accepts input
-     */
     void SetAcceptInput(int accept) {
         mIsAcceptInput = accept;
     }
 
     /**
-     * @brief Gets the ID of the pressed button (-1 if none)
+     * @brief Gets the pressed button, once its decide animation has finished
+     *
+     * @return Button ID, or -1 if there is none. It stays set until Reset
      */
     s32 GetDecidedID() const {
         return mDecidedID;
     }
-
-    /**
-     * @brief Enables or disables the cursor
-     */
     void SetEnable(int enable) {
         mIsEnable = enable;
     }
 
 private:
-    RPSportsLytButton* mpHead;          // at 0x4
-    RPSportsLytButton* mpCurrent;       // at 0x8
-    int mIsPointed;                     // at 0xC
-    s32 mDecidedID;                     // at 0x10
+    RPSportsLytButton* mpHead;          // at 0x4, first button of the list
+    RPSportsLytButton* mpCurrent;       // at 0x8, selected button
+    int mIsPointed;                     // at 0xC, true: pointer, false: D-pad
+    s32 mDecidedID;                     // at 0x10, see GetDecidedID
     RPUtlLytFrameCursor* mpFrameCursor; // at 0x14
     int mIsEnable;                      // at 0x18
-    int mIsAcceptInput;                 // at 0x1C
+    int mIsAcceptInput;                 // at 0x1C, false after a press
 };
 
 //! @}

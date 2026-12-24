@@ -33,7 +33,7 @@ f32 lbl_803C1CB0[EGG::Screen::TV_MODE_MAX][4] = {
 /**
  * @brief Creates the players' Mii icons
  */
-void RPSportsLytBwgGlfScorecard::VF_0x08() {
+void RPSportsLytBwgGlfScorecard::Configure() {
     for (int i = 0; i < 4; i++) {
         RPSysKokeshiGenInfo info;
         GXColor color = {0, 0, 0, 0};
@@ -103,7 +103,7 @@ void RPSportsLytBwgGlfScorecard::Init(RPSysLytResAccessor* pAccessor,
             "Scm_bestscore_green",
             "Scm_bestscore_yellow",
         };
-        row.pEffect = new RPSysEffect(effectNames[i], mUnk8, 0);
+        row.pEffect = new RPSysEffect(effectNames[i], mEffectScene, 0);
 
         std::sprintf(name, "N_rank_%02d", i);
         row.pRank = mpLayout->findPane(name);
@@ -275,7 +275,7 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
             rank = i + 1;
         }
 
-        showRecord[i] = pArg->flags[player];
+        showRecord[i] = pArg->isNewBest[player];
         if (showRecord[i]) {
             RPSportsPlayer* pRecord = RPSportsPlayerMgr::GetInstance()->GetPlayer(player);
 
@@ -356,7 +356,7 @@ void RPSportsLytBwgGlfScorecard::Draw() {
 /**
  * @brief Draws the panes that Draw hid, over the icons
  */
-void RPSportsLytBwgGlfScorecard::VF_0x20() {
+void RPSportsLytBwgGlfScorecard::DrawFrontView() {
     for (int i = 0; i < mPlayerNum; i++) {
         mRows[i].pRank->SetVisible(mRankVisible[i]);
         mRows[i].pRank->Draw(*mpLayout->getDrawInfo());
