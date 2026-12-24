@@ -884,6 +884,13 @@ void RPGolKCol::VisitColumn(const RPGolVec2& rPos) {
 // offset + pBlock 106, the mask first in the list address 118). Other integer
 // types, const parameters, inline helpers for the leaf or for the two children,
 // a returned BOOL and other branch forms are equal or worse.
+// Round 5: the nine lines that differ are all in one inlined copy, the second
+// child of the first child of the second child at the third level: its shift,
+// block and offset take r21, r14 and r20, the original r14, r20 and r21.
+// gleeemp/ogws-ai-fork has the same structure for this function and does not
+// match it either. Helpers that return a named local (for the read, the child
+// offset, the list or the child block; 72 mixes) change the inline depth; a
+// const member function gives the same code, a const block pointer 44 lines.
 void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
     u32 next =
         *reinterpret_cast<s32*>(reinterpret_cast<u32>(pBlock) + offset);
