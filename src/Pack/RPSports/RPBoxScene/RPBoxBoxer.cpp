@@ -610,7 +610,7 @@ void RPBoxBoxer::VF_0x18() {
     mpWeave->Calc(mode, mMoveRate);
 
     for (int i = 0; i < 2; i++) {
-        mpPosture->RaiseHeight(mpLegs[i]->mToe);
+        mpPosture->RaiseHeight(mpLegs[i]->mBodyRise);
     }
     mpPosture->Calc();
 
@@ -5533,8 +5533,8 @@ void RPBoxBlendMgr::Calc() {
         f32 ratio = mRatio;
         mpBoxer->mpPosture->SetBlendRatio(ratio);
         mpBoxer->mpBody->SetBlendRatio(ratio);
-        mpBoxer->mpLegs[0]->SetGetUpRatio(ratio);
-        mpBoxer->mpLegs[1]->SetGetUpRatio(ratio);
+        mpBoxer->mpLegs[0]->SetFootBlendRatio(ratio);
+        mpBoxer->mpLegs[1]->SetFootBlendRatio(ratio);
         break;
     }
 

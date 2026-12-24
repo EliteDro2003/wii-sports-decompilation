@@ -471,7 +471,7 @@ void RPBoxCtrl::Calc() {
  */
 void RPBoxCtrl::Restart() {
     int boxId = RPBoxScene::GetInstance()->mpObjManager->GetMiiManager()
-                    ->GetBoxId(mpBoxer->mpGlove->unk28);
+                    ->GetBoxId(mpBoxer->mpGlove->mMiiNo);
 
     if (boxId != -1) {
         mpCtrlCpu->mBoxId = boxId;

@@ -16,18 +16,20 @@ static const u32 HIT_FLOOR = 1 << 12;
 
 /**
  * @brief Settings of the legs
- * @details Nothing in this unit reads the values from unk2C on.
+ * @details Set by LoadResource. Nothing reads the ones without a name.
  */
 struct RPBoxLegParam {
-    f32 heelY;             // at 0x0
-    f32 heelRadius;        // at 0x4
+    // Spheres of the rigid body, from the ankle. The one of the knee moves, see
+    // UpdateSpheres.
+    f32 kneeY;             // at 0x0
+    f32 kneeRadius;        // at 0x4
     f32 soleY;             // at 0x8
     f32 soleRadius;        // at 0xC
     f32 toeY;              // at 0x10
     f32 toeZ;              // at 0x14
     f32 toeRadius;         // at 0x18
     nw4r::math::_VEC3 unk1C; // at 0x1C
-    f32 kneeOut;           // at 0x28, turn of the knee to the outside
+    f32 kneeOut;           // at 0x28, turn of the knee, negative is inwards
     f32 unk2C;             // at 0x2C
     f32 unk30;             // at 0x30
     f32 unk34;             // at 0x34
@@ -40,13 +42,15 @@ struct RPBoxLegParam {
     f32 unk50;             // at 0x50
 };
 
-//! Range of the tilt of the body
+//! Range of the tilt of the body for CalcTarget
 const nw4r::math::_VEC3 sTiltMin = {0.0f, 0.0f, 0.0f};
 const nw4r::math::_VEC3 sTiltMax = {0.8f, 0.2f, 0.8f};
-//! Distance of the feet
+//! Distance of the feet from the middle. X grows when the body is low, Z with
+//! the tilt, and Y is not used.
 const nw4r::math::_VEC3 sWidthMin = {1.5f, 1.0f, 2.0f};
 const nw4r::math::_VEC3 sWidthMax = {2.5f, 2.0f, 3.0f};
-//! How far the body can move before the leg takes a step
+//! How far away the target can be before the leg takes a step: without a tilt
+//! of the body, and with the full tilt. Y is not used.
 const nw4r::math::_VEC3 sStepMin = {2.0f, 3.0f, 1.0f};
 const nw4r::math::_VEC3 sStepMax = {3.0f, 1.0f, 2.0f};
 //! How far the foot points to the outside
@@ -55,14 +59,15 @@ const nw4r::math::_VEC3 sFootOut = {0.05f, 0.0f, 0.0f};
 const nw4r::math::_VEC3 sHipOffset = {0.75f, -0.625f, 0.0f};
 const nw4r::math::_VEC3 sKneeOffset = {0.0f, -2.125f, 0.0f};
 const nw4r::math::_VEC3 sFootOffset = {0.0f, -1.75f, 0.0f};
+//! Only three are used, see CalcSpring: 4 pull, 5 damping, 6 turn
 const f32 sSpringParam[] = {8.0f, 4.0f, 4.0f, 4.0f, 0.2f, 8.0f, 0.0f, 1.0f};
 
 static RPBoxLegParam sParam;
 
-//! Moves of a step: to the target, up and the tilt of the foot
+//! Moves of a step: to the target, up, and the rise of the body
 static RPBoxCurve sStepCurve(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
 static RPBoxCurve sHeightCurve(0.0f, 0.0f, 6.0f, 1.0f, 0.0f, -6.0f);
-static RPBoxCurve sToeCurve(0.0f, 0.0f, -3.0f, 1.0f, 0.0f, -8.0f);
+static RPBoxCurve sBodyRiseCurve(0.0f, 0.0f, -3.0f, 1.0f, 0.0f, -8.0f);
 
 static f32 sHipHeight = -sHipOffset.y;
 static f32 sThighLength = nw4r::math::FSqrt(sKneeOffset.x * sKneeOffset.x +
@@ -82,11 +87,12 @@ inline void GetColumn(nw4r::math::VEC3* pOut, const nw4r::math::MTX34& rMtx,
     pOut->z = rMtx.m[2][i];
 }
 
-/**
- * @brief Creates the colliders for the spheres of a leg
- */
 void CreateColliders(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg);
 
+/**
+ * @brief Does nothing, ApplyCollision reads the push of the rigid body
+ */
+// MATCH: calculates a position that nothing uses
 void RPBoxLeg::Collider::OnHit(RPUtlCollider* /* pOther */,
                                const RPUtlColliderHit* pHit, f32 /* step */) {
     nw4r::math::VEC3 pos = mPos + *pHit->pPush;
@@ -98,10 +104,15 @@ void RPBoxLeg::Collider::ClearHit() {
         0.0f;
 }
 
+/**
+ * @brief Describes this collider to the ones that hit it
+ *
+ * The number of the boxer (no) stays unset.
+ */
 void RPBoxLeg::Collider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-    pInfo->kind = 0;
-    pInfo->side = 1;
+    pInfo->kind = RPBoxColliderInfo::EKind_Arm;
+    pInfo->side = 1; // leg, see ESidePart_Leg in RPBoxBoxer.cpp
     pInfo->part = mNo;
     pInfo->pOwner = mpLeg;
     mpUserData = pInfo;
@@ -117,7 +128,10 @@ void RPBoxLeg::GetHipPos(nw4r::math::VEC3* pPos) const {
 }
 
 /**
- * @brief Calculates where the foot should be
+ * @brief Calculates where the foot should stand
+ *
+ * It is beside the body, on the floor. The feet go apart when the body is low,
+ * or tilts towards +Z in the world.
  */
 void RPBoxLeg::CalcTarget() {
     nw4r::math::VEC3 side;
@@ -125,11 +139,12 @@ void RPBoxLeg::CalcTarget() {
     nw4r::math::VEC3 pos;
     GetColumn(&pos, mpBoxer->mpBody->mFootBaseMtx, 3);
 
+    // tiltX is not used
     f32 tiltX = RPBoxGetRatio(mpBoxer->mpBody->mTilt.x, sTiltMin.x, sTiltMax.x);
     f32 tiltZ = RPBoxGetRatio(mpBoxer->mpBody->mTilt.z, sTiltMin.z, sTiltMax.z);
     f32 stand = RPBoxGetRatio(pos.y,
-                                   0.2f * mpBoxer->mpPosture->GetRigidHeight(),
-                                   mpBoxer->mpPosture->GetRigidHeight());
+                              0.2f * mpBoxer->mpPosture->GetRigidHeight(),
+                              mpBoxer->mpPosture->GetRigidHeight());
     f32 widthX = RPBoxLerp(1.0f - stand, sWidthMin.x, sWidthMax.x);
     f32 widthZ = RPBoxLerp(tiltZ, sWidthMin.z, sWidthMax.z);
 
@@ -138,6 +153,11 @@ void RPBoxLeg::CalcTarget() {
     mTarget.z = gRPBoxSideSigns[mSide] * side.z * widthZ + pos.z;
 }
 
+/**
+ * @brief Sets whether the leg holds the body
+ *
+ * Without support the rigid body takes over, and the leg hangs on its spring.
+ */
 void RPBoxLeg::SetSupport(BOOL support) {
     if (support) {
         mLegFlags |= ELegFlag_Support;
@@ -148,13 +168,23 @@ void RPBoxLeg::SetSupport(BOOL support) {
     }
 }
 
-void RPBoxLeg::SetGetUpRatio(f32 ratio) {
+/**
+ * @brief Sets the weight of the animation for the foot only
+ *
+ * RPBoxBlendMgr uses it for a punch. The leg can still take steps.
+ */
+void RPBoxLeg::SetFootBlendRatio(f32 ratio) {
     mComplementer.SetLerp(ratio);
     mThighMtx.mRatio = 0.0f;
     mShinMtx.mRatio = 0.0f;
     mLegFlags &= ~ELegFlag_Blend;
 }
 
+/**
+ * @brief Sets the weight of the animation for the whole leg
+ *
+ * The leg takes no new steps while there is any weight.
+ */
 void RPBoxLeg::SetBlendRatio(f32 ratio) {
     mComplementer.SetLerp(ratio);
     mThighMtx.mRatio = ratio;
@@ -167,6 +197,9 @@ void RPBoxLeg::SetBlendRatio(f32 ratio) {
     }
 }
 
+/**
+ * @brief Tests whether an animation moves the leg (nothing calls it)
+ */
 BOOL RPBoxLeg::IsCollide() {
     return (mLegFlags & ELegFlag_Blend) != 0;
 }
@@ -176,7 +209,9 @@ void RPBoxLeg::SetHitFlag(u32 flag) {
 }
 
 /**
- * @brief Gets a position beside the hip, where a leg that hangs should be
+ * @brief Gets the position from which a leg without support hangs
+ *
+ * @param[in,out] pPos Offset of the hip, becomes a position a bit further out
  */
 void RPBoxLeg::GetSpringPos(nw4r::math::VEC3* pPos) const {
     pPos->x += 0.8f;
@@ -184,6 +219,10 @@ void RPBoxLeg::GetSpringPos(nw4r::math::VEC3* pPos) const {
     PSMTXMultVec(mpBoxer->mpBody->mWaistMtx.mMtx, *pPos, *pPos);
 }
 
+/**
+ * @brief Makes the final matrices of the frame, and tests whether the foot has
+ * just landed
+ */
 void RPBoxLeg::CalcMtx() {
     RPBoxBodyPart::CalcMtx();
 
@@ -195,19 +234,19 @@ void RPBoxLeg::CalcMtx() {
 
     if (mFrameHitFlags & HIT_FLOOR) {
         if (!(mLegFlags & ELegFlag_Floor)) {
-            mPush = 2.5f * nw4r::math::VEC3Len(&mMove);
-            if (mPush < 0.0f) {
-                mPush = 0.0f;
-            } else if (mPush > 1.0f) {
-                mPush = 1.0f;
+            mLandPower = 2.5f * nw4r::math::VEC3Len(&mMove);
+            if (mLandPower < 0.0f) {
+                mLandPower = 0.0f;
+            } else if (mLandPower > 1.0f) {
+                mLandPower = 1.0f;
             }
         } else {
-            mPush = 0.0f;
+            mLandPower = 0.0f;
         }
         mLegFlags |= ELegFlag_Floor;
     } else {
         mLegFlags &= ~ELegFlag_Floor;
-        mPush = 0.0f;
+        mLandPower = 0.0f;
     }
 
     mLastPos = mPos;
@@ -271,13 +310,18 @@ inline BOOL RPBoxLeg::SetFoot(nw4r::math::VEC3* pFoot) {
     return over;
 }
 
+/**
+ * @brief Pushes the foot out of what it touches, and keeps it in reach of the
+ * hip
+ */
 void RPBoxLeg::ApplyCollision() {
     nw4r::math::VEC3 push;
 
     if (mpRigid->CalcPush(&push)) {
         Push(push, 0.01f, 0.1f, 1.0f);
         f32 length = nw4r::math::VEC3Len(&push);
-        mPush = mPush > length ? mPush : length;
+        // Has no effect, CalcMtx sets it again before it is read
+        mLandPower = mLandPower > length ? mLandPower : length;
     }
 
     if (SetFoot(&mpRigidBody->mPos)) {
@@ -292,7 +336,13 @@ void RPBoxLeg::ApplyCollision() {
     mPos.z = mpRigidBody->mPos.z;
 }
 
+/**
+ * @brief Calculates the matrices of the thigh and the shin
+ *
+ * Y points from the lower end to the upper end, and X follows the foot.
+ */
 void RPBoxLeg::CalcJointMtx() {
+    // Blend the positions with the animation
     mThighMtx.Calc();
     mShinMtx.Calc();
 
@@ -309,19 +359,20 @@ void RPBoxLeg::CalcJointMtx() {
     side.y = mMtx._10;
     side.z = mMtx._20;
 
+    // Turn them to the blended positions
     nw4r::math::VEC3 thigh;
     nw4r::math::VEC3Sub(&thigh, &hip, &knee);
     nw4r::math::VEC3Normalize(&thigh, &thigh);
     RPBoxMtxSetAxes(&mThighMtx.mFrom, &side, &thigh, NULL);
     RPUtlDohMath::MTX34Normalize(&mThighMtx.mFrom, &mThighMtx.mFrom,
-                                 static_cast<RPUtlDohMath::AxisOrder>(3));
+                                 RPUtlDohMath::AxisOrder_YX);
 
     nw4r::math::VEC3 shin;
     nw4r::math::VEC3Sub(&shin, &knee, &mPos);
     nw4r::math::VEC3Normalize(&shin, &shin);
     RPBoxMtxSetAxes(&mShinMtx.mFrom, &side, &shin, NULL);
     RPUtlDohMath::MTX34Normalize(&mShinMtx.mFrom, &mShinMtx.mFrom,
-                                 static_cast<RPUtlDohMath::AxisOrder>(3));
+                                 RPUtlDohMath::AxisOrder_YX);
 
     mThighMtx.Calc();
     mShinMtx.Calc();
@@ -339,12 +390,16 @@ void RPBoxLeg::UpdateSpheres() {
     mpRigid->UpdateSpheres(mMtx);
 }
 
+/**
+ * @brief Runs one simulation step: turns the foot, and lets it stand, step or
+ * fall
+ */
 void RPBoxLeg::CalcPose() {
     CalcTarget();
 
     nw4r::math::MTX34 mtx;
 
-    // Direction of the knee
+    // Direction of the knee, a bit against the lean of the body
     nw4r::math::VEC3 bodyX;
     nw4r::math::VEC3 bodyZ;
     RPBoxMtxGetAxes(&mpBoxer->mpBody->mKneeBaseMtx, &bodyX, NULL, &bodyZ);
@@ -360,7 +415,7 @@ void RPBoxLeg::CalcPose() {
     mKneeDir.z = bodyX.z * lean + bodyZ.z;
     nw4r::math::VEC3Normalize(&mKneeDir, &mKneeDir);
 
-    // Direction of the foot
+    // Direction of the foot, follows the knee and the shin slowly
     nw4r::math::VEC3 baseX;
     nw4r::math::VEC3 baseY;
     nw4r::math::VEC3 baseZ;
@@ -382,7 +437,7 @@ void RPBoxLeg::CalcPose() {
 
     RPBoxMtxSetAxes(&mtx, NULL, &mUp, &mFront);
     RPUtlDohMath::MTX34Normalize(&mtx, &mtx,
-                                 static_cast<RPUtlDohMath::AxisOrder>(2));
+                                 RPUtlDohMath::AxisOrder_YZ);
 
     nw4r::math::VEC3 footX;
     nw4r::math::VEC3 footZ;
@@ -391,8 +446,9 @@ void RPBoxLeg::CalcPose() {
     nw4r::math::VEC3Normalize(&footZ, &footZ);
     RPBoxMtxSetAxes(&mtx, NULL, &mUp, &footZ);
     RPUtlDohMath::MTX34Normalize(&mtx, &mtx,
-                                 static_cast<RPUtlDohMath::AxisOrder>(2));
+                                 RPUtlDohMath::AxisOrder_YZ);
 
+    // Choose the state
     if (!(mLegFlags & ELegFlag_Support)) {
         mStateMgr.ChangeState(EState_Free);
     } else if (mStateMgr.GetState() == EState_Free) {
@@ -406,19 +462,26 @@ void RPBoxLeg::CalcPose() {
     BOOL land = FALSE;
     UpdateSpheres();
 
+    // Move the foot
     switch (mStateMgr.GetState()) {
     case EState_Stand: {
         if (mLegFlags & ELegFlag_Blend) {
             break;
         }
 
-        BOOL canStep = (mpBoxer->mpLegs[mSide == 0]->mLegFlags & ELegFlag_CanStep) ? TRUE : FALSE;
+        // Set while the other leg allows a step
+        BOOL canStep =
+            (mpBoxer->mpLegs[mSide == 0]->mLegFlags & ELegFlag_CanStep)
+                ? TRUE
+                : FALSE;
         BOOL step = FALSE;
 
+        // Not used after this
         nw4r::math::VEC3 diff;
         GetHipPos(&diff);
         nw4r::math::VEC3Sub(&diff, &mPos, &diff);
 
+        // Step or fall when something pushed the foot away
         nw4r::math::VEC3 move(mPos.x - mStandPos.x, mPos.y - mStandPos.y,
                               mPos.z - mStandPos.z);
         f32 distance = nw4r::math::FSqrt(move.x * move.x + move.z * move.z);
@@ -428,6 +491,7 @@ void RPBoxLeg::CalcPose() {
         } else if (distance >= 0.2f) {
             step = TRUE;
         } else {
+            // Step when the target is too far away
             mPos = mStandPos;
             nw4r::math::VEC3 rest(mTarget.x - mPos.x, mTarget.y - mPos.y,
                                   mTarget.z - mPos.z);
@@ -457,6 +521,7 @@ void RPBoxLeg::CalcPose() {
         }
 
         if (step && canStep) {
+            // A longer step is faster and higher
             mStepStart = mPos;
             nw4r::math::VEC3 way(mTarget.x - mPos.x, mTarget.y - mPos.y,
                                  mTarget.z - mPos.z);
@@ -467,7 +532,7 @@ void RPBoxLeg::CalcPose() {
             mLegFlags &= ~ELegFlag_CanStep;
             mStepSpeed = RPBoxLerp(ratio, 0.1f, 0.7f) / length;
             mStepHeight = RPBoxLerp(ratio, 1.2f, 2.1f);
-            mStepToe = RPBoxLerp(ratio, 0.2f, 1.4f);
+            mStepBodyRise = RPBoxLerp(ratio, 0.2f, 1.4f);
         }
         break;
     }
@@ -476,10 +541,12 @@ void RPBoxLeg::CalcPose() {
         if (frame == 0.0f) {
             unk194 = 0.0f;
             mStepRatio = 0.0f;
-            mToe = 0.0f;
+            mBodyRise = 0.0f;
         }
 
         mStepRatio += mStepSpeed * RP_DEBUG_STUB_7::GetStep();
+        // The rigid body took over. mBodyRise keeps its value until the next
+        // step.
         if (mBlendMgr.GetState() == EBlend_In) {
             mStateMgr.ChangeState(EState_Fall);
             break;
@@ -491,15 +558,17 @@ void RPBoxLeg::CalcPose() {
         if (mStepRatio >= 1.0f) {
             land = TRUE;
             mStepRatio = 1.0f;
-            mToe = 0.0f;
+            mBodyRise = 0.0f;
         }
 
         f32 ratio = sStepCurve.Get(mStepRatio);
         f32 height = sHeightCurve.Get(mStepRatio);
         mPos.x = RPBoxLerp(ratio, mStepStart.x, mTarget.x);
         mPos.z = RPBoxLerp(ratio, mStepStart.z, mTarget.z);
-        mPos.y = mStepHeight * height + RPBoxLerp(height, mStepStart.y, mTarget.y);
-        mToe = mStepToe * sToeCurve.Get(mStepRatio);
+        // This blends the floor heights by the height and not by the progress
+        mPos.y = mStepHeight * height +
+                 RPBoxLerp(height, mStepStart.y, mTarget.y);
+        mBodyRise = mStepBodyRise * sBodyRiseCurve.Get(mStepRatio);
         break;
     }
 
@@ -518,6 +587,7 @@ void RPBoxLeg::CalcPose() {
     }
     }
 
+    // Land on the floor
     if (land) {
         mStandPos = mPos;
         mStandToe = mpRigid->GetSpherePos(2);
@@ -526,6 +596,7 @@ void RPBoxLeg::CalcPose() {
         BlendOut(1, TRUE, 0.01f);
     }
 
+    // Calculate the joints
     nw4r::math::VEC3 foot = mPos;
     if (SetFoot(&foot)) {
         mLegFlags |= ELegFlag_PoseOver;
@@ -539,6 +610,7 @@ void RPBoxLeg::CalcPose() {
     CalcJointMtx();
     RPBoxBodyPart::CalcPose();
 
+    // Move the rigid body
     const RPBoxBoxer* pBoxer = mpBoxer;
     Move(&mtx, pBoxer->GetLegLinRate(), pBoxer->GetLegAngRate());
     C_QUATMtx(mpRigidBody->mRot, mtx);
@@ -554,6 +626,12 @@ void RPBoxLeg::CalcPose() {
     UpdateSpheres();
 }
 
+/**
+ * @brief Pulls a leg without support to where it hangs from the body
+ *
+ * That is one length of the leg from the hip, down along the body, but not
+ * below the floor.
+ */
 void RPBoxLeg::CalcSpring() {
     if (mLegFlags & ELegFlag_Support) {
         return;
@@ -594,7 +672,7 @@ void RPBoxLeg::AddGravity(f32 accel) {
 
 void RPBoxLeg::PrepareFrame() {
     RPBoxBodyPart::PrepareFrame();
-    mPush = 0.0f;
+    mLandPower = 0.0f;
 }
 
 void RPBoxLeg::Calc() {
@@ -606,7 +684,11 @@ void RPBoxLeg::OnSetPosition() {
     mLegFlags &= ~ELegFlag_Blend;
 }
 
+/**
+ * @brief Puts the foot beside the origin of the world, and starts over
+ */
 void RPBoxLeg::Reset() {
+    // Rigid body
     RPBoxBodyPart::Reset();
     mpRigid->init();
     mpRigid->setBoxInertia(0.5f, 1.0f, 0.5f, 1.0f);
@@ -617,8 +699,8 @@ void RPBoxLeg::Reset() {
 
         switch (i) {
         case 0: {
-            pos.y = sParam.heelY;
-            radius = sParam.heelRadius;
+            pos.y = sParam.kneeY;
+            radius = sParam.kneeRadius;
             break;
         }
 
@@ -639,6 +721,7 @@ void RPBoxLeg::Reset() {
         mpRigid->SetSphere(static_cast<u8>(i), pos, radius);
     }
 
+    // Foot
     nw4r::math::VEC3 front;
     front.x = mpBoxer->mMtx._02;
     front.y = mpBoxer->mMtx._12;
@@ -647,8 +730,8 @@ void RPBoxLeg::Reset() {
     mStepRatio = 0.0f;
     mStepHeight = 0.0f;
     unk194 = 0.0f;
-    mStepToe = 0.0f;
-    mToe = 0.0f;
+    mStepBodyRise = 0.0f;
+    mBodyRise = 0.0f;
     unk180 = 0.0f;
     unk190 = 1.0f;
 
@@ -665,18 +748,23 @@ void RPBoxLeg::Reset() {
     mStandPos = mPos;
 
     mStateMgr.Reset(EState_Stand);
+    // X and Y of mStandToe are not set here
     mStandToe.z = mPos.z + 1.0f;
-    nw4r::math::VEC3Sub(&unk208, &mStandToe, &mStandPos);
-    nw4r::math::VEC3Normalize(&unk214, &unk208);
+    nw4r::math::VEC3Sub(&mFootVec, &mStandToe, &mStandPos);
+    nw4r::math::VEC3Normalize(&mFootDir, &mFootVec);
 
     mpSpring->Reset();
     mpSpring->SetRestLength(0.0f);
-    mpSpring->SetRate(1, 0.2f);
-    mPush = 0.0f;
+    mpSpring->SetRate(1, 0.2f); // the body only gets a part of the pull
+    mLandPower = 0.0f;
     mLegFlags = 0;
     SetSupport(TRUE);
 }
 
+/**
+ * @brief Creates the rigid body and the spring, and sets the settings of all
+ * legs
+ */
 void RPBoxLeg::LoadResource() {
     RPBoxBodyPart::LoadResource();
 
@@ -686,8 +774,8 @@ void RPBoxLeg::LoadResource() {
     mpSpring = new RPBoxSpring(mpRigidBody, mpBoxer->mpBody->mpRigidBody);
 
     nw4r::math::_VEC3 zero = {0.0f, 0.0f, 0.0f};
-    sParam.heelY = 1.5f;
-    sParam.heelRadius = 0.8f;
+    sParam.kneeY = 1.5f;
+    sParam.kneeRadius = 0.8f;
     sParam.soleY = -0.2f;
     sParam.soleRadius = 1.1f;
     sParam.toeY = -0.64f;
@@ -709,9 +797,14 @@ void RPBoxLeg::LoadResource() {
     sParam.unk50 = 1.0f;
 }
 
+/**
+ * @brief Creates the colliders for the spheres of a leg, still without a size
+ */
 void CreateColliders(RPUtlRigidCollider* pRigid, RPBoxLeg* pLeg) {
     for (int i = 0; i < pRigid->mSphereNum; i++) {
-        pRigid->mpSpheres[i].pCollider = new RPBoxLeg::Collider(pRigid, pLeg, i);
+        pRigid->mpSpheres[i].pCollider =
+            new RPBoxLeg::Collider(pRigid, pLeg, i);
+        // VF_0xC replaces the user data
         pRigid->mpSpheres[i].pCollider->mpUserData =
             reinterpret_cast<void*>(i);
         pRigid->mpSpheres[i].pCollider->VF_0xC();

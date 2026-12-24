@@ -150,7 +150,7 @@ BOOL RPTnsSwing::Step() {
         if (mpPlayer->mState != RPTnsPlayer::EState_Serve &&
             mpPlayer->IsTurn()) {
             // Move the racket back for the next swing
-            if (mpPlayer->GetMoveSide() == RPTnsPlayer::ESide_0) {
+            if (mpPlayer->GetMoveSide() == RPTnsPlayer::ESide_Right) {
                 mAngle += 0.02f;
                 if (mAngle > mStartAngle) {
                     mAngle = mStartAngle;

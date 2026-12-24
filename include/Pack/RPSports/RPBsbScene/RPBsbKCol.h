@@ -15,9 +15,13 @@ class RPUtlCollisionModel;
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
-
 /**
  * @brief Collision model of the stadium
+ * @details Base class of RPBsbField, which loads the model of the stadium and
+ * decides how the ball reacts to a contact.
+ *
+ * The model consists of prisms, one per triangle. Each has an attribute, which
+ * says what part of the stadium it is (RPBsbField::EAttribute).
  */
 class RPBsbKCol {
 public:
@@ -25,37 +29,24 @@ public:
      * @brief What a sphere touches
      */
     struct Result {
-        Result() : ignoreAttribute(13), unk14(true), unk15(false) {}
+        Result() : ignoreAttribute(13), isSolid(true), hasTouched(false) {}
 
-        RPUtlVec3 push;        // at 0x0, vector out of the collision model
-        int attribute;         // at 0xC, attribute of the nearest prism
-        u32 ignoreAttribute;   // at 0x10, attribute to skip
-        bool unk14;            // at 0x14
-        bool unk15;            // at 0x15
+        RPUtlVec3 push;      // at 0x0, vector out of the collision model
+        int attribute;       // at 0xC, of the prism with the smallest depth
+        u32 ignoreAttribute; // at 0x10, set before Check, 13 is no EAttribute
+        bool isSolid;        // at 0x14, set by RPBsbField, a ball bounces off
+        bool hasTouched;     // at 0x15, set by RPBsbField, never read
     };
 
 public:
     RPBsbKCol();
     virtual ~RPBsbKCol(); // at 0x8
 
-    /**
-     * @brief Tests a sphere against the model
-     *
-     * @return Whether the sphere touches the model
-     */
     virtual BOOL Check(Result* pResult, const nw4r::math::VEC3* pPos,
                        f32 radius); // at 0xC
 
-    /**
-     * @brief Creates the collision model
-     */
     virtual void Create(); // at 0x10
 
-    /**
-     * @brief Loads the collision model from the stage archive
-     *
-     * @param pName File name
-     */
     void Load(const char* pName);
 
 private:

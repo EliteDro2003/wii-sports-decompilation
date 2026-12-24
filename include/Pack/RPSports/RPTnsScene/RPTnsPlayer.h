@@ -35,9 +35,10 @@ class RPTnsSwing;
 template <typename T> class RPTnsQueue {
 public:
     /**
-     * @brief Constructor
+     * @brief Creates an empty queue
      *
-     * @param capacity Maximum number of elements
+     * @param capacity Maximum number of elements. The ring buffer has one more,
+     * to tell a full queue from an empty one
      */
     RPTnsQueue(int capacity) {
         mpBegin = new T[capacity + 1];
@@ -82,9 +83,9 @@ public:
      * @return Whether the element was in the queue
      */
     BOOL Remove(T data) {
-        // NOTE: The steps are written out, because MWCC reads mpLast again
-        // for each call of an inline step function. GetTail gives the queue and
-        // the end their registers
+        // MATCH: The steps are written out, because MWCC reads mpLast again for
+        // each call of Next. GetTail gives the queue and the end their
+        // registers
         for (T* p = mpHead; p != GetTail(); p = Next(p)) {
             if (data == *p) {
                 T* pTail;
@@ -154,15 +155,25 @@ private:
     }
 
 private:
-    T* mpBegin; // at 0x0
-    T* mpLast;  // at 0x4
-    T* mpHead;  // at 0x8
-    T* mpTail;  // at 0xC
-    T* mpIter;  // at 0x10
+    T* mpBegin; // at 0x0, first slot of the ring buffer
+    T* mpLast;  // at 0x4, last slot of the ring buffer
+    T* mpHead;  // at 0x8, first element
+    T* mpTail;  // at 0xC, slot after the last element
+    T* mpIter;  // at 0x10, for a loop over the elements, which nothing uses
 };
 
 /**
  * @brief Tennis player
+ *
+ * @details RPTnsPlayerManager owns four of them. Players 0 and 2 are one team,
+ * players 1 and 3 the other one. The work is done by exchangeable parts:
+ * - RPTnsCtrl decides when to toss and swing, and where a shot goes
+ * - RPTnsPlayerMoveBase walks and turns the player
+ * - RPTnsSwing turns the racket and tests whether it hits a ball
+ * - RPTnsAvatarBase shows the player
+ *
+ * The player connects them: it knows the balls that come to it, and tells the
+ * other players and the rule about its shots.
  */
 class RPTnsPlayer : public RP_DEBUG_STUB_2 {
 public:
@@ -170,41 +181,56 @@ public:
 
     enum EState {
         EState_None,
-        EState_Serve, //!< The player serves this point
+        EState_Serve, //!< The next shot is the serve
         EState_Rally,
     };
 
+    /**
+     * @brief Effects of mpEffects. The ones before EEffect_Cpu are for the
+     * colors of the players 1 to 4
+     */
+    enum EEffect {
+        EEffect_Cpu = 4, //!< A CPU won the point
+        EEffect_Miss,    //!< The team lost the point
+    };
+
+    /**
+     * @brief Flags of mFlags. Bit 1 makes the head look at the camera, but
+     * nothing sets it
+     */
     enum EFlag {
         EFlag_CanToss = 1 << 0,
-        EFlag_2 = 1 << 2,
-        EFlag_Hide = 1 << 3, //!< The model and the shadow are not drawn
-        EFlag_4 = 1 << 4,
+        EFlag_FixHead = 1 << 2,  //!< The head only follows the animation
+        EFlag_Hide = 1 << 3,     //!< The model and the shadow are not drawn
+        EFlag_HangHead = 1 << 4, //!< The head hangs down, after a lost match
     };
 
     /**
      * @brief Side of the body that the ball comes to
      */
-    enum ESide { ESide_0, ESide_1, ESide_None };
+    enum ESide { ESide_Right, ESide_Left, ESide_None };
 
     /**
      * @brief Abilities for a skill level
      */
     struct Ability {
         f32 level;     // at 0x0, 0-2
-        f32 walkSpeed; // at 0x4
-        f32 dashSpeed; // at 0x8, for the step at the start of a swing
+        f32 walkSpeed; // at 0x4, factor
+        f32 dashSpeed; // at 0x8, factor for the step at the start of a swing
         f32 powerMax;  // at 0xC
         f32 powerMin;  // at 0x10
-        f32 angleMax;  // at 0x14
-        f32 angleMin;  // at 0x18
-        f32 spinMax;   // at 0x1C
-        f32 spinMin;   // at 0x20, magnitude of the negative spin
-        f32 reach;     // at 0x24, chance that a CPU goes for a ball
-        // Used as angleMax and angleMin by the CPU player with formation bit 1
-        f32 formationAngleMax; // at 0x28
-        f32 formationAngleMin; // at 0x2C
-        f32 returnSpeed;       // at 0x30, for the walk back to the center
-        f32 timing;            // at 0x34, for the swings of a CPU
+        f32 heightMax; // at 0x14, height of a shot. 1 is a lob
+        f32 heightMin; // at 0x18
+        f32 spinMax;   // at 0x1C, strongest topspin
+        f32 spinMin;   // at 0x20, strongest backspin, without its sign
+        f32 chaseRate; // at 0x24, how often a CPU at the net goes for a ball
+        // These replace heightMax and heightMin for a CPU that is at the net
+        // when SetLevel runs
+        f32 netHeightMax; // at 0x28
+        f32 netHeightMin; // at 0x2C
+        f32 returnRate;   // at 0x30, part of the way back after a shot
+        // Longest random delay before a CPU swings at a fast ball
+        f32 delayMax; // at 0x34, in units of 10 frames
     };
 
     /**
@@ -228,9 +254,6 @@ public:
     void SetAvatar(RPTnsAvatarBase* pAvatar);
 
     void Reset();
-    /**
-     * @brief Resets the player for a new point
-     */
     void StartPoint();
 
     void PreCalc();
@@ -239,95 +262,41 @@ public:
     void CalcModel();
     void DrawShadow();
 
-    /**
-     * @brief Converts a vector between the court and the player's own half
-     */
     void Mirror(nw4r::math::VEC3* pOut, const nw4r::math::VEC3* pIn) const;
 
-    /**
-     * @brief Gets the position in the player's own half
-     */
     const nw4r::math::VEC3* GetPos() const;
     const nw4r::math::VEC3* GetVelocity() const;
 
-    /**
-     * @brief Gets the bit of the court position that picks the end
-     */
     int GetCourtEnd() const;
-    /**
-     * @brief Gets the bit of the court position that picks one of the two
-     * players of an end
-     */
     int GetFormation() const;
 
-    /**
-     * @brief Gets the player with this index XOR 1, 2 or 3
-     *
-     * @details XOR 2 is the partner, the others are the opponents.
-     */
-    RPTnsPlayer* GetPlayerXor3() const;
-    RPTnsPlayer* GetPlayerXor1() const;
-    RPTnsPlayer* GetPlayerXor2() const;
+    // The numbers do not tell the place: each opponent can be at the net
+    RPTnsPlayer* GetOpponent1() const;
+    RPTnsPlayer* GetOpponent0() const;
+    RPTnsPlayer* GetPartner() const;
 
-    /**
-     * @brief Tests whether the player's team has to hit the next ball
-     */
     BOOL IsTurn() const;
-    /**
-     * @brief Gets the team, which stays the same when the teams change ends
-     */
     int GetTeam() const;
 
-    /**
-     * @brief Sets the abilities for a level (0-2)
-     */
     void SetLevel(f32 level);
-    /**
-     * @brief Sets the level of a CPU from the players of the game
-     */
     void UpdateLevel();
 
-    /**
-     * @brief Puts the player at the position for the end of the game
-     */
     void StartGameSet();
 
-    /**
-     * @brief Creates the records for the replay
-     */
-    void CreateRecord(u16 frames, RPGrpModel* pModel0, RPGrpModel* pModel1);
+    void CreateRecord(u16 frames, RPGrpModel* pBodyModel,
+                      RPGrpModel* pHeadModel);
 
-    /**
-     * @brief Tosses a ball for a serve
-     *
-     * @return Whether a ball was tossed
-     */
     BOOL Toss(f32 power);
-    /**
-     * @brief Starts a swing
-     */
     void Swing(int type);
-    /**
-     * @brief Hits a ball
-     */
     void Shot(RPTnsBall* pBall);
-    /**
-     * @brief Updates the predicted path of a ball and tells the players
-     */
     void UpdateBallPath(RPTnsBall* pBall);
 
-    /**
-     * @brief Gets the ball to look at: the tossed, next or last one
-     */
     RPTnsBall* GetBall() const;
-    /**
-     * @brief Gets the position of GetBall, or zero if there is none
-     */
     const nw4r::math::VEC3* GetBallPos() const;
 
-    // These call the movement
+    // These call GetSide, Step and SetMode of the movement
     int GetMoveSide() const;
-    void MoveStep(int arg0);
+    void MoveStep(int isReal);
     void SetMoveMode(int mode);
 
     // These save the state of the movement and the swing, and go back to it
@@ -362,24 +331,25 @@ public:
     RPGrpShadowTexture* mpShadow;        // at 0x18
     RPTnsRacket* mpRacket;               // at 0x1C
     RPSportsFaceChanger* mpFaceChanger;  // at 0x20
-    RPGrpModelRecord* mpRecord0;         // at 0x24
-    RPGrpModelRecord* mpRecord1;         // at 0x28
-    int mDataIndex;                      // at 0x2C
-    int mCtrlKind;                       // at 0x30
-    int mMoveKind;                       // at 0x34
+    RPGrpModelRecord* mpBodyRecord;      // at 0x24, for the replay
+    RPGrpModelRecord* mpHeadRecord;      // at 0x28, for the replay
+    int mDataIndex;                      // at 0x2C, see Kinds
+    int mCtrlKind;                       // at 0x30, see Kinds
+    int mMoveKind;                       // at 0x34, see Kinds
     RPTnsPlayerData* mpData;             // at 0x38
     BOOL mIsActive;                      // at 0x3C
     int mIndex;                          // at 0x40
     nw4r::math::VEC3 mPos;               // at 0x44, on the court
     RPUtlDir mDir;                       // at 0x50, on the court
-    nw4r::math::VEC3 mAvatarPos;         // at 0x74, below mPos
+    nw4r::math::VEC3 mAvatarPos;         // at 0x74, like mPos when upright
     int mSide;                           // at 0x80, ESide
     Ability mAbility;                    // at 0x84
     int mState;                          // at 0xBC, EState
-    u32 mFlags;                          // at 0xC0
+    u32 mFlags;                          // at 0xC0, EFlag
     RPTnsQueue<RPTnsBall*>* mpBalls;     // at 0xC4, balls to hit
-    RPTnsBall* mpTossBall;               // at 0xC8
-    RPTnsBall* mpLastBall;               // at 0xCC
+    RPTnsBall* mpTossBall;               // at 0xC8, its own toss for a serve
+    RPTnsBall* mpLastBall;               // at 0xCC, last one hit or missed
+    //! Effects at the end of a point, one for each view of the court
     RPSysEffect* mpEffects[cEffectNum][cViewNum]; // at 0xD0
 };
 

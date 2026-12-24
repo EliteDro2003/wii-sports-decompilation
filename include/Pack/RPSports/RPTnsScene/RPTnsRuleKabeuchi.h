@@ -12,6 +12,12 @@
 
 /**
  * @brief Rule of the wall training ("Target Practice")
+ *
+ * @details RPTnsSequenceManager owns it. The player hits a ball against
+ * RPTnsWall again and again, and tries to hit RPTnsTarget. In the training, the
+ * score is the number of targets until the ball is lost. The fitness test goes
+ * on until the player hit ten targets. Its score depends on the shots that each
+ * target took, the speed of the ball and the number of lost balls.
  */
 class RPTnsRuleKabeuchi : public RPTnsRuleBase {
 public:
@@ -29,9 +35,9 @@ public:
 public:
     int mHitNum;    // at 0x38, targets that were hit
     int mRemainNum; // at 0x3C, targets left in the fitness test
-    int mShotNum;   // at 0x40, shots since the last target
-    int mMissNum;   // at 0x44
-    f32 mScore;     // at 0x48, result of the fitness test
+    int mShotNum;   // at 0x40, misses and lost balls since the last target
+    int mMissNum;   // at 0x44, lost balls
+    f32 mScore;     // at 0x48, result of the fitness test, 0-1
 };
 
 //! @}

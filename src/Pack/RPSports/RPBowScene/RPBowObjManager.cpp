@@ -22,152 +22,63 @@
 
 #include <cstring>
 
-// Updates the render matrix (in RPUtlLytBase)
+// Updates the clipper (in RPUtlDraw, which declares it with other types)
 extern "C" void fn_801C3574(nw4r::math::MTX34* pMtx, CameraProjection* pProj,
                             RPBowCamera* pCam);
 
 // Gets a file from the common archive
-extern "C" void* fn_80320D9C(RPBowResourceManager* pData, const char* pName);
-// Resets the players (in RPBowPlayer)
-extern "C" void fn_80320968(RPBowPlayer* pPlayer);
+extern "C" void* RPBowResourceManagerGetFile(RPBowResourceManager* pData,
+                                             const char* pName);
+// Creates the sound object and the face changers (in RPBowPlayer)
+extern "C" void RPBowPlayerInit(RPBowPlayer* pPlayer);
 
 namespace {
 
-// Every scene entity derives from IRPSysHostIOSocket and updates through
-// its first own virtual
-class RPBowSceneEntity : public IRPSysHostIOSocket {
-public:
-    virtual void Update();             // at 0x14
-    virtual void fn_18();              // at 0x18
-    virtual void SetActive(bool on);   // at 0x1C
-    virtual void SetXluDraw(bool on);  // at 0x20
+// SceneEntities with every entity as its base class
+struct RPBowEntityView {
+    void* vtable;                       // at 0x0
+    RPBowDebugObject* pField;           // at 0x4
+    RPBowDebugObject* pPlayer;          // at 0x8
+    RPBowDebugObject* pThrowLine;       // at 0xC
+    RPBowDebugObject* pPins91;          // at 0x10
+    RPBowDebugObject* pPins[7];         // at 0x14
+    RPBowDebugObject* balls[7];         // at 0x30
+    RPBowDebugObject* npcs[18];         // at 0x4C
+    RPBowDebugObject* pWaitPlayers[4];  // at 0x94
+    RPBowDebugObject* setters[7];       // at 0xA4
+    RPBowDebugObject* pGates[64];       // at 0xC0
+    RPBowDebugObject* pBallRacks[4];    // at 0x1C0
+    RPBowDebugObject* pAudiences[4];    // at 0x1D0
 };
 
-// Every scene entity seen through its draw virtual
-class RPBowDrawable {
-public:
-    virtual ~RPBowDrawable();                      // at 0x8
-    virtual void VF_0x0C();                        // at 0xC
-    virtual void Draw(nw4r::math::MTX34* pViewMtx); // at 0x10
-};
-
-// SceneEntities with every entity as a drawable
-struct RPBowDrawableEntities {
-    void* vtable;                        // at 0x0
-    RPBowDrawable* alleyModels;          // at 0x4
-    RPBowDrawable* laneData;             // at 0x8
-    RPBowDrawable* trajectoryGuide;      // at 0xC
-    RPBowDrawable* primaryProp;          // at 0x10
-    RPBowDrawable* pinManagers[7];       // at 0x14
-    RPBowDrawable* balls[7];             // at 0x30
-    RPBowDrawable* npcs[18];             // at 0x4C
-    RPBowDrawable* playerLaneNpcs[4];    // at 0x94
-    RPBowDrawable* setters[7];           // at 0xA4
-    RPBowDrawable* environmentProps[64]; // at 0xC0
-    RPBowDrawable* ballReturns[4];       // at 0x1C0
-    RPBowDrawable* backgroundNpcs[4];    // at 0x1D0
-};
-
-// The scene's pan camera; its vtable sits after 0x14 bytes of members
-class RPBowPanCamera {
-public:
-    u8 pad_0x0[0x14];
-    virtual ~RPBowPanCamera(); // at 0x8
-    virtual void VF_0x0C();
-    virtual void VF_0x10();
-    virtual void VF_0x14();
-    virtual void VF_0x18();
-    virtual void Update();     // at 0x1C
-    u8 pad_0x18[0x60];
-    nw4r::math::VEC3 offset;   // at 0x78
-};
-
-// The private XluSnap pointers of the draw path manager and its path
-struct RPBowDrawPathManagerView {
-    u8 pad_0x0[0x20];
-    RPGrpDrawPath* pXluSnap; // at 0x20
-};
-
-// The fade fields of EGG::DrawPathXluSnap, which are private there
-struct RPBowXluSnapView {
-    u8 pad_0x0[0x7C];
-    u8 flags; // at 0x7C
-    u8 alpha; // at 0x7D
-};
-
-struct RPBowXluSnapPathView {
-    u8 pad_0x0[0xC];
-    RPBowXluSnapView* pXluSnap; // at 0xC
-};
-
-// The same entities seen through their reset virtual
-class RPBowResettableEntity {
-public:
-    virtual ~RPBowResettableEntity(); // at 0x8
-    virtual void Reset();             // at 0xC
-};
-
-struct RPBowResettableList {
-    void* vtable;                         // at 0x0
-    RPBowResettableEntity* entities[120]; // at 0x4
-};
-
-// The entity pointers in SceneEntities, as one array
-struct RPBowSceneEntityList {
+// The same, as one array
+struct RPBowEntityList {
     void* vtable;                    // at 0x0
-    RPBowSceneEntity* entities[120]; // at 0x4
-};
-
-// A blur setting of the shadow textures
-struct RPBowShadowBlur {
-    f32 radius; // at 0x0
-    u8 unk4;    // at 0x4
-};
-
-// The settings of EGG::ShadowTexture, which are unnamed there
-struct RPBowShadowView {
-    u8 pad_0x0[0x70];
-    u16 flags;             // at 0x70
-    u8 alpha;              // at 0x72
-    f32 field_0x74;        // at 0x74
-    nw4r::math::VEC3 dir;  // at 0x78
-    u8 pad_0x84[0xEC - 0x84];
-    RPBowShadowBlur blurA; // at 0xEC
-    RPBowShadowBlur blurB; // at 0xF4
-
-    RPBowShadowBlur& GetBlurA() {
-        return blurA;
-    }
-    void SetBlurA(const RPBowShadowBlur& rBlur) {
-        blurA = rBlur;
-    }
-    RPBowShadowBlur& GetBlurB() {
-        return blurB;
-    }
-    void SetBlurB(const RPBowShadowBlur& rBlur) {
-        blurB = rBlur;
-    }
-    void SetDir(const nw4r::math::VEC3& rDir) {
-        dir = rDir;
-    }
-    void SetFlag(u16 flag) {
-        flags |= flag;
-    }
-    void SetAlpha(u8 value) {
-        alpha = value;
-    }
-    void SetField0x74(f32 value) {
-        field_0x74 = value;
-    }
+    RPBowDebugObject* entities[120]; // at 0x4
 };
 
 } // namespace
 
-// The two shadow textures: the players' and the balls'
-#define SHADOW_A reinterpret_cast<RPGrpShadowTexture*>(pMgr->cameraData)
-#define SHADOW_B static_cast<RPGrpShadowTexture*>(pMgr->pPanController)
-#define SHADOW_VIEW_A reinterpret_cast<RPBowShadowView*>(pMgr->cameraData)
-#define SHADOW_VIEW_B static_cast<RPBowShadowView*>(pMgr->pPanController)
+// Indices in RPBowEntityList
+enum {
+    ENTITY_PLAYER = 1,
+    ENTITY_FIRST_BALL = 11,
+
+    ENTITY_NUM = 120
+};
+
+// EGG::DrawPathXluSnap::cFlag_DrawLate, which is private
+#define XLU_SNAP_DRAW_LATE (1 << 2)
+
+// The parts of a model file that a model gets its own copy of, so that the code
+// can change them (nw4r::g3d::ScnMdl::BUFFER_*)
+enum {
+    MODEL_BUFFER_CULL = nw4r::g3d::ScnMdl::BUFFER_RESGENMODE,
+    MODEL_BUFFER_COLOR = nw4r::g3d::ScnMdl::BUFFER_RESTEVCOLOR,
+    MODEL_BUFFER_BALL = nw4r::g3d::ScnMdl::BUFFER_RESCHAN |
+                        nw4r::g3d::ScnMdl::BUFFER_RESGENMODE |
+                        nw4r::g3d::ScnMdl::BUFFER_RESTEVCOLOR
+};
 
 /**
  * @brief Adds a shadow texture to the main scene's draw path
@@ -232,21 +143,30 @@ static inline void SwapRandom(u8* pOrder, const int& num) {
 }
 
 /**
- * @brief Creates every scene entity and the Miis they use
- * @details The databases are kept in an array like the counts and the
- * locations. The compiler turns each element into a temporary that it creates
- * after the temporaries of the expressions, and that order decides the saved
- * registers of the two databases and of the first random index.
+ * @brief Creates the people with their Miis, the pinsetters and the shadow
+ * textures
+ *
+ * RPBowObjManagerLoadResource creates the other objects.
+ *
+ * @param pArg The RPBowScene
+ * @param hasNpcs Whether to create the bowlers and the spectators (not in the
+ * trainings)
+ * @param playerNum Number of players
+ *
+ * MATCH: the databases must be in an array.
  */
-extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
-                            int playerNum) {
+extern "C" void RPBowObjManagerCreate(RPBowObjManager* pMgr, void* pArg,
+                                      u8 hasNpcs,
+                                      int playerNum) {
     int counts[MII_SOURCE_NUM];
     RPSysMiddleDB* pDBs[MII_SOURCE_NUM];
 
-    pMgr->pad_0x204[0] = hasNpcs;
-    pMgr->unkPtr_0x200 = pArg;
+    pMgr->hasNpcs = hasNpcs;
+    pMgr->pScene = pArg;
     std::memset(&pMgr->entities, 0, sizeof(SceneEntities));
 
+    // Find the Miis: random ones of the hidden database, random ones of the
+    // official database, and the CPU opponents in a random order
     {
         RPSysMiddleDBGenInfo dbInfo;
         dbInfo.SetType(RFLMiddleDBType_HiddenRandom);
@@ -286,12 +206,14 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
     locations[MII_SOURCE_CPU].SetDataSource(RFLDataSource_Middle);
     locations[MII_SOURCE_CPU].SetMiddleDB(pDBs[MII_SOURCE_CPU]);
 
-    pMgr->renderMatrix =
+    pMgr->pClipper =
         static_cast<nw4r::math::MTX34*>(operator new(0xCC));
 
+    // Create the players. The ones that nobody plays get another Mii. Each has
+    // four models: one to play and one to wait, both with a reflection.
     RPBowPlayer* pPlayer = new RPBowPlayer();
-    pMgr->entities.laneData = pPlayer;
-    fn_80320968(pPlayer);
+    pMgr->entities.pPlayer = pPlayer;
+    RPBowPlayerInit(pPlayer);
 
     for (int i = 0; i < 4; i++) {
         RPSysKokeshiGenInfo info;
@@ -304,34 +226,36 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
         }
 
         info.SetViewNum(1);
-        info.SetBufferOption(0x10);
+        info.SetBufferOption(MODEL_BUFFER_CULL);
         info.SetBodyType(2);
-        info.SetHandType(1);
-        info.SetExpressionFlag(0x21);
+        info.SetHandType(RPSysKokeshiManager::cHandType_Sphere);
+        info.SetExpressionFlag(RFLExpFlag_Normal | RFLExpFlag_Blink);
         RPSysKokeshi* pReal = new RPSysKokeshi(&info);
 
         info = pReal->GetGenInfo();
         info.SetGenType(RPSysKokeshiManager::cGenType_Direct);
-        info.SetExpressionFlag(1);
+        info.SetExpressionFlag(RFLExpFlag_Normal);
         RPSysKokeshi* pReflection = new RPSysKokeshi(&info);
-        pPlayer->registerGroups(i, pReal, pReflection);
+        pPlayer->SetKokeshi(i, pReal, pReflection);
 
         info.SetBodyType(0);
-        info.SetExpressionFlag(1);
+        info.SetExpressionFlag(RFLExpFlag_Normal);
         info.SetResolution(RFLResolution_64);
         RPSysKokeshi* pWaitReal = new RPSysKokeshi(&info);
 
         info = pWaitReal->GetGenInfo();
-        info.SetExpressionFlag(1);
+        info.SetExpressionFlag(RFLExpFlag_Normal);
         info.SetResolution(RFLResolution_64);
         RPSysKokeshi* pWaitReflection = new RPSysKokeshi(&info);
 
         RPBowWaitPlayer* pWait = new RPBowWaitPlayer();
         pWait->init(pWaitReal, pWaitReflection, i);
-        pMgr->entities.playerLaneNpcs[i] = pWait;
+        pMgr->entities.pWaitPlayers[i] = pWait;
     }
 
-    if (pMgr->pad_0x204[0] != 0) {
+    // Create the bowlers of the other lanes, and after six of them the
+    // spectators
+    if (pMgr->hasNpcs != 0) {
         for (int i = 0; i < 18; i++) {
             RPBowNPCPlayer* pNpc = new RPBowNPCPlayer();
             pMgr->entities.npcs[i] = pNpc;
@@ -340,23 +264,23 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
             PickMii(info, MII_SOURCE_RANDOM, counts, locations,
                     pOrder, pDBs[MII_SOURCE_CPU]);
             info.SetBodyType(0);
-            info.SetHandType(1);
-            info.SetExpressionFlag(3);
+            info.SetHandType(RPSysKokeshiManager::cHandType_Sphere);
+            info.SetExpressionFlag(RFLExpFlag_Normal | RFLExpFlag_Smile);
             info.SetViewNum(1);
-            info.SetBufferOption(0x10);
+            info.SetBufferOption(MODEL_BUFFER_CULL);
             RPSysKokeshi* pReal = new RPSysKokeshi(&info);
 
             info = pReal->GetGenInfo();
             info.SetGenType(RPSysKokeshiManager::cGenType_Direct);
             info.SetResolution(RFLResolution_64);
-            info.SetExpressionFlag(1);
+            info.SetExpressionFlag(RFLExpFlag_Normal);
             RPSysKokeshi* pReflection = new RPSysKokeshi(&info);
             pNpc->initNpcInstance(pReal, pReflection);
 
             if (i == 5) {
                 for (int j = 0; j < 4; j++) {
                     RPBowAudience* pAudience = new RPBowAudience();
-                    pMgr->entities.backgroundNpcs[j] = pAudience;
+                    pMgr->entities.pAudiences[j] = pAudience;
                     pAudience->initializeConfig(j);
 
                     for (int k = 0; k < 2; k++) {
@@ -364,12 +288,14 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                         PickMii(audienceInfo, MII_SOURCE_RANDOM, counts,
                                 locations, pOrder, pDBs[MII_SOURCE_CPU]);
                         audienceInfo.SetBodyType(0);
-                        audienceInfo.SetHandType(1);
+                        audienceInfo.SetHandType(
+                            RPSysKokeshiManager::cHandType_Sphere);
                         audienceInfo.SetViewNum(1);
-                        audienceInfo.SetBufferOption(0x10);
+                        audienceInfo.SetBufferOption(MODEL_BUFFER_CULL);
                         audienceInfo.SetResolution(
                             RFLResolution_64);
-                        RPSysKokeshi* pAudReal = new RPSysKokeshi(&audienceInfo);
+                        RPSysKokeshi* pAudReal =
+                            new RPSysKokeshi(&audienceInfo);
 
                         audienceInfo = pAudReal->GetGenInfo();
                         audienceInfo.SetGenType(
@@ -387,29 +313,29 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
         pMgr->entities.setters[i] = new RPBowPinsetter();
     }
 
+    // Draw everything
     pMgr->bDrawLane = true;
     pMgr->pad_0x1E5 = true;
     pMgr->bDrawNpcs = true;
     pMgr->bDrawBalls = true;
-    pMgr->bDrawProps = true;
+    pMgr->bDrawPins = true;
     pMgr->bDrawPinSetters = true;
-    pMgr->bDrawEnv = true;
-    pMgr->bDrawBallReturns = true;
-    pMgr->panBoundary = 4.0f;
-    pMgr->panScale = 0.07f;
+    pMgr->bDrawGates = true;
+    pMgr->bDrawBallRacks = true;
+    pMgr->shadowLeanRange = 4.0f;
+    pMgr->shadowLean = 0.07f;
 
-    pMgr->cameraData =
-        reinterpret_cast<Obj208Data*>(new RPGrpShadowTexture(256, 1, 1));
-    pMgr->pPanController = new RPGrpShadowTexture(398, 1, 1);
-    SHADOW_A->InitList();
-    SHADOW_B->InitList();
+    pMgr->pBallShadow = new RPGrpShadowTexture(256, 1, 1);
+    pMgr->pPinShadow = new RPGrpShadowTexture(398, 1, 1);
+    pMgr->pBallShadow->InitList();
+    pMgr->pPinShadow->InitList();
 
-    RegistShadow(0, SHADOW_A);
-    RegistShadow(1, SHADOW_B);
+    RegistShadow(0, pMgr->pBallShadow);
+    RegistShadow(1, pMgr->pPinShadow);
 }
 
-// The model names of each ball color. Lane balls and rack balls use the first
-// two lists, the last four balls of a lane use the other two.
+// The model names of each ball color. The balls on the racks use the normal
+// models and their mirrors. A lane ball has these and the pro models.
 #define BALL_NAMES(suffix)                                                     \
     {"bwg_ball_blue" suffix, "bwg_ball_pink" suffix, "bwg_ball_green" suffix,  \
      "bwg_ball_yellow" suffix, "bwg_ball_blue" suffix}
@@ -421,7 +347,7 @@ static inline RPGrpHandle LoadModelFile(RPGrpModelResManager* pResMgr,
                                         const char* pName) {
     return pResMgr->CreateData(
         RPGrpModelResManager::Type_ResFile,
-        fn_80320D9C(RPBowResourceManager::sInstance, pName));
+        RPBowResourceManagerGetFile(RPBowResourceManager::sInstance, pName));
 }
 
 /**
@@ -507,7 +433,8 @@ static inline void SetupMiiPair(RPSysKokeshi* pReal, RPSysKokeshi* pReflection,
 
     pReflection->GetHeadModel()->SetPriorityOpa(1);
     pReflection->GetHeadModel()->SetPriorityXlu(1);
-    pReflection->GetHeadModel()->SetOptionFlag(0x20);
+    pReflection->GetHeadModel()->SetOptionFlag(
+        RPGrpModel::OptionFlag_HeadXluInOpa);
 }
 
 #define REGIST_ANM(pKokeshi, idx, pName)                                       \
@@ -517,29 +444,33 @@ static inline void SetupMiiPair(RPSysKokeshi* pReal, RPSysKokeshi* pReflection,
 inline RPBowPinModelNagitaoshi::RPBowPinModelNagitaoshi() {}
 
 /**
- * @brief Loads the scene's models and animations and gives them to the entities
+ * @brief Loads the models and the animations, and creates the objects that
+ * RPBowObjManagerCreate did not
  */
-extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
+extern "C" void RPBowObjManagerLoadResource(RPBowObjManager* pMgr) {
     RPSysKokeshi* pReal;
     RPSysKokeshi* pReflection;
     RPGrpModelResManager* pResMgr = RPGrpModelResManager::GetCurrent();
 
+    // Lights, and the cameras that project textures onto the models: one for
+    // the lanes, one for the field of Power Throws
     RPGrpHandle hScene = LoadModelFile(pResMgr, "G3D/bwg_field_rsca.brres");
     RPGrpModelManager::GetCurrent()->GetModelScene(0)->GetLightManager()
         ->LoadScnLight(hScene, "RPScene");
 
-    pMgr->pRenderViewA = new RPGrpProjectionObject(15);
-    static_cast<RPGrpProjectionObject*>(pMgr->pRenderViewA)
+    pMgr->pProjection = new RPGrpProjectionObject(15);
+    pMgr->pProjection
         ->LoadScnCamera(hScene, "RPScene");
     RPGrpModelManager::GetCurrent()->GetModelScene(0)->AttachProjectionObject(
-        static_cast<RPGrpProjectionObject*>(pMgr->pRenderViewA));
+        pMgr->pProjection);
 
     RPGrpHandle hScene91 =
         LoadModelFile(pResMgr, "G3D/bwg_field_91_rsca.brres");
-    pMgr->pRenderViewB = new RPGrpProjectionObject(15);
-    static_cast<RPGrpProjectionObject*>(pMgr->pRenderViewB)
+    pMgr->pProjection91 = new RPGrpProjectionObject(15);
+    pMgr->pProjection91
         ->LoadScnCamera(hScene91, "RPScene");
 
+    // Balls: every ball has a model for each color, normal and pro
     RPGrpHandle hBall = LoadModelFile(pResMgr, "G3D/bwg_ball.brres");
     RPGrpHandle hBallPro = LoadModelFile(pResMgr, "G3D/bwg_ball_pro.brres");
     RPGrpHandle hShadow = LoadModelFile(pResMgr, "G3D/bwg_ava_shadow.brres");
@@ -559,20 +490,20 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
             RPGrpModel* pReflection;
             if (j < 4) {
                 pReal = RPGrpModel::Construct(hBall, ballNames[j % 4], 1, 0,
-                                              0x118);
+                                              MODEL_BUFFER_BALL);
                 pReflection = RPGrpModel::Construct(
-                    hBall, ballMirrorNames[j % 4], 1, 0, 0x118);
+                    hBall, ballMirrorNames[j % 4], 1, 0, MODEL_BUFFER_BALL);
             } else {
                 pReal = RPGrpModel::Construct(hBallPro, ballProNames[j % 4], 1,
-                                              0, 0x118);
+                                              0, MODEL_BUFFER_BALL);
                 pReflection = RPGrpModel::Construct(
-                    hBallPro, ballProMirrorNames[j % 4], 1, 0, 0x118);
+                    hBallPro, ballProMirrorNames[j % 4], 1, 0,
+                    MODEL_BUFFER_BALL);
             }
 
             SetupReflection(pReflection);
             pBall->setModelSet(j, pReal, pReflection);
-            pBall->pShadowTexture =
-                reinterpret_cast<RPGrpShadowTexture*>(pMgr->cameraData);
+            pBall->pShadowTexture = pMgr->pBallShadow;
             pBall->disableShadow = i;
             pReal->SetPriorityOpa(15);
             pReal->SetPriorityXlu(15);
@@ -581,13 +512,14 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
 
     RPGrpHandle hPin = LoadModelFile(pResMgr, "G3D/bwg_Pin.brres");
 
+    // Field
     RPBowField* pField = new RPBowField();
-    pMgr->entities.alleyModels = pField;
+    pMgr->entities.pField = pField;
 
-    void* pFieldFile =
-        fn_80320D9C(RPBowResourceManager::sInstance, "G3D/bwg_field.brres");
-    void* pField91File =
-        fn_80320D9C(RPBowResourceManager::sInstance, "G3D/bwg_field_91.brres");
+    void* pFieldFile = RPBowResourceManagerGetFile(
+        RPBowResourceManager::sInstance, "G3D/bwg_field.brres");
+    void* pField91File = RPBowResourceManagerGetFile(
+        RPBowResourceManager::sInstance, "G3D/bwg_field_91.brres");
     RPGrpHandle hField =
         pResMgr->CreateData(RPGrpModelResManager::Type_ResFile, pFieldFile);
     RPGrpHandle hField91 =
@@ -602,9 +534,11 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
     RPGrpModel* pWallL = RPGrpModel::Construct(hField91, "bwg_wall_L", 1, 0, 0);
     RPGrpModel* pWallR = RPGrpModel::Construct(hField91, "bwg_wall_R", 1, 0, 0);
     RPGrpModel* pWallMirrorL =
-        RPGrpModel::Construct(hField91, "bwg_wall_L_mirror", 1, 0, 0x10);
+        RPGrpModel::Construct(hField91, "bwg_wall_L_mirror", 1, 0,
+                              MODEL_BUFFER_CULL);
     RPGrpModel* pWallMirrorR =
-        RPGrpModel::Construct(hField91, "bwg_wall_R_mirror", 1, 0, 0x10);
+        RPGrpModel::Construct(hField91, "bwg_wall_R_mirror", 1, 0,
+                              MODEL_BUFFER_CULL);
     RPGrpModel* pLounge = RPGrpModel::Construct(hField, "bwg_field", 1, 0, 0);
 
     SetupReflection(pWallMirrorL);
@@ -627,39 +561,41 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
     SetPriority(pRoom91, 2);
     pStaticPins->SetPriorityXlu(3);
 
-    SHADOW_A->Replace(pFront, "projection_1");
-    SHADOW_A->Replace(pLounge, "projection_1");
-    SHADOW_A->Replace(pRoom91, "projection_1");
-    SHADOW_A->Replace(pWallL, "projection_1");
-    SHADOW_A->Replace(pWallR, "projection_1");
-    RPBowShadowBlur blur;
-    SHADOW_VIEW_A->SetDir(nw4r::math::VEC3(0.0f, -0.5f, 0.2f));
-    SHADOW_VIEW_A->SetFlag(2);
-    SHADOW_VIEW_A->SetAlpha(64);
-    SHADOW_VIEW_A->SetField0x74(2.0f);
-    blur = SHADOW_VIEW_A->GetBlurA();
+    // Let the field receive the two shadow textures
+    pMgr->pBallShadow->Replace(pFront, "projection_1");
+    pMgr->pBallShadow->Replace(pLounge, "projection_1");
+    pMgr->pBallShadow->Replace(pRoom91, "projection_1");
+    pMgr->pBallShadow->Replace(pWallL, "projection_1");
+    pMgr->pBallShadow->Replace(pWallR, "projection_1");
+    EGG::ShadowTexture::Blur blur;
+    pMgr->pBallShadow->SetDir(nw4r::math::VEC3(0.0f, -0.5f, 0.2f));
+    pMgr->pBallShadow->SHORT_0x70 |= EGG::ShadowTexture::cFlag_Blur;
+    pMgr->pBallShadow->SetAlpha(64);
+    pMgr->pBallShadow->FLOAT_0x74 = 2.0f;
+    blur = pMgr->pBallShadow->mBlur0;
     blur.radius = 3.0f;
-    SHADOW_VIEW_A->SetBlurA(blur);
-    blur = SHADOW_VIEW_A->GetBlurB();
+    pMgr->pBallShadow->SetBlur0(blur);
+    blur = pMgr->pBallShadow->mBlur1;
     blur.radius = 3.0f;
-    SHADOW_VIEW_A->SetBlurB(blur);
+    pMgr->pBallShadow->SetBlur1(blur);
 
-    SHADOW_B->Replace(pFront, "projection_2");
-    SHADOW_B->Replace(pLounge, "projection_2");
-    SHADOW_VIEW_B->SetDir(nw4r::math::VEC3(0.0f, -1.0f, 0.0f));
-    SHADOW_VIEW_B->SetFlag(2);
-    SHADOW_VIEW_B->SetAlpha(120);
-    SHADOW_VIEW_B->SetField0x74(2.0f);
-    blur = SHADOW_VIEW_B->GetBlurA();
+    pMgr->pPinShadow->Replace(pFront, "projection_2");
+    pMgr->pPinShadow->Replace(pLounge, "projection_2");
+    pMgr->pPinShadow->SetDir(nw4r::math::VEC3(0.0f, -1.0f, 0.0f));
+    pMgr->pPinShadow->SHORT_0x70 |= EGG::ShadowTexture::cFlag_Blur;
+    pMgr->pPinShadow->SetAlpha(120);
+    pMgr->pPinShadow->FLOAT_0x74 = 2.0f;
+    blur = pMgr->pPinShadow->mBlur0;
     blur.radius = 3.0f;
-    SHADOW_VIEW_B->SetBlurA(blur);
-    blur = SHADOW_VIEW_B->GetBlurB();
+    pMgr->pPinShadow->SetBlur0(blur);
+    blur = pMgr->pPinShadow->mBlur1;
     blur.radius = 3.0f;
-    SHADOW_VIEW_B->SetBlurB(blur);
+    pMgr->pPinShadow->SetBlur1(blur);
 
     RPGrpHandle hAnm = LoadModelFile(pResMgr, "G3D/bwg_avatar_anim.brres");
 
-    RPBowPlayer* pPlayer = pMgr->entities.laneData;
+    // Miis: the players, the waiting players, the spectators, the bowlers
+    RPBowPlayer* pPlayer = pMgr->entities.pPlayer;
     for (int i = 0; i < 4; i++) {
         pReal = pPlayer->GetKokeshi(i, 0);
         pReflection = pPlayer->GetKokeshi(i, 1);
@@ -679,16 +615,17 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
         }
     }
 
-    RPGrpHandle hMove = pResMgr->CreateData(RPGrpModelResManager::Type_ResAnmChr,
-                                            hAnm, "bwg_moveR");
+    RPGrpHandle hMove = pResMgr->CreateData(
+        RPGrpModelResManager::Type_ResAnmChr, hAnm, "bwg_moveR");
     RPGrpHandle hWaitMove = pResMgr->CreateData(
         RPGrpModelResManager::Type_ResAnmChr, hAnm, "bwg_wait_moveR");
-    pPlayer->setModelData(hMove, hWaitMove, 2,
-                          RPGrpModel::Construct(hShadow, 0, 1, 0, 0x100));
+    pPlayer->SetResources(hMove, hWaitMove, 2,
+                          RPGrpModel::Construct(hShadow, 0, 1, 0,
+                                                MODEL_BUFFER_COLOR));
 
     for (int i = 0; i < 4; i++) {
-        pReal = pMgr->entities.playerLaneNpcs[i]->GetKokeshi(0);
-        pReflection = pMgr->entities.playerLaneNpcs[i]->GetKokeshi(1);
+        pReal = pMgr->entities.pWaitPlayers[i]->GetKokeshi(0);
+        pReflection = pMgr->entities.pWaitPlayers[i]->GetKokeshi(1);
         RPSysKokeshiOverloadInfo info(4);
         SetupMiiPair(pReal, pReflection, &info);
         pReflection->GetHeadModel()->SetReverseCulling(true);
@@ -703,9 +640,9 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
         }
     }
 
-    if (pMgr->pad_0x204[0] != 0) {
+    if (pMgr->hasNpcs != 0) {
         for (int i = 0; i < 4; i++) {
-            RPBowAudience* pAudience = pMgr->entities.backgroundNpcs[i];
+            RPBowAudience* pAudience = pMgr->entities.pAudiences[i];
             for (int j = 0; j < 2; j++) {
                 pReal = pAudience->GetKokeshi(j, 0);
                 pReflection = pAudience->GetKokeshi(j, 1);
@@ -730,7 +667,7 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
             pReal = pNpc->GetKokeshi(0);
             pReflection = pNpc->GetKokeshi(1);
             RPGrpModel* pShadow =
-                RPGrpModel::Construct(hShadow, 0, 1, 0, 0x100);
+                RPGrpModel::Construct(hShadow, 0, 1, 0, MODEL_BUFFER_COLOR);
             SetupMiiPair(pReal, pReflection, NULL);
             pNpc->initNpcBoundingBoxes(pShadow);
             pReflection->GetHeadModel()->SetReverseCulling(true);
@@ -753,6 +690,7 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
                     ->SetEnableQuaternionBlend(true);
             }
 
+            // Two lanes have left-handed bowlers, whose bodies are mirrored
             if (i / 3 == 2 || i / 3 == 3) {
                 RPSysKokeshi* pLaneReal = pMgr->entities.npcs[i]->mpKokeshi[0];
                 RPSysKokeshi* pLaneReflection =
@@ -766,22 +704,27 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
         }
     }
 
+    // Pins of Power Throws
     {
         RPBowPinModelNagitaoshi* pPins = new RPBowPinModelNagitaoshi();
-        pMgr->entities.primaryProp = pPins;
+        pMgr->entities.pPins91 = pPins;
         RPGrpModel* pReal =
-            RPGrpModel::Construct(hPin, "bwg_pin_438_91", 1, 0, 0x10);
+            RPGrpModel::Construct(hPin, "bwg_pin_438_91", 1, 0,
+                                  MODEL_BUFFER_CULL);
         RPGrpModel* pReflection =
-            RPGrpModel::Construct(hPin, "bwg_pin_286_91", 1, 0, 0x10);
+            RPGrpModel::Construct(hPin, "bwg_pin_286_91", 1, 0,
+                                  MODEL_BUFFER_CULL);
         pPins->setModels(pReal, pReflection);
         SetupReflection(pReflection);
     }
 
+    // Pins of the lanes. The models get simpler with the distance from the
+    // player's lane, and the furthest have no reflection.
     RPGrpModel* pPinReal;
     RPGrpModel* pPinReflection;
     for (int i = 0; i < 7; i++) {
         RPBowPinModel* pPins = new RPBowPinModel();
-        pMgr->entities.pinManagers[i] = pPins;
+        pMgr->entities.pPins[i] = pPins;
 
         if (i == 0) {
             pPinReal = RPGrpModel::Construct(hPin, "bwg_pin_866_10", 1, 0, 0);
@@ -804,23 +747,26 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
         }
 
         pPins->initializeModels(pPinReal, pPinReflection);
-        pPins->mpShadowTexture = SHADOW_B;
-        pPins->mUseShadows = i;
+        pPins->mpShadowTexture = pMgr->pPinShadow;
+        pPins->mIndex = i;
         if (pPinReflection != NULL) {
             SetupReflection(pPinReflection);
         }
     }
 
+    // Pinsetters
     for (int i = 0; i < 7; i++) {
         RPBowPinsetter* pSetter = pMgr->entities.setters[i];
         RPGrpHandle hSetter = pResMgr->CreateData(
             RPGrpModelResManager::Type_ResFile,
-            fn_80320D9C(RPBowResourceManager::sInstance,
-                        "G3D/bwg_conveyer.brres"));
+            RPBowResourceManagerGetFile(RPBowResourceManager::sInstance,
+                                        "G3D/bwg_conveyer.brres"));
         RPGrpModel* pReal =
-            RPGrpModel::Construct(hSetter, "pin_conveyer", 1, 0, 0x10);
+            RPGrpModel::Construct(hSetter, "pin_conveyer", 1, 0,
+                                  MODEL_BUFFER_CULL);
         RPGrpModel* pReflection =
-            RPGrpModel::Construct(hSetter, "pin_conveyer", 1, 0, 0x10);
+            RPGrpModel::Construct(hSetter, "pin_conveyer", 1, 0,
+                                  MODEL_BUFFER_CULL);
 
         for (int j = 0; j < 2; j++) {
             RPGrpModel* pModel = j == 0 ? pReal : pReflection;
@@ -829,13 +775,14 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
                 RPGrpModelAnm::Anm_Chr, 0, hSetter, "pin_conveyer");
         }
 
-        pSetter->setModels(pReal, pReflection);
+        pSetter->SetModels(pReal, pReflection);
         SetupReflection(pReflection);
     }
 
+    // Line that shows the direction of the throw
     RPGrpHandle hLine = LoadModelFile(pResMgr, "G3D/bwg_throwline.brres");
     RPBowThrowLine* pLine = new RPBowThrowLine();
-    pMgr->entities.trajectoryGuide = pLine;
+    pMgr->entities.pThrowLine = pLine;
     RPGrpModel* pArrow0 = RPGrpModel::Construct(hLine, "bwg_arrow_00", 1, 0, 0);
     RPGrpModel* pArrow1 = RPGrpModel::Construct(hLine, "bwg_arrow_01", 1, 0, 0);
     pLine->setMainModels(pArrow1, pArrow0);
@@ -846,41 +793,48 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
         SetPriority(pDot, 14);
     }
 
+    // Ball racks, with four balls of random colors
     for (int i = 0; i < 4; i++) {
         RPBowNPCBall* pRack = new RPBowNPCBall();
-        pMgr->entities.ballReturns[i] = pRack;
+        pMgr->entities.pBallRacks[i] = pRack;
         pRack->initBallReturnRack(i);
 
         for (int j = 0; j < 4; j++) {
             u32 color = RPUtlRandom::getU32() % 4;
             RPGrpModel* pReal =
-                RPGrpModel::Construct(hBall, ballNames[color], 1, 0, 0x118);
+                RPGrpModel::Construct(hBall, ballNames[color], 1, 0,
+                                      MODEL_BUFFER_BALL);
             RPGrpModel* pReflection = RPGrpModel::Construct(
-                hBall, ballMirrorNames[color], 1, 0, 0x118);
+                hBall, ballMirrorNames[color], 1, 0, MODEL_BUFFER_BALL);
             SetupReflection(pReflection);
-            pRack->initBallSlotResources(j, pReal, pReflection, color);
+            pRack->initBall(j, pReal, pReflection, color);
         }
     }
 
+    // Gates (the obstacles of Spin Control)
     for (int i = 0; i < 64; i++) {
         RPBowGate* pGate = new RPBowGate();
-        pMgr->entities.environmentProps[i] = pGate;
+        pMgr->entities.pGates[i] = pGate;
         RPGrpHandle hGate = pResMgr->CreateData(
             RPGrpModelResManager::Type_ResFile,
-            fn_80320D9C(RPBowResourceManager::sInstance,
-                        "G3D/bwg_gate.brres"));
+            RPBowResourceManagerGetFile(RPBowResourceManager::sInstance,
+                                        "G3D/bwg_gate.brres"));
         RPGrpModel* pRealL =
-            RPGrpModel::Construct(hGate, "bwg_gate_frame_L", 1, 0, 0x10);
+            RPGrpModel::Construct(hGate, "bwg_gate_frame_L", 1, 0,
+                                  MODEL_BUFFER_CULL);
         RPGrpModel* pRealGate =
-            RPGrpModel::Construct(hGate, "bwg_gate", 1, 0, 0x10);
+            RPGrpModel::Construct(hGate, "bwg_gate", 1, 0, MODEL_BUFFER_CULL);
         RPGrpModel* pRealR =
-            RPGrpModel::Construct(hGate, "bwg_gate_frame_R", 1, 0, 0x10);
+            RPGrpModel::Construct(hGate, "bwg_gate_frame_R", 1, 0,
+                                  MODEL_BUFFER_CULL);
         RPGrpModel* pReflectionL =
-            RPGrpModel::Construct(hGate, "bwg_gate_frame_L", 1, 0, 0x10);
+            RPGrpModel::Construct(hGate, "bwg_gate_frame_L", 1, 0,
+                                  MODEL_BUFFER_CULL);
         RPGrpModel* pReflectionGate =
-            RPGrpModel::Construct(hGate, "bwg_gate", 1, 0, 0x10);
+            RPGrpModel::Construct(hGate, "bwg_gate", 1, 0, MODEL_BUFFER_CULL);
         RPGrpModel* pReflectionR =
-            RPGrpModel::Construct(hGate, "bwg_gate_frame_R", 1, 0, 0x10);
+            RPGrpModel::Construct(hGate, "bwg_gate_frame_R", 1, 0,
+                                  MODEL_BUFFER_CULL);
         pGate->SetModels(pRealL, pRealGate, pRealR, pReflectionL,
                          pReflectionGate, pReflectionR);
         SetupReflection(pReflectionL);
@@ -890,36 +844,44 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
 }
 
 /**
- * @brief Swaps which render view the main model scene uses
+ * @brief Switches between the lanes and the field of Power Throws
+ *
+ * Changes the texture projection, the pins and the ball's shadow.
  */
-void RPBowObjManager::setAlternateMode(u8 flag) {
-    isAlternateMode = flag;
+void RPBowObjManager::setPowerThrows(u8 flag) {
+    isPowerThrows = flag;
 
-    if (isAlternateMode) {
-        RPGrpModelManager::GetCurrent()->GetModelScene(0)->DetachProjectionObject(
-            static_cast<RPGrpProjectionObject*>(pRenderViewA));
-        RPGrpModelManager::GetCurrent()->GetModelScene(0)->AttachProjectionObject(
-            static_cast<RPGrpProjectionObject*>(pRenderViewB));
+    if (isPowerThrows) {
+        RPGrpModelManager::GetCurrent()
+            ->GetModelScene(0)
+            ->DetachProjectionObject(pProjection);
+        RPGrpModelManager::GetCurrent()
+            ->GetModelScene(0)
+            ->AttachProjectionObject(pProjection91);
     } else {
-        RPGrpModelManager::GetCurrent()->GetModelScene(0)->DetachProjectionObject(
-            static_cast<RPGrpProjectionObject*>(pRenderViewB));
-        RPGrpModelManager::GetCurrent()->GetModelScene(0)->AttachProjectionObject(
-            static_cast<RPGrpProjectionObject*>(pRenderViewA));
+        RPGrpModelManager::GetCurrent()
+            ->GetModelScene(0)
+            ->DetachProjectionObject(pProjection91);
+        RPGrpModelManager::GetCurrent()
+            ->GetModelScene(0)
+            ->AttachProjectionObject(pProjection);
     }
 }
 
 /**
- * @brief Sets reverse culling on a lane NPC's Mii models and stores the flag
+ * @brief Sets the hand that a player throws with
+ *
+ * The body of a left-handed Mii is mirrored.
  */
-void RPBowObjManager::setLaneGroupVisibility(int idx, u8 value) {
+void RPBowObjManager::setPlayerHand(int playerIdx, u8 isRightHanded) {
     RPBowObjManager* pMgr = this;
     RPSysKokeshi* pReal;
     RPSysKokeshi* pReflection;
-    RPBowPlayer* pHolder = pMgr->entities.laneData;
-    pReal = pHolder->mGroups[idx].realKokeshi;
-    pReflection = pHolder->mGroups[idx].reflectionKokeshi;
+    RPBowPlayer* pHolder = pMgr->entities.pPlayer;
+    pReal = pHolder->mKokeshis[playerIdx].realKokeshi;
+    pReflection = pHolder->mKokeshis[playerIdx].reflectionKokeshi;
 
-    if (!value) {
+    if (!isRightHanded) {
         pReal->GetBodyModel()->SetReverseCulling(true);
         pReflection->GetBodyModel()->SetReverseCulling(true);
         pReflection->GetHeadModel()->SetReverseCulling(true);
@@ -929,38 +891,40 @@ void RPBowObjManager::setLaneGroupVisibility(int idx, u8 value) {
         pReflection->GetHeadModel()->SetReverseCulling(true);
     }
 
-    pHolder->mFlags[idx] = value;
+    pHolder->mIsRightHand[playerIdx] = isRightHanded;
 }
 
 void RPBowDebugObject::Reset() {}
 
 /**
- * @brief Resets every scene entity and the draw flags
+ * @brief Resets every scene object, and the flags of the mode
  */
 void RPBowObjManager::resetAllEntities() {
-    RPBowResettableList* pList = reinterpret_cast<RPBowResettableList*>(this);
+    RPBowEntityList* pList = reinterpret_cast<RPBowEntityList*>(this);
 
-    for (int i = 0; i < 120; i++) {
+    for (int i = 0; i < ENTITY_NUM; i++) {
         if (pList->entities[i] != NULL) {
             pList->entities[i]->Reset();
         }
     }
 
-    isAlternateMode = false;
-    bDrawPropsActive = false;
-    bDrawGroupA = false;
-    bDrawGroupB = true;
-    bDrawGroupC = true;
+    isPowerThrows = false;
+    bShowLanePins = false;
+    bShowPeople = false;
+    bShowPinSetters = true;
+    bShowPins = true;
 }
 
 /**
- * @brief Updates the render matrix
+ * @brief Updates the clipper, which tells whether something is in view
+ *
+ * @return The clipper (RPUtlLytClipper in RPUtlDraw), not a matrix
  */
 nw4r::math::MTX34*
-RPBowObjManager::processCamera(CameraProjection* proj,
-                                       RPBowCamera* transform) {
-    fn_801C3574(renderMatrix, proj, transform);
-    return renderMatrix;
+RPBowObjManager::updateClipper(CameraProjection* proj,
+                               RPBowCamera* transform) {
+    fn_801C3574(pClipper, proj, transform);
+    return pClipper;
 }
 
 void RPBowDebugObject::Draw(nw4r::math::MTX34* /* pViewMtx */) {}
@@ -974,18 +938,17 @@ static inline f32 GetPosX(const RPBowBallModel* pBall) {
 }
 
 /**
- * @brief Pans the camera with the first ball, then draws each entity group
- * whose draw flags are set
- *
+ * @brief Draws the objects that the flags allow
  */
 void RPBowObjManager::renderEntities(CameraProjection* pProj,
-                                             RPBowCamera* pCam) {
+                                     RPBowCamera* pCam) {
     RPBowObjManager* pMgr = this;
-    RPBowDrawableEntities* pList =
-        reinterpret_cast<RPBowDrawableEntities*>(pMgr);
+    RPBowEntityView* pList = reinterpret_cast<RPBowEntityView*>(pMgr);
 
-    if (pMgr->isAlternateMode) {
-        f32 ratio = GetPosX(pMgr->entities.balls[0]) / pMgr->panBoundary;
+    // Set the light of the balls' shadow. In Power Throws the shadow leans to
+    // the side of the ball.
+    if (pMgr->isPowerThrows) {
+        f32 ratio = GetPosX(pMgr->entities.balls[0]) / pMgr->shadowLeanRange;
 
         if (ratio < -1.0f) {
             ratio = -1.0f;
@@ -994,97 +957,96 @@ void RPBowObjManager::renderEntities(CameraProjection* pProj,
             ratio = 1.0f;
         }
 
-        reinterpret_cast<RPBowPanCamera*>(pMgr->cameraData)->offset =
-            nw4r::math::VEC3(ratio * pMgr->panScale, -0.5f, 0.2f);
+        pMgr->pBallShadow->SetDir(
+            nw4r::math::VEC3(ratio * pMgr->shadowLean, -0.5f, 0.2f));
     } else {
-        reinterpret_cast<RPBowPanCamera*>(pMgr->cameraData)->offset =
-            nw4r::math::VEC3(0.0f, -0.5f, 0.2f);
+        pMgr->pBallShadow->SetDir(nw4r::math::VEC3(0.0f, -0.5f, 0.2f));
     }
 
-    reinterpret_cast<RPBowPanCamera*>(pMgr->cameraData)->Update();
-    static_cast<RPBowPanCamera*>(pMgr->pPanController)->Update();
+    // The balls and the pins add themselves to the shadows again
+    pMgr->pBallShadow->ResetList();
+    pMgr->pPinShadow->ResetList();
 
-    fn_801C3574(pMgr->renderMatrix, pProj, pCam);
+    fn_801C3574(pMgr->pClipper, pProj, pCam);
 
-    if (pList->alleyModels != NULL && pMgr->bDrawLane) {
-        pList->alleyModels->Draw(pMgr->renderMatrix);
+    if (pList->pField != NULL && pMgr->bDrawLane) {
+        pList->pField->Draw(pMgr->pClipper);
     }
 
     for (int i = 0; i < 7 && pMgr->bDrawBalls; i++) {
         if (pList->balls[i] != NULL) {
-            pList->balls[i]->Draw(pMgr->renderMatrix);
+            pList->balls[i]->Draw(pMgr->pClipper);
         }
     }
 
-    if (pMgr->bDrawGroupA) {
+    if (pMgr->bShowPeople) {
         for (int i = 0; i < 18 && pMgr->bDrawNpcs; i++) {
             if (pList->npcs[i] != NULL) {
-                pList->npcs[i]->Draw(pMgr->renderMatrix);
+                pList->npcs[i]->Draw(pMgr->pClipper);
             }
         }
 
         for (int i = 0; i < 4 && pMgr->bDrawNpcs; i++) {
-            if (pList->playerLaneNpcs[i] != NULL) {
-                pList->playerLaneNpcs[i]->Draw(pMgr->renderMatrix);
+            if (pList->pWaitPlayers[i] != NULL) {
+                pList->pWaitPlayers[i]->Draw(pMgr->pClipper);
             }
         }
 
-        for (int i = 0; i < 4 && pMgr->bDrawBallReturns; i++) {
-            if (pList->ballReturns[i] != NULL) {
-                pList->ballReturns[i]->Draw(pMgr->renderMatrix);
+        for (int i = 0; i < 4 && pMgr->bDrawBallRacks; i++) {
+            if (pList->pBallRacks[i] != NULL) {
+                pList->pBallRacks[i]->Draw(pMgr->pClipper);
             }
         }
 
         for (int i = 0; i < 4 && pMgr->bDrawNpcs; i++) {
-            if (pList->backgroundNpcs[i] != NULL) {
-                pList->backgroundNpcs[i]->Draw(pMgr->renderMatrix);
+            if (pList->pAudiences[i] != NULL) {
+                pList->pAudiences[i]->Draw(pMgr->pClipper);
             }
         }
     }
 
-    if (pMgr->bDrawGroupC && pMgr->bDrawProps) {
-        if (pMgr->isAlternateMode) {
-            if (pList->primaryProp != NULL) {
-                pList->primaryProp->Draw(pMgr->renderMatrix);
+    if (pMgr->bShowPins && pMgr->bDrawPins) {
+        if (pMgr->isPowerThrows) {
+            if (pList->pPins91 != NULL) {
+                pList->pPins91->Draw(pMgr->pClipper);
             }
-        } else if (pMgr->bDrawPropsActive && pList->pinManagers[0] != NULL) {
+        } else if (pMgr->bShowLanePins && pList->pPins[0] != NULL) {
             for (int i = 0; i < 7; i++) {
-                pList->pinManagers[i]->Draw(pMgr->renderMatrix);
+                pList->pPins[i]->Draw(pMgr->pClipper);
             }
         }
     }
 
-    if (pMgr->bDrawGroupB) {
+    if (pMgr->bShowPinSetters) {
         for (int i = 0; i < 7 && pMgr->bDrawPinSetters; i++) {
             if (pList->setters[i] != NULL) {
-                pList->setters[i]->Draw(pMgr->renderMatrix);
+                pList->setters[i]->Draw(pMgr->pClipper);
             }
         }
     }
 
-    if (pMgr->bDrawEnv) {
+    if (pMgr->bDrawGates) {
         for (int i = 0; i < 64; i++) {
-            if (pList->environmentProps[i] != NULL) {
-                pList->environmentProps[i]->Draw(pMgr->renderMatrix);
+            if (pList->pGates[i] != NULL) {
+                pList->pGates[i]->Draw(pMgr->pClipper);
             }
         }
     }
 
-    if (pList->trajectoryGuide != NULL) {
-        pList->trajectoryGuide->Draw(pMgr->renderMatrix);
+    if (pList->pThrowLine != NULL) {
+        pList->pThrowLine->Draw(pMgr->pClipper);
     }
 }
 
 void RPBowDebugObject::Update() {}
 
 /**
- * @brief Updates every scene entity
+ * @brief Runs Update of every scene object
  */
 void RPBowObjManager::updateAllEntities() {
-    RPBowSceneEntityList* pList =
-        reinterpret_cast<RPBowSceneEntityList*>(this);
+    RPBowEntityList* pList = reinterpret_cast<RPBowEntityList*>(this);
 
-    for (int i = 0; i < 120; i++) {
+    for (int i = 0; i < ENTITY_NUM; i++) {
         if (pList->entities[i] != NULL) {
             pList->entities[i]->Update();
         }
@@ -1096,46 +1058,61 @@ void RPBowDebugObject::SetVisible(bool /* visible */) {}
 void RPBowDebugObject::SetDrawGroup(u8 /* group */) {}
 
 /**
- * @brief Switches the scene between normal and fading draw. While fading,
- * the lane and the first ball draw translucent, and the XluSnap pass gets
- * the fade alpha.
+ * @brief Shows or hides the scene objects, and fades the player and its ball
+ *
+ * Below an alpha of 0.95 they are in draw group 1, which the XluSnap pass draws
+ * with that alpha.
+ *
+ * @param state The objects are visible only in state 1
+ * @param playerAlpha Alpha of the player and its ball
  */
-void RPBowObjManager::updateRenderModeAlpha(u32 state, f32 rate) {
+void RPBowObjManager::updateVisibility(u32 state, f32 playerAlpha) {
     RPBowObjManager* pMgr = this;
-    RPGrpDrawPath* pPath;
+    RPGrpDrawPathXluSnap* pPath;
     if (state != 1) {
-        for (int i = 0; i < 120; i++) {
-            if (reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[i] != NULL) {
-                reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[i]->SetActive(false);
+        for (int i = 0; i < ENTITY_NUM; i++) {
+            if (reinterpret_cast<RPBowEntityList*>(pMgr)->entities[i] !=
+                NULL) {
+                reinterpret_cast<RPBowEntityList*>(pMgr)
+                    ->entities[i]
+                    ->SetVisible(false);
             }
         }
         return;
     }
 
-    for (int i = 0; i < 120; i++) {
-        if (reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[i] != NULL) {
-            reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[i]->SetActive(true);
-            reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[i]->SetXluDraw(false);
+    for (int i = 0; i < ENTITY_NUM; i++) {
+        if (reinterpret_cast<RPBowEntityList*>(pMgr)->entities[i] != NULL) {
+            reinterpret_cast<RPBowEntityList*>(pMgr)
+                ->entities[i]
+                ->SetVisible(true);
+            reinterpret_cast<RPBowEntityList*>(pMgr)
+                ->entities[i]
+                ->SetDrawGroup(0);
         }
     }
 
-    if (state == 1 && rate < 0.95f) {
-        reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[1]->SetXluDraw(true);
-        reinterpret_cast<RPBowSceneEntityList*>(pMgr)->entities[11]->SetXluDraw(true);
+    if (state == 1 && playerAlpha < 0.95f) {
+        reinterpret_cast<RPBowEntityList*>(pMgr)
+            ->entities[ENTITY_PLAYER]
+            ->SetDrawGroup(1);
+        reinterpret_cast<RPBowEntityList*>(pMgr)
+            ->entities[ENTITY_FIRST_BALL]
+            ->SetDrawGroup(1);
     }
 
-    pPath = reinterpret_cast<RPBowDrawPathManagerView*>(
-        RPGrpModelManager::GetCurrent()->GetDrawPathManager(0))->pXluSnap;
+    pPath = RPGrpModelManager::GetCurrent()->GetDrawPathManager(0)
+                ->GetDrawPathXluSnap();
 
-    if (state == 1 && rate < 0.95f) {
+    if (state == 1 && playerAlpha < 0.95f) {
         pPath->On();
-        reinterpret_cast<RPBowXluSnapPathView*>(pPath)->pXluSnap->alpha =
-            255.0f * rate;
-        reinterpret_cast<RPBowXluSnapPathView*>(pPath)->pXluSnap->flags |= 4;
+        pPath->GetXluSnap()->setAlpha(255.0f * playerAlpha);
+        pPath->GetXluSnap()->setFlag(XLU_SNAP_DRAW_LATE);
     } else {
         pPath->Off();
-        reinterpret_cast<RPBowXluSnapPathView*>(pPath)->pXluSnap->alpha = 0;
+        pPath->GetXluSnap()->setAlpha(0);
     }
 }
 
+// No object overrides it, and nothing calls it: the purpose is unknown.
 void RPBowDebugObject::fn_80316418() {}

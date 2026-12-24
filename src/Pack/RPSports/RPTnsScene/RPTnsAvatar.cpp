@@ -66,10 +66,11 @@ static const u8 SHADE_R = 70;
 static const u8 SHADE_G = 70;
 static const u8 SHADE_B = 90;
 
-//! At this stamina (RPTnsPlayerMoveBase::unk48) and below, waiting and walking
-//! only use the tired animations
+//! At this stamina (RPTnsPlayerMoveBase::mStamina) and below, waiting and
+//! walking only use the tired animations
 static const f32 TIRED_STAMINA = 0.4f;
-//! Smallest RPTnsPlayerMoveBase::unk44 for the swings at a ball far away
+//! Smallest RPTnsPlayerMoveBase::mSwingDistRate for the swings at a ball far
+//! away
 static const f32 FAR_SWING_RATE = 0.4f;
 
 //! Largest angles of the head (degrees)
@@ -234,14 +235,14 @@ void RPTnsAvatar::LoadResource(const RPSysKokeshiOverloadInfo* pInfo) {
 
     pAnm->SetEnableQuaternionBlend(true);
 
-    if (mpPlayer->mpRecord0 == NULL) {
+    if (mpPlayer->mpBodyRecord == NULL) {
         mpPlayer->CreateRecord(
             RPTnsMain::GetInstance()->GetReplay()->GetFrameNum(),
             mpBody->GetModel(), mpHead->GetModel());
     }
 
-    mpBody->GetModel()->SetRecord(mpPlayer->mpRecord0);
-    mpHead->GetModel()->SetRecord(mpPlayer->mpRecord1);
+    mpBody->GetModel()->SetRecord(mpPlayer->mpBodyRecord);
+    mpHead->GetModel()->SetRecord(mpPlayer->mpHeadRecord);
 
     const char* names[cSweatNum] = {"Tns_sweat01", "Tns_sweat02"};
     i = cSweatNum - 1;
@@ -377,7 +378,7 @@ void RPTnsAvatar::Calc() {
     if (pReplay->GetState() != RPUtlMotionRecorder::STATE_PLAY) {
         // Sweat of a tired player. There is more of it when the player walks
         f32 walk = GetRatio(GetSpeed(mpPlayer->GetVelocity()), -0.1f, 0.1f);
-        f32 calm = GetRatio(mpPlayer->mpMove->unk48, 0.4f, 0.6f);
+        f32 calm = GetRatio(mpPlayer->mpMove->mStamina, 0.4f, 0.6f);
         f32 sweat = (1.0f - calm) * walk;
 
         BOOL isSweat[cSweatNum];
@@ -473,8 +474,8 @@ void RPTnsAvatar::OnSetPlayer() {
     pShadow->AddModel(mpHand->GetModel(), 1.0f);
     pShadow->AddModelUseMaterial(GetRacket()->mpShadowModel->GetModel(), 1.0f);
 
-    mpBody->GetModel()->SetRecord(mpPlayer->mpRecord0);
-    mpHead->GetModel()->SetRecord(mpPlayer->mpRecord1);
+    mpBody->GetModel()->SetRecord(mpPlayer->mpBodyRecord);
+    mpHead->GetModel()->SetRecord(mpPlayer->mpHeadRecord);
 
     // The first data belongs to the shade, which has no Mii
     if (mpPlayer->mDataIndex == 0) {
@@ -487,10 +488,10 @@ void RPTnsAvatar::OnSetPlayer() {
 /**
  * @brief Places the head on the body and turns it slowly to the ball
  *
- * @details In a serve or with RPTnsPlayer::EFlag_2 the head only follows the
- * animation. With EFlag_4, which the losers get at the end of a match, it hangs
- * down. Without a ball the player looks at the server, and the server at the
- * middle of the court.
+ * @details In a serve or with RPTnsPlayer::EFlag_FixHead the head only follows
+ * the animation. With EFlag_HangHead, which the losers get at the end of a
+ * match, it hangs down. Without a ball the player looks at the server, and the
+ * server at the middle of the court.
  */
 void RPTnsAvatar::CalcHead() {
     nw4r::math::MTX34 mtx;
@@ -529,13 +530,13 @@ void RPTnsAvatar::CalcHead() {
     }
 
     if ((mpPlayer->mState == RPTnsPlayer::EState_Serve) |
-        (mpPlayer->mFlags & RPTnsPlayer::EFlag_2)) {
+        (mpPlayer->mFlags & RPTnsPlayer::EFlag_FixHead)) {
         SetVec(&pHeadDir->ReferDir()->x, dir.y);
         SetVec(&pHeadDir->ReferDir()->y, dir.z);
         SetVec(&pHeadDir->ReferDir()->z, dir.x);
         mHeadPitch = 0.0f;
         mHeadYaw = 0.0f;
-    } else if (mpPlayer->mFlags & RPTnsPlayer::EFlag_4) {
+    } else if (mpPlayer->mFlags & RPTnsPlayer::EFlag_HangHead) {
         mHeadYaw = 0.0f;
         mHeadPitch = 50.0f;
 
@@ -691,7 +692,7 @@ void RPTnsAvatar::CalcMotion() {
 
     // Weight of the normal animations against the tired ones
     ratio =
-        (mpPlayer->mpMove->unk48 - TIRED_STAMINA) / (1.0f - TIRED_STAMINA);
+        (mpPlayer->mpMove->mStamina - TIRED_STAMINA) / (1.0f - TIRED_STAMINA);
     if (ratio < 0.0f) {
         ratio = 0.0f;
     }
@@ -1023,9 +1024,9 @@ void RPTnsAvatar::GetMotionAnm(int motion, int* pAnm, int* pMixAnm) const {
                     ->GetRule()
                     ->mState == RPTnsRuleBase::EState_Play &&
             mpPlayer->IsTurn()) {
-            if (mpPlayer->mSide == RPTnsPlayer::ESide_1) {
+            if (mpPlayer->mSide == RPTnsPlayer::ESide_Left) {
                 anm = EAnm_Wait2L;
-            } else if (mpPlayer->mSide == RPTnsPlayer::ESide_0) {
+            } else if (mpPlayer->mSide == RPTnsPlayer::ESide_Right) {
                 anm = EAnm_Wait2R;
             } else {
                 anm = EAnm_WaitR;
@@ -1035,28 +1036,28 @@ void RPTnsAvatar::GetMotionAnm(int motion, int* pAnm, int* pMixAnm) const {
         }
         break;
     case EMotion_WalkR:
-        if (mpPlayer->IsTurn() && mpPlayer->mSide == RPTnsPlayer::ESide_1) {
+        if (mpPlayer->IsTurn() && mpPlayer->mSide == RPTnsPlayer::ESide_Left) {
             anm = EAnm_WalkBackR;
         } else {
             anm = EAnm_WalkR;
         }
         break;
     case EMotion_WalkL:
-        if (mpPlayer->IsTurn() && mpPlayer->mSide == RPTnsPlayer::ESide_0) {
+        if (mpPlayer->IsTurn() && mpPlayer->mSide == RPTnsPlayer::ESide_Right) {
             anm = EAnm_WalkBackL;
         } else {
             anm = EAnm_WalkL;
         }
         break;
     case EMotion_Forehand:
-        if (mpPlayer->mpMove->unk44 >= FAR_SWING_RATE) {
+        if (mpPlayer->mpMove->mSwingDistRate >= FAR_SWING_RATE) {
             anm = EAnm_ForehandSp;
         } else {
             anm = EAnm_Forehand;
         }
         break;
     case EMotion_Backhand:
-        if (mpPlayer->mpMove->unk44 >= FAR_SWING_RATE) {
+        if (mpPlayer->mpMove->mSwingDistRate >= FAR_SWING_RATE) {
             anm = EAnm_BackhandSp;
         } else {
             anm = EAnm_Backhand;

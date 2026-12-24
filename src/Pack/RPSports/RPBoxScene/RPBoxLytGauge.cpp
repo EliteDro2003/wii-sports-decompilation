@@ -62,7 +62,7 @@ void RPBoxLytGauge::SetNames(const RPBoxLayoutArg& rArg) {
     mpIcon0 = rArg.icon0;
     mpIcon1 = rArg.icon1;
 
-    if (rArg.unk44 == 2) {
+    if (rArg.playMode == 2) {
         StopAnmAt(cAnm_PlayerCpu, cPane_Frame, 0);
     } else {
         StopAnmAt(cAnm_Player2P, cPane_Frame, 0);
@@ -114,7 +114,7 @@ void RPBoxLytGauge::Calc() {
         return;
     }
 
-    unk30 = RPBoxLayoutManager::GetInstance()->GetUnk6C();
+    unk30 = RPBoxLayoutManager::GetInstance()->GetFrameStep();
 
     if (mOutTimer > 0) {
         mOutTimer--;

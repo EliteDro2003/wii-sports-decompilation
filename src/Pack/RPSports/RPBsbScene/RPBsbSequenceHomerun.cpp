@@ -308,7 +308,7 @@ void RPBsbSequenceHomerun::CalcPitch() {
 
     if (pPhysics->mIsJustHit) {
         SetNextState(&mHitState);
-    } else if (flags & RPBsbJudge::cFlag_Catcher) {
+    } else if (flags & RPBsbJudge::cFlag_PitchEnd) {
         pBall->Hide(false);
         pBall->PlayMittSound();
         StartSystemSe(134);
@@ -340,9 +340,10 @@ void RPBsbSequenceHomerun::CalcHit() {
     CalcPlay(mFrameStep);
     mTimer += mFrameStep;
 
-    if (flags & (RPBsbJudge::cFlag_Foul | RPBsbJudge::cFlag_0x400 |
-                 RPBsbJudge::cFlag_Homerun | RPBsbJudge::cFlag_BigHomerun |
-                 RPBsbJudge::cFlag_Landed)) {
+    if (flags &
+        (RPBsbJudge::cFlag_Foul | RPBsbJudge::cFlag_GroundRuleDouble |
+         RPBsbJudge::cFlag_Homerun | RPBsbJudge::cFlag_BigHomerun |
+         RPBsbJudge::cFlag_Landed)) {
         SetNextState(&mJudgeState);
     } else if (IsBelowGround(pos) || mTimer > 900.0f) {
         mTimer = 0.0f;
@@ -359,7 +360,8 @@ void RPBsbSequenceHomerun::EnterJudge() {
     RPUtlVec3 pos = pPhysics->GetPos();
     flags = mpJudge->mFlags;
 
-    if (flags & (RPBsbJudge::cFlag_Foul | RPBsbJudge::cFlag_0x400)) {
+    if (flags &
+        (RPBsbJudge::cFlag_Foul | RPBsbJudge::cFlag_GroundRuleDouble)) {
         mTimer = pPhysics->mIsLanded ? 80.0f : 160.0f;
         mpFeet->Hide();
     } else if (flags &
@@ -388,7 +390,7 @@ void RPBsbSequenceHomerun::EnterJudge() {
 
     if (!(flags & RPBsbJudge::cFlag_Homerun) &&
         !(flags & RPBsbJudge::cFlag_BigHomerun) &&
-        !(flags & RPBsbJudge::cFlag_Catcher)) {
+        !(flags & RPBsbJudge::cFlag_PitchEnd)) {
         StartSystemSe(134);
         StartSystemSe(65);
     }
