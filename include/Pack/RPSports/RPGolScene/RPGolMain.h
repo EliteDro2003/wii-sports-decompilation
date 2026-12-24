@@ -45,7 +45,8 @@ public:
     }
     /**
      * @brief Stops the players, the ball, the cameras and the course
-     * @details The layouts, the sequence and the models still get their updates.
+     * @details The layouts, the sequence and the models still get their
+     * updates.
      */
     void SetStop(bool stop) {
         mIsStop = stop;

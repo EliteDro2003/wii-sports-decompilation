@@ -4,8 +4,8 @@
 
 /**
  * @brief Bends a value from 0 to 1 along a curve that keeps both ends
- * @details The result is x to the power of log2(1 / bias). A negative value gets
- * the result of its positive counterpart, with a minus sign.
+ * @details The result is x to the power of log2(1 / bias). A negative value
+ * gets the result of its positive counterpart, with a minus sign.
  *
  * @param bias Result for x = 0.5. Above 0.5 the curve lies over the straight
  * line, below 0.5 it lies under it. 0 or less gives 0
