@@ -846,14 +846,24 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * shifts all of them by one register (f19 to f28).
  * Left, 1: in the block for a turned swing, "lbl_804C5DC8 - 1" of the two
  * GetStraightRate calls is r28 in the original and the count stays in r31;
- * ours puts it in r31. Ours colours it too early. Without effect: a result
- * local in GetStraightRate. Other code: the last row as a local before the
- * test, both rows in locals, the table in a local.
+ * ours puts it in r31, so ours colours it before the values of the speed
+ * table. As a test, taking out the text call between the two rates, or the
+ * sprintf before it, gives r28: the value has a few neighbours too many when
+ * the allocator reaches it. Reading rows[idx] through GetTableValue (a getter
+ * with a named local) also gives r28, but with lfsx and other float
+ * registers in the interpolation. Without effect, with the same code: a
+ * result local, the count or the last row through an inline, the place and
+ * type of "last", idx + 1 in a local, a getter for the table at any single
+ * read, a wrapper around the text call, the rate, the twist or the color in a
+ * local. Other code: "last" as a local before the test, the table or the
+ * rows in a local.
  * Left, 2: the swing pointer of the last section (the test of isReleased
  * down to the two areas) is r5 in the original and r4 in ours, with r4 free.
  * Without effect: the pointer or the track in a local, also one that is set
- * again for the two maxima; the frame or the limit in a local; the areas
- * declared outside; a pointer to the array.
+ * again for the two maxima or declared before or after a pointer to the
+ * array; the frame or the limit in a local; the areas declared outside.
+ * match.py permute still stops with "the preprocessed unit gives other code
+ * than the real one".
  */
 void fn_80320EFC(RPBowAimState* pState) {
     char buf3[256];
