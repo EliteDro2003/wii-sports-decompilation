@@ -11,20 +11,27 @@
 extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
                             RPSysLytResAccessor* pAccessor);
 
+//! Message groups in common_message.bmg
+static const int MSG_PLAYER = 630; //!< "P1", the next group is "P2"
+static const int MSG_NAME = 640;   //!< Name of the player's Mii
+
 /**
- * @brief Constructor
+ * @brief Sets up the state machine
  *
  * @param player Player index
  */
 RPSportsLytPlayerTag::RPSportsLytPlayerTag(int player) {
-    mpStateMachine = new RPSportsStateMachine<RPSportsLytPlayerTag>(this, 2);
+    mpStateMachine =
+        new RPSportsStateMachine<RPSportsLytPlayerTag>(this, EState_Max);
 
-    RPSportsStateMachine<RPSportsLytPlayerTag>::StateFunc funcs[2][2] = {
-        {NULL, NULL},
-        {&RPSportsLytPlayerTag::EnterShown, &RPSportsLytPlayerTag::CalcShown},
-    };
+    RPSportsStateMachine<RPSportsLytPlayerTag>::StateFunc
+        funcs[EState_Max][2] = {
+            {NULL, NULL},
+            {&RPSportsLytPlayerTag::EnterShown,
+             &RPSportsLytPlayerTag::CalcShown},
+        };
 
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < EState_Max; i++) {
         mpStateMachine->Regist(funcs[i][0], funcs[i][1], i);
     }
 
@@ -40,8 +47,8 @@ void RPSportsLytPlayerTag::Load(EGG::Archive* pArchive) {
     fn_801C4034(pArchive, "playerSelect.arc", mpAccessor);
     mpLayout = RPSysLayout::create(NULL, mpAccessor, "playerSelect_03.brlyt");
 
-    for (int i = 0; i < 4; i++) {
-        mpLampAnm[i] = mpLayout->createAnmObj(
+    for (int i = 0; i < LAMP_MAX; i++) {
+        mpLampAnms[i] = mpLayout->createAnmObj(
             NULL, mpAccessor, "playerSelect_03_onOffLamp_00.brlan");
     }
 
@@ -54,9 +61,11 @@ void RPSportsLytPlayerTag::Load(EGG::Archive* pArchive) {
     int player = mPlayer;
     RPSysMessage* pMessage =
         RPSportsPlayerNumSelectMgr::GetInstance()->GetMessage();
+    // Wii Sports does not show this text (see SetShow). There are messages for
+    // two players.
     if (player < 2) {
-        mpLayout->findTextBox("T_P_00")->setMessage(pMessage, player + 0x276,
-                                                   0, 0);
+        mpLayout->findTextBox("T_P_00")
+            ->setMessage(pMessage, player + MSG_PLAYER, 0, 0);
     }
 }
 
@@ -66,10 +75,10 @@ void RPSportsLytPlayerTag::Load(EGG::Archive* pArchive) {
 void RPSportsLytPlayerTag::Reset() {
     mpStateMachine->Init(EState_Hidden);
 
-    for (int i = 0; i < 4; i++) {
-        mpLampAnm[i]->reset();
-        mpLampAnm[i]->stop();
-        mpLampAnm[i]->setFrame(0.0f);
+    for (int i = 0; i < LAMP_MAX; i++) {
+        mpLampAnms[i]->reset();
+        mpLampAnms[i]->stop();
+        mpLampAnms[i]->setFrame(0.0f);
     }
 
     mpLayout->unbindAllAnmObj();
@@ -103,6 +112,8 @@ void RPSportsLytPlayerTag::Draw() {
 
 /**
  * @brief Shows (true) or hides (false) the tag
+ * @details The name and the lamps are set when a hidden tag is shown. They do
+ * not change while the tag stays shown.
  */
 void RPSportsLytPlayerTag::SetShow(bool show) {
     if (!show) {
@@ -116,26 +127,29 @@ void RPSportsLytPlayerTag::SetShow(bool show) {
         RPSportsPlayerNumSelectMgr::Arg& rArg =
             RPSportsPlayerNumSelectMgr::GetInstance()->GetArg();
 
-        for (int i = 0; i < 4; i++) {
+        // The animation turns a lamp on. It only runs for the lamp of the
+        // player's remote, the others stay on the first frame, which is off.
+        for (int i = 0; i < LAMP_MAX; i++) {
             nw4r::lyt::Pane* pPane = mpLayout->findPane(lampNames[i]);
             pPane->UnbindAllAnimation(true);
-            RPSysLayout::forceBindAnmObjToPane(mpLampAnm[i], pPane, true);
-            mpLampAnm[i]->play();
+            RPSysLayout::forceBindAnmObjToPane(mpLampAnms[i], pPane, true);
+            mpLampAnms[i]->play();
 
             if (i == EGG_GET_INSTANCE(EGG::CoreControllerMgr)
                          ->getNthController(rArg.controllers[mPlayer])
                          ->getChannelID()) {
-                mpLampAnm[i]->setRate(1.0f);
+                mpLampAnms[i]->setRate(1.0f);
             } else {
-                mpLampAnm[i]->setRate(0.0f);
+                mpLampAnms[i]->setRate(0.0f);
             }
         }
 
         mpLayout->findTextBox("T_name_00")
             ->setMessage(
-                RPSportsPlayerNumSelectMgr::GetInstance()->GetMessage(), 0x280,
-                0, rArg.pAvatars[mPlayer]->GetAdditionalInfo().name);
+                RPSportsPlayerNumSelectMgr::GetInstance()->GetMessage(),
+                MSG_NAME, 0, rArg.pAvatars[mPlayer]->GetAdditionalInfo().name);
 
+        // Mode 0 is Wii Sports (RPSysSceneCreator::EPackID_SportsPack)
         if (RPSportsPlayerNumSelectMgr::GetInstance()->GetMode() == 0) {
             mpLayout->findPane("P_bg_00")->SetVisible(true);
             mpLayout->findPane("N_lamp_00")->SetVisible(true);

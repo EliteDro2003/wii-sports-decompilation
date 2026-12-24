@@ -414,7 +414,7 @@ void RPBoxMain::CalcMatch() {
             } else {
                 if (mRound == 0) {
                     RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                        RPBoxCameraChanger::EState_1);
+                        RPBoxCameraChanger::EState_Intro);
                 }
                 GetWipe()->StartSlide(2, RPBoxScene::EView_Left,
                                       RPBoxScene::EView_Right);
@@ -444,7 +444,7 @@ void RPBoxMain::CalcMatch() {
             mTime = GetTimeMax();
             RPBoxScene::GetInstance()->GetSlowManager()->Reset();
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_2);
+                RPBoxCameraChanger::EState_RoundStart);
             GetSound()->SetMode(RPBoxSound::EMode_1);
             // The original reads the scene once more here and does nothing with
             // it, probably for a member function that is empty in this build
@@ -480,7 +480,7 @@ void RPBoxMain::CalcMatch() {
             mDownFrame = -1.0f;
             RPBoxScene::GetInstance()->GetSlowManager()->Reset();
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_4);
+                RPBoxCameraChanger::EState_Ready);
             GetSound()->SetMode(RPBoxSound::EMode_Normal);
         }
 
@@ -547,7 +547,7 @@ void RPBoxMain::CalcMatch() {
         if (frame == 0) {
             for (int i = 0; i < RPBoxObjManager::BOXER_MAX; i++) {
                 mDamages[i][mRound] =
-                    GetObjManager()->GetBoxer(i)->mpCondition->mTotalDamage;
+                    GetObjManager()->GetBoxer(i)->mpCondition->mRoundDamage;
             }
         }
         if (frame == 10) {
@@ -1008,7 +1008,7 @@ void RPBoxMain::CalcJudge() {
     case 0: {
         if (frame == 0) {
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_7);
+                RPBoxCameraChanger::EState_Judge);
             GetSound()->SetMode(RPBoxSound::EMode_2);
             Judge();
         } else if (RPBoxScene::GetInstance()->GetCameraChanger()->IsNormal()) {
@@ -1186,7 +1186,7 @@ void RPBoxMain::CalcResult() {
     case 2: {
         if (frame == 0) {
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_9);
+                RPBoxCameraChanger::EState_Winner);
         } else if (RPBoxScene::GetInstance()->GetCameraChanger()->IsNormal()) {
             mPhase.ChangeState(3);
         }
@@ -1205,7 +1205,7 @@ void RPBoxMain::CalcResult() {
         if (frame == 0) {
             CalcSkillLevel();
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_10);
+                RPBoxCameraChanger::EState_ResultScreen);
         }
         if (frame == 0) {
             RPBoxScene::GetInstance()->StartNormalResult();
@@ -1237,11 +1237,11 @@ void RPBoxMain::CalcTrainingReady() {
             if (RPBoxScene::GetInstance()->GetMode() ==
                 RPSportsBaseScene::EMode_Physical) {
                 RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                    RPBoxCameraChanger::EState_13);
+                    RPBoxCameraChanger::EState_Training);
                 mPhase.ChangeState(2);
             } else {
                 RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                    RPBoxCameraChanger::EState_12);
+                    RPBoxCameraChanger::EState_TrainingIntro);
             }
         }
 
@@ -1261,7 +1261,7 @@ void RPBoxMain::CalcTrainingReady() {
         if (RPBoxScene::GetInstance()->GetLytPlayerIntro()->IsClosed() &&
             frame >= 30) {
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
-                RPBoxCameraChanger::EState_13);
+                RPBoxCameraChanger::EState_Training);
             mPhase.ChangeState(2);
         }
         break;
@@ -1513,9 +1513,9 @@ void RPBoxMain::CalcSkillLevel() {
     f32 roundMax = static_cast<u16>(RPBoxCondition::GetRoundMax());
 
     f32 damage0 =
-        GetObjManager()->GetBoxer(0)->mpCondition->mScoreDamage;
+        GetObjManager()->GetBoxer(0)->mpCondition->mMatchDamage;
     f32 damage1 =
-        GetObjManager()->GetBoxer(1)->mpCondition->mScoreDamage;
+        GetObjManager()->GetBoxer(1)->mpCondition->mMatchDamage;
     damage0 -= 1.0f;
     damage1 -= 1.0f;
     if (damage0 < 0.0f) {

@@ -120,7 +120,7 @@ void RPBoxEffect::CalcRing() {
 
     bool isBusy = false;
     RPBoxCondition* pCondition = mpBoxer->mpCondition;
-    f32 rate = pCondition->unk2C;
+    f32 rate = pCondition->mRingScale;
     f32 prev = pCondition->mPrevHealth;
     f32 health = pCondition->mHealth;
     f32 from = prev * rate;
