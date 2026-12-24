@@ -17,8 +17,10 @@ class RPGrpScreen;
 // rest are guesses.
 
 /**
- * @brief Base of the cameras
- * @details Can move from one place to another over some frames.
+ * @brief Base of the cameras of the boxing scene
+ * @details Moves from one place to another over some frames: set the two places
+ * with SetFrom and SetTo, then call StartMove. A camera can also place itself
+ * in each frame. It then needs no move, or sets mIsPlaced to skip it.
  */
 class RPBoxCameraBase : public RPGrpCamera {
 public:
@@ -26,14 +28,14 @@ public:
      * @brief Parts of the boxers, see GetPartPos
      */
     enum EPart {
-        EPart_Head,       //!< In front of the head (guess)
-        EPart_Chest,      //!< Fixed height on the boxer
-        EPart_Glove,      //!< In front of mpGlove
-        EPart_HeadCenter, //!< Between EPart_Head of both boxers
+        EPart_Head,        //!< Below the origin of RPBoxHead
+        EPart_Chest,       //!< Fixed point above the feet
+        EPart_ModelHead,   //!< Head of the model, which a replay moves too
+        EPart_HeadCenter,  //!< Between EPart_Head of both boxers
         EPart_ChestCenter, //!< Between EPart_Chest of both boxers
-        EPart_Arm0,
-        EPart_Arm1,
-        EPart_Body,
+        EPart_LeftArm,
+        EPart_RightArm,
+        EPart_Body, //!< Rigid body of the upper body
     };
 
     /**
@@ -52,16 +54,19 @@ public:
     struct LookAt {
         nw4r::math::_VEC3 target; // at 0x0
         nw4r::math::_VEC3 pos;    // at 0xC
-        nw4r::math::_VEC3 up;     // at 0x18
+        nw4r::math::_VEC3 up;     // at 0x18, not used by Blend
     };
 
     /**
      * @brief Camera that turns around a target
+     * @details The distance is negative. A negative X rotation puts the camera
+     * above the target, a positive one below it. With the Y rotation of
+     * GetBoxerDir it is in front of the boxer.
      */
     struct Orbit {
         nw4r::math::_VEC3 target;   // at 0x0
-        nw4r::math::_VEC3 rotation; // at 0xC
-        f32 distance;              // at 0x18
+        nw4r::math::_VEC3 rotation; // at 0xC, in degrees
+        f32 distance;               // at 0x18
     };
 
     /**
@@ -71,7 +76,7 @@ public:
         enum EType {
             EType_LookAt,
             EType_Orbit,
-            EType_None,
+            EType_None, //!< Identity matrix
         };
 
         EType type;    // at 0x0
@@ -94,43 +99,19 @@ public:
         return mFovy;
     }
 
-    /**
-     * @brief Starts a move from the first place to the second one
-     */
     void StartMove(u16 length, ECurve curve);
 
-    /**
-     * @brief Makes the current view the first place
-     */
     void SetFromCurrent();
     void SetFrom(const LookAt& rLookAt);
     void SetFrom(const Orbit& rOrbit);
     void SetTo(const LookAt& rLookAt);
     void SetTo(const Orbit& rOrbit);
 
-    /**
-     * @brief Blends two places
-     *
-     * @param[out] pMtx View matrix
-     * @param ratio Blend ratio
-     * @param curve Blend curve
-     * @param pFrom Place at zero
-     * @param pTo Place at one
-     */
     static void Blend(nw4r::math::MTX34* pMtx, f32 ratio, ECurve curve,
                       const Place* pFrom, const Place* pTo);
 
-    /**
-     * @brief Gets the position of a part of a boxer
-     */
     void GetPartPos(u8 boxer, EPart part, nw4r::math::VEC3* pPos) const;
-    /**
-     * @brief Gets the direction that a boxer faces, in degrees
-     */
     f32 GetBoxerDir(u8 boxer) const;
-    /**
-     * @brief Moves a position on the screen
-     */
     void OffsetOnScreen(nw4r::math::VEC3* pOut, const nw4r::math::VEC3& rPos,
                         const nw4r::math::VEC2& rOffset) const;
 
@@ -141,26 +122,30 @@ public:
 protected:
     BOOL mIsMove;          // at 0x178
     ECurve mCurve;         // at 0x17C
-    Place mPlaces[2];      // at 0x180
+    Place mPlaces[2];      // at 0x180, start and end of the move
     f32 mMoveRatio;        // at 0x208
-    f32 mMoveFrame;        // at 0x20C
+    f32 mMoveFrame;        // at 0x20C, in game frames
     u16 mMoveLength;       // at 0x210
-    RPGrpScreen* mpScreen; // at 0x214
-    bool unk218;           // at 0x218
+    RPGrpScreen* mpScreen; // at 0x214, of the view that shows this camera
+    bool mIsPlaced;        // at 0x218, skips the move for one frame
     f32 mFovy;             // at 0x21C
 };
 
 /**
  * @brief Base of the cameras that RPBoxCameraManager owns
- * @details Shows numbered scenes. Its functions are in the unit of
- * RPBoxCameraManager. Every name is a guess.
+ * @details Shows numbered scenes. A scene either starts moves or places the
+ * camera itself in each frame. When it does neither, scene 0 follows. The
+ * functions are in the unit of RPBoxCameraManager. Every name is a guess.
  */
 class RPBoxCameraDemo : public RPBoxCameraBase {
 public:
+    //! No scene, each class adds its own from 1 on
+    enum { EScene_None = 0 };
+
     /**
      * @brief Constructor
      *
-     * @param boxer Boxer to show, for the cameras that only show one
+     * @param boxer Boxer to show, only RPBoxCameraSplit gets another one than 0
      */
     RPBoxCameraDemo(u8 boxer);
     virtual ~RPBoxCameraDemo() {} // at 0x8
@@ -168,12 +153,14 @@ public:
     virtual void Reset(); // at 0x10
     virtual void Calc();  // at 0x14
 
+    //! Runs once after the constructor, empty in every class
     virtual void VF_0x18();                        // at 0x18
     virtual void CalcScene(u16 no, f32 frame) = 0; // at 0x1C
+    //! Gets a different number for each class, not called
     virtual int GetKind() const = 0;               // at 0x20
 
     /**
-     * @brief Requests a scene
+     * @brief Requests a scene, the next Calc starts it
      */
     void StartScene(u16 no) {
         mStateMgr.ChangeState(no);
@@ -181,7 +168,7 @@ public:
     }
 
     /**
-     * @brief Tests whether the camera has just left a scene
+     * @brief Tests whether a scene was the last one before the current one
      */
     bool IsFinishScene(u16 no) const {
         return mStateMgr.GetPrevState() == no && unk23C == 0;
@@ -192,6 +179,14 @@ public:
     }
 
 protected:
+    /**
+     * @brief Flags of mSceneFlags
+     */
+    enum ESceneFlag {
+        //! Keeps the scene for one frame more, never set
+        ESceneFlag_Keep = 1 << 0,
+    };
+
     /**
      * @brief Resets this class and its base
      */
@@ -204,8 +199,8 @@ protected:
 protected:
     u8 mBoxer;                    // at 0x220
     RPBoxStateMgr<u16> mStateMgr; // at 0x224
-    u16 unk23C;                   // at 0x23C
-    u16 unk23E;                   // at 0x23E, bit 0 keeps the scene once
+    u16 unk23C;                   // at 0x23C, always 0
+    u16 mSceneFlags;              // at 0x23E, see ESceneFlag
 };
 
 //! @}
