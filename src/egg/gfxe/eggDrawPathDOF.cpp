@@ -355,12 +355,14 @@ void DrawPathDOF::internalDrawStandard(u16 step) {
     }
 }
 
-// NOTE: Does not match yet (10 lines, registers only). The cotangent and the
-// absolute distance swap f4 and f5.
-// Tried: the order of the locals, inline helpers for the cotangent and the
-// scale, nw4r::ut::Abs, __fabs and integer sizes in locals. References for the
-// near, far and field of view getters change nothing. GetTanFovy has to return
-// a reference (26 lines by value). A search of 300 seconds found nothing better.
+// NOTE: The name is a guess. It finds how much to scale a quad at a distance, so
+// that one of its sides covers a size on the screen.
+static inline f32 calcQuadScale(const Screen& rScreen, f32 size, f32 dist) {
+    f32 cot = 1.0f / rScreen.GetTanFovy();
+    f32 halfHeight = 0.5f * rScreen.GetSize().y;
+    return size * nw4r::math::FAbs(dist) / (halfHeight * cot);
+}
+
 void DrawPathDOF::internalDrawLite(u16 step) {
     const Screen& rScreen = IDrawGX::getScreen();
     const Screen::DataEfb& rEfb = rScreen.GetDataEfb();
@@ -441,16 +443,10 @@ void DrawPathDOF::internalDrawLite(u16 step) {
                 GXColor color = {255, 255, 255, 0};
                 color.a = alpha;
 
-                f32 absDist = nw4r::math::FAbs(dist);
-                f32 scaleX = screen.GetWidth() * absDist;
-                f32 scaleY = screen.GetHeight() * absDist;
-
-                f32 cot = 1.0f / screen.GetTanFovy();
-                f32 halfHeight = 0.5f * screen.GetSize().y;
-                f32 scale = halfHeight * cot;
-
                 nw4r::math::MTX34 mtx;
-                PSMTXScale(mtx, scaleX / scale, scaleY / scale, 1.0f);
+                PSMTXScale(mtx, calcQuadScale(screen, screen.GetWidth(), dist),
+                           calcQuadScale(screen, screen.GetHeight(), dist),
+                           1.0f);
                 PSMTXTransApply(mtx, mtx, 0.0f, 0.0f, -dist);
 
                 GXSetZCompLoc(mFlags & cFlag_ZCompBeforeTex ? GX_TRUE
