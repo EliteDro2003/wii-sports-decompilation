@@ -1235,10 +1235,11 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
         bool mirror0;
         CalcMirror(pRange0, &random0, &mirror0);
 
+        AnimCurveRotateRange::Value* pRandom0 = pRange0->values;
+
         bool mirror1;
         CalcMirror(pRange1, &random1, &mirror1);
 
-        AnimCurveRotateRange::Value* pRandom0 = pRange0->values;
         AnimCurveRotateRange::Value* pRandom1 = pRange1->values;
 
         pCurve = pInterp;
