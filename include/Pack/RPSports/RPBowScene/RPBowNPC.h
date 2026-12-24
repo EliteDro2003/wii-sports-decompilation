@@ -59,7 +59,7 @@ public:
     PinStatus mPinStatus;               // offset 0x30, size 0x14
     RPBowSoundObject* mpSound;          // offset 0x44, size 0x4
     bool mHasPlayedGutterSfx;           // offset 0x48, size 0x1
-    //! Whether the lane is silent
+    //! Whether to skip the cheers and voices for the result of a throw
     u8 mDisableResultSfx;               // offset 0x49, size 0x1
     u8 field_0x4A;                      // offset 0x4A, size 0x1 (not used)
     u8 field_0x4B;                      // offset 0x4B, size 0x1 (not used)

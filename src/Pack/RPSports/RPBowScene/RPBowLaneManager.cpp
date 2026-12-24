@@ -67,7 +67,7 @@ static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int j, int limit,
     }
 }
 
-// RPBowCollisionLane.cpp: loads the collision meshes of a lane
+// RPBowKColManager.cpp: creates the collision meshes of a lane
 void RPBowKColManagerInit(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
 
 //! Number of pins on a lane

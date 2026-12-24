@@ -182,7 +182,8 @@ static inline f32 AbsF(f32 x) {
 /**
  * @brief Moves the balls on the rack, then draws the ones in view
  *
- * @param pViewMtx View matrix used for culling
+ * @param pViewMtx Really an RPUtlLytClipper, for the test whether a ball is in
+ * view
  */
 void RPBowNPCBall::Draw(nw4r::math::MTX34* pViewMtx) {
     BallReturnRackConstants* pConstants = &gBallReturnRackConstants;

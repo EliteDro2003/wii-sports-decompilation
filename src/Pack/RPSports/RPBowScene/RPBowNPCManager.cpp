@@ -55,7 +55,7 @@ void RPBowNPCManager::linkNpcLanes(RPBowLaneManager* pLaneManager,
 /**
  * @brief Turns the sounds for the result of a throw off or on, on all six lanes
  *
- * @param disabled Whether the lanes are silent
+ * @param disabled Whether to turn them off
  */
 void RPBowNPCManager::setResultSfxDisabled(u8 disabled) {
     for (int i = 0; i < LANE_NUM; i++) {

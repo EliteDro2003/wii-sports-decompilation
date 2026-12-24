@@ -105,7 +105,8 @@ public:
     f32 wallPushRate; // at 0x2094
     //! Bounce of the ball behind the lane
     f32 pitBounce; // at 0x2098
-    //! Argument of fn_80329480, and X of two planes of the debug view
+    //! X of two planes of the debug view. RPBowKColManagerCheckPowerThrows gets
+    //! it too, but ignores it
     f32 meshWidth; // at 0x209C
     f32 wallHeight; // at 0x20A0
     f32 wallWidth; // at 0x20A4

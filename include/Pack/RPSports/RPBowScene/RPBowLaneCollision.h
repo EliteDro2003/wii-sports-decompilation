@@ -24,7 +24,7 @@ struct RPBowLaneHit {
     enum EType {
         EType_Boards = 0,
         EType_Gutter = 1,
-        EType_Wall = 2, //!< Walls of Power Throws
+        EType_Wall = 2, //!< Walls beside the pins, walls of Power Throws
         EType_BackWall = 3,
         EType_PitFloor = 5,  //!< The floor behind the lane
         EType_BackSlope = 6, //!< gBackSlopes

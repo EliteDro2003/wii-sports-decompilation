@@ -23,7 +23,7 @@ extern u8 lbl_804BF998;
 PinStatus RPBowLaneGetStandingPins(RPBowLane* pLane);
 void CalculateNpcBallTransform(nw4r::math::MTX34* pOutMtx,
                                const RPBowNPCPlayer* pContext);
-// Gets the center of the three seats of the player's lane
+// Gets the center of the three seats of a lane
 nw4r::math::VEC3 updateNpcLane(const RPBowNPCPlayer* pContext);
 
 nw4r::math::VEC3 CalculateNpcThrowVelocity(const RPBowNPC* pNpc,
@@ -110,7 +110,7 @@ int RPBowNPC::isLaneIdle() {
 /**
  * @brief Turns the sounds for the result of a throw off or on
  *
- * @param disabled Whether the lane is silent
+ * @param disabled Whether to turn them off
  */
 void RPBowNPC::setResultSfxDisabled(u8 disabled) {
     mDisableResultSfx = disabled;

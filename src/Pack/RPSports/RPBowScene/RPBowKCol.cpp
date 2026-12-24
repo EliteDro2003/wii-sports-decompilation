@@ -15,8 +15,8 @@
 // its height. The height is the distance from the corner to edge 2, which is
 // opposite.
 
-//! In this mesh a ridge fills the gap between the player's lane and the next
-//! lane on the right. The prisms of the ridge have this type.
+//! In the lane mesh a ridge fills the gap between the player's lane and the
+//! next lane on the right. The prisms of the ridge have this type.
 static const int ATTRIBUTE_RIDGE = 8;
 //! X of the middle of the ridge
 static const f32 RIDGE_CENTER_X = 8.75682f;
@@ -294,7 +294,14 @@ int RPBowKColCheckSphereWide(const RPBowKclMesh* pMesh, RPBowKclContact* pHits,
  * @param pPos Center of the sphere
  * @param radius Radius of the sphere
  * @return Number of contacts. It counts on past maxHits, but only maxHits are
- * written. The test for a repeated prism then reads past the end of the array.
+ * written. The test for a repeated prism would then read past the end of the
+ * array. The game should not get there: the callers have room for 64, and a
+ * search over random places in the two lane meshes found at most 39 contacts.
+ *
+ * @bug A sphere that lies within one unit on any axis gets no contacts, because
+ * the search ends when its first and last unit are the same. This happens to
+ * the spheres at the foot, neck and head of a pin, which are less than one unit
+ * wide. RPBowKColCheckSphereWide does not have the bug.
  */
 int RPBowKColCheckSphere(const RPBowKclMesh* pMesh, RPBowKclContact* pHits,
                          int maxHits, const RPBowKclPoint* pPos, f32 radius) {
