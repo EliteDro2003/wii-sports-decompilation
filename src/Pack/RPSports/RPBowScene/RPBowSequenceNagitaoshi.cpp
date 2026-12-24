@@ -653,7 +653,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
 
     RPBowThrowLine* pGuide = pSeq->pObjMgr->entities.pThrowLine;
     if (pSeq->timer == 0) {
-        pGuide->reset();
+        pGuide->Clear();
     }
 
     pAim = pSeq->pAim;

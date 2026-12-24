@@ -353,7 +353,7 @@ struct RPBowResultSceneC {
     int timer;                           // at 0x40
 };
 
-extern bool lbl_804BF9E0;
+extern bool gBowWaitPlayerReflection;
 extern u8 gBowNpcBackReflection;
 extern u8 gBowAudienceAtResult;
 
@@ -673,7 +673,7 @@ void RPBowSequenceStandard::StartGame(int playerNum, u8 debugStop,
     pMgr->pPlayerIds = pPositions;
 
     for (int i = 0; i < 4; i++) {
-        pMgr->pObjMgr->entities.pWaitPlayers[i]->hideActiveBowler();
+        pMgr->pObjMgr->entities.pWaitPlayers[i]->ResetIdle();
     }
 
     for (int i = 0; i < 4; i++) {
@@ -709,7 +709,7 @@ BOOL RPBowSequenceStandard::Update() {
         RPBowRemoteGetChannelFlag(pScene->pController));
     pScene->pFlags->field_0x7C = RPBowRemoteGetChannelFlag(pScene->pController);
     BOOL active = FALSE;
-    lbl_804BF9E0 = true;
+    gBowWaitPlayerReflection = true;
     gBowNpcBackReflection = 1;
     gBowAudienceAtResult = 0;
 
@@ -776,7 +776,7 @@ BOOL RPBowSequenceStandard::Update() {
                 pFlags->pressed = false;
             }
 
-            lbl_804BF9E0 = false;
+            gBowWaitPlayerReflection = false;
             gBowNpcBackReflection = 0;
             gBowAudienceAtResult = 1;
             break;
@@ -1330,7 +1330,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
 
     RPBowThrowLine* pGuide = pSeq->pObjMgr->entities.pThrowLine;
     if (pSeq->timer == 0) {
-        pGuide->reset();
+        pGuide->Clear();
     }
 
     pAim = pSeq->pAim;
@@ -1721,7 +1721,7 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
         pScene->pLanes->pLanes[0]->throwContext.ballMtx = mtx;
     }
 
-    lbl_804BF9E0 = false;
+    gBowWaitPlayerReflection = false;
     gBowNpcBackReflection = 0;
     gBowAudienceAtResult = 1;
 }

@@ -8,25 +8,30 @@
 
 void RPBowIdleAnmReset(NpcIdleState* pIdleState, int param_2, int param_3);
 NpcIdleStateSub* RPBowIdleAnmUpdate(NpcIdleState* pIdleState);
-extern nw4r::math::VEC3 lbl_804BD270[4];
+extern nw4r::math::VEC3 gBowWaitPlayerSeats[4];
 
-// Set when a waiting bowler is hidden (read elsewhere)
-bool lbl_804BF9E0;
+// NOTE: No official symbols exist for this unit. Names are guesses.
+
+// Whether the waiting players have a reflection on the floor. The Standard game
+// sets it every frame, and clears it while it shows the results.
+bool gBowWaitPlayerReflection;
 
 RPBowWaitPlayer::~RPBowWaitPlayer() {}
 
 /**
- * @brief Stores the NPC's two avatars and its seat index
+ * @brief Sets the two models and the player number
  */
-void RPBowWaitPlayer::init(RPSysKokeshi* realKokeshi,
-                              RPSysKokeshi* reflectionKokeshi, int index) {
+void RPBowWaitPlayer::Init(RPSysKokeshi* realKokeshi,
+                           RPSysKokeshi* reflectionKokeshi, int index) {
     mKokeshis[0] = realKokeshi;
     mKokeshis[1] = reflectionKokeshi;
     this->index = index;
 }
 
 /**
- * @brief Places the NPC at its seat behind the lane
+ * @brief Places the player behind the lane
+ * @details The places have no effect: Draw replaces them by those of
+ * gBowWaitPlayerSeats before it uses the position.
  */
 void RPBowWaitPlayer::Reset() {
     const f32 seats[4][2] = {
@@ -41,9 +46,10 @@ void RPBowWaitPlayer::Reset() {
 }
 
 /**
- * @brief Hides the NPC and restarts its idle animation at a random frame
+ * @brief Hides the player and restarts the idle animation at a random frame,
+ * at the start of a game
  */
-void RPBowWaitPlayer::hideActiveBowler() {
+void RPBowWaitPlayer::ResetIdle() {
     f32 frame = RPUtlRandom::getF32() *
                 mKokeshis[0]->GetBodyModel()->GetModelAnm()->GetNumFrame(
                     RPGrpModelAnm::Anm_Chr, 0);
@@ -55,18 +61,19 @@ void RPBowWaitPlayer::hideActiveBowler() {
 
     isVisible = false;
     RPBowIdleAnmReset(&npcIdleState, 0, index);
-    lbl_804BF9E0 = true;
+    gBowWaitPlayerReflection = true;
 }
 
 /**
- * @brief Moves the NPC with its idle animation and poses its real and
- * mirrored models
+ * @brief Runs one frame of the idle behavior, poses the Mii and its reflection
+ * and submits them for drawing
  */
 void RPBowWaitPlayer::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     NpcIdleStateSub* pSub = RPBowIdleAnmUpdate(&npcIdleState);
 
-    pos = lbl_804BD270[index] + pSub->pos;
+    pos = gBowWaitPlayerSeats[index] + pSub->pos;
 
+    // Turn a part of the way to the target angle, in the shorter direction
     f32 target = pSub->targetRotation;
     f32 speed = pSub->rotationSpeed;
     if ((f32)std::fabs(target - rot.y) >
@@ -79,6 +86,7 @@ void RPBowWaitPlayer::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     }
     rot.y = speed * (target - rot.y) + rot.y;
 
+    // The reflection is upside down below the floor
     nw4r::math::MTX34 mtx;
     nw4r::math::MTX34Identity(&mtx);
     nw4r::math::MTX34Trans(&mtx, &pos, &mtx);
@@ -107,6 +115,7 @@ void RPBowWaitPlayer::Draw(nw4r::math::MTX34* /* pViewMtx */) {
         mKokeshis[i]->GetBodyModel()->UpdateFrame();
 
         if (isVisible) {
+            // The head and the hands follow the joints of the body
             mKokeshis[i]->GetBodyModel()->Calc();
 
             mKokeshis[i]->GetHeadJointMtx(
@@ -116,6 +125,7 @@ void RPBowWaitPlayer::Draw(nw4r::math::MTX34* /* pViewMtx */) {
             mKokeshis[i]->GetRightHandJointMtx(
                 reinterpret_cast<EGG::Matrix34f*>(&rightHandMtx));
 
+            // The head of the reflection is also mirrored in X
             if (i != 0) {
                 nw4r::math::MTX34 flipMtx(-1.0f, 0.0f, 0.0f, 0.0f,
                                           0.0f, 1.0f, 0.0f, 0.0f,
@@ -147,7 +157,7 @@ void RPBowWaitPlayer::Draw(nw4r::math::MTX34* /* pViewMtx */) {
             mKokeshis[i]->GetRightHandModel()->UpdateFrame();
             mKokeshis[i]->GetRightHandModel()->Calc();
 
-            if (i != 1 || lbl_804BF9E0) {
+            if (i != 1 || gBowWaitPlayerReflection) {
                 mKokeshis[i]->GetBodyModel()->Entry();
                 mKokeshis[i]->GetHeadModel()->Entry();
                 mKokeshis[i]->GetLeftHandModel()->Entry();
@@ -159,8 +169,8 @@ void RPBowWaitPlayer::Draw(nw4r::math::MTX34* /* pViewMtx */) {
 
 void RPBowWaitPlayer::Update() {}
 
-// One offset per seat, filled in by the static initializer
-nw4r::math::VEC3 lbl_804BD270[4] = {
+// The place of each player
+nw4r::math::VEC3 gBowWaitPlayerSeats[4] = {
     nw4r::math::VEC3(-4.5f, 0.0f, 53.0f),
     nw4r::math::VEC3(-3.0f, -0.5f, 60.0f),
     nw4r::math::VEC3(-0.7f, -1.0f, 70.0f),

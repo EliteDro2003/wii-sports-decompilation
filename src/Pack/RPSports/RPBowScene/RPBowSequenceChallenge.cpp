@@ -1070,7 +1070,7 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
 
     RPBowThrowLine* pGuide = pScene->pObjMgr->entities.pThrowLine;
     if (pScene->step == 0) {
-        pGuide->reset();
+        pGuide->Clear();
     }
 
     pAim = pScene->pModeOwner;

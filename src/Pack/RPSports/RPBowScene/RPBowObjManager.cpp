@@ -249,7 +249,7 @@ extern "C" void RPBowObjManagerCreate(RPBowObjManager* pMgr, void* pArg,
         RPSysKokeshi* pWaitReflection = new RPSysKokeshi(&info);
 
         RPBowWaitPlayer* pWait = new RPBowWaitPlayer();
-        pWait->init(pWaitReal, pWaitReflection, i);
+        pWait->Init(pWaitReal, pWaitReflection, i);
         pMgr->entities.pWaitPlayers[i] = pWait;
     }
 
@@ -785,11 +785,11 @@ extern "C" void RPBowObjManagerLoadResource(RPBowObjManager* pMgr) {
     pMgr->entities.pThrowLine = pLine;
     RPGrpModel* pArrow0 = RPGrpModel::Construct(hLine, "bwg_arrow_00", 1, 0, 0);
     RPGrpModel* pArrow1 = RPGrpModel::Construct(hLine, "bwg_arrow_01", 1, 0, 0);
-    pLine->setMainModels(pArrow1, pArrow0);
+    pLine->SetArrowModels(pArrow1, pArrow0);
     for (int i = 0; i < 16; i++) {
         RPGrpModel* pDot =
             RPGrpModel::Construct(hLine, "bwg_throwline", 1, 0, 0);
-        pLine->setDotModel(i, pDot);
+        pLine->SetDotModel(i, pDot);
         SetPriority(pDot, 14);
     }
 
