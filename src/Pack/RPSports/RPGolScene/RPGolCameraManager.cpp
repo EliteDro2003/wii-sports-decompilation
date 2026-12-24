@@ -182,9 +182,9 @@ void RPGolCameraManager::Reset() {
     SetCamera(mpShot);
 }
 
-void RPGolCameraManager::SetupShot(int player) {
+void RPGolCameraManager::SetupShot(BOOL retry) {
     SetCamera(mpShot);
-    mpMap->SetupShot(player);
+    mpMap->SetupShot(retry);
 }
 
 void RPGolCameraManager::LoadResource() {}

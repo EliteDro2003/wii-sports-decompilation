@@ -48,7 +48,7 @@ public:
      *
      * @param player Player that takes the shot
      */
-    void SetupShot(int player);
+    void SetupShot(BOOL retry);
 
     /**
      * @brief Tests whether the course demo is active
