@@ -14,30 +14,20 @@
 class RPSysPauseMenu;
 
 /**
- * @brief Pause menu manager
+ * @brief Opens the pause menu and carries out the player's choice
+ *
+ * RPSysSystem creates it, and RPSysCommonObject updates and draws it. A player
+ * opens the menu with the Plus button, but only in a game, and only while the
+ * remote is still, so a swing cannot open it. For that, the manager keeps the
+ * acceleration changes of the last half second.
  */
 class RPSysPauseMgr {
     RP_SINGLETON_DECL_EX(RPSysPauseMgr);
 
 public:
-    /**
-     * @brief Loads the pause menu layout
-     */
     void createLayout();
-
-    /**
-     * @brief Resets the manager state
-     */
     void init();
-
-    /**
-     * @brief Updates the pause state
-     */
     void update();
-
-    /**
-     * @brief Draws the pause menu
-     */
     void draw();
 
     /**
@@ -47,11 +37,6 @@ public:
         return mFlags.onBit(cFlag_Pause);
     }
 
-    /**
-     * @brief Tests whether the specified controller has been held still
-     *
-     * @param chan Controller channel
-     */
     bool isStable(s32 chan) const;
 
 private:
@@ -59,20 +44,11 @@ private:
         cFlag_Pause, //!< Pause menu is open
     };
 
-    //! Number of acceleration samples per controller
+    //! Number of acceleration samples per controller: half a second
     static const int cAccSampleNum = 30;
 
 private:
-    /**
-     * @brief Tests whether the specified controller can open the pause menu
-     *
-     * @param chan Controller channel
-     */
     bool isPauseEnable(s32 chan) const;
-
-    /**
-     * @brief Opens the pause menu if a player has requested it
-     */
     void checkPauseStart();
 
 private:

@@ -40,6 +40,7 @@ void RPSysPauseMgr::init() {
  * @brief Updates the pause state
  */
 void RPSysPauseMgr::update() {
+    // Record how much each remote moves
     for (int i = 0; i < RP_GET_INSTANCE(RPSysPlayerMgr)->getRemoteNum(); i++) {
         mAccSpeed[i][mAccSampleIdx] =
             RP_GET_CORE_CTRL(i)->getCoreStatus()->acc_speed;
@@ -50,6 +51,7 @@ void RPSysPauseMgr::update() {
     }
 
     if (isPause()) {
+        // The choice was made, and the scene is about to change
         if (!RP_GET_INSTANCE(RPSysSceneMgr)
                  ->getCurrentSceneRP()
                  ->isSceneChangeEnable()) {
@@ -79,12 +81,14 @@ void RPSysPauseMgr::update() {
             if (mode == RPSportsBaseScene::EMode_Normal &&
                 scene == RPSysSceneCreator::ESceneID_RPGolScene) {
 
+                // In Golf, the players choose the course again
                 RP_GET_INSTANCE(RPSysSceneCreator)
                     ->changeSceneAfterFade(
                         RPSysSceneCreator::ESceneID_RPGolCourseSelectScene);
                 break;
             }
 #endif
+            // Start the same scene again
             RP_GET_INSTANCE(RPSysSceneCreator)->changeSceneAfterFade(-1, true);
             break;
         }
@@ -95,6 +99,7 @@ void RPSysPauseMgr::update() {
                 ->pauseCallBack(false);
             RP_GET_INSTANCE(RPSndAudioMgr)->exitPause();
 
+            // Leave for the menu that the game was started from
 #if defined(PACK_SPORTS)
             if (RPSportsStaticMem::instance()->GetMode() ==
                 RPSportsBaseScene::EMode_Training) {
@@ -130,7 +135,8 @@ void RPSysPauseMgr::draw() {
 }
 
 /**
- * @brief Tests whether the specified controller has been held still
+ * @brief Tests whether the specified controller has been held still for the
+ * last half second
  *
  * @param chan Controller channel
  */
@@ -163,6 +169,8 @@ inline bool RPSysPauseMgr::isPauseEnable(s32 chan) const {
 
 /**
  * @brief Opens the pause menu if a player has requested it
+ * @details Only the first player who presses the Plus button counts. The scene
+ * must be a game (EExitType_Standard).
  */
 void RPSysPauseMgr::checkPauseStart() {
     if (!RP_GET_INSTANCE(RPSysSceneMgr)
