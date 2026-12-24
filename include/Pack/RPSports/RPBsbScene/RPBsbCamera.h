@@ -22,8 +22,60 @@ class RPBsbSequenceVs;
 
 /**
  * @brief Moves the camera of one view
+ * @details RPBsbSequenceBase owns two: camera 0 for the main view and camera 1
+ * for the small second view of a match between two players. In a training game,
+ * camera 1 never gets a mode, so it stays still.
+ *
+ * The sequences call SetMode at each part of the game (EMode). SetMode picks
+ * one of the states, and the state moves the camera until the next SetMode.
+ * The states for a batted ball also change on their own: mHitState watches the
+ * first frames, then picks mBehindState, mSideState or mPitchState.
+ *
+ * The result goes to mpData in each update, and from there to the RPGrpCamera
+ * and the RPGrpScreen of the view. Many states use a fixed view from the table
+ * at the top of the source file.
+ *
+ * Axes: the home plate is at the origin. X goes to third base, Z goes to first
+ * base and Y goes up. To swap X and Z mirrors a view for a left-handed player.
  */
 class RPBsbCamera : public RPUtlBaseSequence, public RPUtlObject {
+public:
+    /**
+     * @brief Part of the game, for SetMode
+     * @details "Not used" means that no sequence asks for the mode.
+     */
+    enum EMode {
+        EMode_VsPitcher = 1, //!< Start of a match, close to the pitcher
+        EMode_VsBatter,      //!< Start of a match, close to the batter
+        EMode_Pitch,         //!< Before and during a pitch
+        EMode_Pitch2,        //!< Same as EMode_Pitch, not used
+        EMode_HitHomerun,    //!< Hit in the home run training
+        EMode_Hit,           //!< Hit in a match
+        EMode_Area,          //!< Shows the target area (RPBsbSequenceUchiwake)
+        EMode_AreaEnd,       //!< Same as EMode_Pitch, after EMode_Area
+        EMode_Return,        //!< Not used
+        EMode_Face,          //!< Not used
+        EMode_Run,           //!< Runners go to the next bases after a play
+        EMode_Turn,          //!< The teams change sides
+        EMode_BatterIntro,   //!< Introduces a batter
+        EMode_PlayBall,      //!< "Play ball!"
+        EMode_PitcherWin,    //!< Two-player match, the team in the field won
+        EMode_PitcherHigh,   //!< Pitcher from above, not used
+        EMode_BatterWin,     //!< Two-player match, the team at bat won
+        EMode_BatterHigh,    //!< Batter from above, not used
+        EMode_Stadium,       //!< Far behind the home plate, not used
+        EMode_Result,        //!< Table with the runs at the end of a match
+        EMode_LineUp,        //!< Both teams stand in a line
+    };
+
+    /**
+     * @brief Whose view EMode_Pitch shows
+     */
+    enum EPitchView {
+        EPitchView_Batter,  //!< From behind the home plate
+        EPitchView_Pitcher, //!< From behind the pitcher
+    };
+
 public:
     RPBsbCamera(RPBsbCameraData* pData, const nw4r::math::VEC3& rPos, int view);
     virtual ~RPBsbCamera(); // at 0x8
@@ -37,107 +89,51 @@ public:
     virtual BOOL VF_0x20(); // at 0x50
     virtual void VF_0x24(); // at 0x54
 
-    /**
-     * @brief Moves to the start view
-     */
-    virtual void EnterState0(); // at 0x58
-    virtual void CalcState0();  // at 0x5C
-    /**
-     * @brief Follows the pitch until the ball flies or stops
-     */
-    virtual void EnterState1(); // at 0x60
-    virtual void CalcState1();  // at 0x64
-    /**
-     * @brief Follows a fly ball
-     */
-    virtual void EnterState2(); // at 0x68
-    virtual void CalcState2();  // at 0x6C
-    /**
-     * @brief Follows a hit from behind the home plate
-     */
-    virtual void EnterState3(); // at 0x70
-    virtual void CalcState3();  // at 0x74
-    /**
-     * @brief Moves back to the base view and then down to it
-     */
-    virtual void EnterState4(); // at 0x78
-    virtual void CalcState4();  // at 0x7C
-    /**
-     * @brief Moves to a fixed view of the batter
-     */
-    virtual void EnterState5(); // at 0x80
-    virtual void CalcState5();  // at 0x84
-    /**
-     * @brief Turns to the batter's face
-     */
-    virtual void EnterState6(); // at 0x88
-    virtual void CalcState6();  // at 0x8C
-    /**
-     * @brief Fixed view
-     */
-    virtual void EnterState7(); // at 0x90
-    virtual void CalcState7();  // at 0x94
-    /**
-     * @brief Follows the ball from the side of the field
-     */
-    virtual void EnterState8(); // at 0x98
-    virtual void CalcState8();  // at 0x9C
-    /**
-     * @brief Moves to the view between two pitches
-     */
-    virtual void EnterState9(); // at 0xA0
-    virtual void CalcState9();  // at 0xA4
-    /**
-     * @brief Turns around the field
-     */
-    virtual void EnterState10(); // at 0xA8
-    virtual void CalcState10();  // at 0xAC
-    /**
-     * @brief Zooms out of a fixed view
-     */
-    virtual void EnterState11(); // at 0xB0
-    virtual void CalcState11();  // at 0xB4
-    /**
-     * @brief Moves from one fixed view to another
-     */
-    virtual void EnterState12(); // at 0xB8
-    virtual void CalcState12();  // at 0xBC
-    /**
-     * @brief Turns around the base position
-     */
-    virtual void EnterState13(); // at 0xC0
-    virtual void CalcState13();  // at 0xC4
+    virtual void EnterPitch();  // at 0x58
+    virtual void CalcPitch();   // at 0x5C
+    virtual void EnterHit();    // at 0x60
+    virtual void CalcHit();     // at 0x64
+    virtual void EnterFly();    // at 0x68
+    virtual void CalcFly();     // at 0x6C
+    virtual void EnterBehind(); // at 0x70
+    virtual void CalcBehind();  // at 0x74
+    virtual void EnterReturn(); // at 0x78
+    virtual void CalcReturn();  // at 0x7C
+    virtual void EnterArea();   // at 0x80
+    virtual void CalcArea();    // at 0x84
+    virtual void EnterFace();   // at 0x88
+    virtual void CalcFace();    // at 0x8C
+    virtual void EnterRun();    // at 0x90
+    virtual void CalcRun();     // at 0x94
+    virtual void EnterSide();   // at 0x98
+    virtual void CalcSide();    // at 0x9C
+    virtual void EnterVs();     // at 0xA0
+    virtual void CalcVs();      // at 0xA4
+    virtual void EnterTurn();   // at 0xA8
+    virtual void CalcTurn();    // at 0xAC
+    virtual void EnterZoom();   // at 0xB0
+    virtual void CalcZoom();    // at 0xB4
+    virtual void EnterMove();   // at 0xB8
+    virtual void CalcMove();    // at 0xBC
+    virtual void EnterResult(); // at 0xC0
+    virtual void CalcResult();  // at 0xC4
 
-    /**
-     * @brief Chooses the state (and with it the view) of the camera
-     */
     void SetMode(int mode);
-    /**
-     * @brief Tests whether the turn around the field is over
-     */
     bool IsTurnEnd() const;
-    /**
-     * @brief Tests whether a position is in front of the home plate
-     */
     bool IsInField(const nw4r::math::VEC3& rPos) const;
 
-    // NOTE: The two functions below ignore their arguments.
-    void SetPath0(int view, BOOL unk);
-    void SetPath1(int view, BOOL unk);
-    /**
-     * @brief Turns the depth of field on or off
-     */
-    void SetShadowEnable(bool enable);
-    /**
-     * @brief Updates the depth of field
-     */
+    void SetBatterView(int view, BOOL unk);
+    void SetPitcherView(int view, BOOL unk);
+    void SetFocusEnable(bool enable);
     void CalcFocus();
 
 private:
     typedef RPUtlSequenceState<RPBsbCamera> State;
 
     /**
-     * @brief Eases a ratio in and out with a sine
+     * @brief Ratio from 0 to 1 that follows a part of a sine curve
+     * @details Set chooses the part by its two angles. From -pi/2 to pi/2 the
+     * ratio starts and ends slowly.
      */
     struct SineCurve {
         SineCurve()
@@ -152,10 +148,10 @@ private:
         void Advance();
         f32 Get() const;
 
-        f32 ratio;   // at 0x0
-        f32 step;    // at 0x4
+        f32 ratio;   // at 0x0, progress from 0 to 1
+        f32 step;    // at 0x4, change of the progress per frame
         f32 from;    // at 0x8, angle in radians
-        f32 to;      // at 0xC
+        f32 to;      // at 0xC, angle in radians
         f32 sinFrom; // at 0x10
         f32 sinTo;   // at 0x14
     };
@@ -165,72 +161,73 @@ private:
     void SetDataToBase();
 
 public:
-    State mState0;                        // at 0x40
-    State mState1;                        // at 0x60
-    State mState2;                        // at 0x80
-    State mState3;                        // at 0xA0
-    State mState4;                        // at 0xC0
-    State mState5;                        // at 0xE0
-    State mState6;                        // at 0x100
-    State mState7;                        // at 0x120
-    State mState8;                        // at 0x140
-    State mState9;                        // at 0x160
-    State mState10;                       // at 0x180
-    State mState11;                       // at 0x1A0
-    State mState12;                       // at 0x1C0
-    State mState13;                       // at 0x1E0
-    int mView;                             // at 0x200
-    int mMode;                             // at 0x204
-    int mPath;                             // at 0x208
-    bool unk20C;                           // at 0x20C
-    bool unk20D;                           // at 0x20D
-    bool unk20E;                           // at 0x20E, depth of field is on
-    bool mIsNoCpu;                         // at 0x20F
-    f32 mRiseRate;                         // at 0x210
-    f32 mFovyScale;                        // at 0x214
-    RPUtlVec3 mBasePos;                    // at 0x218
+    State mPitchState;                     // at 0x40, waits for the pitch
+    State mHitState;                       // at 0x60, first frames after a hit
+    State mFlyState;                       // at 0x80, not used
+    State mBehindState;                    // at 0xA0, high hit from behind
+    State mReturnState;                    // at 0xC0, only for EMode_Return
+    State mAreaState;                      // at 0xE0
+    State mFaceState;                      // at 0x100, only for EMode_Face
+    State mRunState;                       // at 0x120
+    State mSideState;                      // at 0x140, follows the batted ball
+    State mVsState;                        // at 0x160
+    State mTurnState;                      // at 0x180
+    State mZoomState;                      // at 0x1A0, fixed view with a zoom
+    State mMoveState;                      // at 0x1C0, from one view to another
+    State mResultState;                    // at 0x1E0
+    int mView;                             // at 0x200, 0 or 1, never read
+    int mMode;                             // at 0x204, EMode, or 0 at the start
+    int mPitchView;                        // at 0x208, EPitchView
+    bool unk20C;                           // at 0x20C, set to false, never read
+    bool mIsBallOutside;                   // at 0x20D, the ball left the field
+    bool mIsFocusEnabled;                  // at 0x20E, depth of field is on
+    bool mIsNoCpu;                         // at 0x20F, match of two players
+    f32 mRiseRate;                         // at 0x210, for the way up
+    f32 mFovyScale;                        // at 0x214, always 1
+    RPUtlVec3 mBasePos;                    // at 0x218, view of the last SetBase
     RPUtlVec3 mBaseUp;                     // at 0x224
     RPUtlVec3 mBaseTarget;                 // at 0x230
     f32 mBaseFovy;                         // at 0x23C
-    RPUtlVec3 mFacePosFrom;                // at 0x240
+    RPUtlVec3 mFacePosFrom;                // at 0x240, only for mFaceState
     char UNK_0x24C[0x258 - 0x24C];
-    RPUtlVec3 mFaceTargetFrom;             // at 0x258
+    RPUtlVec3 mFaceTargetFrom;             // at 0x258, only for mFaceState
     f32 mFovyFrom;                         // at 0x264
     f32 mFovyTo;                           // at 0x268
-    RPBsbCameraData* mpData;               // at 0x26C
-    RPBsbBall* mpBall;                     // at 0x270
-    RPBsbAvatar* mpAvatar;                 // at 0x274, batter or pitcher
-    RPBsbFielder* mpFielder;               // at 0x278
+    RPBsbCameraData* mpData;               // at 0x26C, current view
+    RPBsbBall* mpBall;                     // at 0x270, set at a hit
+    RPBsbAvatar* mpAvatar;                 // at 0x274, batter, or pitcher
+    RPBsbFielder* mpFielder;               // at 0x278, who has the ball
+    // The next two are NULL, except for camera 0 in a match
     RPBsbSequenceVs* mpSequence;           // at 0x27C
     RPBsbFielderManager* mpFielderManager; // at 0x280
-    f32 unk284;                            // at 0x284
-    f32 unk288;                            // at 0x288
-    f32 unk28C;                            // at 0x28C
-    RPUtlVec3 mHomePos;                    // at 0x290
-    RPUtlVec3 mLastBallPos;                // at 0x29C
-    bool mIsBallFollowed;                  // at 0x2A8
-    int mStep;                             // at 0x2AC
-    f32 mTimer;                            // at 0x2B0
+    f32 unk284;                            // at 0x284, set to 0, never read
+    f32 unk288;                            // at 0x288, set to 0, never read
+    f32 unk28C;                            // at 0x28C, set to 0, never read
+    RPUtlVec3 mHomePos;                    // at 0x290, home plate
+    RPUtlVec3 mLastBallPos;                // at 0x29C, only for mFlyState
+    bool mIsBallFollowed;                  // at 0x2A8, only read in mFlyState
+    int mStep;                             // at 0x2AC, step in the state
+    f32 mTimer;                            // at 0x2B0, in frames
     RPUtlVec3 mPosTo;                      // at 0x2B4
     RPUtlVec3 mTargetTo;                   // at 0x2C0
-    RPUtlVec3 mPosFrom;                    // at 0x2CC
-    RPUtlVec3 mTargetFrom;                 // at 0x2D8
-    f32 mFallSpeed;                        // at 0x2E4
-    f32 mReturnStep;                       // at 0x2E8
-    f32 mReturnRatio;                      // at 0x2EC
-    SineCurve mCatchCurve;                 // at 0x2F0
-    f32 mLookRatio;                        // at 0x308
-    f32 mTurnSpeed;                        // at 0x30C
+    RPUtlVec3 mPosFrom;                    // at 0x2CC, only for mReturnState
+    RPUtlVec3 mTargetFrom;                 // at 0x2D8, only for mReturnState
+    f32 mFallSpeed;                        // at 0x2E4, only for mReturnState
+    f32 mReturnStep;                       // at 0x2E8, of mReturnRatio
+    f32 mReturnRatio;                      // at 0x2EC, only for mReturnState
+    SineCurve mCatchCurve;                 // at 0x2F0, set but never used
+    f32 mLookRatio;                        // at 0x308, only for mSideState
+    f32 mTurnSpeed;                        // at 0x30C, radians per frame
     char UNK_0x310[0x314 - 0x310];
-    f32 mZoomSpeed;                        // at 0x314
-    f32 mZoomAccel;                        // at 0x318
-    RPBsbCameraData mMoveFrom;             // at 0x31C
-    RPBsbCameraData mMoveTo;               // at 0x354
-    SineCurve mMoveCurve;                  // at 0x38C
-    f32 mTurnAngle;                        // at 0x3A4
-    f32 unk3A8;                            // at 0x3A8
-    f32 unk3AC;                            // at 0x3AC
-    int unk3B0;                            // at 0x3B0
+    f32 mZoomSpeed;                        // at 0x314, degrees per frame
+    f32 mZoomAccel;                        // at 0x318, change of mZoomSpeed
+    RPBsbCameraData mMoveFrom;             // at 0x31C, only for mMoveState
+    RPBsbCameraData mMoveTo;               // at 0x354, only for mMoveState
+    SineCurve mMoveCurve;                  // at 0x38C, only for mMoveState
+    f32 mTurnAngle;                        // at 0x3A4, in mResultState, radians
+    f32 unk3A8;                            // at 0x3A8, set to 0, never read
+    f32 unk3AC;                            // at 0x3AC, 0 or 200, never read
+    int unk3B0;                            // at 0x3B0, set to 0, never read
 };
 
 //! @}
