@@ -11,16 +11,26 @@ namespace ef {
 // AnimCurveExecuteRotate. The size is right, registers and some instruction
 // order that follows from them are left.
 //
-// Left in F32 and Rotate: the ratio takes f1 and the constant 3.0f f2, in the
-// original it is the other way round. Left in all three: the original computes
-// pValue0 before the offset of the second key, ours after it, and the registers
-// of the key block follow from that. GetKeys fits U8 only, F32 gets worse with
-// it.
+// Left in the key block: in Rotate the original computes pValue0 before the
+// address of the second key, ours after it. In F32 the original computes
+// pInterp late, ours early. In U8 only registers differ there. In all three the
+// original keeps the second key and pValue1 in one register. GetKeys fits U8
+// only, F32 gets worse with it.
+// In F32 and Rotate the ratio has to be a reference to get f2: a plain local
+// takes f1, which the original gives to the constant 3.0f. A struct with one
+// member does the same in both, an array of one element and a pointer to a
+// local do it in Rotate. In U8 a reference makes it worse and the struct
+// changes nothing.
 // Tried without effect on these points: the order of the statements in the key
 // block, accessors for the parts of a key, forms of CalcRatioF32 and
 // InterpolateF32 (also with the result through a pointer), the loops of Rotate
 // as inline functions, one variable for the value and the random pointer, and
 // searches over the order of the locals.
+// Tried in Rotate with the ratio as a reference, nothing better: about 500
+// orders of the key block, key parts in structs, getters for the key parts,
+// walking pointers through the key, and other forms of the random flags.
+// Fetching only flag1 through a getter gives the registers of the second key,
+// but the flags and pValue0 rotate and the whole function gets worse.
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
@@ -827,7 +837,6 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     bool isRandom0;
     u8* pKey0;
     u8* pKey1;
-    f32 ratio;
     f32* pFixed1;
     u8 mask;
     f32* pFixed0;
@@ -898,7 +907,7 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
     CalcLoopSection(pHeader, pKeyTable, idx, &loop0, &loop1);
 
-    ratio = CalcRatioF32(frame, frame0, frame1);
+    const f32& ratio = CalcRatioF32(frame, frame0, frame1);
     pKey0 = pKeys + idx * stride;
     flag0 = reinterpret_cast<AnimCurveKeyHead*>(pKey0)->random;
     pKey1 = pKeys + (idx + 1) * stride;
@@ -1109,7 +1118,7 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
 
     CalcLoopSection(pHeader, pKeyTable, idx, &loop0, &loop1);
 
-    f32 ratio = CalcRatioF32(frame, frame0, frame1);
+    const f32& ratio = CalcRatioF32(frame, frame0, frame1);
 
     pKey0 = pKeys + idx * sizeof(AnimCurveRotateKey);
     pValue0 = pKey0 + sizeof(AnimCurveKeyHead);
