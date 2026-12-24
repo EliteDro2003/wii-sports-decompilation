@@ -12,72 +12,37 @@
 
 /**
  * @brief Plays the sounds of a boxer that have a position
+ * @details RPBoxSound owns three for each boxer: one for the boxer and one for
+ * each arm. In slow motion the sounds are low and louder. Sounds with a rate
+ * below 0.002 do not play.
  */
 class RPBoxSound3DActor : public TRPSndStopObject<4, 8> {
 public:
     RPBoxSound3DActor() {
         sIsSlow = FALSE;
         mStepNum = 0;
-        mIsAltStepLeft = FALSE;
-        mIsAltStepRight = FALSE;
+        mIsAltStepOdd = FALSE;
+        mIsAltStepEven = FALSE;
     }
     virtual ~RPBoxSound3DActor() {} // at 0x40
 
-    /**
-     * @brief Plays new sounds at their normal pitch
-     */
     static void SetSlowOff();
-    /**
-     * @brief Plays new sounds at a low pitch, for the slow motion
-     */
     static void SetSlowOn();
 
-    /**
-     * @brief Holds a sound whose volume depends on a rate
-     *
-     * @param id Sound ID
-     * @param rate Strength (0 to 1)
-     */
     void Hold(u32 id, f32 rate);
-    /**
-     * @brief Starts a sound whose volume depends on a rate
-     *
-     * @param id Sound ID
-     * @param rate Strength (0 to 1)
-     */
     void StartVolume(u32 id, f32 rate);
-    /**
-     * @brief Plays one of the footstep sounds
-     *
-     * @param type Which of the two sets of footsteps to use
-     * @param rate Strength (0 to 1)
-     */
     void PlayStep(int type, f32 rate);
-    /**
-     * @brief Starts a sound whose pitch and volume depend on a rate
-     *
-     * @param id Sound ID
-     * @param rate Strength (0 to 1)
-     */
     void StartPitch(u32 id, f32 rate);
-    /**
-     * @brief Holds a sound whose pitch and volume depend on a rate
-     *
-     * @param id Sound ID
-     * @param rate Strength (0 to 1)
-     */
     void HoldPitch(u32 id, f32 rate);
-    /**
-     * @brief Starts a sound
-     */
     void Start(u32 id);
 
 private:
+    //! Whether the slow motion runs, shared by all actors
     static BOOL sIsSlow;
 
-    int mStepNum;         // at 0x94
-    BOOL mIsAltStepLeft;  // at 0x98
-    BOOL mIsAltStepRight; // at 0x9C
+    int mStepNum;        // at 0x94, footsteps so far
+    BOOL mIsAltStepOdd;  // at 0x98, last odd step used the rare sound
+    BOOL mIsAltStepEven; // at 0x9C, last even step used the rare sound
 };
 
 //! @}
