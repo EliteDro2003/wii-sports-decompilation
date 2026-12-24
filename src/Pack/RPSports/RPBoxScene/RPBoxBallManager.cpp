@@ -119,12 +119,12 @@ void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
 
             if (length > 0.0f) {
                 nw4r::math::VEC3Scale(&normal, &normal, 1.0f / length);
-                mpBall->mPunchRatio =
+                mpBall->mHitRatio =
                     1.0f - RPBoxGetRatio(nw4r::math::VEC3Dot(&dir, &normal),
                                          -1.0f, -0.1f);
 
-                if (mpBall->mPunchRatio > 0.0f) {
-                    mpBall->mHitFlags |= RPBoxBall::EHitFlag_Punch;
+                if (mpBall->mHitRatio > 0.0f) {
+                    mpBall->mHitFlags |= RPBoxBall::EHitFlag_Boxer;
                     static_cast<RPBoxArm*>(pInfo->pOwner)->mFlags |=
                         RPBoxBodyPart::EFlag_HitBall;
                 }
@@ -134,7 +134,7 @@ void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
     }
 
     case RPBoxColliderInfo::EKind_Body: {
-        mpBall->mHitFlags |= RPBoxBall::EHitFlag_Body;
+        mpBall->mHitFlags |= RPBoxBall::EHitFlag_Gym;
         break;
     }
     }
@@ -156,7 +156,7 @@ void RPBoxBallManager::Ball::Start(const Arg& rArg) {
     mpCollider->SetRadius(1.1f * BALL_PARAMS[mType].radius);
 
     mHitFlags = 0;
-    mPunchRatio = 0.0f;
+    mHitRatio = 0.0f;
     mStateMgr.Reset(EState_Wait);
     mResult = EResult_None;
     mIsVisible = false;
@@ -192,7 +192,7 @@ void RPBoxBallManager::Ball::CalcCollision() {
     if (!mArg.canHide && mpRigid->mPos.z > -14.0f) {
         mpRigid->mPos.z = -14.0f;
         mpRigid->mVel.z *= -RPBoxLerp(RPUtlRandom::getF32(), 0.6f, 1.0f);
-        mHitFlags |= EHitFlag_Body;
+        mHitFlags |= EHitFlag_Gym;
     }
 }
 
@@ -232,7 +232,7 @@ void RPBoxBallManager::Ball::Entry() {
     }
 
     if (mResult == EResult_None) {
-        if (mHitFlags & EHitFlag_Punch) {
+        if (mHitFlags & EHitFlag_Boxer) {
             const int groups[EType_Max] = {3, 4, 5, 6, 2, 6};
             RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
                 groups[mType], -1, RPBoxLerp(mArg.power, 0.1f, 1.0f));
@@ -243,17 +243,17 @@ void RPBoxBallManager::Ball::Entry() {
             effect.setPos(mpRigid->mPos);
             effect.update();
 
-            mResult = EResult_Punched;
+            mResult = EResult_HitBoxer;
 
             if (!mpManager->IsFinishState()) {
-                mpManager->unk6++;
+                mpManager->mPenalty++;
             }
         }
-    } else if (mHitFlags & EHitFlag_Body) {
-        if (mResult != EResult_HitBody) {
+    } else if (mHitFlags & EHitFlag_Gym) {
+        if (mResult != EResult_Bounced) {
             mpTail->fade();
             mCanCollide = false;
-            mResult = EResult_HitBody;
+            mResult = EResult_Bounced;
         }
     }
 
@@ -297,7 +297,7 @@ inline void RPBoxBallManager::OnPass() {
         if (mPassSeTimer == 0) {
             RPBoxScene::GetInstance()->GetSound()->PlaySe(0);
         }
-        unk4++;
+        mPoints++;
         mPassSeTimer = 2;
     }
 }
@@ -374,7 +374,7 @@ void RPBoxBallManager::Ball::Calc() {
         }
 
         if (mResult == EResult_None && IsBehindBoxer()) {
-            mResult = EResult_Passed;
+            mResult = EResult_Dodged;
             mpManager->OnPass();
         }
 
@@ -443,11 +443,11 @@ void RPBoxBallManager::StartBalls() {
                 no %= BALL_MAX;
             }
 
-            mArgs[i].canHide = unk8 % 2 != 0;
+            mArgs[i].canHide = mCount % 2 != 0;
             mpBalls[no - 1]->Start(mArgs[i]);
             mpHandBalls[mArgs[i].side] = mpBalls[no - 1];
             mNextBall = no % BALL_MAX;
-            unk8++;
+            mCount++;
         }
     }
 }
@@ -816,7 +816,7 @@ void RPBoxBallManager::VF_0x18() {
         mpBalls[i]->Calc();
     }
 
-    mScore = unk4 - unk6;
+    mScore = mPoints - mPenalty;
     if (mScore < 0.0f) {
         mScore = 0.0f;
     }

@@ -1183,14 +1183,14 @@ void RPBoxCtrlCpu::CalcMitt() {
             // The player hit the mitt while it was held out
             if (mpMittPattern->IsReady(i) &&
                 !mpMittPattern->IsStop()) {
-                mpCtrl->unk4 += RPBoxMittPattern::sHitScore;
+                mpCtrl->mPoints += RPBoxMittPattern::sHitScore;
             }
             mpMittPattern->GetMitt(i).mFlags |=
                 RPBoxMitt::EFlag_Close | RPBoxMitt::EFlag_Hit;
         } else if (pArm->IsFlag2(RPBoxArm::EFlag2_MittFoul)) {
             // The player hit it at any other time
             if (!mpMittPattern->IsStop()) {
-                mpCtrl->unk6 += RPBoxMittPattern::sBadScore;
+                mpCtrl->mPenalty += RPBoxMittPattern::sBadScore;
             }
             mpMittPattern->unkF2 |= 1;
         }
@@ -1199,13 +1199,13 @@ void RPBoxCtrlCpu::CalcMitt() {
     // The player hit the trainer
     if (mpCtrl->mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_Hit)) {
         if (!mpMittPattern->IsStop()) {
-            mpCtrl->unk6 += RPBoxMittPattern::sMissScore;
+            mpCtrl->mPenalty += RPBoxMittPattern::sMissScore;
         }
         mpMittPattern->unkF2 |= 1;
     }
 
     // Points won less points lost
-    mpCtrl->mScore = mpCtrl->unk4 - mpCtrl->unk6;
+    mpCtrl->mScore = mpCtrl->mPoints - mpCtrl->mPenalty;
     if (mpCtrl->mScore < 0.0f) {
         mpCtrl->mScore = 0.0f;
     }

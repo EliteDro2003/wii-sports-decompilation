@@ -118,11 +118,11 @@ private:
     s16 mBooTimer;                    // at 0x2A8, -1: off
     u16 mVoiceTimer;                  // at 0x2AA
     u16 mIconSizes[EGroup_Max];       // at 0x2AC, in pixels
-    f32 unk2B0;                       // at 0x2B0, excitement for the sound
-    f32 mVolume;                      // at 0x2B4, follows unk2B0
-    f32 unk2B8;                       // at 0x2B8, excitement for the animation
-    f32 unk2BC;                       // at 0x2BC, short part of unk2B8
-    f32 mExcitement;                  // at 0x2C0, follows unk2B8 + unk2BC
+    f32 mSoundLevel;                       // at 0x2B0, excitement for the sound
+    f32 mVolume;                      // at 0x2B4, follows mSoundLevel
+    f32 mAnmLevel;                       // at 0x2B8, excitement for the animation
+    f32 mAnmBurst;                       // at 0x2BC, short part of mAnmLevel
+    f32 mExcitement;                  // at 0x2C0, follows mAnmLevel + mAnmBurst
     f32 mFrame;                       // at 0x2C4, of the animation
     int mAnm;                         // at 0x2C8
     RPBoxStateMgr<EAnm> mStateMgr;    // at 0x2CC

@@ -140,14 +140,14 @@ public:
 
         enum EResult {
             EResult_None,
-            EResult_Punched,
-            EResult_HitBody,
-            EResult_Passed,
+            EResult_HitBoxer,
+            EResult_Bounced,
+            EResult_Dodged,
         };
 
         enum EHitFlag {
-            EHitFlag_Punch = 1 << 0,
-            EHitFlag_Body = 1 << 1,
+            EHitFlag_Boxer = 1 << 0,
+            EHitFlag_Gym = 1 << 1,
         };
 
         //! Ball types, only the first one is used
@@ -236,7 +236,7 @@ public:
         bool mCanCollide;                // at 0x53
         bool mWasHit;                    // at 0x54
         int mResult;                     // at 0x58
-        f32 mPunchRatio;                 // at 0x5C, how straight the punch hit
+        f32 mHitRatio;                 // at 0x5C, how straight the punch hit
     };
 
     /**

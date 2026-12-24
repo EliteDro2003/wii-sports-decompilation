@@ -24,32 +24,32 @@ void RPBoxStamina::Consume(EAction action, f32 rate) {
     cost = 0.0f;
 
     switch (action) {
-    case EAction_0: {
+    case EAction_PunchStart: {
         cost = -0.0f;
         break;
     }
 
-    case EAction_1: {
+    case EAction_PunchBusy: {
         cost = -0.0f;
         break;
     }
 
-    case EAction_2: {
+    case EAction_PunchMiss: {
         cost = -0.3f;
         break;
     }
 
-    case EAction_3: {
+    case EAction_PunchDodged: {
         cost = -0.0f;
         break;
     }
 
-    case EAction_4: {
+    case EAction_PunchHit: {
         cost = -0.0f;
         break;
     }
 
-    case EAction_Punch: {
+    case EAction_PunchBlocked: {
         if (IsEmpty()) {
             mFlags |= EFlag_Empty;
             mDelta = -mValue;
@@ -64,12 +64,12 @@ void RPBoxStamina::Consume(EAction action, f32 rate) {
         break;
     }
 
-    case EAction_7: {
+    case EAction_Guard: {
         cost = 0.01f;
         break;
     }
 
-    case EAction_Rest: {
+    case EAction_Tired: {
         cost = 0.005f;
         break;
     }

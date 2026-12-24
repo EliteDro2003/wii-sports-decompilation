@@ -591,19 +591,19 @@ void RPBoxBoxer::VF_0x18() {
     }
 
     case EAction_Mitt: {
-        mode = RPBoxWeave::EMode_3;
+        mode = RPBoxWeave::EMode_Mitt;
         break;
     }
 
     case EAction_Down: {
-        mode = RPBoxWeave::EMode_2;
+        mode = RPBoxWeave::EMode_Still;
         break;
     }
 
     case EAction_Stand:
     case EAction_7:
     case EAction_8: {
-        mode = RPBoxWeave::EMode_4;
+        mode = RPBoxWeave::EMode_Half;
         break;
     }
     }
@@ -854,7 +854,8 @@ void RPBoxBoxer::CollideBoxer(RPBoxBoxer* pBoxer, BOOL first) {
         }
 
         // The place that the head has just left
-        if (pBoxer->mpAvoid->mStateMgr.GetState() == RPBoxAvoid::EState_3 &&
+        if (pBoxer->mpAvoid->mStateMgr.GetState() ==
+                RPBoxAvoid::EState_Dodged &&
             pArm->mPunch.mResult == RPBoxPunch::EResult_None) {
             if (RPUtlCollider::Collide(pCollider, pBoxer->mpAvoid->mpCollider,
                                        0.0f) == 1) {
@@ -909,10 +910,10 @@ void RPBoxBoxer::CollideSelf() {
     mpArms[1]->SetColliderKind(RPBoxArm::EColliderKind_Other);
     mpArms[0]->SetColliderKind(RPBoxArm::EColliderKind_Other);
 
-    if (mpAvoid->mStateMgr.GetState() == RPBoxAvoid::EState_Avoid &&
+    if (mpAvoid->mStateMgr.GetState() == RPBoxAvoid::EState_Watch &&
         RPUtlCollider::Collide(pHeadCollider, mpAvoid->mpCollider, 0.0f) !=
             1) {
-        mpAvoid->mStateMgr.ChangeState(RPBoxAvoid::EState_3);
+        mpAvoid->mStateMgr.ChangeState(RPBoxAvoid::EState_Dodged);
     }
 
     if (0.0f == mPunchProgress) {
@@ -1123,9 +1124,9 @@ void RPBoxBoxer::CalcAction() {
         }
 
         if (IsAction(EBoxerIs_Guard)) {
-            mpStamina->Consume(RPBoxStamina::EAction_7, -1.0f);
+            mpStamina->Consume(RPBoxStamina::EAction_Guard, -1.0f);
         } else if (IsAction(EBoxerIs_Tired)) {
-            mpStamina->Consume(RPBoxStamina::EAction_Rest, -1.0f);
+            mpStamina->Consume(RPBoxStamina::EAction_Tired, -1.0f);
         }
         break;
     }
@@ -1418,8 +1419,8 @@ void RPBoxBoxer::CalcLook() {
     if (mpOpponent != NULL) {
         nw4r::math::VEC3 pos;
         // A hand has an old tilt (EFlag_OldTilt). Positive is the left one
-        if (0.0f != mpWeave->unk8C) {
-            if (mpWeave->unk8C > 0.0f) {
+        if (0.0f != mpWeave->mOldTiltSide) {
+            if (mpWeave->mOldTiltSide > 0.0f) {
                 RPBoxVec3Lerp(&pos, mpCombination->GetTimeRatio(),
                               mpArms[0]->mTargets[0], mpArms[0]->mTargets[1]);
             } else {
@@ -2830,7 +2831,7 @@ inline RPBoxBody::Collider::Collider(RPBoxBody* pBody, u8 no) {
 //! Direction of the main hand along the X axis, for the left and the right one
 static const s8 HAND_SIGNS[] = {1, -1};
 
-//! Tilt of the hips from RPBoxWeave::unk44: backwards, forwards, turn, side
+//! Tilt of the hips from RPBoxWeave::mAngle: backwards, forwards, turn, side
 static RPBoxCurve sHipBackCurve(0.0f, 0.0f, 4.0f, 1.0f, 1.0f, -4.0f);
 static RPBoxCurve sHipFrontCurve(0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f);
 static RPBoxCurve sHipTurnCurve(0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f);
@@ -3027,11 +3028,11 @@ void RPBoxBody::Calc() {
     nw4r::math::MTX34 chestMtx;
     RPBoxWeave* pWeave = mpBoxer->mpWeave;
     nw4r::math::VEC3 angle(
-        pWeave->unk44.x,
-        GetSign(pWeave->unk44.y) *
-            sHipTurnCurve.Get(nw4r::math::FAbs(pWeave->unk44.y)),
-        GetSign(pWeave->unk44.z) *
-            sHipSideCurve.Get(nw4r::math::FAbs(pWeave->unk44.z)));
+        pWeave->mAngle.x,
+        GetSign(pWeave->mAngle.y) *
+            sHipTurnCurve.Get(nw4r::math::FAbs(pWeave->mAngle.y)),
+        GetSign(pWeave->mAngle.z) *
+            sHipSideCurve.Get(nw4r::math::FAbs(pWeave->mAngle.z)));
     nw4r::math::VEC3 up;
     nw4r::math::VEC3 front;
     nw4r::math::VEC3 axisX;
@@ -3080,15 +3081,15 @@ void RPBoxBody::Calc() {
     nw4r::math::VEC3 chestUp(0.0f, 1.0f, 0.0f);
     nw4r::math::VEC3 chestFront(0.0f, 0.0f, 1.0f);
 
-    f32 side = mChestTiltScale.z * pWeave->unk44.z;
+    f32 side = mChestTiltScale.z * pWeave->mAngle.z;
     chestUp.x += axisX.x * side;
     chestUp.y += axisX.y * side;
     chestUp.z += axisX.z * side;
-    f32 tilt = mChestTiltScale.x * pWeave->unk44.x;
+    f32 tilt = mChestTiltScale.x * pWeave->mAngle.x;
     chestUp.x += axisZ.x * tilt;
     chestUp.y += axisZ.y * tilt;
     chestUp.z += axisZ.z * tilt;
-    f32 turn = mChestTiltScale.y * pWeave->unk44.y;
+    f32 turn = mChestTiltScale.y * pWeave->mAngle.y;
     chestFront.x += axisX.x * turn;
     chestFront.y += axisX.y * turn;
     chestFront.z += axisX.z * turn;
@@ -3760,10 +3761,10 @@ void RPBoxArm::Calc() {
                          &mpBoxer->mMtx, mSide == mpBoxer->GetMainSide(),
                          combo, input.power, one, mpBoxer->GetGloveNearRatio());
             mActionMgr.ChangeState(EAction_Punch);
-            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_0,
+            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_PunchStart,
                                         mPunch.GetPower());
         } else if (mActionMgr.GetState() == EAction_Punch) {
-            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_1,
+            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_PunchBusy,
                                         mPunch.GetPower());
         }
     }
@@ -3812,9 +3813,9 @@ void RPBoxArm::Calc() {
     nw4r::math::VEC3 shoulder = mpBoxer->mGuardParam.shoulder;
     mShoulderPos = shoulder;
     mShoulderPos.x = gRPBoxSideSigns[mSide] * shoulder.x +
-                     pWeave->unk44.z * pBoxer->mShoulderTurn.z;
-    mShoulderPos.z += pWeave->unk44.x * pBoxer->mShoulderTurn.x +
-                      pWeave->unk44.y * pBoxer->mShoulderTurn.y;
+                     pWeave->mAngle.z * pBoxer->mShoulderTurn.z;
+    mShoulderPos.z += pWeave->mAngle.x * pBoxer->mShoulderTurn.x +
+                      pWeave->mAngle.y * pBoxer->mShoulderTurn.y;
 
     RPBoxPosture* pPosture = mpBoxer->mpPosture;
     nw4r::math::VEC3Add(&mShoulderPos, &mShoulderPos, &pPosture->unk20C);
@@ -4282,7 +4283,7 @@ void RPBoxArm::CalcPunchHit() {
     if (0.0f == frame) {
         switch (mPunch.mResult) {
         case RPBoxPunch::EResult_None: {
-            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_2,
+            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_PunchMiss,
                                         mPunch.GetPower());
             break;
         }
@@ -4292,13 +4293,13 @@ void RPBoxArm::CalcPunchHit() {
                 mFlags2 |= EFlag2_Exhausted;
                 mPunch.SetTired();
             }
-            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_Punch,
+            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_PunchBlocked,
                                         mPunch.GetPower());
             break;
         }
 
         case RPBoxPunch::EResult_Ball: {
-            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_3,
+            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_PunchDodged,
                                         mPunch.GetPower());
             mFlags2 |= EFlag2_16;
             break;
@@ -4306,7 +4307,7 @@ void RPBoxArm::CalcPunchHit() {
 
         case RPBoxPunch::EResult_Head:
         case RPBoxPunch::EResult_Body: {
-            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_4,
+            mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_PunchHit,
                                         mPunch.GetPower());
             break;
         }
@@ -4709,7 +4710,7 @@ void RPBoxArm::CalcGuardPos(nw4r::math::VEC3* pPos,
     // Limits. The arm on the side of the lean crosses over
     const RPBoxGuardParam& rParam = pBoxer->mGuardParam;
     f32 tiltY = tilt.y;
-    f32 bodyLean = mpBoxer->mpWeave->unk44.z;
+    f32 bodyLean = mpBoxer->mpWeave->mAngle.z;
     f32 limitY = tiltY > 0.0f ? rParam.outside.y : rParam.inside.y;
     f32 limitX = gRPBoxSideSigns[mSide] * tilt.x > 0.0f ? rParam.outside.x
                                                         : rParam.inside.x;
@@ -4842,7 +4843,7 @@ void RPBoxArm::CalcGuardPose(RPBoxPose* pPose) const {
     }
 
     // The glove on the side of the lean turns less, then the other way
-    f32 lean = mpBoxer->mpWeave->unk44.z;
+    f32 lean = mpBoxer->mpWeave->mAngle.z;
     if ((lean < 0.0f && mSide == 1) || (lean > 0.0f && mSide == 0)) {
         angle.z *= RPBoxLerp(nw4r::math::FAbs(lean), 1.0f,
                              pBoxer->mLeanTwistScale);

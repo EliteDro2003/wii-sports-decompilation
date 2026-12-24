@@ -74,19 +74,19 @@ void RPBoxSoundActor::PlayStep(int side, int type, f32 rate) {
 
     // Rarely use the other sound of the pair, but never twice in a row
     if (odd == 1) {
-        if (rnd == 3 && !mIsAltStepLeft && !mIsAltStepRight) {
-            mIsAltStepLeft = TRUE;
+        if (rnd == 3 && !mIsAltStepOdd && !mIsAltStepEven) {
+            mIsAltStepOdd = TRUE;
             id = 0;
         } else {
-            mIsAltStepLeft = FALSE;
+            mIsAltStepOdd = FALSE;
             id = 1;
         }
     } else {
-        if (rnd == 3 && !mIsAltStepLeft && !mIsAltStepRight) {
-            mIsAltStepRight = TRUE;
+        if (rnd == 3 && !mIsAltStepOdd && !mIsAltStepEven) {
+            mIsAltStepEven = TRUE;
             id = 2;
         } else {
-            mIsAltStepRight = FALSE;
+            mIsAltStepEven = FALSE;
             id = 3;
         }
     }

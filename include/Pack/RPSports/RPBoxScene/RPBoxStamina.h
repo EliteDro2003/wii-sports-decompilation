@@ -27,15 +27,15 @@ public:
      * @brief Actions that change the stamina
      */
     enum EAction {
-        EAction_0,
-        EAction_1,
-        EAction_2,
-        EAction_3,
-        EAction_4,
-        EAction_Punch, //!< Tires the boxer out when nothing is left (guess)
+        EAction_PunchStart,
+        EAction_PunchBusy,
+        EAction_PunchMiss,
+        EAction_PunchDodged,
+        EAction_PunchHit,
+        EAction_PunchBlocked, //!< Tires the boxer out when nothing is left (guess)
         EAction_6,
-        EAction_7,
-        EAction_Rest, //!< Refills it slowly (guess)
+        EAction_Guard,
+        EAction_Tired, //!< Refills it slowly (guess)
     };
 
 private:

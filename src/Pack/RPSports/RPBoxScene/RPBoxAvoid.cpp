@@ -36,16 +36,16 @@ void RPBoxAvoid::Calc(const nw4r::math::VEC3* pHeadPos,
                       const nw4r::math::MTX34* pInvMtx, BOOL avoid) {
     if (!mEnable || !RPBoxScene::GetInstance()->GetDirector()->IsFlag(
                         RPBoxDirector::EFlag_Dodge)) {
-        mStateMgr.Reset(EState_Follow);
+        mStateMgr.Reset(EState_Off);
         return;
     }
 
     if (avoid) {
-        if (mStateMgr.GetState() == EState_Stay) {
-            mStateMgr.ChangeState(EState_Avoid);
+        if (mStateMgr.GetState() == EState_Mark) {
+            mStateMgr.ChangeState(EState_Watch);
         }
     } else {
-        if (mStateMgr.GetState() != EState_Avoid) {
+        if (mStateMgr.GetState() != EState_Watch) {
             mStateMgr.ChangeState(EState_Wait);
         }
     }
@@ -54,28 +54,28 @@ void RPBoxAvoid::Calc(const nw4r::math::VEC3* pHeadPos,
 
     f32 frame = mStateMgr.GetFrame();
     switch (mStateMgr.GetState()) {
-    case EState_Follow: {
+    case EState_Off: {
         break;
     }
 
     case EState_Wait: {
         if (frame >= 30.0f) {
-            mStateMgr.ChangeState(EState_Stay);
+            mStateMgr.ChangeState(EState_Mark);
         }
         break;
     }
 
-    case EState_Stay: {
+    case EState_Mark: {
         PSMTXMultVec(*pInvMtx, *pHeadPos, mPos);
         break;
     }
 
-    case EState_Avoid: {
+    case EState_Watch: {
         mpCollider->SetRadius(2.0f);
         break;
     }
 
-    case EState_3: {
+    case EState_Dodged: {
         mpCollider->SetRadius(4.0f);
         break;
     }
@@ -87,7 +87,7 @@ void RPBoxAvoid::Calc(const nw4r::math::VEC3* pHeadPos,
 }
 
 void RPBoxAvoid::Reset() {
-    mStateMgr.Reset(EState_Follow);
+    mStateMgr.Reset(EState_Off);
     mEnable = false;
 }
 

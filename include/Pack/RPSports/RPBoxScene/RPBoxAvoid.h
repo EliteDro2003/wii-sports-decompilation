@@ -21,11 +21,11 @@ class RPUtlCollider;
 class RPBoxAvoid {
 public:
     enum EState {
-        EState_Follow, //!< Moves with the head
+        EState_Off, //!< Moves with the head
         EState_Wait,   //!< Moves with the head until it was still long enough
-        EState_Stay,   //!< Stays where the head was
-        EState_3,
-        EState_Avoid,
+        EState_Mark,   //!< Stays where the head was
+        EState_Dodged,
+        EState_Watch,
     };
 
 public:
@@ -46,10 +46,10 @@ public:
               const nw4r::math::MTX34* pInvMtx, BOOL avoid);
 
     /**
-     * @brief Tests whether EState_3 has just started
+     * @brief Tests whether EState_Dodged has just started
      */
     BOOL IsStart() const {
-        return mStateMgr.GetState() == EState_3 && 0.0f == mStateMgr.GetFrame();
+        return mStateMgr.GetState() == EState_Dodged && 0.0f == mStateMgr.GetFrame();
     }
 
 public:

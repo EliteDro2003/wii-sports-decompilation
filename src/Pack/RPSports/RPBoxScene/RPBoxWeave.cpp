@@ -77,7 +77,7 @@ void RPBoxWeave::Calc(EMode mode, f32 rate) {
     f32 height = mLeanBase.z * down;
     mLeanBase.y = mDownX * nw4r::math::FAbs(mLeanBase.x) + height;
 
-    MultVec(&unk44, mAngleBase, mAngleRate);
+    MultVec(&mAngle, mAngleBase, mAngleRate);
     MultVec(&mLean, mLeanBase, mLeanRate);
 
     if (RP_DEBUG_STUB_7::IsFrameTick()) {
@@ -93,34 +93,34 @@ void RPBoxWeave::Calc(EMode mode, f32 rate) {
                                                   mMoveMin.z, mMoveMax.z);
     mMoveLength = RPBoxGetRatio(PSVECMag(mMove), 0.5f, 2.0f);
 
-    if (mRates[0] > mRates[1]) {
-        unk8C = mRates[0];
+    if (mOldTiltRates[0] > mOldTiltRates[1]) {
+        mOldTiltSide = mOldTiltRates[0];
     } else {
-        unk8C = -mRates[1];
+        mOldTiltSide = -mOldTiltRates[1];
     }
-    unk8C =
-        GetSign(unk8C) * RPBoxGetRatio(nw4r::math::FAbs(unk8C), 0.0f, 1.0f);
+    mOldTiltSide =
+        GetSign(mOldTiltSide) * RPBoxGetRatio(nw4r::math::FAbs(mOldTiltSide), 0.0f, 1.0f);
 }
 
 void RPBoxWeave::SetTilt(u8 side, const nw4r::math::VEC3* pTilt,
                          const nw4r::math::VEC3* pRawTilt, f32 rate) {
     mTilts[side] = *pTilt;
     mRawTilts[side] = *pRawTilt;
-    mRates[side] = rate;
+    mOldTiltRates[side] = rate;
 }
 
 void RPBoxWeave::Reset() {
     for (int i = 0; i < SIDE_MAX; i++) {
         mTilts[i] = RPUtlDohMath::VEC3_ZERO;
         mRawTilts[i] = RPUtlDohMath::AXIS_YP;
-        mRates[i] = 0.0f;
+        mOldTiltRates[i] = 0.0f;
     }
 
-    mLean = unk44 = mLeanBase = mAngleBase = mMove = RPUtlDohMath::VEC3_ZERO;
+    mLean = mAngle = mLeanBase = mAngleBase = mMove = RPUtlDohMath::VEC3_ZERO;
     mLeanRate.x = mLeanRate.y = mLeanRate.z = 1.0f;
     mAngleRate.x = mAngleRate.y = mAngleRate.z = 1.0f;
     mpHistory->clear();
-    unk8C = unk90 = 0.0f;
+    mOldTiltSide = unk90 = 0.0f;
 }
 
 RPBoxWeave::RPBoxWeave() {
@@ -148,13 +148,13 @@ RPBoxWeave::RPBoxWeave() {
     Param normal = {{1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}};
     mParams[EMode_Normal] = normal;
     Param param1 = {{0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}};
-    mParams[EMode_1] = param1;
+    mParams[EMode_NoLean] = param1;
     Param param2 = {{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
-    mParams[EMode_2] = param2;
+    mParams[EMode_Still] = param2;
     Param param3 = {{0.0f, 0.4f, 0.0f}, {0.05f, 2.0f, 0.05f}};
-    mParams[EMode_3] = param3;
+    mParams[EMode_Mitt] = param3;
     Param param4 = {{0.5f, 1.0f, 0.5f}, {0.5f, 1.0f, 0.5f}};
-    mParams[EMode_4] = param4;
+    mParams[EMode_Half] = param4;
 
     mpHistory = new RPUtlRingBuffer<nw4r::math::VEC3>(60);
 }

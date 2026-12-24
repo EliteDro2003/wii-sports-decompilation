@@ -22,10 +22,10 @@ public:
      */
     enum EMode {
         EMode_Normal,
-        EMode_1,
-        EMode_2, //!< No movement
-        EMode_3,
-        EMode_4,
+        EMode_NoLean,
+        EMode_Still, //!< No movement
+        EMode_Mitt,
+        EMode_Half,
 
         EMode_Max
     };
@@ -44,15 +44,15 @@ private:
 public:
     nw4r::math::VEC3 mTilts[SIDE_MAX];    // at 0x0, tilt of each hand
     nw4r::math::VEC3 mRawTilts[SIDE_MAX]; // at 0x18
-    f32 mRates[SIDE_MAX];                 // at 0x30
+    f32 mOldTiltRates[SIDE_MAX];                 // at 0x30
     nw4r::math::VEC3 mLean;       // at 0x38, how far the boxer leans
-    nw4r::math::VEC3 unk44;      // at 0x44, turn of the upper body (RPBoxBoxer)
+    nw4r::math::VEC3 mAngle;      // at 0x44, turn of the upper body (RPBoxBoxer)
     nw4r::math::VEC3 mLeanBase;   // at 0x50, before mLeanRate
     nw4r::math::VEC3 mAngleBase;  // at 0x5C, before mAngleRate
     nw4r::math::VEC3 mLeanRate;   // at 0x68, moves to Param::lean
     nw4r::math::VEC3 mAngleRate;  // at 0x74, moves to Param::angle
     nw4r::math::VEC3 mMove;       // at 0x80, recent change of mLean, -1 to 1
-    f32 unk8C;                    // at 0x8C
+    f32 mOldTiltSide;                    // at 0x8C
     f32 unk90;                    // at 0x90
     f32 mMoveLength;              // at 0x94, from 0 to 1
     RPUtlRingBuffer<nw4r::math::VEC3>* mpHistory; // at 0x98, of mLean

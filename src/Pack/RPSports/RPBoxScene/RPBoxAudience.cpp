@@ -115,17 +115,17 @@ void RPBoxAudience::UserDraw() {
 void RPBoxAudience::VF_0x24() {}
 
 void RPBoxAudience::VF_0x20() {
-    unk2B0 -= 0.001f;
-    unk2B8 -= 0.001f;
-    unk2BC *= 0.9f;
-    if (unk2B0 < 0.0f) {
-        unk2B0 = 0.0f;
+    mSoundLevel -= 0.001f;
+    mAnmLevel -= 0.001f;
+    mAnmBurst *= 0.9f;
+    if (mSoundLevel < 0.0f) {
+        mSoundLevel = 0.0f;
     }
-    if (unk2B8 < 0.0f) {
-        unk2B8 = 0.0f;
+    if (mAnmLevel < 0.0f) {
+        mAnmLevel = 0.0f;
     }
-    if (unk2BC < 0.0f) {
-        unk2BC = 0.0f;
+    if (mAnmBurst < 0.0f) {
+        mAnmBurst = 0.0f;
     }
 
     if (mVoiceTimer != 0) {
@@ -149,32 +149,32 @@ void RPBoxAudience::VF_0x20() {
         }
 
         if (kind == 1) {
-            unk2B0 += 0.04f;
-            unk2B8 += 0.04f;
-            unk2BC += 0.32f;
+            mSoundLevel += 0.04f;
+            mAnmLevel += 0.04f;
+            mAnmBurst += 0.32f;
         } else if (kind == 2) {
-            unk2B0 += 0.05f;
-            unk2B8 += 0.05f;
-            unk2BC += 0.4f;
+            mSoundLevel += 0.05f;
+            mAnmLevel += 0.05f;
+            mAnmBurst += 0.4f;
         } else if (kind == 3) {
-            unk2B0 += 0.1f;
-            unk2B8 += 0.1f;
-            unk2BC += 0.8f;
+            mSoundLevel += 0.1f;
+            mAnmLevel += 0.1f;
+            mAnmBurst += 0.8f;
         } else if (kind == 4) {
-            unk2B0 += 0.2f;
-            unk2B8 += 0.2f;
-            unk2BC += 1.6f;
+            mSoundLevel += 0.2f;
+            mAnmLevel += 0.2f;
+            mAnmBurst += 1.6f;
         }
     }
 
     f32 bonus = 0.0f;
     if (RPBoxScene::GetInstance()->GetDirector()->mActions.down != 0) {
-        unk2B0 = 1.0f;
-        unk2B8 = 1.0f;
+        mSoundLevel = 1.0f;
+        mAnmLevel = 1.0f;
     }
     if (RPBoxScene::GetInstance()->GetDirector()->mActions.block != 0) {
-        unk2B0 += 0.02f;
-        unk2B8 += 0.02f;
+        mSoundLevel += 0.02f;
+        mAnmLevel += 0.02f;
     }
 
     if (static_cast<u32>(RPBoxScene::GetInstance()
@@ -195,7 +195,7 @@ void RPBoxAudience::VF_0x20() {
     }
 
     f32 target =
-        Clamp(unk2B0 + bonus +
+        Clamp(mSoundLevel + bonus +
               0.1f * RPBoxScene::GetInstance()->GetMain()->mRound +
               0.05f * RPBoxScene::GetInstance()
                           ->GetDirector()
@@ -206,7 +206,7 @@ void RPBoxAudience::VF_0x20() {
         mVolume = target;
     }
 
-    target = Clamp(bonus + (unk2B8 + unk2BC) +
+    target = Clamp(bonus + (mAnmLevel + mAnmBurst) +
                    0.1f * RPBoxScene::GetInstance()->GetMain()->mRound +
                    0.05f * RPBoxScene::GetInstance()
                                ->GetDirector()
@@ -310,8 +310,8 @@ void RPBoxAudience::VF_0x14() {
 
     mStateMgr.Reset(EAnm_Calm);
     mAnm = EAnm_Wild;
-    unk2B0 = mVolume = 0.0f;
-    unk2B8 = unk2BC = mExcitement = 0.0f;
+    mSoundLevel = mVolume = 0.0f;
+    mAnmLevel = mAnmBurst = mExcitement = 0.0f;
     mFrame = 0.0f;
     mpModels[mModel]->GetModelAnm()->Start(RPGrpModelAnm::Anm_Chr, EAnm_Calm);
 }

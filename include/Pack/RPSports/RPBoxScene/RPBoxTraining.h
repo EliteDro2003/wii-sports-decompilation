@@ -20,9 +20,9 @@
 class RPBoxTraining {
 public:
     f32 mScore; // at 0x0
-    u16 unk4;   // at 0x4
-    u16 unk6;   // at 0x6
-    u16 unk8;   // at 0x8
+    u16 mPoints;   // at 0x4
+    u16 mPenalty;   // at 0x6
+    u16 mCount;   // at 0x8
 
 public:
     virtual ~RPBoxTraining() {} // at 0x8

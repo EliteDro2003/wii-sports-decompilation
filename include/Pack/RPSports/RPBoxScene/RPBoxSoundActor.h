@@ -24,8 +24,8 @@ public:
     RPBoxSoundActor() : TRPSndActor2D<8, 8>(1) {
         sIsSlow = FALSE;
         mStepNum = 0;
-        mIsAltStepLeft = FALSE;
-        mIsAltStepRight = FALSE;
+        mIsAltStepOdd = FALSE;
+        mIsAltStepEven = FALSE;
     }
     virtual ~RPBoxSoundActor() {} // at 0x8
 
@@ -106,8 +106,8 @@ private:
     static BOOL sIsSlow;
 
     int mStepNum;         // at 0x8C
-    BOOL mIsAltStepLeft;  // at 0x90
-    BOOL mIsAltStepRight; // at 0x94
+    BOOL mIsAltStepOdd;  // at 0x90
+    BOOL mIsAltStepEven; // at 0x94
 };
 
 //! @}
