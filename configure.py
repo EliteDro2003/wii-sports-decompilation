@@ -1886,7 +1886,7 @@ config.libs = [
             # Built without deferred inlining: functions and constants are in source order
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowCamera.cpp", cflags=cflags_rp_box),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowAccAnalyzer.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowField.cpp"),
+            Object(Matching, "Pack/RPSports/RPBowScene/RPBowField.cpp"),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowPlayer.cpp",
                    extra_cflags=['-pragma "defer_codegen off"']),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowResourceManager.cpp"),
