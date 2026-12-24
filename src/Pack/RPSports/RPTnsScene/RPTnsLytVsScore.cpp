@@ -74,6 +74,7 @@ void RPTnsLytVsScore::OnReset() {
 
 /**
  * @brief Updates the in/out animation and the change of the score
+ * @details The change of the score waits while the layout is fully hidden.
  */
 void RPTnsLytVsScore::OnUpdate() {
     if (mFlags & EFlag_Show) {
@@ -101,6 +102,7 @@ void RPTnsLytVsScore::OnUpdate() {
         }
     }
 
+    // The old score has gone away: write the new one
     if ((mFlags & EFlag_ScoreOut) && mpAnms[EAnm_ScoreOut]->isFinished()) {
         UpdateScore();
         mFlags &= ~EFlag_ScoreOut;
@@ -115,11 +117,20 @@ void RPTnsLytVsScore::OnUpdate() {
     mpLayout->calc();
 }
 
+/**
+ * @brief Writes the current score, and starts the animation of the new text
+ * @details A deuce and the end of a game show one text for both sides.
+ * Otherwise only a side whose score has changed is animated, but not when it is
+ * 0.
+ */
 void RPTnsLytVsScore::UpdateScore() {
     struct Message {
         u32 group;
         u32 index;
     };
+
+    // Index in the messages. The first ones are the values of EScore
+    enum { EMessage_Bar = EScore_Game, EMessage_Deuce, EMessage_Game };
 
     RPSysMessage* pMessage = RPTnsMain::GetInstance()->GetMessage();
 
@@ -128,32 +139,35 @@ void RPTnsLytVsScore::UpdateScore() {
         {0x528A, 1}, // EScore_15
         {0x528A, 2}, // EScore_30
         {0x528A, 3}, // EScore_40
-        {0x528A, 4}, // EScore_Game
-        {0x528B, 0}, // Bar between the scores
-        {0x528C, 0}, // Both sides at 40
-        {0x528C, 1}, // Advantage
+        {0x528A, 4}, // EScore_Advantage
+        {0x528B, 0}, // EMessage_Bar
+        {0x528C, 0}, // EMessage_Deuce
+        {0x528C, 1}, // EMessage_Game
     };
 
     BOOL isBoth = FALSE;
 
     if (mScores[ESide_Left] == EScore_40 && mScores[ESide_Right] == EScore_40) {
         isBoth = TRUE;
-        mpTexts[EText_ScoreBoth]->setMessage(pMessage, messages[6].group,
-                                             messages[6].index);
+        mpTexts[EText_ScoreBoth]->setMessage(pMessage,
+                                             messages[EMessage_Deuce].group,
+                                             messages[EMessage_Deuce].index);
         BindAnm(EAnm_ScoreIn, EPane_ScoreBoth);
-    } else if ((mScores[ESide_Left] == EScore_Advantage) |
-               (mScores[ESide_Right] == EScore_Advantage)) {
+    } else if ((mScores[ESide_Left] == EScore_Game) |
+               (mScores[ESide_Right] == EScore_Game)) {
         isBoth = TRUE;
-        mpTexts[EText_ScoreBoth]->setMessage(pMessage, messages[7].group,
-                                             messages[7].index);
+        mpTexts[EText_ScoreBoth]->setMessage(pMessage,
+                                             messages[EMessage_Game].group,
+                                             messages[EMessage_Game].index);
         BindAnm(EAnm_ScoreIn, EPane_ScoreBoth);
     } else {
         const Message& rLeft = messages[mScores[ESide_Left]];
         mpTexts[EText_ScoreL]->setMessage(pMessage, rLeft.group, rLeft.index);
         const Message& rRight = messages[mScores[ESide_Right]];
         mpTexts[EText_ScoreR]->setMessage(pMessage, rRight.group, rRight.index);
-        mpTexts[EText_ScoreBar]->setMessage(pMessage, messages[5].group,
-                                            messages[5].index);
+        mpTexts[EText_ScoreBar]->setMessage(pMessage,
+                                            messages[EMessage_Bar].group,
+                                            messages[EMessage_Bar].index);
 
         if (mScores[ESide_Left] != mLastScores[ESide_Left] &&
             mScores[ESide_Left] != EScore_0) {
@@ -198,18 +212,36 @@ void RPTnsLytVsScore::OnDraw() {
     RPGrpRenderer::BeginDraw2D();
 }
 
+/**
+ * @brief Makes the next update start the in animation
+ */
 void RPTnsLytVsScore::Show() {
     mFlags |= EFlag_Show;
 }
 
+/**
+ * @brief Makes the next update start the out animation
+ */
 void RPTnsLytVsScore::Hide() {
     mFlags &= ~EFlag_Show;
 }
 
+/**
+ * @brief Sets the score of one side. The text changes at the next UpdateScore
+ *
+ * @param side Side, see ESide
+ * @param score Score, see EScore
+ */
 void RPTnsLytVsScore::SetScore(int side, s32 score) {
     mScores[side] = score;
 }
 
+/**
+ * @brief Starts the change from the old score to the one of SetScore
+ * @details It hides the part of the old text that will change: all of it before
+ * a deuce, after a deuce and at the end of a game, otherwise the score of the
+ * team that got the point.
+ */
 void RPTnsLytVsScore::StartChange() {
     mpAnms[EAnm_ScoreOut]->play();
 
@@ -222,8 +254,8 @@ void RPTnsLytVsScore::StartChange() {
         BindAnm(EAnm_ScoreOut, EPane_ScoreL);
         BindAnm(EAnm_ScoreOut, EPane_ScoreR);
         BindAnm(EAnm_ScoreOut, EPane_ScoreBar);
-    } else if ((mScores[ESide_Left] == EScore_Advantage) |
-               (mScores[ESide_Right] == EScore_Advantage)) {
+    } else if ((mScores[ESide_Left] == EScore_Game) |
+               (mScores[ESide_Right] == EScore_Game)) {
         BindAnm(EAnm_ScoreOut, EPane_ScoreL);
         BindAnm(EAnm_ScoreOut, EPane_ScoreR);
         BindAnm(EAnm_ScoreOut, EPane_ScoreBar);
@@ -237,6 +269,9 @@ void RPTnsLytVsScore::StartChange() {
     }
 }
 
+/**
+ * @brief Sets the score to 0 - 0, for a new game
+ */
 void RPTnsLytVsScore::ClearScore() {
     mScores[ESide_Left] = EScore_0;
     mScores[ESide_Right] = EScore_0;

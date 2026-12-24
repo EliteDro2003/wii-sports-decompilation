@@ -12,7 +12,11 @@
 // are guesses.
 
 /**
- * @brief Counter of what is left in the Tennis training games
+ * @brief Counter of the balls or targets that are left in the fitness test
+ *
+ * @details RPTnsLayoutManager owns it, only in the fitness test. A training
+ * game has RPTnsLytTrainingPoint instead. The sequence of the game gives it the
+ * number in every frame.
  */
 class RPTnsLytTrainingRemains : public RPTnsLytBase {
 public:
@@ -24,40 +28,34 @@ public:
     virtual void OnUpdate() override;       // at 0x18
     virtual void OnDraw() override;         // at 0x1C
 
-    /**
-     * @brief Starts showing the layout
-     */
     void Show();
-    /**
-     * @brief Starts hiding the layout
-     */
     void Hide();
-    /**
-     * @brief Sets the number left, and animates the counter if it changed
-     */
     void SetRemains(s32 remains);
 
 private:
     enum EAnm {
-        EAnm_Blink,
-        EAnm_In0,
-        EAnm_In1,
+        EAnm_Blink,  //!< Never bound to a pane, so it is not visible
+        EAnm_Change, //!< The number has changed
+        EAnm_2,      //!< Never played
 
         EAnm_Max
     };
 
     enum EPane {
         EPane_Remains,
-        EPane_Label,
+        EPane_Label, //!< Not used
 
         EPane_Max
     };
 
+    /**
+     * @brief Text boxes. Each text has a second one for its shadow
+     */
     enum EText {
-        EText_Number0,
-        EText_Number1,
-        EText_Label0,
-        EText_Label1,
+        EText_Number,
+        EText_NumberShadow,
+        EText_LabelShadow,
+        EText_Label, //!< "Balls left" or "Targets left"
 
         EText_Max
     };
@@ -69,7 +67,7 @@ private:
     };
 
 private:
-    // Not const: MWCC would then load the flags again in OnUpdate
+    // MATCH: Not const. Otherwise OnUpdate loads the flags again.
     bool IsClosed() {
         return !(mFlags & EFlag_Open) && (mFlags & EFlag_Finished);
     }
@@ -89,8 +87,8 @@ private:
     nw4r::lyt::Pane* mpPanes[EPane_Max];  // at 0x18
     RPSysLytTextBox* mpTexts[EText_Max];  // at 0x20
     u32 mFlags;                           // at 0x30
-    s32 mRemains;                           // at 0x34
-    wchar_t mRemainsStr[REMAINS_STR_MAX];     // at 0x38
+    s32 mRemains;                         // at 0x34
+    wchar_t mRemainsStr[REMAINS_STR_MAX]; // at 0x38
 };
 
 //! @}

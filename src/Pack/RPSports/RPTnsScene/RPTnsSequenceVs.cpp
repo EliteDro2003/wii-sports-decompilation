@@ -339,13 +339,17 @@ void RPTnsSequenceVs::Next::Calc() {
             RPTnsCameraNormal::EFlag_ServeView;
 
         if (pRule->IsScore(3, 3)) {
-            pMain->GetLayoutManager()->GetLytText()->Show(RPTnsLytText::EText_0);
+            pMain->GetLayoutManager()->GetLytText()->Show(
+                RPTnsLytText::EText_Deuce);
         } else if (pRule->mText == RPTnsRuleMatch::EText_Game) {
-            pMain->GetLayoutManager()->GetLytText()->Show(RPTnsLytText::EText_1);
+            pMain->GetLayoutManager()->GetLytText()->Show(
+                RPTnsLytText::EText_GamePoint);
         } else if (pRule->mText == RPTnsRuleMatch::EText_Break) {
-            pMain->GetLayoutManager()->GetLytText()->Show(RPTnsLytText::EText_2);
+            pMain->GetLayoutManager()->GetLytText()->Show(
+                RPTnsLytText::EText_BreakPoint);
         } else if (pRule->mText == RPTnsRuleMatch::EText_Match) {
-            pMain->GetLayoutManager()->GetLytText()->Show(RPTnsLytText::EText_3);
+            pMain->GetLayoutManager()->GetLytText()->Show(
+                RPTnsLytText::EText_MatchPoint);
         }
 
         if (pRule->mResult == RPTnsRuleMatch::EResult_Game) {

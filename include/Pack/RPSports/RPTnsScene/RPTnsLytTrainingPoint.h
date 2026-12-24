@@ -12,7 +12,11 @@
 // are guesses.
 
 /**
- * @brief Point counter of the Tennis training games
+ * @brief Point counter of the Tennis training games ("12 pts")
+ *
+ * @details RPTnsLayoutManager owns it, only in a training game. The fitness
+ * test has RPTnsLytTrainingRemains instead. The sequence of the game gives it
+ * the number of hits in every frame.
  */
 class RPTnsLytTrainingPoint : public RPTnsLytBase {
 public:
@@ -24,22 +28,13 @@ public:
     virtual void OnUpdate() override;       // at 0x18
     virtual void OnDraw() override;         // at 0x1C
 
-    /**
-     * @brief Starts showing the layout
-     */
     void Show();
-    /**
-     * @brief Starts hiding the layout
-     */
     void Hide();
-    /**
-     * @brief Sets the number of points, and animates the counter if it changed
-     */
     void SetPoint(s32 point);
 
 private:
     enum EAnm {
-        EAnm_In,
+        EAnm_Change, //!< The number has changed
 
         EAnm_Max
     };
@@ -50,13 +45,16 @@ private:
         EPane_Max
     };
 
+    /**
+     * @brief Text boxes. Each text has a second one for its shadow
+     */
     enum EText {
-        EText_Number0,
-        EText_Number1,
-        EText_Singular0,
-        EText_Singular1,
-        EText_Plural0,
-        EText_Plural1,
+        EText_Number,
+        EText_NumberShadow,
+        EText_Singular, //!< "pt"
+        EText_SingularShadow,
+        EText_Plural, //!< "pts"
+        EText_PluralShadow,
 
         EText_Max
     };
@@ -68,7 +66,7 @@ private:
     };
 
 private:
-    // Not const: MWCC would then load the flags again in OnUpdate
+    // MATCH: Not const. Otherwise OnUpdate loads the flags again.
     bool IsClosed() {
         return !(mFlags & EFlag_Open) && (mFlags & EFlag_Finished);
     }
@@ -83,13 +81,13 @@ private:
     //! Maximum length of the point string
     static const int POINT_STR_MAX = 128;
 
-    RPSysLayout* mpLayout;                // at 0x8
-    RPSysLytAnmObj* mpAnms[EAnm_Max];     // at 0xC
-    nw4r::lyt::Pane* mpPanes[EPane_Max];  // at 0x10
-    RPSysLytTextBox* mpTexts[EText_Max];  // at 0x14
-    u32 mFlags;                           // at 0x2C
-    s32 mPoint;                           // at 0x30
-    wchar_t mPointStr[POINT_STR_MAX];     // at 0x34
+    RPSysLayout* mpLayout;               // at 0x8
+    RPSysLytAnmObj* mpAnms[EAnm_Max];    // at 0xC
+    nw4r::lyt::Pane* mpPanes[EPane_Max]; // at 0x10
+    RPSysLytTextBox* mpTexts[EText_Max]; // at 0x14
+    u32 mFlags;                          // at 0x2C
+    s32 mPoint;                          // at 0x30
+    wchar_t mPointStr[POINT_STR_MAX];    // at 0x34
 };
 
 //! @}

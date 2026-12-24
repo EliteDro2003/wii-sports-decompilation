@@ -12,12 +12,18 @@
 // are guesses.
 
 /**
- * @brief Score display of a Tennis match
+ * @brief Points of the current game in a Tennis match ("15 - 30"), with the Mii
+ * icons of both teams
+ *
+ * @details RPTnsLayoutManager owns it. RPTnsRuleMatch gives it the points, and
+ * RPTnsSequenceVs shows it between the points. SetScore only stores a score.
+ * The change runs in two steps after StartChange: the old text goes away, then
+ * UpdateScore writes the new one, which appears.
  */
 class RPTnsLytVsScore : public RPTnsLytBase {
 public:
     /**
-     * @brief Side of the court
+     * @brief Side of the display, the same number as the team
      */
     enum ESide {
         ESide_Left,
@@ -35,11 +41,11 @@ public:
         EScore_15,
         EScore_30,
         EScore_40,
-        EScore_Game,
         EScore_Advantage,
+        EScore_Game, //!< The game is over. Both sides get this one
     };
 
-    //! Number of players on the court
+    //! Number of players on the court. Players 0 and 2 are on the left
     static const int PLAYER_MAX = 4;
 
 public:
@@ -51,35 +57,12 @@ public:
     virtual void OnUpdate() override;       // at 0x18
     virtual void OnDraw() override;         // at 0x1C
 
-    /**
-     * @brief Writes the current score, and starts the animation of each side
-     * whose score changed
-     */
     void UpdateScore();
-    /**
-     * @brief Starts showing the layout
-     */
     void Show();
-    /**
-     * @brief Starts hiding the layout
-     */
     void Hide();
-    /**
-     * @brief Sets the score of one side
-     * @details The text changes at the next UpdateScore.
-     */
     void SetScore(int side, s32 score);
-    /**
-     * @brief Starts the animation that hides the old score
-     */
     void StartChange();
-    /**
-     * @brief Clears the score of both sides
-     */
     void ClearScore();
-    /**
-     * @brief Sets the Mii icon of one player
-     */
     void SetIcon(int player, RPSysKokeshiIcon* pIcon);
     /**
      * @brief Tests whether the animation of the new score has ended
@@ -97,19 +80,20 @@ private:
     };
 
     enum EPane {
-        EPane_Window,
-        EPane_Icon0,
+        EPane_Window, //!< Not used
+        EPane_Icon0,  //!< One per player
         EPane_Icon1,
         EPane_Icon2,
         EPane_Icon3,
         EPane_ScoreL,
         EPane_ScoreR,
-        EPane_ScoreBar,
-        EPane_ScoreBoth,
+        EPane_ScoreBar,  //!< Bar between the scores
+        EPane_ScoreBoth, //!< One text for both sides ("Deuce" or "Game")
 
         EPane_Max
     };
 
+    //! Text boxes, the same objects as the EPane_Score panes
     enum EText {
         EText_ScoreL,
         EText_ScoreR,
@@ -129,7 +113,7 @@ private:
     };
 
 private:
-    // Not const: MWCC would then load the flags again in OnUpdate
+    // MATCH: Not const. Otherwise OnUpdate loads the flags again.
     bool IsClosed() {
         return !(mFlags & EFlag_Open) && (mFlags & EFlag_Finished);
     }
@@ -145,7 +129,7 @@ private:
     RPSysLytTextBox* mpTexts[EText_Max];   // at 0x38
     u32 mFlags;                            // at 0x48
     s32 mScores[ESide_Max];                // at 0x4C
-    s32 mLastScores[ESide_Max];            // at 0x54
+    s32 mLastScores[ESide_Max];            // at 0x54, scores in the text
     RPSysKokeshiIcon* mpIcons[PLAYER_MAX]; // at 0x5C
 };
 
