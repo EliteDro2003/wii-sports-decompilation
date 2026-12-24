@@ -663,7 +663,7 @@ BOOL RPBowSequenceChallenge::Update() {
             SetPinMtx(gateMtx, st.basisX.x, st.basisY.x, st.basisZ.x, st.position.x,
                       st.basisX.y, st.basisY.y, st.basisZ.y, st.position.y,
                       st.basisX.z, st.basisY.z, st.basisZ.z, st.position.z);
-            GetGate(pObjMgr, gateNo)->updateBlurTransform(&gateMtx, pInst->baseScale);
+            GetGate(pObjMgr, gateNo)->SetTransform(&gateMtx, pInst->baseScale);
             gateNo++;
         }
     }
@@ -714,7 +714,7 @@ BOOL RPBowSequenceChallenge::Update() {
                             gateNo++;
                             savedGateMtx = snapshots[lane].obstacleMtx[i];
                             savedGateMtx._03 += offsets[lane + 16];
-                            pGate->updateBlurTransform(
+                            pGate->SetTransform(
                                 &savedGateMtx, snapshots[lane].obstacleScale[i]);
                         }
                     }
@@ -730,7 +730,7 @@ BOOL RPBowSequenceChallenge::Update() {
 
     for (; gateNo < ENTITY_GATE_END; gateNo++) {
         // A scale of zero hides the gate, so the matrix does not matter
-        GetGate(pObjMgr, gateNo)->updateBlurTransform(&hiddenMtx, 0.0f);
+        GetGate(pObjMgr, gateNo)->SetTransform(&hiddenMtx, 0.0f);
     }
 
     pObjMgr->renderEntities(pCamTransform->projection,

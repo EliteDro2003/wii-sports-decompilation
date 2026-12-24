@@ -1,6 +1,6 @@
 #include <Pack/RPSports/RPBowScene/RPBowField.h>
 
-// External table used by the priority loop (defined elsewhere)
+// X position of each lane slot (RPBowLaneManager.cpp)
 extern const f32 gLaneXOffsets[];
 
 /**
@@ -9,18 +9,16 @@ extern const f32 gLaneXOffsets[];
 RPBowField::~RPBowField() {}
 
 /**
- * @brief Sets the primary models for the alley scene
- *
- * @param pLaneModel Regular alley Lanes model
- * @param pPowerThrowsRoomModel Power Throws area model (entire room, no culling)
- * @param pStaticPinsModel Regular alley static pins model (outside of the 7 active lanes)
- * @param pLoungeModel Regular alley lounge area model
- * @param pLeftBumperModel Left Power Throws bumper
- * @param pRightBumperModel Right Power Throws bumper
- * @param pLeftBumperReflModel Left Power Throws bumper reflection
- * @param pRightBumperReflModel Right Power Throws bumper reflection
+ * @brief Sets the models of the alley and of the Power Throws bumpers
  */
-void RPBowField::setModels(RPGrpModel* pLaneModel, RPGrpModel* pPowerThrowsRoomModel, RPGrpModel* pStaticPinsModel, RPGrpModel* pLoungeModel, RPGrpModel* pLeftBumperModel, RPGrpModel* pRightBumperModel, RPGrpModel* pLeftBumperReflModel, RPGrpModel* pRightBumperReflModel) {
+void RPBowField::setModels(RPGrpModel* pLaneModel,
+                           RPGrpModel* pPowerThrowsRoomModel,
+                           RPGrpModel* pStaticPinsModel,
+                           RPGrpModel* pLoungeModel,
+                           RPGrpModel* pLeftBumperModel,
+                           RPGrpModel* pRightBumperModel,
+                           RPGrpModel* pLeftBumperReflModel,
+                           RPGrpModel* pRightBumperReflModel) {
     mModels[0].mpModel = pLaneModel;
     mModels[1].mpModel = pPowerThrowsRoomModel;
     mModels[2].mpModel = pStaticPinsModel;
@@ -32,28 +30,29 @@ void RPBowField::setModels(RPGrpModel* pLaneModel, RPGrpModel* pPowerThrowsRoomM
 }
 
 /**
- * @brief Sets a specific model slot for rendering
+ * @brief Sets the two models of a lane slot
  *
- * @param index Slot index
+ * @param index Slot index (0 to 3)
  * @param pModel Main model
  * @param pAltModel Model for when the slot is the current one
  */
-void RPBowField::setModelSlot(int index, RPGrpModel* pModel, RPGrpModel* pAltModel) {
+void RPBowField::setModelSlot(int index, RPGrpModel* pModel,
+                              RPGrpModel* pAltModel) {
     mSlotModels[0][index].mpModel = pModel;
     mSlotModels[1][index].mpModel = pAltModel;
 }
 
 /**
- * @brief Resets scene variables to default
+ * @brief Goes back to the lanes only, with slot 0 as the current slot
  */
 void RPBowField::Reset() {
-    mSceneFlags = 1;
+    mSceneFlags = ESceneFlag_Lanes;
     mCurrentSlotIndex = 0;
     mBumperPosition = 0.0f;
 }
 
 /**
- * @brief Draws the models of the alley
+ * @brief Draws the parts of the alley that mSceneFlags asks for
  */
 void RPBowField::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     nw4r::math::MTX34 mtx;
@@ -67,7 +66,7 @@ void RPBowField::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     }
 
     // The four lane slots. The current slot uses its second model
-    if (mSceneFlags & 1) {
+    if (mSceneFlags & ESceneFlag_Lanes) {
         for (int i = 0; i < 4; i++) {
             int set = i == mCurrentSlotIndex;
             mtx.m[0][3] = gLaneXOffsets[i];
@@ -76,11 +75,12 @@ void RPBowField::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     }
 
     // The Power Throws bumpers, each with its reflection
-    if (mSceneFlags & 2) {
+    if (mSceneFlags & ESceneFlag_PowerThrows) {
         for (int i = 0; i < 2; i++) {
             mtx.m[0][3] = (i == 0) ? -mBumperPosition : mBumperPosition;
             mBumperModels[i][0].Draw(mtx);
 
+            // Mirrored at the floor (y = 0)
             nw4r::math::MTX34 mirrorMtx = mtx;
             mirrorMtx.m[1][0] *= -1.0f;
             mirrorMtx.m[1][1] *= -1.0f;

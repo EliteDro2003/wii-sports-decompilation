@@ -881,8 +881,8 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
             RPGrpModel::Construct(hGate, "bwg_gate", 1, 0, 0x10);
         RPGrpModel* pReflectionR =
             RPGrpModel::Construct(hGate, "bwg_gate_frame_R", 1, 0, 0x10);
-        pGate->setBlurModels(pRealL, pRealGate, pRealR, pReflectionL,
-                             pReflectionGate, pReflectionR);
+        pGate->SetModels(pRealL, pRealGate, pRealR, pReflectionL,
+                         pReflectionGate, pReflectionR);
         SetupReflection(pReflectionL);
         SetupReflection(pReflectionGate);
         SetupReflection(pReflectionR);
