@@ -10,7 +10,9 @@
 
 /**
  * @brief Linear key frame animation of an integer
- * (RPSportsLinerAnimS32.cpp)
+ * @details RPSportsPhysicalGraph uses it for the alpha of the triangle on the
+ * fitness test result. Add the keys, call Play, and then call Calc once per
+ * frame.
  */
 class RPSportsLinerAnimS32 {
 public:
@@ -18,34 +20,11 @@ public:
     static const int KEY_MAX = 100;
 
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param keyCapacity Number of keys to allocate
-     */
     explicit RPSportsLinerAnimS32(s32 keyCapacity);
 
-    /**
-     * @brief Advances the animation by one frame
-     */
     void Calc();
-
-    /**
-     * @brief Gets the value at the current frame
-     */
     s32 GetValue();
-
-    /**
-     * @brief Adds a key. Keys must be added in frame order
-     *
-     * @param frame Key frame
-     * @param value Key value
-     */
     void AddKey(s32 frame, s32 value);
-
-    /**
-     * @brief Starts the animation
-     */
     void Play();
 
 private:
@@ -65,15 +44,16 @@ private:
 
     /**
      * @brief Behavior at the last frame
+     * @details The constructor selects EPlayMode_Once. Nothing changes it.
      */
     enum EPlayMode { EPlayMode_Loop, EPlayMode_Once };
 
 private:
-    //! Number of keys in use
+    //! Number of added keys
     s32 mKeyNum; // at 0x0
     //! Frame of the last key
     s32 mLastFrame; // at 0x4
-    //! Current frame
+    //! Current frame. It stops one before mLastFrame
     s32 mFrame; // at 0x8
     //! Keys
     Key* mpKeys[KEY_MAX]; // at 0xC

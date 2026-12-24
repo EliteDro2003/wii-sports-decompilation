@@ -7,8 +7,7 @@
 #include <egg/core.h>
 #include <egg/math.h>
 
-// MWCC emits this file's functions in reverse source order, so the
-// definitions run from the highest address down.
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
 /**
  * @brief Constructor
@@ -62,12 +61,12 @@ void RPSportsLayoutCursorBase::Reset() {
 }
 
 /**
- * @brief Called when a button's decide animation has finished
+ * @brief Runs in each frame after the decide animation of a button has finished
  */
 void RPSportsLayoutCursorBase::OnDecide(RPSportsLytButton* /* pButton */) {}
 
 /**
- * @brief Updates the cursor and its buttons
+ * @brief Updates the selection, the buttons and the frame
  *
  * @param pos Unused (the callers pass the pointer position)
  * @param forceBind Whether buttons bind animations by name prefix
@@ -76,6 +75,7 @@ void RPSportsLayoutCursorBase::Calc(EGG::Vector2f /* pos */, int forceBind) {
     mDecidedID = -1;
     bool active = mIsEnable && mIsAcceptInput;
 
+    // Select the button under the pointer
     EGG::Vector2f pos =
         RP_GET_INSTANCE(RPSysCursorDrawMgr)->getActiveCursorPos();
     s32 posValid = RP_GET_INSTANCE(RPSysCursorDrawMgr)->getActiveCursorValid();
@@ -92,6 +92,8 @@ void RPSportsLayoutCursorBase::Calc(EGG::Vector2f /* pos */, int forceBind) {
     if (pointed) {
         mIsPointed = true;
     } else if (active) {
+        // Go to a neighbor with the D-pad. The first press after the pointer
+        // was in use shows the frame on the current button instead
         bool moved = false;
 
         u32 trig = RPSysCoreController::getActiveController()->getCursorTrig();
@@ -146,6 +148,7 @@ void RPSportsLayoutCursorBase::Calc(EGG::Vector2f /* pos */, int forceBind) {
         }
     }
 
+    // Update the buttons
     for (pIt = mpHead; pIt != NULL; pIt = pIt->mpNext) {
         if (pIt->Calc(mIsPointed == false && pIt == mpCurrent, forceBind)) {
             OnDecide(pIt);
@@ -153,6 +156,7 @@ void RPSportsLayoutCursorBase::Calc(EGG::Vector2f /* pos */, int forceBind) {
         }
     }
 
+    // Move the frame to the current button
     if (mIsPointed == false && active) {
         mpFrameCursor->SetEnable(true);
         mpFrameCursor->SetFrame(0);

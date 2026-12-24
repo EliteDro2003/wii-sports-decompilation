@@ -19,11 +19,23 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
-//! How long the result is shown before the out animation
+// Message groups in common_message.bmg
+static const int MSG_NAME = 870;    //!< Name of the player's Mii
+static const int MSG_OK = 871;      //!< "OK!"
+static const int MSG_ABPRESS = 880; //!< Asks to press A and B
+
+//! How long the finished prompt stays before the out animation (frames)
 static const int CLOSE_WAIT = 60;
 
-// The functions are written in reverse address order (-inline deferred).
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
+/**
+ * @brief Creates the Miis of the players, whose names are shown
+ * @details RPSportsPlayerNumSelectMgr does not call it, but gives its own Miis
+ * with SetAvatar.
+ *
+ * @param kokeshi Whether to create the Miis
+ */
 void RPSportsLytABPress::Configure(bool kokeshi) {
     for (int i = 0; i < PLAYER_MAX; i++) {
         Player* pPlayer = &mPlayers[i];
@@ -39,6 +51,13 @@ void RPSportsLytABPress::Configure(bool kokeshi) {
     }
 }
 
+/**
+ * @brief Builds the layout and sets the fixed text
+ *
+ * @param pArchive Archive that holds ABPress.arc
+ * @param pMessage Message resource
+ * @param kokeshi Whether Configure created the Miis of the players
+ */
 void RPSportsLytABPress::Init(EGG::Archive* pArchive, RPSysMessage* pMessage,
                               int kokeshi) {
     mpMessage = pMessage;
@@ -97,12 +116,16 @@ void RPSportsLytABPress::Init(EGG::Archive* pArchive, RPSysMessage* pMessage,
         }
 
         std::sprintf(name, "T_ok_%02d", i);
-        mpLayout->findTextBox(name)->setMessage(mpMessage, 871, 0);
+        mpLayout->findTextBox(name)->setMessage(mpMessage, MSG_OK, 0);
     }
 
-    mpLayout->findTextBox("T_ABPress_00")->setMessage(mpMessage, 880, 0);
+    mpLayout->findTextBox("T_ABPress_00")
+        ->setMessage(mpMessage, MSG_ABPRESS, 0);
 }
 
+/**
+ * @brief Hides the prompt
+ */
 void RPSportsLytABPress::Reset() {
     mState = EState_None;
     mTimer = -1;
@@ -115,11 +138,15 @@ void RPSportsLytABPress::Reset() {
     mIsFinished = false;
 }
 
+/**
+ * @brief Updates the prompt and checks the buttons of its players
+ */
 void RPSportsLytABPress::Calc() {
     if (mState == EState_None) {
         return;
     }
 
+    // A state change sets the timer to -1
     if (mTimer < 0) {
         mTimer = 0;
     }
@@ -182,6 +209,7 @@ void RPSportsLytABPress::Calc() {
                 RPSysLayout::bindAnmObjToPane(mRoots[i].pAnmOut,
                                               mRoots[i].pPane, true);
 
+                // Keep the OK animations on the lights and the OK panes
                 for (int j = 0; j < PLAYER_MAX; j++) {
                     RPSysLayout::unbindAnmObjToPane(
                         mRoots[i].pAnmOut, mPlayers[j].pLedRootPane, true);
@@ -195,6 +223,7 @@ void RPSportsLytABPress::Calc() {
             }
         }
 
+        // The prompt for all players has no out animation and stays on screen
         if (mTimer > CLOSE_WAIT) {
             if (mPlayer == PLAYER_ALL) {
                 mIsFinished = true;
@@ -210,6 +239,7 @@ void RPSportsLytABPress::Calc() {
 
     mTimer++;
 
+    // Update the row of each player
     bool isAllPress = true;
 
     for (int i = 0; i < PLAYER_MAX; i++) {
@@ -241,6 +271,7 @@ void RPSportsLytABPress::Calc() {
             pPlayer->state = EPlayerState_Wait;
         }
 
+        // Check the buttons
         if (mState == EState_Wait && pPlayer->state != EPlayerState_Press) {
             if (EGG_GET_INSTANCE(EGG::CoreControllerMgr)
                     ->getNthController(chan)
@@ -265,6 +296,7 @@ void RPSportsLytABPress::Calc() {
             isAllPress = false;
         }
 
+        // The OK animations stand still until the player has pressed
         if (pPlayer->state != EPlayerState_Press) {
             pPlayer->pOkPane->SetVisible(false);
             pPlayer->pAnmOkLed->setRate(0.0f);
@@ -276,10 +308,11 @@ void RPSportsLytABPress::Calc() {
         }
 
         pPlayer->pNameText->setMessage(
-            mpMessage, 870, 0, 1,
+            mpMessage, MSG_NAME, 0, 1,
             mPlayers[player].pAvatar->GetAdditionalInfo().name);
     }
 
+    // Remember that the players have done it
     if (mState == EState_Wait && isAllPress) {
         mState = EState_Close;
         mTimer = -1;
@@ -299,12 +332,20 @@ void RPSportsLytABPress::Calc() {
     }
 }
 
+/**
+ * @brief Draws the prompt if it is open
+ */
 void RPSportsLytABPress::Draw() {
     if (mState != EState_None) {
         mpLayout->draw();
     }
 }
 
+/**
+ * @brief Opens the prompt, or finishes at once when it is not needed
+ *
+ * @param player Player index (or PLAYER_ALL)
+ */
 void RPSportsLytABPress::Open(s32 player) {
     if (!IsNeeded(player)) {
         mIsFinished = true;
@@ -316,6 +357,11 @@ void RPSportsLytABPress::Open(s32 player) {
     }
 }
 
+/**
+ * @brief Tests whether a player still has to press the buttons
+ *
+ * @param player Player index (or PLAYER_ALL to test for any player)
+ */
 bool RPSportsLytABPress::IsNeeded(s32 player) const {
     bool isPress = true;
 
@@ -333,6 +379,9 @@ bool RPSportsLytABPress::IsNeeded(s32 player) const {
     return !isPress;
 }
 
+/**
+ * @brief Tests whether the prompt is done (or was not needed)
+ */
 bool RPSportsLytABPress::IsFinished() const {
     return mIsFinished;
 }

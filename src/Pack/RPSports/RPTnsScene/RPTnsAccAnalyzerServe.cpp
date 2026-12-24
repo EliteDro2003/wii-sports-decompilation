@@ -5,6 +5,13 @@
 
 #include <nw4r/math.h>
 
+//! Part of the difference to a new sample that is added to the average
+static const f32 AVERAGE_RATE = 0.015f;
+//! Part of the sums that is left after each sample
+static const f32 SUM_DAMPING = 0.98f;
+//! Smallest RPTnsAccAnalyzerServe::mDownSum of a toss
+static const f32 TOSS_MIN = 0.15f;
+
 static inline bool IsGreater(f32 a, f32 b) {
     return a > b;
 }
@@ -42,6 +49,12 @@ RPTnsAccAnalyzerServe::RPTnsAccAnalyzerServe() {
     mPower = 0.0f;
 }
 
+/**
+ * @brief Analyzes the new samples of this frame and measures the power when a
+ * toss starts
+ *
+ * @param chan Wii Remote channel
+ */
 void RPTnsAccAnalyzerServe::Calc(int chan) {
     BOOL wasTossing = mIsTossing;
     mIsTossing = FALSE;
@@ -49,6 +62,7 @@ void RPTnsAccAnalyzerServe::Calc(int chan) {
     int num = EGG::CoreControllerMgr::instance()
                   ->getNthController(chan)
                   ->getReadLength();
+    // The oldest sample is the last one
     while (--num >= 0) {
         nw4r::math::VEC3 acc = EGG::CoreControllerMgr::instance()
                                    ->getNthController(chan)
@@ -65,6 +79,7 @@ void RPTnsAccAnalyzerServe::Calc(int chan) {
             mPeaks[i] = 0.0f;
         } while (--i >= 0);
 
+        // Go through the ring from the oldest sample to the newest
         nw4r::math::VEC2* pPrev = mpSample;
         while (true) {
             nw4r::math::VEC2* pNext = pPrev + 1;
@@ -94,6 +109,7 @@ void RPTnsAccAnalyzerServe::Calc(int chan) {
             pPrev = pNext;
         }
 
+        // The power is the average of the square roots of the peaks
         f32 sum = 0.0f;
         i = PEAK_NUM - 1;
         do {
@@ -103,6 +119,10 @@ void RPTnsAccAnalyzerServe::Calc(int chan) {
     }
 }
 
+/**
+ * @brief Adds one acceleration sample and sets mIsTossing when the remote went
+ * up and slowed down
+ */
 void RPTnsAccAnalyzerServe::AddSample(const nw4r::math::VEC3& rAcc) {
     f32 y = rAcc.y;
     f32 x = rAcc.x;
@@ -112,8 +132,8 @@ void RPTnsAccAnalyzerServe::AddSample(const nw4r::math::VEC3& rAcc) {
         mpSample = &mSamples[0];
     }
 
-    mAverageStep.x = 0.015f * (rAcc.x - mAverage.x);
-    mAverageStep.y = 0.015f * (rAcc.y - mAverage.y);
+    mAverageStep.x = AVERAGE_RATE * (rAcc.x - mAverage.x);
+    mAverageStep.y = AVERAGE_RATE * (rAcc.y - mAverage.y);
     mAverage.x += mAverageStep.x;
     mAverage.y += mAverageStep.y;
 
@@ -122,20 +142,22 @@ void RPTnsAccAnalyzerServe::AddSample(const nw4r::math::VEC3& rAcc) {
         mAverageDir.y = -1.0f;
     }
 
-    mUpSum *= 0.98f;
-    mDownSum *= 0.98f;
+    mUpSum *= SUM_DAMPING;
+    mDownSum *= SUM_DAMPING;
+    // Change of the average along gravity
     f32 step = mAverageStep.x * mAverageDir.x + mAverageStep.y * mAverageDir.y;
 
     if (step >= 0.0f) {
         mUpSum += step;
     } else {
         mDownSum -= step;
+        // A drop counts only as far as the acceleration grew before
         if (mDownSum > mUpSum) {
             mDownSum = mUpSum;
         }
     }
 
-    if (mDownSum > 0.15f) {
+    if (mDownSum > TOSS_MIN) {
         mIsTossing = TRUE;
     }
 }

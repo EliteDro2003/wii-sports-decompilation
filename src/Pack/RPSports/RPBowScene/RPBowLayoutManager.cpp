@@ -86,8 +86,8 @@ void fn_8034FBE8(RPBowLayoutManager* pSet, u8 scene0, u8 scene1, RPGrpScreen* pS
     pSet->entries[17].pLayout = new RPBowTutorialLayout();
 
     for (int i = 0; i < 18; i++) {
-        pSet->entries[i].pLayout->VF_0x08();
-        pSet->entries[i].pLayout->SetUnk8(1);
+        pSet->entries[i].pLayout->Configure();
+        pSet->entries[i].pLayout->SetEffectScene(1);
     }
 
     pSet->pScreen = pScreen;
@@ -164,7 +164,7 @@ void fn_8034F710(RPBowLayoutManager* pSet, u32 scene, int pass) {
     if (pSet->field_0x100 == 1 && scene == pSet->_04[2]) {
         if (pass == 5) {
             EGG::StateGX::GXSetAlphaUpdate_(true);
-            pSet->entries[0].pLayout->VF_0x1C();
+            pSet->entries[0].pLayout->DrawOver();
         }
 
         if (pass == 3) {
@@ -187,7 +187,7 @@ void fn_8034F710(RPBowLayoutManager* pSet, u32 scene, int pass) {
             if (pEntry->active) {
                 pEntry->pLayout->Draw();
                 if (pSet->field_0x100 == 0) {
-                    pEntry->pLayout->VF_0x1C();
+                    pEntry->pLayout->DrawOver();
                 }
             }
         }
@@ -198,7 +198,7 @@ void fn_8034F710(RPBowLayoutManager* pSet, u32 scene, int pass) {
         RPBowLayoutEntry* pEntry = pSet->entries;
         for (i = 0; i < 18; i++, pEntry++) {
             if (pEntry->active) {
-                pEntry->pLayout->VF_0x20();
+                pEntry->pLayout->DrawFrontView();
             }
         }
     }

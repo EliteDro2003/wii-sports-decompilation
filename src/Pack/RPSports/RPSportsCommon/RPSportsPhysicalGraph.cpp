@@ -21,8 +21,8 @@
 // order, so the definitions run from the highest address down.
 
 // Makes a 3D position from a 2D one (RPSportsLayoutUtility.cpp)
-extern "C" void fn_801D0164(nw4r::math::VEC2 xy, nw4r::math::VEC3* pOut,
-                            f32 z);
+extern "C" void RPSportsLytAButtonMakeVec3(nw4r::math::VEC2 xy,
+                                           nw4r::math::VEC3* pOut, f32 z);
 
 static const GXColor sNewLineColor = {255, 150, 100, 255};
 static const GXColor sLineColor = {0, 130, 75, 128};
@@ -996,7 +996,7 @@ void RPSportsPhysicalGraph::DrawTriangleAnm(u8 alpha) {
         nw4r::math::VEC3 points[STAT_MAX];
         for (int i = 0; i < STAT_MAX; i++) {
             nw4r::math::VEC2 pos = mpCornerAnms[i]->GetValue();
-            fn_801D0164(pos, &points[i], -120.0f);
+            RPSportsLytAButtonMakeVec3(pos, &points[i], -120.0f);
         }
 
         GXColor color = sNewTriangleColor;

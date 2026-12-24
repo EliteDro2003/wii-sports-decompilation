@@ -18,6 +18,11 @@ template <typename T> class RPTnsObjPool;
 
 /**
  * @brief Owner of the tennis balls
+ *
+ * @details It creates every ball at the start and hands them out from a pool.
+ * PreCalc, SubCalc, Calc and Draw run for the balls in use. The models and the
+ * shadows are handled for every ball: in a replay, the record decides which
+ * ones are visible.
  */
 class RPTnsBallManager : public RP_DEBUG_STUB_2 {
 public:
@@ -29,8 +34,8 @@ public:
         f32 radiusSq;      // at 0x4
         f32 diameter;      // at 0x8
         f32 diameterSq;    // at 0xC
-        f32 distPerDegree; // at 0x10, distance rolled per degree
-        f32 degreePerDist; // at 0x14
+        f32 distPerDegree; // at 0x10, distance rolled per degree, never read
+        f32 degreePerDist; // at 0x14, never read
     };
 
 public:
@@ -38,53 +43,28 @@ public:
     virtual ~RPTnsBallManager() {} // at 0x8
 
     void LoadResource();
-    /**
-     * @brief Creates the record of the balls for the replay
-     */
     void CreateRecord(u16 frames, RPGrpModel* pModel);
     void Reset();
-    /**
-     * @brief Releases every ball
-     */
     void ReleaseAll();
 
     void PreCalc();
     void SubCalc();
     void Calc();
     void CalcModel();
-    /**
-     * @brief Draws the shadows, before the players
-     */
     void DrawShadow();
     void Draw();
 
-    /**
-     * @brief Takes a ball from the pool
-     */
     RPTnsBall* CreateBall();
-    /**
-     * @brief Returns a ball to the pool
-     */
     void ReleaseBall(RPTnsBall* pBall);
-    /**
-     * @brief Gets the newest active ball, or NULL
-     */
     RPTnsBall* GetFirstBall() const;
 
 private:
-    /**
-     * @brief Collides the active balls with each other
-     */
     void CollideBalls();
 
 public:
-    int mBallNum;                    // at 0x4
+    int mBallNum;                    // at 0x4, balls in the pool
     RPTnsObjPool<RPTnsBall>* mpPool; // at 0x8
-    // TODO: Other units still use mRadius. Drop the union when they use mSize.
-    union {
-        f32 mRadius; // at 0xC
-        Size mSize;  // at 0xC
-    };
+    Size mSize;                      // at 0xC
     RPGrpModelRecord* mpRecord;      // at 0x24, shared by every ball
 };
 

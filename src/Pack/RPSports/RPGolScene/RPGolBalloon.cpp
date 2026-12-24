@@ -65,8 +65,8 @@ void RPGolBalloon::LoadResource(int player) {
 /**
  * @brief Draws the balloon above a ball, unless it has faded out
  * @details The scale grows with the depth, so that far balloons stay readable.
- * The balloon is hidden while the player addresses the ball, unless the camera
- * shows another place.
+ * The balloon is hidden from the address to the end of the shot, except in the
+ * cameras that do not follow the ball (see RPGolCameraManager::IsFollowing).
  */
 void RPGolBalloon::CalcModel(const RPGolBall* pBall) {
     if (RPGolCameraManager::IsFollowing() &&

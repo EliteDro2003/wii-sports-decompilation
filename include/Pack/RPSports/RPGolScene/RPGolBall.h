@@ -238,7 +238,7 @@ public:
     f32 mSpin;               // at 0x88, lifts the ball
     f32 mSideSpin;           // at 0x8C, positive curves to the left
     u16 mAttr;               // at 0x90, RPGolKColManager::EAttribute, 0 in air
-    u16 mGroundAttr;         // at 0x92, mAttr when it last touched the ground
+    u16 mGroundAttr;         // at 0x92, last mAttr while not flying (IsFlying)
     int mRestCount;          // at 0x94, steps in which it hardly moved
     int mState;              // at 0x98, see EState
     int mStateCount;         // at 0x9C, steps in this state, see PlayBound

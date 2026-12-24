@@ -11,7 +11,8 @@
 // guesses.
 
 /**
- * @brief Fixed camera that looks straight down on the court
+ * @brief Fixed camera that looks straight down on the court, for the position
+ * select before a match
  */
 class RPTnsCameraSelect : public RPTnsCameraBase {
 public:

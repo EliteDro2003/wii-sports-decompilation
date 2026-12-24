@@ -102,9 +102,9 @@ void RPBsbPitcher::Create() {
     mpKokeshi->CreateBoundingInfo();
     LoadGlove();
 
-    unk100 = mpModelAnm->GetJointIndex("chest");
-    unkF8 = mpModelAnm->GetJointIndex("wrist_l");
-    unkFC = mpModelAnm->GetJointIndex("wrist_r");
+    mBodyJoint = mpModelAnm->GetJointIndex("chest");
+    mLeftWristJoint = mpModelAnm->GetJointIndex("wrist_l");
+    mRightWristJoint = mpModelAnm->GetJointIndex("wrist_r");
 
     mpKokeshi->GetBodyModel()->GetModelAnm()->CreateBuffer(
         RPGrpModelAnm::Anm_Chr, ANM_MAX);
@@ -120,7 +120,7 @@ void RPBsbPitcher::Reset() {
     RPUtlBaseSequence::Reset();
 
     unk478 = sPitchTime;
-    unk120 = 0.0f;
+    mStateTimer = 0.0f;
     unk494 = -1.0f;
     unk3FC = false;
     mIsPitchStarted = false;
@@ -139,7 +139,7 @@ void RPBsbPitcher::VF_0x44() {
 }
 
 void RPBsbPitcher::ResetSweat() {
-    if (unkF6) {
+    if (mIsCpuTeam) {
         mpSweatEffect->forceKill();
     }
 }
@@ -148,20 +148,20 @@ void RPBsbPitcher::StartPitch(bool isSideThrow) {
     mIsSideThrow = isSideThrow;
 
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
-    pPhysics->SetOwner(unk10C);
+    pPhysics->SetOwner(mPlayerNo);
 
     RPUtlVec3 pos = GetPos();
     static RPUtlVec3 offset(6.7f, 9.2f, 4.1f);
     pPhysics->SetPos(pos + offset);
 
-    mpBall->unkC = false;
+    mpBall->mIsModelVisible = false;
     SetNextState(&mPitchState);
     unk478 = sPitchTime;
 }
 
 void RPBsbPitcher::Move(f32 step) {
     if (mIsPitching) {
-        unk118 = step;
+        mTimeStep = step;
         RPBsbAvatar::Move(step);
 
         mIsPitchStarted = false;
@@ -181,11 +181,11 @@ void RPBsbPitcher::Move(f32 step) {
 
 void RPBsbPitcher::CalcFace() {
     RPBsbAvatar::CalcFace();
-    VF_0x3C();
-    VF_0x40();
+    CalcLookPos();
+    CalcParts();
     CalcGlove();
 
-    if (unkF4) {
+    if (mIsVisible) {
         mpGlove->Draw();
         EntryBody();
         EntryRightHand();
@@ -194,8 +194,8 @@ void RPBsbPitcher::CalcFace() {
     mpShockEffect->setMtx(mHeadMtx);
     mpShockEffect->update();
 
-    if (unkF6) {
-        SetSweatVisible(unkF4);
+    if (mIsCpuTeam) {
+        SetSweatVisible(mIsVisible);
 
         f32 sweat = mpCtrl->GetSweat();
         f32 range = sSweatRatioMax;
@@ -249,7 +249,7 @@ void RPBsbPitcher::EnterWait() {
     mpModelAnm->mRate = 1.0f;
     mpModelAnm->StartAuto(ANM_WAIT, sBlend, 0.0f);
 
-    if (unkF6 && mpCtrl->GetSweat() > 0.0f) {
+    if (mIsCpuTeam && mpCtrl->GetSweat() > 0.0f) {
         mpSweatEffect->create();
     }
 }
@@ -258,7 +258,7 @@ void RPBsbPitcher::CalcWait() {}
 
 void RPBsbPitcher::EnterPitch() {
     mIsPitchStarted = true;
-    unk11C = 0;
+    mStateStep = 0;
 
     if (mIsSideThrow) {
         mpModelAnm->StartBlend(ANM_PITCH_SIDE, sPitchBlend, mStartFrame);
@@ -271,17 +271,17 @@ void RPBsbPitcher::CalcPitch() {
     f32 frame = mpModelAnm->mFrame;
     f32 releaseFrame = mIsSideThrow ? sReleaseFrameSide : sReleaseFrame;
 
-    switch (unk11C) {
+    switch (mStateStep) {
     case 0:
         if (frame >= sShowBallFrame) {
-            mpBall->unkC = true;
+            mpBall->mIsModelVisible = true;
         }
 
         if (frame >= sSwingFrame) {
             f32 volume = 1.0f;
-            mpSound3D->StartPlayer(2, volume, mViewFlag);
-            mpSound3D->StartPlayer(3, volume, mViewFlag);
-            unk11C++;
+            mpSound3D->StartPlayer(2, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(3, volume, mRemoteFlag);
+            mStateStep++;
         }
         break;
     case 1:
@@ -289,8 +289,8 @@ void RPBsbPitcher::CalcPitch() {
             mIsReleased = true;
 
             f32 volume = mpBall->mpPhysics->GetSpeedRatio();
-            mpSound3D->StartPlayer(8, volume, mViewFlag);
-            mpSound3D->StartPlayer(9, volume, mViewFlag);
+            mpSound3D->StartPlayer(8, volume, mRemoteFlag);
+            mpSound3D->StartPlayer(9, volume, mRemoteFlag);
             SetNextState(&mFollowState);
         }
         break;
@@ -299,17 +299,17 @@ void RPBsbPitcher::CalcPitch() {
 
 void RPBsbPitcher::EnterFollow() {
     mIsLooking = true;
-    unk120 = 0.0f;
+    mStateTimer = 0.0f;
 
-    if (unkF6) {
+    if (mIsCpuTeam) {
         mpSweatEffect->fade();
     }
 }
 
 void RPBsbPitcher::CalcFollow() {
-    unk120 += unk118;
+    mStateTimer += mTimeStep;
 
-    if (unk120 > mFollowTime) {
+    if (mStateTimer > mFollowTime) {
         SetNextState(&mWaitState);
     }
 }
@@ -324,7 +324,7 @@ void RPBsbPitcher::CalcHeldBall(f32 /* step */) {
         return;
     }
 
-    if (!pPhysics->IsHeldBy(unk10C)) {
+    if (!pPhysics->IsHeldBy(mPlayerNo)) {
         return;
     }
 
@@ -332,14 +332,14 @@ void RPBsbPitcher::CalcHeldBall(f32 /* step */) {
     offset = sBallOffset;
 
     nw4r::math::MTX34 hand;
-    mpKokeshi->GetBodyModel()->GetWorldMtx(unkFC, &hand);
+    mpKokeshi->GetBodyModel()->GetWorldMtx(mRightWristJoint, &hand);
 
     EGG::Matrix34f mtx;
     RPUtlMath::Identity(&mtx);
     SetColumn(&mtx, 3, offset);
     PSMTXConcat(hand, mtx, mtx);
     MirrorMtx(&mtx, 2);
-    PSMTXConcat(mtx, pPhysics->mMtx30, mtx);
+    PSMTXConcat(mtx, pPhysics->mHeldRotMtx, mtx);
     pPhysics->mMtx = mtx;
 
     if (mIsReleased) {
@@ -348,7 +348,7 @@ void RPBsbPitcher::CalcHeldBall(f32 /* step */) {
     }
 }
 
-void RPBsbPitcher::VF_0x3C() {
+void RPBsbPitcher::CalcLookPos() {
     if (mpBall != NULL) {
         RPUtlVec3 pos = mpBall->mpPhysics->GetPos();
 
@@ -358,7 +358,7 @@ void RPBsbPitcher::VF_0x3C() {
     }
 }
 
-void RPBsbPitcher::VF_0x40() {
+void RPBsbPitcher::CalcParts() {
     EGG::Matrix34f head;
     mpKokeshi->GetHeadJointMtx(&head);
 
@@ -388,6 +388,6 @@ void RPBsbPitcher::VF_0x40() {
 }
 
 void RPBsbPitcher::CalcGloveMtx(f32 /* step */) {
-    mpKokeshi->GetBodyModel()->GetWorldMtx(unkF8, &mGloveMtx);
+    mpKokeshi->GetBodyModel()->GetWorldMtx(mLeftWristJoint, &mGloveMtx);
     MirrorMtx(&mGloveMtx, 2);
 }

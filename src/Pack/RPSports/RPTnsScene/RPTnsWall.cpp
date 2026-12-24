@@ -636,11 +636,11 @@ void RPTnsWall::Calc() {
 }
 
 void RPTnsWall::CollideBall(RPTnsBall* pBall, int isReal) {
-    if (pBall->mHitFlags & RPTnsBall::EHit_Unk4) {
+    if (pBall->mHitFlags & RPTnsBall::EHit_Target) {
         return;
     }
 
-    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mRadius;
+    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mSize.radius;
 
     if (pBall->GetPos().z >= radius) {
         return;

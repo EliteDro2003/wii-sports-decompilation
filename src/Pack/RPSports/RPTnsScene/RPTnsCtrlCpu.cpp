@@ -24,6 +24,9 @@ RPTnsCtrlCpu::~RPTnsCtrlCpu() {}
  */
 RPTnsCtrlCpu::RPTnsCtrlCpu() {}
 
+/**
+ * @brief Forgets the ball and waits for the next one
+ */
 void RPTnsCtrlCpu::Reset() {
     mState = EState_Rally;
     mTimer = 0;
@@ -52,9 +55,13 @@ void RPTnsCtrlCpu::OnServe(RPTnsBall* pBall) {
     SetState(EState_Rally);
 }
 
+/**
+ * @brief Hits the ball with random power, height and spin
+ */
 void RPTnsCtrlCpu::OnHit(RPTnsBall* pBall) {
     mPower = RPUtlRand::RandF();
 
+    // Without a planned direction, the racket decides like for a human player
     if (0.0f == mShotDir.z) {
         RPTnsSwing* pSwing = mpPlayer->mpSwing;
         f32 pitch = pSwing->mHitPitch;
@@ -62,12 +69,14 @@ void RPTnsCtrlCpu::OnHit(RPTnsBall* pBall) {
                     &pBall->mPos);
     }
 
+    // 15% of the shots are high
     if (RPUtlRand::RandF() >= 0.85f) {
         Shot(pBall, &mShotDir, mPower, 0.5f * RPUtlRand::RandF() + 0.5f);
     } else {
         Shot(pBall, &mShotDir, mPower, 0.5f * RPUtlRand::RandF());
     }
 
+    // 30% of the shots have a spin: topspin or backspin
     RPTnsPlayer* pPlayer = mpPlayer;
     if (RPUtlRand::RandF() <= 0.3f) {
         f32 spin;
@@ -82,6 +91,9 @@ void RPTnsCtrlCpu::OnHit(RPTnsBall* pBall) {
     }
 }
 
+/**
+ * @brief Decides whether to go for the new ball and forgets the last one
+ */
 void RPTnsCtrlCpu::OnEnemyShot() {
     mIsChase = TRUE;
     if (mpPlayer->GetFormation() != 0) {
@@ -98,6 +110,9 @@ void RPTnsCtrlCpu::OnEnemyShot() {
     mSide = -1;
 }
 
+/**
+ * @brief Waits for the moment to swing at the ball
+ */
 void RPTnsCtrlCpu::StateRally() {
     if (mpPlayer->mState == RPTnsPlayer::EState_Serve) {
         SetState(EState_Toss);
@@ -105,7 +120,8 @@ void RPTnsCtrlCpu::StateRally() {
     }
 
     if (!mIsChase) {
-        // Go for the ball after all when the partner missed it
+        // Go for the ball after all when it bounced and is still close to the
+        // net
         RPTnsBall* pBall = mpPlayer->GetBall();
         if (pBall != NULL && pBall->mBoundNum != 0) {
             nw4r::math::VEC3 pos;
@@ -119,6 +135,8 @@ void RPTnsCtrlCpu::StateRally() {
     if (mSwing < 0) {
         mSwing = SelectSwing();
 
+        // React late to a fast ball. The shot then goes where the racket
+        // points, not to the target
         if (mSwing >= 0) {
             if (nw4r::math::VEC3Len(&mpPlayer->GetBall()->mVelocity) > 1.1f) {
                 mDelay = static_cast<int>(10.0f * mpPlayer->mAbility.timing *
@@ -137,6 +155,9 @@ void RPTnsCtrlCpu::StateRally() {
     }
 }
 
+/**
+ * @brief Waits, then tosses the ball for a serve
+ */
 void RPTnsCtrlCpu::StateToss() {
     if ((mpPlayer->mFlags & RPTnsPlayer::EFlag_CanToss) && --mTimer <= 0 &&
         mpPlayer->Toss(1.0f)) {
@@ -144,18 +165,29 @@ void RPTnsCtrlCpu::StateToss() {
     }
 }
 
+/**
+ * @brief Waits, then swings at the tossed ball
+ */
 void RPTnsCtrlCpu::StateServe() {
     if (--mTimer == 0) {
         mpPlayer->Swing(RPTnsSwing::EState_Serve);
     }
 }
 
+/**
+ * @brief Waits after a swing before the next one
+ */
 void RPTnsCtrlCpu::StateSwing() {
     if (--mTimer == 0) {
         SetState(EState_Rally);
     }
 }
 
+/**
+ * @brief Changes the state and sets how long it lasts
+ *
+ * @param state New state, see EState
+ */
 void RPTnsCtrlCpu::SetState(int state) {
     switch (state) {
     case EState_Rally:
@@ -163,12 +195,15 @@ void RPTnsCtrlCpu::SetState(int state) {
         break;
 
     case EState_Toss:
+        // The number is not used
         RPUtlRand::Rand();
         mTimer = 120;
         break;
 
     case EState_Serve: {
-        // Chance of an early swing, which makes a fast serve
+        // Chance of an early swing, which reaches the ball near the top of the
+        // toss. That can make a fast serve (see RPTnsCtrl::OnServe). The chance
+        // is 0 up to level 0.2, 10% at level 1 and 50% at level 2
         f32 level = mpPlayer->mAbility.level;
         f32 chance;
         if (level > 1.0f) {
@@ -193,9 +228,18 @@ void RPTnsCtrlCpu::SetState(int state) {
     mState = state;
 }
 
+/**
+ * @brief Picks the swing for this frame
+ *
+ * @details A swing at the right time sends the ball to the target. The function
+ * simulates a swing in each frame, compares its shot with that of the frame
+ * before and swings when the shot starts to get worse.
+ *
+ * @return RPTnsSwing::EState, or -1 to wait
+ */
 int RPTnsCtrlCpu::SelectSwing() {
     if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState !=
-        2) {
+        RPTnsRuleBase::EState_Play) {
         return -1;
     }
     if (!mpPlayer->IsTurn()) {
@@ -206,6 +250,7 @@ int RPTnsCtrlCpu::SelectSwing() {
     if (pBall == NULL) {
         return -1;
     }
+    // The player at the net does not return a serve
     if (mpPlayer->GetFormation() != 0 &&
         pBall->mState == RPTnsBall::EState_Serve) {
         return -1;
@@ -219,14 +264,17 @@ int RPTnsCtrlCpu::SelectSwing() {
     SelectTarget();
     SimulateShot();
 
+    // Cosine of the angle between the shot and the target
     f32 lastDot = mTargetDir.x * mLastDir.x + mTargetDir.y * mLastDir.y +
                   mTargetDir.z * mLastDir.z;
     f32 dot = mTargetDir.x * mDir.x + mTargetDir.y * mDir.y +
               mTargetDir.z * mDir.z;
 
     if (0.0f != lastDot) {
-        // Swing as soon as the shot starts to get worse
+        // The shot starts to get worse: swing now
         if (0.0f == dot || lastDot > dot) {
+            // A shot that is close enough goes exactly to the target. The
+            // player at the net does not take any other
             if (lastDot > 0.99f) {
                 mShotDir = mTargetDir;
             } else {
@@ -242,7 +290,9 @@ int RPTnsCtrlCpu::SelectSwing() {
 
     mShotDir = RPUtlDirMath::VEC3_ZERO;
 
-    // Swing at a ball that is about to pass the player
+    // No shot to compare with: there is no hit, or this is the first one of
+    // this side. Swing at a ball that passes the player in the next 5 ball
+    // steps
     nw4r::math::VEC3 pos;
     mpPlayer->Mirror(&pos, &pBall->mPos);
     if (pos.z - mpPlayer->GetPos()->z >= 0.0f) {
@@ -255,9 +305,14 @@ int RPTnsCtrlCpu::SelectSwing() {
     if (next.z - mpPlayer->GetPos()->z < 0.0f) {
         return -1;
     }
+    // Forehand or backhand. MATCH: The enum names change the code here
     return next.x - mpPlayer->GetPos()->x >= 0.0f ? 0 : 1;
 }
 
+/**
+ * @brief Picks whether the player at the net goes for the ball or leaves it to
+ * the partner
+ */
 void RPTnsCtrlCpu::SelectChase() {
     RPTnsBall* pBall = mpPlayer->GetBall();
     if (pBall == NULL) {
@@ -269,6 +324,8 @@ void RPTnsCtrlCpu::SelectChase() {
     f32 step;
     pBall->mpPredict->GetPoint(1.0f, &hitPos, &step);
 
+    // The chance grows with the way of the partner to the last point where the
+    // ball can be hit
     nw4r::math::VEC3 diff;
     RPTnsPlayer* pPartner = mpPlayer->GetPlayerXor2();
     diff.x = hitPos.x - pPartner->mPos.x;
@@ -283,6 +340,8 @@ void RPTnsCtrlCpu::SelectChase() {
 
     f32 chance = 0.425f * partnerRate + 0.075f;
     chance *= mpPlayer->mAbility.reach;
+
+    // It also grows with the distance of the ball, from 40 to 120 units
     diff.z = pBall->mPos.z - mpPlayer->mPos.z;
     f32 ballRate = (nw4r::math::FAbs(diff.z) - 40.0f) / 80.0f;
     if (ballRate > 1.0f) {
@@ -299,9 +358,18 @@ void RPTnsCtrlCpu::SelectChase() {
     }
 }
 
+/**
+ * @brief Picks a random point a little behind the baseline of the other team
+ *
+ * @details Half of the time it can be anywhere. Otherwise it is on the side
+ * that is far from the opponent at the baseline, or on a random side when that
+ * one stands in the middle.
+ */
 void RPTnsCtrlCpu::SelectTarget() {
     nw4r::math::VEC3 target(0.0f, 0.0f, -125.0f);
 
+    // The opponent at the baseline. Its position is in its own half, so its X
+    // has the other sign there
     RPTnsPlayer* pEnemy = mpPlayer->GetPlayerXor1();
     if (pEnemy->GetFormation() != 0) {
         pEnemy = mpPlayer->GetPlayerXor3();
@@ -330,6 +398,13 @@ void RPTnsCtrlCpu::SelectTarget() {
     }
 }
 
+/**
+ * @brief Finds where the ball would go with a swing that starts 4 ball steps
+ * from now
+ *
+ * @details The forehand is tried first, then the backhand. When the side
+ * changes, the shot of the last frame is forgotten.
+ */
 void RPTnsCtrlCpu::SimulateShot() {
     int side;
     f32 angle;

@@ -18,48 +18,25 @@ class RPGrpModel;
 // NOTE: All names are guesses, modeled on RPSportsMenuBgModel.
 
 /**
- * @brief Wii Sports logo model
- * @details Draws "logo_model" through its own view, camera and screen.
+ * @brief Logo model of the menus (logo_model.brres)
+ * @details The main menu, the training menu and the Wii Sports player select
+ * scene own one. It has its own 3D view, camera and screen. Each frame the
+ * scene puts it at the logo pane of RPSportsLytMenuFrame with setScreenPos, and
+ * then calls calcView.
  */
 class RPSportsLogoModel : public RP_DEBUG_STUB_1 {
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param viewNo Renderer view to create
-     * @param drawScene Model scene to draw into
-     */
     RPSportsLogoModel(u8 viewNo, u8 drawScene);
     virtual ~RPSportsLogoModel(); // at 0x8
 
-    /**
-     * @brief Loads the model and its animation
-     *
-     * @param pArchive Archive to load from (defaults to the game's common
-     * archive)
-     */
     void createData(EGG::Archive* pArchive);
-
-    /**
-     * @brief Resets the camera, the transform and the animation
-     */
     void initCamera();
-
-    /**
-     * @brief Updates the camera and the model
-     */
     void calcView();
-
-    /**
-     * @brief Moves the model to the world position under a screen position
-     *
-     * @param rScreenPos Screen position
-     */
     void setScreenPos(const nw4r::math::VEC2& rScreenPos);
 
 private:
-    u8 mViewNo;              // at 0x4
-    u8 mDrawScene;           // at 0x5
+    u8 mViewNo;              // at 0x4, renderer view
+    u8 mDrawScene;           // at 0x5, model scene
     RPGrpModel* mpModel;     // at 0x8
     RPGrpCamera* mpCamera;   // at 0xC
     nw4r::math::VEC3 mPos;   // at 0x10
