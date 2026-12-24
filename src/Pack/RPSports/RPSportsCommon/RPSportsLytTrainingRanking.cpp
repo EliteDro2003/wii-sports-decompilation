@@ -436,7 +436,7 @@ void RPSportsLytTrainingRanking::UpdateScores() {
     int i = mPlayerNum - 1;
     do {
         scores[i] = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetBestScore(i);
-        scores[i].mUnk20 = i; // Survives the sort
+        scores[i].mPlayerNo = i; // Survives the sort
     } while (--i >= 0);
 
     RPSportsScore::Sort(scores, scores, mPlayerNum);
@@ -454,7 +454,7 @@ void RPSportsLytTrainingRanking::UpdateScores() {
  */
 void RPSportsLytTrainingRanking::Item::Update() {
     RPSportsPlayer* pPlayer =
-        RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(mScore.mUnk20);
+        RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(mScore.mPlayerNo);
     RPSysMessage* pMessage = mpOwner->mpMessage;
 
     mpTexts[Text_Rank]->setMessage(pMessage, 0x7469 + mScore.mRank, 0);
@@ -475,8 +475,8 @@ void RPSportsLytTrainingRanking::Item::Update() {
     mpTexts[Text_Name]->setMessage(pMessage, 0x746D, 0, 2, pPlayer->GetName(),
                                    pPlayer->GetProString());
 
-    mpWindows[Window_Face]->applyPlayerColor(mScore.mUnk20, true);
-    mpPictures[Picture_Bg]->applyPlayerColor(mScore.mUnk20);
+    mpWindows[Window_Face]->applyPlayerColor(mScore.mPlayerNo, true);
+    mpPictures[Picture_Bg]->applyPlayerColor(mScore.mPlayerNo);
 
     // Message for the score of the game
     enum {
@@ -590,7 +590,7 @@ inline void RPSportsLytTrainingRanking::Item::Draw(u8 alpha) {
     mpLayout->draw();
 
     RPSportsPlayer* pPlayer =
-        RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(mScore.mUnk20);
+        RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(mScore.mPlayerNo);
     GXColor color = {255, 255, 255, alpha};
     RPSysLayout::drawKokeshiIcon(RPGrpRenderer::GetCurrentScreen(),
                                  mpPanes[Pane_Icon], pPlayer->GetIcon(),
