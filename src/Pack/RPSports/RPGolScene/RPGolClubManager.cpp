@@ -130,8 +130,8 @@ void RPGolClubManager::LoadResource() {
         sResource, RPGolResourceManager::EArchive_GameCommon);
 
     for (int i = 0; i < EClub_Max; i++) {
-        RPGolModel* pModel1 = mpClubs[i]->GetModel1();
-        RPGolModel* pModel2 = mpClubs[i]->GetModel2();
+        RPGolModel* pModel1 = mpClubs[i]->GetLeftModel();
+        RPGolModel* pModel2 = mpClubs[i]->GetRightModel();
         pModel1->Construct(large, sLargeModels[i], 1, 0, 1, 0, 0, 1);
         pModel2->Construct(normal, sModels[i], 1, 0, 1, 0, 0, 1);
         pModel1->GetModel()->CreateBoundingInfo(1);
@@ -282,7 +282,7 @@ void RPGolClubManager::SetSoundPosition(const RPGolVec3& rPos) {
 }
 
 void RPGolClubManager::StartPracticeSound(f32 power, u16 attr) {
-    f32 volume = GetClub()->VF_0x20(power, attr);
+    f32 volume = GetClub()->GetSwingVolume(power, attr);
     mpSound->setRemoteFlag(
         1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel);
 
@@ -309,7 +309,7 @@ void RPGolClubManager::StartPracticeSound(f32 power, u16 attr) {
 void RPGolClubManager::StartShotEffect(f32 power, u16 attr, BOOL noSwing,
                                        BOOL noEffect) {
     int type = GetClub()->GetType();
-    power = GetClub()->VF_0x24(power, attr);
+    power = GetClub()->GetImpactPower(power, attr);
     mpSound->setRemoteFlag(
         1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel);
 

@@ -11,7 +11,9 @@
 // guesses.
 
 /**
- * @brief Camera of the result screen
+ * @brief Fixed camera behind the scorecard at the end of a normal game
+ * @details RPGolCameraManager owns it, and RPGolSequenceStroke starts it. Each
+ * course where a game can end has its own place.
  */
 class RPGolCameraResult : public RPGolCameraBase {
 public:

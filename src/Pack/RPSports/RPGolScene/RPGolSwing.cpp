@@ -225,10 +225,12 @@ BOOL RPGolSwing::Calc(RPSysCoreController* pController, f32* pRate) {
 
         f32 speed =
             mMaxAccelSum *
-            (mMaxAccel * RPGolClubManager::GetInstance()->GetClub()->VF_0x38());
+            (mMaxAccel *
+             RPGolClubManager::GetInstance()->GetClub()->GetSpeedScale());
         f32 power =
             mMaxAccelSum2 *
-            (mMaxAccel2 * RPGolClubManager::GetInstance()->GetClub()->VF_0x38());
+            (mMaxAccel2 *
+             RPGolClubManager::GetInstance()->GetClub()->GetSpeedScale());
         mSpeedDiff = speed - mSpeed;
         if (speed > mSpeed) {
             mSpeed = speed;
@@ -659,8 +661,8 @@ BOOL RPGolSwing::CalcShot(f32* pRate) {
     f32 limit = RPGolClubManager::GetPowerLimit();
     f32 power = GetShotPower(FALSE);
     if (power > limit) {
-        unk1A8 = RPGolClubManager::GetInstance()->GetClub()->VF_0x14(limit, power,
-                                                                     attr);
+        unk1A8 = RPGolClubManager::GetInstance()->GetClub()->CalcOverPower(
+            limit, power, attr);
         unk1A8 = unk1A8 > sOverMax ? sOverMax : unk1A8;
         if (unk1BC == 0) {
             int side = 2;
