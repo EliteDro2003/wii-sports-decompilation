@@ -375,6 +375,7 @@ Newest first. One entry per working session: what changed, what's next.
   - The owner asked for AI attribution on every commit by EliteDro2003. All 3,104 now have a `Co-Authored-By: Claude` line: 3,098 got one, six already had one. Only messages changed; files, authors and dates are the same.
   - The ids of those 3,098 commits changed. The ids in this file, docs/port_upstream_split.md and progress/latest.md are updated. The other authors' commits kept their ids.
   - The rules against attribution lines are removed from the docs and from `tools/workflow/`.
+  - The README credits list EliteDro2003 and Claude as the contributors to this fork.
   - Clones and worktrees made before this have the old history. Do not merge or push from them: clone again, or move their unpushed work over first.
 - **2026-12-23 (after the push: the last functions)**
   - Matched code went from 95.70% to 98.34%, linked code from 82.99% to 93.16%, functions from 14,030 to 14,093 of 14,120. Every merge passed the hash check and no function was lost.

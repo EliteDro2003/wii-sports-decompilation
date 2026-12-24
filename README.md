@@ -47,6 +47,11 @@ Almost everything here is the work of the [doldecomp/ogws](https://github.com/do
 This fork started from their repository on 14 December 2026 and keeps its full history.
 It regularly merges their new work.
 
+Contributors to this fork:
+
+- [EliteDro2003](https://github.com/EliteDro2003), who directs the work and reviews the results
+- [Claude](https://github.com/claude), Anthropic's AI model, which wrote most of this fork's own changes as a coding agent
+
 Thank you to everyone who has contributed to ogws:
 
 - [kiwi515](https://github.com/kiwi515), the project lead and by far its largest contributor
