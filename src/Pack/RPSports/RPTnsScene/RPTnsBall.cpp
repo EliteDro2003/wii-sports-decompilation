@@ -165,7 +165,7 @@ void RPTnsBall::SubCalc() {
         RPTnsMain::GetInstance()
             ->GetSequenceManager()
             ->GetRule()
-            ->NotifyBallEvent(this, RPTnsRuleBase::EEvent_10);
+            ->NotifyBallEvent(this, RPTnsRuleBase::EEvent_TossFall);
         RPTnsMain::GetInstance()->GetBallManager()->ReleaseBall(this);
         return;
     }
@@ -189,8 +189,8 @@ void RPTnsBall::SubCalc() {
             }
         } else if (mState == EState_Serve) {
             // The server stands on the right for 0, and on the left for 1
-            if ((pRule->unkC == 0 && !(area & EArea_ServiceRight)) ||
-                (pRule->unkC == 1 && !(area & EArea_ServiceLeft))) {
+            if ((pRule->mServeSide == 0 && !(area & EArea_ServiceRight)) ||
+                (pRule->mServeSide == 1 && !(area & EArea_ServiceLeft))) {
                 pRule->NotifyBallEvent(this, RPTnsRuleBase::EEvent_Fault);
             } else if (mHitFlags & EHit_Net) {
                 // This never happens: a served ball flies through RPTnsNet

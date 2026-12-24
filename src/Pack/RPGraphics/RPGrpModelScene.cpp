@@ -280,7 +280,7 @@ void RPGrpModelScene::DrawFinish() {
  * @param pObject Projection object
  */
 void RPGrpModelScene::AttachProjectionObject(RPGrpProjectionObject* pObject) {
-    mpProjectionObjects[pObject->GetViewNo()] = pObject;
+    mpProjectionObjects[pObject->GetCameraNo()] = pObject;
 }
 
 /**
@@ -289,7 +289,7 @@ void RPGrpModelScene::AttachProjectionObject(RPGrpProjectionObject* pObject) {
  * @param pObject Projection object
  */
 void RPGrpModelScene::DetachProjectionObject(RPGrpProjectionObject* pObject) {
-    mpProjectionObjects[pObject->GetViewNo()] = NULL;
+    mpProjectionObjects[pObject->GetCameraNo()] = NULL;
 }
 
 /**

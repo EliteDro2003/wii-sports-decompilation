@@ -14,6 +14,11 @@
 
 #include <revolution/MTX.h>
 
+//! Radius of the sphere around the head, for the collision
+static const f32 HEAD_RADIUS = 2.7f;
+//! Distance between two tests on the way to the head
+static const f32 STEP_LENGTH = 2.0f;
+
 const nw4r::math::VEC3 RPTnsRacket::sHeadOffset(0.0f, 9.0f, 0.0f);
 
 RPTnsRacket::~RPTnsRacket() {}
@@ -24,6 +29,9 @@ RPTnsRacket::RPTnsRacket() {
     mIsColor = FALSE;
 }
 
+/**
+ * @brief Loads the three models
+ */
 void RPTnsRacket::LoadResource() {
     RPUtlGameResourceMgr* pGameResMgr = RPUtlGameResourceMgr::instance();
     RPGrpModelResManager* pModelResMgr = RPGrpModelResManager::GetCurrent();
@@ -34,6 +42,7 @@ void RPTnsRacket::LoadResource() {
                              RPUtlGameResourceMgr::EArchive_GameCommon));
     Construct(handle, "tns_racket", 2, -1, 0, 3);
 
+    // The frame of the animation is the racket's color. RPTnsAvatar sets it
     RPGrpModelAnm* pAnm = GetModel()->GetModelAnm();
     pAnm->CreateBuffer(RPGrpModelAnm::Anm_TexPat, 1);
     pAnm->RegistFromResFile(RPGrpModelAnm::Anm_TexPat, 0, handle,
@@ -59,6 +68,14 @@ void RPTnsRacket::LoadResource() {
         "tns_r_color", 2, -1, 0, 0x100);
 }
 
+/**
+ * @brief Updates the models, and keeps the head out of the ground and the net
+ *
+ * @details A replay skips the collision, because its poses are recorded after
+ * it.
+ *
+ * @param pBasePos Point in the player's body, where the test starts
+ */
 void RPTnsRacket::Calc(const nw4r::math::VEC3* pBasePos) {
     if (RPTnsMain::GetInstance()->GetReplay()->GetState() !=
         RPUtlMotionRecorder::STATE_PLAY) {
@@ -81,7 +98,7 @@ void RPTnsRacket::Calc(const nw4r::math::VEC3* pBasePos) {
             step.y = RPUtlDirMath::VEC3_ZERO.y;
             step.z = RPUtlDirMath::VEC3_ZERO.z;
         } else {
-            f32 scale = 2.0f / length;
+            f32 scale = STEP_LENGTH / length;
             step.x *= scale;
             step.y *= scale;
             step.z *= scale;
@@ -96,7 +113,7 @@ void RPTnsRacket::Calc(const nw4r::math::VEC3* pBasePos) {
         nw4r::math::VEC3 pos = *pBasePos;
 
         do {
-            if (dist + 2.0f >= length) {
+            if (dist + STEP_LENGTH >= length) {
                 pos.x = mHeadPos.x;
                 pos.y = mHeadPos.y;
                 pos.z = mHeadPos.z;
@@ -105,13 +122,14 @@ void RPTnsRacket::Calc(const nw4r::math::VEC3* pBasePos) {
                 pos.x += step.x;
                 pos.y += step.y;
                 pos.z += step.z;
-                dist += 2.0f;
+                dist += STEP_LENGTH;
             }
 
             RPTnsVecRange range;
             BOOL isHit = FALSE;
 
-            if (pCollision->SetSphere(&pos, 2.7f)) {
+            // Ground and walls of the field
+            if (pCollision->SetSphere(&pos, HEAD_RADIUS)) {
                 RPUtlCollisionChecker::Hit hit;
                 while (pCollision->Next(&hit)) {
                     nw4r::math::VEC3 push;
@@ -123,10 +141,11 @@ void RPTnsRacket::Calc(const nw4r::math::VEC3* pBasePos) {
                 }
             }
 
+            // Net in the middle of the court
             if (pNet != NULL) {
                 nw4r::math::VEC3 normal;
                 f32 depth;
-                if (pNet->CollideNet(&pos, 2.7f, &normal, &depth)) {
+                if (pNet->CollideNet(&pos, HEAD_RADIUS, &normal, &depth)) {
                     nw4r::math::VEC3 push;
                     push.x = normal.x * depth;
                     push.y = normal.y * depth;
@@ -136,6 +155,7 @@ void RPTnsRacket::Calc(const nw4r::math::VEC3* pBasePos) {
                 }
             }
 
+            // Push the head out, and move the racket with it
             if (isHit) {
                 pos.x += range.min.x + range.max.x;
                 pos.y += range.min.y + range.max.y;
@@ -150,6 +170,7 @@ void RPTnsRacket::Calc(const nw4r::math::VEC3* pBasePos) {
 
     RPUtlModel::Calc();
 
+    // The other models follow the first one
     const nw4r::math::MTX34* pMtx = GetModel()->GetWorldMtxPtr(0);
     RPUtlDirMath::FromMtx(&mpShadowModel->mPos, &mpShadowModel->mDir, *pMtx);
     mpShadowModel->Calc();

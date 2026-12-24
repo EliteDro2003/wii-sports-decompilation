@@ -24,7 +24,15 @@ class RPGrpCaptureTexture;
 // rest are guesses.
 
 /**
- * @brief Boxing ring and its surroundings
+ * @brief Boxing ring in its hall, or the gym of the training modes
+ * @details RPBoxObjManager owns it and calls the virtual functions (see
+ * RP_DEBUG_STUB_6). The field loads both places, and the mode decides which one
+ * is used.
+ *
+ * It owns the colliders of the floor and of the walls of the gym. The ropes of
+ * the ring are chains of nodes: boxers push them, and they swing back. In the
+ * ring the field also runs the big screen of the hall, which shows movies and a
+ * live picture of the ring in turns.
  */
 class RPBoxField : public RP_DEBUG_STUB_6 {
 public:
@@ -56,24 +64,24 @@ public:
      * @brief What the big screen of the hall shows
      */
     enum EScreen {
-        EScreen_Capture, //!< View of the ring
-        EScreen_Movie,   //!< Animation
+        EScreen_Capture, //!< Live picture of the ring
+        EScreen_Movie,   //!< Texture animation
     };
 
     /**
      * @brief Bits of mFlags
      */
     enum {
-        EFlag_Capture = 1 << 2, //!< The big screen needs a view of the ring
+        EFlag_Capture = 1 << 2, //!< The big screen needs the live picture
     };
 
     //! Sides of the ring
     static const int ROPE_MAX = 4;
-    //! Walls of the gym, with the ceiling
+    //! Four walls of the gym and its ceiling
     static const int WALL_MAX = 5;
     //! Corners of the ring
     static const int CORNER_MAX = 4;
-    //! Animations of the big screen
+    //! Movies of the big screen
     static const int MOVIE_MAX = 5;
 
 public:
@@ -92,51 +100,21 @@ public:
     virtual void VF_0x20(); // at 0x20
     virtual void VF_0x24(); // at 0x24
 
-    /**
-     * @brief Stores the ropes in the replay buffers
-     */
     void StoreReplay(u16 index);
-    /**
-     * @brief Takes the ropes from the replay buffers
-     */
     void ApplyReplay(f32 index);
 
-    /**
-     * @brief Draws the field in the user draw pass
-     */
     void UserDraw();
 
-    /**
-     * @brief Tests whether the view that shows every second frame is needed
-     */
     BOOL IsDrawCapture() const;
 
-    /**
-     * @brief Checks the ropes against the boxers
-     */
     void CalcCollision();
     void ApplyCollision();
-    /**
-     * @brief Checks a rigid body against the floor and the ropes
-     */
     void CollideRigid(RPUtlRigidCollider* pRigid);
-    /**
-     * @brief Checks a sphere against the floor and the walls
-     */
     void CollideSphere(RPUtlCollider* pCollider);
-    /**
-     * @brief Checks a boxer against the floor and the ropes
-     */
     void CollideBoxer(RPBoxBoxer* pBoxer);
 
 private:
-    /**
-     * @brief Updates the big screen of the hall
-     */
     void CalcScreen();
-    /**
-     * @brief Hides what is between the camera and the ring
-     */
     void HideNear();
 
     inline void SetRopeVisible(bool visible);
@@ -144,21 +122,22 @@ private:
     inline void CollideRope(RPUtlCollider* pCollider);
 
 public:
-    f32 unk10;                         // at 0x10
-    f32 unk14;                         // at 0x14
+    f32 unk10;                         // at 0x10, 0.01, not read
+    f32 unk14;                         // at 0x14, 0.001, not read
     RPGrpModel* mpModels[EModel_Max];  // at 0x18
     Rope* mpRopes[ROPE_MAX];           // at 0x38
     RPGrpHandle mHandles[2];           // at 0x48, by EType
+    //! Places of the corner models, from EModel_CornerB on
     nw4r::math::VEC3 mCornerPos[CORNER_MAX]; // at 0x4C
     char unk7C[0x88 - 0x7C];
     EType mType;                       // at 0x88
     RPUtlCollider* mpFloor;            // at 0x8C
-    RPUtlCollider* mpWalls[WALL_MAX];  // at 0x90
-    RPGrpCaptureTexture* mpCapture;    // at 0xA4
+    RPUtlCollider* mpWalls[WALL_MAX];  // at 0x90, used in the gym
+    RPGrpCaptureTexture* mpCapture;    // at 0xA4, of the big screen
     u8 mFlags;                         // at 0xA8
     RPBoxStateMgr<EScreen> mScreenMgr; // at 0xAC
-    u8 mMovie;                         // at 0xCC
-    f32 mMovieFrame;                   // at 0xD0
+    u8 mMovie;                         // at 0xCC, number of the movie
+    f32 mMovieFrame;                   // at 0xD0, frame in it
     char unkD4[0xD8 - 0xD4];
 
 public:
@@ -196,22 +175,27 @@ public:
 
     /**
      * @brief Ropes on one side of the ring
+     * @details A chain of nodes at the joints of the model. The two end nodes
+     * stay fixed. Springs between neighbors pull the other ones back. The rope
+     * writes the nodes into the joints of its two models (EditWorldMtx).
      */
     class Rope : public IRPGrpModelCallback {
     public:
-        //! Joints of the model
+        //! Joints of the model, one node each
         static const int NODE_MAX = 9;
-        //! Rope and shadow
+        //! Rope and its shadow
         static const int MODEL_MAX = 2;
 
         /**
          * @brief Point of the rope
+         * @details The pushes of one step do not add up: for each axis only the
+         * largest one in each direction counts.
          */
         struct Node {
             nw4r::math::VEC3 pos;     // at 0x0
             nw4r::math::VEC3 vel;     // at 0xC
-            nw4r::math::VEC3 pushMin; // at 0x18
-            nw4r::math::VEC3 pushMax; // at 0x24
+            nw4r::math::VEC3 pushMin; // at 0x18, largest negative
+            nw4r::math::VEC3 pushMax; // at 0x24, largest positive
 
             Node() {
                 ClearPush();
@@ -271,6 +255,10 @@ public:
         void Reset();
         void Update();
 
+        /**
+         * @brief Moves the pushed nodes and makes them faster
+         * @details The push on the speed goes a little downwards.
+         */
         void ApplyCollision() {
             nw4r::math::VEC3 up;
             nw4r::math::VEC3Cross(&up, &mAxis, &mNormal);
@@ -318,7 +306,7 @@ public:
         u8 mNo;                          // at 0x4
         RPGrpModel* mpModels[MODEL_MAX]; // at 0x8
         Node mNodes[NODE_MAX];           // at 0x10
-        nw4r::math::VEC3 mAxis;          // at 0x1C0
+        nw4r::math::VEC3 mAxis;          // at 0x1C0, along the rope
         nw4r::math::VEC3 mNormal;        // at 0x1CC, away from the ring
     };
 };

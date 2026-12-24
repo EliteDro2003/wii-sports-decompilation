@@ -192,7 +192,7 @@ inline void RPGolPlayer::AimAtPin(BOOL noError) {
 
     if (!noError && !IsPutt()) {
         f32 error =
-            1.0f - 2.0f * RPGolMathTrig::fn_802A3CF4(0.95f, RandF(1.0f));
+            1.0f - 2.0f * RPGolMathTrig::Bias(0.95f, RandF(1.0f));
         // A positive angle is to the left
         mShotAngle += DegToRad(0.2f * error);
         RPGolMath::FromAngle(&mShotDir, mShotAngle);

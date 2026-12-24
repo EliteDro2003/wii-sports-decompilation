@@ -16,12 +16,16 @@ static inline int GetBallNum(const RPGolLayoutArg* pArg) {
     return num;
 }
 
+/**
+ * @brief Creates the layout and its animations, and finds its panes
+ */
 void RPGolLytShotInfo::Init(RPSysLytResAccessor* pAccessor,
                             RPSysMessage* pMessage) {
     mpMessage = pMessage;
 
     mpLayout = RPSysLayout::create(NULL, pAccessor, "golf_00.brlyt");
 
+    // Animations of the whole layout
     mpAnms[EAnm_In] =
         mpLayout->createAnmObj(NULL, pAccessor, "golf_00_in_00.brlan");
     mpAnms[EAnm_Out] =
@@ -45,6 +49,7 @@ void RPGolLytShotInfo::Init(RPSysLytResAccessor* pAccessor,
     mpAnms[EAnm_OutContour] =
         mpLayout->createAnmObj(NULL, pAccessor, "golf_00_outContour_00.brlan");
 
+    // Left-handed: the club is on the right and the map on the left
     mSides[0].pClub = mpLayout->findPane("N_club_01");
     mSides[0].pClubIcon = mpLayout->findPane("P_clubIcon_01");
     mSides[0].pClubAnm =
@@ -57,6 +62,7 @@ void RPGolLytShotInfo::Init(RPSysLytResAccessor* pAccessor,
     mSides[0].pPadAnm =
         mpLayout->createAnmObj(NULL, pAccessor, "golf_00_cPadClub_00.brlan");
 
+    // Right-handed: the club is on the left and the map on the right
     mSides[1].pClub = mpLayout->findPane("N_club_00");
     mSides[1].pClubIcon = mpLayout->findPane("P_clubIcon_00");
     mSides[1].pClubAnm =
@@ -69,6 +75,7 @@ void RPGolLytShotInfo::Init(RPSysLytResAccessor* pAccessor,
     mSides[1].pPadAnm =
         mpLayout->createAnmObj(NULL, pAccessor, "golf_00_cPadClub_00.brlan");
 
+    // Shot counter
     mpBallsShortPane = mpLayout->findPane("N_ballsTBase_00");
     mpBallsPane = mpLayout->findPane("N_ballsBase_00");
     mpBallsTotalPane = mpLayout->findPane("N_ballsTotal_00");
@@ -92,20 +99,25 @@ void RPGolLytShotInfo::Init(RPSysLytResAccessor* pAccessor,
         mBalls[i].pAnms[EBall_Normal] =
             mpLayout->createAnmObj(NULL, pAccessor, "golf_00_ball_00.brlan");
         mBalls[i].pAnms[EBall_Miss] =
-            mpLayout->createAnmObj(NULL, pAccessor, "golf_00_ballMiss_00.brlan");
+            mpLayout->createAnmObj(NULL, pAccessor,
+                                   "golf_00_ballMiss_00.brlan");
         mBalls[i].pAnms[EBall_Off] =
             mpLayout->createAnmObj(NULL, pAccessor, "golf_00_ballOff_00.brlan");
         mBalls[i].pAnms[EBall_Grade] =
-            mpLayout->createAnmObj(NULL, pAccessor, "golf_00_ballGread_00.brlan");
+            mpLayout->createAnmObj(NULL, pAccessor,
+                                   "golf_00_ballGread_00.brlan");
         mBalls[i].pAnms[EBall_GradeH] =
-            mpLayout->createAnmObj(NULL, pAccessor, "golf_00_ballGradeH_00.brlan");
+            mpLayout->createAnmObj(NULL, pAccessor,
+                                   "golf_00_ballGradeH_00.brlan");
         mBalls[i].pAnms[EBall_Shot] =
-            mpLayout->createAnmObj(NULL, pAccessor, "golf_00_ballShot_00.brlan");
+            mpLayout->createAnmObj(NULL, pAccessor,
+                                   "golf_00_ballShot_00.brlan");
     }
 
+    // Wind, distance, hole and icons
     mpWindArrowPane = mpLayout->findPane("N_3dWindPo_00");
     mpWindTextPane = mpLayout->findPane("N_tWind_00");
-    mpWindUnitPane = mpLayout->findPane("N_windW3d_00");
+    mpWindLabelPane = mpLayout->findPane("N_windW3d_00");
     mpWindPane = mpLayout->findPane("N_wind_00");
     mpWindTexts[0] = mpLayout->findTextBox("T_nWind_00");
     mpWindTexts[1] = mpLayout->findTextBox("T_nWind_01");
@@ -121,6 +133,7 @@ void RPGolLytShotInfo::Init(RPSysLytResAccessor* pAccessor,
     mpTextPanes[1] = mpLayout->findPane("N_tPin_00");
     mpContourPane = mpLayout->findPane("N_contour_00");
 
+    // Texts that do not change: "Wind", "High" and "Low"
     mpLayout->findTextBox("T_windW3d_00")->setMessage(pMessage, 0x5A5C, 1);
     mpLayout->findTextBox("T_windW3d_01")->setMessage(pMessage, 0x5A5C, 1);
     mpLayout->findTextBox("T_high_00")->setMessage(pMessage, 0x5BCC, 0);
@@ -129,6 +142,9 @@ void RPGolLytShotInfo::Init(RPSysLytResAccessor* pAccessor,
     mpLayout->findTextBox("T_low_01")->setMessage(pMessage, 0x5BCD, 0);
 }
 
+/**
+ * @brief Closes the layout at once
+ */
 void RPGolLytShotInfo::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
@@ -154,9 +170,14 @@ static inline bool IsShowSide(const RPGolLayoutArg* pArg, int i) {
     return false;
 }
 
+/**
+ * @brief Opens and closes the layout, and updates each part of it from the
+ * argument
+ */
 void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
     const RPGolLayoutArg* pArg = static_cast<const RPGolLayoutArg*>(pBaseArg);
 
+    // Open the layout
     if (mState == EState_Closed || mState == EState_Out) {
         if (mIsOpen) {
             mpLayout->unbindAllAnmObj();
@@ -180,6 +201,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
                 mpHoleTexts[1]->SetVisible(false);
             }
 
+            // The frames of these select the pictures, see below
             for (int i = 0; i < SIDE_MAX; i++) {
                 RPSysLayout::forceBindAnmObjToPane(mSides[i].pClubAnm,
                                                    mSides[i].pClubIcon);
@@ -208,6 +230,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
         }
     }
 
+    // Close the layout
     if (mState == EState_In || mState == EState_Wait) {
         if (!mIsOpen) {
             mpLayout->unbindAllAnmObj();
@@ -229,6 +252,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
         }
     }
 
+    // Not in use, see EState
     if (mState == EState_OutShot) {
         if (mpAnms[EAnm_OutShot]->isFinished()) {
             mState = EState_WaitShot;
@@ -262,6 +286,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
         }
     }
 
+    // Club and map
     for (int i = 0; i < SIDE_MAX; i++) {
         mSides[i].pClubAnm->setFrame(pArg->mClub);
         mSides[i].pPadAnm->setFrame(pArg->mPadFrame);
@@ -286,18 +311,21 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
 
     if (pArg->GetMode() == RPGolLayoutArg::EMode_Target ||
         pArg->GetMode() == RPGolLayoutArg::EMode_Nearpin) {
+        // Target practice and nearest to the pin: ten balls
         mpBallsPane->SetVisible(true);
         mpBallsShortPane->SetVisible(false);
         mpBallsTotalPane->SetVisible(true);
     }
 
     if (pArg->mMode == RPGolLayoutArg::EMode_Onepat) {
+        // Putting: five balls
         mpBallsPane->SetVisible(false);
         mpBallsShortPane->SetVisible(true);
         mpBallsTotalPane->SetVisible(true);
     }
 
     if (pArg->mMode == RPGolLayoutArg::EMode_Stroke) {
+        // Stroke play: no counter
         mpBallsPane->SetVisible(false);
         mpBallsShortPane->SetVisible(false);
         mpBallsTotalPane->SetVisible(false);
@@ -309,7 +337,8 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
         int num = GetBallNum(pArg);
 
         for (int i = 0; i < num; i++) {
-            // The balls are lined up from the right
+            // The balls are lined up from the right. With ten balls, the lower
+            // row comes first
             int idx = 4 - i;
             if (num == BALL_MAX) {
                 idx = 9 - i;
@@ -346,12 +375,15 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
         }
     }
 
+    // The animations of the layout also move the panes of the ball 0. Only its
+    // own animation counts there.
     for (int i = 0; i < EBall_Max; i++) {
         for (int j = 0; j < EAnm_Max; j++) {
             RPSysLayout::unbindAnmObjToPane(mpAnms[j], mBalls[0].pPanes[i]);
         }
     }
 
+    // Wind speed
     wchar_t text[64];
     RPSysStringUtility::GetStringHalfSizeNumber(
         static_cast<s32>(pArg->GetWindSpeed()), text, 64);
@@ -360,6 +392,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
     mpWindUnitTexts[0]->setMessage(mpMessage, 0x5A5C, 2);
     mpWindUnitTexts[1]->setMessage(mpMessage, 0x5A5C, 2);
 
+    // Total points
     if (pArg->mMode == RPGolLayoutArg::EMode_Target) {
         RPSysStringUtility::GetStringHalfSizeNumber(
             static_cast<s32>(pArg->mTrainingTotal), text, 64);
@@ -369,6 +402,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
                                 1, text);
     }
 
+    // Total distance
     if (pArg->mMode == RPGolLayoutArg::EMode_Nearpin) {
         RPSysStringUtility::GetStringHalfSizeNumber(
             pArg->GetTrainingTotal(), 4, 1, text, 64, false,
@@ -379,6 +413,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
     }
 
     if (pArg->mMode == RPGolLayoutArg::EMode_Stroke) {
+        // Number and par of the hole
         wchar_t par[64];
         RPSysStringUtility::GetStringHalfSizeNumber(pArg->mHoleNo, text, 64);
         RPSysStringUtility::GetStringHalfSizeNumber(pArg->mPar, par, 64);
@@ -386,6 +421,8 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
         mpHoleTexts[1]->setMessage(mpMessage, 0x5A5A, 0, 2, text, par);
     }
 
+    // Distance to the pin. mIsFeet selects feet in the US version, and meters
+    // in the others.
     int plural = !RPSysStringUtility::IsSingular(pArg->GetPinDistance());
     int message;
     if (pArg->mIsFeet) {
@@ -402,6 +439,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
     mpPinTexts[0]->setMessage(mpMessage, 0x5A5B, message + plural, 1, text);
     mpPinTexts[1]->setMessage(mpMessage, 0x5A5B, message + plural, 1, text);
 
+    // A Button icon
     if (mButtonState == EButtonState_Closed ||
         mButtonState == EButtonState_Out) {
         if (pArg->mIsAButton) {
@@ -441,6 +479,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
         }
     }
 
+    // Pulse of the wind text
     if (pArg->mIsWindChanged) {
         if (!mIsWindAnm) {
             RPSysLayout::unbindAnmObjToPane(mpAnms[EAnm_Wind], mpWindTextPane);
@@ -453,6 +492,7 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
         mIsWindAnm = false;
     }
 
+    // Legend for the heights of the green
     if (pArg->mIsContour) {
         if (mContourState == EContourState_Out) {
             RPSysLayout::unbindAnmObjToPane(mpAnms[EAnm_OutContour],
@@ -475,31 +515,38 @@ void RPGolLytShotInfo::Calc(const RPSportsLayoutArg* pBaseArg) {
 
     mpLayout->calc();
 
+    // For the draw functions
     mSide = pArg->mSide;
-    mIsShowMap = !pArg->mIsHideInfo;
+    mIsShowInfo = !pArg->mIsHideInfo;
     mIsMapVisible = pArg->mIsMapVisible;
 }
 
+/**
+ * @brief Draws the parts that lie under the map and the wind arrow
+ */
 void RPGolLytShotInfo::Draw() {
-    if (mIsShowMap) {
+    if (mIsShowInfo) {
         // DrawFront draws these later
         mSides[mSide].pMapFrame->SetVisible(false);
-        mpWindUnitPane->SetVisible(false);
+        mpWindLabelPane->SetVisible(false);
         mpWindTextPane->SetVisible(false);
         mpLayout->draw();
     }
 }
 
+/**
+ * @brief Draws the parts that lie over the map and the wind arrow
+ */
 void RPGolLytShotInfo::DrawFront() {
-    if (mIsShowMap) {
+    if (mIsShowInfo) {
         if (mIsMapVisible) {
             mSides[mSide].pMapFrame->SetVisible(true);
             mSides[mSide].pMapFrame->Draw(*mpLayout->getDrawInfo());
         }
 
         if (mIsWindVisible) {
-            mpWindUnitPane->SetVisible(true);
-            mpWindUnitPane->Draw(*mpLayout->getDrawInfo());
+            mpWindLabelPane->SetVisible(true);
+            mpWindLabelPane->Draw(*mpLayout->getDrawInfo());
             mpWindTextPane->SetVisible(true);
             mpWindTextPane->Draw(*mpLayout->getDrawInfo());
         }
@@ -510,11 +557,19 @@ bool RPGolLytShotInfo::IsClosed() {
     return mState == EState_Closed;
 }
 
+/**
+ * @brief Gets the matrix of the map window
+ *
+ * @param side Side of the screen, an index of mSides
+ */
 nw4r::math::MTX34 RPGolLytShotInfo::GetMapMtx(u8 side) {
     mSides[side].pMapWindow->CalculateMtx(*mpLayout->getDrawInfo());
     return mSides[side].pMapWindow->GetGlobalMtx();
 }
 
+/**
+ * @brief Gets the matrix of the pane that holds the wind arrow
+ */
 nw4r::math::MTX34 RPGolLytShotInfo::GetWindMtx() {
     mpWindArrowPane->CalculateMtx(*mpLayout->getDrawInfo());
     return mpWindArrowPane->GetGlobalMtx();
