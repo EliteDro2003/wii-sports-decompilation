@@ -472,14 +472,18 @@ void RPTnsMiiManager::LoadResourceVs() {
 
 // TODO Not matching, 4 lines: the original keeps this + 0xC and loads
 // the icon at offset 0x78, here the pointer is this + 0x84. Without the
-// reference the registers of the loop pointers differ: the original sets up the
-// icons first, then the avatars. Tried without effect: getters, helpers for the
-// avatar and the icon, const pointers, other loops and an inner loop of one step.
-// Without the reference it matches if the loop also mentions an array of icons or
-// data at [i] before the avatar, in a way that the compiler drops late:
-// "mpPlayerIcons[i] ? 1 : 0;" or "mpPlayerIcons[i] = mpPlayerIcons[i];". An unused
-// local, an empty if and other forms of the icon test do not work. The original
-// line is unknown, so it is not used here.
+// reference the offset is right, but the registers of the loop pointers differ.
+// The optimizer makes the pointers in the order in which this[i * 4] and the
+// others first appear in the loop. The original makes the one for the icons
+// first, so the loop named an array of icons or data at [i] before the avatar,
+// in a way that leaves no code. Without the reference it matches with an unused
+// result of an inline getter there, on the icon or on the data:
+//     int player = mpPlayerDatas[i]->GetPlayer();
+// The first removal of dead code takes only the local, and the value that the
+// getter returned stays until after the pointers are made. The original line is
+// unknown and this one does nothing, so it is not used here. Reading the member
+// directly, a second counter, and references or pointers to the icon, avatar and
+// data in every order do not work.
 void RPTnsMiiManager::LoadResourceTraining() {
     int i = cPlayerNum - 1;
     do {

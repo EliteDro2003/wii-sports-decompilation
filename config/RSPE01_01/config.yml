@@ -27,6 +27,13 @@ add_relocations:
   - source: 0x803176A4
     type: l
     target: __vt__24RPSysKokeshiOverloadInfo
+  # The same in RPBoxSound::LoadResource
+  - source: 0x802EDBA4
+    type: ha
+    target: "__vt__22TRPSndAudioHandles<16>"
+  - source: 0x802EDBCC
+    type: l
+    target: "__vt__22TRPSndAudioHandles<16>"
 
 # Nothing refers to these, but they are in the original
 force_active:
