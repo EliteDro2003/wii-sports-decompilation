@@ -42,8 +42,8 @@ through all):
      covers all incoming orders that keep the dependences: "none" is final.
   2. one instruction replaced by one of another class, latency or unit that
      leaves the same kind of result
-  3. one `mr` added: a copy of any value the block has or reads, at every
-     place, dead or read by the next reader or by all later readers. Such a
+  3. one `mr` or `fmr` added: a copy of any value the block has or reads, at
+     every place, dead or read by the next reader or by all later ones. Such a
      copy can vanish before the object. Every place that works is listed.
   4. one instruction of any other kind added, right after its input or right
      before its reader (classes 2 and 4 leave out opcodes that only intrinsics
@@ -61,7 +61,7 @@ How it works: the unit is compiled again under the debugger, as mwcc_trace.py
 does, and stopped at the block. The tool puts the changed block into the
 compiler's memory and lets the compiler's own scheduler run on it, one what-if
 per round. A round takes a few milliseconds, so the search looks for candidates
-with a model of the scheduler (class Model, about ten times faster) and has the
+with a model of the scheduler (class Model, many times faster) and has the
 compiler confirm the ones it prints. --check compiles a whole unit and compares
 both, the compiler's second run and the model, with the traced order of every
 block. The source must not have changed since the dump: the tool compares the
@@ -113,7 +113,7 @@ OP_COUNT = 496
 OPCODEINFO_FLAGS = 0x0A    # u32: the first flags word of a new instruction
 MEMORY = 0x60006           # in it: loads and stores
 OUTSIDE = -1               # register "number" of a value that no instruction of the block touches
-COPIES = "one mr added"
+COPIES = "one copy (mr or fmr) added"
 RECORD = 0x100000          # in the second flags word: the record form, two cycles more
 FLOAT_DIVIDES = (0xA8, 0xA9)   # done after the first float stage
 COUNTED = (0x27, 0x36)     # lmw, stmw: the latency grows with the operands
@@ -1042,8 +1042,10 @@ class Search:
             out.append((i, reg, readers, at, end))
         return out
 
-    def copies(self, op: int) -> Iterator[Tuple[tuple, str, Job]]:
-        """One `mr` of every value at every place, dead or read."""
+    def copies(self) -> Iterator[Tuple[tuple, str, Job]]:
+        """One `mr` or `fmr` of every value at every place, dead or read."""
+        ops = {rclass: next(op for op, info in enumerate(self.ops) if info.name == name)
+               for rclass, name in ((GPR, "mr"), (3, "fmr"))}
         order = self.base.order
         sources = self.sources()
         # A dead copy of a value of another block waits for nothing, whichever it is.
@@ -1054,9 +1056,8 @@ class Search:
         if self.rule and writer is not None:
             far.append((None, (GPR, 3), [], -1, writer - 1))
         for maker, reg, readers, first, last in far + sources:
-            if reg[0] != GPR:
-                continue
-            name = f"r{reg[1]}"
+            op = ops[reg[0]]
+            name = f"{T.CLASS_PREFIX[reg[0]]}{reg[1]}"
             of = f"{name} (#{maker} `{self.texts[maker]}`)" if maker is not None \
                 else f"{name} (from another block)"
             inputs = (maker,) if maker is not None else ()
@@ -1075,12 +1076,12 @@ class Search:
                 for k in range(first, end):
                     after = order[k] if k >= 0 else -1
                     yield (len(used), maker if maker is not None else -1, len(used), k), \
-                        f"mr of {of}, {how}|{after}", \
+                        f"{self.ops[op].name} of {of}, {how}|{after}", \
                         self.base._replace(insert=Insert(after, op, False, inputs, used, value))
 
     def insertions(self) -> Iterator[Tuple[tuple, str, Job]]:
         order = self.base.order
-        kinds = [k for k in self.kinds() if self.ops[k[0]].name != "mr"]
+        kinds = [k for k in self.kinds() if self.ops[k[0]].name not in ("mr", "fmr")]
         for op, record, text in kinds:
             leaves = self.kind(op)
             alone = Insert(-1, op, record, (), ())
@@ -1119,8 +1120,7 @@ class Search:
             return
         if self.base.insert:
             return  # one is there already
-        mr = next(op for op, info in enumerate(self.ops) if info.name == "mr")
-        if self.level(COPIES, self.copies(mr)) and not self.everything:
+        if self.level(COPIES, self.copies()) and not self.everything:
             return
         self.level("one other instruction added", self.insertions())
 
