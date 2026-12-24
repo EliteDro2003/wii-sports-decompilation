@@ -3177,33 +3177,11 @@ inline void ClampUnit(f32* pValue) {
     }
 }
 
-// TODO: 4 lines differ, all registers are right. The original loads the side of the
-// combination after the branch on combo, not before it, and the operands of the subf
-// for the compare with GetMainSide() are swapped.
-// The registers need three things together: isFree from an inline, the side of the
-// combination in a local, and mSide without its getter in the first compare. The
-// load moves behind the branch when the side is read in the condition (assigned
-// there, or in an inline), but then other registers change (32 lines or more).
-// mSide == GetMainSide() has the right operands in the wrong registers (14 lines).
-// A local for the main side, casts, a flag, and inlines of the boxer and of the arm
-// give nothing better. About 440 forms tried, and eight searches with match.py
-// permute, one from here and one from IsSide(mSide) (best 8 lines).
-// Later, about 4600 more forms. The order of all instructions is right (only
-// registers and the operands of that subf differ) with an inline of the arm,
-// `BOOL IsMySide(int side) const { return GetSide() == side; }`, in the condition:
-// combo != 0 && IsMySide(mpBoxer->mpCombination->GetSide()). That gives 30 lines, or
-// 24 with one RPBoxBoxer* local, set before isFree, for the combination. Then the
-// boxer, the combination and its side share a register as in the original, but it is
-// r3 and isFree gets r5; the original has them the other way round.
-// The parameter order of RPBoxPunch::Start is not the cause: all 120 mixes of its
-// integers and floats give the same code in this form, and with IsMySide.
-// Later, about 600 forms that also change the headers: the types of both mSide
-// members and of their getters, the return type and body of GetMainSide, getters
-// that return a named local (members and static inlines), IsMySide for the compare
-// with the main side, and the combination's side in a nested if. All give one of the
-// codes above. The compare with the main side only ever comes out as
-// `subf r0, r5, r0`; the original has `subf r0, r0, r5` with mSide in r0, so mSide is
-// the left operand and still the value that is read last.
+// The two compares of sides need the other side as an ESide local: with an int the
+// side of the combination is loaded before the branch on combo, and the operands of
+// the compare with the main side come out swapped. RPBoxGlove::CalcMotion casts the
+// main side in the same way. isFree has to come from an inline, and mSide is read
+// without its getter in both compares.
 void RPBoxArm::Calc() {
     RPBoxWeave* pWeave;
     RPBoxBoxer* pBoxer = mpBoxer;
@@ -3344,10 +3322,13 @@ void RPBoxArm::Calc() {
             f32 one = 1.0f;
             u16 combo = mpBoxer->mpCombination->GetCount();
             f32 ratio = mpBoxer->mpCombination->GetTimeRatio();
-            int side = mpBoxer->mpCombination->GetSide();
-            if (combo != 0 && mSide == side) {
-                combo = 0;
-                ratio = 0.0f;
+            if (combo != 0) {
+                ESide side =
+                    static_cast<ESide>(mpBoxer->mpCombination->GetSide());
+                if (mSide == side) {
+                    combo = 0;
+                    ratio = 0.0f;
+                }
             }
 
             if (!isFree) {
@@ -3357,8 +3338,9 @@ void RPBoxArm::Calc() {
                 mTargetPose.pos = mTargets[2];
             }
 
+            ESide mainSide = static_cast<ESide>(mpBoxer->GetMainSide());
             mPunch.Start(kind, &mSmoothTilt, &mGuardPos, &mTargetPose,
-                         &mpBoxer->mMtx, mpBoxer->GetMainSide() == GetSide(),
+                         &mpBoxer->mMtx, mSide == mainSide,
                          combo, input.power, one, mpBoxer->GetNearRatio());
             mActionMgr.ChangeState(EAction_Punch);
             mpBoxer->mpStamina->Consume(RPBoxStamina::EAction_0,
