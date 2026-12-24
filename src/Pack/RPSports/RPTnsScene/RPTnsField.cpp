@@ -58,10 +58,10 @@ static const f32 sPlayerBounce[ESurface_Max] = {0.0f, 0.3f, 0.1f, 0.1f};
 //! the surface
 static const f32 sBallFriction[ESurface_Max] = {0.2f, 0.2f, 0.2f, 0.2f};
 
-//! Sounds of the ball on each surface
-static const u32 SOUND_COURT = 25;
-static const u32 SOUND_GROUND = 26;
-static const u32 SOUND_WALL = 33;
+//! Sounds of the ball on each surface, see rp_Tns_sound.h
+static const u32 SOUND_COURT = 25;  // SE_TR_BALL_BOUND
+static const u32 SOUND_GROUND = 26; // SE_TR_WALLHIT
+static const u32 SOUND_WALL = 33;   // SE_TR_HitNetPole
 
 //! The ball makes no sound below this speed into the surface
 static const f32 SOUND_SPEED_MIN = 0.01f;

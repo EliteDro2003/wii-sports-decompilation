@@ -199,8 +199,8 @@ void RPTnsDrawManager::CalcView() {
 
 /**
  * @brief Shows two views side by side, or one view on the whole screen
- * @details In a match, the screen is split during the points when both teams
- * have a player.
+ * @details In a match, the screen is split when both teams have a player, but
+ * not in the position select, the replays and the results.
  */
 void RPTnsDrawManager::SetSplit(BOOL split) {
     RPGrpRenderer* pRenderer = RPGrpRenderer::GetCurrent();

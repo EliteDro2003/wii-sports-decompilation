@@ -19,9 +19,9 @@ static const int KEY_FRAMES = 90;
 //! Index of the chosen game button in RPTnsConfig::sPlayerSelect
 static const int SELECT_GAME = 4;
 
-//! Sounds of this screen. The first one of each pair goes to the remote of the
-//! player. The second one is most likely for the TV: the names of similar pairs
-//! end in _CTSP and _TVSP
+//! Sounds of this screen, SE_TR_PositionCursol to SE_TR_StartGame_TVSP in
+//! rp_Tns_sound.h. The first one of each pair goes to the remote of the player,
+//! the second one (_TVSP) is for the TV
 static const unsigned int SOUND_HOVER = 0x11;
 static const unsigned int SOUND_HOVER_TV = 0x12;
 static const unsigned int SOUND_TAKE = 0x13;
@@ -234,7 +234,8 @@ void RPTnsLytPosSelect::Question::OnLoadResource() {
 
 /**
  * @brief Hides the layout and forgets the choice
- * @details The keys start at the game button of the last match.
+ * @details The keys start at the game button that was chosen last. It is the
+ * first one, unless Tennis was started again from Tennis (see RPTnsConfig).
  */
 void RPTnsLytPosSelect::OnReset() {
     mFlags = EFlag_Finished;
@@ -803,7 +804,7 @@ void RPTnsLytPosSelect::UpdateButtons() {
 }
 
 /**
- * @brief Presses a button without a cursor, in the next update
+ * @brief Presses a button without a cursor, in the next OnCalculate
  *
  * @param button One of EButton_Game0 to EButton_Back
  */

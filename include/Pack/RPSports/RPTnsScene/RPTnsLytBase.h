@@ -32,8 +32,8 @@ public:
     virtual void OnUpdate();           // at 0x18
     virtual void OnDraw();             // at 0x1C
     /**
-     * @brief Runs when a menu (pause or HOME) stops the game, and when the game
-     * continues
+     * @brief Runs when a menu (pause or HOME) stops the game, and when that
+     * menu closes
      *
      * @param enter Whether the game stops
      */
@@ -49,12 +49,12 @@ public:
      * @brief Stops the layout until the next reset
      */
     void Disable() {
-        mIsReset = FALSE;
+        mIsEnable = FALSE;
     }
 
 private:
     //! Whether the events run. Reset sets it, and Disable clears it
-    BOOL mIsReset; // at 0x4
+    BOOL mIsEnable; // at 0x4
 };
 
 //! @}
