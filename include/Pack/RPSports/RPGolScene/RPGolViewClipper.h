@@ -16,7 +16,7 @@ class Screen;
 // guesses. The code is almost the same as RPUtlViewClipper.
 
 /**
- * @brief Tests a sphere against a view frustum, one plane pair per call
+ * @brief Tests a sphere against the planes of a view frustum
  * @details RPGolCameraZoom owns the only one, and uses it to see how far the
  * highest point of the shot is above the screen.
  */

@@ -321,7 +321,8 @@ void RPGolSequenceStroke::Shot::Calc() {
         if (RPGolPlayerManager::GetInstance()->IsExplain()) {
             RPGolLayoutManager::GetInstance()->Show(
                 RPGolLayoutManager::ELayout_Explain, true);
-            RPGolLayoutManager::GetInstance()->GetArg()->mExplainAnm = 0;
+            RPGolLayoutManager::GetInstance()->GetArg()->mExplainAnm =
+                RPGolLayoutArg::EExplainAnm_Swing;
             pSequence->mExplainState = EExplain_Start;
         } else {
             RPGolLayoutManager::GetInstance()->Show(
@@ -1154,7 +1155,8 @@ void RPGolSequenceStroke::CalcExplain() {
         break;
 
     case EExplain_Shot: {
-        RPGolLayoutManager::GetInstance()->GetArg()->mExplainAnm = 1;
+        RPGolLayoutManager::GetInstance()->GetArg()->mExplainAnm =
+            RPGolLayoutArg::EExplainAnm_Shot;
         RPSysMessageWinMgr* pWindow = RP_GET_INSTANCE(RPSysMessageWinMgr);
         pWindow->setWindow(RPSysMessageWinMgr::EWindowType_B,
                            RPSysMessageWinMgr::EPosition_Top);

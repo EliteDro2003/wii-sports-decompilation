@@ -17,10 +17,12 @@ class RPGolCameraBase;
 
 /**
  * @brief Tree on the course
- * @details RPGolFieldManager owns one for each tree in the map data. When a
- * camera starts, each tree selects the full model, a flat model that faces the
- * camera, or none (SelectModel). A tree that could block the view moves into
- * the layer that RPGolDrawManager draws with its alpha (Calc).
+ * @details RPGolFieldManager owns one for each tree in the map data. Each tree
+ * selects the full model, a flat model that faces the camera, or none
+ * (SelectModel). This happens when the shot, place or demo camera starts, and
+ * in each frame of the result camera. The zoom and pursuit cameras keep the
+ * selection. A tree that could block the view moves into the layer that
+ * RPGolDrawManager draws with its alpha (Calc).
  *
  * For the hit test, the trunk is a cylinder. The leaves are a sphere or a cone.
  */

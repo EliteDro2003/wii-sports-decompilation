@@ -12,9 +12,9 @@
 
 /**
  * @brief Sounds of the golf ball and the clubs, at a place on the course
- * @details RPGolClubManager has one for the clubs, and each RPGolBall that is
- * not only a simulation has one for the ball. The owner sets the position and
- * the Wii Remotes that can play the sounds.
+ * @details RPGolClubManager has one for the clubs, and each RPGolBall has one
+ * for the ball. The owner sets the position and the Wii Remotes that can play
+ * the sounds.
  *
  * The ground attribute (RPGolKColManager::EAttribute) selects the sound.
  * Sounds with a power or volume under 0.002 are left out.

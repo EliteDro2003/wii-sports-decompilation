@@ -124,7 +124,7 @@ RPGolSwing::RPGolSwing() : mAccels(32) {}
 
 /**
  * @brief Sets the three smoothed copies of the acceleration that Calc reads
- * @details The second number is the share of a change that each sample takes
+ * @details The last number is the share of a change that each sample takes
  * over. A change of less than 0.1 g is weakened much more.
  */
 void RPGolSwing::InitController() {
@@ -292,8 +292,8 @@ BOOL RPGolSwing::Calc(RPSysCoreController* pController, f32* pRate) {
 
 /**
  * @brief Finds out whether the motion has stopped (mSide)
- * @details The motion counts as stopped after its strength has not grown for 4
- * to 30 samples. A stronger motion takes longer.
+ * @details The motion counts as stopped after its strength has not grown for 5
+ * to 31 samples. A stronger motion takes longer.
  *
  * The function also compares the change of the acceleration over ten samples to
  * both sides, but the game never uses that result.
@@ -755,7 +755,8 @@ BOOL RPGolSwing::CalcShot(f32* pRate) {
         break;
     }
     case EPhase_Follow:
-        // "Nice shot" for a tee shot with the wood at 90 to 100 percent
+        // "Nice shot" for a tee shot with the wood at 90 to 100 percent, but
+        // not on a par 3
         mFrame++;
         if (mFrame == 1 && IsStrokeMode() && !IsParThree() &&
             GetPlayer()->mGroundAttr == RPGolKColManager::EAttribute_Tee &&
@@ -823,8 +824,9 @@ static inline void StartRemoteSe(unsigned int id) {
 
 /**
  * @brief Moves the gauge toward the power of the swing
- * @details Excess power makes the gauge bend from side to side. After a hit
- * this wave slows down, and stops with the gauge bent to the side of the shot.
+ * @details Excess power makes the gauge bend from side to side, except with the
+ * putter. After a hit this wave slows down, and stops with the gauge bent to
+ * the side of the shot.
  */
 void RPGolSwing::CalcGauge() {
     f32 power = GetShotPower(FALSE);

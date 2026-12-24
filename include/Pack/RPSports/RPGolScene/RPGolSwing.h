@@ -35,7 +35,7 @@ class RPSysEffect;
  *   motion. It can still grow after the club has hit the ball, until the
  *   follow-through starts. RPGolBall changes the shot until then.
  * - Power over the limit of the club bends the gauge, and gives the ball a side
- *   spin (mOverPower, mOverSide).
+ *   spin (mOverPower, mOverSide). The putter has neither.
  *
  * All timers count samples of the controller, not frames.
  */
@@ -165,7 +165,7 @@ public:
     f32 mGaugeX;         // at 0x44, center of the gauge on the screen
 
     //! Settings of the club (InitParam)
-    f32 mAngleMax;      // at 0x48, angle closest to the ball before the swing
+    f32 mAngleMax;      // at 0x48, how close the club returns to the ball
     f32 mAngleRange;    // at 0x4C, angle for a rate of 0 or 1
     f32 mAngleHalf;     // at 0x50
     f32 mAngleBack;     // at 0x54, limit of the posture angle
@@ -194,7 +194,7 @@ public:
     f32 mAngle;          // at 0xC0, angle of the club
     f32 mRate;           // at 0xC4, mAngle from 0 to 1, 0.5 at the ball
     RPGolVec3 mGravity;  // at 0xC8, smoothed direction of the acceleration
-    f32 mPostureAngle;   // at 0xD4, angle of the club after mGravity
+    f32 mPostureAngle;   // at 0xD4, angle of the club from mGravity
     f32 mAccelDiff;      // at 0xD8, difference of the acceleration from 1 g
     f32 mMaxAccelDiff;   // at 0xDC, slowly falling maximum of it
     RPGolVec3 mSwingDir; // at 0xE0, axis for mFilter

@@ -53,6 +53,12 @@ public:
         EMode_Stroke   //!< Number and par of the hole, no balls
     };
 
+    //! Pictures of the explanation (mExplainAnm)
+    enum EExplainAnm {
+        EExplainAnm_Swing, //!< Practice swing
+        EExplainAnm_Shot   //!< Shot
+    };
+
     //! Results from here on are names: 1001 is an albatross, 1002 an eagle, and
     //! so on up to 1007 for a triple bogey. Lower ones are numbers
     static const int RESULT_NAME = 1000;
@@ -63,7 +69,7 @@ public:
           mPadFrame(1),
           mIsWindVisible(true),
           mIsContour(false),
-          mExplainAnm(0),
+          mExplainAnm(EExplainAnm_Swing),
           mIsMapVisible(true) {}
 
     f32 GetWindSpeed() const;
@@ -110,7 +116,7 @@ public:
     int mPadFrame;                    // at 0xC0, see UpdateLayout of the clubs
     bool mIsWindVisible;              // at 0xC4
     bool mIsContour;                  // at 0xC5, legend of the green grid
-    int mExplainAnm;                  // at 0xC8, 0 practice swing, 1 shot
+    int mExplainAnm;                  // at 0xC8, EExplainAnm
     bool mIsMapVisible;               // at 0xCC
 };
 
