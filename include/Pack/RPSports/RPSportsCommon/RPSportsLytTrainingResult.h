@@ -24,8 +24,17 @@ class RPSysMessage;
 // other names are guesses.
 
 /**
- * @brief Result screen of a training game: score, medal and the
- * "retry / quit" buttons
+ * @brief Result screen of a training game, for one player
+ * (trainingResult_00.brlyt)
+ * @details RPSportsBaseScene owns it. RPSportsResultSequence starts it after a
+ * training game, waits until IsFinished, and changes the scene as GetSelect
+ * says.
+ *
+ * The states run in this order: Start, Record (only for a new record), Medal
+ * (only for a new medal), Wait. With one player, Select shows the "Try again"
+ * and "Quit" buttons, and Decided keeps the screen until the scene changes.
+ * With more players, Skip waits for the A button of the player. Decided follows,
+ * or after the last player Out and End, which make room for the ranking.
  */
 class RPSportsLytTrainingResult : public RPUtlBaseSequence,
                                   public RPSportsLayoutCursorBase {
@@ -35,11 +44,12 @@ public:
      */
     enum ESelect {
         ESelect_None = -1,
-        ESelect_Button0, //!< First button
-        ESelect_Button1, //!< Second button
-        ESelect_Skip,    //!< "A button" prompt (more than one player)
+        ESelect_Retry, //!< "Try again" button
+        ESelect_Quit,  //!< "Quit" button, back to the training menu
+        ESelect_Skip,  //!< "A button" prompt (more than one player)
     };
 
+    //! One less than the medal in the player data, where 0 is no medal
     enum EMedal {
         EMedal_Bronze,
         EMedal_Silver,
@@ -53,12 +63,12 @@ private:
     enum EAnm {
         Anm_InOutScene,
         Anm_Medal,
-        Anm_InIcon,
-        Anm_KeepIcon,
-        Anm_TpaMedal,
-        Anm_ActiveButton,
-        Anm_PushButton,
-        Anm_OffOnButton,
+        Anm_InIcon,       //!< The "Record!" mark appears
+        Anm_KeepIcon,     //!< The "Record!" mark stays
+        Anm_TpaMedal,     //!< Pictures of the medals, one per frame
+        Anm_ActiveButton, //!< Not used, the buttons have their own
+        Anm_PushButton,   //!< Not used, the buttons have their own
+        Anm_OffOnButton,  //!< The buttons appear
 
         Anm_Max
     };
@@ -68,15 +78,24 @@ private:
         Pane_Button,
         Pane_Face,
         Pane_Medal,
-        Pane_HiScore,
+        Pane_HiScore, //!< The "Record!" mark
         Pane_MedalPicture,
         Pane_ButtonPicture0,
         Pane_ButtonPicture1,
-        Pane_TypeA,
-        Pane_TypeB,
-        Pane_TypeC,
+        Pane_TypeA, //!< Score of EScoreType_Single
+        Pane_TypeB, //!< Score of EScoreType_Homerun
+        Pane_TypeC, //!< Score of EScoreType_Boxing
 
         Pane_Max
+    };
+
+    /**
+     * @brief Which values the score has
+     */
+    enum EScoreType {
+        EScoreType_Single,  //!< One value
+        EScoreType_Homerun, //!< Home runs and total distance
+        EScoreType_Boxing,  //!< Points won, points lost and the total
     };
 
     //! Number of text boxes
@@ -88,48 +107,19 @@ private:
 
 public:
     RPSportsLytTrainingResult();
-    // The destructor is implicit: an explicit one would move to the end of .text
+    // MATCH: The destructor is implicit. An explicit one would move to the end
+    // of .text.
 
-    /**
-     * @brief Loads the layout
-     *
-     * @param pArchive Archive holding trainingResult.arc
-     * @param pMessage Message data
-     */
     void Load(EGG::Archive* pArchive, RPSysMessage* pMessage);
-
-    /**
-     * @brief Hides the screen and returns to the initial state
-     */
     void Reset();
-
-    /**
-     * @brief Updates the sequence, the medal effects and the cursor
-     */
     void Update();
-
-    /**
-     * @brief Draws the layout, the Mii icon and the cursor
-     */
     void Draw();
-
-    /**
-     * @brief Starts showing the result
-     */
     void Start();
-
-    /**
-     * @brief Tests whether the screen has ended
-     */
     bool IsFinished();
-
-    /**
-     * @brief Starts the music that fits the result
-     */
     void PlayBgm();
 
     /**
-     * @brief Gets the chosen button (negative until one is chosen)
+     * @brief Gets the choice of the player (see ESelect)
      */
     int GetSelect() const {
         return mSelect;
@@ -187,14 +177,14 @@ private:
     RPSysLytAnmObj* mpAnms[Anm_Max];     // at 0x174
     nw4r::lyt::Pane* mpPanes[Pane_Max];  // at 0x194
     RPSysLytTextBox* mpTexts[TEXT_NUM];  // at 0x1C0 (never used)
-    RPSysEffect* mpEffects[EFFECT_NUM];  // at 0x224
+    RPSysEffect* mpEffects[EFFECT_NUM];  // at 0x224, see sEffectNames
 
-    int mStep;       // at 0x248
-    int mScoreType;  // at 0x24C
-    int mSelect;     // at 0x250
-    int mMedal;      // at 0x254
-    f32 mTimer;      // at 0x258
-    bool mIsButton;  // at 0x25C
+    int mStep;       // at 0x248, step in the current state
+    int mScoreType;  // at 0x24C, see EScoreType
+    int mSelect;     // at 0x250, see ESelect
+    int mMedal;      // at 0x254, see EMedal
+    f32 mTimer;      // at 0x258, frames since the start of the state or step
+    bool mIsButton;  // at 0x25C, whether the buttons are in use
     bool mIsVisible; // at 0x25D
 };
 

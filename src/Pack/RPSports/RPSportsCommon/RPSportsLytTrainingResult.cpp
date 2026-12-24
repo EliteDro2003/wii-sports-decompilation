@@ -31,7 +31,7 @@
 namespace {
 
 /**
- * @brief Sport IDs used by the scene
+ * @brief Sport IDs of the scene (see RPSportsBaseScene::ESport)
  */
 enum ESport {
     ESport_Bsb,
@@ -39,10 +39,10 @@ enum ESport {
     ESport_Gol,
     ESport_Box,
     ESport_Bow,
-    ESport_None,
+    ESport_None, //!< Table entry for every sport
 };
 
-//! Text used by every training game
+//! Table entry for every training game
 const int GAME_NONE = 3;
 
 /**
@@ -53,9 +53,9 @@ enum ETextKind {
 
     EKind_Match,  //!< Message, only in the entry's sport and game
     EKind_Always, //!< Message, in every game
-    EKind_Name,   //!< Player name
-    EKind_Score,  //!< Score value
-    EKind_Unit,   //!< Unit after the score, only in the entry's game
+    EKind_Name,   //!< Player name, in every game
+    EKind_Score,  //!< Score value, in every game
+    EKind_Unit,   //!< Unit after the score, only in the entry's sport and game
 };
 
 /**
@@ -63,9 +63,10 @@ enum ETextKind {
  */
 struct TextInfo {
     int kind;  // at 0x0
-    int text;  // at 0x4
+    int text;  // at 0x4, index in sTextNames
     int sport; // at 0x8
     int game;  // at 0xC
+    //! Score: number of the value. Unit: 1 for singular, 2 for plural
     int param; // at 0x10
     int group; // at 0x14
     int idx;   // at 0x18
@@ -87,7 +88,7 @@ struct TextInfo {
 struct MedalInfo {
     u32 group; // at 0x0
     u32 idx;   // at 0x4
-    u32 color; // at 0x8
+    u32 color; // at 0x8, see RPSysLayout::changeFontColor
 };
 
 } // namespace
@@ -109,6 +110,14 @@ static const char* sPaneNames[] = {
     "N_typeA_00",  "N_typeB_00",  "N_typeC_00",
 };
 
+/**
+ * @brief Names of the text boxes
+ * @details 0: game, 1 and 2: player, 3 and 4: buttons, 5 and 6: "Record!".
+ *
+ * The others are for the score. Each value has a caption, the number and the
+ * unit, in this order. 7 to 9 belong to type A, 10 to 15 to type B and 16 to 24
+ * to type C (see EScoreType).
+ */
 static const char* sTextNames[] = {
     "T_gameTitle_00", "T_name_00",    "T_name_01",    "T_button_00",
     "T_button_01",    "T_hiScore_00", "T_hiScore_01", "T_score_09",
@@ -119,14 +128,14 @@ static const char* sTextNames[] = {
     "T_score_08",
 };
 
-//! Medal effects, best medal first
+//! Medal effects: three for platinum, then two for each other medal
 static const char* sEffectNames[] = {
     "Scm_platinum_wait01", "Scm_platinum_wait02", "Scm_platinum_wait03",
     "Scm_gold_wait01",     "Scm_gold_wait02",     "Scm_silver_wait01",
     "Scm_silver_wait02",   "Scm_bronze_wait01",   "Scm_bronze_wait02",
 };
 
-//! Text table (kind, text, sport, game, parameter, message)
+//! Text table (kind, text, sport, game, parameter, message group and index)
 static TextInfo sTextInfos[] = {
     TextInfo(EKind_Match, 0, ESport_Tns, 0, -1, 0x740E, 0),
     TextInfo(EKind_Match, 0, ESport_Tns, 1, -1, 0x740F, 0),
@@ -216,30 +225,33 @@ static TextInfo sTextInfos[] = {
     TextInfo(EKind_End, -1, ESport_None, GAME_NONE, -1, 0, 0),
 };
 
-//! Score text
+//! Number of the score that is written to a text box
 static wchar_t sScoreText[32];
 
-//! Frames to wait before the medal effect (comes first in .sbss)
+//! Frames to wait before the medal
+// MATCH: It comes first in .sbss.
 static f32 sMedalWait = 0.0f;
 
-//! Number of entries in the text table
+//! Number of entries in the text table, without the end mark
 static int sTextInfoNum;
 
 // Frames to wait before each step
-static f32 sSkipWait = 60.0f;
-static f32 sOutWait = 15.0f;
-static f32 sOutEffectWait = 3.0f;
-static f32 sRecordWait = 20.0f;
-static f32 sButtonWait = 20.0f;
-static f32 sMedalEffectWait = 80.0f;
+static f32 sSkipWait = 60.0f;        //!< Leaving the screen with the A button
+static f32 sOutWait = 15.0f;         //!< Sliding the screen out
+static f32 sOutEffectWait = 3.0f;    //!< Then, hiding the medal
+static f32 sRecordWait = 20.0f;      //!< The "Record!" mark
+static f32 sButtonWait = 20.0f;      //!< The buttons or the "A button" prompt
+static f32 sMedalEffectWait = 80.0f; //!< The looping effects of the medal
 
 // Medal effect position relative to the medal
 static f32 sEffectOfsX = -3.0f;
 static f32 sEffectOfsY = 3.0f;
 
 /**
- * @brief Writes a score value to a text box
+ * @brief Writes a value of the current player's score to a text box
  *
+ * @param text Text box (index in sTextNames)
+ * @param value Number of the value
  * @return Whether the unit is singular
  */
 inline bool RPSportsLytTrainingResult::SetScoreText(int text, int value) {
@@ -253,7 +265,7 @@ inline bool RPSportsLytTrainingResult::SetScoreText(int text, int value) {
 }
 
 /**
- * @brief Writes the player's name to a text box
+ * @brief Writes the player's name and the mark of a professional to a text box
  */
 inline void RPSportsLytTrainingResult::SetNameText(int text,
                                                    RPSportsPlayer* pPlayer,
@@ -301,12 +313,18 @@ inline void RPSportsLytTrainingResult::ChangeState(State& rState) {
     SetNextState(&rState);
 }
 
+/**
+ * @brief Gets the position for the medal effects
+ */
 inline nw4r::math::VEC3 RPSportsLytTrainingResult::GetMedalPos() const {
     const nw4r::math::MTX34& rMtx = mpPanes[Pane_Medal]->GetGlobalMtx();
     return nw4r::math::VEC3(rMtx._03 + sEffectOfsX, rMtx._13 + sEffectOfsY,
                             rMtx._23);
 }
 
+/**
+ * @brief Sets up the states, counts the text table and creates the effects
+ */
 RPSportsLytTrainingResult::RPSportsLytTrainingResult()
     : mpMessage(NULL),
       mpLayout(NULL),
@@ -352,6 +370,12 @@ RPSportsLytTrainingResult::RPSportsLytTrainingResult()
     }
 }
 
+/**
+ * @brief Loads the layout and creates the buttons
+ *
+ * @param pArchive Archive holding trainingResult.arc and the cursor
+ * @param pMessage Message data
+ */
 void RPSportsLytTrainingResult::Load(EGG::Archive* pArchive,
                                      RPSysMessage* pMessage) {
     mpMessage = pMessage;
@@ -372,7 +396,7 @@ void RPSportsLytTrainingResult::Load(EGG::Archive* pArchive,
     }
 
     RPSportsLytButton::Arg arg;
-    arg.id = ESelect_Button0;
+    arg.id = ESelect_Retry;
     arg.pLayout = mpLayout;
     arg.pAccessor = pAccessor;
     arg.pPaneName = "P_button_00";
@@ -381,7 +405,7 @@ void RPSportsLytTrainingResult::Load(EGG::Archive* pArchive,
     arg.pDecideAnmName = "trainingResult_00_pushButton_00.brlan";
     RPSportsLytButton* pButton0 = new RPSportsLytButton(arg);
 
-    arg.id = ESelect_Button1;
+    arg.id = ESelect_Quit;
     arg.pPaneName = "P_button_01";
     arg.pBoundingName = "B_button_01";
     RPSportsLytButton* pButton1 = new RPSportsLytButton(arg);
@@ -395,6 +419,9 @@ void RPSportsLytTrainingResult::Load(EGG::Archive* pArchive,
     RPSportsLayoutCursorBase::Load(pArchive);
 }
 
+/**
+ * @brief Hides the screen and returns to the initial state
+ */
 void RPSportsLytTrainingResult::Reset() {
     RPSportsLayoutCursorBase::Reset();
     mpLayout->unbindAllAnmObj();
@@ -408,16 +435,16 @@ void RPSportsLytTrainingResult::Reset() {
 
     int sport = RPSportsBaseScene::GetInstance()->GetSport();
     int game = RPSportsStaticMem::instance()->mUnkC;
-    mScoreType = 0;
+    mScoreType = EScoreType_Single;
     switch (sport) {
     case ESport_Bsb:
-        if (game == 0) {
-            mScoreType = 1;
+        if (game == 0) { // Hitting Home Runs
+            mScoreType = EScoreType_Homerun;
         }
         break;
     case ESport_Box:
-        if (game == 1 || game == 2) {
-            mScoreType = 2;
+        if (game == 1 || game == 2) { // Dodging, Throwing Punches
+            mScoreType = EScoreType_Boxing;
         }
         break;
     }
@@ -425,6 +452,9 @@ void RPSportsLytTrainingResult::Reset() {
     KillEffects();
 }
 
+/**
+ * @brief Updates the sequence, the medal effects and the buttons
+ */
 void RPSportsLytTrainingResult::Update() {
     static_cast<RPUtlBaseSequence*>(this)->Calc();
 
@@ -437,6 +467,11 @@ void RPSportsLytTrainingResult::Update() {
     }
 }
 
+/**
+ * @brief Draws the layout, the Mii icon and the cursor
+ * @details The layout is drawn twice, so that the "Record!" mark lies over the
+ * icon.
+ */
 void RPSportsLytTrainingResult::Draw() {
     if (!mIsVisible) {
         return;
@@ -462,10 +497,17 @@ void RPSportsLytTrainingResult::Draw() {
     }
 }
 
+/**
+ * @brief Starts showing the result
+ */
 void RPSportsLytTrainingResult::Start() {
     ChangeState(mStateStart);
 }
 
+/**
+ * @brief Tests whether the player is done with the screen
+ * @details The screen can still be visible, see mStateDecided.
+ */
 bool RPSportsLytTrainingResult::IsFinished() {
     if (IsCurrentState(&mStateEnd) || IsCurrentState(&mStateDecided)) {
         return true;
@@ -477,7 +519,7 @@ bool RPSportsLytTrainingResult::IsFinished() {
 void RPSportsLytTrainingResult::CalcInit() {}
 
 /**
- * @brief Prepares the layout and its texts
+ * @brief Prepares the layout and its texts, and slides the screen in
  */
 void RPSportsLytTrainingResult::EnterStart() {
     mpLayout->unbindAllAnmObj();
@@ -499,9 +541,9 @@ void RPSportsLytTrainingResult::EnterStart() {
     mpAnms[Anm_InIcon]->stop();
     mpAnms[Anm_InIcon]->setFrame(0.0f);
 
-    mpPanes[Pane_TypeA]->SetVisible(mScoreType == 0);
-    mpPanes[Pane_TypeB]->SetVisible(mScoreType == 1);
-    mpPanes[Pane_TypeC]->SetVisible(mScoreType == 2);
+    mpPanes[Pane_TypeA]->SetVisible(mScoreType == EScoreType_Single);
+    mpPanes[Pane_TypeB]->SetVisible(mScoreType == EScoreType_Homerun);
+    mpPanes[Pane_TypeC]->SetVisible(mScoreType == EScoreType_Boxing);
 
     SetupTexts();
 
@@ -513,9 +555,12 @@ void RPSportsLytTrainingResult::EnterStart() {
 
 /**
  * @brief Chooses the first thing to show
+ * @details The play count already includes this game. The first game has no
+ * older record to beat, so the screen never announces one.
  */
 void RPSportsLytTrainingResult::CalcStart() {
     RPSportsPlayer* pPlayer = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1);
+    // MATCH: Never used, but the original makes this copy
     RPSysKokeshiGenInfo info = pPlayer->GetIcon()->GetGenInfo();
 
     if (pPlayer->GetTrainingPlayCount() <= 1) {
@@ -534,7 +579,8 @@ void RPSportsLytTrainingResult::CalcStart() {
 }
 
 /**
- * @brief Starts showing the "new record" icon
+ * @brief Writes the "Record!" mark and plays its voice
+ * @details If a new medal follows, the voice of the medal plays instead.
  */
 void RPSportsLytTrainingResult::EnterRecord() {
     mStep = 0;
@@ -553,10 +599,14 @@ void RPSportsLytTrainingResult::EnterRecord() {
     }
 }
 
+/**
+ * @brief Shows the "Record!" mark, then goes on to the medal or the buttons
+ */
 void RPSportsLytTrainingResult::CalcRecord() {
     RPSportsPlayer* pPlayer = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1);
 
     switch (mStep) {
+    // Wait, then let the mark appear
     case 0:
         if (mTimer > sRecordWait) {
             RP_GET_INSTANCE(RPSndAudioMgr)
@@ -566,6 +616,7 @@ void RPSportsLytTrainingResult::CalcRecord() {
             mStep++;
         }
         break;
+    // Keep the mark on the screen
     case 1:
         if (mpAnms[Anm_InIcon]->isFinished()) {
             RPSysLayout::unbindAnmObjToPane(mpAnms[Anm_InIcon],
@@ -599,6 +650,7 @@ void RPSportsLytTrainingResult::EnterMedal() {
     RPSysLayout::bindAnmObjToPane(mpAnms[Anm_TpaMedal],
                                   mpPanes[Pane_MedalPicture]);
 
+    // The player data counts the medals from 1
     int medal = RP_GET_INSTANCE(RPSportsPlayerMgr)
                     ->GetPlayer(-1)
                     ->GetTrainingMedal() -
@@ -615,13 +667,11 @@ void RPSportsLytTrainingResult::EnterMedal() {
 
     RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
     const MedalInfo infos[EMedal_Max] = {
-        {0x74C5, 0, 3},
-        {0x74C4, 0, 2},
-        {0x74C3, 0, 1},
-        {0x74C2, 0, 0},
+        {0x74C5, 0, 3}, // Bronze
+        {0x74C4, 0, 2}, // Silver
+        {0x74C3, 0, 1}, // Gold
+        {0x74C2, 0, 0}, // Platinum
     };
-    // TODO: The original keeps the message data in r31 and the table offset in
-    // r30; this gives the opposite. Everything else matches.
     int no = mMedal;
     u32 group = infos[no].group;
     u32 idx = infos[no].idx;
@@ -632,10 +682,15 @@ void RPSportsLytTrainingResult::EnterMedal() {
     mpLayout->findTextBox("T_medalN_01")->setMessage(pMessage, group, idx, 0);
 }
 
+/**
+ * @brief Shows the medal with its sounds and effects
+ */
 void RPSportsLytTrainingResult::CalcMedal() {
     switch (mStep) {
+    // Let the medal appear, with its fanfare and voice
     case 0:
         if (mTimer > sMedalWait) {
+            // Not used
             nw4r::math::VEC3 pos = GetMedalPos();
 
             switch (mMedal) {
@@ -675,10 +730,12 @@ void RPSportsLytTrainingResult::CalcMedal() {
             mStep++;
         }
         break;
+    // One frame later, start the flash
     case 1:
         CreateMedalFlash();
         mStep++;
         break;
+    // Later, start the looping effects
     case 2:
         if (mTimer > sMedalEffectWait) {
             switch (mMedal) {
@@ -703,6 +760,7 @@ void RPSportsLytTrainingResult::CalcMedal() {
             mStep++;
         }
         break;
+    // Wait for the end of the medal animation
     case 3:
         if (mpAnms[Anm_Medal]->isFinished()) {
             ChangeState(mStateWait);
@@ -745,13 +803,16 @@ void RPSportsLytTrainingResult::EnterSelect() {
     mIsButton = true;
 }
 
+/**
+ * @brief Waits until one of the buttons is pressed
+ */
 void RPSportsLytTrainingResult::CalcSelect() {
     switch (GetDecidedID()) {
-    case ESelect_Button0:
-        mSelect = ESelect_Button0;
+    case ESelect_Retry:
+        mSelect = ESelect_Retry;
         break;
-    case ESelect_Button1:
-        mSelect = ESelect_Button1;
+    case ESelect_Quit:
+        mSelect = ESelect_Quit;
         break;
     }
 
@@ -768,6 +829,12 @@ void RPSportsLytTrainingResult::EnterSkip() {
     OpenSkipButton();
 }
 
+/**
+ * @brief Waits for the A button, and at least one second
+ * @details A press during that second counts too, once the prompt has appeared.
+ * The screen slides out only after the last player. After the others the scene
+ * changes to the next player's game.
+ */
 void RPSportsLytTrainingResult::CalcSkip() {
     RPSportsPlayerMgr* pMgr = RP_GET_INSTANCE(RPSportsPlayerMgr);
     s32 player = pMgr->GetCurrentPlayer();
@@ -801,6 +868,7 @@ void RPSportsLytTrainingResult::EnterOut() {
  */
 void RPSportsLytTrainingResult::CalcOut() {
     switch (mStep) {
+    // Slide the screen out
     case 0:
         if (mTimer > sOutWait) {
             mpAnms[Anm_InOutScene]->setRate(-1.0f);
@@ -809,6 +877,7 @@ void RPSportsLytTrainingResult::CalcOut() {
             mStep++;
         }
         break;
+    // Hide the medal soon after that
     case 1:
         if (mTimer > sOutEffectWait) {
             KillEffects();
@@ -839,6 +908,9 @@ void RPSportsLytTrainingResult::EnterEnd() {
 
 void RPSportsLytTrainingResult::CalcEnd() {}
 
+/**
+ * @brief Starts the music that fits the result
+ */
 void RPSportsLytTrainingResult::PlayBgm() {
     RPSportsPlayer* pPlayer = RP_GET_INSTANCE(RPSportsPlayerMgr)->GetPlayer(-1);
 
@@ -854,8 +926,8 @@ void RPSportsLytTrainingResult::PlayBgm() {
     }
 }
 
-// The next two are always inlined, so the linker strips these copies. Their
-// place here is a guess from the order of the unit's strings.
+// MATCH: The next two are always inlined, so the linker strips these copies.
+// Their place here is a guess from the order of the unit's strings.
 
 /**
  * @brief Shows the "A button" prompt to the current player
@@ -881,6 +953,8 @@ void RPSportsLytTrainingResult::SetFaceColor() {
 
 /**
  * @brief Fills in the text boxes from the text table
+ * @details The boxes are filled in by number. A unit has the number after its
+ * score, so the last score decides whether it is singular or plural.
  */
 void RPSportsLytTrainingResult::SetupTexts() {
     RPSportsBaseScene::ESport sport =
@@ -929,7 +1003,8 @@ void RPSportsLytTrainingResult::SetupTexts() {
                         if (param == 1) {
                             mpLayout->findTextBox(sTextNames[i])
                                 ->setMessage(
-                                    RPSportsBaseScene::GetInstance()->GetMessage(),
+                                    RPSportsBaseScene::GetInstance()
+                                        ->GetMessage(),
                                     group, idx, 0);
                         }
                     } else if (param == 2) {
