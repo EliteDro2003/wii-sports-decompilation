@@ -36,8 +36,8 @@ class RPUtlSimpleShadow;
  * To find out where the ball will be, the game runs Step many times on the real
  * ball and then loads its saved state again (Predict and RPTnsBallPredict).
  *
- * 10 units are about 1 meter. Positive Z is the near end of the court, and the
- * net is at Z = 0.
+ * 10 units are about 1 meter, by the size of the court. Positive Z is the near
+ * end of the court, and the net is at Z = 0.
  */
 class RPTnsBall : public RPUtlModel {
 public:
@@ -69,12 +69,12 @@ public:
     enum EHit {
         EHit_Wall = 1 << 0, //!< Training wall
         EHit_Net = 1 << 1,
-        EHit_Court = 1 << 2, //!< ESurface_Court of RPTnsField
+        EHit_Court = 1 << 2,       //!< ESurface_Court of RPTnsField
         EHit_OtherGround = 1 << 3, //!< ESurface_Ground of RPTnsField
-        EHit_Target = 1 << 4,  //!< Target on the training wall
-        EHit_Pole = 1 << 5,    //!< Poles of RPTnsPole (HIT_POLE there)
-        EHit_Other = 1 << 6,   //!< Wall around the court, or net post
-        EHit_Goal = 1 << 7,    //!< Went between the poles (HIT_GOAL there)
+        EHit_Target = 1 << 4,      //!< Target on the training wall
+        EHit_Pole = 1 << 5,        //!< A pole of RPTnsPole (HIT_POLE there)
+        EHit_Other = 1 << 6,       //!< ESurface_Wall of RPTnsField, or net post
+        EHit_Goal = 1 << 7,        //!< Between the poles (HIT_GOAL there)
 
         EHit_Ground = EHit_Court | EHit_OtherGround,
         //! These take away the rotation of the ball

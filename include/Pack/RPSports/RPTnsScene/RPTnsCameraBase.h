@@ -18,7 +18,7 @@ class RPTnsCameraManager;
 /**
  * @brief Base class for the cameras of RPTnsCameraManager
  *
- * @details Each view has one object of every camera, and one of them is current.
+ * @details Each view has one object of every camera. One of them is current.
  * A camera sets its position, orientation and field of view, and the manager
  * reads them through GetView.
  *
