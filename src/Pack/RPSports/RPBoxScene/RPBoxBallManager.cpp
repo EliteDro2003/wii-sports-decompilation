@@ -41,11 +41,18 @@ struct BallParam {
 struct LevelParam {
     f32 speedRate;   // at 0x0
     f32 power;       // at 0x4
-    u16 restFrame;   // at 0x8
-    u16 score;       // at 0xA, score that ends the level
-    f32 pairChance;  // at 0xC
-    int patterns[2]; // at 0x10
+    u16 restFrame;   // at 0x8, added to the pause after a throw
+    u16 score;       // at 0xA, a higher score ends the level
+    f32 pairChance;  // at 0xC, chance of pattern 4 or 5
+    int patterns[2]; // at 0x10, usual pattern and rare one, see SelectPattern
 };
+
+//! Balls with Arg::canHide = false bounce back here, in world space
+static const f32 BACK_Z = -14.0f;
+//! Frames of a motion until the next throw
+static const int THROW_CYCLE = 56;
+//! The same, when the next throw has the same motion
+static const int THROW_CYCLE_SAME = 66;
 
 static const BallParam BALL_PARAMS[RPBoxBall::EType_Max] = {
     {1.0f, 0.9f, 0.999f, 0.995f, 0.1f, 1.0f, 4.0f, 0.5f, 1.0f, 0.5f, 0.1f},
@@ -54,8 +61,10 @@ static const BallParam BALL_PARAMS[RPBoxBall::EType_Max] = {
     {1.0f, 2.0f, 0.999f, 0.995f, 0.0f, 1.0f, 0.0f, 0.01f, 2.5f, 0.0f, 0.0f},
     {1.0f, 0.25f, 0.999f, 0.995f, 0.5f, 1.0f, 0.0f, 0.5f, 0.01f, 0.0f, 0.0f},
     {1.0f, 0.75f, 0.999f, 0.995f, 0.0f, 1.0f, 0.0f, 0.03f, 1.0f, 0.0f, 0.0f}};
+//! Middle of the lowest row of the grid, in the space of the trainer
 static const Vec THROW_POS = {0.0f, 9.0f, 0.0f};
 static const Vec THROW_FORCE = {0.0f, 2.0f, 32.0f};
+//! Largest random spin
 static const Vec THROW_TORQUE = {0.3f, 0.1f, 0.01f};
 static const LevelParam LEVELS[] = {
     {0.8f, 0.1f, 20, 3, 0.0f, 1, 1},   {1.0f, 0.1f, 16, 6, 0.0f, 1, 1},
@@ -83,6 +92,9 @@ static const char* HIT_NAMES[] = {"Box_hit02_yellow", "Box_hit02_yellow",
                                   "Box_hit01_yellow", "Box_hit03_yellow",
                                   "Box_hit01_yellow", "Box_hit03_yellow"};
 
+/**
+ * @brief Places a model
+ */
 inline void SetModelMtx(RPGrpModel* pModel, const nw4r::math::MTX34& rMtx) {
     if (pModel->GetScnObj() != NULL) {
         pModel->GetScnObj()->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, &rMtx);
@@ -99,8 +111,16 @@ RPBoxBallManager::BallCollider::BallCollider(RPBoxBall* pBall) : mpBall(pBall) {
     mpUserData = pInfo;
 }
 
+/**
+ * @brief Notes what the ball touched and bounces it off
+ *
+ * @param pOther Other collider
+ * @param pHit Contact
+ * @param step Part of the push for the ball, negative for the other direction
+ */
 void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
-                              const RPUtlColliderHit* pHit, f32 step) {
+                                           const RPUtlColliderHit* pHit,
+                                           f32 step) {
     const RPBoxColliderInfo* pInfo =
         static_cast<RPBoxColliderInfo*>(pOther->GetUserData());
     nw4r::math::VEC3 pos;
@@ -109,6 +129,7 @@ void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
     nw4r::math::VEC3Scale(&push, &pHit->normal, step);
 
     switch (pInfo->kind) {
+    // Any part of the player. A ball that only grazes it does not count
     case RPBoxColliderInfo::EKind_Arm: {
         f32 speed = nw4r::math::VEC3Len(&mpBall->mpRigid->mVel);
 
@@ -133,6 +154,7 @@ void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
         break;
     }
 
+    // RPBoxField
     case RPBoxColliderInfo::EKind_Body: {
         mpBall->mHitFlags |= RPBoxBall::EHitFlag_Gym;
         break;
@@ -145,8 +167,14 @@ void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
                              rParam.spinAngRate);
 }
 
+/**
+ * @brief Does nothing, the constructor has done everything
+ */
 void RPBoxBallManager::BallCollider::VF_0xC() {}
 
+/**
+ * @brief Puts the ball in a hand of the trainer, still invisible
+ */
 void RPBoxBallManager::Ball::Start(const Arg& rArg) {
     mArg = rArg;
 
@@ -163,6 +191,7 @@ void RPBoxBallManager::Ball::Start(const Arg& rArg) {
     mCanCollide = false;
     mWasHit = false;
 
+    // Random texture of the ball
     int num = 0;
     if (mType == EType_Bowling) {
         num = 4;
@@ -177,6 +206,9 @@ void RPBoxBallManager::Ball::Start(const Arg& rArg) {
     }
 }
 
+/**
+ * @brief Moves the ball by one simulation step
+ */
 void RPBoxBallManager::Ball::CalcCollision() {
     if (!IsActive() || !IsFly()) {
         return;
@@ -189,30 +221,38 @@ void RPBoxBallManager::Ball::CalcCollision() {
     mpCollider->SetPos(mpRigid->mPos);
     mpCollider->ClearHit();
 
-    if (!mArg.canHide && mpRigid->mPos.z > -14.0f) {
-        mpRigid->mPos.z = -14.0f;
+    // Come back from the wall behind the player
+    if (!mArg.canHide && mpRigid->mPos.z > BACK_Z) {
+        mpRigid->mPos.z = BACK_Z;
         mpRigid->mVel.z *= -RPBoxLerp(RPUtlRandom::getF32(), 0.6f, 1.0f);
         mHitFlags |= EHitFlag_Gym;
     }
 }
 
+/**
+ * @brief Checks the ball against the arms, the head and the body
+ * @details Stops after the first touch of anything.
+ */
 void RPBoxBallManager::Ball::CollideBoxer(RPBoxBoxer* pBoxer) {
     if (mCanCollide && !mWasHit) {
         for (int i = 0; i < 2; i++) {
             RPBoxArm* pArm = pBoxer->GetSideArm(i);
-            pArm->SetColliderKind(1);
+            pArm->SetColliderKind(RPBoxArm::EColliderKind_Other);
 
             if (pArm->IsCollide()) {
                 RPUtlCollider::Collide(mpCollider, pArm->mpCollider, 1.0f);
             }
         }
 
-        pBoxer->mpHead->SetColliderKind(0);
+        pBoxer->mpHead->SetColliderKind(RPBoxHead::EColliderKind_Full);
         RPUtlCollider::Collide(mpCollider, pBoxer->mpHead->mpCollider, 1.0f);
         pBoxer->mpBody->mpRigid->Collide(mpCollider, 0.0f);
     }
 }
 
+/**
+ * @brief Moves the ball out of what it touched in this step
+ */
 void RPBoxBallManager::Ball::ApplyCollision() {
     const RPUtlCollider* pCollider = mpCollider;
 
@@ -226,11 +266,15 @@ void RPBoxBallManager::Ball::ApplyCollision() {
     }
 }
 
+/**
+ * @brief Handles a hit and draws the ball
+ */
 void RPBoxBallManager::Ball::Entry() {
     if (!IsActive()) {
         return;
     }
 
+    // The ball hit the player, or bounces for the first time after a result
     if (mResult == EResult_None) {
         if (mHitFlags & EHitFlag_Boxer) {
             const int groups[EType_Max] = {3, 4, 5, 6, 2, 6};
@@ -261,6 +305,7 @@ void RPBoxBallManager::Ball::Entry() {
         mWasHit = true;
     }
 
+    // Models and tail
     if (mIsVisible) {
         nw4r::math::MTX34 mtx;
         nw4r::math::MTX34 shadowMtx;
@@ -291,6 +336,9 @@ void RPBoxBallManager::Ball::Entry() {
     }
 }
 
+/**
+ * @brief Counts a dodged ball
+ */
 inline void RPBoxBallManager::OnPass() {
     if (mStateMgr.GetState() != EState_Finish &&
         mStateMgr.GetNextState() != EState_Finish) {
@@ -302,6 +350,9 @@ inline void RPBoxBallManager::OnPass() {
     }
 }
 
+/**
+ * @brief Adds the gravity, which is weak until the ball touches something
+ */
 void RPBoxBallManager::Ball::AddGravity() {
     if (IsActive()) {
         if (IsFly()) {
@@ -324,6 +375,9 @@ inline f32 GetGridPos(int cell, f32 half, f32 size, const f32& base) {
     return size * (0.5f + (cell - half)) + base;
 }
 
+/**
+ * @brief Holds the ball in the hand, throws it and finds out when it is dodged
+ */
 void RPBoxBallManager::Ball::Calc() {
     mStateMgr.Calc(RP_DEBUG_STUB_7::GetFrameStep());
     f32 frame = mStateMgr.GetFrame();
@@ -336,6 +390,7 @@ void RPBoxBallManager::Ball::Calc() {
         break;
     }
 
+    // Stay next to the hand
     case EState_Wait: {
         f32 offset =
             0.8f * (-gRPBoxSideSigns[mArg.side] * BALL_PARAMS[mType].radius);
@@ -351,6 +406,7 @@ void RPBoxBallManager::Ball::Calc() {
     }
 
     case EState_Fly: {
+        // The throw starts at the column, not at the hand
         if (0.0f == frame) {
             mpRigid->mPos.x = GetGridPos(mArg.gridX, 2.5f, 5.0f, THROW_POS.x);
             mpRigid->mPos.y = GetGridPos(mArg.gridY, 0.5f, 1.5f, THROW_POS.y);
@@ -386,11 +442,17 @@ void RPBoxBallManager::Ball::Calc() {
     }
 }
 
+/**
+ * @brief Hides the ball
+ */
 void RPBoxBallManager::Ball::Reset() {
     mpRigid->init();
     mStateMgr.Reset(EState_Hide);
 }
 
+/**
+ * @brief Loads the models and the tail for the type of the ball
+ */
 void RPBoxBallManager::Ball::LoadResource() {
     RPGrpHandle handle = RPGrpModelResManager::GetCurrent()->CreateData(
         RPGrpModelResManager::Type_ResFile,
@@ -423,6 +485,10 @@ RPBoxBallManager::Ball::Ball(RPBoxBallManager* pManager, u8 no)
     mpRigid = new RPUtlRigid();
 }
 
+/**
+ * @brief Tests whether every ball has a result
+ * @note Nothing calls it.
+ */
 BOOL RPBoxBallManager::IsFinish() {
     for (int i = 0; i < BALL_MAX; i++) {
         if (mpBalls[i]->IsActive() &&
@@ -434,6 +500,9 @@ BOOL RPBoxBallManager::IsFinish() {
     return TRUE;
 }
 
+/**
+ * @brief Readies a ball for each hand that throws
+ */
 void RPBoxBallManager::StartBalls() {
     for (int i = 0; i < HAND_MAX; i++) {
         if (mArgs[i].type != -1) {
@@ -443,6 +512,7 @@ void RPBoxBallManager::StartBalls() {
                 no %= BALL_MAX;
             }
 
+            // Only every second ball comes back from the wall
             mArgs[i].canHide = mCount % 2 != 0;
             mpBalls[no - 1]->Start(mArgs[i]);
             mpHandBalls[mArgs[i].side] = mpBalls[no - 1];
@@ -452,6 +522,9 @@ void RPBoxBallManager::StartBalls() {
     }
 }
 
+/**
+ * @brief Limits a value to a range
+ */
 inline f32 Clamp(f32 value, f32 min, f32 max) {
     if (value < min) {
         value = min;
@@ -461,15 +534,23 @@ inline f32 Clamp(f32 value, f32 min, f32 max) {
     return value;
 }
 
+/**
+ * @brief Selects the next throw of the pattern
+ * @details Chooses the columns, the hands and the motion of the trainer.
+ *
+ * @return FALSE when the pattern is over
+ */
 BOOL RPBoxBallManager::SelectThrow() {
     mIsMotionChange = true;
 
-    if (mThrowNo >= THROW_MAX || mThrows[mThrowNo].kind == 0) {
+    if (mThrowNo >= THROW_MAX || mThrows[mThrowNo].kind == EThrow_End) {
         mMotion = 0;
         mSpeed = 1.0f;
         return FALSE;
     }
 
+    // Column of the player. The trainer faces it, so +X of the player is -X of
+    // the columns
     int column;
     if (mPlayerX < -0.8f) {
         column = 4;
@@ -481,6 +562,7 @@ BOOL RPBoxBallManager::SelectThrow() {
         column = mPlayerX < 0.8f ? 1 : 0;
     }
 
+    // Keep the last throw and clear it
     int lastMotion = mMotion;
     int lastColumns[HAND_MAX];
     for (int i = 0; i < HAND_MAX; i++) {
@@ -496,12 +578,13 @@ BOOL RPBoxBallManager::SelectThrow() {
         mArgs[i].side = 0;
     }
 
+    // Column of one ball, or number of a pair of columns
     int single = -2;
     int pair = -2;
     f32 speed = 1.0f;
 
     switch (mThrows[mThrowNo].kind) {
-    case 1: {
+    case EThrow_Near: {
         f32 x = column;
         if (RPUtlRandom::getF32() >= 0.5f) {
             x += 2.0f * (RPUtlRandom::getF32() - 0.5f) > 0.0f ? 1.0f : -1.0f;
@@ -510,24 +593,24 @@ BOOL RPBoxBallManager::SelectThrow() {
         break;
     }
 
-    case 2: {
+    case EThrow_Again: {
         f32 x = lastColumns[0] + (3.0f * RPUtlRandom::getF32() - 1.0f);
         single = static_cast<s16>(Clamp(x, 0.0f, 4.0f));
         speed = 1.5f;
         break;
     }
 
-    case 3: {
+    case EThrow_Player: {
         single = column;
         break;
     }
 
-    case 4: {
+    case EThrow_Pair: {
         pair = static_cast<s16>(2.0f * RPUtlRandom::getF32());
         break;
     }
 
-    case 5: {
+    case EThrow_PairPlayer: {
         if (column == 2) {
             pair = static_cast<s16>(2.0f * RPUtlRandom::getF32());
         } else {
@@ -537,6 +620,7 @@ BOOL RPBoxBallManager::SelectThrow() {
     }
     }
 
+    // One throw in ten is weak
     f32 power = mThrows[mThrowNo].power;
     if (RPUtlRandom::getF32() <= 0.1f) {
         power = 0.0f;
@@ -552,8 +636,9 @@ BOOL RPBoxBallManager::SelectThrow() {
     }
 
     if (pair >= 0) {
-        // Columns of the two balls. Loads of a static of the function can move
-        // ahead of stores, those of a static of the file can not.
+        // Columns of the two balls.
+        // MATCH: Loads of a static of the function can move ahead of stores,
+        // those of a static of the file can not
         static u8 sPairColumns[][2] = {{3, 2}, {2, 1}};
 
         for (int i = 0; i < HAND_MAX; i++) {
@@ -563,14 +648,21 @@ BOOL RPBoxBallManager::SelectThrow() {
         }
     }
 
-    int frame = mMotion != lastMotion ? 56 : 66;
+    // The pause still uses the speed of the last throw
+    int frame = mMotion != lastMotion ? THROW_CYCLE : THROW_CYCLE_SAME;
     mRestFrame = static_cast<int>((frame - THROW_FRAMES[mMotion]) / mSpeed);
     mSpeed = speed * mThrows[mThrowNo].speedRate;
     mThrowNo++;
     return TRUE;
 }
 
+/**
+ * @brief Fills the list of throws with a pattern of the level
+ * @details Patterns: 1 is one throw near the player. 2 and 3 add a second one,
+ * near the first one or at the player. 4 and 5 are a pair of balls.
+ */
 void RPBoxBallManager::SelectPattern() {
+    // Choose the pattern
     int pattern;
     if (RPUtlRandom::getF32() < 0.7f) {
         pattern = LEVELS[mLevel].patterns[0];
@@ -586,8 +678,9 @@ void RPBoxBallManager::SelectPattern() {
         }
     }
 
+    // Fill the list, the throws after the last one stay EThrow_End
     for (int i = 0; i < THROW_MAX; i++) {
-        mThrows[i].kind = 0;
+        mThrows[i].kind = EThrow_End;
         mThrows[i].speedRate = 1.0f;
         mThrows[i].power = LEVELS[mLevel].power;
     }
@@ -600,16 +693,16 @@ void RPBoxBallManager::SelectPattern() {
 
         switch (pattern) {
         case 1: {
-            rThrow.kind = 1;
+            rThrow.kind = EThrow_Near;
             next = FALSE;
             break;
         }
 
         case 2: {
             if (i == 0) {
-                rThrow.kind = 1;
+                rThrow.kind = EThrow_Near;
             } else if (i == 1) {
-                rThrow.kind = 2;
+                rThrow.kind = EThrow_Again;
                 next = FALSE;
             }
             break;
@@ -617,22 +710,22 @@ void RPBoxBallManager::SelectPattern() {
 
         case 3: {
             if (i == 0) {
-                rThrow.kind = 1;
+                rThrow.kind = EThrow_Near;
             } else if (i == 1) {
-                rThrow.kind = 3;
+                rThrow.kind = EThrow_Player;
                 next = FALSE;
             }
             break;
         }
 
         case 4: {
-            rThrow.kind = 4;
+            rThrow.kind = EThrow_Pair;
             next = FALSE;
             break;
         }
 
         case 5: {
-            rThrow.kind = 5;
+            rThrow.kind = EThrow_PairPlayer;
             next = FALSE;
             break;
         }
@@ -643,6 +736,9 @@ void RPBoxBallManager::SelectPattern() {
     mSelectFrame = 0;
 }
 
+/**
+ * @brief Moves the balls out of what they touched in this step
+ */
 void RPBoxBallManager::ApplyCollision() {
     for (int i = 0; i < BALL_MAX; i++) {
         if (mpBalls[i]->IsFly()) {
@@ -651,6 +747,9 @@ void RPBoxBallManager::ApplyCollision() {
     }
 }
 
+/**
+ * @brief Checks the balls against each other, in the last step only
+ */
 void RPBoxBallManager::CollideBalls() {
     for (int i = 0; i < BALL_MAX; i++) {
         if (mpBalls[i]->IsFly()) {
@@ -664,6 +763,9 @@ void RPBoxBallManager::CollideBalls() {
     }
 }
 
+/**
+ * @brief Checks the balls against a boxer
+ */
 void RPBoxBallManager::CollideBoxer(RPBoxBoxer* pBoxer) {
     for (int i = 0; i < BALL_MAX; i++) {
         if (mpBalls[i]->IsFly()) {
@@ -672,6 +774,9 @@ void RPBoxBallManager::CollideBoxer(RPBoxBoxer* pBoxer) {
     }
 }
 
+/**
+ * @brief Checks the balls against the gym
+ */
 void RPBoxBallManager::CollideField(RPBoxField* pField) {
     for (int i = 0; i < BALL_MAX; i++) {
         if (mpBalls[i]->IsFly()) {
@@ -680,24 +785,36 @@ void RPBoxBallManager::CollideField(RPBoxField* pField) {
     }
 }
 
+/**
+ * @brief Moves the balls by one simulation step
+ */
 void RPBoxBallManager::CalcCollision() {
     for (int i = 0; i < BALL_MAX; i++) {
         mpBalls[i]->CalcCollision();
     }
 }
 
+/**
+ * @brief Handles the hits of this frame and draws the balls
+ */
 void RPBoxBallManager::VF_0x20() {
     for (int i = 0; i < BALL_MAX; i++) {
         mpBalls[i]->Entry();
     }
 }
 
+/**
+ * @brief Adds the gravity before the simulation steps
+ */
 void RPBoxBallManager::VF_0x1C() {
     for (int i = 0; i < BALL_MAX; i++) {
         mpBalls[i]->AddGravity();
     }
 }
 
+/**
+ * @brief Runs the trainer: pattern, motion, throw and pause
+ */
 void RPBoxBallManager::VF_0x18() {
     mIsMotionChange = false;
     BOOL isHold = FALSE;
@@ -718,6 +835,7 @@ void RPBoxBallManager::VF_0x18() {
         break;
     }
 
+    // Rise by one level at most, then choose a pattern of it
     case EState_Select: {
         if (0.0f == frame) {
             int score = static_cast<int>(mScore);
@@ -732,6 +850,8 @@ void RPBoxBallManager::VF_0x18() {
         break;
     }
 
+    // Start the motion, show the ball, and let it go. All frames are divided by
+    // the speed, because the motion runs that much faster
     case EState_Throw: {
         if (0.0f == frame) {
             if (SelectThrow()) {
@@ -739,7 +859,7 @@ void RPBoxBallManager::VF_0x18() {
             } else {
                 mStateMgr.ChangeState(EState_Select);
             }
-            mFlags &= ~1;
+            mFlags &= ~EFlag_Voice;
         } else if (frame >= THROW_FRAMES[mMotion] / mSpeed) {
             for (int i = 0; i < HAND_MAX; i++) {
                 if (mpHandBalls[i] != NULL) {
@@ -765,8 +885,8 @@ void RPBoxBallManager::VF_0x18() {
             isHold = TRUE;
         }
 
-        if (!(mFlags & 1) && frame >= 34.0f / mSpeed) {
-            mFlags |= 1;
+        if (!(mFlags & EFlag_Voice) && frame >= 34.0f / mSpeed) {
+            mFlags |= EFlag_Voice;
             RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(9, -1);
         }
         break;
@@ -788,6 +908,7 @@ void RPBoxBallManager::VF_0x18() {
     }
     }
 
+    // Keep the balls in the hands
     if (isHold) {
         for (int i = 0; i < HAND_MAX; i++) {
             if (mpHandBalls[i] != NULL) {
@@ -808,6 +929,7 @@ void RPBoxBallManager::VF_0x18() {
         }
     }
 
+    // Balls and score
     if (mPassSeTimer != 0) {
         mPassSeTimer--;
     }
@@ -822,6 +944,9 @@ void RPBoxBallManager::VF_0x18() {
     }
 }
 
+/**
+ * @brief Hides all balls and starts over at the first level
+ */
 void RPBoxBallManager::VF_0x14() {
     for (int i = 0; i < BALL_MAX; i++) {
         mpBalls[i]->Reset();
@@ -842,7 +967,7 @@ void RPBoxBallManager::VF_0x14() {
     }
 
     for (int i = 0; i < THROW_MAX; i++) {
-        mThrows[i].kind = 0;
+        mThrows[i].kind = EThrow_End;
         mThrows[i].speedRate = 0.0f;
     }
 
@@ -854,12 +979,18 @@ void RPBoxBallManager::VF_0x14() {
     SelectPattern();
 }
 
+/**
+ * @brief Loads the models of the balls
+ */
 void RPBoxBallManager::VF_0x10() {
     for (int i = 0; i < BALL_MAX; i++) {
         mpBalls[i]->LoadResource();
     }
 }
 
+/**
+ * @brief Does nothing, the constructor creates the balls
+ */
 void RPBoxBallManager::VF_0xC() {}
 
 RPBoxBallManager::~RPBoxBallManager() {}

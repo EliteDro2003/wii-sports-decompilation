@@ -22,20 +22,46 @@ class RPSysEffect;
 // The rest are guesses.
 
 /**
- * @brief Runs the ball throwing training
+ * @brief Runs the dodging training, where the trainer throws balls
+ * @details Owned by RPBoxObjManager. The trainer is the second boxer.
+ * RPBoxGlove plays mMotion for it, and the balls stay in its hands until the
+ * motion throws them.
+ *
+ * A pattern is a list of throws. The level chooses the pattern, and rises with
+ * the score. Most throws aim at the place to which the player leans. A dodged
+ * ball gives a point, a ball that hits the player takes one.
  */
 class RPBoxBallManager : public RP_DEBUG_STUB_6, public RPBoxTraining {
 public:
     class Ball;
     class BallCollider;
 
+    /**
+     * @brief State
+     */
     enum EState {
-        EState_Wait,
-        EState_Start,
-        EState_Select,
-        EState_Throw,
-        EState_Rest,
-        EState_Finish,
+        EState_Wait,   //!< Before the start
+        EState_Start,  //!< Lasts one frame
+        EState_Select, //!< Picks the next pattern
+        EState_Throw,  //!< The trainer moves until it throws
+        EState_Rest,   //!< Pause after the throw
+        EState_Finish, //!< The time is over, no more throws and points
+    };
+
+    enum {
+        EFlag_Voice = 1 << 0, //!< The voice of this throw has played
+    };
+
+    /**
+     * @brief Where a throw goes, see SelectThrow
+     */
+    enum EThrow {
+        EThrow_End,        //!< The pattern is over
+        EThrow_Near,       //!< Column of the player, or one beside it
+        EThrow_Again,      //!< Fast, near the last ball
+        EThrow_Player,     //!< Column of the player
+        EThrow_Pair,       //!< Two balls, random columns
+        EThrow_PairPlayer, //!< Two balls, on the side of the player
     };
 
     //! Number of balls
@@ -49,9 +75,9 @@ public:
      * @brief One throw of a pattern
      */
     struct Throw {
-        int kind;      // at 0x0
-        f32 speedRate; // at 0x4
-        f32 power;     // at 0x8
+        int kind;      // at 0x0, see EThrow
+        f32 speedRate; // at 0x4, for the motion of the trainer
+        f32 power;     // at 0x8, for the ball
     };
 
 public:
@@ -74,23 +100,11 @@ public:
     virtual BOOL IsFinish(); // at 0x14
 
     void CalcCollision();
-    /**
-     * @brief Checks the balls against a boxer
-     */
     void CollideBoxer(RPBoxBoxer* pBoxer);
-    /**
-     * @brief Checks the balls against the ring
-     */
     void CollideField(RPBoxField* pField);
-    /**
-     * @brief Checks the balls against each other, in the last step only
-     */
     void CollideBalls();
     void ApplyCollision();
 
-    /**
-     * @brief Counts a ball that nobody hit
-     */
     void OnPass();
 
     void SetHandMtx(u8 hand, const nw4r::math::MTX34& rMtx) {
@@ -102,15 +116,7 @@ public:
     }
 
 private:
-    /**
-     * @brief Readies a ball for each hand that throws
-     */
     void StartBalls() DECOMP_DONT_INLINE;
-    /**
-     * @brief Selects the next throw of the pattern
-     *
-     * @return FALSE when the pattern is over
-     */
     BOOL SelectThrow();
     void SelectPattern();
 
@@ -121,33 +127,42 @@ private:
     }
 
 public:
-    u8 mFlags;                          // at 0x20
-    Ball* mpBalls[BALL_MAX];       // at 0x24
-    RPBoxStateMgr<EState> mStateMgr;    // at 0x224
+    u8 mFlags;                       // at 0x20
+    Ball* mpBalls[BALL_MAX];         // at 0x24
+    RPBoxStateMgr<EState> mStateMgr; // at 0x224
 
     // NOTE: The order of the virtual tables needs these classes inside the
     // manager, after its states.
     /**
-     * @brief One ball of the ball throwing training
+     * @brief One ball of the training
      */
     class Ball {
     public:
+        /**
+         * @brief State
+         */
         enum EState {
             EState_Hide,
-            EState_Wait, // In the hand of the thrower
+            EState_Wait, //!< In the hand of the trainer
             EState_Fly,
         };
 
+        /**
+         * @brief What has happened to the ball since the throw
+         */
         enum EResult {
             EResult_None,
-            EResult_HitBoxer,
-            EResult_Bounced,
-            EResult_Dodged,
+            EResult_HitBoxer, //!< Hit the player
+            EResult_Bounced,  //!< Hit the gym after one of the other results
+            EResult_Dodged,   //!< Went past the player
         };
 
+        /**
+         * @brief What the ball touched in this frame
+         */
         enum EHitFlag {
-            EHitFlag_Boxer = 1 << 0,
-            EHitFlag_Gym = 1 << 1,
+            EHitFlag_Boxer = 1 << 0, //!< Any part of the player
+            EHitFlag_Gym = 1 << 1,   //!< RPBoxField or the wall at the back
         };
 
         //! Ball types, only the first one is used
@@ -165,12 +180,13 @@ public:
          * @brief How to throw a ball
          */
         struct Arg {
-            s16 type;     // at 0x0, a random number that nothing reads, or -1
+            //! -1 for a hand without a ball. Any other number means the same
+            s16 type;     // at 0x0
             f32 power;    // at 0x4
-            u8 gridX;     // at 0x8
-            u8 gridY;     // at 0x9
-            u8 side;      // at 0xA
-            bool canHide; // at 0xB
+            u8 gridX;     // at 0x8, column, 0 to 4 along X of the trainer
+            u8 gridY;     // at 0x9, row, always 0
+            u8 side;      // at 0xA, hand of the trainer
+            bool canHide; // at 0xB, flies on and disappears, or comes back
 
             void Set(f32 type_, int side_, int gridX_, int gridY_, f32 power_) {
                 type = type_;
@@ -214,6 +230,9 @@ public:
             return mpRigid->mPos.z >= -22.0f;
         }
 
+        /**
+         * @brief Lets the ball go
+         */
         void Throw() {
             mStateMgr.ChangeState(EState_Fly);
             mHitFlags = 0;
@@ -221,22 +240,23 @@ public:
 
     public:
         u8 mNo;                          // at 0x0
-        int mType;                       // at 0x4
+        int mType;                       // at 0x4, always EType_Tennis
         RPBoxBallManager* mpManager;     // at 0x8
-        u8 mAnmFrame;                    // at 0xC
+        u8 mAnmFrame;                    // at 0xC, frame that picks a texture
         RPGrpModel* mpModel;             // at 0x10
         RPGrpModel* mpShadow;            // at 0x14
         RPUtlRigid* mpRigid;             // at 0x18
         RPSysEffect* mpTail;             // at 0x1C
-        BallCollider* mpCollider;   // at 0x20
+        BallCollider* mpCollider;        // at 0x20
         RPBoxStateMgr<EState> mStateMgr; // at 0x24
         Arg mArg;                        // at 0x44
-        u16 mHitFlags;                   // at 0x50
+        u16 mHitFlags;                   // at 0x50, see EHitFlag
         bool mIsVisible;                 // at 0x52
-        bool mCanCollide;                // at 0x53
-        bool mWasHit;                    // at 0x54
-        int mResult;                     // at 0x58
-        f32 mHitRatio;                 // at 0x5C, how straight the punch hit
+        bool mCanCollide;                // at 0x53, with the player
+        bool mWasHit;                    // at 0x54, has touched something
+        int mResult;                     // at 0x58, see EResult
+        //! How straight it hit the player, 1 is straight, 0 does not count
+        f32 mHitRatio;                   // at 0x5C
     };
 
     /**
@@ -255,23 +275,25 @@ public:
     };
 
 public:
-    u8 mLevel;                          // at 0x244
-    Throw mThrows[THROW_MAX];           // at 0x248
-    Ball::Arg mArgs[HAND_MAX];     // at 0x278
-    Ball* mpHandBalls[HAND_MAX];   // at 0x290
-    nw4r::math::MTX34 mHandMtx[HAND_MAX]; // at 0x298
-    nw4r::math::VEC3 mHandPos[HAND_MAX]; // at 0x2F8
-    nw4r::math::VEC3 mHandDir[HAND_MAX]; // at 0x310
-    u8 mThrowNo;                        // at 0x328
-    u16 mSelectFrame;                   // at 0x32A
-    u16 mRestFrame;                     // at 0x32C
-    u16 mNextBall;                      // at 0x32E
-    f32 mPlayerX;                       // at 0x330, from -1 to 1
-    char unk334[0x336 - 0x334];
-    u16 mPassSeTimer;     // at 0x336
-    f32 mSpeed;           // at 0x338, of the motion
-    int mMotion;          // at 0x33C, of the thrower
-    bool mIsMotionChange; // at 0x340
+    u8 mLevel;                            // at 0x244
+    Throw mThrows[THROW_MAX];             // at 0x248, pattern
+    Ball::Arg mArgs[HAND_MAX];            // at 0x278, balls of this throw
+    Ball* mpHandBalls[HAND_MAX];          // at 0x290
+    nw4r::math::MTX34 mHandMtx[HAND_MAX]; // at 0x298, hands of the trainer
+    nw4r::math::VEC3 mHandPos[HAND_MAX];  // at 0x2F8
+    //! Z axis of each hand, turned around for the left one
+    nw4r::math::VEC3 mHandDir[HAND_MAX];  // at 0x310
+    u8 mThrowNo;                          // at 0x328, next one of mThrows
+    u16 mSelectFrame;                     // at 0x32A, 0 whenever it is read
+    u16 mRestFrame;                       // at 0x32C, see LevelParam::restFrame
+    u16 mNextBall;                        // at 0x32E, first one to try
+    f32 mPlayerX;                         // at 0x330, player's lean, -1 to 1
+    char unk334[0x336 - 0x334];           // at 0x334, unused
+    u16 mPassSeTimer;                     // at 0x336, frames to the next sound
+    f32 mSpeed;                           // at 0x338, of the motion
+    //! Motion of the trainer: 0 waits, 1 to 5 throw one ball, 6 and 7 throw two
+    int mMotion;                          // at 0x33C
+    bool mIsMotionChange;                 // at 0x340, starts in this frame
 };
 
 typedef RPBoxBallManager::Ball RPBoxBall;
