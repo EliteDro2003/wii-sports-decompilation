@@ -53,7 +53,7 @@ static const u8 sResultTexts[2][4] = {
      RPSportsText3D::EType_Win, RPSportsText3D::EType_Tie}};
 
 /**
- * @brief Kind of the layouts, see RPBoxLayoutArg::unk44 (guess)
+ * @brief Kind of the layouts, see RPBoxLayoutArg::playMode (guess)
  */
 enum EGauge {
     EGauge_Versus = 1,
@@ -319,7 +319,7 @@ void RPBoxMain::Calc() {
 void RPBoxMain::VF_0x1C() {}
 
 void RPBoxMain::CalcLayout() {
-    RPBoxLayoutManager::GetInstance()->SetUnk6C(
+    RPBoxLayoutManager::GetInstance()->SetFrameStep(
         RP_DEBUG_STUB_7::GetFrameStep());
     RPBoxLayoutManager::GetInstance()->Calc();
 }
@@ -405,7 +405,7 @@ void RPBoxMain::CalcMatch() {
                          GetObjManager()->GetMiiManager()->GetIcon(mii1));
                 SetNames(&arg, GetObjManager()->GetMiiManager()->GetName(mii0),
                          GetObjManager()->GetMiiManager()->GetName(mii1));
-                arg.unk44 = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
+                arg.playMode = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
                 RPBoxLayoutManager::GetInstance()->Send(arg);
             }
 
@@ -627,7 +627,7 @@ void RPBoxMain::CalcExplain() {
                 RPBoxLayoutArg arg;
                 SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain, commands[mPhase.GetStep()]);
                 arg.frame = 600;
-                arg.unk44 = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
+                arg.playMode = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
                 RPBoxLayoutManager::GetInstance()->Send(arg);
                 mPhase.SetStep(mPhase.GetStep() + 1);
             }
@@ -637,7 +637,7 @@ void RPBoxMain::CalcExplain() {
 
             RPBoxLayoutArg arg;
             SetCommand(&arg, RPBoxLayoutArg::ELayout_Explain, commands[mPhase.GetStep() - 1]);
-            arg.unk44 = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
+            arg.playMode = mMode == EMode_Versus ? EGauge_Versus : EGauge_Single;
             RPBoxLayoutManager::GetInstance()->Send(arg);
             mPhase.ChangeState(1);
             GetSound()->StopWaveBgm(60);
@@ -1628,8 +1628,8 @@ bool RPBoxMain::IsSkipReplay() const {
  * @brief Sets the position of a layout on the screen
  */
 static inline void SetPos(RPBoxLayoutArg* pArg, nw4r::math::VEC2 pos) {
-    pArg->unkC[0] = pos.x;
-    pArg->unkC[1] = pos.y;
+    pArg->pos[0] = pos.x;
+    pArg->pos[1] = pos.y;
 }
 
 void RPBoxMain::ShowHint(int kind, u8 boxer, BOOL show) const {
@@ -1699,7 +1699,7 @@ void RPBoxMain::CalcFTest(int score, int miss) {
     {
         RPBoxLayoutArg arg;
         arg.score = score;
-        arg.unk2C = 0;
+        arg.scoreKind = 0;
         SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest, 7);
         RPBoxLayoutManager::GetInstance()->Send(arg);
     }
@@ -1707,7 +1707,7 @@ void RPBoxMain::CalcFTest(int score, int miss) {
     if (miss != -1) {
         RPBoxLayoutArg arg;
         arg.score = -miss;
-        arg.unk2C = 1;
+        arg.scoreKind = 1;
         SetCommand(&arg, RPBoxLayoutArg::ELayout_FTest, 7);
         RPBoxLayoutManager::GetInstance()->Send(arg);
     }
