@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbFielderSequence.h>
 
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
 #include <Pack/RPKernel/RPSysEffectBase.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBall.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBatter.h>
@@ -13,10 +14,6 @@
 
 // NOTE: The names of the static variables are guesses. Times are in frames,
 // speeds in units per frame.
-
-// Sound IDs (rp_Bsb_sound.h)
-static const unsigned int SOUND_JUMP = 22; //!< SE_TR_FieldPlayerDiving
-static const unsigned int SOUND_DIVE = 23; //!< SE_TR_FieldPlayerKokeru
 
 //! Speed on the way home. An infielder uses it only when he ends a chase
 static const f32 RETURN_SPEED = 1.5f;
@@ -765,7 +762,8 @@ void RPBsbFielderSequence::EnterJump() {
     pFielder->mVel.y = speed;
     pFielder->mVel.z = 0.0f;
     pFielder->StartWaitAnm();
-    pFielder->mpSound3D->startSound(SOUND_JUMP, 0);
+    pFielder->mpSound3D->startSound(
+        static_cast<unsigned int>(SE_TR_FieldPlayerDiving), 0);
 }
 
 /**
@@ -827,7 +825,8 @@ void RPBsbFielderSequence::EnterDive() {
     RPUtlVec3 front = RPUtlMath::GetColumn(pFielder->mMtx, 2);
     pFielder->mEffectOffset = side * sOffsetSide + front * sOffsetFront;
     pFielder->mEffectOffset.y = sOffsetY;
-    pFielder->mpSound3D->startSound(SOUND_DIVE, 0);
+    pFielder->mpSound3D->startSound(
+        static_cast<unsigned int>(SE_TR_FieldPlayerKokeru), 0);
 }
 
 /**

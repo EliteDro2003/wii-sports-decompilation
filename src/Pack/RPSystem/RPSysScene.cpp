@@ -17,7 +17,7 @@ bool RPSysScene::isSceneDisplay() const {
 }
 
 /**
- * @brief Tests whether the scene is visibly obscured
+ * @brief Tests whether a fader fully covers the scene
  */
 bool RPSysScene::isSceneBlank() const {
     return RP_GET_INSTANCE(RPSysSceneMgr)->isBlank();
@@ -32,6 +32,7 @@ bool RPSysScene::isSceneChangeEnable() const {
 
 /**
  * @brief Tests whether NAND access would be safe
+ * @details It is not while the scene fades out or an async task runs.
  */
 bool RPSysScene::isNandAccessEnable() const {
     return !RP_GET_INSTANCE(RPSysSceneMgr)->isFadeOut() &&
@@ -111,14 +112,16 @@ RPSysScene::RPSysScene()
       mCreatorSceneID(-1) {}
 
 /**
- * @brief Prepares this scene to be entered
+ * @brief Starts this scene: resets its state and fades it in
+ * @details This runs when the scene is entered or restarted, and when its child
+ * scene has ended. A scene that only exists as a parent stays hidden.
  */
 void RPSysScene::incomingScene() {
     RPSysCoreController::initScene();
 
     RP_GET_INSTANCE(RPSysTextWriter)->Reset();
 
-    if (!mFlags.onBit(EFlag_IsChild)) {
+    if (!mFlags.onBit(EFlag_IsParent)) {
         initTaskAsync();
     }
 
@@ -138,7 +141,7 @@ void RPSysScene::incomingScene() {
 
     Reset();
 
-    if (!mFlags.onBit(EFlag_IsChild)) {
+    if (!mFlags.onBit(EFlag_IsParent)) {
         RP_GET_INSTANCE(RPSysSceneMgr)->startMgrFadeIn();
     }
 }
@@ -150,7 +153,8 @@ void RPSysScene::enter() {
     init();
     Configure();
 
-    if (!mFlags.onBit(EFlag_IsChild)) {
+    // A scene that only exists as a parent has nothing to load or show
+    if (!mFlags.onBit(EFlag_IsParent)) {
         RP_GET_INSTANCE(RPSysSceneMgr)->drawMgrFader();
 
         load();
@@ -161,7 +165,7 @@ void RPSysScene::enter() {
 }
 
 /**
- * @brief Prepares this scene to be exited
+ * @brief Stops the rumble and the effects before this scene ends or restarts
  */
 void RPSysScene::outgoingScene() {
     RPSysCoreController::stopMotorAll();
@@ -171,7 +175,7 @@ void RPSysScene::outgoingScene() {
 }
 
 /**
- * @brief Re-initializes the scene
+ * @brief Starts the scene again, without Configure and without loading
  */
 void RPSysScene::reinit() {
     outgoingScene();
@@ -179,7 +183,7 @@ void RPSysScene::reinit() {
 }
 
 /**
- * @brief Prepares for destruction of (and transition from) a child scene
+ * @brief Returns to this scene after its child scene was destroyed
  */
 void RPSysScene::incoming_childDestroy() {
     incomingScene();
@@ -187,6 +191,8 @@ void RPSysScene::incoming_childDestroy() {
 
 /**
  * @brief Updates the scene state
+ * @details Calculate does not run in the pause menu, in the HOME Menu, or while
+ * the game resets or shuts down.
  */
 void RPSysScene::calc() {
     if (!RP_GET_INSTANCE(RPSysDvdStatus)->isErrorOccured()) {
@@ -232,14 +238,14 @@ void RPSysScene::draw() {
 }
 
 /**
- * @brief Prepares for creation of (and transition to) a child scene
+ * @brief Leaves this scene for a new child scene
  */
 void RPSysScene::outgoing_childCreate() {
     outgoingScene();
 }
 
 /**
- * @brief Finalizes this scene after being exited
+ * @brief Destroys the renderer and the scene heap
  */
 void RPSysScene::exitScenePost() {
     GXDrawDone();
@@ -260,7 +266,8 @@ void RPSysScene::exit() {
 }
 
 /**
- * @brief Initializes this scene's members
+ * @brief Creates the renderer and the effect creator, and prepares the sound
+ * and the players
  */
 void RPSysScene::init() {
     EGG::Allocator* pAllocator = new EGG::Allocator(getHeap());
@@ -290,31 +297,35 @@ void RPSysScene::init() {
         RP_GET_INSTANCE(RPSysPlayerMgr)->loadAllData();
 
     } else if (exitType == RPSysSceneCreator::EExitType_Sibling ||
-               exitType == RPSysSceneCreator::EExitType_2) {
+               exitType == RPSysSceneCreator::EExitType_NoPlayer) {
 
         RP_GET_INSTANCE(RPSysPlayerMgr)->reset();
     }
 }
 
 /**
- * @brief Sets this scene's parent/creator ID
+ * @brief Sets the ID of the scene that was active before this one
  *
- * @param id ID of this scene's parent/creator
+ * @param id Scene ID, or -1 for none
  */
 void RPSysScene::setCreatorSceneID(s32 id) {
     mCreatorSceneID = id;
 }
 
 /**
- * @brief Gets this scene's parent/creator ID
+ * @brief Gets the ID of the scene that was active before this one
+ *
+ * @return Scene ID, or -1 for none
  */
 s32 RPSysScene::getCreatorSceneID() const {
     return mCreatorSceneID;
 }
 
 /**
- * @brief Marks this scene as a child of the previous scene
+ * @brief Marks this scene as a parent: the next scene becomes a child of it
+ * @details The name is misleading. RPSysSceneCreator calls it for scenes with
+ * EExitType_Child. Wii Sports has none; Wii Play has RPPartyRootScene.
  */
 void RPSysScene::setChildScene() {
-    mFlags.setBit(EFlag_IsChild);
+    mFlags.setBit(EFlag_IsParent);
 }

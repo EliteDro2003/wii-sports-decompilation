@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPBsbScene/RPBsbSequenceVs.h>
 
+#include <Pack/RPAudio/archive/rp_Bsb_sound.h>
 #include <Pack/RPKernel.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBall.h>
 #include <Pack/RPSports/RPBsbScene/RPBsbBatter.h>
@@ -35,31 +36,49 @@
 #include <Pack/RPUtility/RPUtlKokeshi.h>
 #include <Pack/RPUtility/RPUtlMath.h>
 
-// NOTE: The names of the static variables are guesses.
+//! Views of RPBsbDrawManager
+enum { EView_Sub = 0, EView_Main = 2, EView_Text = 4, EView_Layout2 = 5 };
 
+// NOTE: The names of the static variables are guesses. Times are in frames.
+
+//! Until the fanfare of the "VS" screen
 static f32 sVsFanfareDelay = 20.0f;
+//! How long the screen stays blank after the "VS" screen
 static f32 sVsFadeDelay = 20.0f;
+//! Until the text for a called game
 static f32 sGameSetDelay = 60.0f;
+//! Until "Game set!"
 static f32 sGameSetLength = 120.0f;
+//! From "Game set!" to the text for the result
 static f32 sWinnerDelay = 180.0f;
+//! From the music to the fade
 static f32 sWinnerFadeDelay = 60.0f;
+//! From the fade to the table with the runs
 static f32 sTableDelay = 20.0f;
+//! From the guide to the line-up
 static f32 sReadyLength = 30.0f;
+//! Until "Play ball!", and from there to the game
 static f32 sPlayBallDelay = 120.0f;
 static f32 sPlayBallLength = 120.0f;
+//! From the text for the result to the music
 static f32 sWinnerLength = 200.0f;
+//! For ChangeDemo: until the first fade, and how long the batter is shown
 static f32 sChangeFadeDelay = 40.0f;
 static f32 sChangeInfoLength = 100.0f;
+//! For the two waits of ChangeDemo that have no effect
 static f32 sChangeTextDelay = 10.0f;
 static f32 sChangeWaitMin = 60.0f;
 static f32 sChangeWaitRand = 25.0f;
+//! From one player in the line to the next, along X and Z
 static f32 sLineUpSpace = 5.0f;
 static f32 sLineUpLength = 320.0f;
 static f32 sLineUpAngle = NW4R_MATH_DEG_TO_RAD(-45.0f);
 
 static f32 sVsTextY = 0.0f;
+//! Debug setting that keeps the line-up on the screen. Nothing sets it.
 static bool sIsLineUpHold = false;
 
+//! First player of the first team. The second team has X and Z swapped.
 static RPUtlVec3 sLineUpPos(5.0f, 0.0f, -5.0f);
 
 static inline f32 Clamp(f32 x, f32 min, f32 max) {
@@ -88,6 +107,9 @@ inline RPBsbFielder* RPBsbSequenceVs::GetFielder(int team, int no) {
     return &mpFielders1[no];
 }
 
+/**
+ * @brief Constructor. Connects the states with their functions.
+ */
 RPBsbSequenceVs::RPBsbSequenceVs()
     : mBatTeam(0),
       mScoreTeam(0),
@@ -129,6 +151,10 @@ RPBsbSequenceVs::RPBsbSequenceVs()
 
 RPBsbSequenceVs::~RPBsbSequenceVs() {}
 
+/**
+ * @brief Creates the judge, the controllers, both teams, the ball and the
+ * layouts
+ */
 void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
     RPBsbSequenceBase::Configure(pConfig);
 
@@ -143,6 +169,7 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
     RPSportsPlayer* pPlayer0 = pPlayerMgr->GetPlayer(0);
     RPSportsPlayer* pPlayer1 = pPlayerMgr->GetPlayer(1);
 
+    // Controllers
     if (IsNoCpu()) {
         mpCtrls[0] = new RPBsbPlayerCtrl(mpRemotes[0]);
         static_cast<RPBsbPlayerCtrl*>(mpCtrls[0])->mIsPro = pPlayer0->IsPro();
@@ -169,6 +196,7 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
     mpCtrls[1]->mpConfig = pConfig;
     mpCtrls[1]->mTeam = 1;
 
+    // Managers and players
     mpFielderManager = new RPBsbFielderManager();
     mpFielderManager->Configure(pField);
     mpFielderManager->mpJudge = mpJudge;
@@ -202,13 +230,15 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
     mpJudgeSequence = new RPBsbJudgeSequence();
     mpJudgeSequence->Configure(this);
 
+    // With two players, the board shows the view of the other camera
     if (IsNoCpu()) {
         RPBsbDrawManager::GetInstance()->SetupSubView();
-        pField->SetBoardType(0);
+        pField->SetBoardType(RPBsbField::EBoard_Screen);
     } else {
-        pField->SetBoardType(1);
+        pField->SetBoardType(RPBsbField::EBoard_Score);
     }
 
+    // Layouts
     mpLytCommon = new RPBsbLytCommon();
     mpLytCommon->VF_0xC();
 
@@ -269,6 +299,9 @@ static inline void SetClothColor(RPSysKokeshiManager* const pManager,
     }
 }
 
+/**
+ * @brief Loads the ball, the players and the layouts
+ */
 void RPBsbSequenceVs::LoadResource() {
     RPBsbBatter* pBatter;
     RPBsbFielder* pFielder;
@@ -293,7 +326,7 @@ void RPBsbSequenceVs::LoadResource() {
     mpRunner2D->VF_0x10();
     mpSpeed->VF_0x10();
 
-    // The fielders wear the color of the first batter
+    // The gear of the fielders has the color of the first batter
     int colors[cTeamNum];
     colors[0] = mpBatters0->mpKokeshi->GetAdditionalInfo().color;
     colors[1] = mpBatters1->mpKokeshi->GetAdditionalInfo().color;
@@ -307,6 +340,7 @@ void RPBsbSequenceVs::LoadResource() {
         }
     }
 
+    // All players of a team wear the clothes of the first batter
     GXColor clothColors[cTeamNum];
     clothColors[0] = mpBatters0->mpKokeshi->GetFavoriteColor();
     clothColors[1] = mpBatters1->mpKokeshi->GetFavoriteColor();
@@ -346,8 +380,11 @@ void RPBsbSequenceVs::LoadResource() {
     }
 }
 
+/**
+ * @brief Resets the players, the managers and the layouts
+ */
 void RPBsbSequenceVs::Reset() {
-    // NOTE: The order of these gives the original registers
+    // MATCH: The order of these declarations
     int position;
     RPBsbBatter* pBatter;
     int team;
@@ -380,8 +417,7 @@ void RPBsbSequenceVs::Reset() {
     for (team = 0; team < cTeamNum; team++) {
         RPBsbFielder* pFielder = GetFielder(team, 0);
 
-        for (position = 0; position < cPlayerNum;
-             position++, pFielder++) {
+        for (position = 0; position < cPlayerNum; position++, pFielder++) {
             pFielder->Reset();
         }
     }
@@ -391,6 +427,11 @@ void RPBsbSequenceVs::Reset() {
     mpBatterManager->Reset();
 }
 
+/**
+ * @brief Updates the controllers and runs the current state
+ *
+ * @return FALSE. The end state is never used.
+ */
 BOOL RPBsbSequenceVs::Update(f32 step) {
     mFrameStep = step;
     CalcCtrls(step);
@@ -400,6 +441,9 @@ BOOL RPBsbSequenceVs::Update(f32 step) {
     return IsCurrentState(&mVsEndState);
 }
 
+/**
+ * @brief Draws the players and the ball
+ */
 void RPBsbSequenceVs::CalcView() {
     RPBsbSequenceBase::CalcView();
 
@@ -423,6 +467,9 @@ void RPBsbSequenceVs::CalcView() {
     mpBatterManager->CalcView();
 }
 
+/**
+ * @brief Cleans up the layouts
+ */
 void RPBsbSequenceVs::Exit() {
     RPBsbSequenceBase::Exit();
 
@@ -436,6 +483,14 @@ void RPBsbSequenceVs::Exit() {
     mpChangeDemo->VF_0x24();
 }
 
+/**
+ * @brief Chooses the CPU players of both teams
+ * @details An ID is the rank of the CPU player, 0 is the strongest. The CPU
+ * team starts with the player who fits its skill. The others are weaker and
+ * weaker, and stronger ones follow when there are no weaker ones. The other
+ * team starts at a random ID and gets the next IDs that are left. With two
+ * players, both teams together get 18 IDs in a row from a random one on.
+ */
 void RPBsbSequenceVs::SetupCpu(RPBsbConfig* pConfig) {
     int used[100];
     int num = RPSportsBaseScene::GetInstance()->GetCpuData()->GetNum();
@@ -447,6 +502,7 @@ void RPBsbSequenceVs::SetupCpu(RPBsbConfig* pConfig) {
 
     mIsChampion = false;
 
+    // The skill is random for a player with a skill level of 1300 or more
     f32 skill = pConfig->mSkill;
     if (RPSportsPlayerMgr::GetInstance()->GetPlayer(-1)->GetSkillLevel(0) >=
         1300.0f) {
@@ -454,7 +510,6 @@ void RPBsbSequenceVs::SetupCpu(RPBsbConfig* pConfig) {
     }
 
     if (pConfig->mTeams[1].isCpu) {
-        // The CPU team gets the players around the skill level
         int best = static_cast<int>((1.0f - skill) * (num - 1));
         int cpu = best;
 
@@ -472,6 +527,7 @@ void RPBsbSequenceVs::SetupCpu(RPBsbConfig* pConfig) {
             }
         }
 
+        // Team of the player
         for (int i = 0; i < cPlayerNum; i++) {
             for (int j = 0; j < num; j++) {
                 if (!used[next]) {
@@ -499,6 +555,9 @@ void RPBsbSequenceVs::SetupCpu(RPBsbConfig* pConfig) {
     }
 }
 
+/**
+ * @brief Gets the remote channel of a team, or -1 for the CPU
+ */
 static inline int GetChannel(const RPBsbConfig::Team* pTeam, int team) {
     if (pTeam->isCpu) {
         return -1;
@@ -507,6 +566,10 @@ static inline int GetChannel(const RPBsbConfig::Team* pTeam, int team) {
     return RPSportsPlayerMgr::GetInstance()->GetChannel(team);
 }
 
+/**
+ * @brief Creates the batters of both teams
+ * @details The first batter of a player's team is the player.
+ */
 void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
     RPUtlVec3 homePos = pConfig->mpField->GetHomePos();
 
@@ -530,6 +593,7 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
                 pBatter->mIsCpuTeam = false;
             }
 
+            // The team comes from the Mii Channel if the Mii of the player does
             RPBsbBatter* pFirst = GetBatter(j, 0);
             if (i > 0) {
                 pBatter->mIsOfficial = pFirst->IsOfficial();
@@ -538,7 +602,7 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
             pBatter->mCpuID = mCpuID[j][i];
             pBatter->SetTeam(j, channel);
             pBatter->mPlayerNo = number++;
-            pBatter->mPosition = 0;
+            pBatter->mPosition = 0; // Not a fielder
             pBatter->mBattingNo = i + 1;
             pBatter->LoadResource();
             pBatter->mHomePlatePos = homePos;
@@ -555,9 +619,13 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
     }
 }
 
+/**
+ * @brief Creates the pitcher of both teams, with the Mii of the first batter
+ */
 void RPBsbSequenceVs::CreatePitchers(RPBsbConfig* pConfig) {
     RPUtlVec3 homePos = pConfig->mpField->GetHomePos();
 
+    // Numbers after those of the batters
     int numbers[cTeamNum];
     numbers[0] = 18;
     numbers[1] = 19;
@@ -579,7 +647,7 @@ void RPBsbSequenceVs::CreatePitchers(RPBsbConfig* pConfig) {
         mpPitchers[i]->mCpuID = mCpuID[i][0];
         mpPitchers[i]->SetTeam(i, channel);
         mpPitchers[i]->mPlayerNo = numbers[i];
-        mpPitchers[i]->mPosition = 1;
+        mpPitchers[i]->mPosition = RPBsbFielder::EPosition_Pitcher;
 
         if (!mpPitchers[i]->mIsCpu) {
             mpPitchers[i]->mIsLeftHanded = pTeam->handPrimary;
@@ -595,6 +663,11 @@ void RPBsbSequenceVs::CreatePitchers(RPBsbConfig* pConfig) {
     }
 }
 
+/**
+ * @brief Creates the fielders of both teams, with the Miis of the batters
+ * @details A fielder has the same number as his batter, and the first batter is
+ * the pitcher.
+ */
 void RPBsbSequenceVs::CreateFielders(RPBsbConfig* pConfig) {
     RPBsbField* pField = pConfig->mpField;
     RPUtlVec3 homePos = pField->GetHomePos();
@@ -624,6 +697,7 @@ void RPBsbSequenceVs::CreateFielders(RPBsbConfig* pConfig) {
                 pFielder->mIsCpuTeam = false;
             }
 
+            // mIsOfficial has no effect, because the Mii is already chosen
             if (i > 0) {
                 pFielder->mIsOfficial = mpFielders0->IsOfficial();
             } else {
@@ -649,6 +723,9 @@ void RPBsbSequenceVs::CreateFielders(RPBsbConfig* pConfig) {
     }
 }
 
+/**
+ * @brief Puts the layouts into the list, then starts the "VS" screen
+ */
 void RPBsbSequenceVs::CalcInit() {
     StartPlay();
     mBatTeam = 0;
@@ -667,6 +744,11 @@ void RPBsbSequenceVs::CalcInit() {
     SetNextState(&mVsIntroState);
 }
 
+/**
+ * @brief Moves the pitcher, the fielders and the runners
+ *
+ * @param step Time in frames
+ */
 inline void RPBsbSequenceVs::CalcPlayers(f32 step) {
     RPBsbBall* pBall = mpBall;
 
@@ -681,6 +763,9 @@ inline void RPBsbSequenceVs::CalcPlayers(f32 step) {
     mpBatterManager->Calc(step);
 }
 
+/**
+ * @brief Sets the teams up and shows a player of each team with its own camera
+ */
 void RPBsbSequenceVs::EnterVsIntro() {
     ChangeSide(TRUE);
 
@@ -689,9 +774,9 @@ void RPBsbSequenceVs::EnterVsIntro() {
     mpCameras[0]->mpAvatar = mpBatter;
     mpCameras[0]->mpSequence = this;
     mpCameras[0]->mpFielderManager = mpFielderManager;
-    mpCameras[0]->SetMode(2);
+    mpCameras[0]->SetMode(RPBsbCamera::EMode_VsBatter);
     mpCameras[0]->mIsNoCpu = isNoCpu;
-    mpCameras[1]->SetMode(1);
+    mpCameras[1]->SetMode(RPBsbCamera::EMode_VsPitcher);
     mpCameras[1]->mIsNoCpu = isNoCpu;
 
     RPBsbDrawManager::GetInstance()->SetEffectEnable(false);
@@ -700,6 +785,9 @@ void RPBsbSequenceVs::EnterVsIntro() {
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Shows the "VS" screen until a player presses the A button
+ */
 void RPBsbSequenceVs::CalcVsIntro() {
     CalcBatter(mFrameStep);
     CalcPlayers(mFrameStep);
@@ -707,12 +795,13 @@ void RPBsbSequenceVs::CalcVsIntro() {
     mTimer += mFrameStep;
 
     switch (mStep) {
+    // Open the screen
     case 0: {
         if (mTimer > 1.0f) {
-            RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartSlide(4, 2,
-                                                                          0);
+            RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartSlide(
+                EView_Text, EView_Main, EView_Sub);
             RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartText(
-                4, RPSportsText3D::EType_Vs, false, 0.0f, sVsTextY);
+                EView_Text, RPSportsText3D::EType_Vs, false, 0.0f, sVsTextY);
 
             for (int i = 0; i < cTeamNum; i++) {
                 RPBsbBatter* pBatter = GetBatter(i, 0);
@@ -735,12 +824,13 @@ void RPBsbSequenceVs::CalcVsIntro() {
 
     case 1: {
         if (mTimer > sVsFanfareDelay) {
-            StartFanfare(76);
+            StartFanfare(FANFARE_VS);
             mStep++;
         }
         break;
     }
 
+    // Wait for the button, then fade out
     case 2: {
         if (RPSportsBaseScene::GetInstance()->GetLytVsPlayer()->IsEnd()) {
             static_cast<RPSysScene*>(mpOwner)->setSceneFadeColor(
@@ -756,6 +846,7 @@ void RPBsbSequenceVs::CalcVsIntro() {
         break;
     }
 
+    // Close the screen while nobody sees it
     case 3: {
         if (static_cast<RPSysScene*>(mpOwner)->isSceneBlank()) {
             RPSportsBaseScene::GetInstance()->GetWipeText3D()->EndSlide();
@@ -769,12 +860,13 @@ void RPBsbSequenceVs::CalcVsIntro() {
         break;
     }
 
+    // Fade in to the guide or to the line-up
     case 4: {
         if (mTimer > sVsFadeDelay) {
             static_cast<RPSysScene*>(mpOwner)->startFadeIn();
 
             if (IsNeedGuide()) {
-                mpCameras[0]->SetMode(3);
+                mpCameras[0]->SetMode(RPBsbCamera::EMode_Pitch);
                 SetNextState(&mGuideState);
             } else {
                 SetNextState(&mLineUpState);
@@ -790,6 +882,9 @@ void RPBsbSequenceVs::EnterReady() {
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Waits a moment after the guide, then fades to the line-up
+ */
 void RPBsbSequenceVs::CalcReady() {
     f32 step = mFrameStep;
     RPSportsWipeText3D* pWipe =
@@ -801,7 +896,7 @@ void RPBsbSequenceVs::CalcReady() {
     switch (mStep) {
     case 0: {
         if (mTimer > sReadyLength) {
-            pWipe->StartFade(5, 1);
+            pWipe->StartFade(EView_Layout2, 1);
             SetNextState(&mLineUpState);
         }
         break;
@@ -809,6 +904,9 @@ void RPBsbSequenceVs::CalcReady() {
     }
 }
 
+/**
+ * @brief Shows both teams on the field, without the pitcher
+ */
 void RPBsbSequenceVs::EnterLineUp() {
     RPBsbBatter* pBatter;
 
@@ -819,12 +917,12 @@ void RPBsbSequenceVs::EnterLineUp() {
     mpCtrls[mBatTeam]->SetRole(FALSE);
     mpCtrls[mBatTeam ^ 1]->SetRole(TRUE);
 
-    mpCameras[0]->SetMode(21);
+    mpCameras[0]->SetMode(RPBsbCamera::EMode_LineUp);
     mpCameras[0]->SetFocusEnable(true);
 
     RPBsbDrawManager::GetInstance()->SetEffectEnable(false);
     RPBsbDrawManager::GetInstance()->SetScreenEnable(true, false);
-    mpConfig->mpField->SetBoardType(1);
+    mpConfig->mpField->SetBoardType(RPBsbField::EBoard_Score);
 
     for (int i = 0; i < cTeamNum; i++) {
         pBatter = GetBatter(i, 0);
@@ -837,10 +935,14 @@ void RPBsbSequenceVs::EnterLineUp() {
 
     ShowPitcher(FALSE, FALSE);
 
-    StartSystemSe(56);
-    StartFanfare(77);
+    StartSystemSe(SE_TR_KanseiPlayBall);
+    StartFanfare(FANFARE_Form_A_Line);
 }
 
+/**
+ * @brief Lets both teams stand in two lines for a while, then fades out
+ * @details The batter objects are the players in the lines.
+ */
 void RPBsbSequenceVs::CalcLineUp() {
     RPBsbBatter* pBatter;
     RPUtlVec3 cameraPos;
@@ -894,7 +996,7 @@ void RPBsbSequenceVs::CalcLineUp() {
     switch (mStep) {
     case 0: {
         if (mTimer > sLineUpLength && !sIsLineUpHold) {
-            pWipe->StartFade(5, 1);
+            pWipe->StartFade(EView_Layout2, 1);
             SetNextState(&mPlayBallState);
         }
         break;
@@ -902,6 +1004,9 @@ void RPBsbSequenceVs::CalcLineUp() {
     }
 }
 
+/**
+ * @brief Puts the batter in his place and sends the fielders to theirs
+ */
 void RPBsbSequenceVs::EnterPlayBall() {
     mpBall->Reset();
     mpBatter->Reset();
@@ -909,15 +1014,15 @@ void RPBsbSequenceVs::EnterPlayBall() {
 
     if (IsNoCpu()) {
         RPBsbDrawManager::GetInstance()->SetScreenEnable(true, true);
-        mpConfig->mpField->SetBoardType(0);
+        mpConfig->mpField->SetBoardType(RPBsbField::EBoard_Screen);
     }
 
     mpCameras[0]->SetFocusEnable(false);
     RPBsbDrawManager::GetInstance()->SetEffectEnable(true);
 
     SetupCameras();
-    mpCameras[0]->SetMode(14);
-    mpCameras[1]->SetMode(3);
+    mpCameras[0]->SetMode(RPBsbCamera::EMode_PlayBall);
+    mpCameras[1]->SetMode(RPBsbCamera::EMode_Pitch);
 
     ShowPitcher(FALSE, TRUE);
     PlaceFielders();
@@ -926,6 +1031,9 @@ void RPBsbSequenceVs::EnterPlayBall() {
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Says "Play ball!", then starts the game
+ */
 void RPBsbSequenceVs::CalcPlayBall() {
     CalcBatter(mFrameStep);
     CalcPlayers(mFrameStep);
@@ -935,7 +1043,7 @@ void RPBsbSequenceVs::CalcPlayBall() {
     switch (mStep) {
     case 0: {
         if (mTimer > sPlayBallDelay) {
-            StartSound(78);
+            StartSound(VOICE_TR_PlayBall);
             StartTextPlayBall();
             mpScore2D->Show();
 
@@ -954,11 +1062,18 @@ void RPBsbSequenceVs::CalcPlayBall() {
     }
 }
 
+/**
+ * @brief Starts mpJudgeSequence, which runs the plays
+ */
 void RPBsbSequenceVs::EnterGame() {
     mTimer = 0.0f;
     mpJudgeSequence->RPUtlBaseSequence::Reset();
 }
 
+/**
+ * @brief Moves the ball and the players, judges the play and runs
+ * mpJudgeSequence
+ */
 void RPBsbSequenceVs::CalcGame() {
     f32 step = mFrameStep;
 
@@ -976,12 +1091,18 @@ void RPBsbSequenceVs::CalcGame() {
     }
 }
 
+/**
+ * @brief Lets the judge decide who has won
+ */
 void RPBsbSequenceVs::EnterGameSet() {
     mStep = 0;
     mTimer = 0.0f;
     mpJudge->FinishGame();
 }
 
+/**
+ * @brief Says "Game set!", shows the winner and then the table with the runs
+ */
 void RPBsbSequenceVs::CalcGameSet() {
     RPBsbGameText2D* pGameText = mpGameText;
     RPSportsWipeText3D* const pWipe =
@@ -995,13 +1116,14 @@ void RPBsbSequenceVs::CalcGameSet() {
     mTimer += mFrameStep;
 
     switch (mStep) {
+    // Tell why the game ends early
     case 0: {
         CalcBatter(mFrameStep);
         CalcPlayers(mFrameStep);
 
         if (flags & RPBsbJudge::cFlag_Called) {
             if (mTimer > sGameSetDelay) {
-                pGameText->Show(21, false);
+                pGameText->Show(RPBsbGameText2D::EText_Called, false);
                 mTimer = 0.0f;
                 mStep++;
             }
@@ -1011,14 +1133,15 @@ void RPBsbSequenceVs::CalcGameSet() {
         break;
     }
 
+    // "Game set!"
     case 1: {
         CalcBatter(mFrameStep);
         CalcPlayers(mFrameStep);
 
         if (mTimer > sGameSetLength) {
             StartTextGameSet();
-            StartSound(80);
-            StartSystemSe(58);
+            StartSound(VOICE_TR_GameSet);
+            StartSystemSe(SE_TR_KanseiGameSet);
 
             mTimer = 0.0f;
             mStep++;
@@ -1026,6 +1149,7 @@ void RPBsbSequenceVs::CalcGameSet() {
         break;
     }
 
+    // Show who has won
     case 2: {
         CalcBatter(mFrameStep);
         CalcPlayers(mFrameStep);
@@ -1033,32 +1157,35 @@ void RPBsbSequenceVs::CalcGameSet() {
         if (mTimer > sWinnerDelay) {
             if (IsNoCpu()) {
                 if (flags & RPBsbJudge::cFlag_Tie) {
-                    StartTextResult(4, 0, true);
+                    StartTextResult(EView_Text, 0, true);
                 } else {
                     mpBall->Reset();
-                    StartTextResult(4, 1, true);
+                    StartTextResult(EView_Text, 1, true);
 
+                    // Show the pitcher of the first team. For the second team
+                    // show the pitcher if it was not at bat last, else its
+                    // first batter.
                     if (flags & RPBsbJudge::cFlag_Win0) {
-                        mpCameras[0]->SetMode(15);
+                        mpCameras[0]->SetMode(RPBsbCamera::EMode_PitcherWin);
                     } else if (mScoreTeam == 0) {
-                        mpCameras[0]->SetMode(15);
+                        mpCameras[0]->SetMode(RPBsbCamera::EMode_PitcherWin);
                     } else {
                         NextBatter(FALSE, TRUE);
                         mpBatter->mIsLooking = false;
                         mpBatter->mIsVisible = true;
-                        mpCameras[0]->SetMode(17);
+                        mpCameras[0]->SetMode(RPBsbCamera::EMode_BatterWin);
                     }
                 }
             } else if (flags & RPBsbJudge::cFlag_Tie) {
-                StartTextResult(4, 0, true);
+                StartTextResult(EView_Text, 0, true);
             } else if (flags & RPBsbJudge::cFlag_Win0) {
-                StartTextResult(4, 1, true);
+                StartTextResult(EView_Text, 1, true);
 
                 if (mIsChampion) {
                     pPlayer->SetDefeatChampion();
                 }
             } else {
-                StartTextResult(4, -1, true);
+                StartTextResult(EView_Text, -1, true);
             }
 
             mTimer = 0.0f;
@@ -1067,36 +1194,39 @@ void RPBsbSequenceVs::CalcGameSet() {
         break;
     }
 
+    // Start the music
     case 3: {
         CalcBatter(mFrameStep);
         CalcPlayers(mFrameStep);
 
         if (mTimer > sWinnerLength) {
-            StartStream(0);
+            StartStream(0); // Music of a match
             mTimer = 0.0f;
             mStep++;
         }
         break;
     }
 
+    // Fade to the last view
     case 4: {
         CalcBatter(mFrameStep);
         CalcPlayers(mFrameStep);
 
         if (mTimer > sWinnerFadeDelay) {
-            pWipe->StartFade(5, 1);
+            pWipe->StartFade(EView_Layout2, 1);
             mStep++;
         }
         break;
     }
 
     case 5: {
-        mpCameras[0]->SetMode(20);
+        mpCameras[0]->SetMode(RPBsbCamera::EMode_Result);
         mTimer = 0.0f;
         mStep++;
         break;
     }
 
+    // Open the table and wait until it closes
     case 6: {
         if (mTimer > sTableDelay) {
             RPSportsBaseScene::GetInstance()->SetPauseEnable(FALSE);
@@ -1121,6 +1251,13 @@ void RPBsbSequenceVs::CalcGameSet() {
     }
 }
 
+/**
+ * @brief Computes the new skill level and starts the result sequence of the
+ * scene
+ * @details new = 0.91 * old + 150 * skill of the CPU + bonus. The bonus grows
+ * with the lead in hit points (RPBsbJudge::GetHitPoints), up to about 153. A
+ * match between two players does not change the level.
+ */
 void RPBsbSequenceVs::EnterResult() {
     if (!IsNoCpu()) {
         RPSportsPlayerMgr::GetInstance()->GetPlayer(-1)->AddStandardPlayCount(
@@ -1146,7 +1283,7 @@ void RPBsbSequenceVs::EnterResult() {
         hitDiff = hit0 - hit1;
     }
 
-    // NOTE: The result of this line is not used
+    // The result is not used, so the runs do not change the level
     Clamp(120.0f * (scoreDiff / 3.0f), -120.0f, 120.0f);
 
     f32 bonus = 0.1f * hitDiff;
@@ -1169,8 +1306,15 @@ void RPBsbSequenceVs::EnterEnd() {}
 
 void RPBsbSequenceVs::CalcEnd() {}
 
-void RPBsbSequenceVs::NextBatter(BOOL keepBat, BOOL isFirst) {
-    if (!keepBat) {
+/**
+ * @brief Brings the next batter in
+ *
+ * @param keepTrail Whether to keep the trail of the last batter's bat. TRUE at
+ * the start of the match, when there is no last batter.
+ * @param isFirst Whether to use the first batter of the team instead
+ */
+void RPBsbSequenceVs::NextBatter(BOOL keepTrail, BOOL isFirst) {
+    if (!keepTrail) {
         mpBatter->mpBat->SetTrail(false);
     }
 
@@ -1195,6 +1339,9 @@ void RPBsbSequenceVs::NextBatter(BOOL keepBat, BOOL isFirst) {
     mpCtrls[mBatTeam]->mpBatter = mpBatter;
 }
 
+/**
+ * @brief Shows the runs of the current inning on the scoreboard
+ */
 void RPBsbSequenceVs::ShowInningScore() {
     RPBsbScore* pScore = mpJudge->mpScore;
     int inning = pScore->mInning;
@@ -1203,8 +1350,13 @@ void RPBsbSequenceVs::ShowInningScore() {
     mpConfig->mpField->SetBoardScore(TRUE, mScoreTeam, inning, score);
 }
 
+/**
+ * @brief Changes the team at bat and gives the players to the managers
+ *
+ * @param isStart Whether the match starts. Then the first team is at bat.
+ */
 void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
-    // NOTE: The order of these gives the original registers
+    // MATCH: The order of these declarations
     int side;
     int batter;
     int position;
@@ -1229,6 +1381,7 @@ void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
         mpJudge->ChangeSide();
     }
 
+    // Runners
     runTeam = mBatTeam;
     pRunner = GetFielder(runTeam, 0);
     mpRunnerManager->mTeam = runTeam;
@@ -1240,6 +1393,7 @@ void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
     mpRunnerManager->ResetRunners();
     mpRunnerManager->ResetPosition();
 
+    // Batters
     batTeam = mBatTeam;
     pBatter = GetBatter(batTeam, 0);
     mpBatterManager->mTeam = batTeam;
@@ -1252,6 +1406,7 @@ void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
 
     NextBatter(isStart, FALSE);
 
+    // Pitcher and fielders
     fieldTeam = mBatTeam ^ 1;
     mpPitcher = mpPitchers[fieldTeam];
     pFielder = GetFielder(fieldTeam, 0);
@@ -1275,6 +1430,7 @@ void RPBsbSequenceVs::ChangeSide(BOOL isStart) {
 
     mpCameras[1]->mpAvatar = mpPitcher;
 
+    // Nothing reads the side
     if (IsNoCpu()) {
         side = 2;
         if (mBatTeam == 0) {
@@ -1291,11 +1447,17 @@ void RPBsbSequenceVs::PlaceFielders() {
     mpFielderManager->PlaceFielders();
 }
 
+/**
+ * @brief Chooses the views for a pitch
+ * @details The main view follows the first player: from behind the batter, or
+ * from behind the pitcher while the CPU bats. With two players the main view is
+ * always behind the batter, and the sub view shows the pitcher's side.
+ */
 void RPBsbSequenceVs::SetupCameras() {
     if (IsNoCpu()) {
         mpCameras[0]->SetBatterView(1, TRUE);
         mpCameras[1]->SetPitcherView(2, TRUE);
-        mpCameras[1]->SetMode(3);
+        mpCameras[1]->SetMode(RPBsbCamera::EMode_Pitch);
     } else {
         if (mpConfig->mTeams[mBatTeam].isCpu) {
             mpCameras[0]->SetPitcherView(3, TRUE);
@@ -1307,18 +1469,30 @@ void RPBsbSequenceVs::SetupCameras() {
     }
 }
 
-void RPBsbSequenceVs::HidePitcherFielder0() {
+/**
+ * @brief Shows the pitcher in place of the fielder when the main camera goes to
+ * its view for a pitch
+ */
+void RPBsbSequenceVs::ShowPitcherForPitch() {
     ShowPitcher(TRUE, FALSE);
 }
 
-void RPBsbSequenceVs::HidePitcherFielder1() {
+/**
+ * @brief Shows the pitcher in place of the fielder when the main camera goes to
+ * a view that zooms in
+ */
+void RPBsbSequenceVs::ShowPitcherForZoom() {
     ShowPitcher(TRUE, FALSE);
 }
 
 void RPBsbSequenceVs::StartRunCamera() {
-    mpCameras[0]->SetMode(11);
+    mpCameras[0]->SetMode(RPBsbCamera::EMode_Run);
 }
 
+/**
+ * @brief Ends a play in which somebody has run
+ * @details The runner manager calls it. NextBatter has already been called.
+ */
 void RPBsbSequenceVs::EndPlay() {
     mpBall->Hide(true);
     mpFielderManager->ResetToHome();
@@ -1328,6 +1502,9 @@ void RPBsbSequenceVs::EndPlay() {
     }
 }
 
+/**
+ * @brief Adds a run for the team at bat and shows the new score
+ */
 void RPBsbSequenceVs::OnRunScored() {
     RPBsbScore* pScore = mpJudge->GetScore();
     int team = mScoreTeam;
@@ -1345,18 +1522,28 @@ void RPBsbSequenceVs::OnRunScored() {
     mpScore2D->StartScore(team, pScore->GetTotal(team));
 
     RPSportsBaseScene::GetInstance()->GetWipeText3D()->StartScore(
-        4, newScore, oldScore, 0, 0.0f, GetScoreTextY());
+        EView_Text, newScore, oldScore, 0, 0.0f, GetScoreTextY());
 
     int inning = pScore->GetInning();
     mpConfig->mpField->SetBoardScore(TRUE, team, inning,
                                      pScore->GetScore(team, inning));
+    // Column 4 has the total
     mpConfig->mpField->SetBoardScore(TRUE, team, 4, pScore->GetTotal(team));
 
-    StartSystemSe(1);
+    StartSystemSe(SE_TR_ScoreDispChange);
 }
 
+/**
+ * @brief Chooses who stands on the mound
+ * @details The pitcher object throws the ball. The fielder at the position of
+ * the pitcher has the same Mii and does everything else in the field.
+ *
+ * @param pitcher Whether to show the pitcher
+ * @param fielder Whether to show the fielder
+ */
 void RPBsbSequenceVs::ShowPitcher(BOOL pitcher, BOOL fielder) {
-    RPBsbFielder* pFielder = mpFielderManager->FindFielder(1);
+    RPBsbFielder* pFielder =
+        mpFielderManager->FindFielder(RPBsbFielder::EPosition_Pitcher);
     RPBsbField* pField = mpConfig->mpField;
 
     if (pitcher) {
@@ -1364,7 +1551,7 @@ void RPBsbSequenceVs::ShowPitcher(BOOL pitcher, BOOL fielder) {
         pField->SetPitcherShadow(mpPitcher);
     } else {
         mpPitcher->mIsVisible = false;
-        pField->HideShadow(1);
+        pField->HideShadow(1); // Pitcher
     }
 
     if (fielder) {
@@ -1374,6 +1561,9 @@ void RPBsbSequenceVs::ShowPitcher(BOOL pitcher, BOOL fielder) {
     }
 }
 
+/**
+ * @brief Tells the judge which objects are in play
+ */
 void RPBsbSequenceVs::SetJudgeInput(RPBsbJudge::Input* pInput) {
     pInput->pPitcher = mpPitcher;
     pInput->pBatter = mpBatter;
@@ -1386,6 +1576,9 @@ void RPBsbSequenceVs::SetJudgeInput(RPBsbJudge::Input* pInput) {
     pInput->catcher = 0;
 }
 
+/**
+ * @brief Shows the guide for the pitch to new players
+ */
 void RPBsbSequenceVs::ShowPitchGuide() {
     if (IsNeedGuide()) {
         mpPitchGuide->Show();
@@ -1396,6 +1589,9 @@ void RPBsbSequenceVs::HidePitchGuide() {
     mpPitchGuide->Hide();
 }
 
+/**
+ * @brief Hides the fielders of both teams who are outside of the view
+ */
 void RPBsbSequenceVs::DrawBefore() {
     RPBsbFielder* pFielder = mpFielders0;
     for (int i = 0; i < cPlayerNum; i++, pFielder++) {
@@ -1408,6 +1604,9 @@ void RPBsbSequenceVs::DrawBefore() {
     }
 }
 
+/**
+ * @brief Draws the shadows of the ball and of the team in the field
+ */
 void RPBsbSequenceVs::DrawShadow() {
     mpBall->DrawShadow();
 
@@ -1426,11 +1625,17 @@ void RPBsbSequenceVs::DrawSubView() {}
 
 RPBsbSequenceVs::ChangeDemo::~ChangeDemo() {}
 
+/**
+ * @brief Goes back to the start
+ */
 void RPBsbSequenceVs::ChangeDemo::VF_0x14() {
     mStep = cStep_None;
     mTimer = 0.0f;
 }
 
+/**
+ * @brief Runs the steps of the introduction
+ */
 BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
     RPBsbSequenceVs* pSequence = mpSequence;
     RPBsbCamera* pCamera = pSequence->mpCameras[0];
@@ -1445,19 +1650,21 @@ BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
 
     case cStep_FadeOut: {
         if (mTimer > sChangeFadeDelay) {
-            pWipe->StartFade(5, 1);
+            pWipe->StartFade(EView_Layout2, 1);
             mStep++;
         }
         break;
     }
 
     case cStep_Setup: {
-        pCamera->SetMode(13);
+        // Cut to the batter while the old picture fades out
+        pCamera->SetMode(RPBsbCamera::EMode_BatterIntro);
 
         if (mIsNext) {
             pSequence->NextBatter(FALSE, FALSE);
         }
 
+        // Name and results of the batter
         f32 length = sChangeInfoLength;
         pSequence->mpLytPlayerInfo->Show(pSequence->mpBatter, length);
         pSequence->mpBatter->mIsVisible = true;
@@ -1493,13 +1700,13 @@ BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
     }
 
     case cStep_FadeOut2: {
-        pWipe->StartFade(5, 1);
+        pWipe->StartFade(EView_Layout2, 1);
         mStep++;
         break;
     }
 
     case cStep_ResetCamera: {
-        pCamera->SetMode(3);
+        pCamera->SetMode(RPBsbCamera::EMode_Pitch);
         mStep = cStep_End;
         break;
     }
@@ -1514,6 +1721,12 @@ BOOL RPBsbSequenceVs::ChangeDemo::VF_0x18() {
     return FALSE;
 }
 
+/**
+ * @brief Starts the introduction
+ *
+ * @param isNext Whether the next batter comes in. Else the batter is already
+ * set.
+ */
 void RPBsbSequenceVs::ChangeDemo::Start(bool isNext) {
     mStep = cStep_FadeOut;
     mIsNext = isNext;

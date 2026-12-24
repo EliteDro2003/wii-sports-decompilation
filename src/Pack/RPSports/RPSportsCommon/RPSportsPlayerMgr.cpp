@@ -4,7 +4,7 @@
 #include <RPSports/RPSportsCommon/RPSportsPlayerList.h>
 #include <RPSports/RPSportsCommon/RPSportsPlayerMgr.h>
 
-// The functions are written in reverse address order (-inline deferred).
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
 RPSportsPlayerMgr* RPSportsPlayerMgr::spInstance;
 
@@ -70,6 +70,16 @@ void RPSportsPlayerMgr::IncTrainingPlayCount() {
     mpList->GetPlayer(mCurrentPlayer)->IncTrainingPlayCount();
 }
 
+/**
+ * @brief Stores the score of a finished training game
+ * @details The record gets the score itself. The save data gets the better one
+ * of the score and the old best score, and the medal for it if it is higher
+ * than the old medal. This also sets or clears the player's flags for a new
+ * record and a new medal.
+ *
+ * @param rScore Score
+ * @param idx Player number, or -1 for the current player
+ */
 void RPSportsPlayerMgr::SetScore(const RPSportsScore& rScore, int idx) {
     RPSportsPlayer* pRecord;
     int i = idx;
@@ -111,6 +121,12 @@ void RPSportsPlayerMgr::SetScore(const RPSportsScore& rScore, int idx) {
     }
 }
 
+/**
+ * @brief Gets the score of the training game being played
+ * @details It comes from the record of the game, not from the save data.
+ *
+ * @param idx Player number, or -1 for the current player
+ */
 RPSportsScore RPSportsPlayerMgr::GetBestScore(int idx) {
     RPSportsPlayer* pRecord;
     if (idx < 0) {

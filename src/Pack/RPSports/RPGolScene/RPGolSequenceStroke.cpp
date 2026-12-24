@@ -877,7 +877,7 @@ void RPGolSequenceStroke::UpdateAceCount() {
                 if (count < 255u) {
                     pPlayer->SetGolAceCount(count + 1);
                 }
-                pPlayer->SetUnk2A(RPGolConfig::GetHole(j) + 1, 1);
+                pPlayer->SetHoleInOne(RPGolConfig::GetHole(j) + 1, 1);
             }
         }
     }

@@ -3,6 +3,13 @@
 
 #include <Pack/RPSystem.h>
 
+//! Message groups
+enum {
+    MSG_BALL_NAME = 0x567C,  //!< Names of the pitches
+    MSG_SPEED_UNIT = 0x5686, //!< Unit of the speed
+    MSG_FEET_UNIT = 0x5687,  //!< Unit of the distance
+};
+
 RPBsbSpeed2D::RPBsbSpeed2D()
     : mpLyt(NULL),
       mStep(0),
@@ -14,10 +21,21 @@ RPBsbSpeed2D::RPBsbSpeed2D()
 
 RPBsbSpeed2D::~RPBsbSpeed2D() {}
 
+/**
+ * @brief Has nothing to create
+ */
 void RPBsbSpeed2D::VF_0xC() {}
 
+/**
+ * @brief Has nothing to load
+ */
 void RPBsbSpeed2D::VF_0x10() {}
 
+/**
+ * @brief Goes back to the start and sets the units
+ * @details It also sets the unit of the distance, which RPBsbFeet2D shows in
+ * the same layout.
+ */
 void RPBsbSpeed2D::VF_0x14() {
     mStep = 0;
     mTimer = 0;
@@ -26,22 +44,31 @@ void RPBsbSpeed2D::VF_0x14() {
     mType = 0;
     mIsFast = false;
 
-    mpLyt->SetFeetUnit(0x5687, 0);
-    mpLyt->SetSpeedUnit(0x5686, 0);
+    mpLyt->SetFeetUnit(MSG_FEET_UNIT, 0);
+    mpLyt->SetSpeedUnit(MSG_SPEED_UNIT, 0);
 }
 
+/**
+ * @brief Shows the speed and the name of a pitch
+ * @details The shown speed is about 1.3 times the speed that the ball has at
+ * the scale of the field (GetMeterScale, 0.125 m).
+ *
+ * @param speed Ball speed, in field units per frame
+ * @param type RPBsbPitchParam::EType
+ */
 void RPBsbSpeed2D::Show(f32 speed, int type) {
+    //! Makes the speed look higher
     static f32 SPEED_SCALE = 1.6f;
     static int SHOW_FRAMES = 120;
 
-    // Meters per frame to kilometers per hour
+    // Kilometers per hour, as if a field unit was 0.1 m
     f32 kmh = 3.6f * (6.0f * speed);
     f32 value = 0.5f + kmh;
     value *= SPEED_SCALE;
 
     if (RPSysProjectLocal::GetInstance()->getRegion() ==
         RPSysProjectLocal::ERegion_NTSC_U) {
-        // Kilometers to miles
+        // Kilometers per hour to miles per hour
         value = 0.62137f * value;
     }
 
@@ -50,20 +77,30 @@ void RPBsbSpeed2D::Show(f32 speed, int type) {
     mStep = 0;
     mTimer = SHOW_FRAMES;
     mAlpha = 0.0f;
+
+    // Message for each RPBsbPitchParam::EType
     struct {
         u32 group;
         u32 idx;
-    } names[] = {{0x567C, 0}, {0x567C, 3}, {0x567C, 1}, {0x567C, 2}};
+    } names[] = {{MSG_BALL_NAME, 0},
+                 {MSG_BALL_NAME, 3},
+                 {MSG_BALL_NAME, 1},
+                 {MSG_BALL_NAME, 2}};
 
     mpLyt->SetBallName(names[type].group, names[type].idx);
     Insert(0x4000, NULL);
 }
 
+/**
+ * @brief Shows the layout, hides it after the time is over, then leaves the
+ * list
+ */
 BOOL RPBsbSpeed2D::VF_0x18() {
+    //! Change of mAlpha per frame
     static f32 ALPHA_STEP = 0.1f;
 
     switch (mStep) {
-    case 0: {
+    case EStep_In: {
         mAlpha += ALPHA_STEP;
 
         if (mAlpha > 1.0f) {
@@ -74,7 +111,7 @@ BOOL RPBsbSpeed2D::VF_0x18() {
         break;
     }
 
-    case 1: {
+    case EStep_Show: {
         if (mTimer >= 0) {
             mTimer--;
 
@@ -86,7 +123,7 @@ BOOL RPBsbSpeed2D::VF_0x18() {
         break;
     }
 
-    case 2: {
+    case EStep_Out: {
         mAlpha -= ALPHA_STEP;
 
         if (mAlpha < 0.0f) {
@@ -101,10 +138,16 @@ BOOL RPBsbSpeed2D::VF_0x18() {
     return FALSE;
 }
 
+/**
+ * @brief Has nothing to draw, the layout does it
+ */
 BOOL RPBsbSpeed2D::VF_0x1C() {
     return FALSE;
 }
 
+/**
+ * @brief Takes the object out of the list
+ */
 void RPBsbSpeed2D::VF_0x24() {
     Remove();
 }

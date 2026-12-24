@@ -131,7 +131,7 @@ void RPSysSaveDataMgr::setPartySystemData(
 /**
  * @brief Checks which save data files exist on the NAND
  *
- * @return Success
+ * @return Whether the scene allowed the NAND access
  */
 bool RPSysSaveDataMgr::existPackFileSync() {
     bool enable = false;
@@ -149,8 +149,8 @@ bool RPSysSaveDataMgr::existPackFileSync() {
     }
 
     if (enable) {
-        existSaveFile();
         existBannerFile();
+        existSaveFile();
 
         return true;
     }
@@ -161,7 +161,7 @@ bool RPSysSaveDataMgr::existPackFileSync() {
 /**
  * @brief Checks which save data files exist on the NAND (asynchronous)
  *
- * @return Success
+ * @return Whether the scene allowed the NAND access
  */
 bool RPSysSaveDataMgr::existPackFileAsync() {
     bool enable = false;
@@ -192,10 +192,10 @@ bool RPSysSaveDataMgr::existPackFileAsync() {
 }
 
 /**
- * @brief Tests whether the NAND has enough free space to store both the
+ * @brief Checks whether the NAND has enough free space to store both the
  * banner and save files (asynchronous)
  *
- * @return Success
+ * @return Whether the scene allowed the NAND access
  */
 bool RPSysSaveDataMgr::existNandMemoryAsync() {
     bool enable = false;
@@ -226,9 +226,11 @@ bool RPSysSaveDataMgr::existNandMemoryAsync() {
 }
 
 /**
- * @brief Attempts to create both the banner and save files on the NAND
+ * @brief Creates the save file on the NAND and writes the save data to it
+ * @details This runs on the NAND thread, which creates the banner file after
+ * it. Errors are only in the flags.
  *
- * @return Success
+ * @return Always true
  */
 bool RPSysSaveDataMgr::createPackFileSync() {
     if (mFlags.offBit(EFlag_NandError) && mFlags.offBit(EFlag_13)) {
@@ -252,10 +254,10 @@ bool RPSysSaveDataMgr::createPackFileSync() {
 }
 
 /**
- * @brief Attempts to create both the banner and save files on the NAND
- * (asynchonous)
+ * @brief Creates and writes both the save and banner files on the NAND
+ * (asynchronous)
  *
- * @return Success
+ * @return Whether the scene allowed the NAND access
  */
 bool RPSysSaveDataMgr::createPackFileAsync() {
     bool enable = false;
@@ -286,9 +288,9 @@ bool RPSysSaveDataMgr::createPackFileAsync() {
 }
 
 /**
- * @brief Attempts to delete both the banner and save files from the NAND
+ * @brief Deletes both the banner and save files from the NAND
  *
- * @return Success
+ * @return Whether the scene allowed the NAND access
  */
 bool RPSysSaveDataMgr::deletePackFileSync() {
     bool enable = false;
@@ -316,9 +318,9 @@ bool RPSysSaveDataMgr::deletePackFileSync() {
 }
 
 /**
- * @brief Attempts to save both the banner and save files to the NAND
+ * @brief Writes both the save and banner files to the NAND
  *
- * @return Success
+ * @return Whether the scene allowed the NAND access
  */
 bool RPSysSaveDataMgr::savePackFileSync() {
     bool enable = false;
@@ -346,9 +348,9 @@ bool RPSysSaveDataMgr::savePackFileSync() {
 }
 
 /**
- * @brief Attempts to load the save file from the NAND (asynchronous)
+ * @brief Loads the save file from the NAND (asynchronous)
  *
- * @return Success
+ * @return Whether the scene allowed the NAND access
  */
 bool RPSysSaveDataMgr::loadAsync() {
     bool enable = false;
@@ -379,10 +381,10 @@ bool RPSysSaveDataMgr::loadAsync() {
 }
 
 /**
- * @brief Attempts to save both the banner and save files to the NAND
- * (asynchronous)
+ * @brief Writes both the save and banner files to the NAND (asynchronous)
  *
- * @return Success
+ * @return Whether the save has started. False when the scene does not allow the
+ * NAND access, or when an earlier save is not finished
  */
 bool RPSysSaveDataMgr::saveAsync() {
     if (mFlags.offBit(EFlag_AsyncSave)) {
@@ -427,20 +429,22 @@ bool RPSysSaveDataMgr::saveAsync() {
 
 /**
  * @brief Tests whether async operations have completed
+ * @details After a failed save, this also waits for the player to answer the
+ * error window. See update.
  */
 bool RPSysSaveDataMgr::isAsyncFinish() const {
     return mFlags.offBit(EFlag_NandAccess) && mFlags.offBit(EFlag_AsyncSave);
 }
 
 /**
- * @brief Tests whether NAND operations have completed
+ * @brief Tests whether the NAND thread has finished the last request
  */
 bool RPSysSaveDataMgr::isNandAccessFinish() const {
     return mFlags.offBit(EFlag_NandAccess);
 }
 
 /**
- * @brief Tests whether both the banner and save files exist on the NAND
+ * @brief Tests whether the last check found both the banner and save files
  */
 bool RPSysSaveDataMgr::isPackFileExist() const {
     return mFlags.onBit(EFlag_BannerFileExist) &&
@@ -448,8 +452,7 @@ bool RPSysSaveDataMgr::isPackFileExist() const {
 }
 
 /**
- * @brief Tests whether the NAND has enough free space to store both the
- * banner and save files
+ * @brief Tests whether the last check found enough free space for both files
  */
 bool RPSysSaveDataMgr::isNandMemoryExist() const {
     return mFlags.onBit(EFlag_NandMemoryExist);
@@ -463,7 +466,8 @@ bool RPSysSaveDataMgr::isSaveFileBroken() const {
 }
 
 /**
- * @brief Tests whether any unrecoverable error has occurred
+ * @brief Tests whether a NAND operation has failed since the last request
+ * @details Errors do not count while saving is disabled.
  * @typo
  */
 bool RPSysSaveDataMgr::isErrorOccured() const {
@@ -483,6 +487,8 @@ void RPSysSaveDataMgr::setSaveDisable(bool disable) {
 
 /**
  * @brief Gets the result of the last NAND memory check
+ *
+ * @return NAND_CHECK_* flags, or 0 when there is enough space
  */
 u32 RPSysSaveDataMgr::getNandCheckAnswer() const {
     return mNandCheckAnswer;
@@ -496,8 +502,9 @@ s32 RPSysSaveDataMgr::getErrorCode() const {
 }
 
 /**
- * @brief Gets the number of free NAND blocks needed to store both the
- * banner and save files
+ * @brief Gets the number of free blocks needed to store both the banner and
+ * save files
+ * @details These are the 128 KB blocks that the Wii Menu shows to the user.
  */
 u32 RPSysSaveDataMgr::getUserBlockSize() const {
     return (mClusterFileSize / NAND_BLOCK_SIZE) +
@@ -520,7 +527,8 @@ void RPSysSaveDataMgr::finishNandAccess() {
 }
 
 /**
- * @brief Updates the save manager state
+ * @brief Finishes a save of saveAsync, and shows an error window if it failed
+ * @details The save stays unfinished until the player answers the window.
  *
  * @param display Whether the scene is fully displayed
  */
@@ -536,6 +544,7 @@ void RPSysSaveDataMgr::update(bool display) {
         if (mNandErrorCode == NAND_RESULT_BUSY) {
             RPSysSystemWinMgr* pWinMgr = RP_GET_INSTANCE(RPSysSystemWinMgr);
 
+            // The NAND was only busy, so saving stays enabled
             if (mFlags.offBit(EFlag_ErrorWindow)) {
                 // "Unable to save."
                 pWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_ERROR,
@@ -562,12 +571,16 @@ void RPSysSaveDataMgr::update(bool display) {
 }
 
 /**
- * @brief Initializes the banner file binary
+ * @brief Sets the animation speed of an icon frame
+ * @details The shift should be two bits per frame, but there is only frame 0.
  */
 static inline void SetIconSpeed(NANDBanner* pBanner, int i, int speed) {
     pBanner->iconSpeed = (pBanner->iconSpeed & ~(3 << i)) | (speed << i);
 }
 
+/**
+ * @brief Initializes the banner file binary: title, banner picture and icon
+ */
 void RPSysSaveDataMgr::initBanner() {
     EGG::Heap* pHeap =
         RP_GET_INSTANCE(RPSysSceneMgr)->getCurrentSceneRP()->getHeap();
@@ -611,12 +624,14 @@ void RPSysSaveDataMgr::initBanner() {
         }
     }
 
-    // Frame with a speed of zero marks the end of the animation
+    // Frame with a speed of zero marks the end of the animation. The macro does
+    // not shift by two bits per frame, but index 2 gives the bits of frame 1.
     NAND_BANNER_SET_ICON_SPEED(mpBannerFile, BANNER_ICON_FRAME_NUM + 1, 0);
 }
 
 /**
- * @brief Prompts the user to continue without saving
+ * @brief Asks the player whether to continue without saving
+ * @details "Yes" disables saving. "No" returns to the Wii Menu.
  */
 void RPSysSaveDataMgr::checkContinueReject() {
     RPSysSystemWinMgr* pWinMgr = RP_GET_INSTANCE(RPSysSystemWinMgr);
@@ -653,8 +668,8 @@ void RPSysSaveDataMgr::existNandMemorySync() {
     if (mFlags.offBit(EFlag_NandError) && mFlags.offBit(EFlag_13)) {
         mFlags.resetBit(EFlag_NandMemoryExist);
 
-        // Unlike getUserBlockSize, this counts 16 KB clusters, not 128 KB
-        // blocks. NANDCheck expects blocks, so this may be an original bug.
+        // NANDCheck counts in 16 KB clusters, not in the 128 KB blocks of
+        // getUserBlockSize
         u32 size = (mClusterFileSize / NAND_CLUSTER_SIZE) +
                    (mClusterFileSize % NAND_CLUSTER_SIZE != 0);
 
@@ -672,9 +687,9 @@ void RPSysSaveDataMgr::existNandMemorySync() {
 }
 
 /**
- * @brief Checks whether the banner file exists on the NAND
+ * @brief Checks whether the save file exists on the NAND
  */
-void RPSysSaveDataMgr::existBannerFile() {
+void RPSysSaveDataMgr::existSaveFile() {
     if (mFlags.offBit(EFlag_NandError) && mFlags.offBit(EFlag_13)) {
         mFlags.resetBit(EFlag_SaveFileExist);
 
@@ -691,8 +706,8 @@ void RPSysSaveDataMgr::existBannerFile() {
 
 /**
  * @brief Creates the banner file on the NAND
- * @details For safety purposes, the banner file is first created in the
- * temporary directory, before being moved out.
+ * @details It is written in the temporary directory first, and then moved to
+ * the home directory.
  */
 void RPSysSaveDataMgr::createBannerFile() {
     if (mFlags.offBit(EFlag_NandError) && mFlags.offBit(EFlag_13)) {
@@ -755,7 +770,7 @@ void RPSysSaveDataMgr::deleteBannerFile() {
 }
 
 /**
- * @brief Saves both the banner and save files to the NAND
+ * @brief Writes the save file to the NAND, without the banner file
  */
 void RPSysSaveDataMgr::saveSync() {
     if (mFlags.offBit(EFlag_DisableSave) && mFlags.offBit(EFlag_NandError) &&
@@ -815,7 +830,7 @@ void RPSysSaveDataMgr::loadSync() {
 
         if (mNandErrorCode != NAND_RESULT_OK) {
             mFlags.setBit(EFlag_NandError);
-            // No early return?
+            // The data itself is complete, so it is still used
         }
 
         EGG::RamStream strm(mpSaveFile, mSaveFileSize);
@@ -858,9 +873,9 @@ void RPSysSaveDataMgr::saveBannerFile(EBannerType type) {
 }
 
 /**
- * @brief Checks whether the save file exists on the NAND
+ * @brief Checks whether the banner file exists on the NAND
  */
-void RPSysSaveDataMgr::existSaveFile() {
+void RPSysSaveDataMgr::existBannerFile() {
     if (mFlags.offBit(EFlag_NandError) && mFlags.offBit(EFlag_13)) {
         mFlags.resetBit(EFlag_BannerFileExist);
 
@@ -897,8 +912,8 @@ void RPSysSaveDataMgr::deleteSaveFile() {
  * @param pArg Thread function argument
  */
 void RPSysSaveDataMgr::existPackFileFunc(void* /* pArg */) {
-    RP_GET_INSTANCE(RPSysSaveDataMgr)->existSaveFile();
     RP_GET_INSTANCE(RPSysSaveDataMgr)->existBannerFile();
+    RP_GET_INSTANCE(RPSysSaveDataMgr)->existSaveFile();
 }
 
 /**
@@ -912,7 +927,7 @@ void RPSysSaveDataMgr::existNandMemoryFunc(void* /* pArg */) {
 }
 
 /**
- * @brief Creates both the banner and save files on the NAND
+ * @brief Creates and writes both the save and banner files on the NAND
  *
  * @param pArg Thread function argument
  */
@@ -931,7 +946,7 @@ void RPSysSaveDataMgr::loadDataFunc(void* /* pArg */) {
 }
 
 /**
- * @brief Saves both the banner and save files to the NAND
+ * @brief Writes both the save and banner files to the NAND
  *
  * @param pArg Thread function argument
  */
