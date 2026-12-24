@@ -3,8 +3,6 @@
 // External table used by the priority loop (defined elsewhere)
 extern const f32 gLaneXOffsets[];
 
-void RPBowField::Update() {}
-
 /**
  * @brief Destructor
  */
@@ -151,3 +149,5 @@ void RPBowField::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     }
     updateModelsLoop3(&mtx);
 }
+
+void RPBowField::Update() {}
