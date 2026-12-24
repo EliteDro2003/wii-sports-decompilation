@@ -5,6 +5,7 @@
 #include <Pack/RPKernel/RPSysCursorDrawMgr.h>
 #include <Pack/RPKernel/RPSysLayout.h>
 #include <Pack/RPKernel/RPSysLytResAccessor.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLogoModel.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytMenuFrame.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytTopMenu.h>
@@ -17,9 +18,20 @@
 
 #include <egg/math.h>
 
+/**
+ * @brief Renderer view of the scene
+ */
+enum EView {
+    EView_Bg,     //!< Background model
+    EView_Layout, //!< Layouts
+    EView_Logo,   //!< Logo model
+};
 
 RPSportsMainScene::~RPSportsMainScene() {}
 
+/**
+ * @brief Creates the views, the models and the layouts
+ */
 void RPSportsMainScene::Configure() {
     RPGrpRenderer* pRenderer = RPGrpRenderer::GetCurrent();
     mpLogoModel = NULL;
@@ -32,11 +44,11 @@ void RPSportsMainScene::Configure() {
 
     mpScreen = new RPGrpScreen();
     mpScreen->SetCanvasMode(RPGrpScreen::CANVAS_CC);
-    pRenderer->CreateView2D(1, mpScreen);
+    pRenderer->CreateView2D(EView_Layout, mpScreen);
 
-    mpBgModel = new RPSportsMenuBgModel(0, 0, 0);
+    mpBgModel = new RPSportsMenuBgModel(EView_Bg, 0, 0);
 
-    mpLogoModel = new RPSportsLogoModel(2, 1);
+    mpLogoModel = new RPSportsLogoModel(EView_Logo, 1);
 
     RPSportsLytTopMenu::CreateInstance();
     RP_GET_INSTANCE(RPSportsLytTopMenu)->Init();
@@ -46,6 +58,9 @@ void RPSportsMainScene::Configure() {
     pRenderer->Configure();
 }
 
+/**
+ * @brief Loads the models and the layouts
+ */
 void RPSportsMainScene::LoadResource() {
     mpBgModel->createData(NULL);
 
@@ -65,6 +80,9 @@ void RPSportsMainScene::LoadResource() {
     mpBgLayout = RPSysLayout::create(NULL, pAccessor, "menuBg_00.brlyt");
 }
 
+/**
+ * @brief Starts the menu, and clears what was chosen in the menus before
+ */
 void RPSportsMainScene::Reset() {
     mpBgModel->initCamera();
     mpLogoModel->initCamera();
@@ -75,12 +93,16 @@ void RPSportsMainScene::Reset() {
     RP_GET_INSTANCE(RPSysCursorDrawMgr)->createActiveCursor();
 
     RPSportsStaticMem::instance()->Reset();
-    RPSportsStaticMem::instance()->mMode = 2;
+    RPSportsStaticMem::instance()->mMode = RPSportsBaseScene::EMode_Normal;
 }
 
+/**
+ * @brief Updates the menu, and changes the scene when the player has chosen
+ */
 void RPSportsMainScene::Calculate() {
     mpBgModel->calcView();
 
+    // Keep the logo on its place in the frame
     EGG::Vector2f pos = mpMenuFrame->GetLogoPos();
     mpLogoModel->setScreenPos(pos);
     mpLogoModel->calcView();
@@ -95,9 +117,13 @@ void RPSportsMainScene::Calculate() {
     }
 }
 
+/**
+ * @brief Draws the background layout and the menu
+ */
 void RPSportsMainScene::UserDraw() {
-    if (RPSportsRenderUtility::GetCurrentViewID() == 1 &&
-        RPSportsRenderUtility::GetDrawPass() == 5) {
+    if (RPSportsRenderUtility::GetCurrentViewID() == EView_Layout &&
+        RPSportsRenderUtility::GetDrawPass() ==
+            RPGrpRenderer::RENDERPASS_DRAW2D) {
         mpBgLayout->draw();
         RP_GET_INSTANCE(RPSportsLytTopMenu)->Draw();
     }

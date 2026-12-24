@@ -12,6 +12,7 @@
 #include <Pack/RPKernel/RPSysLytTextBox.h>
 #include <Pack/RPKernel/RPSysMessage.h>
 #include <Pack/RPKernel/RPSysSystemWinMgr.h>
+#include <Pack/RPSports/RPSportsCommon/RPSportsBaseScene.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsLytBackButton.h>
 #include <Pack/RPSports/RPSportsCommon/RPSportsStaticMem.h>
 #include <Pack/RPSystem/RPSysGameOption.h>
@@ -25,23 +26,37 @@
 #include <egg/core.h>
 #include <egg/math.h>
 
-
-//! How long a controller must be without a Nunchuk to count as unplugged
+//! How long a remote must be without an extension to count as unplugged, in
+//! frames
 static const u8 CORE_FRAME = 20;
+//! Wait between the last OK and the change of the scene, in frames
+#define FINISH_FRAME 48
+
+//! "Quit the Wii Fitness test?" (sports_message.bmg)
+#define MSG_QUIT 7001
+//! "Quitting today's fitness test." (sports_message.bmg)
+#define MSG_ABORT 7002
+//! Player name (common_message.bmg)
+#define MSG_NAME 870
+//! "OK!" (common_message.bmg)
+#define MSG_OK 871
 
 const char* RPSysNunchukCheckScene::sArchiveName = "nunchukCheck.arc";
 const char* RPSysNunchukCheckScene::sLayoutName = "nunchukCheck_00.brlyt";
 
+//! Pictures: unplug the extension, connect the Nunchuk
 const char* RPSysNunchukCheckScene::sPaneNames[] = {
     "N_nunchuk_01",
     "N_nunchuk_00",
 };
 
+//! Texts: connect the Nunchuk, unplug the extension
 const char* RPSysNunchukCheckScene::sTextNames[] = {
     "T_nunchuk_00",
     "T_nunchuk_01",
 };
 
+//! Messages of common_message.bmg for sTextNames
 const u16 RPSysNunchukCheckScene::sTextMessages[] = {850, 851};
 
 // Left over from an older back button. Nothing uses these.
@@ -116,12 +131,13 @@ void RPSysNunchukCheckScene::Init() {
 }
 
 /**
- * @brief Tests whether the fitness test is running
+ * @brief Tests whether the next game is a normal game of Wii Sports
  */
-inline bool RPSysNunchukCheckScene::IsTraining() const {
+inline bool RPSysNunchukCheckScene::IsNormalGame() const {
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
         RPSysSceneCreator::EPackID_SportsPack) {
-        return RPSportsStaticMem::instance()->GetMode() == 2;
+        return RPSportsStaticMem::instance()->GetMode() ==
+               RPSportsBaseScene::EMode_Normal;
     }
 
     return false;
@@ -138,7 +154,8 @@ void RPSysNunchukCheckScene::Configure() {
     pRenderer->CreateView2D(0, mpScreen);
     pRenderer->Configure();
 
-    if (IsTraining()) {
+    // "Main Menu" or "Back"
+    if (IsNormalGame()) {
         mpBackButton = new RPSportsLytBackButton(1);
     } else {
         mpBackButton = new RPSportsLytBackButton(0);
@@ -250,6 +267,8 @@ void RPSysNunchukCheckScene::UserDraw() {
 
 /**
  * @brief Tests whether a player's controller is set up correctly
+ * @details A Nunchuk counts at once. A remote alone counts after CORE_FRAME
+ * frames, so call this once per frame.
  *
  * @param player Player index
  */
@@ -279,11 +298,13 @@ inline bool RPSysNunchukCheckScene::IsPlayerOK(u8 player) {
 
 /**
  * @brief Skips the scene when every controller is ready, or starts the check
+ * @details The screen stays empty when the scene is skipped.
  */
 void RPSysNunchukCheckScene::UpdateStart() {
     mState = EState_Check;
     u8 okNum = 0;
 
+    // A remote that is alone now does not have to wait for CORE_FRAME
     for (mPlayerIdx = 0; mPlayerIdx < mPlayerNum; mPlayerIdx++) {
         if (mIsNeedNunchuk) {
             okNum += EGG_GET_INSTANCE(EGG::CoreControllerMgr)
@@ -312,6 +333,8 @@ void RPSysNunchukCheckScene::UpdateStart() {
     mpPanes[0]->SetVisible(!mIsNeedNunchuk);
     mpPanes[1]->SetVisible(mIsNeedNunchuk);
 
+    // This loop never runs, because the button is still hidden here. It slides
+    // in as usual
     mpBackButton->Open();
     while (mpBackButton->IsWait()) {
         mpBackButton->Calc();
@@ -336,6 +359,8 @@ void RPSysNunchukCheckScene::UpdateStart() {
 
 /**
  * @brief Checks the players' controllers
+ * @details A sound plays when a player becomes ready, on the TV (TVSP) and on
+ * the remote of the player (CTSP).
  */
 void RPSysNunchukCheckScene::UpdateCheck() {
     u8 okNum = 0;
@@ -343,7 +368,7 @@ void RPSysNunchukCheckScene::UpdateCheck() {
     bool isNew1 = true;
     bool isNew2 = true;
     bool isNew3 = true;
-    u32 remote = 0;
+    u32 remote = 0; // Bit mask of the remotes that play the sound
     bool isNewOK = false;
 
     for (mPlayerIdx = 0; mPlayerIdx < mPlayerNum; mPlayerIdx++) {
@@ -351,6 +376,7 @@ void RPSysNunchukCheckScene::UpdateCheck() {
 
         if (!mpPanels[mPlayerIdx]->IsOK() && ok) {
             isNewOK = true;
+            // Players can share a remote. Add each remote only once
             switch (RP_GET_INSTANCE(RPSysPlayerMgr)->getChannel(mPlayerIdx)) {
             case 0: {
                 if (isNew0) {
@@ -400,7 +426,8 @@ void RPSysNunchukCheckScene::UpdateCheck() {
 }
 
 /**
- * @brief Finishes the check when every player is ready
+ * @brief Finishes the check when every player is ready, with a sound on all
+ * remotes in use
  */
 void RPSysNunchukCheckScene::Finish() {
     u32 remote = 0;
@@ -448,26 +475,31 @@ void RPSysNunchukCheckScene::Finish() {
         ->startSystemSeWithRemote("RP_COMMON_SE_MESS_OK_02_TVSP", remote);
 
     mState = EState_Finish;
-    mWaitTimer = 48;
+    mWaitTimer = FINISH_FRAME;
 }
 
 /**
  * @brief Changes to the game
+ * @details A normal game was chosen by its scene ID, training games and the
+ * events of the fitness test by their sport.
  */
 void RPSysNunchukCheckScene::ChangeNextScene() {
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
         RPSysSceneCreator::EPackID_SportsPack) {
-        if (RPSportsStaticMem::instance()->GetMode() == 2) {
+        if (RPSportsStaticMem::instance()->GetMode() ==
+            RPSportsBaseScene::EMode_Normal) {
             RP_GET_INSTANCE(RPSysSceneCreator)
                 ->changeSceneAfterFade(
                     RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID());
-        } else if (RPSportsStaticMem::instance()->GetMode() == 1) {
+        } else if (RPSportsStaticMem::instance()->GetMode() ==
+                   RPSportsBaseScene::EMode_Physical) {
             RP_GET_INSTANCE(RPSysSceneCreator)
                 ->changeSceneAfterFade(
                     RP_GET_INSTANCE(RPSysSceneCreator)
                         ->getSceneID(static_cast<RPSysSceneCreator::ESportID>(
                             RPSportsStaticMem::instance()->mUnk4)));
-        } else if (RPSportsStaticMem::instance()->GetMode() == 0) {
+        } else if (RPSportsStaticMem::instance()->GetMode() ==
+                   RPSportsBaseScene::EMode_Training) {
             s32 id = RP_GET_INSTANCE(RPSysSceneCreator)
                          ->getSceneID(static_cast<RPSysSceneCreator::ESportID>(
                              RPSportsStaticMem::instance()->mUnk4));
@@ -481,18 +513,21 @@ void RPSysNunchukCheckScene::ChangeNextScene() {
 }
 
 /**
- * @brief Changes to the menu
+ * @brief Changes to the menu, or asks first in the fitness test
  */
 void RPSysNunchukCheckScene::ChangePrevScene() {
     if (RP_GET_INSTANCE(RPSysProjectLocal)->getPack() ==
         RPSysSceneCreator::EPackID_SportsPack) {
-        if (RPSportsStaticMem::instance()->GetMode() == 2) {
+        if (RPSportsStaticMem::instance()->GetMode() ==
+            RPSportsBaseScene::EMode_Normal) {
             RP_GET_INSTANCE(RPSysSceneCreator)
                 ->changeSceneAfterFade(
                     RPSysSceneCreator::ESceneID_RPSportsMainScene);
-        } else if (RPSportsStaticMem::instance()->GetMode() == 1) {
+        } else if (RPSportsStaticMem::instance()->GetMode() ==
+                   RPSportsBaseScene::EMode_Physical) {
             mState = EState_QuitWindow;
-        } else if (RPSportsStaticMem::instance()->GetMode() == 0) {
+        } else if (RPSportsStaticMem::instance()->GetMode() ==
+                   RPSportsBaseScene::EMode_Training) {
             RP_GET_INSTANCE(RPSysSceneCreator)
                 ->changeSceneAfterFade(
                     RPSysSceneCreator::ESceneID_RPSportsTrainingMenuScene);
@@ -506,6 +541,8 @@ void RPSysNunchukCheckScene::ChangePrevScene() {
 
 /**
  * @brief Updates the back button
+ * @details The player can point at it and press A, or press B or the - Button
+ * anywhere.
  */
 void RPSysNunchukCheckScene::UpdateBackButton() {
     const EGG::Vector2f& rPos =
@@ -545,7 +582,8 @@ void RPSysNunchukCheckScene::UpdateBackButton() {
  * @brief Tests whether the next game needs the Nunchuk
  */
 bool RPSysNunchukCheckScene::IsNeedNunchuk() const {
-    if (RPSportsStaticMem::instance()->GetMode() == 2) {
+    if (RPSportsStaticMem::instance()->GetMode() ==
+        RPSportsBaseScene::EMode_Normal) {
         return GetSportID(RP_GET_INSTANCE(RPSysGameOption)->getNextSceneID()) ==
                RPSysSceneCreator::ESportID_Box;
     }
@@ -588,6 +626,7 @@ int RPSysNunchukCheckScene::GetSportID(s32 scene) const {
  * @brief Updates the scene
  */
 void RPSysNunchukCheckScene::Calculate() {
+    // These states do not wait for the fade-in: a skipped scene leaves at once
     switch (mState) {
     case EState_Start: {
         UpdateStart();
@@ -603,6 +642,7 @@ void RPSysNunchukCheckScene::Calculate() {
     }
     }
 
+    // The others start when the scene is fully visible
     if (isSceneDisplay()) {
         switch (mState) {
         case EState_Check: {
@@ -619,6 +659,7 @@ void RPSysNunchukCheckScene::Calculate() {
             break;
         }
         case EState_PushBack: {
+            // The pressed animation has ended
             if (mpBackButton->IsActive()) {
                 mState = EState_Back;
             }
@@ -626,8 +667,8 @@ void RPSysNunchukCheckScene::Calculate() {
         }
         case EState_QuitWindow: {
             RP_GET_INSTANCE(RPSysSystemWinMgr)
-                ->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, 7001,
-                                  mpMessage, 0);
+                ->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT,
+                                  MSG_QUIT, mpMessage, 0);
             RP_GET_INSTANCE(RPSysSystemWinMgr)->setCursors();
             mState = EState_QuitSelect;
             break;
@@ -647,8 +688,8 @@ void RPSysNunchukCheckScene::Calculate() {
         }
         case EState_AbortWindow: {
             RP_GET_INSTANCE(RPSysSystemWinMgr)
-                ->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, 7002,
-                                  mpMessage, 0);
+                ->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT,
+                                  MSG_ABORT, mpMessage, 0);
             RP_GET_INSTANCE(RPSysSystemWinMgr)->setCursors();
             mState = EState_AbortWait;
             break;
@@ -665,6 +706,7 @@ void RPSysNunchukCheckScene::Calculate() {
         }
     }
 
+    // Layouts
     mpBackButton->Calc();
 
     for (u8 i = 0; i < PLAYER_MAX; i++) {
@@ -681,6 +723,14 @@ void RPSysNunchukCheckScene::Exit() {
     RP_GET_INSTANCE(RPSysCursorDrawMgr)->fadeActiveCursor();
 }
 
+/**
+ * @brief Gets the panes, the texts and the animations of the panel
+ *
+ * @param player Player index
+ * @param pAccessor Layout resource accessor
+ * @param pLayout Scene layout
+ * @param pMessage Messages of common_message.bmg
+ */
 void RPSysLytNunchukCheck::Load(u16 player, RPSysLytResAccessor* pAccessor,
                                 RPSysLayout* pLayout, RPSysMessage* pMessage) {
     mpLayout = pLayout;
@@ -699,7 +749,7 @@ void RPSysLytNunchukCheck::Load(u16 player, RPSysLytResAccessor* pAccessor,
         mpPictures[i]->applyPlayerColor(player);
     }
 
-    mpLayout->findTextBox(sOKNames[player])->setMessage(pMessage, 871, 0);
+    mpLayout->findTextBox(sOKNames[player])->setMessage(pMessage, MSG_OK, 0);
     mpPlayerName = pLayout->findTextBox(sPlayerNames[player]);
 }
 
@@ -731,11 +781,11 @@ inline int RPSysLytNunchukCheck::PlayAnm(nw4r::lyt::Pane* pPane,
 
 /**
  * @brief Skips to the end of an animation
- * @details Always inlined, but not marked inline: the constants show that the
- * linker stripped a copy.
+ * @details MATCH: Not marked inline, because the constants show that the linker
+ * stripped a copy.
  */
 void RPSysLytNunchukCheck::PlayAnmEnd(nw4r::lyt::Pane* pPane,
-                                             RPSysLytAnmObj* pAnm) {
+                                      RPSysLytAnmObj* pAnm) {
     mpLayout->unbindAnmObj(pAnm);
     pAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
     pAnm->playFromEnd();
@@ -754,7 +804,7 @@ inline void RPSysLytNunchukCheck::StopAnm(nw4r::lyt::Pane* pPane,
 }
 
 /**
- * @brief Shows the OK mark
+ * @brief Shows the OK mark and hides the LEDs of the controller
  */
 inline void RPSysLytNunchukCheck::StartIn() {
     mTimer = PlayAnm(mpPanes[EPane_OK], mpAnms[EAnm_InOK]);
@@ -762,7 +812,7 @@ inline void RPSysLytNunchukCheck::StartIn() {
 }
 
 /**
- * @brief Shows the controller LEDs
+ * @brief Hides the OK mark and shows the LEDs of the controller
  */
 inline void RPSysLytNunchukCheck::StartOut() {
     mTimer = PlayAnm(mpPanes[EPane_OK], mpAnms[EAnm_OutOK]);
@@ -771,6 +821,7 @@ inline void RPSysLytNunchukCheck::StartOut() {
 
 /**
  * @brief Lights the LED of the player's controller
+ * @details The frame of the animation is the number of the controller.
  */
 inline void RPSysLytNunchukCheck::UpdateLED() {
     StopAnm(mpPanes[EPane_LED1], mpAnms[EAnm_LED1], mChannel);
@@ -779,6 +830,13 @@ inline void RPSysLytNunchukCheck::UpdateLED() {
     StopAnm(mpPanes[EPane_LED4], mpAnms[EAnm_LED4], mChannel);
 }
 
+/**
+ * @brief Shows the panel
+ *
+ * @param ok Whether the controller is set up correctly
+ * @param channel Controller channel
+ * @param pName Player name
+ */
 inline void RPSysLytNunchukCheck::Start(bool ok, u8 channel,
                                         const wchar_t* pName) {
     mIsActive = true;
@@ -795,12 +853,14 @@ inline void RPSysLytNunchukCheck::Start(bool ok, u8 channel,
     }
 
     UpdateLED();
-    mpPlayerName->setMessage(mpMessage, 870, 0, pName);
+    mpPlayerName->setMessage(mpMessage, MSG_NAME, 0, pName);
     mpPanes[EPane_Player]->SetVisible(true);
 }
 
 /**
  * @brief Updates the panel
+ * @details When the controller changes, the next animation waits for the end of
+ * the last one.
  */
 inline void RPSysLytNunchukCheck::Calc() {
     if (!mIsActive) {
@@ -822,7 +882,8 @@ inline void RPSysLytNunchukCheck::Calc() {
     }
 }
 
-// Nothing uses the next two functions, but the original keeps their strings.
+// MATCH: Nothing uses the next two functions, but the original keeps their
+// strings.
 
 /**
  * @brief Plays the cursor sound effect of the back button
