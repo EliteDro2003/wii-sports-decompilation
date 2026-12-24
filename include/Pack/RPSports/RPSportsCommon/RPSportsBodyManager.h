@@ -8,18 +8,18 @@
 //! @{
 
 /**
- * @brief Sports Pack Mii body manager
+ * @brief Bodies and clothes of the Miis in the Sports Pack
+ * @details RPSysResourceManager creates one and gives it to
+ * RPSysKokeshiManager. RPSysKokeshi asks it for the files and texture names
+ * when it creates a Mii, and for the joints that hold the head and the hands.
+ *
+ * The user of a Mii picks a body type and a clothes type. The tables in the
+ * source file show what each type is.
  */
 class RPSportsBodyManager : public IRPSysKokeshiBodyManager {
 public:
-    /**
-     * @brief Constructor
-     */
     RPSportsBodyManager();
 
-    /**
-     * @brief Destructor
-     */
     virtual ~RPSportsBodyManager(); // at 0x2C
 
     virtual u16 GetFriendClothesStartIndex(); // at 0x8
@@ -46,7 +46,7 @@ public:
                                       EGG::Matrix34f* pMtx); // at 0x28
 
 private:
-    //! First clothes index used for friends (out of 24)
+    //! First clothes type of the friends. All types from here on are for them
     static const u16 FRIEND_CLOTHES_START;
 };
 
