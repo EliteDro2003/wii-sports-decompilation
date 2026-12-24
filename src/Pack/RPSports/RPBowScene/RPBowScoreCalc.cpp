@@ -84,7 +84,7 @@ f32 RPBowScoreCalcSetChallengeFitness(RPBowSkillRecord* pRecord) {
 
     for (int i = 0; i < pFlags->throwNum; i++) {
         if (pFlags->flags[i]) {
-            // A game ends at 20 clears at the latest, so add is always set. Only
+            // A game ends after 20 clears at most, so add is always set. Only
             // the debug menu can make it longer.
             int add;
             clearNum++;
