@@ -1,8 +1,3 @@
-// NOTE: Placeholder. Without the pragma only RPTnsTarget::LoadResource is wrong: it
-// inlines the board's LoadResource (see the note there), which also moves two
-// strings. The unit stays unlinked until the source explains it.
-#pragma inline_max_size(320)
-
 #include <Pack/RPSports/RPTnsScene/RPTnsTarget.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
@@ -154,10 +149,24 @@ void RPTnsTargetPiece::Break(RPTnsBall* pBall) {
  ******************************************************************************/
 RPTnsTargetModel::RPTnsTargetModel() {}
 
+inline RPGrpModelAnm* RPTnsTargetModel::GetModelAnm() const {
+    return GetModel()->GetModelAnm();
+}
+
+inline RPGrpModelAnm* RPTnsTargetModel::LoadColorAnm(u16 handle,
+                                                     const char* pName) {
+    RPGrpModelAnm* pAnm = GetModelAnm();
+    pAnm->CreateBuffer(RPGrpModelAnm::Anm_Clr, 1);
+    pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Clr, 0, handle, pName);
+    return pAnm;
+}
+
 void RPTnsTargetModel::Load(const char* pName) {
-    void* pFile = RPUtlGameResourceMgr::instance()->GetFile(
+    RPUtlGameResourceMgr* pGameResMgr = RPUtlGameResourceMgr::instance();
+    void* pFile = pGameResMgr->GetFile(
         "G3D/tns_mato.brres", RPUtlGameResourceMgr::EArchive_GameCommon);
-    RPGrpHandle handle = RPGrpModelResManager::GetCurrent()->CreateData(
+    RPGrpModelResManager* pModelResMgr = RPGrpModelResManager::GetCurrent();
+    RPGrpHandle handle = pModelResMgr->CreateData(
         RPGrpModelResManager::Type_ResFile, pFile);
 
     Construct(handle, pName, 2, -1, 0, 0x204);
@@ -169,9 +178,7 @@ void RPTnsTargetModel::Load(const char* pName) {
         mpPieces = new RPTnsTargetPiece();
         mpPieces->mJoint = 0;
 
-        RPGrpModelAnm* pAnm = GetModel()->GetModelAnm();
-        pAnm->CreateBuffer(RPGrpModelAnm::Anm_Clr, 1);
-        pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Clr, 0, handle, pName);
+        LoadColorAnm(handle, pName);
     } else {
         mPieceNum = jointNum - 1;
         mpPieces = new RPTnsTargetPiece[mPieceNum];
@@ -180,12 +187,11 @@ void RPTnsTargetModel::Load(const char* pName) {
         do {
             char name[16];
             std::sprintf(name, "parts%d", i + 1);
-            mpPieces[i].mJoint = GetModel()->GetJointIndex(name);
+            u16 joint = GetModel()->GetJointIndex(name);
+            mpPieces[i].mJoint = joint;
         } while (--i >= 0);
 
-        RPGrpModelAnm* pAnm = GetModel()->GetModelAnm();
-        pAnm->CreateBuffer(RPGrpModelAnm::Anm_Clr, 1);
-        pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Clr, 0, handle, pName);
+        RPGrpModelAnm* pAnm = LoadColorAnm(handle, pName);
         pAnm->Start(RPGrpModelAnm::Anm_Clr, 0);
         pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Clr, 0, 0.0f);
     }
@@ -253,7 +259,7 @@ inline void RPTnsTargetModel::SetTransform(const nw4r::math::VEC3& rPos,
     CalcEffectMtx();
 
     if (mPieceNum == 1) {
-        mpModel->GetModelAnm()->Start(RPGrpModelAnm::Anm_Clr, 0);
+        GetModelAnm()->Start(RPGrpModelAnm::Anm_Clr, 0);
     }
 
     mpModel->SetUnk4(8);
@@ -307,16 +313,15 @@ RPTnsTargetBoard::RPTnsTargetBoard() : mpOwner(NULL) {
     mpModels = new RPTnsTargetModel[EModel_Max];
 }
 
-// TODO: The original only calls this from RPTnsTarget::LoadResource; ours is
-// inlined there, which also moves the strings. The rest of the unit matches.
-// MWCC inlines it because its size is 467 and the limit is 512 (see
-// tools/mwcc_trace.py --inline). Each of the three calls to RPTnsTargetModel::Load
-// counts for 150, so the original's Load is at least 16 larger, in statements or
-// expressions that leave no code.
+// NOTE: The original calls this from RPTnsTarget::LoadResource, so its size for
+// the inliner is over 512 (tools/mwcc_trace.py --inline). It is 513 here, most of
+// it from RPTnsTargetModel::Load. LoadColorAnm, both getters and the locals in
+// Load are guesses that reach it. They change no instruction, so nothing else
+// confirms them.
 void RPTnsTargetBoard::LoadResource() {
-    mpModels[EModel_Whole].Load("tns_mato_a");
-    mpModels[EModel_BreakCenter].Load("tns_mato_b");
-    mpModels[EModel_BreakEdge].Load("tns_mato_c");
+    GetModel(EModel_Whole)->Load("tns_mato_a");
+    GetModel(EModel_BreakCenter)->Load("tns_mato_b");
+    GetModel(EModel_BreakEdge)->Load("tns_mato_c");
 }
 
 inline void RPTnsTargetBoard::Reset() {
@@ -352,8 +357,8 @@ inline void RPTnsTargetBoard::CalcState() {
                 mpOwner->mpPool->FreeCurrent();
             }
 
-            mpModel->GetModel()->GetModelAnm()->SetFrame(
-                RPGrpModelAnm::Anm_Clr, 0, 1.0f - mAlpha);
+            mpModel->GetModelAnm()->SetFrame(RPGrpModelAnm::Anm_Clr, 0,
+                                             1.0f - mAlpha);
         }
         break;
     }
@@ -451,13 +456,12 @@ void RPTnsTargetBoard::Break(RPTnsBall* pBall) {
     nw4r::math::VEC3Cross(&dir.y, &dir.z, &dir.x);
 
     if (dist <= 4.25f) {
-        mpModel = &mpModels[EModel_BreakCenter];
+        mpModel = GetModel(EModel_BreakCenter);
     } else {
-        mpModel = &mpModels[EModel_BreakEdge];
+        mpModel = GetModel(EModel_BreakEdge);
     }
 
-    mpModel->GetModel()->GetModelAnm()->SetFrame(RPGrpModelAnm::Anm_Clr, 0,
-                                                 0.0f);
+    mpModel->GetModelAnm()->SetFrame(RPGrpModelAnm::Anm_Clr, 0, 0.0f);
     mpModel->SetTransform(mPos, dir);
 
     mpModel->Break(pBall);

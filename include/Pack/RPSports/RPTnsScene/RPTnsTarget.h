@@ -15,6 +15,7 @@
 
 // Forward declarations
 class RPGrpModel;
+class RPGrpModelAnm;
 class RPTnsBall;
 class RPTnsTarget;
 
@@ -63,7 +64,12 @@ public:
     virtual void EditWorldMtx(RPGrpModel* pModel); // at 0x14
 
     void Load(const char* pName);
+    /**
+     * @brief Creates the color animation, which fades the model out
+     */
+    RPGrpModelAnm* LoadColorAnm(u16 handle, const char* pName);
     void Reset();
+    RPGrpModelAnm* GetModelAnm() const;
     /**
      * @brief Makes the pieces fly away from the ball
      */
@@ -107,6 +113,9 @@ public:
 
     void LoadResource();
     void Reset();
+    RPTnsTargetModel* GetModel(EModel model) const {
+        return &mpModels[model];
+    }
     void SetPos(const nw4r::math::VEC3& rPos);
     /**
      * @brief Updates the model, and fades the pieces out
