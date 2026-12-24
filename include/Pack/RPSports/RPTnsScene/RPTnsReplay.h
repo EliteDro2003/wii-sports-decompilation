@@ -11,7 +11,12 @@
 // guesses.
 
 /**
- * @brief Recorder of the effects and sounds for the replay of a point
+ * @brief Recorder for the replay of a point in a match
+ *
+ * @details RPTnsMain owns it. It keeps the last 300 frames, with up to 12
+ * things that happened in each. The models keep their own poses for the same
+ * frames (RPGrpModel::GetRecord). RPTnsRuleMatch starts the recording at the
+ * toss, and RPTnsSequenceVs plays it.
  */
 class RPTnsReplay : public RPUtlMotionRecorder {
 public:
@@ -19,7 +24,7 @@ public:
      * @brief Things that happen during a point
      */
     enum EKey {
-        EKey_Hit,         //!< Only marks the frame of a hit
+        EKey_Hit,         //!< A serve or a hit. Only marks the frame, for Start
         EKey_EffectFade,  //!< Data is the effect
         EKey_EffectStart, //!< Data is the effect
         EKey_JumpSmoke,
@@ -33,20 +38,12 @@ public:
 
     virtual void ApplyKey(u16 id, Mtx mtx, u32 data); // at 0x8
 
-    /**
-     * @brief Records or plays a frame
-     */
     void Calc();
-    /**
-     * @brief Plays the end of the point in slow motion
-     *
-     * @param hitNum Number of hits to go back
-     */
     void Start(int hitNum);
 
 private:
     f32 mEndFrame;    // at 0x2C, last recorded frame
-    f32 mRemainFrame; // at 0x30, frames left to play
+    f32 mRemainFrame; // at 0x30, frames left to play, never read
 };
 
 //! @}
