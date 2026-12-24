@@ -326,7 +326,7 @@ void RPBsbSequenceHomerun::EnterHit() {
     RPBsbBall* pBall = mpBall;
 
     mTimer = 0.0f;
-    pField->unk58 = 0.75f;
+    pField->mCheerVolume = 0.75f;
     mpCameras[0]->mpBall = pBall;
     mpCameras[0]->SetMode(5);
 }
@@ -376,7 +376,7 @@ void RPBsbSequenceHomerun::EnterJudge() {
             StartSound(51);
         }
 
-        pField->unk58 = 1.0f;
+        pField->mCheerVolume = 1.0f;
         mpCameras[0]->mIsBallOutside = true;
         mHomerunCount++;
         AddDistance(mpJudge->GetLandingPos(), TRUE);
@@ -413,7 +413,7 @@ void RPBsbSequenceHomerun::EnterNextBall() {
     mTimer = sNextBallDelay;
     mpCameras[0]->SetMode(3);
     mpFeet->Hide();
-    pField->unk58 = 0.4f;
+    pField->mCheerVolume = 0.4f;
 }
 
 void RPBsbSequenceHomerun::CalcNextBall() {
@@ -448,7 +448,7 @@ void RPBsbSequenceHomerun::CalcFinish() {
         if (mTimer > sFinishDelay) {
             RPSportsBaseScene::GetInstance()->GetLytGameStart()->End();
             StopStream(5);
-            mpConfig->mpField->unk5C = false;
+            mpConfig->mpField->mIsCheerOn = false;
             mTimer = 0.0f;
             mStep++;
         }
