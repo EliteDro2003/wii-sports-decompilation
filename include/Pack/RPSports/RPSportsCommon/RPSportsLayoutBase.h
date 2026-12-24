@@ -12,8 +12,8 @@
 /**
  * @brief State of the game that the layouts get in Calc
  * @details Golf extends it with RPGolLayoutArg. Bowling passes its SceneContext
- * instead, which starts with the same members. A total or a score is relative
- * to par in golf, and a number of points in bowling.
+ * instead, which starts with the same members. A total is relative to par in
+ * golf, and a number of points in bowling.
  */
 struct RPSportsLayoutArg {
     s32 player;        // at 0x0, current player
@@ -21,7 +21,7 @@ struct RPSportsLayoutArg {
     s32 totals[4];     // at 0x8, by player, for the scorecard
     bool isNewBest[4]; // at 0x18, whether the total is a new record
     bool noRanking;    // at 0x1C, golf: true on the first hole
-    s32 scores[4];     // at 0x20, by player, for the ranking in golf
+    s32 scores[4];     // at 0x20, by player, to par, for the ranking in golf
     s32 timer;         // at 0x30, frames, for the player change in bowling
 };
 
@@ -55,7 +55,10 @@ public:
     virtual void Draw() = 0;  // at 0x18
 
     /**
-     * @brief Draws the parts that go on top of Draw in the same view
+     * @brief Draws a second part of the layout, after Draw in the same view
+     * @details Only the Bowling score uses it, for the frames.
+     * RPBowLayoutManager can also draw this part alone, to capture it in a
+     * texture.
      */
     virtual void DrawOver() {} // at 0x1C
     /**

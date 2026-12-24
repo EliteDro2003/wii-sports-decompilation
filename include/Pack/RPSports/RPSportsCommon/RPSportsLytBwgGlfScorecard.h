@@ -35,7 +35,7 @@ public:
     virtual void Reset();                              // at 0x10
     virtual void Calc(const RPSportsLayoutArg* pArg);  // at 0x14
     virtual void Draw();                               // at 0x18
-    virtual void DrawFrontView();                            // at 0x20
+    virtual void DrawFrontView();                      // at 0x20
     virtual bool IsClosed();                           // at 0x28
 
     /**

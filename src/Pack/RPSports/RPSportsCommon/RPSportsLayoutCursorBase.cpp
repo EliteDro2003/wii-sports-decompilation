@@ -61,7 +61,7 @@ void RPSportsLayoutCursorBase::Reset() {
 }
 
 /**
- * @brief Runs when the decide animation of a button has finished
+ * @brief Runs in each frame after the decide animation of a button has finished
  */
 void RPSportsLayoutCursorBase::OnDecide(RPSportsLytButton* /* pButton */) {}
 

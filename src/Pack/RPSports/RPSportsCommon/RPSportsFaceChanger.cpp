@@ -2,7 +2,7 @@
 #include <Pack/RPUtility/RPUtlRandom.h>
 #include <RPSports/RPSportsCommon/RPSportsFaceChanger.h>
 
-//! Length of a blink, in frames
+//! Timer at the start of a blink. The eyes are closed for 7 frames
 static const f32 BLINK_FRAME = 6.0f;
 
 // MATCH: The functions are written in reverse address order (-inline deferred).

@@ -31,10 +31,10 @@ class RPSysMessage;
  * CPU players, the wipes, and the layouts for the start, the result, the
  * replay and the button prompts. It also holds the game mode and the event.
  *
- * Each virtual function of RPSysScene runs a private *Common function for these
+ * The virtual functions of RPSysScene run a private *Common function for these
  * parts and the matching On* event of the sport. Configure, LoadResource and
- * Reset run the shared part first. Calculate, UserDraw and Exit run the event
- * first.
+ * Reset run the shared part first. Calculate and UserDraw run the event first.
+ * DebugDraw and Exit have no *Common function.
  */
 class RPSportsBaseScene : public RPSysScene {
 public:
