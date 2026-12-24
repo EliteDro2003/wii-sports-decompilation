@@ -241,7 +241,7 @@ void RPBoxMain::Reset() {
     mFlags = 0;
 
     RPBoxLayoutManager::GetInstance()->Reset();
-    GetSound()->SetMode(RPBoxSound::EMode_2);
+    GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
 }
 
 void RPBoxMain::Calc() {
@@ -393,7 +393,7 @@ void RPBoxMain::CalcMatch() {
         if (frame == 0) {
             RPBoxScene::GetInstance()->Stub_802CAD10();
             RPBoxScene::GetInstance()->GetSlowManager()->Reset();
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
 
             const u8 mii0 = GetObjManager()->GetBoxer(0)->mpGlove->mMiiNo;
             const u8 mii1 = GetObjManager()->GetBoxer(1)->mpGlove->mMiiNo;
@@ -433,7 +433,7 @@ void RPBoxMain::CalcMatch() {
         }
 
         if (frame == 20) {
-            GetSound()->PlayBgm(RPBoxSound::EBgm_7);
+            GetSound()->PlayBgm(RPBoxSound::EBgm_Versus);
         }
         pPosition->SetIntro();
         break;
@@ -445,27 +445,27 @@ void RPBoxMain::CalcMatch() {
             RPBoxScene::GetInstance()->GetSlowManager()->Reset();
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
                 RPBoxCameraChanger::EState_RoundStart);
-            GetSound()->SetMode(RPBoxSound::EMode_1);
+            GetSound()->SetMode(RPBoxSound::EMode_NoPunch);
             // The original reads the scene once more here and does nothing with
             // it, probably for a member function that is empty in this build
             GetSound();
         }
         if (frame == 0) {
-            GetSound()->PlayBgm(RPBoxSound::EBgm_8);
+            GetSound()->PlayBgm(RPBoxSound::EBgm_Round);
         }
         if (frame == 80) {
             GetWipe()->StartNumber(2, RPSportsText3DNumber::EType_Round, mRound,
                                    0.0f, 0.0f);
         }
         if (frame == 130) {
-            GetSound()->PlayBell(sRoundBells[mRound], 15);
+            GetSound()->PlayVoice(sRoundBells[mRound], 15);
         }
         pPosition->CalcIntro();
 
         if (frame == 320) {
             mState.ChangeState(EMatchState_Ready);
             if (!IsExplain()) {
-                GetSound()->PlayMainSe(0);
+                GetSound()->PlayGong(0);
             }
             GetWipe()->StartFade(7, 0);
         }
@@ -490,7 +490,7 @@ void RPBoxMain::CalcMatch() {
                                      0.0f, 0.0f);
             }
             if (frame == 52) {
-                GetSound()->PlayBell(3, 15);
+                GetSound()->PlayVoice(3, 15);
             }
         }
 
@@ -551,7 +551,7 @@ void RPBoxMain::CalcMatch() {
             }
         }
         if (frame == 10) {
-            GetSound()->PlayMainSe(0);
+            GetSound()->PlayGong(0);
         }
         if (frame == 10) {
             GetSound()->PlayCheer(mRound == 2 ? ECheer_Last : ECheer_Round);
@@ -658,7 +658,7 @@ void RPBoxMain::CalcExplain() {
     case 1: {
         if (static_cast<int>(mPhase.GetFrame()) > 80) {
             mPhase.ChangeState(2);
-            GetSound()->PlayMainSe(0);
+            GetSound()->PlayGong(0);
         }
         break;
     }
@@ -670,7 +670,7 @@ void RPBoxMain::CalcExplain() {
                                  0.0f);
         }
         if (frame == 52) {
-            GetSound()->PlayBell(3, 15);
+            GetSound()->PlayVoice(3, 15);
         }
         if (static_cast<u32>(mPhase.GetFrame()) >= 120) {
             mState.ChangeState(EMatchState_Fight);
@@ -788,10 +788,10 @@ void RPBoxMain::CalcDown() {
             RPBoxScene::GetInstance()->GetSlowManager()->Start(1.0f, 20, 0, 0);
         }
         if (frame == 8) {
-            GetSound()->PlayBell(5, RPBoxScene::GetInstance()
-                                        ->GetDirector()
-                                        ->GetActions()
-                                        .down);
+            GetSound()->PlayVoice(5, RPBoxScene::GetInstance()
+                                         ->GetDirector()
+                                         ->GetActions()
+                                         .down);
         }
         if (frame == 8) {
             GetWipe()->StartText(2, RPSportsText3D::EType_Down, false, 0.0f,
@@ -880,13 +880,13 @@ mDownFrame = mDownCount + 1.0f;
             }
         }
         if (frame == 2) {
-            GetSound()->PlayMainSe(1);
+            GetSound()->PlayGong(1);
         }
         if (frame == 8) {
             GetSound()->PlayCheer(4);
         }
         if (frame == 40) {
-            GetSound()->PlayBell(4, 3);
+            GetSound()->PlayVoice(4, 3);
         }
         if (frame == 20) {
             GetWipe()->StartText(2, RPSportsText3D::EType_Ko, false, 0.0f,
@@ -900,7 +900,7 @@ mDownFrame = mDownCount + 1.0f;
 
     case EDownPhase_Replay: {
         if (frame == 0) {
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
             mReplayIndex = 0;
         }
 
@@ -956,7 +956,7 @@ mDownFrame = mDownCount + 1.0f;
         case 2: {
             if (mReplayIndex == 0 && GetWipe()->IsSceneEnd()) {
                 RPBoxScene::GetInstance()->GetLytReplay()->Show();
-                GetSound()->PlayBgm(RPBoxSound::EBgm_2);
+                GetSound()->PlayBgm(RPBoxSound::EBgm_Replay);
                 mReplayFrame = 0;
                 mPhase.SetStep(1);
             }
@@ -1009,7 +1009,7 @@ void RPBoxMain::CalcJudge() {
         if (frame == 0) {
             RPBoxScene::GetInstance()->GetCameraChanger()->SetState(
                 RPBoxCameraChanger::EState_Judge);
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
             Judge();
         } else if (RPBoxScene::GetInstance()->GetCameraChanger()->IsNormal()) {
             RPBoxLayoutArg arg;
@@ -1020,7 +1020,7 @@ void RPBoxMain::CalcJudge() {
         }
 
         if (frame == 8) {
-            GetSound()->PlayBgm(RPBoxSound::EBgm_9);
+            GetSound()->PlayBgm(RPBoxSound::EBgm_Judge);
         }
         break;
     }
@@ -1149,7 +1149,7 @@ void RPBoxMain::CalcResult() {
                     RPBoxCameraChanger::EState_Result);
             }
 
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
             ShowGauge(FALSE);
         }
         mPhase.ChangeState(1);
@@ -1178,7 +1178,7 @@ void RPBoxMain::CalcResult() {
             mPhase.ChangeState(2);
         }
         if (frame == 290) {
-            GetSound()->PlayBgm(RPBoxSound::EBgm_0);
+            GetSound()->PlayBgm(RPBoxSound::EBgm_Result);
         }
         break;
     }
@@ -1232,7 +1232,7 @@ void RPBoxMain::CalcTrainingReady() {
             pTraining->mPenalty = score.unk6;
             pTraining->mCount = score.unk8;
 
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
 
             if (RPBoxScene::GetInstance()->GetMode() ==
                 RPSportsBaseScene::EMode_Physical) {
@@ -1356,7 +1356,7 @@ void RPBoxMain::CalcTrainingEnd() {
     case 0: {
         if (frame == 0) {
             RPBoxScene::GetInstance()->GetLytGameStart()->End();
-            GetSound()->SetMode(RPBoxSound::EMode_2);
+            GetSound()->SetMode(RPBoxSound::EMode_NoBoxer);
             GetSound()->StopStreamBgm(5);
         } else if (!RPBoxScene::GetInstance()->GetLytGameStart()->IsPlaying()) {
             mPhase.ChangeState(1);

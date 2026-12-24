@@ -60,11 +60,6 @@ enum {
 };
 
 /**
- * @brief Sounds of RPBoxSound::PlayCheer
- */
-enum { ECheer_Hit, ECheer_HitMid, ECheer_Boo };
-
-/**
  * @brief Limits a value to the range from 0 to 1
  */
 static inline f32 Clamp(f32 x) {
@@ -190,11 +185,13 @@ void RPBoxAudience::VF_0x20() {
 
         if (mVoiceTimer == 0) {
             if (strength == EHitStrength_Middle) {
-                RPBoxScene::GetInstance()->GetSound()->PlayCheer(ECheer_HitMid);
+                RPBoxScene::GetInstance()->GetSound()->PlayCheer(
+                    RPBoxSound::ECheer_HitMid);
                 mVoiceTimer = CHEER_WAIT;
             } else if (strength == EHitStrength_Hard ||
                        strength == EHitStrength_Counter) {
-                RPBoxScene::GetInstance()->GetSound()->PlayCheer(ECheer_Hit);
+                RPBoxScene::GetInstance()->GetSound()->PlayCheer(
+                    RPBoxSound::ECheer_Hit);
                 mVoiceTimer = CHEER_WAIT;
             }
         }
@@ -240,7 +237,8 @@ void RPBoxAudience::VF_0x20() {
 
         mBooTimer--;
         if (mBooTimer == 0) {
-            RPBoxScene::GetInstance()->GetSound()->PlayCheer(ECheer_Boo);
+            RPBoxScene::GetInstance()->GetSound()->PlayCheer(
+                RPBoxSound::ECheer_Boo);
             mBooTimer = -1;
         }
     } else {
