@@ -214,7 +214,7 @@ enum EView {
     EView_VsPitcherLeft = 16,
     EView_VsBatterRight = 17,
     EView_VsBatterLeft = 18,
-    EView_Face = 19,          //!< Beside the batter
+    EView_Face = 19,          //!< In front of the batter
     EView_Area = 20,          //!< Field from high behind the home plate
     EView_SideFirst = 21,     //!< Beside the line to first base
     EView_SideThird = 22,     //!< Beside the line to third base
@@ -744,7 +744,7 @@ void RPBsbCamera::CalcHit() {
 }
 
 /**
- * @brief Starts to follow a fly ball. No mode uses this state.
+ * @brief Starts to follow a fly ball. Nothing starts this state.
  */
 void RPBsbCamera::EnterFly() {
     mStep = 0;
@@ -756,7 +756,7 @@ void RPBsbCamera::EnterFly() {
 
 /**
  * @brief Follows a fly ball: turns to it, rises and zooms
- * @details No mode uses this state.
+ * @details Nothing starts this state, so this function never runs.
  */
 void RPBsbCamera::CalcFly() {
     RPUtlVec3 ballPos = mpBall->mpPhysics->GetPos();
@@ -832,7 +832,8 @@ void RPBsbCamera::CalcFly() {
             heightScale = FLY_FOVY_MAX;
         } else if (ballHeight > FLY_HEIGHT_2) {
             // @bug Uses the scale in place of the height, so the result is
-            // about -2 and distScale decides alone
+            // about -2 and distScale decides alone. No effect in the game,
+            // because this state never runs.
             heightScale = (FLY_FOVY_MAX - heightScale) *
                               Rate(heightScale, FLY_HEIGHT_2, FLY_HEIGHT_3) +
                           heightScale;
@@ -873,7 +874,7 @@ void RPBsbCamera::CalcFly() {
 }
 
 /**
- * @brief Starts the view of a high hit from behind
+ * @brief Starts the view of a hit from behind
  */
 void RPBsbCamera::EnterBehind() {
     mStep = 0;
@@ -881,11 +882,13 @@ void RPBsbCamera::EnterBehind() {
 }
 
 /**
- * @brief Shows a high hit from behind the home plate
- * @details The camera waits, then moves behind the home plate and looks up in
- * the direction of the ball. It does not follow the ball. In a match, the side
- * view comes next. In the home run training, the camera rises a little when the
- * ball falls, and it stays in this state until the next SetMode.
+ * @brief Shows a hit from behind the home plate
+ * @details Used for a high hit in a match and for each hit in the home run
+ * training. The camera waits, and goes back to the Pitch state if the ball is
+ * not in the field. Then it moves behind the home plate and looks up in the
+ * direction of the ball. It does not follow the ball. In a match, the side view
+ * comes next. In the home run training, the camera rises a little when the ball
+ * falls or leaves the field, and then stays there until the next SetMode.
  */
 void RPBsbCamera::CalcBehind() {
     RPUtlVec3 ballPos = mpBall->mpPhysics->GetPos();

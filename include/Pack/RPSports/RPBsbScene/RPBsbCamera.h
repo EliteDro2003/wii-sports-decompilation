@@ -23,8 +23,9 @@ class RPBsbSequenceVs;
 /**
  * @brief Moves the camera of one view
  * @details RPBsbSequenceBase owns two: camera 0 for the main view and camera 1
- * for the small second view of a match between two players. In a training game,
- * camera 1 never gets a mode, so it stays still.
+ * for the second view. The second view shows the pitcher beside the batter at
+ * the start of each match, and is the small picture in a match between two
+ * players. In a training game, camera 1 never gets a mode, so it stays still.
  *
  * The sequences call SetMode at each part of the game (EMode). SetMode picks
  * one of the states, and the state moves the camera until the next SetMode.
@@ -65,11 +66,12 @@ public:
         EMode_BatterHigh,    //!< Batter from above, not used
         EMode_Stadium,       //!< Far behind the home plate, not used
         EMode_Result,        //!< Table with the runs at the end of a match
-        EMode_LineUp,        //!< Both teams stand in a line
+        EMode_LineUp,        //!< Each team stands in a line
     };
 
     /**
      * @brief Whose view EMode_Pitch shows
+     * @details The camera is behind this player and looks at the other one.
      */
     enum EPitchView {
         EPitchView_Batter,  //!< From behind the home plate
@@ -163,8 +165,8 @@ private:
 public:
     State mPitchState;                     // at 0x40, waits for the pitch
     State mHitState;                       // at 0x60, first frames after a hit
-    State mFlyState;                       // at 0x80, not used
-    State mBehindState;                    // at 0xA0, high hit from behind
+    State mFlyState;                       // at 0x80, never starts
+    State mBehindState;                    // at 0xA0, hit from behind
     State mReturnState;                    // at 0xC0, only for EMode_Return
     State mAreaState;                      // at 0xE0
     State mFaceState;                      // at 0x100, only for EMode_Face
