@@ -38,8 +38,9 @@ class RPUtlLytButton;
  * Reset and Start, then UpdateState and Calc every frame.
  *
  * Windows can open over the screen: an explanation before the first test, a
- * message when today's test is already taken, and a question about the Nunchuk
- * when Boxing is one of the events.
+ * message when today's test is already taken (a test that was only started
+ * counts too), and a question about the Nunchuk when Boxing is one of the
+ * events.
  */
 class RPSportsLytPhysicalMenu {
 public:
@@ -102,7 +103,7 @@ public:
         EPane_Button,      //!< Button that starts a test
         EPane_SpAge0,      //!< Label of the fitness age
         EPane_SpAge1,      //!< Fitness age
-        EPane_SpAge2,      //!< Unit of the fitness age
+        EPane_SpAge2,      //!< Text after the fitness age (empty in English)
         EPane_SpAgeResult, //!< Highlight behind the fitness age
         EPane_ResultAge,   //!< Large age of the results
 

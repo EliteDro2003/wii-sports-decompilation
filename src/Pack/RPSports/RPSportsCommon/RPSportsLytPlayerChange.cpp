@@ -34,7 +34,8 @@ s32 gLayoutSport;
 //! Message group in sports_message.bmg: "Pro" (or nothing) and the name
 static const int MSG_NAME = 23121;
 
-//! Delay of the sound in Bowling (frames of the game state)
+//! Delay of the sound in Bowling (frames). It has no effect: the timer of
+//! Bowling starts at 9999 and only counts up (RPBowDirector.cpp)
 static const int SE_DELAY = 30;
 
 //! How long the layout stays when it closes without a button (frames)
@@ -137,7 +138,7 @@ static inline void UpdateLed(RPSysLytAnmObj* (*pAnms)[2],
  * @param pArg State of the game. Uses the player and the timer
  */
 void RPSportsLytPlayerChange::Calc(const RPSportsLayoutArg* pArg) {
-    // Play the sound once. Bowling waits a moment
+    // Play the sound once
     if ((mState == EState_In || mState == EState_Wait) && !mIsSePlayed) {
         if (gLayoutSport == ELayoutSport_Gol || pArg->timer > SE_DELAY) {
             u32 playerFlag = 0;

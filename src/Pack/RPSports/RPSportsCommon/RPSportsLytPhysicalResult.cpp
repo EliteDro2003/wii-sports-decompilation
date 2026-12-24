@@ -290,7 +290,7 @@ int RPSportsLytPhysicalResult::GetButtonAt(EGG::Vector2f pos) {
  * @details The graph is above the end button. The first press only turns the
  * key mode on and selects the last button again.
  *
- * @param select Current button
+ * @param select Button under the pointer. The caller passes -1 (none)
  * @return Next button
  */
 int RPSportsLytPhysicalResult::SelectByKey(int select) {
@@ -441,7 +441,7 @@ void RPSportsLytPhysicalResult::UpdateState() {
             mMenuState = EMenuState_GraphIn;
         }
     } else if (mMenuState == EMenuState_GraphIn) {
-        // Start the measurement when the graph is ready
+        // Start the measurement when the test is saved and the graph is ready
         if (mpGraph->LoadGraph()) {
             mpPanes[EPane_Measure]->SetVisible(true);
             mpPanes[EPane_Result]->SetVisible(false);
@@ -644,8 +644,8 @@ void RPSportsLytPhysicalResult::UpdateState() {
                 //! @bug The test should be against -1, as in
                 //! RPSportsLytPhysicalMenu. When the pointer is already on the
                 //! graph, mSelect changes without ChangeSelect. The graph then
-                //! has no highlight until the pointer leaves it and comes back,
-                //! or the player pushes it.
+                //! has no highlight until the player selects it again or pushes
+                //! it.
                 ChangeSelect(select);
                 mFrameCursor.SetEnable(false);
             }
@@ -728,6 +728,7 @@ void RPSportsLytPhysicalResult::UpdateState() {
 /**
  * @brief Gets the time from the start of the measurement until the large age is
  * gone
+ * @details The sum of the timers. The steps really take a few frames more.
  *
  * @param isCrash Whether a wrong age comes first
  * @return Time (frames)
@@ -972,14 +973,14 @@ void RPSportsLytPhysicalResult::DrawFront() {
 }
 
 /**
- * @brief Draws the lines of the graph
+ * @brief Draws the lines of the graph and the triangle of the statistics
  */
 void RPSportsLytPhysicalResult::DrawGraph3D() {
     mpGraph->Draw3D(mAlpha);
 }
 
 /**
- * @brief Draws the points of the graph
+ * @brief Draws the points of the graph, and the moving point of the new result
  */
 void RPSportsLytPhysicalResult::DrawGraph() {
     mpGraph->DrawPoints(mAlpha);

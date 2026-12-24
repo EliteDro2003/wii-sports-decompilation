@@ -66,7 +66,7 @@ private:
     RPSysMessage* mpMessage;               // at 0x64
     RPSysLytPicture* mpBasePicture;        // at 0x68, has the player color
     bool mIsAuto;                          // at 0x6C, closes without a button
-    s32 mWaitTimer;                        // at 0x70, frames in EState_Wait
+    s32 mWaitTimer;                        // at 0x70, frames after A+B prompt
     bool mIsSePlayed;                      // at 0x74
 };
 

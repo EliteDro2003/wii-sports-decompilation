@@ -232,7 +232,7 @@ int RPSportsLytPhysicalMenu::GetButtonAt(EGG::Vector2f pos) {
  * @details The graph is above the test button. The first press only turns the
  * key mode on and selects the last button again.
  *
- * @param select Current button
+ * @param select Button under the pointer. The caller passes -1 (none)
  * @return Next button
  */
 int RPSportsLytPhysicalMenu::SelectByKey(int select) {
@@ -457,7 +457,8 @@ void RPSportsLytPhysicalMenu::UpdateState() {
     } else if (mMenuState == EMenuState_In) {
         if (mTimer < 0) {
             // Select the button under the pointer. Without one, select the test
-            // button, or the graph when today's test is taken
+            // button, or the graph when today's test is taken. Select nothing
+            // when the pointer is on the back button
             mMenuState = EMenuState_Select;
             mIsPointerValid = false;
             mIsKeyMode = true;
@@ -757,7 +758,7 @@ void RPSportsLytPhysicalMenu::DrawFront() {
 }
 
 /**
- * @brief Draws the lines of the graph
+ * @brief Draws the lines of the graph and the triangle of the statistics
  */
 void RPSportsLytPhysicalMenu::DrawGraph3D() {
     mpGraph->Draw3D(mAlpha);

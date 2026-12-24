@@ -56,7 +56,7 @@ public:
      */
     enum EMenuState {
         EMenuState_In = 0,        //!< In animation
-        EMenuState_GraphIn = 1,   //!< Waiting for the graph data
+        EMenuState_GraphIn = 1,   //!< Waiting for the save and the graph
         EMenuState_Measure = 2,   //!< Measuring ("Testing...")
         EMenuState_Age = 3,       //!< Showing the large age
         EMenuState_Tilt = 4,      //!< Crash: the wrong age tilts
@@ -207,7 +207,7 @@ private:
     RPSportsAlphaCtrl* mpAlphaCtrl;         // at 0x338
     RPSysEffect* mpAppearEffect;            // at 0x33C
     RPSysEffect* mpSmokeEffect;             // at 0x340
-    s32 mAgeFrame;                          // at 0x344 (never set or read)
+    s32 mAgeFrame;                          // at 0x344 (only counted up)
 };
 
 //! @}
