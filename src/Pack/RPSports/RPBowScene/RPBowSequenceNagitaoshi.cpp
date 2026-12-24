@@ -114,7 +114,7 @@ void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq);
 void fn_803363D0(RPBowSequenceNagitaoshi* pSeq);
 void fn_80337204(RPBowSequenceNagitaoshi* pSeq);
 }
-PinStatus fn_80324994(RPBowLane* pLaneContext);
+PinStatus RPBowLaneGetStandingPins(RPBowLane* pLaneContext);
 
 /**
  * @brief Sets up the game flow and creates its sound actor
@@ -194,7 +194,7 @@ void RPBowSequenceNagitaoshi::StartGame(int, u8 debugStop, u8* pPositions,
 
     pScore->player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     pLane->field_0x294C = 3;
-    pLane->fn_80327330(&pScore->pins);
+    pLane->SetPins(&pScore->pins);
     pLane->resetPinSetterState(0);
     RPBowDirectorReset(pUi);
     RPBowDirectorSetNagitaoshiScore(pUi, pScene, pScore);
@@ -219,7 +219,7 @@ void RPBowSequenceNagitaoshi::StartGame(int, u8 debugStop, u8* pPositions,
     aimRotation = 0.0f;
     aimPosition = 0.0f;
     endCount = 0;
-    pLane->throwContext.flag_0xFB = 0;
+    pLane->throwContext.isEnding = 0;
     started = 1;
 }
 
@@ -228,7 +228,7 @@ void RPBowSequenceNagitaoshi::EndGame() {}
 /**
  * @brief Gets the height of a pin's center above the lane
  */
-f32 RPBowLaneNagitaoshi::VF_0x14() {
+f32 RPBowLaneNagitaoshi::GetPinCenterHeight() {
     return lbl_804BCE80.field_90;
 }
 
@@ -251,7 +251,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
 
     pPlayer->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
     pAim->ballSize = gBowlingPhysicsData.field_1C;
-    this->pLane->laneStateTarget = RPBowRemoteGetChannelFlag(pControllers);
+    this->pLane->remoteFlag = RPBowRemoteGetChannelFlag(pControllers);
     this->pUi->remote = RPBowRemoteGetChannelFlag(pControllers);
 
     BOOL active = FALSE;
@@ -260,7 +260,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
         active = TRUE;
     }
 
-    this->pLane->throwContext.flag_0xFB = 0;
+    this->pLane->throwContext.isEnding = 0;
     if (active) {
         switch (mode) {
         case 1:
@@ -388,7 +388,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
         int num = pLane->pinCount;
         if (i >= num ? false : pLane->pPinManager->pPinBodies[i]->isActive) {
             const nw4r::math::MTX34* pMtx = GetPinMtx(pLane, i, num, &pinMtx);
-            pPins->transformMatrix(count, pMtx, this->pLane->VF_0x14());
+            pPins->transformMatrix(count, pMtx, this->pLane->GetPinCenterHeight());
             count++;
         }
     }
@@ -455,7 +455,7 @@ extern "C" void fn_80337204(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->pUi->SetStageHint(true);
         pSeq->pPlayer->reset(1, 0);
         pSeq->pLane->field_0x294C = pSeq->pScore->GetStage() + 3;
-        pSeq->pLane->fn_80327330(&pSeq->pScore->pins);
+        pSeq->pLane->SetPins(&pSeq->pScore->pins);
         pSeq->pLane->resetPinSetterState(0);
         RPBowRemoteSetPlayer(
             pSeq->pControllers,
@@ -555,11 +555,11 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->pAim->SetPose(pSeq->aimPosition, pSeq->aimRotation);
         pSeq->pPlayer->reset(1, 0);
         pSeq->pLane->field_0x294C = pSeq->pScore->GetStage() + 3;
-        pSeq->pLane->fn_80327330(&pSeq->pScore->pins);
+        pSeq->pLane->SetPins(&pSeq->pScore->pins);
         pSeq->pLane->resetPinSetterState(0);
         RPBowLane* pLane = pSeq->pLane;
-        pLane->field_1EC4 = 0;
-        pLane->field_1EC0 = 0;
+        pLane->replayCount = 0;
+        pLane->replaySlot = 0;
         pSeq->pLane->field_0x29D8 = 1;
         RPBowRemoteSetPlayer(
             pSeq->pControllers,
@@ -689,20 +689,20 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
     }
 
     BOOL lost = FALSE;
-    if (pSeq->pLane->throwContext.pad_0xE0[0x18]) {
+    if (pSeq->pLane->throwContext.isBallReturned) {
         lost = TRUE;
         pSeq->pScene->SetPauseEnable(TRUE);
     }
 
     if (!pSeq->streamStopped) {
         ThrowContext& rThrow = pSeq->pLane->throwContext;
-        if (rThrow.pad_0xE0[0x19] || rThrow.flag_0xA9 || rThrow.field_0x104) {
+        if (rThrow.isPinHit || rThrow.isBackWallSoundPlayed || rThrow.switchSteps) {
             RPSndAudioMgr::GetInstance()->stopStream(5);
             pSeq->streamStopped = 1;
         }
     }
 
-    if (pSeq->pLane->fn_80324B10() || pSeq->pLane->field_0x2950 || lost) {
+    if (pSeq->pLane->IsThrowOver() || pSeq->pLane->field_0x2950 || lost) {
         pSeq->pScene->SetPauseEnable(TRUE);
         if (!pSeq->streamStopped) {
             RPSndAudioMgr::GetInstance()->stopStream(5);
@@ -710,8 +710,8 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
 
         pSeq->pUi->SetThrowHint(0);
 
-        pSeq->pScore->RecordThrow(fn_80324994(pSeq->pLane));
-        pSeq->pLane->field_0x2938 = fn_80324994(pSeq->pLane);
+        pSeq->pScore->RecordThrow(RPBowLaneGetStandingPins(pSeq->pLane));
+        pSeq->pLane->field_0x2938 = RPBowLaneGetStandingPins(pSeq->pLane);
 
         pSeq->field_0x61 =
             (pSeq->pLane->field_0x2950 && !pSeq->pScore->VF_0x18()) || lost;
@@ -731,7 +731,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->aimPosition = 0.0f;
     }
 
-    if (pSeq->pLane->throwContext.field_0x104) {
+    if (pSeq->pLane->throwContext.switchSteps) {
         RPBowSequenceCamera* pCam = CamFields(pSeq->pCamera);
         if (pCam->field_0x234 == 0) {
             pCam->field_0x234 = 1;
@@ -740,9 +740,9 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
 }
 
 static inline void ResetTrLane(RPBowLaneNagitaoshi* pLane) {
-    pLane->throwContext.pad_0xAC[0] = 1;
-    pLane->throwContext.field_0x58 = 0;
-    pLane->throwContext.field_0x104 = 0;
+    pLane->throwContext.isReplayRequested = 1;
+    pLane->throwContext.isOver = 0;
+    pLane->throwContext.switchSteps = 0;
 }
 
 /**
@@ -774,8 +774,8 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
     }
 
     RPBowLaneNagitaoshi* pLane = pSeq->pLane;
-    if ((pLane->throwContext.pad_0xE0[0x19] && pSeq->timer != 0 && !pSeq->field_0x60) ||
-        pLane->throwContext.field_0x104 > 90) {
+    if ((pLane->throwContext.isPinHit && pSeq->timer != 0 && !pSeq->field_0x60) ||
+        pLane->throwContext.switchSteps > 90) {
         RPBowSequenceUi* pFlags = pSeq->pUi;
         pFlags->replayHint = true;
         pFlags->done = false;
@@ -829,7 +829,7 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
             CamFields(pSeq->pCamera)->field_0x234 = 0;
         }
 
-        if (pSeq->timer > 360 && pSeq->pLane->fn_80324B10() &&
+        if (pSeq->timer > 360 && pSeq->pLane->IsThrowOver() &&
             pSeq->endCount == 0) {
             pSeq->endCount = 1;
         }
@@ -842,7 +842,7 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
             pLane->field_0x2950 = 0;
         }
 
-        if (pSeq->timer > 120 && pSeq->pLane->fn_80324B10() &&
+        if (pSeq->timer > 120 && pSeq->pLane->IsThrowOver() &&
             pSeq->endCount == 0) {
             pSeq->endCount = 1;
         }
@@ -852,7 +852,7 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
         if (++pSeq->endCount > 120) {
             done = TRUE;
         }
-        pSeq->pLane->throwContext.flag_0xFB = 1;
+        pSeq->pLane->throwContext.isEnding = 1;
     }
 
     if (pSeq->field_0x3C) {
@@ -900,7 +900,7 @@ extern "C" void fn_80335DB0(RPBowSequenceNagitaoshi* pSeq) {
         pFlags->done = false;
     }
 
-    if (pSeq->pLane->throwContext.field_0x104 != 0) {
+    if (pSeq->pLane->throwContext.switchSteps != 0) {
         RPBowSequenceCamera* pCamera = CamFields(pSeq->pCamera);
         if (pCamera->field_0x234 == 0) {
             pCamera->field_0x234 = 1;

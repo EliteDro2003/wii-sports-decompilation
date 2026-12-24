@@ -380,7 +380,8 @@ void RPBsbJudge::CalcHit() {
 
     RPBsbFielderManager* pManager = mpInput->pFielderManager;
     if (mCatchKind == 0) {
-        if (pBall->unkE || (pManager != NULL && pManager->IsAnyVF_0x50(NULL))) {
+        if (pBall->mIsDropped ||
+            (pManager != NULL && pManager->IsAnyVF_0x50(NULL))) {
             if (mpSequence->IsFoul(pBall, TRUE)) {
                 mCatchKind = 2;
             } else {
@@ -412,7 +413,7 @@ void RPBsbJudge::CalcRoof() {
     RPBsbBall* pBall = mpInput->pBall;
     RPBsbFielderManager* pManager = mpInput->pFielderManager;
 
-    if (pBall->mpPhysics->unkAA) {
+    if (pBall->mpPhysics->mIsTouching) {
         switch (pBall->mpHit->attribute) {
         case 10:
             mFlags |= cFlag_BigHomerun;
@@ -472,7 +473,7 @@ void RPBsbJudge::CheckHit() {
     RPUtlVec3 pos = pPhysics->GetPos();
     BOOL isFoul = mpSequence->IsFoul(pBall, TRUE);
 
-    if (!pPhysics->unkAA) {
+    if (!pPhysics->mIsTouching) {
         return;
     }
 
@@ -559,7 +560,7 @@ BOOL RPBsbJudge::IsFoulEnd(int kind) {
             !(mFlags & cFlag_0x4000)) {
             result = TRUE;
         }
-    } else if (pPhysics->unkAA && (mFlags & cFlag_0x8000) &&
+    } else if (pPhysics->mIsTouching && (mFlags & cFlag_0x8000) &&
                !(mFlags & cFlag_0x4000)) {
         result = TRUE;
     }
@@ -587,7 +588,7 @@ BOOL RPBsbJudge::CheckCatch() {
             pFielder->mNextLookMode = 30;
 
             if (pManager->IsInfield(position)) {
-                if (pBall->unkE) {
+                if (pBall->mIsDropped) {
                     mFlags |= cFlag_Hit1;
                 } else if (time + time1 > sOutTime) {
                     mFlags |= cFlag_Hit1;

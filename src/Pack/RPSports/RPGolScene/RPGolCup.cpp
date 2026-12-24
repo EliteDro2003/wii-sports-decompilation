@@ -46,7 +46,7 @@ void RPGolCup::UpdateGround() {
         pKCol->fn_802A4194();
 
         if (pKCol->GetAttribute() == RPGolKColManager::EAttribute_Green &&
-            pKCol->IsInside(1.5f + RPGolBall::fn_8029792C())) {
+            pKCol->IsInside(1.5f + RPGolBall::GetRadius())) {
             mpPos->y = pKCol->GetGroundPos().y;
 
             RPGolDir dir = mSide.GetDir();

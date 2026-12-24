@@ -367,7 +367,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - **Pointer locals and saved registers.** An initialized pointer local (`RPUtlKclHeader* pKcl = pOwner->pKcl;`) placed the load early, as the original does. A pointer local to a global took a new saved register; using the global directly did not.
 - **`T* const p` instead of `T* p`** changes saved registers where reordering declarations does not. It worked for a pointer set through inline getters (two registers swapped into place), for a value from an inline getter with a cast, and for `T* const p = X::GetInstance();` at the top of a function (three rotated registers).
 - `T* const p = Inline(x);` in a loop gives `p` its own, later register.
-- **A pointer kept in one register across several loops** is a named local (`Row* pRows = mRows;`), which adds the extra saved register (`RPSportsKokeshiLyt`).
+- **A pointer kept in one register across several loops** is a named local (`Row* pRows = mRows;`), which adds the extra saved register (`RPSportsLytBwgGlfScorecard`).
 - `T* p = static_cast<T*>(voidArg);` moves a parameter to a different saved register. Where the local is declared then decides r29 or r30.
 - Copying a pointer such as `pHolder` to a local before an inlined setter fixed its registers.
 - Bind a reference to an array slot before the other array accesses of the loop.
@@ -377,7 +377,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - Repeating `arr[i]` on a local array in two calls loads it once and gives other registers than a named local.
 - A reference to the needed member instead of the object pointer changes the saved register order.
 - Read a pointer through its owner each time instead of keeping it in a local.
-- **Locals found together and used together can be a two-element array.** A text box and its drop shadow matched as `RPSysLytTextBox* pRecordText[2];` (`RPSportsKokeshiLyt::Init`).
+- **Locals found together and used together can be a two-element array.** A text box and its drop shadow matched as `RPSysLytTextBox* pRecordText[2];` (`RPSportsLytBwgGlfScorecard::Init`).
 - Sharing one index and one key pointer between branches fixed a whole function.
 - **A `pAnm` local that only lives in r3 can still shift other registers.** In `RPBowLytCountNagitaoshi::Calc`, using `pAnm->play()` instead of the hand-written calls moved almost every saved register. In `RPBowLytCount::Calc` it changed nothing.
 - In an unrolled loop each pass gives its pointer local its own register, and the last pass gets the register of unnamed temporaries. If the last pass of the original has a middle register, the same variable is used again after the loop (`AXFXReverbHiExpCallback`).
@@ -897,7 +897,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - **Deferred inlining.** The project builds with `-inline auto -inline deferred`, so a small function defined anywhere in the file can be inlined into a caller. Wrap a caller in `#pragma push`, `#pragma dont_inline on`, `#pragma pop` when the original keeps the call.
 - **Boxing is built without `-inline deferred`** (`cflags_rp_box`): only functions defined earlier in the file are inlined. A few units need it, with constructor-first order: `RPBoxBoxer`, and `RPBoxObjManager` improves with it. Decide per unit with `extra_cflags`.
 - Without deferred inlining, small getters defined after their callers are not inlined.
-- **Keep one call out of line with `DECOMP_DONT_INLINE` on the callee's declaration.** This also works for a call inside a `switch`, and for a one-line getter that other units call. `#pragma dont_inline` on the caller turned a `_VEC3` copy into a call too (`RPUtlCollisionChecker::Next`), and around the getter's body it turned the body into a call (`fn_801CEFC4`).
+- **Keep one call out of line with `DECOMP_DONT_INLINE` on the callee's declaration.** This also works for a call inside a `switch`, and for a one-line getter that other units call. `#pragma dont_inline` on the caller turned a `_VEC3` copy into a call too (`RPUtlCollisionChecker::Next`), and around the getter's body it turned the body into a call (`RPSportsLytBwgGlfScorecardGetScreen`).
 - **Auto-inlining has a limit on the statement count.** One extra named local, or `if`/`else` instead of ternaries, can push a function over it and keep the `bl`.
 - **A constructor inlined into another one stops expanding calls when the result passes the inline limit (512).** Accessors on a list node add cost even when the code does not change; this fixed three Tennis pool units without a pragma. Constructors of `VEC3` members count too, `_VEC3` avoids that.
 - **Wrappers change the inlining depth.** With a one-line inline wrapper around a call, the callee was no longer called directly. Wrapping a large inline in another inline can stop nested inlining.

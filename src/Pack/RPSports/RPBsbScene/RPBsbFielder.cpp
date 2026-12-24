@@ -260,7 +260,7 @@ void RPBsbFielder::CreateKokeshi(const RPSysKokeshiGenInfo& rInfo) {
     CreateFaceChanger();
 
     mpGlove = new RPBsbGlove();
-    if (unk114 == POSITION_CATCHER) {
+    if (mPosition == POSITION_CATCHER) {
         mpMask = new RPBsbGlove();
         mpProtector = new RPBsbGlove();
     }
@@ -275,11 +275,11 @@ void RPBsbFielder::CreateKokeshi(const RPSysKokeshiGenInfo& rInfo) {
 }
 
 void RPBsbFielder::LoadGlove() {
-    if (unk114 == POSITION_CATCHER) {
+    if (mPosition == POSITION_CATCHER) {
         mpGlove->Load(sMittFile, sMittName, "キャッチャーミット");
         mpProtector->LoadAnm(sProtectorFile, sProtectorNames[mTeam],
-                             "プロテクター", unk110);
-        mpMask->LoadAnm(sMaskFile, sMaskNames[mTeam], "マスク", unk110);
+                             "プロテクター", mTeamColor);
+        mpMask->LoadAnm(sMaskFile, sMaskNames[mTeam], "マスク", mTeamColor);
     } else if (mIsLeftHanded) {
         mpGlove->Load(sGloveFile, sGloveNameR, "グローブ");
     } else {
@@ -296,7 +296,7 @@ void RPBsbFielder::Create() {
     mpKokeshi->CreateBoundingInfo();
     LoadGlove();
 
-    unk100 = mpModelAnm->GetJointIndex("skl_root");
+    mBodyJoint = mpModelAnm->GetJointIndex("skl_root");
 
     mpKokeshi->GetBodyModel()->GetModelAnm()->CreateBuffer(
         RPGrpModelAnm::Anm_Chr, ANM_MAX);
@@ -307,7 +307,7 @@ void RPBsbFielder::Create() {
     RegistAnm(ANM_BASE_RUN, sAnmNames[ANM_BASE_RUN], handle);
     RegistAnm(ANM_HAPPY, sAnmNames[ANM_HAPPY], handle);
 
-    if (unk114 == POSITION_CATCHER) {
+    if (mPosition == POSITION_CATCHER) {
         RegistAnm(ANM_CATCHER_CATCH, sAnmNames[ANM_CATCHER_CATCH], handle);
         RegistAnm(ANM_CATCHER_WAIT, sAnmNames[ANM_CATCHER_WAIT], handle);
     }
@@ -424,7 +424,7 @@ void RPBsbFielder::StartBaseRun(int num) {
     mRunNum = num;
 
     if (mBase == 0) {
-        SetPos(unkDC);
+        SetPos(mHomePlatePos);
         unk3FF = false;
     }
 
@@ -441,7 +441,7 @@ inline void RPBsbFielder::CalcPos(f32 step) {
 }
 
 void RPBsbFielder::Move(f32 step) {
-    unk118 = step;
+    mTimeStep = step;
     RPBsbAvatar::Move(step);
     mpSequence->Calc();
     CalcLookRatio(step);
@@ -463,7 +463,7 @@ void RPBsbFielder::Move(f32 step) {
 }
 
 void RPBsbFielder::MoveRunner(f32 step) {
-    unk118 = step;
+    mTimeStep = step;
     mpSequence->Calc();
     CalcTurn(step);
 
@@ -477,11 +477,11 @@ void RPBsbFielder::MoveRunner(f32 step) {
 
 void RPBsbFielder::CalcFace() {
     RPBsbAvatar::CalcFace();
-    VF_0x3C();
-    VF_0x40();
+    CalcLookPos();
+    CalcParts();
     CalcGlove();
 
-    if (unkF4) {
+    if (mIsVisible) {
         if (mIsRunEffect && static_cast<int>(mpGround->attribute) != mRunAttr) {
             StopRunEffect();
             StartRunEffect(false);
@@ -510,7 +510,7 @@ void RPBsbFielder::CalcFace() {
 
 void RPBsbFielder::CalcRunnerFace() {
     RPBsbAvatar::CalcFace();
-    VF_0x40();
+    CalcParts();
     EntryBody();
 
     mpSmokeEffect->setPos(unk1C4 + unk1D0);
@@ -521,7 +521,7 @@ void RPBsbFielder::CalcRunnerFace() {
 }
 
 bool RPBsbFielder::IsInfielder() const {
-    if (unk114 >= POSITION_PITCHER && unk114 <= POSITION_INFIELD_END) {
+    if (mPosition >= POSITION_PITCHER && mPosition <= POSITION_INFIELD_END) {
         return true;
     }
 
@@ -582,7 +582,7 @@ void RPBsbFielder::VF_0x48() {
     shadow.mLocalMtx._13 = 0.0f;
     shadow.mColor = sShadowColor;
 
-    if (!unkF4) {
+    if (!mIsVisible) {
         return;
     }
 
@@ -624,7 +624,7 @@ void RPBsbFielder::StartGloveFollow(bool isMitt) {
     }
 }
 
-void RPBsbFielder::VF_0x40() {
+void RPBsbFielder::CalcParts() {
     EGG::Matrix34f head;
     GetHeadMtx(&head);
     CalcModel(mpKokeshi->GetHeadModel(), head);
@@ -636,7 +636,7 @@ void RPBsbFielder::VF_0x40() {
     }
 
     EGG::Matrix34f body;
-    mpKokeshi->GetBodyModel()->GetWorldMtx(unk100, &body);
+    mpKokeshi->GetBodyModel()->GetWorldMtx(mBodyJoint, &body);
 
     if (mpProtector != NULL) {
         mpProtector->mMtx = body;
@@ -683,7 +683,7 @@ void RPBsbFielder::StartCatcherWaitAnm() {
 }
 
 f32 RPBsbFielder::GetJumpSpeed() const {
-    if (unk114 == POSITION_PITCHER) {
+    if (mPosition == POSITION_PITCHER) {
         return sJumpSpeedPitcher;
     }
 
@@ -706,8 +706,8 @@ bool RPBsbFielder::CanCatch(bool isFly) {
     pos = RPUtlMath::MultVec(mGloveMtx, GetBallOffset());
     RPUtlVec3 diff = pPhysics->GetPos() - pos;
 
-    if (nw4r::math::VEC3Len(&diff) < sCatchRadius && !pPhysics->unkA9) {
-        pPhysics->unkA9 = true;
+    if (nw4r::math::VEC3Len(&diff) < sCatchRadius && !pPhysics->mIsCaught) {
+        pPhysics->mIsCaught = true;
         return true;
     }
 
@@ -720,7 +720,7 @@ bool RPBsbFielder::CanJump() {
     RPUtlVec3 ballVel = pPhysics->GetVel();
     RPUtlVec3 pos = GetPos();
 
-    RPUtlVec3 front = unkDC - pos;
+    RPUtlVec3 front = mHomePlatePos - pos;
     Normalize(&front);
     front *= sJumpAhead;
 
@@ -747,7 +747,7 @@ int RPBsbFielder::GetDiveSide() {
     RPUtlVec3 ballVel = pPhysics->GetVel();
     RPUtlVec3 pos = GetPos();
 
-    RPUtlVec3 front = unkDC - pos;
+    RPUtlVec3 front = mHomePlatePos - pos;
     Normalize(&front);
     front *= sDiveAhead;
 
@@ -786,7 +786,7 @@ void RPBsbFielder::CheckBallPassed() {
     ballPos.y = 0.0f;
 
     RPUtlVec3 dir1 = ballPos - pos;
-    RPUtlVec3 dir2 = ballPos - unkDC;
+    RPUtlVec3 dir2 = ballPos - mHomePlatePos;
 
     if (nw4r::math::VEC3Dot(&dir1, &dir2) > 0.0f) {
         mIsBallPassed = true;
@@ -802,7 +802,7 @@ void RPBsbFielder::CalcHeldBall(f32 ratio) {
     }
 
     RPBsbBallPhysics* pPhysics = mpBall->mpPhysics;
-    if ((pPhysics != NULL && pPhysics->IsHeldBy(unk10C)) || mIsBallCaught) {
+    if ((pPhysics != NULL && pPhysics->IsHeldBy(mPlayerNo)) || mIsBallCaught) {
         RPUtlVec3 pos;
         pos = RPUtlMath::MultVec(mGloveMtx, GetBallOffset());
         EGG::Matrix34f mtx = pPhysics->mMtx;
@@ -817,7 +817,7 @@ void RPBsbFielder::CalcHeldBall(f32 ratio) {
 }
 
 bool RPBsbFielder::IsError(f32 scale) {
-    if (mpBall->unkE) {
+    if (mpBall->mIsDropped) {
         return false;
     }
 
@@ -936,12 +936,12 @@ void RPBsbFielder::CalcTurn(f32 step) {
     }
 }
 
-void RPBsbFielder::VF_0x3C() {
+void RPBsbFielder::CalcLookPos() {
     static f32 sLookRatio = 1.0f;
 
     RPUtlVec3 target(0.0f, 0.0f, 0.0f);
     RPUtlVec3 pos = GetPos();
-    RPUtlVec3 front = unkDC - pos;
+    RPUtlVec3 front = mHomePlatePos - pos;
     front.y = 0.0f;
     Normalize(&front);
     f32 ratio = sLookRatio;
@@ -956,11 +956,11 @@ void RPBsbFielder::VF_0x3C() {
         }
         break;
     case LOOK_POS_SLOW:
-        target = unkE8;
+        target = mCameraPos;
         ratio = sLookRatioSlow;
         break;
     case LOOK_POS:
-        target = unkE8;
+        target = mCameraPos;
         ratio = sLookRatioPos;
         break;
     case LOOK_AHEAD_START:
@@ -1010,7 +1010,7 @@ void RPBsbFielder::SetGloveTarget(f32 dist, const RPUtlVec3& rDir,
     mFromMtx2 = mToMtx2;
     mGloveRatio = 0.0f;
 
-    if (unk114 == POSITION_CATCHER && isMitt) {
+    if (mPosition == POSITION_CATCHER && isMitt) {
         mGloveOffset = sMittOffset;
     } else {
         mGloveOffset = sGloveOffset;
@@ -1201,7 +1201,7 @@ void RPBsbFielder::CalcShoulderPos() {
 }
 
 void RPBsbFielder::StartRunEffect(bool isSmoke) {
-    if (!unkF4) {
+    if (!mIsVisible) {
         return;
     }
 
@@ -1245,7 +1245,7 @@ void RPBsbFielder::PlayCatchSound() {
 }
 
 RPUtlVec3 RPBsbFielder::GetBasePos(int base) {
-    return unk58->GetBasePos(base);
+    return mpField->GetBasePos(base);
 }
 
 RPBsbDelayedEffect::RPBsbDelayedEffect(RPSysEffect* pEffect)

@@ -603,8 +603,8 @@ void RPBoxField::CollideSphere(RPUtlCollider* pCollider) {
 }
 
 void RPBoxField::CollideBoxer(RPBoxBoxer* pBoxer) {
-    RPUtlCollider::Collide(pBoxer->unkE0->mpCollider, mpFloor, 1.0f);
-    pBoxer->unkE4->mpRigid->Collide(mpFloor, 1.0f);
+    RPUtlCollider::Collide(pBoxer->mpHead->mpCollider, mpFloor, 1.0f);
+    pBoxer->mpBody->mpRigid->Collide(mpFloor, 1.0f);
 
     for (int i = 0; i < 2; i++) {
         RPUtlCollider::Collide(pBoxer->mpArms[i]->mpCollider, mpFloor, 1.0f);
@@ -619,11 +619,11 @@ void RPBoxField::CollideBoxer(RPBoxBoxer* pBoxer) {
         RPUtlCollider collider;
         collider.ResetHit();
 
-        collider.SetPos(pBoxer->unkE4->unk140->mPos);
+        collider.SetPos(pBoxer->mpBody->mpRigidBody->mPos);
         collider.SetRadius(3.0f);
         CollideRope(&collider);
 
-        collider.SetPos(pBoxer->unkE0->unk140->mPos);
+        collider.SetPos(pBoxer->mpHead->mpRigidBody->mPos);
         collider.SetRadius(2.0f);
         CollideRope(&collider);
 
@@ -631,7 +631,7 @@ void RPBoxField::CollideBoxer(RPBoxBoxer* pBoxer) {
             nw4r::math::VEC3 push;
             collider.GetPush(&push);
 
-            RPUtlRigidCollider* pRigid = pBoxer->unkE4->mpRigid;
+            RPUtlRigidCollider* pRigid = pBoxer->mpBody->mpRigid;
             pRigid->AddPush(push);
             pBoxer->mpPosture->Push(pBoxer, &push);
         }

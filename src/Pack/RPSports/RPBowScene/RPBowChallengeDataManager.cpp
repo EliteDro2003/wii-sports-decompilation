@@ -9,7 +9,7 @@
 // NOTE: No official symbols exist for this unit. These are virtuals and
 // helpers of a lane context variant. Names are guesses.
 
-extern "C" void fn_803256C4(void* pLane, BowlingPhysicsData* pData);
+extern "C" void RPBowLaneCalcFrame(void* pLane, BowlingPhysicsData* pData);
 
 // One saved obstacle record. It has the layout of ObstacleInstance (the gap
 // at 0x424 is PhysicsBody's vtable pointer), but copying ObstacleInstance

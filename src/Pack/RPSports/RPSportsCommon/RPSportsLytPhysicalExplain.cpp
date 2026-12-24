@@ -19,7 +19,7 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
-extern "C" u32 fn_801D0120(s32 player);
+extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 player);
 
 namespace {
 
@@ -177,7 +177,7 @@ static inline void PlaySe(const char* pName, RPUtlLytButton* pButton) {
     RP_GET_INSTANCE(RPSndAudioMgr)
         ->startPointCursorSe(
             pName, pos, 0.5f,
-            fn_801D0120(
+            RPSportsLytAButtonGetSpeakerFlag(
                 RPSysCoreController::getActiveController()->getPlayerNo()));
 }
 

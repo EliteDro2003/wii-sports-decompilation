@@ -75,8 +75,8 @@ public:
     virtual void Reset();        // at 0x2C
     virtual void Move(f32 step); // at 0x30
     virtual void CalcFace();     // at 0x34
-    virtual void VF_0x3C();      // at 0x3C
-    virtual void VF_0x40();      // at 0x40
+    virtual void CalcLookPos();  // at 0x3C
+    virtual void CalcParts();    // at 0x40
 
     // The functions from 0x44 to 0x60 ask or change the state of mpSequence
     virtual void VF_0x44();         // at 0x44

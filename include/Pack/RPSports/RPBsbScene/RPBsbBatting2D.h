@@ -11,16 +11,30 @@
 // guesses.
 
 /**
- * @brief Shows the counters of the swing control training
+ * @brief Shows the counters of the batting practice (training)
+ * @details RPBsbSequenceRenzoku owns it. The layout has three numbers: the
+ * balls that are left, the hits, and the hits in a row. NumAnm and ComboAnm are
+ * helpers that are in the list of objects only while they work.
  */
 class RPBsbBatting2D : public RPUtlLyt {
 public:
+    /**
+     * @brief Numbers for SetNum
+     */
     enum { ENum_Ball, ENum_Hit };
 
     /**
      * @brief Changes a number in the middle of its animation
+     * @details Ends when the number has changed.
      */
     class NumAnm : public RPUtlObject {
+    private:
+        enum EStep {
+            EStep_Start,
+            EStep_Change, //!< Waits 10 frames, then changes the number
+            EStep_End,
+        };
+
     public:
         NumAnm()
             : mStep(0),
@@ -34,6 +48,10 @@ public:
 
         virtual BOOL VF_0x18(); // at 0x18
 
+        /**
+         * @brief Plays the animation and changes the number
+         * @details Does nothing while the last change is not done.
+         */
         void Start(int num) {
             if (!IsRegistered()) {
                 mStep = 0;
@@ -44,19 +62,27 @@ public:
         }
 
     public:
-        int mStep;               // at 0x14
-        f32 mTimer;              // at 0x18
-        int mNum;                // at 0x1C
-        int mType;               // at 0x20
+        int mStep;               // at 0x14, EStep
+        f32 mTimer;              // at 0x18, frames since the start
+        int mNum;                // at 0x1C, new number
+        int mType;               // at 0x20, ENum_Ball or ENum_Hit
         RPUtlLytAnm* mpAnm;      // at 0x24
-        nw4r::lyt::Pane* mpPane; // at 0x28
+        nw4r::lyt::Pane* mpPane; // at 0x28, never read
         RPBsbBatting2D* mpLyt;   // at 0x2C
     };
 
     /**
-     * @brief Shows the hits in a row, then loops their animation
+     * @brief Shows the hits in a row, then loops the animation of their mark
+     * @details Ends when the loop has started. The loop goes on.
      */
     class ComboAnm : public RPUtlObject {
+    private:
+        enum EStep {
+            EStep_Start,
+            EStep_In, //!< Waits for the end of mpAnmIn, then starts the loop
+            EStep_End,
+        };
+
     public:
         ComboAnm()
             : mStep(0),
@@ -68,6 +94,10 @@ public:
 
         virtual BOOL VF_0x18(); // at 0x18
 
+        /**
+         * @brief Plays the animation from the start
+         * @details Does nothing while the last start is not done.
+         */
         void Start() {
             if (!IsRegistered()) {
                 mStep = 0;
@@ -76,7 +106,7 @@ public:
         }
 
     public:
-        int mStep;                    // at 0x14
+        int mStep;                    // at 0x14, EStep
         RPUtlLytAnm* mpAnmIn;         // at 0x18
         RPUtlLytAnm* mpAnmLoop;       // at 0x1C
         nw4r::lyt::Pane* mpPaneMark;  // at 0x20
@@ -97,25 +127,21 @@ public:
     void StartIn();
     void StartOut();
 
-    /**
-     * @brief Changes the number of balls that are left, with an animation
-     */
     void PlayBallNum(int num);
-    /**
-     * @brief Changes the number of hits, with an animation
-     */
     void PlayHitNum(int num);
 
     void StartComboIn();
     void StartComboOut();
-    /**
-     * @brief Changes the number of hits in a row
-     */
     void PlayCombo(int num);
 
     void SetBallNum(int num);
     void SetHitNum(int num);
 
+    /**
+     * @brief Changes one of the two numbers at once
+     *
+     * @param type ENum_Ball or ENum_Hit
+     */
     void SetNum(int type, int num) {
         switch (type) {
         case ENum_Ball: {
@@ -134,7 +160,7 @@ private:
     NumAnm* mpBallNumAnm; // at 0x2C
     NumAnm* mpHitNumAnm;  // at 0x30
     ComboAnm* mpComboAnm; // at 0x34
-    f32 unk38;            // at 0x38
+    f32 unk38;            // at 0x38, set to 0, never read
 };
 
 //! @}

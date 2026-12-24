@@ -212,7 +212,7 @@ extern "C" bool RPBowRemoteIsTriggerUp(void* pController);
 extern "C" bool RPBowRemoteIsTriggerB(void* pController);
 extern "C" bool RPBowRemoteIsHoldB(void* pController);
 
-extern "C" int fn_80324584(RPBowLane* pLane, const nw4r::math::VEC3* pPos,
+extern "C" int RPBowLaneIsPathLeftOfPins(RPBowLane* pLane, const nw4r::math::VEC3* pPos,
                            const nw4r::math::VEC3* pDir, f32 offset);
 extern "C" void RPBowRemoteSetAccParam(void* pController, f32 radius,
                                        f32 sensitivity);
@@ -273,7 +273,7 @@ static inline nw4r::math::VEC3 RotateDir(nw4r::math::VEC3 dir, f32 angle) {
 // The spin of the ball (angular velocity) kept by the lane
 static inline nw4r::math::VEC3 GetBallSpin(RPBowLane* pLane) {
     return *reinterpret_cast<nw4r::math::VEC3*>(
-        &pLane->throwContext.pad_0x34[0xC]);
+        &pLane->throwContext.spin);
 }
 
 /**
@@ -339,7 +339,7 @@ static inline bool CheckStarted(RPBowAccAnalyzer* pSwing) {
 // MATCH: the velocity is passed by value, for one more copy
 static inline void ThrowBall(const RPBowAimState* pState,
                              nw4r::math::VEC3 velocity) {
-    pState->pLane->fn_80324DD0(&velocity, pState->work.isMisthrown);
+    pState->pLane->ThrowBall(&velocity, pState->work.isMisthrown);
 }
 
 static inline RPBowExcelTable* GetExcelTable() {
@@ -692,7 +692,7 @@ void RPBowCtrlUpdateSwing(RPBowAimState* pState) {
         nw4r::math::VEC3 dir(sn, 0.0f, c);
         nw4r::math::VEC3 pos(pState->work.position, 0.0f,
                              pState->work.startZ);
-        pState->work.passesLeftOfPin = fn_80324584(
+        pState->work.passesLeftOfPin = RPBowLaneIsPathLeftOfPins(
             pState->pLane, &pos, &dir,
             pState->work.isRightHanded ? -pState->param.pinSideMargin
                                        : pState->param.pinSideMargin);
@@ -824,7 +824,7 @@ void RPBowCtrlUpdateSwing(RPBowAimState* pState) {
         nw4r::math::MTX34RotXYZRad(&rot, 0.0f, -pState->work.rotation, 0.0f);
         nw4r::math::VEC3TransformNormal(&push, &rot, &push);
         nw4r::math::VEC3TransformNormal(&offset, &rot, &offset);
-        pState->pLane->fn_80324B50(&offset, &push);
+        pState->pLane->QueueBallPush(&offset, &push);
         pState->work.isSpinSet = 1;
     }
 
@@ -847,7 +847,7 @@ void RPBowCtrlUpdateSwing(RPBowAimState* pState) {
                     GetStraightRate(10.0f * pState->pSwing->track.twist);
                 spin = GetBallSpin(pState->pLane) +
                        (spin - GetBallSpin(pState->pLane)) * blend;
-                pState->pLane->fn_80324B18(&spin);
+                pState->pLane->QueueBallSpin(&spin);
             }
         }
         pState->work.isStraightSet = 1;

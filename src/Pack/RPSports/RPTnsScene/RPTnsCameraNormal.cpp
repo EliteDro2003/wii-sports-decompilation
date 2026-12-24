@@ -15,6 +15,9 @@ RPTnsCameraNormal::RPTnsCameraNormal() : mFlags(0) {
     mpViewClipper = new RPUtlViewClipper();
 }
 
+/**
+ * @brief Goes back to the start settings
+ */
 void RPTnsCameraNormal::OnReset() {
     mFlags = EFlag_FollowBall | EFlag_UpdateBall;
     mPos = RPUtlDirMath::VEC3_ZERO;
@@ -30,6 +33,9 @@ void RPTnsCameraNormal::OnReset() {
     mBallRate = 0.0f;
 }
 
+/**
+ * @brief Starts at the goal and prepares the change from the previous camera
+ */
 void RPTnsCameraNormal::OnEnter() {
     mPos = RPUtlDirMath::VEC3_ZERO;
     mDir = RPUtlDirMath::DIR_IDENTITY;
@@ -45,21 +51,27 @@ void RPTnsCameraNormal::OnEnter() {
     mBallRate = 0.0f;
     CalcGoal(&mPos, &mDir);
 
+    // Point of the ground in the middle of the view, for EBlend_Target
     f32 slope = nw4r::math::FAbs(mDir.z.y);
     f32 dist = 100.0f;
     if (slope > 0.0f) {
         dist = mPos.y / slope;
     }
-    unk50.x = mPos.x - mDir.z.x * dist;
-    unk50.y = mPos.y - mDir.z.y * dist;
-    unk50.z = mPos.z - mDir.z.z * dist;
+    mLookPos.x = mPos.x - mDir.z.x * dist;
+    mLookPos.y = mPos.y - mDir.z.y * dist;
+    mLookPos.z = mPos.z - mDir.z.z * dist;
 }
 
 void RPTnsCameraNormal::Calc() {}
 
+/**
+ * @brief Moves a part of the way to the goal, faster for a fast ball
+ */
 void RPTnsCameraNormal::OnCalcView() {
     RPTnsBall* pBall =
         RPTnsMain::GetInstance()->GetBallManager()->GetFirstBall();
+    // Follow the ball slowly at first after it turns around. The rate needs 50
+    // frames to get to 1
     if (pBall != NULL) {
         if (0.0f == pBall->mVelocity.z && 0.0f == mBallVelocityZ) {
             mBallRate = 1.0f;
@@ -100,8 +112,20 @@ void RPTnsCameraNormal::OnCalcView() {
     mPos.z += rate * (pos.z - mPos.z);
 }
 
+/**
+ * @brief Finds a view that shows the players of one end and the ball
+ *
+ * @details It starts close behind the player at the baseline. Then it turns up
+ * and moves to the side or back in small steps, until everything is in the
+ * view. The players only count at the left and right edge.
+ *
+ * @param[out] pPos Position
+ * @param[out] pDir Orientation
+ */
 void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
     f32 pitch = 0.0f;
+    // End of the court that the camera stands at: 0 for positive Z. A single
+    // view goes to the other end when a player with a remote plays there
     int side = mpManager->mId;
 
     if (!RPTnsMain::GetInstance()->GetDrawManager()->mIsSplit) {
@@ -113,11 +137,14 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
         RPTnsPlayer* pPlayer3 = pManager->GetPlayer(pRule->mPlayers[3]);
         int kind1 = pPlayer1->mCtrlKind;
         int kind3 = pPlayer3->mCtrlKind;
-        if (kind1 == 1 || kind3 == 1) {
+        if (kind1 == RPTnsPlayerManager::ECtrl_Player ||
+            kind3 == RPTnsPlayerManager::ECtrl_Player) {
             side = 1;
         }
     }
 
+    // Edges of the area that counts as in the view, as a part of the screen.
+    // The side towards negative X has a larger margin, for an unknown reason
     f32 wide;
     f32 narrow;
     if (EGG::Screen::GetTVMode() == EGG::Screen::TV_MODE_STD) {
@@ -146,28 +173,31 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
 
     RPTnsRuleBase* pRule =
         RPTnsMain::GetInstance()->GetSequenceManager()->GetRule();
-    int back;
-    int front;
+    // The player at the net is far from the camera, the one at the baseline is
+    // near. When only one of them plays, it counts as both
+    int farIndex;
+    int nearIndex;
     if (side == 0) {
-        back = pRule->mPlayers[2];
-        front = pRule->mPlayers[0];
+        farIndex = pRule->mPlayers[2];
+        nearIndex = pRule->mPlayers[0];
     } else {
-        back = pRule->mPlayers[3];
-        front = pRule->mPlayers[1];
+        farIndex = pRule->mPlayers[3];
+        nearIndex = pRule->mPlayers[1];
     }
 
     RPTnsPlayerManager* pManager = RPTnsMain::GetInstance()->GetPlayerManager();
-    if (!pManager->GetPlayer(back)->mIsActive) {
-        back = front;
+    if (!pManager->GetPlayer(farIndex)->mIsActive) {
+        farIndex = nearIndex;
     }
-    if (!pManager->GetPlayer(front)->mIsActive) {
-        front = back;
+    if (!pManager->GetPlayer(nearIndex)->mIsActive) {
+        nearIndex = farIndex;
     }
-    RPTnsPlayer* pBack = pManager->mpPlayers[back];
-    RPTnsPlayer* pFront = pManager->mpPlayers[front];
+    RPTnsPlayer* pFar = pManager->mpPlayers[farIndex];
+    RPTnsPlayer* pNear = pManager->mpPlayers[nearIndex];
 
+    // Look ahead on the path of the ball
     nw4r::math::VEC3 target;
-    RPTnsBall* pBall = pFront->GetBall();
+    RPTnsBall* pBall = pNear->GetBall();
     if (pBall == NULL) {
         target = RPUtlDirMath::VEC3_ZERO;
     } else {
@@ -183,14 +213,14 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
     }
     target = mBallPos;
 
-    // Start close to the front player
+    // Start close behind the near player and look down by 20 degrees
     if (side == 0) {
-        pPos->z = 100.0f + pFront->mPos.z;
+        pPos->z = 100.0f + pNear->mPos.z;
     } else {
-        pPos->z = pFront->mPos.z - 100.0f;
+        pPos->z = pNear->mPos.z - 100.0f;
     }
     pPos->y = 62.5f;
-    pPos->x = pFront->mPos.x;
+    pPos->x = pNear->mPos.x;
 
     nw4r::math::MTX34 rot;
     nw4r::math::VEC3 dir;
@@ -213,7 +243,9 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
     nw4r::math::VEC3Normalize(&pDir->x, &pDir->x);
     nw4r::math::VEC3Cross(&pDir->y, &pDir->z, &pDir->x);
 
-    // Move until the players and the ball are in the view
+    // Move until the players and the ball are in the view, for 700 steps at
+    // most. The clipper planes are 0: left, 1: top, 2: right, 3: bottom. A side
+    // is 0 for left and 1 for right, or -1
     int lastSide = -1;
     int count = 0;
     while (TRUE) {
@@ -260,81 +292,84 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
         }
 
         nw4r::math::VEC3 pos;
-        pos = pFront->mPos;
+        pos = pNear->mPos;
         pos.y += 6.5f;
-        BOOL isFrontOut = FALSE;
-        int frontSide = -1;
+        BOOL isNearOut = FALSE;
+        int nearSide = -1;
         mpViewClipper->SetSphere(viewMtx, pos, -6.5f);
         while ((result = mpViewClipper->Test(&normal, NULL)) !=
                RPUtlViewClipper::RESULT_INSIDE) {
             switch (result) {
             case RPUtlViewClipper::RESULT_PLANE_2: {
-                isFrontOut = TRUE;
-                frontSide = 1;
+                isNearOut = TRUE;
+                nearSide = 1;
                 break;
             }
             case RPUtlViewClipper::RESULT_PLANE_0: {
-                isFrontOut = TRUE;
-                frontSide = 0;
+                isNearOut = TRUE;
+                nearSide = 0;
                 break;
             }
             }
         }
 
-        pos = pBack->mPos;
+        pos = pFar->mPos;
         pos.y += 6.5f;
-        BOOL isBackOut = FALSE;
-        int backSide = -1;
+        BOOL isFarOut = FALSE;
+        int farSide = -1;
         mpViewClipper->SetSphere(viewMtx, pos, -6.5f);
         while ((result = mpViewClipper->Test(&normal, NULL)) !=
                RPUtlViewClipper::RESULT_INSIDE) {
             switch (result) {
             case RPUtlViewClipper::RESULT_PLANE_2: {
-                isBackOut = TRUE;
-                backSide = 1;
+                isFarOut = TRUE;
+                farSide = 1;
                 break;
             }
             case RPUtlViewClipper::RESULT_PLANE_0: {
-                isBackOut = TRUE;
-                backSide = 0;
+                isFarOut = TRUE;
+                farSide = 0;
                 break;
             }
             }
         }
 
+        // Turn up to a ball above the view, a bit more in each step
         if (isAbove) {
             pitch += 0.02f;
             nw4r::math::MTX34RotXYZDeg(&rot, pitch, 0.0f, 0.0f);
             RPUtlDirMath::MultLocal(pDir, *pDir, rot);
-            if (!isBelow && !isBallOut && !isFrontOut && !isBackOut) {
+            if (!isBelow && !isBallOut && !isNearOut && !isFarOut) {
                 continue;
             }
-        } else if (!isBelow && !isBallOut && !isFrontOut && !isBackOut) {
+        } else if (!isBelow && !isBallOut && !isNearOut && !isFarOut) {
             break;
         }
 
+        // Move to the side where something is out. Move back if that is both
+        // sides, if the last move to a side went the other way, or if the ball
+        // is too low
         int moveSide;
-        // Move back if the targets are out on both sides
         if (isBelow) {
             goto back;
         }
         if (isBallOut) {
             int other = ballSide ^ 1;
-            if (isFrontOut && frontSide == other) {
+            if (isNearOut && nearSide == other) {
                 goto back;
             }
-            if (isBackOut && backSide == other) {
+            if (isFarOut && farSide == other) {
                 goto back;
             }
             moveSide = ballSide;
-        } else if (isFrontOut) {
-            int other = frontSide ^ 1;
-            if (isBackOut && backSide == other) {
+        } else if (isNearOut) {
+            int other = nearSide ^ 1;
+            if (isFarOut && farSide == other) {
                 goto back;
             }
-            moveSide = frontSide;
+            moveSide = nearSide;
         } else {
-            moveSide = backSide;
+            moveSide = farSide;
         }
         if ((moveSide ^ 1) == lastSide) {
             goto back;
@@ -354,9 +389,11 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
         pPos->z += 0.15f * pDir->z.z;
     }
 
+    // Before the serve, move back and look up a little. This fades out in 200
+    // frames after it
     if (mFlags & EFlag_ServeView) {
         if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState ==
-            1) {
+            RPTnsRuleBase::EState_Ready) {
             mServeRate = 1.0f;
         } else {
             mServeRate -= 0.005f;
@@ -385,6 +422,9 @@ void RPTnsCameraNormal::CalcGoal(nw4r::math::VEC3* pPos, RPUtlDir* pDir) {
     }
 }
 
+/**
+ * @brief Gets the view on a straight line from the previous camera
+ */
 inline void RPTnsCameraNormal::GetViewLinear(nw4r::math::VEC3* pPos,
                                              RPUtlDir* pDir, f32* pFovy) {
     const RPTnsCameraBase* pPrevious = mpManager->mpPrevious;
@@ -407,6 +447,9 @@ inline void RPTnsCameraNormal::GetViewLinear(nw4r::math::VEC3* pPos,
     *pFovy = prevFovy + mBlend * (fovy - prevFovy);
 }
 
+/**
+ * @brief Gets the view, blended with that of the previous camera
+ */
 void RPTnsCameraNormal::GetView(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
                                 f32* pFovy) {
     switch (mBlendType) {
@@ -432,6 +475,12 @@ void RPTnsCameraNormal::GetView(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     }
 }
 
+/**
+ * @brief Gets the view on a curve from the previous camera
+ *
+ * @details The game uses it after RPTnsCameraSelect, which looks straight down
+ * on the court.
+ */
 void RPTnsCameraNormal::GetViewDirect(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
                                       f32* pFovy) {
     const nw4r::math::VEC3* pPrevPos;
@@ -453,6 +502,7 @@ void RPTnsCameraNormal::GetViewDirect(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     }
     mBlend += 0.15f * (mBlendTarget - mBlend);
 
+    // Leave along the down axis of the previous camera and arrive from the side
     nw4r::math::VEC3 diff;
     nw4r::math::VEC3Sub(&diff, &rPos, pPrevPos);
     f32 sign = nw4r::math::VEC3Dot(&rPrevDir.x, &diff) >= 0.0f ? 1.0f : -1.0f;
@@ -465,6 +515,7 @@ void RPTnsCameraNormal::GetViewDirect(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     nw4r::math::VEC3Scale(&tangent, &rDir.x, length);
     RPUtlDirMath::Hermite(pPos, *pPrevPos, rPos, prevTangent, tangent, mBlend);
 
+    // Look at a point between those that the two cameras look at
     nw4r::math::VEC3 prevTarget;
     prevTarget.x = pPrevPos->x - 350.0f * rPrevDir.z.x;
     prevTarget.y = pPrevPos->y - 350.0f * rPrevDir.z.y;
@@ -485,7 +536,7 @@ void RPTnsCameraNormal::GetViewDirect(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
         pDir->z = RPUtlDirMath::VEC3_Z;
     }
 
-    // Lean to the side at first
+    // Lean to the side in the first half
     nw4r::math::VEC3 up;
     up.x = 0.5f + mBlend;
     if (up.x > 1.0f) {
@@ -509,6 +560,12 @@ void RPTnsCameraNormal::GetViewDirect(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     *pFovy = prevFovy + rate * (fovy - prevFovy);
 }
 
+/**
+ * @brief Gets the view on a curve that keeps looking at the targets of the two
+ * cameras
+ *
+ * @details At the end it changes to EBlend_Direct.
+ */
 void RPTnsCameraNormal::GetViewTarget(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
                                       f32* pFovy) {
     const RPTnsCameraBase* pPrevious = mpManager->mpPrevious;
@@ -545,9 +602,12 @@ void RPTnsCameraNormal::GetViewTarget(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
     RPUtlDirMath::Hermite(pPos, rPrevPos, rPos, prevTangent, tangent, mBlend);
 
     nw4r::math::VEC3 target;
-    target.x = pPrevious->unk50.x + mBlend * (unk50.x - pPrevious->unk50.x);
-    target.y = pPrevious->unk50.y + mBlend * (unk50.y - pPrevious->unk50.y);
-    target.z = pPrevious->unk50.z + mBlend * (unk50.z - pPrevious->unk50.z);
+    target.x = pPrevious->mLookPos.x +
+               mBlend * (mLookPos.x - pPrevious->mLookPos.x);
+    target.y = pPrevious->mLookPos.y +
+               mBlend * (mLookPos.y - pPrevious->mLookPos.y);
+    target.z = pPrevious->mLookPos.z +
+               mBlend * (mLookPos.z - pPrevious->mLookPos.z);
     pDir->z.x = pPos->x - target.x;
     pDir->z.y = pPos->y - target.y;
     pDir->z.z = pPos->z - target.z;

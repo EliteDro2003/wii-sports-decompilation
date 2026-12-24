@@ -390,7 +390,8 @@ void RPGolPlayer::StartLowSe() {
  */
 inline BOOL RPGolPlayer::FindFoot(const RPGolVec3& rBallPos, RPGolVec3* pFoot,
                                   RPGolVec3* pNormal, f32* pAngle) const {
-    f32 length = RPGolClubManager::GetInstance()->GetClub()->VF_0x30();
+    f32 length =
+        RPGolClubManager::GetInstance()->GetClub()->GetStanceDistance();
     // Direction from the ball to the player
     RPGolVec2 dir = unk80 ? mSideDir : -mSideDir;
 
@@ -416,14 +417,14 @@ void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
     RPGolVec3 far;
 
     pCol->FindSlope(mBallPos, dir, 0.0f, DegToRad(85.0f), DegToRad(-85.0f),
-                    RPGolBall::fn_8029792C(), RPGolKColManager::MASK_GROUND,
+                    RPGolBall::GetRadius(), RPGolKColManager::MASK_GROUND,
                     &pos, NULL, NULL, NULL);
     if (!FindFoot(pos, &near, NULL, NULL)) {
         valid = FALSE;
     }
 
     pCol->FindSlope(mBallPos, dir, 3.0f, DegToRad(85.0f), DegToRad(-85.0f),
-                    RPGolBall::fn_8029792C(), RPGolKColManager::MASK_GROUND,
+                    RPGolBall::GetRadius(), RPGolKColManager::MASK_GROUND,
                     &pos, NULL, NULL, NULL);
     if (!FindFoot(pos, &far, NULL, NULL)) {
         valid = FALSE;
@@ -438,14 +439,14 @@ void RPGolPlayer::FindStance(RPGolVec3* pBallPos) const {
 
     pCol->FindSlope(mBallPos, dir, Approach(3.0f, 0.0f, unk74),
                     DegToRad(85.0f), DegToRad(slope),
-                    RPGolBall::fn_8029792C(), RPGolKColManager::MASK_GROUND,
+                    RPGolBall::GetRadius(), RPGolKColManager::MASK_GROUND,
                     pBallPos, NULL, NULL, NULL);
 }
 
 void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
     RPGolClub* pClub = RPGolClubManager::GetInstance()->GetClub();
-    f32 length = pClub->VF_0x30();
-    f32 lean = DegToRad(pClub->VF_0x34());
+    f32 length = pClub->GetStanceDistance();
+    f32 lean = DegToRad(pClub->GetPostureAngle());
 
     RPGolDir body;
     RPGolDir foot;
@@ -460,7 +461,7 @@ void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
 
         f32 arm =
             NW4R_MATH_PI / 2.0f -
-            RPGolMathTrig::Acos((1.0f - RPGolBall::fn_8029792C()) / length);
+            RPGolMathTrig::Acos((1.0f - RPGolBall::GetRadius()) / length);
 
         RPGolVec2 levelZ(-body.x.z, body.x.x);
         f32 slope = RPGolUtlVec::GetAngle(
@@ -491,7 +492,7 @@ void RPGolPlayer::SetStance(const RPGolVec3& rBallPos, BOOL force) {
 
         footPos.AddScaled(body.y, -1.0f);
     } else {
-        footPos.y -= 1.0f - RPGolBall::fn_8029792C();
+        footPos.y -= 1.0f - RPGolBall::GetRadius();
         RPGolUtlMtx::FromDirXZ(&body, mSideDir);
         foot.SetIdentity();
     }
@@ -592,7 +593,7 @@ void RPGolPlayer::SetResult(BOOL giveUp, BOOL retry) {
         if (mpBall->mAttr == RPGolKColManager::EAttribute_OB ||
             mpBall->mAttr == RPGolKColManager::EAttribute_SandOB ||
             mpBall->mState == RPGolBall::EState_OB ||
-            mpBall->mState == RPGolBall::EState_3 || mpBall->IsTimeUp()) {
+            mpBall->mState == RPGolBall::EState_Valley || mpBall->IsTimeUp()) {
             mResult = EResult_OB;
             StartLostSe();
         }
@@ -621,7 +622,7 @@ void RPGolPlayer::SetResult(BOOL giveUp, BOOL retry) {
             break;
 
         case EResult_Water:
-            if (!mpBall->fn_802974B0(&mNextPos, &mNextAttr)) {
+            if (!mpBall->FindDropPos(&mNextPos, &mNextAttr)) {
                 findGround = FALSE;
             }
             break;
@@ -651,7 +652,7 @@ void RPGolPlayer::SetResult(BOOL giveUp, BOOL retry) {
         RPGolVec2 xz;
         RPGolMath::GetXZ(&xz, mNextPos);
         if (pCol->FindGround(xz, &mNextPos, NULL, &mNextAttr, NULL)) {
-            mNextPos.y += RPGolBall::fn_8029792C();
+            mNextPos.y += RPGolBall::GetRadius();
             mNextAttr = pCol->CheckBunker(mNextPos, mNextAttr);
         }
     }

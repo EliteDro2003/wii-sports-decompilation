@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolAvatar.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPAudio/archive/rp_Gol_sound.h>
 #include <Pack/RPSports/RPGolScene/RPGolCameraBase.h>
 #include <Pack/RPSports/RPGolScene/RPGolCameraManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolClubManager.h>
@@ -18,10 +19,8 @@
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
-// TODO: This belongs to a unit that has no header yet.
-extern "C" {
-f32 fn_8029683C(f32 x, f32 min, f32 max); // clamp
-}
+// NOTE: See RPGolTree.cpp about this function
+extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
 
 //! Animations of the body: swing and wait with a club, then with a putter
 static const char* sAnmNames[] = {
@@ -42,6 +41,9 @@ RPGolAvatar::RPGolAvatar(const RPSysKokeshiGenInfo* pGenInfo)
     mpFaceChanger = new RPSportsFaceChanger();
 }
 
+/**
+ * @brief Creates the models of the Mii, and loads the golf animations
+ */
 void RPGolAvatar::LoadModel() {
     RPSysKokeshiOverloadInfo info;
     info.SetClothesType(5);
@@ -89,12 +91,21 @@ inline void RPGolAvatar::SetDrawGroup(int group) {
     RPGolClubManager::GetInstance()->SetDrawGroup(group);
 }
 
+/**
+ * @brief Updates the pose, and makes the player translucent in the way of the
+ * camera
+ *
+ * @param rPose Orientation and position of the body
+ * @param fade Whether to make the player translucent at any distance, in a view
+ * that follows the ball
+ */
 void RPGolAvatar::Calc(const RPGolPose& rPose, BOOL fade) {
     mpFaceChanger->Calc();
 
     mpBody->SetTransform(rPose.dir, rPose.pos);
     mpBody->UpdateFrame();
 
+    // Group 1 is drawn with the alpha of RPGolDrawManager
     SetDrawGroup(2);
 
     if (RPGolCameraManager::IsFollowing() &&
@@ -104,6 +115,7 @@ void RPGolAvatar::Calc(const RPGolPose& rPose, BOOL fade) {
             SetDrawGroup(1);
         }
 
+        // Fade out between a distance of 30 and 15 units
         f32 distSq =
             RPGolCameraManager::GetInstance()->GetCurrent()->GetViewDistSqXZ(
                 rPose.pos);
@@ -118,24 +130,33 @@ void RPGolAvatar::Calc(const RPGolPose& rPose, BOOL fade) {
     }
 }
 
+/**
+ * @brief Starts the sound of the step to the ball
+ */
 void RPGolAvatar::StartReadySe() {
     RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
-        0x1Bu,
+        static_cast<unsigned int>(SE_TR_StepFront),
         1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel);
     RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
-        0x1Cu,
+        static_cast<unsigned int>(SE_TR_StepFront_TVSP),
         1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel);
 }
 
+/**
+ * @brief Starts the sound of the step back from the ball
+ */
 void RPGolAvatar::StartUnreadySe() {
     RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
-        0x1Du,
+        static_cast<unsigned int>(SE_TR_StepBack),
         1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel);
     RPSndAudioMgr::GetInstance()->startSystemSeWithRemote(
-        0x1Eu,
+        static_cast<unsigned int>(SE_TR_StepBack_TVSP),
         1 << RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->mChannel);
 }
 
+/**
+ * @brief Places a model, and updates its shadow
+ */
 static inline void UpdateModel(RPGolModel* pModel,
                                const nw4r::math::MTX34& rMtx) {
     pModel->SetMtx(rMtx);
@@ -144,6 +165,13 @@ static inline void UpdateModel(RPGolModel* pModel,
     pModel->Calc();
 }
 
+/**
+ * @brief Updates the models, and places the head, the hand and the club
+ *
+ * @param pClub Model of the club
+ * @param mirror Whether the body is mirrored (left-handed player). This negates
+ * an axis of each joint matrix, to place the other models
+ */
 void RPGolAvatar::CalcModel(RPGolModel* pClub, BOOL mirror) {
     mpBody->UpdateMtx();
     RPGolFieldManager::AddShadowModel(0, mpBody->GetModel(), FALSE);
@@ -176,6 +204,7 @@ void RPGolAvatar::CalcModel(RPGolModel* pClub, BOOL mirror) {
     }
     UpdateModel(pClub, mtx);
 
+    // The sound of the club comes from a point 10 units along its Y axis
     nw4r::math::VEC3 head(0.0f, 10.0f, 0.0f);
     nw4r::math::VEC3TransformCoord(&head, &mtx, &head);
     RPGolClubManager::GetInstance()->SetSoundPosition(head);
@@ -185,11 +214,17 @@ void RPGolAvatar::SetFootMtx(const nw4r::math::MTX34& rMtx) {
     mFootMtx = rMtx;
 }
 
+/**
+ * @brief Turns both feet by the rotation of SetFootMtx
+ */
 void RPGolAvatar::EditWorldMtx(RPGrpModel* pModel) {
     RPGolUtlMtx2::Rotate(mFootMtx, pModel->ReferWorldMtx(sAnkleL));
     RPGolUtlMtx2::Rotate(mFootMtx, pModel->ReferWorldMtx(sAnkleR));
 }
 
+/**
+ * @brief Gets the index of the first animation for the current club
+ */
 inline int RPGolAvatar::GetAnmOffset() {
     return RPGolClubManager::GetInstance()->GetClubType() ==
                    RPGolClubManager::EClub_PT
@@ -197,6 +232,9 @@ inline int RPGolAvatar::GetAnmOffset() {
                : 0;
 }
 
+/**
+ * @brief Sets the frame of the swing animations for the current club
+ */
 void RPGolAvatar::SetSwingFrame(f32 frame) {
     RPGrpModelAnm* pAnm = mpBody->GetModel()->GetModelAnm();
     int offset = GetAnmOffset();
@@ -205,6 +243,9 @@ void RPGolAvatar::SetSwingFrame(f32 frame) {
     pAnm->SetFrame(RPGrpModelAnm::Anm_Chr, offset + 2, frame);
 }
 
+/**
+ * @brief Sets the weight of the animation in a slot, and removes it at zero
+ */
 inline void RPGolAvatar::SetBlend(int slot, f32 weight) {
     int offset = GetAnmOffset();
     RPGrpModelAnm* pAnm = mpBody->GetModel()->GetModelAnm();
@@ -216,6 +257,10 @@ inline void RPGolAvatar::SetBlend(int slot, f32 weight) {
     }
 }
 
+/**
+ * @brief Blends the animations for a high, middle and low posture
+ * @details mStanceRate gives the share of the wait animations.
+ */
 void RPGolAvatar::SetBlendWeight(f32 high, f32 middle, f32 low) {
     f32 wait = mStanceRate;
     f32 swing = 1.0f - wait;

@@ -216,8 +216,8 @@ void RPBoxEffect::CalcRing() {
 
             nw4r::math::VEC3 screen;
             pView->GetWorldToScreen(
-                &screen, i == 0 ? mpBoxer->unkE4->unk140->mPos
-                                : mpBoxer->unkE0->unk140->mPos);
+                &screen, i == 0 ? mpBoxer->mpBody->mpRigidBody->mPos
+                                : mpBoxer->mpHead->mpRigidBody->mPos);
 
             nw4r::math::VEC2 pos;
             pos.x = screen.x;
@@ -271,7 +271,7 @@ inline int RPBoxEffect::GetHitColor() const {
     }
     if (mpBoxer->mpOpponent != NULL) {
         if (mpBoxer->mpOpponent->mNo != 2) {
-            return mpBoxer->mpOpponent->unk18;
+            return mpBoxer->mpOpponent->mSlot;
         }
         return 2;
     }
@@ -448,7 +448,7 @@ void RPBoxEffect::Calc() {
 
     Frame frame;
     frame.Reset();
-    nw4r::math::VEC3Scale(&frame.dir, &mpBoxer->unkE0->mMove, 0.5f);
+    nw4r::math::VEC3Scale(&frame.dir, &mpBoxer->mpHead->mMove, 0.5f);
 
     if (mpBoxer->IsAction(13)) {
         if (mpBoxer->mNo == 2) {
@@ -458,12 +458,12 @@ void RPBoxEffect::Calc() {
             frame.flags |= EFlag_Sweat;
         }
     }
-    if (mpBoxer->mNo != 2 && !mpBoxer->IsFlag5()) {
+    if (mpBoxer->mNo != 2 && !mpBoxer->IsTraining()) {
         frame.flags |= EFlag_SweatLoop;
     }
 
     RPBoxScene::GetInstance()->GetSound()->SetPos(
-        mpBoxer->unk18, &mpBoxer->unkE0->unk140->mPos);
+        mpBoxer->mSlot, &mpBoxer->mpHead->mpRigidBody->mPos);
 
     if (mpBoxer->IsAction(19)) {
         RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
@@ -473,14 +473,14 @@ void RPBoxEffect::Calc() {
                                  ->GetKokeshi(mpBoxer->mpGlove->unk28)
                                  ->GetAdditionalInfo()
                                  .sex) != 0,
-            mpBoxer->unk18);
+            mpBoxer->mSlot);
     }
     if (mpBoxer->IsAction(4)) {
-        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(4, mpBoxer->unk18);
+        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(4, mpBoxer->mSlot);
     }
     if (mpBoxer->mpWeave->mMoveLength > 0.0f) {
         RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(
-            0, mpBoxer->unk18, mpBoxer->mpWeave->mMoveLength);
+            0, mpBoxer->mSlot, mpBoxer->mpWeave->mMoveLength);
     }
     if (!RPBoxScene::GetInstance()->GetMain()->Stub_802CB9C4() &&
         mpBoxer->IsAction(9)) {
@@ -495,7 +495,7 @@ void RPBoxEffect::Calc() {
         }
     }
     if (mpBoxer->IsAction(36)) {
-        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(5, mpBoxer->unk18);
+        RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(5, mpBoxer->mSlot);
     }
 
     BOOL isFight = mpBoxer->mActionMgr.GetState() == 1 ||
@@ -503,7 +503,7 @@ void RPBoxEffect::Calc() {
 
     for (int i = 0; i < SIDE_MAX; i++) {
         RPBoxScene::GetInstance()->GetSound()->SetArmPos(
-            mpBoxer->unk18, i, &mpBoxer->mpArms[i]->unk140->mPos);
+            mpBoxer->mSlot, i, &mpBoxer->mpArms[i]->mpRigidBody->mPos);
 
         RPBoxArm* pArm = mpBoxer->GetSideArm(i);
 
@@ -524,7 +524,7 @@ void RPBoxEffect::Calc() {
                 se = 4;
             }
             RPBoxScene::GetInstance()->GetSound()->HoldSwing(
-                mpBoxer->unk18, i, se, mpBoxer->IsFlag5(),
+                mpBoxer->mSlot, i, se, mpBoxer->IsTraining(),
                 Clamp(pArm->mPunch.mPower));
 
             if (isFight) {
@@ -540,7 +540,7 @@ void RPBoxEffect::Calc() {
         }
 
         int hit = EHit_None;
-        if (pArm->IsFlag2(RPBoxArm::EFlag2_5)) {
+        if (pArm->IsFlag2(RPBoxArm::EFlag2_Result)) {
             int strength = pArm->mPunch.unk114;
             f32 power = pArm->mPunch.mPower * pArm->mPunch.mHitPower;
 
@@ -550,7 +550,7 @@ void RPBoxEffect::Calc() {
                 if (mpBoxer->mpOpponent != NULL &&
                     mpBoxer->mpOpponent->mNo == 2) {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->unk18, i, 8, power);
+                        mpBoxer->mSlot, i, 8, power);
                 } else {
                     int se = 1;
                     if (strength == 4) {
@@ -564,19 +564,19 @@ void RPBoxEffect::Calc() {
                         se = 3;
                     }
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->unk18, i, se, power);
+                        mpBoxer->mSlot, i, se, power);
                 }
                 break;
 
             case RPBoxPunch::EResult_Glove:
             case RPBoxPunch::EResult_Block:
-                if (pArm->IsFlag2(RPBoxArm::EFlag2_13)) {
+                if (pArm->IsFlag2(RPBoxArm::EFlag2_Exhausted)) {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->unk18, i, 0, power);
+                        mpBoxer->mSlot, i, 0, power);
                     hit = EHit_Paling;
                 } else {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->unk18, i, 0, power);
+                        mpBoxer->mSlot, i, 0, power);
                     hit = EHit_Guard;
                 }
                 break;
@@ -585,10 +585,10 @@ void RPBoxEffect::Calc() {
                 BOOL isCrash = pArm->IsCrash();
                 hit = EHit_Sandbag + isCrash;
                 RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                    mpBoxer->unk18, i, 9, power);
+                    mpBoxer->mSlot, i, 9, power);
                 if (isCrash) {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                        mpBoxer->unk18, i, 10, power);
+                        mpBoxer->mSlot, i, 10, power);
                 }
                 break;
             }
@@ -597,14 +597,14 @@ void RPBoxEffect::Calc() {
                 mSe = 8;
                 mSeTimer = 2;
                 RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                    mpBoxer->unk18, i, 6, power);
+                    mpBoxer->mSlot, i, 6, power);
                 break;
 
             case RPBoxPunch::EResult_8:
                 mSe = 7;
                 mSeTimer = 2;
                 RPBoxScene::GetInstance()->GetSound()->PlayHit(
-                    mpBoxer->unk18, i, 7, power);
+                    mpBoxer->mSlot, i, 7, power);
                 break;
             }
 
@@ -615,7 +615,7 @@ void RPBoxEffect::Calc() {
             }
         }
 
-        if (pArm->mFlags2 & RPBoxArm::EFlag2_24) {
+        if (pArm->mFlags2 & RPBoxArm::EFlag2_MittHit) {
             hit = EHit_Mitt;
         }
 
@@ -650,7 +650,8 @@ void RPBoxEffect::Calc() {
     for (int i = 0; i < 2; i++) {
         if (mpBoxer->mpLegs[i]->mPush > 0.0f) {
             RPBoxScene::GetInstance()->GetSound()->PlayStep(
-                mpBoxer->unk18, mpBoxer->IsFlag5(), mpBoxer->mpLegs[i]->mPush);
+                mpBoxer->mSlot, mpBoxer->IsTraining(),
+                mpBoxer->mpLegs[i]->mPush);
         }
     }
 
@@ -661,7 +662,7 @@ void RPBoxEffect::Calc() {
 
     frame.sweatRatio = 1.0f - mpBoxer->mpCondition->mHealth;
     f32 down = mpBoxer->mpCondition->mDownRatio;
-    frame.sweatPower = RPBoxLerp(0.6f, 1.0f - down, mpBoxer->unk1B8);
+    frame.sweatPower = RPBoxLerp(0.6f, 1.0f - down, mpBoxer->mHitPower);
 
     if (!RPBoxScene::GetInstance()->GetMain()->IsReplay()) {
         mFrames[mFrameNum] = frame;
@@ -744,7 +745,7 @@ void RPBoxEffect::LoadResource() {
     if (mpBoxer->mNo != 2) {
         for (int i = 0; i < RING_MAX; i++) {
             mpRings[i] = new RPBoxLifeRing();
-            mpRings[i]->LoadResource(0, mpBoxer->unk18 != 0);
+            mpRings[i]->LoadResource(0, mpBoxer->mSlot != 0);
         }
     }
 

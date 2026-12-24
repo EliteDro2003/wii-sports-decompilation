@@ -15,17 +15,27 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
+//! Sport of the shared layouts: 0 for Bowling, 1 for Golf. The layout managers
+//! set it (RPSportsLytPlayerChange.cpp).
 extern "C" s32 lbl_804BF6E8;
 
-// Out-of-line copy of RPGrpRenderer::GetCurrentScreen (Bowling calls it)
-extern "C" RPGrpScreen* fn_801CEFC4() DECOMP_DONT_INLINE;
+extern "C" RPGrpScreen*
+RPSportsLytBwgGlfScorecardGetScreen() DECOMP_DONT_INLINE;
 
-// Defining the destructor first puts it last in .text, as in the game. The
-// constructor is inlined into the Bowling and Golf layout managers.
+// Message groups in sports_message.bmg
+static const int MSG_TITLE = 26020;  //!< "Scorecard"
+static const int MSG_RECORD = 26021; //!< "Record!"
+
+//! Best total in Golf of a player who has not finished a game on the course yet
+static const int GOLF_NO_BEST = 99;
+
+// MATCH: The functions are written in reverse address order (-inline deferred).
+
 RPSportsLytBwgGlfScorecard::~RPSportsLytBwgGlfScorecard() {}
 
-//! Horizontal position of the player root by TV mode and player count
-f32 lbl_803C1CB0[EGG::Screen::TV_MODE_MAX][4] = {
+//! X position of mpPlayerRoot by TV mode and number of players - 1
+static f32 sPlayerRootX[EGG::Screen::TV_MODE_MAX]
+                       [RPSportsLytBwgGlfScorecard::PLAYER_MAX] = {
     {200.0f, 130.0f, 60.0f, 0.0f},
     {143.0f, 96.0f, 49.0f, 0.0f},
 };
@@ -33,8 +43,8 @@ f32 lbl_803C1CB0[EGG::Screen::TV_MODE_MAX][4] = {
 /**
  * @brief Creates the players' Mii icons
  */
-void RPSportsLytBwgGlfScorecard::VF_0x08() {
-    for (int i = 0; i < 4; i++) {
+void RPSportsLytBwgGlfScorecard::Configure() {
+    for (int i = 0; i < PLAYER_MAX; i++) {
         RPSysKokeshiGenInfo info;
         GXColor color = {0, 0, 0, 0};
 
@@ -42,7 +52,7 @@ void RPSportsLytBwgGlfScorecard::VF_0x08() {
         info.SetPlayerNo(i);
         info.SetWidth(80);
         info.SetHeight(80);
-        info.SetIconBGType((RFLIconBGType)1);
+        info.SetIconBGType(RFLIconBG_Direct);
         info.SetIconBGColor(color);
         info.SetOverSampling(true);
 
@@ -57,12 +67,12 @@ void RPSportsLytBwgGlfScorecard::VF_0x08() {
  * @param pMessage Message resource
  */
 void RPSportsLytBwgGlfScorecard::Init(RPSysLytResAccessor* pAccessor,
-                              RPSysMessage* pMessage) {
+                                      RPSysMessage* pMessage) {
     mpLayout = RPSysLayout::create(NULL, pAccessor, "BwgGlfScorecard_00.brlyt");
     mpPlayerRoot = mpLayout->findPane("N_playerRoot_00");
     RPSysLytTextBox* pRecordText[2]; // The text and its drop shadow
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < PLAYER_MAX; i++) {
         char name[64];
         Row& row = mRows[i];
 
@@ -83,8 +93,8 @@ void RPSportsLytBwgGlfScorecard::Init(RPSysLytResAccessor* pAccessor,
         pRecordText[0] = mpLayout->findTextBox(name);
         std::sprintf(name, "T_recordSD_%02d", i);
         pRecordText[1] = mpLayout->findTextBox(name);
-        pRecordText[0]->setMessage(pMessage, 0x65A5, 0, 0);
-        pRecordText[1]->setMessage(pMessage, 0x65A5, 0, 0);
+        pRecordText[0]->setMessage(pMessage, MSG_RECORD, 0, 0);
+        pRecordText[1]->setMessage(pMessage, MSG_RECORD, 0, 0);
 
         std::sprintf(name, "T_ranking_%02d", i);
         row.pRankingText = mpLayout->findTextBox(name);
@@ -97,13 +107,13 @@ void RPSportsLytBwgGlfScorecard::Init(RPSysLytResAccessor* pAccessor,
 
         mpIcons[i]->LoadResource();
 
-        const char* effectNames[4] = {
+        const char* effectNames[PLAYER_MAX] = {
             "Scm_bestscore_blue",
             "Scm_bestscore_red",
             "Scm_bestscore_green",
             "Scm_bestscore_yellow",
         };
-        row.pEffect = new RPSysEffect(effectNames[i], mUnk8, 0);
+        row.pEffect = new RPSysEffect(effectNames[i], mEffectScene, 0);
 
         std::sprintf(name, "N_rank_%02d", i);
         row.pRank = mpLayout->findPane(name);
@@ -111,9 +121,9 @@ void RPSportsLytBwgGlfScorecard::Init(RPSysLytResAccessor* pAccessor,
             NULL, pAccessor, "BwgGlfScorecard_00_blinkIcon_00.brlan");
     }
 
-    mpLayout->findTextBox("T_title_00")->setMessage(pMessage, 0x65A4, 0, 0);
+    mpLayout->findTextBox("T_title_00")->setMessage(pMessage, MSG_TITLE, 0, 0);
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < ROOT_MAX; i++) {
         mpInAnm[i] = mpLayout->createAnmObj(NULL, pAccessor,
                                             "BwgGlfScorecard_00_in_00.brlan");
         mpOutAnm[i] = mpLayout->createAnmObj(NULL, pAccessor,
@@ -139,23 +149,22 @@ static inline s32 GetPlayerNum(const RPSportsLayoutArg* pArg) {
     return pArg->playerNum;
 }
 
-// NOTE: The last three loops each bind their own `Row& row = mRows[i]`. The
-// compiler then keeps `mRows` as one common subexpression temporary, which
-// gets its register before the `player * 4` temporary. A shared `Row*` local
-// gets it after. The place of the binding sets the order of the loop
-// pointers: after `player` in the third loop, before it in the last one.
 /**
- * @brief Sorts the players by score and plays the animations
+ * @brief Updates the state, sorts the players and fills in the rows
+ *
+ * @param pArg State of the game
  */
 void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
+    // Bowling skips the start of the in and out animations
     u16 frame = lbl_804BF6E8 == 0 ? 8 : 0;
     bool opened = false;
 
+    // Open the scorecard and the A button prompt
     if (mState == EState_Closed && mIsOpen) {
         mState = EState_In;
         mpLayout->unbindAllAnmObj();
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < PLAYER_MAX; i++) {
             Row& row = mRows[i];
             RPSysLayout::bindAnmObjToPane(row.pJumpAnm, row.pRecord, true);
             row.pJumpAnm->play();
@@ -164,7 +173,7 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
             row.pBlinkAnm->play();
         }
 
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < ROOT_MAX; i++) {
             RPSysLayout::bindAnmObjToPane(mpInAnm[i], mpRootPanes[i], true);
             mpInAnm[i]->play(frame);
         }
@@ -179,13 +188,14 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
         opened = true;
     }
 
+    // Close when the player presses the A button
     if (mState == EState_Wait) {
         RPSportsBaseScene::GetInstance()->GetSkipAButton()->ClearPlayers();
         RPSportsBaseScene::GetInstance()->GetSkipAButton()->AddPlayer(
             pArg->player);
 
         if (RPSportsBaseScene::GetInstance()->GetSkipAButton()->IsPressed()) {
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < ROOT_MAX; i++) {
                 mpLayout->unbindAnmObj(mpInAnm[i]);
                 RPSysLayout::bindAnmObjToPane(mpOutAnm[i], mpRootPanes[i],
                                               true);
@@ -193,7 +203,7 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
             }
 
             Row* pRows = mRows;
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < PLAYER_MAX; i++) {
                 pRows[i].pEffect->fade();
             }
 
@@ -201,6 +211,7 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
+    // Bowling does not wait for the end of the out animation
     if (mState == EState_Out &&
         RPSportsBaseScene::GetInstance()->GetSkipAButton()->IsClosed()) {
         if (lbl_804BF6E8 == 0 || mpOutAnm[0]->isFinished()) {
@@ -208,9 +219,13 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
+    // MATCH: Each loop below binds its own `Row& row = mRows[i]`. One pointer
+    // for all loops, or a binding in another place, changes the registers.
+
+    // Show one row per player, and the ranks unless there is only one
     s32 num = GetPlayerNum(pArg);
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < PLAYER_MAX; i++) {
         Row& row = mRows[i];
         if (i < num) {
             row.pScorecard->SetVisible(true);
@@ -225,7 +240,9 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
     mRows[2].pRanking->SetVisible(showRanking);
     mRows[3].pRanking->SetVisible(showRanking);
 
-    int order[4] = {0, 1, 2, 3};
+    // Sort the players from best to worst. The lower total wins in Golf, the
+    // higher one in Bowling
+    int order[PLAYER_MAX] = {0, 1, 2, 3};
 
     for (int pass = 0; pass < 256; pass++) {
         bool swapped = false;
@@ -247,7 +264,8 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
-    bool showRecord[4];
+    // Fill in the rows. The rank counts from 0 here
+    bool showRecord[PLAYER_MAX];
     int rank = 0;
 
     for (int i = 0; i < num; i++) {
@@ -270,21 +288,27 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
             row.pRank->SetVisible(false);
         }
 
+        // Players with the same total share a rank
         if (i < num - 1 &&
             pArg->totals[order[i]] != pArg->totals[order[i + 1]]) {
             rank = i + 1;
         }
 
-        showRecord[i] = pArg->flags[player];
+        // The first result of a player is no record
+        showRecord[i] = pArg->isNewBest[player];
         if (showRecord[i]) {
-            RPSportsPlayer* pRecord = RPSportsPlayerMgr::GetInstance()->GetPlayer(player);
+            RPSportsPlayer* pPlayer =
+                RPSportsPlayerMgr::GetInstance()->GetPlayer(player);
 
-            if (lbl_804BF6E8 == 0 && pRecord->GetStandardPlayCount() == 0) {
+            if (lbl_804BF6E8 == 0 && pPlayer->GetStandardPlayCount() == 0) {
                 showRecord[i] = false;
             }
 
             if (lbl_804BF6E8 == 1 &&
-                pRecord->GetInitGolStandardBest(static_cast<RPSportsPlayerData::ECourse>(RPSportsStaticMem::instance()->GetUnkAC())) == 99) {
+                pPlayer->GetInitGolStandardBest(
+                    static_cast<RPSportsPlayerData::ECourse>(
+                        RPSportsStaticMem::instance()->GetUnkAC())) ==
+                    GOLF_NO_BEST) {
                 showRecord[i] = false;
             }
         }
@@ -294,15 +318,17 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
         row.pIcon = mpIcons[player];
     }
 
+    // Place the rows for their number
     int idx = num - 1;
     f32 x =
-        lbl_803C1CB0[EGG::Screen::GetTVMode() != EGG::Screen::TV_MODE_STD]
+        sPlayerRootX[EGG::Screen::GetTVMode() != EGG::Screen::TV_MODE_STD]
                     [idx];
     nw4r::math::VEC2 pos(x, mpPlayerRoot->GetTranslate().y);
     mpPlayerRoot->SetTranslate(pos);
 
     mpLayout->calc();
 
+    // Start the effects of new records when the in animation ends
     for (int i = 0; i < num; i++) {
         if (showRecord[i]) {
             Row& row = mRows[i];
@@ -324,12 +350,17 @@ void RPSportsLytBwgGlfScorecard::Calc(const RPSportsLayoutArg* pArg) {
     mPlayerNum = num;
 }
 
-extern "C" RPGrpScreen* fn_801CEFC4() {
+/**
+ * @brief Gets the current screen of the renderer
+ * @details The name is a guess. Bowling and Boxing layouts use it too.
+ */
+extern "C" RPGrpScreen* RPSportsLytBwgGlfScorecardGetScreen() {
     return RPGrpRenderer::GetCurrentScreen();
 }
 
 /**
- * @brief Draws the layout without the score and record panes, then the icons
+ * @brief Draws the layout without the scores, ranks and record marks, and then
+ * the Mii icons
  */
 void RPSportsLytBwgGlfScorecard::Draw() {
     for (int i = 0; i < mPlayerNum; i++) {
@@ -348,15 +379,15 @@ void RPSportsLytBwgGlfScorecard::Draw() {
     for (int i = 0; i < mPlayerNum; i++) {
         Row& row = mRows[i];
         GXColor color = {255, 255, 255, row.pFace->GetGlbAlpha()};
-        RPSysLayout::drawKokeshiIcon(fn_801CEFC4(), row.pFace, row.pIcon,
-                                     color);
+        RPSysLayout::drawKokeshiIcon(RPSportsLytBwgGlfScorecardGetScreen(),
+                                     row.pFace, row.pIcon, color);
     }
 }
 
 /**
  * @brief Draws the panes that Draw hid, over the icons
  */
-void RPSportsLytBwgGlfScorecard::VF_0x20() {
+void RPSportsLytBwgGlfScorecard::DrawFrontView() {
     for (int i = 0; i < mPlayerNum; i++) {
         mRows[i].pRank->SetVisible(mRankVisible[i]);
         mRows[i].pRank->Draw(*mpLayout->getDrawInfo());

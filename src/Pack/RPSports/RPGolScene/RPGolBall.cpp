@@ -1,6 +1,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolBall.h>
 
 #include <Pack/RPAudio/RPSndAudioMgr.h>
+#include <Pack/RPAudio/archive/rp_Gol_sound.h>
 #include <Pack/RPSports/RPGolScene/RPGolBallManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolCameraBase.h>
 #include <Pack/RPSports/RPGolScene/RPGolCameraManager.h>
@@ -14,7 +15,7 @@
 #include <Pack/RPSports/RPGolScene/RPGolResourceManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolSequenceManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolSound.h>
-// NOTE: The order of these two sets the order of the vtables
+// MATCH: The order of these two sets the order of the vtables
 #include <Pack/RPSports/RPGolScene/RPGolRumble.h>
 #include <Pack/RPSports/RPGolScene/RPGolSwing.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlInline.h>
@@ -26,15 +27,21 @@
 #include <nw4r/ut.h>
 #include <revolution/GX.h>
 
-// TODO: These belong to other units that have no header yet.
-extern "C" {
-f32 fn_8029683C(f32 x, f32 min, f32 max);      // clamp
-}
+// NOTE: See RPGolTree.cpp about this function
+extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
 
 static const char* sBallResource = "G3D/glf_ball1.brres";
 static const char* sBallModel = "glf_ball1";
 static const char* sMarkerResource = "G3D/glf_marker.brres";
 static const char* sMarkerModel = "glf_marker";
+
+//! Radius of the ball, see RPGolBall::GetRadius
+static const f32 BALL_RADIUS = 0.5f;
+
+//! Fraction of a new roll axis that the model takes over at the weakest hit
+static const f32 ROLL_RATE_MIN = 0.07f;
+//! Speed of a hit at which the model takes over all of the new roll axis
+static const f32 ROLL_IMPACT_MAX = 0.25f;
 
 f32 RPGolBall::sFriction[17];
 f32 RPGolBall::sBounce[17];
@@ -45,11 +52,6 @@ RPGolRing<RPGolVec3>* RPGolBall::spPosRing;
 RPGolRing<bool>* RPGolBall::spFlagRing;
 RPGolRing<u16>* RPGolBall::spAttrRing;
 
-/**
- * @brief Splits a vector into the parts along a normal and along the surface
- *
- * @return Speed along the normal
- */
 static inline f32 Dot(const RPGolVec3& rA, const RPGolVec3& rB) {
     return nw4r::math::VEC3Dot(&rA, &rB);
 }
@@ -58,6 +60,11 @@ static inline f32 LenSq(const RPGolVec3& rVec) {
     return nw4r::math::VEC3LenSq(&rVec);
 }
 
+/**
+ * @brief Splits a vector into the parts along a normal and across it
+ *
+ * @return Length along the normal, negative against its direction
+ */
 static inline f32 Split(const RPGolVec3& rVec, const RPGolVec3& rNormal,
                         RPGolVec3* pAlong, RPGolVec3* pAcross) {
     f32 dot = Dot(rVec, rNormal);
@@ -66,8 +73,12 @@ static inline f32 Split(const RPGolVec3& rVec, const RPGolVec3& rNormal,
     return dot;
 }
 
+/**
+ * @brief Tests whether a ball touches the cup and is below the foot of the pin
+ */
 static inline BOOL IsInCupImpl(u16 attr, f32 y) {
-    if ((attr == 10 || attr == 11) &&
+    if ((attr == RPGolKColManager::EAttribute_CupSide ||
+         attr == RPGolKColManager::EAttribute_Cup) &&
         y < RPGolFieldManager::GetInstance()->GetPinPos().y) {
         return TRUE;
     }
@@ -75,7 +86,9 @@ static inline BOOL IsInCupImpl(u16 attr, f32 y) {
 }
 
 static inline bool IsGreenAttr(u16 attr) {
-    return attr == 6 || attr == 10 || attr == 11;
+    return attr == RPGolKColManager::EAttribute_Green ||
+           attr == RPGolKColManager::EAttribute_CupSide ||
+           attr == RPGolKColManager::EAttribute_Cup;
 }
 
 /**
@@ -107,9 +120,9 @@ static inline f32 Lerp(f32 t, f32 start, f32 end) {
 }
 
 /**
- * @brief Stops the ball, unless a swing is still active
+ * @brief Stops the ball, unless the swing still changes the current shot
  *
- * @param last Whether to stop the tail of a simulated ball too
+ * @param last Whether to fade out the tail of a simulated ball too
  */
 inline void RPGolBall::StopImpl(BOOL last) {
     const RPGolBall* pBall =
@@ -128,60 +141,77 @@ inline void RPGolBall::StopImpl(BOOL last) {
     if (!mIsSimulated || last) {
         mpTail->fade();
     }
-    if (mAttr == 14) {
-        unkB8 = true;
+    if (mAttr == RPGolKColManager::EAttribute_Target) {
+        mIsOnTarget = true;
     }
 }
 
+/**
+ * @brief Sets the friction and the bounce of each ground attribute
+ * @details Both are factors for the speed of the ball into the ground. The
+ * first gives the speed that it loses along the ground, the second the speed at
+ * which it leaves the ground.
+ */
 void RPGolBall::InitTables() {
-    sFriction[0] = 0.3f;
-    sFriction[1] = 0.4f;
-    sFriction[2] = 0.5f;
-    sFriction[3] = 1.0f;
-    sFriction[4] = 0.7f;
-    sFriction[5] = 1.0f;
-    sFriction[6] = 0.15f;
-    sFriction[7] = 1.0f;
-    sFriction[8] = 1.0f;
-    sFriction[9] = 0.3f;
-    sFriction[10] = 0.001f;
-    sFriction[11] = 0.3f;
-    sFriction[12] = 0.3f;
-    sFriction[13] = 1.0f;
-    sFriction[14] = 0.1f;
-    sFriction[15] = 0.4f;
-    sFriction[16] = 1.0f;
+    sFriction[RPGolKColManager::EAttribute_None] = 0.3f;
+    sFriction[RPGolKColManager::EAttribute_Fairway] = 0.4f;
+    sFriction[RPGolKColManager::EAttribute_Rough] = 0.5f;
+    sFriction[RPGolKColManager::EAttribute_Bunker] = 1.0f;
+    sFriction[RPGolKColManager::EAttribute_OB] = 0.7f;
+    sFriction[RPGolKColManager::EAttribute_OB2] = 1.0f;
+    sFriction[RPGolKColManager::EAttribute_Green] = 0.15f;
+    sFriction[RPGolKColManager::EAttribute_Water] = 1.0f;
+    sFriction[RPGolKColManager::EAttribute_Forest] = 1.0f;
+    sFriction[RPGolKColManager::EAttribute_GreenEdge] = 0.3f;
+    sFriction[RPGolKColManager::EAttribute_CupSide] = 0.001f;
+    sFriction[RPGolKColManager::EAttribute_Cup] = 0.3f;
+    sFriction[RPGolKColManager::EAttribute_Cliff] = 0.3f;
+    sFriction[RPGolKColManager::EAttribute_Valley] = 1.0f;
+    sFriction[RPGolKColManager::EAttribute_Target] = 0.1f;
+    sFriction[RPGolKColManager::EAttribute_Tee] = 0.4f;
+    sFriction[RPGolKColManager::EAttribute_SandOB] = 1.0f;
     fn_802AA6B0();
 
-    sBounce[0] = 0.5f;
-    sBounce[1] = 0.5f;
-    sBounce[2] = 0.4f;
-    sBounce[3] = 0.001f;
-    sBounce[4] = 0.3f;
-    sBounce[5] = 0.001f;
-    sBounce[6] = 0.5f;
-    sBounce[7] = 0.001f;
-    sBounce[8] = 0.001f;
-    sBounce[9] = 0.5f;
-    sBounce[10] = 0.13f;
-    sBounce[11] = 0.5f;
-    sBounce[12] = 0.5f;
-    sBounce[13] = 0.001f;
-    sBounce[14] = 0.5f;
-    sBounce[15] = 0.5f;
-    sBounce[16] = 0.001f;
+    sBounce[RPGolKColManager::EAttribute_None] = 0.5f;
+    sBounce[RPGolKColManager::EAttribute_Fairway] = 0.5f;
+    sBounce[RPGolKColManager::EAttribute_Rough] = 0.4f;
+    sBounce[RPGolKColManager::EAttribute_Bunker] = 0.001f;
+    sBounce[RPGolKColManager::EAttribute_OB] = 0.3f;
+    sBounce[RPGolKColManager::EAttribute_OB2] = 0.001f;
+    sBounce[RPGolKColManager::EAttribute_Green] = 0.5f;
+    sBounce[RPGolKColManager::EAttribute_Water] = 0.001f;
+    sBounce[RPGolKColManager::EAttribute_Forest] = 0.001f;
+    sBounce[RPGolKColManager::EAttribute_GreenEdge] = 0.5f;
+    sBounce[RPGolKColManager::EAttribute_CupSide] = 0.13f;
+    sBounce[RPGolKColManager::EAttribute_Cup] = 0.5f;
+    sBounce[RPGolKColManager::EAttribute_Cliff] = 0.5f;
+    sBounce[RPGolKColManager::EAttribute_Valley] = 0.001f;
+    sBounce[RPGolKColManager::EAttribute_Target] = 0.5f;
+    sBounce[RPGolKColManager::EAttribute_Tee] = 0.5f;
+    sBounce[RPGolKColManager::EAttribute_SandOB] = 0.001f;
     fn_802AA6B0();
 }
 
 RPGolBall::Contact::Contact() : attr(0), normal(RPGolUtlVec::Y) {}
 
-RPGolBall::RPGolBall(bool simulated) : mContacts(4) {
+/**
+ * @brief Constructor
+ *
+ * @param simulated Whether to leave out the effects and the sound. Every ball
+ * passes false, also the simulated ones
+ */
+RPGolBall::RPGolBall(bool simulated) : mContacts(STEP_NUM) {
     mIsSimulated = simulated;
     mpTail = simulated ? NULL : new RPSysEffect("Gol_balltail", 0, 0);
     mpTeeSet = simulated ? NULL : new RPSysEffect("Gol_tee_set", 0, 0);
     mpSound = simulated ? NULL : new RPGolSound();
 }
 
+/**
+ * @brief Loads the ball of a player, its marker for the green and the rumble
+ *
+ * @param player Player (0-3), selects the texture of the marker
+ */
 void RPGolBall::LoadResource(int player) {
     RPGrpHandle ball = RPGolResourceManager::createModel(
         sBallResource, RPGolResourceManager::EArchive_GameCommon);
@@ -189,7 +219,8 @@ void RPGolBall::LoadResource(int player) {
 
     mpRumble = new RPGolRumble();
     mpRumble->Setup("**--***-------------------------", 20,
-                    RPGolBallManager::GetInstance(), "カップイン振動", 1);
+                    RPGolBallManager::GetInstance(),
+                    "カップイン振動" /* Cup-in rumble */, 1);
 
     RPGrpHandle marker = RPGolResourceManager::createModel(
         sMarkerResource, RPGolResourceManager::EArchive_GameCommon);
@@ -202,6 +233,9 @@ void RPGolBall::LoadResource(int player) {
         1 << RPGolPlayerManager::GetInstance()->GetPlayer(player).mChannel);
 }
 
+/**
+ * @brief Puts the ball on the tee of the hole
+ */
 void RPGolBall::Reset() {
     const RPGolVec3& rTee = RPGolFieldManager::GetInstance()->fn_802922EC();
     *mpPos = rTee;
@@ -225,15 +259,18 @@ void RPGolBall::Reset() {
     mSpeed = 0.0f;
     mSpin = 0.0f;
     mSideSpin = 0.0f;
-    mAttr = 15;
-    mGroundAttr = 15;
+    mAttr = RPGolKColManager::EAttribute_Tee;
+    mGroundAttr = RPGolKColManager::EAttribute_Tee;
     mRestCount = 0;
     mStateCount = 0;
-    unkB8 = false;
+    mIsOnTarget = false;
     mIsHitPin = false;
-    mContacts.Fill(Contact(0, RPGolUtlVec::Y));
+    mContacts.Fill(Contact(RPGolKColManager::EAttribute_None, RPGolUtlVec::Y));
 }
 
+/**
+ * @brief Prepares the ball for the next shot from its current position
+ */
 void RPGolBall::SetupShot() {
     mIsReady = true;
     mSimPos = *mpPos;
@@ -245,9 +282,9 @@ void RPGolBall::SetupShot() {
     mEndPos.z = 0.0f;
     mNearestPos = *mpPos;
     mHighestPos = *mpPos;
-    unk12C.x = 0.0f;
-    unk12C.y = 0.0f;
-    unk12C.z = 0.0f;
+    mNearestTargetPos.x = 0.0f;
+    mNearestTargetPos.y = 0.0f;
+    mNearestTargetPos.z = 0.0f;
     mSimFrame = -1;
     mLandFrame = -1;
     mCupInFrame = -1;
@@ -257,18 +294,25 @@ void RPGolBall::SetupShot() {
     mEndAttr = 0;
     mEndState = EState_Normal;
     mIsSimHitPin = false;
-    unk129 = false;
+    mIsSimStarted = false;
     mState = EState_Normal;
-    unk148 = true;
-    unk149 = false;
-    unk14A = false;
+    mIsLeafReady = true;
+    mIsCupSoundPlayed = false;
+    mIsFlagSoundPlayed = false;
     mContacts.Fill(Contact(mAttr, RPGolUtlVec::Y));
 
-    if (!mIsSimulated && mAttr == 15) {
+    if (!mIsSimulated && mAttr == RPGolKColManager::EAttribute_Tee) {
         mpTeeSet->create();
     }
 }
 
+/**
+ * @brief Makes this a simulated ball with the state and the results of another
+ *
+ * @param pBall Ball to copy
+ * @param pFlags Ball to copy the marks of the sounds that play once from, or
+ * NULL to keep them
+ */
 void RPGolBall::CopyPrediction(const RPGolBall* pBall,
                                const RPGolBall* pFlags) {
     mIsSimulated = true;
@@ -286,15 +330,21 @@ void RPGolBall::CopyPrediction(const RPGolBall* pBall,
     mEndAttr = pBall->mEndAttr;
     mEndState = pBall->mEndState;
     mIsSimHitPin = pBall->mIsSimHitPin;
-    unk12C = pBall->unk12C;
+    mNearestTargetPos = pBall->mNearestTargetPos;
 
     if (pFlags != NULL) {
-        unk148 = pFlags->unk148;
-        unk149 = pFlags->unk149;
-        unk14A = pFlags->unk14A;
+        mIsLeafReady = pFlags->mIsLeafReady;
+        mIsCupSoundPlayed = pFlags->mIsCupSoundPlayed;
+        mIsFlagSoundPlayed = pFlags->mIsFlagSoundPlayed;
     }
 }
 
+/**
+ * @brief Copies the position and the motion of another ball
+ *
+ * @param pBall Ball to copy
+ * @param flags Whether to add its marks of the sounds that play once
+ */
 void RPGolBall::CopyState(const RPGolBall* pBall, BOOL flags) {
     CopyTransform(*pBall);
     mStep = pBall->mStep;
@@ -315,26 +365,34 @@ void RPGolBall::CopyState(const RPGolBall* pBall, BOOL flags) {
     mStateCount = pBall->mStateCount;
     mContacts.Copy(pBall->mContacts);
     mGroundPos = pBall->mGroundPos;
-    unkB8 = pBall->unkB8;
-    unkBC = pBall->unkBC;
-    unkC0 = pBall->unkC0;
+    mIsOnTarget = pBall->mIsOnTarget;
+    mTarget = pBall->mTarget;
+    mTargetPos = pBall->mTargetPos;
 
     if (flags) {
-        if (!pBall->unk148) {
-            unk148 = pBall->unk148;
+        if (!pBall->mIsLeafReady) {
+            mIsLeafReady = pBall->mIsLeafReady;
         }
-        if (pBall->unk149) {
-            unk149 = pBall->unk149;
+        if (pBall->mIsCupSoundPlayed) {
+            mIsCupSoundPlayed = pBall->mIsCupSoundPlayed;
         }
-        if (pBall->unk14A) {
-            unk14A = pBall->unk14A;
+        if (pBall->mIsFlagSoundPlayed) {
+            mIsFlagSoundPlayed = pBall->mIsFlagSoundPlayed;
         }
     }
 
-    unk14B = pBall->unk14B;
+    mIsBounced = pBall->mIsBounced;
     mIsHitPin = pBall->mIsHitPin;
 }
 
+/**
+ * @brief Draws the ball, or only its marker
+ * @details The ball grows with its depth, so that it stays visible. At the
+ * depth that the camera gives (GetBallScaleDepth), it looks as large as a ball
+ * of normal size at GetScaleDepth.
+ *
+ * @param marker Whether to draw the marker instead of the ball
+ */
 void RPGolBall::CalcModel(BOOL marker) {
     if (marker) {
         mMarker.Calc();
@@ -343,8 +401,8 @@ void RPGolBall::CalcModel(BOOL marker) {
 
     RPGolCameraBase* pCamera =
         RPGolCameraManager::GetInstance()->GetCurrent();
-    f32 dist = nw4r::ut::Max(pCamera->VF_0xC(this), 1.0f);
-    f32 scale = nw4r::ut::Max(dist / fn_80297924(), 1.0f);
+    f32 dist = nw4r::ut::Max(pCamera->GetBallScaleDepth(this), 1.0f);
+    f32 scale = nw4r::ut::Max(dist / GetScaleDepth(), 1.0f);
 
     f32 depth = pCamera->GetDepth(*mpPos);
     if (!(depth <= 0.0f)) {
@@ -359,6 +417,15 @@ void RPGolBall::CalcModel(BOOL marker) {
     Calc();
 }
 
+/**
+ * @brief Starts the shot, with its effects
+ *
+ * @param rVel Launch velocity
+ * @param pSwing Swing that still changes the shot, or NULL to simulate all of
+ * it now
+ * @param spin Spin that lifts the ball
+ * @param sideSpin Spin that curves the shot
+ */
 void RPGolBall::Shoot(const RPGolVec3& rVel, RPGolSwing* pSwing, f32 spin,
                       f32 sideSpin) {
     StartMove(rVel, spin, sideSpin);
@@ -385,6 +452,9 @@ void RPGolBall::ShootDirect(const RPGolVec3& rVel, f32 spin, f32 sideSpin) {
     mpSwing = NULL;
 }
 
+/**
+ * @brief Sets the ball in motion
+ */
 void RPGolBall::StartMove(const RPGolVec3& rVel, f32 spin, f32 sideSpin) {
     mStep = 0;
     mFrame = 0;
@@ -396,14 +466,15 @@ void RPGolBall::StartMove(const RPGolVec3& rVel, f32 spin, f32 sideSpin) {
     mRestCount = 0;
     mState = EState_Normal;
     mStateCount = 0;
-    unkB8 = false;
-    unk148 = true;
-    unk149 = false;
-    unk14A = false;
-    unk14B = false;
+    mIsOnTarget = false;
+    mIsLeafReady = true;
+    mIsCupSoundPlayed = false;
+    mIsFlagSoundPlayed = false;
+    mIsBounced = false;
     mIsHitPin = false;
 
     if (!mIsSimulated) {
+        // Backspin, faster with a higher vertical speed
         mRollAxis.x = -mVelocity.z;
         mRollAxis.y = 0.0f;
         mRollAxis.z = mVelocity.x;
@@ -421,6 +492,13 @@ void RPGolBall::CreateSimBalls() {
     spAttrRing = new RPGolRing<u16>(3);
 }
 
+/**
+ * @brief Moves the simulated ball on, and keeps the results in this ball
+ *
+ * @param frame Last frame to simulate, or negative to simulate until the end
+ * @param copy Whether to copy the final state into this ball. The last frame
+ * then also starts sounds and effects
+ */
 void RPGolBall::Predict(int frame, BOOL copy) {
     while (spSimBall->IsMoving() && (frame < 0 || mSimFrame != frame)) {
         BOOL last = FALSE;
@@ -433,6 +511,7 @@ void RPGolBall::Predict(int frame, BOOL copy) {
         mSimFrame = spSimBall->mFrame;
         mIsSimHitPin = spSimBall->mIsHitPin;
 
+        // End the shot two seconds after the ball is lost
         if (spSimBall->mState != EState_Normal &&
             spSimBall->mStateCount / STEP_NUM > 120) {
             spSimBall->Stop();
@@ -457,7 +536,8 @@ void RPGolBall::Predict(int frame, BOOL copy) {
             mLandPos = mSimPos;
             mLandFrame = mSimFrame;
         }
-        if (mCupInFrame < 0 && spSimBall->mAttr == 11) {
+        if (mCupInFrame < 0 &&
+            spSimBall->mAttr == RPGolKColManager::EAttribute_Cup) {
             mCupInFrame = mSimFrame;
         }
 
@@ -478,23 +558,36 @@ void RPGolBall::Predict(int frame, BOOL copy) {
     }
 
     if (RPGolConfig::GetInstance()->IsTarget()) {
-        unk12C =
+        mNearestTargetPos =
             RPGolFieldManager::GetInstance()->GetNearestTargetPos(mLandPos);
     }
 }
 
+/**
+ * @brief Simulates the shot until the end
+ */
 void RPGolBall::PredictAll() {
     spSimBall->CopyPrediction(this, NULL);
-    unk129 = true;
+    mIsSimStarted = true;
     Predict(-1, FALSE);
 }
 
+/**
+ * @brief Simulates one more second of the shot, unless its end is known
+ */
 void RPGolBall::CalcPredict() {
     if (!IsPredicted()) {
         Predict(mSimFrame + 60, FALSE);
     }
 }
 
+/**
+ * @brief Moves the ball while the swing still changes the shot
+ * @details The power of the swing can change after the club hits the ball. So
+ * each frame launches the shot again from its start with the new power, and
+ * simulates it up to the next frame. Once the swing reaches the follow-through,
+ * the power above the limit becomes side spin, and the shot is final.
+ */
 void RPGolBall::CalcSwing() {
     f32 power = mpSwing->GetShotPower(FALSE);
 
@@ -507,15 +600,16 @@ void RPGolBall::CalcSwing() {
     spSwingBall->StartMove(vel, spin, 0.0f);
 
     spSimBall->CopyPrediction(spSwingBall, this);
-    unk129 = true;
+    mIsSimStarted = true;
     Predict(mFrame + 1, TRUE);
 
-    if (mpSwing->mPhase == 3) {
-        f32 value = mpSwing->unk1A8;
+    if (mpSwing->mPhase == RPGolSwing::EPhase_Follow) {
+        f32 over = mpSwing->unk1A8;
         if (mpSwing->unk1BC != 1) {
-            value *= -1.0f;
+            over *= -1.0f;
         }
-        RPGolClubManager::GetInstance()->GetClub()->VF_0x10(value, &mSideSpin);
+        RPGolClubManager::GetInstance()->GetClub()->CalcSideSpin(over,
+                                                                 &mSideSpin);
         spSimBall->CopyPrediction(this, NULL);
         mpSwing = NULL;
     }
@@ -526,7 +620,9 @@ static inline void StartSplash(const RPGolVec3& rPos) {
 }
 
 /**
- * @brief Smallest and largest components of a set of vectors
+ * @brief Smallest and largest components of a set of vectors and zero
+ * @details The sum of both combines several contacts: along each axis only the
+ * strongest one in each direction counts.
  */
 struct VecRange {
     VecRange() : min(0.0f, 0.0f, 0.0f), max(0.0f, 0.0f, 0.0f) {}
@@ -541,7 +637,7 @@ struct VecRange {
 };
 
 /**
- * @brief Smallest and largest of a set of values
+ * @brief Smallest and largest of a set of values and zero
  */
 struct FloatRange {
     FloatRange() {
@@ -565,59 +661,81 @@ struct FloatRange {
     f32 max;
 };
 
+/**
+ * @brief Lets the ball bounce off a target, and reports the score
+ *
+ * @return Whether the ball touches a target
+ */
 inline BOOL RPGolBall::HitTarget(BOOL last) {
     RPGolVec3 normal;
-    int part;
+    int score;
     f32 depth;
     if (RPGolFieldManager::GetInstance()->TestHitTarget(
-            *mpPos, &normal, &depth, &part, &unkBC, &unkC0, 0.5f)) {
-        fn_80298A44(normal, FALSE, depth, 0.5f, 0.6f);
+            *mpPos, &normal, &depth, &score, &mTarget, &mTargetPos,
+            BALL_RADIUS)) {
+        Reflect(normal, FALSE, depth, 0.5f, 0.6f);
         if (!mIsSimulated || last) {
-            RPGolSequenceManager::HitTarget(*mpPos, part, unkBC);
+            RPGolSequenceManager::HitTarget(*mpPos, score, mTarget);
         }
         return TRUE;
     }
     return FALSE;
 }
 
+/**
+ * @brief Moves the ball by one step
+ *
+ * @param last Whether a simulated ball starts sounds and effects too
+ */
 void RPGolBall::Step(BOOL last) {
     BOOL target = FALSE;
 
-    fn_80298E70(last);
-    fn_80298C98(last);
+    Move(last);
+    HitTree(last);
 
+    // The pin does not get in the way of a shot from the green
     if (!RPGolConfig::GetInstance()->IsTarget() &&
         !IsGreenAttr(RPGolPlayerManager::GetInstance()
                          ->GetCurrentPlayer()
                          ->mGroundAttr)) {
-        if (fn_802985B8(last)) {
+        if (HitFlag(last)) {
             mIsHitPin = true;
         }
-        fn_802988E0(last);
+        HitPole(last);
     }
 
     if (RPGolConfig::GetInstance()->IsTarget()) {
         target = HitTarget(last);
     }
 
-    fn_80297A00(target, last);
-    fn_80299528();
+    HitGround(target, last);
+    UpdateContact();
 
+    // On the ground the ball gets no points. This has no effect if it hit a
+    // target before
     if (RPGolConfig::GetInstance()->IsTarget() && (!mIsSimulated || last) &&
         (!IsFlying() || mState != EState_Normal)) {
         RPGolSequenceManager::HitTarget(*mpPos, 0, 0);
     }
 }
 
-void RPGolBall::fn_80299528() {
+/**
+ * @brief Updates the ground attribute, the normal and the speed after a step
+ * @details The contacts of the last STEP_NUM steps count together, so that
+ * small bounces do not lose the ground. The attribute with the highest number
+ * wins.
+ *
+ * Once the ball has stopped, this places the marker on the green.
+ */
+void RPGolBall::UpdateContact() {
     mSpeed = nw4r::math::VEC3Len(&mVelocity);
 
     if (mIsMoving) {
-        mAttr = 0;
+        mAttr = RPGolKColManager::EAttribute_None;
         mNormal.x = 0.0f;
         mNormal.y = 0.0f;
         mNormal.z = 0.0f;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < STEP_NUM; i++) {
             const Contact& rContact = mContacts[i];
             if (rContact.attr > mAttr) {
                 mAttr = rContact.attr;
@@ -629,12 +747,12 @@ void RPGolBall::fn_80299528() {
         }
     } else {
         if (!(1 << mAttr & RPGolKColManager::MASK_BALL)) {
-            mAttr = 4;
+            mAttr = RPGolKColManager::EAttribute_OB;
         }
         if (!mIsSimulated) {
             mAttr = RPGolKColManager::GetInstance()->CheckBunker(*mpPos, mAttr);
         }
-        if (!mIsSimulated && mAttr == 6) {
+        if (!mIsSimulated && mAttr == RPGolKColManager::EAttribute_Green) {
             RPGolVec3 pos(*mpPos);
             RPGolVec3 normal(RPGolUtlVec::Y);
             RPGolDir dir(RPGolUtlMtx::IDENTITY);
@@ -656,28 +774,41 @@ void RPGolBall::fn_80299528() {
     }
 }
 
+/**
+ * @brief Same as IsFlying
+ */
 inline BOOL RPGolBall::IsFlyingImpl() const {
-    return (mStep < 8 || mAttr == 0) && mState != EState_Water;
+    return (mStep < 8 || mAttr == RPGolKColManager::EAttribute_None) &&
+           mState != EState_Water;
 }
 
-void RPGolBall::fn_80298E70(BOOL last) {
+/**
+ * @brief Applies the forces and moves the ball by one step, without collisions
+ * @details This also stops a ball that came to rest, and one that takes too
+ * long.
+ *
+ * @param last Whether a simulated ball turns its model and starts the rumble
+ * too
+ */
+void RPGolBall::Move(BOOL last) {
     mStep++;
     mFrame = mStep / STEP_NUM;
 
-    // Lift
+    // Lift, at a right angle to the velocity
     RPGolVec3 up;
     RPGolUtlVec::MakeUp(mVelocity, &up);
     nw4r::math::VEC3Scale(&up, &up, mSpeed * (0.0012f * mSpin));
     nw4r::math::VEC3Add(&mVelocity, &mVelocity, &up);
     mSpin *= 0.9985f;
 
-    // Curve
+    // Curve, to the left for a positive side spin
     RPGolVec3 side(mVelocity.z, 0.0f, -mVelocity.x);
     RPGolUtlVec::Normalize(side, &side);
     nw4r::math::VEC3Scale(&side, &side, mSpeed * (0.001f * mSideSpin));
     nw4r::math::VEC3Add(&mVelocity, &mVelocity, &side);
     mSideSpin *= 0.997f;
 
+    // Wind. The part along the direction of the ball is weaker
     if (IsFlying()) {
         RPGolVec3 dir(mVelocity.x, 0.0f, mVelocity.z);
         if (RPGolUtlVec::Normalize(dir, &dir) != 0.0f) {
@@ -692,7 +823,7 @@ void RPGolBall::fn_80298E70(BOOL last) {
         }
     }
 
-    // Gravity
+    // Gravity, between straight down and straight into the ground
     RPGolVec3 gravity;
     nw4r::math::VEC3Scale(&gravity, &mNormal, 0.5f);
     gravity.y += 0.5f;
@@ -704,7 +835,8 @@ void RPGolBall::fn_80298E70(BOOL last) {
     nw4r::math::VEC3Scale(&mVelocity, &mVelocity, 0.999f);
 
     if (!mIsSimulated || last) {
-        // Roll
+        // Turn the model around the roll axis. The Y axis is made perpendicular
+        // to the X axis again
         RPGolVec3 work;
         nw4r::math::VEC3Cross(&work, &mRollAxis, &mpDir->x);
         nw4r::math::VEC3Add(&mpDir->x, &mpDir->x, &work);
@@ -718,7 +850,9 @@ void RPGolBall::fn_80298E70(BOOL last) {
         nw4r::math::VEC3Scale(&mRollAxis, &mRollAxis, 0.998f);
     }
 
-    f32 limit = mAttr == 14 ? 0.05f : 0.0015f;
+    // Rest: stop the ball after it hardly moved for more than 20 steps. Where
+    // it cannot stay, push it down the slope instead
+    f32 limit = mAttr == RPGolKColManager::EAttribute_Target ? 0.05f : 0.0015f;
     if (!IsFlyingImpl() && LenSq(*mpPos - mPrevPos) < limit * limit) {
         mRestCount++;
     } else {
@@ -739,7 +873,9 @@ void RPGolBall::fn_80298E70(BOOL last) {
         StopImpl(last);
     }
 
-    if ((!mIsSimulated || last) && mCupInFrame > 0 && mFrame == mCupInFrame - 5) {
+    // Rumble just before the ball falls into the cup
+    if ((!mIsSimulated || last) && mCupInFrame > 0 &&
+        mFrame == mCupInFrame - 5) {
         mpRumble->Start(RPGolPlayerManager::GetInstance()
                             ->GetCurrentPlayer()
                             ->GetController());
@@ -748,37 +884,60 @@ void RPGolBall::fn_80298E70(BOOL last) {
     mPrevPos = *mpPos;
 }
 
-void RPGolBall::fn_80298C98(BOOL last) {
+/**
+ * @brief Lets the ball bounce off trunks, and slows it down in leaves
+ * @details Leaves slow a ball of at most 0.8 units per step down in only 12 of
+ * 60 steps.
+ */
+void RPGolBall::HitTree(BOOL last) {
     RPGolVec3 normal;
     f32 depth;
-    int hit = RPGolFieldManager::GetInstance()->TestHitTree(*mpPos, &normal,
-                                                            &depth, 0.5f);
+    // RPGolTree::EHit: 1 is the trunk, 2 round leaves, 3 pointed leaves
+    int hit = RPGolFieldManager::GetInstance()->TestHitTree(
+        *mpPos, &normal, &depth, BALL_RADIUS);
     if (hit == 0) {
         return;
     }
 
     if (hit == 1) {
         if ((!mIsSimulated || last) && mSpeed > 0.1f) {
-            mpSound->startSound(0x38u, 0);
+            mpSound->startSound(static_cast<unsigned int>(SE_TR_BallHitTree),
+                                0);
         }
-        fn_80298A44(normal, TRUE, depth, 0.5f, 0.5f);
+        Reflect(normal, TRUE, depth, 0.5f, 0.5f);
     } else if (mSpeed > 0.8f || mStep % 60 < 12) {
-        if ((!mIsSimulated || last) && unk148) {
-            mpSound->startSound(0x37u, 0);
+        if ((!mIsSimulated || last) && mIsLeafReady) {
+            mpSound->startSound(static_cast<unsigned int>(SE_TR_BallInForest),
+                                0);
             if (hit == 2) {
                 RPGolEffect effect("Gol_tree_leaf", *mpPos);
             }
             if (hit == 3) {
                 RPGolEffect effect("Gol_tree_conifer", *mpPos);
             }
-            unk148 = false;
+            mIsLeafReady = false;
         }
         nw4r::math::VEC3Scale(&mVelocity, &mVelocity, 0.98f);
     }
 }
 
-void RPGolBall::fn_80298A44(RPGolVec3 normal, BOOL flat, f32 depth, f32 bounce,
-                            f32 friction) {
+/**
+ * @brief Moves the ball out of an object, and lets it bounce off
+ * @details The impact is the speed into the object. The ball leaves at the
+ * speed impact * bounce, and slides along the surface at most at
+ * impact * friction. It loses all spin.
+ *
+ * A ball that already moves away has a negative impact. It keeps its speed
+ * along the normal, but its direction along the surface turns around.
+ *
+ * @param normal Direction out of the object
+ * @param flat Whether the ball bounces off a vertical surface
+ * @param depth Distance to move the ball along the normal
+ * @param bounce Factor for the speed along the normal
+ * @param friction Factor for the speed along the surface
+ */
+void RPGolBall::Reflect(RPGolVec3 normal, BOOL flat, f32 depth, f32 bounce,
+                        f32 friction) {
     mpPos->AddScaled(normal, depth);
 
     if (flat) {
@@ -790,21 +949,23 @@ void RPGolBall::fn_80298A44(RPGolVec3 normal, BOOL flat, f32 depth, f32 bounce,
     RPGolVec3 across;
     f32 impact = -Split(mVelocity, normal, &along, &across);
 
+    // Roll without sliding: the speed divided by the radius
     RPGolVec3 axis;
     nw4r::math::VEC3Cross(&axis, &normal, &across);
     axis *= 2.0f;
     f32 t = RPGolUtlInline::Clamp(
-        RPGolUtlInline::Map(0.07f, 1.0f, 0.0f, 0.25f, impact), 0.07f, 1.0f);
+        RPGolUtlInline::Map(ROLL_RATE_MIN, 1.0f, 0.0f, ROLL_IMPACT_MAX, impact),
+        ROLL_RATE_MIN, 1.0f);
     nw4r::math::VEC3Lerp(&mRollAxis, &mRollAxis, &axis, t);
 
     if (impact > 0.0f) {
         nw4r::math::VEC3Scale(&along, &along, -bounce);
     }
 
-    f32 loss = impact * friction;
+    f32 maxLen = impact * friction;
     f32 len = nw4r::math::VEC3Len(&across);
-    if (loss < len) {
-        nw4r::math::VEC3Scale(&across, &across, loss / len);
+    if (maxLen < len) {
+        nw4r::math::VEC3Scale(&across, &across, maxLen / len);
     }
 
     mSpin = 0.0f;
@@ -813,19 +974,24 @@ void RPGolBall::fn_80298A44(RPGolVec3 normal, BOOL flat, f32 depth, f32 bounce,
     nw4r::math::VEC3Add(&mVelocity, &mVelocity, &along);
 }
 
-void RPGolBall::fn_802988E0(BOOL last) {
+/**
+ * @brief Lets the ball bounce off the pole of the pin
+ */
+void RPGolBall::HitPole(BOOL last) {
     RPGolVec3 normal;
     f32 depth;
-    if (RPGolFieldManager::GetInstance()->TestHitPole(*mpPos, &normal,
-                                                      &depth, 0.5f)) {
+    if (RPGolFieldManager::GetInstance()->TestHitPole(*mpPos, &normal, &depth,
+                                                      BALL_RADIUS)) {
         if ((!mIsSimulated || last) && mSpeed > 0.1f) {
-            mpSound->startSound(0x4Au, 0);
+            mpSound->startSound(static_cast<unsigned int>(SE_TR_FLAG_POLE_HIT),
+                                0);
             if (IsStrokeMode()) {
                 RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->StartSe(
                     1);
             }
         }
 
+        // MATCH: Not used, but without it the function has a smaller frame.
         RPGolVec3 along;
         f32 dot = nw4r::math::VEC3Dot(&mVelocity, &normal);
         f32 impact = -dot;
@@ -833,17 +999,23 @@ void RPGolBall::fn_802988E0(BOOL last) {
         f32 friction = RPGolUtlInline::Clamp(
             RPGolUtlInline::MapBias(0.3f, 0.001f, 0.3f, 0.5f, 0.0f, impact),
             0.001f, 0.3f);
-        fn_80298A44(normal, TRUE, depth, 0.7f, friction);
+        Reflect(normal, TRUE, depth, 0.7f, friction);
     }
 }
 
-BOOL RPGolBall::fn_802985B8(BOOL last) {
+/**
+ * @brief Slows the ball down in the flag of the pin, and pulls it to the pole
+ *
+ * @return Whether the ball flies into the flag
+ */
+BOOL RPGolBall::HitFlag(BOOL last) {
     BOOL hit = FALSE;
 
     RPGolVec3 normal;
     f32 depth;
-    if (RPGolFieldManager::GetInstance()->TestHitFlag(*mpPos, &normal,
-                                                      &depth, 0.5f)) {
+    // The depth is the distance to the cloth, and negative inside it
+    if (RPGolFieldManager::GetInstance()->TestHitFlag(*mpPos, &normal, &depth,
+                                                      BALL_RADIUS)) {
         RPGolVec3 along;
         RPGolVec3 across;
         f32 impact = -Split(mVelocity, normal, &along, &across);
@@ -852,9 +1024,9 @@ BOOL RPGolBall::fn_802985B8(BOOL last) {
         }
 
         if (!mIsSimulated || last) {
-            if (!unk14A) {
-                unk14A = true;
-                RPSndAudioMgr::GetInstance()->startSystemSe(0u);
+            if (!mIsFlagSoundPlayed) {
+                mIsFlagSoundPlayed = true;
+                RPSndAudioMgr::GetInstance()->startSystemSe(SE_TR_FlagHit);
             }
             if (IsStrokeMode()) {
                 RPGolPlayerManager::GetInstance()
@@ -863,6 +1035,7 @@ BOOL RPGolBall::fn_802985B8(BOOL last) {
             }
         }
 
+        // Slow speed towards the pole
         RPGolVec2 dir;
         RPGolMath::SubXZ(&dir, *mpPos,
                          RPGolFieldManager::GetInstance()->GetPinPos());
@@ -870,6 +1043,7 @@ BOOL RPGolBall::fn_802985B8(BOOL last) {
         dir.x *= 0.013f;
         dir.y *= 0.013f;
 
+        // Come closer to the cloth by at most half of the distance
         if (depth < 0.0f) {
             mpPos->AddScaled(normal, -depth);
         }
@@ -877,6 +1051,7 @@ BOOL RPGolBall::fn_802985B8(BOOL last) {
         RPGolUtlVec::SetLength(along, &along,
                                nw4r::ut::Min(impact, depth / 2.0f));
 
+        // The ball quickly stops rising, and then slides down
         f32 rate = mVelocity.y > 0.0f ? 0.1f : 0.98f;
         across.y *= rate;
         across.x = Lerp(0.9f, across.x, dir.x);
@@ -897,12 +1072,19 @@ BOOL RPGolBall::fn_802985B8(BOOL last) {
     return hit;
 }
 
-void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
+/**
+ * @brief Tests the ball against the ground, and lets it bounce, roll or sink
+ * @details This also detects water, valleys and out of bounds. It starts the
+ * sounds and the effects of a bounce, and records the contact of this step.
+ *
+ * @param target Whether the ball touches a target in this step
+ */
+void RPGolBall::HitGround(BOOL target, BOOL last) {
     RPGolKColManager* pKCol = RPGolKColManager::GetInstance();
     int count = 0;
-    u16 maxAttr = 0;
+    u16 maxAttr = RPGolKColManager::EAttribute_None;
     if (target) {
-        maxAttr = 14;
+        maxAttr = RPGolKColManager::EAttribute_Target;
     }
 
     VecRange normals;
@@ -914,46 +1096,50 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
     RPGolVec3 across;
     RPGolVec3 normal;
 
-    pKCol->StartBlock(*mpPos, 0.5f);
+    pKCol->StartBlock(*mpPos, BALL_RADIUS);
 
     RPGolVec3 axis(0.0f, 0.0f, 0.0f);
     f32 impactSum = 0.0f;
     f32 impactTop = 0.0f;
     f32 depth;
     u16 attr;
+    // Collect the push and the change of the velocity from each prism that the
+    // ball touches
     while (TRUE) {
         if (!pKCol->Next(&depth, &normal, &attr, TRUE)) {
             break;
         }
-        if (attr == 0) {
+        if (attr == RPGolKColManager::EAttribute_None) {
             continue;
         }
 
+        // The ball passes through water, valleys and a few other attributes
         if (!(1 << attr & RPGolKColManager::MASK_BALL_MOVE)) {
             switch (attr) {
-            case 7: {
+            case RPGolKColManager::EAttribute_Water: {
                 if (mState != EState_Normal) {
                     break;
                 }
                 mState = EState_Water;
                 if (!mIsSimulated || last) {
                     StartSplash(*mpPos);
-                    PlayBound(7, last, mSpeed);
+                    PlayBound(RPGolKColManager::EAttribute_Water, last, mSpeed);
                 }
                 break;
             }
-            case 13: {
+            case RPGolKColManager::EAttribute_Valley: {
                 if (mState != EState_Normal) {
                     break;
                 }
-                mState = EState_3;
-                PlayBound(13, last, mSpeed);
+                mState = EState_Valley;
+                PlayBound(RPGolKColManager::EAttribute_Valley, last, mSpeed);
                 break;
             }
             }
             continue;
         }
 
+        // A ball that flies up fast does not count as on the ground
         count++;
         if (mVelocity.y < 0.25f && attr > maxAttr) {
             maxAttr = attr;
@@ -964,6 +1150,7 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
         pushes.Add(push);
 
         f32 impact = -Split(mVelocity, normal, &along, &across);
+        // The ball already moves away
         if (impact < 0.0f) {
             continue;
         }
@@ -980,10 +1167,12 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
 
         f32 friction = sFriction[attr];
         f32 bounce = sBounce[attr];
-        if (!unk14B &&
+        // An iron shot loses more speed if its first bounce is on the green
+        if (!mIsBounced &&
             RPGolClubManager::GetInstance()->GetClubType() ==
                 RPGolClubManager::EClub_IR &&
-            (attr == 6 || attr == 9)) {
+            (attr == RPGolKColManager::EAttribute_Green ||
+             attr == RPGolKColManager::EAttribute_GreenEdge)) {
             friction = 0.48f;
             bounce = 0.5f;
         }
@@ -995,7 +1184,8 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
         }
 
         nw4r::math::VEC3Scale(&push, &along, -(1.0f + bounce));
-        if (attr == 10) {
+        // The edge of the cup does not throw the ball up high
+        if (attr == RPGolKColManager::EAttribute_CupSide) {
             push.y = nw4r::ut::Min(push.y, 0.1f);
         }
         nw4r::math::VEC3Sub(&push, &push, &across);
@@ -1009,20 +1199,24 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
     nw4r::math::VEC3Add(&mVelocity, &mVelocity, &vels.min);
     nw4r::math::VEC3Add(&mVelocity, &mVelocity, &vels.max);
 
+    // Roll without sliding: the mean of the contacts, divided by the radius
     if (impactSum > 0.0f) {
         axis *= 1.0f / (impactSum / 2.0f);
         f32 t = RPGolUtlInline::Clamp(
-            RPGolUtlInline::Map(0.07f, 1.0f, 0.0f, 0.25f, impactTop), 0.07f,
-            1.0f);
+            RPGolUtlInline::Map(ROLL_RATE_MIN, 1.0f, 0.0f, ROLL_IMPACT_MAX,
+                                impactTop),
+            ROLL_RATE_MIN, 1.0f);
         nw4r::math::VEC3Lerp(&mRollAxis, &mRollAxis, &axis, t);
     }
 
+    // Sink slowly
     if (mState == EState_Water) {
         mVelocity.x *= 0.96f;
         mVelocity.y *= 0.97f;
         mVelocity.z *= 0.96f;
     }
 
+    // Sound and effect of the bounce
     if (count > 0) {
         if (count > 1) {
             nw4r::math::VEC3Add(&normal, &normals.min, &normals.max);
@@ -1031,11 +1225,15 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
             }
         }
 
-        unk14B = true;
+        mIsBounced = true;
         f32 impact = impacts.GetSum();
         PlayBound(maxAttr, last, impact);
 
-        if ((!mIsSimulated || last) && impact > 0.05f && mState != EState_Water) {
+        if ((!mIsSimulated || last) && impact > 0.05f &&
+            mState != EState_Water) {
+            // @bug This also skips the contact and the look at the ground
+            // below. A simulated step without effects does not return here, so
+            // the predicted path can differ from the real one.
             if (mFrame < 15) {
                 return;
             }
@@ -1044,11 +1242,11 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
                 RPGolUtlInline::Map(0.0f, 1.0f, 0.05f, 0.5f, impact), 0.0f,
                 1.0f);
             switch (maxAttr) {
-            case 12: {
+            case RPGolKColManager::EAttribute_Cliff: {
                 RPGolEffect effect("Gol_rock_bound", *mpPos, normal);
                 break;
             }
-            case 1: {
+            case RPGolKColManager::EAttribute_Fairway: {
                 RPGolEffect effect("Gol_fairway_bound", *mpPos, normal, 0.5f);
                 effect.setLife(Lerp(t, 35.0f, 45.0f));
                 effect.setEmitRatio(Lerp(t, 5.0f, 15.0f));
@@ -1056,8 +1254,8 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
                 effect.setPowerRadiationDir(Lerp(t, 0.2f, 0.4f));
                 break;
             }
-            case 2:
-            case 4: {
+            case RPGolKColManager::EAttribute_Rough:
+            case RPGolKColManager::EAttribute_OB: {
                 RPGolEffect effect("Gol_rough_bound", *mpPos, normal, 0.5f);
                 effect.setLife(Lerp(t, 35.0f, 45.0f));
                 effect.setEmitRatio(Lerp(t, 5.0f, 15.0f));
@@ -1065,8 +1263,8 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
                 effect.setPowerRadiationDir(Lerp(t, 0.2f, 0.4f));
                 break;
             }
-            case 3:
-            case 16: {
+            case RPGolKColManager::EAttribute_Bunker:
+            case RPGolKColManager::EAttribute_SandOB: {
                 if (mState != EState_Water) {
                     nw4r::math::VEC2 scale(Lerp(t, 0.8f, 1.0f),
                                            Lerp(t, 0.6f, 0.8f));
@@ -1086,25 +1284,28 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
         normal.z = 0.0f;
     }
 
+    // The ball fell off the course
     if (mState == EState_Normal &&
         mpPos->y < RPGolKColManager::GetInstance()->GetMinHeight() - 100.0f) {
-        maxAttr = 4;
+        maxAttr = RPGolKColManager::EAttribute_OB;
         Stop();
     }
 
     mContacts.Push(Contact(maxAttr, normal));
 
+    // Look at the ground below the ball, also while it flies
     if (mState == EState_Normal) {
         RPGolVec2 xz;
         RPGolMath::GetXZ(&xz, *mpPos);
         RPGolVec3 ground;
         u16 groundAttr;
-        u32 flags;
-        if (pKCol->FindGround(xz, &ground, NULL, &groundAttr, &flags)) {
-            if (flags & 0x20) {
+        u32 attrMask;
+        if (pKCol->FindGround(xz, &ground, NULL, &groundAttr, &attrMask)) {
+            if (attrMask & 1 << RPGolKColManager::EAttribute_OB2) {
                 mState = EState_OB;
             }
-            if (groundAttr != 7 && groundAttr != 12) {
+            if (groundAttr != RPGolKColManager::EAttribute_Water &&
+                groundAttr != RPGolKColManager::EAttribute_Cliff) {
                 mGroundPos = ground;
             }
         }
@@ -1113,6 +1314,11 @@ void RPGolBall::fn_80297A00(BOOL target, BOOL last) {
     }
 }
 
+/**
+ * @brief Draws the shadow volume of the ball, a cone that points down
+ * @details The back faces add and the front faces subtract, where they are
+ * behind the scene. The ground inside the cone is left over.
+ */
 void RPGolBall::DrawShadow() {
     nw4r::math::MTX34 mtx;
     RPGolUtlMtx2::MakeFlipMtx(*mpPos, &mtx, 500.0f, 1.0f);
@@ -1128,22 +1334,36 @@ void RPGolBall::DrawShadow() {
     EGG::DrawGX::DrawCornY(EGG::DrawGX::CIRCLE_32, mtx);
 }
 
-f32 RPGolBall::fn_8029792C() {
-    return 0.5f;
+f32 RPGolBall::GetRadius() {
+    return BALL_RADIUS;
 }
 
-f32 RPGolBall::fn_80297924() {
+/**
+ * @brief Gets the depth that sets the size of the ball on the screen
+ *
+ * @see CalcModel
+ */
+f32 RPGolBall::GetScaleDepth() {
     return 200.0f;
 }
 
+/**
+ * @brief Tests whether the ball does not touch the ground
+ * @details The first two frames of a shot always count as flying, and a ball in
+ * the water never does.
+ */
 BOOL RPGolBall::IsFlying() const {
     BOOL flying = FALSE;
-    if ((mStep < 8 || mAttr == 0) && mState != EState_Water) {
+    if ((mStep < 8 || mAttr == RPGolKColManager::EAttribute_None) &&
+        mState != EState_Water) {
         flying = TRUE;
     }
     return flying;
 }
 
+/**
+ * @brief Shoots the ball with the club and the direction of the current player
+ */
 void RPGolBall::ShootSwing(f32 power, RPGolSwing* pSwing) {
     RPGolVec3 vel;
     f32 spin;
@@ -1154,16 +1374,30 @@ void RPGolBall::ShootSwing(f32 power, RPGolSwing* pSwing) {
     Shoot(vel, pSwing, spin, 0.0f);
 }
 
+/**
+ * @brief Stops the ball, unless the swing still changes the current shot
+ */
 void RPGolBall::Stop() {
     StopImpl(FALSE);
 }
 
-// NOTE: Without this, the registers of the pin position are swapped
+// MATCH: Without this helper, the registers of the pin position are swapped.
 static inline const RPGolVec3& GetPinPos() {
     return RPGolFieldManager::GetInstance()->GetPinPos();
 }
 
-BOOL RPGolBall::fn_802974B0(RPGolVec3* pPos, u16* pAttr) const {
+/**
+ * @brief Finds the place of the next shot after the ball fell into water
+ * @details The search starts at the last ground that the ball passed over, and
+ * moves straight away from the pin in steps of 15 units. It needs three good
+ * points in a row, and takes the middle one.
+ *
+ * @param[out] pPos Position on the ground, or NULL
+ * @param[out] pAttr Ground attribute, or NULL
+ * @return Whether there is such a place. Out of bounds ends the search, and the
+ * place must not be farther from the pin than the start of the shot
+ */
+BOOL RPGolBall::FindDropPos(RPGolVec3* pPos, u16* pAttr) const {
     const RPGolVec3& rCup = GetPinPos();
 
     RPGolVec2 dir;
@@ -1183,10 +1417,16 @@ BOOL RPGolBall::fn_802974B0(RPGolVec3* pPos, u16* pAttr) const {
         u16 attr;
         if (pKCol->FindGround(xz, &pos, NULL, &attr, NULL)) {
             spPosRing->Push(pos);
-            spFlagRing->Push(1 << attr & (1 << 1 | 1 << 2 | 1 << 6 | 1 << 9 |
-                                          1 << 15));
+            spFlagRing->Push(1 << attr &
+                             (1 << RPGolKColManager::EAttribute_Fairway |
+                              1 << RPGolKColManager::EAttribute_Rough |
+                              1 << RPGolKColManager::EAttribute_Green |
+                              1 << RPGolKColManager::EAttribute_GreenEdge |
+                              1 << RPGolKColManager::EAttribute_Tee));
             spAttrRing->Push(attr);
-            if (1 << attr & (1 << 4 | 1 << 5 | 1 << 16)) {
+            if (1 << attr & (1 << RPGolKColManager::EAttribute_OB |
+                             1 << RPGolKColManager::EAttribute_OB2 |
+                             1 << RPGolKColManager::EAttribute_SandOB)) {
                 return FALSE;
             }
         } else {
@@ -1210,6 +1450,10 @@ BOOL RPGolBall::fn_802974B0(RPGolVec3* pPos, u16* pAttr) const {
     return TRUE;
 }
 
+/**
+ * @brief Moves the tail with the ball, and keeps the tee effect at the start of
+ * the shot
+ */
 void RPGolBall::CalcEffect() {
     if (!mIsSimulated) {
         RPGolVec3 pos(
@@ -1222,14 +1466,21 @@ void RPGolBall::CalcEffect() {
     }
 }
 
-void RPGolBall::fn_802973DC() {
-    RPGolFieldManager::GetInstance()->GetTargetWorldPos(unkBC, unkC0, mpPos);
+/**
+ * @brief Moves a ball that stopped on a target with the target
+ */
+void RPGolBall::FollowTarget() {
+    RPGolFieldManager::GetInstance()->GetTargetWorldPos(mTarget, mTargetPos,
+                                                        mpPos);
 }
 
 BOOL RPGolBall::IsTimeUp() const {
     return mStep > MAX_STEP;
 }
 
+/**
+ * @brief Holds the sound of the rolling ball, louder at a higher speed
+ */
 void RPGolBall::CalcSound() {
     if (mIsMoving && !IsFlying()) {
         f32 volume = RPGolUtlInline::Clamp(
@@ -1239,17 +1490,26 @@ void RPGolBall::CalcSound() {
     mpSound->set3DPosition(*mpPos);
 }
 
+/**
+ * @brief Plays the sound of a bounce
+ * @details The bottom of the cup sounds once in each shot. All other ground but
+ * the side of the cup is silent in the first 15 frames and at a low speed. In
+ * water the bounces are silent once mStateCount reaches 20.
+ *
+ * @param attr Ground attribute
+ * @param speed Speed of the hit, for the volume
+ */
 void RPGolBall::PlayBound(u16 attr, BOOL last, f32 speed) {
     if (mIsSimulated && !last) {
         return;
     }
 
-    if (attr == 11) {
-        if (!unk149) {
-            unk149 = true;
-            mpSound->StartBound(11, 1.0f);
+    if (attr == RPGolKColManager::EAttribute_Cup) {
+        if (!mIsCupSoundPlayed) {
+            mIsCupSoundPlayed = true;
+            mpSound->StartBound(RPGolKColManager::EAttribute_Cup, 1.0f);
         }
-    } else if (attr == 10) {
+    } else if (attr == RPGolKColManager::EAttribute_CupSide) {
         f32 volume = fn_8029683C(
             RPGolUtlInline::Map(0.0f, 1.0f, 0.01f, 0.1f, speed), 0.0f, 1.0f);
         mpSound->StartBound(attr, volume);
@@ -1274,12 +1534,15 @@ BOOL RPGolBall::IsEndInCup() const {
     return IsInCupImpl(mEndAttr, mEndPos.y);
 }
 
+/**
+ * @brief Tests whether the ball touches the green or the cup
+ */
 bool RPGolBall::IsOnGreen() const {
     return IsGreenAttr(mAttr);
 }
 
 BOOL RPGolBall::IsOnTee() const {
-    return mAttr == 15;
+    return mAttr == RPGolKColManager::EAttribute_Tee;
 }
 
 f32 RPGolBall::GetCupDistance() const {

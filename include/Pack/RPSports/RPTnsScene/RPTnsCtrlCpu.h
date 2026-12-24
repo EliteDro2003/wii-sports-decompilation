@@ -14,14 +14,22 @@
 
 /**
  * @brief Controls a computer player
+ *
+ * @details In a rally, it simulates a swing in every frame and swings when the
+ * shot comes closest to a random target in the other half. The player at the
+ * net leaves some balls to the partner. The abilities of the player (see
+ * RPTnsPlayer::Ability) set how well it plays.
+ *
+ * Positions and directions are in the player's own half.
  */
 class RPTnsCtrlCpu : public RPTnsCtrl {
 public:
     enum EState {
-        EState_Rally,
-        EState_Toss,
-        EState_Serve,
-        EState_Swing,
+        EState_Rally, //!< Waits for a ball to hit
+        EState_Toss,  //!< Waits to toss the ball for a serve
+        EState_Serve, //!< Waits to hit the tossed ball
+        EState_Swing, //!< Waits after a swing
+
         EState_Max
     };
 
@@ -40,55 +48,30 @@ private:
     typedef void (RPTnsCtrlCpu::*StateFunc)();
 
     void SetState(int state);
-    /**
-     * @brief Waits for the moment to swing at the ball
-     */
     void StateRally();
-    /**
-     * @brief Waits, then tosses the ball for a serve
-     */
     void StateToss();
-    /**
-     * @brief Waits, then hits the tossed ball
-     */
     void StateServe();
-    /**
-     * @brief Waits for the end of a swing
-     */
     void StateSwing();
 
-    /**
-     * @brief Picks the swing for this frame
-     *
-     * @return RPTnsSwing::EState, or -1 to wait
-     */
     int SelectSwing();
-    /**
-     * @brief Picks whether this player or the partner goes for the ball
-     */
     void SelectChase();
-    /**
-     * @brief Picks a point in the court of the other team to aim at
-     */
     void SelectTarget();
-    /**
-     * @brief Finds where the ball would go with a swing in this frame
-     */
     void SimulateShot();
     BOOL RandomRare();
 
 private:
     int mState;                  // at 0xC, see EState
-    int mTimer;                  // at 0x10
+    int mTimer;                  // at 0x10, frames left, not in EState_Rally
     BOOL mIsChase;               // at 0x14, goes for the ball
-    nw4r::math::VEC3 mTarget;    // at 0x18
-    nw4r::math::VEC3 mTargetDir; // at 0x24, from the ball to mTarget
+    nw4r::math::VEC3 mTarget;    // at 0x18, random, new in each frame
+    nw4r::math::VEC3 mTargetDir; // at 0x24, from mLastPos to mTarget
     nw4r::math::VEC3 mLastDir;   // at 0x30, mDir of the last frame
     nw4r::math::VEC3 mLastPos;   // at 0x3C, mHitPos of the last frame
-    nw4r::math::VEC3 mDir;       // at 0x48, direction of a shot now
-    nw4r::math::VEC3 mHitPos;    // at 0x54, position of the ball at the hit
+    nw4r::math::VEC3 mDir;       // at 0x48, simulated shot, zero without a hit
+    nw4r::math::VEC3 mHitPos;    // at 0x54, ball at the simulated hit
+    // Direction of the next shot. When Z is 0, OnHit takes it from the racket
     nw4r::math::VEC3 mShotDir;   // at 0x60
-    int mSide;                   // at 0x6C, side of the body, or -1
+    int mSide;                   // at 0x6C, simulated swing that hits, or -1
     int mDelay;                  // at 0x70, frames before the swing
     int mSwing;                  // at 0x74, picked swing, or -1
 

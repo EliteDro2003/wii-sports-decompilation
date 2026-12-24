@@ -19,7 +19,7 @@ extern u8 lbl_804BF998;
 // Extern functions:
 void fn_80334270(RPBowNPCPlayer* pContext);
 void initNpcContext(RPBowNPCPlayer* pContext, int laneIdx, int npcIdx);
-PinStatus fn_80324994(RPBowLane* pLaneContext);
+PinStatus RPBowLaneGetStandingPins(RPBowLane* pLaneContext);
 void CalculateNpcBallTransform(nw4r::math::MTX34* pOutMtx, const RPBowNPCPlayer* pContext);
 nw4r::math::VEC3 CalculateNpcThrowVelocity(const RPBowNPC* pMgr, nw4r::math::VEC3& rBallPos, const PinStatus& rPinStatus);
 nw4r::math::VEC3 updateNpcLane(const RPBowNPCPlayer* pContext);
@@ -153,19 +153,19 @@ static inline nw4r::math::MTX34 GetNpcBallMtx(const RPBowNPCPlayer* pNpc) {
 
 // Sets the pins of a lane up from a pin status
 static inline void SetLanePins(RPBowLane* pLane, const PinStatus& rPins) {
-    pLane->fn_80327330(const_cast<PinStatus*>(&rPins));
+    pLane->SetPins(const_cast<PinStatus*>(&rPins));
 }
 
 // Throws a lane's ball. The original seems to pass the velocity by value to
-// fn_80324DD0 itself.
+// ThrowBall itself.
 static inline void ThrowBall(RPBowLane* pLane, nw4r::math::VEC3 velocity) {
-    pLane->fn_80324DD0(&velocity, 0);
+    pLane->ThrowBall(&velocity, 0);
 }
 
 // Sets a lane up with all pins standing
 static inline void ResetLanePins(RPBowLane* pLane) {
     PinStatus pins;
-    pLane->fn_80327330(&pins);
+    pLane->SetPins(&pins);
 }
 
 // Starts a new state of an NPC
@@ -277,7 +277,7 @@ void RPBowNPC::update() {
                 mHasPlayedGutterSfx = false;
 
                 if (mIsSecondThrow) {
-                    SetLanePins(mpLaneContext, fn_80324994(mpLaneContext));
+                    SetLanePins(mpLaneContext, RPBowLaneGetStandingPins(mpLaneContext));
                 } else {
                     ResetLanePins(mpLaneContext);
                 }
@@ -320,14 +320,14 @@ void RPBowNPC::update() {
                 mHasPlayedGutterSfx = true;
             }
 
-            if (!mpLaneContext->fn_80324B10()) break;
+            if (!mpLaneContext->IsThrowOver()) break;
 
             mpReturnRack->spawnBallOnRack(mActiveSubObjIdx);
             mActiveSubObjIdx = -1;
             mStateId = 5;
             mStateTimer = -1;
 
-            PinStatus pinStatus = fn_80324994(mpLaneContext);
+            PinStatus pinStatus = RPBowLaneGetStandingPins(mpLaneContext);
 
             if (!mDisableResultSfx) {
                 if (!mIsSecondThrow) {
@@ -366,13 +366,13 @@ void RPBowNPC::update() {
                 }
             }
 
-            mPinStatus = fn_80324994(mpLaneContext);
+            mPinStatus = RPBowLaneGetStandingPins(mpLaneContext);
             break;
         }
 
         case NPC_BOWLING_STATE_BACK: { // BACK
             if (mStateTimer == 0) {
-                if (mIsSecondThrow || fn_80324994(mpLaneContext).getStandingPinCount() == 0) {
+                if (mIsSecondThrow || RPBowLaneGetStandingPins(mpLaneContext).getStandingPinCount() == 0) {
                     mShouldReturnToSeat = true;
                 } else {
                     mShouldReturnToSeat = false;
@@ -381,7 +381,7 @@ void RPBowNPC::update() {
 
             if (mStateTimer == 0) {
                 if (mShouldReturnToSeat) {
-                    if (fn_80324994(mpLaneContext).getStandingPinCount() == 0) {
+                    if (RPBowLaneGetStandingPins(mpLaneContext).getStandingPinCount() == 0) {
                         mpCurrentNpc->flag_A5 = true;
                     } else {
                         mpCurrentNpc->flag_A5 = false;

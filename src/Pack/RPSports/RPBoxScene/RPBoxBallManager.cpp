@@ -207,9 +207,9 @@ void RPBoxBallManager::Ball::CollideBoxer(RPBoxBoxer* pBoxer) {
             }
         }
 
-        pBoxer->unkE0->SetColliderKind(0);
-        RPUtlCollider::Collide(mpCollider, pBoxer->unkE0->mpCollider, 1.0f);
-        pBoxer->unkE4->mpRigid->Collide(mpCollider, 0.0f);
+        pBoxer->mpHead->SetColliderKind(0);
+        RPUtlCollider::Collide(mpCollider, pBoxer->mpHead->mpCollider, 1.0f);
+        pBoxer->mpBody->mpRigid->Collide(mpCollider, 0.0f);
     }
 }
 

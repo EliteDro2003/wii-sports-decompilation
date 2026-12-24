@@ -13,25 +13,25 @@
 // of the standard Bowling lane. Names are guesses.
 // The functions are in reverse order: the compiler emits them last to first.
 
-extern RPBowWallTriangle lbl_804AA0B8[4];
+extern RPBowWallTriangle gBackSlopes[4];
 
 extern "C" {
-extern f32 lbl_804BF9C0;
-extern f32 lbl_804BF9C4;
+extern f32 gPinSplitMinSpeed;
+extern f32 gPinStandMoveLimit;
 void fn_8031630C(void* pSound, int type, f32 strength, f32 pitch);
-void fn_80324BA0(RPBowLane* pLane);
-void fn_8032725C(RPBowLane* pLane, const nw4r::math::VEC3* pPos);
+void RPBowLaneStartImpact(RPBowLane* pLane);
+void RPBowLanePlayPinHitEffect(RPBowLane* pLane, const nw4r::math::VEC3* pPos);
 }
 
 /**
  * @brief Collides the pin's spheres with the lane, and with the walls of an
  * automatic lane
  */
-void RPBowLane::VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+void RPBowLane::CollidePinWithLane(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
                         nw4r::math::MTX34* pRestMtx,
                         nw4r::math::MTX34* pInvMtx, bool active) {
-    bool isSetterDown = flag_0x2078 && field_0x2028 != 2;
+    bool isSetterDown = isSideLane && laneType != 2;
 
     if (PIN_HIT(pPin)->mode != 0) {
         return;
@@ -40,7 +40,7 @@ void RPBowLane::VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
     if (PIN_HIT(pPin)->isHit == 0) {
         bool isStanding = false;
         nw4r::math::VEC3 move = pPin->field_0xFC - pPin->state.position;
-        if (nw4r::math::VEC3Dot(&move, &move) < lbl_804BF9C4 * lbl_804BF9C4 &&
+        if (nw4r::math::VEC3Dot(&move, &move) < gPinStandMoveLimit * gPinStandMoveLimit &&
             pMtx->_11 > 0.9f) {
             isStanding = true;
         }
@@ -55,13 +55,13 @@ void RPBowLane::VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                 f32 margin = i == 0 ? 1.0f : 1.3f;
                 if (pos.z < pData->field_10 + radius - margin) {
                     PIN_HIT(pPin)->isHit = 1;
-                    PIN_HIT(pPin)->hitFrame = 1;
+                    PIN_HIT(pPin)->hitSteps = 1;
                 }
 
                 if (static_cast<f32>(std::fabs(pos.x - laneXOffset)) >
                     0.5f * pData->field_14) {
                     PIN_HIT(pPin)->isHit = 1;
-                    PIN_HIT(pPin)->hitFrame = 1;
+                    PIN_HIT(pPin)->hitSteps = 1;
                 }
             }
         }
@@ -77,14 +77,14 @@ void RPBowLane::VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
         }
 
         RPBowLaneHit hits[64];
-        *reinterpret_cast<f32*>(pLaneBvhData->pObj1->pEntry + 0x10) =
+        *reinterpret_cast<f32*>(pLaneBvhData->pLaneMesh->pEntry + 0x10) =
             pData->field_38;
         int num = fn_80329354(pLaneBvhData, hits, 64, &pos, active, FALSE,
                               radius);
 
-        if (!flag_0x2078 || field_0x2028 == 2) {
+        if (!isSideLane || laneType == 2) {
             for (int j = 0; j < 4; j++) {
-                RPBowWallTriangle* pTri = &lbl_804AA0B8[j];
+                RPBowWallTriangle* pTri = &gBackSlopes[j];
                 RPBowWallContact contact;
                 if (fn_803349E0(&contact, &pos, &pTri->vertex[0],
                                 &pTri->normal, &pTri->edge[0], &pTri->edge[1],
@@ -135,7 +135,7 @@ void RPBowLane::VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                     if (!active) {
                         volume = 0.5f * RPUtlRandom::getF32() + 0.3f;
                     }
-                    fn_80316070(PIN_HIT(pPin)->pSound, flag_0x2078, volume);
+                    fn_80316070(PIN_HIT(pPin)->pSound, isSideLane, volume);
                     PIN_HIT(pPin)->hasLaneSound = true;
                 }
             }
@@ -151,12 +151,12 @@ void RPBowLane::VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
             } else if (pHit->type == 6) {
                 if (speed > 0.0f) {
                     if (pThrow != NULL) {
-                        force += normal * speed * pThrow->field_0xF4;
+                        force += normal * speed * pThrow->slopeBounce;
                     } else {
                         force += normal * speed * pData->field_140;
                     }
                 }
-                PIN_HIT(pPin)->flag_0x29C = true;
+                PIN_HIT(pPin)->hasHitSlope = true;
             } else if (pHit->type == 0 || pHit->type == 1) {
                 if (speed > 0.0f) {
                     force += normal * speed * pData->field_DC;
@@ -178,7 +178,7 @@ void RPBowLane::VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                 fn_803281C4(pPin, point, force, -1.0f, 1, 1);
             }
 
-            if (pHit->type == 5 && setterAnimation.animOffsetZ > 0.0f) {
+            if (pHit->type == 5 && setterAnimation.sweeperDistance > 0.0f) {
                 fn_80328918(PIN_BOUNDS(pPin), nw4r::math::VEC3(0.0f, 0.0f, -0.03f));
             }
 
@@ -196,7 +196,7 @@ void RPBowLane::VF_0x24(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         fn_803281C4(pPin, point, friction, -1.0f, 1, 1);
                     }
                 }
-                PIN_HIT(pPin)->flag_0x290 = true;
+                PIN_HIT(pPin)->hasHitPitFloor = true;
             }
 
             if (pHit->type != 5 && speed > 0.0f) {
@@ -245,7 +245,7 @@ static inline f32 GetRadius(PinPhysicsBody* pPin, int i) {
 /**
  * @brief Collides the pin's outline with the floor while it stands
  */
-void RPBowLane::VF_0x20(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+void RPBowLane::CollidePinWithFloor(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
                         nw4r::math::MTX34* pRestMtx,
                         nw4r::math::MTX34* pInvMtx) {
@@ -325,7 +325,7 @@ void RPBowLane::VF_0x20(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                             if (volume > 1.0f) {
                                 volume = 1.0f;
                             }
-                            fn_80316070(PIN_HIT(pPin)->pSound, flag_0x2078,
+                            fn_80316070(PIN_HIT(pPin)->pSound, isSideLane,
                                         volume);
                             PIN_HIT(pPin)->hasLaneSound = true;
                         }
@@ -369,9 +369,9 @@ static inline void ResetBodyBasis(PinPhysicsBody* pPin) {
 /**
  * @brief Applies gravity, or moves the pin with the pin setter
  */
-void RPBowLane::VF_0x34(PinPhysicsBody* pPin, BowlingPhysicsData* pData) {
+void RPBowLane::MovePin(PinPhysicsBody* pPin, BowlingPhysicsData* pData) {
     f32 gravity;
-    if ((flag_0x2078 && field_0x2028 == 0) || pPin->unkFlag_0x250) {
+    if ((isSideLane && laneType == 0) || pPin->unkFlag_0x250) {
         gravity = -0.004f;
     } else if ((pinStatus.pinBits[0] & 0x3FF) == 0x240) {
         gravity = -0.004f;
@@ -415,9 +415,9 @@ void RPBowLane::VF_0x34(PinPhysicsBody* pPin, BowlingPhysicsData* pData) {
 /**
  * @brief Collides a pin with the sweeper and the back wall
  */
-void RPBowLane::VF_0x30(PinPhysicsBody* pPin, nw4r::math::MTX34* pMtx) {
-    if (setterAnimation.animOffsetZ > 0.0f) {
-        f32 limit = setterAnimation.animRotationY - setterAnimation.animOffsetZ;
+void RPBowLane::CollidePinWithSweeper(PinPhysicsBody* pPin, nw4r::math::MTX34* pMtx) {
+    if (setterAnimation.sweeperDistance > 0.0f) {
+        f32 limit = setterAnimation.sweeperStartZ - setterAnimation.sweeperDistance;
         if (pPin->mode_0x28C == 0) {
             for (int i = 0; i < 8; i++) {
                 nw4r::math::VEC3 pos;
@@ -447,8 +447,8 @@ void RPBowLane::VF_0x30(PinPhysicsBody* pPin, nw4r::math::MTX34* pMtx) {
         nw4r::math::VEC3 vel;
         fn_8032A3C0(pPin, i, &pos, &radius, &vel);
 
-        if (pos.z + radius > setterAnimation.animRotationY) {
-            f32 depth = pos.z + radius - setterAnimation.animRotationY;
+        if (pos.z + radius > setterAnimation.sweeperStartZ) {
+            f32 depth = pos.z + radius - setterAnimation.sweeperStartZ;
             f32 z = 0.1f * depth + 0.3f * vel.z;
             fn_803281C4(pPin, pos + nw4r::math::VEC3(0.0f, 0.0f, radius), nw4r::math::VEC3(0.0f, 0.0f,
                                    -z), -1.0f, 1, 1);
@@ -474,7 +474,7 @@ static inline nw4r::math::MTX34 GetBodyPose(const PinPhysicsBody* pPin) {
 /**
  * @brief Collides the pins with each other
  */
-void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
+void RPBowLane::CollidePins(BowlingPhysicsData* pData, ThrowContext*) {
 #define PIN(i) pPinManager->pPinBodies[i]
     for (int i = 0; i < pinCount - 1; i++) {
         if (!PIN(i)->isActive) {
@@ -580,11 +580,11 @@ void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
                         f32 speedB =
                             static_cast<f32>(std::fabs(
                                 nw4r::math::VEC3Dot(&normal, &velB)));
-                        if (speedA < lbl_804BF9C0) {
-                            speedA = lbl_804BF9C0;
+                        if (speedA < gPinSplitMinSpeed) {
+                            speedA = gPinSplitMinSpeed;
                         }
-                        if (speedB < lbl_804BF9C0) {
-                            speedB = lbl_804BF9C0;
+                        if (speedB < gPinSplitMinSpeed) {
+                            speedB = gPinSplitMinSpeed;
                         }
 
                         f32 power =
@@ -611,7 +611,7 @@ void RPBowLane::VF_0x38(BowlingPhysicsData* pData, ThrowContext*) {
                                     volume = 1.0f;
                                 }
                                 fn_8031617C(PIN_HIT(PIN(i))->pSound,
-                                            flag_0x2078, volume, volume);
+                                            isSideLane, volume, volume);
                                 PIN_HIT(PIN(i))->pinSoundFlags[j / 30] |=
                                     1 << j % 30;
                                 PIN_HIT(PIN(j))->pinSoundFlags[i / 30] |=
@@ -671,7 +671,7 @@ static inline nw4r::math::VEC3* GetPtr(const nw4r::math::VEC3& rVec) {
  * Tests each edge of the outline that faces the ball. If the ball crosses none
  * of them, the closest outline point takes the hit.
  */
-void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+void RPBowLane::CollidePinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         ThrowContext* pThrow, nw4r::math::MTX34* pMtx,
                         nw4r::math::MTX34* pRestMtx,
                         nw4r::math::MTX34* pInvMtx, f32 power) {
@@ -757,9 +757,9 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                 nw4r::math::VEC3Cross(&crossTip, &tipOffset, &along);
                 if (nw4r::math::VEC3Dot(&tangent, &crossCenter) * nw4r::math::VEC3Dot(&tangent, &crossTip) <= 0.0f) {
                     if (pThrow->throwState != 2) {
-                        fn_80324BA0(this);
+                        RPBowLaneStartImpact(this);
                     }
-                    pThrow->flag_0xF9 = true;
+                    pThrow->isPinHit = true;
                     isHit = true;
 
                     hitLine.start = GetThrowPos(&throwContext) - normal * dist;
@@ -776,7 +776,7 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
 
                     nw4r::math::VEC3 spinVel = LANE_BALL->GetSpinVelocity(RPBowVector(hitLine.start));
                     nw4r::math::VEC3 pinVel = hitLine.start - prev;
-                    nw4r::math::VEC3 ballVel = static_cast<nw4r::math::VEC3&>(pThrow->vecs_0x34[0]);
+                    nw4r::math::VEC3 ballVel = static_cast<nw4r::math::VEC3&>(pThrow->velocity);
                     nw4r::math::VEC3 relVel = ballVel - pinVel;
                     f32 speed = -nw4r::math::VEC3Dot(&relVel, &normal);
 
@@ -789,7 +789,7 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                     if (force < 0.0f) {
                         force = 0.0f;
                     }
-                    fn_803281C4(pPin, hitLine.start, normal * force, pThrow->field_0xF0, 1, 1);
+                    fn_803281C4(pPin, hitLine.start, normal * force, pThrow->ballHitResponse, 1, 1);
 
                     if (speed > 0.0f) {
                         EGG::Vector3f linVel;
@@ -803,7 +803,7 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         ExtendMax(&spinMax, angVel);
                     }
 
-                    pThrow->flag_0xA0 = true;
+                    pThrow->isReplaySaveOff = true;
                     nw4r::math::VEC3 spinForce = spinVel * power;
                     f32 spin = nw4r::math::VEC3Dot(&normal, &spinForce);
                     if (spin + force > 0.0f) {
@@ -817,12 +817,12 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                             if (volume > 1.0f) {
                                 volume = 1.0f;
                             }
-                            fn_8031630C(unkPtr_0x1C, flag_0x2078, volume, volume);
+                            fn_8031630C(pSoundObject, isSideLane, volume, volume);
                             PIN_HIT(pPin)->hasBallSound = true;
                         }
-                        if (speed > pData->field_268 && flag_0x2071 &&
+                        if (speed > pData->field_268 && showEffects &&
                             GetThrowPos(&throwContext).z > pData->field_10) {
-                            fn_8032725C(this, &hitLine.start);
+                            RPBowLanePlayPinHitEffect(this, &hitLine.start);
                         }
                     }
                 }
@@ -858,9 +858,9 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
             ExtendMax(&posMax, push);
 
             if (pThrow->throwState != 2) {
-                fn_80324BA0(this);
+                RPBowLaneStartImpact(this);
             }
-            pThrow->flag_0xF9 = true;
+            pThrow->isPinHit = true;
 
             nw4r::math::VEC3 local;
             nw4r::math::VEC3 prev;
@@ -869,7 +869,7 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
 
             nw4r::math::VEC3 spinVel = LANE_BALL->GetSpinVelocity(RPBowVector(point));
             nw4r::math::VEC3 pinVel = point - prev;
-            nw4r::math::VEC3 ballVel = static_cast<nw4r::math::VEC3&>(pThrow->vecs_0x34[0]);
+            nw4r::math::VEC3 ballVel = static_cast<nw4r::math::VEC3&>(pThrow->velocity);
             nw4r::math::VEC3 relVel = ballVel - pinVel;
             f32 speed = nw4r::math::VEC3Dot(&relVel, &normal);
 
@@ -881,7 +881,7 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
             if (force < 0.0f) {
                 force = 0.0f;
             }
-            fn_803281C4(pPin, point, normal * force, pThrow->field_0xF0, 1, 1);
+            fn_803281C4(pPin, point, normal * force, pThrow->ballHitResponse, 1, 1);
 
             if (speed > 0.0f) {
                 EGG::Vector3f linVel;
@@ -895,7 +895,7 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                 ExtendMax(&spinMax, angVel);
             }
 
-            pThrow->flag_0xA0 = true;
+            pThrow->isReplaySaveOff = true;
             nw4r::math::VEC3 spinForce = spinVel * power;
             if (nw4r::math::VEC3Dot(&normal, &spinForce) + force > 0.0f) {
                 fn_803281C4(pPin, point, spinForce, -1.0f, 1, 1);
@@ -908,12 +908,12 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                     if (volume > 1.0f) {
                         volume = 1.0f;
                     }
-                    fn_8031630C(unkPtr_0x1C, flag_0x2078, volume, volume);
+                    fn_8031630C(pSoundObject, isSideLane, volume, volume);
                     PIN_HIT(pPin)->hasBallSound = true;
                 }
-                if (speed > pData->field_268 && flag_0x2071 &&
+                if (speed > pData->field_268 && showEffects &&
                     GetThrowPos(&throwContext).z > pData->field_10) {
-                    fn_8032725C(this, &point);
+                    RPBowLanePlayPinHitEffect(this, &point);
                 }
             }
         }
@@ -930,25 +930,25 @@ void RPBowLane::VF_0x28(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
 /**
  * @brief Collides the ball with the lane, and plays its rolling sounds
  */
-void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
+void RPBowLane::CollideBall(BowlingPhysicsData* pData, ThrowContext* pThrow,
                         bool active) {
-    *reinterpret_cast<f32*>(pLaneBvhData->pObj1->pEntry + 0x10) =
+    *reinterpret_cast<f32*>(pLaneBvhData->pLaneMesh->pEntry + 0x10) =
         pData->field_3C;
 
     RPBowLaneHit hits[64];
     int num = fn_80329354(pLaneBvhData, hits, 64, &LANE_BALL->GetPos(), active,
-                          !flag_0x2078, GetBallRadius(BALL_VIEW));
+                          !isSideLane, GetBallRadius(BALL_VIEW));
 
     ThrowPosState_A contacts[65];
     bool isGutter = false;
     bool isOnBoards = false;
     f32 staticFriction;
     f32 kineticFriction;
-    if (pThrow->flag_0xB4) {
-        fn_80323D0C(pData, &staticFriction, &kineticFriction, -150.0f);
+    if (pThrow->isDropped) {
+        GetFriction(pData, &staticFriction, &kineticFriction, -150.0f);
     } else {
         f32 z = LANE_BALL->GetPos().z;
-        fn_80323D0C(pData, &staticFriction, &kineticFriction, z);
+        GetFriction(pData, &staticFriction, &kineticFriction, z);
     }
 
     for (int i = 0; i < num; i++) {
@@ -967,16 +967,16 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
             isOnBoards = true;
         }
 
-        if (!pThrow->flag_0xA9 && hits[i].type == 3) {
+        if (!pThrow->isBackWallSoundPlayed && hits[i].type == 3) {
             f32 volume = (-LANE_BALL->GetVec1C().z - pData->field_234) /
                          (pData->field_238 - pData->field_234);
             if (volume > 0.0f) {
-                void* pSound = unkPtr_0x1C;
+                void* pSound = pSoundObject;
                 if (volume > 1.0f) {
                     volume = 1.0f;
                 }
-                fn_80315F14(pSound, flag_0x2078, volume);
-                pThrow->flag_0xA9 = true;
+                fn_80315F14(pSound, isSideLane, volume);
+                pThrow->isBackWallSoundPlayed = true;
             }
         }
 
@@ -991,7 +991,7 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
             if (hits[i].type == 3) {
                 reinterpret_cast<f32&>(contacts[i].field_00) =
                     pData->field_120;
-                pThrow->pad_0xFC[4] = true;
+                pThrow->isBackWallHit = true;
             } else {
                 reinterpret_cast<f32&>(contacts[i].field_00) = 0.0f;
             }
@@ -999,16 +999,16 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
         }
     }
 
-    if (pThrow->flag_0xB4) {
+    if (pThrow->isDropped) {
         f32 limit = 30.0f;
-        if (throwContext.vec_0xD4.z < 2.4f) {
+        if (throwContext.throwVelocity.z < 2.4f) {
             limit = 35.0f;
         }
-        if (throwContext.vec_0xD4.z < 3.0f) {
+        if (throwContext.throwVelocity.z < 3.0f) {
             limit = 34.0f;
         }
 
-        bool isFast = throwContext.vec_0xD4.z > 1.7f;
+        bool isFast = throwContext.throwVelocity.z > 1.7f;
         if (!isFast || GetThrowPos(&throwContext).z > limit) {
             nw4r::math::VEC3 vel = LANE_BALL->GetVec1C();
             vel.x *= 0.98f;
@@ -1017,12 +1017,12 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
         }
     }
 
-    if (setterAnimation.animOffsetZ > 0.0f) {
+    if (setterAnimation.sweeperDistance > 0.0f) {
         LANE_BALL->SetPos(
             BALL_POS + RPBowVector(nw4r::math::VEC3(0.0f, 0.0f, -0.03f)));
     }
 
-    if (pThrow->pad_0xFC[4]) {
+    if (pThrow->isBackWallHit) {
         f32 z = -LANE_BALL->GetPos().z;
         f32 wall = -pData->field_5C;
         f32 depth = wall + BALL_VIEW->radius - z;
@@ -1056,7 +1056,7 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
         LANE_BALL->SetVec1C(BALL_VEL + response[1]);
         BALL_VIEW->spin = BALL_VIEW->spin + response[2];
 
-        if (fn_80323734(this, &LANE_BALL->GetPos(), pData) && !pThrow->flag_0xB4 &&
+        if (RPBowLaneIsMinSpeedZone(this, &LANE_BALL->GetPos(), pData) && !pThrow->isDropped &&
             LANE_BALL->GetVec1C().z < 0.0f) {
             f32 speed = nw4r::math::VEC3Len(&LANE_BALL->GetVec1C());
             if (0.0f == speed) {
@@ -1073,28 +1073,28 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
                          (pData->field_218 - pData->field_214);
             if (volume > 0.0f) {
                 if (LANE_BALL->GetPos().y > 0.1f + GetBallRadius(BALL_VIEW)) {
-                    if (!pThrow->flag_0xAB) {
-                        fn_80315A88(unkPtr_0x1C, 0x28, flag_0x2078, volume);
-                        pThrow->flag_0xAB = true;
+                    if (!pThrow->isGapSoundPlayed) {
+                        fn_80315A88(pSoundObject, 0x28, isSideLane, volume);
+                        pThrow->isGapSoundPlayed = true;
                     }
                 } else {
                     bool isPlaying = true;
                     if (isGutter) {
-                        if (pThrow->flag_0xFA) {
+                        if (pThrow->isGutterSoundPlayed) {
                             isPlaying = false;
                         }
-                        pThrow->flag_0xFA = true;
+                        pThrow->isGutterSoundPlayed = true;
                     }
 
                     if (isPlaying) {
-                        if (!flag_0x2078) {
-                            fn_80315998(unkPtr_0x1C, 1, pThrow->field_0xCC / 4,
+                        if (!isSideLane) {
+                            fn_80315998(pSoundObject, 1, pThrow->stepCount / 4,
                                         volume);
                         }
-                        fn_80315A88(unkPtr_0x1C, 2, flag_0x2078, volume);
+                        fn_80315A88(pSoundObject, 2, isSideLane, volume);
                     }
 
-                    if (flag_0x2071 && volume > 0.1f) {
+                    if (showEffects && volume > 0.1f) {
                         if ((CheckBallLaneIntersection(
                                  &LANE_BALL->GetPos().x,
                                  0.5f * pData->field_14 +
@@ -1116,12 +1116,12 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
                            pData->field_23C;
                 if (LANE_BALL->GetPos().y < 0.7f) {
                     if (!pThrow->isGutterBall) {
-                        fn_80315A88(unkPtr_0x1C, 0x22, flag_0x2078, volume);
+                        fn_80315A88(pSoundObject, 0x22, isSideLane, volume);
                         pThrow->isGutterBall = true;
                     }
-                    fn_80315C58(unkPtr_0x1C, 0x13, flag_0x2078, volume);
+                    fn_80315C58(pSoundObject, 0x13, isSideLane, volume);
                 } else {
-                    fn_80315C58(unkPtr_0x1C, 0x11, flag_0x2078, volume);
+                    fn_80315C58(pSoundObject, 0x11, isSideLane, volume);
                 }
             }
         }
@@ -1131,7 +1131,7 @@ void RPBowLane::VF_0x3C(BowlingPhysicsData* pData, ThrowContext* pThrow,
 /**
  * @brief Tells whether a pin has fallen: it leans over, left the lane or sank
  */
-bool RPBowLane::VF_0x40(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+bool RPBowLane::IsPinFallen(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         const nw4r::math::MTX34& rMtx) {
     nw4r::math::VEC3 move = pPin->state.position - pPin->field_0xFC;
     move.y = 0.0f;
@@ -1149,7 +1149,7 @@ bool RPBowLane::VF_0x40(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
 /**
  * @brief Collides the pin's spheres with the ball
  */
-void RPBowLane::VF_0x2C(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
+void RPBowLane::CollidePitPinWithBall(PinPhysicsBody* pPin, BowlingPhysicsData* pData,
                         ThrowContext*, nw4r::math::MTX34*,
                         nw4r::math::MTX34*, nw4r::math::MTX34*) {
     for (int i = 0; i < 8; i++) {

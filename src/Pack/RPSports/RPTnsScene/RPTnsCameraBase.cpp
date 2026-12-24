@@ -2,6 +2,9 @@
 
 #include <cmath>
 
+/**
+ * @brief Limits a value to the range of asin (-1 to 1)
+ */
 static inline f32 ClampUnit(f32 x) {
     if (x > 1.0f) {
         x = 1.0f;
@@ -16,6 +19,9 @@ static inline f32 RadToDeg(f32 rad) {
     return rad * RPUtlDirMath::RAD_TO_DEG;
 }
 
+/**
+ * @brief Sets a view from the origin along the negative Z axis
+ */
 RPTnsCameraBase::RPTnsCameraBase() {
     mPos = RPUtlDirMath::VEC3_ZERO;
     mDir = RPUtlDirMath::DIR_IDENTITY;
@@ -24,8 +30,8 @@ RPTnsCameraBase::RPTnsCameraBase() {
     mFovy = 30.0f;
     mNear = 10.0f;
     unk44 = RPUtlDirMath::VEC3_ZERO;
-    unk50 = RPUtlDirMath::VEC3_ZERO;
-    unk5C = 0.0f;
+    mLookPos = RPUtlDirMath::VEC3_ZERO;
+    mScreenOffsetX = 0.0f;
 }
 
 void RPTnsCameraBase::OnReset() {}
@@ -40,6 +46,13 @@ void RPTnsCameraBase::CalcView() {
     OnCalcView();
 }
 
+/**
+ * @brief Gets the angles of the camera, in degrees
+ * @details Both are 0 for a camera that looks straight up or down.
+ *
+ * @param[out] pPitch Pitch, negative when the camera looks down
+ * @param[out] pYaw Yaw, 0 when the camera looks along the negative Z axis
+ */
 void RPTnsCameraBase::GetAngles(f32* pPitch, f32* pYaw) {
     f32 x = mDir.z.x;
     f32 z = mDir.z.z;
@@ -66,12 +79,23 @@ void RPTnsCameraBase::GetAngles(f32* pPitch, f32* pYaw) {
     *pPitch = -(57.29578f * std::asinf(ClampUnit(mDir.z.y)));
 }
 
+/**
+ * @brief Gets the angles of a direction inside an orientation, in degrees
+ * @details Turning the orientation by the pitch around X and the yaw around Y
+ * makes its Z axis point in the direction.
+ *
+ * @param rVec Direction (unit length)
+ * @param rDir Orientation
+ * @param[out] pPitch Pitch (-90 to 90)
+ * @param[out] pYaw Yaw (-180 to 180)
+ */
 void RPTnsCameraBase::CalcAngles(const nw4r::math::VEC3& rVec,
                                  const RPUtlDir& rDir, f32* pPitch,
                                  f32* pYaw) {
     f32 height = ClampUnit(rVec.x * rDir.y.x + rVec.y * rDir.y.y +
                            rVec.z * rDir.y.z);
 
+    // Direction without its height above the XZ plane of the orientation
     nw4r::math::VEC3 flat;
     flat.x = rVec.x - rDir.y.x * height;
     flat.y = rVec.y - rDir.y.y * height;
@@ -84,6 +108,7 @@ void RPTnsCameraBase::CalcAngles(const nw4r::math::VEC3& rVec,
     f32 x = flat.x * rDir.x.x + flat.y * rDir.x.y + flat.z * rDir.x.z;
     f32 yaw = RadToDeg(std::asinf(ClampUnit(x)));
 
+    // asin only covers the front half
     if (z < 0.0f) {
         if (yaw >= 0.0f) {
             yaw = 180.0f - yaw;

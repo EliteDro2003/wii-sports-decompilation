@@ -59,8 +59,8 @@ void RPBowLane::triggerPinSetter(int spawnNewRack) {
  */
 int RPBowLane::updatePinSetter() {
     int currentAnimMode = throwContext.animationMode;
-    setterAnimation.animOffsetZ = 0.0f;
-    setterAnimation.animRotationY = -180.5f;
+    setterAnimation.sweeperDistance = 0.0f;
+    setterAnimation.sweeperStartZ = -180.5f;
 
     if (currentAnimMode == 2) {
         return 1;
@@ -101,7 +101,7 @@ int RPBowLane::updatePinSetter() {
     }
 
     if (setterAnimation.sequenceFrameCount > SWEEPER_FRAME_START_SWEEP) {
-        setterAnimation.animOffsetZ = 0.28f * ((float)setterAnimation.sequenceFrameCount - (float)SWEEPER_FRAME_START_SWEEP);
+        setterAnimation.sweeperDistance = 0.28f * ((float)setterAnimation.sequenceFrameCount - (float)SWEEPER_FRAME_START_SWEEP);
     }
 
     if (setterAnimation.sequenceFrameCount == SWEEPER_FRAME_PLACE_PINS && setterAnimation.isNewRack == 0) {

@@ -135,9 +135,10 @@ void RPBoxObjManager::Reset() {
             }
 
             mpBoxers[i]->SetView(view3D, view2D, isPlayer,
-                                 RPBoxBoxer::EFlag_0 | RPBoxBoxer::EFlag_1 |
-                                     RPBoxBoxer::EFlag_2 |
-                                     RPBoxBoxer::EFlag_3);
+                                 RPBoxBoxer::EFlag_CanDodge |
+                                     RPBoxBoxer::EFlag_CanDamage |
+                                     RPBoxBoxer::EFlag_UseStamina |
+                                     RPBoxBoxer::EFlag_CanPunch);
         }
 
         mpBoxers[0]->mpOpponent = mpBoxers[1];
@@ -150,18 +151,18 @@ void RPBoxObjManager::Reset() {
     case RPBoxMain::EMode_Sandbag: {
         switch (RPBoxScene::GetInstance()->GetMain()->GetMode()) {
         case RPBoxMain::EMode_Mitt: {
-            flags = RPBoxBoxer::EFlag_3 | RPBoxBoxer::EFlag_5;
+            flags = RPBoxBoxer::EFlag_CanPunch | RPBoxBoxer::EFlag_Training;
             break;
         }
 
         case RPBoxMain::EMode_Ball: {
-            flags = RPBoxBoxer::EFlag_4 | RPBoxBoxer::EFlag_5 |
-                    RPBoxBoxer::EFlag_7;
+            flags = RPBoxBoxer::EFlag_ShowHands | RPBoxBoxer::EFlag_Training |
+                    RPBoxBoxer::EFlag_SmallGloves;
             break;
         }
 
         case RPBoxMain::EMode_Sandbag: {
-            flags = RPBoxBoxer::EFlag_3 | RPBoxBoxer::EFlag_5;
+            flags = RPBoxBoxer::EFlag_CanPunch | RPBoxBoxer::EFlag_Training;
             break;
         }
         }
@@ -176,7 +177,7 @@ void RPBoxObjManager::Reset() {
             mpBoxers[0]->mpOpponent = mpBoxers[1];
         }
 
-        mpBoxers[1]->SetView(-1, -1, false, RPBoxBoxer::EFlag_5);
+        mpBoxers[1]->SetView(-1, -1, false, RPBoxBoxer::EFlag_Training);
         mpBoxers[1]->mpOpponent = mpBoxers[0];
 
         if (RPBoxScene::GetInstance()->GetMain()->GetMode() ==
@@ -248,7 +249,7 @@ void RPBoxObjManager::VF_0x20() {
         for (int i = 0; i < BOXER_MAX; i++) {
             if (mpBoxers[i]->IsActive()) {
                 mpBoxers[i]->CalcCollision();
-                mpBoxers[i]->CalcCollision2();
+                mpBoxers[i]->ClearHits();
             }
         }
 
@@ -342,45 +343,45 @@ void RPBoxObjManager::CalcMatch() {
 
     switch (pMain->mState.GetState()) {
     case 0: {
-        modes[1] = RPBoxBoxer::EMode_1;
-        modes[0] = RPBoxBoxer::EMode_1;
+        modes[1] = RPBoxBoxer::EMode_Intro;
+        modes[0] = RPBoxBoxer::EMode_Intro;
         break;
     }
 
     case 1: {
-        modes[1] = RPBoxBoxer::EMode_2;
-        modes[0] = RPBoxBoxer::EMode_2;
+        modes[1] = RPBoxBoxer::EMode_RoundStart;
+        modes[0] = RPBoxBoxer::EMode_RoundStart;
         break;
     }
 
     case 2: {
-        modes[1] = RPBoxBoxer::EMode_3;
-        modes[0] = RPBoxBoxer::EMode_3;
+        modes[1] = RPBoxBoxer::EMode_Ready;
+        modes[0] = RPBoxBoxer::EMode_Ready;
         break;
     }
 
     case 3:
     case 4: {
-        modes[1] = RPBoxBoxer::EMode_4;
-        modes[0] = RPBoxBoxer::EMode_4;
+        modes[1] = RPBoxBoxer::EMode_Fight;
+        modes[0] = RPBoxBoxer::EMode_Fight;
         break;
     }
 
     case 6: {
-        modes[0] = RPBoxBoxer::EMode_5;
-        modes[1] = RPBoxBoxer::EMode_5;
+        modes[0] = RPBoxBoxer::EMode_Down;
+        modes[1] = RPBoxBoxer::EMode_Down;
         break;
     }
 
     case 5: {
-        modes[1] = RPBoxBoxer::EMode_6;
-        modes[0] = RPBoxBoxer::EMode_6;
+        modes[1] = RPBoxBoxer::EMode_RoundEnd;
+        modes[0] = RPBoxBoxer::EMode_RoundEnd;
         break;
     }
 
     case 8: {
-        modes[1] = RPBoxBoxer::EMode_7;
-        modes[0] = RPBoxBoxer::EMode_7;
+        modes[1] = RPBoxBoxer::EMode_Judge;
+        modes[0] = RPBoxBoxer::EMode_Judge;
         break;
     }
 
@@ -432,13 +433,13 @@ void RPBoxObjManager::CalcTraining() {
 
     switch (pMain->mState.GetState()) {
     case RPBoxMain::ETrainingState_Ready: {
-        modes[0] = RPBoxBoxer::EMode_1;
-        modes[1] = RPBoxBoxer::EMode_Hide;
+        modes[0] = RPBoxBoxer::EMode_Intro;
+        modes[1] = RPBoxBoxer::EMode_TrainerWait;
         break;
     }
 
     case RPBoxMain::ETrainingState_Play: {
-        modes[0] = RPBoxBoxer::EMode_4;
+        modes[0] = RPBoxBoxer::EMode_Fight;
 
         switch (pMain->GetMode()) {
         case RPBoxMain::EMode_Mitt: {
@@ -467,7 +468,7 @@ void RPBoxObjManager::CalcTraining() {
         if (frame == 0) {
             modes[0] = RPBoxBoxer::EMode_TrainingEnd;
             if (pMain->GetMode() == RPBoxMain::EMode_Sandbag) {
-                modes[1] = RPBoxBoxer::EMode_Hide;
+                modes[1] = RPBoxBoxer::EMode_TrainerWait;
             }
         }
         break;

@@ -10,8 +10,13 @@
 #include <Pack/RPSports/RPGolScene/RPGolUtlMtx.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlVec.h>
 
-// TODO: the unit that owns this is not decompiled yet
-extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max); // clamp
+// Clamps a value
+extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
+
+//! Narrowest camera angle (degrees)
+static const f32 FOVY_MIN = 18.0f;
+//! Smallest height of the camera above the ground
+static const f32 EYE_HEIGHT_MIN = 7.0f;
 
 static inline f32 Abs(f32 x) {
     return x > 0.0f ? x : -x;
@@ -36,7 +41,7 @@ static inline void LerpTo(RPGolVec3& rVec, const RPGolVec3& rTarget,
     rVec.z += rRate.z * (rTarget.z - rVec.z);
 }
 
-// NOTE: Without this, the registers of the pin position are swapped
+// MATCH: Without this helper, the registers of the pin position are swapped
 static inline const RPGolVec3& GetPinPos() {
     return RPGolFieldManager::GetInstance()->GetPinPos();
 }
@@ -87,7 +92,7 @@ static inline void Lerp(RPGolVec3* pDst, const RPGolVec3& rFrom,
 }
 
 /**
- * @brief Gets the longest distance of the camera to the ball
+ * @brief Gets the longest distance of the camera to its target
  */
 static inline f32 GetMaxDist(f32 near, f32 far, f32 rate) {
     return RPGolUtlInline::MapClamp(near, far, 1.0f, 0.25f, rate);
@@ -99,6 +104,11 @@ RPGolCameraPursuit::RPGolCameraPursuit() {
     mType = EType_Pursuit;
 }
 
+/**
+ * @brief Starts from the view of the shot camera
+ * @details The first target is the point above the ball that the shot camera
+ * looks at.
+ */
 void RPGolCameraPursuit::StartFrom(const RPGolCameraBase* pCamera) {
     RPGolCameraBase::StartFrom(pCamera);
 
@@ -134,10 +144,14 @@ void RPGolCameraPursuit::StartFrom(const RPGolCameraBase* pCamera) {
     mPinSpeed = 0.0f;
 }
 
+/**
+ * @brief Follows the ball
+ */
 void RPGolCameraPursuit::Calc() {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
     const RPGolVec3& rPinPos = GetPinPos();
 
+    // Ignore the height of a ball that bounces or falls into the cup
     if (!pBall->IsFlying() && !pBall->IsInCup()) {
         mBallPos = pBall->GetPos();
     } else {
@@ -149,6 +163,7 @@ void RPGolCameraPursuit::Calc() {
     RPGolVec3 pinDir = rPinPos - mBallPos;
     f32 dist = GetViewDist(pinDir, *mpDir);
 
+    // Move from the ball to the pin, but not all the way after a short putt
     f32 max =
         RPGolUtlInline::MapClamp(0.0f, 1.0f, 0.0f, 80.0f, mStartPinDist);
 
@@ -170,12 +185,14 @@ void RPGolCameraPursuit::Calc() {
         mPinSpeed *= 0.985f;
     }
 
+    // The approach ends when the ball has passed the pin or is close to it
     int frame = pBall->mFrame;
     if ((pBall->IsPredicted() && frame > pBall->mNearestFrame) ||
         mMoveRate == max) {
         mIsApproach = false;
     }
 
+    // Target, between the ball and the pin
     Negate(mTargetVel, mTarget);
     RPGolVec3 target;
     Lerp(&target, mBallPos, rPinPos, mPinRate);
@@ -189,6 +206,7 @@ void RPGolCameraPursuit::Calc() {
         mTargetVel *= 0.95f;
     }
 
+    // Follow the target when it gets too far away
     if (mIsApproach) {
         Negate(mEyeVel, mEye);
 
@@ -212,7 +230,8 @@ void RPGolCameraPursuit::Calc() {
         mIsCupSide = true;
     }
 
-    // Zoom out when the ball leaves the screen
+    // Zoom out when the ball is no longer near the middle of the screen, if it
+    // was at the rim of the cup or is farther from its start than the pin
     if (!mIsApproach && pBall->IsPredicted()) {
         mEdgeRate = GetEdgeRate();
         if (mEdgeRate > 0.98f) {
@@ -230,9 +249,10 @@ void RPGolCameraPursuit::Calc() {
         }
     }
 
+    // Camera angle
     if (mIsApproach) {
         mFovySpeed = -mView.fovy;
-        f32 fovy = Lerp(mView.fovy, Lerp(mStartFovy, 18.0f, mPinRate), 1.0f);
+        f32 fovy = Lerp(mView.fovy, Lerp(mStartFovy, FOVY_MIN, mPinRate), 1.0f);
         mView.fovy +=
             RPGolUtlInline::Clamp(fovy - mView.fovy, -0.5f, 0.5f);
         mFovySpeed += mView.fovy;
@@ -243,11 +263,12 @@ void RPGolCameraPursuit::Calc() {
         }
         mView.fovy += mFovySpeed;
         mFovySpeed *= 0.95f;
-        mView.fovy = RPGolUtlInline::Clamp(mView.fovy, 18.0f, DEFAULT_FOVY);
+        mView.fovy = RPGolUtlInline::Clamp(mView.fovy, FOVY_MIN, DEFAULT_FOVY);
     }
 
+    // Height
     if (mIsApproach) {
-        mEye.y = mBallPos.y + Lerp(mStartEyeHeight, 7.0f, mMoveRate);
+        mEye.y = mBallPos.y + Lerp(mStartEyeHeight, EYE_HEIGHT_MIN, mMoveRate);
     } else if (mIsZoomOut) {
         mEye.y += 0.01f * mEdgeRate;
     }
@@ -258,12 +279,13 @@ void RPGolCameraPursuit::Calc() {
     RPGolVec3 ground;
     if (RPGolKColManager::GetInstance()->FindGround(pos, &ground, NULL, NULL,
                                                     NULL)) {
-        f32 min = 7.0f + ground.y;
+        f32 min = EYE_HEIGHT_MIN + ground.y;
         if (min > mEye.y) {
             mEye.y = min;
         }
     }
 
+    // Move to the new place smoothly
     AddTo(mFollowRate, 0.002f, 0.05f);
     LerpTo(*mpPos, mEye, RPGolVec3(mFollowRate, 0.02f, mFollowRate));
 
@@ -274,7 +296,8 @@ void RPGolCameraPursuit::Calc() {
 
 /**
  * @brief Tests whether a ball that moves is on its way to the pin
- * @note The original shows this function only through its registers
+ * @return ECheck. The last test gives ECheck_Wait for the first 10 frames, and
+ * then ECheck_Start.
  */
 static inline int CheckToPin(const RPGolCameraBase* pCamera,
                              const RPGolBall* pBall,
@@ -282,7 +305,7 @@ static inline int CheckToPin(const RPGolCameraBase* pCamera,
     const RPGolVec3& rStartPos = pPlayer->mBallPos;
     const RPGolVec3& rPinPos = GetPinPos();
 
-    // Only a shot to the pin
+    // Only a shot to the pin that is not too short
     RPGolVec3 dir = rStartPos - rPinPos;
     if (Abs(RPGolUtlVec::GetAngle(pCamera->GetDir().z, dir, RPGolUtlVec::Y)) >
         NW4R_MATH_DEG_TO_RAD(45.0f)) {
@@ -295,6 +318,12 @@ static inline int CheckToPin(const RPGolCameraBase* pCamera,
     return pBall->mFrame >= 10;
 }
 
+/**
+ * @brief Tests whether this camera can take over from the shot camera
+ *
+ * @param pCamera Current camera
+ * @return ECheck
+ */
 int RPGolCameraPursuit::CheckStart(const RPGolCameraBase* pCamera) {
     const RPGolPlayer* pPlayer =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer();
@@ -310,10 +339,14 @@ int RPGolCameraPursuit::CheckStart(const RPGolCameraBase* pCamera) {
                       pPlayer);
 }
 
-f32 RPGolCameraPursuit::VF_0xC(const RPGolBall* /* pBall */) {
+f32 RPGolCameraPursuit::GetBallScaleDepth(const RPGolBall* /* pBall */) {
     return 1000.0f;
 }
 
+/**
+ * @brief Tests whether a ball that missed rolls too far for this camera
+ * @details RPGolCameraManager then changes to RPGolCameraPlace.
+ */
 BOOL RPGolCameraPursuit::IsBallAway() {
     if (mIsApproach) {
         return false;
@@ -329,6 +362,11 @@ BOOL RPGolCameraPursuit::IsBallAway() {
            IsBeyondXZ(pBall->mEndPos, rPinPos, 100.0f);
 }
 
+/**
+ * @brief Gets how far the ball is from the middle of the screen (0-1)
+ * @details It is 1 well before the ball reaches the edge, and 0 if the ball is
+ * behind the camera.
+ */
 f32 RPGolCameraPursuit::GetEdgeRate() {
     RPGolVec3 dir = mBallPos - *mpPos;
     f32 x = RPGolUtlVec::Dot(dir, mpDir->x);
