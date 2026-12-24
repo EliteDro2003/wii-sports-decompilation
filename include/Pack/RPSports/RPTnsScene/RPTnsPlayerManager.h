@@ -31,8 +31,8 @@ class RPTnsSwing;
  * swing. Setup and the Set functions choose which of them the player uses, and
  * which avatar and data it gets from RPTnsMiiManager.
  *
- * A player that is not active does nothing. The training games turn off the
- * ones that they do not need.
+ * A player that is not active is not updated or drawn. The training games turn
+ * off the ones that they do not need.
  */
 class RPTnsPlayerManager : public RP_DEBUG_STUB_2 {
 public:

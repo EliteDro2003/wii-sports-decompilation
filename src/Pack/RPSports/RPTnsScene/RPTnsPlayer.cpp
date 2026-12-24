@@ -182,8 +182,8 @@ void RPTnsPlayer::Reset() {
 /**
  * @brief Prepares the player for a new point
  *
- * @details It forgets the balls and goes to its start position, as the server
- * or as a receiver.
+ * @details It forgets the balls and goes to its start position. Only the server
+ * gets EState_Serve.
  */
 void RPTnsPlayer::StartPoint() {
     mpBalls->Clear();
@@ -692,6 +692,9 @@ void RPTnsPlayer::SetMove(RPTnsPlayerMoveBase* pMove) {
 
 /**
  * @brief Sets the abilities for a level
+ *
+ * @details A match only calls this at its start. The heights of the shots of a
+ * CPU then stay the same when it changes places with its partner.
  *
  * @param level 0-2. ABILITIES is interpolated between two whole levels
  */

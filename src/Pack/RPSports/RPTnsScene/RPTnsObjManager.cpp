@@ -238,8 +238,8 @@ void RPTnsObjManager::CollideBall(RPTnsBall* pBall, int isReal) {
  *
  * @param pMove Movement of the player
  * @param pPos Position on the court of the center of the part
- * @param part RPTnsPlayerMoveWalkBase sends 0 for the point that the player
- * walks at, and 1 for the body
+ * @param part RPTnsPlayerMoveWalkBase sends 0 for its mWalkPos, which the
+ * player follows, and 1 for the body
  * @param pArg Not NULL when the step is real, NULL when it is only simulated
  * @param radius Radius of the part
  */

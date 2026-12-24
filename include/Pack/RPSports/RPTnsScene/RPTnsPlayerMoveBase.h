@@ -21,8 +21,8 @@ class RPTnsPlayer;
  *
  * @details RPTnsPlayerManager creates one movement of each kind for every
  * player, and gives the one in use to RPTnsPlayer. The derived classes move the
- * player to the ball (RPTnsPlayerMoveWalkBase), or place it for a menu or the
- * end of a match.
+ * player to the ball (RPTnsPlayerMoveWalkBase), or keep it at one place: the
+ * trainer, or everyone in a menu and at the end of a match.
  *
  * Positions are in the player's own half: 10 units are about a meter, the net
  * is at Z = 0, and the player looks to -Z with +X on its right. RPTnsPlayer
@@ -100,7 +100,8 @@ public:
     /**
      * @brief Gets the side of the body that the ball will be on
      *
-     * @return RPTnsPlayer::ESide, or 3 when the player does not walk to a ball
+     * @return RPTnsPlayer::ESide. RPTnsPlayerMoveWalkBase also returns 3, when
+     * the player does not walk to a ball. The others always return ESide_Right
      */
     virtual int GetSide() {
         return 0;
@@ -120,10 +121,10 @@ public:
     nw4r::math::VEC3 mVelocity; // at 0x14, per ball step
     RPUtlDir mDir;              // at 0x20
 
-    //! Distance to the place where the ball is 20 ball steps after the start of
-    //! a forehand or a backhand: 0 at 10 units, 1 at 30 units or more, negative
-    //! when it is closer. It is 0 for the other swings, and when the ball is
-    //! not near or on the wrong side
+    //! Horizontal distance to the place where the ball is 20 ball steps after
+    //! the start of a forehand or a backhand: 0 at 10 units, 1 at 30 units or
+    //! more, negative when it is closer. It is 0 for the other swings, and when
+    //! the ball is not near or on the wrong side
     f32 mSwingDistRate; // at 0x44
     //! From 0 (exhausted) to 1 (fresh). A tired player is slower. Only a CPU
     //! gets tired in a rally, and the losers of a match are set to 0
