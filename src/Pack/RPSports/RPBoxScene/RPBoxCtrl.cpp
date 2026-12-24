@@ -318,10 +318,11 @@ void RPBoxCtrl::CalcPlayer() {
                 mInputs[i].punchKind = mpAccAnalyzers[i]->mPunch;
                 mInputs[i].flags |= RPBoxArmInput::EFlag_Punch;
 
-                if (mpAccAnalyzers[i]->mPunch == RPBoxAccAnalyzer::EPunch_1) {
+                if (mpAccAnalyzers[i]->mPunch ==
+                    RPBoxAccAnalyzer::EPunch_Straight) {
                     mInputs[i].flags |= EFlag_Straight;
                 } else if (mpAccAnalyzers[i]->mPunch ==
-                           RPBoxAccAnalyzer::EPunch_2) {
+                           RPBoxAccAnalyzer::EPunch_Swing) {
                     mInputs[i].flags |= RPBoxArmInput::EFlag_CloseA;
                 } else if (mpAccAnalyzers[i]->mPunch ==
                            RPBoxAccAnalyzer::EPunch_3) {

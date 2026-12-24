@@ -15,16 +15,20 @@ class RPUtlRigid;
 
 /**
  * @brief Spring between two rigid bodies
+ * @details The boxers and the sandbags hold their parts together with it. Each
+ * end is fixed to a point of its body. The force goes along the line between
+ * the ends, with one strength for a spring that is too long and another one for
+ * a spring that is too short.
  */
 class RPBoxSpring {
 private:
-    RPUtlRigid* mpRigids[2];         // at 0x0
-    nw4r::math::VEC3 mOffsets[2];    // at 0x8, ends, in body space
-    nw4r::math::VEC3 mPositions[2];  // at 0x20, ends, in world space
-    nw4r::math::VEC3 mLastPositions[2]; // at 0x38
-    f32 mLength;                     // at 0x50
-    f32 mRestLength;                 // at 0x54
-    f32 mRates[2];                   // at 0x58, how much each body moves
+    RPUtlRigid* mpRigids[2];            // at 0x0
+    nw4r::math::VEC3 mOffsets[2];       // at 0x8, ends, in body space
+    nw4r::math::VEC3 mPositions[2];     // at 0x20, ends, in world space
+    nw4r::math::VEC3 mLastPositions[2]; // at 0x38, in the last Calc
+    f32 mLength;                        // at 0x50
+    f32 mRestLength;                    // at 0x54
+    f32 mRates[2]; // at 0x58, how much each body moves, 0 for not at all
 
     // The vtable pointer follows the data members, at 0x60
 
@@ -33,17 +37,6 @@ public:
     virtual ~RPBoxSpring() {} // at 0x8
 
     void Reset();
-
-    /**
-     * @brief Pulls or pushes the two bodies
-     *
-     * @param pull Strength when longer than the rest length
-     * @param pullDamp Damping when longer than the rest length
-     * @param push Strength when shorter than the rest length
-     * @param pushDamp Damping when shorter than the rest length
-     * @param linRate Scale of the push
-     * @param angRate Scale of the turn
-     */
     void Calc(f32 pull, f32 pullDamp, f32 push, f32 pushDamp, f32 linRate,
               f32 angRate);
 

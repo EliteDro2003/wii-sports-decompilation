@@ -1,3 +1,4 @@
+#include <Pack/RPAudio/archive/rp_Box_sound.h>
 #include <Pack/RPSports/RPBoxScene/RPBoxSoundActor.h>
 
 #include <nw4r/snd.h>
@@ -11,6 +12,9 @@ static inline u16 CalcRandom() {
     return u >> 16;
 }
 
+/**
+ * @brief Moves a sound to one side of the speakers
+ */
 static inline void SetSide(nw4r::snd::SoundHandle* pHandle, int side) {
     switch (side) {
     case RPBoxSoundActor::ESide_Center:
@@ -25,14 +29,27 @@ static inline void SetSide(nw4r::snd::SoundHandle* pHandle, int side) {
     }
 }
 
+/**
+ * @brief Plays new sounds at their normal pitch
+ */
 void RPBoxSoundActor::SetSlowOff() {
     sIsSlow = FALSE;
 }
 
+/**
+ * @brief Plays new sounds at a low pitch, for the slow motion
+ */
 void RPBoxSoundActor::SetSlowOn() {
     sIsSlow = TRUE;
 }
 
+/**
+ * @brief Holds a sound on one side
+ *
+ * @param id Sound ID
+ * @param rate Strength (0 to 1), only tested against silence
+ * @param side Side of the speakers
+ */
 void RPBoxSoundActor::Hold(u32 id, f32 rate, int side) {
     if (rate < 0.002f) {
         return;
@@ -47,8 +64,12 @@ void RPBoxSoundActor::Hold(u32 id, f32 rate, int side) {
     SetSide(pHandle, side);
 }
 
-// The linker strips this function. Its place in the file sets the order of the
-// template functions. Its name and its body are guesses.
+/**
+ * @brief Starts a sound on one side
+ * @note MATCH: Nothing calls it and the linker strips it, but its place in the
+ * file sets the order of the template functions. The name and the body are
+ * guesses.
+ */
 void RPBoxSoundActor::StartSide(u32 id, f32 rate, int side) {
     if (rate < 0.002f) {
         return;
@@ -62,6 +83,13 @@ void RPBoxSoundActor::StartSide(u32 id, f32 rate, int side) {
     SetSide(pHandle, side);
 }
 
+/**
+ * @brief Plays one of the footstep sounds
+ *
+ * @param side Side of the speakers
+ * @param type 0 for the ring, 1 for the gym
+ * @param rate Strength (0 to 1)
+ */
 void RPBoxSoundActor::PlayStep(int side, int type, f32 rate) {
     nw4r::snd::SoundHandle* pHandle = NULL;
     if (rate < 0.002f) {
@@ -72,21 +100,22 @@ void RPBoxSoundActor::PlayStep(int side, int type, f32 rate) {
     u16 rnd = CalcRandom() >> 14;
     int odd = mStepNum & 1;
 
-    // Rarely use the other sound of the pair, but never twice in a row
+    // Odd and even steps have a pair of sounds each. One step in four uses the
+    // first one of the pair, but not one of the two steps after such a step
     if (odd == 1) {
-        if (rnd == 3 && !mIsAltStepLeft && !mIsAltStepRight) {
-            mIsAltStepLeft = TRUE;
+        if (rnd == 3 && !mIsAltStepOdd && !mIsAltStepEven) {
+            mIsAltStepOdd = TRUE;
             id = 0;
         } else {
-            mIsAltStepLeft = FALSE;
+            mIsAltStepOdd = FALSE;
             id = 1;
         }
     } else {
-        if (rnd == 3 && !mIsAltStepLeft && !mIsAltStepRight) {
-            mIsAltStepRight = TRUE;
+        if (rnd == 3 && !mIsAltStepOdd && !mIsAltStepEven) {
+            mIsAltStepEven = TRUE;
             id = 2;
         } else {
-            mIsAltStepRight = FALSE;
+            mIsAltStepEven = FALSE;
             id = 3;
         }
     }
@@ -94,10 +123,10 @@ void RPBoxSoundActor::PlayStep(int side, int type, f32 rate) {
 
     switch (type) {
     case 0:
-        pHandle = startSound(id + 0x44);
+        pHandle = startSound(id + SE_TR_WalkMat1);
         break;
     case 1:
-        pHandle = startSound(id + 0x48);
+        pHandle = startSound(id + SE_TR_WalkRoom1);
         break;
     }
     if (pHandle == NULL) {
@@ -115,6 +144,13 @@ void RPBoxSoundActor::PlayStep(int side, int type, f32 rate) {
     }
 }
 
+/**
+ * @brief Starts a sound whose pitch and volume depend on a rate
+ *
+ * @param id Sound ID
+ * @param rate Strength (0 to 1)
+ * @param side Side of the speakers
+ */
 void RPBoxSoundActor::StartPitch(u32 id, f32 rate, int side) {
     if (rate < 0.002f) {
         return;
@@ -136,6 +172,13 @@ void RPBoxSoundActor::StartPitch(u32 id, f32 rate, int side) {
     }
 }
 
+/**
+ * @brief Holds a sound whose pitch and volume depend on a rate
+ *
+ * @param id Sound ID
+ * @param rate Strength (0 to 1)
+ * @param side Side of the speakers
+ */
 void RPBoxSoundActor::HoldPitch(u32 id, f32 rate, int side) {
     if (rate < 0.002f) {
         return;
@@ -158,6 +201,9 @@ void RPBoxSoundActor::HoldPitch(u32 id, f32 rate, int side) {
     }
 }
 
+/**
+ * @brief Starts a sound on one side
+ */
 void RPBoxSoundActor::Start(u32 id, int side) {
     nw4r::snd::SoundHandle* pHandle = startSound(id);
     if (pHandle == NULL) {
@@ -175,6 +221,9 @@ void RPBoxSoundActor::Start(u32 id, int side) {
     }
 }
 
+/**
+ * @brief Holds a sound in the center
+ */
 void RPBoxSoundActor::Hold(u32 id) {
     nw4r::snd::SoundHandle* pHandle =
         holdSound(static_cast<unsigned int>(id));
@@ -191,6 +240,13 @@ void RPBoxSoundActor::Hold(u32 id) {
     }
 }
 
+/**
+ * @brief Holds a sound of the audience
+ * @details Quieter in slow motion, unlike the other sounds.
+ *
+ * @param id Sound ID
+ * @param rate Excitement (0 to 1), 0 is half of the volume
+ */
 void RPBoxSoundActor::HoldCheer(u32 id, f32 rate) {
     nw4r::snd::SoundHandle* pHandle =
         holdSound(static_cast<unsigned int>(id));
@@ -216,6 +272,9 @@ void RPBoxSoundActor::HoldCheer(u32 id, f32 rate) {
     }
 }
 
+/**
+ * @brief Fades out a sound in every actor of the game, in 60 frames
+ */
 void RPBoxSoundActor::StopAll(u32 id) {
     RP_NW4R_LIST_FOREACH (RPSndAudioActorBase, it,
                           RPSndAudioActorBase::getActorList()) {
@@ -223,6 +282,9 @@ void RPBoxSoundActor::StopAll(u32 id) {
     }
 }
 
+/**
+ * @brief Starts a sound in the center
+ */
 void RPBoxSoundActor::Start(u32 id) {
     nw4r::snd::SoundHandle* pHandle = startSound(id);
     if (pHandle == NULL) {

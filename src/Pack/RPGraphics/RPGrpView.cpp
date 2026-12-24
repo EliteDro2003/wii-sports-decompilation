@@ -18,7 +18,7 @@
 RPGrpView::Clipper RPGrpView::sClipper;
 
 /**
- * @brief Highest model scene ID. Not read.
+ * @brief Number of model scene IDs. Not read.
  */
 u8 RPGrpView::sDrawSceneMax = 0;
 
@@ -214,8 +214,8 @@ RPGrpCamera* RPGrpView::GetEnableCamera() const {
 /**
  * @brief Tests whether a sphere is outside of the view
  *
- * Right only for a perspective view while it is drawn, because all views share
- * the clipper.
+ * Right only for a perspective view, from its PrepareDraw until the next view,
+ * because all views share the clipper.
  *
  * @param rPos Center of the sphere, in world-space
  * @param radius Radius of the sphere

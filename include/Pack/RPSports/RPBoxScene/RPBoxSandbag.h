@@ -105,7 +105,7 @@ public:
     void ApplyCollision();
 
     void UpdateScore() {
-        mScore = unk4 = unk8;
+        mScore = mPoints = mCount;
     }
 
 public:

@@ -8,7 +8,8 @@ static const char* ANM_HIT = "bblHomerun_00_hit_00.brlan";
 static const char* ANM_BIG_HIT = "bblHomerun_00_bigHit_00.brlan";
 static const char* ANM_OFF = "bblHomerun_00_offBall_00.brlan";
 
-// Every pane of the layout
+// Nothing uses this list. The panes are of an older layout, close to
+// homerunChallenge_01. bblHomerun_00 has none of them.
 static const char* const sPaneNames[] = {
     "P_3ballOn_00",
     "P_3ballOn_01",
@@ -42,36 +43,60 @@ static const char* const sPaneNames[] = {
 
 static const int BALL_NUM = 10;
 
+/**
+ * @brief Index of the animation for ball 0. The other balls follow.
+ */
+enum { EAnm_Hit = 0, EAnm_BigHit = 10, EAnm_Off = 20, EAnm_Max = 30 };
+
+/**
+ * @brief Index of the pane for ball 0. The other balls follow.
+ */
+enum {
+    EPane_Hit = 0, //!< Mark of a home run
+    EPane_On = 10, //!< Ball
+    EPane_Max = 20
+};
+
 RPBsbLytHomerun::RPBsbLytHomerun() : unk2C(0.0f) {}
 
 RPBsbLytHomerun::~RPBsbLytHomerun() {}
 
+/**
+ * @brief Creates the tables
+ */
 void RPBsbLytHomerun::VF_0xC() {
-    InitTables(30, 20);
+    InitTables(EAnm_Max, EPane_Max);
 }
 
+/**
+ * @brief Loads the layout and the animations
+ */
 void RPBsbLytHomerun::VF_0x10() {
     Load(ARC_NAME, LYT_NAME);
 
     for (int i = 0; i < BALL_NUM; i++) {
-        CreateAnm(i, ANM_HIT, -1);
-        CreateAnm(i + 10, ANM_BIG_HIT, -1);
-        CreateAnm(i + 20, ANM_OFF, -1);
+        CreateAnm(i + EAnm_Hit, ANM_HIT, -1);
+        CreateAnm(i + EAnm_BigHit, ANM_BIG_HIT, -1);
+        CreateAnm(i + EAnm_Off, ANM_OFF, -1);
     }
 
     VF_0x28();
 }
 
+/**
+ * @brief Shows all balls without a mark
+ */
 void RPBsbLytHomerun::VF_0x14() {
     mpLayout->unbindAllAnmObj();
 
     for (int i = 0; i < BALL_NUM; i++) {
-        GetAnm(i)->mpAnmObj->reset();
-        GetAnm(i + 10)->mpAnmObj->reset();
-        GetAnm(i + 20)->mpAnmObj->reset();
+        GetAnm(i + EAnm_Hit)->mpAnmObj->reset();
+        GetAnm(i + EAnm_BigHit)->mpAnmObj->reset();
+        GetAnm(i + EAnm_Off)->mpAnmObj->reset();
 
-        RPUtlLytAnm* pAnm = GetAnm(i + 20);
-        pAnm->ForceBind(GetPane(i + 10));
+        // The first frame shows the ball
+        RPUtlLytAnm* pAnm = GetAnm(i + EAnm_Off);
+        pAnm->ForceBind(GetPane(i + EPane_On));
         pAnm->mpAnmObj->setRate(0.0f);
         pAnm->mpAnmObj->play();
     }
@@ -79,10 +104,16 @@ void RPBsbLytHomerun::VF_0x14() {
     RPUtlLyt::VF_0x18();
 }
 
+/**
+ * @brief Updates the layout
+ */
 BOOL RPBsbLytHomerun::VF_0x18() {
     return RPUtlLyt::VF_0x18();
 }
 
+/**
+ * @brief Takes the layout out of the list
+ */
 void RPBsbLytHomerun::VF_0x24() {
     Remove();
 }
@@ -95,29 +126,47 @@ void RPBsbLytHomerun::StartOut() {
     mpLayout->startDynAnmOut(0);
 }
 
+/**
+ * @brief Plays the animation in which the ball blinks and goes out
+ *
+ * @param idx Balls that are left after this one
+ */
 void RPBsbLytHomerun::PlayOff(int idx) {
-    GetAnm(idx + 20)->Play();
+    GetAnm(idx + EAnm_Off)->Play();
 }
 
+/**
+ * @brief Marks a ball as a home run
+ *
+ * @param idx Balls that are left after this one
+ */
 void RPBsbLytHomerun::PlayHit(int idx) {
-    RPUtlLytAnm* pAnm = GetAnm(idx);
-    pAnm->ForceBind(GetPane(idx));
+    RPUtlLytAnm* pAnm = GetAnm(idx + EAnm_Hit);
+    pAnm->ForceBind(GetPane(idx + EPane_Hit));
     pAnm->Play();
 }
 
+/**
+ * @brief Marks a ball as a big home run. The mark grows larger.
+ *
+ * @param idx Balls that are left after this one
+ */
 void RPBsbLytHomerun::PlayBigHit(int idx) {
-    RPUtlLytAnm* pAnm = GetAnm(idx + 10);
-    pAnm->ForceBind(GetPane(idx));
+    RPUtlLytAnm* pAnm = GetAnm(idx + EAnm_BigHit);
+    pAnm->ForceBind(GetPane(idx + EPane_Hit));
     pAnm->Play();
 }
 
+/**
+ * @brief Finds the balls and the marks
+ */
 void RPBsbLytHomerun::VF_0x28() {
     char name[64];
 
     for (int i = 0; i < BALL_NUM; i++) {
         std::sprintf(name, "P_hit_%02d", i);
-        SetPane(i, mpLayout->findPane(name));
+        SetPane(i + EPane_Hit, mpLayout->findPane(name));
         std::sprintf(name, "P_on_%02d", i);
-        SetPane(i + 10, mpLayout->findPane(name));
+        SetPane(i + EPane_On, mpLayout->findPane(name));
     }
 }

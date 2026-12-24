@@ -12,6 +12,9 @@ class RPGolMain;
 
 /**
  * @brief Sports Pack Golf scene
+ *
+ * It runs one hole of a golf game, or one training event. RPGolMain does the
+ * work: the scene creates it and forwards its events.
  */
 class RPGolScene : public RPSportsBaseScene {
 public:

@@ -22,7 +22,7 @@ void RPTnsRuleBase::Reset() {
     mState = EState_None;
     mServerPosition = 0;
     mServeSide = 0;
-    unk10 = 0;
+    mTurnTeam = 0;
     mIsCourtChanged = 0;
 
     mPositions[0] = 0;

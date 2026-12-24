@@ -18,7 +18,7 @@
 
 // NOTE: The functions are written in reverse address order (-inline deferred).
 
-// NOTE: See RPGolTree.cpp about this function
+// Limits a value to a range. Defined in RPGolTree.cpp.
 extern "C" f32 fn_8029683C(f32 x, f32 min, f32 max);
 
 static const char* sResourceName = "G3D/glf_pin1.brres";
@@ -33,9 +33,33 @@ static const f32 sWindBlend[] = {0.0f,       0.133f,     0.266f, 0.4f,
                                  0.533f,     0.666f,     0.8f,   0.933f,
                                  1.066f,     1.3f,       1.433f, 1.566f,
                                  1.6f,       1.733f,     1.866f, 2.0f};
-//! Speed of the flag animations, by wind speed
+//! Speed of the flag animations, by wind speed. UpdateFlag replaces it for the
+//! three blended animations, so it only lasts for the shape animation.
 static const f32 sWindRate[] = {1.0f, 1.2f, 1.4f, 1.8f, 2.0f, 2.2f, 2.4f, 2.8f,
                                 3.0f, 3.2f, 3.4f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f};
+
+//! Height of the pole
+static const f32 POLE_HEIGHT = 30.0f;
+//! Radius of the pole for the ball
+static const f32 POLE_RADIUS = 0.1f;
+
+//! Distance from the ball to the pin at which it fades out, on the green
+static const f32 HIDE_DISTANCE = 75.0f;
+//! Change of the opacity per frame while the pin fades out
+static const f32 FADE_SPEED = 0.02f;
+
+//! Distance from the camera at which the pin starts to grow
+static const f32 GROW_DEPTH_MIN = 1000.0f;
+//! Distance from the camera at which the pin has its largest size
+static const f32 GROW_DEPTH_MAX = 2000.0f;
+
+//! Shadow texture of the pin (RPGolFieldManager::EShadow_Pin, a private name)
+static const int SHADOW_PIN = 2;
+
+//! Half length of the sides of the plate that stands for the flag
+static const f32 FLAG_HALF_SIZE = 2.8f;
+//! Distance from the middle of the plate at which a ball hits it
+static const f32 FLAG_HALF_THICKNESS = 2.0f;
 
 RPGolPin::RPGolPin() : mShake(0.0f) {}
 
@@ -45,6 +69,12 @@ static inline void Swap(u16& rA, u16& rB) {
     rB = tmp;
 }
 
+/**
+ * @brief Creates the models of the pin and its shadow, and their animations
+ *
+ * @param pPlacement Placement in the course data
+ * @param unused Number of the object in the course data (not used)
+ */
 void RPGolPin::Create(Placement* pPlacement, int unused) {
     RPGrpHandle handle = RPGolResourceManager::createModel(
         sResourceName, RPGolResourceManager::EArchive_GameCommon);
@@ -52,7 +82,7 @@ void RPGolPin::Create(Placement* pPlacement, int unused) {
     Construct(pPlacement, unused, handle, sModelName, 0, 0, 1, 0x7000, 0);
     RegistAnim(handle, RPGrpModelAnm::Anm_Clr, sModelName, true);
     RegistAnim(handle, RPGrpModelAnm::Anm_Shp, sModelName, true);
-    mpModel->SetOptionFlag(0x10);
+    mpModel->SetOptionFlag(RPGrpModel::OptionFlag_10);
 
     {
         RPGrpModel* pModel = mpModel;
@@ -69,27 +99,31 @@ void RPGolPin::Create(Placement* pPlacement, int unused) {
     RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
     pAnm->CreateBuffer(RPGrpModelAnm::Anm_Chr, ARRAY_SIZE(sAnimNames));
     for (u32 i = 0; i < ARRAY_SIZE(sAnimNames); i++) {
-        pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i), handle,
-                                sAnimNames[static_cast<u8>(i)]);
+        pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i),
+                                handle, sAnimNames[static_cast<u8>(i)]);
         pAnm->Start(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i));
-        pAnm->SetBlendAnm(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i), static_cast<u8>(i));
+        pAnm->SetBlendAnm(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i),
+                          static_cast<u8>(i));
         pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i), 1.0f);
-        pAnm->SetBlendWeight(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i), 1.0f, 0);
+        pAnm->SetBlendWeight(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i), 1.0f,
+                             0);
     }
 
     mShadow.Construct(pPlacement, unused, handle, sShadowName, 0, 0, 1, 0, 0);
     mShadow.RegistAnim(handle, RPGrpModelAnm::Anm_Clr, sShadowName, true);
-    mShadow.GetModel()->SetOptionFlag(0x10);
+    mShadow.GetModel()->SetOptionFlag(RPGrpModel::OptionFlag_10);
 
     mMaxFrame =
         mpModel->GetModelAnm()->GetNumFrame(RPGrpModelAnm::Anm_Clr, 0) - 1.0f;
 }
 
 /**
- * @brief Tests whether a ground attribute is a kind of green
+ * @brief Tests whether a ground attribute is the green or the hole
  */
 static inline BOOL IsGreenAttr(u16 attr) {
-    return attr == 6 || attr == 10 || attr == 11;
+    return attr == RPGolKColManager::EAttribute_Green ||
+           attr == RPGolKColManager::EAttribute_CupSide ||
+           attr == RPGolKColManager::EAttribute_Cup;
 }
 
 /**
@@ -101,7 +135,10 @@ static inline BOOL IsNearXZ(const RPGolVec3& rA, const RPGolVec3& rB,
 }
 
 /**
- * @brief Hides the pin when the player putts from nearby
+ * @brief Starts to hide the pin when the ball is near it
+ *
+ * This is only for a shot from the green. The pin does not come back when the
+ * ball moves away: SetupShot shows it again.
  */
 inline void RPGolPin::UpdateVisible() {
     if (IsGreenAttr(RPGolPlayerManager::GetInstance()
@@ -109,7 +146,7 @@ inline void RPGolPin::UpdateVisible() {
                         ->mGroundAttr) &&
         IsNearXZ(*mpPos,
                  RPGolBallManager::GetInstance()->GetCurrentBall()->GetPos(),
-                 75.0f)) {
+                 HIDE_DISTANCE)) {
         if (mIsVisible) {
             mIsVisible = false;
         }
@@ -117,24 +154,34 @@ inline void RPGolPin::UpdateVisible() {
     }
 }
 
+/**
+ * @brief Moves the flag, fades the pin out and sets its size
+ *
+ * The pin has its normal size up to GROW_DEPTH_MIN from the camera. From
+ * GROW_DEPTH_MAX on it is twice as large.
+ */
 void RPGolPin::Calc() {
     UpdateFlag();
 
     UpdateVisible();
     if (!mIsVisible) {
-        mAlpha = mAlpha - 0.02f < 0.0f ? 0.0f : mAlpha - 0.02f;
+        mAlpha = mAlpha - FADE_SPEED < 0.0f ? 0.0f : mAlpha - FADE_SPEED;
     }
 
     UpdateFrame();
 
     f32 depth = fn_8029683C(
         RPGolCameraManager::GetInstance()->GetCurrent()->GetDepth(*mpPos),
-        1000.0f, 2000.0f);
-    f32 size = RPGolUtlInline::Map(1.0f, 2.0f, 1000.0f, 2000.0f, depth);
+        GROW_DEPTH_MIN, GROW_DEPTH_MAX);
+    f32 size =
+        RPGolUtlInline::Map(1.0f, 2.0f, GROW_DEPTH_MIN, GROW_DEPTH_MAX, depth);
     SetScale(size);
     mShadow.SetScale(size);
 }
 
+/**
+ * @brief Shows the pin, or hides it at once when the ball is near it
+ */
 void RPGolPin::SetupShot() {
     mIsVisible = true;
     UpdateVisible();
@@ -143,6 +190,9 @@ void RPGolPin::SetupShot() {
     mShake = 0.0f;
 }
 
+/**
+ * @brief Shows the pin, or hides it at once when the ball is near it
+ */
 void RPGolPin::Reset() {
     mIsVisible = true;
     UpdateVisible();
@@ -151,13 +201,16 @@ void RPGolPin::Reset() {
     mShake = 0.0f;
 }
 
+/**
+ * @brief Calculates the models of the pin and its shadow for drawing
+ */
 void RPGolPin::CalcModel() {
     mpModel->GetModelAnm()->SetFrame(RPGrpModelAnm::Anm_Clr, 0,
                                      (1.0f - mAlpha) * mMaxFrame);
     UpdateMtx();
 
-    RPGolFieldManager::AddShadowModel(2, mpModel, FALSE);
-    RPGolFieldManager::SetShadowAlpha(2, 1.375f * mAlpha);
+    RPGolFieldManager::AddShadowModel(SHADOW_PIN, mpModel, FALSE);
+    RPGolFieldManager::SetShadowAlpha(SHADOW_PIN, 1.375f * mAlpha);
 
     RPGolModel::Calc();
     mpModel->SetCallbackJointIndex(mFlagJoint1);
@@ -168,11 +221,14 @@ void RPGolPin::CalcModel() {
     mShadow.Calc();
 }
 
+/**
+ * @brief Draws the pole as an orange line, so that it shows from far away
+ */
 void RPGolPin::DrawLine() {
     RPGolVec3 points[2];
     points[0] = *mpPos;
     points[1] = *mpPos;
-    points[1].y += 30.0f * mScale.y;
+    points[1].y += POLE_HEIGHT * mScale.y;
 
     EGG::DrawGX::BeginDrawLine(EGG::DrawGX::COLORCHAN_COLOR,
                                EGG::DrawGX::ZMODE_XLU);
@@ -182,12 +238,19 @@ void RPGolPin::DrawLine() {
     EGG::DrawGX::DrawLine(points, ARRAY_SIZE(points), color, 6);
 }
 
+//! See RPGolCollision::TestCylinder for the parameters
 BOOL RPGolPin::TestHitPole(const RPGolVec3& rPos, RPGolVec3* pNormal,
                            f32* pDepth, f32 radius) {
-    return RPGolCollision::TestCylinder(rPos, *mpPos, radius, 0.1f, 30.0f,
-                                        pNormal, pDepth);
+    return RPGolCollision::TestCylinder(rPos, *mpPos, radius, POLE_RADIUS,
+                                        POLE_HEIGHT, pNormal, pDepth);
 }
 
+/**
+ * @brief Bends one joint of the flag down after a hit
+ *
+ * CalcModel asks for the first flag joint. This function then asks for the
+ * second one.
+ */
 void RPGolPin::EditJointLocalMtx(RPGrpModel* pModel, u16,
                                  nw4r::math::MTX34* pMtx, nw4r::math::VEC3*) {
     Frame frame;
@@ -204,11 +267,19 @@ void RPGolPin::EditJointLocalMtx(RPGrpModel* pModel, u16,
     pModel->SetCallbackJointIndex(mFlagJoint2);
 }
 
+/**
+ * @brief Sets the wind that moves the flag, and turns the flag to the side
+ * where the wind blows
+ *
+ * @param speed Wind speed (0-15)
+ * @param angle Wind direction, in radians
+ */
 void RPGolPin::SetWind(int speed, f32 angle) {
     RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
     f32 blend = sWindBlend[speed];
     f32 rate = sWindRate[speed];
 
+    // Mix two neighbors of the weak, medium and strong animation
     f32 weights[ARRAY_SIZE(sAnimNames)];
     if (blend < 1.0f) {
         weights[0] = 1.0f - blend;
@@ -224,8 +295,10 @@ void RPGolPin::SetWind(int speed, f32 angle) {
         if (weights[static_cast<u8>(i)] <= 0.0f) {
             pAnm->RemoveBlendAnm(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i), 0);
         } else {
-            pAnm->SetBlendAnm(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i), static_cast<u8>(i));
-            pAnm->SetBlendWeight(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i), weights[static_cast<u8>(i)], 0);
+            pAnm->SetBlendAnm(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i),
+                              static_cast<u8>(i));
+            pAnm->SetBlendWeight(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i),
+                                 weights[static_cast<u8>(i)], 0);
         }
         pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Chr, static_cast<u8>(i), rate);
     }
@@ -252,7 +325,7 @@ static inline void AddScaled(RPGolVec3* pOut, const RPGolVec3& rVec, f32 t) {
 }
 
 /**
- * @brief Sets the speed of every flag animation
+ * @brief Sets the speed of the three blended flag animations
  */
 void RPGolPin::SetFlagRate(f32 rate) {
     RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
@@ -262,13 +335,15 @@ void RPGolPin::SetFlagRate(f32 rate) {
 }
 
 /**
- * @brief Moves the flag
+ * @brief Lets the shaking fade and moves the plate that the balls hit
+ *
+ * The flag animations run slower while the flag is bent.
  */
 void RPGolPin::UpdateFlag() {
     mShake *= 0.94f;
     SetFlagRate(1.0f - 0.7f * mShake);
 
-    // The plate leans with the flag
+    // The plate leans with the flag. It hangs down more in a weak wind.
     mFlag.dir = mDir;
     mFlag.pos = mPos;
     mFlag.dir.z.y -= 0.55f;
@@ -279,6 +354,15 @@ void RPGolPin::UpdateFlag() {
     AddScaled(&mFlag.pos, mFlag.dir.z, 3.6f);
 }
 
+/**
+ * @brief Tests whether a point is close to the flag
+ *
+ * @param rPos Position of the ball
+ * @param[out] pNormal Direction from the flag to the side of the ball. Unset
+ * without a hit.
+ * @param[out] pDepth Distance to the plate, minus one unit. Negative when the
+ * ball is closer than that. Unset without a hit.
+ */
 BOOL RPGolPin::TestHitFlag(const RPGolVec3& rPos, RPGolVec3* pNormal,
                            f32* pDepth) {
     nw4r::math::MTX34 mtx;
@@ -288,13 +372,13 @@ BOOL RPGolPin::TestHitFlag(const RPGolVec3& rPos, RPGolVec3* pNormal,
     RPGolVec3 local;
     PSMTXMultVec(inv, rPos, local);
 
-    if (local.z * local.z > 2.8f * 2.8f) {
+    if (local.z * local.z > FLAG_HALF_SIZE * FLAG_HALF_SIZE) {
         return FALSE;
     }
-    if (local.y * local.y > 2.8f * 2.8f) {
+    if (local.y * local.y > FLAG_HALF_SIZE * FLAG_HALF_SIZE) {
         return FALSE;
     }
-    if (local.x * local.x > 2.0f * 2.0f) {
+    if (local.x * local.x > FLAG_HALF_THICKNESS * FLAG_HALF_THICKNESS) {
         return FALSE;
     }
 
@@ -312,6 +396,11 @@ BOOL RPGolPin::TestHitFlag(const RPGolVec3& rPos, RPGolVec3* pNormal,
     return TRUE;
 }
 
+/**
+ * @brief Bends the flag down after a hit
+ *
+ * @param shake Amount to add. The sum stays at 1 or below.
+ */
 void RPGolPin::AddShake(f32 shake) {
     mShake = mShake + shake > 1.0f ? 1.0f : mShake + shake;
 }

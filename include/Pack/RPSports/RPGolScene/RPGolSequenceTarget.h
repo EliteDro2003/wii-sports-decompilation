@@ -13,12 +13,18 @@
 // guesses.
 
 /**
- * @brief Sequence of the target practice
+ * @brief Sequence of the training game and the fitness test "Target Practice"
+ * @details RPGolSequenceManager owns it, and runs one phase at a time. The
+ * player has ten shots from the same tee at targets with rings (RPGolTarget).
+ * RPGolSequenceManager::HitTarget passes on the points of each shot:
+ * - Start: Intro, or FitnessStart in the fitness test, then GameStart
+ * - Each shot: Shot, Result, NextShot
+ * - After the last shot: End
  */
 class RPGolSequenceTarget : public RPGolDebugObject {
 public:
     /**
-     * @brief Sets up the event
+     * @brief Sets up the game
      */
     class Start : public RPGolPhaseBase {
     public:
@@ -34,7 +40,7 @@ public:
     };
 
     /**
-     * @brief Skips the player in the fitness test
+     * @brief Takes the place of Intro in the fitness test, and shows nothing
      */
     class FitnessStart : public RPGolPhaseBase {
     public:
@@ -42,7 +48,7 @@ public:
     };
 
     /**
-     * @brief Shows the title of the event
+     * @brief Shows the "Start" caption
      */
     class GameStart : public RPGolPhaseBase {
     public:
@@ -50,7 +56,7 @@ public:
     };
 
     /**
-     * @brief Waits for the shot and its end
+     * @brief Waits for the shot and its points
      */
     class Shot : public RPGolPhaseBase {
     public:
@@ -74,7 +80,7 @@ public:
     };
 
     /**
-     * @brief Shows the result of the event
+     * @brief Ends the game
      */
     class End : public RPGolPhaseBase {
     public:
@@ -87,41 +93,18 @@ public:
     //! No score yet
     enum { SCORE_NONE = -9999 };
 
-    /**
-     * @brief Selects random winds for all shots
-     */
+    //! Frames from the start of a shot to the end of the wind announcement
+    enum { WIND_FRAME = 110 };
+
     void SetupWinds();
-    /**
-     * @brief Gets the score of the training, up to 1000
-     */
     int GetScore() const;
-    /**
-     * @brief Gets the sum of the points of all shots
-     */
     int GetTotal() const;
-    /**
-     * @brief Shows the shot layout with the results so far
-     */
     void ShowShotInfo();
-    /**
-     * @brief Sets the points of the shot, and moves the pin to the ball
-     */
     void SetScore(int score, const RPGolVec3& rPos, int target);
-    /**
-     * @brief Tests whether the shot has its points
-     */
     BOOL IsScored() const;
-    /**
-     * @brief Plays the sound of the hit, by the points
-     */
+    // MATCH: The compiler would inline these two
     void PlayHitSe() DECOMP_DONT_INLINE;
-    /**
-     * @brief Plays the fanfare of the result, by the points
-     */
     void PlayScoreFanfare() DECOMP_DONT_INLINE;
-    /**
-     * @brief Flashes the wind and plays its sound while the player waits
-     */
     void CalcWind();
 
 public:
@@ -133,14 +116,14 @@ public:
     Result mResult;             // at 0x68
     NextShot mNextShot;         // at 0x7C
     End mEnd;                   // at 0x90
-    int mScores[SHOT_NUM];     // at 0xA4
-    int mShotIndex;            // at 0xCC
-    int unkD0;                 // at 0xD0
-    bool mIsHit;               // at 0xD4
-    int mWindDirs[SHOT_NUM];   // at 0xD8
-    int mWindSpeeds[SHOT_NUM]; // at 0x100
-    int mWindTimer;            // at 0x128
-    bool unk12C;               // at 0x12C
+    int mScores[SHOT_NUM];      // at 0xA4, points, or SCORE_NONE
+    int mShotIndex;             // at 0xCC
+    int unkD0;                  // at 0xD0, set to 0, never read
+    bool mHasScored;            // at 0xD4, the current shot has its points
+    int mWindDirs[SHOT_NUM];    // at 0xD8, 0 to 7
+    int mWindSpeeds[SHOT_NUM];  // at 0x100, 0 to 15
+    int mWindTimer;             // at 0x128, frames left, see CalcWind
+    bool mHasShownWind;         // at 0x12C, the text of the wind has pulsed
 };
 
 //! @}

@@ -12,9 +12,10 @@ class RPGrpModelAnm;
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
-
 /**
- * @brief Joint animation player for a model
+ * @brief Plays the joint animations of the body of a player
+ * @details RPBsbAvatar owns it. RPGrpModelAnm does the work. This class adds a
+ * speed for all animations, and it counts the frame a second time.
  */
 class RPBsbModelAnm {
 public:
@@ -23,35 +24,12 @@ public:
 
     void SetModel(RPGrpModel* pModel);
 
-    /**
-     * @brief Gets the index of a joint of the model
-     *
-     * @param pName Joint name
-     */
     int GetJointIndex(const char* pName);
 
-    /**
-     * @brief Updates the frame
-     *
-     * @param rate Frames to advance
-     */
     void Calc(f32 rate);
 
-    /**
-     * @brief Starts an animation without blending
-     */
     void Start(u16 idx, f32 frame);
-    /**
-     * @brief Starts an animation and blends it with the current one
-     *
-     * @param idx Animation index
-     * @param blend Length of the blend
-     * @param frame First frame
-     */
     void StartBlend(u16 idx, f32 blend, f32 frame);
-    /**
-     * @brief Starts an animation and blends only if one is playing
-     */
     void StartAuto(u16 idx, f32 blend, f32 frame);
 
     bool IsFinished() const;
@@ -63,9 +41,9 @@ public:
 public:
     RPGrpModel* mpModel;  // at 0x4
     RPGrpModelAnm* mpAnm; // at 0x8
-    f32 mRate;            // at 0xC
-    f32 mFrame;           // at 0x10
-    f32 mFrameMax;        // at 0x14
+    f32 mRate;            // at 0xC, speed, 1 is normal
+    f32 mFrame;           // at 0x10, stays at mFrameMax at the end
+    f32 mFrameMax;        // at 0x14, number of frames of the animation
 };
 
 //! @}
