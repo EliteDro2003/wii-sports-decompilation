@@ -13,7 +13,16 @@
 class RPGrpModel;
 
 /**
- * @brief Model material setting
+ * @brief Settings of one material of a model, which the game can change
+ *
+ * RPGrpModel creates one for each of its materials. The constructor copies the
+ * settings out of the material resource. To change a material, the game changes
+ * the copy and sets the matching flag with SetSyncFlags. Calc then writes the
+ * flagged settings back, before the model is drawn.
+ *
+ * The resource is shared by all models that are made from it, except for the
+ * parts that the model has its own copy of (bufferOption in
+ * RPGrpModel::Construct).
  */
 class RPGrpModelMaterial {
 public:
@@ -21,15 +30,18 @@ public:
      * @brief Settings to write back to the material resource
      */
     enum ESyncFlag {
-        ESyncFlag_ResGenMode = 1 << 0,
-        ESyncFlag_ResMatChan = 1 << 1,
-        ESyncFlag_ResMatPix = 1 << 3,
-        ESyncFlag_ResMatTev = 1 << 4,
-        ESyncFlag_ResTexSrt = 1 << 9,
-        ESyncFlag_ChanColor = 1 << 11,
-        ESyncFlag_TevSwapMode = 1 << 12,
+        ESyncFlag_ResGenMode = 1 << 0,   //!< GenMode
+        ESyncFlag_ResMatChan = 1 << 1,   //!< ChanCtrl
+        ESyncFlag_ResMatPix = 1 << 3,    //!< MatPix
+        ESyncFlag_ResMatTev = 1 << 4,    //!< MatTevColor
+        ESyncFlag_ResTexSrt = 1 << 9,    //!< Texture effect matrices
+        ESyncFlag_ChanColor = 1 << 11,   //!< ChanColor
+        ESyncFlag_TevSwapMode = 1 << 12, //!< TevSwapMode
     };
 
+    /**
+     * @brief TEV color registers, an index for MatTevColor::colors
+     */
     enum ETevColor {
         ETevColor_Reg0,
         ETevColor_Reg1,
@@ -38,6 +50,9 @@ public:
         ETevColor_Max
     };
 
+    /**
+     * @brief TEV constant colors, an index for MatTevColor::kColors
+     */
     enum ETevKColor {
         ETevKColor_Reg0,
         ETevKColor_Reg1,
@@ -153,41 +168,45 @@ private:
      * @brief Material flags
      */
     enum EFlag {
-        EFlag_Visible = 1 << 0,     //!< Material should be drawn
-        EFlag_PrevVisible = 1 << 1, //!< Visibility in the material resource
+        //! Material should be drawn. Set by the constructor, never cleared.
+        EFlag_Visible = 1 << 0,
+        //! Visibility in the material resource
+        EFlag_PrevVisible = 1 << 1,
     };
 
-    //! Number of color channels (color and alpha)
+    //! Number of color channels, each with a color and an alpha part
     static const int CHAN_NUM = 2;
+    //! Number of channel controls (color 0, color 1, alpha 0 and alpha 1)
+    static const int CHAN_CTRL_NUM = GX_ALPHA1 - GX_COLOR0 + 1;
 
     //! Pixel settings used when the material resource has none
     static const MatPix DEFAULT_MAT_PIX;
 
 private:
-    //! Settings to write back to the material resource
+    //! Settings to write back to the material resource (ESyncFlag bits)
     u32 mSyncFlags; // at 0x0
 
-    u16 unk4;
+    u16 unk4; // set to 0, not read
     //! Material flags
     u8 mFlags; // at 0x6
 
     //! General settings
     GenMode mGenMode; // at 0x7
-    char unkC[0x10 - 0xC];
-    //! Color channel control settings
-    ChanCtrl* mpChanCtrls[GX_ALPHA1 - GX_COLOR0 + 1]; // at 0x10
+    char unkC[0x10 - 0xC]; // not used
+    //! Color channel control settings, by GXChannelID
+    ChanCtrl* mpChanCtrls[CHAN_CTRL_NUM]; // at 0x10
     //! TEV color settings
     MatTevColor mMatTevColor; // at 0x20
     //! Pixel settings
     MatPix mMatPix; // at 0x48
-    //! Texture effect matrices
+    //! Texture effect matrices. They lie in the material resource itself.
     nw4r::math::MTX34* mpEffectMtxs[GX_MAX_TEXMAP]; // at 0x58
-    u8* unk78;
+    u8* unk78; // one byte per TEV stage, never written or read
     //! Color channel colors
     ChanColor* mpChanColors[CHAN_NUM]; // at 0x7C
     //! TEV swap mode tables
     TevSwapMode mTevSwapModes[GX_MAX_TEVSWAP]; // at 0x84
-    char unk94[0x98 - 0x94];
+    char unk94[0x98 - 0x94]; // not used
 
     //! Material resource
     const nw4r::g3d::ResMat mResMat; // at 0x98
@@ -195,48 +214,26 @@ private:
     nw4r::g3d::ScnMdl::CopiedMatAccess mCopiedMatAccess; // at 0x9C
 
 public:
-    /**
-     * @brief Constructor
-     *
-     * @param pModel Parent model
-     * @param idx Material index
-     */
     RPGrpModelMaterial(RPGrpModel* pModel, u16 idx);
 
-    /**
-     * @brief Destructor
-     */
     virtual ~RPGrpModelMaterial() {} // at 0x8
 
-    /**
-     * @brief Writes modified settings back to the material resource
-     */
     void Calc();
 
-    /**
-     * @brief Reads the general settings from the material resource
-     *
-     * @param[out] pGenMode General settings
-     */
     void GetGenMode(GenMode* pGenMode);
-    /**
-     * @brief Writes the general settings to the material resource
-     *
-     * @param rGenMode General settings
-     */
     void SetGenMode(const GenMode& rGenMode);
 
-    /**
-     * @brief Makes a texture's mapping mode manual
-     *
-     * @param id Texture index
-     */
     void SetManualMapMode(u32 id);
 
     void SetSyncFlags(u32 flags) {
         mSyncFlags |= flags;
     }
 
+    /**
+     * @brief Gets the effect matrix of a texture, for reading and writing
+     *
+     * After a change the caller sets ESyncFlag_ResTexSrt.
+     */
     nw4r::math::MTX34* GetEffectMtx(int idx) const {
         return mpEffectMtxs[idx];
     }
