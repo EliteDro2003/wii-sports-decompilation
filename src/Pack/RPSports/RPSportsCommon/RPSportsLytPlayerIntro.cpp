@@ -27,25 +27,30 @@ namespace {
 
 /**
  * @brief Best record message of a training game
+ * @details The message at idx has the singular of the unit ("1 pt"), the next
+ * one the plural ("2 pts").
  */
 struct RecordMsg {
     RecordMsg(int sport_, int game_, int num_, u32 group_, u32 idx_)
         : sport(sport_), game(game_), num(num_), group(group_), idx(idx_) {}
 
-    int sport; // at 0x0
-    int game;  // at 0x4
-    int num;   // at 0x8 (number of score values in the message)
+    int sport; // at 0x0, see RPSysSceneCreator::ESportID
+    int game;  // at 0x4, number of the training game
+    int num;   // at 0x8, number of score values in the message
     u32 group; // at 0xC
-    u32 idx;   // at 0x10 (the next message is for a missing score)
+    u32 idx;   // at 0x10
 };
 
 } // namespace
 
-//! Medal value of a platinum medal
+//! Medal value of a platinum medal (0 is no medal)
 static const int MEDAL_PLATINUM = 4;
 //! Length of a score string
 static const int SCORE_LEN = 32;
+//! Message group of the player's name: "Pro" (or nothing) and the name
+static const int MSG_NAME = 29600;
 
+//! Best record messages, ended by the entry with ESportID_Max
 static RecordMsg sRecordMsgs[] = {
     RecordMsg(RPSysSceneCreator::ESportID_Tns, 0, 1, 29610, 0),
     RecordMsg(RPSysSceneCreator::ESportID_Tns, 1, 1, 29611, 0),
@@ -65,7 +70,7 @@ static RecordMsg sRecordMsgs[] = {
     RecordMsg(RPSysSceneCreator::ESportID_Max, 3, 0, 0, 0),
 };
 
-//! Score strings (the message keeps no copy)
+//! Score values as text, for the best record message
 static wchar_t sScoreText0[SCORE_LEN];
 static wchar_t sScoreText1[SCORE_LEN];
 
@@ -79,11 +84,14 @@ static const char* sEffectNames[] = {
     "Scm_intro_medal03",
 };
 
-//! When the turn sound is played
+//! The turn sound is played once mTimer is above this (frames)
 static f32 sTurnSeFrame = 10.0f;
 
 // The functions are written in reverse address order (-inline deferred).
 
+/**
+ * @brief Counts the record messages and creates the platinum medal effects
+ */
 RPSportsLytPlayerIntro::RPSportsLytPlayerIntro()
     : mpMessage(NULL),
       mpLayout(NULL),
@@ -108,6 +116,12 @@ RPSportsLytPlayerIntro::RPSportsLytPlayerIntro()
     }
 }
 
+/**
+ * @brief Loads the layout, its animations and its panes
+ *
+ * @param pArchive Archive that holds playerIntroduction.arc
+ * @param pMessage Messages of the scene
+ */
 void RPSportsLytPlayerIntro::Init(EGG::Archive* pArchive,
                                   RPSysMessage* pMessage) {
     mpMessage = pMessage;
@@ -141,6 +155,9 @@ void RPSportsLytPlayerIntro::Init(EGG::Archive* pArchive,
     mpPanes[EPane_Strap] = mpLayout->findPane("N_strap_00");
 }
 
+/**
+ * @brief Hides the layout and makes it ready to be opened again
+ */
 void RPSportsLytPlayerIntro::Reset() {
     mpLayout->unbindAllAnmObj();
 
@@ -154,6 +171,9 @@ void RPSportsLytPlayerIntro::Reset() {
     }
 }
 
+/**
+ * @brief Runs the introduction from the in animation to the out animation
+ */
 void RPSportsLytPlayerIntro::Calc() {
     s32 player = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
 
@@ -183,8 +203,9 @@ void RPSportsLytPlayerIntro::Calc() {
         mpLayout->calc();
 
         if (mpAnms[EAnm_In]->isFinished()) {
-            int medal =
-                RPSportsPlayerMgr::GetInstance()->GetPlayer(-1)->GetTrainingMedal();
+            int medal = RPSportsPlayerMgr::GetInstance()
+                            ->GetPlayer(-1)
+                            ->GetTrainingMedal();
             if (medal == MEDAL_PLATINUM) {
                 for (int i = 0; i < EFFECT_MAX; i++) {
                     mpEffects[i]->create();
@@ -204,6 +225,8 @@ void RPSportsLytPlayerIntro::Calc() {
         UpdateLed();
         mpLayout->calc();
 
+        // The A button must not close the introduction, and the pause menu must
+        // not open, while the player still has to press A and B
         if (!RPSportsBaseScene::GetInstance()->GetLytABPress()->IsFinished()) {
             RPSportsBaseScene::GetInstance()->GetSkipAButton()->SetVisible(
                 false);
@@ -249,6 +272,7 @@ void RPSportsLytPlayerIntro::Calc() {
     }
     }
 
+    // Play the turn sound on the player's remote
     if (!mIsSePlayed) {
         if (mTimer > sTurnSeFrame) {
             RPSportsBaseScene::GetInstance()->StartTurnSe();
@@ -262,6 +286,9 @@ void RPSportsLytPlayerIntro::Calc() {
     UpdateEffect();
 }
 
+/**
+ * @brief Keeps the platinum medal effects at the medal
+ */
 void RPSportsLytPlayerIntro::UpdateEffect() {
     if (mpPanes[EPane_Medal] != NULL) {
         const nw4r::math::MTX34& rMtx = mpPanes[EPane_Medal]->GetGlobalMtx();
@@ -274,22 +301,35 @@ void RPSportsLytPlayerIntro::UpdateEffect() {
     }
 }
 
+/**
+ * @brief Draws the layout while the introduction runs
+ */
 void RPSportsLytPlayerIntro::Draw() {
     if (mIsVisible) {
         mpLayout->draw();
     }
 }
 
+/**
+ * @brief Starts the introduction of the current player
+ * @details Works only once after a Reset.
+ */
 void RPSportsLytPlayerIntro::Open() {
     if (mState == EState_None) {
         mState = EState_Open;
     }
 }
 
+/**
+ * @brief Tests whether the out animation has started (or has ended)
+ */
 bool RPSportsLytPlayerIntro::IsClosing() const {
     return mState >= EState_Out;
 }
 
+/**
+ * @brief Tests whether the introduction has ended
+ */
 bool RPSportsLytPlayerIntro::IsClosed() const {
     return mState == EState_Close;
 }
@@ -300,11 +340,13 @@ void RPSportsLytPlayerIntro::StartAnm(int id) {
     mpAnms[id]->play();
 }
 
+/**
+ * @brief Shows the strap reminder when players share a remote
+ */
 void RPSportsLytPlayerIntro::UpdateStrap() {
     RPSportsPlayerMgr* pMgr = RPSportsPlayerMgr::GetInstance();
     s32 playerNum = pMgr->GetPlayerNum();
 
-    // The strap note is only needed when players share a remote
     if (pMgr->GetRemoteNum() < playerNum) {
         mpPanes[EPane_Strap]->SetVisible(true);
     } else {
@@ -312,6 +354,9 @@ void RPSportsLytPlayerIntro::UpdateStrap() {
     }
 }
 
+/**
+ * @brief Opens the A button prompt for the current player
+ */
 void RPSportsLytPlayerIntro::OpenButton() {
     RPSportsSkipAButton* pButton =
         RPSportsBaseScene::GetInstance()->GetSkipAButton();
@@ -329,6 +374,10 @@ void RPSportsLytPlayerIntro::UpdateColor() {
     mpLayout->findPicture("P_playerColor_00")->applyPlayerColor(player);
 }
 
+/**
+ * @brief Writes the player's best record in this training game
+ * @details Hidden when the player has never played the game.
+ */
 void RPSportsLytPlayerIntro::UpdateRecord() {
     s32 sport = RPSportsBaseScene::GetInstance()->GetSport();
     s32 game = RPSportsStaticMem::instance()->mUnkC;
@@ -346,6 +395,8 @@ void RPSportsLytPlayerIntro::UpdateRecord() {
             u32 idx = sRecordMsgs[i].idx;
             int num = sRecordMsgs[i].num;
 
+            // GetString tells whether the value takes the singular. The first
+            // value decides for the whole message.
             if (!score.GetString(0, sScoreText0, SCORE_LEN, true)) {
                 idx++;
             }
@@ -371,10 +422,13 @@ void RPSportsLytPlayerIntro::UpdateName() {
     RPSysMessage* pMessage = RPSportsBaseScene::GetInstance()->GetMessage();
     RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(-1);
     mpLayout->findTextBox("T_pName_00")
-        ->setMessage(pMessage, 29600, 0, 2, pPlayer->GetName(),
+        ->setMessage(pMessage, MSG_NAME, 0, 2, pPlayer->GetName(),
                      pPlayer->GetProString());
 }
 
+/**
+ * @brief Lights the lamp of the current player's remote, and no other
+ */
 void RPSportsLytPlayerIntro::UpdateLed() {
     RPSportsPlayerMgr* pMgr = RPSportsPlayerMgr::GetInstance();
     s32 chan = pMgr->GetChannel(pMgr->GetCurrentPlayer());
@@ -398,6 +452,9 @@ void RPSportsLytPlayerIntro::UpdateLed() {
     }
 }
 
+/**
+ * @brief Shows the player's best medal in this training game, if any
+ */
 void RPSportsLytPlayerIntro::UpdateMedal() {
     RPSportsPlayer* pPlayer = RPSportsPlayerMgr::GetInstance()->GetPlayer(-1);
     int medal = pPlayer->GetTrainingMedal();
@@ -409,6 +466,7 @@ void RPSportsLytPlayerIntro::UpdateMedal() {
 
         for (int i = EPane_MedalCopper, no = 0; i <= EPane_MedalPlatinum;
              i++, no++) {
+            // The panes start with bronze, which is medal 1
             if (no == medal - 1) {
                 mpPanes[i]->SetVisible(true);
             } else {

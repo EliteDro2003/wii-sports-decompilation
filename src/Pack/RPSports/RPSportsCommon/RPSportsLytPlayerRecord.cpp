@@ -11,11 +11,29 @@
 // NOTE: Only the class name is official (from upstream's unit name). The
 // other names are guesses.
 
+//! Sport of the layouts that Golf and Bowling share: 0 is Bowling, 1 is Golf
 extern "C" s32 lbl_804BF6E8;
 
+//! Message groups in sports_message.bmg
+static const int MSG_NAME = 23111;  //!< Name of the player
+static const int MSG_BEST = 23112;  //!< "Best"
+static const int MSG_SKILL = 23114; //!< "Skill Level"
+static const int MSG_SCORE = 23116; //!< "Score"
 
+//! Length of the number strings
+static const int TEXT_LEN = 32;
+
+//! Best score of a golf course without a record
+static const int GOL_BEST_NONE = 99;
+
+/**
+ * @brief Loads the layout and finds its panes
+ *
+ * @param pAccessor Accessor of playerIntroduction.arc
+ * @param pMessage Messages of the sports (sports_message.bmg)
+ */
 void RPSportsLytPlayerRecord::Init(RPSysLytResAccessor* pAccessor,
-                               RPSysMessage* pMessage) {
+                                   RPSysMessage* pMessage) {
     mpMessage = pMessage;
 
     mpLayout = RPSysLayout::create(NULL, pAccessor, "pIRecord_00.brlyt");
@@ -59,14 +77,23 @@ void RPSportsLytPlayerRecord::Init(RPSysLytResAccessor* pAccessor,
     mpBLineS = mpLayout->findPane("P_bLineS_00");
 }
 
+/**
+ * @brief Goes back to the closed state and unbinds the animations
+ */
 void RPSportsLytPlayerRecord::Reset() {
     mpLayout->reset();
     mpLayout->unbindAllAnmObj();
-    mState = 0;
+    mState = EState_Closed;
 }
 
+/**
+ * @brief Opens or closes the table as requested and fills it in again
+ *
+ * @param pArg State of the game
+ */
 void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
-    if ((mState == 0 || mState == 3) && mIsOpen) {
+    // Start the in or the out animation when the request changes
+    if ((mState == EState_Closed || mState == EState_Out) && mIsOpen) {
         mpLayout->unbindAllAnmObj();
         mpLayout->bindAnmObj(mpAnmIn);
 
@@ -75,10 +102,10 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
         pAnm->setFlags(0);
         pAnm->setEnabled(true);
 
-        mState = 1;
+        mState = EState_In;
     }
 
-    if ((mState == 1 || mState == 2) && !mIsOpen) {
+    if ((mState == EState_In || mState == EState_Wait) && !mIsOpen) {
         mpLayout->unbindAllAnmObj();
         mpLayout->bindAnmObj(mpAnmOut);
 
@@ -87,22 +114,24 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
         pAnm->setFlags(0);
         pAnm->setEnabled(true);
 
-        mState = 3;
+        mState = EState_Out;
     }
 
-    if (mState == 1 && mpAnmIn->isFinished()) {
-        mState = 2;
+    if (mState == EState_In && mpAnmIn->isFinished()) {
+        mState = EState_Wait;
     }
 
-    if (mState == 3 && mpAnmOut->isFinished()) {
-        mState = 0;
+    if (mState == EState_Out && mpAnmOut->isFinished()) {
+        mState = EState_Closed;
     }
 
+    // Hide all rows and backgrounds, the ones in use are shown below
     for (int i = 0; i < PLAYER_MAX; i++) {
         mRows[i].pBg->SetVisible(false);
         mRows[i].pRoot->SetVisible(false);
     }
 
+    // Choose between the ranking and the table of the best scores
     bool ranked;
     if (lbl_804BF6E8 == 0 || pArg->noRanking) {
         ranked = false;
@@ -112,6 +141,8 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
 
     s32 order[PLAYER_MAX] = {0, 1, 2, 3};
 
+    // Sort the players by score to par, the lowest first (bubble sort). Players
+    // with the same score stay in order. Four players take four passes at most.
     if (ranked) {
         for (int n = 0; n < 256; n++) {
             bool swapped = false;
@@ -132,38 +163,47 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
+    // Fill in the rows. The rows count from the bottom, so the first player of
+    // the order is at the top.
     for (int i = 0; i < pArg->playerNum; i++) {
         s32 player = order[i];
         int row = pArg->playerNum - i - 1;
-        RPSportsPlayer* pRecord = RPSportsPlayerMgr::GetInstance()->GetPlayer(player);
+        RPSportsPlayer* pPlayer =
+            RPSportsPlayerMgr::GetInstance()->GetPlayer(player);
 
-        wchar_t best[32];
-        wchar_t skill[32];
+        wchar_t best[TEXT_LEN];
+        wchar_t skill[TEXT_LEN];
 
         if (lbl_804BF6E8 == 0) {
-            RPSysStringUtility::GetStringHalfSizeNumber(pRecord->GetBowStandardBest(),
-                                                        best, 32, false);
             RPSysStringUtility::GetStringHalfSizeNumber(
-                (s32)pRecord->GetSkillLevel(0), skill, 32, false);
+                pPlayer->GetBowStandardBest(), best, TEXT_LEN, false);
+            RPSysStringUtility::GetStringHalfSizeNumber(
+                (s32)pPlayer->GetSkillLevel(0), skill, TEXT_LEN, false);
         } else if (ranked) {
             RPSysStringUtility::GetStringHalfSizeNumber(pArg->scores[player],
-                                                        best, 32, true);
-            RPSysStringUtility::GetStringHalfSizeNumber(0, skill, 32, false);
+                                                        best, TEXT_LEN, true);
+            // The narrow form has no skill column
+            RPSysStringUtility::GetStringHalfSizeNumber(0, skill, TEXT_LEN,
+                                                        false);
         } else {
             RPSysStringUtility::GetStringHalfSizeNumber(
-                pRecord->GetGolStandardBest(static_cast<RPSportsPlayerData::ECourse>(RPSportsStaticMem::instance()->GetUnkAC())),
-                best, 32, true);
+                pPlayer->GetGolStandardBest(
+                    static_cast<RPSportsPlayerData::ECourse>(
+                        RPSportsStaticMem::instance()->GetUnkAC())),
+                best, TEXT_LEN, true);
             RPSysStringUtility::GetStringHalfSizeNumber(
-                (s32)pRecord->GetSkillLevel(0), skill, 32, false);
+                (s32)pPlayer->GetSkillLevel(0), skill, TEXT_LEN, false);
         }
 
         bool noRecord = false;
-        if (lbl_804BF6E8 == 0 && pRecord->GetStandardPlayCount() == 0) {
+        if (lbl_804BF6E8 == 0 && pPlayer->GetStandardPlayCount() == 0) {
             noRecord = true;
         }
         if (lbl_804BF6E8 == 1 &&
-            pRecord->GetGolStandardBest(static_cast<RPSportsPlayerData::ECourse>(RPSportsStaticMem::instance()->GetUnkAC())) ==
-                99) {
+            pPlayer->GetGolStandardBest(
+                static_cast<RPSportsPlayerData::ECourse>(
+                    RPSportsStaticMem::instance()->GetUnkAC())) ==
+                GOL_BEST_NONE) {
             noRecord = true;
         }
 
@@ -178,12 +218,13 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
         mRows[row].pNumSkill->setText(skill, 0);
         mRows[row].pBaseL->applyPlayerColor(player);
         mRows[row].pBaseS->applyPlayerColor(player);
-        mRows[row].pName->setMessage(mpMessage, 0x5A47, 0, 1,
-                                     pRecord->GetName());
+        mRows[row].pName->setMessage(mpMessage, MSG_NAME, 0, 1,
+                                     pPlayer->GetName());
 
+        // Switch the row between the wide and the narrow form
         if (!ranked) {
-            mRows[row].pSkill->setMessage(mpMessage, 0x5A4A, 0, 0);
-            mRows[row].pBest->setMessage(mpMessage, 0x5A48, 0, 0);
+            mRows[row].pSkill->setMessage(mpMessage, MSG_SKILL, 0, 0);
+            mRows[row].pBest->setMessage(mpMessage, MSG_BEST, 0, 0);
             mRows[row].pNumSkill->SetVisible(true);
             mRows[row].pSkill->SetVisible(true);
             mRows[row].pBaseL->SetVisible(true);
@@ -195,7 +236,7 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
             mpBLineL->SetVisible(true);
             mpBLineS->SetVisible(false);
         } else {
-            mRows[row].pBest->setMessage(mpMessage, 0x5A4C, 0, 0);
+            mRows[row].pBest->setMessage(mpMessage, MSG_SCORE, 0, 0);
             mRows[row].pNumSkill->SetVisible(false);
             mRows[row].pSkill->SetVisible(false);
             mRows[row].pBaseL->SetVisible(false);
@@ -209,6 +250,7 @@ void RPSportsLytPlayerRecord::Calc(const RPSportsLayoutArg* pArg) {
         }
     }
 
+    // Show the background for this number of players
     int last = pArg->playerNum - 1;
     mRows[last].pBg->SetVisible(true);
     mpLayout->calc();
@@ -219,5 +261,5 @@ void RPSportsLytPlayerRecord::Draw() {
 }
 
 bool RPSportsLytPlayerRecord::IsClosed() {
-    return mState == 0;
+    return mState == EState_Closed;
 }

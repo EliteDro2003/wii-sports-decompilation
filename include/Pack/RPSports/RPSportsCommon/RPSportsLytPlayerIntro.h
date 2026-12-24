@@ -19,47 +19,25 @@ class RPSysMessage;
 // other names are guesses.
 
 /**
- * @brief Player introduction before a training game (playerIntroduction)
- * @details Shows the current player's name, best record and medal.
+ * @brief Player introduction before a training game
+ * (playerIntroduction_00.brlyt)
+ * @details RPSportsBaseScene owns one in training mode, and the sequence of
+ * each training game opens it. It shows the name, the best record and the medal
+ * of the current player, and lights the lamp of the remote to use. When
+ * needed, the player first has to press A and B together (RPSportsLytABPress).
+ * After that the A button closes the introduction.
  */
 class RPSportsLytPlayerIntro {
 public:
-    /**
-     * @brief Constructor
-     */
     RPSportsLytPlayerIntro();
 
-    /**
-     * @brief Loads the layout
-     *
-     * @param pArchive Archive that holds playerIntroduction.arc
-     * @param pMessage Message resource
-     */
     void Init(EGG::Archive* pArchive, RPSysMessage* pMessage);
-    /**
-     * @brief Resets the layout state
-     */
     void Reset();
-    /**
-     * @brief Updates the introduction
-     */
     void Calc();
-    /**
-     * @brief Draws the introduction
-     */
     void Draw();
 
-    /**
-     * @brief Starts the introduction of the current player
-     */
     void Open();
-    /**
-     * @brief Tests whether the out animation has started
-     */
     bool IsClosing() const;
-    /**
-     * @brief Tests whether the introduction has ended
-     */
     bool IsClosed() const;
 
 private:
@@ -68,36 +46,42 @@ private:
      */
     enum EState {
         EState_None,  //!< Hidden
-        EState_Open,  //!< Starting the in animation
+        EState_Open,  //!< Opened, the in animation starts in the next Calc
         EState_In,    //!< Playing the in animation
-        EState_Wait,  //!< Waiting for the player
+        EState_Wait,  //!< Waiting for the player's A button
         EState_Out,   //!< Playing the out animation
-        EState_Close, //!< Finished
+        EState_Close, //!< Finished, stays until Reset
     };
 
+    /**
+     * @brief Layout animation
+     */
     enum EAnm {
         EAnm_In,
         EAnm_Out,
-        EAnm_2, // Unused
-        EAnm_LedOn,
-        EAnm_LedOff,
+        EAnm_2,      //!< Not loaded
+        EAnm_LedOn,  //!< Look of a lit lamp
+        EAnm_LedOff, //!< Look of a dark lamp
         EAnm_Max
     };
 
+    /**
+     * @brief Layout pane
+     */
     enum EPane {
-        EPane_0, // Unused
+        EPane_0, //!< Not loaded
         EPane_Led1,
         EPane_Led2,
         EPane_Led3,
         EPane_Led4,
-        EPane_Medal,
+        EPane_Medal, //!< Parent of the four medals
         EPane_MedalCopper,
         EPane_MedalSilver,
         EPane_MedalGold,
         EPane_MedalPlatinum,
-        EPane_Strap,
-        EPane_11, // Unused
-        EPane_12, // Unused
+        EPane_Strap, //!< Reminder to use the wrist strap
+        EPane_11,    //!< Not loaded
+        EPane_12,    //!< Not loaded
         EPane_Max
     };
 
@@ -115,15 +99,15 @@ private:
     void UpdateMedal();
 
 private:
-    RPSysMessage* mpMessage;            // at 0x0
-    RPSysLayout* mpLayout;              // at 0x4
-    RPSysLytAnmObj* mpAnms[EAnm_Max];   // at 0x8
+    RPSysMessage* mpMessage;             // at 0x0, nothing reads it
+    RPSysLayout* mpLayout;               // at 0x4
+    RPSysLytAnmObj* mpAnms[EAnm_Max];    // at 0x8
     nw4r::lyt::Pane* mpPanes[EPane_Max]; // at 0x1C
-    RPSysEffect* mpEffects[EFFECT_MAX]; // at 0x50
-    int mState;                         // at 0x5C
-    f32 mTimer;                         // at 0x60
-    bool mIsVisible;                    // at 0x64
-    bool mIsSePlayed;                   // at 0x65
+    RPSysEffect* mpEffects[EFFECT_MAX];  // at 0x50, for the platinum medal
+    int mState;                          // at 0x5C, see EState
+    f32 mTimer;       // at 0x60, frames since the opening, -1 before it
+    bool mIsVisible;  // at 0x64
+    bool mIsSePlayed; // at 0x65, whether the turn sound has been played
 };
 
 //! @}
