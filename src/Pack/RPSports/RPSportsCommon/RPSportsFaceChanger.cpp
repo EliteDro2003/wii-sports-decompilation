@@ -2,7 +2,7 @@
 #include <Pack/RPUtility/RPUtlRandom.h>
 #include <RPSports/RPSportsCommon/RPSportsFaceChanger.h>
 
-//! Length of a blink
+//! Length of a blink, in frames
 static const f32 BLINK_FRAME = 6.0f;
 
 // MATCH: The functions are written in reverse address order (-inline deferred).
@@ -27,7 +27,7 @@ void RPSportsFaceChanger::SetExpression(RFLExpression expression) {
  * @brief Updates the blink timer and applies the expression to the model
  */
 void RPSportsFaceChanger::Calc() {
-    // Frames between two blinks. The short ones give a double blink
+    // Timer values between two blinks. The short ones give a double blink
     const int intervals[] = {10, 10, 120, 180, 250, 260, 270, 280, 290, 300};
 
     RFLExpression expression = mExpression;
