@@ -614,7 +614,7 @@ void RPBsbSequenceUchiwake::Setup() {
     SetPitcherPos(mpPitcher);
     SetBatterPos(mpBatter);
     mpBall->Hide(false);
-    mpBatter->mpBat->SetVisible(true);
+    mpBatter->mpBat->SetTrail(true);
 
     RPBsbField* pField = mpConfig->mpField;
     pField->SetBatterShadow(mpBatter);

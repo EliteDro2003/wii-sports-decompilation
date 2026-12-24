@@ -539,7 +539,7 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
             pBatter->SetTeam(j, channel);
             pBatter->mPlayerNo = number++;
             pBatter->mPosition = 0;
-            pBatter->unk4DC = i + 1;
+            pBatter->mBattingNo = i + 1;
             pBatter->LoadResource();
             pBatter->mHomePlatePos = homePos;
 
@@ -550,7 +550,7 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
             }
 
             pBatter->SetCtrl(mpCtrls[j]);
-            pBatter->unk284 = false;
+            pBatter->mIsBuntEnabled = false;
         }
     }
 }
@@ -1171,7 +1171,7 @@ void RPBsbSequenceVs::CalcEnd() {}
 
 void RPBsbSequenceVs::NextBatter(BOOL keepBat, BOOL isFirst) {
     if (!keepBat) {
-        mpBatter->mpBat->SetVisible(false);
+        mpBatter->mpBat->SetTrail(false);
     }
 
     mpBatterManager->Next();
@@ -1185,7 +1185,7 @@ void RPBsbSequenceVs::NextBatter(BOOL keepBat, BOOL isFirst) {
     mpBatter->mpPitcher = mpPitchers[mBatTeam ^ 1];
     mpBatter->Reset();
     SetBatterPos(mpBatter);
-    mpBatter->mpBat->SetVisible(true);
+    mpBatter->mpBat->SetTrail(true);
     mpConfig->mpField->SetBatterShadow(mpBatter);
     mpCameras[0]->mpAvatar = mpBatter;
 
