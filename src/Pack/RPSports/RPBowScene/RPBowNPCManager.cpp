@@ -31,7 +31,7 @@ void RPBowNPCManager::initialize() {
  */
 static inline RPBowNPCBall* GetBallReturn(RPBowObjManager* pObjManager, int i) {
     const int BALL_RETURN[] = {0, 1, 0, 3, 2, 3};
-    return pObjManager->entities.ballReturns[BALL_RETURN[i]];
+    return pObjManager->entities.pBallRacks[BALL_RETURN[i]];
 }
 
 /**

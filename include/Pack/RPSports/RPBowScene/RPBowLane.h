@@ -46,8 +46,8 @@ struct BvhEntryHeader {
  * @brief The collision meshes of a lane, with some values from the tuning
  *
  * RPBowKColManager.cpp loads the meshes and tests spheres against them. The
- * members tuningNN hold BowlingPhysicsData::field_NN. No code that reads them
- * is known.
+ * members tuningNN hold the value at 0xNN of BowlingPhysicsData. No code that
+ * reads them is known.
  */
 struct LaneBvhData {
     // total size: 0x20
@@ -133,7 +133,7 @@ struct ThrowContext {
     int stopTimer;                      // offset 0xBC, size 0x4 (0 until the
                                         // ball stops on the lane)
     int animationMode;                  // offset 0xC0, size 0x4 (see
-                                        // RPBowLane::updatePinSetter)
+                                        // RPBowLane::UpdatePinSetter)
     int frameCount;                     // offset 0xC4, size 0x4
     u8 isReplaySaved;                   // offset 0xC8, size 0x1
     u8 pad_0xC9[0x3];                   // offset 0xC9, size 0x3
@@ -398,10 +398,10 @@ public:
                      float z);
     void DebugDrawFriction(BowlingPhysicsData* pData);
 
-    void resetPinSetterState(bool isNewRack);
-    void triggerPinSetter(int spawnNewRack);
-    int updatePinSetter();
-    int isPinSetterActive();
+    void ResetPinSetter(bool isNewRack);
+    void StartPinSetter(int isNewRack);
+    int UpdatePinSetter();
+    int IsPinSetterActive();
     void fn_803345F0();
 
     RPBowLane() : IRPSysHostIOSocket() {}
