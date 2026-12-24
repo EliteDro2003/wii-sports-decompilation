@@ -79,7 +79,7 @@ void RPGolCameraZoom::Calc() {
     mpViewClipper->SetFrustum(RPGolDrawManager::GetInstance()->GetMainScreen(),
                               0.95f);
     f32 topDist = mpViewClipper->TestPlane1(
-        mpCamera->GetViewMtx(), pBall->mHighestPos, RPGolBall::fn_8029792C());
+        mpCamera->GetViewMtx(), pBall->mHighestPos, RPGolBall::GetRadius());
 
     if (pBall->mIsMoving) {
         Approach(mHeightSpeed, 0.05f, 0.002f);
@@ -135,6 +135,6 @@ void RPGolCameraZoom::Calc() {
     }
 }
 
-f32 RPGolCameraZoom::VF_0xC(const RPGolBall* pBall) {
+f32 RPGolCameraZoom::GetBallScaleDepth(const RPGolBall* pBall) {
     return GetDepth(pBall->mLandFrame >= 0 ? pBall->mLandPos : pBall->mSimPos);
 }

@@ -388,7 +388,7 @@ void RPGolClubManager::StartShotEffect(f32 power, u16 attr, BOOL noSwing,
 
     if (!tee && !noSwing && !noEffect) {
         power = RPGolUtlInline::Clamp(power, 0.0f, 1.0f);
-        f32 radius = RPGolBall::fn_8029792C();
+        f32 radius = RPGolBall::GetRadius();
 
         RPGolVec2 xz;
         RPGolMath::GetXZ(&xz, pos);
@@ -581,7 +581,7 @@ BOOL RPGolClubManager::StepSearch() {
             penalty = TRUE;
 
             if (mpSimBall->mState == RPGolBall::EState_Water) {
-                if (!mpSimBall->fn_802974B0(&pos, NULL)) {
+                if (!mpSimBall->FindDropPos(&pos, NULL)) {
                     pos = RPGolPlayerManager::GetInstance()
                               ->GetCurrentPlayer()
                               ->mBallPos;
@@ -592,7 +592,7 @@ BOOL RPGolClubManager::StepSearch() {
                 goto done;
             }
             if (mpSimBall->mState == RPGolBall::EState_OB ||
-                mpSimBall->mState == RPGolBall::EState_3) {
+                mpSimBall->mState == RPGolBall::EState_Valley) {
                 pos = RPGolPlayerManager::GetInstance()
                           ->GetCurrentPlayer()
                           ->mBallPos;

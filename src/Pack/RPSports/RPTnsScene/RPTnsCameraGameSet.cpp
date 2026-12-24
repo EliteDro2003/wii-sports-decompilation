@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsCameraGameSet.h>
 
+// Poses for the near end of the court, by EPose
 static const RPUtlDir sDirs[RPTnsCameraGameSet::cPoseNum] = {
     {nw4r::math::VEC3(-0.945519f, 0.0f, -0.325568f),
      nw4r::math::VEC3(0.042495f, 0.991445f, -0.123415f),
@@ -14,14 +15,20 @@ static const nw4r::math::VEC3 sPositions[RPTnsCameraGameSet::cPoseNum] = {
 
 RPTnsCameraGameSet::RPTnsCameraGameSet() {}
 
+/**
+ * @brief Goes back to the winners at the near end
+ */
 void RPTnsCameraGameSet::OnReset() {
-    mPose = 0;
+    mPose = EPose_Win;
     mPos = sPositions[mPose];
     mDir = sDirs[mPose];
     mIsMirrored = FALSE;
     mFovy = 30.0f;
 }
 
+/**
+ * @brief Applies the pose, mirrored for the far end of the court
+ */
 void RPTnsCameraGameSet::OnEnter() {
     mPos = sPositions[mPose];
     mDir = sDirs[mPose];
@@ -32,7 +39,8 @@ void RPTnsCameraGameSet::OnEnter() {
         mDir.x.x = -mDir.x.x;
         mDir.y.z = -mDir.y.z;
 
-        // Reflect the Y axis along the X axis
+        // Reflect the Y axis along the X axis. The axes are at a right angle,
+        // so this changes nothing.
         f32 dot = mDir.y.x * mDir.x.x + mDir.y.z * mDir.x.z;
         mDir.y.x -= 2.0f * (mDir.x.x * dot);
         mDir.y.z -= 2.0f * (mDir.x.z * dot);

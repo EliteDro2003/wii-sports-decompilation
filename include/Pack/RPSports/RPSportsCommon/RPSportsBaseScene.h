@@ -26,9 +26,15 @@ class RPSysMessage;
 // other names are guesses.
 
 /**
- * @brief Base class for Sports Pack scenes
- * @details The virtual functions of RPSysScene run the shared code of the sport
- * scenes, and then the matching On* event of the derived scene.
+ * @brief Base class of the five sport scenes (RPBsbScene, RPTnsScene...)
+ * @details It owns what every sport needs: the message files, the data of the
+ * CPU players, the wipes, and the layouts for the start, the result, the
+ * replay and the button prompts. It also holds the game mode and the event.
+ *
+ * The virtual functions of RPSysScene run a private *Common function for these
+ * parts and the matching On* event of the sport. Configure, LoadResource and
+ * Reset run the shared part first. Calculate and UserDraw run the event first.
+ * DebugDraw and Exit have no *Common function.
  */
 class RPSportsBaseScene : public RPSysScene {
 public:
@@ -42,7 +48,8 @@ public:
     };
 
     /**
-     * @brief Training/fitness test event of the sport
+     * @brief Which of the three training games or fitness test events of the
+     * sport is played
      */
     enum ELevel {
         ELevel_0,
@@ -63,25 +70,10 @@ public:
     };
 
 public:
-    /**
-     * @brief Configures the scene
-     */
     virtual void Configure() override; // at 0x44
-    /**
-     * @brief Loads the scene resources
-     */
     virtual void LoadResource() override; // at 0x48
-    /**
-     * @brief Resets the scene state
-     */
     virtual void Reset() override; // at 0x4C
-    /**
-     * @brief Updates the scene state
-     */
     virtual void Calculate() override; // at 0x50
-    /**
-     * @brief Exits the scene
-     */
     virtual void Exit() override; // at 0x54
 
     /**
@@ -97,54 +89,18 @@ public:
     virtual void OnExit();         // at 0x74
     /**@}*/
 
-    /**
-     * @brief User-level draw pass
-     */
     virtual void UserDraw() override;
-    /**
-     * @brief Debug-level draw pass
-     */
     virtual void DebugDraw() override;
 
-    /**
-     * @brief Starts the result sequence of a normal game
-     */
     void StartNormalResult();
-    /**
-     * @brief Starts the result sequence of a training game
-     */
     void StartTrainingResult();
 
-    /**
-     * @brief Tests whether any player skips the current demo, and plays the
-     * skip sound if so
-     */
     bool IsSkipDemoAny();
-    /**
-     * @brief Tests whether the specified remote skips the current demo, and
-     * plays the skip sound if so
-     *
-     * @param chan Controller channel
-     */
     bool IsSkipDemo(s32 chan);
 
-    /**
-     * @brief Sets whether the game can be paused
-     * @details The fitness test can never be paused.
-     *
-     * @param enable Whether to enable the pause menu
-     */
     void SetPauseEnable(BOOL enable);
 
-    /**
-     * @brief Plays the sound for the start of the current player's turn
-     */
     void StartTurnSe();
-    /**
-     * @brief Fades out the current stream once it has played for ten minutes
-     *
-     * @return Whether the stream has reached the time limit
-     */
     bool StopLongStream();
 
     /**
@@ -164,7 +120,8 @@ public:
         return mSport;
     }
     /**
-     * @brief Sets whether the screen blur fades in or out
+     * @brief Turns the screen blur on or off
+     * @details It fades in, but it goes away at once.
      */
     void SetBlur(BOOL blur) {
         mIsBlur = blur;
@@ -238,9 +195,9 @@ private:
     s32 mMode; // at 0x44
     //! Training/fitness test event
     ELevel mLevel; // at 0x48
-    //! Whether the screen blur is fading in
+    //! Whether the screen blur is on
     BOOL mIsBlur; // at 0x4C
-    //! Screen blur strength
+    //! Screen blur strength, from 0 to 1
     f32 mBlurRatio; // at 0x50
     //! Sport ID
     ESport mSport; // at 0x54
@@ -264,7 +221,7 @@ private:
     RPSportsLytPlayerIntro* mpLytPlayerIntro; // at 0x74
     //! Versus player introduction (normal game only)
     RPSportsLytVsPlayer* mpLytVsPlayer; // at 0x78
-    //! A button prompt
+    //! Prompt to press the A button
     RPSportsSkipAButton* mpSkipAButton; // at 0x7C
     //! Training result (training only)
     RPSportsLytTrainingResult* mpLytTrainingResult; // at 0x80
@@ -272,8 +229,9 @@ private:
     RPSportsLytTrainingRanking* mpLytTrainingRanking; // at 0x84
     //! Replay caption
     RPSportsLytReplay* mpLytReplay; // at 0x88
-    u32 unk8C;
-    //! Computer-controlled players
+    //! Not used
+    u32 unk8C; // at 0x8C
+    //! Data of the CPU players
     RPSportsCpuData* mpCpuData; // at 0x90
     //! Result sequence
     RPSportsResultSequence* mpResultSequence; // at 0x94

@@ -12,8 +12,9 @@
 /**
  * @brief Draws the ball of one lane, with its reflection and shadow
  * @details RPBowObjManager owns seven, one for each lane. Ball 0 belongs to the
- * lane of the player and is the only one with a shadow. The sequences and
- * RPBowLaneManager set the place, the kind and the opacity before each draw.
+ * lane of the player and is the only one with a shadow. RPBowLaneManager or the
+ * sequence sets the place every frame. The sequence sets the kind and the
+ * opacity of ball 0, and RPBowNPC sets the kind of the others.
  */
 class RPBowBallModel : public RPBowDebugObject {
 public:

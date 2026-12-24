@@ -15,6 +15,9 @@ class RPTnsBall;
 
 /**
  * @brief Camera that stays in its place and turns and zooms to follow the ball
+ *
+ * @details It takes the place of the camera before it. Nothing in the game
+ * changes to this camera.
  */
 class RPTnsCameraPlace : public RPTnsCameraBase {
 public:
@@ -29,17 +32,18 @@ public:
                          f32* pFovy); // at 0x20
 
 public:
+    //! Ball to follow. OnEnter takes the first one when it is NULL
     const RPTnsBall* mpBall; // at 0x60
 
 private:
     RPUtlDir mBaseDir;   // at 0x64, level orientation the angles are based on
     f32 mBasePitch;      // at 0x88, angles when the camera became current
     f32 mBaseYaw;        // at 0x8C
-    f32 mPitch;          // at 0x90
+    f32 mPitch;          // at 0x90, angles now, in degrees
     f32 mYaw;            // at 0x94
     f32 mBlend;          // at 0x98, 0 for the previous camera, 1 for this one
-    f32 unk9C;           // at 0x9C
-    f32 mBlendTarget;    // at 0xA0
+    f32 mBlendSpeed;     // at 0x9C, set to 0 and never read
+    f32 mBlendTarget;    // at 0xA0, mBlend follows it
 };
 
 //! @}

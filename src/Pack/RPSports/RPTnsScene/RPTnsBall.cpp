@@ -22,11 +22,26 @@
 static const char* sBallModelPath = "G3D/tns_ball_a.brres";
 static const char* sBallShadowPath = "bti/shadow.bti";
 
+//! TEV colors of a dead ball that is completely dark
 static const GXColor sColor0 = {0x64, 0x80, 0x80, 0x00};
 static const GXColor sColor1 = {0x34, 0x4C, 0x4C, 0x00};
 
+//! Speed (per step) from which RPTnsBall::mSpeedRate is 1
+static const f32 SPEED_MAX = 1.4f;
+//! Largest angle that the model turns in a frame (radians, 45 degrees)
+static const f32 TURN_MAX = 0.785f;
+
+// Lines of the court, from its center
+static const f32 COURT_WIDTH = 54.9f;    //!< Side line of the doubles court
+static const f32 COURT_LENGTH = 118.9f;  //!< Baseline
+static const f32 SERVICE_WIDTH = 41.25f; //!< Side line of the singles court
+static const f32 SERVICE_LENGTH = 64.6f; //!< Service line
+
+/**
+ * @brief Updates mSpeedRate from the velocity
+ */
 inline void RPTnsBall::CalcSpeedRate() {
-    mSpeedRate = nw4r::math::VEC3Len(&mVelocity) / 1.4f;
+    mSpeedRate = nw4r::math::VEC3Len(&mVelocity) / SPEED_MAX;
     if (mSpeedRate > 1.0f) {
         mSpeedRate = 1.0f;
     } else if (mSpeedRate < 0.0f) {
@@ -34,6 +49,9 @@ inline void RPTnsBall::CalcSpeedRate() {
     }
 }
 
+/**
+ * @brief Sets the whole trail to the position of the ball
+ */
 inline void RPTnsBall::ClearTrail() {
     int i = cTrailNum - 1;
     do {
@@ -62,6 +80,10 @@ RPTnsBall::RPTnsBall() : unk264(0.0f, 0.0f) {
         RPTnsMain::GetInstance()->GetReplay()->GetFrameNum());
 }
 
+/**
+ * @brief Creates the model and loads the texture of the shadow
+ * @details The first ball also creates the motion record that all balls share.
+ */
 void RPTnsBall::LoadResource() {
     RPUtlGameResourceMgr* pGameResMgr = RPUtlGameResourceMgr::instance();
 
@@ -81,6 +103,9 @@ void RPTnsBall::LoadResource() {
         sBallShadowPath, RPUtlGameResourceMgr::EArchive_GameCommon)));
 }
 
+/**
+ * @brief Clears the state of the ball. The position stays
+ */
 void RPTnsBall::Reset() {
     mVelocity.x = RPUtlDirMath::VEC3_ZERO.x;
     mVelocity.y = RPUtlDirMath::VEC3_ZERO.y;
@@ -97,8 +122,8 @@ void RPTnsBall::Reset() {
     mDir = RPUtlDirMath::DIR_IDENTITY;
     mHitFlags = 0;
     mHitHistory = 0;
-    mSpin = 0.0f;
-    unk1EC = 0;
+    mCurve = 0.0f;
+    mSwingType = 0;
     mIsActive = FALSE;
     mBrightness = 1.0f;
 
@@ -109,12 +134,18 @@ void RPTnsBall::Reset() {
 
 void RPTnsBall::PreCalc() {}
 
+/**
+ * @brief Moves the ball by one step and reports its bounces to the rule
+ * @details Only the first two bounces after a hit are reported. A tossed ball
+ * that falls to the ground goes back to the pool.
+ */
 void RPTnsBall::SubCalc() {
     RPTnsRuleBase* pRule =
         RPTnsMain::GetInstance()->GetSequenceManager()->GetRule();
 
     Step(TRUE);
 
+    // The trail is a ring buffer
     nw4r::math::VEC3& rTrail = *mpTrail;
     rTrail.x = mPos.x;
     rTrail.y = mPos.y;
@@ -134,7 +165,7 @@ void RPTnsBall::SubCalc() {
         RPTnsMain::GetInstance()
             ->GetSequenceManager()
             ->GetRule()
-            ->NotifyBallEvent(this, 10);
+            ->NotifyBallEvent(this, RPTnsRuleBase::EEvent_10);
         RPTnsMain::GetInstance()->GetBallManager()->ReleaseBall(this);
         return;
     }
@@ -144,36 +175,41 @@ void RPTnsBall::SubCalc() {
 
         if (area & EArea_Out) {
             if (mState == EState_Serve) {
-                pRule->NotifyBallEvent(this, 3);
+                pRule->NotifyBallEvent(this, RPTnsRuleBase::EEvent_Fault);
             } else {
-                pRule->NotifyBallEvent(this, 0);
+                pRule->NotifyBallEvent(this, RPTnsRuleBase::EEvent_Out);
             }
         } else if (mpPlayer != NULL &&
                    ((area & EArea_FarEnd) ^ mpPlayer->GetTeam() ^ 1)) {
-            // On the own side of the court
+            // On the side of the player who hit it
             if (mState == EState_Serve) {
-                pRule->NotifyBallEvent(this, 3);
+                pRule->NotifyBallEvent(this, RPTnsRuleBase::EEvent_Fault);
             } else {
-                pRule->NotifyBallEvent(this, 1);
+                pRule->NotifyBallEvent(this, RPTnsRuleBase::EEvent_Net);
             }
         } else if (mState == EState_Serve) {
-            if ((pRule->unkC == 0 && !(area & EArea_Service1)) ||
-                (pRule->unkC == 1 && !(area & EArea_Service0))) {
-                pRule->NotifyBallEvent(this, 3);
+            // The server stands on the right for 0, and on the left for 1
+            if ((pRule->unkC == 0 && !(area & EArea_ServiceRight)) ||
+                (pRule->unkC == 1 && !(area & EArea_ServiceLeft))) {
+                pRule->NotifyBallEvent(this, RPTnsRuleBase::EEvent_Fault);
             } else if (mHitFlags & EHit_Net) {
-                pRule->NotifyBallEvent(this, 4);
+                // This never happens: a served ball flies through RPTnsNet
+                pRule->NotifyBallEvent(this, RPTnsRuleBase::EEvent_Let);
             }
         } else {
-            pRule->NotifyBallEvent(this, 5);
+            pRule->NotifyBallEvent(this, RPTnsRuleBase::EEvent_In);
         }
     }
 
     if (++mBoundNum == 2) {
-        pRule->NotifyBallEvent(this, 2);
+        pRule->NotifyBallEvent(this, RPTnsRuleBase::EEvent_TwoBounce);
         mFlags &= ~EFlag_FastServe;
     }
 }
 
+/**
+ * @brief Turns the model, and makes the smoke of a fast serve, once per frame
+ */
 void RPTnsBall::Calc() {
     f32 len = nw4r::math::VEC3Len(&mRotation);
     if (len > 0.0f) {
@@ -182,12 +218,13 @@ void RPTnsBall::Calc() {
         axis.x = mRotation.x * inv;
         axis.y = mRotation.y * inv;
         axis.z = mRotation.z * inv;
+        // One frame has four steps
         f32 angle = len;
         angle *= 4.0f;
-        if (angle > 0.785f) {
-            angle = 0.785f;
-        } else if (angle < -0.785f) {
-            angle = -0.785f;
+        if (angle > TURN_MAX) {
+            angle = TURN_MAX;
+        } else if (angle < -TURN_MAX) {
+            angle = -TURN_MAX;
         }
 
         nw4r::math::VEC3 local;
@@ -204,6 +241,7 @@ void RPTnsBall::Calc() {
     RPTnsReplay* pReplay = RPTnsMain::GetInstance()->GetReplay();
     if (pReplay->GetState() != RPUtlMotionRecorder::STATE_PLAY &&
         (mFlags & EFlag_FastServe)) {
+        // Every second frame
         if (mFlags & EFlag_Smoke) {
             mFlags &= ~EFlag_Smoke;
 
@@ -216,13 +254,18 @@ void RPTnsBall::Calc() {
             mtx._03 = mPos.x;
             mtx._13 = mPos.y;
             mtx._23 = mPos.z;
-            pReplay->AddKey(6, mtx, 0);
+            pReplay->AddKey(RPTnsReplay::EKey_RocketServe, mtx, 0);
         } else {
             mFlags |= EFlag_Smoke;
         }
     }
 }
 
+/**
+ * @brief Records the ball or plays its record, and updates the model
+ * @details This runs for every ball of the pool. Without a visible ball,
+ * mViewPos is at the server.
+ */
 void RPTnsBall::CalcModel() {
     RPTnsReplay* pReplay = RPTnsMain::GetInstance()->GetReplay();
     u16 end = pReplay->GetEnd();
@@ -263,7 +306,7 @@ void RPTnsBall::CalcModel() {
         const nw4r::math::VEC3& rPos = RPTnsMain::GetInstance()
                                            ->GetPlayerManager()
                                            ->GetPlayer(server)
-                                           ->mpAvatar->unk3C;
+                                           ->mpAvatar->mViewPos;
         mViewPos.x = rPos.x;
         mViewPos.y = rPos.y;
         mViewPos.z = rPos.z;
@@ -276,6 +319,13 @@ void RPTnsBall::Entry() {
     }
 }
 
+/**
+ * @brief Tosses the ball straight up for a serve
+ *
+ * @param pPos Start position
+ * @param power Strength (0-1)
+ * @return Whether the ball was tossed. A ball that is in a toss already is not
+ */
 BOOL RPTnsBall::Toss(const nw4r::math::VEC3* pPos, f32 power) {
     if (mState == EState_Toss) {
         return FALSE;
@@ -298,6 +348,9 @@ BOOL RPTnsBall::Toss(const nw4r::math::VEC3* pPos, f32 power) {
     return TRUE;
 }
 
+/**
+ * @brief Hits the tossed ball
+ */
 void RPTnsBall::Serve(const nw4r::math::VEC3* pVelocity,
                       RPTnsPlayer* pPlayer) {
     mVelocity.x = pVelocity->x;
@@ -310,6 +363,10 @@ void RPTnsBall::Serve(const nw4r::math::VEC3* pVelocity,
     mState = EState_Serve;
 }
 
+/**
+ * @brief Hits a ball that is in play
+ * @details A dead ball flies too, but stays dead.
+ */
 void RPTnsBall::Shoot(const nw4r::math::VEC3* pVelocity,
                       RPTnsPlayer* pPlayer) {
     mVelocity.x = pVelocity->x;
@@ -319,20 +376,38 @@ void RPTnsBall::Shoot(const nw4r::math::VEC3* pVelocity,
     mpPlayer = pPlayer;
     mStep = 0;
     CalcSpeedRate();
-    if (mState != EState_Practice) {
+    if (mState != EState_Dead) {
         mState = EState_Shot;
     }
     mFlags &= ~EFlag_FastServe;
 }
 
+/**
+ * @brief Bounces off a surface that does not move
+ * @see The other Collide
+ */
 BOOL RPTnsBall::Collide(const nw4r::math::VEC3* pNormal, f32 depth,
                         f32 friction, f32 bounce) {
     return Collide(&mVelocity, pNormal, depth, friction, bounce);
 }
 
+/**
+ * @brief Bounces off a surface
+ * @details The changes of the position, velocity and rotation go into the
+ * ranges of this step. ApplyCollision uses them.
+ *
+ * @param pVelocity Velocity of the ball, relative to the surface
+ * @param pNormal Normal of the surface, which points to the ball
+ * @param depth How deep the ball is in the surface
+ * @param friction Largest friction, as a part of the speed into the surface
+ * @param bounce Part of the speed that comes back
+ * @return Whether the ball moved into the surface. Otherwise it is only pushed
+ * out
+ */
 BOOL RPTnsBall::Collide(const nw4r::math::VEC3* pVelocity,
                         const nw4r::math::VEC3* pNormal, f32 depth,
                         f32 friction, f32 bounce) {
+    // Push the ball out of the surface
     nw4r::math::VEC3 push;
     push.x = pNormal->x * depth;
     push.y = pNormal->y * depth;
@@ -352,7 +427,9 @@ BOOL RPTnsBall::Collide(const nw4r::math::VEC3* pVelocity,
         axis.z = RPUtlDirMath::VEC3_ZERO.z;
     }
 
-    // Speed of the surface of the ball at the contact point
+    // Velocity that the rotation gives the ball at the contact point. dist is
+    // the distance from there to the axis. It is too large when the axis is
+    // tilted against the surface.
     f32 dot = pNormal->x * axis.x + pNormal->y * axis.y + pNormal->z * axis.z;
     f32 distSq = mpManager->mSize.radiusSq - dot * dot;
     f32 dist = distSq > 0.0f ? nw4r::math::FSqrt(distSq) : 0.0f;
@@ -371,6 +448,8 @@ BOOL RPTnsBall::Collide(const nw4r::math::VEC3* pVelocity,
         tangent.z *= scale;
     }
 
+    // Split the velocity of that point into the speed into the surface (power)
+    // and the velocity along the surface (slip)
     nw4r::math::VEC3 rel;
     rel.x = pVelocity->x + tangent.x;
     rel.y = pVelocity->y + tangent.y;
@@ -387,10 +466,12 @@ BOOL RPTnsBall::Collide(const nw4r::math::VEC3* pVelocity,
     slip.y = pNormal->y * power + rel.y;
     slip.z = pNormal->z * power + rel.z;
 
+    // At the start of a contact, a fast rotation grips more
     if (mFlags & EFlag_InAir) {
         friction *= 0.075f * nw4r::math::FAbs(speed) + 1.0f;
     }
 
+    // Friction can stop the slip only up to this limit
     f32 slipLen = nw4r::math::VEC3Len(&slip);
     f32 limit = power * friction;
     if (slipLen > limit) {
@@ -400,11 +481,12 @@ BOOL RPTnsBall::Collide(const nw4r::math::VEC3* pVelocity,
         slip.z *= scale;
     }
 
+    // A curving ball also bounces to that side, and loses half of its curve
     nw4r::math::VEC3 side;
     nw4r::math::VEC3Cross(&side, &RPUtlDirMath::VEC3_Y, pVelocity);
     if (RPUtlDirMath::Normalize(&side, side)) {
-        f32 spin = 0.1f * mSpin;
-        mSpin *= 0.5f;
+        f32 spin = 0.1f * mCurve;
+        mCurve *= 0.5f;
         slip.x += side.x * spin;
         slip.y += side.y * spin;
         slip.z += side.z * spin;
@@ -416,6 +498,7 @@ BOOL RPTnsBall::Collide(const nw4r::math::VEC3* pVelocity,
     push.z = pNormal->z * power - slip.z;
     mVelocityRange.Add(push);
 
+    // The friction also turns the ball
     nw4r::math::VEC3 force;
     force.x = -slip.x;
     force.y = -slip.y;
@@ -437,10 +520,18 @@ BOOL RPTnsBall::Collide(const nw4r::math::VEC3* pVelocity,
     return TRUE;
 }
 
+/**
+ * @brief Moves the ball by one step and collides it with the court
+ *
+ * @param isReal Whether this is not a prediction. A prediction makes no
+ * sounds, breaks nothing, and ignores the poles of RPTnsPole
+ */
 void RPTnsBall::Step(BOOL isReal) {
     mStep++;
+    // Length of a step (0.97)
     f32 time = RPTnsMain::GetInstance()->unk4;
 
+    // Drag and gravity
     f32 drag = std::pow(0.9986f, time);
     mVelocity.x *= drag;
     mVelocity.y *= drag;
@@ -450,6 +541,7 @@ void RPTnsBall::Step(BOOL isReal) {
     mRotation.z *= 0.995f;
     mVelocity.y += -0.00216f * time;
 
+    // The rotation bends the path (Magnus effect). lift points up for topspin.
     f32 len = nw4r::math::VEC3Len(&mRotation);
     if (len > 0.0f) {
         f32 inv = 1.0f / len;
@@ -468,7 +560,8 @@ void RPTnsBall::Step(BOOL isReal) {
                     5.73f *
                     (len * (time * nw4r::math::VEC3Len(&mVelocity))) / 1000.0f;
 
-                // Weaker while the ball flies towards the net
+                // Weaker on the way to the net: no force behind the baseline,
+                // and the full force at the net
                 if (mVelocity.z * mPos.z < 0.0f) {
                     f32 ratio = nw4r::math::FAbs(mPos.z) / 125.0f;
                     if (ratio > 1.0f) {
@@ -478,6 +571,8 @@ void RPTnsBall::Step(BOOL isReal) {
                     force *= rest * rest;
                 }
 
+                // Topspin pushes the ball down. Backspin pushes it forward and
+                // only a little up.
                 f32 angle = lift.y >= 0.0f ? 0.0f : 75.0f;
                 f32 up = force * -nw4r::math::CosDeg(angle);
                 f32 front = force * nw4r::math::SinDeg(angle);
@@ -485,10 +580,11 @@ void RPTnsBall::Step(BOOL isReal) {
                 mVelocity.y += lift.y * up + dir.y * front;
                 mVelocity.z += lift.z * up + dir.z * front;
 
+                // side points to the left of the path
                 nw4r::math::VEC3 side;
                 nw4r::math::VEC3Cross(&side, &RPUtlDirMath::VEC3_Y, &dir);
                 if (RPUtlDirMath::Normalize(&side, side)) {
-                    f32 curve = mSpin *
+                    f32 curve = mCurve *
                                 (time * -nw4r::math::VEC3Len(&mVelocity)) /
                                 1000.0f;
                     mVelocity.x += side.x * curve;
@@ -523,6 +619,11 @@ void RPTnsBall::Step(BOOL isReal) {
 
 void RPTnsBall::Draw() {}
 
+/**
+ * @brief Gets the part of the court that the ball is over
+ *
+ * @return Flags, see EArea
+ */
 u32 RPTnsBall::GetArea() const {
     u32 area = 0;
 
@@ -530,23 +631,23 @@ u32 RPTnsBall::GetArea() const {
         area |= EArea_FarEnd;
     }
 
-    f32 width = 54.9f;
-    if (mPos.x > width || mPos.x < -width || mPos.z > 118.9f ||
-        mPos.z < -118.9f) {
+    f32 width = COURT_WIDTH;
+    if (mPos.x > width || mPos.x < -width || mPos.z > COURT_LENGTH ||
+        mPos.z < -COURT_LENGTH) {
         area |= EArea_Out;
-    } else if (mPos.z <= 64.6f && mPos.z >= -64.6f && mPos.x <= 41.25f &&
-               mPos.x >= -41.25f) {
+    } else if (mPos.z <= SERVICE_LENGTH && mPos.z >= -SERVICE_LENGTH &&
+               mPos.x <= SERVICE_WIDTH && mPos.x >= -SERVICE_WIDTH) {
         if (mPos.z >= 0.0f) {
             if (mPos.x < 0.0f) {
-                area |= EArea_Service0;
+                area |= EArea_ServiceLeft;
             } else {
-                area |= EArea_Service1;
+                area |= EArea_ServiceRight;
             }
         } else {
             if (mPos.x >= 0.0f) {
-                area |= EArea_Service0;
+                area |= EArea_ServiceLeft;
             } else {
-                area |= EArea_Service1;
+                area |= EArea_ServiceRight;
             }
         }
     }
@@ -554,6 +655,14 @@ u32 RPTnsBall::GetArea() const {
     return area;
 }
 
+/**
+ * @brief Finds where the ball will be
+ * @details The ball itself is back in its old state at the end.
+ *
+ * @param step Number of steps
+ * @param[out] pPos Position (optional)
+ * @param[out] pVelocity Velocity (optional)
+ */
 void RPTnsBall::Predict(int step, nw4r::math::VEC3* pPos,
                         nw4r::math::VEC3* pVelocity) {
     Save(mpPredictSave);
@@ -576,6 +685,14 @@ void RPTnsBall::Predict(int step, nw4r::math::VEC3* pPos,
     Load(mpPredictSave);
 }
 
+/**
+ * @brief Sets the rotation of the ball from its direction
+ * @details Topspin makes the ball drop sooner. Backspin also makes it curve to
+ * the side: to the right after a swing on the right side of the player, and to
+ * the left after any other swing.
+ *
+ * @param spin Topspin if positive, backspin if negative (-1 to 1)
+ */
 void RPTnsBall::SetSpin(f32 spin) {
     nw4r::math::VEC3 side;
     nw4r::math::VEC3 dir;
@@ -589,23 +706,31 @@ void RPTnsBall::SetSpin(f32 spin) {
 
     f32 scale;
     if (0.0f == spin) {
-        mSpin = 0.0f;
+        mCurve = 0.0f;
         scale = 0.0f;
     } else if (spin > 0.0f) {
-        mSpin = 0.0f;
+        // 10 to 30 degrees per step
+        mCurve = 0.0f;
         scale = 0.349f * spin + 0.174f;
     } else {
+        // 20 to 30 degrees per step
         scale = 0.174f * spin + -0.349f;
-        if (unk1EC == 0) {
-            mSpin = -spin;
+        // 0 is RPTnsSwing::EState_Forehand, the right side
+        if (mSwingType == 0) {
+            mCurve = -spin;
         } else {
-            mSpin = spin;
+            mCurve = spin;
         }
     }
 
     nw4r::math::VEC3Scale(&mRotation, &side, scale);
 }
 
+/**
+ * @brief Copies the whole ball to a buffer
+ *
+ * @param pBuffer Buffer, or NULL for mpSave
+ */
 void RPTnsBall::Save(void* pBuffer) {
     if (pBuffer == NULL) {
         pBuffer = mpSave;
@@ -613,6 +738,11 @@ void RPTnsBall::Save(void* pBuffer) {
     std::memcpy(pBuffer, this, sizeof(RPTnsBall));
 }
 
+/**
+ * @brief Copies the ball back from a buffer
+ *
+ * @param pBuffer Buffer, or NULL for mpSave
+ */
 void RPTnsBall::Load(const void* pBuffer) {
     if (pBuffer == NULL) {
         pBuffer = mpSave;
@@ -620,6 +750,9 @@ void RPTnsBall::Load(const void* pBuffer) {
     std::memcpy(this, pBuffer, sizeof(RPTnsBall));
 }
 
+/**
+ * @brief Draws the shadow on the ground below the model
+ */
 void RPTnsBall::DrawShadow() {
     if (!mRecord.isVisible) {
         return;
@@ -640,6 +773,13 @@ void RPTnsBall::DrawShadow() {
     mpShadow->Draw(pos, dir, 153.0f, 1.25f * (2.0f * mpManager->mSize.radius));
 }
 
+/**
+ * @brief Plays a sound at the position of the ball
+ * @details A faster ball is louder. The replay makes no sounds.
+ *
+ * @param id Sound ID
+ * @param view View that hears it when the screen is split
+ */
 void RPTnsBall::PlaySound(u32 id, int view) {
     if (RPTnsMain::GetInstance()->GetReplay()->GetState() ==
         RPUtlMotionRecorder::STATE_PLAY) {
@@ -659,6 +799,11 @@ void RPTnsBall::PlaySound(u32 id, int view) {
     }
 }
 
+/**
+ * @brief Collides with another ball. Both bounce off
+ *
+ * @return Whether the balls touch
+ */
 BOOL RPTnsBall::CollideBall(RPTnsBall* pOther) {
     nw4r::math::VEC3 diff;
     diff.x = mPos.x - pOther->mPos.x;
@@ -669,6 +814,7 @@ BOOL RPTnsBall::CollideBall(RPTnsBall* pOther) {
     const f32& rDiameter = rSize.diameter;
     const f32& rDiameterSq = rSize.diameterSq;
 
+    // Quick test with boxes, then the exact test
     if (diff.x >= rDiameter) {
         return FALSE;
     }
@@ -708,6 +854,8 @@ BOOL RPTnsBall::CollideBall(RPTnsBall* pOther) {
         normal.z = RPUtlDirMath::VEC3_Y.z;
     }
 
+    // Each ball sees the other one as a surface, with a part of the relative
+    // velocity
     nw4r::math::VEC3 velocity;
     velocity.x = 0.7f * (mVelocity.x - pOther->mVelocity.x);
     velocity.y = 0.7f * (mVelocity.y - pOther->mVelocity.y);
@@ -725,12 +873,18 @@ BOOL RPTnsBall::CollideBall(RPTnsBall* pOther) {
     return TRUE;
 }
 
+/**
+ * @brief Forgets the collisions of the last step
+ */
 void RPTnsBall::ClearCollision() {
     mPosRange.Clear();
     mVelocityRange.Clear();
     mRotationRange.Clear();
 }
 
+/**
+ * @brief Applies the collisions of this step
+ */
 void RPTnsBall::ApplyCollision() {
     mPos.x += mPosRange.min.x + mPosRange.max.x;
     mPos.y += mPosRange.min.y + mPosRange.max.y;
@@ -769,8 +923,11 @@ static inline void SetColor(RPGrpModelMaterial* pMaterial,
     pMaterial->SetSyncFlags(0x10);
 }
 
+/**
+ * @brief Updates the color of the model. A dead ball gets dark in 100 frames
+ */
 void RPTnsBall::CalcColor() {
-    if (mState == EState_Practice) {
+    if (mState == EState_Dead) {
         mBrightness -= 0.01f;
         if (mBrightness < 0.0f) {
             mBrightness = 0.0f;
@@ -783,6 +940,9 @@ void RPTnsBall::CalcColor() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Clears the velocity and the rotation
+ */
 void RPTnsBall::Stop() {
     mRotation.x = RPUtlDirMath::VEC3_ZERO.x;
     mRotation.y = RPUtlDirMath::VEC3_ZERO.y;

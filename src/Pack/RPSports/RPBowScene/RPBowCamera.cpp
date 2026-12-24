@@ -121,7 +121,8 @@ nw4r::math::VEC3 RPBowCamera::calcShake() {
 /**
  * @brief Places the camera for a replay near the pins
  *
- * @param preset 0: from the side, 1: from behind the pins, 2: from the front
+ * @param preset 0: from the front left, 1: from behind the pins, 2: from the
+ * front, close to the lane
  */
 extern "C" void RPBowCameraSetReplayView(RPBowCamera* pCamera, int preset) {
     nw4r::math::VEC3 pos;
@@ -156,7 +157,8 @@ extern "C" void RPBowCameraSetReplayView(RPBowCamera* pCamera, int preset) {
 extern const s32 CAMERA_REPLAY_FOV_NUM[] = {200};
 
 /**
- * @brief Looks at the ball from a fixed place during the Spin Control replay
+ * @brief Follows the ball down the lane from a fixed place during the Spin
+ * Control replay
  * @details The replayFov curve blends the field of view from fovStart to
  * fovEnd by the place of the ball on the lane.
  */
@@ -375,8 +377,8 @@ extern "C" void RPBowCameraCalcPlay(RPBowCamera* pCamera, int mode) {
     at.z = baseZ;
     eye.z = distance * cosPitch + baseZ;
 
-    // Turn the view with the aim, around a point between the start of the lane
-    // and the bowler
+    // Turn the view with the aim, around a point between the bowler and a place
+    // 20 behind the foul line
     nw4r::math::MTX34RotXYZRad(&rot, 0.0f, -pCamera->ctSub.aimRotation, 0.0f);
 
     pivot.x = pCamera->ctSub.aimPosition;

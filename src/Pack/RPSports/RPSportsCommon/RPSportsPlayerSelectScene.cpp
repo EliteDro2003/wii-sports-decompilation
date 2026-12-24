@@ -633,7 +633,7 @@ void RPSysPlayerSelectScene::StartHandSelect() {
     pLyt->Start();
 
     mpKokeshiMgr->Reset();
-    mpKokeshiMgr->SetLayout(RPSportsKokeshiMgr::ELayout_1, 1);
+    mpKokeshiMgr->SetLayout(RPSportsKokeshiMgr::ELayout_Hand, 1);
     mpKokeshiMgr->SetVisible(true);
     mpKokeshiMgr->Show(mpMenuFrame->GetModelPane(), NULL,
                 mpKokeshiMgr->GetEntry(mPlayer)->group,
@@ -729,7 +729,7 @@ inline void RPSysPlayerSelectScene::StartConfirm() {
     RPSportsPlayerNumSelectMgr::GetInstance()->Start(arg);
 
     mpKokeshiMgr->Reset();
-    mpKokeshiMgr->SetLayout(RPSportsKokeshiMgr::ELayout_2,
+    mpKokeshiMgr->SetLayout(RPSportsKokeshiMgr::ELayout_Confirm,
                             RP_GET_INSTANCE(RPSysPlayerMgr)->getPlayerNum());
     mpKokeshiMgr->SetVisible(true);
 

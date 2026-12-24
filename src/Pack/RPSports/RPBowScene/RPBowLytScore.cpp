@@ -53,7 +53,7 @@ f32 lbl_804BE968[2] = {-23.0f, -20.0f};
 f32 lbl_804BE970 = 36.0f;
 
 // Gets RPGrpRenderer's current screen (out-of-line, in RPSportsKokeshiLyt)
-extern "C" RPGrpScreen* fn_801CEFC4();
+extern "C" RPGrpScreen* RPSportsLytBwgGlfScorecardGetScreen();
 
 /**
  * @brief Destructor
@@ -63,7 +63,7 @@ RPBowLytScore::~RPBowLytScore() {}
 /**
  * @brief Creates the player icons for the score layout
  */
-void RPBowLytScore::VF_0x08() {
+void RPBowLytScore::Configure() {
     for (int i = 0; i < 4; i++) {
         RPSysKokeshiGenInfo info;
         GXColor color = {0, 0, 0, 0};
@@ -460,8 +460,8 @@ void RPBowLytScore::Draw() {
 
     for (int i = 0; i < unkBA8; i++) {
         GXColor color = {255, 255, 255, mpPlayerIconP[i]->GetGlbAlpha()};
-        RPSysLayout::drawKokeshiIcon(fn_801CEFC4(), mpPlayerIconP[i],
-                                     mpIcons[i], color);
+        RPSysLayout::drawKokeshiIcon(RPSportsLytBwgGlfScorecardGetScreen(),
+                                     mpPlayerIconP[i], mpIcons[i], color);
     }
 }
 
@@ -469,7 +469,7 @@ void RPBowLytScore::Draw() {
  * @brief Draws the visible frames for every player
  * @details With three frames shown, the tenth frame uses its own layout.
  */
-void RPBowLytScore::VF_0x1C() {
+void RPBowLytScore::DrawOver() {
     for (int row = 0; row < unkBA8; row++) {
         for (int col = 0; col < unkBA4; col++) {
             int idx = col;

@@ -12,9 +12,11 @@ class RPBsbField;
 // NOTE: Only the class name is official (from the unit name). The rest are
 // guesses.
 
-
 /**
  * @brief Keeps the batters of the team at bat and the batting order
+ * @details RPBsbSequenceVs owns it, so only a game has one. When the teams
+ * change sides, the sequence sets mTeam and gives it the nine batters of that
+ * team. Both teams have their own place in the batting order.
  */
 class RPBsbBatterManager {
 public:
@@ -31,27 +33,21 @@ public:
     void SetBatter(int team, int no, RPBsbBatter* pBatter);
     void Reset();
 
-    /**
-     * @brief Moves on to the next batter of the team at bat
-     */
     void Next();
     RPBsbBatter* GetCurrent() const;
     RPBsbBatter* GetFirst() const;
 
-    /**
-     * @brief Puts all batters at the batter's box
-     */
     void ResetPosition();
     void SetSide(int side);
 
 public:
-    int unk4;                          // at 0x4
-    int mTeam;                         // at 0x8
-    f32 unkC;                          // at 0xC
-    int mOrder[cTeamNum];              // at 0x10
-    RPBsbBatter* mpBatters[cBatterNum]; // at 0x18
-    RPBsbField* mpField;               // at 0x3C
-    int unk40;                         // at 0x40
+    int unk4;                           // at 0x4, set to 0, never read
+    int mTeam;                          // at 0x8, team at bat
+    f32 unkC;                           // at 0xC, set to 0, never read
+    int mOrder[cTeamNum];               // at 0x10, current batter, -1 at first
+    RPBsbBatter* mpBatters[cBatterNum]; // at 0x18, of the team at bat
+    RPBsbField* mpField;                // at 0x3C
+    int unk40;                          // at 0x40, never set or read
 };
 
 //! @}

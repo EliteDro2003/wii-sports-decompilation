@@ -61,6 +61,26 @@ static const int sAnmModes[RPTnsAvatar::EAnm_Max] = {
 //! Frames of the walk animations where a foot touches the ground
 static const f32 sStepFrames[2] = {5.5f, 25.0f};
 
+//! Color of a shade
+static const u8 SHADE_R = 70;
+static const u8 SHADE_G = 70;
+static const u8 SHADE_B = 90;
+
+//! At this stamina (RPTnsPlayerMoveBase::unk48) and below, waiting and walking
+//! only use the tired animations
+static const f32 TIRED_STAMINA = 0.4f;
+//! Smallest RPTnsPlayerMoveBase::unk44 for the swings at a ball far away
+static const f32 FAR_SWING_RATE = 0.4f;
+
+//! Largest angles of the head (degrees)
+static const f32 HEAD_PITCH_MAX = 60.0f;
+static const f32 HEAD_YAW_MAX = 90.0f;
+//! Part of the way to the target angles that the head turns per frame
+static const f32 HEAD_RATE = 0.1f;
+
+//! Sound of a player that falls to the court
+static const unsigned int SOUND_FALL = 0x22;
+
 static inline void SetVec(nw4r::math::VEC3* pOut,
                           const nw4r::math::VEC3& rVec) {
     pOut->x = rVec.x;
@@ -77,10 +97,16 @@ static inline f32 Clamp(f32 x, f32 min, f32 max) {
     return x;
 }
 
+/**
+ * @brief Gets the position of a value between two others, from 0 to 1
+ */
 static inline f32 GetRatio(f32 x, f32 min, f32 max) {
     return Clamp((x - min) / (max - min), 0.0f, 1.0f);
 }
 
+/**
+ * @brief Gets the speed over the court, without the height
+ */
 static inline f32 GetSpeed(const nw4r::math::VEC3* pVec) {
     return nw4r::math::FSqrt(pVec->x * pVec->x + pVec->z * pVec->z);
 }
@@ -114,7 +140,7 @@ static inline void SetDarkColor(RPGrpModel* pModel) {
         pMaterial->GetMatTevColor()->SetTevColorAlpha(
             RPGrpModelMaterial::ETevColor_Reg0, 0);
         pMaterial->GetMatTevColor()->SetTevColor(
-            RPGrpModelMaterial::ETevColor_Reg0, 70, 70, 90);
+            RPGrpModelMaterial::ETevColor_Reg0, SHADE_R, SHADE_G, SHADE_B);
         pMaterial->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResMatTev);
     } while (--i >= 0);
 }
@@ -127,7 +153,7 @@ RPTnsAvatar::~RPTnsAvatar() {}
 /**
  * @brief Constructor
  *
- * @param pInfo Mii of the avatar, or NULL if SetModel is used
+ * @param pInfo Mii of the avatar, or NULL for a shade
  * @param pData Data of the player
  */
 RPTnsAvatar::RPTnsAvatar(const RPSysKokeshiGenInfo* pInfo,
@@ -148,6 +174,16 @@ RPTnsAvatar::RPTnsAvatar(const RPSysKokeshiGenInfo* pInfo,
     mIsDark = FALSE;
 }
 
+/**
+ * @brief Sets the models
+ *
+ * @details LoadResource does this for an avatar with a Mii. A shade gets its
+ * models from RPTnsMiiManager.
+ *
+ * @param pHead Head
+ * @param pBody Body
+ * @param pHand Hand that holds the racket
+ */
 void RPTnsAvatar::SetModel(RPGrpModel* pHead, RPGrpModel* pBody,
                            RPGrpModel* pHand) {
     mpHead->SetModel(pHead);
@@ -155,6 +191,14 @@ void RPTnsAvatar::SetModel(RPGrpModel* pHead, RPGrpModel* pBody,
     mpHand->SetModel(pHand);
 }
 
+/**
+ * @brief Loads the models, the animations and the effects
+ *
+ * @details mpPlayer must be set before. The first avatar of a player also
+ * creates the replay records, which all its avatars share.
+ *
+ * @param pInfo Options for the Mii, not used without a Mii
+ */
 void RPTnsAvatar::LoadResource(const RPSysKokeshiOverloadInfo* pInfo) {
     RPGrpModelResManager* pModelResMgr = RPGrpModelResManager::GetCurrent();
     RPUtlGameResourceMgr* pGameResMgr = RPUtlGameResourceMgr::instance();
@@ -206,6 +250,9 @@ void RPTnsAvatar::LoadResource(const RPSysKokeshiOverloadInfo* pInfo) {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Goes back to the wait motion and sets the points for the ground check
+ */
 void RPTnsAvatar::Reset() {
     mMotionTime = 0;
     mHeadPitch = 0.0f;
@@ -217,7 +264,7 @@ void RPTnsAvatar::Reset() {
     do {
         Blend& rBlend = mBlends[i];
         rBlend.anm = EAnm_WaitR;
-        rBlend.readyAnm = EAnm_WaitR;
+        rBlend.mixAnm = EAnm_WaitR;
         rBlend.ratio = 1.0f;
         rBlend.weight = 1.0f;
         rBlend.speed = 1.0f;
@@ -241,14 +288,17 @@ void RPTnsAvatar::Reset() {
     SetMotion(EMotion_Wait, TRUE);
 }
 
+/**
+ * @brief Updates the animation, the models, the racket and the effects
+ */
 void RPTnsAvatar::Calc() {
     if (mIsDark) {
         RPSysKokeshiManager::GetInstance()->SetMatTevColorEffect(
-            mpHead->GetModel(), 0, 70, 70, 90);
+            mpHead->GetModel(), 0, SHADE_R, SHADE_G, SHADE_B);
         RPSysKokeshiManager::GetInstance()->SetMatTevColorEffect(
-            mpBody->GetModel(), 0, 70, 70, 90);
+            mpBody->GetModel(), 0, SHADE_R, SHADE_G, SHADE_B);
         RPSysKokeshiManager::GetInstance()->SetMatTevColorEffect(
-            mpHand->GetModel(), 0, 70, 70, 90);
+            mpHand->GetModel(), 0, SHADE_R, SHADE_G, SHADE_B);
 
         SetDarkColor(GetRacket()->mpColorModel->GetModel());
     }
@@ -259,6 +309,7 @@ void RPTnsAvatar::Calc() {
 
     CalcMotion();
 
+    // Record the models, or take their pose from the record in a replay
     u16 recordFrame = RPTnsMain::GetInstance()->GetReplay()->GetEnd();
     f32 playFrame = RPTnsMain::GetInstance()->GetReplay()->GetFrame();
     switch (RPTnsMain::GetInstance()->GetReplay()->GetState()) {
@@ -278,6 +329,8 @@ void RPTnsAvatar::Calc() {
 
     mpBody->Calc();
 
+    // In a swing that hits a ball the racket leaves the hand of the animation.
+    // After the swing it goes back over five frames
     if (mpPlayer->mpSwing->mState == RPTnsSwing::EState_None ||
         mpPlayer->mpSwing->mIsMiss) {
         mRacketBlend -= 0.2f;
@@ -290,6 +343,8 @@ void RPTnsAvatar::Calc() {
 
     CalcRacket();
 
+    // The racket stays outside of the ground and the net. The check starts at
+    // the body
     GetRacket()->mIsColor = mIsDark;
     nw4r::math::VEC3 pos = pBody->GetPos();
     pos.y += 10.0f;
@@ -297,6 +352,7 @@ void RPTnsAvatar::Calc() {
 
     CalcHead();
 
+    // The hand follows the racket
     const nw4r::math::MTX34* pRacketMtx =
         GetRacket()->GetModel()->GetWorldMtxPtr(0);
     RPUtlDirMath::FromMtx(mpHand->ReferPos(), mpHand->ReferDir(), *pRacketMtx);
@@ -307,9 +363,9 @@ void RPTnsAvatar::Calc() {
     const nw4r::math::MTX34* pMtx =
         mpBody->GetModel()->GetScnObj()->GetMtxPtr(
             nw4r::g3d::ScnObj::MTX_LOCAL);
-    unk3C.x = pMtx->_03;
-    unk3C.y = pMtx->_13;
-    unk3C.z = pMtx->_23;
+    mViewPos.x = pMtx->_03;
+    mViewPos.y = pMtx->_13;
+    mViewPos.z = pMtx->_23;
 
     if (mpFaceChanger != NULL) {
         mpFaceChanger->SetModel(mpHead->GetModel());
@@ -319,6 +375,7 @@ void RPTnsAvatar::Calc() {
 
     RPTnsReplay* pReplay = RPTnsMain::GetInstance()->GetReplay();
     if (pReplay->GetState() != RPUtlMotionRecorder::STATE_PLAY) {
+        // Sweat of a tired player. There is more of it when the player walks
         f32 walk = GetRatio(GetSpeed(mpPlayer->GetVelocity()), -0.1f, 0.1f);
         f32 calm = GetRatio(mpPlayer->mpMove->unk48, 0.4f, 0.6f);
         f32 sweat = (1.0f - calm) * walk;
@@ -348,18 +405,20 @@ void RPTnsAvatar::Calc() {
                 pEffect->setMtx(*mpHead->GetModel()->GetScnObj()->GetMtxPtr(
                     nw4r::g3d::ScnObj::MTX_LOCAL));
                 pEffect->update();
-                pReplay->AddKey(2,
+                pReplay->AddKey(RPTnsReplay::EKey_EffectStart,
                                 *mpHead->GetModel()->GetScnObj()->GetMtxPtr(
                                     nw4r::g3d::ScnObj::MTX_LOCAL),
                                 reinterpret_cast<u32>(pEffect));
             } else {
                 pEffect->fade();
-                pReplay->AddKey(1, NULL, reinterpret_cast<u32>(pEffect));
+                pReplay->AddKey(RPTnsReplay::EKey_EffectFade, NULL,
+                                reinterpret_cast<u32>(pEffect));
             }
         } while (--i >= 0);
 
         CalcGround();
 
+        // Color of the racket: one for each player and one for the CPUs
         GetRacket()->GetModel()->GetModelAnm()->SetFrame(
             RPGrpModelAnm::Anm_TexPat, 0,
             mpPlayer->mpData->mChannel < 0 ? 4 : mpPlayer->mpData->mPlayer);
@@ -373,28 +432,38 @@ void RPTnsAvatar::Entry() {
     GetRacket()->Entry();
 }
 
-void RPTnsAvatar::VF_0x20() {
+void RPTnsAvatar::OnToss() {
     SetMotion(EMotion_Toss, TRUE);
 }
 
+/**
+ * @brief Starts the motion of a swing
+ *
+ * @param type Swing, RPTnsSwing::EState
+ */
 void RPTnsAvatar::OnSwing(int type) {
     switch (type) {
-    case 0:
+    case RPTnsSwing::EState_Forehand:
         SetMotion(EMotion_Forehand, TRUE);
         break;
-    case 1:
+    case RPTnsSwing::EState_Backhand:
         SetMotion(EMotion_Backhand, TRUE);
         break;
-    case 2:
+    case RPTnsSwing::EState_Serve:
         SetMotion(EMotion_Serve, TRUE);
         break;
     }
 }
 
+/**
+ * @brief Takes the racket, the shadow, the replay records and the face changer
+ * of the player
+ */
 void RPTnsAvatar::OnSetPlayer() {
     Reset();
 
-    unk8 = reinterpret_cast<int>(mpPlayer->mpRacket);
+    mpRacket = mpPlayer->mpRacket;
+    // This also mirrors the body, for a left-handed player
     mpBody->GetModel()->SetReverseCulling(mpData->mHand != 0);
 
     RPGrpShadowTexture* pShadow = mpPlayer->mpShadow;
@@ -407,6 +476,7 @@ void RPTnsAvatar::OnSetPlayer() {
     mpBody->GetModel()->SetRecord(mpPlayer->mpRecord0);
     mpHead->GetModel()->SetRecord(mpPlayer->mpRecord1);
 
+    // The first data belongs to the shade, which has no Mii
     if (mpPlayer->mDataIndex == 0) {
         mpFaceChanger = NULL;
     } else {
@@ -414,6 +484,14 @@ void RPTnsAvatar::OnSetPlayer() {
     }
 }
 
+/**
+ * @brief Places the head on the body and turns it slowly to the ball
+ *
+ * @details In a serve or with RPTnsPlayer::EFlag_2 the head only follows the
+ * animation. With EFlag_4, which the losers get at the end of a match, it hangs
+ * down. Without a ball the player looks at the server, and the server at the
+ * middle of the court.
+ */
 void RPTnsAvatar::CalcHead() {
     nw4r::math::MTX34 mtx;
     mpBody->GetModel()->GetWorldMtx(mHeadJoint, &mtx);
@@ -424,7 +502,8 @@ void RPTnsAvatar::CalcHead() {
     pHead->ReferPos()->y = mtx._13;
     pHead->ReferPos()->z = mtx._23;
 
-    // The axes of the joint are not the ones of the model
+    // The joint has its X axis up and its Y axis forward. The Z axis of the
+    // mirrored body of a left-handed player points to the other side
     pHeadDir = mpHead;
     RPUtlDir dir;
     if (mpData->mHand != 0) {
@@ -474,6 +553,7 @@ void RPTnsAvatar::CalcHead() {
         nw4r::math::VEC3 target;
         nw4r::math::VEC3 flat;
 
+        // Nothing sets this flag, so the player never looks at the camera
         if (mpPlayer->mFlags & 2) {
             SetVec(&target, RPTnsMain::GetInstance()
                                 ->GetDrawManager()
@@ -499,6 +579,7 @@ void RPTnsAvatar::CalcHead() {
             }
         }
 
+        // Axes that point to the target
         look.z.x = target.x - pHead->GetPos().x;
         look.z.y = target.y - pHead->GetPos().y;
         look.z.z = target.z - pHead->GetPos().z;
@@ -514,6 +595,7 @@ void RPTnsAvatar::CalcHead() {
 
         f32 up = Clamp(Dot(look.z, dir.y), -1.0f, 1.0f);
 
+        // Direction to the target without the part along the up axis
         flat.x = look.z.x - dir.y.x * up;
         flat.y = look.z.y - dir.y.y * up;
         flat.z = look.z.z - dir.y.z * up;
@@ -524,6 +606,8 @@ void RPTnsAvatar::CalcHead() {
         f32 front = Dot(flat, dir.z);
         f32 side = Clamp(Dot(flat, dir.x), -1.0f, 1.0f);
 
+        // asin only knows the angles in front of the body. For a target behind
+        // it, the added angle puts the yaw at its limit
         f32 yaw = RadToDeg(std::asin(side));
         if (front < 0.0f) {
             if (yaw >= 0.0f) {
@@ -534,11 +618,11 @@ void RPTnsAvatar::CalcHead() {
         }
 
         f32 pitch = -RadToDeg(std::asin(up));
-        pitch = Clamp(pitch, -60.0f, 60.0f);
-        yaw = Clamp(yaw, -90.0f, 90.0f);
+        pitch = Clamp(pitch, -HEAD_PITCH_MAX, HEAD_PITCH_MAX);
+        yaw = Clamp(yaw, -HEAD_YAW_MAX, HEAD_YAW_MAX);
 
-        mHeadPitch += 0.1f * (pitch - mHeadPitch);
-        mHeadYaw += 0.1f * (yaw - mHeadYaw);
+        mHeadPitch += HEAD_RATE * (pitch - mHeadPitch);
+        mHeadYaw += HEAD_RATE * (yaw - mHeadYaw);
 
         nw4r::math::MTX34RotXYZDeg(&rot, mHeadPitch, mHeadYaw, 0.0f);
         RPUtlDirMath::MultLocal(&out, dir, rot);
@@ -548,6 +632,10 @@ void RPTnsAvatar::CalcHead() {
     }
 }
 
+/**
+ * @brief Places the racket between the hand of the animation and the pose from
+ * RPTnsSwing, by mRacketBlend
+ */
 void RPTnsAvatar::CalcRacket() {
     RPUtlDir handDir;
     nw4r::math::MTX34 mtx;
@@ -575,6 +663,8 @@ void RPTnsAvatar::CalcRacket() {
     RPTnsSwing* pSwing = mpPlayer->mpSwing;
     swingDir = pSwing->mRacketDir;
 
+    // Undo the mirroring of a left-handed player's hand, and turn the racket of
+    // the swing by 180 degrees around its length
     if (mpData->mHand != 0) {
         handDir.x.x = -handDir.x.x;
         handDir.x.y = -handDir.x.y;
@@ -589,6 +679,9 @@ void RPTnsAvatar::CalcRacket() {
     RPUtlDirMath::Lerp(pRacket->ReferDir(), handDir, swingDir, mRacketBlend);
 }
 
+/**
+ * @brief Picks the next motion, plays the footsteps and advances the animation
+ */
 void RPTnsAvatar::CalcMotion() {
     f32 speed;
     f32 frame;
@@ -596,7 +689,9 @@ void RPTnsAvatar::CalcMotion() {
     f32 ratio;
     RPGrpModelAnm* pAnm = mpBody->GetModel()->GetModelAnm();
 
-    ratio = (mpPlayer->mpMove->unk48 - 0.4f) / (1.0f - 0.4f);
+    // Weight of the normal animations against the tired ones
+    ratio =
+        (mpPlayer->mpMove->unk48 - TIRED_STAMINA) / (1.0f - TIRED_STAMINA);
     if (ratio < 0.0f) {
         ratio = 0.0f;
     }
@@ -616,6 +711,8 @@ void RPTnsAvatar::CalcMotion() {
     case EMotion_Forehand:
     case EMotion_Backhand:
     case EMotion_Serve:
+        // After 30 frames the walk or wait motion replaces the swing, even if
+        // its animation has not ended
         if (mMotionTime < 30) {
             break;
         }
@@ -664,6 +761,8 @@ void RPTnsAvatar::CalcMotion() {
         break;
     }
 
+    // The walk animation follows the speed of the player. A footstep sounds
+    // when it passes one of the step frames
     RPTnsFrameCtrl* pFrame = &mBlends[0].frame;
     if (mMotion == EMotion_WalkR || mMotion == EMotion_WalkL) {
         pFrame->mRate = mRate * (9.5f * speed);
@@ -673,6 +772,8 @@ void RPTnsAvatar::CalcMotion() {
         if (mPrevFrame >= 0.0f) {
             int i = ARRAY_SIZE(sStepFrames) - 1;
             do {
+                // Distances from the last frame to the step and from the step
+                // to this frame. The step is between them if the sum is small
                 f32 before = sStepFrames[i] - mPrevFrame;
                 if (before < 0.0f) {
                     before += end;
@@ -696,6 +797,7 @@ void RPTnsAvatar::CalcMotion() {
         mPrevFrame = frame;
     }
 
+    // Motions that end with their animation
     if (pFrame->IsEnd()) {
         switch (mMotion) {
         case EMotion_Forehand:
@@ -713,15 +815,22 @@ void RPTnsAvatar::CalcMotion() {
 
     u16 anm = GetHandAnm(mBlends[0].anm);
     StartAnm(pAnm, anm, *pFrame);
-    StartAnm(pAnm, GetHandAnm(mBlends[0].readyAnm), *pFrame);
+    StartAnm(pAnm, GetHandAnm(mBlends[0].mixAnm), *pFrame);
 
     CalcBlend();
 }
 
+/**
+ * @brief Advances the blend of the motions and sets the weights of the body
+ * model
+ *
+ * @details The newest motion takes its weight first. Each older one gets a part
+ * of what is left.
+ */
 void RPTnsAvatar::CalcBlend() {
     RPGrpModelAnm* pAnm = mpBody->GetModel()->GetModelAnm();
     int anms[cBlendNum];
-    int readyAnms[cBlendNum];
+    int mixAnms[cBlendNum];
     f32 weights[cBlendNum];
 
     int i;
@@ -736,23 +845,23 @@ void RPTnsAvatar::CalcBlend() {
         weights[i] = rest * rBlend.weight;
         rest -= weights[i];
         anms[i] = GetHandAnm(rBlend.anm);
-        readyAnms[i] = GetHandAnm(rBlend.readyAnm);
+        mixAnms[i] = GetHandAnm(rBlend.mixAnm);
     }
 
     i = cBlendNum - 1;
     do {
         f32 ratio;
         u8 no = i * 2;
-        u8 readyNo = i * 2 + 1;
+        u8 mixNo = i * 2 + 1;
 
-        if (anms[i] == readyAnms[i]) {
-            pAnm->RemoveBlendAnm(RPGrpModelAnm::Anm_Chr, readyNo, 0);
+        if (anms[i] == mixAnms[i]) {
+            pAnm->RemoveBlendAnm(RPGrpModelAnm::Anm_Chr, mixNo, 0);
             ratio = 1.0f;
         } else {
             ratio = mBlends[i].ratio;
-            pAnm->SetBlendAnm(RPGrpModelAnm::Anm_Chr, readyNo,
-                              static_cast<u8>(readyAnms[i]));
-            pAnm->SetBlendWeight(RPGrpModelAnm::Anm_Chr, readyNo,
+            pAnm->SetBlendAnm(RPGrpModelAnm::Anm_Chr, mixNo,
+                              static_cast<u8>(mixAnms[i]));
+            pAnm->SetBlendWeight(RPGrpModelAnm::Anm_Chr, mixNo,
                                  (1.0f - ratio) * weights[i], 0);
         }
 
@@ -763,6 +872,12 @@ void RPTnsAvatar::CalcBlend() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Gets the animation to play for the hand of the player
+ *
+ * @param anm Animation of a right-handed player (EAnm)
+ * @return The one for the other side for a left-handed player
+ */
 int RPTnsAvatar::GetHandAnm(int anm) const {
     if (mpData->mHand != 0) {
         switch (anm) {
@@ -820,6 +935,12 @@ int RPTnsAvatar::GetHandAnm(int anm) const {
     return anm;
 }
 
+/**
+ * @brief Starts a motion and lets the older ones fade out
+ *
+ * @param motion Motion (EMotion)
+ * @param isForce Whether to start again if the animation is the same
+ */
 void RPTnsAvatar::SetMotion(int motion, BOOL isForce) {
     f32 speed;
     f32 ratio = 1.0f;
@@ -844,21 +965,22 @@ void RPTnsAvatar::SetMotion(int motion, BOOL isForce) {
         break;
     case EMotion_Serve:
         speed = 1.0f;
+        // The height of the ball picks the mix of both serve animations
         if (mpPlayer->mpSwing->mIsMiss) {
             ratio = 0.0f;
         } else {
-            f32 side = mpPlayer->mpSwing->mHitPitch;
+            f32 pitch = mpPlayer->mpSwing->mHitPitch;
             if (mpPlayer->mpData->mHand != 0) {
-                side = -side;
+                pitch = -pitch;
             }
-            ratio = GetRatio(side, -0.5f, 1.3f);
+            ratio = GetRatio(pitch, -0.5f, 1.3f);
         }
         break;
     }
 
     int anm;
-    int readyAnm;
-    GetMotionAnm(motion, &anm, &readyAnm);
+    int mixAnm;
+    GetMotionAnm(motion, &anm, &mixAnm);
 
     if (isForce || anm != mBlends[0].anm) {
         mMotion = motion;
@@ -874,7 +996,7 @@ void RPTnsAvatar::SetMotion(int motion, BOOL isForce) {
             0.0f, pAnm->GetNumFrame(RPGrpModelAnm::Anm_Chr, handAnm), mRate,
             sAnmModes[handAnm]);
         mBlends[0].anm = anm;
-        mBlends[0].readyAnm = readyAnm;
+        mBlends[0].mixAnm = mixAnm;
         mBlends[0].ratio = ratio;
         mBlends[0].weight = 0.0f;
         mBlends[0].speed = speed;
@@ -883,15 +1005,23 @@ void RPTnsAvatar::SetMotion(int motion, BOOL isForce) {
     }
 }
 
-void RPTnsAvatar::GetMotionAnm(int motion, int* pAnm, int* pReadyAnm) const {
+/**
+ * @brief Picks the animations for a motion
+ *
+ * @param motion Motion (EMotion)
+ * @param[out] pAnm Main animation, for a right-handed player (EAnm)
+ * @param[out] pMixAnm Animation to mix with it, the same one if there is none
+ */
+void RPTnsAvatar::GetMotionAnm(int motion, int* pAnm, int* pMixAnm) const {
     int anm;
 
+    // While the player waits for the ball, the body is turned to its side
     switch (motion) {
     case EMotion_Wait:
         if (RPTnsMain::GetInstance()
                     ->GetSequenceManager()
                     ->GetRule()
-                    ->mState == 2 &&
+                    ->mState == RPTnsRuleBase::EState_Play &&
             mpPlayer->IsTurn()) {
             if (mpPlayer->mSide == RPTnsPlayer::ESide_1) {
                 anm = EAnm_Wait2L;
@@ -919,14 +1049,14 @@ void RPTnsAvatar::GetMotionAnm(int motion, int* pAnm, int* pReadyAnm) const {
         }
         break;
     case EMotion_Forehand:
-        if (mpPlayer->mpMove->unk44 >= 0.4f) {
+        if (mpPlayer->mpMove->unk44 >= FAR_SWING_RATE) {
             anm = EAnm_ForehandSp;
         } else {
             anm = EAnm_Forehand;
         }
         break;
     case EMotion_Backhand:
-        if (mpPlayer->mpMove->unk44 >= 0.4f) {
+        if (mpPlayer->mpMove->unk44 >= FAR_SWING_RATE) {
             anm = EAnm_BackhandSp;
         } else {
             anm = EAnm_Backhand;
@@ -943,6 +1073,7 @@ void RPTnsAvatar::GetMotionAnm(int motion, int* pAnm, int* pReadyAnm) const {
         break;
     }
 
+    // Do not turn the body while a serve still fades out
     switch (anm) {
     case EAnm_Wait2R:
     case EAnm_Wait2L:
@@ -962,27 +1093,28 @@ void RPTnsAvatar::GetMotionAnm(int motion, int* pAnm, int* pReadyAnm) const {
         break;
     }
 
-    int readyAnm;
+    int mixAnm;
     switch (motion) {
     case EMotion_Wait:
     case EMotion_WalkR:
     case EMotion_WalkL:
-        readyAnm = anm + EAnm_WaitTR;
+        // The tired versions have the same order as the normal ones
+        mixAnm = anm + EAnm_WaitTR;
         break;
     case EMotion_Serve:
-        readyAnm = EAnm_Serve2;
+        mixAnm = EAnm_Serve2;
         break;
     default:
-        readyAnm = anm;
+        mixAnm = anm;
         break;
     }
 
     *pAnm = anm;
-    *pReadyAnm = readyAnm;
+    *pMixAnm = mixAnm;
 }
 
 /**
- * @brief Gets how much of the pose comes from the serve animation
+ * @brief Gets how much of the pose comes from the serve motion (0 to 1)
  */
 f32 RPTnsAvatar::GetServeWeight() const {
     f32 sum = 0.0f;
@@ -1001,6 +1133,9 @@ f32 RPTnsAvatar::GetServeWeight() const {
     return sum;
 }
 
+/**
+ * @brief Makes smoke and a sound when a part of the body falls to the court
+ */
 void RPTnsAvatar::CalcGround() {
     int i = cGroundNum - 1;
     do {
@@ -1020,8 +1155,9 @@ void RPTnsAvatar::CalcGround() {
                 pos.y = 0.0f;
                 effect.setPos(pos);
                 effect.update();
-                mpPlayer->mpSoundObject->startSound(0x22u, 0);
-                RPTnsMain::GetInstance()->GetReplay()->AddKey(3, pos, 0);
+                mpPlayer->mpSoundObject->startSound(SOUND_FALL, 0);
+                RPTnsMain::GetInstance()->GetReplay()->AddKey(
+                    RPTnsReplay::EKey_JumpSmoke, pos, 0);
             }
             rGround.isGround = TRUE;
         }

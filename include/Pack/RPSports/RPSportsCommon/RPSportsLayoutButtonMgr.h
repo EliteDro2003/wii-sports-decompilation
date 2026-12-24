@@ -20,8 +20,10 @@ class Pane;
 } // namespace nw4r
 
 /**
- * @brief Fixed table of layout buttons looked up by ID
- * (RPSportsLayoutButtonMgr.cpp)
+ * @brief Table of the buttons of a menu layout
+ * @details The menu layouts (top menu, training menu, fitness test...) own one
+ * or more, and add their buttons with IDs of their choice. Then they can play
+ * an animation of a button by its ID, or find the button under the pointer.
  */
 class RPSportsLayoutButtonMgr {
 public:
@@ -29,6 +31,7 @@ public:
 
 public:
     RPSportsLayoutButtonMgr();
+    // Empty, and no call is known
     virtual void VF_0x8(); // at 0x8
 
     void Add(s32 id, RPUtlLytButton* pButton);
@@ -39,6 +42,7 @@ public:
     s32 GetAnmFrameNum(s32 id);
 
 public:
+    //! One place in the table. It is free while the button is NULL
     struct Entry {
         s32 id;                  // at 0x0
         RPUtlLytButton* pButton; // at 0x4

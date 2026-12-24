@@ -18,7 +18,7 @@ void RPBowLytPerfect::Init(RPSysLytResAccessor* pAccessor, RPSysMessage* pMessag
         pTextBox->setMessage(pMessage, 0x6784, 0, 0);
     }
 
-    mpHubukiEffect = new RPSysEffect("Bow_perfect_hubuki", mUnk8, 0);
+    mpHubukiEffect = new RPSysEffect("Bow_perfect_hubuki", mEffectScene, 0);
 
     mpRootPane = mpLayout->findPane("N_perfect_00");
 }
@@ -85,7 +85,7 @@ void RPBowLytPerfect::Calc(const RPSportsLayoutArg*) {
     nw4r::math::MTX34 mtx = mpRootPane->GetGlobalMtx();
 
     if (flag) {
-        RPSysEffect kiraEffect("Bow_perfect_kira", mUnk8, 0);
+        RPSysEffect kiraEffect("Bow_perfect_kira", mEffectScene, 0);
         kiraEffect.create();
 
         nw4r::math::VEC3 pos(mtx[0][3], mtx[1][3], mtx[2][3]);

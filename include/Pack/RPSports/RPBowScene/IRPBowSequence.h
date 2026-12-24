@@ -36,7 +36,10 @@ public:
     virtual BOOL Update() = 0; // at 0xC
 
     /**
-     * @brief Runs debug actions for the scene
+     * @brief Does the work of one drawing pass: sets how the scene is drawn,
+     * updates its objects and draws the debug text
+     * @details RPBowScene calls it for every view and pass, not only for
+     * debugging.
      *
      * @param state View that is drawn
      * @param action Drawing pass
@@ -44,8 +47,9 @@ public:
     virtual void DebugAction(u32 state, int action) = 0; // at 0x10
 
     /**
-     * @brief Runs before RPBowScene changes to another sequence
-     * @details It is empty in every sequence.
+     * @brief Runs before RPBowScene replaces a running sequence
+     * @details It is empty in every sequence, and never called: RPBowScene only
+     * starts a sequence while none is running.
      */
     virtual void EndGame() = 0; // at 0x14
 };

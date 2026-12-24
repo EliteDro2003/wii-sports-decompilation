@@ -17,22 +17,33 @@ class RPTnsPlayer;
 
 /**
  * @brief Base class for the control of a player
+ *
+ * @details A control decides when its player swings and where a hit ball goes.
+ * RPTnsPlayerManager owns one of each kind for every player (a CPU, a Wii
+ * Remote and the trainer), and RPTnsPlayer calls the one that is in use.
+ *
+ * Directions are in the player's own half: negative Z points to the net.
  */
 class RPTnsCtrl : public RP_DEBUG_STUB_2 {
 public:
-    enum EServe { EServe_Normal, EServe_Straight, EServe_Max };
+    enum EServe {
+        EServe_Normal,   //!< To the diagonal box, in a match
+        EServe_Straight, //!< Straight ahead, against the training wall
+
+        EServe_Max
+    };
 
     /**
      * @brief Settings for a serve
      */
     struct ServeParam {
-        f32 angle;           // at 0x0, in degrees
-        f32 angleRange;      // at 0x4, in degrees
-        BOOL isRocketEnable; // at 0x8
+        f32 angle;           // at 0x0, to the side, in degrees
+        f32 angleRange;      // at 0x4, largest random change, in degrees
+        BOOL isRocketEnable; // at 0x8, whether a fast serve is possible
     };
 
     /**
-     * @brief Speed of a shot
+     * @brief Speed of a shot, in units per ball step
      */
     struct ShotSpeed {
         f32 horizontal; // at 0x0
@@ -55,16 +66,13 @@ public:
     virtual void SubCalc() {} // at 0x18
     virtual void Calc() {}    // at 0x1C
 
-    /**
-     * @brief Serves a ball
-     */
     virtual void OnServe(RPTnsBall* pBall); // at 0x20
     /**
-     * @brief Hits a ball
+     * @brief Called when the racket hits a ball that is not a serve
      */
     virtual void OnHit(RPTnsBall* /* pBall */) {} // at 0x24
     /**
-     * @brief Called when a swing starts with a ball in reach
+     * @brief Called when a swing starts that is going to hit a ball
      */
     virtual void OnSwing(RPTnsBall* /* pBall */) {} // at 0x28
     /**
@@ -72,38 +80,12 @@ public:
      */
     virtual void OnEnemyShot() {} // at 0x2C
 
-    /**
-     * @brief Gets the direction of a shot
-     *
-     * @param[out] pOut Direction in the player's own half
-     * @param swingAngle Angle of the racket, in radians
-     * @param aimAngle Angle of the aim, in radians
-     * @param side Side of the body, RPTnsPlayer::ESide
-     * @param pBallPos Position of the ball
-     */
-    void CalcShotDir(nw4r::math::VEC3* pOut, f32 swingAngle, f32 aimAngle,
+    void CalcShotDir(nw4r::math::VEC3* pOut, f32 swingAngle, f32 pitch,
                      int side, const nw4r::math::VEC3* pBallPos);
 
-    /**
-     * @brief Shoots a ball at a speed that suits its position
-     *
-     * @param pBall Ball
-     * @param pDir Direction in the player's own half
-     * @param power Power (0-1)
-     * @param height Height of the shot (0-1)
-     */
     void Shot(RPTnsBall* pBall, const nw4r::math::VEC3* pDir, f32 power,
               f32 height);
 
-    /**
-     * @brief Interpolates the table of shot speeds
-     *
-     * @param ballZ Distance of the ball from the net (0-1)
-     * @param height Height of the shot (0-1)
-     * @param power Power (0-1)
-     * @param ballY Height of the ball (0-1)
-     * @return Horizontal and vertical speed
-     */
     ShotSpeed CalcShotSpeed(f32 ballZ, f32 height, f32 power, f32 ballY);
 
 public:
@@ -111,6 +93,7 @@ public:
     f32 mPower;            // at 0x8, power of the swing (0-1)
 
     static ServeParam sServeParams[EServe_Max];
+    //! Parameters of the current game, set by its sequence
     static ServeParam* spServeParam;
 };
 
