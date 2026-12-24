@@ -13,7 +13,9 @@
 // guesses.
 
 /**
- * @brief Blend with three matrices
+ * @brief Blend of the body with three matrices
+ * @details RPBoxBoxer::Body creates and resets it, but nothing reads the
+ * members. Its purpose is unknown.
  */
 class RPBoxMtxBlendHit : public RPBoxMtxBlend {
 public:
@@ -36,7 +38,9 @@ private:
 };
 
 /**
- * @brief Blend that repeats
+ * @brief Blend that repeats, one for each arm
+ * @details It has no effect: the ratio does not move and the matrix stays the
+ * identity.
  */
 class RPBoxMtxBlendLoop : public RPBoxMtxBlend {
 public:
@@ -57,7 +61,8 @@ private:
 };
 
 /**
- * @brief Turns the arm (guess)
+ * @brief Turns a mitt of the trainer away while it is not held out
+ * @details Only the arms of the trainer have it.
  */
 class RPBoxMtxBlendArm : public RPBoxMtxBlend {
 public:

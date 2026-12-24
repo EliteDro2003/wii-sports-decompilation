@@ -4,11 +4,11 @@
 #include <Pack/RPUtility/RPUtlDohMath.h>
 #include <Pack/RPUtility/RP_DEBUG_STUB_7.h>
 
-//! Rotation when an arm is fully turned
+//! Rotation of a mitt that is not held out (radians), only Y is used
 static const Vec sArmRotation = {0.0f, -1.403f, 0.0f};
 
-// NOTE: The helpers are guesses. CalcArm needs the difference and the step in
-// functions of their own, and an arm that is not const.
+// MATCH: CalcArm needs the difference and the step in functions of their own,
+// and an arm that is not const.
 static inline f32 GetDiff(f32 a, f32 b) {
     return a - b;
 }
@@ -36,6 +36,9 @@ static inline void Approach(f32* pValue, f32 target, f32 step) {
     }
 }
 
+/**
+ * @brief Turns the mitt away in 5 frames when it is at rest, else turns it back
+ */
 void RPBoxMtxBlendArm::CalcArm(RPBoxArm* pArm) {
     f32 target = 0.0f;
     if (pArm->GetAction() == RPBoxArm::ACTION_MITT_REST) {
