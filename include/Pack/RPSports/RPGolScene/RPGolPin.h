@@ -13,15 +13,18 @@
 
 /**
  * @brief Pin with a flag that moves in the wind
+ *
+ * RPGolFieldManager makes one for each pin position of the hole, and only
+ * calculates the one that is in use. The flag plays a mix of three
+ * animations, by the wind speed, and bends when a ball hits it. The pin gets
+ * larger far from the camera, and fades out when the ball is near it on the
+ * green.
  */
 class RPGolPin : public RPGolModel, public IRPGrpModelCallback {
 public:
     RPGolPin();
     virtual ~RPGolPin() {} // at 0x8
 
-    /**
-     * @brief Bends the flag after a hit
-     */
     virtual void EditJointLocalMtx(RPGrpModel* pModel, u16 idx,
                                    nw4r::math::MTX34* pMtx,
                                    nw4r::math::VEC3* pScale); // at 0xC
@@ -30,35 +33,14 @@ public:
     void Calc();
     void Reset();
     void SetupShot();
-    /**
-     * @brief Draws the model
-     */
     void CalcModel();
-    /**
-     * @brief Draws the pin as a line, so that it shows from far away
-     */
     void DrawLine();
 
-    /**
-     * @brief Tests whether a ball hits the pole
-     */
     BOOL TestHitPole(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth,
                      f32 radius);
-    /**
-     * @brief Tests whether a ball hits the flag
-     */
     BOOL TestHitFlag(const RPGolVec3& rPos, RPGolVec3* pNormal, f32* pDepth);
 
-    /**
-     * @brief Sets the wind that moves the flag
-     *
-     * @param speed Wind speed (0-15)
-     * @param angle Wind direction, in radians
-     */
     void SetWind(int speed, f32 angle);
-    /**
-     * @brief Shakes the flag
-     */
     void AddShake(f32 shake);
 
 private:
@@ -95,14 +77,14 @@ private:
     void SetFlagRate(f32 rate);
     void UpdateVisible();
 
-    f32 mAlpha;         // at 0x54
+    f32 mAlpha;         // at 0x54, opacity, from 0 to 1
     f32 mMaxFrame;      // at 0x58, last frame of the fade animation
-    bool mIsVisible;    // at 0x5C
-    u16 mFlagJoint1;    // at 0x5E
-    u16 mFlagJoint2;    // at 0x60
-    RPGolModel mShadow; // at 0x64
-    f32 mWind;          // at 0xB4, from 0 to 1
-    f32 mShake;         // at 0xB8, from 0 to 1
+    bool mIsVisible;    // at 0x5C, false: fades out, or is hidden
+    u16 mFlagJoint1;    // at 0x5E, flag joint with the lower index
+    u16 mFlagJoint2;    // at 0x60, flag joint with the higher index
+    RPGolModel mShadow; // at 0x64, model of the shadow on the ground
+    f32 mWind;          // at 0xB4, wind speed, from 0 to 1
+    f32 mShake;         // at 0xB8, bend after a hit, from 0 to 1
     Frame mFlag;        // at 0xBC, plate that the balls hit
 };
 
