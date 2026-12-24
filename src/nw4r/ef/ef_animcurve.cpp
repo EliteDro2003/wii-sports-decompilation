@@ -31,6 +31,26 @@ namespace ef {
 // walking pointers through the key, and other forms of the random flags.
 // Fetching only flag1 through a getter gives the registers of the second key,
 // but the flags and pValue0 rotate and the whole function gets worse.
+//
+// Round of 2026-12-23, evening. doldecomp/forecast has this file matching, but
+// for a later library version (one function per curve size, key head of 8
+// bytes, the exact key handled last), so its functions cannot be ported.
+// Taken from it as ideas only:
+// - The grouping of the seed terms in CalcSeed. All 1680 orders and groupings
+//   of the five terms were compiled; the one used now (or the same with the
+//   constant first) is the only one that is better than the old one in all
+//   three functions. None matches one of them.
+// - Its key block takes the value pointer first and the key from it
+//   (pValue1 = pKeys + (idx + 1) * size + head; pKey1 = pValue1 - head). In
+//   Rotate that puts the second key and pValue1 in one register, as in the
+//   original. With the interp pointer taken first and the first key from it,
+//   all registers of the block are right, but the temporaries of isRandom0
+//   take r6 and pValue0 comes late (the original uses r3 and r9). About 270
+//   statement orders of that form, none better than the plain form. Not kept.
+// - One variable for the second key and pValue1 (p = key; flag = p[2];
+//   p += head) is one instruction longer.
+// Left in Rotate's last branch: random0 and pRange0 have each other's
+// registers. The declaration order of the four locals there changes nothing.
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
