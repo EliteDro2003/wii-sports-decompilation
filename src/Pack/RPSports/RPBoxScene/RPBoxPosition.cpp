@@ -50,23 +50,26 @@ void RPBoxPosition::SetTraining() {
 }
 
 /**
- * @brief Adds a product to a sum
- * @details NOTE: The size of CalcMove is only right when this returns the sum
- * and the caller assigns it once more.
+ * @brief Gets the side of the center where a boxer stands
  */
-static inline f32 AddScaled(f32* pSum, f32 scale, const f32& rValue) {
-    *pSum += scale * rValue;
-    return *pSum;
+static inline f32 GetSide(int i) {
+    return sSides[i];
 }
 
-// NOTE: Not matching. The length is right. Float registers differ, and a few
-// loads and stores of the two loop passes are one or two places off. About 250
-// forms were tried: orders of the sums and of the locals, loops, inline functions
-// for the product, the sum and the blend, and own locals for every factor. Two
-// searches of 300 seconds ended at 68 lines, 4 of them without register names.
-// Own locals for unk118 and for the parts of angleRate remove most of the order
-// differences, but then more registers differ. The original keeps the condition
-// in f8, here it gets f1.
+/**
+ * @brief Adds a product to a sum
+ */
+static inline void AddScaled(f32* pSum, f32 scale, const f32& rValue) {
+    *pSum += scale * rValue;
+}
+
+// NOTE: Not matching. The length is right. Float registers differ (the original
+// keeps the condition in f8, here it gets f1), and a few loads and stores of the
+// two loop passes are one or two places off. A local for unk118 in the loop puts
+// two of those back, but then more registers differ. Tried in combination: the
+// order of the sums and of the locals, getters by value and by reference, inline
+// functions for the product, the sum, the blend and the whole loop body, and own
+// locals for the factors and for the goals of the blends.
 void RPBoxPosition::CalcMove() {
     f32 lean = 0.0f;
     f32 push = 0.0f;
@@ -75,8 +78,8 @@ void RPBoxPosition::CalcMove() {
     for (int i = 0; i < BOXER_MAX; i++) {
         RPBoxBoxer* pBoxer = mBoxers[i].pBoxer;
 
-        lean = AddScaled(&lean, sSides[i], pBoxer->mpWeave->mLean.x);
-        push = AddScaled(&push, sSides[i], pBoxer->unk3C4);
+        AddScaled(&lean, GetSide(i), pBoxer->mpWeave->GetLean().x);
+        AddScaled(&push, GetSide(i), pBoxer->GetPush());
         condition *= pBoxer->unk118;
     }
 
