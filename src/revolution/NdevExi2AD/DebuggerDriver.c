@@ -72,6 +72,11 @@ void DBInitComm(u8** flagOut, OSInterruptHandler handler) {
 // ternary, an inline helper for each part of the function, the old handler in
 // an unused local, a void cast. A local of type OSInterruptType keeps the
 // number in r31 and shifts the mask at run time.
+// Round 7: one dead instruction in the block of the store, before the first
+// scheduling run, gives the original. Two forms make one and match the whole
+// unit, but both hold code that does nothing, so they are not used: the store
+// and the call in a loop of one pass, or both old masks saved through a moving
+// pointer (*prev++ = ...) into a local array that nobody reads.
 void DBInitInterrupts(void) {
     __OSMaskInterrupts(OS_INTR_MASK(OS_INTR_EXI_2_EXI) |
                        OS_INTR_MASK(OS_INTR_EXI_2_TC));

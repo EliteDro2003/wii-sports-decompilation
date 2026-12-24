@@ -149,6 +149,12 @@ python tools/mwcc_sched_sim.py --check <unit>
 - `--want "5<3"` asks for the smallest change that emits #5 before #3. It tries another incoming order, then one instruction replaced, then one copy (`mr` or `fmr`) added at every place, then one other instruction added. It stops at the first kind that works. `--all` tries all kinds.
 - "another incoming order: 0" is final when no `--time` note follows. Then moving statements cannot help as long as the instructions stay the same.
 - A dead `mr` is a real possibility, not only a probe. It takes a slot in the run before colouring and is gone from the object. `getDevConfig` had one.
+- What leaves a dead instruction there: the back end removes dead code once before its own optimizer and once more after the first scheduling run. So only something that dies inside the back end's optimizer takes a slot. Known sources, seen by dumping the instructions between the passes:
+  - A local array that the back end turns into registers. Each store to it becomes an `mr`, and the ones nobody reads stay. It takes a `const` initialised array, or an array written through a pointer that moves (`*p++ = f();`, also in an inline). With `p[0]`, `p[1]`, a struct or a single variable the front end removes the store first.
+  - A counted loop of one pass around a call (`for (i = 0; i < 1; i++)`, or counting down). The loop goes away and the `li` of the counter stays, in the block before the loop.
+  - The same memory read twice, when the back end merges the loads (`RPBoxPosition::CalcMove`).
+  - No trace: an ignored call result (its `mr` goes in the first removal), an unused local of any type, an inline's ignored return value, an empty `if`, an unused inline parameter.
+- The front end does not fold a local of an enum type that is set to a constant. The back end folds a plain use of it, but not a shift by it.
 - `--object` lets the compiler finish the unit with the change and compares the function with the original. Use it: the order before colouring also changes the registers, and the second run moves instructions again. 0 lines mean that the change explains the whole difference.
 - `--check` replays every block of a unit and compares it with the first run and with the tool's model of the scheduler. It gave no fault on 7,659 blocks (61,232 picks) of 6 units.
 - It says what must change in the compiler's instructions. It does not say which source gives that. It changes one instruction at a time, and an inserted load or store touches no memory that another instruction uses.
