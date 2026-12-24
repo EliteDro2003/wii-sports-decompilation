@@ -9,6 +9,7 @@ Usage:
                              [--nth N] [--src FILE] [--json FILE]
   python tools/mwcc_trace.py <unit> <function> --frontend [--full] [--flags] [--grep RE]
                              [--context N] [--log FILE] [--nth N] [--src FILE]
+  python tools/mwcc_trace.py <unit> [function] --inline [--full] [--grep RE] [--src FILE]
 
 <function> is the plain name (Calc), the qualified name (RPBoxBoxer::BlendMgr::Calc)
 or the mangled name (Calc__Q210RPBoxBoxer8BlendMgrFv; only its name and classes
@@ -74,6 +75,26 @@ induction variable notes). Phases that changed nothing are listed in one line.
 --full prints every changed phase in full, --flags keeps the <flags> of the
 lines, --grep keeps the flowgraph nodes with a line that matches, --log saves
 the function's raw log. A constructor is "__ct", a destructor "__dt".
+
+--inline shows what the inliner decided, for one function or for the whole
+unit, in the order the compiler generates the functions. The inliner runs after
+the parser and before the optimizer. Every function has an own size: about one
+for each statement and each node of its expressions, as it is written (after
+constant folding, with the calls in it not expanded). The size of a call is the
+callee's own size plus, for every call in the callee, the size of that one
+minus 1, through all levels. A callee with a body counts there even when it is
+too big to be inlined itself. The call is expanded when its size is not above
+the limit: inline_max_size (512), halved while the caller with everything
+expanded is larger than inline_max_total_size (7000). A size over the limit is
+not added up further, so it shows as the limit plus 1: raise the limit in a
+copy of the source (#pragma inline_max_size at the top, with --src) to read it.
+Per function it prints the caller's expanded size, then per call: the depth
+(0 is a call written in the function itself), the size, the limit, the answer
+and the callee. "fixed" is a call that no size can expand: the callee is not
+inline and was not made inline automatically (its body is not in this file, or
+has over 15 statements with the return at its end, or over 1024 bytes of
+locals), or the call is virtual. --full also prints what the size
+of each callee is made of, --grep keeps the callees that match.
 
 The unit is compiled once with its own build command, without the compile
 cache and without sjiswrap, and with the output in a temporary folder. The
@@ -225,6 +246,31 @@ IRO_INIT_OPEN_LOG = 0x5776E0  # the call that opens the log, then back to the se
 IRO_LOG_FOPEN = 0x5ED52B      # in the open: the file name (0x100 bytes) is at [esp], fopen is next
 IRO_OPTIMIZER = 0x5776F0      # IRO_Optimizer(Object *function, ...): at [esp+4]
 IRO_DUMP_ALL = 0x70F24D       # u8: write the whole code after each phase
+
+# The inliner (CInline.c)
+INLINE_FUNCTION = 0x5458E0      # expand(Object *function, Statement *): at [esp+4]
+INLINE_TOTAL = 0x5459A6         # eax is the size of the caller with everything expanded
+INLINE_CHECK = 0x54A670         # may this call be expanded: the call's ENode is at [esp+8]
+INLINE_SIZE = 0x54A85C          # eax is the callee's size, esi its InlineData, ebp its Object
+INLINE_ANSWER = 0x546766        # the check returned to its only caller: al is the answer
+INLINE_BREAKS = (INLINE_FUNCTION, INLINE_TOTAL, INLINE_CHECK, INLINE_SIZE, INLINE_ANSWER)
+INLINE_LIMIT = 0x6E2C96         # s32: inline_max_size, maybe halved for this caller
+INLINE_MAX_SIZE = 0x70F19A      # s32: the pragmas as they are at the end of the file
+INLINE_MAX_TOTAL_SIZE = 0x70F19E
+INLINE_DEPTH = 0x6E2DC2         # s16: 0 for the calls written in the function itself
+INLINE_CALLER = 0x6E2C90        # Object *
+NODE_FUNCREF = 0x10             # ENode of a call: ENode * of the function
+NODE_OBJREF = 0x10              # ENode of a function's name: Object *
+OBJ_DATATYPE = 0x02             # u8: 3 a function, 4 a virtual function, 6 an alias
+OBJ_TYPE = 0x10                 # Type *
+FUNCTYPE_FLAGS = 0x16           # u32: with this bit the compiler never looks for a body
+FUNCTYPE_NO_BODY = 0x200
+OBJ_ALIAS = 0x40
+OBJ_INLINE_DATA = 0x40          # InlineData *
+INLINE_CALLS = 0x00             # InlineData: the list of what the function refers to
+INLINE_OWN = 0x08               # u32: its size without the calls
+CALLS_COUNT = 0x14              # u32
+CALLS_ARRAY = 0x1A              # {Object *; u8 kind, 1 is a function; ...; u16 calls at +6}[]
 
 # The caller of addsuccessor tells the kind of the dependence.
 SCHED_EDGE_KINDS = {0x599B80: "after", 0x599BE1: "serial", 0x599C20: "serial",
@@ -997,8 +1043,77 @@ class FrontTracer(Tracer):
             dbg.write(IRO_DUMP_ALL, b"\x01" if wanted else b"\0")
 
 
+class InlineTracer(Tracer):
+    """Collects the inliner's decisions, for one function or for the whole unit."""
+
+    def __init__(self, dbg: Debugger, want: Optional[str], nth: int):
+        super().__init__(dbg, want, nth, want is None)
+        self.call: Optional[dict] = None
+        self.kept: set = set()  # calls of the current function that are listed
+
+    def on_break(self, addr: int) -> None:
+        dbg, ctx = self.dbg, self.dbg.context()
+        if addr == INLINE_FUNCTION:
+            obj = dbg.u32(ctx.Esp + 4)
+            plain, qualified = self.object_name(obj) or "?", self.qualified_name(obj)
+            self.functions.append(qualified)
+            self.kept.clear()
+            self.active = self.every
+            if self.want and name_matches(self.want, plain, qualified):
+                self.hits += 1
+                self.active = self.hits == self.nth
+            if self.active:
+                self.traces.append({"function": qualified, "number": len(self.functions),
+                                    "max_size": dbg.u32(INLINE_MAX_SIZE),
+                                    "max_total": dbg.u32(INLINE_MAX_TOTAL_SIZE),
+                                    "total": None, "calls": []})
+        elif not self.active:
+            return
+        elif addr == INLINE_TOTAL:
+            self.traces[-1]["total"] = ctx.Eax  # the last one belongs to the final limit
+        elif addr == INLINE_CHECK:
+            node = dbg.u32(ctx.Esp + 8)
+            obj = dbg.u32(dbg.u32(node + NODE_FUNCREF) + NODE_OBJREF)
+            if dbg.u8(obj + OBJ_DATATYPE) == 6:
+                obj = dbg.u32(obj + OBJ_ALIAS)
+            self.call = {"callee": self.qualified_name(obj), "size": None, "parts": None,
+                         "limit": dbg.u32(INLINE_LIMIT), "depth": dbg.u16(INLINE_DEPTH),
+                         "node": node}
+        elif self.call is None:
+            return
+        elif addr == INLINE_SIZE:
+            self.call["size"] = ctx.Eax
+            self.call["parts"] = self.parts(ctx.Esi)
+        elif addr == INLINE_ANSWER:
+            self.call["inlined"] = bool(ctx.Eax & 0xFF)
+            # A call that stays is asked about again at every depth: keep the first time.
+            key = (self.call["node"], self.call["callee"])
+            if self.call["inlined"] or key not in self.kept:
+                self.traces[-1]["calls"].append(self.call)
+            self.kept.add(key)
+            self.call = None
+
+    def parts(self, data: int, seen: tuple = ()) -> dict:
+        """The own size of an inlinable function, and the same for each call left in it."""
+        dbg = self.dbg
+        out = {"own": dbg.u32(data + INLINE_OWN), "calls": []}
+        refs = dbg.u32(data + INLINE_CALLS)
+        for i in range(dbg.u32(refs + CALLS_COUNT) if refs else 0):
+            obj, kind, _, count = struct.unpack("<IBBH", dbg.read(refs + CALLS_ARRAY + 8 * i, 8))
+            if kind != 1 or not count or dbg.u8(obj + OBJ_DATATYPE) not in (3, 4):
+                continue
+            if dbg.u32(dbg.u32(obj + OBJ_TYPE) + FUNCTYPE_FLAGS) & FUNCTYPE_NO_BODY:
+                continue
+            body = dbg.u32(obj + OBJ_INLINE_DATA)
+            if body and obj not in seen:
+                out["calls"].append([self.qualified_name(obj), count,
+                                     self.parts(body, (*seen, obj))])
+        return out
+
+
 def run_trace(unit: str, function: Optional[str], nth: int = 1, src: Optional[str] = None,
-              every: bool = False, sched: bool = False, front: bool = False) -> Tracer:
+              every: bool = False, sched: bool = False, front: bool = False,
+              inline: bool = False) -> Tracer:
     """Compiles the unit and traces one function, or with every=True all of them."""
     with tempfile.TemporaryDirectory(prefix="mwtrace_") as tmp:
         log = os.path.join(tmp, "compiler.log")
@@ -1009,6 +1124,10 @@ def run_trace(unit: str, function: Optional[str], nth: int = 1, src: Optional[st
                 sys.exit("the temporary folder's path is too long for the compiler's log name")
             tracer: Tracer = FrontTracer(dbg, function, nth, iro_log)
             for a in (IRO_INIT_TEST, IRO_LOG_FOPEN, IRO_OPTIMIZER):
+                dbg.add_break(a)
+        elif inline:
+            tracer = InlineTracer(dbg, function, nth)
+            for a in INLINE_BREAKS:
                 dbg.add_break(a)
         elif sched:
             tracer = SchedTracer(dbg, function, nth, every)
@@ -1228,6 +1347,30 @@ def print_sched(trace: dict, want_run: Optional[str], grep: Optional[str]) -> No
             print(f"run {number} of {len(runs)}, {when} colouring: no block to show")
 
 
+def print_inline(trace: dict, full: bool, grep: Optional[str]) -> None:
+    calls = [c for c in trace["calls"] if not grep or re.search(grep, c["callee"])]
+    if grep and not calls:
+        return
+    total = "not measured" if trace["total"] is None else trace["total"]
+    print(f"== {trace['function']}: expanded size {total} of {trace['max_total']}, "
+          f"inline_max_size {trace['max_size']}")
+
+    def tree(parts: dict, indent: int) -> None:
+        for name, count, sub in parts["calls"]:
+            print(f"{'':{indent}}{count} x {name}: own {sub['own']}")
+            tree(sub, indent + 4)
+
+    shown = set()
+    for c in calls:
+        size = "-" if c["size"] is None else str(c["size"])
+        answer = "inlined" if c["inlined"] else ("call" if c["size"] is not None else "fixed")
+        print(f"  depth {c['depth']}  {size:>6} / {c['limit']:<4} {answer:<8} {c['callee']}")
+        if full and c["parts"] and c["callee"] not in shown:
+            shown.add(c["callee"])
+            print(f"{'':12}own {c['parts']['own']}")
+            tree(c["parts"], 12)
+
+
 def front_sections(text: str, number: int):
     """The log of optimizer run `number` -> [(phase, its notes, its dump lines)]."""
     lines = text.splitlines()
@@ -1313,23 +1456,28 @@ def main():
     ap.add_argument("--run", choices=["before", "after"],
                     help="--sched: only the run before or after colouring")
     ap.add_argument("--grep", metavar="RE",
-                    help="--sched, --frontend: only the blocks with a line that matches")
+                    help="--sched, --frontend: only the blocks with a line that matches; "
+                         "--inline: only the callees that match")
     ap.add_argument("--frontend", action="store_true",
                     help="show the optimizer's intermediate code after each phase")
+    ap.add_argument("--inline", action="store_true",
+                    help="show the size of each inline candidate and the inliner's decision")
     ap.add_argument("--full", action="store_true",
-                    help="--frontend: every changed phase in full, not as a diff")
+                    help="--frontend: every changed phase in full, not as a diff; "
+                         "--inline: what each size is made of")
     ap.add_argument("--flags", action="store_true", help="--frontend: keep the <flags> of the lines")
     ap.add_argument("--context", type=int, default=3, help="--frontend: lines around a change")
     ap.add_argument("--log", help="--frontend: also save the function's raw log to this file")
     args = ap.parse_args()
     if os.name != "nt":
         sys.exit("this tool uses the Win32 debug API and runs on Windows only")
-    if not args.function and not args.list:
-        ap.error("give a function, or --list")
+    if not args.function and not args.list and not args.inline:
+        ap.error("give a function, --list or --inline")
     unit = match.resolve_unit(args.unit)
     tracer = run_trace(unit, None if args.list else args.function, args.nth, args.src,
                        sched=args.sched and not args.list,
-                       front=args.frontend and not args.list)
+                       front=args.frontend and not args.list,
+                       inline=args.inline and not args.list)
     if args.list:
         for i, name in enumerate(tracer.functions, 1):
             print(f"{i:4} {name}")
@@ -1339,6 +1487,10 @@ def main():
               "The unit holds:")
         print("  " + "\n  ".join(dict.fromkeys(tracer.functions)))
         sys.exit(1)
+    if args.inline:
+        for trace in tracer.traces:
+            print_inline(trace, args.full, args.grep)
+        return
     trace = tracer.traces[0]
     if args.frontend:
         print(f"{trace['function']} (optimizer run {trace['number']} of the unit)")

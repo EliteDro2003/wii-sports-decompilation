@@ -85,6 +85,7 @@ python tools/mwcc_trace.py <unit> --list
 python tools/mwcc_trace.py <unit> <function> [--class gpr|fpr] [--pcode] [--json FILE]
 python tools/mwcc_trace.py <unit> <function> --sched [--run before|after] [--grep RE]
 python tools/mwcc_trace.py <unit> <function> --frontend [--grep RE] [--full] [--log FILE]
+python tools/mwcc_trace.py <unit> [function] --inline [--full] [--grep RE]
 python tools/mwcc_sim.py FILE [--class fpr] [VREG=KEY ...]
 python tools/mwcc_sim.py --check <unit>
 ```
@@ -880,6 +881,16 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - Put ratios straight into the `VEC3` constructor.
 
 ## Inline functions and getters
+
+### What the inliner measures (`--inline`)
+
+`mwcc_trace.py <unit> [function] --inline` prints the inliner's decision for every call: its size, the limit, and `inlined`, `call` or `fixed` (no size can expand it). `--full` shows what each size is made of. The rules, read from the compiler:
+
+- A function has an own size: about one for each statement and each expression node, as written. The size of a call is the callee's own size, plus the size minus 1 of every call in it, through all levels. It is expanded when that is at most 512 (`inline_max_size`).
+- A callee with a body in the file counts in its caller's size even when it is too big to be inlined itself. So a small function that calls a big one three times can be over the limit.
+- The limit is halved while the caller, fully expanded, is larger than 7000 (`inline_max_total_size`). No matched `Pack` unit gets there.
+- Without the `inline` keyword a function is made inline only if it has at most 15 statements, with the return at its end, and at most 1024 bytes of locals (`inline_max_auto_size`). A function that takes or returns a class with a destructor by value, or takes `...`, is never made inline.
+- Costs, for a guess: a getter instead of the member 1, a named local 2, `RP_ASSERT` 2, `GetMaterial(name)` instead of `GetMaterialIndex(name)` 7.
 
 ### What gets inlined
 

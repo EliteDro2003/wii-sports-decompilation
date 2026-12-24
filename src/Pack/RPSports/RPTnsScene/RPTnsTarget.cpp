@@ -162,14 +162,14 @@ void RPTnsTargetModel::Load(const char* pName) {
 
     Construct(handle, pName, 2, -1, 0, 0x204);
 
-    int jointNum = mpModel->GetJointNum();
+    int jointNum = GetModel()->GetJointNum();
 
     if (jointNum == 1) {
         mPieceNum = 1;
         mpPieces = new RPTnsTargetPiece();
         mpPieces->mJoint = 0;
 
-        RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
+        RPGrpModelAnm* pAnm = GetModel()->GetModelAnm();
         pAnm->CreateBuffer(RPGrpModelAnm::Anm_Clr, 1);
         pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Clr, 0, handle, pName);
     } else {
@@ -180,18 +180,21 @@ void RPTnsTargetModel::Load(const char* pName) {
         do {
             char name[16];
             std::sprintf(name, "parts%d", i + 1);
-            mpPieces[i].mJoint = mpModel->GetJointIndex(name);
+            mpPieces[i].mJoint = GetModel()->GetJointIndex(name);
         } while (--i >= 0);
 
-        RPGrpModelAnm* pAnm = mpModel->GetModelAnm();
+        RPGrpModelAnm* pAnm = GetModel()->GetModelAnm();
         pAnm->CreateBuffer(RPGrpModelAnm::Anm_Clr, 1);
         pAnm->RegistFromResFile(RPGrpModelAnm::Anm_Clr, 0, handle, pName);
         pAnm->Start(RPGrpModelAnm::Anm_Clr, 0);
         pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Clr, 0, 0.0f);
     }
 
-    mpModel->SetCallback(this);
-    mpModel->GetMaterialIndex("mato");
+    GetModel()->SetCallback(this);
+
+    // NOTE: The original looks the material up and does not use it. What it did
+    // with it left no code.
+    GetModel()->GetMaterial("mato");
 }
 
 inline void RPTnsTargetModel::Reset() {
@@ -306,11 +309,10 @@ RPTnsTargetBoard::RPTnsTargetBoard() : mpOwner(NULL) {
 
 // TODO: The original only calls this from RPTnsTarget::LoadResource; ours is
 // inlined there, which also moves the strings. The rest of the unit matches.
-// MWCC keeps the call when inline_max_size is below about 432 (default 512). Each
-// call to RPTnsTargetModel::Load costs about 142 here, and the cost grows with the
-// body of Load, so its source is probably missing about 27. Accessors for the
-// model, the joint, the pieces and the animation reached about 500 and still
-// match, but they are all guesses, so they are not used.
+// MWCC inlines it because its size is 467 and the limit is 512 (see
+// tools/mwcc_trace.py --inline). Each of the three calls to RPTnsTargetModel::Load
+// counts for 150, so the original's Load is at least 16 larger, in statements or
+// expressions that leave no code.
 void RPTnsTargetBoard::LoadResource() {
     mpModels[EModel_Whole].Load("tns_mato_a");
     mpModels[EModel_BreakCenter].Load("tns_mato_b");
