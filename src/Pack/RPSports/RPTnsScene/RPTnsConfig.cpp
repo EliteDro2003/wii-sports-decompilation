@@ -97,8 +97,8 @@ RPTnsConfig::RPTnsConfig()
 
     mPlayerNum = RPSportsPlayerMgr::GetInstance()->GetPlayerNum();
 
-    // First choice for the position select. When Tennis starts Tennis again, the
-    // last choice stays
+    // First choice for the position select. When Tennis starts Tennis again,
+    // the last choice stays
     if (RPSportsBaseScene::GetInstance()->getCreatorSceneID() !=
         RPSysSceneCreator::ESceneID_RPTnsScene) {
         sPlayerSelect[0] = 0;

@@ -18,8 +18,8 @@ class RPTnsAccAnalyzerServe;
  * @brief Controls a player with the Wii Remote
  *
  * @details RPTnsAccAnalyzer finds the swings and calls OnSwingStart,
- * OnSwingSide and OnSwingEnd. The swing of the player starts in OnSwingSide. The
- * ball gets its spin from the whole movement, which can end after the hit.
+ * OnSwingSide and OnSwingEnd. The swing of the player starts in OnSwingSide.
+ * The ball gets its spin from the whole movement, which can end after the hit.
  * RPTnsAccAnalyzerServe finds the toss of a serve.
  */
 class RPTnsCtrlPlayer : public RPTnsCtrl {

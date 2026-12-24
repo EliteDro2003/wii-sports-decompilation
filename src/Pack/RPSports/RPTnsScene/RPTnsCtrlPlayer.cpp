@@ -144,9 +144,10 @@ void RPTnsCtrlPlayer::OnSwingStart() {
 /**
  * @brief Starts the swing of the player
  *
- * @details A swing to the other side replaces one that is still running, except
- * when that one is going to hit a ball (see OnSwing). For 20 frames after a toss
- * no serve starts, so that the toss itself does not count as a swing.
+ * @details A swing to the other side replaces one that is still running,
+ * except when that one is going to hit a ball (see OnSwing). For 20 frames
+ * after a toss no serve starts, so that the toss itself does not count as a
+ * swing.
  *
  * @param side RPTnsAccAnalyzer::ESide_Right or ESide_Left, which have the same
  * values as the forehand and the backhand in RPTnsSwing::EState
