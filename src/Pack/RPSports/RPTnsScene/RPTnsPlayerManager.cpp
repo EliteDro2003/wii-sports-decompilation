@@ -401,13 +401,13 @@ void RPTnsPlayerManager::SetActive(int player, BOOL active) {
 /**
  * @brief Tells the movements of the active players that a point or a game ended
  *
- * @param event RPTnsPlayerMoveBase::EEvent
+ * @param mode RPTnsPlayerMoveBase::EMode
  */
-void RPTnsPlayerManager::NotifyMoveEvent(int event) {
+void RPTnsPlayerManager::SetMoveMode(int mode) {
     RPTnsPlayer** ppPlayer = &mpPlayers[cPlayerNum - 1];
     do {
         if ((*ppPlayer)->mIsActive) {
-            (*ppPlayer)->NotifyMoveEvent(event);
+            (*ppPlayer)->SetMoveMode(mode);
         }
     } while (--ppPlayer >= mpPlayers);
 }

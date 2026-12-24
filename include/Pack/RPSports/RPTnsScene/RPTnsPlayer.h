@@ -295,7 +295,7 @@ public:
     // These call the function of RPTnsPlayerMoveBase that has the comment
     int GetMoveSide() const;
     void MoveStep(int isReal);
-    void NotifyMoveEvent(int event);
+    void SetMoveMode(int mode);
 
     // These save the state of the movement and the swing, and go back to it
     void SaveState();

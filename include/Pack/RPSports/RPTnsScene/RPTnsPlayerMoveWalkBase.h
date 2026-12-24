@@ -31,25 +31,25 @@ public:
     RPTnsPlayerMoveWalkBase();
     virtual ~RPTnsPlayerMoveWalkBase() {} // at 0x8
 
-    virtual void OnReset();                               // at 0xC
-    virtual void PreCalc();                               // at 0x10
-    virtual void SubCalc();                               // at 0x14
-    virtual void Calc();                                  // at 0x18
-    virtual void OnStartPoint();                          // at 0x1C
-    virtual void MoveStep(int arg0);                      // at 0x24
-    virtual void OnTeamShot(RPTnsBall* pBall);            // at 0x28
-    virtual void OnSwing();                               // at 0x34
-    virtual void OnEnemyBallPath(RPTnsBall* pBall);       // at 0x38
+    virtual void OnReset();                         // at 0xC
+    virtual void PreCalc();                         // at 0x10
+    virtual void SubCalc();                         // at 0x14
+    virtual void Calc();                            // at 0x18
+    virtual void OnStartPoint();                    // at 0x1C
+    virtual void Step(int arg0);                    // at 0x24
+    virtual void OnTeamShot(RPTnsBall* pBall);      // at 0x28
+    virtual void OnSwing();                         // at 0x34
+    virtual void OnEnemyBallPath(RPTnsBall* pBall); // at 0x38
     virtual int GetSide() {
         return mpTarget->side;
     } // at 0x40
-    virtual void OnEvent(int arg0);                       // at 0x44
-    virtual void VF_0x48() {}                             // at 0x48
-    virtual void VF_0x4C() {}                             // at 0x4C
+    virtual void SetMode(int arg0); // at 0x44
+    virtual void CalcWalkSpeed() {} // at 0x48
+    virtual void VF_0x4C() {}       // at 0x4C
     /**
      * @brief Tests whether the player can reach a point
      */
-    virtual BOOL VF_0x50(const nw4r::math::VEC3* pPos);   // at 0x50
+    virtual BOOL IsLeftSide(const nw4r::math::VEC3* pPos); // at 0x50
 
     /**
      * @brief Reacts to a surface that a part of the player touches

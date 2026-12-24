@@ -31,11 +31,11 @@ class RPTnsPlayer;
 class RPTnsPlayerMoveBase : public RP_DEBUG_STUB_2 {
 public:
     /**
-     * @brief Events of the match, for OnEvent
+     * @brief What ended in the match, for SetMode
      */
-    enum EEvent {
-        EEvent_GameEnd,  //!< A game ended
-        EEvent_PointEnd, //!< A point ended
+    enum EMode {
+        EMode_GameEnd,  //!< A game ended
+        EMode_PointEnd, //!< A point ended
     };
 
 public:
@@ -70,7 +70,7 @@ public:
      *
      * @param isReal FALSE when a swing is only simulated
      */
-    virtual void MoveStep(int /* isReal */) {} // at 0x24
+    virtual void Step(int /* isReal */) {} // at 0x24
     /**
      * @brief Called when this player or the partner hits a ball
      */
@@ -108,9 +108,9 @@ public:
     /**
      * @brief Called at the end of a point and of a game in a match
      *
-     * @param event EEvent
+     * @param mode EMode
      */
-    virtual void OnEvent(int /* event */) {} // at 0x44
+    virtual void SetMode(int /* mode */) {} // at 0x44
 
     void Reset();
 

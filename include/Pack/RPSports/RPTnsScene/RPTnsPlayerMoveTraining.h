@@ -46,9 +46,9 @@ public:
     /**
      * @brief Loads the state of this object
      */
-    virtual void LoadState(); // at 0x30
-    virtual void VF_0x48(); // at 0x48
-    virtual void VF_0x4C(); // at 0x4C
+    virtual void LoadState();     // at 0x30
+    virtual void CalcWalkSpeed(); // at 0x48
+    virtual void VF_0x4C();       // at 0x4C
 
     /**
      * @brief Walks back to the waiting position

@@ -54,7 +54,7 @@ inline void RPTnsPlayerMoveWalkBase::FillTargets(RPTnsBall* pBall) {
             mpPlayer->Mirror(&local, &pos);
 
             f32 reach;
-            if (VF_0x50(&local)) {
+            if (IsLeftSide(&local)) {
                 p->side = RPTnsPlayer::ESide_Left;
                 reach = 10.0f;
             } else {
@@ -147,7 +147,7 @@ void RPTnsPlayerMoveWalkBase::UpdateTargets(RPTnsBall* pBall) {
             mpPlayer->Mirror(&local, &pos);
 
             f32 reach;
-            if (VF_0x50(&local)) {
+            if (IsLeftSide(&local)) {
                 p->side = RPTnsPlayer::ESide_Left;
                 reach = 10.0f;
             } else {
@@ -167,7 +167,7 @@ void RPTnsPlayerMoveWalkBase::UpdateTargets(RPTnsBall* pBall) {
 /**
  * @brief Tests which side of the player a point is on
  */
-BOOL RPTnsPlayerMoveWalkBase::VF_0x50(const nw4r::math::VEC3* pPos) {
+BOOL RPTnsPlayerMoveWalkBase::IsLeftSide(const nw4r::math::VEC3* pPos) {
     if (pPos->x >= 30.0f) {
         return FALSE;
     }
@@ -200,7 +200,7 @@ void RPTnsPlayerMoveWalkBase::SubCalc() {
         }
     }
 
-    MoveStep(1);
+    Step(1);
 }
 
 /**
@@ -225,8 +225,8 @@ void RPTnsPlayerMoveWalkBase::Calc() {
 /**
  * @brief Moves the player
  */
-void RPTnsPlayerMoveWalkBase::MoveStep(int arg0) {
-    VF_0x48();
+void RPTnsPlayerMoveWalkBase::Step(int arg0) {
+    CalcWalkSpeed();
 
     mSwingTime--;
     if (mSwingTime < -1) {
@@ -763,7 +763,7 @@ void RPTnsPlayerMoveWalkBase::CalcTired() {
  *
  * @param arg0 0 to restore mStamina, 1 to walk a part of the way to the target
  */
-void RPTnsPlayerMoveWalkBase::OnEvent(int arg0) {
+void RPTnsPlayerMoveWalkBase::SetMode(int arg0) {
     switch (arg0) {
     case 0:
         mStamina = 1.0f;

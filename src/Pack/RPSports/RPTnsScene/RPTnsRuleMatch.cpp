@@ -140,7 +140,7 @@ void RPTnsRuleMatch::AddPoint(RPTnsBall* pBall, int team) {
     }
 
     mBallPos = pBall->GetPos();
-    RPTnsMain::GetInstance()->GetPlayerManager()->NotifyMoveEvent(1);
+    RPTnsMain::GetInstance()->GetPlayerManager()->SetMoveMode(1);
     mWinner = team;
 
     int other = team ^ 1;
@@ -169,13 +169,13 @@ void RPTnsRuleMatch::AddPoint(RPTnsBall* pBall, int team) {
         } else if (rOther < 3) {
             mResult = EResult_Game;
             mGameCount++;
-            RPTnsMain::GetInstance()->GetPlayerManager()->NotifyMoveEvent(0);
+            RPTnsMain::GetInstance()->GetPlayerManager()->SetMoveMode(0);
             AddGame(team);
         }
     } else if (rPoint == 5) {
         mResult = EResult_Game;
         mGameCount++;
-        RPTnsMain::GetInstance()->GetPlayerManager()->NotifyMoveEvent(0);
+        RPTnsMain::GetInstance()->GetPlayerManager()->SetMoveMode(0);
         AddGame(team);
     }
 

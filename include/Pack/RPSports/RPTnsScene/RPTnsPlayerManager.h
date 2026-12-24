@@ -93,7 +93,7 @@ public:
     void SetActive(int player, BOOL active);
 
     // These work on every active player
-    void NotifyMoveEvent(int event);
+    void SetMoveMode(int mode);
     void AddBall(RPTnsBall* pBall);
     void RemoveBall(RPTnsBall* pBall, BOOL isKeep);
     void SetFlag(u32 flag);

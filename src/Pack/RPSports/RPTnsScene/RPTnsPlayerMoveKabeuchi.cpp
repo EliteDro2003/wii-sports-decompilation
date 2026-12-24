@@ -45,7 +45,7 @@ void RPTnsPlayerMoveKabeuchi::OnStartPoint() {
  * class does that in OnTeamShot and OnTeamBallPath.
  */
 void RPTnsPlayerMoveKabeuchi::SubCalc() {
-    MoveStep(TRUE);
+    Step(TRUE);
 }
 
 /**
@@ -79,7 +79,7 @@ void RPTnsPlayerMoveKabeuchi::OnTeamBallPath(RPTnsBall* pBall) {
 /**
  * @brief Updates the walking speed. It is 0 for a time after a swing starts
  */
-void RPTnsPlayerMoveKabeuchi::VF_0x48() {
+void RPTnsPlayerMoveKabeuchi::CalcWalkSpeed() {
     if (mSwingTime <= 0) {
         mWalkSpeed = 0.5f;
     } else {
@@ -91,6 +91,6 @@ void RPTnsPlayerMoveKabeuchi::VF_0x48() {
 /**
  * @brief Tests whether a point is on the left of the player
  */
-BOOL RPTnsPlayerMoveKabeuchi::VF_0x50(const nw4r::math::VEC3* pPos) {
+BOOL RPTnsPlayerMoveKabeuchi::IsLeftSide(const nw4r::math::VEC3* pPos) {
     return mWalkPos.x > pPos->x;
 }

@@ -31,10 +31,10 @@ public:
     /**
      * @brief Loads the state of this object
      */
-    virtual void LoadState(); // at 0x30
-    virtual void OnSwing(); // at 0x34
-    virtual void VF_0x48(); // at 0x48
-    virtual void VF_0x4C(); // at 0x4C
+    virtual void LoadState();     // at 0x30
+    virtual void OnSwing();       // at 0x34
+    virtual void CalcWalkSpeed(); // at 0x48
+    virtual void VF_0x4C();       // at 0x4C
 
 private:
     u8* mpState; // at 0x358, room for cStateNum copies of this object

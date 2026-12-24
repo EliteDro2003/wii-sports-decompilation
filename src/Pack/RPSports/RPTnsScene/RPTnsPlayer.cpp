@@ -407,7 +407,10 @@ const nw4r::math::VEC3* RPTnsPlayer::GetVelocity() const {
 }
 
 /**
- * @brief Gets the team, which stays the same when the teams change ends
+ * @brief Gets the team: 0 for the players 0 and 2, 1 for the others
+ *
+ * @details It is the same as the end of the court, because the teams never
+ * change ends.
  */
 int RPTnsPlayer::GetTeam() const {
     return GetRule()->mIsCourtChanged ^ (GetRule()->GetPosition(mIndex) & 1);
@@ -584,8 +587,8 @@ void RPTnsPlayer::UpdateBallPath(RPTnsBall* pBall) {
     GetOpponent1()->mpMove->OnEnemyBallPath(pBall);
 }
 
-void RPTnsPlayer::NotifyMoveEvent(int event) {
-    mpMove->OnEvent(event);
+void RPTnsPlayer::SetMoveMode(int mode) {
+    mpMove->SetMode(mode);
 }
 
 void RPTnsPlayer::AddBall(RPTnsBall* pBall) {
@@ -626,7 +629,7 @@ void RPTnsPlayer::RestoreState() {
 }
 
 void RPTnsPlayer::MoveStep(int isReal) {
-    mpMove->MoveStep(isReal);
+    mpMove->Step(isReal);
 }
 
 int RPTnsPlayer::GetMoveSide() const {

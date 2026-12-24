@@ -83,7 +83,7 @@ void RPTnsPlayerMoveNormal::OnEnemyShot(RPTnsBall* pBall) {
 /**
  * @brief Updates the walking speed
  */
-void RPTnsPlayerMoveNormal::VF_0x48() {
+void RPTnsPlayerMoveNormal::CalcWalkSpeed() {
     RPTnsBall* pBall = mpPlayer->GetBall();
 
     if (pBall != NULL) {
