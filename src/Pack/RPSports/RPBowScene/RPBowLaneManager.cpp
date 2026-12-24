@@ -172,10 +172,11 @@ void RPBowLaneManager::updateLaneItems(RPBowCamera* transform, CameraProjection*
     if (isInitialized == 0) return;
 
     nw4r::math::MTX34* pMtx;
-    nw4r::math::MTX34* pResultMtx = pObjectManager->processCamera(pObj, transform);
+    nw4r::math::MTX34* pResultMtx =
+        pObjectManager->updateClipper(pObj, transform);
 
     for (int i = 0; i < 7; i++) {
-        RPBowPinModel* pinManager = pObjectManager->entities.pinManagers[i];
+        RPBowPinModel* pinManager = pObjectManager->entities.pPins[i];
         int validCount = 0;
 
         for (int j = 0; j < 10; j++) {

@@ -307,13 +307,13 @@ void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
     pCamTransform->ctSub.offsetX = angle;
 
     for (int i = 0; i < 4; i++) {
-        pObjMgr->setLaneGroupVisibility(i, pPositions[i]);
+        pObjMgr->setPlayerHand(i, pPositions[i]);
     }
 
     this->pPositions = pPositions;
     flag1C7ED = 0;
-    pObjMgr->setAlternateMode(0);
-    pObjMgr->bDrawPropsActive = 1;
+    pObjMgr->setPowerThrows(0);
+    pObjMgr->bShowLanePins = 1;
     pLane->replaySaveZ = this->special ? -5.0f : -9999.0f;
     value1C7F4 = 0.0f;
     value1C7F0 = 0.0f;
@@ -623,11 +623,11 @@ BOOL RPBowSequenceChallenge::Update() {
     } else {
         slot = -1;
     }
-    pObjMgr->entities.alleyModels->mCurrentSlotIndex = slot;
+    pObjMgr->entities.pField->mCurrentSlotIndex = slot;
 
     int modelNo = 0;
     int pinNo = 0;
-    nw4r::math::MTX34* pView = pObjMgr->processCamera(
+    nw4r::math::MTX34* pView = pObjMgr->updateClipper(
         pCamTransform->projection, pCamTransform);
 
     for (int i = 0; i < 10; i++) {
@@ -744,7 +744,7 @@ BOOL RPBowSequenceChallenge::Update() {
  */
 void RPBowSequenceChallenge::DebugAction(u32 state, int action) {
     if (action == 2) {
-        pObjMgr->updateRenderModeAlpha(
+        pObjMgr->updateVisibility(
             state, pCamTransform->GetPlayerAlpha());
     }
 
@@ -870,7 +870,7 @@ void fn_80344400(RPBowSequenceChallenge* pScene) {
         pBall->index = pScene->pControllers->directions[playerNo];
         fn_80345D88(pScene, pScene->pPositions[RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer()]);
         pScene->started = 1;
-        pScene->pObjMgr->entities.alleyModels->mSceneFlags = 8;
+        pScene->pObjMgr->entities.pField->mSceneFlags = 8;
     }
 
     RPBowSequenceUi* pUi = pScene->pUi;
@@ -879,7 +879,7 @@ void fn_80344400(RPBowSequenceChallenge* pScene) {
         pUi->done = 0;
         pScene->mode = 1;
         pScene->step = -1;
-        pScene->pObjMgr->entities.alleyModels->mSceneFlags = 1;
+        pScene->pObjMgr->entities.pField->mSceneFlags = 1;
     }
 
     pScene->pCamTransform->GetPlayerAlpha();
@@ -1060,7 +1060,7 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
         pScene->step = -1;
     }
 
-    RPBowThrowLine* pGuide = pScene->pObjMgr->entities.trajectoryGuide;
+    RPBowThrowLine* pGuide = pScene->pObjMgr->entities.pThrowLine;
     if (pScene->step == 0) {
         pGuide->reset();
     }

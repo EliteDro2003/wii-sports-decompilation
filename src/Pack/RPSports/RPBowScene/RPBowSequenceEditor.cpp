@@ -82,7 +82,7 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
     }
 
     laneData->reset(0, 1);
-    objectManager->setLaneGroupVisibility(0, *param3);
+    objectManager->setPlayerHand(0, *param3);
     *reinterpret_cast<u32*>(reinterpret_cast<u8*>(laneData) + 0x8) = 0;
 
     PinStatus status;
@@ -101,7 +101,7 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
     static_cast<RPBowLaneNagitaoshi*>(laneContext)->field_0x294C = frame + 3;
     laneContext->SetPins(&status);
     laneContext->resetPinSetterState(0);
-    objectManager->setAlternateMode(1);
+    objectManager->setPowerThrows(1);
 }
 
 void RPBowSequenceEditor::EndGame() {}
@@ -160,9 +160,9 @@ BOOL RPBowSequenceEditor::Update() {
     }
 
     if (pinTotal == 0) {
-        objectManager->entities.alleyModels->mSceneFlags = 5;
+        objectManager->entities.pField->mSceneFlags = 5;
     } else {
-        RPBowField* pAlley = objectManager->entities.alleyModels;
+        RPBowField* pAlley = objectManager->entities.pField;
         pAlley->mSceneFlags = 2;
         pAlley->mBumperPosition = 0.5f * lbl_804BCE80.laneWidth;
     }
@@ -171,7 +171,7 @@ BOOL RPBowSequenceEditor::Update() {
 
     RPBowPinModelNagitaoshi* pPins =
         static_cast<RPBowPinModelNagitaoshi*>(
-            objectManager->entities.primaryProp);
+            objectManager->entities.pPins91);
 
     int count = 0;
     for (int i = 0; i < 91; i++) {
@@ -192,7 +192,7 @@ BOOL RPBowSequenceEditor::Update() {
  */
 void RPBowSequenceEditor::DebugAction(u32 state, int p3) {
     if (p3 == 2) {
-        objectManager->updateRenderModeAlpha(state, 1.0f);
+        objectManager->updateVisibility(state, 1.0f);
     }
 
     if (state == 1 && p3 == 3) {

@@ -204,16 +204,16 @@ void RPBowSequenceNagitaoshi::StartGame(int, u8 debugStop, u8* pPositions,
     field_0x3C = debugStop;
 
     for (int i = 0; i < 4; i++) {
-        pObjMgr->setLaneGroupVisibility(i, pPositions[i]);
+        pObjMgr->setPlayerHand(i, pPositions[i]);
     }
 
     this->pPositions = pPositions;
     field_0x44 = 3;
     field_0x48 = 0;
     field_0x4C = 0;
-    pObjMgr->setAlternateMode(1);
-    pObjMgr->bDrawGroupB = 0;
-    pObjMgr->entities.alleyModels->mSceneFlags = 2;
+    pObjMgr->setPowerThrows(1);
+    pObjMgr->bShowPinSetters = 0;
+    pObjMgr->entities.pField->mSceneFlags = 2;
     field_0x51 = 0;
     isNormalGame = training;
     aimRotation = 0.0f;
@@ -381,7 +381,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     fn_8033A558(this->pLane);
 
     RPBowPinModelNagitaoshi* pPins =
-        static_cast<RPBowPinModelNagitaoshi*>(pObjMgr->entities.primaryProp);
+        static_cast<RPBowPinModelNagitaoshi*>(pObjMgr->entities.pPins91);
     int count = 0;
     for (int i = 0; i < 100; i++) {
         const RPBowLane* pLane = this->pLane;
@@ -411,7 +411,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
         pLane->throwContext.ballMtx._23);
     RPBowCameraUpdate(pCamera);
 
-    pObjMgr->entities.alleyModels->mBumperPosition =
+    pObjMgr->entities.pField->mBumperPosition =
         0.5f * lbl_804BCE80.laneWidth;
     pObjMgr->renderEntities(pCamera->projection, pCamera);
     RPBowDirectorUpdate(this->pUi);
@@ -423,7 +423,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
  */
 void RPBowSequenceNagitaoshi::DebugAction(u32 state, int action) {
     if (action == 2) {
-        pObjMgr->updateRenderModeAlpha(state, pCamera->GetPlayerAlpha());
+        pObjMgr->updateVisibility(state, pCamera->GetPlayerAlpha());
     }
 
     if (state == 1 && action == 6) {
@@ -648,7 +648,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
         pSeq->pUi->SetThrowHint(0);
     }
 
-    RPBowThrowLine* pGuide = pSeq->pObjMgr->entities.trajectoryGuide;
+    RPBowThrowLine* pGuide = pSeq->pObjMgr->entities.pThrowLine;
     if (pSeq->timer == 0) {
         pGuide->reset();
     }

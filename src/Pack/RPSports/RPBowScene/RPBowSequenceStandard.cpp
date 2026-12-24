@@ -665,22 +665,22 @@ void RPBowSequenceStandard::StartGame(int playerNum, u8 debugStop,
     pMgr->field_0x4C = debugStop;
 
     for (int i = 0; i < playerNum; i++) {
-        pMgr->pObjMgr->setLaneGroupVisibility(i, pPositions[i]);
+        pMgr->pObjMgr->setPlayerHand(i, pPositions[i]);
     }
 
     pMgr->pPlayerIds = pPositions;
 
     for (int i = 0; i < 4; i++) {
-        pMgr->pObjMgr->entities.playerLaneNpcs[i]->hideActiveBowler();
+        pMgr->pObjMgr->entities.pWaitPlayers[i]->hideActiveBowler();
     }
 
     for (int i = 0; i < 4; i++) {
-        pMgr->pObjMgr->entities.backgroundNpcs[i]->reset();
+        pMgr->pObjMgr->entities.pAudiences[i]->reset();
     }
 
-    pMgr->pObjMgr->bDrawGroupA = 1;
-    pMgr->pObjMgr->bDrawPropsActive = 1;
-    pMgr->pObjMgr->setAlternateMode(0);
+    pMgr->pObjMgr->bShowPeople = 1;
+    pMgr->pObjMgr->bShowLanePins = 1;
+    pMgr->pObjMgr->setPowerThrows(0);
     pMgr->field_0x54 = 0;
     pMgr->field_0x71 = 0;
     pMgr->field_0x72 = 1;
@@ -820,7 +820,7 @@ BOOL RPBowSequenceStandard::Update() {
         pLane->throwContext.ballMtx._23);
     RPBowCameraUpdate(pScene->pCamTransform);
 
-    pScene->pObjMgr->entities.alleyModels->mCurrentSlotIndex =
+    pScene->pObjMgr->entities.pField->mCurrentSlotIndex =
         IsPlayerCamera(pScene->pCamTransform) ? 0 : -1;
 
     if (pScene->mode == 5) {
@@ -858,7 +858,7 @@ BOOL RPBowSequenceStandard::Update() {
 void RPBowSequenceStandard::DebugAction(u32 state, int action) {
     RPBowDebugSceneC* pScene = reinterpret_cast<RPBowDebugSceneC*>(this);
     if (action == 2) {
-        pScene->pObjMgr->updateRenderModeAlpha(
+        pScene->pObjMgr->updateVisibility(
             state, pScene->pCamTransform->GetPlayerAlpha());
     }
 
@@ -1322,7 +1322,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         pSeq->pScene->SetPauseEnable(TRUE);
     }
 
-    RPBowThrowLine* pGuide = pSeq->pObjMgr->entities.trajectoryGuide;
+    RPBowThrowLine* pGuide = pSeq->pObjMgr->entities.pThrowLine;
     if (pSeq->timer == 0) {
         pGuide->reset();
     }
@@ -1726,30 +1726,30 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
 void fn_8032B558(RPBowGameManagerC* pMgr, bool hide) {
     if (hide) {
         gBowNpcIdleVisible = 0;
-        pMgr->pObjMgr->entities.playerLaneNpcs[0]->isVisible = 0;
-        pMgr->pObjMgr->entities.playerLaneNpcs[1]->isVisible = 0;
-        pMgr->pObjMgr->entities.playerLaneNpcs[2]->isVisible = 0;
-        pMgr->pObjMgr->entities.playerLaneNpcs[3]->isVisible = 0;
-        pMgr->pObjMgr->entities.backgroundNpcs[0]->isVisible = false;
-        pMgr->pObjMgr->entities.backgroundNpcs[1]->isVisible = false;
-        pMgr->pObjMgr->entities.backgroundNpcs[2]->isVisible = false;
-        pMgr->pObjMgr->entities.backgroundNpcs[3]->isVisible = false;
-        pMgr->pObjMgr->bDrawGroupC = 1;
-        pMgr->pObjMgr->entities.alleyModels->mSceneFlags = 5;
+        pMgr->pObjMgr->entities.pWaitPlayers[0]->isVisible = 0;
+        pMgr->pObjMgr->entities.pWaitPlayers[1]->isVisible = 0;
+        pMgr->pObjMgr->entities.pWaitPlayers[2]->isVisible = 0;
+        pMgr->pObjMgr->entities.pWaitPlayers[3]->isVisible = 0;
+        pMgr->pObjMgr->entities.pAudiences[0]->isVisible = false;
+        pMgr->pObjMgr->entities.pAudiences[1]->isVisible = false;
+        pMgr->pObjMgr->entities.pAudiences[2]->isVisible = false;
+        pMgr->pObjMgr->entities.pAudiences[3]->isVisible = false;
+        pMgr->pObjMgr->bShowPins = 1;
+        pMgr->pObjMgr->entities.pField->mSceneFlags = 5;
     } else {
         gBowNpcIdleVisible = 1;
         for (int i = 0; i < 4; i++) {
-            RPBowWaitPlayer* pNpc = pMgr->pObjMgr->entities.playerLaneNpcs[i];
+            RPBowWaitPlayer* pNpc = pMgr->pObjMgr->entities.pWaitPlayers[i];
             if (i != pMgr->pTurn->GetPlayer()) {
                 pNpc->isVisible = 1;
             }
         }
-        pMgr->pObjMgr->entities.backgroundNpcs[0]->isVisible = true;
-        pMgr->pObjMgr->entities.backgroundNpcs[1]->isVisible = true;
-        pMgr->pObjMgr->entities.backgroundNpcs[2]->isVisible = true;
-        pMgr->pObjMgr->entities.backgroundNpcs[3]->isVisible = true;
-        pMgr->pObjMgr->bDrawGroupC = 0;
-        pMgr->pObjMgr->entities.alleyModels->mSceneFlags = 8;
+        pMgr->pObjMgr->entities.pAudiences[0]->isVisible = true;
+        pMgr->pObjMgr->entities.pAudiences[1]->isVisible = true;
+        pMgr->pObjMgr->entities.pAudiences[2]->isVisible = true;
+        pMgr->pObjMgr->entities.pAudiences[3]->isVisible = true;
+        pMgr->pObjMgr->bShowPins = 0;
+        pMgr->pObjMgr->entities.pField->mSceneFlags = 8;
     }
 
     pMgr->field_0x72 = hide;

@@ -24,7 +24,7 @@ void RPBowNPCManager::initialize() {
 // Gets the ball return that NPC lane i shares
 static inline RPBowNPCBall* GetBallReturn(RPBowObjManager* pSceneObjectManager, int i) {
     const int sBallReturnMapping[] = { 0, 1, 0, 3, 2, 3 };
-    return pSceneObjectManager->entities.ballReturns[sBallReturnMapping[i]];
+    return pSceneObjectManager->entities.pBallRacks[sBallReturnMapping[i]];
 }
 
 /**

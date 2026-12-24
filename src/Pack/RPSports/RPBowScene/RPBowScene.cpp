@@ -247,9 +247,9 @@ void fn_803295D0(LaneBvhData* pBvhData, void* pArg1, void* pArg2);
 extern "C" {
 void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
                  f32 scale);
-void fn_80316C7C(RPBowObjManager* pMgr);
-void fn_80318EB0(RPBowObjManager* pMgr, RPBowScene* pScene, bool isNormal,
-                 int playerNum);
+void RPBowObjManagerLoadResource(RPBowObjManager* pMgr);
+void RPBowObjManagerCreate(RPBowObjManager* pMgr, RPBowScene* pScene,
+                           bool isNormal, int playerNum);
 void RPBowAccAnalyzerReset(RPBowAccAnalyzer* pAnalyzer);
 void RPBowAccAnalyzerInit(RPBowAccAnalyzer* pAnalyzer, RPBowSwingOwner* pOwner);
 void* fn_80320D9C(RPBowResourceManager* pMgr, const char* pName);
@@ -419,7 +419,7 @@ void RPBowScene::OnConfigure() {
     }
 
     mpObjManager = new RPBowObjManager();
-    fn_80318EB0(mpObjManager, this, !isTraining, playerNum);
+    RPBowObjManagerCreate(mpObjManager, this, !isTraining, playerNum);
 
     mpUi = static_cast<RPBowSequenceUi*>(operator new(0x84));
     fn_8033082C();
@@ -535,7 +535,7 @@ void RPBowScene::OnLoadResource() {
                     "effect/sports_bowling.breft");
     getEffectCreator()->setEffectResource(pEffect, pTexture);
 
-    fn_80316C7C(mpObjManager);
+    RPBowObjManagerLoadResource(mpObjManager);
 
     pModelMgr->GetLightManager(0)->SetBinary(
         fn_80320D9C(RPBowResourceManager::sInstance,
@@ -559,23 +559,23 @@ void RPBowScene::OnLoadResource() {
     }
 
     fn_8032F2B8(mpSequences[ESequence_Standard], this, mpControllers,
-                mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
+                mpObjManager, mpUi, mpObjManager->entities.pPlayer, mpCamera,
                 mpGameScore, mpSoundManager, mpLaneManager, mpAccAnalyzer,
                 mpNpcManager);
     fn_803380DC(mpSequences[ESequence_Nagitaoshi], this, mpControllers,
-                mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
+                mpObjManager, mpUi, mpObjManager->entities.pPlayer, mpCamera,
                 mpStageScore, mpSoundManager, mpLaneNagitaoshi, mpAccAnalyzer);
     fn_80346440(mpSequences[ESequence_Challenge], this, mpControllers,
-                mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
+                mpObjManager, mpUi, mpObjManager->entities.pPlayer, mpCamera,
                 mpChallengeScore, mpSoundManager, mpLaneChallenge,
                 mpAccAnalyzer, mpObstacleMgrs[0], true);
     fn_80346440(mpSequences[ESequence_Trial], this, mpControllers,
-                mpObjManager, mpUi, mpObjManager->entities.laneData, mpCamera,
+                mpObjManager, mpUi, mpObjManager->entities.pPlayer, mpCamera,
                 mpTrialScore, mpSoundManager, mpLaneChallenge, mpAccAnalyzer,
                 mpObstacleMgrs[1], false);
     static_cast<RPBowSequenceEditor*>(mpSequences[ESequence_Editor])
         ->fn_8034C8D4(mpObjManager, mpCameraData, mpCamera,
-                      mpCamera->projection, mpObjManager->entities.laneData,
+                      mpCamera->projection, mpObjManager->entities.pPlayer,
                       mpLaneNagitaoshi);
 
     RPBowIdleAnmInit();
