@@ -59,7 +59,7 @@ void RPSportsPackTitleScene::LoadResource() {
     void* pCommonBmg =
         RPSysResourceManager::GetMessageResource("common_message.bmg");
     mpCommonMessage = new RPSysMessage(pCommonBmg);
-    unk48 = reinterpret_cast<u32>(mpCommonMessage->GetMsg(20, 0));
+    mGameName = reinterpret_cast<u32>(mpCommonMessage->GetMsg(20, 0));
 
     RPUtlGameResourceMgr::instance()->Load(NULL);
 
@@ -217,7 +217,7 @@ void RPSportsPackTitleScene::CalcWait() {
     }
 }
 
-void RPSportsPackTitleScene::VF_0xB4() {
+void RPSportsPackTitleScene::CalcReady() {
     RP_GET_INSTANCE(RPSysSceneCreator)
         ->changeSceneAfterFade(RPSysSceneCreator::ESceneID_RPSportsMainScene);
 }

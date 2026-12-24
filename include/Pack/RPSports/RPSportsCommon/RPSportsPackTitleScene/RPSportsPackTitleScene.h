@@ -34,7 +34,7 @@ public:
     /**
      * @brief Changes to the main menu once the save data is ready
      */
-    virtual void VF_0xB4(); // at 0xB4
+    virtual void CalcReady(); // at 0xB4
 
     /**
      * @brief Accesses the current scene

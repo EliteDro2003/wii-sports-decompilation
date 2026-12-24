@@ -3,8 +3,8 @@
 // NOTE: No official symbols exist for this translation unit. Names are guesses.
 
 // The final game keeps only empty stubs of this class. The unit name suggests
-// that it shared the spreadsheet data of Bowling with a development PC. See RPUtlLytAnmSocket.h for the
-// class name.
+// that it shared the spreadsheet data of Bowling with a development PC. See
+// RPUtlLytAnmSocket.h for the class name.
 
 RPUtlLytAnmSocket::~RPUtlLytAnmSocket() {}
 
