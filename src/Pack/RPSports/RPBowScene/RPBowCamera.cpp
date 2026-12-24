@@ -590,8 +590,10 @@ extern "C" void RPBowCameraCalcPlay(RPBowCamera* pCamera, int mode) {
         pCamera->ctSub.lastTargetMove *= pParams->coastDamping;
         pCamera->ctSub.lastFovMove *= pParams->coastDamping;
 
-        pCamera->SetPosition(pConst->GetPosition() + pCamera->ctSub.lastPosMove);
-        pCamera->SetTarget(pCamera->GetTarget() + pCamera->ctSub.lastTargetMove);
+        pCamera->SetPosition(pConst->GetPosition() +
+                             pCamera->ctSub.lastPosMove);
+        pCamera->SetTarget(pCamera->GetTarget() +
+                           pCamera->ctSub.lastTargetMove);
         reinterpret_cast<EGG::Frustum*>(pCamera->projection)
             ->SetFovy(pCamera->ctSub.lastFovMove +
                       reinterpret_cast<EGG::Frustum*>(pCamera->projection)
