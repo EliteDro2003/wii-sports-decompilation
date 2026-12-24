@@ -5,16 +5,22 @@
 
 // NOTE: The names of the static variables are guesses.
 
-static const u16 sMessageIDs[] = {0x594C};
+static const u16 sMessageIDs[] = {0x594C}; // "Swing to pitch."
 
 RPBsbLytPitchGuide::~RPBsbLytPitchGuide() {}
 
+/**
+ * @brief Creates the tables
+ */
 void RPBsbLytPitchGuide::Create() {
     mppAnms = new RPSysLytAnmObj*[cAnmNum];
     mppPanes = new nw4r::lyt::Pane*[cPaneNum];
     mppTextBoxes = new RPSysLytTextBox*[cTextBoxNum];
 }
 
+/**
+ * @brief Loads the layout and the animation, and sets the text
+ */
 void RPBsbLytPitchGuide::LoadResource() {
     static const char* sAnmNames[] = {"bblGuide_01_inoutPGuide_00.brlan"};
     static const char* sPaneNames[] = {"N_guide_00"};
@@ -50,6 +56,9 @@ void RPBsbLytPitchGuide::LoadResource() {
     }
 }
 
+/**
+ * @brief Hides the picture at once
+ */
 void RPBsbLytPitchGuide::Reset() {
     mTimer = -1;
     mIsShown = false;
@@ -57,12 +66,19 @@ void RPBsbLytPitchGuide::Reset() {
     mHold = 0;
 }
 
+/**
+ * @brief Draws the picture while it is shown
+ */
 void RPBsbLytPitchGuide::Draw() {
     if (mIsShown) {
         mpLayout->draw();
     }
 }
 
+/**
+ * @brief Goes through the steps and updates the layout
+ * @details mTimer counts down once per frame. A step ends when it reaches 0.
+ */
 void RPBsbLytPitchGuide::Calc() {
     if (!mIsShown) {
         return;
@@ -104,6 +120,13 @@ void RPBsbLytPitchGuide::Calc() {
     mpLayout->calc();
 }
 
+/**
+ * @brief Shows the picture
+ *
+ * @param type Only 0 plays an animation. The game always uses 0.
+ * @param frames Length in frames, with both animations. With a negative length
+ * the picture stays until End. The game always uses -1.
+ */
 void RPBsbLytPitchGuide::Start(int type, int frames) {
     mType = type;
     mIsShown = true;
@@ -130,6 +153,11 @@ void RPBsbLytPitchGuide::Start(int type, int frames) {
     }
 }
 
+/**
+ * @brief Hides the picture
+ *
+ * @param type Only 0 plays an animation
+ */
 void RPBsbLytPitchGuide::End(int type) {
     switch (type) {
     case 0: {
