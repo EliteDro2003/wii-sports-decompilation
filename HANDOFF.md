@@ -99,13 +99,13 @@ Their LLM policy has allowed AI help on Pack Project game code since 29 Aug 2026
 
 ## Decomp progress snapshot
 
-Local build on 2026-12-24: 99.45% matched overall, 98.34% fully linked (1,175 of 1,181 units, 14,111 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
+Local build on 2026-12-24: 99.51% matched overall, 99.01% fully linked (1,177 of 1,181 units, 14,113 of 14,120 functions). Upstream `master` (`c8874439`, built locally by the daily sync) is at 34.90% and 28.88%; see [progress/latest.md](progress/latest.md) for every tracked source.
 
 | Area | Progress | Size |
 | --- | --- | --- |
 | NW4R | 97.46% matched, 96.42% linked (2,247/2,250 functions, 190/191 units) | 499 KB |
 | EGG | 100.00% matched, 100.00% linked (851/851 functions, 84/84 units) | 183 KB |
-| RVL SDK | 99.78% matched, 97.36% linked (2,866/2,868 functions, 358/360 units) | 737 KB |
+| RVL SDK | 99.99% matched, 99.89% linked (2,867/2,868 functions, 359/360 units) | 737 KB |
 | RVLFaceLib | 100.00% matched, 100.00% linked (204/204 functions, 15/15 units) | 62 KB |
 | Home Menu lib | 100.00% matched, 100.00% linked (132/132 functions, 6/6 units) | 45 KB |
 | RP Kernel | 100.00% matched, 100.00% linked (498/498 functions, 49/49 units) | 92 KB |
@@ -117,17 +117,16 @@ Local build on 2026-12-24: 99.45% matched overall, 98.34% fully linked (1,175 of
 | Tennis | 98.92% matched, 93.63% linked (1,043/1,045 functions, 73/75 units) | 231 KB |
 | Baseball | 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) | 255 KB |
 | Golf | 100.00% matched, 100.00% linked (994/994 functions, 72/72 units) | 230 KB |
-| Boxing | 99.42% matched, 98.64% linked (882/884 functions, 45/46 units) | 301 KB |
+| Boxing | 99.60% matched, 100.00% linked (883/884 functions, 46/46 units) | 301 KB |
 | Bowling | 100.00% matched, 100.00% linked (628/628 functions, 52/52 units) | 264 KB |
 
 ### What is left
 
-Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 8 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
+Units that do not link yet, with matched and total functions. A unit where all functions match is held back by its data or by the order of its functions. 6 functions are unmatched in these units. List them with `python tools/match.py todo --unit <unit> --by-percent`.
 
 - **Tennis:** `RPTnsTarget` 28/28, `RPTnsMiiManager` 17/19
-- **Boxing:** `RPBoxPosition` 15/16
 - **NW4R:** `ef_animcurve` 3/6
-- **RVL SDK and C library:** `DebuggerDriver` 8/9, `WPADHIDParser` 21/22
+- **RVL SDK and C library:** `DebuggerDriver` 8/9
 
 ## Matched in this repo
 

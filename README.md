@@ -11,12 +11,12 @@ It covers all five sports (Tennis, Baseball, Bowling, Golf and Boxing) and the l
 <!-- progress:start (written by tools/readme_progress.py) -->
 ## Progress
 
-### 99.45% matched, 98.34% linked
+### 99.51% matched, 99.01% linked
 
 | Whole game | | Code | Count |
 | --- | --- | ---: | ---: |
-| **Matched** | `████████████████████████░` | **99.45%** | 14,111 of 14,120 functions |
-| **Linked** | `████████████████████████░` | **98.34%** | 1,175 of 1,181 units |
+| **Matched** | `████████████████████████░` | **99.51%** | 14,113 of 14,120 functions |
+| **Linked** | `████████████████████████░` | **99.01%** | 1,177 of 1,181 units |
 
 - **Matched**: our C++ compiles to exactly the same machine code as the original.
 - **Linked**: the whole source file matches, so the built game uses our version of it.
@@ -27,7 +27,7 @@ It covers all five sports (Tennis, Baseball, Bowling, Golf and Boxing) and the l
 | Tennis | `████████████████████████░` | 98.92% | 93.63% |
 | Baseball | `█████████████████████████` | 100.00% | 100.00% |
 | Golf | `█████████████████████████` | 100.00% | 100.00% |
-| Boxing | `████████████████████████░` | 99.42% | 98.64% |
+| Boxing | `████████████████████████░` | 99.60% | 100.00% |
 
 US Revision 1, share of code size, from a local build on 24 December 2026.
 <!-- progress:end -->

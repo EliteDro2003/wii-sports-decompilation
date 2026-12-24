@@ -99,7 +99,7 @@ Bowling comes first because it was furthest along when this fork started.
   - Now: 98.92% matched, 93.63% linked (1,043/1,045 functions, 73/75 units) (2026-12-24)
 - [x] Baseball: 100.00% matched, 100.00% linked (1,271/1,271 functions, 48/48 units) (2026-12-24)
 - [x] Golf: 100.00% matched, 100.00% linked (994/994 functions, 72/72 units) (2026-12-24)
-- [ ] Boxing: 99.42% matched, 98.64% linked (882/884 functions, 45/46 units) (2026-12-24)
+- [ ] Boxing: 99.60% matched, 100.00% linked (883/884 functions, 46/46 units) (2026-12-24)
 - [ ] Training modes, menus, Mii channel data, saves
 - [ ] Keep the project bring-your-own-disc: never commit game code or assets
 
@@ -109,21 +109,19 @@ Not part of the original order, but needed for a complete match.
 
 - [ ] NW4R: 97.46% matched, 96.42% linked (2,247/2,250 functions, 190/191 units) (2026-12-24)
 - [x] EGG: 100.00% matched, 100.00% linked (851/851 functions, 84/84 units) (2026-12-24)
-- [ ] RVL SDK: 99.78% matched, 97.36% linked (2,866/2,868 functions, 358/360 units) (2026-12-24)
+- [ ] RVL SDK: 99.99% matched, 99.89% linked (2,867/2,868 functions, 359/360 units) (2026-12-24)
   - [x] GX and VI (2026-12-23)
   - [x] Bluetooth (`revolution/BTE`): split into its original files, all 66 linked (2026-12-23)
 
 <!-- endgame:start (written by tools/endgame.py) -->
 ## Endgame: what is left
 
-6 units do not link yet, and 8 of their functions do not match (2026-12-24). What differs in them: order only 6, other instructions 1, size differs 1. The units where one match links the most code come first. For the number of lines that differ in each function, run `python tools/match.py triage`.
+4 units do not link yet, and 6 of their functions do not match (2026-12-24). What differs in them: registers only 1, order only 4, other instructions 1. The units where one match links the most code come first. For the number of lines that differ in each function, run `python tools/match.py triage`.
 
 | Unit | Code | Open functions |
 | --- | ---: | --- |
-| `revolution/WPAD/WPADHIDParser` | 19,124 | `getDevConfig` (order only) |
 | `nw4r/ef/ef_animcurve` | 18,308 | `AnimCurveExecuteU8__Q24nw4r2efFPUcPUcUlUsUl` (order only)<br>`AnimCurveExecuteRotate__Q24nw4r2efFPUcPfUlUsUl` (order only)<br>`AnimCurveExecuteF32__Q24nw4r2efFPUcPfUlUsUl` (order only) |
-| `Pack/RPSports/RPBoxScene/RPBoxPosition` | 4,216 | `CalcMove__13RPBoxPositionFv` (order only) |
-| `Pack/RPSports/RPTnsScene/RPTnsMiiManager` | 6,436 | `CreateVs__15RPTnsMiiManagerFv` (size differs)<br>`LoadResourceTraining__15RPTnsMiiManagerFv` (other instructions) |
+| `Pack/RPSports/RPTnsScene/RPTnsMiiManager` | 6,436 | `CreateVs__15RPTnsMiiManagerFv` (registers only)<br>`LoadResourceTraining__15RPTnsMiiManagerFv` (other instructions) |
 | `revolution/NdevExi2AD/DebuggerDriver` | 820 | `DBInitInterrupts` (order only) |
 | `Pack/RPSports/RPTnsScene/RPTnsTarget` | 8,680 | none: its data or the order of its functions differs |
 <!-- endgame:end -->
