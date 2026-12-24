@@ -66,7 +66,7 @@ void RPSportsPlayerData::reset() {
     mGolAceCount = 0;
     mGolTrainingBests[EGame_1st] = 0;
     mGolTrainingBests[EGame_3rd] = 0;
-    // Hitting the Green - 300.0 meters
+    // Hitting the Green: 300 meters from the pin, the worst result
     mGolTrainingBests[EGame_2nd] = 30000;
 
     for (int i = 0; i < EGame_Max; i++) {
@@ -97,6 +97,7 @@ void RPSportsPlayerData::reset() {
 
 /**
  * @brief Gets the hand type used for the specified sport's primary control
+ * @details In Baseball, this is the hand to pitch.
  *
  * @param sport Sport ID
  */
@@ -108,6 +109,7 @@ RPSportsPlayerData::getHandPrimary(ESport sport) const {
 /**
  * @brief Gets the hand type used for the specified sport's secondary
  * control
+ * @details Only Baseball has one, the hand to bat.
  *
  * @param sport Sport ID
  */
@@ -170,7 +172,8 @@ void RPSportsPlayerData::setSkillLevel(ESport sport, f32 skill) {
  * @brief Gets a point from the specified sport's skill graph
  *
  * @param sport Sport ID
- * @param idx Graph point index
+ * @param idx Graph point index. 0 is the skill before the last game
+ * @return Difference from the current skill, in tenths
  */
 s16 RPSportsPlayerData::getSkillGraphPoint(ESport sport, u32 idx) const {
     return mSkillGraphDelta[sport][idx];
@@ -179,9 +182,9 @@ s16 RPSportsPlayerData::getSkillGraphPoint(ESport sport, u32 idx) const {
 /**
  * @brief Sets a point in the specified sport's skill graph
  *
- * @param value Point value (delta)
+ * @param value Difference from the current skill, in tenths
  * @param sport Sport ID
- * @param idx Graph point index
+ * @param idx Graph point index. 0 is the skill before the last game
  */
 void RPSportsPlayerData::setSkillGraphPoint(s16 value, ESport sport, u32 idx) {
     mSkillGraphDelta[sport][idx] = value;
@@ -294,13 +297,17 @@ void RPSportsPlayerData::setTrainingMedal(u8 medal, ESport sport, EGame game) {
 }
 
 /**
- * @brief Tests whether this player has completed a round of any sport
+ * @brief Tests whether this player has finished a game before
+ * @details The name says the opposite: this is false until the first result.
+ * RPSportsMailMgr posts one more mail then, and sets the flag.
  */
 bool RPSportsPlayerData::isFirstPlay() const {
     return mPlayerFlags.onBit(EFlag_FirstPlay);
 }
+
 /**
- * @brief Marks that this player has completed a round of any sport
+ * @brief Marks that this player has finished a game, a training game or a
+ * fitness test
  */
 void RPSportsPlayerData::setFirstPlay() {
     mPlayerFlags.setBit(EFlag_FirstPlay);
@@ -327,6 +334,8 @@ void RPSportsPlayerData::setDefeatChampion(ESport sport) {
 
 /**
  * @brief Gets the difficulty of the Tennis CPU players
+ *
+ * @return Difficulty, 0 to 1
  */
 f32 RPSportsPlayerData::getTnsDifficulty() const {
     return mTnsDifficulty;
@@ -343,6 +352,9 @@ void RPSportsPlayerData::setTnsDifficulty(f32 difficulty) {
 
 /**
  * @brief Gets the Tennis player success factor
+ * @details The difficulty follows it. See RPTnsPlayerData::UpdateDifficulty.
+ *
+ * @return Success, 0 to 1.1
  */
 f32 RPSportsPlayerData::getTnsSuccess() const {
     return mTnsSuccess;
@@ -606,19 +618,19 @@ void RPSportsPlayerData::setPhysicalEndCount(u16 count) {
 }
 
 /**
- * @brief Gets the most recent value of the specified fitness test stat
+ * @brief Gets a statistic of the last finished fitness test
  *
- * @param stat Fitness test stat ID
+ * @param stat Place of the statistic. getPhysicalEvent tells which one it is
  */
 u16 RPSportsPlayerData::getPhysicalStat(EStat stat) const {
     return mPhysicalLastStats[stat];
 }
 
 /**
- * @brief Sets the most recent value of the specified fitness test stat
+ * @brief Sets a statistic of the last finished fitness test
  *
- * @param value Stat value
- * @param stat Fitness test stat ID
+ * @param value Statistic value
+ * @param stat Place of the event that measured the statistic
  */
 void RPSportsPlayerData::setPhysicalStat(u16 value, EStat stat) {
     mPhysicalLastStats[stat] = value;
@@ -628,7 +640,7 @@ void RPSportsPlayerData::setPhysicalStat(u16 value, EStat stat) {
  * @brief Gets the specified event from the most recent fitness test
  *
  * @param idx Event index
- * @return Packed event ID
+ * @return Packed event: ESport * EGame_Max + EGame
  */
 u8 RPSportsPlayerData::getPhysicalEvent(u32 idx) const {
     return mPhysicalLastEvents[idx];
@@ -637,7 +649,7 @@ u8 RPSportsPlayerData::getPhysicalEvent(u32 idx) const {
 /**
  * @brief Sets the specified event of the most recent fitness test
  *
- * @param event Packed event index
+ * @param event Packed event: ESport * EGame_Max + EGame
  * @param idx Event index
  */
 void RPSportsPlayerData::setPhysicalEvent(u8 event, u32 idx) {
@@ -645,7 +657,8 @@ void RPSportsPlayerData::setPhysicalEvent(u8 event, u32 idx) {
 }
 
 /**
- * @brief Gets the fitness stat sum record in the specified training game
+ * @brief Gets the best statistics sum of the fitness tests that had the
+ * specified training game
  *
  * @param sport Sport ID
  * @param game Training game ID
@@ -655,7 +668,8 @@ u16 RPSportsPlayerData::getPhysicalStatSumBest(ESport sport, EGame game) const {
 }
 
 /**
- * @brief Sets the fitness stat sum record in the specified training game
+ * @brief Sets the best statistics sum of the fitness tests that had the
+ * specified training game
  *
  * @param sum Fitness stat sum
  * @param sport Sport ID
@@ -685,7 +699,7 @@ void RPSportsPlayerData::setPhysicalEndLastDate(RPTime16 date) {
 /**
  * @brief Gets the specified fitness stat sum from the test history
  *
- * @param idx Fitness test history index
+ * @param idx Fitness test history index. 0 is the test before the last one
  */
 u16 RPSportsPlayerData::getPhysicalStatSumHistory(u32 idx) const {
     return mPhysicalStatSumHistory[idx];
@@ -695,7 +709,7 @@ u16 RPSportsPlayerData::getPhysicalStatSumHistory(u32 idx) const {
  * @brief Sets the specified fitness stat sum in the test history
  *
  * @param sum Fitness stat sum
- * @param idx Fitness test history index
+ * @param idx Fitness test history index. 0 is the test before the last one
  */
 void RPSportsPlayerData::setPhysicalStatSumHistory(u16 sum, u32 idx) {
     mPhysicalStatSumHistory[idx] = sum;
@@ -705,7 +719,7 @@ void RPSportsPlayerData::setPhysicalStatSumHistory(u16 sum, u32 idx) {
  * @brief Gets the specified fitness test completion date from the test
  * history
  *
- * @param idx Fitness test history index
+ * @param idx Fitness test history index. 0 is the test before the last one
  */
 RPTime16 RPSportsPlayerData::getPhysicalDateHistory(u32 idx) const {
     return mPhysicalDateHistory[idx];
@@ -716,23 +730,25 @@ RPTime16 RPSportsPlayerData::getPhysicalDateHistory(u32 idx) const {
  * history
  *
  * @param date Date of test completion
- * @param idx Fitness test history index
+ * @param idx Fitness test history index. 0 is the test before the last one
  */
 void RPSportsPlayerData::setPhysicalDateHistory(RPTime16 date, u32 idx) {
     mPhysicalDateHistory[idx] = date;
 }
 
 /**
- * @brief Gets the date of the most recently started fitness test
+ * @brief Gets the start date of the fitness test in progress
+ *
+ * @return Date, or 0 after a finished test
  */
 RPTime16 RPSportsPlayerData::getPhysicalBeginLastDate() const {
     return mPhysicalBeginLastDate;
 }
 
 /**
- * @brief Sets the date of the most recently started fitness test
+ * @brief Sets the start date of the fitness test in progress
  *
- * @param date Start date of the last test
+ * @param date Start date, or 0 when the test is finished
  */
 void RPSportsPlayerData::setPhysicalBeginLastDate(RPTime16 date) {
     mPhysicalBeginLastDate = date;
@@ -777,16 +793,19 @@ void RPSportsPlayerData::setCreateID(const RFLCreateID* pCreateID) {
 }
 
 /**
- * @brief Gets the time this player was registered with the player list
+ * @brief Gets the last time that a player chose this Mii
+ *
+ * @return Time, or 0 when nobody chose it yet
  */
 RPTime32 RPSportsPlayerData::getDebutTime() const {
     return mDebutTime;
 }
 
 /**
- * @brief Sets the time this player was registered with the player list
+ * @brief Sets the last time that a player chose this Mii
+ * @details "Debut" is misleading: the player select sets it again each time.
  *
- * @param time Debut time
+ * @param time Current time
  */
 void RPSportsPlayerData::setDebutTime(RPTime32 time) {
     mDebutTime = time;
@@ -862,7 +881,7 @@ void RPSportsPlayerData::read(EGG::RamStream& rStrm) {
     mPhysicalEndFirstDate = rStrm.read_u16();
     mPhysicalEndCount = rStrm.read_u16();
 
-    // @bug These arrays are only the same length by chance
+    // One loop for two arrays that have the same length only by chance
 #if defined(BUG_FIX)
     for (int i = 0; i < EStat_Max; i++) {
         mPhysicalLastStats[i] = rStrm.read_u16();
@@ -964,7 +983,7 @@ void RPSportsPlayerData::write(EGG::RamStream& rStrm) {
     rStrm.write_u16(mPhysicalEndFirstDate);
     rStrm.write_u16(mPhysicalEndCount);
 
-    // @bug These arrays are only the same length by chance
+    // One loop for two arrays that have the same length only by chance
 #if defined(BUG_FIX)
     for (int i = 0; i < EStat_Max; i++) {
         rStrm.write_u16(mPhysicalLastStats[i]);
