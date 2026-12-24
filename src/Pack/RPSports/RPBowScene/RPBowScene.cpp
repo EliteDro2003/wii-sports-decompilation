@@ -257,7 +257,7 @@ void* RPBowResourceManagerGetFile(RPBowResourceManager* pMgr,
 void RPBowResourceManagerLoad(RPBowResourceManager* pMgr);
 void RPBowCtrlInit(RPBowSoundManager* pMgr);
 void RPBowLaneResetBuffer();
-void fn_8032B3AC(RPBowGameScore* pScore);
+void RPBowScoreCalcInit(RPBowGameScore* pScore);
 void fn_8032F2B8(IRPBowSequence* pSeq, RPSportsBaseScene* pScene,
                  RPBowSequenceControllers* pControllers,
                  RPBowObjManager* pObjMgr, RPBowSequenceUi* pUi,
@@ -434,7 +434,7 @@ void RPBowScene::OnConfigure() {
     mpStageScore = new RPBowStageScore();
     mpChallengeScore = new RPBowChallengeScore();
     mpTrialScore = new RPBowChallengeScore();
-    fn_8032B3AC(mpGameScore);
+    RPBowScoreCalcInit(mpGameScore);
 
     mUnkD9 = false;
     RP_DEBUG_STUB_4::CreateInstance();

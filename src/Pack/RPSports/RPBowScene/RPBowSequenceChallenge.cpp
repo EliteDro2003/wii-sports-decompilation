@@ -518,7 +518,8 @@ BOOL RPBowSequenceChallenge::Update() {
             break;
         case 7:
             if (step == 0) {
-                fn_8032AE9C(reinterpret_cast<RPBowSkillRecord*>(pStatus));
+                RPBowScoreCalcSetChallengeFitness(
+                    reinterpret_cast<RPBowSkillRecord*>(pStatus));
                 if (restart) {
                     FinishTraining(this);
                 } else if (RPSportsStaticMem::instance() != NULL) {

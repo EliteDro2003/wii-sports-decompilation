@@ -325,7 +325,8 @@ BOOL RPBowSequenceNagitaoshi::Update() {
             break;
         case 6:
             if (timer == 0) {
-                fn_8032AE54(reinterpret_cast<RPBowSkillRecord*>(pScore));
+                RPBowScoreCalcSetNagitaoshiFitness(
+                    reinterpret_cast<RPBowSkillRecord*>(pScore));
                 if (isNormalGame) {
                     FinishTraining(this);
                 } else if (RPSportsStaticMem::instance() != NULL) {

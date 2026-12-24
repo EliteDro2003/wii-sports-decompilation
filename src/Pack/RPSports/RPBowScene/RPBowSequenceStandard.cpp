@@ -1636,9 +1636,9 @@ void fn_8032B6B4(RPBowResultSceneC* pScene) {
 
         for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {
             pScene->pSkill->pSkills->SetSkillLevel(
-                i,
-                fn_8032AFE4(reinterpret_cast<RPBowScoreManager*>(pScene->pScore), i,
-                            pScene->pSkill->pSkills->GetSkillLevel(i)));
+                i, RPBowScoreCalcGetSkill(
+                       reinterpret_cast<RPBowScoreManager*>(pScene->pScore), i,
+                       pScene->pSkill->pSkills->GetSkillLevel(i)));
         }
 
         for (int i = 0; i < pScene->pScore->GetPlayerNum(); i++) {
