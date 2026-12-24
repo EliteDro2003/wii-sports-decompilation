@@ -102,9 +102,9 @@ void RPBowCtrlReset(void* pLaneData, void* pPlayers, void* pArg20, void* pLane,
 bool RPBowRemoteIsTriggerSkip(RPBowSequenceControllers* pController);
 int RPBowRemoteGetChannelFlag(RPBowSequenceControllers* pController);
 void RPBowRemoteSetPlayer(RPBowSequenceControllers* pCtrl, s32 playerNo);
-void fn_8031F28C(RPBowPlayer* pPlayer, int arg);
-nw4r::math::MTX34 fn_8031EFE4(RPBowPlayer* pPlayer);
-nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle);
+void RPBowPlayerCalc(RPBowPlayer* pPlayer, int arg);
+nw4r::math::MTX34 RPBowPlayerGetBallMtx(RPBowPlayer* pPlayer);
+nw4r::math::VEC3 RPBowPlayerGetWalkPos(const RPBowAimCircle* pCircle);
 void RPBowCameraUpdate(RPBowCamera* pCam);
 void fn_80315990(u8 paused);
 void RPBowLaneNagitaoshiUpdate(void* pLane);
@@ -249,7 +249,7 @@ static inline void FinishTraining(RPBowSequenceNagitaoshi* pSeq) {
 BOOL RPBowSequenceNagitaoshi::Update() {
     nw4r::math::MTX34 pinMtx;
 
-    pPlayer->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
+    pPlayer->mThrow.mStartZ = gBowlingPhysicsData.field_1C;
     pAim->ballSize = gBowlingPhysicsData.field_1C;
     this->pLane->remoteFlag = RPBowRemoteGetChannelFlag(pControllers);
     this->pUi->remote = RPBowRemoteGetChannelFlag(pControllers);
@@ -269,13 +269,14 @@ BOOL RPBowSequenceNagitaoshi::Update() {
         case 0:
             if (timer == 0) {
                 SetCamState(pCamera, 2);
-                pPlayer->reset(0, 1);
+                pPlayer->ResetThrow(0, 1);
                 this->pLane->throwContext.throwState = 0;
                 this->pUi->SetStartHint(true);
                 RPBowRemoteSetPlayer(
                     pControllers,
                     RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-                pPlayer->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+                pPlayer->mCurrentPlayer =
+                    RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
                 RPBowBallModel* pBall = pObjMgr->entities.balls[0];
                 s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
                 pBall->index = pControllers->directions[playerNo];
@@ -288,8 +289,8 @@ BOOL RPBowSequenceNagitaoshi::Update() {
             }
 
             pCamera->GetPlayerAlpha();
-            fn_8031F28C(pPlayer, 0);
-            this->pLane->throwContext.ballMtx = fn_8031EFE4(pPlayer);
+            RPBowPlayerCalc(pPlayer, 0);
+            this->pLane->throwContext.ballMtx = RPBowPlayerGetBallMtx(pPlayer);
             break;
         case 2:
             fn_803363D0(this);
@@ -318,7 +319,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
             }
 
             pCamera->GetPlayerAlpha();
-            fn_8031F28C(pPlayer, 0);
+            RPBowPlayerCalc(pPlayer, 0);
             break;
         case 4:
             fn_80335DB0(this);
@@ -366,7 +367,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
         timer++;
     } else {
         pCamera->GetPlayerAlpha();
-        fn_8031F28C(pPlayer, 0);
+        RPBowPlayerCalc(pPlayer, 0);
     }
 
     if (mode <= 5) {
@@ -403,7 +404,7 @@ BOOL RPBowSequenceNagitaoshi::Update() {
     pBall->alpha = pCamera->GetBallAlpha();
 
     pCamera->ctSub.playerPos =
-        fn_8031FCB4(reinterpret_cast<const RPBowAimCircle*>(pPlayer));
+        RPBowPlayerGetWalkPos(reinterpret_cast<const RPBowAimCircle*>(pPlayer));
 
     RPBowLane* pLane = this->pLane;
     RPBowCamera* pCam = pCamera;
@@ -454,14 +455,15 @@ extern "C" void fn_80337204(RPBowSequenceNagitaoshi* pSeq) {
     if (pSeq->timer == 0) {
         StartStageView(pSeq->pCamera, pSeq->pScore->GetStage());
         pSeq->pUi->SetStageHint(true);
-        pSeq->pPlayer->reset(1, 0);
+        pSeq->pPlayer->ResetThrow(1, 0);
         pSeq->pLane->lastRow = pSeq->pScore->GetStage() + 3;
         pSeq->pLane->SetPins(&pSeq->pScore->pins);
         pSeq->pLane->ResetPinSetter(0);
         RPBowRemoteSetPlayer(
             pSeq->pControllers,
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-        pSeq->pPlayer->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+        pSeq->pPlayer->mCurrentPlayer =
+            RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         RPBowBallModel* pBall = GetBall(pSeq->pObjMgr, 0);
         s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         pBall->index = pSeq->pControllers->directions[playerNo];
@@ -490,8 +492,8 @@ extern "C" void fn_80337204(RPBowSequenceNagitaoshi* pSeq) {
     }
 
     pSeq->pCamera->GetPlayerAlpha();
-    fn_8031F28C(pSeq->pPlayer, 0);
-    pSeq->pLane->throwContext.ballMtx = fn_8031EFE4(pSeq->pPlayer);
+    RPBowPlayerCalc(pSeq->pPlayer, 0);
+    pSeq->pLane->throwContext.ballMtx = RPBowPlayerGetBallMtx(pSeq->pPlayer);
 }
 
 // Records a throw and sets up the pins for the next one
@@ -555,7 +557,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
                        pSeq->pLane, pSeq->pPlayer, pSeq->pPositions[currentNo],
                        0.0f);
         pSeq->pAim->SetPose(pSeq->aimPosition, pSeq->aimRotation);
-        pSeq->pPlayer->reset(1, 0);
+        pSeq->pPlayer->ResetThrow(1, 0);
         pSeq->pLane->lastRow = pSeq->pScore->GetStage() + 3;
         pSeq->pLane->SetPins(&pSeq->pScore->pins);
         pSeq->pLane->ResetPinSetter(0);
@@ -604,9 +606,9 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
     RPBowSequenceAim* pAim = pSeq->pAim;
     pSeq->aimPosition = pAim->position;
     pSeq->aimRotation = pAim->rotation;
-    pSeq->pPlayer->mSubData.mRotY = pAim->rotation;
+    pSeq->pPlayer->mThrow.mWalkAngle = pAim->rotation;
     CamFields(pSeq->pCamera)->rotation = pSeq->pAim->rotation;
-    pSeq->pPlayer->mSubData.mOffsetX = pSeq->pAim->position;
+    pSeq->pPlayer->mThrow.mStartX = pSeq->pAim->position;
     CamFields(pSeq->pCamera)->position = pSeq->pAim->position;
     CamFields(pSeq->pCamera)->fast = pSeq->pAim->fast;
     pSeq->pUi->fast = pSeq->pAim->fast;
@@ -617,7 +619,7 @@ extern "C" void fn_803363D0(RPBowSequenceNagitaoshi* pSeq) {
 
     if (pSeq->pCamera->GetPlayerAlpha() > 0.02f || pSeq->timer < 10) {
         pSeq->pCamera->GetPlayerAlpha();
-        fn_8031F28C(pSeq->pPlayer, 0);
+        RPBowPlayerCalc(pSeq->pPlayer, 0);
     }
 
     RPBowCtrlUpdateSwing(pSeq->pAim);

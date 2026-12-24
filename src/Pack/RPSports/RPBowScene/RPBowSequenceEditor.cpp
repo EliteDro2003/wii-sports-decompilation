@@ -81,7 +81,7 @@ void RPBowSequenceEditor::StartGame(int, u8, u8* param3, u8, int frame, int,
         frame = 9;
     }
 
-    laneData->reset(0, 1);
+    laneData->ResetThrow(0, 1);
     objectManager->setLaneGroupVisibility(0, *param3);
     *reinterpret_cast<u32*>(reinterpret_cast<u8*>(laneData) + 0x8) = 0;
 
@@ -138,7 +138,7 @@ static inline nw4r::math::MTX34* GetPinMtx(RPBowLane* pLane, int i,
 BOOL RPBowSequenceEditor::Update() {
     nw4r::math::MTX34 mtx;
 
-    laneData->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
+    laneData->mThrow.mStartZ = gBowlingPhysicsData.field_1C;
 
     cameraController->updateCameraAnimation();
 

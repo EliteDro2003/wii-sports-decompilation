@@ -151,11 +151,12 @@ static inline RPBowLaneSnapshot& CurrentSnapshot(RPBowSequenceChallenge* pScene)
 return pScene->snapshots[pScene->pStatus->GetCurrent()];
 }
 
-extern "C" void fn_8031F28C(RPBowPlayer* pHolder, int arg);
-extern "C" nw4r::math::MTX34 fn_8031EFE4(RPBowPlayer* pHolder);
+extern "C" void RPBowPlayerCalc(RPBowPlayer* pHolder, int arg);
+extern "C" nw4r::math::MTX34 RPBowPlayerGetBallMtx(RPBowPlayer* pHolder);
 extern "C" bool RPBowRemoteIsTriggerSkip(RPBowSequenceControllers* pController);
 extern "C" int RPBowRemoteGetChannelFlag(RPBowSequenceControllers* pController);
-extern "C" nw4r::math::VEC3 fn_8031FCB4(const RPBowAimCircle* pCircle);
+extern "C" nw4r::math::VEC3
+RPBowPlayerGetWalkPos(const RPBowAimCircle* pCircle);
 extern "C" void RPBowCameraUpdate(RPBowCamera* pCam);
 extern "C" void fn_80315990(u8 paused);
 extern "C" void RPBowLaneChallengeUpdate(void* pLane);
@@ -322,7 +323,8 @@ void RPBowSequenceChallenge::StartGame(int, u8 debugStop, u8* pPositions,
 
     RPBowRemoteSetPlayer(pControllers,
                          RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-    pHolder->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+    pHolder->mCurrentPlayer =
+        RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     RPBowBallModel* pBall = pObjMgr->entities.balls[0];
     s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
     pBall->index = pControllers->directions[playerNo];
@@ -465,7 +467,7 @@ BOOL RPBowSequenceChallenge::Update() {
         fn_80344650(this, status, pPositions[currentNo], 0);
     }
 
-    pHolder->mSubData.mOffsetZ = gBowlingPhysicsData.field_1C;
+    pHolder->mThrow.mStartZ = gBowlingPhysicsData.field_1C;
     pModeOwner->ballSize = gBowlingPhysicsData.field_1C;
     this->pLane->remoteFlag = RPBowRemoteGetChannelFlag(pControllers);
     this->pUi->remote = RPBowRemoteGetChannelFlag(pControllers);
@@ -511,7 +513,7 @@ BOOL RPBowSequenceChallenge::Update() {
             }
 
             pCamTransform->GetPlayerAlpha();
-            fn_8031F28C(pHolder, 0);
+            RPBowPlayerCalc(pHolder, 0);
             break;
         case 4:
             fn_80342E9C(this);
@@ -570,7 +572,7 @@ BOOL RPBowSequenceChallenge::Update() {
         step++;
     } else {
         pCamTransform->GetPlayerAlpha();
-        fn_8031F28C(pHolder, 0);
+        RPBowPlayerCalc(pHolder, 0);
     }
 
     if (mode <= 6) {
@@ -608,7 +610,8 @@ BOOL RPBowSequenceChallenge::Update() {
     pBall->alpha = pCamTransform->GetBallAlpha();
 
     pCamTransform->ctSub.playerPos =
-        fn_8031FCB4(reinterpret_cast<const RPBowAimCircle*>(pHolder)) -
+        RPBowPlayerGetWalkPos(
+            reinterpret_cast<const RPBowAimCircle*>(pHolder)) -
         nw4r::math::VEC3(angle, 0.0f, 0.0f);
 
     RPBowLane* pLane = this->pLane;
@@ -833,9 +836,9 @@ void fn_80344650(RPBowSequenceChallenge* pScene, s32 status, u32 pos, int arg) {
     pScene->pStatus->SetPins(GetStagePins(pScene->pObstacleMgr, status, pos));
 
     if (arg) {
-        pScene->pHolder->reset(0, 1);
+        pScene->pHolder->ResetThrow(0, 1);
     } else {
-        pScene->pHolder->reset(1, 0);
+        pScene->pHolder->ResetThrow(1, 0);
     }
 }
 
@@ -857,7 +860,7 @@ void fn_80344400(RPBowSequenceChallenge* pScene) {
             pCam->animFinished = false;
         }
 
-        pScene->pHolder->reset(0, 1);
+        pScene->pHolder->ResetThrow(0, 1);
         pScene->pLane->throwContext.throwState = 0;
         RPBowSequenceUi* pStartUi = pScene->pUi;
         pStartUi->visible = 1;
@@ -865,7 +868,8 @@ void fn_80344400(RPBowSequenceChallenge* pScene) {
         RPBowRemoteSetPlayer(
             pScene->pControllers,
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-        pScene->pHolder->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+        pScene->pHolder->mCurrentPlayer =
+            RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         RPBowBallModel* pBall = pScene->pObjMgr->entities.balls[0];
         s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         pBall->index = pScene->pControllers->directions[playerNo];
@@ -884,8 +888,9 @@ void fn_80344400(RPBowSequenceChallenge* pScene) {
     }
 
     pScene->pCamTransform->GetPlayerAlpha();
-    fn_8031F28C(pScene->pHolder, 0);
-    pScene->pLane->throwContext.ballMtx = fn_8031EFE4(pScene->pHolder);
+    RPBowPlayerCalc(pScene->pHolder, 0);
+    pScene->pLane->throwContext.ballMtx =
+        RPBowPlayerGetBallMtx(pScene->pHolder);
 }
 
 // Shows a lane
@@ -916,7 +921,8 @@ void fn_80343F84(RPBowSequenceChallenge* pScene) {
         RPBowRemoteSetPlayer(
             pScene->pControllers,
             RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer());
-        pScene->pHolder->mCurrentGroup = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
+        pScene->pHolder->mCurrentPlayer =
+            RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         RPBowBallModel* pBall = GetBall(pScene->pObjMgr, 0);
         s32 playerNo = RPSportsPlayerMgr::GetInstance()->GetCurrentPlayer();
         pBall->index = pScene->pControllers->directions[playerNo];
@@ -950,8 +956,9 @@ void fn_80343F84(RPBowSequenceChallenge* pScene) {
     }
 
     pScene->pCamTransform->GetPlayerAlpha();
-    fn_8031F28C(pScene->pHolder, 0);
-    pScene->pLane->throwContext.ballMtx = fn_8031EFE4(pScene->pHolder);
+    RPBowPlayerCalc(pScene->pHolder, 0);
+    pScene->pLane->throwContext.ballMtx =
+        RPBowPlayerGetBallMtx(pScene->pHolder);
 }
 
 /**
@@ -1009,9 +1016,9 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
     RPBowSequenceAim* pAim = pScene->pModeOwner;
     pScene->value1C7F0 = pAim->position - pScene->angle;
     pScene->value1C7F4 = pAim->rotation;
-    pScene->pHolder->mSubData.mRotY = pAim->rotation;
+    pScene->pHolder->mThrow.mWalkAngle = pAim->rotation;
     CamFields(pScene->pCamTransform)->rotation = pScene->pModeOwner->rotation;
-    pScene->pHolder->mSubData.mOffsetX = pScene->pModeOwner->position;
+    pScene->pHolder->mThrow.mStartX = pScene->pModeOwner->position;
     CamFields(pScene->pCamTransform)->position =
         pScene->pModeOwner->position - pScene->angle;
     CamFields(pScene->pCamTransform)->fast = pScene->pModeOwner->fast;
@@ -1024,7 +1031,7 @@ void fn_803433E4(RPBowSequenceChallenge* pScene) {
 
     if (pScene->pCamTransform->GetPlayerAlpha() > 0.02f || pScene->step < 10) {
         pScene->pCamTransform->GetPlayerAlpha();
-        fn_8031F28C(pScene->pHolder, 0);
+        RPBowPlayerCalc(pScene->pHolder, 0);
     }
 
     RPBowCtrlUpdateSwing(pScene->pModeOwner);

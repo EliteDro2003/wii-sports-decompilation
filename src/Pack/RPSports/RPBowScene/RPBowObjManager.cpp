@@ -30,7 +30,7 @@ extern "C" void fn_801C3574(nw4r::math::MTX34* pMtx, CameraProjection* pProj,
 extern "C" void* RPBowResourceManagerGetFile(RPBowResourceManager* pData,
                                              const char* pName);
 // Resets the players (in RPBowPlayer)
-extern "C" void fn_80320968(RPBowPlayer* pPlayer);
+extern "C" void RPBowPlayerInit(RPBowPlayer* pPlayer);
 
 namespace {
 
@@ -292,7 +292,7 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
 
     RPBowPlayer* pPlayer = new RPBowPlayer();
     pMgr->entities.laneData = pPlayer;
-    fn_80320968(pPlayer);
+    RPBowPlayerInit(pPlayer);
 
     for (int i = 0; i < 4; i++) {
         RPSysKokeshiGenInfo info;
@@ -315,7 +315,7 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
         info.SetGenType(RPSysKokeshiManager::cGenType_Direct);
         info.SetExpressionFlag(1);
         RPSysKokeshi* pReflection = new RPSysKokeshi(&info);
-        pPlayer->registerGroups(i, pReal, pReflection);
+        pPlayer->SetKokeshi(i, pReal, pReflection);
 
         info.SetBodyType(0);
         info.SetExpressionFlag(1);
@@ -684,7 +684,7 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
                                             hAnm, "bwg_moveR");
     RPGrpHandle hWaitMove = pResMgr->CreateData(
         RPGrpModelResManager::Type_ResAnmChr, hAnm, "bwg_wait_moveR");
-    pPlayer->setModelData(hMove, hWaitMove, 2,
+    pPlayer->SetResources(hMove, hWaitMove, 2,
                           RPGrpModel::Construct(hShadow, 0, 1, 0, 0x100));
 
     for (int i = 0; i < 4; i++) {
@@ -917,8 +917,8 @@ void RPBowObjManager::setLaneGroupVisibility(int idx, u8 value) {
     RPSysKokeshi* pReal;
     RPSysKokeshi* pReflection;
     RPBowPlayer* pHolder = pMgr->entities.laneData;
-    pReal = pHolder->mGroups[idx].realKokeshi;
-    pReflection = pHolder->mGroups[idx].reflectionKokeshi;
+    pReal = pHolder->mKokeshis[idx].realKokeshi;
+    pReflection = pHolder->mKokeshis[idx].reflectionKokeshi;
 
     if (!value) {
         pReal->GetBodyModel()->SetReverseCulling(true);
@@ -930,7 +930,7 @@ void RPBowObjManager::setLaneGroupVisibility(int idx, u8 value) {
         pReflection->GetHeadModel()->SetReverseCulling(true);
     }
 
-    pHolder->mFlags[idx] = value;
+    pHolder->mIsRightHand[idx] = value;
 }
 
 void RPBowDebugObject::Reset() {}
