@@ -10,8 +10,8 @@
 /**
  * @brief Party Pack Billiards scene
  *
- * Part of Wii Play, not of Wii Sports. Only the declaration exists here, so that
- * RPSysSceneCreator can create the scene in a Party Pack build.
+ * Part of Wii Play, not of Wii Sports. Only the declaration exists here, so
+ * that RPSysSceneCreator can create the scene in a Party Pack build.
  */
 class RPBilScene : public RPSysScene {
     //! Unknown members, which make the class 0x58 bytes large

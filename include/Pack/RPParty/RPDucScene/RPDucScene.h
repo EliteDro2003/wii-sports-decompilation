@@ -10,8 +10,8 @@
 /**
  * @brief Party Pack Shooting Range scene
  *
- * Part of Wii Play, not of Wii Sports. Only the declaration exists here, so that
- * RPSysSceneCreator can create the scene in a Party Pack build.
+ * Part of Wii Play, not of Wii Sports. Only the declaration exists here, so
+ * that RPSysSceneCreator can create the scene in a Party Pack build.
  */
 class RPDucScene : public RPSysScene {
     //! Unknown members, which make the class 0x80 bytes large
