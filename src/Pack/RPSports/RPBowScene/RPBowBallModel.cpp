@@ -48,16 +48,6 @@ void RPBowBallModel::Reset() {
  * Updates the main model's transform and color, renders a mirrored version used
  * for reflections, and optionally submits the model to the shadow texture renderer.
  */
-// NOTE: 4 lines differ: the original sets up r4 (&src) before r3 (the matrix)
-// ahead of PSMTXMultVec, ours r3 first. With `#pragma scheduling off` every form
-// below gives addi r3, r4, r5 next to the call, so the order of the source does
-// not reach it. Tried (2026-12-23, about 40 forms): PSMTXMultVec called directly
-// with each mix of conversion operators, casts and `.m`; inline wrappers with
-// pointer, reference, by-value and returned vectors, also with a temporary
-// VEC3(0, 0, 0); src as const, static, assigned, filled through a pointer, a
-// reference or an inline setter; a pointer or reference local for each argument;
-// declaration orders. `compiler_sweep.py --flags` shows no lead (the other
-// compilers do not read our precompiled header, so they are untested).
 void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     if (mtx._23 > 49.0f) {
         return;
@@ -100,21 +90,30 @@ void RPBowBallModel::Draw(nw4r::math::MTX34* /* pViewMtx */) {
     reflectionMtx._12 *= -1.0f;
     reflectionMtx._13 *= -1.0f;
 
-    nw4r::math::VEC3 src(0.0f, 0.0f, 0.0f);
-    nw4r::math::VEC3 dst;
+    // Points of the ball, in its own space, that must stay out of the lane
+    // surface: only the centre. The table and the loop over it are a guess,
+    // but the original needs them: it sets up the point's address (r4) before
+    // the matrix (r3) for PSMTXMultVec, which MWCC does only for a value that
+    // lives outside the block of the call, as the loop's pointer does. With a
+    // single vector and a plain call the two addi come the other way round
+    // (about 100 forms of the call and of the vector tried).
+    nw4r::math::VEC3 points[] = {nw4r::math::VEC3(0.0f, 0.0f, 0.0f)};
 
     f32 limit = 1.075f;
     f32 thresholdZ = -192.0f + limit;
     f32 thresholdY = -limit;
     f32 offset = 0.0f;
 
-    VEC3Transform(&dst, &reflectionMtx, &src);
+    for (int i = 0; i < ARRAY_SIZE(points); i++) {
+        nw4r::math::VEC3 dst;
+        VEC3Transform(&dst, &reflectionMtx, &points[i]);
 
-    if (dst.y > thresholdY && dst.z > thresholdZ) {
-        f32 diff = thresholdY - dst.y;
+        if (dst.y > thresholdY && dst.z > thresholdZ) {
+            f32 diff = thresholdY - dst.y;
 
-        if (offset > diff) {
-            offset = diff;
+            if (offset > diff) {
+                offset = diff;
+            }
         }
     }
 
