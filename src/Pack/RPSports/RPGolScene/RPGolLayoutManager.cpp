@@ -77,8 +77,8 @@ void RPGolLayoutManager::Create(u8 view, u8 a5, int aC4, int aC8, u8 frontView,
     mEntries[ELayout_Explain].pLayout = new RPGolLytExplain();
 
     for (int i = 0; i < ELayout_Max; i++) {
-        mEntries[i].pLayout->VF_0x08();
-        mEntries[i].pLayout->SetUnk8(effectView);
+        mEntries[i].pLayout->Configure();
+        mEntries[i].pLayout->SetEffectScene(effectView);
     }
 }
 
@@ -163,7 +163,7 @@ void RPGolLayoutManager::UserDraw(u8 view, int pass) {
 
             if (pEntry->isActive && pEntry->timer != 0) {
                 pEntry->pLayout->Draw();
-                pEntry->pLayout->VF_0x1C();
+                pEntry->pLayout->DrawOver();
             }
         }
     }
@@ -173,7 +173,7 @@ void RPGolLayoutManager::UserDraw(u8 view, int pass) {
             Entry* pEntry = &mEntries[i];
 
             if (pEntry->isActive && pEntry->timer != 0) {
-                pEntry->pLayout->VF_0x20();
+                pEntry->pLayout->DrawFrontView();
             }
         }
     }

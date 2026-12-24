@@ -31,11 +31,7 @@
 // other names are guesses. MWCC emits this file's functions in reverse source
 // order, so the definitions run from the highest address down.
 
-// The symbol is named after RPSportsAlphaCtrl::Reset, but it is used as the
-// constructor here (the result is kept).
-extern "C" RPSportsAlphaCtrl* Reset__17RPSportsAlphaCtrlFv(void* pMem);
-
-extern "C" u32 fn_801D0120(s32 player);
+extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 player);
 
 /**
  * @brief Names of a button's panes
@@ -124,11 +120,7 @@ void RPSportsLytPhysicalResult::Init() {
 
     mpAButton = new RPSportsLytAButton();
 
-    void* pAlphaCtrl = operator new(sizeof(RPSportsAlphaCtrl));
-    if (pAlphaCtrl != NULL) {
-        pAlphaCtrl = Reset__17RPSportsAlphaCtrlFv(pAlphaCtrl);
-    }
-    mpAlphaCtrl = static_cast<RPSportsAlphaCtrl*>(pAlphaCtrl);
+    mpAlphaCtrl = new RPSportsAlphaCtrl();
 
     {
         RPSysKokeshiGenInfo genInfo;
@@ -327,8 +319,8 @@ void RPSportsLytPhysicalResult::Start() {
 
     mpPanes[EPane_Button]->SetVisible(false);
 
-    mpAlphaCtrl->SetOutFrame(mTimer + 2);
-    mpAlphaCtrl->SetState(RPSportsAlphaCtrl::EState_Out);
+    mpAlphaCtrl->SetFadeInFrame(mTimer + 2);
+    mpAlphaCtrl->SetState(RPSportsAlphaCtrl::EState_FadeIn);
 }
 
 /**
@@ -373,14 +365,14 @@ inline void RPSportsLytPhysicalResult::PlayDecideSe(const char* pName) {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startPointCursorSe(
                 pName, pos, 0.5f,
-                fn_801D0120(RPSysCoreController::getActiveController()
-                                ->getPlayerNo()));
+                RPSportsLytAButtonGetSpeakerFlag(
+                    RPSysCoreController::getActiveController()->getPlayerNo()));
     } else {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startPointCursorSe(
                 pName, mPointerRatio, 0.5f,
-                fn_801D0120(RPSysCoreController::getActiveController()
-                                ->getPlayerNo()));
+                RPSportsLytAButtonGetSpeakerFlag(
+                    RPSysCoreController::getActiveController()->getPlayerNo()));
     }
 }
 
@@ -587,13 +579,15 @@ void RPSportsLytPhysicalResult::UpdateState() {
                 RP_GET_INSTANCE(RPSndAudioMgr)
                     ->startSystemSeWithRemote(
                         "RP_COMMON_SE_TR_Decide_CTSP",
-                        fn_801D0120(RPSysCoreController::getActiveController()
-                                        ->getPlayerNo()));
+                        RPSportsLytAButtonGetSpeakerFlag(
+                            RPSysCoreController::getActiveController()
+                                ->getPlayerNo()));
                 RP_GET_INSTANCE(RPSndAudioMgr)
                     ->startSystemSeWithRemote(
                         "RP_COMMON_SE_TR_Decide_TVSP",
-                        fn_801D0120(RPSysCoreController::getActiveController()
-                                        ->getPlayerNo()));
+                        RPSportsLytAButtonGetSpeakerFlag(
+                            RPSysCoreController::getActiveController()
+                                ->getPlayerNo()));
             }
         } else {
             mTimer--;

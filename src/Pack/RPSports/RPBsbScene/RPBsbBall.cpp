@@ -18,19 +18,33 @@ static const char* sModelName = "bbl_Ball";
 
 static GXColor sUnusedColor0 = {0, 0, 180, 0};
 
-//! Air drag, stronger for a ball that does not spin
+//! A spin below this makes the air drag of a batted ball stronger
 static f32 sDragSpin = 10.0f;
+//! Air drag, as a part of the velocity
 static f32 sDrag = 0.0005f;
-//! How much the spin bends the flight of a pitch and of a batted ball
+//! How much the spin bends the flight of a pitch and of a batted ball, to the
+//! side (XZ) and up or down (Y)
 static f32 sPitchCurveXZ = 0.008f;
 static f32 sFlyCurveXZ = 0.002f;
 static f32 sPitchCurveY = 0.0021f;
 static f32 sFlyCurveY = 0.002f;
-//! Speed of the rotation of the model
+//! Rotation of the model per frame for a spin of 1 (radians)
 static f32 sRotateScale = 0.5f;
 //! Height from which a high ball makes a sound
 static f32 sHighBall = 130.0f;
 
+/**
+ * @brief IDs for RPBsbSound3DActor
+ */
+enum ESound {
+    ESound_HighBall = 0,
+    ESound_Mitt = 16,
+    ESound_Glove = 17,
+    ESound_RollGrass = 25,
+    ESound_RollGround = 26,
+};
+
+//! Rotation and size of the cylinder that draws the shadow
 static EGG::Matrix34f sShadowMtx;
 static GXColor sUnusedColor1 = sUnusedColor0;
 static RPBsbBallPhysics sUnusedPhysics;
@@ -74,6 +88,10 @@ static inline bool IsZero(const nw4r::math::VEC3& rVec) {
     return rVec.x * rVec.x + rVec.y * rVec.y + rVec.z * rVec.z <= FLT_EPSILON;
 }
 
+/**
+ * @brief Stops the ball at the origin and clears its state
+ * @details mHeldRotMtx keeps its value.
+ */
 void RPBsbBallPhysics::Init() {
     static f32 sGravity = -0.01f;
 
@@ -84,12 +102,12 @@ void RPBsbBallPhysics::Init() {
     mSpinAcc.x = mSpinAcc.y = mSpinAcc.z = 0.0f;
     mAddVel.x = mAddVel.y = mAddVel.z = 0.0f;
     mNextSpinAcc.x = mNextSpinAcc.y = mNextSpinAcc.z = 0.0f;
-    unkAA = false;
-    unkAB = false;
-    unkAC = false;
+    mIsTouching = false;
+    mIsLanded = false;
+    mIsJustHit = false;
     mIsFlying = false;
     mIsHeld = false;
-    unkA9 = false;
+    mIsCaught = false;
     mTime = 0.0f;
     mAddTimer = -1.0f;
     mSlowTimer = 0.0f;
@@ -97,6 +115,11 @@ void RPBsbBallPhysics::Init() {
     mOwner = -1;
 }
 
+/**
+ * @brief Tests whether a player holds the ball
+ *
+ * @param owner RPBsbAvatar::mPlayerNo
+ */
 bool RPBsbBallPhysics::IsHeldBy(int owner) const {
     if (owner == mOwner) {
         return mIsHeld;
@@ -114,24 +137,35 @@ RPUtlVec3 RPBsbBallPhysics::GetPos() {
     return pos;
 }
 
+/**
+ * @brief Changes the pitch into a batted ball
+ */
 void RPBsbBallPhysics::SetFlying() {
     static f32 sGravity = -0.025f;
 
-    unkAC = true;
+    mIsJustHit = true;
     mIsFlying = true;
     SetVec(&mAccel, 0.0f, sGravity, 0.0f);
 }
 
+/**
+ * @brief Gets the speed from 0 to 1, for the volume of a sound
+ */
 f32 RPBsbBallPhysics::GetSpeedRatio() const {
     static f32 sSpeedMax = 5.0f;
 
     return Clamp(PSVECMag(mVel) / sSpeedMax, 0.0f, 1.0f);
 }
 
+/**
+ * @brief Moves the ball, unless a player holds it, and counts the time
+ *
+ * @param step Time in frames
+ */
 void RPBsbBallPhysics::Calc(f32 step) {
     static f32 sTimeMax = 1000000.0f;
 
-    unkAC = false;
+    mIsJustHit = false;
 
     if (mSlowTimer > 0.0f) {
         mSlowTimer -= step;
@@ -148,6 +182,13 @@ void RPBsbBallPhysics::Calc(f32 step) {
     }
 }
 
+/**
+ * @brief Makes the ball roll along a surface
+ * @details The spin follows from the part of the velocity along the surface.
+ *
+ * @param rAxis Normal of the surface
+ * @param spin Scale of the spin
+ */
 void RPBsbBallPhysics::SetSpin(const RPUtlVec3& rAxis, f32 spin) {
     RPUtlVec3 vel;
     vel = mVel;
@@ -161,6 +202,11 @@ void RPBsbBallPhysics::SetSpin(const RPUtlVec3& rAxis, f32 spin) {
     mSpin *= spin;
 }
 
+/**
+ * @brief Moves and turns the flying ball
+ *
+ * @param step Time in frames
+ */
 void RPBsbBallPhysics::Move(f32 step) {
     RPUtlVec3 accel;
     accel = mAccel;
@@ -177,7 +223,8 @@ void RPBsbBallPhysics::Move(f32 step) {
     if (speed > 0.001f) {
         RPUtlVec3 force;
 
-        if (mIsFlying && !unkAA) {
+        // Air drag, but not right after a contact with the stadium
+        if (mIsFlying && !mIsTouching) {
             f32 scale = sDragSpin - spin;
             if (scale < 0.0f) {
                 scale = 0.0f;
@@ -186,12 +233,14 @@ void RPBsbBallPhysics::Move(f32 step) {
             accel += force;
         }
 
+        // The spin bends the path (Magnus effect)
         PSVECNormalize(vel, vel);
         PSVECCrossProduct(mSpin, vel, force);
 
         if (mIsFlying) {
             f32 y = __fabsf(vel.y);
             RPUtlVec3 flat(vel.x, 0.0f, vel.z);
+            // No bend while the ball goes more up or down than forward
             if (y > PSVECMag(flat)) {
                 force.x = force.y = force.z = 0.0f;
             } else {
@@ -204,8 +253,9 @@ void RPBsbBallPhysics::Move(f32 step) {
         accel += force;
     }
 
-    unkAA = false;
+    mIsTouching = false;
 
+    // Turn the model. This also turns the position, but SetPos restores it.
     if (spin > 0.0f) {
         static EGG::Matrix34f mtx;
         RPUtlMath::Identity(&mtx);
@@ -213,6 +263,7 @@ void RPBsbBallPhysics::Move(f32 step) {
         PSMTXConcat(mtx, mMtx, mMtx);
     }
 
+    // Break of the pitch
     if (mAddTimer > 0.0f) {
         mAddTimer -= step;
         if (mAddTimer < 0.0f) {
@@ -227,22 +278,25 @@ void RPBsbBallPhysics::Move(f32 step) {
     SetPos(pos);
 }
 
+/**
+ * @brief Constructor. Prepares the matrix of the shadow, too.
+ */
 RPBsbBall::RPBsbBall()
     : mpPhysics(NULL),
-      unkC(true),
+      mIsModelVisible(true),
       mIsVisible(false),
-      unkE(false),
+      mIsDropped(false),
       mRadius(1.2f),
       mpTailEffect(NULL),
       mpGlowEffect(NULL),
       mpPointEffect(NULL),
-      unk78(-1.0f),
+      mHitEffectTimer(-1.0f),
       mpHit(NULL),
       mpShadowTexture(NULL),
       mpSound3D(NULL),
       mpSound(NULL),
       mSide(-1),
-      unk90(-1) {
+      mHighBallSound(-1) {
     RPUtlMath::Identity(&sShadowMtx);
     RPUtlMath::RotXYZRad(&sShadowMtx, NW4R_MATH_PI / 2, 0.0f, 0.0f);
 
@@ -265,6 +319,9 @@ RPBsbBall::RPBsbBall()
 
 RPBsbBall::~RPBsbBall() {}
 
+/**
+ * @brief Creates the effects and the sounds
+ */
 void RPBsbBall::Create() {
     mpTailEffect = new RPSysEffect("Bsb_ball_tail01", 0, 0);
     mpPointEffect = new RPSysEffect("Bsb_ballpoint01", 0, 0);
@@ -273,6 +330,9 @@ void RPBsbBall::Create() {
     mpSound = new RPBsbSoundActor();
 }
 
+/**
+ * @brief Loads the model
+ */
 void RPBsbBall::LoadResource() {
     Load(sFileName, sModelName, static_cast<RPUtlResourceManager::EArchive>(0),
          0, 0);
@@ -288,16 +348,22 @@ void RPBsbBall::LoadResource() {
     }
 }
 
+/**
+ * @brief Hides the ball and clears its state for the next pitch
+ */
 void RPBsbBall::Reset() {
     Hide(false);
     mpPhysics->Init();
     SetHitEffect(false);
-    unk78 = -1.0f;
-    unkC = true;
-    unkE = false;
-    unk90 = -1;
+    mHitEffectTimer = -1.0f;
+    mIsModelVisible = true;
+    mIsDropped = false;
+    mHighBallSound = -1;
 }
 
+/**
+ * @brief Shows the ball and starts its glow
+ */
 void RPBsbBall::Show() {
     if (mIsVisible) {
         return;
@@ -312,28 +378,33 @@ void RPBsbBall::Show() {
     }
 }
 
-void RPBsbBall::Hide(bool fade) {
+/**
+ * @brief Hides the ball and stops it
+ *
+ * @param force Whether the effects end at once, otherwise they fade out
+ */
+void RPBsbBall::Hide(bool force) {
     if (!mIsVisible) {
         return;
     }
 
     mIsVisible = false;
     if (mpGlowEffect != NULL) {
-        if (fade) {
+        if (force) {
             mpGlowEffect->forceKill();
         } else {
             mpGlowEffect->fade();
         }
     }
     if (mpPointEffect != NULL) {
-        if (fade) {
+        if (force) {
             mpPointEffect->forceKill();
         } else {
             mpPointEffect->fade();
         }
     }
     if (mpTailEffect != NULL) {
-        if (fade) {
+        if (force) {
             mpTailEffect->forceKill();
         } else {
             mpTailEffect->fade();
@@ -341,6 +412,9 @@ void RPBsbBall::Hide(bool fade) {
     }
 }
 
+/**
+ * @brief Sets the velocity and the spin of a pitch
+ */
 void RPBsbBall::SetPitch(const RPBsbPitch& rPitch) {
     RPBsbBallPhysics* pPhysics = mpPhysics;
     f32 changeTime = rPitch.changeTime;
@@ -352,6 +426,9 @@ void RPBsbBall::SetPitch(const RPBsbPitch& rPitch) {
     pPhysics->mAddTimer = changeTime;
 }
 
+/**
+ * @brief Turns the ball to a random angle and moves it to the origin
+ */
 void RPBsbBall::SetRandomRotation() {
     f32 x = RPUtlMath::RandF(100.0f) - 50.0f;
     f32 y = RPUtlMath::RandF(100.0f) - 50.0f;
@@ -366,40 +443,52 @@ void RPBsbBall::SetRandomRotation() {
 
     RPBsbBallPhysics* pPhysics = mpPhysics;
     pPhysics->mMtx = mtx;
-    pPhysics->mMtx30 = mtx;
+    pPhysics->mHeldRotMtx = mtx;
 }
 
 void RPBsbBall::SetSide(int side) {
     mSide = side;
 }
 
+/**
+ * @brief Copies the flight and the contact of another ball
+ * @details The model, the effects and the sounds are not copied.
+ */
 void RPBsbBall::Copy(RPBsbBall& rOther) {
     *mpPhysics = *rOther.mpPhysics;
     *mpHit = *rOther.mpHit;
     mIsVisible = rOther.mIsVisible;
 }
 
+/**
+ * @brief Moves the ball and ends the effects of a hit when their time is over
+ *
+ * @param step Time in frames
+ */
 void RPBsbBall::Calc(f32 step) {
     if (mIsVisible) {
         mpPhysics->Calc(step);
     }
 
-    if (unk78 >= 0.0f) {
-        unk78 -= step;
-        if (unk78 < 0.0f) {
-            unk78 = -1.0f;
+    if (mHitEffectTimer >= 0.0f) {
+        mHitEffectTimer -= step;
+        if (mHitEffectTimer < 0.0f) {
+            mHitEffectTimer = -1.0f;
             SetHitEffect(false);
             mpGlowEffect->forceKill();
         }
     }
 }
 
+/**
+ * @brief Draws the ball, moves its effects and plays the sounds of the flight
+ */
 void RPBsbBall::CalcView() {
     if (!mIsVisible) {
         return;
     }
 
-    if (unkC) {
+    if (mIsModelVisible) {
         SetMtx(mScale, mpPhysics->mMtx);
         RPUtlModelDebug::Calc();
         Entry();
@@ -413,20 +502,22 @@ void RPBsbBall::CalcView() {
     mpGlowEffect->setPos(mEffectPos);
     mpGlowEffect->update();
 
-    if (mpSound3D != NULL && mpPhysics->unkAA) {
+    // A ball that touches the stadium and does not jump up is rolling
+    if (mpSound3D != NULL && mpPhysics->mIsTouching) {
         f32 velY = mpPhysics->GetVel().y;
         if (velY < 0.05f) {
             f32 volume = mpPhysics->GetSpeedRatio();
+            // The attributes are the same as in StartBoundEffect
             switch (mpHit->attribute) {
             case 3:
             case 4: {
-                mpSound3D->HoldRoll(26, volume);
+                mpSound3D->HoldRoll(ESound_RollGround, volume);
                 break;
             }
 
             case 6:
             case 7: {
-                mpSound3D->HoldRoll(25, volume);
+                mpSound3D->HoldRoll(ESound_RollGrass, volume);
                 break;
             }
             }
@@ -436,12 +527,15 @@ void RPBsbBall::CalcView() {
     RPUtlVec3 pos = mpPhysics->GetPos();
     mpSound3D->set3DPosition(pos);
 
-    if (unk90 < 0 && pos.y > sHighBall) {
-        unk90 = 0;
-        mpSound3D->StartBall(0, mpPhysics->GetSpeedRatio(), 0);
+    if (mHighBallSound < 0 && pos.y > sHighBall) {
+        mHighBallSound = 0;
+        mpSound3D->StartBall(ESound_HighBall, mpPhysics->GetSpeedRatio(), 0);
     }
 }
 
+/**
+ * @brief Turns the tail of the ball to the flight direction
+ */
 void RPBsbBall::CalcEffectMtx() {
     static RPUtlVec3 front(0.0f, 0.0f, 1.0f);
     static RPUtlVec3 back(0.0f, 0.0f, -1.0f);
@@ -456,6 +550,7 @@ void RPBsbBall::CalcEffectMtx() {
     }
 
     RPUtlVec3 side(vel.x, vel.y, 0.0f);
+    // From +Z to -Z there is no single shortest rotation
     if (IsZero(side) && vel.z < 0.0f) {
         from = back;
     }
@@ -467,15 +562,27 @@ void RPBsbBall::CalcEffectMtx() {
     mEffectPos = mpPhysics->GetPos();
 }
 
-void RPBsbBall::CalcSpeedSound() {
-    mpSound3D->StartBall(16, mpPhysics->GetSpeedRatio(), 0);
+/**
+ * @brief Plays the sound of the ball in the mitt of the catcher
+ */
+void RPBsbBall::PlayMittSound() {
+    mpSound3D->StartBall(ESound_Mitt, mpPhysics->GetSpeedRatio(), 0);
 }
 
-void RPBsbBall::PlayThrowSound() {
-    mpSound3D->StartBall(17, mpPhysics->GetSpeedRatio(), 0);
+/**
+ * @brief Plays the sound of the ball in the glove of a fielder
+ */
+void RPBsbBall::PlayGloveSound() {
+    mpSound3D->StartBall(ESound_Glove, mpPhysics->GetSpeedRatio(), 0);
 }
 
+/**
+ * @brief Starts the smoke or the grass of a bounce
+ *
+ * @param attribute Collision attribute of what the ball hits
+ */
 void RPBsbBall::StartBoundEffect(int attribute) {
+    // A ball that only predicts the flight has no effects
     if (mpTailEffect == NULL) {
         return;
     }
@@ -506,6 +613,9 @@ void RPBsbBall::StartBoundEffect(int attribute) {
     }
 }
 
+/**
+ * @brief Plays the sound of the last contact
+ */
 void RPBsbBall::PlayBoundSound() {
     if (mpSound3D != NULL) {
         int attribute = mpHit->attribute;
@@ -513,6 +623,9 @@ void RPBsbBall::PlayBoundSound() {
     }
 }
 
+/**
+ * @brief Turns the tail and the point effect of a batted ball on or off
+ */
 void RPBsbBall::SetHitEffect(bool on) {
     if (on) {
         if (mpPointEffect != NULL) {
@@ -531,6 +644,12 @@ void RPBsbBall::SetHitEffect(bool on) {
     }
 }
 
+/**
+ * @brief Draws the shadow on the ground (Y = 0)
+ * @details It is a shadow volume. The first pass adds the front of a cylinder,
+ * the second one subtracts its back. What remains is the ground inside the
+ * cylinder. A held ball has no shadow.
+ */
 void RPBsbBall::DrawShadow() {
     static GXColor sShadowColor = {255, 255, 255, 255};
 
@@ -559,6 +678,13 @@ RPUtlVec3 RPBsbBallPhysics::GetVel() {
     return vel;
 }
 
+/**
+ * @brief Bounces two balls off each other
+ * @details As if both had the same mass, they swap the parts of their
+ * velocities along the line between them.
+ *
+ * @param pOther Other ball
+ */
 void RPBsbBall::CollideBall(RPBsbBall* pOther) {
     f32 radius = mRadius;
     f32 otherRadius = pOther->mRadius;
@@ -573,6 +699,7 @@ void RPBsbBall::CollideBall(RPBsbBall* pOther) {
 
         RPUtlVec3 diff = otherPos - pos;
         if (PSVECMag(diff) < radius + otherRadius) {
+            // Split each velocity along the line between the balls
             RPUtlVec3 dir = pos - otherPos;
             RPUtlVec3 otherDir = otherPos - pos;
 
@@ -583,6 +710,7 @@ void RPBsbBall::CollideBall(RPBsbBall* pOther) {
 
             f32 dot = nw4r::math::VEC3Dot(&vel, &dir);
             f32 otherDot = nw4r::math::VEC3Dot(&otherVel, &otherDir);
+            // At least one ball must move toward the other
             if (dot < 0.0f || otherDot < 0.0f) {
                 pPhysics->mVel = rest + otherHit;
                 pPhysics->SetSpin(dir, 1.0f);
@@ -593,9 +721,11 @@ void RPBsbBall::CollideBall(RPBsbBall* pOther) {
     }
 }
 
-// NOTE: The original has a function here that the linker stripped. Only its
-// constants and the size of its static variables are known. The name and the
-// body are guesses.
+/**
+ * @brief Stands for a function that the linker stripped from the original
+ * @details Only its constants and the size of its static variables are known.
+ * The name and the body are guesses.
+ */
 void RPBsbBallStripped(RPUtlVec3* pVec) {
     static nw4r::math::MTX34 sMtx[2];
 

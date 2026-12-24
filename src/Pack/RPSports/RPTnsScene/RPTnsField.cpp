@@ -149,7 +149,7 @@ void RPTnsField::CalcModel() {
 }
 
 void RPTnsField::CollideBall(RPTnsBall* pBall, int isReal) {
-    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mRadius;
+    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mSize.radius;
     const nw4r::math::VEC3& rBallPos = pBall->GetPos();
 
     if (!mpCollision->SetSphere(&rBallPos, radius)) {
@@ -195,10 +195,10 @@ void RPTnsField::CollideBall(RPTnsBall* pBall, int isReal) {
 
     switch (hit.attribute) {
     case ESurface_Court:
-        pBall->AddHit(RPTnsBall::EHit_Ground0);
+        pBall->AddHit(RPTnsBall::EHit_Court);
         break;
     case ESurface_Ground:
-        pBall->AddHit(RPTnsBall::EHit_Ground1);
+        pBall->AddHit(RPTnsBall::EHit_OtherGround);
         break;
     case ESurface_Wall:
         pBall->AddHit(RPTnsBall::EHit_Other);

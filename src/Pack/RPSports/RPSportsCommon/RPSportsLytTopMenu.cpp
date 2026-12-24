@@ -23,7 +23,7 @@
 // other names are guesses. MWCC emits this file's functions in reverse source
 // order, so the definitions run from the highest address down.
 
-extern "C" u32 fn_801D0120(s32 player);
+extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 player);
 
 namespace {
 
@@ -215,8 +215,8 @@ void RPSportsLytTopMenu::Reset(RPSportsLytMenuFrame* pFrame) {
     mPointerRatio.x = 0.0f;
     mPointerRatio.y = 0.0f;
 
-    mAlphaCtrl.SetOutFrame(40);
-    mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_Out);
+    mAlphaCtrl.SetFadeInFrame(40);
+    mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_FadeIn);
 
     RP_GET_INSTANCE(RPSndAudioMgr)->startStreamOnce("STRM_SportsPackSelect");
 }
@@ -273,7 +273,7 @@ void RPSportsLytTopMenu::UpdateState() {
             mSelect = -1;
             mKeySelect = mInitialSelect;
             mIsCursorSe = false;
-            mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_Out);
+            mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_FadeIn);
 
             UpdatePointer();
 
@@ -342,14 +342,14 @@ inline void RPSportsLytTopMenu::PlayDecideSe(const char* pName) {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startPointCursorSe(
                 pName, pos, 0.5f,
-                fn_801D0120(RPSysCoreController::getActiveController()
-                                ->getPlayerNo()));
+                RPSportsLytAButtonGetSpeakerFlag(
+                    RPSysCoreController::getActiveController()->getPlayerNo()));
     } else {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startPointCursorSe(
                 pName, mPointerRatio, 0.5f,
-                fn_801D0120(RPSysCoreController::getActiveController()
-                                ->getPlayerNo()));
+                RPSportsLytAButtonGetSpeakerFlag(
+                    RPSysCoreController::getActiveController()->getPlayerNo()));
     }
 }
 
@@ -476,7 +476,7 @@ void RPSportsLytTopMenu::UpdateImage(int next) {
     }
 
     if (next != mSelect) {
-        mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_Out);
+        mAlphaCtrl.SetState(RPSportsAlphaCtrl::EState_FadeIn);
     }
 
     if (nextPane != -1) {

@@ -14,7 +14,10 @@ class RPTnsBall;
 // guesses.
 
 /**
- * @brief Camera beside the court that follows the ball in a replay
+ * @brief Camera around the court that follows the ball in a replay
+ *
+ * @details It stands in one of cPlaceNum places, picked at random for each
+ * replay. It turns, zooms and shakes like a camera that a person holds.
  */
 class RPTnsCameraReplay : public RPTnsCameraBase {
 public:
@@ -29,23 +32,21 @@ public:
     virtual void OnCalcView(); // at 0x1C
 
 private:
-    /**
-     * @brief Picks a random place and looks at the ball
-     */
     void SetPlace();
 
 public:
+    //! Ball to follow. RPTnsSequenceVs sets it when it changes to this camera
     const RPTnsBall* mpBall; // at 0x60
 
 private:
     RPUtlDir mBaseDir; // at 0x64, level orientation the angles are based on
-    f32 mPitch;        // at 0x88
+    f32 mPitch;        // at 0x88, angles now, in degrees
     f32 mYaw;          // at 0x8C
-    nw4r::math::VEC2 mAngleSpeed;    // at 0x90, pitch and yaw
+    nw4r::math::VEC2 mAngleSpeed;    // at 0x90, pitch and yaw, per frame
     nw4r::math::VEC3 mShake;         // at 0x98, offset of the direction
     nw4r::math::VEC3 mShakeVelocity; // at 0xA4
     f32 mShakeTimer;                 // at 0xB0, frames until the next push
-    BOOL mIsPlaceChange;             // at 0xB4
+    BOOL mIsPlaceChange;             // at 0xB4, OnCalcView has to call SetPlace
 };
 
 //! @}

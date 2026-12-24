@@ -17,6 +17,11 @@
 #include <Pack/RPSports/RPGolScene/RPGolKColManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolPlayerManager.h>
 
+//! A shot that starts closer to the pin than this never shakes the screen
+static const f32 SHAKE_SHOT_DIST = 10.0f;
+//! Frames that the ball has to stay at the rim of the cup for a shake
+static const int SHAKE_RIM_FRAME = 8;
+
 RPGolCameraManager* RPGolCameraManager::spInstance;
 
 void RPGolCameraManager::CreateInstance() {
@@ -28,6 +33,9 @@ void RPGolCameraManager::DestroyInstance() {
     spInstance = NULL;
 }
 
+/**
+ * @brief Creates every camera
+ */
 RPGolCameraManager::RPGolCameraManager() {
     mpChanger = new RPGolCameraChanger();
     mpNext = NULL;
@@ -67,6 +75,12 @@ static inline bool IsFarXZ(const RPGolVec3& rA, const RPGolVec3& rB,
     return DistSqXZ(rA, rB) > dist * dist;
 }
 
+/**
+ * @brief Starts a camera, from the view of the active one if there is one
+ * @details mpNext and mpCurrent are always equal here, so the new camera is
+ * active at once. The code could also change only mpNext, but that never
+ * happens.
+ */
 inline void RPGolCameraManager::SetCamera(RPGolCameraBase* pCamera) {
     if (mpNext != NULL) {
         pCamera->StartFrom(mpNext);
@@ -82,11 +96,14 @@ inline void RPGolCameraManager::SetCamera(RPGolCameraBase* pCamera) {
         mpNext = pCamera;
     }
 
-    RPGolBallManager::GetInstance()->fn_8029B240();
+    RPGolBallManager::GetInstance()->UpdateBalloonSides();
     RPGolCameraBase::ResetShake();
     mShakeTimer = 0;
 }
 
+/**
+ * @brief Changes the camera during a shot, see the class
+ */
 void RPGolCameraManager::PreCalc() {
     int type = mpNext->GetType();
 
@@ -114,7 +131,7 @@ void RPGolCameraManager::PreCalc() {
         break;
     }
 
-    // The place of the shot can not show a ball right above the camera
+    // Do not follow the ball with a view that tilts more than 30 degrees
     if (type == RPGolCameraBase::EType_Shot ||
         type == RPGolCameraBase::EType_Zoom ||
         type == RPGolCameraBase::EType_Pursuit) {
@@ -124,6 +141,13 @@ void RPGolCameraManager::PreCalc() {
     }
 }
 
+/**
+ * @brief Updates the active camera and the map, and shakes the screen
+ * @details The screen shakes when a shot from more than a meter away ends in
+ * the cup after it nearly missed: the ball was very slow near the cup, or it
+ * stayed at the rim. The active camera stops from the second half of the shake
+ * on.
+ */
 void RPGolCameraManager::Calc() {
     RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
     const RPGolVec3& rPos = pBall->GetPos();
@@ -131,18 +155,21 @@ void RPGolCameraManager::Calc() {
     const RPGolVec3& rShotPos =
         RPGolPlayerManager::GetInstance()->GetCurrentPlayer()->GetBallPos();
 
+    // The ball nearly stops close to the cup
     if (IsFollowing() && IsFarXZ(rPos, rPinPos, RPGolCup::fn_802B7448()) &&
         IsNearXZ(rPos, rPinPos, 5.0f) &&
-        IsFarXZ(rShotPos, rPinPos, 10.0f) && pBall->mSpeed < 0.05f) {
+        IsFarXZ(rShotPos, rPinPos, SHAKE_SHOT_DIST) && pBall->mSpeed < 0.05f) {
         RPGolCameraBase::EnableShake();
     }
 
+    // The ball falls into the cup, or moves along its rim
     if (pBall->IsPredicted() && pBall->IsEndInCup() && rPos.y < rPinPos.y &&
         IsNearXZ(rPos, rPinPos, RPGolCup::fn_802B7448()) && IsFollowing()) {
         RPGolCameraBase::StartShake(0.18f, 0.2f, 0.4f, 1.5f * NW4R_MATH_PI);
     } else if (pBall->mAttr == RPGolKColManager::EAttribute_CupSide) {
         mShakeTimer++;
-        if (mShakeTimer >= 8 && IsFarXZ(rShotPos, rPinPos, 10.0f)) {
+        if (mShakeTimer >= SHAKE_RIM_FRAME &&
+            IsFarXZ(rShotPos, rPinPos, SHAKE_SHOT_DIST)) {
             RPGolCameraBase::EnableShake();
         }
     } else {
@@ -165,6 +192,9 @@ void RPGolCameraManager::Calc() {
     RPGolCameraBase::CalcShake();
 }
 
+/**
+ * @brief Attaches the cameras to their views, and starts the shot camera
+ */
 void RPGolCameraManager::Reset() {
     mpShot->Reset();
     mpZoom->Reset();
@@ -182,13 +212,25 @@ void RPGolCameraManager::Reset() {
     SetCamera(mpShot);
 }
 
-void RPGolCameraManager::SetupShot(int player) {
+/**
+ * @brief Starts the shot camera, and prepares the map
+ *
+ * @param retry Whether the last shot does not count
+ */
+void RPGolCameraManager::SetupShot(BOOL retry) {
     SetCamera(mpShot);
-    mpMap->SetupShot(player);
+    mpMap->SetupShot(retry);
 }
 
 void RPGolCameraManager::LoadResource() {}
 
+/**
+ * @brief Selects the camera animation that introduces the hole
+ *
+ * @param handle Handle of the resource file
+ * @param pName Name of the scene animation
+ * @param end Number of frames to play
+ */
 void RPGolCameraManager::SetDemoAnim(RPGrpHandle handle, const char* pName,
                                      int end) {
     mpDemo->SetAnim(handle, pName, end);
@@ -210,6 +252,9 @@ BOOL RPGolCameraManager::IsShot() {
     return spInstance->mpCurrent->GetType() == RPGolCameraBase::EType_Shot;
 }
 
+/**
+ * @brief Tests whether the active camera is the shot, zoom or pursuit camera
+ */
 BOOL RPGolCameraManager::IsFollowing() {
     int type = spInstance->mpCurrent->GetType();
     return RPGolCameraBase::IsShotOrZoom(type) ||
@@ -220,6 +265,9 @@ RPGolCameraMap* RPGolCameraManager::GetMap() {
     return spInstance->mpMap;
 }
 
+/**
+ * @brief Gets how low the shot camera is (0-1), 0 for every other camera
+ */
 f32 RPGolCameraManager::GetShotLowRate() {
     if (spInstance->mpCurrent->GetType() != RPGolCameraBase::EType_Shot) {
         return 0.0f;
@@ -227,6 +275,9 @@ f32 RPGolCameraManager::GetShotLowRate() {
     return spInstance->mpShot->GetLowRate();
 }
 
+/**
+ * @brief Tests whether the demo camera still plays its animation
+ */
 bool RPGolCameraManager::IsDemo() {
     return mpCurrent == mpDemo && mpDemo->IsPlaying();
 }
@@ -235,6 +286,9 @@ void RPGolCameraManager::StartDemo() {
     SetCamera(mpDemo);
 }
 
+/**
+ * @brief Starts the shot camera with the view of the player from the front
+ */
 void RPGolCameraManager::StartPlayerView() {
     RPGolCameraManager* pManager = spInstance;
     pManager->SetCamera(pManager->mpShot);
@@ -253,6 +307,9 @@ bool RPGolCameraManager::IsPlayerView() {
     return p->mpShot->IsPlayerView();
 }
 
+/**
+ * @brief Makes the place camera turn to a point, if it is active
+ */
 void RPGolCameraManager::SetPlaceTarget(const RPGolVec3* pTarget) {
     if (mpCurrent == mpPlace) {
         mpPlace->SetTarget(pTarget);

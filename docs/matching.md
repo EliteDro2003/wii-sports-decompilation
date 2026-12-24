@@ -367,7 +367,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - **Pointer locals and saved registers.** An initialized pointer local (`RPUtlKclHeader* pKcl = pOwner->pKcl;`) placed the load early, as the original does. A pointer local to a global took a new saved register; using the global directly did not.
 - **`T* const p` instead of `T* p`** changes saved registers where reordering declarations does not. It worked for a pointer set through inline getters (two registers swapped into place), for a value from an inline getter with a cast, and for `T* const p = X::GetInstance();` at the top of a function (three rotated registers).
 - `T* const p = Inline(x);` in a loop gives `p` its own, later register.
-- **A pointer kept in one register across several loops** is a named local (`Row* pRows = mRows;`), which adds the extra saved register (`RPSportsKokeshiLyt`).
+- **A pointer kept in one register across several loops** is a named local (`Row* pRows = mRows;`), which adds the extra saved register (`RPSportsLytBwgGlfScorecard`).
 - `T* p = static_cast<T*>(voidArg);` moves a parameter to a different saved register. Where the local is declared then decides r29 or r30.
 - Copying a pointer such as `pHolder` to a local before an inlined setter fixed its registers.
 - Bind a reference to an array slot before the other array accesses of the loop.
@@ -377,7 +377,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - Repeating `arr[i]` on a local array in two calls loads it once and gives other registers than a named local.
 - A reference to the needed member instead of the object pointer changes the saved register order.
 - Read a pointer through its owner each time instead of keeping it in a local.
-- **Locals found together and used together can be a two-element array.** A text box and its drop shadow matched as `RPSysLytTextBox* pRecordText[2];` (`RPSportsKokeshiLyt::Init`).
+- **Locals found together and used together can be a two-element array.** A text box and its drop shadow matched as `RPSysLytTextBox* pRecordText[2];` (`RPSportsLytBwgGlfScorecard::Init`).
 - Sharing one index and one key pointer between branches fixed a whole function.
 - **A `pAnm` local that only lives in r3 can still shift other registers.** In `RPBowLytCountNagitaoshi::Calc`, using `pAnm->play()` instead of the hand-written calls moved almost every saved register. In `RPBowLytCount::Calc` it changed nothing.
 - In an unrolled loop each pass gives its pointer local its own register, and the last pass gets the register of unnamed temporaries. If the last pass of the original has a middle register, the same variable is used again after the loop (`AXFXReverbHiExpCallback`).
@@ -397,7 +397,7 @@ Two long-lived values (r14 to r31) have each other's register, or a group of the
 - Pass the object to an inline test, not its members, to fix swapped saved registers.
 - A redundant `static_cast` on an inline getter's result can free the first register.
 - A getter that returns an enum instead of an int can change registers in the caller. A local that holds the result may need the enum type (`RPSportsLytTrainingResult::SetupTexts`).
-- A typed getter that returns a local, plus a `static_cast` where it is used, fixes index registers. The same getter without the cast changes the instructions (`fn_8031A0E0`). A getter that returns `void*`, cast at each use, fixes index and table registers in inlined helpers.
+- A typed getter that returns a local, plus a `static_cast` where it is used, fixes index registers. The same getter without the cast changes the instructions (`RPBowCameraCalcPlay`). A getter that returns `void*`, cast at each use, fixes index and table registers in inlined helpers.
 - Reading a member directly instead of through its getter changes registers of unrelated saved locals, and the reverse.
 - Read two values through typed getters of the object that owns them, both together. One getter alone often does nothing.
 - An index local as `s32` or `u32` instead of `int`, plus one getter that takes this index, swaps the loop counter with the `index * size` offset. Use the getter for only one of the two accesses (`PlaceMiis`).
@@ -535,7 +535,7 @@ Registers r0 and r3 to r12 differ, and the instructions are right.
 - **A local `f32 v[3]` array, not a `VEC3` indexed through an `f32*`,** fixed a swapped float register pair (`RPUtlMath::ClampComponent`).
 - `f32 s = r * x; r = s;` on the parameter of an inline gives other registers and another load order than `r = r * x`.
 - A subtraction in an inline `GetDiff(a, b)`, or inlines that take `const VEC3&`, can fix float and paired-single registers.
-- The original can mix a `Lerp` inline with blends that are written out. In `fn_8031A0E0` the distance and height use the inline, the pitch and field of view do not.
+- The original can mix a `Lerp` inline with blends that are written out. In `RPBowCameraCalcPlay` the distance and height use the inline, the pitch and field of view do not.
 - In a distance test, use an inline that writes through an out pointer (`Dot(&d[1], &rel, pEdge)`), then a separate `d[3] -= height` (`fn_803349E0`).
 - Float registers of two `VEC3Dot` calls swapped: put the first call in an inline that also does the projection.
 - A helper takes a vector by `const&` and the caller then reads the members directly: they are loaded again. Pass the later use through a `const&` helper too (`collideVelocity`).
@@ -773,7 +773,7 @@ See [inline functions and getters](#inline-functions-and-getters) for the limit 
 
 ### Constants folded, or not
 
-- **Inline setters fold a constant parameter.** If the original multiplies at run time, compute from the member just stored (`mFovY / 2.0f` in `EGG::Frustum::SetFovy`, which also fixed Bowling's `fn_80319C98`).
+- **Inline setters fold a constant parameter.** If the original multiplies at run time, compute from the member just stored (`mFovY / 2.0f` in `EGG::Frustum::SetFovy`, which also fixed Bowling's `RPBowCameraSetReplayView`).
 - **An inline helper parameter blocks int-to-float folding only through a local.** In `RPUtlLytFrameCursor::CalcAlpha` the original converts the constant 60 at run time (`li`, `xoris`, `lfd`). `CalcFade(mTimer, 60)` folded it into a float constant until the helper copied the parameter into a local first (`int d = den;`). A `0` passed the same way needs a local at the call site too, or MWCC reports a division by zero.
 - `if ((inMax -= inMin) == 0.0f)` in an inline keeps a constant subtraction from being folded.
 - An `f32` local that holds 0.0f, cast to int, keeps the `fctiwz`. A literal folds.
@@ -897,7 +897,7 @@ When the constants of a whole function sit in the wrong place, see [data and sec
 - **Deferred inlining.** The project builds with `-inline auto -inline deferred`, so a small function defined anywhere in the file can be inlined into a caller. Wrap a caller in `#pragma push`, `#pragma dont_inline on`, `#pragma pop` when the original keeps the call.
 - **Boxing is built without `-inline deferred`** (`cflags_rp_box`): only functions defined earlier in the file are inlined. A few units need it, with constructor-first order: `RPBoxBoxer`, and `RPBoxObjManager` improves with it. Decide per unit with `extra_cflags`.
 - Without deferred inlining, small getters defined after their callers are not inlined.
-- **Keep one call out of line with `DECOMP_DONT_INLINE` on the callee's declaration.** This also works for a call inside a `switch`, and for a one-line getter that other units call. `#pragma dont_inline` on the caller turned a `_VEC3` copy into a call too (`RPUtlCollisionChecker::Next`), and around the getter's body it turned the body into a call (`fn_801CEFC4`).
+- **Keep one call out of line with `DECOMP_DONT_INLINE` on the callee's declaration.** This also works for a call inside a `switch`, and for a one-line getter that other units call. `#pragma dont_inline` on the caller turned a `_VEC3` copy into a call too (`RPUtlCollisionChecker::Next`), and around the getter's body it turned the body into a call (`RPSportsLytBwgGlfScorecardGetScreen`).
 - **Auto-inlining has a limit on the statement count.** One extra named local, or `if`/`else` instead of ternaries, can push a function over it and keep the `bl`.
 - **A constructor inlined into another one stops expanding calls when the result passes the inline limit (512).** Accessors on a list node add cost even when the code does not change; this fixed three Tennis pool units without a pragma. Constructors of `VEC3` members count too, `_VEC3` avoids that.
 - **Wrappers change the inlining depth.** With a one-line inline wrapper around a call, the callee was no longer called directly. Wrapping a large inline in another inline can stop nested inlining.
@@ -933,8 +933,8 @@ When the constants of a whole function sit in the wrong place, see [data and sec
   - The original stores before it loads: the parameter is probably not const (`RPUtlMath::SlerpMtx`, `RPUtlMath::LerpBasis`, `RPSportsKokeshiMgr::CalcMtx`).
   - Loads sit above stores: it probably is const (`RPUtlLytFrameCursor::SetTarget`).
 - `const` on a pointer parameter (or a const method) moves loads above stores and changes saved registers. It fixed `RPBowRemote`, both KCol searches and `fn_8031EFE4`.
-- **Try dropping `const` when only scheduling differs.** It took `fn_8031C3F8` from 92 to 4 lines and finished `CalculateNpcThrowVelocity`. A `const_cast` in the body did not help there.
-- **MWCC does not merge a load through a const pointer with the same load through a non-const one.** If the original reloads a field for no clear reason, make one access const (three places in `fn_8031C3F8`). Reading it the same way both times shares the load.
+- **Try dropping `const` when only scheduling differs.** It took `RPBowAccAnalyzerUpdate` from 92 to 4 lines and finished `CalculateNpcThrowVelocity`. A `const_cast` in the body did not help there.
+- **MWCC does not merge a load through a const pointer with the same load through a non-const one.** If the original reloads a field for no clear reason, make one access const (three places in `RPBowAccAnalyzerUpdate`). Reading it the same way both times shares the load.
 - `const` on a method also lets MWCC skip reloading a member after stores through the hidden return pointer. A by-value return that reloads `this->m` after writing the result needs a non-const method. Dropping `const` fixed 6 functions in `RPSportsPlayer` and `RPSportsScore`.
 - A const local pointer lets MWCC reuse a loaded field across a store to a local array (`pFace` in `fn_80334EFC`).
 - A non-const matrix reference parameter makes copies go one component at a time.

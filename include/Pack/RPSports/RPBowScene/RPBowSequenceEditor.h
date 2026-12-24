@@ -62,7 +62,7 @@ public:
                            bool training);
     virtual BOOL Update();
     virtual void DebugAction(u32 state, int action);
-    virtual void VF_0x14();
+    virtual void EndGame();
 };
 
 //! @}

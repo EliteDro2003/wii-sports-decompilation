@@ -196,7 +196,7 @@ bool RPBsbFielderSequence::IsWaiting() const {
 void RPBsbFielderSequence::StartReady() {
     RPBsbFielder* pFielder = mpFielder;
 
-    if (pFielder->unk114 == POSITION_CATCHER) {
+    if (pFielder->mPosition == POSITION_CATCHER) {
         SetNextState(&mCatcherWaitState);
     } else {
         SetNextState(&mReadyState);
@@ -300,7 +300,7 @@ void RPBsbFielderSequence::EnterWait() {
     pFielder->StartWaitAnm();
     pFielder->StopRunEffect();
 
-    if (pFielder->unk114 == POSITION_CATCHER) {
+    if (pFielder->mPosition == POSITION_CATCHER) {
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirCatcher, true);
     } else {
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirWait, false);
@@ -309,7 +309,7 @@ void RPBsbFielderSequence::EnterWait() {
     pFielder->SetTargetUp(sUp, 1.0f);
 
     RPUtlVec3 pos = pFielder->GetPos();
-    RPUtlVec3 dir = pFielder->unkDC - pos;
+    RPUtlVec3 dir = pFielder->mHomePlatePos - pos;
     if (!IsZero(dir)) {
         nw4r::math::VEC3Normalize(&dir, &dir);
         pFielder->SetTargetFront(dir, 1.0f);
@@ -328,7 +328,7 @@ void RPBsbFielderSequence::EnterReturn() {
     pFielder->StartRunEffect(false);
     pFielder->StartRunAnmAuto();
 
-    if (pFielder->unk114 == POSITION_CATCHER) {
+    if (pFielder->mPosition == POSITION_CATCHER) {
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirCatcher, true);
     } else {
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirWait, false);
@@ -337,7 +337,7 @@ void RPBsbFielderSequence::EnterReturn() {
 
 void RPBsbFielderSequence::CalcReturn() {
     RPBsbFielder* pFielder = mpFielder;
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
 
     RPUtlVec3 pos = pFielder->GetPos();
     RPUtlVec3 diff = pFielder->unk188 - pos;
@@ -377,10 +377,10 @@ void RPBsbFielderSequence::CalcArrive() {
     static f32 sTurn = 0.2f;
 
     RPBsbFielder* pFielder = mpFielder;
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
 
     RPUtlVec3 pos = pFielder->GetPos();
-    RPUtlVec3 dir = pFielder->unkDC - pos;
+    RPUtlVec3 dir = pFielder->mHomePlatePos - pos;
     if (!IsZero(dir)) {
         nw4r::math::VEC3Normalize(&dir, &dir);
         pFielder->SetTargetFront(dir, sTurn);
@@ -412,7 +412,7 @@ void RPBsbFielderSequence::CalcReady() {
     RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
     pPhysics = pFielder->mpBall->mpPhysics;
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
 
     // The original does not use the distance
     RPUtlVec3 ballPos = pPhysics->GetPos();
@@ -428,7 +428,7 @@ void RPBsbFielderSequence::CalcReady() {
         mTimer += step;
 
         f32 time;
-        switch (pFielder->unk114) {
+        switch (pFielder->mPosition) {
         case POSITION_PITCHER:
             time = sTimePitcher;
             break;
@@ -449,7 +449,7 @@ void RPBsbFielderSequence::CalcReady() {
             int groupRank = pFielder->mGroupRank;
 
             if (isInfielder) {
-                switch (pFielder->unk114) {
+                switch (pFielder->mPosition) {
                 case POSITION_PITCHER:
                     if (rank >= 0 && rank < 2) {
                         isChase = true;
@@ -472,7 +472,7 @@ void RPBsbFielderSequence::CalcReady() {
         }
     }
 
-    if (isChase && !pPhysics->unkA9) {
+    if (isChase && !pPhysics->mIsCaught) {
         SetNextState(&mChaseState);
     }
 }
@@ -495,7 +495,7 @@ void RPBsbFielderSequence::EnterChase() {
 void RPBsbFielderSequence::CalcChase() {
     RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
     pFielder->CheckBallPassed();
     bool isInfielder = pFielder->IsInfielder();
 
@@ -504,7 +504,7 @@ void RPBsbFielderSequence::CalcChase() {
     RPBsbFielderManager* pManager = pFielder->mpManager;
     pPhysics = pBall->mpPhysics;
     bool isPredictedLanded = pManager->IsPredictedLanded();
-    isLanded = pPhysics->unkAB;
+    isLanded = pPhysics->mIsLanded;
 
     RPUtlVec3 landingPos = pManager->GetLandingPos();
     RPUtlVec3 rollPos = pManager->GetRollPos();
@@ -523,7 +523,7 @@ void RPBsbFielderSequence::CalcChase() {
     // Where the glove meets the way of the ball
     RPUtlVec3 predictedPos = pManager->GetPredictedPos();
     predictedPos.y = 0.0f;
-    RPUtlVec3 way = predictedPos - pFielder->unkDC;
+    RPUtlVec3 way = predictedPos - pFielder->mHomePlatePos;
     RPUtlVec3 toPredicted = predictedPos - glovePos;
     RPUtlVec3 toBall = ballPos - glovePos;
     RPUtlVec3 along = RPUtlMath::Project(toBall, way);
@@ -535,13 +535,13 @@ void RPBsbFielderSequence::CalcChase() {
 
     bool isGiveUp = false;
 
-    if (pFielder->unk114 == POSITION_CATCHER) {
+    if (pFielder->mPosition == POSITION_CATCHER) {
         target = ballPos;
     } else if (isInfielder) {
         if (pFielder->mIsBallPassed) {
             mTimer += step;
 
-            if (pFielder->unk114 == POSITION_PITCHER) {
+            if (pFielder->mPosition == POSITION_PITCHER) {
                 if (ballDist > 180.0f) {
                     isGiveUp = true;
                 }
@@ -566,7 +566,7 @@ void RPBsbFielderSequence::CalcChase() {
             target = ballPos;
         }
     } else {
-        if (pFielder->mIsBallPassed || pBall->unkE) {
+        if (pFielder->mIsBallPassed || pBall->mIsDropped) {
             target = ballPos;
         } else if (!isLanded && !isPredictedLanded) {
             target = landingPos;
@@ -590,7 +590,7 @@ void RPBsbFielderSequence::CalcChase() {
 
     f32 speed = pFielder->mpCtrl->VF_0x48();
     if (isInfielder) {
-        if (pFielder->unk114 == POSITION_PITCHER) {
+        if (pFielder->mPosition == POSITION_PITCHER) {
             pFielder->SetSpeed(speed * sPitcherSpeeds[rank], 1.0f);
         } else {
             pFielder->SetSpeed(speed * sInfielderSpeeds[rank], 1.8f);
@@ -607,19 +607,19 @@ void RPBsbFielderSequence::CalcChase() {
         SetNextState(&mGiveUpState);
     } else if (pFielder->CanJump()) {
         SetNextState(&mJumpState);
-    } else if (pFielder->mDiveSide > 0 && !pPhysics->unkA9 &&
+    } else if (pFielder->mDiveSide > 0 && !pPhysics->mIsCaught &&
                !pFielder->mIsBallPassed) {
         SetNextState(&mDiveState);
     } else if (pFielder->CanCatch(true)) {
         SetNextState(&mCatchState);
-    } else if (isThrowing && pFielder->unk114 != position) {
+    } else if (isThrowing && pFielder->mPosition != position) {
         // Another fielder has the ball
         pFielder->SetSpeed(1.5f, 1.0f);
         pFielder->SetGloveTarget(sGloveDistNear, sGloveDirWait, false);
         StartReturn(pFielder->mHomePos, true);
     }
 
-    CalcVel(pFielder->unk118);
+    CalcVel(pFielder->mTimeStep);
 }
 
 void RPBsbFielderSequence::EnterJump() {
@@ -693,7 +693,7 @@ void RPBsbFielderSequence::CalcDive() {
     RPBsbFielder* pFielder = mpFielder;
 
     f32 time = 180.0f - 100.0f * pFielder->mpCtrl->VF_0x48();
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
     pFielder->CheckBallPassed();
 
     switch (mStep) {
@@ -715,7 +715,7 @@ void RPBsbFielderSequence::CalcDive() {
 
     if (pFielder->CanCatch(true)) {
         SetNextState(&mDiveCatchState);
-    } else if (isThrowing && pFielder->unk114 != position) {
+    } else if (isThrowing && pFielder->mPosition != position) {
         // Another fielder has the ball
         pFielder->SetTargetUp(sUp, sUpRatio);
         pFielder->unk164.x = pFielder->unk164.y = pFielder->unk164.z = 0.0f;
@@ -742,7 +742,7 @@ void RPBsbFielderSequence::CalcGiveUp() {
     static f32 sBrake = 0.1f;
 
     RPBsbFielder* pFielder = mpFielder;
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
 
     mTimer += step;
     if (mTimer > sEndTime) {
@@ -778,7 +778,7 @@ void RPBsbFielderSequence::CalcCatch() {
     RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
     RPBsbBall* pBall = pFielder->mpBall;
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
     pPhysics = pBall->mpPhysics;
 
     RPUtlVec3 vel = pPhysics->GetVel();
@@ -794,7 +794,7 @@ void RPBsbFielderSequence::CalcCatch() {
 
         if (pFielder->mGloveBallRatio >= 1.0f && !pPhysics->mIsHeld) {
             pFielder->mIsGloveFollow = false;
-            pBall->PlayThrowSound();
+            pBall->PlayGloveSound();
             pBall->SetHitEffect(false);
 
             if (pFielder->IsError(1.0f)) {
@@ -803,11 +803,11 @@ void RPBsbFielderSequence::CalcCatch() {
                     0.0f;
                 pFielder->StopRunEffect();
                 pFielder->StartShock();
-                pBall->unkE = true;
+                pBall->mIsDropped = true;
                 mStep = 3;
                 mTimer = 0.0f;
             } else {
-                pPhysics->SetOwner(pFielder->unk10C);
+                pPhysics->SetOwner(pFielder->mPlayerNo);
 
                 pFielder->mGlovePushVel = pPhysics->GetVel();
                 pFielder->mGlovePushVel *= sPushScale;
@@ -859,7 +859,7 @@ void RPBsbFielderSequence::CalcCatch() {
 
         if (mTimer >= sDropTime) {
             pBall->SetHitEffect(true);
-            pPhysics->unkA9 = false;
+            pPhysics->mIsCaught = false;
             pFielder->BounceBall();
             mTimer = 0.0f;
             mStep++;
@@ -898,7 +898,7 @@ void RPBsbFielderSequence::CalcDiveCatch() {
 
     RPBsbFielder* pFielder = mpFielder;
     RPBsbBall* pBall = pFielder->mpBall;
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
     RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
 
     switch (mStep) {
@@ -910,18 +910,18 @@ void RPBsbFielderSequence::CalcDiveCatch() {
         if (mTimer >= 1.0f && !pPhysics->mIsHeld) {
             pFielder->mIsGloveFollow = false;
             pFielder->SetGloveTarget(sGloveDistFar, GetDiveGloveDir(), false);
-            pBall->PlayThrowSound();
+            pBall->PlayGloveSound();
             pBall->SetHitEffect(false);
 
             if (pFielder->IsError(3.0f)) {
                 pFielder->mIsBallCaught = true;
                 pFielder->StopRunEffect();
                 pFielder->StartShock();
-                pBall->unkE = true;
+                pBall->mIsDropped = true;
                 mStep = 2;
                 mTimer = 0.0f;
             } else {
-                pPhysics->SetOwner(pFielder->unk10C);
+                pPhysics->SetOwner(pFielder->mPlayerNo);
                 mTimer = 0.0f;
                 mStep++;
             }
@@ -946,7 +946,7 @@ void RPBsbFielderSequence::CalcDiveCatch() {
 
         if (mTimer >= sDropTime) {
             pBall->SetHitEffect(true);
-            pPhysics->unkA9 = false;
+            pPhysics->mIsCaught = false;
             pFielder->BounceBall();
             mTimer = 0.0f;
             mStep++;
@@ -976,11 +976,11 @@ void RPBsbFielderSequence::CalcHold() {
     static f32 sTurn = 0.2f;
 
     RPBsbFielder* pFielder = mpFielder;
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
 
     switch (mStep) {
     case 0:
-        if (pFielder->unk408 && pFielder->unk114 != POSITION_FIRST) {
+        if (pFielder->unk408 && pFielder->mPosition != POSITION_FIRST) {
             pFielder->mLookMode = LOOK_BASE;
             pFielder->SetGloveTarget(sGloveDistNear, sGloveDirThrow, false);
             SetNextState(&mThrowState);
@@ -1004,7 +1004,7 @@ void RPBsbFielderSequence::CalcHold() {
         pFielder->mGlovePush *= sPushScale * step;
 
         RPUtlVec3 pos = pFielder->GetPos();
-            RPUtlVec3 dir = pFielder->unkDC - pos;
+            RPUtlVec3 dir = pFielder->mHomePlatePos - pos;
             if (!IsZero(dir)) {
                 nw4r::math::VEC3Normalize(&dir, &dir);
                 pFielder->SetTargetFront(dir, sTurn);
@@ -1039,7 +1039,7 @@ void RPBsbFielderSequence::CalcThrow() {
     RPUtlVec3 vel;
     RPUtlVec3 basePos = pManager->mpField->GetBasePos(1);
     RPUtlVec3 ballPos = pPhysics->GetPos();
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
 
     dir = basePos - pos;
     dir.y = 0.0f;
@@ -1126,9 +1126,9 @@ void RPBsbFielderSequence::CalcThrow() {
         pFielder->SetTargetFront(dir, sThrowTurnBack);
 
         if (mTimer > sThrowTime4) {
-            if (!(pFielder->unkE8.x > pFielder->unkE8.z) ||
-                (pFielder->unk114 != POSITION_PITCHER &&
-                 pFielder->unk114 != POSITION_CATCHER)) {
+            if (!(pFielder->mCameraPos.x > pFielder->mCameraPos.z) ||
+                (pFielder->mPosition != POSITION_PITCHER &&
+                 pFielder->mPosition != POSITION_CATCHER)) {
                 pFielder->mLookMode = LOOK_POS;
             }
         }
@@ -1164,7 +1164,7 @@ void RPBsbFielderSequence::CalcBaseRun() {
 
     RPUtlVec3 pos = pFielder->GetPos();
     f32 homeDist = nw4r::math::VEC3Len(&pos);
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
     pFielder->unk3FF = false;
 
     switch (mStep) {
@@ -1246,7 +1246,7 @@ void RPBsbFielderSequence::CalcBaseStop() {
 
     RPUtlVec3 dir;
     RPUtlVec3 pos = pFielder->GetPos();
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
 
     // Looks at the next base first, then at the home base
     switch (mStep) {
@@ -1257,7 +1257,7 @@ void RPBsbFielderSequence::CalcBaseStop() {
         }
         break;
     case 1:
-        dir = pFielder->unkDC - pos;
+        dir = pFielder->mHomePlatePos - pos;
         break;
     }
 
@@ -1307,7 +1307,7 @@ void RPBsbFielderSequence::CalcCatcherWait() {
     RPUtlVec3 ballDir = static_cast<const nw4r::math::VEC3&>(ballPos);
     ballDir.y = 0.0f;
     RPUtlVec3 axis(1.0f, 0.0f, -1.0f);
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
 
     RPUtlVec3 target;
     RPUtlVec3 side(0.0f, 0.0f, 0.0f);
@@ -1330,7 +1330,8 @@ void RPBsbFielderSequence::CalcCatcherWait() {
     case 1:
         if (pPhysics->mIsFlying) {
             mTimer += step;
-            if (mTimer > 30.0f && pFielder->mRank == 0 && !pPhysics->unkA9) {
+            if (mTimer > 30.0f && pFielder->mRank == 0 &&
+                !pPhysics->mIsCaught) {
                 SetNextState(&mChaseState);
             }
         } else if (ballDist < sCatcherBallDist) {
@@ -1377,7 +1378,7 @@ void RPBsbFielderSequence::CalcCatcherCatch() {
     RPBsbBallPhysics* pPhysics;
     RPBsbFielder* pFielder = mpFielder;
     RPBsbBall* pBall = pFielder->mpBall;
-    f32 step = pFielder->unk118;
+    f32 step = pFielder->mTimeStep;
     pPhysics = pBall->mpPhysics;
 
     RPUtlVec3 vel = pPhysics->GetVel();
@@ -1392,8 +1393,8 @@ void RPBsbFielderSequence::CalcCatcherCatch() {
 
         if (pFielder->mGloveBallRatio >= 1.0f) {
             pFielder->mIsGloveFollow = false;
-            pBall->CalcSpeedSound();
-            pPhysics->SetOwner(pFielder->unk10C);
+            pBall->PlayMittSound();
+            pPhysics->SetOwner(pFielder->mPlayerNo);
 
             pFielder->mGlovePushVel = pPhysics->GetVel();
             pFielder->mGlovePushVel *= sPushScale;
@@ -1462,14 +1463,14 @@ void RPBsbFielderSequence::CalcVel(f32 step) {
     RPUtlVec3 zero(0.0f, 0.0f, 0.0f);
     f32 ratio = 0.1f;
     int owner = pManager->unkC;
-    if (!pPhysics->unkAB && owner >= 0 &&
-        owner != pFielder->unk10C && !pBall->unkE) {
+    if (!pPhysics->mIsLanded && owner >= 0 &&
+        owner != pFielder->mPlayerNo && !pBall->mIsDropped) {
         pFielder->unk164 = RPBsbLerp(pFielder->unk164, zero, ratio);
     } else {
         pFielder->unk164 = vel;
     }
 
-    if ((pFielder->mIsBallPassed && pPhysics->unkAB) || pBall->unkE) {
+    if ((pFielder->mIsBallPassed && pPhysics->mIsLanded) || pBall->mIsDropped) {
         RPUtlVec3 pos = pFielder->GetPos();
         RPUtlVec3 dir = pFielder->unk188 - pos;
         if (!IsZero(dir)) {
@@ -1500,7 +1501,7 @@ RPUtlVec3 RPBsbFielderSequence::GetGlovePos() {
     RPBsbFielder* pFielder = mpFielder;
 
     RPUtlVec3 offset;
-    if (pFielder->mpBall->mpPhysics->unkAB) {
+    if (pFielder->mpBall->mpPhysics->mIsLanded) {
         offset = sGlovePosGround;
     } else {
         offset = sGlovePosFly;

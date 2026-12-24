@@ -6,8 +6,15 @@
 #include <RPSports/RPSportsCommon/RPSportsAppMiiManager.h>
 #include <RPSports/RPSportsCommon/RPSportsCpuData.h>
 
-// The functions are written in reverse address order (-inline deferred).
+//! Message group with the names of the CPU players
+static const int MSG_CPU_NAME = 19000;
 
+// MATCH: The functions are written in reverse address order (-inline deferred).
+
+/**
+ * @brief Constructor
+ * @details Also creates the database with the Miis of the players.
+ */
 RPSportsCpuData::RPSportsCpuData() : mpParams(NULL) {
     mpCpus = new Cpu[CPU_NUM];
 
@@ -22,6 +29,11 @@ RPSportsCpuData::RPSportsCpuData() : mpParams(NULL) {
     mpMiddleDB = new RPSysMiddleDB(&info);
 }
 
+/**
+ * @brief Gets cpuData.bin and gives each player its entry
+ *
+ * @param pArchive Archive with the file
+ */
 void RPSportsCpuData::LoadResource(EGG::Archive* pArchive) {
     mpParams = static_cast<Param*>(
         RPSysResourceManager::GetFileFromArchive(pArchive, "cpuData.bin"));
@@ -38,6 +50,12 @@ RPSportsCpuData::Cpu* RPSportsCpuData::GetCpu(int idx) {
     return &mpCpus[idx];
 }
 
+/**
+ * @brief Finds a player by its position in the order of tennis
+ *
+ * @param id Position. The champion is 0
+ * @return Player, or NULL if there is none
+ */
 RPSportsCpuData::Cpu* RPSportsCpuData::FindTns(s32 id) {
     Cpu* pCpu = &mpCpus[CPU_NUM - 1];
 
@@ -52,6 +70,12 @@ RPSportsCpuData::Cpu* RPSportsCpuData::FindTns(s32 id) {
     return NULL;
 }
 
+/**
+ * @brief Finds a player by its position in the order of baseball
+ *
+ * @param id Position. The champion is 0
+ * @return Player, or NULL if there is none
+ */
 RPSportsCpuData::Cpu* RPSportsCpuData::FindBsb(s32 id) {
     Cpu* pCpu = &mpCpus[CPU_NUM - 1];
 
@@ -66,6 +90,12 @@ RPSportsCpuData::Cpu* RPSportsCpuData::FindBsb(s32 id) {
     return NULL;
 }
 
+/**
+ * @brief Finds a player by its position in the order of boxing
+ *
+ * @param id Position. The champion is 0
+ * @return Player, or NULL if there is none
+ */
 RPSportsCpuData::Cpu* RPSportsCpuData::FindBox(s32 id) {
     Cpu* pCpu = &mpCpus[CPU_NUM - 1];
 
@@ -102,6 +132,11 @@ s32 RPSportsCpuData::Cpu::GetBsbPitchHand() {
     return mpParam->bsbPitchType & 1;
 }
 
+/**
+ * @brief Gets how the player pitches in baseball
+ *
+ * @return 0 for the normal throw, anything else for a side throw
+ */
 s32 RPSportsCpuData::Cpu::GetBsbPitchForm() {
     return mpParam->bsbPitchType >> 1;
 }
@@ -123,6 +158,6 @@ s32 RPSportsCpuData::Cpu::GetBoxId() {
 }
 
 const wchar_t* RPSportsCpuData::Cpu::GetName() {
-    return RPSportsBaseScene::GetInstance()->GetMessage()->GetMsg(19000,
+    return RPSportsBaseScene::GetInstance()->GetMessage()->GetMsg(MSG_CPU_NAME,
                                                                 mIndex);
 }

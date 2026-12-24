@@ -50,9 +50,9 @@ public:
 
     virtual void LoadResource();                      // at 0xC
     virtual void Reset();                             // at 0x10
-    virtual void VF_0x14();                           // at 0x14
+    virtual void OnSetPosition();                     // at 0x14
     virtual void Calc();                              // at 0x18
-    virtual void VF_0x1C();                           // at 0x1C
+    virtual void PrepareFrame();                      // at 0x1C
     virtual void CalcMtx();                           // at 0x20
     virtual void AddGravity(f32 accel);               // at 0x24
     virtual void ClearHit();                          // at 0x28
@@ -138,7 +138,7 @@ public:
 
 public:
     char unk170[0x17C - 0x170];
-    RPUtlRigidCollider* mpRigid;        // at 0x17C, same as unk140
+    RPUtlRigidCollider* mpRigid;        // at 0x17C, same as mpRigidBody
     f32 unk180;                         // at 0x180
     f32 mStepRatio;                     // at 0x184
     f32 mStepSpeed;                     // at 0x188

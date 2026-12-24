@@ -22,10 +22,11 @@ static const char* sAnmFileName = "motion/G3D/bbl_avatar_anim.brres";
 
 //! Distance from the head joint to the eyes
 static f32 sHeadCenter = 4.0f;
-//! Limits of the look direction, along the axes of the head
-static f32 sLookSideMin = -0.2f;
-static f32 sLookSideMax = 0.4f;
+//! Limits of the look direction, along the up and front axes of the head
+static f32 sLookUpMin = -0.2f;
+static f32 sLookUpMax = 0.4f;
 static f32 sLookFrontMin = 0.2f;
+//! Part of the way that mLookRatio moves per frame
 static f32 sLookSpeed = 0.1f;
 
 static inline void SetColumn(nw4r::math::MTX34* pMtx, int col,
@@ -50,27 +51,27 @@ RPBsbAvatar::RPBsbAvatar(int /* unk */)
       unk4C(NULL),
       mpCtrl(NULL),
       mpBall(NULL),
-      unk58(NULL),
+      mpField(NULL),
       mpSound3D(NULL),
       mpSound(NULL),
       mpGround(NULL),
       unk68(NULL),
       mSide(-1),
-      unkF4(true),
+      mIsVisible(true),
       mIsLeftHanded(false),
-      unkF6(false),
+      mIsCpuTeam(false),
       mViewNum(2),
-      unkF8(0),
-      unkFC(0),
-      unk100(0),
+      mLeftWristJoint(0),
+      mRightWristJoint(0),
+      mBodyJoint(0),
       mTeam(0),
-      mViewFlag(0),
-      unk10C(0),
-      unk110(0),
-      unk114(0),
-      unk118(1.0f),
-      unk11C(0),
-      unk120(0.0f),
+      mRemoteFlag(0),
+      mPlayerNo(0),
+      mTeamColor(0),
+      mPosition(0),
+      mTimeStep(1.0f),
+      mStateStep(0),
+      mStateTimer(0.0f),
       mIsLooking(false),
       mLookRatio(0.0f),
       unk12C(0.0f),
@@ -84,6 +85,10 @@ RPBsbAvatar::RPBsbAvatar(int /* unk */)
 
 RPBsbAvatar::~RPBsbAvatar() {}
 
+/**
+ * @brief Creates the animation, the sounds and the ground result
+ * @details A derived class creates the Mii after this.
+ */
 void RPBsbAvatar::LoadResource() {
     mpModelAnm = new RPBsbModelAnm();
     mpSound3D = new RPBsbSound3DActor();
@@ -93,6 +98,11 @@ void RPBsbAvatar::LoadResource() {
 
 void RPBsbAvatar::Create() {}
 
+/**
+ * @brief Loads the file with the animations of all players
+ *
+ * @return Resource handle for RegistAnm
+ */
 RPGrpHandle RPBsbAvatar::LoadAnm() {
     void* pFile = RPUtlResourceManager::instance()->GetFile(
         sAnmFileName, RPUtlResourceManager::EArchive_GameCommon);
@@ -101,20 +111,30 @@ RPGrpHandle RPBsbAvatar::LoadAnm() {
         RPGrpModelResManager::Type_ResFile, pFile);
 }
 
+/**
+ * @brief Adds an animation of the body
+ *
+ * @param idx Index in the animation buffer
+ * @param pName Name in the file
+ * @param handle Resource handle from LoadAnm
+ */
 void RPBsbAvatar::RegistAnm(u32 idx, const char* pName, RPGrpHandle handle) {
     mpKokeshi->GetBodyModel()->GetModelAnm()->RegistFromResFile(
         RPGrpModelAnm::Anm_Chr, idx, handle, pName);
 }
 
+/**
+ * @brief Resets the pose, the state values and the look direction
+ */
 void RPBsbAvatar::Reset() {
     mOffset.x = mOffset.y = mOffset.z = 0.0f;
-    unkE8.x = unkE8.y = unkE8.z = 0.0f;
+    mCameraPos.x = mCameraPos.y = mCameraPos.z = 0.0f;
     RPUtlMath::Identity(&mMtx);
     RPUtlMath::Identity(&unkAC);
 
-    unk118 = 1.0f;
-    unk11C = 0;
-    unk120 = 0.0f;
+    mTimeStep = 1.0f;
+    mStateStep = 0;
+    mStateTimer = 0.0f;
     mIsLooking = false;
     mLookRatio = 0.0f;
     unk144 = 1.0f;
@@ -136,6 +156,9 @@ void RPBsbAvatar::Move(f32 /* step */) {
     mIsFaceDirty = true;
 }
 
+/**
+ * @brief Tests whether the Mii comes from the console's Mii Channel
+ */
 BOOL RPBsbAvatar::IsOfficial() {
     RPSysKokeshiGenInfo info = mpKokeshi->GetGenInfo();
 
@@ -146,6 +169,11 @@ BOOL RPBsbAvatar::IsOfficial() {
     return FALSE;
 }
 
+/**
+ * @brief Gets the name to show
+ * @details The name of a CPU character comes from the CPU data, any other name
+ * comes from the Mii.
+ */
 const wchar_t* RPBsbAvatar::GetName() {
     RPSportsCpuData* pCpuData = RPSportsBaseScene::GetInstance()->GetCpuData();
     RPSysKokeshiGenInfo info = mpKokeshi->GetGenInfo();
@@ -157,6 +185,14 @@ const wchar_t* RPBsbAvatar::GetName() {
     return mpKokeshi->GetName();
 }
 
+/**
+ * @brief Chooses the Mii
+ * @details A player gets the own Mii. A CPU player gets a Mii of the Mii
+ * Channel when mIsOfficial is set and there is one, or else the Mii of the CPU
+ * character mCpuID.
+ *
+ * @param pInfo[out] Settings for the Mii
+ */
 void RPBsbAvatar::SetupGenInfo(RPSysKokeshiGenInfo* pInfo) {
     RPSportsCpuData* pCpuData = RPSportsBaseScene::GetInstance()->GetCpuData();
     RPSysMiddleDB* pMiddleDB = pCpuData->GetMiddleDB();
@@ -187,6 +223,9 @@ void RPBsbAvatar::SetupGenInfo(RPSysKokeshiGenInfo* pInfo) {
     pInfo->SetLocation(location);
 }
 
+/**
+ * @brief Sets mIsLeftHanded to the batting hand of the CPU character
+ */
 void RPBsbAvatar::InitCpuBatHand() {
     if (RPSportsBaseScene::GetInstance()
             ->GetCpuData()
@@ -198,6 +237,9 @@ void RPBsbAvatar::InitCpuBatHand() {
     }
 }
 
+/**
+ * @brief Sets mIsLeftHanded to the pitching hand of the CPU character
+ */
 void RPBsbAvatar::InitCpuHand() {
     if (RPSportsBaseScene::GetInstance()
             ->GetCpuData()
@@ -209,16 +251,25 @@ void RPBsbAvatar::InitCpuHand() {
     }
 }
 
+/**
+ * @brief Sets the team and the remote that plays the sounds
+ *
+ * @param team Team index, 0 or 1
+ * @param channel Remote channel, or a negative value for a CPU team
+ */
 void RPBsbAvatar::SetTeam(int team, int channel) {
     mTeam = team;
 
     if (channel < 0) {
-        mViewFlag = 0;
+        mRemoteFlag = 0;
     } else {
-        mViewFlag = 1 << channel;
+        mRemoteFlag = 1 << channel;
     }
 }
 
+/**
+ * @brief Sets the matrix and the scale of the body model
+ */
 void RPBsbAvatar::SetModelMtx(const nw4r::math::VEC3& rScale,
                               const nw4r::math::MTX34& rMtx) {
     RPGrpModel* pBody = mpKokeshi->GetBodyModel();
@@ -234,6 +285,11 @@ void RPBsbAvatar::SetGround(const RPBsbKCol::Result& rResult) {
     *mpGround = rResult;
 }
 
+/**
+ * @brief Advances the animation and poses the body
+ *
+ * @param step Time in frames
+ */
 void RPBsbAvatar::CalcAnm(f32 step) {
     RPGrpModel* pBody = mpKokeshi->GetBodyModel();
 
@@ -242,9 +298,17 @@ void RPBsbAvatar::CalcAnm(f32 step) {
     pBody->Calc();
 }
 
+/**
+ * @brief Builds a head matrix that faces the look position
+ * @details The columns of a head matrix are the up, front and side axes. The
+ * look direction is limited: only a little up or down, and always to the front.
+ *
+ * @param rBase Head matrix without the turn, the limits belong to its axes
+ * @param pOut[out] Head matrix
+ */
 void RPBsbAvatar::CalcLookMtx(const nw4r::math::MTX34& rBase,
                               nw4r::math::MTX34* pOut) {
-    RPUtlVec3 baseSide = RPUtlMath::GetColumn(rBase, 0);
+    RPUtlVec3 baseUp = RPUtlMath::GetColumn(rBase, 0);
     RPUtlVec3 baseFront = RPUtlMath::GetColumn(rBase, 1);
     RPUtlVec3 trans = RPUtlMath::GetColumn(rBase, 3);
 
@@ -258,6 +322,7 @@ void RPBsbAvatar::CalcLookMtx(const nw4r::math::MTX34& rBase,
         nw4r::math::VEC3Normalize(&front, &front);
     }
 
+    // Keep the direction in front of the head
     RPUtlVec3 axis;
     RPUtlVec3 proj;
     axis = baseFront;
@@ -268,31 +333,38 @@ void RPBsbAvatar::CalcLookMtx(const nw4r::math::MTX34& rBase,
         nw4r::math::VEC3Normalize(&front, &front);
     }
 
-    axis = baseSide;
+    // Limit the angle up and down
+    axis = baseUp;
     dot = RPUtlMath::Project(front, axis, &proj);
-    if (dot > sLookSideMax) {
-        axis *= sLookSideMax;
+    if (dot > sLookUpMax) {
+        axis *= sLookUpMax;
         front += axis - proj;
         nw4r::math::VEC3Normalize(&front, &front);
-    } else if (dot < sLookSideMin) {
-        axis *= sLookSideMin;
+    } else if (dot < sLookUpMin) {
+        axis *= sLookUpMin;
         front += axis - proj;
         nw4r::math::VEC3Normalize(&front, &front);
     }
 
-    RPUtlVec3 side;
+    // Build the axes around the direction
     RPUtlVec3 up;
-    side = baseSide;
-    nw4r::math::VEC3Cross(&up, &side, &front);
-    nw4r::math::VEC3Normalize(&up, &up);
-    nw4r::math::VEC3Cross(&side, &front, &up);
+    RPUtlVec3 side;
+    up = baseUp;
+    nw4r::math::VEC3Cross(&side, &up, &front);
+    nw4r::math::VEC3Normalize(&side, &side);
+    nw4r::math::VEC3Cross(&up, &front, &side);
 
-    SetColumn(pOut, 0, side);
+    SetColumn(pOut, 0, up);
     SetColumn(pOut, 1, front);
-    SetColumn(pOut, 2, up);
+    SetColumn(pOut, 2, side);
     SetColumn(pOut, 3, trans);
 }
 
+/**
+ * @brief Blends the turn of the head in or out
+ *
+ * @param step Time in frames
+ */
 void RPBsbAvatar::CalcLookRatio(f32 step) {
     if (mIsLooking) {
         mLookRatio += step * ((1.0f - mLookRatio) * sLookSpeed);
@@ -307,6 +379,9 @@ void RPBsbAvatar::CalcLookRatio(f32 step) {
     }
 }
 
+/**
+ * @brief Gets the head matrix, turned to the look position by mLookRatio
+ */
 void RPBsbAvatar::GetHeadMtx(EGG::Matrix34f* pOut) {
     EGG::Matrix34f head;
     mpKokeshi->GetHeadJointMtx(&head);
@@ -320,6 +395,12 @@ void RPBsbAvatar::GetHeadMtx(EGG::Matrix34f* pOut) {
     *pOut = mtx;
 }
 
+/**
+ * @brief Gets the head matrix, turned to the look position by mLookRatio
+ *
+ * @param rBase Head matrix that limits the look direction
+ * @param pOut[out] Head matrix
+ */
 void RPBsbAvatar::GetHeadMtx(const nw4r::math::MTX34& rBase,
                              EGG::Matrix34f* pOut) {
     EGG::Matrix34f head;
@@ -334,6 +415,9 @@ void RPBsbAvatar::GetHeadMtx(const nw4r::math::MTX34& rBase,
     *pOut = mtx;
 }
 
+/**
+ * @brief Updates the expression of the Mii, at most once for each Move
+ */
 void RPBsbAvatar::CalcFace() {
     if (mpFaceChanger != NULL && mIsFaceDirty) {
         mpFaceChanger->Calc();
@@ -341,6 +425,9 @@ void RPBsbAvatar::CalcFace() {
     }
 }
 
+/**
+ * @brief Hides the head and the body when they are outside of the view
+ */
 void RPBsbAvatar::CalcView() {
     static f32 sRadius = 20.0f;
 
@@ -363,6 +450,9 @@ void RPBsbAvatar::SetCtrl(RPBsbCtrl* pCtrl) {
     mpCtrl = pCtrl;
 }
 
+/**
+ * @brief Gets the position without mOffset
+ */
 RPUtlVec3 RPBsbAvatar::GetPos() {
     RPUtlVec3 pos;
     f32 x, y, z;
@@ -379,6 +469,12 @@ void RPBsbAvatar::SetPos(const RPUtlVec3& rPos) {
     SetColumn(&mMtx, 3, pos);
 }
 
+/**
+ * @brief Turns one axis of a joint around for a left-handed player
+ *
+ * @param pMtx[in,out] Matrix of the joint
+ * @param col Column of the axis
+ */
 void RPBsbAvatar::MirrorMtx(nw4r::math::MTX34* pMtx, int col) {
     if (mIsLeftHanded) {
         RPUtlVec3 axis = RPUtlMath::GetColumn(*pMtx, col);
@@ -389,20 +485,33 @@ void RPBsbAvatar::MirrorMtx(nw4r::math::MTX34* pMtx, int col) {
 
 void RPBsbAvatar::Draw() {}
 
+/**
+ * @brief Creates the face changer, with a random speed
+ * @details The Miis then do not blink at the same time.
+ */
 void RPBsbAvatar::CreateFaceChanger() {
     mpFaceChanger = new RPSportsFaceChanger();
     mpFaceChanger->SetModel(mpKokeshi->GetHeadModel());
     mpFaceChanger->SetSpeed(1.0f + RPUtlMath::RandF(1.0f));
 }
 
+/**
+ * @brief Closes the eyes until SetFaceNormal
+ */
 void RPBsbAvatar::SetFaceBlink() {
     mpFaceChanger->SetExpression(RFLExp_Blink);
 }
 
+/**
+ * @brief Lets the eyes blink from time to time
+ */
 void RPBsbAvatar::SetFaceNormal() {
     mpFaceChanger->SetExpression(RFLExp_Normal);
 }
 
+/**
+ * @brief Chooses the clothes of the team
+ */
 void RPBsbAvatar::SetupOverloadInfo(RPSysKokeshiOverloadInfo* pInfo) {
     if (mTeam == 0) {
         pInfo->SetClothesType(6);
@@ -411,9 +520,15 @@ void RPBsbAvatar::SetupOverloadInfo(RPSysKokeshiOverloadInfo* pInfo) {
     }
 }
 
-void RPBsbAvatar::VF_0x3C() {}
+/**
+ * @brief Chooses the point that the player looks at
+ */
+void RPBsbAvatar::CalcLookPos() {}
 
-void RPBsbAvatar::VF_0x40() {}
+/**
+ * @brief Poses the head and what the player wears or holds
+ */
+void RPBsbAvatar::CalcParts() {}
 
 void RPBsbAvatar::EntryBody() {
     RPGrpModel* pHead = mpKokeshi->GetHeadModel();

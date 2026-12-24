@@ -441,7 +441,7 @@ BOOL RPBsbField::CheckBall(Result* pResult, RPBsbBall* pBall) {
     RPUtlVec3 vel = pPhysics->GetVel();
     static f32 radiusOffset = 0.0f;
     f32 radius = pBall->mRadius;
-    bool wasTouching = pPhysics->unkA9;
+    bool wasTouching = pPhysics->mIsCaught;
     bool isFirst = false;
 
     radius = radiusOffset + radius;
@@ -456,7 +456,7 @@ BOOL RPBsbField::CheckBall(Result* pResult, RPBsbBall* pBall) {
         f32 dot = nw4r::math::VEC3Dot(&normal, &vel);
 
         if (pResult->unk14 && dot < 0.0f) {
-            pPhysics->unkAB = isFirst;
+            pPhysics->mIsLanded = isFirst;
             pPhysics->SetPos(pos + normal);
 
             nw4r::math::VEC3Normalize(&normal, &normal);

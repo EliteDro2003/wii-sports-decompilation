@@ -58,7 +58,7 @@ void RPBoxPosition::CalcMove() {
     for (int i = 0; i < BOXER_MAX; i++) {
         lean += sSides[i] * mBoxers[i].pBoxer->mpWeave->GetLean().x;
         push += sSides[i] * mBoxers[i].pBoxer->GetPush();
-        condition *= mBoxers[i].pBoxer->GetCondition();
+        condition *= mBoxers[i].pBoxer->GetMoveRate();
     }
 
     // The second read leaves no load, but it decides the order and the registers

@@ -552,7 +552,7 @@ extern "C" void fn_80316C7C(RPBowObjManager* pMgr) {
     for (int i = 0; i < 7; i++) {
         RPBowBallModel* pBall = new RPBowBallModel();
         pMgr->entities.balls[i] = pBall;
-        pBall->fn_8032ADF4();
+        pBall->Init();
 
         for (int j = 0; j < 8; j++) {
             RPGrpModel* pReal;

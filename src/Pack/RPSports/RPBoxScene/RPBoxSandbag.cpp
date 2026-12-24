@@ -821,7 +821,7 @@ static inline void StartFree(RPBoxSandbag* p, int level) {
  * @brief Gets a frame count of a boxer (guess)
  */
 static inline f32 GetWait(const RPBoxBoxer* pBoxer) {
-    return pBoxer->unk3DC;
+    return pBoxer->mNoPunchFrame;
 }
 
 void RPBoxSandbag::VF_0x18() {

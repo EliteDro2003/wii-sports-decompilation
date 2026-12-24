@@ -211,7 +211,7 @@ void RPGolSequenceManager::CalcGuide() {
             pManager->mGuideState = EGuide_End;
             pManager->mIsGuideOpen = false;
         } else if (pManager->mIsGuideOpen) {
-            RPGolBallManager::GetInstance()->HideBalloons();
+            RPGolBallManager::GetInstance()->KeepBalloons();
         }
         break;
     }
