@@ -333,8 +333,8 @@ extern "C" void RPBowObjManagerCreate(RPBowObjManager* pMgr, void* pArg,
     RegistShadow(1, pMgr->pPinShadow);
 }
 
-// The model names of each ball color. Lane balls and rack balls use the first
-// two lists, the last four balls of a lane use the other two.
+// The model names of each ball color. The balls on the racks use the normal
+// models and their mirrors. A lane ball has these and the pro models.
 #define BALL_NAMES(suffix)                                                     \
     {"bwg_ball_blue" suffix, "bwg_ball_pink" suffix, "bwg_ball_green" suffix,  \
      "bwg_ball_yellow" suffix, "bwg_ball_blue" suffix}
@@ -451,8 +451,8 @@ extern "C" void RPBowObjManagerLoadResource(RPBowObjManager* pMgr) {
     RPSysKokeshi* pReflection;
     RPGrpModelResManager* pResMgr = RPGrpModelResManager::GetCurrent();
 
-    // Lights and cameras: one camera for the lanes, one for the field of Power
-    // Throws
+    // Lights, and the cameras that project textures onto the models: one for
+    // the lanes, one for the field of Power Throws
     RPGrpHandle hScene = LoadModelFile(pResMgr, "G3D/bwg_field_rsca.brres");
     RPGrpModelManager::GetCurrent()->GetModelScene(0)->GetLightManager()
         ->LoadScnLight(hScene, "RPScene");
@@ -845,7 +845,7 @@ extern "C" void RPBowObjManagerLoadResource(RPBowObjManager* pMgr) {
 /**
  * @brief Switches between the lanes and the field of Power Throws
  *
- * Changes the camera of the main scene, the pins and the ball's shadow.
+ * Changes the texture projection, the pins and the ball's shadow.
  */
 void RPBowObjManager::setPowerThrows(u8 flag) {
     isPowerThrows = flag;
@@ -921,7 +921,7 @@ void RPBowObjManager::resetAllEntities() {
  */
 nw4r::math::MTX34*
 RPBowObjManager::updateClipper(CameraProjection* proj,
-                                       RPBowCamera* transform) {
+                               RPBowCamera* transform) {
     fn_801C3574(pClipper, proj, transform);
     return pClipper;
 }
@@ -940,7 +940,7 @@ static inline f32 GetPosX(const RPBowBallModel* pBall) {
  * @brief Draws the objects that the flags allow
  */
 void RPBowObjManager::renderEntities(CameraProjection* pProj,
-                                             RPBowCamera* pCam) {
+                                     RPBowCamera* pCam) {
     RPBowObjManager* pMgr = this;
     RPBowEntityView* pList = reinterpret_cast<RPBowEntityView*>(pMgr);
 

@@ -342,10 +342,14 @@ struct RPBowSoundView : public RPBowSoundBase {
 extern "C" {
 // These are in RPBowRigid.cpp and RPBowPin.cpp
 
-void fn_80328C00(PinPhysicsBody* pBody);            // applies the step's changes
-void RPBowPinCheckSettled(PinPhysicsBody* pBody);   // tests whether it settled
-void RPBowPinMoveSound(PinPhysicsBody* pBody);      // moves its sound
-void RPBowPinStep(PinPhysicsBody* pBody, f32 rate); // starts a step
+// Applies the changes of the step
+void fn_80328C00(PinPhysicsBody* pBody);
+// Tests whether the pin has settled
+void RPBowPinCheckSettled(PinPhysicsBody* pBody);
+// Moves the sound of the pin
+void RPBowPinMoveSound(PinPhysicsBody* pBody);
+// Starts a step
+void RPBowPinStep(PinPhysicsBody* pBody, f32 rate);
 }
 
 // What the player does to the rolling ball: the members of RPBowLane from
@@ -1190,7 +1194,7 @@ extern "C" void RPBowLaneCalcFrame(RPBowLane* pLane,
         // Move the pins and find out which ones have fallen
         for (int i = 0; i < pLane->pinCount; i++) {
             RPBowPinStep(pLane->pPinManager->pPinBodies[i],
-                        pThrow->pinRadiusRate);
+                         pThrow->pinRadiusRate);
             RPBowLaneSetPinFallen(
                 pLane->pPinManager->pPinBodies[i],
                 pLane->IsPinFallen(
@@ -1909,7 +1913,7 @@ void RPBowLane::SetDefaultTuning() {
     gBowlingPhysicsData.field_12C = 0.8f;
     gBowlingPhysicsData.ballBackWallBounce = 0.1f;
 
-    // Mostly the pins. 110 is the ball's radius
+    // The pins, and the radius of the ball
     gBowlingPhysicsData.pinGravity = -0.0055f;
     gBowlingPhysicsData.lanePushByDepth = 0.1f;
     gBowlingPhysicsData.lanePushBySpeed = 0.6f;
@@ -1926,7 +1930,7 @@ void RPBowLane::SetDefaultTuning() {
     gBowlingPhysicsData.pinCenterHeight = 1.53f;
     gBowlingPhysicsData.pinInteractionRadius = 3.0f;
 
-    // The pin spacing (08, 0C) and the sizes and positions of the lane
+    // The pin spacing and the sizes and positions of the lane
     gBowlingPhysicsData.pinSpacingX = 3.05f;
     gBowlingPhysicsData.pinSpacingZ = 2.642f;
     gBowlingPhysicsData.laneEndZ = -192.0f;
@@ -2084,8 +2088,7 @@ void RPBowLane::SetDefaultTuning() {
     gBowlingPhysicsData.friction[4] = 0.009f;
     gBowlingPhysicsData.friction[14] = 0.009f;
 
-    // What changes when a curved ball hits the pins (see RPBowLaneStartImpact).
-    // 1A4 to 1C0 are the wider collision spheres.
+    // What changes when a curved ball hits the pins (see RPBowLaneStartImpact)
     gBowlingPhysicsData.sphereRadius7 = 0.39999998f;
     gBowlingPhysicsData.widePinDotMin = 0.9978f;
     gBowlingPhysicsData.widePinDotMax = 0.9995f;
@@ -2118,7 +2121,7 @@ void RPBowLane::SetDefaultTuning() {
     gBowlingPhysicsData.slopeY2 = 0.8f;
 
     // The color and the opacity of the pins' effects by distance, and the speed
-    // for a pin hit effect (268)
+    // for a pin hit effect
     gBowlingPhysicsData.effectColorNear = 191.0f;
     gBowlingPhysicsData.effectColorFar = 192.0f;
     gBowlingPhysicsData.effectColorStart = 1.0f;

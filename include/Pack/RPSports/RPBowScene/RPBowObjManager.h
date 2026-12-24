@@ -46,10 +46,10 @@ struct SceneEntities {
 
 /**
  * @brief Owns the models of the Bowling scene, and resets and draws them
- * @details RPBowScene creates one. RPBowObjManagerCreate makes the objects and
- * their Miis, and RPBowObjManagerLoadResource then loads their models. The
- * current sequence sets the flags for what its mode shows, and calls
- * renderEntities each frame.
+ * @details RPBowScene creates one. RPBowObjManagerCreate makes the people with
+ * their Miis and the pin setters. RPBowObjManagerLoadResource then makes the
+ * other objects and loads all models. The current sequence sets the flags for
+ * what its mode shows, and calls renderEntities each frame.
  */
 class RPBowObjManager : public IRPSysHostIOSocket {
 public:
@@ -77,7 +77,7 @@ public:
     u8 bShowPins;                      // offset 0x1F4, size 0x1, any pins
     u8 pad_0x1F5[0x3];                 // offset 0x1F5, size 0x3
 
-    // The projection objects of the two fields
+    // The cameras that project textures onto the two fields
     RPGrpProjectionObject* pProjection;    // offset 0x1F8, size 0x4
     RPGrpProjectionObject* pProjection91;  // offset 0x1FC, size 0x4
 

@@ -119,7 +119,8 @@ int RPBowLane::updatePinSetter() {
             pPinManager->pPinBodies[i]->isActive = 1;
 
             PinPhysicsBody* pBody = pPinManager->pPinBodies[i];
-            SetPinPos(pBody, nw4r::math::VEC3(pBody->startPos.x, 8.0f, pBody->startPos.z));
+            SetPinPos(pBody, nw4r::math::VEC3(pBody->startPos.x, 8.0f,
+                                              pBody->startPos.z));
             ResetBasis(pBody);
 
             pPinManager->pPinBodies[i]->mode = 3;

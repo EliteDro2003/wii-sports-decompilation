@@ -15,7 +15,7 @@ RPBowNPCMove::~RPBowNPCMove() {}
  * @brief Stores the NPC's two models and creates its movement state
  */
 void RPBowNPCPlayer::initNpcInstance(RPSysKokeshi* realKokeshi,
-                                      RPSysKokeshi* reflectionKokeshi) {
+                                     RPSysKokeshi* reflectionKokeshi) {
     mpKokeshi[0] = realKokeshi;
     mpKokeshi[1] = reflectionKokeshi;
     pMove = new RPBowNPCMove();
@@ -73,8 +73,8 @@ void RPBowNPCPlayer::Reset() {
 // that show them.
 u8 gBowNpcIdleVisible;
 
-// Draw the reflections of the NPCs far behind the lanes. RPBowSequenceStandard
-// turns it off on the result screens.
+// Draw the reflections of the NPCs behind Z 55, where the two back seats of
+// each lane are. RPBowSequenceStandard turns it off on the result screens.
 u8 gBowNpcBackReflection;
 
 // These are in RPBowIdleAnm

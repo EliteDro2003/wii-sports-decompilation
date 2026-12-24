@@ -46,8 +46,8 @@ struct BvhEntryHeader {
  * @brief The collision meshes of a lane, with some values from the tuning
  *
  * RPBowKColManager.cpp loads the meshes and tests spheres against them. The
- * members tuningNN hold BowlingPhysicsData::field_NN. No code that reads them
- * is known.
+ * members tuningNN hold the value at 0xNN of BowlingPhysicsData. No code that
+ * reads them is known.
  */
 struct LaneBvhData {
     // total size: 0x20

@@ -121,9 +121,10 @@ struct PinSphere {
  * are in RPBowPin.cpp. RPBowLane decides when they run and does the collisions.
  *
  * The position of a pin is its center of mass, not its foot. Collisions use one
- * of two shapes: eight spheres on the axis of the pin, or an outline of 11 radii
- * at equal heights. The outline is for the boards and the ball. The spheres are
- * for everything else, and for a pin that is behind the lane.
+ * of two shapes: eight spheres on the axis of the pin, or an outline of 11
+ * radii at equal heights. The outline is for the ball, and for the boards until
+ * hasLeftBoards is set. The spheres are for everything else. The ball also uses
+ * them for a pin that has hit the slope or the floor behind the lane.
  */
 struct PinPhysicsBody : public PhysicsBody {
     // total size: 0x2B4
@@ -203,9 +204,13 @@ struct PinManager {
  * it to the ball and the pins. All lanes share one. Power Throws has a copy
  * with some changes.
  *
- * Lengths are in units of 10 cm, and speeds are per physics step (240 per
- * second). In the names, Bounce is a push that grows with the speed of the hit,
- * and Turn is how much a push turns the pin instead of moving it.
+ * Lengths are in units of 10 cm, and speeds are per physics step (normally 240
+ * per second). In the names, Bounce is a push that grows with the speed of the
+ * hit, and Turn is how much a push also turns the pin. It does not change how
+ * much the push moves the pin.
+ *
+ * No official names are known. The names come from how the code uses the
+ * values.
  */
 struct BowlingPhysicsData {
     // total size: 0x2D0
@@ -240,7 +245,7 @@ struct BowlingPhysicsData {
     f32 freeBoxMinX;            // at 0x4C, box without a minimum ball speed
     f32 freeBoxMaxX;            // at 0x50
     f32 freeBoxMinZ;            // at 0x54
-    f32 freeBoxMaxZ;            // at 0x58, the ball has also come back here
+    f32 freeBoxMaxZ;            // at 0x58, a ball behind it has come back
     f32 returnWallZ;            // at 0x5C, for a ball that hit the back wall
 
     // Pins: pushes, gravity and damping
@@ -273,7 +278,7 @@ struct BowlingPhysicsData {
     f32 field_C8;               // at 0xC8, no use known
     f32 field_CC;               // at 0xCC, no use known
     f32 pitFriction;            // at 0xD0, the floor behind the lane
-    f32 meshFriction;           // at 0xD4, all other surfaces of the mesh
+    f32 meshFriction;           // at 0xD4, all other surfaces, the slope too
     f32 meshFrictionTurn;       // at 0xD8
     f32 boardsBounce;           // at 0xDC, also the gutter
     f32 slopeBounce;            // at 0xE0, the slope behind the pins
@@ -398,7 +403,7 @@ struct BowlingPhysicsData {
     f32 effectAlphaEnd;         // at 0x264
     f32 hitEffectMinSpeed;      // at 0x268, the ball hits a pin
 
-    // Friction of the boards for the ball, from Z 0 to the pins: ten static
+    // Friction of the boards for the ball, from Z 0 to Z -192: ten static
     // values, then ten kinetic ones
     f32 friction[20];           // at 0x26C
 
