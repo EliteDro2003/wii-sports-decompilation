@@ -94,6 +94,13 @@ public:
      * @param rate Speed of the lean, from 0 to 1
      */
     void Calc(EMode mode, f32 rate);
+
+    /**
+     * @brief Gets how far the boxer leans
+     */
+    const nw4r::math::VEC3& GetLean() const {
+        return mLean;
+    }
 };
 
 //! @}

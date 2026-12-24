@@ -263,6 +263,12 @@ public:
     f32 ScaleSpeed(f32 speed) const {
         return speed * GetCondition();
     }
+    /**
+     * @brief Gets how hard the boxer pushes forwards (guess)
+     */
+    f32 GetPush() const {
+        return unk3C4;
+    }
 
     /**
      * @brief Tests what the boxer is doing
