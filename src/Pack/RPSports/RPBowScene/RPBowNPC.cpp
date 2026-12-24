@@ -17,14 +17,14 @@
 extern "C" int rand();
 
 // If set, IsSplit is always true (owned by RPBowScene.cpp)
-extern u8 lbl_804BF998;
+extern u8 gBowIsAllSplit;
 
 // Functions of the lane and of RPBowNPCPlayer.cpp
 PinStatus RPBowLaneGetStandingPins(RPBowLane* pLane);
 void CalculateNpcBallTransform(nw4r::math::MTX34* pOutMtx,
                                const RPBowNPCPlayer* pContext);
 // Gets the center of the three seats of a lane
-nw4r::math::VEC3 updateNpcLane(const RPBowNPCPlayer* pContext);
+nw4r::math::VEC3 GetNpcSeatCenter(const RPBowNPCPlayer* pContext);
 
 nw4r::math::VEC3 CalculateNpcThrowVelocity(const RPBowNPC* pNpc,
                                            nw4r::math::VEC3& rBallPos,
@@ -92,7 +92,7 @@ void RPBowNPC::setup(RPBowLane* pLane, RPBowNPCPlayer* pNpc0,
     memset(&mState, 0, 12);
 
     for (int i = 0; i < PLAYER_NUM; i++) {
-        mpNpcs[i]->fn_80334270();
+        mpNpcs[i]->Activate();
         mpNpcs[i]->initNpcContext(mLaneIdx, i);
     }
 
@@ -168,7 +168,7 @@ static inline void SetNpcState(RPBowNPCPlayer* pNpc, NpcStates state) {
 // Tests whether the pins left standing are a split: the first pin is down, and
 // there is an empty column between two columns with standing pins
 static inline BOOL IsSplit(const PinStatus& rPins) {
-    if (lbl_804BF998) {
+    if (gBowIsAllSplit) {
         return TRUE;
     }
 
@@ -260,7 +260,7 @@ void RPBowNPC::update() {
             // After 80 frames, a 1 in 100 chance in each frame
             if ((rand() % 100) != 0) break;
             if (mStateTimer <= 80) break;
-            if (mpLane->isPinSetterActive()) break;
+            if (mpLane->IsPinSetterActive()) break;
 
             mState = EState_Run;
             mStateTimer = -1;
@@ -273,7 +273,7 @@ void RPBowNPC::update() {
             if (mStateTimer == 0) {
                 SetNpcState(mpCurrentNpc, NPC_STATE_BOWL);
 
-                mpLane->resetPinSetterState(mIsSecondThrow);
+                mpLane->ResetPinSetter(mIsSecondThrow);
                 mHasPlayedGutterSfx = false;
 
                 if (mIsSecondThrow) {
@@ -390,9 +390,9 @@ void RPBowNPC::update() {
                     // The player is happy about a strike or a spare
                     if (RPBowLaneGetStandingPins(mpLane)
                             .getStandingPinCount() == 0) {
-                        mpCurrentNpc->flag_A5 = true;
+                        mpCurrentNpc->isHappy = true;
                     } else {
-                        mpCurrentNpc->flag_A5 = false;
+                        mpCurrentNpc->isHappy = false;
                     }
 
                     SetNpcState(mpCurrentNpc, NPC_STATE_WALK_BACK_TO_SEAT);
@@ -451,7 +451,7 @@ void RPBowNPC::update() {
 
     // The sounds of the lane come from the seats
     reinterpret_cast<RPBowSoundView*>(mpSound)->Set3DPosition(
-        updateNpcLane(mpCurrentNpc));
+        GetNpcSeatCenter(mpCurrentNpc));
 
     if (mpCurrentNpc->isHoldingBall != 0) {
         nw4r::math::MTX34 mtx;

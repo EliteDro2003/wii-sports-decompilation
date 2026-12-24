@@ -6,7 +6,7 @@
 #include <cwchar>
 
 // If set, IsSplit is always true (owned by RPBowScene.cpp)
-extern u8 lbl_804BF998;
+extern u8 gBowIsAllSplit;
 
 //! Position of the card by TV mode (standard, wide), by card (small, full), by
 //! number of players, and by hand (left, right): x, y pairs
@@ -197,7 +197,7 @@ static inline const BowlingRoundData* GetRound(const SceneContext* pContext,
  * columns with standing pins.
  */
 static inline bool IsSplit(const PinStatus* pPins) {
-    if (lbl_804BF998) {
+    if (gBowIsAllSplit) {
         return true;
     }
 
@@ -466,7 +466,7 @@ void RPBowLytScore::Calc(const RPSportsLayoutArg* pArg) {
             }
 
             // The total is empty until it is known
-            if (pRound->field_0x44) {
+            if (pRound->hasScore) {
                 wchar_t buf[32];
                 std::swprintf(buf, 32, L"%d", pRound->totalScore);
                 pFrame->totalT->setText(buf, 0);

@@ -4,22 +4,24 @@
 #include <cstring>
 
 // NOTE: No official symbols exist for this unit. Names are guesses.
-// The functions are in descending address order, as the compiler emits them
-// in reverse.
+// MATCH: the functions are in descending address order.
 
-struct RPBowBoundsPair {
-    u8 _00[0x28];
-    nw4r::math::VEC3 innerMin; // at 0x28
-    nw4r::math::VEC3 innerMax; // at 0x34
-    nw4r::math::VEC3 outerMin; // at 0x40
-    nw4r::math::VEC3 outerMax; // at 0x4C
-};
+// The rigid bodies of the pins and of the Spin Control obstacles. In each step,
+// the contacts add their pushes to the deltas of the body.
+// RPBowRigidApplyDeltas then adds the deltas to the position and the
+// velocities, and PhysicsBody::Calc moves the body and clears the deltas.
+//
+// A delta is a range that starts at 0, with a lowest and a highest value for
+// each axis. The body gets the sum of both. So on each axis only the strongest
+// push in each direction counts.
 
-extern "C" void fn_80328994(PhysicsBody* pBody);
-extern "C" void fn_80327F0C(PhysicsBody*, nw4r::math::VEC3* pAxisX,
-                            nw4r::math::VEC3* pAxisY, nw4r::math::VEC3* pAxisZ,
-                            const nw4r::math::VEC3* pDir,
-                            const nw4r::math::VEC3* pForce);
+extern "C" void RPBowRigidNormalizeBasis(PhysicsBody* pBody);
+extern "C" void RPBowRigidMakeRotation(PhysicsBody* /* pBody */,
+                                       nw4r::math::VEC3* pAxisX,
+                                       nw4r::math::VEC3* pAxisY,
+                                       nw4r::math::VEC3* pAxisZ,
+                                       const nw4r::math::VEC3* pDir,
+                                       const nw4r::math::VEC3* pForce);
 
 static inline void CopyVec(nw4r::math::VEC3& rOut,
                            const nw4r::math::VEC3& rIn) {
@@ -29,10 +31,16 @@ static inline void CopyVec(nw4r::math::VEC3& rOut,
 }
 
 /**
- * @brief Clears the body's state and sets its size and damping
+ * @brief Clears the state of the body and sets its parameters
+ *
+ * @param radius A push that misses the center by this much no longer moves the
+ * body, only turns it
+ * @param responseScale How strongly a push turns the body
+ * @param linearDamping Part of the velocity that stays after each step
+ * @param angularDamping Part of the angular velocity that stays after each step
  */
-void PhysicsBody::fn_80329088(f32 radius, f32 responseScale,
-                              f32 linearDamping, f32 angularDamping) {
+void PhysicsBody::Init(f32 radius, f32 responseScale, f32 linearDamping,
+                       f32 angularDamping) {
     PhysicsBodyState* pState = &state;
     memset(pState, 0, sizeof(PhysicsBodyState));
 
@@ -51,8 +59,10 @@ void PhysicsBody::fn_80329088(f32 radius, f32 responseScale,
 }
 
 /**
- * @brief Moves the body by its velocities, turns its basis by its angular
- * velocities, then clears every per-frame delta
+ * @brief Moves and turns the body by its velocities, and clears the deltas
+ * @details Each angular velocity belongs to one axis of the body. Its x and y
+ * are the parts of the next two axes (in the order X, Y, Z, X) that are added
+ * to that axis. Its z is not used.
  */
 void PhysicsBody::Calc() {
     PhysicsBodyState& rState = state;
@@ -67,7 +77,7 @@ void PhysicsBody::Calc() {
     rState.basisZ += rState.basisX * rState.angularVelZX.x +
                      rState.basisY * rState.angularVelZX.y;
 
-    fn_80328994(this);
+    RPBowRigidNormalizeBasis(this);
 
     rState.minPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
     rState.maxPositionDelta = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
@@ -82,10 +92,9 @@ void PhysicsBody::Calc() {
 }
 
 /**
- * @brief Steps the body: damps its velocities, then applies this frame's
- * position and velocity changes
+ * @brief Applies the deltas of this step, after damping the velocities
  */
-extern "C" void fn_80328C00(PhysicsBody* pBody) {
+extern "C" void RPBowRigidApplyDeltas(PhysicsBody* pBody) {
     PhysicsBodyState& rState = pBody->state;
 
     rState.position += rState.minPositionDelta + rState.maxPositionDelta;
@@ -120,13 +129,14 @@ static inline nw4r::math::VEC3 CrossVec(const nw4r::math::VEC3& rA,
 }
 
 /**
- * @brief Pulls the body's basis back to orthonormal. Each axis is moved
- * halfway towards the cross product of the other two until the three cross
- * products are close to unit length.
+ * @brief Makes the axes of the body perpendicular to each other again
+ * @details Moves each axis halfway to the cross product of the other two. It
+ * repeats this until the lengths of the three cross products add up to nearly
+ * 3, the sum for perpendicular axes.
  */
-extern "C" void fn_80328994(PhysicsBody* pBody) {
+extern "C" void RPBowRigidNormalizeBasis(PhysicsBody* pBody) {
     f32 limit = 2.8f;
-    f32 total;
+    f32 total; // Lengths of the three cross products
 
     do {
         PSVECNormalize(pBody->state.basisX, pBody->state.basisX);
@@ -143,77 +153,88 @@ extern "C" void fn_80328994(PhysicsBody* pBody) {
         f32 len = std::sqrtf(crossYZ.x * crossYZ.x + crossYZ.y * crossYZ.y +
                              crossYZ.z * crossYZ.z);
         f32 inv = 1.0f / len;
-        pBody->state.basisX.x = 0.5f * (pBody->state.basisX.x + inv * crossYZ.x);
-        pBody->state.basisX.y = 0.5f * (pBody->state.basisX.y + inv * crossYZ.y);
-        pBody->state.basisX.z = 0.5f * (pBody->state.basisX.z + inv * crossYZ.z);
+        pBody->state.basisX.x =
+            0.5f * (pBody->state.basisX.x + inv * crossYZ.x);
+        pBody->state.basisX.y =
+            0.5f * (pBody->state.basisX.y + inv * crossYZ.y);
+        pBody->state.basisX.z =
+            0.5f * (pBody->state.basisX.z + inv * crossYZ.z);
         total = len;
 
         len = std::sqrtf(crossZX.x * crossZX.x + crossZX.y * crossZX.y +
-                             crossZX.z * crossZX.z);
+                         crossZX.z * crossZX.z);
         inv = 1.0f / len;
-        pBody->state.basisY.x = 0.5f * (pBody->state.basisY.x + inv * crossZX.x);
-        pBody->state.basisY.y = 0.5f * (pBody->state.basisY.y + inv * crossZX.y);
-        pBody->state.basisY.z = 0.5f * (pBody->state.basisY.z + inv * crossZX.z);
+        pBody->state.basisY.x =
+            0.5f * (pBody->state.basisY.x + inv * crossZX.x);
+        pBody->state.basisY.y =
+            0.5f * (pBody->state.basisY.y + inv * crossZX.y);
+        pBody->state.basisY.z =
+            0.5f * (pBody->state.basisY.z + inv * crossZX.z);
         total += len;
 
         len = std::sqrtf(crossXY.x * crossXY.x + crossXY.y * crossXY.y +
-                             crossXY.z * crossXY.z);
+                         crossXY.z * crossXY.z);
         inv = 1.0f / len;
-        pBody->state.basisZ.x = 0.5f * (pBody->state.basisZ.x + inv * crossXY.x);
-        pBody->state.basisZ.y = 0.5f * (pBody->state.basisZ.y + inv * crossXY.y);
-        pBody->state.basisZ.z = 0.5f * (pBody->state.basisZ.z + inv * crossXY.z);
+        pBody->state.basisZ.x =
+            0.5f * (pBody->state.basisZ.x + inv * crossXY.x);
+        pBody->state.basisZ.y =
+            0.5f * (pBody->state.basisZ.y + inv * crossXY.y);
+        pBody->state.basisZ.z =
+            0.5f * (pBody->state.basisZ.z + inv * crossXY.z);
         total += len;
     } while (total < limit);
 }
 
 /**
- * @brief Grows the inner box to include a point
+ * @brief Adds a move to the position delta of the body
  */
-extern "C" void fn_80328918(RPBowBoundsPair* pBounds, const nw4r::math::VEC3* pPoint) {
-    if (pPoint->x < pBounds->innerMin.x) {
-        pBounds->innerMin.x = pPoint->x;
-    } else if (pPoint->x > pBounds->innerMax.x) {
-        pBounds->innerMax.x = pPoint->x;
+extern "C" void RPBowRigidAddMove(PhysicsBody* pBody,
+                                  const nw4r::math::VEC3* pMove) {
+    if (pMove->x < pBody->state.minPositionDelta.x) {
+        pBody->state.minPositionDelta.x = pMove->x;
+    } else if (pMove->x > pBody->state.maxPositionDelta.x) {
+        pBody->state.maxPositionDelta.x = pMove->x;
     }
 
-    if (pPoint->y < pBounds->innerMin.y) {
-        pBounds->innerMin.y = pPoint->y;
-    } else if (pPoint->y > pBounds->innerMax.y) {
-        pBounds->innerMax.y = pPoint->y;
+    if (pMove->y < pBody->state.minPositionDelta.y) {
+        pBody->state.minPositionDelta.y = pMove->y;
+    } else if (pMove->y > pBody->state.maxPositionDelta.y) {
+        pBody->state.maxPositionDelta.y = pMove->y;
     }
 
-    if (pPoint->z < pBounds->innerMin.z) {
-        pBounds->innerMin.z = pPoint->z;
-    } else if (pPoint->z > pBounds->innerMax.z) {
-        pBounds->innerMax.z = pPoint->z;
+    if (pMove->z < pBody->state.minPositionDelta.z) {
+        pBody->state.minPositionDelta.z = pMove->z;
+    } else if (pMove->z > pBody->state.maxPositionDelta.z) {
+        pBody->state.maxPositionDelta.z = pMove->z;
     }
 }
 
 /**
- * @brief Grows the outer box to include a point
+ * @brief Adds a change of velocity to the velocity delta of the body
  */
-extern "C" void fn_8032889C(RPBowBoundsPair* pBounds, const nw4r::math::VEC3* pPoint) {
-    if (pPoint->x < pBounds->outerMin.x) {
-        pBounds->outerMin.x = pPoint->x;
-    } else if (pPoint->x > pBounds->outerMax.x) {
-        pBounds->outerMax.x = pPoint->x;
+extern "C" void RPBowRigidAddVelocity(PhysicsBody* pBody,
+                                      const nw4r::math::VEC3* pChange) {
+    if (pChange->x < pBody->state.minVelocityDelta.x) {
+        pBody->state.minVelocityDelta.x = pChange->x;
+    } else if (pChange->x > pBody->state.maxVelocityDelta.x) {
+        pBody->state.maxVelocityDelta.x = pChange->x;
     }
 
-    if (pPoint->y < pBounds->outerMin.y) {
-        pBounds->outerMin.y = pPoint->y;
-    } else if (pPoint->y > pBounds->outerMax.y) {
-        pBounds->outerMax.y = pPoint->y;
+    if (pChange->y < pBody->state.minVelocityDelta.y) {
+        pBody->state.minVelocityDelta.y = pChange->y;
+    } else if (pChange->y > pBody->state.maxVelocityDelta.y) {
+        pBody->state.maxVelocityDelta.y = pChange->y;
     }
 
-    if (pPoint->z < pBounds->outerMin.z) {
-        pBounds->outerMin.z = pPoint->z;
-    } else if (pPoint->z > pBounds->outerMax.z) {
-        pBounds->outerMax.z = pPoint->z;
+    if (pChange->z < pBody->state.minVelocityDelta.z) {
+        pBody->state.minVelocityDelta.z = pChange->z;
+    } else if (pChange->z > pBody->state.maxVelocityDelta.z) {
+        pBody->state.maxVelocityDelta.z = pChange->z;
     }
 }
 
 /**
- * @brief Keeps the lowest and highest value seen for one delta component
+ * @brief Extends the range of a delta to include a value
  */
 static inline void GrowRange(f32& rMin, f32& rMax, f32 value) {
     if (value < rMin) {
@@ -223,6 +244,13 @@ static inline void GrowRange(f32& rMin, f32& rMax, f32 value) {
     }
 }
 
+/**
+ * @brief Gets how much a vector changes when it is rotated
+ *
+ * @param[out] rOut Rotated vector minus the original one
+ * @param rX, rY, rZ Images of the three axes under the rotation
+ * @param rVec Vector to rotate
+ */
 static inline void RotateDelta(nw4r::math::VEC3& rOut,
                                const nw4r::math::VEC3& rX,
                                const nw4r::math::VEC3& rY,
@@ -237,10 +265,15 @@ static inline void RotateDelta(nw4r::math::VEC3& rOut,
 }
 
 /**
- * @brief Turns an impulse at an offset into angular velocity deltas
+ * @brief Adds a rotation to the angular deltas of the body
+ *
+ * @param pDir Direction from the center of the body to the push (length 1)
+ * @param pForce Push, perpendicular to pDir. The rotation turns pDir to the
+ * direction of pDir + pForce
  */
-extern "C" void fn_803284C4(PhysicsBody* pBody, const nw4r::math::VEC3* pDir,
-                            const nw4r::math::VEC3* pForce) {
+extern "C" void RPBowRigidAddSpin(PhysicsBody* pBody,
+                                  const nw4r::math::VEC3* pDir,
+                                  const nw4r::math::VEC3* pForce) {
     nw4r::math::VEC3 axisX(1.0f, 0.0f, 0.0f);
     nw4r::math::VEC3 axisY(0.0f, 1.0f, 0.0f);
     nw4r::math::VEC3 axisZ(0.0f, 0.0f, 1.0f);
@@ -250,7 +283,7 @@ extern "C" void fn_803284C4(PhysicsBody* pBody, const nw4r::math::VEC3* pDir,
     const nw4r::math::VEC3* pX = &rState.basisX;
     const nw4r::math::VEC3* pY = &rState.basisY;
     const nw4r::math::VEC3* pZ = &rState.basisZ;
-    fn_80327F0C(pBody, &axisX, &axisY, &axisZ, pDir, pForce);
+    RPBowRigidMakeRotation(pBody, &axisX, &axisY, &axisZ, pDir, pForce);
 
     f32 scale;
 
@@ -258,37 +291,50 @@ extern "C" void fn_803284C4(PhysicsBody* pBody, const nw4r::math::VEC3* pDir,
     scale = 1.0f / (1.0f + delta.x * pBody->state.basisX.x +
                     delta.y * pBody->state.basisX.y +
                     delta.z * pBody->state.basisX.z);
-    GrowRange(pBody->state.minAngularDeltaXY.x, pBody->state.maxAngularDeltaXY.x,
+    GrowRange(pBody->state.minAngularDeltaXY.x,
+              pBody->state.maxAngularDeltaXY.x,
               scale * (delta.x * pY->x + delta.y * pY->y + delta.z * pY->z));
-    GrowRange(pBody->state.minAngularDeltaXY.y, pBody->state.maxAngularDeltaXY.y,
+    GrowRange(pBody->state.minAngularDeltaXY.y,
+              pBody->state.maxAngularDeltaXY.y,
               scale * (delta.x * pZ->x + delta.y * pZ->y + delta.z * pZ->z));
 
     RotateDelta(delta, axisX, axisY, axisZ, *pY);
     scale = 1.0f / (1.0f + delta.x * pBody->state.basisY.x +
                     delta.y * pBody->state.basisY.y +
                     delta.z * pBody->state.basisY.z);
-    GrowRange(pBody->state.minAngularDeltaYZ.x, pBody->state.maxAngularDeltaYZ.x,
+    GrowRange(pBody->state.minAngularDeltaYZ.x,
+              pBody->state.maxAngularDeltaYZ.x,
               scale * (delta.x * pZ->x + delta.y * pZ->y + delta.z * pZ->z));
-    GrowRange(pBody->state.minAngularDeltaYZ.y, pBody->state.maxAngularDeltaYZ.y,
+    GrowRange(pBody->state.minAngularDeltaYZ.y,
+              pBody->state.maxAngularDeltaYZ.y,
               scale * (delta.x * pX->x + delta.y * pX->y + delta.z * pX->z));
 
     RotateDelta(delta, axisX, axisY, axisZ, *pZ);
     scale = 1.0f / (1.0f + delta.x * pBody->state.basisZ.x +
                     delta.y * pBody->state.basisZ.y +
                     delta.z * pBody->state.basisZ.z);
-    GrowRange(pBody->state.minAngularDeltaZX.x, pBody->state.maxAngularDeltaZX.x,
+    GrowRange(pBody->state.minAngularDeltaZX.x,
+              pBody->state.maxAngularDeltaZX.x,
               scale * (delta.x * pX->x + delta.y * pX->y + delta.z * pX->z));
-    GrowRange(pBody->state.minAngularDeltaZX.y, pBody->state.maxAngularDeltaZX.y,
+    GrowRange(pBody->state.minAngularDeltaZX.y,
+              pBody->state.maxAngularDeltaZX.y,
               scale * (delta.x * pY->x + delta.y * pY->y + delta.z * pY->z));
 }
 
 /**
- * @brief Applies a push at a world position: a linear delta, and a spin from
- * the part of the push that misses the body's centre
+ * @brief Pushes the body at a point: moves it, and turns it if the push does
+ * not go through its center
+ *
+ * @param pPos Point that is pushed, in the world
+ * @param pPush Change of velocity for a push through the center
+ * @param linear Whether the push moves the body
+ * @param angular Whether the push turns the body
+ * @param scale How strongly the push turns the body, or a negative value for
+ * the scale of the body itself
  */
-extern "C" void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3* pPos,
-                            const nw4r::math::VEC3* pPush, BOOL linear,
-                            BOOL angular, f32 scale) {
+extern "C" void RPBowRigidPush(PhysicsBody* pBody, const nw4r::math::VEC3* pPos,
+                               const nw4r::math::VEC3* pPush, BOOL linear,
+                               BOOL angular, f32 scale) {
     nw4r::math::VEC3 offset;
     nw4r::math::VEC3 push;
     nw4r::math::VEC3 position = pBody->state.position;
@@ -308,6 +354,7 @@ extern "C" void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3* pPos,
     CopyVec(push, *pPush * inv);
     CopyVec(offset, *pPos - position);
 
+    // Distance from the center to the line of the push
     f32 distSq = nw4r::math::VEC3Dot(&offset, &offset);
     f32 dot = nw4r::math::VEC3Dot(&push, &offset);
     f32 missSq = distSq - dot * dot;
@@ -315,11 +362,12 @@ extern "C" void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3* pPos,
 
     if (0.0f == miss) {
         if (linear) {
-            fn_8032889C(reinterpret_cast<RPBowBoundsPair*>(pBody), pPush);
+            RPBowRigidAddVelocity(pBody, pPush);
         }
         return;
     }
 
+    // The further the push misses the center, the less it moves the body
     f32 rate = 1.0f - miss * invRadius;
     if (rate > 0.0f) {
         if (rate > 1.0f) {
@@ -327,27 +375,34 @@ extern "C" void fn_803281C4(PhysicsBody* pBody, const nw4r::math::VEC3* pPos,
         }
         CopyVec(push, *pPush * rate);
         if (linear) {
-            fn_8032889C(reinterpret_cast<RPBowBoundsPair*>(pBody), &push);
+            RPBowRigidAddVelocity(pBody, &push);
         }
     }
 
+    // Only the part across the offset turns the body
     if (angular) {
         offset *= 1.0f / std::sqrtf(distSq);
         f32 along = nw4r::math::VEC3Dot(&offset, pPush);
         invRadius *= response;
         CopyVec(push, (*pPush - offset * along) * invRadius * factor);
-        fn_803284C4(pBody, &offset, &push);
+        RPBowRigidAddSpin(pBody, &offset, &push);
     }
 }
 
 /**
- * @brief Builds the rotation that an impulse along rForce causes at the
- * offset rDir
+ * @brief Makes the rotation that turns a direction the way a push goes
+ *
+ * @param[out] pAxisX, pAxisY, pAxisZ Images of the three axes
+ * @param pDir Direction to turn (length 1)
+ * @param pForce Push, perpendicular to pDir. The rotation turns pDir to the
+ * direction of pDir + pForce
  */
-extern "C" void fn_80327F0C(PhysicsBody*, nw4r::math::VEC3* pAxisX,
-                            nw4r::math::VEC3* pAxisY, nw4r::math::VEC3* pAxisZ,
-                            const nw4r::math::VEC3* pDir,
-                            const nw4r::math::VEC3* pForce) {
+extern "C" void RPBowRigidMakeRotation(PhysicsBody* /* pBody */,
+                                       nw4r::math::VEC3* pAxisX,
+                                       nw4r::math::VEC3* pAxisY,
+                                       nw4r::math::VEC3* pAxisZ,
+                                       const nw4r::math::VEC3* pDir,
+                                       const nw4r::math::VEC3* pForce) {
     nw4r::math::VEC3 dir;
     nw4r::math::VEC3 force;
     CopyVec(dir, *pDir);
@@ -367,6 +422,7 @@ extern "C" void fn_80327F0C(PhysicsBody*, nw4r::math::VEC3* pAxisX,
     force.y *= inv;
     force.z *= inv;
 
+    // Rotation axis, and the cosine (c) and the sine (s) of the angle
     nw4r::math::VEC3 axis;
     axis.x = dir.y * force.z - dir.z * force.y;
     axis.y = dir.z * force.x - dir.x * force.z;
@@ -379,6 +435,7 @@ extern "C" void fn_80327F0C(PhysicsBody*, nw4r::math::VEC3* pAxisX,
     f32 c = s * (sumX * dir.x + sumY * dir.y + sumZ * dir.z);
     s *= (sumX * force.x + sumY * force.y + sumZ * force.z);
 
+    // Diagonal, then the pairs across it
     pAxisX->x = axis.x * axis.x + c * (dir.x * dir.x + force.x * force.x);
     pAxisY->y = axis.y * axis.y + c * (dir.y * dir.y + force.y * force.y);
     pAxisZ->z = axis.z * axis.z + c * (dir.z * dir.z + force.z * force.z);

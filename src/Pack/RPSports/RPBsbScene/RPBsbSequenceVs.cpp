@@ -999,7 +999,7 @@ void RPBsbSequenceVs::CalcGameSet() {
         CalcBatter(mFrameStep);
         CalcPlayers(mFrameStep);
 
-        if (flags & RPBsbJudge::cFlag_NoFinishDelay) {
+        if (flags & RPBsbJudge::cFlag_Called) {
             if (mTimer > sGameSetDelay) {
                 pGameText->Show(21, false);
                 mTimer = 0.0f;
@@ -1133,8 +1133,8 @@ void RPBsbSequenceVs::EnterResult() {
 
     int score0 = pScore->GetTotal(0);
     int score1 = pScore->GetTotal(1);
-    int hit0 = mpJudge->GetHitNum(0);
-    int hit1 = mpJudge->GetHitNum(1);
+    int hit0 = mpJudge->GetHitPoints(0);
+    int hit1 = mpJudge->GetHitPoints(1);
 
     int scoreDiff;
     int hitDiff;
@@ -1323,7 +1323,7 @@ void RPBsbSequenceVs::EndPlay() {
     mpBall->Hide(true);
     mpFielderManager->ResetToHome();
 
-    if (!(mpJudge->mFlags & RPBsbJudge::cFlag_NoChangeDemo)) {
+    if (!(mpJudge->mFlags & RPBsbJudge::cFlag_GameOver)) {
         mpChangeDemo->Start(false);
     }
 }
@@ -1336,7 +1336,7 @@ void RPBsbSequenceVs::VF_0x54() {
     oldScore[0] = pScore->GetTotal(0);
     oldScore[1] = pScore->GetTotal(1);
 
-    mpJudge->FinishInning(team);
+    mpJudge->AddRun(team);
 
     int newScore[cTeamNum];
     newScore[0] = pScore->GetTotal(0);
@@ -1383,7 +1383,7 @@ void RPBsbSequenceVs::SetJudgeInput(RPBsbJudge::Input* pInput) {
     pInput->pScore2D = mpScore2D;
     pInput->batTeam = mBatTeam;
     pInput->scoreTeam = mScoreTeam;
-    pInput->unk20 = 0;
+    pInput->catcher = 0;
 }
 
 void RPBsbSequenceVs::ShowPitchGuide() {
