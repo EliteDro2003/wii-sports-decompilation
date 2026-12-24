@@ -12,8 +12,8 @@
 /**
  * @brief Tests a sphere against the view of a camera
  * @details The cameras of Tennis use it. SetFrustum sets the view, then
- * SetSphere starts a test. Each call of Test goes on with the remaining planes,
- * so a loop gets every side at which the sphere is outside.
+ * SetSphere starts a test. Each call of Test goes on with the next pair of
+ * planes, so a loop gets up to three sides at which the sphere is outside.
  */
 class RPUtlViewClipper {
 public:
