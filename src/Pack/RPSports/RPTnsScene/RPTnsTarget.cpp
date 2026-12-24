@@ -18,11 +18,35 @@
 
 #include <cstdio>
 
-// NOTE: The functions are written in reverse address order (-inline deferred).
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
-//! Speed that a piece gets from the ball, before scaling
+//! Radius of a target
+static const f32 TARGET_RADIUS = 17.0f;
+//! Distance from the center of a target to its front face
+static const f32 TARGET_FRONT = 1.0f;
+//! Z position of a new target, just in front of the wall (Z = 0)
+static const f32 TARGET_POS_Z = 1.0f;
+//! Lowest Y position of a target. It is also the position of the first one
+static const f32 TARGET_MIN_Y = 17.0f;
+//! Hits up to this distance from the center use EModel_BreakCenter
+static const f32 BREAK_CENTER_RADIUS = 4.25f;
+
+//! Largest value of RPTnsTarget::mRange
+static const f32 RANGE_MAX = 143.0f;
+
+//! Part of the speed that a piece keeps in each ball step
+static const f32 PIECE_DAMPING = 0.9985f;
+//! Largest speed that pushes a piece away from the ball, per ball step
+static const f32 PIECE_SPEED_MAX = 0.4f;
+//! Largest rotation of a piece that tilts it away from the ball (radians per
+//! ball step)
+static const f32 PIECE_SPIN_MAX = 0.05f;
+//! Largest rotation of a piece around the Z axis (radians per ball step)
+static const f32 PIECE_ROLL_MAX = 0.02f;
+
+//! Extra velocity of every piece at full ball speed, away from the wall
 static nw4r::math::VEC3 sBreakVelocity(0.0f, 0.0f, 0.05f);
-//! Center of the texture of the target
+//! Center of the target's texture, in texture coordinates
 static nw4r::math::VEC3 sTextureCenter(0.5f, 0.5f, 0.0f);
 
 /******************************************************************************
@@ -32,6 +56,10 @@ static nw4r::math::VEC3 sTextureCenter(0.5f, 0.5f, 0.0f);
  ******************************************************************************/
 RPTnsTargetPiece::RPTnsTargetPiece() {}
 
+/**
+ * @brief Clears the position, velocity and orientation of the piece
+ * @details The angular velocity keeps its value. Break sets it before its use.
+ */
 inline void RPTnsTargetPiece::Reset() {
     mPos.x = RPUtlDirMath::VEC3_ZERO.x;
     mPos.y = RPUtlDirMath::VEC3_ZERO.y;
@@ -42,15 +70,19 @@ inline void RPTnsTargetPiece::Reset() {
     mDir = RPUtlDirMath::DIR_IDENTITY;
 }
 
+/**
+ * @brief Moves and turns the flying piece by one ball step
+ */
 void RPTnsTargetPiece::Calc() {
-    mVelocity.x *= 0.9985f;
-    mVelocity.y *= 0.9985f;
-    mVelocity.z *= 0.9985f;
+    mVelocity.x *= PIECE_DAMPING;
+    mVelocity.y *= PIECE_DAMPING;
+    mVelocity.z *= PIECE_DAMPING;
 
-    mAngularVelocity.x *= 0.9985f;
-    mAngularVelocity.y *= 0.9985f;
-    mAngularVelocity.z *= 0.9985f;
+    mAngularVelocity.x *= PIECE_DAMPING;
+    mAngularVelocity.y *= PIECE_DAMPING;
+    mAngularVelocity.z *= PIECE_DAMPING;
 
+    // Gravity
     mVelocity.y += -0.006f;
 
     mPos.x += mVelocity.x;
@@ -59,6 +91,8 @@ void RPTnsTargetPiece::Calc() {
 
     f32 speed = nw4r::math::VEC3Len(&mAngularVelocity);
 
+    // The angular velocity is in world space, but the rotation is applied in
+    // the local space of the piece
     if (speed > 0.0f) {
         nw4r::math::VEC3 axis;
         RPUtlDirMath::WorldToLocal(&axis, mDir, mAngularVelocity);
@@ -70,12 +104,19 @@ void RPTnsTargetPiece::Calc() {
 }
 
 /**
- * @brief Adds a scaled value
+ * @brief Adds a scaled value to a number
  */
 static inline void AddScaled(f32* pDst, f32 x, f32 scale) {
     *pDst += x * scale;
 }
 
+/**
+ * @brief Makes the piece fly away from the ball
+ * @details The push gets stronger with the square of the ball's speed, and
+ * weaker with the square of the distance to the ball.
+ *
+ * @param pBall Ball that broke the target
+ */
 void RPTnsTargetPiece::Break(RPTnsBall* pBall) {
     nw4r::math::VEC3 diff;
     diff.x = mPos.x - pBall->GetPos().x;
@@ -89,17 +130,18 @@ void RPTnsTargetPiece::Break(RPTnsBall* pBall) {
     f32 roll;
 
     if (0.0f == dist) {
+        // The ball gives no direction, so the piece flies up
         mVelocity.z = 0.0f;
-        mVelocity.y = 0.4f;
+        mVelocity.y = PIECE_SPEED_MAX;
         mVelocity.x = 0.0f;
-        spin = 0.05f;
-        roll = 0.02f;
+        spin = PIECE_SPIN_MAX;
+        roll = PIECE_ROLL_MAX;
     } else {
         f32 power = pBall->mSpeedRate * pBall->mSpeedRate / distSq;
 
         f32 speed = 23.0f * power;
-        if (speed > 0.4f) {
-            speed = 0.4f;
+        if (speed > PIECE_SPEED_MAX) {
+            speed = PIECE_SPEED_MAX;
         }
 
         f32 scale = speed / dist;
@@ -108,13 +150,13 @@ void RPTnsTargetPiece::Break(RPTnsBall* pBall) {
         mVelocity.z = 0.0f;
 
         spin = 0.5f * power;
-        if (spin > 0.05f) {
-            spin = 0.05f;
+        if (spin > PIECE_SPIN_MAX) {
+            spin = PIECE_SPIN_MAX;
         }
 
         roll = 0.7f * power;
-        if (roll > 0.02f) {
-            roll = 0.02f;
+        if (roll > PIECE_ROLL_MAX) {
+            roll = PIECE_ROLL_MAX;
         }
     }
 
@@ -122,12 +164,15 @@ void RPTnsTargetPiece::Break(RPTnsBall* pBall) {
     AddScaled(&mVelocity.y, sBreakVelocity.y, pBall->mSpeedRate);
     AddScaled(&mVelocity.z, sBreakVelocity.z, pBall->mSpeedRate);
 
+    // Tilt around the axis that is in the plane of the target, at a right angle
+    // to the push
     nw4r::math::VEC3 axis;
     nw4r::math::VEC3Cross(&axis, &diff, &RPUtlDirMath::VEC3_Z);
     f32 len = nw4r::math::VEC3Len(&axis);
 
     if (0.0f == len) {
-        nw4r::math::VEC3Scale(&mAngularVelocity, &RPUtlDirMath::VEC3_X, 0.05f);
+        nw4r::math::VEC3Scale(&mAngularVelocity, &RPUtlDirMath::VEC3_X,
+                              PIECE_SPIN_MAX);
     } else {
         f32 scale = spin / len;
         mAngularVelocity.x = axis.x * scale;
@@ -135,6 +180,7 @@ void RPTnsTargetPiece::Break(RPTnsBall* pBall) {
         mAngularVelocity.z = axis.z * scale;
     }
 
+    // Roll outwards: the pieces on both sides turn in opposite directions
     if (diff.x >= 0.0f) {
         mAngularVelocity.z -= roll;
     } else {
@@ -153,6 +199,13 @@ inline RPGrpModelAnm* RPTnsTargetModel::GetModelAnm() const {
     return GetModel()->GetModelAnm();
 }
 
+/**
+ * @brief Creates the color animation of the model
+ *
+ * @param handle Model resource handle
+ * @param pName Animation name, the same as the model's
+ * @return Animations of the model
+ */
 inline RPGrpModelAnm* RPTnsTargetModel::LoadColorAnm(u16 handle,
                                                      const char* pName) {
     RPGrpModelAnm* pAnm = GetModelAnm();
@@ -161,6 +214,13 @@ inline RPGrpModelAnm* RPTnsTargetModel::LoadColorAnm(u16 handle,
     return pAnm;
 }
 
+/**
+ * @brief Loads the model and creates its pieces
+ * @details A model with one joint is a whole target. Any other model has one
+ * joint per piece ("parts1", "parts2", ...) and one more that is not a piece.
+ *
+ * @param pName Model name in tns_mato.brres
+ */
 void RPTnsTargetModel::Load(const char* pName) {
     RPUtlGameResourceMgr* pGameResMgr = RPUtlGameResourceMgr::instance();
     void* pFile = pGameResMgr->GetFile(
@@ -169,7 +229,7 @@ void RPTnsTargetModel::Load(const char* pName) {
     RPGrpHandle handle = pModelResMgr->CreateData(
         RPGrpModelResManager::Type_ResFile, pFile);
 
-    Construct(handle, pName, 2, -1, 0, 0x204);
+    Construct(handle, pName, 2, -1, 0, nw4r::g3d::ScnMdl::ANM_TEXSRT);
 
     int jointNum = GetModel()->GetJointNum();
 
@@ -191,6 +251,7 @@ void RPTnsTargetModel::Load(const char* pName) {
             mpPieces[i].mJoint = joint;
         } while (--i >= 0);
 
+        // The board sets the frame of this animation itself, to fade the pieces
         RPGrpModelAnm* pAnm = LoadColorAnm(handle, pName);
         pAnm->Start(RPGrpModelAnm::Anm_Clr, 0);
         pAnm->SetUpdateRate(RPGrpModelAnm::Anm_Clr, 0, 0.0f);
@@ -198,11 +259,13 @@ void RPTnsTargetModel::Load(const char* pName) {
 
     GetModel()->SetCallback(this);
 
-    // NOTE: The original looks the material up and does not use it. What it did
-    // with it left no code.
+    // MATCH: The original has this call too, and does not use the result.
     GetModel()->GetMaterial("mato");
 }
 
+/**
+ * @brief Resets the pieces. The next update takes their pose from the model
+ */
 inline void RPTnsTargetModel::Reset() {
     RPTnsTargetPiece* pPiece = &mpPieces[mPieceNum - 1];
     do {
@@ -212,19 +275,31 @@ inline void RPTnsTargetModel::Reset() {
     mState = EState_Init;
 }
 
+/**
+ * @brief Makes every piece fly away from the ball
+ *
+ * @param pBall Ball that broke the target
+ */
 inline void RPTnsTargetModel::Break(RPTnsBall* pBall) {
     RPTnsTargetPiece* pPiece = &mpPieces[mPieceNum - 1];
     do {
         pPiece->Break(pBall);
     } while (--pPiece >= mpPieces);
 
+    // Translucent draw priority (an intact target has 8)
     mpModel->SetUnk4(9);
 }
 
-// NOTE: Without the const on pEffectMtx, two saved registers swap where this is
-// inlined (OnReset, PlaceNext and Break of the board).
+/**
+ * @brief Turns the target's texture against the orientation of the model
+ * @details The texture coordinates turn around the center and are scaled by
+ * 1 / 0.9. The board turns the broken models towards the ball, so this probably
+ * keeps the picture upright (guess).
+ */
 void RPTnsTargetModel::CalcEffectMtx() {
     RPGrpModelMaterial* pMaterial = mpModel->GetMaterial("mato");
+    // MATCH: Without the const on the pointer, two saved registers swap in the
+    // functions that inline this one.
     nw4r::math::MTX34* const pEffectMtx = pMaterial->GetEffectMtx(1);
 
     nw4r::math::MTX34 light;
@@ -239,6 +314,12 @@ void RPTnsTargetModel::CalcEffectMtx() {
     pMaterial->SetSyncFlags(RPGrpModelMaterial::ESyncFlag_ResTexSrt);
 }
 
+/**
+ * @brief Places the model and takes the pose of the pieces from it
+ *
+ * @param rPos Position
+ * @param rDir Orientation
+ */
 inline void RPTnsTargetModel::SetTransform(const nw4r::math::VEC3& rPos,
                                            const RPUtlDir& rDir) {
     mPos.x = rPos.x;
@@ -253,18 +334,28 @@ inline void RPTnsTargetModel::SetTransform(const nw4r::math::VEC3& rPos,
         mpModel->GetModelEx()->getScnObj()->SetMtx(
             nw4r::g3d::ScnObj::MTX_LOCAL, &mtx);
     }
+    // This calls EditWorldMtx, which copies the pose in EState_Init
     mpModel->Calc();
 
     mState = EState_Move;
     CalcEffectMtx();
 
+    // Only the whole target plays its color animation by itself
     if (mPieceNum == 1) {
         GetModelAnm()->Start(RPGrpModelAnm::Anm_Clr, 0);
     }
 
+    // Translucent draw priority
     mpModel->SetUnk4(8);
 }
 
+/**
+ * @brief Copies the pose between the joints of the model and the pieces
+ * @details The state gives the direction: from the joints to the pieces in
+ * EState_Init, and from the pieces to the joints in EState_Move.
+ *
+ * @param pModel Model that is being updated
+ */
 void RPTnsTargetModel::EditWorldMtx(RPGrpModel* pModel) {
     switch (mState) {
     case EState_Init: {
@@ -313,17 +404,18 @@ RPTnsTargetBoard::RPTnsTargetBoard() : mpOwner(NULL) {
     mpModels = new RPTnsTargetModel[EModel_Max];
 }
 
-// NOTE: The original calls this from RPTnsTarget::LoadResource, so its size for
-// the inliner is over 512 (tools/mwcc_trace.py --inline). It is 513 here, most of
-// it from RPTnsTargetModel::Load. LoadColorAnm, both getters and the locals in
-// Load are guesses that reach it. They change no instruction, so nothing else
-// confirms them.
+// MATCH: This stays a call in RPTnsTarget::LoadResource only while its size for
+// the inliner is over 512. It is 513, most of it from RPTnsTargetModel::Load.
+// Keep LoadColorAnm, both model getters and the locals in Load.
 void RPTnsTargetBoard::LoadResource() {
     GetModel(EModel_Whole)->Load("tns_mato_a");
     GetModel(EModel_BreakCenter)->Load("tns_mato_b");
     GetModel(EModel_BreakEdge)->Load("tns_mato_c");
 }
 
+/**
+ * @brief Makes the target whole again, at the origin
+ */
 inline void RPTnsTargetBoard::Reset() {
     mPos.x = RPUtlDirMath::VEC3_ZERO.x;
     mPos.y = RPUtlDirMath::VEC3_ZERO.y;
@@ -336,6 +428,7 @@ inline void RPTnsTargetBoard::Reset() {
         pModel->Reset();
     } while (--pModel >= mpModels);
 
+    // EModel_Whole
     mpModel = mpModels;
 }
 
@@ -346,9 +439,14 @@ inline void RPTnsTargetBoard::SetPos(const nw4r::math::VEC3& rPos) {
     mpModel->SetTransform(mPos, RPUtlDirMath::DIR_IDENTITY);
 }
 
+/**
+ * @brief Fades the pieces of a broken target out, then frees the target
+ * @details It frees the board that the pool's iterator is on, so only call it
+ * while RPTnsTarget::Calc iterates over the pool.
+ */
 inline void RPTnsTargetBoard::CalcState() {
     switch (mState) {
-    case RPTnsTargetBoard::EState_Break: {
+    case EState_Break: {
         if (--mTimer <= 0) {
             mAlpha -= 0.08f;
 
@@ -363,26 +461,37 @@ inline void RPTnsTargetBoard::CalcState() {
         break;
     }
 
-    case RPTnsTargetBoard::EState_Idle:
-    case RPTnsTargetBoard::EState_Active: {
+    case EState_Idle:
+    case EState_Active: {
         break;
     }
     }
-
 }
 
+/**
+ * @brief Updates the state and the model, once per frame
+ */
 inline void RPTnsTargetBoard::Calc() {
     CalcState();
     mpModel->Calc();
 }
 
+/**
+ * @brief Bounces a ball off the front of the target, which breaks it
+ * @details The edge does not bounce the ball. A ball that hits the target is
+ * marked, so that the wall behind ignores it in the same step.
+ *
+ * @param pBall Ball
+ * @param isReal Whether this is not a prediction. A prediction does not break
+ * the target
+ */
 void RPTnsTargetBoard::CollideBall(RPTnsBall* pBall, BOOL isReal) {
     if (!IsHittable()) {
         return;
     }
 
     f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mRadius;
-    f32 front = 1.0f + mPos.z;
+    f32 front = TARGET_FRONT + mPos.z;
 
     if (pBall->GetPos().z >= front + radius) {
         return;
@@ -395,13 +504,17 @@ void RPTnsTargetBoard::CollideBall(RPTnsBall* pBall, BOOL isReal) {
     nw4r::math::VEC3 normal;
     f32 dist = nw4r::math::FSqrt(diff.x * diff.x + diff.y * diff.y);
 
-    if (dist >= 17.0f + radius) {
+    if (dist >= TARGET_RADIUS + radius) {
         return;
     }
 
-    f32 edge = dist - 17.0f;
+    // Both are relative to the front face: how far the ball's center is outside
+    // the rim, and how far it is in front
+    f32 edge = dist - TARGET_RADIUS;
     f32 height = pBall->GetPos().z - front;
 
+    // The center is over the face, and not deeper behind it than it is far from
+    // the rim
     if (edge <= 0.0f && height >= edge) {
         depth = radius - height;
         normal.x = RPUtlDirMath::VEC3_Z.x;
@@ -419,17 +532,26 @@ void RPTnsTargetBoard::CollideBall(RPTnsBall* pBall, BOOL isReal) {
             Break(pBall);
             RPTnsMain::GetInstance()
                 ->GetSequenceManager()
-                ->mpRuleKabeuchi->NotifyBallEvent(pBall, 11);
+                ->mpRuleKabeuchi->NotifyBallEvent(
+                    pBall, RPTnsRuleBase::EEvent_Target);
         }
     }
 }
 
+/**
+ * @brief Breaks the target: plays the sounds and effects, and shows the pieces
+ * @details The model of the pieces depends on how close to the center the ball
+ * hit.
+ *
+ * @param pBall Ball that hit the target
+ */
 void RPTnsTargetBoard::Break(RPTnsBall* pBall) {
     static_cast<RPTnsSound*>(pBall->mpSoundObject)->startSound(0u, 0);
     RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe(0x3B);
 
     mState = EState_Break;
     mTimer = 20;
+    // The reason for this small step towards the wall is unknown
     mPos.z -= 0.01f;
 
     nw4r::math::VEC3 diff;
@@ -438,6 +560,7 @@ void RPTnsTargetBoard::Break(RPTnsBall* pBall) {
     diff.z = 0.0f;
     f32 dist = nw4r::math::FSqrt(diff.x * diff.x + diff.y * diff.y);
 
+    // Turn the X axis of the model towards the ball
     RPUtlDir dir;
     if (0.0f == dist) {
         dir.x.x = RPUtlDirMath::VEC3_X.x;
@@ -455,7 +578,7 @@ void RPTnsTargetBoard::Break(RPTnsBall* pBall) {
     dir.z.z = RPUtlDirMath::VEC3_Z.z;
     nw4r::math::VEC3Cross(&dir.y, &dir.z, &dir.x);
 
-    if (dist <= 4.25f) {
+    if (dist <= BREAK_CENTER_RADIUS) {
         mpModel = GetModel(EModel_BreakCenter);
     } else {
         mpModel = GetModel(EModel_BreakEdge);
@@ -469,15 +592,15 @@ void RPTnsTargetBoard::Break(RPTnsBall* pBall) {
     nw4r::math::VEC3 pos = pBall->GetPos();
     pos.z = 2.0f;
 
-    RPSysEffect hit("Tns_mato_hit", 0, 0);
-    hit.create();
-    hit.setPos(pos);
-    hit.update();
+    RPSysEffect hitEffect("Tns_mato_hit", 0, 0);
+    hitEffect.create();
+    hitEffect.setPos(pos);
+    hitEffect.update();
 
-    RPSysEffect smoke("Tns_mato_break", 0, 0);
-    smoke.create();
-    smoke.setPos(mPos);
-    smoke.update();
+    RPSysEffect breakEffect("Tns_mato_break", 0, 0);
+    breakEffect.create();
+    breakEffect.setPos(mPos);
+    breakEffect.update();
 }
 
 /******************************************************************************
@@ -494,6 +617,9 @@ RPTnsTarget::RPTnsTarget() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Loads the models of every board
+ */
 void RPTnsTarget::LoadResource() {
     int i = cBoardNum - 1;
     do {
@@ -501,6 +627,9 @@ void RPTnsTarget::LoadResource() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Removes every target and places the first one in the middle
+ */
 void RPTnsTarget::OnReset() {
     mpPool->FreeAll();
 
@@ -511,7 +640,7 @@ void RPTnsTarget::OnReset() {
 
     RPTnsTargetBoard* pBoard = mpPool->Alloc();
     if (pBoard != NULL) {
-        nw4r::math::VEC3 pos(0.0f, 17.0f, 1.0f);
+        nw4r::math::VEC3 pos(0.0f, TARGET_MIN_Y, TARGET_POS_Z);
         pBoard->Reset();
         pBoard->SetPos(pos);
         mPos.x = pos.x;
@@ -521,6 +650,9 @@ void RPTnsTarget::OnReset() {
     }
 }
 
+/**
+ * @brief Moves the pieces of the broken targets, in each ball step
+ */
 void RPTnsTarget::SubCalc() {
     mpPool->Rewind();
 
@@ -536,6 +668,9 @@ void RPTnsTarget::SubCalc() {
     }
 }
 
+/**
+ * @brief Updates the active targets, once per frame
+ */
 void RPTnsTarget::Calc() {
     mpPool->Rewind();
 
@@ -563,6 +698,11 @@ void RPTnsTarget::CollideBall(RPTnsBall* pBall, int isReal) {
     }
 }
 
+/**
+ * @brief Places the next target at a random position, after a hit
+ * @details The targets spread out: each one can be 3 units further from the
+ * middle of the wall than the one before.
+ */
 void RPTnsTarget::PlaceNext() {
     RPTnsTargetBoard* pBoard = mpPool->Alloc();
     if (pBoard == NULL) {
@@ -570,25 +710,27 @@ void RPTnsTarget::PlaceNext() {
     }
 
     mRange += 3.0f;
-    if (mRange > 143.0f) {
-        mRange = 143.0f;
+    if (mRange > RANGE_MAX) {
+        mRange = RANGE_MAX;
     }
 
+    // Look for a position that does not overlap the last target (two radii).
+    // While the range is small there is none, and the last try is used.
     nw4r::math::VEC3 pos;
-    f32 minDist = 34.0f;
-    minDist *= minDist;
+    f32 minDistSq = 34.0f;
+    minDistSq *= minDistSq;
 
     int i = 100;
     do {
         pos.x = mRange * RPUtlRand::RandSignedF();
-        pos.y = 11.0f * RPUtlRand::RandF() + 17.0f;
-        pos.z = 1.0f;
+        pos.y = 11.0f * RPUtlRand::RandF() + TARGET_MIN_Y;
+        pos.z = TARGET_POS_Z;
 
         nw4r::math::VEC3 diff;
         diff.x = pos.x - mPos.x;
         diff.y = pos.y - mPos.y;
 
-        if (diff.x * diff.x + diff.y * diff.y >= minDist) {
+        if (diff.x * diff.x + diff.y * diff.y >= minDistSq) {
             break;
         }
     } while (--i >= 0);
@@ -600,6 +742,9 @@ void RPTnsTarget::PlaceNext() {
     mPos.z = pos.z;
 }
 
+/**
+ * @brief Halves the range of the next targets, after a miss
+ */
 void RPTnsTarget::ReduceRange() {
     mRange = 0.5f * mRange;
 }
