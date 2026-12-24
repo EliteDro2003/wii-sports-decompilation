@@ -38,15 +38,16 @@ public:
      * @brief Moves the value towards a target
      *
      * @param rTarget Target
-     * @param threshold Distance below which the value counts as close
+     * @param rThreshold Distance below which the value counts as close
      * @param nearRate Part of the distance to move when close
      * @param farRate Part of the distance to move otherwise
      */
-    void Calc(const f32& rTarget, f32 threshold, f32 nearRate, f32 farRate) {
-        fn_801C734C(this, &rTarget, threshold, nearRate, farRate);
+    void Calc(const f32& rTarget, const f32& rThreshold, f32 nearRate,
+              f32 farRate) {
+        fn_801C734C(this, &rTarget, rThreshold, nearRate, farRate);
     }
 
-    f32 GetValue() const {
+    const f32& GetValue() const {
         return mValue;
     }
 };

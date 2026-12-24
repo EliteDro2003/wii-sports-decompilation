@@ -102,6 +102,16 @@ inline void AddScaled(nw4r::math::VEC3* pPos, const nw4r::math::VEC3& rAxis,
 }
 
 /**
+ * @brief Gets a position on an axis
+ */
+inline void MulAdd(nw4r::math::VEC3* pPos, const nw4r::math::VEC3& rAxis,
+                   f32 scale, const nw4r::math::VEC3& rBase) {
+    pPos->x = rAxis.x * scale + rBase.x;
+    pPos->y = rAxis.y * scale + rBase.y;
+    pPos->z = rAxis.z * scale + rBase.z;
+}
+
+/**
  * @brief Makes a rotation around an axis
  */
 inline void QuatRotAxisRad(nw4r::math::QUAT* pQuat,
@@ -282,13 +292,6 @@ void RPBoxCameraNormal::CalcEvent() {
     }
 }
 
-// NOTE: Not matching. The length is right, but the order or the registers differ
-// in the speed, in the first two parts of the lean (f1 and f2 are swapped) and in
-// the block from the first curve to unk27C. There the original loads the 0.9f of
-// the blend after the move, and here it is the first load of the block. The place
-// of the curve and of the blend, inline functions for the blend, the products and
-// the sums, and other forms of the step do not change that. About 235 forms were
-// tried, and a search of 300 seconds.
 void RPBoxCameraNormal::CalcFollow() {
     f32 step = RP_DEBUG_STUB_7::GetFrameStep();
     const ModeParam* pParam = mpParam;
@@ -308,14 +311,14 @@ void RPBoxCameraNormal::CalcFollow() {
     nw4r::math::VEC3 weave(mpBoxer->mpWeave->mLean.x,
                            -nw4r::math::FAbs(mpBoxer->mpWeave->mLean.x),
                            mpBoxer->mpWeave->mLean.z);
-    // NOTE: The local sets the registers of this ratio
-    f32 dead = mWeaveParam.dead.x;
-    weave.x = GetSignedRatio(weave.x, dead, 1.0f);
-    weave.y = GetSignedRatio(weave.y, mWeaveParam.dead.y, 1.0f);
-    weave.z = GetSignedRatio(weave.z, mWeaveParam.dead.z, 1.0f);
+    weave.x = GetSign(weave.x) * RPBoxGetRatio(nw4r::math::FAbs(weave.x),
+                                               mWeaveParam.dead.x, 1.0f);
+    weave.y = GetSign(weave.y) * RPBoxGetRatio(nw4r::math::FAbs(weave.y),
+                                               mWeaveParam.dead.y, 1.0f);
+    weave.z = GetSign(weave.z) * RPBoxGetRatio(nw4r::math::FAbs(weave.z),
+                                               mWeaveParam.dead.z, 1.0f);
 
-    f32 speed = mFollow * step;
-    speed *= mpBoxer->unk118;
+    f32 speed = mpBoxer->ScaleSpeed(mFollow * step);
     nw4r::math::VEC3 rate(mWeaveParam.rate.x * speed,
                           mWeaveParam.rate.y * speed,
                           mWeaveParam.rate.z * speed);
@@ -349,23 +352,19 @@ void RPBoxCameraNormal::CalcFollow() {
     mAlpha = RPBoxLerp(pParam->alpha.rate, mAlpha, alpha);
     Saturate(&mAlpha);
 
+    MulAdd(&pos, axisY, mHeight, trans);
+    nw4r::math::VEC3 move(pParam->move.x * lean.x, pParam->move.y * lean.y,
+                          pParam->move.z * lean.z);
+    AddScaled(&pos, axisX, move.x);
+    AddScaled(&pos, axisY, move.y);
+    AddScaled(&pos, axisZ, move.z);
+
+    // NOTE: The factor is zero, so this only moves unk27C to zero
+    f32 scale = 0.0f;
+    f32 offset = scale * sCurveUnused.Get(mpBoxer->unk3CC / 3.0f);
+    unk27C = RPBoxLerp(0.9f * step, unk27C, offset);
+
     f32 goal = 0.0f;
-    f32 curve = sCurveUnused.Get(mpBoxer->unk3CC / 3.0f);
-
-    pos.x = axisY.x * mHeight + trans.x;
-    pos.y = axisY.y * mHeight + trans.y;
-    pos.z = axisY.z * mHeight + trans.z;
-
-    f32 moveX = pParam->move.x * lean.x;
-    f32 moveY = pParam->move.y * lean.y;
-    f32 moveZ = pParam->move.z * lean.z;
-    nw4r::math::VEC3 move(moveX, moveY, moveZ);
-    pos.x = pos.x + axisX.x * move.x + axisY.x * move.y + axisZ.x * move.z;
-    pos.y = pos.y + axisX.y * move.x + axisY.y * move.y + axisZ.y * move.z;
-    pos.z = pos.z + axisX.z * move.x + axisY.z * move.y + axisZ.z * move.z;
-
-    unk27C = RPBoxLerp(0.9f * step, unk27C, goal * curve);
-
     int action = mpBoxer->mActionMgr.GetState();
     if (action == 2 &&
         static_cast<u32>(mpBoxer->mActionMgr.GetFrame()) <= 10) {
@@ -448,7 +447,7 @@ void RPBoxCameraNormal::CalcFollow() {
     angle = Clamp(angle, -NW4R_MATH_PI / 2.0f, NW4R_MATH_PI / 2.0f);
     f32 ratio = GetSignedRatio(angle, 0.0f, 1.5f);
 
-    curve = GetSign(ratio) * sCurveTilt.Get(nw4r::math::FAbs(ratio));
+    f32 curve = GetSign(ratio) * sCurveTilt.Get(nw4r::math::FAbs(ratio));
     nw4r::math::MTX34 tiltMtx;
     PSMTXRotRad(tiltMtx, 'z', NW4R_MATH_PI * (-0.1f * curve));
 
