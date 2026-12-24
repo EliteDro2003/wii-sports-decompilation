@@ -338,16 +338,16 @@ void RPBoxGlove::StorePose() {
     PSMTXCopy(mtx, mpBoxer->mpPosture->mComplementer.mTo);
 
     GetJointMtx(EJoint_Head, &mtx);
-    PSMTXCopy(mtx, mpBoxer->unkE0->mComplementer.mTo);
+    PSMTXCopy(mtx, mpBoxer->mpHead->mComplementer.mTo);
 
     GetJointMtx(EJoint_Chest1, &mtx);
-    PSMTXCopy(mtx, mpBoxer->unkE4->mComplementer.mTo);
+    PSMTXCopy(mtx, mpBoxer->mpBody->mComplementer.mTo);
 
     GetJointMtx(EJoint_Chest2, &mtx);
-    PSMTXCopy(mtx, mpBoxer->unkE4->mUpperMtx.mTo);
+    PSMTXCopy(mtx, mpBoxer->mpBody->mUpperMtx.mTo);
 
     GetJointMtx(EJoint_Hip, &mtx);
-    PSMTXCopy(mtx, mpBoxer->unkE4->mWaistMtx.mTo);
+    PSMTXCopy(mtx, mpBoxer->mpBody->mWaistMtx.mTo);
 
     for (int i = 0; i < 2; i++) {
         RPBoxArm* pArm = mpBoxer->GetSideArm(i);
@@ -386,11 +386,11 @@ void RPBoxGlove::ApplyPose() {
     RPBoxBoxer* pBoxer = mpBoxer;
 
     SetJointMtx(EJoint_Root, &pBoxer->mpPosture->unk34);
-    SetJointMtx(EJoint_Chest1, &pBoxer->unkE4->mMtx);
+    SetJointMtx(EJoint_Chest1, &pBoxer->mpBody->mMtx);
     SetJointMtx(EJoint_Chest2,
-                &pBoxer->unkE4->mUpperMtx.mMtx);
+                &pBoxer->mpBody->mUpperMtx.mMtx);
     SetJointMtx(EJoint_Hip,
-                &pBoxer->unkE4->mWaistMtx.mMtx);
+                &pBoxer->mpBody->mWaistMtx.mMtx);
 
     for (int i = 0; i < 2; i++) {
         RPBoxArm* pArm = pBoxer->GetSideArm(i);
@@ -486,7 +486,7 @@ void RPBoxGlove::EditJointWorldMtx(RPGrpModel* pModel, u16 joint,
             }
             pModel->SetCallbackJointIndex(sJointIds[EJoint_Head]);
         } else if (joint == sJointIds[EJoint_Head]) {
-            ConvertAxis(AXES[EJoint_Chest1], pMtx, &mpBoxer->unkE0->mMtx,
+            ConvertAxis(AXES[EJoint_Chest1], pMtx, &mpBoxer->mpHead->mMtx,
                         FALSE);
         }
         break;
@@ -510,7 +510,7 @@ void RPBoxGlove::EditJointLocalMtx(RPGrpModel* pModel, u16 joint,
             mRootMtx._13 -= mpBoxer->mpPosture->GetRigidHeight();
         } else if (joint == sJointIds[EJoint_Chest1]) {
             if (mFlags & EFlag_SaveMtx) {
-                nw4r::math::MTX34 mtx = mpBoxer->unkE4->mHipMtx;
+                nw4r::math::MTX34 mtx = mpBoxer->mpBody->mHipMtx;
                 mtx._02 = RPUtlDohMath::AXIS_ZP.x;
                 mtx._12 = RPUtlDohMath::AXIS_ZP.y;
                 mtx._22 = RPUtlDohMath::AXIS_ZP.z;
@@ -737,7 +737,7 @@ void RPBoxGlove::Calc() {
         break;
     }
 
-    if (RPBoxScene::GetInstance()->IsEvenFrame(mpBoxer->unk18)) {
+    if (RPBoxScene::GetInstance()->IsEvenFrame(mpBoxer->mSlot)) {
         mpShadowTexture->SHORT_0x70 |= 0x10;
     } else {
         mpShadowTexture->SHORT_0x70 &= ~0x10;
@@ -750,8 +750,8 @@ void RPBoxGlove::CalcMotion() {
     mColor = 0;
     switch (mType) {
     case EType_Glove:
-        mColor = mpBoxer->unk18 != 0;
-        if (mpBoxer->mModeFlags & RPBoxBoxer::EFlag_5) {
+        mColor = mpBoxer->mSlot != 0;
+        if (mpBoxer->mModeFlags & RPBoxBoxer::EFlag_Training) {
             mColor = mpBoxer->mpCtrl->GetPlayer();
         } else if (RPBoxScene::GetInstance()
                        ->GetObjManager()
@@ -785,41 +785,41 @@ void RPBoxGlove::CalcMotion() {
             case RPBoxBlendMgr::EMotion_3:
                 anm = 1;
                 break;
-            case RPBoxBlendMgr::EMotion_11:
+            case RPBoxBlendMgr::EMotion_Pose:
                 anm = 3;
                 break;
-            case RPBoxBlendMgr::EMotion_5:
+            case RPBoxBlendMgr::EMotion_Idle:
                 anm = 0;
                 break;
-            case RPBoxBlendMgr::EMotion_6:
+            case RPBoxBlendMgr::EMotion_Ball:
                 length = 20;
                 anm = BALL_ANMS[mpBoxer->mpBallManager->mMotion];
                 break;
-            case RPBoxBlendMgr::EMotion_7:
+            case RPBoxBlendMgr::EMotion_Sandbag:
                 length = 20;
                 anm = SANDBAG_ANMS[mpBoxer->mpSandbag->mGuideMgr.GetState()];
                 break;
-            case RPBoxBlendMgr::EMotion_8:
+            case RPBoxBlendMgr::EMotion_Punch:
                 flags |= EFlag_SaveMtx;
                 length = 8;
-                int hit = mpBoxer->unk3D4;
+                int hit = mpBoxer->mPunchSide;
                 RPBoxPunch::EKind kind =
                     mpBoxer->mpArms[hit]->mPunch.GetKind();
                 RPBoxBoxer::Arm::ESide main = mpBoxer->GetMainSide();
                 anm = PUNCH_ANMS[kind][main][hit];
                 break;
-            case RPBoxBlendMgr::EMotion_9:
+            case RPBoxBlendMgr::EMotion_TrainerWait:
                 anm = 3;
                 if (mpBoxer->mNo == 2) {
                     anm = 6;
                 }
                 length = 20;
                 break;
-            case RPBoxBlendMgr::EMotion_10:
+            case RPBoxBlendMgr::EMotion_Walk:
                 anm = 4;
                 break;
-            case RPBoxBlendMgr::EMotion_12:
-            case RPBoxBlendMgr::EMotion_13:
+            case RPBoxBlendMgr::EMotion_FadeOut:
+            case RPBoxBlendMgr::EMotion_FadeOutSlow:
                 anm = -1;
                 break;
             }
@@ -891,7 +891,7 @@ void RPBoxGlove::CalcMotion() {
         f32 t = -stamina * (stamina - 2.0f);
         f32 frame = RPBoxLerp(t, 0.0f, 1.0f);
         u32 isGym = (mpBoxer->mModeFlags >> 5) & 1;
-        u8 anm = isGym ? 3 : (mpBoxer->unk18 != 0);
+        u8 anm = isGym ? 3 : (mpBoxer->mSlot != 0);
 
         switch (mColor) {
         case 0:
@@ -1051,7 +1051,7 @@ void RPBoxGlove::Reset() {
         mpExpressions[i] = 0;
     }
 
-    if (!(mpBoxer->mModeFlags & RPBoxBoxer::EFlag_5)) {
+    if (!(mpBoxer->mModeFlags & RPBoxBoxer::EFlag_Training)) {
         GXColor color = SHADOW_COLOR;
         mShadowColor = color;
     } else {
