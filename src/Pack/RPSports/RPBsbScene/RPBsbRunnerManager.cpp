@@ -42,7 +42,7 @@ void RPBsbRunnerManager::ResetRunners() {
     for (int i = 0; i < cRunnerNum; i++) {
         RPBsbFielder* pRunner = mpRunners[i];
         pRunner->Reset();
-        pRunner->unk170 = zero;
+        pRunner->mAccel = zero;
     }
 
     mIsRunning = false;
@@ -101,7 +101,7 @@ void RPBsbRunnerManager::CalcView() {
 }
 
 void RPBsbRunnerManager::ResetPosition() {
-    RPUtlVec3 pos = mpField->GetBatterPos(mTeam);
+    RPUtlVec3 pos = mpField->GetBenchPos(mTeam);
 
     EGG::Matrix34f mtx;
     RPUtlMath::Identity(&mtx);
@@ -155,7 +155,7 @@ bool RPBsbRunnerManager::IsMarkedRunning() {
     for (int i = 0; i < cRunnerNum; i++) {
         pRunner = mpRunners[i];
 
-        if (pRunner->IsRunning() && pRunner->unk3FF) {
+        if (pRunner->IsRunning() && pRunner->mIsRunScored) {
             return true;
         }
     }

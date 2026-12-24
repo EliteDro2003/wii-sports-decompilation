@@ -409,7 +409,7 @@ void RPBoxField::CalcScreen() {
             RPBoxScene::GetInstance()
                 ->GetObjManager()
                 ->GetCameraManager()
-                ->unk18->StartScene(1);
+                ->mpHallScreen->StartScene(1);
         }
 
         // Swap the movie for the live picture, after the first frames
@@ -440,7 +440,7 @@ void RPBoxField::CalcScreen() {
             RPBoxScene::GetInstance()
                 ->GetObjManager()
                 ->GetCameraManager()
-                ->unk18->StartScene(2);
+                ->mpHallScreen->StartScene(2);
 
             mMovieFrame = 0.0f;
             if (++mMovie > MOVIE_MAX - 1) {
