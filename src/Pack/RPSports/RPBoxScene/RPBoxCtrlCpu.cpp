@@ -300,12 +300,12 @@ static inline f32 GetRandomBoth(f32 from, f32 to) {
 
 /**
  * @brief Tests whether the boxers fight right now
- * @details RPBoxMain sets EStatus_0 while a round runs, and EStatus_5 while it
- * explains the controls.
+ * @details RPBoxMain sets EStatus_Fight while a round runs, and EStatus_Explain
+ * while it explains the controls.
  */
 static inline bool IsFight(const RPBoxDirector* pDirector) {
-    return (pDirector->mStatus & RPBoxDirector::EStatus_0) &&
-           !(pDirector->mStatus & RPBoxDirector::EStatus_5);
+    return (pDirector->mStatus & RPBoxDirector::EStatus_Fight) &&
+           !(pDirector->mStatus & RPBoxDirector::EStatus_Explain);
 }
 
 /**
@@ -589,7 +589,7 @@ void RPBoxCtrlCpu::StateIdle(int /* step */, f32 /* frame */, f32 stepFrame) {
 
     // No punches while the game explains the controls
     if (!(RPBoxScene::GetInstance()->GetDirector()->mStatus &
-          RPBoxDirector::EStatus_5) &&
+          RPBoxDirector::EStatus_Explain) &&
         mMotionMgr.GetState() == EMotion_None &&
         RPUtlRandom::getF32() < 0.005f) {
         int hand = IsRightHand(mpCtrl->mpBoxer);
@@ -740,7 +740,7 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
         const RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
 
         // While the boxer dodges a punch, it waits a moment and punches back
-        if (RPBoxScene::GetInstance()->GetDirector()->IsAction2(
+        if (RPBoxScene::GetInstance()->GetDirector()->IsDodge(
                 pBoxer->mSlot)) {
             if (IS_CHANCE(mParam.reaction) && stepFrame >= 13.0f) {
                 mStepMgr.ChangeState(EAttackStep_Punch);
@@ -1035,7 +1035,7 @@ void RPBoxCtrlCpu::Think() {
             }
 
             // Counter while this boxer dodges a punch
-            if (RPBoxScene::GetInstance()->GetDirector()->IsAction2(
+            if (RPBoxScene::GetInstance()->GetDirector()->IsDodge(
                     mpCtrl->mpBoxer->mSlot) &&
                 IS_CHANCE(mParam.counter)) {
                 mStateMgr.ChangeState(EState_Attack);
@@ -1076,8 +1076,8 @@ void RPBoxCtrlCpu::Think() {
                 RPBoxBoxer* pOpponent = mpCtrl->mpBoxer->mpOpponent;
 
                 // Attack when a punch of the opponent has hit nothing.
-                // @bug The last value is not compared with a random number, so it
-                // is no chance: only rhythm 255 with reaction 0 prevents this
+                // @bug The last value is not compared with a random number, so
+                // it is no chance: only rhythm 255 with reaction 0 prevents it
                 if (pOpponent->mPunchProgress > 1.0f &&
                     pOpponent->GetPunchArm()->mPunch.mResult ==
                         RPBoxPunch::EResult_None &&

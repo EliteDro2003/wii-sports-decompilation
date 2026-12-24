@@ -510,7 +510,7 @@ void RPBoxMain::CalcMatch() {
     }
 
     case EMatchState_Explain: {
-        RPBoxScene::GetInstance()->GetDirector()->SetStatus5();
+        RPBoxScene::GetInstance()->GetDirector()->SetExplain();
         CalcExplain();
         pPosition->CalcFight();
         RPBoxScene::GetInstance()->GetReplay()->SetFlag(
@@ -538,7 +538,7 @@ void RPBoxMain::CalcMatch() {
             }
         }
         if (isPlay) {
-            RPBoxScene::GetInstance()->GetDirector()->SetStatus0();
+            RPBoxScene::GetInstance()->GetDirector()->SetFight();
         }
         break;
     }
@@ -699,26 +699,26 @@ void RPBoxMain::CalcFight() {
     case 0: {
         RPBoxDirector* pDirector = RPBoxScene::GetInstance()->GetDirector();
 
-        if (pDirector->GetEvent() == RPBoxDirector::EEvent_1) {
+        if (pDirector->GetEvent() == RPBoxDirector::EEvent_DodgeCamera) {
             if (static_cast<u32>(pDirector->mStateMgr.GetFrame()) == 0) {
-                mHintBoxer = pDirector->IsAction2(0) == false;
+                mHintBoxer = pDirector->IsDodge(0) == false;
                 ShowHint(1, 1 - mHintBoxer, TRUE);
-            } else if (pDirector->unk24 >= 0.5f) {
+            } else if (pDirector->mEventRatio >= 0.5f) {
                 if (mPhase.GetStep() == 0) {
                     mPhase.SetStep(1);
                 }
             }
-        } else if (pDirector->GetEvent() == RPBoxDirector::EEvent_2) {
+        } else if (pDirector->GetEvent() == RPBoxDirector::EEvent_DodgeWait) {
             ShowHint(1, 1 - mHintBoxer, FALSE);
             mPhase.ChangeState(1);
-        } else if (pDirector->GetEvent() == RPBoxDirector::EEvent_7) {
+        } else if (pDirector->GetEvent() == RPBoxDirector::EEvent_Exhausted) {
             for (int i = 0; i < RPBoxObjManager::BOXER_MAX; i++) {
-                if (RPBoxScene::GetInstance()->GetDirector()->IsAction30(i)) {
+                if (RPBoxScene::GetInstance()->GetDirector()->IsTired(i)) {
                     ShowHint(1, i, TRUE);
                 }
             }
             mPhase.ChangeState(2);
-        } else if (pDirector->GetActions().action8) {
+        } else if (pDirector->GetActions().down) {
             mState.ChangeState(EMatchState_Down);
         }
         break;
@@ -729,7 +729,7 @@ void RPBoxMain::CalcFight() {
             ShowHint(0, mHintBoxer, TRUE);
             ShowHint(1, 1 - mHintBoxer, TRUE);
         } else if (RPBoxScene::GetInstance()->GetDirector()->GetEvent() !=
-                   RPBoxDirector::EEvent_2) {
+                   RPBoxDirector::EEvent_DodgeWait) {
             ShowHint(0, mHintBoxer, FALSE);
             ShowHint(1, 1 - mHintBoxer, FALSE);
             mPhase.ChangeState(0);
@@ -739,9 +739,9 @@ void RPBoxMain::CalcFight() {
 
     case 2: {
         if (RPBoxScene::GetInstance()->GetDirector()->GetEvent() !=
-            RPBoxDirector::EEvent_7) {
+            RPBoxDirector::EEvent_Exhausted) {
             for (int i = 0; i < RPBoxObjManager::BOXER_MAX; i++) {
-                if (RPBoxScene::GetInstance()->GetDirector()->IsAction30(i)) {
+                if (RPBoxScene::GetInstance()->GetDirector()->IsTired(i)) {
                     ShowHint(1, i, FALSE);
                 }
             }
@@ -774,7 +774,7 @@ void RPBoxMain::CalcDown() {
         if (frame >= 10) {
             const RPBoxDirector::Actions& rActions =
                 RPBoxScene::GetInstance()->GetDirector()->GetActions();
-            if (rActions.action8 & rActions.action9) {
+            if (rActions.down & rActions.onFloor) {
                 mPhase.ChangeState(EDownPhase_Text);
             }
         }
@@ -791,7 +791,7 @@ void RPBoxMain::CalcDown() {
             GetSound()->PlayBell(5, RPBoxScene::GetInstance()
                                         ->GetDirector()
                                         ->GetActions()
-                                        .action8);
+                                        .down);
         }
         if (frame == 8) {
             GetWipe()->StartText(2, RPSportsText3D::EType_Down, false, 0.0f,
@@ -819,7 +819,7 @@ void RPBoxMain::CalcDown() {
             GetSound()->PlayCount(mDownCount, RPBoxScene::GetInstance()
                                                   ->GetDirector()
                                                   ->GetActions()
-                                                  .action8);
+                                                  .down);
         }
 
         if (ratio >= 1.0f &&
@@ -827,13 +827,13 @@ void RPBoxMain::CalcDown() {
             if (RPBoxScene::GetInstance()
                     ->GetDirector()
                     ->GetActions()
-                    .action8) {
+                    .down) {
 mDownFrame = mDownCount + 1.0f;
                 mPhase.ChangeState(EDownPhase_NextCount);
             } else {
                 RPBoxScene::GetInstance()->GetReplay()->SetFlag(
                     RPBoxReplay::EFlag_Record);
-                if (RPBoxScene::GetInstance()->GetDirector()->IsAction0Both()) {
+                if (RPBoxScene::GetInstance()->GetDirector()->IsFreeBoth()) {
                     mPhase.ChangeState(EDownPhase_GetUp);
                 }
             }
@@ -855,7 +855,7 @@ mDownFrame = mDownCount + 1.0f;
     case EDownPhase_GetUp: {
         if (frame == 2) {
         } else if (frame > 22) {
-            if (RPBoxScene::GetInstance()->GetDirector()->IsAction0Both()) {
+            if (RPBoxScene::GetInstance()->GetDirector()->IsFreeBoth()) {
                 RPBoxLayoutManager::GetInstance()->SetGaugeTime(mTime);
                 mState.ChangeState(EMatchState_Ready);
             }
@@ -870,7 +870,7 @@ mDownFrame = mDownCount + 1.0f;
             u8 down = RPBoxScene::GetInstance()
                           ->GetDirector()
                           ->GetActions()
-                          .action8;
+                          .down;
             if ((down & 1) && (down & 2)) {
                 mResult = EResult_Draw;
             } else if (down & 2) {
@@ -1311,7 +1311,7 @@ void RPBoxMain::CalcTrainingPlay() {
         mTime = 0.0f;
     }
 
-    RPBoxScene::GetInstance()->GetDirector()->SetStatus9();
+    RPBoxScene::GetInstance()->GetDirector()->SetTraining();
 
     int score = 0;
     int miss = -1;
