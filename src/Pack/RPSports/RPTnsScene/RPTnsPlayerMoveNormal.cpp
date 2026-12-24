@@ -91,7 +91,7 @@ void RPTnsPlayerMoveNormal::OnEnemyShot(RPTnsBall* pBall) {
  * net also goes back to the waiting position all the time, unless there is a
  * ball to hit that did not pass yet.
  */
-void RPTnsPlayerMoveNormal::VF_0x48() {
+void RPTnsPlayerMoveNormal::CalcWalkSpeed() {
     RPTnsBall* pBall = mpPlayer->GetBall();
 
     if (pBall != NULL) {
@@ -119,7 +119,7 @@ void RPTnsPlayerMoveNormal::VF_0x48() {
         mWalkSpeed = 0.0f;
     }
 
-    mWalkSpeed *= (0.5f + 0.5f * unk48) * mpPlayer->mAbility.walkSpeed;
+    mWalkSpeed *= (0.5f + 0.5f * mStamina) * mpPlayer->mAbility.walkSpeed;
 }
 
 /**
@@ -136,7 +136,7 @@ void RPTnsPlayerMoveNormal::StartReturn() {
     nw4r::math::VEC3 from = mpTarget->pos;
     nw4r::math::VEC3 to;
     nw4r::math::VEC3Sub(&to, &sPositions[4], &from);
-    nw4r::math::VEC3Scale(&to, &to, mpPlayer->mAbility.returnSpeed);
+    nw4r::math::VEC3Scale(&to, &to, mpPlayer->mAbility.returnRate);
     nw4r::math::VEC3Add(&to, &to, &from);
 
     // SelectTarget takes the last target for the player at the net
@@ -145,7 +145,7 @@ void RPTnsPlayerMoveNormal::StartReturn() {
     mpTarget = &mTargets[0];
 
     if (mpPlayer->GetFormation()) {
-        const nw4r::math::VEC3* pPos = mpPlayer->GetPlayerXor2()->GetPos();
+        const nw4r::math::VEC3* pPos = mpPlayer->GetPartner()->GetPos();
         to = sPositions[5];
 
         // Stand between the partner and the side line that is further away from
@@ -165,7 +165,7 @@ void RPTnsPlayerMoveNormal::StartReturn() {
         }
 
         nw4r::math::VEC3Sub(&to, &to, &from);
-        nw4r::math::VEC3Scale(&to, &to, mpPlayer->mAbility.returnSpeed);
+        nw4r::math::VEC3Scale(&to, &to, mpPlayer->mAbility.returnRate);
         nw4r::math::VEC3Add(&mTargets[cTargetNum - 1].pos, &to, &from);
     }
 }

@@ -140,17 +140,17 @@ void RPTnsRuleMatch::AddPoint(RPTnsBall* pBall, int team) {
     }
 
     mBallPos = pBall->GetPos();
-    RPTnsMain::GetInstance()->GetPlayerManager()->fn_80220B38(1);
+    RPTnsMain::GetInstance()->GetPlayerManager()->SetMoveMode(1);
     mWinner = team;
 
     int other = team ^ 1;
     RPTnsMain* pMain = RPTnsMain::GetInstance();
     RPTnsPlayer* pLoser0 =
         pMain->GetPlayerManager()->GetPlayer(GetPlayerAt(other));
-    RPTnsPlayer* pLoser1 = pLoser0->GetPlayerXor2();
+    RPTnsPlayer* pLoser1 = pLoser0->GetPartner();
     RPTnsPlayer* pWinner0 =
         pMain->GetPlayerManager()->GetPlayer(GetPlayerAt(team));
-    RPTnsPlayer* pWinner1 = pWinner0->GetPlayerXor2();
+    RPTnsPlayer* pWinner1 = pWinner0->GetPartner();
     pLoser0->StartEffect(FALSE);
     pLoser1->StartEffect(FALSE);
     pWinner0->StartEffect(TRUE);
@@ -169,13 +169,13 @@ void RPTnsRuleMatch::AddPoint(RPTnsBall* pBall, int team) {
         } else if (rOther < 3) {
             mResult = EResult_Game;
             mGameCount++;
-            RPTnsMain::GetInstance()->GetPlayerManager()->fn_80220B38(0);
+            RPTnsMain::GetInstance()->GetPlayerManager()->SetMoveMode(0);
             AddGame(team);
         }
     } else if (rPoint == 5) {
         mResult = EResult_Game;
         mGameCount++;
-        RPTnsMain::GetInstance()->GetPlayerManager()->fn_80220B38(0);
+        RPTnsMain::GetInstance()->GetPlayerManager()->SetMoveMode(0);
         AddGame(team);
     }
 

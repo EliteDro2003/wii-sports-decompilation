@@ -5,6 +5,7 @@
 
 #include <cstring>
 
+//! Start position of a right-handed player
 static nw4r::math::VEC3 sStartPos(-5.0f, 0.0f, 125.0f);
 
 /**
@@ -22,7 +23,8 @@ void RPTnsPlayerMoveKabeuchi::OnReset() {
 }
 
 /**
- * @brief Puts the player at the start position of a point
+ * @brief Puts the player near the baseline, a little to one side
+ * @details The side depends on the hand.
  */
 void RPTnsPlayerMoveKabeuchi::OnStartPoint() {
     RPTnsPlayerMoveWalkBase::OnStartPoint();
@@ -39,43 +41,45 @@ void RPTnsPlayerMoveKabeuchi::OnStartPoint() {
 
 /**
  * @brief Updates the movement for one ball step
+ * @details The base class also updates the targets from the ball here. This
+ * class does that in OnTeamShot and OnTeamBallPath.
  */
 void RPTnsPlayerMoveKabeuchi::SubCalc() {
-    VF_0x24(1);
+    Step(TRUE);
 }
 
 /**
- * @brief Saves the state of this object
+ * @brief Saves the movement before a swing is simulated
  */
 void RPTnsPlayerMoveKabeuchi::SaveState() {
     std::memcpy(mpState, this, sizeof(RPTnsPlayerMoveKabeuchi));
 }
 
 /**
- * @brief Loads the state of this object
+ * @brief Goes back to the movement of SaveState
  */
 void RPTnsPlayerMoveKabeuchi::LoadState() {
     std::memcpy(this, mpState, sizeof(RPTnsPlayerMoveKabeuchi));
 }
 
 /**
- * @brief Called when a player of the same team hits a ball
+ * @brief Goes on to the ball that the wall will send back
  */
 void RPTnsPlayerMoveKabeuchi::OnTeamShot(RPTnsBall* pBall) {
     UpdateTargets(pBall);
 }
 
 /**
- * @brief Called when the path of a ball of the same team changes
+ * @brief Follows the ball when its spin changes the path
  */
 void RPTnsPlayerMoveKabeuchi::OnTeamBallPath(RPTnsBall* pBall) {
     UpdateTargets(pBall);
 }
 
 /**
- * @brief Updates the walking speed
+ * @brief Updates the walking speed. It is 0 for a time after a swing starts
  */
-void RPTnsPlayerMoveKabeuchi::VF_0x48() {
+void RPTnsPlayerMoveKabeuchi::CalcWalkSpeed() {
     if (mSwingTime <= 0) {
         mWalkSpeed = 0.5f;
     } else {
@@ -85,8 +89,8 @@ void RPTnsPlayerMoveKabeuchi::VF_0x48() {
 }
 
 /**
- * @brief Tests which side of a point the player walks from
+ * @brief Tests whether a point is on the left of the player
  */
-BOOL RPTnsPlayerMoveKabeuchi::VF_0x50(const nw4r::math::VEC3* pPos) {
+BOOL RPTnsPlayerMoveKabeuchi::IsLeftSide(const nw4r::math::VEC3* pPos) {
     return mWalkPos.x > pPos->x;
 }

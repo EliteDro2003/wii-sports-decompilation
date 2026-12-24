@@ -26,21 +26,22 @@
 #include <egg/gfxe.h>
 #include <egg/math.h>
 
-// Sounds of the players. The unsigned type picks the overload of startSound.
-static const unsigned int SOUND_SERVE_REMOTE0 = 2;
-static const unsigned int SOUND_SERVE_REMOTE1 = 3;
+// Sounds of the players: from the speaker of the remote, from the TV, and from
+// the TV for a CPU. The unsigned type picks the overload of startSound.
+static const unsigned int SOUND_SERVE_REMOTE = 2;
+static const unsigned int SOUND_SERVE_TV = 3;
 static const unsigned int SOUND_SERVE_CPU = 4;
-static const unsigned int SOUND_FAST_SERVE_REMOTE0 = 5;
-static const unsigned int SOUND_FAST_SERVE_REMOTE1 = 6;
+static const unsigned int SOUND_FAST_SERVE_REMOTE = 5;
+static const unsigned int SOUND_FAST_SERVE_TV = 6;
 static const unsigned int SOUND_FAST_SERVE_CPU = 7;
-static const unsigned int SOUND_HIT_REMOTE0 = 8;
-static const unsigned int SOUND_HIT_REMOTE1 = 9;
+static const unsigned int SOUND_HIT_REMOTE = 8;
+static const unsigned int SOUND_HIT_TV = 9;
 static const unsigned int SOUND_HIT_CPU = 10;
-static const unsigned int SOUND_TOSS_REMOTE0 = 14;
-static const unsigned int SOUND_TOSS_REMOTE1 = 15;
+static const unsigned int SOUND_TOSS_REMOTE = 14;
+static const unsigned int SOUND_TOSS_TV = 15;
 static const unsigned int SOUND_TOSS_CPU = 16;
 
-// The abilities at level 0, 1 and 2
+//! Abilities at the levels 0, 1 and 2. SetLevel interpolates between them
 static const RPTnsPlayer::Ability ABILITIES[] = {
     {0.0f, 0.4f, 0.4f, 0.6f, 0.4f, 0.6f, 0.4f, 0.0f, 0.0f, 0.2f, 0.8f, 0.7f,
      0.0f, 1.0f},
@@ -50,9 +51,9 @@ static const RPTnsPlayer::Ability ABILITIES[] = {
      1.0f, 0.0f},
 };
 
-// Direction of the light for the shadows of the players
+//! Direction of the light for the shadows of the players
 static nw4r::math::VEC3 sShadowDir(-0.14892f, -0.36767f, -0.40429f);
-// Offset of the effects from the player
+//! Offset of the effects from the player
 static nw4r::math::VEC3 sEffectOffset(0.0f, 0.0f, 0.0f);
 
 static inline RPTnsRuleBase* GetRule() {
@@ -68,6 +69,8 @@ static inline RPTnsCameraBase* GetCamera(int view) {
 
 /**
  * @brief Plays a sound of this player
+ *
+ * @param volume Volume (0-1)
  */
 inline void RPTnsPlayer::PlaySound(u32 id, f32 volume) {
     mpSoundObject->PlayPlayer(id, mIndex, volume);
@@ -91,7 +94,7 @@ RPTnsPlayer::~RPTnsPlayer() {}
 /**
  * @brief Constructor
  *
- * @param index Player number
+ * @param index Player number (0-3)
  */
 RPTnsPlayer::RPTnsPlayer(int index)
     : mDataIndex(0),
@@ -122,8 +125,8 @@ RPTnsPlayer::RPTnsPlayer(int index)
     mDataIndex = 0;
     mCtrlKind = 0;
     mMoveKind = 0;
-    mpRecord0 = NULL;
-    mpRecord1 = NULL;
+    mpBodyRecord = NULL;
+    mpHeadRecord = NULL;
     mpRacket = new RPTnsRacket();
     mpFaceChanger = new RPSportsFaceChanger();
 
@@ -141,16 +144,28 @@ void RPTnsPlayer::LoadResource() {
     mpRacket->LoadResource();
 }
 
-void RPTnsPlayer::CreateRecord(u16 frames, RPGrpModel* pModel0,
-                               RPGrpModel* pModel1) {
-    mpRecord0 = new RPGrpModelRecord(frames, pModel0);
-    mpRecord0->Clear();
-    mpRecord1 = new RPGrpModelRecord(frames, pModel1);
-    mpRecord1->Clear();
+/**
+ * @brief Creates the records of the body, the head and the racket for the
+ * replay
+ *
+ * @param frames Length of the records
+ */
+void RPTnsPlayer::CreateRecord(u16 frames, RPGrpModel* pBodyModel,
+                               RPGrpModel* pHeadModel) {
+    mpBodyRecord = new RPGrpModelRecord(frames, pBodyModel);
+    mpBodyRecord->Clear();
+    mpHeadRecord = new RPGrpModelRecord(frames, pHeadModel);
+    mpHeadRecord->Clear();
     mpRacket->mpModel->CreateRecord(frames);
     mpRacket->mpModel->GetRecord()->Clear();
 }
 
+/**
+ * @brief Makes the player active, without a ball and with the abilities of
+ * level 1
+ *
+ * @details The player also gets the start position of its movement.
+ */
 void RPTnsPlayer::Reset() {
     mSide = ESide_None;
     mIsActive = TRUE;
@@ -164,6 +179,12 @@ void RPTnsPlayer::Reset() {
     SetLevel(1.0f);
 }
 
+/**
+ * @brief Prepares the player for a new point
+ *
+ * @details It forgets the balls and goes to its start position, as the server
+ * or as a receiver.
+ */
 void RPTnsPlayer::StartPoint() {
     mpBalls->Clear();
     mpTossBall = NULL;
@@ -181,6 +202,9 @@ void RPTnsPlayer::StartPoint() {
     StopEffect();
 }
 
+/**
+ * @brief Puts the player at its position for the end of the match
+ */
 void RPTnsPlayer::StartGameSet() {
     RPTnsMain::GetInstance()->GetPlayerManager()->SetMove(
         mIndex, RPTnsPlayerManager::EMove_GameSet);
@@ -189,6 +213,14 @@ void RPTnsPlayer::StartGameSet() {
     mState = EState_None;
 }
 
+/**
+ * @brief Picks the level of the abilities at the start of a match
+ *
+ * @details The level is 1 for a human, and for everyone on a split screen. When
+ * only CPUs play, it is random (0.8-1.2). Otherwise a CPU follows the player at
+ * its place (baseline or net) in the other team: twice the difficulty of a
+ * human, or 1 when that is a CPU too.
+ */
 void RPTnsPlayer::UpdateLevel() {
     if (mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
         SetLevel(1.0f);
@@ -200,6 +232,7 @@ void RPTnsPlayer::UpdateLevel() {
         return;
     }
 
+    // This player is not a human, so only the others need a test
     BOOL isAllCpu = TRUE;
     int i = RPTnsPlayerManager::cPlayerNum - 1;
     do {
@@ -227,6 +260,12 @@ void RPTnsPlayer::UpdateLevel() {
     }
 }
 
+/**
+ * @brief Converts a vector from the court to the player's own half, or back
+ *
+ * @details At the far end of the court this turns it by half a turn. At the
+ * near end both are the same. pOut and pIn can be the same vector.
+ */
 void RPTnsPlayer::Mirror(nw4r::math::VEC3* pOut,
                          const nw4r::math::VEC3* pIn) const {
     if (GetRule()->GetPosition(mIndex) & 1) {
@@ -240,6 +279,9 @@ void RPTnsPlayer::Mirror(nw4r::math::VEC3* pOut,
     }
 }
 
+/**
+ * @brief Updates the player once per frame, before the ball steps
+ */
 void RPTnsPlayer::PreCalc() {
     mpCtrl->PreCalc();
     mpSwing->PreCalc();
@@ -247,6 +289,9 @@ void RPTnsPlayer::PreCalc() {
     mpAvatar->PreCalc();
 }
 
+/**
+ * @brief Updates the player for one ball step
+ */
 void RPTnsPlayer::SubCalc() {
     mpCtrl->SubCalc();
     mpMove->SubCalc();
@@ -254,12 +299,20 @@ void RPTnsPlayer::SubCalc() {
     mpAvatar->SubCalc();
 }
 
+/**
+ * @brief Updates the player once per frame, after the ball steps
+ *
+ * @details It places the avatar, the sound and the effects at the position of
+ * the movement. The effects are turned to the end where the camera of their
+ * view is, and grow with the distance to keep their size on the screen.
+ */
 void RPTnsPlayer::Calc() {
     mpCtrl->Calc();
     mpSwing->Calc();
     mpMove->Calc();
     UpdatePose();
 
+    // The avatar leans around a point 5 units above the feet
     mAvatarPos.x = mPos.x - 5.0f * mDir.y.x;
     mAvatarPos.y = 5.0f + mPos.y - 5.0f * mDir.y.y;
     mAvatarPos.z = mPos.z - 5.0f * mDir.y.z;
@@ -273,6 +326,7 @@ void RPTnsPlayer::Calc() {
     do {
         RPTnsCameraBase* pCamera = GetCamera(i);
 
+        // Turn the effects around when the camera looks from the far end
         nw4r::math::MTX34 mtx;
         RPUtlDir dir = RPUtlDirMath::DIR_IDENTITY;
         if (pCamera->mDir.x.x < 0.0f) {
@@ -289,6 +343,7 @@ void RPTnsPlayer::Calc() {
         f32 depth = diff.x * pCamera->mDir.z.x + diff.y * pCamera->mDir.z.y +
                     diff.z * pCamera->mDir.z.z;
 
+        // Is the player at the end that is far from this camera?
         BOOL isFar = FALSE;
         if (GetRule()->GetPosition(mIndex) & 1) {
             isFar = TRUE;
@@ -316,6 +371,9 @@ void RPTnsPlayer::CalcModel() {
     }
 }
 
+/**
+ * @brief Draws the shadow texture on the ground below the model
+ */
 void RPTnsPlayer::DrawShadow() {
     if (mFlags & EFlag_Hide) {
         return;
@@ -325,45 +383,70 @@ void RPTnsPlayer::DrawShadow() {
 
     nw4r::math::VEC3 scale(100.0f, 1.0f, 100.0f);
     nw4r::math::VEC3 pos = mpAvatar->mViewPos;
-    pos.y = 0.1f;
+    pos.y = 0.1f; // Just above the ground
 
     nw4r::math::MTX34 mtx;
     RPUtlDirMath::MakeMtx(&mtx, pos, RPUtlDirMath::DIR_IDENTITY, scale);
     mpShadow->DrawQuad(mtx, color);
 }
 
+/**
+ * @brief Gets the position in the player's own half
+ *
+ * @details mPos is the one on the court. It is updated once per frame.
+ */
 const nw4r::math::VEC3* RPTnsPlayer::GetPos() const {
     return &mpMove->mPos;
 }
 
+/**
+ * @brief Gets the velocity in the player's own half, per ball step
+ */
 const nw4r::math::VEC3* RPTnsPlayer::GetVelocity() const {
     return &mpMove->mVelocity;
 }
 
+/**
+ * @brief Gets the team: 0 for the players 0 and 2, 1 for the others
+ *
+ * @details It is the same as the end of the court, because the teams never
+ * change ends.
+ */
 int RPTnsPlayer::GetTeam() const {
     return GetRule()->mIsCourtChanged ^ (GetRule()->GetPosition(mIndex) & 1);
 }
 
+/**
+ * @brief Gets the end of the court: 0 for the near one, 1 for the far one
+ */
 int RPTnsPlayer::GetCourtEnd() const {
     return GetRule()->GetPosition(mIndex) & 1;
 }
 
+/**
+ * @brief Gets the place in the team: 0 at the baseline, 2 at the net
+ */
 int RPTnsPlayer::GetFormation() const {
     return GetRule()->GetPosition(mIndex) & 2;
 }
 
-RPTnsPlayer* RPTnsPlayer::GetPlayerXor2() const {
+RPTnsPlayer* RPTnsPlayer::GetPartner() const {
     return RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(mIndex ^ 2);
 }
 
-RPTnsPlayer* RPTnsPlayer::GetPlayerXor1() const {
+RPTnsPlayer* RPTnsPlayer::GetOpponent0() const {
     return RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(mIndex ^ 1);
 }
 
-RPTnsPlayer* RPTnsPlayer::GetPlayerXor3() const {
+RPTnsPlayer* RPTnsPlayer::GetOpponent1() const {
     return RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(mIndex ^ 3);
 }
 
+/**
+ * @brief Starts a swing, and finds out right away whether it will hit a ball
+ *
+ * @param type RPTnsSwing::EState
+ */
 void RPTnsPlayer::Swing(int type) {
     mpSwing->Start(type);
     mpMove->OnSwing();
@@ -377,6 +460,16 @@ void RPTnsPlayer::Swing(int type) {
     mpAvatar->OnSwing(type);
 }
 
+/**
+ * @brief Tosses a new ball for a serve
+ *
+ * @details The ball starts in front of the player, at the side of the racket.
+ * The racket cannot hit it before the next swing starts.
+ *
+ * @param power Strength (0-1)
+ * @return Whether a ball was tossed. The player can only toss one at a time,
+ * and only with EFlag_CanToss
+ */
 BOOL RPTnsPlayer::Toss(f32 power) {
     if (!(mFlags & EFlag_CanToss)) {
         return FALSE;
@@ -397,7 +490,7 @@ BOOL RPTnsPlayer::Toss(f32 power) {
         return FALSE;
     }
 
-    GetRule()->NotifyBallEvent(pBall, 9);
+    GetRule()->NotifyBallEvent(pBall, RPTnsRuleBase::EEvent_Toss);
     RPTnsMain::GetInstance()->GetPlayerManager()->AddBall(pBall);
     mpTossBall = pBall;
     pBall->Toss(&pos, power);
@@ -406,41 +499,50 @@ BOOL RPTnsPlayer::Toss(f32 power) {
 
     if (mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
         mpSoundObject->setRemoteFlag(mpData->GetChannelMask());
-        mpSoundObject->startSound(SOUND_TOSS_REMOTE0, 0);
-        mpSoundObject->startSound(SOUND_TOSS_REMOTE1, 0);
+        mpSoundObject->startSound(SOUND_TOSS_REMOTE, 0);
+        mpSoundObject->startSound(SOUND_TOSS_TV, 0);
     } else {
         mpSoundObject->startSound(SOUND_TOSS_CPU, 0);
     }
     return TRUE;
 }
 
+/**
+ * @brief Tests whether the player's team has to hit the next ball
+ */
 BOOL RPTnsPlayer::IsTurn() const {
     return GetRule()->unk10 == GetTeam();
 }
 
+/**
+ * @brief Hits a ball, as a serve or a normal shot
+ *
+ * @details The control sets the new velocity of the ball. Then the rule, the
+ * opponents, the partner and the movement of this player hear about the shot.
+ */
 void RPTnsPlayer::Shot(RPTnsBall* pBall) {
     if (mState == EState_Serve) {
         mpCtrl->OnServe(pBall);
         GetRule()->NotifyShot(this, FALSE);
         GetRule()->NotifyBallEvent(pBall, RPTnsRuleBase::EEvent_Serve);
 
-        u32 remote0;
-        u32 remote1;
+        u32 remote;
+        u32 tv;
         u32 cpu;
         if (pBall->mFlags & RPTnsBall::EFlag_FastServe) {
-            remote0 = SOUND_FAST_SERVE_REMOTE0;
-            remote1 = SOUND_FAST_SERVE_REMOTE1;
+            remote = SOUND_FAST_SERVE_REMOTE;
+            tv = SOUND_FAST_SERVE_TV;
             cpu = SOUND_FAST_SERVE_CPU;
         } else {
-            remote0 = SOUND_SERVE_REMOTE0;
-            remote1 = SOUND_SERVE_REMOTE1;
+            remote = SOUND_SERVE_REMOTE;
+            tv = SOUND_SERVE_TV;
             cpu = SOUND_SERVE_CPU;
         }
 
         if (mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
             mpSoundObject->setRemoteFlag(mpData->GetChannelMask());
-            PlaySound(remote0, pBall->mSpeedRate);
-            PlaySound(remote1, pBall->mSpeedRate);
+            PlaySound(remote, pBall->mSpeedRate);
+            PlaySound(tv, pBall->mSpeedRate);
         } else {
             PlaySound(cpu, pBall->mSpeedRate);
         }
@@ -449,13 +551,14 @@ void RPTnsPlayer::Shot(RPTnsBall* pBall) {
         GetRule()->NotifyBallEvent(pBall, RPTnsRuleBase::EEvent_Hit);
 
         if (mCtrlKind == RPTnsPlayerManager::ECtrl_Player) {
-            PlaySound(SOUND_HIT_REMOTE0, pBall->mSpeedRate);
-            PlaySound(SOUND_HIT_REMOTE1, pBall->mSpeedRate);
+            PlaySound(SOUND_HIT_REMOTE, pBall->mSpeedRate);
+            PlaySound(SOUND_HIT_TV, pBall->mSpeedRate);
         } else {
             PlaySound(SOUND_HIT_CPU, pBall->mSpeedRate);
         }
     }
 
+    // The ball flies to the other end
     pBall->mpPredict->Calc(pBall, !GetCourtEnd());
 
     int enemy0 = mIndex ^ 1;
@@ -467,27 +570,37 @@ void RPTnsPlayer::Shot(RPTnsBall* pBall) {
     pEnemy0->mpCtrl->OnEnemyShot();
     pEnemy1->mpMove->OnEnemyShot(pBall);
     pEnemy1->mpCtrl->OnEnemyShot();
-    GetPlayerXor2()->mpMove->OnTeamShot(pBall);
+    GetPartner()->mpMove->OnTeamShot(pBall);
     mpMove->OnTeamShot(pBall);
 
     GetRule()->NotifyShot(this, TRUE);
 }
 
+/**
+ * @brief Predicts the path of a ball again when its spin changed after the
+ * shot, and tells this player and the opponents
+ */
 void RPTnsPlayer::UpdateBallPath(RPTnsBall* pBall) {
     pBall->mpPredict->Calc(pBall, !GetCourtEnd());
     mpMove->OnTeamBallPath(pBall);
-    GetPlayerXor1()->mpMove->OnEnemyBallPath(pBall);
-    GetPlayerXor3()->mpMove->OnEnemyBallPath(pBall);
+    GetOpponent0()->mpMove->OnEnemyBallPath(pBall);
+    GetOpponent1()->mpMove->OnEnemyBallPath(pBall);
 }
 
 void RPTnsPlayer::SetMoveMode(int mode) {
-    mpMove->VF_0x44(mode);
+    mpMove->SetMode(mode);
 }
 
 void RPTnsPlayer::AddBall(RPTnsBall* pBall) {
     mpBalls->PushUnique(pBall);
 }
 
+/**
+ * @brief Takes a ball off the list of the balls to hit
+ *
+ * @param isKeep TRUE to look at the ball until the next one comes. FALSE to
+ * forget it, because it goes back to the pool
+ */
 void RPTnsPlayer::RemoveBall(RPTnsBall* pBall, BOOL isKeep) {
     if (isKeep) {
         if (mpBalls->Remove(pBall)) {
@@ -515,14 +628,20 @@ void RPTnsPlayer::RestoreState() {
     mpSwing->RestoreState();
 }
 
-void RPTnsPlayer::MoveStep(int arg0) {
-    mpMove->VF_0x24(arg0);
+void RPTnsPlayer::MoveStep(int isReal) {
+    mpMove->Step(isReal);
 }
 
 int RPTnsPlayer::GetMoveSide() const {
-    return mpMove->VF_0x40();
+    return mpMove->GetSide();
 }
 
+/**
+ * @brief Gets the ball that matters to the player now
+ *
+ * @return The ball that this player tossed, else the next one to hit, else the
+ * last one, else NULL
+ */
 RPTnsBall* RPTnsPlayer::GetBall() const {
     if (mpTossBall != NULL) {
         return mpTossBall;
@@ -539,6 +658,9 @@ RPTnsBall* RPTnsPlayer::GetBall() const {
     return NULL;
 }
 
+/**
+ * @brief Gets the position of GetBall on the court, or zero if there is none
+ */
 const nw4r::math::VEC3* RPTnsPlayer::GetBallPos() const {
     RPTnsBall* pBall = GetBall();
     if (pBall != NULL) {
@@ -568,6 +690,11 @@ void RPTnsPlayer::SetMove(RPTnsPlayerMoveBase* pMove) {
     pMove->mpPlayer = this;
 }
 
+/**
+ * @brief Sets the abilities for a level
+ *
+ * @param level 0-2. ABILITIES is interpolated between two whole levels
+ */
 void RPTnsPlayer::SetLevel(f32 level) {
     const Ability* pHigh;
     const Ability* pLow;
@@ -591,27 +718,33 @@ void RPTnsPlayer::SetLevel(f32 level) {
     mAbility.powerMin = pLow->powerMin * s + pHigh->powerMin * t;
 
     if (mCtrlKind == RPTnsPlayerManager::ECtrl_Cpu && GetFormation()) {
-        mAbility.angleMax = pLow->formationAngleMax * s + pHigh->formationAngleMax * t;
-        mAbility.angleMin = pLow->formationAngleMin * s + pHigh->formationAngleMin * t;
+        mAbility.heightMax =
+            pLow->netHeightMax * s + pHigh->netHeightMax * t;
+        mAbility.heightMin =
+            pLow->netHeightMin * s + pHigh->netHeightMin * t;
     } else {
-        mAbility.angleMax = pLow->angleMax * s + pHigh->angleMax * t;
-        mAbility.angleMin = pLow->angleMin * s + pHigh->angleMin * t;
+        mAbility.heightMax = pLow->heightMax * s + pHigh->heightMax * t;
+        mAbility.heightMin = pLow->heightMin * s + pHigh->heightMin * t;
     }
 
     mAbility.spinMax = pLow->spinMax * s + pHigh->spinMax * t;
     mAbility.spinMin = pLow->spinMin * s + pHigh->spinMin * t;
-    mAbility.reach = pLow->reach * s + pHigh->reach * t;
-    mAbility.returnSpeed =
-        pLow->returnSpeed * s + pHigh->returnSpeed * t;
-    mAbility.timing = pLow->timing * s + pHigh->timing * t;
+    mAbility.chaseRate = pLow->chaseRate * s + pHigh->chaseRate * t;
+    mAbility.returnRate = pLow->returnRate * s + pHigh->returnRate * t;
+    mAbility.delayMax = pLow->delayMax * s + pHigh->delayMax * t;
 }
 
+/**
+ * @brief Starts the effect at the end of a point
+ *
+ * @param isGood Whether the team of this player won the point
+ */
 void RPTnsPlayer::StartEffect(BOOL isGood) {
     int effect;
     if (!isGood) {
-        effect = 5;
+        effect = EEffect_Miss;
     } else {
-        effect = mpData->GetChannel() >= 0 ? mpData->mPlayer : 4;
+        effect = mpData->GetChannel() >= 0 ? mpData->mPlayer : EEffect_Cpu;
     }
 
     mpEffects[effect][0]->create();

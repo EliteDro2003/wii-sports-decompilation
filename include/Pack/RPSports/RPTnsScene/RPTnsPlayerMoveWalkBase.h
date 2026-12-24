@@ -60,7 +60,7 @@ public:
     virtual void SubCalc();                         // at 0x14
     virtual void Calc();                            // at 0x18
     virtual void OnStartPoint();                    // at 0x1C
-    virtual void VF_0x24(int isReal);               // at 0x24
+    virtual void Step(int isReal);                  // at 0x24
     virtual void OnTeamShot(RPTnsBall* pBall);      // at 0x28
     virtual void OnSwing();                         // at 0x34
     virtual void OnEnemyBallPath(RPTnsBall* pBall); // at 0x38
@@ -69,19 +69,19 @@ public:
      *
      * @return RPTnsPlayer::ESide or cNoSide
      */
-    virtual int VF_0x40() {
+    virtual int GetSide() {
         return mpTarget->side;
     } // at 0x40
-    virtual void VF_0x44(int mode); // at 0x44
+    virtual void SetMode(int mode); // at 0x44
     /**
      * @brief Updates mWalkSpeed, at the start of each ball step
      */
-    virtual void VF_0x48() {} // at 0x48
+    virtual void CalcWalkSpeed() {} // at 0x48
     /**
      * @brief Starts the walk back to the waiting position
      */
-    virtual void StartReturn() {}                       // at 0x4C
-    virtual BOOL VF_0x50(const nw4r::math::VEC3* pPos); // at 0x50
+    virtual void StartReturn() {}                          // at 0x4C
+    virtual BOOL IsLeftSide(const nw4r::math::VEC3* pPos); // at 0x50
 
     void Collide(const nw4r::math::VEC3* pNormal, int part, f32 depth,
                  f32 friction, f32 bounce);

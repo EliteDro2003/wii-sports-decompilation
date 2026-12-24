@@ -1,5 +1,6 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsObjManager.h>
 
+#include <Pack/RPSports/RPTnsScene/RPTnsAudience.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsConfig.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsDemoCameraCtrl.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsField.h>
@@ -7,35 +8,14 @@
 #include <Pack/RPSports/RPTnsScene/RPTnsObjBase.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsObjPool.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsPole.h>
-
-// TODO: Move these classes to their own headers
-
-class RPTnsAudience : public RPTnsObjBase {
-public:
-    RPTnsAudience();
-
-private:
-    char unk8[0x10 - 0x8];
-};
-
-class RPTnsWall : public RPTnsObjBase {
-public:
-    RPTnsWall();
-
-private:
-    char unk8[0x1C - 0x8];
-};
-
-class RPTnsTarget : public RPTnsObjBase {
-public:
-    RPTnsTarget();
-
-private:
-    char unk8[0x1C - 0x8];
-};
+#include <Pack/RPSports/RPTnsScene/RPTnsTarget.h>
+#include <Pack/RPSports/RPTnsScene/RPTnsWall.h>
 
 RPTnsObjManager::~RPTnsObjManager() {}
 
+/**
+ * @brief Creates the objects of the game mode
+ */
 RPTnsObjManager::RPTnsObjManager() {
     // This also clears mpPole, because the loop runs once too often
     int i = EObj_Max;
@@ -94,6 +74,9 @@ RPTnsObjManager::RPTnsObjManager() {
     }
 }
 
+/**
+ * @brief Loads the resources of every object
+ */
 void RPTnsObjManager::LoadResource() {
     int i = EObj_Max - 1;
     do {
@@ -103,6 +86,12 @@ void RPTnsObjManager::LoadResource() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Resets every object and marks it as disabled
+ *
+ * @details The list keeps its objects, and OnDisable is not called.
+ * RPTnsSequenceManager clears the list and enables the objects again.
+ */
 void RPTnsObjManager::Reset() {
     int i = EObj_Max - 1;
     do {
@@ -113,6 +102,9 @@ void RPTnsObjManager::Reset() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Forgets the enabled objects without a call of OnDisable
+ */
 void RPTnsObjManager::ClearList() {
     mpEnableList->Clear();
 }
@@ -137,6 +129,9 @@ BOOL RPTnsObjManager::IsEnable(int obj) const {
     return FALSE;
 }
 
+/**
+ * @brief Updates the enabled objects once per frame, before the ball steps
+ */
 void RPTnsObjManager::PreCalc() {
     RPTnsObjBase* pObj;
 
@@ -146,6 +141,9 @@ void RPTnsObjManager::PreCalc() {
     }
 }
 
+/**
+ * @brief Updates the enabled objects for one ball step
+ */
 void RPTnsObjManager::SubCalc() {
     RPTnsObjBase* pObj;
 
@@ -155,6 +153,9 @@ void RPTnsObjManager::SubCalc() {
     }
 }
 
+/**
+ * @brief Updates the enabled objects once per frame, after the ball steps
+ */
 void RPTnsObjManager::Calc() {
     RPTnsObjBase* pObj;
 
@@ -164,6 +165,9 @@ void RPTnsObjManager::Calc() {
     }
 }
 
+/**
+ * @brief Updates the enabled objects after the cameras
+ */
 void RPTnsObjManager::CalcView() {
     RPTnsObjBase* pObj;
 
@@ -173,6 +177,9 @@ void RPTnsObjManager::CalcView() {
     }
 }
 
+/**
+ * @brief Updates the models of the enabled objects
+ */
 void RPTnsObjManager::CalcModel() {
     RPTnsObjBase* pObj;
 
@@ -200,6 +207,9 @@ void RPTnsObjManager::DrawLayout() {
     }
 }
 
+/**
+ * @brief Draws the enabled objects, before the balls
+ */
 void RPTnsObjManager::Draw() {
     RPTnsObjBase* pObj;
 
@@ -209,15 +219,30 @@ void RPTnsObjManager::Draw() {
     }
 }
 
-void RPTnsObjManager::CollideBall(RPTnsBall* pBall, int arg1) {
+/**
+ * @brief Collides a ball with every enabled object
+ *
+ * @param isReal FALSE when the path of the ball is only simulated
+ */
+void RPTnsObjManager::CollideBall(RPTnsBall* pBall, int isReal) {
     RPTnsObjBase* pObj;
 
     mpEnableList->Rewind();
     while ((pObj = mpEnableList->Next()) != NULL) {
-        pObj->CollideBall(pBall, arg1);
+        pObj->CollideBall(pBall, isReal);
     }
 }
 
+/**
+ * @brief Collides a part of a player with every enabled object
+ *
+ * @param pMove Movement of the player
+ * @param pPos Position on the court of the center of the part
+ * @param part RPTnsPlayerMoveWalkBase sends 0 for the point that the player
+ * walks at, and 1 for the body
+ * @param pArg Not NULL when the step is real, NULL when it is only simulated
+ * @param radius Radius of the part
+ */
 void RPTnsObjManager::CollidePlayer(RPTnsPlayerMoveWalkBase* pMove,
                                     const nw4r::math::VEC3* pPos, int part,
                                     void* pArg, f32 radius) {

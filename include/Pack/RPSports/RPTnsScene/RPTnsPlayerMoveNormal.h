@@ -32,7 +32,7 @@ public:
     virtual void SaveState();                   // at 0x2C
     virtual void LoadState();                   // at 0x30
     virtual void OnSwing();                     // at 0x34
-    virtual void VF_0x48();                     // at 0x48
+    virtual void CalcWalkSpeed();               // at 0x48
     virtual void StartReturn();                 // at 0x4C
 
 private:

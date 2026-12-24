@@ -43,7 +43,7 @@ static inline BOOL IsValid(const RPTnsBallPredict* pPredict) {
  * @brief Fills the targets from the path of a ball
  *
  * @details The targets are spread evenly over the part of the path that is in
- * reach. Each one is next to the ball, on the side that VF_0x50 picks.
+ * reach. Each one is next to the ball, on the side that IsLeftSide picks.
  *
  * MATCH: UpdateTargets has the same body, but its locals are in another order
  * than in the inlined copies of this function.
@@ -64,12 +64,12 @@ inline void RPTnsPlayerMoveWalkBase::FillTargets(RPTnsBall* pBall) {
             mpPlayer->Mirror(&local, &pos);
 
             f32 reach;
-            if (VF_0x50(&local)) {
-                p->side = RPTnsPlayer::ESide_1;
+            if (IsLeftSide(&local)) {
+                p->side = RPTnsPlayer::ESide_Left;
                 reach = HIT_DISTANCE;
             } else {
                 reach = -HIT_DISTANCE;
-                p->side = RPTnsPlayer::ESide_0;
+                p->side = RPTnsPlayer::ESide_Right;
             }
             p->pos.x = local.x + reach;
             p->pos.y = local.y;
@@ -114,7 +114,7 @@ void RPTnsPlayerMoveWalkBase::OnReset() {
  * @brief Stops every movement for a new point
  *
  * @details The derived classes set the start position after this. A CPU gets a
- * little of its stamina (unk48) back.
+ * little of mStamina back.
  */
 void RPTnsPlayerMoveWalkBase::OnStartPoint() {
     mPos = RPUtlDirMath::VEC3_ZERO;
@@ -134,9 +134,9 @@ void RPTnsPlayerMoveWalkBase::OnStartPoint() {
     mpTarget = &mTargets[0];
 
     if (mpPlayer->mCtrlKind == RPTnsPlayerManager::ECtrl_Cpu) {
-        unk48 += 0.05f;
-        if (unk48 > 1.0f) {
-            unk48 = 1.0f;
+        mStamina += 0.05f;
+        if (mStamina > 1.0f) {
+            mStamina = 1.0f;
         }
     }
 }
@@ -162,12 +162,12 @@ void RPTnsPlayerMoveWalkBase::UpdateTargets(RPTnsBall* pBall) {
             mpPlayer->Mirror(&local, &pos);
 
             f32 reach;
-            if (VF_0x50(&local)) {
-                p->side = RPTnsPlayer::ESide_1;
+            if (IsLeftSide(&local)) {
+                p->side = RPTnsPlayer::ESide_Left;
                 reach = HIT_DISTANCE;
             } else {
                 reach = -HIT_DISTANCE;
-                p->side = RPTnsPlayer::ESide_0;
+                p->side = RPTnsPlayer::ESide_Right;
             }
             p->pos.x = local.x + reach;
             p->pos.y = local.y;
@@ -188,7 +188,7 @@ void RPTnsPlayerMoveWalkBase::UpdateTargets(RPTnsBall* pBall) {
  *
  * @param pPos Position of the ball, in the player's own half
  */
-BOOL RPTnsPlayerMoveWalkBase::VF_0x50(const nw4r::math::VEC3* pPos) {
+BOOL RPTnsPlayerMoveWalkBase::IsLeftSide(const nw4r::math::VEC3* pPos) {
     if (pPos->x >= 30.0f) {
         return FALSE;
     }
@@ -224,7 +224,7 @@ void RPTnsPlayerMoveWalkBase::SubCalc() {
         }
     }
 
-    VF_0x24(1);
+    Step(1);
 }
 
 /**
@@ -232,10 +232,10 @@ void RPTnsPlayerMoveWalkBase::SubCalc() {
  * steps
  */
 void RPTnsPlayerMoveWalkBase::Calc() {
-    if (mpTarget->side == RPTnsPlayer::ESide_0) {
-        mpPlayer->mSide = RPTnsPlayer::ESide_0;
-    } else if (mpTarget->side == RPTnsPlayer::ESide_1) {
-        mpPlayer->mSide = RPTnsPlayer::ESide_1;
+    if (mpTarget->side == RPTnsPlayer::ESide_Right) {
+        mpPlayer->mSide = RPTnsPlayer::ESide_Right;
+    } else if (mpTarget->side == RPTnsPlayer::ESide_Left) {
+        mpPlayer->mSide = RPTnsPlayer::ESide_Left;
     } else {
         mpPlayer->mSide = RPTnsPlayer::ESide_None;
     }
@@ -252,8 +252,8 @@ void RPTnsPlayerMoveWalkBase::Calc() {
  *
  * @param isReal Whether this is not a simulated swing of RPTnsSwing
  */
-void RPTnsPlayerMoveWalkBase::VF_0x24(int isReal) {
-    VF_0x48();
+void RPTnsPlayerMoveWalkBase::Step(int isReal) {
+    CalcWalkSpeed();
 
     mSwingTime--;
     if (mSwingTime < -1) {
@@ -325,7 +325,7 @@ void RPTnsPlayerMoveWalkBase::VF_0x24(int isReal) {
     // between the net and the partner
     if (mpPlayer->GetFormation() && RPTnsConfig::GetInstance()->GetGameMode() ==
                                         RPTnsConfig::EGameMode_Vs) {
-        nw4r::math::VEC3 partner = *mpPlayer->GetPlayerXor2()->GetPos();
+        nw4r::math::VEC3 partner = *mpPlayer->GetPartner()->GetPos();
         f32 limit = 0.5f * partner.z;
         if (mWalkPos.z > limit) {
             mWalkPos.z = limit;
@@ -607,12 +607,12 @@ void RPTnsPlayerMoveWalkBase::SelectTarget() {
 /**
  * @brief Starts the step or the jump of a swing
  *
- * @details For a forehand or a backhand, unk44 becomes the distance to the
- * ball: 0 at 10 units, 1 from 30 units on, and negative below 10 units. It
+ * @details For a forehand or a backhand, mSwingDistRate becomes the distance to
+ * the ball: 0 at 10 units, 1 from 30 units on, and negative below 10 units. It
  * stays 0 when the function does not get that far.
  */
 void RPTnsPlayerMoveWalkBase::StartSwing() {
-    unk44 = 0.0f;
+    mSwingDistRate = 0.0f;
 
     if (!mpPlayer->IsTurn()) {
         return;
@@ -699,7 +699,7 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
             mStepVelocity.y = 0.2f * rate;
             mStepVelocity.z = diff.z * speed;
         }
-        unk44 = rate;
+        mSwingDistRate = rate;
 
         // Jump to a high ball
         f32 height = (diff.y - 10.0f) / 20.0f;
@@ -744,7 +744,7 @@ void RPTnsPlayerMoveWalkBase::StartSwing() {
 
     // A player without stamina steps at half the speed. If there was no new
     // step, this scales what is left of the last one
-    f32 speed = (0.5f + 0.5f * unk48) * mpPlayer->mAbility.dashSpeed;
+    f32 speed = (0.5f + 0.5f * mStamina) * mpPlayer->mAbility.dashSpeed;
     mStepVelocity.x *= speed;
     mStepVelocity.z *= speed;
 }
@@ -835,14 +835,14 @@ void RPTnsPlayerMoveWalkBase::CalcDir() {
 /**
  * @brief Makes a CPU tired as it moves in a rally
  *
- * @details This lowers the stamina (unk48), and with it the speed in a match.
+ * @details This lowers mStamina, and with it the speed in a match.
  */
 void RPTnsPlayerMoveWalkBase::CalcTired() {
     if (RPTnsMain::GetInstance()->GetSequenceManager()->GetRule()->mState ==
         RPTnsRuleBase::EState_Play) {
-        unk48 -= 0.001f * LenXZ(mVelocity);
-        if (unk48 < 0.0f) {
-            unk48 = 0.0f;
+        mStamina -= 0.001f * LenXZ(mVelocity);
+        if (mStamina < 0.0f) {
+            mStamina = 0.0f;
         }
     }
 }
@@ -850,13 +850,13 @@ void RPTnsPlayerMoveWalkBase::CalcTired() {
 /**
  * @brief Reacts to the end of a point or a game in a match
  *
- * @param mode 0 after a game, to restore the stamina (unk48). 1 after a point,
- * to stop 30% of the way to the target
+ * @param mode EMode_*: 0 after a game, to restore mStamina. 1 after a point, to
+ * stop 30% of the way to the target
  */
-void RPTnsPlayerMoveWalkBase::VF_0x44(int mode) {
+void RPTnsPlayerMoveWalkBase::SetMode(int mode) {
     switch (mode) {
     case 0:
-        unk48 = 1.0f;
+        mStamina = 1.0f;
         break;
 
     case 1:

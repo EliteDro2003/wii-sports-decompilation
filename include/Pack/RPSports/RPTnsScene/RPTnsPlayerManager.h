@@ -25,11 +25,32 @@ class RPTnsSwing;
 // guesses.
 
 /**
- * @brief Owner of the players, their controls and their movements
+ * @brief Owner of the four players and of the parts that they use
+ *
+ * @details RPTnsMain has one. Each player has its own controls, movements and
+ * swing. Setup and the Set functions choose which of them the player uses, and
+ * which avatar and data it gets from RPTnsMiiManager.
+ *
+ * A player that is not active does nothing. The training games turn off the
+ * ones that they do not need.
  */
 class RPTnsPlayerManager : public RP_DEBUG_STUB_2 {
 public:
     enum { cPlayerNum = 4, cDataNum = 18 };
+
+    /**
+     * @brief Index of an avatar, its data and its icons
+     *
+     * @details The CPUs are the ones of RPTnsMiiManager.
+     */
+    enum EData {
+        EData_None,         //!< Shade: no human chose this place
+        EData_Player,       //!< Players 1 to 4
+        EData_Cpu0 = 5,     //!< CPUs 0 to 3
+        EData_NextCpu0 = 9, //!< RPTnsMiiManager::GetNextCpu of CPUs 0 to 3
+        EData_Cpu4 = 13,    //!< CPUs 4 to 7
+        EData_Trainer = 17, //!< RPTnsMiiManager::cTrainer
+    };
 
     enum ECtrl {
         ECtrl_Cpu,
@@ -43,9 +64,9 @@ public:
         EMove_Normal,
         EMove_Training,
         EMove_Fixed,
-        EMove_Kabeuchi,
-        EMove_Select,
-        EMove_GameSet,
+        EMove_Kabeuchi, //!< Wall practice
+        EMove_Select,   //!< Position select
+        EMove_GameSet,  //!< End of a match
 
         EMove_Max
     };
@@ -56,9 +77,6 @@ public:
 
     void LoadResource();
     void Reset();
-    /**
-     * @brief Saves which player data each player uses
-     */
     void SaveSelect();
 
     void PreCalc();
@@ -66,14 +84,8 @@ public:
     void Calc();
     void CalcModel();
     void DrawShadow();
-    /**
-     * @brief Resets the active players for a new point
-     */
     void StartPoint();
 
-    /**
-     * @brief Sets the data, control and movement of a player and resets it
-     */
     void Setup(int player, int data, int ctrl, int move);
     void SetPlayerData(int player, int data);
     void SetCtrl(int player, int ctrl);
@@ -81,7 +93,7 @@ public:
     void SetActive(int player, BOOL active);
 
     // These work on every active player
-    void fn_80220B38(int arg0);
+    void SetMoveMode(int mode);
     void AddBall(RPTnsBall* pBall);
     void RemoveBall(RPTnsBall* pBall, BOOL isKeep);
     void SetFlag(u32 flag);
@@ -107,7 +119,7 @@ public:
     RPSysKokeshiIcon* mpIcons[cDataNum];                    // at 0x208
     RPSysKokeshiIcon* mpColorIcons[cDataNum];               // at 0x250
     RPTnsPlayerData* mpDatas[cDataNum];                     // at 0x298
-    char unk2E0[0x304 - 0x2E0];
+    char unk2E0[0x304 - 0x2E0];                             // nothing uses this
 };
 
 //! @}

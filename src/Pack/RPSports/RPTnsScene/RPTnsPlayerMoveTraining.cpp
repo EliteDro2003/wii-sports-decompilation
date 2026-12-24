@@ -78,7 +78,7 @@ void RPTnsPlayerMoveTraining::OnEnemyShot(RPTnsBall* pBall) {
 /**
  * @brief Updates the walking speed. The player stands still in a swing
  */
-void RPTnsPlayerMoveTraining::VF_0x48() {
+void RPTnsPlayerMoveTraining::CalcWalkSpeed() {
     if (mSwingTime <= 0) {
         mWalkSpeed = 0.25f;
     } else {
