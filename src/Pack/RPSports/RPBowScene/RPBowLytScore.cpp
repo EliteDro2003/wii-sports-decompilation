@@ -63,7 +63,7 @@ RPBowLytScore::~RPBowLytScore() {}
 /**
  * @brief Creates the player icons for the score layout
  */
-void RPBowLytScore::VF_0x08() {
+void RPBowLytScore::Configure() {
     for (int i = 0; i < 4; i++) {
         RPSysKokeshiGenInfo info;
         GXColor color = {0, 0, 0, 0};
@@ -469,7 +469,7 @@ void RPBowLytScore::Draw() {
  * @brief Draws the visible frames for every player
  * @details With three frames shown, the tenth frame uses its own layout.
  */
-void RPBowLytScore::VF_0x1C() {
+void RPBowLytScore::DrawOver() {
     for (int row = 0; row < unkBA8; row++) {
         for (int col = 0; col < unkBA4; col++) {
             int idx = col;

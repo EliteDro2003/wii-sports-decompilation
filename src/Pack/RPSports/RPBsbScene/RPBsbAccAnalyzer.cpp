@@ -109,10 +109,11 @@ f32 RPBsbAccAnalyzer::GetPower() {
  *
  * @bug The loop takes the newest sample first and then goes from old to new,
  * but it leaves out the oldest sample. It also copies each one over the newest
- * sample of the controller. With three or more samples, getCoreStatus() then
- * returns the second newest one until the controller is read again.
- * @bug mEnd is only set for the first sample of the frame. When a later sample
- * ends the recording, GetPower uses the end of an earlier recording.
+ * sample of the controller, so the last pass repeats the sample before it. With
+ * three or more samples, getCoreStatus() then returns the second newest one
+ * until the controller is read again.
+ * @bug mEnd is only set in the first pass. When a later pass ends the
+ * recording, GetPower uses the end of an earlier recording, or 0.
  *
  * @param pController Controller
  * @param num Number of samples, 0 uses the last status again

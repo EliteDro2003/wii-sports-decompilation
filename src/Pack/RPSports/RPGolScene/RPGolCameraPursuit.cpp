@@ -310,7 +310,7 @@ int RPGolCameraPursuit::CheckStart(const RPGolCameraBase* pCamera) {
                       pPlayer);
 }
 
-f32 RPGolCameraPursuit::VF_0xC(const RPGolBall* /* pBall */) {
+f32 RPGolCameraPursuit::GetBallScaleDepth(const RPGolBall* /* pBall */) {
     return 1000.0f;
 }
 

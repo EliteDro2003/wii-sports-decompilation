@@ -66,9 +66,9 @@ void RPTnsCtrlPlayer::PreCalc() {
         bias = RPTnsAccAnalyzer::ESide_None;
     } else if (mpPlayer->mState == RPTnsPlayer::EState_Serve) {
         if (mpPlayer->mpData->mHand != 0) {
-            bias = RPTnsAccAnalyzer::ESide_B;
+            bias = RPTnsAccAnalyzer::ESide_Left;
         } else {
-            bias = RPTnsAccAnalyzer::ESide_A;
+            bias = RPTnsAccAnalyzer::ESide_Right;
         }
     } else {
         bias = mpPlayer->mSide;

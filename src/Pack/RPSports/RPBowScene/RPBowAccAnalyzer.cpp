@@ -8,28 +8,35 @@
 
 // NOTE: No official symbols exist for these functions. Names are guesses.
 
-// One sample of the history below (see RPUtlAccComplementer)
+/**
+ * @brief One sample of the history below (see RPUtlAccComplementer)
+ */
 struct AccHistoryEntry {
     nw4r::math::VEC3 raw;      // at 0x0
-    nw4r::math::VEC3 filtered; // at 0xC
-    nw4r::math::VEC3 diff;     // at 0x18
-    nw4r::math::VEC3 prevDiff; // at 0x24
+    nw4r::math::VEC3 filtered; // at 0xC, raw with the spikes filled in
+    nw4r::math::VEC3 diff;     // at 0x18, change of raw since the last sample
+    nw4r::math::VEC3 prevDiff; // at 0x24, a copy of diff
 };
 
-// The acceleration history of RPUtlAccComplementer. That unit has no header
-// yet, so this is a copy with the parts that only Bowling uses.
+/**
+ * @brief The acceleration history of RPUtlAccComplementer
+ * @details A ring of samples. While an axis is off the scale of the sensor (a
+ * spike), its real values are unknown. When the spike ends, that unit replaces
+ * them by a curve. It has no header yet, so this is a copy with the parts that
+ * only Bowling uses.
+ */
 struct AccHistory {
     enum { SAVE_NUM = 17 };
 
     nw4r::math::VEC3 savedFiltered[32]; // at 0x0
     int savedSpikeStart[3];             // at 0x180
-    int head;                           // at 0x18C
+    int head;                           // at 0x18C, where the next one goes
     int size;                           // at 0x190
     AccHistoryEntry* pEntries;          // at 0x194
-    int spikeStart[3];                  // at 0x198
-    f32 slopeScale[2];                  // at 0x1A4
+    int spikeStart[3];                  // at 0x198, per axis, -1: no spike
+    f32 slopeScale[2];                  // at 0x1A4, shape of the curve
     f32 slopeBase[2];                   // at 0x1AC
-    f32 threshold;                      // at 0x1B4
+    f32 threshold;                      // at 0x1B4, a spike starts here
 
     int Wrap(int i) {
         while (i < 0) {
@@ -94,8 +101,13 @@ struct AccHistory {
         slopeBase[1] = end;
     }
 
-    // The release fills an unfinished spike in the filtered samples only for
-    // its own reading, and puts the old values back afterwards
+    /**
+     * @brief Keeps the filtered samples, so that the release can fill an
+     * unfinished spike for its own reading only
+     * @bug The loops take the first 17 entries of the ring, not the newest 17.
+     * The samples of the spike are usually elsewhere, and then they stay filled
+     * after Restore().
+     */
     void Save() {
         for (int i = 0; i < SAVE_NUM; i++) {
             savedFiltered[i] = pEntries[i].filtered;
@@ -117,30 +129,30 @@ struct AccHistory {
 // The swing values of the Bowling parameter file
 struct RPBowSwingParam {
     u8 _00[0x50];
-    f32 slopeBase[2];     // at 0x50
+    f32 slopeBase[2];     // at 0x50, see AccHistory
     f32 slopeScale[2];    // at 0x58
     u8 _60[0x4];
-    f32 swingScaleStep;   // at 0x64
-    f32 swingAngleRate;   // at 0x68
+    f32 swingScaleStep;   // at 0x64, per frame
+    f32 swingAngleRate;   // at 0x68, scale of the backswing
     f32 swingAccelRate;   // at 0x6C
-    f32 forwardAngleRate; // at 0x70
-    int sideFrames;       // at 0x74
+    f32 forwardAngleRate; // at 0x70, scale of the forward swing
+    int sideFrames;       // at 0x74, frames after the release to find the side
     u8 _78[0x20];
-    int sideStillFrames;  // at 0x98
+    int sideStillFrames;  // at 0x98, samples that must be still for the side
     f32 sideStillDiff;    // at 0x9C
-    f32 turnedMax;        // at 0xA0
-    f32 turnedMin;        // at 0xA4
-    f32 minSideAcc;       // at 0xA8
+    f32 turnedMax;        // at 0xA0, in degrees
+    f32 turnedMin;        // at 0xA4, in degrees
+    f32 minSideAcc;       // at 0xA8, below it the roll cannot be read
     u8 _AC[0x4];
-    f32 topDiff;          // at 0xB0
-    f32 topAngleStep;     // at 0xB4
-    f32 topMaxDiff;       // at 0xB8
-    int readyFrames;      // at 0xBC
+    f32 topDiff;          // at 0xB0, a jolt that starts the forward swing
+    f32 topAngleStep;     // at 0xB4, only used in EPhase_Top
+    f32 topMaxDiff;       // at 0xB8, only used in EPhase_Top
+    int readyFrames;      // at 0xBC, samples that must be still in EPhase_Ready
     f32 readyAngleStep;   // at 0xC0
     f32 readyDiff;        // at 0xC4
     u8 _C8[0x4];
-    int stillFrames;      // at 0xCC
-    f32 stillDelta;       // at 0xD0
+    int stillFrames;      // at 0xCC, frames that must be still in EPhase_Idle
+    f32 stillDelta;       // at 0xD0, a movement below it is still
 };
 
 static inline const RPBowSwingParam* GetParam() {
@@ -148,9 +160,10 @@ static inline const RPBowSwingParam* GetParam() {
         RPBowResourceManager::sInstance->pGlobalFile);
 }
 
-// The whole-number parameters. They are read through a const manager: the
-// original loads the file pointer again when both kinds are used, which MWCC
-// only does when one access is const and the other is not.
+// The whole-number parameters.
+// MATCH: They are read through a const manager. The original loads the file
+// pointer again when both kinds are used, which MWCC only does when one access
+// is const and the other is not.
 static inline const RPBowSwingParam* GetFrameParam() {
     const RPBowResourceManager* pMgr = RPBowResourceManager::sInstance;
     return static_cast<const RPBowSwingParam*>(pMgr->pGlobalFile);
@@ -197,15 +210,19 @@ static inline void ResetTrack(RPBowAccAnalyzer* pAnalyzer) {
 
 extern "C" {
 
-// Both in RPUtlAccComplementer
+// These three are in RPUtlAccComplementer.
+// Constructor
 AccHistory* fn_801C71F4(void* pMem, int size);
+// Adds a sample
 void fn_801C6B64(AccHistory* pHistory, const nw4r::math::VEC3* pAcc);
+// Fills the unfinished spikes, as if they ended after some extra samples
 void fn_801C67B8(AccHistory* pHistory, f32 scale0, f32 scale1, int extra);
 
 /**
- * @brief Creates the swing history and sets the swing tuning
+ * @brief Creates the swing history and sets the swing tuning. RPBowScene calls
+ * it after it allocates the object.
  */
-void fn_8031EBC8(RPBowAccAnalyzer* pThis, void* pOwner) {
+void RPBowAccAnalyzerInit(RPBowAccAnalyzer* pThis, void* pOwner) {
     pThis->pOwner = pOwner;
 
     AccHistory* pHistory = static_cast<AccHistory*>(operator new(0x1B8));
@@ -226,8 +243,8 @@ void fn_8031EBC8(RPBowAccAnalyzer* pThis, void* pOwner) {
     pThis->twistSampleNum = 5;
     pThis->checkTurned = true;
     pThis->field_0x118 = 1.0f;
-    pThis->endFrame = 3;
-    pThis->result = 6;
+    pThis->rumbleEndFrame = 3;
+    pThis->rumbleFrames = 6;
     pThis->areaFrames = 6;
     pThis->minArea = -0.15f;
     pThis->minMovingFrame = 40;
@@ -240,32 +257,39 @@ void fn_8031EBC8(RPBowAccAnalyzer* pThis, void* pOwner) {
 }
 
 /**
- * @brief Resets the swing
+ * @brief Clears the swing when the scene is reset
  */
-void fn_8031EB70(RPBowAccAnalyzer* pThis) {
+void RPBowAccAnalyzerReset(RPBowAccAnalyzer* pThis) {
     ResetTrack(pThis);
 }
 
 /**
- * @brief Resets the swing (second copy)
+ * @brief Clears the swing before each throw. The same code as
+ * RPBowAccAnalyzerReset.
  */
-void fn_8031EB18(RPBowAccAnalyzer* pThis) {
+void RPBowAccAnalyzerResetThrow(RPBowAccAnalyzer* pThis) {
     ResetTrack(pThis);
 }
 
 /**
  * @brief Adds this frame's acceleration samples and updates the swing
+ * @details Gravity gives the angle of the remote while it is still. During the
+ * swing it does not, so the angle is estimated from the force. At the release,
+ * the force gives the speed, and the sideways force gives the twist.
  *
- * @param pPoints Samples of this frame
+ * @param pPoints Samples of this frame, in G
  * @param count Number of samples
  * @param held Whether the ball is held (button down)
- * @param scale Largest acceleration that the remote can measure
+ * @param scale Largest acceleration that counts, on each axis
  * @param leftHanded Whether the player is left-handed
+ * @return Pointer to the active flag. The only caller ignores it.
  */
-void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
-                  int count, bool held, f32 scale, bool leftHanded) {
+void* RPBowAccAnalyzerUpdate(RPBowAccAnalyzer* pThis,
+                             nw4r::math::VEC3* pPoints, int count, bool held,
+                             f32 scale, bool leftHanded) {
     RPBowSwingTrack* pTrack = &pThis->track;
 
+    // The average of the samples, or the last value if there are none
     nw4r::math::VEC3 acc;
     if (count != 0) {
         acc = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
@@ -305,15 +329,19 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
     pThis->pHistory->threshold = scale;
     fn_801C6B64(pThis->pHistory, &acc);
 
+    // The step of quickAcc uses slowAcc, not quickAcc itself. So quickAcc is
+    // 4.5 times slowAcc, which has the same direction and is no quicker.
     nw4r::math::VEC3 prevSlow = pTrack->slowAcc;
     pTrack->slowAcc += (acc - pTrack->slowAcc) * 0.1f;
     nw4r::math::VEC3 delta = pTrack->slowAcc - prevSlow;
     pTrack->quickAcc += (acc - pTrack->slowAcc) * 0.5f;
-    pTrack->readyLevel = 0;
+    pTrack->readyLevel = RPBowSwingTrack::EReadyLevel_None;
 
+    // The result is unused
     nw4r::math::VEC3 newest = pThis->pHistory->GetFiltered(0);
     nw4r::math::VEC3Len(&newest);
 
+    // Remember in which pose the remote last rested, and how long ago
     if (!pTrack->isReleased) {
         CountStill(delta, pTrack->restFrame);
 
@@ -344,6 +372,7 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
             pTrack->unsteadyFrame++;
         }
 
+        // Follow the angle, slowly while the remote moves
         f32 angle = GetAngle(pTrack->quickAcc);
         pTrack->prevAngle = pTrack->angle;
         if (isSteady) {
@@ -361,11 +390,12 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
         }
 
         if (pTrack->lowAngleFrame > pThis->minLowAngleFrame) {
-            pTrack->readyLevel = 2;
+            pTrack->readyLevel = RPBowSwingTrack::EReadyLevel_Pose;
         } else {
-            pTrack->readyLevel = 1;
+            pTrack->readyLevel = RPBowSwingTrack::EReadyLevel_Idle;
         }
 
+        // Start, if the remote was still in the last two seconds
         if (pTrack->unsteadyFrame < 120 && held) {
             pThis->SetPhase(RPBowSwingTrack::EPhase_Ready);
             pThis->track.isStarted = true;
@@ -402,6 +432,7 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
         }
         pTrack->shownAngle = pTrack->angle;
 
+        // Released without a swing
         if (!held && !pTrack->isReleased) {
             pTrack->releaseAngle = pTrack->angle;
             pTrack->isReleased = true;
@@ -420,6 +451,7 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
             pTrack->field_0x30 = pTrack->angle;
         }
 
+        // Without gravity, how much the arm speeds up
         nw4r::math::VEC3 swingAcc = pThis->pHistory->GetFiltered(0);
         f32 accel = Abs(nw4r::math::VEC3Len(&swingAcc) - 1.0f);
         accel *= GetParam()->swingAccelRate;
@@ -432,6 +464,7 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
             pTrack->swingAccel = step;
         }
 
+        // Past 90 degrees, the arm slows down until it stops
         if (pTrack->angle > 1.570795f) {
             pTrack->swingScale -= GetParam()->swingScaleStep;
         }
@@ -475,11 +508,13 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
             }
         }
 
-        if (pTrack->swingScale < 1.0f && pTrack->peakType == 0) {
+        // Choose the search that tells when the backswing is over
+        if (pTrack->swingScale < 1.0f &&
+            pTrack->peakType == RPBowSwingTrack::EPeakType_None) {
             if (pTrack->maxAcc > 1.6f) {
-                pTrack->peakType = 2;
+                pTrack->peakType = RPBowSwingTrack::EPeakType_Strong;
             } else {
-                pTrack->peakType = 1;
+                pTrack->peakType = RPBowSwingTrack::EPeakType_Weak;
             }
         }
 
@@ -488,11 +523,13 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
         }
 
         bool isPeakDone = false;
-        if (pTrack->peakType != 0 &&
+        if (pTrack->peakType != RPBowSwingTrack::EPeakType_None &&
             pTrack->peakState[pTrack->peakType - 1] >= 2) {
             isPeakDone = true;
         }
 
+        // The arm has almost stopped. The next strong force or jolt is the
+        // forward swing. Samples of 3.5 G and more are not used.
         if (pTrack->swingScale < 0.3f && isPeakDone) {
             if (force > 0.8f && Abs(pThis->pHistory->Raw(0).x) < 3.5 &&
                 Abs(pThis->pHistory->Raw(0).y) < 3.5 &&
@@ -513,13 +550,14 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
                 nw4r::math::VEC3Len(&pThis->pHistory->Diff(0)) >
                     GetParam()->topDiff) {
                 pThis->SetPhase(RPBowSwingTrack::EPhase_Forward);
-                pTrack->isStillTop = true;
+                pTrack->isJoltStart = true;
                 pTrack->topAngle = pTrack->angle;
             }
         }
 
         pTrack->shownAngle = pTrack->angle;
 
+        // Released too early. There is no twist and no rumble then.
         if (!held && !pTrack->isReleased) {
             pTrack->releaseAngle = pTrack->angle;
             pTrack->isReleased = true;
@@ -547,6 +585,8 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
     }
 
     case RPBowSwingTrack::EPhase_Forward: {
+        // Move the arm by the force of the newest sample below 3.5 G. Unlike in
+        // the backswing, large negative values count too.
         f32 step = 0.0f;
         for (int i = 0; i < 32; i++) {
             if (pThis->pHistory->Raw(i).x < 3.5 &&
@@ -559,6 +599,7 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
             }
         }
 
+        // The angle stops at -70 degrees
         pTrack->angle -= step;
         if (pTrack->angle < -1.2217295f) {
             pTrack->angle = -1.2217295f;
@@ -576,6 +617,8 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
                         pThis->releaseSlope1, pThis->releaseExtra);
             pThis->SetPhase(RPBowSwingTrack::EPhase_Released);
 
+            // The speed is the highest force of the last frames. The sum is
+            // overwritten below.
             f32 maxLen = nw4r::math::VEC3Len(&pThis->pHistory->Filtered(0));
             pTrack->speed = 0.0f;
             for (int i = 0; i < 6; i++) {
@@ -603,8 +646,8 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
                 }
             }
 
-            // A swing in the wrong direction, or one that hardly moved,
-            // has no speed
+            // A swing in the wrong direction has no speed. Neither has one
+            // that began in the right pose less than 40 frames ago.
             if ((areas[1] - areas[0]) / pTrack->speed / pThis->areaFrames <
                 pThis->minArea) {
                 pTrack->speed = 0.0f;
@@ -628,6 +671,7 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
     if (pTrack->phase >= RPBowSwingTrack::EPhase_Forward) {
         pTrack->forwardFrame++;
 
+        // The sideways sweep since the release, for the debug view
         if (pTrack->releaseFrame > 2 && !pThis->pHistory->IsSpiking()) {
             f32 maxLen = 0.0f;
             pTrack->areaNegative = pTrack->areaPositive = 0.0f;
@@ -666,8 +710,11 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
         }
     }
 
+    // The result is unused
     pThis->pHistory->Roll(0);
 
+    // Get the twist in the eighth frame of the release, or later if an axis is
+    // still off the scale
     if (pTrack->releaseFrame != 0) {
         if (pTrack->releaseFrame >= pThis->twistFramesAfter &&
             !pTrack->isPowerReady && !pThis->pHistory->IsSpiking()) {
@@ -684,7 +731,7 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
                                      pThis->pHistory->Filtered(i + 1).x);
             }
 
-            // Largest values first
+            // Sort both lists, largest values first
             for (int i = 0; i < num - 1; i++) {
                 for (int j = i + 1; j < num; j++) {
                     if (values[i] < values[j]) {
@@ -700,6 +747,7 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
                 }
             }
 
+            // Average the largest ones
             for (int i = 0; i < pThis->twistSampleNum; i++) {
                 pTrack->twist += pThis->sideWeight * values[i] +
                                  pThis->sideDiffWeight * diffs[i];
@@ -714,6 +762,7 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
         pTrack->releaseFrame++;
     }
 
+    // Once the remote is still again, tell from its roll how it was turned
     if (pTrack->isPowerReady && !pTrack->isSideReady &&
         pTrack->releaseFrame < GetFrameParam()->sideFrames) {
         bool isStill = true;
@@ -741,6 +790,7 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
                     degrees < GetParam()->turnedMax) {
                     pTrack->side = RPBowSwingTrack::ESide_Turned;
                 }
+                // No effect: the side is never A or B here
                 if (!leftHanded) {
                     if (pTrack->side == RPBowSwingTrack::ESide_A) {
                         pTrack->side = RPBowSwingTrack::ESide_B;
@@ -753,6 +803,7 @@ void* fn_8031C3F8(RPBowAccAnalyzer* pThis, nw4r::math::VEC3* pPoints,
         }
     }
 
+    // Give up if the remote did not become still in time
     if (pTrack->releaseFrame == GetFrameParam()->sideFrames &&
         !pTrack->isSideReady) {
         pTrack->side = RPBowSwingTrack::ESide_None;
@@ -789,20 +840,25 @@ f32 RPBowAccAnalyzer_RadToDeg(f32 rad) {
 }
 
 /**
- * @brief Tells whether a spike of the history is unfinished
+ * @brief Tells whether the acceleration is off the scale on any axis. RPBowCtrl
+ * calls it but ignores the result.
  */
-bool fn_8031C3C0(RPBowAccAnalyzer* pThis) {
+bool RPBowAccAnalyzerIsSpiking(RPBowAccAnalyzer* pThis) {
     return pThis->pHistory->IsSpiking();
 }
 
 /**
- * @brief Gets the swing result for a few frames after the release
+ * @brief Tells whether to start the rumble for the release
+ *
+ * @param[out] pPower Strength of the rumble
+ * @param[out] pFrame Length of the rumble, in frames
  */
-bool fn_8031C388(RPBowAccAnalyzer* pThis, f32* pWeight, int* pResult) {
+bool RPBowAccAnalyzerGetRumble(RPBowAccAnalyzer* pThis, f32* pPower,
+                               int* pFrame) {
     if (pThis->track.releaseFrame != 0 &&
-        pThis->track.releaseFrame < pThis->endFrame) {
-        *pWeight = 1.0f;
-        *pResult = pThis->result;
+        pThis->track.releaseFrame < pThis->rumbleEndFrame) {
+        *pPower = 1.0f;
+        *pFrame = pThis->rumbleFrames;
         return true;
     }
 

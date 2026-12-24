@@ -48,7 +48,7 @@ struct RPBsbPitch {
  * @brief Position, velocity and spin of a ball
  * @details Each RPBsbBall owns one. The ball flies in two ways:
  * - A pitch has little gravity, no air drag, and its spin bends the path a lot.
- * - A batted ball (mIsFlying) has more gravity, air drag, and bends less.
+ * - A batted ball (mIsFlying) has more gravity, air drag, and less side bend.
  *
  * This class does not know the stadium: RPBsbField::CheckBall tests for contact
  * and bounces the ball. A player who holds the ball sets mMtx in each frame.
@@ -100,7 +100,7 @@ public:
     bool mIsHeld;               // at 0xA8, a player has it, so it does not move
     bool mIsCaught;    // at 0xA9, a glove has reached it, cleared by a drop
     bool mIsTouching;  // at 0xAA, touched the stadium since the last Move
-    bool mIsLanded;    // at 0xAB, has bounced off the stadium after the hit
+    bool mIsLanded;    // at 0xAB, has bounced off the stadium, cleared by a hit
     bool mIsJustHit;   // at 0xAC, hit by the bat since the last Calc
     bool mIsFlying;    // at 0xAD, hit by the bat since the last Init
     f32 mSlowTimer;    // at 0xB0, frames left with mSlowRate

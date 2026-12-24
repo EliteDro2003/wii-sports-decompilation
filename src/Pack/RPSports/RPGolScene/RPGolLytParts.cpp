@@ -198,7 +198,7 @@ void RPGolLytHoleOutText::Calc(const RPSportsLayoutArg* pBaseArg) {
         if (pEffectName != NULL) {
             nw4r::math::MTX34 mtx = pItem->pTexts[0]->GetGlobalMtx();
 
-            RPSysEffect effect(pEffectName, mUnk8, 0);
+            RPSysEffect effect(pEffectName, mEffectScene, 0);
             effect.create();
             effect.setPos(nw4r::math::VEC3(mtx._03, mtx._13, mtx._23));
             effect.update();
@@ -208,7 +208,7 @@ void RPGolLytHoleOutText::Calc(const RPSportsLayoutArg* pBaseArg) {
 
 void RPGolLytHoleOutText::Draw() {}
 
-void RPGolLytHoleOutText::VF_0x20() {
+void RPGolLytHoleOutText::DrawFrontView() {
     mItems[mItem].pLayout->draw();
 }
 

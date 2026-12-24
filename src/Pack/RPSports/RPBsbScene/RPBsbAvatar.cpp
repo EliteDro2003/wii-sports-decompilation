@@ -255,7 +255,7 @@ void RPBsbAvatar::InitCpuHand() {
  * @brief Sets the team and the remote that plays the sounds
  *
  * @param team Team index, 0 or 1
- * @param channel Remote channel, or a negative value for a CPU player
+ * @param channel Remote channel, or a negative value for a CPU team
  */
 void RPBsbAvatar::SetTeam(int team, int channel) {
     mTeam = team;

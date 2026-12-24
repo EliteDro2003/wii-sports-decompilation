@@ -18,8 +18,8 @@ class CoreController;
 /**
  * @brief History of the acceleration of a Wii Remote
  * @details Each RPBsbRemote owns one and calls Calc every frame. There are two
- * ring buffers: mpAccs gets one sample per frame, and mpAccYs gets the Y values
- * of every sample that the controller has read.
+ * ring buffers: mpAccs gets one sample per frame, and mpAccYs gets one Y value
+ * for each sample that the controller has read (see the bug in Calc).
  *
  * A swing or a throw is measured in this way: one of the two Start functions
  * marks the start in mpAccs, the test in mStopFunc finds the end, and GetPower
@@ -69,7 +69,7 @@ public:
     int mHead;            // at 0x8, next index to write in mpAccs
     int mStart;           // at 0xC, first index of the recording
     int mEnd;             // at 0x10, index of the sample that ended it
-    f32* mpAccYs;         // at 0x14, ring buffer with every sample
+    f32* mpAccYs;         // at 0x14, ring buffer with all Y values
     int mAccYHead;        // at 0x18, next index to write in mpAccYs
     RPUtlVec3 mSum;       // at 0x1C, sum of the recorded samples, never read
     StopFunc mStopFunc;   // at 0x28, NULL when nothing is recorded
