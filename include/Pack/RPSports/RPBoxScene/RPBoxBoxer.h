@@ -1362,7 +1362,7 @@ public:
             EMotion_4, //!< Not used
             EMotion_Idle,
             EMotion_Ball,    //!< See RPBoxBallManager::mMotion
-            EMotion_Sandbag, //!< See RPBoxSandbag::mGuideMgr
+            EMotion_Sandbag, //!< See RPBoxSandbag::mTrainerMgr
             EMotion_Punch,   //!< Follows the progress of the punch
             EMotion_TrainerWait,
             EMotion_Walk,        //!< Walks to the center

@@ -1222,7 +1222,7 @@ void RPBoxBoxer::CalcAction() {
     }
 
     case EAction_Sandbag: {
-        if (0.0f == frame || mpSandbag->IsGuideChange()) {
+        if (0.0f == frame || mpSandbag->IsTrainerChange()) {
             mpBlendMgr->Start(RPBoxBlendMgr::EMotion_Sandbag);
         }
         break;
@@ -5252,7 +5252,7 @@ void RPBoxArm::Collider::OnHit(RPUtlCollider* pOther,
         if (isPunch) {
             RPBoxSandbagBag* pBag =
                 static_cast<RPBoxSandbagBag*>(pInfo->pOwner);
-            RPBoxSandbagBag::sHitNo = pInfo->part;
+            RPBoxSandbagBag::sHitSphere = pInfo->part;
             mSpeed = speed;
             if (pBag->IsAlive()) {
                 pTarget = pBag;
