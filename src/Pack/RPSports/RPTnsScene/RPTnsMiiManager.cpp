@@ -82,6 +82,7 @@ RPTnsMiiManager::RPTnsMiiManager() {
 void RPTnsMiiManager::CreateVs() {
     s32 i;
     int j;
+    int index;
     i = cGroupNum - 1;
     do {
         mpPlayerDatas[i] = new RPTnsPlayerData();
@@ -142,70 +143,49 @@ void RPTnsMiiManager::CreateVs() {
     int ids[cCpuMax];
     int indices[cCpuMax];
 
-    // TODO Not matching: 4 instructions, no other difference. The original sets
-    // the walking pointers to the even entries first and copies them into the
-    // bases of the odd entries (pIndices, pIds). Ours sets the bases first and
-    // copies them into the walking pointers: the optimizer moves the two
-    // assignments out of the loop before it creates the walking pointers.
-    // It does not when the block with the loop's exit test is not the last one
-    // of the loop (tested with a dead statement after an "if (i >= cPlayerNum)
-    // break;"). Then the start is the original's, registers included, but the
-    // three ids / indices arguments become copies of pIds and pIndices. A BOOL
-    // set in an if before the branches brings those back too, but costs five
-    // instructions. A form that does both for free is not known.
-    // Arrays of pairs are ruled out: each array has 9 ints on the stack.
-    // Without the pointers there is one base per store in each branch and one
-    // for the reads: five copies. No index type or operand order joins them.
-    // What the rest depends on, each measured on 2026-12-24:
-    // - do-while: in a for or while loop the back end merges the odd counter
-    //   into the even one (see "Merged loop counters" in docs/matching.md).
-    // - s32 for i: with int, the even entries get no walking pointers.
-    // - num is declared before the store to ids[i * 2]: it puts the odd counter
-    //   before the pointer to ids.
-    // - The u32 cast: without it the address of indices[num] is kept in a
-    //   register from the stores to the reads. The original type is unknown.
-    int index;
-
+    // The four entries of a pair are bound to references before the branches.
+    // That gives one base for each array of odd entries, copied from the
+    // walking pointer of the even ones. Their order sets the registers.
+    // The do-while keeps the even and odd counters apart, and s32 i gives the
+    // walking pointers (see docs/matching.md).
     i = 0;
     do {
         RPTnsPlayerData* pData = mpCpuDatas[i];
         int partner = i + cPlayerNum;
         RPTnsPlayerData* pPartner = mpCpuDatas[partner];
-        int* pIndices = indices;
-        int* pIds = ids;
+        int& rIndex = indices[i * 2];
+        int& rPartnerIndex = indices[i * 2 + 1];
+        int& rId = ids[i * 2];
+        int& rPartnerId = ids[i * 2 + 1];
 
         if (i < RPTnsConfig::GetInstance()->GetPlayerNum()) {
             pData->SetCpuDifficulty(RPSportsPlayerMgr::GetInstance()
                                         ->GetPlayer(i)
                                         ->GetTnsDifficulty());
-            indices[i * 2] = pData->mCpuIndex;
+            rIndex = pData->mCpuIndex;
+            rId = pData->mCpuId;
 
-            s32 num = i * 2 + 1;
-            ids[i * 2] = pData->mCpuId;
-
-            pIds[num] = FindCpu(ids[i * 2], ids, num);
-            pPartner->SetCpuId(pIds[num]);
-            pIndices[num] = pPartner->mCpuIndex;
+            rPartnerId = FindCpu(rId, ids, i * 2 + 1);
+            pPartner->SetCpuId(rPartnerId);
+            rPartnerIndex = pPartner->mCpuIndex;
         } else {
-            indices[i * 2] = FindRandomCpu(indices, i * 2);
-            pData->SetCpu(indices[i * 2]);
+            rIndex = FindRandomCpu(indices, i * 2);
+            pData->SetCpu(rIndex);
+            rId = pData->mCpuId;
 
-            s32 num = i * 2 + 1;
-            ids[i * 2] = pData->mCpuId;
-
-            pIds[num] = FindCpu(ids[i * 2], ids, num);
-            pPartner->SetCpuId(pIds[num]);
-            pIndices[num] = pPartner->mCpuIndex;
+            rPartnerId = FindCpu(rId, ids, i * 2 + 1);
+            pPartner->SetCpuId(rPartnerId);
+            rPartnerIndex = pPartner->mCpuIndex;
         }
 
-        pMiddleDB->SetCurrentIndex(indices[i * 2]);
+        pMiddleDB->SetCurrentIndex(rIndex);
         mpCpuIcons[i] = new RPSysKokeshiIcon(&info);
-        pMiddleDB->SetCurrentIndex(indices[i * 2]);
+        pMiddleDB->SetCurrentIndex(rIndex);
         mpCpuColorIcons[i] = new RPSysKokeshiIcon(&colorInfo);
 
-        pMiddleDB->SetCurrentIndex(pIndices[(u32)(i * 2 + 1)]);
+        pMiddleDB->SetCurrentIndex(rPartnerIndex);
         mpCpuIcons[partner] = new RPSysKokeshiIcon(&info);
-        pMiddleDB->SetCurrentIndex(pIndices[(u32)(i * 2 + 1)]);
+        pMiddleDB->SetCurrentIndex(rPartnerIndex);
         mpCpuColorIcons[partner] = new RPSysKokeshiIcon(&colorInfo);
 
         i++;
