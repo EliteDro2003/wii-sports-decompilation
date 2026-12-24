@@ -154,11 +154,6 @@ static inline f32 GetRateMax1(u8 value) {
     return rate;
 }
 
-// NOTE: Guessed helper
-static inline f32 GetDistance(f32 a, f32 b) {
-    return nw4r::math::FAbs(a - b);
-}
-
 static inline f32 RandF(f32 max) {
     return max * RPUtlRandom::getF32();
 }
@@ -841,15 +836,6 @@ void RPBoxCtrlCpu::StateWatch(int step, f32 /* frame */, f32 stepFrame) {
     }
 }
 
-// NOTE: Not matching. Only float registers differ, in the reach test of the
-// dodge (5 instructions). About 250 forms were tried: helpers for the distance,
-// other declaration orders, reused locals, other forms of GetReach and of the
-// lean getters, the whole test as an inline method. Three runs of match.py
-// permute found nothing, one of them on that method. A local for the difference
-// or the own lean puts the rate in f6, as in the original, but not the rest.
-// Two searches over about 18,000 combinations of plain forms found none better: the
-// test, the dodge and the attack as inline members, other bodies of GetReach,
-// GetSpeedScale, GetRate, RPBoxLerp and the lean getters, and GetDiff in both tests.
 void RPBoxCtrlCpu::Think() {
     RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
     f32 frame = pBoxer->mActionMgr.GetFrame();
@@ -869,9 +855,15 @@ void RPBoxCtrlCpu::Think() {
 
             if (mpCtrl->mpBoxer->IsAction(13)) {
                 if (IS_CHANCE(mParam.dodge)) {
-                    f32 target = GetFoeLeanX(mpCtrl->mpBoxer);
-                    f32 dist = GetDistance(GetLeanX(mpCtrl->mpBoxer), target);
-                    if (dist > GetReach()) {
+                    // The leans are read in place, not through GetLeanX and
+                    // GetFoeLeanX: only then are the two locals coloured last
+                    // (target f8, own lean f9). Both pointers must be const, or
+                    // the negation is not shared with the one in GetReach.
+                    const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
+                    const RPBoxBoxer* pFoe = pSelf->mpOpponent;
+                    f32 target = -pFoe->mpPosture->mLean.x;
+                    f32 lean = pSelf->mpPosture->mLean.x;
+                    if (nw4r::math::FAbs(lean - target) > GetReach()) {
                         mStateMgr.ChangeState(EState_Attack);
                     } else {
                         mStateMgr.ChangeState(EState_Dodge);

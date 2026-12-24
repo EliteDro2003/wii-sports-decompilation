@@ -232,120 +232,16 @@ static inline void SwapRandom(u8* pOrder, const int& num) {
 }
 
 /**
- * @brief Creates the database of the official Miis, if there are any
- */
-static inline RPSysMiddleDB* CreateOfficialDB(int num) {
-    RPSysMiddleDB* pDB;
-    if (num != 0) {
-        RPSysMiddleDBGenInfo dbInfo;
-        dbInfo.SetType(RFLMiddleDBType_Random);
-        dbInfo.SetNum(num + 4);
-        pDB = new RPSysMiddleDB(&dbInfo);
-    } else {
-        pDB = NULL;
-    }
-    return pDB;
-}
-
-/**
  * @brief Creates every scene entity and the Miis they use
- * @details TODO: The instructions match. The original keeps the random database
- * in r15, the first random index in r16 and the official database in r17; here
- * they are in r17, r16 and r15 (16 lines; 34 lines and r16, r17, r15 before the
- * named local in RPUtlRandom::getRandU32(u32), on which the tables below were
- * made). Returning from both branches of
- * CreateOfficialDB puts the random database in r15, but moves the NULL case.
- * About 800 forms of the helpers, types and declarations tried, and two
- * searches. What moves the three registers (random, official, index):
- * - this form: r16, r15, r17
- * - u32 indices in SwapRandom: r17, r16, r15
- * - the official database made in place, or returned through a reference:
- *   r15, r24, r16 (the other two are right)
- * - an s16 or u16 first index: r17, r15, r16, but it adds an extsh or clrlwi
- * No effect: the order of the declarations, more levels of inlines, a void*
- * result, inlines for the random database and for the locations.
- * Also about 10000 combinations, perhaps not every pair, of index and count types
- * with typed getters and setters for the order, the counts, the random number
- * and the locations, shared loop counters, and the databases returned, made in
- * place or written through a reference. The three registers never came out right
- * together. CreateOfficialDB with an inline that makes the database and returns
- * it, or with a return in each branch, gives 27 lines, but copies the pointer
- * before the constructor call.
- * Later table of the registers of all values of the first part (270 more forms):
- * the random database, the official database and the first index take the
- * lowest free of r15 to r17 in the order in which they are coloured, and the
- * hoisted constants of the random number, the count and the counter of the
- * 100 loop follow. Only two things change that order:
- * - how the official database is made: a named local of an inline is coloured
- *   first of all (this form); a return in each branch comes after the random
- *   database (r15, r16, r17, but with the extra copy); a local of this
- *   function comes after the hoisted constants, in declaration order (r24)
- * - the type of the first index: int comes after both forms above, u32 comes
- *   before everything
- * The original needs the official database after an int index and before the
- * hoisted constants. No form found puts it there. Without effect: getters
- * that return a named local for each of the three values, the inline depth of
- * either database (0 to 4 levels), void*, const and u32 holders, a copy of the
- * pointer after the loop, the loop in an inline (it only moves the counter).
- * Round 6 (250 more forms, rigs w1.py to w8.py in build/scratch):
- * - The value to place is the seed of the first random number, not the first
- *   index. The index only follows the seed into its register. With the second
- *   index from another call, the first index comes after the hoisted constants.
- * - The CPU database and the order keep r19 and r21 in every form. The other
- *   values fill the free registers around them.
- * - The official database has three places only: before everything (a
- *   variable of an inline, set in both branches or set to NULL first), after
- *   the random database (the return value of an inline, also with a ternary,
- *   an early return or a void* result), after the count (a variable of this
- *   function, also when it is shared with the random database, a parameter,
- *   or set to NULL first). None is between the seed and the constants.
- * - Without effect: the order in which the inlines are defined, `T* const`
- *   and `const T&` locals for either database, a `const T&` parameter at the
- *   store into the location (in this function or in a helper), the random
- *   database from an inline, `opt_lifetimes off`, a `const int&` count,
- *   a parameter or a u32 of the inline as the holder, six inline levels
- *   around the official database (nine reach the inline limit).
- * Follow-up with the header of the random numbers (120 forms, h1.py to h4.py):
- * - The Wii Play decompilation (Nikman800/wiiplay) has the same inlines. Its
- *   getRandF32 calls getRandU32() and casts the u16 to f32: no effect here.
- * - calcRand in one statement or with a named seed adds a reload of the seed.
- * - A named local in getRandU32(u32) (our guess, now in the header) colours the
- *   index after the official database and before the random one: the index
- *   is right, the two databases are swapped. A named local of an inline is
- *   coloured in the order in which the inlines are expanded level by level:
- *   with four inlines around CreateOfficialDB the official database comes after
- *   the index (r15 index, r16 official, r17 random).
- * - The random database always comes after these named locals: an inline, a
- *   `T* const` local in it, a void* in between and a NULL first change nothing.
- *   The match needs it before the index, with the official database after.
- * - A second use of the official database's variable (before or after) does
- *   not move it.
- * Round 6, last part (about 300 forms, rigs x1.py to x9.py):
- * - Colouring order found: named locals of inlines by inline level (level 1
- *   first; the local of getRandU32(u32) is at level 3), then the temporaries
- *   (the random database, then an inline's return value), then the seed, the
- *   hoisted constants and the count, then the locals of this function in
- *   declaration order.
- * - The random database is the temporary of its new expression. It becomes a
- *   variable only when two assignments survive. Diagnostic, not natural: with
- *   an if/else on a runtime flag in an inline for the random database and
- *   three inlines around CreateOfficialDB (level 4), all registers are right
- *   (r15, r16, r17). The same if/else on a constant is folded and the random
- *   database is a temporary again.
- * - So the match needs the random database as a real variable of an inline at
- *   level 3 or less, and the official database below the local of
- *   getRandU32(u32). Without effect on the random database: an assignment
- *   inside the expression, a reference result, a result parameter, a count
- *   getter with a `const T&` parameter, a `const T&` local after the block,
- *   its address taken, a NULL first, a ternary, a do-while, inlines defined
- *   after this function.
+ * @details The databases are kept in an array like the counts and the
+ * locations. The compiler turns each element into a temporary that it creates
+ * after the temporaries of the expressions, and that order decides the saved
+ * registers of the two databases and of the first random index.
  */
 extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                             int playerNum) {
     int counts[MII_SOURCE_NUM];
-    RPSysMiddleDB* pRandomDB;
-    RPSysMiddleDB* pOfficialDB;
-    RPSysMiddleDB* pCpuDB;
+    RPSysMiddleDB* pDBs[MII_SOURCE_NUM];
 
     pMgr->pad_0x204[0] = hasNpcs;
     pMgr->unkPtr_0x200 = pArg;
@@ -355,15 +251,22 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
         RPSysMiddleDBGenInfo dbInfo;
         dbInfo.SetType(RFLMiddleDBType_HiddenRandom);
         dbInfo.SetNum(34);
-        pRandomDB = new RPSysMiddleDB(&dbInfo);
-        counts[MII_SOURCE_RANDOM] = pRandomDB->GetStoredNum();
+        pDBs[MII_SOURCE_RANDOM] = new RPSysMiddleDB(&dbInfo);
+        counts[MII_SOURCE_RANDOM] = pDBs[MII_SOURCE_RANDOM]->GetStoredNum();
     }
 
     counts[MII_SOURCE_OFFICIAL] = RPSysKokeshiManager::GetOfficialDBValidNum();
-    pOfficialDB = CreateOfficialDB(counts[MII_SOURCE_OFFICIAL]);
+    if (counts[MII_SOURCE_OFFICIAL] != 0) {
+        RPSysMiddleDBGenInfo dbInfo;
+        dbInfo.SetType(RFLMiddleDBType_Random);
+        dbInfo.SetNum(counts[MII_SOURCE_OFFICIAL] + 4);
+        pDBs[MII_SOURCE_OFFICIAL] = new RPSysMiddleDB(&dbInfo);
+    } else {
+        pDBs[MII_SOURCE_OFFICIAL] = NULL;
+    }
 
     RPSportsCpuData* pCpuData = RPSportsBaseScene::GetInstance()->GetCpuData();
-    pCpuDB = pCpuData->GetMiddleDB();
+    pDBs[MII_SOURCE_CPU] = pCpuData->GetMiddleDB();
     counts[MII_SOURCE_CPU] = pCpuData->GetNum();
 
     u8* pOrder = new u8[counts[MII_SOURCE_CPU]];
@@ -377,11 +280,11 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
     RPSysKokeshiLocation locations[] = {
         RPSysKokeshiLocation(), RPSysKokeshiLocation(), RPSysKokeshiLocation()};
     locations[MII_SOURCE_OFFICIAL].SetDataSource(RFLDataSource_Official);
-    locations[MII_SOURCE_OFFICIAL].SetMiddleDB(pOfficialDB);
+    locations[MII_SOURCE_OFFICIAL].SetMiddleDB(pDBs[MII_SOURCE_OFFICIAL]);
     locations[MII_SOURCE_RANDOM].SetDataSource(RFLDataSource_Middle);
-    locations[MII_SOURCE_RANDOM].SetMiddleDB(pRandomDB);
+    locations[MII_SOURCE_RANDOM].SetMiddleDB(pDBs[MII_SOURCE_RANDOM]);
     locations[MII_SOURCE_CPU].SetDataSource(RFLDataSource_Middle);
-    locations[MII_SOURCE_CPU].SetMiddleDB(pCpuDB);
+    locations[MII_SOURCE_CPU].SetMiddleDB(pDBs[MII_SOURCE_CPU]);
 
     pMgr->renderMatrix =
         static_cast<nw4r::math::MTX34*>(operator new(0xCC));
@@ -397,7 +300,7 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
             info.SetPlayerNo(i);
         } else {
             PickMii(info, MII_SOURCE_OFFICIAL, counts, locations,
-                    pOrder, pCpuDB);
+                    pOrder, pDBs[MII_SOURCE_CPU]);
         }
 
         info.SetViewNum(1);
@@ -435,7 +338,7 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
 
             RPSysKokeshiGenInfo info;
             PickMii(info, MII_SOURCE_RANDOM, counts, locations,
-                    pOrder, pCpuDB);
+                    pOrder, pDBs[MII_SOURCE_CPU]);
             info.SetBodyType(0);
             info.SetHandType(1);
             info.SetExpressionFlag(3);
@@ -459,7 +362,7 @@ extern "C" void fn_80318EB0(RPBowObjManager* pMgr, void* pArg, u8 hasNpcs,
                     for (int k = 0; k < 2; k++) {
                         RPSysKokeshiGenInfo audienceInfo;
                         PickMii(audienceInfo, MII_SOURCE_RANDOM, counts,
-                                locations, pOrder, pCpuDB);
+                                locations, pOrder, pDBs[MII_SOURCE_CPU]);
                         audienceInfo.SetBodyType(0);
                         audienceInfo.SetHandType(1);
                         audienceInfo.SetViewNum(1);

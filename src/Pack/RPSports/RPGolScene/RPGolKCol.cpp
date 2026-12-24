@@ -866,42 +866,14 @@ void RPGolKCol::VisitColumn(const RPGolVec2& rPos) {
     }
 }
 
-// TODO: 40 lines differ, all in the registers of one inlined level. Reusing
-// `next` for the child offset and adding the offset as an integer matter; about
-// 65 other forms were worse or equal.
-// About 35 more: inline helpers for the read or the offset change how deep the
-// calls are inlined, other forms of the statements change nothing.
-// The types matter: `s32 next` or `pBlock + offset` gives 74 lines, a second
-// local for the child offset about 700, a loop over both children is not inlined
-// as deep. Signed parameters give 40 or 74.
-// Three full permute searches (28,000 forms, two starts) found nothing better.
-// Reusing the offset parameter for the child offset gives about 1200 lines, a
-// local for the child block 864, a local for the new shift 1266. Helpers with an
-// out pointer, which fixed RPBowKCol, give 1000 and more. No other KCol unit has
-// a recursive walk like this one.
-// About 14,000 more forms, built from lists: only the operand order of the read
-// and of the list address moves the registers (pBlock + offset gives 74 lines,
-// offset + pBlock 106, the mask first in the list address 118). Other integer
-// types, const parameters, inline helpers for the leaf or for the two children,
-// a returned BOOL and other branch forms are equal or worse.
-// Round 5: the nine lines that differ are all in one inlined copy, the second
-// child of the first child of the second child at the third level: its shift,
-// block and offset take r21, r14 and r20, the original r14, r20 and r21.
-// gleeemp/ogws-ai-fork has the same structure for this function and does not
-// match it either. Helpers that return a named local (for the read, the child
-// offset, the list or the child block; 72 mixes) change the inline depth; a
-// const member function gives the same code, a const block pointer 44 lines.
-// Round 6: the size of the function (745 instructions, four inlined levels)
-// stays the same for most forms, so compare with the registers masked. That one
-// copy needs its shift coloured before its block. A named local for the child
-// block (`u8* pChild = pBlock + next;`) does that and gives the original's
-// registers there, but then the block of the outer level is coloured before the
-// shift, x and z parameters (r19 against r16) and the shift comes first in two
-// other copies as well: 172 lines. Every form with a local, a const local or a
-// local assigned inside the first call is in one of these two classes. A helper
-// for the two children, with any mix of by-value and const reference
-// parameters, is inlined only two levels deep (about 280 instructions).
+// The function inlines itself four levels deep, so every local here exists 31
+// times. The copy of `shift` must be a local declared before `next`: MWCC then
+// numbers it below `next` in every inlined copy, and that decides the saved
+// registers of one copy at the fourth level (found with tools/mwcc_trace.py).
+// Decrementing the parameter itself, or declaring the copy after `next`, gives
+// 40 lines that differ.
 void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
+    u32 childShift = shift;
     u32 next =
         *reinterpret_cast<s32*>(reinterpret_cast<u32>(pBlock) + offset);
     if (next & 0x80000000) {
@@ -911,10 +883,10 @@ void RPGolKCol::VisitColumn(u8* pBlock, u32 offset, u32 shift, u32 x, u32 z) {
     }
 
     pBlock += next;
-    shift--;
-    next = (((z >> shift) & 1) << 2 | ((x >> shift) & 1)) * 4;
-    VisitColumn(pBlock, next, shift, x, z);
-    VisitColumn(pBlock, next + 2 * 4, shift, x, z);
+    childShift--;
+    next = (((z >> childShift) & 1) << 2 | ((x >> childShift) & 1)) * 4;
+    VisitColumn(pBlock, next, childShift, x, z);
+    VisitColumn(pBlock, next + 2 * 4, childShift, x, z);
 }
 
 void RPGolKCol::CollectColumnList(u16* pList) {

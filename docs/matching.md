@@ -74,6 +74,79 @@ To search many functions without watching, use `python tools/permute_batch.py --
 
 It compiles the unit with every GameCube and Wii compiler under `build/compilers` and shows the lines that differ for each open function. "lost" counts the functions that match now and would stop matching. `--flags` also tries single flag changes with the unit's own compiler. A row marked `LEAD` matches an open function and loses nothing. Names of data symbols are not compared, so check a lead with `match.py unit`. The objects go to `build/sweep/`.
 
+## Tracing the compiler
+
+When only registers or the instruction order differ, stop guessing and look inside the compiler. Two tools do that: `tools/mwcc_trace.py` and `tools/mwcc_sim.py`.
+
+`mwcc_trace.py` compiles the unit once, as a child process under the Windows debug API, and reads the compiler's memory at fixed places. It needs no install. It never changes the source or the build folder. One trace takes a few seconds. It works for GC/3.0a5.2 only, for C and C++ units.
+
+```
+python tools/mwcc_trace.py <unit> --list
+python tools/mwcc_trace.py <unit> <function> [--class gpr|fpr] [--pcode] [--json FILE]
+python tools/mwcc_trace.py <unit> <function> --sched [--run before|after] [--grep RE]
+python tools/mwcc_trace.py <unit> <function> --frontend [--grep RE] [--full] [--log FILE]
+python tools/mwcc_sim.py FILE [--class fpr] [VREG=KEY ...]
+python tools/mwcc_sim.py --check <unit>
+```
+
+`<function>` is the plain name, the qualified name (`RPBoxBoxer::BlendMgr::Calc`) or the mangled name. Overloads need `--nth N`. `--src FILE` compiles your own copy with the unit's flags.
+
+### Registers (the default)
+
+It prints each colouring pass: flags (CR), floats, then integers. One line per virtual register, in the order they were coloured.
+
+- `vreg` is the number of the value. `->` is the register it got. `value` is the variable's name, or for a temporary the instruction that first sets it.
+- `deg` is the number of registers it interferes with. The neighbours are listed at the end of the line. `r0-1 r3-12` are real registers it may not take.
+- `lvl` is the simplify sweep that removed it. Inside one sweep the highest number is coloured first.
+- "merged by a register copy" lists values that share a register with another because of an `mr`. They still count as neighbours.
+- A class that spilled is coloured again. The last pass of a class is what reaches the object.
+
+How to read it: find the values that got the wrong register. Look at which of them was coloured first. A value takes the lowest free volatile register (r0, r3 to r12; f0 to f13), else the lowest saved register already in use, else it opens a new one from r31 or f31 down. So two swapped registers nearly always mean that two values are coloured in the wrong order, and that means their numbers are in the wrong order.
+
+Then test the idea before touching the source. Save the trace with `--json calc.json` and run `python tools/mwcc_sim.py calc.json 44=118.5`. This replays the colouring with r44 numbered between r118 and r119 and prints the registers that change. If the result is the original's registers, look for a source form that gives the value that number. Named locals and parameters get the lowest numbers, in declaration order. Temporaries get theirs in the order the instructions are made.
+
+Facts the replay model rests on, checked on 844 passes of 8 units (`mwcc_sim.py --check <unit>` repeats the check):
+
+- Simplify goes through the values in rising number, again and again. It removes a value whose degree is below the number of registers of the class (29 integer, 32 float). Removing a value lowers the degree of all its neighbours.
+- When nothing can be removed, the value with the lowest cost / degree goes. Of equal ones the highest number goes.
+- Colouring runs in the reverse order of removal.
+
+### Instruction order (`--sched`)
+
+The scheduler reorders the instructions inside each basic block. It runs twice: before colouring and after colouring. The run after colouring gives the order in the object. The run before colouring decides which values are alive at the same time, so it changes registers.
+
+Per block it prints a table in the order the scheduler received the instructions. `out` is the place it gave each one. `waits for` lists the earlier instructions it depends on and why: `raw` (it reads what that one writes), `war` (it overwrites what that one still reads), `waw`, the same with `mem-` for a load and a store that may touch the same memory, `serial` and `branch`. Loads and stores show what they touch in braces.
+
+Then it prints one line per pick with the ready list and the rule that decided. The rules, checked on 44,581 picks with none unexplained:
+
+- The machine model takes two instructions per cycle. An instruction is ready when nothing it waits for is left and its inputs are computed.
+- Of the ready ones the first in program order wins, unless a later one beats it. In this order: it is due now (`late` <= cycle) and the other is not; more instructions wait for it alone; its `hgt` is greater. Before colouring only, a lower opcode class also wins.
+- `held:` lists instructions that are ready but that the machine model did not let start in that cycle.
+
+How to read it: find the two instructions that are swapped. If one of them `waits for` something the other does not, the cause is that dependence. A `war` or `waw` on a register is a colouring question: the instruction cannot move above the last use of the register's old value. So "two `li` swapped" can be a register problem. In `getDevConfig` the trace shows that the two `li` are swapped because two earlier temporaries have r7 and r8 the other way round. If nothing holds either back, the incoming order decided, and that comes from the source order.
+
+Blocks with one or two instructions are not scheduled and are not shown. Use `--grep` to keep the blocks you need: big functions print a lot.
+
+### The optimizer (`--frontend`)
+
+Use it when the difference comes from before any instruction exists: a value propagated or not, a common subexpression, loop counters merged, a loop unrolled.
+
+The compiler still holds the code that logs its intermediate code after each optimizer phase. The tool switches it on for one function. It prints the first phase in full and then, for each phase that changed something, the phase's own notes and a diff. Phases that changed nothing are listed in one line.
+
+- A flowgraph node is a basic block. The lines are `index: operation operands`. Operands are the indices of earlier lines. `@123` is a compiler temporary. `EASS` is an assignment and `EINDIRECT` a read through an address.
+- Notes say what was done: `Found propagation at 93 from 91`, `Removing dead assignment 12`, `Replacing common sub at 40`, `Found induction variable the old way: i`.
+- The phase names say where to look: `IRO_CopyAndConstantPropagation`, `IRO_ExpressionPropagation`, `IRO_DeadStore`, `IRO_CommonSubs`, `IRO_LoopUnroller`, `IRO_DoStrengthReduction`, `IRO_SplitLifetimes`.
+
+A large function prints thousands of lines. Use `--grep` with a variable name to keep the blocks that mention it, or `--log FILE` to save the raw log and search it.
+
+### Limits
+
+- The trace explains a result. It does not find the source form.
+- The replay keeps the traced neighbours. A source change that also changes what is alive at the same time needs a new trace.
+- The traced compile runs without sjiswrap. Strings with non-ASCII text may differ. Registers and order do not depend on them.
+- The addresses inside the compiler are for GC/3.0a5.2 only. The tool checks the code bytes at start and stops if they differ. They come from the Wii Play decompilation (`Nikman800/wiiplay`, CC0).
+- `--frontend` counts functions in the order the optimizer handles them. Check the name it prints.
+
 ## Checking a unit before marking it Matching
 
 ```
@@ -201,6 +274,9 @@ Look up what the diff shows in this table, then read that section only.
   - When a compare has the right instructions but swapped operands or a hoisted load, check the types first: `RPBoxArm::Calc` matched once the getters returned the enum instead of `int`.
   - A long-lived value with exactly one neighbour too many is put off and takes the top register. Moving one integer local from an inline into the calling function fixed it in `fn_80320EFC`; forms inside the inline did not.
   - A value whose neighbours are expression temporaries can be coloured early. In `fn_80320EFC` one float value in the first loop shifted ten registers: the fix was no local for it in the function, and named locals for the steps inside the inline it came from.
+  - Where temporaries get their number, measured with `tools/mwcc_trace.py` on `fn_80318EB0` (`RPBowObjManager`), from coloured first to coloured last: locals of inlines, by inline level; then the temporaries made when expressions are lowered, in source order (the result of a `new` with a non-inline constructor, the result of an inline call that has no named local); then elements of local arrays and members of local structs; then loop temporaries (walkers and hoisted constants, last loop first); then a second web of a reused local; then the function's named locals.
+  - So a scalar kept in a local array with constant indices, or in a member of a local struct, is not a stack slot: the optimizer makes it a temporary of its own, coloured after every expression temporary and before the hoisted loop constants. No local and no inline reaches that place. `fn_80318EB0` matched with the three databases in `RPSysMiddleDB* pDBs[MII_SOURCE_NUM]`, next to the `counts` and `locations` arrays. Try an array when several parallel values sit beside arrays with the same index.
+  - The result of `new T(args)` with a non-inline constructor is always such an expression temporary: no local, inline, `T* const` or reference around it gives it another number. Values that must come after it have to be expression temporaries too, or later ones.
 - **Arguments of a call and the scheduler.** An argument that comes from a value of its own is set up before arguments that are built in their register. The compiler folds `&local` into the call when the pointer is set in the same block, and keeps it as a value when it is set before a loop or branch that holds the call (`RPBowBallModel::Draw`).
 - **The compiler schedules twice from optimization level 2 on,** before and after register colouring. In the first run an instruction that depends on nothing (`li`) goes ahead of a store. Where the original has plain source order instead, no C form reaches it (`DBInitInterrupts`, which matches only at level 0 or 1).
 - **Merged loop counters.** Of two counters with the same step the compiler removes the one with the larger start and reads it as the other plus the difference. It keeps both only when the larger one is the variable of the loop test, or is read after the loop, or its start is not a known constant, or the steps differ.

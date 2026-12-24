@@ -34,11 +34,7 @@ public:
         return sRandom.getRandU32(max);
     }
     u32 getRandU32(u32 max) {
-        // The named local is our guess (the Wii Play decompilation has one
-        // expression here). It changes no linked unit and puts the seed and
-        // the index of fn_80318EB0 (RPBowObjManager) in the original register.
-        u32 value = max * getRandF32();
-        return value;
+        return max * getRandF32();
     }
 
     /**
