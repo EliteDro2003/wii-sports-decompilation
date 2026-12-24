@@ -631,12 +631,12 @@ void RPBoxEffect::Calc() {
         RPBoxArm* pArm = mpBoxer->GetSideArm(i);
 
         if (pArm->IsState(RPBoxArm::EIs_PunchStart) && isFight) {
-            if (pArm->GetPunchKind() == RPBoxPunch::EKind_0) {
+            if (pArm->GetPunchKind() == RPBoxPunch::EKind_Jab) {
                 frame.flags |= TAIL_START_FLAGS[i][0];
-            } else if (pArm->GetPunchKind() == RPBoxPunch::EKind_4 ||
-                       pArm->GetPunchKind() == RPBoxPunch::EKind_3 ||
-                       pArm->GetPunchKind() == RPBoxPunch::EKind_1 ||
-                       pArm->GetPunchKind() == RPBoxPunch::EKind_2) {
+            } else if (pArm->GetPunchKind() == RPBoxPunch::EKind_Hook ||
+                       pArm->GetPunchKind() == RPBoxPunch::EKind_Uppercut ||
+                       pArm->GetPunchKind() == RPBoxPunch::EKind_Straight ||
+                       pArm->GetPunchKind() == RPBoxPunch::EKind_BodyBlow) {
                 frame.flags |= TAIL_START_FLAGS[i][1];
             }
         }
@@ -644,7 +644,7 @@ void RPBoxEffect::Calc() {
         if (pArm->IsState(RPBoxArm::EIs_Punch)) {
             int se = SWING_SES[pArm->GetPunchKind()];
             // Counter after a dodge
-            if (pArm->mPunch.mFlags & RPBoxPunch::EFlag_7) {
+            if (pArm->mPunch.mFlags & RPBoxPunch::EFlag_DodgeCounter) {
                 se = SE_SWING_COUNTER;
             }
             RPBoxScene::GetInstance()->GetSound()->HoldSwing(
@@ -652,12 +652,12 @@ void RPBoxEffect::Calc() {
                 Clamp(pArm->mPunch.mPower));
 
             if (isFight) {
-                if (pArm->GetPunchKind() == RPBoxPunch::EKind_0) {
+                if (pArm->GetPunchKind() == RPBoxPunch::EKind_Jab) {
                     frame.flags |= TAIL_FLAGS[i][0];
-                } else if (pArm->GetPunchKind() == RPBoxPunch::EKind_4 ||
-                           pArm->GetPunchKind() == RPBoxPunch::EKind_3 ||
-                           pArm->GetPunchKind() == RPBoxPunch::EKind_1 ||
-                           pArm->GetPunchKind() == RPBoxPunch::EKind_2) {
+                } else if (pArm->GetPunchKind() == RPBoxPunch::EKind_Hook ||
+                           pArm->GetPunchKind() == RPBoxPunch::EKind_Uppercut ||
+                           pArm->GetPunchKind() == RPBoxPunch::EKind_Straight ||
+                           pArm->GetPunchKind() == RPBoxPunch::EKind_BodyBlow) {
                     frame.flags |= TAIL_FLAGS[i][1];
                 }
             }
@@ -666,7 +666,7 @@ void RPBoxEffect::Calc() {
         // What the punch met in this frame
         int hit = EHit_None;
         if (pArm->IsFlag2(RPBoxArm::EFlag2_Result)) {
-            int strength = pArm->mPunch.unk114;
+            int strength = pArm->mPunch.mStrength;
             f32 power = pArm->mPunch.mPower * pArm->mPunch.mHitPower;
 
             switch (pArm->mPunch.mResult) {
@@ -695,7 +695,7 @@ void RPBoxEffect::Calc() {
                 break;
 
             case RPBoxPunch::EResult_Glove:
-            case RPBoxPunch::EResult_Block:
+            case RPBoxPunch::EResult_MeetPunch:
                 if (pArm->IsFlag2(RPBoxArm::EFlag2_Exhausted)) {
                     RPBoxScene::GetInstance()->GetSound()->PlayHit(
                         mpBoxer->mSlot, i, SE_HIT_GUARD, power);
@@ -720,7 +720,7 @@ void RPBoxEffect::Calc() {
             }
 
             // Mitt that is held out
-            case RPBoxPunch::EResult_7:
+            case RPBoxPunch::EResult_Mitt:
                 mSe = SE_TRAINER_PRAISE;
                 mSeTimer = SE_DELAY;
                 RPBoxScene::GetInstance()->GetSound()->PlayHit(
@@ -728,7 +728,7 @@ void RPBoxEffect::Calc() {
                 break;
 
             // Mitt that is not held out
-            case RPBoxPunch::EResult_8:
+            case RPBoxPunch::EResult_MittFoul:
                 mSe = SE_TRAINER_FOUL;
                 mSeTimer = SE_DELAY;
                 RPBoxScene::GetInstance()->GetSound()->PlayHit(
@@ -738,7 +738,7 @@ void RPBoxEffect::Calc() {
 
             if (pArm->mPunch.mResult == RPBoxPunch::EResult_Head ||
                 pArm->mPunch.mResult == RPBoxPunch::EResult_Body ||
-                pArm->mPunch.mResult == RPBoxPunch::EResult_8) {
+                pArm->mPunch.mResult == RPBoxPunch::EResult_MittFoul) {
                 hit = HIT_EFFECTS[strength];
             }
         }

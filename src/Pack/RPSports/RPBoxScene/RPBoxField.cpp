@@ -351,14 +351,14 @@ void RPBoxField::Collider::ClearHit() {
 
 /**
  * @brief Creates the description of the collider that others read
- * @details Its side is 0 for the floor and 1 for a wall.
+ * @details Its partKind is 0 for the floor and 1 for a wall.
  */
 void RPBoxField::Collider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-    pInfo->kind = RPBoxColliderInfo::EKind_Body;
+    pInfo->kind = RPBoxColliderInfo::EKind_Field;
     pInfo->no = 0;
-    pInfo->side = mKind;
-    pInfo->part = 0;
+    pInfo->partKind = mKind;
+    pInfo->partNo = 0;
     pInfo->pOwner = mpField;
     mpUserData = pInfo;
 }

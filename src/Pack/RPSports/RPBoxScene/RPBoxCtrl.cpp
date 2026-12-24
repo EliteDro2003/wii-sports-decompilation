@@ -383,9 +383,9 @@ void RPBoxCtrl::CalcRumble() {
             if (pArm->mFlags2 & RPBoxArm::EFlag2_Contact) {
                 int result = pArm->mPunch.mResult;
                 if (result == RPBoxPunch::EResult_Glove ||
-                    result == RPBoxPunch::EResult_8) {
+                    result == RPBoxPunch::EResult_MittFoul) {
                     pCtrl->startPatternRumble("******", 0);
-                } else if (result == RPBoxPunch::EResult_7) {
+                } else if (result == RPBoxPunch::EResult_Mitt) {
                     // A mitt that was held out
                     pCtrl->startPatternRumble("******--**-**", 0);
                 } else {

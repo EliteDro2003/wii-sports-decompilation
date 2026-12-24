@@ -117,11 +117,11 @@ void RPBoxSandbag::Bag::Collider::OnHit(RPUtlCollider* pOther,
     nw4r::math::VEC3Scale(&push, &pHit->normal, step);
 
     switch (pInfo->kind) {
-    case RPBoxColliderInfo::EKind_Arm: {
+    case RPBoxColliderInfo::EKind_Boxer: {
         break;
     }
 
-    case RPBoxColliderInfo::EKind_Body:
+    case RPBoxColliderInfo::EKind_Field:
     case RPBoxColliderInfo::EKind_Sandbag: {
         if (mNo == 0) {
             break;
@@ -134,7 +134,7 @@ void RPBoxSandbag::Bag::Collider::OnHit(RPUtlCollider* pOther,
         mpBag->mpRigid->applyForceAt(pos, 0.0f, 5.0f, push);
 
         if (nw4r::math::VEC3Len(&push) >= 0.1f) {
-            if (pInfo->side == 0) {
+            if (pInfo->partKind == 0) {
                 RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(12, -1);
             } else {
                 RPBoxScene::GetInstance()->GetSound()->PlayGroupSe(13, -1);
@@ -149,7 +149,7 @@ void RPBoxSandbag::Bag::Collider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Sandbag;
     pInfo->no = mpBag->mNo;
-    pInfo->part = mNo;
+    pInfo->partNo = mNo;
     pInfo->pOwner = mpBag;
     mpUserData = pInfo;
 }
@@ -204,7 +204,7 @@ BOOL RPBoxSandbag::Bag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
 
     if (mLife > 0.0f) {
         // NOTE: RPBoxPunchHit::GetDamage gives other registers here
-        f32 power = pPunch->unk28 * pPunch->mPower;
+        f32 power = pPunch->mPower * pPunch->mHitPower;
         f32 damage = mDamageRate *
                      (pPunch->mDamageRate * power + pPunch->mDamageBase);
         mLife -= damage;
@@ -236,7 +236,7 @@ BOOL RPBoxSandbag::Bag::Hit(const RPBoxPunchHit* pPunch, f32 linRate,
     nw4r::math::VEC3 force = pPunch->mForce;
 
     if (mLife > 0.0f) {
-        f32 power = pPunch->mPower;
+        f32 power = pPunch->mHitPower;
         f32 rest = 1.0f - GetPow4(power);
         force.x = force.x * rest * PUSH_RATES[mArg.type];
         force.z *= RPBoxLerp(rest, 0.5f, 1.0f);

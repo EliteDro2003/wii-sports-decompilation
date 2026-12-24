@@ -20,10 +20,10 @@ class RPBoxAvoidCollider : public RPUtlCollider {
 public:
     RPBoxAvoidCollider(RPBoxAvoid* pAvoid) : mpAvoid(pAvoid) {
         RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-        pInfo->kind = RPBoxColliderInfo::EKind_Arm;
+        pInfo->kind = RPBoxColliderInfo::EKind_Boxer;
         pInfo->no = 255;
-        pInfo->side = 7; // ESidePart_Avoid of RPBoxBoxer
-        pInfo->part = 0;
+        pInfo->partKind = 7; // ESidePart_Avoid of RPBoxBoxer
+        pInfo->partNo = 0;
         pInfo->pOwner = mpAvoid;
         mpUserData = pInfo;
     }

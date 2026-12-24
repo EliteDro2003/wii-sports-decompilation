@@ -105,8 +105,8 @@ RPBoxBallManager::BallCollider::BallCollider(RPBoxBall* pBall) : mpBall(pBall) {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
     pInfo->kind = RPBoxColliderInfo::EKind_Ball;
     pInfo->no = mpBall->mNo;
-    pInfo->side = 0;
-    pInfo->part = 0;
+    pInfo->partKind = 0;
+    pInfo->partNo = 0;
     pInfo->pOwner = mpBall;
     mpUserData = pInfo;
 }
@@ -130,7 +130,7 @@ void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
 
     switch (pInfo->kind) {
     // Any part of the player. A ball that only grazes it does not count
-    case RPBoxColliderInfo::EKind_Arm: {
+    case RPBoxColliderInfo::EKind_Boxer: {
         f32 speed = nw4r::math::VEC3Len(&mpBall->mpRigid->mVel);
 
         if (speed > 0.0f) {
@@ -155,7 +155,7 @@ void RPBoxBallManager::BallCollider::OnHit(RPUtlCollider* pOther,
     }
 
     // RPBoxField
-    case RPBoxColliderInfo::EKind_Body: {
+    case RPBoxColliderInfo::EKind_Field: {
         mpBall->mHitFlags |= RPBoxBall::EHitFlag_Gym;
         break;
     }

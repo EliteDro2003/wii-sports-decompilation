@@ -111,9 +111,9 @@ void RPBoxLeg::Collider::ClearHit() {
  */
 void RPBoxLeg::Collider::VF_0xC() {
     RPBoxColliderInfo* pInfo = new RPBoxColliderInfo;
-    pInfo->kind = RPBoxColliderInfo::EKind_Arm;
-    pInfo->side = 1; // leg, see ESidePart_Leg in RPBoxBoxer.cpp
-    pInfo->part = mNo;
+    pInfo->kind = RPBoxColliderInfo::EKind_Boxer;
+    pInfo->partKind = 1; // leg, see ESidePart_Leg in RPBoxBoxer.cpp
+    pInfo->partNo = mNo;
     pInfo->pOwner = mpLeg;
     mpUserData = pInfo;
 }
@@ -419,7 +419,7 @@ void RPBoxLeg::CalcPose() {
     nw4r::math::VEC3 baseX;
     nw4r::math::VEC3 baseY;
     nw4r::math::VEC3 baseZ;
-    RPBoxMtxGetAxes(&mpBoxer->mpPosture->unk34, &baseX, &baseY, &baseZ);
+    RPBoxMtxGetAxes(&mpBoxer->mpPosture->mBaseMtx, &baseX, &baseY, &baseZ);
 
     nw4r::math::VEC3 front = mKneeDir;
     RPBoxVec3Lerp(&mFront, 0.1f * RP_DEBUG_STUB_7::GetStep(), mFront, front);
