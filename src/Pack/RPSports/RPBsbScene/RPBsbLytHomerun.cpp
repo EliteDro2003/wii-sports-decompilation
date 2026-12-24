@@ -8,8 +8,8 @@ static const char* ANM_HIT = "bblHomerun_00_hit_00.brlan";
 static const char* ANM_BIG_HIT = "bblHomerun_00_bigHit_00.brlan";
 static const char* ANM_OFF = "bblHomerun_00_offBall_00.brlan";
 
-// Panes of an older layout, close to homerunChallenge_01. Nothing uses the list,
-// and bblHomerun_00 has none of these panes.
+// Nothing uses this list. The panes are of an older layout, close to
+// homerunChallenge_01. bblHomerun_00 has none of them.
 static const char* const sPaneNames[] = {
     "P_3ballOn_00",
     "P_3ballOn_01",
