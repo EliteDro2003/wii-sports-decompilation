@@ -851,6 +851,9 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * Also without effect: other mixes of the integer and float parameters of the
  * drawing functions, fn_80321FB0, fn_80321F0C and CalcLaunchAngle. Sines and
  * cosines written inside the drawing calls are worse.
+ * Also without effect: the tables of GetStraightRate and GetSpeedValue read
+ * through getters that return a named local (some or all reads). The last
+ * index through such a getter is worse (308 lines).
  */
 void fn_80320EFC(RPBowAimState* pState) {
     char buf3[256];
