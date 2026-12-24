@@ -825,8 +825,8 @@ void RPTnsLytPosSelect::UpdatePlayers() {
     do {
         Button* pButton = &mButtons[EButton_Player0 + i];
 
-        // The selected character has a larger circle, so that the selection does
-        // not flicker at the edge
+        // The selected character has a larger circle, so that the selection
+        // does not flicker at the edge
         f32 radius;
         if (pButton->mState == Button::EState_Focus) {
             radius = 85.0f;
