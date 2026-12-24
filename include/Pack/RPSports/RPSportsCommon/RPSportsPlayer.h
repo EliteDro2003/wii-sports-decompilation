@@ -104,7 +104,7 @@ public:
     //! Own data of a guest, otherwise NULL
     RPSportsPlayerData* mpGuestData; // at 0x1C
 
-    // Values 1 and 2 of the last Boxing score. The save data has no place for
+    // Values 1 and 2 of the stored Boxing score. The save data has no place for
     // them
     s32 mBoxValue1; // at 0x20
     s32 mBoxValue2; // at 0x24

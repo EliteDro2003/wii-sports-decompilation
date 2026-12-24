@@ -330,7 +330,7 @@ RPSportsScore RPSportsPlayer::GetBestScore() {
 
 /**
  * @brief Stores a score as the best score of the current training game
- * @details The caller compares it with the old one. The two extra values of a
+ * @details Does not compare it with the old one. The two extra values of a
  * Boxing score stay in this object only.
  */
 void RPSportsPlayer::SetScore(const RPSportsScore& rScore) {

@@ -17,7 +17,8 @@
  * The current sequence is a member function that runs every frame. Each step in
  * it has an ID (the original IDs look like source line numbers). A step is
  * entered in the step list when it is first reached. So the function passes
- * over the finished steps and stops at a waiting one.
+ * over the finished steps and stops at a waiting one. Only the step that waits
+ * for a long stream lets the function go on.
  */
 class RPSportsResultSequence {
 public:
