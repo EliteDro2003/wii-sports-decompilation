@@ -358,8 +358,8 @@ static inline int FindKey(AnimCurveKey* pKeyTable, u8* pKeys, int stride,
 // Turning curves play the keys backwards on odd loops, so the random seed of
 // the key on the far side belongs to the neighbouring loop.
 static inline void CalcLoopSection(AnimCurveHeader* pHeader,
-                                  AnimCurveKey* pKeyTbl, int idx,
-                                  u32 loop, u32& rLoop0, u32& rLoop1) {
+                                   const AnimCurveKey* pKeyTbl, int idx,
+                                   u32 loop, u32& rLoop0, u32& rLoop1) {
     u8 flag = pHeader->processFlag;
 
     if (flag & AnimCurveHeader::PROC_FLAG_TURN) {
@@ -656,8 +656,7 @@ void AnimCurveExecuteU8(u8* pCmdList, u8* pTarget, u32 tick, u16 seed,
     }
 
     loop1 = loop;
-    CalcLoopSection(pHeader, reinterpret_cast<AnimCurveKey*>(pKeyTbl), idx, loop, loop,
-                   loop1);
+    CalcLoopSection(pHeader, pKeyTbl, idx, loop, loop, loop1);
 
     t = static_cast<u32>(65536.0f * (time - prevFrame)) /
             (nextFrame - prevFrame);
@@ -943,8 +942,7 @@ void AnimCurveExecuteF32(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     }
 
     loop1 = loop;
-    CalcLoopSection(pHeader, reinterpret_cast<AnimCurveKey*>(pKeyTbl), idx, loop,
-                   loop, loop1);
+    CalcLoopSection(pHeader, pKeyTbl, idx, loop, loop, loop1);
 
     t = (time - prevFrame) / (nextFrame - prevFrame);
 
@@ -1134,8 +1132,7 @@ void AnimCurveExecuteRotate(u8* pCmdList, f32* pTarget, u32 tick, u16 seed,
     }
 
     loop1 = loop;
-    CalcLoopSection(pHeader, reinterpret_cast<AnimCurveKey*>(pKeyTbl), idx, loop,
-                   loop, loop1);
+    CalcLoopSection(pHeader, pKeyTbl, idx, loop, loop, loop1);
 
     t = (time - prevFrame) / (nextFrame - prevFrame);
 
