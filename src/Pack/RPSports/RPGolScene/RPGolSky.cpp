@@ -10,7 +10,7 @@ static const char* sModelName2 = "glf_sky2";
 
 void RPGolSky::Create(Placement* pPlacement, int unused) {
     const char* pName;
-    if (RPGolConfig::IsFieldType3()) {
+    if (RPGolConfig::IsSky2Field()) {
         pName = sModelName2;
     } else {
         pName = sModelName;

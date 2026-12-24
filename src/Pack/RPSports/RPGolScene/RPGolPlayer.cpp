@@ -783,10 +783,10 @@ void RPGolPlayer::HoldAmbientSe() {
         break;
     }
 
-    if (RPGolConfig::IsFieldType1()) {
+    if (RPGolConfig::IsRiverField()) {
         mpSound->holdSound(static_cast<u32>(0x65));
     }
-    if (RPGolConfig::IsFieldType2()) {
+    if (RPGolConfig::IsSeaField()) {
         mpSound->holdSound(static_cast<u32>(0x66));
     }
 }

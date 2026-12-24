@@ -135,7 +135,7 @@ void RPGolCameraMap::Calc() {
 
             if (!IsUnk74Set(
                     RPGolPlayerManager::GetInstance()->GetCurrentPlayer()) &&
-                !RPGolConfig::IsDebugMode()) {
+                !RPGolConfig::IsHideInfo()) {
                 mpSound->holdSound(static_cast<u32>(0x4C),
                                    1 << RPGolPlayerManager::GetInstance()
                                             ->GetCurrentPlayer()
@@ -154,7 +154,7 @@ void RPGolCameraMap::Calc() {
 
     f32 scale = mHoleScale;
     if (!fixed) {
-        RPGolConfig::OffsetMapAngle(&scale);
+        RPGolConfig::OffsetMapScale(&scale);
     }
     RPGolDrawManager::GetInstance()->SetMapScale(
         SmoothStep(scale, mBallScale, mZoomRate));

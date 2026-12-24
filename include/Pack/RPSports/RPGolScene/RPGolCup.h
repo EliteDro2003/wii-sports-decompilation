@@ -13,8 +13,7 @@
 /**
  * @brief Cup in the green
  * @details RPGolFieldManager owns the only one, and moves it to the current
- * pin.
- * The collision (RPGolKColManager) makes the hole for the ball at its place.
+ * pin. The collision (RPGolKColManager) makes the hole for the ball there.
  */
 class RPGolCup : public RPGolModel {
 public:
