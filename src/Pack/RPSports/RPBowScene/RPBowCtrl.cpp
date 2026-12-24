@@ -298,29 +298,24 @@ static inline f32 GetTableValue(int row, int column) {
     return pTable->rows[row][column];
 }
 
-// Reads column 7 of the Excel table at a fractional row
-static inline f32 GetStraightRate(f32 x) {
-    int idx = (int)x;
-    f32 frac = x - idx;
+// Reads column 7 of the Excel table at a row and a fraction to the next row
+static inline f32 GetStraightRateAt(int idx, f32 frac) {
     if (idx < 0) {
         idx = 0;
     }
 
     if (idx >= lbl_804C5DC8 - 1) {
         int last = lbl_804C5DC8 - 1;
-        return static_cast<RPBowExcelTable*>(
-                   RPBowResourceManager::sInstance->pGlobalFile)
-            ->rows[last][7];
+        return static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->pGlobalFile)->rows[last][7];
     }
-    return frac * (static_cast<RPBowExcelTable*>(
-                       RPBowResourceManager::sInstance->GetGlobalFile())
-                       ->rows[idx + 1][7] -
-                   static_cast<RPBowExcelTable*>(
-                       RPBowResourceManager::sInstance->GetGlobalFile())
-                       ->rows[idx][7]) +
-           static_cast<RPBowExcelTable*>(
-                       RPBowResourceManager::sInstance->GetGlobalFile())
-                       ->rows[idx][7];
+    return frac * (static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->GetGlobalFile())->rows[idx + 1][7] - static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->GetGlobalFile())->rows[idx][7]) + static_cast<RPBowExcelTable*>(RPBowResourceManager::sInstance->GetGlobalFile())->rows[idx][7];
+}
+
+// Reads column 7 of the Excel table at a fractional row
+static inline f32 GetStraightRate(f32 x) {
+    int idx = (int)x;
+    f32 frac = x - idx;
+    return GetStraightRateAt(idx, frac);
 }
 
 // Reads the speed table at a fractional index
@@ -837,31 +832,31 @@ f32 fn_80321F0C(const RPBowAimState* pState, f32 rad) {
  * @brief Draws the debug view of the throw: the swing dial, the curve table
  * and the speed table
  *
- * TODO: 10 of 1028 instructions differ, only in integer register numbers
- * (20 lines by match.py diff, 0 with the registers masked).
+ * TODO: 5 of 1028 instructions differ, only in one integer register number
+ * (10 lines by match.py diff, 0 with the registers masked).
  * The float registers match since the launch angle of the first loop is no
  * named local: both angles are computed inside the call, the sine through
  * sinf, and CalcLaunchAngle keeps its steps in named locals. A named local
  * for the angle is coloured before the constants of the later loops and
  * shifts all of them by one register (f19 to f28).
- * Left, 1: in the block for a turned swing, "lbl_804C5DC8 - 1" of the two
- * GetStraightRate calls is r28 in the original and the count stays in r31;
- * ours puts it in r31, so ours colours it before the values of the speed
- * table. As a test, taking out the text call between the two rates, or the
- * sprintf before it, gives r28: the value has a few neighbours too many when
- * the allocator reaches it. Reading rows[idx] through GetTableValue (a getter
- * with a named local) also gives r28, but with lfsx and other float
- * registers in the interpolation. Without effect, with the same code: a
- * result local, the count or the last row through an inline, the place and
- * type of "last", idx + 1 in a local, a getter for the table at any single
- * read, a wrapper around the text call, the rate, the twist or the color in a
- * local. Other code: "last" as a local before the test, the table or the
- * rows in a local.
- * Left, 2: the swing pointer of the last section (the test of isReleased
- * down to the two areas) is r5 in the original and r4 in ours, with r4 free.
- * Without effect: the pointer or the track in a local, also one that is set
- * again for the two maxima or declared before or after a pointer to the
- * array; the frame or the limit in a local; the areas declared outside.
+ * The turned-swing block matches since the second rate splits its row in
+ * locals of this function and calls GetStraightRateAt (REVIEW: a guess, the
+ * first rate may be the one, or both; any of them gives the same code).
+ * "lbl_804C5DC8 - 1" of the two rates is one value that lives over two
+ * calls. It has exactly one neighbour too many for the allocator's first
+ * sweep, so it was put off and took r31, not r28. One integer value less in
+ * its range (a constant color that needs one instruction, as a test) or the
+ * index of one rate as a local of this function gives r28. Forms of the
+ * inline alone never did.
+ * Left: the swing pointer of the last section (the test of isReleased down
+ * to the two areas) is r5 in the original and r4 in ours, with r4 free.
+ * The pointer of the two maxima after it is r5 in both. Without effect: the
+ * pointer or the track in a local (also const, also set again for the two
+ * maxima, also assigned inside the test), a reference to the track, getters
+ * for the swing or the track, the frame or the limit in a local, the areas
+ * through a helper with pointers, references or values, a pointer to the
+ * areas. Other code: the areas as one VEC2 assignment, stores without the
+ * two locals.
  * match.py permute still stops with "the preprocessed unit gives other code
  * than the real one".
  */
@@ -1019,8 +1014,13 @@ void fn_80320EFC(RPBowAimState* pState) {
                 GetStraightRate(10.0f * pState->pSwing->track.twist));
             fn_801C38B8(w / 2.0f + x0, y0 - h / 2.0f - 80.0f, buf3, 0xFF40FF40,
                         1, 1.0f);
-            f32 y =
-                y0 - sy * (10.0f * GetStraightRate(10.0f * pState->pSwing->track.twist));
+            // The row, its index and the fraction are locals of this function
+            // here: with the index inside GetStraightRate, the last row of the
+            // two rates is coloured first and takes r31 instead of r28.
+            f32 row = 10.0f * pState->pSwing->track.twist;
+            int idx = (int)row;
+            f32 frac = row - idx;
+            f32 y = y0 - sy * (10.0f * GetStraightRateAt(idx, frac));
             fn_801C3B94(0xFF40FF40, 8, x0 - 20.0f, y, x0 + w, y);
         }
     }
