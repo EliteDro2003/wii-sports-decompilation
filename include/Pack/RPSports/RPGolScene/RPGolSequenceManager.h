@@ -21,6 +21,12 @@ class RPGolSequenceTarget;
 
 /**
  * @brief Owner of the sequence of every golf mode
+ *
+ * A sequence is the flow of a game. It consists of phases (RPGolPhaseBase),
+ * such as the intro, the shot and the result. Reset selects the first phase for
+ * the mode. After that, the phases select the next one with SetNext.
+ *
+ * The class also runs the guide, a message that explains how to hit the ball.
  */
 class RPGolSequenceManager : public RPGolDebugObject {
 public:
@@ -34,31 +40,19 @@ public:
     void Reset();
     void Calc();
 
-    /**
-     * @brief Changes to another phase on the next frame
-     */
     static void SetNext(RPGolPhaseBase* pPhase);
-    /**
-     * @brief Sets the points of a shot in the target practice
-     *
-     * @param rPos Position of the ball
-     * @param score Points
-     * @param target Index of the target
-     */
     static void HitTarget(const RPGolVec3& rPos, int score, int target);
 
     /**
      * @name Guide
-     * @details Message about the controls. It opens at the start of a shot for
-     * new players, or when the player holds nothing for a while.
+     * @details Message that says how to hit the ball and what the buttons do.
+     * It opens at once when StartGuide asks for it. Otherwise it is a help for
+     * players with a low skill level: after a while without a button, the A
+     * button icon appears. When the player then holds and releases A twice
+     * without a shot, the message opens.
      */
     /**@{*/
-    /**
-     * @brief Starts to wait for the player
-     *
-     * @param open Whether to open the message at once for new players
-     */
-    // NOTE: The compiler would inline this into Reset
+    // MATCH: The compiler would inline this into Reset
     static void StartGuide(bool open) DECOMP_DONT_INLINE;
     static void CalcGuide();
     static BOOL IsGuideEnd();
@@ -66,7 +60,9 @@ public:
     /**@}*/
 
     /**
-     * @name Frames since the last shot has ended
+     * @name Frame counter
+     * @details It counts the frames since Reset or ResetFrame. The stroke
+     * sequence calls ResetFrame at the end of each shot.
      */
     /**@{*/
     static void ResetFrame();
@@ -96,11 +92,11 @@ private:
      */
     enum EGuide {
         EGuide_Idle,    //!< Counts the frames without a button
-        EGuide_AButton, //!< The A Button is shown in the layout
-        EGuide_Release, //!< The A Button was held and released once
+        EGuide_AButton, //!< The A button icon is shown
+        EGuide_Release, //!< The player released A once
         EGuide_Open,    //!< The message opens on this frame
         EGuide_Message, //!< The message is open
-        EGuide_End,     //!< The message closes
+        EGuide_End,     //!< The message closes, then EGuide_Idle follows
     };
 
 private:
@@ -113,10 +109,10 @@ private:
     RPGolSequenceOnepat* mpOnepat;   // at 0xC
     RPGolSequenceNearpin* mpNearpin; // at 0x10
     RPGolSequenceTarget* mpTarget;   // at 0x14
-    RPGolPhaseBase* mpCurrent;       // at 0x18
-    RPGolPhaseBase* mpNext;          // at 0x1C
-    int mFrame;                      // at 0x20
-    int mGuideTimer;                 // at 0x24
+    RPGolPhaseBase* mpCurrent;       // at 0x18, active phase
+    RPGolPhaseBase* mpNext;          // at 0x1C, phase of the next frame or NULL
+    int mFrame;                      // at 0x20, see ResetFrame
+    int mGuideTimer;                 // at 0x24, frames without a button
     bool mIsGuideOpen;               // at 0x28, argument of StartGuide
     int mGuideState;                 // at 0x2C, see EGuide
 
