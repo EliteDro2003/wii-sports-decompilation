@@ -93,7 +93,12 @@ private:
 };
 
 /**
- * @brief Owner of the tennis layouts and 2D icons
+ * @brief Owner of the Tennis layouts and 2D icons
+ *
+ * @details RPTnsMain has one. It creates the layouts that the game needs, so
+ * the pointers to the others stay NULL. Each function below calls the same
+ * event of every layout, in the order of the constructor. A later layout is
+ * drawn over an earlier one.
  */
 class RPTnsLayoutManager : public RP_DEBUG_STUB_2 {
 public:
@@ -107,14 +112,8 @@ public:
     void LoadResource();
     void Reset();
     void Calc();
-    /**
-     * @brief Updates the layouts with the models (also while paused)
-     */
     void CalcView();
     void UserDraw();
-    /**
-     * @brief Tells the layouts that the game is paused or continued
-     */
     void PauseCallBack(bool enter);
 
     RPTnsLytPosSelect* GetLytPosSelect() const {
@@ -140,17 +139,17 @@ public:
     }
 
 public:
-    RPTnsRingList<RPTnsLytBase*>* mpLayouts;     // at 0x4
-    RPTnsServerIcon2D* mpServerIcon;             // at 0x8
-    RPTnsMiss2D* mpMiss;                         // at 0xC
-    RPTnsBallScore2D* mpBallScore;               // at 0x10
-    RPTnsLytVsScore* mpLytVsScore;               // at 0x14
-    RPTnsLytPosSelect* mpLytPosSelect;           // at 0x18
-    RPTnsLytTrainingPoint* mpLytTrainingPoint;   // at 0x1C
+    RPTnsRingList<RPTnsLytBase*>* mpLayouts;       // at 0x4, all that exist
+    RPTnsServerIcon2D* mpServerIcon;               // at 0x8
+    RPTnsMiss2D* mpMiss;                           // at 0xC
+    RPTnsBallScore2D* mpBallScore;                 // at 0x10
+    RPTnsLytVsScore* mpLytVsScore;                 // at 0x14
+    RPTnsLytPosSelect* mpLytPosSelect;             // at 0x18
+    RPTnsLytTrainingPoint* mpLytTrainingPoint;     // at 0x1C
     RPTnsLytTrainingRemains* mpLytTrainingRemains; // at 0x20
-    RPTnsLytText* mpLytText;                     // at 0x24
-    RPTnsNameIcon2D* mpNameIcon;                 // at 0x28
-    RPTnsLytCamera* mpLytCamera;                 // at 0x2C
+    RPTnsLytText* mpLytText;                       // at 0x24
+    RPTnsNameIcon2D* mpNameIcon;                   // at 0x28
+    RPTnsLytCamera* mpLytCamera;                   // at 0x2C
 };
 
 //! @}

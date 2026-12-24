@@ -195,8 +195,8 @@ void RPBsbGlove::LoadAnm(const char* pFileName, const char* pModelName,
 }
 
 void RPBsbGlove::Reset() {
-    mpModel->SetUnk3(12);
-    mpModel->SetUnk4(12);
+    mpModel->SetPriorityOpa(12);
+    mpModel->SetPriorityXlu(12);
 }
 
 void RPBsbGlove::Calc() {
@@ -831,7 +831,7 @@ f32 RPBsbFielder::GetErrorRatio() {
     RPUtlVec3 vel = mpBall->mpPhysics->GetVel();
     f32 speed = Clamp(nw4r::math::VEC3Len(&vel) / sErrorBallSpeed, 0.0f, 1.0f);
     f32 dist = Clamp(mGloveDist / mGloveDistMax, 0.0f, 1.0f);
-    return mpCtrl->VF_0x44(speed, dist);
+    return mpCtrl->GetErrorChance(speed, dist);
 }
 
 void RPBsbFielder::BounceBall() {

@@ -18,7 +18,7 @@ extern "C" void fn_801C4034(EGG::Archive* pArchive, const char* pName,
 
 // Whether the shared scorecard is for Golf (1) or Bowling (0). It belongs to
 // RPSportsLytBwgGlfScorecard.
-extern "C" s32 lbl_804BF6E8;
+extern "C" s32 gLayoutSport;
 
 RPGolLayoutManager* RPGolLayoutManager::spInstance;
 
@@ -41,7 +41,7 @@ void RPGolLayoutManager::DestroyInstance() {
 
 RPGolLayoutManager::RPGolLayoutManager() {
     mpArg = new RPGolLayoutArg();
-    lbl_804BF6E8 = 1;
+    gLayoutSport = 1;
 }
 
 RPGolLayoutManager::~RPGolLayoutManager() {}

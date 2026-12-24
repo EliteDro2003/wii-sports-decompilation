@@ -6,189 +6,135 @@
 
 #include <cstring>
 
-// NOTE: No official symbols exist for this unit. These are virtuals and
-// helpers of a lane context variant. Names are guesses.
+// NOTE: No official symbols exist for this unit. Names are guesses.
 
-extern "C" void RPBowLaneCalcFrame(void* pLane, BowlingPhysicsData* pData);
+// Obstacles with a smaller scale are not used
+static const f32 MIN_SCALE = 0.000001f;
 
-// One saved obstacle record. It has the layout of ObstacleInstance (the gap
-// at 0x424 is PhysicsBody's vtable pointer), but copying ObstacleInstance
-// itself does not give the original code, so this copy uses stand-in types.
-struct RPBowLaneRecordBlockA {
+// The parts of an ObstacleInstance. The gap at 0x424 is the vtable pointer of
+// its PhysicsBody.
+// MATCH: copying ObstacleInstance itself gives other code.
+struct RPBowObstacleBlockA {
     u32 words[0x108];
 };
 
-struct RPBowLaneRecordBlockB {
+struct RPBowObstacleBlockB {
     u32 words[0x3D];
 };
 
-// A word the record copy skips: its assignment does nothing
-struct RPBowLaneRecordEmpty {
+// A word that the copy skips: its assignment does nothing
+struct RPBowObstacleGap {
     u32 unused;
 
-    RPBowLaneRecordEmpty& operator=(const RPBowLaneRecordEmpty&) { return *this; }
+    RPBowObstacleGap& operator=(const RPBowObstacleGap&) {
+        return *this;
+    }
 };
 
-struct RPBowLaneRecord {
-    u8 flag;                      // at 0x0
-    RPBowLaneRecordBlockA blockA; // at 0x4
-    RPBowLaneRecordEmpty gap;     // at 0x424 (not copied)
-    RPBowLaneRecordBlockB blockB; // at 0x428
-    u8 flag2;                     // at 0x51C
-    f32 value;                    // at 0x520
+// An ObstacleInstance as a record to copy
+struct RPBowObstacleRecord {
+    u8 active;                    // at 0x0
+    RPBowObstacleBlockA blockA;   // at 0x4
+    RPBowObstacleGap gap;         // at 0x424 (not copied)
+    RPBowObstacleBlockB blockB;   // at 0x428
+    u8 bodyFlags;                 // at 0x51C
+    f32 baseScale;                // at 0x520
 };
 
-// Two record buffers that can be copied into each other
-struct RPBowLaneRecordStore {
-    RPBowLaneRecord* pWork;  // at 0x0
-    RPBowLaneRecord* pSaved; // at 0x4
+// The start of RPBowChallengeDataManager, with the records
+struct RPBowObstacleRecordStore {
+    RPBowObstacleRecord* pWork;  // at 0x0
+    RPBowObstacleRecord* pSaved; // at 0x4
 };
-
-struct RPBowLaneSlot {
-    u8 _00[0x30];
-    int index; // at 0x30
-};
-
-struct RPBowLaneVariant {
-    u8 _00[0x8];
-    RPBowLaneSlot* pSlot; // at 0x8
-    u8 _0C[0x20BC];
-    void* pSub;           // at 0x20C8
-    u8 _20CC[0x4];
-    bool flag;            // at 0x20D0
-    u8 work[0x30];        // at 0x20D1
-};
-
-// Tuning values stored after the base lane context
-struct RPBowLaneTuning {
-    u8 _00[0x2080];
-    f32 values[18]; // at 0x2080
-};
-
-// Builds a body's pose as a matrix
-static inline nw4r::math::MTX34 GetBodyMtx(const PhysicsBody& rBody) {
-    const PhysicsBodyState& st = rBody.state;
-    return nw4r::math::MTX34(st.basisX.x, st.basisY.x, st.basisZ.x, st.position.x,
-                             st.basisX.y, st.basisY.y, st.basisZ.y, st.position.y,
-                             st.basisX.z, st.basisY.z, st.basisZ.z, st.position.z);
-}
-
-// The object the preview pin collides with. Only the used slots are known.
-struct RPBowPinCollider {
-    virtual void VF_0x08();
-    virtual void VF_0x0C();
-    virtual void VF_0x10();
-    virtual void VF_0x14();
-    virtual void VF_0x18();
-    virtual void VF_0x1C();
-    virtual void VF_0x20();
-    virtual void Collide(PinPhysicsBody* pBody, BowlingPhysicsData* pData, int arg,
-                         nw4r::math::MTX34* pMtx, nw4r::math::MTX34* pRestMtx,
-                         nw4r::math::MTX34* pInvMtx, int arg2); // at 0x24
-    virtual void VF_0x28();
-    virtual void VF_0x2C();
-    virtual void VF_0x30();
-    virtual void Prepare(PinPhysicsBody* pBody, BowlingPhysicsData* pData); // at 0x34
-};
-
-// Room for a pin body that is built by its out-of-line constructor
-struct RPBowPinBodyStorage {
-    u32 words[sizeof(PinPhysicsBody) / 4];
-};
-
-extern "C" void fn_8032A7E4(PinPhysicsBody* pBody, const nw4r::math::VEC3* pPos,
-                            f32 param168, f32 param16C, void* p258, void* p260,
-                            void* p254, f32 param294, void* p25C);
-extern "C" void fn_8032A0BC(PinPhysicsBody* pBody, f32 step);
-extern "C" void fn_80328C00(PhysicsBody* pBody);
-
-static inline void SetupPreviewPin(PinPhysicsBody* pBody, BowlingPhysicsData* pData) {
-    nw4r::math::VEC3 zero(0.0f, 0.0f, 0.0f);
-    fn_8032A7E4(pBody, &zero, pData->field_8C, pData->field_90, &pData->field_184,
-                &pData->field_1C4, &pData->field_158, pData->field_94, &pData->field_1A4);
-}
 
 // The manager with the flag that asks for a rebuild of the lane
 struct RPBowObstacleMgr : public RPBowChallengeDataManager {
-    bool needsReset; // at 0x14
+    bool needsReset; // at 0x14 (RPBowSequenceChallenge clears it, no code that
+                     // sets it is known)
 };
 
-// Header of the loaded obstacle data
+// The start of the data file. The stages follow it.
 struct RPBowObstacleFile {
     u8 _00[0x28];
-    int unkOffset;  // at 0x28
-    int dataOffset; // at 0x2C
+    int unkOffset;    // at 0x28
+    int stagesOffset; // at 0x2C
+    int stageNum;     // at 0x30
+    u8 _34[0x10];
 };
 
 extern "C" {
 
 /**
- * @brief Takes the loaded obstacle data and allocates both record buffers
+ * @brief Takes the data file and allocates the obstacles
  */
-void fn_80341390(RPBowObstacleMgr* pMgr, RPBowObstacleFile* pFile) {
-    pMgr->unkPointers[1] = pFile;
-    pMgr->unkPtr_0xC = reinterpret_cast<void*>(pFile->unkOffset + reinterpret_cast<u32>(pFile));
-    pMgr->dataPtr = reinterpret_cast<ObstacleSet*>(pFile->dataOffset + reinterpret_cast<u32>(pFile));
+void RPBowChallengeDataManagerSetFile(RPBowObstacleMgr* pMgr,
+                                      RPBowObstacleFile* pFile) {
+    pMgr->pFile = pFile;
+    pMgr->unkPtr_0xC = reinterpret_cast<void*>(pFile->unkOffset +
+                                               reinterpret_cast<u32>(pFile));
+    pMgr->stages = reinterpret_cast<ObstacleSet*>(
+        pFile->stagesOffset + reinterpret_cast<u32>(pFile));
     pMgr->needsReset = false;
 
-    pMgr->obstacles = new ObstacleInstance[48];
-    for (int i = 0; i < 48; i++) {
+    pMgr->obstacles =
+        new ObstacleInstance[RPBowChallengeDataManager::OBSTACLE_MAX];
+    for (int i = 0; i < RPBowChallengeDataManager::OBSTACLE_MAX; i++) {
         pMgr->obstacles[i].active = 0;
     }
 
-    pMgr->unkPointers[0] = new ObstacleInstance[48];
+    pMgr->savedObstacles =
+        new ObstacleInstance[RPBowChallengeDataManager::OBSTACLE_MAX];
 }
 
 /**
- * @brief Saves the work buffer's records
+ * @brief Saves the obstacles, for the replay
+ *
+ * There is only one copy. Every replay frame that the lane saves replaces it.
  */
-void fn_80340FEC(RPBowLaneRecordStore* pStore) {
-    for (int i = 0; i < 48; i++) {
+void RPBowChallengeDataManagerSaveObstacles(RPBowObstacleRecordStore* pStore) {
+    for (int i = 0; i < RPBowChallengeDataManager::OBSTACLE_MAX; i++) {
         pStore->pSaved[i] = pStore->pWork[i];
     }
 }
 
-/**
- * @brief Copies the saved records back into the work buffer
- */
-void fn_80340C48(RPBowLaneRecordStore* pStore) {
-    for (int i = 0; i < 48; i++) {
+void RPBowChallengeDataManagerRestoreObstacles(
+    RPBowObstacleRecordStore* pStore) {
+    for (int i = 0; i < RPBowChallengeDataManager::OBSTACLE_MAX; i++) {
         pStore->pWork[i] = pStore->pSaved[i];
     }
 }
 
-/**
- * @brief Gets the byte offset of the current slot's record
- */
-int fn_80340C34(RPBowLaneVariant* pLane) {
-    return pLane->pSlot->index * 0x150 + 0x44;
+int RPBowChallengeDataManagerGetFileSize(RPBowObstacleMgr* pMgr) {
+    return static_cast<RPBowObstacleFile*>(pMgr->pFile)->stageNum *
+               sizeof(ObstacleSet) +
+           sizeof(RPBowObstacleFile);
 }
 
 } // extern "C"
 
-
 /**
- * @brief Resets pin hit states based on obstacle data and mapping
+ * @brief Gets the pins that stand at the start of a stage
  *
- * @param pPinBitfield[out] Array of pin bitfields to update
- * @param pMgr Obstacle manager instance
- * @param obstacleSetIdx Index of the active obstacle set
- * @param useDirectMapping Flag to bypass the mapping array and use direct indexing
+ * @param isRightHand Whether the player is right-handed. The pins are mirrored
+ * for a left-handed player.
  */
-PinStatus UpdatePinHitState(RPBowChallengeDataManager* pMgr, u32 obstacleSetIdx, u32 useDirectMapping) {
+PinStatus GetStagePins(RPBowChallengeDataManager* pMgr, u32 stage,
+                       u32 isRightHand) {
     PinStatus pins;
     pins.pinBits[3] = 0;
     pins.pinBits[2] = 0;
     pins.pinBits[1] = 0;
     pins.pinBits[0] = 0;
-    pins.pinCount = 10;
+    pins.pinCount = ObstacleSet::PIN_NUM;
 
-    const u32 pinMapping[10] = {0, 2, 1, 5, 4, 3, 9, 8, 7, 6};
+    // The pins with each row reversed
+    const u32 mirroredPins[ObstacleSet::PIN_NUM] = {0, 2, 1, 5, 4,
+                                                    3, 9, 8, 7, 6};
 
-    for (int i = 0; i < 10; i++) {
-        u32 targetPin = useDirectMapping ? i : pinMapping[i];
-        if (pMgr->dataPtr[obstacleSetIdx].pins[targetPin].hitTimer >= -1000.0f) {
-            if (pMgr->dataPtr[obstacleSetIdx].pins[targetPin].unk_04 >= -1000.0f) {
+    for (int i = 0; i < ObstacleSet::PIN_NUM; i++) {
+        u32 pin = isRightHand ? i : mirroredPins[i];
+        if (pMgr->stages[stage].pins[pin].unk_00 >= -1000.0f) {
+            if (pMgr->stages[stage].pins[pin].unk_04 >= -1000.0f) {
                 pins.pinBits[i / 30] |= (1 << (i % 30));
             }
         }
@@ -197,17 +143,17 @@ PinStatus UpdatePinHitState(RPBowChallengeDataManager* pMgr, u32 obstacleSetIdx,
 }
 
 /**
- * @brief Tests whether the ball has collided with any active obstacle
+ * @brief Tells whether the ball is close to an obstacle
  *
- * @param obstacleSetIdx Index of the active obstacle set
- * @param pBall Position vector of the ball
- * @return 1 if a collision occurred, 0 otherwise
+ * Only looks at the distance along the lane: from 13 before an obstacle to 4
+ * behind it.
  */
-u32 RPBowChallengeDataManager::checkObstacleCollision(u32 obstacleSetIdx, nw4r::math::VEC3* pBall) {
-    for (int i = 0; i < 16; i++) {
-        if (dataPtr[obstacleSetIdx].obstacles[i].scale > 0.000001f) {
-            float threshold = dataPtr[obstacleSetIdx].obstacles[i].offsetZ;
-            if (-pBall->z > threshold - 13.0f && -pBall->z < threshold + 4.0f) {
+u32 RPBowChallengeDataManager::isBallNearObstacle(u32 stage,
+                                                  nw4r::math::VEC3* pBall) {
+    for (int i = 0; i < ObstacleSet::OBSTACLE_NUM; i++) {
+        if (stages[stage].obstacles[i].scale > MIN_SCALE) {
+            float distance = stages[stage].obstacles[i].offsetZ;
+            if (-pBall->z > distance - 13.0f && -pBall->z < distance + 4.0f) {
                 return 1;
             }
         }
@@ -217,16 +163,13 @@ u32 RPBowChallengeDataManager::checkObstacleCollision(u32 obstacleSetIdx, nw4r::
 }
 
 /**
- * @brief Tests whether the ball has passed all obstacles in the current lane
- *
- * @param obstacleSetIdx Index of the active obstacle set
- * @param pBall Position vector of the ball
- * @return 1 if all active obstacles have been passed, 0 otherwise
+ * @brief Tells whether the ball has passed all obstacles of a stage
  */
-u32 RPBowChallengeDataManager::checkObstaclePassed(u32 obstacleSetIdx, nw4r::math::VEC3* pBall) {
-    for (int i = 0; i < 16; i++) {
-        if (dataPtr[obstacleSetIdx].obstacles[i].scale > 0.000001f) {
-            if (-dataPtr[obstacleSetIdx].obstacles[i].offsetZ < pBall->z) {
+u32 RPBowChallengeDataManager::hasBallPassedObstacles(
+    u32 stage, nw4r::math::VEC3* pBall) {
+    for (int i = 0; i < ObstacleSet::OBSTACLE_NUM; i++) {
+        if (stages[stage].obstacles[i].scale > MIN_SCALE) {
+            if (-stages[stage].obstacles[i].offsetZ < pBall->z) {
                 return 0;
             }
         }
@@ -236,29 +179,34 @@ u32 RPBowChallengeDataManager::checkObstaclePassed(u32 obstacleSetIdx, nw4r::mat
 }
 
 /**
- * @brief Initializes obstacle positions and states for a lane
+ * @brief Places the obstacles of a stage on the current lane
  *
- * @param obstacleSetIdx Index of the active obstacle set
- * @param isRightSide Flag indicating if the lane is on the right side
- * @param spawnZ Z-coordinate to spawn the obstacles
+ * Also removes the obstacles of the two other lanes.
+ *
+ * @param isRightHand Whether the player is right-handed. The stage is mirrored
+ * for a left-handed player.
+ * @param laneX Position of the lane
  */
-void RPBowChallengeDataManager::resetLaneObstacles(u32 obstacleSetIdx, u32 isRightSide, f32 spawnZ) {
-    for (int i = 0; i < 48; i++) {
+void RPBowChallengeDataManager::resetLaneObstacles(u32 stage, u32 isRightHand,
+                                                   f32 laneX) {
+    for (int i = 0; i < OBSTACLE_MAX; i++) {
         obstacles[i].active = 0;
     }
 
-    for (int i = 0; i < 16; i++) {
-        ObstacleDef* pObstacleDef = &dataPtr[obstacleSetIdx].obstacles[i];
+    for (int i = 0; i < ObstacleSet::OBSTACLE_NUM; i++) {
+        ObstacleDef* pObstacleDef = &stages[stage].obstacles[i];
         ObstacleInstance* pState = &obstacles[i];
 
         pState->active = 0;
 
-        if (pObstacleDef->scale > 0.000001f) {
+        if (pObstacleDef->scale > MIN_SCALE) {
             pState->body.fn_80329088(10.0f, 0.5f, 1.0f, 0.0f);
             f32 posZ = -pObstacleDef->offsetZ;
-            f32 adj = (isRightSide != 0) ? (pObstacleDef->offsetX) : (-pObstacleDef->offsetX);
+            f32 offsetX = (isRightHand != 0) ? (pObstacleDef->offsetX)
+                                             : (-pObstacleDef->offsetX);
 
-            pState->body.state.position = nw4r::math::VEC3(spawnZ + adj, 0.0f, posZ);
+            pState->body.state.position =
+                nw4r::math::VEC3(laneX + offsetX, 0.0f, posZ);
             pState->baseScale = pObstacleDef->scale;
             pState->active = 1;
         }
@@ -266,7 +214,7 @@ void RPBowChallengeDataManager::resetLaneObstacles(u32 obstacleSetIdx, u32 isRig
 }
 
 /**
- * @brief Represents a single collision triangle
+ * @brief The corners of one triangle of a box
  */
 struct CollisionTriangle {
     // total size: 0x24
@@ -274,7 +222,7 @@ struct CollisionTriangle {
 };
 
 /**
- * @brief Represents the geometric hull for an obstacle
+ * @brief The triangles of a box
  */
 struct CollisionHull {
     // total size: 0x1B0
@@ -282,36 +230,55 @@ struct CollisionHull {
 };
 
 /**
- * @brief Updates collision geometry for all active obstacles
+ * @brief Rebuilds the triangles of the active obstacles from their poses
  */
 void RPBowChallengeDataManager::updateObstacleCollisionBounds() {
+    // Half of the height and of the thickness of every obstacle
     f32 scaleY = 2.329f;
     f32 scaleZ = 0.408f;
 
-    for (int i = 0; i < 48; i++) {
+    for (int i = 0; i < OBSTACLE_MAX; i++) {
         ObstacleInstance* pObstacle = &obstacles[i];
 
         if (pObstacle->active != 0) {
             nw4r::math::MTX34 mtx1(
-                pObstacle->body.state.basisX.x, pObstacle->body.state.basisY.x, pObstacle->body.state.basisZ.x, pObstacle->body.state.position.x,
-                pObstacle->body.state.basisX.y, pObstacle->body.state.basisY.y, pObstacle->body.state.basisZ.y, pObstacle->body.state.position.y,
-                pObstacle->body.state.basisX.z, pObstacle->body.state.basisY.z, pObstacle->body.state.basisZ.z, pObstacle->body.state.position.z
+                pObstacle->body.state.basisX.x, pObstacle->body.state.basisY.x,
+                pObstacle->body.state.basisZ.x,
+                pObstacle->body.state.position.x,
+                pObstacle->body.state.basisX.y, pObstacle->body.state.basisY.y,
+                pObstacle->body.state.basisZ.y,
+                pObstacle->body.state.position.y,
+                pObstacle->body.state.basisX.z, pObstacle->body.state.basisY.z,
+                pObstacle->body.state.basisZ.z,
+                pObstacle->body.state.position.z
             );
 
             // Unscaled box, two triangles for each side
             CollisionHull shapeData = {{
-                { { { -1.0f, -1.0f,  1.0f }, {  1.0f, -1.0f,  1.0f }, {  1.0f,  1.0f,  1.0f } } },
-                { { { -1.0f, -1.0f,  1.0f }, {  1.0f,  1.0f,  1.0f }, { -1.0f,  1.0f,  1.0f } } },
-                { { { -1.0f,  1.0f,  1.0f }, {  1.0f,  1.0f,  1.0f }, {  1.0f,  1.0f, -1.0f } } },
-                { { { -1.0f,  1.0f,  1.0f }, {  1.0f,  1.0f, -1.0f }, { -1.0f,  1.0f, -1.0f } } },
-                { { { -1.0f,  1.0f, -1.0f }, {  1.0f,  1.0f, -1.0f }, {  1.0f, -1.0f, -1.0f } } },
-                { { { -1.0f,  1.0f, -1.0f }, {  1.0f, -1.0f, -1.0f }, { -1.0f, -1.0f, -1.0f } } },
-                { { { -1.0f, -1.0f, -1.0f }, {  1.0f, -1.0f, -1.0f }, {  1.0f, -1.0f,  1.0f } } },
-                { { { -1.0f, -1.0f, -1.0f }, {  1.0f, -1.0f,  1.0f }, { -1.0f, -1.0f,  1.0f } } },
-                { { {  1.0f, -1.0f,  1.0f }, {  1.0f, -1.0f, -1.0f }, {  1.0f,  1.0f, -1.0f } } },
-                { { {  1.0f, -1.0f,  1.0f }, {  1.0f,  1.0f, -1.0f }, {  1.0f,  1.0f,  1.0f } } },
-                { { { -1.0f, -1.0f, -1.0f }, { -1.0f, -1.0f,  1.0f }, { -1.0f,  1.0f,  1.0f } } },
-                { { { -1.0f, -1.0f, -1.0f }, { -1.0f,  1.0f,  1.0f }, { -1.0f,  1.0f, -1.0f } } }
+                {{{-1.0f, -1.0f, 1.0f}, {1.0f, -1.0f, 1.0f},
+                  {1.0f, 1.0f, 1.0f}}},
+                {{{-1.0f, -1.0f, 1.0f}, {1.0f, 1.0f, 1.0f},
+                  {-1.0f, 1.0f, 1.0f}}},
+                {{{-1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f},
+                  {1.0f, 1.0f, -1.0f}}},
+                {{{-1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, -1.0f},
+                  {-1.0f, 1.0f, -1.0f}}},
+                {{{-1.0f, 1.0f, -1.0f}, {1.0f, 1.0f, -1.0f},
+                  {1.0f, -1.0f, -1.0f}}},
+                {{{-1.0f, 1.0f, -1.0f}, {1.0f, -1.0f, -1.0f},
+                  {-1.0f, -1.0f, -1.0f}}},
+                {{{-1.0f, -1.0f, -1.0f}, {1.0f, -1.0f, -1.0f},
+                  {1.0f, -1.0f, 1.0f}}},
+                {{{-1.0f, -1.0f, -1.0f}, {1.0f, -1.0f, 1.0f},
+                  {-1.0f, -1.0f, 1.0f}}},
+                {{{1.0f, -1.0f, 1.0f}, {1.0f, -1.0f, -1.0f},
+                  {1.0f, 1.0f, -1.0f}}},
+                {{{1.0f, -1.0f, 1.0f}, {1.0f, 1.0f, -1.0f},
+                  {1.0f, 1.0f, 1.0f}}},
+                {{{-1.0f, -1.0f, -1.0f}, {-1.0f, -1.0f, 1.0f},
+                  {-1.0f, 1.0f, 1.0f}}},
+                {{{-1.0f, -1.0f, -1.0f}, {-1.0f, 1.0f, 1.0f},
+                  {-1.0f, 1.0f, -1.0f}}}
             }};
 
             for (int j = 0; j < 12; j++) {
@@ -336,41 +303,47 @@ void RPBowChallengeDataManager::updateObstacleCollisionBounds() {
                     scaleZ * shapeData.triangles[j].vertex[2].z
                 );
 
-                // Transforms each vertex by the body matrix (in-place)
-                nw4r::math::VEC3Transform(&pPart->vec[0], &mtx1, &pPart->vec[0]);
-                nw4r::math::VEC3Transform(&pPart->vec[1], &mtx1, &pPart->vec[1]);
-                nw4r::math::VEC3Transform(&pPart->vec[2], &mtx1, &pPart->vec[2]);
+                // Place the triangle in the scene
+                nw4r::math::VEC3Transform(&pPart->vec[0], &mtx1,
+                                          &pPart->vec[0]);
+                nw4r::math::VEC3Transform(&pPart->vec[1], &mtx1,
+                                          &pPart->vec[1]);
+                nw4r::math::VEC3Transform(&pPart->vec[2], &mtx1,
+                                          &pPart->vec[2]);
 
-                // Computes all four differences before any cross product
+                // The edges
                 nw4r::math::VEC3 diff10 = pPart->vec[1] - pPart->vec[0];
                 nw4r::math::VEC3 diff20 = pPart->vec[2] - pPart->vec[0];
                 nw4r::math::VEC3 diff21 = pPart->vec[2] - pPart->vec[1];
                 nw4r::math::VEC3 diff02 = pPart->vec[0] - pPart->vec[2];
 
-                // Primary surface normal
+                // Normal of the face
                 nw4r::math::VEC3Cross(&pPart->cross[0], &diff10, &diff20);
                 nw4r::math::VEC3Normalize(&pPart->cross[0], &pPart->cross[0]);
 
-                // Edge normals
-                nw4r::math::VEC3Cross(&pPart->cross[1], &diff10, &pPart->cross[0]);
-                nw4r::math::VEC3Cross(&pPart->cross[2], &diff21, &pPart->cross[0]);
-                nw4r::math::VEC3Cross(&pPart->cross[3], &diff02, &pPart->cross[0]);
+                // Normals of the edges
+                nw4r::math::VEC3Cross(&pPart->cross[1], &diff10,
+                                      &pPart->cross[0]);
+                nw4r::math::VEC3Cross(&pPart->cross[2], &diff21,
+                                      &pPart->cross[0]);
+                nw4r::math::VEC3Cross(&pPart->cross[3], &diff02,
+                                      &pPart->cross[0]);
 
                 nw4r::math::VEC3Normalize(&pPart->cross[1], &pPart->cross[1]);
                 nw4r::math::VEC3Normalize(&pPart->cross[2], &pPart->cross[2]);
                 nw4r::math::VEC3Normalize(&pPart->cross[3], &pPart->cross[3]);
 
-                // Compute plane/edge bias
+                // Distance from corner 0 to the opposite edge
                 nw4r::math::VEC3 diff01 = pPart->vec[0] - pPart->vec[1];
-                pPart->edgeBias = -nw4r::math::VEC3Dot(&diff01, &pPart->cross[2]);
+                pPart->edgeBias =
+                    -nw4r::math::VEC3Dot(&diff01, &pPart->cross[2]);
             }
         }
     }
 }
 
 /**
- * @brief Unknown empty function. It is emitted first in this unit, so it is
- * defined last; its only caller is in the next unit.
+ * @brief Does nothing. RPBowLaneChallenge calls it after its debug drawing
  */
 extern "C" void fn_80340304() {
     ;

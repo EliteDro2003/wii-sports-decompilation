@@ -18,16 +18,27 @@ class RPTnsPlayerData;
 /**
  * @brief Owner of the avatars, icons and data of the players and the CPUs
  *
- * @details The CPU functions fall back to the trainer when a CPU does not
- * exist.
+ * @details RPTnsPlayerManager owns it. The constructor creates everything that
+ * the game mode needs.
+ *
+ * In a match there are eight CPUs. CPU i (0 to 3) is as good as player i, or
+ * random when there is no such player. CPU i + 4 is its partner. In a training
+ * game there is only the trainer, and the CPU functions return the trainer for
+ * every CPU.
+ *
+ * A CPU has an ID and an index, see RPTnsPlayerData. The ID is its rank in
+ * tennis: 0 is the strongest. The index is its place in RPSportsCpuData and in
+ * the Mii database.
  */
 class RPTnsMiiManager : public RP_DEBUG_STUB_2 {
 public:
     enum {
         cPlayerNum = 4,
-        cGroupNum = 5, // The last group is dark and has no icons
+        cGroupNum = 5, //!< One group per player, and the shades without icons
         cCpuNum = 8,
-        cTrainer = cCpuNum, // Kept after the CPUs
+        //! In a training game the trainer. In a match one more CPU, the partner
+        //! of a single player
+        cTrainer = cCpuNum,
         cCpuMax,
     };
 
@@ -55,47 +66,22 @@ public:
     RPTnsPlayerData* GetCpuData(int cpu) const;
     RPTnsPlayerData* GetPlayerData(int player) const;
     RPTnsAvatar* GetCpuAvatar(int cpu) const;
-    /**
-     * @brief Gets an avatar of a player
-     *
-     * @param group Player that the avatar looks like
-     * @param player Player that uses the avatar
-     */
     RPTnsAvatar* GetPlayerAvatar(int group, int player) const;
 
-    /**
-     * @brief Gets the CPU that is one step stronger or weaker than another
-     */
     void GetNextCpu(CpuSet* pSet, int cpu);
 
 private:
-    /**
-     * @brief Creates everything for a game against others
-     */
     void CreateVs();
-    /**
-     * @brief Creates everything for a training game
-     */
     void CreateTraining();
 
-    /**
-     * @brief Finds a CPU that is not in use, starting at a given one
-     *
-     * @param cpu First CPU to try
-     * @param pUsed CPUs in use
-     * @param num Number of CPUs in use
-     */
-    int FindCpu(int cpu, const int* pUsed, int num) const DECOMP_DONT_INLINE;
-    /**
-     * @brief Finds a CPU that is not in use, starting at a random one
-     */
+    int FindCpu(int id, const int* pUsed, int num) const DECOMP_DONT_INLINE;
     int FindRandomCpu(const int* pUsed, int num) const DECOMP_DONT_INLINE;
 
     void LoadResourceVs();
     void LoadResourceTraining();
 
 public:
-    // The last entry of each CPU array is the trainer
+    // The last entry of each CPU array is cTrainer
     RPTnsAvatar* mpPlayerAvatars[cGroupNum][cPlayerNum]; // at 0x4
     RPTnsAvatar* mpCpuAvatars[cCpuMax];                  // at 0x54
     RPSysKokeshiIcon* mpPlayerIcons[cGroupNum];          // at 0x78

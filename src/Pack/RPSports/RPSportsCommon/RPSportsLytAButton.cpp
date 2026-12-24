@@ -5,33 +5,35 @@
 #include <nw4r/lyt.h>
 #include <nw4r/math.h>
 
-// MWCC emits this file's functions in reverse source order, so the
-// definitions run from the highest address down.
+// MATCH: The functions are written in reverse address order (-inline deferred).
 
-// Not in the final game (stripped by the linker), but needed to place 0.0f
-// after Calc's constant in .sdata2. The name and body are guesses.
+// MATCH: The linker strips this function from the game. It places 0.0f after
+// the constant of Calc in .sdata2. The name and the body are guesses.
 void RPSportsLytAButtonStripped(RPSportsLytAButton* pButton,
                                 nw4r::lyt::Pane* pParent) {
     pButton->Open(pParent, 0.0f, 0.0f);
 }
 
-// TODO: The real names of these two helpers are unknown. Layouts all over
-// RPSportsCommon call them.
+// NOTE: The names of the next two helpers are guesses. Other units use them.
 
 /**
  * @brief Builds a 3D position from a 2D one and a depth
+ * @details RPSportsPhysicalGraph.cpp declares pXY by value. The compiler passes
+ * the address of a copy, so the call is the same.
  */
-extern "C" void fn_801D0164(const nw4r::math::VEC2* pXY, nw4r::math::VEC3* pOut,
-                            f32 z) {
+extern "C" void RPSportsLytAButtonMakeVec3(const nw4r::math::VEC2* pXY,
+                                           nw4r::math::VEC3* pOut, f32 z) {
     pOut->x = pXY->x;
     pOut->y = pXY->y;
     pOut->z = z;
 }
 
 /**
- * @brief Converts a player index to its controller bit
+ * @brief Gets the flag that sends a sound to the speaker of a remote
+ *
+ * @param player Player number of the remote (any other value for all remotes)
  */
-extern "C" u32 fn_801D0120(int player) {
+extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(int player) {
     if (player == 0) {
         return 1 << 0;
     }
@@ -75,7 +77,7 @@ void RPSportsLytAButton::Init(EGG::Archive* pArchive, EGG::Heap* pHeap) {
 }
 
 /**
- * @brief Detaches and hides the prompt
+ * @brief Detaches the prompt from the owner's layout and hides it
  */
 void RPSportsLytAButton::Reset() {
     if (mpRootPane->GetParent() != NULL) {
@@ -91,7 +93,9 @@ void RPSportsLytAButton::Reset() {
 }
 
 /**
- * @brief Updates the animations
+ * @brief Updates the state and the layout
+ * @details Blinking starts when the in animation ends. The prompt leaves the
+ * owner's layout when the out animation ends.
  */
 void RPSportsLytAButton::Calc() {
     switch (mState) {

@@ -63,16 +63,16 @@ public:
      *
      * @param[out] pSports Sport of each event
      * @param[out] pGames Training game of each event
-     * @param allowBowling Whether bowling events can be chosen
+     * @param allowBoxing Whether boxing events can be chosen
      */
-    static void SelectEvents(s32* pSports, s32* pGames, BOOL allowBowling);
+    static void SelectEvents(s32* pSports, s32* pGames, BOOL allowBoxing);
 
     /**
-     * @brief Tests whether any of the three events is a bowling event
+     * @brief Tests whether any of the three events is a boxing event
      *
      * @param pSports Sport of each event
      */
-    static BOOL HasBowling(s32* pSports);
+    static BOOL HasBoxing(s32* pSports);
 
     /**
      * @brief Lists the test results of one month
@@ -175,7 +175,7 @@ public:
 
 private:
     static Event SelectEvent(u32 num, u16 defaultIdx, const Event* pEvents,
-                             BOOL allowBowling);
+                             BOOL allowBoxing);
     static void Start(s32* pSports, s32* pGames, BOOL async);
     static void End(const RPSysAvatar* pAvatar, BOOL async);
     static int GetEventStat(int sport, int game);

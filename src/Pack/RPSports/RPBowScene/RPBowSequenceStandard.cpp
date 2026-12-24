@@ -222,8 +222,8 @@ static inline bool IsLanePast(RPBowIntroSceneC* pScene) {
     return pScene->pLanes->pState->progress > 1.7f;
 }
 
-extern int lbl_804BF9F0;
-extern int lbl_804BF9F4;
+extern int gRPBowIdleAnmAction;
+extern int gRPBowIdleAnmActionCount;
 
 extern "C" bool RPBowRemoteIsTriggerSkip(void* pController);
 extern "C" void fn_8031F28C(void* pResult, int arg);
@@ -306,9 +306,9 @@ extern "C" void RPBowDirectorSetStandardScore(RPBowGameModeState* pState,
                                               void* pMode);
 // The flag comes before the float here: the caller loads it first.
 // RPBow_80320EFC.cpp declares them the other way round; the registers are the same.
-extern "C" void fn_803231A4(RPBowModeOwner* pOwner, void* pController,
-                            RPBowModeHolder* pHolder, void* p51C, void* p520,
-                            u8 flag, f32 value);
+extern "C" void RPBowCtrlReset(RPBowModeOwner* pOwner, void* pController,
+                               RPBowModeHolder* pHolder, void* p51C, void* p520,
+                               u8 flag, f32 value);
 
 // One frame of the score card as the results step sees it
 struct RPBowResultFrame {
@@ -589,7 +589,7 @@ extern u8 lbl_804BF9D8;
 
 extern "C" void fn_80320EF8(void* pLaneData);
 extern "C" void RPBowDirectorDrawDebug(void* pGameMode);
-extern "C" void fn_80320EFC(void* pLaneData);
+extern "C" void RPBowCtrlDrawDebug(void* pLaneData);
 
 extern "C" {
 
@@ -657,9 +657,9 @@ void RPBowSequenceStandard::StartGame(int playerNum, u8 debugStop,
     RPBowDirectorReset(pMgr->pModeState);
     RPBowDirectorSetStandardScore(pMgr->pModeState, pMgr->pModeVal5,
                                   pMgr->pScore);
-    fn_803231A4(pMgr->pOwner, pMgr->pControllers, pMgr->pHolder,
-                pMgr->pLanes->pLanes[0], pMgr->field_0xC,
-                *pPositions, 0.0f);
+    RPBowCtrlReset(pMgr->pOwner, pMgr->pControllers, pMgr->pHolder,
+                   pMgr->pLanes->pLanes[0], pMgr->field_0xC,
+                   *pPositions, 0.0f);
     pMgr->pContext->linkNpcLanes(pMgr->pLanes, pMgr->pObjMgr);
     pMgr->pCamTransform->resetCameraTransform();
     pMgr->field_0x4C = debugStop;
@@ -872,7 +872,7 @@ void RPBowSequenceStandard::DebugAction(u32 state, int action) {
 
     if (state == 4 && action == 3) {
         RPBowDirectorDrawDebug(pScene->pGameMode);
-        fn_80320EFC(pScene->pLaneData);
+        RPBowCtrlDrawDebug(pScene->pLaneData);
         pScene->pContext->debugPrintStates();
     }
 }
@@ -1240,10 +1240,10 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         SetCamState(pSeq->pCamera, 3);
         RPBowLane* pAimLane = pSeq->pLanes->pLanes[0];
         int player = pSeq->pScore->VF_0xC();
-        fn_803231A4(reinterpret_cast<RPBowModeOwner*>(pSeq->pAim),
-                    pSeq->pControllers,
-                    reinterpret_cast<RPBowModeHolder*>(pSeq->pSwing),
-                    pAimLane, pSeq->pPlayer, pSeq->pPositions[player], 0.0f);
+        RPBowCtrlReset(reinterpret_cast<RPBowModeOwner*>(pSeq->pAim),
+                       pSeq->pControllers,
+                       reinterpret_cast<RPBowModeHolder*>(pSeq->pSwing),
+                       pAimLane, pSeq->pPlayer, pSeq->pPositions[player], 0.0f);
         pSeq->pAim->SetPose(pSeq->aimPosition, pSeq->aimRotation);
         pSeq->pPlayer->reset(1, 0);
         pSeq->pLanes->pLanes[0]->SetPins(&pSeq->pScore->pins);
@@ -1271,7 +1271,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         pSeq->pUi->field_0x23 = false;
     }
 
-    fn_80322B68(pSeq->pAim, FALSE, -1.0f, -1.0f);
+    RPBowCtrlUpdateAim(pSeq->pAim, FALSE, -1.0f, -1.0f);
 
     RPBowSequenceAim* pAim = pSeq->pAim;
     pSeq->aimPosition = pAim->position;
@@ -1290,7 +1290,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         fn_8031F28C(pSeq->pPlayer, 0);
     }
 
-    fn_8032212C(pSeq->pAim);
+    RPBowCtrlUpdateSwing(pSeq->pAim);
 
     pAim = pSeq->pAim;
     if (pAim->locked) {
@@ -1338,7 +1338,7 @@ void fn_8032C39C(RPBowSequenceStandard* pSeq) {
         pSeq->pUi->SetIdleHint(0);
     } else {
         pSeq->idleCount++;
-        pSeq->pUi->ready = fn_80322114(pSeq->pAim);
+        pSeq->pUi->ready = RPBowCtrlIsReady(pSeq->pAim);
 
         if ((int)RPBowRemoteGetSkillLevel(pSeq->pControllers) == 0) {
             if (pSeq->pAim->fast) {
@@ -1463,8 +1463,8 @@ void fn_8032C144(RPBowIntroSceneC* pScene) {
     }
 
     if (pScene->timer == 80 && IsLanePast(pScene)) {
-        lbl_804BF9F0 = 1;
-        lbl_804BF9F4++;
+        gRPBowIdleAnmAction = 1;
+        gRPBowIdleAnmActionCount++;
     }
 
     if (pScene->timer > 65) {

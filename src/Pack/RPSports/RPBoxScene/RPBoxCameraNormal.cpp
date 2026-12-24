@@ -147,7 +147,7 @@ void RPBoxCameraNormal::GetBoxerAlpha(u8* pAlpha) {
 
     nw4r::math::VEC3 viewPos;
     nw4r::math::VEC3TransformCoord(&viewPos, &pCamera->GetViewMtx(),
-                                   &mpBoxer->unkE0->unk140->mPos);
+                                   &mpBoxer->mpHead->mpRigidBody->mPos);
     f32 depth = RPBoxGetRatio(-viewPos.z, mFadeStart, mFadeEnd);
 
     f32 alpha = RPBoxLerp(sCurveAlpha.Get(unk418), mAlpha, 1.0f);
@@ -174,10 +174,10 @@ void RPBoxCameraNormal::CalcEvent() {
     mEventTo.up = static_cast<const RPGrpCamera*>(this)->GetUp();
 
     switch (RPBoxScene::GetInstance()->GetDirector()->GetEvent()) {
-    case RPBoxDirector::EEvent_1: {
+    case RPBoxDirector::EEvent_DodgeCamera: {
         if (frame == 0.0f) {
             int other =
-                (RPBoxScene::GetInstance()->GetDirector()->GetActions().action2 &
+                (RPBoxScene::GetInstance()->GetDirector()->GetActions().dodge &
                  1) ^
                 1;
             u8 no = other == 0;
@@ -185,7 +185,7 @@ void RPBoxCameraNormal::CalcEvent() {
             EPart part = RPBoxScene::GetInstance()
                                      ->GetObjManager()
                                      ->GetBoxer(no)
-                                     ->unk3D4 == 0
+                                     ->mPunchSide == 0
                              ? EPart_Arm0
                              : EPart_Arm1;
             GetPartPos(no, part, &mEventTo.target);
@@ -206,7 +206,7 @@ void RPBoxCameraNormal::CalcEvent() {
                 const RPBoxBodyPart* pBody = RPBoxScene::GetInstance()
                                                  ->GetObjManager()
                                                  ->GetBoxer(i)
-                                                 ->unkE4;
+                                                 ->mpBody;
                 nw4r::math::VEC3 axis;
                 axis.x = pBody->mMtx._01;
                 axis.y = pBody->mMtx._11;
@@ -238,9 +238,11 @@ void RPBoxCameraNormal::CalcEvent() {
             unk448 = 0.0f;
         } else {
             f32 turn =
-                sCurveTurn.Get(RPBoxScene::GetInstance()->GetDirector()->unk24);
+                sCurveTurn.Get(
+                    RPBoxScene::GetInstance()->GetDirector()->mEventRatio);
             f32 back =
-                sCurveBack.Get(RPBoxScene::GetInstance()->GetDirector()->unk24);
+                sCurveBack.Get(
+                    RPBoxScene::GetInstance()->GetDirector()->mEventRatio);
 
             nw4r::math::VEC3 diff =
                 mEventFrom.pos -
@@ -259,23 +261,23 @@ void RPBoxCameraNormal::CalcEvent() {
 
         nw4r::math::VEC3 target;
         RPBoxVec3Lerp(&target,
-                      RPBoxScene::GetInstance()->GetDirector()->unk24,
+                      RPBoxScene::GetInstance()->GetDirector()->mEventRatio,
                       mEventFrom.target, mEventTo.target);
         SetPosition(mView.pos);
         SetTarget(target);
         break;
     }
 
-    case RPBoxDirector::EEvent_2: {
+    case RPBoxDirector::EEvent_DodgeWait: {
         SaveView();
-        if (RPBoxScene::GetInstance()->GetDirector()->IsAction2(
-                mpBoxer->unk18)) {
+        if (RPBoxScene::GetInstance()->GetDirector()->IsDodge(
+                mpBoxer->mSlot)) {
             unk40C = 1.0f;
         }
         break;
     }
 
-    case RPBoxDirector::EEvent_7: {
+    case RPBoxDirector::EEvent_Exhausted: {
         SaveView();
         break;
     }
@@ -361,7 +363,7 @@ void RPBoxCameraNormal::CalcFollow() {
 
     // NOTE: The factor is zero, so this only moves unk27C to zero
     f32 scale = 0.0f;
-    f32 offset = scale * sCurveUnused.Get(mpBoxer->unk3CC / 3.0f);
+    f32 offset = scale * sCurveUnused.Get(mpBoxer->mPunchProgress / 3.0f);
     unk27C = RPBoxLerp(0.9f * step, unk27C, offset);
 
     f32 goal = 0.0f;
@@ -376,12 +378,12 @@ void RPBoxCameraNormal::CalcFollow() {
     unk418 = RPBoxLerp(unk418 > goal ? 0.1f : 0.95f, unk418, goal);
 
     bool isOther =
-        !RPBoxScene::GetInstance()->GetDirector()->IsAction30(
-            mpBoxer->unk18) &&
-        RPBoxScene::GetInstance()->GetDirector()->IsAction30(
-            1 - mpBoxer->unk18);
-    bool isSelf = RPBoxScene::GetInstance()->GetDirector()->IsAction30(
-        mpBoxer->unk18);
+        !RPBoxScene::GetInstance()->GetDirector()->IsTired(
+            mpBoxer->mSlot) &&
+        RPBoxScene::GetInstance()->GetDirector()->IsTired(
+            1 - mpBoxer->mSlot);
+    bool isSelf = RPBoxScene::GetInstance()->GetDirector()->IsTired(
+        mpBoxer->mSlot);
     if (isOther) {
         unk40C = 1.0f;
     }
@@ -391,17 +393,17 @@ void RPBoxCameraNormal::CalcFollow() {
 
     f32 back = 0.0f;
     f32 tilt = 0.0f;
-    if (RPBoxScene::GetInstance()->GetDirector()->GetActions().action8 != 0) {
+    if (RPBoxScene::GetInstance()->GetDirector()->GetActions().down != 0) {
         back = 0.6f;
         tilt = 0.15f;
-    } else if (mpBoxer->mStateMgr.GetState() == RPBoxBoxer::EMode_6) {
+    } else if (mpBoxer->mStateMgr.GetState() == RPBoxBoxer::EMode_RoundEnd) {
         back = 1.0f;
     }
     if (mpBoxer->mStateMgr.GetState() == RPBoxBoxer::EMode_TrainingEnd) {
         back = 0.1f;
     } else if (mpBoxer->mActionMgr.GetState() == 7) {
         back = 0.6f;
-    } else if (mpBoxer->mStateMgr.GetState() == RPBoxBoxer::EMode_3) {
+    } else if (mpBoxer->mStateMgr.GetState() == RPBoxBoxer::EMode_Ready) {
         back = 0.0f;
     }
     unk41C = RPBoxLerp(unk41C < back ? 0.008f : 0.05f, unk41C, back);

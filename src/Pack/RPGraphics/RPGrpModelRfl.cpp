@@ -212,7 +212,7 @@ void RPGrpModelRfl::DrawGX(const RFLCharModel* pModel, u32 diffMask,
         !arg5 || (arg5 && (IsEntered() ? true : false) && IsVisible());
     bool useMat =
         !(EGG::ModelEx::getDrawFlag() & EGG::ModelEx::cDrawFlag_IgnoreMaterial);
-    bool isOpa = ((unkFlag & 0x20) || ((mFlagsRfl & 0x8) ? true : false)) ||
+    bool isOpa = ((mOptionFlags & 0x20) || ((mFlagsRfl & 0x8) ? true : false)) ||
                  mDrawGroup == 1;
     bool isCut = (mFlagsRfl & 0x400) || mDrawGroup == 1;
     bool drawXlu = ((opa && isOpa) || (!opa && !isOpa)) ? true : false;

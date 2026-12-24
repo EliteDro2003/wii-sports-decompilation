@@ -36,7 +36,7 @@ void RPBowLayoutManager::DestroyInstance() {
 RPBowLayoutManager::~RPBowLayoutManager() {}
 
 // Sport of the layouts that Bowling and Golf share: 0 is Bowling, 1 is Golf
-extern "C" s32 lbl_804BF6E8;
+extern "C" s32 gLayoutSport;
 
 extern "C" {
 
@@ -54,7 +54,7 @@ extern "C" {
 void RPBowLayoutManagerCreate(RPBowLayoutManager* pSet, u8 mainView,
                               u8 debugView, RPGrpScreen* pScreen,
                               u8 captureView, u8 strikeView, u8 frontView) {
-    lbl_804BF6E8 = 0;
+    gLayoutSport = 0;
 
     pSet->viewIds[RPBowLayoutManager::EView_Main] = mainView;
     pSet->viewIds[RPBowLayoutManager::EView_Debug] = debugView;

@@ -24,7 +24,7 @@ void RPGolTargetPin::LoadResource() {
 
     Construct(handle, sModelName, 1, 0, 1, 0x108, 0, 1);
     RegistAnim(handle, RPGrpModelAnm::Anm_Clr, sModelName, true);
-    mpModel->SetUnk4(RPGolDrawManager::UNK4_PIN);
+    mpModel->SetPriorityXlu(RPGolDrawManager::XLU_PIN);
 }
 
 void RPGolTargetPin::Reset() {

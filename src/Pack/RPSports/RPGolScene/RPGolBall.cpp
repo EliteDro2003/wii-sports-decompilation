@@ -237,7 +237,7 @@ void RPGolBall::LoadResource(int player) {
  * @brief Puts the ball on the tee of the hole
  */
 void RPGolBall::Reset() {
-    const RPGolVec3& rTee = RPGolFieldManager::GetInstance()->fn_802922EC();
+    const RPGolVec3& rTee = RPGolFieldManager::GetInstance()->GetTeePos();
     *mpPos = rTee;
 
     mpDir->SetIdentity();
@@ -608,7 +608,8 @@ void RPGolBall::CalcSwing() {
         if (mpSwing->unk1BC != 1) {
             over *= -1.0f;
         }
-        RPGolClubManager::GetInstance()->GetClub()->VF_0x10(over, &mSideSpin);
+        RPGolClubManager::GetInstance()->GetClub()->CalcSideSpin(over,
+                                                                 &mSideSpin);
         spSimBall->CopyPrediction(this, NULL);
         mpSwing = NULL;
     }

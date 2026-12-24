@@ -203,7 +203,7 @@ void RPBsbSequenceVs::Configure(RPBsbConfig* pConfig) {
     mpJudgeSequence->Configure(this);
 
     if (IsNoCpu()) {
-        RPBsbDrawManager::GetInstance()->SetSplitView();
+        RPBsbDrawManager::GetInstance()->SetupSubView();
         pField->SetBoardType(0);
     } else {
         pField->SetBoardType(1);
@@ -539,7 +539,7 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
             pBatter->SetTeam(j, channel);
             pBatter->mPlayerNo = number++;
             pBatter->mPosition = 0;
-            pBatter->unk4DC = i + 1;
+            pBatter->mBattingNo = i + 1;
             pBatter->LoadResource();
             pBatter->mHomePlatePos = homePos;
 
@@ -550,7 +550,7 @@ void RPBsbSequenceVs::CreateBatters(RPBsbConfig* pConfig) {
             }
 
             pBatter->SetCtrl(mpCtrls[j]);
-            pBatter->unk284 = false;
+            pBatter->mIsBuntEnabled = false;
         }
     }
 }
@@ -694,7 +694,7 @@ void RPBsbSequenceVs::EnterVsIntro() {
     mpCameras[1]->SetMode(1);
     mpCameras[1]->mIsNoCpu = isNoCpu;
 
-    RPBsbDrawManager::GetInstance()->SetUnkAC(false);
+    RPBsbDrawManager::GetInstance()->SetEffectEnable(false);
 
     mStep = 0;
     mTimer = 0.0f;
@@ -761,7 +761,7 @@ void RPBsbSequenceVs::CalcVsIntro() {
             RPSportsBaseScene::GetInstance()->GetWipeText3D()->EndSlide();
             RPSportsBaseScene::GetInstance()->GetWipeText3D()->StopText(
                 RPSportsText3D::EType_Vs);
-            RPBsbDrawManager::GetInstance()->SetUnkAC(true);
+            RPBsbDrawManager::GetInstance()->SetEffectEnable(true);
 
             mTimer = 0.0f;
             mStep++;
@@ -820,9 +820,9 @@ void RPBsbSequenceVs::EnterLineUp() {
     mpCtrls[mBatTeam ^ 1]->SetRole(TRUE);
 
     mpCameras[0]->SetMode(21);
-    mpCameras[0]->SetShadowEnable(true);
+    mpCameras[0]->SetFocusEnable(true);
 
-    RPBsbDrawManager::GetInstance()->SetUnkAC(false);
+    RPBsbDrawManager::GetInstance()->SetEffectEnable(false);
     RPBsbDrawManager::GetInstance()->SetScreenEnable(true, false);
     mpConfig->mpField->SetBoardType(1);
 
@@ -912,8 +912,8 @@ void RPBsbSequenceVs::EnterPlayBall() {
         mpConfig->mpField->SetBoardType(0);
     }
 
-    mpCameras[0]->SetShadowEnable(false);
-    RPBsbDrawManager::GetInstance()->SetUnkAC(true);
+    mpCameras[0]->SetFocusEnable(false);
+    RPBsbDrawManager::GetInstance()->SetEffectEnable(true);
 
     SetupCameras();
     mpCameras[0]->SetMode(14);
@@ -1138,7 +1138,7 @@ void RPBsbSequenceVs::EnterResult() {
 
     int scoreDiff;
     int hitDiff;
-    if (mpCtrls[0]->VF_0x1C()) {
+    if (mpCtrls[0]->IsCpu()) {
         scoreDiff = score1 - score0;
         hitDiff = hit1 - hit0;
     } else {
@@ -1171,7 +1171,7 @@ void RPBsbSequenceVs::CalcEnd() {}
 
 void RPBsbSequenceVs::NextBatter(BOOL keepBat, BOOL isFirst) {
     if (!keepBat) {
-        mpBatter->mpBat->SetVisible(false);
+        mpBatter->mpBat->SetTrail(false);
     }
 
     mpBatterManager->Next();
@@ -1185,7 +1185,7 @@ void RPBsbSequenceVs::NextBatter(BOOL keepBat, BOOL isFirst) {
     mpBatter->mpPitcher = mpPitchers[mBatTeam ^ 1];
     mpBatter->Reset();
     SetBatterPos(mpBatter);
-    mpBatter->mpBat->SetVisible(true);
+    mpBatter->mpBat->SetTrail(true);
     mpConfig->mpField->SetBatterShadow(mpBatter);
     mpCameras[0]->mpAvatar = mpBatter;
 
@@ -1293,17 +1293,17 @@ void RPBsbSequenceVs::PlaceFielders() {
 
 void RPBsbSequenceVs::SetupCameras() {
     if (IsNoCpu()) {
-        mpCameras[0]->SetPath0(1, TRUE);
-        mpCameras[1]->SetPath1(2, TRUE);
+        mpCameras[0]->SetBatterView(1, TRUE);
+        mpCameras[1]->SetPitcherView(2, TRUE);
         mpCameras[1]->SetMode(3);
     } else {
         if (mpConfig->mTeams[mBatTeam].isCpu) {
-            mpCameras[0]->SetPath1(3, TRUE);
+            mpCameras[0]->SetPitcherView(3, TRUE);
         } else {
-            mpCameras[0]->SetPath0(0, TRUE);
+            mpCameras[0]->SetBatterView(0, TRUE);
         }
 
-        mpCameras[1]->SetPath1(2, TRUE);
+        mpCameras[1]->SetPitcherView(2, TRUE);
     }
 }
 

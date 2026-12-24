@@ -371,7 +371,7 @@ void RPTnsPlayer::Swing(int type) {
     RPTnsBall* pBall = mpSwing->FindHit();
     if (pBall != NULL) {
         mpCtrl->OnSwing(pBall);
-        pBall->unk1EC = type;
+        pBall->mSwingType = type;
     }
 
     mpAvatar->OnSwing(type);

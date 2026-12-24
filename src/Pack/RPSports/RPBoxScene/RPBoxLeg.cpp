@@ -113,7 +113,7 @@ void RPBoxLeg::Collider::VF_0xC() {
 void RPBoxLeg::GetHipPos(nw4r::math::VEC3* pPos) const {
     nw4r::math::VEC3 offset(sHipOffset);
     offset.x *= gRPBoxSideSigns[mSide];
-    PSMTXMultVec(mpBoxer->unkE4->mWaistMtx.mMtx, offset, *pPos);
+    PSMTXMultVec(mpBoxer->mpBody->mWaistMtx.mMtx, offset, *pPos);
 }
 
 /**
@@ -121,12 +121,12 @@ void RPBoxLeg::GetHipPos(nw4r::math::VEC3* pPos) const {
  */
 void RPBoxLeg::CalcTarget() {
     nw4r::math::VEC3 side;
-    GetColumn(&side, mpBoxer->unkE4->unk374, 0);
+    GetColumn(&side, mpBoxer->mpBody->mFootBaseMtx, 0);
     nw4r::math::VEC3 pos;
-    GetColumn(&pos, mpBoxer->unkE4->unk374, 3);
+    GetColumn(&pos, mpBoxer->mpBody->mFootBaseMtx, 3);
 
-    f32 tiltX = RPBoxGetRatio(mpBoxer->unkE4->mTilt.x, sTiltMin.x, sTiltMax.x);
-    f32 tiltZ = RPBoxGetRatio(mpBoxer->unkE4->mTilt.z, sTiltMin.z, sTiltMax.z);
+    f32 tiltX = RPBoxGetRatio(mpBoxer->mpBody->mTilt.x, sTiltMin.x, sTiltMax.x);
+    f32 tiltZ = RPBoxGetRatio(mpBoxer->mpBody->mTilt.z, sTiltMin.z, sTiltMax.z);
     f32 stand = RPBoxGetRatio(pos.y,
                                    0.2f * mpBoxer->mpPosture->GetRigidHeight(),
                                    mpBoxer->mpPosture->GetRigidHeight());
@@ -181,7 +181,7 @@ void RPBoxLeg::SetHitFlag(u32 flag) {
 void RPBoxLeg::GetSpringPos(nw4r::math::VEC3* pPos) const {
     pPos->x += 0.8f;
     pPos->x *= gRPBoxSideSigns[mSide];
-    PSMTXMultVec(mpBoxer->unkE4->mWaistMtx.mMtx, *pPos, *pPos);
+    PSMTXMultVec(mpBoxer->mpBody->mWaistMtx.mMtx, *pPos, *pPos);
 }
 
 void RPBoxLeg::CalcMtx() {
@@ -193,7 +193,7 @@ void RPBoxLeg::CalcMtx() {
     CalcJointMtx();
     nw4r::math::VEC3Sub(&mMove, &mPos, &mLastPos);
 
-    if (unk13C & HIT_FLOOR) {
+    if (mFrameHitFlags & HIT_FLOOR) {
         if (!(mLegFlags & ELegFlag_Floor)) {
             mPush = 2.5f * nw4r::math::VEC3Len(&mMove);
             if (mPush < 0.0f) {
@@ -232,7 +232,7 @@ inline BOOL RPBoxLeg::CalcJoints(nw4r::math::VEC3* pHip,
     nw4r::math::VEC3 knee;
 
     offset.x *= gRPBoxSideSigns[mSide];
-    PSMTXMultVec(mpBoxer->unkE4->mWaistMtx.mMtx, offset, hip);
+    PSMTXMultVec(mpBoxer->mpBody->mWaistMtx.mMtx, offset, hip);
 
     nw4r::math::VEC3Sub(&diff, pFoot, &hip);
     f32 length = nw4r::math::VEC3Len(&diff);
@@ -280,16 +280,16 @@ void RPBoxLeg::ApplyCollision() {
         mPush = mPush > length ? mPush : length;
     }
 
-    if (SetFoot(&unk140->mPos)) {
+    if (SetFoot(&mpRigidBody->mPos)) {
         mLegFlags |= ELegFlag_HitOver;
     }
 
-    mMtx._03 = unk140->mPos.x;
-    mMtx._13 = unk140->mPos.y;
-    mMtx._23 = unk140->mPos.z;
-    mPos.x = unk140->mPos.x;
-    mPos.y = unk140->mPos.y;
-    mPos.z = unk140->mPos.z;
+    mMtx._03 = mpRigidBody->mPos.x;
+    mMtx._13 = mpRigidBody->mPos.y;
+    mMtx._23 = mpRigidBody->mPos.z;
+    mPos.x = mpRigidBody->mPos.x;
+    mPos.y = mpRigidBody->mPos.y;
+    mPos.z = mpRigidBody->mPos.z;
 }
 
 void RPBoxLeg::CalcJointMtx() {
@@ -347,7 +347,7 @@ void RPBoxLeg::CalcPose() {
     // Direction of the knee
     nw4r::math::VEC3 bodyX;
     nw4r::math::VEC3 bodyZ;
-    RPBoxMtxGetAxes(&mpBoxer->unkE4->unk3A4, &bodyX, NULL, &bodyZ);
+    RPBoxMtxGetAxes(&mpBoxer->mpBody->mKneeBaseMtx, &bodyX, NULL, &bodyZ);
     f32 out = gRPBoxSideSigns[mSide] * sParam.kneeOut;
     bodyZ.x = bodyX.x * out + bodyZ.x;
     bodyZ.y = bodyX.y * out + bodyZ.y;
@@ -433,11 +433,11 @@ void RPBoxLeg::CalcPose() {
                                   mTarget.z - mPos.z);
 
             if (nw4r::math::VEC3Len(&rest) > 0.0f) {
-                const RPBoxBody* pBody = mpBoxer->unkE4;
+                const RPBoxBody* pBody = mpBoxer->mpBody;
                 nw4r::math::VEC3 axisX;
                 nw4r::math::VEC3 axisY;
                 nw4r::math::VEC3 axisZ;
-                RPBoxMtxGetAxes(&pBody->unk374, &axisX, &axisY, &axisZ);
+                RPBoxMtxGetAxes(&pBody->mFootBaseMtx, &axisX, &axisY, &axisZ);
 
                 nw4r::math::VEC3 max(
                     RPBoxLerp(nw4r::math::FAbs(pBody->mTilt.x), sStepMin.x,
@@ -541,11 +541,11 @@ void RPBoxLeg::CalcPose() {
 
     const RPBoxBoxer* pBoxer = mpBoxer;
     Move(&mtx, pBoxer->GetLegLinRate(), pBoxer->GetLegAngRate());
-    C_QUATMtx(unk140->mRot, mtx);
+    C_QUATMtx(mpRigidBody->mRot, mtx);
 
-    mPos.x = unk140->mPos.x;
-    mPos.y = unk140->mPos.y;
-    mPos.z = unk140->mPos.z;
+    mPos.x = mpRigidBody->mPos.x;
+    mPos.y = mpRigidBody->mPos.y;
+    mPos.z = mpRigidBody->mPos.z;
     if (mStateMgr.GetState() == EState_Stand) {
         mStandPos.x = mPos.x;
         mStandPos.z = mPos.z;
@@ -563,7 +563,7 @@ void RPBoxLeg::CalcSpring() {
     GetSpringPos(&pos);
 
     f32 length = sThighLength + sShinLength;
-    const nw4r::math::MTX34& rMtx = mpBoxer->unkE4->unk3A4;
+    const nw4r::math::MTX34& rMtx = mpBoxer->mpBody->mKneeBaseMtx;
     nw4r::math::VEC3 up;
     up.x = rMtx._01;
     up.y = rMtx._11;
@@ -576,7 +576,7 @@ void RPBoxLeg::CalcSpring() {
     }
 
     nw4r::math::MTX34 inv;
-    PSMTXInverse(mpBoxer->unkE4->mMtx, inv);
+    PSMTXInverse(mpBoxer->mpBody->mMtx, inv);
     PSMTXMultVec(inv, pos, pos);
     mpSpring->SetOffset(1, pos);
     mpSpring->Calc(sSpringParam[4], sSpringParam[5], sSpringParam[4],
@@ -589,11 +589,11 @@ void RPBoxLeg::ClearHit() {
 }
 
 void RPBoxLeg::AddGravity(f32 accel) {
-    unk140->mForce.y += accel * unk140->mMass;
+    mpRigidBody->mForce.y += accel * mpRigidBody->mMass;
 }
 
-void RPBoxLeg::VF_0x1C() {
-    RPBoxBodyPart::VF_0x1C();
+void RPBoxLeg::PrepareFrame() {
+    RPBoxBodyPart::PrepareFrame();
     mPush = 0.0f;
 }
 
@@ -601,7 +601,7 @@ void RPBoxLeg::Calc() {
     RPBoxBodyPart::Calc();
 }
 
-void RPBoxLeg::VF_0x14() {
+void RPBoxLeg::OnSetPosition() {
     Reset();
     mLegFlags &= ~ELegFlag_Blend;
 }
@@ -681,9 +681,9 @@ void RPBoxLeg::LoadResource() {
     RPBoxBodyPart::LoadResource();
 
     mpRigid = new RPUtlRigidCollider(3);
-    unk140 = mpRigid;
+    mpRigidBody = mpRigid;
     CreateColliders(mpRigid, this);
-    mpSpring = new RPBoxSpring(unk140, mpBoxer->unkE4->unk140);
+    mpSpring = new RPBoxSpring(mpRigidBody, mpBoxer->mpBody->mpRigidBody);
 
     nw4r::math::_VEC3 zero = {0.0f, 0.0f, 0.0f};
     sParam.heelY = 1.5f;

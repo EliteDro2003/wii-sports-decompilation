@@ -21,7 +21,7 @@ static const char* const sPlayerNames[] = {"１Ｐさん", "２Ｐさま", "３�
 
 extern "C" {
 
-// Draws a debug text (in RPUtility)
+// Draws a debug text (in RPUtlDraw). The color is packed ARGB
 void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
                  f32 scale);
 // Shows or hides a layout
@@ -137,7 +137,7 @@ void RPBowDirectorUpdate(RPBowGameModeState* pState) {
     }
 
     sContext.skipAnm = pState->current.skipAnm;
-    sContext.isCameraNear = pState->current.isCameraNear;
+    sContext.isCameraNear = pState->current.isAimZoomed;
     gBowLayoutManager->pContext = &sContext;
 
     // Show the layouts. The numbers are the order in which RPBowLayoutManager
@@ -387,7 +387,7 @@ void RPBowDirectorDrawDebug(RPBowGameModeState* pState) {
     }
 
     if (pState->current.showCount) {
-        // The original keeps this test; its text was probably removed
+        // Only the position is left. A text was probably removed here
         f32 y = 150.0f;
         y += 100.0f;
     }

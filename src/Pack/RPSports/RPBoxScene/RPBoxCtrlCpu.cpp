@@ -102,16 +102,6 @@ static const RPBoxCpuStyle STYLES[RPBoxCtrlCpu::STYLE_MAX] = {
 static RPBoxCurve sCurveSway(0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
 
 /**
- * @brief Arguments of RPBoxBoxer::IsAction that this file uses
- * @details The names are guesses.
- */
-enum {
-    EBoxerIs_Hit = 13,        //!< A punch hit its head or body
-    EBoxerIs_PunchStart = 16, //!< It has just started a punch
-    EBoxerIs_Block = 27,      //!< A punch has just hit a glove of its guard
-};
-
-/**
  * @brief Gets how far a boxer leans, from -1 (forwards) to 1 (backwards)
  */
 static f32 GetLeanY(const RPBoxBoxer* pBoxer) {
@@ -310,12 +300,12 @@ static inline f32 GetRandomBoth(f32 from, f32 to) {
 
 /**
  * @brief Tests whether the boxers fight right now
- * @details RPBoxMain sets EStatus_0 while a round runs, and EStatus_5 while it
- * explains the controls.
+ * @details RPBoxMain sets EStatus_Fight while a round runs, but not during a
+ * knockdown count. It sets EStatus_Explain while it explains the controls.
  */
 static inline bool IsFight(const RPBoxDirector* pDirector) {
-    return (pDirector->mStatus & RPBoxDirector::EStatus_0) &&
-           !(pDirector->mStatus & RPBoxDirector::EStatus_5);
+    return (pDirector->mStatus & RPBoxDirector::EStatus_Fight) &&
+           !(pDirector->mStatus & RPBoxDirector::EStatus_Explain);
 }
 
 /**
@@ -599,7 +589,7 @@ void RPBoxCtrlCpu::StateIdle(int /* step */, f32 /* frame */, f32 stepFrame) {
 
     // No punches while the game explains the controls
     if (!(RPBoxScene::GetInstance()->GetDirector()->mStatus &
-          RPBoxDirector::EStatus_5) &&
+          RPBoxDirector::EStatus_Explain) &&
         mMotionMgr.GetState() == EMotion_None &&
         RPUtlRandom::getF32() < 0.005f) {
         int hand = IsRightHand(mpCtrl->mpBoxer);
@@ -679,7 +669,7 @@ void RPBoxCtrlCpu::StateDodge(int step, f32 /* frame */, f32 stepFrame) {
 
     case EDodgeStep_Follow: {
         MoveX(speed, GetFoeLeanX(mpCtrl->mpBoxer), FALSE);
-        if (!mpCtrl->mpBoxer->IsAction(EBoxerIs_Block) &&
+        if (!mpCtrl->mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_Block) &&
             stepFrame >= time * GetRandomScale()) {
             mStepMgr.ChangeState(EDodgeStep_End);
         }
@@ -731,9 +721,9 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
     }
 
     int speed = mParam.attackSpeed + mParam.attack;
-    // Move up to twice as fast when the opponent's gloves are apart. unk10C is
-    // one when they are together
-    f32 foeGuard = mpCtrl->mpBoxer->mpOpponent->unk10C;
+    // Move up to twice as fast when the opponent's gloves are apart.
+    // mGuardRatio is one when they are together
+    f32 foeGuard = mpCtrl->mpBoxer->mpOpponent->mGuardRatio;
     f32 rate = 1.0f + mParam.attack / 255.0f * (1.0f - foeGuard);
 
     if (mPunchCount != 0) {
@@ -750,8 +740,8 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
         const RPBoxBoxer* pBoxer = mpCtrl->mpBoxer;
 
         // While the boxer dodges a punch, it waits a moment and punches back
-        if (RPBoxScene::GetInstance()->GetDirector()->IsAction2(
-                pBoxer->unk18)) {
+        if (RPBoxScene::GetInstance()->GetDirector()->IsDodge(
+                pBoxer->mSlot)) {
             if (IS_CHANCE(mParam.reaction) && stepFrame >= 13.0f) {
                 mStepMgr.ChangeState(EAttackStep_Punch);
             }
@@ -817,16 +807,16 @@ void RPBoxCtrlCpu::StateAttack(int step, f32 frame, f32 stepFrame) {
         BOOL isHit = FALSE;
         EHand hand = static_cast<EHand>(mLastHand);
         RPBoxArm* pArm = mpCtrl->mpBoxer->GetArm(hand);
-        // GetPunchFrame runs from 0 to 3: the arm starts to return at 2. A slow
-        // reaction waits longer
+        // GetPunchProgress runs from 0 to 3: the arm starts to return at 2. A
+        // slow reaction waits longer
         f32 wait = 1.0f + 2.0f * RPBoxLerp(1.0f - GetRate(mParam.reaction),
                                            0.01f, 0.99f);
-        f32 punchFrame = pArm->GetPunchFrame();
+        f32 punchFrame = pArm->GetPunchProgress();
 
         // The boxer reads its progress before the arm starts to punch, so it is
         // still 0 in the first frame of this step, unless an earlier punch is
         // still under way. The result is then judged before the punch can land
-        f32 progress = mpCtrl->mpBoxer->unk3CC;
+        f32 progress = mpCtrl->mpBoxer->mPunchProgress;
         if (0.0f == progress || punchFrame > wait ||
             pArm->GetAction() == RPBoxArm::EAction_Guard) {
             if (static_cast<RPBoxPunch::EResult>(pArm->mPunch.mResult) ==
@@ -1036,7 +1026,7 @@ void RPBoxCtrlCpu::Think() {
     f32 frame = pBoxer->mActionMgr.GetFrame();
 
     switch (pBoxer->mActionMgr.GetState()) {
-    case RPBoxBoxer::EAction_1: {
+    case RPBoxBoxer::EAction_Fight: {
         if (IsFight(RPBoxScene::GetInstance()->GetDirector())) {
             // Start with watching, but keep the state after a hit
             if (0.0f == frame && pBoxer->mActionMgr.GetPrevState() !=
@@ -1045,13 +1035,13 @@ void RPBoxCtrlCpu::Think() {
             }
 
             // Counter while this boxer dodges a punch
-            if (RPBoxScene::GetInstance()->GetDirector()->IsAction2(
-                    mpCtrl->mpBoxer->unk18) &&
+            if (RPBoxScene::GetInstance()->GetDirector()->IsDodge(
+                    mpCtrl->mpBoxer->mSlot) &&
                 IS_CHANCE(mParam.counter)) {
                 mStateMgr.ChangeState(EState_Attack);
             }
 
-            if (mpCtrl->mpBoxer->IsAction(EBoxerIs_Hit)) {
+            if (mpCtrl->mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_Hit)) {
                 // Hit: get away, or strike back if the boxers are out of line
                 if (IS_CHANCE(mParam.dodge)) {
                     // MATCH: Read the leans in place and keep both pointers
@@ -1067,7 +1057,7 @@ void RPBoxCtrlCpu::Think() {
                     }
                 }
             } else if (mpCtrl->mpBoxer->mpOpponent->IsAction(
-                           EBoxerIs_PunchStart)) {
+                           RPBoxBoxer::EBoxerIs_PunchStart)) {
                 // The opponent starts a punch: meant to speed the rhythm up.
                 // @bug The integer division always gives zero, so neither
                 // branch below ever runs
@@ -1086,10 +1076,10 @@ void RPBoxCtrlCpu::Think() {
                 RPBoxBoxer* pOpponent = mpCtrl->mpBoxer->mpOpponent;
 
                 // Attack when a punch of the opponent has hit nothing.
-                // @bug The last value is not compared with a random number, so it
-                // is no chance: only rhythm 255 with reaction 0 prevents this
-                if (pOpponent->unk3CC > 1.0f &&
-                    pOpponent->GetHitArm()->mPunch.mResult ==
+                // @bug The last value is not compared with a random number, so
+                // it is no chance: only rhythm 255 with reaction 0 prevents it
+                if (pOpponent->mPunchProgress > 1.0f &&
+                    pOpponent->GetPunchArm()->mPunch.mResult ==
                         RPBoxPunch::EResult_None &&
                     2.0f * (1.0f - mStyle.rhythm / 255.0f +
                             mParam.reaction / 255.0f)) {
@@ -1099,7 +1089,7 @@ void RPBoxCtrlCpu::Think() {
 
             // Attack when the opponent's gloves are apart, see StateAttack
             f32 chance = RandF(GetRate(mParam.attack));
-            f32 foeGuard = mpCtrl->mpBoxer->mpOpponent->unk10C;
+            f32 foeGuard = mpCtrl->mpBoxer->mpOpponent->mGuardRatio;
             if (foeGuard <= chance && IS_CHANCE(mParam.startInLine)) {
                 const RPBoxBoxer* pSelf = mpCtrl->mpBoxer;
                 f32 target = GetFoeLeanX(pSelf);
@@ -1118,7 +1108,7 @@ void RPBoxCtrlCpu::Think() {
 
     case RPBoxBoxer::EAction_Down:
     case RPBoxBoxer::EAction_GetUp:
-    case RPBoxBoxer::EAction_6:
+    case RPBoxBoxer::EAction_Stand:
     case RPBoxBoxer::EAction_8: {
         if (0.0f == frame) {
             mStateMgr.ChangeState(EState_Idle);
@@ -1189,7 +1179,7 @@ void RPBoxCtrlCpu::CalcMitt() {
     for (int i = 0; i < HAND_MAX; i++) {
         RPBoxArm* pArm = mpCtrl->mpBoxer->GetArm(i);
 
-        if (pArm->IsFlag2(RPBoxArm::EFlag2_24)) {
+        if (pArm->IsFlag2(RPBoxArm::EFlag2_MittHit)) {
             // The player hit the mitt while it was held out
             if (mpMittPattern->IsReady(i) &&
                 !mpMittPattern->IsStop()) {
@@ -1197,7 +1187,7 @@ void RPBoxCtrlCpu::CalcMitt() {
             }
             mpMittPattern->GetMitt(i).mFlags |=
                 RPBoxMitt::EFlag_Close | RPBoxMitt::EFlag_Hit;
-        } else if (pArm->IsFlag2(RPBoxArm::EFlag2_25)) {
+        } else if (pArm->IsFlag2(RPBoxArm::EFlag2_MittFoul)) {
             // The player hit it at any other time
             if (!mpMittPattern->IsStop()) {
                 mpCtrl->unk6 += RPBoxMittPattern::sBadScore;
@@ -1207,7 +1197,7 @@ void RPBoxCtrlCpu::CalcMitt() {
     }
 
     // The player hit the trainer
-    if (mpCtrl->mpBoxer->IsAction(EBoxerIs_Hit)) {
+    if (mpCtrl->mpBoxer->IsAction(RPBoxBoxer::EBoxerIs_Hit)) {
         if (!mpMittPattern->IsStop()) {
             mpCtrl->unk6 += RPBoxMittPattern::sMissScore;
         }
@@ -1225,7 +1215,7 @@ void RPBoxCtrlCpu::CalcMitt() {
     for (int i = 0; i < HAND_MAX; i++) {
         SetTilt(&mpInputs[i], mpMittPattern->GetMitt(i).mPos);
         if (mpMittPattern->IsReady(i)) {
-            mpInputs[i].flags |= RPBoxArmInput::EFlag_Special;
+            mpInputs[i].flags |= RPBoxArmInput::EFlag_MittOut;
         }
     }
 }

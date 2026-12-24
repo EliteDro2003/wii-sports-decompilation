@@ -557,7 +557,7 @@ void RPTnsWall::SubCalc() {
 
                     edge = 11;
                     do {
-                        const RPUtlBoxShape::Edge& rEdge = lbl_80383990[edge];
+                        const RPUtlBoxShape::Edge& rEdge = BOX_EDGES[edge];
                         const nw4r::math::VEC3& rCorner =
                             box.corners[rEdge.corner];
                         const nw4r::math::VEC3& rNormal =
@@ -636,11 +636,11 @@ void RPTnsWall::Calc() {
 }
 
 void RPTnsWall::CollideBall(RPTnsBall* pBall, int isReal) {
-    if (pBall->mHitFlags & RPTnsBall::EHit_Unk4) {
+    if (pBall->mHitFlags & RPTnsBall::EHit_Target) {
         return;
     }
 
-    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mRadius;
+    f32 radius = RPTnsMain::GetInstance()->GetBallManager()->mSize.radius;
 
     if (pBall->GetPos().z >= radius) {
         return;

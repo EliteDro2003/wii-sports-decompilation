@@ -7,12 +7,19 @@
 #include <Pack/RPSports/RPGolScene/RPGolResourceManager.h>
 #include <Pack/RPSports/RPGolScene/RPGolUtlMtx.h>
 
-// NOTE: The functions are written in reverse address order (-inline deferred).
+// MATCH: The functions are written in reverse address order (-inline deferred).
+
+//! Radius and depth of the hole in the collision
+#define CUP_RADIUS 1.5f
+#define CUP_DEPTH 3.0f
 
 static const char* sResourceName = "G3D/glf_cup.brres";
 static const char* sModelName = "glf_cup";
 static const char* sSideModelName = "glf_cup_side";
 
+/**
+ * @brief Loads the models of the cup and of its inside
+ */
 void RPGolCup::LoadResource() {
     RPGrpHandle handle = RPGolResourceManager::createModel(
         sResourceName, RPGolResourceManager::EArchive_GameCommon);
@@ -21,6 +28,9 @@ void RPGolCup::LoadResource() {
     mSide.Construct(handle, sSideModelName, 0, 0, 1, 0, 0, 1);
 }
 
+/**
+ * @brief Updates the models for this frame
+ */
 void RPGolCup::CalcModel() {
     UpdateMtx();
     Calc();
@@ -28,11 +38,19 @@ void RPGolCup::CalcModel() {
     mSide.Calc();
 }
 
+/**
+ * @brief Moves the cup, and makes its hole in the green
+ */
 void RPGolCup::SetPos(const RPGolVec3& rPos) {
     *mpPos = rPos;
     UpdateGround();
 }
 
+/**
+ * @brief Puts the cup on the green, and makes the hole in the collision
+ * @details The hole must fit into one triangle of the green, with room for the
+ * ball around it. Without such a triangle there is no hole.
+ */
 void RPGolCup::UpdateGround() {
     mIsOnGreen = false;
 
@@ -46,9 +64,11 @@ void RPGolCup::UpdateGround() {
         pKCol->fn_802A4194();
 
         if (pKCol->GetAttribute() == RPGolKColManager::EAttribute_Green &&
-            pKCol->IsInside(1.5f + RPGolBall::GetRadius())) {
+            pKCol->IsInside(CUP_RADIUS + RPGolBall::GetRadius())) {
             mpPos->y = pKCol->GetGroundPos().y;
 
+            // The edge follows the slope of the green, but the walls stay
+            // vertical
             RPGolDir dir = mSide.GetDir();
             dir.y = pKCol->GetNormal();
             RPGolUtlMtx::Normalize(&dir);
@@ -58,7 +78,7 @@ void RPGolCup::UpdateGround() {
             mSide.GetDir() = dir;
 
             mIsOnGreen = true;
-            pKCol->SetCup(*mpPos, 1.5f, 3.0f);
+            pKCol->SetCup(*mpPos, CUP_RADIUS, CUP_DEPTH);
         }
     }
 
@@ -69,10 +89,10 @@ void RPGolCup::UpdateGround() {
     mSide.GetPos() = *mpPos;
 }
 
-f32 RPGolCup::fn_802B7450() {
-    return 1.5f;
+f32 RPGolCup::GetDrawRadius() {
+    return CUP_RADIUS;
 }
 
-f32 RPGolCup::fn_802B7448() {
-    return 1.5f;
+f32 RPGolCup::GetRadius() {
+    return CUP_RADIUS;
 }

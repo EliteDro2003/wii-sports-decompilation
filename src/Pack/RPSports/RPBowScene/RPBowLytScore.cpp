@@ -53,7 +53,7 @@ f32 lbl_804BE968[2] = {-23.0f, -20.0f};
 f32 lbl_804BE970 = 36.0f;
 
 // Gets RPGrpRenderer's current screen (out-of-line, in RPSportsKokeshiLyt)
-extern "C" RPGrpScreen* fn_801CEFC4();
+extern "C" RPGrpScreen* RPSportsLytBwgGlfScorecardGetScreen();
 
 /**
  * @brief Destructor
@@ -460,8 +460,8 @@ void RPBowLytScore::Draw() {
 
     for (int i = 0; i < unkBA8; i++) {
         GXColor color = {255, 255, 255, mpPlayerIconP[i]->GetGlbAlpha()};
-        RPSysLayout::drawKokeshiIcon(fn_801CEFC4(), mpPlayerIconP[i],
-                                     mpIcons[i], color);
+        RPSysLayout::drawKokeshiIcon(RPSportsLytBwgGlfScorecardGetScreen(),
+                                     mpPlayerIconP[i], mpIcons[i], color);
     }
 }
 

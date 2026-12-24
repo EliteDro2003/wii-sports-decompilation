@@ -14,7 +14,7 @@
 
 #include <cstring>
 
-//! Frames after which the camera has turned to the pin
+//! Value of mPinFrame after which the camera turns to the pin
 #define PIN_WAIT 5
 
 #define DEG_TO_RAD (NW4R_MATH_PI / 180.0f)
@@ -56,7 +56,7 @@ static inline f32 GetAngleDeg(const RPGolVec2& rA, const RPGolVec2& rB) {
 }
 
 /**
- * @brief Tests for the target modes
+ * @brief Tests for target practice, in training or in the fitness test
  */
 static inline BOOL IsTargetMode(const RPGolConfig* pConfig) {
     BOOL target = TRUE;
@@ -66,14 +66,20 @@ static inline BOOL IsTargetMode(const RPGolConfig* pConfig) {
     }
     return target;
 }
+/**
+ * @brief Gets the largest height of the camera above the shot
+ */
 static inline f32 GetMaxHeight(BOOL target) {
     return target ? 100.0f : 50.0f;
 }
+/**
+ * @brief Gets the smallest height of the camera above the shot
+ */
 static inline f32 GetMinHeight(BOOL target) {
     return target ? 50.0f : 25.0f;
 }
 
-// NOTE: These take the ball. With its members as arguments, the registers of
+// MATCH: These take the ball. With its members as arguments, the registers of
 // Start are swapped.
 /**
  * @brief Tests whether the shot ends in a state in which it failed
@@ -86,8 +92,7 @@ static inline BOOL IsEndDangerState(const RPGolBall* pBall) {
  * @brief Tests whether the shot ends on bad ground
  */
 static inline BOOL IsEndDangerAttr(const RPGolBall* pBall) {
-    // The two copies do nothing, but Start needs them for its registers. A guess:
-    // no other form matches (about 170 tried by hand, and a search).
+    // MATCH: Without the two copies, the registers of Start change.
     const RPGolBall* pCopy = pBall;
     const RPGolBall* pEndBall = pCopy;
     return pEndBall->mEndAttr == RPGolKColManager::EAttribute_Bunker ||
@@ -112,13 +117,13 @@ static inline bool IsLess(f32 a, f32 b) {
     return a < b;
 }
 
-// NOTE: Without this, the registers of the pin position are swapped
+// MATCH: Without this helper, the registers of the pin position are swapped
 static inline const RPGolVec3& GetPinPos() {
     return RPGolFieldManager::GetInstance()->GetPinPos();
 }
 
 /**
- * @brief Gets the distance of the shot to the pin
+ * @brief Gets how close the shot gets to the pin, seen from above
  */
 static inline f32 GetPinDist() {
     const RPGolVec3& rNearPos =
@@ -133,6 +138,11 @@ RPGolCameraPlace::RPGolCameraPlace() {
     mType = EType_Place;
 }
 
+/**
+ * @brief Finds the place of the camera, and looks at the ball
+ * @details Before the landing, the camera starts higher the longer the ball
+ * will roll. It then sinks by twice that height while the ball rolls.
+ */
 void RPGolCameraPlace::Start() {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
 
@@ -147,6 +157,7 @@ void RPGolCameraPlace::Start() {
     BOOL target = RPGolConfig::GetInstance()->IsTarget();
     f32 height = 0.5f * (GetMaxHeight(target) - GetMinHeight(target));
 
+    // Range of the height
     if (frame < land) {
         int roll = end - land;
         f32 offset = RPGolUtlInline::Clamp(
@@ -163,6 +174,7 @@ void RPGolCameraPlace::Start() {
     mTargetVel = pBall->mVelocity;
     GetTarget(&mTarget, GetNearRate());
 
+    // Start with a narrower angle when the ball is far away
     f32 len = Len(mTarget - *mpPos);
     mView.fovy =
         RPGolUtlInline::MapClamp(42.0f, DEFAULT_FOVY, 1000.0f, 100.0f, len);
@@ -173,7 +185,7 @@ void RPGolCameraPlace::Start() {
     mView.SetMtx(mtx);
 
     RPGolDrawManager::GetInstance()->ResetAlpha();
-    RPGolFieldManager::GetInstance()->fn_80292678(this);
+    RPGolFieldManager::GetInstance()->SelectTreeModels(this);
     RPGolFieldManager::GetInstance()->EnableShadow();
 }
 
@@ -181,6 +193,9 @@ void RPGolCameraPlace::StartFrom(const RPGolCameraBase* /* pCamera */) {
     Start();
 }
 
+/**
+ * @brief Follows the ball with the angle, the height and the direction
+ */
 void RPGolCameraPlace::Calc() {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
     const RPGolVec3& rPinPos = GetPinPos();
@@ -189,6 +204,7 @@ void RPGolCameraPlace::Calc() {
     int land = pBall->mLandFrame;
     int end = pBall->mEndFrame;
 
+    // Angles between the pin and the ball or the target, seen from above
     RPGolVec2 pinDir;
     RPGolMath::SubXZ(&pinDir, *mpPos, rPinPos);
     RPGolVec2 ballDir;
@@ -198,7 +214,8 @@ void RPGolCameraPlace::Calc() {
     RPGolMath::SubXZ(&targetDir, *mpPos, mTarget);
     f32 targetAngle = GetAngleDeg(targetDir, pinDir);
 
-    // Show also the pin when the ball lies near it
+    // Turn to the pin when the ball has stopped, if both fit on the screen and
+    // the pin is not near the middle of it yet
     if (!pBall->mIsMoving && pBall->mState == RPGolBall::EState_Normal &&
         mPinFrame == 0 && Dist(rBallPos, rPinPos) < 450.0f &&
         ballAngle < 67.5f && targetAngle > 0.5f * (0.9f * mView.fovy) &&
@@ -213,6 +230,7 @@ void RPGolCameraPlace::Calc() {
     RPGolVec3 target;
     GetTarget(&target, rate);
 
+    // Zoom: show the ball and the pin, or get closer to a ball near the pin
     if (mPinFrame > PIN_WAIT) {
         LerpTo(mView.fovy, ballAngle / 0.9f, GetPinRate(mPinFrame));
     } else {
@@ -222,6 +240,8 @@ void RPGolCameraPlace::Calc() {
         LerpTo(mView.fovy, fovy, mView.fovy > fovy ? 0.02f : 0.008f);
     }
 
+    // After the landing, look at the ground and sink. Look a little above the
+    // ball at first.
     bool landed = frame > land;
     if (landed) {
         if (RPGolConfig::GetInstance()->IsTarget()) {
@@ -249,19 +269,21 @@ void RPGolCameraPlace::Calc() {
         target.y += 10.0f;
     }
 
+    // Follow the target. In the last second, the camera slows down on its own
+    // instead.
     if (!landed || end - frame > 60) {
         RPGolVec3 prev = mTarget;
         LerpTo(mTarget, target, RPGolVec3(0.5f, 0.1f, 0.5f));
         mTargetVel.Set(mTarget.x - prev.x, 0.0f, mTarget.z - prev.z);
     } else {
-        // The ball stops soon
         u16 attr = pBall->mAttr;
         f32 damp = 0.988f;
         BOOL cupIn;
+        // Whether the ball is past the pin, in the direction of the motion
         bool away = RPGolUtlVec::Dot(rBallPos - rPinPos, mTargetVel) > 0.0f;
         cupIn = pBall->IsInCup();
         if (cupIn) {
-            // Whether the camera has turned past the pin
+            // Whether the target has moved past the pin
             cupIn = RPGolUtlVec::Dot(rPinPos - mTarget, mTargetVel) < 0.0f;
         }
 
@@ -292,6 +314,14 @@ void RPGolCameraPlace::Calc() {
     mView.SetMtx(mtx);
 }
 
+/**
+ * @brief Tests whether this camera can take over from the zoom camera now
+ * @details Not right after the shot, not earlier than two seconds before the
+ * landing, not around the landing and not in the last second. A shot that ends
+ * out of bounds, or less than 10 meters from its start, never passes the test.
+ *
+ * @param pCamera Current camera (not used)
+ */
 bool RPGolCameraPlace::IsBallInRange(const RPGolCameraBase* /* pCamera */) {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
 
@@ -306,8 +336,10 @@ bool RPGolCameraPlace::IsBallInRange(const RPGolCameraBase* /* pCamera */) {
     int land = pBall->mLandFrame;
     int end = pBall->mEndFrame;
 
-    int min = 45;
-    int before = 20;
+    // A wood that hits the flag can start sooner after the shot, but not as
+    // close to the landing
+    int min = 45;    // Frames after the shot
+    int before = 20; // Frames before the landing
     if (pBall->mIsSimHitPin && RPGolClubManager::GetInstance()->GetClubType() ==
                                    RPGolClubManager::EClub_WD) {
         min = 30;
@@ -337,6 +369,17 @@ bool RPGolCameraPlace::IsBallInRange(const RPGolCameraBase* /* pCamera */) {
                  .LenSq() < 10000.0f);
 }
 
+/**
+ * @brief Finds the place of the camera next to the end of the shot
+ * @details There are two candidates, 30 degrees to the right and to the left of
+ * the shot, past the landing point. When a wood hits the flag, they are in the
+ * opposite directions, before the landing point.
+ *
+ * @param rLandPos Point where the ball lands
+ * @param rEndPos Point where the ball stops
+ * @param danger Whether the ball ends in water, in a valley, in a bunker or out
+ * of bounds. The camera can then be further away.
+ */
 RPGolVec3 RPGolCameraPlace::FindPlace(const RPGolVec3& rLandPos,
                                       const RPGolVec3& rEndPos, BOOL danger) {
     const RPGolVec3& rStartPos =
@@ -377,6 +420,7 @@ RPGolVec3 RPGolCameraPlace::FindPlace(const RPGolVec3& rLandPos,
         pos = left;
     }
 
+    // Hole 8 always uses this candidate for a shot that gets near the pin
     if (strcmp(RPGolConfig::GetCourseName(), "fc9") == 0 &&
         GetPinDist() < 300.0f) {
         pos = left;
@@ -388,6 +432,7 @@ RPGolVec3 RPGolCameraPlace::FindPlace(const RPGolVec3& rLandPos,
         place.Set(pos.x, rLandPos.y, pos.y);
     }
 
+    // Stand above the ground, the landing point and the end of the shot
     BOOL target = IsTargetMode(RPGolConfig::GetInstance());
     f32 height = Max(place.y, Max(rEndPos.y, rLandPos.y));
     f32 center = 0.5f * (GetMaxHeight(target) + GetMinHeight(target));
@@ -406,6 +451,12 @@ RPGolVec3 RPGolCameraPlace::GetMiddle(const RPGolVec3& rA,
     return out;
 }
 
+/**
+ * @brief Gets the point that the camera should look at
+ *
+ * @param[out] pOut Point
+ * @param rate Result of GetNearRate
+ */
 void RPGolCameraPlace::GetTarget(RPGolVec3* pOut, f32 rate) {
     const RPGolVec3& rBallPos =
         RPGolBallManager::GetInstance()->GetCurrentBall()->GetPos();
@@ -415,22 +466,24 @@ void RPGolCameraPlace::GetTarget(RPGolVec3* pOut, f32 rate) {
         pOut->y = mpTarget->y;
         mTargetRate = Approach(mTargetRate, 1.0f, 0.02f);
     } else if (mPinFrame > PIN_WAIT) {
-        *pOut = GetMiddle(rBallPos,
-                          GetPinPos());
+        *pOut = GetMiddle(rBallPos, GetPinPos());
     } else {
-        nw4r::math::VEC3Lerp(pOut, &rBallPos,
-                             &GetPinPos(),
-                             0.8f * rate);
+        nw4r::math::VEC3Lerp(pOut, &rBallPos, &GetPinPos(), 0.8f * rate);
     }
 }
 
+/**
+ * @brief Gets how near the ball is to the pin
+ * @details 1 next to the pin, 0 from about 300 units on. It is always 0 in
+ * target practice.
+ */
 f32 RPGolCameraPlace::GetNearRate() const {
     if (RPGolConfig::GetInstance()->IsTarget()) {
         return 0.0f;
     }
 
-    // NOTE: The original computes the length of the velocity, but does not use
-    // it
+    // MATCH: The length of the velocity below has no effect, but the original
+    // computes it.
     const RPGolVec3& rBallPos =
         RPGolBallManager::GetInstance()->GetCurrentBall()->GetPos();
     const RPGolVec3& rPinPos = GetPinPos();
@@ -441,12 +494,23 @@ f32 RPGolCameraPlace::GetNearRate() const {
         1.0f);
 }
 
+/**
+ * @brief Gets how fast the camera turns to the pin
+ * @details This grows for 45 frames.
+ *
+ * @param frame Value of mPinFrame
+ */
 f32 RPGolCameraPlace::GetPinRate(int frame) {
     f32 time = frame - PIN_WAIT;
     return RPGolUtlInline::Clamp(
         RPGolUtlInline::Map(0.0f, 0.007f, 0.0f, 45.0f, time), 0.0f, 0.007f);
 }
 
+/**
+ * @brief Makes the camera turn from the ball to a point
+ *
+ * @param pTarget Point. The camera keeps the pointer
+ */
 void RPGolCameraPlace::SetTarget(const RPGolVec3* pTarget) {
     mpTarget = pTarget;
     mTargetRate = 0.0f;

@@ -27,17 +27,24 @@
 // other names are guesses. MWCC emits this file's functions in reverse source
 // order, so the definitions run from the highest address down.
 
-extern "C" u32 fn_801D0120(s32 player);
+extern "C" u32 RPSportsLytAButtonGetSpeakerFlag(s32 player);
+
+//! Message groups in sports_message.bmg
+static const int MSG_BOXING = 7000;    //!< Can you use the Nunchuk?
+static const int MSG_NO_BOXING = 7006; //!< Events without the Nunchuk
+static const int MSG_DONE = 7010;      //!< Only one test a day
+static const int MSG_FIRST = 7030;     //!< Explanation of the test
 
 /**
- * @brief Names of a button's panes
+ * @brief Names of the panes of a button or text
  */
 struct ButtonPanes {
     const char* pPane;     // at 0x0
     const char* pBounding; // at 0x4
-    const char* pUnknown;  // at 0x8
+    const char* pUnknown;  // at 0x8, never read
 };
 
+//! The buttons, then the texts
 static ButtonPanes sButtonPanes[4] = {
     {"P_button_01", "B_button_01", "???????"},
     {"N_lGraphAll_00", "B_lGraphBase_00", "??????????"},
@@ -70,7 +77,7 @@ static const char* sSpAgeAnmName = "spFTest_00_spAgeResult_00.brlan";
 static const char* sPointTextureName = "msy_point08_00.bti";
 
 /**
- * @brief Creates the objects that the layout uses
+ * @brief Creates the objects that the screen uses
  */
 void RPSportsLytPhysicalMenu::Init() {
     mpAccessor = RPSysLytResAccessor::create(NULL);
@@ -108,7 +115,7 @@ void RPSportsLytPhysicalMenu::LoadResource(EGG::Archive* pCommon,
         RPSysResourceManager::GetFileFromArchive(pLocal, "spFTest.arc", NULL),
         NULL);
     mpLayout = RPSysLayout::create(NULL, mpAccessor, "spFTest_00.brlyt");
-    mpButtonLayout = RPSysLayout::create(NULL, mpAccessor, "spFTest_01.brlyt");
+    mpFrontLayout = RPSysLayout::create(NULL, mpAccessor, "spFTest_01.brlyt");
 
     mpInAnm =
         mpLayout->createAnmObj(NULL, mpAccessor, "spFTest_00_in_00.brlan");
@@ -116,10 +123,10 @@ void RPSportsLytPhysicalMenu::LoadResource(EGG::Archive* pCommon,
     mpLayout->bindAnmObjToPane(mpInAnm, "N_scene_00", true);
     mTimer = mpInAnm->getEndFrame() - mpInAnm->getStartFrame();
 
-    mpButtonInAnm = mpButtonLayout->createAnmObj(NULL, mpAccessor,
-                                                 "spFTest_01_in_01.brlan");
-    mpButtonInAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
-    mpButtonLayout->bindAnmObjToPane(mpButtonInAnm, "N_scene_00", true);
+    mpFrontInAnm = mpFrontLayout->createAnmObj(NULL, mpAccessor,
+                                               "spFTest_01_in_01.brlan");
+    mpFrontInAnm->setPlayMode(RPSysFrameCtrl::cPlayMode_OneTime);
+    mpFrontLayout->bindAnmObjToPane(mpFrontInAnm, "N_scene_00", true);
 
     LoadButtons(mpLayout);
     mFrameCursor.Load(pStaticLocal);
@@ -139,7 +146,7 @@ void RPSportsLytPhysicalMenu::LoadResource(EGG::Archive* pCommon,
 }
 
 /**
- * @brief Resets the menu
+ * @brief Prepares the screen and loads the past results
  *
  * @param pScreen Screen that the graph is drawn to
  */
@@ -163,13 +170,13 @@ void RPSportsLytPhysicalMenu::Reset(RPGrpScreen* pScreen) {
     mpGraph->SetResource(pScreen, mpPointTexture, mpText);
     mpScreen = pScreen;
 
-    mpText->SetLayout(mpLayout, mpButtonLayout);
+    mpText->SetLayout(mpLayout, mpFrontLayout);
     mpText->Init();
     mpText->SetName(mpIcon->GetName());
 
     mpGraph->Load(NULL);
     if (!mpGraph->IsNewDate()) {
-        mpButtons[EButton_Test]->SetDefaultAnm(0);
+        mpButtons[EButton_Test]->SetDefaultAnm(EAnm_NotAvailable);
     }
 
     mpButtonMgr->ResetAnm(mpLayout);
@@ -177,6 +184,7 @@ void RPSportsLytPhysicalMenu::Reset(RPGrpScreen* pScreen) {
     mpBackButton->Reset();
     mpBackButton->Open();
 
+    // Hide the fitness age when the graph has no results
     if (mpGraph->IsEmpty()) {
         mpPanes[EPane_SpAge0] = mpLayout->findPane(sPaneNames[EPane_SpAge0]);
         mpPanes[EPane_SpAge0]->SetVisible(false);
@@ -196,6 +204,7 @@ bool RPSportsLytPhysicalMenu::UpdatePointer() {
     EGG::CoreStatus status =
         *RPSysCoreController::getActiveController()->getCoreStatus();
 
+    // Without a pointer the position is far away from every button
     mPointerPos.x = -5000.0f;
     mPointerPos.y = -5000.0f;
 
@@ -220,8 +229,10 @@ int RPSportsLytPhysicalMenu::GetButtonAt(EGG::Vector2f pos) {
 
 /**
  * @brief Moves the selection with the +Control Pad or the control stick
+ * @details The graph is above the test button. The first press only turns the
+ * key mode on and selects the last button again.
  *
- * @param select Current button
+ * @param select Button under the pointer. The caller passes -1 (none)
  * @return Next button
  */
 int RPSportsLytPhysicalMenu::SelectByKey(int select) {
@@ -261,7 +272,7 @@ int RPSportsLytPhysicalMenu::SelectByKey(int select) {
 }
 
 /**
- * @brief Starts the opening animation
+ * @brief Starts the in animation
  */
 void RPSportsLytPhysicalMenu::Start() {
     mMenuState = EMenuState_In;
@@ -272,10 +283,10 @@ void RPSportsLytPhysicalMenu::Start() {
     mState = EState_Active;
     mTimer = mpInAnm->getEndFrame() - mpInAnm->getStartFrame();
     mpInAnm->play();
-    mpButtonInAnm->play();
+    mpFrontInAnm->play();
 
     if (!mpGraph->IsNewDate()) {
-        mpButtonMgr->StartAnm(EButton_Test, 0, mpLayout);
+        mpButtonMgr->StartAnm(EButton_Test, EAnm_NotAvailable, mpLayout);
     }
 
     mpBackButton->Unfocus();
@@ -287,22 +298,18 @@ void RPSportsLytPhysicalMenu::Start() {
     mpAlphaCtrl->SetState(RPSportsAlphaCtrl::EState_FadeIn);
 }
 
-/**
- * @brief Tests whether the player went back
- */
 bool RPSportsLytPhysicalMenu::IsBack() const {
     return mState == EState_Back;
 }
 
-/**
- * @brief Tests whether a test is about to start
- */
 bool RPSportsLytPhysicalMenu::IsEnd() const {
     return mState == EState_End;
 }
 
 /**
- * @brief Changes the selected button's animations and the cursor
+ * @brief Highlights the next button and moves the cursor to it
+ * @details The test button keeps its gray look when today's test is taken. The
+ * caller sets mSelect.
  *
  * @param next Next button, or -1 if there is none
  */
@@ -313,13 +320,13 @@ inline void RPSportsLytPhysicalMenu::ChangeSelect(int next) {
 
     if (mSelect != -1) {
         if (mpGraph->IsNewDate() || mSelect == EButton_Graph) {
-            mpButtonMgr->StartAnm(mSelect, 2, mpLayout);
+            mpButtonMgr->StartAnm(mSelect, EAnm_ActiveOff, mpLayout);
         }
     }
 
     if (next != -1) {
         if (mpGraph->IsNewDate() || next == EButton_Graph) {
-            mpButtonMgr->StartAnm(next, 1, mpLayout);
+            mpButtonMgr->StartAnm(next, EAnm_ActiveOn, mpLayout);
         }
 
         mpTargetPane = mpButtonMgr->GetBoundingPane(next);
@@ -340,22 +347,19 @@ inline void RPSportsLytPhysicalMenu::PlayDecideSe(const char* pName) {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startPointCursorSe(
                 pName, pos, 0.5f,
-                fn_801D0120(RPSysCoreController::getActiveController()
-                                ->getPlayerNo()));
+                RPSportsLytAButtonGetSpeakerFlag(
+                    RPSysCoreController::getActiveController()->getPlayerNo()));
     } else {
         RP_GET_INSTANCE(RPSndAudioMgr)
             ->startPointCursorSe(
                 pName, mPointerRatio, 0.5f,
-                fn_801D0120(RPSysCoreController::getActiveController()
-                                ->getPlayerNo()));
+                RPSportsLytAButtonGetSpeakerFlag(
+                    RPSysCoreController::getActiveController()->getPlayerNo()));
     }
 }
 
-/**
- * @brief Starts the push animation of the test button
- */
 inline void RPSportsLytPhysicalMenu::PushButton(int select) {
-    mpButtonMgr->StartAnm(select, 3, mpLayout);
+    mpButtonMgr->StartAnm(select, EAnm_Push, mpLayout);
     mTimer = mpButtonMgr->GetAnmFrameNum(select);
 }
 
@@ -364,17 +368,14 @@ inline void RPSportsLytPhysicalMenu::PushButton(int select) {
  */
 inline void RPSportsLytPhysicalMenu::PushGraph(int select) {
     if (mpGraph->IsNewDate() || select == EButton_Graph) {
-        mpButtonMgr->StartAnm(select, 1, mpLayout);
-        mpButtonMgr->StartAnm(select, 3, mpLayout);
+        // StartAnm ignores the current animation. Change to another one first,
+        // so that a second push starts the animation again
+        mpButtonMgr->StartAnm(select, EAnm_ActiveOn, mpLayout);
+        mpButtonMgr->StartAnm(select, EAnm_Push, mpLayout);
         mTimer = mpButtonMgr->GetAnmFrameNum(select);
     }
 }
 
-/**
- * @brief Opens a system window
- *
- * @param group Message group
- */
 inline void RPSportsLytPhysicalMenu::OpenWindow(u32 group) {
     mpWinMgr->setSystemWindow(RPSysSystemWinMgr::E_WINDOW_TYPE_TEXT, group,
                               mpMessage, 0);
@@ -382,7 +383,7 @@ inline void RPSportsLytPhysicalMenu::OpenWindow(u32 group) {
 }
 
 /**
- * @brief Handles the input
+ * @brief Runs the current step: animations, windows and the input of the player
  */
 void RPSportsLytPhysicalMenu::UpdateState() {
     mIsPointerValid = UpdatePointer();
@@ -391,18 +392,20 @@ void RPSportsLytPhysicalMenu::UpdateState() {
         return;
     }
 
+    // Not used: no code sets this state
     if (mMenuState == EMenuState_Push) {
         if (--mTimer < 0) {
             mState = EState_End;
         }
-    } else if (mMenuState == EMenuState_BowlingPush) {
+    } else if (mMenuState == EMenuState_BoxingPush) {
+        // Boxing is one of the events: ask for the Nunchuk after the animation
         if (mTimer < 0) {
-            OpenWindow(0x1B58);
-            mMenuState = EMenuState_BowlingWindow;
+            OpenWindow(MSG_BOXING);
+            mMenuState = EMenuState_BoxingWindow;
         } else {
             mTimer--;
         }
-    } else if (mMenuState == EMenuState_BowlingWindow) {
+    } else if (mMenuState == EMenuState_BoxingWindow) {
         switch (mpWinMgr->getResult()) {
         case RPSysSystemWinMgr::RESULT_YES: {
             mMenuState = EMenuState_Save;
@@ -411,18 +414,20 @@ void RPSportsLytPhysicalMenu::UpdateState() {
         }
 
         case RPSysSystemWinMgr::RESULT_NO: {
-            mMenuState = EMenuState_NoBowlingWindow;
-            OpenWindow(0x1B5E);
+            mMenuState = EMenuState_NoBoxingWindow;
+            OpenWindow(MSG_NO_BOXING);
             break;
         }
         }
-    } else if (mMenuState == EMenuState_NoBowlingWindow) {
+    } else if (mMenuState == EMenuState_NoBoxingWindow) {
+        // Select the events again, without Boxing
         if (mpWinMgr->getResult() == RPSysSystemWinMgr::RESULT_CONTINUE) {
             mMenuState = EMenuState_Save;
             RPSportsPhysicalMgr::SelectEvents(mSports, mGames, FALSE);
             RPSportsPhysicalMgr::StartAsync(mSports, mGames);
         }
     } else if (mMenuState == EMenuState_Back) {
+        // Leave when the push animation has ended
         if (mpBackButton->IsActive()) {
             mState = EState_Back;
         }
@@ -434,8 +439,9 @@ void RPSportsLytPhysicalMenu::UpdateState() {
         }
         }
     } else if (mMenuState == EMenuState_FirstIn) {
+        // Explain the test after the in animation
         if (mTimer < 0) {
-            OpenWindow(0x1B76);
+            OpenWindow(MSG_FIRST);
             mMenuState = EMenuState_FirstWindow;
         } else {
             mTimer--;
@@ -444,18 +450,21 @@ void RPSportsLytPhysicalMenu::UpdateState() {
         switch (mpWinMgr->getResult()) {
         case RPSysSystemWinMgr::RESULT_CONTINUE: {
             mMenuState = EMenuState_In;
-            mTimer = -1;
+            mTimer = -1; // the in animation has played already
             break;
         }
         }
     } else if (mMenuState == EMenuState_In) {
         if (mTimer < 0) {
+            // Select the button under the pointer. Without one, select the test
+            // button, or the graph when today's test is taken. Select nothing
+            // when the pointer is on the back button
             mMenuState = EMenuState_Select;
             mIsPointerValid = false;
             mIsKeyMode = true;
             mSelect = -1;
             mKeySelect = EButton_Test;
-            mBackState = 2;
+            mBackState = EBackState_Off;
             mUnk76 = false;
 
             if (!mpGraph->IsNewDate()) {
@@ -491,12 +500,14 @@ void RPSportsLytPhysicalMenu::UpdateState() {
                     RPSysSceneCreator::ESceneID_RPSportsPhysicalPreviewScene);
         }
     } else {
+        // Waiting for a button
         mFrameCursor.SetEnable(false);
 
+        // B or -: go back
         if (RPSysCoreController::getActiveController()->downTrigger(
                 EGG::cCORE_BUTTON_B | EGG::cCORE_BUTTON_MINUS)) {
             if (!mpGraph->IsNewDate()) {
-                mpButtons[EButton_Test]->SetDefaultAnm(0);
+                mpButtons[EButton_Test]->SetDefaultAnm(EAnm_NotAvailable);
             }
 
             mpButtonMgr->ResetAnm(mpLayout);
@@ -507,6 +518,7 @@ void RPSportsLytPhysicalMenu::UpdateState() {
             return;
         }
 
+        // A: push the selected button
         if (RPSysCoreController::getActiveController()->downTrigger(
                 EGG::cCORE_BUTTON_A) &&
             mSelect != -1) {
@@ -515,7 +527,7 @@ void RPSportsLytPhysicalMenu::UpdateState() {
                     PlayDecideSe("RP_COMMON_SE_KEY_NG_Decide_CTSP");
                     PlayDecideSe("RP_COMMON_SE_KEY_NG_Decide_TVSP");
                     mMenuState = EMenuState_DoneWindow;
-                    OpenWindow(0x1B62);
+                    OpenWindow(MSG_DONE);
                     return;
                 }
 
@@ -524,8 +536,8 @@ void RPSportsLytPhysicalMenu::UpdateState() {
                 PushButton(mSelect);
 
                 RPSportsPhysicalMgr::SelectEvents(mSports, mGames, TRUE);
-                if (RPSportsPhysicalMgr::HasBowling(mSports)) {
-                    mMenuState = EMenuState_BowlingPush;
+                if (RPSportsPhysicalMgr::HasBoxing(mSports)) {
+                    mMenuState = EMenuState_BoxingPush;
                 } else {
                     mMenuState = EMenuState_Save;
                     RPSportsPhysicalMgr::StartAsync(mSports, mGames);
@@ -539,6 +551,7 @@ void RPSportsLytPhysicalMenu::UpdateState() {
             mpGraph->ChangeMonthNum();
         }
 
+        // Change the selection. The pointer comes before the +Control Pad
         int select = GetButtonAt(mPointerPos);
 
         if (select != -1) {
@@ -549,7 +562,7 @@ void RPSportsLytPhysicalMenu::UpdateState() {
             }
 
             mIsKeyMode = false;
-            mBackState = 2;
+            mBackState = EBackState_Off;
             mpBackButton->Unfocus();
             ChangeSelect(select);
         } else if (select == -1) {
@@ -562,14 +575,14 @@ void RPSportsLytPhysicalMenu::UpdateState() {
                     mMenuState = EMenuState_Back;
                     mpBackButton->Push();
                     RP_GET_INSTANCE(RPSndAudioMgr)->stopStream(30);
-                } else if (mBackState == 2) {
-                    mBackState = 0;
+                } else if (mBackState == EBackState_Off) {
+                    mBackState = EBackState_On;
                     mpBackButton->Focus(
                         RPSysCoreController::getActiveController()
                             ->getPlayerNo());
                 }
             } else {
-                mBackState = 2;
+                mBackState = EBackState_Off;
                 mpBackButton->Unfocus();
                 select = SelectByKey(select);
 
@@ -594,65 +607,73 @@ void RPSportsLytPhysicalMenu::UpdateState() {
 }
 
 /**
- * @brief Creates the buttons and their animations
- *
- * @param pLayout Layout
+ * @brief Creates the buttons and the texts, and their animations
  */
 void RPSportsLytPhysicalMenu::LoadButtons(RPSysLayout* pLayout) {
     mpButtonMgr = new RPSportsLayoutButtonMgr();
 
     mpButtons[EButton_Test] = new RPUtlLytButton();
     mpButtons[EButton_Test]->SetAnmObj(
-        2, pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[0]));
+        EAnm_ActiveOff,
+        pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[0]));
     mpButtons[EButton_Test]->SetAnmObj(
-        1, pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[0]));
+        EAnm_ActiveOn,
+        pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[0]));
     mpButtons[EButton_Test]->SetAnmObj(
-        3, pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[2]));
+        EAnm_Push,
+        pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[2]));
     mpButtons[EButton_Test]->SetAnmObj(
-        0, pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[1]));
+        EAnm_NotAvailable,
+        pLayout->createAnmObj(NULL, mpAccessor, sButtonAnmNames[1]));
     mpButtons[EButton_Test]->SetKeepFrame(true);
     mpButtons[EButton_Test]->SetForceBind(false);
     mpButtons[EButton_Test]->SetBringToFront(false);
 
     mpButtons[EButton_Graph] = new RPUtlLytButton();
     mpButtons[EButton_Graph]->SetAnmObj(
-        2, pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[0]));
+        EAnm_ActiveOff,
+        pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[0]));
     mpButtons[EButton_Graph]->SetAnmObj(
-        1, pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[0]));
+        EAnm_ActiveOn,
+        pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[0]));
     mpButtons[EButton_Graph]->SetAnmObj(
-        3, pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[1]));
+        EAnm_Push,
+        pLayout->createAnmObj(NULL, mpAccessor, sGraphAnmNames[1]));
     mpButtons[EButton_Graph]->SetForceBind(false);
     mpButtons[EButton_Graph]->SetBringToFront(false);
     mpButtons[EButton_Graph]->SetKeepFrame(true);
 
     mpTextMgr = new RPSportsLayoutButtonMgr();
 
-    mpTexts[0] = new RPUtlLytButton();
-    mpTexts[0]->SetAnmObj(
-        2, pLayout->createAnmObj(NULL, mpAccessor, sMeasureAnmName));
-    mpTexts[0]->SetAnmObj(
-        1, pLayout->createAnmObj(NULL, mpAccessor, sMeasureAnmName));
-    mpTexts[0]->SetForceBind(false);
-    mpTexts[0]->SetBringToFront(false);
-    mpTexts[0]->SetResetFrame(30);
+    mpTexts[EText_Measure] = new RPUtlLytButton();
+    mpTexts[EText_Measure]->SetAnmObj(
+        EAnm_ActiveOff,
+        pLayout->createAnmObj(NULL, mpAccessor, sMeasureAnmName));
+    mpTexts[EText_Measure]->SetAnmObj(
+        EAnm_ActiveOn,
+        pLayout->createAnmObj(NULL, mpAccessor, sMeasureAnmName));
+    mpTexts[EText_Measure]->SetForceBind(false);
+    mpTexts[EText_Measure]->SetBringToFront(false);
+    mpTexts[EText_Measure]->SetResetFrame(30);
 
-    mpTexts[1] = new RPUtlLytButton();
-    mpTexts[1]->SetAnmObj(
-        2, pLayout->createAnmObj(NULL, mpAccessor, sSpAgeAnmName));
-    mpTexts[1]->SetAnmObj(
-        1, pLayout->createAnmObj(NULL, mpAccessor, sSpAgeAnmName));
-    mpTexts[1]->SetResetFrame(15);
-    mpTexts[1]->SetForceBind(false);
-    mpTexts[1]->SetBringToFront(false);
+    mpTexts[EText_SpAgeResult] = new RPUtlLytButton();
+    mpTexts[EText_SpAgeResult]->SetAnmObj(
+        EAnm_ActiveOff,
+        pLayout->createAnmObj(NULL, mpAccessor, sSpAgeAnmName));
+    mpTexts[EText_SpAgeResult]->SetAnmObj(
+        EAnm_ActiveOn,
+        pLayout->createAnmObj(NULL, mpAccessor, sSpAgeAnmName));
+    mpTexts[EText_SpAgeResult]->SetResetFrame(15);
+    mpTexts[EText_SpAgeResult]->SetForceBind(false);
+    mpTexts[EText_SpAgeResult]->SetBringToFront(false);
 }
 
 /**
- * @brief Connects the buttons to their panes
- *
- * @param pLayout Layout
+ * @brief Connects the buttons and texts to their panes and sets which panes the
+ * screen shows
  */
 void RPSportsLytPhysicalMenu::InitButtons(RPSysLayout* pLayout) {
-    mMenuState = EMenuState_0;
+    mMenuState = EMenuState_Reset;
 
     for (int i = 0; i < EButton_Max; i++) {
         mpButtons[i]->SetBringToFront(false);
@@ -663,7 +684,7 @@ void RPSportsLytPhysicalMenu::InitButtons(RPSysLayout* pLayout) {
         mpButtonMgr->Add(i, mpButtons[i]);
     }
 
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < EText_Max; i++) {
         mpTexts[i]->SetPane(
             pLayout->findPane(sButtonPanes[i + EButton_Max].pPane));
         mpTextMgr->Add(i, mpTexts[i]);
@@ -677,7 +698,7 @@ void RPSportsLytPhysicalMenu::InitButtons(RPSysLayout* pLayout) {
     mpPanes[EPane_Graph3] = pLayout->findPane(sPaneNames[EPane_Graph3]);
     mpPanes[EPane_Graph3]->SetVisible(false);
     mpGraph->SetMonthPanes(mpPanes[EPane_Graph1], mpPanes[EPane_Graph2],
-                mpPanes[EPane_Graph3]);
+                          mpPanes[EPane_Graph3]);
 
     mpPanes[EPane_Measure] = pLayout->findPane(sPaneNames[EPane_Measure]);
     mpPanes[EPane_Measure]->SetVisible(false);
@@ -689,10 +710,13 @@ void RPSportsLytPhysicalMenu::InitButtons(RPSysLayout* pLayout) {
         pLayout->findPane(sPaneNames[EPane_SpAgeResult]);
     mpPanes[EPane_SpAgeResult]->SetVisible(false);
     mpPanes[EPane_ResultAge] =
-        mpButtonLayout->findPane(sPaneNames[EPane_ResultAge]);
+        mpFrontLayout->findPane(sPaneNames[EPane_ResultAge]);
     mpPanes[EPane_ResultAge]->SetVisible(false);
 }
 
+/**
+ * @brief Updates the layouts, the graph and the cursor
+ */
 void RPSportsLytPhysicalMenu::Calc() {
     mpBackButton->Calc();
     mpLayout->calc();
@@ -706,9 +730,12 @@ void RPSportsLytPhysicalMenu::Calc() {
     mFrameCursor.Calc();
 
     mAlpha = static_cast<u8>(mpAlphaCtrl->Calc());
-    mpButtonLayout->calc();
+    mpFrontLayout->calc();
 }
 
+/**
+ * @brief Draws the main layout, the back button and the Mii of the player
+ */
 void RPSportsLytPhysicalMenu::Draw() {
     mpBackButton->Draw();
     mpLayout->draw();
@@ -724,14 +751,14 @@ void RPSportsLytPhysicalMenu::Draw() {
 }
 
 /**
- * @brief Draws the button layout (spFTest_01.brlyt)
+ * @brief Draws the layout that is over the graph (spFTest_01.brlyt)
  */
-void RPSportsLytPhysicalMenu::DrawButton() {
-    mpButtonLayout->draw();
+void RPSportsLytPhysicalMenu::DrawFront() {
+    mpFrontLayout->draw();
 }
 
 /**
- * @brief Draws the lines of the graph
+ * @brief Draws the lines of the graph and the triangle of the statistics
  */
 void RPSportsLytPhysicalMenu::DrawGraph3D() {
     mpGraph->Draw3D(mAlpha);
@@ -746,16 +773,13 @@ void RPSportsLytPhysicalMenu::DrawGraph() {
 
 void RPSportsLytPhysicalMenu::Exit() {}
 
-/**
- * @brief Plays the sound effect for a change of the selection
- */
 void RPSportsLytPhysicalMenu::PlayCursorSe(EGG::Vector2f pos) {
     EGG::Vector2f sePos = pos;
     RP_GET_INSTANCE(RPSndAudioMgr)->startSystemSe("RP_COMMON_SE_KEY_CURSOR_02");
 }
 
-// Not in the final game (stripped by the linker), but needed to place -5000.0f
-// first in .sdata2. The name and body are guesses.
+// MATCH: Puts -5000.0f first in .sdata2. The linker strips the function. Its
+// name and body are guesses.
 void RPSportsLytPhysicalMenuStripped(EGG::Vector2f* pPos) {
     pPos->x = -5000.0f;
     pPos->y = -5000.0f;

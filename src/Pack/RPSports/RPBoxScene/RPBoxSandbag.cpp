@@ -631,7 +631,7 @@ void RPBoxSandbag::Bag::LoadResource() {
             mpModels[i][j]->SetDrawGroup(0);
             mpModels[i][j]->SetCallback(this);
             mpModels[i][j]->CreateBoundingInfo(RPGrpModel::BoundOption_Sphere);
-            mpModels[i][j]->SetUnk4(13);
+            mpModels[i][j]->SetPriorityXlu(13);
 
             if (mNo == 0 && j == EModel_Opaque) {
                 for (int k = 0; k < static_cast<int>(LENGTHOF(JOINT_NAMES)); k++) {
@@ -821,7 +821,7 @@ static inline void StartFree(RPBoxSandbag* p, int level) {
  * @brief Gets a frame count of a boxer (guess)
  */
 static inline f32 GetWait(const RPBoxBoxer* pBoxer) {
-    return pBoxer->unk3DC;
+    return pBoxer->mNoPunchFrame;
 }
 
 void RPBoxSandbag::VF_0x18() {

@@ -132,10 +132,11 @@ void RPBoxAudience::VF_0x20() {
         mVoiceTimer--;
     }
 
-    if (RPBoxScene::GetInstance()->GetDirector()->mActions.action13 != 0 &&
+    if (RPBoxScene::GetInstance()->GetDirector()->mActions.hit != 0 &&
         (RPBoxScene::GetInstance()->GetDirector()->mStatus &
-         RPBoxDirector::EStatus_0)) {
-        u8 kind = RPBoxScene::GetInstance()->GetDirector()->mActions.unk13;
+         RPBoxDirector::EStatus_Fight)) {
+        u8 kind =
+            RPBoxScene::GetInstance()->GetDirector()->mActions.hitStrength;
 
         if (mVoiceTimer == 0) {
             if (kind == 2) {
@@ -167,17 +168,18 @@ void RPBoxAudience::VF_0x20() {
     }
 
     f32 bonus = 0.0f;
-    if (RPBoxScene::GetInstance()->GetDirector()->mActions.action8 != 0) {
+    if (RPBoxScene::GetInstance()->GetDirector()->mActions.down != 0) {
         unk2B0 = 1.0f;
         unk2B8 = 1.0f;
     }
-    if (RPBoxScene::GetInstance()->GetDirector()->mActions.action27 != 0) {
+    if (RPBoxScene::GetInstance()->GetDirector()->mActions.block != 0) {
         unk2B0 += 0.02f;
         unk2B8 += 0.02f;
     }
 
-    if (static_cast<u32>(
-            RPBoxScene::GetInstance()->GetDirector()->mActions.unk18) >= 600) {
+    if (static_cast<u32>(RPBoxScene::GetInstance()
+                             ->GetDirector()
+                             ->mActions.noPunchFrame) >= 600) {
         if (mBooTimer == -1) {
             f32 random = 500.0f * RPUtlRandom::getF32();
             mBooTimer = 500.0f + random;
@@ -197,7 +199,7 @@ void RPBoxAudience::VF_0x20() {
               0.1f * RPBoxScene::GetInstance()->GetMain()->mRound +
               0.05f * RPBoxScene::GetInstance()
                           ->GetDirector()
-                          ->mActions.action7Num);
+                          ->mActions.downNum);
     if (mVolume >= target) {
         mVolume = RPBoxLerp(0.05f, mVolume, target);
     } else {
@@ -208,7 +210,7 @@ void RPBoxAudience::VF_0x20() {
                    0.1f * RPBoxScene::GetInstance()->GetMain()->mRound +
                    0.05f * RPBoxScene::GetInstance()
                                ->GetDirector()
-                               ->mActions.action7Num);
+                               ->mActions.downNum);
     if (mExcitement >= target) {
         mExcitement = RPBoxLerp(0.05f, mExcitement, target);
     } else {
@@ -277,7 +279,7 @@ void RPBoxAudience::VF_0x1C() {}
 
 void RPBoxAudience::VF_0x18() {
     if (RPBoxScene::GetInstance()->GetDirector()->mStatus &
-        RPBoxDirector::EStatus_2) {
+        RPBoxDirector::EStatus_FightStart) {
         mBooTimer = -1;
         mVoiceTimer = 0;
     }

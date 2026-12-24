@@ -6,6 +6,9 @@
 
 RPTnsCameraPlace::RPTnsCameraPlace() {}
 
+/**
+ * @brief Goes back to the start settings and forgets the ball
+ */
 void RPTnsCameraPlace::OnReset() {
     mPos = RPUtlDirMath::VEC3_ZERO;
     mBaseDir = mDir = RPUtlDirMath::DIR_IDENTITY;
@@ -13,6 +16,9 @@ void RPTnsCameraPlace::OnReset() {
     mpBall = NULL;
 }
 
+/**
+ * @brief Takes the view of the previous camera
+ */
 void RPTnsCameraPlace::OnEnter() {
     if (mpBall == NULL) {
         mpBall = RPTnsMain::GetInstance()->GetBallManager()->GetFirstBall();
@@ -22,7 +28,7 @@ void RPTnsCameraPlace::OnEnter() {
     mDir = mpManager->mpPrevious->mDir;
     mFovy = mpManager->mpPrevious->mFovy;
     mBlend = 0.0f;
-    unk9C = 0.0f;
+    mBlendSpeed = 0.0f;
     mBlendTarget = 0.0f;
 
     mBaseDir.y = RPUtlDirMath::VEC3_Y;
@@ -43,6 +49,9 @@ void RPTnsCameraPlace::OnLeave() {
 
 void RPTnsCameraPlace::Calc() {}
 
+/**
+ * @brief Turns to the ball and zooms in on it
+ */
 void RPTnsCameraPlace::OnCalcView() {
     const nw4r::math::VEC3& rBallPos = mpBall->mPos;
     nw4r::math::VEC3 dir;
@@ -67,7 +76,7 @@ void RPTnsCameraPlace::OnCalcView() {
     f32 pitch = mPitch;
     f32 yaw = mYaw;
 
-    // Keep the ball close to the center
+    // Keep the ball within 2 degrees of the center
     if (pitch > 2.0f + ballPitch) {
         pitch = 2.0f + ballPitch;
     } else if (pitch < ballPitch - 2.0f) {
@@ -98,6 +107,7 @@ void RPTnsCameraPlace::OnCalcView() {
     nw4r::math::MTX34RotXYZDeg(&mtx, mPitch, mYaw, 0.0f);
     RPUtlDirMath::MultLocal(&mDir, mBaseDir, mtx);
 
+    // Zoom in on a ball that is more than 150 units away
     if (0.0f == dist) {
         mFovy = 30.0f;
     } else {
@@ -110,6 +120,9 @@ void RPTnsCameraPlace::OnCalcView() {
     }
 }
 
+/**
+ * @brief Gets the view, blended with that of the previous camera
+ */
 void RPTnsCameraPlace::GetView(nw4r::math::VEC3* pPos, RPUtlDir* pDir,
                                f32* pFovy) {
     const RPTnsCameraBase* pPrevious = mpManager->mpPrevious;

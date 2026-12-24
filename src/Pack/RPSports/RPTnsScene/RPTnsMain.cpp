@@ -1,4 +1,4 @@
-// These two set the order of the virtual tables
+// MATCH: These two come first, for the order of the virtual tables
 #include <Pack/RPSports/RPTnsScene/RPTnsMain.h>
 #include <Pack/RPSports/RPTnsScene/RPTnsFxSetter.h>
 
@@ -62,6 +62,11 @@ SetReverb(RPSndAudioMgr* pMgr, nw4r::snd::AuxBus bus,
     }
 }
 
+/**
+ * @brief Sets the range of the 3D sounds, the reverb and the chorus
+ *
+ * @param type Kind of place. Tennis only has 0
+ */
 void RPTnsFxSetter::Apply(int type) {
     switch (type) {
     case 0: {
@@ -83,6 +88,9 @@ void RPTnsFxSetter::Apply(int type) {
     }
 }
 
+/**
+ * @brief Creates the managers, and sets up the sound for two views
+ */
 void RPTnsMain::Configure() {
     RPTnsConfig::CreateInstance();
     mpConfig = RPTnsConfig::GetInstance();
@@ -104,11 +112,14 @@ void RPTnsMain::Configure() {
 
     RPUtlGameResourceMgr::CreateInstance();
 
-    unk4 = 0.97f;
+    mStepTime = 0.97f;
     mStopTime = 0;
-    unkC = 0;
+    mNextStopTime = 0;
 }
 
+/**
+ * @brief Loads the archive of the court and the sounds
+ */
 void RPTnsMain::LoadArchive() {
     const char* pStageName;
 
@@ -130,6 +141,9 @@ void RPTnsMain::LoadArchive() {
     RPSndAudioMgr::GetInstance()->loadGroup(0u);
 }
 
+/**
+ * @brief Loads the resources of the effects and of every manager
+ */
 void RPTnsMain::LoadResource() {
     RPUtlGameResourceMgr* pResourceMgr = RPUtlGameResourceMgr::instance();
 
@@ -152,7 +166,11 @@ void RPTnsMain::LoadResource() {
     mpDrawManager->LoadBloom();
 }
 
+/**
+ * @brief Resets the random numbers and every manager
+ */
 void RPTnsMain::Reset() {
+    // Take the start values from the clock, but not 0
     do {
         RPUtlRand::sLcgState = OSGetTick();
     } while (RPUtlRand::sLcgState == 0);
@@ -173,8 +191,12 @@ void RPTnsMain::Reset() {
     mpReplay->Reset();
 }
 
+/**
+ * @brief Updates the scene once per frame, before the ball steps
+ * @details The sequence and the cameras also run while the court stands still.
+ */
 void RPTnsMain::PreCalc() {
-    // Make the random numbers depend on the buttons
+    // Make the random numbers depend on the buttons that are held
     int i = 3;
     do {
         if (EGG::CoreControllerMgr::instance()->getNthController(i)->down(
@@ -188,9 +210,10 @@ void RPTnsMain::PreCalc() {
     mpSequenceManager->Calc();
     mpDrawManager->Calc();
 
-    if (unkC > 0) {
-        mStopTime = unkC + 1;
-        unkC = 0;
+    // One more, because this frame counts down at once
+    if (mNextStopTime > 0) {
+        mStopTime = mNextStopTime + 1;
+        mNextStopTime = 0;
     }
 
     if (--mStopTime <= 0) {
@@ -202,6 +225,9 @@ void RPTnsMain::PreCalc() {
     }
 }
 
+/**
+ * @brief Updates the scene for one ball step
+ */
 void RPTnsMain::SubCalc() {
     if (mStopTime <= 0) {
         mpBallManager->SubCalc();
@@ -210,6 +236,9 @@ void RPTnsMain::SubCalc() {
     }
 }
 
+/**
+ * @brief Updates the scene once per frame, after the ball steps
+ */
 void RPTnsMain::Calc() {
     if (mStopTime <= 0) {
         mpObjManager->Calc();
@@ -228,6 +257,9 @@ static inline void SetListener(s32 view, const nw4r::math::MTX34& rMtx) {
     pAudioMgr->updateListenerMatrix(view, rMtx);
 }
 
+/**
+ * @brief Updates the layouts, the models, the cameras and the sound listeners
+ */
 void RPTnsMain::CalcView() {
     mpLayoutManager->CalcView();
     mpObjManager->CalcModel();
