@@ -46,8 +46,12 @@ void RPBoxCameraChanger::SetSplit(ESplit split) {
         return;
     }
 
-    RPGrpRenderer::GetCurrent()->GetView(RPBoxScene::EView_0)->DisableSysCalc();
-    RPGrpRenderer::GetCurrent()->GetView(RPBoxScene::EView_1)->DisableSysCalc();
+    RPGrpRenderer::GetCurrent()
+        ->GetView(RPBoxScene::EView_Audience)
+        ->DisableSysCalc();
+    RPGrpRenderer::GetCurrent()
+        ->GetView(RPBoxScene::EView_HallScreen)
+        ->DisableSysCalc();
     RPGrpRenderer::GetCurrent()
         ->GetView(RPBoxScene::EView_Main)
         ->DisableSysCalc();
@@ -77,7 +81,7 @@ void RPBoxCameraChanger::SetSplit(ESplit split) {
 
     case ESplit_Capture: {
         RPGrpRenderer::GetCurrent()
-            ->GetView(RPBoxScene::EView_0)
+            ->GetView(RPBoxScene::EView_Audience)
             ->EnableSysCalc();
         break;
     }
@@ -104,7 +108,7 @@ void RPBoxCameraChanger::SetSplit(ESplit split) {
 
     case ESplit_Whole: {
         RPGrpRenderer::GetCurrent()
-            ->GetView(RPBoxScene::EView_1)
+            ->GetView(RPBoxScene::EView_HallScreen)
             ->EnableSysCalc();
         RPGrpRenderer::GetCurrent()
             ->GetView(RPBoxScene::EView_Main)
@@ -519,7 +523,7 @@ void RPBoxCameraChanger::Reset() {
     }
 
     RPGrpRenderer::GetCurrent()
-        ->GetView(RPBoxScene::EView_1)
+        ->GetView(RPBoxScene::EView_HallScreen)
         ->AttachCamera(RPBoxScene::GetInstance()
                            ->GetObjManager()
                            ->GetCameraManager()

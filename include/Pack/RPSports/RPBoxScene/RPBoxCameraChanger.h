@@ -36,7 +36,7 @@ public:
         ESplit_Manager,  //!< Halves of RPSportsWipeText3D, with mpSplits
         ESplit_Whole,    //!< One view
         ESplit_Half,     //!< Two halves, for two players
-        ESplit_Training, //!< One view, does not turn EView_1 on
+        ESplit_Training, //!< One view, does not turn EView_HallScreen on
     };
 
     /**

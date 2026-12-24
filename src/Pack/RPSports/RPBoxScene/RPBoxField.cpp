@@ -538,8 +538,8 @@ void RPBoxField::HideNear() {
 
 /**
  * @brief Shows or hides the models for the view that is drawn now
- * @details EView_1 is the picture of the big screen, without the hall. The
- * field captures it for the texture of the screen.
+ * @details EView_HallScreen is the picture of the big screen, without the hall.
+ * The field captures it for the texture of the screen.
  */
 void RPBoxField::UserDraw() {
     if (!IsActive()) {
@@ -547,7 +547,7 @@ void RPBoxField::UserDraw() {
     }
 
     switch (RPGrpRenderer::GetCurrentViewID()) {
-    case RPBoxScene::EView_1: {
+    case RPBoxScene::EView_HallScreen: {
         if (RPGrpRenderer::GetDrawPass() ==
                 RPGrpRenderer::RENDERPASS_DRAWBEFORE &&
             mType == EType_Ring) {
@@ -920,7 +920,7 @@ void RPBoxField::VF_0xC() {
     unk14 = 0.001f;
 
     mpCapture = new RPGrpCaptureTexture(
-        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_1),
+        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_HallScreen),
         GX_TF_RGB565);
     mpCapture->GetCapTexture()->setWrapS(GX_REPEAT);
     mpCapture->GetCapTexture()->setWrapT(GX_REPEAT);

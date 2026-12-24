@@ -77,7 +77,7 @@ static inline f32 Clamp(f32 x) {
  * and its favorite color in the lower right corner.
  */
 void RPBoxAudience::UserDrawDemo() {
-    if (RPGrpRenderer::GetCurrentViewID() == RPBoxScene::EView_0 &&
+    if (RPGrpRenderer::GetCurrentViewID() == RPBoxScene::EView_Audience &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAW) {
         RPGrpScreen* pScreen = RPGrpRenderer::GetCurrentScreen();
 
@@ -141,7 +141,7 @@ void RPBoxAudience::UserDraw() {
     if (IsActive() &&
         RPGrpRenderer::GetDrawPass() == RPGrpRenderer::RENDERPASS_DRAWBEFORE) {
         mpModels[mModel]->SetVisible(RPGrpRenderer::GetCurrentViewID() !=
-                                     RPBoxScene::EView_1);
+                                     RPBoxScene::EView_HallScreen);
     }
 }
 
@@ -432,14 +432,18 @@ void RPBoxAudience::VF_0xC() {
     location.SetMiddleDB(mpMiddleDB);
 
     mIconSizes[EGroup_Large] =
-        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_0)->GetWidth() /
+        RPBoxScene::GetInstance()
+            ->GetScreen(RPBoxScene::EView_Audience)
+            ->GetWidth() /
         8;
     mIconSizes[EGroup_Small] =
-        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_0)->GetWidth() /
+        RPBoxScene::GetInstance()
+            ->GetScreen(RPBoxScene::EView_Audience)
+            ->GetWidth() /
         16;
 
     mpTexture = new RPGrpCaptureTexture(
-        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_0),
+        RPBoxScene::GetInstance()->GetScreen(RPBoxScene::EView_Audience),
         GX_TF_RGB5A3);
     mpTexture->GetCapTexture()->setWrapS(GX_REPEAT);
     mpTexture->GetCapTexture()->setWrapT(GX_REPEAT);
