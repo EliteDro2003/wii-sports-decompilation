@@ -1890,7 +1890,7 @@ config.libs = [
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowPlayer.cpp",
                    extra_cflags=['-pragma "defer_codegen off"']),
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowResourceManager.cpp"),
-            Object(NonMatching, "Pack/RPSports/RPBowScene/RPBowCtrl.cpp"),
+            Object(Matching, "Pack/RPSports/RPBowScene/RPBowCtrl.cpp"),
             # Built without inlining: header inlines are called out of line, too
             Object(Matching, "Pack/RPSports/RPBowScene/RPBowLane.cpp",
                    extra_cflags=["-inline off"]),
