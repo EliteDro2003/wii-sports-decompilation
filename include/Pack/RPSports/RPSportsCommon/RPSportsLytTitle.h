@@ -13,7 +13,8 @@
 // NOTE: No official symbols exist for these classes. Names are guesses.
 
 /**
- * @brief Title logo layout ("SpTitle_01.brlyt")
+ * @brief Logo of the title screen (SpTitle_01.brlyt)
+ * @details RPSportsLytTitle owns it.
  */
 class RPSportsLytTitleLogo {
 public:
@@ -30,15 +31,10 @@ public:
     };
 
 public:
-    /**
-     * @brief Creates the layout and shows the logo of the current region
-     *
-     * @param pAccessor Layout resource accessor
-     */
     void LoadResource(RPSysLytResAccessor* pAccessor);
 
     /**
-     * @brief Binds the in animation and stops it on its first frame
+     * @brief Hides the logo: stops its animation on the first frame
      */
     void Reset() {
         mpLayout->unbindAllAnmObj();
@@ -48,7 +44,7 @@ public:
     }
 
     /**
-     * @brief Starts the in animation
+     * @brief Starts the animation that shows the logo
      */
     void Start() {
         mpAnm[EAnm_In]->play();
@@ -72,7 +68,12 @@ private:
 };
 
 /**
- * @brief "Press A and B" prompt layout ("SpTitle_00.brlyt")
+ * @brief "Please press A and B" prompt of the title screen (SpTitle_00.brlyt)
+ * @details RPSportsLytTitle owns it. The prompt is the text and a picture of a
+ * remote with its two buttons. The picture shows which buttons are held.
+ *
+ * It does not read the controllers: RPSportsPackTitleScene sets the buttons in
+ * each frame, and leaves the screen after EState_End.
  */
 class RPSportsLytTitlePush {
 public:
@@ -85,22 +86,22 @@ public:
 
     enum EAnm {
         EAnm_In,       //!< Prompt appears
-        EAnm_RootUp,   //!< Text idles
-        EAnm_AUp,      //!< A button is released
-        EAnm_BUp,      //!< B button is released
-        EAnm_RootPush, //!< Text reacts to a button press
-        EAnm_APush,    //!< A button is held
-        EAnm_BPush,    //!< B button is held
+        EAnm_TextIdle, //!< Text moves up and down
+        EAnm_AIdle,    //!< A button moves up and down
+        EAnm_BIdle,    //!< B button moves up and down
+        EAnm_TextPush, //!< Text reacts to a press of a button
+        EAnm_APush,    //!< A button grows, and stays so while it is held
+        EAnm_BPush,    //!< B button grows, and stays so while it is held
         EAnm_Max
     };
 
     enum EPane {
-        EPane_Text,    //!< "T_titleRoot_00"
-        EPane_PushAB,  //!< "N_pushAB_00"
+        EPane_Root,    //!< "T_titleRoot_00", the whole prompt
+        EPane_PushAB,  //!< "N_pushAB_00", the text
         EPane_AButton, //!< "N_AButton_00"
         EPane_BButton, //!< "N_BButton_00"
-        EPane_LineA,   //!< "N_lineA_00"
-        EPane_LineB,   //!< "N_lineB_00"
+        EPane_LineA,   //!< "N_lineA_00", stripe behind the A button
+        EPane_LineB,   //!< "N_lineB_00", stripe behind the B button
         EPane_Max
     };
 
@@ -110,16 +111,7 @@ public:
     };
 
 public:
-    /**
-     * @brief Creates the layout and sets the prompt message
-     *
-     * @param pAccessor Layout resource accessor
-     */
     void LoadResource(RPSysLytResAccessor* pAccessor) DECOMP_DONT_INLINE;
-
-    /**
-     * @brief Updates the state, the animations and the sound effects
-     */
     void Calc();
 
     /**
@@ -134,7 +126,7 @@ public:
     }
 
     /**
-     * @brief Starts the in animation
+     * @brief Starts the animation that shows the prompt
      */
     void Start() {
         mpAnm[EAnm_In]->play();
@@ -146,9 +138,6 @@ public:
         mpLayout->draw();
     }
 
-    /**
-     * @brief Gets the current state
-     */
     s32 GetState() const {
         return mState;
     }
@@ -172,54 +161,32 @@ private:
     RPSysLytAnmObj* mpAnm[EAnm_Max];          // at 0x4
     nw4r::lyt::Pane* mpPane[EPane_Max];       // at 0x20
     RPSysLytTextBox* mpTextBox[ETextBox_Max]; // at 0x38
-    s32 mState;                               // at 0x3C
-    BOOL mPrevHoldA;                          // at 0x40
-    BOOL mPrevHoldB;                          // at 0x44
+    s32 mState;                               // at 0x3C, see EState
+    BOOL mPrevHoldA;                          // at 0x40, mHoldA a frame ago
+    BOOL mPrevHoldB;                          // at 0x44, mHoldB a frame ago
     BOOL mHoldA;                              // at 0x48
     BOOL mHoldB;                              // at 0x4C
 };
 
 /**
  * @brief Layouts of the Wii Sports title screen
+ * @details RPSportsPackTitleScene owns it. The scene starts the logo and the
+ * animation of its background together. When the background has finished, it
+ * starts the button prompt.
  */
 class RPSportsLytTitle : public RP_DEBUG_STUB_2 {
 public:
     RPSportsLytTitle();
     virtual ~RPSportsLytTitle(); // at 0x8
 
-    /**
-     * @brief Loads both layouts from "SpTitle.arc"
-     */
     void LoadResource();
-
-    /**
-     * @brief Returns both layouts to their initial state
-     */
     void Reset();
-
-    /**
-     * @brief Updates both layouts
-     */
     void Calc();
-
-    /**
-     * @brief Draws both layouts
-     */
     void Draw();
 
-    /**
-     * @brief Starts the logo's in animation
-     */
     void StartLogo();
-
-    /**
-     * @brief Starts the button prompt's in animation
-     */
     void StartPush();
 
-    /**
-     * @brief Gets the button prompt
-     */
     RPSportsLytTitlePush* GetPush() const {
         return mpPush;
     }
