@@ -45,7 +45,7 @@ enum BowlingGameStates {
 };
 
 struct SwingHistoryBuffer {
-    // total size: 0x1B8. Confirmed by fn_8031EBC8 in tu5
+    // total size: 0x1B8. Confirmed by RPBowAccAnalyzerInit in tu5
     float unkFloats_0x0[96];    // offset 0x0, size 0x180
     int field_0x180;            // offset 0x180, size 0x4
     int field_0x184;            // offset 0x184, size 0x4

@@ -250,8 +250,8 @@ void fn_801C38B8(f32 x, f32 y, const char* pText, u32 color, BOOL shadow,
 void fn_80316C7C(RPBowObjManager* pMgr);
 void fn_80318EB0(RPBowObjManager* pMgr, RPBowScene* pScene, bool isNormal,
                  int playerNum);
-void fn_8031EB70(RPBowAccAnalyzer* pAnalyzer);
-void fn_8031EBC8(RPBowAccAnalyzer* pAnalyzer, RPBowSwingOwner* pOwner);
+void RPBowAccAnalyzerReset(RPBowAccAnalyzer* pAnalyzer);
+void RPBowAccAnalyzerInit(RPBowAccAnalyzer* pAnalyzer, RPBowSwingOwner* pOwner);
 void* fn_80320D9C(RPBowResourceManager* pMgr, const char* pName);
 void fn_80320E00(RPBowResourceManager* pMgr);
 void fn_80323228(RPBowSoundManager* pMgr);
@@ -408,7 +408,7 @@ void RPBowScene::OnConfigure() {
 
     mpSwingOwner = new RPBowSwingOwner();
     mpAccAnalyzer = new RPBowAccAnalyzer();
-    fn_8031EBC8(mpAccAnalyzer, mpSwingOwner);
+    RPBowAccAnalyzerInit(mpAccAnalyzer, mpSwingOwner);
 
     int playerNum = 1;
     if (RPSportsPlayerMgr::GetInstance() != NULL) {
@@ -657,7 +657,7 @@ void RPBowScene::OnReset() {
  * @brief Resets the scene parts for a new game
  */
 void RPBowScene::ResetParts() {
-    fn_8031EB70(mpAccAnalyzer);
+    RPBowAccAnalyzerReset(mpAccAnalyzer);
     mpCamera->resetCameraTransform();
     mpObjManager->resetAllEntities();
     RPBowDirectorReset(mpUi);

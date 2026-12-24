@@ -773,7 +773,7 @@ See [inline functions and getters](#inline-functions-and-getters) for the limit 
 
 ### Constants folded, or not
 
-- **Inline setters fold a constant parameter.** If the original multiplies at run time, compute from the member just stored (`mFovY / 2.0f` in `EGG::Frustum::SetFovy`, which also fixed Bowling's `fn_80319C98`).
+- **Inline setters fold a constant parameter.** If the original multiplies at run time, compute from the member just stored (`mFovY / 2.0f` in `EGG::Frustum::SetFovy`, which also fixed Bowling's `RPBowCameraSetReplayView`).
 - **An inline helper parameter blocks int-to-float folding only through a local.** In `RPUtlLytFrameCursor::CalcAlpha` the original converts the constant 60 at run time (`li`, `xoris`, `lfd`). `CalcFade(mTimer, 60)` folded it into a float constant until the helper copied the parameter into a local first (`int d = den;`). A `0` passed the same way needs a local at the call site too, or MWCC reports a division by zero.
 - `if ((inMax -= inMin) == 0.0f)` in an inline keeps a constant subtraction from being folded.
 - An `f32` local that holds 0.0f, cast to int, keeps the `fctiwz`. A literal folds.
@@ -933,8 +933,8 @@ When the constants of a whole function sit in the wrong place, see [data and sec
   - The original stores before it loads: the parameter is probably not const (`RPUtlMath::SlerpMtx`, `RPUtlMath::LerpBasis`, `RPSportsKokeshiMgr::CalcMtx`).
   - Loads sit above stores: it probably is const (`RPUtlLytFrameCursor::SetTarget`).
 - `const` on a pointer parameter (or a const method) moves loads above stores and changes saved registers. It fixed `RPBowRemote`, both KCol searches and `fn_8031EFE4`.
-- **Try dropping `const` when only scheduling differs.** It took `fn_8031C3F8` from 92 to 4 lines and finished `CalculateNpcThrowVelocity`. A `const_cast` in the body did not help there.
-- **MWCC does not merge a load through a const pointer with the same load through a non-const one.** If the original reloads a field for no clear reason, make one access const (three places in `fn_8031C3F8`). Reading it the same way both times shares the load.
+- **Try dropping `const` when only scheduling differs.** It took `RPBowAccAnalyzerUpdate` from 92 to 4 lines and finished `CalculateNpcThrowVelocity`. A `const_cast` in the body did not help there.
+- **MWCC does not merge a load through a const pointer with the same load through a non-const one.** If the original reloads a field for no clear reason, make one access const (three places in `RPBowAccAnalyzerUpdate`). Reading it the same way both times shares the load.
 - `const` on a method also lets MWCC skip reloading a member after stores through the hidden return pointer. A by-value return that reloads `this->m` after writing the result needs a non-const method. Dropping `const` fixed 6 functions in `RPSportsPlayer` and `RPSportsScore`.
 - A const local pointer lets MWCC reuse a loaded field across a store to a local array (`pFace` in `fn_80334EFC`).
 - A non-const matrix reference parameter makes copies go one component at a time.
