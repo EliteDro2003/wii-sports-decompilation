@@ -19,21 +19,25 @@
 
 #include <egg/gfxe.h>
 
-/**
- * @brief Flags for RPTnsBall::AddHit
- */
-enum {
-    HIT_POLE = 1 << 5,
-    HIT_GOAL = 1 << 7,
-};
-
-/**
- * @brief Events for RPTnsRuleBase::NotifyBallEvent
- */
-enum {
-    EVENT_GOAL_HIT = 11,
-    EVENT_GOAL_PASS = 12,
-};
+//! Z of the goal, on the court
+static const f32 GOAL_Z = -117.0f;
+//! Height of the goal and the poles
+static const f32 GOAL_HEIGHT = 25.0f;
+//! Y of the middle of the goal and the poles
+static const f32 GOAL_CENTER_Y = 12.5f;
+static const f32 POLE_RADIUS = 1.0f;
+//! Width at the start, and the limits
+static const f32 WIDTH_MAX = 100.0f;
+static const f32 WIDTH_MIN = 10.0f;
+//! X that no side of the goal goes past
+static const f32 SIDE_LIMIT = 60.0f;
+//! Units per frame
+static const f32 MOVE_SPEED = 0.2f;
+//! Frames in EState_Wait and in EState_Shrink
+static const int WAIT_TIME = 300;
+static const int SHRINK_TIME = 60;
+//! SE_TR_Hit_OK_Area_Pole of rp_Tns_sound.h
+static const unsigned int SE_HIT_POLE = 0x20;
 
 static const GXColor sColor = {253, 149, 70, 128};
 static const GXColor sFlashColor = {0, 64, 255, 128};
@@ -52,6 +56,9 @@ RPTnsPole::RPTnsPole() {
     mpModels[1] = new RPUtlModel();
 }
 
+/**
+ * @brief Loads the effects of the marks and the models of the poles
+ */
 void RPTnsPole::LoadResource() {
     mpMarks = new RPTnsObjPool<Mark>(cMarkNum);
 
@@ -80,23 +87,33 @@ void RPTnsPole::LoadResource() {
     } while (--i >= 0);
 }
 
+/**
+ * @brief Puts the goal in the middle, at its full width
+ */
 void RPTnsPole::OnReset() {
     mPosX = 0.0f;
-    mWidth = 100.0f;
+    mWidth = WIDTH_MAX;
     mColor = sColor;
-    mSpeed = 0.2f;
+    mSpeed = MOVE_SPEED;
     mTimer = 0;
     mFlash = 0.0f;
     SetState(EState_Stop);
     mpMarks->FreeAll();
 }
 
+/**
+ * @brief Gives the goal back half of the width that it lost
+ */
 void RPTnsPole::Widen() {
-    mGrowWidth = mWidth + 0.5f * (100.0f - mWidth);
+    mGrowWidth = mWidth + 0.5f * (WIDTH_MAX - mWidth);
     SetState(EState_Grow);
 }
 
+/**
+ * @brief Moves the goal and its poles, and fades the flash and the marks
+ */
 void RPTnsPole::Calc() {
+    // The flash takes 20 frames
     mFlash -= 0.05f;
     if (mFlash < 0.0f) {
         mFlash = 0.0f;
@@ -105,10 +122,11 @@ void RPTnsPole::Calc() {
 
     (this->*sStateFuncs[mState])();
 
+    // Poles at both sides. The first one is turned around
     nw4r::math::VEC3& rPos0 = mpModels[0]->mPos;
     rPos0.x = mPosX + 0.5f * mWidth;
     rPos0.y = 0.0f;
-    rPos0.z = -117.0f;
+    rPos0.z = GOAL_Z;
     RPUtlDir& rDir = mpModels[0]->mDir;
     rDir = RPUtlDirMath::DIR_IDENTITY;
     rDir.x.x = rDir.z.z = -1.0f;
@@ -116,15 +134,16 @@ void RPTnsPole::Calc() {
     nw4r::math::VEC3& rPos1 = mpModels[1]->mPos;
     rPos1.x = mPosX - 0.5f * mWidth;
     rPos1.y = 0.0f;
-    rPos1.z = -117.0f;
+    rPos1.z = GOAL_Z;
     mpModels[1]->mDir = RPUtlDirMath::DIR_IDENTITY;
 
     mpModels[0]->Calc();
     mpModels[1]->Calc();
 
-    nw4r::math::VEC3 soundPos(mPosX, 12.5f, -117.0f);
+    nw4r::math::VEC3 soundPos(mPosX, GOAL_CENTER_Y, GOAL_Z);
     mpSound->set3DPosition(soundPos);
 
+    // A mark goes away after 100 frames, or when the goal gets too narrow
     mpMarks->Rewind();
     Mark* pMark;
     while ((pMark = mpMarks->Next()) != NULL) {
@@ -151,17 +170,22 @@ void RPTnsPole::CalcModel() {
     mpModels[1]->Entry();
 }
 
+/**
+ * @brief Changes the state and starts its timer or animation
+ *
+ * @param state New state, see EState
+ */
 void RPTnsPole::SetState(int state) {
     mState = state;
 
     switch (state) {
     case EState_Wait: {
-        mTimer = 300;
+        mTimer = WAIT_TIME;
         break;
     }
 
     case EState_Shrink: {
-        mTimer = 60;
+        mTimer = SHRINK_TIME;
         int i = cPoleNum - 1;
         do {
             mpModels[i]->GetModel()->GetModelAnm()->Start(
@@ -189,17 +213,20 @@ void RPTnsPole::StateWait() {
     }
 }
 
+/**
+ * @brief Makes the goal narrower at its side, then turns it around
+ */
 void RPTnsPole::StateShrink() {
     mWidth -= 0.1f;
-    if (mWidth < 10.0f) {
-        mWidth = 10.0f;
+    if (mWidth < WIDTH_MIN) {
+        mWidth = WIDTH_MIN;
     }
 
-    // Stay at the side of the wall
+    // The outer pole stays where it is
     if (mSpeed >= 0.0f) {
-        mPosX = 60.0f - 0.5f * mWidth;
+        mPosX = SIDE_LIMIT - 0.5f * mWidth;
     } else {
-        mPosX = -60.0f + 0.5f * mWidth;
+        mPosX = -SIDE_LIMIT + 0.5f * mWidth;
     }
 
     if (--mTimer <= 0) {
@@ -208,19 +235,25 @@ void RPTnsPole::StateShrink() {
     }
 }
 
+/**
+ * @brief Moves the goal until it gets to a side
+ */
 void RPTnsPole::StateMove() {
     mPosX += mSpeed;
     f32 half = 0.5f * mWidth;
 
-    if (mPosX > 60.0f - half) {
-        mPosX = 60.0f - half;
+    if (mPosX > SIDE_LIMIT - half) {
+        mPosX = SIDE_LIMIT - half;
         SetState(EState_Wait);
-    } else if (mPosX < -60.0f + half) {
-        mPosX = -60.0f + half;
+    } else if (mPosX < -SIDE_LIMIT + half) {
+        mPosX = -SIDE_LIMIT + half;
         SetState(EState_Wait);
     }
 }
 
+/**
+ * @brief Makes the goal wider, up to mGrowWidth
+ */
 void RPTnsPole::StateGrow() {
     mWidth += 0.5f;
     if (mWidth > mGrowWidth) {
@@ -229,17 +262,20 @@ void RPTnsPole::StateGrow() {
     }
 
     f32 half = 0.5f * mWidth;
-    if (mPosX > 60.0f - half) {
-        mPosX = 60.0f - half;
-    } else if (mPosX < -60.0f + half) {
-        mPosX = -60.0f + half;
+    if (mPosX > SIDE_LIMIT - half) {
+        mPosX = SIDE_LIMIT - half;
+    } else if (mPosX < -SIDE_LIMIT + half) {
+        mPosX = -SIDE_LIMIT + half;
     }
 }
 
+/**
+ * @brief Draws the goal. The models of the poles are drawn by themselves
+ */
 void RPTnsPole::DrawAfterBall() {
     nw4r::math::MTX34 mtx;
-    nw4r::math::VEC3 pos(mPosX, 12.5f, -117.0f);
-    nw4r::math::VEC3 scale(mWidth, 25.0f, 2.0f);
+    nw4r::math::VEC3 pos(mPosX, GOAL_CENTER_Y, GOAL_Z);
+    nw4r::math::VEC3 scale(mWidth, GOAL_HEIGHT, 2.0f);
     RPUtlDirMath::MakeMtx(&mtx, pos, RPUtlDirMath::DIR_IDENTITY, scale);
 
     EGG::DrawGX::BeginDrawCube();
@@ -247,12 +283,20 @@ void RPTnsPole::DrawAfterBall() {
     EGG::DrawGX::DrawDLWorld(EGG::DrawGX::DL_CUBE, mtx, mColor);
 }
 
-// Not const: with const, a load moves above the stack frame.
+/**
+ * @brief Tests a ball against the goal
+ *
+ * @details MATCH: this function can't be const.
+ *
+ * @param pPos Position of the ball
+ * @param radius Radius of the ball
+ * @return Result, see EGoal
+ */
 int RPTnsPole::CheckGoal(const nw4r::math::VEC3* pPos, f32 radius) {
     nw4r::math::VEC3 pos;
     pos.x = pPos->x - mPosX;
     pos.y = pPos->y;
-    pos.z = pPos->z - -117.0f;
+    pos.z = pPos->z - GOAL_Z;
 
     if (pos.z >= 0.0f) {
         return EGoal_None;
@@ -261,7 +305,8 @@ int RPTnsPole::CheckGoal(const nw4r::math::VEC3* pPos, f32 radius) {
         return EGoal_Pass;
     }
 
-    f32 half = 0.5f * mWidth - 1.0f;
+    // Between the poles
+    f32 half = 0.5f * mWidth - POLE_RADIUS;
     if (pos.x >= half) {
         return EGoal_None;
     }
@@ -269,13 +314,27 @@ int RPTnsPole::CheckGoal(const nw4r::math::VEC3* pPos, f32 radius) {
         return EGoal_None;
     }
 
-    return !IsGreaterEqual(pos.y, 25.0f + radius);
+    // EGoal_Hit, or EGoal_None when the ball is above the goal
+    return !IsGreaterEqual(pos.y, GOAL_HEIGHT + radius);
 }
 
-BOOL RPTnsPole::IsBehindWall(const nw4r::math::VEC3* pPos) const {
-    return !IsGreaterEqual(pPos->z, -117.0f);
+/**
+ * @brief Tests whether a position is further away than the goal
+ */
+BOOL RPTnsPole::IsBehindGoal(const nw4r::math::VEC3* pPos) const {
+    return !IsGreaterEqual(pPos->z, GOAL_Z);
 }
 
+/**
+ * @brief Tests a ball against one of the poles
+ *
+ * @param pPolePos Center of the pole
+ * @param pBallPos Position of the ball
+ * @param radius Radius of the ball
+ * @param[out] pNormal Direction from the pole to the ball, without a height
+ * @param[out] pDepth How deep the ball is in the pole
+ * @return Whether they touch. If not, the outputs do not change
+ */
 BOOL RPTnsPole::CollidePole(const nw4r::math::VEC3* pPolePos,
                             const nw4r::math::VEC3* pBallPos, f32 radius,
                             nw4r::math::VEC3* pNormal, f32* pDepth) const {
@@ -284,12 +343,12 @@ BOOL RPTnsPole::CollidePole(const nw4r::math::VEC3* pPolePos,
     dist.y = pBallPos->y - pPolePos->y;
     dist.z = pBallPos->z - pPolePos->z;
 
-    if (dist.y >= 12.5f + radius) {
+    if (dist.y >= GOAL_CENTER_Y + radius) {
         return FALSE;
     }
 
     f32 length = nw4r::math::FSqrt(dist.x * dist.x + dist.z * dist.z);
-    if (length >= 1.0f + radius) {
+    if (length >= POLE_RADIUS + radius) {
         return FALSE;
     }
 
@@ -302,10 +361,18 @@ BOOL RPTnsPole::CollidePole(const nw4r::math::VEC3* pPolePos,
         pNormal->z = RPUtlDirMath::VEC3_Z.z;
     }
 
-    *pDepth = 1.0f + radius - length;
+    *pDepth = POLE_RADIUS + radius - length;
     return TRUE;
 }
 
+/**
+ * @brief Blends two colors
+ *
+ * @param[out] pOut Result
+ * @param rA Color when t is 0
+ * @param rB Color when t is 1
+ * @param t Ratio
+ */
 void RPTnsPole::BlendColor(GXColor* pOut, const GXColor& rA, const GXColor& rB,
                            f32 t) {
     f32 s = 1.0f;
@@ -316,11 +383,8 @@ void RPTnsPole::BlendColor(GXColor* pOut, const GXColor& rA, const GXColor& rB,
     pOut->a = static_cast<u8>(s * rA.a + t * rB.a);
 }
 
-// NOTE: Both getters return a named local (guessed names and place; the
-// originals may be members with a stripped assert). CollideBall needs them: with
-// the member read in place, or through a getter that returns the expression,
-// pMark takes the register of isHit instead of that of the ball position.
-// The rule must be read as a member here, not through GetRuleNeraiuchi().
+// MATCH: CollideBall needs these two getters, with the named local in each.
+// They may have been members with an assert.
 static inline RPTnsRuleNeraiuchi* GetRule() {
     RPTnsRuleNeraiuchi* pRule =
         RPTnsMain::GetInstance()->GetSequenceManager()->mpRuleNeraiuchi;
@@ -332,6 +396,12 @@ static inline const nw4r::math::VEC3& GetBallPos(const RPTnsBall* pBall) {
     return rPos;
 }
 
+/**
+ * @brief Tests a ball against the poles and the goal
+ *
+ * @param pBall Ball
+ * @param isReal Whether this is not a prediction of the ball's path
+ */
 void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     if (!isReal) {
         return;
@@ -344,31 +414,35 @@ void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
     nw4r::math::VEC3 normal;
     f32 depth;
     nw4r::math::VEC3 polePos;
-    polePos.y = 12.5f;
-    polePos.z = -117.0f;
+    polePos.y = GOAL_CENTER_Y;
+    polePos.z = GOAL_Z;
 
     polePos.x = mPosX + 0.5f * mWidth;
     BOOL isHit = CollidePole(&polePos, &rBallPos, radius, &normal, &depth);
     polePos.x = mPosX - 0.5f * mWidth;
     isHit |= CollidePole(&polePos, &rBallPos, radius, &normal, &depth);
 
+    // The ball bounces off a pole
     if (isHit && pBall->Collide(&normal, depth, 0.0f, 1.0f)) {
         if (pBall->mState != RPTnsBall::EState_Dead) {
-            static_cast<RPTnsSound*>(pBall->mpSoundObject)->startSound(32u, 0);
+            static_cast<RPTnsSound*>(pBall->mpSoundObject)
+                ->startSound(SE_HIT_POLE, 0);
             pRule->StartTimer();
         }
-        pBall->AddHit(HIT_POLE);
+        pBall->AddHit(RPTnsBall::EHit_Pole);
     }
 
+    // A ball counts only once in the goal
     if (pBall->mState != RPTnsBall::EState_Dead &&
-        !(pBall->mHitHistory & HIT_GOAL)) {
+        !(pBall->mHitHistory & RPTnsBall::EHit_Goal)) {
         int goal = CheckGoal(&rBallPos, radius);
 
         if (goal == EGoal_Hit) {
-            pBall->AddHit(HIT_GOAL);
+            pBall->AddHit(RPTnsBall::EHit_Goal);
             mFlash = 1.0f;
-            pRule->NotifyBallEvent(pBall, EVENT_GOAL_HIT);
+            pRule->NotifyBallEvent(pBall, RPTnsRuleBase::EEvent_Target);
 
+            // Sparks and a mark on the front of the goal
             nw4r::math::VEC3 pos = pBall->mPos;
             pos.z = -116.0f;
 
@@ -383,11 +457,16 @@ void RPTnsPole::CollideBall(RPTnsBall* pBall, int isReal) {
                 pMark->Start(pos);
             }
         } else if (goal == EGoal_Pass) {
-            pRule->NotifyBallEvent(pBall, EVENT_GOAL_PASS);
+            pRule->NotifyBallEvent(pBall, RPTnsRuleBase::EEvent_MissTarget);
         }
     }
 }
 
+/**
+ * @brief Shows the mark
+ *
+ * @param rPos Position, with X relative to the goal
+ */
 void RPTnsPole::Mark::Start(const nw4r::math::VEC3& rPos) {
     pEffect->create();
     pos.x = rPos.x;
@@ -396,14 +475,16 @@ void RPTnsPole::Mark::Start(const nw4r::math::VEC3& rPos) {
     alpha = 1.0f;
 }
 
+/**
+ * @brief Starts to move the goal, to the side of the player's racket hand
+ */
 void RPTnsPole::Start() {
     SetState(EState_Move);
 
-    // Start towards the side of the player's hand
     if (RPTnsMain::GetInstance()->GetPlayerManager()->GetPlayer(0)->mpData
             ->mHand != 0) {
-        mSpeed = -0.2f;
+        mSpeed = -MOVE_SPEED;
     } else {
-        mSpeed = 0.2f;
+        mSpeed = MOVE_SPEED;
     }
 }
