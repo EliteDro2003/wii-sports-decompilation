@@ -184,7 +184,7 @@ void RPGolBallManager::DrawShadow() {
 
 /**
  * @brief Shows the balloons for three more seconds
- * @see RPGolBalloon::FadeOut
+ * @details Those that RPGolBalloon::FadeOut(TRUE) has hidden stay hidden.
  */
 void RPGolBallManager::KeepBalloons() {
     for (int i = 0; i < 4; i++) {

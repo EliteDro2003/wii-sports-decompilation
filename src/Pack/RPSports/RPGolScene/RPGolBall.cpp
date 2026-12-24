@@ -807,7 +807,7 @@ void RPGolBall::Move(BOOL last) {
     nw4r::math::VEC3Add(&mVelocity, &mVelocity, &side);
     mSideSpin *= 0.997f;
 
-    // Wind. The part along the direction of the shot is weaker
+    // Wind. The part along the direction of the ball is weaker
     if (IsFlying()) {
         RPGolVec3 dir(mVelocity.x, 0.0f, mVelocity.z);
         if (RPGolUtlVec::Normalize(dir, &dir) != 0.0f) {
@@ -1230,8 +1230,9 @@ void RPGolBall::HitGround(BOOL target, BOOL last) {
 
         if ((!mIsSimulated || last) && impact > 0.05f &&
             mState != EState_Water) {
-            // @bug This also skips the contact and the out of bounds test
-            // below, but not in the simulation. The two can differ after that.
+            // @bug This also skips the contact and the look at the ground
+            // below. A simulated step without effects does not return here, so
+            // the predicted path can differ from the real one.
             if (mFrame < 15) {
                 return;
             }

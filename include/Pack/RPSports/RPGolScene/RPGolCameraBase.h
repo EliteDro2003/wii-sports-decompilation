@@ -144,7 +144,7 @@ private:
     static f32 sShakePower;     // 0 when no shake is active
     static f32 sShakeSpeedUp;   // Radians per frame, see StartShake
     static f32 sShakeSpeedDown; // Radians per frame, see StartShake
-    static f32 sShakeOffset;    // Vertical, see Apply for the unit
+    static f32 sShakeOffset;    // Vertical, Apply multiplies it by 55
     static f32 sShakePhase;     // Radians
     static f32 sShakeEnd;       // Radians
     static bool sShakeEnable;   // Whether StartShake has an effect
