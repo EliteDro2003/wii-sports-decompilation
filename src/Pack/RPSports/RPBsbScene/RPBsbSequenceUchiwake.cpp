@@ -588,7 +588,7 @@ void RPBsbSequenceUchiwake::CalcFinish() {
         if (mTimer > sFinishDelay) {
             RPSportsBaseScene::GetInstance()->GetLytGameStart()->End();
             StopStream(5);
-            mpConfig->mpField->unk5C = false;
+            mpConfig->mpField->mIsCheerOn = false;
             mTimer = 0.0f;
             mStep++;
         }

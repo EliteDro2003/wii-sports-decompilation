@@ -51,13 +51,13 @@ static inline void Normalize(nw4r::math::VEC3* pVec) {
 }
 
 RPBsbFielderManager::RPBsbFielderManager()
-    : unk4(STEP_WAIT),
+    : mStep(STEP_WAIT),
       mTeam(0),
-      unkC(-1),
-      unk10(0.0f),
+      mLandingFielderNo(-1),
+      mTimer(0.0f),
       mpBall(NULL),
-      unk18(NULL),
-      unk1C(NULL),
+      mpPredictBall(NULL),
+      mpLandingBall(NULL),
       mpField(NULL),
       mpJudge(NULL) {
     for (int i = 0; i < cFielderNum; i++) {
@@ -69,8 +69,8 @@ RPBsbFielderManager::~RPBsbFielderManager() {}
 
 void RPBsbFielderManager::Configure(RPBsbField* pField) {
     mpField = pField;
-    unk18 = new RPBsbBall();
-    unk1C = new RPBsbBall();
+    mpPredictBall = new RPBsbBall();
+    mpLandingBall = new RPBsbBall();
 }
 
 void RPBsbFielderManager::SetFielder(int /* team */, int no,
@@ -79,10 +79,10 @@ void RPBsbFielderManager::SetFielder(int /* team */, int no,
 }
 
 void RPBsbFielderManager::Reset() {
-    unk4 = STEP_WAIT;
-    unk18->Reset();
-    unk1C->Reset();
-    unkC = -1;
+    mStep = STEP_WAIT;
+    mpPredictBall->Reset();
+    mpLandingBall->Reset();
+    mLandingFielderNo = -1;
     mLandingPos.x = mLandingPos.y = mLandingPos.z = 0.0f;
     mRollPos.x = mRollPos.y = mRollPos.z = 0.0f;
     mCameraPos.x = mCameraPos.y = mCameraPos.z = 0.0f;
@@ -103,7 +103,7 @@ void RPBsbFielderManager::ResetFielders() {
 }
 
 void RPBsbFielderManager::ResetPosition() {
-    RPUtlVec3 pos = mpField->GetBatterPos(mTeam);
+    RPUtlVec3 pos = mpField->GetBenchPos(mTeam);
     EGG::Matrix34f mtx;
     RPUtlMath::Identity(&mtx);
     SetColumn(&mtx, 3, pos);
@@ -118,11 +118,11 @@ void RPBsbFielderManager::ResetPosition() {
 void RPBsbFielderManager::SetHomePos() {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
-        pFielder->mHomePos = mpField->GetPitchPos(pFielder->mPosition);
+        pFielder->mHomePos = mpField->GetFielderPos(pFielder->mPosition);
     }
 }
 
-void RPBsbFielderManager::HideFielders() {
+void RPBsbFielderManager::ResetToHome() {
     for (int i = 0; i < cFielderNum; i++) {
         mpFielders[i]->ResetToHome();
     }
@@ -143,7 +143,7 @@ void RPBsbFielderManager::PlaceFielders() {
 
 void RPBsbFielderManager::StartReady() {
     for (int i = 0; i < cFielderNum; i++) {
-        mpFielders[i]->VF_0x44();
+        mpFielders[i]->StartReady();
     }
 }
 
@@ -156,10 +156,10 @@ void RPBsbFielderManager::ReturnOthers(int position) {
     }
 }
 
-bool RPBsbFielderManager::IsAnyVF_0x50(int* pPosition) {
+bool RPBsbFielderManager::HasAnyCaught(int* pPosition) {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
-        if (pFielder->VF_0x50()) {
+        if (pFielder->HasCaught()) {
             if (pPosition != NULL) {
                 *pPosition = pFielder->mPosition;
             }
@@ -170,9 +170,9 @@ bool RPBsbFielderManager::IsAnyVF_0x50(int* pPosition) {
     return false;
 }
 
-bool RPBsbFielderManager::IsAnyVF_0x5C() {
+bool RPBsbFielderManager::IsAnyDropping() {
     for (int i = 0; i < cFielderNum; i++) {
-        if (mpFielders[i]->VF_0x5C()) {
+        if (mpFielders[i]->IsDropping()) {
             return true;
         }
     }
@@ -180,10 +180,10 @@ bool RPBsbFielderManager::IsAnyVF_0x5C() {
     return false;
 }
 
-bool RPBsbFielderManager::IsAnyVF_0x54(int* pPosition) {
+bool RPBsbFielderManager::IsAnyJumpingOrDiving(int* pPosition) {
     for (int i = 0; i < cFielderNum; i++) {
         RPBsbFielder* pFielder = mpFielders[i];
-        if (pFielder->VF_0x54() || pFielder->VF_0x58()) {
+        if (pFielder->IsJumping() || pFielder->IsDiving()) {
             if (pPosition != NULL) {
                 *pPosition = pFielder->mPosition;
             }
@@ -194,9 +194,9 @@ bool RPBsbFielderManager::IsAnyVF_0x54(int* pPosition) {
     return false;
 }
 
-bool RPBsbFielderManager::IsAllVF_0x4C() {
+bool RPBsbFielderManager::IsAllWaiting() {
     for (int i = 0; i < cFielderNum; i++) {
-        if (!mpFielders[i]->VF_0x4C()) {
+        if (!mpFielders[i]->IsWaiting()) {
             return false;
         }
     }
@@ -205,11 +205,11 @@ bool RPBsbFielderManager::IsAllVF_0x4C() {
 }
 
 RPUtlVec3 RPBsbFielderManager::GetPredictedPos() const {
-    return unk18->mpPhysics->GetPos();
+    return mpPredictBall->mpPhysics->GetPos();
 }
 
 bool RPBsbFielderManager::IsPredictedLanded() const {
-    return unk18->mpPhysics->mIsLanded;
+    return mpPredictBall->mpPhysics->mIsLanded;
 }
 
 RPUtlVec3 RPBsbFielderManager::GetLandingPos() {
@@ -241,34 +241,34 @@ void RPBsbFielderManager::Calc(f32 step) {
 
     RPBsbBall* pBall = mpBall;
 
-    switch (unk4) {
+    switch (mStep) {
     case STEP_WAIT:
         if (pBall->mpPhysics->mIsFlying) {
-            unk1C->Copy(*pBall);
-            unk4 = STEP_ROLL;
+            mpLandingBall->Copy(*pBall);
+            mStep = STEP_ROLL;
         }
         break;
 
     case STEP_ROLL:
-        unk18->Copy(*pBall);
-        PredictRoll(step);
-        CalcRanks(unk18->mpPhysics->GetPos());
+        mpPredictBall->Copy(*pBall);
+        PredictBall(step);
+        CalcRanks(mpPredictBall->mpPhysics->GetPos());
 
         SetRanks();
 
-        CalcInfieldRanks(unk18->mpPhysics->GetPos());
-        CalcOutfieldRanks(unk18->mpPhysics->GetPos());
+        CalcInfieldRanks(mpPredictBall->mpPhysics->GetPos());
+        CalcOutfieldRanks(mpPredictBall->mpPhysics->GetPos());
         SetGroupRanks();
-        unk10 = 0.0f;
-        unk4++;
+        mTimer = 0.0f;
+        mStep++;
         break;
 
     case STEP_LANDING:
         PredictLanding(step);
-        ChooseCatcher();
-        unk10 += step;
-        if (unk10 > sPredictTime) {
-            unk4 = STEP_ROLL;
+        ChooseLandingFielder();
+        mTimer += step;
+        if (mTimer > sPredictTime) {
+            mStep = STEP_ROLL;
         }
         break;
 
@@ -309,8 +309,8 @@ void RPBsbFielderManager::SetSide(int side) {
     }
 }
 
-void RPBsbFielderManager::PredictRoll(f32 /* step */) {
-    RPBsbBall* pBall = unk18;
+void RPBsbFielderManager::PredictBall(f32 /* step */) {
+    RPBsbBall* pBall = mpPredictBall;
     RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
 
     static int sFrameNum = 60;
@@ -327,8 +327,8 @@ void RPBsbFielderManager::PredictRoll(f32 /* step */) {
 }
 
 void RPBsbFielderManager::PredictLanding(f32 step) {
-    RPBsbBallPhysics* pPhysics = unk1C->mpPhysics;
-    RPBsbBall* pBall = unk1C;
+    RPBsbBallPhysics* pPhysics = mpLandingBall->mpPhysics;
+    RPBsbBall* pBall = mpLandingBall;
 
     static int sFrameNum = 60;
     static f32 sStep = 1.0f;
@@ -356,13 +356,13 @@ void RPBsbFielderManager::PredictLanding(f32 step) {
     }
 }
 
-void RPBsbFielderManager::ChooseCatcher() {
+void RPBsbFielderManager::ChooseLandingFielder() {
     static f32 sCatchRange = 10.0f;
 
-    RPBsbBallPhysics* pPhysics = unk1C->mpPhysics;
+    RPBsbBallPhysics* pPhysics = mpLandingBall->mpPhysics;
     RPUtlVec3 landing = mLandingPos;
 
-    if (unkC < 0 && pPhysics->mIsLanded && !IsZero(landing)) {
+    if (mLandingFielderNo < 0 && pPhysics->mIsLanded && !IsZero(landing)) {
         f32 dists[cFielderNum];
         for (int i = 0; i < cFielderNum; i++) {
             RPUtlVec3 diff = landing - mpFielders[i]->GetPos();
@@ -381,7 +381,7 @@ void RPBsbFielderManager::ChooseCatcher() {
         }
 
         if (min < sCatchRange) {
-            unkC = owner;
+            mLandingFielderNo = owner;
         }
     }
 }

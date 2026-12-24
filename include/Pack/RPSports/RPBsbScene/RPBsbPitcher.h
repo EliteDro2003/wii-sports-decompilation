@@ -33,17 +33,17 @@ public:
     /**
      * @brief Moves the pitcher back to the mound
      */
-    virtual void VF_0x44();         // at 0x44
-    virtual void VF_0x48();         // at 0x48
+    virtual void StartReady();         // at 0x44
+    virtual void DrawShadow();         // at 0x48
     /**
      * @brief Tests whether the pitcher waits for the next pitch
      */
-    virtual bool VF_0x4C();         // at 0x4C
-    virtual bool VF_0x50();         // at 0x50
-    virtual bool VF_0x54();         // at 0x54
-    virtual bool VF_0x58();         // at 0x58
-    virtual bool VF_0x5C();         // at 0x5C
-    virtual bool VF_0x60();         // at 0x60
+    virtual bool IsWaiting();         // at 0x4C
+    virtual bool HasCaught();         // at 0x50
+    virtual bool IsJumping();         // at 0x54
+    virtual bool IsDiving();         // at 0x58
+    virtual bool IsDropping();         // at 0x5C
+    virtual bool IsDropping2();         // at 0x60
     virtual void CalcGloveMtx(f32); // at 0x64
     virtual void CalcHeldBall(f32); // at 0x68
 

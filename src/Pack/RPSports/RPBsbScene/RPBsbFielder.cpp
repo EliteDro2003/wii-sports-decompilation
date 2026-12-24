@@ -229,13 +229,13 @@ RPBsbFielder::RPBsbFielder()
       mGloveRatio(0.0f),
       mGloveBallRatio(0.0f),
       mLookTimer(0.0f),
-      unk3FC(true),
-      unk3FE(false),
-      unk3FF(false),
+      mIsCollidable(true),
+      mIsPitched(false),
+      mIsRunScored(false),
       mRank(-1),
       mGroupRank(-1),
-      unk408(false),
-      unk409(false) {
+      mIsThrowToFirst(false),
+      mIsBallTaken(false) {
     RPUtlMath::Identity(&sShadowMtx);
     RPUtlMath::RotXYZRad(&sShadowMtx, NW4R_MATH_PI / 2, 0.0f, 0.0f);
 
@@ -316,10 +316,10 @@ void RPBsbFielder::Create() {
 void RPBsbFielder::Reset() {
     RPBsbAvatar::Reset();
 
-    unk164.x = unk164.y = unk164.z = 0.0f;
-    unk170.x = unk170.y = unk170.z = 0.0f;
-    unk17C.x = unk17C.y = unk17C.z = 0.0f;
-    unk188.x = unk188.y = unk188.z = 0.0f;
+    mVel.x = mVel.y = mVel.z = 0.0f;
+    mAccel.x = mAccel.y = mAccel.z = 0.0f;
+    mLastPos.x = mLastPos.y = mLastPos.z = 0.0f;
+    mTargetPos.x = mTargetPos.y = mTargetPos.z = 0.0f;
     mTargetFront.x = -1.0f;
     mTargetFront.y = 0.0f;
     mTargetFront.z = -1.0f;
@@ -329,16 +329,16 @@ void RPBsbFielder::Reset() {
     unk1AC.x = 0.0f;
     unk1AC.y = 1.0f;
     unk1AC.z = 0.0f;
-    unk1C4.x = unk1C4.y = unk1C4.z = 0.0f;
-    unk1D0.x = unk1D0.y = unk1D0.z = 0.0f;
+    mShadowPos.x = mShadowPos.y = mShadowPos.z = 0.0f;
+    mEffectOffset.x = mEffectOffset.y = mEffectOffset.z = 0.0f;
     RPUtlMath::Identity(&mHeadMtx);
 
     mIsBallPassed = false;
     mSpeed = 0.0f;
     mFrontRatio = 0.0f;
     mUpRatio = 0.0f;
-    unk3FE = false;
-    unk3FF = false;
+    mIsPitched = false;
+    mIsRunScored = false;
     mRank = -1;
     mGroupRank = -1;
     mIsRunEffect = false;
@@ -358,8 +358,8 @@ void RPBsbFielder::Reset() {
     mGloveOffset.x = mGloveOffset.y = mGloveOffset.z = 0.0f;
     unk218.x = unk218.y = unk218.z = 0.0f;
     mIsBallCaught = false;
-    unk408 = false;
-    unk409 = false;
+    mIsThrowToFirst = false;
+    mIsBallTaken = false;
     mGloveRatio = 0.0f;
     mGloveBallRatio = 0.0f;
     mLookTimer = 0.0f;
@@ -394,21 +394,21 @@ void RPBsbFielder::SetSpeed(f32 speed, f32 anmRate) {
 }
 
 void RPBsbFielder::SetGravity() {
-    unk170.y = sGravity;
-    unk170.x = 0.0f;
-    unk170.z = 0.0f;
+    mAccel.y = sGravity;
+    mAccel.x = 0.0f;
+    mAccel.z = 0.0f;
 }
 
 void RPBsbFielder::ResetLastPos() {
     RPUtlVec3 pos = GetPos();
-    unk1C4 = unk17C = pos;
+    mShadowPos = mLastPos = pos;
 }
 
 void RPBsbFielder::StartReturn(const RPUtlVec3& rPos, bool turn) {
     mpSequence->StartReturn(rPos, turn);
 }
 
-void RPBsbFielder::VF_0x44() {
+void RPBsbFielder::StartReady() {
     mpSequence->StartReady();
 }
 
@@ -425,7 +425,7 @@ void RPBsbFielder::StartBaseRun(int num) {
 
     if (mBase == 0) {
         SetPos(mHomePlatePos);
-        unk3FF = false;
+        mIsRunScored = false;
     }
 
     mpSequence->StartBaseRun();
@@ -435,8 +435,8 @@ static inline f32 CalcMoveRatio(const RPUtlVec3& rMove);
 
 inline void RPBsbFielder::CalcPos(f32 step) {
     RPUtlVec3 pos = GetPos();
-    unk164 += unk170 * step;
-    pos += unk164 * step;
+    mVel += mAccel * step;
+    pos += mVel * step;
     SetPos(pos);
 }
 
@@ -446,7 +446,7 @@ void RPBsbFielder::Move(f32 step) {
     mpSequence->Calc();
     CalcLookRatio(step);
 
-    RPUtlVec3 move = GetPos() - unk17C;
+    RPUtlVec3 move = GetPos() - mLastPos;
     // The original does not use the result
     CalcMoveRatio(move);
 
@@ -497,9 +497,9 @@ void RPBsbFielder::CalcFace() {
         EntryBody();
     }
 
-    mpSmokeEffect->setPos(unk1C4 + unk1D0);
+    mpSmokeEffect->setPos(mShadowPos + mEffectOffset);
     mpSmokeEffect->update();
-    mpGrassEffect->setPos(unk1C4 + unk1D0);
+    mpGrassEffect->setPos(mShadowPos + mEffectOffset);
     mpGrassEffect->update();
     mpShockEffect->setMtx(mHeadMtx);
     mpShockEffect->update();
@@ -513,7 +513,7 @@ void RPBsbFielder::CalcRunnerFace() {
     CalcParts();
     EntryBody();
 
-    mpSmokeEffect->setPos(unk1C4 + unk1D0);
+    mpSmokeEffect->setPos(mShadowPos + mEffectOffset);
     mpSmokeEffect->update();
 
     RPUtlVec3 pos = GetPos();
@@ -528,23 +528,23 @@ bool RPBsbFielder::IsInfielder() const {
     return false;
 }
 
-bool RPBsbFielder::VF_0x50() {
+bool RPBsbFielder::HasCaught() {
     return mpSequence->IsThrowing();
 }
 
-bool RPBsbFielder::VF_0x54() {
+bool RPBsbFielder::IsJumping() {
     return mpSequence->IsJumping();
 }
 
-bool RPBsbFielder::VF_0x58() {
+bool RPBsbFielder::IsDiving() {
     return mpSequence->IsDiving();
 }
 
-bool RPBsbFielder::VF_0x5C() {
+bool RPBsbFielder::IsDropping() {
     return mpSequence->IsMissed();
 }
 
-bool RPBsbFielder::VF_0x60() {
+bool RPBsbFielder::IsDropping2() {
     return mpSequence->IsMissed2();
 }
 
@@ -552,7 +552,7 @@ bool RPBsbFielder::IsCatcherCatch() {
     return mpSequence->IsCatcherCatch();
 }
 
-bool RPBsbFielder::VF_0x4C() {
+bool RPBsbFielder::IsWaiting() {
     return mpSequence->IsWaiting();
 }
 
@@ -573,12 +573,12 @@ bool RPBsbFielder::IsRunning() {
     return false;
 }
 
-void RPBsbFielder::VF_0x48() {
+void RPBsbFielder::DrawShadow() {
     static GXColor sShadowColor = {255, 255, 255, 255};
 
     RPUtlShadowDrawer shadow;
     shadow.mLocalMtx = sShadowMtx;
-    SetColumn(&shadow.mLocalMtx, 3, unk1C4);
+    SetColumn(&shadow.mLocalMtx, 3, mShadowPos);
     shadow.mLocalMtx._13 = 0.0f;
     shadow.mColor = sShadowColor;
 
@@ -610,7 +610,7 @@ void RPBsbFielder::StartGloveFollow(bool isMitt) {
     mGloveBallRatio = 0.0f;
     mGlovePush.x = mGlovePush.y = mGlovePush.z = 0.0f;
     mGlovePushVel.x = mGlovePushVel.y = mGlovePushVel.z = 0.0f;
-    unk1D0.x = unk1D0.y = unk1D0.z = 0.0f;
+    mEffectOffset.x = mEffectOffset.y = mEffectOffset.z = 0.0f;
 
     mFromMtx0 = mToMtx0;
     mFromMtx1 = mToMtx1;
@@ -797,7 +797,7 @@ void RPBsbFielder::CalcHeldBall(f32 ratio) {
     if (mpBall == NULL) {
         return;
     }
-    if (unk409) {
+    if (mIsBallTaken) {
         return;
     }
 
@@ -1239,7 +1239,7 @@ void RPBsbFielder::StartShock() {
     mpDelayedShock->Start(sShockDelay);
 }
 
-void RPBsbFielder::PlayCatchSound() {
+void RPBsbFielder::PlayThrowSound() {
     f32 volume = 1.0f;
     mpSound3D->StartPlayer(9, volume, 0);
 }

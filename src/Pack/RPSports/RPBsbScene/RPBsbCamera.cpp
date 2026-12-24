@@ -1299,7 +1299,7 @@ void RPBsbCamera::CalcSide() {
 
         if (pFielderManager != NULL) {
             int position;
-            if (pFielderManager->IsAnyVF_0x50(&position)) {
+            if (pFielderManager->HasAnyCaught(&position)) {
                 mpFielder = pFielderManager->FindFielder(position);
                 mStep++;
             }
@@ -1308,7 +1308,7 @@ void RPBsbCamera::CalcSide() {
 
     // Keep the zoom, and look at an infielder who throws to first base
     case 2:
-        if (mpFielder->unk408) {
+        if (mpFielder->mIsThrowToFirst) {
             fovy = Lerp(mpData->mFovy, fovy * SIDE_FIELDER_FOVY,
                         SIDE_CATCH_FOVY_RATE);
 

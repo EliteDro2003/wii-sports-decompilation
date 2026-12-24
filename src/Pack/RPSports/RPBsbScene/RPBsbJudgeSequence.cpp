@@ -151,7 +151,7 @@ void RPBsbJudgeSequence::CalcSetup() {
 
     mTimer -= mFrameStep;
 
-    if (pManager->IsAllVF_0x4C() && mTimer < 0.0f) {
+    if (pManager->IsAllWaiting() && mTimer < 0.0f) {
         pSequence->mpBatter->mIsLooking = false;
         pManager->StartReady();
         SetNextState(&mPitchWaitState);
@@ -406,7 +406,7 @@ void RPBsbJudgeSequence::EnterResult() {
     mTimer = 80.0f;
 
     if (flags & RPBsbJudge::cFlag_Homerun) {
-        pField->unk58 = 1.0f;
+        pField->mCheerVolume = 1.0f;
         pCamera0->mIsBallOutside = true;
         pCamera1->mIsBallOutside = true;
         pSequence->StartTextHomerun0();
@@ -415,7 +415,7 @@ void RPBsbJudgeSequence::EnterResult() {
         pJudge->AddHitNum(pSequence->mBatTeam, 4);
         mTimer = 180.0f;
     } else if (flags & RPBsbJudge::cFlag_BigHomerun) {
-        pField->unk58 = 1.0f;
+        pField->mCheerVolume = 1.0f;
         pCamera0->mIsBallOutside = true;
         pCamera1->mIsBallOutside = true;
         pSequence->StartTextHomerun1();
@@ -810,13 +810,13 @@ void RPBsbJudgeSequence::CalcNext() {
 
         if (!pGameText->IsAnyShown()) {
             if (pCamera0->mMode == 6) {
-                pManager->HideFielders();
+                pManager->ResetToHome();
             }
 
             pCamera0->SetMode(3);
             pCamera1->SetMode(3);
             pSequence->IsNoCpu();
-            pField->unk58 = 0.4f;
+            pField->mCheerVolume = 0.4f;
             SetNextState(&mSetupState);
         }
     }
@@ -909,7 +909,7 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
     case cType_Drop: {
         switch (mStep) {
         case 0: {
-            if (mpFielderManager->IsAnyVF_0x5C()) {
+            if (mpFielderManager->IsAnyDropping()) {
                 mTimer = 0.0f;
                 mStep++;
             }
@@ -932,7 +932,7 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
     case cType_Catch: {
         switch (mStep) {
         case 0: {
-            if (mpFielderManager->IsAnyVF_0x54(&mPosition)) {
+            if (mpFielderManager->IsAnyJumpingOrDiving(&mPosition)) {
                 mStep++;
             }
             break;
@@ -941,7 +941,7 @@ BOOL RPBsbJudgeSequence::Sound::VF_0x18() {
         case 1: {
             int position;
 
-            if (mpFielderManager->IsAnyVF_0x50(&position)) {
+            if (mpFielderManager->HasAnyCaught(&position)) {
                 if (mPosition == position) {
                     mpSequence->StartSound(0x36);
                 }

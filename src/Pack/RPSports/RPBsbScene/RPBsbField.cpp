@@ -49,10 +49,12 @@ static const char* sPitcherShadowName = "shadow_tex2";
 static const char* sCloudAnmNames0 = "bbl_Field_cloud01";
 static const char* sCloudAnmNames1 = "bbl_Field_cloud02";
 
+//! TEV constant color of the stadium
 static GXColor sFieldColor = {0x2D, 0x1E, 0x00, 0xFF};
 
 static RPUtlVec3 sHomePos(0.0f, 0.0f, 0.0f);
 static RPUtlVec3 sUnused0 = sHomePos + RPUtlVec3(-50.0f, 0.0f, -50.0f);
+//! Points on the lines of IsBehindHome and IsFarBehindHome
 static RPUtlVec3 sBehindHomePos = sHomePos + RPUtlVec3(-15.0f, 0.0f, -15.0f);
 static RPUtlVec3 sFarBehindHomePos =
     sHomePos + RPUtlVec3(-50.0f, 0.0f, -50.0f);
@@ -63,12 +65,15 @@ static RPUtlVec3 sUnused2(0.0f, 2000.0f, 0.0f);
 static RPUtlVec3 sBatPos[] = {RPUtlVec3(7.6000004f, 0.0f, -6.0f),
                               RPUtlVec3(-6.0f, 0.0f, 7.6000004f)};
 
+//! Home base and the three other bases. The last one is behind the home base: a
+//! runner from third base runs there.
 static RPUtlVec3 sBasePos[] = {
     RPUtlVec3(static_cast<const nw4r::math::VEC3&>(sHomePos)),
     RPUtlVec3(5.0f, 0.0f, 213.0f),
     RPUtlVec3(217.0f, 0.0f, 217.0f), RPUtlVec3(213.0f, 0.0f, 5.0f),
     RPUtlVec3(-50.0f, 0.0f, 0.0f)};
 
+//! Places of the fielders by RPBsbFielder::EPosition, the first is not used
 static RPUtlVec3 sFielderPos[] = {
     RPUtlVec3(0.0f, 0.0f, 0.0f),     RPUtlVec3(108.8f, 3.6f, 108.8f),
     RPUtlVec3(-32.0f, 0.0f, -32.0f), RPUtlVec3(27.0f, 0.0f, 227.0f),
@@ -76,9 +81,9 @@ static RPUtlVec3 sFielderPos[] = {
     RPUtlVec3(240.0f, 0.0f, 150.0f), RPUtlVec3(580.0f, 0.0f, 180.0f),
     RPUtlVec3(512.0f, 0.0f, 512.0f), RPUtlVec3(180.0f, 0.0f, 580.0f)};
 
-//! Where the batters of the two teams wait
-static RPUtlVec3 sBatterPos[] = {RPUtlVec3(120.0f, 0.0f, -145.0f),
-                                 RPUtlVec3(-145.0f, 0.0f, 120.0f)};
+//! Bench of each team, in foul territory
+static RPUtlVec3 sBenchPos[] = {RPUtlVec3(120.0f, 0.0f, -145.0f),
+                                RPUtlVec3(-145.0f, 0.0f, 120.0f)};
 
 static RPUtlVec3 sUnused3(-150.0f, -1.5f, -150.0f);
 static RPUtlVec3 sUnused4 = sUnused3 + sHomePos;
@@ -87,10 +92,12 @@ static RPUtlVec3 sUnused6 = sUnused5 + sHomePos;
 // NOTE: The type is a guess, only the size is known
 static nw4r::math::MTX34 sUnused7;
 
-//! Speed into the ground from which a bounce has an effect
+//! Speed into the surface from which a bounce has an effect
 static f32 sBoundEffectSpeed = 0.5f;
-//! Speed that a bounce keeps
+//! Part of the speed into the surface that a bounce gives back
 static f32 sRestitution = 0.4f;
+//! Limit of the speed along the surface. A contact leaves up to 3 as it is and
+//! reduces a higher speed to less than this.
 static f32 sFriction = 4.0f;
 //! Distance from the home base where the outfield starts
 static f32 sOutfieldDist = 300.0f;
@@ -101,6 +108,9 @@ static inline bool IsZero(const nw4r::math::VEC3& rVec) {
     return rVec.LenSq() <= NW4R_MATH_FLT_EPSILON;
 }
 
+/**
+ * @brief Sets a TEV constant color of all materials of the stadium
+ */
 inline void RPBsbField::SetTevKColor(int idx, const GXColor& rColor) {
     int num = GetModel()->GetMaterialNum();
     for (int i = 0; i < num; i++) {
@@ -110,10 +120,13 @@ inline void RPBsbField::SetTevKColor(int idx, const GXColor& rColor) {
     }
 }
 
+/**
+ * @brief Constructor. The cheers are off until Reset.
+ */
 RPBsbField::RPBsbField() {
     mpSound = NULL;
-    unk58 = 0.4f;
-    unk5C = false;
+    mCheerVolume = 0.4f;
+    mIsCheerOn = false;
     mpScreenBoard = NULL;
     mpScoreBoard = NULL;
     mpCapture = NULL;
@@ -137,6 +150,9 @@ RPBsbField::RPBsbField() {
 
 RPBsbField::~RPBsbField() {}
 
+/**
+ * @brief Creates the collision model, the shadows and the boards
+ */
 void RPBsbField::Create() {
     RPBsbKCol::Create();
 
@@ -158,6 +174,9 @@ void RPBsbField::Create() {
     mpScoreBoard->mIsVisible = false;
 }
 
+/**
+ * @brief Loads the archive of the stadium and the models in it
+ */
 void RPBsbField::LoadResource() {
     RPUtlResourceManager::instance()->LoadGameStageArchive("ballpark00.carc");
 
@@ -182,6 +201,7 @@ void RPBsbField::LoadResource() {
                             sCloudAnmNames1, 0);
     pAnm->Start(RPGrpModelAnm::Anm_TexSrt, 1);
 
+    // The shadows are textures on the ground
     mpShadows[0]->Replace(pModel, sBatterShadowName);
     mpShadows[1]->Replace(pModel, sPitcherShadowName);
 
@@ -194,6 +214,7 @@ void RPBsbField::LoadResource() {
         }
     }
 
+    // Picture for the screen
     RPGrpScreen* pScreen =
         RPGrpRenderer::GetCurrent()->GetView(0)->GetScreen();
     mpCapture = new RPGrpCaptureTexture(pScreen, GX_TF_RGB565);
@@ -203,6 +224,7 @@ void RPBsbField::LoadResource() {
     GXColor clear = {0, 0, 0, 0};
     mpCapture->GetCapTexture()->setClearColor(clear);
 
+    // Faces on the scoreboard
     if (mpIcons[0] != NULL) {
         mpScoreBoard->GetModel()->ReplaceTexture(
             "faceDummy_A", RPGrpTexture(mpIcons[0]->GetResTIMG()), true);
@@ -213,8 +235,12 @@ void RPBsbField::LoadResource() {
     }
 }
 
+/**
+ * @brief Turns the cheers on and clears the scoreboard
+ * @details The innings are empty, the totals show 0.
+ */
 void RPBsbField::Reset() {
-    unk5C = true;
+    mIsCheerOn = true;
     mpScreenBoard->Reset();
     mpScoreBoard->Reset();
 
@@ -226,11 +252,19 @@ void RPBsbField::Reset() {
     }
 }
 
+/**
+ * @brief Shows the captured picture on the screen
+ */
 void RPBsbField::SetBoardCapture() {
     mpScreenBoard->GetModel()->ReplaceTexture("backscreen",
                                               RPGrpTexture(mpCapture), true);
 }
 
+/**
+ * @brief Sets the Mii of a CPU team for CreateIcons
+ *
+ * @param cpu RPBsbAvatar::mCpuIndex
+ */
 void RPBsbField::SetBoardCpuIndex(int team, int cpu) {
     mCpuIndex[team] = cpu;
 }
@@ -239,27 +273,44 @@ void RPBsbField::SetBoardCpu(int team, BOOL isCpu) {
     mIsCpu[team] = isCpu;
 }
 
+/**
+ * @brief Shows one of the two boards
+ *
+ * @param type Board (EBoard)
+ */
 void RPBsbField::SetBoardType(int type) {
     switch (type) {
-    case 0:
+    case EBoard_Screen:
         mpScreenBoard->mIsVisible = true;
         mpScoreBoard->mIsVisible = false;
         break;
-    case 1:
+    case EBoard_Score:
         mpScreenBoard->mIsVisible = false;
         mpScoreBoard->mIsVisible = true;
         break;
     }
 }
 
-void RPBsbField::SetBoardScore(BOOL lit, int team, int inning, int score) {
+/**
+ * @brief Sets one number on the scoreboard
+ *
+ * @param visible Whether to show the number
+ * @param team Team
+ * @param inning Inning from 1, or 4 for the total
+ * @param score Number to show
+ */
+void RPBsbField::SetBoardScore(BOOL visible, int team, int inning,
+                               int score) {
+    // Each frame of the animation shows another number
     mpScoreBoard->GetModel()->GetModelAnm()->SetFrame(
-        RPGrpModelAnm::Anm_TexSrt, inning + team * 4 - 1, static_cast<f32>(score));
+        RPGrpModelAnm::Anm_TexSrt, inning + team * 4 - 1,
+        static_cast<f32>(score));
 
-    RPGrpModelMaterial* pMaterial =
-        mpScoreBoard->GetModel()->GetMaterial(sNumMaterialNames[inning + team * 4 - 1]);
+    RPGrpModelMaterial* pMaterial = mpScoreBoard->GetModel()->GetMaterial(
+        sNumMaterialNames[inning + team * 4 - 1]);
 
-    if (lit) {
+    // Culling the front side hides the number
+    if (visible) {
         RPGrpModelMaterial::GenMode genMode;
         pMaterial->GetGenMode(&genMode);
         genMode.cullMode = GX_CULL_BACK;
@@ -272,10 +323,18 @@ void RPBsbField::SetBoardScore(BOOL lit, int team, int inning, int score) {
     }
 }
 
+/**
+ * @brief Hides a shadow
+ *
+ * @param no 0 for the batter, 1 for the pitcher
+ */
 void RPBsbField::HideShadow(int no) {
     mpShadows[no]->ResetList();
 }
 
+/**
+ * @brief Makes the shadow of the batter from his body and the bat
+ */
 void RPBsbField::SetBatterShadow(RPBsbAvatar* pBatter) {
     RPUtlKokeshi* pKokeshi = pBatter->mpKokeshi;
     RPGrpShadowTexture* pShadow = mpShadows[0];
@@ -289,6 +348,9 @@ void RPBsbField::SetBatterShadow(RPBsbAvatar* pBatter) {
                       1.0f);
 }
 
+/**
+ * @brief Makes the shadow of the pitcher from his body and the glove
+ */
 void RPBsbField::SetPitcherShadow(RPBsbAvatar* pPitcher) {
     RPUtlKokeshi* pKokeshi = pPitcher->mpKokeshi;
     RPGrpShadowTexture* pShadow = mpShadows[1];
@@ -306,22 +368,44 @@ RPUtlVec3 RPBsbField::GetHomePos() {
     return static_cast<const nw4r::math::VEC3&>(sHomePos);
 }
 
+/**
+ * @brief Gets the position of a base
+ *
+ * @param base 0 for the home base, 1 to 3, or 4 for a point behind the home
+ * base
+ */
 RPUtlVec3 RPBsbField::GetBasePos(int base) {
     return static_cast<const nw4r::math::VEC3&>(sBasePos[base]);
 }
 
-RPUtlVec3 RPBsbField::GetBatPos(int side) {
+/**
+ * @brief Gets where a batter stands
+ *
+ * @param side 0 for a right-handed batter, 1 for a left-handed one
+ */
+RPUtlVec3 RPBsbField::GetBatterBoxPos(int side) {
     return static_cast<const nw4r::math::VEC3&>(sBatPos[side]);
 }
 
-RPUtlVec3 RPBsbField::GetPitchPos(int no) {
+/**
+ * @brief Gets where a fielder stands before the pitch
+ *
+ * @param position RPBsbFielder::EPosition
+ */
+RPUtlVec3 RPBsbField::GetFielderPos(int no) {
     return static_cast<const nw4r::math::VEC3&>(sFielderPos[no]);
 }
 
-RPUtlVec3 RPBsbField::GetBatterPos(int team) const {
-    return static_cast<const nw4r::math::VEC3&>(sBatterPos[team]);
+/**
+ * @brief Gets where the players of a team wait when they are not on the field
+ */
+RPUtlVec3 RPBsbField::GetBenchPos(int team) const {
+    return static_cast<const nw4r::math::VEC3&>(sBenchPos[team]);
 }
 
+/**
+ * @brief Tests whether a ball on the ground is foul
+ */
 BOOL RPBsbField::IsFoulGround(const nw4r::math::VEC3& rPos) {
     static RPUtlVec3 offset(-0.5f, 0.0f, -0.5f);
     RPUtlVec3 limit = sHomePos + offset;
@@ -333,6 +417,9 @@ BOOL RPBsbField::IsFoulGround(const nw4r::math::VEC3& rPos) {
     return FALSE;
 }
 
+/**
+ * @brief Tests whether a ball in the air is foul, with some room for error
+ */
 BOOL RPBsbField::IsFoulFly(const nw4r::math::VEC3& rPos) {
     static RPUtlVec3 offset(-20.0f, 0.0f, -20.0f);
     RPUtlVec3 limit = sHomePos + offset;
@@ -344,6 +431,9 @@ BOOL RPBsbField::IsFoulFly(const nw4r::math::VEC3& rPos) {
     return FALSE;
 }
 
+/**
+ * @brief Tests whether a position is far outside of the foul lines
+ */
 BOOL RPBsbField::IsFarFoul(const nw4r::math::VEC3& rPos) {
     static RPUtlVec3 offset(-130.0f, 0.0f, -130.0f);
     RPUtlVec3 limit = sHomePos + offset;
@@ -355,18 +445,30 @@ BOOL RPBsbField::IsFarFoul(const nw4r::math::VEC3& rPos) {
     return FALSE;
 }
 
+/**
+ * @brief Tests whether a position is behind the home base
+ * @details The limit is a line behind the base, at a right angle to the
+ * direction of the pitcher.
+ */
 bool RPBsbField::IsBehindHome(const nw4r::math::VEC3& rPos) {
     return rPos.x + rPos.z + -1.0f * sBehindHomePos.x +
                -1.0f * sBehindHomePos.z <
            0.0f;
 }
 
+/**
+ * @brief The same as IsBehindHome with a line that is further away
+ */
 bool RPBsbField::IsFarBehindHome(const nw4r::math::VEC3& rPos) {
     return rPos.x + rPos.z + -1.0f * sFarBehindHomePos.x +
                -1.0f * sFarBehindHomePos.z <
            0.0f;
 }
 
+/**
+ * @brief Tests whether a position is in fair territory and far from the home
+ * base
+ */
 BOOL RPBsbField::IsOutfield(const RPUtlVec3& rPos) {
     if (!IsFoulGround(rPos)) {
         RPUtlVec3 dist = rPos - sHomePos;
@@ -380,6 +482,11 @@ BOOL RPBsbField::IsOutfield(const RPUtlVec3& rPos) {
     return FALSE;
 }
 
+/**
+ * @brief Tests whether a position is not beyond the bases
+ * @details There is no limit to the other side, so foul territory next to the
+ * infield and the area behind the home base pass this test, too.
+ */
 BOOL RPBsbField::IsInfield(const nw4r::math::VEC3& rPos) {
     static RPUtlVec3 limit(209.0f, 0.0f, 209.0f);
 
@@ -390,6 +497,15 @@ BOOL RPBsbField::IsInfield(const nw4r::math::VEC3& rPos) {
     return FALSE;
 }
 
+/**
+ * @brief Tests whether the ball flies to the middle of the field
+ * @details Only the horizontal direction of the velocity counts. A ball without
+ * a horizontal speed fails the test.
+ *
+ * @param pBall Ball
+ * @param angle Size of the tested range in degrees, half of it on each side of
+ * the middle
+ */
 BOOL RPBsbField::IsInAngle(RPBsbBall* pBall, f32 angle) {
     RPUtlVec3 dir = pBall->mpPhysics->GetVel();
     RPUtlVec3 center(1.0f, 0.0f, 1.0f);
@@ -404,6 +520,7 @@ BOOL RPBsbField::IsInAngle(RPBsbBall* pBall, f32 angle) {
         nw4r::math::VEC3Normalize(&dir, &dir);
     }
 
+    // 0.017453292f converts degrees to radians
     f32 between = acos(nw4r::math::VEC3Dot(&center, &dir));
     if (between < 0.017453292f * (0.5f * angle)) {
         return TRUE;
@@ -412,16 +529,27 @@ BOOL RPBsbField::IsInAngle(RPBsbBall* pBall, f32 angle) {
     return FALSE;
 }
 
+/**
+ * @brief Tests a sphere against the stadium
+ * @details Sets unk14 of the result to whether the part is solid, and unk15 to
+ * true.
+ *
+ * @param pResult[in,out] What the sphere touches, only changed after a contact.
+ * ignoreAttribute is an input.
+ * @param pPos Center of the sphere
+ * @param radius Radius of the sphere
+ * @return Whether the sphere touches the stadium
+ */
 BOOL RPBsbField::Check(Result* pResult, const nw4r::math::VEC3* pPos,
                        f32 radius) {
     if (RPBsbKCol::Check(pResult, pPos, radius)) {
         pResult->unk15 = true;
 
         switch (pResult->attribute) {
-        case 9:
-        case 10:
-        case 11:
-        case 12:
+        case EAttribute_Stand:
+        case EAttribute_OuterWall:
+        case EAttribute_FairEdge:
+        case EAttribute_FoulEdge:
             pResult->unk14 = false;
             break;
         default:
@@ -435,32 +563,44 @@ BOOL RPBsbField::Check(Result* pResult, const nw4r::math::VEC3* pPos,
     return FALSE;
 }
 
+/**
+ * @brief Bounces a ball off the stadium
+ * @details The real ball and the balls that predict its flight use it. A ball
+ * that reaches the seats disappears.
+ *
+ * @param pResult[out] What the ball touches
+ * @param pBall Ball
+ * @return Whether the ball touches the stadium. Always FALSE for a ball that a
+ * glove has reached.
+ */
 BOOL RPBsbField::CheckBall(Result* pResult, RPBsbBall* pBall) {
     RPBsbBallPhysics* pPhysics = pBall->mpPhysics;
     RPUtlVec3 pos = pPhysics->GetPos();
     RPUtlVec3 vel = pPhysics->GetVel();
     static f32 radiusOffset = 0.0f;
     f32 radius = pBall->mRadius;
-    bool wasTouching = pPhysics->mIsCaught;
-    bool isFirst = false;
+    bool isCaught = pPhysics->mIsCaught;
+    bool isTouching = false;
 
     radius = radiusOffset + radius;
-    pResult->ignoreAttribute = 2;
+    pResult->ignoreAttribute = EAttribute_Base;
 
     if (Check(pResult, &pos, radius)) {
-        if (!wasTouching) {
-            isFirst = true;
+        if (!isCaught) {
+            isTouching = true;
         }
 
         RPUtlVec3 normal = static_cast<const nw4r::math::VEC3&>(pResult->push);
         f32 dot = nw4r::math::VEC3Dot(&normal, &vel);
 
+        // Bounce off a solid part, unless the ball already moves away from it
         if (pResult->unk14 && dot < 0.0f) {
-            pPhysics->mIsLanded = isFirst;
+            pPhysics->mIsLanded = isTouching;
             pPhysics->SetPos(pos + normal);
 
             nw4r::math::VEC3Normalize(&normal, &normal);
 
+            // Split the velocity into the parts into and along the surface
             RPUtlVec3 velN;
             velN = RPUtlMath::Project(vel, normal);
             f32 speed = nw4r::math::VEC3Len(&velN);
@@ -486,21 +626,24 @@ BOOL RPBsbField::CheckBall(Result* pResult, RPBsbBall* pBall) {
             pPhysics->mVel = vel;
             pPhysics->SetSpin(normal, 1.0f);
 
-            if (speed > sBoundEffectSpeed && !wasTouching) {
+            if (speed > sBoundEffectSpeed && !isCaught) {
                 pBall->PlayBoundSound();
                 pBall->StartBoundEffect(pResult->attribute);
             }
         }
 
-        if (pResult->attribute == 9) {
+        if (pResult->attribute == EAttribute_Stand) {
             pBall->Hide(false);
         }
     }
 
-    return isFirst;
+    return isTouching;
 }
 
-void RPBsbField::SetFielderShadows(RPBsbFielderManager* pManager) {
+/**
+ * @brief Keeps the fielders above the ground and out of the walls
+ */
+void RPBsbField::CollideFielders(RPBsbFielderManager* pManager) {
     for (int i = 0; i < 9; i++) {
         RPBsbFielder* pFielder = pManager->GetFielder(i);
         if (pFielder != NULL) {
@@ -509,6 +652,9 @@ void RPBsbField::SetFielderShadows(RPBsbFielderManager* pManager) {
     }
 }
 
+/**
+ * @brief Updates the models of the stadium and of the boards
+ */
 void RPBsbField::Calc() {
     SetMtx(mScale, mMtx);
     RPUtlModelDebug::Calc();
@@ -516,9 +662,12 @@ void RPBsbField::Calc() {
     mpScoreBoard->Calc();
 }
 
+/**
+ * @brief Plays the cheers and draws the stadium with the visible board
+ */
 void RPBsbField::CalcView() {
-    if (unk5C) {
-        mpSound->HoldCheer(unk58);
+    if (mIsCheerOn) {
+        mpSound->HoldCheer(mCheerVolume);
     }
 
     UpdateFrame();
@@ -527,13 +676,21 @@ void RPBsbField::CalcView() {
     mpScoreBoard->Draw();
 }
 
+/**
+ * @brief Captures the picture for the screen
+ * @details It runs in the draw pass of the second view.
+ */
 void RPBsbField::Draw() {
     if (mpCapture != NULL) {
         mpCapture->Capture();
     }
 }
 
-void RPBsbField::CreateBoard() {
+/**
+ * @brief Creates the faces for the scoreboard
+ * @details Call SetBoardCpu and SetBoardCpuIndex before.
+ */
+void RPBsbField::CreateIcons() {
     RPSysMiddleDB* pMiddleDB =
         RPSportsBaseScene::GetInstance()->GetCpuData()->GetMiddleDB();
     RPSysKokeshiGenInfo info;
@@ -568,8 +725,14 @@ void RPBsbField::CreateBoard() {
     }
 }
 
+/**
+ * @brief Moves a fielder out of the stadium
+ * @details The test uses a sphere on the feet. A contact also ends the fall. In
+ * the air the result keeps the last contact, which can be the one of another
+ * fielder.
+ */
 void RPBsbField::CollideFielder(RPBsbFielder* pFielder) {
-    if (!pFielder->unk3FC) {
+    if (!pFielder->mIsCollidable) {
         return;
     }
 
@@ -578,7 +741,7 @@ void RPBsbField::CollideFielder(RPBsbFielder* pFielder) {
     center.y += sFielderRadius;
 
     static Result result;
-    result.ignoreAttribute = 2;
+    result.ignoreAttribute = EAttribute_Base;
 
     if (Check(&result, &center, sFielderRadius)) {
         pos += result.push;
@@ -586,7 +749,7 @@ void RPBsbField::CollideFielder(RPBsbFielder* pFielder) {
 
         RPUtlVec3 vel = pFielder->GetVel();
         vel.y = 0.0f;
-        pFielder->unk164 = vel;
+        pFielder->mVel = vel;
     }
 
     pFielder->SetGround(result);
@@ -594,6 +757,11 @@ void RPBsbField::CollideFielder(RPBsbFielder* pFielder) {
 
 RPBsbBoard::~RPBsbBoard() {}
 
+/**
+ * @brief Loads the scoreboard and the animations of its numbers
+ * @details The animations stand still. RPBsbField::SetBoardScore sets their
+ * frames.
+ */
 void RPBsbBoard::LoadAnm(const char* pFileName, const char* pModelName) {
     RPGrpHandle handle =
         RPUtlModelDebug::Load(pFileName, pModelName,
@@ -615,6 +783,9 @@ void RPBsbBoard::LoadAnm(const char* pFileName, const char* pModelName) {
     }
 }
 
+/**
+ * @brief Loads a board without numbers
+ */
 void RPBsbBoard::Load(const char* pFileName, const char* pModelName) {
     RPUtlModelDebug::Load(pFileName, pModelName,
                           RPUtlResourceManager::EArchive_GameStage, 0, 0);
@@ -630,6 +801,9 @@ void RPBsbBoard::Calc() {
     RPUtlModelDebug::Calc();
 }
 
+/**
+ * @brief Draws the board when it is visible
+ */
 void RPBsbBoard::Draw() {
     if (mIsVisible) {
         UpdateFrame();

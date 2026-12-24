@@ -122,7 +122,7 @@ void RPBsbPitcher::Reset() {
     unk478 = sPitchTime;
     mStateTimer = 0.0f;
     unk494 = -1.0f;
-    unk3FC = false;
+    mIsCollidable = false;
     mIsPitchStarted = false;
     mIsReleased = false;
     mIsPitching = true;
@@ -133,9 +133,9 @@ void RPBsbPitcher::StartWait() {
     SetNextState(&mWaitState);
 }
 
-void RPBsbPitcher::VF_0x44() {
+void RPBsbPitcher::StartReady() {
     SetPos(mHomePos);
-    unk3FC = false;
+    mIsCollidable = false;
 }
 
 void RPBsbPitcher::ResetSweat() {
@@ -212,29 +212,29 @@ void RPBsbPitcher::CalcFace() {
     mpSound3D->set3DPosition(GetPos());
 }
 
-void RPBsbPitcher::VF_0x48() {}
+void RPBsbPitcher::DrawShadow() {}
 
-bool RPBsbPitcher::VF_0x50() {
+bool RPBsbPitcher::HasCaught() {
     return false;
 }
 
-bool RPBsbPitcher::VF_0x54() {
+bool RPBsbPitcher::IsJumping() {
     return false;
 }
 
-bool RPBsbPitcher::VF_0x58() {
+bool RPBsbPitcher::IsDiving() {
     return false;
 }
 
-bool RPBsbPitcher::VF_0x5C() {
+bool RPBsbPitcher::IsDropping() {
     return false;
 }
 
-bool RPBsbPitcher::VF_0x60() {
+bool RPBsbPitcher::IsDropping2() {
     return false;
 }
 
-bool RPBsbPitcher::VF_0x4C() {
+bool RPBsbPitcher::IsWaiting() {
     return IsCurrentState(&mWaitState);
 }
 

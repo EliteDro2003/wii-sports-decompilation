@@ -79,14 +79,14 @@ public:
     virtual void CalcParts();    // at 0x40
 
     // The functions from 0x44 to 0x60 ask or change the state of mpSequence
-    virtual void VF_0x44();         // at 0x44
-    virtual void VF_0x48();         // at 0x48
-    virtual bool VF_0x4C();         // at 0x4C
-    virtual bool VF_0x50();         // at 0x50
-    virtual bool VF_0x54();         // at 0x54
-    virtual bool VF_0x58();         // at 0x58
-    virtual bool VF_0x5C();         // at 0x5C
-    virtual bool VF_0x60();         // at 0x60
+    virtual void StartReady();         // at 0x44
+    virtual void DrawShadow();         // at 0x48
+    virtual bool IsWaiting();         // at 0x4C
+    virtual bool HasCaught();         // at 0x50
+    virtual bool IsJumping();         // at 0x54
+    virtual bool IsDiving();         // at 0x58
+    virtual bool IsDropping();         // at 0x5C
+    virtual bool IsDropping2();         // at 0x60
     /**
      * @brief Moves the glove to the hand
      */
@@ -282,7 +282,7 @@ public:
      * @brief Shows the effect of an error after a few frames
      */
     void StartShock();
-    void PlayCatchSound();
+    void PlayThrowSound();
     /**
      * @brief Gets the position of a base
      */
@@ -290,7 +290,7 @@ public:
 
     // NOTE: Name is a guess (RPBsbField).
     RPUtlVec3 GetVel() {
-        return static_cast<const nw4r::math::VEC3&>(unk164);
+        return static_cast<const nw4r::math::VEC3&>(mVel);
     }
 
     RPUtlVec3 GetHomePos() {
@@ -298,16 +298,16 @@ public:
     }
 
 public:
-    RPUtlVec3 unk164;                 // at 0x164, a velocity
-    RPUtlVec3 unk170;                 // at 0x170, an acceleration
-    RPUtlVec3 unk17C;                 // at 0x17C, the last position
-    RPUtlVec3 unk188;                 // at 0x188
+    RPUtlVec3 mVel;                 // at 0x164, a velocity
+    RPUtlVec3 mAccel;                 // at 0x170, an acceleration
+    RPUtlVec3 mLastPos;                 // at 0x17C, the last position
+    RPUtlVec3 mTargetPos;                 // at 0x188
     RPUtlVec3 mTargetFront;           // at 0x194
     RPUtlVec3 mTargetUp;              // at 0x1A0
     RPUtlVec3 unk1AC;                 // at 0x1AC
     RPUtlVec3 mHomePos;               // at 0x1B8
-    RPUtlVec3 unk1C4;                 // at 0x1C4, the shadow position
-    RPUtlVec3 unk1D0;                 // at 0x1D0
+    RPUtlVec3 mShadowPos;                 // at 0x1C4, the shadow position
+    RPUtlVec3 mEffectOffset;                 // at 0x1D0
     EGG::Matrix34f mHeadMtx;          // at 0x1DC
     RPUtlVec3 mShoulderPos;           // at 0x20C
     RPUtlVec3 unk218;                 // at 0x218
@@ -348,14 +348,14 @@ public:
     int mLookMode;                    // at 0x3F0
     int mNextLookMode;                // at 0x3F4
     f32 mLookTimer;                   // at 0x3F8
-    bool unk3FC;                      // at 0x3FC
+    bool mIsCollidable;                      // at 0x3FC
     bool mIsBallPassed;               // at 0x3FD
-    bool unk3FE;                      // at 0x3FE
-    bool unk3FF;                      // at 0x3FF
+    bool mIsPitched;                      // at 0x3FE
+    bool mIsRunScored;                      // at 0x3FF
     int mRank;                        // at 0x400, 0 = nearest to the ball
     int mGroupRank;                   // at 0x404, same for infield or outfield
-    bool unk408;                      // at 0x408
-    bool unk409;                      // at 0x409
+    bool mIsThrowToFirst;                      // at 0x408
+    bool mIsBallTaken;                      // at 0x409
     int mBase;                        // at 0x40C, base of the runner
     int mRunNum;                      // at 0x410, bases left to run
 };

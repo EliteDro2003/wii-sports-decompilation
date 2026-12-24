@@ -56,7 +56,7 @@ public:
     /**
      * @brief Puts all fielders on their home positions
      */
-    void HideFielders();
+    void ResetToHome();
     /**
      * @brief Lets all fielders run to their home positions
      */
@@ -71,10 +71,10 @@ public:
 
     // These ask all fielders. pPosition can be NULL, it gets the position
     // number of the fielder that was found.
-    bool IsAnyVF_0x50(int* pPosition);
-    bool IsAnyVF_0x5C();
-    bool IsAnyVF_0x54(int* pPosition);
-    bool IsAllVF_0x4C();
+    bool HasAnyCaught(int* pPosition);
+    bool IsAnyDropping();
+    bool IsAnyJumpingOrDiving(int* pPosition);
+    bool IsAllWaiting();
 
     /**
      * @brief Gets the position of the ball at the end of the prediction
@@ -96,7 +96,7 @@ private:
     /**
      * @brief Moves the ball of the prediction to the end of its way
      */
-    void PredictRoll(f32 step);
+    void PredictBall(f32 step);
     /**
      * @brief Moves the other ball until it lands
      */
@@ -104,7 +104,7 @@ private:
     /**
      * @brief Chooses the fielder who stands where the ball lands
      */
-    void ChooseCatcher();
+    void ChooseLandingFielder();
 
     /**
      * @brief Ranks all fielders by the distance to a position
@@ -128,13 +128,13 @@ private:
     void SetGroupRanks() DECOMP_DONT_INLINE;
 
 public:
-    int unk4;                             // at 0x4, step of the prediction
+    int mStep;                             // at 0x4, step of the prediction
     int mTeam;                            // at 0x8
-    int unkC;                             // at 0xC, owner id of the catcher
-    f32 unk10;                            // at 0x10, timer of the prediction
+    int mLandingFielderNo;                             // at 0xC, owner id of the catcher
+    f32 mTimer;                            // at 0x10, timer of the prediction
     RPBsbBall* mpBall;                    // at 0x14
-    RPBsbBall* unk18;                     // at 0x18
-    RPBsbBall* unk1C;                     // at 0x1C
+    RPBsbBall* mpPredictBall;                     // at 0x18
+    RPBsbBall* mpLandingBall;                     // at 0x1C
     RPBsbFielder* mpFielders[cFielderNum]; // at 0x20
     RPBsbField* mpField;                  // at 0x44
     RPBsbJudge* mpJudge;                  // at 0x48

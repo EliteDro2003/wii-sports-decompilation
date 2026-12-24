@@ -550,7 +550,7 @@ void RPBsbSequenceBase::StartPlay() {
     mpJudge->Init();
 
     RPBsbField* pField = mpConfig->mpField;
-    pField->unk5C = true;
+    pField->mIsCheerOn = true;
 
     mpAdvice->mpJudge = mpJudge;
     mpAdvice->mpGameText = mpGameText;
@@ -614,7 +614,7 @@ void RPBsbSequenceBase::CalcTime(f32 step) {
 }
 
 void RPBsbSequenceBase::SetPitcherPos(RPBsbAvatar* pPitcher) {
-    RPUtlVec3 pos = mpConfig->mpField->GetPitchPos(1);
+    RPUtlVec3 pos = mpConfig->mpField->GetFielderPos(1);
 
     EGG::Matrix34f mtx;
     RPUtlMath::Identity(&mtx);
@@ -640,14 +640,14 @@ void RPBsbSequenceBase::SetBatterPos(RPBsbAvatar* pBatter) {
     if (pBatter->mIsLeftHanded) {
         RPUtlMath::RotXYZRad(&mtx, 0.0f, NW4R_MATH_PI + sBatterAngle, 0.0f);
 
-        RPUtlVec3 pos = pField->GetBatPos(1);
+        RPUtlVec3 pos = pField->GetBatterBoxPos(1);
         mtx(0, 3) = pos.x;
         mtx(1, 3) = pos.y;
         mtx(2, 3) = pos.z;
     } else {
         RPUtlMath::RotXYZRad(&mtx, 0.0f, sBatterAngle, 0.0f);
 
-        RPUtlVec3 pos = pField->GetBatPos(0);
+        RPUtlVec3 pos = pField->GetBatterBoxPos(0);
         mtx(0, 3) = pos.x;
         mtx(1, 3) = pos.y;
         mtx(2, 3) = pos.z;

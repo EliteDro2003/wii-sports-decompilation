@@ -312,7 +312,7 @@ void RPBsbJudge::CalcWait() {
     if (pPitcher->mIsReleased) {
         if (pManager != NULL) {
             RPBsbFielder* pCatcher = pManager->FindFielder(2);
-            pCatcher->unk3FE = true;
+            pCatcher->mIsPitched = true;
         }
 
         SetNextState(&mPitchState);
@@ -381,7 +381,7 @@ void RPBsbJudge::CalcHit() {
     RPBsbFielderManager* pManager = mpInput->pFielderManager;
     if (mCatchKind == 0) {
         if (pBall->mIsDropped ||
-            (pManager != NULL && pManager->IsAnyVF_0x50(NULL))) {
+            (pManager != NULL && pManager->HasAnyCaught(NULL))) {
             if (mpSequence->IsFoul(pBall, TRUE)) {
                 mCatchKind = 2;
             } else {
@@ -430,7 +430,7 @@ void RPBsbJudge::CalcRoof() {
             SetNextState(&mEndState);
             break;
         }
-    } else if (pManager != NULL && pManager->IsAnyVF_0x50(NULL)) {
+    } else if (pManager != NULL && pManager->HasAnyCaught(NULL)) {
         if ((mFlags & cFlag_Landed) || (mFlags & cFlag_0x4000)) {
             mFlags |= cFlag_0x400;
         } else {
@@ -556,7 +556,7 @@ BOOL RPBsbJudge::IsFoulEnd(int kind) {
             }
         }
 
-        if (pManager != NULL && pManager->IsAnyVF_0x50(NULL) && isNotFair &&
+        if (pManager != NULL && pManager->HasAnyCaught(NULL) && isNotFair &&
             !(mFlags & cFlag_0x4000)) {
             result = TRUE;
         }
@@ -577,7 +577,7 @@ BOOL RPBsbJudge::CheckCatch() {
     RPBsbBall* pBall = mpInput->pBall;
     int position;
 
-    if (pManager != NULL && pManager->IsAnyVF_0x50(&position)) {
+    if (pManager != NULL && pManager->HasAnyCaught(&position)) {
         RPBsbFielder* pFielder = pManager->FindFielder(position);
         f32 time1 = 0.0f;
         f32 time2 = 0.0f;
@@ -595,7 +595,7 @@ BOOL RPBsbJudge::CheckCatch() {
                 } else {
                     mFlags |= cFlag_Out;
                     pFielder->mNextLookMode = 10;
-                    pFielder->unk408 = true;
+                    pFielder->mIsThrowToFirst = true;
                 }
             } else {
                 f32 total = time + time2;
@@ -609,7 +609,7 @@ BOOL RPBsbJudge::CheckCatch() {
             }
 
             if (sIsTest408) {
-                pFielder->unk408 = true;
+                pFielder->mIsThrowToFirst = true;
             }
         } else {
             pFielder->mNextLookMode = 10;
