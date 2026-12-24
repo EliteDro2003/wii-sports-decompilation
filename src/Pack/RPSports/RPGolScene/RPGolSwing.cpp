@@ -390,7 +390,7 @@ void RPGolSwing::CalcPosture(const RPGolVec3& rAccel) {
         RPGolUtlInline::Map(0.0f, mAngleRange, 0.0f, mAngleRange - unk6C, back);
     f32 y =
         RPGolUtlInline::Map(0.0f, mAngleRange, unk6C, mAngleRange, mAngleHalf);
-    f32 angle2 = RPGolMathTrig::fn_802A3BF4(y / mAngleRange, x / mAngleRange);
+    f32 angle2 = RPGolMathTrig::InvBias(y / mAngleRange, x / mAngleRange);
     angle2 = -mAngleRange * angle2;
     mPostureAngle = RPGolUtlInline::Clamp(angle2, -mAngleBack, mAngleMax);
 }
@@ -412,7 +412,7 @@ inline void RPGolSwing::CalcGaugeEnd() {
     unk1B8 += Lerp(0.03f, 0.1f, unk1AC);
     f32 sin = nw4r::math::SinRad(unk1B8);
     if (mGauge >= 0.1f) {
-        unk1B0 = 5.0f * (unk1AC * RPGolMathTrig::fn_802A3CF4(0.55f, sin));
+        unk1B0 = 5.0f * (unk1AC * RPGolMathTrig::Bias(0.55f, sin));
     } else {
         unk1B0 = 0.0f;
         unk1B8 = 0.0f;
@@ -499,7 +499,7 @@ void RPGolSwing::CalcReady(f32* pRate) {
     unk19C *= RPGolUtlInline::Clamp(Lerp(0.99f, 0.999f, mAccelDiff), 0.99f,
                                     0.999f);
 
-    f32 rate = RPGolMathTrig::fn_802A3CF4(0.3f, 1.0f - unk19C);
+    f32 rate = RPGolMathTrig::Bias(0.3f, 1.0f - unk19C);
     mAngleSpeed += 0.006f * rate * (mPostureAngle - mAngle);
     mAngleSpeed *= Lerp(0.9f, 0.99f, unk19C);
     if (mAngle + mAngleSpeed < mAngleMax || mAngleSpeed < 0.0f) {
@@ -740,7 +740,7 @@ void RPGolSwing::CalcGauge() {
         }
 
         unk1B4 = nw4r::math::SinRad(unk1B8);
-        unk1B0 = 5.0f * (unk1AC * RPGolMathTrig::fn_802A3CF4(0.55f, unk1B4));
+        unk1B0 = 5.0f * (unk1AC * RPGolMathTrig::Bias(0.55f, unk1B4));
     }
 
     if (mGauge < 0.5f * limit && mGauge > prev) {

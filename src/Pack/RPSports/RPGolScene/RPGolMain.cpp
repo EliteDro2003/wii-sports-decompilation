@@ -138,7 +138,7 @@ void RPGolMain::LoadResource() {
 
 void RPGolMain::Reset() {
     mIsStop = false;
-    unk11 = false;
+    mIsHideGauge = false;
 
     RPGolLayoutManager::GetInstance()->Reset();
     RPGolConfig::GetInstance()->Reset();

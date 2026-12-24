@@ -48,7 +48,7 @@ RPGolClubPT::RPGolClubPT() : RPGolClub(3) {
 
 void RPGolClubPT::Shoot(f32 power, const RPGolVec2& rDir, u16 /* attr */,
                         RPGolVec3* pVel, f32* pSpin) {
-    f32 rate = RPGolMathTrig::fn_802A3CF4(0.63f, power);
+    f32 rate = RPGolMathTrig::Bias(0.63f, power);
     CalcShot(rate, 0.004f, 0.41f, 0.0f, 0.0f, rDir, pVel, pSpin);
 }
 

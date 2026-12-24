@@ -76,8 +76,8 @@ protected:
     bool IsPlayerIntroClosed();
     void StartGameStart(u32 type);
     bool IsGameStartEnd();
-    void EndGameStart();
-    bool IsGameStartEnd2();
+    void StartFinish();
+    bool IsFinishEnd();
     /**@}*/
 
     /**

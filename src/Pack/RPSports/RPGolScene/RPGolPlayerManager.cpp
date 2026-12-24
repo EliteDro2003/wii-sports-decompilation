@@ -322,7 +322,7 @@ BOOL RPGolPlayerManager::IsGaugeHidden() {
     if (RPGolCameraManager::IsPlayerView()) {
         return TRUE;
     }
-    if (RPGolMain::GetInstance()->IsUnk11()) {
+    if (RPGolMain::GetInstance()->IsHideGauge()) {
         return TRUE;
     }
     if (RPGolDrawManager::GetInstance()->IsHideMap()) {

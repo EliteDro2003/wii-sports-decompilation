@@ -144,7 +144,7 @@ void RPGolCameraZoom::Calc() {
     // Zoom in on a ball that is far away. A view that tilts up or down, or a
     // fast ball, needs a wider angle.
     if (dist > 0.0f) {
-        f32 rate = RPGolMathTrig::fn_802A3CF4(0.0001f, mpDir->y.y);
+        f32 rate = RPGolMathTrig::Bias(0.0001f, mpDir->y.y);
         f32 fovy = sMaxFovy * (isGreen ? 20.0f : 40.0f) / (dist * rate);
         f32 speed = pBall->mSpeed;
         fovy += speed * 10.0f;

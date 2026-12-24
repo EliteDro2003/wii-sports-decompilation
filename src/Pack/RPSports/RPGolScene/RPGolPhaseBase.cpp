@@ -120,11 +120,11 @@ bool RPGolPhaseBase::IsGameStartEnd() {
     return !RPSportsBaseScene::GetInstance()->GetLytGameStart()->IsPlaying();
 }
 
-void RPGolPhaseBase::EndGameStart() {
+void RPGolPhaseBase::StartFinish() {
     RPSportsBaseScene::GetInstance()->GetLytGameStart()->End();
 }
 
-bool RPGolPhaseBase::IsGameStartEnd2() {
+bool RPGolPhaseBase::IsFinishEnd() {
     return !RPSportsBaseScene::GetInstance()->GetLytGameStart()->IsPlaying();
 }
 
@@ -139,7 +139,7 @@ void RPGolPhaseBase::EndTraining(int physicalScore, int score0, int score1) {
     RPSportsStaticMem* pStaticMem = RPSportsStaticMem::instance();
 
     RPGolMain::GetInstance()->SetStop(true);
-    RPGolMain::GetInstance()->SetUnk11(true);
+    RPGolMain::GetInstance()->SetHideGauge(true);
 
     RPGrpModelManager::GetCurrent()
         ->GetDrawPathManager(0)
