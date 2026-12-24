@@ -30,6 +30,30 @@ namespace ef {
 //   pValue1, const on the parameters of the helpers (match.py flips).
 // The key table of CalcLoopSection has to be a pointer to const: the plain
 // pointer changes 200 lines in each of the three functions.
+//
+// Round of 2026-12-24 (lines that differ with registers masked / in all: U8
+// 12 / 24, Rotate 8 / 20, F32 12 / 48):
+// - What the original needs, read from its registers: the add of pKey0 comes
+//   before the multiply of the second key, and pValue0, pValue1 and pInterp
+//   are computed early, so they take their registers before the temporaries of
+//   the two flags (pKey1 and pValue1 share one register in all three).
+// - Diagnostic only: one more instruction between the load of random0 and
+//   isRandom0 (`(random0 & 0x7F) != 0`, or an s8 random0 tested with `& 0xFF`)
+//   gives that order (U8: 1 line masked, plus the extra instruction). No form
+//   without an extra instruction did it: copies, getters, casts, the types
+//   int, u32 and u16, reading the byte twice, reading it through the struct.
+// - Kept: Rotate sets up the first key completely before the second (the
+//   first pick is right then). The same order gives U8 8 / 26 and nothing in
+//   F32. Kept: GetKeyValues in F32 only (Rotate gets 10 / 26 with it).
+// - No gain: one variable for both keys, or for the key and its values
+//   (`p += 12`, also through a reference helper); the variables of the exact
+//   path reused; index loops in Rotate; the statement of t moved through the
+//   block; a getter for each of the nine values (all 511 sets); 108 statement
+//   orders per function with the first key first.
+// - F32 only, exact and lo of FindKeySection in swapped registers: `const
+//   bool`, the call inside the if, an int, the place of the declaration of
+//   exact in the function: all the same code. The helper with lo declared
+//   first fixes F32 and breaks U8 and Rotate (Wii Play's notes).
 
 // Flags in the third byte of a key
 enum KeyRandomFlag {
