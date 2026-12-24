@@ -78,8 +78,8 @@ void RPGolCameraZoom::StartFrom(const RPGolCameraBase* pCamera) {
 
 /**
  * @brief Sinks, turns to the ball and zooms in
- * @details The camera looks ahead of the ball: at the place where it would be in
- * one second, or when it lands, if it kept its velocity.
+ * @details The camera looks ahead of the ball: at the place where it would be
+ * in one second, or when it lands, if it kept its velocity.
  */
 void RPGolCameraZoom::Calc() {
     const RPGolBall* pBall = RPGolBallManager::GetInstance()->GetCurrentBall();
